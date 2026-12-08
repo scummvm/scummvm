@@ -128,6 +128,7 @@ public:
 
 	bool setHoloPos(int32 locationIdx) override;
 	bool loadLocations() override;
+	int32 getIslandPlanet(uint8 island) const;
 	void loadSaveFlags(const byte *flags);
 	void writeSaveFlags(byte *flags) const;
 	const char *getLocationName(int index) const override;

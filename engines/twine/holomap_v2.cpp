@@ -23,6 +23,7 @@
 #include "common/algorithm.h"
 #include "common/debug.h"
 #include "common/memstream.h"
+#include "common/ptr.h"
 #include "common/stream.h"
 #include "twine/audio/sound.h"
 #include "twine/menu/interface.h"
@@ -78,7 +79,30 @@ void HolomapV2::clrHoloPos(int32 locationIdx) {
 }
 
 bool HolomapV2::loadLocations() {
-	return HQR::getEntry((uint8 *)_locations, Resources::HQR_HOLOMAP_FILE, RESSHQR_ARROWBIN) != 0;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(HQR::makeReadStream(Resources::HQR_HOLOMAP_FILE, RESSHQR_ARROWBIN));
+	if (!stream || stream->size() != HOLO_MAX_ARROW * 32) {
+		return false;
+	}
+
+	for (Location &location : _locations) {
+		location.X = stream->readSint32LE();
+		location.Y = stream->readSint32LE();
+		location.Z = stream->readSint32LE();
+		location.Alpha = stream->readSint32LE();
+		location.Beta = stream->readSint32LE();
+		location.Alt = stream->readSint32LE();
+		location.Mess = stream->readSint32LE();
+		location.ObjFix = stream->readSByte();
+		location.FlagHolo = stream->readByte();
+		location.Planet = stream->readByte();
+		location.Island = stream->readByte();
+	}
+	return !stream->err();
+}
+
+int32 HolomapV2::getIslandPlanet(uint8 island) const {
+	constexpr uint8 kNumIslands = 12; // MAX_ISLAND
+	return island < kNumIslands ? _locations[island].Planet : -1;
 }
 
 void HolomapV2::loadSaveFlags(const byte *flags) {

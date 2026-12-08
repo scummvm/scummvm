@@ -349,6 +349,15 @@ int16 GameState::getChapter() const {
 }
 
 void GameState::setGameFlag(uint8 index, int16 value) {
+	if (_engine->isLBA2() && index == LBA2_FLAG_MONEY) {
+		// GERELIFE writes FLAG_MONEY to the same counter used by InitTabIndir.
+		if (_engine->_scene->_planet >= 2) {
+			_goldPieces = value;
+		} else {
+			_zlitosPieces = value;
+		}
+	}
+
 	if (_listFlagGame[index] == value) {
 		return;
 	}

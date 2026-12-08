@@ -443,7 +443,7 @@ void Collision::receptionObj(int actorIdx) {
 }
 
 int32 Collision::extraCheckObjCol(ExtraListStruct *extra, int32 actorIdx) {
-	const BoundingBox *bbox = _engine->_resources->_spriteBoundingBox.bbox(extra->sprite);
+	const BoundingBox *bbox = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
 	const IVec3 mins = bbox->mins + extra->pos;
 	const IVec3 maxs = bbox->maxs + extra->pos;
 
@@ -493,14 +493,15 @@ bool Collision::fullWorldColBrick(int32 x, int32 y, int32 z, const IVec3 &oldPos
 
 int32 Collision::extraCheckExtraCol(ExtraListStruct *extra, int32 extraIdx) const {
 	int32 index = extra->sprite;
-	const BoundingBox *bbox = _engine->_resources->_spriteBoundingBox.bbox(index);
+	const BoundingBox *bbox = _engine->_resources->getSpriteBounds(index).bbox(index);
 	const IVec3 mins = bbox->mins + extra->pos;
 	const IVec3 maxs = bbox->maxs + extra->pos;
 
 	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; i++) {
 		const ExtraListStruct *extraTest = &_engine->_extra->_extraList[i];
 		if (i != extraIdx && extraTest->sprite != -1) {
-			const BoundingBox *testbbox = _engine->_resources->_spriteBoundingBox.bbox(++index);
+			++index;
+			const BoundingBox *testbbox = _engine->_resources->getSpriteBounds(index).bbox(index);
 			const IVec3 minsTest = testbbox->mins + extraTest->pos;
 			const IVec3 maxsTest = testbbox->maxs + extraTest->pos;
 

@@ -37,6 +37,7 @@ class TextEntry;
 namespace Samples {
 enum _Samples {
 	TwinsenHit = 0,
+	Lba2ItemFound = 2,
 	SoldierHit = 4,
 	ItemPopup = 11,
 	Explode = 37,

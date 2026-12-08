@@ -101,17 +101,35 @@ const T_ANIM_3DS *Resources::getAnim(int index) const {
 
 void Resources::preloadSprites() {
 	const int32 numEntries = HQR::numEntries(Resources::HQR_SPRITES_FILE);
+	const int32 numRawEntries = _engine->isLBA2() ? MIN<int32>(100, HQR::numEntries(Resources::HQR_SPRIRAW_FILE)) : 0;
 	const int32 maxSprites = _engine->isLBA1() ? 200 : NUM_SPRITES;
 	if (numEntries > maxSprites) {
 		error("Max allowed sprites exceeded: %i/%i", numEntries, maxSprites);
 	}
 	debugC(1, TwinE::kDebugResources, "preload %i sprites", numEntries);
-	for (int32 i = 0; i < numEntries; i++) {
+	for (int32 i = 0; i < MAX(numEntries, numRawEntries); i++) {
+		if (isRawSprite(i)) {
+			if (i < numRawEntries && HQR::entrySize(Resources::HQR_SPRIRAW_FILE, i) > 0) {
+				_spriteSizeTable[i] = HQR::getAllocEntry(&_spriteTable[i], Resources::HQR_SPRIRAW_FILE, i);
+				if (!_spriteData[i].loadRawFromBuffer(_spriteTable[i], _spriteSizeTable[i])) {
+					warning("Failed to load raw sprite %i", i);
+				}
+			}
+			continue;
+		}
 		_spriteSizeTable[i] = HQR::getAllocEntry(&_spriteTable[i], Resources::HQR_SPRITES_FILE, i);
 		if (!_spriteData[i].loadFromBuffer(_spriteTable[i], _spriteSizeTable[i], _engine->isLBA1())) {
 			warning("Failed to load sprite %i", i);
 		}
 	}
+}
+
+bool Resources::isRawSprite(int32 index) const {
+	return _engine->isLBA2() && index >= 0 && index < 100;
+}
+
+const SpriteBoundingBoxData &Resources::getSpriteBounds(int32 index) const {
+	return isRawSprite(index) ? _rawSpriteBoundingBox : _spriteBoundingBox;
 }
 
 void Resources::preloadAnimations() {
@@ -261,6 +279,9 @@ void Resources::initResources() {
 
 		if (!_spriteBoundingBox.loadFromHQR(TwineResource(Resources::HQR_RESS_FILE, RESSHQR_LBA2_SPRITEBOXDATA), false)) {
 			warning("Failed to load LBA2 sprite bounding box data");
+		}
+		if (!_rawSpriteBoundingBox.loadFromHQR(TwineResource(Resources::HQR_RESS_FILE, RESSHQR_LBA2_RAWSPRITEBOXDATA), false)) {
+			warning("Failed to load LBA2 raw sprite bounding box data");
 		}
 		_bodyTextureAtlasSize = HQR::getAllocEntry(&_bodyTextureAtlas, Resources::HQR_RESS_FILE, RESSHQR_LBA2_TEXTURES);
 		if (_bodyTextureAtlasSize < 65536) {
