@@ -275,6 +275,12 @@ bool CheckBox::getValue(int32 eventType, double &value, Common::String &text) co
 }
 
 bool CheckBox::isOwnEvent(int32 eventType) const {
+	// From Nancy19 on, check boxes have no event of their own, so their scripts
+	// are told whether the box got checked or unchecked
+	if (g_nancy->getGameType() >= kGameTypeNancy19) {
+		return false;
+	}
+
 	return eventType == (_checked ? kEventChecked : kEventUnchecked);
 }
 
