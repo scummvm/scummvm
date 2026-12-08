@@ -690,6 +690,10 @@ void testmode_update(uint32 elapsed) {
 				runLoadDump(action.substr(10), true);
 				return;
 			}
+			if (action.hasPrefix("dumpentry=")) {
+				runEntryDump(action.substr(10));
+				return;
+			}
 			if (action.hasPrefix("xmlcheck=")) {
 				runXmlCheck(action.substr(9));
 				return;

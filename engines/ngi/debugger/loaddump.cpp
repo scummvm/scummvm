@@ -585,6 +585,56 @@ bool LoadDump::write(const Common::String &dir, const Common::String &name) {
 	return true;
 }
 
+// --start-movie=dumpentry=FILE: roaming objects and hero right after CGame::DoSetScene (13f-0)
+static Common::String entryAniText(const char *kind, const AniObject &ani) {
+	return Common::String::format("%s %s copy %d scene %d class %s tl %s,%s pivot %s,%s z %s flags %d objflags %d statics %s mirror %d movement %s frame %d", kind,
+		LoadDump::idName(ani._id).c_str(), ani._copyId, ani._sceneId, ani._oldAni ? "OLDANI" : "ANI", LoadDump::fl(ani.topLeftXF()).c_str(), LoadDump::fl(ani.topLeftYF()).c_str(),
+		LoadDump::fl(ani.pivotXF()).c_str(), LoadDump::fl(ani.pivotYF()).c_str(), LoadDump::fl(ani._z).c_str(), ani._flags, ani._objectFlags,
+		ani._statics ? LoadDump::idName(ani._statics->_staticsId).c_str() : "-", (ani._flags & 8) != 0, ani._movement ? LoadDump::idName(ani._movement->_id).c_str() : "-",
+		ani._movement ? ani._movement->_curFrame : -1);
+}
+
+void runEntryDump(const Common::String &file) {
+	Scene *scene = g_ngi->_currentScene;
+	if (!scene) {
+		warning("ENTRYDUMP: no current scene");
+		g_ngi->quitGame();
+		return;
+	}
+	LoadDump dump;
+	dump.line(Common::String::format("ENTRY scene %s entrance %d camera %s,%s hero %s", LoadDump::idName(scene->_sceneId).c_str(), scene->_currentEntranceId, LoadDump::fl(scene->_x).c_str(),
+		LoadDump::fl(scene->_y).c_str(), LoadDump::idName(scene->_heroId).c_str()));
+	// the hero of the game, and the animations of the roaming list in key order (pictures with them)
+	if (g_ngi->_aniMan)
+		dump.line(entryAniText("HERO", *g_ngi->_aniMan));
+	else
+		dump.line("HERO none");
+	const Common::Array<RoamingEntry> list = roamingList(*scene);
+	dump.line(Common::String::format("ROAMLIST count %u", list.size()));
+	for (const RoamingEntry &entry : list) {
+		if (entry._ani) {
+			dump.line(entryAniText("ROAMANI", *entry._ani));
+		} else {
+			const PictureObject &picture = static_cast<const PictureObject &>(*entry._object);
+			dump.line(Common::String::format("ROAMPIC %s copy %d tl %s,%s z %s flags %d objflags %d", LoadDump::idName(picture._id).c_str(), picture._copyId, LoadDump::fl(picture._x).c_str(),
+				LoadDump::fl(picture._y).c_str(), LoadDump::fl(picture._z).c_str(), picture._flags, picture._objectFlags));
+		}
+	}
+	Common::String order;
+	for (const GameObject *object : scene->_renderables)
+		order += Common::String::format(" %d/%d", object->_id, object->_copyId);
+	dump.line("RENDERORDER" + order);
+	Common::DumpFile out;
+	if (!out.open(Common::Path(file, '/'), true)) {
+		warning("ENTRYDUMP: cannot write %s", file.c_str());
+	} else {
+		out.write(dump._text.c_str(), dump._text.size());
+		out.close();
+		warning("ENTRYDUMP: scene %d written to %s", scene->_sceneId, file.c_str());
+	}
+	g_ngi->quitGame();
+}
+
 void runLoadDump(const Common::String &dirArg, bool clean) {
 	Common::String dir = dirArg;
 	if (dir.empty() || dir == "1")

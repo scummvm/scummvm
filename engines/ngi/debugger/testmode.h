@@ -83,6 +83,9 @@ bool loadSceneXmlFile(Scene &scene, const Common::String &path);
     dumpclean=DIR runs CGame::CleanXml before the dump */
 void runLoadDump(const Common::String &dir, bool clean = false);
 
+/** --start-movie=dumpentry=FILE: roaming objects and hero after the entry (loaddump.cpp) */
+void runEntryDump(const Common::String &file);
+
 /** --start-movie=xmlcheck=1: tests of the XmlNode helpers and ObjectIdList::find (xmlcheck.cpp) */
 /** xmlcheck=1; xmlcheck=load:PATH also loads a scene file of synthetic objects */
 void runXmlCheck(const Common::String &what);
