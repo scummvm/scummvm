@@ -42,6 +42,11 @@ Common::List<Common::Language> FanTranslationHandlerDetection::listTranslations(
 void FanTranslationHandlerDetection::updateDataTable(uint32 addr, const uint8 *data, PerFileTranslateableData **table, TranslatorMode mode, uint dataSize, int file) {
 	Common::String tmp(reinterpret_cast<const char *>(data), dataSize);
 	size_t tt = tmp.findFirstOf(-1);
+	if (tt == Common::String::npos) {
+		warning("%s(): Invalid string data at 0x%08X, file %d", __FUNCTION__, addr, file);
+		return;
+	}
+
 	tmp.chop(tmp.size() - tt - 1);
 
 	if (mode == kCollect) {
