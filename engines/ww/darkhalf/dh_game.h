@@ -136,11 +136,16 @@ private:
 	bool guess_copsCatchPending = false;
 	int _chapter = 1;
 	int16 _moneyAmount = 0;			// Thad's money in dollars (kItemMoney)
+	int16 _bartenderQuestionsAsked[3] = {};		// Questions 1 to 3 asked to the bartender
 	int16 _vaseWaterCount = 0;		// Times water was poured in Miriam's vase (2: the bird whistle comes up)
 	int16 _quarterCount = 0;		// Number of quarters (kItemQuarters)
-	bool guess_isInDialog = false;
+	bool _isInDialog = false;
 	Common::String _dialogFilename;
 	int _dialogTextX = 0, _dialogTextY = 0;
+	int _dialogTextId = 0;						// First text displayed by displayDialog
+	int _dialogHighlightedChoice = 0;			// Highlighted choice (1 to 3), 0 when no choice is displayed
+	const int16 *_dialogChoices = nullptr;
+	int _dialogChoice2Y = 0, _dialogChoice3Y = 0;	// Top of the second and third choices
 	int16 guess_townMapLocations[6] = {};	// Set to 1 by the events that make a place reachable from the town map (nhouse.pcx), tested by guess_townMap
 	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
 	bool _isInventoryOpen = false;
@@ -232,10 +237,12 @@ private:
 	void guess_townMap();
 
 	// dh_dialogs.cpp
-	void guess_beginDialog(const char *filename);
-	void guess_endDialog();
-	void guess_displayDialog(int textId, bool append, int choiceCount, bool skipPrefix, const int16 *choiceTextIds, int colorIndex);
-	void guess_drawDialogText(Common::File &fd, int colorIndex);
+	void beginDialog(const char *filename);
+	void endDialog();
+	void displayDialog(int textId, bool append, int highlightedChoice, bool skipPrefix, const int16 *choices, int colorIndex);
+	int selectDialogChoice(const int16 *choices);
+	void highlightDialogChoice(int choice);
+	void drawDialogText(Common::File &fd, int colorIndex);
 	void guess_showDialogMessage(int textId, int seconds);
 	void guess_gameOver_Arrested(int reason);
 
@@ -263,6 +270,9 @@ private:
 	void r2_handleVerb();
 	void r2_pickUpStein();
 	void r2_talkToBartender();
+	void r2_animateBartenderTalking(int duration, const char *sequence);
+	void r2_loadBartenderAnimation();
+	void playLipSyncAnimation(const char *libName, const char *const *frames, int frameCount, int x, int y, int duration, const char *sequence);
 	void r16_handleVerb();
 	void r16_pickUpGlass();
 	void r16_pickUpQuartersOrLighter(bool isQuarters);

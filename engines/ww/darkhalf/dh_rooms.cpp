@@ -781,7 +781,8 @@ void GameDarkHalf::r11_r18_scrollToRoom10_17() {
 	CursorMan.showMouse(true);
 }
 
-// Displays the panorama from fromX to toX, one pixel at a time
+// Displays the panorama from fromX to toX, one pixel at a time.
+// The code is repeated in the four scroll procedures of the original and was possibly an inline function.
 void GameDarkHalf::scrollPanorama(WWSurface *panorama, int fromX, int toX) {
 	const int step = (toX > fromX) ? 1 : -1;
 	for (int x = fromX; ; x += step) {

@@ -569,8 +569,28 @@ void GameDarkHalf::handleKey(const Common::KeyState &keyState, InputEvent &event
 		break;
 	case Common::KEYCODE_RETURN:
 	case Common::KEYCODE_KP_ENTER:
-		// TODO: in a dialog (guess_isInDialog), Enter selects the current choice
 		event.flags |= kInputLeftClick;
+		if (_isInDialog) {
+			// Click on the highlighted choice.
+			// Possible original bug: the original then overwrites the position with the values of the other case
+			event.x = 10;
+			if (_dialogHighlightedChoice == 1)
+				event.y = 140;
+			else if (_dialogHighlightedChoice == 2)
+				event.y = 164;
+			else if (_dialogHighlightedChoice == 3)
+				event.y = 188;
+		}
+		return;
+	case Common::KEYCODE_TAB:
+		// In a dialog, Tab highlights the next choice
+		if (_isInDialog) {
+			const int choice = _dialogHighlightedChoice % 3 + 1;
+			highlightDialogChoice(choice);
+			_dialogHighlightedChoice = choice;
+			return;
+		}
+		event.key = keyState.ascii;
 		return;
 	default:
 		if (keyState.keycode >= Common::KEYCODE_F1 && keyState.keycode <= Common::KEYCODE_F10) {

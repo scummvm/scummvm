@@ -327,32 +327,32 @@ void GameDarkHalf::r0_copsCatchThadSneakingOut() {
 // Also called by refreshBackground when entering rooms 0, 1 and 26 while the phone rings
 void GameDarkHalf::phoneRings() {
 	_vm->playSound("tring.snd", true, 15000);
-	guess_beginDialog("misc.txt");
+	beginDialog("misc.txt");
 	CursorMan.showMouse(false);
-	guess_displayDialog(66, false, 0, false, nullptr, 0);
+	displayDialog(66, false, 0, false, nullptr, 0);
 	_vm->waitMillis(2000);
 
 	if (_chapter == 3)
-		guess_displayDialog(67, true, 0, false, nullptr, 1);
+		displayDialog(67, true, 0, false, nullptr, 1);
 	else if (_gameFlags3 & 0x200)
-		guess_displayDialog(118, true, 0, false, nullptr, 1);
+		displayDialog(118, true, 0, false, nullptr, 1);
 	else if (_gameFlags3 & 0x4000)
-		guess_displayDialog(121, true, 0, false, nullptr, 1);
+		displayDialog(121, true, 0, false, nullptr, 1);
 
 	_vm->waitMillis(2000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 	CursorMan.showMouse(true);
 }
 
 void GameDarkHalf::r26_lookAtBook() {
 	CursorMan.showMouse(false);
-	guess_beginDialog("misc.txt");
-	guess_displayDialog(122, false, 0, false, nullptr, 0);
+	beginDialog("misc.txt");
+	displayDialog(122, false, 0, false, nullptr, 0);
 	_vm->waitMillis(4000);
-	guess_displayDialog(120, false, 0, false, nullptr, 0);
+	displayDialog(120, false, 0, false, nullptr, 0);
 	_vm->waitMillis(8000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 	CursorMan.showMouse(true);
 	_hotspotTextId = -1;
@@ -894,9 +894,86 @@ void GameDarkHalf::r2_pickUpStein() {
 	displayText(1065);
 }
 
-// TODO
+// Talk to Henry, the bartender: one question at a time, three in all, only in chapter 1
 void GameDarkHalf::r2_talkToBartender() {
-	warning("r2_talkToBartender: not implemented yet");
+	static const int16 kChoices[3] = { 1, 2, 3 };
+	static const char *const kGreetingSequence = "1a2b4a5b6c8b9a10b11a12b13a15b16c18b19a";
+	static const char *const kAnswerSequence = "1c3a4b7a8b10c12b13c15a16b18a20b21c23b24a";
+
+	const bool allAsked = _bartenderQuestionsAsked[0] && _bartenderQuestionsAsked[1] && _bartenderQuestionsAsked[2];
+	if (allAsked || _chapter != 1) {
+		displayText(1093);
+		return;
+	}
+
+	// TODO: freeAnimationVirtuals(2), when the animation of the bartender is implemented
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+
+	// The bartender talks first, the first time only
+	if (!_bartenderQuestionsAsked[0] && !_bartenderQuestionsAsked[1] && !_bartenderQuestionsAsked[2]) {
+		displayDialog(0, false, 0, false, nullptr, 0);
+		r2_animateBartenderTalking(20, kGreetingSequence);
+		_vm->waitMillis(4000);
+	}
+
+	// Always true at this point
+	if (!_bartenderQuestionsAsked[0] || !_bartenderQuestionsAsked[1] || !_bartenderQuestionsAsked[2]) {
+		displayDialog(kChoices[0], false, 1, false, kChoices, 0);
+		const int choice = selectDialogChoice(kChoices);
+		_bartenderQuestionsAsked[choice - 1] = 1;
+		// Thad's question, without its "1) ", then the answer
+		displayDialog(choice, false, 0, true, nullptr, 1);
+		_vm->waitMillis(2000);
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		r2_animateBartenderTalking(24, kAnswerSequence);
+		_vm->waitMillis(4000);
+	}
+
+	endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+	_gameFlags5 |= 0x20;
+	moveObjectToNowhere(kObjR09Body);
+	r2_loadBartenderAnimation();
+}
+
+// TODO: btwipe1.pcx to btwipe3.pcx into the animation virtuals (room animation of the bartender)
+void GameDarkHalf::r2_loadBartenderAnimation() {
+	warning("r2_loadBartenderAnimation: not implemented yet");
+}
+
+void GameDarkHalf::r2_animateBartenderTalking(int duration, const char *sequence) {
+	static const char *const kBartenderPictures[3] = { "btlook.pcx", "bttalk.pcx", "btges.pcx" };
+	playLipSyncAnimation("kra02", kBartenderPictures, 3, 164, 53, duration, sequence);
+}
+
+// Animation of a character who talks. The sequence gives the picture to display at each tick of 150 ms,
+// as "<tick><letter>" pairs ('a' is the first picture): "1a2b4a..." displays the picture a at the tick 1,
+// b at the tick 2, a again at the tick 4...
+// Not a function of the original: each character has its own copy of this code.
+void GameDarkHalf::playLipSyncAnimation(const char *libName, const char *const *frames, int frameCount, int x, int y, int duration, const char *sequence) {
+	GxlArchive *gxl = new GxlArchive(libName);
+	const char *p = sequence;
+
+	int nextTick = atoi(p);
+	while (*p && *p < 'a')
+		++p;
+
+	for (int tick = 1; tick <= duration; ++tick) {
+		while (tick == nextTick && *p) {
+			const int frame = *p++ - 'a';
+			if (frame >= 0 && frame < frameCount)
+				_vm->drawImageToScreen(gxl, frames[frame], x, y, true);
+			// Possible original bug: at the end of the string, the original keeps on looking for a letter past its end
+			nextTick = atoi(p);
+			while (*p && *p < 'a')
+				++p;
+		}
+		_vm->waitMillis(150);
+	}
+
+	delete gxl;
 }
 
 void GameDarkHalf::r16_handleVerb() {
@@ -1185,11 +1262,11 @@ void GameDarkHalf::r13_handleVerb() {
 }
 
 void GameDarkHalf::r13_managerRefusesToTalk() {
-	guess_beginDialog("misc.txt");
+	beginDialog("misc.txt");
 	CursorMan.showMouse(false);
-	guess_displayDialog(82, false, 0, false, nullptr, 0);
+	displayDialog(82, false, 0, false, nullptr, 0);
 	_vm->waitMillis(4000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 	CursorMan.showMouse(true);
 }
@@ -1726,15 +1803,15 @@ void GameDarkHalf::r0_throwMolotovCocktail() {
 }
 
 void GameDarkHalf::r0_talkToLiz() {
-	guess_beginDialog("misc2.txt");
+	beginDialog("misc2.txt");
 	if (_gameFlags4 & 0x200) {
-		guess_displayDialog(14, false, 0, false, nullptr, 0);
+		displayDialog(14, false, 0, false, nullptr, 0);
 	} else {
-		guess_displayDialog(13, false, 0, false, nullptr, 0);
+		displayDialog(13, false, 0, false, nullptr, 0);
 		_gameFlags4 |= 0x200;
 	}
 	_vm->waitMillis(3000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 }
 
@@ -1791,12 +1868,12 @@ void GameDarkHalf::r0_usePhone(bool dial) {
 			_gameFlags2 |= 2;
 		}
 	} else if (dial) {
-		guess_beginDialog("misc.txt");
-		guess_displayDialog(dialogTextId, false, 0, false, nullptr, 0);
+		beginDialog("misc.txt");
+		displayDialog(dialogTextId, false, 0, false, nullptr, 0);
 		_vm->waitMillis(5000);
-		guess_displayDialog(dialogTextId + 1, true, 0, false, nullptr, 1);
+		displayDialog(dialogTextId + 1, true, 0, false, nullptr, 1);
 		_vm->waitMillis(1000);
-		guess_endDialog();
+		endDialog();
 	} else {
 		displayText(1017);
 	}
@@ -2471,14 +2548,14 @@ void GameDarkHalf::r21_buyCrowbar() {
 	if (_moneyAmount == 0)
 		_inventoryItems[kItemMoney].locationId = -2;
 
-	guess_beginDialog("misc.txt");
-	guess_displayDialog(117, false, 0, false, nullptr, 0);
+	beginDialog("misc.txt");
+	displayDialog(117, false, 0, false, nullptr, 0);
 	_vm->drawImageToScreen(kra21Gxl, "point.pcx", 47, 40);
 	delete kra21Gxl;
 	_vm->waitMillis(1000);
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 	_vm->waitMillis(4000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 	// The crowbar can now be taken from the rack
 	moveObjectToRoom(kObjR21Crowbar, 21);
@@ -2742,17 +2819,17 @@ void GameDarkHalf::r4_fillWithWater() {
 
 void GameDarkHalf::r4_talkToGeorge() {
 	CursorMan.showMouse(false);
-	guess_beginDialog("misc.txt");
-	guess_displayDialog(72, false, 0, false, nullptr, 1);
+	beginDialog("misc.txt");
+	displayDialog(72, false, 0, false, nullptr, 1);
 	_vm->waitMillis(2000);
 	if (_gameFlags2 & 0x200) {
-		guess_displayDialog(74, true, 0, false, nullptr, 0);
+		displayDialog(74, true, 0, false, nullptr, 0);
 	} else {
-		guess_displayDialog(73, true, 0, false, nullptr, 0);
+		displayDialog(73, true, 0, false, nullptr, 0);
 		_gameFlags2 |= 0x200;
 	}
 	_vm->waitMillis(3000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 	CursorMan.showMouse(true);
 }

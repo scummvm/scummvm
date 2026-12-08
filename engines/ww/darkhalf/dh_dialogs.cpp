@@ -20,6 +20,7 @@
  */
 
 #include "common/file.h"
+#include "common/system.h"
 #include "graphics/cursorman.h"
 
 #include "ww/darkhalf/dh_game.h"
@@ -36,43 +37,110 @@ static const byte kDialogTextColors[2] = { 4, 11 };
 static const byte kDialogDefaultTextColor = 15;
 
 // Selects the text file of the dialog, and the colors used in the bottom part of the screen
-void GameDarkHalf::guess_beginDialog(const char *filename) {
-	guess_isInDialog = true;
+void GameDarkHalf::beginDialog(const char *filename) {
+	_isInDialog = true;
 	_dialogFilename = filename;
 }
 
-void GameDarkHalf::guess_endDialog() {
-	guess_isInDialog = false;
+void GameDarkHalf::endDialog() {
+	_isInDialog = false;
 }
 
 // Displays a text of the dialog file in the bottom part of the screen.
 // With append, the text is displayed 16 pixels under the previous one, without clearing the area.
-// skipPrefix skips the first 3 characters of the record.
-// TODO: the choices of the dialogs (choiceCount and choiceTextIds), not used yet
-void GameDarkHalf::guess_displayDialog(int textId, bool append, int choiceCount, bool skipPrefix, const int16 *choiceTextIds, int colorIndex) {
+// skipPrefix skips the first 3 characters of the record (the "1) " of the choices, when Thad says it).
+// With highlightedChoice (1 to 3), the three choices are displayed: textId, then choices[1] and choices[2],
+// the highlighted one in color 11, the others in color 15.
+void GameDarkHalf::displayDialog(int textId, bool append, int highlightedChoice, bool skipPrefix, const int16 *choices, int colorIndex) {
+	_dialogTextId = textId;
+	_dialogHighlightedChoice = highlightedChoice;
+	_dialogChoices = choices;
 	_dialogTextX = 0;
+
 	if (!append) {
 		_dialogTextY = 135;
-		if (choiceCount == 0 || colorIndex == 0)
+		if (highlightedChoice == 0 || colorIndex == 0)
 			_vm->_screen->fillRect(0, 133, 320, 200, 0);
 	} else {
 		_dialogTextY += 16;
 	}
 
-	if (choiceCount != 0)
-		warning("guess_displayDialog: choices not implemented yet");
-
 	Common::File fd;
 	if (!fd.open(Common::Path(_dialogFilename)))
-		error("guess_displayDialog() Could not open %s", _dialogFilename.c_str());
+		error("displayDialog() Could not open %s", _dialogFilename.c_str());
 
 	fd.seek(textId * kDialogRecordSize + (skipPrefix ? 3 : 0));
-	guess_drawDialogText(fd, choiceCount ? choiceCount : colorIndex);
+	drawDialogText(fd, highlightedChoice ? highlightedChoice : colorIndex);
+
+	if (highlightedChoice) {
+		_dialogTextY += 16;
+		_dialogChoice2Y = _dialogTextY;
+		_dialogTextX = 0;
+		fd.seek(choices[1] * kDialogRecordSize);
+		drawDialogText(fd, (highlightedChoice == 2) ? 1 : 2);
+
+		_dialogTextY += 16;
+		_dialogChoice3Y = _dialogTextY;
+		_dialogTextX = 0;
+		fd.seek(choices[2] * kDialogRecordSize);
+		drawDialogText(fd, (highlightedChoice == 3) ? 1 : 2);
+	}
+
 	fd.close();
 }
 
+// Waits for a click on one of the three choices displayed by displayDialog, and returns its text id.
+// Moving the mouse over a choice highlights it.
+int GameDarkHalf::selectDialogChoice(const int16 *choices) {
+	int result = -1;
+	CursorMan.showMouse(true);
+
+	while (result == -1 && !_vm->shouldQuit()) {
+		InputEvent event;
+		if (!pollInput(event)) {
+			g_system->updateScreen();
+			g_system->delayMillis(10);
+			continue;
+		}
+		if (event.y <= 133)
+			continue;
+
+		if (event.flags & kInputLeftClick) {
+			if (event.y < _dialogChoice2Y)
+				result = choices[0];
+			else if (event.y < _dialogChoice3Y)
+				result = choices[1];
+			else
+				result = choices[2];
+		} else {
+			int line;
+			if (event.y < _dialogChoice2Y)
+				line = 1;
+			else if (event.y < _dialogChoice3Y)
+				line = 2;
+			else
+				line = 3;
+			highlightDialogChoice(line);
+			_dialogHighlightedChoice = line;
+		}
+	}
+
+	CursorMan.showMouse(false);
+	return result;
+}
+
+// Redisplays the choices with another one highlighted (over the previous display, without clearing it)
+void GameDarkHalf::highlightDialogChoice(int choice) {
+	if (choice == _dialogHighlightedChoice)
+		return;
+
+	CursorMan.showMouse(false);
+	displayDialog(_dialogTextId, false, choice, false, _dialogChoices, 1);
+	CursorMan.showMouse(true);
+}
+
 // Reads the text at the current position of the file and draws it at (_dialogTextX, _dialogTextY), wrapped in the screen width
-void GameDarkHalf::guess_drawDialogText(Common::File &fd, int colorIndex) {
+void GameDarkHalf::drawDialogText(Common::File &fd, int colorIndex) {
 	const byte color = colorIndex < 2 ? kDialogTextColors[colorIndex] : kDialogDefaultTextColor;
 
 	char buffer[301];
@@ -118,10 +186,10 @@ void GameDarkHalf::guess_drawDialogText(Common::File &fd, int colorIndex) {
 // Message of a text file displayed in the bottom part of the screen for a few seconds, then the interface is redrawn
 void GameDarkHalf::guess_showDialogMessage(int textId, int seconds) {
 	CursorMan.showMouse(false);
-	guess_beginDialog("misc2.txt");
-	guess_displayDialog(textId, false, 0, false, nullptr, 1);
+	beginDialog("misc2.txt");
+	displayDialog(textId, false, 0, false, nullptr, 1);
 	_vm->waitMillis(seconds * 1000);
-	guess_endDialog();
+	endDialog();
 	displayKeybdn();
 	CursorMan.showMouse(true);
 }
