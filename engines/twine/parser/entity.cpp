@@ -241,10 +241,11 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 				action.scale = stream.readSint32LE();
 				break;
 			case ActionType::ACTION_IMPACT_3D:
+				// F_IMPACT_3D: frame, local x/y/z, impact index (DoImpact)
 				action.animFrame = stream.readByte();
-				action.xAngle = ToAngle(stream.readSint16LE());
-				action.yHeight = stream.readSint16LE();
-				action.yAngle = ToAngle(stream.readSint16LE());
+				action.distanceX = stream.readSint16LE();
+				action.distanceY = stream.readSint16LE();
+				action.distanceZ = stream.readSint16LE();
 				action.spriteIndex = stream.readSint16LE();
 				break;
 			case ActionType::ACTION_THROW_MAGIC_EXTRA:

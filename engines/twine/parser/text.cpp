@@ -41,6 +41,15 @@ void TextData::initCustomTexts(TextBankId textBankId) {
 		add(textBankId, TextEntry{Common::U32String("Voices: English").encode(Common::CodePage::kDos850), -1, TextId::kCustomVoicesEnglish});
 		add(textBankId, TextEntry{Common::U32String("Voices: French").encode(Common::CodePage::kDos850), -1, TextId::kCustomVoicesFrench});
 		add(textBankId, TextEntry{Common::U32String("Voices: German").encode(Common::CodePage::kDos850), -1, TextId::kCustomVoicesGerman});
+		add(textBankId, TextEntry{Common::U32String("Choose language").encode(Common::CodePage::kDos850), -1, TextId::kCustomChooseLanguage});
+		add(textBankId, TextEntry{Common::U32String("Controls").encode(Common::CodePage::kDos850), -1, TextId::kCustomControls});
+		add(textBankId, TextEntry{Common::U32String("Advanced options").encode(Common::CodePage::kDos850), -1, TextId::kCustomAdvancedOptions});
+		add(textBankId, TextEntry{Common::U32String("Keyboard controls").encode(Common::CodePage::kDos850), -1, TextId::kCustomKeyboardControls});
+		add(textBankId, TextEntry{Common::U32String("Gamepad controls").encode(Common::CodePage::kDos850), -1, TextId::kCustomGamepadControls});
+		add(textBankId, TextEntry{Common::U32String("Auto camera centering").encode(Common::CodePage::kDos850), -1, TextId::kCustomAutoCameraCentering});
+		add(textBankId, TextEntry{Common::U32String("Classic camera").encode(Common::CodePage::kDos850), -1, TextId::kCustomClassicCamera});
+		add(textBankId, TextEntry{Common::U32String("Fullscreen display: ON").encode(Common::CodePage::kDos850), -1, TextId::kCustomFullscreenDisplayOn});
+		add(textBankId, TextEntry{Common::U32String("Fullscreen display: OFF").encode(Common::CodePage::kDos850), -1, TextId::kCustomFullscreenDisplayOff});
 	}
 }
 

@@ -51,6 +51,7 @@
 #define LBA2_FLAG_PISTOLASER    9
 #define LBA2_FLAG_MECA_PINGOUIN 14
 #define LBA2_FLAG_ANNEAU_FOUDRE 19
+#define LBA2_FLAG_CONQUE        22 // Horn of the Blue Triton / FLAG_CONQUE
 #define LBA2_FLAG_PROTECTION    39
 #define LBA2_FLAG_CLOVER        251
 constexpr int kLba2DemoStormClearedFlag = 67;
@@ -663,9 +664,35 @@ enum class TextId : int16 {
 	kCustomVoicesEnglish = -8,
 	kCustomVoicesFrench = -9,
 	kCustomVoicesGerman = -10,
+	// LBA2 Classic / community menu labels (not in TEXT.HQR)
+	kCustomChooseLanguage = -11,
+	kCustomControls = -12,
+	kCustomAdvancedOptions = -13,
+	kCustomKeyboardControls = -14,
+	kCustomGamepadControls = -15,
+	kCustomAutoCameraCentering = -16,
+	kCustomClassicCamera = -17,
+	kCustomFullscreenDisplayOn = -18,
+	kCustomFullscreenDisplayOff = -19,
 
-	// ------ lba2
+	// ------ lba2 (TEXT.HQR sys bank)
 
+	toSoundVolume = 11,
+	toReverseStereoOff = 12,
+	toReverseStereoOn = 13,
+	toKeyboardConfig = 14,
+	toDisplayTextOff = 16,
+	toDisplayTextOn = 17,
+	toSamplesVolume = 19,
+	toVoiceVolume = 20,
+	toMusicVolumeLba2 = 21,
+	toCDVolumeLba2 = 22,
+	toMasterVolume = 23,
+	toVideoSmall = 27,
+	toVideoFull = 28,
+	toDetailLevel = 45,
+	toMovieCameraOff = 46,
+	toMovieCameraOn = 47,
 	toContinueGame = 70,
 	toNewGame = 71,
 	toLoadGame = 72,

@@ -186,6 +186,27 @@ TwinEEngine::TwinEEngine(OSystem *system, Common::Language language, uint32 flag
 		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/fr_voice");
 	}
 
+	if (isLba2Classic()) {
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/vox");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/video");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/music");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/images");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/de_voice");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/en_voice");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/fr_voice");
+		// GOG layouts often set path to Common/; CommonClassic sits beside it.
+		const Common::FSNode parentDir = gameDataDir.getParent();
+		if (parentDir.exists()) {
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/images");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/voices/de_voice");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/voices/en_voice");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/voices/fr_voice");
+		}
+	}
+
 	if (isDotEmuEnhanced()) {
 		SearchMan.addSubDirectoryMatching(gameDataDir, "resources/lba_files/hqr");
 		SearchMan.addSubDirectoryMatching(gameDataDir, "resources/lba_files/fla");
@@ -597,6 +618,11 @@ void TwinEEngine::initConfigurations() {
 	_cfgfile.ShadowMode = ConfGetIntOrDefault("shadow", 2);
 	_cfgfile.SceZoom = ConfGetBoolOrDefault("scezoom", false);
 	_cfgfile.PolygonDetails = ConfGetIntOrDefault("polygondetails", 2);
+	_cfgfile.ReverseStereo = ConfGetBoolOrDefault("reversestereo", false);
+	_cfgfile.AllCameras = ConfGetBoolOrDefault("allcameras", true);
+	_cfgfile.VideoFullScreen = ConfGetBoolOrDefault("videofullscreen", true);
+	_cfgfile.FollowCamera = ConfGetBoolOrDefault("followcamera", false);
+	_cfgfile.DisplayFullScreen = ConfGetBoolOrDefault("fullscreen", ConfGetBoolOrDefault("displayfullscreen", true));
 
 	Common::TextToSpeechManager *ttsMan = g_system->getTextToSpeechManager();
 	if (ttsMan != nullptr)
@@ -647,7 +673,7 @@ void TwinEEngine::introduction(bool firstLba2Game) {
 	// Display company logo
 	bool abort = false;
 
-	if (isLBA2()) {
+	if (isLBA2() && !isLba2Classic()) {
 		if (HQR::numEntries(Resources::HQR_SCREEN_FILE) > 75) {
 			abort |= _screens->loadImageDelay(_resources->eaLogo(), 7);
 		}
@@ -660,6 +686,14 @@ void TwinEEngine::introduction(bool firstLba2Game) {
 		}
 		if (!abort) {
 			abort |= _screens->loadBitmapDelay("TLBA1C_640_480_256.bmp", 3);
+		}
+	} else if (isLba2Classic()) {
+		abort |= _screens->loadBitmapDelay("Logo2Point21_640_480_256.bmp", 3);
+		if (!abort) {
+			abort |= _screens->adelineLogo();
+		}
+		if (!abort) {
+			abort |= _screens->loadBitmapDelay("TLBA2C_640_480_256.bmp", 3);
 		}
 	} else {
 		if (isDotEmuEnhanced()) {
@@ -996,10 +1030,21 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			return true;
 		}
 	} else if (!_screens->_flagFade) {
-		// Process give up menu - Press ESC
+		// ESC / Menus: LBA1 opens the give-up dialog; LBA2 returns to the main menu
+		// (BuildGameMainMenu / MainGameMenu in GAMEMENU.CPP).
 		if (_input->toggleAbortAction() && _scene->_sceneHero->_lifePoint > 0 && _scene->_sceneHero->_body != -1 && !_scene->_sceneHero->_flags.bIsInvisible) {
 			saveTimer(false);
-			testRestoreModeSVGA(true) ;
+			testRestoreModeSVGA(true);
+			if (isLBA2()) {
+				if (canSaveGameStateCurrently()) {
+					autoSave();
+				}
+				_sound->pauseSamples();
+				_canResumeGame = true;
+				_sceneLoopState = SceneLoopState::ReturnToMenu;
+				restoreTimer();
+				return false;
+			}
 			const int giveUp = _menu->quitMenu();
 			if (giveUp == kQuitEngine) {
 				return false;
@@ -1283,6 +1328,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 						autoSave();
 						_gameState->processGameoverAnimation();
+						_canResumeGame = false;
 						_sceneLoopState = SceneLoopState::ReturnToMenu;
 						return false;
 					}

@@ -39,6 +39,7 @@
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/gamestate.h"
+#include "twine/scene/grid.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/twine.h"
@@ -447,6 +448,20 @@ bool Text::getText(TextId index) {
 }
 
 void Text::renderContinueReadingTriangle() { // AffFleche
+	if (_engine->isLBA2()) {
+		// classic: DrawAngles(..., ARROW_ID) → AffGraph(x1-27, y1-27, SPRITES.HQR sprite 6)
+		const int32 left = _dialTextBox.right - 27;
+		const int32 top = _dialTextBox.bottom - 27;
+		const int32 right = _dialTextBox.right - 2;
+		const int32 bottom = _dialTextBox.bottom - 2;
+		const SpriteData &fleche = _engine->_resources->_lba2Fleche[SPRITEHQR_LBA2_FLECHE_ID - SPRITEHQR_LBA2_FLECHE_SG];
+		if (fleche.sprites()) {
+			_engine->_grid->drawSprite(left, top, fleche);
+			_engine->copyBlockPhys(left, top, right, bottom);
+		}
+		return;
+	}
+
 	const int32 border = 3;
 	const int32 size = 21;
 	const int16 color = 136;
