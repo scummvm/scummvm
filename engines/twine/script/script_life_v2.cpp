@@ -625,7 +625,7 @@ int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPLAY_ACF(%s)", movie);
 
 	if (!engine->_screens->_flagFade) {
-		// TODO: FadeToBlackAndSamples( PtrPal ) ;
+		engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
 	}
 	engine->_screens->_flagFade = true;
 
@@ -637,7 +637,7 @@ int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->restoreTimer();
 	engine->_redraw->_firstTime = true;
 
-	return -1;
+	return 0;
 }
 
 int32 ScriptLifeV2::lSHADOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {

@@ -532,15 +532,17 @@ bool Movies::playSmkMovie(const char *name, int index) {
 		debugC(1, TwinE::kDebugMovies, "Disabled smacker speech");
 	}
 
-	for (;;) {
-		if (decoder.endOfVideo()) {
-			break;
-		}
-		FrameMarker frame(_engine);
-		_engine->_input->readKeys();
-		if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
-			break;
-		}
+	{
+		ScopedKeyMap scopedKeyMap(_engine, cutsceneKeyMapId);
+		for (;;) {
+			if (decoder.endOfVideo()) {
+				break;
+			}
+			FrameMarker frame(_engine);
+			_engine->_input->readKeys();
+			if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
+				break;
+			}
 
 		if (decoder.needsUpdate()) {
 			const Graphics::Surface *frameSurf = decoder.decodeNextFrame();
@@ -555,9 +557,12 @@ bool Movies::playSmkMovie(const char *name, int index) {
 			const Common::Rect frameBounds(0, 0, frameSurf->w, frameSurf->h);
 			target.blitFrom(*frameSurf, frameBounds, target.getBounds());
 		}
+		}
 	}
 
 	decoder.close();
+	_engine->_screens->setBlackPal();
+	_engine->_screens->clearScreen();
 	return true;
 }
 
