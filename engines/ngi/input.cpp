@@ -656,10 +656,11 @@ bool CursorController::isObjectHit(const GameObject *object) {
 	return false;
 }
 
+// CCursorController::IsObjectHit (F5EA4): CGameObject +12 is id | copy << 16
 bool CursorController::isObjectHit(int objectId) {
 	repopulateHitObjects(nullptr);
 	for (const GameObject *hit : _hitObjects) {
-		if (hit->_id == objectId)
+		if (static_cast<uint>(objectId) == (static_cast<uint16>(hit->_id) | (static_cast<uint>(static_cast<uint16>(hit->_copyId)) << 16)))
 			return true;
 	}
 	return false;
