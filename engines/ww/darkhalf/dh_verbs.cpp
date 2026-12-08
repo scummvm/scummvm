@@ -230,8 +230,7 @@ void GameDarkHalf::handleVerb() {
 		break;
 	case 15:
 	case 27:
-		// TODO: r15_r27_handleVerb
-		guess_tempLookAtFallback();
+		r15_r27_handleVerb();
 		break;
 	case 16:
 		r16_handleVerb();
@@ -244,8 +243,7 @@ void GameDarkHalf::handleVerb() {
 		break;
 	case 26:
 	case 28:
-		// TODO: r26_r28_handleVerb
-		guess_tempLookAtFallback();
+		r26_r28_handleVerb();
 		break;
 	case 31:
 		// TODO: r31_handleVerb
@@ -3057,6 +3055,245 @@ void GameDarkHalf::guess_r23_usePillowWithPistol() {
 // TODO: closlit.pcx
 void GameDarkHalf::guess_r23_useFlashlightOnCloset() {
 	warning("guess_r23_useFlashlightOnCloset: not implemented yet");
+}
+
+void GameDarkHalf::r15_r27_handleVerb() {
+	if (_roomNumber == 15) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == kObjR15Entrance)
+				refreshBackground(27, 315, 115, 5, true);
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR15Flowers)
+				displayText(1168);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 27) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR27Cabinet)
+				displayText(1062);
+			else if (_hotspotTextId == kObjR27Drawer)
+				r27_openCloseDrawer(true);
+			break;
+		case kVerbClose:
+			if (_hotspotTextId == kObjR27Drawer)
+				r27_openCloseDrawer(false);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR27Bed)
+				displayText(1131);
+			else if (_hotspotTextId == kObjR27Phone)
+				r27_usePhone();
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == kObjR27Entrance)
+				refreshBackground(15, 245, 75, 0, true);
+			break;
+		case kVerbSearch:
+			if (_hotspotTextId == kObjR27Drawer) {
+				// Original bug: the function is called without its argument, so the value read is undefined.
+				// 0 is used here: the interface is redrawn and the text area wiped.
+				r32_displayDrawerCloseup(0);	// CHECKME
+			}
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+void GameDarkHalf::r27_openCloseDrawer(bool open) {
+	if (open && (_gameFlags4 & 2)) {
+		displayText(1053);
+		return;
+	}
+	if (!open && !(_gameFlags4 & 2)) {
+		displayText(1054);
+		return;
+	}
+
+	displayText(1065);
+	if (open)
+		_gameFlags4 |= 2;
+	else
+		_gameFlags4 &= ~2;
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+}
+
+// The phone of the hospital: Thad calls (phone0.pcx, then phone1/phone2.pcx while dialing, then phone3.pcx)
+void GameDarkHalf::r27_usePhone() {
+	static const char *const kPickUpPictures[1] = { "phone0.pcx" };
+	static const char *const kDialPictures[2] = { "phone1.pcx", "phone2.pcx" };
+	static const char *const kEarPictures[1] = { "phone3.pcx" };
+
+	if (!(_gameFlags4 & 8)) {
+		displayText(1082);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	playAnimation("kra27", kPickUpPictures, 1, 11, 64, 200);
+	for (int i = 0; i < 6; ++i)
+		playAnimation("kra27", kDialPictures, 2, 11, 64, 200);
+	playAnimation("kra27", kEarPictures, 1, 11, 64, 200);
+	_vm->playSound("dial.snd", true, 10000);
+	guess_phoneCallCutsceneRoom27();
+	CursorMan.showMouse(true);
+
+	_gameFlags4 &= ~8;
+	_gameFlags4 |= 0x20;
+	_gameFlags4 |= 0x10;
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+}
+
+// Close-up of the drawer of the hospital (room 32): the first aid kit and the scalpel, while they are there.
+// Also called to redraw the close-up.
+void GameDarkHalf::r32_displayDrawerCloseup(int arg) {
+	if (!(_gameFlags4 & 2)) {
+		displayText(1052);
+		return;
+	}
+
+	_roomNumber = 32;
+	clearWholeTextArea();
+	_verbNumber = -1;
+	_textLine = 0;
+
+	GxlArchive *kra32Gxl = new GxlArchive("kra32");
+	CursorMan.showMouse(false);
+	drawRoomImage(kra32Gxl, "backg.pcx", 0, 0);
+	// The original takes these two pictures from the library of the room (_roomLib), but they are only in kra32
+	if (_inventoryItems[kItemFirstAidKit].locationId != 32)
+		drawRoomImage(kra32Gxl, "nokit.pcx", 59, 65);
+	if (_inventoryItems[kItemScalpel].locationId != 32)
+		drawRoomImage(kra32Gxl, "noscalp.pcx", 185, 72);
+	displayBackground();
+	delete kra32Gxl;
+
+	if (arg == 0) {
+		_vm->drawImageToScreen(_kua00Gxl, "keybdn.pcx", 0, 132);
+		animateTextAreaWipe();
+	}
+	CursorMan.showMouse(true);
+}
+
+// TODO
+void GameDarkHalf::guess_phoneCallCutsceneRoom27() {
+	warning("guess_phoneCallCutsceneRoom27: not implemented yet");
+}
+
+void GameDarkHalf::r26_r28_handleVerb() {
+	if (_roomNumber == 26) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR26FileCabinet)
+				displayText(1062);
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR26Notes)
+				r26_pickUpNotes();
+			else if (_hotspotTextId == kObjR26Telephone)
+				r26_answerPhone();
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR26Telephone)
+				r26_answerPhone();
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == kObjR26Door)
+				refreshBackground(28, 255, 115, 1, true);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 28) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR28Door) {
+				refreshBackground(26, 305, 115, 5, true);
+			} else if (_hotspotTextId == kObjR28Taxi) {
+				if (!(_gameFlags3 & 0x4000))
+					guess_townMap();
+				else
+					displayText(1175);
+			}
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR28Taxi) {
+				if (!(_gameFlags3 & 0x4000))
+					guess_townMap();
+				else
+					displayText(1175);
+			}
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+void GameDarkHalf::r26_pickUpNotes() {
+	displayText(1065);
+	displayCharacterSpriteAction(0, 11);
+	_gameFlags7 |= 0x400;
+	_inventoryItems[kItemNotes].locationId = -1;
+	moveObjectToNowhere(kObjR26Notes);
+	refreshBackground(_roomNumber, _thadX, _thadY, 2, false);
+}
+
+// Rick's phone rings when Thad comes in (bit 0x4000 of _gameFlags3)
+void GameDarkHalf::r26_answerPhone() {
+	static const char *const kPickUpPictures[2] = { "phone0.pcx", "phone1.pcx" };
+	static const char *const kHangUpPictures[2] = { "phone1.pcx", "phone0.pcx" };
+
+	if (!(_gameFlags3 & 0x4000)) {
+		displayText(1130);
+		return;
+	}
+
+	displayText(1129);
+	CursorMan.showMouse(false);
+	playAnimation("kra26", kPickUpPictures, 2, 100, 55, 300);
+	_vm->waitMillis(500);
+	guess_phoneCallCutsceneRoom26();
+	_vm->waitMillis(1000);
+	playAnimation("kra26", kHangUpPictures, 2, 100, 55, 300);
+	_vm->waitMillis(500);
+	_gameFlags3 &= ~0x4000;
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
+
+	// Only the hospital can be reached with the town map
+	guess_townMapLocations[5] = 1;
+	guess_townMapLocations[4] = 0;
+	guess_townMapLocations[2] = 0;
+	_gameFlags3 |= 0x8000;
+	_gameFlags0 |= 0x20;
+	_gameFlags4 |= 1;
+	_gameFlags4 |= 4;
+	_gameFlags1 &= ~0x4000;
+}
+
+// TODO
+void GameDarkHalf::guess_phoneCallCutsceneRoom26() {
+	warning("guess_phoneCallCutsceneRoom26: not implemented yet");
 }
 
 } // End of namespace DarkHalf
