@@ -6189,7 +6189,7 @@ if test "$_libcurl" != "no"; then
 				append_var LIBCURL_LIBS "-lws2_32"
 				;;
 			psp2*)
-				append_var LIBCURL_LIBS "-lssl -lcrypto"
+				append_var LIBCURL_LIBS "-lpthread"
 			;;
 		esac
 
