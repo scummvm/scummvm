@@ -419,8 +419,11 @@ static const ADGameDescription twineGameDescriptions[] = {
 	// Little Big Adventure 2 - Original European Version (EN, FR, DE, IT, ES)
 	// LBA2.EXE
 	// 4 Sep 2004 at 18:44
+	TWINE_DETECTION_ENTRY("lba2", "CD Original European Version", AD_ENTRY2s("LBA2.EXE", "ba915d65b3c7a743a87804f73f29675b", 616448, "text.hqr", "42f97a4e56da8eec0ad8919d5375ce40", 442979), Common::kPlatformDOS, ADGF_UNSTABLE),
 	TWINE_DETECTION_ENTRY("lba2", "CD Original European Version", AD_ENTRY1s("LBA2.EXE", "ba915d65b3c7a743a87804f73f29675b", 616448), Common::kPlatformDOS, ADGF_UNSTABLE),
 	TWINE_DETECTION_ENTRY("lba2", "CD Original European Version", AD_ENTRY1s("text.hqr", "dafcec7d9f1b2ab4a12d478786eb0f61", 443010), Common::kPlatformDOS, ADGF_UNSTABLE),
+
+	TWINE_DETECTION_ENTRY("lba2", "GOG.com Classic Version", AD_ENTRY1s("text.hqr", "42f97a4e56da8eec0ad8919d5375ce40", 442979), Common::kPlatformWindows, ADGF_UNSTABLE),
 
 	// Little Big Adventure 2 - Demo 1996
 	// Do 05 Sep 1996 12:13:28 CEST
@@ -436,6 +439,9 @@ static const ADGameDescription twineGameDescriptions[] = {
 class TwinEMetaEngineDetection : public AdvancedMetaEngineDetection<ADGameDescription> {
 public:
 	TwinEMetaEngineDetection() : AdvancedMetaEngineDetection(twineGameDescriptions, twineGames) {
+		static const char *const directoryGlobs[] = { "common", nullptr };
+		_maxScanDepth = 2;
+		_directoryGlobs = directoryGlobs;
 		_guiOptions = GUIO11(GAMEOPTION_WALL_COLLISION, GAMEOPTION_DISABLE_SAVE_MENU,  GAMEOPTION_DEBUG, GAMEOPTION_SOUND, GAMEOPTION_VOICES, GAMEOPTION_TEXT, GAMEOPTION_MOVIES, GAMEOPTION_MOUSE, GAMEOPTION_USA_VERSION, GAMEOPTION_HIGH_RESOLUTION, GAMEOPTION_TEXT_TO_SPEECH);
 #ifdef USE_TINYGL
 		_guiOptions += GAMEOPTION_TINYGL;
