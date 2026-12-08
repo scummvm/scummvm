@@ -32,7 +32,8 @@ class PictureObject;
 /** CSplashScreen (scene 2, size 0x194): the logos and the progress bar of the start */
 class SplashScreen : public Scene {
 public:
-	SplashScreen();
+	/** CSplashScreen::CSplashScreen (128534): CScene::CScene (2, document), the scene owns it */
+	explicit SplashScreen(XmlNode *document);
 
 	void onShow() override;
 	void onHide() override;
@@ -85,6 +86,8 @@ private:
 
 /** CGame::CreateSplashScreen (FD580): the scene from splash.xml, false when the file is missing */
 bool createSplashScreen();
+/** the same for a parsed document (the document is taken over) */
+bool createSplashScreen(XmlNode *document);
 
 /** CGame::Run for the splash: the start sequence, until the game starts (or the engine quits) */
 Common::Error runSplash();
