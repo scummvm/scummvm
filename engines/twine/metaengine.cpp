@@ -532,6 +532,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 	}
 
 	{
+		const bool lba2 = ConfMan.get("gameid", target) == "lba2";
 		Keymap *holomapKeyMap = new Keymap(Keymap::kKeymapTypeGame, holomapKeyMapId, "Little Big Adventure Holomap");
 
 		act = new Action("ABORT", _("Abort"));
@@ -543,7 +544,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("UP", _("Up"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapUp);
-		act->addDefaultInputMapping("C+UP");
+		act->addDefaultInputMapping(lba2 ? "UP" : "C+UP");
 		act->addDefaultInputMapping("KP8");
 		act->addDefaultInputMapping("MOUSE_WHEEL_UP");
 		act->addDefaultInputMapping("JOY_UP");
@@ -551,7 +552,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("DOWN", _("Down"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapDown);
-		act->addDefaultInputMapping("C+DOWN");
+		act->addDefaultInputMapping(lba2 ? "DOWN" : "C+DOWN");
 		act->addDefaultInputMapping("KP2");
 		act->addDefaultInputMapping("MOUSE_WHEEL_DOWN");
 		act->addDefaultInputMapping("JOY_DOWN");
@@ -559,27 +560,36 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("RIGHT", _("Right"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapRight);
-		act->addDefaultInputMapping("C+RIGHT");
+		act->addDefaultInputMapping(lba2 ? "RIGHT" : "C+RIGHT");
 		act->addDefaultInputMapping("KP6");
 		act->addDefaultInputMapping("JOY_RIGHT");
 		holomapKeyMap->addAction(act);
 
 		act = new Action("LEFT", _("Left"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapLeft);
-		act->addDefaultInputMapping("C+LEFT");
+		act->addDefaultInputMapping(lba2 ? "LEFT" : "C+LEFT");
 		act->addDefaultInputMapping("KP4");
 		act->addDefaultInputMapping("JOY_LEFT");
 		holomapKeyMap->addAction(act);
 
-		act = new Action("PREV", _("Previous location"));
-		act->setCustomEngineActionEvent(TwinEActionType::HolomapPrev);
-		act->addDefaultInputMapping("LEFT");
-		holomapKeyMap->addAction(act);
+		if (lba2) {
+			act = new Action("ZOOM", _("Zoom"));
+			act->setCustomEngineActionEvent(TwinEActionType::HolomapZoom);
+			act->addDefaultInputMapping("RETURN");
+			act->addDefaultInputMapping("SPACE");
+			act->addDefaultInputMapping("JOY_A");
+			holomapKeyMap->addAction(act);
+		} else {
+			act = new Action("PREV", _("Previous location"));
+			act->setCustomEngineActionEvent(TwinEActionType::HolomapPrev);
+			act->addDefaultInputMapping("LEFT");
+			holomapKeyMap->addAction(act);
 
-		act = new Action("NEXT", _("Next location"));
-		act->setCustomEngineActionEvent(TwinEActionType::HolomapNext);
-		act->addDefaultInputMapping("RIGHT");
-		holomapKeyMap->addAction(act);
+			act = new Action("NEXT", _("Next location"));
+			act->setCustomEngineActionEvent(TwinEActionType::HolomapNext);
+			act->addDefaultInputMapping("RIGHT");
+			holomapKeyMap->addAction(act);
+		}
 
 		array[3] = holomapKeyMap;
 	}

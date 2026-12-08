@@ -32,6 +32,37 @@
 
 namespace TwinE {
 
+void BodyData::scaleForHolomap(int factor, bool rotate) {
+	for (BodyVertex &vertex : _vertices) {
+		vertex.x = vertex.x * factor / 256;
+		const int y = vertex.y * factor / 256;
+		const int z = vertex.z * factor / 256;
+		vertex.y = rotate ? -z : y;
+		vertex.z = rotate ? y : z;
+	}
+
+	for (BodySphere &sphere : _spheres) {
+		sphere.radius = sphere.radius * factor / 256;
+	}
+	if (rotate) {
+		for (BodyNormal &normal : _normals) {
+			const int y = normal.y;
+			normal.y = -normal.z;
+			normal.z = y;
+		}
+	}
+	for (uint i = 0; i < getNumBones(); ++i) {
+		BoneFrame &bone = _boneStates[i];
+		if (bone.type == BoneType::TYPE_TRANSLATE) {
+			bone.x = bone.x * factor / 256;
+			const int y = bone.y * factor / 256;
+			const int z = bone.z * factor / 256;
+			bone.y = rotate ? -z : y;
+			bone.z = rotate ? y : z;
+		}
+	}
+}
+
 void BodyData::reset() {
 	_vertices.clear();
 	_bones.clear();
