@@ -57,10 +57,12 @@
 
 namespace NGI {
 
-// CGame::FindScene: the scene 0 is the inventory
+// CGame::FindScene (FD030): the scenes 0, 1 and 2 are the inventory, the wait screen and the splash
 Scene *NGIEngine::findScene(int sceneId) {
 	if (sceneId == 0 && _inventory)
 		return _inventory;
+	if (sceneId == 1 && _waitScreen)
+		return _waitScreen;
 	// the splash scene is the scene 2 of the original's scene map, but the project does not list it
 	if (sceneId == SC_SPLASH && _splashScreen)
 		return _splashScreen.get();
@@ -370,28 +372,32 @@ bool NGIEngine::inventoryHitByMouseEvent(const Common::Event &event) {
 	return hit;
 }
 
-Scene *GameProject::findScene(int sceneId) {
+// CGame::FindScene (FD030): the map lookup, the first tag of the id
+SceneTag *GameProject::findSceneTag(int sceneId) {
 	for (SceneTag &tag : *_sceneTagList) {
-		if (tag._sceneId != sceneId)
-			continue;
-		if (!tag._scene) {
-			if (g_ngi->usesXMLProject()) {
-				tag.loadSceneXML(*this);
-			} else {
-				tag.loadScene();
-			}
-		}
-		return tag._scene;
+		if (tag._sceneId == sceneId)
+			return &tag;
 	}
 	return nullptr;
 }
 
-Scene *GameProject::findLoadedScene(int sceneId) {
-	for (SceneTag &tag : *_sceneTagList) {
-		if (tag._sceneId == sceneId)
-			return tag._scene;
+Scene *GameProject::findScene(int sceneId) {
+	SceneTag *tag = findSceneTag(sceneId);
+	if (!tag)
+		return nullptr;
+	if (g_ngi->usesXMLProject()) {
+		// D151: the content of the shell is made at its first lookup (CGame::OnShow, O2a-2)
+		if (tag->_scene && !tag->_initialized && !_shellsOnly)
+			tag->initScene(*this);
+	} else if (!tag->_scene) {
+		tag->loadScene();
 	}
-	return nullptr;
+	return tag->_scene;
+}
+
+Scene *GameProject::findLoadedScene(int sceneId) {
+	SceneTag *tag = findSceneTag(sceneId);
+	return tag && tag->_initialized ? tag->_scene : nullptr;
 }
 
 bool SceneTagList::load(MfcArchive &file) {
@@ -409,7 +415,8 @@ bool SceneTagList::load(MfcArchive &file) {
 
 SceneTag::SceneTag() :
 	_scene(nullptr),
-	_sceneId(0) {}
+	_sceneId(0),
+	_initialized(false) {}
 
 SceneTag::~SceneTag() {
 	delete _scene;

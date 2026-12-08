@@ -243,7 +243,7 @@ void NGIEngine::cleanXml(bool settingsToo) {
 		_gameLoader->_interactionController->cleanXml();
 
 	for (SceneTagList::iterator tag = _gameProject->_sceneTagList->begin(); tag != _gameProject->_sceneTagList->end(); ++tag) {
-		if (tag->_scene)
+		if (tag->_scene && tag->_initialized)
 			tag->_scene->cleanXml();
 	}
 }

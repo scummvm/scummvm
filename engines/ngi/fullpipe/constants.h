@@ -299,6 +299,12 @@ namespace NGI {
 #define SC_LIFT 10003 // Android
 #define SC_NOTEBOOK 10005 // Android
 #define SC_CATALOG 10008 // Android
+#define SC_SAVELOAD 10000 // Android
+#define SC_YESNO 10001 // Android
+#define SC_TEST 903 // Android
+#define SC_REVIEW 10007 // Android
+#define SC_FB_FRIENDS 10010 // Android
+#define SC_INFO 10011 // Android
 #define SC_CHAPTER 10006 // Android
 #define SC_TUTORIAL 11000 // Android
 #define SC_COMMON 321

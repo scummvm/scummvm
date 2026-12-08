@@ -30,6 +30,7 @@ namespace NGI {
 
 class MessageQueue;
 class Scene;
+class SceneTag;
 class SceneTagList;
 class XmlNode;
 
@@ -136,6 +137,8 @@ class GameProject : public CObject {
 	XmlNode *_document = nullptr;
 	/** interactions.xml, parsed once (CGame::LoadInteractions FE778) */
 	XmlNode *_interactions = nullptr;
+	/** While the controllers are made findScene returns the shells as they are (D151) */
+	bool _shellsOnly = false;
 
  public:
 	GameProject();
@@ -149,8 +152,12 @@ class GameProject : public CObject {
 	/** the nodes of the scene: CInteractionController::AddInteract(node, scene) */
 	void addInteractions(Scene *scene) const;
 	bool load(MfcArchive &file) override;
+	/** CGame::FindScene (FD030): the shell; until the OnShow block (O2a-2) its first lookup
+	 * runs SceneTag::initScene unless _shellsOnly (D151) */
 	Scene *findScene(int sceneId);
+	/** The scene if its content is initialised */
 	Scene *findLoadedScene(int sceneId);
+	SceneTag *findSceneTag(int sceneId);
 };
 
 } // End of namespace NGI

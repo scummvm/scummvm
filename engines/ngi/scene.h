@@ -374,6 +374,8 @@ class SceneTag : public CObject {
 	/** owned, but cannot use ScopedPtr because this object must be copyable */
 	Scene *_scene;
 	int16 _sceneId;
+	/** the content of the scene is made (CScene::Init ran); the shell of CreateContent is not */
+	bool _initialized;
 
  public:
 	SceneTag();

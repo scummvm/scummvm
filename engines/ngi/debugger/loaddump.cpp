@@ -503,7 +503,7 @@ void runLoadDump(const Common::String &dirArg, bool clean) {
 	uint written = 0;
 	// all the scenes are loaded first (the order of FullPipe.xml), then written
 	for (SceneTag &tag : *project._sceneTagList) {
-		if (!tag._scene && !tag._tag.empty())
+		if (!tag._initialized && !tag._tag.empty())
 			project.findScene(tag._sceneId);
 	}
 	if (clean) {

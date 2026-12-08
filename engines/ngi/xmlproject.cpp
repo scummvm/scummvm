@@ -1300,20 +1300,24 @@ bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::St
 	return parser.loadStream(file.createReadStream(), path) && parser.parse();
 }
 
-void SceneTag::loadSceneXML(const GameProject &project) {
+// CGame::CreateContent (FD88C): ParseFile and CScene::CScene (12137C); the parse is not checked,
+// a scene without a document fails in initScene
+void SceneTag::createScene() {
+	const Common::Path path = Common::Path("data/res").join(_tag);
+	XmlNode *document = loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString());
+	_scene = new Scene(_sceneId, document);
+}
+
+// CScene::Init (123748) of the shell, at its first lookup (D25) until the OnShow block (D14 O2a-2)
+void SceneTag::initScene(const GameProject &project) {
 	const uint32 start = g_system->getMillis(true); // not through the event recorder
-	Scene *scene = new Scene();
-	scene->_sceneId = _sceneId;
-	_scene = scene; // the controller constructor finds its scene through findScene()
-	// CSplashScreenController::CreateControllers (1A6B8C): the controller comes before CScene::Init
-	if (g_ngi->_gameVersion >= 201509)
-		createSceneController(_sceneId);
+	Scene *scene = _scene;
+	_initialized = true; // the scene is found by the lookups of its own init
 	const Common::Path path = Common::Path("data/res").join(_tag);
 	const bool documents = docLoad();
 	bool loaded;
 	if (documents) {
 		// CScene +76: the document, then CScene::Init walks it
-		scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
 		loaded = scene->_xmlDocument && _sceneId == static_cast<int16>(project._objectIds.find(scene->_xmlDocument->first().attrStr("id", "")));
 		if (loaded)
 			scene->initFromDocument();
@@ -1325,12 +1329,9 @@ void SceneTag::loadSceneXML(const GameProject &project) {
 		warning("Could not load Full Pipe scene %s", _tag.c_str());
 		delete _scene;
 		_scene = nullptr;
+		_initialized = false;
 		return;
 	}
-
-	// CScene +76: the SAX path reads the file a second time for CleanXml (goes with 13e)
-	if (!documents)
-		scene->_xmlDocument.reset(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
 
 	project.addInteractions(scene); // CGame::LoadInteractions: the INTERACTION nodes of this scene
 	// CStateManager::Init has resolved the loaded scenes already, this one is new
@@ -1363,6 +1364,7 @@ static bool createWaitScreen(GameProject &project) {
 	tag._sceneId = 1;
 	g_ngi->_waitScreen = scene.release();
 	tag._scene = g_ngi->_waitScreen;
+	tag._initialized = true;
 	new WaitScreenController(1);
 	return true;
 }
@@ -1476,11 +1478,11 @@ void GameProject::createContent(const XmlNode &project) {
 	for (uint i = 0; i < project.childCount(); i++) {
 		const XmlNode &node = project[i];
 		if (node.name() == "SCENE") {
-			// the scene documents are read when a scene loads (D25)
 			_sceneTagList->emplace_back();
 			SceneTag &tag = _sceneTagList->back();
 			tag._sceneId = static_cast<int16>(_objectIds.find(node.attrStr("id", "")));
 			tag._tag = node.attrStr("file", "");
+			tag.createScene();
 			g_ngi->incrementLoadingPercent(2);
 		} else if (node.name() == "CURSORCONTROLLER") {
 			g_ngi->_inputController->create(node);
@@ -1508,14 +1510,48 @@ void GameProject::createContent(const XmlNode &project) {
 	}
 }
 
+// CSplashScreenController::CreateControllers (1A6B8C): the controllers in its order, -1 is a unit;
+// the ones of the inventory and the wait screen (around the 16th unit) come with their scenes (O2b)
+static void createSceneControllers(GameProject &project, SplashScreenController *splash) {
+	static const int order[] = {
+		-1, SC_DBGMENU, SC_COMMON, SC_CATALOG,
+		-1, SC_INV, SC_1, SC_2,
+		-1, SC_3, SC_4, SC_5,
+		-1, SC_6, SC_7, SC_8,
+		-1, SC_9, SC_10, SC_11,
+		-1, SC_12, SC_13, SC_14, SC_15,
+		-1, SC_16, SC_17, SC_18, SC_19, SC_20,
+		-1, SC_21, SC_22, SC_23, SC_23_MINI, SC_24,
+		-1, SC_25, SC_26, SC_27, SC_28, SC_29,
+		-1, SC_30, SC_31, SC_32, SC_33, SC_34,
+		-1, SC_35, SC_36, SC_37, SC_38,
+		-1, SC_FINAL1, SC_FINAL2, SC_FINAL3, SC_FINAL4,
+		-1, SC_INTRO1, SC_INTRO2, SC_MAINMENU, SC_SAVELOAD,
+		-1, SC_YESNO, SC_MAP, SC_TEST, SC_TITLES,
+		-1,
+		SC_HELP, SC_NOTEBOOK, SC_TUTORIAL, SC_CHAPTER,
+		-1, SC_LIFT, SC_REVIEW, SC_UPSELL, SC_CONFIRMATION, SC_OPTIONS, SC_FB_FRIENDS, SC_INFO
+	};
+	project._shellsOnly = true; // CGame::FindScene answers the shells, the content comes later
+	for (int sceneId : order) {
+		if (sceneId < 0) {
+			if (splash)
+				splash->incPercent(1);
+		} else {
+			createSceneController(sceneId);
+		}
+	}
+	project._shellsOnly = false;
+	if (splash)
+		splash->incPercent(5);
+}
+
 // CSplashScreenController::CreateControllers (1A6B8C): the rest, in this loader's order; its 61
 // progress units (16 of 1, 9 of 5) go at the closest steps
 Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	GameProject &project = *_gameProject;
-	for (int i = 0; splash && i < 16; i++)
-		splash->incPercent(1);
-	if (splash)
-		splash->incPercent(5);
+	if (g_ngi->_gameVersion >= 201509)
+		createSceneControllers(project, splash);
 	if (project._startSceneId == SC_INTRO1) {
 		XMLWalkParser walkParser(project._walkData);
 		if (!walkParser.loadFile("data/data.xml") || !walkParser.parse())
@@ -1583,8 +1619,6 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 		if (splash)
 			splash->incPercent(5); // hints, help, objhelpers, objhints, exits
 		g_ngi->_taskManager.reset(new TaskManager);
-		// the scene controllers are made while their scene loads (SceneTag::loadSceneXML)
-		g_ngi->findScene(SC_NOTEBOOK); // CNotebookController
 		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
 		g_ngi->_taskManager->onShow();
@@ -1597,16 +1631,12 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 		// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
 		g_ngi->_achievementsManager.reset(new AchievementsManager);
 		g_ngi->_achievementsManager->init("data/achievements.xml");
-		g_ngi->findScene(SC_ACHIEVEMENTS); // CAchievementsController
-		g_ngi->findScene(SC_ACHIEVEMENT); // CAchievementController
+		project._shellsOnly = true;
+		createSceneController(SC_ACHIEVEMENTS); // CAchievementsController
+		createSceneController(SC_ACHIEVEMENT); // CAchievementController
+		project._shellsOnly = false;
 		if (splash)
 			splash->incPercent(5); // achievements
-		g_ngi->findScene(SC_TUTORIAL); // CTutorialController
-		g_ngi->findScene(SC_MAINMENU); // CMainMenu
-		g_ngi->findScene(SC_CONFIRMATION); // CConfirmationDlg
-		g_ngi->findScene(SC_OPTIONS); // CScOptionsController
-		g_ngi->findScene(SC_TITLES); // CCreditsController
-		g_ngi->findScene(SC_MAP); // CMapWindow
 		g_ngi->_map.reset(new Map); // CMap, CMap::Reset
 		g_ngi->_map->reset();
 		g_ngi->_tremble.reset(new Tremble);
@@ -1614,7 +1644,6 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");
 		g_ngi->_hintManager.reset(new HintManager);
 		g_ngi->_hintManager->init("data/hints.xml");
-		g_ngi->findScene(SC_HELP); // CHelpController
 		g_ngi->_help.reset(new Help);
 		g_ngi->_help->init("data/help.xml");
 		g_ngi->_noActionLogger.reset(new NoActionLogger);
