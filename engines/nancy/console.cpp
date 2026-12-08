@@ -578,6 +578,13 @@ bool NancyConsole::Cmd_sceneID(int argc, const char **argv) {
 	}
 
 	debugPrintf("Scene: %u, Frame: %i \n", NancySceneState.getSceneInfo().sceneID, NancySceneState.getSceneInfo().frameID);
+
+	// Scenes can go by name from Lights, Camera, Curses on. These keep the number
+	// of the last numbered scene.
+	if (g_nancy->getGameType() >= kGameTypeNancyDossier1) {
+		debugPrintf("Scene name: %s\n", NancySceneState.getMainSceneName().c_str());
+	}
+
 	return true;
 }
 
