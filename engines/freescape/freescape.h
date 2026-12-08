@@ -315,7 +315,7 @@ public:
 	Common::Event decodeDOSMouseEvent(int code, int repetition);
 
 	uint16 readField(Common::SeekableReadStream *file, int nbits);
-	uint16 readPtr(Common::SeekableReadStream *file);
+	uint32 readPtr(Common::SeekableReadStream *file);
 	Common::Array<uint16> readArray(Common::SeekableReadStream *file, int size);
 
 	// 8-bit

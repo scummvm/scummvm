@@ -35,16 +35,14 @@
 
 namespace Freescape {
 
-uint16 FreescapeEngine::readPtr(Common::SeekableReadStream *file) {
-	uint16 value;
+uint32 FreescapeEngine::readPtr(Common::SeekableReadStream *file) {
+	uint32 value;
 	if (isAmiga() || isAtariST()) {
 		uint16 lo = file->readUint16BE();
 		assert(lo < 256);
 		uint16 hi = file->readUint16BE();
 		assert(hi < 256);
 		value = 256 * hi + lo;
-		if (value >= 0xFFFF / 2)
-			error("Failed to read pointer with value 0x%x", value);
 		value = 2 * value;
 	} else
 		value = file->readUint16LE();
@@ -875,12 +873,6 @@ Area *FreescapeEngine::load8bitArea(Common::SeekableReadStream *file, uint16 nco
 void FreescapeEngine::load8bitBinary(Common::SeekableReadStream *file, int offset, int ncolors) {
 	file->seek(offset);
 	uint8 numberOfAreas = readField(file, 8);
-	// The Castle Master Amiga/Atari ST binaries store the count as 0x68 (104)
-	// but the area pointer table only has 87 valid entries; the demo and the
-	// full game share the same asset section so the same override applies.
-	// The Crypt stores its real count (49), so it must not be overridden.
-	if ((isAmiga() || isAtariST()) && isCastle() && !isCastleMaster2())
-		numberOfAreas = 87;
 	debugC(1, kFreescapeDebugParser, "Number of areas: %d", numberOfAreas);
 
 	uint32 dbSize = readField(file, 16);
@@ -1031,7 +1023,7 @@ void FreescapeEngine::load8bitBinary(Common::SeekableReadStream *file, int offse
 		file->seek(offset + 0xc8);
 
 	debugC(1, kFreescapeDebugParser, "areas index at: %lx", long(file->pos()));
-	uint16 *fileOffsetForArea = new uint16[numberOfAreas];
+	uint32 *fileOffsetForArea = new uint32[numberOfAreas];
 	for (uint16 area = 0; area < numberOfAreas; area++) {
 		fileOffsetForArea[area] = readPtr(file);
 		debugC(1, kFreescapeDebugParser, "offset: %x", fileOffsetForArea[area]);
