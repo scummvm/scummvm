@@ -366,6 +366,18 @@ void SceneContext::registerGraphics() {
 }
 
 void SceneContext::end() {
+	// The records store their state before the scene goes, as they do when the
+	// game is saved. The cryptograms of Nancy20 scene 5298 keep their letters
+	// that way. Before Nancy20, a function of the scene can do it instead.
+	if (g_nancy->getGameType() < kGameTypeNancy20) {
+		onSave();
+	} else {
+		const Common::Array<Record *> records = _records;
+		for (Record *record : records) {
+			record->onSave();
+		}
+	}
+
 	for (Record *record : _records) {
 		record->onDie();
 	}
