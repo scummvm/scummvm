@@ -9,6 +9,7 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Deja Vu II: Lost in Last Vegas.
    - Added support for Uninvited.
    - Added support for The Colony.
+   - Added support for the CD-i version of Cartoon Carnival.
 
  General:
    - Improved GUI accessibility.
