@@ -101,6 +101,8 @@ public:
 	 */
 	bool loadImageDelay(TwineImage image, int32 seconds);
 
+	void playPcx(uint8 index, uint8 effect, int32 actorIdx = -1, TextId textId = TextId::kNone);
+
 	bool loadBitmapDelay(const char *image, int32 seconds);
 
 	/**

@@ -129,6 +129,7 @@ public:
 	 * @sa isPressed()
 	 */
 	bool isActionActive(TwinEActionType actionType, bool onlyFirstTime = true) const;
+	bool hasAnyAction() const;
 
 	void resetLastHoveredMousePosition();
 	bool isMouseHovering(const Common::Rect &rect, bool onlyIfMoved = true);

@@ -219,10 +219,13 @@ bool Sound::playVoxSample(const TextEntry *text) {
 	}
 
 	const bool isWav = sampSize >= 4 && READ_BE_UINT32(sampPtr) == MKTAG('R', 'I', 'F', 'F');
-	if (!isWav && *sampPtr != 'C') {
+	const bool wavWithContinuation = _engine->isLBA2() && sampSize >= 12 &&
+		(READ_BE_UINT32(sampPtr) & 0x00ffffff) == MKTAG(0, 'I', 'F', 'F') &&
+		READ_BE_UINT32(sampPtr + 8) == MKTAG('W', 'A', 'V', 'E');
+	if (!isWav && (wavWithContinuation || *sampPtr != 'C')) {
 		_engine->_text->_hasHiddenVox = *sampPtr != '\0';
 		_engine->_text->_voxHiddenIndex++;
-		*sampPtr = 'C';
+		*sampPtr = wavWithContinuation ? 'R' : 'C';
 	}
 	Common::MemoryReadStream *stream = new Common::MemoryReadStream(sampPtr, sampSize, DisposeAfterUse::YES);
 	Audio::SeekableAudioStream *audioStream = makeSampleAudioStream(stream, sampPtr, sampSize);
