@@ -207,6 +207,7 @@ bool Sound::playVoxSample(const TextEntry *text) {
 	}
 
 	uint8 *sampPtr = nullptr;
+	_engine->_text->_hasHiddenVox = false;
 	int32 sampSize = HQR::getAllocVoxEntry(&sampPtr, _engine->_text->_currentVoxBankFile.c_str(), text->index, _engine->_text->_voxHiddenIndex);
 	if (sampSize == 0) {
 		if (ConfMan.hasKey("tts_narrator") && ConfMan.getBool("tts_narrator")) {
@@ -233,7 +234,9 @@ bool Sound::playVoxSample(const TextEntry *text) {
 	}
 	Common::MemoryReadStream *stream = new Common::MemoryReadStream(sampPtr, sampSize, DisposeAfterUse::YES);
 	Audio::SeekableAudioStream *audioStream = makeSampleAudioStream(stream, sampPtr, sampSize);
-	return playSample(channelIdx, text->index, audioStream, 1, _engine->_text->_currentVoxBankFile.c_str(), Audio::Mixer::kSpeechSoundType);
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	_samplesPlayingActors[channelIdx] = -1;
+	return playSample(channelIdx, sample, audioStream, 1, _engine->_text->_currentVoxBankFile.c_str(), Audio::Mixer::kSpeechSoundType);
 }
 
 bool Sound::playSample(int32 channelIdx, int32 index, Audio::SeekableAudioStream *audioStream, int32 loop, const char *name, Audio::Mixer::SoundType soundType) {
