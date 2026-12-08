@@ -79,6 +79,9 @@ void HolomapV2::clrHoloPos(int32 locationIdx) {
 }
 
 bool HolomapV2::loadLocations() {
+	if (_engine->isLBA2Demo1996()) {
+		return false;
+	}
 	Common::ScopedPtr<Common::SeekableReadStream> stream(HQR::makeReadStream(Resources::HQR_HOLOMAP_FILE, RESSHQR_ARROWBIN));
 	if (!stream || stream->size() != HOLO_MAX_ARROW * 32) {
 		return false;
@@ -344,6 +347,9 @@ void HolomapV2::holoTraj(int32 trajectoryIndex) {
 }
 
 void HolomapV2::holoMap() {
+	if (_engine->isLBA2Demo1996()) {
+		return;
+	}
 	const int32 alphaLightTmp = _engine->_scene->_alphaLight;
 	const int32 betaLightTmp = _engine->_scene->_betaLight;
 

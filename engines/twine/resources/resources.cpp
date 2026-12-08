@@ -51,9 +51,13 @@ Resources::~Resources() {
 }
 
 void Resources::initPalettes() {
+	if (_engine->isLBA2Demo1996()) {
+		_engine->_screens->choicePalette();
+		_engine->setPalette(_engine->_screens->_ptrPal);
+		return;
+	}
 	int32 palIndex = RESSHQR_MAINPAL;
 	if (_engine->isLBA2() && HQR::entrySize(Resources::HQR_RESS_FILE, RESSHQR_MAINPAL) != NUMOFCOLORS * 3) {
-		// Early LBA2 demo stores the main palette at entry 2.
 		palIndex = 2;
 	}
 	if (!HQR::getPaletteEntry(_engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, palIndex)) {
@@ -73,6 +77,7 @@ void Resources::preloadAnim3DS() {
 }
 
 void Resources::loadEntityData(EntityData &entityData, int32 &index) {
+	entityData.setEarlyLBA2(_engine->isLBA2Demo1996());
 	if (_engine->isLBA1() || Common::File::exists(Resources::HQR_FILE3D_FILE)) {
 		TwineResource modelRes(Resources::HQR_FILE3D_FILE, index);
 		if (!entityData.loadFromHQR(modelRes, _engine->isLBA1())) {

@@ -339,7 +339,7 @@ Common::Error TwinEEngine::run() {
 	_renderer->init();
 	_grid->init(w, h);
 	initAll();
-	const bool firstLba2Game = isLBA2() && !isDemo() && getSaveSlots().empty();
+	const bool firstLba2Game = isLBA2Demo1996() || (isLBA2() && !isDemo() && getSaveSlots().empty());
 	introduction(firstLba2Game);
 	_sound->stopSamples();
 	saveFrontBuffer();

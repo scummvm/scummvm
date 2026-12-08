@@ -53,6 +53,8 @@
 #define LBA2_FLAG_ANNEAU_FOUDRE 19
 #define LBA2_FLAG_PROTECTION    39
 #define LBA2_FLAG_CLOVER        251
+constexpr int kLba2DemoStormClearedFlag = 67;
+constexpr int kLba2DemoTickMillis = 20;
 /**
  * This gameflag indicates that the inventory items are taken from Twinson because he went to jail
  */

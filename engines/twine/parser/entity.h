@@ -84,6 +84,7 @@ class EntityData : public Parser {
 private:
 	Common::Array<EntityBody> _bodies;
 	Common::Array<EntityAnim> _animations;
+	bool _earlyLBA2 = false;
 
 	bool loadBody(Common::SeekableReadStream &stream, bool lba1);
 	bool loadAnim(Common::SeekableReadStream &stream, bool lba1);
@@ -93,6 +94,7 @@ protected:
 
 public:
 	bool loadFromStream(Common::SeekableReadStream &stream, bool lba1) override;
+	void setEarlyLBA2(bool earlyLBA2) { _earlyLBA2 = earlyLBA2; }
 
 	const Common::Array<EntityAnim::Action> *getActions(AnimationTypes animation) const;
 	const EntityBody *getEntityBody(const int index) const;

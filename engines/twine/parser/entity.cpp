@@ -91,7 +91,7 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 			action.animFrame = stream.readByte();
 			action.sampleIndex = stream.readSint16LE();
 			action.repeat = stream.readSint16LE();
-			if (!lba1) {
+			if (!lba1 && !_earlyLBA2) {
 				action.decal = stream.readSint16LE();
 				action.sampleVolume = stream.readByte();
 				action.frequency = stream.readSint16LE();
@@ -215,6 +215,9 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 				action.xAngle = ToAngle(stream.readSint16LE());
 				action.speed = stream.readSint16LE();
 				action.weight = stream.readSByte();
+				if (_earlyLBA2) {
+					stream.skip(1);
+				}
 				break;
 			case ActionType::ACTION_SHIELD:
 				action.animFrame = stream.readByte();

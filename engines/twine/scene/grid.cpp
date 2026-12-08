@@ -420,7 +420,7 @@ bool Grid::initLba2BkgHeader() {
 
 	uint8 *headerBuf = nullptr;
 	const int32 headerSize = HQR::getAllocEntry(&headerBuf, Resources::HQR_LBA_BKG_FILE, 0);
-	if (headerSize < 28 || headerBuf == nullptr) {
+	if (headerSize < (_engine->isLBA2Demo1996() ? 14 : 28) || headerBuf == nullptr) {
 		free(headerBuf);
 		warning("Failed to load LBA_BKG.HQR header");
 		return false;
@@ -433,10 +433,6 @@ bool Grid::initLba2BkgHeader() {
 	_bkgHeader.brkStart = stream.readUint16LE();
 	_bkgHeader.maxBrk = stream.readUint16LE();
 	_bkgHeader.forbidenBrick = stream.readUint16LE();
-	_bkgHeader.maxSizeGri = stream.readUint32LE();
-	_bkgHeader.maxSizeBll = stream.readUint32LE();
-	_bkgHeader.maxSizeBrickCube = stream.readUint32LE();
-	_bkgHeader.maxSizeMaskBrickCube = stream.readUint32LE();
 	free(headerBuf);
 
 	uint8 *tabBuf = nullptr;
@@ -459,6 +455,10 @@ bool Grid::initLba2BkgHeader() {
 	resizeBrickTables(MAX<uint32>(NUM_BRICKS, _bkgHeader.maxBrk));
 	_bkgHeaderLoaded = true;
 	return true;
+}
+
+bool Grid::isExteriorCube(int32 index) {
+	return initLba2BkgHeader() && index >= 0 && index < (int32)_tabAllCube.size() && _tabAllCube[index].type == 2;
 }
 
 bool Grid::incrustGrm(const ZoneStruct *zone) {

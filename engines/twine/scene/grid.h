@@ -98,10 +98,6 @@ struct Lba2BkgHeader {
 	uint16 brkStart = 0;
 	uint16 maxBrk = 0;
 	uint16 forbidenBrick = 0;
-	uint32 maxSizeGri = 0;
-	uint32 maxSizeBll = 0;
-	uint32 maxSizeBrickCube = 0;
-	uint32 maxSizeMaskBrickCube = 0;
 };
 
 struct Lba2TabAllCube {
@@ -318,6 +314,7 @@ public:
 	 * @param index grid index number
 	 */
 	bool initGrid(int32 index);
+	bool isExteriorCube(int32 index);
 
 	/**
 	 * Initialize celling grid (background scenearios)

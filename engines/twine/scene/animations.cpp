@@ -106,7 +106,7 @@ bool Animations::doSetInterAnimObjet(int32 framedest, const AnimData &animData, 
 	if (numOfBonesInAnim > numBones) {
 		numOfBonesInAnim = numBones;
 	}
-	const int32 timeDest = keyFrame->length;
+	const int32 timeDest = keyFrame->length * (_engine->isLBA2Demo1996() ? kLba2DemoTickMillis : 1);
 
 	const KeyFrame *lastKeyFramePtr = ptranimdest->ptr;
 	int32 remainingFrameTime = ptranimdest->time;
@@ -243,7 +243,7 @@ void Animations::copyKeyFrameToState(const KeyFrame *keyframe, BodyData &bodyDat
 
 bool Animations::setInterDepObjet(int32 keyframeIdx, const AnimData &animData, AnimTimerDataStruct *animTimerDataPtr) {
 	const KeyFrame *keyFrame = animData.getKeyframe(keyframeIdx);
-	const int32 timeDest = keyFrame->length;
+	const int32 timeDest = keyFrame->length * (_engine->isLBA2Demo1996() ? kLba2DemoTickMillis : 1);
 
 	int32 remainingFrameTime = animTimerDataPtr->time;
 	if (animTimerDataPtr->ptr == nullptr) {
