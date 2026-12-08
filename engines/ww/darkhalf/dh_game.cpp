@@ -294,9 +294,9 @@ void GameDarkHalf::roomEvents(int previousRoomNumber) {
 		break;
 	case 5:
 		if (!(_gameFlags2 & 0x8000))
-			guess_r5_talkToReggie();
+			r5_talkToReggie();
 		else if (_gameFlags4 & 0x20)
-			guess_r5_reggieCloseup();
+			r5_talkToReggieAgain();
 		break;
 	case 10:
 	case 15:
@@ -387,14 +387,234 @@ void GameDarkHalf::guess_show_ending() {
 	warning("guess_show_ending: not implemented yet");
 }
 
-// TODO
-void GameDarkHalf::guess_r5_talkToReggie() {
-	warning("guess_r5_talkToReggie: not implemented yet");
+// First visit to Reggie's office: two series of three questions, which must all be asked
+void GameDarkHalf::r5_talkToReggie() {
+	static const int16 kChoices[6] = { 98, 99, 100, 106, 107, 108 };
+	static const char *const kTalkSequence = "1a2b3c4a5b6a7b8a9c10b11a12b13a14c15b16a17b18a19b";
+	int16 asked[3] = { 0, 0, 0 };
+
+	CursorMan.showMouse(false);
+	walkTo(125, 105);
+	r5_reggieComesIn();
+	beginDialog("misc.txt");
+	displayDialog(95, false, 0, false, nullptr, 0);
+	r5_animateReggieTalking(20, kTalkSequence);
+	_vm->waitMillis(3000);
+	displayDialog(96, true, 0, false, nullptr, 1);
+	_vm->waitMillis(5000);
+	displayDialog(97, false, 0, false, nullptr, 0);
+	r5_animateReggieTalking(20, kTalkSequence);
+	_vm->waitMillis(3000);
+
+	while (!asked[0] || !asked[1] || !asked[2]) {
+		displayDialog(98, false, 1, false, &kChoices[0], 0);
+		const int choice = selectDialogChoice(&kChoices[0]);
+		displayDialog(choice, false, 0, true, nullptr, 1);
+		_vm->waitMillis(2000);
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		r5_animateReggieTalking(20, kTalkSequence);
+		_vm->waitMillis(6000);
+		asked[choice - 98] = 1;
+	}
+
+	asked[0] = asked[1] = asked[2] = 0;
+	displayDialog(104, false, 0, false, nullptr, 1);
+	_vm->waitMillis(5000);
+	displayDialog(105, true, 0, false, nullptr, 0);
+	r5_animateReggieTalking(20, kTalkSequence);
+	_vm->waitMillis(3000);
+
+	while (!asked[0] || !asked[1] || !asked[2]) {
+		displayDialog(106, false, 1, false, &kChoices[3], 0);
+		const int choice = selectDialogChoice(&kChoices[3]);
+		displayDialog(choice, false, 0, true, nullptr, 1);
+		_vm->waitMillis(2000);
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		r5_animateReggieTalking(20, kTalkSequence);
+		_vm->waitMillis(6000);
+		asked[choice - 106] = 1;
+	}
+
+	displayDialog(112, false, 0, false, nullptr, 0);
+	r5_animateReggieTalking(20, kTalkSequence);
+	_vm->waitMillis(5000);
+	_gameFlags2 |= 0x8000;
+	_gameFlags3 |= 4;
+	endDialog();
+	r5_reggieLeaves();
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
 }
 
-// TODO: closeup.pcx
-void GameDarkHalf::guess_r5_reggieCloseup() {
-	warning("guess_r5_reggieCloseup: not implemented yet");
+// Second visit to Reggie's office: closeup of Thad, two of the three questions must be asked.
+// Then George calls, and Reggie gives Thad the disguise
+void GameDarkHalf::r5_talkToReggieAgain() {
+	static const int16 kChoices[3] = { 2, 3, 4 };
+	static const char *const kTalkSequence = "1a2b3c4a5b6a7b8a9c10b11a12b13a14c15b16a17b18a19b";
+	int16 asked[3] = { 0, 0, 0 };
+
+	CursorMan.showMouse(false);
+	walkTo(125, 105);
+	r5_reggieComesIn();
+	_gameFlags4 |= 0x80;
+	beginDialog("misc2.txt");
+	displayDialog(0, false, 0, false, nullptr, 0);
+	r5_animateReggieTalking(8, kTalkSequence);
+	_vm->waitMillis(4000);
+
+	// The room area is saved, then closeup.pcx is displayed between two fades
+	_vm->_screen->saveScreenshot();
+	WWSurface *savedRoom = new WWSurface(320, 132);
+	savedRoom->copyRectToSurface(*_vm->_screen->_screenCopy, 0, 0, Common::Rect(0, 0, 320, 132));
+	GxlArchive *kra05Gxl = new GxlArchive("kra05");
+	_vm->paletteFadeOut(0, 256, 8);
+	_vm->_screen->clear(0);
+	_vm->drawImageToScreen(kra05Gxl, "closeup.pcx", 0, 15);
+	delete kra05Gxl;
+	_vm->paletteFadeIn(0, 256, 8);
+	_vm->waitMillis(3000);
+	_vm->paletteFadeOut(0, 256, 8);
+	_vm->_screen->drawSurface(savedRoom, 0, 0);
+	delete savedRoom;
+	// GRDRAWRECT(0, 132, 319, 199) with the fill color of the dialogs (black)
+	_vm->_screen->fillRect(0, 132, 320, 200, 0);
+	_vm->paletteFadeIn(0, 256, 8);
+
+	displayDialog(1, false, 0, false, nullptr, 0);
+	r5_animateReggieTalking(12, kTalkSequence);
+	_vm->waitMillis(4000);
+
+	while (asked[0] + asked[1] + asked[2] < 2) {
+		displayDialog(2, false, 1, false, kChoices, 0);
+		const int choice = selectDialogChoice(kChoices);
+		displayDialog(choice, false, 0, true, nullptr, 1);
+		_vm->waitMillis(2000);
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		r5_animateReggieTalking(20, kTalkSequence);
+		_vm->waitMillis(6000);
+		if (choice != 4) {
+			// The answers to the first two questions continue on a second screen
+			displayDialog(choice + 6, false, 0, false, nullptr, 0);
+			r5_animateReggieTalking(12, kTalkSequence);
+			_vm->waitMillis(5000);
+		}
+		asked[choice - 2] = 1;
+	}
+
+	_gameFlags4 &= ~0x20;
+	guess_cutsceneMeanwhileLiz();
+	r5_phoneRingsAtReggie();
+	_gameFlags5 |= 0x80;
+	r5_reggieGivesDisguise();
+	endDialog();
+	_gameFlags4 &= ~0x80;
+	r5_reggieLeaves();
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// Reggie's phone rings, it's George for Thad
+void GameDarkHalf::r5_phoneRingsAtReggie() {
+	static const char *const kPickUpPictures[3] = { "phone0.pcx", "phone1.pcx", "phone2.pcx" };
+	static const char *const kHandOverPictures[2] = { "phone3.pcx", "phone4.pcx" };
+
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+	_vm->playSound("tring.snd", true, 15000);
+	beginDialog("misc2.txt");
+	displayDialog(11, false, 0, false, nullptr, 0);
+	GxlArchive *kra05Gxl = new GxlArchive("kra05");
+	for (int i = 0; i < 3; ++i) {
+		_vm->drawImageToScreen(kra05Gxl, kPickUpPictures[i], 137, 59, true);
+		_vm->waitMillis(500);
+	}
+	displayDialog(12, false, 0, false, nullptr, 0);
+	for (int i = 0; i < 6; ++i) {
+		for (int j = 0; j < 2; ++j) {
+			_vm->drawImageToScreen(kra05Gxl, kHandOverPictures[j], 137, 59, true);
+			_vm->waitMillis(250);
+		}
+	}
+	delete kra05Gxl;
+	endDialog();
+	cutsceneGeorgePhoneCall();
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+}
+
+// "You'd better take these, the cops are outside.": Reggie gives Thad the disguise. Liz and the ropes are put in room 0
+void GameDarkHalf::r5_reggieGivesDisguise() {
+	static const char *const kGivePictures[2] = { "givdis1.pcx", "givdis2.pcx" };
+
+	_vm->waitMillis(1000);
+	GxlArchive *kra05Gxl = new GxlArchive("kra05");
+	_vm->drawImageToScreen(kra05Gxl, "givdis0.pcx", 132, 58, true);
+	_vm->waitMillis(1000);
+	beginDialog("misc2.txt");
+	displayDialog(10, false, 0, false, nullptr, 0);
+	endDialog();
+	for (int i = 0; i < 6; ++i) {
+		for (int j = 0; j < 2; ++j) {
+			_vm->drawImageToScreen(kra05Gxl, kGivePictures[j], 132, 58, true);
+			_vm->waitMillis(500);
+		}
+	}
+	delete kra05Gxl;
+
+	_gameFlags0 &= ~2;
+	moveObjectToRoom(kObjR00Ropes, 0);
+	moveObjectToRoom(kObjR00Liz, 0);
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+	_inventoryItems[kItemDisguise].locationId = -1;
+}
+
+// Reggie enters his office: regcom0.pcx to regcom9.pcx
+void GameDarkHalf::r5_reggieComesIn() {
+	static const char *const kComeInPictures[10] = {
+		"regcom0.pcx", "regcom1.pcx", "regcom2.pcx", "regcom3.pcx", "regcom4.pcx",
+		"regcom5.pcx", "regcom6.pcx", "regcom7.pcx", "regcom8.pcx", "regcom9.pcx"
+	};
+
+	GxlArchive *kra05Gxl = new GxlArchive("kra05");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 10; ++i) {
+		_vm->drawImageToScreen(kra05Gxl, kComeInPictures[i], 149, 55, true);
+		_vm->waitMillis(150);
+	}
+	CursorMan.showMouse(true);
+	delete kra05Gxl;
+}
+
+// Reggie leaves his office: reggo0.pcx to reggo7.pcx
+void GameDarkHalf::r5_reggieLeaves() {
+	static const char *const kLeavePictures[8] = {
+		"reggo0.pcx", "reggo1.pcx", "reggo2.pcx", "reggo3.pcx", "reggo4.pcx", "reggo5.pcx", "reggo6.pcx", "reggo7.pcx"
+	};
+
+	GxlArchive *kra05Gxl = new GxlArchive("kra05");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 8; ++i) {
+		_vm->drawImageToScreen(kra05Gxl, kLeavePictures[i], 149, 55, true);
+		_vm->waitMillis(150);
+	}
+	CursorMan.showMouse(true);
+	delete kra05Gxl;
+}
+
+void GameDarkHalf::r5_animateReggieTalking(int duration, const char *sequence) {
+	static const char *const kReggiePictures[3] = { "regstd.pcx", "regtlk.pcx", "regges.pcx" };
+	playLipSyncAnimation("kra05", kReggiePictures, 3, 149, 55, duration, sequence);
+}
+
+// TODO: George calls Thad at Reggie's office (misc.txt 61 to 64): kfa01, meanwhil.xmi, tdetfbkg.pcx, grgbkg.pcx, cord.pcx,
+// gface01.pcx and tdetf01.pcx talking animations (sub_241A0)
+void GameDarkHalf::cutsceneGeorgePhoneCall() {
+	warning("cutsceneGeorgePhoneCall: not implemented yet");
+}
+
+// TODO: kfa02, meanwhil.xmi, lizbkg.pcx, lizcop1/2.pcx, lizarm1/2.pcx, liztk1/2.pcx, coptk1/2.pcx
+void GameDarkHalf::guess_cutsceneMeanwhileLiz() {
+	warning("guess_cutsceneMeanwhileLiz: not implemented yet");
 }
 
 // TODO

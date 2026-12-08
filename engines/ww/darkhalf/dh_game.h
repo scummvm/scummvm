@@ -190,8 +190,15 @@ private:
 	void guess_r0_lizScene();
 	void guess_cutsceneMeanwhileRick();
 	void guess_show_ending();
-	void guess_r5_talkToReggie();
-	void guess_r5_reggieCloseup();
+	void r5_talkToReggie();
+	void r5_talkToReggieAgain();
+	void r5_phoneRingsAtReggie();
+	void r5_reggieGivesDisguise();
+	void r5_reggieComesIn();
+	void r5_reggieLeaves();
+	void r5_animateReggieTalking(int duration, const char *sequence);
+	void cutsceneGeorgePhoneCall();
+	void guess_cutsceneMeanwhileLiz();
 	void guess_r27_talkToDoctor();
 	int loadStaticRoomObjects(GxlArchive *roomGxl);
 	void unloadStaticRoomObjects();
