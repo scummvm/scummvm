@@ -113,6 +113,7 @@ class TwinEEngine;
  * actor 13 - ??
  */
 class Scene {
+	friend class GameState;
 private:
 	TwinEEngine *_engine;
 
@@ -134,6 +135,12 @@ private:
 	ActorStruct _sceneActors[NUM_MAX_ACTORS]; // ListObjet
 	int32 _currentSceneSize = 0;
 	bool _isOutsideScene = false; // lba2
+	uint32 _checksum = 0;
+	struct ScenePatch {
+		uint16 size;
+		uint16 offset;
+	};
+	Common::Array<ScenePatch> _patches;
 
 	/** Timer for the next sample ambience in scene */
 	int32 _timerNextAmbiance = 0;

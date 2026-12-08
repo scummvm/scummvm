@@ -23,6 +23,8 @@
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/error.h"
+#include "common/memstream.h"
+#include "common/ptr.h"
 #include "common/savefile.h"
 #include "common/scummsys.h"
 #include "common/str.h"
@@ -458,7 +460,9 @@ void TwinEEngine::wipeSaveSlot(int slot) {
 	saveFileMan->removeSavefile(saveFile);
 }
 
-bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) { return _scene->isGameRunning() && _scene->_sceneHero->_genBody != BodyType::btNone; }
+bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	return (!isLBA2() || !isDemo()) && _scene->isGameRunning() && _scene->_sceneHero->_genBody != BodyType::btNone;
+}
 
 Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	debug("load game stream");
@@ -467,6 +471,25 @@ Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	}
 	_state = EngineState::LoadedGame;
 	return Common::Error(Common::kNoError);
+}
+
+Common::Error TwinEEngine::saveGameState(int slot, const Common::String &desc, bool isAutosave) {
+	if (isLBA1()) {
+		return Engine::saveGameState(slot, desc, isAutosave);
+	}
+
+	Common::MemoryWriteStreamDynamic data(DisposeAfterUse::YES);
+	const Common::Error result = saveGameStream(&data, isAutosave);
+	if (result.getCode() != Common::kNoError) {
+		return result;
+	}
+	// Leave the native LBA payload at the beginning of the file.
+	Common::ScopedPtr<Common::OutSaveFile> file(getSaveFileManager()->openForSaving(getSaveStateName(slot), false));
+	if (!file || file->write(data.getData(), data.size()) != data.size()) {
+		return Common::kWritingFailed;
+	}
+	getMetaEngine()->appendExtendedSave(file.get(), getTotalPlayTime(), desc, isAutosave);
+	return file->err() ? Common::kWritingFailed : Common::kNoError;
 }
 
 Common::Error TwinEEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {

@@ -81,6 +81,19 @@ bool HolomapV2::loadLocations() {
 	return HQR::getEntry((uint8 *)_locations, Resources::HQR_HOLOMAP_FILE, RESSHQR_ARROWBIN) != 0;
 }
 
+void HolomapV2::loadSaveFlags(const byte *flags) {
+	loadLocations();
+	for (int i = 0; i < HOLO_MAX_ARROW; ++i) {
+		_locations[i].FlagHolo |= flags[i] & (HOLO_FLAG_ACTIVE | HOLO_FLAG_ASKED);
+	}
+}
+
+void HolomapV2::writeSaveFlags(byte *flags) const {
+	for (int i = 0; i < HOLO_MAX_ARROW; ++i) {
+		flags[i] = _locations[i].FlagHolo;
+	}
+}
+
 const char *HolomapV2::getLocationName(int index) const {
 	return "";
 }

@@ -38,6 +38,7 @@ MODULE_OBJS := \
 	scene/movements.o \
 	scene/rain.o \
 	scene/scene.o \
+	scene/savelba2.o \
 	scene/wagon.o \
 	\
 	script/script_life.o \

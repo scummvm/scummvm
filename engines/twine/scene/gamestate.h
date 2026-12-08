@@ -40,8 +40,8 @@ enum MagicballStrengthType {
 struct Lba2InventoryObj {
 	int16 box;
 	int16 betaObj;
-	int16 ptMagie;
-	int16 flagInv;
+	int32 ptMagie;
+	int32 flagInv;
 	int16 idObj3D;
 	int16 tabObj3D[4];
 };
@@ -54,6 +54,9 @@ private:
 
 	void initGameStateVars();
 	void initHeroVars();
+	bool loadLba2Game(Common::SeekableReadStream &file);
+	bool saveLba2Game(Common::WriteStream &file);
+	Common::Array<byte> _lba2LoadedContext;
 
 	MenuSettings _gameChoicesSettings;
 
@@ -223,6 +226,7 @@ public:
 	void doFoundObj(InventoryItems item);
 
 	void giveUp();
+	void restoreLba2Scene();
 	bool loadGame(Common::SeekableReadStream *file);
 	bool saveGame(Common::WriteStream *file);
 

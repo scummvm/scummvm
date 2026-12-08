@@ -22,6 +22,9 @@
 #include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "base/plugins.h"
+#include "common/config-manager.h"
+#include "common/ptr.h"
+#include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
 #include "engines/advancedDetector.h"
@@ -32,6 +35,7 @@
 #include "twine/detection.h"
 #include "twine/input.h"
 #include "twine/renderer/screens.h"
+#include "twine/scene/savelba2.h"
 #include "twine/twine.h"
 
 namespace TwinE {
@@ -213,8 +217,25 @@ public:
 		return TwinE::achievementDescriptionList;
 	}
 
+	SaveStateDescriptor querySaveMetaInfos(const char *target, int slot) const override;
 	void getSavegameThumbnail(Graphics::Surface &thumb) override;
 };
+
+SaveStateDescriptor TwinEMetaEngine::querySaveMetaInfos(const char *target, int slot) const {
+	SaveStateDescriptor desc = AdvancedMetaEngine::querySaveMetaInfos(target, slot);
+	if (desc.getSaveSlot() >= 0 || ConfMan.get("gameid", target) != "lba2") {
+		return desc;
+	}
+
+	Common::ScopedPtr<Common::InSaveFile> file(g_system->getSavefileManager()->openForLoading(getSavegameFile(slot, target)));
+	Common::String name;
+	int32 cube;
+	bool compressed;
+	if (file && readLba2SaveHeader(*file, name, cube, compressed)) {
+		desc = SaveStateDescriptor(this, slot, name);
+	}
+	return desc;
+}
 
 void TwinEMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 	TwinEEngine *engine = (TwinEEngine *)g_engine;
