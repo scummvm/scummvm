@@ -97,11 +97,19 @@ bool XSheet::isTreeFreeRunning(const Tree &tree) const {
 	return _frame < tree.frames.size() && tree.frames[_frame] == kFreeRunning;
 }
 
-// The movies are padded to a multiple of 16 pixels; the picture itself is as
-// large as the place it goes to
+// The movies are padded to a multiple of 16 pixels, and are cut down to the
+// place they go to. A smaller movie isn't stretched to fill it: the body of
+// Poole in Nancy20 scene 1159 is narrower than its place, under his head.
 void XSheet::drawTree(Tree &tree, const Graphics::Surface &frame) {
 	const Common::Rect picture(MIN<int>(frame.w, tree.dest.width()), MIN<int>(frame.h, tree.dest.height()));
 	GraphicsManager::copyToManaged(frame.getSubArea(picture), tree.graphic._drawSurface);
+
+	Common::Rect screenPosition = picture;
+	screenPosition.moveTo(tree.dest.left, tree.dest.top);
+	if (tree.graphic.getScreenPositionRaw() != screenPosition) {
+		tree.graphic.moveTo(screenPosition);
+	}
+
 	tree.graphic.setNeedsRedraw(true);
 }
 
