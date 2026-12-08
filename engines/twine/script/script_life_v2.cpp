@@ -704,7 +704,7 @@ int32 ScriptLifeV2::lMESSAGE_ZOE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->_scene->_talkingActor = OWN_ACTOR_SCENE_INDEX;
 	ActorStruct *hero = engine->_scene->getActor(OWN_ACTOR_SCENE_INDEX);
 	int32 oldColor = hero->_talkColor;
-	hero->_talkColor = 1; // COUL_ZOE
+	hero->_talkColor = 4; // COUL_ZOE
 
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
@@ -1199,7 +1199,7 @@ int32 ScriptLifeV2::lPCX(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	const uint8 effect = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPCX(%i, %i)", (int)num, (int)effect);
-	// TODO: EffectPcx
+	engine->_screens->playPcx(num, effect);
 	return 0;
 }
 
@@ -1270,7 +1270,9 @@ int32 ScriptLifeV2::lPCX_MESS_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int16 msgIdx = ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPCX_MESS_OBJ(%i, %i, %i, %i)",
 		   (int)num, (int)effect, (int)actorIdx, (int)msgIdx);
-	// TODO: EffectPcxMess
+	if (actorIdx < engine->_scene->_nbObjets && engine->_scene->getActor(actorIdx)->_lifePoint > 0) {
+		engine->_screens->playPcx(num, effect, actorIdx, (TextId)msgIdx);
+	}
 	return 0;
 }
 

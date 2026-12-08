@@ -143,7 +143,7 @@ void GameState::initHeroVars() {
 
 	_engine->_scene->_sceneHero->_genBody = BodyType::btNormal;
 	_engine->_scene->_sceneHero->setLife(_engine->getMaxLife());
-	_engine->_scene->_sceneHero->_talkColor = COLOR_BRIGHT_BLUE;
+	_engine->_scene->_sceneHero->_talkColor = _engine->isLBA2() ? 12 : COLOR_BRIGHT_BLUE;
 }
 
 void GameState::initEngineVars() {
@@ -480,7 +480,7 @@ void GameState::doFoundObj(InventoryItems item) {
 		_engine->_redraw->flipBoxes();
 
 		_engine->readKeys();
-		if (_engine->_input->toggleAbortAction()) {
+		if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
 			_engine->_text->stopVox(_engine->_text->_currDialTextEntry);
 			break;
 		}

@@ -32,11 +32,15 @@
 #include "image/image_decoder.h"
 #include "image/png.h"
 #include "twine/audio/music.h"
+#include "twine/audio/sound.h"
+#include "twine/input.h"
+#include "twine/renderer/redraw.h"
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
+#include "twine/text.h"
 #include "twine/twine.h"
 
 namespace TwinE {
@@ -162,6 +166,85 @@ bool Screens::loadImageDelay(TwineImage image, int32 seconds) {
 	}
 	fadeToBlack(_palettePcx);
 	return false;
+}
+
+void Screens::playPcx(uint8 index, uint8 effect, int32 actorIdx, TextId textId) {
+	constexpr uint8 fade = 0;
+	constexpr uint8 verticalShade = 1;
+	if (effect != fade && effect != verticalShade) {
+		warning("Unknown PCX effect %u", effect);
+		return;
+	}
+
+	const TwineImage resource(Resources::HQR_SCREEN_FILE, index * 2, index * 2 + 1);
+	Graphics::ManagedSurface &image = _engine->_imageBuffer;
+	const int32 imageSize = image.w * image.h;
+	Graphics::Palette palette{0};
+	if (HQR::entrySize(resource.image) != imageSize ||
+		!HQR::getPaletteEntry(palette, resource.palette) || palette.size() != NUMOFCOLORS ||
+		HQR::getEntry((uint8 *)image.getPixels(), resource.image) != imageSize) {
+		warning("Failed to load PCX image and palette %u", index);
+		return;
+	}
+
+	_engine->saveTimer(false);
+	_engine->testRestoreModeSVGA(true);
+	if (!_flagFade) {
+		fadeToBlack(_flagPalettePcx ? _palettePcx : _ptrPal);
+	}
+	_engine->_sound->stopSamples();
+	clearScreen();
+
+	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	const Common::Point origin((target.w - image.w) / 2, (target.h - image.h) / 2);
+	if (effect == fade) {
+		target.blitFrom(image.rawSurface(), image.getBounds(), origin);
+		fadeToPal(palette);
+	} else {
+		_engine->setPalette(palette);
+		_flagBlackPal = false;
+		for (int y = 0; y < image.h && !_engine->shouldQuit(); y += 6) {
+			FrameMarker frame(_engine, 66);
+			_engine->readKeys();
+			const int next = MIN<int>(y + 5, image.h);
+			target.blitFrom(image.rawSurface(), Common::Rect(0, y, image.w, next), Common::Point(origin.x, origin.y + y));
+			if (next < image.h) {
+				target.blitFrom(image.rawSurface(), Common::Rect(0, next, image.w, next + 1),
+					Common::Rect(origin.x, origin.y + next, origin.x + image.w, origin.y + image.h));
+			}
+		}
+	}
+
+	if (!_engine->shouldQuit() && actorIdx >= 0) {
+		const int32 previousActor = _engine->_scene->_talkingActor;
+		const bool displayText = _engine->_cfgfile.FlagDisplayText;
+		_engine->_scene->_talkingActor = actorIdx;
+		_engine->_cfgfile.FlagDisplayText = true;
+		_engine->_text->setFontCrossColor(_engine->_scene->getActor(actorIdx)->_talkColor);
+		_engine->_text->drawTextProgressive(textId);
+		_engine->_cfgfile.FlagDisplayText = displayText;
+		_engine->_scene->_talkingActor = previousActor;
+	} else if (!_engine->shouldQuit()) {
+		ScopedKeyMap scopedKeyMap(_engine, uiKeyMapId);
+		do {
+			FrameMarker frame(_engine, 66);
+			_engine->readKeys();
+		} while (_engine->_input->hasAnyAction() && !_engine->shouldQuit());
+		while (!_engine->_input->hasAnyAction() && !_engine->shouldQuit()) {
+			FrameMarker frame(_engine, 66);
+			_engine->readKeys();
+		}
+		_engine->_input->resetActionStates();
+	}
+
+	if (!_engine->shouldQuit()) {
+		fadeToBlack(palette);
+	}
+	_engine->restoreTimer();
+	if (!_engine->shouldQuit()) {
+		_flagFade = _flagPalettePcx;
+		_engine->_redraw->drawScene(true);
+	}
 }
 
 template<class ImageDecoder>
