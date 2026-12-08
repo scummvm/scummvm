@@ -246,12 +246,10 @@ void GameDarkHalf::handleVerb() {
 		r26_r28_handleVerb();
 		break;
 	case 31:
-		// TODO: r31_handleVerb
-		guess_tempLookAtFallback();
+		r31_handleVerb();
 		break;
 	case 32:
-		// TODO: r32_handleVerb
-		guess_tempLookAtFallback();
+		r32_handleVerb();
 		break;
 	default:
 		break;
@@ -267,12 +265,6 @@ void GameDarkHalf::handleVerb() {
 
 	if (_gameFlags3 & 0x2000)
 		guess_copsCatchPending = true;
-}
-
-// Temporary, until all the room handlers are implemented: the default "look at" of the room handlers
-void GameDarkHalf::guess_tempLookAtFallback() {
-	if (_verbNumber == 0)
-		displayText(_hotspotTextId);
 }
 
 // TODO: close-ups displayed when looking at some objects (bigliz.pcx, wedphoto.pcx, picture.pcx, book.pcx, liznote.pcx,
@@ -590,13 +582,13 @@ void GameDarkHalf::r10_r11_r17_r18_handleVerb() {
 			break;
 		case kVerbSearch:
 			if (_hotspotTextId == kObjR18TruckCab)
-				r18_searchTruck(0);
+				r31_displayTruckCloseup(0);
 			else
 				displayText(kObjR18TruckBed);	// Description of the truck bed
 			break;
 		case kVerbOpen:
 			if (_hotspotTextId == kObjR18TruckCab)
-				r18_searchTruck(0);
+				r31_displayTruckCloseup(0);
 			else if (_hotspotTextId == kObjR18TelephoneBooth)
 				displayText(1082);
 			else if (_hotspotTextId == kObjR18BarberShopDoor || _hotspotTextId == kObjR18PhotoShopDoor)
@@ -677,11 +669,6 @@ void GameDarkHalf::r10_r11_usePhone() {
 	_gameFlags1 &= ~0x100;
 	_gameFlags1 |= 0x200 | 0x400 | 0x800;
 	refreshBackground(_roomNumber, thadX, 125, 1, true);
-}
-
-// TODO: kra31 (botspot.pcx, buttspot.pcx, penspot.pcx), room 31
-void GameDarkHalf::r18_searchTruck(int arg) {
-	warning("r18_searchTruck(%d): not implemented yet", arg);
 }
 
 // TODO: called after dialing in the telephone booth
@@ -3174,7 +3161,7 @@ void GameDarkHalf::r32_displayDrawerCloseup(int arg) {
 	drawRoomImage(kra32Gxl, "backg.pcx", 0, 0);
 	// The original takes these two pictures from the library of the room (_roomLib), but they are only in kra32
 	if (_inventoryItems[kItemFirstAidKit].locationId != 32)
-		drawRoomImage(kra32Gxl, "nokit.pcx", 59, 65);
+		drawRoomImage(kra32Gxl, "nokit.pcx", 65, 59);
 	if (_inventoryItems[kItemScalpel].locationId != 32)
 		drawRoomImage(kra32Gxl, "noscalp.pcx", 185, 72);
 	displayBackground();
@@ -3294,6 +3281,139 @@ void GameDarkHalf::r26_answerPhone() {
 // TODO
 void GameDarkHalf::guess_phoneCallCutsceneRoom26() {
 	warning("guess_phoneCallCutsceneRoom26: not implemented yet");
+}
+
+void GameDarkHalf::r31_handleVerb() {
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbUse:
+		if (_hotspotTextId == kObjR31RearViewMirror || _hotspotTextId == kObjR31SteeringWheel)
+			displayText(1155);
+		else
+			displayText(1061);
+		break;
+	case kVerbOpen:
+		displayText(1155);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == kObjR31Pencil)
+			r31_pickUpItem(kItemPencil);
+		else if (_hotspotTextId == kObjR31CigaretteButts)
+			r31_pickUpItem(kItemCigaretteButts);
+		else if (_hotspotTextId == kObjR31WhiskeyBottle)
+			r31_pickUpItem(kItemBloodyWhiskeyBottle);
+		else
+			displayText(1060);
+		break;
+	default:
+		break;
+	}
+}
+
+// Close-up of the cab of Homer's truck (room 31): the pencil, the cigarette butts and the bloody whiskey bottle,
+// while they are there. Called with 0 when entering it (the interface is redrawn), with 1 to redraw it.
+void GameDarkHalf::r31_displayTruckCloseup(int arg) {
+	_roomNumber = 31;
+	_verbNumber = -1;
+	_textLine = 0;
+
+	GxlArchive *kra31Gxl = new GxlArchive("kra31");
+	CursorMan.showMouse(false);
+	drawRoomImage(kra31Gxl, "backg.pcx", 0, 0);
+	// The original takes these pictures from the library of the room (_roomLib), but they are only in kra31
+	if (_inventoryItems[kItemBloodyWhiskeyBottle].locationId != 31)
+		drawRoomImage(kra31Gxl, "botspot.pcx", 220, 84);
+	if (_inventoryItems[kItemCigaretteButts].locationId != 31)
+		drawRoomImage(kra31Gxl, "buttspot.pcx", 89, 111);
+	if (_inventoryItems[kItemPencil].locationId != 31)
+		drawRoomImage(kra31Gxl, "penspot.pcx", 55, 52);
+	displayBackground();
+	delete kra31Gxl;
+
+	if (arg == 0) {
+		_vm->drawImageToScreen(_kua00Gxl, "keybdn.pcx", 0, 132);
+		animateTextAreaWipe();
+	}
+	CursorMan.showMouse(true);
+}
+
+// Once the three items are taken, Thad can go to bed (bit 0x1000 of _gameFlags1)
+void GameDarkHalf::r31_pickUpItem(int item) {
+	GxlArchive *kra31Gxl = new GxlArchive("kra31");
+	CursorMan.showMouse(false);
+
+	if (item == kItemPencil) {
+		displayText(1065);
+		drawRoomImage(kra31Gxl, "penspot.pcx", 55, 52);
+		_inventoryItems[kItemPencil].locationId = -1;
+		moveObjectToRoom(kObjR31Pencil, -1);
+	} else if (item == kItemBloodyWhiskeyBottle) {
+		displayText(1094);
+		drawRoomImage(kra31Gxl, "botspot.pcx", 220, 84);
+		_inventoryItems[kItemBloodyWhiskeyBottle].locationId = -1;
+		moveObjectToRoom(kObjR31WhiskeyBottle, -1);
+		// Blood on Thad's shirt
+		_gameFlags1 |= 0x8000;
+	} else if (item == kItemCigaretteButts) {
+		displayText(1065);
+		drawRoomImage(kra31Gxl, "buttspot.pcx", 89, 111);
+		_inventoryItems[kItemCigaretteButts].locationId = -1;
+		moveObjectToRoom(kObjR31CigaretteButts, -1);
+	}
+
+	displayBackground();
+	CursorMan.showMouse(true);
+	delete kra31Gxl;
+
+	if (_inventoryItems[kItemPencil].locationId != 31 && _inventoryItems[kItemBloodyWhiskeyBottle].locationId != 31
+		&& _inventoryItems[kItemCigaretteButts].locationId != 31)
+		_gameFlags1 |= 0x1000;
+}
+
+void GameDarkHalf::r32_handleVerb() {
+	switch (_verbNumber) {
+	case kVerbLook:
+		displayText(_hotspotTextId);
+		break;
+	case kVerbPickUp:
+		if (_hotspotTextId == kObjR32FirstAidKit)
+			r32_pickUpItem(kItemFirstAidKit);
+		else if (_hotspotTextId == kObjR32Scalpel)
+			r32_pickUpItem(kItemScalpel);
+		else
+			displayText(1060);
+		break;
+	case kVerbOpen:
+		if (_hotspotTextId == kObjR32Box)
+			displayText(1062);
+		break;
+	default:
+		break;
+	}
+}
+
+void GameDarkHalf::r32_pickUpItem(int item) {
+	GxlArchive *kra32Gxl = new GxlArchive("kra32");
+	CursorMan.showMouse(false);
+
+	if (item == kItemFirstAidKit) {
+		displayText(1065);
+		drawRoomImage(kra32Gxl, "nokit.pcx", 65, 59);
+		_inventoryItems[kItemFirstAidKit].locationId = -1;
+		moveObjectToNowhere(kObjR32FirstAidKit);
+	} else if (item == kItemScalpel) {
+		displayText(1065);
+		drawRoomImage(kra32Gxl, "noscalp.pcx", 185, 72);
+		_inventoryItems[kItemScalpel].locationId = -1;
+		moveObjectToNowhere(kObjR32Scalpel);
+		moveObjectToRoom(kObjR32RubberMallet, 32);
+	}
+
+	displayBackground();
+	CursorMan.showMouse(true);
+	delete kra32Gxl;
 }
 
 } // End of namespace DarkHalf
