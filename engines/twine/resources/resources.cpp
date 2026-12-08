@@ -48,6 +48,9 @@ Resources::~Resources() {
 	free(_fontPtr);
 	free(_sjisFontPtr);
 	free(_bodyTextureAtlas);
+	free(_flowPtr);
+	free(_pofPtr);
+	free(_impactPtr);
 }
 
 void Resources::initPalettes() {
@@ -125,6 +128,17 @@ void Resources::preloadSprites() {
 		_spriteSizeTable[i] = HQR::getAllocEntry(&_spriteTable[i], Resources::HQR_SPRITES_FILE, i);
 		if (!_spriteData[i].loadFromBuffer(_spriteTable[i], _spriteSizeTable[i], _engine->isLBA1())) {
 			warning("Failed to load sprite %i", i);
+		}
+	}
+	// AffFleche / DrawAngles use HQRPtrSprite (SPRITES.HQR) indices 4–7, not SPRIRAW
+	if (_engine->isLBA2()) {
+		for (int32 i = 0; i < 4; ++i) {
+			uint8 *buf = nullptr;
+			const int32 size = HQR::getAllocEntry(&buf, Resources::HQR_SPRITES_FILE, SPRITEHQR_LBA2_FLECHE_SG + i);
+			if (size <= 0 || !buf || !_lba2Fleche[i].loadFromBuffer(buf, size, false)) {
+				warning("Failed to load LBA2 fleche sprite %i", SPRITEHQR_LBA2_FLECHE_SG + i);
+			}
+			free(buf);
 		}
 	}
 }
@@ -294,6 +308,18 @@ void Resources::initResources() {
 		_bodyTextureAtlasSize = HQR::getAllocEntry(&_bodyTextureAtlas, Resources::HQR_RESS_FILE, RESSHQR_LBA2_TEXTURES);
 		if (_bodyTextureAtlasSize < 65536) {
 			warning("Failed to load LBA2 body texture atlas (size %u)", _bodyTextureAtlasSize);
+		}
+		_flowSize = HQR::getAllocEntry(&_flowPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_FLOW);
+		if (_flowSize == 0) {
+			warning("Failed to load LBA2 flow data");
+		}
+		_pofSize = HQR::getAllocEntry(&_pofPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_POF);
+		if (_pofSize == 0) {
+			warning("Failed to load LBA2 pof data");
+		}
+		_impactSize = HQR::getAllocEntry(&_impactPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_IMPACT);
+		if (_impactSize == 0) {
+			warning("Failed to load LBA2 impact data");
 		}
 	}
 

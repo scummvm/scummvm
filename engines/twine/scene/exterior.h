@@ -52,14 +52,20 @@ class Exterior {
 	Common::Array<byte> _groundTexture;
 	Common::Array<byte> _objectTexture;
 	Common::Array<byte> _textureCoords;
+	Common::Array<byte> _skySeaTexture; // RESS SkySea 256x256 (sea = left 128x128)
 	Common::Array<int32> _depthBuffer;
 	int32 _fogStart = 12000;
 	int32 _farClip = 48000;
+	int32 _skyY = 12500;
+	uint16 _cubeBitField = 0xFFFF; // which of the 4x4 sea tiles to draw (DrawOneSea)
+	int _skySeaIslandKey = -1;     // last loaded island/weather key for SkySeaTexture
 
 	const uint32 *groundCell(int32 x, int32 z) const;
 	static bool isSecondTriangle(uint32 first, int32 x, int32 z);
 	static bool isDecorVisible(const TwinEEngine *engine, const Decor &decor);
 	bool isSteep(int32 x, int32 z) const;
+	bool loadSkySeaTexture(TwinEEngine *engine, int island, bool stormCleared);
+	void drawOneSea(TwinEEngine *engine, int32 near);
 
 public:
 	bool load(TwinEEngine *engine, int cube);

@@ -638,6 +638,7 @@ void GameState::giveUp() {
 	_engine->_sound->stopSamples();
 	// TODO: is an autosave desired on giving up? I don't think so. What did the original game do here?
 	//_engine->autoSave();
+	_engine->_canResumeGame = false;
 	initGameStateVars();
 	_engine->_scene->stopRunningGame();
 }

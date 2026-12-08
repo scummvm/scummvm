@@ -54,8 +54,24 @@ namespace TwinE {
 #define RESSHQR_LBA2_TEXTURES 6      // lba2 (RESS_TEXTURES)
 #define RESSHQR_BLACKPAL 9           // lba2
 #define RESSHQR_ECLAIRPAL 10 // lba2
+/** LBA2 sky/sea 256x256 textures in RESS.HQR (DrawSky / DrawOneSea) */
+#define RESSHQR_SKYSEA0 11  // citadel (storm)
+#define RESSHQR_SKYSEA1 12
+#define RESSHQR_SKYSEA2 13
+#define RESSHQR_SKYSEA3 14
+#define RESSHQR_SKYSEA4 15
+#define RESSHQR_SKYSEA5 16
+#define RESSHQR_SKYSEA6 17
+#define RESSHQR_SKYSEA7 18
+#define RESSHQR_SKYSEA8 19
+#define RESSHQR_SKYSEA9 20
+#define RESSHQR_SKYSEA10 21
+#define RESSHQR_SKYSEA00 26 // citabau (fair weather)
 #define RESSHQR_ARROWBIN 12  // lba2
 #define SAMPLE_RAIN 13
+#define RESSHQR_LBA2_FLOW 45   // RESS_FLOW — particle emitter defs
+#define RESSHQR_LBA2_POF 46    // RESS_POF — 2D wireframe shapes (hearts, stars, …)
+#define RESSHQR_LBA2_IMPACT 47 // RESS_IMPACT — compiled impact scripts
 
 #define RESSHQR_GAMEOVERMDL 21
 
@@ -90,6 +106,11 @@ namespace TwinE {
 #define SPRITEHQR_KEY 6
 #define SPRITEHQR_CLOVERLEAF 7
 #define SPRITEHQR_CLOVERLEAFBOX 41
+/** LBA2 dialog/frame corner fleches (SPRITES.HQR) — AffFleche uses ARROW_ID = sprite 6 */
+#define SPRITEHQR_LBA2_FLECHE_SG 4
+#define SPRITEHQR_LBA2_FLECHE_IG 5
+#define SPRITEHQR_LBA2_FLECHE_ID 6
+#define SPRITEHQR_LBA2_FLECHE_SD 7
 
 #define SPRITEHQR_MAGICBALL_YELLOW 1
 #define SPRITEHQR_MAGICBALL_FIRE 13
@@ -179,6 +200,8 @@ public:
 	/** Table with all loaded sprite sizes */
 	uint32 _spriteSizeTable[NUM_SPRITES]{0};
 	SpriteData _spriteData[NUM_SPRITES];
+	/** LBA2 dialog/frame fleches from SPRITES.HQR (indices 4–7); not SPRIRAW */
+	SpriteData _lba2Fleche[4];
 
 	AnimData _animData[NUM_ANIMS]; // HQR_Anims
 
@@ -195,6 +218,14 @@ public:
 	/** LBA2 256x256 body texture atlas */
 	uint8 *_bodyTextureAtlas = nullptr;
 	uint32 _bodyTextureAtlasSize = 0;
+
+	/** LBA2 RESS_FLOW / RESS_POF / RESS_IMPACT */
+	uint8 *_flowPtr = nullptr;
+	uint32 _flowSize = 0;
+	uint8 *_pofPtr = nullptr;
+	uint32 _pofSize = 0;
+	uint8 *_impactPtr = nullptr;
+	uint32 _impactSize = 0;
 
 	SpriteData _spriteShadowPtr;
 	SpriteBoundingBoxData _spriteBoundingBox;
