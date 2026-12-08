@@ -541,9 +541,10 @@ void BitmapFont::print(Graphics::ManagedSurface &target, const Common::String &t
 
 // CFont::GetSize (F96B0)
 Vector2 BitmapFont::getSize(byte chr) const {
+	const Glyph &g = glyph(chr); // CFont::GetCharRect (F95C8)
 	Vector2 size;
-	size.x = getCharAdvance(chr);
-	size.y = getBoundingBox(chr).bottom + 2 * _outline + _spacing.y;
+	size.x = g.advance + g.offset.x + 2 * _outline + _spacing.x;
+	size.y = g.source.height() + g.offset.y + 2 * _outline + _spacing.y;
 	return size;
 }
 

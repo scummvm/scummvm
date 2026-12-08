@@ -3045,15 +3045,18 @@ void XmlCheck::checkFonts() {
 	files.set(path.toString('/').c_str(), "<font><info size=\"12\" srokeThickness=\"5\" srokeColor=\"1 0.5 0.25 0.125\" srokeHeight=\"0.7\" outline=\"1.5\" add_spacing=\"3.5\" spacing=\"2,3\"/>"
 		"<common lineHeight=\"20\"/><pages><page id=\"7\" file=\"dlg.png\"/><other file=\"dlg.png\"/></pages>"
 		"<chars count=\"3\"><char id=\"65\" x=\"10\" y=\"20\" width=\"8\" height=\"9\" xoffset=\"1\" yoffset=\"2\" xadvance=\"7\" page=\"0\"/><char id=\"65\" x=\"1\" y=\"1\" width=\"1\" height=\"1\" page=\"0\"/>"
-		"<char id=\"66\" x=\"30.5\" y=\"40\" width=\"6.9\" height=\"9\" xoffset=\"-1\" yoffset=\"2.5\" page=\"0\"/><other id=\"67\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"/></chars>"
+		"<char id=\"66\" x=\"30.5\" y=\"40\" width=\"6.9\" height=\"9.25\" xoffset=\"-1\" yoffset=\"2.5\" page=\"0\"/><other id=\"67\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"/></chars>"
 		"<kernings><kerning first=\"65\" second=\"66\" amount=\"-2\"/><kerning first=\"65\" second=\"66\" amount=\"5\"/><kerning first=\"66\" second=\"65\" amount=\"3.9\"/><other first=\"1\" second=\"2\" amount=\"9\"/></kernings></font>");
 	BitmapFont test;
 	check(test.load(path) && test._glyphs.size() == 2 && test._pages.size() == 1 && test._kerning.size() == 2, "CFont::CFont: char children only, the first glyph of an id stays, the first amount of a pair stays");
 	check(test._size == 12 && test._strokeThickness == 5 && test._strokeColor.a == 1.0f && test._strokeColor.r == 0.5f && test._strokeColor.g == 0.25f && test._strokeColor.b == 0.125f && test._strokeHeight == 0.7f
 		&& test._outline == 1.5f && test._extraLineSpacing == 3.5f && vec(test._spacing, 2.0f, 3.0f) && test._lineHeight == 20, "CFont::CFont: the attributes of info (and the line height of common)");
 	check(rect(test._glyphs[65].source, 10.0f, 20.0f, 8.0f, 9.0f) && vec(test._glyphs[65].offset, 1.0f, 2.0f) && test._glyphs[65].advance == 7.0f && test._glyphs[65].page == 0
-		&& rect(test._glyphs[66].source, 30.5f, 40.0f, 6.9f, 9.0f) && vec(test._glyphs[66].offset, -1.0f, 2.5f) && test._glyphs[66].advance == 6.9f,
+		&& rect(test._glyphs[66].source, 30.5f, 40.0f, 6.9f, 9.25f) && vec(test._glyphs[66].offset, -1.0f, 2.5f) && test._glyphs[66].advance == 6.9f,
 		"CFont::CFont: the glyph rectangle and offsets are floats, a missing xadvance is the width");
+	const Vector2 size = test.getSize('B');
+	check(size.x == 6.9f + -1.0f + 2 * 1.5f + 2.0f && size.y == 9.25f + 2.5f + 2 * 1.5f + 3.0f && test.getSize('A').y == 9.0f + 2.0f + 3.0f + 3.0f,
+		"CFont::GetSize: the glyph height and offset are added as floats (a fractional glyph is not cut), the spacing and twice the outline");
 	check(test._kerning[65 * 256 + 66] == -2 && test._kerning[66 * 256 + 65] == 3, "CFont::CFont: kernings by first and second, the amount from a float");
 
 	files.set(path.toString('/').c_str(), "<font><pages><page file=\"dlg.png\"/></pages><chars><char id=\"65\" x=\"1\" y=\"1\" width=\"2\" height=\"3\" page=\"0\"/></chars></font>");
