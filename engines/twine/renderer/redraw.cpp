@@ -398,9 +398,10 @@ void Redraw::processDrawListShadows(const DrawListStruct &drawCmd) {
 	if (_engine->_interface->setClip(renderRect)) {
 		_engine->_grid->drawSprite(renderRect.left, renderRect.top, _engine->_resources->_spriteShadowPtr, drawCmd.num);
 
-		const int32 tmpX = (drawCmd.xw + SIZE_BRICK_Y) / SIZE_BRICK_XZ;
+		const int32 offset = _engine->isLBA2() ? 0 : DEMI_BRICK_XZ;
+		const int32 tmpX = (drawCmd.xw + offset) / SIZE_BRICK_XZ;
 		const int32 tmpY = drawCmd.yw / SIZE_BRICK_Y;
-		const int32 tmpZ = (drawCmd.zw + SIZE_BRICK_Y) / SIZE_BRICK_XZ;
+		const int32 tmpZ = (drawCmd.zw + offset) / SIZE_BRICK_XZ;
 
 		if (_engine->_scene->isOutsideScene()) {
 			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, IVec3(drawCmd.xw, drawCmd.yw, drawCmd.zw), 0, DEMI_BRICK_XZ);
@@ -446,18 +447,23 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip)
 	if (_engine->_interface->setClip(renderRect)) {
 		actor->_workFlags.bWasDrawn = 1;
 
-		const int32 tempX = (actor->_posObj.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-		int32 tempY = actor->_posObj.y / SIZE_BRICK_Y;
-		const int32 tempZ = (actor->_posObj.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-		if (actor->brickShape() != ShapeType::kNone) {
-			tempY++;
-		}
-
 		if (outside && !depthActor) {
 			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, actor->posObj(),
 				actor->_boundingBox.maxs.y, depthMargin(actor->_boundingBox));
 		} else if (!outside) {
-			_engine->_grid->drawOverBrick(tempX, tempY, tempZ);
+			const IVec3 &pos = actor->posObj();
+			if (_engine->isLBA2()) {
+				const bool cage = actor->_flags.bHasZBuffer || actor->_flags.bHasZBufferInWater;
+				if (cage) {
+					_engine->_grid->drawOverBrick3((pos.x + actor->_boundingBox.maxs.x) / SIZE_BRICK_XZ,
+						pos.y / SIZE_BRICK_Y, (pos.z + actor->_boundingBox.maxs.z) / SIZE_BRICK_XZ, 0, true);
+				} else {
+					_engine->_grid->drawOverBrick(pos.x / SIZE_BRICK_XZ, pos.y / SIZE_BRICK_Y, pos.z / SIZE_BRICK_XZ);
+				}
+			} else {
+				const int32 y = pos.y / SIZE_BRICK_Y + (actor->brickShape() != ShapeType::kNone);
+				_engine->_grid->drawOverBrick((pos.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ, y, (pos.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ);
+			}
 		}
 
 		addPhysBox(_engine->_interface->_clip);
@@ -523,20 +529,21 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 				pos.z += actor->_boundingBox.maxs.z;
 			}
 			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, pos, 0, depthMargin(actor->_boundingBox));
-		} else if (actor->_flags.bSpriteClip) {
-			const int32 xm = (actor->_animStep.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-			const int32 ym = actor->_animStep.y / SIZE_BRICK_Y;
-			const int32 zm = (actor->_animStep.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-			_engine->_grid->drawOverBrick3(xm, ym, zm);
 		} else {
-			const int32 xm = (actor->_posObj.x + actor->_boundingBox.maxs.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-			int32 ym = actor->_posObj.y / SIZE_BRICK_Y;
-			const int32 zm = (actor->_posObj.z + actor->_boundingBox.maxs.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-			if (actor->brickShape() != ShapeType::kNone) {
-				ym++;
+			const bool lba2 = _engine->isLBA2();
+			IVec3 pos = actor->_flags.bSpriteClip ? actor->_animStep : actor->posObj();
+			int32 y = pos.y / SIZE_BRICK_Y;
+			if (!actor->_flags.bSpriteClip) {
+				pos.x += actor->_boundingBox.maxs.x;
+				pos.z += actor->_boundingBox.maxs.z;
+				if (!lba2 && actor->brickShape() != ShapeType::kNone) {
+					++y;
+				}
 			}
-
-			_engine->_grid->drawOverBrick3(xm, ym, zm);
+			const int32 offset = lba2 ? 0 : DEMI_BRICK_XZ;
+			const bool cage = lba2 && !actor->_flags.bSpriteClip && (actor->_flags.bHasZBuffer || actor->_flags.bHasZBufferInWater);
+			_engine->_grid->drawOverBrick3((pos.x + offset) / SIZE_BRICK_XZ, y,
+				(pos.z + offset) / SIZE_BRICK_XZ, (pos.y + actor->_boundingBox.maxs.y) / SIZE_BRICK_Y, cage);
 		}
 
 		addPhysBox(_engine->_interface->_clip);
@@ -581,14 +588,21 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 	}
 
 	if (_engine->_interface->setClip(renderRect)) {
-		const int32 xm = (extra->pos.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-		const int32 ym = extra->pos.y / SIZE_BRICK_Y;
-		const int32 zm = (extra->pos.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
-
 		if (_engine->_scene->isOutsideScene()) {
 			const BoundingBox *bounds = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
 			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, extra->pos, 0, bounds ? depthMargin(*bounds) : 0);
+		} else if (_engine->isLBA2()) {
+			IVec3 pos = extra->pos;
+			if (_engine->_grid->worldColBrick(pos.x, pos.y, pos.z) > ShapeType::kSolid) {
+				pos.y += SIZE_BRICK_Y;
+			}
+			const BoundingBox *bounds = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
+			const int32 ymax = (pos.y + (bounds ? bounds->maxs.y : 0)) / SIZE_BRICK_Y;
+			_engine->_grid->drawOverBrick3(pos.x / SIZE_BRICK_XZ, pos.y / SIZE_BRICK_Y, pos.z / SIZE_BRICK_XZ, ymax);
 		} else {
+			const int32 xm = (extra->pos.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
+			const int32 ym = extra->pos.y / SIZE_BRICK_Y;
+			const int32 zm = (extra->pos.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
 			_engine->_grid->drawOverBrick(xm, ym, zm);
 		}
 		addPhysBox(_engine->_interface->_clip);

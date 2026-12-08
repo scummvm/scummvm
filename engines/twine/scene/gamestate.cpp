@@ -414,12 +414,13 @@ void GameState::doFoundObj(InventoryItems item) {
 	_engine->_renderer->renderIsoModel(bodyPos, LBAAngles::ANGLE_0, LBAAngles::ANGLE_45, LBAAngles::ANGLE_0, bodyData, modelRect);
 	_engine->_interface->setClip(modelRect);
 
-	const int32 itemX = (_engine->_scene->_sceneHero->_posObj.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
+	const int32 offset = _engine->isLBA2() ? 0 : DEMI_BRICK_XZ;
+	const int32 itemX = (_engine->_scene->_sceneHero->_posObj.x + offset) / SIZE_BRICK_XZ;
 	int32 itemY = _engine->_scene->_sceneHero->_posObj.y / SIZE_BRICK_Y;
-	if (_engine->_scene->_sceneHero->brickShape() != ShapeType::kNone) {
+	if (_engine->isLBA1() && _engine->_scene->_sceneHero->brickShape() != ShapeType::kNone) {
 		itemY++;
 	}
-	const int32 itemZ = (_engine->_scene->_sceneHero->_posObj.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
+	const int32 itemZ = (_engine->_scene->_sceneHero->_posObj.z + offset) / SIZE_BRICK_XZ;
 
 	_engine->_grid->drawOverBrick(itemX, itemY, itemZ);
 
