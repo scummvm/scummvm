@@ -284,7 +284,11 @@ AtariGraphicsManager::AtariGraphicsManager()
 	}
 	s_oldPhysbase = Physbase();
 
-	AtariSurfaceInit();
+	AtariSurfaceInit(_tt
+		? 3 * getMaximumScreenWidth() * (getMaximumScreenHeight() + 2 * MAX_V_SHAKE)
+			+ getOverlayWidth() / 2 * (getOverlayHeight() + 2 * MAX_V_SHAKE)
+			+ 16 * 1024
+		: 2 * 1024 * 1024);
 
 	allocateSurfaces();
 
