@@ -26,7 +26,8 @@
 
 namespace TwinE {
 
-SoftwareRenderer::SoftwareRenderer(Graphics::ManagedSurface &target) : _target(target),
+SoftwareRenderer::SoftwareRenderer(Graphics::ManagedSurface &target, int32 *depthBuffer, bool writeDepth) : _target(target), _depthBuffer(depthBuffer), _writeDepth(writeDepth),
+											   _depthLeft(depthBuffer ? target.h : 0), _depthRight(depthBuffer ? target.h : 0),
 																	   _tabVerticG(target.h, 0), _tabVerticD(target.h, 0),
 																	   _tabCoulG(target.h, 0), _tabCoulD(target.h, 0),
 																	   _taby0(target.h, 0), _taby1(target.h, 0) {
@@ -35,6 +36,11 @@ SoftwareRenderer::SoftwareRenderer(Graphics::ManagedSurface &target) : _target(t
 
 void SoftwareRenderer::begin(const Common::Rect &clip) {
 	_clip = clip;
+}
+
+void SoftwareRenderer::setPrimitiveDepth(int32 start, int32 end) {
+	_primitiveDepthStart = start;
+	_primitiveDepthEnd = end;
 }
 
 bool SoftwareRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
@@ -126,6 +132,28 @@ bool SoftwareRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
 	}
 
 	byte *out = (byte *)_target.getBasePtr(x0, y0);
+	const bool useX = ABS(x2 - x1) >= ABS(y2 - y1);
+	const int start = useX ? x1 : y1;
+	const int end = useX ? x2 : y2;
+	const byte *pixels = (const byte *)_target.getBasePtr(0, 0);
+	const auto plot = [&](byte *pixel) {
+		if (_depthBuffer) {
+			const int offset = pixel - pixels;
+			const int py = offset / _target.pitch;
+			const int px = offset % _target.pitch;
+			const int pos = useX ? px : py;
+			const int32 z = start == end ? _primitiveDepthStart :
+				_primitiveDepthStart + int64(_primitiveDepthEnd - _primitiveDepthStart) * (pos - start) / (end - start);
+			int32 &depth = _depthBuffer[py * _target.w + px];
+			if (z > depth) {
+				return;
+			}
+			if (_writeDepth) {
+				depth = z;
+			}
+		}
+		*pixel = color;
+	};
 
 	if (lx1 < ly1) {
 		// vertical
@@ -137,7 +165,7 @@ bool SoftwareRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
 		lx1++;
 
 		do {
-			*out = color;
+			plot(out);
 			y0 -= ly1;
 			out += lineOffset;
 			if (y0 < 0) {
@@ -153,7 +181,7 @@ bool SoftwareRenderer::drawLine(int x1, int y1, int x2, int y2, byte color) {
 		lx1++;
 
 		do {
-			*out++ = color;
+			plot(out++);
 			y0 -= ly1;
 			if (y0 < 0) {
 				y0 += dy;
@@ -260,6 +288,9 @@ int16 SoftwareRenderer::leftClip(int16 polyRenderType, ComputedVertex **offTabPo
 
 			pTabPolyClip->y = (int16)(p0->y + ((dxClip * dy) / dx));
 			pTabPolyClip->x = (int16)clip.left;
+			if (_depthBuffer) {
+				pTabPolyClip->depth = p0->depth + int64(p1->depth - p0->depth) * dxClip / dx;
+			}
 
 			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
 				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dxClip) / dx));
@@ -320,6 +351,9 @@ int16 SoftwareRenderer::rightClip(int16 polyRenderType, ComputedVertex **offTabP
 
 			pTabPolyClip->y = (int16)(p0->y + ((dxClip * dy) / dx));
 			pTabPolyClip->x = (int16)clip.right;
+			if (_depthBuffer) {
+				pTabPolyClip->depth = p0->depth + int64(p1->depth - p0->depth) * dxClip / dx;
+			}
 
 			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
 				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dxClip) / dx));
@@ -380,6 +414,9 @@ int16 SoftwareRenderer::topClip(int16 polyRenderType, ComputedVertex **offTabPol
 
 			pTabPolyClip->x = (int16)(p0->x + ((dyClip * dx) / dy));
 			pTabPolyClip->y = (int16)clip.top;
+			if (_depthBuffer) {
+				pTabPolyClip->depth = p0->depth + int64(p1->depth - p0->depth) * dyClip / dy;
+			}
 
 			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
 				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dyClip) / dy));
@@ -440,6 +477,9 @@ int16 SoftwareRenderer::bottomClip(int16 polyRenderType, ComputedVertex **offTab
 
 			pTabPolyClip->x = (int16)(p0->x + ((dyClip * dx) / dy));
 			pTabPolyClip->y = (int16)clip.bottom;
+			if (_depthBuffer) {
+				pTabPolyClip->depth = p0->depth + int64(p1->depth - p0->depth) * dyClip / dy;
+			}
 
 			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
 				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dyClip) / dy));
@@ -578,6 +618,7 @@ bool SoftwareRenderer::computePoly(int16 polyRenderType, const ComputedVertex *v
 		p1 = p0 + 1;
 
 		dy = p1->y - p0->y;
+		const bool leftEdge = dy > 0;
 		if (dy == 0) {
 			// forget same Y points
 			continue;
@@ -631,6 +672,16 @@ bool SoftwareRenderer::computePoly(int16 polyRenderType, const ComputedVertex *v
 			if (reminder & 0xFFFF0000) {
 				x += reminder >> 16;
 				reminder &= 0xFFFF;
+			}
+		}
+
+		if (_depthBuffer) {
+			int64 *span = leftEdge ? _depthLeft.data() : _depthRight.data();
+			int64 z = int64(p0->depth) * 65536;
+			const int64 dz = (int64(p1->depth) - p0->depth) * 65536 / dy;
+			int32 row = p0->y;
+			for (int i = 0; i <= dy; ++i, row += incY, z += dz) {
+				span[row] = z;
 			}
 		}
 
@@ -1011,7 +1062,44 @@ void SoftwareRenderer::svgaPolyTriche(int16 vtop, int16 Ymax, uint16 color) cons
 void SoftwareRenderer::drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) {
 	int16 vtop, vbottom;
 	if (computePoly(polygon.renderType, vertices, polygon.numVertices, vtop, vbottom)) {
-		fillVertices(vtop, vbottom, polygon.renderType, polygon.colorIndex, details);
+		if (_depthBuffer) {
+			fillDepthVertices(vtop, vbottom, polygon.renderType, polygon.colorIndex, details);
+		} else {
+			fillVertices(vtop, vbottom, polygon.renderType, polygon.colorIndex, details);
+		}
+	}
+}
+
+void SoftwareRenderer::fillDepthVertices(int16 vtop, int16 vbottom, uint8 renderType, uint16 color, int details) {
+	_depthBackup.resize(_target.w * (vbottom - vtop + 1));
+	for (int y = vtop; y <= vbottom; ++y) {
+		const int left = _tabVerticG[y];
+		const int right = _tabVerticD[y];
+		if (left <= right) {
+			memcpy(&_depthBackup[(y - vtop) * _target.w + left], _target.getBasePtr(left, y), right - left + 1);
+		}
+	}
+
+	fillVertices(vtop, vbottom, renderType, color, details);
+
+	for (int y = vtop; y <= vbottom; ++y) {
+		const int left = _tabVerticG[y];
+		const int right = _tabVerticD[y];
+		if (left > right) {
+			continue;
+		}
+		byte *pixel = (byte *)_target.getBasePtr(left, y);
+		const byte *old = &_depthBackup[(y - vtop) * _target.w + left];
+		int32 *depth = _depthBuffer + y * _target.w + left;
+		int64 z = _depthLeft[y];
+		const int64 dz = right > left ? (_depthRight[y] - z) / (right - left) : 0;
+		for (int x = left; x <= right; ++x, ++pixel, ++old, ++depth, z += dz) {
+			if ((z >> 16) > *depth) {
+				*pixel = *old;
+			} else if (_writeDepth && renderType != POLYGONTYPE_TRANS && (renderType != POLYGONTYPE_TRAME || *pixel != *old)) {
+				*depth = z >> 16;
+			}
+		}
 	}
 }
 
@@ -1169,7 +1257,16 @@ void SoftwareRenderer::drawSphere(int x, int y, int radius, uint8 renderType, ui
 				_tabCoulD[row] = color & 0xFF00;
 			}
 		}
-		fillVertices(vtop, vbottom, renderType, color, details);
+		if (_depthBuffer) {
+			const int64 z = int64(_primitiveDepthStart) * 65536;
+			for (int row = vtop; row <= vbottom; ++row) {
+				_depthLeft[row] = z;
+				_depthRight[row] = z;
+			}
+			fillDepthVertices(vtop, vbottom, renderType, color, details);
+		} else {
+			fillVertices(vtop, vbottom, renderType, color, details);
+		}
 	}
 }
 
@@ -1388,7 +1485,12 @@ void SoftwareRenderer::drawTexturedPolygon(const CmdRenderTexturedPolygon &polyg
 					const uint32 tu = (uint32)(uFix >> 8) & maskX;
 					const uint32 tv = (uint32)(vFix >> 8) & maskY;
 					const byte texel = _bodyAtlas[(polygon.texOffset + (tv << 8) + tu) & 0xFFFF];
-					if (!polygon.chromaKey || texel != 0) {
+					int32 *depth = _depthBuffer ? &_depthBuffer[y * _target.w + x] : nullptr;
+					const int32 z = depth ? (int64(w0) * v0.depth + int64(w1) * v1.depth + int64(w2) * v2.depth) / area : 0;
+					if ((!polygon.chromaKey || texel != 0) && (!depth || z <= *depth)) {
+						if (depth && _writeDepth) {
+							*depth = z;
+						}
 						if (polygon.renderType == kTexturedSolid || !_bodyClut) {
 							dstLine[x] = texel;
 						} else if (polygon.renderType == kTexturedFlat) {

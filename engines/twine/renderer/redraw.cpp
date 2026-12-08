@@ -42,11 +42,16 @@
 #include "twine/scene/extra.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
+#include "twine/scene/rain.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/text.h"
 
 namespace TwinE {
+
+static int32 depthMargin(const BoundingBox &box) {
+	return MAX(box.maxs.x - box.mins.x, box.maxs.z - box.mins.z) / 2;
+}
 
 Redraw::Redraw(TwinEEngine *engine) : _engine(engine), _bubbleSpriteIndex(engine->isLBA2() ? SPRITEHQR_LBA2_DIAG_BUBBLE_RIGHT : SPRITEHQR_DIAG_BUBBLE_LEFT) {}
 
@@ -397,7 +402,11 @@ void Redraw::processDrawListShadows(const DrawListStruct &drawCmd) {
 		const int32 tmpY = drawCmd.yw / SIZE_BRICK_Y;
 		const int32 tmpZ = (drawCmd.zw + SIZE_BRICK_Y) / SIZE_BRICK_XZ;
 
-		_engine->_grid->drawOverBrick(tmpX, tmpY, tmpZ);
+		if (_engine->_scene->isOutsideScene()) {
+			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, IVec3(drawCmd.xw, drawCmd.yw, drawCmd.zw), 0, DEMI_BRICK_XZ);
+		} else {
+			_engine->_grid->drawOverBrick(tmpX, tmpY, tmpZ);
+		}
 
 		addPhysBox(_engine->_interface->_clip);
 
@@ -424,7 +433,13 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip)
 		}
 	}
 
-	if (!_engine->_renderer->affObjetIso(delta.x, delta.y, delta.z, LBAAngles::ANGLE_0, actor->_beta, LBAAngles::ANGLE_0, actor->_entityDataPtr->getBody(actor->_body), renderRect)) {
+	const BodyData &body = actor->_entityDataPtr->getBody(actor->_body);
+	const bool outside = _engine->_scene->isOutsideScene();
+	const bool depthActor = outside && (actor->_flags.bHasZBuffer || actor->_flags.bHasZBufferInWater);
+	const bool drawn = depthActor
+		? _engine->_grid->exterior().drawDepthActor(_engine, actor->posObj(), actor->_beta, body, renderRect)
+		: _engine->_renderer->renderIsoModel(delta, 0, actor->_beta, 0, body, renderRect);
+	if (!drawn) {
 		return;
 	}
 
@@ -438,7 +453,12 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip)
 			tempY++;
 		}
 
-		_engine->_grid->drawOverBrick(tempX, tempY, tempZ);
+		if (outside && !depthActor) {
+			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, actor->posObj(),
+				actor->_boundingBox.maxs.y, depthMargin(actor->_boundingBox));
+		} else if (!outside) {
+			_engine->_grid->drawOverBrick(tempX, tempY, tempZ);
+		}
 
 		addPhysBox(_engine->_interface->_clip);
 
@@ -496,7 +516,14 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 
 		actor->_workFlags.bWasDrawn = 1;
 
-		if (actor->_flags.bSpriteClip) {
+		if (_engine->_scene->isOutsideScene()) {
+			IVec3 pos = actor->_flags.bSpriteClip ? actor->_animStep : actor->posObj();
+			if (!actor->_flags.bSpriteClip) {
+				pos.x += actor->_boundingBox.maxs.x;
+				pos.z += actor->_boundingBox.maxs.z;
+			}
+			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, pos, 0, depthMargin(actor->_boundingBox));
+		} else if (actor->_flags.bSpriteClip) {
 			const int32 xm = (actor->_animStep.x + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
 			const int32 ym = actor->_animStep.y / SIZE_BRICK_Y;
 			const int32 zm = (actor->_animStep.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
@@ -558,7 +585,12 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 		const int32 ym = extra->pos.y / SIZE_BRICK_Y;
 		const int32 zm = (extra->pos.z + DEMI_BRICK_XZ) / SIZE_BRICK_XZ;
 
-		_engine->_grid->drawOverBrick(xm, ym, zm);
+		if (_engine->_scene->isOutsideScene()) {
+			const BoundingBox *bounds = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
+			_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, extra->pos, 0, bounds ? depthMargin(*bounds) : 0);
+		} else {
+			_engine->_grid->drawOverBrick(xm, ym, zm);
+		}
 		addPhysBox(_engine->_interface->_clip);
 
 		// show clipping area
@@ -914,7 +946,7 @@ void Redraw::fillBackground(uint8 color) {
 	_engine->_renderer->drawBox(_engine->rect(), color, _engine->rect());
 }
 
-void Redraw::drawScene(bool flagflip) { // AffScene
+void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
 	int32 tmp_projPosX = _projPosScreen.x;
 	int32 tmp_projPosY = _projPosScreen.y;
 
@@ -939,15 +971,20 @@ void Redraw::drawScene(bool flagflip) { // AffScene
 		}
 	}
 
-	DrawListStruct drawList[NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES]; // ListTri[MAX_OBJECTS + MAX_EXTRAS]
+	DrawListStruct drawList[2 * (NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES)];
 	int32 drawListPos = fillActorDrawingList(drawList, flagflip);
 	drawListPos = fillExtraDrawingList(drawList, drawListPos);
 
 	_nbPhysBox = 0;
 	sortDrawingList(drawList, drawListPos);
-	correctZLevels(drawList, drawListPos);
+	if (!_engine->_scene->isOutsideScene()) {
+		correctZLevels(drawList, drawListPos);
+	}
 	processDrawList(drawList, drawListPos, flagflip);
 
+	if (rainFalls) {
+		_engine->_rain->AffRain();
+	}
 	_engine->_debugState->renderDebugView();
 
 	renderOverlays();

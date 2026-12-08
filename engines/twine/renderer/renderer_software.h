@@ -33,12 +33,13 @@ namespace TwinE {
 
 class SoftwareRenderer : public RendererInterface {
 public:
-	explicit SoftwareRenderer(Graphics::ManagedSurface &target);
+	explicit SoftwareRenderer(Graphics::ManagedSurface &target, int32 *depthBuffer = nullptr, bool writeDepth = true);
 
 	void begin(const Common::Rect &clip) override;
 	void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) override;
 	void setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 	void drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) override;
+	void setPrimitiveDepth(int32 start, int32 end) override;
 	bool drawLine(int x1, int y1, int x2, int y2, byte color) override;
 	void drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) override;
 	void drawBox(const Common::Rect &rect, byte color) override;
@@ -55,6 +56,13 @@ private:
 	const byte *_holomapImage = nullptr;
 	const byte *_bodyAtlas = nullptr;
 	const byte *_bodyClut = nullptr;
+	int32 *_depthBuffer;
+	bool _writeDepth;
+	int32 _primitiveDepthStart = 0;
+	int32 _primitiveDepthEnd = 0;
+	Common::Array<int64> _depthLeft;
+	Common::Array<int64> _depthRight;
+	Common::Array<byte> _depthBackup;
 
 	ComputedVertex _clippedPolygonVertices1[128];
 	ComputedVertex _clippedPolygonVertices2[128];
@@ -79,6 +87,7 @@ private:
 	bool computePoly(int16 polyRenderType, const ComputedVertex *vertices, int32 numVertices, int16 &vtop, int16 &vbottom);
 
 	void fillVertices(int16 vtop, int16 vbottom, uint8 renderType, uint16 color, int details);
+	void fillDepthVertices(int16 vtop, int16 vbottom, uint8 renderType, uint16 color, int details);
 	bool computeSphere(int32 x, int32 y, int32 radius, int &vtop, int &vbottom);
 
 	void fillTextPolyNoClip(int32 top, int32 bottom);
