@@ -307,6 +307,7 @@ FreescapeEngine::FreescapeEngine(OSystem *syst, const ADGameDescription *gd)
 	_underFireFrames = 0;
 	_shootingFrames = 0;
 	_delayedShootObject = nullptr;
+	_delayedShootAreaID = 0;
 	_avoidRenderingFrames = 0;
 	_endGamePlayerEndArea = false;
 	_endGameKeyPressed = false;
@@ -1244,6 +1245,11 @@ Common::Error FreescapeEngine::run() {
 		drawFrame();
 
 		if (_shootingFrames == 0) {
+			// The shot object belongs to the area it was shot in, which the player may have left
+			if (_delayedShootObject && _currentArea->getAreaID() != _delayedShootAreaID) {
+				debugC(1, kFreescapeDebugMove, "Dropping the shot of object %d from area %d", _delayedShootObject->getObjectID(), _delayedShootAreaID);
+				_delayedShootObject = nullptr;
+			}
 			if (_delayedShootObject) {
 				bool rockTravel = isSpectrum() && isCastle() && getGameBit(k8bitGameBitTravelRock);
 				// If rock travel is enabled for other platforms than ZX and CPC,

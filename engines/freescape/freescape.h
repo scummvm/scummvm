@@ -568,6 +568,7 @@ public:
 	int _avoidRenderingFrames;
 	int _shootingFrames;
 	GeometricObject *_delayedShootObject;
+	uint16 _delayedShootAreaID;
 	void drawFrame();
 	Math::Vector3d getCameraRenderPosition();
 	void drawFrameStereo(int farClipPlane);

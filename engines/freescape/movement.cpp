@@ -347,6 +347,7 @@ void FreescapeEngine::shoot() {
 			debugC(1, kFreescapeDebugMove, "Must use shot = true when executing: %s", gobj->_conditionSource.c_str());
 
 		_delayedShootObject = gobj;
+		_delayedShootAreaID = _currentArea->getAreaID();
 	}
 
 	executeLocalGlobalConditions(true, false, false); // Only execute "on shot" room/global conditions
