@@ -226,6 +226,9 @@ void Actor::initSprite(int32 spriteNum, int32 actorIdx) {
 }
 
 TextId Actor::getTextIdForBehaviour() const {
+	if (_engine->isLBA2()) {
+		return (TextId)(80 + (int)_heroBehaviour);
+	}
 	if (_heroBehaviour == HeroBehaviourType::kAggressive && _combatAuto) {
 		return TextId::kBehaviourAggressiveAuto;
 	}
@@ -265,7 +268,9 @@ void Actor::initBody(BodyType gennewbody, int16 actorIdx) {
 		localActor->_genBody = BodyType::btNone;
 		localActor->_body = -1;
 		localActor->_boundingBox = BoundingBox();
-		debug("Failed to initialize body %i for actor %i", (int)gennewbody, actorIdx);
+		if (gennewbody != BodyType::btNone) {
+			debug("Failed to initialize body %i for actor %i", (int)gennewbody, actorIdx);
+		}
 		return;
 	}
 
