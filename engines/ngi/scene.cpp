@@ -1595,6 +1595,8 @@ void Scene::onShow() {
 
 // CScene::OnHide (the parts that are ported): the controller and the GUI
 void Scene::onHide() {
+	// probe of D14 13f: how often CScene::OnHide takes the rollback branch (+5 set, 121C12)
+	debugC(1, kDebugInfo, "INFO ONHIDE scene %d snapshot %d roamingAnis %u roamingPictures %u", _sceneId, _snapshotTaken, _roamingAnis.size(), _roamingPictures.size());
 	if (_controller)
 		_controller->onHide();
 	// CBehaviorController::OnHide (stops the behavior sounds) is not ported
