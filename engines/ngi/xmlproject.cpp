@@ -1334,6 +1334,8 @@ void SceneTag::initScene(const GameProject &project) {
 		scene->addRoamingPictures(); // CScene::Init: CScene::AddRoamingObjects
 		scene->updateLoadingTotal();
 		scene->repopulateRenderables(); // CScene::Init
+		if (scene->_controller)
+			scene->_controller->onSceneInit(); // the last step of CScene::Init, as initFromDocument ends
 	}
 	debug(1, "LOADTIME %s %u ms (%s)", _tag.c_str(), g_system->getMillis(true) - start, documents ? "docload" : "sax");
 }

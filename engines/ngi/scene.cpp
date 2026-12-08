@@ -2012,6 +2012,8 @@ void Scene::initFromDocument() {
 	_soundPaused = false;
 	updateLoadingTotal();
 	_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
+	if (_controller)
+		_controller->onSceneInit();
 }
 
 // CScene::ClearRoamingParams (12172C)

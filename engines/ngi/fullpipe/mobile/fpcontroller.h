@@ -87,14 +87,6 @@ public:
 	void copyCommonQueues();
 	/** CFPController::FillCursorData (14F64C): the cursor type of the objects of the scene (+96) */
 	void fillCursorData();
-	/** CScene init: OnSceneInit once before the first OnShow */
-	void initScene() override {
-		if (!_sceneInitDone) {
-			_sceneInitDone = true;
-			onSceneInit();
-		}
-	}
-	bool _sceneInitDone = false;
 	/** +208: ANI_REACT of SC_COMMON (CFPController::OnSceneInit puts it into the scene) */
 	AniObject *_react = nullptr;
 	/** CFPController::CheckInvItem (14B5B8): the "<item>_H" outline where the cursor item fits */

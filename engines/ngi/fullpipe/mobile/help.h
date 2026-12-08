@@ -93,9 +93,6 @@ public:
 	/** CHelpController::CalculationPostHelp: the place of the help scene (hero, scroll) */
 	void calculationPostHelp(float &x, float &y, float centerX, float centerY, float sizeX, float sizeY, float scrollX, float scrollY) const;
 
-	/** the first OnShow does the OnSceneInit of CScene::OnInit (scenes load on first use here) */
-	bool _sceneInitDone = false;
-
 private:
 	float _width = 0; // +12: the size of the first picture of the scene
 	float _height = 0; // +16

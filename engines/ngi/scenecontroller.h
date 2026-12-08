@@ -54,8 +54,6 @@ public:
 	virtual void onShow() {}
 	virtual void onHide() {}
 	virtual void onSceneInit() {}
-	/** CScene::Init: OnSceneInit once before the first OnShow (the scenes load on first use here) */
-	virtual void initScene() {}
 	virtual void onKeyDown(uint32 key) {}
 	virtual void onChar(char ch) {}
 	virtual void onKeyUp(uint32 key) {}
