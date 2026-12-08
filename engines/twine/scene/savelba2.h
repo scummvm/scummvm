@@ -31,7 +31,12 @@ class String;
 
 namespace TwinE {
 
+constexpr int kSaveThumbnailWidth = 160;
+constexpr int kSaveThumbnailHeight = 120;
+constexpr uint32 kSaveThumbnailSize = kSaveThumbnailWidth * kSaveThumbnailHeight;
+
 bool readLba2SaveHeader(Common::SeekableReadStream &file, Common::String &name, int32 &cube, bool &compressed);
+bool loadLba2SaveThumbnail(Common::SeekableReadStream &file, byte *out);
 
 } // namespace TwinE
 
