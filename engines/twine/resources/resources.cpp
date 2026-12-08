@@ -172,12 +172,16 @@ void Resources::preloadInventoryItems() {
 			return;
 		}
 		_objFixTable.resize(numEntries);
+		int32 loaded = 0;
 		for (int32 i = 0; i < numEntries; ++i) {
-			if (HQR::entrySize(Resources::HQR_OBJFIX_FILE, i) > 0) {
-				_objFixTable[i].loadFromHQR(Resources::HQR_OBJFIX_FILE, i, false);
+			if (HQR::entrySize(Resources::HQR_OBJFIX_FILE, i) > 0 && _objFixTable[i].loadFromHQR(Resources::HQR_OBJFIX_FILE, i, false)) {
+				++loaded;
 			}
 		}
-		debugC(1, TwinE::kDebugResources, "preload %i LBA2 objfix models", numEntries);
+		if (loaded == 0) {
+			warning("No supported LBA2 body entries in %s", Resources::HQR_OBJFIX_FILE);
+		}
+		debugC(1, TwinE::kDebugResources, "preload %i LBA2 objfix models", loaded);
 		return;
 	}
 	int32 numEntries = HQR::numEntries(Resources::HQR_INVOBJ_FILE);
