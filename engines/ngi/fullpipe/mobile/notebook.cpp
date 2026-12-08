@@ -241,9 +241,16 @@ bool Notebook::isTimerShowing() const {
 	return g_ngi->_taskManager->getTime() != -1;
 }
 
-// CNotebookController::SortTasks: started tasks of the active chapter, by number
-void Notebook::sortTasks() {
+// CNotebookController::CleanXml (1590C8); the +192 (the purchase) is not ported
+void Notebook::cleanXml() {
 	_tasks.clear();
+	_bookmarks.clear(); // ClearBookmarks (15905C)
+	clearHints();
+	_tutorialId = "TUTORIAL_USE_TASK";
+}
+
+// CNotebookController::SortTasks (15FB40): pushes the started tasks of the chapter, sorts by number
+void Notebook::sortTasks() {
 	const int chapter = g_ngi->_chapterManager->getActiveChapter();
 	for (uint i = 0; i < g_ngi->_taskManager->getNumTasks(); i++) {
 		Task *task = g_ngi->_taskManager->getTask(i);

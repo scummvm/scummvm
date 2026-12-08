@@ -2932,6 +2932,15 @@ void XmlCheck::checkTasks() {
 		for (uint i = 1; i < notebook->_tasks.size(); i++)
 			sorted = sorted && notebook->_tasks[i - 1]->_number <= notebook->_tasks[i]->_number;
 		check(sorted && notebook->isExistTask(boot) && notebook->isExistTask(coin), "CTaskManager::SetXmlData: the tasks of a save are sorted into the notebook list by their number");
+		const uint listed = notebook->_tasks.size();
+		notebook->sortTasks();
+		check(notebook->_tasks.size() == 2 * listed, "CNotebookController::SortTasks: pushes onto the list, it does not clear it first");
+		notebook->_bookmarks.push_back(Common::Rect(1, 2, 3, 4));
+		notebook->_foilHints.push_back(1);
+		notebook->_tutorialId = "OTHER";
+		notebook->cleanXml();
+		check(notebook->_tasks.empty() && notebook->_bookmarks.empty() && notebook->_foilHints.empty() && notebook->_tutorialId == "TUTORIAL_USE_TASK",
+			"CNotebookController::CleanXml: empties the task list, the bookmarks and the hints, the next tutorial is TUTORIAL_USE_TASK");
 		manager.cleanXml();
 		notifyNotebook("ACTIVE_CHAPTER_CHANGED", "");
 	} else {

@@ -99,6 +99,7 @@ public:
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	bool onMouseMove(uint32 id, float x, float y) override;
 	void onKeyUp(uint32 key) override;
+	void cleanXml() override;
 	bool isInventoryRendered() override { return true; }
 	bool isInventoryEnabled() override { return true; }
 
