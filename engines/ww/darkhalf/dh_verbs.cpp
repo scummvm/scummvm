@@ -3269,7 +3269,7 @@ void GameDarkHalf::r14_r22_r23_handleVerb() {
 			break;
 		case kVerbOpen:
 			if (_hotspotTextId == kObjR23Closet)
-				guess_r23_openCloset();
+				r23_openCloset();
 			// Original quirk: no 'else', the test below is also done after opening the closet
 			if (_hotspotTextId == kObjR23Strongbox)
 				displayText(1062);
@@ -3287,7 +3287,7 @@ void GameDarkHalf::r14_r22_r23_handleVerb() {
 		case kVerbUse:
 			if (_hotspotTextId == kObjR23Dog && _isSecondObjectMode) {
 				if (_firstObjectId == inventoryHotspotId(kItemTearGas))
-					guess_r23_useTearGasOnDog();
+					r23_useTearGasOnDog();
 				else if (_firstObjectId == inventoryHotspotId(kItemPistol))
 					r23_shootDog();
 				else if (_firstObjectId == inventoryHotspotId(kItemFlashlight))
@@ -3303,11 +3303,11 @@ void GameDarkHalf::r14_r22_r23_handleVerb() {
 				else
 					displayText(1063);
 			} else if (_hotspotTextId == inventoryHotspotId(kItemPistol) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(kItemPillow)) {
-				guess_r23_usePillowWithPistol();
+				r23_usePillowWithPistol();
 			} else if (_hotspotTextId == kObjR23DogUnconscious && _isSecondObjectMode) {
 				displayText(1050);
 			} else if (_hotspotTextId == kObjR23Closet && _firstObjectId == inventoryHotspotId(kItemFlashlight)) {
-				guess_r23_useFlashlightOnCloset();
+				r23_useFlashlightOnCloset();
 			} else if (_firstObjectId == inventoryHotspotId(kItemPistol)) {
 				displayText(1148);
 			} else {
@@ -3451,26 +3451,6 @@ void GameDarkHalf::r14_talkToOldLady() {
 	endDialog();
 	displayKeybdn();
 	CursorMan.showMouse(true);
-}
-
-// TODO
-void GameDarkHalf::guess_r23_openCloset() {
-	warning("guess_r23_openCloset: not implemented yet");
-}
-
-// TODO
-void GameDarkHalf::guess_r23_useTearGasOnDog() {
-	warning("guess_r23_useTearGasOnDog: not implemented yet");
-}
-
-// TODO: kra23, gunm.snd, closlit.pcx, feathers.pcx, money.pcx
-void GameDarkHalf::guess_r23_usePillowWithPistol() {
-	warning("guess_r23_usePillowWithPistol: not implemented yet");
-}
-
-// TODO: closlit.pcx
-void GameDarkHalf::guess_r23_useFlashlightOnCloset() {
-	warning("guess_r23_useFlashlightOnCloset: not implemented yet");
 }
 
 void GameDarkHalf::r15_r27_handleVerb() {
@@ -4046,6 +4026,134 @@ void GameDarkHalf::r16_sitInBooth(bool sit) {
 		_gameFlags0 &= ~0x2000;
 		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 	}
+}
+
+// Open the closet: the dog comes out (dogout0.pcx to dogout5.pcx) and Thad steps back
+void GameDarkHalf::r23_openCloset() {
+	static const char *const kDogOutPictures[6] = { "dogout0.pcx", "dogout1.pcx", "dogout2.pcx", "dogout3.pcx", "dogout4.pcx", "dogout5.pcx" };
+
+	if (_gameFlags1 & 8) {
+		displayText(1053);
+		return;
+	}
+
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	CursorMan.showMouse(false);
+	drawRoomImage(kra23Gxl, "opendoor.pcx", 236, 43);
+	displayCharacterSpriteAction(3, 0);
+	_vm->waitMillis(200);
+	for (int i = 0; i < 6; ++i) {
+		_vm->drawImageToScreen(kra23Gxl, kDogOutPictures[i], 228, 50);
+		_vm->waitMillis(200);
+	}
+	_thadX = 295;
+	_thadY = 105;
+	_vm->playSound("growl.snd", true, 9000);
+	drawRoomImage(kra23Gxl, "dog0.pcx", 228, 72);
+	displayCharacterSpriteAction(2, 0);
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+
+	moveObjectToRoom(kObjR23Dog, 23);
+	_gameFlags1 |= 8;
+	displayText(1147);
+}
+
+// Use the tear gas on the dog (macedog0.pcx to macedog6.pcx): he goes back in the closet, unconscious
+void GameDarkHalf::r23_useTearGasOnDog() {
+	static const char *const kMacePictures[7] = {
+		"macedog0.pcx", "macedog1.pcx", "macedog2.pcx", "macedog3.pcx", "macedog4.pcx", "macedog5.pcx", "macedog6.pcx"
+	};
+
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 7; ++i) {
+		_vm->drawImageToScreen(kra23Gxl, kMacePictures[i], 216, 64);
+		_vm->waitMillis(50);
+		if (i > 2)
+			_vm->waitMillis(100);
+	}
+
+	// The dog is erased from the background (copied back from the work surface), then he lies in the closet
+	const Graphics::Surface workPart = _workSurface->getSubArea(Common::Rect(228, 72, 258, 101));
+	_backgroundSurface->drawSurface(&workPart, 228, 72);
+	drawRoomImage(kra23Gxl, "opendoor.pcx", 236, 43);
+	drawRoomImageTransparent(kra23Gxl, "dogout.pcx", 216, 88);
+	_gameFlags1 |= 4;
+	displayCharacterSpriteAction(2, 0);
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+
+	moveObjectToNowhere(kObjR23Dog);
+	moveObjectToRoom(kObjR23DogUnconscious, 23);
+	displayText(1043);
+	if (_isInventoryOpen)
+		toggleInventory();
+}
+
+// Use the flashlight on the closet, once the dog is out: the strongbox (closlit.pcx)
+void GameDarkHalf::r23_useFlashlightOnCloset() {
+	if (!(_gameFlags1 & 4)) {
+		displayText(1146);
+		return;
+	}
+
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	CursorMan.showMouse(false);
+	_vm->drawImageToScreen(kra23Gxl, "closlit.pcx", 236, 44);
+	if (_gameFlags1 & 0x10) {
+		// The strongbox is already open
+		_vm->drawImageToScreen(kra23Gxl, "feathers.pcx", 238, 81);
+		if (_gameFlags6 & 0x4000)
+			_vm->drawImageToScreen(kra23Gxl, "nomoney.pcx", 241, 67);
+		else
+			_vm->drawImageToScreen(kra23Gxl, "money.pcx", 238, 65);
+	}
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+
+	if (!(_gameFlags1 & 0x10))
+		moveObjectToRoom(kObjR23Strongbox, 23);
+	_gameFlags0 |= 0x80;
+	displayText(1045);
+}
+
+// Use the pillow with the pistol, once the strongbox is found: the pillow muffles the shot (shopil0.pcx to shopil12.pcx)
+void GameDarkHalf::r23_usePillowWithPistol() {
+	static const char *const kShootPictures[13] = {
+		"shopil0.pcx", "shopil1.pcx", "shopil2.pcx", "shopil3.pcx", "shopil4.pcx", "shopil5.pcx", "shopil6.pcx",
+		"shopil7.pcx", "shopil8.pcx", "shopil9.pcx", "shopil10.pcx", "shopil11.pcx", "shopil12.pcx"
+	};
+
+	if (!(_gameFlags0 & 0x80)) {
+		displayText(1148);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	// The top of the room is redrawn over the inventory
+	const Graphics::Surface topPart = _backgroundSurface->getSubArea(Common::Rect(0, 0, 320, 43));
+	_vm->_screen->drawSurface(&topPart, 0, 0);
+	_isInventoryOpen = false;
+
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	for (int i = 0; i < 13; ++i) {
+		if (i == 5)
+			_vm->playSound("gunm.snd", true, 9000);
+		_vm->drawImageToScreen(kra23Gxl, kShootPictures[i], 236, 43);
+		_vm->waitMillis(200);
+	}
+	_vm->drawImageToScreen(kra23Gxl, "closlit.pcx", 236, 44);
+	_vm->drawImageToScreen(kra23Gxl, "feathers.pcx", 238, 81);
+	_vm->drawImageToScreen(kra23Gxl, "money.pcx", 238, 65);
+	_gameFlags1 |= 0x10;
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+
+	moveObjectToNowhere(kObjR23Strongbox);
+	moveObjectToRoom(kObjR23Money, 23);
+	moveObjectToRoom(kObjR23Feathers, 23);
+	_inventoryItems[kItemPillow].locationId = -2;
 }
 
 } // End of namespace DarkHalf
