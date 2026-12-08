@@ -232,6 +232,10 @@ void NGIEngine::loadXml(bool temp) {
 	warnOnce("CGame::LoadXml: the files are the ScummVM save, loaded by readSaveSections");
 }
 
+static bool sceneIdGreater(const Scene *a, const Scene *b) {
+	return a->_sceneId > b->_sceneId;
+}
+
 // CGame::CleanXml (FCF9E): the load list is not ported
 void NGIEngine::cleanXml(bool settingsToo) {
 	warnOnce("CGame::CleanXml: the load list of the scenes is not ported");
@@ -242,10 +246,15 @@ void NGIEngine::cleanXml(bool settingsToo) {
 	if (_gameLoader && _gameLoader->_interactionController)
 		_gameLoader->_interactionController->cleanXml();
 
+	// the scene map is walked from the highest id to the lowest
+	Common::Array<Scene *> scenes;
 	for (SceneTagList::iterator tag = _gameProject->_sceneTagList->begin(); tag != _gameProject->_sceneTagList->end(); ++tag) {
 		if (tag->_scene && tag->_initialized)
-			tag->_scene->cleanXml();
+			scenes.push_back(tag->_scene);
 	}
+	Common::sort(scenes.begin(), scenes.end(), sceneIdGreater);
+	for (Scene *scene : scenes)
+		scene->cleanXml();
 }
 
 void NGIEngine::autosaveOnQuit() {
