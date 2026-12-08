@@ -109,27 +109,6 @@ private:
 	bool attrSlot(uint index, uint &slot) const;
 };
 
-/** The subtree of a node while a SAX parser walks it (D14, design 3.2): the first node is the
-    root, deeper ones go below their parent, the owner reads root() when the root closes */
-class XmlCapture {
-public:
-	/** The node at this depth opens and starts the capture (the capture before it is dropped) */
-	void start(const Common::String &name, int depth, const Common::StringMap &values);
-	/** A node opens: false when no capture runs or the node is not below its root */
-	bool add(const Common::String &name, int depth, const Common::StringMap &values);
-	bool active() const { return _document != nullptr; }
-	/** The node that closes at this depth is the root of the capture */
-	bool isRootClosing(int depth) const { return active() && depth == _rootDepth; }
-	/** The captured root node (an empty node without a capture) */
-	const XmlNode &root() const;
-	void clear();
-
-private:
-	Common::ScopedPtr<XmlNode> _document;
-	Common::Array<XmlNode *> _stack;
-	int _rootDepth = 0;
-};
-
 /** CXmlDocument::ParseFile: the file as a tree, the document node has the root as its only child */
 XmlNode *loadXmlDocument(const Common::Path &path);
 /** CXmlDocument::Parse: from a stream, which is taken over; needs the <?xml?> header */

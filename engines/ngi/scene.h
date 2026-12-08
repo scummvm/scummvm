@@ -190,7 +190,7 @@ class Scene : public Background {
 	Common::Array<MessageQueue *> _madeQueues;
 	/** Made queues whose key was taken: the original's map did not take them, they are never polled */
 	Common::Array<MessageQueue *> _unmappedQueues;
-	/** CScene +264: key of the next made queue; initFromDocument sets 0, the SAX load keeps 0x10000 */
+	/** CScene +264: key of the next made queue; initFromDocument sets 0 */
 	uint _queueCounter = 0x10000;
 	/** CScene +38: set by OnShow, the objects and queues are updated only after it */
 	bool _shown = false;

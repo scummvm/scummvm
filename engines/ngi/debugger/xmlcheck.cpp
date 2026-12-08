@@ -156,28 +156,6 @@ void checkDocument() {
 	check(loadXmlDocument(static_cast<Common::SeekableReadStream *>(nullptr), "none") == nullptr, "loadXmlDocument(null stream) fails");
 }
 
-void checkCapture() {
-	XmlCapture capture;
-	Common::StringMap none;
-	Common::StringMap rootValues;
-	rootValues["a"] = "1";
-	Common::StringMap itemValues;
-	itemValues["id"] = "7";
-
-	check(!capture.active() && capture.root().empty() && !capture.add("X", 4, none) && !capture.isRootClosing(3), "capture: nothing before start");
-	capture.start("PHYSICS", 3, rootValues);
-	check(capture.active() && capture.root().name() == "PHYSICS" && capture.root().attrInt("a", 0) == 1, "capture: start");
-	check(capture.isRootClosing(3) && !capture.isRootClosing(4), "capture: the closing node of the root");
-	check(capture.add("MAT", 4, itemValues) && capture.add("X", 5, none) && capture.add("Y", 4, none), "capture: nodes below the root");
-	check(!capture.add("Z", 6, none) && !capture.add("W", 3, none) && !capture.add("V", 2, none), "capture: nodes too deep or not below the root");
-	const XmlNode &root = capture.root();
-	check(root.childCount() == 2 && root[0u].name() == "MAT" && root[0u].attrInt("id", 0) == 7 && root[0u].first().name() == "X" && root[1u].name() == "Y", "capture: tree shape");
-	capture.start("PHYSOBJ", 5, none);
-	check(capture.root().name() == "PHYSOBJ" && capture.root().childCount() == 0 && capture.isRootClosing(5), "capture: a new start drops the old one");
-	capture.clear();
-	check(!capture.active() && capture.root().empty(), "capture: clear");
-}
-
 void checkIds() {
 	if (!g_ngi->_gameProject) {
 		check(false, "ObjectIdList::find: no project");
@@ -2317,7 +2295,6 @@ void checkXmlWriter() {
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
-	checkCapture();
 	checkIds();
 	checkFinalFlic();
 	checkMoviePlayer();

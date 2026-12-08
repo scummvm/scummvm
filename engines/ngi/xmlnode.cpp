@@ -200,36 +200,6 @@ void XmlNode::appendAttr(const Common::String &name, const Common::String &value
 	_attrValues.push_back(value);
 }
 
-void XmlCapture::start(const Common::String &name, int depth, const Common::StringMap &values) {
-	_document.reset(new XmlNode());
-	XmlNode *node = _document->append(name);
-	for (const auto &attribute : values)
-		node->appendAttr(attribute._key, attribute._value);
-	_stack.clear();
-	_stack.push_back(node);
-	_rootDepth = depth;
-}
-
-bool XmlCapture::add(const Common::String &name, int depth, const Common::StringMap &values) {
-	if (!active() || depth <= _rootDepth || static_cast<uint>(depth - _rootDepth) > _stack.size())
-		return false;
-	XmlNode *node = _stack[depth - _rootDepth - 1]->append(name);
-	for (const auto &attribute : values)
-		node->appendAttr(attribute._key, attribute._value);
-	_stack.resize(depth - _rootDepth);
-	_stack.push_back(node);
-	return true;
-}
-
-const XmlNode &XmlCapture::root() const {
-	return active() ? _document->first() : emptyNode();
-}
-
-void XmlCapture::clear() {
-	_document.reset();
-	_stack.clear();
-}
-
 // Every node and attribute of the file goes into the tree
 class XmlDocumentParser : public Common::XMLParser {
 public:
