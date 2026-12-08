@@ -74,6 +74,7 @@ public:
 private:
 	void showPicture(int index, bool show);
 
+	int _field12 = -1; // +12: set to 0 by OnShow, never read
 	PictureObject *_pictures[4]; // +16: the dev logo, the publisher logo, the progress bar, the background of the progress
 	int _phase = 1; // +32: 1 publisher, 0 dev, 2 progress faded in, 3 loading, 4 faded out
 	int _percent = 0; // +36

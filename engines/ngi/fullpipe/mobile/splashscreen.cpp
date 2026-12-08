@@ -140,16 +140,21 @@ void SplashScreenController::showPicture(int index, bool show) {
 		_pictures[index]->_flags &= ~4;
 }
 
-// CSplashScreenController::OnShow (1A6A5E): the four pictures are the first of the scene
+// CSplashScreenController::OnShow (1A6A5E): the four pictures of the scene in key order
 void SplashScreenController::onShow() {
-	for (int i = 0; i < 4; i++) {
-		_pictures[i] = _scene->_pictureObjects[i];
-		showPicture(i, false);
-	}
+	_field12 = 0;
+	_pictures[0] = _scene->getFirstPictureObject();
+	showPicture(0, false);
+	_pictures[1] = _scene->getNextPictureObject(_pictures[0]);
+	showPicture(1, false);
+	_pictures[2] = _scene->getNextPictureObject(_pictures[1]);
 	_pictures[2]->_windowLeft = 0;
 	_pictures[2]->_windowTop = 0;
 	_pictures[2]->_windowRight = 0;
 	_pictures[2]->_windowBottom = 1.0f;
+	showPicture(2, false);
+	_pictures[3] = _scene->getNextPictureObject(_pictures[2]);
+	showPicture(3, false);
 	if (_phase == 1)
 		showPicture(1, true);
 	else if (_phase == 0)
@@ -265,12 +270,16 @@ bool createSplashScreen() {
 	return document && createSplashScreen(document);
 }
 
-// CGame::CreateSplashScreen (FD580) after the parse; the pictures are taken in list order as by
-// SplashScreenController::onShow (the original: GetFirstPictureObject, GetNextPictureObject)
+// CGame::CreateSplashScreen (FD580) after the parse: pictures in key order
 bool createSplashScreen(XmlNode *document) {
 	Common::ScopedPtr<SplashScreen> scene(new SplashScreen(document));
 	scene->initFromDocument(); // CSplashScreen::Init (12862A) = CScene::Init
-	if (scene->_pictureObjects.size() < 4)
+	PictureObject *pictures[4];
+	pictures[0] = scene->getFirstPictureObject();
+	pictures[1] = scene->getNextPictureObject(pictures[0]);
+	pictures[2] = scene->getNextPictureObject(pictures[1]);
+	pictures[3] = scene->getNextPictureObject(pictures[2]);
+	if (!pictures[3])
 		return false;
 
 	const XmlNode &splash = document->child("SPLASH");
@@ -284,9 +293,8 @@ bool createSplashScreen(XmlNode *document) {
 			resources.join(splash.attrStr("pathProgressBGR", "logoGame.png"))
 		};
 		for (int i = 0; i < 4; i++) {
-			PictureObject *picture = scene->_pictureObjects[i];
-			picture->setTexture(createTexture(paths[i]), true); // CRender::CreateTexture
-			picture->load();
+			pictures[i]->setTexture(createTexture(paths[i]), true); // CRender::CreateTexture
+			pictures[i]->load();
 		}
 	}
 	g_ngi->_splashScreen.reset(scene.release());
