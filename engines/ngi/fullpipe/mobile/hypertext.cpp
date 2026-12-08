@@ -34,7 +34,10 @@ namespace NGI {
 namespace {
 
 // CCommand::CCommand(CXmlNode &) (10EDBC): the texts of the game only have user commands
-Command *createCommand(const Common::StringMap &attributes) {
+Command *createCommand(const XmlNode &node) {
+	Common::StringMap attributes;
+	for (uint i = 0; i < node.attrCount(); i++)
+		attributes[node.attrName(i)] = node.attrValue(i);
 	Common::String kind = attributes.getValOrDefault("cmd");
 	kind.toUppercase();
 	if (kind != "USER" && kind != "12")
@@ -53,7 +56,7 @@ Command *createCommand(const Common::StringMap &attributes) {
 } // End of anonymous namespace
 
 // CHyperText::CHyperText (153894)
-HyperText::HyperText(const Common::String &font, const Common::String &redFont, const Common::String &text, const TextContainer::NodeList &node) {
+HyperText::HyperText(const Common::String &font, const Common::String &redFont, const Common::String &text, const XmlNode *node) {
 	_font = g_ngi->getFont(font);
 	_redFont = g_ngi->getFont(redFont);
 	parse(text, node);
@@ -66,7 +69,7 @@ HyperText::~HyperText() {
 }
 
 // CHyperText::Parse (153750): the pieces between the markers are plain text and links in turn
-void HyperText::parse(const Common::String &text, const TextContainer::NodeList &node) {
+void HyperText::parse(const Common::String &text, const XmlNode *node) {
 	_text = text;
 	uint32 position = 0;
 	uint commandIndex = 0;
@@ -88,10 +91,11 @@ void HyperText::parse(const Common::String &text, const TextContainer::NodeList 
 			position = found;
 		}
 		if (link) {
-			// CXmlNode::operator[]: a link without its child gets a command without parameters
-			if (commandIndex >= node.size())
-				warning("STUB/untested: CHyperText::Parse: the text '%s' has no command %u", text.c_str(), commandIndex);
-			item.command = createCommand(commandIndex < node.size() ? node[commandIndex] : Common::StringMap());
+			// a text without its node: the original indexes a null pointer
+			if (!node)
+				warning("STUB/untested: CHyperText::Parse: the text '%s' has no TEXT node", text.c_str());
+			const XmlNode none;
+			item.command = createCommand(node ? (*node)[commandIndex] : none);
 			++commandIndex;
 		} else {
 			item.command = nullptr;

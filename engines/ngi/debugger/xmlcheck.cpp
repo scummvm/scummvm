@@ -199,6 +199,8 @@ void checkDocument() {
 	const XmlNode &root = document->first();
 	check(root.name() == "ROOT" && root.childCount() == 3 && root.attrCount() == 4, "document: root, children and attributes");
 	check(root.child("TWO").first().name() == "THREE" && root[2].attrInt("n", 0) == 3, "document: tree shape");
+	check(&root.child("TWO")[7u] == &root.child("TWO") && &root.child("TWO")[0u] == &root.child("TWO").first() && &root.child("TWO").first()[0u] == &root.child("TWO").first(),
+		"CXmlNode::operator[] with an index: past the children, or without children, the node itself");
 
 	// the order of the attributes is the order of the parser, so they are compared as a set
 	Common::Array<Common::String> pairs;
@@ -2991,9 +2993,12 @@ void XmlCheck::checkTexts() {
 	check(game.load(directory) && game._strings.size() == 537, "CTextContainer::Load: the 537 texts of the game's texts.xml");
 	check(game.getText("STR_CATALOG_MAN") == g_ngi->getText("STR_CATALOG_MAN") && game.getText("STR_CATALOG_MAN") != "STR_CATALOG_MAN" && game.getText("NO_SUCH_TEXT_ID") == "NO_SUCH_TEXT_ID",
 		"CTextContainer::GetText: the text of an id, the id itself when there is none");
-	const TextContainer::NodeList &commands = game.getTextNode("STR_FIND_GLASS_SC5_TITLE");
-	check(commands.size() == 1 && commands[0].getValOrDefault("cmd") == "USER" && commands[0].getValOrDefault("type") == "CATALOG" && commands[0].getValOrDefault("persId") == "ANI_OTMOROZ"
-		&& commands[0].getValOrDefault("wait") == "0" && game.getTextNode("STR_CATALOG_MAN").empty(), "CTextContainer::GetTextNode: the children of the TEXT, their attributes");
+	const XmlNode *commands = game.getTextNode("STR_FIND_GLASS_SC5_TITLE");
+	const XmlNode *noCommands = game.getTextNode("STR_CATALOG_MAN");
+	check(commands && commands->name() == "TEXT" && commands->attrStr("id", "") == Common::String("STR_FIND_GLASS_SC5_TITLE") && commands->childCount() == 1 && (*commands)[0u].attrStr("cmd", "") == Common::String("USER")
+		&& (*commands)[0u].attrStr("type", "") == Common::String("CATALOG") && (*commands)[0u].attrStr("persId", "") == Common::String("ANI_OTMOROZ") && (*commands)[0u].attrStr("wait", "") == Common::String("0")
+		&& noCommands && noCommands->childCount() == 0 && game.getTextNode("NO_SUCH_TEXT_ID") == nullptr,
+		"CTextContainer::GetTextNode: the TEXT node of the id (its children are the commands), none for an unknown id");
 
 	TestFiles files;
 	files.setRaw("data/res_zz/enc.dat", utf16Letters({ 0x00e9, 0x00fc, 0 }));
@@ -3011,12 +3016,14 @@ void XmlCheck::checkTexts() {
 		"CTextContainer::Load: the escapes \\n \\t \\^, an unknown escape and a last backslash stay, a missing text is empty");
 	check(test.getText("E").size() == 3 && test.getText("E")[1] == '\0', "CTextContainer::Load: the escape \\0 is a zero byte");
 	check(test.getText("F") == "\x80\x81", "CTextContainer::Load: the letters of enc.dat are 128, 129, ...");
-	const TextContainer::NodeList &list = test.getTextNode("D");
-	check(list.size() == 2 && list[0].getValOrDefault("cmd") == "USER" && list[0].getValOrDefault("a") == "1" && list[1].getValOrDefault("b") == "2" && test.getTextNode("A").empty(),
-		"CTextContainer::GetTextNode: the children of the first TEXT of the id");
+	const XmlNode *list = test.getTextNode("D");
+	const XmlNode *first = test.getTextNode("A");
+	check(list && list->childCount() == 2 && (*list)[0u].attrStr("cmd", "") == Common::String("USER") && (*list)[0u].attrStr("a", "") == Common::String("1") && (*list)[1u].attrStr("b", "") == Common::String("2")
+		&& first && first->childCount() == 0 && first->attrStr("text", "") == Common::String("x\\ny\\tz\\^w\\q end\\") && test.getTextNode("C") == nullptr && test.getTextNode("") != nullptr,
+		"CTextContainer::GetTextNode: the first TEXT of the id as it is in the file (no escapes), only TEXT nodes");
 
 	files.setRaw("data/res_zz/texts.xml", utf16("1251\r\n<?xml version=\"1.0\"?><TEXT id=\"G\" text=\"g\"/></TEXTCONTAINER>"));
-	TextContainer again = test;
+	TextContainer &again = test;
 	check(!again.load("data/res_zz") && again._strings.size() == 6, "CTextContainer::Load: a file that does not parse answers false and keeps the texts");
 	files.setRaw("data/res_zz/texts.xml", utf16("1251\r\n<TEXT id=\"G\" text=\"g\"/></TEXTCONTAINER>", false));
 	check(!again.load("data/res_zz"), "CTextContainer::Load: a file without the byte order mark is refused");

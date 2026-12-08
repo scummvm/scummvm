@@ -70,8 +70,8 @@ public:
 	bool checkChild(const char *name) const;
 	/** CXmlNode::Child and operator[] with a name: first child with the name, else an empty node */
 	const XmlNode &child(const char *name) const;
-	/** CXmlNode::operator[] with an index */
-	const XmlNode &operator[](uint index) const { return *_children[index]; }
+	/** CXmlNode::operator[] with an index (129B3C): the node itself when it has no such child */
+	const XmlNode &operator[](uint index) const;
 	const XmlNode &operator[](const char *name) const { return child(name); }
 	/** CXmlNode::ChildCount, AttrCount */
 	uint childCount() const { return _children.size(); }

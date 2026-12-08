@@ -34,8 +34,8 @@ class Command;
 /** CHyperText (0x18 bytes): a text whose [command] words are links, printed with the red font */
 class HyperText {
 public:
-	/** CHyperText::CHyperText (153894): the fonts by name, the text and the children of its TEXT */
-	HyperText(const Common::String &font, const Common::String &redFont, const Common::String &text, const TextContainer::NodeList &node);
+	/** CHyperText::CHyperText (153894): the fonts by name, the text and its TEXT node */
+	HyperText(const Common::String &font, const Common::String &redFont, const Common::String &text, const XmlNode *node);
 	/** CHyperText::~CHyperText (153468) */
 	~HyperText();
 
@@ -54,7 +54,7 @@ private:
 	};
 
 	/** CHyperText::Parse (153750) */
-	void parse(const Common::String &text, const TextContainer::NodeList &node);
+	void parse(const Common::String &text, const XmlNode *node);
 
 	Common::Array<Item> _items; // +0
 	Common::String _text; // +12: without the markers

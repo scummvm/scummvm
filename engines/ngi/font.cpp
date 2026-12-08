@@ -39,7 +39,7 @@ Common::String NGIEngine::getText(const Common::String &id) {
 	return _textContainer->getText(id);
 }
 
-const TextContainer::NodeList &NGIEngine::getTextNode(const Common::String &id) {
+const XmlNode *NGIEngine::getTextNode(const Common::String &id) {
 	getText(id);
 	return _textContainer->getTextNode(id);
 }
@@ -123,35 +123,33 @@ bool TextContainer::load(const Common::Path &directory) {
 	if (!document)
 		return false;
 
-	// std::map insert: the first TEXT of an id stays; CTextContainer::GetTextNode takes its children
+	// std::map insert: the first TEXT of an id stays
 	Common::StringMap strings;
-	Common::HashMap<Common::String, NodeList> nodes;
 	const XmlNode &container = document->child("TEXTCONTAINER");
 	for (uint i = 0; i < container.childCount(); i++) {
 		const XmlNode &text = container[i];
 		if (text.name() != "TEXT")
 			continue;
 		const Common::String id = text.attrStr("id", "");
-		if (strings.contains(id))
-			continue;
-		strings[id] = unescapeText(text.attrStr("text", ""));
-		NodeList &list = nodes[id];
-		for (uint j = 0; j < text.childCount(); j++) {
-			Common::StringMap attributes;
-			for (uint k = 0; k < text[j].attrCount(); k++)
-				attributes[text[j].attrName(k)] = text[j].attrValue(k);
-			list.push_back(attributes);
-		}
+		if (!strings.contains(id))
+			strings[id] = unescapeText(text.attrStr("text", ""));
 	}
 	_strings = strings;
-	_nodes = nodes;
+	_document.reset(document.release());
 	return true;
 }
 
-const TextContainer::NodeList &TextContainer::getTextNode(const Common::String &id) const {
-	static const NodeList empty;
-	const Common::HashMap<Common::String, NodeList>::const_iterator it = _nodes.find(id);
-	return it == _nodes.end() ? empty : it->_value;
+// CTextContainer::GetTextNode (1255D8): the first TEXT child of TEXTCONTAINER with the id
+const XmlNode *TextContainer::getTextNode(const Common::String &id) const {
+	if (!_document)
+		return nullptr;
+	const XmlNode &container = _document->child("TEXTCONTAINER");
+	for (uint i = 0; i < container.childCount(); i++) {
+		const XmlNode &text = container[i];
+		if (text.name() == "TEXT" && id == text.attrStr("id", ""))
+			return &text;
+	}
+	return nullptr;
 }
 
 namespace {

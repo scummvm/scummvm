@@ -86,6 +86,17 @@ const XmlNode &XmlNode::child(const char *name) const {
 	return emptyNode();
 }
 
+// CXmlNode::operator[] (129B3C): the node itself when there is no such child
+const XmlNode &XmlNode::operator[](uint index) const {
+	if (_children.empty())
+		return *this;
+	if (index >= _children.size()) {
+		warning("xml_node: cannot found node 'No %u'.", index);
+		return *this;
+	}
+	return *_children[index];
+}
+
 const XmlNode &XmlNode::first() const {
 	return _children.empty() ? emptyNode() : *_children[0];
 }

@@ -126,6 +126,7 @@ class MessageQueueBuilder;
 class Debugger;
 class BitmapFont;
 class TextContainer;
+class XmlNode;
 class CatalogManager;
 class ChapterManager;
 class StateManager;
@@ -230,8 +231,8 @@ public:
 	Debugger &debugger();
 	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
 	Common::String getText(const Common::String &id);
-	/** CTextContainer::GetTextNode (1255D8): the attributes of the children of the TEXT */
-	const Common::Array<Common::StringMap> &getTextNode(const Common::String &id);
+	/** CTextContainer::GetTextNode (1255D8): the TEXT node of the id, none for an unknown id */
+	const XmlNode *getTextNode(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
 	const BitmapFont *getFont(const Common::String &name);
 	Common::Platform getPlatform() const;
