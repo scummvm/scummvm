@@ -3406,7 +3406,7 @@ void GameDarkHalf::r23_shootDog() {
 	_vm->waitMillis(2000);
 	CursorMan.showMouse(true);
 	delete kra23Gxl;
-	guess_gameOver_Arrested(7);
+	gameOverArrested(7);
 }
 
 // Use the pistol with the strongbox: game over, unless the pistol is empty
@@ -3423,7 +3423,7 @@ void GameDarkHalf::r23_shootStrongbox() {
 	_vm->waitMillis(2000);
 	CursorMan.showMouse(true);
 	delete kra23Gxl;
-	guess_gameOver_Arrested(7);
+	gameOverArrested(7);
 }
 
 // The old lady talks once ("You must beware!..."), then she sleeps
@@ -3896,7 +3896,7 @@ void GameDarkHalf::r20_talkToBarberChapter3() {
 
 	// The barber warned Thad the last time
 	if (_gameFlags2 & 0x2000)
-		guess_gameOver_Arrested(13);
+		gameOverArrested(13);
 
 	beginDialog("misc.txt");
 	CursorMan.showMouse(false);

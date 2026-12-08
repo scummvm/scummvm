@@ -255,7 +255,7 @@ private:
 	void highlightDialogChoice(int choice);
 	void drawDialogText(Common::File &fd, int colorIndex);
 	void guess_showDialogMessage(int textId, int seconds);
-	void guess_gameOver_Arrested(int reason);
+	void gameOverArrested(int reason);
 
 	// dh_verbs.cpp
 	bool guess_handleLookCloseup();
