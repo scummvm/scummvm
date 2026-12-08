@@ -353,6 +353,8 @@ void CastleEngine::loadAssetsDOSFullGame() {
 			// 132 entries: game text, area names from 41, then front end strings
 			stream = decryptFile("CRLE");
 			loadMessagesCastleMaster2(stream, 0x10, 132);
+			// Then Castle Master's 132-163 (spirits, strength, keys, file errors), in its variable-size format
+			loadMessagesVariableSize(stream, 0x851, 32);
 			delete stream;
 
 			stream = decryptFile("CREDF");
