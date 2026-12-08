@@ -1087,6 +1087,35 @@ void Menu::drawInfoMenu(int16 left, int16 top, int16 width) {
 	filledRect.grow(-1);
 	_engine->_interface->box(filledRect, COLOR_BLACK);
 
+	if (_engine->isLBA2()) {
+		const GameState &state = *_engine->_gameState;
+		const int32 barLeft = left + 25;
+		const int32 barRight = left + 325;
+		_engine->_grid->drawSprite(left + 9, top + 13, _engine->_resources->_spriteData[4]);
+		_engine->_grid->drawSprite(left + 9, top + 36, _engine->_resources->_spriteData[5]);
+		const int32 life = boundRuleThree(barLeft, barRight, _engine->getMaxLife(), _engine->_scene->_sceneHero->_lifePoint);
+		_engine->_interface->box(Common::Rect(barLeft, top + 10, life, top + 25), 74);
+		drawRectBorders(barLeft, top + 10, barRight, top + 25);
+		if (state._magicLevelIdx > 0) {
+			const int32 magic = boundRuleThree(barLeft, barRight, 80, state._magicPoint);
+			const int32 level = boundRuleThree(barLeft, barRight, 4, state._magicLevelIdx);
+			_engine->_interface->box(Common::Rect(barLeft, top + 35, magic, top + 50), 200);
+			drawRectBorders(barLeft, top + 35, level, top + 50);
+		}
+		const bool zeelich = _engine->_scene->_planet >= 2;
+		const int coin = zeelich ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES;
+		drawSpriteAndString(left + 340, top, _engine->_resources->_spriteData[coin],
+			Common::String::format("%d", zeelich ? state._zlitosPieces : state._goldPieces), 155);
+		drawSpriteAndString(left + 340, top + 40, _engine->_resources->_spriteData[6],
+			Common::String::format("%d", state._nbLittleKeys), 155);
+		for (int i = 0; i < MAX(state._inventoryNumLeafsBox, state._inventoryNumLeafs); ++i) {
+			const int32 x = boundRuleThree(barLeft, barRight, 10, i);
+			_engine->_grid->drawSprite(x, top + 58, _engine->_resources->_spriteData[i < state._inventoryNumLeafs ? 1 : 0]);
+		}
+		_engine->copyBlockPhys(rect);
+		return;
+	}
+
 	const int32 boxLeft = left + 9;
 	const int32 boxRight = left + 325;
 	const int32 barPadding = 25;
@@ -1159,7 +1188,7 @@ void Menu::drawBehaviour(int32 left, int32 top, HeroBehaviourType behaviour, int
 		const int32 titleBoxTop = boxRect.bottom + titleOffset;
 		const int32 titleBoxBottom = titleBoxTop + titleHeight;
 
-		_engine->_interface->box(boxRect, COLOR_BRIGHT_BLUE2);
+		_engine->_interface->box(boxRect, _engine->isLBA2() ? COLOR_SELECT_MENU_LBA2 : COLOR_BRIGHT_BLUE2);
 
 		// behaviour menu title
 		const Common::Rect titleRect(titleBoxLeft, titleBoxTop, titleBoxRight, titleBoxBottom);
@@ -1198,7 +1227,7 @@ void Menu::drawBehaviourMenu(int32 left, int32 top, int32 angle) {
 
 	Common::Rect boxRect(titleRect);
 	boxRect.grow(-1);
-	_engine->_interface->shadeBox(boxRect, 2);
+	_engine->_interface->shadeBox(boxRect, _engine->isLBA2() ? 8 : 2);
 
 	prepareAndDrawBehaviour(left, top, angle, HeroBehaviourType::kNormal);
 	prepareAndDrawBehaviour(left, top, angle, HeroBehaviourType::kAthletic);
@@ -1238,7 +1267,8 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 		_engine->_text->getMenuText(_engine->_actor->getTextIdForBehaviour(), text, sizeof(text));
 		_engine->_redraw->setRenderText(text);
 	} else {
-		const int32 left = _engine->width() / 2 - 220;
+		const bool lba2 = _engine->isLBA2();
+		const int32 left = _engine->width() / 2 - (lba2 ? 225 : 220);
 		const int32 top = _engine->height() / 2 - 140;
 		drawBehaviourMenu(left, top, _engine->_scene->_sceneHero->_beta);
 
@@ -1251,11 +1281,26 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 
 		ScopedCursor scopedCursor(_engine);
 		ScopedKeyMap scopedKeyMap(_engine, uiKeyMapId);
-		while (_engine->_input->isActionActive(TwinEActionType::BehaviourMenu) || _engine->_input->isQuickBehaviourActionActive()) {
+		bool stayOpen = false;
+		while (lba2 || _engine->_input->isActionActive(TwinEActionType::BehaviourMenu) || _engine->_input->isQuickBehaviourActionActive()) {
 			FrameMarker frame(_engine, 50);
 			_engine->readKeys();
 			if (_engine->shouldQuit()) {
 				break;
+			}
+			if (lba2) {
+				const bool held = _engine->_input->isActionActive(TwinEActionType::BehaviourMenu);
+				if (stayOpen) {
+					if (held || _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) || _engine->_input->toggleAbortAction()) {
+						_engine->_input->toggleActionIfActive(TwinEActionType::BehaviourMenu);
+						break;
+					}
+				} else if (!held && !_engine->_input->isQuickBehaviourActionActive()) {
+					stayOpen = behaviourMenu && _engine->timerRef - tmpTime < 40;
+					if (!stayOpen) {
+						break;
+					}
+				}
 			}
 
 			if (isBehaviourHovered(left, top, HeroBehaviourType::kNormal)) {

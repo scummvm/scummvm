@@ -335,7 +335,8 @@ Common::Error TwinEEngine::run() {
 	_renderer->init();
 	_grid->init(w, h);
 	initAll();
-	introduction();
+	const bool firstLba2Game = isLBA2() && !isDemo() && getSaveSlots().empty();
+	introduction(firstLba2Game);
 	_sound->stopSamples();
 	saveFrontBuffer();
 
@@ -369,6 +370,9 @@ Common::Error TwinEEngine::run() {
 			_scene->_flagChgCube = ScenePositionType::kScene;
 			_state = EngineState::GameLoop;
 		}
+	}
+	if (firstLba2Game && _state == EngineState::Menu && !shouldQuit() && _menuOptions->newGameMenu()) {
+		_state = EngineState::GameLoop;
 	}
 
 	bool quitGame = false;
@@ -634,7 +638,7 @@ void TwinEEngine::clearScreenMinMax(Common::Rect &rect) {
 	rect.bottom = -0x7D00;
 }
 
-void TwinEEngine::introduction() {
+void TwinEEngine::introduction(bool firstLba2Game) {
 	_input->enableKeyMap(cutsceneKeyMapId);
 	// Display company logo
 	bool abort = false;
@@ -657,7 +661,9 @@ void TwinEEngine::introduction() {
 		if (isDotEmuEnhanced()) {
 			abort |= _screens->loadBitmapDelay("splash_1.png", 3);
 		}
-		abort |= _screens->adelineLogo();
+		if (!firstLba2Game) {
+			abort |= _screens->adelineLogo();
+		}
 
 		if (isLBA1()) {
 			// verify game version screens
@@ -684,8 +690,6 @@ void TwinEEngine::introduction() {
 
 	if (isLBA1()) {
 		_movie->playMovie(FLA_DRAGON3);
-	} else {
-		_movie->playMovie("INTRO");
 	}
 }
 

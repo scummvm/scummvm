@@ -342,7 +342,7 @@ bool MenuOptions::enterText(TextId textIdx, char *textTargetBuf, size_t bufSize)
 bool MenuOptions::newGameMenu() {
 	_engine->restoreFrontBuffer();
 	_saveGameName[0] = '\0';
-	if (!enterText(TextId::kEnterYourName, _saveGameName, sizeof(_saveGameName))) {
+	if (_engine->isLBA1() && !enterText(TextId::kEnterYourName, _saveGameName, sizeof(_saveGameName))) {
 		return false;
 	}
 	_engine->_gameState->initEngineVars();
