@@ -84,12 +84,12 @@ void MenuOptions::newGame() {
 			_engine->_movie->playMovie(FLA_INTROD);
 		}
 
-		_engine->_text->normalWinDial();
 	} else {
 		_engine->_movie->playMovie(ACF_INTRO);
 	}
 	_engine->_screens->clearScreen();
 
+	_engine->_text->normalWinDial();
 	_engine->_text->_flagMessageShade = true;
 	_engine->_text->_renderTextTriangle = false;
 
