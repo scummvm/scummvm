@@ -821,6 +821,16 @@ BlockEntry Grid::getBlockEntry(int32 xmap, int32 ymap, int32 zmap) const {
 	return entry;
 }
 
+int32 Grid::getBlockIndex(int32 x, int32 y, int32 z) const {
+	x >>= 9;
+	y >>= 8;
+	z >>= 9;
+	if (x < 0 || x >= SIZE_CUBE_X || z < 0 || z >= SIZE_CUBE_Z || y >= SIZE_CUBE_Y) {
+		return 0;
+	}
+	return y < 0 ? 1 : getBlockEntry(x, y, z).blockIdx;
+}
+
 ShapeType Grid::worldColBrick(int32 x, int32 y, int32 z) {
 	const IVec3 &collision = updateCollisionCoordinates(x, y, z);
 	return getBrickShape(collision.x, collision.y, collision.z);

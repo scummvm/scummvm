@@ -39,6 +39,7 @@
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
 #include "twine/scene/buggy.h"
+#include "twine/scene/dart.h"
 #include "twine/scene/collision.h"
 #include "twine/scene/extra.h"
 #include "twine/scene/grid.h"
@@ -132,6 +133,7 @@ void GameState::initGameStateVars() {
 
 	if (_engine->isLBA2()) {
 		_engine->_buggy->resetBuggy();
+		_engine->_dart->InitDarts();
 		_engine->_holomap->loadLocations();
 	}
 	_engine->_scene->initSceneVars();
@@ -536,6 +538,9 @@ void GameState::doFoundObj(InventoryItems item) {
 	init3DGame();
 	_engine->_text->initSceneTextBank();
 	_engine->_text->stopVox(_engine->_text->_currDialTextEntry);
+	if (_engine->isLBA2() && item == kiDart) {
+		_engine->_dart->TakeAllDarts();
+	}
 }
 
 void GameState::gameAskChoice(TextId choiceIdx) {

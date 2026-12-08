@@ -338,6 +338,7 @@ enum class AnimationTypes {
 	kSabreAttack = 23,  // GEN_ANIM_SABRE
 	kSabreUnknown = 24, // GEN_ANIM_DEGAINE
 	kPush = 27,         // GEN_ANIM_POUSSE
+	kThrowDart = 29,    // GEN_ANIM_DART (LBA2)
 	kCarStarting = 303,
 	kCarDriving = 304,
 	kCarDrivingBackwards = 305,
@@ -385,10 +386,11 @@ enum class HeroBehaviourType {
 	kSCAPH_INT_SPOR = 9,  // C_SCAPH_INT_SPOR Scaphandre Interieur Sportif
 	kSCAPH_EXT_NORM = 10, // C_SCAPH_EXT_NORM Scaphandre Exterieur Normal
 	kSCAPH_EXT_SPOR = 11, // C_SCAPH_EXT_SPOR Scaphandre Exterieur Sportif
-	kBUGGY = 12,          // C_BUGGY Conduite du buggy
+#endif
+	kBUGGY = 12           // C_BUGGY Conduite du buggy
+#if 0
 	kSKELETON = 13,       // C_SKELETON Squelette Electrique
 #endif
-	kMax
 };
 
 // lba2

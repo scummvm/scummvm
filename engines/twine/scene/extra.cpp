@@ -29,6 +29,7 @@
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/collision.h"
+#include "twine/scene/dart.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
@@ -499,7 +500,9 @@ void Extra::gereExtras() {
 			extra->sprite = -1;
 			continue;
 		}
-		const int32 deltaT = _engine->timerRef - extra->spawnTime;
+		const bool dart = (extra->type & ExtraType::DART_PROJECTILE) != 0;
+		const int32 elapsed = _engine->timerRef - extra->spawnTime;
+		const int32 deltaT = dart ? elapsed / 20 : elapsed;
 
 		if (extra->type & ExtraType::EXPLOSION) {
 			extra->sprite = boundRuleThree(SPRITEHQR_EXPLOSION_FIRST_FRAME, 100, 30, deltaT);
@@ -518,6 +521,15 @@ void Extra::gereExtras() {
 			extra->pos.y = currentExtraSpeedY + extra->lastPos.y - ABS(extra->angle * deltaT * deltaT / 16);
 
 			extra->pos.z = extra->destPos.z * deltaT + extra->lastPos.z;
+
+			if (dart) {
+				const int32 horizontal = getDistance2D(0, 0, extra->destPos.x * 5, extra->destPos.z * 5);
+				const int32 vertical = -extra->destPos.y * 5 + (extra->angle * 10 * deltaT + 25) / 16;
+				extra->modelAlpha = ClampAngle(LBAAngles::ANGLE_90 - _engine->_movements->getAngle(0, 0, horizontal, vertical));
+				extra->pos.x = CLIP(extra->pos.x, currentExtraX - SIZE_BRICK_XZ + 1, currentExtraX + SIZE_BRICK_XZ - 1);
+				extra->pos.y = CLIP(extra->pos.y, currentExtraY - SIZE_BRICK_Y + 1, currentExtraY + SIZE_BRICK_Y - 1);
+				extra->pos.z = CLIP(extra->pos.z, currentExtraZ - SIZE_BRICK_XZ + 1, currentExtraZ + SIZE_BRICK_XZ - 1);
+			}
 
 			// check if extra is out of scene
 			if (extra->pos.y < 0 || extra->pos.x < 0 || extra->pos.x > SCENE_SIZE_MAX || extra->pos.z < 0 || extra->pos.z > SCENE_SIZE_MAX) {
@@ -679,7 +691,16 @@ void Extra::gereExtras() {
 		}
 		// process extra collision with actors
 		if (extra->type & ExtraType::END_OBJ) {
-			if (_engine->_collision->extraCheckObjCol(extra, extra->payload.actorIdx) != -1) {
+			const int hit = _engine->_collision->extraCheckObjCol(extra, extra->payload.actorIdx);
+			if (hit != -1 && dart) {
+				if (!_engine->_scene->getActor(hit)->_flags.bIsInvisible) {
+					extra->destPos.x = extra->destPos.z = 0;
+					extra->angle *= 2;
+					extra->type &= ~ExtraType::END_OBJ;
+					extra->spawnTime = _engine->timerRef;
+					extra->lastPos = extra->pos;
+				}
+			} else if (hit != -1) {
 				// if extra is Magic Ball
 				if (i == _engine->_gameState->_magicBall) {
 					int32 spriteIdx = SPRITEHQR_MAGICBALL_YELLOW_TRANS;
@@ -703,7 +724,18 @@ void Extra::gereExtras() {
 		if (extra->type & ExtraType::END_COL) {
 			bool flagcol = false;
 
-			if (_engine->_collision->fullWorldColBrick(currentExtraX, currentExtraY, currentExtraZ, extra->pos)) {
+			int32 terrain = -1;
+			bool collision;
+			if (dart && _engine->_scene->isOutsideScene()) {
+				const Exterior &exterior = _engine->_grid->exterior();
+				const int gameCode = _engine->_scene->_sceneHero->_brickSound >> 4;
+				terrain = exterior.altitude(extra->pos.x, extra->pos.z, gameCode);
+				collision = (terrain >= 0 && extra->pos.y <= terrain) ||
+					exterior.collidesWithDecor(_engine, extra->pos, extra->pos);
+			} else {
+				collision = _engine->_collision->fullWorldColBrick(currentExtraX, currentExtraY, currentExtraZ, extra->pos);
+			}
+			if (collision) {
 				// if not touch the ground
 				if (!(extra->type & ExtraType::WAIT_NO_COL)) {
 					flagcol = true;
@@ -715,6 +747,16 @@ void Extra::gereExtras() {
 				}
 			}
 
+			if (flagcol && dart) {
+				if (terrain >= 0 && extra->pos.y <= terrain) {
+					extra->pos.y = terrain;
+				} else if (_engine->_grid->worldColBrick(currentExtraX, extra->pos.y - 1, currentExtraZ) == ShapeType::kSolid) {
+					extra->pos.y = (extra->pos.y / SIZE_BRICK_Y + 1) * SIZE_BRICK_Y;
+				}
+				_engine->_dart->landDart(extra->pos, extra->modelAlpha, extra->modelBeta);
+				extra->sprite = -1;
+				continue;
+			}
 			if (flagcol) {
 				// show explode cloud
 				if (extra->type & ExtraType::IMPACT) {

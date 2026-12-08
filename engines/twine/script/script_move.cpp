@@ -320,6 +320,9 @@ int32 ScriptMove::mSPEED(TwinEEngine *engine, MoveScriptContext &ctx) {
 
 	if (ctx.actor->_flags.bSprite3D) {
 		engine->_movements->initRealValue(LBAAngles::ANGLE_0, ctx.actor->_srot, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+	} else if (engine->isLBA2() && ctx.actor->_move == ControlMode::kWagon) {
+		ctx.actor->_cropLeft = 0;
+		ctx.actor->_cropTop = 1;
 	}
 
 	return 0;

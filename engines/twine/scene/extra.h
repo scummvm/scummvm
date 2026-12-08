@@ -58,7 +58,8 @@ enum ExtraType {
 	EXPLOSION = 1 << 12,      // 0x1000 EXTRA_EXPLO
 	WAIT_NO_COL = 1 << 13,    // 0x2000 EXTRA_WAIT_NO_COL
 	WAIT_SOME_TIME = 1 << 14, // 0x4000
-	COMPUTE_TRAJ = 1 << 15    // 0x8000 used in dotemu enhanced to render the magic ball trajectories
+	COMPUTE_TRAJ = 1 << 15,   // 0x8000 used in dotemu enhanced to render the magic ball trajectories
+	DART_PROJECTILE = 1 << 16
 };
 
 struct ExtraListStruct {
@@ -69,7 +70,7 @@ struct ExtraListStruct {
 
 	RealValue trackActorMove;
 
-	uint16 type = 0; /**< ExtraType bitmask */
+	uint32 type = 0; /**< ExtraType bitmask */
 	int16 angle = 0; // weight
 	int32 spawnTime = 0; // memo timer 50hz
 	union payload { // field_ 1C
@@ -80,6 +81,8 @@ struct ExtraListStruct {
 	} payload{0};
 	int16 strengthOfHit = 0; // apply damage if != 0
 	int16 info1 = 0;         // various - number for zone giver
+	int16 modelAlpha = 0;
+	int16 modelBeta = 0;
 };
 
 class TwinEEngine;

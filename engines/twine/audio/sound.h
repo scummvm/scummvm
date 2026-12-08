@@ -58,6 +58,7 @@ private:
 
 	/** Samples playing at the same time */
 	Audio::SoundHandle _samplesPlaying[NUM_CHANNELS];
+	uint32 _sampleBaseRates[NUM_CHANNELS]{};
 
 	/** Samples playing at a actors position */
 	int32 _samplesPlayingActors[NUM_CHANNELS]{0};
@@ -107,7 +108,8 @@ public:
 	 * @param pos sound generating entity position
 	 * @param actorIdx
 	 */
-	void mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx); // HQ_3D_MixSample
+	void mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx, uint8 volume = 255); // HQ_3D_MixSample
+	void setSamplePitch(int32 index, uint16 pitch);
 
 	void mixSample(int32 index, uint16 pitchbend, int32 repeat, uint8 volumeLeft, uint8 volumeRight); // HQ_MixSample
 

@@ -32,11 +32,14 @@
 
 namespace TwinE {
 
+class BodyData;
+
 class Buggy {
 private:
 	TwinEEngine *_engine;
 	int32 Gear = 0;
-	int32 TimerGear;
+	int32 TimerGear = 0;
+	bool _aiming = false;
 
 public:
 #define MAX_BUGGYS 2
@@ -72,7 +75,8 @@ public:
 	void resetBuggy();
 	void takeBuggy();
 	void leaveBuggy(HeroBehaviourType behaviour);
-	void doAnimBuggy(ActorStruct *ptrobj);
+	void doAnimBuggy(const ActorStruct &actor, IVec3 &position);
+	void applyBodyPose(BodyData &body) const;
 	void moveBuggy(ActorStruct *ptrobj);
 };
 

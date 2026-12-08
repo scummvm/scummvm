@@ -679,8 +679,11 @@ bool GameState::loadLba2Game(Common::SeekableReadStream &file) {
 	const int64 contextStart = payload->pos();
 	SavedGlobals globals;
 	SavedScene scene;
-	if (!readContext(*payload, globals, scene) || globals.behaviour >= (int)HeroBehaviourType::kMax ||
-		globals.savedBehaviour >= (int)HeroBehaviourType::kMax ||
+	const auto supportedBehaviour = [](byte behaviour) {
+		return behaviour <= (byte)HeroBehaviourType::kProtoPack || behaviour == (byte)HeroBehaviourType::kBUGGY;
+	};
+	if (!readContext(*payload, globals, scene) || !supportedBehaviour(globals.behaviour) ||
+		!supportedBehaviour(globals.savedBehaviour) ||
 		globals.followedActor >= NUM_MAX_ACTORS || globals.weapon >= MAX_INVENTORY_LBA2 ||
 		(scene.buggyNumber & ~BUGGY_PRESENT) >= NUM_MAX_ACTORS) {
 		return false;
@@ -829,7 +832,15 @@ bool GameState::restoreLba2Scene() {
 		actor._offsetLife = source.offsetLife < actor._lifeScriptSize ? source.offsetLife : -1;
 		actor._move = (ControlMode)source.move;
 		const int32 speed = source.boundAngle[0];
-		if (actor._move == ControlMode::kManual) {
+		if (actor._move == ControlMode::kWagon) {
+			actor._wagon.speed = speed;
+			actor._wagon.remainder = source.boundAngle[1];
+			actor._wagon.lastTime = source.boundAngle[2];
+			actor._wagon.angle = ClampAngle(source.boundAngle[3]);
+			actor._wagon.end = ClampAngle(source.boundAngle[4]);
+			actor._wagon.frontAxle = source.coordinates[0];
+			actor._wagon.rearAxle = source.coordinates[2];
+		} else if (actor._move == ControlMode::kManual) {
 			actor._manualTurnSpeed = speed;
 			actor._manualTurnFraction = source.boundAngle[1];
 			actor._manualTurnTime = source.boundAngle[2];
@@ -973,6 +984,12 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		dest.info[1] = actor._cropTop;
 		dest.info[2] = actor._cropRight;
 		dest.info[3] = actor._flags.bSpriteClip ? actor._cropBottom : actor._followedActor;
+		if (actor._move == ControlMode::kWagon) {
+			dest.info[0] = actor._cropLeft;
+			dest.info[3] = actor._cropBottom;
+			dest.coordinates[0] = actor._wagon.frontAxle;
+			dest.coordinates[2] = actor._wagon.rearAxle;
+		}
 		if (actor._flags.bHasSpriteAnim3D) {
 			dest.coordinates[0] = actor.A3DS.Num;
 			dest.coordinates[1] = actor.A3DS.Deb;
@@ -1004,7 +1021,13 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		dest.boundAngle[2] = globals.timer;
 		dest.boundAngle[3] = actor._beta;
 		dest.boundAngle[4] = targetAngle;
-		if (actor._move == ControlMode::kManual) {
+		if (actor._move == ControlMode::kWagon) {
+			dest.boundAngle[0] = actor._wagon.speed;
+			dest.boundAngle[1] = actor._wagon.remainder;
+			dest.boundAngle[2] = actor._wagon.lastTime;
+			dest.boundAngle[3] = actor._wagon.angle;
+			dest.boundAngle[4] = actor._wagon.end;
+		} else if (actor._move == ControlMode::kManual) {
 			dest.boundAngle[0] = actor._manualTurnSpeed;
 			dest.boundAngle[1] = actor._manualTurnFraction;
 			dest.boundAngle[2] = actor._manualTurnTime;

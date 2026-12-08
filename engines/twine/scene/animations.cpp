@@ -28,6 +28,8 @@
 #include "twine/renderer/renderer.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/buggy.h"
+#include "twine/scene/dart.h"
+#include "twine/scene/wagon.h"
 #include "twine/scene/collision.h"
 #include "twine/scene/extra.h"
 #include "twine/scene/gamestate.h"
@@ -324,6 +326,12 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 					_engine->_sound->_parmSampleFrequence = action.frequency;
 				}
 				_engine->_sound->mixSample3D(action.sampleIndex, 0x1000, action.repeat, actor->posObj(), actorIdx);
+			}
+			break;
+		case ActionType::ACTION_THROW_DART:
+			if (_engine->isLBA2() && action.animFrame == actor->_frame) {
+				const IVec3 position = actor->posObj() + IVec3(0, action.distanceY, 0);
+				_engine->_dart->throwDart(position, action.xAngle, actor->_beta, action.speed, (uint8)action.weight);
 			}
 			break;
 		case ActionType::ACTION_NEW_SAMPLE:
@@ -706,6 +714,11 @@ void Animations::doAnim(int32 actorIdx) {
 		}
 	}
 
+	if (_engine->isLBA2() && actor->_move == ControlMode::kBuggyManual) {
+		_engine->_buggy->doAnimBuggy(*actor, processActor);
+	} else if (_engine->isLBA2() && actor->_move == ControlMode::kWagon) {
+		_engine->_wagon->move(*actor, processActor);
+	}
 	Collision* collision = _engine->_collision;
 	// actor standing on another actor
 	if (actor->_carryBy != -1) {
