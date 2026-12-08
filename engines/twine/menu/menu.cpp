@@ -23,9 +23,11 @@
 #include "audio/mixer.h"
 #include "backends/audiocd/audiocd.h"
 #include "backends/keymapper/keymapper.h"
+#include "common/array.h"
 #include "common/config-manager.h"
 #include "common/events.h"
 #include "common/keyboard.h"
+#include "common/savefile.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -47,6 +49,7 @@
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
+#include "twine/scene/savelba2.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/text.h"
@@ -587,6 +590,39 @@ void Menu::menuDemo() {
 	_engine->_screens->loadMenuImage(false);
 }
 
+void Menu::drawSavePreview() {
+	if (!_engine->isLBA2()) {
+		return;
+	}
+
+	Common::Array<byte> thumb(kSaveThumbnailSize);
+	{
+		Common::ScopedPtr<Common::InSaveFile> file(_engine->getSaveFileManager()->openForLoading(
+			_engine->getSaveStateName(_engine->getAutosaveSlot())));
+		if (!file || !loadLba2SaveThumbnail(*file, thumb.data())) {
+			return;
+		}
+	}
+
+	// SAVE_THUMB_X / 10 + UI_VCENTER_OFS
+	const int32 x = _engine->width() / 2 - kSaveThumbnailWidth / 2;
+	const int32 y = 10 + MAX(0, (_engine->height() - 480) / 2);
+	const Common::Rect imageRect(x, y, x + kSaveThumbnailWidth - 1, y + kSaveThumbnailHeight - 1);
+	const Common::Rect cadreRect(x - 1, y - 1, x + kSaveThumbnailWidth, y + kSaveThumbnailHeight);
+
+	_engine->_interface->unsetClip();
+	_engine->_interface->box(imageRect, COLOR_BLACK);
+	for (int row = 0; row < kSaveThumbnailHeight; ++row) {
+		memcpy(_engine->_frontVideoBuffer.getBasePtr(x, y + row), thumb.data() + row * kSaveThumbnailWidth, kSaveThumbnailWidth);
+	}
+	drawRectBorders(cadreRect);
+	// Keep the paused scene in work intact so resume does not keep the preview
+	if (!_engine->_scene->isGameRunning()) {
+		_engine->copyBlock(cadreRect);
+	}
+	_engine->copyBlockPhys(cadreRect);
+}
+
 int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 	int16 currentButton = menuSettings->getActiveButton();
 	bool buttonsNeedRedraw = true;
@@ -600,6 +636,9 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 		_engine->restoreFrontBuffer();
 	} else {
 		_engine->_screens->loadMenuImage(false);
+	}
+	if (menuSettings == &_mainMenuState) {
+		drawSavePreview();
 	}
 	uint32 startMillis = _engine->_system->getMillis();
 	do {

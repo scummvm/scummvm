@@ -240,6 +240,7 @@ public:
 	 * @return pressed menu button identification
 	 */
 	void menuDemo();
+	void drawSavePreview();
 	int32 doGameMenu(MenuSettings *menuSettings);
 
 	bool init();
