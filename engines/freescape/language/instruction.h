@@ -46,6 +46,15 @@ typedef Common::Array<FCLInstruction> FCLInstructionVector;
 
 FCLInstructionVector *duplicateCondition(const FCLInstructionVector *condition);
 
+// A condition is split into blocks of consecutive instructions with the same trigger, but a
+// test that fails in one block also skips the later blocks of that trigger
+struct FCLControlFlow {
+	bool skip = false;
+	int skipDepth = 0;
+	int conditionalDepth = 0;
+	bool ended = false;
+};
+
 class FCLInstruction {
 public:
 	FCLInstruction();

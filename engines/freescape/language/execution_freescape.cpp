@@ -22,6 +22,8 @@
 // Based on Phantasma code by Thomas Harte (2013),
 // available at https://github.com/TomHarte/Phantasma/ (MIT)
 
+#include "common/intrinsics.h"
+
 #include "freescape/freescape.h"
 #include "freescape/language/execution.h"
 #include "freescape/language/variables.h"
@@ -95,11 +97,15 @@ void FreescapeEngine::executeLocalGlobalConditions(bool shot, bool collided, boo
 	_executingGlobalCode = false;
 }
 
-bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool collided, bool timer, bool activated) {
+bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool collided, bool timer, bool activated, FCLControlFlow *flow) {
 	int ip = 0;
-	bool skip = false;
-	int skipDepth = 0;
-	int conditionalDepth = 0;
+	FCLControlFlow ownFlow;
+	if (!flow)
+		flow = &ownFlow;
+	bool &skip = flow->skip;
+	int &skipDepth = flow->skipDepth;
+	int &conditionalDepth = flow->conditionalDepth;
+	FCLControlFlow triggerFlows[7]; // One per trigger, from kConditionalShot to kConditionalCrushed
 	bool executed = false;
 	int loopIterations = 0;
 	int loopHead = -1;
@@ -108,6 +114,11 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 	if (codeSize == 0) {
 		assert(isCastle()); // Only seems to happen in Castle Master (magister room)
 		debugC(1, kFreescapeDebugCode, "Code is empty!");
+		return false;
+	}
+
+	if (flow->ended) {
+		debugC(1, kFreescapeDebugCode, "A failed test ended the code of this trigger");
 		return false;
 	}
 
@@ -171,8 +182,11 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 			break;
 
 		case Token::CONDITIONAL:
-			if (checkConditional(instruction, shot, collided, timer, activated))
-				executed = executeCode(*instruction._thenInstructions, shot, collided, timer, activated);
+			if (checkConditional(instruction, shot, collided, timer, activated)) {
+				int trigger = Common::intLog2(instruction._source);
+				assert(trigger >= 0 && trigger < ARRAYSIZE(triggerFlows));
+				executed = executeCode(*instruction._thenInstructions, shot, collided, timer, activated, &triggerFlows[trigger]);
+			}
 			// else branch is always empty
 			assert(instruction._elseInstructions == nullptr);
 			break;
@@ -182,8 +196,10 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 				if (isCastle()) {
 					skip = true;
 					skipDepth = conditionalDepth - 1;
-				} else
+				} else {
+					flow->ended = true;
 					ip = codeSize;
+				}
 			}
 			break;
 		case Token::IFGTEQ:
@@ -278,8 +294,10 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 				if (isCastle()) {
 					skip = true;
 					skipDepth = conditionalDepth - 1;
-				} else
+				} else {
+					flow->ended = true;
 					ip = codeSize;
+				}
 			}
 			break;
 		case Token::INVISQ:
@@ -287,8 +305,10 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 				if (isCastle()) {
 					skip = true;
 					skipDepth = conditionalDepth - 1;
-				} else
+				} else {
+					flow->ended = true;
 					ip = codeSize;
+				}
 			}
 			break;
 		}

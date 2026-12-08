@@ -483,7 +483,7 @@ public:
 	void executeEntranceConditions(Entrance *entrance);
 	virtual void executeLocalGlobalConditions(bool shot, bool collided, bool timer);
 	virtual void updateScripts() {}
-	bool executeCode(FCLInstructionVector &code, bool shot, bool collided, bool timer, bool activated);
+	bool executeCode(FCLInstructionVector &code, bool shot, bool collided, bool timer, bool activated, FCLControlFlow *flow = nullptr);
 
 	// Instructions
 	bool checkConditional(const FCLInstruction &instruction, bool shot, bool collided, bool timer, bool activated);
