@@ -25,7 +25,7 @@
 
 #include "common/array.h"
 #include "graphics/views/view.h"
-#include "mm/mm2/formats/images.h"
+#include "mm/mm2/gfx/images.h"
 
 namespace MM {
 namespace MM2 {
@@ -35,16 +35,17 @@ class MapView : public Graphics::Views::UIElement {
 public:
 	struct QueuedSprite { int image, x, y; };
 	Common::Array<QueuedSprite> _spriteQueue;
-	Formats::ImageResource _sky, _floor, _walls, _animation, _automap, _terrain;
-	Formats::ImageResource _outdoorImages[3];
-	const Formats::ImageFrame *_floorFrame = nullptr;
+	Gfx::ImageResource _sky, _floor, _walls, _animation, _automap, _terrain;
+	Gfx::ImageResource _outdoorImages[3];
+	const Gfx::ImageFrame *_floorFrame = nullptr;
 
 	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
 
 	bool loadIndoorResources(byte type);
 	bool loadOutdoorTerrain();
 	bool reloadResources();
-	void drawFrame(const Formats::ImageResource &resource, int image, int x, int y);
+	void drawFrame(const Gfx::ImageResource &resource, int image, int x, int y);
+	void advanceSprites();
 	void drawAutomapPanel();
 	void drawOutdoorPanel();
 	bool drawOutdoorScene();

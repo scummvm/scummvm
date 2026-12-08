@@ -1,0 +1,62 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#ifndef MM_MM2_VIEWS_PLAY_H
+#define MM_MM2_VIEWS_PLAY_H
+
+#include "common/queue.h"
+#include "mm/mm2/game/command_dispatch.h"
+#include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/views/play/map_view.h"
+#include "mm/mm2/views/play/panels.h"
+
+namespace MM {
+namespace MM2 {
+namespace Views {
+
+class Play : public PlayInput {
+	enum Phase { kStartSession, kBeginTurn, kWaitForKey, kFinishTurn };
+	Phase _phase = kStartSession;
+	Common::Queue<Common::Event> _input;
+	bool _stepping = false;
+	uint32 _nextPollTick = 0;
+	uint _pollsLeft = 0;
+
+	void inputReady() override;
+	bool advance();
+	uint16 pollCommand(bool firstPoll);
+
+public:
+	bool takeEvent(Common::Event &event);
+	void bufferEvent(const Common::Event &event) { _input.push(event); }
+	MapView _mapView;
+	PlayPanels _panels;
+
+	Play() : PlayInput("Play"), _mapView(this), _panels(this) {}
+	bool processCommand(Game::PlayCommandAction action, uint16 argument);
+	bool isWaitingForKey() const { return _phase == kWaitForKey; }
+	bool tick() override;
+};
+
+} // namespace Views
+} // namespace MM2
+} // namespace MM
+
+#endif

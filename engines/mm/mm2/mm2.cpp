@@ -33,27 +33,21 @@
 #include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
-#include "mm/mm2/formats/event_script.h"
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/formats/monster_record.h"
-#include "mm/mm2/formats/sound_effect.h"
-#include "mm/mm2/formats/spellcasting.h"
-#include "mm/mm2/formats/text_input.h"
-#include "mm/mm2/formats/wrapped_text.h"
-#include "mm/mm2/formats/text_window.h"
-#include "mm/mm2/gfx/gfx.h"
+#include "mm/mm2/gfx/animation.h"
+#include "mm/mm2/utils/random.h"
+#include "mm/mm2/gfx/palette.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
-#include "mm/mm2/views/views.h"
-#include "mm/mm2/views/play/play_services.h"
+#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
 #include "common/savefile.h"
-#include "mm/mm2/formats/resident_random.h"
-#include "mm/mm2/internal.h"
 
 namespace MM {
 namespace MM2 {
@@ -81,28 +75,14 @@ void MM2Engine::initRenderMode() {
 }
 
 Common::Path MM2Engine::getImageResourceName(const char *name) const {
-	Common::String filename(name);
-	filename += (_renderMode == Common::kRenderCGA) ? ".4" : ".16";
-	return Common::Path(filename);
-}
-
-bool MM2Engine::loadFont() {
-	Common::File f;
-	if (!f.open("mm2.ch") || f.size() < 128 * kTextCellHeight) {
-		GUIErrorMessage(_("Could not load the game font MM2.CH"));
-		return false;
-	}
-
-	_fontData.resize(f.size());
-	return f.read(_fontData.data(), _fontData.size()) == _fontData.size();
+	return _resources.imageName(name, _renderMode);
 }
 
 void MM2Engine::waitTimerTicks(uint16 ticks) {
 	if (!ticks)
 		return;
-	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
-	const uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);
-	const uint64 deadline = ((currentTick + ticks) * 1024 * 1000000ULL + 1193181) / 1193182;
+	const uint64 currentTick = timerTicks();
+	const uint64 deadline = timerTicksToMicros(currentTick + ticks);
 	while (!shouldQuit() && uint64(g_system->getMillis() - _timerOrigin) * 1000 < deadline)
 		g_engine->sleepMillis(1);
 }
@@ -112,7 +92,7 @@ void MM2Engine::mixResidentSeedWithClock() {
 	g_system->getTimeAndDate(time);
 	const uint16 cx = uint16((time.tm_hour << 8) | time.tm_min);
 	const uint16 dx = uint16((time.tm_sec << 8) | ((g_system->getMillis() / 10) % 100));
-	Formats::ResidentRandom seedMixer(_residentSeed);
+	ResidentRandom seedMixer(_residentSeed);
 	seedMixer.mixDosTime(dx, cx);
 	_residentSeed = seedMixer.seed();
 }
@@ -121,21 +101,14 @@ Common::String MM2Engine::rosterSaveName() const {
 	return Common::String::format("%s-roster.dat", _targetName.c_str());
 }
 
-void MM2Engine::loadSpellMetadata() {
-	Common::File spells;
-	if (!spells.open("spells.dat"))
-		error("MM2: Could not open spells.dat");
-	_spellMetadata.resize(0xc0);
-	if (spells.read(_spellMetadata.data(), _spellMetadata.size()) != _spellMetadata.size())
-		error("MM2: Could not read spell metadata");
-}
-
-bool MM2Engine::pollEngineEvent(Common::Event &event) {
-	if (_engineEvents.empty())
+bool MM2Engine::pollEngineEvent(Common::Event &event, bool pump) {
+	bool found = _views->_play.takeEvent(event);
+	if (!found && pump) {
 		pumpViewEvents();
+		found = _views->_play.takeEvent(event);
+	}
 
-	if (!_engineEvents.empty()) {
-		event = _engineEvents.pop();
+	if (found) {
 		if (!_peekingInput)
 			noteInputConsumed(event);
 		return true;
@@ -158,9 +131,9 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 			event.kbd.keycode != Common::KEYCODE_LALT && event.kbd.keycode != Common::KEYCODE_RALT))
 	{
 		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d mode=%02x", _residentSeed,
-			_playResidentState.size() > 0x4a15 ? READ_LE_UINT16(&_playResidentState[0x4a14]) : 0,
-			Formats::WorldData::getAnimationRandomDraws(), Formats::WorldData::isAnimationActive() ? 1 : 0,
-			_playResidentState.size() > 0x3ce ? _playResidentState[0x3ce] : 0);
+			_playState.resident.size() > 0x4a15 ? READ_LE_UINT16(&_playState.resident[0x4a14]) : 0,
+			Gfx::getAnimationRandomDraws(), Gfx::isAnimationActive() ? 1 : 0,
+			_playState.resident.size() > 0x3ce ? _playState.resident[0x3ce] : 0);
 		if (!_seedResyncLoaded) {
 			_seedResyncLoaded = true;
 			if (ConfMan.hasKey("mm2_seed_file")) {
@@ -178,13 +151,13 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 		}
 		const uint index = _consumedInputs++;
 		if (index < _seedResync.size()) {
-			const bool play = _playSessionActive && _playResidentState.size() > 0x4a15;
-			const uint16 current = play ? READ_LE_UINT16(&_playResidentState[0x4a14]) : _residentSeed;
+			const bool play = _playSessionActive && _playState.resident.size() > 0x4a15;
+			const uint16 current = play ? READ_LE_UINT16(&_playState.resident[0x4a14]) : _residentSeed;
 			const uint16 native = _seedResync[index];
 			if (current != native) {
 				debugC(1, kDebugLevelEventRec, "mm2:seed-resync read=%u engine=%04x native=%04x", index + 1, current, native);
 				if (play)
-					WRITE_LE_UINT16(&_playResidentState[0x4a14], native);
+					WRITE_LE_UINT16(&_playState.resident[0x4a14], native);
 				else
 					_residentSeed = native;
 			}
@@ -200,10 +173,13 @@ Views::PlayPanels &MM2Engine::panels() {
 	return _views->_play._panels;
 }
 
+uint64 MM2Engine::timerTicks() const {
+	return millisToTimerTicks(g_system->getMillis() - _timerOrigin);
+}
+
 uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
-	const uint64 now = uint64(g_system->getMillis() - _timerOrigin) * 1000;
-	const uint64 currentTick = now * 1193182 / (1024 * 1000000ULL);
-	const uint64 deadline = ((currentTick + ticks) * 1024 * 1000000ULL + 1193181) / 1193182;
+	const uint64 currentTick = timerTicks();
+	const uint64 deadline = timerTicksToMicros(currentTick + ticks);
 	return _timerOrigin + uint32((deadline + 999) / 1000);
 }
 
@@ -232,7 +208,7 @@ void MM2Engine::pumpViewEvents() {
 }
 
 void MM2Engine::applyResidentTable(const char *name) {
-	if (!Data::setupResidentData(name, _playResidentState.data(), _playResidentState.size()))
+	if (!Data::setupResidentData(name, _playState.resident.data(), _playState.resident.size()))
 		error("MM2: Could not set up resident data %s", name);
 }
 
@@ -240,7 +216,7 @@ bool MM2Engine::initializeWindows() {
 	_displayDriver.reset(new Gfx::DisplayDriver(_renderMode == Common::kRenderCGA));
 	_windows.reset(new Gfx::Windows(*_displayDriver));
 	Gfx::Windows &w = windows();
-	w.setCachedFile(0, _fontData.data());
+	w.setCachedFile(0, _resources.font());
 	_mainTextWindow = w.createTextWindow(0, 0, 39, 23);
 	_mainGraphicsWindow = w.createGraphicsWindow(0, 0, 319, 199);
 	w.activateGraphicsWindow(_mainGraphicsWindow);
@@ -258,9 +234,9 @@ Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
 	_timerOrigin = g_system->getMillis();
-	Gfx::GFX::setPalette(_renderMode);
+	Gfx::setPalette(_renderMode);
 	mixResidentSeedWithClock();
-	if (!loadFont() || !initializeWindows())
+	if (!_resources.loadFont() || !initializeWindows())
 		return Common::kNoError;
 	setDebugger(new Console());
 
@@ -268,9 +244,9 @@ Common::Error MM2Engine::run() {
 
 	_sound = new Sound();
 	_sound->init();
-	Gfx::GFX::setPalette(_renderMode);
+	Gfx::setPalette(_renderMode);
 
-	_views = new Views::ScreenViews();
+	_views = new Views::Dialogs();
 	bool loadAtStartup = false;
 	if (ConfMan.hasKey("save_slot")) {
 		const int slot = ConfMan.getInt("save_slot");
@@ -281,9 +257,14 @@ Common::Error MM2Engine::run() {
 		}
 	}
 	if (loadAtStartup)
-		loadSpellMetadata();
-	addView(loadAtStartup ? "Play" : "Intro");
+		_spellData.load();
+	_views->openStartingView(loadAtStartup);
 	runGame();
+	if (_playSessionActive) {
+		_residentSeed = READ_LE_UINT16(&_playState.resident[0x4a14]);
+		_playSessionActive = false;
+		_activeDisplayPage = 0;
+	}
 
 	delete _views;
 	_views = nullptr;

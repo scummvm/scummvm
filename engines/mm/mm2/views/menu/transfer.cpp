@@ -21,7 +21,6 @@
 
 #include "common/file.h"
 #include "common/system.h"
-#include "mm/mm2/internal.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/transfer.h"
 
@@ -59,7 +58,7 @@ bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 
 	g_engine->getScreen()->clear(0);
-	drawFrame(frameColor);
+	g_engine->drawCharacterFrame(frameColor);
 	g_engine->fillPixelRectInclusive(8, 8, 0x137, 0x4f, 0);
 	g_engine->clearMenu2Cells(1, 11, 38, 22);
 	g_engine->drawText(10, 0, "(Transfer Characters)", color, 0, false);
@@ -81,7 +80,7 @@ void Transfer::stepAnimation() {
 	const byte blinkColor = textColor();
 	if (_state == kWalk) {
 		const uint i = _step % ARRAYSIZE(kWalkImageOrder);
-		const Formats::ImageFrame *frame = _xfer.find(kWalkImageOrder[i]);
+		const Gfx::ImageFrame *frame = _xfer.find(kWalkImageOrder[i]);
 		if (frame)
 			g_engine->drawImageFrame(*frame, _x, 8);
 		g_engine->updateScreen();
@@ -109,7 +108,7 @@ void Transfer::stepAnimation() {
 	}
 	if (_step == 0) {
 		_x -= 8;
-		const Formats::ImageFrame *frame = _xfer.find(3);
+		const Gfx::ImageFrame *frame = _xfer.find(3);
 		if (frame)
 			g_engine->drawImageFrame(*frame, _x, 8);
 	}
@@ -163,12 +162,7 @@ void Transfer::saveKey(int key) {
 		return;
 	Roster &roster = g_engine->roster();
 	if (key == 'Y') {
-		roster.resetParty();
-		Common::fill(roster._persistentState.begin() + kHirelingAvailabilityOffset,
-			roster._persistentState.begin() + kHirelingAvailabilityOffset + 24, 0);
-		Common::fill(roster._persistentState.begin() + kExploredMapOffset,
-			roster._persistentState.begin() + kExploredMapOffset + 0x780, 0);
-		roster._persistentState[kTownStateOffset] = 0;
+		roster.resetImportedParty();
 		roster.save(g_engine->rosterSaveName());
 	}
 	roster.load(g_engine->rosterSaveName());

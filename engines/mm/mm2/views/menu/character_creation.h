@@ -19,22 +19,21 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_MENU_CHARACTER_CREATION_H
 #define MM_MM2_VIEWS_MENU_CHARACTER_CREATION_H
 
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/views/menu/menu_view.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/views/menu/roster_menu.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-class CharacterCreation : public MenuView {
+class CharacterCreation : public RosterMenu {
 private:
 	enum State { kThrowing, kChoose, kExchange, kRace, kAlignment, kSex, kName };
 	enum AfterThrow { kShowRoll, kShowScreen };
-	Formats::ImageResource _throw;
+	Gfx::ImageResource _throw;
 	State _state = kChoose;
 	AfterThrow _afterThrow = kShowRoll;
 	uint _throwFrame = 0;
@@ -61,7 +60,7 @@ private:
 	void finishName(const Common::String &name);
 	void restoreStats();
 public:
-	CharacterCreation() : MenuView("CharacterCreation") {}
+	CharacterCreation() : RosterMenu("CharacterCreation") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override {}

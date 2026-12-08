@@ -20,7 +20,6 @@
  */
 
 #include "common/system.h"
-#include "mm/mm2/internal.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_menu.h"
@@ -88,7 +87,7 @@ void CharacterMenu::drawBooks() {
 	g_engine->drawText(0x13, 0x05, "MAGIC", color, false);
 	g_engine->drawText(0x10, 0x07, "Book Two", color, false);
 	g_engine->drawText(0x0a, 0x09, "Gates To Another World!", color, false);
-	const Formats::ImageFrame *frame = _book.find(_bookFrame);
+	const Gfx::ImageFrame *frame = _book.find(_bookFrame);
 	if (frame) {
 		g_engine->drawImageFrame(*frame, 0x08, 0x08);
 		g_engine->drawImageFrame(*frame, 0xd8, 0x08);

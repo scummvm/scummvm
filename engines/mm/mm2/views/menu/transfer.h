@@ -19,21 +19,20 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_MENU_TRANSFER_H
 #define MM_MM2_VIEWS_MENU_TRANSFER_H
 
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/views/menu/menu_view.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/views/menu/roster_menu.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-class Transfer : public MenuView {
+class Transfer : public RosterMenu {
 private:
 	enum State { kWalk, kBlink, kGrowBlink, kPath, kNotFound, kSaveRoster };
-	Formats::ImageResource _xfer;
+	Gfx::ImageResource _xfer;
 	State _state = kWalk;
 	uint _step = 0;
 	int _x = 0;
@@ -43,7 +42,7 @@ private:
 	void finishPath(const Common::String &typed);
 	void saveKey(int key);
 public:
-	Transfer() : MenuView("Transfer") {}
+	Transfer() : RosterMenu("Transfer") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override {}

@@ -19,6 +19,9 @@
  *
  */
 
+#include "common/algorithm.h"
+#include "common/util.h"
+#include "mm/mm2/gfx/text.h"
 #include "common/config-manager.h"
 #include "common/events.h"
 #include "common/file.h"
@@ -29,25 +32,15 @@
 #include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
-#include "mm/mm2/formats/event_script.h"
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/formats/monster_record.h"
-#include "mm/mm2/formats/sound_effect.h"
-#include "mm/mm2/formats/spellcasting.h"
-#include "mm/mm2/formats/text_input.h"
-#include "mm/mm2/formats/wrapped_text.h"
-#include "mm/mm2/formats/text_window.h"
-#include "mm/mm2/gfx/gfx.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/timing.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/views/dialogs.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
 #include "common/savefile.h"
-#include "mm/mm2/formats/resident_random.h"
-#include "mm/mm2/internal.h"
 
 namespace MM {
 namespace MM2 {
@@ -185,7 +178,7 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 	uint line = 0;
 	const uint screenWidth = g_system->getWidth();
 	const uint maxCharsPerLine = textX < screenWidth ?
-		MAX<uint>(1, (screenWidth - textX) / kTextCellWidth) : 0;
+		MAX<uint>(1, (screenWidth - textX) / Gfx::kTextCellWidth) : 0;
 
 	while (lineStart <= text.size()) {
 		uint lineEnd = lineStart;
@@ -196,34 +189,34 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 		do {
 			const uint segmentEnd = maxCharsPerLine == 0 ? segmentStart :
 				MIN<uint>(lineEnd, segmentStart + maxCharsPerLine);
-			const uint width = (segmentEnd - segmentStart) * kTextCellWidth;
+			const uint width = (segmentEnd - segmentStart) * Gfx::kTextCellWidth;
 			if (width) {
 				Graphics::ManagedSurface surface;
 				Graphics::ManagedSurface mask;
 				const bool transparent = background == 0xff && _renderMode != Common::kRenderCGA;
-				surface.create(width, kTextCellHeight, Graphics::PixelFormat::createFormatCLUT8());
+				surface.create(width, Gfx::kTextCellHeight, Graphics::PixelFormat::createFormatCLUT8());
 				surface.clear(background == 0xff ? 0 : background);
 				if (transparent) {
-					mask.create(width, kTextCellHeight, Graphics::PixelFormat::createFormatCLUT8());
+					mask.create(width, Gfx::kTextCellHeight, Graphics::PixelFormat::createFormatCLUT8());
 					mask.clear(0xff);
 				}
 
 				for (uint i = segmentStart; i < segmentEnd; ++i) {
 					const uint chr = (byte)text[i] & 0x7f;
-					for (uint y = 0; y < kTextCellHeight; ++y) {
-						const byte rowBits = _fontData[chr * kTextCellHeight + y];
-						byte *dst = (byte *)surface.getBasePtr((i - segmentStart) * kTextCellWidth, y);
-						for (uint x = 0; x < kTextCellWidth; ++x) {
+					for (uint y = 0; y < Gfx::kTextCellHeight; ++y) {
+						const byte rowBits = _resources.font()[chr * Gfx::kTextCellHeight + y];
+						byte *dst = (byte *)surface.getBasePtr((i - segmentStart) * Gfx::kTextCellWidth, y);
+						for (uint x = 0; x < Gfx::kTextCellWidth; ++x) {
 							if (rowBits & (1 << (7 - x))) {
 								dst[x] = color;
 								if (transparent)
-									*((byte *)mask.getBasePtr((i - segmentStart) * kTextCellWidth + x, y)) = 0;
+									*((byte *)mask.getBasePtr((i - segmentStart) * Gfx::kTextCellWidth + x, y)) = 0;
 							}
 						}
 					}
 				}
 
-				drawSurface(surface, textX, textY + line * kTextCellHeight,
+				drawSurface(surface, textX, textY + line * Gfx::kTextCellHeight,
 					transparent ? &mask : nullptr, updateScreen);
 			}
 
@@ -242,12 +235,12 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 
 void MM2Engine::drawText(uint col, uint row, const Common::String &text, byte color,
 		bool updateScreen) {
-	drawTextAt(col * kTextCellWidth, row * kTextCellHeight, text, color, updateScreen);
+	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, updateScreen);
 }
 
 void MM2Engine::drawText(uint col, uint row, const Common::String &text, byte color,
 		byte background, bool updateScreen) {
-	drawTextAt(col * kTextCellWidth, row * kTextCellHeight, text, color, background,
+	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, background,
 		updateScreen);
 }
 
@@ -260,20 +253,20 @@ void MM2Engine::drawCenteredText(uint row, const Common::String &text, byte colo
 void MM2Engine::drawCenteredTextOpaque(uint row, const Common::String &text, byte color) {
 	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
 	if (!text.empty())
-		fillPixelRectInclusive(col * kTextCellWidth, row * kTextCellHeight,
-			(col + text.size()) * kTextCellWidth - 1, (row + 1) * kTextCellHeight - 1, 0);
+		fillPixelRectInclusive(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight,
+			(col + text.size()) * Gfx::kTextCellWidth - 1, (row + 1) * Gfx::kTextCellHeight - 1, 0);
 	drawText(col, row, text, color, false);
 }
 
 bool MM2Engine::scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background) {
 	const byte color = background & (_renderMode == Common::kRenderCGA ? 3 : 15);
 	if (_activeDisplayPage != 0)
-		return Formats::scrollTextWindow((byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
+		return Gfx::scrollTextWindow((byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
 			_playDisplayPage.w, _playDisplayPage.h, left, top, right, bottom, color);
 	Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
 	if (!screen)
 		return false;
-	const bool ok = screen->format.bytesPerPixel == 1 && Formats::scrollTextWindow((byte *)screen->getPixels(),
+	const bool ok = screen->format.bytesPerPixel == 1 && Gfx::scrollTextWindow((byte *)screen->getPixels(),
 		screen->pitch, screen->w, screen->h, left, top, right, bottom, color);
 	g_engine->getScreen()->markAllDirty();
 	return ok;
@@ -281,10 +274,10 @@ bool MM2Engine::scrollPlayTextWindow(byte left, byte top, byte right, byte botto
 
 bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
 		byte column, byte row, byte alignment, byte color, byte background,
-		Formats::TextWindowState *result) {
-	class Window : public Formats::WrappedTextServices, public Formats::TextWindowServices {
+		Gfx::TextWindowState *result) {
+	class Window : public Gfx::WrappedTextServices, public Gfx::TextWindowServices {
 		MM2Engine &_engine;
-		Formats::TextWindowState _state;
+		Gfx::TextWindowState _state;
 		byte _color, _background;
 	public:
 		Window(MM2Engine &engine, byte left, byte top, byte right, byte bottom,
@@ -292,7 +285,7 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 				_state{left, top, right, bottom, column, row, true}, _color(color), _background(background) {}
 		byte cursorColumn() const override { return _state.column; }
 		byte cursorRow() const override { return _state.row; }
-		const Formats::TextWindowState &state() const { return _state; }
+		const Gfx::TextWindowState &state() const { return _state; }
 		bool setCursor(byte column, byte row) override {
 			_state.setCursor(column, row);
 			return true;
@@ -301,7 +294,7 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 			return _state.writeCharacter(character, *this);
 		}
 		bool drawCharacter(byte column, byte row, byte character) override {
-			_engine.drawText(_state.left + column, _state.top + row, glyphString(character), _color, _background, false);
+			_engine.drawText(_state.left + column, _state.top + row, Gfx::glyphString(character), _color, _background, false);
 			return true;
 		}
 		bool scrollWindow() override {
@@ -310,7 +303,7 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 	} window(*this, left, top, right, bottom, column, row, color, background);
 	if (!text || right < left || bottom < top)
 		return false;
-	if (!Formats::writeWrappedText(text, Common::String(text).size() + 1, right - left, alignment, window))
+	if (!Gfx::writeWrappedText(text, Common::String(text).size() + 1, right - left, alignment, window))
 		return false;
 	if (result)
 		*result = window.state();
@@ -341,7 +334,7 @@ void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte col
 	w.setTextColor(saved);
 }
 
-void MM2Engine::drawImageFrame(const Formats::ImageFrame &frame, int16 x, int16 y, bool masked,
+void MM2Engine::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked,
 		bool updateScreen) {
 	windows().clampPointToWindow(x, y);
 	x &= _renderMode == Common::kRenderCGA ? ~3 : ~7;

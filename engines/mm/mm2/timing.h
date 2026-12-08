@@ -18,17 +18,13 @@
 namespace MM {
 namespace MM2 {
 
-inline uint32 timerTicksToMicros(uint32 ticks) {
-	return uint32(((uint64)ticks * 1024 * 1000000 + 1193181) / 1193182);
-}
+constexpr uint32 kPitFrequency = 1193182;
 
-inline uint32 timerTicksToMillis(uint32 ticks) {
-	return uint32(((uint64)ticks * 1024 * 1000 + 1193181) / 1193182);
-}
+uint64 timerTicksToMicros(uint64 ticks);
+uint32 timerTicksToMillis(uint32 ticks);
+uint64 millisToTimerTicks(uint32 millis);
 
-inline uint16 speakerPitDivisor(uint16 frequency) {
-	return uint16(0x1234de / frequency);
-}
+uint16 speakerPitDivisor(uint16 frequency);
 
 } // namespace MM2
 } // namespace MM

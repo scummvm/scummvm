@@ -57,7 +57,7 @@ bool Intro::msgFocus(const Graphics::Views::FocusMessage &msg) {
 }
 
 void Intro::draw() {
-	const Formats::ImageFrame *frame = _logo.find(0);
+	const Gfx::ImageFrame *frame = _logo.find(0);
 	if (frame)
 		g_engine->drawSurface(frame->_surface, 0, 0x3c, nullptr, false);
 	if (_phase == kTitle) {
@@ -68,7 +68,7 @@ void Intro::draw() {
 
 void Intro::drawTitleStep(uint step, bool updateScreen) {
 	const uint imageIndex = kTitleDrawOrder[step];
-	const Formats::ImageFrame *frame = _master.find(imageIndex);
+	const Gfx::ImageFrame *frame = _master.find(imageIndex);
 	if (frame)
 		g_engine->drawSurface(frame->_surface, kTitleX[imageIndex], kTitleY[imageIndex],
 			imageIndex == 14 ? nullptr : &frame->_mask, updateScreen);
@@ -143,7 +143,7 @@ void Intro::finish() {
 	if (_phase == kTitle && g_engine->_sound)
 		g_engine->_sound->stop();
 	_phase = kDone;
-	g_engine->loadSpellMetadata();
+	g_engine->spellData().load();
 	replaceView("MainMenu");
 }
 

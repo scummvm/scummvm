@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/gfx/text.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "mm/mm2/gfx/windows.h"
@@ -488,33 +489,7 @@ void Windows::writeWrappedString(const char *text) {
 }
 
 void Windows::writePaddedDecimal(uint32 value, uint16 width, uint16 padCharacter) {
-	static const uint32 kThresholds[] = {
-		10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 0x540be400
-	};
-	static const uint32 kDivisors[] = {
-		1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 0x540be400
-	};
-	int16 minimumWidth = int16(width);
-	if (minimumWidth > 24)
-		minimumWidth = 24;
-	int digits = 1;
-	for (uint32 threshold : kThresholds)
-		if (threshold <= value)
-			++digits;
-	char buffer[25];
-	int index = minimumWidth - digits;
-	if (index < 1)
-		index = 0;
-	for (int i = 0; i < index; ++i)
-		buffer[i] = char(padCharacter);
-	do {
-		const uint32 divisor = kDivisors[digits - 1];
-		const uint32 quotient = value / divisor;
-		buffer[index++] = char(byte(quotient) + '0');
-		value -= divisor * quotient;
-	} while (--digits);
-	buffer[index] = 0;
-	writeWrappedString(buffer);
+	writeWrappedString(formatNativeDecimal(value, int16(width), char(padCharacter)).c_str());
 }
 
 void Windows::drawHorizontalBorder(byte left, byte right, byte row) {

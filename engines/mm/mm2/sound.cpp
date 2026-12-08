@@ -19,12 +19,14 @@
  *
  */
 
+#include "common/endian.h"
 #include "audio/softsynth/pcspk.h"
 #include "common/array.h"
 #include "common/file.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
+#include "mm/mm2/sound_effect.h"
 #include "mm/mm2/timing.h"
 
 namespace MM {
@@ -91,7 +93,7 @@ bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) 
 		const uint32 duration = timerTicksToMicros(ticks);
 		if (enabled) {
 			const uint16 divisor = speakerPitDivisor(frequency);
-			queueTone(1193182.0f / (divisor ? divisor : 0x10000), duration);
+			queueTone(float(kPitFrequency) / (divisor ? divisor : 0x10000), duration);
 		} else {
 			queueSilence(duration);
 		}
@@ -140,15 +142,33 @@ bool Sound::playTimerDriverMelody(const Common::Path &filename) {
 		const uint32 durationUs = timerTicksToMicros(READ_LE_UINT16(&data[durationOffset]) + 1);
 		const uint16 frequency = READ_LE_UINT16(&data[frequencyOffset]);
 		if (frequency) {
-			const uint16 divisor = uint16(0x1234de / frequency);
+			const uint16 divisor = speakerPitDivisor(frequency);
 			_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSquare,
-					1193182.0f / (divisor ? divisor : 0x10000), durationUs);
+					float(kPitFrequency) / (divisor ? divisor : 0x10000), durationUs);
 		} else {
 			_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, durationUs);
 		}
 	}
 
 	return true;
+}
+
+void MM2Engine::playGameSound(int16 effect) {
+	class Services : public SoundEffectServices {
+		MM2Engine &_engine;
+	public:
+		explicit Services(MM2Engine &engine) : _engine(engine) {}
+		void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) override {
+			if (!_engine._sound->playEffectToneAndWait(frequency, ticks, enabled))
+				error("MM2: Could not play a sound effect");
+		}
+		bool isKeyPending() override { return _engine.isPlayKeyPending(); }
+		byte getDisplayMode() override { return _engine._playState.resident[0x3ce]; }
+		void consumeKey() override { _engine.pollPlayKeyboard(); }
+	} services(*this);
+
+	if (!playSoundEffect(effect, _playState.resident[0x3d0], _playState.resident[0x3d1], services))
+		error("MM2: Invalid sound effect %d", effect);
 }
 
 } // namespace MM2

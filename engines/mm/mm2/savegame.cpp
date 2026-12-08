@@ -24,6 +24,7 @@
 #include "common/system.h"
 #include "engines/metaengine.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/dialogs.h"
 
 namespace MM {
 namespace MM2 {
@@ -34,27 +35,27 @@ static const uint kResidentSize = 0x10000;
 static const uint kPageWidth = 320, kPageHeight = 200, kPageSize = kPageWidth * kPageHeight;
 
 bool MM2Engine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return _playSessionActive && _playSavePoint && _pendingSaveState.empty();
+	return _playSessionActive && _views->_play.isWaitingForKey() && _pendingSaveState.empty();
 }
 
 bool MM2Engine::canLoadGameStateCurrently(Common::U32String *msg) {
-	return _views && (!_playSessionActive || _playSavePoint) && _pendingSaveState.empty();
+	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && _pendingSaveState.empty();
 }
 
 bool MM2Engine::startPendingMenuLoad() {
 	if (!_menuLoadInterrupt || Engine::shouldQuit())
 		return false;
 	_menuLoadInterrupt = false;
-	if (_spellMetadata.size() != 0xc0)
-		loadSpellMetadata();
+	if (!_spellData.isLoaded())
+		_spellData.load();
 	return true;
 }
 
 Common::Error MM2Engine::loadGameState(int slot) {
 	if (slot != getAutosaveSlot())
 		return Engine::loadGameState(slot);
-	if (_playSessionActive && _playResidentState.size() > 0x3cf)
-		debug(1, "MM2: Loading autosave from facing %c", _playResidentState[0x3cf]);
+	if (_playSessionActive && _playState.resident.size() > 0x3cf)
+		debug(1, "MM2: Loading autosave from facing %c", _playState.resident[0x3cf]);
 	Common::InSaveFile *file = g_system->getSavefileManager()->openForLoading(getSaveStateName(slot));
 	if (!file)
 		return Common::kReadingFailed;
@@ -69,12 +70,12 @@ Common::Error MM2Engine::loadGameState(int slot) {
 }
 
 Common::Error MM2Engine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
-	if (!stream || !canSaveGameStateCurrently() || _playResidentState.size() != kResidentSize)
+	if (!stream || !canSaveGameStateCurrently() || _playState.resident.size() != kResidentSize)
 		return Common::kWritingFailed;
 	stream->writeUint32BE(kSaveMagic);
 	stream->writeByte(kSaveVersion);
-	stream->writeByte(_playAnimationFrame);
-	if (stream->write(_playResidentState.data(), kResidentSize) != kResidentSize || stream->err())
+	stream->writeByte(_playState.animationFrame);
+	if (stream->write(_playState.resident.data(), kResidentSize) != kResidentSize || stream->err())
 		return Common::kWritingFailed;
 	Graphics::ManagedSurface *screen = g_engine->getScreen();
 	if (!screen || screen->w != kPageWidth || screen->h != kPageHeight || screen->format.bytesPerPixel != 1 ||
@@ -106,7 +107,7 @@ Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
 	const uint count = READ_LE_UINT16(state.data() + 0x426);
 	if (state[0x392] >= 60 || state[0x393] >= 16 || state[0x394] >= 16 || count == 0 || count > 8)
 		return Common::kReadingFailed;
-	const byte mapType = Formats::WorldData::getPlayMapType(state[0x392]);
+	const byte mapType = Maps::getPlayMapType(state[0x392]);
 	const bool outdoor = mapType == 3 || mapType == 4 || mapType == 6;
 	if (state[0x39c] != mapType || state[0x39d] != (outdoor ? 1 : 0))
 		return Common::kReadingFailed;

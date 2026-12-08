@@ -40,6 +40,7 @@ public:
 	void drawPlayPartyList();
 	void drawPlayIndoorSidePanel();
 	void drawPlayStatusBar();
+	void refreshStatus();
 	void drawPlayDateAndFacing();
 	void drawQuickReference();
 	void drawCenteredPlayMessage(const char *text);

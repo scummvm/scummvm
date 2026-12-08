@@ -19,17 +19,16 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_MENU_INN_H
 #define MM_MM2_VIEWS_MENU_INN_H
 
-#include "mm/mm2/views/menu/menu_view.h"
+#include "mm/mm2/views/menu/roster_menu.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-class Inn : public MenuView {
+class Inn : public RosterMenu {
 private:
 	enum State { kList, kExitPrompt, kDetail, kSpellBook };
 	State _state = kList;
@@ -54,8 +53,9 @@ private:
 	void stepExitCursor();
 	void cancelSelection();
 public:
-	Inn() : MenuView("Inn") {}
+	Inn() : RosterMenu("Inn") {}
 
+	bool selectParty(byte initialTown);
 	void setup(bool inGame, byte initialTown);
 	bool isFinished() const { return _finished; }
 	bool selectedParty() const { return _selectedParty; }

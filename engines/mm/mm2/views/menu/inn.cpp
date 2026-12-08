@@ -19,8 +19,10 @@
  *
  */
 
+#include "common/util.h"
+#include "mm/mm2/data/characters.h"
 #include "common/endian.h"
-#include "mm/mm2/internal.h"
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/inn.h"
@@ -61,7 +63,7 @@ bool Inn::isSelected(uint slot) const {
 bool Inn::removeSlot(uint slot) {
 	if (_inGame) {
 		Common::Array<byte> &state = g_engine->playResidentState();
-		return Formats::WorldData::removePartyRosterSlot(state.data(), state.size(), slot);
+		return Data::removePartyRosterSlot(state.data(), state.size(), slot);
 	}
 	Common::Array<uint> &party = g_engine->roster()._partySlots;
 	for (uint i = 0; i < party.size(); ++i) {
@@ -98,7 +100,7 @@ bool Inn::isVisible(uint slot) const {
 		return false;
 	if (roster.location(slot) != _town + 1)
 		return false;
-	if (slot >= 0x18 && !roster._persistentState[kHirelingAvailabilityOffset + slot - 0x18])
+	if (slot >= 0x18 && !roster.isHirelingAvailable(slot - 0x18))
 		return false;
 	return true;
 }
@@ -123,7 +125,7 @@ void Inn::drawRoster() {
 		if (isVisible(slot)) {
 			const uint offset = Roster::recordOffset(slot);
 			const byte classId = offset + 0x0f < roster._data.size() ? roster._data[offset + 0x0f] : 0;
-			const Common::String className = kMenu2Classes[MIN<uint>(classId, ARRAYSIZE(kMenu2Classes) - 1)];
+			const Common::String className = Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)];
 			line += roster.nameField(slot);
 			line += ' ';
 			line += className[0];
@@ -355,6 +357,17 @@ bool Inn::tick() {
 		if (_finished)
 			return true;
 	}
+}
+
+bool Inn::selectParty(byte initialTown) {
+	const Common::Array<byte> &resident = g_engine->playResidentState();
+	if (resident.size() < 0x428 || int16(READ_LE_UINT16(&resident[0x426])) > 8)
+		return false;
+	setup(true, initialTown);
+	addView();
+	while (!isFinished() && !g_engine->shouldQuit())
+		g_engine->sleepMillis(1);
+	return selectedParty();
 }
 
 } // namespace Views

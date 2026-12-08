@@ -19,17 +19,16 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_MENU_VIEW_CHARACTERS_H
 #define MM_MM2_VIEWS_MENU_VIEW_CHARACTERS_H
 
-#include "mm/mm2/views/menu/menu_view.h"
+#include "mm/mm2/views/menu/roster_menu.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-class ViewCharacters : public MenuView {
+class ViewCharacters : public RosterMenu {
 private:
 	enum State { kList, kDetail, kRename, kDelete };
 	State _state = kList;
@@ -43,7 +42,7 @@ private:
 	void finishRename(const Common::String &name);
 	void deleteKey(int key);
 public:
-	ViewCharacters() : MenuView("ViewCharacters") {}
+	ViewCharacters() : RosterMenu("ViewCharacters") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override {}

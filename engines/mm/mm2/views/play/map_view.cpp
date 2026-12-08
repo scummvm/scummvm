@@ -19,6 +19,9 @@
  *
  */
 
+#include "common/algorithm.h"
+#include "common/endian.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "common/config-manager.h"
 #include "common/events.h"
 #include "common/file.h"
@@ -30,36 +33,29 @@
 #include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
-#include "mm/mm2/formats/event_script.h"
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/formats/monster_record.h"
-#include "mm/mm2/formats/sound_effect.h"
-#include "mm/mm2/formats/spellcasting.h"
-#include "mm/mm2/formats/text_input.h"
-#include "mm/mm2/formats/wrapped_text.h"
-#include "mm/mm2/formats/text_window.h"
-#include "mm/mm2/gfx/gfx.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/map_sprites.h"
+#include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/timing.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/views/play/map_view.h"
 #include <functional>
-#include "mm/mm2/views/play/play_services.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
 bool MapView::loadIndoorResources(byte type) {
-	Formats::ImageResource &floor = _floor;
-	Formats::ImageResource &walls = _walls;
-	Formats::ImageResource &animation = _animation;
-	Formats::ImageResource &automap = _automap;
-	Formats::ImageResource &terrain = _terrain;
-	Formats::ImageResource (&outdoorImages)[3] = _outdoorImages;
-	const Formats::ImageFrame *&floorFrame = _floorFrame;
-	byte &mapType = g_engine->_playMapType;
+	Gfx::ImageResource &floor = _floor;
+	Gfx::ImageResource &walls = _walls;
+	Gfx::ImageResource &animation = _animation;
+	Gfx::ImageResource &automap = _automap;
+	Gfx::ImageResource &terrain = _terrain;
+	Gfx::ImageResource (&outdoorImages)[3] = _outdoorImages;
+	const Gfx::ImageFrame *&floorFrame = _floorFrame;
+	byte &mapType = g_engine->_playState.mapType;
 	const char *floorName = nullptr, *wallName = nullptr, *animationName = nullptr, *automapName = nullptr;
 	if (type == 3 || type == 4 || type == 6) {
 		if (!automap.loadFile(g_engine->getImageResourceName("outb")) || !floor.loadFile(g_engine->getImageResourceName("outf")) ||
@@ -68,7 +64,7 @@ bool MapView::loadIndoorResources(byte type) {
 				!outdoorImages[2].loadFile(g_engine->getImageResourceName("outdoor3"))) return false;
 		floorFrame = floor.find(0); mapType = type; return floorFrame != nullptr;
 	}
-	terrain.clear(); g_engine->_playResidentState[0x16da] = 0xff; WRITE_LE_UINT32(&g_engine->_playResidentState[0x37a], 0);
+	terrain.clear(); g_engine->_playState.resident[0x16da] = 0xff; WRITE_LE_UINT32(&g_engine->_playState.resident[0x37a], 0);
 	if (type == 0)
 		floorName = "townf", wallName = "town", animationName = "townt", automapName = "townb";
 	else if (type == 1)
@@ -85,35 +81,44 @@ bool MapView::loadIndoorResources(byte type) {
 	return floorFrame != nullptr;
 }
 bool MapView::loadOutdoorTerrain() {
-	Formats::ImageResource &terrain = _terrain;
-	byte kind = g_engine->_playResidentState[0x598a] & 15;
-	if (kind == g_engine->_playResidentState[0x16da]) return true;
+	Gfx::ImageResource &terrain = _terrain;
+	byte kind = g_engine->_playState.resident[0x598a] & 15;
+	if (kind == g_engine->_playState.resident[0x16da]) return true;
 	terrain.clear();
-	const byte map = g_engine->_playResidentState[0x392];
-	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playResidentState[0x16dc + map - 0x29];
+	const byte map = g_engine->_playState.resident[0x392];
+	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playState.resident[0x16dc + map - 0x29];
 	const char *name = kind == 9 ? "desert" : kind == 10 ? "ocean" : kind == 11 ? "swamp" : kind == 12 ? "tundra" : nullptr;
-	g_engine->_playResidentState[0x16da] = kind;
+	g_engine->_playState.resident[0x16da] = kind;
 	if (name && !terrain.loadFile(g_engine->getImageResourceName(name))) return false;
-	WRITE_LE_UINT32(&g_engine->_playResidentState[0x37a], name ? 1 : 0);
+	WRITE_LE_UINT32(&g_engine->_playState.resident[0x37a], name ? 1 : 0);
 	return true;
 }
-void MapView::drawFrame(const Formats::ImageResource &resource, int image, int x, int y) {
-	const Formats::ImageFrame *frame = resource.find(image);
+void MapView::drawFrame(const Gfx::ImageResource &resource, int image, int x, int y) {
+	const Gfx::ImageFrame *frame = resource.find(image);
 	if (!frame)
 		error("MM2: Missing first-person sprite %d", image);
 	g_engine->drawImageFrame(*frame, x, y);
 }
+void MapView::advanceSprites() {
+	byte &frame = g_engine->_playState.animationFrame;
+	for (const QueuedSprite &entry : _spriteQueue)
+		drawFrame(_animation, entry.image + frame, entry.x, entry.y);
+	if (++frame == 4)
+		frame = 1;
+	g_engine->updateScreen();
+}
+
 void MapView::drawAutomapPanel() {
-	Formats::ImageResource &automap = _automap;
+	Gfx::ImageResource &automap = _automap;
 	static const byte indoorImages[] = {
 		0,5,6,5,3,11,13,11,4,12,14,12,3,11,13,11,
 		1,15,17,15,7,19,22,19,9,21,25,21,7,19,22,19,
 		2,16,18,16,8,20,24,20,10,23,26,23,8,20,24,20,
 		1,15,17,15,7,19,22,19,9,21,25,21,7,19,22,19
 	};
-	const bool outdoor = g_engine->_playResidentState[0x39d] == 1;
-	const byte mapX = g_engine->_playResidentState[0x393], mapY = g_engine->_playResidentState[0x394];
-	const bool available = g_engine->_playResidentState[outdoor ? 0x3e0 : 0x3e1] != 0;
+	const bool outdoor = g_engine->_playState.resident[0x39d] == 1;
+	const byte mapX = g_engine->_playState.resident[0x393], mapY = g_engine->_playState.resident[0x394];
+	const bool available = g_engine->_playState.resident[outdoor ? 0x3e0 : 0x3e1] != 0;
 	g_engine->clearMenu2Cells(0x1c, 2, 0x26, 5);
 	for (uint row = 0; row < 5; ++row) {
 		for (uint column = 0; column < 5; ++column) {
@@ -127,7 +132,7 @@ void MapView::drawAutomapPanel() {
 					else if (x > 0xfc) offset = 0x5ed8;
 					if (y >= 0x10 && y <= 0x12) offset = 0x5bd6;
 					else if (y > 0xfc) offset = 0x5cd6;
-					tile = g_engine->_playResidentState[offset + (y & 15) * 16 + (x & 15)];
+					tile = g_engine->_playState.resident[offset + (y & 15) * 16 + (x & 15)];
 				}
 				image = outdoor ? tile & 0x1f : indoorImages[tile >> 2];
 			}
@@ -141,13 +146,13 @@ void MapView::drawAutomapPanel() {
 			if (mapY < 3) bottom = (int(mapY) - 2) * 11 + 0x47;
 			const int x = (2 - int(mapX)) * 16 + 0xe0;
 			Gfx::Windows &service = g_engine->windows();
-			service.setActiveWindowDrawColor(g_engine->_playResidentState[0x346]);
+			service.setActiveWindowDrawColor(g_engine->_playState.resident[0x346]);
 			for (int line = 0; line < 3; ++line)
 				service.drawVerticalLine(x + line, top, bottom);
 			service.setActiveWindowDrawColor(0);
 		}
 		int direction;
-		switch (g_engine->_playResidentState[0x3cf]) {
+		switch (g_engine->_playState.resident[0x3cf]) {
 		case 'N': direction = 0x20; break;
 		case 'S': direction = 0x21; break;
 		case 'E': direction = 0x22; break;
@@ -157,21 +162,21 @@ void MapView::drawAutomapPanel() {
 		drawFrame(automap, direction, 0x100, 0x27);
 	}
 	g_engine->drawText(0x1c, 1, !available ? "Protection" : outdoor ? " Eagle Eye" : "Wizard Eye",
-		g_engine->_playResidentState[0x346], false);
+		g_engine->_playState.resident[0x346], false);
 }
 void MapView::drawOutdoorPanel() {
 	Gfx::Windows &w = g_engine->windows();
 	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->_mainGraphicsWindow);
-	w.setTextColor(g_engine->_playResidentState[0x33e]);
+	w.setTextColor(g_engine->_playState.resident[0x33e]);
 	w.drawHorizontalBorder(0x1b, 0x27, 9);
-	w.setTextColor(g_engine->_playResidentState[0x346]);
+	w.setTextColor(g_engine->_playState.resident[0x346]);
 	w.setTextCursor(0x1c, 10);
 	w.writeWrappedString("Light     )");
 	w.setTextCursor(0x1c, 11);
 	w.writeWrappedString("Magic     %");
 	w.setTextCursor(0x1c, 12);
 	w.writeWrappedString("Forces    %");
-	const byte light = g_engine->_playResidentState[0x3d5], magic = g_engine->_playResidentState[0x3d6], forces = g_engine->_playResidentState[0x3d7];
+	const byte light = g_engine->_playState.resident[0x3d5], magic = g_engine->_playState.resident[0x3d6], forces = g_engine->_playState.resident[0x3d7];
 	w.setTextCursor(byte(0x24 - (light > 9) - (light > 99)), 10);
 	w.writeCharacter('(');
 	w.writePaddedNumber(light, 1, ' ');
@@ -179,32 +184,32 @@ void MapView::drawOutdoorPanel() {
 	w.writePaddedNumber(magic, 1, ' ');
 	w.setTextCursor(byte(0x25 - (forces > 9) - (forces > 99)), 12);
 	w.writePaddedNumber(forces, 1, ' ');
-	if (g_engine->_playResidentState[0x3d8]) {
+	if (g_engine->_playState.resident[0x3d8]) {
 		w.setTextCursor(0x1c, 13);
 		w.writeWrappedString("Levitate");
 	}
-	if (g_engine->_playResidentState[0x3d9]) {
+	if (g_engine->_playState.resident[0x3d9]) {
 		w.setTextCursor(0x1c, 14);
 		w.writeWrappedString("Walk/Water");
 	}
-	if (g_engine->_playResidentState[0x3da]) {
+	if (g_engine->_playState.resident[0x3da]) {
 		w.setTextCursor(0x1c, 15);
 		w.writeWrappedString("Guard Dog");
 	}
 	drawAutomapPanel();
-	if (g_engine->_playResidentState[0x3ce] != 1) {
+	if (g_engine->_playState.resident[0x3ce] != 1) {
 		g_engine->panels().drawPlayStatusBar();
-		g_engine->_playResidentState[0x3ce] = 1;
+		g_engine->_playState.resident[0x3ce] = 1;
 		w.setTextCursor(1, 0x11);
 		w.writeWrappedString("'O' Options");
 	}
 }
 bool MapView::drawOutdoorScene() {
-	Formats::ImageResource &sky = _sky;
-	Formats::ImageResource &terrain = _terrain;
-	Formats::ImageResource (&outdoorImages)[3] = _outdoorImages;
-	const Formats::ImageFrame *&floorFrame = _floorFrame;
-	byte *state = g_engine->_playResidentState.data();
+	Gfx::ImageResource &sky = _sky;
+	Gfx::ImageResource &terrain = _terrain;
+	Gfx::ImageResource (&outdoorImages)[3] = _outdoorImages;
+	const Gfx::ImageFrame *&floorFrame = _floorFrame;
+	byte *state = g_engine->_playState.resident.data();
 	const byte facingMask = state[0x59c6];
 	const byte leftMask = facingMask == 0xc0 ? 3 : byte(facingMask << 2);
 	const byte rightMask = facingMask == 3 ? 0xc0 : byte(facingMask >> 2);
@@ -222,7 +227,7 @@ bool MapView::drawOutdoorScene() {
 	if (!floorFrame) return false;
 	g_engine->drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
 	if (int16(READ_LE_UINT16(state + 0x3cc)) < 0x80) {
-		const Formats::ImageFrame *skyFrame = sky.find(0);
+		const Gfx::ImageFrame *skyFrame = sky.find(0);
 		if (!skyFrame) return false;
 		g_engine->drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
 	} else {
@@ -281,67 +286,67 @@ bool MapView::drawOutdoorScene() {
 	return true;
 }
 void MapView::redrawView() {
-	Formats::ImageResource &sky = _sky;
-	Formats::ImageResource &walls = _walls;
-	Formats::ImageResource &animation = _animation;
-	const Formats::ImageFrame *&floorFrame = _floorFrame;
-	byte &mapType = g_engine->_playMapType;
-	const byte *&mapAttributes = g_engine->_playMapAttributes;
+	Gfx::ImageResource &sky = _sky;
+	Gfx::ImageResource &walls = _walls;
+	Gfx::ImageResource &animation = _animation;
+	const Gfx::ImageFrame *&floorFrame = _floorFrame;
+	byte &mapType = g_engine->_playState.mapType;
+	const byte *&mapAttributes = g_engine->_playState.mapAttributes;
 	Common::Array<QueuedSprite> &queue = _spriteQueue;
 	g_engine->setActiveDisplayPage(1);
 	queue.clear();
-	g_engine->_playX = g_engine->_playResidentState[0x393];
-	g_engine->_playY = g_engine->_playResidentState[0x394];
-	g_engine->_playFacing = g_engine->_playResidentState[0x3cf];
-	Formats::MapBoundaryResult boundary;
-	if (Formats::WorldData::refreshResidentBoundary(g_engine->_playResidentState.data(),
-			g_engine->_playResidentState.size(), boundary) != Formats::kMapRefreshed)
+	g_engine->_playState.x = g_engine->_playState.resident[0x393];
+	g_engine->_playState.y = g_engine->_playState.resident[0x394];
+	g_engine->_playState.facing = g_engine->_playState.resident[0x3cf];
+	Maps::MapBoundaryResult boundary;
+	if (Maps::refreshResidentBoundary(g_engine->_playState.resident.data(),
+			g_engine->_playState.resident.size(), boundary) != Maps::kMapRefreshed)
 		error("MM2: Map transition or invalid map position is not implemented");
 	for (uint path = 0; path < 3; ++path)
-		Common::copy(g_engine->_playResidentState.begin() + 0x59ca + path * 4,
-			g_engine->_playResidentState.begin() + 0x59ce + path * 4, g_engine->_playLookahead[path]);
-	g_engine->_playEventTile = g_engine->_playResidentState[0x59c8];
-	if (!Formats::WorldData::storeResidentLookahead(g_engine->_playResidentState.data(), g_engine->_playResidentState.size(),
-			g_engine->_playFacing, g_engine->_playLookahead, g_engine->_playEventTile))
+		Common::copy(g_engine->_playState.resident.begin() + 0x59ca + path * 4,
+			g_engine->_playState.resident.begin() + 0x59ce + path * 4, g_engine->_playState.lookahead[path]);
+	g_engine->_playState.eventTile = g_engine->_playState.resident[0x59c8];
+	if (!Maps::storeResidentLookahead(g_engine->_playState.resident.data(), g_engine->_playState.resident.size(),
+			g_engine->_playState.facing, g_engine->_playState.lookahead, g_engine->_playState.eventTile))
 		error("MM2: Could not update resident lookahead state");
 	int16 cartographers;
-	if (!Formats::WorldData::countPartySecondarySkill(g_engine->_playResidentState.data(),
-			g_engine->_playResidentState.size(), 3, cartographers))
+	if (!Data::countPartySecondarySkill(g_engine->_playState.resident.data(),
+			g_engine->_playState.resident.size(), 3, cartographers))
 		error("MM2: Could not check the party's cartography skill");
 	if (cartographers) {
-		if (g_engine->_playX > 16)
-			error("MM2: Automap column %u is not implemented", g_engine->_playX);
-		const uint16 offset = uint16(0x968c + g_engine->_playResidentState[0x392] * 0x20 + g_engine->_playY * 2);
-		const uint16 visited = g_engine->_playResidentState[offset] |
-			(uint16(g_engine->_playResidentState[uint16(offset + 1)]) << 8);
-		const uint16 updated = visited | READ_LE_UINT16(&g_engine->_playResidentState[0x1760 + g_engine->_playX * 2]);
-		g_engine->_playResidentState[offset] = byte(updated);
-		g_engine->_playResidentState[uint16(offset + 1)] = byte(updated >> 8);
+		if (g_engine->_playState.x > 16)
+			error("MM2: Automap column %u is not implemented", g_engine->_playState.x);
+		const uint16 offset = uint16(0x968c + g_engine->_playState.resident[0x392] * 0x20 + g_engine->_playState.y * 2);
+		const uint16 visited = g_engine->_playState.resident[offset] |
+			(uint16(g_engine->_playState.resident[uint16(offset + 1)]) << 8);
+		const uint16 updated = visited | READ_LE_UINT16(&g_engine->_playState.resident[0x1760 + g_engine->_playState.x * 2]);
+		g_engine->_playState.resident[offset] = byte(updated);
+		g_engine->_playState.resident[uint16(offset + 1)] = byte(updated >> 8);
 	}
-	const bool dark = !g_engine->_playResidentState[0x3d5] &&
-		(g_engine->_playResidentState[0x59a0] >= 0x80 || (g_engine->_playEventTile & 0x20));
-	g_engine->_playResidentState[0x39e] = dark ? 1 : 0;
+	const bool dark = !g_engine->_playState.resident[0x3d5] &&
+		(g_engine->_playState.resident[0x59a0] >= 0x80 || (g_engine->_playState.eventTile & 0x20));
+	g_engine->_playState.resident[0x39e] = dark ? 1 : 0;
 	if (dark) {
 		g_engine->clearMenu2Cells(1, 1, 26, 15);
 		g_engine->windows().setTextCursor(10, 8);
 		g_engine->windows().writeWrappedString("Darkness");
-		WRITE_LE_UINT16(&g_engine->_playResidentState[0x3a0], 0xffff);
+		WRITE_LE_UINT16(&g_engine->_playState.resident[0x3a0], 0xffff);
 		return;
 	}
-	if (g_engine->_playResidentState[0x39d]) {
+	if (g_engine->_playState.resident[0x39d]) {
 		if (!drawOutdoorScene()) error("MM2: Could not draw outdoor scene");
 		return;
 	}
-	if (!Formats::WorldData::calculateVisibleSprites(g_engine->_playFacing, g_engine->_playLookahead, g_engine->_playVisibleSprites))
+	if (!Gfx::calculateVisibleSprites(g_engine->_playState.facing, g_engine->_playState.lookahead, g_engine->_playState.visibleSprites))
 		error("MM2: Invalid facing for visible sprites");
-	const byte roofBits = mapAttributes[0x20 + g_engine->_playY * 2 + (g_engine->_playX > 7)];
-	const uint ceilingIndex = (roofBits & (1 << (g_engine->_playX & 7))) != 0;
-	const Formats::ImageFrame *skyFrame = sky.find(ceilingIndex);
+	const byte roofBits = mapAttributes[0x20 + g_engine->_playState.y * 2 + (g_engine->_playState.x > 7)];
+	const uint ceilingIndex = (roofBits & (1 << (g_engine->_playState.x & 7))) != 0;
+	const Gfx::ImageFrame *skyFrame = sky.find(ceilingIndex);
 	if (!floorFrame || !skyFrame)
 		error("MM2: Missing play view background frame");
 	g_engine->drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
 	g_engine->drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
-	if (int16(READ_LE_UINT16(&g_engine->_playResidentState[0x3cc])) > 0x7f && ceilingIndex == 0)
+	if (int16(READ_LE_UINT16(&g_engine->_playState.resident[0x3cc])) > 0x7f && ceilingIndex == 0)
 		drawDirection();
 	static const int centerX[] = {32, 64, 88, 104}, centerY[] = {22, 40, 54, 62};
 	static const int leftX[] = {8, 32, 64, 88}, leftY[] = {8, 22, 40, 54};
@@ -399,11 +404,11 @@ void MapView::redrawView() {
 	static const byte rightInner[] = {1, 2, 3, 4}, rightOuter[] = {9, 10, 11, 12};
 	for (int depth = 3; depth >= 0; --depth) {
 		const byte code = depth + 1;
-		drawWall(g_engine->_playVisibleSprites[leftInner[depth]], code, -1);
-		drawWall(g_engine->_playVisibleSprites[leftOuter[depth]], code | 0x80, -1);
-		drawWall(g_engine->_playVisibleSprites[rightInner[depth]], code, 1);
-		drawWall(g_engine->_playVisibleSprites[rightOuter[depth]], code | 0x80, 1);
-		drawWall(g_engine->_playVisibleSprites[5 + depth], code, 0);
+		drawWall(g_engine->_playState.visibleSprites[leftInner[depth]], code, -1);
+		drawWall(g_engine->_playState.visibleSprites[leftOuter[depth]], code | 0x80, -1);
+		drawWall(g_engine->_playState.visibleSprites[rightInner[depth]], code, 1);
+		drawWall(g_engine->_playState.visibleSprites[rightOuter[depth]], code | 0x80, 1);
+		drawWall(g_engine->_playState.visibleSprites[5 + depth], code, 0);
 	}
 	for (const QueuedSprite &entry : queue)
 		drawFrame(animation, entry.image, entry.x, entry.y);
@@ -411,7 +416,7 @@ void MapView::redrawView() {
 void MapView::drawDirection() {
 	static const byte xPoints[] = {3,9,13,13,2,4,9,12,2,4,9,13,3,5,7,10};
 	static const byte yPoints[] = {30,53,11,12,23,54,56,20,55,22,50,10,37,18,25,45};
-	const byte *state = g_engine->_playResidentState.data();
+	const byte *state = g_engine->_playState.resident.data();
 	g_engine->fillPixelRectInclusive(8, 8, 0xd7, 0x43, 0);
 	int base = state[0x3cf] == 'N' ? 0 : state[0x3cf] == 'W' ? 4 : state[0x3cf] == 'S' ? 8 : 12;
 	byte color = state[0x341];
@@ -424,7 +429,7 @@ void MapView::drawDirection() {
 	}
 }
 bool MapView::drawTerrainImage(byte image, byte frame) {
-	Formats::MonsterAnimationResource &scriptMonster = g_engine->_playScriptMonster;
+	Gfx::MonsterAnimationResource &scriptMonster = g_engine->_playScriptMonster;
 	ScriptServices &scriptServices = *g_engine->_scriptServices;
 	scriptServices.resetViewport();
 	if (!g_engine->prepareMonsterAnimation(image))
@@ -437,9 +442,9 @@ bool MapView::drawTerrainImage(byte image, byte frame) {
 	return true;
 }
 bool MapView::reloadResources() {
-	if (!loadIndoorResources(g_engine->_playResidentState[0x39c]))
+	if (!loadIndoorResources(g_engine->_playState.resident[0x39c]))
 		return false;
-	return g_engine->_playResidentState[0x39d] != 1 || loadOutdoorTerrain();
+	return g_engine->_playState.resident[0x39d] != 1 || loadOutdoorTerrain();
 }
 } // namespace Views
 } // namespace MM2

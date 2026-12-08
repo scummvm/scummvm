@@ -1,0 +1,143 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play.h"
+#include "mm/mm2/metaengine.h"
+#include "mm/mm2/mm2.h"
+
+namespace MM {
+namespace MM2 {
+namespace Views {
+
+bool Play::takeEvent(Common::Event &event) {
+	if (_input.empty())
+		return false;
+	event = _input.pop();
+	return true;
+}
+
+void Play::inputReady() {
+	if (!_stepping && _phase == kWaitForKey)
+		tick();
+}
+
+uint16 Play::pollCommand(bool firstPoll) {
+	MM2Engine &engine = *g_engine;
+	if (engine._playState.resident[0x39d]) {
+		engine.handleAutoSave();
+		return engine.pollPlayKeyboard(false);
+	}
+
+	const uint32 now = uint32(engine.timerTicks());
+	if (firstPoll) {
+		_nextPollTick = now;
+		_pollsLeft = 0;
+	}
+	if (int32(now - _nextPollTick) < 0)
+		return 0;
+	const uint32 pollTicks = 5, framePolls = 2 * 8 + 1;
+	// Do not replay idle animation for time spent in the global menu or suspended.
+	if (now - _nextPollTick >= framePolls * pollTicks)
+		_nextPollTick = now;
+	while (int32(now - _nextPollTick) >= 0) {
+		if (!_pollsLeft) {
+			engine.setActiveDisplayPage(0);
+			engine.handleAutoSave();
+			_mapView.advanceSprites();
+			_pollsLeft = framePolls;
+		}
+		_nextPollTick += pollTicks;
+		--_pollsLeft;
+		// A newly delivered event can only satisfy the current poll, not a past one.
+		if (int32(now - _nextPollTick) < 0)
+			return engine.pollPlayKeyboard(false);
+	}
+	return 0;
+}
+
+bool Play::advance() {
+	MM2Engine &engine = *g_engine;
+	if (_phase == kStartSession) {
+		engine.startPlaySession();
+		_phase = kBeginTurn;
+	}
+	RuntimeServices &services = *engine._playServices;
+	Common::Array<byte> &resident = engine._playState.resident;
+	while (!engine.shouldQuit()) {
+		const bool resume = !engine._pendingSaveState.empty();
+		if (resume) {
+			_phase = kBeginTurn;
+			_input.clear();
+			if (!engine.restorePendingSave())
+				error("MM2: Could not restore saved game resources");
+		}
+		bool noInputTurn = false;
+		if (_phase != kFinishTurn) {
+			const bool firstPoll = _phase == kBeginTurn;
+			if (firstPoll) {
+				bool needsInput;
+				if (!Game::beginPlayTurn(resident.data(), resident.size(),
+						services, services, resume, needsInput))
+					return false;
+				if (needsInput)
+					_phase = kWaitForKey;
+			}
+			uint16 key = 0;
+			if (_phase == kWaitForKey) {
+				key = pollCommand(firstPoll);
+				if (!key || !engine._pendingSaveState.empty())
+					return true;
+			}
+			_phase = kFinishTurn;
+			if (!Game::runPlayCommand(resident.data(), resident.size(), services, services, key))
+				return false;
+			// A command dialog returns focus here after its final key, not after opening.
+			if (engine.shouldQuit() || engine.focusedView() != this)
+				return true;
+			noInputTurn = !key;
+		}
+		if (!Game::finishPlayTurn(resident.data(), resident.size(), services))
+			return false;
+		_phase = kBeginTurn;
+		if (noInputTurn)
+			return true;
+	}
+	return true;
+}
+
+bool Play::tick() {
+	// Legacy combat and script dialogs pump Views while their command is on the stack.
+	if (_stepping)
+		return false;
+	_stepping = true;
+	const bool ok = advance();
+	_stepping = false;
+	if (!ok && !g_engine->shouldQuit()) {
+		const char *missing = g_engine->_playServices->missing;
+		error("MM2: %s is not implemented", missing ? missing : "play loop operation");
+	}
+	return true;
+}
+
+} // namespace Views
+} // namespace MM2
+} // namespace MM

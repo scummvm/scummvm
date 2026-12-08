@@ -25,7 +25,7 @@
 
 #include "common/array.h"
 #include "graphics/views/view.h"
-#include "mm/mm2/formats/images.h"
+#include "mm/mm2/gfx/images.h"
 
 namespace MM {
 namespace MM2 {
@@ -33,7 +33,7 @@ namespace Views {
 
 class MainMenu : public Graphics::Views::UIElement {
 private:
-	Formats::ImageResource _globe;
+	Gfx::ImageResource _globe;
 	bool _hasGlobe = false;
 	uint _globeFrame = 0;
 	uint32 _deadline = 0;
@@ -62,7 +62,7 @@ public:
 
 class CopyDisk : public Graphics::Views::UIElement {
 private:
-	Formats::ImageResource _disk;
+	Gfx::ImageResource _disk;
 	uint _x = 0;
 	uint32 _deadline = 0;
 	Common::Array<int> _queuedActions;

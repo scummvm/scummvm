@@ -25,7 +25,7 @@
 
 #include "common/keyboard.h"
 #include "graphics/views/view.h"
-#include "mm/mm2/formats/images.h"
+#include "mm/mm2/gfx/images.h"
 
 namespace MM {
 namespace MM2 {
@@ -34,8 +34,8 @@ namespace Views {
 class Intro : public Graphics::Views::UIElement {
 private:
 	enum Phase { kLogo, kTitle, kDone };
-	Formats::ImageResource _logo;
-	Formats::ImageResource _master;
+	Gfx::ImageResource _logo;
+	Gfx::ImageResource _master;
 	bool _hasMaster = false;
 	Phase _phase = kLogo;
 	bool _skip = false;

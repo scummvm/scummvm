@@ -27,15 +27,21 @@
 #include "common/events.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
-#include "common/queue.h"
 #include "common/ptr.h"
 #include "graphics/managed_surface.h"
 #include "graphics/views/view.h"
 #include "mm/mm.h"
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/formats/monster_record.h"
-#include "mm/mm2/formats/world.h"
-#include "mm/mm2/roster.h"
+#include "mm/mm2/game/command_dispatch.h"
+#include "mm/mm2/game/turn.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text_window.h"
+#include "mm/mm2/maps/events.h"
+#include "mm/mm2/maps/map_data.h"
+#include "mm/mm2/maps/navigation.h"
+#include "mm/mm2/data/roster.h"
+#include "mm/mm2/data/play_state.h"
+#include "mm/mm2/data/spell_data.h"
+#include "mm/mm2/gfx/resources.h"
 #include "mm/mm2/gfx/display_driver.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/metaengine.h"
@@ -44,15 +50,21 @@ namespace MM {
 namespace MM2 {
 
 class Sound;
-namespace Formats {
+namespace Gfx {
 class ImageResource;
 struct TextWindowState;
 }
 
 namespace Views {
+class Combat;
+class Encounter;
+class Search;
+class PlayInput;
+class CommandDialog;
+class Play;
 class MapView;
 class PlayPanels;
-struct ScreenViews;
+struct Dialogs;
 }
 
 class RuntimeServices;
@@ -60,42 +72,34 @@ class ScriptServices;
 class MonsterAnimationServices;
 
 class MM2Engine : public MMEngine, public Graphics::Views::Events {
-	friend class Views::ScreenViews;
+	friend class Views::Combat;
+	friend class Views::Encounter;
+	friend class Views::Search;
+	friend class Views::PlayInput;
+	friend class Views::CommandDialog;
+	friend class Views::Play;
 	friend class RuntimeServices;
 	friend class ScriptServices;
 	friend class MonsterAnimationServices;
 	friend class Views::MapView;
 	friend class Views::PlayPanels;
 private:
-	Views::ScreenViews *_views = nullptr;
-	Common::Queue<Common::Event> _engineEvents;
+	Views::Dialogs *_views = nullptr;
 
 	Common::RenderMode _renderMode = Common::kRenderEGA;
-	Common::Array<byte> _fontData;
-	Common::Array<byte> _spellMetadata;
+	Gfx::Resources _resources;
+	SpellData _spellData;
 	Roster _roster;
 	ItemNames _itemNames;
-	Formats::WorldData _worldData;
-	Common::Array<byte> _playResidentState;
+	Maps::MapData _mapData;
+	PlayState _playState;
 	uint16 _residentSeed = 0x1739;
-	byte _playMap = 0;
-	byte _playX = 0;
-	byte _playY = 0;
-	byte _playFacing = 'N';
-	byte _playVisualLayer[256] = {};
-	byte _playCollisionLayer[256] = {};
-	byte _playAdjacentLayers[4][256] = {};
-	byte _playLookahead[3][4] = {};
-	byte _playVisibleSprites[20] = {};
-	byte _playEventTile = 0;
-	Formats::PlayEventBlocks _playEventBlocks{_worldData};
-	byte _playAnimationFrame = 1;
+	Maps::PlayEventBlocks _playEventBlocks{_mapData};
 	Graphics::ManagedSurface _playDisplayPage;
 	byte _activeDisplayPage = 0;
 	Common::Array<Common::Event> _playBufferedEvents;
 	bool _peekingInput = false;
 	bool _playSessionActive = false;
-	bool _playSavePoint = false;
 	bool _menuLoadInterrupt = false;
 	Common::Array<byte> _pendingSaveState;
 	Common::Array<byte> _pendingSavePages;
@@ -109,30 +113,25 @@ private:
 	bool _menuCtrlDown = false;
 
 	void initRenderMode();
-	bool loadFont();
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 	void waitTimerTicks(uint16 ticks);
+	uint64 timerTicks() const;
 	int waitMenuKey(bool allowEnter = true);
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
 		int16 bottom);
-	void swapDisplayPages(int16 first, int16 second);
 	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
 		uint col);
 	void drawMenu2SpellGrid(const byte *record);
 	void showMenu2SpellGrid(const byte *record, bool inPlay);
-	bool runInnBlocking(byte initialTown);
-	bool loadPlayMapLayers();
-	uint16 pollPlayKeyboard();
+	uint16 pollPlayKeyboard(bool pump = true);
 	uint16 waitPlayKeyboard(uint16 count);
 	uint16 getKeyInRangeOrEscape(byte first, byte last);
 	bool isPlayKeyPending();
-	void playPlaySoundEffect(int16 effect);
-	byte _playMapType = 0;
-	const byte *_playMapAttributes = nullptr;
-	Formats::MonsterAnimationResource _playScriptMonster;
+	void playGameSound(int16 effect);
+	Gfx::MonsterAnimationResource _playScriptMonster;
 	Common::Array<byte> _encounterMonsters;
 	byte _encounterDisplayMode = 0;
 	Common::ScopedPtr<RuntimeServices> _playServices;
@@ -148,27 +147,21 @@ private:
 	Common::ScopedPtr<ScriptServices> _scriptServices;
 	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
 
-	bool beginEncounter();
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
-	bool startCombatRound();
 	bool animateMonsterInput(uint16 &key);
 	void freeMonsterFrames();
 	bool prepareMonsterAnimation(byte image);
-	bool finishEncounter();
 	bool animatePlayInput(uint16 &key);
-	bool processMapTransition(Formats::MapTransitionAction action, uint16 argument, uint32 &result);
-	bool processBoundaryTransition(const Formats::MapBoundaryResult &boundary);
+	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
 	void refreshPlayBoundary();
 	bool syncControlRoster();
 	bool selectInnParty(byte mode);
 	bool showPartyLost();
 	bool redrawPartyLost();
 	bool advanceRest(int16 ticks);
-	void refreshStatus();
-	bool processPlaySearch();
-	bool processPlayLoopAction(Formats::PlayLoopAction action, uint16 argument, uint16 &result);
-	bool processPlayCommand(Formats::PlayCommandAction action, uint16 argument);
+	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
 	bool resumeControlDeath();
+	void startPlaySession();
 	bool restorePendingSave();
 
 protected:
@@ -190,11 +183,7 @@ public:
 	}
 	bool startPendingMenuLoad();
 
-	void queueEngineEvent(const Common::Event &event) {
-		_engineEvents.push(event);
-	}
-
-	bool pollEngineEvent(Common::Event &event);
+	bool pollEngineEvent(Common::Event &event, bool pump = true);
 	void noteInputConsumed(const Common::Event &event);
 	Common::RenderMode renderMode() const { return _renderMode; }
 	Common::Path getImageResourceName(const char *name) const;
@@ -211,7 +200,7 @@ public:
 	void drawCenteredText(uint row, const Common::String &text, byte color,
 		bool updateScreen = true);
 	void drawCenteredTextOpaque(uint row, const Common::String &text, byte color);
-	void drawImageFrame(const Formats::ImageFrame &frame, int16 x, int16 y, bool masked = true,
+	void drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked = true,
 		bool updateScreen = false);
 	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void mixResidentSeedWithClock();
@@ -223,7 +212,7 @@ public:
 		bool updateScreen = true);
 	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
 		byte column, byte row, byte alignment, byte color, byte background,
-		Formats::TextWindowState *result = nullptr);
+		Gfx::TextWindowState *result = nullptr);
 	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
 	void drawMenu2RosterList(uint bank, uint filter);
@@ -231,8 +220,9 @@ public:
 	Roster &roster() { return _roster; }
 	Views::MapView &mapView();
 	Views::PlayPanels &panels();
-	Common::Array<byte> &playResidentState() { return _playResidentState; }
-	void setTownEntry(uint town);
+	void swapDisplayPages(int16 first, int16 second);
+	Common::Array<byte> &playResidentState() { return _playState.resident; }
+	void setTownEntry(uint town) { _playState.setTownEntry(town); }
 	void openSpellBook(const byte *record);
 	void closeSpellBook(bool inPlay);
 	uint16 residentSeed() const { return _residentSeed; }
@@ -243,11 +233,10 @@ public:
 
 	void pumpViewEvents();
 
-	void loadSpellMetadata();
+	SpellData &spellData() { return _spellData; }
 
 
 	void applyResidentTable(const char *name);
-	void showPlayEntry();
 	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
 	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);

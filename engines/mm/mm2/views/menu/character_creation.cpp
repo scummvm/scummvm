@@ -19,9 +19,11 @@
  *
  */
 
+#include "common/algorithm.h"
+#include "mm/mm2/data/characters.h"
 #include "common/system.h"
-#include "mm/mm2/formats/resident_random.h"
-#include "mm/mm2/internal.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/utils/random.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_creation.h"
@@ -69,7 +71,7 @@ void CharacterCreation::checkEligibility(const byte stats[7], byte eligible[8]) 
 }
 
 void CharacterCreation::rollAttributes() {
-	Formats::ResidentRandom rng(g_engine->residentSeed());
+	ResidentRandom rng(g_engine->residentSeed());
 	Common::fill(_stats, _stats + 7, 0);
 	for (uint pass = 0; pass < 3; ++pass) {
 		for (uint stat = 0; stat < 7; ++stat) {
@@ -89,7 +91,7 @@ void CharacterCreation::drawOptions() {
 	for (uint i = 0; i < 7; ++i)
 		g_engine->drawText(2, 12 + i, kMenu2StatLabels[i], color, false);
 	for (uint i = 0; i < 8; ++i)
-		g_engine->drawText(0x1b, 12 + i, Common::String::format("- %s", kMenu2Classes[i]), color, false);
+		g_engine->drawText(0x1b, 12 + i, Common::String::format("- %s", Data::kClassNames[i]), color, false);
 	g_engine->drawText(2, 20, "Select Class  (1-8)", color, false);
 	g_engine->drawText(2, 21, "Exchange Stat (A-G)  (ENT) to Reroll", color, true);
 }
@@ -139,7 +141,7 @@ void CharacterCreation::stepThrow() {
 	const Common::Rect visibleRect(8, 8, 0x138, 0x4f);
 	while (_throwFrame < 11 && !_throw.empty()) {
 		const uint imageIndex = _throwFrame++;
-		const Formats::ImageFrame *frame = _throw.find(imageIndex);
+		const Gfx::ImageFrame *frame = _throw.find(imageIndex);
 		if (!frame)
 			continue;
 		const bool leftSide = imageIndex < 5;
@@ -189,9 +191,9 @@ void CharacterCreation::choose(int key) {
 	Common::copy(_stats, _stats + 7, _originalStats);
 	g_engine->clearMenu2Cells(0x18, 0x0c, 0x26, 0x14);
 	g_engine->clearMenu2Cells(2, 0x15, 0x26, 0x15);
-	g_engine->drawText(0x17, 0x0c, Common::String::format("Class= %s", kMenu2Classes[_classId]), color, false);
-	for (uint i = 0; i < ARRAYSIZE(kMenu2Races); ++i)
-		g_engine->drawText(0x19, 0x0e + i, Common::String::format("%u) %s", i + 1, kMenu2Races[i]), color, false);
+	g_engine->drawText(0x17, 0x0c, Common::String::format("Class= %s", Data::kClassNames[_classId]), color, false);
+	for (uint i = 0; i < ARRAYSIZE(Data::kRaceNames); ++i)
+		g_engine->drawText(0x19, 0x0e + i, Common::String::format("%u) %s", i + 1, Data::kRaceNames[i]), color, false);
 	g_engine->drawText(9, 20, "Race (1-5)   ", color, true);
 	_state = kRace;
 }
@@ -204,13 +206,13 @@ void CharacterCreation::chooseRace(int key) {
 		return;
 	}
 	_race = key - '1';
-	g_engine->drawText(0x17, 0x0d, Common::String::format(" Race= %s", kMenu2Races[_race]), color, false);
+	g_engine->drawText(0x17, 0x0d, Common::String::format(" Race= %s", Data::kRaceNames[_race]), color, false);
 	for (uint i = 0; i < 7; ++i)
 		_stats[i] += kMenu2RaceStatAdjustments[_race][i];
 	drawRolled(false);
 	g_engine->clearMenu2Cells(0x19, 0x0e, 0x26, 0x13);
-	for (uint i = 0; i < ARRAYSIZE(kMenu2Alignments); ++i)
-		g_engine->drawText(0x19, 0x0f + i, Common::String::format("%u) %s", i + 1, kMenu2Alignments[i]), color, false);
+	for (uint i = 0; i < ARRAYSIZE(Data::kAlignmentNames); ++i)
+		g_engine->drawText(0x19, 0x0f + i, Common::String::format("%u) %s", i + 1, Data::kAlignmentNames[i]), color, false);
 	g_engine->drawText(9, 20, "Alignment (1-3)", color, true);
 	_state = kAlignment;
 }
@@ -224,7 +226,7 @@ void CharacterCreation::chooseAlignment(int key) {
 		return;
 	}
 	_alignment = key - '1';
-	g_engine->drawText(0x17, 0x0e, Common::String::format("Align= %s", kMenu2Alignments[_alignment]), color, false);
+	g_engine->drawText(0x17, 0x0e, Common::String::format("Align= %s", Data::kAlignmentNames[_alignment]), color, false);
 	g_engine->clearMenu2Cells(0x19, 0x0f, 0x26, 0x11);
 	for (uint i = 0; i < ARRAYSIZE(kMenu2Sexes); ++i)
 		g_engine->drawText(0x19, 0x10 + i, Common::String::format("%u) %s", i + 1, kMenu2Sexes[i]), color, false);

@@ -19,20 +19,19 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_MENU_CHARACTER_MENU_H
 #define MM_MM2_VIEWS_MENU_CHARACTER_MENU_H
 
-#include "mm/mm2/formats/images.h"
-#include "mm/mm2/views/menu/menu_view.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/views/menu/roster_menu.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-class CharacterMenu : public MenuView {
+class CharacterMenu : public RosterMenu {
 private:
-	Formats::ImageResource _book;
+	Gfx::ImageResource _book;
 	uint _bookFrame = 0;
 	bool _returning = false;
 	bool _townPending = false;
@@ -44,7 +43,7 @@ private:
 	void openChild(const char *name);
 	void goToTown();
 public:
-	CharacterMenu() : MenuView("CharacterMenu") {}
+	CharacterMenu() : RosterMenu("CharacterMenu") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;

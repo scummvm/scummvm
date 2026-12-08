@@ -20,13 +20,15 @@
  */
 
 #include "common/system.h"
-#include "mm/mm2/internal.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/view_characters.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
+
+static const int kMenuKeyCtrlD = 4;
+static const int kMenuKeyCtrlN = 14;
 
 bool ViewCharacters::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
@@ -77,7 +79,7 @@ void ViewCharacters::listKey(int key) {
 	const uint slot = _bank + index;
 	if (roster.location(slot) == 0)
 		return;
-	if (_bank == 0x18 && !roster._persistentState[kHirelingAvailabilityOffset + index])
+	if (_bank == 0x18 && !roster.isHirelingAvailable(index))
 		return;
 	_slot = slot;
 	g_engine->drawMenu2CharacterDetail(key, slot);
