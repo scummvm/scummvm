@@ -69,11 +69,17 @@ class Scene : public Background {
 	void repopulateRenderables();
 	void sortRenderablesPersistent();
 	void renderableAdded(GameObject *object) override;
-	// Non-owning references to pictures of other scenes (XML ADDPIC, CScene roaming pictures).
+	/** CScene +152 (map +156): the roaming objects, key id | copy << 16, unique, not owned */
+	Common::Array<GameObject *> _roamingObjects;
+	/** the ADDANI and ADDPIC nodes of the design, applied at every entry (D147) */
+	PicAniInfoList _roamingNodes;
+	// the typed views of _roamingObjects in key order, until the readers read the list
 	Common::Array<PictureObject *> _roamingPictures;
-	PicAniInfoList _roamingObjects;
-	/** Non-owning: animations of other scenes that this scene shows (ADDANI), CScene +156 */
 	Common::Array<AniObject *> _roamingAnis;
+	void updateRoamingViews();
+	GameObject *findRoamingObject(uint key) const;
+	/** AddRoamingObjects (12300C), AddRoamingObject (123D0C): nothing when the key is taken */
+	void insertRoamingObject(GameObject *object);
 	/** CScene +309, the attribute "picNotLoad": the pictures are not loaded with the scene */
 	bool _picNotLoad = false;
 	/** CScene +356, +360: the objects a load goes through and how many are done */
@@ -90,10 +96,11 @@ class Scene : public Background {
 	uint unloadAnis();
 	uint loadRoamings(bool all);
 	uint unloadRoamings(bool all);
-	/** CScene::AddRoamingObject / RemoveRoamingObject: a picture of another scene (CCatalogManager) */
-	void addRoamingObject(PictureObject *picture, bool load);
+	/** AddRoamingObject 123DF0, RemoveRoamingObject 121E8A, RemoveRoamingObjectAnyCopes 121EBC */
+	void addRoamingObject(GameObject *object, bool load);
 	void addRoamingPictures();
-	void removeRoamingObject(int id);
+	void removeRoamingObject(uint key);
+	void removeRoamingObjectAnyCopies(uint id);
 	uint loadMovement(int aniId, int movementId);
 	uint unloadMovement(int aniId, int movementId);
 	uint loadAdditional();

@@ -79,7 +79,7 @@ void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<GameObje
 		if (selection->_id == objectId)
 			result.push_back(selection);
 	}
-	const Common::Array<AniObject *> &anis = scene->_roamingObjects.empty() ? scene->_aniObjects : scene->_renderableAnis;
+	const Common::Array<AniObject *> &anis = scene->_roamingNodes.empty() ? scene->_aniObjects : scene->_renderableAnis;
 	for (AniObject *ani : anis) {
 		if (ani->_id == objectId)
 			result.push_back(ani);

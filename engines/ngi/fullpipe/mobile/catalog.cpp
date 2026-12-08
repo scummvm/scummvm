@@ -213,7 +213,7 @@ void CatalogManager::removePicture(int id) {
 		return;
 	picture->_flags &= ~4;
 	picture->unload();
-	_scene->removeRoamingObject(id);
+	_scene->removeRoamingObject(static_cast<uint>(id));
 }
 
 // CCatalogManager::SetRenderMessage (159840)

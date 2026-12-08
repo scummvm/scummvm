@@ -594,7 +594,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		Scene *common = findScene(SC_COMMON);
 		scene->_commonQueueScene = common == scene ? nullptr : common;
 		// the roaming objects stay between visits (CScene::RemoveRoamingObjects 121682: destructor)
-		for (const PicAniInfo &ref : scene->_roamingObjects) {
+		for (const PicAniInfo &ref : scene->_roamingNodes) {
 			Scene *source = findScene(ref.sceneId);
 			if (!source)
 				return false;
@@ -626,9 +626,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			}
 			if (!actor)
 				return false;
-			if (!scene->findAniObjectById(ref.objectId, ref.copyId)) {
-				scene->_renderableAnis.push_back(actor);
-				scene->_roamingAnis.push_back(actor);
+			if (!scene->findRoamingObject(actor->getKey())) {
+				scene->insertRoamingObject(actor);
+				if (Common::find(scene->_renderableAnis.begin(), scene->_renderableAnis.end(), actor) == scene->_renderableAnis.end())
+					scene->_renderableAnis.push_back(actor);
 			}
 			const int pivotX = ref.ox == -1 ? actor->pivotX() : ref.ox;
 			const int pivotY = ref.oy == -1 ? actor->pivotY() : ref.oy;

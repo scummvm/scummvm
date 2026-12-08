@@ -652,11 +652,15 @@ AniObject *Scene::getAniMan() {
 	return aniMan;
 }
 
+// CScene::FindAniObject (121F54): the own animations, then the roaming map
 AniObject *Scene::findAniObjectById(int obj, int a3) {
-	const auto &objects = _roamingObjects.empty() ? _aniObjects : _renderableAnis;
-	for (AniObject *ani : objects) {
+	for (AniObject *ani : _aniObjects) {
 		if (ani->_id == obj && (a3 == -1 || ani->_copyId == a3))
 			return ani;
+	}
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypeStaticANIObject && object->_id == obj && (a3 == -1 || object->_copyId == a3))
+			return static_cast<AniObject *>(object);
 	}
 	return nullptr;
 }
@@ -690,8 +694,39 @@ void Scene::removeAni(AniObject *obj) {
 		}
 }
 
-// CScene::RemoveCopies (the roaming parameters of the copies are not ported)
+static bool lessByKey(const GameObject *a, const GameObject *b);
+
+// CScene::RemoveCopies (124344): own pictures, then animations with a copy number, and the first
+// roaming entry with their id; the roaming parameters stay (D123)
 void Scene::removeCopies() {
+	if (g_ngi->_gameVersion >= 201509) {
+		Common::Array<GameObject *> copies;
+		for (PictureObject *picture : _pictureObjects) {
+			if (picture->_copyId != 0)
+				copies.push_back(picture);
+		}
+		Common::sort(copies.begin(), copies.end(), lessByKey);
+		for (GameObject *picture : copies) {
+			removeRoamingObjectAnyCopies(static_cast<uint16>(picture->_id));
+			removePicture(static_cast<PictureObject *>(picture));
+		}
+		copies.clear();
+		for (AniObject *ani : _aniObjects) {
+			if (ani->_copyId != 0)
+				copies.push_back(ani);
+		}
+		Common::sort(copies.begin(), copies.end(), lessByKey);
+		for (GameObject *ani : copies) {
+			removeRoamingObjectAnyCopies(static_cast<uint16>(ani->_id));
+			removeAni(static_cast<AniObject *>(ani));
+			delete ani;
+		}
+		repopulateRenderables();
+		if (_controller)
+			_controller->onRemoveCopies();
+		return;
+	}
+
 	Common::Array<AniObject *> copies;
 	for (AniObject *ani : _aniObjects) {
 		if (ani->_copyId != 0)
@@ -708,8 +743,6 @@ void Scene::removeCopies() {
 			warning("STUB/untested: CScene::RemoveRoamingObjectAnyCopes (the roaming parameters of the removed copies)");
 		}
 	}
-	if (g_ngi->_gameVersion >= 201509)
-		repopulateRenderables();
 	if (_controller)
 		_controller->onRemoveCopies();
 }
@@ -838,15 +871,36 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 		if (_pictureObjects[i]->_id == objId && _pictureObjects[i]->_copyId == flags)
 			return _pictureObjects[i];
 	}
-	for (PictureObject *picture : _roamingPictures) {
-		if (picture->_id == objId && picture->_copyId == flags)
-			return picture;
+	// CScene::FindPictureObject (121FFE): then the roaming map
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject && object->_id == objId && object->_copyId == flags)
+			return static_cast<PictureObject *>(object);
 	}
 
 	return nullptr;
 }
 
+// CScene::FindVisibleObject (122128): pictures, selections, animations, then the roaming map
 GameObject *Scene::findVisibleObject(int objectId, int copyId) {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (PictureObject *picture : _pictureObjects) {
+			if (picture->_id == objectId && picture->_copyId == copyId)
+				return picture;
+		}
+		for (Selection *selection : _selections) {
+			if (selection->_id == objectId && selection->_copyId == copyId)
+				return selection;
+		}
+		for (AniObject *ani : _aniObjects) {
+			if (ani->_id == objectId && ani->_copyId == copyId)
+				return ani;
+		}
+		for (GameObject *object : _roamingObjects) {
+			if (object->_id == objectId && object->_copyId == copyId)
+				return object;
+		}
+		return nullptr;
+	}
 	if (PictureObject *picture = findPictureObjectById(objectId, copyId))
 		return picture;
 	for (Selection *selection : _selections) {
@@ -1232,17 +1286,10 @@ void Scene::repopulateRenderables() {
 		anis.push_back(ani);
 	Common::sort(anis.begin(), anis.end(), ByKey::less);
 
-	Common::Array<GameObject *> roamings;
-	for (PictureObject *picture : _roamingPictures)
-		roamings.push_back(picture);
-	for (AniObject *ani : _roamingAnis)
-		roamings.push_back(ani);
-	Common::sort(roamings.begin(), roamings.end(), ByKey::less);
-
 	_renderables.clear();
 	_renderables.push_back(pictures);
 	_renderables.push_back(anis);
-	_renderables.push_back(roamings);
+	_renderables.push_back(_roamingObjects);
 }
 
 // CScene::SortRenderables (11FA20): bubble sort, highest z first, equal z keeps its place
@@ -1509,7 +1556,7 @@ uint Scene::unloadRoamings(bool all) {
 
 // CScene::AddRoamingObjects (12300C), ADDPIC part: CScene::Init runs it, the map is sorted by key
 void Scene::addRoamingPictures() {
-	for (const PicAniInfo &ref : _roamingObjects) {
+	for (const PicAniInfo &ref : _roamingNodes) {
 		if (!(ref.type & 2))
 			continue;
 		Scene *source = g_ngi->findScene(ref.sceneId);
@@ -1526,37 +1573,78 @@ void Scene::addRoamingPictures() {
 			warning("Scene::addRoamingPictures: a picture of the scene %d is not found", _sceneId);
 			continue;
 		}
-		const uint key = ((uint)(uint16)picture->_copyId << 16) | (uint16)picture->_id;
-		uint pos = 0;
-		uint found = 0;
-		for (; pos < _roamingPictures.size(); pos++) {
-			found = ((uint)(uint16)_roamingPictures[pos]->_copyId << 16) | (uint16)_roamingPictures[pos]->_id;
-			if (found >= key)
-				break;
-		}
-		if (pos < _roamingPictures.size() && found == key)
-			continue;
-		_roamingPictures.insert_at(pos, picture);
+		insertRoamingObject(picture);
 	}
 }
 
-// CScene::AddRoamingObject (123DF0): the roaming pictures load with the scene here, so only the
-// new one loads (the original calls CPreloadManager::LoadRoamings)
-void Scene::addRoamingObject(PictureObject *picture, bool load) {
-	if (findVisibleObject(picture->_id, picture->_copyId))
+// the typed views of the roaming map, in its key order
+void Scene::updateRoamingViews() {
+	_roamingPictures.clear();
+	_roamingAnis.clear();
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			_roamingPictures.push_back(static_cast<PictureObject *>(object));
+		else if (object->_objtype == kObjTypeStaticANIObject)
+			_roamingAnis.push_back(static_cast<AniObject *>(object));
+	}
+}
+
+GameObject *Scene::findRoamingObject(uint key) const {
+	for (GameObject *object : _roamingObjects) {
+		if (object->getKey() == key)
+			return object;
+	}
+	return nullptr;
+}
+
+// _Rb_tree::_M_insert_unique into the map +156 (AddRoamingObjects 12300C, sub_123D0C)
+void Scene::insertRoamingObject(GameObject *object) {
+	const uint key = object->getKey();
+	uint pos = 0;
+	for (; pos < _roamingObjects.size(); pos++) {
+		const uint found = _roamingObjects[pos]->getKey();
+		if (found == key)
+			return;
+		if (found > key)
+			break;
+	}
+	_roamingObjects.insert_at(pos, object);
+	updateRoamingViews();
+}
+
+// CScene::AddRoamingObject (123DF0, 123D0C): only the new object loads here (the original calls
+// CPreloadManager::LoadRoamings)
+void Scene::addRoamingObject(GameObject *object, bool load) {
+	if (findVisibleObject(object->_id, object->_copyId))
 		return;
-	debugC(4, kDebugLoading, "AddRoamingObject, id = %s", g_ngi->gameIdToStr(picture->_id).c_str());
-	_roamingPictures.push_back(picture);
-	if (load)
-		picture->load();
+	debugC(4, kDebugLoading, "AddRoamingObject, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
+	insertRoamingObject(object);
+	if (load) {
+		if (object->_objtype == kObjTypePictureObject)
+			static_cast<PictureObject *>(object)->load();
+		else
+			warning("STUB/untested: CScene::AddRoamingObject with an animation (CPreloadManager::LoadRoamings)");
+	}
 	repopulateRenderables();
 }
 
 // CScene::RemoveRoamingObject (121E8A): the render list is not rebuilt
-void Scene::removeRoamingObject(int id) {
-	for (uint i = 0; i < _roamingPictures.size(); i++) {
-		if (_roamingPictures[i]->_id == id && !_roamingPictures[i]->_copyId) {
-			_roamingPictures.remove_at(i);
+void Scene::removeRoamingObject(uint key) {
+	for (uint i = 0; i < _roamingObjects.size(); i++) {
+		if (_roamingObjects[i]->getKey() == key) {
+			_roamingObjects.remove_at(i);
+			updateRoamingViews();
+			return;
+		}
+	}
+}
+
+// CScene::RemoveRoamingObjectAnyCopes (121EBC): the first entry with the id, whatever its copy
+void Scene::removeRoamingObjectAnyCopies(uint id) {
+	for (uint i = 0; i < _roamingObjects.size(); i++) {
+		if (static_cast<uint16>(_roamingObjects[i]->_id) == id) {
+			_roamingObjects.remove_at(i);
+			updateRoamingViews();
 			return;
 		}
 	}
@@ -1932,7 +2020,7 @@ static void addRoamingInfo(Scene &scene, const XmlNode &node, bool picture) {
 		if (node.checkAttr("static"))
 			ref.staticsId = static_cast<int16>(ids.find(node.attrStr("static", "")));
 	}
-	scene._roamingObjects.push_back(ref);
+	scene._roamingNodes.push_back(ref);
 }
 
 // CScene::Init (123748)

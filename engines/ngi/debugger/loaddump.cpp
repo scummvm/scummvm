@@ -353,7 +353,7 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	line(Common::String::format("scene2 serializable %d align %s printTextOnCursor %d cursorFont %d textOnCursorOfs %s,%s",
 		scene._serializable, quoted(scene._align).c_str(), scene._printTextOnCursor, scene._cursorFont != nullptr, fl(scene._textOnCursorOfsX).c_str(), fl(scene._textOnCursorOfsY).c_str()));
 	line(Common::String::format("counts pictures %u anis %u renderables %u roamingPictures %u roamingAnis %u roamingObjects %u queues %u made %u interactionQueues %u entrances %u selections %u",
-		scene._pictureObjects.size(), scene._aniObjects.size(), scene._renderables.size(), scene._roamingPictures.size(), scene._roamingAnis.size(), scene._roamingObjects.size(),
+		scene._pictureObjects.size(), scene._aniObjects.size(), scene._renderables.size(), scene._roamingPictures.size(), scene._roamingAnis.size(), scene._roamingNodes.size(),
 		scene._messageQueues.size(), scene._madeQueues.size(), scene._interactionQueues.size(), scene._entrances.size(), scene._selections.size()));
 	line(Common::String::format("parts physics %d motion8 %d zcontroller %d motionController %d behavior %d sounds %d gui %d", scene._physListener != nullptr, scene._motion8Controller != nullptr,
 		scene._zController != nullptr, scene._motionController != nullptr, scene._behaviorController != nullptr, scene._soundList != nullptr, scene._guiManager != nullptr));
@@ -420,7 +420,7 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	if (scene._guiManager)
 		dumpGui(scene._guiManager.get());
 
-	for (const PicAniInfo &info : scene._roamingObjects) {
+	for (const PicAniInfo &info : scene._roamingNodes) {
 		line(Common::String::format("ROAMING type %u object %s copy %d scene %d ox,oy %d,%d priority %d statics %s movement %s frame %d flags %d objflags %d targetFrame %d", info.type,
 			idName(info.objectId).c_str(), info.copyId, info.sceneId, info.ox, info.oy, info.priority, idName(info.staticsId).c_str(), idName(info.movementId).c_str(), info.curFrame, info.flags,
 			info.objectFlags, info.targetFrame));
