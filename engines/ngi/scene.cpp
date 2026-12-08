@@ -819,6 +819,8 @@ PictureObject *Scene::getFirstPictureObject() const {
 
 // CScene::GetNextPictureObject (11F7B8): the next key; none after the last or for a foreign picture
 PictureObject *Scene::getNextPictureObject(const PictureObject *picture) const {
+	if (!picture)
+		return nullptr;
 	bool found = false;
 	PictureObject *next = nullptr;
 	for (PictureObject *candidate : _pictureObjects) {
