@@ -87,7 +87,8 @@ public:
 	/** CFont::HitPart (FADA4): sets hit when the point is on one of these characters */
 	Vector2 hitPart(const Common::String &text, float x, float y, int pointX, int pointY, uint minAlpha, float width, float height, int align, int verticalAlign, int start, int end, bool &hit) const;
 
-	int getFontHeight() const override { return _lineHeight; }
+	// not in the original (CFont has no line height); the interface of Graphics::Font asks for one
+	int getFontHeight() const override { return _size; }
 	int getMaxCharWidth() const override { return _maxWidth; }
 	int getCharWidth(uint32 chr) const override;
 	// CFont::GetSize: the outline makes the width fractional
@@ -123,6 +124,7 @@ private:
 		int page = 0;
 	};
 	bool init(const XmlNode &document, const Common::Path &path);
+	bool loadPages();
 	const Glyph &glyph(uint32 chr) const;
 	Vector2 getSize(byte chr) const;
 	Vector2 printChar(Graphics::ManagedSurface &target, const XmlColor &color, float x, float y, float z, byte chr, float kerning) const;
@@ -137,6 +139,7 @@ private:
 	Common::Array<Common::String> divideString(const Common::String &text, float width) const;
 	Common::HashMap<int, Glyph> _glyphs;
 	Common::HashMap<int, int> _kerning;
+	Common::Array<Common::Path> _pagePaths; // +16
 	Common::Array<Texture *> _pages; // the textures of the cache, not owned
 	Vector2 _spacing = Vector2(); // +92, +96
 	int _size = 0; // +12 (info size)
@@ -146,7 +149,6 @@ private:
 	float _strokeHeight = 0.3f; // +124
 	float _outline = 0;
 	float _extraLineSpacing = 0; // +128 (info add_spacing)
-	int _lineHeight = 0;
 	int _maxWidth = 0;
 };
 

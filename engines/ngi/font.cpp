@@ -24,6 +24,7 @@
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/pathmanager.h"
+#include "common/algorithm.h"
 #include "common/file.h"
 #include "common/ptr.h"
 
@@ -198,20 +199,11 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 			_spacing.x = static_cast<float>(atoi(spacing[0].c_str()));
 			_spacing.y = static_cast<float>(atoi(spacing[1].c_str()));
 		}
-		// not read by the original: the height of a line
-		_lineHeight = font.child("common").attrInt("lineHeight", 0);
 
 		const XmlNode &pages = font.child("pages");
 		for (uint i = 0; i < pages.childCount(); i++) {
-			if (pages[i].name() != "page")
-				continue;
-			Texture *page = loadPage(directory.join(pages[i].attrStr("file", "")));
-			if (page->getDimensions().x == 0) {
-				warning("Missing bitmap font page");
-				return false;
-			}
-			_pages.push_back(page);
-			g_ngi->incrementLoadingPercent(1); // a unit per texture page
+			if (pages[i].name() == "page")
+				_pagePaths.push_back(directory.join(pages[i].attrStr("file", "")));
 		}
 
 		const XmlNode &chars = font.child("chars");
@@ -219,36 +211,22 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 			const XmlNode &node = chars[i];
 			if (node.name() != "char")
 				continue;
-			const int id = node.attrInt("id", 0);
+			// std::map<char, CharRect *>: the key is the id cut to a byte, the first glyph of a key stays
+			const int id = static_cast<byte>(node.attrInt("id", 0));
 			if (_glyphs.contains(id))
 				continue;
-			const float x = node.attrFloat("x", 0.0f);
-			const float y = node.attrFloat("y", 0.0f);
-			const float w = node.attrFloat("width", 0.0f);
-			const float h = node.attrFloat("height", 0.0f);
-			const int page = static_cast<int>(node.attrFloat("page", 0.0f));
-			if (page < 0 || static_cast<uint>(page) >= _pages.size()) {
-				warning("Unknown bitmap font page");
-				return false;
-			}
-			const Dims size = _pages[page]->getDimensions();
-			if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h) {
-				warning("Glyph outside bitmap font page");
-				return false;
-			}
 			Glyph &g = _glyphs[id];
-			g.page = page;
-			g.source.left = x;
-			g.source.top = y;
-			g.source.w = w;
-			g.source.h = h;
+			g.source.left = node.attrFloat("x", 0.0f);
+			g.source.top = node.attrFloat("y", 0.0f);
+			g.source.w = node.attrFloat("width", 0.0f);
+			g.source.h = node.attrFloat("height", 0.0f);
 			g.offset.x = node.attrFloat("xoffset", 0.0f);
 			g.offset.y = node.attrFloat("yoffset", 0.0f);
 			g.advance = node.attrFloat("xadvance", 0.0f);
 			if (g.advance == 0.0f)
-				g.advance = w;
+				g.advance = g.source.w;
+			g.page = static_cast<int>(node.attrFloat("page", 0.0f));
 			_maxWidth = MAX(_maxWidth, getCharWidth(id));
-			g_ngi->incrementLoadingPercent(1); // a unit per glyph
 		}
 
 		// std::map insert: the first amount of a pair stays
@@ -265,54 +243,71 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 	}
 
 	const XmlNode &font = document.child("Font");
-	Texture *page = loadPage(directory.join(font.attrStr("texture", "")));
-	if (page->getDimensions().x == 0) {
-		warning("Missing bitmap font page");
-		return false;
-	}
-	_pages.push_back(page);
-	g_ngi->incrementLoadingPercent(1); // a unit per texture page
+	_pagePaths.push_back(directory.join(font.attrStr("texture", "")));
 
 	for (uint i = 0; i < font.childCount(); i++) {
 		const XmlNode &node = font[i];
 		if (node.name() != "Char")
 			continue;
-		const int id = node.attrInt("char", 0);
+		const int id = static_cast<byte>(node.attrInt("char", 0));
 		if (_glyphs.contains(id))
 			continue;
-		const float x = node.attrFloat("tu", 0.0f);
-		const float y = node.attrFloat("tv", 0.0f);
-		const float w = node.attrFloat("tw", 0.0f);
-		const float h = node.attrFloat("th", 0.0f);
-		const Dims size = _pages[0]->getDimensions();
-		if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h) {
+		Glyph &g = _glyphs[id];
+		g.page = 0;
+		g.source.left = node.attrFloat("tu", 0.0f);
+		g.source.top = node.attrFloat("tv", 0.0f);
+		g.source.w = node.attrFloat("tw", 0.0f);
+		g.source.h = node.attrFloat("th", 0.0f);
+		g.advance = g.source.w;
+		_maxWidth = MAX(_maxWidth, getCharWidth(id));
+	}
+	return true;
+}
+
+// CFont::Load (FAA08): a unit per page, per glyph, and per page unloaded
+bool BitmapFont::loadPages() {
+	for (uint i = 0; i < _pagePaths.size(); i++) {
+		Texture *page = loadPage(_pagePaths[i]);
+		if (page->getDimensions().x == 0) {
+			warning("Missing bitmap font page");
+			return false;
+		}
+		_pages.push_back(page);
+		g_ngi->incrementLoadingPercent(1);
+	}
+
+	// std::map order of the characters
+	Common::Array<int> ids;
+	for (const auto &entry : _glyphs)
+		ids.push_back(entry._key);
+	Common::sort(ids.begin(), ids.end());
+	for (const int id : ids) {
+		const Glyph &g = _glyphs[id];
+		if (g.page < 0 || static_cast<uint>(g.page) >= _pages.size()) {
+			warning("Unknown bitmap font page");
+			return false;
+		}
+		const Dims size = _pages[g.page]->getDimensions();
+		const GlyphRect &r = g.source;
+		if (r.left < 0 || r.top < 0 || r.w < 0 || r.h < 0 || r.left > size.x - r.w || r.top > size.y - r.h) {
 			warning("Glyph outside bitmap font page");
 			return false;
 		}
-		Glyph &g = _glyphs[id];
-		g.page = 0;
-		g.source.left = x;
-		g.source.top = y;
-		g.source.w = w;
-		g.source.h = h;
-		g.advance = w;
-		_lineHeight = MAX(_lineHeight, static_cast<int>(h));
-		_maxWidth = MAX(_maxWidth, getCharWidth(id));
-		g_ngi->incrementLoadingPercent(1); // a unit per glyph
+		g_ngi->incrementLoadingPercent(1);
 	}
+
+	for (uint i = 0; i < _pages.size(); i++)
+		g_ngi->incrementLoadingPercent(1);
 	return true;
 }
 
 bool BitmapFont::load(const Common::Path &path) {
 	BitmapFont font;
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
-	if (!document || !font.init(*document, path) || font._glyphs.empty()) {
+	if (!document || !font.init(*document, path) || !font.loadPages() || font._glyphs.empty()) {
 		warning("Could not load bitmap font %s", path.toString().c_str());
 		return false;
 	}
-	// CFont::Load unloads every page again after the glyphs: a unit each
-	for (uint i = 0; i < font._pages.size(); i++)
-		g_ngi->incrementLoadingPercent(1);
 	*this = Common::move(font);
 	return true;
 }
