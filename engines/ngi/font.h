@@ -38,6 +38,8 @@ namespace NGI {
 class Texture;
 
 class TextContainer {
+	friend struct XmlCheck;
+
 public:
 	/** The attributes of every child of a TEXT, in the order of the file */
 	typedef Common::Array<Common::StringMap> NodeList;
@@ -49,7 +51,6 @@ public:
 	const NodeList &getTextNode(const Common::String &id) const;
 
 private:
-	class Loader;
 	Common::StringMap _strings;
 	Common::HashMap<Common::String, NodeList> _nodes;
 };

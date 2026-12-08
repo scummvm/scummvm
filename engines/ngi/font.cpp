@@ -26,6 +26,7 @@
 #include "ngi/pathmanager.h"
 #include "common/file.h"
 #include "common/formats/xmlparser.h"
+#include "common/ptr.h"
 
 namespace NGI {
 
@@ -53,37 +54,45 @@ const BitmapFont *NGIEngine::getFont(const Common::String &name) {
 	return _fonts[name].get();
 }
 
-class TextContainer::Loader : public Common::XMLParser {
-public:
-	Loader(Common::StringMap &strings, Common::HashMap<Common::String, NodeList> &nodes) : _strings(strings), _nodes(nodes) {}
+namespace {
 
-private:
-	Common::StringMap &_strings;
-	Common::HashMap<Common::String, NodeList> &_nodes;
-	CUSTOM_XML_PARSER(Loader) {
-		XML_KEY(TEXTCONTAINER)
-			XML_KEY(TEXT)
-				XML_PROP(id, true)
-				XML_PROP(text, true)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-	bool handleUnknownKey(ParserNode *node) override {
-		ParserNode *parent = getParentNode(node);
-		if (!parent)
-			return false;
-		if (parent->name == "TEXT")
-			_nodes[parent->values["id"]].push_back(node->values);
-		node->ignore = true;
-		node->layout = _XMLkeys;
-		return true;
+// the escapes of CTextContainer::Load: \n, \t, \0 and \^ (a backslash)
+Common::String unescapeText(const Common::String &text) {
+	const Common::String source = text + " ";
+	Common::String result;
+	for (uint k = 1; k < source.size(); ++k) {
+		const char c = source[k - 1];
+		const char next = source[k];
+		if (c == '\\') {
+			bool escape = true;
+			switch (next) {
+			case 'n':
+				result += '\n';
+				break;
+			case '0':
+				result += '\0';
+				break;
+			case 't':
+				result += '\t';
+				break;
+			case '^':
+				result += '\\';
+				break;
+			default:
+				escape = false;
+				break;
+			}
+			if (escape) {
+				++k;
+				continue;
+			}
+		}
+		result += c;
 	}
-	bool parserCallback_TEXTCONTAINER(ParserNode *) { return true; }
-	bool parserCallback_TEXT(ParserNode *node) {
-		_strings[node->values["id"]] = node->values["text"];
-		return true;
-	}
-};
+	return result;
+}
+
+} // End of anonymous namespace
 
 bool TextContainer::load(const Common::Path &directory) {
 	Common::File encoding, texts;
@@ -110,11 +119,30 @@ bool TextContainer::load(const Common::Path &directory) {
 		const uint16 c = texts.readUint16LE();
 		xml += c < 128 ? (byte)c : codes.getValOrDefault(c, (byte)(base + c));
 	}
+	Common::ScopedPtr<XmlNode> document(parseXmlDocument(xml, "texts.xml"));
+	if (!document)
+		return false;
+
+	// std::map insert: the first TEXT of an id stays; CTextContainer::GetTextNode takes its children
 	Common::StringMap strings;
 	Common::HashMap<Common::String, NodeList> nodes;
-	Loader parser(strings, nodes);
-	if (!parser.loadBuffer((const byte *)xml.c_str(), xml.size()) || !parser.parse())
-		return false;
+	const XmlNode &container = document->child("TEXTCONTAINER");
+	for (uint i = 0; i < container.childCount(); i++) {
+		const XmlNode &text = container[i];
+		if (text.name() != "TEXT")
+			continue;
+		const Common::String id = text.attrStr("id", "");
+		if (strings.contains(id))
+			continue;
+		strings[id] = unescapeText(text.attrStr("text", ""));
+		NodeList &list = nodes[id];
+		for (uint j = 0; j < text.childCount(); j++) {
+			Common::StringMap attributes;
+			for (uint k = 0; k < text[j].attrCount(); k++)
+				attributes[text[j].attrName(k)] = text[j].attrValue(k);
+			list.push_back(attributes);
+		}
+	}
 	_strings = strings;
 	_nodes = nodes;
 	return true;

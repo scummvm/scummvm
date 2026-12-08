@@ -103,6 +103,7 @@ struct XmlCheck {
 	static void checkTremble();
 	static void checkTasks();
 	static void checkTextureSizes();
+	static void checkTexts();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -144,6 +145,11 @@ public:
 
 	void set(const char *path, const Common::String &body) {
 		_files[path] = Common::String("<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n") + body;
+	}
+
+	// the bytes of a file as they are (texts.xml is UTF-16)
+	void setRaw(const char *path, const Common::String &bytes) {
+		_files[path] = bytes;
 	}
 
 	bool hasFile(const Common::Path &path) const override {
@@ -2916,6 +2922,66 @@ void XmlCheck::checkTextureSizes() {
 	check(broken._textureSizes.empty(), "CRenderResources::LoadSizeInfo: a main file that does not parse gives nothing");
 }
 
+// the bytes of a UTF-16 file with the byte order mark (CTextContainer::Load reads it)
+static Common::String utf16(const char *text, bool mark = true) {
+	Common::String bytes;
+	if (mark)
+		bytes += Common::String("\xff\xfe", 2);
+	for (const char *p = text; *p; p++) {
+		bytes += *p;
+		bytes += '\0';
+	}
+	return bytes;
+}
+
+// a letter of the test file that the encoding table maps
+static Common::String utf16Letters(const Common::Array<uint16> &letters) {
+	Common::String bytes;
+	for (uint i = 0; i < letters.size(); i++) {
+		bytes += static_cast<char>(letters[i] & 0xff);
+		bytes += static_cast<char>(letters[i] >> 8);
+	}
+	return bytes;
+}
+
+// CTextContainer::Load (1258E0): texts.xml in UTF-16 with enc.dat
+void XmlCheck::checkTexts() {
+	const Common::Path directory(Common::String("data/res_") + g_ngi->getResourceLocale());
+	TextContainer game;
+	check(game.load(directory) && game._strings.size() == 537, "CTextContainer::Load: the 537 texts of the game's texts.xml");
+	check(game.getText("STR_CATALOG_MAN") == g_ngi->getText("STR_CATALOG_MAN") && game.getText("STR_CATALOG_MAN") != "STR_CATALOG_MAN" && game.getText("NO_SUCH_TEXT_ID") == "NO_SUCH_TEXT_ID",
+		"CTextContainer::GetText: the text of an id, the id itself when there is none");
+	const TextContainer::NodeList &commands = game.getTextNode("STR_FIND_GLASS_SC5_TITLE");
+	check(commands.size() == 1 && commands[0].getValOrDefault("cmd") == "USER" && commands[0].getValOrDefault("type") == "CATALOG" && commands[0].getValOrDefault("persId") == "ANI_OTMOROZ"
+		&& commands[0].getValOrDefault("wait") == "0" && game.getTextNode("STR_CATALOG_MAN").empty(), "CTextContainer::GetTextNode: the children of the TEXT, their attributes");
+
+	TestFiles files;
+	files.setRaw("data/res_zz/enc.dat", utf16Letters({ 0x00e9, 0x00fc, 0 }));
+	Common::String body = "1251\r\n<!-- c --><TEXT id=\"A\" text=\"x\\ny\\tz\\^w\\q end\\\"/><TEXT id=\"A\" text=\"dup\"><COMMAND z=\"1\"/></TEXT><TEXT id=\"B\"/><TEXT text=\"noid\"/><OTHER id=\"C\" text=\"no\"/>"
+		"<TEXT id=\"D\" text=\"t\"><COMMAND cmd=\"USER\" a=\"1\"/><COMMAND b=\"2\"/></TEXT><TEXT id=\"E\" text=\"a\\0b\"/></TEXTCONTAINER>\r\n";
+	Common::String bytes = utf16(body.c_str());
+	// the letters go in front of </TEXTCONTAINER>
+	const Common::String letters = utf16("<TEXT id=\"F\" text=\"", false) + utf16Letters({ 0x00e9, 0x00fc }) + utf16("\"/>", false);
+	const uint cut = bytes.size() - utf16("</TEXTCONTAINER>\r\n", false).size();
+	bytes = Common::String(bytes.c_str(), cut) + letters + Common::String(bytes.c_str() + cut, bytes.size() - cut);
+	files.setRaw("data/res_zz/texts.xml", bytes);
+	TextContainer test;
+	check(test.load("data/res_zz") && test._strings.size() == 6, "CTextContainer::Load: TEXT children only, the first TEXT of an id stays, a TEXT without id has the id \"\"");
+	check(test.getText("A") == Common::String("x\ny\tz\\w\\q end\\") && test.getText("B").empty() && test.getText("") == "noid" && test.getText("C") == "C" && test.getText("D") == "t",
+		"CTextContainer::Load: the escapes \\n \\t \\^, an unknown escape and a last backslash stay, a missing text is empty");
+	check(test.getText("E").size() == 3 && test.getText("E")[1] == '\0', "CTextContainer::Load: the escape \\0 is a zero byte");
+	check(test.getText("F") == "\x80\x81", "CTextContainer::Load: the letters of enc.dat are 128, 129, ...");
+	const TextContainer::NodeList &list = test.getTextNode("D");
+	check(list.size() == 2 && list[0].getValOrDefault("cmd") == "USER" && list[0].getValOrDefault("a") == "1" && list[1].getValOrDefault("b") == "2" && test.getTextNode("A").empty(),
+		"CTextContainer::GetTextNode: the children of the first TEXT of the id");
+
+	files.setRaw("data/res_zz/texts.xml", utf16("1251\r\n<?xml version=\"1.0\"?><TEXT id=\"G\" text=\"g\"/></TEXTCONTAINER>"));
+	TextContainer again = test;
+	check(!again.load("data/res_zz") && again._strings.size() == 6, "CTextContainer::Load: a file that does not parse answers false and keeps the texts");
+	files.setRaw("data/res_zz/texts.xml", utf16("1251\r\n<TEXT id=\"G\" text=\"g\"/></TEXTCONTAINER>", false));
+	check(!again.load("data/res_zz"), "CTextContainer::Load: a file without the byte order mark is refused");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2937,6 +3003,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkTremble();
 	XmlCheck::checkTasks();
 	XmlCheck::checkTextureSizes();
+	XmlCheck::checkTexts();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
