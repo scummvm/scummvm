@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hashmap.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -35,6 +34,7 @@
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
@@ -71,51 +71,6 @@ const int kRackMovements[9] = {
 };
 
 } // End of anonymous namespace
-
-// sc_27_settings.xml (CSc27Controller::ReadSettingsXml): BETS and MAN, missing values keep OnShow's
-class Sc27SettingsParser : public Common::XMLParser {
-public:
-	explicit Sc27SettingsParser(Sc27Controller *controller) : _controller(controller) {}
-
-private:
-	Sc27Controller *_controller;
-
-	CUSTOM_XML_PARSER(Sc27SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(BETS)
-				XML_PROP(frameDelayK, false)
-				XML_PROP(shootParamMult, false)
-				XML_PROP(shootParamAdd, false)
-				XML_PROP(frict, false)
-				XML_PROP(frict2, false)
-				XML_PROP(minVel, false)
-				XML_PROP(numBets, false)
-				XML_PROP(numBetsToWin, false)
-			KEY_END()
-			XML_KEY(MAN)
-				XML_PROP(frameDelayK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) { return true; }
-
-	bool parserCallback_BETS(ParserNode *node) {
-		_controller->_shootParamMult = (float)atof(node->values.getValOrDefault("shootParamMult", "2.5").c_str());
-		_controller->_shootParamAdd = (float)atof(node->values.getValOrDefault("shootParamAdd", "8.0").c_str());
-		_controller->_friction = (float)atof(node->values.getValOrDefault("frict", "0.035").c_str());
-		_controller->_friction2 = (float)atof(node->values.getValOrDefault("frict2", "0.4").c_str());
-		_controller->_minVelocity = (float)atof(node->values.getValOrDefault("minVel", "0.5").c_str());
-		_controller->_numBets = atoi(node->values.getValOrDefault("numBets", "5").c_str());
-		_controller->_numBetsToWin = atoi(node->values.getValOrDefault("numBetsToWin", "3").c_str());
-		return true;
-	}
-
-	bool parserCallback_MAN(ParserNode *node) {
-		_controller->_frameDelayK = (float)atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		return true;
-	}
-};
 
 // CSc27Controller::CSc27Controller (189E08)
 Sc27Controller::Sc27Controller(int sceneId) : FPController(sceneId), _tutorial("ARCADE_TUTORIAL_27") {
@@ -752,9 +707,21 @@ void Sc27Controller::generateTest() {
 
 // CSc27Controller::ReadSettingsXml (18A6A0)
 void Sc27Controller::readSettingsXml() {
-	Sc27SettingsParser settings(this);
-	if (!settings.loadFile("data/sc_27_settings.xml") || !settings.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_27_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_27_settings.xml");
+		return;
+	}
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &bets = settings.child("BETS");
+	_shootParamMult = bets.attrFloat("shootParamMult", 2.5f);
+	_shootParamAdd = bets.attrFloat("shootParamAdd", 8.0f);
+	_friction = bets.attrFloat("frict", 0.035f);
+	_friction2 = bets.attrFloat("frict2", 0.4f);
+	_minVelocity = bets.attrFloat("minVel", 0.5f);
+	_numBets = bets.attrInt("numBets", 5);
+	_numBetsToWin = bets.attrInt("numBetsToWin", 3);
+	_frameDelayK = settings.child("MAN").attrFloat("frameDelayK", 1.0f);
 }
 
 // CSc27Controller::OnShow (18A810): after CFPController::OnShow only the camera margins and offsets

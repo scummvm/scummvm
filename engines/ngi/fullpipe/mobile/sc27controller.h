@@ -83,7 +83,7 @@ public:
 	void readSettingsXml();
 
 private:
-	friend class Sc27SettingsParser;
+	friend struct XmlCheck;
 
 	/** _SC27_BET (56 bytes): a bat flying over the floor, the numbers are doubles */
 	struct Bet {

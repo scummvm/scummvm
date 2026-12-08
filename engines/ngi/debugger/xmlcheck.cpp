@@ -56,6 +56,7 @@
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
+#include "ngi/fullpipe/mobile/sc27controller.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
@@ -82,6 +83,7 @@ struct XmlCheck {
 	static void checkSplashScreen();
 	static void checkSc04Settings();
 	static void checkSc14Settings();
+	static void checkSc27Settings();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2505,6 +2507,36 @@ void XmlCheck::checkSc14Settings() {
 	check(controller._kickMaxDx == 7.0f, "CSc14Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CSc27Controller::ReadSettingsXml (18A6A0)
+void XmlCheck::checkSc27Settings() {
+	const char *path = "data/sc_27_settings.xml";
+	Sc27Controller controller(kNoScene);
+	controller._numBets = 9;
+	controller.readSettingsXml();
+	check(controller._shootParamMult == 2.5f && controller._shootParamAdd == 8.0f && controller._friction == 0.035f && controller._friction2 == 0.4f
+		&& controller._minVelocity == 0.5f && controller._numBets == 5 && controller._numBetsToWin == 3 && controller._frameDelayK == 1.0f,
+		"CSc27Controller::ReadSettingsXml: the values of the game's sc_27_settings.xml");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><BETS shootParamMult=\"3.5\" shootParamAdd=\"9.25\" frict=\"0.5\" frict2=\"0.75\" minVel=\"1.5\" numBets=\"7\" numBetsToWin=\"2\"/>"
+		"<MAN frameDelayK=\"0.5\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._shootParamMult == 3.5f && controller._shootParamAdd == 9.25f && controller._friction == 0.5f && controller._friction2 == 0.75f
+		&& controller._minVelocity == 1.5f && controller._numBets == 7 && controller._numBetsToWin == 2 && controller._frameDelayK == 0.5f,
+		"CSc27Controller::ReadSettingsXml: BETS and MAN are read, the integers as integers");
+
+	files.set(path, "<SETTINGS><BETS numBets=\"4\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._shootParamMult == 2.5f && controller._shootParamAdd == 8.0f && controller._friction == 0.035f && controller._friction2 == 0.4f
+		&& controller._minVelocity == 0.5f && controller._numBets == 4 && controller._numBetsToWin == 3 && controller._frameDelayK == 1.0f,
+		"CSc27Controller::ReadSettingsXml: a missing attribute or node gives the defaults (2.5, 8.0, 0.035, 0.4, 0.5, 5, 3, 1.0)");
+
+	files.set(path, withSecondHeader("<SETTINGS><BETS numBets=\"4\"/></SETTINGS>"));
+	controller._numBets = 9;
+	controller.readSettingsXml();
+	check(controller._numBets == 9, "CSc27Controller::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2515,6 +2547,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSplashScreen();
 	XmlCheck::checkSc04Settings();
 	XmlCheck::checkSc14Settings();
+	XmlCheck::checkSc27Settings();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
