@@ -607,7 +607,7 @@ void Scene::changeCube() {
 
 	}
 
-	if (_newCube == LBA1SceneId::Citadel_Island_end_sequence_1 || _newCube == LBA1SceneId::Citadel_Island_end_sequence_2) {
+	if (_engine->isLBA1() && (_newCube == LBA1SceneId::Citadel_Island_end_sequence_1 || _newCube == LBA1SceneId::Citadel_Island_end_sequence_2)) {
 		_sceneTextBank = TextBankId::Tippet_Island;
 	}
 

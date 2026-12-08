@@ -55,6 +55,15 @@ bool Input::isActionActive(TwinEActionType actionType, bool onlyFirstTime) const
 	return _actionStates[actionType] > 0;
 }
 
+bool Input::hasAnyAction() const {
+	for (int state : _actionStates) {
+		if (state > 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
 bool Input::toggleActionIfActive(TwinEActionType actionType) {
 	if (_actionStates[actionType] > 0) {
 		_actionStates[actionType] = 0;
