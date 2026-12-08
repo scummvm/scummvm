@@ -85,24 +85,6 @@ enum MenuButtonTypesEnum {
 
 namespace _priv {
 
-static MenuSettings createMainMenu(bool lba1) {
-	MenuSettings settings;
-	if (lba1) {
-		settings.setButtonsBoxHeight(200);
-		settings.addButton(TextId::kNewGame);
-		settings.addButton(TextId::kContinueGame);
-		settings.addButton(TextId::kOptions);
-		settings.addButton(TextId::kQuit);
-	} else {
-		settings.setButtonsBoxHeight(335);
-		settings.addButton(TextId::toContinueGame);
-		settings.addButton(TextId::toNewGame);
-		settings.addButton(TextId::toOptions);
-		settings.addButton(TextId::toQuit);
-	}
-	return settings;
-}
-
 static MenuSettings createLba1ClassicNewGame() {
 	MenuSettings settings;
 	settings.addButton(TextId::kReturnMenu);
@@ -128,20 +110,10 @@ static MenuSettings createGiveUpSaveMenu() {
 	return settings;
 }
 
-static MenuSettings createLanguageMenu(bool lba1) {
+static MenuSettings createLanguageMenu() {
 	MenuSettings settings;
 	settings.addButton(TextId::kReturnMenu);
 	settings.addButton(TextId::kCustomVoicesEnglish, MenuButtonTypes::kVoice);
-	return settings;
-}
-
-static MenuSettings createOptionsMenu(bool lba1) {
-	MenuSettings settings;
-	settings.addButton(TextId::kReturnMenu);
-	settings.addButton(TextId::kVolumeSettings);
-	settings.addButton(TextId::kSaveManage);
-	settings.addButton(TextId::kCustomLanguageOption);
-	settings.addButton(TextId::kAdvanced);
 	return settings;
 }
 
@@ -165,17 +137,144 @@ static MenuSettings createSaveManageMenu() {
 	return settings;
 }
 
-static MenuSettings createVolumeMenu() {
-	MenuSettings settings;
-	settings.addButton(TextId::kReturnMenu);
-	settings.addButton(TextId::kMusicVolume, MenuButtonTypes::kMusicVolume);
-	settings.addButton(TextId::kSoundVolume, MenuButtonTypes::kSoundVolume);
-	settings.addButton(TextId::kCDVolume, MenuButtonTypes::kCDVolume);
-	settings.addButton(TextId::kSpeechVolume, MenuButtonTypes::kSpeechVolume);
-	return settings;
+} // namespace _priv
+
+void Menu::buildMainMenu() {
+	_mainMenuState.reset();
+	if (_engine->isLBA1()) {
+		_mainMenuState.setButtonsBoxHeight(200);
+		_mainMenuState.addButton(TextId::kNewGame);
+		_mainMenuState.addButton(TextId::kContinueGame);
+		_mainMenuState.addButton(TextId::kOptions);
+		_mainMenuState.addButton(TextId::kQuit);
+		return;
+	}
+
+	// LBA2 BuildGameMainMenu: Resume if CURRENTSAVE exists; Load if any other save exists;
+	// Save if the session is still running and SavingEnable would be true.
+	const SaveStateList &saves = _engine->getSaveSlots();
+	const int autosaveSlot = _engine->getAutosaveSlot();
+	bool hasAutosave = false;
+	bool hasPlayerSaves = false;
+	for (uint i = 0; i < saves.size(); ++i) {
+		if (saves[i].getSaveSlot() == autosaveSlot) {
+			hasAutosave = true;
+		} else {
+			hasPlayerSaves = true;
+		}
+	}
+	const bool showResume = _engine->_canResumeGame || hasAutosave;
+	const bool canSave = _engine->_canResumeGame && _engine->canSaveGameStateCurrently();
+	// Original only raises the box when the Resume row is present.
+	_mainMenuState.setButtonsBoxHeight(showResume ? 335 : 275);
+	if (showResume) {
+		_mainMenuState.addButton(TextId::toContinueGame);
+	}
+	_mainMenuState.addButton(TextId::toNewGame);
+	if (hasPlayerSaves) {
+		_mainMenuState.addButton(TextId::toLoadGame);
+	}
+	if (canSave) {
+		_mainMenuState.addButton(TextId::toSauver);
+	}
+	_mainMenuState.addButton(TextId::toOptions);
+	_mainMenuState.addButton(TextId::toQuit);
 }
 
-} // namespace _priv
+void Menu::buildOptionsMenu(bool returnToGame) {
+	_optionsMenuState.reset();
+	if (_engine->isLBA1()) {
+		_optionsMenuState.addButton(returnToGame ? TextId::kReturnGame : TextId::kReturnMenu);
+		_optionsMenuState.addButton(TextId::kVolumeSettings);
+		_optionsMenuState.addButton(TextId::kSaveManage);
+		_optionsMenuState.addButton(TextId::kCustomLanguageOption);
+		_optionsMenuState.addButton(TextId::kAdvanced);
+		return;
+	}
+
+	_optionsMenuState.setButtonsBoxHeight(260);
+	_optionsMenuState.addButton(returnToGame ? TextId::kReturnGame : TextId::kReturnMenu);
+	if (_engine->isLba2Classic()) {
+		// Classic hierarchical Options: Return, Sound, Language, Controls, Advanced
+		_optionsMenuState.addButton(TextId::toSoundVolume);
+		_optionsMenuState.addButton(TextId::kCustomChooseLanguage);
+		_optionsMenuState.addButton(TextId::kCustomControls);
+		_optionsMenuState.addButton(TextId::kCustomAdvancedOptions);
+		return;
+	}
+
+	// 1997 GameOptionMenu
+	_optionsMenuState.addButton(TextId::toSoundVolume);
+	_optionsMenuState.addButton(TextId::toReverseStereoOff);
+	_optionsMenuState.addButton(TextId::toDetailLevel, MenuButtonTypes::kPolygonDetails);
+	_optionsMenuState.addButton(TextId::toMovieCameraOn);
+	_optionsMenuState.addButton(TextId::toKeyboardConfig);
+	_optionsMenuState.addButton(TextId::toVideoSmall);
+	_optionsMenuState.addButton(TextId::toDisplayTextOff);
+	syncLba2OptionLabels();
+}
+
+void Menu::buildLba2AdvancedOptionsMenu() {
+	_advOptionsMenuState.reset();
+	_advOptionsMenuState.setButtonsBoxHeight(260);
+	_advOptionsMenuState.addButton(TextId::kReturnMenu);
+	_advOptionsMenuState.addButton(TextId::toReverseStereoOff);
+	_advOptionsMenuState.addButton(TextId::toDetailLevel, MenuButtonTypes::kPolygonDetails);
+	_advOptionsMenuState.addButton(TextId::toMovieCameraOn);
+	_advOptionsMenuState.addButton(TextId::kCustomAutoCameraCentering);
+	_advOptionsMenuState.addButton(TextId::toVideoFull);
+	_advOptionsMenuState.addButton(TextId::kCustomFullscreenDisplayOn);
+	_advOptionsMenuState.addButton(TextId::toDisplayTextOn);
+	syncLba2AdvancedLabels();
+}
+
+void Menu::buildLba2ControlsMenu() {
+	_controlsMenuState.reset();
+	_controlsMenuState.setButtonsBoxHeight(260);
+	_controlsMenuState.addButton(TextId::kReturnMenu);
+	_controlsMenuState.addButton(TextId::kCustomKeyboardControls);
+	_controlsMenuState.addButton(TextId::kCustomGamepadControls);
+}
+
+void Menu::buildVolumeMenu() {
+	_volumeMenuState.reset();
+	_volumeMenuState.setButtonsBoxHeight(240);
+	_volumeMenuState.addButton(TextId::kReturnMenu);
+	if (_engine->isLBA1()) {
+		_volumeMenuState.addButton(TextId::kMusicVolume, MenuButtonTypes::kMusicVolume);
+		_volumeMenuState.addButton(TextId::kSoundVolume, MenuButtonTypes::kSoundVolume);
+		_volumeMenuState.addButton(TextId::kCDVolume, MenuButtonTypes::kCDVolume);
+		_volumeMenuState.addButton(TextId::kSpeechVolume, MenuButtonTypes::kSpeechVolume);
+		return;
+	}
+
+	_volumeMenuState.addButton(TextId::toSamplesVolume, MenuButtonTypes::kSoundVolume);
+	_volumeMenuState.addButton(TextId::toVoiceVolume, MenuButtonTypes::kSpeechVolume);
+	_volumeMenuState.addButton(TextId::toMusicVolumeLba2, MenuButtonTypes::kMusicVolume);
+	_volumeMenuState.addButton(TextId::toCDVolumeLba2, MenuButtonTypes::kCDVolume);
+}
+
+void Menu::syncLba2OptionLabels() {
+	if (!_engine->isLBA2() || _engine->isLba2Classic() || _optionsMenuState.getButtonCount() < 8) {
+		return;
+	}
+	_optionsMenuState.setButtonTextId(2, _engine->_cfgfile.ReverseStereo ? TextId::toReverseStereoOn : TextId::toReverseStereoOff);
+	_optionsMenuState.setButtonTextId(4, _engine->_cfgfile.AllCameras ? TextId::toMovieCameraOn : TextId::toMovieCameraOff);
+	_optionsMenuState.setButtonTextId(6, _engine->_cfgfile.VideoFullScreen ? TextId::toVideoFull : TextId::toVideoSmall);
+	_optionsMenuState.setButtonTextId(7, _engine->_cfgfile.FlagDisplayText ? TextId::toDisplayTextOn : TextId::toDisplayTextOff);
+}
+
+void Menu::syncLba2AdvancedLabels() {
+	if (!_engine->isLba2Classic() || _advOptionsMenuState.getButtonCount() < 8) {
+		return;
+	}
+	_advOptionsMenuState.setButtonTextId(1, _engine->_cfgfile.ReverseStereo ? TextId::toReverseStereoOn : TextId::toReverseStereoOff);
+	_advOptionsMenuState.setButtonTextId(3, _engine->_cfgfile.AllCameras ? TextId::toMovieCameraOn : TextId::toMovieCameraOff);
+	_advOptionsMenuState.setButtonTextId(4, _engine->_cfgfile.FollowCamera ? TextId::kCustomAutoCameraCentering : TextId::kCustomClassicCamera);
+	_advOptionsMenuState.setButtonTextId(5, _engine->_cfgfile.VideoFullScreen ? TextId::toVideoFull : TextId::toVideoSmall);
+	_advOptionsMenuState.setButtonTextId(6, _engine->_cfgfile.DisplayFullScreen ? TextId::kCustomFullscreenDisplayOn : TextId::kCustomFullscreenDisplayOff);
+	_advOptionsMenuState.setButtonTextId(7, _engine->_cfgfile.FlagDisplayText ? TextId::toDisplayTextOn : TextId::toDisplayTextOff);
+}
 
 const char *MenuSettings::getButtonText(Text *text, int buttonIndex) {
 	if (_buttonTexts[buttonIndex].empty()) {
@@ -195,15 +294,21 @@ const char *MenuSettings::getButtonText(Text *text, int buttonIndex) {
 Menu::Menu(TwinEEngine *engine) {
 	_engine = engine;
 
-	_optionsMenuState = _priv::createOptionsMenu(engine->isLBA1());
-	_languageMenuState = _priv::createLanguageMenu(engine->isLBA1());
+	_languageMenuState = _priv::createLanguageMenu();
 	_giveUpMenuWithSaveState = _priv::createGiveUpSaveMenu();
-	_volumeMenuState = _priv::createVolumeMenu();
 	_saveManageMenuState = _priv::createSaveManageMenu();
 	_giveUpMenuState = _priv::createGiveUpMenu();
-	_mainMenuState = _priv::createMainMenu(engine->isLBA1());
 	_newGameMenuState = _priv::createLba1ClassicNewGame();
-	_advOptionsMenuState = _priv::createAdvancedOptionsMenu();
+	if (_engine->isLBA1()) {
+		_advOptionsMenuState = _priv::createAdvancedOptionsMenu();
+	} else if (_engine->isLba2Classic()) {
+		buildLba2AdvancedOptionsMenu();
+		buildLba2ControlsMenu();
+	}
+	// Defer buildMainMenu() until run(): querying save slots during TwinEEngine
+	// construction happens before DebugControl/resources are ready.
+	buildOptionsMenu(false);
+	buildVolumeMenu();
 
 	Common::fill(&_behaviourAnimState[0], &_behaviourAnimState[4], 0);
 	Common::fill(&_itemAngle[0], &_itemAngle[MAX_INVENTORY_LBA2], 0);
@@ -359,7 +464,7 @@ int16 Menu::drawButtons(MenuSettings *menuSettings, bool hover) {
 	int16 mouseActiveButton = -1;
 
 	for (int16 i = 0; i < maxButton; ++i) {
-		if (menuSettings == &_advOptionsMenuState) {
+		if (menuSettings == &_advOptionsMenuState && _engine->isLBA1()) {
 			int16 id = menuSettings->getButtonState(i);
 			switch (id) {
 			case MenuButtonTypes::kAggressiveMode:
@@ -590,6 +695,46 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			default:
 				break;
 			}
+		} else if (_engine->isLba2Classic() && menuSettings == &_advOptionsMenuState) {
+			switch (id) {
+			case MenuButtonTypes::kPolygonDetails:
+				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft)) {
+					_engine->_cfgfile.PolygonDetails--;
+					if (_engine->_cfgfile.PolygonDetails < 0) {
+						_engine->_cfgfile.PolygonDetails = 2;
+					}
+					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
+					startMillis = loopMillis;
+				} else if (_engine->_input->toggleActionIfActive(TwinEActionType::UIRight)) {
+					_engine->_cfgfile.PolygonDetails++;
+					_engine->_cfgfile.PolygonDetails %= 3;
+					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
+					startMillis = loopMillis;
+				}
+				break;
+			default:
+				break;
+			}
+		} else if (_engine->isLBA2() && !_engine->isLba2Classic() && menuSettings == &_optionsMenuState) {
+			switch (id) {
+			case MenuButtonTypes::kPolygonDetails:
+				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft)) {
+					_engine->_cfgfile.PolygonDetails--;
+					if (_engine->_cfgfile.PolygonDetails < 0) {
+						_engine->_cfgfile.PolygonDetails = 2;
+					}
+					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
+					startMillis = loopMillis;
+				} else if (_engine->_input->toggleActionIfActive(TwinEActionType::UIRight)) {
+					_engine->_cfgfile.PolygonDetails++;
+					_engine->_cfgfile.PolygonDetails %= 3;
+					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
+					startMillis = loopMillis;
+				}
+				break;
+			default:
+				break;
+			}
 		} else if (menuSettings == &_volumeMenuState) {
 			Audio::Mixer *mixer = _engine->_system->getMixer();
 			switch (id) {
@@ -673,9 +818,13 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			return kQuitEngine;
 		}
 		if (_engine->_input->toggleActionIfActive(TwinEActionType::UIAbort)) {
+			// LBA2 MainGameMenu: ESC while a session is paused resumes play (case 1000 → 70).
+			if (menuSettings == &_mainMenuState && _engine->isLBA2() && _engine->_canResumeGame) {
+				return (int32)TextId::toContinueGame;
+			}
 			for (int i = 0; i < menuSettings->getButtonCount(); ++i) {
 				const TextId textId = menuSettings->getButtonTextId(i);
-				if (textId == TextId::kReturnMenu || textId == TextId::kReturnGame || textId == TextId::kContinue) {
+				if (textId == TextId::kReturnMenu || textId == TextId::kReturnGame || textId == TextId::kContinue || textId == TextId::toContinueGame) {
 					return (int32)textId;
 				}
 			}
@@ -697,19 +846,81 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 
 int32 Menu::advoptionsMenu() {
 	_engine->restoreFrontBuffer();
+	if (_engine->isLba2Classic()) {
+		buildLba2AdvancedOptionsMenu();
+	}
 
 	ScopedCursor scoped(_engine);
 	for (;;) {
-		switch (doGameMenu(&_advOptionsMenuState)) {
-		case (int32)TextId::kReturnMenu: {
+		if (_engine->isLba2Classic()) {
+			syncLba2AdvancedLabels();
+		}
+		const int32 selected = doGameMenu(&_advOptionsMenuState);
+		if (selected == kQuitEngine) {
+			return kQuitEngine;
+		}
+		if (selected == (int32)TextId::kReturnMenu || selected == (int32)TextId::kReturnGame) {
 			return 0;
 		}
-		case kQuitEngine:
-			return kQuitEngine;
+		if (_engine->isLba2Classic()) {
+			if (selected == (int32)TextId::toReverseStereoOff || selected == (int32)TextId::toReverseStereoOn) {
+				_engine->_cfgfile.ReverseStereo = !_engine->_cfgfile.ReverseStereo;
+				ConfMan.setBool("reversestereo", _engine->_cfgfile.ReverseStereo);
+			} else if (selected == (int32)TextId::toMovieCameraOff || selected == (int32)TextId::toMovieCameraOn) {
+				_engine->_cfgfile.AllCameras = !_engine->_cfgfile.AllCameras;
+				ConfMan.setBool("allcameras", _engine->_cfgfile.AllCameras);
+			} else if (selected == (int32)TextId::kCustomAutoCameraCentering || selected == (int32)TextId::kCustomClassicCamera) {
+				_engine->_cfgfile.FollowCamera = !_engine->_cfgfile.FollowCamera;
+				ConfMan.setBool("followcamera", _engine->_cfgfile.FollowCamera);
+			} else if (selected == (int32)TextId::toVideoSmall || selected == (int32)TextId::toVideoFull) {
+				_engine->_cfgfile.VideoFullScreen = !_engine->_cfgfile.VideoFullScreen;
+				ConfMan.setBool("videofullscreen", _engine->_cfgfile.VideoFullScreen);
+			} else if (selected == (int32)TextId::kCustomFullscreenDisplayOn || selected == (int32)TextId::kCustomFullscreenDisplayOff) {
+				_engine->_cfgfile.DisplayFullScreen = !_engine->_cfgfile.DisplayFullScreen;
+				ConfMan.setBool("fullscreen", _engine->_cfgfile.DisplayFullScreen);
+				_engine->_system->beginGFXTransaction();
+				_engine->_system->setFeatureState(OSystem::kFeatureFullscreenMode, _engine->_cfgfile.DisplayFullScreen);
+				_engine->_system->endGFXTransaction();
+			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
+				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
+				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
+			}
+			// Detail level is adjusted with left/right on the row.
+			continue;
+		}
+		switch (selected) {
 		case (int32)TextId::kBehaviourAggressiveManual:
 		case (int32)TextId::kDetailsPolygonsHigh:
 		case (int32)TextId::kDetailsShadowHigh:
 		case (int32)TextId::kSceneryZoomOn:
+		default:
+			warning("Unknown menu button handled");
+			break;
+		}
+	}
+
+	return 0;
+}
+
+int32 Menu::controlsMenu() {
+	_engine->restoreFrontBuffer();
+	buildLba2ControlsMenu();
+
+	ScopedCursor scoped(_engine);
+	for (;;) {
+		switch (doGameMenu(&_controlsMenuState)) {
+		case (int32)TextId::kReturnMenu:
+			return 0;
+		case kQuitEngine:
+			return kQuitEngine;
+		case (int32)TextId::kCustomKeyboardControls:
+			// MenuConfig is not ported yet.
+			warning("LBA2 keyboard configuration is not implemented yet");
+			break;
+		case (int32)TextId::kCustomGamepadControls:
+			// MenuGamepadConfig is not ported yet.
+			warning("LBA2 gamepad configuration is not implemented yet");
+			break;
 		default:
 			warning("Unknown menu button handled");
 			break;
@@ -746,6 +957,7 @@ int32 Menu::savemanageMenu() {
 
 int32 Menu::volumeOptions() {
 	_engine->restoreFrontBuffer();
+	buildVolumeMenu();
 
 	if (_engine->isLBA1()) {
 		if (_engine->isCDROM()) {
@@ -766,6 +978,11 @@ int32 Menu::volumeOptions() {
 		case (int32)TextId::kSoundVolume:
 		case (int32)TextId::kCDVolume:
 		case (int32)TextId::kSpeechVolume:
+		case (int32)TextId::toSamplesVolume:
+		case (int32)TextId::toVoiceVolume:
+		case (int32)TextId::toMusicVolumeLba2:
+		case (int32)TextId::toCDVolumeLba2:
+			break;
 		default:
 			warning("Unknown menu button handled");
 			break;
@@ -797,11 +1014,11 @@ int32 Menu::languageMenu() {
 
 void Menu::inGameOptionsMenu() {
 	_engine->_text->initDial(TextBankId::Options_and_menus);
-	_optionsMenuState.setButtonTextId(0, TextId::kReturnGame);
+	buildOptionsMenu(true);
 	_engine->saveFrontBuffer();
 	optionsMenu();
 	_engine->_text->initSceneTextBank();
-	_optionsMenuState.setButtonTextId(0, TextId::kReturnMenu);
+	buildOptionsMenu(false);
 }
 
 int32 Menu::optionsMenu() {
@@ -819,11 +1036,49 @@ int32 Menu::optionsMenu() {
 
 	ScopedCursor scoped(_engine);
 	for (;;) {
-		switch (doGameMenu(&_optionsMenuState)) {
-		case (int32)TextId::kReturnGame:
-		case (int32)TextId::kReturnMenu: {
+		if (_engine->isLBA2() && !_engine->isLba2Classic()) {
+			syncLba2OptionLabels();
+		}
+		const int32 selected = doGameMenu(&_optionsMenuState);
+		if (selected == kQuitEngine) {
+			return kQuitEngine;
+		}
+		if (selected == (int32)TextId::kReturnGame || selected == (int32)TextId::kReturnMenu) {
 			return 0;
 		}
+		if (_engine->isLba2Classic()) {
+			if (selected == (int32)TextId::toSoundVolume) {
+				checkMenuQuit(volumeOptions());
+			} else if (selected == (int32)TextId::kCustomChooseLanguage) {
+				checkMenuQuit(languageMenu());
+			} else if (selected == (int32)TextId::kCustomControls) {
+				checkMenuQuit(controlsMenu());
+			} else if (selected == (int32)TextId::kCustomAdvancedOptions) {
+				checkMenuQuit(advoptionsMenu());
+			}
+			continue;
+		}
+		if (_engine->isLBA2()) {
+			if (selected == (int32)TextId::toSoundVolume) {
+				checkMenuQuit(volumeOptions());
+			} else if (selected == (int32)TextId::toReverseStereoOff || selected == (int32)TextId::toReverseStereoOn) {
+				_engine->_cfgfile.ReverseStereo = !_engine->_cfgfile.ReverseStereo;
+				ConfMan.setBool("reversestereo", _engine->_cfgfile.ReverseStereo);
+			} else if (selected == (int32)TextId::toMovieCameraOff || selected == (int32)TextId::toMovieCameraOn) {
+				_engine->_cfgfile.AllCameras = !_engine->_cfgfile.AllCameras;
+				ConfMan.setBool("allcameras", _engine->_cfgfile.AllCameras);
+			} else if (selected == (int32)TextId::toVideoSmall || selected == (int32)TextId::toVideoFull) {
+				_engine->_cfgfile.VideoFullScreen = !_engine->_cfgfile.VideoFullScreen;
+				ConfMan.setBool("videofullscreen", _engine->_cfgfile.VideoFullScreen);
+			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
+				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
+				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
+			} else if (selected == (int32)TextId::toDetailLevel || selected == (int32)TextId::toKeyboardConfig) {
+				// Detail is adjusted with left/right; MenuConfig is not ported yet.
+			}
+			continue;
+		}
+		switch (selected) {
 		case (int32)TextId::kVolumeSettings: {
 			checkMenuQuit(volumeOptions()) break;
 		}
@@ -836,8 +1091,6 @@ int32 Menu::optionsMenu() {
 		case (int32)TextId::kAdvanced: {
 			checkMenuQuit(advoptionsMenu()) break;
 		}
-		case kQuitEngine:
-			return kQuitEngine;
 		default:
 			break;
 		}
@@ -920,7 +1173,9 @@ EngineState Menu::run() {
 	FrameMarker frame(_engine);
 	_engine->_text->initDial(TextBankId::Options_and_menus);
 
-	_engine->_sound->stopSamples();
+	if (!_engine->_canResumeGame) {
+		_engine->_sound->stopSamples();
+	}
 	if (_engine->isLBA1()) {
 		if (_engine->isCDROM()) {
 			_engine->_music->playCdTrack(9); // LBA's Theme
@@ -931,10 +1186,16 @@ EngineState Menu::run() {
 		_engine->_music->playMusic(6, true); // LBA2's Theme
 	}
 
+	buildMainMenu();
+	buildOptionsMenu(false);
+
 	ScopedCursor scoped(_engine);
 	switch (doGameMenu(&_mainMenuState)) {
 	case (int32)TextId::toNewGame:
 	case (int32)TextId::kNewGame: {
+		if (_engine->_canResumeGame) {
+			_engine->_gameState->giveUp();
+		}
 		if (_engine->isLba1Classic()) {
 			if (newGameClassicMenu()) {
 				return EngineState::GameLoop;
@@ -948,9 +1209,38 @@ EngineState Menu::run() {
 	}
 	case (int32)TextId::toContinueGame:
 	case (int32)TextId::kContinueGame: {
+		// LBA2 Resume: continue the paused session, otherwise load the autosave (current.lba).
+		if (_engine->isLBA2() && _engine->_canResumeGame) {
+			_engine->_canResumeGame = false;
+			_engine->_sceneLoopState = SceneLoopState::Continue;
+			_engine->_sound->resumeSamples();
+			return EngineState::GameLoop;
+		}
+		if (_engine->isLBA2()) {
+			const int autoSlot = _engine->getAutosaveSlot();
+			Common::Error state = _engine->loadGameState(autoSlot);
+			if (state.getCode() == Common::kNoError) {
+				_engine->_canResumeGame = false;
+				return EngineState::LoadedGame;
+			}
+			warning("Failed to load LBA2 autosave slot %i", autoSlot);
+			break;
+		}
 		if (_engine->_menuOptions->continueGameMenu()) {
+			_engine->_canResumeGame = false;
 			return EngineState::LoadedGame;
 		}
+		break;
+	}
+	case (int32)TextId::toLoadGame: {
+		if (_engine->_menuOptions->continueGameMenu()) {
+			_engine->_canResumeGame = false;
+			return EngineState::LoadedGame;
+		}
+		break;
+	}
+	case (int32)TextId::toSauver: {
+		_engine->_menuOptions->saveGameMenu();
 		break;
 	}
 	case (int32)TextId::toOptions:
@@ -966,6 +1256,7 @@ EngineState Menu::run() {
 	case (int32)TextId::toQuit:
 	case kQuitEngine:
 		debug("quit the game");
+		_engine->_canResumeGame = false;
 		return EngineState::QuitGame;
 	}
 	return EngineState::Menu;

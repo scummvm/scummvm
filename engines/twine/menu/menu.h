@@ -159,6 +159,15 @@ private:
 	MenuSettings _advOptionsMenuState;
 	MenuSettings _optionsMenuState;
 	MenuSettings _languageMenuState;
+	MenuSettings _controlsMenuState;
+
+	void buildMainMenu();
+	void buildOptionsMenu(bool returnToGame);
+	void buildVolumeMenu();
+	void buildLba2AdvancedOptionsMenu();
+	void buildLba2ControlsMenu();
+	void syncLba2OptionLabels();
+	void syncLba2AdvancedLabels();
 
 	// objectRotation
 	int16 _itemAngle[MAX_INVENTORY_LBA2];
@@ -184,6 +193,7 @@ private:
 	/** Used to run the volume menu */
 	int32 volumeOptions();
 	int32 languageMenu();
+	int32 controlsMenu();
 	/** Used to run the save game management menu */
 	int32 savemanageMenu();
 	void drawInfoMenu(int16 left, int16 top, int16 width);

@@ -83,6 +83,14 @@ struct ExtraListStruct {
 	int16 info1 = 0;         // various - number for zone giver
 	int16 modelAlpha = 0;
 	int16 modelBeta = 0;
+
+	/** LBA2 POF extras (AffSpecial case 0): Body / Scale / Beta / Divers / duree */
+	int16 body = -1;
+	int32 scale = 0;
+	int32 scaleEnd = 0;
+	int32 scaleDuration = 0;
+	int16 rotationPeriod = 0;
+	int16 impactAngle = 0;
 };
 
 class TwinEEngine;
@@ -129,7 +137,20 @@ public:
 	int32 addExtraAiming(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteIdx, int32 targetActorIdx, int32 finalAngle, int32 strengthOfHit);
 	void addExtraThrowMagicball(int32 x, int32 y, int32 z, int32 xAngle, int32 yAngle, int32 xRotPoint, int32 extraAngle);
 
+	/** LBA2 InitExtraPof — flying wireframe shape (kiss hearts = pof 4) */
+	int32 initExtraPof(int32 x, int32 y, int32 z, int16 pofIndex, int32 alpha, int32 beta, int32 speed, int32 weight,
+	                   int32 scaleDeb, int32 scaleFin, int32 duree, int32 rotation, int32 timeout);
+
+	/** LBA2 CreateExtraParticleFlow for FLOW_EXTRA_POF */
+	bool createExtraParticleFlowPof(int32 owner, int32 pofIndex, int32 speedRot,
+	                                int32 orgx, int32 orgy, int32 orgz, int32 beta, int32 numFlow,
+	                                int32 scaleDeb, int32 scaleFin, int32 tempo);
+
+	/** LBA2 ThrowConque — spawn life-heart bonuses from the conch */
+	void throwConque(ActorStruct *actor, int32 x, int32 y, int32 z, int16 nb);
+
 	void affSpecial(int32 extraIdx, int32 x, int32 y, Common::Rect &renderRect);
+	bool affPof(int32 extraIdx, Common::Rect &renderRect);
 
 	int getBonusSprite(BonusParameter bonusParameter) const;
 

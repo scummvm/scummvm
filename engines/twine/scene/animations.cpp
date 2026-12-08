@@ -428,6 +428,24 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 				_engine->_extra->addExtraThrowMagicball(x, y, z, action.xAngle, actor->_beta, action.yAngle, action.finalAngle);
 			}
 			break;
+		case ActionType::ACTION_THROW_3D_CONQUE:
+			if (_engine->isLBA2() && action.animFrame == actor->_frame) {
+				const IVec2 &destPos = _engine->_renderer->rotate(action.distanceX, action.distanceZ, actor->_beta);
+				const int32 x = actor->_posObj.x + destPos.x;
+				const int32 y = actor->_posObj.y + action.distanceY;
+				const int32 z = actor->_posObj.z + destPos.y;
+				_engine->_extra->throwConque(actor, x, y, z, (int16)action.spriteIndex);
+			}
+			break;
+		case ActionType::ACTION_IMPACT_3D:
+			if (_engine->isLBA2() && action.animFrame == actor->_frame) {
+				const IVec2 &destPos = _engine->_renderer->rotate(action.distanceX, action.distanceZ, actor->_beta);
+				const int32 x = actor->_posObj.x + destPos.x;
+				const int32 y = actor->_posObj.y + action.distanceY;
+				const int32 z = actor->_posObj.z + destPos.y;
+				_engine->_collision->doImpact(action.spriteIndex, x, y, z, actorIdx);
+			}
+			break;
 		case ActionType::ACTION_ZV:
 		default:
 			break;

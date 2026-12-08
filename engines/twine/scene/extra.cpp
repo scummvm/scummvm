@@ -20,6 +20,8 @@
  */
 
 #include "twine/scene/extra.h"
+#include "common/array.h"
+#include "common/endian.h"
 #include "common/util.h"
 #include "twine/audio/sound.h"
 #include "twine/input.h"
@@ -127,6 +129,12 @@ void Extra::clearExtra() {
 		ExtraListStruct *extra = &_extraList[i];
 		extra->sprite = -1;
 		extra->info1 = 1;
+		extra->body = -1;
+		extra->scale = 0;
+		extra->scaleEnd = 0;
+		extra->scaleDuration = 0;
+		extra->rotationPeriod = 0;
+		extra->impactAngle = 0;
 	}
 }
 
@@ -434,13 +442,101 @@ void Extra::aff2DShape(const ExtraShape &shapeTable, int32 x, int32 y, int32 col
 	_engine->_interface->drawLine(currentX, currentY, computedX, computedY, color);
 }
 
+bool Extra::affPof(int32 extraIdx, Common::Rect &renderRect) {
+	ExtraListStruct *extra = &_extraList[extraIdx];
+	const uint8 *pofBlob = _engine->_resources->_pofPtr;
+	const uint32 pofSize = _engine->_resources->_pofSize;
+	if (!pofBlob || pofSize < 4 || extra->body < 0) {
+		return false;
+	}
+
+	const uint32 firstOff = READ_LE_UINT32(pofBlob);
+	const uint32 numPof = firstOff / 4;
+	if ((uint32)extra->body >= numPof) {
+		return false;
+	}
+	const uint32 pofOff = READ_LE_UINT32(pofBlob + extra->body * 4);
+	if (pofOff + 2 > pofSize) {
+		return false;
+	}
+
+	int32 angle = 0;
+	if (extra->rotationPeriod != 0) {
+		angle = (((_engine->timerRef - extra->spawnTime) * LBAAngles::ANGLE_360) / extra->rotationPeriod) & LBAAngles::ANGLE_360;
+		extra->impactAngle = (int16)angle;
+	}
+
+	int32 scale = extra->scale;
+	if (scale != extra->scaleEnd) {
+		scale = boundRuleThree(extra->scale, extra->scaleEnd, extra->scaleDuration, _engine->timerRef - extra->spawnTime);
+		if (scale == extra->scaleEnd) {
+			extra->sprite = -1;
+			return false;
+		}
+	}
+	if (scale <= 0) {
+		return false;
+	}
+
+	// Classic: LongWorldRotatePoint then LongProjectPoint(Y+1000) / LongProjectPoint(Y).
+	// TwinE projectScenePoint takes world coordinates.
+	const IVec3 projTop = _engine->_renderer->projectScenePoint(IVec3(extra->pos.x, extra->pos.y + 1000, extra->pos.z));
+	const IVec3 proj = _engine->_renderer->projectScenePoint(extra->pos);
+
+	// classic PofDisplay3DExt: scale3d = ((Yp - y0) * 65536 + scale/2) / scale
+	// where y0 is the projection of Y+1000 and Yp is the projection of Y
+	const int32 scale3d = ((proj.y - projTop.y) * 65536 + scale / 2) / scale;
+	const int64 xpc = (int64)proj.x * 65536 + 32768;
+	const int64 ypc = (int64)proj.y * 65536 + 32768;
+
+	const uint8 *ptr = pofBlob + pofOff;
+	const uint8 coul = *ptr++;
+	const uint8 nPoints = *ptr++;
+
+	Common::Array<IVec2> pts;
+	pts.resize(nPoints);
+	renderRect = Common::Rect(proj.x, proj.y, proj.x, proj.y);
+
+	for (uint8 p = 0; p < nPoints; ++p) {
+		int32 px = (int16)READ_LE_INT16(ptr);
+		int32 py = (int16)READ_LE_INT16(ptr + 2);
+		ptr += 4;
+		if (angle != 0) {
+			const IVec2 r = _engine->_renderer->rotate(px, py, angle);
+			px = r.x;
+			py = r.y;
+		}
+		const int32 sx = (int32)((xpc + (int64)px * scale3d) / 65536);
+		const int32 sy = (int32)((ypc + (int64)py * scale3d) / 65536);
+		pts[p].x = (int16)sx;
+		pts[p].y = (int16)sy;
+		_engine->adjustScreenMax(renderRect, (int16)sx, (int16)sy);
+	}
+
+	const uint8 nLines = *ptr++;
+	for (uint8 n = 0; n < nLines; ++n) {
+		const uint8 a = *ptr++;
+		const uint8 b = *ptr++;
+		if (a >= nPoints || b >= nPoints) {
+			continue;
+		}
+		_engine->_interface->drawLine(pts[a].x, pts[a].y, pts[b].x, pts[b].y, coul);
+	}
+	return true;
+}
+
 void Extra::affSpecial(int32 extraIdx, int32 x, int32 y, Common::Rect &renderRect) {
 	ExtraListStruct *extra = &_extraList[extraIdx];
 	ExtraSpecialType specialType = (ExtraSpecialType)(extra->sprite & (EXTRA_SPECIAL_MASK - 1));
 
 	switch (specialType) {
 	case ExtraSpecialType::kHitStars:
-		aff2DShape(hitStarsShape, x, y, COLOR_WHITE, (_engine->timerRef * 32) & LBAAngles::ANGLE_270, 4, renderRect);
+		// LBA2: special 0 with body >= 0 is a POF (kiss hearts, hit stars from InitExtraPof)
+		if (_engine->isLBA2() && extra->body >= 0) {
+			affPof(extraIdx, renderRect);
+		} else {
+			aff2DShape(hitStarsShape, x, y, COLOR_WHITE, (_engine->timerRef * 32) & LBAAngles::ANGLE_270, 4, renderRect);
+		}
 		break;
 	case ExtraSpecialType::kExplodeCloud: {
 		int32 zoom = 1 + _engine->timerRef - extra->spawnTime;
@@ -454,6 +550,110 @@ void Extra::affSpecial(int32 extraIdx, int32 x, int32 y, Common::Rect &renderRec
 	}
 	case ExtraSpecialType::kFountain:
 		break;
+	}
+}
+
+int32 Extra::initExtraPof(int32 x, int32 y, int32 z, int16 pofIndex, int32 alpha, int32 beta, int32 speed, int32 weight,
+                          int32 scaleDeb, int32 scaleFin, int32 duree, int32 rotation, int32 timeout) {
+	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; i++) {
+		ExtraListStruct *extra = &_extraList[i];
+		if (extra->sprite != -1) {
+			continue;
+		}
+		extra->sprite = (int16)EXTRA_SPECIAL_MASK; // AffSpecial case 0 = POF (-32768)
+		extra->body = pofIndex;
+		extra->rotationPeriod = (int16)rotation;
+		extra->scale = scaleDeb;
+		extra->info1 = (int16)scaleDeb;
+		extra->scaleEnd = scaleFin;
+		extra->scaleDuration = duree;
+		extra->type = ExtraType::END_COL;
+		extra->pos.x = x;
+		extra->pos.y = y;
+		extra->pos.z = z;
+		initFly(extra, alpha, beta, speed, (int16)weight);
+		extra->strengthOfHit = 0;
+		extra->spawnTime = _engine->timerRef;
+		if (timeout > 0) {
+			extra->type |= ExtraType::TIME_OUT;
+			extra->payload.lifeTime = (int16)timeout;
+		}
+		return i;
+	}
+	return -1;
+}
+
+bool Extra::createExtraParticleFlowPof(int32 owner, int32 pofIndex, int32 speedRot,
+                                       int32 orgx, int32 orgy, int32 orgz, int32 beta, int32 numFlow,
+                                       int32 scaleDeb, int32 scaleFin, int32 tempo) {
+	const uint8 *flowPtr = _engine->_resources->_flowPtr;
+	const uint32 flowSize = _engine->_resources->_flowSize;
+	if (!flowPtr || flowSize < 36) {
+		return false;
+	}
+	const uint32 numFlows = flowSize / 36;
+	if ((uint32)numFlow >= numFlows) {
+		return false;
+	}
+
+	const uint8 *flow = flowPtr + numFlow * 36;
+	const int16 flowAlpha = (int16)READ_LE_INT16(flow + 0);
+	const int16 flowBeta = (int16)READ_LE_INT16(flow + 2);
+	const int16 ouvAlpha = (int16)READ_LE_INT16(flow + 4);
+	const int16 ouvBeta = (int16)READ_LE_INT16(flow + 6);
+	const int16 flowSpeed = (int16)READ_LE_INT16(flow + 22);
+	const int16 flowWeight = (int16)READ_LE_INT16(flow + 24);
+	int16 nbDot = (int16)READ_LE_INT16(flow + 26);
+	if (nbDot > 10) { // MAX_FLOW_EXTRA_DOTS
+		nbDot = 10;
+	}
+
+	int32 demiSpeed = flowSpeed >> 1;
+	if (!demiSpeed) {
+		demiSpeed = 1;
+	}
+	int32 demiWeight = flowWeight >> 1;
+	if (!demiWeight) {
+		demiWeight = 1;
+	}
+	const int32 demiOuvAlpha = ouvAlpha >> 1;
+	const int32 demiOuvBeta = ouvBeta >> 1;
+	beta += flowBeta;
+
+	for (int32 n = 0; n < nbDot; ++n) {
+		const int32 vitesse = _engine->getRandomNumber(demiSpeed) + flowSpeed;
+		const int32 poids = _engine->getRandomNumber(demiWeight) + flowWeight;
+		const int32 rot = (speedRot == -1) ? vitesse : speedRot;
+		const int32 rndBeta = _engine->getRandomNumber(ouvBeta);
+		const int32 rndAlpha = _engine->getRandomNumber(ouvAlpha);
+		initExtraPof(orgx, orgy, orgz, (int16)pofIndex,
+		             flowAlpha + rndAlpha - demiOuvAlpha,
+		             beta + rndBeta - demiOuvBeta,
+		             vitesse, poids,
+		             scaleDeb, scaleFin, tempo, rot, 0);
+		(void)owner;
+	}
+	return true;
+}
+
+void Extra::throwConque(ActorStruct *actor, int32 x, int32 y, int32 z, int16 nb) {
+	if (!_engine->isLBA2() || !actor) {
+		return;
+	}
+	int16 nbBonus = (int16)_engine->_gameState->_tabInv[LBA2_FLAG_CONQUE].ptMagie;
+	if (nbBonus <= 0) {
+		_engine->_sound->mixSample3D(10 /* SAMPLE_CONQUE_VIDE */, 0x1000, 1, IVec3(x, y, z), OWN_ACTOR_SCENE_INDEX);
+		return;
+	}
+	if (nbBonus > nb) {
+		nbBonus = nb;
+	}
+	// classic: alpha = 100 * MUL_ANGLE
+	const int32 n = addExtraBonus(x, y, z, 100, actor->_beta, SPRITEHQR_LIFEPOINTS, nbBonus);
+	if (n != -1) {
+		initFly(&_extraList[n], 100, actor->_beta, 50, 16);
+		_engine->_gameState->_tabInv[LBA2_FLAG_CONQUE].ptMagie -= nbBonus;
+		_engine->_sound->mixSample3D(3 /* SAMPLE_BONUS */, 0x1000, 1, IVec3(x, y, z), OWN_ACTOR_SCENE_INDEX);
 	}
 }
 
@@ -501,8 +701,11 @@ void Extra::gereExtras() {
 			continue;
 		}
 		const bool dart = (extra->type & ExtraType::DART_PROJECTILE) != 0;
+		const bool pofExtra = (extra->sprite & EXTRA_SPECIAL_MASK) != 0 &&
+		                      (extra->sprite & (EXTRA_SPECIAL_MASK - 1)) == 0 && extra->body >= 0;
 		const int32 elapsed = _engine->timerRef - extra->spawnTime;
-		const int32 deltaT = dart ? elapsed / 20 : elapsed;
+		// classic GereExtras: time = (TimerRefHR - Timer) / 20 for FLY (LBA2 ms timer)
+		const int32 deltaT = (_engine->isLBA2() || dart) ? elapsed / 20 : elapsed;
 
 		if (extra->type & ExtraType::EXPLOSION) {
 			extra->sprite = boundRuleThree(SPRITEHQR_EXPLOSION_FIRST_FRAME, 100, 30, deltaT);
@@ -526,6 +729,9 @@ void Extra::gereExtras() {
 				const int32 horizontal = getDistance2D(0, 0, extra->destPos.x * 5, extra->destPos.z * 5);
 				const int32 vertical = -extra->destPos.y * 5 + (extra->angle * 10 * deltaT + 25) / 16;
 				extra->modelAlpha = ClampAngle(LBAAngles::ANGLE_90 - _engine->_movements->getAngle(0, 0, horizontal, vertical));
+			}
+			// classic: clamp all flying extras to one brick step per update
+			if (dart || _engine->isLBA2()) {
 				extra->pos.x = CLIP(extra->pos.x, currentExtraX - SIZE_BRICK_XZ + 1, currentExtraX + SIZE_BRICK_XZ - 1);
 				extra->pos.y = CLIP(extra->pos.y, currentExtraY - SIZE_BRICK_Y + 1, currentExtraY + SIZE_BRICK_Y - 1);
 				extra->pos.z = CLIP(extra->pos.z, currentExtraZ - SIZE_BRICK_XZ + 1, currentExtraZ + SIZE_BRICK_XZ - 1);
@@ -551,11 +757,13 @@ void Extra::gereExtras() {
 				// if can take extra on ground
 				if (extra->type & ExtraType::TAKABLE) {
 					extra->type &= ~(ExtraType::FLY | ExtraType::STOP_COL);
-				} else {
-					extra->sprite = -1;
+					continue;
 				}
-
-				continue;
+				// classic: POF (AffSpecial case 0) survives X/Z OOB while Y >= 0
+				if (!(pofExtra && extra->pos.y >= 0)) {
+					extra->sprite = -1;
+					continue;
+				}
 			}
 		}
 

@@ -21,7 +21,9 @@
 
 #include "twine/scene/collision.h"
 #include "twine/scene/dart.h"
+#include "common/endian.h"
 #include "common/util.h"
+#include "twine/audio/sound.h"
 #include "twine/debugger/debug_state.h"
 #include "twine/renderer/renderer.h"
 #include "twine/resources/resources.h"
@@ -525,7 +527,167 @@ int32 Collision::extraCheckExtraCol(ExtraListStruct *extra, int32 extraIdx) cons
 
 void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 	debugC(3, kDebugLevels::kDebugCollision, "Collision::doImpact(%i, %i, %i, %i, %i)", num, x, y, z, owner);
-	// TODO: Implement me
+	if (!_engine->isLBA2()) {
+		return;
+	}
+
+	const uint8 *blob = _engine->_resources->_impactPtr;
+	const uint32 blobSize = _engine->_resources->_impactSize;
+	if (!blob || blobSize < 4) {
+		return;
+	}
+
+	const uint32 firstOff = READ_LE_UINT32(blob);
+	const uint32 numImpacts = firstOff / 4;
+	if ((uint32)num >= numImpacts) {
+		return;
+	}
+
+	const uint32 off = READ_LE_UINT32(blob + num * 4);
+	if (off >= blobSize) {
+		return;
+	}
+
+	int32 beta = 0;
+	// classic: owner != 255 → use actor facing
+	if (owner != 255 && owner >= 0 && owner < NUM_MAX_ACTORS) {
+		beta = _engine->_scene->getActor(owner)->_beta;
+	}
+
+	const uint8 *ptr = blob + off;
+	const uint8 *end = blob + blobSize;
+	// IMP_* from classic IMPACT.H
+	enum {
+		IMP_END = 0,
+		IMP_SAMPLE = 2,
+		IMP_FLOW = 3,
+		IMP_THROW = 4,
+		IMP_THROW_POF = 5,
+		IMP_THROW_OBJ = 6,
+		IMP_SPRITE = 7,
+		IMP_FLOW_SPRITE = 8,
+		IMP_FLOW_OBJ = 9,
+		IMP_FLOW_POF = 10
+	};
+
+	while (ptr < end) {
+		const uint8 command = *ptr++;
+		if (command == IMP_END) {
+			break;
+		}
+		switch (command) {
+		case IMP_SAMPLE: {
+			if (ptr + 7 > end) {
+				return;
+			}
+			const int16 sample = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 freq = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 decal = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const uint8 volume = *ptr++;
+			(void)decal;
+			(void)volume;
+			_engine->_sound->mixSample3D(sample, (uint16)freq, 1, IVec3(x, y, z), owner);
+			break;
+		}
+		case IMP_FLOW:
+			// pixel particle flows — not yet implemented
+			if (ptr >= end) {
+				return;
+			}
+			ptr++;
+			break;
+		case IMP_THROW: {
+			if (ptr + 11 > end) {
+				return;
+			}
+			const int16 sprite = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 alpha = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			int16 throwBeta = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 speed = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 poids = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const uint8 force = *ptr++;
+			throwBeta = (throwBeta + beta) & (LBAAngles::ANGLE_360 - 1);
+			_engine->_extra->throwExtra(owner, x, y, z, sprite, alpha, throwBeta, speed, poids, force);
+			break;
+		}
+		case IMP_THROW_POF: {
+			if (ptr + 14 > end) {
+				return;
+			}
+			const int16 pof = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 alpha = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			int16 throwBeta = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 speed = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 poids = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int32 scale = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			throwBeta = (throwBeta + beta) & (LBAAngles::ANGLE_360 - 1);
+			// classic reads the same S32 twice for scale_deb/scale_fin, duree/rot/timeout = 0
+			_engine->_extra->initExtraPof(x, y, z, pof, alpha, throwBeta, speed, poids, scale, scale, 0, 0, 0);
+			break;
+		}
+		case IMP_THROW_OBJ:
+			// 3D debris — ObjFix throw not wired yet
+			if (ptr + 13 > end) {
+				return;
+			}
+			ptr += 13;
+			break;
+		case IMP_SPRITE:
+			// InitExtraAnimSprite — not wired yet
+			if (ptr + 14 > end) {
+				return;
+			}
+			ptr += 14;
+			break;
+		case IMP_FLOW_SPRITE:
+			if (ptr + 15 > end) {
+				return;
+			}
+			ptr += 15;
+			break;
+		case IMP_FLOW_OBJ:
+			if (ptr + 4 > end) {
+				return;
+			}
+			ptr += 4;
+			break;
+		case IMP_FLOW_POF: {
+			if (ptr + 17 > end) {
+				return;
+			}
+			const uint8 flowIdx = *ptr++;
+			const int16 pof = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int32 scaleDeb = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			const int32 scaleFin = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			const int32 tempo = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			const int16 speedRot = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			_engine->_extra->createExtraParticleFlowPof(owner, pof, speedRot, x, y, z, beta, flowIdx, scaleDeb, scaleFin, tempo);
+			break;
+		}
+		default:
+			warning("DoImpact: unknown command %u in impact %i", command, num);
+			return;
+		}
+	}
 }
 
 } // namespace TwinE

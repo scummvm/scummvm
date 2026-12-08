@@ -114,6 +114,13 @@ struct ConfigFile {
 	int32 PolygonDetails = 2;
 	/** Scenery Zoom */
 	bool SceZoom = false;
+
+	// LBA2 options (Classic hierarchical Options / Advanced)
+	bool ReverseStereo = false;
+	bool AllCameras = true;
+	bool VideoFullScreen = true;
+	bool FollowCamera = false;
+	bool DisplayFullScreen = true;
 };
 
 class Actor;
@@ -240,6 +247,9 @@ public:
 	TwinEEngine(OSystem *system, Common::Language language, uint32 flagsTwineGameType, Common::Platform platform, TwineGameType gameType);
 	~TwinEEngine() override;
 
+	/** True after leaving the game loop via ESC without abandoning the session (LBA2). */
+	bool _canResumeGame = false;
+
 	Common::Error run() override;
 	bool hasFeature(EngineFeature f) const override;
 
@@ -268,6 +278,7 @@ public:
 	bool isMod() const { return (_gameFlags & TwinE::TF_MOD) != 0; }
 	bool isDotEmuEnhanced() const { return (_gameFlags & TwinE::TF_DOTEMU_ENHANCED) != 0; }
 	bool isLba1Classic() const { return (_gameFlags & TwinE::TF_LBA1_CLASSIC) != 0; }
+	bool isLba2Classic() const { return (_gameFlags & TwinE::TF_LBA2_CLASSIC) != 0; }
 	bool isDemo() const { return (_gameFlags & ADGF_DEMO) != 0; };
 	bool isAndroid() const { return _platform == Common::Platform::kPlatformAndroid; };
 	const char *getGameId() const;
