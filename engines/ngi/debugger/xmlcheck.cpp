@@ -20,6 +20,7 @@
  */
 
 #include "common/algorithm.h"
+#include "common/archive.h"
 #include "common/memstream.h"
 #include "common/ptr.h"
 
@@ -53,6 +54,7 @@
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
@@ -77,6 +79,7 @@ struct XmlCheck {
 	static void checkDialog(Scene &scene);
 	static void checkProjectFile(const Common::String &path);
 	static void checkSplashScreen();
+	static void checkSc04Settings();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -96,6 +99,57 @@ void check(bool ok, const char *name) {
 		g_failed++;
 	warning("XMLCHECK %s %s", ok ? "PASS" : "FAIL", name);
 }
+
+// a second header is an early parse error (a truncated file hangs XMLParser::parserError)
+// a controller registers itself with its scene: a test one gets no scene
+const int kNoScene = 0x7ffe;
+
+Common::String withSecondHeader(const char *body) {
+	return Common::String("<?xml version=\"1.0\"?>") + body;
+}
+
+// files that are found before the game files: a reader of a fixed name gets the test document
+class TestFiles : public Common::Archive {
+public:
+	TestFiles() {
+		SearchMan.add("xmlcheck-files", this, 1000, false);
+	}
+
+	~TestFiles() override {
+		SearchMan.remove("xmlcheck-files");
+	}
+
+	void set(const char *path, const Common::String &body) {
+		_files[path] = Common::String("<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n") + body;
+	}
+
+	bool hasFile(const Common::Path &path) const override {
+		return _files.contains(path.toString('/'));
+	}
+
+	int listMembers(Common::ArchiveMemberList &) const override {
+		return 0;
+	}
+
+	const Common::ArchiveMemberPtr getMember(const Common::Path &path) const override {
+		if (!hasFile(path))
+			return Common::ArchiveMemberPtr();
+		return Common::ArchiveMemberPtr(new Common::GenericArchiveMember(path, *this));
+	}
+
+	Common::SeekableReadStream *createReadStreamForMember(const Common::Path &path) const override {
+		const Common::String key = path.toString('/');
+		if (!_files.contains(key))
+			return nullptr;
+		const Common::String &text = _files[key];
+		byte *copy = static_cast<byte *>(malloc(text.size()));
+		memcpy(copy, text.c_str(), text.size());
+		return new Common::MemoryReadStream(copy, text.size(), DisposeAfterUse::YES);
+	}
+
+private:
+	Common::HashMap<Common::String, Common::String> _files;
+};
 
 XmlNode *parseText(const char *text) {
 	const uint size = strlen(text);
@@ -2393,6 +2447,36 @@ void checkXmlWriter() {
 	check(pairs == "p=\"3.000 4.000\"", "XmlSerializeArrVector2: only the last pair, as the original");
 }
 
+// CSc04Controller::ReadSettingsXml (167ECC)
+void XmlCheck::checkSc04Settings() {
+	const char *path = "data/sc_4_settings.xml";
+	Sc04Controller controller(kNoScene);
+	controller.readSettingsXml();
+	check(controller._kozawDelayK == 1.0f && controller._kozawStartDelay == 0.0f && controller._clockDelayK == 1.0f,
+		"CSc04Controller::ReadSettingsXml: the values of the game's sc_4_settings.xml");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><KOZAWKA frameDelayK=\"2.5\" startDelay=\"0.75\"/><CLOCK frameDelayK=\"0.25\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._kozawDelayK == 2.5f && controller._kozawStartDelay == 0.75f && controller._clockDelayK == 0.25f,
+		"CSc04Controller::ReadSettingsXml: every attribute is read as a float");
+
+	files.set(path, "<SETTINGS><KOZAWKA/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._kozawDelayK == 1.0f && controller._kozawStartDelay == 0.0f && controller._clockDelayK == 1.0f,
+		"CSc04Controller::ReadSettingsXml: a missing attribute or node gives the default (1.0, 0.0, 1.0)");
+
+	files.set(path, "<OTHER/>");
+	controller._kozawDelayK = 7.0f;
+	controller.readSettingsXml();
+	check(controller._kozawDelayK == 1.0f, "CSc04Controller::ReadSettingsXml: a document without SETTINGS gives the defaults");
+
+	files.set(path, withSecondHeader("<SETTINGS><KOZAWKA frameDelayK=\"3\"/></SETTINGS>"));
+	controller._kozawDelayK = 7.0f;
+	controller.readSettingsXml();
+	check(controller._kozawDelayK == 7.0f, "CSc04Controller::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2401,6 +2485,7 @@ void runXmlCheck(const Common::String &what) {
 	checkMoviePlayer();
 	checkWaitScreen();
 	XmlCheck::checkSplashScreen();
+	XmlCheck::checkSc04Settings();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();

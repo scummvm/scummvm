@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
@@ -34,6 +33,7 @@
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
@@ -98,46 +98,6 @@ template<typename T>
 void eraseAt(Common::Array<T> &array, uint index) {
 	array.remove_at(index);
 }
-
-// the values of sc_4_settings.xml (CSc04Controller::ReadSettingsXml)
-struct Sc04Settings {
-	float kozawDelayK;
-	float kozawStartDelay;
-	float clockDelayK;
-};
-
-class Sc04SettingsParser : public Common::XMLParser {
-public:
-	Sc04Settings *_settings = nullptr;
-
-private:
-	CUSTOM_XML_PARSER(Sc04SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(KOZAWKA)
-				XML_PROP(frameDelayK, false)
-				XML_PROP(startDelay, false)
-			KEY_END()
-			XML_KEY(CLOCK)
-				XML_PROP(frameDelayK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_KOZAWKA(ParserNode *node) {
-		_settings->kozawDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		_settings->kozawStartDelay = atof(node->values.getValOrDefault("startDelay", "0.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_CLOCK(ParserNode *node) {
-		_settings->clockDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -204,18 +164,14 @@ void Sc04Controller::checkTutorial() {
 
 // CSc04Controller::ReadSettingsXml (167ECC): the frame delay factors of the kozawkas and the clock
 void Sc04Controller::readSettingsXml() {
-	Sc04Settings settings;
-	settings.kozawDelayK = _kozawDelayK;
-	settings.kozawStartDelay = _kozawStartDelay;
-	settings.clockDelayK = _clockDelayK;
-
-	Sc04SettingsParser parser;
-	parser._settings = &settings;
-	if (parser.loadFile("data/sc_4_settings.xml") && parser.parse()) {
-		_kozawDelayK = settings.kozawDelayK;
-		_kozawStartDelay = settings.kozawStartDelay;
-		_clockDelayK = settings.clockDelayK;
-	}
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_4_settings.xml")));
+	if (!document)
+		return;
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &kozawka = settings.child("KOZAWKA");
+	_kozawDelayK = kozawka.attrFloat("frameDelayK", 1.0f);
+	_kozawStartDelay = kozawka.attrFloat("startDelay", 0.0f);
+	_clockDelayK = settings.child("CLOCK").attrFloat("frameDelayK", 1.0f);
 }
 
 // CSc04Controller::SlowDownBall (16489C): the movements of the big ball get the frame delay 73

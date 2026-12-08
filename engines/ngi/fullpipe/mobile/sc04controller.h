@@ -125,6 +125,8 @@ public:
 	int _testShootX = -1;
 
 private:
+	friend struct XmlCheck;
+
 	/** +148 of CFPController (arcade flag): set while the hero is on the ladder in this scene */
 	bool &heroOnLadder() { return _arcadeRunning; }
 
