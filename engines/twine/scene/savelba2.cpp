@@ -855,7 +855,7 @@ bool GameState::restoreLba2Scene() {
 		actor.SampleVolume = source.sampleVolume;
 	}
 	for (int32 i = 0; i < scene._sceneNumZones; ++i) {
-		auto &zone = scene._sceneZones[i].infoData.generic;
+		ZoneStruct::GenericInfo &zone = scene._sceneZones[i].infoData.generic;
 		zone.info1 = saved.zones[i * 4];
 		zone.info2 = saved.zones[i * 4 + 1];
 		zone.info3 = saved.zones[i * 4 + 2];
@@ -1079,7 +1079,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		}
 	}
 	for (int32 i = 0; i < scene._sceneNumZones; ++i) {
-		const auto &zone = scene._sceneZones[i].infoData.generic;
+		const ZoneStruct::GenericInfo &zone = scene._sceneZones[i].infoData.generic;
 		saved.zones.push_back(zone.info1);
 		saved.zones.push_back(zone.info2);
 		saved.zones.push_back(zone.info3);

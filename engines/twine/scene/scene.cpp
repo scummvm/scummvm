@@ -874,7 +874,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				break;
 			case ZoneType::kCube:
 				if (IS_HERO(actorIdx) && actor->_lifePoint > 0) {
-					const auto &info = zone->infoData.generic;
+					const ZoneStruct::GenericInfo &info = zone->infoData.generic;
 					if (lba2 && !(info.info7 & ZONE_ON)) {
 						break;
 					}
@@ -927,7 +927,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 							break;
 						}
 						foundExteriorCamera = true;
-						const auto &info = zone->infoData.generic;
+						const ZoneStruct::GenericInfo &info = zone->infoData.generic;
 						_engine->_cameraZone = true;
 						if (!(info.info7 & ZONE_ACTIVE) || (info.info7 & ZONE_OBLIGATOIRE)) {
 							const IVec3 angles(info.info3, info.info4, info.info5);

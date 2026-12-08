@@ -52,6 +52,17 @@ enum class ScenePositionType {
  * Special actions, like change scene, climbing a ladder, ...
  */
 struct ZoneStruct {
+	struct GenericInfo {
+		int32 info0;
+		int32 info1;
+		int32 info2;
+		int32 info3;
+		int32 info4;
+		int32 info5;
+		int32 info6;
+		int32 info7;
+	};
+
 	IVec3 mins;
 	IVec3 maxs;
 	ZoneType type = ZoneType::kCube;
@@ -79,16 +90,7 @@ struct ZoneStruct {
 			 */
 			int32 used;
 		} Bonus;
-		struct {
-			int32 info0;
-			int32 info1;
-			int32 info2;
-			int32 info3;
-			int32 info4;
-			int32 info5;
-			int32 info6;
-			int32 info7;
-		} generic;
+		GenericInfo generic;
 	} infoData;
 };
 
