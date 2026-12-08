@@ -731,9 +731,9 @@ bool GameState::loadLba2Game(Common::SeekableReadStream &file) {
 	return true;
 }
 
-void GameState::restoreLba2Scene() {
+bool GameState::restoreLba2Scene() {
 	if (_lba2LoadedContext.empty()) {
-		return;
+		return false;
 	}
 	Common::MemoryReadStream context(_lba2LoadedContext.data(), _lba2LoadedContext.size());
 	SavedGlobals globals;
@@ -741,7 +741,7 @@ void GameState::restoreLba2Scene() {
 	const bool ok = readContext(context, globals, saved);
 	_lba2LoadedContext.clear();
 	if (!ok) {
-		return;
+		return false;
 	}
 	Scene &scene = *_engine->_scene;
 	memcpy(scene._listFlagCube, globals.cubeFlags, sizeof(scene._listFlagCube));
@@ -753,7 +753,7 @@ void GameState::restoreLba2Scene() {
 		scene._sceneStart = scene._sceneHeroPos;
 		scene._sceneHero->_posObj = scene._sceneStart;
 		scene._startYFalling = scene._sceneStart.y;
-		return;
+		return false;
 	}
 	uint32 patchBytes = 0;
 	for (const Scene::ScenePatch &patch : scene._patches) {
@@ -762,7 +762,7 @@ void GameState::restoreLba2Scene() {
 	if (saved.actors.size() != (uint32)scene._nbObjets || saved.zones.size() != (uint32)scene._sceneNumZones * 4 ||
 		saved.patchCount != scene._patches.size() || saved.patches.size() != patchBytes) {
 		warning("LBA2 save does not match the scene data");
-		return;
+		return false;
 	}
 	uint32 offset = 0;
 	for (const Scene::ScenePatch &patch : scene._patches) {
@@ -904,6 +904,8 @@ void GameState::restoreLba2Scene() {
 	for (uint i = 0; i < MAX_BUGGYS; ++i) {
 		_engine->_buggy->ListBuggy[i] = saved.buggies[i];
 	}
+	_engine->_grid->_startCube = globals.startCube;
+	return true;
 }
 
 bool GameState::saveLba2Game(Common::WriteStream &file) {
