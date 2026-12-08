@@ -610,7 +610,7 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 				const uint16 vertexIndex = polygon.indices[idx];
 				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 
-				vertex->intensity = solidClut ? solidClut[(byte)shadeValue] : shadeValue;
+				vertex->intensity = shadeValue;
 				vertex->x = point->x;
 				vertex->y = point->y;
 				vertex->depth = CLIP<int32>(point->z, 0, 65535);
