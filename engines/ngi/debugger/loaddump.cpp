@@ -76,6 +76,7 @@ struct LoadDump {
 	void dumpReact(const MovGraphReact *react, const char *indent);
 	void dumpMotionController(const MotionController *controller, const char *indent);
 	void dumpGui(const GuiManager *gui);
+	void dumpRoamingState(const Scene &scene);
 	void dumpScene(Scene &scene, const Common::String &tag);
 	void dumpInventory(Inventory &inventory);
 	void dumpProject(const GameProject &project);
@@ -428,6 +429,89 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 		line(Common::String::format("ROAMINGPIC %s copy %d", idName(picture->_id).c_str(), picture->_copyId));
 	for (const AniObject *ani : scene._roamingAnis)
 		line(Common::String::format("ROAMINGANI %s copy %d", idName(ani->_id).c_str(), ani->_copyId));
+	dumpRoamingState(scene);
+}
+
+// the key of the roaming map of CScene (+156): id | copy << 16
+static uint32 roamingKey(const GameObject &object) {
+	return static_cast<uint16>(object._id) | static_cast<uint32>(object._copyId) << 16;
+}
+
+struct RoamingEntry {
+	uint32 _key;
+	const GameObject *_object;
+	const AniObject *_ani;
+};
+
+static bool roamingEntryLess(const RoamingEntry &a, const RoamingEntry &b) {
+	return a._key < b._key;
+}
+
+// the roaming pictures and animations as one list in key order, like the map +156
+static Common::Array<RoamingEntry> roamingList(const Scene &scene) {
+	Common::Array<RoamingEntry> list;
+	for (const PictureObject *picture : scene._roamingPictures)
+		list.push_back({roamingKey(*picture), picture, nullptr});
+	for (const AniObject *ani : scene._roamingAnis)
+		list.push_back({roamingKey(*ani), ani, ani});
+	Common::sort(list.begin(), list.end(), roamingEntryLess);
+	return list;
+}
+
+// D14 13f-0: the lines that the roaming rewrite changes, after the lines above
+void LoadDump::dumpRoamingState(const Scene &scene) {
+	Common::Array<uint> keys;
+	for (const auto &param : scene._roamingParams)
+		keys.push_back(param._key);
+	Common::sort(keys.begin(), keys.end());
+	line(Common::String::format("ROAMPARAMS count %u", keys.size()));
+	for (uint key : keys) {
+		const RoamingObjectParam &param = scene._roamingParams.getVal(key);
+		line(Common::String::format("\tROAMPARAM key %u center %s,%s z %s static %s mirror %d flags %d", key, fl(param._center.x).c_str(), fl(param._center.y).c_str(), fl(param._z).c_str(),
+			idName(param._staticId).c_str(), param._mirror, param._flags));
+	}
+
+	// the hero as CScene::Init finds it: own animations, then roaming ones (121F54)
+	const AniObject *hero = nullptr;
+	const char *where = "none";
+	for (const AniObject *ani : scene._aniObjects) {
+		if (ani->_id == scene._heroId && ani->_copyId == 0) {
+			hero = ani;
+			where = "own";
+			break;
+		}
+	}
+	if (!hero) {
+		for (const AniObject *ani : scene._roamingAnis) {
+			if (ani->_id == scene._heroId && ani->_copyId == 0) {
+				hero = ani;
+				where = "roaming";
+				break;
+			}
+		}
+	}
+	line(Common::String::format("HEROPTR id %s found %s object-scene %d", idName(scene._heroId).c_str(), where, hero ? hero->_sceneId : -1));
+
+	// the roaming list as the map +156
+	const Common::Array<RoamingEntry> list = roamingList(scene);
+	line(Common::String::format("ROAMLIST count %u", list.size()));
+	for (const RoamingEntry &entry : list) {
+		line(Common::String::format("\tROAMKEY %u id %s copy %d class %s scene %d", entry._key, idName(entry._object->_id).c_str(), entry._object->_copyId,
+			entry._ani ? (entry._ani->_oldAni ? "OLDANI" : "ANI") : "PIC", entry._ani ? entry._ani->_sceneId : -1));
+	}
+
+	// the behavior items: one per animation (the original has one per copy, 13f-4)
+	if (scene._behaviorController) {
+		const BehaviorController &controller = *scene._behaviorController;
+		line(Common::String::format("BHVR_ITEMS count %u", controller._behaviors.size()));
+		for (uint i = 0; i < controller._behaviors.size(); i++) {
+			const BehaviorAni &item = controller._behaviors[i];
+			line(Common::String::format("\tBHVR_ITEM %u ani %s copy %d scene %d object %s source %d", i, item._ani ? idName(item._ani->_id).c_str() : "-", item._ani ? item._ani->_copyId : -1,
+				item._ani ? item._ani->_sceneId : -1, idName(item._objectId).c_str(), item._sourceSceneId));
+		}
+	} else {
+		line("BHVR_ITEMS count 0");
+	}
 }
 
 void LoadDump::dumpInventory(Inventory &inventory) {
