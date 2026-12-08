@@ -1572,9 +1572,9 @@ void GameDarkHalf::r20_handleVerb() {
 	case kVerbTalkTo:
 		if (_hotspotTextId == kObjR20Barber) {
 			if (_chapter == 2)
-				guess_r20_talkToBarberChapter2();
+				r20_talkToBarberChapter2();
 			else if (_chapter == 3)
-				guess_r20_talkToBarberChapter3();
+				r20_talkToBarberChapter3();
 		} else {
 			displayText(1164);
 		}
@@ -1618,16 +1618,6 @@ void GameDarkHalf::r20_pickUpRazor() {
 	_inventoryItems[kItemVeryDullRazor].locationId = -1;
 	moveObjectToNowhere(kObjR20Razor);
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
-}
-
-// TODO
-void GameDarkHalf::guess_r20_talkToBarberChapter2() {
-	warning("guess_r20_talkToBarberChapter2: not implemented yet");
-}
-
-// TODO
-void GameDarkHalf::guess_r20_talkToBarberChapter3() {
-	warning("guess_r20_talkToBarberChapter3: not implemented yet");
 }
 
 void GameDarkHalf::r0_handleVerb() {
@@ -3851,6 +3841,107 @@ void GameDarkHalf::guess_r27_leaveDrawerEvent1() {
 // TODO: called just after guess_r27_leaveDrawerEvent1
 void GameDarkHalf::guess_r27_leaveDrawerEvent2() {
 	warning("guess_r27_leaveDrawerEvent2: not implemented yet");
+}
+
+// Chapter 2. With the first message of the trance (bit 0x8000 of _gameFlags4), Thad can ask where Fred lives
+void GameDarkHalf::r20_talkToBarberChapter2() {
+	static const int16 kChoices[3] = { 24, 25, 26 };
+	static const int16 kChoicesFred[3] = { 24, 25, 7 };
+	static const char *const kSequence = "1a2b4a5b6a8b9a10b11a12b13a15b16a18b19a";
+
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+	displayDialog(23, false, 0, false, nullptr, 0);
+	r20_animateBarberTalking(20, kSequence);
+	_vm->waitMillis(3000);
+
+	const int16 *choices = (_gameFlags4 & 0x8000) ? kChoicesFred : kChoices;
+	displayDialog(24, false, 1, false, choices, 0);
+	const int choice = selectDialogChoice(choices);
+	displayDialog(choice, false, 0, true, nullptr, 1);
+	_vm->waitMillis(1000);
+	displayDialog(choice + 3, true, 0, false, nullptr, 0);
+	r20_animateBarberTalking(20, kSequence);
+	_vm->waitMillis(4000);
+
+	if (choice == 7) {
+		// The way to Fred's apartment appears in the town
+		moveObjectToRoom(kObjR10Fred, 10);
+		moveObjectToRoom(kObjR11Fred, 11);
+		moveObjectToRoom(kObjR17Fred, 17);
+		moveObjectToRoom(kObjR18Fred, 18);
+	}
+
+	endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// Chapter 3: Thad wants the razor
+void GameDarkHalf::r20_talkToBarberChapter3() {
+	static const int16 kChoices[3] = { 84, 85, 86 };
+	static const char *const kSequence = "1a2b4a5b6a8b9a10b11a12b13a15b16a18b19a";
+
+	// The barber warned Thad the last time
+	if (_gameFlags2 & 0x2000)
+		guess_gameOver_Arrested(13);
+
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+	displayDialog(83, false, 0, false, nullptr, 0);
+	r20_animateBarberTalking(20, kSequence);
+	_vm->waitMillis(3000);
+
+	displayDialog(84, false, 1, false, kChoices, 0);
+	const int choice = selectDialogChoice(kChoices);
+	displayDialog(choice, false, 0, true, nullptr, 1);
+	_vm->waitMillis(2000);
+
+	if (choice != 86) {
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		r20_animateBarberTalking(20, kSequence);
+		_vm->waitMillis(4000);
+		_gameFlags2 |= 0x2000;
+	} else {
+		r20_barberRunsAway();
+	}
+
+	endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// The barber runs away (barrun0.pcx to barrun6.pcx), the customer hides (custhd0/1.pcx), then custhide.pcx
+// Possible original bug: kra20 also contains barrun7.pcx, which is never displayed
+void GameDarkHalf::r20_barberRunsAway() {
+	static const char *const kRunPictures[7] = {
+		"barrun0.pcx", "barrun1.pcx", "barrun2.pcx", "barrun3.pcx", "barrun4.pcx", "barrun5.pcx", "barrun6.pcx"
+	};
+	static const char *const kCustomerPictures[5] = { "custhd0.pcx", "custhd0.pcx", "custhd1.pcx", "custhd1.pcx", "custhd0.pcx" };
+
+	_gameFlags0 |= 0x8000;
+	_gameFlags1 &= ~1;
+	moveObjectToNowhere(kObjR20Barber);
+
+	GxlArchive *kra20Gxl = new GxlArchive("kra20");
+	WWSurface *frameSurface = new WWSurface(82, 72);
+	for (int i = 0; i < 7; ++i) {
+		_vm->drawImageToSurface(kra20Gxl, kRunPictures[i], frameSurface, 0, 0);
+		if (i > 1)
+			_vm->drawImageToSurface(kra20Gxl, kCustomerPictures[i - 2], frameSurface, 57, 18);
+		_vm->_screen->drawSurface(frameSurface, 54, 41);
+		_vm->waitMillis(100);
+	}
+	_vm->drawImageToScreen(kra20Gxl, "custhide.pcx", 107, 59);
+	delete frameSurface;
+	delete kra20Gxl;
+
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+void GameDarkHalf::r20_animateBarberTalking(int duration, const char *sequence) {
+	static const char *const kPictures[2] = { "bartalk0.pcx", "bartalk1.pcx" };
+	playLipSyncAnimation("kra20", kPictures, 2, 105, 56, duration, sequence);
 }
 
 } // End of namespace DarkHalf

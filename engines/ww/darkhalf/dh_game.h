@@ -299,8 +299,10 @@ private:
 	void r13_animateSalesmanTalking(int duration, const char *sequence, bool isManager);
 	void r20_handleVerb();
 	void r20_pickUpRazor();
-	void guess_r20_talkToBarberChapter2();
-	void guess_r20_talkToBarberChapter3();
+	void r20_talkToBarberChapter2();
+	void r20_talkToBarberChapter3();
+	void r20_barberRunsAway();
+	void r20_animateBarberTalking(int duration, const char *sequence);
 	void r0_handleVerb();
 	void r0_openCloseCabinet(bool open);
 	void r0_pushPullBookcase(bool push);
