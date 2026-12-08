@@ -96,7 +96,7 @@ void Sc24Controller::onShow() {
 	}
 	BehaviorController *behavior = _scene->_behaviorController.get();
 	if (isState(sO_Pool, sO_Overflowed)) {
-		behavior->enableAllQueuesForAni(_drop, 0);
+		behavior->enableAllQueuesForAni(_drop->getKey(), 0);
 	} else if (isState(sO_Pool, sO_Full)) {
 		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(false);
 		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(true);

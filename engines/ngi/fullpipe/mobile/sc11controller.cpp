@@ -338,7 +338,7 @@ void Sc11Controller::doPutBoot() {
 		}
 		getGameLoaderInteractionController()->_enabled = false;
 		_scene->_motionController->deactivate();
-		_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 0);
+		_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 0);
 		_scene->runQueueWithAni(QU_SC11_PUTBOOT2, hero(), 2);
 	} else {
 		_scene->runQueueWithAni(QU_SC11_PUTBOOT1, hero(), 2);
@@ -829,7 +829,7 @@ void Sc11Controller::onShow() {
 	}
 
 	setArcadeTutorial();
-	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 1);
 }
 
 // CSc11Controller::OnHide (177298): saving on, the arcade interface leaves, left pipe exit off

@@ -364,7 +364,7 @@ void Sc27Controller::doWin() {
 	_arcadeRunning = false;
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	g_ngi->_hintManager->hideHint(_scene);
 	setSaving(true);
 }
@@ -393,7 +393,7 @@ void Sc27Controller::doTakeBet(MessageQueue *queue) {
 	hero()->getMovement(MV_MAN27_THROWBET)->_loopDelay = 83 * (int)_frameDelayK;
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->disable();
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	_maxPhase = false;
 	_nextBet->_flags &= ~4;
 	_arcadeRunning = true;
@@ -427,7 +427,7 @@ void Sc27Controller::skipArcade() {
 		_arcadeRunning = false;
 		_scene->_motionController->activate();
 		getGameLoaderInteractionController()->enable();
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 		g_ngi->_hintManager->hideHint(_scene);
 		setSaving(true);
 		// CFPController::FlurryArcadeSkip "ANI_BET": analytics, not ported
@@ -465,7 +465,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 		_scene->runQueue(QU_SC27_RESTARTBETS, 2);
 		_scene->_motionController->activate();
 		getGameLoaderInteractionController()->enable();
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 		_arcadeRunning = false;
 		g_ngi->_hintManager->hideHint(_scene);
 		setSaving(true);

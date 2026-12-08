@@ -289,8 +289,8 @@ void Sc08Controller::endBatut() {
 	getGameLoaderInteractionController()->enable();
 	if (_scene->_motionController)
 		_scene->_motionController->activate();
-	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 1);
-	_scene->_behaviorController->enableAllQueuesForAni(_batuta, 1);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 1);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_BATUTA, 1);
 	setSaving(true);
 	g_ngi->_hintManager->hideHint(_scene);
 }
@@ -338,8 +338,8 @@ void Sc08Controller::startBatut() {
 	_vmyats->_z = 29;
 	_manSpeed = stepSpeed(1);
 	_targetY = 0;
-	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 0);
-	_scene->_behaviorController->enableAllQueuesForAni(_batuta, 0);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 0);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_BATUTA, 0);
 	g_ngi->_hintManager->showHint(_scene, 0, 0);
 	if (g_ngi->getStateId(sO_WarmUp) == g_ngi->getStateValue(sO_WarmUp, sO_Fast))
 		_step = (int)_stepSpeeds.size();
@@ -536,8 +536,8 @@ void Sc08Controller::onShow() {
 	_flyPack->addFly(_scene, 100, 100, 0, 0);
 	if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping))
 		_scene->_behaviorController->disableAllMusic();
-	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 1);
-	_scene->_behaviorController->enableAllQueuesForAni(_batuta, 1);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 1);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_BATUTA, 1);
 	_scrollY = false;
 	const int entranceId = _scene->_currentEntranceId;
 	if (g_ngi->_exitManager->getExitState(PIC_SC8_LADDERD) != 3 && entranceId == TrubaRight)

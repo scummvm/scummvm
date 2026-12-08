@@ -135,7 +135,7 @@ void Sc26Controller::doSpinVent(AniObject *vent) {
 
 // CSc26Controller::UpdateDrop (187444)
 void Sc26Controller::updateDrop() {
-	_scene->_behaviorController->enableAllQueuesForAni(_drop, !isState(sO_Valve5_26, sO_Closed));
+	_scene->_behaviorController->enableAllQueuesForAni(_drop->getKey(), !isState(sO_Valve5_26, sO_Closed));
 }
 
 // CSc26Controller::DoTestVent (1874B8)

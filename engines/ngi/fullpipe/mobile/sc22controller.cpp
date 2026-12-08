@@ -392,11 +392,11 @@ void Sc22Controller::onMessage(const Common::String &message, const Common::Stri
 		g_ngi->_inventory->getItemByName("ANI_INV_STOOL")->setState(0);
 	} else if (message == "MSG_SC22_ONSTOOL") {
 		_onStool = true;
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	} else if (message == "MSG_SC22_FROMSTOOL") {
 		_onStool = false;
 		_busy = false;
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	} else if (message == "MSG_SC22_SHOWSTOOL") {
 		doShowStool();
 	} else if (message == "MSG_SC22_HIDESTOOL") {

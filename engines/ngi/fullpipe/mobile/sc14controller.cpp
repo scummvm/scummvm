@@ -251,7 +251,7 @@ void Sc14Controller::stopArcade() {
 	_arcadeRunning = false;
 	getGameLoaderInteractionController()->enable();
 	_scene->_motionController->activate();
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	BehaviorMove *blink = _scene->_behaviorController->getAniQueue(_grandma->_id, QU_GMA_BLINK);
 	if (blink)
 		blink->_percent = 21474836;
@@ -316,7 +316,7 @@ void Sc14Controller::startArcade() {
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->disable();
 	_follow = nullptr;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), false);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), false);
 	_sceneMarginX = 50.0f;
 	_pink = nullptr;
 	_sceneOffsetX = 100.0f;

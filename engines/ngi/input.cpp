@@ -597,11 +597,21 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 				if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
 					hit.push_back(picture);
 			}
-			for (PictureObject *picture : scene->_roamingPictures) {
+			for (GameObject *object : scene->_roamingObjects) {
+				if (object->_objtype != kObjTypePictureObject)
+					continue;
+				PictureObject *picture = static_cast<PictureObject *>(object);
 				if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
 					hit.push_back(picture);
 			}
 			for (AniObject *ani : scene->_renderableAnis) {
+				if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(_hotSceneX, _hotSceneY))
+					hit.push_back(ani);
+			}
+			for (GameObject *object : scene->_roamingObjects) {
+				if (object->_objtype != kObjTypeStaticANIObject)
+					continue;
+				AniObject *ani = static_cast<AniObject *>(object);
 				if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(_hotSceneX, _hotSceneY))
 					hit.push_back(ani);
 			}

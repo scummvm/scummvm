@@ -449,7 +449,7 @@ void Sc04Controller::doManFall() {
 	}
 	_manFalls = false;
 	heroOnLadder() = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	g_ngi->_map->setObjState(PIC_MAP_P03, 1);
 	setSaving(true);
 }
@@ -1060,7 +1060,7 @@ void Sc04Controller::doJumpFromBottle(MessageQueue *queue) {
 		_scene->runQueueObject(jump, hero(), 4);
 	}
 	_dudeInBottle = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 }
 
 // CSc04Controller::DoWinArcade (167AD8): pipe closed and arcade running: hand takes the jar, end

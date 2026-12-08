@@ -352,7 +352,7 @@ void Sc06Controller::doTakeBall() {
 		// CFPController::FlurryArcadeStart("ANI_MAMASHA"): analytics not ported
 	}
 	_holdingBall = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), false);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), false);
 	if (_currentBall) {
 		_currentBall->_flags &= ~4;
 		hero()->startMovement(MV_MAN6_TAKEBALL, 0, -1);
@@ -453,7 +453,7 @@ void Sc06Controller::doStopArcade() {
 	}
 	_mumsy->stopMovementToPrev(false);
 	_scene->runQueueObject(queue, _mumsy, 2);
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
@@ -553,7 +553,7 @@ void Sc06Controller::skipArcade() {
 	// CFPController::FlurryArcadeSkip("ANI_MAMASHA"): the analytics are not ported
 	_mumsy->stopMovementToPrev(false);
 	_scene->runQueueObject(queue, _mumsy, 2);
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	_ballsCaught = 0;
 	_arcadeRunning = false;
 	_follow = nullptr;
@@ -683,7 +683,7 @@ void Sc06Controller::doWinArcade() {
 	doUpdatePath();
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->enable();
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	g_ngi->_hintManager->hideHint(_scene);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	g_ngi->_taskManager->deactivateTask("GET_DEVICE_SC6");
@@ -814,7 +814,7 @@ void Sc06Controller::onHide() {
 	setSaving(true);
 	hideAction(_scene, ANI_NEWBALL, 1);
 	hideAction(_scene, ANI_EGGIE, 0);
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 	g_ngi->setState(sO_Hint_2_02, 0);
 	_dropsShown = -1;
 	moveLiquid();

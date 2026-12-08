@@ -755,7 +755,7 @@ void Sc18Controller::onHide() {
 	_girl = nullptr;
 	_wheel = nullptr;
 	_chair = nullptr;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 }
 
 // CSc18Controller::GetCursorType (17F6C4)
@@ -813,7 +813,7 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 		_manReady = false;
 	if (!_manReady && getManDist() < 17.0f)
 		_manReady = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), !_manReady);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), !_manReady);
 	if ((_cells[0].kind & 1) && _manReady && _cells[0].ani->isOnScreen(_scene))
 		_scene->_motionController->deactivate();
 	else
