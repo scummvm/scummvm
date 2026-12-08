@@ -96,8 +96,9 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 		r0_refreshRoomBackground_proc(roomGxl);
 		break;
 	case 4:
-		// TODO: the original first calls a function that IDA identified as filebuf::terminate (FLIRT), probably wrongly.
-		// It's also called when leaving room 4 in two other places, like freeAnimationVirtuals for rooms 2 and 7.
+		// The original first calls r4_loadAnimation, which is empty (push bp / mov bp, sp / pop bp / retf).
+		// It's the room 4 counterpart of r2_loadBartenderAnimation and r7_loadDiggerAnimation, which are called
+		// with it in sub_201EA and guess_gameMenu. Room 4 probably had an animation which was removed.
 		r4_refreshRoomBackground_proc(roomGxl);
 		break;
 	case 22:

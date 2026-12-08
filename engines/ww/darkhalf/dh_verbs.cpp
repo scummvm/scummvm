@@ -1193,9 +1193,9 @@ void GameDarkHalf::r5_r8_handleVerb() {
 			else if (_hotspotTextId == kObjR05Projector)
 				displayText(1124);
 			else if (_hotspotTextId == kObjR05Window)
-				guess_r5_climbOutWindow();
+				r5_climbOutWindow();
 			else if (_hotspotTextId == inventoryHotspotId(kItemDisguise))
-				guess_r5_putOnDisguise();
+				r5_putOnDisguise();
 			else
 				displayText(1063);
 			break;
@@ -1220,7 +1220,7 @@ void GameDarkHalf::r5_r8_handleVerb() {
 			if (_hotspotTextId == kObjR08Bench)
 				displayText(1117);
 			else if (_hotspotTextId == kObjR08Tree && _firstObjectId == inventoryHotspotId(kItemRope))
-				guess_r8_useRopeOnTree();
+				r8_useRopeOnTree();
 			else
 				displayText(1063);
 			break;
@@ -1237,19 +1237,87 @@ void GameDarkHalf::r5_r8_handleVerb() {
 	}
 }
 
-// TODO: thadgo0.pcx, dthadgo0.pcx, climb18.pcx, kra08
-void GameDarkHalf::guess_r5_climbOutWindow() {
-	warning("guess_r5_climbOutWindow: not implemented yet");
+// Use the window of Reggie's office: Thad walks out (thadgo0-2.pcx, or dthadgo0-2.pcx when disguised),
+// then climbs down the rope in front of the building (climb18.pcx to climb0.pcx)
+void GameDarkHalf::r5_climbOutWindow() {
+	static const char *const kWalkOutPictures[3] = { "thadgo0.pcx", "thadgo1.pcx", "thadgo2.pcx" };
+	static const char *const kWalkOutDisguisedPictures[3] = { "dthadgo0.pcx", "dthadgo1.pcx", "dthadgo2.pcx" };
+	static const char *const kClimbDownPictures[19] = {
+		"climb18.pcx", "climb17.pcx", "climb16.pcx", "climb15.pcx", "climb14.pcx", "climb13.pcx", "climb12.pcx",
+		"climb11.pcx", "climb10.pcx", "climb9.pcx", "climb8.pcx", "climb7.pcx", "climb6.pcx", "climb5.pcx",
+		"climb4.pcx", "climb3.pcx", "climb2.pcx", "climb1.pcx", "climb0.pcx"
+	};
+
+	CursorMan.showMouse(false);
+	if (_gameFlags4 & 0x40)
+		playAnimation("kra05", kWalkOutDisguisedPictures, 3, 0, 49, 200);
+	else
+		playAnimation("kra05", kWalkOutPictures, 3, 0, 49, 200);
+
+	if ((_gameFlags5 & 0x80) && !(_gameFlags4 & 0x40))
+		gameOverArrested(8);
+
+	// The animation is played over the background of room 8, which is loaded in the background and work virtuals
+	GxlArchive *kra08Gxl = new GxlArchive("kra08");
+	_vm->drawImageToSurface(kra08Gxl, "backg.pcx", _backgroundSurface, 0, 0);
+	_vm->drawImageToSurface(kra08Gxl, "backg.pcx", _workSurface, 0, 0);
+	delete kra08Gxl;
+	playAnimation("kra08", kClimbDownPictures, 19, 261, 8, 150);
+	CursorMan.showMouse(true);
+
+	_gameFlags2 &= ~0x4000;
+	_inventoryItems[kItemRope].locationId = -1;
+	refreshBackground(8, 285, 75, 0, false);
+	guess_townMapLocations[0] = 1;
+	if (_chapter < 4) {
+		guess_townMapLocations[3] = 1;
+		guess_townMapLocations[1] = 1;
+	}
 }
 
-// TODO: fdisg.pcx (kua02)
-void GameDarkHalf::guess_r5_putOnDisguise() {
-	warning("guess_r5_putOnDisguise: not implemented yet");
+// Use the disguise: Thad's sprites are replaced by the disguised ones (one picture per direction)
+void GameDarkHalf::r5_putOnDisguise() {
+	static const char *const kDisguisePictures[6] = { "fdisg.pcx", "ldisg.pcx", "xdisg.pcx", "bdisg.pcx", "ddisg.pcx", "sdisg.pcx" };
+
+	GxlArchive *kua02Gxl = new GxlArchive("kua02");
+	for (int i = 0; i < 6; ++i) {
+		// The same picture is used for the 4 walking frames and for the standing sprite
+		for (int j = 0; j < 4; ++j) {
+			delete _walkingSprites[i][j];
+			_walkingSprites[i][j] = kua02Gxl->loadSurface(kDisguisePictures[i]);
+		}
+		delete _standingSprites[i];
+		_standingSprites[i] = kua02Gxl->loadSurface(kDisguisePictures[i]);
+	}
+	delete kua02Gxl;
+
+	_inventoryItems[kItemDisguise].locationId = -2;
+	_gameFlags4 |= 0x40;
+	moveObjectToRoom(kObjR12PoliceVan, 12);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 }
 
-// TODO: climb0.pcx, text 1170
-void GameDarkHalf::guess_r8_useRopeOnTree() {
-	warning("guess_r8_useRopeOnTree: not implemented yet");
+// Use the rope with the tree in front of the university: Thad climbs up to Reggie's office
+void GameDarkHalf::r8_useRopeOnTree() {
+	static const char *const kClimbUpPictures[19] = {
+		"climb0.pcx", "climb1.pcx", "climb2.pcx", "climb3.pcx", "climb4.pcx", "climb5.pcx", "climb6.pcx",
+		"climb7.pcx", "climb8.pcx", "climb9.pcx", "climb10.pcx", "climb11.pcx", "climb12.pcx", "climb13.pcx",
+		"climb14.pcx", "climb15.pcx", "climb16.pcx", "climb17.pcx", "climb18.pcx"
+	};
+
+	if (_chapter == 2) {
+		displayText(1170);
+		return;
+	}
+
+	if (_isInventoryOpen)
+		toggleInventory();
+	CursorMan.showMouse(false);
+	playAnimation("kra08", kClimbUpPictures, 19, 261, 8, 150);
+	CursorMan.showMouse(true);
+	_gameFlags2 |= 0x4000;
+	_inventoryItems[kItemRope].locationId = 8;
+	refreshBackground(5, 15, 105, 5, true);
 }
 
 void GameDarkHalf::r13_handleVerb() {

@@ -294,9 +294,9 @@ private:
 	void r16_writeInTrance();
 	void displayBackground();
 	void r5_r8_handleVerb();
-	void guess_r5_climbOutWindow();
-	void guess_r5_putOnDisguise();
-	void guess_r8_useRopeOnTree();
+	void r5_climbOutWindow();
+	void r5_putOnDisguise();
+	void r8_useRopeOnTree();
 	void r13_handleVerb();
 	void r13_managerRefusesToTalk();
 	void r13_pickUpFilm();
