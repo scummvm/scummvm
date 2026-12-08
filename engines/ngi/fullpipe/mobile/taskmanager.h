@@ -38,7 +38,7 @@ namespace NGI {
 
 class HyperText;
 class ObjectIdList;
-class TaskXmlParser;
+class XmlNode;
 
 // The task list of 2015 (CTask, CTaskManager, data/tasks.xml): tasks, hints and the hint timer.
 
@@ -82,12 +82,10 @@ public:
 	int _number = 0;
 	Common::Array<TaskHint> _hints;
 
-	/** CTask::Init (15EDE8) for the attributes of a TASK, then addHint for every HINT child */
-	void init(const Common::StringMap &values, const ObjectIdList &ids);
-	void addHint(const Common::StringMap &values);
-	/** CTask::LoadParam (158D3C): what tasks.xml changes on a reload, then loadHintParam per HINT */
-	void loadParam(const Common::StringMap &values);
-	void loadHintParam(uint index, const Common::StringMap &values);
+	/** CTask::Init (15EDE8): the attributes of a TASK, every child of it is a hint */
+	bool init(const XmlNode &node, const ObjectIdList &ids);
+	/** CTask::LoadParam (158D3C): what tasks.xml changes on a reload, the hints are reset */
+	void loadParam(const XmlNode &node);
 	void cleanXml() { _number = 0; }
 
 	int getNumHints() const { return _hints.size(); }
@@ -111,7 +109,7 @@ public:
 };
 
 class TaskManager {
-	friend class TaskXmlParser;
+	friend struct XmlCheck;
 
 public:
 	TaskManager();

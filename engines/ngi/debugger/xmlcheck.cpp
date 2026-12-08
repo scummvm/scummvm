@@ -64,6 +64,7 @@
 #include "ngi/fullpipe/mobile/sc11controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
@@ -100,6 +101,7 @@ struct XmlCheck {
 	static void checkChapterManager();
 	static void checkSkipLimits();
 	static void checkTremble();
+	static void checkTasks();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2825,6 +2827,61 @@ void XmlCheck::checkTremble() {
 	check(!broken.init(path, ids) && broken._interactionObjects.empty(), "CTremble::CTremble: a file that does not parse gives nothing and answers false");
 }
 
+// CTaskManager::Init (15FD64), CTask::Init (15EDE8), CTask::LoadParam (158D3C): tasks.xml
+void XmlCheck::checkTasks() {
+	const char *path = "data/tasks.xml";
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	TaskManager game;
+	check(game.init(path, ids) && game.getNumTasks() > 0 && g_ngi->_taskManager && game.getNumTasks() == g_ngi->_taskManager->getNumTasks(),
+		"CTaskManager::Init: the tasks of the game's tasks.xml, as many as the game has");
+	bool same = true;
+	for (uint i = 0; g_ngi->_taskManager && i < game.getNumTasks() && same; i++) {
+		const Task *a = game.getTask(i);
+		const Task *b = g_ngi->_taskManager->getTask(i);
+		same = a && b && a->_id == b->_id && a->_sceneId == b->_sceneId && a->_hints.size() == b->_hints.size() && a->_objectId == b->_objectId && a->_enableChapter == b->_enableChapter;
+	}
+	check(same, "CTaskManager::Init: the game's tasks are the same, in the same order");
+
+	TestFiles files;
+	files.set(path, "<TASKS><TASK id=\"T1\" enableChapter=\"2\" title=\"Title\" scene=\"SC_4\" text_id=\"STR_X\" state=\"1\" objId=\"ANI_PLANK\" object=\"Obj\" obj_state=\"St\">"
+		"<HINT text=\"H1\" itemFind=\"A B\" itemUsed=\"C\" enabled=\"0\"/><HINT text=\"H2\"/><HINT enabled=\"\"/><HINT enabled=\"yes\"/></TASK>"
+		"<TASK id=\"T2\"/><OTHER id=\"T3\"/><TASK id=\"T4\" objId=\"ANI_PLANK\"/><TASK/></TASKS>");
+	TaskManager test;
+	check(test.init(path, ids) && test.getNumTasks() == 4, "CTaskManager::Init: TASK children only, a TASK without an id is a task too");
+	const Task *first = test.getTask(0);
+	check(first && first->_id == "T1" && first->_state == 1 && first->_enableChapter == 2 && first->_title == "Title" && first->_sceneId == static_cast<int>(ids.find("SC_4"))
+		&& first->_object == "Obj" && first->_objectState == "St" && first->_objectId == static_cast<int>(ids.find("ANI_PLANK")) && first->_text != nullptr,
+		"CTask::Init: id, state, enableChapter, title, scene, object, obj_state, objId, the text");
+	check(first && first->_hints.size() == 4 && first->_hints[0].text && first->_hints[0].itemFind.size() == 2 && first->_hints[0].itemFind[1] == "B" && first->_hints[0].itemUsed.size() == 1
+		&& !first->_hints[0].blocked && !first->_hints[0].enabled && first->_hints[1].blocked && first->_hints[1].enabled && first->_hints[1].itemFind.empty(),
+		"CTask::Init: every child is a hint, only the first is not blocked, enabled is read with AttrBool, default true");
+	check(first && !first->_hints[2].enabled && first->_hints[3].enabled && !first->_hints[2].showing, "CTask::Init: an empty enabled is false (AttrBool), \"yes\" is true");
+	const Task *second = test.getTask(1);
+	const Task *fourth = test.getTask(2);
+	const Task *nameless = test.getTask(3);
+	check(second && second->_id == "T2" && second->_state == 0 && second->_title.empty() && second->_sceneId == 0 && second->_objectId == 0 && second->_hints.empty() && nameless && nameless->_id.empty(),
+		"CTask::Init: the defaults of missing attributes (state 0, empty strings, id 0)");
+	const uint plank = ids.find("ANI_PLANK");
+	check(fourth && fourth->_id == "T4" && test._tasksByObject.size() == 1 && test._tasksByObject.contains(plank) && test._tasksByObject[plank] == first,
+		"CTaskManager::Init: the first task of an object stays (std::map insert)");
+
+	// the second load reloads the tasks that are known (CTask::LoadParam)
+	test._tasks[0]->_hints[0].showing = true;
+	test._tasks[0]->_hints[1].blocked = false;
+	test._tasks[0]->_hints[3].enabled = false;
+	files.set(path, "<TASKS><TASK id=\"T1\" state=\"3\" title=\"Again\" scene=\"SC_5\"><HINT enabled=\"1\"/><HINT/></TASK><TASK id=\"T5\"/></TASKS>");
+	check(test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a known task is not made again, a new one is added");
+	check(first->_state == 3 && first->_title == "Again" && first->_enableChapter == 0 && first->_sceneId == static_cast<int>(ids.find("SC_4")) && first->_object == "Obj" && first->_text != nullptr,
+		"CTask::LoadParam: state, title and enableChapter again (defaults), nothing else");
+	check(!first->_hints[0].showing && !first->_hints[0].blocked && first->_hints[0].enabled && first->_hints[1].blocked && first->_hints[1].enabled && first->_hints[2].blocked && !first->_hints[2].enabled && !first->_hints[3].enabled && first->_hints[3].blocked,
+		"CTask::LoadParam: showing and blocked are reset, enabled is read from the child of the same index (a missing child leaves it)");
+
+	files.set(path, "<OTHER/>");
+	check(test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a document without TASK children changes nothing");
+	files.set(path, withSecondHeader("<TASKS><TASK id=\"T9\"/></TASKS>"));
+	check(!test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a file that does not parse answers false");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2844,6 +2901,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkChapterManager();
 	XmlCheck::checkSkipLimits();
 	XmlCheck::checkTremble();
+	XmlCheck::checkTasks();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
