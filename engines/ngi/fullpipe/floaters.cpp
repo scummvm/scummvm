@@ -97,7 +97,7 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	ani->_flags |= 4;
 	ani->_z = priority;
 
-	sc->addAni(ani, 1);
+	sc->addStaticAni(ani, 1);
 
 	ani->startMovement(MV_FLY_FLY, 0, -1);
 

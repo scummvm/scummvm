@@ -63,7 +63,7 @@ void scene14_initScene(Scene *sc) {
 			ball->_flags &= 0xFFFB;
 			g_vars->scene14_balls.push_back(ball);
 
-			sc->addAni(ball, 1);
+			sc->addStaticAni(ball, 1);
 		}
 	} else {
 		g_vars->scene14_grandmaIsHere = false;

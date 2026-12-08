@@ -218,7 +218,7 @@ void VisForPhys::setVisibleObj(GameObject *object, bool dontScale) {
 	if (object->_objtype == kObjTypeStaticANIObject) {
 		AniObject *copy = new AniObject(static_cast<AniObject *>(object));
 		_visObj = copy;
-		scene->addAni(copy, false); // CScene::AddGameObject
+		scene->addStaticAni(copy, false); // CScene::AddGameObject
 	} else if (object->_objtype == kObjTypePictureObject) {
 		PictureObject *copy = new PictureObject(static_cast<PictureObject *>(object));
 		_visObj = copy;

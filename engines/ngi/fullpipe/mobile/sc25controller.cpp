@@ -404,7 +404,7 @@ void Sc25Controller::doStartBeardeds() {
 		// CScene::AddAni(ani, 0); Scene::addAni clears the flags of copy 0, the original keeps them
 		const int16 flags = ani->_flags;
 		ani->assignCopyId(&_scene->_aniObjects);
-		_scene->addAni(ani, true);
+		_scene->addAni(ani, false);
 		ani->_flags = flags;
 	}
 	_beardedsActive = true;

@@ -161,7 +161,7 @@ void scene18_setupSwingers(AniObject *ani, Scene *sc) {
 			swinger->ani = newani;
 			swinger->sflags = 2;
 
-			sc->addAni(newani, 1);
+			sc->addStaticAni(newani, 1);
 		} else {
 			swinger->ani = ani;
 			swinger->sflags = g_vars->scene18_girlIsSwinging ? 4 : 1;
@@ -216,7 +216,7 @@ void scene18_initScene1(Scene *sc) {
 
 	for (uint i = 0; i < g_vars->scene18_swingers.size(); i++) {
 		g_vars->scene18_swingers[i]->ani->getPicAniInfo(info);
-		sc->addAni(g_vars->scene18_swingers[i]->ani, 1);
+		sc->addStaticAni(g_vars->scene18_swingers[i]->ani, 1);
 		g_vars->scene18_swingers[i]->ani->setPicAniInfo(info);
 
 		g_vars->scene18_swingers[i]->sx += newx;
@@ -256,7 +256,7 @@ void scene18_initScene1(Scene *sc) {
 	g_ngi->playSound(sndid, 1);
 
 	g_vars->scene18_boy->getPicAniInfo(info);
-	sc->addAni(g_vars->scene18_boy, 1);
+	sc->addStaticAni(g_vars->scene18_boy, 1);
 	g_vars->scene18_boy->setPicAniInfo(info);
 
 	int x, y;
@@ -272,7 +272,7 @@ void scene18_initScene1(Scene *sc) {
 	g_vars->scene18_boy->setPos(newx + x, newy + y);
 
 	g_vars->scene18_girl->getPicAniInfo(info);
-	sc->addAni(g_vars->scene18_girl, 1);
+	sc->addStaticAni(g_vars->scene18_girl, 1);
 	g_vars->scene18_girl->setPicAniInfo(info);
 
 	if (g_vars->scene18_girl->_movement) {

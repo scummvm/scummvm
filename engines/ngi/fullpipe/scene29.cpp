@@ -58,7 +58,7 @@ void scene29_initScene(Scene *sc) {
 	for (int i = 0; i < 2; i++) {
 		AniObject *newani = new AniObject(ani);
 
-		sc->addAni(newani, 1);
+		sc->addStaticAni(newani, 1);
 
 		g_vars->scene29_greenBalls.push_back(newani);
 	}
@@ -73,7 +73,7 @@ void scene29_initScene(Scene *sc) {
 	for (int i = 0; i < 2; i++) {
 		AniObject *newani = new AniObject(ani);
 
-		sc->addAni(newani, 1);
+		sc->addStaticAni(newani, 1);
 
 		g_vars->scene29_redBalls.push_back(newani);
 	}
@@ -84,7 +84,7 @@ void scene29_initScene(Scene *sc) {
 
 	ani->_statics = ani->getStatic(ST_BRDCMN_EMPTY);
 
-	sc->addAni(ani, 1);
+	sc->addStaticAni(ani, 1);
 
 	WalkingBearder *wb = new WalkingBearder;
 

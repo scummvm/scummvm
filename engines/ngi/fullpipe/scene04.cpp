@@ -215,7 +215,7 @@ void scene04_initScene(Scene *sc) {
 			for (int i = 0; i < 6; i++) {
 				AniObject *koz1 = new AniObject(koz);
 
-				sc->addAni(koz1, 1);
+				sc->addStaticAni(koz1, 1);
 				koz1->_statics = koz->getStatic(ST_KZW_EMPTY);
 				koz1->setPos(0, 0);
 				koz1->hide();

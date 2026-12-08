@@ -524,7 +524,7 @@ void TutorialController::loadLayout() {
 		if (arrow.shown) {
 			if (!_arrows.empty()) {
 				ani = new AniObject(_arrows[0]);
-				_scene->addAni(ani, true);
+				_scene->addAni(ani, false);
 				ani->_copyId = (_arrows.size() + 1) << 16 | (uint16)ani->_id;
 			} else {
 				ani = _scene->findAniObjectById(ANI_SC_TUTORIAL_ARROW, 0);

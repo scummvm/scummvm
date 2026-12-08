@@ -55,7 +55,7 @@ void scene16_initScene(Scene *sc) {
 		boy[0]->loadMovements();
 
 		boy[1] = new AniObject(boy[0]);
-		sc->addAni(boy[1], 1);
+		sc->addStaticAni(boy[1], 1);
 
 		int idx = 0;
 
@@ -86,7 +86,7 @@ void scene16_initScene(Scene *sc) {
 		AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1));
 		ani->_movement = nullptr;
 		ani->_statics = ani->_staticsList[0];
-		sc->addAni(ani, 1);
+		sc->addStaticAni(ani, 1);
 	}
 
 	if (g_ngi->getStateId(sO_Girl) == g_ngi->getStateValue(sO_Girl, sO_IsLaughing)) {

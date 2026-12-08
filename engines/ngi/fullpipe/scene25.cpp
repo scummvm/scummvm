@@ -144,7 +144,7 @@ void sceneHandler25_doStartBeardeds() {
 
 		ani->_statics = ani->getStatic(ST_BRDCMN_EMPTY);
 
-		g_ngi->_currentScene->addAni(ani, 1);
+		g_ngi->_currentScene->addStaticAni(ani, 1);
 	}
 
 	g_vars->scene25_beardersAreThere = true;

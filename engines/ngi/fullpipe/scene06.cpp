@@ -515,7 +515,7 @@ void scene06_initScene(Scene *sc) {
 		ball2->hide();
 		ball2->_statics = ball2->getStatic(ST_NBL_NORM);
 
-		sc->addAni(ball2, 1);
+		sc->addStaticAni(ball2, 1);
 
 		g_vars->scene06_balls.push_back(ball2);
 	}

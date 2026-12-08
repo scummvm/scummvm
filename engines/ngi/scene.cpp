@@ -747,7 +747,30 @@ void Scene::removeCopies() {
 		_controller->onRemoveCopies();
 }
 
-void Scene::addAni(AniObject *obj, bool addList2) {
+// CScene::AddAni (122E60): a3 == 0 numbers the animation, else the number is kept; a number that is
+// taken is not entered into the map (the original skips the insert), the object is still listed
+void Scene::addAni(AniObject *obj, bool a3) {
+	if (!a3)
+		obj->_copyId = static_cast<int16>(getObjectsAmount(obj->_id));
+	obj->_scene = this;
+	// WORKAROUND: the objects with the same priority must not swap during drawing
+	obj->_cnum = _renderableAnis.size() + 1;
+
+	bool taken = false;
+	for (const AniObject *ani : _aniObjects) {
+		if (ani->getKey() == obj->getKey())
+			taken = true;
+	}
+	if (!taken) {
+		_aniObjects.push_back(obj);
+		_renderableAnis.push_back(obj);
+	}
+	renderableAdded(obj);
+	// CBehaviorController::AddAni (13f-4)
+}
+
+// CScene::AddStaticANIObject of the Windows games: the copy id and the second list
+void Scene::addStaticAni(AniObject *obj, bool addList2) {
 	// WORKAROUND: This is used for making sure that the objects
 	// with same priority do not get swapped during drawing
 	obj->_cnum = _renderableAnis.size() + 1;

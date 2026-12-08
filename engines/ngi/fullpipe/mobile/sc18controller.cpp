@@ -60,11 +60,9 @@ static void setPos(AniObject *ani, float x, float y, int z) {
 	ani->setOldAniPos((int)x, (int)y, z);
 }
 
-// CScene::AddAni(ani, 0); Scene::addAni(true) would clear the state of a copy 0
+// CScene::AddAni(ani, 0)
 static void addAniKeepState(Scene *scene, AniObject *ani) {
-	ani->assignCopyId(&scene->_aniObjects);
 	scene->addAni(ani, false);
-	scene->_renderableAnis.push_back(ani);
 }
 
 // CSc18Controller::CSc18Controller (17D710)

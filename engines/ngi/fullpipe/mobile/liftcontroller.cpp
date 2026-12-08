@@ -81,8 +81,7 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 
 	for (uint i = 0; i < buttons.size(); ++i) {
 		AniObject *big = new AniObject(original);
-		big->assignCopyId(&_scene->_aniObjects); // CScene::AddAni(big, 0): copy number
-		_scene->addAni(big, true);
+		_scene->addAni(big, false);
 		big->_flags |= 4; // CVisibleObject +8 |= 1: visible
 		const float x = background->_x + 52.0f + (i & 1) * 65.0f;
 		const float y = background->_y + 64.0f + (i >> 1) * 85.0f;

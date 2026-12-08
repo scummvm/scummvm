@@ -101,7 +101,7 @@ void Exit::createAndAddInScene() {
 		return;
 	}
 	_arrow = new AniObject(arrow);
-	_scene->addAni(_arrow, true);
+	_scene->addAni(_arrow, false);
 	_arrowCopyId = _arrow->_copyId;
 	_pressed = new PictureObject(picture);
 	_scene->addPicture(_pressed);

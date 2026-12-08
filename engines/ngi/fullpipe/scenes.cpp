@@ -763,7 +763,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 
 	getGameLoaderInteractionController()->sortInteractions(scene->_sceneId);
 	_currentScene = scene;
-	scene->addAni(_aniMan, 1);
+	scene->addStaticAni(_aniMan, 1);
 	_scene2 = scene;
 	_aniMan->_movement = nullptr;
 	_aniMan->_statics = _aniMan->getStatic(ST_MAN_EMPTY);

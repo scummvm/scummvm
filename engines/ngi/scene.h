@@ -298,8 +298,10 @@ class Scene : public Background {
 	void removeAni(AniObject *obj);
 	/** CScene::RemoveCopies: the copies of the objects (copy id != 0) are removed and destroyed */
 	void removeCopies();
-	/** takes ownership of the passed obj */
-	void addAni(AniObject *obj, bool addList2);
+	/** CScene::AddAni (122E60), takes ownership: a3 false = next free copy number, true = keeps it */
+	void addAni(AniObject *obj, bool a3);
+	/** the Windows games: addList2 also lists the animation in _renderableAnis */
+	void addStaticAni(AniObject *obj, bool addList2);
 	/** CScene::AddGameObject for a CPhysicalObject: the copy id, then the physics listener keeps it */
 	void addPhysicalObject(PhysicalObject *object);
 	/** CScene::FindPhysicalObject (11F896) */

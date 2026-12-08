@@ -748,7 +748,7 @@ int global_messageHandler4(Command *cmd) {
 			ani = g_ngi->findScene(cmd->_invId)->findAniObjectById(cmd->_parentId, -1);
 			if (ani) {
 				ani = new AniObject(ani);
-				scene->addAni(ani, 1);
+				scene->addStaticAni(ani, 1);
 			}
 		}
 

@@ -64,7 +64,7 @@ void scene27_initScene(Scene *sc) {
 
 		g_vars->scene27_balls.push_back(newbat);
 
-		sc->addAni(newbat, 1);
+		sc->addStaticAni(newbat, 1);
 	}
 
 	g_vars->scene27_dudeIsAiming = false;

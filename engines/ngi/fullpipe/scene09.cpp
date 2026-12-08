@@ -90,7 +90,7 @@ void scene09_initScene(Scene *sc) {
 		AniObject *ani = new AniObject(hanger);
 
 		ani->show1(x + hanger->pivotX(), hanger->pivotY(), MV_VSN_CYCLE2, 0);
-		sc->addAni(ani, 1);
+		sc->addStaticAni(ani, 1);
 
 		hng = new Hanger;
 
@@ -113,7 +113,7 @@ void scene09_initScene(Scene *sc) {
 		newball->setAlpha(0xc8);
 		g_vars->scene09_sceneBalls.push_back(newball);
 
-		sc->addAni(newball, 1);
+		sc->addStaticAni(newball, 1);
 	}
 
 	delete newball1;

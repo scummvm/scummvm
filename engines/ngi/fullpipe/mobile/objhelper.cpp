@@ -50,19 +50,9 @@ uint32 floatToUint(float value) {
 	return static_cast<uint32>(value);
 }
 
-// CScene::GetObjectsAmount (1224D8): objects with that id in the scene (copies count from 0)
-int objectsAmount(Scene *scene, int objectId) {
-	int amount = -1;
-	do {
-		amount++;
-	} while (scene->findVisibleObject(objectId, amount));
-	return amount;
-}
-
 // CScene::AddAni(scene, ani, 0) (122E60): the copy id is the number of objects with that id
 void addAniCopy(Scene *scene, AniObject *ani) {
-	ani->_copyId = objectsAmount(scene, ani->_id);
-	scene->addAni(ani, true);
+	scene->addAni(ani, false);
 }
 
 // CScene::FindVisibleObjectAllCopy (1235B0): pictures, selections, animations with the id

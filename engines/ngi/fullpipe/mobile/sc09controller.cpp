@@ -619,9 +619,7 @@ void Sc09Controller::onShow() {
 		const float x = (float)(_hangerStep * i) + original->getCenterF().x;
 		const float y = original->getCenterF().y;
 		copy->setCenterF(x, y);
-		// CScene::AddAni(copy, 0): the copy number is the amount of objects with this id
-		copy->assignCopyId(&_scene->_aniObjects);
-		_scene->addAni(copy, true);
+		_scene->addAni(copy, false);
 		Visunchik hanger;
 		hanger.ani = copy;
 		hanger.phase = 0;
@@ -639,8 +637,7 @@ void Sc09Controller::onShow() {
 	for (int i = 4; i != 0; i--) {
 		AniObject *copy = new AniObject(ball);
 		_sceneBalls.push_back(copy);
-		copy->assignCopyId(&_scene->_aniObjects);
-		_scene->addAni(copy, true);
+		_scene->addAni(copy, false);
 	}
 
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsClosed));
