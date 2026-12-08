@@ -189,7 +189,8 @@ int Extra::getBonusSprite(BonusParameter bonusParameter) const {
 	int numBonus = 0;
 	int8 bonusSprites[5];
 	if (bonusParameter.kashes) {
-		bonusSprites[numBonus++] = SPRITEHQR_KASHES;
+		const int32 money = _engine->_scene->_planet >= 2 ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES;
+		bonusSprites[numBonus++] = _engine->isLBA2() ? money : SPRITEHQR_KASHES;
 	}
 	if (bonusParameter.lifepoints) {
 		bonusSprites[numBonus++] = SPRITEHQR_LIFEPOINTS;
@@ -783,7 +784,7 @@ void Extra::gereExtras() {
 			}
 
 			if (process) {
-				const BoundingBox *bbox = _engine->_resources->_spriteBoundingBox.bbox(extra->sprite);
+				const BoundingBox *bbox = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
 				extra->pos.y = (_engine->_collision->_collision.y * SIZE_BRICK_Y) + SIZE_BRICK_Y - bbox->mins.y;
 				extra->type &= ~(ExtraType::STOP_COL | ExtraType::FLY);
 				continue;
@@ -803,8 +804,11 @@ void Extra::gereExtras() {
 
 				_engine->_redraw->addOverlay(OverlayType::koSprite, extra->sprite, 10, 30, 0, OverlayPosType::koNormal, 2);
 
-				if (extra->sprite == SPRITEHQR_KASHES) {
+				if (extra->sprite == (_engine->isLBA2() ? SPRITEHQR_LBA2_KASHES : SPRITEHQR_KASHES)) {
 					_engine->_gameState->addKashes(extra->info1);
+				} else if (_engine->isLBA2() && extra->sprite == SPRITEHQR_LBA2_ZLITOS) {
+					GameState &gameState = *_engine->_gameState;
+					gameState.setZlitos(gameState._zlitosPieces + extra->info1);
 				} else if (extra->sprite == SPRITEHQR_LIFEPOINTS) {
 					_engine->_scene->_sceneHero->addLife(extra->info1);
 				} else if (extra->sprite == SPRITEHQR_MAGICPOINTS && _engine->_gameState->_magicLevelIdx) {
