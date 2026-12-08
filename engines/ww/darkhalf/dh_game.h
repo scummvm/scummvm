@@ -144,6 +144,8 @@ private:
 	int16 guess_townMapLocations[6] = {};	// Set to 1 by the events that make a place reachable from the town map (nhouse.pcx), tested by guess_townMap
 	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
 	bool _isInventoryOpen = false;
+	int16 _inventoryBottomY = 20;				// Bottom of the inventory icons: 20 pixels per row
+	int16 _inventorySlots[kInventoryItemsCount] = {};	// Item of each inventory icon, -1 for none
 
 	// Interface
 	WWSurface *_textAreaSurface = nullptr;			// Copy of the text area of the interface (46,133)-(269,158)
@@ -239,7 +241,7 @@ private:
 
 	// dh_verbs.cpp
 	bool guess_handleLookCloseup();
-	void guess_toggleInventory();
+	void toggleInventory();
 	void r0_copsCatchThadSneakingOut();
 	void phoneRings();
 	void r26_lookAtBook();
@@ -379,6 +381,8 @@ private:
 	void r31_pickUpItem(int item);
 	void r32_handleVerb();
 	void r32_pickUpItem(int item);
+	void guess_r27_leaveDrawerEvent1();
+	void guess_r27_leaveDrawerEvent2();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);

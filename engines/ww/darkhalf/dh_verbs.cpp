@@ -97,7 +97,7 @@ void GameDarkHalf::handleVerb() {
 			_hotspotTextId = -1;
 			_inventoryItems[kItemFilm].locationId = -1;
 			_isInventoryOpen = false;
-			guess_toggleInventory();
+			toggleInventory();
 		}
 		return;
 	}
@@ -112,7 +112,7 @@ void GameDarkHalf::handleVerb() {
 			_hotspotTextId = -1;
 			_inventoryItems[kItemGauze].locationId = -1;
 			_isInventoryOpen = false;
-			guess_toggleInventory();
+			toggleInventory();
 		}
 		return;
 	}
@@ -121,8 +121,8 @@ void GameDarkHalf::handleVerb() {
 		displayText(1110);
 		_gameFlags2 |= 0x100;
 		_inventoryItems[kItemNewFilm].locationId = -2;
-		guess_toggleInventory();
-		guess_toggleInventory();
+		toggleInventory();
+		toggleInventory();
 		return;
 	}
 
@@ -132,8 +132,8 @@ void GameDarkHalf::handleVerb() {
 		_inventoryItems[kItemGauze].locationId = -2;
 		_inventoryItems[kItemBloodyWhiskeyBottle].locationId = -2;
 		_inventoryItems[kItemBottleWithWick].locationId = -1;
-		guess_toggleInventory();
-		guess_toggleInventory();
+		toggleInventory();
+		toggleInventory();
 		return;
 	}
 
@@ -142,8 +142,8 @@ void GameDarkHalf::handleVerb() {
 		displayText(1029);
 		_inventoryItems[kItemBottleWithWick].locationId = -2;
 		_inventoryItems[kItemMolotovCocktail].locationId = -1;
-		guess_toggleInventory();
-		guess_toggleInventory();
+		toggleInventory();
+		toggleInventory();
 		return;
 	}
 
@@ -154,7 +154,7 @@ void GameDarkHalf::handleVerb() {
 		_inventoryItems[kItemTissueWithEyeball].locationId = -1;
 		_inventoryItems[kItemWadOfTissue].locationId = -2;
 		_isInventoryOpen = false;
-		guess_toggleInventory();
+		toggleInventory();
 		return;
 	}
 
@@ -273,9 +273,50 @@ bool GameDarkHalf::guess_handleLookCloseup() {
 	return false;
 }
 
-// TODO
-void GameDarkHalf::guess_toggleInventory() {
-	warning("guess_toggleInventory: not implemented yet");
+// Opens the inventory: the icons of the items Thad carries (location -1) are drawn over the top of the room, 12 per row.
+// Closes it: the room (or the close-up) is redrawn.
+void GameDarkHalf::toggleInventory() {
+	CursorMan.showMouse(false);
+
+	if (!_isInventoryOpen) {
+		for (int i = 0; i < kInventoryItemsCount; ++i)
+			_inventorySlots[i] = -1;
+
+		GxlArchive *kua01Gxl = new GxlArchive("kua01");
+		int x = 0;
+		int y = 0;
+		int slot = 0;
+		_inventoryBottomY = 20;
+		for (int i = 0; i < kInventoryItemsCount; ++i) {
+			if (_inventoryItems[i].locationId != -1)
+				continue;
+
+			_vm->drawImageToScreen(kua01Gxl, _inventoryItems[i].iconName.c_str(), x, y);
+			x += 26;
+			if (x > 300) {
+				// Original quirk: with exactly 12, 24 or 36 items, the bottom of the inventory is a row too low
+				x = 0;
+				_inventoryBottomY += 20;
+				y += 20;
+			}
+			_inventorySlots[slot++] = i;
+		}
+		delete kua01Gxl;
+		_isInventoryOpen = true;
+	} else {
+		if (_roomNumber != 30 && _roomNumber != 31 && _roomNumber != 32)
+			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		else if (_roomNumber == 30)
+			drawCloseup_shedInterior(1);
+		else if (_roomNumber == 31)
+			r31_displayTruckCloseup(1);
+		else if (_roomNumber == 32)
+			// Original bug: called without its argument (see r27 search)
+			r32_displayDrawerCloseup(0);	// CHECKME
+		_isInventoryOpen = false;
+	}
+
+	CursorMan.showMouse(true);
 }
 
 // TODO
@@ -778,7 +819,7 @@ void GameDarkHalf::r12_r19_openCloseMailbox(bool open) {
 // Puts the pistol in the mailbox, or takes it back
 void GameDarkHalf::r12_r19_putPistolInMailbox(bool put) {
 	if (_isInventoryOpen)
-		guess_toggleInventory();
+		toggleInventory();
 
 	displayCharacterSpriteAction(0, 7);
 	displayText(1065);
@@ -1605,7 +1646,7 @@ void GameDarkHalf::r0_lightBranchInBowl() {
 	}
 
 	if (_isInventoryOpen)
-		guess_toggleInventory();
+		toggleInventory();
 
 	displayCharacterSpriteAction(0, 7);
 	GxlArchive *kra00Gxl = new GxlArchive("kra00");
@@ -2682,7 +2723,7 @@ void GameDarkHalf::r4_fillWithWater() {
 
 	CursorMan.showMouse(false);
 	if (_isInventoryOpen)
-		guess_toggleInventory();
+		toggleInventory();
 	playAnimation("kra04", kFillPictures, 5, 233, 48, 200);
 	CursorMan.showMouse(true);
 	_gameFlags2 |= 0x10;
@@ -3414,6 +3455,16 @@ void GameDarkHalf::r32_pickUpItem(int item) {
 	displayBackground();
 	CursorMan.showMouse(true);
 	delete kra32Gxl;
+}
+
+// TODO: called when leaving the drawer close-up, when bit 0x4 of _gameFlags4 is set
+void GameDarkHalf::guess_r27_leaveDrawerEvent1() {
+	warning("guess_r27_leaveDrawerEvent1: not implemented yet");
+}
+
+// TODO: called just after guess_r27_leaveDrawerEvent1
+void GameDarkHalf::guess_r27_leaveDrawerEvent2() {
+	warning("guess_r27_leaveDrawerEvent2: not implemented yet");
 }
 
 } // End of namespace DarkHalf

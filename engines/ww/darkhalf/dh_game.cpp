@@ -760,9 +760,8 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 		if (_hoverVerb != kVerbInv)
 			_verbNumber = _hoverVerb;
 
-		if ((_hoverVerb == kVerbGiveTo || _hoverVerb == kVerbUse) && !_isInventoryOpen) {
-			// TODO: open the inventory
-		}
+		if ((_hoverVerb == kVerbGiveTo || _hoverVerb == kVerbUse) && !_isInventoryOpen)
+			toggleInventory();
 
 		if (_hoverVerb == kVerbTravelTo) {
 			if (!(_gameFlags3 & 0x800)) {
@@ -779,8 +778,7 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 		} else if (_hoverVerb == kVerbToggleSound) {
 			toggleSound();
 		} else if (_hoverVerb == kVerbInv) {
-			// TODO: inventory
-			warning("Inventory: not implemented yet");
+			toggleInventory();
 		} else {
 			clearTextArea(46, _textLine, 269);
 			drawTextAreaText(kVerbs[_hoverVerb].name, 48, _textLine);
@@ -804,13 +802,72 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 		return;
 	}
 
-	// TODO: close-up screens (rooms 30 to 32): the arrow at (283,99)-(315,128) goes back to rooms 27, 18 and 7
+	// Close-up screens: the arrow at (283,99)-(315,128) goes back to the room.
+	// As in the original, _roomNumber is changed before refreshBackground, so the previous room is the room itself.
+	if (y <= 98 || y >= 129 || x <= 282 || x >= 316)
+		return;
+
+	if (_roomNumber == 32) {
+		_roomNumber = 27;
+	} else if (_roomNumber == 31) {
+		_roomNumber = 18;
+	} else if (_roomNumber == 30) {
+		_roomNumber = 7;
+		_thadDirection = 1;
+	}
+
+	if (_roomNumber == 27 && (_gameFlags4 & 4)) {
+		guess_r27_leaveDrawerEvent1();
+		guess_r27_leaveDrawerEvent2();
+		CursorMan.showMouse(false);
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		displayKeybdn();
+		CursorMan.showMouse(true);
+		return;
+	}
+
+	if (_roomNumber == 7 && !(_gameFlags3 & 2))
+		cutscene_meanwhileHomer();
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 }
 
 // Sets _hotspotTextId and _hotspotName from the object under the mouse
 void GameDarkHalf::findHotspotAtMouse(int x, int y) {
-	if (_isInventoryOpen) {
-		// TODO: inventory icons (12 per row, 26x20 pixels), when y < word_504D2 and x < 312
+	// Inventory icons: 12 per row, 26x20 pixels, only for "look at", "open", "use" and "give"
+	if (_isInventoryOpen && y < _inventoryBottomY && x < 312
+		&& (_verbNumber == kVerbLook || _verbNumber == kVerbUse || _verbNumber == kVerbGiveTo || _verbNumber == kVerbOpen)) {
+		const int slot = (y / 20) * 12 + x / 26;
+		// Possible improvement compared to the original: the slot is checked against the size of the table
+		if (slot < kInventoryItemsCount && _inventorySlots[slot] != -1) {
+			const int item = _inventorySlots[slot];
+			_hotspotTextId = -(item + 2);
+
+			if (_verbNumber == kVerbOpen) {
+				// Only the camera, the wad of tissue and the first aid kit can be opened
+				if (item != kItemCamera && item != kItemWadOfTissue && item != kItemFirstAidKit) {
+					_hotspotTextId = -1;
+					_hotspotName.clear();
+					return;
+				}
+			} else if (_verbNumber == kVerbUse && _isSecondObjectMode) {
+				// Only the items which can be combined with the first object are named.
+				// Otherwise the name is cleared, but _hotspotTextId is kept (as in the original)
+				const bool isCombination =
+					(item == kItemPistol && _firstObjectId == -(kItemPillow + 2))
+					|| (item == kItemCigaretteButts && _firstObjectId == -(kItemCigaretteLighter + 2))
+					|| (item == kItemBlankPieceOfPaper && _firstObjectId == -(kItemPencil + 2))
+					|| (item == kItemCamera && _firstObjectId == -(kItemNewFilm + 2))
+					|| (item == kItemBloodyWhiskeyBottle && _firstObjectId == -(kItemGauze + 2))
+					|| (item == kItemBottleWithWick && _firstObjectId == -(kItemCigaretteLighter + 2));
+				if (!isCombination) {
+					_hotspotName.clear();
+					return;
+				}
+			}
+
+			_hotspotName = _inventoryItems[item].name;
+			return;
+		}
 	}
 
 	// The original reads kVerbObjectFlags[_verbNumber] without any check. With no verb selected (-1), it reads the
