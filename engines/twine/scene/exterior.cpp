@@ -391,6 +391,7 @@ void Exterior::drawDecors(TwinEEngine *engine) {
 		}
 		const int fog = boundRuleThree(0, 15, MAX<int32>(1, _farClip - _fogStart), item.depth - _fogStart);
 		const byte *clut = engine->_screens->_exteriorFogClut + fog * 16 * 256;
+		rasterizer.setFogColorTable(clut + engine->_screens->_exteriorPaletteLevel * 256);
 		Common::Rect bounds;
 		renderer.affObjetIso(decor.pos.x, decor.pos.y, decor.pos.z, 0, decor.beta, 0, body, bounds,
 			_objectTexture.empty() ? nullptr : _objectTexture.data(), clut, &rasterizer);

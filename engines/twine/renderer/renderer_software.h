@@ -38,6 +38,7 @@ public:
 	void begin(const Common::Rect &clip) override;
 	void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) override;
 	void setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
+	void setFogColorTable(const byte *table) { _fogColorTable = table; }
 	void drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) override;
 	void setPrimitiveDepth(int32 start, int32 end) override;
 	bool drawLine(int x1, int y1, int x2, int y2, byte color) override;
@@ -56,6 +57,7 @@ private:
 	const byte *_holomapImage = nullptr;
 	const byte *_bodyAtlas = nullptr;
 	const byte *_bodyClut = nullptr;
+	const byte *_fogColorTable = nullptr;
 	int32 *_depthBuffer;
 	bool _writeDepth;
 	int32 _primitiveDepthStart = 0;
@@ -74,6 +76,7 @@ private:
 	Common::Array<int16> _taby0;
 	Common::Array<int16> _taby1;
 
+	byte fogColor(byte index) const { return _fogColorTable ? _fogColorTable[index] : index; }
 	void svgaPolyCopper(int16 vtop, int16 vbottom, uint16 color) const;
 	void svgaPolyBopper(int16 vtop, int16 vbottom, uint16 color) const;
 	void svgaPolyTriste(int16 vtop, int16 vbottom, uint16 color) const;

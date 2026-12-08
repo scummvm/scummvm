@@ -885,7 +885,7 @@ void SoftwareRenderer::svgaPolyGouraud(int16 vtop, int16 Ymax) const {
 	const int screenWidth = _target.pitch;
 	int16 xMin, xMax;
 	int16 y = vtop;
-	int16 start, end, step;
+	int32 start, end, step;
 	byte *pDestLine = (uint8 *)_target.getBasePtr(0, y);
 	byte *pDest;
 	const int16 *pVerticG = &_tabVerticG[y];
@@ -898,23 +898,27 @@ void SoftwareRenderer::svgaPolyGouraud(int16 vtop, int16 Ymax) const {
 		xMax = *pVerticD++;
 		start = *pCoulG++;
 		end = *pCoulD++;
+		if (_fogColorTable) {
+			start = (uint16)start;
+			end = (uint16)end;
+		}
 		pDest = pDestLine + xMin;
 
 		xMax -= xMin;
 
 		if (xMax == 0) {
-			*pDest = (byte)((end + start) >> 9);
+			*pDest = fogColor((end + start) >> 9);
 		} else if (xMax <= 2) {
-			pDest[xMax--] = (byte)(end >> 8);
+			pDest[xMax--] = fogColor(end >> 8);
 			if (xMax) {
-				pDest[xMax--] = (byte)((end + start) >> 9);
+				pDest[xMax--] = fogColor((end + start) >> 9);
 			}
-			*pDest = (byte)(start >> 8);
+			*pDest = fogColor(start >> 8);
 		} else {
 			step = (end - start) / xMax;
 
 			for (; xMax >= 0; xMax--) {
-				*pDest++ = (byte)(start >> 8);
+				*pDest++ = fogColor(start >> 8);
 				start += step;
 			}
 		}
@@ -928,7 +932,8 @@ void SoftwareRenderer::svgaPolyDith(int16 vtop, int16 Ymax) const {
 	const int screenWidth = _target.pitch;
 	int16 xMin, xMax;
 	int16 y = vtop;
-	int16 start, end, step, delta, impair;
+	int32 start, end, step, delta;
+	int16 impair;
 	byte *pDestLine = (uint8 *)_target.getBasePtr(0, y);
 	byte *pDest;
 	const int16 *pVerticG = &_tabVerticG[y];
@@ -941,33 +946,37 @@ void SoftwareRenderer::svgaPolyDith(int16 vtop, int16 Ymax) const {
 		xMax = *pVerticD++;
 		start = *pCoulG++;
 		end = *pCoulD++;
+		if (_fogColorTable) {
+			start = (uint16)start;
+			end = (uint16)end;
+		}
 		pDest = pDestLine + xMin;
 
 		xMax -= xMin;
-		delta = end - start;
+		delta = _fogColorTable ? end - start : (int16)(end - start);
 
 		if (xMax == 0) {
 			// rcr ax,1
-			*pDest = (byte)(((int32)end + start) >> 9);
+			*pDest = fogColor(((int32)end + start) >> 9);
 		} else if (xMax <= 2) {
 			step = start;
 
 			if (xMax == 2) // if( !(xMax & 1) )
 			{
-				delta = (delta >> 1) | (delta & 0x8000); // sar ax,1
+				delta >>= 1;
 				step &= 0xFF;
 				step = start + ROL8(step, 1);
-				*pDest++ = (byte)(step >> 8);
+				*pDest++ = fogColor(step >> 8);
 				start += delta;
 			}
 
 			step = start + (step & 0xFF);
-			*pDest++ = (byte)(step >> 8);
+			*pDest++ = fogColor(step >> 8);
 
 			start += delta;
 			step &= 0xFF;
 			step = start + ROL8(step, 1);
-			*pDest = (byte)(step >> 8);
+			*pDest = fogColor(step >> 8);
 		} else {
 			delta /= xMax;
 			step = start;
@@ -977,18 +986,18 @@ void SoftwareRenderer::svgaPolyDith(int16 vtop, int16 Ymax) const {
 			if (!impair) {
 				step &= 0xFF;
 				step = start + ROL8(step, xMax & 7);
-				*pDest++ = (byte)(step >> 8);
+				*pDest++ = fogColor(step >> 8);
 				start += delta;
 			}
 
 			for (; xMax > 0; xMax--) {
 				step &= 0xFF;
 				step += start;
-				*pDest++ = (byte)(step >> 8);
+				*pDest++ = fogColor(step >> 8);
 				start += delta;
 				step &= 0xFF;
 				step = start + ROL8(step, xMax & 7);
-				*pDest++ = (byte)(step >> 8);
+				*pDest++ = fogColor(step >> 8);
 				start += delta;
 			}
 		}
@@ -1050,7 +1059,7 @@ void SoftwareRenderer::svgaPolyTriche(int16 vtop, int16 Ymax, uint16 color) cons
 		xMax = *pVerticD++;
 		pDest = pDestLine + xMin;
 
-		color = (*pCoulG++) >> 8;
+		color = fogColor((*pCoulG++) >> 8);
 		for (; xMin <= xMax; xMin++) {
 			*pDest++ = (byte)color;
 		}
