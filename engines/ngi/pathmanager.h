@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+class GameProject;
+
 /** CPathManager: the names of the resources of the XML objects */
 class PathManager {
 public:
@@ -56,6 +58,8 @@ void createTexture(Texture &texture, const Common::Path &path);
 Texture *createTexture(const Common::Path &path);
 /** The size that tex_data_*.xml gives for the file */
 Dims textureSize(const Common::Path &path);
+/** CRenderResources::LoadSizeInfo (11E950): the first size of a path stays */
+void loadTextureSizes(GameProject &project);
 
 } // End of namespace NGI
 

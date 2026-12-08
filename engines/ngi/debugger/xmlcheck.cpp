@@ -102,6 +102,7 @@ struct XmlCheck {
 	static void checkSkipLimits();
 	static void checkTremble();
 	static void checkTasks();
+	static void checkTextureSizes();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2882,6 +2883,39 @@ void XmlCheck::checkTasks() {
 	check(!test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a file that does not parse answers false");
 }
 
+// CRenderResources::LoadSizeInfo (11E950): tex_data_main.xml and the files that it names
+void XmlCheck::checkTextureSizes() {
+	GameProject scratch;
+	loadTextureSizes(scratch);
+	GameProject &game = *g_ngi->_gameProject;
+	bool same = !scratch._textureSizes.empty() && scratch._textureSizes.size() == game._textureSizes.size();
+	for (auto it = scratch._textureSizes.begin(); same && it != scratch._textureSizes.end(); ++it)
+		same = game._textureSizes.contains(it->_key) && game._textureSizes.getVal(it->_key) == it->_value;
+	check(same, "CRenderResources::LoadSizeInfo: the sizes of the game's tex_data files are the sizes of the project");
+	check(scratch._textureSizes.getValOrDefault(Common::Path("data/res/00000301/00000301.png")) == Dims(2, 2), "CRenderResources::LoadSizeInfo: the size of a texture of the game");
+
+	TestFiles files;
+	files.set("data/tex_data_main.xml", "<FILES><FLIE path=\"a.xml\"/><OTHER path=\"b.xml\"/><FLIE/><FLIE path=\"missing.xml\"/><FLIE path=\"c.xml\"/></FILES>");
+	files.set("data/a.xml", "<TEX_DATA><DATA path=\"res\\1\\a.png\" w=\"10\" h=\"20\"/><DATA path=\"res\\1\\a.png\" w=\"99\" h=\"99\"/><OTHER path=\"res\\2\\b.png\" w=\"3\"/><DATA w=\"4\" h=\"5\"/></TEX_DATA>");
+	files.set("data/b.xml", "<TEX_DATA><DATA path=\"res\\1\\a.png\" w=\"5\" h=\"5\"/><DATA path=\"res\\3\\c.png\" w=\"7\" h=\"8\"/></TEX_DATA>");
+	files.set("data/c.xml", withSecondHeader("<TEX_DATA><DATA path=\"res\\4\\d.png\" w=\"1\" h=\"1\"/></TEX_DATA>"));
+	GameProject test;
+	loadTextureSizes(test);
+	check(test._textureSizes.size() == 4 && test._textureSizes.getValOrDefault(Common::Path("data/res/1/a.png")) == Dims(10, 20) && test._textureSizes.getValOrDefault(Common::Path("data/res/3/c.png")) == Dims(7, 8),
+		"CRenderResources::LoadSizeInfo: every child of FILES is a file, the first size of a path stays, backslashes are separators");
+	check(test._textureSizes.getValOrDefault(Common::Path("data/res/2/b.png")) == Dims(3, 0) && !test._textureSizes.contains(Common::Path("data/res/4/d.png")),
+		"CRenderResources::LoadSizeInfo: every child of TEX_DATA is a size (a missing h is 0), a file that does not parse or exist gives nothing");
+
+	files.set("data/tex_data_main.xml", "<OTHER><FLIE path=\"a.xml\"/></OTHER>");
+	GameProject none;
+	loadTextureSizes(none);
+	check(none._textureSizes.empty(), "CRenderResources::LoadSizeInfo: a main file without FILES names no file");
+	files.set("data/tex_data_main.xml", withSecondHeader("<FILES><FLIE path=\"a.xml\"/></FILES>"));
+	GameProject broken;
+	loadTextureSizes(broken);
+	check(broken._textureSizes.empty(), "CRenderResources::LoadSizeInfo: a main file that does not parse gives nothing");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2902,6 +2936,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSkipLimits();
 	XmlCheck::checkTremble();
 	XmlCheck::checkTasks();
+	XmlCheck::checkTextureSizes();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();

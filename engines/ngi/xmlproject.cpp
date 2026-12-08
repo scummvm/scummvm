@@ -43,6 +43,7 @@
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/pathmanager.h"
 #include "ngi/objects.h"
 #include "ngi/utils.h"
 #include "ngi/xmlnode.h"
@@ -339,60 +340,6 @@ private:
 		} else {
 			node->ignore = true;
 		}
-		return true;
-	}
-};
-
-class XMLTextureSizeParser : public Common::XMLParser {
-public:
-	explicit XMLTextureSizeParser(GameProject &project) : _project(project) {}
-
-	void loadSizes() {
-		if (!read("tex_data_main.xml"))
-			return;
-		Common::Array<Common::Path> files;
-		files.swap(_files);
-		for (const Common::Path &path : files)
-			read(path);
-	}
-
-private:
-	GameProject &_project;
-	Common::Array<Common::Path> _files;
-
-	bool read(const Common::Path &name) {
-		const Common::Path path = Common::Path("data").join(name);
-		close();
-		return loadFile(path) && parse();
-	}
-
-	CUSTOM_XML_PARSER(XMLTextureSizeParser) {
-		XML_KEY(FILES)
-			XML_KEY(FLIE)
-				XML_PROP(path, true)
-			KEY_END()
-		KEY_END()
-		XML_KEY(TEX_DATA)
-			XML_KEY(DATA)
-				XML_PROP(path, true)
-				XML_PROP(w, true)
-				XML_PROP(h, true)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_FILES(ParserNode *) { return true; }
-	bool parserCallback_TEX_DATA(ParserNode *) { return true; }
-
-	bool parserCallback_FLIE(ParserNode *node) {
-		_files.push_back(Common::Path(node->values["path"], '\\'));
-		return true;
-	}
-
-	bool parserCallback_DATA(ParserNode *node) {
-		const Common::Path path = Common::Path("data").join(Common::Path(node->values["path"], '\\'));
-		if (!_project._textureSizes.contains(path))
-			_project._textureSizes[path] = Dims(atoi(node->values["w"].c_str()), atoi(node->values["h"].c_str()));
 		return true;
 	}
 };
@@ -705,7 +652,7 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, int &widt
 		g_ngi->_preloadManager.reset(new PreloadManager); // before the scenes
 		g_ngi->_exitManager.reset(new ExitManager); // before the scenes
 	}
-	XMLTextureSizeParser(project).loadSizes();
+	loadTextureSizes(project);
 
 	delete project._document;
 	project._document = loadXmlDocument(SearchMan.createReadStreamForMember(projectPath), projectPath.toString());
