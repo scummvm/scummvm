@@ -113,6 +113,8 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	case 24:
 		// No specific drawing
 		break;
+	default:
+		error("Unexpected room number %d", _roomNumber);
 	}
 }
 

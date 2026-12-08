@@ -255,6 +255,7 @@ private:
 	void r6_r7_r30_handleVerb();
 	void r7_openCloseShedDoor(bool open);
 	void r7_talkToDigger();
+	void r7_displayDiggerWalking(GxlArchive *kra07Gxl, int frame);
 	void r30_pickUpRopeOrFlashlight(bool isRope);
 	void r9_handleVerb();
 	void r9_searchForCamera();
