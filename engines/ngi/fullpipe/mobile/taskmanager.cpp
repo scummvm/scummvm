@@ -285,8 +285,6 @@ bool TaskManager::init(const Common::Path &path, const ObjectIdList &objectIds) 
 		}
 	}
 
-	if (g_ngi->_notebook)
-		g_ngi->_notebook->sortTasks(); // ends the xml loading in the original
 	return true;
 }
 
@@ -524,6 +522,10 @@ void TaskManager::syncGame(Common::Serializer &s) {
 	_visitedScenes.resize(visitedCount);
 	for (int &sceneId : _visitedScenes)
 		s.syncAsSint32LE(sceneId);
+
+	// CTaskManager::SetXmlData (15FC00) ends with CNotebookController::SortTasks
+	if (s.isLoading() && g_ngi->_notebook)
+		g_ngi->_notebook->sortTasks();
 }
 
 } // End of namespace NGI

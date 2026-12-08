@@ -23,6 +23,7 @@
 #include "common/archive.h"
 #include "common/memstream.h"
 #include "common/ptr.h"
+#include "common/serializer.h"
 
 #include "ngi/ngi.h"
 #include "ngi/basesettings.h"
@@ -64,6 +65,7 @@
 #include "ngi/fullpipe/mobile/sc11controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
+#include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/settings.h"
@@ -2888,6 +2890,36 @@ void XmlCheck::checkTasks() {
 	check(test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a document without TASK children changes nothing");
 	files.set(path, withSecondHeader("<TASKS><TASK id=\"T9\"/></TASKS>"));
 	check(!test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a file that does not parse answers false");
+
+	// CTaskManager::SetXmlData (15FC00) sorts the notebook list, Init (15FD64) does not
+	Notebook *notebook = g_ngi->_notebook;
+	TaskManager &manager = *g_ngi->_taskManager;
+	Task *boot = manager.findTask("FIND_BOOT_SC4");
+	Task *coin = manager.findTask("FIND_COIN_SC3");
+	if (notebook && boot && coin && boot->_enableChapter == g_ngi->_chapterManager->getActiveChapter() && coin->_enableChapter == boot->_enableChapter) {
+		manager.activateTask("FIND_COIN_SC3");
+		manager.activateTask("FIND_BOOT_SC4");
+		coin->_number = 5;
+		boot->_number = 2;
+		Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+		Common::Serializer saver(nullptr, &out);
+		manager.syncGame(saver);
+
+		notebook->_tasks.clear();
+		manager.cleanXml();
+		check(notebook->_tasks.empty(), "CTaskManager::Init: the notebook list is not sorted by the load of tasks.xml");
+		Common::MemoryReadStream in(out.getData(), out.size());
+		Common::Serializer loader(&in, nullptr);
+		manager.syncGame(loader);
+		bool sorted = notebook->_tasks.size() >= 2;
+		for (uint i = 1; i < notebook->_tasks.size(); i++)
+			sorted = sorted && notebook->_tasks[i - 1]->_number <= notebook->_tasks[i]->_number;
+		check(sorted && notebook->isExistTask(boot) && notebook->isExistTask(coin), "CTaskManager::SetXmlData: the tasks of a save are sorted into the notebook list by their number");
+		manager.cleanXml();
+		notifyNotebook("ACTIVE_CHAPTER_CHANGED", "");
+	} else {
+		check(false, "CTaskManager::SetXmlData: the notebook, FIND_BOOT_SC4 and FIND_COIN_SC3 of the active chapter exist");
+	}
 }
 
 // CRenderResources::LoadSizeInfo (11E950): tex_data_main.xml and the files that it names

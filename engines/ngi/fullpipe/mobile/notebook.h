@@ -79,6 +79,8 @@ private:
 
 /** CNotebookController: SC_NOTEBOOK (0x2715), pushed over the game by CGame::PushScene */
 class Notebook : public ISceneController {
+	friend struct XmlCheck;
+
 public:
 	enum Page { kPageTask = 0, kPageBuy = 1, kPageCatalog = 2 };
 
