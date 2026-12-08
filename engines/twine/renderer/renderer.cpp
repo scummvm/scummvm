@@ -1019,7 +1019,8 @@ void Renderer::drawObj3D(const Common::Rect &rect, int32 y, int32 angle, const B
 	if (angle == -1) {
 		angle = move.getRealAngle(_engine->timerRef);
 		if (move.timeValue == 0) {
-			_engine->_movements->initRealAngle(angle, angle - LBAAngles::ANGLE_90, LBAAngles::ANGLE_17, &move);
+			const int32 rotDuration = _engine->isLBA2() ? _engine->toSeconds(1) : LBAAngles::ANGLE_17;
+			_engine->_movements->initRealAngle(angle, angle - LBAAngles::ANGLE_90, rotDuration, &move);
 		}
 	}
 	affObjetIso(0, y, 0, LBAAngles::ANGLE_0, angle, LBAAngles::ANGLE_0, bodyData, dummy);

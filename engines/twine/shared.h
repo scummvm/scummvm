@@ -849,6 +849,8 @@ inline constexpr T bits(T value, uint8 offset, uint8 bits) {
 #define COLOR_73 73 // blue
 #define COLOR_75 75
 #define COLOR_79 79 // blue bright
+#define COLOR_CADRE_UP_LBA2 ((10 * 16) + 15)   // 175 COUL_UP_BLUE
+#define COLOR_CADRE_DOWN_LBA2 ((10 * 16) + 9) // 169 COUL_DOWN_BLUE
 #define COLOR_80 80
 #define COLOR_91 91
 #define COLOR_BRIGHT_BLUE2 69

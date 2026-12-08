@@ -385,6 +385,10 @@ void Menu::processPlasmaEffect(const Common::Rect &rect, int32 color) {
 }
 
 void Menu::drawRectBorders(const Common::Rect &rect, int32 colorLeftTop, int32 colorRightBottom) { // DrawCadre
+	if (_engine->isLBA2() && colorLeftTop == COLOR_79 && colorRightBottom == COLOR_73) {
+		colorLeftTop = COLOR_CADRE_UP_LBA2;
+		colorRightBottom = COLOR_CADRE_DOWN_LBA2;
+	}
 	_engine->_interface->drawLine(rect.left, rect.top, rect.right, rect.top, colorLeftTop);                   // top line
 	_engine->_interface->drawLine(rect.left, rect.top + 1, rect.left, rect.bottom, colorLeftTop);             // left line
 	_engine->_interface->drawLine(rect.right, rect.top + 1, rect.right, rect.bottom, colorRightBottom);       // right line
@@ -392,7 +396,7 @@ void Menu::drawRectBorders(const Common::Rect &rect, int32 colorLeftTop, int32 c
 }
 
 void Menu::drawRectBorders(int32 left, int32 top, int32 right, int32 bottom, int32 colorLeftTop, int32 colorRightBottom) { // DrawCadre
-	drawRectBorders(Common::Rect(left, top, right, bottom), colorLeftTop, colorLeftTop);
+	drawRectBorders(Common::Rect(left, top, right, bottom), colorLeftTop, colorRightBottom);
 }
 
 void Menu::drawButtonGfx(const MenuSettings *menuSettings, const Common::Rect &rect, int32 buttonId, const char *dialText, bool hover) {
@@ -426,7 +430,7 @@ void Menu::drawButtonGfx(const MenuSettings *menuSettings, const Common::Rect &r
 			if (!(_engine->getRandomNumber() % 5)) {
 				_plasmaEffectPtr[(_engine->getRandomNumber() % PLASMA_WIDTH * 10) + 20 * PLASMA_WIDTH] = 255;
 			}
-			_engine->_interface->box(Common::Rect(newWidth, rect.top, rect.right, rect.bottom), COLOR_SELECT_MENU);
+			_engine->_interface->box(Common::Rect(newWidth, rect.top, rect.right, rect.bottom), _engine->isLBA2() ? COLOR_SELECT_MENU_LBA2 : COLOR_SELECT_MENU);
 		} else {
 			processPlasmaEffect(rect, COLOR_64);
 			if (!(_engine->getRandomNumber() % 5)) {
@@ -1543,7 +1547,8 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 	_engine->_actor->_heroAnimIdx[(byte)HeroBehaviourType::kAggressive] = _engine->_actor->_heroAnimIdxAGGRESSIVE;
 	_engine->_actor->_heroAnimIdx[(byte)HeroBehaviourType::kDiscrete] = _engine->_actor->_heroAnimIdxDISCRETE;
 
-	_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, LBAAngles::ANGLE_17, &_moveMenu);
+	const int32 rotDuration = _engine->isLBA2() ? _engine->toSeconds(1) : LBAAngles::ANGLE_17;
+	_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, rotDuration, &_moveMenu);
 
 	_engine->saveFrontBuffer();
 
@@ -1574,7 +1579,7 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 		ScopedKeyMap scopedKeyMap(_engine, uiKeyMapId);
 		bool stayOpen = false;
 		while (lba2 || _engine->_input->isActionActive(TwinEActionType::BehaviourMenu) || _engine->_input->isQuickBehaviourActionActive()) {
-			FrameMarker frame(_engine, 50);
+			FrameMarker frame(_engine, lba2 ? 66 : 50);
 			_engine->readKeys();
 			if (_engine->shouldQuit()) {
 				break;
@@ -1622,7 +1627,7 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 			if (tmpHeroBehaviour != _engine->_actor->_heroBehaviour) {
 				drawBehaviour(left, top, tmpHeroBehaviour, _engine->_scene->_sceneHero->_beta, true);
 				tmpHeroBehaviour = _engine->_actor->_heroBehaviour;
-				_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, LBAAngles::ANGLE_17, &_moveMenu);
+				_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, rotDuration, &_moveMenu);
 				const int tmpAnimIdx = _engine->_actor->_heroAnimIdx[(byte)_engine->_actor->_heroBehaviour];
 				_engine->_animations->setAnimObjet(_behaviourAnimState[(byte)_engine->_actor->_heroBehaviour], _engine->_resources->_animData[tmpAnimIdx], *_behaviourEntity, &_behaviourAnimData[(byte)_engine->_actor->_heroBehaviour]);
 			}
