@@ -160,7 +160,11 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 			action.distanceY = stream.readSint16LE();
 			action.distanceZ = stream.readSint16LE();
 			action.xAngle = stream.readSint16LE();
-			action.yAngle = stream.readSint16LE();
+			if (lba1) {
+				action.yAngle = stream.readSint16LE();
+			} else {
+				action.xRotPoint = stream.readSint16LE();
+			}
 			action.finalAngle = stream.readByte();
 			break;
 		case ActionType::ACTION_ZV:
@@ -191,7 +195,7 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 				action.distanceX = stream.readSint16LE();
 				action.distanceY = stream.readSint16LE();
 				action.distanceZ = stream.readSint16LE();
-				action.spriteIndex = stream.readByte();
+				action.spriteIndex = stream.readSint16LE();
 				action.xAngle = ToAngle(stream.readSint16LE());
 				action.yAngle = ToAngle(stream.readSint16LE());
 				action.xRotPoint = stream.readSint16LE();
@@ -219,18 +223,18 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 			case ActionType::ACTION_FLOW_3D:
 			case ActionType::ACTION_THROW_3D_CONQUE:
 				action.animFrame = stream.readByte();
-				action.xAngle = ToAngle(stream.readSint16LE());
-				action.yHeight = stream.readSint16LE();
-				action.yAngle = ToAngle(stream.readSint16LE());
+				action.distanceX = stream.readSint16LE();
+				action.distanceY = stream.readSint16LE();
+				action.distanceZ = stream.readSint16LE();
 				action.spriteIndex = stream.readByte();
 				break;
 			case ActionType::ACTION_IMPACT:
-			case ActionType::ACTION_RENVOYABLE:
-				action.animFrame = stream.readByte();
 				action.strength = stream.readSint16LE();
 				break;
+			case ActionType::ACTION_RENVOYABLE:
+				action.strength = stream.readSByte();
+				break;
 			case ActionType::ACTION_SCALE:
-				action.animFrame = stream.readByte();
 				action.scale = stream.readSint32LE();
 				break;
 			case ActionType::ACTION_IMPACT_3D:
@@ -250,7 +254,6 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 				break;
 			case ActionType::ACTION_ZV_ANIMIT:
 			case ActionType::ACTION_RENVOIE:
-			case ActionType::ACTION_TRANSPARENT:
 			case ActionType::ACTION_SAMPLE_MAGIC:
 			case ActionType::ACTION_LEFT_JUMP:
 			case ActionType::ACTION_RIGHT_JUMP:
@@ -258,6 +261,7 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 				action.animFrame = stream.readByte();
 				/* empty */
 				break;
+			case ActionType::ACTION_TRANSPARENT:
 			case ActionType::ACTION_PATH:
 			case ActionType::ACTION_FLOW:
 			default:
@@ -268,6 +272,10 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 			error("Unknown action type %d", (int)action.type);
 		}
 		anim._actions.push_back(action);
+	}
+	if (!lba1 && stream.pos() != pos + size) {
+		warning("Invalid action size in LBA2 entity animation %d", (int)anim.animation);
+		return false;
 	}
 	_animations.push_back(anim);
 	stream.seek(pos + size);
