@@ -23,12 +23,18 @@
 #include "common/config-manager.h"
 #include "common/system.h"
 #include "common/util.h"
+#include "graphics/renderer.h"
 #ifdef USE_TINYGL
 #include "twine/renderer/renderer_tinygl.h"
 #endif
-#ifdef USE_OPENGL_SHADERS
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
 #include "graphics/opengl/context.h"
+#endif
+#ifdef USE_OPENGL_GAME
 #include "twine/renderer/renderer_gl.h"
+#endif
+#ifdef USE_OPENGL_SHADERS
+#include "twine/renderer/renderer_gl2.h"
 #endif
 #include "twine/menu/interface.h"
 #include "twine/renderer/renderer_software.h"
@@ -57,22 +63,43 @@ Renderer::~Renderer() {
 }
 
 void Renderer::init() {
-#ifdef USE_OPENGL_SHADERS
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
 	if (ConfMan.getBool("twine_opengl")) {
-		if (!OpenGLRenderer::isAvailable() &&
-			(g_system->getOpenGLType() == OpenGL::kContextGL || g_system->getOpenGLType() == OpenGL::kContextGLES2)) {
+		if (g_system->getOpenGLType() == OpenGL::kContextNone &&
+		    g_system->hasFeature(OSystem::kFeatureOpenGLForGame)) {
 			g_system->beginGFXTransaction();
 			if (g_system->setGraphicsMode("opengl")) {
 				g_system->initSize(_engine->width(), _engine->height(), &_engine->_frontVideoBuffer.format);
 			}
 			g_system->endGFXTransaction();
 		}
+
+		Graphics::RendererType desiredRendererType = Graphics::Renderer::parseTypeCode(ConfMan.get("renderer"));
+		Graphics::RendererType matchingRendererType = Graphics::Renderer::getBestMatchingAvailableType(desiredRendererType,
+#if defined(USE_OPENGL_GAME)
+			Graphics::kRendererTypeOpenGL |
+#endif
+#if defined(USE_OPENGL_SHADERS)
+			Graphics::kRendererTypeOpenGLShaders |
+#endif
+			0);
+
+#if defined(USE_OPENGL_SHADERS)
+		if (matchingRendererType == Graphics::kRendererTypeOpenGLShaders &&
+		    OpenGLShaderRenderer::isAvailable()) {
+			debug("TwinE: using OpenGL shader renderer");
+			_rasterizer = new OpenGLShaderRenderer(_engine->_frontVideoBuffer);
+			return;
+		}
+#endif
+#if defined(USE_OPENGL_GAME)
 		if (OpenGLRenderer::isAvailable()) {
 			debug("TwinE: using OpenGL renderer");
 			_rasterizer = new OpenGLRenderer(_engine->_frontVideoBuffer);
 			return;
 		}
-		warning("TwinE: the OpenGL renderer requires OpenGL shader and FBO support");
+#endif
+		warning("TwinE: OpenGL renderer unavailable (need desktop OpenGL with FBO, or shaders)");
 	}
 #endif
 #ifdef USE_TINYGL
