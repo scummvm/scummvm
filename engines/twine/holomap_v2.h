@@ -128,6 +128,8 @@ public:
 
 	bool setHoloPos(int32 locationIdx) override;
 	bool loadLocations() override;
+	void loadSaveFlags(const byte *flags);
+	void writeSaveFlags(byte *flags) const;
 	const char *getLocationName(int index) const override;
 	void clrHoloPos(int32 locationIdx) override;
 	void holoTraj(int32 trajectoryIndex) override;

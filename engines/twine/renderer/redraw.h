@@ -61,7 +61,7 @@ struct OverlayListStruct {
 	OverlayType type = OverlayType::koSprite;
 	int16 info = 0; // text = actor | total coins
 	OverlayPosType move = OverlayPosType::koNormal;
-	int16 timerEnd = 0; // life time in ticks - see toSeconds()
+	int32 timerEnd = 0; // life time in ticks - see toSeconds()
 };
 
 struct DrawListStruct {

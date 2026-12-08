@@ -136,6 +136,7 @@ void GameState::initHeroVars() {
 	_inventoryNumLeafsBox = 2;
 	_inventoryNumLeafs = 2;
 	_goldPieces = 0;
+	_zlitosPieces = 0;
 	_nbLittleKeys = 0;
 	_magicPoint = 0;
 
@@ -166,8 +167,8 @@ void GameState::initEngineVars() {
 	_engine->_scene->_mecaPenguinIdx = -1;
 	_engine->_menuOptions->flagCredits = false;
 
-	_inventoryNumLeafs = 0;
 	_inventoryNumLeafsBox = 2;
+	setLeafs(_engine->isLBA2() ? 1 : 0);
 	_magicPoint = 0;
 	_goldPieces = 0;
 	_nbLittleKeys = 0;
@@ -193,9 +194,8 @@ bool GameState::loadGame(Common::SeekableReadStream *file) {
 		return false;
 	}
 
-	if (!_engine->isLBA1()) {
-		warning("Loading not implemented for lba2");
-		return false;
+	if (_engine->isLBA2()) {
+		return loadLba2Game(*file);
 	}
 
 	debug(2, "Load game");
@@ -278,9 +278,8 @@ bool GameState::loadGame(Common::SeekableReadStream *file) {
 
 bool GameState::saveGame(Common::WriteStream *file) {
 	debug(2, "Save game");
-	if (!_engine->isLBA1()) {
-		warning("Saving not implemented for lba2");
-		return false;
+	if (_engine->isLBA2()) {
+		return saveLba2Game(*file);
 	}
 	if (_engine->_menuOptions->_saveGameName[0] == '\0') {
 		Common::strlcpy(_engine->_menuOptions->_saveGameName, "TwinEngineSave", sizeof(_engine->_menuOptions->_saveGameName));
@@ -355,6 +354,9 @@ void GameState::setGameFlag(uint8 index, int16 value) {
 	}
 	debug(2, "Set gameStateFlags[%u]=%u", index, value);
 	_listFlagGame[index] = value;
+	if (_engine->isLBA2() && index == LBA2_FLAG_CLOVER) {
+		_inventoryNumLeafs = value;
+	}
 	if (!value) {
 		return;
 	}
@@ -693,6 +695,9 @@ int16 GameState::setLeafs(int16 val) {
 	_inventoryNumLeafs = val;
 	if (_inventoryNumLeafs > _inventoryNumLeafsBox) {
 		_inventoryNumLeafs = _inventoryNumLeafsBox;
+	}
+	if (_engine->isLBA2()) {
+		setGameFlag(LBA2_FLAG_CLOVER, _inventoryNumLeafs);
 	}
 	return _inventoryNumLeafs;
 }
