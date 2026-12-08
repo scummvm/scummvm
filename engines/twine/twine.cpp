@@ -1199,7 +1199,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		if (actor->_flags.bCanDrown) {
-			const uint8 brickSound = _grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
+			const bool aboveTerrain = _scene->isOutsideScene() &&
+				(actor->_carryBy != -1 || actor->_workFlags.bIsFalling || !actor->_flags.bObjFallable);
+			const uint8 brickSound = aboveTerrain ? 0 : _grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
 			actor->_brickSound = brickSound;
 
 			if (isLBA2() ? (brickSound >> 4) == 1 : brickSound == WATER_BRICK) {
