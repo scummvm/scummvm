@@ -27,6 +27,7 @@
 #define	INFO_ANIM	2
 
 // LBA2 body flags
+#define MASK_OBJECT_VERSION 0xff
 #define MASK_OBJECT_ANIMATED (1 << 8)
 
 namespace TwinE {
@@ -211,8 +212,12 @@ bool BodyData::loadFromStream(Common::SeekableReadStream &stream, bool lba1) {
 	} else {
 		// T_BODY_HEADER (lba2)
 		const uint32 flags = stream.readUint32LE();
+		const uint16 headerSize = stream.readUint16LE();
+		if ((flags & MASK_OBJECT_VERSION) != 0x10 || headerSize != 0x60 || stream.size() < headerSize) {
+			return false;
+		}
 		animated = (flags & MASK_OBJECT_ANIMATED) != 0;
-		stream.skip(4); // int16 SizeHeader and int16 Dummy
+		stream.skip(2); // Dummy
 		bbox.mins.x = stream.readSint32LE();
 		bbox.maxs.x = stream.readSint32LE();
 		bbox.mins.y = stream.readSint32LE();

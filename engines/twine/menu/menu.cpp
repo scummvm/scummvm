@@ -1540,7 +1540,7 @@ void Menu::inventory() {
 						const int32 ty = lba2NameRect.top + 2;
 						_engine->_text->setFontColor(COLOR_BLACK);
 						_engine->_text->drawText(tx + 2, ty + 4, entry->string.c_str());
-						_engine->_text->setFontColor(COLOR_GOLD);
+						_engine->_text->setFontColor(12 * 16 + 12); // LBA2 Twinsen dialogue color
 						_engine->_text->drawText(tx, ty, entry->string.c_str());
 					}
 				}
@@ -1575,9 +1575,9 @@ void Menu::inventory() {
 			}
 		} else {
 			const uint8 numinv = (_inventorySelectedItem >= 0 && _inventorySelectedItem < MAX_BOX_INVENTORY_LBA2) ? _engine->_gameState->_tabIndir[_inventorySelectedItem] : FLAG_DONT_USE_LBA2;
-			if (numinv != FLAG_DONT_USE_LBA2 && numinv < MAX_INVENTORY_LBA2 && _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && _engine->_gameState->hasGameFlag(numinv) != 0 && !(_engine->_gameState->_tabInv[numinv].flagInv & FLAG_INV_UNUSABLE)) {
+			if (_engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && numinv < MAX_INVENTORY_LBA2 && _engine->_gameState->hasGameFlag(numinv) > 0 && !(_engine->_gameState->_tabInv[numinv].flagInv & FLAG_INV_UNUSABLE)) {
 				_engine->_loopInventoryItem = numinv;
-				_inventorySelectedColor = COLOR_91;
+				_inventorySelectedColor = 72;
 				drawOneInventory(left, top, _inventorySelectedItem);
 				break;
 			}

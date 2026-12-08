@@ -795,6 +795,9 @@ void TwinEEngine::processInventoryAction() {
 		_gameState->_weapon = false;
 		break;
 	case kiUseSabre:
+		if (isLBA2()) { // LBA2 uses this item ID for darts.
+			break;
+		}
 		if (_scene->_sceneHero->_genBody != BodyType::btSabre) {
 			if (_actor->_heroBehaviour == HeroBehaviourType::kProtoPack) {
 				_actor->setBehaviour(HeroBehaviourType::kNormal);
@@ -806,6 +809,9 @@ void TwinEEngine::processInventoryAction() {
 		}
 		break;
 	case kiBookOfBu: {
+		if (isLBA2()) {
+			break;
+		}
 		processBookOfBu();
 		break;
 	}
@@ -853,6 +859,9 @@ void TwinEEngine::processInventoryAction() {
 		break;
 	}
 	case kiBonusList: {
+		if (isLBA2()) {
+			break;
+		}
 		restoreTimer();
 		_redraw->drawScene(true);
 		saveTimer(false);
@@ -860,6 +869,9 @@ void TwinEEngine::processInventoryAction() {
 		break;
 	}
 	case kiCloverLeaf:
+		if (isLBA2()) {
+			break;
+		}
 		if (_scene->_sceneHero->_lifePoint < getMaxLife()) {
 			if (_gameState->_inventoryNumLeafs > 0) {
 				_scene->_sceneHero->setLife(getMaxLife());
@@ -919,7 +931,8 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	_movements->update();
 
-	if (isLBA2()) {
+	const bool rainFalls = isLBA2() && _scene->isOutsideScene() && ((_scene->_island == 0 && _gameState->getChapter() < 2) || _flagRain);
+	if (rainFalls) {
 		_rain->GereRain();
 	}
 
@@ -1242,7 +1255,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	_redraw->drawScene(_redraw->_firstTime);
 
-	if (isLBA2()) {
+	if (rainFalls) {
 		_rain->AffRain();
 	}
 

@@ -352,25 +352,26 @@ ScriptLife::ReturnType ScriptLife::processLifeConditions(TwinEEngine *engine, Li
 		engine->_scene->_currentScriptValue = engine->_gameState->_magicPoint;
 		break;
 	case kcUSE_INVENTORY: {
-		int32 item = ctx.stream.readByte();
+		const uint8 item = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "use_inventory(%i", item);
 
-		if (engine->_gameState->inventoryDisabled()) {
-			engine->_scene->_currentScriptValue = 0;
-		} else {
-			if (item == engine->_loopInventoryItem) {
-				engine->_scene->_currentScriptValue = 1;
-			} else {
-				if (engine->_gameState->_inventoryFlags[item] == 1 && engine->_gameState->hasItem((InventoryItems)item)) {
-					engine->_scene->_currentScriptValue = 1;
-				} else {
-					engine->_scene->_currentScriptValue = 0;
+		bool used = false;
+		if (engine->isLBA2()) {
+			if (item < MAX_INVENTORY_LBA2) {
+				Lba2InventoryObj &obj = engine->_gameState->_tabInv[item];
+				used = item == engine->_loopInventoryItem ||
+					((obj.flagInv & FLAG_INV_USED) && engine->_gameState->hasGameFlag(item) > 0);
+				if (used && (obj.flagInv & FLAG_INV_AUTO_USE)) {
+					obj.flagInv |= FLAG_INV_USED;
 				}
 			}
-
-			if (engine->_scene->_currentScriptValue == 1) {
-				engine->_redraw->addOverlay(OverlayType::koInventoryItem, item, 0, 0, 0, OverlayPosType::koNormal, 3);
-			}
+		} else if (item < NUM_INVENTORY_ITEMS && !engine->_gameState->inventoryDisabled()) {
+			used = item == engine->_loopInventoryItem ||
+				(engine->_gameState->_inventoryFlags[item] == 1 && engine->_gameState->hasItem((InventoryItems)item));
+		}
+		engine->_scene->_currentScriptValue = used;
+		if (used) {
+			engine->_redraw->addOverlay(OverlayType::koInventoryItem, item, 0, 0, 0, OverlayPosType::koNormal, 3);
 		}
 		break;
 	}
