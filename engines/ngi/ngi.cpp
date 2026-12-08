@@ -581,7 +581,14 @@ Common::Error NGIEngine::run() {
 			if (result.getCode() != Common::kNoError)
 				return result;
 		} else {
-			result = _gameLoader->loadXML("data/FullPipe.xml", width, height);
+			// CGame::Create (FDD50): CRender::Init before CGame::CreateContent
+			result = _gameLoader->openProject("data/FullPipe.xml", width, height);
+			if (result.getCode() == Common::kNoError)
+				result = initScreen(width, height);
+			if (result.getCode() == Common::kNoError)
+				result = _gameLoader->createContent();
+			if (result.getCode() == Common::kNoError)
+				result = _gameLoader->createControllers(nullptr);
 			if (result.getCode() != Common::kNoError)
 				return result;
 			_gameProject = _gameLoader->_gameProject.get();
@@ -590,9 +597,11 @@ Common::Error NGIEngine::run() {
 	}
 
 	if (!splash) {
-		result = initScreen(width, height);
-		if (result.getCode() != Common::kNoError)
-			return result;
+		if (!usesXMLProject()) {
+			result = initScreen(width, height);
+			if (result.getCode() != Common::kNoError)
+				return result;
+		}
 
 		_gameRunning = true; // CGame::Run (FC19E)
 		if (usesXMLProject()) {

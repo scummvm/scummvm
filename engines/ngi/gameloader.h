@@ -92,11 +92,10 @@ class GameLoader : public CObject {
 
 	bool load(MfcArchive &file) override;
 	bool loadScene(int sceneId);
-	/** The steps of CGame::Create and of the splash controller; loadXML runs them in a row */
+	/** The steps of CGame::Create and of the splash controller */
 	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
 	Common::Error createContent();
 	Common::Error createControllers(SplashScreenController *splash);
-	Common::Error loadXML(const Common::Path &projectPath, int &width, int &height);
 	bool setScene(int sceneId, int entranceId);
 	bool preloadScene(int sceneId, int entranceId);
 	bool unloadScene(int sceneId);

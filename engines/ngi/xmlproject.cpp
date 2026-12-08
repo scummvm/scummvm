@@ -1625,14 +1625,4 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	return Common::kNoError;
 }
 
-Common::Error GameLoader::loadXML(const Common::Path &projectPath, int &width, int &height) {
-	Common::Error result = openProject(projectPath, width, height);
-	if (result.getCode() != Common::kNoError)
-		return result;
-	result = createContent();
-	if (result.getCode() != Common::kNoError)
-		return result;
-	return createControllers(nullptr);
-}
-
 } // End of namespace NGI
