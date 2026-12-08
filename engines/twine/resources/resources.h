@@ -69,9 +69,9 @@ namespace TwinE {
 #define RESSHQR_SKYSEA00 26 // citabau (fair weather)
 #define RESSHQR_ARROWBIN 12  // lba2
 #define SAMPLE_RAIN 13
-#define RESSHQR_LBA2_FLOW 45   // RESS_FLOW — particle emitter defs
-#define RESSHQR_LBA2_POF 46    // RESS_POF — 2D wireframe shapes (hearts, stars, …)
-#define RESSHQR_LBA2_IMPACT 47 // RESS_IMPACT — compiled impact scripts
+#define RESSHQR_LBA2_FLOW 45   // RESS_FLOW - particle emitter defs
+#define RESSHQR_LBA2_POF 46    // RESS_POF - 2D wireframe shapes (hearts, stars, …)
+#define RESSHQR_LBA2_IMPACT 47 // RESS_IMPACT - compiled impact scripts
 
 #define RESSHQR_GAMEOVERMDL 21
 
@@ -106,7 +106,7 @@ namespace TwinE {
 #define SPRITEHQR_KEY 6
 #define SPRITEHQR_CLOVERLEAF 7
 #define SPRITEHQR_CLOVERLEAFBOX 41
-/** LBA2 dialog/frame corner fleches (SPRITES.HQR) — AffFleche uses ARROW_ID = sprite 6 */
+/** LBA2 dialog/frame corner fleches (SPRITES.HQR) - AffFleche uses ARROW_ID = sprite 6 */
 #define SPRITEHQR_LBA2_FLECHE_SG 4
 #define SPRITEHQR_LBA2_FLECHE_IG 5
 #define SPRITEHQR_LBA2_FLECHE_ID 6

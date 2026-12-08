@@ -449,7 +449,7 @@ bool Text::getText(TextId index) {
 
 void Text::renderContinueReadingTriangle() { // AffFleche
 	if (_engine->isLBA2()) {
-		// classic: DrawAngles(..., ARROW_ID) → AffGraph(x1-27, y1-27, SPRITES.HQR sprite 6)
+		// classic: DrawAngles(..., ARROW_ID) - AffGraph(x1-27, y1-27, SPRITES.HQR sprite 6)
 		const int32 left = _dialTextBox.right - 27;
 		const int32 top = _dialTextBox.bottom - 27;
 		const int32 right = _dialTextBox.right - 2;

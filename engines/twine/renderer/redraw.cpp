@@ -282,8 +282,8 @@ int32 Redraw::fillActorDrawingList(DrawListStruct *drawList, bool flagflip) {
 
 			int32 ztri = actor->_posObj.x - _engine->_grid->_worldCube.x + actor->_posObj.z - _engine->_grid->_worldCube.z;
 
-			// if actor is above another actor
-			if (actor->_carryBy != -1) {
+			// if actor is above another actor (not an exterior decor - CARRY_BY_DECORS)
+			if (actor->_carryBy != -1 && !(actor->_carryBy & CARRY_BY_DECORS)) {
 				const ActorStruct *standOnActor = _engine->_scene->getActor(actor->_carryBy);
 				ztri = standOnActor->_posObj.x - _engine->_grid->_worldCube.x + standOnActor->_posObj.z - _engine->_grid->_worldCube.z + 2;
 			}
