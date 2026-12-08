@@ -860,8 +860,8 @@ bool GameState::restoreLba2Scene() {
 	_engine->_flagRain = false;
 	for (uint32 i = 0; i < saved.overlays.size(); i += 16) {
 		const byte *record = saved.overlays.data() + i;
-		const uint16 type = READ_LE_UINT16(record + 6) & ~INCRUST_YCLIP;
-		if (type >= (uint16)OverlayType::koMax) {
+		const uint16 type = READ_LE_UINT16(record + 6);
+		if ((type & ~INCRUST_YCLIP) >= (uint16)OverlayType::koMax) {
 			continue;
 		}
 		OverlayListStruct &overlay = _engine->_redraw->overlayList[i / 16];

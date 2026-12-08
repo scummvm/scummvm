@@ -50,6 +50,7 @@ namespace TwinE {
 #define RESSHQR_HOLOTWINARROWMDL 11 // lba1
 
 #define RESSHQR_LBA2_SPRITEBOXDATA 5 // lba2 (RESS_GOODIES_GPC)
+#define RESSHQR_LBA2_RAWSPRITEBOXDATA 8 // RESS_GOODRAW_GPC
 #define RESSHQR_LBA2_TEXTURES 6      // lba2 (RESS_TEXTURES)
 #define RESSHQR_BLACKPAL 9           // lba2
 #define RESSHQR_ECLAIRPAL 10 // lba2
@@ -82,6 +83,8 @@ namespace TwinE {
 
 /** Behaviour menu sprite values */
 #define SPRITEHQR_KASHES 3
+#define SPRITEHQR_LBA2_KASHES 18
+#define SPRITEHQR_LBA2_ZLITOS 19
 #define SPRITEHQR_LIFEPOINTS 4
 #define SPRITEHQR_MAGICPOINTS 5
 #define SPRITEHQR_KEY 6
@@ -120,6 +123,8 @@ namespace TwinE {
 
 #define SPRITEHQR_DIAG_BUBBLE_RIGHT 90
 #define SPRITEHQR_DIAG_BUBBLE_LEFT 91
+#define SPRITEHQR_LBA2_DIAG_BUBBLE_LEFT 170
+#define SPRITEHQR_LBA2_DIAG_BUBBLE_RIGHT 171
 
 /** Total number of animations allowed in the game */
 #define NUM_ANIMS 2083 // 600 for lba1
@@ -193,6 +198,9 @@ public:
 
 	SpriteData _spriteShadowPtr;
 	SpriteBoundingBoxData _spriteBoundingBox;
+	SpriteBoundingBoxData _rawSpriteBoundingBox;
+	bool isRawSprite(int32 index) const;
+	const SpriteBoundingBoxData &getSpriteBounds(int32 index) const;
 
 	BodyData _holomapPointModelPtr;
 	BodyData _holomapTwinsenModelPtr;
@@ -242,6 +250,7 @@ public:
 	static constexpr const char *HQR_SCREEN_FILE = "screen.hqr";
 	// sprites
 	static constexpr const char *HQR_SPRITES_FILE = "sprites.hqr";
+	static constexpr const char *HQR_SPRIRAW_FILE = "spriraw.hqr";
 	/**
 	 * model/animation entities
 	 * contains data associating 3D models (Body.hqr) with animations (Anim.hqr) for the game characters.

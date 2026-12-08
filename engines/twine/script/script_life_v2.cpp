@@ -83,7 +83,7 @@ static const ScriptLifeFunction function_map[] = {
 	{"KILL_OBJ", ScriptLife::lKILL_OBJ},
 	{"SUICIDE", ScriptLife::lSUICIDE},
 	{"USE_ONE_LITTLE_KEY", ScriptLife::lUSE_ONE_LITTLE_KEY},
-	{"GIVE_GOLD_PIECES", ScriptLife::lGIVE_GOLD_PIECES},
+	{"GIVE_GOLD_PIECES", ScriptLifeV2::lGIVE_GOLD_PIECES},
 	{"END_LIFE", ScriptLife::lEND_LIFE},
 	{"STOP_L_TRACK", ScriptLife::lSTOP_L_TRACK},
 	{"RESTORE_L_TRACK", ScriptLife::lRESTORE_L_TRACK},
@@ -179,7 +179,7 @@ static const ScriptLifeFunction function_map[] = {
 	{"SET_RAIL", ScriptLifeV2::lSET_RAIL},
 	{"INVERSE_BETA", ScriptLifeV2::lINVERSE_BETA},
 	{"NO_BODY", ScriptLifeV2::lNO_BODY},
-	{"GIVE_GOLD_PIECES", ScriptLife::lGIVE_GOLD_PIECES},
+	{"ADD_GOLD_PIECES", ScriptLifeV2::lADD_GOLD_PIECES},
 	{"STOP_L_TRACK_OBJ", ScriptLifeV2::lSTOP_L_TRACK_OBJ},
 	{"RESTORE_L_TRACK_OBJ", ScriptLifeV2::lRESTORE_L_TRACK_OBJ},
 	{"SAVE_COMPORTEMENT_OBJ", ScriptLifeV2::lSAVE_COMPORTEMENT_OBJ},
@@ -987,14 +987,39 @@ int32 ScriptLifeV2::lSET_FLAG_GAME(TwinEEngine *engine, LifeScriptContext &ctx) 
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_FLAG_GAME(%i, %i)", (int)num, (int)val);
 	engine->_gameState->setGameFlag(num, val);
 
-	if (num == GAMEFLAG_MONEY) {
-		if (engine->_scene->_planet >= 2) {
-			engine->_gameState->setKashes(val);
-		} else {
-			engine->_gameState->setZlitos(val);
+	return 0;
+}
+
+int32 ScriptLifeV2::lGIVE_GOLD_PIECES(TwinEEngine *engine, LifeScriptContext &ctx) {
+	const int16 amount = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::GIVE_GOLD_PIECES(%i)", amount);
+	const bool zlitos = engine->_scene->_planet >= 2;
+	int16 &money = zlitos ? engine->_gameState->_zlitosPieces : engine->_gameState->_goldPieces;
+	const int16 previous = money;
+	money = MAX<int32>(0, money - amount);
+
+	const auto clippedSprite = (OverlayType)((int)OverlayType::koSprite | INCRUST_YCLIP);
+	const auto clippedCounter = (OverlayType)((int)OverlayType::koNumberRange | INCRUST_YCLIP);
+	engine->_redraw->addOverlay(clippedSprite, zlitos ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES, 12, 15, 0, OverlayPosType::koNormal, 3);
+	for (OverlayListStruct &overlay : engine->_redraw->overlayList) {
+		if (overlay.num != -1 && overlay.type == clippedCounter) {
+			overlay.num = -1;
+			break;
 		}
 	}
+	engine->_redraw->addOverlay(clippedCounter, previous, 32, 20, money, OverlayPosType::koNormal, 3);
+	return 0;
+}
 
+int32 ScriptLifeV2::lADD_GOLD_PIECES(TwinEEngine *engine, LifeScriptContext &ctx) {
+	const int16 amount = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ADD_GOLD_PIECES(%i)", amount);
+	const bool zlitos = engine->_scene->_planet >= 2;
+	int16 &money = zlitos ? engine->_gameState->_zlitosPieces : engine->_gameState->_goldPieces;
+	money = MIN<int32>(999, money + amount);
+	engine->_sound->mixSample3D(Samples::Lba2ItemFound, 0x1000, 1, ctx.actor->posObj(), ctx.actorIdx);
+	const auto clippedSprite = (OverlayType)((int)OverlayType::koSprite | INCRUST_YCLIP);
+	engine->_redraw->addOverlay(clippedSprite, zlitos ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES, 10, 30, 0, OverlayPosType::koNormal, 2);
 	return 0;
 }
 
@@ -1009,13 +1034,6 @@ int32 ScriptLifeV2::lADD_VAR_GAME(TwinEEngine *engine, LifeScriptContext &ctx) {
 		currentVal = 32767;
 	}
 
-	if (num == GAMEFLAG_MONEY) {
-		if (engine->_scene->_planet >= 2) {
-			engine->_gameState->setKashes(currentVal);
-		} else {
-			engine->_gameState->setZlitos(currentVal);
-		}
-	}
 	engine->_gameState->setGameFlag(num, currentVal);
 	return 0;
 }
@@ -1031,13 +1049,6 @@ int32 ScriptLifeV2::lSUB_VAR_GAME(TwinEEngine *engine, LifeScriptContext &ctx) {
 		currentVal = -32768;
 	}
 
-	if (num == GAMEFLAG_MONEY) {
-		if (engine->_scene->_planet >= 2) {
-			engine->_gameState->setKashes(currentVal);
-		} else {
-			engine->_gameState->setZlitos(currentVal);
-		}
-	}
 	engine->_gameState->setGameFlag(num, currentVal);
 	return 0;
 }

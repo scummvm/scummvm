@@ -48,7 +48,7 @@
 
 namespace TwinE {
 
-Redraw::Redraw(TwinEEngine *engine) : _engine(engine), _bubbleSpriteIndex(SPRITEHQR_DIAG_BUBBLE_LEFT) {}
+Redraw::Redraw(TwinEEngine *engine) : _engine(engine), _bubbleSpriteIndex(engine->isLBA2() ? SPRITEHQR_LBA2_DIAG_BUBBLE_RIGHT : SPRITEHQR_DIAG_BUBBLE_LEFT) {}
 
 void Redraw::addRedrawCurrentArea(const Common::Rect &redrawArea) {
 	const int32 area = (redrawArea.right - redrawArea.left) * (redrawArea.bottom - redrawArea.top);
@@ -451,9 +451,16 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip)
 void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgRedraw) {
 	int32 actorIdx = drawCmd.numObj;
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (actor->_body < 0 || actor->_body >= NUM_SPRITES) {
+		return;
+	}
 	const SpriteData &spriteData = _engine->_resources->_spriteData[actor->_body];
-	// TODO: using the raw pointer and not the SpriteData surface here is a workaround for issue https://bugs.scummvm.org/ticket/12024
 	const uint8 *spritePtr = _engine->_resources->_spriteTable[actor->_body];
+	const SpriteDim *dim = _engine->_resources->getSpriteBounds(actor->_body).dim(actor->_body);
+	if (!dim || !spriteData.sprites()) {
+		return;
+	}
+	const bool rawSprite = _engine->_resources->isRawSprite(actor->_body);
 
 	// get actor position on screen
 	const IVec3 &projPos = _engine->_renderer->projectPoint(actor->posObj() - _engine->_grid->_worldCube);
@@ -462,10 +469,9 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 	const int32 dy = spriteData.surface().h;
 
 	// calculate sprite position on screen
-	const SpriteDim *dim = _engine->_resources->_spriteBoundingBox.dim(actor->_body);
 	Common::Rect renderRect;
-	renderRect.left = projPos.x + dim->x;
-	renderRect.top = projPos.y + dim->y;
+	renderRect.left = projPos.x + dim->x + (rawSprite ? spriteData.offsetX() : 0);
+	renderRect.top = projPos.y + dim->y + (rawSprite ? spriteData.offsetY() : 0);
 	renderRect.right = renderRect.left + dx;
 	renderRect.bottom = renderRect.top + dy;
 
@@ -478,7 +484,12 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 	}
 
 	if (validClip) {
-		_engine->_grid->drawGraph(0, renderRect.left, renderRect.top, spritePtr);
+		if (rawSprite) {
+			_engine->_grid->drawSprite(projPos.x + dim->x, projPos.y + dim->y, spriteData);
+		} else {
+			// RLE actors use drawGraph for clipping (bug #12024).
+			_engine->_grid->drawGraph(0, renderRect.left, renderRect.top, spritePtr);
+		}
 
 		actor->_workFlags.bWasDrawn = 1;
 
@@ -519,12 +530,18 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 	if (extra->sprite & EXTRA_SPECIAL_MASK) {
 		_engine->_extra->affSpecial(extraIdx, projPos.x, projPos.y, renderRect);
 	} else {
+		if (extra->sprite < 0 || extra->sprite >= NUM_SPRITES) {
+			return;
+		}
 		const SpriteData &spritePtr = _engine->_resources->_spriteData[extra->sprite];
+		const SpriteDim *dim = _engine->_resources->getSpriteBounds(extra->sprite).dim(extra->sprite);
+		if (!dim || !spritePtr.sprites()) {
+			return;
+		}
 		const int32 dx = spritePtr.surface().w;
 		const int32 dy = spritePtr.surface().h;
 
 		// calculate sprite position on screen
-		const SpriteDim *dim = _engine->_resources->_spriteBoundingBox.dim(extra->sprite);
 		renderRect.left = projPos.x + dim->x;
 		renderRect.top = projPos.y + dim->y;
 		renderRect.right = renderRect.left + dx;
@@ -729,13 +746,19 @@ void Redraw::renderOverlays() {
 		}
 
 		// process overlay type
-		switch (overlay->type) {
+		switch ((OverlayType)(uint8)overlay->type) {
 		case OverlayType::koSprite: {
+			if (overlay->num < 0 || overlay->num >= NUM_SPRITES) {
+				break;
+			}
 			const SpriteData &spritePtr = _engine->_resources->_spriteData[overlay->num];
+			const SpriteDim *dim = _engine->_resources->getSpriteBounds(overlay->num).dim(overlay->num);
+			if (!dim || !spritePtr.sprites()) {
+				break;
+			}
 			const int32 spriteWidth = spritePtr.surface().w;
 			const int32 spriteHeight = spritePtr.surface().h;
 
-			const SpriteDim *dim = _engine->_resources->_spriteBoundingBox.dim(overlay->num);
 			Common::Rect renderRect;
 			renderRect.left = dim->x + overlay->x;
 			renderRect.top = dim->y + overlay->y;
@@ -772,7 +795,9 @@ void Redraw::renderOverlays() {
 			break;
 		}
 		case OverlayType::koNumberRange: {
-			const int32 range = boundRuleThree(overlay->info, overlay->num, 100, overlay->timerEnd - _engine->timerRef - _engine->toSeconds(1));
+			const bool lba2 = _engine->isLBA2();
+			const int32 duration = lba2 ? _engine->toSeconds(2) : 100;
+			const int32 range = boundRuleThree(overlay->info, overlay->num, duration, overlay->timerEnd - _engine->timerRef - _engine->toSeconds(1));
 
 			char text[10];
 			Common::sprintf_s(text, "%d", range);
@@ -781,10 +806,10 @@ void Redraw::renderOverlays() {
 			const int32 textHeight = 48;
 
 			Common::Rect renderRect;
-			renderRect.left = overlay->x - (textLength / 2);
-			renderRect.top = overlay->y - 24;
-			renderRect.right = overlay->x + (textLength / 2);
-			renderRect.bottom = overlay->y + textHeight;
+			renderRect.left = lba2 ? overlay->x : overlay->x - textLength / 2;
+			renderRect.top = (lba2 ? 20 : overlay->y) - 24;
+			renderRect.right = lba2 ? renderRect.left + textLength : overlay->x + textLength / 2;
+			renderRect.bottom = lba2 ? renderRect.top + textHeight : overlay->y + textHeight;
 
 			_engine->_interface->setClip(renderRect);
 
@@ -956,17 +981,20 @@ void Redraw::drawBubble(int32 actorIdx) {
 	const IVec3 &projPos = _engine->_renderer->projectPoint(actor->_posObj.x - _engine->_grid->_worldCube.x, actor->_posObj.y + actor->_boundingBox.maxs.y - _engine->_grid->_worldCube.y, actor->_posObj.z - _engine->_grid->_worldCube.z);
 
 	if (actorIdx != _bubbleActor) {
-		_bubbleSpriteIndex = _bubbleSpriteIndex ^ 1;
+		_bubbleSpriteIndex ^= 1;
 		_bubbleActor = actorIdx;
 	}
 
 	const SpriteData &spritePtr = _engine->_resources->_spriteData[_bubbleSpriteIndex];
+	if (!spritePtr.sprites()) {
+		return;
+	}
 	const int32 spriteWidth = spritePtr.surface().w;
 	const int32 spriteHeight = spritePtr.surface().h;
 
 	// calculate sprite position on screen
 	Common::Rect renderRect;
-	if (_bubbleSpriteIndex == SPRITEHQR_DIAG_BUBBLE_RIGHT) {
+	if (_bubbleSpriteIndex == (_engine->isLBA2() ? SPRITEHQR_LBA2_DIAG_BUBBLE_LEFT : SPRITEHQR_DIAG_BUBBLE_RIGHT)) {
 		renderRect.left = projPos.x + 10;
 	} else {
 		renderRect.left = projPos.x - 10 - spriteWidth;

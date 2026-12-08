@@ -31,6 +31,7 @@
 #include "twine/audio/sound.h"
 #include "twine/debugger/debug_state.h"
 #include "twine/holomap.h"
+#include "twine/holomap_v2.h"
 #include "twine/renderer/redraw.h"
 #include "twine/renderer/renderer.h"
 #include "twine/renderer/screens.h"
@@ -196,6 +197,7 @@ void Scene::loadModel(ActorStruct &actor, int32 modelIndex, bool lba1) {
 bool Scene::loadSceneLBA2() {
 	Common::MemoryReadStream stream(_currentScene, _currentSceneSize);
 	_island = stream.readByte();
+	_planet = static_cast<HolomapV2 *>(_engine->_holomap)->getIslandPlanet(_island);
 	_sceneTextBank = (TextBankId)_island;
 	_currentCubeX = stream.readByte();
 	_currentCubeY = stream.readByte();
@@ -679,6 +681,7 @@ void Scene::changeCube() {
 
 	bool restoredLba2Scene = false;
 	if (_engine->isLBA2()) {
+		_engine->_gameState->setInventoryState(LBA2_FLAG_MONEY, _island > 3);
 		// LoadContexte applies GRMs using their saved zone flags.
 		restoredLba2Scene = _engine->_gameState->restoreLba2Scene();
 		_engine->_grid->initGrid(_numCube);

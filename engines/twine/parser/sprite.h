@@ -77,6 +77,7 @@ protected:
 	void reset() override;
 public:
 	bool loadFromStream(Common::SeekableReadStream &stream, bool lba1) override;
+	bool loadRawFromBuffer(const byte *buffer, uint32 size);
 
 	inline const Graphics::ManagedSurface &surface(int index = 0) const {
 		if (index < 0 || index >= _sprites) {
