@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.10.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-07 00:27+0000\n"
+"POT-Creation-Date: 2026-12-08 00:15+0000\n"
 "PO-Revision-Date: 2026-04-23 00:22+0000\n"
 "Last-Translator: Antoniou Athanasios <a.antoniou79@gmail.com>\n"
 "Language-Team: Greek <https://translations.scummvm.org/projects/scummvm/"
@@ -63,7 +63,7 @@ msgstr "Διαθέσιμες μηχανές:"
 #. I18N: Close dialog button
 #: gui/about.cpp:516 gui/about.cpp:648 gui/downloadpacksdialog.cpp:298
 #: gui/downloadpacksdialog.cpp:389 gui/integrity-dialog.cpp:354
-#: gui/gui-manager.cpp:169 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
+#: gui/gui-manager.cpp:179 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
 #: gui/textviewer.cpp:56 gui/unknown-game-dialog.cpp:53
 #: backends/platform/android/options.cpp:571
 #: engines/drascula/metaengine.cpp:245 engines/queen/metaengine.cpp:264
@@ -123,8 +123,8 @@ msgstr "Μετάβαση πάνω"
 #: gui/saveload-dialog.cpp:839 gui/saveload-dialog.cpp:1243
 #: gui/shaderbrowser-dialog.cpp:80 gui/themebrowser.cpp:54
 #: gui/unknown-game-dialog.cpp:53 base/main.cpp:612
-#: dists/android.strings.xml.cpp:43 engines/engine.cpp:889
-#: engines/engine.cpp:914 backends/dialogs/gtk/gtk-dialogs.cpp:65
+#: dists/android.strings.xml.cpp:43 engines/engine.cpp:919
+#: engines/engine.cpp:944 backends/dialogs/gtk/gtk-dialogs.cpp:65
 #: backends/events/default/default-events.cpp:214
 #: backends/events/default/default-events.cpp:238
 #: backends/platform/android/options.cpp:293
@@ -272,8 +272,8 @@ msgid "Copy the JSON code from the browser here and press Next:"
 msgstr ""
 "Αντιγράψτε τον κώδικα JSON από τον πλοηγητή σας εδώ και πατήστε Επόμενο:"
 
-#: gui/cloudconnectionwizard.cpp:386 gui/gui-manager.cpp:257
-#: gui/gui-manager.cpp:272
+#: gui/cloudconnectionwizard.cpp:386 gui/gui-manager.cpp:267
+#: gui/gui-manager.cpp:282
 msgid "Paste"
 msgstr "Επικόλληση"
 
@@ -390,7 +390,7 @@ msgstr "Τα περιεχόμενα του κώδικα JSON δεν έχουν �
 #: gui/message.cpp:161 gui/message.cpp:232 gui/message.cpp:271
 #: gui/message.cpp:275 gui/options.cpp:2422 gui/predictivedialog.cpp:69
 #: gui/saveload-dialog.cpp:1244 base/main.cpp:679 base/main.cpp:704
-#: engines/engine.cpp:935 backends/platform/wii/options.cpp:46
+#: engines/engine.cpp:965 backends/platform/wii/options.cpp:46
 #: engines/buried/buried.cpp:622 engines/buried/saveload.cpp:83
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:123
 #: engines/drascula/saveload.cpp:51 engines/grim/inputdialog.cpp:83
@@ -1115,12 +1115,12 @@ msgstr ""
 "Θέλετε σίγουρα να επαναφέρετε όλες τις ρυθμίσεις του FluidSynth στις "
 "προκαθορισμένες τους τιμές;"
 
-#: gui/gui-manager.cpp:160 gui/options.cpp:2361
+#: gui/gui-manager.cpp:170 gui/options.cpp:2361
 msgid "GUI"
 msgstr "ΓΔΧ"
 
 #. I18N: Action in In Cold Blood
-#: gui/gui-manager.cpp:164 engines/harold/metaengine.cpp:70
+#: gui/gui-manager.cpp:174 engines/harold/metaengine.cpp:70
 #: engines/hpl1/metaengine.cpp:91 engines/icb/icb.cpp:95
 #: engines/icb/icb.cpp:173 engines/lab/metaengine.cpp:160
 #: engines/macs2/metaengine.cpp:46 engines/mohawk/myst.cpp:572
@@ -1131,7 +1131,7 @@ msgstr "ΓΔΧ"
 msgid "Interact"
 msgstr "Αλληλεπίδραση"
 
-#: gui/gui-manager.cpp:175 engines/metaengine.cpp:152
+#: gui/gui-manager.cpp:185 engines/metaengine.cpp:152
 #: engines/awe/metaengine.cpp:57 engines/bagel/metaengine.cpp:66
 #: engines/crab/input/input.cpp:95 engines/crab/input/input.cpp:145
 #: engines/dragons/metaengine.cpp:158 engines/fool/metaengine.cpp:159
@@ -1159,7 +1159,7 @@ msgstr "Αλληλεπίδραση"
 msgid "Up"
 msgstr "Πάνω"
 
-#: gui/gui-manager.cpp:181 engines/metaengine.cpp:158
+#: gui/gui-manager.cpp:191 engines/metaengine.cpp:158
 #: engines/awe/metaengine.cpp:58 engines/bagel/metaengine.cpp:67
 #: engines/crab/input/input.cpp:101 engines/crab/input/input.cpp:151
 #: engines/dragons/metaengine.cpp:164 engines/fool/metaengine.cpp:165
@@ -1187,7 +1187,7 @@ msgstr "Πάνω"
 msgid "Down"
 msgstr "Κάτω"
 
-#: gui/gui-manager.cpp:187 engines/metaengine.cpp:164
+#: gui/gui-manager.cpp:197 engines/metaengine.cpp:164
 #: engines/awe/metaengine.cpp:59 engines/bagel/metaengine.cpp:68
 #: engines/crab/input/input.cpp:107 engines/crab/input/input.cpp:157
 #: engines/dragons/metaengine.cpp:170 engines/fool/metaengine.cpp:171
@@ -1214,7 +1214,7 @@ msgstr "Κάτω"
 msgid "Left"
 msgstr "Αριστερά"
 
-#: gui/gui-manager.cpp:193 engines/metaengine.cpp:170
+#: gui/gui-manager.cpp:203 engines/metaengine.cpp:170
 #: engines/awe/metaengine.cpp:60 engines/bagel/metaengine.cpp:69
 #: engines/crab/input/input.cpp:113 engines/crab/input/input.cpp:163
 #: engines/dragons/metaengine.cpp:176 engines/fool/metaengine.cpp:177
@@ -1241,45 +1241,45 @@ msgstr "Αριστερά"
 msgid "Right"
 msgstr "Δεξιά"
 
-#: gui/gui-manager.cpp:199
+#: gui/gui-manager.cpp:209
 msgid "Backspace"
 msgstr "Backspace"
 
-#: gui/gui-manager.cpp:205
+#: gui/gui-manager.cpp:215
 msgid "Delete Character"
 msgstr "Διαγραφή Χαρακτήρα"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the end of the save file name input field
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the end of the password input field
-#: gui/gui-manager.cpp:211 engines/sherlock/metaengine.cpp:1117
+#: gui/gui-manager.cpp:221 engines/sherlock/metaengine.cpp:1117
 #: engines/sherlock/metaengine.cpp:1222
 msgid "Go to end of line"
 msgstr "Μετάβαση σε τέλος γραμμής"
 
-#: gui/gui-manager.cpp:221
+#: gui/gui-manager.cpp:231
 msgid "Select to end of line"
 msgstr "Επιλογή μέχρι το τέλος γραμμής"
 
-#: gui/gui-manager.cpp:231
+#: gui/gui-manager.cpp:241
 msgid "Select to start of line"
 msgstr "Επιλογή μέχρι αρχή γραμμής"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the start of the save file name input field
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the start of the password input field
-#: gui/gui-manager.cpp:241 engines/sherlock/metaengine.cpp:1110
+#: gui/gui-manager.cpp:251 engines/sherlock/metaengine.cpp:1110
 #: engines/sherlock/metaengine.cpp:1215
 msgid "Go to start of line"
 msgstr "Μετάβαση σε αρχή γραμμής"
 
-#: gui/gui-manager.cpp:252 gui/gui-manager.cpp:267
+#: gui/gui-manager.cpp:262 gui/gui-manager.cpp:277
 msgid "Cut"
 msgstr "Αποκοπή"
 
-#: gui/gui-manager.cpp:262 gui/gui-manager.cpp:277
+#: gui/gui-manager.cpp:272 gui/gui-manager.cpp:287
 msgid "Copy"
 msgstr "Αντιγραφή"
 
-#: gui/gui-manager.cpp:283 engines/drascula/metaengine.cpp:310
+#: gui/gui-manager.cpp:293 engines/drascula/metaengine.cpp:310
 #: engines/pegasus/pegasus.cpp:2819 engines/wintermute/keymapper_tables.h:342
 #: engines/wintermute/keymapper_tables.h:383
 #: engines/wintermute/keymapper_tables.h:418
@@ -1738,7 +1738,7 @@ msgid "ScummVM could not find any game in the specified directory!"
 msgstr "Το ScummVM δεν βρήκε κάποιο παιχνίδι στον συγκεκριμένο φάκελο!"
 
 #. I18N: Unknown game variant
-#: gui/launcher.cpp:742 engines/engine.cpp:1333
+#: gui/launcher.cpp:742 engines/engine.cpp:1363
 msgid "Unknown variant"
 msgstr "Άγνωστη εκδοχή παιχνιδιού"
 
@@ -2862,7 +2862,7 @@ msgstr ""
 "\n"
 "Και άλλα..."
 
-#: gui/options.cpp:2977 engines/engine.cpp:651
+#: gui/options.cpp:2977 engines/engine.cpp:677
 #: engines/access/metaengine.cpp:325 engines/drascula/metaengine.cpp:255
 #: engines/harold/metaengine.cpp:89 engines/queen/metaengine.cpp:269
 #: engines/sherlock/metaengine.cpp:410 engines/ultima/nuvie/metaengine.cpp:71
@@ -3028,7 +3028,7 @@ msgstr "Εγγραφή ή Αναπαραγωγή Gameplay"
 
 #: gui/recorderdialog.cpp:71 gui/recorderdialog.cpp:211
 #: gui/saveload-dialog.cpp:460 gui/saveload-dialog.cpp:540
-#: dists/android.strings.xml.cpp:44 engines/engine.cpp:645
+#: dists/android.strings.xml.cpp:44 engines/engine.cpp:671
 msgid "Delete"
 msgstr "Σβήσιμο"
 
@@ -3944,46 +3944,46 @@ msgstr "~Ο~K"
 msgid "~C~ancel"
 msgstr "~Α~κύρωση"
 
-#: engines/engine.cpp:376
+#: engines/engine.cpp:396
 #, c-format
 msgid "Could not switch to resolution '%dx%d'."
 msgstr "Αδυναμία αλλαγής σε ανάλυση '%dx%d'."
 
-#: engines/engine.cpp:384
+#: engines/engine.cpp:404
 msgid "Could not initialize color format."
 msgstr "Αδυναμία αρχικοποίησης της μορφής χρώματος."
 
-#: engines/engine.cpp:392
+#: engines/engine.cpp:412
 #, c-format
 msgid "Could not switch to video mode '%s'."
 msgstr "Αδυναμία αλλαγής σε λειτουργία video '%s'."
 
-#: engines/engine.cpp:400
+#: engines/engine.cpp:420
 #, c-format
 msgid "Could not switch to stretch mode '%s'."
 msgstr "Αδυναμία αλλαγής σε λειτουργία επέκτασης εικόνας '%s'."
 
-#: engines/engine.cpp:407
+#: engines/engine.cpp:427
 msgid "Could not apply aspect ratio setting."
 msgstr "Αδυναμία εφαρμογής της ρύθμισης αναλογίας διαστάσεων εικόνας."
 
-#: engines/engine.cpp:412
+#: engines/engine.cpp:432
 msgid "Could not apply fullscreen setting."
 msgstr "Αδυναμία εφαρμογής της ρύθμισης πλήρους οθόνης."
 
-#: engines/engine.cpp:417
+#: engines/engine.cpp:437
 msgid "Could not apply filtering setting."
 msgstr "Αδυναμία εφαρμογής της ρύθμισης φιλτραρίσματος."
 
-#: engines/engine.cpp:422
+#: engines/engine.cpp:442
 msgid "Could not apply shader setting."
 msgstr "Αδυναμία εφαρμογής της ρύθμισης σκιαστή (shader)."
 
-#: engines/engine.cpp:532
+#: engines/engine.cpp:558
 msgid "Error"
 msgstr "Σφάλμα"
 
-#: engines/engine.cpp:595
+#: engines/engine.cpp:621
 msgid ""
 "You appear to be playing this game directly\n"
 "from the CD. This is known to cause problems,\n"
@@ -3997,7 +3997,7 @@ msgstr ""
 "τα αρχεία δεδομένων στο σκληρό σας δίσκο.\n"
 "Δείτε την τεκμηρίωση του ScummVM (CD audio) για λεπτομέρειες."
 
-#: engines/engine.cpp:618
+#: engines/engine.cpp:644
 msgid ""
 "This game has audio tracks on its CD. These\n"
 "tracks need to be ripped from the CD using\n"
@@ -4011,11 +4011,11 @@ msgstr ""
 "να ακούσετε τη μουσική του παιχνιδιού.\n"
 "Δείτε την τεκμηρίωση του ScummVM (CD audio) για λεπτομέρειες."
 
-#: engines/engine.cpp:646
+#: engines/engine.cpp:672
 msgid "Skip autosave"
 msgstr "Αναβολή αυτόματης αποθήκευσης"
 
-#: engines/engine.cpp:648
+#: engines/engine.cpp:674
 #, c-format
 msgid ""
 "WARNING: The autosave slot contains a saved game named %s, and an autosave "
@@ -4031,21 +4031,21 @@ msgstr ""
 "Εναλλακτικά, μπορείτε να αναβάλλετε την αυτόματη αποθήκευση (θα ερωτηθείτε "
 "ξανά σε 5 λεπτά)."
 
-#: engines/engine.cpp:658
+#: engines/engine.cpp:684
 msgid "ERROR: Could not copy the savegame to a new slot"
 msgstr "ΣΦΑΛΜΑ: Αδυναμία αντιγραφής του αποθηκευμένου παιχνιδιού σε νέα θυρίδα"
 
-#: engines/engine.cpp:685 engines/savestate.cpp:103
+#: engines/engine.cpp:715 engines/savestate.cpp:103
 #: backends/platform/ios7/ios7_osys_main.cpp:269 engines/mm/xeen/saves.cpp:293
 #: engines/sky/metaengine.cpp:218
 msgid "Autosave"
 msgstr "Αυτόματη αποθήκευση"
 
-#: engines/engine.cpp:693
+#: engines/engine.cpp:723
 msgid "Error occurred making autosave"
 msgstr "Σφάλμα κατά την αυτόματη αποθήκευση"
 
-#: engines/engine.cpp:861
+#: engines/engine.cpp:891
 #, c-format
 msgid ""
 "Failed to load saved game (%s)! Please consult the README for basic "
@@ -4055,15 +4055,15 @@ msgstr ""
 "το αρχείο README για βασικές πληροφορίες, καθώς και για οδηγίες σχετικά με "
 "το πώς να λάβετε περαιτέρω βοήθεια."
 
-#: engines/engine.cpp:885
+#: engines/engine.cpp:915
 msgid "WARNING: "
 msgstr "ΠΡΟΣΟΧΗ: "
 
-#: engines/engine.cpp:885
+#: engines/engine.cpp:915
 msgid " Shall we still run the game?"
 msgstr " Θέλετε ακόμα να ξεκινήσετε το παιχνίδι;"
 
-#: engines/engine.cpp:886
+#: engines/engine.cpp:916
 msgid ""
 "WARNING: The game you are about to start is not yet fully supported by "
 "ScummVM. As such, it is likely to be unstable, and any saved game you make "
@@ -4074,12 +4074,12 @@ msgstr ""
 "παιχνίδι που κάνετε μπορεί να μη λειτουργεί σε μελλοντικές εκδόσεις του "
 "ScummVM."
 
-#: engines/engine.cpp:889 engines/engine.cpp:914
+#: engines/engine.cpp:919 engines/engine.cpp:944
 #: engines/wintermute/wintermute.cpp:174
 msgid "Start anyway"
 msgstr "Εκκίνηση παρά ταύτα"
 
-#: engines/engine.cpp:908
+#: engines/engine.cpp:938
 #, c-format
 msgid ""
 "WARNING: the game you are about to start contains the add-on \"%s\" which is "
@@ -4091,14 +4091,14 @@ msgstr ""
 "είναι ασταθές, και κάθε αποθηκευμένο παιχνίδι που κάνετε μπορεί να μη "
 "λειτουργεί σε μελλοντικές εκδόσεις του ScummVM."
 
-#: engines/engine.cpp:934
+#: engines/engine.cpp:964
 msgid ""
 "WARNING: The game you are about to start is newly supported and is in "
 "testing mode.\n"
 "If you encounter any bugs or oddities, please report them to our bugtracker."
 msgstr ""
 
-#: engines/engine.cpp:950
+#: engines/engine.cpp:980
 #, c-format
 msgid ""
 "The game \"%s\" you are trying to add is an add-on for \"%s\" that cannot be "
@@ -4110,11 +4110,11 @@ msgstr ""
 "αντιγράψετε τα περιεχόμενα του πρόσθετου σε έναν υποκατάλογο του βασικού "
 "παιχνιδιού, κι έπειτα να εκκινήσετε το βασικό παιχνίδι."
 
-#: engines/engine.cpp:967
+#: engines/engine.cpp:997
 msgid "This game is not supported."
 msgstr "Αυτό το παιχνίδι δεν υποστηρίζεται."
 
-#: engines/engine.cpp:967
+#: engines/engine.cpp:997
 msgid ""
 "This game is not supported for the following reason:\n"
 "\n"
@@ -4122,15 +4122,15 @@ msgstr ""
 "Αυτό το παιχνίδι δεν υποστηρίζεται για τον εξής λόγο:\n"
 "\n"
 
-#: engines/engine.cpp:1113
+#: engines/engine.cpp:1143
 msgid "Loading game is currently unavailable"
 msgstr "Η φόρτωση παιχνιδιού είναι προσωρινά μη διαθέσιμη"
 
-#: engines/engine.cpp:1142
+#: engines/engine.cpp:1172
 msgid "Saving game is currently unavailable"
 msgstr "Η αποθήκευση παιχνιδιού είναι προσωρινά μη διαθέσιμη"
 
-#: engines/engine.cpp:1311
+#: engines/engine.cpp:1341
 #, c-format
 msgid ""
 "The directory '%s' looks like an add-on for the game '%s', but ScummVM could "
@@ -4139,7 +4139,7 @@ msgstr ""
 "Ο κατάλογος '%s' δείχνει να είναι πιθανό πρόσθετο για το παιχνίδι '%s', αλλά "
 "το ScummVM δεν μπόρεσε να βρει μέσα κάποιο πρόσθετο που να ταιριάζει."
 
-#: engines/engine.cpp:1339
+#: engines/engine.cpp:1369
 #, c-format
 msgid "Directory '%s' matches several add-ons, please pick one."
 msgstr ""
@@ -4270,7 +4270,7 @@ msgid "Pause"
 msgstr "Παύση"
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/engine.cpp:897 engines/igor/metaengine.cpp:98
+#: engines/hollywood/runaway/engine.cpp:909 engines/igor/metaengine.cpp:98
 #: engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -4296,7 +4296,7 @@ msgstr "Μενού παιχνιδιού"
 msgid "Skip"
 msgstr "Παράλειψη"
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/engine.cpp:919
+#: engines/metaengine.cpp:134 engines/hollywood/runaway/engine.cpp:931
 #: engines/sky/metaengine.cpp:121 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Παράλειψη γραμμής"
@@ -6348,11 +6348,11 @@ msgstr ""
 msgid "Click Mode"
 msgstr "Λειτουργία Κλικ"
 
-#: backends/platform/sdl/sdl.cpp:1176
+#: backends/platform/sdl/sdl.cpp:1185
 msgid "Keyboard"
 msgstr "Πληκτρολόγιο"
 
-#: backends/platform/sdl/sdl.cpp:1179
+#: backends/platform/sdl/sdl.cpp:1188
 msgid ""
 "## Keyboard shortcuts\n"
 "\n"
@@ -6385,23 +6385,23 @@ msgstr ""
 "| --------------|------------------\n"
 "| `Ctrl+F5` | Εμφανίζει το Καθολικό Κυρίως Μενού\n"
 
-#: backends/platform/sdl/sdl.cpp:1191
+#: backends/platform/sdl/sdl.cpp:1200
 msgid "| `Cmd+q`    | Quit (macOS)\n"
 msgstr "| `Cmd+q`    | Έξοδος (macOS)\n"
 
-#: backends/platform/sdl/sdl.cpp:1193
+#: backends/platform/sdl/sdl.cpp:1202
 msgid "| `Alt+F4`  | Quit (Windows)\n"
 msgstr "| `Alt+F4`  | Έξοδος (Windows)\n"
 
-#: backends/platform/sdl/sdl.cpp:1195
+#: backends/platform/sdl/sdl.cpp:1204
 msgid "| `Ctrl+q`  | Quit (Linux/Unix)\n"
 msgstr "| `Ctrl+q`  | Έξοδος (Linux/Unix)\n"
 
-#: backends/platform/sdl/sdl.cpp:1196
+#: backends/platform/sdl/sdl.cpp:1205
 msgid "| `Ctrl+z`  | Quit (other platforms)\n"
 msgstr "| `Ctrl+z`  | Έξοδος (άλλες πλατφόρμες)\n"
 
-#: backends/platform/sdl/sdl.cpp:1199
+#: backends/platform/sdl/sdl.cpp:1208
 msgid ""
 "| `Ctrl+u`  | Mutes all sounds\n"
 "| `Ctrl+m`  | Toggles mouse capture\n"
@@ -6931,7 +6931,7 @@ msgstr "Πάρε"
 #: engines/dragons/metaengine.cpp:147 engines/drascula/metaengine.cpp:218
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
-#: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/engine.cpp:908
+#: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/engine.cpp:920
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
 #: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
@@ -8248,6 +8248,16 @@ msgstr "Βάση δεδομένων στοιχείων έρευνας"
 msgid "Quit game"
 msgstr "Έξοδος από το παιχνίδι"
 
+#: engines/bolt/bolt.cpp:106
+msgid "This game needs a 32-bit graphics mode."
+msgstr ""
+
+#: engines/bolt/carnival/cdi_boot.cpp:68
+msgid ""
+"A file of the game could not be read. Check that the game files are complete "
+"and not damaged."
+msgstr ""
+
 #: engines/bolt/metaengine.cpp:37
 msgid "Extended game resolution"
 msgstr "Εκτεταμένη ανάλυση παιχνιδιού"
@@ -8259,6 +8269,32 @@ msgid ""
 msgstr ""
 "Η επιλογή αυτή επιτρέπει να παίξετε το παιχνίδι σε μια ελαφρώς πιο "
 "εκτεταμένη ανάλυση. Αυτή την ανάλυση υιοθετούσαν οι εκδόσεις για Mac και CDi."
+
+#: engines/bolt/metaengine.cpp:48
+#, fuzzy
+#| msgid "Look mode"
+msgid "PAL mode"
+msgstr "Σε επισκόπηση"
+
+#: engines/bolt/metaengine.cpp:49
+msgid ""
+"This option makes the game run at 50 Hz, like on a PAL CD-i player. "
+"Otherwise it runs at 60 Hz, like on an NTSC player."
+msgstr ""
+
+#: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
+#, fuzzy, c-format
+#| msgid "Cutscene file '%s' not found!"
+msgid "The file %s was not found."
+msgstr "Δεν βρέθηκε το αρχείο ενδιάμεσης σκηνής (cutscene) '%s' !"
+
+#: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
+#, c-format
+msgid ""
+"%s must be a raw CD-i file with %d bytes per sector, including the sync, "
+"header and subheader bytes. Extract it again from the disc image without "
+"removing them."
+msgstr ""
 
 #: engines/buried/buried.cpp:598
 msgid "Are you sure you want to quit?"
@@ -11022,40 +11058,40 @@ msgstr "Ενεργοποίηση κοινού στούντιο"
 msgid "Pan voices and footsteps according to their positions on screen"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:865
+#: engines/hollywood/runaway/engine.cpp:877
 #, fuzzy
 #| msgid "Perform default action"
 msgid "Perform action"
 msgstr "Εκτέλεση προεπιλεγμένης ενέργειας"
 
-#: engines/hollywood/runaway/engine.cpp:871
-#: engines/hollywood/runaway/engine.cpp:914
+#: engines/hollywood/runaway/engine.cpp:883
+#: engines/hollywood/runaway/engine.cpp:926
 #, fuzzy
 #| msgid "Next action"
 msgid "Next action / Cancel"
 msgstr "Επόμενη ενέργεια"
 
-#: engines/hollywood/runaway/engine.cpp:877 engines/sherlock/metaengine.cpp:578
+#: engines/hollywood/runaway/engine.cpp:889 engines/sherlock/metaengine.cpp:578
 msgid "Scroll left"
 msgstr "Κύλιση αριστερά"
 
-#: engines/hollywood/runaway/engine.cpp:882 engines/sherlock/metaengine.cpp:584
+#: engines/hollywood/runaway/engine.cpp:894 engines/sherlock/metaengine.cpp:584
 msgid "Scroll right"
 msgstr "Κύλιση δεξιά"
 
-#: engines/hollywood/runaway/engine.cpp:887
+#: engines/hollywood/runaway/engine.cpp:899
 #, fuzzy
 #| msgid "Scroll to top left"
 msgid "Scroll to the left edge"
 msgstr "Κύλιση ως πάνω αριστερά"
 
-#: engines/hollywood/runaway/engine.cpp:892
+#: engines/hollywood/runaway/engine.cpp:904
 #, fuzzy
 #| msgid "Scroll to bottom right"
 msgid "Scroll to the right edge"
 msgstr "Κύλιση ως κάτω δεξιά"
 
-#: engines/hollywood/runaway/engine.cpp:903
+#: engines/hollywood/runaway/engine.cpp:915
 #, fuzzy
 #| msgid "Skip cutscene"
 msgid "Skip cutscene / Cancel action / Menu"
@@ -13645,6 +13681,33 @@ msgstr "Πλήκτρο Z"
 #: engines/prince/metaengine.cpp:263
 msgid "X key"
 msgstr "Πλήκτρο X"
+
+#: engines/prisoner/metaengine.cpp:34
+#, fuzzy
+#| msgid "Fix original bugs"
+msgid "Use original menus"
+msgstr "Διόρθωση αρχικών σφαλμάτων"
+
+#: engines/prisoner/metaengine.cpp:35
+#, fuzzy
+#| msgid "Use the original save/load screens instead of the ScummVM ones"
+msgid ""
+"Use the original save/load, sound volume and text and music screens instead "
+"of the ScummVM ones"
+msgstr ""
+"Χρήση των αρχικών οθονών αποθήκευσης/φόρτωσης αντί για αυτές του ScummVM"
+
+#: engines/prisoner/metaengine.cpp:45
+#, fuzzy
+#| msgid "Play simplified music"
+msgid "Use MIDI music"
+msgstr "Αναπαραγωγή απλοποιημένης μουσικής"
+
+#: engines/prisoner/metaengine.cpp:46
+msgid ""
+"Play the MIDI soundtrack through the selected music device instead of the "
+"digital one"
+msgstr ""
 
 #: engines/private/metaengine.cpp:39
 msgid "Display SFX subtitles"
