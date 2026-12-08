@@ -19,9 +19,6 @@
  *
  */
 
-
-#include "common/formats/xmlparser.h"
-
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -30,6 +27,7 @@
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/sound.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -45,34 +43,6 @@ const int kBlinkTime = 1250; // the highlight of the skip button blinks for this
 const int kBlinkPeriod = 250;
 const float kScrollSpeed = 0.1f; // pixels per millisecond
 const float kScrollDistance = 100.0f;
-
-// skip.xml: <ARCADE id="SC_4" counter="60"/> the seconds of an arcade until it can be skipped
-class SkipParser : public Common::XMLParser {
-public:
-	explicit SkipParser(Common::HashMap<int, float> &limits) : _limits(limits) {}
-
-private:
-	Common::HashMap<int, float> &_limits;
-
-	CUSTOM_XML_PARSER(SkipParser) {
-		XML_KEY(ARCADES)
-			XML_KEY(ARCADE)
-				XML_PROP(id, true)
-				XML_PROP(counter, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_ARCADES(ParserNode *) { return true; }
-
-	bool parserCallback_ARCADE(ParserNode *node) {
-		uint32 id;
-		if (!g_ngi->_gameProject->_objectIds.findId(node->values["id"], id))
-			return true;
-		_limits[static_cast<int16>(id)] = atof(node->values.getValOrDefault("counter", "120").c_str()) * 1000.0f;
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -100,10 +70,22 @@ GuiElement *ArcadeInterface::getElement(const char *id) const {
 	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
 }
 
+// CArcadeInterface::CArcadeInterface (147168): the skip.xml part
 void ArcadeInterface::loadLimits() {
-	SkipParser parser(_limits);
-	if (!parser.loadFile("data/skip.xml") || !parser.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/skip.xml")));
+	if (!document) {
 		warning("Could not read skip.xml");
+		return;
+	}
+	const XmlNode &arcades = document->first();
+	for (uint i = 0; i < arcades.childCount(); i++) {
+		if (arcades[i].name() != "ARCADE")
+			continue;
+		// std::map::insert: the first entry of an id stays
+		const int id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(arcades[i].attrStr("id", "")));
+		if (!_limits.contains(id))
+			_limits[id] = arcades[i].attrFloat("counter", 120.0f) * 1000.0f;
+	}
 }
 
 // CArcadeInterface::Init: icons near an edge move out to the widescreen edge

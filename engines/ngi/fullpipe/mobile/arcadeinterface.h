@@ -59,6 +59,8 @@ public:
 	void cleanProgress();
 
 private:
+	friend struct XmlCheck;
+
 	typedef Common::HashMap<int, float> TimeMap;
 
 	GuiElement *getElement(const char *id) const;

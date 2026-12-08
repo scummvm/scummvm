@@ -54,6 +54,7 @@
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
@@ -88,6 +89,7 @@ struct XmlCheck {
 	static void checkSc27Settings();
 	static void checkChapterSettings();
 	static void checkChapterManager();
+	static void checkSkipLimits();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2616,6 +2618,31 @@ void XmlCheck::checkChapterManager() {
 	check(!broken.init(path) && broken._chapters.empty(), "CChapterManager::Init: a file that does not parse makes no chapter and answers false");
 }
 
+// CArcadeInterface::CArcadeInterface (147168): skip.xml
+void XmlCheck::checkSkipLimits() {
+	const char *path = "data/skip.xml";
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	ArcadeInterface arcade;
+	check(arcade._limits.size() == 8 && arcade._limits[static_cast<int16>(ids.find("SC_4"))] == 60000.0f && arcade._limits[static_cast<int16>(ids.find("SC_6"))] == 40000.0f
+		&& arcade._limits[static_cast<int16>(ids.find("SC_14"))] == 30000.0f && arcade._limits[static_cast<int16>(ids.find("SC_29"))] == 40000.0f,
+		"CArcadeInterface::CArcadeInterface: the eight limits of the game's skip.xml, in milliseconds");
+
+	TestFiles files;
+	files.set(path, "<ARCADES><ARCADE id=\"SC_4\" counter=\"1.5\"/><OTHER id=\"SC_6\" counter=\"9\"/><ARCADE id=\"SC_4\" counter=\"7\"/>"
+		"<ARCADE id=\"SC_8\"/><ARCADE id=\"NO_SUCH_ID\" counter=\"2\"/></ARCADES>");
+	ArcadeInterface second;
+	second._limits.clear();
+	second.loadLimits();
+	check(second._limits.size() == 3 && second._limits[static_cast<int16>(ids.find("SC_4"))] == 1500.0f && !second._limits.contains(static_cast<int16>(ids.find("SC_6")))
+		&& second._limits[static_cast<int16>(ids.find("SC_8"))] == 120000.0f, "CArcadeInterface::CArcadeInterface: ARCADE only, the first of an id stays, counter defaults to 120");
+	check(second._limits.contains(0) && second._limits[0] == 2000.0f, "CArcadeInterface::CArcadeInterface: an unknown id is the id 0 (CIDList::FindId)");
+
+	files.set(path, withSecondHeader("<ARCADES><ARCADE id=\"SC_4\"/></ARCADES>"));
+	second._limits.clear();
+	second.loadLimits();
+	check(second._limits.empty(), "CArcadeInterface::CArcadeInterface: a file that does not parse gives no limit");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2629,6 +2656,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSc27Settings();
 	XmlCheck::checkChapterSettings();
 	XmlCheck::checkChapterManager();
+	XmlCheck::checkSkipLimits();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
