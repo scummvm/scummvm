@@ -50,7 +50,9 @@ static const uint32 kMT32AddrPatchMemory = (0x05 << 14);
 static const uint32 kMT32AddrTimbreMemory = (0x08 << 14);
 static const uint32 kMT32AddrSystemArea = (0x10 << 14);
 static const uint32 kMT32TimbreSlotSize = 0x100;
-static const uint16 kMT32SysExMaxData = 256;
+
+// Only keys 24-87 exist on the original MT-32, the rest is for the CM-32L
+static const uint32 kMT32RhythmKeyCount = 64;
 
 MidiMusic::MidiMusic(QueenEngine *vm)
 	: _isPlaying(false), _isLooping(false),
@@ -58,6 +60,7 @@ MidiMusic::MidiMusic(QueenEngine *vm)
 	_buf(nullptr), _rnd("queenMusic") {
 
 	memset(_channelsTable, 0, sizeof(_channelsTable));
+	_sysExDelay = 0;
 	_queuePos = _lastSong = _currentSong = 0;
 	queueClear();
 
@@ -104,10 +107,18 @@ MidiMusic::MidiMusic(QueenEngine *vm)
 		if (!_adlib && vm->resource()->fileExists("AQBANK.RL")) {
 			uint32 bankSize;
 			byte *bankData = vm->resource()->loadFile("AQBANK.RL", 0, &bankSize);
-			if (bankSize >= kMT32BankSize)
-				uploadMT32Bank(bankData + bankSize - kMT32BankSize);
-			else
+			if (bankSize < kMT32BankSize) {
 				warning("MidiMusic: AQBANK.RL too small (%u bytes), MT-32 patches not sent", bankSize);
+			} else {
+				const byte *bank = bankData + bankSize - kMT32BankSize;
+				uint32 i = 0;
+				while (i < kMT32BankSize && bank[i] < 0x80)
+					++i;
+				if (i < kMT32BankSize)
+					warning("MidiMusic: Unexpected AQBANK.RL contents, MT-32 patches not sent");
+				else
+					uploadMT32Bank(bank);
+			}
 			delete[] bankData;
 		}
 	} else {
@@ -242,6 +253,21 @@ void MidiMusic::metaEvent(byte type, const byte *data, uint16 length) {
 
 void MidiMusic::onTimer() {
 	Common::StackLock lock(_mutex);
+
+	// Send the queued MT-32 setup one message at a time, and hold the music
+	// back until all of it has been processed
+	if (!_sysExQueue.empty() || _sysExDelay > 0) {
+		_sysExDelay -= MIN<uint32>(_sysExDelay, _driver->getBaseTempo());
+		if (_sysExDelay == 0 && !_sysExQueue.empty()) {
+			const MT32SysEx &sysEx = _sysExQueue.front();
+			_driver->sysEx(sysEx.data, sysEx.length);
+			// Same delay as MidiDriver_MT32GM::sysExNoDelay(), which early MT-32 units need
+			_sysExDelay = ((sysEx.length + 2) * 1000 / 3125 + 40) * 1000;
+			_sysExQueue.pop();
+		}
+		return;
+	}
+
 	if (_isPlaying)
 		_parser->onTimer();
 }
@@ -392,29 +418,35 @@ uint32 MidiMusic::songLength(uint16 songNum) const {
 }
 
 void MidiMusic::uploadMT32Bank(const byte *bank) {
+	Common::StackLock lock(_mutex);
+
+	// Only take the reverb, partial reserve and MIDI channels from the system
+	// area. The master tune and master volume are left as they are.
 	const byte *p = bank;
-	sendMT32SysEx(kMT32AddrSystemArea, p, kMT32SystemAreaSize);
+	queueMT32SysEx(kMT32AddrSystemArea + 1, p + 1, kMT32SystemAreaSize - 2);
 	p += kMT32SystemAreaSize;
 
 	const byte *patchTemp = p;
 	p += kMT32PatchTempSize;
 
 	for (uint32 i = 0; i < kMT32TimbreCount; ++i, p += kMT32TimbreSize)
-		sendMT32SysEx(kMT32AddrTimbreMemory + i * kMT32TimbreSlotSize, p, kMT32TimbreSize);
+		queueMT32SysEx(kMT32AddrTimbreMemory + i * kMT32TimbreSlotSize, p, kMT32TimbreSize);
 
-	sendMT32SysEx(kMT32AddrPatchMemory, p, kMT32PatchMemorySize);
+	queueMT32SysEx(kMT32AddrPatchMemory, p, kMT32PatchMemorySize);
 	p += kMT32PatchMemorySize;
 
-	sendMT32SysEx(kMT32AddrRhythmSetup, p, kMT32RhythmSetupSize);
+	queueMT32SysEx(kMT32AddrRhythmSetup, p, kMT32RhythmKeyCount * 4);
 
 	// Parts reference timbres, so set them up last
-	sendMT32SysEx(kMT32AddrPatchTemp, patchTemp, kMT32PatchTempSize);
+	queueMT32SysEx(kMT32AddrPatchTemp, patchTemp, kMT32PatchTempSize);
 }
 
-void MidiMusic::sendMT32SysEx(uint32 address, const byte *data, uint32 length) {
-	byte msg[8 + kMT32SysExMaxData];
+// Based on MidiDriver_MT32GM::sysExMT32()
+void MidiMusic::queueMT32SysEx(uint32 address, const byte *data, uint32 length) {
 	while (length > 0) {
-		const uint16 chunk = (uint16)MIN<uint32>(length, kMT32SysExMaxData);
+		const uint16 chunk = (uint16)MIN<uint32>(length, MT32_SYSEX_MAX_DATA);
+		MT32SysEx sysEx;
+		byte *msg = sysEx.data;
 		msg[0] = 0x41; // Roland
 		msg[1] = 0x10; // Device ID
 		msg[2] = 0x16; // MT-32
@@ -422,14 +454,21 @@ void MidiMusic::sendMT32SysEx(uint32 address, const byte *data, uint32 length) {
 		msg[4] = (address >> 14) & 0x7F;
 		msg[5] = (address >> 7) & 0x7F;
 		msg[6] = address & 0x7F;
-		memcpy(msg + 7, data, chunk);
 
 		byte checksum = 0;
-		for (uint16 i = 4; i < 7 + chunk; ++i)
-			checksum += msg[i];
-		msg[7 + chunk] = (0x80 - (checksum & 0x7F)) & 0x7F;
+		for (uint16 i = 4; i < 7; ++i)
+			checksum -= msg[i];
 
-		_driver->sysEx(msg, 8 + chunk);
+		uint16 pos = 7;
+		for (uint16 i = 0; i < chunk; ++i) {
+			assert(data[i] < 0x80);
+			msg[pos++] = data[i];
+			checksum -= data[i];
+		}
+		msg[pos++] = checksum & 0x7F;
+		sysEx.length = pos;
+
+		_sysExQueue.push(sysEx);
 		address += chunk;
 		data += chunk;
 		length -= chunk;
