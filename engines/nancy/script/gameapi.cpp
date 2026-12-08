@@ -2135,6 +2135,10 @@ static int playerRemoveInventoryItem(lua_State *L) {
 	const int16 itemID = checkInventoryItem(L, 2);
 	const uint character = checkCharacter(L, 3);
 
+	if (character == g_nancy->getPlayerCharacter()) {
+		NancySceneState.getStreams().dropViewedItem(itemID);
+	}
+
 	NancySceneState.removeItemFromCharacterInventory(character, itemID);
 	return 0;
 }
