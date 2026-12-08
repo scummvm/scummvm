@@ -54,6 +54,8 @@
 #define LBA2_FLAG_CONQUE        22 // Horn of the Blue Triton / FLAG_CONQUE
 #define LBA2_FLAG_PROTECTION    39
 #define LBA2_FLAG_CLOVER        251
+/** CarryBy bit: actor is standing on an exterior decor */
+#define CARRY_BY_DECORS 1024
 constexpr int kLba2DemoStormClearedFlag = 67;
 constexpr int kLba2DemoTickMillis = 20;
 /**
