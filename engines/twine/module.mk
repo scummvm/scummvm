@@ -68,8 +68,12 @@ MODULE_OBJS += \
 	debugger/debugtools.o
 endif
 
-ifdef USE_OPENGL_SHADERS
+ifdef USE_OPENGL_GAME
 MODULE_OBJS += renderer/renderer_gl.o
+endif
+
+ifdef USE_OPENGL_SHADERS
+MODULE_OBJS += renderer/renderer_gl2.o
 endif
 
 ifdef USE_TINYGL
