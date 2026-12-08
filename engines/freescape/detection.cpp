@@ -205,6 +205,7 @@ const ADGameDescription gameDescriptions[] = {
 		GUIO3(GUIO_NOMIDI, GUIO_RENDERAMIGA, GAMEOPTION_AUTOMATIC_DRILLING)
 	},
 	{
+		// Pre-release build from July 1988, spread by the Alpha Flight cracking group
 		"driller",
 		"",
 		{
@@ -214,7 +215,7 @@ const ADGameDescription gameDescriptions[] = {
 		},
 		Common::EN_ANY,
 		Common::kPlatformAmiga,
-		GF_AMIGA_BUDGET,
+		GF_AMIGA_BUDGET | ADGF_PIRATED,
 		GUIO3(GUIO_NOMIDI, GUIO_RENDERAMIGA, GAMEOPTION_AUTOMATIC_DRILLING)
 	},
 	{
