@@ -1371,7 +1371,7 @@ void XmlCheck::checkGuiDestructors(Scene &scene) {
 
 static Common::String texturePaths(Scene &scene) {
 	Common::String result;
-	for (PictureObject *picture : scene._pictureObjects)
+	for (PictureObject *picture = scene.getFirstPictureObject(); picture; picture = scene.getNextPictureObject(picture))
 		result += picture->_picture->getFileName().toString('/') + ";";
 	return result;
 }
@@ -1404,7 +1404,19 @@ void XmlCheck::checkSplashScreen() {
 		check(scene._sceneId == 0 && scene._dims.x == 800 && scene._dims.y == 600 && !scene._waitscreen && !scene._serializable,
 			"SplashScreen: the scene attributes come from the document (id not in obj.h is 0, waitscreen=false)");
 		check(texturePaths(scene) == logo.toString('/') + ";" + publisher.toString('/') + ";" + progress.toString('/') + ";" + game.toString('/') + ";",
-			"SplashScreen: the four SPLASH paths, in the order of the pictures");
+			"SplashScreen: the four SPLASH paths, in the key order of the pictures");
+		scene._controller->onShow();
+		PictureObject *first = scene.getFirstPictureObject();
+		PictureObject *second = scene.getNextPictureObject(first);
+		PictureObject *third = scene.getNextPictureObject(second);
+		PictureObject *fourth = scene.getNextPictureObject(third);
+		check(!(first->_flags & 4) && (second->_flags & 4) && !(third->_flags & 4) && !(fourth->_flags & 4),
+			"SplashScreen: OnShow takes the pictures in key order and shows the publisher logo (the second) only");
+		const bool barWindow = third->_windowRight == 0.0f && third->_windowBottom == 1.0f;
+		check(barWindow && fourth->_z == 1000.0f && fourth->_picture->getFileName() == game,
+			"SplashScreen: the progress bar (third) has its window, the fourth (z 1000) has the progress background");
+		check(scene.getNextPictureObject(nullptr) == nullptr && scene.getNextPictureObject(fourth) == nullptr,
+			"Scene::getNextPictureObject: no picture and the last picture have no next one");
 		check(scene._pictureObjects[0]->_picture->isTextureLoaded() && scene._pictureObjects[0]->_picture->_loadCount == 1,
 			"SplashScreen: every picture was loaded once");
 		g_ngi->_splashScreen.reset();
