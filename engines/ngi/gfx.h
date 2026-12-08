@@ -271,6 +271,8 @@ class GameObject : public GObject {
 	virtual int pivotY() const { return static_cast<int>(_y); }
 	void assignCopyId(Common::Array<AniObject *> *lst);
 	void assignCopyId(Common::Array<PictureObject *> *lst);
+	/** CVisibleObject +12: the key of the scene maps, id | copy << 16 */
+	uint getKey() const { return static_cast<uint16>(_id) | (static_cast<uint>(static_cast<uint16>(_copyId)) << 16); }
 	void setFlags(int16 flags) { _flags = flags; }
 	void clearFlags() { _flags = 0; }
 	Common::String getName() { return _title; }
