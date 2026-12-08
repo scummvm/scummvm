@@ -1,0 +1,87 @@
+OUTPUT
+uniform int uMode;
+uniform vec2 uViewport;
+uniform vec4 uParams;
+uniform vec4 uSphere;
+uniform vec4 uTexParams;
+uniform sampler2D uTex;
+uniform sampler2D uClut;
+in vec2 vScreenPos;
+in float vValue;
+in vec2 vTexCoord;
+void main() {
+	vec2 fragPos = floor(vScreenPos);
+	float val = vValue;
+	float sphereT = 0.5;
+	if (uSphere.w > 0.5) {
+		vec2 d = fragPos - uSphere.xy;
+		if (dot(d, d) > uSphere.z) {
+			discard;
+		}
+		float hw = max(0.5, sqrt(max(0.0, uSphere.z - 0.25 - d.y * d.y)));
+		sphereT = clamp(0.5 + d.x / (2.0 * hw), 0.0, 1.0);
+		val = mix(uParams.x, uParams.y, sphereT);
+	}
+	float idx = 0.0;
+	if (uMode == 0) {
+		idx = floor(val + 0.001);
+	} else if (uMode == 1) {
+		float x0 = mod(fragPos.x, 2.0);
+		float y0 = mod(fragPos.y, 2.0);
+		float x1 = floor(mod(fragPos.x, 4.0) * 0.5);
+		float y1 = floor(mod(fragPos.y, 4.0) * 0.5);
+		float bayer = 8.0 * abs(x0 - y0) + 4.0 * y0 + 2.0 * abs(x1 - y1) + x1;
+		float threshold = (bayer + 0.5) / 16.0;
+		float baseIdx = floor(val + 0.001);
+		float fracVal = val - baseIdx;
+		float shade = mod(baseIdx, 16.0);
+		float stepUp = (fracVal > threshold && shade < 14.5) ? 1.0 : 0.0;
+		idx = baseIdx + stepUp;
+	} else if (uMode == 2) {
+		vec2 teleUV = (fragPos + 0.5) / 256.0;
+		float offset = floor(texture(uTex, teleUV).r * 255.0 + 0.5);
+		idx = uParams.x + offset;
+	} else if (uMode == 3) {
+		float dy = max(0.0, fragPos.y - uParams.z);
+		float stepVal = floor(dy * uParams.w);
+		float pos = mod(uParams.y + stepVal, 31.0);
+		float shade = (pos < 16.0) ? pos : (31.0 - pos);
+		idx = uParams.x + shade;
+	} else if (uMode == 4) {
+		float t = (uSphere.w > 0.5) ? sphereT : clamp((vScreenPos.x - vTexCoord.x) / max(1.0, vTexCoord.y - vTexCoord.x), 0.0, 1.0);
+		idx = floor(mix(uParams.x, uParams.y, t) + 0.001);
+	} else if (uMode == 5) {
+		if (mod(fragPos.x + fragPos.y - uParams.z, 2.0) < 0.5) {
+			discard;
+		}
+		idx = uParams.x;
+	} else if (uMode == 6) {
+		vec2 bgUV = (fragPos + 0.5) / uViewport;
+		float dstIdx = floor(texture(uTex, bgUV).r * 255.0 + 0.5);
+		idx = uParams.x + mod(dstIdx, 16.0);
+	} else if (uMode == 7) {
+		vec2 bgUV = (fragPos + 0.5) / uViewport;
+		float dstIdx = floor(texture(uTex, bgUV).r * 255.0 + 0.5);
+		float bank = floor(dstIdx / 16.0) * 16.0;
+		float low = max(0.0, (dstIdx - bank) - uParams.x);
+		idx = bank + low;
+	} else if (uMode == 9) {
+		float tu = floor(mod(vTexCoord.x, uParams.z + 1.0));
+		float tv = floor(mod(vTexCoord.y, uParams.w + 1.0));
+		float lin = mod(uParams.y * 256.0 + uParams.x + tv * 256.0 + tu, 65536.0);
+		vec2 atlasUV = vec2((mod(lin, 256.0) + 0.5) / 256.0, (floor(lin / 256.0) + 0.5) / 256.0);
+		float texel = floor(texture(uTex, atlasUV).r * 255.0 + 0.5);
+		if (uTexParams.y > 0.5 && texel < 0.5) {
+			discard;
+		}
+		if (uTexParams.x > 0.5 && uTexParams.w > 0.5) {
+			float lightRow = clamp(floor(((uTexParams.x > 1.5) ? val : uTexParams.z) + 0.5), 0.0, 15.0);
+			idx = floor(texture(uClut, vec2((texel + 0.5) / 256.0, (lightRow + 0.5) / 16.0)).r * 255.0 + 0.5);
+		} else {
+			idx = texel;
+		}
+	} else {
+		idx = floor(texture(uTex, vTexCoord).r * 255.0 + 0.5);
+	}
+	outColor = vec4(clamp(idx, 0.0, 255.0) / 255.0, 0.0, 0.0, 1.0);
+}
