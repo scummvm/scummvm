@@ -41,6 +41,7 @@ void BodyData::reset() {
 	_lines.clear();
 	_textures.clear();
 	_numVertexNormals = 0;
+	_earlyLBA2 = false;
 }
 
 void BodyData::loadVertices(Common::SeekableReadStream &stream) {
@@ -186,6 +187,157 @@ void BodyData::loadSpheres(Common::SeekableReadStream &stream) {
 	}
 }
 
+bool BodyData::loadEarlyLBA2(Common::SeekableReadStream &stream) {
+	const uint16 flags = stream.readUint16LE();
+	animated = (flags & INFO_ANIM) != 0;
+	_earlyLBA2 = true;
+	bbox.mins.x = stream.readSint16LE();
+	bbox.maxs.x = stream.readSint16LE();
+	bbox.mins.y = stream.readSint16LE();
+	bbox.maxs.y = stream.readSint16LE();
+	bbox.mins.z = stream.readSint16LE();
+	bbox.maxs.z = stream.readSint16LE();
+	const uint16 scratchSize = stream.readUint16LE();
+	if (!stream.skip(scratchSize) || stream.pos() + 2 > stream.size()) {
+		return false;
+	}
+	const int64 vertexCountPos = stream.pos();
+	const uint16 numVertices = stream.readUint16LE();
+	if (!numVertices || numVertices > 800 || stream.pos() + 6 * numVertices > stream.size()) {
+		return false;
+	}
+	stream.seek(vertexCountPos);
+	loadVertices(stream);
+
+	uint16 firstVertex = 0;
+	uint32 totalGroupNormals = 0;
+	const uint16 numBones = animated ? stream.readUint16LE() : 1;
+	if (!numBones || numBones > 30 || stream.pos() + (animated ? numBones * 8 : 0) + 2 > stream.size()) {
+		return false;
+	}
+	for (uint16 i = 0; i < numBones; ++i) {
+		BodyBone bone{};
+		bone.parent = 0xffff;
+		if (animated) {
+			bone.numVertices = stream.readUint16LE();
+			const uint16 pivot = stream.readUint16LE();
+			const uint16 matrixOffset = stream.readUint16LE();
+			bone.numNormals = stream.readUint16LE();
+			if (pivot % 6 || pivot / 6 >= numVertices || (!i && matrixOffset != 0xffff) ||
+			    (i && (matrixOffset % 36 || matrixOffset / 36 >= i)) ||
+			    bone.numVertices < 0 || firstVertex + bone.numVertices > numVertices) {
+				return false;
+			}
+			bone.vertex = pivot / 6;
+			if (i) {
+				bone.parent = matrixOffset / 36;
+			}
+		} else {
+			bone.numVertices = numVertices;
+		}
+		bone.firstVertex = firstVertex;
+		bone.initalBoneState.type = BoneType::TYPE_ROTATE;
+		for (int j = 0; j < bone.numVertices; ++j) {
+			_vertices[firstVertex + j].bone = i;
+		}
+		firstVertex += bone.numVertices;
+		totalGroupNormals += bone.numNormals;
+		_bones.push_back(bone);
+		_boneStates[i] = bone.initalBoneState;
+	}
+	const int64 normalCountPos = stream.pos();
+	const uint16 numNormals = stream.readUint16LE();
+	if (firstVertex != numVertices || (animated && totalGroupNormals != numNormals) ||
+	    numNormals > 1200 || stream.pos() + 8 * numNormals + 2 > stream.size()) {
+		return false;
+	}
+	if (!animated) {
+		_bones[0].numNormals = numNormals;
+	}
+	stream.seek(normalCountPos);
+	loadNormals(stream);
+	for (const BodyNormal &normal : _normals) {
+		if (normal.prenormalizedRange == 0) {
+			return false;
+		}
+	}
+
+	const uint16 numPolygons = stream.readUint16LE();
+	for (uint16 i = 0; i < numPolygons; ++i) {
+		const uint8 type = stream.readByte();
+		const uint8 count = stream.readByte();
+		const uint16 color = stream.readUint16LE();
+		const bool textured = type >= 11 && type != 27 && type != 28;
+		const bool environment = type >= 29;
+		const uint8 textureMode = textured ? (type - (environment ? 29 : 11)) & 3 : 0;
+		if (type > 36 || count < 3 || count > 16 || (textured && count > 4)) {
+			return false;
+		}
+		BodyPolygon poly;
+		poly.materialType = type;
+		poly.intensity = color;
+		if (textured) {
+			poly.materialType = textureMode == 0 ? MAT_TRISTE : MAT_FLAT + (textureMode > 1 ? textureMode : 0);
+			poly.polyType = environment ? 0x4008 : type - 3;
+		} else if (type >= 9) {
+			poly.materialType = type == 9 || type == 27 ? MAT_GOURAUD : MAT_DITHER;
+			poly.intensity = (color & 0xFF) + (type >= 27 ? color >> 12 : 0);
+		}
+		const bool flat = poly.materialType == MAT_FLAT || poly.materialType == MAT_GRANIT;
+		const bool gouraud = poly.materialType >= MAT_GOURAUD;
+		if (flat) {
+			const uint16 normal = stream.readUint16LE();
+			if (normal >= numNormals) {
+				return false;
+			}
+			poly.normals.push_back(normal);
+		}
+		for (uint8 j = 0; j < count; ++j) {
+			if (textured || gouraud) {
+				const uint16 normal = stream.readUint16LE();
+				if (gouraud) {
+					if (normal >= numNormals) {
+						return false;
+					}
+					poly.normals.push_back(normal);
+				}
+			}
+			const uint16 point = stream.readUint16LE();
+			if (point % 6 || point / 6 >= numVertices) {
+				return false;
+			}
+			poly.indices.push_back(point / 6);
+		}
+		if (textured) {
+			poly.textureHandle = _textures.size();
+			_textures.push_back(stream.readUint32LE());
+			for (uint8 j = 0; j < count; ++j) {
+				poly.uv[j][0] = stream.readUint16LE();
+				poly.uv[j][1] = stream.readUint16LE();
+			}
+		}
+		if (stream.err() || stream.eos()) {
+			return false;
+		}
+		_polygons.push_back(poly);
+	}
+
+	loadLines(stream);
+	loadSpheres(stream);
+	for (const BodyLine &line : _lines) {
+		if (line.vertex1 >= numVertices || line.vertex2 >= numVertices) {
+			return false;
+		}
+	}
+	for (BodySphere &sphere : _spheres) {
+		if (sphere.vertex >= numVertices) {
+			return false;
+		}
+		sphere.fillType = sphere.fillType == 5 ? POLYGONTYPE_TRANS : POLYGONTYPE_FLAT;
+	}
+	return !stream.err() && stream.pos() == stream.size();
+}
+
 bool BodyData::loadFromStream(Common::SeekableReadStream &stream, bool lba1) {
 	reset();
 	if (lba1) {
@@ -212,6 +364,10 @@ bool BodyData::loadFromStream(Common::SeekableReadStream &stream, bool lba1) {
 	} else {
 		// T_BODY_HEADER (lba2)
 		const uint32 flags = stream.readUint32LE();
+		if ((flags & 0xFFFF) <= 7 && stream.size() >= 18) {
+			stream.seek(0);
+			return loadEarlyLBA2(stream);
+		}
 		const uint16 headerSize = stream.readUint16LE();
 		if ((flags & MASK_OBJECT_VERSION) != 0x10 || headerSize != 0x60 || stream.size() < headerSize) {
 			return false;

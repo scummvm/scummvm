@@ -318,6 +318,9 @@ public:
 		if (_engine->isLBA1()) {
 			return TwineImage(Resources::HQR_RESS_FILE, 14, -1);
 		}
+		if (_engine->isLBA2Demo1996()) {
+			return TwineImage(Resources::HQR_SCREEN_FILE, 2, -1);
+		}
 		return TwineImage(Resources::HQR_SCREEN_FILE, 4, -1);
 	}
 };

@@ -153,8 +153,9 @@ void Scene::setBonusParameterFlags(ActorStruct *act, uint16 bonusFlags) {
 
 bool Scene::loadSceneCubeXY(int numcube, int32 *cubex, int32 *cubey) {
 	uint8 *scene = nullptr;
-	// numcube+1 because at 0 is SizeCube.MAX (size of the largest .SCC)
-	const int32 sceneSize = HQR::getAllocEntry(&scene, Resources::HQR_SCENE_FILE, numcube + 1);
+	// Retail starts with SizeCube.MAX before the first scene.
+	const int32 index = numcube + (_engine->isLBA2Demo1996() ? 0 : 1);
+	const int32 sceneSize = HQR::getAllocEntry(&scene, Resources::HQR_SCENE_FILE, index);
 	if (sceneSize <= 0) {
 		return false;
 	}
@@ -196,6 +197,7 @@ void Scene::loadModel(ActorStruct &actor, int32 modelIndex, bool lba1) {
 
 bool Scene::loadSceneLBA2() {
 	Common::MemoryReadStream stream(_currentScene, _currentSceneSize);
+	const bool earlyDemo = _engine->isLBA2Demo1996();
 	_island = stream.readByte();
 	_planet = static_cast<HolomapV2 *>(_engine->_holomap)->getIslandPlanet(_island);
 	_sceneTextBank = (TextBankId)_island;
@@ -215,8 +217,8 @@ bool Scene::loadSceneLBA2() {
 		_sampleAmbiance[i] = stream.readUint16LE();
 		_sampleRepeat[i] = stream.readUint16LE();
 		_sampleRound[i] = stream.readUint16LE();
-		_sampleFrequency[i] = stream.readUint16LE();
-		_sampleVolume[i] = stream.readUint16LE();
+		_sampleFrequency[i] = earlyDemo ? 0x1000 : stream.readUint16LE();
+		_sampleVolume[i] = earlyDemo ? 127 : stream.readUint16LE();
 	}
 
 	_sampleMinDelay = stream.readUint16LE();
@@ -258,7 +260,7 @@ bool Scene::loadSceneLBA2() {
 		act->_beta = (int16)stream.readUint16LE();
 		act->_srot = (int16)stream.readUint16LE();
 		act->_move = (ControlMode)stream.readByte(); // move
-		if (!act->_flags.bSprite3D && act->_move != ControlMode::kWagon && act->_srot) {
+		if (!earlyDemo && !act->_flags.bSprite3D && act->_move != ControlMode::kWagon && act->_srot) {
 			if (act->_srot == 1) {
 				act->_srot++;
 			}
@@ -279,6 +281,9 @@ bool Scene::loadSceneLBA2() {
 		}
 		act->_armor = stream.readByte();
 		act->setLife(stream.readByte());
+		if (earlyDemo) {
+			stream.skip(20 * 2);
+		}
 
 		act->_moveScriptSize = (int16)stream.readUint16LE();
 		act->_ptrTrack = _currentScene + stream.pos();
@@ -338,6 +343,11 @@ bool Scene::loadSceneLBA2() {
 		point->x = stream.readSint32LE();
 		point->y = stream.readSint32LE();
 		point->z = stream.readSint32LE();
+	}
+
+	if (earlyDemo) {
+		_patches.clear();
+		return !stream.err() && stream.pos() == stream.size();
 	}
 
 	const uint32 sceneNumPatches = stream.readUint32LE();
@@ -502,7 +512,7 @@ bool Scene::loadSceneLBA1() {
 
 bool Scene::loadScene(int32 index) {
 	// load scene from file
-	if (_engine->isLBA2()) {
+	if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
 		index++;
 	}
 	_currentSceneSize = HQR::getAllocEntry(&_currentScene, Resources::HQR_SCENE_FILE, index);
@@ -878,7 +888,8 @@ void Scene::checkZoneSce(int32 actorIdx) {
 					if (lba2 && !(info.info7 & ZONE_ON)) {
 						break;
 					}
-					const bool exteriorTarget = lba2 && static_cast<HolomapV2 *>(_engine->_holomap)->isExteriorCube(zone->num);
+					const bool exteriorTarget = lba2 && (_engine->isLBA2Demo1996() ? _engine->_grid->isExteriorCube(zone->num) :
+						static_cast<HolomapV2 *>(_engine->_holomap)->isExteriorCube(zone->num));
 					if (lba2 && !exteriorTarget && (actor->_move == ControlMode::kBuggy || actor->_move == ControlMode::kBuggyManual)) {
 						break;
 					}

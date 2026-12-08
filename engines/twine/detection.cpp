@@ -427,7 +427,7 @@ static const ADGameDescription twineGameDescriptions[] = {
 
 	// Little Big Adventure 2 - Demo 1996
 	// Do 05 Sep 1996 12:13:28 CEST
-	TWINE_DETECTION_ENTRY("lba2", "Demo Version", AD_ENTRY1s("text.hqr", "227c6da541e310531dd3f86763360dda", 29826), Common::kPlatformDOS, ADGF_UNSTABLE | ADGF_DEMO),
+	TWINE_DETECTION_ENTRY("lba2", "Demo Version", AD_ENTRY1s("text.hqr", "227c6da541e310531dd3f86763360dda", 29826), Common::kPlatformDOS, ADGF_UNSTABLE | ADGF_DEMO | TwinE::TF_LBA2_DEMO_1996),
 
 	// Little Big Adventure 2 - Playable Demo 1997
 	// June 2nd, 1997

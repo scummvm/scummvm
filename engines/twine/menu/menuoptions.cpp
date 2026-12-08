@@ -84,7 +84,7 @@ void MenuOptions::newGame() {
 			_engine->_movie->playMovie(FLA_INTROD);
 		}
 
-	} else {
+	} else if (!_engine->isLBA2Demo1996()) {
 		_engine->_movie->playMovie(ACF_INTRO);
 	}
 	_engine->_screens->clearScreen();

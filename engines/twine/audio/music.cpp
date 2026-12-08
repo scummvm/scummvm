@@ -244,6 +244,9 @@ void Music::stopMusicMidi() {
 }
 
 bool Music::playMusic(int32 track, bool immediate) {
+	if (_engine->isLBA2Demo1996() && track != -1) {
+		return playMidiFile(track);
+	}
 	if (_engine->isLBA2()) {
 		_nextMusic = -1;
 		_nextMusicTimer = _engine->timerRef + 2000;
@@ -366,7 +369,7 @@ void Music::playAllMusic(int num) {
 }
 
 bool Music::isMidiPlaying() const {
-	if (_engine->isDotEmuEnhanced() || _engine->isLba1Classic() || _engine->isLBA2()) {
+	if (_engine->isDotEmuEnhanced() || _engine->isLba1Classic() || (_engine->isLBA2() && !_engine->isLBA2Demo1996())) {
 		return _engine->_system->getMixer()->isSoundHandleActive(_midiHandle);
 	}
 
