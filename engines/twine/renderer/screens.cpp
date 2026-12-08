@@ -111,7 +111,11 @@ void Screens::choicePalette() {
 }
 
 bool Screens::adelineLogo() {
-	_engine->_music->playMidiFile(31);
+	if (_engine->isLBA2()) {
+		_engine->_music->playMusic(24, true);
+	} else {
+		_engine->_music->playMidiFile(31);
+	}
 
 	// TODO: whiteFade and fadeWhiteToPal
 	return loadImageDelay(_engine->_resources->adelineLogo(), 7);

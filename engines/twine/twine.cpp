@@ -957,6 +957,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	}
 
 	_movements->update();
+	if (isLBA2()) {
+		_music->checkNextMusic();
+	}
 
 	const bool rainFalls = isLBA2() && _scene->isOutsideScene() && ((_scene->_island == 0 && _gameState->getChapter() < 2) || _flagRain);
 	if (rainFalls) {

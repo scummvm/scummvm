@@ -710,6 +710,14 @@ void Scene::changeCube() {
 	_zoneHeroPos = IVec3();
 
 	debug(2, "Scene %i music track id: %i", _numCube, _cubeJingle);
+	if (_engine->isLBA2()) {
+		if (_engine->_music->_stopLastMusic) {
+			_engine->_music->stopMusic();
+		}
+		if (_cubeJingle == 255) {
+			_engine->_music->_nextMusic = -1;
+		}
+	}
 	if (_cubeJingle != 255) {
 		_engine->_music->playMusic(_cubeJingle);
 	}
@@ -749,6 +757,12 @@ void Scene::initSceneVars() {
 }
 
 void Scene::playSceneMusic() {
+	if (_engine->isLBA2()) {
+		if (_cubeJingle != 255) {
+			_engine->_music->playMusic(_cubeJingle, true);
+		}
+		return;
+	}
 	if (_engine->isLBA1()) {
 		if (_numCube == LBA1SceneId::Tippet_Island_Twinsun_Cafe && _engine->_gameState->hasArrivedHamalayi()) {
 			if (_engine->isCDROM()) {
