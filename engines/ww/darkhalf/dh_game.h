@@ -238,7 +238,6 @@ private:
 	void guess_gameOver_Arrested(int reason);
 
 	// dh_verbs.cpp
-	void guess_tempLookAtFallback();
 	bool guess_handleLookCloseup();
 	void guess_toggleInventory();
 	void r0_copsCatchThadSneakingOut();
@@ -253,7 +252,6 @@ private:
 	void r10_r11_r17_r18_handleVerb();
 	void r10_r11_openPhoneBooth();
 	void r10_r11_usePhone();
-	void r18_searchTruck(int arg);
 	void guess_phoneCallCutscene();
 	void displayCloseupPicture(const char *filename);
 	void r12_r19_handleVerb();
@@ -376,6 +374,11 @@ private:
 	void r26_pickUpNotes();
 	void r26_answerPhone();
 	void guess_phoneCallCutsceneRoom26();
+	void r31_handleVerb();
+	void r31_displayTruckCloseup(int arg);
+	void r31_pickUpItem(int item);
+	void r32_handleVerb();
+	void r32_pickUpItem(int item);
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
