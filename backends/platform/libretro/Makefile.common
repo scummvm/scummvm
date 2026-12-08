@@ -207,6 +207,9 @@ DEFINES += -DUSE_MIDI
 USE_SJIS         = 1
 DEFINES += -DUSE_SJIS
 
+USE_COKTEL_DECODER  = 1
+DEFINES += -DUSE_COKTEL_DECODER
+
 # Paths
 SCUMMVM_PATH         := $(ROOT_PATH)/../../..
 DEPS_PATH            := $(ROOT_PATH)/deps
