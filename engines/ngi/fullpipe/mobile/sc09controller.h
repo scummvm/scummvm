@@ -78,6 +78,8 @@ public:
 	void doStartShoot();
 
 private:
+	friend struct XmlCheck;
+
 	/** VISUNCHIK (24 bytes in the original): the animation and swing of a hanger */
 	struct Visunchik {
 		AniObject *ani = nullptr; // +0

@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
@@ -33,6 +32,7 @@
 #include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -68,51 +68,6 @@ void setWeights(const char *first, const char *second, const Common::String &mes
 		setInteractionWeight(second, 1);
 	}
 }
-
-// sc_9_settings.xml (CSc09Controller::ReadSettingsXml): missing values keep their defaults
-class Sc09SettingsParser : public Common::XMLParser {
-public:
-	Sc09SettingsParser(int &numToWin, float &ballSpeed, int &hangerCount, int &hangerStep, float &hangerSpeedK)
-			: _numToWin(numToWin), _ballSpeed(ballSpeed), _hangerCount(hangerCount), _hangerStep(hangerStep), _hangerSpeedK(hangerSpeedK) {}
-
-private:
-	CUSTOM_XML_PARSER(Sc09SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(BALLS)
-				XML_PROP(numToWin, false)
-				XML_PROP(speed, false)
-			KEY_END()
-			XML_KEY(VISUNCHIK)
-				XML_PROP(count, false)
-				XML_PROP(dX, false)
-				XML_PROP(speedK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_BALLS(ParserNode *node) {
-		_numToWin = atoi(node->values.getValOrDefault("numToWin", "3").c_str());
-		_ballSpeed = (float)atof(node->values.getValOrDefault("speed", "0.12").c_str());
-		return true;
-	}
-
-	bool parserCallback_VISUNCHIK(ParserNode *node) {
-		_hangerCount = atoi(node->values.getValOrDefault("count", "4").c_str());
-		_hangerStep = atoi(node->values.getValOrDefault("dX", "75").c_str());
-		_hangerSpeedK = (float)atof(node->values.getValOrDefault("speedK", "0.05").c_str());
-		return true;
-	}
-
-	int &_numToWin;
-	float &_ballSpeed;
-	int &_hangerCount;
-	int &_hangerStep;
-	float &_hangerSpeedK;
-};
 
 } // End of anonymous namespace
 
@@ -576,9 +531,19 @@ void Sc09Controller::doStartShoot() {
 
 // CSc09Controller::ReadSettingsXml (172B1C)
 void Sc09Controller::readSettingsXml() {
-	Sc09SettingsParser settings(_numToWin, _ballSpeed, _hangerCount, _hangerStep, _hangerSpeedK);
-	if (!settings.loadFile("data/sc_9_settings.xml") || !settings.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_9_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_9_settings.xml");
+		return;
+	}
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &balls = settings.child("BALLS");
+	_numToWin = balls.attrInt("numToWin", 3);
+	_ballSpeed = balls.attrFloat("speed", 0.12f);
+	const XmlNode &hangers = settings.child("VISUNCHIK");
+	_hangerCount = hangers.attrInt("count", 4);
+	_hangerStep = hangers.attrInt("dX", 75);
+	_hangerSpeedK = hangers.attrFloat("speedK", 0.05f);
 }
 
 // CSc09Controller::OnShow (172604)

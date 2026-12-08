@@ -59,6 +59,7 @@
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/sc06controller.h"
+#include "ngi/fullpipe/mobile/sc09controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
 #include "ngi/fullpipe/mobile/tremble.h"
@@ -88,6 +89,7 @@ struct XmlCheck {
 	static void checkSplashScreen();
 	static void checkSc04Settings();
 	static void checkSc06Settings();
+	static void checkSc09Settings();
 	static void checkSc14Settings();
 	static void checkSc27Settings();
 	static void checkChapterSettings();
@@ -2521,6 +2523,36 @@ void XmlCheck::checkSc06Settings() {
 	check(controller._numDrops == 1, "CSc06Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CSc09Controller::ReadSettingsXml (172B1C)
+void XmlCheck::checkSc09Settings() {
+	const char *path = "data/sc_9_settings.xml";
+	Sc09Controller controller(kNoScene);
+	controller.readSettingsXml();
+	check(controller._numToWin == 3 && controller._ballSpeed == 0.18f && controller._hangerCount == 4 && controller._hangerStep == 75 && controller._hangerSpeedK == 0.05f,
+		"CSc09Controller::ReadSettingsXml: the values of the game's sc_9_settings.xml");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><BALLS numToWin=\"6\" speed=\"0.75\"/><VISUNCHIK count=\"2\" dX=\"-10\" speedK=\"0.5\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._numToWin == 6 && controller._ballSpeed == 0.75f && controller._hangerCount == 2 && controller._hangerStep == -10 && controller._hangerSpeedK == 0.5f,
+		"CSc09Controller::ReadSettingsXml: BALLS and VISUNCHIK, the integers as integers and the speeds as floats");
+
+	files.set(path, "<SETTINGS><VISUNCHIK count=\"7\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._numToWin == 3 && controller._ballSpeed == 0.12f && controller._hangerCount == 7 && controller._hangerStep == 75 && controller._hangerSpeedK == 0.05f,
+		"CSc09Controller::ReadSettingsXml: a missing attribute or node gives the defaults (3, 0.12, 4, 75, 0.05)");
+
+	files.set(path, "<OTHER/>");
+	controller._numToWin = 1;
+	controller.readSettingsXml();
+	check(controller._numToWin == 3, "CSc09Controller::ReadSettingsXml: a document without SETTINGS gives the defaults");
+
+	files.set(path, withSecondHeader("<SETTINGS><BALLS numToWin=\"8\"/></SETTINGS>"));
+	controller._numToWin = 1;
+	controller.readSettingsXml();
+	check(controller._numToWin == 1, "CSc09Controller::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 // CSc14Controller::ReadSettingsXml (17A29C)
 void XmlCheck::checkSc14Settings() {
 	const char *path = "data/sc_14_settings.xml";
@@ -2718,6 +2750,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSplashScreen();
 	XmlCheck::checkSc04Settings();
 	XmlCheck::checkSc06Settings();
+	XmlCheck::checkSc09Settings();
 	XmlCheck::checkSc14Settings();
 	XmlCheck::checkSc27Settings();
 	XmlCheck::checkChapterSettings();
