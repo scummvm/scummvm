@@ -85,9 +85,10 @@ void Collision::reajustPos(IVec3 &processActor, ShapeType brickShape) const {
 		return;
 	}
 
-	const int32 xw = (_collision.x * SIZE_BRICK_XZ) - DEMI_BRICK_XZ; // upper left corner of the brick
+	const int offset = _engine->isLBA2() ? 0 : DEMI_BRICK_XZ;
+	const int32 xw = (_collision.x * SIZE_BRICK_XZ) - offset; // upper left corner of the brick
 	const int32 yw = _collision.y * SIZE_BRICK_Y;
-	const int32 zw = (_collision.z * SIZE_BRICK_XZ) - DEMI_BRICK_XZ;
+	const int32 zw = (_collision.z * SIZE_BRICK_XZ) - offset;
 
 	// double-side stairs
 	switch (brickShape) {

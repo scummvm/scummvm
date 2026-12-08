@@ -358,7 +358,7 @@ void Movements::processManualMovementExecution(int actorIdx) {
 				_engine->_animations->initAnim(AnimationTypes::kTurnLeft, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 			} else {
 				if (!actor->_workFlags.bIsRotationByAnim) {
-					actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+					applyManualTurn(actor);
 				}
 			}
 			_lastJoyFlag = true;
@@ -367,7 +367,7 @@ void Movements::processManualMovementExecution(int actorIdx) {
 				_engine->_animations->initAnim(AnimationTypes::kTurnRight, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 			} else {
 				if (!actor->_workFlags.bIsRotationByAnim) {
-					actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+					applyManualTurn(actor);
 				}
 			}
 			_lastJoyFlag = true;
@@ -377,6 +377,10 @@ void Movements::processManualMovementExecution(int actorIdx) {
 
 void Movements::processManualRotationExecution(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2()) {
+		manualRealAngle(actor);
+		return;
+	}
 	if (!_engine->_actor->_combatAuto && actor->isAttackAnimationActive()) {
 		// it is allowed to rotate in auto aggressive mode - but not in manual mode.
 		return;
@@ -470,7 +474,29 @@ void Movements::manualRealAngle(ActorStruct *actor) {
 		tempAngle = -LBAAngles::ANGLE_90;
 	}
 
-	initRealAngleConst(actor->_beta, actor->_beta + tempAngle, actor->_srot, &actor->realAngle);
+	if (_engine->isLBA2()) {
+		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
+		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
+		actor->_manualTurnTime = _engine->timerRef;
+		actor->_manualTurnSpeed = tempAngle;
+		if (actor->isJumpAnimationActive() || actor->_workFlags.bIsRotationByAnim) {
+			actor->_manualTurnFraction = 500;
+		}
+	} else {
+		initRealAngleConst(actor->_beta, actor->_beta + tempAngle, actor->_srot, &actor->realAngle);
+	}
+}
+
+void Movements::applyManualTurn(ActorStruct *actor) {
+	if (_engine->isLBA2()) {
+		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
+		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
+		actor->_manualTurnTime = _engine->timerRef;
+		actor->_beta = ClampAngle(actor->_beta + actor->_manualTurnFraction / 1000);
+		actor->_manualTurnFraction %= 1000;
+	} else {
+		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+	}
 }
 
 void Movements::doDir(int32 actorIdx) {

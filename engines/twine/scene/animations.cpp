@@ -349,17 +349,22 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 			}
 			break;
 		case ActionType::ACTION_LEFT_STEP:
-			if (action.animFrame == actor->_frame && (actor->_brickSound & 0xF0U) != 0xF0U) {
-				const int16 sampleIdx = (actor->_brickSound & 0x0FU) + Samples::WalkFloorBegin;
-				const uint16 pitchBend = 0x1000 + _engine->getRandomNumber(1000) - 500;
-				_engine->_sound->mixSample3D(sampleIdx, pitchBend, 1, actor->posObj(), actorIdx);
-			}
-			break;
 		case ActionType::ACTION_RIGHT_STEP:
-			if (action.animFrame == actor->_frame && (actor->_brickSound & 0xF0U) != 0xF0U) {
-				const int16 sampleIdx = (actor->_brickSound & 0x0FU) + Samples::WalkFloorRightBegin;
+			if (action.animFrame == actor->_frame) {
+				const int surface = actor->_brickSound & 0x0F;
+				const bool right = action.type == ActionType::ACTION_RIGHT_STEP;
+				int base = right ? Samples::WalkFloorRightBegin : Samples::WalkFloorBegin;
+				if (_engine->isLBA2()) {
+					if (surface == 0) {
+						break;
+					}
+					base = (_engine->_scene->isOutsideScene() ? 30 : 60) + (right ? 15 : 0);
+				} else if ((actor->_brickSound & 0xF0U) == 0xF0U) {
+					break;
+				}
 				const uint16 pitchBend = 0x1000 + _engine->getRandomNumber(1000) - 500;
-				_engine->_sound->mixSample3D(sampleIdx, pitchBend, 1, actor->posObj(), actorIdx);
+				debugC(3, kDebugAnimation, "Actor %d footstep sample %d", actorIdx, base + surface);
+				_engine->_sound->mixSample3D(base + surface, pitchBend, 1, actor->posObj(), actorIdx);
 			}
 			break;
 		case ActionType::ACTION_HERO_HITTING:
@@ -640,12 +645,16 @@ void Animations::doAnim(int32 actorIdx) {
 			actor->_beta = ClampAngle(actor->_beta + _animStepBeta - actor->_animStepBeta);
 			actor->_animStepBeta = _animStepBeta;
 
-			const IVec2 &destPos = _engine->_renderer->rotate(_animStep.x, _animStep.z, actor->_beta);
-
-			_animStep.x = destPos.x;
-			_animStep.z = destPos.y;
-
-			processActor = actor->posObj() + _animStep - actor->_animStep;
+			if (_engine->isLBA2()) {
+				const IVec3 step = _animStep - actor->_animStep;
+				const IVec2 delta = _engine->_renderer->rotate(step.x, step.z, actor->_beta);
+				processActor = actor->posObj() + IVec3(delta.x, step.y, delta.y);
+			} else {
+				const IVec2 delta = _engine->_renderer->rotate(_animStep.x, _animStep.z, actor->_beta);
+				_animStep.x = delta.x;
+				_animStep.z = delta.y;
+				processActor = actor->posObj() + _animStep - actor->_animStep;
+			}
 
 			actor->_animStep = _animStep;
 
