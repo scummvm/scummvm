@@ -134,6 +134,8 @@ public:
 		return _numVertexNormals;
 	}
 
+	void scaleForHolomap(int factor, bool rotate);
+
 	bool loadFromStream(Common::SeekableReadStream &stream, bool lba1) override;
 };
 

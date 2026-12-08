@@ -21,64 +21,92 @@
 
 #include "twine/holomap_v2.h"
 #include "common/algorithm.h"
-#include "common/debug.h"
-#include "common/memstream.h"
 #include "common/ptr.h"
 #include "common/stream.h"
 #include "twine/audio/sound.h"
 #include "twine/menu/interface.h"
+#include "twine/renderer/redraw.h"
 #include "twine/renderer/renderer.h"
 #include "twine/renderer/screens.h"
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
+#include "twine/scene/buggy.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/scene.h"
-#include "twine/shared.h"
 #include "twine/text.h"
 #include "twine/twine.h"
 
 namespace TwinE {
 
-// HQR indices in holomap.hqr for LBA2
-#define HQR_COORMAPP_HMM 0
-#define HQR_TWINSUN_HMT 1
-#define HQR_TWINSUN_HMG 2
+constexpr int kHoloMapping = 0;
+constexpr int kHoloFirstPlanet = 1;
+constexpr int kHoloArrow = 10;
+constexpr int kHoloSmallArrow = 11;
+constexpr int kHoloBuggy = 13;
+constexpr int kHoloDyno = 14;
+constexpr int kHoloFirstMap = 18;
+constexpr int kHoloNumIslands = 12;
+constexpr int kHoloNumPlanets = 4;
+constexpr int kGlobeRadius = 1000;
+constexpr int kGlobeCenterY = 220;
+constexpr int kGlobeInitialZoom = 3000;
+constexpr int kGlobeZoomMillis = 500;
+constexpr int kHoloFlagActive = 1;
+constexpr int kHoloFlagAsked = 2;
 
-#define HOLO_FLAG_ACTIVE 1
-#define HOLO_FLAG_ASKED 2
+struct HolomapMarker {
+	const BodyData *body;
+	IVec3 pos;
+	int alpha;
+	int beta;
+	int depth;
+};
 
-int32 HolomapV2::distance(float dist) const {
-	const float w = (float)_engine->width() / (float)_engine->originalWidth();
-	const float h = (float)_engine->height() / (float)_engine->originalHeight();
-	const float f = MIN<float>(w, h);
-	return (int32)(dist / f);
+static int32 distanceSquared(const IVec2 &a, const IVec2 &b) {
+	const int32 dx = a.x - b.x;
+	const int32 dy = a.y - b.y;
+	return dx * dx + dy * dy;
 }
 
-int32 HolomapV2::scale(float val) const {
-	const float w = (float)_engine->width() / (float)_engine->originalWidth();
-	const float h = (float)_engine->height() / (float)_engine->originalHeight();
-	const float f = MIN<float>(w, h);
-	return (int32)(val * f);
+static void drawMarkers(Renderer &renderer, Common::Array<HolomapMarker> &markers) {
+	Common::sort(markers.begin(), markers.end(),
+		[](const HolomapMarker &a, const HolomapMarker &b) { return a.depth < b.depth; });
+	for (const HolomapMarker &marker : markers) {
+		if (marker.body->getNumVertices() && marker.body->getNumBones()) {
+			Common::Rect bounds;
+			renderer.affObjetIso(marker.pos.x, marker.pos.y, marker.pos.z,
+				marker.alpha, marker.beta, 0, *marker.body, bounds);
+		}
+	}
 }
 
 bool HolomapV2::setHoloPos(int32 locationIdx) {
-	assert(locationIdx >= 0 && locationIdx < HOLO_MAX_CUBE);
+	if (!_locationsLoaded || locationIdx < 0 || locationIdx >= HOLO_MAX_CUBE) {
+		return false;
+	}
 	Location &loc = _locations[HOLO_MAX_OBJECTIF + locationIdx];
-	if (loc.FlagHolo & HOLO_FLAG_ASKED) {
+	if (loc.FlagHolo & kHoloFlagAsked) {
 		return false; // already asked
 	}
-	loc.FlagHolo |= HOLO_FLAG_ACTIVE;
+	loc.FlagHolo |= kHoloFlagActive;
+	if (loc.Island != _engine->_scene->_island) {
+		_islandMap = false;
+	}
 	return true;
 }
 
 void HolomapV2::clrHoloPos(int32 locationIdx) {
-	assert(locationIdx >= 0 && locationIdx < HOLO_MAX_CUBE);
+	if (!_locationsLoaded || locationIdx < 0 || locationIdx >= HOLO_MAX_CUBE) {
+		return;
+	}
 	Location &loc = _locations[HOLO_MAX_OBJECTIF + locationIdx];
-	loc.FlagHolo &= ~HOLO_FLAG_ACTIVE;
-	loc.FlagHolo |= HOLO_FLAG_ASKED;
+	loc.FlagHolo &= ~kHoloFlagActive;
+	loc.FlagHolo |= kHoloFlagAsked;
 }
 
 bool HolomapV2::loadLocations() {
+	_locationsLoaded = false;
+	_islandMap = false;
 	if (_engine->isLBA2Demo1996()) {
 		return false;
 	}
@@ -100,12 +128,12 @@ bool HolomapV2::loadLocations() {
 		location.Planet = stream->readByte();
 		location.Island = stream->readByte();
 	}
-	return !stream->err();
+	_locationsLoaded = !stream->err();
+	return _locationsLoaded;
 }
 
 int32 HolomapV2::getIslandPlanet(uint8 island) const {
-	constexpr uint8 kNumIslands = 12; // MAX_ISLAND
-	return island < kNumIslands ? _locations[island].Planet : -1;
+	return _locationsLoaded && island < kHoloNumIslands ? _locations[island].Planet : -1;
 }
 
 bool HolomapV2::isExteriorCube(int32 cube) const {
@@ -115,7 +143,7 @@ bool HolomapV2::isExteriorCube(int32 cube) const {
 void HolomapV2::loadSaveFlags(const byte *flags) {
 	loadLocations();
 	for (int i = 0; i < HOLO_MAX_ARROW; ++i) {
-		_locations[i].FlagHolo |= flags[i] & (HOLO_FLAG_ACTIVE | HOLO_FLAG_ASKED);
+		_locations[i].FlagHolo |= flags[i] & (kHoloFlagActive | kHoloFlagAsked);
 	}
 }
 
@@ -126,389 +154,500 @@ void HolomapV2::writeSaveFlags(byte *flags) const {
 }
 
 const char *HolomapV2::getLocationName(int index) const {
-	return "";
+	if (!_locationsLoaded || index < 0 || index >= HOLO_MAX_CUBE) {
+		return "";
+	}
+	const TextEntry *entry = _engine->_resources->getText(TextBankId::Inventory_Intro_and_Holomap,
+		(TextId)_locations[index + HOLO_MAX_OBJECTIF].Mess);
+	return entry ? entry->string.c_str() : "";
 }
 
-void HolomapV2::computeCoorMapping() {
-	int idx = 0;
-	for (int32 alpha = -LBAAngles::ANGLE_90; alpha <= LBAAngles::ANGLE_90; alpha += HOLO_STEP_ANGLE) {
-		for (int32 beta = 0; beta < LBAAngles::ANGLE_360; beta += HOLO_STEP_ANGLE) {
-			_projectedSurfacePositions[idx].x2 = (uint16)ruleThree32(0, 255 * 256 + 255, LBAAngles::ANGLE_360 - 1, beta);
-			if (alpha == LBAAngles::ANGLE_90) {
-				_projectedSurfacePositions[idx].y2 = 255 * 256 + 255;
-			} else {
-				_projectedSurfacePositions[idx].y2 = (uint16)(((alpha + LBAAngles::ANGLE_90) * 256) / 2);
+bool HolomapV2::loadGlobe(int planet) {
+	const int index = kHoloFirstPlanet + planet * 2;
+	const char *archive = Resources::HQR_HOLOMAP_FILE;
+	Common::ScopedPtr<Common::SeekableReadStream> mapping(HQR::makeReadStream(archive, kHoloMapping));
+	Common::ScopedPtr<Common::SeekableReadStream> hills(HQR::makeReadStream(archive, index));
+	Common::ScopedPtr<Common::SeekableReadStream> texture(HQR::makeReadStream(archive, index + 1));
+	if (!mapping || mapping->size() != kGlobeRows * kGlobeColumns * 4 ||
+		!hills || hills->size() != kGlobeRows * (kGlobeColumns - 1) ||
+		!texture || texture->size() != 256 * 256) {
+		return false;
+	}
+	_globeTexture.resize(256 * 256);
+	if (texture->read(_globeTexture.data(), _globeTexture.size()) != _globeTexture.size()) {
+		return false;
+	}
+
+	Renderer &renderer = *_engine->_renderer;
+	for (int row = 0; row < kGlobeRows; ++row) {
+		int firstHeight = 0;
+		const int alpha = -1024 + row * 128;
+		for (int col = 0; col < kGlobeColumns; ++col) {
+			const bool wrap = col == kGlobeColumns - 1;
+			const int height = wrap ? firstHeight : hills->readByte();
+			if (col == 0) {
+				firstHeight = height;
 			}
-			++idx;
-		}
-		// wrap column
-		_projectedSurfacePositions[idx].x2 = 255 * 256 + 255;
-		if (alpha == LBAAngles::ANGLE_90) {
-			_projectedSurfacePositions[idx].y2 = 255 * 256 + 255;
-		} else {
-			_projectedSurfacePositions[idx].y2 = (uint16)(((alpha + LBAAngles::ANGLE_90) * 256) / 2);
-		}
-		++idx;
-	}
-}
-
-void HolomapV2::computeCoorGlobe(Common::SeekableReadStream *surfaceStream) {
-	int idx = 0;
-	_engine->_renderer->setAngleCamera(0, 0, 0);
-	for (int32 alpha = -LBAAngles::ANGLE_90; alpha <= LBAAngles::ANGLE_90; alpha += HOLO_STEP_ANGLE) {
-		const int64 startPos = surfaceStream->pos();
-		const int32 firstAlt = surfaceStream->readByte();
-		surfaceStream->seek(startPos, SEEK_SET);
-
-		for (int32 beta = 0; beta < LBAAngles::ANGLE_360; beta += HOLO_STEP_ANGLE) {
-			const int32 alt = surfaceStream->readByte();
-			const int32 normal = HOLO_RAYON_PLANET + alt * 2;
-			const IVec2 &rotVec = _engine->_renderer->rotate(normal, 0, alpha);
-			const IVec2 &rotVec2 = _engine->_renderer->rotate(rotVec.x, 0, beta);
-			const IVec3 &rotVec3 = _engine->_renderer->worldRotatePoint(IVec3(rotVec2.x, rotVec.y, rotVec2.y));
-			_holomapSurface[idx].x = rotVec3.x;
-			_holomapSurface[idx].y = rotVec3.y;
-			_holomapSurface[idx].z = rotVec3.z;
-			++idx;
-		}
-		// wrap: use first altitude of this row
-		const int32 normal = HOLO_RAYON_PLANET + firstAlt * 2;
-		const IVec2 &rotVec = _engine->_renderer->rotate(normal, 0, alpha);
-		const IVec2 &rotVec2 = _engine->_renderer->rotate(rotVec.x, 0, 0);
-		const IVec3 &rotVec3 = _engine->_renderer->worldRotatePoint(IVec3(rotVec2.x, rotVec.y, rotVec2.y));
-		_holomapSurface[idx].x = rotVec3.x;
-		_holomapSurface[idx].y = rotVec3.y;
-		_holomapSurface[idx].z = rotVec3.z;
-		++idx;
-	}
-}
-
-void HolomapV2::computeGlobeProj() {
-	int sortIdx = 0;
-	int surfIdx = 0;
-	int projIdx = 0;
-	for (int32 alpha = -LBAAngles::ANGLE_90; alpha <= LBAAngles::ANGLE_90; alpha += HOLO_STEP_ANGLE) {
-		for (int32 beta = 0; beta < HOLO_GLOBE_COLS; ++beta) {
-			const IVec3 &destPos = _engine->_renderer->worldRotatePoint(_holomapSurface[surfIdx]);
-			if (alpha != LBAAngles::ANGLE_90) {
-				_holomapSort[sortIdx].z = (int16)destPos.z;
-				_holomapSort[sortIdx].projectedPosIdx = projIdx;
-				++sortIdx;
-			}
-			const IVec3 &projPos = _engine->_renderer->projectPoint(destPos);
-			_projectedSurfacePositions[projIdx].x1 = (int16)projPos.x;
-			_projectedSurfacePositions[projIdx].y1 = (int16)projPos.y;
-			++projIdx;
-			++surfIdx;
+			const int radius = kGlobeRadius + (height == 255 && !wrap ? 500 : 2 * height);
+			const IVec2 meridian = renderer.rotate(radius, 0, alpha);
+			const IVec2 parallel = renderer.rotate(meridian.x, 0, wrap ? 0 : col * 128);
+			GlobeVertex &vertex = _globe[row][col];
+			vertex.position = IVec3(parallel.x, meridian.y, parallel.y);
+			vertex.u = mapping->readUint16LE();
+			vertex.v = mapping->readUint16LE();
 		}
 	}
-	Common::sort(_holomapSort, _holomapSort + HOLO_GLOBE_QUADS,
-		[](const HolomapSort &a, const HolomapSort &b) { return a.z < b.z; });
+	return !mapping->err() && !hills->err();
 }
 
-void HolomapV2::drawHoloMap() {
-	computeGlobeProj();
-	_engine->_renderer->beginHolomap(_holomapImagePtr, _holomapImageSize);
-	for (int32 i = 0; i < HOLO_GLOBE_QUADS; ++i) {
-		const int base = _holomapSort[i].projectedPosIdx;
-		const HolomapProjectedPos &pos1 = _projectedSurfacePositions[base];
-		const HolomapProjectedPos &pos2 = _projectedSurfacePositions[base + HOLO_GLOBE_COLS];
-		const HolomapProjectedPos &pos3 = _projectedSurfacePositions[base + 1];
-
-		ComputedVertex vertexCoordinates[3];
-		vertexCoordinates[0].x = pos1.x1;
-		vertexCoordinates[0].y = pos1.y1;
-		vertexCoordinates[1].x = pos2.x1;
-		vertexCoordinates[1].y = pos2.y1;
-		vertexCoordinates[2].x = pos3.x1;
-		vertexCoordinates[2].y = pos3.y1;
-		if (isPolygonVisible(vertexCoordinates)) {
-			ComputedVertex textureCoordinates[3];
-			textureCoordinates[0].x = pos1.x2;
-			textureCoordinates[0].y = pos1.y2;
-			textureCoordinates[1].x = pos2.x2;
-			textureCoordinates[1].y = pos2.y2;
-			textureCoordinates[2].x = pos3.x2;
-			textureCoordinates[2].y = pos3.y2;
-			_engine->_renderer->drawHolomapTriangle(vertexCoordinates, textureCoordinates);
-		}
-
-		const HolomapProjectedPos &pos4 = _projectedSurfacePositions[base + HOLO_GLOBE_COLS];
-		const HolomapProjectedPos &pos5 = _projectedSurfacePositions[base + HOLO_GLOBE_COLS + 1];
-		const HolomapProjectedPos &pos6 = _projectedSurfacePositions[base + 1];
-		vertexCoordinates[0].x = pos4.x1;
-		vertexCoordinates[0].y = pos4.y1;
-		vertexCoordinates[1].x = pos5.x1;
-		vertexCoordinates[1].y = pos5.y1;
-		vertexCoordinates[2].x = pos6.x1;
-		vertexCoordinates[2].y = pos6.y1;
-		if (isPolygonVisible(vertexCoordinates)) {
-			ComputedVertex textureCoordinates[3];
-			textureCoordinates[0].x = pos4.x2;
-			textureCoordinates[0].y = pos4.y2;
-			textureCoordinates[1].x = pos5.x2;
-			textureCoordinates[1].y = pos5.y2;
-			textureCoordinates[2].x = pos6.x2;
-			textureCoordinates[2].y = pos6.y2;
-			_engine->_renderer->drawHolomapTriangle(vertexCoordinates, textureCoordinates);
+void HolomapV2::drawGlobe() {
+	Renderer &renderer = *_engine->_renderer;
+	for (auto &row : _globe) {
+		for (GlobeVertex &vertex : row) {
+			vertex.projected = renderer.projectPoint(renderer.worldRotatePoint(vertex.position));
 		}
 	}
-	_engine->_renderer->endHolomap();
-}
-
-void HolomapV2::drawListHoloGlobe(bool frontFace) {
-	struct SortEntry {
-		int32 z;
-		int32 numObj;
-		int16 xw, yw, zw;
+	struct Quad {
+		int32 depth;
+		int row;
+		int col;
 	};
-	SortEntry sortList[HOLO_MAX_ARROW];
-	int nbobjets = 0;
+	Quad quads[(kGlobeRows - 1) * (kGlobeColumns - 1)];
+	Quad *quad = quads;
+	for (int row = 0; row < kGlobeRows - 1; ++row) {
+		for (int col = 0; col < kGlobeColumns - 1; ++col) {
+			*quad++ = {_globe[row][col].projected.z, row, col};
+		}
+	}
+	Common::sort(quads, quad, [](const Quad &a, const Quad &b) { return a.depth > b.depth; });
 
-	const int numCube = _engine->_scene->_numCube;
+	renderer.beginHolomap(_globeTexture.data(), _globeTexture.size());
+	for (const Quad &cell : quads) {
+		const GlobeVertex &topLeft = _globe[cell.row][cell.col];
+		const GlobeVertex &topRight = _globe[cell.row][cell.col + 1];
+		const GlobeVertex &bottomLeft = _globe[cell.row + 1][cell.col];
+		const GlobeVertex &bottomRight = _globe[cell.row + 1][cell.col + 1];
+		const GlobeVertex *corners[] = {&topLeft, &bottomLeft, &topRight, &bottomLeft, &bottomRight, &topRight};
+		for (int n = 0; n < 6; n += 3) {
+			ComputedVertex positions[3]{};
+			ComputedVertex uv[3]{};
+			for (int i = 0; i < 3; ++i) {
+				const GlobeVertex &v = *corners[n + i];
+				positions[i].x = v.projected.x;
+				positions[i].y = v.projected.y;
+				uv[i].x = v.u;
+				uv[i].y = v.v;
+			}
+			if (isPolygonVisible(positions)) {
+				renderer.drawHolomapTriangle(positions, uv);
+			}
+		}
+	}
+	renderer.endHolomap();
+}
 
-	for (int n = HOLO_MAX_OBJECTIF; n < HOLO_MAX_ARROW; ++n) {
-		if (!((_locations[n].FlagHolo & HOLO_FLAG_ACTIVE) || n == (HOLO_MAX_OBJECTIF + numCube))) {
+void HolomapV2::findIslandAngle(int island, int zoom, int &alpha, int &beta) {
+	Renderer &renderer = *_engine->_renderer;
+	const Location &loc = _locations[island];
+	renderer.setAngleCamera(loc.Alpha, loc.Beta, 0);
+	const IVec3 position = renderer.worldRotatePoint(IVec3(0, 0, loc.Alt));
+	const IVec2 center(_engine->width() / 2, _engine->height() / 2 + kGlobeCenterY - 240);
+	int nearest = 32000;
+	for (int a = 0; a < 4096; a += 64) {
+		for (int b = 0; b < 4096; b += 64) {
+			renderer.setFollowCamera(0, 0, 0, a, b, 0, zoom);
+			const IVec3 point = renderer.worldRotatePoint(position);
+			if (point.z >= 0) {
+				const IVec3 screen = renderer.projectPoint(point);
+				const int dist = distanceSquared(IVec2(screen.x, screen.y), center);
+				if (dist < nearest) {
+					nearest = dist;
+					alpha = a;
+					beta = b;
+				}
+			}
+		}
+	}
+}
+
+int HolomapV2::drawGlobeMarkers(int planet, int island, int alpha, int beta, int zoom,
+		const BodyData &arrow, const BodyData &smallArrow, const BodyData &hero) {
+	bool active[HOLO_MAX_OBJECTIF]{};
+	for (int i = HOLO_MAX_OBJECTIF; i < HOLO_MAX_ARROW; ++i) {
+		const Location &loc = _locations[i];
+		if ((loc.FlagHolo & kHoloFlagActive) && loc.Island < HOLO_MAX_OBJECTIF) {
+			active[loc.Island] = true;
+		}
+	}
+
+	Renderer &renderer = *_engine->_renderer;
+	Common::Array<HolomapMarker> behind, inFront;
+	const IVec2 center(_engine->width() / 2, _engine->height() / 2 + kGlobeCenterY - 240);
+	int selected = -1;
+	int nearest = 100 * 100;
+	for (int i = 0; i < HOLO_MAX_OBJECTIF; ++i) {
+		const Location &loc = _locations[i];
+		if (loc.Planet != planet || (!active[i] && i != island)) {
 			continue;
 		}
-		const Location &loc = _locations[n];
-		if (loc.Planet != 0) { // only Twinsun for now
-			continue;
+		int altitude = loc.Alt;
+		if (active[i]) {
+			altitude += 64 + (LBAAngles::sinTab[3072] >> 8);
+		}
+		renderer.setAngleCamera(loc.Alpha, loc.Beta, 0);
+		const IVec3 position = renderer.worldRotatePoint(IVec3(0, 0, altitude));
+		const IVec3 anchor = renderer.worldRotatePoint(IVec3(0, 0, loc.Alt));
+		const IVec3 heroPosition = active[i] ? renderer.worldRotatePoint(
+			IVec3(0, 0, altitude + smallArrow.bbox.maxs.y * 8 / 256 + 10)) : position;
+		renderer.setFollowCamera(0, 0, 0, alpha, beta, 0, zoom);
+		const int depth = renderer.worldRotatePoint(position).z;
+		Common::Array<HolomapMarker> &markers = depth > 0 ? inFront : behind;
+		if (active[i]) {
+			markers.push_back({i == island ? &smallArrow : &arrow, position, loc.Alpha, loc.Beta, depth});
+		}
+		if (i == island) {
+			markers.push_back({&hero, heroPosition, loc.Alpha, loc.Beta, renderer.worldRotatePoint(heroPosition).z});
+		}
+		if (depth > 0) {
+			const IVec3 screen = renderer.projectPoint(renderer.worldRotatePoint(anchor));
+			const int dist = distanceSquared(IVec2(screen.x, screen.y), center);
+			if (dist < nearest) {
+				nearest = dist;
+				selected = i;
+			}
+		}
+	}
+
+	renderer.setFollowCamera(0, 0, 0, alpha, beta, 0, zoom);
+	renderer.setLightVector(alpha, beta, 0);
+	drawMarkers(renderer, behind);
+	drawGlobe();
+	drawMarkers(renderer, inFront);
+	return selected;
+}
+
+void HolomapV2::drawLocationName(int index) const {
+	const TextEntry *entry = _engine->_resources->getText(TextBankId::Inventory_Intro_and_Holomap, (TextId)_locations[index].Mess);
+	if (entry) {
+		Text &text = *_engine->_text;
+		text.setFontColor(COLOR_WHITE);
+		const char *label = entry->string.c_str();
+		text.drawText((_engine->width() - text.sizeFont(label)) / 2, _engine->height() / 2 + 195, label, true);
+	}
+}
+
+void HolomapV2::drawReticule(const IVec2 &point, int size) const {
+	const int length = 6;
+	for (int dx = -1; dx <= 1; dx += 2) {
+		for (int dy = -1; dy <= 1; dy += 2) {
+			const int x = point.x + dx * size;
+			const int y = point.y + dy * size;
+			_engine->_interface->drawLine(x, y, x - dx * length, y, 143);
+			_engine->_interface->drawLine(x, y, x, y - dy * length, 143);
+		}
+	}
+}
+
+bool HolomapV2::showIslandMap(int island, const BodyData &arrow, const BodyData &smallArrow, const BodyData &hero) {
+	const char *archive = Resources::HQR_HOLOMAP_FILE;
+	int map = island;
+	if (island == 0 && _engine->_gameState->getChapter() >= 2 && !_engine->_flagRain) {
+		map = 12;
+	} else if (island == 5 && _engine->_gameState->hasGameFlag(79)) {
+		map = 13;
+	}
+	const int index = kHoloFirstMap + 2 * map;
+	Common::ScopedPtr<Common::SeekableReadStream> projection(HQR::makeReadStream(archive, index + 1));
+	constexpr int width = 640;
+	constexpr int height = 480;
+	Graphics::ManagedSurface background(width, height);
+	if (!projection || projection->size() != 36 || HQR::entrySize(archive, index) != width * height ||
+		HQR::getEntry((byte *)background.getPixels(), archive, index) != width * height) {
+		return false;
+	}
+
+	constexpr int cellSize = 32768;
+	const int cellX = projection->readSint32LE();
+	const int cellZ = projection->readSint32LE();
+	const int offsetX = projection->readSint32LE();
+	const int offsetZ = projection->readSint32LE();
+	const int alpha = projection->readSint32LE();
+	const int beta = projection->readSint32LE();
+	const int zoom = projection->readSint32LE();
+	const int lightAlpha = projection->readSint32LE();
+	const int lightBeta = projection->readSint32LE();
+	Graphics::ManagedSurface &screen = _engine->_frontVideoBuffer;
+	const Common::Point origin((screen.w - width) / 2, (screen.h - height) / 2);
+	const Common::Rect image(origin.x, origin.y, origin.x + width, origin.y + height);
+	Renderer &renderer = *_engine->_renderer;
+	renderer.setProjection(screen.w / 2, screen.h / 2, 1024, 700, 700);
+	renderer.setFollowCamera(cellX * cellSize + offsetX, 0, cellZ * cellSize + offsetZ, alpha, beta, 0, zoom);
+	renderer.setLightVector(lightAlpha, lightBeta, 0);
+
+	const int cube = _engine->_scene->_numCube;
+	const int cubeIndex = HOLO_MAX_OBJECTIF + cube;
+	const Location &room = _locations[cubeIndex];
+	const ActorStruct &actor = *_engine->_scene->_sceneHero;
+	IVec3 heroPosition(room.X, room.Y, room.Z);
+	int selected = -1; // Twinsen
+	if (room.FlagHolo & 4) {
+		heroPosition = actor.posObj() + IVec3(_engine->_scene->_currentCubeX * cellSize, 0,
+			_engine->_scene->_currentCubeY * cellSize);
+		int64 nearest = 512 * 10 * (512 * 10);
+		for (int i = HOLO_MAX_OBJECTIF; i < HOLO_MAX_ARROW; ++i) {
+			const Location &loc = _locations[i];
+			if ((loc.FlagHolo & kHoloFlagActive) && (loc.FlagHolo & 4) && loc.Island == island) {
+				const int64 dx = (int64)heroPosition.x - loc.X;
+				const int64 dy = (int64)heroPosition.y - loc.Y;
+				const int64 dz = (int64)heroPosition.z - loc.Z;
+				const int64 distance = dx * dx + dy * dy + dz * dz;
+				if (distance < nearest) {
+					nearest = distance;
+					selected = i;
+				}
+			}
+		}
+	} else if (room.FlagHolo & kHoloFlagActive) {
+		selected = cubeIndex;
+	}
+	const int linked = selected;
+	if (linked >= 0) {
+		const Location &loc = _locations[linked];
+		heroPosition = IVec3(loc.X, loc.Y, loc.Z);
+	}
+	const IVec3 heroScreen = renderer.projectPoint(renderer.worldRotatePoint(heroPosition));
+	IVec2 selectedPoint(heroScreen.x, heroScreen.y);
+
+	BodyData buggy, dyno;
+	buggy.loadFromHQR(archive, kHoloBuggy, false);
+	dyno.loadFromHQR(archive, kHoloDyno, false);
+	buggy.scaleForHolomap(1024, false);
+	dyno.scaleForHolomap(1280, false);
+	struct DynoMarker { int island, x, y, z, beta; };
+	const DynoMarker dynoMarkers[] = {
+		{0, 10784 + 8 * cellSize, 2000, 14640 + 10 * cellSize, 1024},
+		{0, 16114 + 6 * cellSize, 7250, 26473 + 8 * cellSize, 3072},
+		{2, 9234 + 7 * cellSize, 850, 7235 + 8 * cellSize, 3072},
+		{2, 22203 + 10 * cellSize, 4791, 13591 + 11 * cellSize, 431}
+	};
+	_islandMap = true;
+	bool firstFrame = true;
+	for (;;) {
+		FrameMarker frame(_engine, 60);
+		_engine->_input->readKeys();
+		if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
+			return true;
+		}
+		if (_engine->_input->toggleActionIfActive(TwinEActionType::HolomapZoom)) {
+			_islandMap = false;
+			return false;
+		}
+		Input &input = *_engine->_input;
+		const int dx = (int)input.toggleActionIfActive(TwinEActionType::HolomapRight) -
+			(int)input.toggleActionIfActive(TwinEActionType::HolomapLeft);
+		const int dy = (int)input.toggleActionIfActive(TwinEActionType::HolomapDown) -
+			(int)input.toggleActionIfActive(TwinEActionType::HolomapUp);
+
+		screen.fillRect(screen.getBounds(), COLOR_BLACK);
+		screen.blitFrom(background, origin);
+		const int32 animation = LBAAngles::sinTab[ClampAngle(_engine->timerRef * 2)];
+		Common::Array<HolomapMarker> markers;
+		int next = selected;
+		IVec2 nextPoint = selectedPoint;
+		int nearest = 9999 * 9999;
+		for (int i = -1; i < HOLO_MAX_ARROW; i = i < 0 ? HOLO_MAX_OBJECTIF : i + 1) {
+			if (i < 0 && linked >= 0) {
+				continue;
+			}
+			const Location &loc = _locations[i < 0 ? cubeIndex : i];
+			if (i >= 0 && (!(loc.FlagHolo & kHoloFlagActive) || loc.Island != island)) {
+				continue;
+			}
+			const IVec3 anchor = i < 0 ? heroPosition : IVec3(loc.X, loc.Y, loc.Z);
+			const IVec3 projected = renderer.projectPoint(renderer.worldRotatePoint(anchor));
+			const IVec2 point(projected.x, projected.y);
+			if ((dx || dy) && i != selected && (point.x - selectedPoint.x) * dx >= 0 &&
+				(point.y - selectedPoint.y) * dy >= 0) {
+				const int dist = distanceSquared(point, selectedPoint);
+				if (dist < nearest) {
+					nearest = dist;
+					nextPoint = point;
+					next = i;
+				}
+			}
+			IVec3 position = anchor;
+			if (i >= 0) {
+				position.y += 2048 + ((i == selected ? animation : LBAAngles::sinTab[3072]) >> 3);
+				markers.push_back({i == linked ? &smallArrow : &arrow, position, 0, 0, renderer.worldRotatePoint(position).z});
+			}
+			if (i < 0 || i == linked) {
+				if (i == linked) {
+					position.y += 2000;
+				}
+				markers.push_back({&hero, position, 0, actor._beta, renderer.worldRotatePoint(position).z});
+			}
 		}
 
-		_engine->_renderer->setAngleCamera(loc.Alpha, loc.Beta, 0);
-		const IVec3 &m = _engine->_renderer->worldRotatePoint(IVec3(0, 0, HOLO_RAYON_PLANET + loc.Alt));
-		const IVec3 &m1 = _engine->_renderer->worldRotatePoint(IVec3(0, 0, HOLO_RAYON_PLANET + 500));
-
-		_engine->_renderer->setInverseAngleCamera(_holoAlpha, _holoBeta, _holoGamma);
-		_engine->_renderer->setCameraRotation(0, 0, distance((float)_zoomPlanet));
-
-		const IVec3 &destPos = _engine->_renderer->worldRotatePoint(m);
-		const IVec3 &destPos2 = _engine->_renderer->worldRotatePoint(m1);
-
-		if (!frontFace) {
-			if (destPos2.z > destPos.z) continue;
-		} else {
-			if (destPos2.z < destPos.z) continue;
+		const Buggy &vehicle = *_engine->_buggy;
+		const Buggy::S_BUGGY &vehiclePos = vehicle.ListBuggy[0];
+		if (island == 2 && vehicle.NumBuggy && actor._move != ControlMode::kBuggyManual &&
+			vehiclePos.Cube >= 55 && vehiclePos.Cube <= 73) {
+			const int cell = vehiclePos.Cube - 54;
+			const IVec3 pos(vehiclePos.X + (7 + cell / 5) * cellSize, vehiclePos.Y,
+				vehiclePos.Z + (7 + cell % 5) * cellSize);
+			markers.push_back({&buggy, pos, 0, vehiclePos.Beta, renderer.worldRotatePoint(pos).z});
+		}
+		const int dino = _engine->_gameState->hasGameFlag(94) - 1;
+		if (dino >= 0 && dino < (int)ARRAYSIZE(dynoMarkers) && dynoMarkers[dino].island == island) {
+			const DynoMarker &marker = dynoMarkers[dino];
+			const IVec3 pos(marker.x, marker.y, marker.z);
+			markers.push_back({&dyno, pos, 0, marker.beta, renderer.worldRotatePoint(pos).z});
 		}
 
-		sortList[nbobjets].z = destPos.z;
-		sortList[nbobjets].numObj = n;
-		sortList[nbobjets].xw = (int16)m.x;
-		sortList[nbobjets].yw = (int16)m.y;
-		sortList[nbobjets].zw = (int16)m.z;
-		++nbobjets;
+		_engine->_interface->setClip(image);
+		drawMarkers(renderer, markers);
+		_engine->_interface->unsetClip();
+		selected = next;
+		selectedPoint = nextPoint;
+		drawReticule(selectedPoint, 16);
+		drawLocationName(selected < 0 ? island : selected);
+		_engine->copyBlockPhys(screen.getBounds());
+		if (firstFrame) {
+			firstFrame = false;
+			_engine->_screens->fadeToPal(_engine->_screens->_ptrPal);
+		}
+		_engine->timerRef += _engine->timerTick();
 	}
-
-	if (nbobjets == 0) return;
-
-	// sort back to front
-	Common::sort(sortList, sortList + nbobjets,
-		[](const SortEntry &a, const SortEntry &b) { return a.z < b.z; });
-
-	for (int i = 0; i < nbobjets; ++i) {
-		const SortEntry &entry = sortList[i];
-		const Location &loc = _locations[entry.numObj];
-		Common::Rect dummy;
-		_engine->_renderer->affObjetIso(entry.xw, entry.yw, entry.zw,
-			loc.Alpha, loc.Beta, LBAAngles::ANGLE_0,
-			_engine->_resources->_holomapArrowPtr, dummy);
-	}
-}
-
-void HolomapV2::drawReticule() {
-	const int32 cx = _engine->width() / 2;
-	const int32 cy = scale(220);
-	const int32 sz = 16;
-	_engine->_menu->drawRectBorders(cx - sz, cy - sz, cx + sz, cy + sz, 15, 15);
-}
-
-bool HolomapV2::goToArrow() {
-	const int32 dt = _engine->timerRef - _moveTimer;
-	_holoAlpha = boundRuleThree(_holoAlpha, _destAlpha, 75, dt);
-	_holoBeta = boundRuleThree(_holoBeta, _destBeta, 75, dt);
-	return (_holoAlpha == _destAlpha && _holoBeta == _destBeta);
-}
-
-void HolomapV2::initHoloDatas() {
-	Common::SeekableReadStream *surfaceStream = HQR::makeReadStream(
-		TwineResource(Resources::HQR_HOLOMAP_FILE, HQR_TWINSUN_HMT));
-	if (surfaceStream == nullptr) {
-		error("Failed to load holomap surface for LBA2");
-	}
-	computeCoorMapping();
-	computeCoorGlobe(surfaceStream);
-	delete surfaceStream;
 }
 
 void HolomapV2::holoTraj(int32 trajectoryIndex) {
-	// TODO: implement trajectory animation for LBA2
 	warning("HolomapV2::holoTraj(%d) not yet implemented", trajectoryIndex);
 }
 
 void HolomapV2::holoMap() {
-	if (_engine->isLBA2Demo1996()) {
+	const int planet = _engine->_scene->_planet;
+	const int island = _engine->_scene->_island;
+	const int cube = _engine->_scene->_numCube;
+	if (!_locationsLoaded || planet < 0 || planet >= kHoloNumPlanets ||
+		island < 0 || island >= kHoloNumIslands || cube < 0 || cube >= HOLO_MAX_CUBE || !loadGlobe(planet)) {
 		return;
 	}
-	const int32 alphaLightTmp = _engine->_scene->_alphaLight;
-	const int32 betaLightTmp = _engine->_scene->_betaLight;
+
+	const char *archive = Resources::HQR_HOLOMAP_FILE;
+	BodyData arrow;
+	BodyData smallArrow;
+	if (!arrow.loadFromHQR(archive, kHoloArrow, false) || !smallArrow.loadFromHQR(archive, kHoloSmallArrow, false)) {
+		return;
+	}
+	const ActorStruct &actor = *_engine->_scene->_sceneHero;
+	BodyData hero;
+	if (actor._entityDataPtr && actor._body >= 0) {
+		hero = actor._entityDataPtr->getBody(actor._body);
+	}
+	BodyData globeHero = hero, globeArrow = arrow, globeSmallArrow = smallArrow;
+	globeHero.scaleForHolomap(64, true);
+	globeArrow.scaleForHolomap(8, true);
+	globeSmallArrow.scaleForHolomap(8, true);
+	const int heroScale[] = {2048, 2048, 2048, 1024, 2048, 768, 1024, 1024, 1024, 768, 768, 1024};
+	const int arrowScale[] = {256, 256, 256, 128, 256, 96, 128, 128, 128, 96, 96, 128};
+	hero.scaleForHolomap(heroScale[island], false);
+	arrow.scaleForHolomap(arrowScale[island], false);
+	smallArrow.scaleForHolomap(arrowScale[island], false);
 
 	_engine->saveTimer(false);
 	_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
 	_engine->_sound->stopSamples();
 	_engine->_interface->unsetClip();
-	_engine->_screens->clearScreen();
-
-	initHoloDatas();
-
-	const int32 cameraPosX = _engine->width() / 2;
-	const int32 cameraPosY = scale(220);
-	_engine->_renderer->setProjection(cameraPosX, cameraPosY, 128, 1024, 1024);
-
-	// Load globe texture
-	_holomapImagePtr = nullptr;
-	_holomapImageSize = HQR::getAllocEntry(&_holomapImagePtr,
-		TwineResource(Resources::HQR_HOLOMAP_FILE, HQR_TWINSUN_HMG));
-	if (_holomapImageSize == 0) {
-		error("Failed to load holomap image for LBA2");
-	}
-
-	// Initial camera pointing at current location
-	const int numCube = _engine->_scene->_numCube;
-	if (numCube >= 0 && numCube < HOLO_MAX_CUBE) {
-		const Location &loc = _locations[HOLO_MAX_OBJECTIF + numCube];
-		_holoAlpha = loc.Alpha & (LBAAngles::ANGLE_360 - 1);
-		_holoBeta = loc.Beta & (LBAAngles::ANGLE_360 - 1);
-	} else {
-		_holoAlpha = 0;
-		_holoBeta = 0;
-	}
-	_holoGamma = 0;
-	_zoomPlanet = HOLO_ZOOM_INIT_PLANET;
-	_zoomPlanetDest = HOLO_ZOOM_PLANET;
-	_automove = false;
-	_flagRedraw = true;
-	_flagPal = true;
-	_flagHoloEnd = false;
-	_numObjectif = -1;
-	_oldObjectif = -1;
-
 	_engine->_input->enableKeyMap(holomapKeyMapId);
-
-	for (;;) {
-		FrameMarker frame(_engine);
-		_engine->_input->readKeys();
-		if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
-			break;
-		}
-
-		// Navigation
-		if (!_automove) {
-			if (_engine->_input->isActionActive(TwinEActionType::HolomapUp)) {
-				_holoAlpha -= LBAAngles::ANGLE_2;
-				_holoAlpha = ClampAngle(_holoAlpha);
-				_flagRedraw = true;
-			} else if (_engine->_input->isActionActive(TwinEActionType::HolomapDown)) {
-				_holoAlpha += LBAAngles::ANGLE_2;
-				_holoAlpha = ClampAngle(_holoAlpha);
-				_flagRedraw = true;
+	bool exit = _islandMap && showIslandMap(island, arrow, smallArrow, hero);
+	const Common::Rect screen = _engine->_frontVideoBuffer.getBounds();
+	const int zoomDest = planet == 3 ? 12000 : 8000;
+	int alpha = 0;
+	int beta = 0;
+	while (!exit) {
+		Renderer &renderer = *_engine->_renderer;
+		renderer.setProjection(screen.width() / 2, screen.height() / 2 + kGlobeCenterY - 240, 128, 1024, 1024);
+		findIslandAngle(island, kGlobeInitialZoom, alpha, beta);
+		const int start = _engine->timerRef;
+		int selected = -1;
+		int moveStart = -1;
+		int destAlpha = 0;
+		int destBeta = 0;
+		int startAlpha = 0;
+		int startBeta = 0;
+		bool firstFrame = true;
+		IVec2 reticule;
+		int previous = -1;
+		int reticuleStart = start;
+		for (;;) {
+			FrameMarker frame(_engine, 60);
+			Input &input = *_engine->_input;
+			input.readKeys();
+			if (_engine->shouldQuit() || input.toggleAbortAction()) {
+				exit = true;
+				break;
 			}
-			if (_engine->_input->isActionActive(TwinEActionType::HolomapLeft)) {
-				_holoBeta -= LBAAngles::ANGLE_2;
-				_holoBeta = ClampAngle(_holoBeta);
-				_flagRedraw = true;
-			} else if (_engine->_input->isActionActive(TwinEActionType::HolomapRight)) {
-				_holoBeta += LBAAngles::ANGLE_2;
-				_holoBeta = ClampAngle(_holoBeta);
-				_flagRedraw = true;
-			}
-		}
-
-		if (_engine->_input->toggleActionIfActive(TwinEActionType::HolomapPrev)) {
-			// search prev active arrow
-			for (int n = HOLO_MAX_OBJECTIF; n < HOLO_MAX_ARROW; ++n) {
-				if (_locations[n].FlagHolo & HOLO_FLAG_ACTIVE) {
-					_destAlpha = _locations[n].Alpha & (LBAAngles::ANGLE_360 - 1);
-					_destBeta = _locations[n].Beta & (LBAAngles::ANGLE_360 - 1);
-					_moveTimer = _engine->timerRef;
-					_automove = true;
-					_flagRedraw = true;
+			const int now = _engine->timerRef;
+			const int zoom = boundRuleThree(kGlobeInitialZoom, zoomDest, kGlobeZoomMillis, now - start);
+			if (moveStart >= 0) {
+				alpha = boundRuleThree(startAlpha, destAlpha, kGlobeZoomMillis, now - moveStart);
+				beta = boundRuleThree(startBeta, destBeta, kGlobeZoomMillis, now - moveStart);
+				if (now - moveStart >= kGlobeZoomMillis) {
+					exit = showIslandMap(island, arrow, smallArrow, hero);
 					break;
 				}
-			}
-		} else if (_engine->_input->toggleActionIfActive(TwinEActionType::HolomapNext)) {
-			// search next active arrow
-			for (int n = HOLO_MAX_ARROW - 1; n >= HOLO_MAX_OBJECTIF; --n) {
-				if (_locations[n].FlagHolo & HOLO_FLAG_ACTIVE) {
-					_destAlpha = _locations[n].Alpha & (LBAAngles::ANGLE_360 - 1);
-					_destBeta = _locations[n].Beta & (LBAAngles::ANGLE_360 - 1);
-					_moveTimer = _engine->timerRef;
-					_automove = true;
-					_flagRedraw = true;
-					break;
+			} else {
+				const int rotation = 32 * _engine->timerTick() / 16;
+				alpha = ClampAngle(alpha + rotation * (
+					(int)input.isActionActive(TwinEActionType::HolomapDown) - (int)input.isActionActive(TwinEActionType::HolomapUp)));
+				beta = ClampAngle(beta + rotation * (
+					(int)input.isActionActive(TwinEActionType::HolomapLeft) - (int)input.isActionActive(TwinEActionType::HolomapRight)));
+				if (input.toggleActionIfActive(TwinEActionType::HolomapZoom)) {
+					if (selected == -1 || selected == island) {
+						moveStart = now;
+						startAlpha = alpha;
+						startBeta = beta;
+						findIslandAngle(island, zoom, destAlpha, destBeta);
+					} else {
+						_engine->_sound->mixSample(Samples::ItemPopup, 0x1000, 1, 64, 127);
+					}
 				}
 			}
-		}
 
-		if (_automove) {
-			if (goToArrow()) {
-				_automove = false;
+			_engine->_frontVideoBuffer.fillRect(screen, COLOR_BLACK);
+			selected = drawGlobeMarkers(planet, island, alpha, beta, zoom, globeArrow, globeSmallArrow, globeHero);
+			if (selected != previous) {
+				previous = selected;
+				reticuleStart = now;
 			}
-			_flagRedraw = true;
-		}
-
-		// Zoom animation
-		if (_zoomPlanet < _zoomPlanetDest) {
-			_zoomPlanet += 100;
-			if (_zoomPlanet > _zoomPlanetDest) _zoomPlanet = _zoomPlanetDest;
-			_flagRedraw = true;
-		}
-
-		// Render
-		if (_flagRedraw) {
-			_flagRedraw = false;
-			const Common::Rect rect(0, 0, _engine->width() - 1, _engine->height() - 1);
-			_engine->_interface->box(rect, COLOR_BLACK);
-
-			_engine->_renderer->setInverseAngleCamera(_holoAlpha, _holoBeta, _holoGamma);
-			_engine->_renderer->setLightVector(_holoAlpha, _holoBeta, 0);
-
-			// Draw objects behind globe
-			drawListHoloGlobe(false);
-
-			// Draw globe
-			_engine->_renderer->setInverseAngleCamera(_holoAlpha, _holoBeta, _holoGamma);
-			_engine->_renderer->setCameraRotation(0, 0, distance((float)_zoomPlanet));
-			drawHoloMap();
-
-			// Draw objects in front of globe
-			drawListHoloGlobe(true);
-
-			if (_automove) {
-				drawReticule();
+			if (selected >= 0 && zoom == zoomDest) {
+				const Location &loc = _locations[selected];
+				renderer.setAngleCamera(loc.Alpha, loc.Beta, 0);
+				const IVec3 anchor = renderer.worldRotatePoint(IVec3(0, 0, loc.Alt));
+				renderer.setFollowCamera(0, 0, 0, alpha, beta, 0, zoom);
+				const IVec3 point = renderer.projectPoint(renderer.worldRotatePoint(anchor));
+				reticule = IVec2(point.x, point.y);
+				if (now - reticuleStart < 400 || moveStart >= 0 || (now & 255) >= 100) {
+					drawReticule(reticule, boundRuleThree(80, 16, 400, now - reticuleStart));
+				}
 			}
-
-			_engine->copyBlockPhys(rect);
+			drawLocationName(selected < 0 ? island : selected);
+			_engine->copyBlockPhys(screen);
+			if (firstFrame) {
+				firstFrame = false;
+				_engine->_screens->fadeToPal(_engine->_screens->_ptrPal);
+			}
+			_engine->timerRef += _engine->timerTick();
 		}
-
-		// Fade in first time
-		if (_flagPal) {
-			_flagPal = false;
-			_engine->_screens->fadeToPal(_engine->_screens->_palettePcx);
-		}
-
-		_engine->timerRef += _engine->timerTick();
 	}
 
-	_engine->_screens->fadeToBlack(_engine->_screens->_palettePcx);
-	_engine->_scene->_alphaLight = alphaLightTmp;
-	_engine->_scene->_betaLight = betaLightTmp;
+	_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
 	_engine->_gameState->init3DGame();
+	_engine->_redraw->_firstTime = true;
+	_engine->_screens->_flagFade = true;
 	_engine->_input->enableKeyMap(mainKeyMapId);
 	_engine->restoreTimer();
-
-	free(_holomapImagePtr);
-	_holomapImagePtr = nullptr;
+	_globeTexture.clear();
 }
 
 } // namespace TwinE
