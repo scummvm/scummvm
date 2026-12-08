@@ -684,7 +684,10 @@ void Scene::changeCube() {
 		_engine->_gameState->setInventoryState(LBA2_FLAG_MONEY, _island > 3);
 		// LoadContexte applies GRMs using their saved zone flags.
 		restoredLba2Scene = _engine->_gameState->restoreLba2Scene();
-		_engine->_grid->initGrid(_numCube);
+		if (!_engine->_grid->initGrid(_numCube) && isOutsideScene()) {
+			_engine->_sceneLoopState = SceneLoopState::ReturnToMenu;
+			return;
+		}
 	}
 
 	if (!restoredLba2Scene) {

@@ -27,6 +27,7 @@
 #include "common/scummsys.h"
 #include "twine/parser/blocklibrary.h"
 #include "twine/parser/sprite.h"
+#include "twine/scene/exterior.h"
 #include "twine/shared.h"
 
 namespace Graphics {
@@ -179,6 +180,7 @@ private:
 	Common::Array<uint8> _brickUsageTable;
 
 	Lba2BkgHeader _bkgHeader;
+	Exterior _exterior;
 	bool _bkgHeaderLoaded = false;
 	Common::Array<Lba2TabAllCube> _tabAllCube;
 	uint8 _currentMyGrm = 0;
@@ -221,6 +223,7 @@ public:
 	 * search down until either ground is found or lower border of the cube is reached
 	 */
 	const uint8 *getBlockBufferGround(const IVec3 &pos, int32 &ground);
+	const Exterior &exterior() const { return _exterior; }
 
 	/** New grid camera x, y and z coordinates */
 	IVec3 _startCube; // StartXCube, StartYCube, StartZCube
