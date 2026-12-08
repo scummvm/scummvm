@@ -1993,7 +1993,7 @@ bool AniObject::startSliding(int movementId, bool cycled, int stopFrame, bool mi
 	Vector2 slide;
 	slide.x = stepX;
 	slide.y = stepY;
-	return startMovementTimed(mov, 0, stopFrame, mirror, cycled, false, -1, false, &slide);
+	return startMovementTimed(mov, stopFrame, mirror, cycled, false, -1, false, &slide);
 }
 
 void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled) {
@@ -2090,6 +2090,8 @@ bool AniObject::startAnimEx(int movid, int parId, int flag1, int flag2) {
 void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame) {
 	if (_movement && (_flags & 1))
 		stopMovementToPrev(false);
+	_animExFlag = 0;
+	_lastMovementId = movement->_id;
 
 	Statics *start = reverse ? movement->_nextStatic : movement->_prevStatic;
 	Statics *end = reverse ? movement->_prevStatic : movement->_nextStatic;
@@ -2120,8 +2122,8 @@ void AniObject::startMovementWithoutPhases(Movement *movement, bool mirror, bool
 	setTopLeftF(x + (dx * c - dy * sn), y + (dx * sn + dy * c));
 }
 
-// CAniObject::StartMovement (F0D46) from 201509, then CMovement::Start (EFC96)
-bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide) {
+// CAniObject::StartMovement (F0D46), StartSliding (F0E3C) from 201509 after the stop
+bool AniObject::startMovementTimed(Movement *mov, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide) {
 	const int movementId = mov->_id;
 
 	Statics *start = reverse ? mov->_nextStatic : mov->_prevStatic;
@@ -2131,60 +2133,74 @@ bool AniObject::startMovementTimed(Movement *mov, int messageQueueId, int dynPha
 	_flags = (_flags & ~8) | (mirror ? 8 : 0);
 
 	// CVisibleObject::GetSize of the statics, before the first phase is set
-	const Common::Point oldSize = getSize();
+	const Vector2 oldSize = getSizeF();
 
 	_movement = mov;
 
-	// a reverse movement starts one phase before its end statics (CMovement::SetNext)
-	if (reverse) {
-		_movement->_curFrame = (int)_movement->_phases.size() - 2;
-		_movement->updateCurrDynamicPhase();
-	} else {
-		_movement->gotoFirstFrame();
-	}
-
-	// CMovement::Start (EFC96): SetNext sets the first frame (SetCurrent loads it) before the size is
-	// read; a reverse start leaves no phase, so no sound
-	if (!reverse)
-		mov->_curPhase->setCurrent(_id, !g_ngi->_preloadManager->isPreloaded(movementId), silent);
-
-	float x = _x;
-	float y = _y;
+	// CMovement::Slide returns nothing
+	bool started = true;
 	if (slide)
-		_movement->slide(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, slide->x, slide->y);
+		movementSlide(mov, oldSize, dynPhaseIdx, mirror, cycled, *slide);
 	else
-		_movement->start(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, reverse);
-	storeTopLeft(x, y);
+		started = movementStart(mov, oldSize, dynPhaseIdx, mirror, cycled, reverse, silent);
 
 	_flags |= 1;
-	_movement->_cycled = cycled;
-	_movement->_reverse = reverse;
-	_movement->_timerRuns = true;
-
 	_movement->_curPhase->_countdown = _movement->_curPhase->_delay;
 	_movement->_counter = 0;
 
 	_counter = _initialCounter;
-	_targetFrame = dynPhaseIdx;
 
 	debugC(1, kDebugAnimation, "movement start: t %u ani %d copy %d movement %d pos %d,%d topleft %d,%d flags %x mirror %d frame %d", g_system->getMillis(), _id, _copyId, movementId,
 		pivotX(), pivotY(), topLeft().x, topLeft().y, _flags, mirror, _movement->_curFrame);
 
-	Command *newex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);
-
-	newex->_param = _copyId;
-	newex->_excFlags = 2;
-
-	newex->postMessage();
-
-	// CMovement::SetFrame (EF8B8) of the first frame
-	if (!silent)
-		mov->_curPhase->execCmd();
 	// CAniObject::SetCurFrame (F0C76) of the start frame
 	if (startFrame != -1)
 		setCurFrame(startFrame, true, false);
+	if (!started)
+		stopMovement(false);
 
-	return true;
+	return started;
+}
+
+// CMovement::Start (EFC96); SetNext, SetFrame need the object: setNextFrame, setMovementFrame
+bool AniObject::movementStart(Movement *mov, const Vector2 &oldSize, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, bool silent) {
+	mov->_cycled = cycled;
+	mov->_reverse = reverse;
+	mov->_slideX = 0.0f;
+	mov->_slideY = 0.0f;
+	mov->_timerRuns = true;
+	_targetFrame = dynPhaseIdx;
+
+	float x = _x;
+	float y = _y;
+
+	// +88: before the first phase; reverse: the end statics phase, which is the original's size
+	mov->_curFrame = reverse ? (int)mov->_phases.size() - 1 : -1;
+	const bool res = setNextFrame(silent);
+
+	mov->start(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, reverse);
+	storeTopLeft(x, y);
+
+	return res;
+}
+
+// CMovement::Slide (F00B2)
+void AniObject::movementSlide(Movement *mov, const Vector2 &oldSize, int dynPhaseIdx, bool mirror, bool cycled, const Vector2 &slide) {
+	mov->_cycled = cycled;
+	mov->_reverse = false;
+	mov->_slideX = mirror ? -slide.x : slide.x;
+	mov->_slideY = slide.y;
+	mov->_timerRuns = true;
+	_targetFrame = dynPhaseIdx;
+
+	float x = _x;
+	float y = _y;
+
+	mov->_curFrame = -1;
+	setNextFrame(false);
+
+	mov->start(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, false);
+	storeTopLeft(x, y);
 }
 
 bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent) {
@@ -2201,8 +2217,6 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	}
 
 	Movement *mov = getMovement(movementId);
-	if (mov && timedMovement)
-		_lastMovementId = movementId; // CAniObject::StartMovement: +168 = the movement
 	if (mov && timedMovement && !mov->getPhase(1)) {
 		// a movement without PHASE elements holds only its end pose, StartMovement still runs it
 		startMovementWithoutPhases(mov, mirror, reverse, startFrame);
@@ -2220,16 +2234,20 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 		stopMovementToPrev(false); // CAniObject::StartMovement: rewind a running movement first
 	}
 
+	if (timedMovement) {
+		// CAniObject::StartMovement (F0D46): +172 = 0, +168 = the movement
+		_animExFlag = 0;
+		_lastMovementId = movementId;
+
+		return startMovementTimed(mov, dynPhaseIdx, mirror, cycled, reverse, startFrame, silent);
+	}
+
 	if (mov == _movement) {
 		_flags |= 1;
-		if (!timedMovement)
-			_messageQueueId = messageQueueId;
+		_messageQueueId = messageQueueId;
 
 		return true;
 	}
-
-	if (timedMovement)
-		return startMovementTimed(mov, messageQueueId, dynPhaseIdx, mirror, cycled, reverse, startFrame, silent);
 
 	int newx = _x;
 	int newy = _y;
@@ -3241,11 +3259,8 @@ void Movement::setFrame(int frame, float &x, float &y, float scaleX, float scale
 	y = ((oldCenterY + (dx * sn)) + (dy * c)) - halfHeight;
 }
 
-// CMovement::Start (EFC96): the center is kept against the change of size, mirrored x is negated
+// CMovement::Start (EFC96), Slide (F00B2) after SetNext: the center is kept against the size change
 void Movement::start(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, bool reverse) {
-	_slideX = 0.0f;
-	_slideY = 0.0f;
-
 	float stepX;
 	float stepY;
 	if (reverse) {
@@ -3271,13 +3286,6 @@ void Movement::start(float &x, float &y, float oldWidth, float oldHeight, float 
 	const float sn = sinf(rotation);
 	x = ((oldCenterX + (dx * c)) - (dy * sn)) - halfWidth;
 	y = ((oldCenterY + (dx * sn)) + (dy * c)) - halfHeight;
-}
-
-// CMovement::Slide (F00B2): the position of Start (its SetNext writes one that is thrown away)
-void Movement::slide(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, float stepX, float stepY) {
-	start(x, y, oldWidth, oldHeight, scaleX, scaleY, rotation, mirror, false);
-	_slideX = mirror ? -stepX : stepX;
-	_slideY = stepY;
 }
 
 void Movement::gotoFirstFrame() {

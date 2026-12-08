@@ -242,10 +242,8 @@ class Movement : public GameObject {
 	bool gotoPrevFrame(bool mirror = false);
 	/** CMovement::SetFrame (EF8B8): moves the top left x, y by the offset of the frame */
 	void setFrame(int frame, float &x, float &y, float scaleX, float scaleY, float rotation, bool mirror);
-	/** CMovement::Start (EFC96): moves the top left by the previous step (reverse: the next, back) */
+	/** CMovement::Start (EFC96), Slide (F00B2) after SetNext: the top left by the step */
 	void start(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, bool reverse);
-	/** CMovement::Slide (F00B2): Start with the slide vector */
-	void slide(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, float stepX, float stepY);
 	void gotoFirstFrame();
 	void setLast();
 	/** CMovement::Stop (EEE70); width and height: the size of the end statics */
@@ -387,7 +385,11 @@ public:
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1,
 		bool silent = false);
 	void startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame);
-	bool startMovementTimed(Movement *mov, int messageQueueId, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
+	/** CAniObject::StartMovement (F0D46) and StartSliding (F0E3C) from 201509 */
+	bool startMovementTimed(Movement *mov, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
+	/** CMovement::Start (EFC96), Slide (F00B2); SetNext, SetFrame: setNextFrame, setMovementFrame */
+	bool movementStart(Movement *mov, const Vector2 &oldSize, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, bool silent);
+	void movementSlide(Movement *mov, const Vector2 &oldSize, int dynPhaseIdx, bool mirror, bool cycled, const Vector2 &slide);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
 	/** CAniObject::StartSliding (F0E3C), >= 201509: one slide vector for the whole movement */
