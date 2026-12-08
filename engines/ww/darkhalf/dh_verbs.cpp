@@ -1053,11 +1053,11 @@ void GameDarkHalf::r16_handleVerb() {
 		break;
 	case kVerbPull:
 		if (_hotspotTextId == kObjR16SeatCushion)
-			guess_r16_moveCushion(1);
+			r16_moveCushion(true);
 		break;
 	case kVerbUse:
 		if (_hotspotTextId == kObjR16Booth) {
-			guess_r16_useBooth(1);
+			r16_sitInBooth(true);
 		} else if (_hotspotTextId == inventoryHotspotId(kItemCigaretteButts) && _firstObjectId == inventoryHotspotId(kItemCigaretteLighter)) {
 			r16_lightCigaretteButt();
 		} else if (_hotspotTextId == inventoryHotspotId(kItemBlankPieceOfPaper) && _firstObjectId == inventoryHotspotId(kItemPencil)) {
@@ -1119,7 +1119,7 @@ void GameDarkHalf::r16_pickUpQuartersOrLighter(bool isQuarters) {
 	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
 	displayText(1065);
 	if ((_gameFlags6 & 0x200) && (_gameFlags6 & 0x400))
-		guess_r16_moveCushion(0);
+		r16_moveCushion(false);
 	CursorMan.showMouse(true);
 }
 
@@ -1138,16 +1138,6 @@ void GameDarkHalf::r16_lightCigaretteButt() {
 	_vm->drawImageToScreen(kra16Gxl, "smoker0.pcx", 194, 79);
 	delete kra16Gxl;
 	displayText(1089);
-}
-
-// TODO: cush*.pcx
-void GameDarkHalf::guess_r16_moveCushion(int arg) {
-	warning("guess_r16_moveCushion(%d): not implemented yet", arg);
-}
-
-// TODO: sitthad*.pcx
-void GameDarkHalf::guess_r16_useBooth(int arg) {
-	warning("guess_r16_useBooth(%d): not implemented yet", arg);
 }
 
 // Pencil and blank piece of paper, while smoking in the booth: George writes the first message (paper1.pcx)
@@ -3242,7 +3232,7 @@ void GameDarkHalf::r14_r22_r23_handleVerb() {
 			break;
 		case kVerbTalkTo:
 			if (_hotspotTextId == kObjR14OldLady)
-				guess_r14_talkToOldLady();
+				r14_talkToOldLady();
 			break;
 		case kVerbUse:
 			if (_hotspotTextId == kObjR14Car)
@@ -3436,9 +3426,31 @@ void GameDarkHalf::r23_shootStrongbox() {
 	guess_gameOver_Arrested(7);
 }
 
-// TODO
-void GameDarkHalf::guess_r14_talkToOldLady() {
-	warning("guess_r14_talkToOldLady: not implemented yet");
+// The old lady talks once ("You must beware!..."), then she sleeps
+void GameDarkHalf::r14_talkToOldLady() {
+	CursorMan.showMouse(false);
+	beginDialog("misc.txt");
+
+	if (_gameFlags5 & 4) {
+		displayDialog(11, false, 0, false, nullptr, 0);
+	} else {
+		GxlArchive *kra14Gxl = new GxlArchive("kra14");
+		displayDialog(9, false, 0, false, nullptr, 0);
+		for (int i = 0; i < 15; ++i) {
+			_vm->drawImageToScreen(kra14Gxl, "btalk0.pcx", 193, 54);
+			_vm->waitMillis(150);
+			_vm->drawImageToScreen(kra14Gxl, "btalk1.pcx", 193, 54);
+			_vm->waitMillis(150);
+		}
+		delete kra14Gxl;
+		refreshBackground(_roomNumber, _thadX, _thadY, 2, false);
+		_gameFlags5 |= 4;
+	}
+
+	_vm->waitMillis(3000);
+	endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
 }
 
 // TODO
@@ -3942,6 +3954,98 @@ void GameDarkHalf::r20_barberRunsAway() {
 void GameDarkHalf::r20_animateBarberTalking(int duration, const char *sequence) {
 	static const char *const kPictures[2] = { "bartalk0.pcx", "bartalk1.pcx" };
 	playLipSyncAnimation("kra20", kPictures, 2, 105, 56, duration, sequence);
+}
+
+// Lift (or put back) the seat cushion of the booth: the quarters and the lighter are under it
+void GameDarkHalf::r16_moveCushion(bool lift) {
+	static const char *const kCushionPictures[4] = { "cush0.pcx", "cush1.pcx", "cush2.pcx", "cush3.pcx" };
+
+	if (_chapter == 1) {
+		displayText(1072);
+		return;
+	}
+	if (lift && (_gameFlags0 & 0x1000)) {
+		displayText(1069);
+		return;
+	}
+	if (_gameFlags4 & 0x40) {
+		displayText(1188);
+		return;
+	}
+
+	// Thad stands up first
+	if (_gameFlags0 & 0x2000)
+		r16_sitInBooth(false);
+
+	CursorMan.showMouse(false);
+	GxlArchive *kra16Gxl = new GxlArchive("kra16");
+	WWSurface *frameSurface = new WWSurface(76, 52);
+	for (int i = 0; i < 4; ++i) {
+		_vm->waitMillis(100);
+		_vm->drawImageToSurface(kra16Gxl, kCushionPictures[lift ? i : 3 - i], frameSurface, 0, 0);
+		_backgroundSurface->drawSurfaceTransparent(frameSurface, 167, 71);
+		displayBackground();
+	}
+	delete frameSurface;
+	CursorMan.showMouse(true);
+	delete kra16Gxl;
+
+	if (lift) {
+		if (!(_gameFlags6 & 0x200) || !(_gameFlags6 & 0x400))
+			displayText(1149);
+		else
+			displayText(1150);
+		_gameFlags0 |= 0x1000;
+	} else {
+		_gameFlags0 &= ~0x1000;
+	}
+
+	// Original quirk: the quarters and the lighter are also put in the room when the cushion is put back
+	if (!(_gameFlags6 & 0x200))
+		moveObjectToRoom(kObjR16Quarters, 16);
+	if (!(_gameFlags6 & 0x400))
+		moveObjectToRoom(kObjR16Lighter, 16);
+	refreshBackground(_roomNumber, _thadX, _thadY, 4, false);
+}
+
+// Sit down in the booth (sitthad0.pcx to sitthad3.pcx), or stand up
+void GameDarkHalf::r16_sitInBooth(bool sit) {
+	static const char *const kSitPictures[4] = { "sitthad0.pcx", "sitthad1.pcx", "sitthad2.pcx", "sitthad3.pcx" };
+
+	if (_chapter == 1) {
+		displayText(1072);
+		return;
+	}
+	// The cushion is put back first
+	if (sit && (_gameFlags0 & 0x1000))
+		r16_moveCushion(false);
+	if (sit && (_gameFlags0 & 0x2000)) {
+		displayText(1088);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	GxlArchive *kra16Gxl = new GxlArchive("kra16");
+	WWSurface *frameSurface = new WWSurface(77, 52);
+	for (int i = 0; i < 4; ++i) {
+		restoreBackgroundFromWork();
+		_vm->drawImageToSurface(kra16Gxl, kSitPictures[sit ? i : 3 - i], frameSurface, 0, 0);
+		_backgroundSurface->drawSurfaceTransparent(frameSurface, 167, 71);
+		displayBackground();
+		_vm->waitMillis(200);
+	}
+	delete frameSurface;
+	CursorMan.showMouse(true);
+	delete kra16Gxl;
+
+	_isInventoryOpen = false;
+	if (sit) {
+		_gameFlags0 |= 0x2000;
+		displayText(1177);
+	} else {
+		_gameFlags0 &= ~0x2000;
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+	}
 }
 
 } // End of namespace DarkHalf
