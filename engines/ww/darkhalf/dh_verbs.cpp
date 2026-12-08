@@ -1276,33 +1276,33 @@ void GameDarkHalf::r13_handleVerb() {
 			if (_chapter > 2)
 				r13_managerRefusesToTalk();
 			else
-				guess_r13_talkToManager();
+				r13_talkToManager();
 		} else if (_hotspotTextId == kObjR13SalesmanKid) {
 			if (_chapter == 2) {
 				if (_inventoryItems[kItemFilm].locationId == 13)
-					guess_r13_kidDialog(2);
+					r13_kidDialog(2);
 				else
-					guess_r13_kidDialog(3);
+					r13_kidDialog(3);
 			} else if (_chapter >= 3) {
-				guess_r13_kidDialog(4);
+				r13_kidDialog(4);
 			}
 		}
 		break;
 	case kVerbGiveTo:
 		if (_hotspotTextId == kObjR13SalesmanKid) {
 			if (_firstObjectId == inventoryHotspotId(kItemCamera))
-				guess_r13_kidDialog(0);
+				r13_kidDialog(0);
 			else if (_firstObjectId == inventoryHotspotId(kItemFilm))
-				guess_r13_kidDialog(1);
+				r13_kidDialog(1);
 			else if (_firstObjectId == inventoryHotspotId(kItemBook))
-				guess_r13_giveBookToKid();
+				r13_giveBookToKid();
 			else if (_firstObjectId == inventoryHotspotId(kItemMoney))
-				guess_r13_giveMoneyToKid();
+				r13_giveMoneyToKid();
 			else
 				displayText(1075);
 		} else if (_hotspotTextId == kObjR13SalesmanManager) {
 			if (_firstObjectId == inventoryHotspotId(kItemMoney))
-				guess_r13_giveMoneyToManager();
+				r13_giveMoneyToManager();
 			else
 				displayText(1063);
 		}
@@ -1352,29 +1352,210 @@ void GameDarkHalf::r13_pickUpPhotos() {
 	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 }
 
-// TODO
-void GameDarkHalf::guess_r13_talkToManager() {
-	warning("guess_r13_talkToManager: not implemented yet");
+void GameDarkHalf::r13_talkToManager() {
+	static const int16 kChoices[3] = { 15, 16, 17 };
+	static const char *const kSequence = "1a2b4a5b6a8b9a10b11a12b13a15b19a";
+
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+	displayDialog(14, false, 0, false, nullptr, 0);
+	r13_animateSalesmanTalking(24, kSequence, true);
+	displayDialog(kChoices[0], false, 1, false, kChoices, 0);
+	const int choice = selectDialogChoice(kChoices);
+	displayDialog(choice, false, 0, true, nullptr, 1);
+	_vm->waitMillis(2000);
+	displayDialog(choice + 3, true, 0, false, nullptr, 0);
+	r13_animateSalesmanTalking(24, kSequence, true);
+	_vm->waitMillis(2000);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+	displayKeybdn();
+	endDialog();
+	CursorMan.showMouse(true);
 }
 
-// TODO
-void GameDarkHalf::guess_r13_kidDialog(int arg) {
-	warning("guess_r13_kidDialog(%d): not implemented yet", arg);
+// The kid answers: 0: Thad gives him the camera, 1: the film, 2 and 3: talk in chapter 2 (film left at the store or not),
+// 4: talk from chapter 3
+void GameDarkHalf::r13_kidDialog(int situation) {
+	static const char *const kSequence = "1c2d4e5d6c8d9c10d11c12e13c15d19c";
+
+	if (_isInventoryOpen)
+		toggleInventory();
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+
+	int textId = -1;
+	if (situation == 0) {
+		textId = 21;
+	} else if (situation == 1) {
+		textId = 22;
+		_inventoryItems[kItemFilm].locationId = 13;
+	} else if (situation == 2) {
+		textId = 42;
+	} else if (situation == 3) {
+		textId = 43;
+	} else if (situation == 4) {
+		if (_gameFlags2 & 0x1000) {
+			// The pictures are taken
+			textId = (_gameFlags2 & 0x800) ? 78 : 80;
+		} else {
+			if (_kidTalkCount == 0) {
+				textId = 75;
+			} else if (_kidTalkCount == 1) {
+				textId = 76;
+			} else if (_kidTalkCount == 2) {
+				// He recognizes Thad as George Stark
+				textId = 77;
+				_gameFlags2 |= 0x800;
+			} else {
+				textId = 81;
+			}
+			++_kidTalkCount;
+		}
+	}
+	if (textId != -1)
+		displayDialog(textId, false, 0, false, nullptr, 0);
+
+	r13_animateSalesmanTalking(24, kSequence, false);
+	_vm->waitMillis(2000);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
+	endDialog();
 }
 
-// TODO
-void GameDarkHalf::guess_r13_giveBookToKid() {
-	warning("guess_r13_giveBookToKid: not implemented yet");
+// Give the book to the kid, from chapter 3: he gives the pictures for free (or gives the money back if they were paid)
+void GameDarkHalf::r13_giveBookToKid() {
+	static const char *const kGetBookPictures[5] = { "getbook0.pcx", "getbook1.pcx", "getbook2.pcx", "getbook3.pcx", "getbook4.pcx" };
+	static const char *const kGetFilmPictures[5] = { "getfilm0.pcx", "getfilm1.pcx", "getfilm2.pcx", "getfilm3.pcx", "man2std.pcx" };
+
+	if (_chapter < 3) {
+		displayText(1145);
+		return;
+	}
+
+	if (_isInventoryOpen)
+		toggleInventory();
+	GxlArchive *kra13Gxl = new GxlArchive("kra13");
+	CursorMan.showMouse(false);
+	displayCharacterSpriteAction(1, 1);
+	for (int i = 0; i < 5; ++i) {
+		_vm->drawImageToScreen(kra13Gxl, kGetBookPictures[i], 17, 46);
+		_vm->waitMillis(200);
+	}
+
+	beginDialog("misc.txt");
+	if (!(_gameFlags2 & 0x800)) {
+		displayDialog(77, false, 0, false, nullptr, 0);
+		_vm->waitMillis(5000);
+		_gameFlags2 |= 0x800;
+	}
+
+	// He reads the book
+	for (int i = 0; i < 5; ++i) {
+		_vm->drawImageToScreen(kra13Gxl, "getbook5.pcx", 17, 46);
+		_vm->waitMillis(300);
+		_vm->drawImageToScreen(kra13Gxl, "getbook4.pcx", 17, 46);
+		_vm->waitMillis(300);
+	}
+	displayDialog(79, false, 0, false, nullptr, 0);
+	_vm->waitMillis(3000);
+
+	if (!(_gameFlags2 & 0x1000)) {
+		for (int i = 0; i < 5; ++i) {
+			_vm->drawImageToScreen(kra13Gxl, kGetFilmPictures[i], 17, 46);
+			_vm->waitMillis(200);
+		}
+		_vm->drawImageToScreen(kra13Gxl, "photos.pcx", 59, 71);
+		drawRoomImage(kra13Gxl, "photos.pcx", 59, 71);
+		_gameFlags2 |= 0x1000;
+		moveObjectToRoom(kObjR13Photos, 13);
+	} else {
+		// The pictures were already paid: the money is given back
+		_moneyAmount += 6;
+	}
+
+	delete kra13Gxl;
+	_vm->waitMillis(2000);
+	CursorMan.showMouse(true);
+	endDialog();
+	displayKeybdn();
+	// He keeps the book
+	_inventoryItems[kItemBook].locationId = 13;
 }
 
-// TODO
-void GameDarkHalf::guess_r13_giveMoneyToKid() {
-	warning("guess_r13_giveMoneyToKid: not implemented yet");
+// Pay the pictures (six dollars), from chapter 3
+void GameDarkHalf::r13_giveMoneyToKid() {
+	static const char *const kGetFilmPictures[5] = { "getfilm0.pcx", "getfilm1.pcx", "getfilm2.pcx", "getfilm3.pcx", "man2std.pcx" };
+
+	if (_isInventoryOpen)
+		toggleInventory();
+	if (_chapter < 3 || (_gameFlags2 & 0x1000)) {
+		displayText(1114);
+		return;
+	}
+	if (_moneyAmount < 6) {
+		displayText(1112);
+		return;
+	}
+
+	GxlArchive *kra13Gxl = new GxlArchive("kra13");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 5; ++i) {
+		_vm->drawImageToScreen(kra13Gxl, kGetFilmPictures[i], 17, 46);
+		_vm->waitMillis(200);
+	}
+	_vm->drawImageToScreen(kra13Gxl, "photos.pcx", 59, 71);
+	drawRoomImage(kra13Gxl, "photos.pcx", 59, 71);
+
+	beginDialog("misc.txt");
+	displayDialog(89, false, 0, false, nullptr, 0);
+	_vm->waitMillis(2000);
+	endDialog();
+	CursorMan.showMouse(true);
+	delete kra13Gxl;
+	displayKeybdn();
+
+	// Original quirk: unlike r13_giveMoneyToManager, the money item isn't removed when there's no money left
+	_moneyAmount -= 6;
+	_gameFlags2 |= 0x1000;
+	moveObjectToRoom(kObjR13Photos, 13);
 }
 
-// TODO
-void GameDarkHalf::guess_r13_giveMoneyToManager() {
-	warning("guess_r13_giveMoneyToManager: not implemented yet");
+// Buy the new film (six dollars)
+void GameDarkHalf::r13_giveMoneyToManager() {
+	static const char *const kBuyFilmPictures[4] = { "buyfilm1.pcx", "buyfilm2.pcx", "buyfilm1.pcx", "buyfilm3.pcx" };
+
+	if (_isInventoryOpen)
+		toggleInventory();
+	displayText(1065);
+
+	GxlArchive *kra13Gxl = new GxlArchive("kra13");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 4; ++i) {
+		drawRoomImage(kra13Gxl, kBuyFilmPictures[i], 150, 39);
+		displayCharacterSpriteAction(3, 0);
+		_vm->waitMillis(200);
+	}
+	CursorMan.showMouse(true);
+	drawRoomImage(kra13Gxl, "film.pcx", 175, 68);
+	delete kra13Gxl;
+
+	_gameFlags1 |= 0x40;
+	refreshBackground(_roomNumber, _thadX, _thadY, 3, false);
+	_moneyAmount -= 6;
+	if (_moneyAmount == 0)
+		_inventoryItems[kItemMoney].locationId = -2;
+	moveObjectToRoom(kObjR13Film, 13);
+}
+
+// The two salesmen talking: man1std.pcx / man1tlk.pcx ('a', 'b') for the manager at (158,45),
+// man2std.pcx / man2tlk.pcx / man2ges.pcx ('c', 'd', 'e') for the kid at (17,46)
+void GameDarkHalf::r13_animateSalesmanTalking(int duration, const char *sequence, bool isManager) {
+	static const char *const kPictures[5] = { "man1std.pcx", "man1tlk.pcx", "man2std.pcx", "man2tlk.pcx", "man2ges.pcx" };
+	if (isManager)
+		playLipSyncAnimation("kra13", kPictures, 5, 158, 45, duration, sequence);
+	else
+		playLipSyncAnimation("kra13", kPictures, 5, 17, 46, duration, sequence);
 }
 
 void GameDarkHalf::r20_handleVerb() {

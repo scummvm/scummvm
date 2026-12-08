@@ -137,6 +137,7 @@ private:
 	int _chapter = 1;
 	int16 _moneyAmount = 0;			// Thad's money in dollars (kItemMoney)
 	int16 _bartenderQuestionsAsked[3] = {};		// Questions 1 to 3 asked to the bartender
+	int16 _kidTalkCount = 0;					// Times Thad talked to the kid of the photo store, from chapter 3
 	int16 _vaseWaterCount = 0;		// Times water was poured in Miriam's vase (2: the bird whistle comes up)
 	int16 _quarterCount = 0;		// Number of quarters (kItemQuarters)
 	bool _isInDialog = false;
@@ -290,11 +291,12 @@ private:
 	void r13_managerRefusesToTalk();
 	void r13_pickUpFilm();
 	void r13_pickUpPhotos();
-	void guess_r13_talkToManager();
-	void guess_r13_kidDialog(int arg);
-	void guess_r13_giveBookToKid();
-	void guess_r13_giveMoneyToKid();
-	void guess_r13_giveMoneyToManager();
+	void r13_talkToManager();
+	void r13_kidDialog(int situation);
+	void r13_giveBookToKid();
+	void r13_giveMoneyToKid();
+	void r13_giveMoneyToManager();
+	void r13_animateSalesmanTalking(int duration, const char *sequence, bool isManager);
 	void r20_handleVerb();
 	void r20_pickUpRazor();
 	void guess_r20_talkToBarberChapter2();
