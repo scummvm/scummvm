@@ -552,11 +552,18 @@ void FreescapeEngine::flashScreen(int backgroundColor) {
 		return;
 	}
 
-	_currentArea->remapColor(_currentArea->_usualBackgroundColor, backgroundColor);
-	_currentArea->remapColor(_currentArea->_skyColor, backgroundColor);
+	remapBackground(backgroundColor);
 	drawFrame();
 	_currentArea->unremapColor(_currentArea->_usualBackgroundColor);
 	_currentArea->unremapColor(_currentArea->_skyColor);
+}
+
+void FreescapeEngine::remapBackground(int color) {
+	// Amiga and Atari ST remaps hold packed colors, as SPFX writes them, not palette indices
+	if (isAmiga() || isAtariST())
+		color = spfxBasePaletteColor(this, color);
+	_currentArea->remapColor(_currentArea->_usualBackgroundColor, color);
+	_currentArea->remapColor(_currentArea->_skyColor, color);
 }
 
 void FreescapeEngine::takeDamageFromSensor() {
@@ -745,8 +752,7 @@ void FreescapeEngine::drawFrame() {
 				underFireColor = 4;
 		}
 
-		_currentArea->remapColor(_currentArea->_usualBackgroundColor, underFireColor);
-		_currentArea->remapColor(_currentArea->_skyColor, underFireColor);
+		remapBackground(underFireColor);
 	}
 
 	drawBackground();
@@ -816,8 +822,7 @@ void FreescapeEngine::drawFrameStereo(int farClipPlane) {
 				underFireColor = 4;
 		}
 
-		_currentArea->remapColor(_currentArea->_usualBackgroundColor, underFireColor);
-		_currentArea->remapColor(_currentArea->_skyColor, underFireColor);
+		remapBackground(underFireColor);
 	}
 
 	_gfx->setStereoEye(Renderer::kStereoEyeNone);

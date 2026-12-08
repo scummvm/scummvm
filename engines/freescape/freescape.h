@@ -576,6 +576,7 @@ public:
 	// Red/blue anaglyph 3D ("two eyes") effect, toggled with the 3 key.
 	bool _stereoMode;
 	void flashScreen(int backgroundColor);
+	void remapBackground(int color);
 	uint8 _colorNumber;
 	Math::Vector3d _scaleVector;
 	float _fieldOfView;
@@ -708,6 +709,8 @@ enum GameReleaseFlags {
 
 extern FreescapeEngine *g_freescape;
 extern Debugger *g_debugger;
+
+uint32 spfxBasePaletteColor(FreescapeEngine *engine, uint8 index);
 
 } // namespace Freescape
 
