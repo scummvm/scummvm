@@ -630,11 +630,10 @@ void Scene::changeCube() {
 		// _engine->_music->fadeMusicMidi(1);
 	}
 
-	_engine->_grid->initGrid(_newCube);
-
-	// LBA2: load per-island palette from XPL data
 	if (_engine->isLBA2()) {
 		_engine->_screens->choicePalette();
+	} else {
+		_engine->_grid->initGrid(_newCube);
 	}
 
 	if (_flagChgCube == ScenePositionType::kZone) {
@@ -678,12 +677,16 @@ void Scene::changeCube() {
 	_samplePlayed = 2 * 4 * 8;
 	_timerNextAmbiance = 0;
 
+	bool restoredLba2Scene = false;
 	if (_engine->isLBA2()) {
-		_engine->_gameState->restoreLba2Scene();
+		// LoadContexte applies GRMs using their saved zone flags.
+		restoredLba2Scene = _engine->_gameState->restoreLba2Scene();
+		_engine->_grid->initGrid(_numCube);
 	}
 
-	ActorStruct *followedActor = getActor(_numObjFollow);
-	_engine->_grid->centerOnActor(followedActor);
+	if (!restoredLba2Scene) {
+		_engine->_grid->centerOnActor(getActor(_numObjFollow));
+	}
 
 	_engine->_screens->_flagFade = true;
 	_engine->_renderer->setLightVector(_alphaLight, _betaLight, LBAAngles::ANGLE_0);

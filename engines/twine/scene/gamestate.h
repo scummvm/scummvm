@@ -226,7 +226,7 @@ public:
 	void doFoundObj(InventoryItems item);
 
 	void giveUp();
-	void restoreLba2Scene();
+	bool restoreLba2Scene();
 	bool loadGame(Common::SeekableReadStream *file);
 	bool saveGame(Common::WriteStream *file);
 
