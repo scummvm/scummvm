@@ -196,8 +196,7 @@ void GameDarkHalf::handleVerb() {
 	case 4:
 	case 24:
 	case 25:
-		// TODO: r4_r24_r25_handleVerb
-		guess_tempLookAtFallback();
+		r4_r24_r25_handleVerb();
 		break;
 	case 5:
 	case 8:
@@ -2469,6 +2468,288 @@ void GameDarkHalf::guess_r21_talkToHardwareGuy() {
 // TODO: misc.txt 113 ("A guy in a baseball cap named George left this note for you...")
 void GameDarkHalf::guess_r21_hardwareGuyGivesNote() {
 	warning("guess_r21_hardwareGuyGivesNote: not implemented yet");
+}
+
+void GameDarkHalf::r4_r24_r25_handleVerb() {
+	if (_roomNumber == 24) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR24Door) {
+				// The foyer is displayed with the arrival of the elevator
+				displayCharacterSpriteAction(0, 6);
+				_gameFlags2 |= 4;
+				refreshBackground(25, 215, 85, 1, false);
+				_gameFlags2 &= ~4;
+			}
+			break;
+		case kVerbClose:
+			if (_hotspotTextId == kObjR24Door)
+				displayText(1054);
+			break;
+		case kVerbSearch:
+			if (_hotspotTextId == kObjR24Flowerbed)
+				displayText(1051);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 25) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR25Door)
+				refreshBackground(4, 295, 105, 1, true);
+			else if (_hotspotTextId == kObjR25SealedDoor)
+				displayText(1062);
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR25Elevator)
+				displayText(1178);
+			else if (_hotspotTextId == kObjR25SealedDoor && _firstObjectId == inventoryHotspotId(kItemCrowbar))
+				r25_breakSeal();
+			else if (_hotspotTextId == kObjR25Couch)
+				displayText(1173);
+			else
+				displayText(1063);
+			break;
+		case kVerbClose:
+			if (_hotspotTextId == kObjR25Door)
+				displayText(1054);
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR25Paper)
+				r25_pickUpPaper();
+			else if (_hotspotTextId == kObjR25Plant)
+				displayText(1172);
+			break;
+		case kVerbPush:
+			if (_hotspotTextId == kObjR25Button)
+				r25_takeElevator();
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 4) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR04Tissue)
+				r4_pickUpTissue();
+			else if (_hotspotTextId == kObjR04FireplacePoker)
+				r4_pickUpPoker();
+			else if (_hotspotTextId == kObjR04Vase)
+				displayText(1048);
+			else if (_hotspotTextId == kObjR04BirdWhistle)
+				r4_pickUpBirdWhistle();
+			break;
+		case kVerbTalkTo:
+			if (_hotspotTextId == kObjR04George)
+				r4_talkToGeorge();
+			break;
+		case kVerbUse: {
+			const bool isWaterContainer = _firstObjectId == inventoryHotspotId(kItemGlass) || _firstObjectId == inventoryHotspotId(kItemStein)
+				|| _firstObjectId == inventoryHotspotId(kItemGlassOfWater) || _firstObjectId == inventoryHotspotId(kItemSteinOfWater);
+			if (_hotspotTextId == kObjR04Fishtank) {
+				if (isWaterContainer)
+					r4_fillWithWater();
+				else
+					displayText(1063);
+			} else if (_hotspotTextId == kObjR04Vase) {
+				if (isWaterContainer)
+					guess_r4_pourWaterInVase();
+				else
+					displayText(1063);
+			} else if (_hotspotTextId == kObjR04George) {
+				if (_firstObjectId == inventoryHotspotId(kItemCamera))
+					guess_r4_photographGeorge();
+				else if (_firstObjectId == inventoryHotspotId(kItemFireplacePoker))
+					guess_r4_hitGeorgeWithPoker();
+				else
+					displayText(1063);
+			} else {
+				displayText(1063);
+			}
+			break;
+		}
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR04Door) {
+				if (_gameFlags2 & 0x80) {
+					displayText(1109);
+				} else if (_gameFlags2 & 0x40) {
+					refreshBackground(25, 125, 105, 3, false);
+					displayKeybdn();
+				} else {
+					guess_r4_georgeAppears();
+				}
+			}
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		case kVerbSearch:
+			if (_hotspotTextId == kObjR04Vase)
+				displayText((_gameFlags7 & 0x10) ? 1023 : 1179);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// Use the crowbar with the sealed door of Miriam's apartment
+void GameDarkHalf::r25_breakSeal() {
+	displayText(1065);
+	_gameFlags3 |= 0x80;
+	moveObjectToNowhere(kObjR25SealedDoor);
+	moveObjectToRoom(kObjR25Door, 25);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+}
+
+void GameDarkHalf::r25_pickUpPaper() {
+	displayCharacterSpriteAction(0, 2);
+	displayText(1065);
+	_gameFlags7 |= 0x40;
+	_inventoryItems[kItemBlankPieceOfPaper].locationId = -1;
+	moveObjectToNowhere(kObjR25Paper);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+// Push the button: the elevator takes Thad back to the street. The first time, the police seal Miriam's door.
+void GameDarkHalf::r25_takeElevator() {
+	static const char *const kPushButtonPictures[3] = { "pushbtn0.pcx", "pushbtn1.pcx", "pushbtn2.pcx" };
+	static const char *const kEnterElevatorPictures[10] = {
+		"enterel0.pcx", "enterel1.pcx", "enterel2.pcx", "enterel3.pcx", "enterel4.pcx",
+		"enterel5.pcx", "enterel6.pcx", "enterel7.pcx", "enterel8.pcx", "enterel9.pcx"
+	};
+	static const char *const kCloseElevatorPictures[6] = { "openel5.pcx", "openel4.pcx", "openel3.pcx", "openel2.pcx", "openel1.pcx", "openel0.pcx" };
+
+	CursorMan.showMouse(false);
+	playAnimation("kra25", kPushButtonPictures, 3, 207, 32, 150);
+	_vm->waitMillis(2000);
+	playAnimation("kra25", kEnterElevatorPictures, 10, 207, 32, 150);
+	playAnimation("kra25", kCloseElevatorPictures, 6, 207, 32, 150);
+	CursorMan.showMouse(true);
+	_vm->waitMillis(1000);
+
+	if (!(_gameFlags2 & 2)) {
+		moveObjectToNowhere(kObjR25Door);
+		moveObjectToRoom(kObjR25SealedDoor, 25);
+		_gameFlags3 |= 0x40;
+		guess_townMapLocations[3] = 1;
+		guess_townMapLocations[1] = 1;
+		guess_townMapLocations[0] = 1;
+		_gameFlags2 |= 8;
+	}
+
+	refreshBackground(24, 195, 95, 0, false);
+}
+
+void GameDarkHalf::r4_pickUpTissue() {
+	walkTo(195, 115);
+	displayCharacterSpriteAction(0, 2);
+	displayText(1065);
+	_gameFlags7 |= 8;
+	_inventoryItems[kItemWadOfTissue].locationId = -1;
+	moveObjectToNowhere(kObjR04Tissue);
+	refreshBackground(_roomNumber, _thadX, _thadY, 0, false);
+}
+
+void GameDarkHalf::r4_pickUpPoker() {
+	walkTo(55, 125);
+	displayCharacterSpriteAction(0, 2);
+	displayText(1065);
+	_gameFlags7 |= 4;
+	_inventoryItems[kItemFireplacePoker].locationId = -1;
+	moveObjectToNowhere(kObjR04FireplacePoker);
+	refreshBackground(_roomNumber, _thadX, _thadY, 0, false);
+}
+
+void GameDarkHalf::r4_pickUpBirdWhistle() {
+	displayCharacterSpriteAction(0, 8);
+	displayText(1065);
+	_gameFlags7 |= 0x10;
+	_inventoryItems[kItemBirdWhistle].locationId = -1;
+	moveObjectToNowhere(kObjR04BirdWhistle);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+// Use a glass or a stein with the fishtank: fwater0.pcx to fwater4.pcx
+void GameDarkHalf::r4_fillWithWater() {
+	static const char *const kFillPictures[5] = { "fwater0.pcx", "fwater1.pcx", "fwater2.pcx", "fwater3.pcx", "fwater4.pcx" };
+
+	if (_gameFlags2 & 0x10) {
+		displayText(1101);
+		return;
+	}
+	if (_vaseWaterCount >= 2) {
+		displayText(1102);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	if (_isInventoryOpen)
+		guess_toggleInventory();
+	playAnimation("kra04", kFillPictures, 5, 233, 48, 200);
+	CursorMan.showMouse(true);
+	_gameFlags2 |= 0x10;
+
+	// Original quirk: with a glass or a stein which is already full, the animation is played but nothing changes
+	if (_firstObjectId == inventoryHotspotId(kItemGlass)) {
+		_inventoryItems[kItemGlass].locationId = -2;
+		_inventoryItems[kItemGlassOfWater].locationId = -1;
+	} else if (_firstObjectId == inventoryHotspotId(kItemStein)) {
+		_inventoryItems[kItemStein].locationId = -2;
+		_inventoryItems[kItemSteinOfWater].locationId = -1;
+	}
+	refreshBackground(_roomNumber, _thadX, _thadY, 2, false);
+	displayText(1100);
+}
+
+void GameDarkHalf::r4_talkToGeorge() {
+	CursorMan.showMouse(false);
+	guess_beginDialog("misc.txt");
+	guess_displayDialog(72, false, 0, false, nullptr, 1);
+	_vm->waitMillis(2000);
+	if (_gameFlags2 & 0x200) {
+		guess_displayDialog(74, true, 0, false, nullptr, 0);
+	} else {
+		guess_displayDialog(73, true, 0, false, nullptr, 0);
+		_gameFlags2 |= 0x200;
+	}
+	_vm->waitMillis(3000);
+	guess_endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// TODO: vwater0-3.pcx, response 1106; the bird whistle appears after the second time
+void GameDarkHalf::guess_r4_pourWaterInVase() {
+	warning("guess_r4_pourWaterInVase: not implemented yet");
+}
+
+// TODO: camera flash
+void GameDarkHalf::guess_r4_photographGeorge() {
+	warning("guess_r4_photographGeorge: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r4_hitGeorgeWithPoker() {
+	warning("guess_r4_hitGeorgeWithPoker: not implemented yet");
+}
+
+// TODO: george.pcx, laugh.snd, misc.txt 70
+void GameDarkHalf::guess_r4_georgeAppears() {
+	warning("guess_r4_georgeAppears: not implemented yet");
 }
 
 } // End of namespace DarkHalf
