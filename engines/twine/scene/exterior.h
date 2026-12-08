@@ -23,6 +23,7 @@
 #define TWINE_SCENE_EXTERIOR_H
 
 #include "common/array.h"
+#include "twine/shared.h"
 
 namespace TwinE {
 
@@ -35,12 +36,18 @@ class Exterior {
 	Common::Array<uint32> _ground;
 	Common::Array<int16> _heights;
 	Common::Array<byte> _intensity;
+	Common::Array<BoundingBox> _decorBounds;
+
+	const uint32 *groundCell(int32 x, int32 z) const;
+	static bool isSecondTriangle(uint32 first, int32 x, int32 z);
 
 public:
 	bool load(TwinEEngine *engine, int cube);
 
 	// A game code of -1 uses the code of the triangle under the point.
 	int32 altitude(int32 x, int32 z, int gameCode) const;
+	byte terrainCode(int32 x, int32 y, int32 z) const;
+	bool collidesWithDecor(const IVec3 &mins, const IVec3 &maxs) const;
 };
 
 } // namespace TwinE

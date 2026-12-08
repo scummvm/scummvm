@@ -867,13 +867,22 @@ void Scene::checkZoneSce(int32 actorIdx) {
 					if (lba2 && !(zone->infoData.generic.info7 & ZONE_ON)) {
 						break;
 					}
+					if (lba2 && (zone->infoData.generic.info5 & 1)) {
+						const BoundingBox &bounds = actor->_boundingBox;
+						const IVec2 ahead = _engine->_renderer->rotate(bounds.mins.x, bounds.mins.z, actor->_beta + LBAAngles::ANGLE_135);
+						const IVec3 pos(currentX + ahead.x, actor->_posObj.y, currentZ + ahead.y);
+						if (pos.x < 0 || pos.x > SCENE_SIZE_MAX || pos.z < 0 || pos.z > SCENE_SIZE_MAX ||
+						    !_engine->_grid->exterior().collidesWithDecor(pos + bounds.mins, pos + bounds.maxs)) {
+							break;
+						}
+					}
 					_newCube = zone->num;
 					_zoneHeroPos.x = actor->_posObj.x - zone->mins.x + zone->infoData.ChangeScene.x;
 					_zoneHeroPos.y = actor->_posObj.y - zone->mins.y + zone->infoData.ChangeScene.y;
 					_zoneHeroPos.z = actor->_posObj.z - zone->mins.z + zone->infoData.ChangeScene.z;
 					_flagChgCube = ScenePositionType::kZone;
 					if (lba2) {
-						const int32 beta = ClampAngle(-zone->infoData.generic.info3 * LBAAngles::ANGLE_90);
+						const int32 beta = ClampAngle(-(zone->infoData.generic.info3 & 3) * LBAAngles::ANGLE_90);
 						const IVec2 offset = _engine->_renderer->rotate(currentX - zone->mins.x, currentZ - zone->mins.z, beta);
 						_zoneHeroPos.x = zone->infoData.ChangeScene.x + offset.x;
 						_zoneHeroPos.z = zone->infoData.ChangeScene.z + offset.y;

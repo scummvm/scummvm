@@ -29,6 +29,8 @@
 
 namespace TwinE {
 
+constexpr int kExteriorCellSize = 512;
+
 bool Exterior::load(TwinEEngine *engine, int cube) {
 	static const char *const islandArchives[] = {
 		"citadel.ile", "sendell.ile", "desert.ile", "emeraude.ile", "otringal.ile", "celebrat.ile",
@@ -42,6 +44,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_ground.clear();
 	_heights.clear();
 	_intensity.clear();
+	_decorBounds.clear();
 	if (cube == phantomCube) {
 		_ground.resize(triangleCount, water << 12);
 		_heights.resize(vertexCount, 0);
@@ -82,6 +85,40 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	}
 	const uint32 alpha = info->readUint32LE();
 	const int32 beta = info->readSint32LE();
+	const int32 numDecors = info->readSint32LE();
+	if (numDecors < 0 || numDecors > 200) {
+		warning("Invalid decor count %d for exterior cube %d in %s", numDecors, cube, archive);
+		return false;
+	}
+	if (numDecors != 0) {
+		Common::ScopedPtr<Common::SeekableReadStream> decors(HQR::makeReadStream(archive, entry + 1));
+		if (!decors || decors->size() != numDecors * 48) {
+			warning("Invalid decor entry for exterior cube %d in %s", cube, archive);
+			return false;
+		}
+		for (int i = 0; i < numDecors; ++i) {
+			decors->skip(20);
+			const int flag = decors->readSint32LE() >> 16;
+			BoundingBox bounds;
+			bounds.mins.x = decors->readSint32LE();
+			bounds.mins.y = decors->readSint32LE();
+			bounds.mins.z = decors->readSint32LE();
+			bounds.maxs.x = decors->readSint32LE();
+			bounds.maxs.y = decors->readSint32LE();
+			bounds.maxs.z = decors->readSint32LE();
+			if (flag != 0 && ABS(flag) <= 255) {
+				const bool set = engine->_gameState->hasGameFlag(ABS(flag)) != 0;
+				if ((flag > 0) == set) {
+					continue;
+				}
+			}
+			_decorBounds.push_back(bounds);
+		}
+		if (decors->err()) {
+			_decorBounds.clear();
+			return false;
+		}
+	}
 	_ground.resize(triangleCount);
 	_heights.resize(vertexCount);
 	_intensity.resize(vertexCount);
@@ -102,19 +139,49 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	return true;
 }
 
+const uint32 *Exterior::groundCell(int32 x, int32 z) const {
+	if (_ground.empty() || x < 0 || z < 0 || x >= kCells * kExteriorCellSize || z >= kCells * kExteriorCellSize) {
+		return nullptr;
+	}
+	return &_ground[(z / kExteriorCellSize * kCells + x / kExteriorCellSize) * 2];
+}
+
+bool Exterior::isSecondTriangle(uint32 first, int32 x, int32 z) {
+	return (first & (1 << 16)) ? kExteriorCellSize - 1 - x <= z : x >= z;
+}
+
+byte Exterior::terrainCode(int32 x, int32 y, int32 z) const {
+	const uint32 *triangles = groundCell(x, z);
+	if (!triangles || altitude(x, z, 0) < y - 1) {
+		return 0;
+	}
+	return (triangles[isSecondTriangle(triangles[0], x % kExteriorCellSize, z % kExteriorCellSize)] >> 8) & 0xFF;
+}
+
+bool Exterior::collidesWithDecor(const IVec3 &mins, const IVec3 &maxs) const {
+	for (const BoundingBox &bounds : _decorBounds) {
+		if (bounds.mins.x <= maxs.x && bounds.maxs.x >= mins.x &&
+		    bounds.mins.y <= maxs.y && bounds.maxs.y >= mins.y - 1 &&
+		    bounds.mins.z <= maxs.z && bounds.maxs.z >= mins.z) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // The original CalculAltitudeObjet selects one of the two triangles of each square.
 int32 Exterior::altitude(int32 x, int32 z, int gameCode) const {
-	constexpr int cellSize = 512;
-	if (_ground.empty() || x < 0 || z < 0 || x >= kCells * cellSize || z >= kCells * cellSize) {
+	const int cellSize = kExteriorCellSize;
+	const uint32 *triangles = groundCell(x, z);
+	if (!triangles) {
 		return -1;
 	}
 	const int32 tileX = x / cellSize;
 	const int32 tileZ = z / cellSize;
 	x %= cellSize;
 	z %= cellSize;
-	const uint32 *triangles = &_ground[(tileZ * kCells + tileX) * 2];
 	const bool alternateDiagonal = triangles[0] & (1 << 16);
-	const bool second = alternateDiagonal ? cellSize - 1 - x <= z : x >= z;
+	const bool second = isSecondTriangle(triangles[0], x, z);
 	if (gameCode == -1) {
 		gameCode = (triangles[second] >> 12) & 15;
 	}
