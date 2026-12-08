@@ -32,6 +32,8 @@
 
 namespace TwinE {
 
+class BodyData;
+
 class Dart {
 private:
 	TwinEEngine *_engine;
@@ -58,7 +60,10 @@ public:
 
 	Dart(TwinEEngine *engine) : _engine(engine) {}
 
+	const BodyData *model() const;
 	void InitDarts();
+	void throwDart(const IVec3 &position, int alpha, int beta, int speed, uint8 weight);
+	void landDart(const IVec3 &position, int alpha, int beta);
 	int32 GetDart();
 	void TakeAllDarts();
 	void CheckDartCol(ActorStruct *ptrobj);

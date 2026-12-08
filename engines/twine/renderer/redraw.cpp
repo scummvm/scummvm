@@ -40,6 +40,9 @@
 #include "twine/scene/animations.h"
 #include "twine/scene/collision.h"
 #include "twine/scene/extra.h"
+#include "twine/scene/dart.h"
+#include "twine/scene/buggy.h"
+#include "twine/scene/wagon.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
 #include "twine/scene/rain.h"
@@ -361,7 +364,7 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 			drawList[drawListPos].type = DrawListType::DrawExtras;
 			drawListPos++;
 
-			if (_engine->_cfgfile.ShadowMode == 2 && !(extra->sprite & EXTRA_SPECIAL_MASK)) {
+			if (_engine->_cfgfile.ShadowMode == 2 && !(extra->sprite & EXTRA_SPECIAL_MASK) && !(extra->type & ExtraType::DART_PROJECTILE)) {
 				const IVec3 &shadowCoord = _engine->_movements->getShadow(extra->pos);
 
 				drawList[drawListPos].z = zVal - 1;
@@ -423,6 +426,11 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip)
 		const AnimData &animData = _engine->_resources->_animData[actor->_anim];
 		BodyData &bodyData = actor->_entityDataPtr->getBody(actor->_body);
 		_engine->_animations->setInterAnimObjet2(actor->_frame, animData, bodyData, &bodyData._animTimerData);
+		if (_engine->isLBA2() && actor->_move == ControlMode::kBuggyManual) {
+			_engine->_buggy->applyBodyPose(bodyData);
+		} else if (_engine->isLBA2() && actor->_move == ControlMode::kWagon) {
+			_engine->_wagon->applyBodyPose(*actor, bodyData);
+		}
 	}
 
 	const IVec3 &delta = actor->posObj() - _engine->_grid->_worldCube;
@@ -557,9 +565,39 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 	}
 }
 
+void Redraw::drawDart(const IVec3 &position, int alpha, int beta) {
+	const BodyData *body = _engine->_dart->model();
+	if (!body) {
+		return;
+	}
+	const bool outside = _engine->_scene->isOutsideScene();
+	const IVec3 location = outside ? position : position - _engine->_grid->_worldCube;
+	Common::Rect bounds;
+	if (!_engine->_renderer->renderIsoModel(location, alpha, beta, 0, *body, bounds) ||
+		!_engine->_interface->setClip(bounds)) {
+		return;
+	}
+	if (outside) {
+		_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, position,
+			body->bbox.maxs.y, depthMargin(body->bbox));
+	} else {
+		IVec3 pos = position;
+		if (_engine->_grid->worldColBrick(pos) > ShapeType::kSolid) {
+			pos.y += SIZE_BRICK_Y;
+		}
+		_engine->_grid->drawOverBrick3(pos.x / SIZE_BRICK_XZ, pos.y / SIZE_BRICK_Y, pos.z / SIZE_BRICK_XZ,
+			(pos.y + body->bbox.maxs.y) / SIZE_BRICK_Y);
+	}
+	addPhysBox(_engine->_interface->_clip);
+}
+
 void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 	int32 extraIdx = drawCmd.numObj;
 	ExtraListStruct *extra = &_engine->_extra->_extraList[extraIdx];
+	if (extra->type & ExtraType::DART_PROJECTILE) {
+		drawDart(extra->pos, extra->modelAlpha, extra->modelBeta);
+		return;
+	}
 
 	const IVec3 &projPos = _engine->_renderer->projectScenePoint(extra->pos);
 
@@ -758,6 +796,9 @@ void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool b
 			processDrawListActorSprites(drawCmd, bgRedraw);
 		} else if (flags == DrawListType::DrawExtras) {
 			processDrawListExtras(drawCmd);
+		} else if (flags == DrawListType::DrawDart) {
+			const Dart::T_DART &dart = _engine->_dart->ListDart[drawCmd.numObj];
+			drawDart(IVec3(dart.PosX, dart.PosY, dart.PosZ), dart.Alpha, dart.Beta);
 		}
 
 		_engine->_interface->unsetClip();
@@ -985,9 +1026,27 @@ void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
 		}
 	}
 
-	DrawListStruct drawList[2 * (NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES)];
+	DrawListStruct drawList[2 * (NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES) + MAX_DARTS];
 	int32 drawListPos = fillActorDrawingList(drawList, flagflip);
 	drawListPos = fillExtraDrawingList(drawList, drawListPos);
+	if (_engine->isLBA2()) {
+		for (int i = 0; i < MAX_DARTS; ++i) {
+			const Dart::T_DART &dart = _engine->_dart->ListDart[i];
+			if ((dart.Flags & DART_TAKEN) || dart.NumCube != _engine->_scene->_numCube) {
+				continue;
+			}
+			const IVec3 pos(dart.PosX, dart.PosY, dart.PosZ);
+			const IVec3 projected = _engine->_renderer->projectScenePoint(pos);
+			if (projected.x > VIEW_X0 && projected.x < VIEW_X1(_engine) &&
+				projected.y > VIEW_Y0 && projected.y < VIEW_Y1(_engine)) {
+				DrawListStruct &entry = drawList[drawListPos++];
+				entry.z = _engine->_scene->isOutsideScene() ? -projected.z :
+					pos.x - _engine->_grid->_worldCube.x + pos.z - _engine->_grid->_worldCube.z;
+				entry.numObj = i;
+				entry.type = DrawListType::DrawDart;
+			}
+		}
+	}
 
 	_nbPhysBox = 0;
 	sortDrawingList(drawList, drawListPos);

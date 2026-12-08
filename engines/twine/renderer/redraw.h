@@ -101,7 +101,8 @@ private:
 		DrawActorSprites = (4 << TYPE_OBJ_SHIFT), // TYPE_OBJ_SPRITE
 		DrawZoneDec = (5 << TYPE_OBJ_SHIFT),
 		DrawExtras = (6 << TYPE_OBJ_SHIFT), // TYPE_EXTRA
-		DrawPrimitive = (7 << TYPE_OBJ_SHIFT)
+		DrawPrimitive = (7 << TYPE_OBJ_SHIFT),
+		DrawDart = (8 << TYPE_OBJ_SHIFT)
 	};
 
 	Common::Rect _currentRedrawList[300];
@@ -133,6 +134,7 @@ private:
 	void processDrawListActors(const DrawListStruct& drawCmd, bool bgRedraw);
 	void processDrawListActorSprites(const DrawListStruct& drawCmd, bool bgRedraw);
 	void processDrawListExtras(const DrawListStruct& drawCmd);
+	void drawDart(const IVec3 &position, int alpha, int beta);
 
 	int32 fillActorDrawingList(DrawListStruct *drawList, bool bgRedraw);
 	int32 fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos);

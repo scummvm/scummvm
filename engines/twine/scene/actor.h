@@ -247,6 +247,16 @@ public:
 	uint8 SampleVolume = 0; // lba2
 	// SizeSHit contains the number of the brick under the wagon - hack
 	int16 SizeSHit = 0; // lba2 - always square
+	struct WagonMovement {
+		int32 speed = 0;
+		int32 remainder = 0;
+		int32 lastTime = 0;
+		int32 angle = 0;
+		int32 end = 0;
+		int32 frontAxle = 0;
+		int32 rearAxle = 0;
+	} _wagon;
+	int16 _railZone = -1;
 	int32 _anim3dsStartTime = 0; // lba2
 
 	// T_OBJ_3D Obj; // lba2
@@ -295,6 +305,7 @@ private:
 	 */
 	int32 searchBody(BodyType bodyIdx, int32 actorIdx, ActorBoundingBox &actorBoundingBox);
 
+	EntityData _heroEntityBuggy;
 	void loadBehaviourEntity(ActorStruct *actor, EntityData &entityData, int16 &bodyAnimIndex, int32 index);
 
 	void copyInterAnim(const BodyData &src, BodyData &dest);
