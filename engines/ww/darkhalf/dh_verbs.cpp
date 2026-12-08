@@ -226,8 +226,7 @@ void GameDarkHalf::handleVerb() {
 	case 14:
 	case 22:
 	case 23:
-		// TODO: r14_r22_r23_handleVerb
-		guess_tempLookAtFallback();
+		r14_r22_r23_handleVerb();
 		break;
 	case 15:
 	case 27:
@@ -2750,6 +2749,314 @@ void GameDarkHalf::guess_r4_hitGeorgeWithPoker() {
 // TODO: george.pcx, laugh.snd, misc.txt 70
 void GameDarkHalf::guess_r4_georgeAppears() {
 	warning("guess_r4_georgeAppears: not implemented yet");
+}
+
+void GameDarkHalf::r14_r22_r23_handleVerb() {
+	if (_roomNumber == 22) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == kObjR22Door) {
+				// From chapter 3, the door has to be opened first
+				if (_chapter < 3 || (_gameFlags3 & 0x20))
+					refreshBackground(23, 85, 75, 0, true);
+				else
+					displayText(1052);
+			} else if (_hotspotTextId == kObjR22Stairs) {
+				refreshBackground(14, 255, 65, 0, true);
+			}
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR22Canister)
+				r22_pickUpTearGas();
+			break;
+		case kVerbClose:
+			if (_hotspotTextId == kObjR22Door) {
+				if (!(_gameFlags3 & 0x20)) {
+					displayText(1054);
+				} else {
+					_gameFlags3 &= ~0x20;
+					refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+				}
+			}
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR22SealedDoor) {
+				displayText(1062);
+			} else if (_hotspotTextId == kObjR22Door) {
+				if ((_gameFlags3 & 0x20) || _chapter < 3) {
+					displayText(1053);
+				} else {
+					_gameFlags3 |= 0x20;
+					refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+				}
+			}
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR22SealedDoor && _firstObjectId == inventoryHotspotId(kItemCrowbar))
+				r22_breakSeal();
+			else
+				displayText(1063);
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 14) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR14FrontDoor) {
+				// The hallway is displayed with Thad climbing the stairs
+				_gameFlags1 |= 2;
+				refreshBackground(22, 255, 105, 0, false);
+				_gameFlags1 &= ~2;
+			} else if (_hotspotTextId == kObjR14TrashCan) {
+				displayText(1157);
+			} else if (_hotspotTextId == kObjR14WindowMiddle || _hotspotTextId == kObjR14WindowLeft || _hotspotTextId == kObjR14WindowRight) {
+				displayText(1158);
+			}
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR14Paper)
+				r14_pickUpPaper();
+			else if (_hotspotTextId == kObjR14TrashCan || _hotspotTextId == kObjR14Trash)
+				displayText(1157);
+			break;
+		case kVerbPush:
+		case kVerbPull:
+			if (_hotspotTextId == kObjR14OldLady)
+				displayText(1156);
+			break;
+		case kVerbSearch:
+			if (_hotspotTextId == kObjR14Car)
+				displayText(1159);
+			break;
+		case kVerbTalkTo:
+			if (_hotspotTextId == kObjR14OldLady)
+				guess_r14_talkToOldLady();
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR14Car)
+				displayText(1159);
+			else
+				displayText(1063);
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		default:
+			break;
+		}
+	} else if (_roomNumber == 23) {
+		switch (_verbNumber) {
+		case kVerbLook:
+			displayText(_hotspotTextId);
+			break;
+		case kVerbWalkTo:
+			if (_hotspotTextId == kObjR23Door) {
+				refreshBackground(22, 85, 95, 5, false);
+				displayKeybdn();
+			}
+			break;
+		case kVerbPickUp:
+			if (_hotspotTextId == kObjR23Pillow)
+				r23_pickUpPillow();
+			else if (_hotspotTextId == kObjR23Strongbox)
+				displayText(1048);
+			else if (_hotspotTextId == kObjR23Feathers)
+				displayText(1060);
+			else if (_hotspotTextId == kObjR23Money)
+				r23_pickUpMoney();
+			break;
+		case kVerbOpen:
+			if (_hotspotTextId == kObjR23Closet)
+				guess_r23_openCloset();
+			// Original quirk: no 'else', the test below is also done after opening the closet
+			if (_hotspotTextId == kObjR23Strongbox)
+				displayText(1062);
+			break;
+		case kVerbClose:
+			if (_hotspotTextId == kObjR23Closet) {
+				if (!(_gameFlags1 & 8))
+					displayText(1054);
+				else if (_gameFlags1 & 4)
+					displayText(1182);
+				else
+					displayText(1146);
+			}
+			break;
+		case kVerbUse:
+			if (_hotspotTextId == kObjR23Dog && _isSecondObjectMode) {
+				if (_firstObjectId == inventoryHotspotId(kItemTearGas))
+					guess_r23_useTearGasOnDog();
+				else if (_firstObjectId == inventoryHotspotId(kItemPistol))
+					r23_shootDog();
+				else if (_firstObjectId == inventoryHotspotId(kItemFlashlight))
+					displayText(1144);
+				else
+					displayText(1063);
+			} else if (_hotspotTextId == kObjR23Strongbox && _isSecondObjectMode) {
+				if (_firstObjectId == inventoryHotspotId(kItemPistol))
+					r23_shootStrongbox();
+				// Possible original bug: no 'else', so "I don't need to do that" is also displayed after shooting
+				if (_firstObjectId == inventoryHotspotId(kItemKey))
+					displayText(1046);
+				else
+					displayText(1063);
+			} else if (_hotspotTextId == inventoryHotspotId(kItemPistol) && _isSecondObjectMode && _firstObjectId == inventoryHotspotId(kItemPillow)) {
+				guess_r23_usePillowWithPistol();
+			} else if (_hotspotTextId == kObjR23DogUnconscious && _isSecondObjectMode) {
+				displayText(1050);
+			} else if (_hotspotTextId == kObjR23Closet && _firstObjectId == inventoryHotspotId(kItemFlashlight)) {
+				guess_r23_useFlashlightOnCloset();
+			} else if (_firstObjectId == inventoryHotspotId(kItemPistol)) {
+				displayText(1148);
+			} else {
+				displayText(1063);
+			}
+			break;
+		case kVerbSearch:
+			if (_hotspotTextId == kObjR23Closet) {
+				if (!(_gameFlags1 & 8))
+					displayText(1052);
+				else if (!(_gameFlags1 & 4))
+					displayText(1146);
+				else
+					displayText(1049);
+			}
+			break;
+		case kVerbGiveTo:
+			displayText(1063);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+void GameDarkHalf::r22_pickUpTearGas() {
+	walkTo(65, 115);
+	displayCharacterSpriteAction(0, 2);
+	_vm->waitMillis(1000);
+	_gameFlags6 |= 0x1000;
+	_inventoryItems[kItemTearGas].locationId = -1;
+	moveObjectToNowhere(kObjR22Canister);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+	displayText(1065);
+}
+
+// Use the crowbar with the sealed door of Fred's apartment
+void GameDarkHalf::r22_breakSeal() {
+	if (_gameFlags4 & 0x40) {
+		displayText(1188);
+		return;
+	}
+
+	displayText(1065);
+	_gameFlags3 |= 0x10;
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+	moveObjectToNowhere(kObjR22SealedDoor);
+	moveObjectToRoom(kObjR22Door, 22);
+}
+
+void GameDarkHalf::r14_pickUpPaper() {
+	displayCharacterSpriteAction(0, 2);
+	_vm->waitMillis(300);
+	displayText(1065);
+	_gameFlags7 |= 0x20;
+	_inventoryItems[kItemBlankPieceOfPaper].locationId = -1;
+	moveObjectToNowhere(kObjR14Paper);
+	refreshBackground(_roomNumber, _thadX, _thadY, 0, false);
+}
+
+void GameDarkHalf::r23_pickUpPillow() {
+	displayCharacterSpriteAction(0, 2);
+	_vm->waitMillis(1000);
+	_gameFlags6 |= 0x2000;
+	_inventoryItems[kItemPillow].locationId = -1;
+	moveObjectToNowhere(kObjR23Pillow);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+	displayText(1065);
+}
+
+// Six dollars
+void GameDarkHalf::r23_pickUpMoney() {
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	CursorMan.showMouse(false);
+	_vm->drawImageToScreen(kra23Gxl, "nomoney.pcx", 241, 67);
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+
+	moveObjectToNowhere(kObjR23Money);
+	_inventoryItems[kItemMoney].locationId = -1;
+	_gameFlags6 |= 0x4000;
+	_moneyAmount += 6;
+	displayText(1065);
+	_vm->waitMillis(1000);
+	_vm->playSound("squeal.snd", true, 9000);
+	// The car in front of Fred's apartment leaves
+	moveObjectToNowhere(kObjR14Car);
+}
+
+// Use the pistol with the dog: game over
+void GameDarkHalf::r23_shootDog() {
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	CursorMan.showMouse(false);
+	_vm->drawImageToScreen(kra23Gxl, "shootdog.pcx", 228, 65);
+	_vm->playSound("gun.snd", true, 9000);
+	_vm->waitMillis(2000);
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+	guess_gameOver_Arrested(7);
+}
+
+// Use the pistol with the strongbox: game over, unless the pistol is empty
+void GameDarkHalf::r23_shootStrongbox() {
+	if (_gameFlags1 & 0x10) {
+		displayText(1044);
+		return;
+	}
+
+	GxlArchive *kra23Gxl = new GxlArchive("kra23");
+	CursorMan.showMouse(false);
+	_vm->drawImageToScreen(kra23Gxl, "shootbox.pcx", 236, 43);
+	_vm->playSound("gun.snd", true, 9000);
+	_vm->waitMillis(2000);
+	CursorMan.showMouse(true);
+	delete kra23Gxl;
+	guess_gameOver_Arrested(7);
+}
+
+// TODO
+void GameDarkHalf::guess_r14_talkToOldLady() {
+	warning("guess_r14_talkToOldLady: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r23_openCloset() {
+	warning("guess_r23_openCloset: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r23_useTearGasOnDog() {
+	warning("guess_r23_useTearGasOnDog: not implemented yet");
+}
+
+// TODO: kra23, gunm.snd, closlit.pcx, feathers.pcx, money.pcx
+void GameDarkHalf::guess_r23_usePillowWithPistol() {
+	warning("guess_r23_usePillowWithPistol: not implemented yet");
+}
+
+// TODO: closlit.pcx
+void GameDarkHalf::guess_r23_useFlashlightOnCloset() {
+	warning("guess_r23_useFlashlightOnCloset: not implemented yet");
 }
 
 } // End of namespace DarkHalf
