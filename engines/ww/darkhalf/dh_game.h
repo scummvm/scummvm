@@ -279,8 +279,8 @@ private:
 	void r16_pickUpGlass();
 	void r16_pickUpQuartersOrLighter(bool isQuarters);
 	void r16_lightCigaretteButt();
-	void guess_r16_moveCushion(int arg);
-	void guess_r16_useBooth(int arg);
+	void r16_moveCushion(bool lift);
+	void r16_sitInBooth(bool sit);
 	void r16_writeInTrance();
 	void displayBackground();
 	void r5_r8_handleVerb();
@@ -379,7 +379,7 @@ private:
 	void r23_pickUpMoney();
 	void r23_shootDog();
 	void r23_shootStrongbox();
-	void guess_r14_talkToOldLady();
+	void r14_talkToOldLady();
 	void guess_r23_openCloset();
 	void guess_r23_useTearGasOnDog();
 	void guess_r23_usePillowWithPistol();
