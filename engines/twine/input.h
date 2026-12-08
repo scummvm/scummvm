@@ -85,6 +85,7 @@ enum TwinEActionType {
 	HolomapDown,
 	HolomapNext,
 	HolomapPrev,
+	HolomapZoom,
 
 	Max
 };

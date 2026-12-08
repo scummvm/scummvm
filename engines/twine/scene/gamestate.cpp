@@ -29,6 +29,7 @@
 #include "twine/audio/sound.h"
 #include "twine/input.h"
 #include "twine/menu/interface.h"
+#include "twine/holomap.h"
 #include "twine/menu/menu.h"
 #include "twine/menu/menuoptions.h"
 #include "twine/renderer/redraw.h"
@@ -131,6 +132,7 @@ void GameState::initGameStateVars() {
 
 	if (_engine->isLBA2()) {
 		_engine->_buggy->resetBuggy();
+		_engine->_holomap->loadLocations();
 	}
 	_engine->_scene->initSceneVars();
 
