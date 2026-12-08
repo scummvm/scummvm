@@ -37,6 +37,9 @@ namespace TwinE {
 Movements::Movements(TwinEEngine *engine) : _engine(engine) {}
 
 IVec3 Movements::getShadow(const IVec3 &pos) { // GetShadow
+	if (_engine->_scene->isOutsideScene()) {
+		return IVec3(pos.x, _engine->_grid->exterior().altitude(pos.x, pos.z, pos.y >= 0 ? 0 : -1), pos.z);
+	}
 	IVec3 shadowCoord;
 	const uint8 *ptr = _engine->_grid->getBlockBufferGround(pos, shadowCoord.y);
 	shadowCoord.x = pos.x;

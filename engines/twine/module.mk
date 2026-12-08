@@ -32,6 +32,7 @@ MODULE_OBJS := \
 	scene/buggy.o \
 	scene/collision.o \
 	scene/dart.o \
+	scene/exterior.o \
 	scene/extra.o \
 	scene/gamestate.o \
 	scene/grid.o \
