@@ -181,8 +181,16 @@ Notebook::~Notebook() {
 		g_ngi->_notebook = nullptr;
 }
 
-// CNotebookController::OnSceneInit
+// CNotebookController::OnSceneInit (15BCB8)
 void Notebook::onSceneInit() {
+	_picCheck = _scene->findPictureObjectById(kPicCheck, 0);
+	_picStamp = _scene->findPictureObjectById(kPicStamp, 0);
+	_picScratchText = _scene->findPictureObjectById(kPicScratchText, 0);
+	_picScratchAlpha = _scene->findPictureObjectById(kPicScratchAlpha, 0);
+	_picBlocked = _scene->findPictureObjectById(kPicBlocked, 0);
+	_picLine = _scene->findPictureObjectById(kPicLine, 0);
+	_textBonus = _scene->_guiManager->getElement("TEXT_BONUS");
+	_textBonusCount = _scene->_guiManager->getElement("TEXT_BONUS_COUNT");
 }
 
 void Notebook::play(int soundId) {

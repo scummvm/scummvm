@@ -143,6 +143,17 @@ public:
 	int _blinkStep = 0;
 	Common::Array<Common::Rect> _bookmarks; // hit areas of the bookmarks (60, 117 + 45 * i)
 
+	/** +16 ... +36 (OnSceneInit); the renderers still look the pictures up by id */
+	PictureObject *_picCheck = nullptr;
+	PictureObject *_picStamp = nullptr;
+	PictureObject *_picScratchText = nullptr;
+	PictureObject *_picScratchAlpha = nullptr;
+	PictureObject *_picBlocked = nullptr;
+	PictureObject *_picLine = nullptr;
+	/** +176, +180 (OnSceneInit) */
+	GuiElement *_textBonus = nullptr;
+	GuiElement *_textBonusCount = nullptr;
+
 private:
 	/** +12: the next tutorial of the notebook, "UNDEF" when there is none */
 	Common::String _tutorialId = "TUTORIAL_USE_TASK";
