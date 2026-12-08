@@ -29,6 +29,7 @@
 #include "mm/mm2/views/full_map.h"
 #include "mm/mm2/views/game_options.h"
 #include "mm/mm2/views/quit_prompt.h"
+#include "mm/mm2/views/tile_prompt.h"
 #include "mm/mm2/views/search.h"
 #include "mm/mm2/views/locations/tavern.h"
 #include "mm/mm2/views/locations/blacksmith.h"
@@ -68,6 +69,7 @@ struct Dialogs {
 	FullMap _fullMap;
 	GameOptions _gameOptions;
 	QuitPrompt _quitPrompt;
+	TilePrompt _tilePrompt;
 	Intro _intro;
 	MainMenu _mainMenu;
 	AboutBookTwo _aboutBookTwo;

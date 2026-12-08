@@ -38,6 +38,11 @@ uint64 millisToTimerTicks(uint32 millis) {
 	return uint64(millis) * kPitFrequency / (kTimerDivisor * 1000);
 }
 
+uint32 timerWaitEnd(uint32 elapsedMillis, uint16 ticks) {
+	const uint64 deadline = timerTicksToMicros(millisToTimerTicks(elapsedMillis) + ticks);
+	return uint32((deadline + 999) / 1000);
+}
+
 uint16 speakerPitDivisor(uint16 frequency) {
 	return uint16(kPitFrequency / frequency);
 }

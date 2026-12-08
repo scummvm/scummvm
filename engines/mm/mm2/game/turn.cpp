@@ -26,6 +26,14 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+static bool checkTurnInput(byte *resident, uint residentSize, bool &needsInput) {
+	if (!Data::hasActivePartyMember(resident, residentSize, needsInput))
+		return false;
+	if (needsInput)
+		resident[0x39b] = 0;
+	return true;
+}
+
 bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 		PlayEncounterServices &encounters, bool resumeAtInput, bool &needsInput) {
 	if (!resident || residentSize < 0x10000)
@@ -56,24 +64,31 @@ bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 		}
 		if (!processRandomEncounter(resident, residentSize, encounters))
 			return false;
-		while (resident[0x59c8] >= 0x80 && resident[0x42e]) {
-			resident[0x42e] = 0;
-			if (!loop.performPlayLoopAction(kLoopProcessTileEvent))
-				return false;
-		}
-		if (resident[0x434] == 0xfe) {
-			++resident[0x434];
-			if (!loop.performPlayLoopAction(kLoopSearch))
-				return false;
-		}
-		resident[0x395] = 0;
-		WRITE_LE_UINT16(resident + 0x6050, 0);
+		return continueTileEvents(resident, residentSize, loop, needsInput);
 	}
-	if (!Data::hasActivePartyMember(resident, residentSize, needsInput))
+	return checkTurnInput(resident, residentSize, needsInput);
+}
+
+bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loop, bool &needsInput) {
+	if (!resident || residentSize < 0x10000)
 		return false;
-	if (needsInput)
-		resident[0x39b] = 0;
-	return true;
+	while (resident[0x59c8] >= 0x80 && resident[0x42e]) {
+		resident[0x42e] = 0;
+		if (!loop.performPlayLoopAction(kLoopProcessTileEvent))
+			return false;
+		if (loop.isTilePromptPending()) {
+			needsInput = false;
+			return true;
+		}
+	}
+	if (resident[0x434] == 0xfe) {
+		++resident[0x434];
+		if (!loop.performPlayLoopAction(kLoopSearch))
+			return false;
+	}
+	resident[0x395] = 0;
+	WRITE_LE_UINT16(resident + 0x6050, 0);
+	return checkTurnInput(resident, residentSize, needsInput);
 }
 
 bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,

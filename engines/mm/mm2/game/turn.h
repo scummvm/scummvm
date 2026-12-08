@@ -39,10 +39,12 @@ class PlayLoopServices {
 public:
 	virtual ~PlayLoopServices() {}
 	virtual bool performPlayLoopAction(PlayLoopAction action, uint16 argument = 0) = 0;
+	virtual bool isTilePromptPending() const = 0;
 };
 
 bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 			PlayEncounterServices &encounters, bool resumeAtInput, bool &needsInput);
+bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loop, bool &needsInput);
 
 bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,
 			PlayCommandServices &commands, uint16 key);

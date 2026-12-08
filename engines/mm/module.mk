@@ -381,7 +381,8 @@ MODULE_OBJS += \
 	mm2/views/quit_prompt.o \
 	mm2/views/rest.o \
 	mm2/views/search.o \
-	mm2/views/text_entry.o
+	mm2/views/text_entry.o \
+	mm2/views/tile_prompt.o
 endif
 
 ifdef ENABLE_XEEN

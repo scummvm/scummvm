@@ -38,89 +38,130 @@ uint32 getAnimationRandomDraws() {
 	return g_animationRandomDraws;
 }
 
-static bool waitPlayAnimation(byte *resident, uint16 &key, PlayAnimationServices &services) {
-	while (resident[0x50f8]) {
-		--resident[0x50f8];
-		if (!services.waitAnimationTick(key)) return false;
-		if (key) return true;
-	}
-	key = 0;
-	return true;
-}
-
-static bool drawAnimationSequence(byte *resident, byte sequence, uint16 &ax, PlayAnimationServices &services) {
-	uint16 cursor = READ_LE_UINT16(resident + 0x50fd);
-	if (cursor == 0xffff) {
-		if (!sequence) return false;
-		cursor = 0x9e48;
-		for (uint i = 0; i < sequence; ++i) {
-			uint searched = 0;
-			while (resident[cursor++] != 0xff) {
-				if (++searched == 0x10000) return false;
-			}
-		}
-	}
+AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &key, PlayAnimationServices &services) {
+	if (!resident || size < 0x10000)
+		return kAnimationInvalid;
 	for (;;) {
-		const byte frame = resident[cursor++];
-		if (frame == 0xff) {
-			WRITE_LE_UINT16(resident + 0x50fd, 0xffff);
-			ax = 0;
-			return true;
+		switch (_phase) {
+		case kStart:
+			WRITE_LE_UINT16(resident + 0x50f9, resident[0x3ce] == 2 ? 0x10 : 0x40);
+			WRITE_LE_UINT16(resident + 0x50fb, resident[0x3ce] == 2 ? 0x0c : 0x20);
+			if (READ_LE_UINT16(resident + 0x9f7c) == 0xffff) {
+				resident[0x50f8] = 0;
+				WRITE_LE_UINT16(resident + 0x50fd, 0xffff);
+				WRITE_LE_UINT16(resident + 0x9f7c, 0);
+			}
+			if (resident[0x50f8]) {
+				--resident[0x50f8];
+				_phase = kInitialDelay;
+				return kAnimationWait;
+			}
+			_phase = kSelectSequence;
+			break;
+		case kInitialDelay:
+		case kFrameDelay:
+		case kSequenceDelay:
+			if (!key && resident[0x50f8]) {
+				--resident[0x50f8];
+				return kAnimationWait;
+			}
+			if (_phase == kFrameDelay)
+				_phase = key || resident[0x50ff] == 0xff ? kFinishSequence : kDrawFrame;
+			else if (key) {
+				_phase = kStart;
+				return kAnimationDone;
+			} else {
+				_phase = kSelectSequence;
+			}
+			break;
+		case kSelectSequence:
+			_frameCursor = READ_LE_UINT16(resident + 0x50fd);
+			if (_frameCursor == 0xffff) {
+				const uint16 cursor = READ_LE_UINT16(resident + 0x9f7c);
+				byte sequence = resident[uint16(0x9e48 + cursor)];
+				if (sequence == 0xff) {
+					if (resident[0x50ff] != 0xfd) {
+						key = (key & 0xff00) | 0xff;
+						_phase = kStart;
+						return kAnimationDone;
+					}
+					WRITE_LE_UINT16(resident + 0x9f7c, 0);
+					sequence = resident[0x9e48];
+				}
+				key = (key & 0xff00) | sequence;
+				if (sequence & 0x80) {
+					++g_animationRandomDraws;
+					if (!residentRandomRange(resident, 1, sequence & 0x7f, key))
+						return kAnimationInvalid;
+				}
+				if (!byte(key))
+					return kAnimationInvalid;
+				_frameCursor = 0x9e48;
+				for (uint i = 0; i < byte(key); ++i) {
+					uint searched = 0;
+					while (resident[_frameCursor++] != 0xff)
+						if (++searched == 0x10000)
+							return kAnimationInvalid;
+				}
+			}
+			_phase = kDrawFrame;
+			break;
+		case kDrawFrame: {
+			const byte frame = resident[_frameCursor++];
+			key = 0;
+			if (frame == 0xff) {
+				WRITE_LE_UINT16(resident + 0x50fd, 0xffff);
+				_phase = kFinishSequence;
+				break;
+			}
+			const uint16 selected = int8(frame) >= int8(resident[0x9f76]) ? 0 : frame;
+			if (!services.drawAnimationFrame(selected, READ_LE_UINT16(resident + 0x50f9),
+					READ_LE_UINT16(resident + 0x50fb)))
+				return kAnimationInvalid;
+			resident[0x50f8] = resident[_frameCursor++];
+			_phase = kFrameDelay;
+			if (resident[0x50f8]) {
+				--resident[0x50f8];
+				return kAnimationWait;
+			}
+			break;
 		}
-		const uint16 selected = int8(frame) >= int8(resident[0x9f76]) ? 0 : frame;
-		if (!services.drawAnimationFrame(selected, READ_LE_UINT16(resident + 0x50f9), READ_LE_UINT16(resident + 0x50fb)))
-			return false;
-		resident[0x50f8] = resident[cursor++];
-		if (!waitPlayAnimation(resident, ax, services)) return false;
-		if (resident[0x50ff] == 0xff || ax) return true;
+		case kFinishSequence: {
+			if (resident[0x50ff] != 0xfd) {
+				_phase = kStart;
+				return kAnimationDone;
+			}
+			const uint16 cursor = READ_LE_UINT16(resident + 0x9f7c) + 1;
+			const byte delay = resident[uint16(0x9e48 + cursor)];
+			WRITE_LE_UINT16(resident + 0x9f7c, uint16(cursor + 1));
+			if (key) {
+				_phase = kStart;
+				return kAnimationDone;
+			}
+			resident[0x50f8] = delay;
+			_phase = kSequenceDelay;
+			if (resident[0x50f8]) {
+				--resident[0x50f8];
+				return kAnimationWait;
+			}
+			break;
+		}
+		}
 	}
 }
 
-bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &ax, PlayAnimationServices &services) {
+bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &key, PlayAnimationServices &services) {
 	struct AnimationDepth {
 		AnimationDepth() { ++g_animationDepth; }
 		~AnimationDepth() { --g_animationDepth; }
-	} animationDepth;
-	if (!resident || residentSize < 0x10000) return false;
-	WRITE_LE_UINT16(resident + 0x50f9, resident[0x3ce] == 2 ? 0x10 : 0x40);
-	WRITE_LE_UINT16(resident + 0x50fb, resident[0x3ce] == 2 ? 0x0c : 0x20);
-	if (READ_LE_UINT16(resident + 0x9f7c) == 0xffff) {
-		resident[0x50f8] = 0;
-		WRITE_LE_UINT16(resident + 0x50fd, 0xffff);
-		WRITE_LE_UINT16(resident + 0x9f7c, 0);
-	}
-	if (resident[0x50f8]) {
-		if (!waitPlayAnimation(resident, ax, services)) return false;
-		if (ax) return true;
-	}
+	} depth;
+	AnimationPlayback playback;
 	for (;;) {
-		if (READ_LE_UINT16(resident + 0x50fd) == 0xffff) {
-			uint16 cursor = READ_LE_UINT16(resident + 0x9f7c);
-			byte sequence = resident[uint16(0x9e48 + cursor)];
-			if (sequence == 0xff) {
-				if (resident[0x50ff] != 0xfd) {
-					ax = (ax & 0xff00) | 0xff;
-					return true;
-				}
-				WRITE_LE_UINT16(resident + 0x9f7c, 0);
-				sequence = resident[0x9e48];
-			}
-			ax = (ax & 0xff00) | sequence;
-			if (sequence & 0x80) {
-				++g_animationRandomDraws;
-				if (!residentRandomRange(resident, 1, sequence & 0x7f, ax)) return false;
-			}
-		}
-		if (!drawAnimationSequence(resident, byte(ax), ax, services)) return false;
-		if (resident[0x50ff] != 0xfd) return true;
-		uint16 cursor = READ_LE_UINT16(resident + 0x9f7c);
-		++cursor;
-		const byte delay = resident[uint16(0x9e48 + cursor)];
-		WRITE_LE_UINT16(resident + 0x9f7c, uint16(cursor + 1));
-		if (ax) return true;
-		resident[0x50f8] = delay;
-		if (!waitPlayAnimation(resident, ax, services)) return false;
-		if (ax) return true;
+		const AnimationResult result = playback.advance(resident, residentSize, key, services);
+		if (result != kAnimationWait)
+			return result == kAnimationDone;
+		if (!services.waitAnimationTick(key))
+			return false;
 	}
 }
 

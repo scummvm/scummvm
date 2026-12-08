@@ -47,6 +47,7 @@ public:
 	std::function<void()> drawOutdoorPanel;
 	explicit RuntimeServices(MM2Engine &owner);
 	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
+	bool isTilePromptPending() const override;
 	bool performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) override;
 	bool startEncounter() override;
 	bool showLostMessageAndWait() override;

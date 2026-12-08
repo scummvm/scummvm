@@ -36,13 +36,27 @@ enum ScriptStepResult {
 	kScriptStepEnd,
 	kScriptStepStopped,
 	kScriptStepUnsupported,
-	kScriptStepInvalid
+	kScriptStepInvalid,
+	kScriptStepWaiting
 };
 
 enum PromptInputMode {
 	kPromptIndoorAnimation,
 	kPromptOutdoorPoll,
 	kPromptAnimationStep
+};
+
+struct ScriptPrompt {
+	PromptInputMode mode = kPromptIndoorAnimation;
+	bool yesNo = false;
+};
+
+struct TileEventState {
+	enum Phase { kStart, kMapPrompt, kLibraryPrompt };
+	Phase phase = kStart;
+	byte entryTile = 0;
+	byte matchingTiles = 0;
+	ScriptPrompt prompt;
 };
 
 class EventScriptServices : public SoundEffectServices, public MapTransitionServices {
@@ -73,12 +87,16 @@ bool skipEventScriptCommands(const byte *script, uint size, uint &cursor, byte c
 
 ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte *script,
 	uint size, uint &cursor, byte *resident = nullptr, uint residentSize = 0,
-	EventScriptServices *services = nullptr);
+	EventScriptServices *services = nullptr, ScriptPrompt *pending = nullptr);
 
 ScriptStepResult runEventScript(CharacterScriptState &state, const byte *script, uint size,
-	byte skipCount, byte *resident, uint residentSize, EventScriptServices &services);
+	byte skipCount, byte *resident, uint residentSize, EventScriptServices &services,
+	ScriptPrompt *pending = nullptr);
 
 ScriptStepResult processTileEvent(CharacterScriptState &state, const byte *events, uint size,
+	byte *resident, uint residentSize, EventScriptServices &services, TileEventState *progress = nullptr);
+
+ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 uint16 getEventStateOffset(byte index, byte &dirtyFlags);

@@ -61,6 +61,7 @@ class Encounter;
 class Search;
 class PlayInput;
 class CommandDialog;
+class TilePrompt;
 class Play;
 class MapView;
 class PlayPanels;
@@ -77,6 +78,7 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::Search;
 	friend class Views::PlayInput;
 	friend class Views::CommandDialog;
+	friend class Views::TilePrompt;
 	friend class Views::Play;
 	friend class RuntimeServices;
 	friend class ScriptServices;

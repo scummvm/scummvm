@@ -132,7 +132,7 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	{
 		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d mode=%02x", _residentSeed,
 			_playState.resident.size() > 0x4a15 ? READ_LE_UINT16(&_playState.resident[0x4a14]) : 0,
-			Gfx::getAnimationRandomDraws(), Gfx::isAnimationActive() ? 1 : 0,
+			Gfx::getAnimationRandomDraws(), (Gfx::isAnimationActive() || (_views && _views->_tilePrompt.isAnimating())) ? 1 : 0,
 			_playState.resident.size() > 0x3ce ? _playState.resident[0x3ce] : 0);
 		if (!_seedResyncLoaded) {
 			_seedResyncLoaded = true;
@@ -178,9 +178,7 @@ uint64 MM2Engine::timerTicks() const {
 }
 
 uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
-	const uint64 currentTick = timerTicks();
-	const uint64 deadline = timerTicksToMicros(currentTick + ticks);
-	return _timerOrigin + uint32((deadline + 999) / 1000);
+	return _timerOrigin + timerWaitEnd(g_system->getMillis() - _timerOrigin, ticks);
 }
 
 void MM2Engine::noteKeyConsumed(const Common::KeyState &key) {

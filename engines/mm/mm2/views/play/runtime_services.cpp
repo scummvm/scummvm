@@ -22,6 +22,7 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/dialogs.h"
 
 namespace MM {
 namespace MM2 {
@@ -30,6 +31,10 @@ RuntimeServices::RuntimeServices(MM2Engine &owner) : engine(owner) {}
 
 bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
 	return engine.processPlayLoopAction(action, argument);
+}
+
+bool RuntimeServices::isTilePromptPending() const {
+	return engine._views->_tilePrompt.isWaiting();
 }
 
 bool RuntimeServices::performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) {

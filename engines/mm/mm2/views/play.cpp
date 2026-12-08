@@ -92,12 +92,18 @@ bool Play::advance() {
 		}
 		bool noInputTurn = false;
 		if (_phase != kFinishTurn) {
-			const bool firstPoll = _phase == kBeginTurn;
+			const bool firstPoll = _phase == kBeginTurn || _phase == kAfterTileEvent;
 			if (firstPoll) {
 				bool needsInput;
-				if (!Game::beginPlayTurn(resident.data(), resident.size(),
-						services, services, resume, needsInput))
+				const bool ok = _phase == kAfterTileEvent ?
+					Game::continueTileEvents(resident.data(), resident.size(), services, needsInput) :
+					Game::beginPlayTurn(resident.data(), resident.size(), services, services, resume, needsInput);
+				if (!ok)
 					return false;
+				if (services.isTilePromptPending()) {
+					_phase = kAfterTileEvent;
+					return true;
+				}
 				if (needsInput)
 					_phase = kWaitForKey;
 			}

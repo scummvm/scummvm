@@ -237,31 +237,7 @@ bool MM2Engine::processPlayLoopAction(Game::PlayLoopAction action, uint16 argume
 			_renderMode == Common::kRenderCGA ? 3 : 15, false);
 		g_engine->updateScreen();
 		return true;
-	case Game::kLoopProcessTileEvent: {
-		const byte *events;
-		uint size;
-		if (!_playEventBlocks.getPlayEventBlock(events, size)) {
-			services.missing = "play event block";
-			return false;
-		}
-		uint16 slots[8];
-		for (uint i = 0; i < ARRAYSIZE(slots); ++i)
-			slots[i] = READ_LE_UINT16(&_playState.resident[0x416 + i * 2]);
-		Maps::CharacterScriptState state = {};
-		state.roster = _playState.resident.data() + 0x7e20;
-		state.rosterSize = 0x1860;
-		state.partySlots = slots;
-		state.partySlotCount = ARRAYSIZE(slots);
-		state.partyCount = READ_LE_UINT16(&_playState.resident[0x426]);
-		scriptServices.missing = nullptr;
-		const Maps::ScriptStepResult status = Maps::processTileEvent(state, events, size,
-			_playState.resident.data(), _playState.resident.size(), scriptServices);
-		if (status != Maps::kScriptStepContinue) {
-			services.missing = scriptServices.missing ? scriptServices.missing : "tile-event opcode or service";
-			return false;
-		}
-		return true;
-	}
+	case Game::kLoopProcessTileEvent: return _views->_tilePrompt.startTileEvent();
 	case Game::kLoopDirtyRegions:
 		return Views::handleDirtyRegions(_playState.resident.data(),
 			_playState.resident.size(), scriptServices);

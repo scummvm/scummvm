@@ -32,7 +32,7 @@ namespace MM2 {
 namespace Views {
 
 class Play : public PlayInput {
-	enum Phase { kStartSession, kBeginTurn, kWaitForKey, kFinishTurn };
+	enum Phase { kStartSession, kBeginTurn, kAfterTileEvent, kWaitForKey, kFinishTurn };
 	Phase _phase = kStartSession;
 	Common::Queue<Common::Event> _input;
 	bool _stepping = false;
