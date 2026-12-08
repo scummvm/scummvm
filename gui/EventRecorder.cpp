@@ -85,6 +85,7 @@ EventRecorder::EventRecorder() {
 	_realMixerManager = nullptr;
 	_controlPanel = nullptr;
 	_lastMillis = 0;
+	_lastMixerTime = 0;
 	_lastScreenshotTime = 0;
 	_screenshotPeriod = 0;
 	_playbackFile = nullptr;
@@ -211,8 +212,8 @@ void EventRecorder::processMillis(uint32 &millis, bool skipRecord) {
 	Common::RecorderEvent timerEvent;
 	switch (_recordMode) {
 	case kRecorderRecord:
-		updateSubsystems();
 		updateFakeTimer(millis);
+		updateSubsystems();
 		// Engines that quantize absolute time need the same clock origin during
 		// recording and playback, not just the same elapsed intervals.
 		millis = _fakeTimer;
@@ -458,6 +459,7 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 	_fakeMixerManager->init();
 	_fakeMixerManager->suspendAudio();
 	_fakeTimer = 0;
+	_lastMixerTime = 0;
 	_playbackQuitPosted = false;
 	_playbackQuitPending = false;
 	_lastMillis = g_system->getMillis();
@@ -656,9 +658,16 @@ void EventRecorder::updateSubsystems() {
 	if (_recordMode == kPassthrough) {
 		return;
 	}
+	// The fake mixer follows the recorded time: a sound ends at the same time
+	// in every run, however often the engine asks for its state.
+	const int32 elapsed = (int32)(_fakeTimer - _lastMixerTime);
+	if (elapsed <= 0) {
+		return;
+	}
+	_lastMixerTime = _fakeTimer;
 	RecordMode oldRecordMode = _recordMode;
 	_recordMode = kPassthrough;
-	_fakeMixerManager->update();
+	_fakeMixerManager->advance(elapsed);
 	_recordMode = oldRecordMode;
 }
 

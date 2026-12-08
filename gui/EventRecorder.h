@@ -260,6 +260,7 @@ private:
 	bool allowMapping() const override { return false; }
 
 	volatile uint32 _lastMillis;
+	uint32 _lastMixerTime;
 	uint32 _lastScreenshotTime;
 	uint32 _screenshotPeriod;
 	Common::PlaybackFile *_playbackFile;
