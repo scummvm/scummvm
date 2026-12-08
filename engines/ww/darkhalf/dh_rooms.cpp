@@ -699,27 +699,101 @@ void GameDarkHalf::walkEnd(int direction) {
 	displayCharacterSpriteAction(direction, 0);
 }
 
-// TODO: the original scrolls from the cemetery to the shed, then calls refreshBackground
+// The cemetery (room 6) and the shed (room 7) form a panorama: room 7 starts at x = 237.
+// The original panorama is 556 pixels wide, one column short (237 + 320 = 557): its last frame shows one column read
+// past the end of each line. Here it's 557 pixels wide.
+// The original creates the panorama virtual just after destroying _workVirtual, and doesn't load the current room in it:
+// it probably relies on getting the same memory, which still holds the current room. Here the current room is
+// copied explicitly from the work surface.
 void GameDarkHalf::r6_scrollToRoom7() {
+	WWSurface *panorama = new WWSurface(557, 132);
+	panorama->drawSurface(_workSurface, 0, 0);
+
+	CursorMan.showMouse(false);
+	GxlArchive *kra07Gxl = new GxlArchive("kra07");
+	_vm->drawImageToSurface(kra07Gxl, "backg.pcx", panorama, 237, 0);
+	if (_gameFlags0 & 4)
+		_vm->drawImageToSurface(kra07Gxl, "door.pcx", panorama, 518, 65);
+	if (!(_gameFlags0 & 0x10)) {
+		_vm->drawImageToSurface(kra07Gxl, "lock.pcx", panorama, 543, 96);
+		_vm->drawImageToSurface(kra07Gxl, "dkneel0.pcx", panorama, 405, 95);
+	}
+	delete kra07Gxl;
+
+	scrollPanorama(panorama, 0, 237);
+	delete panorama;
+
 	refreshBackground(7, 65, _thadY, 5, false);
+	CursorMan.showMouse(true);
 }
 
-// TODO: the original scrolls from the shed to the cemetery, then calls refreshBackground
 void GameDarkHalf::r7_scrollToRoom6() {
+	// TODO: freeAnimationVirtuals(2), when the animation of the digger is implemented
+	WWSurface *panorama = new WWSurface(557, 132);
+	panorama->drawSurface(_workSurface, 237, 0);
+
+	CursorMan.showMouse(false);
+	GxlArchive *kra06Gxl = new GxlArchive("kra06");
+	_vm->drawImageToSurface(kra06Gxl, "backg.pcx", panorama, 0, 0);
+	delete kra06Gxl;
+
+	scrollPanorama(panorama, 237, 0);
+	delete panorama;
+
 	refreshBackground(6, 245, _thadY, 1, false);
+	CursorMan.showMouse(true);
 }
 
-// TODO: the original scrolls the street to the right, then calls refreshBackground
+// The two parts of the town (rooms 10/11 by day, 17/18 by night) form a panorama: the right part starts at x = 147.
+// As for the cemetery, the original panorama is one column short (466 pixels instead of 467).
 void GameDarkHalf::r10_r17_scrollToRoom11_18() {
+	WWSurface *panorama = new WWSurface(467, 132);
+	panorama->drawSurface(_workSurface, 0, 0);
+
+	CursorMan.showMouse(false);
+	GxlArchive *rightGxl = new GxlArchive((_gameFlags0 & 0x20) ? "kra11" : "kra18");
+	_vm->drawImageToSurface(rightGxl, "backg.pcx", panorama, 147, 0);
+	// Homer's truck, in chapter 1 (always by night, so from kra18)
+	if (_chapter == 1)
+		_vm->drawImageToSurfaceIntern(rightGxl, "truck.pcx", panorama, 401, 73, true);
+	delete rightGxl;
+
+	scrollPanorama(panorama, 0, 147);
+	delete panorama;
+
 	refreshBackground((_gameFlags0 & 0x20) ? 11 : 18, 175, _thadY, 5, false);
+	CursorMan.showMouse(true);
 }
 
-// TODO: the original scrolls the street to the left, then calls refreshBackground
 void GameDarkHalf::r11_r18_scrollToRoom10_17() {
+	WWSurface *panorama = new WWSurface(467, 132);
+	panorama->drawSurface(_workSurface, 147, 0);
+
+	CursorMan.showMouse(false);
+	GxlArchive *leftGxl = new GxlArchive((_gameFlags0 & 0x20) ? "kra10" : "kra17");
+	_vm->drawImageToSurface(leftGxl, "backg.pcx", panorama, 0, 0);
+	delete leftGxl;
+
+	scrollPanorama(panorama, 147, 0);
+	delete panorama;
+
 	refreshBackground((_gameFlags0 & 0x20) ? 10 : 17, 155, _thadY, 1, false);
+	CursorMan.showMouse(true);
 }
 
-// TODO: the original shows Thad going away on the road, waits 3 seconds, then calls refreshBackground
+// Displays the panorama from fromX to toX, one pixel at a time
+void GameDarkHalf::scrollPanorama(WWSurface *panorama, int fromX, int toX) {
+	const int step = (toX > fromX) ? 1 : -1;
+	for (int x = fromX; ; x += step) {
+		const Graphics::Surface part = panorama->getSubArea(Common::Rect(x, 0, x + 320, 132));
+		_vm->_screen->drawSurface(&part, 0, 0);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(5);	// CHECKME: delay
+		if (x == toX)
+			break;
+	}
+}
+
 void GameDarkHalf::r9_travelToTown() {
 	displayCharacterSpriteAction(3, 0);
 
@@ -763,10 +837,29 @@ void GameDarkHalf::r9_travelToTown() {
 	guess_townMapLocations[4] = 1;
 }
 
-// TODO: close-up of the inside of the shed (room 30)
+// Close-up of the inside of the shed (room 30): the rope and the flashlight, while they are there.
+// Called with 0 when entering it (the interface is redrawn), with 1 to redraw it.
 void GameDarkHalf::drawCloseup_shedInterior(int arg) {
-	warning("drawCloseup_shedInterior(%d): not implemented yet", arg);
-	displayCharacterSpriteAction(_thadDirection, 0);
+	_roomNumber = 30;
+	_verbNumber = -1;
+	_textLine = 0;
+
+	GxlArchive *kra07Gxl = new GxlArchive("kra07");
+	CursorMan.showMouse(false);
+	_backgroundSurface->clear(0);
+	drawRoomImage(kra07Gxl, "inside.pcx", 0, 0);
+	if (_inventoryItems[kItemRope].locationId != 30)
+		drawRoomImage(kra07Gxl, "ropespot.pcx", 80, 45);
+	if (_inventoryItems[kItemFlashlight].locationId != 30)
+		drawRoomImage(kra07Gxl, "litespot.pcx", 191, 40);
+	displayBackground();
+	delete kra07Gxl;
+
+	if (arg == 0) {
+		_vm->drawImageToScreen(_kua00Gxl, "keybdn.pcx", 0, 132);
+		animateTextAreaWipe();
+	}
+	CursorMan.showMouse(true);
 }
 
 // TODO: "meanwhile" cutscene (kfa02.gxl)

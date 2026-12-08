@@ -392,6 +392,7 @@ private:
 	void r7_scrollToRoom6();
 	void r10_r17_scrollToRoom11_18();
 	void r11_r18_scrollToRoom10_17();
+	void scrollPanorama(WWSurface *panorama, int fromX, int toX);
 	void r9_travelToTown();
 	void drawCloseup_shedInterior(int arg);
 	void cutscene_meanwhileHomer();
