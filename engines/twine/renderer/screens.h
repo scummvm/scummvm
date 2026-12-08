@@ -54,6 +54,9 @@ public:
 	void choicePalette();
 
 	byte _clutGouraud[16 * 256]{0};
+	byte _exteriorFogClut[16 * 16 * 256]{0};
+	byte _exteriorFogColor = 0;
+	byte _exteriorPaletteLevel = 0;
 	bool _hasClutGouraud = false;
 	uint32 _clutGeneration = 0;
 	const byte *getClutGouraud() const { return _hasClutGouraud ? _clutGouraud : nullptr; }

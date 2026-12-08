@@ -74,7 +74,7 @@ void Screens::choicePalette() {
 
 	int32 xplIndex;
 	// Interior scenes or Citadel after storm (chapter >= 2) use the interior palette
-	const bool tempeteFinie = _engine->_gameState->hasGameFlag(253) >= 2;
+	const bool tempeteFinie = _engine->_gameState->hasGameFlag(253) >= 2 && !_engine->_flagRain;
 	if (!_engine->_scene->isOutsideScene() || (_engine->_scene->_island == 0 && tempeteFinie)) {
 		xplIndex = RESS_XPL00;
 	} else {
@@ -83,15 +83,16 @@ void Screens::choicePalette() {
 
 	uint8 *xplData = nullptr;
 	const int32 xplSize = HQR::getAllocEntry(&xplData, Resources::HQR_RESS_FILE, xplIndex);
-	if (xplSize == 0 || xplData == nullptr) {
+	if (xplSize < 44 || xplData == nullptr) {
 		warning("Failed to load XPL palette data for index %i", xplIndex);
+		free(xplData);
 		return;
 	}
 
 	// XPL header: offset 4 is OffsetPalette, offset 12 is OffsetFog (16 x 256 Gouraud/fog CLUT)
 	const int32 offsetPalette = READ_LE_INT32(xplData + 4);
 	const int32 offsetFog = READ_LE_INT32(xplData + 12);
-	if (offsetPalette + 768 > xplSize) {
+	if (offsetPalette < 0 || offsetPalette > xplSize - 768) {
 		warning("XPL palette offset out of bounds");
 		free(xplData);
 		return;
@@ -105,6 +106,11 @@ void Screens::choicePalette() {
 		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));
 		_hasClutGouraud = true;
 		++_clutGeneration;
+	}
+	if (_engine->_scene->isOutsideScene() && offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_exteriorFogClut)) {
+		memcpy(_exteriorFogClut, xplData + offsetFog, sizeof(_exteriorFogClut));
+		_exteriorPaletteLevel = CLIP<int32>(READ_LE_INT32(xplData + 24), 0, 15);
+		_exteriorFogColor = READ_LE_INT32(xplData + 32);
 	}
 
 	free(xplData);
