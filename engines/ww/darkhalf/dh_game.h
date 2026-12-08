@@ -354,6 +354,19 @@ private:
 	void guess_r4_photographGeorge();
 	void guess_r4_hitGeorgeWithPoker();
 	void guess_r4_georgeAppears();
+	void r14_r22_r23_handleVerb();
+	void r22_pickUpTearGas();
+	void r22_breakSeal();
+	void r14_pickUpPaper();
+	void r23_pickUpPillow();
+	void r23_pickUpMoney();
+	void r23_shootDog();
+	void r23_shootStrongbox();
+	void guess_r14_talkToOldLady();
+	void guess_r23_openCloset();
+	void guess_r23_useTearGasOnDog();
+	void guess_r23_usePillowWithPistol();
+	void guess_r23_useFlashlightOnCloset();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
