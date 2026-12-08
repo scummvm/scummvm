@@ -350,8 +350,10 @@ private:
 	void r21_pickUpNote();
 	void r21_pickUpCrowbar();
 	void r21_buyCrowbar();
-	void guess_r21_talkToHardwareGuy();
-	void guess_r21_hardwareGuyGivesNote();
+	void r21_talkToHardwareGuy();
+	void r21_hardwareGuyGivesNote();
+	void r21_hardwareGuyHandsNote();
+	void r21_animateHardwareGuyTalking(int duration, const char *sequence);
 	void r4_r24_r25_handleVerb();
 	void r25_breakSeal();
 	void r25_pickUpPaper();
