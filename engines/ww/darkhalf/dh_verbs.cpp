@@ -2957,14 +2957,14 @@ void GameDarkHalf::r4_r24_r25_handleVerb() {
 					displayText(1063);
 			} else if (_hotspotTextId == kObjR04Vase) {
 				if (isWaterContainer)
-					guess_r4_pourWaterInVase();
+					r4_pourWaterInVase();
 				else
 					displayText(1063);
 			} else if (_hotspotTextId == kObjR04George) {
 				if (_firstObjectId == inventoryHotspotId(kItemCamera))
-					guess_r4_photographGeorge();
+					r4_photographGeorge();
 				else if (_firstObjectId == inventoryHotspotId(kItemFireplacePoker))
-					guess_r4_hitGeorgeWithPoker();
+					r4_hitGeorgeWithPoker();
 				else
 					displayText(1063);
 			} else {
@@ -2980,7 +2980,7 @@ void GameDarkHalf::r4_r24_r25_handleVerb() {
 					refreshBackground(25, 125, 105, 3, false);
 					displayKeybdn();
 				} else {
-					guess_r4_georgeAppears();
+					r4_georgeAppears();
 				}
 			}
 			break;
@@ -3123,24 +3123,130 @@ void GameDarkHalf::r4_talkToGeorge() {
 	CursorMan.showMouse(true);
 }
 
-// TODO: vwater0-3.pcx, response 1106; the bird whistle appears after the second time
-void GameDarkHalf::guess_r4_pourWaterInVase() {
-	warning("guess_r4_pourWaterInVase: not implemented yet");
+// Use a glass or a stein of water with the vase: the first time, the bird whistle floats up, the second time Thad can reach it
+void GameDarkHalf::r4_pourWaterInVase() {
+	static const char *const kPourPictures[3] = { "vwater0.pcx", "vwater1.pcx", "vwater2.pcx" };
+	// Original bug: the array only contains 2 names but the animation is played with 3 frames.
+	// The third one is read in the next array on the stack, which is "vwater0.pcx".
+	static const char *const kFloatPictures[3] = { "vwater1.pcx", "vwater0.pcx", "vwater0.pcx" };
+	static const char *const kFullPictures[3] = { "vwater3.pcx", "vwater4.pcx", "vwater5.pcx" };
+
+	if (_vaseWaterCount >= 2) {
+		displayText(1104);
+		return;
+	}
+	if (!(_gameFlags2 & 0x10)) {
+		displayText(1103);
+		return;
+	}
+	if (_firstObjectId == inventoryHotspotId(kItemStein) || _firstObjectId == inventoryHotspotId(kItemGlass)) {
+		displayText(1107);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	if (_isInventoryOpen)
+		toggleInventory();
+	++_vaseWaterCount;
+	playAnimation("kra04", kPourPictures, 3, 22, 66, 200);
+	_vm->waitMillis(1000);
+	if (_vaseWaterCount == 2) {
+		playAnimation("kra04", kFullPictures, 3, 22, 66, 200);
+		displayText(1106);
+		_gameFlags2 |= 0x20;
+		moveObjectToRoom(kObjR04BirdWhistle, 4);
+	} else {
+		playAnimation("kra04", kFloatPictures, 3, 22, 66, 200);
+		displayText(1105);
+	}
+	CursorMan.showMouse(true);
+	_gameFlags2 &= ~0x10;
+
+	if (_firstObjectId == inventoryHotspotId(kItemGlassOfWater)) {
+		_inventoryItems[kItemGlassOfWater].locationId = -2;
+		_inventoryItems[kItemGlass].locationId = -1;
+	} else if (_firstObjectId == inventoryHotspotId(kItemSteinOfWater)) {
+		_inventoryItems[kItemSteinOfWater].locationId = -2;
+		_inventoryItems[kItemStein].locationId = -1;
+	}
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
 }
 
-// TODO: camera flash
-void GameDarkHalf::guess_r4_photographGeorge() {
-	warning("guess_r4_photographGeorge: not implemented yet");
+// Use the camera with George: camthad.pcx, then a white flash on the room area
+void GameDarkHalf::r4_photographGeorge() {
+	static const char *const kCameraPictures[1] = { "camthad.pcx" };
+
+	if (!(_gameFlags2 & 0x100)) {
+		displayText(1111);
+		return;
+	}
+	if (_gameFlags2 & 0x400) {
+		displayText(1180);
+		return;
+	}
+
+	CursorMan.showMouse(false);
+	playAnimation("kra04", kCameraPictures, 1, 242, 55, 200);
+	_vm->waitMillis(1000);
+	// GRDRAWRECT(0, 0, 319, 131) filled with color 15, then the fill color is set back to the interface color.
+	// CHECKME: there's no delay in the original, the flash only lasts the time needed by refreshBackground
+	_vm->_screen->fillRect(0, 0, 320, 132, 15);
+	CursorMan.showMouse(true);
+	refreshBackground(_roomNumber, 255, 105, 5, false);
+	_gameFlags2 |= 0x400;
+	displayText(1084);
 }
 
-// TODO
-void GameDarkHalf::guess_r4_hitGeorgeWithPoker() {
-	warning("guess_r4_hitGeorgeWithPoker: not implemented yet");
+// Use the fireplace poker with George: fight0-4.pcx. If he has been photographed, he vanishes,
+// otherwise George wins the fight (fight5-7.pcx)
+void GameDarkHalf::r4_hitGeorgeWithPoker() {
+	static const char *const kFightPictures[5] = { "fight0.pcx", "fight1.pcx", "fight2.pcx", "fight3.pcx", "fight4.pcx" };
+	static const char *const kLostFightPictures[3] = { "fight5.pcx", "fight6.pcx", "fight7.pcx" };
+
+	if (_gameFlags2 & 0x400) {
+		_gameFlags2 &= ~0x80;
+		_gameFlags2 &= ~0x2;
+		moveObjectToNowhere(kObjR04George);
+	}
+
+	CursorMan.showMouse(false);
+	playAnimation("kra04", kFightPictures, 5, 238, 42, 150);
+	if (_gameFlags2 & 0x400) {
+		refreshBackground(_roomNumber, 275, 105, 5, false);
+	} else {
+		playAnimation("kra04", kLostFightPictures, 3, 238, 42, 150);
+		refreshBackground(_roomNumber, 255, 105, 5, false);
+	}
+	CursorMan.showMouse(true);
 }
 
-// TODO: george.pcx, laugh.snd, misc.txt 70
-void GameDarkHalf::guess_r4_georgeAppears() {
-	warning("guess_r4_georgeAppears: not implemented yet");
+// Open the door of Miriam's apartment the first time: George appears and blocks the way
+void GameDarkHalf::r4_georgeAppears() {
+	_gameFlags2 |= 0x80;
+	_gameFlags2 |= 0x40;
+	moveObjectToRoom(kObjR04George, 4);
+
+	GxlArchive *kra04Gxl = new GxlArchive("kra04");
+	CursorMan.showMouse(false);
+	_vm->paletteFadeOut(0, 256, 8);
+	_vm->_screen->clear(0);
+	_vm->drawImageToScreen(kra04Gxl, "george.pcx", 0, 0);
+	delete kra04Gxl;
+	_vm->paletteFadeIn(0, 256, 8);
+	_vm->playSound("laugh.snd", true, 10000);
+
+	beginDialog("misc.txt");
+	displayDialog(70, false, 0, false, nullptr, 0);
+	_vm->waitMillis(3000);
+	_vm->paletteFadeOut(0, 256, 8);
+	refreshBackground(_roomNumber, 255, 105, 5, false);
+	_vm->paletteFadeIn(0, 256, 8);
+	displayDialog(71, true, 0, false, nullptr, 1);
+	_vm->waitMillis(3000);
+	endDialog();
+	refreshBackground(_roomNumber, 255, 105, 5, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
 }
 
 void GameDarkHalf::r14_r22_r23_handleVerb() {

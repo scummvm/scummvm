@@ -377,10 +377,10 @@ private:
 	void r4_pickUpBirdWhistle();
 	void r4_fillWithWater();
 	void r4_talkToGeorge();
-	void guess_r4_pourWaterInVase();
-	void guess_r4_photographGeorge();
-	void guess_r4_hitGeorgeWithPoker();
-	void guess_r4_georgeAppears();
+	void r4_pourWaterInVase();
+	void r4_photographGeorge();
+	void r4_hitGeorgeWithPoker();
+	void r4_georgeAppears();
 	void r14_r22_r23_handleVerb();
 	void r22_pickUpTearGas();
 	void r22_breakSeal();
