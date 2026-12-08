@@ -211,6 +211,7 @@ private:
 	const IVec3 &updateCollisionCoordinates(int32 x, int32 y, int32 z);
 
 	BlockEntry getBlockEntry(int32 xmap, int32 ymap, int32 zmap) const;
+	ShapeType getBrickShape(int32 x, int32 y, int32 z) const;
 
 	bool shouldCheckWaterCol(int32 actorIdx) const;
 public:
@@ -259,7 +260,7 @@ public:
 	 * @param y actor.y coordinate
 	 * @param z actor.z coordinate
 	 */
-	void drawOverBrick3(int32 x, int32 y, int32 z);
+	void drawOverBrick3(int32 x, int32 y, int32 z, int32 ymax, bool cage = false);
 
 	/**
 	 * Get sprite width and height sizes

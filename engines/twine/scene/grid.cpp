@@ -86,96 +86,37 @@ void Grid::copyMask(int32 index, int32 x, int32 y, const Graphics::ManagedSurfac
 	if (index < 0 || index >= (int32)_brickMaskTable.size() || !_brickMaskTable[index]) {
 		return;
 	}
-	uint8 *ptr = _brickMaskTable[index];
-
-	int32 left = x + *(ptr + 2);
-	int32 top = y + *(ptr + 3);
-	int32 right = *ptr + left - 1;
-	int32 bottom = *(ptr + 1) + top - 1;
-
-	if (left > _engine->_interface->_clip.right || right < _engine->_interface->_clip.left || bottom < _engine->_interface->_clip.top || top > _engine->_interface->_clip.bottom) {
+	const uint8 *ptr = _brickMaskTable[index];
+	const Common::Rect &clip = _engine->_interface->_clip;
+	const int32 left = x + ptr[2];
+	const int32 top = y + ptr[3];
+	const int32 right = left + ptr[0] - 1;
+	const int32 bottom = top + ptr[1] - 1;
+	if (left > clip.right || right < clip.left || bottom < clip.top || top > clip.bottom) {
 		return;
 	}
 
 	ptr += 4;
-
-	int32 absX = left;
-	int32 absY = top;
-
-	int32 vSize = (bottom - top) + 1;
-
-	if (vSize <= 0) {
-		return;
+	const int32 firstRow = MAX<int32>(top, clip.top);
+	const int32 lastRow = MIN<int32>(bottom, clip.bottom);
+	for (int32 row = top; row < firstRow; ++row) {
+		ptr += 1 + *ptr;
 	}
-
-	int32 offset = -((right - left) - _engine->width()) - 1;
-
-	right++;
-	bottom++;
-
-	// if line on top aren't in the blitting area...
-	if (absY < _engine->_interface->_clip.top) {
-		int numOfLineToRemove = _engine->_interface->_clip.top - absY;
-
-		vSize -= numOfLineToRemove;
-		if (vSize <= 0) {
-			return;
-		}
-
-		absY += numOfLineToRemove;
-
-		do {
-			int lineDataSize;
-
-			lineDataSize = *(ptr++);
-			ptr += lineDataSize;
-		} while (--numOfLineToRemove);
-	}
-
-	// reduce the vSize to remove lines on bottom
-	if (absY + vSize - 1 > _engine->_interface->_clip.bottom) {
-		vSize = _engine->_interface->_clip.bottom - absY + 1;
-		if (vSize <= 0) {
-			return;
-		}
-	}
-
-	uint8 *outPtr = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(left, absY);
-	const uint8 *inPtr = (const uint8 *)buffer.getBasePtr(left, absY);
-
-	do {
-		int32 height = *(ptr++);
-
-		do {
-			int32 width = *(ptr++); // skip size
-			outPtr += width;
-			inPtr += width;
-
-			absX += width;
-
-			height--;
-			if (!height) {
-				break;
-			}
-
-			width = *(ptr++); // copy size
-
-			for (int32 j = 0; j < width; j++) {
-				if (absX >= _engine->_interface->_clip.left && absX <= _engine->_interface->_clip.right) {
-					*outPtr = *inPtr;
+	for (int32 row = firstRow; row <= lastRow; ++row) {
+		const int runs = *ptr++;
+		int32 runX = left;
+		for (int run = 0; run < runs; ++run) {
+			const int32 end = runX + *ptr++;
+			if (run & 1) {
+				const int32 copyLeft = MAX<int32>(runX, clip.left);
+				const int32 copyRight = MIN<int32>(end, clip.right + 1);
+				if (copyLeft < copyRight) {
+					memcpy(_engine->_frontVideoBuffer.getBasePtr(copyLeft, row), buffer.getBasePtr(copyLeft, row), copyRight - copyLeft);
 				}
-
-				absX++;
-				outPtr++;
-				inPtr++;
 			}
-		} while (--height);
-
-		absX = left;
-
-		outPtr += offset;
-		inPtr += offset;
-	} while (--vSize);
+			runX = end;
+		}
+	}
 }
 
 const BrickEntry *Grid::getBrickEntry(int32 j, int32 i) const {
@@ -183,38 +124,55 @@ const BrickEntry *Grid::getBrickEntry(int32 j, int32 i) const {
 }
 
 void Grid::drawOverBrick(int32 x, int32 y, int32 z) {
-	const int32 startCol = ((_engine->_interface->_clip.left + 24) / 24) - 1;
-	const int32 endCol = ((_engine->_interface->_clip.right + 24) / 24);
+	const bool lba2 = _engine->isLBA2();
+	const Common::Rect &clip = _engine->_interface->_clip;
+	const int32 startCol = MAX<int32>(0, (clip.left + 24) / 24 - (lba2 ? 2 : 1));
+	const int32 endCol = (clip.right + 24) / 24;
 
 	for (int32 col = startCol; col <= endCol; col++) {
 		for (int32 i = 0; i < _nbBrickColon[col]; i++) {
-			const BrickEntry *currBrickEntry = getBrickEntry(col, i);
+			const BrickEntry &brick = *getBrickEntry(col, i);
+			if (brick.posY + 38 <= clip.top || brick.posY > clip.bottom || brick.y < y) {
+				continue;
+			}
 
-			if (currBrickEntry->posY + 38 > _engine->_interface->_clip.top && currBrickEntry->posY <= _engine->_interface->_clip.bottom && currBrickEntry->y >= y) {
-				if (currBrickEntry->x + currBrickEntry->z > z + x) {
-					copyMask(currBrickEntry->index, (col * 24) - 24, currBrickEntry->posY, _engine->_workVideoBuffer);
+			if (lba2) {
+				if (brick.shape > 1 && brick.y == y) {
+					continue;
 				}
+				const bool coversActor = (brick.x >= x && brick.z >= z) ||
+					(brick.x > x && getBrickShape(brick.x - 1, brick.y, brick.z) != ShapeType::kSolid &&
+					 getBrickShape(brick.x, brick.y, brick.z + 1) >= ShapeType::kSolid) ||
+					(brick.z > z && getBrickShape(brick.x, brick.y, brick.z - 1) != ShapeType::kSolid &&
+					 getBrickShape(brick.x + 1, brick.y, brick.z) >= ShapeType::kSolid);
+				if (coversActor) {
+					copyMask(brick.index, brick.posX, brick.posY, _engine->_workVideoBuffer);
+				}
+			} else if (brick.x + brick.z > x + z) {
+				copyMask(brick.index, col * 24 - 24, brick.posY, _engine->_workVideoBuffer);
 			}
 		}
 	}
 }
 
-void Grid::drawOverBrick3(int32 x, int32 y, int32 z) {
-	const int32 startCol = ((_engine->_interface->_clip.left + 24) / 24) - 1;
-	const int32 endCol = (_engine->_interface->_clip.right + 24) / 24;
+void Grid::drawOverBrick3(int32 x, int32 y, int32 z, int32 ymax, bool cage) {
+	const bool lba2 = _engine->isLBA2();
+	const Common::Rect &clip = _engine->_interface->_clip;
+	const int32 startCol = MAX<int32>(0, (clip.left + 24) / 24 - (lba2 ? 2 : 1));
+	const int32 endCol = (clip.right + 24) / 24;
 
 	for (int32 col = startCol; col <= endCol; col++) {
 		for (int32 i = 0; i < _nbBrickColon[col]; i++) {
-			const BrickEntry *currBrickEntry = getBrickEntry(col, i);
-
-			if (currBrickEntry->posY + 38 > _engine->_interface->_clip.top && currBrickEntry->posY <= _engine->_interface->_clip.bottom && currBrickEntry->y >= y) {
-				if (currBrickEntry->x == x && currBrickEntry->z == z) {
-					copyMask(currBrickEntry->index, (col * 24) - 24, currBrickEntry->posY, _engine->_workVideoBuffer);
+			const BrickEntry &brick = *getBrickEntry(col, i);
+			if (brick.posY + 38 <= clip.top || brick.posY > clip.bottom || (cage && brick.y <= 0)) {
+				continue;
+			}
+			if (lba2 && !cage && brick.y > ymax) {
+				if (brick.x >= x || brick.z >= z) {
+					copyMask(brick.index, brick.posX, brick.posY, _engine->_workVideoBuffer);
 				}
-
-				if (currBrickEntry->x > x || currBrickEntry->z > z) {
-					copyMask(currBrickEntry->index, (col * 24) - 24, currBrickEntry->posY, _engine->_workVideoBuffer);
-				}
+			} else if (brick.y >= y && ((brick.x == x && brick.z == z) || brick.x > x || brick.z > z)) {
+				copyMask(brick.index, lba2 ? brick.posX : col * 24 - 24, brick.posY, _engine->_workVideoBuffer);
 			}
 		}
 	}
@@ -775,7 +733,7 @@ void Grid::drawBrickBlock(int32 blockIdx, int32 brickBlockIdx, int32 x, int32 y,
 
 	map2Screen(x - _startCube.x, y - _startCube.y, z - _startCube.z, brickPixelPosX, brickPixelPosY);
 
-	if (brickPixelPosX < -24) {
+	if (brickPixelPosX < (_engine->isLBA2() ? -47 : -24)) {
 		return;
 	}
 	if (brickPixelPosX >= _engine->width()) {
@@ -865,20 +823,24 @@ BlockEntry Grid::getBlockEntry(int32 xmap, int32 ymap, int32 zmap) const {
 
 ShapeType Grid::worldColBrick(int32 x, int32 y, int32 z) {
 	const IVec3 &collision = updateCollisionCoordinates(x, y, z);
+	return getBrickShape(collision.x, collision.y, collision.z);
+}
 
-	if (collision.x < 0 || collision.x >= SIZE_CUBE_X || collision.z < 0 || collision.z >= SIZE_CUBE_Z) {
+ShapeType Grid::getBrickShape(int32 x, int32 y, int32 z) const {
+
+	if (x < 0 || x >= SIZE_CUBE_X || z < 0 || z >= SIZE_CUBE_Z) {
 		return ShapeType::kNone;
 	}
 
-	if (collision.y <= -1) {
+	if (y <= -1) {
 		return ShapeType::kSolid;
 	}
 
-	if (collision.y >= SIZE_CUBE_Y) {
+	if (y >= SIZE_CUBE_Y) {
 		return ShapeType::kNone;
 	}
 
-	const BlockEntry entry = getBlockEntry(collision.x, collision.y, collision.z);
+	const BlockEntry entry = getBlockEntry(x, y, z);
 	if (entry.blockIdx) {
 		const BlockDataEntry *blockPtr = getAdrBlock(entry.blockIdx, entry.brickBlockIdx);
 		return (ShapeType)blockPtr->brickShape;
