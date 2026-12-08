@@ -61,18 +61,18 @@ void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<GameObje
 		if (picture->_id == objectId)
 			result.push_back(picture);
 	}
-	for (PictureObject *picture : scene->_roamingPictures) {
-		if (picture->_id == objectId)
-			result.push_back(picture);
-	}
 	for (Selection *selection : scene->_selections) {
 		if (selection->_id == objectId)
 			result.push_back(selection);
 	}
-	const Common::Array<AniObject *> &anis = scene->_roamingNodes.empty() ? scene->_aniObjects : scene->_renderableAnis;
-	for (AniObject *ani : anis) {
+	for (AniObject *ani : scene->_aniObjects) {
 		if (ani->_id == objectId)
 			result.push_back(ani);
+	}
+	// the roaming map is walked last (the ones the scene owns are listed already)
+	for (GameObject *object : scene->_roamingObjects) {
+		if (object->_id == objectId && Common::find(result.begin(), result.end(), object) == result.end())
+			result.push_back(object);
 	}
 }
 

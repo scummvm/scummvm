@@ -256,6 +256,8 @@ void Tremble::repopulateItems() {
 		objects.push_back(picture);
 	for (AniObject *ani : scene->_renderableAnis)
 		objects.push_back(ani);
+	for (AniObject *ani : scene->getRoamingAnis())
+		objects.push_back(ani);
 	for (GameObject *object : objects) {
 		if (checkObject(object, scene->_sceneId) && !findItem(object))
 			addItem(object);

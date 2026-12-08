@@ -345,6 +345,13 @@ void LoadDump::dumpGui(const GuiManager *gui) {
 	}
 }
 
+static uint countRoaming(const Scene &scene, int type) {
+	uint count = 0;
+	for (const GameObject *object : scene._roamingObjects)
+		count += object->_objtype == type;
+	return count;
+}
+
 void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	line(Common::String::format("SCENE %s file %s", idName(scene._sceneId).c_str(), quoted(tag).c_str()));
 	line(Common::String::format("scene name %s bg %s xy %s,%s dims %d,%d putPrev %d picNotLoad %d waitscreen %d drawOffset %d entrance %d hero %s loadingTotal %u",
@@ -353,7 +360,7 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	line(Common::String::format("scene2 serializable %d align %s printTextOnCursor %d cursorFont %d textOnCursorOfs %s,%s",
 		scene._serializable, quoted(scene._align).c_str(), scene._printTextOnCursor, scene._cursorFont != nullptr, fl(scene._textOnCursorOfsX).c_str(), fl(scene._textOnCursorOfsY).c_str()));
 	line(Common::String::format("counts pictures %u anis %u renderables %u roamingPictures %u roamingAnis %u roamingObjects %u queues %u made %u interactionQueues %u entrances %u selections %u",
-		scene._pictureObjects.size(), scene._aniObjects.size(), scene._renderables.size(), scene._roamingPictures.size(), scene._roamingAnis.size(), scene._roamingNodes.size(),
+		scene._pictureObjects.size(), scene._aniObjects.size(), scene._renderables.size(), countRoaming(scene, kObjTypePictureObject), countRoaming(scene, kObjTypeStaticANIObject), scene._roamingNodes.size(),
 		scene._messageQueues.size(), scene._madeQueues.size(), scene._interactionQueues.size(), scene._entrances.size(), scene._selections.size()));
 	line(Common::String::format("parts physics %d motion8 %d zcontroller %d motionController %d behavior %d sounds %d gui %d", scene._physListener != nullptr, scene._motion8Controller != nullptr,
 		scene._zController != nullptr, scene._motionController != nullptr, scene._behaviorController != nullptr, scene._soundList != nullptr, scene._guiManager != nullptr));
@@ -425,10 +432,14 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 			idName(info.objectId).c_str(), info.copyId, info.sceneId, info.ox, info.oy, info.priority, idName(info.staticsId).c_str(), idName(info.movementId).c_str(), info.curFrame, info.flags,
 			info.objectFlags, info.targetFrame));
 	}
-	for (const PictureObject *picture : scene._roamingPictures)
-		line(Common::String::format("ROAMINGPIC %s copy %d", idName(picture->_id).c_str(), picture->_copyId));
-	for (const AniObject *ani : scene._roamingAnis)
-		line(Common::String::format("ROAMINGANI %s copy %d", idName(ani->_id).c_str(), ani->_copyId));
+	for (const GameObject *object : scene._roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			line(Common::String::format("ROAMINGPIC %s copy %d", idName(object->_id).c_str(), object->_copyId));
+	}
+	for (const GameObject *object : scene._roamingObjects) {
+		if (object->_objtype == kObjTypeStaticANIObject)
+			line(Common::String::format("ROAMINGANI %s copy %d", idName(object->_id).c_str(), object->_copyId));
+	}
 	dumpRoamingState(scene);
 }
 
@@ -450,10 +461,12 @@ static bool roamingEntryLess(const RoamingEntry &a, const RoamingEntry &b) {
 // the roaming pictures and animations as one list in key order, like the map +156
 static Common::Array<RoamingEntry> roamingList(const Scene &scene) {
 	Common::Array<RoamingEntry> list;
-	for (const PictureObject *picture : scene._roamingPictures)
-		list.push_back({roamingKey(*picture), picture, nullptr});
-	for (const AniObject *ani : scene._roamingAnis)
-		list.push_back({roamingKey(*ani), ani, ani});
+	for (const GameObject *object : scene._roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			list.push_back({roamingKey(*object), object, nullptr});
+		else
+			list.push_back({roamingKey(*object), object, static_cast<const AniObject *>(object)});
+	}
 	Common::sort(list.begin(), list.end(), roamingEntryLess);
 	return list;
 }
@@ -482,9 +495,9 @@ void LoadDump::dumpRoamingState(const Scene &scene) {
 		}
 	}
 	if (!hero) {
-		for (const AniObject *ani : scene._roamingAnis) {
-			if (ani->_id == scene._heroId && ani->_copyId == 0) {
-				hero = ani;
+		for (const GameObject *object : scene._roamingObjects) {
+			if (object->_objtype == kObjTypeStaticANIObject && object->_id == scene._heroId && object->_copyId == 0) {
+				hero = static_cast<const AniObject *>(object);
 				where = "roaming";
 				break;
 			}

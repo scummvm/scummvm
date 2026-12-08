@@ -77,11 +77,18 @@ GameObject *findVisibleObjectAt(Scene *scene, float x, float y) {
 		if ((picture->_flags & 4) && picture->hit((int)x, (int)y) && (!found || picture->_z < found->_z))
 			found = picture;
 	}
-	for (PictureObject *picture : scene->_roamingPictures) {
+	for (GameObject *object : scene->_roamingObjects) {
+		if (object->_objtype != kObjTypePictureObject)
+			continue;
+		PictureObject *picture = static_cast<PictureObject *>(object);
 		if ((picture->_flags & 4) && picture->hit((int)x, (int)y) && (!found || picture->_z < found->_z))
 			found = picture;
 	}
 	for (AniObject *ani : scene->_renderableAnis) {
+		if ((ani->_flags & 4) && ani->hit((int)x, (int)y) && (!found || ani->_z < found->_z))
+			found = ani;
+	}
+	for (AniObject *ani : scene->getRoamingAnis()) {
 		if ((ani->_flags & 4) && ani->hit((int)x, (int)y) && (!found || ani->_z < found->_z))
 			found = ani;
 	}

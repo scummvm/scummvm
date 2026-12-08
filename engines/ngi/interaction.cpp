@@ -1140,9 +1140,13 @@ static Common::Array<GameObject *> sceneObjects(Scene *scene) {
 	Common::Array<GameObject *> objects;
 	for (PictureObject *picture : scene->_pictureObjects)
 		objects.push_back(picture);
-	for (PictureObject *picture : scene->_roamingPictures)
-		objects.push_back(picture);
+	for (GameObject *object : scene->_roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			objects.push_back(object);
+	}
 	for (AniObject *ani : scene->_renderableAnis)
+		objects.push_back(ani);
+	for (AniObject *ani : scene->getRoamingAnis())
 		objects.push_back(ani);
 	return objects;
 }

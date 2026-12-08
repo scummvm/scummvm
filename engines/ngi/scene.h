@@ -73,10 +73,8 @@ class Scene : public Background {
 	Common::Array<GameObject *> _roamingObjects;
 	/** the ADDANI and ADDPIC nodes of the design, applied at every entry (D147) */
 	PicAniInfoList _roamingNodes;
-	// the typed views of _roamingObjects in key order, until the readers read the list
-	Common::Array<PictureObject *> _roamingPictures;
-	Common::Array<AniObject *> _roamingAnis;
-	void updateRoamingViews();
+	/** the roaming animations (key order) that the scene does not own */
+	Common::Array<AniObject *> getRoamingAnis() const;
 	GameObject *findRoamingObject(uint key) const;
 	/** AddRoamingObjects (12300C), AddRoamingObject (123D0C): nothing when the key is taken */
 	void insertRoamingObject(GameObject *object);
@@ -98,7 +96,8 @@ class Scene : public Background {
 	uint unloadRoamings(bool all);
 	/** AddRoamingObject 123DF0, RemoveRoamingObject 121E8A, RemoveRoamingObjectAnyCopes 121EBC */
 	void addRoamingObject(GameObject *object, bool load);
-	void addRoamingPictures();
+	/** CScene::AddRoamingObjects (12300C), run by Init: the ADDANI and ADDPIC nodes */
+	void addRoamingObjects();
 	void removeRoamingObject(uint key);
 	void removeRoamingObjectAnyCopies(uint id);
 	uint loadMovement(int aniId, int movementId);
@@ -107,6 +106,8 @@ class Scene : public Background {
 	uint unloadAdditional();
 	Common::Array<Entrance> _entrances;
 	int16 _heroId = 0;
+	/** CScene +388: the hero, found at Init (own animations, then the roaming map) */
+	AniObject *_hero = nullptr;
 	/** CScene::GetSceneDims (+312): SCENE width and height, the screen size when missing */
 	Dims _dims;
 	/** +348 (drawOffset): 0 draws into the widescreen margins, else black bars; -1 decides by width */

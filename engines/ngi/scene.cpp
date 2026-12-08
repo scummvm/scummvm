@@ -1375,10 +1375,10 @@ void Scene::render(bool clear) {
 		g_ngi->_backgroundSurface.clear(0);
 	if (g_ngi->_gameVersion >= 201509) {
 		static bool warned = false;
-		if (!warned && _renderables.size() < _pictureObjects.size() + _aniObjects.size() + _roamingPictures.size() + _roamingAnis.size()) {
+		if (!warned && _renderables.size() < _pictureObjects.size() + _aniObjects.size() + _roamingObjects.size()) {
 			warned = true;
-			warning("STUB/untested: CScene +176: the render list does not hold every object of the scene %d (%u of %u + %u + %u + %u)", _sceneId, _renderables.size(), _pictureObjects.size(),
-				_aniObjects.size(), _roamingPictures.size(), _roamingAnis.size());
+			warning("STUB/untested: CScene +176: the render list does not hold every object of the scene %d (%u of %u + %u + %u)", _sceneId, _renderables.size(), _pictureObjects.size(),
+				_aniObjects.size(), _roamingObjects.size());
 		}
 		sortRenderablesPersistent();
 		Common::Array<GameObject *> visibleObjects;
@@ -1446,6 +1446,8 @@ void Scene::renderDebug() {
 		objects.push_back(picture);
 	for (AniObject *ani : _renderableAnis)
 		objects.push_back(ani);
+	for (AniObject *ani : getRoamingAnis())
+		objects.push_back(ani);
 	for (GameObject *object : objects) {
 		if (!(object->_flags & 4))
 			continue;
@@ -1468,7 +1470,7 @@ void Scene::renderDebug() {
 
 // CScene::Init (sum at +356): the objects that LoadPictures, LoadAnis and LoadRoamings go through
 void Scene::updateLoadingTotal() {
-	_loadingTotal = _aniObjects.size() + _pictureObjects.size() + _roamingPictures.size() + _roamingAnis.size();
+	_loadingTotal = _aniObjects.size() + _pictureObjects.size() + _roamingObjects.size();
 }
 
 // CScene::GetLoadingPercent (11FF90): one more object done, the share of all in thousandths
@@ -1488,8 +1490,10 @@ uint Scene::loadPictures() {
 			if (_waitscreen)
 				callWaitScreen(getLoadingPercent());
 		}
-		for (PictureObject *picture : _roamingPictures) {
-			size += picture->load();
+		for (GameObject *object : _roamingObjects) {
+			if (object->_objtype != kObjTypePictureObject)
+				continue;
+			size += static_cast<PictureObject *>(object)->load();
 			if (_waitscreen)
 				callWaitScreen(getLoadingPercent());
 		}
@@ -1509,8 +1513,10 @@ uint Scene::unloadPictures() {
 		if (_waitscreen)
 			callWaitScreen(0);
 	}
-	for (PictureObject *picture : _roamingPictures) {
-		size += picture->unload();
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype != kObjTypePictureObject)
+			continue;
+		size += static_cast<PictureObject *>(object)->unload();
 		if (_waitscreen)
 			callWaitScreen(0);
 	}
@@ -1551,7 +1557,10 @@ static bool roamingIsFree(const AniObject *ani) {
 // CScene::LoadRoamings (12107C)
 uint Scene::loadRoamings(bool all) {
 	uint size = 0;
-	for (AniObject *ani : _roamingAnis) {
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype != kObjTypeStaticANIObject)
+			continue;
+		AniObject *ani = static_cast<AniObject *>(object);
 		debugC(4, kDebugLoading, "TryLoadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
 		if (all || roamingIsFree(ani)) {
 			size += ani->load();
@@ -1566,7 +1575,10 @@ uint Scene::loadRoamings(bool all) {
 // CScene::UnloadRoamings (1211B4)
 uint Scene::unloadRoamings(bool all) {
 	uint size = 0;
-	for (AniObject *ani : _roamingAnis) {
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype != kObjTypeStaticANIObject)
+			continue;
+		AniObject *ani = static_cast<AniObject *>(object);
 		if (all || roamingIsFree(ani)) {
 			size += ani->unload();
 			debugC(4, kDebugLoading, "UnloadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
@@ -1577,39 +1589,65 @@ uint Scene::unloadRoamings(bool all) {
 	return size;
 }
 
-// CScene::AddRoamingObjects (12300C), ADDPIC part: CScene::Init runs it, the map is sorted by key
-void Scene::addRoamingPictures() {
-	for (const PicAniInfo &ref : _roamingNodes) {
-		if (!(ref.type & 2))
+// CScene::AddRoamingObjects (12300C): a copy that the source scene lacks is made there (a copy of
+// the last one, numbered by AddAni 0 or AddPicture) until the number exists
+void Scene::addRoamingObjects() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	const XmlNode &document = _xmlDocument->first();
+	for (uint i = 0; i < document.childCount(); i++) {
+		const XmlNode &node = document[i];
+		const bool picture = node.name() == "ADDPIC";
+		if (!picture && node.name() != "ADDANI")
 			continue;
-		Scene *source = g_ngi->findScene(ref.sceneId);
-		PictureObject *picture = source ? source->findPictureObjectById(ref.objectId, ref.copyId) : nullptr;
-		if (source && !picture) {
-			PictureObject *original = source->findPictureObjectById(ref.objectId, 0);
-			if (original) {
-				warning("STUB/untested: CScene::AddRoamingObjects copy %d of the picture %d of the scene %d", ref.copyId, ref.objectId, ref.sceneId);
-				picture = new PictureObject(original);
-				source->addPicture(picture);
+		Scene *source = g_ngi->findScene(static_cast<int16>(ids.find(node.attrStr("scene", ""))));
+		if (!source) {
+			warning("Scene::addRoamingObjects: the source scene of %s in the scene %d is not found", node.name().c_str(), _sceneId);
+			continue;
+		}
+		const int id = static_cast<int16>(ids.find(node.attrStr("id", "")));
+		const int copy = node.attrInt("copy", 0);
+		GameObject *object = nullptr;
+		if (picture) {
+			PictureObject *found = source->findPictureObjectById(id, copy);
+			if (!found) {
+				found = source->findPictureObjectById(id, 0);
+				if (!found) {
+					warning("Scene::addRoamingObjects: a picture of the scene %d is not found", _sceneId);
+					continue;
+				}
+				warning("STUB/untested: CScene::AddRoamingObjects copy %d of the picture %d of the scene %d", copy, id, source->_sceneId);
+				do {
+					found = new PictureObject(found);
+					source->addGameObject(found);
+				} while (copy >= source->getObjectsAmount(id));
 			}
+			object = found;
+		} else {
+			AniObject *found = source->findAniObjectById(id, copy);
+			if (!found) {
+				found = source->findAniObjectById(id, 0);
+				if (found) {
+					do {
+						found = new AniObject(found);
+						source->addAni(found, false);
+					} while (copy >= source->getObjectsAmount(id));
+				}
+			}
+			object = found;
 		}
-		if (!picture) {
-			warning("Scene::addRoamingPictures: a picture of the scene %d is not found", _sceneId);
-			continue;
-		}
-		insertRoamingObject(picture);
+		if (object)
+			insertRoamingObject(object);
 	}
 }
 
-// the typed views of the roaming map, in its key order
-void Scene::updateRoamingViews() {
-	_roamingPictures.clear();
-	_roamingAnis.clear();
+// the roaming animations in key order that the scene does not own (the self-sourced ones: D163)
+Common::Array<AniObject *> Scene::getRoamingAnis() const {
+	Common::Array<AniObject *> anis;
 	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype == kObjTypePictureObject)
-			_roamingPictures.push_back(static_cast<PictureObject *>(object));
-		else if (object->_objtype == kObjTypeStaticANIObject)
-			_roamingAnis.push_back(static_cast<AniObject *>(object));
+		if (object->_objtype == kObjTypeStaticANIObject && Common::find(_aniObjects.begin(), _aniObjects.end(), static_cast<AniObject *>(object)) == _aniObjects.end())
+			anis.push_back(static_cast<AniObject *>(object));
 	}
+	return anis;
 }
 
 GameObject *Scene::findRoamingObject(uint key) const {
@@ -1632,7 +1670,6 @@ void Scene::insertRoamingObject(GameObject *object) {
 			break;
 	}
 	_roamingObjects.insert_at(pos, object);
-	updateRoamingViews();
 }
 
 // CScene::AddRoamingObject (123DF0, 123D0C): only the new object loads here (the original calls
@@ -1656,7 +1693,6 @@ void Scene::removeRoamingObject(uint key) {
 	for (uint i = 0; i < _roamingObjects.size(); i++) {
 		if (_roamingObjects[i]->getKey() == key) {
 			_roamingObjects.remove_at(i);
-			updateRoamingViews();
 			return;
 		}
 	}
@@ -1667,7 +1703,6 @@ void Scene::removeRoamingObjectAnyCopies(uint id) {
 	for (uint i = 0; i < _roamingObjects.size(); i++) {
 		if (static_cast<uint16>(_roamingObjects[i]->_id) == id) {
 			_roamingObjects.remove_at(i);
-			updateRoamingViews();
 			return;
 		}
 	}
@@ -1707,7 +1742,10 @@ void Scene::onShow() {
 // CScene::OnHide (the parts that are ported): the controller and the GUI
 void Scene::onHide() {
 	// probe of D14 13f: how often CScene::OnHide takes the rollback branch (+5 set, 121C12)
-	debugC(1, kDebugInfo, "INFO ONHIDE scene %d snapshot %d roamingAnis %u roamingPictures %u", _sceneId, _snapshotTaken, _roamingAnis.size(), _roamingPictures.size());
+	uint roamingAnis = 0;
+	for (const GameObject *object : _roamingObjects)
+		roamingAnis += object->_objtype == kObjTypeStaticANIObject;
+	debugC(1, kDebugInfo, "INFO ONHIDE scene %d snapshot %d roamingAnis %u roamingPictures %u", _sceneId, _snapshotTaken, roamingAnis, _roamingObjects.size() - roamingAnis);
 	if (_controller)
 		_controller->onHide();
 	// CBehaviorController::OnHide (stops the behavior sounds) is not ported
@@ -2111,14 +2149,14 @@ void Scene::initFromDocument() {
 		}
 	}
 
-	// AddRoamingObjects (12300C): the pictures are resolved here, the animations at doSetScene (D147)
+	// doSetScene applies the attributes of the nodes at every entry until SetupRoamingObjects (D147)
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() == "ADDANI")
 			addRoamingInfo(*this, node[i], false);
 		else if (node[i].name() == "ADDPIC")
 			addRoamingInfo(*this, node[i], true);
 	}
-	addRoamingPictures();
+	addRoamingObjects();
 	repopulateRenderables();
 	_interactionQueueCounter = 0;
 	_queueCounter = 0; // +264: the keys of the made queues start at 0, before the ids of the XML queues
@@ -2129,6 +2167,7 @@ void Scene::initFromDocument() {
 	_soundPaused = false;
 	updateLoadingTotal();
 	_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
+	_hero = findAniObjectById(_heroId, 0);
 	if (_controller)
 		_controller->onSceneInit();
 }
@@ -2166,33 +2205,65 @@ void Scene::setXmlData(const XmlNode &node) {
 		} else if (name == "ANI") {
 			object = findAniObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
 		} else if (name == "ADDANI") {
-			object = findVisibleObject(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
-			if (!object) {
-				warnOnce("CScene::SetXmlData ADDANI of an object that the scene does not have (the owner scene, AddRoamingObject)");
+			const int id = static_cast<int16>(ids.find(child.attrStr("id", "")));
+			const int copy = child.attrInt("copy", 0);
+			object = findVisibleObject(id, copy);
+			if (object) {
+				object->setXmlData(child);
+			} else if (Scene *owner = g_ngi->findScene(static_cast<int16>(ids.find(child.attrStr("scene", ""))))) {
+				// the owner scene makes the copy and this scene takes it into its roaming map
+				GameObject *roamer = owner->findVisibleObject(id, copy);
+				if (!roamer) {
+					AniObject *base = owner->findAniObjectById(id, 0);
+					if (!base) {
+						warning("Scene::setXmlData: the animation %d of the scene %d is not found", id, owner->_sceneId);
+						continue;
+					}
+					AniObject *ani = new AniObject(base);
+					owner->addGameObject(ani);
+					roamer = ani;
+				}
+				addRoamingObject(roamer, false);
+				roamer->setXmlData(child);
 				continue;
 			}
-			object->setXmlData(child);
 
 			for (uint j = 0; j < child.childCount(); j++) {
 				if (child[j].name() != "ROAMING_PARAMS")
 					continue;
 
 				RoamingObjectParam param;
-				const uint id = child[j].attrInt("id", 0);
+				const uint paramId = child[j].attrInt("id", 0);
 				param._flags = child[j].attrInt("flags", 0);
 				param._staticId = child[j].attrInt("static", 0);
 				const XmlVector2 center = child[j].attrVector2("center", 0.0f, 0.0f);
 				param._center = Vector2{ center.x, center.y };
 				param._z = child[j].attrFloat("z", 0.0f);
 				param._mirror = child[j].attrBool("mirror", false);
-				if (!_roamingParams.contains(id))
-					_roamingParams.setVal(id, param);
+				if (!_roamingParams.contains(paramId))
+					_roamingParams.setVal(paramId, param);
 			}
 			continue;
 		} else if (name == "ADDPIC") {
-			object = findPictureObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+			const int id = static_cast<int16>(ids.find(child.attrStr("id", "")));
+			const int copy = child.attrInt("copy", 0);
+			object = findPictureObjectById(id, copy);
 			if (!object) {
-				warnOnce("CScene::SetXmlData ADDPIC of a picture that the scene does not have (the owner scene, AddRoamingObject)");
+				if (Scene *owner = g_ngi->findScene(static_cast<int16>(ids.find(child.attrStr("scene", ""))))) {
+					GameObject *roamer = owner->findVisibleObject(id, copy);
+					if (!roamer) {
+						PictureObject *base = owner->findPictureObjectById(id, 0);
+						if (!base) {
+							warning("Scene::setXmlData: the picture %d of the scene %d is not found", id, owner->_sceneId);
+							continue;
+						}
+						PictureObject *picture = new PictureObject(base);
+						owner->addGameObject(picture);
+						roamer = picture;
+					}
+					addRoamingObject(roamer, false);
+					roamer->setXmlData(child);
+				}
 				continue;
 			}
 		} else if (name == "BEHAVIORCONTROLLER") {
@@ -2332,7 +2403,10 @@ PictureObject *Scene::findPictureObjectAtPos(int x, int y) {
 	PictureObject *res = nullptr;
 
 	Common::Array<PictureObject *> pictures(_pictureObjects);
-	pictures.push_back(_roamingPictures);
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			pictures.push_back(static_cast<PictureObject *>(object));
+	}
 	for (uint i = 0; i < pictures.size(); i++) {
 		PictureObject *p = pictures[i];
 		if ((p->_objectFlags & (g_ngi->usesXMLProject() ? 2 : 0x100)) && (p->_flags & 4) &&
@@ -2349,7 +2423,10 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 	int res = 0;
 
 	Common::Array<PictureObject *> pictures(_pictureObjects);
-	pictures.push_back(_roamingPictures);
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			pictures.push_back(static_cast<PictureObject *>(object));
+	}
 	for (uint i = 0; i < pictures.size(); i++) {
 		PictureObject *p = pictures[i];
 		if ((p->_objectFlags & (g_ngi->usesXMLProject() ? 2 : 0x100)) && (p->_flags & 4) &&
@@ -2368,13 +2445,21 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x, float y) {
 	result.clear();
 	Common::Array<GameObject *> hit;
+	const Common::Array<AniObject *> roamingAnis = getRoamingAnis();
+	for (int i = (int)roamingAnis.size() - 1; i >= 0; i--) {
+		AniObject *ani = roamingAnis[i];
+		if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(x, y) && !(ani->_objectFlags & 8))
+			hit.push_back(ani);
+	}
 	for (int i = (int)_renderableAnis.size() - 1; i >= 0; i--) {
 		AniObject *ani = _renderableAnis[i];
 		if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(x, y) && !(ani->_objectFlags & 8))
 			hit.push_back(ani);
 	}
-	for (int i = (int)_roamingPictures.size() - 1; i >= 0; i--) {
-		PictureObject *picture = _roamingPictures[i];
+	for (int i = (int)_roamingObjects.size() - 1; i >= 0; i--) {
+		if (_roamingObjects[i]->_objtype != kObjTypePictureObject)
+			continue;
+		PictureObject *picture = static_cast<PictureObject *>(_roamingObjects[i]);
 		if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(x, y) && !(picture->_objectFlags & 8))
 			hit.push_back(picture);
 	}
@@ -2422,13 +2507,18 @@ bool Scene::update(int counterdiff) {
 				if (_pictureObjects[i]->_objectFlags & 2)
 					_pictureObjects[i]->updateMoveTo(counterdiff);
 			}
-			for (uint i = 0; i < _roamingPictures.size(); i++) {
-				if (_roamingPictures[i]->_objectFlags & 2)
-					_roamingPictures[i]->updateMoveTo(counterdiff);
+			for (uint i = 0; i < _roamingObjects.size(); i++) {
+				if (_roamingObjects[i]->_objtype == kObjTypePictureObject && (_roamingObjects[i]->_objectFlags & 2))
+					_roamingObjects[i]->updateMoveTo(counterdiff);
 			}
 			for (uint i = 0; i < _renderableAnis.size(); i++) {
 				if (_renderableAnis[i]->_objectFlags & 2)
 					changed |= _renderableAnis[i]->update(counterdiff);
+			}
+			// the animations that the scene made from itself are updated once (D163)
+			for (AniObject *ani : getRoamingAnis()) {
+				if (ani->_objectFlags & 2)
+					changed |= ani->update(counterdiff);
 			}
 			if (_controller)
 				_controller->onUpdate(counterdiff);
@@ -2494,13 +2584,7 @@ void Scene::getRenderables(Common::Array<GameObject *> &result) const {
 		group.push_back(ani);
 	Common::sort(group.begin(), group.end(), lessByKey);
 	result.push_back(group);
-	group.clear();
-	for (PictureObject *picture : _roamingPictures)
-		group.push_back(picture);
-	for (AniObject *ani : _roamingAnis)
-		group.push_back(ani);
-	Common::sort(group.begin(), group.end(), lessByKey);
-	result.push_back(group);
+	result.push_back(_roamingObjects);
 }
 
 // CScene::FindAniObject (11F8A8): no flag test, only the hit; of equal z the first wins
@@ -2511,13 +2595,7 @@ GameObject *Scene::findAniObjectAt(float x, float y) {
 	for (AniObject *ani : _aniObjects)
 		group.push_back(ani);
 	Common::sort(group.begin(), group.end(), lessByKey);
-	Common::Array<GameObject *> roaming;
-	for (PictureObject *picture : _roamingPictures)
-		roaming.push_back(picture);
-	for (AniObject *ani : _roamingAnis)
-		roaming.push_back(ani);
-	Common::sort(roaming.begin(), roaming.end(), lessByKey);
-	group.push_back(roaming);
+	group.push_back(_roamingObjects);
 	for (GameObject *object : group) {
 		if (object->visibleHit(x, y) && lowestZ > object->_z) {
 			lowestZ = object->_z;
@@ -2639,6 +2717,8 @@ bool Scene::updateObjects(int counterdiff) {
 		changed |= _guiManager->update(counterdiff);
 	for (uint i = 0; i < _renderableAnis.size(); i++)
 		changed |= _renderableAnis[i]->update(counterdiff);
+	for (AniObject *ani : getRoamingAnis())
+		changed |= ani->update(counterdiff);
 	// CScene::Update: after the objects and the GUI: physics, 8 direction controller, z controller
 	if (_physListener)
 		_physListener->update(counterdiff);

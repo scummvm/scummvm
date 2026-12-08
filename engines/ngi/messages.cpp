@@ -584,8 +584,8 @@ bool MessageQueue::run(AniObject *ani) {
 		if (!scene && ani) {
 			for (int i = (int)g_ngi->_sceneStack.size() - 1; i >= 0 && !scene; i--) {
 				const Scene *candidate = g_ngi->_sceneStack[i];
-				if (Common::find(candidate->_renderableAnis.begin(), candidate->_renderableAnis.end(), ani) != candidate->_renderableAnis.end() ||
-						Common::find(candidate->_aniObjects.begin(), candidate->_aniObjects.end(), ani) != candidate->_aniObjects.end())
+				if (Common::find(candidate->_aniObjects.begin(), candidate->_aniObjects.end(), ani) != candidate->_aniObjects.end() ||
+						candidate->findRoamingObject(ani->getKey()) == ani)
 					scene = g_ngi->_sceneStack[i];
 			}
 		}

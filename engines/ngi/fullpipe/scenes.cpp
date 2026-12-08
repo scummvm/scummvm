@@ -611,26 +611,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 				}
 				continue;
 			}
-			AniObject *actor = nullptr;
-			for (AniObject *owned : source->_aniObjects) {
-				if (owned->_id == ref.objectId && owned->_copyId == ref.copyId)
-					actor = owned;
-			}
-			if (!actor && ref.copyId) {
-				AniObject *original = source->findAniObjectById(ref.objectId, 0);
-				if (original) {
-					actor = new AniObject(original);
-					source->addAni(actor, false);
-					actor->_copyId = ref.copyId;
-				}
-			}
+			// CScene::SetupRoamingObjects (1221D0) finds the object by FindVisibleObject
+			AniObject *actor = static_cast<AniObject *>(scene->findVisibleObject(ref.objectId, ref.copyId));
 			if (!actor)
 				return false;
-			if (!scene->findRoamingObject(actor->getKey())) {
-				scene->insertRoamingObject(actor);
-				if (Common::find(scene->_renderableAnis.begin(), scene->_renderableAnis.end(), actor) == scene->_renderableAnis.end())
-					scene->_renderableAnis.push_back(actor);
-			}
 			const int pivotX = ref.ox == -1 ? actor->pivotX() : ref.ox;
 			const int pivotY = ref.oy == -1 ? actor->pivotY() : ref.oy;
 			if (ref.staticsId)
@@ -645,7 +629,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 				actor->_flags = (actor->_flags & ~8) | (ref.flags ? 8 : 0);
 			actor->setPos(pivotX, pivotY);
 		}
-		_aniMan = scene->findAniObjectById(scene->_heroId, 0);
+		_aniMan = scene->_hero;
 		// CFPController::OnSceneInit (14F9C8): the hero is the ANI_MAN of SC_COMMON, a "hero" is optional
 		if (!_aniMan && !scene->_heroId && usesXMLProject() && common)
 			_aniMan = common->findAniObjectById(ANI_MAN, 0);
@@ -654,7 +638,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			return false;
 
 		scene->repopulateRenderables(); // CScene::AddRoamingObject, once for all (D53)
-		scene->updateLoadingTotal(); // CScene::Init sums the objects after AddRoamingObjects
 
 		clearGlobalMessageQueueList1();
 		removeMessageHandler(2, -1);
