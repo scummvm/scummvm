@@ -328,6 +328,8 @@ void DarkEngine::initGameState() {
 
 	_endArea = 1;
 	_endEntrance = 26;
+	// Set when the failed ending starts; a stale value from the last game breaks the next one
+	_ticksFromEnd = 0;
 
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);
