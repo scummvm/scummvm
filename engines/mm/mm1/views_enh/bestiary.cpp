@@ -20,7 +20,7 @@
  */
 
 #include "mm/mm1/views_enh/bestiary.h"
-#include "mm/mm1/views_enh/bestiary_stats.h"
+#include "mm/mm1/data/text.h"
 #include "mm/mm1/globals.h"
 #include "mm/mm1/metaengine.h"
 
@@ -29,6 +29,9 @@ namespace MM1 {
 namespace ViewsEnh {
 
 constexpr int BESTIARY_PAGE_SIZE = 12;
+constexpr int BESTIARY_COLUMN_WIDTH = 94;
+
+static const char *UNKNOWN_MONSTER = "????????????";
 
 Bestiary::Bestiary() : ScrollView("Bestiary") {
 	setBounds(Common::Rect(0, 0, 320, 200));
@@ -71,7 +74,7 @@ void Bestiary::draw() {
 
 	setReduced(true);
 	writeString(0, 17, Common::String::format("Discovered: %u/%u",
-		g_globals->_bestiary.count(), (uint)MONSTERS_COUNT), ALIGN_MIDDLE);
+		g_globals->_monsters->bestiaryCount(), (uint)MONSTERS_COUNT), ALIGN_MIDDLE);
 
 	for (int row = 0; row < BESTIARY_PAGE_SIZE; ++row) {
 		const int index = _topIndex + row;
@@ -84,9 +87,11 @@ void Bestiary::draw() {
 			writeString(28, 33 + row * 9, ">");
 		}
 
-		setTextColor(g_globals->_bestiary.hasSeen(id) ? 37 : 1);
+		const bool seen = g_globals->_monsters->bestiarySeen(id) > 0;
+		setTextColor(seen ? 37 : 1);
 		writeString(44, 33 + row * 9, Common::String::format("%03d  %s",
-			index + 1, (*g_globals->_monsters)[id]._name.c_str()));
+			index + 1,
+			seen ? (*g_globals->_monsters)[id]._name.c_str() : UNKNOWN_MONSTER));
 	}
 
 	setTextColor(0);
@@ -264,10 +269,149 @@ bool BestiaryImage::msgFocus(const FocusMessage &msg) {
 	return true;
 }
 
-void BestiaryImage::changePage(int delta) {
-	_statsPage = g_globals->_bestiary.hasSeen(_monsterId) ?
-		CLIP(_statsPage + delta, 0, 1) : 0;
-	redraw();
+void BestiaryImage::writeStats(int x, int y, const Monster &m) {
+	int cur_y = y;
+	int orig_y = y;
+	const Common::String unk = "\x02""01" "???" "\x02""00"; // gray color
+	const Common::String yes = "\x02""38" "Yes" "\x02""00"; // green color
+	const Common::String no = "\x02""32" "No" "\x02""00"; // red color
+
+	Common::String touch = unk;
+	if (m._seen & SEEN_OFFENSE) {
+		if (m._bonusOnTouch & 0x80u) {
+			touch = "None";
+		} else {
+			touch = m._bonusOnTouch < ARRAYSIZE(MONSTER_TOUCH_NAMES) ?
+					MONSTER_TOUCH_NAMES[m._bonusOnTouch] : "Unknown";
+		}
+	}
+
+	Common::String special = unk;
+	Common::String specialAddKey = "";
+	Common::String specialAddValue = "";
+	if (m._seen & SEEN_SPECIAL) {
+		if (m._specialAbility & HAS_RANGED_ATTACK) {
+			special = "Ranged attack";
+			specialAddKey = "Max damage:";
+			specialAddValue = Common::String::format("%u",
+					(uint)(m._specialAbility & ATTACK_VALUE));
+		} else {
+			special = m._specialAbility < ARRAYSIZE(MONSTER_SPELL_NAMES) ?
+				MONSTER_SPELL_NAMES[m._specialAbility] : "Unknown";
+		}
+	}
+
+	Common::StringArray keys = {
+		"Base HP:",
+		"Armor class:",
+		"Speed:",
+		"Attacks:",
+		"Max dmg/hit:",
+		"XP:",
+		"Magic resist:",
+		"Undead:",
+		"Advances:",
+		"Regenerates:",
+		"Touch:",
+		"",			// skip
+		"Ability:",
+		"",			// skip
+		specialAddKey,
+	};
+
+	Common::StringArray values = {
+		m._seen & SEEN_DEFENSE ?
+			Common::String::format("%u", (uint)m._defaultHP) : unk,
+		m._seen & SEEN_DEFENSE ?
+			Common::String::format("%u", (uint)m._defaultAC) : unk,
+		m._seen & SEEN_OFFENSE ?
+			Common::String::format("%u", (uint)m._speed) : unk,
+		m._seen & SEEN_OFFENSE ?
+			Common::String::format("%u", (uint)m._numberOfAttacks) : unk,
+		m._seen & SEEN_OFFENSE ?
+			Common::String::format("%u", (uint)m._maxDamage) : unk,
+		m._seen & SEEN_DEFENSE ?
+			Common::String::format("%u", (uint)m._experience) : unk,
+		m._seen & SEEN_DEFENSE ?
+			Common::String::format("%u", (uint)(m._resistUndead & MAGIC_RESISTANCE)) : unk,
+		m._seen & SEEN_NAME ?
+			(m._resistUndead & IS_UNDEAD ? yes : no) : unk,
+		m._seen & SEEN_OFFENSE ?
+			(m._counterFlags & COUNTER_ADVANCES ? yes : no) : unk,
+		m._seen & SEEN_DEFENSE ?
+			(m._counterFlags & COUNTER_REGENERATE ? yes : no) : unk,
+		"",
+		touch,
+		"",
+		special,
+		specialAddValue,
+	};
+
+	setTextColor(0);
+	for (auto const &key : keys) {
+		writeString(x, cur_y, key);
+		cur_y += 9;
+	}
+
+	cur_y = orig_y;
+	for (auto const &value : values) {
+		writeString(x + BESTIARY_COLUMN_WIDTH, cur_y, value, ALIGN_RIGHT);
+		cur_y += 9;
+	}
+}
+
+void BestiaryImage::writeResists(int x, int y, const Monster &m) {
+	int cur_y = y;
+
+	const Common::String unk = "\x02""01" "???" "\x02""00"; // gray color
+	const Common::String yes = "\x02""38" "Yes" "\x02""00"; // green color
+	const Common::String no = "\x02""32" "No" "\x02""00"; // red color
+
+	setTextColor(0);
+	writeString(x , y, "Resists to:");
+	cur_y += 9;
+	int orig_y = cur_y;
+
+	Common::StringArray keys = {
+		"Sleep:",
+		"Fear:",
+		"Paralysis:",
+		"Energy:",
+		"Cold:",
+		"Electricity:",
+		"Fire:",
+		"Normal wpns:"
+	};
+	Common::StringArray values = {
+		m._knownResistances & MONRES_ASLEEP ?
+			(m._resistances & MONRES_ASLEEP ? yes : no) : unk,
+		m._knownResistances & MONRES_FEAR ?
+			(m._resistances & MONRES_FEAR ? yes : no) : unk,
+		m._knownResistances & MONRES_PARALYSIS ?
+			(m._resistances & MONRES_PARALYSIS ? yes : no) : unk,
+		m._knownResistances & MONRES_ENERGY ?
+			(m._resistances & MONRES_ENERGY ? yes : no) : unk,
+		m._knownResistances & MONRES_COLD ?
+			(m._resistances & MONRES_COLD ? yes : no) : unk,
+		m._knownResistances & MONRES_ELECTRICITY ?
+			(m._resistances & MONRES_ELECTRICITY ? yes : no) : unk,
+		m._knownResistances & MONRES_FIRE ?
+			(m._resistances & MONRES_FIRE ? yes : no) : unk,
+		m._knownResistances & MONRES_PHYSICAL_ATTACK ?
+			(m._resistances & MONRES_PHYSICAL_ATTACK ? yes : no) : unk,
+	};
+
+	setTextColor(0);
+	for (auto const &key : keys) {
+		writeString(x, cur_y, key);
+		cur_y += 9;
+	}
+
+	cur_y = orig_y;
+	for (auto const &value : values) {
+		writeString(x + BESTIARY_COLUMN_WIDTH, cur_y, value, ALIGN_RIGHT);
+		cur_y += 9;
+	}
 }
 
 void BestiaryImage::draw() {
@@ -276,46 +420,27 @@ void BestiaryImage::draw() {
 	setTextColor(0);
 
 	const Monster &monster = (*g_globals->_monsters)[_monsterId];
-	writeLine(0, monster._name, ALIGN_MIDDLE);
+	const byte seen = g_globals->_monsters->bestiarySeen(_monsterId);
+
+	writeLine(0, (seen & SEEN_NAME) ? monster._name : UNKNOWN_MONSTER, ALIGN_MIDDLE);
 
 	setReduced(true);
-	const bool seen = g_globals->_bestiary.hasSeen(_monsterId);
 	setTextColor(seen ? 37 : 1);
-	writeString(0, 16, !seen ? "Undiscovered" :
-		(_statsPage == 0 ? "Discovered - Stats & specials (1/2)" :
-			"Discovered - Defenses & specials (2/2)"), ALIGN_MIDDLE);
+	writeString(0, 16, !(seen & SEEN_NAME) ? "Undiscovered" : "Discovered - Stats and Resists", ALIGN_MIDDLE);
 
-	// Keep the original 104x96 sprite centered between two 94-pixel columns
-	getSurface().blitFrom(_image, Common::Point((_bounds.width() - _image.w) / 2, 48));
-
-	if (!seen) {
+	if (seen == SEEN_NONE) {
 		writeString(0, 151, "Stats unlock after an encounter.", ALIGN_MIDDLE);
 	} else {
+		if (seen & SEEN_NAME) {
+			// Keep the original 104x96 sprite centered between two 94-pixel columns
+			getSurface().blitFrom(_image, Common::Point((_bounds.width() - _image.w) / 2, 40));
+		}
 		setTextColor(0);
 
-		for (int col = 0; col < 2; ++col) {
-			const int x = col ? 210 : 0;
-			int y = 32;
-			const Common::Array<Common::String> lines =
-				bestiaryColumn(monster, seen, col != 0, _statsPage);
-
-			for (uint i = 0; i < lines.size(); ++i) {
-				const Common::StringArray wrapped = splitLines(lines[i], 94);
-				for (uint j = 0; j < wrapped.size(); ++j) {
-					writeString(x, y, wrapped[j]);
-					y += 9;
-				}
-			}
-		}
-
-		writeString(104, 142, "HP: base value");
-		writeString(104, 151, "MR: rating");
+		writeStats(0, 32, monster);
+		writeResists(210, 32, monster);
 	}
 
-	setTextColor(seen && _statsPage > 0 ? 37 : 1);
-	writeString(8, 172, "Stats");
-	setTextColor(seen && _statsPage == 0 ? 37 : 1);
-	writeString(244, 172, "Defenses");
 	setTextColor(0);
 	writeString(152, 172, "Back to list");
 }
@@ -327,14 +452,6 @@ bool BestiaryImage::msgAction(const ActionMessage &msg) {
 	case KEYBIND_BESTIARY:
 		close();
 		break;
-	case KEYBIND_BESTIARY_PAGEUP:
-	case KEYBIND_BESTIARY_HOME:
-		changePage(-1);
-		break;
-	case KEYBIND_BESTIARY_PAGEDOWN:
-	case KEYBIND_BESTIARY_END:
-		changePage(1);
-		break;
 	default:
 		return false;
 	}
@@ -343,29 +460,7 @@ bool BestiaryImage::msgAction(const ActionMessage &msg) {
 }
 
 bool BestiaryImage::msgKeypress(const KeypressMessage &msg) {
-	if (!(msg.flags & Common::KBD_NUM)) {
-		if (msg.keycode == Common::KEYCODE_KP9) {
-			changePage(-1);
-			return true;
-		}
-
-		if (msg.keycode == Common::KEYCODE_KP3) {
-			changePage(1);
-			return true;
-		}
-	}
-
 	switch (msg.keycode) {
-	case Common::KEYCODE_LEFT:
-	case Common::KEYCODE_PAGEUP:
-	case Common::KEYCODE_HOME:
-		changePage(-1);
-		break;
-	case Common::KEYCODE_RIGHT:
-	case Common::KEYCODE_PAGEDOWN:
-	case Common::KEYCODE_END:
-		changePage(1);
-		break;
 	case Common::KEYCODE_ESCAPE:
 	case Common::KEYCODE_RETURN:
 	case Common::KEYCODE_KP_ENTER:

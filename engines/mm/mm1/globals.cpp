@@ -70,6 +70,9 @@ bool Globals::load(bool isEnhanced) {
 	if (!_monsters->load() || !_items.load())
 		return false;
 
+	// Load bestiary
+	_monsters->bestiaryLoad();
+
 	// Load roster
 	_roster.load();
 

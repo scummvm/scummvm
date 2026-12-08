@@ -261,7 +261,7 @@ protected:
 	bool monsterTouch(Common::String &line);
 
 	/**
-	 * Handles monster atttack logic
+	 * Handles monster attack logic
 	 */
 	void monsterAttackRandom();
 	void monsterAttackInner();

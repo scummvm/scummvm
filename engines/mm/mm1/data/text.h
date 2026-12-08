@@ -33,6 +33,8 @@ extern const char *const TOWN_NAMES[5];
 extern const char *const COLOR_NAMES[8];
 extern const char *const CLERIC_SPELL_NAMES[47];
 extern const char *const WIZARD_SPELL_NAMES[47];
+extern const char *const MONSTER_SPELL_NAMES[33];
+extern const char *const MONSTER_TOUCH_NAMES[26];
 extern const char *const MONSTER_EFFECTS[9];
 extern const char *const CHAR_EFFECTS[11];
 extern const char *const LOCATION_TITLES[5];

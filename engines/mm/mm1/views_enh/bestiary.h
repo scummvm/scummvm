@@ -23,6 +23,7 @@
 #define MM1_VIEWS_ENH_BESTIARY_H
 
 #include "common/array.h"
+#include "mm/mm1/data/monsters.h"
 #include "mm/mm1/views_enh/scroll_view.h"
 
 namespace MM {
@@ -81,9 +82,20 @@ private:
 	Graphics::ManagedSurface _image;
 
 	/**
-	 * Switches between the stats and defenses pages
+	 * Write base stats and abilities of monster
+	 * @param x x coord of start point
+	 * @param y y coord of start point
+	 * @param m monster
 	 */
-	void changePage(int delta);
+	void writeStats(int x, int y, const Monster &m);
+
+	/**
+	 * Write resist stats of monster
+	 * @param x x coord of start point
+	 * @param y y coord of start point
+	 * @param m monster
+	 */
+	void writeResists(int x, int y, const Monster &m);
 
 public:
 	BestiaryImage();
