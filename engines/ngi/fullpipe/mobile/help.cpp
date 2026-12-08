@@ -128,8 +128,9 @@ HelpController::HelpController(int sceneId) : ISceneController(sceneId) {
 // CHelpController::OnSceneInit (1516C0): the hero (FindAni(SC_COMMON, ANI_MAN)) and the size of
 // the first picture of the scene
 void HelpController::onSceneInit() {
-	_hero = g_ngi->_aniMan;
-	const Common::Point size = _scene->getFirstPictureObject()->getSize();
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	_hero = common ? common->findAniObjectById(ANI_MAN, 0) : nullptr;
+	const Vector2 size = _scene->getFirstPictureObject()->getSizeF();
 	_width = size.x;
 	_height = size.y;
 }
