@@ -37,6 +37,7 @@
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
+#include "twine/scene/buggy.h"
 #include "twine/scene/collision.h"
 #include "twine/scene/extra.h"
 #include "twine/scene/grid.h"
@@ -128,6 +129,9 @@ void GameState::initGameStateVars() {
 	Common::fill(&_inventoryFlags[0], &_inventoryFlags[NUM_INVENTORY_ITEMS], 0);
 	initLba2Inventory();
 
+	if (_engine->isLBA2()) {
+		_engine->_buggy->resetBuggy();
+	}
 	_engine->_scene->initSceneVars();
 
 	Common::fill(&_holomapFlags[0], &_holomapFlags[MAX_HOLO_POS_2], 0);

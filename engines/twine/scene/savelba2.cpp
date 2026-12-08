@@ -682,7 +682,7 @@ bool GameState::loadLba2Game(Common::SeekableReadStream &file) {
 	if (!readContext(*payload, globals, scene) || globals.behaviour >= (int)HeroBehaviourType::kMax ||
 		globals.savedBehaviour >= (int)HeroBehaviourType::kMax ||
 		globals.followedActor >= NUM_MAX_ACTORS || globals.weapon >= MAX_INVENTORY_LBA2 ||
-		(scene.buggyNumber & ~BUGGY_PRESENT) >= MAX_BUGGYS) {
+		(scene.buggyNumber & ~BUGGY_PRESENT) >= NUM_MAX_ACTORS) {
 		return false;
 	}
 	for (const SavedInventoryItem &item : globals.inventory) {
