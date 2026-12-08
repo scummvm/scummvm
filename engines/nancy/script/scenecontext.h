@@ -177,7 +177,7 @@ public:
 	void onGraphNodeChanged(GraphNode *node);
 	void applyGraphNodeChanges();
 
-	// Runs another script as a part of this scene. From Nancy21 on, a script
+	// Runs another script as a part of this scene. From Nancy20 on, a script
 	// that the scene already included is left out, since scripts include each
 	// other, e.g. ThemeManager_SC and ThemeControls_SC in Nancy22.
 	bool include(const Common::String &name);
