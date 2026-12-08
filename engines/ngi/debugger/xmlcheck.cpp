@@ -47,6 +47,7 @@
 #include "ngi/zcontroller.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/achievementcontroller.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
@@ -89,6 +90,7 @@ struct XmlCheck {
 	static void checkProjectFile(const Common::String &path);
 	static void checkSplashScreen();
 	static void checkSc04Settings();
+	static void checkScene04Settings();
 	static void checkSc06Settings();
 	static void checkSc09Settings();
 	static void checkSc11Settings();
@@ -2495,6 +2497,35 @@ void XmlCheck::checkSc04Settings() {
 	check(controller._kozawDelayK == 7.0f, "CSc04Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// the Windows-layout scene 4 reads the same file (CSc04Controller::ReadSettingsXml 167ECC)
+void XmlCheck::checkScene04Settings() {
+	const char *path = "data/sc_4_settings.xml";
+	check(g_vars != nullptr, "scene04_readSettingsXml: the game has its variables");
+	if (!g_vars)
+		return;
+	g_vars->scene04_kozawStartDelay = 5.0f;
+	scene04_readSettingsXml();
+	check(g_vars->scene04_kozawDelayK == 1.0f && g_vars->scene04_kozawStartDelay == 0.0f && g_vars->scene04_clockDelayK == 1.0f,
+		"scene04_readSettingsXml: the values of the game's sc_4_settings.xml");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><KOZAWKA frameDelayK=\"2.5\" startDelay=\"0.75\"/><CLOCK frameDelayK=\"0.25\"/></SETTINGS>");
+	scene04_readSettingsXml();
+	check(g_vars->scene04_kozawDelayK == 2.5f && g_vars->scene04_kozawStartDelay == 0.75f && g_vars->scene04_clockDelayK == 0.25f,
+		"scene04_readSettingsXml: every attribute is read as a float");
+
+	files.set(path, "<SETTINGS><KOZAWKA/></SETTINGS>");
+	scene04_readSettingsXml();
+	check(g_vars->scene04_kozawDelayK == 1.0f && g_vars->scene04_kozawStartDelay == 0.0f && g_vars->scene04_clockDelayK == 1.0f,
+		"scene04_readSettingsXml: a missing attribute or node gives the default (1.0, 0.0, 1.0)");
+
+	files.set(path, withSecondHeader("<SETTINGS><KOZAWKA frameDelayK=\"3\"/></SETTINGS>"));
+	g_vars->scene04_kozawDelayK = 7.0f;
+	scene04_readSettingsXml();
+	check(g_vars->scene04_kozawDelayK == 7.0f, "scene04_readSettingsXml: a file that does not parse leaves the values");
+	g_vars->scene04_kozawDelayK = 1.0f;
+}
+
 // CSc06Controller::ReadSettingsXml (16D17C)
 void XmlCheck::checkSc06Settings() {
 	const char *path = "data/sc_6_settings.xml";
@@ -2782,6 +2813,7 @@ void runXmlCheck(const Common::String &what) {
 	checkWaitScreen();
 	XmlCheck::checkSplashScreen();
 	XmlCheck::checkSc04Settings();
+	XmlCheck::checkScene04Settings();
 	XmlCheck::checkSc06Settings();
 	XmlCheck::checkSc09Settings();
 	XmlCheck::checkSc11Settings();

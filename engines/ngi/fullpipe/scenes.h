@@ -69,6 +69,7 @@ bool scene04_click(Common::Point pos);
 /** CSc04Controller::SkipArcade */
 void scene04_skipArcade();
 void scene04_initScene(Scene *sc);
+void scene04_readSettingsXml();
 int sceneHandler04(Command *cmd);
 
 void scene05_initScene(Scene *sc);

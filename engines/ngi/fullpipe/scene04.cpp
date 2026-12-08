@@ -37,8 +37,7 @@
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/sound.h"
-
-#include "common/formats/xmlparser.h"
+#include "ngi/xmlnode.h"
 
 #include "audio/mixer.h"
 
@@ -78,34 +77,19 @@ static const int kSoundStop2 = 63313;
 #define SC4_HINT_STATE "\xcf\xee\xe4\xf1\xea\xe0\xe7\xea\xe0\x5f\x31\x5f\x30\x35"
 #define SC4_HINT_ON "\xc2\xea\xeb\xfe\xf7\xe5\xed\xe0"
 
-// sc_4_settings.xml (CSc04Controller::ReadSettingsXml)
-class Scene04SettingsParser : public Common::XMLParser {
-private:
-	CUSTOM_XML_PARSER(Scene04SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(KOZAWKA)
-				XML_PROP(frameDelayK, false)
-				XML_PROP(startDelay, false)
-			KEY_END()
-			XML_KEY(CLOCK)
-				XML_PROP(frameDelayK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) { return true; }
-
-	bool parserCallback_KOZAWKA(ParserNode *node) {
-		g_vars->scene04_kozawDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		g_vars->scene04_kozawStartDelay = atof(node->values.getValOrDefault("startDelay", "0.0").c_str());
-		return true;
+// CSc04Controller::ReadSettingsXml (167ECC) for the variables of this scene logic
+void scene04_readSettingsXml() {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_4_settings.xml")));
+	if (!document) {
+		warning("Could not read sc_4_settings.xml");
+		return;
 	}
-
-	bool parserCallback_CLOCK(ParserNode *node) {
-		g_vars->scene04_clockDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		return true;
-	}
-};
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &kozawka = settings.child("KOZAWKA");
+	g_vars->scene04_kozawDelayK = kozawka.attrFloat("frameDelayK", 1.0f);
+	g_vars->scene04_kozawStartDelay = kozawka.attrFloat("startDelay", 0.0f);
+	g_vars->scene04_clockDelayK = settings.child("CLOCK").attrFloat("frameDelayK", 1.0f);
+}
 
 void scene04_speakerCallback(int *phase) {
 	if (g_vars->scene04_soundPlaying) {
@@ -296,9 +280,7 @@ void scene04_initScene(Scene *sc) {
 		g_vars->scene04_musicStopped = false;
 		g_vars->scene04_ballFromRight = false;
 
-		Scene04SettingsParser settings;
-		if (!settings.loadFile("data/sc_4_settings.xml") || !settings.parse())
-			warning("Could not read sc_4_settings.xml");
+		scene04_readSettingsXml();
 	}
 }
 
