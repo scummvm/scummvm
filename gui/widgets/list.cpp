@@ -88,6 +88,7 @@ ListWidget::ListWidget(Dialog *boss, const Common::String &name, const Common::U
 	_wasAnimating = false;
 	_isMouseDown = false;
 	_isDragging = false;
+	_editDragging = false;
 	_dragStartY = _dragLastY = 0;
 }
 
@@ -143,6 +144,7 @@ ListWidget::ListWidget(Dialog *boss, int x, int y, int w, int h, bool scale, con
 	_wasAnimating = false;
 	_isMouseDown = false;
 	_isDragging = false;
+	_editDragging = false;
 	_dragStartY = _dragLastY = 0;
 }
 
@@ -394,21 +396,38 @@ void ListWidget::handleMouseDown(int x, int y, int button, int clickCount) {
 
 	_isMouseDown = true;
 	_isDragging = false;
+	_editDragging = false;
 	_dragLastY = 0;
 	_wasAnimating = _fluidScroller->isAnimating();
 	_fluidScroller->stopAnimation();
+
+	if (_editMode) {
+		if (button == 1 && findItem(x, y) == _selectedItem) {
+			_editDragging = true;
+			clearSelection();
+			updateEditCaret(getEditTextX(x));
+			return;
+		}
+		abortEditMode();
+	}
 
 	if (button == 1) {
 		_dragStartY = y;
 		_dragLastY = y;
 	}
-
-	if (_editMode)
-		abortEditMode();
 }
 
 void ListWidget::handleMouseUp(int x, int y, int button, int clickCount) {
 	if (button == 1 || button == 2) {
+		if (_editDragging) {
+			_editDragging = false;
+			_isMouseDown = false;
+			_wasAnimating = false;
+			if (clickCount == 2 && (_selectedItem == findItem(x, y)) && _selectedItem >= 0) {
+				sendCommand(kListItemDoubleClickedCmd, _selectedItem);
+			}
+			return;
+		}
 		if (_isMouseDown && button == 1 && _isDragging) {
 			_fluidScroller->startFling();
 			registerTickleWidget(this);
@@ -455,9 +474,6 @@ void ListWidget::handleMouseUp(int x, int y, int button, int clickCount) {
 					sendCommand(kListItemSingleClickedCmd, _selectedItem);
 				}
 
-	// TODO: Determine where inside the string the user clicked and place the
-	// caret accordingly.
-	// See _editScrollOffset and EditTextWidget::handleMouseDown.
 				markAsDirty();
 			}
 		}
@@ -495,6 +511,17 @@ void ListWidget::handleMouseWheel(int x, int y, int direction) {
 void ListWidget::handleMouseMoved(int x, int y, int button) {
 	if (!isEnabled())
 		return;
+
+	if (_editMode && _editDragging) {
+		int editX = getEditTextX(x);
+		if (!g_gui.useRTL() && editX < 0 && _editScrollOffset > 0) {
+			_editScrollOffset += editX;
+			if (_editScrollOffset < 0)
+				_editScrollOffset = 0;
+		}
+		updateEditCaret(editX);
+		return;
+	}
 
 	if (_isMouseDown && _dragLastY != 0 && _scrollBar->isVisible()) {
 		if (!_isDragging && ABS(y - _dragStartY) > kDragThreshold)
@@ -881,6 +908,8 @@ void ListWidget::lostFocusWidget() {
 	_inversion = ThemeEngine::kTextInversion;
 	// If we lose focus, we simply forget the user changes
 	_editMode = false;
+	_editDragging = false;
+	clearSelection();
 	g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, false);
 	drawCaret(true);
 	markAsDirty();
@@ -957,16 +986,20 @@ void ListWidget::drawWidget() {
 		}
 
 		ThemeEngine::FontColor color = ThemeEngine::kFontColorFormatting;
+		bool useEllipsis = true;
 
 		if (_selectedItem == pos && _editMode) {
 			buffer = _editString;
 			color = _editColor;
 			adjustOffset();
+			if (_drawAlign != Graphics::kTextAlignRight)
+				pad -= _editScrollOffset;
+			useEllipsis = false;
 		} else {
 			buffer = _list[pos];
 		}
 
-		drawFormattedText(r1, buffer, itemState, _drawAlign, inverted, pad, true, color);
+		drawFormattedText(r1, buffer, itemState, _drawAlign, inverted, pad, useEllipsis, color);
 
 		// If in numbering mode & using RTL layout in GUI, we print a number suffix after drawing the text
 		if (_numberingMode != kListNumberingOff && g_gui.useRTL()) {
@@ -1018,6 +1051,27 @@ Common::Rect ListWidget::getEditRect() const {
 	return r;
 }
 
+int ListWidget::getEditTextX(int x) const {
+	const Common::Rect r(getEditRect());
+	if (g_gui.useRTL()) {
+		int r1Left = r.left;
+		if (_scrollBar && _scrollBar->isVisible())
+			r1Left += _scrollBarWidth;
+		if (_numberingMode != kListNumberingOff)
+			r1Left -= (r.left + _leftPadding - _hlLeftPadding);
+		return x - r1Left;
+	}
+	return x - (r.left + (_numberingMode == kListNumberingOff ? _leftPadding : 0));
+}
+
+void ListWidget::updateEditCaret(int editX) {
+	if (_caretVisible)
+		drawCaret(true);
+	setCaretPos(findCaretPosAt(editX, getEditRect().width()));
+	_caretTime = g_system->getMillis() + kCaretBlinkTime;
+	markAsDirty();
+}
+
 int ListWidget::getCaretOffset() const {
 	Common::U32String substr(_editString.begin(), _editString.begin() + _caretPos);
 	Common::U32String stripped = stripGUIformatting(substr);
@@ -1060,8 +1114,8 @@ void ListWidget::scrollToEnd() {
 void ListWidget::startEditMode() {
 	if (_editable && !_editMode && _selectedItem >= 0) {
 		_editMode = true;
+		_editDragging = false;
 		setEditString(stripGUIformatting(_list[_selectedItem]));
-		_caretPos = _editString.size();	// Force caret to the *end* of the selection.
 		_editColor = ThemeEngine::kFontColorNormal;
 		markAsDirty();
 		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, true);
@@ -1074,6 +1128,8 @@ void ListWidget::endEditMode() {
 		return;
 	// send a message that editing finished with a return/enter key press
 	_editMode = false;
+	_editDragging = false;
+	clearSelection();
 	_list[_selectedItem] = _editString;
 	g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, false);
 	sendCommand(kListItemActivatedCmd, _selectedItem);
@@ -1083,6 +1139,10 @@ void ListWidget::abortEditMode() {
 	// undo any changes made
 	assert(_selectedItem >= 0);
 	_editMode = false;
+	_editDragging = false;
+	clearSelection();
+	drawCaret(true);
+	markAsDirty();
 	g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, false);
 }
 
@@ -1286,7 +1346,7 @@ void ListWidget::drawFormattedText(const Common::Rect &r, const Common::U32Strin
 		}
 
 		if (chunk.size()) {
-			g_gui.theme()->drawText(r, chunk, state, align, inverted, deltax, true, curfont, curcolor);
+			g_gui.theme()->drawText(r, chunk, state, align, inverted, deltax, useEllipsis, curfont, curcolor);
 
 			deltax += g_gui.theme()->getStringWidth(chunk, curfont);
 			chunk.clear();
@@ -1330,7 +1390,7 @@ void ListWidget::drawFormattedText(const Common::Rect &r, const Common::U32Strin
 	}
 
 	if (chunk.size() || str.empty())
-		g_gui.theme()->drawText(r, chunk, state, align, inverted, deltax, true, curfont, curcolor);
+		g_gui.theme()->drawText(r, chunk, state, align, inverted, deltax, useEllipsis, curfont, curcolor);
 }
 
 } // End of namespace GUI
