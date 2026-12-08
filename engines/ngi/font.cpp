@@ -25,7 +25,6 @@
 #include "ngi/gfx.h"
 #include "ngi/pathmanager.h"
 #include "common/file.h"
-#include "common/formats/xmlparser.h"
 #include "common/ptr.h"
 
 namespace NGI {
@@ -154,203 +153,151 @@ const TextContainer::NodeList &TextContainer::getTextNode(const Common::String &
 	return it == _nodes.end() ? empty : it->_value;
 }
 
-class BitmapFont::Loader : public Common::XMLParser {
-public:
-	Loader(BitmapFont &font, const Common::Path &path) : _font(font), _directory(path.getParent()) {}
+namespace {
 
-private:
-	BitmapFont &_font;
-	Common::Path _directory;
-
-	// CFont::Load (FAA08): the page of the cache; it stays loaded, the glyphs are blitted from it
-	static Texture *loadPage(const Common::Path &path) {
-		Texture *page = createTexture(path);
-		page->loadTexture();
-		return page;
+// PP_Split (EBF98): an empty text has no part, else every part, the empty ones too
+Common::Array<Common::String> splitBy(const Common::String &text, char separator) {
+	Common::Array<Common::String> parts;
+	if (text.empty())
+		return parts;
+	uint start = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		if (text[i] == separator) {
+			parts.push_back(Common::String(text.c_str() + start, i - start));
+			start = i + 1;
+		}
 	}
+	parts.push_back(Common::String(text.c_str() + start, text.size() - start));
+	return parts;
+}
 
-	CUSTOM_XML_PARSER(Loader) {
-		XML_KEY(font)
-			// older CFont::CFont format (dlg.xml, dbg.xml, root Font): one texture, glyphs by rectangles
-			XML_PROP(texture, false)
-			XML_PROP(width, false)
-			XML_PROP(height, false)
-			XML_KEY(Char)
-				XML_PROP(char, true)
-				XML_PROP(tu, false)
-				XML_PROP(tv, false)
-				XML_PROP(tw, false)
-				XML_PROP(th, false)
-				XML_PROP(a, false)
-				XML_PROP(c, false)
-			KEY_END()
-			XML_KEY(info)
-				XML_PROP(face, false)
-				XML_PROP(size, false)
-				XML_PROP(bold, false)
-				XML_PROP(italic, false)
-				XML_PROP(charset, false)
-				XML_PROP(unicode, false)
-				XML_PROP(stretchH, false)
-				XML_PROP(smooth, false)
-				XML_PROP(aa, false)
-				XML_PROP(padding, false)
-				XML_PROP(spacing, false)
-				XML_PROP(outline, false)
-				XML_PROP(add_spacing, false)
-				XML_PROP(noScale, false)
-				XML_PROP(srokeThickness, false)
-				XML_PROP(srokeColor, false)
-				XML_PROP(srokeHeight, false)
-			KEY_END()
-			XML_KEY(common)
-				XML_PROP(lineHeight, false)
-				XML_PROP(base, false)
-				XML_PROP(scaleW, false)
-				XML_PROP(scaleH, false)
-				XML_PROP(pages, false)
-				XML_PROP(packed, false)
-				XML_PROP(alphaChnl, false)
-				XML_PROP(redChnl, false)
-				XML_PROP(greenChnl, false)
-				XML_PROP(blueChnl, false)
-			KEY_END()
-			XML_KEY(pages)
-				XML_KEY(page)
-					XML_PROP(id, true)
-					XML_PROP(file, true)
-				KEY_END()
-			KEY_END()
-			XML_KEY(chars)
-				XML_PROP(count, false)
-				XML_KEY(char)
-					XML_PROP(id, true)
-					XML_PROP(x, true)
-					XML_PROP(y, true)
-					XML_PROP(width, true)
-					XML_PROP(height, true)
-					XML_PROP(xoffset, true)
-					XML_PROP(yoffset, true)
-					XML_PROP(xadvance, true)
-					XML_PROP(page, true)
-					XML_PROP(chnl, false)
-				KEY_END()
-			KEY_END()
-			XML_KEY(kernings)
-				XML_PROP(count, false)
-				XML_KEY(kerning)
-					XML_PROP(first, true)
-					XML_PROP(second, true)
-					XML_PROP(amount, true)
-				KEY_END()
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
+// CFont::Load (FAA08): the page of the cache; it stays loaded, the glyphs are blitted from it
+Texture *loadPage(const Common::Path &path) {
+	Texture *page = createTexture(path);
+	page->loadTexture();
+	return page;
+}
 
-	bool parserCallback_font(ParserNode *node) {
-		if (!node->values.contains("texture"))
-			return true;
-		Texture *page = loadPage(_directory.join(node->values["texture"]));
-		if (page->getDimensions().x == 0)
-			return parserError("Missing bitmap font page");
-		_font._pages.push_back(page);
-		g_ngi->incrementLoadingPercent(1); // CFont::Load (FAA08): a unit per texture page
+} // End of anonymous namespace
+
+// CFont::CFont (FB720): the two formats, a "font" node or the older "Font" node with one texture
+bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
+	const Common::Path directory = path.getParent();
+	if (document.checkChild("font")) {
+		const XmlNode &font = document.child("font");
+		const XmlNode &info = font.child("info");
+		_size = info.attrInt("size", 0);
+		_strokeThickness = info.attrInt("srokeThickness", 2);
+		_strokeColor = info.attrColor("srokeColor", 0, 0, 0, 1);
+		_strokeHeight = info.attrFloat("srokeHeight", 0.3f);
+		_outline = info.attrFloat("outline", 0.0f);
+		_extraLineSpacing = static_cast<int>(info.attrFloat("add_spacing", 0.0f));
+		const Common::Array<Common::String> spacing = splitBy(info.attrStr("spacing", "0,0"), ',');
+		_spacing = Common::Point();
+		if (spacing.size() == 2)
+			_spacing = Common::Point(atoi(spacing[0].c_str()), atoi(spacing[1].c_str()));
+		// not read by the original: the height of a line
+		_lineHeight = font.child("common").attrInt("lineHeight", 0);
+
+		const XmlNode &pages = font.child("pages");
+		for (uint i = 0; i < pages.childCount(); i++) {
+			if (pages[i].name() != "page")
+				continue;
+			Texture *page = loadPage(directory.join(pages[i].attrStr("file", "")));
+			if (page->getDimensions().x == 0) {
+				warning("Missing bitmap font page");
+				return false;
+			}
+			_pages.push_back(page);
+			g_ngi->incrementLoadingPercent(1); // a unit per texture page
+		}
+
+		const XmlNode &chars = font.child("chars");
+		for (uint i = 0; i < chars.childCount(); i++) {
+			const XmlNode &node = chars[i];
+			if (node.name() != "char")
+				continue;
+			const int id = node.attrInt("id", 0);
+			if (_glyphs.contains(id))
+				continue;
+			const int x = static_cast<int>(node.attrFloat("x", 0.0f));
+			const int y = static_cast<int>(node.attrFloat("y", 0.0f));
+			const int w = static_cast<int>(node.attrFloat("width", 0.0f));
+			const int h = static_cast<int>(node.attrFloat("height", 0.0f));
+			const int page = static_cast<int>(node.attrFloat("page", 0.0f));
+			if (page < 0 || static_cast<uint>(page) >= _pages.size()) {
+				warning("Unknown bitmap font page");
+				return false;
+			}
+			const Dims size = _pages[page]->getDimensions();
+			if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h) {
+				warning("Glyph outside bitmap font page");
+				return false;
+			}
+			Glyph &g = _glyphs[id];
+			g.page = page;
+			g.source = Common::Rect(x, y, x + w, y + h);
+			g.offset = Common::Point(static_cast<int>(node.attrFloat("xoffset", 0.0f)), static_cast<int>(node.attrFloat("yoffset", 0.0f)));
+			g.advance = node.attrFloat("xadvance", 0.0f);
+			if (g.advance == 0.0f)
+				g.advance = node.attrFloat("width", 0.0f);
+			_maxWidth = MAX(_maxWidth, getCharWidth(id));
+			g_ngi->incrementLoadingPercent(1); // a unit per glyph
+		}
+
+		// std::map insert: the first amount of a pair stays
+		const XmlNode &kernings = font.child("kernings");
+		for (uint i = 0; i < kernings.childCount(); i++) {
+			const XmlNode &node = kernings[i];
+			if (node.name() != "kerning")
+				continue;
+			const int key = static_cast<byte>(node.attrInt("first", 0)) * 256 + static_cast<byte>(node.attrInt("second", 0));
+			if (!_kerning.contains(key))
+				_kerning[key] = static_cast<int>(node.attrFloat("amount", 0.0f));
+		}
 		return true;
 	}
 
-	// CFont::CFont: glyph rect is (tu, tv, tw, th), no offset, advances by width; "a", "c" unused
-	bool parserCallback_Char(ParserNode *node) {
-		const int id = atoi(node->values["char"].c_str());
-		if (_font._glyphs.contains(id))
-			return true;
-		Glyph &g = _font._glyphs[id];
+	const XmlNode &font = document.child("Font");
+	Texture *page = loadPage(directory.join(font.attrStr("texture", "")));
+	if (page->getDimensions().x == 0) {
+		warning("Missing bitmap font page");
+		return false;
+	}
+	_pages.push_back(page);
+	g_ngi->incrementLoadingPercent(1); // a unit per texture page
+
+	for (uint i = 0; i < font.childCount(); i++) {
+		const XmlNode &node = font[i];
+		if (node.name() != "Char")
+			continue;
+		const int id = node.attrInt("char", 0);
+		if (_glyphs.contains(id))
+			continue;
+		const int x = static_cast<int>(node.attrFloat("tu", 0.0f));
+		const int y = static_cast<int>(node.attrFloat("tv", 0.0f));
+		const int w = static_cast<int>(node.attrFloat("tw", 0.0f));
+		const int h = static_cast<int>(node.attrFloat("th", 0.0f));
+		const Dims size = _pages[0]->getDimensions();
+		if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h) {
+			warning("Glyph outside bitmap font page");
+			return false;
+		}
+		Glyph &g = _glyphs[id];
 		g.page = 0;
-		const int x = atoi(node->values.getValOrDefault("tu").c_str());
-		const int y = atoi(node->values.getValOrDefault("tv").c_str());
-		const int w = atoi(node->values.getValOrDefault("tw").c_str());
-		const int h = atoi(node->values.getValOrDefault("th").c_str());
-		const Dims size = _font._pages[0]->getDimensions();
-		if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h)
-			return parserError("Glyph outside bitmap font page");
 		g.source = Common::Rect(x, y, x + w, y + h);
-		g.advance = w;
-		_font._lineHeight = MAX(_font._lineHeight, h);
-		_font._maxWidth = MAX(_font._maxWidth, _font.getCharWidth(id));
+		g.advance = node.attrFloat("tw", 0.0f);
+		_lineHeight = MAX(_lineHeight, h);
+		_maxWidth = MAX(_maxWidth, getCharWidth(id));
 		g_ngi->incrementLoadingPercent(1); // a unit per glyph
-		return true;
 	}
-	bool parserCallback_pages(ParserNode *) { return true; }
-	bool parserCallback_chars(ParserNode *) { return true; }
-	bool parserCallback_kernings(ParserNode *) { return true; }
-
-	bool parserCallback_info(ParserNode *node) {
-		_font._outline = atof(node->values.getValOrDefault("outline").c_str());
-		_font._extraLineSpacing = atoi(node->values.getValOrDefault("add_spacing").c_str());
-		_font._size = atoi(node->values.getValOrDefault("size").c_str());
-		_font._strokeThickness = atoi(node->values.getValOrDefault("srokeThickness", "2").c_str());
-		_font._strokeHeight = static_cast<float>(atof(node->values.getValOrDefault("srokeHeight", "0.3").c_str()));
-		XmlNode info("info");
-		info.appendAttr("srokeColor", node->values.getValOrDefault("srokeColor"));
-		_font._strokeColor = info.attrColor("srokeColor", 0, 0, 0, 1);
-		int x = 0, y = 0;
-		if (node->values.contains("spacing") && !parseIntegerKey(node->values["spacing"], 2, &x, &y))
-			return parserError("Invalid bitmap font spacing");
-		_font._spacing = Common::Point(x, y);
-		return true;
-	}
-
-	bool parserCallback_common(ParserNode *node) {
-		_font._lineHeight = atoi(node->values.getValOrDefault("lineHeight").c_str());
-		return true;
-	}
-
-	bool parserCallback_page(ParserNode *node) {
-		if (atoi(node->values["id"].c_str()) != (int)_font._pages.size())
-			return parserError("Invalid bitmap font page index");
-		Texture *page = loadPage(_directory.join(node->values["file"]));
-		if (page->getDimensions().x == 0)
-			return parserError("Missing bitmap font page");
-		_font._pages.push_back(page);
-		g_ngi->incrementLoadingPercent(1);
-		return true;
-	}
-
-	bool parserCallback_char(ParserNode *node) {
-		const int id = atoi(node->values["id"].c_str());
-		if (_font._glyphs.contains(id))
-			return true;
-
-		Glyph &g = _font._glyphs[id];
-		g.page = atoi(node->values["page"].c_str());
-		if (g.page < 0 || (uint)g.page >= _font._pages.size())
-			return parserError("Unknown bitmap font page");
-		const Dims size = _font._pages[g.page]->getDimensions();
-		int x = atoi(node->values["x"].c_str()), y = atoi(node->values["y"].c_str());
-		int w = atoi(node->values["width"].c_str()), h = atoi(node->values["height"].c_str());
-		if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h)
-			return parserError("Glyph outside bitmap font page");
-		g.source = Common::Rect(x, y, x + w, y + h);
-		g.offset = Common::Point(atoi(node->values["xoffset"].c_str()), atoi(node->values["yoffset"].c_str()));
-		g.advance = atoi(node->values["xadvance"].c_str());
-		if (!g.advance)
-			g.advance = w;
-		_font._maxWidth = MAX(_font._maxWidth, _font.getCharWidth(id));
-		g_ngi->incrementLoadingPercent(1);
-		return true;
-	}
-
-	bool parserCallback_kerning(ParserNode *node) {
-		const byte first = atoi(node->values["first"].c_str());
-		const byte second = atoi(node->values["second"].c_str());
-		_font._kerning[first * 256 + second] = atoi(node->values["amount"].c_str());
-		return true;
-	}
-};
+	return true;
+}
 
 bool BitmapFont::load(const Common::Path &path) {
 	BitmapFont font;
-	Loader loader(font, path);
-	if (!loader.loadFile(path) || !loader.parse() || font._glyphs.empty()) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
+	if (!document || !font.init(*document, path) || font._glyphs.empty()) {
 		warning("Could not load bitmap font %s", path.toString().c_str());
 		return false;
 	}

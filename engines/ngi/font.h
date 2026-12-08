@@ -99,7 +99,6 @@ public:
 
 private:
 	friend class GuiTextField;
-	class Loader;
 	struct Glyph {
 		Common::Rect source;
 		Common::Point offset;
@@ -107,6 +106,7 @@ private:
 		mutable float advance = 0;
 		int page = 0;
 	};
+	bool init(const XmlNode &document, const Common::Path &path);
 	const Glyph &glyph(uint32 chr) const;
 	Vector2 getSize(byte chr) const;
 	Vector2 printChar(Graphics::ManagedSurface &target, const XmlColor &color, float x, float y, float z, byte chr, float kerning) const;

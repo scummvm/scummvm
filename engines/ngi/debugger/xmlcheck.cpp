@@ -104,6 +104,7 @@ struct XmlCheck {
 	static void checkTasks();
 	static void checkTextureSizes();
 	static void checkTexts();
+	static void checkFonts();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2982,6 +2983,61 @@ void XmlCheck::checkTexts() {
 	check(!again.load("data/res_zz"), "CTextContainer::Load: a file without the byte order mark is refused");
 }
 
+// CFont::CFont (FB720): the two formats of the font files
+void XmlCheck::checkFonts() {
+	const Common::Path fonts = Common::Path(Common::String("data/res_") + g_ngi->getResourceLocale()).join("Fonts");
+	BitmapFont dlg;
+	check(dlg.load(fonts.join("dlg.xml")) && dlg._glyphs.size() == 224 && dlg._pages.size() == 1 && dlg._kerning.empty() && dlg._lineHeight > 0,
+		"CFont::CFont: the older format (Font, Char) of the game's dlg.xml: 224 glyphs, one page");
+	BitmapFont impact;
+	check(impact.load(fonts.join("impact_17.fnt")) && impact._glyphs.size() > 100 && impact._pages.size() == 1 && !impact._kerning.empty() && impact._spacing == Common::Point(2, 1) && impact._outline == 1.0f,
+		"CFont::CFont: the format of the game's impact_17.fnt (info, pages, chars, kernings)");
+
+	TestFiles files;
+	const Common::Path path = fonts.join("zz_new.fnt");
+	files.set(path.toString('/').c_str(), "<font><info size=\"12\" srokeThickness=\"5\" srokeColor=\"1 0.5 0.25 0.125\" srokeHeight=\"0.7\" outline=\"1.5\" add_spacing=\"3.5\" spacing=\"2,3\"/>"
+		"<common lineHeight=\"20\"/><pages><page id=\"7\" file=\"dlg.png\"/><other file=\"dlg.png\"/></pages>"
+		"<chars count=\"3\"><char id=\"65\" x=\"10\" y=\"20\" width=\"8\" height=\"9\" xoffset=\"1\" yoffset=\"2\" xadvance=\"7\" page=\"0\"/><char id=\"65\" x=\"1\" y=\"1\" width=\"1\" height=\"1\" page=\"0\"/>"
+		"<char id=\"66\" x=\"30\" y=\"40\" width=\"6.9\" height=\"9\" xoffset=\"-1\" yoffset=\"2.5\" page=\"0\"/><other id=\"67\" x=\"0\" y=\"0\" width=\"1\" height=\"1\"/></chars>"
+		"<kernings><kerning first=\"65\" second=\"66\" amount=\"-2\"/><kerning first=\"65\" second=\"66\" amount=\"5\"/><kerning first=\"66\" second=\"65\" amount=\"3.9\"/><other first=\"1\" second=\"2\" amount=\"9\"/></kernings></font>");
+	BitmapFont test;
+	check(test.load(path) && test._glyphs.size() == 2 && test._pages.size() == 1 && test._kerning.size() == 2, "CFont::CFont: char children only, the first glyph of an id stays, the first amount of a pair stays");
+	check(test._size == 12 && test._strokeThickness == 5 && test._strokeColor.a == 1.0f && test._strokeColor.r == 0.5f && test._strokeColor.g == 0.25f && test._strokeColor.b == 0.125f && test._strokeHeight == 0.7f
+		&& test._outline == 1.5f && test._extraLineSpacing == 3 && test._spacing == Common::Point(2, 3) && test._lineHeight == 20, "CFont::CFont: the attributes of info (and the line height of common)");
+	check(test._glyphs[65].source == Common::Rect(10, 20, 18, 29) && test._glyphs[65].offset == Common::Point(1, 2) && test._glyphs[65].advance == 7.0f && test._glyphs[65].page == 0
+		&& test._glyphs[66].source == Common::Rect(30, 40, 36, 49) && test._glyphs[66].offset == Common::Point(-1, 2) && test._glyphs[66].advance == 6.9f,
+		"CFont::CFont: the glyph rectangle and offsets from floats, a missing xadvance is the width");
+	check(test._kerning[65 * 256 + 66] == -2 && test._kerning[66 * 256 + 65] == 3, "CFont::CFont: kernings by first and second, the amount from a float");
+
+	files.set(path.toString('/').c_str(), "<font><pages><page file=\"dlg.png\"/></pages><chars><char id=\"65\" x=\"1\" y=\"1\" width=\"2\" height=\"3\" page=\"0\"/></chars></font>");
+	BitmapFont defaults;
+	check(defaults.load(path) && defaults._glyphs.size() == 1 && defaults._glyphs[65].advance == 2.0f && defaults._size == 0 && defaults._strokeThickness == 2 && defaults._strokeHeight == 0.3f
+		&& defaults._strokeColor.r == 0.0f && defaults._strokeColor.a == 1.0f && defaults._outline == 0.0f && defaults._spacing == Common::Point() && defaults._lineHeight == 0,
+		"CFont::CFont: the defaults of a missing info (stroke 2, 0.3, black, outline 0, spacing 0 0)");
+	files.set(path.toString('/').c_str(), "<font><info spacing=\"7,\"/><pages><page file=\"dlg.png\"/></pages><chars><char id=\"65\" x=\"1\" y=\"1\" width=\"2\" height=\"3\" page=\"0\"/></chars></font>");
+	BitmapFont split;
+	check(split.load(path) && split._spacing == Common::Point(7, 0), "CFont::CFont: the spacing is split at the comma like PP_Split, two parts (the second empty)");
+	files.set(path.toString('/').c_str(), "<font><info spacing=\"1,2,3\"/><pages><page file=\"dlg.png\"/></pages><chars><char id=\"65\" x=\"1\" y=\"1\" width=\"2\" height=\"3\" page=\"0\"/></chars></font>");
+	BitmapFont three;
+	check(three.load(path) && three._spacing == Common::Point(), "CFont::CFont: a spacing of three numbers is 0 0");
+
+	files.set(path.toString('/').c_str(), "<Font texture=\"dlg.png\" width=\"512\" height=\"256\"><Char char=\"65\" tu=\"10\" tv=\"20\" tw=\"8\" th=\"9\" a=\"1\" c=\"2\"/><Char char=\"65\" tu=\"1\" tv=\"1\" tw=\"1\" th=\"1\"/>"
+		"<Char char=\"66\" tu=\"30\" tv=\"40\" tw=\"6\" th=\"12\"/><Other char=\"67\" tu=\"0\" tv=\"0\" tw=\"1\" th=\"1\"/></Font>");
+	BitmapFont old;
+	check(old.load(path) && old._glyphs.size() == 2 && old._pages.size() == 1 && old._glyphs[65].source == Common::Rect(10, 20, 18, 29) && old._glyphs[65].advance == 8.0f && old._glyphs[65].offset == Common::Point()
+		&& old._glyphs[66].source == Common::Rect(30, 40, 36, 52) && old._lineHeight == 12 && old._kerning.empty(), "CFont::CFont: the older format: Char children only, the advance is the width, no offset, the line height is the highest glyph");
+
+	files.set(path.toString('/').c_str(), "<font><pages><page file=\"dlg.png\"/></pages><chars><char id=\"65\" x=\"600\" y=\"1\" width=\"2\" height=\"3\" page=\"0\"/></chars></font>");
+	BitmapFont outside;
+	check(!outside.load(path), "CFont::CFont: a glyph outside its page makes no font (a guard that the original has not)");
+	files.set(path.toString('/').c_str(), withSecondHeader("<font><pages><page file=\"dlg.png\"/></pages><chars><char id=\"65\" x=\"1\" y=\"1\" width=\"2\" height=\"3\" page=\"0\"/></chars></font>"));
+	BitmapFont broken;
+	check(!broken.load(path), "CFont::CFont: a file that does not parse makes no font");
+	files.set(path.toString('/').c_str(), "<font><pages><page file=\"dlg.png\"/></pages></font>");
+	BitmapFont empty;
+	check(!empty.load(path), "CFont::CFont: a font without glyphs is refused");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -3004,6 +3060,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkTasks();
 	XmlCheck::checkTextureSizes();
 	XmlCheck::checkTexts();
+	XmlCheck::checkFonts();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
