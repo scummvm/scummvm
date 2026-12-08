@@ -65,7 +65,7 @@ public:
 
 	// TODO: rename and hide
 	S_BUGGY ListBuggy[MAX_BUGGYS];
-	uint8 NumBuggy;
+	uint8 NumBuggy = 0;
 
 	Buggy(TwinEEngine *engine) : _engine(engine) {}
 	void initBuggy(uint8 numobj, uint32 flaginit);
