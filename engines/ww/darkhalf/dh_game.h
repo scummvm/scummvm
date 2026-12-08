@@ -367,6 +367,15 @@ private:
 	void guess_r23_useTearGasOnDog();
 	void guess_r23_usePillowWithPistol();
 	void guess_r23_useFlashlightOnCloset();
+	void r15_r27_handleVerb();
+	void r27_openCloseDrawer(bool open);
+	void r27_usePhone();
+	void r32_displayDrawerCloseup(int arg);
+	void guess_phoneCallCutsceneRoom27();
+	void r26_r28_handleVerb();
+	void r26_pickUpNotes();
+	void r26_answerPhone();
+	void guess_phoneCallCutsceneRoom26();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
