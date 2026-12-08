@@ -146,9 +146,7 @@ void Rain::AffRain() {
 			_engine->_workVideoBuffer.drawLine(xp, yp, proj2.x, proj2.y, c);
 
 			// Check collision with ground
-			int32 groundHeight = 0;
-			IVec3 pos(TabRain[i].XRain, TabRain[i].YRain, TabRain[i].ZRain);
-			_engine->_grid->getBlockBufferGround(pos, groundHeight);
+			const int32 groundHeight = _engine->_grid->exterior().altitude(TabRain[i].XRain, TabRain[i].ZRain, 0);
 
 			if (TabRain[i].YRain <= groundHeight) {
 				if (depth <= 0) {

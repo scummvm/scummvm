@@ -571,7 +571,11 @@ void Grid::desIncrustGrm(const ZoneStruct *zone) {
 bool Grid::initGrid(int32 index) {
 	if (_engine->isLBA2()) {
 		if (_engine->_scene->isOutsideScene()) {
-			return true;
+			memset(_bufCube, 0, _blockBufferSize);
+			_currentGridSize = 0;
+			free(_currentGrid);
+			_currentGrid = nullptr;
+			return _exterior.load(_engine, index);
 		}
 		if (!initLba2BkgHeader()) {
 			return false;
@@ -817,6 +821,10 @@ void Grid::redrawGrid() { // AffGrille
 	}
 
 	_engine->_screens->clearScreen();
+
+	if (_engine->_scene->isOutsideScene()) {
+		return;
+	}
 
 	for (int32 z = 0; z < SIZE_CUBE_Z; z++) {
 		for (int32 x = 0; x < SIZE_CUBE_X; x++) {
