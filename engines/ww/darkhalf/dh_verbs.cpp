@@ -463,9 +463,71 @@ void GameDarkHalf::r7_openCloseShedDoor(bool open) {
 	displayText(1065);
 }
 
-// TODO
+// Talk to Digger. The third choice makes him walk to the shed and remove the lock.
 void GameDarkHalf::r7_talkToDigger() {
-	warning("r7_talkToDigger: not implemented yet");
+	static const int16 kChoices[3] = { 15, 16, 17 };
+
+	CursorMan.showMouse(false);
+	beginDialog("misc2.txt");
+	_vm->_screen->fillRect(0, 132, 320, 200, 0);
+	displayDialog(kChoices[0], false, 1, false, kChoices, 1);
+	const int choice = selectDialogChoice(kChoices);
+	displayDialog(choice, false, 0, true, nullptr, 1);
+	_vm->waitMillis(3000);
+
+	if (choice != 17) {
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		_vm->waitMillis(4000);
+		displayKeybdn();
+		endDialog();
+		CursorMan.showMouse(true);
+		return;
+	}
+
+	// TODO: freeAnimationVirtuals(2), when the animation of the digger is implemented
+	GxlArchive *kra07Gxl = new GxlArchive("kra07");
+
+	// Digger walks to the shed: dwalk0.pcx to dwalk3.pcx, he talks, then dwalk4.pcx to dwalk15.pcx
+	for (int i = 0; i < 4; ++i) {
+		r7_displayDiggerWalking(kra07Gxl, i);
+	}
+	displayDialog(20, true, 0, false, nullptr, 0);
+	_vm->waitMillis(4000);
+	for (int i = 4; i < 16; ++i) {
+		r7_displayDiggerWalking(kra07Gxl, i);
+	}
+
+	// He removes the lock
+	for (int i = 0; i < 10; ++i) {
+		_vm->drawImageToScreen(kra07Gxl, "digstd0.pcx", 286, 80);
+		_vm->waitMillis(100);
+		_vm->drawImageToScreen(kra07Gxl, "digstd1.pcx", 286, 80);
+		_vm->waitMillis(100);
+	}
+	_vm->drawImageToScreen(kra07Gxl, "digstd2.pcx", 286, 80);
+	displayDialog(22, false, 0, false, nullptr, 0);
+	_vm->waitMillis(4000);
+	_vm->drawImageToScreen(kra07Gxl, "digstd3.pcx", 286, 80);
+	delete kra07Gxl;
+
+	_gameFlags0 |= 0x10;
+	moveObjectToNowhere(kObjR07Digger);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+	endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// A picture of Digger walking, displayed at (169,71) and cut at the bottom of the room (y = 131).
+// Not a function of the original: the code is repeated in the two loops of r7_talkToDigger.
+void GameDarkHalf::r7_displayDiggerWalking(GxlArchive *kra07Gxl, int frame) {
+	WWSurface *frameSurface = new WWSurface(151, 61);
+	_vm->drawImageToSurface(kra07Gxl, Common::String::format("dwalk%d.pcx", frame).c_str(), frameSurface, 0, 0);
+	const Graphics::Surface part = frameSurface->getSubArea(Common::Rect(0, 0, 151, 132 - 71));
+	_vm->_screen->drawSurface(&part, 169, 71);
+	delete frameSurface;
+	// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+	_vm->waitMillis(80);	// CHECKME: delay
 }
 
 void GameDarkHalf::r30_pickUpRopeOrFlashlight(bool isRope) {
