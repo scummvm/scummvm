@@ -61,6 +61,9 @@ void Actor::restartPerso() {
 	sceneHero->_offsetLife = 0;
 	sceneHero->_zoneSce = -1;
 	sceneHero->_beta = _previousHeroAngle;
+	sceneHero->_manualTurnSpeed = 0;
+	sceneHero->_manualTurnFraction = 500;
+	sceneHero->_manualTurnTime = _engine->timerRef;
 
 	_engine->_movements->initRealAngle(sceneHero->_beta, sceneHero->_beta, LBAAngles::ANGLE_0, &sceneHero->realAngle);
 	setBehaviour(_previousHeroBehaviour);

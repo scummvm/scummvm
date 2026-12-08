@@ -318,6 +318,12 @@ bool Scene::loadSceneLBA2() {
 
 		zone->type = (ZoneType)stream.readUint16LE();
 		zone->num = stream.readSint16LE();
+		if (zone->type == ZoneType::kCube) {
+			zone->infoData.generic.info7 &= ~ZONE_ON;
+			if (zone->infoData.generic.info7 & ZONE_INIT_ON) {
+				zone->infoData.generic.info7 |= ZONE_ON;
+			}
+		}
 	}
 
 	_sceneNumTracks = (int16)stream.readUint16LE();
@@ -672,6 +678,7 @@ void Scene::changeCube() {
 	_engine->_grid->_indexGrm = -1;
 	_engine->_redraw->_firstTime = true;
 	_engine->_cameraZone = false;
+	const bool adjustLba2Spawn = _flagChgCube == ScenePositionType::kZone && _reajustLba2Hero;
 	_newCube = SCENE_CEILING_GRID_FADE_1;
 	_flagChgCube = ScenePositionType::kNoPosition;
 	_flagRenderGrid = true;
@@ -687,6 +694,9 @@ void Scene::changeCube() {
 		if (!_engine->_grid->initGrid(_numCube) && isOutsideScene()) {
 			_engine->_sceneLoopState = SceneLoopState::ReturnToMenu;
 			return;
+		}
+		if (!restoredLba2Scene && adjustLba2Spawn) {
+			_sceneHero->_posObj = _engine->_movements->getShadow(_sceneStart);
 		}
 	}
 
@@ -813,6 +823,10 @@ void Scene::checkZoneSce(int32 actorIdx) {
 	int32 currentX = actor->_posObj.x;
 	int32 currentY = actor->_posObj.y;
 	int32 currentZ = actor->_posObj.z;
+	const bool lba2 = _engine->isLBA2();
+	if (lba2) {
+		currentY = MAX(currentY, 0);
+	}
 
 	actor->_zoneSce = -1;
 	bool flaggrm = false;
@@ -825,9 +839,9 @@ void Scene::checkZoneSce(int32 actorIdx) {
 		ZoneStruct *zone = &_sceneZones[z];
 
 		// check if actor is in zone
-		if ((currentX >= zone->mins.x && currentX <= zone->maxs.x) &&
+		if ((currentX >= zone->mins.x && (lba2 ? currentX < zone->maxs.x : currentX <= zone->maxs.x)) &&
 		    (currentY >= zone->mins.y && currentY <= zone->maxs.y) &&
-		    (currentZ >= zone->mins.z && currentZ <= zone->maxs.z)) {
+		    (currentZ >= zone->mins.z && (lba2 ? currentZ < zone->maxs.z : currentZ <= zone->maxs.z))) {
 			switch (zone->type) {
 			default:
 				warning("lba2 zone types not yet implemented");
@@ -836,11 +850,23 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				break;
 			case ZoneType::kCube:
 				if (IS_HERO(actorIdx) && actor->_lifePoint > 0) {
+					if (lba2 && !(zone->infoData.generic.info7 & ZONE_ON)) {
+						break;
+					}
 					_newCube = zone->num;
 					_zoneHeroPos.x = actor->_posObj.x - zone->mins.x + zone->infoData.ChangeScene.x;
 					_zoneHeroPos.y = actor->_posObj.y - zone->mins.y + zone->infoData.ChangeScene.y;
 					_zoneHeroPos.z = actor->_posObj.z - zone->mins.z + zone->infoData.ChangeScene.z;
 					_flagChgCube = ScenePositionType::kZone;
+					if (lba2) {
+						const int32 beta = ClampAngle(-zone->infoData.generic.info3 * LBAAngles::ANGLE_90);
+						const IVec2 offset = _engine->_renderer->rotate(currentX - zone->mins.x, currentZ - zone->mins.z, beta);
+						_zoneHeroPos.x = zone->infoData.ChangeScene.x + offset.x;
+						_zoneHeroPos.z = zone->infoData.ChangeScene.z + offset.y;
+						actor->_beta = ClampAngle(actor->_beta + beta);
+						_reajustLba2Hero = !(zone->infoData.generic.info6 & 1);
+						return;
+					}
 				}
 				break;
 			case ZoneType::kCamera:
