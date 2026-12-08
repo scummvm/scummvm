@@ -2533,9 +2533,9 @@ void GameDarkHalf::r21_handleVerb() {
 	case kVerbTalkTo:
 		if (_hotspotTextId == kObjR21HardwareGuy) {
 			if (_chapter < 3 || (_gameFlags3 & 8))
-				guess_r21_talkToHardwareGuy();
+				r21_talkToHardwareGuy();
 			else
-				guess_r21_hardwareGuyGivesNote();
+				r21_hardwareGuyGivesNote();
 		}
 		break;
 	case kVerbOpen:
@@ -2624,14 +2624,80 @@ void GameDarkHalf::r21_buyCrowbar() {
 	CursorMan.showMouse(true);
 }
 
-// TODO
-void GameDarkHalf::guess_r21_talkToHardwareGuy() {
-	warning("guess_r21_talkToHardwareGuy: not implemented yet");
+void GameDarkHalf::r21_talkToHardwareGuy() {
+	static const int16 kChoicesWithPistol[3] = { 34, 35, 36 };
+	static const int16 kChoices[3] = { 34, 35, 37 };
+	static const int16 kChoicesChapter3[3] = { 34, 35, 115 };
+	static const char *const kSequence = "1a2b4a5b6a8b9a10b11a12b13a15b19a";
+
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+	displayDialog((_chapter > 2) ? 114 : 33, false, 0, false, nullptr, 0);
+	r21_animateHardwareGuyTalking(20, kSequence);
+	_vm->waitMillis(3000);
+
+	// The third choice depends on the chapter, and on the pistol in Thad's pocket
+	const int16 *choices;
+	if (_chapter > 2)
+		choices = kChoicesChapter3;
+	else if (_inventoryItems[kItemPistol].locationId == -1)
+		choices = kChoicesWithPistol;
+	else
+		choices = kChoices;
+	displayDialog(34, false, 1, false, choices, 0);
+	const int choice = selectDialogChoice(choices);
+
+	displayDialog(choice, false, 0, true, nullptr, 1);
+	_vm->waitMillis(2000);
+	displayDialog((choice == 115) ? 116 : choice + 4, true, 0, false, nullptr, 0);
+	r21_animateHardwareGuyTalking(10, kSequence);
+	_vm->waitMillis(3000);
+
+	endDialog();
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
 }
 
-// TODO: misc.txt 113 ("A guy in a baseball cap named George left this note for you...")
-void GameDarkHalf::guess_r21_hardwareGuyGivesNote() {
-	warning("guess_r21_hardwareGuyGivesNote: not implemented yet");
+// From chapter 3, until the note is given (bit 0x8 of _gameFlags3)
+void GameDarkHalf::r21_hardwareGuyGivesNote() {
+	static const char *const kSequence = "1a2b4a5b6a8b9a10b11a12b13a";
+
+	CursorMan.showMouse(false);
+	beginDialog("misc.txt");
+	displayDialog(113, false, 0, false, nullptr, 0);
+	r21_animateHardwareGuyTalking(13, kSequence);
+	endDialog();
+	r21_hardwareGuyHandsNote();
+	_vm->waitMillis(4000);
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// given0.pcx to given2.pcx, then the note is on the counter
+void GameDarkHalf::r21_hardwareGuyHandsNote() {
+	static const char *const kGivePictures[3] = { "given0.pcx", "given1.pcx", "given2.pcx" };
+
+	GxlArchive *kra21Gxl = new GxlArchive("kra21");
+	CursorMan.showMouse(false);
+	for (int i = 0; i < 3; ++i) {
+		_vm->drawImageToScreen(kra21Gxl, kGivePictures[i], 47, 40);
+		_vm->waitMillis(200);
+	}
+	drawRoomImage(kra21Gxl, "note.pcx", 70, 62);
+	delete kra21Gxl;
+	CursorMan.showMouse(true);
+
+	_gameFlags3 |= 8;
+	moveObjectToRoom(kObjR21Note, 21);
+	refreshBackground(_roomNumber, _thadX, _thadY, 1, false);
+}
+
+// mantalk0.pcx / mantalk1.pcx, or mantalk2.pcx / mantalk3.pcx from chapter 3
+void GameDarkHalf::r21_animateHardwareGuyTalking(int duration, const char *sequence) {
+	static const char *const kPictures[2] = { "mantalk0.pcx", "mantalk1.pcx" };
+	static const char *const kPicturesChapter3[2] = { "mantalk2.pcx", "mantalk3.pcx" };
+	playLipSyncAnimation("kra21", (_chapter < 3) ? kPictures : kPicturesChapter3, 2, 47, 40, duration, sequence);
 }
 
 void GameDarkHalf::r4_r24_r25_handleVerb() {
