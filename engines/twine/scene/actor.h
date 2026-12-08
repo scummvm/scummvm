@@ -164,6 +164,7 @@ public:
 
 	const IVec3 &posObj() const;
 
+	int32 _file3dIndex = -1; // LBA2 IndexFile3D
 	int32 _body = -1; // costumeIndex - index into bodyTable
 	BodyType _genBody = BodyType::btNormal;
 	BodyType _saveGenBody = BodyType::btNormal; // lba2
@@ -210,6 +211,7 @@ public:
 
 	int32 _offsetLife = 0;
 	int32 _saveOffsetLife = 0; // lba2
+	byte _exeSwitchFunction = 0; // lba2
 	int32 _exeSwitchValue = 0; // lba2
 	int32 _exeSwitchType = 0;  // lba2
 	AnimationTypes _animDial = AnimationTypes::kStanding; // lba2

@@ -1562,8 +1562,12 @@ int32 ScriptLife::lINC_CLOVER_BOX(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lSET_USED_INVENTORY(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 item = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_USED_INVENTORY(%i)", (int)item);
-	// Only up to keypad. lbawin and dotemu are doing this, too
-	if (item < InventoryItems::kKeypad) {
+	if (engine->isLBA2()) {
+		if (item < MAX_INVENTORY_LBA2) {
+			engine->_gameState->_tabInv[item].flagInv |= FLAG_INV_USED;
+		}
+	} else if (item < InventoryItems::kKeypad) {
+		// Only up to keypad. lbawin and dotemu are doing this, too
 		engine->_gameState->_inventoryFlags[item] = 1;
 	}
 	return 0;

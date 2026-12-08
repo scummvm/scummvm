@@ -849,6 +849,8 @@ int32 ScriptLifeV2::lAND_IF(TwinEEngine *engine, LifeScriptContext &ctx) {
 
 int32 ScriptLifeV2::lSWITCH(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSWITCH(");
+	ctx.actor->_exeSwitchFunction = ctx.stream.readByte();
+	ctx.stream.skip(-1);
 	const ReturnType valueType = processLifeConditions(engine, ctx);
 	ctx.actor->_exeSwitchValue = (int16)engine->_scene->_currentScriptValue;
 	ctx.actor->_exeSwitchType = (int32)valueType;

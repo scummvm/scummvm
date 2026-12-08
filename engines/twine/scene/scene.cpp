@@ -182,6 +182,7 @@ bool Scene::loadSceneCubeXY(int numcube, int32 *cubex, int32 *cubey) {
 }
 
 void Scene::loadModel(ActorStruct &actor, int32 modelIndex, bool lba1) {
+	actor._file3dIndex = modelIndex;
 	actor._body = modelIndex;
 	if (!actor._flags.bSprite3D) {
 		debug(1, "Init actor with model %i", modelIndex);
@@ -291,7 +292,7 @@ bool Scene::loadSceneLBA2() {
 		}
 	}
 
-	/* uint32 checksum = */stream.readUint32LE();
+	_checksum = stream.readUint32LE();
 
 	_sceneNumZones = (int16)stream.readUint16LE();
 	for (int32 i = 0; i < _sceneNumZones; i++) {
@@ -325,10 +326,17 @@ bool Scene::loadSceneLBA2() {
 		point->z = stream.readSint32LE();
 	}
 
-	uint16 sceneNumPatches = stream.readUint32LE();
-	for (uint16 i = 0; i < sceneNumPatches; i++) {
-		/*size = */stream.readUint16LE();
-		/*offset = */stream.readUint16LE();
+	const uint32 sceneNumPatches = stream.readUint32LE();
+	if (sceneNumPatches > (stream.size() - stream.pos()) / 4) {
+		return false;
+	}
+	_patches.resize(sceneNumPatches);
+	for (ScenePatch &patch : _patches) {
+		patch.size = stream.readUint16LE();
+		patch.offset = stream.readUint16LE();
+		if (patch.offset + patch.size > _currentSceneSize) {
+			return false;
+		}
 	}
 
 	return true;
@@ -590,7 +598,12 @@ void Scene::changeCube() {
 	_sceneHero->_offsetTrack = -1;
 	_sceneHero->_labelTrack = -1;
 
-	loadScene(_newCube);
+	if (!loadScene(_newCube)) {
+		warning("Failed to load scene %i", _newCube);
+		_engine->_sceneLoopState = SceneLoopState::ReturnToMenu;
+		_newCube = SCENE_CEILING_GRID_FADE_1;
+		return;
+	}
 	if (ConfMan.getBool("dump_scripts")) {
 		dumpSceneScripts();
 	}
@@ -635,10 +648,13 @@ void Scene::changeCube() {
 
 	_engine->_renderer->setLightVector(_alphaLight, _betaLight, LBAAngles::ANGLE_0);
 
-	if (_oldcube != SCENE_CEILING_GRID_FADE_1 && _oldcube != _newCube) {
+	const bool autoSave = _oldcube != SCENE_CEILING_GRID_FADE_1 && _oldcube != _newCube;
+	if (autoSave) {
 		_engine->_actor->_previousHeroBehaviour = _engine->_actor->_heroBehaviour;
 		_engine->_actor->_previousHeroAngle = _sceneHero->_beta;
-		_engine->autoSave();
+		if (_engine->isLBA1()) {
+			_engine->autoSave();
+		}
 	}
 
 	_engine->_actor->restartPerso();
@@ -662,6 +678,10 @@ void Scene::changeCube() {
 	_samplePlayed = 2 * 4 * 8;
 	_timerNextAmbiance = 0;
 
+	if (_engine->isLBA2()) {
+		_engine->_gameState->restoreLba2Scene();
+	}
+
 	ActorStruct *followedActor = getActor(_numObjFollow);
 	_engine->_grid->centerOnActor(followedActor);
 
@@ -676,6 +696,9 @@ void Scene::changeCube() {
 	}
 
 	_engine->_gameState->handleLateGameItems();
+	if (_engine->isLBA2() && autoSave) {
+		_engine->autoSave();
+	}
 }
 
 ActorStruct *Scene::getActor(int32 actorIdx) {
