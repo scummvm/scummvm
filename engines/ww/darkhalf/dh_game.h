@@ -135,8 +135,9 @@ private:
 	uint16 _gameFlags7 = 0;
 	bool guess_copsCatchPending = false;
 	int _chapter = 1;
-	int16 _moneyAmount = 0;			// Thad's money in dollars (inventory item 4)
-	int16 _quarterCount = 0;		// Number of quarters (inventory item 1)
+	int16 _moneyAmount = 0;			// Thad's money in dollars (kItemMoney)
+	int16 _vaseWaterCount = 0;		// Times water was poured in Miriam's vase (2: the bird whistle comes up)
+	int16 _quarterCount = 0;		// Number of quarters (kItemQuarters)
 	bool guess_isInDialog = false;
 	Common::String _dialogFilename;
 	int _dialogTextX = 0, _dialogTextY = 0;
@@ -340,6 +341,19 @@ private:
 	void r21_buyCrowbar();
 	void guess_r21_talkToHardwareGuy();
 	void guess_r21_hardwareGuyGivesNote();
+	void r4_r24_r25_handleVerb();
+	void r25_breakSeal();
+	void r25_pickUpPaper();
+	void r25_takeElevator();
+	void r4_pickUpTissue();
+	void r4_pickUpPoker();
+	void r4_pickUpBirdWhistle();
+	void r4_fillWithWater();
+	void r4_talkToGeorge();
+	void guess_r4_pourWaterInVase();
+	void guess_r4_photographGeorge();
+	void guess_r4_hitGeorgeWithPoker();
+	void guess_r4_georgeAppears();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
