@@ -168,6 +168,9 @@ void Resources::preloadSamples() {
 			_samplesTable[i] = nullptr;
 			continue;
 		}
+		if (_engine->isLBA2() && HQR::entrySize(Resources::HQR_SAMPLES_FILE, i) == 0) {
+			continue;
+		}
 		_samplesSizeTable[i] = HQR::getAllocEntry(&_samplesTable[i], Resources::HQR_SAMPLES_FILE, i);
 		if (_samplesSizeTable[i] == 0) {
 			warning("Failed to load sample %i", i);
