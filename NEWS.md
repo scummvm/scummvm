@@ -10,6 +10,9 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Uninvited.
    - Added support for The Colony.
 
+ AGI:
+   - Added Macintosh B&W render mode.
+
  GRIM:
    - Rewrote iMUSE to match the original, adding 3D speech positioning.
    - Rewrote SMUSH video playback to match the original.
