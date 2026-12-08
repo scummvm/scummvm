@@ -191,11 +191,13 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 		_strokeColor = info.attrColor("srokeColor", 0, 0, 0, 1);
 		_strokeHeight = info.attrFloat("srokeHeight", 0.3f);
 		_outline = info.attrFloat("outline", 0.0f);
-		_extraLineSpacing = static_cast<int>(info.attrFloat("add_spacing", 0.0f));
+		_extraLineSpacing = info.attrFloat("add_spacing", 0.0f);
 		const Common::Array<Common::String> spacing = splitBy(info.attrStr("spacing", "0,0"), ',');
-		_spacing = Common::Point();
-		if (spacing.size() == 2)
-			_spacing = Common::Point(atoi(spacing[0].c_str()), atoi(spacing[1].c_str()));
+		_spacing = Vector2();
+		if (spacing.size() == 2) {
+			_spacing.x = static_cast<float>(atoi(spacing[0].c_str()));
+			_spacing.y = static_cast<float>(atoi(spacing[1].c_str()));
+		}
 		// not read by the original: the height of a line
 		_lineHeight = font.child("common").attrInt("lineHeight", 0);
 
@@ -220,10 +222,10 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 			const int id = node.attrInt("id", 0);
 			if (_glyphs.contains(id))
 				continue;
-			const int x = static_cast<int>(node.attrFloat("x", 0.0f));
-			const int y = static_cast<int>(node.attrFloat("y", 0.0f));
-			const int w = static_cast<int>(node.attrFloat("width", 0.0f));
-			const int h = static_cast<int>(node.attrFloat("height", 0.0f));
+			const float x = node.attrFloat("x", 0.0f);
+			const float y = node.attrFloat("y", 0.0f);
+			const float w = node.attrFloat("width", 0.0f);
+			const float h = node.attrFloat("height", 0.0f);
 			const int page = static_cast<int>(node.attrFloat("page", 0.0f));
 			if (page < 0 || static_cast<uint>(page) >= _pages.size()) {
 				warning("Unknown bitmap font page");
@@ -236,11 +238,15 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 			}
 			Glyph &g = _glyphs[id];
 			g.page = page;
-			g.source = Common::Rect(x, y, x + w, y + h);
-			g.offset = Common::Point(static_cast<int>(node.attrFloat("xoffset", 0.0f)), static_cast<int>(node.attrFloat("yoffset", 0.0f)));
+			g.source.left = x;
+			g.source.top = y;
+			g.source.w = w;
+			g.source.h = h;
+			g.offset.x = node.attrFloat("xoffset", 0.0f);
+			g.offset.y = node.attrFloat("yoffset", 0.0f);
 			g.advance = node.attrFloat("xadvance", 0.0f);
 			if (g.advance == 0.0f)
-				g.advance = node.attrFloat("width", 0.0f);
+				g.advance = w;
 			_maxWidth = MAX(_maxWidth, getCharWidth(id));
 			g_ngi->incrementLoadingPercent(1); // a unit per glyph
 		}
@@ -274,10 +280,10 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 		const int id = node.attrInt("char", 0);
 		if (_glyphs.contains(id))
 			continue;
-		const int x = static_cast<int>(node.attrFloat("tu", 0.0f));
-		const int y = static_cast<int>(node.attrFloat("tv", 0.0f));
-		const int w = static_cast<int>(node.attrFloat("tw", 0.0f));
-		const int h = static_cast<int>(node.attrFloat("th", 0.0f));
+		const float x = node.attrFloat("tu", 0.0f);
+		const float y = node.attrFloat("tv", 0.0f);
+		const float w = node.attrFloat("tw", 0.0f);
+		const float h = node.attrFloat("th", 0.0f);
 		const Dims size = _pages[0]->getDimensions();
 		if (x < 0 || y < 0 || w < 0 || h < 0 || x > size.x - w || y > size.y - h) {
 			warning("Glyph outside bitmap font page");
@@ -285,9 +291,12 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 		}
 		Glyph &g = _glyphs[id];
 		g.page = 0;
-		g.source = Common::Rect(x, y, x + w, y + h);
-		g.advance = node.attrFloat("tw", 0.0f);
-		_lineHeight = MAX(_lineHeight, h);
+		g.source.left = x;
+		g.source.top = y;
+		g.source.w = w;
+		g.source.h = h;
+		g.advance = w;
+		_lineHeight = MAX(_lineHeight, static_cast<int>(h));
 		_maxWidth = MAX(_maxWidth, getCharWidth(id));
 		g_ngi->incrementLoadingPercent(1); // a unit per glyph
 	}
@@ -327,7 +336,7 @@ int BitmapFont::getKerningOffset(uint32 left, uint32 right) const {
 
 Common::Rect BitmapFont::getBoundingBox(uint32 chr) const {
 	const Glyph &g = glyph(chr);
-	return Common::Rect(g.offset, g.source.width(), g.source.height());
+	return Common::Rect(Common::Point(static_cast<int>(g.offset.x), static_cast<int>(g.offset.y)), static_cast<int>(g.source.width()), static_cast<int>(g.source.height()));
 }
 
 void BitmapFont::drawChar(Graphics::Surface *target, uint32 chr, int x, int y, uint32 color) const {
@@ -339,7 +348,7 @@ void BitmapFont::drawChar(Graphics::Surface *target, uint32 chr, int x, int y, u
 void BitmapFont::drawChar(Graphics::ManagedSurface *target, uint32 chr, int x, int y, uint32 color) const {
 	const Glyph &g = glyph(chr);
 	if (!g.source.isEmpty())
-		_pages[g.page]->blitTo(*target, g.source, Common::Point(x, y) + g.offset);
+		_pages[g.page]->blitTo(*target, g.source.rect(), Common::Point(x + static_cast<int>(g.offset.x), y + static_cast<int>(g.offset.y)));
 }
 
 float BitmapFont::lineHeight(const Common::String &line) const {
@@ -433,8 +442,8 @@ void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::Str
 			const Graphics::ManagedSurface &page = *bitmap->_surface;
 			const int left = roundAwayFromZero(x + advance + g.offset.x + kerning);
 			const int top = roundAwayFromZero(y + g.offset.y);
-			const int width = g.source.width();
-			const int height = g.source.height();
+			const int width = static_cast<int>(g.source.width());
+			const int height = static_cast<int>(g.source.height());
 
 			// the bounding box of the turned quad
 			float minX = 1e9f;
@@ -470,8 +479,8 @@ void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::Str
 						const int sy = (int)floorf(-dx * sine + dy * cosine + y - top);
 						if (sx < 0 || sy < 0 || sx >= width || sy >= height)
 							continue;
-						const int px = g.source.left + sx;
-						const int py = g.source.top + sy;
+						const int px = static_cast<int>(g.source.left) + sx;
+						const int py = static_cast<int>(g.source.top) + sy;
 						byte a = 255, r, gr, b;
 						if (page.format.isCLUT8()) {
 							const byte index = *(const byte *)page.getBasePtr(px, py);
@@ -548,7 +557,7 @@ Vector2 BitmapFont::printChar(Graphics::ManagedSurface &target, const XmlColor &
 	(void)z;
 	const Glyph &g = glyph(chr);
 	if (!g.source.isEmpty())
-		_pages[g.page]->blitTo(target, g.source, Common::Point(roundAwayFromZero(x + g.offset.x + kerning), roundAwayFromZero(y + g.offset.y)));
+		_pages[g.page]->blitTo(target, g.source.rect(), Common::Point(roundAwayFromZero(x + g.offset.x + kerning), roundAwayFromZero(y + g.offset.y)));
 	Vector2 size;
 	size.x = g.advance + g.offset.x + kerning + 2 * _outline + _spacing.x;
 	size.y = g.source.height() + g.offset.y + 2 * _outline + _spacing.y;

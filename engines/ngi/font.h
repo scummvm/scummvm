@@ -99,9 +99,25 @@ public:
 
 private:
 	friend class GuiTextField;
+	// CharRect: x, y, w, h, xoffset, yoffset, advance, page (floats)
+	struct GlyphRect {
+		float left = 0;
+		float top = 0;
+		float w = 0;
+		float h = 0;
+		float width() const { return w; }
+		float height() const { return h; }
+		bool isEmpty() const { return w <= 0 || h <= 0; }
+		/** the part of the page that is blitted: the original takes whole pixels */
+		Common::Rect rect() const {
+			const int x = static_cast<int>(left);
+			const int y = static_cast<int>(top);
+			return Common::Rect(x, y, x + static_cast<int>(w), y + static_cast<int>(h));
+		}
+	};
 	struct Glyph {
-		Common::Rect source;
-		Common::Point offset;
+		GlyphRect source;
+		Vector2 offset = Vector2();
 		// CharRect +24: the part methods widen the space of a justified line and put it back
 		mutable float advance = 0;
 		int page = 0;
@@ -122,14 +138,14 @@ private:
 	Common::HashMap<int, Glyph> _glyphs;
 	Common::HashMap<int, int> _kerning;
 	Common::Array<Texture *> _pages; // the textures of the cache, not owned
-	Common::Point _spacing;
+	Vector2 _spacing = Vector2(); // +92, +96
 	int _size = 0; // +12 (info size)
 	bool _stroke = false; // +100: PrintChar draws the stroke line; nothing sets it
 	int _strokeThickness = 2; // +104
 	XmlColor _strokeColor; // +108
 	float _strokeHeight = 0.3f; // +124
 	float _outline = 0;
-	int _extraLineSpacing = 0;
+	float _extraLineSpacing = 0; // +128 (info add_spacing)
 	int _lineHeight = 0;
 	int _maxWidth = 0;
 };
