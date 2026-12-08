@@ -84,9 +84,10 @@ void Rain::AffRain() {
 	IVec3 cameraRot = _engine->_renderer->getCameraRotation();
 	int32 cameraZr = cameraRot.z;
 
-	// ClipZFar approximation
-	int32 clipZFar = 14000; // Default value from CREDITS.CPP
-	int32 startZFog = 5000;    // Default value from CREDITS.CPP
+	const Exterior &exterior = _engine->_grid->exterior();
+	const int32 near = Exterior::nearClip(_engine->height());
+	const int32 clipZFar = exterior.farClip();
+	const int32 startZFog = exterior.fogStart();
 
 	for (int32 i = 0; i < MAX_RAIN; i++) {
 		if (TabRain[i].Timer) {
@@ -131,15 +132,18 @@ void Rain::AffRain() {
 			}
 
 			IVec3 p1 = _engine->_renderer->longWorldRot(TabRain[i].XRain - RAIN_DELTA_X, TabRain[i].YRain + RAIN_DELTA_Y, TabRain[i].ZRain - RAIN_DELTA_Z);
+			IVec3 p2 = _engine->_renderer->longWorldRot(TabRain[i].XRain, TabRain[i].YRain, TabRain[i].ZRain);
+			const int32 depth = cameraZr - p2.z;
+			if (cameraZr - p1.z < near || depth < near) {
+				continue;
+			}
 			IVec3 proj1 = _engine->_renderer->projectPoint(p1);
 
 			int32 xp = proj1.x;
 			int32 yp = proj1.y;
 
-			IVec3 p2 = _engine->_renderer->longWorldRot(TabRain[i].XRain, TabRain[i].YRain, TabRain[i].ZRain);
 			IVec3 proj2 = _engine->_renderer->projectPoint(p2);
 
-			const int32 depth = cameraZr - p2.z;
 			int32 c = boundRuleThree(16 * 3 + 10, 16 * 3 + 3, clipZFar - startZFog, depth);
 
 			// Draw rain drop
@@ -149,10 +153,6 @@ void Rain::AffRain() {
 			const int32 groundHeight = _engine->_grid->exterior().altitude(TabRain[i].XRain, TabRain[i].ZRain, 0);
 
 			if (TabRain[i].YRain <= groundHeight) {
-				if (depth <= 0) {
-					InitOneRain(&TabRain[i]);
-					continue;
-				}
 				// Splash
 				TabRain[i].XRain = ((xp & 0xFFFF) | (c << 16));
 				TabRain[i].YRain = yp;

@@ -133,7 +133,7 @@ private:
 
 	// AnimNuage
 	void animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &renderPos, Common::Rect &modelRect);
-	bool renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect); // RenderObjetIso
+	bool renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut);
 	IVec3 longInverseRot(int32 x, int32 y, int32 z);
 	inline IVec3 getCameraAnglePositions(const IVec3 &vec) {
 		return longInverseRot(vec.x, vec.y, vec.z);
@@ -152,6 +152,7 @@ private:
 	IVec3 _projectionCenter{320, 200, 0}; // XCentre, YCentre, IsoScale
 
 	int32 _kFactor = 128;
+	int32 _nearClip = 0;
 	int32 _lFactorX = 1024;
 	int32 _lFactorY = 840;
 
@@ -170,7 +171,7 @@ private:
 	bool _typeProj = TYPE_3D;
 
 	const RenderCommand *depthSortRenderCommands(int32 numOfPrimitives);
-	uint8 *preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData);
+	uint8 *preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData, bool canUseBodyTex, const byte *fogClut);
 	uint8 *prepareSpheres(const Common::Array<BodySphere>& spheres, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData);
 	uint8 *prepareLines(const Common::Array<BodyLine>& lines, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData);
 
@@ -196,6 +197,7 @@ public:
 	IVec3 longWorldRot(int32 x, int32 y, int32 z);
 
 	IVec3 worldRotatePoint(const IVec3& vec);
+	IVec3 projectScenePoint(const IVec3 &position);
 
 	void renderPolygons(const CmdRenderPolygon &polygon, const ComputedVertex *vertices);
 	bool drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color);
@@ -219,10 +221,10 @@ public:
 		return setAngleCamera(rot.x, rot.y, rot.z);
 	}
 
-	void setProjection(int32 x, int32 y, int32 depthOffset, int32 scaleX, int32 scaleY);
+	void setProjection(int32 x, int32 y, int32 depthOffset, int32 scaleX, int32 scaleY, int32 nearClip = 0);
 	void setIsoProjection(int32 x, int32 y, int32 scale);
 
-	bool affObjetIso(int32 x, int32 y, int32 z, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect);
+	bool affObjetIso(int32 x, int32 y, int32 z, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas = nullptr, const byte *fogClut = nullptr);
 
 	inline bool renderIsoModel(const IVec3 &pos, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect) {
 		return affObjetIso(pos.x, pos.y, pos.z, angleX, angleY, angleZ, bodyData, modelRect);

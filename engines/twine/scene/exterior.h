@@ -23,6 +23,8 @@
 #define TWINE_SCENE_EXTERIOR_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
+#include "twine/parser/body.h"
 #include "twine/shared.h"
 
 namespace TwinE {
@@ -36,18 +38,41 @@ class Exterior {
 	Common::Array<uint32> _ground;
 	Common::Array<int16> _heights;
 	Common::Array<byte> _intensity;
-	Common::Array<BoundingBox> _decorBounds;
+	struct Decor {
+		BoundingBox bounds;
+		IVec3 pos;
+		uint16 model;
+		uint16 beta;
+		int flag;
+	};
+
+	Common::Array<Decor> _decors;
+	Common::HashMap<int, BodyData> _decorModels;
+	Common::Array<byte> _groundTexture;
+	Common::Array<byte> _objectTexture;
+	Common::Array<byte> _textureCoords;
+	Common::Array<int32> _depthBuffer;
+	int32 _fogStart = 12000;
+	int32 _farClip = 48000;
 
 	const uint32 *groundCell(int32 x, int32 z) const;
 	static bool isSecondTriangle(uint32 first, int32 x, int32 z);
+	static bool isDecorVisible(const TwinEEngine *engine, const Decor &decor);
+	bool isSteep(int32 x, int32 z) const;
 
 public:
 	bool load(TwinEEngine *engine, int cube);
+	void drawTerrain(TwinEEngine *engine);
+	void drawDecors(TwinEEngine *engine);
+	static int32 nearClip(int height) { return 3000 * 480 / MAX(480, height); }
+	int32 farClip() const { return _farClip; }
+	int32 fogStart() const { return _fogStart; }
 
 	// A game code of -1 uses the code of the triangle under the point.
 	int32 altitude(int32 x, int32 z, int gameCode) const;
 	byte terrainCode(int32 x, int32 y, int32 z) const;
-	bool collidesWithDecor(const IVec3 &mins, const IVec3 &maxs) const;
+	ShapeType groundCollision(const TwinEEngine *engine, const IVec3 &position, int gameCode, int32 &height) const;
+	bool collidesWithDecor(const TwinEEngine *engine, const IVec3 &mins, const IVec3 &maxs) const;
 };
 
 } // namespace TwinE

@@ -255,7 +255,7 @@ int32 Redraw::fillActorDrawingList(DrawListStruct *drawList, bool flagflip) {
 		// no redraw required
 		if (actor->_flags.bIsBackgrounded && !flagflip) {
 			// get actor position on screen
-			const IVec3 &projPos = _engine->_renderer->projectPoint(actor->posObj() - _engine->_grid->_worldCube);
+			const IVec3 &projPos = _engine->_renderer->projectScenePoint(actor->posObj());
 			// check if actor is visible on screen, otherwise don't display it
 			if (projPos.x > VIEW_X0 && projPos.x < VIEW_X1(_engine) && projPos.y > VIEW_Y0 && projPos.y < VIEW_Y1(_engine)) {
 				actor->_workFlags.bWasDrawn = 1;
@@ -267,7 +267,7 @@ int32 Redraw::fillActorDrawingList(DrawListStruct *drawList, bool flagflip) {
 			continue;
 		}
 		// get actor position on screen
-		const IVec3 &projPos = _engine->_renderer->projectPoint(actor->posObj() - _engine->_grid->_worldCube);
+		const IVec3 &projPos = _engine->_renderer->projectScenePoint(actor->posObj());
 
 		if ((actor->_flags.bSpriteClip && projPos.x > -112 && projPos.x < _engine->width() + 112 && projPos.y > VIEW_X0 && projPos.y < _engine->height() + 171) ||
 		    ((!actor->_flags.bSpriteClip) && projPos.x > VIEW_X0 && projPos.x < VIEW_X1(_engine) && projPos.y > VIEW_Y0 && projPos.y < VIEW_Y1(_engine))) {
@@ -291,6 +291,9 @@ int32 Redraw::fillActorDrawingList(DrawListStruct *drawList, bool flagflip) {
 				drawList[drawListPos].numObj = n;
 			}
 
+			if (_engine->_scene->isOutsideScene()) {
+				ztri = -projPos.z;
+			}
 			drawList[drawListPos].z = ztri;
 
 			drawListPos++;
@@ -344,10 +347,10 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 				}
 			}
 		}
-		const IVec3 &projPos = _engine->_renderer->projectPoint(extra->pos - _engine->_grid->_worldCube);
+		const IVec3 &projPos = _engine->_renderer->projectScenePoint(extra->pos);
 
 		if (projPos.x > VIEW_X0 && projPos.x < VIEW_X1(_engine) && projPos.y > VIEW_Y0 && projPos.y < VIEW_Y1(_engine)) {
-			const int16 zVal = extra->pos.x - _engine->_grid->_worldCube.x + extra->pos.z - _engine->_grid->_worldCube.z;
+			const int32 zVal = _engine->_scene->isOutsideScene() ? -projPos.z : extra->pos.x - _engine->_grid->_worldCube.x + extra->pos.z - _engine->_grid->_worldCube.z;
 			drawList[drawListPos].z = zVal;
 			drawList[drawListPos].numObj = i;
 			drawList[drawListPos].type = DrawListType::DrawExtras;
@@ -375,7 +378,7 @@ void Redraw::processDrawListShadows(const DrawListStruct &drawCmd) {
 		return;
 	}
 	// get actor position on screen
-	const IVec3 &projPos = _engine->_renderer->projectPoint(drawCmd.xw - _engine->_grid->_worldCube.x, drawCmd.yw - _engine->_grid->_worldCube.y, drawCmd.zw - _engine->_grid->_worldCube.z);
+	const IVec3 &projPos = _engine->_renderer->projectScenePoint(IVec3(drawCmd.xw, drawCmd.yw, drawCmd.zw));
 
 	int32 spriteWidth = _engine->_resources->_spriteShadowPtr.surface(drawCmd.num).w;
 	int32 spriteHeight = _engine->_resources->_spriteShadowPtr.surface(drawCmd.num).h;
@@ -463,7 +466,7 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 	const bool rawSprite = _engine->_resources->isRawSprite(actor->_body);
 
 	// get actor position on screen
-	const IVec3 &projPos = _engine->_renderer->projectPoint(actor->posObj() - _engine->_grid->_worldCube);
+	const IVec3 &projPos = _engine->_renderer->projectScenePoint(actor->posObj());
 
 	const int32 dx = spriteData.surface().w;
 	const int32 dy = spriteData.surface().h;
@@ -524,7 +527,7 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 	int32 extraIdx = drawCmd.numObj;
 	ExtraListStruct *extra = &_engine->_extra->_extraList[extraIdx];
 
-	const IVec3 &projPos = _engine->_renderer->projectPoint(extra->pos - _engine->_grid->_worldCube);
+	const IVec3 &projPos = _engine->_renderer->projectScenePoint(extra->pos);
 
 	Common::Rect renderRect;
 	if (extra->sprite & EXTRA_SPECIAL_MASK) {
@@ -732,7 +735,7 @@ void Redraw::renderOverlays() {
 		case OverlayPosType::koFollowActor: { // follow obj coordinates for number of seconds and die
 			ActorStruct *actor2 = _engine->_scene->getActor(overlay->info);
 
-			const IVec3 &projPos = _engine->_renderer->projectPoint(actor2->_posObj.x - _engine->_grid->_worldCube.x, actor2->_posObj.y + actor2->_boundingBox.maxs.y - _engine->_grid->_worldCube.y, actor2->_posObj.z - _engine->_grid->_worldCube.z);
+			const IVec3 &projPos = _engine->_renderer->projectScenePoint(IVec3(actor2->_posObj.x, actor2->_posObj.y + actor2->_boundingBox.maxs.y, actor2->_posObj.z));
 
 			overlay->x = projPos.x;
 			overlay->y = projPos.y;
@@ -978,7 +981,7 @@ void Redraw::drawBubble(int32 actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 
 	// get actor position on screen
-	const IVec3 &projPos = _engine->_renderer->projectPoint(actor->_posObj.x - _engine->_grid->_worldCube.x, actor->_posObj.y + actor->_boundingBox.maxs.y - _engine->_grid->_worldCube.y, actor->_posObj.z - _engine->_grid->_worldCube.z);
+	const IVec3 &projPos = _engine->_renderer->projectScenePoint(IVec3(actor->_posObj.x, actor->_posObj.y + actor->_boundingBox.maxs.y, actor->_posObj.z));
 
 	if (actorIdx != _bubbleActor) {
 		_bubbleSpriteIndex ^= 1;

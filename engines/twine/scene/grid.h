@@ -232,6 +232,12 @@ public:
 	IVec3 _worldCube; // WorldXCube WorldYCube
 
 	int32 _addBetaCam = 0;
+	IVec3 _exteriorOffset;
+	IVec3 _exteriorAngles{300, 0, 0};
+	int32 _exteriorDistance = 10500;
+	bool _exteriorCameraForced = false;
+
+	void setExteriorView();
 
 	/** Flag to know if the engine is using celling grids */
 	int16 _zoneGrm = 0;

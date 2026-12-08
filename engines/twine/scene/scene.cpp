@@ -324,6 +324,12 @@ bool Scene::loadSceneLBA2() {
 				zone->infoData.generic.info7 |= ZONE_ON;
 			}
 		}
+		if (zone->type == ZoneType::kCamera && isOutsideScene()) {
+			zone->infoData.generic.info7 &= ~(ZONE_ON | ZONE_ACTIVE);
+			if (zone->infoData.generic.info7 & ZONE_INIT_ON) {
+				zone->infoData.generic.info7 |= ZONE_ON;
+			}
+		}
 	}
 
 	_sceneNumTracks = (int16)stream.readUint16LE();
@@ -703,6 +709,9 @@ void Scene::changeCube() {
 	if (!restoredLba2Scene) {
 		_engine->_grid->centerOnActor(getActor(_numObjFollow));
 	}
+	if (_engine->isLBA2() && !isOutsideScene()) {
+		_engine->_gameState->init3DGame();
+	}
 
 	_engine->_screens->_flagFade = true;
 	_engine->_renderer->setLightVector(_alphaLight, _betaLight, LBAAngles::ANGLE_0);
@@ -844,6 +853,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 
 	actor->_zoneSce = -1;
 	bool flaggrm = false;
+	bool foundExteriorCamera = false;
 
 	if (IS_HERO(actorIdx)) {
 		_flagClimbing = false;
@@ -872,7 +882,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 						const IVec2 ahead = _engine->_renderer->rotate(bounds.mins.x, bounds.mins.z, actor->_beta + LBAAngles::ANGLE_135);
 						const IVec3 pos(currentX + ahead.x, actor->_posObj.y, currentZ + ahead.y);
 						if (pos.x < 0 || pos.x > SCENE_SIZE_MAX || pos.z < 0 || pos.z > SCENE_SIZE_MAX ||
-						    !_engine->_grid->exterior().collidesWithDecor(pos + bounds.mins, pos + bounds.maxs)) {
+						    !_engine->_grid->exterior().collidesWithDecor(_engine, pos + bounds.mins, pos + bounds.maxs)) {
 							break;
 						}
 					}
@@ -894,6 +904,34 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				break;
 			case ZoneType::kCamera:
 				if (_numObjFollow == actorIdx && !_engine->_debugState->_useFreeCamera) {
+					if (isOutsideScene()) {
+						if (foundExteriorCamera || !(zone->infoData.generic.info7 & ZONE_ON)) {
+							break;
+						}
+						foundExteriorCamera = true;
+						const auto &info = zone->infoData.generic;
+						_engine->_cameraZone = true;
+						if (!(info.info7 & ZONE_ACTIVE) || (info.info7 & ZONE_OBLIGATOIRE)) {
+							const IVec3 angles(info.info3, info.info4, info.info5);
+							const IVec3 camera(info.info0, info.info1, info.info2);
+							Grid &grid = *_engine->_grid;
+							grid._exteriorCameraForced = true;
+							const IVec3 offset(camera.x * SIZE_BRICK_XZ, camera.y * SIZE_BRICK_Y, camera.z * SIZE_BRICK_XZ);
+							const IVec3 cameraDelta = grid._startCube - camera;
+							const IVec3 angleDelta = grid._exteriorAngles - angles;
+							const IVec3 offsetDelta = grid._exteriorOffset - offset;
+							if (cameraDelta.x || cameraDelta.y || cameraDelta.z || angleDelta.x || angleDelta.y || angleDelta.z ||
+							    offsetDelta.x || offsetDelta.y || offsetDelta.z || grid._exteriorDistance != info.info6) {
+								grid._startCube = camera;
+								grid._exteriorOffset = offset;
+								grid._exteriorAngles = angles;
+								grid._exteriorDistance = info.info6;
+								_engine->_redraw->_firstTime = true;
+							}
+							zone->infoData.generic.info7 |= ZONE_ACTIVE;
+						}
+						break;
+					}
 					_engine->_cameraZone = true;
 					if (_engine->_grid->_startCube.x != zone->infoData.CameraView.x || _engine->_grid->_startCube.y != zone->infoData.CameraView.y || _engine->_grid->_startCube.z != zone->infoData.CameraView.z) {
 						_engine->_grid->_startCube.x = zone->infoData.CameraView.x;
