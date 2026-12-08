@@ -30,6 +30,7 @@
 #include "twine/resources/resources.h"
 #include "twine/scene/exterior.h"
 #include "twine/scene/gamestate.h"
+#include "twine/scene/grid.h"
 #include "twine/scene/scene.h"
 #include "twine/twine.h"
 
@@ -286,8 +287,9 @@ void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
 					tu[n] = u[idx];
 					tv[n] = v[idx];
 				}
-				if (tp[0].z <= near || tp[1].z <= near || tp[2].z <= near ||
-				    tp[0].z >= _farClip || tp[1].z >= _farClip || tp[2].z >= _farClip) {
+				if ((tp[0].z <= near || tp[0].z >= _farClip) &&
+				    (tp[1].z <= near || tp[1].z >= _farClip) &&
+				    (tp[2].z <= near || tp[2].z >= _farClip)) {
 					continue;
 				}
 				int32 area = terrainEdge(tp[0], tp[1], tp[2].x, tp[2].y);
@@ -380,18 +382,19 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 
 				IVec3 p[3];
 				int32 light[3], u[3], v[3];
-				bool visible = true;
+				// classic MaskVisible only skips when every corner is near-clipped
+				bool anyVisible = false;
 				for (int n = 0; n < 3; ++n) {
 					int vertex = corner + corners[diagonal][half][n];
 					p[n] = projected[vertex];
-					if (p[n].z <= near || p[n].z >= _farClip) {
-						visible = false;
+					if (p[n].z > near && p[n].z < _farClip) {
+						anyVisible = true;
 					}
 					light[n] = MAX(0, (_intensity[vertex] & 15) * 256 - 255);
 					u[n] = uv ? READ_LE_UINT16(uv + n * 4) : 0;
 					v[n] = uv ? READ_LE_UINT16(uv + n * 4 + 2) : 0;
 				}
-				if (!visible) {
+				if (!anyVisible) {
 					continue;
 				}
 				const int32 area = terrainEdge(p[0], p[1], p[2].x, p[2].y);
@@ -505,7 +508,12 @@ ShapeType Exterior::groundCollision(const TwinEEngine *engine, const IVec3 &pos,
 		if (height <= bounds.maxs.y && pos.x >= bounds.mins.x && pos.x <= bounds.maxs.x &&
 		    pos.y >= bounds.mins.y && pos.y <= bounds.maxs.y && pos.z >= bounds.mins.z && pos.z <= bounds.maxs.z &&
 		    isDecorVisible(engine, decor)) {
+			// classic ReajustPosExt / DoCornerReajustDecors: stand on YMax+1 when
+			// approaching from the top half-brick; otherwise treat as a solid wall
 			height = bounds.maxs.y + 1;
+			if (pos.y >= bounds.maxs.y - SIZE_BRICK_Y / 2) {
+				return ShapeType::kStairsTopRight;
+			}
 			return ShapeType::kSolid;
 		}
 	}
