@@ -2297,6 +2297,94 @@ void checkOnShow() {
 }
 
 // CScene::CleanXml (121770) and its readers, the CleanXml of interactions, inventory and game
+// D14 13f-1: the roaming list, CScene::AddAni numbering, RemoveCopies, the owner branch
+void checkRoamingList() {
+	// every scene: the entries are in key order and unique
+	bool ordered = true;
+	uint total = 0;
+	for (SceneTagList::iterator tag = g_ngi->_gameProject->_sceneTagList->begin(); tag != g_ngi->_gameProject->_sceneTagList->end(); ++tag) {
+		if (!tag->_scene || !tag->_initialized)
+			continue;
+		const Scene *scene = tag->_scene;
+		total += scene->_roamingObjects.size();
+		for (uint i = 1; i < scene->_roamingObjects.size(); i++)
+			ordered &= scene->_roamingObjects[i - 1]->getKey() < scene->_roamingObjects[i]->getKey();
+	}
+	check(ordered && total > 200, "CScene +156: the roaming entries of every scene are in key order, unique, and exist since CScene::Init (AddRoamingObjects)");
+
+	Scene *scene = g_ngi->findScene(SC_26);
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	if (!scene || !common)
+		return;
+	const int vent = static_cast<int16>(g_ngi->_gameProject->_objectIds.find("ANI_VENT"));
+	check(scene->findAniObjectById(vent, 0) && scene->findAniObjectById(vent, 4) && !scene->findAniObjectById(vent, 5),
+		"CScene::AddRoamingObjects: the scene made the copies 1 to 4 of ANI_VENT in itself (the source of its own ADDANI)");
+	AniObject *hero = scene->findAniObjectById(ANI_MAN, 0);
+	check(hero && hero == scene->_hero && Common::find(scene->_aniObjects.begin(), scene->_aniObjects.end(), hero) == scene->_aniObjects.end()
+		&& scene->findRoamingObject(hero->getKey()) == hero, "CScene +388: the hero is found at Init in the roaming map (FindAniObject 121F54: own animations first)");
+
+	// addRoamingObject: nothing when the key is visible already; insert and remove by key and by id
+	const uint count = scene->_roamingObjects.size();
+	scene->addRoamingObject(hero, false);
+	scene->insertRoamingObject(hero);
+	check(scene->_roamingObjects.size() == count, "CScene::AddRoamingObject: nothing when the object is visible, _M_insert_unique skips a key that is taken");
+	PictureObject *picture = common->_pictureObjects.empty() ? nullptr : common->_pictureObjects[0];
+	if (picture) {
+		const uint key = picture->getKey();
+		scene->addRoamingObject(picture, false);
+		check(scene->_roamingObjects.size() == count + 1 && scene->findRoamingObject(key) == picture && scene->findVisibleObject(picture->_id, picture->_copyId) == picture
+			&& scene->findPictureObjectById(picture->_id, picture->_copyId) == picture, "CScene::AddRoamingObject: a new key is inserted in order and found by the lookups");
+		bool sorted = true;
+		for (uint i = 1; i < scene->_roamingObjects.size(); i++)
+			sorted &= scene->_roamingObjects[i - 1]->getKey() < scene->_roamingObjects[i]->getKey();
+		scene->removeRoamingObject(key);
+		check(sorted && scene->_roamingObjects.size() == count && !scene->findRoamingObject(key), "CScene::RemoveRoamingObject (121E8A): by key");
+	}
+	scene->removeRoamingObjectAnyCopies(static_cast<uint16>(ANI_MAN));
+	check(scene->_roamingObjects.size() == count - 1 && !scene->findRoamingObject(hero->getKey()), "CScene::RemoveRoamingObjectAnyCopes (121EBC): the first entry with the id");
+	scene->insertRoamingObject(hero);
+
+	// CScene::AddAni (122E60): 0 numbers, 1 keeps the number, a taken one stays out of the map
+	const uint owned = scene->_aniObjects.size();
+	const uint renderables = scene->_renderables.size();
+	AniObject *source = scene->findAniObjectById(vent, 0);
+	AniObject *numbered = new AniObject(source);
+	scene->addAni(numbered, false);
+	check(numbered->_copyId == 5 && numbered->_scene == scene && scene->_aniObjects.size() == owned + 1 && scene->findAniObjectById(vent, 5) == numbered && scene->_renderables.size() == renderables + 1,
+		"CScene::AddAni 0: the next free copy number, the scene, the map and the render list");
+	AniObject *kept = new AniObject(source);
+	check(kept->_copyId == 6, "CGameObject::CGameObject (F2604): the copy takes the next free number of the scene of the source");
+	scene->addAni(kept, true);
+	AniObject *taken = new AniObject(source);
+	taken->_copyId = 6;
+	scene->addAni(taken, true);
+	check(kept->_copyId == 6 && scene->findAniObjectById(vent, 6) == kept && scene->_aniObjects.size() == owned + 2 && scene->_renderables.size() == renderables + 3
+		&& Common::find(scene->_aniObjects.begin(), scene->_aniObjects.end(), taken) == scene->_aniObjects.end(), "CScene::AddAni 1: the number is kept; a number that is taken is not entered into the map (only the render list)");
+	scene->removeAni(taken);
+	delete taken;
+	scene->removeAni(kept);
+	delete kept;
+	scene->removeAni(numbered);
+	delete numbered;
+	check(scene->_aniObjects.size() == owned && scene->_renderables.size() == renderables, "CScene::RemoveAni: the map and the render list");
+
+	// CScene::RemoveCopies (124344), then the owner branch of CScene::SetXmlData through CleanXml
+	const uint ventCopies = 4;
+	scene->removeCopies();
+	uint left = 0;
+	for (const AniObject *ani : scene->_aniObjects)
+		left += ani->_copyId != 0;
+	bool roamingVent = false;
+	for (const GameObject *object : scene->_roamingObjects)
+		roamingVent |= object->_id == vent;
+	check(left == 0 && !roamingVent && scene->_aniObjects.size() == owned - ventCopies && scene->_roamingObjects.size() == count - ventCopies,
+		"CScene::RemoveCopies: the own copies and their roaming entries (the first entry with the id) are gone");
+	scene->cleanXml();
+	check(scene->findAniObjectById(vent, 4) && scene->_aniObjects.size() == owned && scene->_roamingObjects.size() == count - ventCopies,
+		"CScene::SetXmlData: the owner branch makes the copies again; AddRoamingObject finds them visible, so the roaming map stays without them");
+	check(!scene->findRoamingObject(scene->findAniObjectById(vent, 1)->getKey()), "CScene::AddRoamingObject: nothing for an object that the scene owns");
+}
+
 void checkCleanXml() {
 	Scene *scene = g_ngi->findScene(SC_4);
 	check(scene && scene->_xmlDocument && scene->_xmlDocument->child("SCENE").name() == "SCENE" && g_ngi->_inventory->_xmlDocument, "CScene +76: the scene keeps its document");
@@ -3156,6 +3244,7 @@ void runXmlCheck(const Common::String &what) {
 	checkSettings();
 	checkOnShow();
 	checkCleanXml();
+	checkRoamingList();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
