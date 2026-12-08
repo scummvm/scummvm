@@ -21,6 +21,7 @@
 
 #include "twine/renderer/screens.h"
 #include "common/file.h"
+#include "common/ptr.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "common/util.h"
@@ -45,22 +46,39 @@
 
 namespace TwinE {
 
-int32 Screens::mapLba2Palette(int32 palIndex) {
-	// LBA2 palette indices:
-	// 0 = PtrPalNormal (main palette from ress.hqr index 0)
-	// 1 = PtrPalCurrent (current island palette - already in _ptrPal after ChoicePalette)
-	// 2 = PtrPalEclair (lightning palette from ress.hqr index 10)
-	// 3 = PtrPalBlack (black palette from ress.hqr index 9)
-	static const int32 palettes[] {
+bool Screens::loadLba2Palette(int32 palIndex, Graphics::Palette &palette) const {
+	static const int32 retailPalettes[] {
 		RESSHQR_MAINPAL,
-		-1, // current palette (special case: use _ptrPal as-is)
+		-1, // Current island palette
 		RESSHQR_ECLAIRPAL,
 		RESSHQR_BLACKPAL
 	};
-	if (palIndex < 0 || palIndex >= ARRAYSIZE(palettes)) {
-		return -1;
+	if (palIndex < 0 || palIndex >= ARRAYSIZE(retailPalettes)) {
+		return false;
 	}
-	return palettes[palIndex];
+	if (_engine->isLBA2Demo1996()) {
+		static const int32 demoPalettes[] {0, 9, RESSHQR_ECLAIRPAL, 27};
+		const int32 entry = demoPalettes[palIndex];
+		if (palIndex < 2) {
+			// The normal and storm palettes precede their color lookup tables.
+			Common::ScopedPtr<Common::SeekableReadStream> stream(HQR::makeReadStream(Resources::HQR_RESS_FILE, entry));
+			byte colors[NUMOFCOLORS * 3];
+			if (!stream || stream->read(colors, sizeof(colors)) != sizeof(colors)) {
+				return false;
+			}
+			palette = Graphics::Palette(colors, NUMOFCOLORS);
+			return true;
+		}
+		return HQR::getPaletteEntry(palette, Resources::HQR_RESS_FILE, entry);
+	}
+	if (palIndex == 1) {
+		if (_scenePalette.size() != NUMOFCOLORS) {
+			return false;
+		}
+		palette = _scenePalette;
+		return true;
+	}
+	return HQR::getPaletteEntry(palette, Resources::HQR_RESS_FILE, retailPalettes[palIndex]);
 }
 
 // LBA2 XPL header structure
@@ -105,7 +123,8 @@ void Screens::choicePalette() {
 
 	// Load palette from XPL data
 	const uint8 *palData = xplData + offsetPalette;
-	_ptrPal = Graphics::Palette(palData, NUMOFCOLORS);
+	_scenePalette = Graphics::Palette(palData, NUMOFCOLORS);
+	_ptrPal = _scenePalette;
 
 	if (offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_clutGouraud)) {
 		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));
@@ -418,6 +437,7 @@ void Screens::fadePalToPal(const Graphics::Palette &ptrpal, const Graphics::Pale
 		_engine->setPalette(workpal);
 		_engine->_frontVideoBuffer.update();
 	}
+	_engine->setPalette(ptrpal2);
 }
 
 void Screens::fadeToRed(const Graphics::Palette &ptrpal) {

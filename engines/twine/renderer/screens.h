@@ -34,6 +34,7 @@ class TwinEEngine;
 class Screens {
 private:
 	TwinEEngine *_engine;
+	Graphics::Palette _scenePalette{0};
 
 	/**
 	 * Adjust palette intensity
@@ -48,7 +49,7 @@ private:
 public:
 	Screens(TwinEEngine *engine) : _engine(engine) {}
 
-	int32 mapLba2Palette(int32 palIndex);
+	bool loadLba2Palette(int32 palIndex, Graphics::Palette &palette) const;
 
 	/** LBA2: Load the per-island XPL palette for the current scene */
 	void choicePalette();
