@@ -217,8 +217,18 @@ void GameDarkHalf::initInventoryItems() {
 }
 
 void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int thadDirection, bool fade) {
-	// TODO: code specific to the current room (2, 7, 14), executed before the change of room
+	// Code specific to the room Thad leaves
+	if (_roomNumber == 7) {
+		// TODO: freeAnimationVirtuals(2) when going anywhere but room 6, when the animation of the digger is implemented
+	} else if (_roomNumber == 2) {
+		// TODO: freeAnimationVirtuals(3), when the animation of the bartender is implemented
+	} else if (_roomNumber == 14) {
+		// Once the six dollars are taken in Fred's apartment, the police seal the door (see r22_refreshRoomBackground_proc)
+		if (_gameFlags6 & 0x4000)
+			_gameFlags1 |= 0x20;
+	}
 
+	CursorMan.showMouse(false);
 	if (fade) {
 		_vm->paletteFadeOut(0, 256, 8);
 		_vm->_screen->clear(0);
@@ -248,7 +258,148 @@ void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int t
 			displayKeybdn();
 	}
 
-	// TODO: room events (second switch of refreshBackground)
+	CursorMan.showMouse(true);
+	roomEvents(previousRoomNumber);
+}
+
+// Second switch of refreshBackground: the events which happen when Thad enters a room
+void GameDarkHalf::roomEvents(int previousRoomNumber) {
+	switch (_roomNumber) {
+	case 0:
+		if (_gameFlags0 & 8) {
+			guess_r0_copsComeIn(1);
+			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+		} else if (_gameFlags1 & 0x400) {
+			guess_r0_copsComeIn(2);
+			refreshBackground(_roomNumber, _thadX, _thadY, 5, true);
+			guess_r0_lizScene();
+		} else if (_gameFlags3 & 1) {
+			guess_r0_copsComeIn(3);
+			guess_cutsceneMeanwhileRick();
+			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+		}
+		if (_gameFlags2 & 1)
+			phoneRings();
+		break;
+	case 1:
+		if (_gameFlags2 & 1)
+			phoneRings();
+		break;
+	case 3:
+		if ((_gameFlags4 & 0x40) && !(_gameFlags0 & 0x2000)) {
+			CursorMan.showMouse(false);
+			guess_show_ending();
+			CursorMan.showMouse(true);
+		}
+		break;
+	case 5:
+		if (!(_gameFlags2 & 0x8000))
+			guess_r5_talkToReggie();
+		else if (_gameFlags4 & 0x20)
+			guess_r5_reggieCloseup();
+		break;
+	case 10:
+	case 15:
+		if (!(_gameFlags5 & 0x40) && _chapter == 4) {
+			_gameFlags5 |= 0x40;
+			_vm->waitMillis(3000);
+			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		}
+		break;
+	case 11:
+		// Coming out of the photo store with the new film, in chapter 2
+		if ((_gameFlags6 & 0x8000) && previousRoomNumber == 13 && _chapter == 2)
+			r11_beeperRings();
+		break;
+	case 16:
+		r16_waitressComes();
+		break;
+	case 26:
+		if (_gameFlags3 & 0x4000)
+			phoneRings();
+		break;
+	case 27:
+		if (_gameFlags4 & 1)
+			guess_r27_talkToDoctor();
+		break;
+	default:
+		break;
+	}
+}
+
+// The waitress comes to Thad when he enters the restaurant, in chapters 1 and 2
+void GameDarkHalf::r16_waitressComes() {
+	if (_chapter > 2 || _thadX < 310)
+		return;
+
+	CursorMan.showMouse(false);
+	beginDialog("misc.txt");
+	if (_chapter == 1)
+		displayDialog(8, false, 0, false, nullptr, 0);
+	else if (_chapter == 2)
+		displayDialog(13, false, 0, false, nullptr, 0);
+
+	GxlArchive *kra16Gxl = new GxlArchive("kra16");
+	_vm->drawImageToScreen(kra16Gxl, "wtalkr.pcx", 134, 72, true);
+	_vm->waitMillis(2000);
+	_vm->drawImageToScreen(kra16Gxl, "wstandr.pcx", 134, 72, true);
+	_vm->waitMillis(2000);
+	delete kra16Gxl;
+
+	endDialog();
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+// Thad's beeper: Liz wants him to call her (once, bit 0x80 of _gameFlags1)
+void GameDarkHalf::r11_beeperRings() {
+	if (_gameFlags1 & 0x80)
+		return;
+
+	_gameFlags1 |= 0x80;
+	_vm->playSound("beeper.snd", true, 9000);
+	beginDialog("misc.txt");
+	CursorMan.showMouse(false);
+	displayDialog(44, false, 0, false, nullptr, 1);
+	_vm->waitMillis(6000);
+	CursorMan.showMouse(true);
+	endDialog();
+	displayKeybdn();
+}
+
+// TODO: cwalk%d.pcx (kra00)
+void GameDarkHalf::guess_r0_copsComeIn(int arg) {
+	warning("guess_r0_copsComeIn(%d): not implemented yet", arg);
+}
+
+// TODO: lwalk%d.pcx, lstand0/1.pcx (kra00)
+void GameDarkHalf::guess_r0_lizScene() {
+	warning("guess_r0_lizScene: not implemented yet");
+}
+
+// TODO: kfa02, meanwhil.xmi, ricbkg.pcx, riccop1/2.pcx
+void GameDarkHalf::guess_cutsceneMeanwhileRick() {
+	warning("guess_cutsceneMeanwhileRick: not implemented yet");
+}
+
+// TODO: tsit0.pcx (kra03), then guess_ending
+void GameDarkHalf::guess_show_ending() {
+	warning("guess_show_ending: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r5_talkToReggie() {
+	warning("guess_r5_talkToReggie: not implemented yet");
+}
+
+// TODO: closeup.pcx
+void GameDarkHalf::guess_r5_reggieCloseup() {
+	warning("guess_r5_reggieCloseup: not implemented yet");
+}
+
+// TODO
+void GameDarkHalf::guess_r27_talkToDoctor() {
+	warning("guess_r27_talkToDoctor: not implemented yet");
 }
 
 int GameDarkHalf::loadStaticRoomObjects(GxlArchive *roomGxl) {

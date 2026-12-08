@@ -96,6 +96,8 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 		r0_refreshRoomBackground_proc(roomGxl);
 		break;
 	case 4:
+		// TODO: the original first calls a function that IDA identified as filebuf::terminate (FLIRT), probably wrongly.
+		// It's also called when leaving room 4 in two other places, like freeAnimationVirtuals for rooms 2 and 7.
 		r4_refreshRoomBackground_proc(roomGxl);
 		break;
 	case 22:

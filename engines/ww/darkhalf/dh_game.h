@@ -183,6 +183,16 @@ private:
 	void initInventoryItems();
 
 	void refreshBackground(int roomNumber, int thadX, int thadY, int thadDirection, bool fade);
+	void roomEvents(int previousRoomNumber);
+	void r16_waitressComes();
+	void r11_beeperRings();
+	void guess_r0_copsComeIn(int arg);
+	void guess_r0_lizScene();
+	void guess_cutsceneMeanwhileRick();
+	void guess_show_ending();
+	void guess_r5_talkToReggie();
+	void guess_r5_reggieCloseup();
+	void guess_r27_talkToDoctor();
 	int loadStaticRoomObjects(GxlArchive *roomGxl);
 	void unloadStaticRoomObjects();
 
