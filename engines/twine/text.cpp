@@ -26,6 +26,7 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 #include "common/system.h"
+#include "common/file.h"
 #include "common/text-to-speech.h"
 #include "common/util.h"
 #include "twine/audio/sound.h"
@@ -86,6 +87,21 @@ void Text::initVoxBank(TextBankId bankIdx) {
 	_currentOggBaseFile = Common::String::format("%s%s_", ListLanguage[0].id, ListFileText[(int)bankIdx]);
 
 	const int voice = ConfMan.getInt("audio_language");
+	if (_engine->isLBA2()) {
+		int first = -1;
+		for (int i = 0; i < 3; ++i) {
+			if (Common::File::exists(Common::Path(Common::String::format("%sgam" VOX_EXT, ListLanguage[i].id)))) {
+				if (first == -1 || ListLanguage[i].voice == voice) {
+					first = i;
+				}
+			}
+		}
+		if (first != -1) {
+			_currentVoxBankFile = Common::String::format("%s%s" VOX_EXT, ListLanguage[first].id, ListFileText[(int)bankIdx]);
+			_currentOggBaseFile = Common::String::format("%s%s_", ListLanguage[first].id, ListFileText[(int)bankIdx]);
+		}
+		return;
+	}
 	const int32 length = ARRAYSIZE(ListLanguage);
 	for (int32 i = 0; i < length; i++) {
 		if (ListLanguage[i].voice == voice) {
@@ -128,9 +144,9 @@ bool Text::playVox(const TextEntry *text) {
 	if (text == nullptr) {
 		return false;
 	}
-	if (_hasHiddenVox && !_engine->_sound->isSamplePlaying(text->index)) {
-		_engine->_sound->playVoxSample(text);
-		return true;
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	if (_hasHiddenVox && !_engine->_sound->isSamplePlaying(sample)) {
+		return _engine->_sound->playVoxSample(text);
 	}
 
 	return false;
@@ -140,7 +156,8 @@ bool Text::playVoxSimple(const TextEntry *text) {
 	if (text == nullptr) {
 		return false;
 	}
-	if (_engine->_sound->isSamplePlaying(text->index)) {
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	if (_engine->_sound->isSamplePlaying(sample)) {
 		return true;
 	}
 	return playVox(text);
@@ -154,11 +171,12 @@ bool Text::stopVox(const TextEntry *text) {
 	if (text == nullptr) {
 		return false;
 	}
-	if (!_engine->_sound->isSamplePlaying(text->index)) {
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	_hasHiddenVox = false;
+	if (!_engine->_sound->isSamplePlaying(sample)) {
 		return false;
 	}
-	_hasHiddenVox = false;
-	_engine->_sound->stopSample(text->index);
+	_engine->_sound->stopSample(sample);
 	return true;
 }
 
@@ -748,8 +766,10 @@ bool Text::displayText(TextId index, bool showText, bool playVox, bool loop) {
 		  (int)index, showText ? "true" : "false", playVox ? "true" : "false");
 	if (playVox) {
 		const TextEntry *textEntry = _engine->_resources->getText(_currentBankIdx, index);
-		// get right VOX entry index
-		initVoxToPlay(textEntry);
+		const bool speaking = initVoxToPlay(textEntry);
+		if (_engine->isLBA2() && !speaking) {
+			showText = true;
+		}
 	}
 
 	bool aborted = false;
@@ -757,6 +777,9 @@ bool Text::displayText(TextId index, bool showText, bool playVox, bool loop) {
 	// if we don't display text, than still plays vox file
 	if (showText) {
 		commonOpenDial(index);
+		if (!_flagRunningDial) {
+			return false;
+		}
 		initDialWindow();
 
 		ScopedKeyMap uiKeyMap(_engine, uiKeyMapId);
