@@ -201,40 +201,39 @@ static const ScriptLifeFunction function_map[] = {
 };
 
 int32 ScriptLifeV2::lPALETTE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const int32 palIndex = engine->_screens->mapLba2Palette(ctx.stream.readByte());
+	const int32 palIndex = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::PALETTE(%i)", palIndex);
+	if (!engine->_screens->loadLba2Palette(palIndex, engine->_screens->_ptrPal)) {
+		return 0;
+	}
 	engine->saveTimer(false);
-	if (palIndex == -1) {
-		// Index 1 = current palette (already in _ptrPal from ChoicePalette)
-		engine->setPalette(engine->_screens->_ptrPal);
-	} else {
-		HQR::getPaletteEntry(engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, palIndex);
+	{
+		// Demo scripts can switch to the lightning palette and back in one tick.
+		FrameMarker frame(engine, engine->isLBA2Demo1996() ? 1000 / kLba2DemoTickMillis : 0);
 		engine->setPalette(engine->_screens->_ptrPal);
 	}
+	engine->_screens->_flagBlackPal = palIndex == 3;
 	engine->restoreTimer();
 	return 0;
 }
 
 int32 ScriptLifeV2::lFADE_TO_PAL(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const int32 rawIndex = ctx.stream.readByte();
-	const int32 palIndex = engine->_screens->mapLba2Palette(rawIndex);
+	const int32 palIndex = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::FADE_TO_PAL(%i)", palIndex);
-	engine->saveTimer(false);
-	if (rawIndex == 3) {
-		// Black palette requested - fade to black
-		engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
-		HQR::getPaletteEntry(engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, palIndex);
-		engine->_screens->_flagFade = true;
-	} else if (palIndex == -1) {
-		// Index 1 = current palette (already in _ptrPal)
-		engine->_screens->fadeToPal(engine->_screens->_ptrPal);
-	} else {
-		// Cross-fade from current to target palette
-		Graphics::Palette targetPal{0};
-		HQR::getPaletteEntry(targetPal, Resources::HQR_RESS_FILE, palIndex);
-		engine->_screens->fadePalToPal(engine->_screens->_ptrPal, targetPal);
-		engine->_screens->_ptrPal = targetPal;
+	Graphics::Palette targetPal{0};
+	if (!engine->_screens->loadLba2Palette(palIndex, targetPal)) {
+		return 0;
 	}
+	engine->saveTimer(false);
+	if (!engine->isLBA2Demo1996() && palIndex == 3) {
+		engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
+	} else if (!engine->isLBA2Demo1996() && engine->_screens->_flagBlackPal) {
+		engine->_screens->fadeToPal(targetPal);
+	} else {
+		engine->_screens->fadePalToPal(engine->_screens->_ptrPal, targetPal);
+	}
+	engine->_screens->_ptrPal = targetPal;
+	engine->_screens->_flagBlackPal = palIndex == 3;
 	engine->restoreTimer();
 	return 0;
 }
