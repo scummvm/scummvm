@@ -54,6 +54,7 @@
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/settings.h"
+#include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
@@ -75,6 +76,7 @@ struct XmlCheck {
 	static void checkGuiDestructors(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkProjectFile(const Common::String &path);
+	static void checkSplashScreen();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -1367,6 +1369,93 @@ void XmlCheck::checkGuiDestructors(Scene &scene) {
 		ladder->load();
 }
 
+static Common::String texturePaths(Scene &scene) {
+	Common::String result;
+	for (PictureObject *picture : scene._pictureObjects)
+		result += picture->_picture->getFileName().toString('/') + ";";
+	return result;
+}
+
+// CGame::CreateSplashScreen (FD580) on splash documents, CPictureObject::SetTexture (119E46)
+void XmlCheck::checkSplashScreen() {
+	if (g_ngi->_splashScreen) {
+		warning("XMLCHECK SKIP SplashScreen: the splash is running");
+		return;
+	}
+	const Common::Path none = PathManager::makePicturePath(0, 0, false);
+	const Common::Path logo("data/logo.png");
+	const Common::Path publisher("data/logoPublish.png");
+	const Common::Path progress("data/progress.png");
+	const Common::Path game = Common::Path("data/res_").appendInPlace(g_ngi->getResourceLocale()).join("logoGame.png");
+	const char *head = "<?xml version=\"1.0\" encoding=\"windows-1251\"?>\n"
+		"<SCENE id=\"SC_SPLASH\" title=\"Splash\" width=\"640\" height=\"480\" waitscreen=\"false\" serializable=\"false\">\n";
+	Common::String pictures;
+	pictures += "<PICTURE id=\"PIC_A\" x=\"0\" y=\"0\" z=\"0\" flags=\"0\"/>\n";
+	pictures += "<PICTURE id=\"PIC_B\" x=\"-159\" y=\"0\" z=\"0\" flags=\"0\"/>\n";
+	pictures += "<PICTURE id=\"PIC_C\" x=\"121\" y=\"562\" z=\"0\" flags=\"0\"/>\n";
+	pictures += "<PICTURE id=\"PIC_D\" x=\"-159\" y=\"0\" z=\"1000\" flags=\"0\"/>\n";
+
+	// the file of the game: four pictures without ids, then the SPLASH node
+	check(createSplashScreen() && g_ngi->_splashScreen != nullptr, "SplashScreen: the game's splash.xml makes the scene");
+	if (g_ngi->_splashScreen) {
+		SplashScreen &scene = *g_ngi->_splashScreen;
+		check(scene._pictureObjects.size() == 4 && scene._controller != nullptr && g_ngi->findScene(SC_SPLASH) == &scene,
+			"SplashScreen: four pictures, the controller, the scene of the id 2");
+		check(scene._sceneId == 0 && scene._dims.x == 800 && scene._dims.y == 600 && !scene._waitscreen && !scene._serializable,
+			"SplashScreen: the scene attributes come from the document (id not in obj.h is 0, waitscreen=false)");
+		check(texturePaths(scene) == logo.toString('/') + ";" + publisher.toString('/') + ";" + progress.toString('/') + ";" + game.toString('/') + ";",
+			"SplashScreen: the four SPLASH paths, in the order of the pictures");
+		check(scene._pictureObjects[0]->_picture->isTextureLoaded() && scene._pictureObjects[0]->_picture->_loadCount == 1,
+			"SplashScreen: every picture was loaded once");
+		g_ngi->_splashScreen.reset();
+	}
+
+	// a SPLASH node with one path: the others have their defaults
+	Common::String text = Common::String(head) + pictures + "</SCENE>\n<SPLASH pathProgress=\"logoPublish.png\"/>\n";
+	check(createSplashScreen(parseText(text.c_str())) && g_ngi->_splashScreen != nullptr, "SplashScreen: a synthetic document makes the scene");
+	if (g_ngi->_splashScreen) {
+		SplashScreen &scene = *g_ngi->_splashScreen;
+		check(scene._dims.x == 640 && scene._dims.y == 480 && scene._sceneName == "Splash", "SplashScreen: width, height and title of the document");
+		check(texturePaths(scene) == logo.toString('/') + ";" + publisher.toString('/') + ";" + publisher.toString('/') + ";" + game.toString('/') + ";",
+			"SplashScreen: the path that is missing has its default (logo.png, logoPublish.png, progress.png, logoGame.png)");
+		g_ngi->_splashScreen.reset();
+	}
+
+	// no SPLASH node: the pictures keep the textures of CPictureObject::Init and none is loaded
+	text = Common::String(head) + pictures + "</SCENE>\n";
+	check(createSplashScreen(parseText(text.c_str())) && g_ngi->_splashScreen != nullptr, "SplashScreen: a document without SPLASH makes the scene");
+	if (g_ngi->_splashScreen) {
+		SplashScreen &scene = *g_ngi->_splashScreen;
+		check(texturePaths(scene) == none.toString('/') + ";" + none.toString('/') + ";" + none.toString('/') + ";" + none.toString('/') + ";"
+			&& scene._pictureObjects[0]->_picture->_loadCount == 0, "SplashScreen: without SPLASH the textures stay as they are, nothing is loaded");
+		g_ngi->_splashScreen.reset();
+	}
+
+	// fewer than four pictures: the scene is not kept (the original would use a null picture)
+	text = Common::String(head) + "<PICTURE id=\"PIC_A\" x=\"0\" y=\"0\" z=\"0\" flags=\"0\"/>\n</SCENE>\n";
+	check(!createSplashScreen(parseText(text.c_str())) && !g_ngi->_splashScreen, "SplashScreen: a document with fewer than four pictures makes no scene");
+
+	// CPictureObject::SetTexture: the old texture is unloaded first
+	Texture *first = createTexture(logo);
+	Texture *second = createTexture(progress);
+	first->loadTexture();
+	{
+		PictureObject picture;
+		picture._picture = first;
+		check(first->isTextureLoaded(), "PictureObject::setTexture: the old texture is loaded before");
+		picture.setTexture(second, false);
+		check(picture._picture == second && first->isTextureLoaded(), "PictureObject::setTexture: the flag 0 keeps the old texture loaded");
+		picture._picture = first;
+		picture.setTexture(second, true);
+		check(picture._picture == second && !first->isTextureLoaded(), "PictureObject::setTexture: the flag 1 unloads the old texture");
+		PictureObject empty;
+		empty.setTexture(first, true);
+		check(empty._picture == first && !first->isTextureLoaded(), "PictureObject::setTexture: no old texture, nothing to unload");
+		empty._picture = nullptr; // the destructor of a picture unloads a cached texture
+		picture._picture = nullptr;
+	}
+}
+
 // CGame::Create (FDD50), CreateContent (FD88C) on a synthetic project (live controllers kept)
 void XmlCheck::checkProjectFile(const Common::String &path) {
 	Common::FSNode file(Common::Path(path, '/'));
@@ -2299,6 +2388,7 @@ void runXmlCheck(const Common::String &what) {
 	checkFinalFlic();
 	checkMoviePlayer();
 	checkWaitScreen();
+	XmlCheck::checkSplashScreen();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
