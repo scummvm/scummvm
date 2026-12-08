@@ -200,6 +200,13 @@ uint PictureObject::unload() {
 	return _picture->unloadTexture();
 }
 
+// CPictureObject::SetTexture (119E46)
+void PictureObject::setTexture(Texture *texture, bool unloadOld) {
+	if (_picture && unloadOld)
+		unload();
+	_picture = texture;
+}
+
 // CPictureObject::IsTextureLoaded (119BE6): the texture pointer is set, not the pixels
 bool PictureObject::isTextureLoaded() const {
 	if (g_ngi->_gameVersion >= 201509)

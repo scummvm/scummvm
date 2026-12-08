@@ -330,6 +330,8 @@ public:
 	/** CPictureObject::Load / Unload (Android): the result is the size loaded / freed */
 	uint load();
 	uint unload();
+	/** CPictureObject::SetTexture (119E46): the old texture is unloaded first when unloadOld is set */
+	void setTexture(Texture *texture, bool unloadOld);
 	bool isTextureLoaded() const;
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
