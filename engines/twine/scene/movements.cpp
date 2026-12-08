@@ -190,6 +190,12 @@ void Movements::initRealAngleConst(int32 start, int32 end, int32 duration, RealV
 
 	movePtr->startValue = cstart;
 	movePtr->endValue = cend;
+	movePtr->memoTicks = _engine->timerRef;
+	if (_engine->isLBA2Demo1996()) {
+		const int32 ticks = ABS(NormalizeAngle(cstart - cend)) * duration / LBAAngles::ANGLE_90;
+		movePtr->timeValue = CLIP<int32>(ticks * kLba2DemoTickMillis, 0, 32767);
+		return;
+	}
 
 	const int16 numOfStep = (cstart - cend) * 64;
 	int32 t = ABS(numOfStep);
@@ -199,7 +205,6 @@ void Movements::initRealAngleConst(int32 start, int32 end, int32 duration, RealV
 	t /= 256;
 
 	movePtr->timeValue = (int16)t;
-	movePtr->memoTicks = _engine->timerRef;
 }
 
 void Movements::ChangedCursorKeys::update(TwinEEngine *engine) {
@@ -474,7 +479,7 @@ void Movements::manualRealAngle(ActorStruct *actor) {
 		tempAngle = -LBAAngles::ANGLE_90;
 	}
 
-	if (_engine->isLBA2()) {
+	if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
 		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
 		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
 		actor->_manualTurnTime = _engine->timerRef;
@@ -488,7 +493,7 @@ void Movements::manualRealAngle(ActorStruct *actor) {
 }
 
 void Movements::applyManualTurn(ActorStruct *actor) {
-	if (_engine->isLBA2()) {
+	if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
 		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
 		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
 		actor->_manualTurnTime = _engine->timerRef;

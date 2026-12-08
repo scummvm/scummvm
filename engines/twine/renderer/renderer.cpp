@@ -505,6 +505,7 @@ uint8 *Renderer::prepareLines(const Common::Array<BodyLine> &lines, int32 &numOf
 uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData, bool canUseBodyTex, const byte *fogClut) {
 	const Common::Array<BodyPolygon> &polygons = bodyData.getPolygons();
 	const Common::Array<uint32> &textures = bodyData.getTextures();
+	const bool retailLba2 = _engine->isLBA2() && !bodyData.isEarlyLBA2();
 	const byte *solidClut = fogClut ? fogClut + 256 * _engine->_screens->_exteriorPaletteLevel : nullptr;
 
 	for (const BodyPolygon &polygon : polygons) {
@@ -606,7 +607,7 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 			for (int16 idx = 0; idx < numVertices; ++idx) {
 				const uint16 shadeEntry = polygon.normals[idx];
 				const int16 normalVal = shadeEntry < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[shadeEntry] : 0;
-				const int16 shadeValue = _engine->isLBA2() ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
+				const int16 shadeValue = retailLba2 ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
 				const uint16 vertexIndex = polygon.indices[idx];
 				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 
@@ -623,7 +624,7 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 				destinationPolygon->renderType = materialType - MAT_FLAT;
 				const uint16 normalIndex = polygon.normals[0];
 				const int16 normalVal = normalIndex < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[normalIndex] : 0;
-				const int16 shadeValue = _engine->isLBA2() ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
+				const int16 shadeValue = retailLba2 ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
 				destinationPolygon->colorIndex = shadeValue;
 			} else {
 				// no shade is used
@@ -885,7 +886,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	int32 numNormals = (int32)bodyData.getNormals().size();
 
 	if (numNormals) { // process normal data
-		if (_engine->isLBA2()) {
+		if (_engine->isLBA2() && !bodyData.isEarlyLBA2()) {
 			const Common::Array<BodyNormal> &allNormals = bodyData.getNormals();
 			uint32 vIdx = 0;
 			uint32 fIdx = bodyData.getNumVertexNormals();

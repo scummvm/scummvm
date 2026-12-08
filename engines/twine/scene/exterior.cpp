@@ -67,7 +67,10 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 		return false;
 	}
 	const char *archive = islandArchives[scene._island];
-	if (scene._island == 0 && engine->_gameState->getChapter() >= 2 && !engine->_flagRain) {
+	const bool earlyDemo = engine->isLBA2Demo1996();
+	const bool stormCleared = earlyDemo ? engine->_gameState->hasGameFlag(kLba2DemoStormClearedFlag) != 0 :
+		engine->_gameState->getChapter() >= 2 && !engine->_flagRain;
+	if (scene._island == 0 && stormCleared) {
 		archive = "citabau.ile";
 	} else if (scene._island == 5 && engine->_gameState->hasGameFlag(79)) {
 		archive = "celebra2.ile";
@@ -168,11 +171,24 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	}
 	Common::ScopedPtr<Common::SeekableReadStream> texture(HQR::makeReadStream(archive, 1));
 	Common::ScopedPtr<Common::SeekableReadStream> coords(HQR::makeReadStream(archive, entry + 3));
-	if (texture && texture->size() == 256 * 256 && coords && coords->size() <= 8192 * 12 && coords->size() % 12 == 0) {
+	const int coordSize = earlyDemo ? 8 : 12;
+	if (texture && texture->size() == 256 * 256 && coords && coords->size() <= 8192 * coordSize && coords->size() % coordSize == 0) {
 		_groundTexture.resize(texture->size());
-		_textureCoords.resize(coords->size());
+		_textureCoords.resize(coords->size() / coordSize * 12);
+		bool coordsLoaded;
+		if (earlyDemo) {
+			for (uint i = 0; i < _textureCoords.size(); i += 12) {
+				for (uint j = 0; j < 6; ++j) {
+					WRITE_LE_UINT16(&_textureCoords[i + j * 2], coords->readByte() << 8);
+				}
+				coords->skip(2);
+			}
+			coordsLoaded = !coords->err() && coords->pos() == coords->size();
+		} else {
+			coordsLoaded = coords->read(_textureCoords.data(), _textureCoords.size()) == _textureCoords.size();
+		}
 		if (texture->read(_groundTexture.data(), _groundTexture.size()) != _groundTexture.size() ||
-			coords->read(_textureCoords.data(), _textureCoords.size()) != _textureCoords.size()) {
+			!coordsLoaded) {
 			_groundTexture.clear();
 			_textureCoords.clear();
 		}

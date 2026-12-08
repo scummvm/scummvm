@@ -72,10 +72,14 @@ void Screens::choicePalette() {
 		return;
 	}
 
+	const bool earlyDemo = _engine->isLBA2Demo1996();
+	const bool outside = _engine->_scene->isOutsideScene();
 	int32 xplIndex;
 	// Interior scenes or Citadel after storm (chapter >= 2) use the interior palette
 	const bool tempeteFinie = _engine->_gameState->hasGameFlag(253) >= 2 && !_engine->_flagRain;
-	if (!_engine->_scene->isOutsideScene() || (_engine->_scene->_island == 0 && tempeteFinie)) {
+	if (earlyDemo) {
+		xplIndex = outside && !_engine->_gameState->hasGameFlag(kLba2DemoStormClearedFlag) ? 9 : 0;
+	} else if (!outside || (_engine->_scene->_island == 0 && tempeteFinie)) {
 		xplIndex = RESS_XPL00;
 	} else {
 		xplIndex = RESS_XPL0 + _engine->_scene->_island;
@@ -83,16 +87,17 @@ void Screens::choicePalette() {
 
 	uint8 *xplData = nullptr;
 	const int32 xplSize = HQR::getAllocEntry(&xplData, Resources::HQR_RESS_FILE, xplIndex);
-	if (xplSize < 44 || xplData == nullptr) {
+	const int32 paletteSize = NUMOFCOLORS * 3;
+	if (xplSize < (earlyDemo ? paletteSize + (int32)sizeof(_exteriorFogClut) + 36 : 44) || xplData == nullptr) {
 		warning("Failed to load XPL palette data for index %i", xplIndex);
 		free(xplData);
 		return;
 	}
 
 	// XPL header: offset 4 is OffsetPalette, offset 12 is OffsetFog (16 x 256 Gouraud/fog CLUT)
-	const int32 offsetPalette = READ_LE_INT32(xplData + 4);
-	const int32 offsetFog = READ_LE_INT32(xplData + 12);
-	if (offsetPalette < 0 || offsetPalette > xplSize - 768) {
+	const int32 offsetPalette = earlyDemo ? 0 : READ_LE_INT32(xplData + 4);
+	const int32 offsetFog = earlyDemo ? paletteSize : READ_LE_INT32(xplData + 12);
+	if (offsetPalette < 0 || offsetPalette > xplSize - paletteSize) {
 		warning("XPL palette offset out of bounds");
 		free(xplData);
 		return;
@@ -102,15 +107,16 @@ void Screens::choicePalette() {
 	const uint8 *palData = xplData + offsetPalette;
 	_ptrPal = Graphics::Palette(palData, NUMOFCOLORS);
 
-	if (offsetFog >= 0 && offsetFog + (int32)sizeof(_clutGouraud) <= xplSize) {
+	if (offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_clutGouraud)) {
 		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));
 		_hasClutGouraud = true;
 		++_clutGeneration;
 	}
-	if (_engine->_scene->isOutsideScene() && offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_exteriorFogClut)) {
+	if (outside && offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_exteriorFogClut)) {
 		memcpy(_exteriorFogClut, xplData + offsetFog, sizeof(_exteriorFogClut));
-		_exteriorPaletteLevel = CLIP<int32>(READ_LE_INT32(xplData + 24), 0, 15);
-		_exteriorFogColor = READ_LE_INT32(xplData + 32);
+		const uint8 *lighting = earlyDemo ? xplData + offsetFog + sizeof(_exteriorFogClut) : xplData;
+		_exteriorPaletteLevel = CLIP<int32>(READ_LE_INT32(lighting + (earlyDemo ? 12 : 24)), 0, 15);
+		_exteriorFogColor = READ_LE_INT32(lighting + (earlyDemo ? 4 : 32));
 	}
 
 	free(xplData);
