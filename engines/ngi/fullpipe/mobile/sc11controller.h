@@ -87,6 +87,8 @@ public:
 	void readSettingsXml();
 
 private:
+	friend struct XmlCheck;
+
 	/** The part of OnShow that decides the next tutorial */
 	void setArcadeTutorial();
 

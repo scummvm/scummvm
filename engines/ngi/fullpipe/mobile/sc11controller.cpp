@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 
@@ -38,6 +37,7 @@
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
@@ -67,45 +67,6 @@ const float kRotationDown = 1.5707964f;
 float renderMargin() {
 	return (float)g_ngi->_wideOfs;
 }
-
-// sc_11_settings.xml (CSc11Controller::ReadSettingsXml)
-class Scene11SettingsParser : public Common::XMLParser {
-public:
-	float _swingK = 3.0f;
-	float _minAngle = 70.0f;
-	float _maxAngle = 80.0f;
-	float _minSpeed = 16.0f;
-
-private:
-	CUSTOM_XML_PARSER(Scene11SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(SWING)
-				XML_PROP(swingK, false)
-			KEY_END()
-			XML_KEY(WIN)
-				XML_PROP(minAngle, false)
-				XML_PROP(maxAngle, false)
-				XML_PROP(minSpeed, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_SWING(ParserNode *node) {
-		_swingK = (float)atof(node->values.getValOrDefault("swingK", "3.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_WIN(ParserNode *node) {
-		_minAngle = (float)atof(node->values.getValOrDefault("minAngle", "70.0").c_str());
-		_maxAngle = (float)atof(node->values.getValOrDefault("maxAngle", "80.0").c_str());
-		_minSpeed = (float)atof(node->values.getValOrDefault("minSpeed", "16.0").c_str());
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -734,15 +695,17 @@ void Sc11Controller::doManToPipe() {
 
 // CSc11Controller::ReadSettingsXml (1762B0): the angles of the file are in degrees
 void Sc11Controller::readSettingsXml() {
-	Scene11SettingsParser settings;
-	if (!settings.loadFile("data/sc_11_settings.xml") || !settings.parse()) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_11_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_11_settings.xml");
 		return;
 	}
-	_swingK = settings._swingK;
-	_minAngle = (float)((double)settings._minAngle * kPi / 180.0);
-	_maxAngle = (float)((double)settings._maxAngle * kPi / 180.0);
-	_minSpeed = settings._minSpeed;
+	const XmlNode &settings = document->child("SETTINGS");
+	_swingK = settings.child("SWING").attrFloat("swingK", 3.0f);
+	const XmlNode &win = settings.child("WIN");
+	_minAngle = (float)((double)win.attrFloat("minAngle", 70.0f) * kPi / 180.0);
+	_maxAngle = (float)((double)win.attrFloat("maxAngle", 80.0f) * kPi / 180.0);
+	_minSpeed = win.attrFloat("minSpeed", 16.0f);
 }
 
 // the tutorial part of OnShow: the arcade tutorial when the uncle is not swinging

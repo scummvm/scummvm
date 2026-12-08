@@ -60,6 +60,7 @@
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/sc06controller.h"
 #include "ngi/fullpipe/mobile/sc09controller.h"
+#include "ngi/fullpipe/mobile/sc11controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
 #include "ngi/fullpipe/mobile/tremble.h"
@@ -90,6 +91,7 @@ struct XmlCheck {
 	static void checkSc04Settings();
 	static void checkSc06Settings();
 	static void checkSc09Settings();
+	static void checkSc11Settings();
 	static void checkSc14Settings();
 	static void checkSc27Settings();
 	static void checkChapterSettings();
@@ -2553,6 +2555,37 @@ void XmlCheck::checkSc09Settings() {
 	check(controller._numToWin == 1, "CSc09Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CSc11Controller::ReadSettingsXml (1762B0)
+void XmlCheck::checkSc11Settings() {
+	const char *path = "data/sc_11_settings.xml";
+	const double pi = 3.14159265358979;
+	Sc11Controller controller(kNoScene);
+	controller.readSettingsXml();
+	check(controller._swingK == 3.0f && controller._minAngle == (float)(30.0 * pi / 180.0) && controller._maxAngle == (float)(50.0 * pi / 180.0) && controller._minSpeed == 16.0f,
+		"CSc11Controller::ReadSettingsXml: the values of the game's sc_11_settings.xml (the angles in radians)");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><SWING swingK=\"1.5\"/><WIN minAngle=\"10\" maxAngle=\"20.5\" minSpeed=\"3.25\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._swingK == 1.5f && controller._minAngle == (float)(10.0 * pi / 180.0) && controller._maxAngle == (float)(20.5 * pi / 180.0) && controller._minSpeed == 3.25f,
+		"CSc11Controller::ReadSettingsXml: SWING and WIN are read as floats, the angles go from degrees to radians in double");
+
+	files.set(path, "<SETTINGS><WIN minSpeed=\"5\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._swingK == 3.0f && controller._minAngle == (float)(70.0 * pi / 180.0) && controller._maxAngle == (float)(80.0 * pi / 180.0) && controller._minSpeed == 5.0f,
+		"CSc11Controller::ReadSettingsXml: a missing attribute or node gives the defaults (3.0, 70 and 80 degrees, 16.0)");
+
+	files.set(path, "<OTHER/>");
+	controller._swingK = 1.0f;
+	controller.readSettingsXml();
+	check(controller._swingK == 3.0f && controller._minSpeed == 16.0f, "CSc11Controller::ReadSettingsXml: a document without SETTINGS gives the defaults");
+
+	files.set(path, withSecondHeader("<SETTINGS><SWING swingK=\"8\"/></SETTINGS>"));
+	controller._swingK = 1.0f;
+	controller.readSettingsXml();
+	check(controller._swingK == 1.0f, "CSc11Controller::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 // CSc14Controller::ReadSettingsXml (17A29C)
 void XmlCheck::checkSc14Settings() {
 	const char *path = "data/sc_14_settings.xml";
@@ -2751,6 +2784,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSc04Settings();
 	XmlCheck::checkSc06Settings();
 	XmlCheck::checkSc09Settings();
+	XmlCheck::checkSc11Settings();
 	XmlCheck::checkSc14Settings();
 	XmlCheck::checkSc27Settings();
 	XmlCheck::checkChapterSettings();
