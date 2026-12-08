@@ -454,7 +454,7 @@ void Renderer::setLightVector(int32 angleX, int32 angleY, int32 angleZ) {
 
 uint8 *Renderer::prepareSpheres(const Common::Array<BodySphere> &spheres, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
 	for (const BodySphere &sphere : spheres) {
-		const I16Vec3 &center = modelData->flattenPoints[sphere.vertex];
+		const IVec3 &center = modelData->flattenPoints[sphere.vertex];
 		if (_nearClip && center.x == -32768) {
 			continue;
 		}
@@ -462,12 +462,10 @@ uint8 *Renderer::prepareSpheres(const Common::Array<BodySphere> &spheres, int32 
 		cmd->color = sphere.color;
 		cmd->polyRenderType = sphere.fillType;
 		cmd->radius = sphere.radius;
-		const int16 centerIndex = sphere.vertex;
-		cmd->x = modelData->flattenPoints[centerIndex].x;
-		cmd->y = modelData->flattenPoints[centerIndex].y;
-		cmd->z = modelData->flattenPoints[centerIndex].z;
+		cmd->x = center.x;
+		cmd->y = center.y;
 
-		(*renderCmds)->depth = modelData->flattenPoints[centerIndex].z;
+		(*renderCmds)->depth = center.z;
 		(*renderCmds)->renderType = RENDERTYPE_DRAWSPHERE;
 		(*renderCmds)->dataPtr = renderBufferPtr;
 		(*renderCmds)++;
@@ -491,6 +489,8 @@ uint8 *Renderer::prepareLines(const Common::Array<BodyLine> &lines, int32 &numOf
 		cmd->y1 = modelData->flattenPoints[point1Index].y;
 		cmd->x2 = modelData->flattenPoints[point2Index].x;
 		cmd->y2 = modelData->flattenPoints[point2Index].y;
+		cmd->z1 = CLIP<int32>(modelData->flattenPoints[point1Index].z, 0, 65535);
+		cmd->z2 = CLIP<int32>(modelData->flattenPoints[point2Index].z, 0, 65535);
 		(*renderCmds)->depth = MAX(modelData->flattenPoints[point1Index].z, modelData->flattenPoints[point2Index].z);
 		(*renderCmds)->renderType = RENDERTYPE_DRAWLINE;
 		(*renderCmds)->dataPtr = renderBufferPtr;
@@ -526,7 +526,7 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 		const bool isEnv = (polygon.polyType & 0x4000) != 0;
 		const bool isTextured = canUseBodyTex && !isEnv && baseType >= 8;
 
-		int16 zMax = -32000;
+		int32 zMax = -32000;
 
 		if (isTextured) {
 			CmdRenderTexturedPolygon *destTex = (CmdRenderTexturedPolygon *)(void *)renderBufferPtr;
@@ -553,10 +553,11 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 
 			for (int16 idx = 0; idx < numVertices; ++idx) {
 				const uint16 vertexIndex = polygon.indices[idx];
-				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
+				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 				ComputedVertex &v = vertices[idx];
 				v.x = point->x;
 				v.y = point->y;
+				v.depth = CLIP<int32>(point->z, 0, 65535);
 				if (idx < 4) {
 					v.u = polygon.uv[idx][0];
 					v.v = polygon.uv[idx][1];
@@ -571,7 +572,7 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 				} else {
 					v.intensity = destTex->flatIntensity;
 				}
-				zMax = MAX<int16>(zMax, point->z);
+				zMax = MAX(zMax, point->z);
 			}
 
 			if (!isPolygonVisible(vertices)) {
@@ -607,11 +608,12 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 				const int16 normalVal = shadeEntry < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[shadeEntry] : 0;
 				const int16 shadeValue = _engine->isLBA2() ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
 				const uint16 vertexIndex = polygon.indices[idx];
-				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
+				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 
 				vertex->intensity = solidClut ? solidClut[(byte)shadeValue] : shadeValue;
 				vertex->x = point->x;
 				vertex->y = point->y;
+				vertex->depth = CLIP<int32>(point->z, 0, 65535);
 				zMax = MAX(zMax, point->z);
 				++vertex;
 			}
@@ -634,12 +636,13 @@ uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitive
 
 			for (int16 idx = 0; idx < numVertices; ++idx) {
 				const uint16 vertexIndex = polygon.indices[idx];
-				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
+				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 
 				vertex->intensity = destinationPolygon->colorIndex;
 				vertex->x = point->x;
 				vertex->y = point->y;
-				zMax = MAX<int16>(zMax, point->z);
+				vertex->depth = CLIP<int32>(point->z, 0, 65535);
+				zMax = MAX(zMax, point->z);
 				++vertex;
 			}
 		}
@@ -665,7 +668,7 @@ const Renderer::RenderCommand *Renderer::depthSortRenderCommands(int32 numOfPrim
 	return _renderCmds;
 }
 
-bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut) {
+bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface &rasterizer) {
 	const uint32 atlasSize = fogClut ? (textureAtlas ? 65536 : 0) : _engine->_resources->_bodyTextureAtlasSize;
 	const byte *atlas = fogClut ? textureAtlas : _engine->_resources->_bodyTextureAtlas;
 	const bool canUseBodyTex = _engine->isLBA2() && atlas && atlasSize >= 65536;
@@ -683,10 +686,10 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 	if (canUseBodyTex) {
 		const byte *clut = fogClut ? fogClut : _engine->_screens->getClutGouraud();
 		const uint32 page = fogClut ? 1 + (fogClut - _engine->_screens->_exteriorFogClut) / (16 * 256) : 0;
-		_rasterizer->setBodyTexture(atlas, atlasSize, clut, sizeof(_engine->_screens->_clutGouraud), (_engine->_screens->getClutGeneration() << 5) | page);
+		rasterizer.setBodyTexture(atlas, atlasSize, clut, sizeof(_engine->_screens->_clutGouraud), (_engine->_screens->getClutGeneration() << 5) | page);
 	}
 
-	_rasterizer->begin(_engine->_interface->_clip);
+	rasterizer.begin(_engine->_interface->_clip);
 	const int details = _engine->_cfgfile.PolygonDetails;
 	int32 primitiveCounter = numOfPrimitives;
 
@@ -701,19 +704,20 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 			const int32 y1 = lineCoords->y1;
 			const int32 x2 = lineCoords->x2;
 			const int32 y2 = lineCoords->y2;
-			_rasterizer->drawLine(x1, y1, x2, y2, lineCoords->colorIndex);
+			rasterizer.setPrimitiveDepth(lineCoords->z1, lineCoords->z2);
+			rasterizer.drawLine(x1, y1, x2, y2, lineCoords->colorIndex);
 			break;
 		}
 		case RENDERTYPE_DRAWPOLYGON: {
 			const CmdRenderPolygon *header = (const CmdRenderPolygon *)(const void*)pointer;
 			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderPolygon));
-			_rasterizer->drawPolygon(*header, vertices, details);
+			rasterizer.drawPolygon(*header, vertices, details);
 			break;
 		}
 		case RENDERTYPE_DRAWTEXTUREDPOLYGON: {
 			const CmdRenderTexturedPolygon *header = (const CmdRenderTexturedPolygon *)(const void *)pointer;
 			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderTexturedPolygon));
-			_rasterizer->drawTexturedPolygon(*header, vertices);
+			rasterizer.drawTexturedPolygon(*header, vertices);
 			break;
 		}
 		case RENDERTYPE_DRAWSPHERE: {
@@ -724,8 +728,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 				// * sqrt(sx+sy) / 512 (isometric scale)
 				radius = (radius * 34) / ISO_SCALE;
 			} else {
-				int32 delta = _kFactor + sphere->z;
-				if (delta == 0) {
+				const int32 delta = _kFactor + cmds->depth;
+				if (delta <= 0) {
 					break;
 				}
 				radius = (sphere->radius * _lFactorX) / delta;
@@ -747,7 +751,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 				modelRect.top = sphere->y - radius;
 			}
 
-			_rasterizer->drawSphere(sphere->x, sphere->y, radius, sphere->polyRenderType, sphere->color, details);
+			rasterizer.setPrimitiveDepth(cmds->depth, cmds->depth);
+			rasterizer.drawSphere(sphere->x, sphere->y, radius, sphere->polyRenderType, sphere->color, details);
 			break;
 		}
 		default:
@@ -756,7 +761,7 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 
 		cmds++;
 	} while (--primitiveCounter);
-	_rasterizer->end();
+	rasterizer.end();
 	return true;
 }
 
@@ -798,7 +803,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	numOfPrimitives = numVertices;
 
 	const I16Vec3 *pointPtr = &modelData->computedPoints[0];
-	I16Vec3 *pointPtrDest = &modelData->flattenPoints[0];
+	IVec3 *pointPtrDest = &modelData->flattenPoints[0];
 
 	if (_typeProj == TYPE_ISO) {
 		do {
@@ -869,7 +874,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 			if (coZ > 0xFFFF) {
 				coZ = 0x7FFF;
 			}
-			pointPtrDest->z = (int16)coZ;
+			pointPtrDest->z = _nearClip ? coZ : (int16)coZ;
 
 			pointPtr++;
 			pointPtrDest++;
@@ -951,7 +956,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	}
 }
 
-bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, int32 gamma, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut) {
+bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, int32 gamma, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface *rasterizer) {
 	IVec3 renderAngle;
 	renderAngle.x = alpha;
 	renderAngle.y = beta;
@@ -988,7 +993,7 @@ bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, i
 	if (bodyData.isAnimated() || (_engine->isLBA2() && bodyData.getNumBones() > 0)) {
 		animModel(&_modelData, bodyData, renderCmds, renderAngle, poswr, modelRect);
 	}
-	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect, textureAtlas, fogClut)) {
+	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect, textureAtlas, fogClut, rasterizer ? *rasterizer : *_rasterizer)) {
 		modelRect.right = -1;
 		modelRect.bottom = -1;
 		modelRect.left = -1;

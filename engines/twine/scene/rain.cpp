@@ -21,6 +21,7 @@
 
 #include "twine/scene/rain.h"
 #include "twine/renderer/renderer.h"
+#include "twine/renderer/redraw.h"
 #include "twine/scene/grid.h"
 #include "twine/twine.h"
 
@@ -78,6 +79,68 @@ void Rain::ClearImpactRain() {
 	}
 }
 
+static int drawRainLine(Graphics::ManagedSurface &target, const Exterior &exterior, IVec3 a, IVec3 b, byte color, Common::Rect &dirty) {
+	const auto clip = [](IVec3 &from, const IVec3 &to, int32 IVec3::*axis, int max) {
+		const int32 bound = CLIP<int32>(from.*axis, 0, max);
+		const int64 dist = int64(bound) - from.*axis;
+		if (!dist) {
+			return true;
+		}
+		if (dist > 0 ? to.*axis >= bound : to.*axis <= bound) {
+			const int64 length = int64(to.*axis) - from.*axis;
+			const IVec3 delta = to - from;
+			from.x += int64(delta.x) * dist / length;
+			from.y += int64(delta.y) * dist / length;
+			from.z += int64(delta.z) * dist / length;
+			from.*axis = bound;
+			return true;
+		}
+		return false;
+	};
+	if (!clip(a, b, &IVec3::x, target.w - 1) || !clip(b, a, &IVec3::x, target.w - 1) ||
+	    !clip(a, b, &IVec3::y, target.h - 1) || !clip(b, a, &IVec3::y, target.h - 1)) {
+		return 0;
+	}
+
+	const int sx = a.x < b.x ? 1 : -1;
+	const int sy = a.y < b.y ? 1 : -1;
+	const int dx = ABS(b.x - a.x);
+	const int dy = ABS(b.y - a.y);
+	const int steps = MAX(dx, dy);
+	const int64 factor = (1ULL << 32) / exterior.farClip();
+	int error = dx - dy;
+	int flags = 0;
+	const Common::Rect bounds(MIN(a.x, b.x), MIN(a.y, b.y), MAX(a.x, b.x) + 1, MAX(a.y, b.y) + 1);
+	for (int i = 0; i <= steps; ++i) {
+		const int32 z = a.z + (steps ? int64(b.z - a.z) * i / steps : 0);
+		const int64 diff = ((exterior.depthAt(a.x, a.y, target.w) * factor) >> 16) - ((z * factor) >> 16) + 100;
+		if (diff >= 0) {
+			*(byte *)target.getBasePtr(a.x, a.y) = color;
+			flags |= 1;
+			if (diff < 200) {
+				flags |= 2;
+			}
+		}
+		const int doubleError = error * 2;
+		if (doubleError > -dy) {
+			error -= dy;
+			a.x += sx;
+		}
+		if (doubleError < dx) {
+			error += dx;
+			a.y += sy;
+		}
+	}
+	if (flags & 1) {
+		if (dirty.isEmpty()) {
+			dirty = bounds;
+		} else {
+			dirty.extend(bounds);
+		}
+	}
+	return flags;
+}
+
 void Rain::AffRain() {
 	int32 lFactorX = _engine->_renderer->getLFactorX();
 	int32 lFactorY = _engine->_renderer->getLFactorY();
@@ -88,6 +151,8 @@ void Rain::AffRain() {
 	const int32 near = Exterior::nearClip(_engine->height());
 	const int32 clipZFar = exterior.farClip();
 	const int32 startZFog = exterior.fogStart();
+	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	Common::Rect dirty;
 
 	for (int32 i = 0; i < MAX_RAIN; i++) {
 		if (TabRain[i].Timer) {
@@ -113,14 +178,9 @@ void Rain::AffRain() {
 			int32 x0 = x - xp;
 			int32 x1 = x + xp;
 
-			// int32 y0 = y - yp;
-			// int32 y1 = y;
-
-			// z = ruleThree32(0, 65535, clipZFar, z);
-
-			// Draw splash
-			_engine->_workVideoBuffer.drawLine(x, y, x0, y - yp, c);
-			_engine->_workVideoBuffer.drawLine(x, y, x1, y - yp, c);
+			// Draw splashes against the same depth plate as the drops.
+			drawRainLine(target, exterior, IVec3(x, y, z), IVec3(x0, y - yp, z), c, dirty);
+			drawRainLine(target, exterior, IVec3(x, y, z), IVec3(x1, y - yp, z), c, dirty);
 
 			if (dt && !yp) {
 				InitOneRain(&TabRain[i]);
@@ -146,13 +206,8 @@ void Rain::AffRain() {
 
 			int32 c = boundRuleThree(16 * 3 + 10, 16 * 3 + 3, clipZFar - startZFog, depth);
 
-			// Draw rain drop
-			_engine->_workVideoBuffer.drawLine(xp, yp, proj2.x, proj2.y, c);
-
-			// Check collision with ground
-			const int32 groundHeight = _engine->_grid->exterior().altitude(TabRain[i].XRain, TabRain[i].ZRain, 0);
-
-			if (TabRain[i].YRain <= groundHeight) {
+			const int flags = drawRainLine(target, exterior, proj1, proj2, c, dirty);
+			if ((flags & 3) == 3) {
 				// Splash
 				TabRain[i].XRain = ((xp & 0xFFFF) | (c << 16));
 				TabRain[i].YRain = yp;
@@ -160,6 +215,9 @@ void Rain::AffRain() {
 				TabRain[i].Timer = LastTimer;
 			}
 		}
+	}
+	if (!dirty.isEmpty()) {
+		_engine->_redraw->addRedrawArea(dirty.left, dirty.top, dirty.right - 1, dirty.bottom - 1);
 	}
 }
 

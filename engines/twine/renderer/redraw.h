@@ -192,7 +192,7 @@ public:
 	 * This is responsible for the entire game screen redraw
 	 * @param bgRedraw true if we want to redraw background grid, false if we want to update certain screen areas
 	 */
-	void drawScene(bool bgRedraw);
+	void drawScene(bool bgRedraw, bool rainFalls = false);
 
 	/** Draw dialogue sprite image */
 	void drawBubble(int32 actorIdx);

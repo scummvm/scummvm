@@ -24,6 +24,7 @@
 
 #include "common/array.h"
 #include "common/hashmap.h"
+#include "common/rect.h"
 #include "twine/parser/body.h"
 #include "twine/shared.h"
 
@@ -64,6 +65,9 @@ public:
 	bool load(TwinEEngine *engine, int cube);
 	void drawTerrain(TwinEEngine *engine);
 	void drawDecors(TwinEEngine *engine);
+	bool drawDepthActor(TwinEEngine *engine, const IVec3 &pos, int32 beta, const BodyData &body, Common::Rect &bounds);
+	void recover(TwinEEngine *engine, const Common::Rect &clip, const IVec3 &pos, int32 height, int32 margin) const;
+	int32 depthAt(int x, int y, int width) const { return _depthBuffer[y * width + x]; }
 	static int32 nearClip(int height) { return 3000 * 480 / MAX(480, height); }
 	int32 farClip() const { return _farClip; }
 	int32 fogStart() const { return _fogStart; }

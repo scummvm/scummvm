@@ -1285,11 +1285,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	_grid->centerScreenOnActor();
 
-	_redraw->drawScene(_redraw->_firstTime);
-
-	if (rainFalls) {
-		_rain->AffRain();
-	}
+	_redraw->drawScene(_redraw->_firstTime, rainFalls);
 
 	// workaround to fix hero redraw after drowning
 	if (_actor->_cropBottomScreen && _redraw->_firstTime) {

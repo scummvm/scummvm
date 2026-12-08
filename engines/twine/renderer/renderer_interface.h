@@ -45,6 +45,7 @@ struct ComputedVertex {
 	int16 y = 0;
 	uint16 u = 0;
 	uint16 v = 0;
+	uint16 depth = 0;
 };
 
 struct CmdRenderPolygon {
@@ -80,6 +81,7 @@ public:
 	virtual void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) = 0;
 	virtual void setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) = 0;
 	virtual void drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) = 0;
+	virtual void setPrimitiveDepth(int32 start, int32 end) {}
 	virtual bool drawLine(int x1, int y1, int x2, int y2, byte color) = 0;
 	virtual void drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) = 0;
 	virtual void drawBox(const Common::Rect &rect, byte color) = 0;
