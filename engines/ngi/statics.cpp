@@ -3200,7 +3200,9 @@ bool Movement::gotoPrevFrame(bool mirror) {
 // CMovement::SetFrame (EF8B8): the center is kept against the change of size, mirrored x negated;
 // offsets scaled, the step rotated (the original takes scaleX for both half sizes)
 void Movement::setFrame(int frame, float &x, float &y, float scaleX, float scaleY, float rotation, bool mirror) {
-	const Dims oldSize = _curPhase ? _curPhase->getDimensions() : Dims();
+	// CMovement::GetTexture (EED6C) of +88: none before the first phase (CMovement::Start)
+	const bool hasTexture = _curFrame >= 0 && (uint)_curFrame < _phases.size();
+	const Dims oldSize = hasTexture && _curPhase ? _curPhase->getDimensions() : Dims();
 	const float oldCenterX = x + oldSize.x * 0.5f * scaleX;
 	const float oldCenterY = y + oldSize.y * 0.5f * scaleX;
 
@@ -3213,7 +3215,7 @@ void Movement::setFrame(int frame, float &x, float &y, float scaleX, float scale
 	if (target && (target->_flags & 2))
 		stepY = _slideY;
 	if (_curFrame >= frame) {
-		if (_curFrame >= 0 && (uint)_curFrame < _framePosOffsets.size()) {
+		if (hasTexture && (uint)_curFrame < _framePosOffsets.size()) {
 			stepX = -(stepX + _framePosOffsets[_curFrame].x * scaleX);
 			stepY = -(stepY + scaleY * _framePosOffsets[_curFrame].y);
 		}
