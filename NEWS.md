@@ -10,6 +10,9 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Uninvited.
    - Added support for The Colony.
 
+ General:
+   - Improved GUI accessibility.
+
  AGI:
    - Added Macintosh B&W render mode.
 
