@@ -54,18 +54,18 @@ HyperText *createHyperText(const char *font, const char *redFont, const Common::
 	return new HyperText(font, redFont, g_ngi->getText(textId), g_ngi->getTextNode(textId));
 }
 
-// PP_Split with a space
+// PP_Split (EBF98) at a space: an empty text has no part, else every part, the empty ones too
 void splitWords(const Common::String &text, Common::StringArray &words) {
-	Common::String word;
-	for (uint i = 0; i <= text.size(); i++) {
-		if (i == text.size() || text[i] == ' ') {
-			if (!word.empty())
-				words.push_back(word);
-			word.clear();
-		} else {
-			word += text[i];
+	if (text.empty())
+		return;
+	uint start = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		if (text[i] == ' ') {
+			words.push_back(Common::String(text.c_str() + start, i - start));
+			start = i + 1;
 		}
 	}
+	words.push_back(Common::String(text.c_str() + start, text.size() - start));
 }
 
 } // End of anonymous namespace

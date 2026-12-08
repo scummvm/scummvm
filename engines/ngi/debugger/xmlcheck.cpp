@@ -2886,6 +2886,12 @@ void XmlCheck::checkTasks() {
 	check(!first->_hints[0].showing && !first->_hints[0].blocked && first->_hints[0].enabled && first->_hints[1].blocked && first->_hints[1].enabled && first->_hints[2].blocked && !first->_hints[2].enabled && !first->_hints[3].enabled && first->_hints[3].blocked,
 		"CTask::LoadParam: showing and blocked are reset, enabled is read from the child of the same index (a missing child leaves it)");
 
+	files.set(path, "<TASKS><TASK id=\"S1\"><HINT itemFind=\"A  B \" itemUsed=\" \"/><HINT itemFind=\"\"/></TASK></TASKS>");
+	TaskManager split;
+	check(split.init(path, ids) && split.getNumTasks() == 1 && split.getTask(0)->_hints.size() == 2 && split.getTask(0)->_hints[0].itemFind.size() == 4 && split.getTask(0)->_hints[0].itemFind[1].empty()
+		&& split.getTask(0)->_hints[0].itemFind[2] == "B" && split.getTask(0)->_hints[0].itemFind[3].empty() && split.getTask(0)->_hints[0].itemUsed.size() == 2 && split.getTask(0)->_hints[1].itemFind.empty(),
+		"CTask::Init: the item lists are split like PP_Split (the empty parts stay, an empty text has no part)");
+
 	files.set(path, "<OTHER/>");
 	check(test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a document without TASK children changes nothing");
 	files.set(path, withSecondHeader("<TASKS><TASK id=\"T9\"/></TASKS>"));
