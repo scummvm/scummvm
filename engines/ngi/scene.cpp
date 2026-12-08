@@ -447,9 +447,15 @@ void SceneTag::loadScene() {
 		_scene->_shadows->init();
 
 	g_ngi->_currArchive = nullptr;
+	_initialized = true;
 }
 
 Scene::Scene() : _sceneId(0), _field_BC(0) {}
+
+// CScene::CScene (12137C)
+Scene::Scene(int sceneId, XmlNode *document) : _sceneId(sceneId), _field_BC(0) {
+	_xmlDocument.reset(document);
+}
 
 void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
 	if (_controller)

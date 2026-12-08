@@ -220,6 +220,8 @@ class Scene : public Background {
 
   public:
 	Scene();
+	/** CScene::CScene (12137C): the project's scene holds its document and has no object yet; owned */
+	Scene(int sceneId, XmlNode *document);
 	~Scene() override;
 
 	bool load(MfcArchive &file) override;
@@ -379,7 +381,10 @@ class SceneTag : public CObject {
 
 	bool load(MfcArchive &file) override;
 	void loadScene();
-	void loadSceneXML(const GameProject &project);
+	/** CGame::CreateContent (FD88C): the file is parsed, CScene::CScene (12137C) */
+	void createScene();
+	/** CScene::Init of the shell (D25: at the first lookup until the OnShow block of D14 O2a-2) */
+	void initScene(const GameProject &project);
 };
 
 class SceneTagList : public Common::List<SceneTag>, public CObject {
