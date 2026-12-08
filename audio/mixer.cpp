@@ -19,8 +19,7 @@
  *
  */
 
-#include "gui/EventRecorder.h"
-
+#include "common/system.h"
 #include "common/util.h"
 #include "common/textconsole.h"
 
@@ -591,10 +590,6 @@ void MixerImpl::pauseHandle(SoundHandle handle, bool paused) {
 bool MixerImpl::isSoundIDActive(int id) const {
 	Common::StackLock lock(_mutex);
 
-#ifdef ENABLE_EVENTRECORDER
-	g_eventRec.updateSubsystems();
-#endif
-
 	for (int i = 0; i != NUM_CHANNELS; i++)
 		if (_channels[i] && _channels[i]->getId() == id)
 			return true;
@@ -611,10 +606,6 @@ int MixerImpl::getSoundID(SoundHandle handle) const {
 
 bool MixerImpl::isSoundHandleActive(SoundHandle handle) const {
 	Common::StackLock lock(_mutex);
-
-#ifdef ENABLE_EVENTRECORDER
-	g_eventRec.updateSubsystems();
-#endif
 
 	const int index = handle._val % NUM_CHANNELS;
 	return _channels[index] && _channels[index]->getHandle()._val == handle._val;
