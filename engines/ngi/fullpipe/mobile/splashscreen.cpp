@@ -206,11 +206,11 @@ void SplashScreenController::createControllers() {
 		g_ngi->initXmlSettings();
 }
 
-// CSplashScreenController::StartGame (1A7588): SetScene of the start scene, cursors, preloads
+// CSplashScreenController::StartGame (1A7588): SetScene of the start scene, CTaskManager::OnShow
 void SplashScreenController::startGame() {
 	// Dropped: Game Center, notifications, store restore, InitSplit. The CSettings +13 branch (resume)
 	// is not used: a save is loaded from the launcher. SetInvItemsOffset(1.0, 2.0) is for screens of
-	// at most 7 inches, never called. CTaskManager::OnShow runs in createControllers (D64).
+	// at most 7 inches, never called.
 	_error = g_ngi->startXmlGame();
 	_done = true;
 	debugC(1, kDebugInfo, "INFO t %u SPLASH done, %d units of %d", g_system->getMillis(), _units, _total);

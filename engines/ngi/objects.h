@@ -135,10 +135,6 @@ class GameProject : public CObject {
 	Common::String _debugFont;
 	/** FullPipe.xml (CGame +128), kept for CGame::CreateContent */
 	XmlNode *_document = nullptr;
-	/** interactions.xml, parsed once (CGame::LoadInteractions FE778) */
-	XmlNode *_interactions = nullptr;
-	/** While the controllers are made findScene returns the shells as they are (D151) */
-	bool _shellsOnly = false;
 
  public:
 	GameProject();
@@ -147,13 +143,10 @@ class GameProject : public CObject {
 	void initFromDocument(const XmlNode &project);
 	/** CGame::CreateContent (FD88C): the children of PROJECT, then start and entrance */
 	void createContent(const XmlNode &project);
-	/** CGame::LoadInteractions (FE778): the parse */
+	/** CGame::LoadInteractions (FE778): interactions.xml, the INTERACTION nodes go to their scenes */
 	bool loadInteractions(const Common::Path &path);
-	/** the nodes of the scene: CInteractionController::AddInteract(node, scene) */
-	void addInteractions(Scene *scene) const;
 	bool load(MfcArchive &file) override;
-	/** CGame::FindScene (FD030): the shell; until the OnShow block (O2a-2) its first lookup
-	 * runs SceneTag::initScene unless _shellsOnly (D151) */
+	/** CGame::FindScene (FD030): the scene of the tag, a shell until CGame::OnShow made its content */
 	Scene *findScene(int sceneId);
 	/** The scene if its content is initialised */
 	Scene *findLoadedScene(int sceneId);

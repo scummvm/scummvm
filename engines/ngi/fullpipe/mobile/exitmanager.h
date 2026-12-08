@@ -110,9 +110,8 @@ public:
 	ExitManager();
 	~ExitManager();
 
-	/** CExitManager::Init: the original loads all exits.xml scenes; here the exits of the scene just
-	    loaded are made (`scene`), existing ones stay */
-	void init(const char *path, Scene *scene);
+	/** CExitManager::Init (144DBC): the EXIT nodes of exits.xml, over the scenes that exist */
+	void init(const char *path);
 	void onUpdate(uint32 elapsed, float heroZ);
 	int getState() const;
 	void onRender(float scrollX, float scrollY);

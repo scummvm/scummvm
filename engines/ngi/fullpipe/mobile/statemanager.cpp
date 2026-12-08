@@ -462,32 +462,6 @@ void StateManager::setXmlData(const XmlNode &node) {
 	}
 }
 
-// DEVIATION D-statemanager-1: see the header
-void StateManager::resolveInteractions() {
-	for (IntDataMap::iterator it = _intData.begin(); it != _intData.end(); ++it) {
-		Common::Array<IntData *> &list = it->_value;
-		for (uint i = 0; i < list.size(); i++) {
-			IntData *data = list[i];
-			if (data->_interact)
-				continue;
-			data->_interact = findInteraction(data->_id);
-			if (!data->_interact)
-				continue;
-			// SetActivity (1A0042) at the start of the original, with all scenes' interactions loaded
-			bool objectExists = false;
-			for (uint j = 0; j < _objStates.size(); j++) {
-				if (_objStates[j]->_title != it->_key)
-					continue;
-				objectExists = true;
-				const int needed = data->_objState->_value;
-				data->_interact->_activity = (needed == 0 || needed == _objStates[j]->_curState) ? 1.0f : 0.0f;
-			}
-			debugC(2, kDebugInteractions, "StateManager::resolveInteractions: %s found, object %s, activity %f", data->_id.c_str(),
-				objectExists ? "known" : "unknown", data->_interact->_activity);
-		}
-	}
-}
-
 // DEVIATION D-statemanager-2: see the header
 void StateManager::mirrorToGameVar(const ObjState *objState) {
 	// one GameVar per title: it belongs to the first object with it (found by GetStateId)

@@ -374,7 +374,7 @@ class SceneTag : public CObject {
 	/** owned, but cannot use ScopedPtr because this object must be copyable */
 	Scene *_scene;
 	int16 _sceneId;
-	/** the content of the scene is made (CScene::Init ran); the shell of CreateContent is not */
+	/** the content is made (CScene::Init ran, loadScene); a shell of CreateContent has none */
 	bool _initialized;
 
  public:
@@ -385,7 +385,7 @@ class SceneTag : public CObject {
 	void loadScene();
 	/** CGame::CreateContent (FD88C): the file is parsed, CScene::CScene (12137C) */
 	void createScene();
-	/** CScene::Init of the shell (D25: at the first lookup until the OnShow block of D14 O2a-2) */
+	/** CScene::Init (123748) of the shell: one step of the loop of CGame::OnShow */
 	void initScene(const GameProject &project);
 };
 

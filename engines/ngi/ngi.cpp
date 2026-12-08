@@ -513,7 +513,7 @@ void NGIEngine::setupXmlKeymaps() {
 	mapper->setGameKeymapState("ngi-default", true);
 }
 
-// CSplashScreenController::StartGame (1A7588): the start scene, the cursors and the preloads
+// CSplashScreenController::StartGame (1A7588): the start scene, then CTaskManager::OnShow
 Common::Error NGIEngine::startXmlGame() {
 	// Debugging aid: --boot-param=N starts in scene N (1 to 38) through its first entrance
 	int startEntranceId = _gameProject->_startEntranceId;
@@ -534,15 +534,10 @@ Common::Error NGIEngine::startXmlGame() {
 		if (!_taskManager->isTaskClosed("FIND_APPLE_SC4"))
 			_taskManager->activateTask("FIND_APPLE_SC4");
 	}
-	// CGame::OnShow (FCE28): the cursors are initialised, then the inventory scene is shown
-	_inputController->initPointers();
-	if (_inventory)
-		_inventory->onShow();
-	_gameLoader->_interactionController->init();
-	if (_preloadManager)
-		_preloadManager->startGame();
 	if (!_gameLoader->setScene(startSceneId, startEntranceId))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
+	if (_taskManager)
+		_taskManager->onShow(); // CTaskManager::OnShow (159428)
 	return Common::kNoError;
 }
 
@@ -585,6 +580,7 @@ Common::Error NGIEngine::run() {
 			result = _gameLoader->openProject("data/FullPipe.xml", width, height);
 			if (result.getCode() == Common::kNoError)
 				result = initScreen(width, height);
+			_gameRunning = true; // the load runs inside CGame::Run (FC19E) as the splash's does: the wait screen draws in it
 			if (result.getCode() == Common::kNoError)
 				result = _gameLoader->createContent();
 			if (result.getCode() == Common::kNoError)

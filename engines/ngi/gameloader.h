@@ -96,6 +96,8 @@ class GameLoader : public CObject {
 	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
 	Common::Error createContent();
 	Common::Error createControllers(SplashScreenController *splash);
+	/** CGame::OnShow (FCE28), called by createControllers */
+	Common::Error onShow();
 	bool setScene(int sceneId, int entranceId);
 	bool preloadScene(int sceneId, int entranceId);
 	bool unloadScene(int sceneId);

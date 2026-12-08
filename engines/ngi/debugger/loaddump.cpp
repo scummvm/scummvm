@@ -514,11 +514,6 @@ void runLoadDump(const Common::String &dirArg, bool clean) {
 	GameProject &project = *g_ngi->_gameProject;
 	LoadDump dump;
 	uint written = 0;
-	// all the scenes are loaded first (the order of FullPipe.xml), then written
-	for (SceneTag &tag : *project._sceneTagList) {
-		if (!tag._initialized && !tag._tag.empty())
-			project.findScene(tag._sceneId);
-	}
 	if (clean) {
 		// the order of CMainMenu::RestartGame: CGame::CleanXml, then the managers (SetStartStates)
 		g_ngi->cleanXml(true);

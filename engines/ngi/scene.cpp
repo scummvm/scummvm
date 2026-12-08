@@ -385,13 +385,8 @@ Scene *GameProject::findScene(int sceneId) {
 	SceneTag *tag = findSceneTag(sceneId);
 	if (!tag)
 		return nullptr;
-	if (g_ngi->usesXMLProject()) {
-		// D151: the content of the shell is made at its first lookup (CGame::OnShow, O2a-2)
-		if (tag->_scene && !tag->_initialized && !_shellsOnly)
-			tag->initScene(*this);
-	} else if (!tag->_scene) {
+	if (!g_ngi->usesXMLProject() && !tag->_scene)
 		tag->loadScene();
-	}
 	return tag->_scene;
 }
 

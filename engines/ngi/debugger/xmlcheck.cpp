@@ -50,6 +50,7 @@
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/achievementspage.h"
+#include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/settings.h"
@@ -2082,6 +2083,35 @@ void checkSettings() {
 	files.clear();
 }
 
+// CGame::OnShow (FCE28), CExitManager::Init (144DBC): the start of the game
+void checkOnShow() {
+	uint scenes = 0;
+	uint made = 0;
+	for (const SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+		if (!tag._scene)
+			continue;
+		scenes++;
+		if (tag._initialized)
+			made++;
+	}
+	check(scenes >= 68 && made == scenes, "CGame::OnShow: the content of every scene exists at the start, findScene makes none");
+	uint heroes = 0;
+	uint found = 0;
+	for (const SceneInteractions &sceneInteractions : getGameLoaderInteractionController()->_scenes) {
+		for (const ObjectInteractions &object : sceneInteractions._objects) {
+			for (const Interact *interact : object._interacts) {
+				if (!interact->_heroId)
+					continue;
+				heroes++;
+				if (interact->_hero && interact->_hero->_id == interact->_heroId)
+					found++;
+			}
+		}
+	}
+	check(heroes > 0 && found == heroes, "CInteract::CInteract (106010): the constructor finds the hero of every interaction");
+	check(g_ngi->_exitManager && g_ngi->_exitManager->getNumExits() >= 80, "CExitManager::Init: the exits of all scenes are made once");
+}
+
 // CScene::CleanXml (121770) and its readers, the CleanXml of interactions, inventory and game
 void checkCleanXml() {
 	Scene *scene = g_ngi->findScene(SC_4);
@@ -2297,6 +2327,7 @@ void runXmlCheck(const Common::String &what) {
 	checkGObject();
 	checkBaseSettings();
 	checkSettings();
+	checkOnShow();
 	checkCleanXml();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();

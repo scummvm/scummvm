@@ -368,7 +368,7 @@ void ExitManager::clear() {
 }
 
 // CExitManager::Init (144DBC)
-void ExitManager::init(const char *path, Scene *scene) {
+void ExitManager::init(const char *path) {
 	if (!_document) {
 		_document.reset(loadXmlDocument(path));
 		if (!_document) {
@@ -381,15 +381,10 @@ void ExitManager::init(const char *path, Scene *scene) {
 		if (root[i].name() != "EXIT")
 			continue;
 		const int pictureId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("vis_dst", ""));
-		Scene *owner = scene;
-		if (owner && !owner->findPictureObjectById(pictureId, 0))
-			continue;
-		if (!owner)
-			owner = findSceneOfPicture(pictureId);
+		Scene *owner = findSceneOfPicture(pictureId);
 		Exit *exit = find(pictureId);
 		if (exit) {
-			// the exits of a scene that is loaded again are not changed
-			if (!scene && owner)
+			if (owner)
 				exit->loadParam(root[i], *owner);
 		} else if (owner) {
 			exit = new Exit();
@@ -552,7 +547,7 @@ void ExitManager::reLoad(int sceneId) {
 		_exits[i]->deleteArrow();
 	}
 	clear();
-	init("data/exits.xml", nullptr);
+	init("data/exits.xml");
 	onShow(sceneId);
 }
 
@@ -645,7 +640,7 @@ void ExitManager::syncGame(Common::Serializer &s) {
 void ExitManager::cleanXml() {
 	_saved.clear();
 	_sceneExits.clear();
-	init("data/exits.xml", nullptr);
+	init("data/exits.xml");
 }
 
 } // End of namespace NGI

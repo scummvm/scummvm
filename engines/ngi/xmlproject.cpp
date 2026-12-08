@@ -1233,26 +1233,22 @@ private:
 
 GameProject::~GameProject() {
 	delete _document;
-	delete _interactions;
 }
 
-// CGame::LoadInteractions (FE778)
+// CGame::LoadInteractions (FE778): each INTERACTION goes to the scene of its attribute
 bool GameProject::loadInteractions(const Common::Path &path) {
-	delete _interactions;
-	_interactions = loadXmlDocument(path);
-	return _interactions != nullptr;
-}
-
-// CGame::LoadInteractions (FE778): the scenes here are made on demand, so each takes its own nodes
-void GameProject::addInteractions(Scene *scene) const {
-	if (!_interactions)
-		return;
-	const XmlNode &root = _interactions->first();
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
+	if (!document)
+		return false;
+	const XmlNode &root = document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const XmlNode &node = root[i];
-		if (node.name() == "INTERACTION" && static_cast<int>(_objectIds.find(node.attrStr("scene", ""))) == scene->_sceneId)
+		if (node.name() != "INTERACTION")
+			continue;
+		if (Scene *scene = g_ngi->findScene(_objectIds.find(node.attrStr("scene", ""))))
 			getGameLoaderInteractionController()->addInteract(node, scene);
 	}
+	return true;
 }
 
 // CCommand::CCommand (10EDBC): nullptr for a command that is dropped
@@ -1308,11 +1304,10 @@ void SceneTag::createScene() {
 	_scene = new Scene(_sceneId, document);
 }
 
-// CScene::Init (123748) of the shell, at its first lookup (D25) until the OnShow block (D14 O2a-2)
+// CScene::Init (123748) of the shell: a step of the loop of CGame::OnShow
 void SceneTag::initScene(const GameProject &project) {
 	const uint32 start = g_system->getMillis(true); // not through the event recorder
 	Scene *scene = _scene;
-	_initialized = true; // the scene is found by the lookups of its own init
 	const Common::Path path = Common::Path("data/res").join(_tag);
 	const bool documents = docLoad();
 	bool loaded;
@@ -1329,14 +1324,9 @@ void SceneTag::initScene(const GameProject &project) {
 		warning("Could not load Full Pipe scene %s", _tag.c_str());
 		delete _scene;
 		_scene = nullptr;
-		_initialized = false;
 		return;
 	}
-
-	project.addInteractions(scene); // CGame::LoadInteractions: the INTERACTION nodes of this scene
-	// CStateManager::Init has resolved the loaded scenes already, this one is new
-	if (g_ngi->_stateManager)
-		g_ngi->_stateManager->resolveInteractions();
+	_initialized = true;
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
 		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
@@ -1345,9 +1335,6 @@ void SceneTag::initScene(const GameProject &project) {
 		scene->updateLoadingTotal();
 		scene->repopulateRenderables(); // CScene::Init
 	}
-	// exits.xml exists from the 2015 revision on (the original reads all scenes at once)
-	if (g_ngi->_exitManager)
-		g_ngi->_exitManager->init("data/exits.xml", _scene);
 	debug(1, "LOADTIME %s %u ms (%s)", _tag.c_str(), g_system->getMillis(true) - start, documents ? "docload" : "sax");
 }
 
@@ -1512,7 +1499,7 @@ void GameProject::createContent(const XmlNode &project) {
 
 // CSplashScreenController::CreateControllers (1A6B8C): the controllers in its order, -1 is a unit;
 // the ones of the inventory and the wait screen (around the 16th unit) come with their scenes (O2b)
-static void createSceneControllers(GameProject &project, SplashScreenController *splash) {
+static void createSceneControllers(SplashScreenController *splash) {
 	static const int order[] = {
 		-1, SC_DBGMENU, SC_COMMON, SC_CATALOG,
 		-1, SC_INV, SC_1, SC_2,
@@ -1532,7 +1519,6 @@ static void createSceneControllers(GameProject &project, SplashScreenController 
 		SC_HELP, SC_NOTEBOOK, SC_TUTORIAL, SC_CHAPTER,
 		-1, SC_LIFT, SC_REVIEW, SC_UPSELL, SC_CONFIRMATION, SC_OPTIONS, SC_FB_FRIENDS, SC_INFO
 	};
-	project._shellsOnly = true; // CGame::FindScene answers the shells, the content comes later
 	for (int sceneId : order) {
 		if (sceneId < 0) {
 			if (splash)
@@ -1541,17 +1527,43 @@ static void createSceneControllers(GameProject &project, SplashScreenController 
 			createSceneController(sceneId);
 		}
 	}
-	project._shellsOnly = false;
 	if (splash)
 		splash->incPercent(5);
 }
 
-// CSplashScreenController::CreateControllers (1A6B8C): the rest, in this loader's order; its 61
-// progress units (16 of 1, 9 of 5) go at the closest steps
+// CGame::OnShow (FCE28); the inventory and the wait screen are made here until O2b
+Common::Error GameLoader::onShow() {
+	GameProject &project = *_gameProject;
+	for (SceneTag &tag : *project._sceneTagList) {
+		if (tag._scene)
+			tag.initScene(project);
+		g_ngi->incrementLoadingPercent(3);
+	}
+	g_ngi->_inputController->initPointers(); // CCursorController::Init (F556C)
+	g_ngi->incrementLoadingPercent(1);
+	if (project._createInventory && !createInventory(project))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
+	g_ngi->incrementLoadingPercent(1);
+	if (project._createWaitScreen && !createWaitScreen(project))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the wait screen");
+	g_ngi->incrementLoadingPercent(1);
+	_interactionController->init(); // the list is empty here, only the quest files are read
+	g_ngi->incrementLoadingPercent(1);
+	g_ngi->_preloadManager->startGame();
+	if (g_ngi->_inventory)
+		g_ngi->_inventory->onShow();
+	g_ngi->incrementLoadingPercent(5);
+	return Common::kNoError;
+}
+
+// CSplashScreenController::CreateControllers (1A6B8C): after the controllers
 Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	GameProject &project = *_gameProject;
-	if (g_ngi->_gameVersion >= 201509)
-		createSceneControllers(project, splash);
+	const bool xml2015 = g_ngi->_gameVersion >= 201509;
+	if (xml2015)
+		createSceneControllers(splash);
+
+	// CStateManager::InitData (19F814): data.xml
 	if (project._startSceneId == SC_INTRO1) {
 		XMLWalkParser walkParser(project._walkData);
 		if (!walkParser.loadFile("data/data.xml") || !walkParser.parse())
@@ -1563,94 +1575,88 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	XMLObjectStateParser stateParser(*states);
 	if (!stateParser.loadFile("data/objstates.xml") || !stateParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
-	if (g_ngi->_gameVersion >= 201509) {
-		// CStateManager::Init (objstates.xml), SetStartStates, SetActivity; GameVar stays the save store
-		g_ngi->_stateManager.reset(new StateManager);
-		if (!g_ngi->_stateManager->init("data/objstates.xml"))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
-		g_ngi->_stateManager->setStartStates();
-		g_ngi->_stateManager->setActivity();
-		if (splash) {
-			splash->incPercent(5); // CStateManager::Init
-			splash->incPercent(5); // SetStartStates, SetActivity
-		}
-	} else {
+	if (!xml2015)
 		g_ngi->setState(sO_EggCracker, g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
-	}
 	XMLSceneDataParser sceneDataParser(*_gameVar);
 	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
-	if (g_ngi->_gameVersion >= 201509) {
+	if (xml2015) {
 		XMLPassageParser passageParser(_preloadItems, project._objectIds);
 		if (!passageParser.loadFile("data/data.xml") || !passageParser.parse())
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the lift passages");
-	}
-	if (g_ngi->_gameVersion < 201509)
+	} else {
 		g_ngi->lift_resetButtons(); // CStateManager::SetStartStates does it from 201509 on
-	if (g_ngi->_gameVersion >= 201509) {
-		// CGame::OnShow (FCE28): 3 units per scene, then 1, 1, 1, 1 and 5; the scenes load on demand here
-		for (uint i = 0; i < project._sceneTagList->size(); i++)
-			g_ngi->incrementLoadingPercent(3);
-		for (int i = 0; i < 4; i++)
-			g_ngi->incrementLoadingPercent(1);
-		g_ngi->incrementLoadingPercent(5);
-		if (splash) {
-			splash->incPercent(5); // CStateManager::InitData, CGame::OnShow
-			splash->incPercent(5); // CGame::LoadInteractions
-		}
-		if (!project.loadInteractions(Common::Path("data/interactions.xml")))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the interactions");
-		setManSpeed(_gameVar, 4.0f); // CSplashScreenController::CreateControllers
 	}
-	if (project._createInventory && !createInventory(project))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
-	if (g_ngi->_gameVersion >= 201509 && project._createWaitScreen && !createWaitScreen(project))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the wait screen");
+
+	if (!xml2015) {
+		if (project._createInventory && !createInventory(project))
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
+		_gameVar->addSubVarAsInt("CHAPTERS", 0);
+		return Common::kNoError;
+	}
+
+	Common::Error result = onShow();
+	if (result.getCode() != Common::kNoError)
+		return result;
+	if (splash)
+		splash->incPercent(5);
+	// CGame::LoadInteractions (FE778): every scene is initialised, the interactions find their heroes
+	if (!project.loadInteractions(Common::Path("data/interactions.xml")))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the interactions");
+	if (splash)
+		splash->incPercent(5);
+	// CStateManager::Init (objstates.xml), SetStartStates, SetActivity; GameVar stays the save store
+	g_ngi->_stateManager.reset(new StateManager);
+	if (!g_ngi->_stateManager->init("data/objstates.xml"))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
+	if (splash)
+		splash->incPercent(5);
+	g_ngi->_stateManager->setStartStates();
+	g_ngi->_stateManager->setActivity();
+	if (splash)
+		splash->incPercent(5);
 	_gameVar->addSubVarAsInt("CHAPTERS", 0);
-	if (g_ngi->_gameVersion >= 201509) { // tasks.xml is known from the 2015 revision on
-		g_ngi->_chapterManager.reset(new ChapterManager);
-		if (!g_ngi->_chapterManager->init("data/chapter.xml"))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the chapters");
-		// CSplashScreenController::CreateControllers (1A6B8C): objhelpers.xml, objhints.xml
-		g_ngi->_objHelperManager.reset(new ObjHelperManager);
-		g_ngi->_objHelperManager->init("data/objhelpers.xml");
-		g_ngi->_objHelperHint.reset(new ObjHelperHint);
-		g_ngi->_objHelperHint->init("data/objhints.xml");
-		if (splash)
-			splash->incPercent(5); // hints, help, objhelpers, objhints, exits
-		g_ngi->_taskManager.reset(new TaskManager);
-		if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
-		g_ngi->_taskManager->onShow();
-		g_ngi->_tutorialManager.reset(new TutorialManager);
-		g_ngi->_tutorialManager->init("data/tutorials.xml");
-		g_ngi->_catalogManager.reset(new CatalogManager);
-		g_ngi->_catalogManager->init("data/catalog.xml");
-		if (splash)
-			splash->incPercent(5); // tasks, tutorials, chapter, catalog, map
-		// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
-		g_ngi->_achievementsManager.reset(new AchievementsManager);
-		g_ngi->_achievementsManager->init("data/achievements.xml");
-		project._shellsOnly = true;
-		createSceneController(SC_ACHIEVEMENTS); // CAchievementsController
-		createSceneController(SC_ACHIEVEMENT); // CAchievementController
-		project._shellsOnly = false;
-		if (splash)
-			splash->incPercent(5); // achievements
-		g_ngi->_map.reset(new Map); // CMap, CMap::Reset
-		g_ngi->_map->reset();
-		g_ngi->_tremble.reset(new Tremble);
-		if (!g_ngi->_tremble->init("data/tremble.xml", project._objectIds))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");
-		g_ngi->_hintManager.reset(new HintManager);
-		g_ngi->_hintManager->init("data/hints.xml");
-		g_ngi->_help.reset(new Help);
-		g_ngi->_help->init("data/help.xml");
-		g_ngi->_noActionLogger.reset(new NoActionLogger);
-		g_ngi->_preloadManager->loadFonts(); // CPreloadManager::LoadFonts
-		if (splash)
-			splash->incPercent(5);
-	}
+
+	g_ngi->_hintManager.reset(new HintManager);
+	g_ngi->_hintManager->init("data/hints.xml");
+	g_ngi->_help.reset(new Help);
+	g_ngi->_help->init("data/help.xml");
+	g_ngi->_objHelperManager.reset(new ObjHelperManager);
+	g_ngi->_objHelperManager->init("data/objhelpers.xml");
+	g_ngi->_objHelperHint.reset(new ObjHelperHint);
+	g_ngi->_objHelperHint->init("data/objhints.xml");
+	g_ngi->_exitManager->init("data/exits.xml"); // CExitManager::Init: the exits of all scenes
+	if (splash)
+		splash->incPercent(5);
+	g_ngi->_chapterManager.reset(new ChapterManager); // a CSingleton: CTask::Init finds it before its Init
+	g_ngi->_taskManager.reset(new TaskManager);
+	if (!g_ngi->_taskManager->init("data/tasks.xml", project._objectIds))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the tasks");
+	g_ngi->_tutorialManager.reset(new TutorialManager);
+	g_ngi->_tutorialManager->init("data/tutorials.xml");
+	if (!g_ngi->_chapterManager->init("data/chapter.xml"))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the chapters");
+	g_ngi->_catalogManager.reset(new CatalogManager);
+	g_ngi->_catalogManager->init("data/catalog.xml");
+	g_ngi->_map.reset(new Map); // CMap, CMap::Reset
+	g_ngi->_map->reset();
+	g_ngi->_tremble.reset(new Tremble);
+	if (!g_ngi->_tremble->init("data/tremble.xml", project._objectIds))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the tremble objects");
+	g_ngi->_noActionLogger.reset(new NoActionLogger);
+	if (splash)
+		splash->incPercent(5);
+	// CAchievementsManager::Init (after CCatalogManager::Init): achievements.xml
+	g_ngi->_achievementsManager.reset(new AchievementsManager);
+	g_ngi->_achievementsManager->init("data/achievements.xml");
+	createSceneController(SC_ACHIEVEMENTS); // CAchievementsController
+	createSceneController(SC_ACHIEVEMENT); // CAchievementController
+	if (splash)
+		splash->incPercent(5);
+	g_ngi->_preloadManager->loadFonts(); // CPreloadManager::LoadFonts
+	if (splash)
+		splash->incPercent(5);
+	setManSpeed(_gameVar, 4.0f); // CUtils::SetManSpeed
 	return Common::kNoError;
 }
 

@@ -114,10 +114,6 @@ public:
 	/** CStateManager::SetXmlData (19F5E8): the node OBJSTATES that GetXmlData wrote */
 	void setXmlData(const XmlNode &node);
 
-	// DEVIATION D-statemanager-1: objstates.xml is read before the scenes (the original loads
-	// interactions in CGame::LoadInteractions first); unresolved ones are looked up per scene
-	void resolveInteractions();
-
 	// DEVIATION D-statemanager-2: saves keep the object states in the GameVar OBJSTATES (Windows
 	// format), not states.sav; after a load the numbers are taken from it
 	void syncFromGameVar(GameVar *states);
