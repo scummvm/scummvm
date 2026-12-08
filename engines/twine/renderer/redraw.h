@@ -65,7 +65,7 @@ struct OverlayListStruct {
 };
 
 struct DrawListStruct {
-	int16 z = 0; // depth sorting value
+	int32 z = 0; // depth sorting value
 	uint32 type = 0;
 	// NumObj was also used with mask of type and numObj - we are
 	// not masking the value in numObj, but store the type in type

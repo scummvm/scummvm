@@ -813,6 +813,17 @@ void Grid::drawBrickBlock(int32 blockIdx, int32 brickBlockIdx, int32 x, int32 y,
 }
 
 void Grid::redrawGrid() { // AffGrille
+	memset(_nbBrickColon, 0, _brickInfoBufferSize);
+	if (_engine->_scene->isOutsideScene()) {
+		_worldCube = IVec3();
+		setExteriorView();
+		if (_engine->_scene->_flagRenderGrid) {
+			_exterior.drawTerrain(_engine);
+			_exterior.drawDecors(_engine);
+		}
+		return;
+	}
+
 	_worldCube.x = _startCube.x * SIZE_BRICK_XZ;
 	_worldCube.y = _startCube.y * SIZE_BRICK_Y;
 	_worldCube.z = _startCube.z * SIZE_BRICK_XZ;
@@ -821,17 +832,11 @@ void Grid::redrawGrid() { // AffGrille
 	_engine->_redraw->_projPosScreen.x = projPos.x;
 	_engine->_redraw->_projPosScreen.y = projPos.y;
 
-	memset(_nbBrickColon, 0, _brickInfoBufferSize);
-
 	if (!_engine->_scene->_flagRenderGrid) {
 		return;
 	}
 
 	_engine->_screens->clearScreen();
-
-	if (_engine->_scene->isOutsideScene()) {
-		return;
-	}
 
 	for (int32 z = 0; z < SIZE_CUBE_Z; z++) {
 		for (int32 x = 0; x < SIZE_CUBE_X; x++) {
@@ -996,10 +1001,30 @@ uint8 Grid::worldCodeBrick(int32 x, int32 y, int32 z) {
 }
 
 void Grid::centerOnActor(const ActorStruct *actor) {
+	if (_engine->_scene->isOutsideScene()) {
+		const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);
+		_exteriorOffset = actor->_posObj + IVec3(ahead.x, 0, ahead.y);
+		_startCube.x = _exteriorOffset.x / SIZE_BRICK_XZ;
+		_startCube.y = actor->_posObj.y / SIZE_BRICK_Y;
+		_startCube.z = _exteriorOffset.z / SIZE_BRICK_XZ;
+		_exteriorAngles = IVec3(300, ClampAngle(LBAAngles::ANGLE_180 - actor->_beta), 0);
+		_exteriorDistance = 10500;
+		_exteriorCameraForced = false;
+		setExteriorView();
+		_engine->_redraw->_firstTime = true;
+		return;
+	}
 	_startCube.x = (actor->_posObj.x + SIZE_BRICK_Y) / SIZE_BRICK_XZ;
 	_startCube.y = (actor->_posObj.y + SIZE_BRICK_Y) / SIZE_BRICK_Y;
 	_startCube.z = (actor->_posObj.z + SIZE_BRICK_Y) / SIZE_BRICK_XZ;
 	_engine->_redraw->_firstTime = true;
+}
+
+void Grid::setExteriorView() {
+	_engine->_renderer->setProjection(_engine->width() / 2, _engine->height() / 2, 0, 600, 600, Exterior::nearClip(_engine->height()));
+	_engine->_renderer->setFollowCamera(_exteriorOffset.x, _exteriorOffset.y, _exteriorOffset.z,
+		_exteriorAngles.x, _exteriorAngles.y, _exteriorAngles.z, _exteriorDistance);
+	_engine->_renderer->setLightVector(_engine->_scene->_alphaLight, _engine->_scene->_betaLight, LBAAngles::ANGLE_0);
 }
 
 void Grid::centerScreenOnActor() {
@@ -1011,6 +1036,29 @@ void Grid::centerScreenOnActor() {
 	}
 
 	ActorStruct *actor = _engine->_scene->getActor(_engine->_scene->_numObjFollow);
+	if (_engine->_scene->isOutsideScene()) {
+		if (_engine->_redraw->_firstTime) {
+			return;
+		}
+		const IVec3 projected = _engine->_renderer->projectScenePoint(actor->posObj());
+		const int cinema = _engine->_scene->_cinemaMode ? 40 : 0;
+		if (!projected.z || projected.x < 80 || projected.x > _engine->width() - 101 ||
+		    projected.y < 80 + cinema || projected.y > _engine->height() - 51 - cinema) {
+			const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);
+			_startCube.x = MIN<int32>((actor->_posObj.x + ahead.x) / SIZE_BRICK_XZ, SIZE_CUBE_X - 1);
+			_startCube.y = actor->_posObj.y / SIZE_BRICK_Y;
+			_startCube.z = MIN<int32>((actor->_posObj.z + ahead.y) / SIZE_BRICK_XZ, SIZE_CUBE_Z - 1);
+			_exteriorOffset = IVec3(_startCube.x * SIZE_BRICK_XZ, _startCube.y * SIZE_BRICK_Y, _startCube.z * SIZE_BRICK_XZ);
+			if (_exteriorCameraForced) {
+				_exteriorCameraForced = false;
+				_exteriorAngles.x = 300;
+				_exteriorAngles.z = 0;
+				_exteriorDistance = 10500;
+			}
+			_engine->_redraw->_firstTime = true;
+		}
+		return;
+	}
 	const IVec3 projPos = _engine->_renderer->projectPoint(actor->_posObj.x - (_startCube.x * SIZE_BRICK_XZ),
 	                                   actor->_posObj.y - (_startCube.y * SIZE_BRICK_Y),
 	                                   actor->_posObj.z - (_startCube.z * SIZE_BRICK_XZ));

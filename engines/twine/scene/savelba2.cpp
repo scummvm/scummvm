@@ -884,6 +884,10 @@ bool GameState::restoreLba2Scene() {
 		_engine->_sound->startRainSample();
 	}
 	_engine->_grid->_addBetaCam = saved.camera[4];
+	_engine->_grid->_exteriorDistance = saved.camera[0];
+	_engine->_grid->_exteriorAngles = IVec3(saved.camera[1], saved.camera[2], saved.camera[3]);
+	_engine->_grid->_exteriorOffset = IVec3(saved.camera[5], saved.camera[6], saved.camera[7]);
+	_engine->_grid->_exteriorCameraForced = saved.cameraZone != 0;
 	for (uint i = 0; i < MAX_DARTS; ++i) {
 		Dart::T_DART &dart = _engine->_dart->ListDart[i];
 		dart.PosX = saved.darts[i].PosX;
@@ -1096,10 +1100,14 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		WRITE_LE_UINT16(record + 10, (int)overlay.move);
 		WRITE_LE_UINT32(record + 12, overlay.timerEnd);
 	}
-	// GLOBAL.CPP defines the default view distance and pitch for camera 0.
-	saved.camera[0] = 10500;
-	saved.camera[1] = 300;
+	saved.camera[0] = _engine->_grid->_exteriorDistance;
+	saved.camera[1] = _engine->_grid->_exteriorAngles.x;
+	saved.camera[2] = _engine->_grid->_exteriorAngles.y;
+	saved.camera[3] = _engine->_grid->_exteriorAngles.z;
 	saved.camera[4] = _engine->_grid->_addBetaCam;
+	saved.camera[5] = _engine->_grid->_exteriorOffset.x;
+	saved.camera[6] = _engine->_grid->_exteriorOffset.y;
+	saved.camera[7] = _engine->_grid->_exteriorOffset.z;
 	saved.cinemaMode = scene._cinemaMode;
 	saved.cinema[5] = _engine->height() - 1;
 	saved.sampleDecalage = _engine->_sound->_parmSampleDecalage;

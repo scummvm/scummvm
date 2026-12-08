@@ -101,6 +101,11 @@ GameState::GameState(TwinEEngine *engine) : _engine(engine) {
 }
 
 void GameState::init3DGame() {
+	if (_engine->_scene->isOutsideScene()) {
+		_engine->_grid->setExteriorView();
+		_engine->_renderer->setLightVector(_engine->_scene->_alphaLight, _engine->_scene->_betaLight, LBAAngles::ANGLE_0);
+		return;
+	}
 	_engine->_renderer->setIsoProjection(_engine->width() / 2 - 8 - 1, _engine->height() / 2, SIZE_BRICK_XZ);
 	_engine->_renderer->setPosCamera(0, 0, 0);
 	_engine->_renderer->setAngleCamera(LBAAngles::ANGLE_0, LBAAngles::ANGLE_0, LBAAngles::ANGLE_0);

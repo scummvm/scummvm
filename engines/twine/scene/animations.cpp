@@ -636,10 +636,9 @@ void Animations::doAnim(int32 actorIdx) {
 				keyFramePassed = setInterDepObjet(actor->_frame, animData, &bodyData._animTimerData);
 			}
 
-			if (_animMasterRot) {
-				actor->_workFlags.bIsRotationByAnim = 1;
-			} else {
-				actor->_workFlags.bIsRotationByAnim = 0;
+			actor->_workFlags.bIsRotationByAnim = _engine->isLBA2() ? (_animMasterRot & 1) != 0 : _animMasterRot != 0;
+			if (_engine->isLBA2()) {
+				actor->_workFlags.bANIM_MASTER_GRAVITY = (_animMasterRot & 2) != 0;
 			}
 
 			actor->_beta = ClampAngle(actor->_beta + _animStepBeta - actor->_animStepBeta);
@@ -722,7 +721,49 @@ void Animations::doAnim(int32 actorIdx) {
 
 	// actor collisions with bricks
 	uint32 col1 = 0; 	/** Cause damage in current processed actor */
-	if (actor->_flags.bComputeCollisionWithBricks) {
+	if (_engine->_scene->isOutsideScene() && actor->_flags.bComputeCollisionWithBricks) {
+		const Exterior &exterior = _engine->_grid->exterior();
+		const int gameCode = actor->_brickSound >> 4;
+		int32 height;
+		if (actor->_carryBy == -1 && exterior.groundCollision(_engine, oldPos, gameCode, height) != ShapeType::kNone) {
+			processActor.y = exterior.altitude(processActor.x, processActor.z, gameCode);
+		}
+		if (actor->_flags.bComputeCollisionWithObj) {
+			collision->checkObjCol(actorIdx);
+		}
+		const ShapeType col = exterior.groundCollision(_engine, processActor, gameCode, height);
+		actor->setCollision(col);
+		if (col == ShapeType::kSolid && !actor->_workFlags.bIsFalling && !actor->_workFlags.bANIM_MASTER_GRAVITY && actor->_carryBy == -1) {
+			int32 unusedHeight;
+			if (exterior.groundCollision(_engine, IVec3(processActor.x, processActor.y, oldPos.z), gameCode, unusedHeight) == ShapeType::kNone) {
+				processActor.z = oldPos.z;
+			} else if (exterior.groundCollision(_engine, IVec3(oldPos.x, processActor.y, processActor.z), gameCode, unusedHeight) == ShapeType::kNone) {
+				processActor.x = oldPos.x;
+			} else {
+				return;
+			}
+		} else if (actor->_carryBy == -1) {
+			if (col != ShapeType::kNone ||
+			    exterior.groundCollision(_engine, processActor - IVec3(0, 1, 0), gameCode, height) != ShapeType::kNone) {
+				processActor.y = height;
+				if (actor->_workFlags.bIsFalling) {
+					collision->receptionObj(actorIdx);
+				}
+			} else if (actor->_flags.bObjFallable && !actor->_workFlags.bANIM_MASTER_GRAVITY) {
+				if (!actor->_workFlags.bIsFalling && processActor.y - height > SIZE_BRICK_Y / 2) {
+					if (IS_HERO(actorIdx)) {
+						_engine->_scene->_startYFalling = processActor.y;
+					}
+					actor->_workFlags.bIsFalling = 1;
+					initAnim(AnimationTypes::kFall, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+				} else if (!actor->_workFlags.bIsFalling) {
+					processActor.y = height;
+				}
+			}
+		} else if (actor->_workFlags.bIsFalling) {
+			collision->receptionObj(actorIdx);
+		}
+	} else if (actor->_flags.bComputeCollisionWithBricks) {
 		ShapeType col = _engine->_grid->worldColBrick(oldPos);
 
 		if (col != ShapeType::kNone) {
