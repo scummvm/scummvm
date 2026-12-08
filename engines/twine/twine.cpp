@@ -820,13 +820,23 @@ void TwinEEngine::processInventoryAction() {
 		_screens->_flagFade = true;
 		break;
 	case kiMagicBall:
+		if (isLBA2()) {
+			_gameState->_lba2Weapon = kiMagicBall;
+			_actor->initBody(BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
+			break;
+		}
 		if (_gameState->_weapon) {
 			_actor->initBody(BodyType::btNormal, OWN_ACTOR_SCENE_INDEX);
 		}
 		_gameState->_weapon = false;
 		break;
 	case kiUseSabre:
-		if (isLBA2()) { // LBA2 uses this item ID for darts.
+		if (isLBA2()) {
+			_gameState->_lba2Weapon = kiDart;
+			if (_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
+				_actor->setBehaviour(HeroBehaviourType::kNormal);
+			}
+			_actor->initBody(BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
 			break;
 		}
 		if (_scene->_sceneHero->_genBody != BodyType::btSabre) {
@@ -1177,6 +1187,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		_animations->doAnim(a);
+		if (isLBA2() && IS_HERO(a)) {
+			_dart->CheckDartCol(actor);
+		}
 
 		if (actor->_flags.bCheckZone) {
 			_scene->checkZoneSce(a);

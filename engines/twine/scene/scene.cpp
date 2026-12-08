@@ -862,6 +862,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 	}
 
 	actor->_zoneSce = -1;
+	actor->_railZone = -1;
 	bool flaggrm = false;
 	bool foundExteriorCamera = false;
 
@@ -968,6 +969,11 @@ void Scene::checkZoneSce(int32 actorIdx) {
 						_engine->_grid->_startCube.z = zone->infoData.CameraView.z;
 						_engine->_redraw->_firstTime = true;
 					}
+				}
+				break;
+			case ZoneType::kRail:
+				if (lba2 && actor->_move == ControlMode::kWagon) {
+					actor->_railZone = z;
 				}
 				break;
 			case ZoneType::kSceneric:

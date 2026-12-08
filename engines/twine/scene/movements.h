@@ -117,21 +117,21 @@ private:
 	 * a locker for loot or secrets or talking to an npc - this can get triggered by the SpecialAction binding
 	 * in any behaviour mode
 	 */
-	bool _actionNormal = false;
+	int32 _actionNormal = 0;
 	void manualRealAngle(ActorStruct *actor);
 	void applyManualTurn(ActorStruct *actor);
 
 public:
 	Movements(TwinEEngine *engine);
 
-	void setActionNormal(bool actionNormal);
+	void setActionNormal(int32 actionNormal);
 
 	void update();
 
 	/**
 	 * Hero executes the current action of the trigger zone
 	 */
-	bool actionNormal() const;
+	int32 actionNormal() const;
 
 	bool _lastJoyFlag = false;
 
@@ -190,13 +190,14 @@ public:
 	void initRealAngleConst(int32 start, int32 end, int32 duration, RealValue *movePtr) const;
 
 	void doDir(int32 actorIdx);
+	void setControlMode(ActorStruct &actor, ControlMode mode);
 };
 
-inline void Movements::setActionNormal(bool actionNormal) {
+inline void Movements::setActionNormal(int32 actionNormal) {
 	_actionNormal = actionNormal;
 }
 
-inline bool Movements::actionNormal() const {
+inline int32 Movements::actionNormal() const {
 	return _actionNormal;
 }
 

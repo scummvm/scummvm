@@ -20,6 +20,7 @@
  */
 
 #include "twine/scene/collision.h"
+#include "twine/scene/dart.h"
 #include "common/util.h"
 #include "twine/debugger/debug_state.h"
 #include "twine/renderer/renderer.h"
@@ -444,7 +445,11 @@ void Collision::receptionObj(int actorIdx) {
 }
 
 int32 Collision::extraCheckObjCol(ExtraListStruct *extra, int32 actorIdx) {
-	const BoundingBox *bbox = _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
+	const BodyData *body = (extra->type & ExtraType::DART_PROJECTILE) ? _engine->_dart->model() : nullptr;
+	const BoundingBox *bbox = body ? &body->bbox : _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
+	if (!bbox) {
+		return -1;
+	}
 	const IVec3 mins = bbox->mins + extra->pos;
 	const IVec3 maxs = bbox->maxs + extra->pos;
 

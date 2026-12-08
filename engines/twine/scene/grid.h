@@ -216,6 +216,8 @@ public:
 
 	void init(int32 w, int32 h);
 
+	int32 getBlockIndex(int32 x, int32 y, int32 z) const;
+
 	/**
 	 * search down until either ground is found or lower border of the cube is reached
 	 */

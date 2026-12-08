@@ -285,7 +285,7 @@ ScriptLife::ReturnType ScriptLife::processLifeConditions(TwinEEngine *engine, Li
 	}
 	case kcACTION:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "action(");
-		engine->_scene->_currentScriptValue = engine->_movements->actionNormal() ? 1 : 0;
+		engine->_scene->_currentScriptValue = engine->_movements->actionNormal();
 		break;
 	case kcFLAG_GAME: {
 		int32 flagIdx = ctx.stream.readByte();
@@ -966,7 +966,7 @@ int32 ScriptLife::lFALLABLE(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lSET_DIRMODE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 controlMode = ctx.stream.readByte();
 
-	ctx.actor->_move = (ControlMode)controlMode;
+	engine->_movements->setControlMode(*ctx.actor, (ControlMode)controlMode);
 	if (ctx.actor->_move == ControlMode::kFollow) {
 		ctx.actor->_followedActor = ctx.stream.readByte();
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE(%i, %i)", (int)controlMode, (int)ctx.actor->_followedActor);
@@ -986,7 +986,7 @@ int32 ScriptLife::lSET_DIRMODE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) 
 	const int32 controlMode = ctx.stream.readByte();
 
 	ActorStruct *otherActor = engine->_scene->getActor(otherActorIdx);
-	otherActor->_move = (ControlMode)controlMode;
+	engine->_movements->setControlMode(*otherActor, (ControlMode)controlMode);
 	// TODO: should ControlMode::kSameXZ be taken into account, too - see processSameXZAction
 	if (otherActor->_move == ControlMode::kFollow || ctx.actor->_move == ControlMode::kFollow2) {
 		otherActor->_followedActor = ctx.stream.readByte();

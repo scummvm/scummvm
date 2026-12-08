@@ -20,6 +20,8 @@
  */
 
 #include "twine/scene/movements.h"
+#include "twine/scene/buggy.h"
+#include "twine/scene/wagon.h"
 #include "common/textconsole.h"
 #include "twine/input.h"
 #include "twine/renderer/renderer.h"
@@ -294,13 +296,22 @@ void Movements::processBehaviourExecution(int actorIdx) {
 		_engine->_animations->initAnim(AnimationTypes::kHide, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 		break;
 	case HeroBehaviourType::kProtoPack:
-	case HeroBehaviourType::kMax:
+	case HeroBehaviourType::kBUGGY:
 		break;
 	}
 }
 
 bool Movements::processAttackExecution(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2() && _engine->_gameState->_lba2Weapon == kiDart) {
+		if (!_engine->_gameState->hasItem(kiDart)) {
+			return false;
+		}
+		_engine->_animations->initAnim(AnimationTypes::kThrowDart, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
+		_lastJoyFlag = true;
+		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+		return true;
+	}
 	if (!_engine->_gameState->_weapon) {
 		// Use Magic Ball
 		if (_engine->_gameState->hasItem(InventoryItems::kiMagicBall)) {
@@ -504,6 +515,31 @@ void Movements::applyManualTurn(ActorStruct *actor) {
 	}
 }
 
+void Movements::setControlMode(ActorStruct &actor, ControlMode mode) {
+	if (_engine->isLBA2() && mode != actor._move) {
+		const bool wasDriving = actor._move == ControlMode::kBuggy || actor._move == ControlMode::kBuggyManual;
+		const bool driving = mode == ControlMode::kBuggy || mode == ControlMode::kBuggyManual;
+		if (&actor == _engine->_scene->_sceneHero) {
+			if (wasDriving && !driving) {
+				_engine->_buggy->leaveBuggy(HeroBehaviourType::kNormal);
+			} else if (!wasDriving && driving) {
+				_engine->_buggy->takeBuggy();
+			}
+		}
+		if (wasDriving || actor._move == ControlMode::kManual || actor._move == ControlMode::kWagon) {
+			clearRealAngle(&actor);
+		}
+		if (driving || wasDriving || mode == ControlMode::kWagon || actor._move == ControlMode::kWagon) {
+			actor._workFlags.bMANUAL_INTER_FRAME = mode == ControlMode::kBuggyManual || mode == ControlMode::kWagon;
+		}
+		if (mode == ControlMode::kWagon) {
+			actor._railZone = -1;
+			actor._cropTop = 1;
+		}
+	}
+	actor._move = mode;
+}
+
 void Movements::doDir(int32 actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 	if (actor->_body == -1) {
@@ -517,7 +553,8 @@ void Movements::doDir(int32 actorIdx) {
 		}
 		return;
 	}
-	if (!actor->_flags.bSprite3D && actor->_move != ControlMode::kManual) {
+	if (!actor->_flags.bSprite3D && actor->_move != ControlMode::kManual &&
+		actor->_move != ControlMode::kBuggyManual && actor->_move != ControlMode::kWagon) {
 		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
 	}
 
@@ -544,6 +581,15 @@ void Movements::doDir(int32 actorIdx) {
 	 * will literally not move, but rather that it's Track Script (also called Move Script) is
 	 * initially stopped. The Actor may move if it is assigned a moving animation.
 	 */
+	case ControlMode::kWagon:
+		_engine->_wagon->updateDirection(*actor);
+		break;
+	case ControlMode::kBuggyManual:
+		_engine->_buggy->moveBuggy(actor);
+		break;
+	case ControlMode::kBuggy:
+		_engine->_buggy->ListBuggy[0].LastTimer = _engine->timerRef;
+		break;
 	case ControlMode::kNoMove:
 	case ControlMode::kFollow2:     // unused
 	case ControlMode::kTrackAttack: // unused

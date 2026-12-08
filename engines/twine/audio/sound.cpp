@@ -151,7 +151,7 @@ static Audio::SeekableAudioStream *makeSampleAudioStream(Common::SeekableReadStr
 	return Audio::makeVOCStream(stream, Audio::FLAG_UNSIGNED, DisposeAfterUse::YES);
 }
 
-void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx) {
+void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx, uint8 volume) {
 	if (!_engine->_cfgfile.Sound) {
 		return;
 	}
@@ -178,9 +178,21 @@ void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3
 	}
 	Common::MemoryReadStream *stream = new Common::MemoryReadStream(sampPtr, sampSize, DisposeAfterUse::NO);
 	Audio::SeekableAudioStream *audioStream = makeSampleAudioStream(stream, sampPtr, sampSize);
-	const uint32 rate = _engine->isLBA2() && audioStream ? (int64(audioStream->getRate()) * pitchbend) >> 12 : 11025 + (pitchbend - 0x1000);
+	const uint32 baseRate = audioStream ? audioStream->getRate() : 0;
+	const uint32 rate = _engine->isLBA2() ? (int64(baseRate) * pitchbend) >> 12 : 11025 + (pitchbend - 0x1000);
 	if (playSample(channelIdx, index, audioStream, repeat, Resources::HQR_SAMPLES_FILE, Audio::Mixer::kSFXSoundType)) {
+		_sampleBaseRates[channelIdx] = baseRate;
 		setChannelRate(channelIdx, rate);
+		if (volume != 255) {
+			_engine->_system->getMixer()->setChannelVolume(_samplesPlaying[channelIdx], volume);
+		}
+	}
+}
+
+void Sound::setSamplePitch(int32 index, uint16 pitch) {
+	const int32 channel = getSampleChannel(index);
+	if (channel >= 0 && _sampleBaseRates[channel]) {
+		setChannelRate(channel, (uint64(_sampleBaseRates[channel]) * pitch) >> 12);
 	}
 }
 

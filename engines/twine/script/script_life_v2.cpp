@@ -1093,18 +1093,8 @@ int32 ScriptLifeV2::lINVERSE_BETA(TwinEEngine *engine, LifeScriptContext &ctx) {
 	ctx.actor->_beta = ClampAngle(ctx.actor->_beta + LBAAngles::ANGLE_180);
 
 	if (ctx.actor->_move == ControlMode::kWagon) {
-#if 0 // TODO:
-		ctx.actor->Info1 = 1; // reinit speed wagon
-
-		// to be clean
-		APtObj = ctx.actor;
-#endif
-
-		// SizeSHit contains the number of the brick under the wagon hack
-		// test front axle position
-		engine->_wagon->AdjustEssieuWagonAvant(ctx.actor->SizeSHit);
-		// test rear axle position
-		engine->_wagon->AdjustEssieuWagonArriere(ctx.actor->SizeSHit);
+		ctx.actor->_cropTop = 1;
+		engine->_wagon->updateAxles(*ctx.actor);
 	}
 
 	// To tell an object that it is no longer being carried by me
