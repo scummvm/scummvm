@@ -697,8 +697,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->_currentEntranceId = entrance._id;
 		ISceneController &controller = ensureSceneController(*scene);
 		scene->_shown = true; // CScene::OnShow
-		if (scene->_behaviorController)
-			scene->_behaviorController->attachAnimations(*scene);
 		controller.initScene();
 		controller.onShow();
 		// CScene::OnShow: the behaviors after the controller, with the sound lists of the scene

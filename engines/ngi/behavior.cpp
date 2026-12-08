@@ -81,6 +81,12 @@ BehaviorAni::BehaviorAni(Scene *scene, const XmlNode &node) {
 	if (*node.attrStr("scene", ""))
 		_sourceSceneId = static_cast<int16>(ids.find(node.attrStr("scene", "")));
 	_objectId = static_cast<int16>(ids.find(node.attrStr("id", "")));
+	// CBehaviorAni::AddAni (F48D4): FindAni of the source scene, the first entry only
+	Scene *source = scene;
+	if (*node.attrStr("scene", ""))
+		source = g_ngi->findScene(_sourceSceneId);
+	if (source)
+		_ani = source->findAniObjectById(_objectId, 0);
 	for (uint i = 0; i < node.childCount(); i++) {
 		const XmlNode &child = node[i];
 		if (child.name() != "BHVR_MOVE")
@@ -108,23 +114,7 @@ BehaviorMove &BehaviorAni::addMove(int16 staticsId) {
 	return moves.back();
 }
 
-// The behaviors find their animations by id (the original looks them up when needed)
-void BehaviorController::attachAnimations(Scene &scene) {
-	_scene = &scene;
-	for (BehaviorAni &behavior : _behaviors) {
-		AniObject *ani = scene.findAniObjectById(behavior._objectId, 0);
-		if (ani && ani->_sceneId != behavior._sourceSceneId)
-			ani = nullptr;
-		if (behavior._ani != ani) {
-			behavior._ani = ani;
-			behavior._activeMove = nullptr;
-			behavior.resetTimer();
-		}
-	}
-}
-
 void BehaviorController::onShow(Scene &scene) {
-	attachAnimations(scene);
 	if (scene._putPrev) // CBehaviorController::OnShow: music only for a replacing scene (+37 == 0)
 		return;
 	for (int i = 0; i < g_ngi->_currSoundListCount; ++i) {

@@ -74,7 +74,7 @@ struct BehaviorAni {
 	BehaviorMove *_activeMove = nullptr;
 
 	BehaviorAni() { clear(); }
-	/** CBehaviorAni::CBehaviorAni(scene, node) (F49EC); the animation is attached on show */
+	/** CBehaviorAni::CBehaviorAni (F49EC): the animation is found as in AddAni (F48D4) */
 	BehaviorAni(Scene *scene, const XmlNode &node);
 
 	void clear();
@@ -131,7 +131,6 @@ class BehaviorController : public CObject {
 	void enableAllMusic();
 	/** CBehaviorController::DisableAllMusic: stops the tracks and switches them off */
 	void disableAllMusic();
-	void attachAnimations(Scene &scene);
 	void onShow(Scene &scene);
 	bool update(uint32 elapsed = 1);
 	/** CBehaviorController::OnSetQueue (F3774) and OnStartQueue (F3564) */

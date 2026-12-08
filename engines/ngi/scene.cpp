@@ -1585,8 +1585,6 @@ void Scene::onShow() {
 	_shown = true;
 	if (_physListener)
 		_physListener->onShow();
-	if (_behaviorController)
-		_behaviorController->attachAnimations(*this);
 	if (_controller)
 		_controller->onShow();
 	if (_behaviorController)
