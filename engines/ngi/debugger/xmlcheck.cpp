@@ -60,6 +60,7 @@
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
+#include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
@@ -90,6 +91,7 @@ struct XmlCheck {
 	static void checkChapterSettings();
 	static void checkChapterManager();
 	static void checkSkipLimits();
+	static void checkTremble();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2643,6 +2645,37 @@ void XmlCheck::checkSkipLimits() {
 	check(second._limits.empty(), "CArcadeInterface::CArcadeInterface: a file that does not parse gives no limit");
 }
 
+// CTremble::CTremble (1A25B4): tremble.xml
+void XmlCheck::checkTremble() {
+	const char *path = "data/tremble.xml";
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	const uint16 plank = static_cast<uint16>(ids.find("ANI_PLANK"));
+	const uint16 handleLeft = static_cast<uint16>(ids.find("ANI_HANDLE_L"));
+	const uint16 handleRight = static_cast<uint16>(ids.find("ANI_HANDLE_R"));
+	Tremble game;
+	check(game.init(path, ids) && game._interactionObjects.size() == 26 && game._visibleObjects.size() == 21 && game._visibleScene.size() == 3 && game._offsets.size() == 4,
+		"CTremble::CTremble: the 26 INT_OBJ, 21 VIS_OBJ, 3 scenes and 4 offsets of the game's tremble.xml (a set: a repeated id counts once)");
+	check(game._offsets[plank] == Common::Point(145, -25) && game._visibleScene[handleLeft] == static_cast<int>(ids.find("SC_22")) && game._visibleScene.contains(handleLeft)
+		&& !game._visibleScene.contains(handleRight), "CTremble::CTremble: the offset of ANI_PLANK and the scene of ANI_HANDLE_L");
+
+	TestFiles files;
+	files.set(path, "<TREMBLES><INT_OBJ id=\"ANI_PLANK\" scene=\"SC_22\" offset=\"1.9 -2.9\"/><INT_OBJ id=\"ANI_PLANK\" offset=\"5 5\"/><OTHER id=\"ANI_BUTTON\" offset=\"3 4\"/>"
+		"<VIS_OBJ id=\"ANI_HANDLE_L\" scene=\"SC_28\"/><VIS_OBJ id=\"ANI_HANDLE_L\" scene=\"SC_32\"/><VIS_OBJ id=\"ANI_HANDLE_R\" scene=\"NO_SUCH_ID\" offset=\"7\"/>"
+		"<VIS_OBJ id=\"NO_SUCH_ID\"/><INT_OBJ/></TREMBLES>");
+	Tremble test;
+	check(test.init(path, ids) && test._interactionObjects.size() == 2 && test._visibleObjects.size() == 3,
+		"CTremble::CTremble: INT_OBJ and VIS_OBJ only, a repeated id once, an unknown or missing id is the id 0");
+	check(test._interactionObjects[0] == plank && test._interactionObjects[1] == 0 && test._visibleObjects[2] == 0, "CTremble::CTremble: the ids keep the order of the file");
+	check(test._visibleScene.size() == 2 && test._visibleScene[handleLeft] == static_cast<int>(ids.find("SC_28")) && test._visibleScene[handleRight] == 0,
+		"CTremble::CTremble: a VIS_OBJ scene only (INT_OBJ has none), the first entry of an id stays, an unknown scene is 0");
+	check(test._offsets.size() == 3 && test._offsets[plank] == Common::Point(1, -2) && test._offsets[static_cast<uint16>(ids.find("ANI_BUTTON"))] == Common::Point(3, 4)
+		&& test._offsets[handleRight] == Common::Point(7, 0), "CTremble::CTremble: offsets of any node, the first of an id stays, truncated to integers, a missing number is 0");
+
+	files.set(path, withSecondHeader("<TREMBLES><INT_OBJ id=\"ANI_PLANK\"/></TREMBLES>"));
+	Tremble broken;
+	check(!broken.init(path, ids) && broken._interactionObjects.empty(), "CTremble::CTremble: a file that does not parse gives nothing and answers false");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2657,6 +2690,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkChapterSettings();
 	XmlCheck::checkChapterManager();
 	XmlCheck::checkSkipLimits();
+	XmlCheck::checkTremble();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();
