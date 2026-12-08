@@ -1195,7 +1195,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			const uint8 brickSound = _grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
 			actor->_brickSound = brickSound;
 
-			if (brickSound == WATER_BRICK) {
+			if (isLBA2() ? (brickSound >> 4) == 1 : brickSound == WATER_BRICK) {
 				if (IS_HERO(a)) {
 					// we are dying if we aren't using the protopack to fly over water
 					if (_actor->_heroBehaviour != HeroBehaviourType::kProtoPack || actor->_genAnim != AnimationTypes::kForward) {

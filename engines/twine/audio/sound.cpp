@@ -178,13 +178,17 @@ void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3
 	}
 	Common::MemoryReadStream *stream = new Common::MemoryReadStream(sampPtr, sampSize, DisposeAfterUse::NO);
 	Audio::SeekableAudioStream *audioStream = makeSampleAudioStream(stream, sampPtr, sampSize);
-	playSample(channelIdx, index, audioStream, repeat, Resources::HQR_SAMPLES_FILE, Audio::Mixer::kSFXSoundType);
-	uint32 rate = 11025 + (pitchbend - 0x1000);
-	setChannelRate(channelIdx, rate);
+	const uint32 rate = _engine->isLBA2() && audioStream ? (int64(audioStream->getRate()) * pitchbend) >> 12 : 11025 + (pitchbend - 0x1000);
+	if (playSample(channelIdx, index, audioStream, repeat, Resources::HQR_SAMPLES_FILE, Audio::Mixer::kSFXSoundType)) {
+		setChannelRate(channelIdx, rate);
+	}
 }
 
 bool Sound::playVoxSample(const TextEntry *text) {
 	if (!_engine->_cfgfile.Sound || text == nullptr) {
+		return false;
+	}
+	if (_engine->isLBA2() && _engine->_system->getMixer()->isSoundTypeMuted(Audio::Mixer::kSpeechSoundType)) {
 		return false;
 	}
 

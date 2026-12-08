@@ -721,12 +721,19 @@ bool Grid::drawGraph(int32 posX, int32 posY, const uint8 *pGraph, bool isSprite)
 }
 
 const uint8 *Grid::getBlockBufferGround(const IVec3 &pos, int32 &ground) {
-	const IVec3 &collision = updateCollisionCoordinates(pos.x, pos.y, pos.z);
+	IVec3 &collision = _engine->_collision->_collision;
+	if (_engine->isLBA2()) {
+		collision.x = CLIP<int32>(pos.x / SIZE_BRICK_XZ, 0, SIZE_CUBE_X - 1);
+		collision.y = CLIP<int32>(pos.y / SIZE_BRICK_Y, 0, SIZE_CUBE_Y - 1);
+		collision.z = CLIP<int32>(pos.z / SIZE_BRICK_XZ, 0, SIZE_CUBE_Z - 1);
+	} else {
+		updateCollisionCoordinates(pos.x, pos.y, pos.z);
+	}
 	const uint8 *ptr = _bufCube + collision.y * 2 + collision.x * SIZE_CUBE_Y * 2 + collision.z * SIZE_CUBE_X * SIZE_CUBE_Y * 2;
 
 	int32 collisionY = collision.y;
 	while (collisionY) {
-		if (READ_LE_INT16(ptr)) { // found the ground - sizeof(BlockEntry);
+		if (_engine->isLBA2() ? *ptr != 0 : READ_LE_INT16(ptr) != 0) {
 			break;
 		}
 		collisionY--;
@@ -875,9 +882,10 @@ ShapeType Grid::worldColBrick(int32 x, int32 y, int32 z) {
 }
 
 const IVec3 &Grid::updateCollisionCoordinates(int32 x, int32 y, int32 z) {
-	_engine->_collision->_collision.x = (x + DEMI_BRICK_XZ) >> 9;
+	const int offset = _engine->isLBA2() ? 0 : DEMI_BRICK_XZ;
+	_engine->_collision->_collision.x = (x + offset) >> 9;
 	_engine->_collision->_collision.y = y >> 8;
-	_engine->_collision->_collision.z = (z + DEMI_BRICK_XZ) >> 9;
+	_engine->_collision->_collision.z = (z + offset) >> 9;
 	return _engine->_collision->_collision;
 }
 
@@ -906,8 +914,11 @@ ShapeType Grid::worldColBrickFull(int32 x, int32 y, int32 z, int32 y2, int32 act
 	if (collision.y <= -1) {
 		return ShapeType::kSolid;
 	}
+	if (collision.y >= SIZE_CUBE_Y) {
+		return ShapeType::kNone;
+	}
 
-	bool checkWater = shouldCheckWaterCol(actorIdx);
+	const bool checkWater = _engine->isLBA1() && shouldCheckWaterCol(actorIdx);
 	uint8 *pCube = _bufCube;
 	pCube += collision.x * SIZE_CUBE_Y * 2;
 	pCube += collision.y * 2;
@@ -959,6 +970,14 @@ ShapeType Grid::worldColBrickFull(int32 x, int32 y, int32 z, int32 y2, int32 act
 }
 
 uint8 Grid::worldCodeBrick(int32 x, int32 y, int32 z) {
+	if (_engine->isLBA2()) {
+		if (_engine->_scene->isOutsideScene() || x < 0 || y < 0 || z < 0 ||
+		    x >= SIZE_CUBE_X * SIZE_BRICK_XZ || y >= SIZE_CUBE_Y * SIZE_BRICK_Y || z >= SIZE_CUBE_Z * SIZE_BRICK_XZ) {
+			return 0;
+		}
+		const BlockEntry entry = getBlockEntry(x / SIZE_BRICK_XZ, y / SIZE_BRICK_Y, z / SIZE_BRICK_XZ);
+		return entry.blockIdx ? getAdrBlock(entry.blockIdx, 0)->brickType : 0;
+	}
 	uint8 code = 0xF0U;
 	if (y > -1) {
 		const IVec3 &collision = updateCollisionCoordinates(x, y, z);

@@ -135,6 +135,7 @@ private:
 	ActorStruct _sceneActors[NUM_MAX_ACTORS]; // ListObjet
 	int32 _currentSceneSize = 0;
 	bool _isOutsideScene = false; // lba2
+	bool _reajustLba2Hero = true;
 	uint32 _checksum = 0;
 	struct ScenePatch {
 		uint16 size;

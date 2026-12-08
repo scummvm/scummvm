@@ -119,6 +119,7 @@ private:
 	 */
 	bool _actionNormal = false;
 	void manualRealAngle(ActorStruct *actor);
+	void applyManualTurn(ActorStruct *actor);
 
 public:
 	Movements(TwinEEngine *engine);

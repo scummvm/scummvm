@@ -829,7 +829,11 @@ bool GameState::restoreLba2Scene() {
 		actor._offsetLife = source.offsetLife < actor._lifeScriptSize ? source.offsetLife : -1;
 		actor._move = (ControlMode)source.move;
 		const int32 speed = source.boundAngle[0];
-		if (!actor._flags.bSprite3D && speed) {
+		if (actor._move == ControlMode::kManual) {
+			actor._manualTurnSpeed = speed;
+			actor._manualTurnFraction = source.boundAngle[1];
+			actor._manualTurnTime = source.boundAngle[2];
+		} else if (!actor._flags.bSprite3D && speed) {
 			int32 delta = ClampAngle(source.boundAngle[4] - actor._beta);
 			if (speed < 0 && delta != 0) {
 				delta -= LBAAngles::ANGLE_360;
@@ -996,6 +1000,12 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		dest.boundAngle[2] = globals.timer;
 		dest.boundAngle[3] = actor._beta;
 		dest.boundAngle[4] = targetAngle;
+		if (actor._move == ControlMode::kManual) {
+			dest.boundAngle[0] = actor._manualTurnSpeed;
+			dest.boundAngle[1] = actor._manualTurnFraction;
+			dest.boundAngle[2] = actor._manualTurnTime;
+			dest.boundAngle[4] = actor._beta;
+		}
 		dest.offsetTrack = actor._offsetTrack;
 		dest.speed = actor._srot;
 		dest.offsetLife = actor._offsetLife;
