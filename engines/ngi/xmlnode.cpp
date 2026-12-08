@@ -22,7 +22,6 @@
 #include "common/formats/xmlparser.h"
 #include "common/memstream.h"
 #include "common/ptr.h"
-#include "common/tokenizer.h"
 
 #include "ngi/xmlnode.h"
 
@@ -36,17 +35,23 @@ const XmlNode &emptyNode() {
 	return node;
 }
 
-// PP_Split(string, 32): the numbers of the attribute, a missing one is 0 (CXmlNode::AttrVector2)
+// PP_Split (EBF98) at a space: every part, the empty ones too (an empty number is 0)
 Common::Array<Common::String> splitBySpace(const Common::String &text) {
 	Common::Array<Common::String> parts;
-	Common::StringTokenizer tokenizer(text, " ");
-	while (!tokenizer.empty())
-		parts.push_back(tokenizer.nextToken());
+	uint start = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		if (text[i] == ' ') {
+			parts.push_back(Common::String(text.c_str() + start, i - start));
+			start = i + 1;
+		}
+	}
+	parts.push_back(Common::String(text.c_str() + start, text.size() - start));
 	return parts;
 }
 
+// sub_128666 is strtod, the number is stored as a float
 float numberOf(const Common::Array<Common::String> &parts, uint index) {
-	return index < parts.size() ? strtof(parts[index].c_str(), nullptr) : 0.0f;
+	return index < parts.size() ? static_cast<float>(strtod(parts[index].c_str(), nullptr)) : 0.0f;
 }
 
 } // End of anonymous namespace

@@ -216,7 +216,7 @@ void checkDocument() {
 	check(Common::String(root.child("TWO").first().attrName(0)).empty() && Common::String(root.child("TWO").first().attrValue(3)).empty(), "attrName/attrValue without attributes: empty");
 	check(Common::String(root.child("NOPE").attrName(0)).empty(), "attrName of a node that was not found: empty");
 
-	Common::ScopedPtr<XmlNode> vectors(parseText("<?xml version=\"1.0\"?><V col=\"1.0 0.646 0.592 0.529\" col2=\"0.5\" v4=\"1 2 3 4\" v3=\"5 6 7\" v1=\"0.5\" f=\"0.5 -1.25 2e1 3\" bad=\"a b\"/>"));
+	Common::ScopedPtr<XmlNode> vectors(parseText("<?xml version=\"1.0\"?><V col=\"1.0 0.646 0.592 0.529\" col2=\"0.5\" v4=\"1 2 3 4\" v3=\"5 6 7\" v1=\"0.5\" f=\"0.5 -1.25 2e1 3\" bad=\"a b\" dbl=\"1  3 4\" lead=\" 5 6\"/>"));
 	if (!vectors) {
 		check(false, "attrVector4: the test document");
 		return;
@@ -236,6 +236,14 @@ void checkDocument() {
 	check(defaults.x == 7 && defaults.y == 8 && defaults.z == 9 && defaults.w == 10, "attrVector4: the defaults of a missing attribute");
 	const XmlVector2 pair = node.attrVector2("v4", 0, 0);
 	check(pair.x == 1 && pair.y == 2, "attrVector2 is as it was");
+	const XmlVector4 doubled = node.attrVector4("dbl", 9, 9, 9, 9);
+	check(doubled.x == 1 && doubled.y == 0 && doubled.z == 3 && doubled.w == 4, "attrVector4: PP_Split keeps the empty part of a double space (an empty number is 0)");
+	const XmlVector2 doubled2 = node.attrVector2("dbl", 9, 9);
+	check(doubled2.x == 1 && doubled2.y == 0, "attrVector2: the empty part of a double space is the second number");
+	const XmlVector2 lead = node.attrVector2("lead", 9, 9);
+	check(lead.x == 0 && lead.y == 5, "attrVector2: a leading space is an empty first part");
+	const XmlColor doubledColor = node.attrColor("dbl", 9, 9, 9, 9);
+	check(doubledColor.a == 1 && doubledColor.r == 0 && doubledColor.g == 3 && doubledColor.b == 4, "attrColor: the same split (alpha, r, g, b)");
 
 	const XmlColor color = node.attrColor("col", 0, 0, 0, 0);
 	check(color.a == 1.0f && color.r == 0.646f && color.g == 0.592f && color.b == 0.529f, "attrColor: the first number is the alpha");
