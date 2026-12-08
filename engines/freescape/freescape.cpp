@@ -298,6 +298,7 @@ FreescapeEngine::FreescapeEngine(OSystem *syst, const ADGameDescription *gd)
 	_ticks = 0;
 	_ticksFromEnd = 0;
 	_lastTick = -1;
+	_lastMovementConditionsTick = -1;
 	_lastMinute = -1;
 	_frameLimiter = nullptr;
 	_vsyncEnabled = false;
@@ -751,8 +752,10 @@ void FreescapeEngine::drawFrame() {
 	if (_avoidRenderingFrames == 0) { // Avoid rendering inside objects
 		if (_currentArea->hasDrawableObjects())
 			_currentArea->draw(_gfx, _ticks / 10, renderPosition, _cameraFront, _roll, false, fov, aspectRatio, _nearClipPlane, farClipPlane);
-		if (_gameStateControl == kFreescapeGameStatePlaying &&
-		    _currentArea->hasActiveGroups() && _ticks % 50 == 0) {
+		// Once per tick: these conditions can redraw the frame themselves (flashScreen())
+		if (_gameStateControl == kFreescapeGameStatePlaying && _currentArea->hasActiveGroups() &&
+		    _ticks % 50 == 0 && _ticks != _lastMovementConditionsTick) {
+			_lastMovementConditionsTick = _ticks;
 			executeMovementConditions();
 		}
 	} else

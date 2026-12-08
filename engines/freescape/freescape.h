@@ -667,6 +667,7 @@ public:
 	int _ticks;
 	int _ticksFromEnd;
 	int _lastTick;
+	int _lastMovementConditionsTick;
 	int _lastMinute;
 	bool _inWaitLoop;
 
