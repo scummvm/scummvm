@@ -25,6 +25,7 @@
 
 #include "ww/darkhalf/dh_game.h"
 #include "ww/graphics.h"
+#include "ww/gxlarchive.h"
 #include "ww/ww.h"
 
 namespace WW {
@@ -194,9 +195,35 @@ void GameDarkHalf::guess_showDialogMessage(int textId, int seconds) {
 	CursorMan.showMouse(true);
 }
 
-// TODO
-void GameDarkHalf::guess_gameOver_Arrested(int reason) {
-	warning("guess_gameOver_Arrested(%d): not implemented yet", reason);
+// Game over: Thad is arrested. The reason is a text of arrest.txt (1 to 17).
+// The original then frees everything and exits to DOS; ScummVM quits the game.
+void GameDarkHalf::gameOverArrested(int reason) {
+	CursorMan.showMouse(false);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeOut(0, 256, 32);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("meanwhil.xmi");
+
+	GxlArchive *kea00Gxl = new GxlArchive("kea00");
+	_vm->drawImageToScreen(kea00Gxl, "arrest.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 4);
+	_vm->playSound("police.snd", true, 9000);
+
+	beginDialog("arrest.txt");
+	displayDialog(0, false, 0, false, nullptr, 0);
+	displayDialog(reason, true, 0, false, nullptr, 0);
+	_vm->waitMillis(8000);
+	_vm->drawImageToScreen(kea00Gxl, "gameover.pcx", 57, 83, true);
+	delete kea00Gxl;
+	// FXSETGRAIN(1, 1, 1): no visible effect here
+	endDialog();
+	_vm->waitMillis(6000);
+
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	_vm->quitGame();
 }
 
 } // End of namespace DarkHalf
