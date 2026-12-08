@@ -55,6 +55,7 @@
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
@@ -86,6 +87,7 @@ struct XmlCheck {
 	static void checkSc14Settings();
 	static void checkSc27Settings();
 	static void checkChapterSettings();
+	static void checkChapterManager();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2569,6 +2571,51 @@ void XmlCheck::checkChapterSettings() {
 	check(controller._charDelay == 7, "CChapterController::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CChapterManager::Init (148AF8), CChapter::Init (1480BC), CChapter::LoadParam (147878)
+void XmlCheck::checkChapterManager() {
+	const char *path = "data/chapter.xml";
+	ChapterManager game;
+	check(game.init(path) && game._chapters.size() == 12, "CChapterManager::Init: the 12 chapters of the game's chapter.xml");
+	if (game._chapters.size() == 12) {
+		const Chapter &first = *game._chapters[0];
+		const Chapter &last = *game._chapters[11];
+		check(first._id == "CHAPTER_1" && first._number == 1 && first._startTextId == "STR_CHAPTER1_START" && first._finishTextId == "STR_CHAPTER_FINISH"
+			&& first._characters.size() == 13 && first._characters[0] == "ANI_MAN" && first._countShow == 0,
+			"CChapter::Init: id, START, FINISH and the CHARACTER ids of the first chapter");
+		check(last._id == "CHAPTER_FINAL" && last._number == 12 && last.isFinal(), "CChapterManager::Init: the chapters are numbered in the order of the file");
+	}
+
+	TestFiles files;
+	files.set(path, "<CHAPTERS>\n<CHAPTER id=\"A\" m_countShow=\"2\" countShow=\"8\"><START text_id=\"S_A\"/><FINISH text_id=\"F_A\"/>"
+		"<CHARACTERS><CHARACTER id=\"C1\"/><OTHER id=\"X\"/><CHARACTER id=\"C2\"/><CHARACTER/></CHARACTERS><UNKNOWN/></CHAPTER>\n"
+		"<OTHER id=\"Z\"/><CHAPTER/><CHAPTER id=\"B\" countShow=\"9\"><START/></CHAPTER></CHAPTERS>");
+	ChapterManager manager;
+	check(manager.init(path) && manager._chapters.size() == 3, "CChapterManager::Init: only CHAPTER children make chapters");
+	if (manager._chapters.size() == 3) {
+		const Chapter &a = *manager._chapters[0];
+		check(a._id == "A" && a._number == 1 && a._countShow == 2 && a._startTextId == "S_A" && a._finishTextId == "F_A"
+			&& a._characters.size() == 3 && a._characters[0] == "C1" && a._characters[1] == "C2" && a._characters[2].empty(),
+			"CChapter::Init: m_countShow (not countShow), START, FINISH, CHARACTER in order, a missing id is empty");
+		check(manager._chapters[1]->_id.empty() && manager._chapters[1]->_number == 2 && manager._chapters[2]->_id == "B" && manager._chapters[2]->_number == 3
+			&& manager._chapters[2]->_countShow == 0 && manager._chapters[2]->_startTextId.empty(),
+			"CChapter::Init: a chapter without id and one without m_countShow or text_id take the defaults");
+		manager._chapters[0]->_countShow = 1;
+		manager._chapters[2]->_startTextId = "kept";
+		files.set(path, "<CHAPTERS><CHAPTER id=\"A\" countShow=\"5\" m_countShow=\"6\"><START text_id=\"NEW\"/></CHAPTER><CHAPTER id=\"B\"/><CHAPTER id=\"N\" m_countShow=\"4\"/></CHAPTERS>");
+		check(manager.init(path) && manager._chapters.size() == 4, "CChapterManager::Init: a known chapter is not made again, a new one is added");
+		if (manager._chapters.size() == 4) {
+			check(manager._chapters[0]->_countShow == 5 && manager._chapters[0]->_startTextId == "S_A" && manager._chapters[2]->_countShow == 0 && manager._chapters[2]->_startTextId == "kept",
+				"CChapter::LoadParam: a known chapter takes only countShow (default 0)");
+			check(manager._chapters[3]->_id == "N" && manager._chapters[3]->_number == 1 && manager._chapters[3]->_countShow == 4,
+				"CChapterManager::Init: the numbers of the new chapters count from 1 in each call");
+		}
+	}
+
+	files.set(path, withSecondHeader("<CHAPTERS><CHAPTER id=\"A\"/></CHAPTERS>"));
+	ChapterManager broken;
+	check(!broken.init(path) && broken._chapters.empty(), "CChapterManager::Init: a file that does not parse makes no chapter and answers false");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2581,6 +2628,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSc14Settings();
 	XmlCheck::checkSc27Settings();
 	XmlCheck::checkChapterSettings();
+	XmlCheck::checkChapterManager();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();

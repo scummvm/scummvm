@@ -22,7 +22,6 @@
 
 #include "common/archive.h"
 #include "common/debug.h"
-#include "common/formats/xmlparser.h"
 #include "common/serializer.h"
 #include "common/system.h"
 
@@ -37,78 +36,35 @@
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/scene.h"
 #include "ngi/messages.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 
 namespace NGI {
 
-namespace {
-
-// chapter.xml: CHAPTERS / CHAPTER (START, FINISH, CHARACTERS); CHAPTER_CONTROLLER is for the dialog
-class ChapterXmlParser : public Common::XMLParser {
-public:
-	Common::Array<Chapter> _chapters;
-
-private:
-	CUSTOM_XML_PARSER(ChapterXmlParser) {
-		XML_KEY(CHAPTERS)
-			XML_KEY(CHAPTER)
-				XML_PROP(id, true)
-				XML_PROP(countShow, false)
-				XML_KEY(START)
-					XML_PROP(text_id, false)
-				KEY_END()
-				XML_KEY(FINISH)
-					XML_PROP(text_id, false)
-				KEY_END()
-				XML_KEY(CHARACTERS)
-					XML_KEY(CHARACTER)
-						XML_PROP(id, true)
-					KEY_END()
-				KEY_END()
-			KEY_END()
-		KEY_END()
-		// read by the dialog (CChapterController::ReadSettingsXml)
-		XML_KEY(CHAPTER_CONTROLLER)
-			XML_PROP(text_appearance, false)
-			XML_PROP(char_delay, false)
-			XML_PROP(fadein_delay, false)
-			XML_PROP(fadeout_delay, false)
-			XML_PROP(sound_delay, false)
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_CHAPTERS(ParserNode *) { return true; }
-	bool parserCallback_CHAPTER_CONTROLLER(ParserNode *) { return true; }
-
-	bool parserCallback_CHAPTER(ParserNode *node) {
-		Chapter chapter;
-		chapter._id = node->values["id"];
-		// CChapterManager::Init reads "m_countShow" (no data has it), CChapter::LoadParam "countShow"
-		chapter._countShow = atoi(node->values.getValOrDefault("countShow").c_str());
-		_chapters.push_back(chapter);
-		return true;
+// CChapter::Init (1480BC): always answers 1
+void Chapter::init(const XmlNode &node) {
+	_id = node.attrStr("id", "");
+	_countShow = node.attrInt("m_countShow", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		const Common::String &name = node[i].name();
+		if (name == "START") {
+			_startTextId = node[i].attrStr("text_id", "");
+		} else if (name == "FINISH") {
+			_finishTextId = node[i].attrStr("text_id", "");
+		} else if (name == "CHARACTERS") {
+			for (uint j = 0; j < node[i].childCount(); j++) {
+				if (node[i][j].name() == "CHARACTER")
+					_characters.push_back(node[i][j].attrStr("id", ""));
+			}
+		}
 	}
+}
 
-	bool parserCallback_START(ParserNode *node) {
-		_chapters.back()._startTextId = node->values.getValOrDefault("text_id");
-		return true;
-	}
-
-	bool parserCallback_FINISH(ParserNode *node) {
-		_chapters.back()._finishTextId = node->values.getValOrDefault("text_id");
-		return true;
-	}
-
-	bool parserCallback_CHARACTERS(ParserNode *) { return true; }
-
-	bool parserCallback_CHARACTER(ParserNode *node) {
-		_chapters.back()._characters.push_back(node->values["id"]);
-		return true;
-	}
-};
-
-} // End of anonymous namespace
+// CChapter::LoadParam (147878)
+void Chapter::loadParam(const XmlNode &node) {
+	_countShow = node.attrInt("countShow", 0);
+}
 
 // CChapter::EnableChapterCharacters
 void Chapter::enableChapterCharacters() {
@@ -140,23 +96,26 @@ void ChapterManager::clear() {
 	_chapters.clear();
 }
 
-// CChapterManager::Init
+// CChapterManager::Init (148AF8)
 bool ChapterManager::init(const Common::Path &path) {
 	_path = path;
 
-	ChapterXmlParser parser;
-	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
+	if (!document)
 		return false;
 
+	const XmlNode &chapters = document->first();
 	int number = 0;
-	for (const Chapter &loaded : parser._chapters) {
-		Chapter *chapter = findChapter(loaded._id);
+	for (uint i = 0; i < chapters.childCount(); i++) {
+		if (chapters[i].name() != "CHAPTER")
+			continue;
+		Chapter *chapter = findChapter(Common::String(chapters[i].attrStr("id", "")));
 		if (chapter) {
-			chapter->_countShow = loaded._countShow; // CChapter::LoadParam
+			chapter->loadParam(chapters[i]);
 		} else {
-			chapter = new Chapter(loaded);
-			chapter->_countShow = 0;
-			chapter->_number = ++number;
+			chapter = new Chapter;
+			chapter->init(chapters[i]);
+			chapter->_number = ++number; // CChapter::SetNumberChapter
 			_chapters.push_back(chapter);
 		}
 	}

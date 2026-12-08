@@ -34,6 +34,8 @@ class Serializer;
 
 namespace NGI {
 
+class XmlNode;
+
 // A chapter of the 2015 revision (CChapter, data/chapter.xml): dialog texts, catalog characters
 class Chapter {
 public:
@@ -47,6 +49,10 @@ public:
 	// CChapter::GetText: the text id of the dialog that is shown
 	const Common::String &getTextId() const { return _isStart ? _startTextId : _finishTextId; }
 	bool isFinal() const { return _id == "CHAPTER_FINAL"; }
+
+	// CChapter::Init and LoadParam: the CHAPTER node of chapter.xml
+	void init(const XmlNode &node);
+	void loadParam(const XmlNode &node);
 
 	// CChapter::EnableChapterCharacters: ENABLE_CHARACTER for every character in the current scene
 	void enableChapterCharacters();
@@ -77,6 +83,8 @@ public:
 	void syncGame(Common::Serializer &s);
 
 private:
+	friend struct XmlCheck;
+
 	Common::Path _path;
 	Common::Array<Chapter *> _chapters;
 	int _activeChapter = 0;
