@@ -246,6 +246,8 @@ void SceneStream::loadBackground(const Common::Path &videoFile) {
 	}
 #endif
 	_background->setViewTransform(&_viewTransform);
+	// The scene below shows through, e.g. around the symbol guide of Nancy20 scene 6265
+	_background->setKeepsAlpha(true);
 	_background->loadVideo(videoFile, _sceneInfo.frameID, 0, kPanNone, kLargeVideoFormat);
 	_background->registerGraphics();
 }
