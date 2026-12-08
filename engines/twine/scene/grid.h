@@ -224,6 +224,7 @@ public:
 	 */
 	const uint8 *getBlockBufferGround(const IVec3 &pos, int32 &ground);
 	const Exterior &exterior() const { return _exterior; }
+	Exterior &exterior() { return _exterior; }
 
 	/** New grid camera x, y and z coordinates */
 	IVec3 _startCube; // StartXCube, StartYCube, StartZCube

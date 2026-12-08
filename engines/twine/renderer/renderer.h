@@ -80,7 +80,7 @@ private:
 	RendererInterface *_rasterizer = nullptr;
 
 	struct RenderCommand {
-		int16 depth = 0;
+		int32 depth = 0;
 		int16 renderType = 0;
 		/**
 		 * Pointer to the command data
@@ -106,6 +106,8 @@ private:
 		int16 y1 = 0;
 		int16 x2 = 0;
 		int16 y2 = 0;
+		uint16 z1 = 0;
+		uint16 z2 = 0;
 	};
 
 	/**
@@ -119,12 +121,11 @@ private:
 		int16 radius = 0;
 		int16 x = 0;
 		int16 y = 0;
-		int16 z = 0;
 	};
 
 	struct ModelData {
 		I16Vec3 computedPoints[800]; // List_Anim_Point
-		I16Vec3 flattenPoints[800];
+		IVec3 flattenPoints[800];
 		int16 normalTable[1200]{0};
 	};
 
@@ -133,7 +134,7 @@ private:
 
 	// AnimNuage
 	void animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &renderPos, Common::Rect &modelRect);
-	bool renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut);
+	bool renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface &rasterizer);
 	IVec3 longInverseRot(int32 x, int32 y, int32 z);
 	inline IVec3 getCameraAnglePositions(const IVec3 &vec) {
 		return longInverseRot(vec.x, vec.y, vec.z);
@@ -224,7 +225,7 @@ public:
 	void setProjection(int32 x, int32 y, int32 depthOffset, int32 scaleX, int32 scaleY, int32 nearClip = 0);
 	void setIsoProjection(int32 x, int32 y, int32 scale);
 
-	bool affObjetIso(int32 x, int32 y, int32 z, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas = nullptr, const byte *fogClut = nullptr);
+	bool affObjetIso(int32 x, int32 y, int32 z, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas = nullptr, const byte *fogClut = nullptr, RendererInterface *rasterizer = nullptr);
 
 	inline bool renderIsoModel(const IVec3 &pos, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect) {
 		return affObjetIso(pos.x, pos.y, pos.z, angleX, angleY, angleZ, bodyData, modelRect);

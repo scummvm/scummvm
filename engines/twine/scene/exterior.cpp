@@ -24,6 +24,7 @@
 #include "common/ptr.h"
 #include "common/textconsole.h"
 #include "twine/renderer/renderer.h"
+#include "twine/renderer/renderer_software.h"
 #include "twine/renderer/screens.h"
 #include "twine/resources/hqr.h"
 #include "twine/scene/exterior.h"
@@ -53,6 +54,8 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_groundTexture.clear();
 	_objectTexture.clear();
 	_textureCoords.clear();
+	_fogStart = 12000;
+	_farClip = 48000;
 	if (cube == phantomCube) {
 		_ground.resize(triangleCount, water << 12);
 		_heights.resize(vertexCount, 0);
@@ -97,8 +100,12 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	info->skip(4); // Sky height
 	const int32 fogStart = info->readSint32LE();
 	const int32 farClip = info->readSint32LE();
-	_fogStart = fogStart ? fogStart : 12000;
-	_farClip = farClip ? farClip : 48000;
+	if (fogStart > 0) {
+		_fogStart = fogStart;
+	}
+	if (farClip > 0) {
+		_farClip = farClip;
+	}
 	if (numDecors < 0 || numDecors > 200) {
 		warning("Invalid decor count %d for exterior cube %d in %s", numDecors, cube, archive);
 		return false;
@@ -184,11 +191,11 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	const byte fogColor = engine->_screens->_exteriorFogColor;
 	target.fillRect(target.getBounds(), fogColor);
+	_depthBuffer.resize(target.w * target.h);
+	Common::fill(_depthBuffer.begin(), _depthBuffer.end(), _farClip);
 	if (_ground.empty()) {
 		return;
 	}
-	_depthBuffer.resize(target.w * target.h);
-	Common::fill(_depthBuffer.begin(), _depthBuffer.end(), _farClip);
 
 	Common::Array<IVec3> projected;
 	projected.resize(kVertices * kVertices);
@@ -286,6 +293,30 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 	target.addDirtyRect(target.getBounds());
 }
 
+void Exterior::recover(TwinEEngine *engine, const Common::Rect &clip, const IVec3 &pos, int32 height, int32 margin) const {
+	if (_depthBuffer.empty()) {
+		return;
+	}
+	Renderer &renderer = *engine->_renderer;
+	const int32 cameraZ = renderer.getCameraRotation().z;
+	const int32 foot = cameraZ - renderer.longWorldRot(pos.x, pos.y, pos.z).z - margin;
+	const int32 head = cameraZ - renderer.longWorldRot(pos.x, pos.y + height, pos.z).z - margin;
+	const int64 factor = (1ULL << 32) / _farClip;
+	const int64 delta = (foot - head) * factor / (clip.bottom - clip.top + 1);
+	int64 z = head * factor;
+	Graphics::ManagedSurface &front = engine->_frontVideoBuffer;
+	for (int y = clip.top; y <= clip.bottom; ++y, z += delta) {
+		const byte *background = (const byte *)engine->_workVideoBuffer.getBasePtr(0, y);
+		byte *row = (byte *)front.getBasePtr(0, y);
+		for (int x = clip.left; x <= clip.right; ++x) {
+			// Like ZBufBoxOverWrite2, recover the static surface on each scanline.
+			if ((depthAt(x, y, front.w) * factor >> 16) < (z >> 16)) {
+				row[x] = background[x];
+			}
+		}
+	}
+}
+
 const uint32 *Exterior::groundCell(int32 x, int32 z) const {
 	if (_ground.empty() || x < 0 || z < 0 || x >= kCells * kExteriorCellSize || z >= kCells * kExteriorCellSize) {
 		return nullptr;
@@ -350,8 +381,8 @@ void Exterior::drawDecors(TwinEEngine *engine) {
 			visible.push_back(VisibleDecor{&decor, projected.z});
 		}
 	}
-	// shortcut: sort opaque models by depth until the model rasterizers share the terrain depth buffer
 	Common::sort(visible.begin(), visible.end(), [](const VisibleDecor &a, const VisibleDecor &b) { return a.depth > b.depth; });
+	SoftwareRenderer rasterizer(engine->_frontVideoBuffer, _depthBuffer.data());
 	for (const VisibleDecor &item : visible) {
 		const Decor &decor = *item.decor;
 		const BodyData &body = _decorModels[decor.model];
@@ -362,8 +393,13 @@ void Exterior::drawDecors(TwinEEngine *engine) {
 		const byte *clut = engine->_screens->_exteriorFogClut + fog * 16 * 256;
 		Common::Rect bounds;
 		renderer.affObjetIso(decor.pos.x, decor.pos.y, decor.pos.z, 0, decor.beta, 0, body, bounds,
-			_objectTexture.empty() ? nullptr : _objectTexture.data(), clut);
+			_objectTexture.empty() ? nullptr : _objectTexture.data(), clut, &rasterizer);
 	}
+}
+
+bool Exterior::drawDepthActor(TwinEEngine *engine, const IVec3 &pos, int32 beta, const BodyData &body, Common::Rect &bounds) {
+	SoftwareRenderer rasterizer(engine->_frontVideoBuffer, _depthBuffer.data(), false);
+	return engine->_renderer->affObjetIso(pos.x, pos.y, pos.z, 0, beta, 0, body, bounds, nullptr, nullptr, &rasterizer);
 }
 
 bool Exterior::collidesWithDecor(const TwinEEngine *engine, const IVec3 &mins, const IVec3 &maxs) const {
