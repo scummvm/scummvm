@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 
@@ -33,6 +32,7 @@
 #include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -71,48 +71,6 @@ int getCurCommandNum(const MessageQueue *queue) {
 int getInteractionCurCommandNum(const char *name) {
 	return interactionCommandNum(name);
 }
-
-// sc_6_settings.xml (CSc06Controller::ReadSettingsXml)
-class Scene06SettingsParser : public Common::XMLParser {
-public:
-	int _numDrops = 15;
-	int _numDropsToWin = 5;
-	int _momJumpN1 = -3;
-	int _momJumpN2 = 4;
-	float _momJumpDelay = 2.0f;
-
-private:
-	CUSTOM_XML_PARSER(Scene06SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(DROPS)
-				XML_PROP(numDrops, false)
-				XML_PROP(numDropsToWin, false)
-			KEY_END()
-			XML_KEY(MOM)
-				XML_PROP(momJumpN1, false)
-				XML_PROP(momJumpN2, false)
-				XML_PROP(momJumpDelay, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_DROPS(ParserNode *node) {
-		_numDrops = atoi(node->values.getValOrDefault("numDrops", "15").c_str());
-		_numDropsToWin = atoi(node->values.getValOrDefault("numDropsToWin", "5").c_str());
-		return true;
-	}
-
-	bool parserCallback_MOM(ParserNode *node) {
-		_momJumpN1 = atoi(node->values.getValOrDefault("momJumpN1", "-3").c_str());
-		_momJumpN2 = atoi(node->values.getValOrDefault("momJumpN2", "4").c_str());
-		_momJumpDelay = (float)atof(node->values.getValOrDefault("momJumpDelay", "2.0").c_str());
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -748,18 +706,21 @@ void Sc06Controller::onSceneInit() {
 	_jumpBkPercent = _jumpBkQueue->_percent;
 }
 
-// CSc06Controller::ReadSettingsXml (16D17C): data/sc_6_settings.xml, values stay when unreadable
+// CSc06Controller::ReadSettingsXml (16D17C)
 void Sc06Controller::readSettingsXml() {
-	Scene06SettingsParser settings;
-	if (!settings.loadFile("data/sc_6_settings.xml") || !settings.parse()) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_6_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_6_settings.xml");
 		return;
 	}
-	_numDrops = settings._numDrops;
-	_numDropsToWin = settings._numDropsToWin;
-	_momJumpN1 = settings._momJumpN1;
-	_momJumpN2 = settings._momJumpN2;
-	_momJumpDelay = settings._momJumpDelay;
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &drops = settings.child("DROPS");
+	_numDrops = drops.attrInt("numDrops", 15);
+	_numDropsToWin = drops.attrInt("numDropsToWin", 5);
+	const XmlNode &mom = settings.child("MOM");
+	_momJumpN1 = mom.attrInt("momJumpN1", -3);
+	_momJumpN2 = mom.attrInt("momJumpN2", 4);
+	_momJumpDelay = mom.attrFloat("momJumpDelay", 2.0f);
 }
 
 // CSc06Controller::OnShow (16D2B4): camera margins; the rest is scene logic

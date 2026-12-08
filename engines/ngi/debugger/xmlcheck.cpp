@@ -58,6 +58,7 @@
 #include "ngi/fullpipe/mobile/chaptercontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
+#include "ngi/fullpipe/mobile/sc06controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
 #include "ngi/fullpipe/mobile/tremble.h"
@@ -86,6 +87,7 @@ struct XmlCheck {
 	static void checkProjectFile(const Common::String &path);
 	static void checkSplashScreen();
 	static void checkSc04Settings();
+	static void checkSc06Settings();
 	static void checkSc14Settings();
 	static void checkSc27Settings();
 	static void checkChapterSettings();
@@ -2489,6 +2491,36 @@ void XmlCheck::checkSc04Settings() {
 	check(controller._kozawDelayK == 7.0f, "CSc04Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CSc06Controller::ReadSettingsXml (16D17C)
+void XmlCheck::checkSc06Settings() {
+	const char *path = "data/sc_6_settings.xml";
+	Sc06Controller controller(kNoScene);
+	controller.readSettingsXml();
+	check(controller._numDrops == 10 && controller._numDropsToWin == 5 && controller._momJumpN1 == -2 && controller._momJumpN2 == 1 && controller._momJumpDelay == 2.0f,
+		"CSc06Controller::ReadSettingsXml: the values of the game's sc_6_settings.xml");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><DROPS numDrops=\"3\" numDropsToWin=\"2\"/><MOM momJumpN1=\"-7\" momJumpN2=\"9\" momJumpDelay=\"0.5\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._numDrops == 3 && controller._numDropsToWin == 2 && controller._momJumpN1 == -7 && controller._momJumpN2 == 9 && controller._momJumpDelay == 0.5f,
+		"CSc06Controller::ReadSettingsXml: DROPS and MOM, the integers as integers and the delay as a float");
+
+	files.set(path, "<SETTINGS><DROPS numDrops=\"4\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._numDrops == 4 && controller._numDropsToWin == 5 && controller._momJumpN1 == -3 && controller._momJumpN2 == 4 && controller._momJumpDelay == 2.0f,
+		"CSc06Controller::ReadSettingsXml: a missing attribute or node gives the defaults (15, 5, -3, 4, 2.0)");
+
+	files.set(path, "<OTHER/>");
+	controller._numDrops = 1;
+	controller.readSettingsXml();
+	check(controller._numDrops == 15, "CSc06Controller::ReadSettingsXml: a document without SETTINGS gives the defaults");
+
+	files.set(path, withSecondHeader("<SETTINGS><DROPS numDrops=\"8\"/></SETTINGS>"));
+	controller._numDrops = 1;
+	controller.readSettingsXml();
+	check(controller._numDrops == 1, "CSc06Controller::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 // CSc14Controller::ReadSettingsXml (17A29C)
 void XmlCheck::checkSc14Settings() {
 	const char *path = "data/sc_14_settings.xml";
@@ -2685,6 +2717,7 @@ void runXmlCheck(const Common::String &what) {
 	checkWaitScreen();
 	XmlCheck::checkSplashScreen();
 	XmlCheck::checkSc04Settings();
+	XmlCheck::checkSc06Settings();
 	XmlCheck::checkSc14Settings();
 	XmlCheck::checkSc27Settings();
 	XmlCheck::checkChapterSettings();
