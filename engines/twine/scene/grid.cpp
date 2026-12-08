@@ -971,7 +971,10 @@ ShapeType Grid::worldColBrickFull(int32 x, int32 y, int32 z, int32 y2, int32 act
 
 uint8 Grid::worldCodeBrick(int32 x, int32 y, int32 z) {
 	if (_engine->isLBA2()) {
-		if (_engine->_scene->isOutsideScene() || x < 0 || y < 0 || z < 0 ||
+		if (_engine->_scene->isOutsideScene()) {
+			return _exterior.terrainCode(x, y, z);
+		}
+		if (x < 0 || y < 0 || z < 0 ||
 		    x >= SIZE_CUBE_X * SIZE_BRICK_XZ || y >= SIZE_CUBE_Y * SIZE_BRICK_Y || z >= SIZE_CUBE_Z * SIZE_BRICK_XZ) {
 			return 0;
 		}
