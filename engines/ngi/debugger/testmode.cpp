@@ -24,6 +24,7 @@
 #include "common/hash-str.h"
 
 #include "common/config-manager.h"
+#include "common/fs.h"
 #include "common/str-enc.h"
 #include "common/tokenizer.h"
 
@@ -43,6 +44,7 @@
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
@@ -579,6 +581,18 @@ Common::String heroState(const TestInfo &info) {
 }
 
 } // End of anonymous namespace
+
+bool loadSceneXmlFile(Scene &scene, const Common::String &path) {
+	Common::FSNode file(Common::Path(path, '/'));
+	scene._xmlDocument.reset(loadXmlDocument(file.createReadStream(), path));
+	if (!scene._xmlDocument)
+		return false;
+	// the test scene has no controller: the builder of CFPController stands in for it
+	if (!scene._objectBuilder)
+		scene.setObjectBuilder(new FPObjectBuilder(&scene));
+	scene.initFromDocument();
+	return true;
+}
 
 bool testmode_active() {
 	return g_spot || testmode_updatesPerFrame() > 1;

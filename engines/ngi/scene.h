@@ -365,9 +365,6 @@ class Scene : public Background {
 	void sortRenderables(Common::Array<T*> &list, uint startIndex = 0);
 };
 
-/** The test mode (physics): the XML scene file at this path of the file system into the scene */
-bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::String &path);
-
 class SceneTag : public CObject {
  public:
 	Common::String _tag;

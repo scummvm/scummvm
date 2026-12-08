@@ -434,7 +434,7 @@ void checkSceneFile(const Common::String &path) {
 	g_ngi->_renderResources->unloadAll();
 	Scene scene;
 	scene._sceneId = idOf("SC_1");
-	const bool loaded = loadSceneXmlFile(*g_ngi->_gameProject, scene, path);
+	const bool loaded = loadSceneXmlFile(scene, path);
 	check(loaded, "the scene file loads");
 	if (!loaded)
 		return;

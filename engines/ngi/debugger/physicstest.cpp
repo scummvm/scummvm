@@ -438,7 +438,7 @@ void runXml(const Common::String &path) {
 	uint32 sceneId = 0;
 	g_ngi->_gameProject->_objectIds.findId("SC_1", sceneId);
 	scene._sceneId = static_cast<int16>(sceneId);
-	const bool loaded = loadSceneXmlFile(*g_ngi->_gameProject, scene, path);
+	const bool loaded = loadSceneXmlFile(scene, path);
 	check(loaded, "the scene XML file " + path + " loads");
 	check(scene._physListener != nullptr, "the PHYSICS node made the listener");
 	if (!scene._physListener)

@@ -1280,22 +1280,6 @@ static bool docLoad() {
 	return !DebugMan.isDebugChannelEnabled(kDebugSaxLoad);
 }
 
-bool loadSceneXmlFile(const GameProject &project, Scene &scene, const Common::String &path) {
-	Common::FSNode file(Common::Path(path, '/'));
-	if (docLoad()) {
-		scene._xmlDocument.reset(loadXmlDocument(file.createReadStream(), path));
-		if (!scene._xmlDocument)
-			return false;
-		// the test scene has no controller: the builder of CFPController stands in for it
-		if (!scene._objectBuilder)
-			scene.setObjectBuilder(new FPObjectBuilder(&scene));
-		scene.initFromDocument();
-		return true;
-	}
-	XMLSceneParser parser(project, scene);
-	return parser.loadStream(file.createReadStream(), path) && parser.parse();
-}
-
 // CGame::CreateContent (FD88C): ParseFile and CScene::CScene (12137C); the parse is not checked,
 // a scene without a document fails in initScene
 void SceneTag::createScene() {
