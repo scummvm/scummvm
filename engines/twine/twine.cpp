@@ -548,7 +548,7 @@ void TwinEEngine::initConfigurations() {
 	_cfgfile._languageId = getLanguageTypeIndex(lng);
 	ConfMan.registerDefault("audio_language", ListLanguage[_cfgfile._languageId].voice);
 
-	_cfgfile.FlagDisplayText = ConfGetBoolOrDefault("displaytext", true); // TODO: use subtitles
+	_cfgfile.FlagDisplayText = isLBA2() ? ConfGetBoolOrDefault("subtitles", ConfGetBoolOrDefault("displaytext", true)) : ConfGetBoolOrDefault("displaytext", true);
 	const Common::String midiType = ConfGetOrDefault("miditype", "auto");
 	if (midiType == "None") {
 		_cfgfile.MidiType = MIDIFILE_NONE;

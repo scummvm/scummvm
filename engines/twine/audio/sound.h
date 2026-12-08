@@ -46,7 +46,8 @@ enum _Samples {
 	Hit = 86,
 	ItemFound = 97,
 	WalkFloorBegin = 126, // BASE_STEP_SOUND
-	WalkFloorRightBegin = 141
+	WalkFloorRightBegin = 141,
+	Lba2Speech = 0x1234
 };
 }
 
