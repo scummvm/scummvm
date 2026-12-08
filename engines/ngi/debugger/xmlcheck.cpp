@@ -54,6 +54,7 @@
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/chaptercontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
@@ -84,6 +85,7 @@ struct XmlCheck {
 	static void checkSc04Settings();
 	static void checkSc14Settings();
 	static void checkSc27Settings();
+	static void checkChapterSettings();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2537,6 +2539,36 @@ void XmlCheck::checkSc27Settings() {
 	check(controller._numBets == 9, "CSc27Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CChapterController::ReadSettingsXml (148828)
+void XmlCheck::checkChapterSettings() {
+	const char *path = "data/chapter.xml";
+	ChapterController controller(kNoScene);
+	controller.readSettingsXml();
+	check(!controller._textAppearance && controller._charDelay == 120 && controller._fadeIn == 1000 && controller._fadeOut == 1000 && controller._soundDelay == 4300,
+		"CChapterController::ReadSettingsXml: the CHAPTER_CONTROLLER node of the game's chapter.xml (a second root)");
+
+	TestFiles files;
+	files.set(path, "<CHAPTERS/>\n<CHAPTER_CONTROLLER text_appearance=\"true\" char_delay=\"-5\" fadein_delay=\"10\" fadeout_delay=\"20\" sound_delay=\"30\"/>");
+	controller.readSettingsXml();
+	check(controller._textAppearance && controller._charDelay == -5 && controller._fadeIn == 10 && controller._fadeOut == 20 && controller._soundDelay == 30,
+		"CChapterController::ReadSettingsXml: AttrBool and AttrInt as they are (no clamp)");
+
+	files.set(path, "<CHAPTERS/>\n<CHAPTER_CONTROLLER/>");
+	controller.readSettingsXml();
+	check(!controller._textAppearance && controller._charDelay == 123 && controller._fadeIn == 1025 && controller._fadeOut == 1025 && controller._soundDelay == 4500,
+		"CChapterController::ReadSettingsXml: missing attributes give the defaults (false, 123, 1025, 1025, 4500)");
+
+	files.set(path, "<CHAPTERS/>");
+	controller._charDelay = 7;
+	controller.readSettingsXml();
+	check(controller._charDelay == 123, "CChapterController::ReadSettingsXml: a document without CHAPTER_CONTROLLER gives the defaults");
+
+	files.set(path, withSecondHeader("<CHAPTERS/><CHAPTER_CONTROLLER char_delay=\"1\"/>"));
+	controller._charDelay = 7;
+	controller.readSettingsXml();
+	check(controller._charDelay == 7, "CChapterController::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2548,6 +2580,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSc04Settings();
 	XmlCheck::checkSc14Settings();
 	XmlCheck::checkSc27Settings();
+	XmlCheck::checkChapterSettings();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();

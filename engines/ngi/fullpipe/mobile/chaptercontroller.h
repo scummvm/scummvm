@@ -49,6 +49,8 @@ public:
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 
 private:
+	friend struct XmlCheck;
+
 	/** CChapterController::ReadSettingsXml: CHAPTER_CONTROLLER of chapter.xml */
 	void readSettingsXml();
 	/** CChapterController::TrySkip: everything is shown and the fade out starts */
