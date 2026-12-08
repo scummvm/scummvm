@@ -55,6 +55,7 @@
 #include "ngi/fullpipe/mobile/finalflic.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
+#include "ngi/fullpipe/mobile/sc14controller.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
@@ -80,6 +81,7 @@ struct XmlCheck {
 	static void checkProjectFile(const Common::String &path);
 	static void checkSplashScreen();
 	static void checkSc04Settings();
+	static void checkSc14Settings();
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
@@ -2477,6 +2479,32 @@ void XmlCheck::checkSc04Settings() {
 	check(controller._kozawDelayK == 7.0f, "CSc04Controller::ReadSettingsXml: a file that does not parse leaves the values");
 }
 
+// CSc14Controller::ReadSettingsXml (17A29C)
+void XmlCheck::checkSc14Settings() {
+	const char *path = "data/sc_14_settings.xml";
+	Sc14Controller controller(kNoScene);
+	controller._kickMaxDx = 5.0f;
+	controller.readSettingsXml();
+	check(controller._grandmaFrameDelayK == 1.0f && controller._manFrameDelayK == 1.0f && controller._ballSpeedK == 1.0f && controller._kickMaxDx == 180.0f,
+		"CSc14Controller::ReadSettingsXml: the values of the game's sc_14_settings.xml");
+
+	TestFiles files;
+	files.set(path, "<SETTINGS><GRANDMA frameDelayK=\"0.5\"/><MAN frameDelayK=\"1.5\" kickMaxDx=\"99.5\"/><BALL speedK=\"2.25\"/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._grandmaFrameDelayK == 0.5f && controller._manFrameDelayK == 1.5f && controller._kickMaxDx == 99.5f && controller._ballSpeedK == 2.25f,
+		"CSc14Controller::ReadSettingsXml: GRANDMA, MAN and BALL are read as floats");
+
+	files.set(path, "<SETTINGS><MAN/></SETTINGS>");
+	controller.readSettingsXml();
+	check(controller._grandmaFrameDelayK == 1.0f && controller._manFrameDelayK == 1.0f && controller._kickMaxDx == 180.0f && controller._ballSpeedK == 1.0f,
+		"CSc14Controller::ReadSettingsXml: a missing attribute or node gives the defaults (1.0, 1.0, 180.0, 1.0)");
+
+	files.set(path, withSecondHeader("<SETTINGS><MAN kickMaxDx=\"1\"/></SETTINGS>"));
+	controller._kickMaxDx = 7.0f;
+	controller.readSettingsXml();
+	check(controller._kickMaxDx == 7.0f, "CSc14Controller::ReadSettingsXml: a file that does not parse leaves the values");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -2486,6 +2514,7 @@ void runXmlCheck(const Common::String &what) {
 	checkWaitScreen();
 	XmlCheck::checkSplashScreen();
 	XmlCheck::checkSc04Settings();
+	XmlCheck::checkSc14Settings();
 	checkXmlWriter();
 	checkSaveFiles();
 	checkGObject();

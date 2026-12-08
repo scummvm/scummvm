@@ -77,6 +77,8 @@ public:
 	void countBallFlight(uint32 elapsed);
 
 private:
+	friend struct XmlCheck;
+
 	/** CSc14Controller::ReadSettingsXml: data/sc_14_settings.xml (delays, kick range, ball speed) */
 	void readSettingsXml();
 

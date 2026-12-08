@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 
@@ -33,6 +32,7 @@
 #include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
@@ -61,49 +61,6 @@ bool runInteraction(Scene *scene, int objectId) {
 bool isInteractionQueueRunning(const char *name) {
 	return interactionCommandNum(name) != -1;
 }
-
-// sc_14_settings.xml (CSc14Controller::ReadSettingsXml)
-class Scene14SettingsParser : public Common::XMLParser {
-public:
-	float _grandmaFrameDelayK = 1.0f;
-	float _manFrameDelayK = 1.0f;
-	float _kickMaxDx = 180.0f;
-	float _ballSpeedK = 1.0f;
-
-private:
-	CUSTOM_XML_PARSER(Scene14SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(GRANDMA)
-				XML_PROP(frameDelayK, false)
-			KEY_END()
-			XML_KEY(MAN)
-				XML_PROP(frameDelayK, false)
-				XML_PROP(kickMaxDx, false)
-			KEY_END()
-			XML_KEY(BALL)
-				XML_PROP(speedK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) { return true; }
-
-	bool parserCallback_GRANDMA(ParserNode *node) {
-		_grandmaFrameDelayK = (float)atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_MAN(ParserNode *node) {
-		_manFrameDelayK = (float)atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		_kickMaxDx = (float)atof(node->values.getValOrDefault("kickMaxDx", "180.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_BALL(ParserNode *node) {
-		_ballSpeedK = (float)atof(node->values.getValOrDefault("speedK", "1.0").c_str());
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -627,15 +584,17 @@ void Sc14Controller::skipArcade() {
 
 // CSc14Controller::ReadSettingsXml (17A29C)
 void Sc14Controller::readSettingsXml() {
-	Scene14SettingsParser settings;
-	if (settings.loadFile("data/sc_14_settings.xml") && settings.parse()) {
-		_grandmaFrameDelayK = settings._grandmaFrameDelayK;
-		_manFrameDelayK = settings._manFrameDelayK;
-		_kickMaxDx = settings._kickMaxDx;
-		_ballSpeedK = settings._ballSpeedK;
-	} else {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_14_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_14_settings.xml");
+		return;
 	}
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &man = settings.child("MAN");
+	_grandmaFrameDelayK = settings.child("GRANDMA").attrFloat("frameDelayK", 1.0f);
+	_manFrameDelayK = man.attrFloat("frameDelayK", 1.0f);
+	_kickMaxDx = man.attrFloat("kickMaxDx", 180.0f);
+	_ballSpeedK = settings.child("BALL").attrFloat("speedK", 1.0f);
 }
 
 // CSc14Controller::OnShow (17A3D8): grandma and balls, lift or arcade; beyond the base it is scene
