@@ -402,6 +402,8 @@ void EclipseEngine::drawDOSUI(Graphics::Surface *surface) {
 void EclipseEngine::playSoundFx(int index, bool sync, Sound::Type type) {
 	if (_soundFx)
 		_soundFx->playSound(index, type);
+	else if (index == 0) // The DOS fall effect: the other releases play their landing sound
+		playSound(_soundIndexEndFalling, sync, type);
 	else
 		playSound(index, sync, type);
 }
