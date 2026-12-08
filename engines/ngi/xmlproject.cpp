@@ -1340,34 +1340,18 @@ void SceneTag::initScene(const GameProject &project) {
 	debug(1, "LOADTIME %s %u ms (%s)", _tag.c_str(), g_system->getMillis(true) - start, documents ? "docload" : "sax");
 }
 
-// CGame::CreateContent "create_waitscreen": scene id 1, its controller is kept in +120
-static bool createWaitScreen(GameProject &project) {
-	Common::ScopedPtr<WaitScreen> scene(new WaitScreen());
-	scene->_sceneId = SC_LDR;
-	XMLSceneParser parser(project, *scene);
-	if (!parser.loadFile("data/res/sc_waitscreen.xml") || !parser.parse())
-		return false;
-	scene->init();
-	project._sceneTagList->emplace_back();
-	SceneTag &tag = project._sceneTagList->back();
-	tag._sceneId = 1;
-	g_ngi->_waitScreen = scene.release();
-	tag._scene = g_ngi->_waitScreen;
-	tag._initialized = true;
-	new WaitScreenController(1);
-	return true;
+// CGame::CreateContent (FD88C), create_waitscreen: CWaitScreen::CWaitScreen (128510); no file, none
+static void createWaitScreen() {
+	XmlNode *document = loadXmlDocument(Common::Path("data/res/sc_waitscreen.xml"));
+	if (document)
+		g_ngi->_waitScreen.reset(new WaitScreen(document));
 }
 
-// CGame::CreateContent: the inventory is the scene 0, read from inventory.xml for create_inv
-static bool createInventory(GameProject &project) {
-	Common::ScopedPtr<Inventory> inventory(new Inventory());
-	XMLSceneParser parser(project, *inventory, inventory.get());
-	if (!parser.loadFile("data/res/inventory.xml") || !parser.parse())
-		return false;
-	g_ngi->_inventory = inventory.release(); // the pictures of the buttons without a scene are in it
-	g_ngi->_inventory->init();
-	createSceneController(0); // CInventoryController: CGame::FindScene(0) is the inventory
-	return true;
+// CGame::CreateContent (FD88C), create_inv: CInventory::CInventory (108CC8); no file, none
+static void createInventory() {
+	XmlNode *document = loadXmlDocument(Common::Path("data/res/inventory.xml"));
+	if (document)
+		g_ngi->_inventory = new Inventory(document);
 }
 
 // CUtils::SetManSpeed (14FD94): the hero is the ANI_MAN of SC_COMMON
@@ -1429,8 +1413,8 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, int &widt
 	return Common::kNoError;
 }
 
-// CGame::CreateContent (FD88C): the debug font, obj.h, the children of PROJECT; the scenes
-// load on demand, the inventory and the wait screen come with createControllers
+// CGame::CreateContent (FD88C): the debug font, obj.h, the children of PROJECT with the scene
+// shells, the inventory and the wait screen
 Common::Error GameLoader::createContent() {
 	GameProject &project = *_gameProject;
 	const XmlNode &node = project._document->child("PROJECT");
@@ -1444,6 +1428,13 @@ Common::Error GameLoader::createContent() {
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe object IDs");
 	g_ngi->incrementLoadingPercent(1);
 	project.createContent(node);
+	if (g_ngi->_gameVersion >= 201509) {
+		// after start and entrance; their controllers and Init come later
+		if (project._createInventory)
+			createInventory();
+		if (project._createWaitScreen)
+			createWaitScreen();
+	}
 	return Common::kNoError;
 }
 
@@ -1499,8 +1490,8 @@ void GameProject::createContent(const XmlNode &project) {
 	}
 }
 
-// CSplashScreenController::CreateControllers (1A6B8C): the controllers in its order, -1 is a unit;
-// the ones of the inventory and the wait screen (around the 16th unit) come with their scenes (O2b)
+// CSplashScreenController::CreateControllers (1A6B8C): the controllers in its order, -1 is a unit,
+// 0 and 1 are the inventory and the wait screen
 static void createSceneControllers(SplashScreenController *splash) {
 	static const int order[] = {
 		-1, SC_DBGMENU, SC_COMMON, SC_CATALOG,
@@ -1516,9 +1507,9 @@ static void createSceneControllers(SplashScreenController *splash) {
 		-1, SC_35, SC_36, SC_37, SC_38,
 		-1, SC_FINAL1, SC_FINAL2, SC_FINAL3, SC_FINAL4,
 		-1, SC_INTRO1, SC_INTRO2, SC_MAINMENU, SC_SAVELOAD,
-		-1, SC_YESNO, SC_MAP, SC_TEST, SC_TITLES,
+		-1, SC_YESNO, SC_MAP, SC_TEST, SC_TITLES, 0,
 		-1,
-		SC_HELP, SC_NOTEBOOK, SC_TUTORIAL, SC_CHAPTER,
+		1, SC_HELP, SC_NOTEBOOK, SC_TUTORIAL, SC_CHAPTER,
 		-1, SC_LIFT, SC_REVIEW, SC_UPSELL, SC_CONFIRMATION, SC_OPTIONS, SC_FB_FRIENDS, SC_INFO
 	};
 	for (int sceneId : order) {
@@ -1533,7 +1524,7 @@ static void createSceneControllers(SplashScreenController *splash) {
 		splash->incPercent(5);
 }
 
-// CGame::OnShow (FCE28); the inventory and the wait screen are made here until O2b
+// CGame::OnShow (FCE28)
 Common::Error GameLoader::onShow() {
 	GameProject &project = *_gameProject;
 	for (SceneTag &tag : *project._sceneTagList) {
@@ -1543,11 +1534,11 @@ Common::Error GameLoader::onShow() {
 	}
 	g_ngi->_inputController->initPointers(); // CCursorController::Init (F556C)
 	g_ngi->incrementLoadingPercent(1);
-	if (project._createInventory && !createInventory(project))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
+	if (g_ngi->_inventory)
+		g_ngi->_inventory->init(); // CInventory::Init (10B408)
 	g_ngi->incrementLoadingPercent(1);
-	if (project._createWaitScreen && !createWaitScreen(project))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the wait screen");
+	if (g_ngi->_waitScreen)
+		g_ngi->_waitScreen->init(); // CWaitScreen::Init (128622)
 	g_ngi->incrementLoadingPercent(1);
 	_interactionController->init(); // the list is empty here, only the quest files are read
 	g_ngi->incrementLoadingPercent(1);
@@ -1591,8 +1582,14 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	}
 
 	if (!xml2015) {
-		if (project._createInventory && !createInventory(project))
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
+		// before 201509 the inventory is made, initialised and given its controller here
+		if (project._createInventory) {
+			createInventory();
+			if (!g_ngi->_inventory)
+				return Common::Error(Common::kNoGameDataFoundError, "Could not read the inventory");
+			g_ngi->_inventory->init();
+			createSceneController(0);
+		}
 		_gameVar->addSubVarAsInt("CHAPTERS", 0);
 		return Common::kNoError;
 	}

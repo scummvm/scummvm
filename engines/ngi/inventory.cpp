@@ -955,9 +955,8 @@ void playInventorySound(int id) {
 
 } // End of anonymous namespace
 
-// CInventory::CInventory
-Inventory::Inventory() {
-	_sceneId = 0;
+// CInventory::CInventory (108CC8): the scene 0
+Inventory::Inventory(XmlNode *document) : Scene(0, document) {
 }
 
 // CInventory::~CInventory: the items are deleted
@@ -1002,6 +1001,7 @@ InventoryItem *Inventory::getItemByName(const Common::String &id) const {
 
 // CInventory::Init (10B408)
 void Inventory::init() {
+	initFromDocument(); // CScene::Init
 	const XmlNode &root = _xmlDocument->first();
 	_areaX = root.attrFloat("x", 0.0f);
 	_areaY = root.attrFloat("y", 0.0f);

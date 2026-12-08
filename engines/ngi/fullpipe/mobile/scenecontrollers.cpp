@@ -77,6 +77,7 @@
 #include "ngi/fullpipe/mobile/mapwindowcontroller.h"
 #include "ngi/fullpipe/mobile/tutorialcontroller.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/inventory.h"
 
 namespace NGI {
@@ -252,6 +253,9 @@ void createSceneController(int sceneId) {
 		break;
 	case 0: // the inventory scene (CGame +116)
 		new InventoryController(sceneId);
+		break;
+	case 1: // the wait screen (CGame +120)
+		new WaitScreenController(sceneId);
 		break;
 	default:
 		new FPController(sceneId);

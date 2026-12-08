@@ -43,6 +43,7 @@
 #include "ngi/zcontroller.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {
@@ -466,10 +467,8 @@ void LoadDump::dumpProject(const GameProject &project) {
 	line(Common::String::format("WINDOW screen %d,%d fullscreen %d trueFullscreen %d adjust %d koef %s,%s title %s", project._screenWidth, project._screenHeight, project._fullscreen,
 		project._trueFullscreen, project._adjust, fl(project._minKoef).c_str(), fl(project._maxKoef).c_str(), quoted(project._title).c_str()));
 	line(Common::String::format("START entrance %d", project._startEntranceId));
-	for (const SceneTag &tag : *project._sceneTagList) {
-		if (!tag._tag.empty())
-			line(Common::String::format("SCENE id %s file %s", idName(tag._sceneId).c_str(), quoted(tag._tag).c_str()));
-	}
+	for (const SceneTag &tag : *project._sceneTagList)
+		line(Common::String::format("SCENE id %s file %s", idName(tag._sceneId).c_str(), quoted(tag._tag).c_str()));
 	if (g_ngi->_inputController) {
 		const Common::Array<CursorController::Pointer> &pointers = g_ngi->_inputController->_pointers;
 		for (uint i = 0; i < pointers.size(); i++) {
@@ -527,8 +526,13 @@ void runLoadDump(const Common::String &dirArg, bool clean) {
 		}
 		dump.line("dumpload 1");
 		dump.dumpScene(*tag._scene, tag._tag);
-		const Common::String name = tag._tag.empty() ? Common::String("waitscreen.txt") : Common::String::format("scene_%d.txt", tag._sceneId);
-		if (dump.write(dir, name))
+		if (dump.write(dir, Common::String::format("scene_%d.txt", tag._sceneId)))
+			written++;
+	}
+	if (g_ngi->_waitScreen) {
+		dump.line("dumpload 1");
+		dump.dumpScene(*g_ngi->_waitScreen, "");
+		if (dump.write(dir, "waitscreen.txt"))
 			written++;
 	}
 	if (g_ngi->_inventory) {

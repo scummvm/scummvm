@@ -398,11 +398,11 @@ void checkMoviePlayer() {
 
 // CWaitScreen::Update (128448), Render (128568), CGame::CallWaitScreen (FC1F0)
 void checkWaitScreen() {
-	WaitScreen *screen = g_ngi->_waitScreen;
+	WaitScreen *screen = g_ngi->_waitScreen.get();
 	check(screen != nullptr && screen->_controller != nullptr && g_ngi->findScene(1) == screen, "WaitScreen: the game made the scene 1 with its controller");
 	if (!screen || !screen->_controller || !g_ngi->_preloadManager)
 		return;
-	WaitScreen bare;
+	WaitScreen bare(nullptr);
 	check(!bare.update(500), "WaitScreen: update without a controller does nothing and answers false");
 
 	// the same steps as DoSetScene: load, show, the percent comes in, unload

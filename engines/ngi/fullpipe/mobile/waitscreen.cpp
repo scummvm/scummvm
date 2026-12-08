@@ -48,9 +48,13 @@ void WaitScreenController::onUpdate(uint32 percent) {
 		_bar->setCurFrame(_lastFrame * (int)percent / 1000, false, false);
 }
 
+// CWaitScreen::CWaitScreen (128510): the scene 1
+WaitScreen::WaitScreen(XmlNode *document) : Scene(1, document) {
+}
+
 // CWaitScreen::Init (128622)
 void WaitScreen::init() {
-	repopulateRenderables(); // CScene::Init
+	initFromDocument(); // CScene::Init
 }
 
 // CWaitScreen::Update (128448)
@@ -81,7 +85,7 @@ void WaitScreen::render(bool clear) {
 
 // CGame::CallWaitScreen (FC1F0)
 void callWaitScreen(uint percent) {
-	WaitScreen *scene = g_ngi->_waitScreen;
+	WaitScreen *scene = g_ngi->_waitScreen.get();
 	if (!scene)
 		return;
 	scene->update(percent);

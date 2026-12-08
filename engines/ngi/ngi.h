@@ -438,8 +438,8 @@ public:
 	Inventory2 *_inventory2;
 	/** CGame +116: the Android inventory (scene 0 made by inventory.xml), 0 if create_inv is off */
 	Inventory *_inventory = nullptr;
-	/** CGame +120: the scene of the wait screen (SC_LDR), owned by the scene list under the id 1 */
-	WaitScreen *_waitScreen = nullptr;
+	/** CGame +120: the wait screen (sc_waitscreen.xml, scene 1), made by CreateContent; owned */
+	Common::ScopedPtr<WaitScreen> _waitScreen;
 	bool _gameRunning = false; // CGame +100 (set by Run FC19E, cleared by Destroy FD124)
 	bool _renderLock = false; // CGame +101 (CGame::Update FE5C4 and the wait and splash renders)
 	/** CGame +124: the splash scene (CGame::CreateSplashScreen) while the game starts, 0 afterwards */

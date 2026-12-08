@@ -62,7 +62,7 @@ Scene *NGIEngine::findScene(int sceneId) {
 	if (sceneId == 0 && _inventory)
 		return _inventory;
 	if (sceneId == 1 && _waitScreen)
-		return _waitScreen;
+		return _waitScreen.get();
 	// the splash scene is the scene 2 of the original's scene map, but the project does not list it
 	if (sceneId == SC_SPLASH && _splashScreen)
 		return _splashScreen.get();
