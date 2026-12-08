@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-08 00:15+0000\n"
-"PO-Revision-Date: 2026-12-01 12:39+0000\n"
+"PO-Revision-Date: 2026-12-08 13:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -8160,13 +8160,15 @@ msgstr "Quitter le jeu"
 
 #: engines/bolt/bolt.cpp:106
 msgid "This game needs a 32-bit graphics mode."
-msgstr ""
+msgstr "Ce jeu nécessite un mode graphique 32-bits."
 
 #: engines/bolt/carnival/cdi_boot.cpp:68
 msgid ""
 "A file of the game could not be read. Check that the game files are complete "
 "and not damaged."
 msgstr ""
+"Un fichier du jeu n'a pas pu être lu. Vérifiez que les fichiers du jeu sont "
+"complets et non-endommagés."
 
 #: engines/bolt/metaengine.cpp:37
 msgid "Extended game resolution"
@@ -8181,16 +8183,16 @@ msgstr ""
 "supérieure. C'est ainsi que les versions Mac et CDi sont censées fonctionner."
 
 #: engines/bolt/metaengine.cpp:48
-#, fuzzy
-#| msgid "Look mode"
 msgid "PAL mode"
-msgstr "Mode Regarder"
+msgstr "Mode PAL"
 
 #: engines/bolt/metaengine.cpp:49
 msgid ""
 "This option makes the game run at 50 Hz, like on a PAL CD-i player. "
 "Otherwise it runs at 60 Hz, like on an NTSC player."
 msgstr ""
+"Cette option fait tourner le jeu à 50 Hz, comme sur un lecteur CD-i PAL. "
+"Sinon il tourne à 60 Hz, comme sur un lecteur NTSC."
 
 #: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
 #, fuzzy, c-format
