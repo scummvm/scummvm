@@ -1936,8 +1936,10 @@ void Scene::initFromDocument() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 	const XmlNode &node = _xmlDocument->first();
 
-	// CGameObject::Init: id, flags and locale of a scene are not kept (D143)
+	// CGameObject::Init (EF26C): the id of the node is the scene's id (the wait screen is made with 1)
+	// flags and locale are not kept (D143)
 	GObject::init(node);
+	_sceneId = static_cast<int16>(ids.find(node.attrStr("id", "")));
 	_sceneName = node.attrStr("title", "empty");
 	if (node.checkAttr("entrance"))
 		_currentEntranceId = ids.find(node.attrStr("entrance", ""));
