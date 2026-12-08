@@ -390,10 +390,10 @@ private:
 	void r23_shootDog();
 	void r23_shootStrongbox();
 	void r14_talkToOldLady();
-	void guess_r23_openCloset();
-	void guess_r23_useTearGasOnDog();
-	void guess_r23_usePillowWithPistol();
-	void guess_r23_useFlashlightOnCloset();
+	void r23_openCloset();
+	void r23_useTearGasOnDog();
+	void r23_usePillowWithPistol();
+	void r23_useFlashlightOnCloset();
 	void r15_r27_handleVerb();
 	void r27_openCloseDrawer(bool open);
 	void r27_usePhone();
