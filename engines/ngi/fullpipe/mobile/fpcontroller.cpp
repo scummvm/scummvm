@@ -78,8 +78,9 @@ static int findId(const Common::String &name) {
 	return id;
 }
 
+// CCommand::GetParamFloat (10CA86): strtod stored as a float
 static float floatArg(const Command *cmd, const char *name, float defaultValue) {
-	return cmd->_args.contains(name) ? strtof(cmd->_args[name].c_str(), nullptr) : defaultValue;
+	return cmd->getParamFloat(name, defaultValue);
 }
 
 static bool boolArg(const Command *cmd, const char *name) {
@@ -184,7 +185,7 @@ namespace {
 
 // CFPController::ExecCmdScroll helper
 float floatParam(const Command *cmd, const char *name, float defaultValue) {
-	return cmd->_args.contains(name) ? strtof(cmd->_args[name].c_str(), nullptr) : defaultValue;
+	return cmd->getParamFloat(name, defaultValue);
 }
 
 bool boolParam(const Command *cmd, const char *name) {

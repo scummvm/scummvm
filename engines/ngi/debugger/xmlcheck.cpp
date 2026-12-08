@@ -216,7 +216,7 @@ void checkDocument() {
 	check(Common::String(root.child("TWO").first().attrName(0)).empty() && Common::String(root.child("TWO").first().attrValue(3)).empty(), "attrName/attrValue without attributes: empty");
 	check(Common::String(root.child("NOPE").attrName(0)).empty(), "attrName of a node that was not found: empty");
 
-	Common::ScopedPtr<XmlNode> vectors(parseText("<?xml version=\"1.0\"?><V col=\"1.0 0.646 0.592 0.529\" col2=\"0.5\" v4=\"1 2 3 4\" v3=\"5 6 7\" v1=\"0.5\" f=\"0.5 -1.25 2e1 3\" bad=\"a b\" dbl=\"1  3 4\" lead=\" 5 6\"/>"));
+	Common::ScopedPtr<XmlNode> vectors(parseText("<?xml version=\"1.0\"?><V col=\"1.0 0.646 0.592 0.529\" col2=\"0.5\" v4=\"1 2 3 4\" v3=\"5 6 7\" v1=\"0.5\" f=\"0.5 -1.25 2e1 3\" bad=\"a b\" dbl=\"1  3 4\" lead=\" 5 6\" dr=\"1.0000000596046447753906251\" drn=\"-1.0000000596046447753906251\" drv=\"1.0000000596046447753906251 1.0000000596046447753906251\"/>"));
 	if (!vectors) {
 		check(false, "attrVector4: the test document");
 		return;
@@ -251,6 +251,14 @@ void checkDocument() {
 	check(partial.a == 0.5f && partial.r == 0 && partial.g == 0 && partial.b == 0, "attrColor: a missing number is 0");
 	const XmlColor colorDefaults = node.attrColor("missing", 0.1f, 0.2f, 0.3f, 0.4f);
 	check(colorDefaults.r == 0.1f && colorDefaults.g == 0.2f && colorDefaults.b == 0.3f && colorDefaults.a == 0.4f, "attrColor: the defaults of a missing attribute");
+
+	// a hair above the middle of 1.0f and the next float: strtof gives 3F800001, the original 1.0f
+	check(node.attrFloat("dr", 0) == 1.0f && node.attrFloat("drn", 0) == -1.0f, "attrFloat: strtod stored as a float (a double-rounding decimal is 1.0f, not 1.0000001f)");
+	const XmlVector2 doubleRounded = node.attrVector2("drv", 0, 0);
+	check(doubleRounded.x == 1.0f && doubleRounded.y == 1.0f, "attrVector2: the same decimals");
+	Command rounded;
+	rounded._args["dr"] = "1.0000000596046447753906251";
+	check(rounded.getParamFloat("dr", 0) == 1.0f, "Command::getParamFloat: strtod stored as a float (CCommand::GetParamFloat 10CA86)");
 
 	check(loadXmlDocument(static_cast<Common::SeekableReadStream *>(nullptr), "none") == nullptr, "loadXmlDocument(null stream) fails");
 }

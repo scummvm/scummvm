@@ -125,9 +125,10 @@ bool XmlNode::attrBool(const char *name, bool defaultValue) const {
 	return c == '1' || c == 't' || c == 'T' || c == 'y' || c == 'Y';
 }
 
+// CXmlNode::AttrFloat (128CC0): sub_128666 is strtod, the double is stored as a float
 float XmlNode::attrFloat(const char *name, float defaultValue) const {
 	const Common::String *value = findAttr(name);
-	return value ? strtof(value->c_str(), nullptr) : defaultValue;
+	return value ? static_cast<float>(strtod(value->c_str(), nullptr)) : defaultValue;
 }
 
 XmlVector2 XmlNode::attrVector2(const char *name, float defaultX, float defaultY) const {

@@ -154,10 +154,11 @@ bool Command::load(MfcArchive &file) {
 	return true;
 }
 
+// CCommand::GetParamFloat (10CA86): strtod stored as a float
 float Command::getParamFloat(const char *name, float defaultValue) const {
 	if (!_args.contains(name))
 		return defaultValue;
-	return (float)atof(_args.getVal(name).c_str());
+	return static_cast<float>(strtod(_args.getVal(name).c_str(), nullptr));
 }
 
 void Command::setParamFloat(const char *name, float value) {
