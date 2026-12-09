@@ -448,19 +448,38 @@ void BehaviorSound::stop() {
 	g_ngi->_soundManager.stop(_soundId);
 }
 
-bool BehaviorSound::update(uint32 elapsed) {
-	Sound *sound = g_ngi->findSound(_soundId);
-	if (!sound)
-		return false;
-	if (sound->isPlaying())
-		return true;
-	_elapsed += elapsed;
-	// The original roll is inclusive, so zero still matches one roll out of 100.
+// CBehaviorSound::IsBehavered (F406A): the sound plays in the scene, 0 is the current one
+bool BehaviorSound::isBehavered(int sceneId) const {
+	if (!sceneId)
+		sceneId = g_ngi->getCurrentScene()->_sceneId;
+	return g_ngi->_soundManager.isPlayed(_soundId, sceneId);
+}
+
+// CBehaviorSound::TryPlaySound (F40B4)
+bool BehaviorSound::tryPlaySound(int sceneId) {
+	// the roll is inclusive, so zero still matches one roll out of 100
 	if (!_enabled || _elapsed < _delay || g_ngi->_rnd.getRandomNumber(99) > _percent)
 		return false;
+	debugC(1, kDebugBehavior, "CBehaviorSound::TryPlaySound(), %d, scene %d", _soundId, sceneId);
+	// the original resumes a paused sound first (CSoundManager::IsPaused, CRender +93)
+	static bool warned = false;
+	if (!warned)
+		warning("STUB/untested: CBehaviorSound::TryPlaySound does not resume a paused sound (CSoundManager::IsPaused)");
+	warned = true;
+	if (!g_ngi->_soundManager.isPlayed(_soundId, sceneId))
+		g_ngi->_soundManager.playInScene(sceneId, _soundId, _loop, -1.0f, -1.0f, 0);
 	_elapsed = 0;
-	sound->play(_loop);
-	return sound->isPlaying();
+	return _enabled;
+}
+
+// CBehaviorSound::Update (F41D8)
+bool BehaviorSound::update(uint32 elapsed, int sceneId) {
+	if (!sceneId)
+		sceneId = g_ngi->getCurrentScene()->_sceneId;
+	if (g_ngi->_soundManager.isPlayed(_soundId, sceneId))
+		return true;
+	_elapsed += elapsed;
+	return tryPlaySound(sceneId);
 }
 
 void BehaviorController::updateSounds(uint32 elapsed) {

@@ -141,7 +141,12 @@ struct BehaviorSound {
 	void setXmlData(const XmlNode &node);
 	/** CBehaviorSound::Stop (F4010) */
 	void stop();
-	bool update(uint32 elapsed);
+	/** CBehaviorSound::IsBehavered (F406A) */
+	bool isBehavered(int sceneId) const;
+	/** CBehaviorSound::TryPlaySound (F40B4) */
+	bool tryPlaySound(int sceneId);
+	/** CBehaviorSound::Update (F41D8): the scene 0 is the current one */
+	bool update(uint32 elapsed, int sceneId = 0);
 };
 
 class BehaviorController : public CObject {
