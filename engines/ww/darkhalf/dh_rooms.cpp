@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/system.h"
 #include "graphics/cursorman.h"
 
 #include "ww/darkhalf/dh_game.h"
@@ -710,12 +711,9 @@ void GameDarkHalf::walkEnd(int direction) {
 // The cemetery (room 6) and the shed (room 7) form a panorama: room 7 starts at x = 237.
 // The original panorama is 556 pixels wide, one column short (237 + 320 = 557): its last frame shows one column read
 // past the end of each line. Here it's 557 pixels wide.
-// The original creates the panorama virtual just after destroying _workVirtual, and doesn't load the current room in it:
-// it probably relies on getting the same memory, which still holds the current room. Here the current room is
-// copied explicitly from the work surface.
+// The original copies the current screen (GXDISPLAYVIRTUAL) into the panorama virtual, Thad included.
 void GameDarkHalf::r6_scrollToRoom7() {
 	WWSurface *panorama = new WWSurface(557, 132);
-	panorama->drawSurface(_workSurface, 0, 0);
 
 	CursorMan.showMouse(false);
 	GxlArchive *kra07Gxl = new GxlArchive("kra07");
@@ -727,6 +725,9 @@ void GameDarkHalf::r6_scrollToRoom7() {
 		_vm->drawImageToSurface(kra07Gxl, "dkneel0.pcx", panorama, 405, 95);
 	}
 	delete kra07Gxl;
+	// The current screen is copied last, over the part shared by the two rooms, so Thad stays visible while it scrolls
+	_vm->_screen->saveScreenshot();
+	panorama->copyRectToSurface(*_vm->_screen->_screenCopy, 0, 0, Common::Rect(0, 0, 320, 132));
 
 	scrollPanorama(panorama, 0, 237);
 	delete panorama;
@@ -738,12 +739,14 @@ void GameDarkHalf::r6_scrollToRoom7() {
 void GameDarkHalf::r7_scrollToRoom6() {
 	// TODO: freeAnimationVirtuals(2), when the animation of the digger is implemented
 	WWSurface *panorama = new WWSurface(557, 132);
-	panorama->drawSurface(_workSurface, 237, 0);
 
 	CursorMan.showMouse(false);
 	GxlArchive *kra06Gxl = new GxlArchive("kra06");
 	_vm->drawImageToSurface(kra06Gxl, "backg.pcx", panorama, 0, 0);
 	delete kra06Gxl;
+	// The current screen is copied last, over the part shared by the two rooms, so Thad stays visible while it scrolls
+	_vm->_screen->saveScreenshot();
+	panorama->copyRectToSurface(*_vm->_screen->_screenCopy, 237, 0, Common::Rect(0, 0, 320, 132));
 
 	scrollPanorama(panorama, 237, 0);
 	delete panorama;
@@ -756,7 +759,6 @@ void GameDarkHalf::r7_scrollToRoom6() {
 // As for the cemetery, the original panorama is one column short (466 pixels instead of 467).
 void GameDarkHalf::r10_r17_scrollToRoom11_18() {
 	WWSurface *panorama = new WWSurface(467, 132);
-	panorama->drawSurface(_workSurface, 0, 0);
 
 	CursorMan.showMouse(false);
 	GxlArchive *rightGxl = new GxlArchive((_gameFlags0 & 0x20) ? "kra11" : "kra18");
@@ -765,6 +767,9 @@ void GameDarkHalf::r10_r17_scrollToRoom11_18() {
 	if (_chapter == 1)
 		_vm->drawImageToSurfaceIntern(rightGxl, "truck.pcx", panorama, 401, 73, true);
 	delete rightGxl;
+	// The current screen is copied last, over the part shared by the two rooms, so Thad stays visible while it scrolls
+	_vm->_screen->saveScreenshot();
+	panorama->copyRectToSurface(*_vm->_screen->_screenCopy, 0, 0, Common::Rect(0, 0, 320, 132));
 
 	scrollPanorama(panorama, 0, 147);
 	delete panorama;
@@ -775,12 +780,14 @@ void GameDarkHalf::r10_r17_scrollToRoom11_18() {
 
 void GameDarkHalf::r11_r18_scrollToRoom10_17() {
 	WWSurface *panorama = new WWSurface(467, 132);
-	panorama->drawSurface(_workSurface, 147, 0);
 
 	CursorMan.showMouse(false);
 	GxlArchive *leftGxl = new GxlArchive((_gameFlags0 & 0x20) ? "kra10" : "kra17");
 	_vm->drawImageToSurface(leftGxl, "backg.pcx", panorama, 0, 0);
 	delete leftGxl;
+	// The current screen is copied last, over the part shared by the two rooms, so Thad stays visible while it scrolls
+	_vm->_screen->saveScreenshot();
+	panorama->copyRectToSurface(*_vm->_screen->_screenCopy, 147, 0, Common::Rect(0, 0, 320, 132));
 
 	scrollPanorama(panorama, 147, 0);
 	delete panorama;
@@ -792,13 +799,21 @@ void GameDarkHalf::r11_r18_scrollToRoom10_17() {
 // Displays the panorama from fromX to toX, one pixel at a time.
 // The code is repeated in the four scroll procedures of the original and was possibly an inline function.
 void GameDarkHalf::scrollPanorama(WWSurface *panorama, int fromX, int toX) {
+	// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU.
+	// Each step lasts 19 ms, measured from the start of the scroll, so that the speed doesn't depend on the time
+	// taken by the screen updates: the cemetery panorama (237 steps) scrolls in 4.5 s, as in the original.
+	const uint32 kStepMillis = 19;	// CHECKME: delay
+	const uint32 startTime = g_system->getMillis();
 	const int step = (toX > fromX) ? 1 : -1;
-	for (int x = fromX; ; x += step) {
+	for (int x = fromX, count = 1; ; x += step, ++count) {
 		const Graphics::Surface part = panorama->getSubArea(Common::Rect(x, 0, x + 320, 132));
 		_vm->_screen->drawSurface(&part, 0, 0);
-		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
-		_vm->waitMillis(5);	// CHECKME: delay
-		if (x == toX)
+		_vm->updateEvents();
+		g_system->updateScreen();
+		const uint32 elapsed = g_system->getMillis() - startTime;
+		if (elapsed < count * kStepMillis)
+			g_system->delayMillis(count * kStepMillis - elapsed);
+		if (x == toX || _vm->shouldQuit())
 			break;
 	}
 }
