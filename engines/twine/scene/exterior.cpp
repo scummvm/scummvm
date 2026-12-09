@@ -41,6 +41,7 @@ constexpr int kExteriorCellSize = 512;
 constexpr int kWorldSize = 32768; // classic WORLD_SIZE - one exterior cube
 constexpr int kSeaPolyCote = 4;   // classic NB_POLYS_COTE
 constexpr int32 kSeaY = -50;      // classic Y_SEA
+constexpr int kPhantomCube = 94;
 
 bool Exterior::load(TwinEEngine *engine, int cube) {
 	static const char *const islandArchives[] = {
@@ -50,26 +51,21 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	constexpr int vertexCount = kVertices * kVertices;
 	constexpr int triangleCount = kCells * kCells * 2;
 	constexpr int water = 1;
-	constexpr int phantomCube = 94;
 	Scene &scene = *engine->_scene;
-	_ground.clear();
-	_heights.clear();
-	_intensity.clear();
-	_decors.clear();
+	for (auto &row : _terrain) {
+		for (Terrain &terrain : row) {
+			terrain = Terrain();
+		}
+	}
 	_decorModels.clear();
 	_groundTexture.clear();
 	_objectTexture.clear();
-	_textureCoords.clear();
 	_hasAnimatedTerrain = false;
-	_fogStart = 12000;
-	_farClip = 48000;
-	_skyY = 12500;
-	_cubeBitField = 0xFFFF;
-	if (cube == phantomCube) {
-		_ground.resize(triangleCount, water << 12);
-		_heights.resize(vertexCount, 0);
-		_intensity.resize(vertexCount, 0);
-		_cubeBitField = 0xFFFF;
+	Terrain &current = _terrain[1][1];
+	if (cube == kPhantomCube) {
+		current.ground.resize(triangleCount, water << 12);
+		current.heights.resize(vertexCount, 0);
+		current.intensity.resize(vertexCount, 0);
 		loadSkySeaTexture(engine, scene._island, engine->_gameState->getChapter() >= 2 && !engine->_flagRain);
 		return true;
 	}
@@ -89,52 +85,94 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	loadSkySeaTexture(engine, scene._island, stormCleared);
 
 	Common::ScopedPtr<Common::SeekableReadStream> map(HQR::makeReadStream(archive, 0));
-	if (!map || map->size() != 16 * 16 || !map->seek(scene._currentCubeY * 16 + scene._currentCubeX)) {
+	byte cubeIndices[16 * 16];
+	if (!map || map->size() != sizeof(cubeIndices) || map->read(cubeIndices, sizeof(cubeIndices)) != sizeof(cubeIndices)) {
 		warning("Invalid island map in %s", archive);
 		return false;
 	}
-	const int index = map->readByte() & 127;
-	if (map->err() || index == 0) {
-		warning("Exterior cube %d is missing from %s", cube, archive);
+	const int index = cubeIndices[scene._currentCubeY * 16 + scene._currentCubeX] & 127;
+	if (!index || !loadTerrain(archive, 3 + 6 * (index - 1), earlyDemo, current)) {
+		warning("Failed to load terrain for cube %d from %s", cube, archive);
 		return false;
 	}
+	scene._alphaLight = current.alphaLight;
+	scene._betaLight = current.betaLight;
+	for (uint32 triangle : current.ground) {
+		_hasAnimatedTerrain |= (triangle & 0xC000) == 0xC000 && (triangle & 0x30) != 0;
+	}
 
-	const int entry = 3 + 6 * (index - 1);
+	for (int z = 0; z < 3; ++z) {
+		const int y = scene._currentCubeY + z - 1;
+		for (int x = 0; x < 3; ++x) {
+			const int column = scene._currentCubeX + x - 1;
+			if ((x == 1 && z == 1) || column < 0 || column >= 16 || y < 0 || y >= 16) {
+				continue;
+			}
+			const int otherIndex = cubeIndices[y * 16 + column] & 127;
+			if (otherIndex && !loadTerrain(archive, 3 + 6 * (otherIndex - 1), earlyDemo, _terrain[z][x])) {
+				_terrain[z][x] = Terrain();
+				warning("Failed to load neighboring terrain (%d, %d) from %s", column, y, archive);
+			}
+		}
+	}
+
+	Common::ScopedPtr<Common::SeekableReadStream> texture(HQR::makeReadStream(archive, 1));
+	if (texture && texture->size() == 256 * 256) {
+		_groundTexture.resize(texture->size());
+		if (texture->read(_groundTexture.data(), _groundTexture.size()) != _groundTexture.size()) {
+			_groundTexture.clear();
+		}
+	}
+	if (!_decorModels.empty()) {
+		Common::ScopedPtr<Common::SeekableReadStream> objects(HQR::makeReadStream(archive, 2));
+		if (objects && objects->size() == 256 * 256) {
+			_objectTexture.resize(objects->size());
+			if (objects->read(_objectTexture.data(), _objectTexture.size()) != _objectTexture.size()) {
+				_objectTexture.clear();
+			}
+		}
+	}
+	debug(1, "Loaded exterior terrain for cube %d from %s entry %d map(%u,%u) idx %d decors %d (sea bits %04x)",
+	      cube, archive, 3 + 6 * (index - 1), scene._currentCubeX, scene._currentCubeY, index, current.decors.size(), current.seaTiles);
+	return true;
+}
+
+bool Exterior::loadTerrain(const char *archive, int entry, bool earlyDemo, Terrain &terrain) {
+	constexpr int vertexCount = kVertices * kVertices;
+	constexpr int triangleCount = kCells * kCells * 2;
 	Common::ScopedPtr<Common::SeekableReadStream> info(HQR::makeReadStream(archive, entry));
 	Common::ScopedPtr<Common::SeekableReadStream> ground(HQR::makeReadStream(archive, entry + 2));
 	Common::ScopedPtr<Common::SeekableReadStream> heights(HQR::makeReadStream(archive, entry + 4));
 	Common::ScopedPtr<Common::SeekableReadStream> intensity(HQR::makeReadStream(archive, entry + 5));
 	if (!info || info->size() != 10 * 4 || !ground || ground->size() != triangleCount * 4 ||
 	    !heights || heights->size() != vertexCount * 2 || !intensity || intensity->size() != vertexCount) {
-		warning("Invalid terrain entries for cube %d in %s", cube, archive);
 		return false;
 	}
 	const uint32 alpha = info->readUint32LE();
-	const int32 beta = info->readSint32LE();
+	terrain.alphaLight = alpha & 0xFFFF;
+	terrain.betaLight = info->readSint32LE();
 	const int32 numDecors = info->readSint32LE();
-	_skyY = info->readSint32LE();
+	terrain.skyY = info->readSint32LE();
 	const int32 fogStart = info->readSint32LE();
 	const int32 farClip = info->readSint32LE();
-	for (uint i = 0; i < ARRAYSIZE(_animatedTerrainOffsets); ++i) {
+	for (uint i = 0; i < ARRAYSIZE(terrain.animatedOffsets); ++i) {
 		const int32 offset = info->readSint32LE();
-		_animatedTerrainOffsets[i] = i >= 2 && offset == 0 ? -1 : offset;
+		terrain.animatedOffsets[i] = i >= 2 && offset == 0 ? -1 : offset;
 	}
-	_cubeBitField = (uint16)(alpha >> 16);
+	terrain.seaTiles = (uint16)(alpha >> 16);
 	if (fogStart > 0) {
-		_fogStart = fogStart;
+		terrain.fogStart = fogStart;
 	}
 	if (farClip > 0) {
-		_farClip = farClip;
+		terrain.farClip = farClip;
 	}
 	if (numDecors < 0 || numDecors > 200) {
-		warning("Invalid decor count %d for exterior cube %d in %s", numDecors, cube, archive);
 		return false;
 	}
 	if (numDecors != 0) {
 		const Common::String objectArchive = Common::String(archive, archive + strlen(archive) - 4) + ".obl";
 		Common::ScopedPtr<Common::SeekableReadStream> decors(HQR::makeReadStream(archive, entry + 1));
 		if (!decors || decors->size() != numDecors * 48) {
-			warning("Invalid decor entry for exterior cube %d in %s", cube, archive);
 			return false;
 		}
 		for (int i = 0; i < numDecors; ++i) {
@@ -154,67 +192,48 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 			bounds.maxs.x = decors->readSint32LE();
 			bounds.maxs.y = decors->readSint32LE();
 			bounds.maxs.z = decors->readSint32LE();
-			_decors.push_back(decor);
+			terrain.decors.push_back(decor);
 			if (!_decorModels.contains(decor.model)) {
 				BodyData &body = _decorModels[decor.model];
 				body.loadFromHQR(objectArchive.c_str(), decor.model, false);
 			}
 		}
 		if (decors->err()) {
-			_decors.clear();
 			return false;
 		}
-		Common::ScopedPtr<Common::SeekableReadStream> objects(HQR::makeReadStream(archive, 2));
-		if (objects && objects->size() == 256 * 256) {
-			_objectTexture.resize(objects->size());
-			if (objects->read(_objectTexture.data(), _objectTexture.size()) != _objectTexture.size()) {
-				_objectTexture.clear();
-			}
-		}
 	}
-	_ground.resize(triangleCount);
-	_heights.resize(vertexCount);
-	_intensity.resize(vertexCount);
-	for (uint32 &triangle : _ground) {
+	terrain.ground.resize(triangleCount);
+	terrain.heights.resize(vertexCount);
+	terrain.intensity.resize(vertexCount);
+	for (uint32 &triangle : terrain.ground) {
 		triangle = ground->readUint32LE();
-		_hasAnimatedTerrain |= (triangle & 0xC000) == 0xC000 && (triangle & 0x30) != 0;
 	}
-	for (int16 &y : _heights) {
+	for (int16 &y : terrain.heights) {
 		y = heights->readSint16LE();
 	}
-	if (intensity->read(_intensity.data(), vertexCount) != vertexCount || info->err() || ground->err() || heights->err()) {
-		_ground.clear();
-		warning("Truncated terrain entries for cube %d in %s", cube, archive);
+	if (intensity->read(terrain.intensity.data(), vertexCount) != vertexCount || info->err() || ground->err() || heights->err()) {
 		return false;
 	}
-	Common::ScopedPtr<Common::SeekableReadStream> texture(HQR::makeReadStream(archive, 1));
 	Common::ScopedPtr<Common::SeekableReadStream> coords(HQR::makeReadStream(archive, entry + 3));
 	const int coordSize = earlyDemo ? 8 : 12;
-	if (texture && texture->size() == 256 * 256 && coords && coords->size() <= 8192 * coordSize && coords->size() % coordSize == 0) {
-		_groundTexture.resize(texture->size());
-		_textureCoords.resize(coords->size() / coordSize * 12);
+	if (coords && coords->size() <= 8192 * coordSize && coords->size() % coordSize == 0) {
+		terrain.textureCoords.resize(coords->size() / coordSize * 12);
 		bool coordsLoaded;
 		if (earlyDemo) {
-			for (uint i = 0; i < _textureCoords.size(); i += 12) {
+			for (uint i = 0; i < terrain.textureCoords.size(); i += 12) {
 				for (uint j = 0; j < 6; ++j) {
-					WRITE_LE_UINT16(&_textureCoords[i + j * 2], coords->readByte() << 8);
+					WRITE_LE_UINT16(&terrain.textureCoords[i + j * 2], coords->readByte() << 8);
 				}
 				coords->skip(2);
 			}
 			coordsLoaded = !coords->err() && coords->pos() == coords->size();
 		} else {
-			coordsLoaded = coords->read(_textureCoords.data(), _textureCoords.size()) == _textureCoords.size();
+			coordsLoaded = coords->read(terrain.textureCoords.data(), terrain.textureCoords.size()) == terrain.textureCoords.size();
 		}
-		if (texture->read(_groundTexture.data(), _groundTexture.size()) != _groundTexture.size() ||
-			!coordsLoaded) {
-			_groundTexture.clear();
-			_textureCoords.clear();
+		if (!coordsLoaded) {
+			terrain.textureCoords.clear();
 		}
 	}
-	scene._alphaLight = alpha & 0xFFFF;
-	scene._betaLight = beta;
-	debug(1, "Loaded exterior terrain for cube %d from %s entry %d map(%u,%u) idx %d decors %d (sea bits %04x)",
-	      cube, archive, entry, scene._currentCubeX, scene._currentCubeY, index, numDecors, _cubeBitField);
 	return true;
 }
 
@@ -225,8 +244,8 @@ bool Exterior::animateTerrain(int32 time) {
 	_nextTerrainFrame = time + 250;
 	_terrainFrame = (_terrainFrame + 1) % 24; // Common period of the six- and eight-frame textures.
 	bool updated = false;
-	for (uint i = 0; i < ARRAYSIZE(_animatedTerrainOffsets); ++i) {
-		const int32 offset = _animatedTerrainOffsets[i];
+	for (uint i = 0; i < ARRAYSIZE(currentTerrain().animatedOffsets); ++i) {
+		const int32 offset = currentTerrain().animatedOffsets[i];
 		if (offset < 0 || offset % 256 > 224 || offset / 256 > 224) {
 			continue;
 		}
@@ -301,8 +320,8 @@ static int clipPlaneDepth(const PlaneVertex *vertices, int count, PlaneVertex *c
 	return size;
 }
 
-void Exterior::drawSkySea(TwinEEngine *engine, int32 near, bool sky) {
-	if (_skySeaTexture.empty() || (!sky && _cubeBitField == 0) || _farClip <= near) {
+void Exterior::drawSkySea(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky) {
+	if (_skySeaTexture.empty() || (!sky && terrain.seaTiles == 0) || terrain.farClip <= near) {
 		return;
 	}
 	Renderer &renderer = *engine->_renderer;
@@ -312,18 +331,18 @@ void Exterior::drawSkySea(TwinEEngine *engine, int32 near, bool sky) {
 	const int32 uvMax = 128 * 256 - 1;
 	const int first = sky ? -kSeaPolyCote : 0;
 	const int last = sky ? 2 * kSeaPolyCote : kSeaPolyCote;
-	const int32 height = sky ? _skyY : kSeaY;
+	const int32 height = sky ? terrain.skyY : kSeaY;
 	const byte *texture = _skySeaTexture.data() + (sky ? 128 : 0);
 	// The perspective fog filler uses light level 12 on every fog page.
 	const byte *clut = engine->_screens->_exteriorFogClut + 12 * 256;
-	const int32 fogRange = MAX<int32>(1, _farClip - _fogStart);
+	const int32 fogRange = MAX<int32>(1, terrain.farClip - terrain.fogStart);
 	for (int i = first; i < last; ++i) {
-		const int32 zz = i * tile;
+		const int32 zz = origin.z + i * tile;
 		for (int j = first; j < last; ++j) {
-			if (!sky && !(_cubeBitField & (1 << (i * kSeaPolyCote + j)))) {
+			if (!sky && !(terrain.seaTiles & (1 << (i * kSeaPolyCote + j)))) {
 				continue;
 			}
-			const int32 xx = j * tile;
+			const int32 xx = origin.x + j * tile;
 			PlaneVertex quad[] = {
 				{renderer.longWorldRot(xx, height, zz), 0, 0},
 				{renderer.longWorldRot(xx, height, zz + tile), 0, uvMax},
@@ -336,7 +355,7 @@ void Exterior::drawSkySea(TwinEEngine *engine, int32 near, bool sky) {
 			// A quad can grow by one vertex at each depth plane.
 			PlaneVertex clipped[6], nearClipped[5];
 			const int nearCount = clipPlaneDepth(quad, 4, nearClipped, cameraZ - near - 1, false);
-			const int count = clipPlaneDepth(nearClipped, nearCount, clipped, cameraZ - _farClip, true);
+			const int count = clipPlaneDepth(nearClipped, nearCount, clipped, cameraZ - terrain.farClip, true);
 			assert(count <= ARRAYSIZE(clipped));
 			for (int n = 0; n < count; ++n) {
 				clipped[n].pos = renderer.projectPoint(clipped[n].pos);
@@ -376,7 +395,7 @@ void Exterior::drawSkySea(TwinEEngine *engine, int32 near, bool sky) {
 						const int tx = int((uva * a.u + uvb * b.u + uvc * c.u) * scale) >> 8;
 						const int ty = int((uva * a.v + uvb * b.v + uvc * c.v) * scale) >> 8;
 						const byte texel = texture[(ty & 127) * 256 + (tx & 127)];
-						const int32 fog = CLIP<int32>((int64(depth - _fogStart) * 16) / fogRange, 0, 15);
+						const int32 fog = CLIP<int32>((int64(depth - terrain.fogStart) * 16) / fogRange, 0, 15);
 						row[px] = clut[fog * 16 * 256 + texel];
 						depthRow[px] = depth;
 					}
@@ -387,47 +406,72 @@ void Exterior::drawSkySea(TwinEEngine *engine, int32 near, bool sky) {
 }
 
 void Exterior::drawTerrain(TwinEEngine *engine) {
-	// TODO: Draw the neighboring cubes with DrawHorizon2ZBuf.
 	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
-	const byte fogColor = engine->_screens->_exteriorFogColor;
-	target.fillRect(target.getBounds(), fogColor);
+	target.fillRect(target.getBounds(), engine->_screens->_exteriorFogColor);
 	_depthBuffer.resize(target.w * target.h);
-	Common::fill(_depthBuffer.begin(), _depthBuffer.end(), _farClip);
-	if (_ground.empty()) {
-		drawSkySea(engine, nearClip(target.h), false);
-		drawSkySea(engine, nearClip(target.h), true);
+	Common::fill(_depthBuffer.begin(), _depthBuffer.end(), INT32_MAX);
+	const int32 near = nearClip(target.h);
+	const Terrain &current = currentTerrain();
+	const Scene &scene = *engine->_scene;
+	if (engine->_cfgfile.PolygonDetails > 0 && scene._numCube != kPhantomCube && !current.ground.empty()) {
+		// DrawHorizon2ZBuf traverses the neighbors in camera-quadrant order.
+		const int quadrant = ClampAngle(engine->_grid->_exteriorAngles.y) / LBAAngles::ANGLE_90;
+		for (int row = 0; row < 3; ++row) {
+			const int z = (quadrant == 0 || quadrant == 3) ? 1 - row : row - 1;
+			for (int column = 0; column < 3; ++column) {
+				const int x = quadrant >= 2 ? 1 - column : column - 1;
+				if ((x == 0 && z == 0) || scene._currentCubeX + x < 0 || scene._currentCubeX + x >= 16 ||
+				    scene._currentCubeY + z < 0 || scene._currentCubeY + z >= 16) {
+					continue;
+				}
+				const Terrain &neighbor = _terrain[z + 1][x + 1];
+				const IVec3 origin(x * kWorldSize, 0, z * kWorldSize);
+				drawTerrainTile(engine, neighbor, origin, near);
+				drawSkySea(engine, neighbor, origin, near, false);
+				drawDecors(engine, neighbor, origin);
+			}
+		}
+	}
+	drawTerrainTile(engine, current, IVec3(), near);
+	drawSkySea(engine, current, IVec3(), near, false);
+	drawSkySea(engine, current, IVec3(), near, true);
+	drawDecors(engine, current, IVec3());
+	target.addDirtyRect(target.getBounds());
+}
+
+void Exterior::drawTerrainTile(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin, int32 near) {
+	if (terrain.ground.empty()) {
 		return;
 	}
-
+	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	Common::Array<IVec3> projected;
 	projected.resize(kVertices * kVertices);
 	for (int z = 0; z < kVertices; ++z) {
 		for (int x = 0; x < kVertices; ++x) {
 			const int index = z * kVertices + x;
-			projected[index] = engine->_renderer->projectScenePoint(IVec3(x * kExteriorCellSize, _heights[index], z * kExteriorCellSize));
+			projected[index] = engine->_renderer->projectScenePoint(origin + IVec3(x * kExteriorCellSize, terrain.heights[index], z * kExteriorCellSize));
 		}
 	}
 
-	const int32 near = nearClip(target.h);
 	const int basePalette = engine->_screens->_exteriorPaletteLevel;
 	for (int z = 0; z < kCells; ++z) {
 		for (int x = 0; x < kCells; ++x) {
-			const uint32 *ground = &_ground[(z * kCells + x) * 2];
+			const uint32 *ground = &terrain.ground[(z * kCells + x) * 2];
 			const int corner = z * kVertices + x;
 			const int diagonal = (ground[0] >> 16) & 1;
 			const int corners[2][2][3] = {
 				{{0, kVertices, kVertices + 1}, {kVertices + 1, 1, 0}},
 				{{1, 0, kVertices}, {kVertices, kVertices + 1, 1}}
 			};
-			const int32 fog = boundRuleThree(0, 15, MAX<int32>(1, _farClip - _fogStart), projected[corner].z - _fogStart);
+			const int32 fog = boundRuleThree(0, 15, MAX<int32>(1, terrain.farClip - terrain.fogStart), projected[corner].z - terrain.fogStart);
 			const byte *clut = engine->_screens->_exteriorFogClut + fog * 16 * 256;
 			for (int half = 0; half < 2; ++half) {
 				const uint32 flags = ground[half];
 				const int polyType = (flags >> 6) & 3;
 				const int texType = (flags >> 4) & 3;
 				const uint32 texIndex = flags >> 19;
-				const byte *uv = texType && !_groundTexture.empty() && texIndex < _textureCoords.size() / 12
-					? &_textureCoords[texIndex * 12] : nullptr;
+				const byte *uv = texType && !_groundTexture.empty() && texIndex < terrain.textureCoords.size() / 12
+					? &terrain.textureCoords[texIndex * 12] : nullptr;
 				if (polyType == 0 && !uv) {
 					continue;
 				}
@@ -440,10 +484,10 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 				for (int n = 0; n < 3; ++n) {
 					int vertex = corner + corners[diagonal][half][n];
 					p[n] = projected[vertex];
-					if (p[n].z <= near || p[n].z >= _farClip) {
+					if (p[n].z <= near || p[n].z >= terrain.farClip) {
 						visible = false;
 					}
-					light[n] = MAX(0, (_intensity[vertex] & 15) * 256 - 255);
+					light[n] = MAX(0, (terrain.intensity[vertex] & 15) * 256 - 255);
 					u[n] = uv ? READ_LE_UINT16(uv + n * 4) : 0;
 					v[n] = uv ? READ_LE_UINT16(uv + n * 4 + 2) : 0;
 				}
@@ -494,10 +538,6 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 			}
 		}
 	}
-	// classic AffichageTerrainZBuf ends with DrawOneSea(Y_SEA)
-	drawSkySea(engine, near, false);
-	drawSkySea(engine, near, true);
-	target.addDirtyRect(target.getBounds());
 }
 
 void Exterior::recover(TwinEEngine *engine, const Common::Rect &clip, const IVec3 &pos, int32 height, int32 margin) const {
@@ -508,7 +548,7 @@ void Exterior::recover(TwinEEngine *engine, const Common::Rect &clip, const IVec
 	const int32 cameraZ = renderer.getCameraRotation().z;
 	const int32 foot = cameraZ - renderer.longWorldRot(pos.x, pos.y, pos.z).z - margin;
 	const int32 head = cameraZ - renderer.longWorldRot(pos.x, pos.y + height, pos.z).z - margin;
-	const int64 factor = (1ULL << 32) / _farClip;
+	const int64 factor = (1ULL << 32) / farClip();
 	const int64 delta = (foot - head) * factor / (clip.bottom - clip.top + 1);
 	int64 z = head * factor;
 	Graphics::ManagedSurface &front = engine->_frontVideoBuffer;
@@ -525,10 +565,10 @@ void Exterior::recover(TwinEEngine *engine, const Common::Rect &clip, const IVec
 }
 
 const uint32 *Exterior::groundCell(int32 x, int32 z) const {
-	if (_ground.empty() || x < 0 || z < 0 || x >= kCells * kExteriorCellSize || z >= kCells * kExteriorCellSize) {
+	if (currentTerrain().ground.empty() || x < 0 || z < 0 || x >= kCells * kExteriorCellSize || z >= kCells * kExteriorCellSize) {
 		return nullptr;
 	}
-	return &_ground[(z / kExteriorCellSize * kCells + x / kExteriorCellSize) * 2];
+	return &currentTerrain().ground[(z / kExteriorCellSize * kCells + x / kExteriorCellSize) * 2];
 }
 
 bool Exterior::isSecondTriangle(uint32 first, int32 x, int32 z) {
@@ -544,7 +584,7 @@ byte Exterior::terrainCode(int32 x, int32 y, int32 z) const {
 }
 
 byte Exterior::decorCode(uint32 index) const {
-	return index < _decors.size() ? _decors[index].gameCode : 0;
+	return index < currentTerrain().decors.size() ? currentTerrain().decors[index].gameCode : 0;
 }
 
 bool Exterior::isDecorVisible(const TwinEEngine *engine, const Decor &decor) {
@@ -574,11 +614,11 @@ bool Exterior::testZVDecorsZV(const Decor &decor, int32 xmin, int32 ymin, int32 
 }
 
 bool Exterior::worldColBrickDecors(const TwinEEngine *engine, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax, int32 &decorIndex) const {
-	for (int32 i = 0; i < (int32)_decors.size(); ++i) {
+	for (int32 i = 0; i < (int32)currentTerrain().decors.size(); ++i) {
 		if (i == _numDecorsCol) {
 			continue;
 		}
-		const Decor &decor = _decors[i];
+		const Decor &decor = currentTerrain().decors[i];
 		if (!isDecorVisible(engine, decor)) {
 			continue;
 		}
@@ -596,8 +636,8 @@ ShapeType Exterior::groundCollision(const TwinEEngine *engine, const IVec3 &pos,
 		*decorIndex = -1;
 	}
 	height = altitude(pos.x, pos.z, gameCode);
-	for (int32 i = 0; i < (int32)_decors.size(); ++i) {
-		const Decor &decor = _decors[i];
+	for (int32 i = 0; i < (int32)currentTerrain().decors.size(); ++i) {
+		const Decor &decor = currentTerrain().decors[i];
 		if (!isDecorVisible(engine, decor) || !testZVDecors(decor, pos.x, pos.y, pos.z)) {
 			continue;
 		}
@@ -636,7 +676,7 @@ bool Exterior::doCornerReajustDecors(TwinEEngine *engine, ActorStruct &actor, IV
 		return false;
 	}
 	_numDecorsCol = decorIndex;
-	const Decor &hit = _decors[decorIndex];
+	const Decor &hit = currentTerrain().decors[decorIndex];
 	const BoundingBox &bounds = hit.bounds;
 
 	if (oldPos.y >= bounds.maxs.y - SIZE_BRICK_Y / 2) {
@@ -700,31 +740,31 @@ void Exterior::checkCarryByDecor(const TwinEEngine *engine, ActorStruct &actor, 
 		return;
 	}
 	const int32 index = actor._carryBy & ~CARRY_BY_DECORS;
-	if (index < 0 || index >= (int32)_decors.size() || !isDecorVisible(engine, _decors[index])) {
+	if (index < 0 || index >= (int32)currentTerrain().decors.size() || !isDecorVisible(engine, currentTerrain().decors[index])) {
 		actor._carryBy = -1;
 		return;
 	}
 	const BoundingBox &zv = actor._boundingBox;
-	if (!testZVDecorsZV(_decors[index],
+	if (!testZVDecorsZV(currentTerrain().decors[index],
 	                    processActor.x + zv.mins.x, processActor.y + zv.mins.y - 1, processActor.z + zv.mins.z,
 	                    processActor.x + zv.maxs.x, processActor.y + zv.maxs.y - 1, processActor.z + zv.maxs.z)) {
 		actor._carryBy = -1;
 	}
 }
 
-void Exterior::drawDecors(TwinEEngine *engine) {
+void Exterior::drawDecors(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin) {
 	struct VisibleDecor {
 		const Decor *decor;
 		int32 depth;
 	};
 	Common::Array<VisibleDecor> visible;
 	Renderer &renderer = *engine->_renderer;
-	for (const Decor &decor : _decors) {
+	for (const Decor &decor : terrain.decors) {
 		if (!isDecorVisible(engine, decor)) {
 			continue;
 		}
-		const IVec3 projected = renderer.projectScenePoint(decor.pos);
-		if (projected.z > 0 && projected.z <= _farClip) {
+		const IVec3 projected = renderer.projectScenePoint(decor.pos + origin);
+		if (projected.z > 0 && projected.z <= terrain.farClip) {
 			visible.push_back(VisibleDecor{&decor, projected.z});
 		}
 	}
@@ -736,11 +776,11 @@ void Exterior::drawDecors(TwinEEngine *engine) {
 		if (body.getNumVertices() == 0) {
 			continue;
 		}
-		const int fog = boundRuleThree(0, 15, MAX<int32>(1, _farClip - _fogStart), item.depth - _fogStart);
+		const int fog = boundRuleThree(0, 15, MAX<int32>(1, terrain.farClip - terrain.fogStart), item.depth - terrain.fogStart);
 		const byte *clut = engine->_screens->_exteriorFogClut + fog * 16 * 256;
 		rasterizer.setFogColorTable(clut + engine->_screens->_exteriorPaletteLevel * 256);
 		Common::Rect bounds;
-		renderer.affObjetIso(decor.pos.x, decor.pos.y, decor.pos.z, 0, decor.beta, 0, body, bounds,
+		renderer.affObjetIso(decor.pos.x + origin.x, decor.pos.y, decor.pos.z + origin.z, 0, decor.beta, 0, body, bounds,
 			_objectTexture.empty() ? nullptr : _objectTexture.data(), clut, &rasterizer);
 	}
 }
@@ -751,7 +791,7 @@ bool Exterior::drawDepthActor(TwinEEngine *engine, const IVec3 &pos, int32 beta,
 }
 
 bool Exterior::collidesWithDecor(const TwinEEngine *engine, const IVec3 &mins, const IVec3 &maxs) const {
-	for (const Decor &decor : _decors) {
+	for (const Decor &decor : currentTerrain().decors) {
 		const BoundingBox &bounds = decor.bounds;
 		if (isDecorVisible(engine, decor) && bounds.mins.x <= maxs.x && bounds.maxs.x >= mins.x &&
 		    bounds.mins.y <= maxs.y && bounds.maxs.y >= mins.y - 1 &&
@@ -782,9 +822,9 @@ int32 Exterior::altitude(int32 x, int32 z, int gameCode) const {
 	const int32 corners[] = {i, i + kVertices, i + kVertices + 1, i + 1};
 	int32 y[4];
 	for (int j = 0; j < 4; ++j) {
-		y[j] = _heights[corners[j]];
+		y[j] = currentTerrain().heights[corners[j]];
 		if (gameCode == kLba2Water || gameCode == kLba2ShallowWater || gameCode == kLba2AnimatedWater) {
-			y[j] -= (_intensity[corners[j]] >> 4) * 200;
+			y[j] -= (currentTerrain().intensity[corners[j]] >> 4) * 200;
 		}
 	}
 	if (!alternateDiagonal) {

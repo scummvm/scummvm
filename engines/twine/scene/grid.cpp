@@ -777,7 +777,6 @@ void Grid::redrawGrid() { // AffGrille
 		setExteriorView();
 		if (_engine->_scene->_flagRenderGrid) {
 			_exterior.drawTerrain(_engine);
-			_exterior.drawDecors(_engine);
 		}
 		return;
 	}
