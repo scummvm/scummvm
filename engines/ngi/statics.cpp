@@ -3504,10 +3504,7 @@ void Phase::execCmd() {
 	if (!command)
 		return;
 	if (command->_cmd == kCmdMessage) {
-		// sent, not CScene::Message: the scenes without a controller get it from the handlers
-		Command *cmd = command->createClone();
-		cmd->_excFlags |= 2;
-		cmd->sendMessage();
+		g_ngi->getSceneInStack(0)->message(command->getParamString("msg", ""), command->getParamString("param", ""), nullptr);
 		return;
 	}
 	g_ngi->getSceneInStack(0)->execCmd(command, command->getParamInt("interupt", 1));
