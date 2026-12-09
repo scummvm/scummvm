@@ -938,16 +938,14 @@ int32 ScriptLifeV2::lSAMPLE_RND(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLifeV2::lSAMPLE_ALWAYS(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint16 sampleIdx = ctx.stream.readUint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSAMPLE_ALWAYS(%i)", (int)sampleIdx);
-	if (!engine->_sound->isSamplePlaying(sampleIdx)) {
-		engine->_sound->mixSample3D(sampleIdx, 0x1000, 1, ctx.actor->posObj(), ctx.actorIdx);
-	}
+	engine->_sound->startActorLoop(ctx.actorIdx, sampleIdx);
 	return 0;
 }
 
 int32 ScriptLifeV2::lSAMPLE_STOP(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint16 sampleIdx = ctx.stream.readUint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSAMPLE_STOP(%i)", (int)sampleIdx);
-	engine->_sound->stopSample(sampleIdx);
+	engine->_sound->stopActorSample(ctx.actorIdx, sampleIdx);
 	return 0;
 }
 

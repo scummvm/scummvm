@@ -135,22 +135,16 @@ void Buggy::takeBuggy() {
 	hero._flags.bHasZBuffer = true;
 	_engine->_actor->setBehaviour(HeroBehaviourType::kBUGGY);
 	_engine->_actor->initBody(BodyType::btNone, NUM_BUGGY);
-	if (hero.SampleAlways) {
-		_engine->_sound->stopSample(hero.SampleAlways);
-	}
-	hero.SampleAlways = SAMPLE_BUGGY;
-	hero.SampleVolume = 20;
+	_engine->_sound->stopActorLoop(OWN_ACTOR_SCENE_INDEX);
 	Gear = TimerGear = 0;
 	_aiming = false;
-	_engine->_sound->stopSample(SAMPLE_BUGGY);
-	_engine->_sound->mixSample3D(SAMPLE_BUGGY, 4096, -1, hero.posObj(), OWN_ACTOR_SCENE_INDEX, 40);
+	_engine->_sound->startActorLoop(OWN_ACTOR_SCENE_INDEX, SAMPLE_BUGGY, 20);
 }
 
 void Buggy::leaveBuggy(HeroBehaviourType behaviour) {
 	ActorStruct &hero = *_engine->_scene->_sceneHero;
 	S_BUGGY &vehicle = ListBuggy[0];
-	_engine->_sound->stopSample(SAMPLE_BUGGY);
-	hero.SampleAlways = 0;
+	_engine->_sound->stopActorLoop(OWN_ACTOR_SCENE_INDEX);
 	vehicle.X = hero._posObj.x;
 	vehicle.Y = hero._posObj.y;
 	vehicle.Z = hero._posObj.z;
@@ -292,9 +286,7 @@ void Buggy::moveBuggy(ActorStruct *actor) {
 		actor->_beta = ClampAngle(actor->_beta + rot);
 	}
 	movements.clearRealAngle(actor);
-	if (!_engine->_sound->isSamplePlaying(SAMPLE_BUGGY)) {
-		_engine->_sound->mixSample3D(SAMPLE_BUGGY, 4096, -1, actor->posObj(), OWN_ACTOR_SCENE_INDEX, 40);
-	}
+	_engine->_sound->startActorLoop(OWN_ACTOR_SCENE_INDEX, SAMPLE_BUGGY, 20);
 	int pitch = MAX_SAMPLE_PITCH2;
 	if (Gear == -1) {
 		pitch = boundRuleThree(3000, MAX_SAMPLE_PITCH2, MAX_SPEED, ABS(vehicle.Speed));
@@ -306,7 +298,7 @@ void Buggy::moveBuggy(ActorStruct *actor) {
 	} else if (Gear == 1) {
 		pitch = boundRuleThree(MAX_SAMPLE_PITCH2, MIN_SAMPLE_PITCH2, TEMPO_GEAR, TimerGear - now);
 	}
-	_engine->_sound->setSamplePitch(SAMPLE_BUGGY, pitch);
+	_engine->_sound->setSamplePitch(SAMPLE_BUGGY, pitch, OWN_ACTOR_SCENE_INDEX);
 }
 
 } // namespace TwinE

@@ -519,7 +519,11 @@ int32 ScriptMove::mSAMPLE_ALWAYS(TwinEEngine *engine, MoveScriptContext &ctx) {
 int32 ScriptMove::mSAMPLE_STOP(TwinEEngine *engine, MoveScriptContext &ctx) {
 	int32 sampleIdx = ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsMove, "MOVE::SAMPLE_STOP(%i)", (int)sampleIdx);
-	engine->_sound->stopSample(sampleIdx);
+	if (engine->isLBA2()) {
+		engine->_sound->stopActorSample(ctx.actorIdx, sampleIdx);
+	} else {
+		engine->_sound->stopSample(sampleIdx);
+	}
 	return 0;
 }
 

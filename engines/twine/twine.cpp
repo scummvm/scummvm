@@ -806,6 +806,10 @@ void TwinEEngine::restoreTimer() {
 }
 
 void TwinEEngine::processActorSamplePosition(int32 actorIdx) {
+	if (isLBA2()) {
+		_sound->updateActorSamples(actorIdx);
+		return;
+	}
 	const ActorStruct *actor = _scene->getActor(actorIdx);
 	const int32 channelIdx = _sound->getActorChannel(actorIdx);
 	_sound->setChannelPosition(channelIdx, actor->posObj());
@@ -1337,6 +1341,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 					}
 				}
 			} else {
+				if (isLBA2()) {
+					_sound->stopActorLoop(a);
+				}
 				_actor->checkCarrier(a);
 				actor->_workFlags.bIsDead = 1;
 				actor->_body = -1;
