@@ -23,6 +23,7 @@
 #include "common/array.h"
 #include "common/endian.h"
 #include "common/util.h"
+#include <cmath>
 #include "twine/audio/sound.h"
 #include "twine/input.h"
 #include "twine/menu/interface.h"
@@ -125,6 +126,7 @@ int32 Extra::addExtraExplode(int32 x, int32 y, int32 z) {
 }
 
 void Extra::clearExtra() {
+	_pixelFlows.clear();
 	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; i++) {
 		ExtraListStruct *extra = &_extraList[i];
 		extra->sprite = -1;
@@ -135,6 +137,100 @@ void Extra::clearExtra() {
 		extra->scaleDuration = 0;
 		extra->rotationPeriod = 0;
 		extra->impactAngle = 0;
+	}
+}
+
+void Extra::createPixelFlow(const IVec3 &position, int32 beta, uint8 index) {
+	const uint32 recordSize = 36;
+	if (_pixelFlows.size() >= PixelFlowLimits::kFlows || index >= _engine->_resources->_flowSize / recordSize) {
+		return;
+	}
+	const byte *record = _engine->_resources->_flowPtr + index * recordSize;
+	const int32 count = CLIP<int32>(READ_LE_INT16(record + 26), 0, PixelFlowLimits::kDots);
+	if (!count) {
+		return;
+	}
+	PixelFlow flow;
+	flow.origin = position;
+	flow.bounds.mins = IVec3(READ_LE_INT16(record + 8), READ_LE_INT16(record + 10), READ_LE_INT16(record + 12));
+	flow.bounds.maxs = IVec3(READ_LE_INT16(record + 14), READ_LE_INT16(record + 16), READ_LE_INT16(record + 18));
+	flow.startTime = _engine->timerRef;
+	const int32 delay = READ_LE_INT16(record + 20);
+	const int32 speed = READ_LE_INT16(record + 22);
+	const int32 weight = READ_LE_INT16(record + 24);
+	const int32 bank = READ_LE_INT16(record + 28);
+	const int32 alpha = READ_LE_INT16(record);
+	const int32 spreadAlpha = MAX<int32>(0, READ_LE_INT16(record + 4));
+	const int32 spreadBeta = MAX<int32>(0, READ_LE_INT16(record + 6));
+	beta += READ_LE_INT16(record + 2);
+
+	flow.dots.resize(count);
+	for (PixelFlowDot &dot : flow.dots) {
+		dot.pos = position;
+		const int32 velocity = speed + _engine->getRandomNumber(MAX<int32>(1, speed / 2));
+		dot.weight = weight + _engine->getRandomNumber(MAX<int32>(1, weight / 2));
+		const IVec2 pitch = _engine->_renderer->rotate(velocity, 0, alpha + _engine->getRandomNumber(spreadAlpha) - spreadAlpha / 2);
+		const IVec2 heading = _engine->_renderer->rotate(0, pitch.x, beta + _engine->getRandomNumber(spreadBeta) - spreadBeta / 2);
+		dot.velocity = IVec3(heading.x, -pitch.y, heading.y);
+		dot.delay = delay > 0 ? _engine->getRandomNumber(delay) : 0;
+		dot.color = CLIP<int32>(16 * bank + record[30] + _engine->getRandomNumber(record[31]), 0, 255);
+	}
+	_pixelFlows.push_back(flow);
+}
+
+void Extra::updatePixelFlows() {
+	for (uint i = 0; i < _pixelFlows.size();) {
+		PixelFlow &flow = _pixelFlows[i];
+		const int64 time = int64(_engine->timerRef) - flow.startTime;
+		bool alive = false;
+		for (PixelFlowDot &dot : flow.dots) {
+			if (dot.mode == 0) {
+				continue;
+			}
+			if (time < dot.delay) {
+				alive = true;
+				continue;
+			}
+			const int64 ticks = (time - dot.delay) / 20;
+			const int64 dx = int64(dot.velocity.x) * ticks;
+			const int64 dz = int64(dot.velocity.z) * ticks;
+			const double dy = double(dot.velocity.y) * ticks - std::trunc(double(dot.weight) * ticks * ticks / 20);
+			const BoundingBox &bounds = flow.bounds;
+			if (dx < bounds.mins.x || dx > bounds.maxs.x || dy < bounds.mins.y || dy > bounds.maxs.y || dz < bounds.mins.z || dz > bounds.maxs.z) {
+				dot.mode = 0;
+			} else {
+				dot.pos = flow.origin + IVec3(dx, dy, dz);
+				dot.mode = 1;
+				alive = true;
+			}
+		}
+		if (alive) {
+			++i;
+		} else {
+			_pixelFlows.remove_at(i);
+		}
+	}
+}
+
+void Extra::drawPixelFlow(uint16 index, Common::Rect &damage) {
+	const bool outside = _engine->_scene->isOutsideScene();
+	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	for (const PixelFlowDot &dot : _pixelFlows[index].dots) {
+		if (dot.mode != 1) {
+			continue;
+		}
+		const IVec3 pos = _engine->_renderer->projectScenePoint(dot.pos);
+		if (pos.x < 0 || pos.x >= target.w - 1 || pos.y < 0 || pos.y >= target.h - 1 ||
+		    (outside && (!pos.z || pos.z > _engine->_grid->exterior().depthAt(pos.x, pos.y, target.w)))) {
+			continue;
+		}
+		const Common::Rect rect(pos.x, pos.y, pos.x + 2, pos.y + 2);
+		target.fillRect(rect, dot.color);
+		if (damage.isEmpty()) {
+			damage = rect;
+		} else {
+			damage.extend(rect);
+		}
 	}
 }
 

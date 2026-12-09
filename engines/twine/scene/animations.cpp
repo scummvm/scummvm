@@ -452,10 +452,17 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 				actor->_workFlags.bIsBlinking = 1;
 			}
 			break;
+		case ActionType::ACTION_FLOW_3D:
+			if (_engine->isLBA2() && actor->_frame == action.animFrame) {
+				const IVec2 offset = _engine->_renderer->rotate(action.distanceX, action.distanceZ, actor->_beta);
+				const IVec3 pos = actor->posObj() + IVec3(offset.x, action.distanceY, offset.y);
+				_engine->_extra->createPixelFlow(pos, actor->_beta, action.spriteIndex);
+			}
+			break;
 		case ActionType::ACTION_ZV:
 		default:
 			// TODO: Execute LBA2 animation actions for collision boxes, super hits,
-			// shields, projectile reflection and particle flows (GereAnimAction).
+			// and projectile reflection (GereAnimAction).
 			// TODO: Wire 3D object throws, lightning and magic projectiles to their animation actions.
 			break;
 		}

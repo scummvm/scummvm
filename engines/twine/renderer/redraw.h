@@ -102,7 +102,8 @@ private:
 		DrawZoneDec = (5 << TYPE_OBJ_SHIFT),
 		DrawExtras = (6 << TYPE_OBJ_SHIFT), // TYPE_EXTRA
 		DrawPrimitive = (7 << TYPE_OBJ_SHIFT),
-		DrawDart = (8 << TYPE_OBJ_SHIFT)
+		DrawDart = (8 << TYPE_OBJ_SHIFT),
+		DrawFlow = (9 << TYPE_OBJ_SHIFT)
 	};
 
 	Common::Rect _currentRedrawList[300];
