@@ -518,19 +518,9 @@ int global_messageHandler3(Command *cmd) {
 	}
 }
 
-// Android dialogs run queues of their own scenes over the scene below; Windows queues have none
-static Scene *queueScene(const Command *cmd) {
-	if (g_ngi->_gameVersion >= 201509 && cmd->_parId) {
-		const MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
-		if (queue && queue->_scene)
-			return queue->_scene;
-	}
-	return g_ngi->_currentScene;
-}
-
 int global_messageHandler4(Command *cmd) {
 	AniObject *ani = nullptr;
-	Scene *scene = queueScene(cmd);
+	Scene *scene = g_ngi->_currentScene;
 
 	switch (cmd->_cmd) {
 	case kCmdQueue: {
