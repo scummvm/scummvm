@@ -530,15 +530,7 @@ int32 ScriptLifeV2::lNO_CHOC(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLifeV2::lCINEMA_MODE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lCINEMA_MODE(%i)", (int)num);
-	if (num != engine->_scene->_cinemaMode) {
-		// TODO: Animate the letterbox transition from the current clip edge.
-		engine->_scene->_cinemaMode = num;
-		if (!num) {
-			engine->_redraw->_firstTime = true;
-		} else {
-			engine->_gameState->setGameFlag(GAMEFLAG_ESC, 0);
-		}
-	}
+	engine->_scene->setCinemaMode(num);
 	return 0;
 }
 
@@ -602,7 +594,6 @@ int32 ScriptLifeV2::lSET_CAMERA(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
-	engine->saveTimer(false);
 	int strIdx = 0;
 	char movie[64];
 	do {
@@ -617,22 +608,7 @@ int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
 	} while (true);
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPLAY_ACF(%s)", movie);
 
-	if (!engine->_screens->_flagFade) {
-		engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
-	}
-	engine->_screens->_flagFade = true;
-
-	// TODO: Reset cinema mode when playback is skipped in cinema modes above 1.
-	// On the normal path, restore the interior grid and clear particle flows.
-	engine->_movie->playMovie(movie);
-	// Restore scene palette after movie
-	engine->_screens->choicePalette();
-	engine->setPalette(engine->_screens->_ptrPal);
-	engine->_screens->_flagFade = true;
-	engine->restoreTimer();
-	engine->_redraw->_firstTime = true;
-
-	return 0;
+	return engine->_scene->playAcf(movie) ? 1 : 0;
 }
 
 int32 ScriptLifeV2::lSHADOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {

@@ -1040,7 +1040,11 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	} else if (!_screens->_flagFade) {
 		// ESC / Menus: LBA1 opens the give-up dialog; LBA2 returns to the main menu
 		// (BuildGameMainMenu / MainGameMenu in GAMEMENU.CPP).
-		if (_input->toggleAbortAction() && _scene->_sceneHero->_lifePoint > 0 && _scene->_sceneHero->_body != -1 && !_scene->_sceneHero->_flags.bIsInvisible) {
+		const bool abort = _input->toggleAbortAction();
+		if (abort && isLBA2() && _scene->skipCinema()) {
+			return false;
+		}
+		if (abort && (isLBA2() || (_scene->_sceneHero->_lifePoint > 0 && _scene->_sceneHero->_body != -1 && !_scene->_sceneHero->_flags.bIsInvisible))) {
 			saveTimer(false);
 			testRestoreModeSVGA(true);
 			if (isLBA2()) {
