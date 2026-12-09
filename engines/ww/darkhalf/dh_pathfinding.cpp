@@ -264,7 +264,7 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 	const int lastPoint = walkCalcPath(_thadX, _thadY, 8, 0);
 	_thadX = _walkPoints[lastPoint].x;
 	_thadY = _walkPoints[lastPoint].y;
-	// TODO: guess_isWalking = 1 during the walk
+	// The original sets guess_isWalking to 1 during the walk, but nothing reads it
 
 	for (int i = 0; i <= lastPoint; ++i) {
 		const WalkPoint &walkPoint = _walkPoints[i];
@@ -284,9 +284,14 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 	else
 		displayCharacterSpriteAction(_thadDirection, 0);
 
-	// TODO: guess_isWalking = 0
-	// TODO: room 20, when _thadX < 150 and bits 1 of _gameFlags1 and 0x8000 of _gameFlags0 aren't set: sub_23959,
-	// then sub_23D4A in chapter 2 or sub_23EDE otherwise
+	// The original sets guess_isWalking back to 0 here, but nothing reads it
+	if (_thadX < 150 && _roomNumber == 20 && !(_gameFlags1 & 1) && !(_gameFlags0 & 0x8000)) {
+		r20_barberComesToThad();
+		if (_chapter == 2)
+			r20_talkToBarberChapter2();
+		else
+			r20_talkToBarberChapter3();
+	}
 	if (guess_copsCatchPending) {
 		r0_copsCatchThadSneakingOut();
 		guess_copsCatchPending = false;
