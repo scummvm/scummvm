@@ -31,6 +31,7 @@
 #include "ngi/scenecontroller.h"
 #include "ngi/statics.h"
 #include "ngi/gameloader.h"
+#include "ngi/behavior.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -263,7 +264,6 @@ void Command::setParamBool(const char *name, bool value) {
 	_args[name] = value ? "1" : "0";
 }
 
-int Command::dispatch() {
 // CMessageQueueBuilder::AddCmdStartMove (EDBC0)
 void Command::setMovementParams(int aniId, int moveId, int copy, bool cycled, bool mirror, bool reverse, int stopFrame, int startFrame) {
 	if (g_ngi->_gameVersion < 201509) // the Windows handlers read the fields
@@ -295,6 +295,7 @@ void Command::setHideParams(int objectId, int copy) {
 	setParamInt("copy", copy);
 }
 
+int Command::dispatch() {
 	int cnt = 0;
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
 		cnt += m->callback(this);
@@ -930,11 +931,30 @@ void MessageQueue::execute(Command *cmd) {
 	case kCmdQueue:
 		executeCmdQueue(cmd);
 		break;
+	case kCmdShow:
+		executeCmdShow(cmd);
+		break;
+	case kCmdHide:
+		executeCmdHide(cmd);
+		break;
+	case kCmdStartMovement:
+		executeCmdStartMove(cmd);
+		break;
+	case kCmdStartSliding:
+		executeCmdStartSliding(cmd);
+		break;
+	case kCmdSetStatic:
+		executeCmdStatic(cmd);
+		break;
+	case kCmdStopMovement:
+		executeCmdStopMovement(cmd);
+		break;
+	case kCmdEnableBhvr:
+		executeCmdEnableBhvr(cmd);
+		break;
 	case kCmdTalk:
 	case kCmdMovie:
-	case kCmdFade:
-	case kCmdEnableBhvr:
-	case kCmdStopMovement: {
+	case kCmdFade: {
 		static bool reported = false;
 		if (!reported) {
 			reported = true;
@@ -943,7 +963,7 @@ void MessageQueue::execute(Command *cmd) {
 		break;
 	}
 	default:
-		// SHOW, HIDE, START_MOVEMENT, START_SLIDING, SET_STATIC and the Windows kinds: the handlers
+		// the Windows kinds that the original does not know: the handlers
 		cmd->dispatch();
 		break;
 	}
@@ -1172,6 +1192,211 @@ void MessageQueue::executeCmdSetFlags(Command *cmd) {
 // CMessageQueue::ExecuteCmdPopScene (10C82C)
 void MessageQueue::executeCmdPopScene(Command *) {
 	g_ngi->popScene();
+}
+
+// The animation of ExecuteCmdStartMove and the like: "ani" and the copy, else "aniId"
+static AniObject *commandAni(Scene *scene, uint32 id, int copy, const Command *cmd) {
+	AniObject *ani = scene->findAniObjectById(id, copy);
+	if (!ani)
+		ani = scene->findAniObjectById(cmd->getParamInt("aniId", 0), copy);
+	return ani;
+}
+
+// The statics of a movement (+40) is what ExecuteCmdShow sets the object into
+static GameObject *showObject(Scene *scene, const Command *cmd) {
+	const int copy = cmd->getParamInt("copy", 0);
+	const Common::String ani = cmd->getParamString("ani", "");
+	GameObject *object = nullptr;
+	if (!ani.empty() || cmd->getParamInt("aniId", 0) != 0) {
+		uint32 id = findId(ani);
+		object = scene->findVisibleObject(id, copy);
+		if (!object) {
+			if (cmd->getParamInt("aniId", 0) == 0 ||
+					(id = cmd->getParamInt("aniId", 0), (object = scene->findVisibleObject(id, copy)) == nullptr)) {
+				if (copy == 0)
+					object = scene->findVisibleObjectAnyCopy(id);
+			}
+		}
+		return object;
+	}
+	object = scene->findVisibleObject(findId(cmd->getParamString("pic", "")), copy);
+	if (!object)
+		object = scene->findVisibleObject(cmd->getParamInt("objId", 0), copy);
+	return object;
+}
+
+// CMessageQueue::ExecuteCmdShow (10CE00): SetStatic of the movement, SetPos (slot 80), visible
+void MessageQueue::executeCmdShow(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	GameObject *object = scene ? showObject(scene, cmd) : nullptr;
+	if (!object) {
+		warning("Can't find the object of CMD_SHOW");
+		return;
+	}
+	if (object->_objtype == kObjTypeStaticANIObject) {
+		AniObject *ani = static_cast<AniObject *>(object);
+		const bool mirror = cmd->getParamBool("mirror", (ani->_flags & 8) != 0);
+		uint32 staticId = findId(cmd->getParamString("static", ""));
+		uint32 moveId = findId(cmd->getParamString("mov", ""));
+		if (moveId == 0)
+			moveId = cmd->getParamInt("moveId", 0);
+		if (moveId != 0) {
+			Movement *movement = ani->getMovement(moveId);
+			if (movement)
+				staticId = movement->_prevStaticId;
+		}
+		if (staticId != 0)
+			ani->setStatic(staticId, mirror);
+		else
+			ani->_flags = (ani->_flags & ~8) | (mirror ? 8 : 0);
+	}
+	// the default position is GetX, GetY (EEAD8, EEADC): the stored top left
+	const float x = cmd->getParamFloat("x", object->_x);
+	const float y = cmd->getParamFloat("y", object->_y);
+	float z = cmd->getParamFloat("z", object->_z);
+	if (z < -1000.0f)
+		z = object->_z;
+	if (object->_objtype == kObjTypeStaticANIObject && static_cast<AniObject *>(object)->_oldAni) {
+		static_cast<AniObject *>(object)->setOldAniPos(x, y, z); // COldAniObject::SetPos (161924)
+	} else {
+		object->_z = z;
+		object->setTopLeftF(x, y); // CVisibleObject::SetPos (EEACC)
+	}
+	// the visible bit of the flags (+8 bit 0) is also bit 4 of _flags (D85)
+	object->_objectFlags |= 1;
+	object->_flags |= 4;
+}
+
+// CMessageQueue::ExecuteCmdHide (10D184)
+void MessageQueue::executeCmdHide(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	if (!scene)
+		return;
+	const int copy = cmd->getParamInt("copy", 0);
+	uint32 id = findId(cmd->getParamString("vis", ""));
+	GameObject *object = scene->findVisibleObject(id, copy);
+	if (!object) {
+		if (cmd->getParamInt("objId", 0) == 0 ||
+				(id = cmd->getParamInt("objId", 0), (object = scene->findVisibleObject(id, copy)) == nullptr)) {
+			if (copy == 0)
+				object = scene->findVisibleObjectAnyCopy(id);
+		}
+	}
+	if (!object) {
+		warning("Can't find the object of CMD_HIDE");
+		return;
+	}
+	object->_objectFlags &= ~1;
+	object->_flags &= ~4;
+}
+
+// CMessageQueue::ExecuteCmdStartMove (10D2C0): CAniObject::StartMovement (F0D46), no queue id
+void MessageQueue::executeCmdStartMove(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	if (!scene)
+		return;
+	const uint32 aniId = findId(cmd->getParamString("ani", ""));
+	uint32 moveId = findId(cmd->getParamString("mov", ""));
+	if (moveId == 0)
+		moveId = cmd->getParamInt("moveId", 0);
+	const bool cycled = cmd->getParamBool("cycled", false);
+	const bool mirror = cmd->getParamBool("mirror", false);
+	const bool reverse = cmd->getParamBool("reverse", false);
+	const int copy = cmd->getParamInt("copy", 0);
+	const int stopFrame = cmd->getParamInt("stopFrame", -1);
+	const int startFrame = cmd->getParamInt("startFrame", -1);
+	if (copy == -1) {
+		for (int n = 0; AniObject *ani = scene->findAniObjectById(aniId, n); n++)
+			ani->startMovement(moveId, 0, stopFrame, mirror, cycled, reverse, startFrame, false);
+		return;
+	}
+	AniObject *ani = commandAni(scene, aniId, copy, cmd);
+	if (ani)
+		ani->startMovement(moveId, 0, stopFrame, mirror, cycled, reverse, startFrame, false);
+	else
+		warning("Can't find the animation of CMD_START_MOVEMENT");
+}
+
+// CMessageQueue::ExecuteCmdStartSliding (10D49C)
+void MessageQueue::executeCmdStartSliding(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	if (!scene)
+		return;
+	const uint32 aniId = findId(cmd->getParamString("ani", ""));
+	const int copy = cmd->getParamInt("copy", 0);
+	uint32 moveId = findId(cmd->getParamString("mov", ""));
+	if (moveId == 0)
+		moveId = cmd->getParamInt("moveId", 0);
+	const int stopFrame = cmd->getParamInt("stopFrame", -1);
+	const bool cycled = cmd->getParamBool("cycled", false);
+	const bool mirror = cmd->getParamBool("mirror", false);
+	const float stepX = cmd->getParamFloat("stepX", 0.0f);
+	const float stepY = cmd->getParamFloat("stepY", 0.0f);
+	if (copy == -1) {
+		for (int n = 0; AniObject *ani = scene->findAniObjectById(aniId, n); n++)
+			ani->startSliding(moveId, cycled, stopFrame, mirror, stepX, stepY);
+		return;
+	}
+	AniObject *ani = commandAni(scene, aniId, copy, cmd);
+	if (ani)
+		ani->startSliding(moveId, cycled, stopFrame, mirror, stepX, stepY);
+	else
+		warning("Can't find the animation of CMD_START_SLIDING");
+}
+
+// CMessageQueue::ExecuteCmdStopMovement (10E248): CAniObject::StopMovement(id) (EEB6A)
+void MessageQueue::executeCmdStopMovement(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	if (!scene)
+		return;
+	const uint32 aniId = findId(cmd->getParamString("ani", ""));
+	const uint32 moveId = findId(cmd->getParamString("mov", ""));
+	const int copy = cmd->getParamInt("copy", 0);
+	if (copy == -1) {
+		for (int n = 0; AniObject *ani = scene->findAniObjectById(aniId, n); n++)
+			ani->stopMovementById(moveId);
+		return;
+	}
+	AniObject *ani = commandAni(scene, aniId, copy, cmd);
+	if (ani)
+		ani->stopMovementById(moveId);
+	else
+		warning("Can't find the animation of CMD_STOP_MOVEMENT");
+}
+
+// CMessageQueue::ExecuteCmdStatic (10E514): SetStatic (slot 140), the mirror stays by default
+void MessageQueue::executeCmdStatic(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	if (!scene)
+		return;
+	const uint32 aniId = findId(cmd->getParamString("ani", ""));
+	const uint32 staticId = findId(cmd->getParamString("stat", ""));
+	const int copy = cmd->getParamInt("copy", 0);
+	if (copy == -1) {
+		for (int n = 0; AniObject *ani = scene->findAniObjectById(aniId, n); n++)
+			ani->setStatic(staticId, cmd->getParamBool("mirror", (ani->_flags & 8) != 0));
+		return;
+	}
+	AniObject *ani = commandAni(scene, aniId, copy, cmd);
+	if (ani)
+		ani->setStatic(staticId, cmd->getParamBool("mirror", (ani->_flags & 8) != 0));
+	else
+		warning("Can't find the animation of CMD_STATIC");
+}
+
+// CMessageQueue::ExecuteCmdEnableBhvr (10DFD0): the behavior controller of the scene of the queue
+void MessageQueue::executeCmdEnableBhvr(Command *cmd) {
+	const bool enable = cmd->getParamBool("enable", false);
+	const Common::String ani = cmd->getParamString("ani", "");
+	if (!_scene || !_scene->_behaviorController)
+		return;
+	if (!ani.empty()) {
+		_scene->_behaviorController->enableAni(findId(ani), findId(cmd->getParamString("move", "")), enable);
+	} else {
+		const Common::String sound = cmd->getParamString("sound", "");
+		if (!sound.empty())
+			_scene->_behaviorController->enableSound(findId(sound), enable);
+	}
 }
 
 // CMessageQueue::Update (10FD44): only a queue that waits (state 2) polls its current command

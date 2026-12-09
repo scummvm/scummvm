@@ -574,10 +574,7 @@ int global_messageHandler4(Command *cmd) {
 		if (flags <= 0)
 			flags = -1;
 
-		const Common::String cycled = cmd->_args.getValOrDefault("cycled");
-		const Common::String startFrame = cmd->_args.getValOrDefault("startFrame");
-		ani->startMovement(cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId, flags, cmd->_mirror, cycled == "1" || cycled.equalsIgnoreCase("true"), cmd->_reverse,
-			startFrame.empty() ? -1 : atoi(startFrame.c_str()));
+		ani->startMovement(cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId, flags, cmd->_mirror, false, cmd->_reverse, -1);
 
 		break;
 	}
@@ -596,22 +593,6 @@ int global_messageHandler4(Command *cmd) {
 		if (!scene)
 			break;
 
-		if (g_ngi->_gameVersion >= 201509) {
-			// CMessageQueue::ExecuteCmdStartSliding (10D49C): the copy -1 is every copy
-			const int stopFrame = cmd->getParamInt("stopFrame", -1);
-			const Common::String cycled = cmd->_args.getValOrDefault("cycled");
-			const bool isCycled = cycled == "1" || cycled.equalsIgnoreCase("true");
-			const float stepX = cmd->getParamFloat("stepX", 0.0f);
-			const float stepY = cmd->getParamFloat("stepY", 0.0f);
-			if (cmd->_param == -1) {
-				for (int copy = 0; (ani = scene->findAniObjectById(cmd->_parentId, copy)) != nullptr; copy++)
-					ani->startSliding(cmd->_messageNum, isCycled, stopFrame, cmd->_mirror, stepX, stepY);
-			} else if ((ani = scene->findAniObjectById(cmd->_parentId, cmd->_param)) != nullptr) {
-				ani->startSliding(cmd->_messageNum, isCycled, stopFrame, cmd->_mirror, stepX, stepY);
-			}
-			break;
-		}
-
 		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
 			break;
@@ -623,13 +604,10 @@ int global_messageHandler4(Command *cmd) {
 		if (cmd->_objtype == kObjTypeExCommand2) {
 			ExCommand2 *cmd2 = static_cast<ExCommand2 *>(cmd);
 
-			// CMessageQueue::ExecuteCmdStartSliding (10D49C) reads "cycled" too
-			const Common::String cycled = cmd->_args.getValOrDefault("cycled");
-			const bool isCycled = cycled == "1" || cycled.equalsIgnoreCase("true");
 			if (cmd->_excFlags & 1) {
-				ani->startSliding(cmd->_messageNum, 0, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror, isCycled);
+				ani->startSliding(cmd->_messageNum, 0, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror);
 			} else {
-				ani->startSliding(cmd->_messageNum, cmd->_parId, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror, isCycled);
+				ani->startSliding(cmd->_messageNum, cmd->_parId, cmd->_x, cmd->_y, cmd2->_points, flags, cmd->_mirror);
 			}
 		}
 		break;
@@ -697,12 +675,6 @@ int global_messageHandler4(Command *cmd) {
 		if (!ani)
 			break;
 
-		if (g_ngi->_gameVersion >= 201509) {
-			// CMessageQueue::ExecuteCmdStatic (10E514): the mirror stays unless the command gives it
-			ani->setStatic(cmd->_messageNum, cmd->_auxParam < 0 ? (ani->_flags & 8) != 0 : cmd->_auxParam != 0);
-			break;
-		}
-
 		ani->_flags |= 4;
 		ani->setStatic(cmd->_messageNum);
 		break;
@@ -710,23 +682,6 @@ int global_messageHandler4(Command *cmd) {
 	case kCmdHide:
 		if (!scene)
 			break;
-
-		if (g_ngi->_gameVersion >= 201509) {
-			// CMessageQueue::ExecuteCmdHide (10D184): any visible object, a picture too
-			GameObject *object = scene->findVisibleObject(cmd->_parentId, cmd->_param);
-			if (!object && !cmd->_param) {
-				// CScene::FindVisibleObjectAnyCopy
-				for (PictureObject *picture : scene->_pictureObjects) {
-					if (picture->_id == cmd->_parentId)
-						object = picture;
-				}
-				if (!object)
-					object = scene->findAniObjectById(cmd->_parentId, -1);
-			}
-			if (object)
-				object->_flags &= ~4;
-			break;
-		}
 
 		ani = scene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (!ani)
@@ -752,26 +707,10 @@ int global_messageHandler4(Command *cmd) {
 		if (!ani)
 			break;
 
-		if (g_ngi->_gameVersion >= 201509) {
-			// CMessageQueue::ExecuteCmdShow (10CE00): x, y and z are floats
-			const float z = cmd->getPositionParam("z", cmd->_z);
-			if (z >= 0)
-				ani->_z = z;
+		if (cmd->_z >= 0)
+			ani->_z = cmd->_z;
 
-			const bool mirror = cmd->_auxParam < 0 ? (ani->_flags & 8) != 0 : cmd->_auxParam != 0;
-			const float cx = cmd->getPositionParam("x", cmd->_x);
-			const float cy = cmd->getPositionParam("y", cmd->_y);
-			const float x = cx == -1.0f ? ani->pivotXF() : cx;
-			const float y = cy == -1.0f ? ani->pivotYF() : cy;
-			ani->show1(x, y, cmd->_messageNum, (cmd->_excFlags & 1) ? 0 : cmd->_parId);
-			ani->_flags = (ani->_flags & ~8) | (mirror ? 8 : 0);
-			ani->setPosF(x, y);
-		} else {
-			if (cmd->_z >= 0)
-				ani->_z = cmd->_z;
-
-			ani->show1(cmd->_x, cmd->_y, cmd->_messageNum, cmd->_parId);
-		}
+		ani->show1(cmd->_x, cmd->_y, cmd->_messageNum, cmd->_parId);
 		break;
 
 	case kCmdShow2:
