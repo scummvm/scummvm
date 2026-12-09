@@ -72,6 +72,12 @@ public:
 	void gotoArea(uint16 areaID, int entranceID) override;
 	void crossEdgeOnCells(int previousArea);
 	void landOnCells();
+	void updateTimeVariablesZX();
+	int _zxTicks;
+	int _timeLimitSteps;
+	int _timeLimitPhase;
+	int _flightSeconds;
+	bool _areaTimerEvent;
 	void pressedKey(const int keycode) override;
 	void executePrint(FCLInstruction &instruction) override;
 

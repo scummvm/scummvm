@@ -80,6 +80,11 @@ DarkEngine::DarkEngine(OSystem *syst, const ADGameDescription *gd) : FreescapeEn
 	_stepUpDistance = 64;
 	_lastTenSeconds = -1;
 	_lastSecond = -1;
+	_zxTicks = 0;
+	_timeLimitSteps = 0;
+	_timeLimitPhase = 2;
+	_flightSeconds = 0;
+	_areaTimerEvent = false;
 
 	_angleRotations.push_back(5);
 	_angleRotations.push_back(10);
@@ -338,6 +343,13 @@ void DarkEngine::initGameState() {
 
 	_angleRotationIndex = 0;
 	_playerStepIndex = 6;
+	if (isSpectrum()) {
+		_zxTicks = 0;
+		_timeLimitSteps = 0;
+		_timeLimitPhase = 2;
+		_flightSeconds = 0;
+		_areaTimerEvent = false;
+	}
 	_amigaCompassYawPhaseInitialized = false;
 	_amigaCompassYawPhase = 0;
 	_amigaCompassYawLastUpdateTick = -1;
@@ -808,7 +820,8 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 		error("Invalid area change!");
 
 	_lastPosition = _position;
-	_gameStateVars[0x1f] = 0;
+	_gameStateVars[0x1e] = 0; // Timer ticks since entering the area
+	_areaTimerEvent = true;
 
 	if (areaID == _startArea && entranceID == _startEntrance) {
 		playSound(_soundIndexStart, true);
@@ -893,6 +906,10 @@ void DarkEngine::pressedKey(const int keycode) {
 void DarkEngine::updateTimeVariables() {
 	if (_gameStateControl != kFreescapeGameStatePlaying)
 		return;
+	if (isSpectrum()) {
+		updateTimeVariablesZX();
+		return;
+	}
 	// This function only executes "on collision" room/global conditions
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);
@@ -922,7 +939,45 @@ void DarkEngine::updateTimeVariables() {
 		_lastMinute = minutes;
 		executeLocalGlobalConditions(false, true, false);
 	}
-	if (_cellMovement && _cellMovement->_settle)
+}
+
+// The ZX Spectrum release counts 50 Hz interrupts ($B940). Its time limit, shown by the binary clock,
+// takes 0x4000 steps of 2 interrupts, plus one for each ECD destroyed. In flight, a unit of fuel goes
+// every five seconds until there is none left. Every ten seconds, and once after entering an area,
+// the timer conditions run ($8B86).
+void DarkEngine::updateTimeVariablesZX() {
+	bool timer = _areaTimerEvent && (_gameStateVars[0x1f] & 0xFF) != 0;
+	_areaTimerEvent = false;
+	int rate = 2 + (100 - _gameStateVars[kVariableActiveECDs]) / 4;
+	while (_zxTicks < _ticks) {
+		_zxTicks++;
+		if (--_timeLimitPhase <= 0) {
+			_timeLimitPhase = rate;
+			_timeLimitSteps++;
+		}
+		if (_zxTicks % 50)
+			continue;
+		if (_flyMode && ++_flightSeconds == 5) {
+			_flightSeconds = 0;
+			if (_gameStateVars[k8bitVariableEnergy] > 0)
+				_gameStateVars[k8bitVariableEnergy]--;
+			else {
+				_mixer->stopHandle(_soundFxHandleJetpack);
+				landOnCells();
+				insertTemporaryMessage(_messagesList[13], _countdown - 2);
+			}
+		}
+		if (_zxTicks % 500 == 0) {
+			_gameStateVars[0x1e] += 1;
+			_gameStateVars[0x1f] += 1;
+			timer = true;
+		}
+	}
+	// The time left, for the time out and the messages
+	_countdown = MAX(((0x4000 - _timeLimitSteps - 1) * rate + _timeLimitPhase) / 50, 0);
+	if (timer)
+		executeLocalGlobalConditions(false, false, true);
+	if (_cellMovement->_settle)
 		settleOnCells();
 }
 
@@ -968,10 +1023,10 @@ void DarkEngine::executePrint(FCLInstruction &instruction) {
 }
 
 void DarkEngine::drawBinaryClock(Graphics::Surface *surface, int xPosition, int yPosition, uint32 front, uint32 back) {
-	int number = _ticks / 2;
+	int number = isSpectrum() ? _timeLimitSteps : _ticks / 2;
 
 	if (_gameStateControl == kFreescapeGameStatePlaying)
-		number = _ticks / 2;
+		number = isSpectrum() ? _timeLimitSteps : _ticks / 2;
 	else if (_gameStateControl == kFreescapeGameStateEnd) {
 		if (_endGameDelayTicks > 0) // Wait until the endgame is ready
 			return;
