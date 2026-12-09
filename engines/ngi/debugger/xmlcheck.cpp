@@ -2814,7 +2814,7 @@ void XmlCheck::checkRoamingParams() {
 	scene._sceneId = kNoScene;
 	scene.setController(controller);
 	controller->_watched = roamer;
-	roamer->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f));
+	roamer->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f, 0.0f, 0.0f));
 	InterruptQueue *queue = new InterruptQueue(&scene);
 	scene.addQueue(queue);
 	InterruptQueue *made = new InterruptQueue(&scene);
@@ -2857,7 +2857,7 @@ void XmlCheck::checkRoamingParams() {
 
 	// the objects of the scene: OnHide of an own animation drops its MOVETO list, OnShow does nothing
 	scene._aniObjects.push_back(low);
-	low->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f));
+	low->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f, 0.0f, 0.0f));
 	scene.onShow();
 	check(low->_moveTo.size() == 1, "CVisibleObject::OnShow (FF5BE): empty");
 	scene._snapshotTaken = false;
@@ -2871,6 +2871,50 @@ void XmlCheck::checkRoamingParams() {
 	delete quiet;
 	delete low;
 	delete picture;
+}
+
+// CMoveToInfo (11246C): AddItem, VerifyItems, Update (a step of 125 ms is exactly 0.125 s)
+static void checkMoveToInfo() {
+	PictureObject *object = new PictureObject();
+	object->setPositionF(10.0f, 20.0f);
+	object->_z = 3.0f;
+	MoveToInfo *info = new MoveToInfo(125, 1.0f, 2.0f, 0.0f, 0.0f);
+	check(info->_offsetX == 1.0f && info->_offsetY == 2.0f, "CMoveToInfo::CMoveToInfo: the offset vector is kept (+8, +12)");
+	info->addItem("crtX", 0.5f, 0.0f, 48.0f, 96.0f, 0.0f);
+	info->addItem("crtX", 9.0f, 0.0f, 99.0f, 1.0f, 0.0f);
+	info->addItem("crtZ", 0.5f, 0.0f, 8.0f, 16.0f, 0.0f);
+	info->addItem("sclX", 0.5f, 0.0f, 1.0f, 2.0f, 0.0f);
+	info->addItem("rot", 0.5f, 0.0f, 90.0f, 180.0f, 0.0f);
+	info->addItem("crtY", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+	check(info->verifyItems(object), "CMoveToInfo::VerifyItems: true while an item is left, the item without a way (all zero) is dropped");
+	check(info->update(0, object) && object->getPosition().x == 10 && object->getPosition().y == 20, "CMoveToInfo::Update: no time, no move");
+	check(info->update(100, object), "CMoveToInfo::Update: under one step nothing runs");
+	check(object->getPosition().x == 10, "CMoveToInfo::Update: the time collects (100 of 125 ms)");
+	check(info->update(25, object), "CMoveToInfo::Update: one step, no item has run out");
+	// the first crtX stays: 12 per step; crtZ 2, sclX 0.25, rot 22.5 degrees
+	check(object->getPosition().x == 22 && object->getPosition().y == 20 && object->_z == 5.0f, "CMoveToInfo::MoveCartesian: x by the velocity of the first item, y kept, z by its item (SetPos with x, y, z)");
+	check(ABS(object->_scaleX - 1.25f) < 0.0001f && ABS(object->_rotation - 22.5f * 3.1415927f / 180.0f) < 0.0001f, "CMoveToInfo::Scale and Rotate: the scale grows, the rotation takes degrees as radians");
+	check(!info->update(375, object), "CMoveToInfo::Update: false when an item has run out (time <= 0)");
+	check(object->getPosition().x == 58 && object->_z == 11.0f, "CMoveToInfo::Update: three more steps in the loop, the item that ran out still moved");
+	delete info;
+
+	// acceleration only: CalcTime (1127DC) finds the time, the velocity then comes out as zero
+	MoveToInfo *accel = new MoveToInfo(125, 0.0f, 0.0f, 0.0f, 0.0f);
+	object->_scaleX = 1.0f;
+	accel->addItem("sclX", 0.0f, 0.0f, 5.0f, 0.0f, 8.0f);
+	check(accel->verifyItems(object), "CMoveToInfo::CalculateParams: the time of an acceleration item");
+	accel->update(125, object);
+	check(ABS(object->_scaleX - 1.125f) < 0.01f && accel->update(125, object) && ABS(object->_scaleX - 1.375f) < 0.01f, "CMoveToInfo::ProcessItem: the velocity grows before the way of the step (1 * 0.125, then 2 * 0.125)");
+	delete accel;
+
+	// the polar move of a radius around the centre
+	MoveToInfo *polar = new MoveToInfo(125, 0.0f, 0.0f, 100.0f, 0.0f);
+	object->setPositionF(100.0f, 0.0f);
+	polar->addItem("crtRo", 0.5f, 0.0f, 0.0f, 0.0f, 0.0f);
+	check(!polar->verifyItems(object), "CMoveToInfo::VerifyItems: a radius item without end, velocity or acceleration is dropped");
+	delete polar;
+
+	delete object;
 }
 
 // D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors
@@ -3887,6 +3931,7 @@ void runXmlCheck(const Common::String &what) {
 	checkOnShow();
 	checkCleanXml();
 	checkRoamingList();
+	checkMoveToInfo();
 	XmlCheck::checkSetupRoaming();
 	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();

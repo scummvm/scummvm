@@ -829,7 +829,8 @@ void MessageQueue::executeCmdMoveTo(Command *cmd) {
 		warning("Can't find VisibleObject for CMD_MOVETO");
 		return;
 	}
-	MoveToInfo *info = new MoveToInfo(cmd->getParamInt("step", 21), vectorParam(cmd, "center", "X"), vectorParam(cmd, "center", "Y"));
+	MoveToInfo *info = new MoveToInfo(cmd->getParamInt("step", 21), vectorParam(cmd, "offset", "X"), vectorParam(cmd, "offset", "Y"),
+		vectorParam(cmd, "center", "X"), vectorParam(cmd, "center", "Y"));
 	const float time = cmd->getParamFloat("time", 0.0f);
 	static const char *const kItems[][4] = {
 		{ "crtX", "endX", "velX", "accX" },

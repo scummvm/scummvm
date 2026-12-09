@@ -44,8 +44,8 @@ const double kPi = 3.14159265358979;
 
 } // End of anonymous namespace
 
-MoveToInfo::MoveToInfo(uint step, float centerX, float centerY) :
-		_time(0), _step(step), _centerX(centerX), _centerY(centerY) {
+MoveToInfo::MoveToInfo(uint step, float offsetX, float offsetY, float centerX, float centerY) :
+		_offsetX(offsetX), _offsetY(offsetY), _time(0), _step(step), _centerX(centerX), _centerY(centerY) {
 }
 
 MoveToInfo::Item *MoveToInfo::findItem(const char *name) {
@@ -94,10 +94,9 @@ bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, GameObject
 		if (z->time <= 0.0f)
 			finished = true;
 	}
-	// CVisibleObject::SetPos (slot 20) with x, y, z; the positions are int here (D23)
-	object->setPosition(Common::Point(static_cast<int>(newX), static_cast<int>(newY)));
-	if (z)
-		object->_z = static_cast<int>(newZ);
+	// CVisibleObject::SetPos (slot 20) with x, y, z
+	object->setPositionF(newX, newY);
+	object->_z = newZ;
 	return !finished;
 }
 
@@ -125,7 +124,7 @@ bool MoveToInfo::movePolar(float step, Item *radius, Item *angle, GameObject *ob
 	const double sine = sin(theta);
 	const float newY = _centerY - static_cast<float>(length * sine);
 	const float newX = _centerX - static_cast<float>(length * cosine);
-	object->setPosition(Common::Point(static_cast<int>(newX), static_cast<int>(newY)));
+	object->setPositionF(newX, newY);
 	return !finished;
 }
 

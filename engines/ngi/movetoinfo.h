@@ -41,12 +41,15 @@ public:
 		float acceleration;
 	};
 
-	// the original also keeps the vector "offset" (+8), nothing reads it
-	MoveToInfo(uint step, float centerX, float centerY);
+	/** CMoveToInfo::CMoveToInfo (11246C) */
+	MoveToInfo(uint step, float offsetX, float offsetY, float centerX, float centerY);
 
 	void addItem(const Common::String &name, float time, float start, float end, float velocity, float acceleration);
 	bool verifyItems(GameObject *object);
 	bool update(uint elapsed, GameObject *object);
+
+	float _offsetX; // +8, nothing reads it
+	float _offsetY; // +12
 
 private:
 	static float processItem(Item &item, float step);
