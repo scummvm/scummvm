@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.4.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-09 00:43+0000\n"
-"PO-Revision-Date: 2026-12-06 10:59+0000\n"
+"PO-Revision-Date: 2026-12-09 10:11+0000\n"
 "Last-Translator: IlDucci <pajaroloco_2@hotmail.com>\n"
 "Language-Team: Spanish <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/es/>\n"
@@ -3188,8 +3188,6 @@ msgstr ""
 
 #. I18N: Spoken by text-to-speech for the kind of control a button is
 #: gui/widget.cpp:540
-#, fuzzy
-#| msgid "button"
 msgctxt "text-to-speech"
 msgid "button"
 msgstr "botón"
@@ -3200,65 +3198,49 @@ msgstr "Limpiar contenido"
 
 #. I18N: Spoken by text-to-speech for the state of a checkbox
 #: gui/widget.cpp:877 gui/widget.cpp:902
-#, fuzzy
-#| msgid "checked"
 msgctxt "text-to-speech"
 msgid "checked"
-msgstr "activada"
+msgstr "ajuste activado"
 
 #: gui/widget.cpp:877 gui/widget.cpp:902
-#, fuzzy
-#| msgid "not checked"
 msgctxt "text-to-speech"
 msgid "not checked"
-msgstr "desactivada"
+msgstr "ajuste desactivado"
 
 #. I18N: Spoken by text-to-speech for the kind of control a checkbox is
 #: gui/widget.cpp:904
-#, fuzzy
-#| msgid "checkbox"
 msgctxt "text-to-speech"
 msgid "checkbox"
 msgstr "casilla de verificación"
 
 #. I18N: Spoken by text-to-speech for the state of a radio button
 #: gui/widget.cpp:969 gui/widget.cpp:995
-#, fuzzy
-#| msgid "selected"
 msgctxt "text-to-speech"
 msgid "selected"
-msgstr "seleccionado"
+msgstr "ajuste seleccionado"
 
 #: gui/widget.cpp:995
-#, fuzzy
-#| msgid "not selected"
 msgctxt "text-to-speech"
 msgid "not selected"
-msgstr "no seleccionado"
+msgstr "ajuste no seleccionado"
 
 #. I18N: Spoken by text-to-speech for the kind of control a radio button is
 #: gui/widget.cpp:997
-#, fuzzy
-#| msgid "radio button"
 msgctxt "text-to-speech"
 msgid "radio button"
 msgstr "botón de opción"
 
 #. I18N: Spoken by text-to-speech for the kind of control a slider is
 #: gui/widget.cpp:1132
-#, fuzzy
-#| msgid "slider"
 msgctxt "text-to-speech"
 msgid "slider"
 msgstr "control deslizante"
 
 #. I18N: Spoken by text-to-speech for the kind of control a text entry field is
 #: gui/widgets/edittext.cpp:149
-#, fuzzy
-#| msgid "Skip text"
 msgctxt "text-to-speech"
 msgid "edit text"
-msgstr "Omitir texto"
+msgstr "editar texto"
 
 #: gui/widgets/grid.cpp:351
 msgid "Play"
@@ -3273,53 +3255,49 @@ msgstr "Guardados"
 #: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
 msgctxt "text-to-speech"
 msgid "expanded"
-msgstr ""
+msgstr "elemento expandido"
 
 #: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
 #: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
 msgctxt "text-to-speech"
 msgid "collapsed"
-msgstr ""
+msgstr "elemento contraído"
 
 #. I18N: Spoken by text-to-speech for the kind of control a grid of games is
 #: gui/widgets/grid.cpp:1478
 msgctxt "text-to-speech"
 msgid "grid"
-msgstr ""
+msgstr "cuadrícula"
 
 #. I18N: Spoken by text-to-speech for the kind of control a list of items is
 #: gui/widgets/groupedlist.cpp:459 gui/widgets/list.cpp:864
 msgctxt "text-to-speech"
 msgid "list"
-msgstr ""
+msgstr "lista"
 
 #. I18N: Spoken by text-to-speech for the kind of control a drop-down list is
 #: gui/widgets/popup.cpp:597
 msgctxt "text-to-speech"
 msgid "drop-down list"
-msgstr ""
+msgstr "lista desplegable"
 
 #. I18N: Spoken by text-to-speech for the kind of control a link is
 #: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
 msgctxt "text-to-speech"
 msgid "link"
-msgstr ""
+msgstr "enlace"
 
 #. I18N: Spoken by text-to-speech for the kind of control a block of text is
 #: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
-#, fuzzy
-#| msgid "Skip text"
 msgctxt "text-to-speech"
 msgid "text"
-msgstr "Omitir texto"
+msgstr "texto"
 
 #. I18N: Spoken by text-to-speech for the kind of control a tab is
 #: gui/widgets/tab.cpp:535
-#, fuzzy
-#| msgid "Tab"
 msgctxt "text-to-speech"
 msgid "tab"
-msgstr "Tab"
+msgstr "pestaña"
 
 #: base/main.cpp:612
 msgid "Bad config file format. overwrite?"
@@ -6588,7 +6566,7 @@ msgstr "R1"
 
 #: backends/platform/sdl/psp2/psp2.cpp:222
 msgid "Restart ScummVM to switch back from OpenGL"
-msgstr ""
+msgstr "Reinicia ScummVM para cambiar de OpenGL"
 
 #: backends/platform/sdl/switch/switch.cpp:41
 msgid "Minus"
@@ -8240,13 +8218,15 @@ msgstr "Salir del juego"
 
 #: engines/bolt/bolt.cpp:106
 msgid "This game needs a 32-bit graphics mode."
-msgstr ""
+msgstr "Este juego necesita un modo de gráficos a 32 bits."
 
 #: engines/bolt/carnival/cdi_boot.cpp:68
 msgid ""
 "A file of the game could not be read. Check that the game files are complete "
 "and not damaged."
 msgstr ""
+"No se ha podido leer un archivo del juego. Comprueba que los archivos del "
+"juego estén completos y sin daños."
 
 #: engines/bolt/metaengine.cpp:37
 msgid "Extended game resolution"
@@ -8261,22 +8241,22 @@ msgstr ""
 "superior. Así es como se mostrarían las versiones para Mac y CDi."
 
 #: engines/bolt/metaengine.cpp:48
-#, fuzzy
-#| msgid "Look mode"
 msgid "PAL mode"
-msgstr "Modo de vista"
+msgstr "Modo PAL"
 
 #: engines/bolt/metaengine.cpp:49
 msgid ""
 "This option makes the game run at 50 Hz, like on a PAL CD-i player. "
 "Otherwise it runs at 60 Hz, like on an NTSC player."
 msgstr ""
+"Esta opción ejecuta el juego a 50 Hz, como haría un reproductor de CD-i PAL. "
+"En caso contrario, el juego se ejecutará a 60 Hz, como en un reproductor "
+"NTSC."
 
 #: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
-#, fuzzy, c-format
-#| msgid "Cutscene file '%s' not found!"
+#, c-format
 msgid "The file %s was not found."
-msgstr "¡No se ha encontrado el vídeo %s!"
+msgstr "No se ha encontrado el archivo %s."
 
 #: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
 #, c-format
@@ -8285,6 +8265,9 @@ msgid ""
 "header and subheader bytes. Extract it again from the disc image without "
 "removing them."
 msgstr ""
+"%s debe ser un archivo de CD-i en bruto con %d bytes por sector, que incluya "
+"los bytes de sincronización, cabecera y subcabecera. Vuelve a extraerlo de "
+"la imagen del disco sin eliminar dichos bytes."
 
 #: engines/buried/buried.cpp:598
 msgid "Are you sure you want to quit?"
@@ -13448,30 +13431,28 @@ msgid "X key"
 msgstr "Tecla X"
 
 #: engines/prisoner/metaengine.cpp:34
-#, fuzzy
-#| msgid "Fix original bugs"
 msgid "Use original menus"
-msgstr "Arreglar fallos originales"
+msgstr "Utilizar menús originales"
 
 #: engines/prisoner/metaengine.cpp:35
-#, fuzzy
-#| msgid "Use the original save/load screens instead of the ScummVM ones"
 msgid ""
 "Use the original save/load, sound volume and text and music screens instead "
 "of the ScummVM ones"
-msgstr "Usa los menús originales para guardar/cargar en vez de los de ScummVM"
+msgstr ""
+"Usa los menús originales para guardar/cargar y cambiar el volumen de sonido, "
+"el texto y la música en vez de los de ScummVM"
 
 #: engines/prisoner/metaengine.cpp:45
-#, fuzzy
-#| msgid "Play MIDI music"
 msgid "Use MIDI music"
-msgstr "Música en MIDI"
+msgstr "Utilizar música MIDI"
 
 #: engines/prisoner/metaengine.cpp:46
 msgid ""
 "Play the MIDI soundtrack through the selected music device instead of the "
 "digital one"
 msgstr ""
+"Reproduce la banda sonora en MIDI a través del dispositivo de música "
+"seleccionado en vez de reproducir la versión digital"
 
 #: engines/private/metaengine.cpp:39
 msgid "Display SFX subtitles"
