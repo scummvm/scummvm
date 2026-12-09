@@ -235,8 +235,7 @@ void MessageQueueBuilder::addCmdSound(uint soundId, bool cycled, bool stop, int 
 void MessageQueueBuilder::addCmdSetVesInteraction(const Common::String &interaction, uint sceneId, uint objId, int ves, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetVesInteraction (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetVesInteraction, wait);
 	setParamString(command, "int", interaction);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "obj", objId);
@@ -248,8 +247,7 @@ void MessageQueueBuilder::addCmdSetVesInteraction(const Common::String &interact
 void MessageQueueBuilder::addCmdSetImpInteraction(const Common::String &id, float impMax, float impMin, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetImpInteraction (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetImpInteraction, wait);
 	setParamString(command, "id", id);
 	command->setParamFloat("impMax", impMax);
 	command->setParamFloat("impMin", impMin);
@@ -260,8 +258,7 @@ void MessageQueueBuilder::addCmdSetImpInteraction(const Common::String &id, floa
 void MessageQueueBuilder::addCmdSetActiveInteraction(const Common::String &interaction, uint sceneId, uint objId, float act, float add, int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetActiveInteraction (the queue cannot run this command)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetActiveInteraction, wait);
 	setParamString(command, "int", interaction);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "obj", objId);
@@ -306,8 +303,7 @@ void MessageQueueBuilder::addCmdRemoveInvItem(const Common::String &id, int posi
 void MessageQueueBuilder::addCmdRemoveAllInvItems(int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdRemoveAllInvItems (the queue cannot run this command)");
-	place(newCommand(kCmdNone, wait), position);
+	place(newCommand(kCmdRemoveAllInv, wait), position);
 }
 
 // CMessageQueueBuilder::AddCmdFade (EE528)
@@ -351,8 +347,7 @@ void MessageQueueBuilder::addCmdEnableBhvrSound(uint soundId, bool enable, int p
 void MessageQueueBuilder::addCmdSetFlags(uint sceneId, uint objId, int flags, int position, bool wait, int copy) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdSetFlags (the queue cannot run SET_FLAGS)");
-	Command *command = newCommand(kCmdNone, wait);
+	Command *command = newCommand(kCmdSetFlags, wait);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "vis", objId);
 	command->setParamInt("copy", copy);
@@ -364,8 +359,7 @@ void MessageQueueBuilder::addCmdSetFlags(uint sceneId, uint objId, int flags, in
 void MessageQueueBuilder::addCmdPopScene(int position, bool wait) {
 	if (!_queue)
 		return;
-	warning("STUB/untested: CMessageQueueBuilder::AddCmdPopScene (the queue cannot run POP_SCENE)");
-	place(newCommand(kCmdNone, wait), position);
+	place(newCommand(kCmdPopScene, wait), position);
 }
 
 // CMessageQueueBuilder::AddCmdPause (EE840)
