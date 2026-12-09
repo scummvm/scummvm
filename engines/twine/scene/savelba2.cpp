@@ -338,6 +338,7 @@ struct SavedScene {
 	int32 sampleVolume = 0;
 	byte buggyNumber = 0;
 	Buggy::S_BUGGY buggies[MAX_BUGGYS];
+	// TODO: Restore and save the selected slate plan and collected plans with the inventory state.
 	int8 slate[5]{-1, -1, -1, -1, -1};
 	byte currentSlate = 0;
 	byte slateCount = 0;

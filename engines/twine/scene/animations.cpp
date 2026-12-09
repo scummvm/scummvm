@@ -449,6 +449,9 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 			break;
 		case ActionType::ACTION_ZV:
 		default:
+			// TODO: Execute LBA2 animation actions for collision boxes, super hits,
+			// shields, projectile reflection and particle flows (GereAnimAction).
+			// TODO: Wire 3D object throws, lightning and magic projectiles to their animation actions.
 			break;
 		}
 	}

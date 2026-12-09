@@ -53,6 +53,7 @@ Sound::~Sound() {
 }
 
 void Sound::startRainSample() {
+	// TODO: Start the looping rain sample when it is raining outdoors.
 	if (!_engine->_cfgfile.Sound) {
 		return;
 	}
@@ -64,7 +65,7 @@ void Sound::startRainSample() {
 		const int repeat = 0;
 		const int panning = 64;
 		const int volumeRain = 70;
-		// TODO: mixSample(sample, rate, offset, repeat, panning, volumeRain);
+		// mixSample(sample, rate, offset, repeat, panning, volumeRain);
 	}
 
 	RestartRainSample = false;
@@ -152,6 +153,7 @@ static Audio::SeekableAudioStream *makeSampleAudioStream(Common::SeekableReadStr
 }
 
 void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx, uint8 volume) {
+	// TODO: Apply and reset the LBA2 sample volume, frequency and pitch randomization overrides.
 	if (!_engine->_cfgfile.Sound) {
 		return;
 	}

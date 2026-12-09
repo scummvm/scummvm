@@ -815,6 +815,7 @@ void Redraw::renderOverlays() {
 		switch (overlay->move) {
 		case OverlayPosType::koNormal: // wait number of seconds and die
 			if (_engine->timerRef >= overlay->timerEnd) {
+				// TODO: Clear scripted rain and restore the scene palette after lightning on expiry.
 				overlay->num = -1;
 				continue;
 			}
@@ -955,10 +956,12 @@ void Redraw::renderOverlays() {
 			break;
 		}
 		case OverlayType::koSysText:
+			// TODO: Draw the behavior name overlay.
 		case OverlayType::koFlash:
+			// TODO: Alternate the scene and lightning palettes while the flash is active.
 		case OverlayType::koRain:
 		case OverlayType::koInventory:
-			// TODO lba2
+			// TODO: Draw the LBA2 inventory model overlay with letterbox-relative positioning.
 		case OverlayType::koMax:
 			break;
 		}

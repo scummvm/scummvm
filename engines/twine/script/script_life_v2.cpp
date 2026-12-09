@@ -459,6 +459,7 @@ int32 ScriptLifeV2::lVAR_GAME_TO_TRACK(TwinEEngine *engine, LifeScriptContext &c
 }
 
 int32 ScriptLifeV2::lANIM_TEXTURE(TwinEEngine *engine, LifeScriptContext &ctx) {
+	// TODO: Use this flag to run DoTextureAnimation and reset it on scene changes.
 	engine->_interface->_animateTexture = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lANIM_TEXTURE(%i)", (int)engine->_interface->_animateTexture);
 	return 0;
@@ -529,17 +530,13 @@ int32 ScriptLifeV2::lCINEMA_MODE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lCINEMA_MODE(%i)", (int)num);
 	if (num != engine->_scene->_cinemaMode) {
+		// TODO: Animate the letterbox transition from the current clip edge.
 		engine->_scene->_cinemaMode = num;
 		if (!num) {
 			engine->_redraw->_firstTime = true;
-			// TODO: DureeCycleCinema = BoundRegleTrois( 1, 500, 39, ClipWindowYMin ) ;
 		} else {
-			// TODO: DureeCycleCinema = BoundRegleTrois( 1, 500, 39, 39-ClipWindowYMin ) ;
 			engine->_gameState->setGameFlag(GAMEFLAG_ESC, 0);
 		}
-		// TODO: DebCycleCinema = ClipWindowYMin ;
-		// TODO: LastYCinema = ClipWindowYMin ;
-		// TODO: TimerCinema = TimerRefHR ;
 	}
 	return 0;
 }
@@ -566,6 +563,7 @@ int32 ScriptLifeV2::lRAIN(TwinEEngine *engine, LifeScriptContext &ctx) {
 	int32 n = engine->_redraw->addOverlay(OverlayType::koRain, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
 	if (n != -1) {
 		// Rain n/10s
+		// TODO: Keep the fractional seconds in the rain duration.
 		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + engine->toSeconds(num / 10);
 		engine->_flagRain = true;
 		engine->_sound->startRainSample();
@@ -626,6 +624,8 @@ int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
 	}
 	engine->_screens->_flagFade = true;
 
+	// TODO: Reset cinema mode when playback is skipped in cinema modes above 1.
+	// On the normal path, restore the interior grid and clear particle flows.
 	engine->_movie->playMovie(movie);
 	// Restore scene palette after movie
 	engine->_screens->choicePalette();
@@ -654,6 +654,7 @@ int32 ScriptLifeV2::lECLAIR(TwinEEngine *engine, LifeScriptContext &ctx) {
 	int32 n = engine->_redraw->addOverlay(OverlayType::koFlash, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
 	if (n != -1) {
 		// Eclair n/10s
+		// TODO: Keep the fractional seconds in the lightning duration.
 		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + engine->toSeconds(num / 10);
 	}
 	return 0;
@@ -670,7 +671,7 @@ int32 ScriptLifeV2::lMEMO_ARDOISE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lMEMO_ARDOISE(%i)", (int)num);
 	if (engine->_gameState->hasGameFlag(GAMEFLAG_ARDOISE)) {
-		// TODO: implement me
+		// TODO: Add or select the plan on the slate and show the inventory overlay.
 	}
 	return -1;
 }
@@ -803,6 +804,7 @@ int32 ScriptLifeV2::lSET_ARMOR_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) 
 	const uint8 num = ctx.stream.readByte();
 	const int8 armor = ctx.stream.readSByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ARMOR_OBJ(%i, %i)", (int)num, (int)armor);
+	// TODO: Skip the armor update when the target actor has no life points.
 	if (ActorStruct *actor = engine->_scene->getActor(num)) {
 		actor->_armor = (int32)armor;
 	}
@@ -1189,6 +1191,7 @@ int32 ScriptLifeV2::lFLOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lSET_ANIM_DIAL(TwinEEngine *engine, LifeScriptContext &ctx) {
+	// TODO: Play the actor's speaking animation during dialogue and restore its previous animation.
 	ctx.actor->_animDial = (AnimationTypes)ctx.stream.readUint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ANIM_DIAL(%i)", (int)ctx.actor->_animDial);
 	return 0;
@@ -1251,6 +1254,7 @@ int32 ScriptLifeV2::lPOS_OBJ_AROUND(TwinEEngine *engine, LifeScriptContext &ctx)
 		dist += dist / 2 + dist2 + dist2 / 2;
 		const int32 stepBeta = LBAAngles::ANGLE_360 / 32;
 		int32 beta = ClampAngle(objSrc->_beta + LBAAngles::ANGLE_90);
+		// TODO: Check for a valid position before accepting a candidate, as in PosObjetAroundAnother.
 		for (int32 step = 0; step < 32; ++step, beta = ClampAngle(beta + stepBeta)) {
 			const IVec2 rotated = engine->_renderer->rotate(0, dist, beta);
 			objToPos->_posObj.x = objSrc->_posObj.x + rotated.x;

@@ -414,6 +414,7 @@ void Actor::initObject(int16 actorIdx) {
 
 void Actor::hitObj(int32 actorIdx, int32 actorIdxAttacked, int32 hitforce, int32 angle) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdxAttacked);
+	// TODO: Honor LBA2's NO_CHOC and animation-frame shield flags before applying a hit.
 	if (actor->_lifePoint <= 0) {
 		return;
 	}

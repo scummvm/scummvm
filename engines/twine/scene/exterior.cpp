@@ -114,6 +114,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_skyY = info->readSint32LE();
 	const int32 fogStart = info->readSint32LE();
 	const int32 farClip = info->readSint32LE();
+	// TODO: Load the four animated terrain texture offsets for DoAnimatedPolys.
 	_cubeBitField = (uint16)(alpha >> 16);
 	if (fogStart > 0) {
 		_fogStart = fogStart;
@@ -139,6 +140,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 			decor.pos.x = decors->readSint32LE();
 			decor.pos.y = decors->readSint32LE();
 			decor.pos.z = decors->readSint32LE();
+			// TODO: Use the decor's game code when it carries an actor.
 			decors->skip(4); // Game code
 			decor.beta = decors->readUint16LE();
 			decor.flag = decors->readSint16LE();
@@ -244,6 +246,8 @@ static int32 terrainEdge(const IVec3 &a, const IVec3 &b, int32 x, int32 y) {
 }
 
 void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
+	// TODO: Clip the sea quads before projection and use perspective-correct UVs
+	// and depth-varying fog with CLUT light level 12, as in DrawOneSea.
 	if (_skySeaTexture.empty() || _cubeBitField == 0) {
 		return;
 	}
@@ -338,6 +342,7 @@ void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
 }
 
 void Exterior::drawTerrain(TwinEEngine *engine) {
+	// TODO: Draw the neighboring cubes with DrawHorizon2ZBuf and the sky at _skyY.
 	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	const byte fogColor = engine->_screens->_exteriorFogColor;
 	target.fillRect(target.getBounds(), fogColor);
