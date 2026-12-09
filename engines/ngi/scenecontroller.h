@@ -37,7 +37,7 @@ class Scene;
 class XmlNode;
 
 /** ISceneController, the logic of a scene (CFPController and the scene controllers derive it) */
-class ISceneController : public GObject, public PhysController {
+class ISceneController : public PhysController {
 public:
 	/** CScene::SetController; the original logs an error for a wrong scene */
 	explicit ISceneController(int sceneId);
