@@ -319,9 +319,58 @@ void GameDarkHalf::toggleInventory() {
 	CursorMan.showMouse(true);
 }
 
-// TODO
+// After the third interrogation, a cop checks on Thad after his next action (bit 0x2000 of _gameFlags3).
+// If Thad is at the left exit, he sneaks out while the cop walks in. Otherwise, the cop catches him and leaves.
 void GameDarkHalf::r0_copsCatchThadSneakingOut() {
-	warning("r0_copsCatchThadSneakingOut: not implemented yet");
+	CursorMan.showMouse(false);
+	WWSurface *frameSurface = new WWSurface(107, 87);
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	_gameFlags3 &= ~0x2000;
+
+	// Each frame is built in a virtual: the background, the cop, Thad (standing sprite), then the static objects
+	auto drawFrame = [&](const char *filename) {
+		frameSurface->copyRectToSurface(*_backgroundSurface, 0, 0, Common::Rect(0, 0, 107, 87));
+		_vm->drawImageToSurface(kra00Gxl, filename, frameSurface, 59, 39);
+		frameSurface->drawSurfaceTransparent(_standingSprites[_thadDirection], _thadX - 25, _thadY - 50);
+		drawStaticRoomObjects(frameSurface);
+		_vm->_screen->drawSurface(frameSurface, 0, 0);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(80);	// CHECKME: delay
+	};
+
+	for (int i = 0; i < 3; ++i)
+		drawFrame(Common::String::format("c2walk%d.pcx", i).c_str());
+
+	if (_thadY == 105 && (_thadX == 5 || _thadX == 15)) {
+		_vm->waitMillis(2000);
+		for (int i = 3; i < 8; ++i)
+			drawFrame(Common::String::format("c2walk%d.pcx", i).c_str());
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		_gameFlags3 &= ~0x800;
+		guess_townMapLocations[1] = 1;
+		guess_townMapLocations[0] = 1;
+		guess_townMapLocations[2] = 1;
+		guess_townMapLocations[4] = 1;
+		_gameFlags3 |= 0x4000;
+	} else {
+		// The dialog ends at once, the text stays on the screen while the cop talks
+		beginDialog("misc.txt");
+		displayDialog(119, false, 0, false, nullptr, 0);
+		endDialog();
+		for (int i = 0; i < 10; ++i) {
+			drawFrame("c2talk.pcx");
+			drawFrame("c2walk2.pcx");
+		}
+		_vm->waitMillis(3000);
+		for (int i = 0; i < 4; ++i)
+			drawFrame(Common::String::format("c2walko%d.pcx", i).c_str());
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		displayKeybdn();
+	}
+
+	delete kra00Gxl;
+	delete frameSurface;
+	CursorMan.showMouse(true);
 }
 
 // Also called by refreshBackground when entering rooms 0, 1 and 26 while the phone rings
