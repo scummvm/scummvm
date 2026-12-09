@@ -69,7 +69,7 @@ void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) 
 	int bestIndex = -1;
 	while (cur < (int)queue->getCount()) {
 		Command *cmd = queue->getCommandByIndex(cur);
-		Movement *movement = cmd ? man->getMovement(cmd->getMovementId()) : nullptr;
+		Movement *movement = cmd ? man->getMovement(g_ngi->_gameProject->_objectIds.find(cmd->getParamString("mov", "").c_str())) : nullptr;
 		if (movement) {
 			if ((int)ABS(nextY - centerY) < bestDistance || bestIndex < 0) {
 				bestX = nextX;

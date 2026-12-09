@@ -274,9 +274,8 @@ void sceneHandler03_doTakeEgg(Command *ex) {
 				ObjstateCommand *com = static_cast<ObjstateCommand *>(ex1);
 
 				com->_value = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
-			} else if (ex1->_cmd == kCmdSetLogic) {
-				// the XML SET_LOGIC command keeps the state in the message number
-				ex1->_messageNum = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
+			} else if (ex1->getParamString("type", "") == "SET_LOGIC") {
+				ex1->setParamInt("state", g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing));
 			}
 		}
 	}

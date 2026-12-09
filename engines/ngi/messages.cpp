@@ -120,7 +120,6 @@ struct exDesc {
 	{ kCmdUser, "USER" },
 	{ kCmdPause, "PAUSE" },
 	{ kCmdSetScene, "SET_SCENE" },
-	{ kCmdSetLogic, "SET_LOGIC" },
 	{ kCmdMoveTo, "MOVETO" },
 	{ kCmdNone, "" }
 };
@@ -299,20 +298,6 @@ int Command::dispatch() {
 	int cnt = 0;
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
 		cnt += m->callback(this);
-
-	// CMessageQueue::ExecuteCmdMsg: goes by name to the "scene" parameter, else to the top scene
-	if (_cmd == kCmdMessage && !_messageName.empty() && g_ngi->_gameVersion >= 201509) {
-		Scene *scene = nullptr;
-		uint32 sceneId = 0;
-		if (_args.contains("scene") && g_ngi->_gameProject->_objectIds.findId(_args["scene"], sceneId))
-			scene = g_ngi->findScene(sceneId);
-		else
-			scene = g_ngi->getCurrentScene();
-		if (scene)
-			scene->message(_messageName, _args.getValOrDefault("param"), g_ngi->_globalMessageQueueList->getMessageQueueById(_parId));
-		else
-			warning("Error during CMD_MESSAGE, scene not found.");
-	}
 
 	return cnt;
 }
@@ -1027,6 +1012,14 @@ void MessageQueue::updateCmdMoveTo(Command *cmd) {
 		nextCommand();
 }
 
+// The animation of ExecuteCmdStartMove and the like: "ani" and the copy, else "aniId"
+static AniObject *commandAni(Scene *scene, uint32 id, int copy, const Command *cmd) {
+	AniObject *ani = scene->findAniObjectById(id, copy);
+	if (!ani)
+		ani = scene->findAniObjectById(cmd->getParamInt("aniId", 0), copy);
+	return ani;
+}
+
 // CMessageQueue::ExecuteCmdQueue (10E390): "interupt" 0 ... 3, else the queue state (4)
 void MessageQueue::executeCmdQueue(Command *cmd) {
 	Scene *scene = commandScene(_scene, cmd);
@@ -1194,15 +1187,7 @@ void MessageQueue::executeCmdPopScene(Command *) {
 	g_ngi->popScene();
 }
 
-// The animation of ExecuteCmdStartMove and the like: "ani" and the copy, else "aniId"
-static AniObject *commandAni(Scene *scene, uint32 id, int copy, const Command *cmd) {
-	AniObject *ani = scene->findAniObjectById(id, copy);
-	if (!ani)
-		ani = scene->findAniObjectById(cmd->getParamInt("aniId", 0), copy);
-	return ani;
-}
-
-// The statics of a movement (+40) is what ExecuteCmdShow sets the object into
+// The object of ExecuteCmdShow: "ani" or "aniId", else "pic" or "objId"
 static GameObject *showObject(Scene *scene, const Command *cmd) {
 	const int copy = cmd->getParamInt("copy", 0);
 	const Common::String ani = cmd->getParamString("ani", "");
@@ -1441,9 +1426,11 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 		nextCommand();
 		return;
 	}
-	if (cmd->getCopy() == -1) {
-		for (int copy = 0;; copy++) {
-			AniObject *ani = scene->findAniObjectById(cmd->getAniId(), copy);
+	const uint32 id = findId(cmd->getParamString("ani", ""));
+	const int copy = cmd->getParamInt("copy", 0);
+	if (copy == -1) {
+		for (int n = 0;; n++) {
+			AniObject *ani = scene->findAniObjectById(id, n);
 			if (!ani)
 				break;
 			if (!ani->_movement) {
@@ -1453,7 +1440,7 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 		}
 		return;
 	}
-	AniObject *ani = scene->findAniObjectById(cmd->getAniId(), cmd->getCopy());
+	AniObject *ani = commandAni(scene, id, copy, cmd);
 	if (!ani || !ani->_movement)
 		nextCommand();
 }
@@ -1461,7 +1448,7 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 // CMessageQueue::UpdateCmdStartSliding (10F81C)
 void MessageQueue::updateCmdStartSliding(Command *cmd) {
 	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
-	AniObject *ani = scene ? scene->findAniObjectById(cmd->getAniId(), cmd->getCopy()) : nullptr;
+	AniObject *ani = scene ? commandAni(scene, findId(cmd->getParamString("ani", "")), cmd->getParamInt("copy", 0), cmd) : nullptr;
 	if (!ani || ani->isSlidingEnd(cmd->getParamFloat("endX", 0.0f), cmd->getParamFloat("endY", 0.0f))) {
 		if (ani)
 			ani->stopMovement();

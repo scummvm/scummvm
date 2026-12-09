@@ -247,7 +247,7 @@ void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 	const int firstEaten = getFirstEaten();
 	Command *state = queue->getCommandByIndex(1);
 	if (firstEaten && take) {
-		take->_parentId = firstEaten; // CCommand::SetParamString("id", item name)
+		take->setParamString("id", g_ngi->_gameProject->_objectIds.findName(firstEaten));
 		removeFirstEaten();
 		if (firstEaten == ANI_INV_EGGGLS)
 			g_ngi->setState(sO_Hint_2_03, 0);
@@ -256,8 +256,8 @@ void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 		const int value = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
 		if (state->_objtype == kObjTypeObjstateCommand)
 			static_cast<ObjstateCommand *>(state)->_value = value;
-		else if (state->_cmd == kCmdSetLogic)
-			state->_messageNum = value; // the XML SET_LOGIC command keeps the state in the message number
+		else if (state->getParamString("type", "") == "SET_LOGIC")
+			state->setParamInt("state", value);
 	}
 }
 

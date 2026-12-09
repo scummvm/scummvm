@@ -75,7 +75,6 @@ enum CommandKind {
 	// Only produced by the XML loader, not present in the Windows engine
 	kCmdPause = 64,               // Android PAUSE
 	kCmdSetScene = 65,            // Android SETSC
-	kCmdSetLogic = 66,
 	kCmdMoveTo = 67,              // Android MOVETO
 	kCmdTalk = 68,                // Android TALK
 	kCmdMovie = 69,               // Android MOVIE
@@ -180,11 +179,6 @@ class Command : public Message {
 	void setParamInt(const char *name, int value);
 	/** CCommand::SetObjectCopy (10F45C): the parameter "copy", and the field of the copy */
 	void setObjectCopy(int copyId);
-	/** Command parameters as CMessageQueue::UpdateCmd* read them: ani, copy (-1 = all), mov */
-	int getAniId() const { return _parentId; }
-	int getCopy() const { return _param; }
-	int getMovementId() const { return _messageNum; }
-
 	bool handleMessage();
 	/** CMessageQueue::Execute: the handlers get the command, a scene message goes to its controller
 	    by name (ExecuteCmdMsg); the queue polls it, the command is not deleted (>= 201509) */

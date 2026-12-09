@@ -641,16 +641,6 @@ int global_messageHandler4(Command *cmd) {
 		if (!ani)
 			break;
 
-		if (g_ngi->_gameVersion >= 201509) {
-			// CFPController::ExecCmdToStatic (14917C)
-			debugC(1, kDebugInfo, "INFO t %u MOVE_TO_STATIC %d: the object %d is in the statics %d, goes to %d", g_system->getMillis(), cmd->_messageNum, ani->_id, ani->_statics ? ani->_statics->_staticsId : 0, cmd->_messageNum);
-			if (cmd->_messageNum)
-				ani->moveToStaticChain(cmd->_messageNum);
-			debugC(1, kDebugInfo, "INFO t %u MOVE_TO_STATIC: the object %d is now in the statics %d (movement %d)", g_system->getMillis(), ani->_id, ani->_statics ? ani->_statics->_staticsId : 0, ani->_movement ? ani->_movement->_id : 0);
-			if (cmd->_auxParam)
-				ani->_flags |= 4;
-			break;
-		}
 		if (g_ngi->usesXMLProject()) {
 			if (cmd->_auxParam)
 				ani->_flags |= 4;
@@ -767,9 +757,6 @@ int global_messageHandler4(Command *cmd) {
 		global_messageHandler_handleSound(cmd);
 		break;
 
-	case kCmdSetLogic:
-		g_ngi->setState(cmd->_messageName, cmd->_messageNum);
-		break;
 	case kCmdUnused11:
 	case kCmdUnused12:
 		break;
