@@ -342,6 +342,10 @@ enum class AnimationTypes {
 	kSabreUnknown = 24, // GEN_ANIM_DEGAINE
 	kPush = 27,         // GEN_ANIM_POUSSE
 	kThrowDart = 29,    // GEN_ANIM_DART (LBA2)
+	kClimbDown = 30,    // GEN_ANIM_DESCEND (LBA2)
+	kStartClimbDown = 31, // GEN_ANIM_ECHDESC (LBA2)
+	kBurning = 44,      // GEN_ANIM_FEU (LBA2)
+	kGasDeath = 46,     // GEN_ANIM_GAZ (LBA2)
 	kCarStarting = 303,
 	kCarDriving = 304,
 	kCarDrivingBackwards = 305,
@@ -452,6 +456,21 @@ enum class ZoneType {
 	kHit = 8,
 	kRail = 9,
 	kFunFrockFix = 50
+};
+
+enum Lba2GameCode {
+	kLba2Water = 1,
+	kLba2Electric = 2,
+	kLba2ConveyorWest = 3,
+	kLba2ConveyorEast = 4,
+	kLba2ConveyorNorth = 5,
+	kLba2ConveyorSouth = 6,
+	kLba2Lava = 9,
+	kLba2Gas = 11,
+	kLba2ShallowWater = 12,
+	kLba2AnimatedLava = 13,
+	kLba2AnimatedGas = 14,
+	kLba2AnimatedWater = 15
 };
 
 #define SCENE_CEILING_GRID_FADE_1 (-1)

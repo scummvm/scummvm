@@ -123,6 +123,9 @@ private:
 
 	/** Process zone extra bonus */
 	void processZoneExtraBonus(ZoneStruct *zone);
+	void setZoneCamera(const ZoneStruct &zone);
+	void processZoneText(int32 actorIdx, const ZoneStruct &zone);
+	void processLba2Ladder(ActorStruct &hero, const ZoneStruct &zone);
 	void setActorStaticFlags(ActorStruct *act, uint32 staticFlags);
 	void setBonusParameterFlags(ActorStruct *act, uint16 bonusFlags);
 	bool loadSceneLBA1();
@@ -253,6 +256,7 @@ public:
 	 * @param actorIdx Process actor index
 	 */
 	void checkZoneSce(int32 actorIdx);
+	void checkBuggyZoneGiver();
 };
 
 inline bool Scene::isGameRunning() const {

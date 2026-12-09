@@ -144,8 +144,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 			decor.pos.x = decors->readSint32LE();
 			decor.pos.y = decors->readSint32LE();
 			decor.pos.z = decors->readSint32LE();
-			// TODO: Use the decor's game code when it carries an actor.
-			decors->skip(4); // Game code
+			decor.gameCode = decors->readUint32LE() & 0xFF;
 			decor.beta = decors->readUint16LE();
 			decor.flag = decors->readSint16LE();
 			BoundingBox &bounds = decor.bounds;
@@ -544,6 +543,10 @@ byte Exterior::terrainCode(int32 x, int32 y, int32 z) const {
 	return (triangles[isSecondTriangle(triangles[0], x % kExteriorCellSize, z % kExteriorCellSize)] >> 8) & 0xFF;
 }
 
+byte Exterior::decorCode(uint32 index) const {
+	return index < _decors.size() ? _decors[index].gameCode : 0;
+}
+
 bool Exterior::isDecorVisible(const TwinEEngine *engine, const Decor &decor) {
 	if (decor.flag == 0 || ABS(decor.flag) > 255) {
 		return true;
@@ -780,7 +783,7 @@ int32 Exterior::altitude(int32 x, int32 z, int gameCode) const {
 	int32 y[4];
 	for (int j = 0; j < 4; ++j) {
 		y[j] = _heights[corners[j]];
-		if (gameCode == 1 || gameCode == 12) { // Water and shallow water
+		if (gameCode == kLba2Water || gameCode == kLba2ShallowWater || gameCode == kLba2AnimatedWater) {
 			y[j] -= (_intensity[corners[j]] >> 4) * 200;
 		}
 	}

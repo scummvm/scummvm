@@ -972,6 +972,21 @@ uint8 Grid::worldCodeBrick(int32 x, int32 y, int32 z) {
 	return code;
 }
 
+uint8 Grid::lba2FloorCode(const ActorStruct &actor, const IVec3 &position) {
+	if (actor._workFlags.bDONT_PICK_CODE_JEU) {
+		return actor._brickSound;
+	}
+	if (_engine->_scene->isOutsideScene()) {
+		if (actor._carryBy != -1) {
+			return actor._carryBy & CARRY_BY_DECORS ? _exterior.decorCode(actor._carryBy & ~CARRY_BY_DECORS) : 0;
+		}
+		if (actor._workFlags.bIsFalling || !actor._flags.bObjFallable) {
+			return 0;
+		}
+	}
+	return worldCodeBrick(position.x, position.y - 1, position.z);
+}
+
 void Grid::centerOnActor(const ActorStruct *actor) {
 	if (_engine->_scene->isOutsideScene()) {
 		const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);

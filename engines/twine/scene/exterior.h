@@ -46,6 +46,7 @@ class Exterior {
 		uint16 model;
 		uint16 beta;
 		int flag;
+		byte gameCode;
 	};
 
 	Common::Array<Decor> _decors;
@@ -102,6 +103,7 @@ public:
 	// A game code of -1 uses the code of the triangle under the point.
 	int32 altitude(int32 x, int32 z, int gameCode) const;
 	byte terrainCode(int32 x, int32 y, int32 z) const;
+	byte decorCode(uint32 index) const;
 	/**
 	 * Classic WorldColBrickExt + ReajustPosExt height.
 	 * Point-in-AABB (YMin..YMax). On decor hit with terrain altitude <= YMax, returns kSolid

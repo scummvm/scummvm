@@ -332,6 +332,7 @@ public:
 	ShapeType worldColBrickFull(int32 x, int32 y, int32 z, int32 y2, int32 actorIdx);
 
 	uint8 worldCodeBrick(int32 x, int32 y, int32 z);
+	uint8 lba2FloorCode(const ActorStruct &actor, const IVec3 &position);
 
 	inline ShapeType worldColBrick(const IVec3 &pos) {
 		return worldColBrick(pos.x, pos.y, pos.z);

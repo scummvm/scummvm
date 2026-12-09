@@ -776,6 +776,27 @@ void Animations::doAnim(int32 actorIdx) {
 		processActor.y += _engine->_stepFalling; // add step to fall
 	}
 
+	if (_engine->isLBA2() && IS_HERO(actorIdx) && actor->_genAnim == AnimationTypes::kTopLadder && _engine->_scene->_flagClimbing) {
+		processActor.y = MIN<int32>(processActor.y, actor->_cropBottom);
+	}
+	if (_engine->isLBA2() && actor->_flags.bCanDrown) {
+		const int code = _engine->_grid->lba2FloorCode(*actor, processActor) >> 4;
+		if (code >= kLba2ConveyorWest && code <= kLba2ConveyorSouth) {
+			static const IVec2 directions[] = {IVec2(-1, 0), IVec2(1, 0), IVec2(0, -1), IVec2(0, 1)};
+			static const int angles[] = {LBAAngles::ANGLE_270, LBAAngles::ANGLE_90, LBAAngles::ANGLE_180, LBAAngles::ANGLE_0};
+			const int index = code - kLba2ConveyorWest;
+			const int step = 640 * _engine->timerTick() / 1000;
+			processActor.x += directions[index].x * step;
+			processActor.z += directions[index].y * step;
+			if (actor->_flags.bSprite3D) {
+				actor->_beta = angles[index];
+			}
+			if (!_engine->isLBA2Demo1996() && !_engine->_sound->isSamplePlaying(Samples::Lba2Conveyor)) {
+				_engine->_sound->mixSample3D(Samples::Lba2Conveyor, 0x1000, 1, {}, -1, 80 * 255 / 127);
+			}
+		}
+	}
+
 	// actor collisions with bricks
 	uint32 col1 = 0; 	/** Cause damage in current processed actor */
 	if (_engine->_scene->isOutsideScene() && actor->_flags.bComputeCollisionWithBricks) {
