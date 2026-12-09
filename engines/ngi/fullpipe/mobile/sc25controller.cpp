@@ -457,8 +457,8 @@ void Sc25Controller::onShow() {
 
 	BehaviorController *behavior = _scene->_behaviorController.get();
 	if (_waterPresent) {
-		behavior->getAniQueue(_drop->_id, QU_DRP25_TOFLOOR)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP25_TOWATER)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP25_TOFLOOR)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP25_TOWATER)->setEnabled(true);
 		if (_scene->_currentEntranceId == TrubaRight) {
 			behavior->disableAllMusic();
 		} else {
@@ -466,8 +466,8 @@ void Sc25Controller::onShow() {
 			enableSound(SND_MUS_2, true);
 		}
 	} else {
-		behavior->getAniQueue(_drop->_id, QU_DRP25_TOFLOOR)->setEnabled(true);
-		behavior->getAniQueue(_drop->_id, QU_DRP25_TOWATER)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP25_TOFLOOR)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP25_TOWATER)->setEnabled(false);
 	}
 }
 
