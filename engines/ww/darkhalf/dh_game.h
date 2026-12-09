@@ -213,7 +213,7 @@ private:
 	void endingStall(int stallCount);
 	void endingNewPencil();
 	void gameOverThadKilled();
-	void guess_endingSparrows();
+	void endingFinalCutscene();
 	void r5_talkToReggie();
 	void r5_talkToReggieAgain();
 	void r5_phoneRingsAtReggie();

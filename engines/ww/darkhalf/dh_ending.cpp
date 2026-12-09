@@ -35,7 +35,7 @@ namespace DarkHalf {
 // Each piece of advice which helps George makes him stronger and Thad weaker (endingNextStage): at the fifth stage,
 // George no longer needs Thad. Each piece of advice which stalls him leads to endingStall: unless Thad has swapped
 // George's razor with the very dull one (r3_putRazorOnTable, bit 0x2000 of _gameFlags4), George kills him.
-// At the fourth one, the sparrows come (guess_endingSparrows). Asking for another pencil gives Thad 15 seconds
+// At the fourth one, the final cutscene is played (endingFinalCutscene). Asking for another pencil gives Thad 15 seconds
 // to act in the study, alone. Bit 0x1000 of _gameFlags4: a razor is on the table (cleared by r3_pickUpRazor).
 
 // The stages of the conversation, after the title: the choices, the one which stalls George, and his answer to it.
@@ -186,7 +186,7 @@ void GameDarkHalf::endingWriteWithGeorge() {
 	delete _kea02Gxl;
 	_kea02Gxl = nullptr;
 	if (!_vm->shouldQuit())
-		guess_endingSparrows();
+		endingFinalCutscene();
 }
 
 // George talks: grg<stage>1.pcx to grg<stage>4.pcx at (0, 0)
@@ -277,7 +277,7 @@ void GameDarkHalf::endingNextStage() {
 }
 
 // Thad stalls George (kea03.gxl): backg1.pcx and a face, then backg2.pcx. Unless the razors were swapped,
-// George kills Thad. At the fourth time, the sparrows come.
+// George kills Thad. At the fourth time, the final cutscene is played.
 void GameDarkHalf::endingStall(int stallCount) {
 	static const char *const kFacePictures[4] = { "face1.pcx", "face2.pcx", "face3.pcx", "face4.pcx" };
 
@@ -301,7 +301,7 @@ void GameDarkHalf::endingStall(int stallCount) {
 		return;
 	}
 	if (stallCount == 4) {
-		guess_endingSparrows();
+		endingFinalCutscene();
 		return;
 	}
 
@@ -381,9 +381,71 @@ void GameDarkHalf::gameOverThadKilled() {
 	_vm->quitGame();
 }
 
-// TODO: the sparrows come (kea01.gxl: endbkg.pcx, end02.pcx to end41.pcx..., endl&t.pcx, theend.pcx), then the game ends
-void GameDarkHalf::guess_endingSparrows() {
-	warning("guess_endingSparrows: not implemented yet");
+// The final cutscene (kea01.gxl), after the fourth stall: end02.pcx to end48.pcx over endbkg.pcx, the room area shaking
+// during the first three series, then endl&t.pcx and "The End". The game ends when the music is over.
+void GameDarkHalf::endingFinalCutscene() {
+	// The frames of the four series, their position in the virtual, and whether the display shakes
+	struct EndingSeries {
+		int first;
+		int count;
+		int x, y;
+		bool shake;
+	};
+	// Improvement compared to the original: the first series has 11 names (end02.pcx to end12.pcx),
+	// but the original only displays the first 10. end12.pcx is displayed here, as it fits between end11.pcx and end13.pcx.
+	static const EndingSeries kSeries[4] = {
+		{  2, 11,  89, 20, true },
+		{ 13,  8,  89, 29, true },
+		{ 21, 20,  89, 29, true },
+		{ 41,  8, 125, 48, false }
+	};
+
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("maintitl.xmi");
+	_vm->paletteFadeIn(0, 256, 64);
+
+	GxlArchive *kea01Gxl = new GxlArchive("kea01");
+	WWSurface *frameSurface = new WWSurface(320, 117);
+	_vm->drawImageToSurface(kea01Gxl, "endbkg.pcx", frameSurface, 0, 0);
+	int shakeCounter = 0;
+	for (int i = 0; i < 4; ++i) {
+		const EndingSeries &series = kSeries[i];
+		for (int j = 0; j < series.count; ++j) {
+			_vm->drawImageToSurface(kea01Gxl, Common::String::format("end%02d.pcx", series.first + j).c_str(), frameSurface, series.x, series.y);
+			if (series.shake) {
+				// The virtual is displayed one pixel to the left, at its place or one pixel to the right, and one pixel higher every other frame
+				const int x = shakeCounter % 3 - 1;
+				const int y = 15 - shakeCounter % 2;
+				const Graphics::Surface part = frameSurface->getSubArea(Common::Rect(MAX(0, -x), 0, 320 - MAX(0, x), 117));
+				_vm->_screen->drawSurface(&part, MAX(0, x), y);
+			} else {
+				_vm->_screen->drawSurface(frameSurface, 0, 15);
+			}
+			++shakeCounter;
+			// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+			_vm->waitMillis(80);	// CHECKME: delay
+		}
+	}
+	delete frameSurface;
+	_vm->waitMillis(3000);
+
+	_vm->paletteFadeOut(0, 256, 32);
+	_vm->drawImageToScreen(kea01Gxl, "endl&t.pcx", 0, 15);
+	_vm->paletteFadeIn(0, 256, 2);
+	WWSurface *theEndSurface = kea01Gxl->loadSurface("theend.pcx");
+	delete kea01Gxl;
+	_vm->waitMillis(2000);
+	_vm->drawRandomEffect(theEndSurface, 80, 90, 1, 1);
+	_vm->waitMillis(8000);
+	_vm->paletteFadeOut(0, 256, 2);
+	delete theEndSurface;
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 64);
+
+	while (!_vm->_midi->checkMidiDone() && !_vm->shouldQuit())
+		_vm->waitMillis(10);
 	_vm->quitGame();
 }
 
