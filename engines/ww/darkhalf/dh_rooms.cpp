@@ -886,9 +886,34 @@ void GameDarkHalf::drawCloseup_shedInterior(int arg) {
 	CursorMan.showMouse(true);
 }
 
-// TODO: "meanwhile" cutscene (kfa02.gxl)
+// "Meanwhile" with Homer (kfa02.gxl): hombkg.pcx, homshw01.pcx to homshw10.pcx, then a car squeals.
+// Played once (bit 0x2 of _gameFlags3): when Thad leaves the close-up of the shed, or the cemetery by the road.
 void GameDarkHalf::cutscene_meanwhileHomer() {
-	warning("cutscene_meanwhileHomer: not implemented yet");
+	static const int kShadowFrames[23] = { 3, 4, 5, 4, 5, 4, 5, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+
+	CursorMan.showMouse(false);
+	GxlArchive *kfa02Gxl = new GxlArchive("kfa02");
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("meanwhil.xmi");
+	_vm->drawImageToScreen(kfa02Gxl, "hombkg.pcx", 0, 15);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(1000);
+	for (int i = 0; i < 23; ++i) {
+		_vm->drawImageToScreen(kfa02Gxl, Common::String::format("homshw%02d.pcx", kShadowFrames[i]).c_str(), 203, 95);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(80);	// CHECKME: delay
+	}
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	delete kfa02Gxl;
+	_vm->playSound("squeal.snd", true, 9000);
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+	CursorMan.showMouse(true);
+	_gameFlags3 |= 2;
 }
 
 } // End of namespace DarkHalf
