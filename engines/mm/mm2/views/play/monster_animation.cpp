@@ -28,6 +28,7 @@
 #include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/play.h"
 
 namespace MM {
 namespace MM2 {
@@ -95,7 +96,7 @@ bool MonsterAnimationServices::drawAnimationFrame(uint16 frame, uint16 x, uint16
 }
 
 bool MonsterAnimationServices::waitAnimationTick(uint16 &key) {
-	key = engine.waitPlayKeyboard(1);
+	key = engine.play().waitKey(1);
 	return !engine.shouldQuit();
 }
 

@@ -21,9 +21,11 @@
 
 #include "common/events.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/play.h"
 
 namespace MM {
 namespace MM2 {
+namespace Views {
 
 static uint16 translatePlayKey(const Common::Event &event) {
 	if (event.type != Common::EVENT_KEYDOWN || (event.kbd.flags & Common::KBD_ALT))
@@ -50,52 +52,63 @@ static uint16 translatePlayKey(const Common::Event &event) {
 	return event.kbd.ascii > 0 && event.kbd.ascii <= 0xff ? event.kbd.ascii : 0;
 }
 
-bool MM2Engine::isPlayKeyPending() {
-	for (const Common::Event &event : _playBufferedEvents) {
+bool Play::readEvent(Common::Event &event, bool pump) {
+	if (_input.empty() && pump)
+		g_engine->pumpViewEvents();
+	if (_input.empty())
+		return false;
+	event = _input.pop();
+	return true;
+}
+
+bool Play::hasPendingKey() {
+	for (const Common::Event &event : _peeked) {
 		if (translatePlayKey(event))
 			return true;
 	}
 	Common::Event event;
-	_peekingInput = true;
-	while (g_engine->pollEngineEvent(event)) {
-		_playBufferedEvents.push_back(event);
-		if (event.type == Common::EVENT_QUIT || translatePlayKey(event)) {
-			_peekingInput = false;
-			return event.type != Common::EVENT_QUIT;
-		}
+	while (readEvent(event, true)) {
+		_peeked.push_back(event);
+		if (translatePlayKey(event))
+			return true;
 	}
-	_peekingInput = false;
 	return false;
 }
 
-uint16 MM2Engine::pollPlayKeyboard(bool pump) {
+uint16 Play::pollKey(bool pump) {
 	Common::Event event;
 	for (;;) {
-		if (!_playBufferedEvents.empty()) {
-			event = _playBufferedEvents[0];
-			_playBufferedEvents.remove_at(0);
-			noteInputConsumed(event);
-		} else if (!pollEngineEvent(event, pump)) {
+		if (!_peeked.empty()) {
+			event = _peeked.front();
+			_peeked.remove_at(0);
+		} else if (!readEvent(event, pump)) {
 			return 0;
 		}
-		if (event.type == Common::EVENT_QUIT)
-			return 0;
+		g_engine->noteInputConsumed(event);
 		const uint16 key = translatePlayKey(event);
 		if (key)
 			return key;
 	}
 }
 
-uint16 MM2Engine::waitPlayKeyboard(uint16 count) {
+uint16 Play::waitKey(uint16 count) {
 	uint16 remaining = count * 2;
 	do {
-		const uint16 key = pollPlayKeyboard();
-		if (key || shouldQuit() || !_pendingSaveState.empty())
+		const uint16 key = pollKey();
+		if (key || g_engine->shouldQuit() || !g_engine->_pendingSaveState.empty())
 			return key;
-		waitTimerTicks(5);
+		g_engine->waitTimerTicks(5);
 	} while (remaining-- != 0);
 	return 0;
 }
 
+void Play::clearPeeked(bool consumed) {
+	if (consumed)
+		for (const Common::Event &event : _peeked)
+			g_engine->noteInputConsumed(event);
+	_peeked.clear();
+}
+
+} // namespace Views
 } // namespace MM2
 } // namespace MM

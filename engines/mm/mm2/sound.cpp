@@ -25,6 +25,7 @@
 #include "mm/mm2/resources.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/play.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/sound_effect.h"
 #include "mm/mm2/timing.h"
@@ -155,9 +156,9 @@ void MM2Engine::playGameSound(int16 effect) {
 			if (!_engine._sound->playEffectToneAndWait(frequency, ticks, enabled))
 				error("MM2: Could not play a sound effect");
 		}
-		bool isKeyPending() override { return _engine.isPlayKeyPending(); }
+		bool isKeyPending() override { return _engine.play().hasPendingKey(); }
 		byte getDisplayMode() override { return _engine._playState.resident[0x3ce]; }
-		void consumeKey() override { _engine.pollPlayKeyboard(); }
+		void consumeKey() override { _engine.play().pollKey(); }
 	} services(*this);
 
 	if (!playSoundEffect(effect, _playState.resident[0x3d0], _playState.resident[0x3d1], services))

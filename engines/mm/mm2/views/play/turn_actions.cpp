@@ -52,7 +52,7 @@ namespace MM2 {
 
 bool MM2Engine::animatePlayInput(uint16 &key) {
 	mapView().advanceSprites();
-	key = waitPlayKeyboard(8);
+	key = play().waitKey(8);
 	return !shouldQuit();
 }
 

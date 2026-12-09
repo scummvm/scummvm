@@ -180,7 +180,7 @@ bool ScriptServices::readPromptInput(Maps::PromptInputMode mode, uint16 &key) {
 	if (mode == Maps::kPromptIndoorAnimation)
 		return animateInput(key);
 	if (mode == Maps::kPromptOutdoorPoll) {
-		key = engine.pollPlayKeyboard();
+		key = engine.play().pollKey();
 		if (!key)
 			g_engine->sleepMillis(1);
 		return !engine.shouldQuit();
@@ -468,9 +468,9 @@ void ScriptServices::selectDisplayPage(byte page) { engine._activeDisplayPage = 
 
 void ScriptServices::copyPage(byte from, byte to) { engine.copyDisplayPage(from, to); }
 
-uint16 ScriptServices::pollKey() { return engine.pollPlayKeyboard(); }
+uint16 ScriptServices::pollKey() { return engine.play().pollKey(); }
 
-uint16 ScriptServices::waitKey(uint16 count) { return engine.waitPlayKeyboard(count); }
+uint16 ScriptServices::waitKey(uint16 count) { return engine.play().waitKey(count); }
 
 bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
 	return Views::handleDirtyRegions(resident, size, *this);
@@ -492,7 +492,7 @@ ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &output
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
 
 bool ScriptServices::WindowInput::pollKey(uint16 &key) {
-	key = owner.engine.pollPlayKeyboard();
+	key = owner.engine.play().pollKey();
 	return !owner.engine.shouldQuit();
 }
 
@@ -521,7 +521,7 @@ bool ScriptServices::WindowInput::waitTicks(uint16 ticks) { return owner.waitScr
 
 bool ScriptServices::WindowInput::mixEscapeTime() { return owner.mixDosClock(); }
 
-bool ScriptServices::pollScriptKeyboard(uint16 &key) { key = engine.pollPlayKeyboard(); return !engine.shouldQuit(); }
+bool ScriptServices::pollScriptKeyboard(uint16 &key) { key = engine.play().pollKey(); return !engine.shouldQuit(); }
 
 bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) { return drawTerrainImage(image, frame); }
 
@@ -551,7 +551,7 @@ void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
 
 void ScriptServices::playRewardSound(uint16 effect) { engine.playGameSound(effect); }
 
-bool ScriptServices::waitTrapKey(uint16 count) { engine.waitPlayKeyboard(count); return !engine.shouldQuit(); }
+bool ScriptServices::waitTrapKey(uint16 count) { engine.play().waitKey(count); return !engine.shouldQuit(); }
 
 bool ScriptServices::waitTrapTicks(uint16 ticks) { return waitScriptTimerTicks(ticks); }
 
@@ -565,11 +565,11 @@ bool ScriptServices::advanceRestTime(int16 ticks) { return restAdvance(ticks); }
 
 void ScriptServices::redrawRestParty() { drawPartyList(); }
 
-bool ScriptServices::isKeyPending() { return engine.isPlayKeyPending(); }
+bool ScriptServices::isKeyPending() { return engine.play().hasPendingKey(); }
 
 byte ScriptServices::getDisplayMode() { return engine._playState.resident[0x3ce]; }
 
-void ScriptServices::consumeKey() { engine.pollPlayKeyboard(); }
+void ScriptServices::consumeKey() { engine.play().pollKey(); }
 
 bool ScriptServices::showRandomTrap(byte *resident, uint residentSize, uint16 &variant) {
 	if (!resident || residentSize < 0x10000) return false;

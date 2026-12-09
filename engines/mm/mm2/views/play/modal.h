@@ -96,6 +96,7 @@ protected:
 	virtual bool handleInput(uint16 key) = 0;
 public:
 	bool isAnimating() const { return _input == kMonster && _scene.animation.isWaiting(); }
+	bool nextInputPoll(uint32 &deadline) const;
 	bool tick() override;
 };
 

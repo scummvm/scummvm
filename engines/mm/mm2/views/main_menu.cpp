@@ -129,10 +129,6 @@ void MainMenu::drawGlobe() {
 }
 
 bool MainMenu::tick() {
-	if (g_engine->startPendingMenuLoad()) {
-		replaceView("Play");
-		return true;
-	}
 	const uint32 now = g_system->getMillis();
 	if (now >= _deadline) {
 		_globeFrame = (_globeFrame + 1) % 12;

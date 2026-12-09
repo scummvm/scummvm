@@ -87,28 +87,6 @@ Common::String MM2Engine::rosterSaveName() const {
 	return Common::String::format("%s-roster.dat", _targetName.c_str());
 }
 
-bool MM2Engine::pollEngineEvent(Common::Event &event, bool pump) {
-	bool found = _views->_play.takeEvent(event);
-	if (!found && pump) {
-		pumpViewEvents();
-		found = _views->_play.takeEvent(event);
-	}
-
-	if (found) {
-		if (!_peekingInput)
-			noteInputConsumed(event);
-		return true;
-	}
-
-	if (shouldQuit()) {
-		event = Common::Event();
-		event.type = Common::EVENT_QUIT;
-		return true;
-	}
-
-	return false;
-}
-
 void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START ||
 			(event.type == Common::EVENT_KEYDOWN && !event.kbdRepeat &&
@@ -146,6 +124,10 @@ Views::MapView &MM2Engine::mapView() {
 	return _views->_play._mapView;
 }
 
+Views::Play &MM2Engine::play() {
+	return _views->_play;
+}
+
 Views::PlayPanels &MM2Engine::panels() {
 	return _views->_play._panels;
 }
@@ -178,8 +160,88 @@ void MM2Engine::sleepMillis(uint32 millis) {
 }
 
 void MM2Engine::pumpViewEvents() {
-	if (!pumpEvents() && !shouldQuit())
+	if (pollViewEvents())
+		updateViewFrame();
+	else if (!shouldQuit())
 		quitGame();
+}
+
+bool MM2Engine::pollViewEvents() {
+	using namespace Graphics::Views;
+	Common::Event event;
+	while (g_system->getEventManager()->pollEvent(event)) {
+		switch (event.type) {
+		case Common::EVENT_QUIT:
+		case Common::EVENT_RETURN_TO_LAUNCHER:
+			return false;
+		case Common::EVENT_KEYDOWN:
+			if (event.kbd.keycode < Common::KEYCODE_NUMLOCK)
+				msgKeypress(KeypressMessage(event.kbd));
+			break;
+		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
+			msgAction(ActionMessage(event.customType));
+			break;
+		case Common::EVENT_LBUTTONDOWN:
+		case Common::EVENT_RBUTTONDOWN:
+		case Common::EVENT_MBUTTONDOWN:
+			msgMouseDown(MouseDownMessage(event.type, event.mouse));
+			break;
+		case Common::EVENT_LBUTTONUP:
+		case Common::EVENT_RBUTTONUP:
+		case Common::EVENT_MBUTTONUP:
+			msgMouseUp(MouseUpMessage(event.type, event.mouse));
+			break;
+		case Common::EVENT_MOUSEMOVE:
+			msgMouseMove(MouseMoveMessage(event.type, event.mouse));
+			continue;
+		default:
+			break;
+		}
+		_nextViewFrame = 0;
+		break;
+	}
+	return true;
+}
+
+void MM2Engine::updateViewFrame() {
+	const uint32 now = g_system->getMillis();
+	if (_nextViewFrame && int32(now - _nextViewFrame) < 0)
+		return;
+	_nextViewFrame = now + 1000 / getFrameRate();
+	tick();
+	drawElements();
+	updateScreen();
+}
+
+void MM2Engine::runViewLoop() {
+	while (focusedView() && !Engine::shouldQuit()) {
+		if (!pollViewEvents() || !focusedView())
+			break;
+		if (_menuLoadInterrupt && !Engine::shouldQuit()) {
+			_menuLoadInterrupt = false;
+			_sound->stop();
+			_resources.loadSpells();
+			replaceView(&_views->_play, true);
+		}
+		uint32 delay = 10;
+		uint32 deadline;
+		auto *dialog = dynamic_cast<Views::ServiceDialog *>(focusedView());
+		if (dialog && dialog->nextInputPoll(deadline)) {
+			if (int32(g_system->getMillis() - deadline) >= 0) {
+				dialog->tick();
+				if (!focusedView())
+					break;
+				dialog = dynamic_cast<Views::ServiceDialog *>(focusedView());
+			}
+			if (dialog && dialog->nextInputPoll(deadline)) {
+				const int32 remaining = int32(deadline - g_system->getMillis());
+				delay = remaining > 0 ? MIN<uint32>(delay, remaining) : 1;
+			}
+		}
+		g_system->delayMillis(delay);
+		updateViewFrame();
+	}
+	clearViews();
 }
 
 void MM2Engine::applyResidentTable(const char *name) {
@@ -208,6 +270,7 @@ Gfx::Windows &MM2Engine::windows() {
 Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
+	_viewScreen.reset(new Graphics::Screen());
 	_timerOrigin = g_system->getMillis();
 	Gfx::setPalette(renderMode());
 	mixResidentSeedWithClock();
@@ -234,7 +297,7 @@ Common::Error MM2Engine::run() {
 	if (loadAtStartup)
 		_resources.loadSpells();
 	_views->openStartingView(loadAtStartup);
-	runGame();
+	runViewLoop();
 	if (_playSessionActive) {
 		_residentSeed = READ_LE_UINT16(&_playState.resident[0x4a14]);
 		_playSessionActive = false;

@@ -36,6 +36,7 @@ class Play : public PlayInput {
 	uint16 _commandKey = 0;
 	Phase _phase = kStartSession;
 	Common::Queue<Common::Event> _input;
+	Common::Array<Common::Event> _peeked;
 	bool _stepping = false;
 	uint32 _nextPollTick = 0;
 	uint _pollsLeft = 0;
@@ -43,10 +44,14 @@ class Play : public PlayInput {
 	void inputReady() override;
 	bool advance();
 	uint16 pollCommand(bool firstPoll);
+	bool readEvent(Common::Event &event, bool pump);
 
 public:
-	bool takeEvent(Common::Event &event);
 	void bufferEvent(const Common::Event &event) { _input.push(event); }
+	bool hasPendingKey();
+	uint16 pollKey(bool pump = true);
+	uint16 waitKey(uint16 count);
+	void clearPeeked(bool consumed);
 	MapView _mapView;
 	PlayPanels _panels;
 

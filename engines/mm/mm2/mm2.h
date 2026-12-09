@@ -94,6 +94,11 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::PlayPanels;
 private:
 	Views::Dialogs *_views = nullptr;
+	Common::ScopedPtr<Graphics::Screen> _viewScreen;
+	uint32 _nextViewFrame = 0;
+	void runViewLoop();
+	bool pollViewEvents();
+	void updateViewFrame();
 
 	Resources _resources;
 	Roster _roster;
@@ -103,8 +108,6 @@ private:
 	Maps::PlayEventBlocks _playEventBlocks{_mapData};
 	Graphics::ManagedSurface _playDisplayPage;
 	byte _activeDisplayPage = 0;
-	Common::Array<Common::Event> _playBufferedEvents;
-	bool _peekingInput = false;
 	bool _playSessionActive = false;
 	bool _menuLoadInterrupt = false;
 	Common::Array<byte> _pendingSaveState;
@@ -129,9 +132,6 @@ private:
 	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
 		uint col);
 	void drawMenu2SpellGrid(const byte *record);
-	uint16 pollPlayKeyboard(bool pump = true);
-	uint16 waitPlayKeyboard(uint16 count);
-	bool isPlayKeyPending();
 	void playGameSound(int16 effect);
 	Gfx::MonsterAnimationResource _playScriptMonster;
 	Common::Array<byte> _encounterMonsters;
@@ -184,10 +184,10 @@ public:
 	bool shouldQuit() const override {
 		return Engine::shouldQuit() || _menuLoadInterrupt;
 	}
-	bool startPendingMenuLoad();
 
-	bool pollEngineEvent(Common::Event &event, bool pump = true);
 	void noteInputConsumed(const Common::Event &event);
+	Graphics::Screen *getScreen() const { return _viewScreen.get(); }
+	void updateScreen() { _viewScreen->update(); }
 	Common::RenderMode renderMode() const { return _resources.renderMode(); }
 	Resources &resources() { return _resources; }
 	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
@@ -222,6 +222,7 @@ public:
 	void drawMenu2CharacterDetail(uint key, uint slot);
 	Roster &roster() { return _roster; }
 	Views::MapView &mapView();
+	Views::Play &play();
 	Views::PlayPanels &panels();
 	void swapDisplayPages(int16 first, int16 second);
 	Common::Array<byte> &playResidentState() { return _playState.resident; }

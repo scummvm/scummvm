@@ -145,9 +145,7 @@ void MM2Engine::startPlaySession() {
 	_activeDisplayPage = 0;
 	g_engine->updateScreen();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
-	for (const Common::Event &event : _playBufferedEvents)
-		noteInputConsumed(event);
-	_playBufferedEvents.clear();
+	play().clearPeeked(true);
 	_playState.resident[0x42e] = 1;
 
 	_playServices.reset(new RuntimeServices(*this));
@@ -208,7 +206,7 @@ bool MM2Engine::restorePendingSave() {
 	_roster._partySlots.clear();
 	for (uint i = 0; i < READ_LE_UINT16(&_playState.resident[0x426]); ++i)
 		_roster._partySlots.push_back(READ_LE_UINT16(&_playState.resident[0x416 + i * 2]));
-	_playBufferedEvents.clear();
+	play().clearPeeked(false);
 	_activeDisplayPage = 1;
 	panels().drawPlayScreenFrame();
 	panels().drawPlayDateAndFacing();

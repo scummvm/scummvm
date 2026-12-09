@@ -29,13 +29,6 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-bool Play::takeEvent(Common::Event &event) {
-	if (_input.empty())
-		return false;
-	event = _input.pop();
-	return true;
-}
-
 void Play::inputReady() {
 	if (!_stepping && _phase == kWaitForKey)
 		tick();
@@ -45,7 +38,7 @@ uint16 Play::pollCommand(bool firstPoll) {
 	MM2Engine &engine = *g_engine;
 	if (engine._playState.resident[0x39d]) {
 		engine.handleAutoSave();
-		return engine.pollPlayKeyboard(false);
+		return pollKey(false);
 	}
 
 	const uint32 now = uint32(engine.timerTicks());
@@ -68,7 +61,7 @@ uint16 Play::pollCommand(bool firstPoll) {
 		_nextPollTick += pollTicks;
 		--_pollsLeft;
 		if (int32(now - _nextPollTick) < 0)
-			return engine.pollPlayKeyboard(false);
+			return pollKey(false);
 	}
 	return 0;
 }

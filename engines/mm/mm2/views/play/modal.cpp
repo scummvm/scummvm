@@ -73,7 +73,7 @@ bool PlayInput::msgMouseDown(const Graphics::Views::MouseDownMessage &msg) {
 }
 
 uint16 CommandDialog::pollKey() const {
-	return g_engine->pollPlayKeyboard(false);
+	return g_engine->play().pollKey(false);
 }
 
 void CommandDialog::SceneKeyWait::start(uint32 now) {
@@ -368,6 +368,16 @@ bool ServiceDialog::tick() {
 		error("MM2: Failed to advance %s", getName().c_str());
 	if (!g_engine->shouldQuit() && _input == kNone && g_engine->focusedView() && g_engine->focusedView() != this)
 		g_engine->focusedView()->tick();
+	return true;
+}
+
+bool ServiceDialog::nextInputPoll(uint32 &deadline) const {
+	if (_input == kMonster || _input == kIndoor)
+		deadline = _scene.nextPoll;
+	else if (_input == kTimer)
+		deadline = _deadline;
+	else
+		return false;
 	return true;
 }
 

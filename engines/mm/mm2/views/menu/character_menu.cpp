@@ -118,10 +118,6 @@ bool CharacterMenu::tick() {
 		replaceView("Play");
 		return true;
 	}
-	if (g_engine->startPendingMenuLoad()) {
-		replaceView("Play");
-		return true;
-	}
 	if (isWaiting())
 		return true;
 	switch (takeAction()) {

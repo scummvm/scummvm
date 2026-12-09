@@ -38,14 +38,6 @@ bool MM2Engine::canLoadGameStateCurrently(Common::U32String *msg) {
 	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && _pendingSaveState.empty();
 }
 
-bool MM2Engine::startPendingMenuLoad() {
-	if (!_menuLoadInterrupt || Engine::shouldQuit())
-		return false;
-	_menuLoadInterrupt = false;
-	_resources.loadSpells();
-	return true;
-}
-
 Common::Error MM2Engine::loadGameState(int slot) {
 	if (slot != getAutosaveSlot())
 		return Engine::loadGameState(slot);
