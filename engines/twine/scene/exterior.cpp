@@ -60,6 +60,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_groundTexture.clear();
 	_objectTexture.clear();
 	_textureCoords.clear();
+	_hasAnimatedTerrain = false;
 	_fogStart = 12000;
 	_farClip = 48000;
 	_skyY = 12500;
@@ -114,7 +115,10 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_skyY = info->readSint32LE();
 	const int32 fogStart = info->readSint32LE();
 	const int32 farClip = info->readSint32LE();
-	// TODO: Load the four animated terrain texture offsets for DoAnimatedPolys.
+	for (uint i = 0; i < ARRAYSIZE(_animatedTerrainOffsets); ++i) {
+		const int32 offset = info->readSint32LE();
+		_animatedTerrainOffsets[i] = i >= 2 && offset == 0 ? -1 : offset;
+	}
 	_cubeBitField = (uint16)(alpha >> 16);
 	if (fogStart > 0) {
 		_fogStart = fogStart;
@@ -174,6 +178,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_intensity.resize(vertexCount);
 	for (uint32 &triangle : _ground) {
 		triangle = ground->readUint32LE();
+		_hasAnimatedTerrain |= (triangle & 0xC000) == 0xC000 && (triangle & 0x30) != 0;
 	}
 	for (int16 &y : _heights) {
 		y = heights->readSint16LE();
@@ -212,6 +217,29 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	debug(1, "Loaded exterior terrain for cube %d from %s entry %d map(%u,%u) idx %d decors %d (sea bits %04x)",
 	      cube, archive, entry, scene._currentCubeX, scene._currentCubeY, index, numDecors, _cubeBitField);
 	return true;
+}
+
+bool Exterior::animateTerrain(int32 time) {
+	if (!_hasAnimatedTerrain || _skySeaTexture.empty() || _groundTexture.empty() || time < _nextTerrainFrame) {
+		return false;
+	}
+	_nextTerrainFrame = time + 250;
+	_terrainFrame = (_terrainFrame + 1) % 24; // Common period of the six- and eight-frame textures.
+	bool updated = false;
+	for (uint i = 0; i < ARRAYSIZE(_animatedTerrainOffsets); ++i) {
+		const int32 offset = _animatedTerrainOffsets[i];
+		if (offset < 0 || offset % 256 > 224 || offset / 256 > 224) {
+			continue;
+		}
+		const int32 column = i < 2 ? (_terrainFrame % 8) * 32 : 64 + (_terrainFrame % 6) * 32;
+		const byte *frame = _skySeaTexture.data() + (128 + i * 32) * 256 + column;
+		byte *tile = _groundTexture.data() + offset;
+		for (int y = 0; y < 32; ++y) {
+			memcpy(tile + y * 256, frame + y * 256, 32);
+		}
+		updated = true;
+	}
+	return updated;
 }
 
 bool Exterior::loadSkySeaTexture(TwinEEngine *engine, int island, bool stormCleared) {
