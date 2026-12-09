@@ -866,6 +866,7 @@ void Redraw::renderOverlays() {
 		}
 
 		// process overlay type
+		const int32 yOffset = ((int)overlay->type & INCRUST_YCLIP) ? _engine->_scene->_cinemaHeight : 0;
 		switch ((OverlayType)(uint8)overlay->type) {
 		case OverlayType::koSprite: {
 			if (overlay->num < 0 || overlay->num >= NUM_SPRITES) {
@@ -881,7 +882,7 @@ void Redraw::renderOverlays() {
 
 			Common::Rect renderRect;
 			renderRect.left = dim->x + overlay->x;
-			renderRect.top = dim->y + overlay->y;
+			renderRect.top = dim->y + overlay->y + yOffset;
 			renderRect.right = renderRect.left + spriteWidth;
 			renderRect.bottom = renderRect.top + spriteHeight;
 
@@ -927,7 +928,7 @@ void Redraw::renderOverlays() {
 
 			Common::Rect renderRect;
 			renderRect.left = lba2 ? overlay->x : overlay->x - textLength / 2;
-			renderRect.top = (lba2 ? 20 : overlay->y) - 24;
+			renderRect.top = (lba2 ? 20 : overlay->y) - 24 + yOffset;
 			renderRect.right = lba2 ? renderRect.left + textLength : overlay->x + textLength / 2;
 			renderRect.bottom = lba2 ? renderRect.top + textHeight : overlay->y + textHeight;
 
@@ -941,9 +942,14 @@ void Redraw::renderOverlays() {
 			_engine->_interface->unsetClip();
 			break;
 		}
+		case OverlayType::koInventory:
 		case OverlayType::koInventoryItem: {
 			const int32 item = overlay->num;
-			const Common::Rect rect(10, 10, 79, 79);
+			const bool lba2 = _engine->isLBA2();
+			const int x = lba2 ? overlay->x : 10;
+			const int y = lba2 ? overlay->y + yOffset : 10;
+			const int size = lba2 ? 60 : 69;
+			const Common::Rect rect(x, y, x + size, y + size);
 
 			_engine->_interface->box(rect, COLOR_BLACK);
 			_engine->_interface->setClip(rect);
@@ -951,7 +957,7 @@ void Redraw::renderOverlays() {
 			const BodyData *bodyPtr = _engine->_resources->getInventoryModel(item);
 			_overlayRotation += 1; // overlayRotation += 8;
 			if (bodyPtr != nullptr && bodyPtr->getNumVertices() > 0) {
-				_engine->_renderer->draw3dObject(40, 40, *bodyPtr, _overlayRotation, 16000);
+				_engine->_renderer->draw3dObject(x + 30, y + 30, *bodyPtr, _overlayRotation, 16000);
 			}
 			_engine->_menu->drawRectBorders(rect);
 			addPhysBox(rect);
@@ -1002,8 +1008,6 @@ void Redraw::renderOverlays() {
 			}
 			break;
 		case OverlayType::koRain:
-		case OverlayType::koInventory:
-			// TODO: Draw the LBA2 inventory model overlay with letterbox-relative positioning.
 		case OverlayType::koMax:
 			break;
 		}
@@ -1114,6 +1118,21 @@ void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
 	}
 	_engine->_debugState->renderDebugView();
 
+	if (_engine->isLBA2()) {
+		Scene &scene = *_engine->_scene;
+		const int32 elapsed = _engine->timerRef - scene._cinemaStartTime;
+		scene._cinemaHeight = boundRuleThree(scene._cinemaStartHeight, scene._cinemaMode ? 40 : 0,
+			scene._cinemaDuration, elapsed);
+		const int32 height = scene._cinemaHeight;
+		if (height > 0) {
+			const Common::Rect top(0, 0, _engine->width(), height);
+			const Common::Rect bottom(0, _engine->height() - height, _engine->width(), _engine->height());
+			_engine->_interface->box(top, COLOR_BLACK);
+			_engine->_interface->box(bottom, COLOR_BLACK);
+			addPhysBox(top);
+			addPhysBox(bottom);
+		}
+	}
 	renderOverlays();
 	renderText();
 
