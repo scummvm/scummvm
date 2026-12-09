@@ -205,6 +205,14 @@ void checkDocument() {
 	check(root.child("TWO").first().name() == "THREE" && root[2].attrInt("n", 0) == 3, "document: tree shape");
 	check(&root.child("TWO")[7u] == &root.child("TWO") && &root.child("TWO")[0u] == &root.child("TWO").first() && &root.child("TWO").first()[0u] == &root.child("TWO").first(),
 		"CXmlNode::operator[] with an index: past the children, or without children, the node itself");
+	check(&root["TWO"] == &root.child("TWO") && &root["NOPE"] == &root && &root.child("TWO")["NOPE"] == &root.child("TWO"),
+		"CXmlNode::operator[] with a name: the child, or (log line) the node itself when none is there or the node has no children");
+	check(&root.last() == &root[2] && &root.first().next() == &root[1] && &root[2].prev() == &root[1] && root[2].next().empty() && root.first().prev().empty(),
+		"CXmlNode::Last, Next, Prev: the siblings, an empty node at the ends");
+	check(&root.first().next("ONE") == &root[2] && root.first().next("THREE").empty() && &root[2].prev("ONE") == &root[0u] && root[0u].prev("ONE").empty() && &root[1].next("ONE") == &root[2],
+		"CXmlNode::Next, Prev with a name: the next or previous sibling of the name, else an empty node");
+	check(&root[1].parent() == &root && root.parent().name() == "" && &root.child("TWO").first().root() == document.get() && &document->root() == document.get() && document->parent().empty(),
+		"CXmlNode::Parent, Root: the parent, the top of the tree");
 
 	// the order of the attributes is the order of the parser, so they are compared as a set
 	Common::Array<Common::String> pairs;
@@ -238,6 +246,25 @@ void checkDocument() {
 	check(text.x == 0 && text.y == 0 && text.z == 0 && text.w == 0, "attrVector4: no numbers");
 	const XmlVector4 defaults = node.attrVector4("missing", 7, 8, 9, 10);
 	check(defaults.x == 7 && defaults.y == 8 && defaults.z == 9 && defaults.w == 10, "attrVector4: the defaults of a missing attribute");
+	const XmlVector3 triple = node.attrVector3("v3", 9, 9, 9);
+	check(triple.x == 5 && triple.y == 6 && triple.z == 7, "CXmlNode::AttrVector3: three numbers");
+	const XmlVector3 triple2 = node.attrVector3("v1", 9, 9, 9);
+	check(triple2.x == 0.5f && triple2.y == 0 && triple2.z == 0, "CXmlNode::AttrVector3: a missing number is 0");
+	const XmlVector3 triple3 = node.attrVector3("missing", 7, 8, 9);
+	check(triple3.x == 7 && triple3.y == 8 && triple3.z == 9, "CXmlNode::AttrVector3: the defaults of a missing attribute");
+	Common::ScopedPtr<XmlNode> arrays(parseText("<?xml version=\"1.0\"?><A pts=\"1 2,3.5 4,5 6\" big=\"12345678901234\" neg=\"-7\"/>"));
+	if (arrays) {
+		Common::Array<XmlVector2> fallback;
+		XmlVector2 dflt;
+		dflt.x = 4;
+		dflt.y = 5;
+		fallback.push_back(dflt);
+		const Common::Array<XmlVector2> points = arrays->first().attrArrVector2("pts", fallback);
+		check(points.size() == 3 && points[0].x == 1 && points[0].y == 2 && points[1].x == 3.5f && points[1].y == 4 && points[2].x == 5 && points[2].y == 6, "CXmlNode::AttrArrVector2: pairs split at commas and spaces");
+		const Common::Array<XmlVector2> same = arrays->first().attrArrVector2("none", fallback);
+		check(same.size() == 1 && same[0].x == 4 && same[0].y == 5, "CXmlNode::AttrArrVector2: the default list of a missing attribute");
+		check(arrays->first().attrInt64("big", -1) == 12345678901234LL && arrays->first().attrInt64("neg", 5) == -7 && arrays->first().attrInt64("none", -1) == -1, "CXmlNode::AttrInt64: 64 bits, the default of a missing attribute");
+	}
 	const XmlVector2 pair = node.attrVector2("v4", 0, 0);
 	check(pair.x == 1 && pair.y == 2, "attrVector2 is as it was");
 	const XmlVector4 doubled = node.attrVector4("dbl", 9, 9, 9, 9);

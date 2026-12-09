@@ -35,18 +35,22 @@ const XmlNode &emptyNode() {
 	return node;
 }
 
-// PP_Split (EBF98) at a space: every part, the empty ones too (an empty number is 0)
-Common::Array<Common::String> splitBySpace(const Common::String &text) {
+// PP_Split (EBF98) at a separator: every part, the empty ones too (an empty number is 0)
+Common::Array<Common::String> splitBy(const Common::String &text, char separator) {
 	Common::Array<Common::String> parts;
 	uint start = 0;
 	for (uint i = 0; i < text.size(); i++) {
-		if (text[i] == ' ') {
+		if (text[i] == separator) {
 			parts.push_back(Common::String(text.c_str() + start, i - start));
 			start = i + 1;
 		}
 	}
 	parts.push_back(Common::String(text.c_str() + start, text.size() - start));
 	return parts;
+}
+
+Common::Array<Common::String> splitBySpace(const Common::String &text) {
+	return splitBy(text, ' ');
 }
 
 // sub_128666 is strtod, the number is stored as a float
@@ -102,8 +106,87 @@ const XmlNode &XmlNode::operator[](uint index) const {
 	return *_children[index];
 }
 
+// CXmlNode::operator[] (129ACC): the node itself when it has no children or none of the name
+const XmlNode &XmlNode::operator[](const char *name) const {
+	if (_children.empty())
+		return *this;
+	for (uint i = 0; i < _children.size(); i++) {
+		if (_children[i]->_name == name)
+			return *_children[i];
+	}
+	warning("xml_node: cannot found node '%s'.", name);
+	return *this;
+}
+
 const XmlNode &XmlNode::first() const {
 	return _children.empty() ? emptyNode() : *_children[0];
+}
+
+// CXmlNode::Last (128D2E)
+const XmlNode &XmlNode::last() const {
+	return _children.empty() ? emptyNode() : *_children.back();
+}
+
+int XmlNode::siblingIndex() const {
+	if (!_parent)
+		return -1;
+	for (uint i = 0; i < _parent->_children.size(); i++) {
+		if (_parent->_children[i] == this)
+			return static_cast<int>(i);
+	}
+	return -1;
+}
+
+// CXmlNode::Next (128D02)
+const XmlNode &XmlNode::next() const {
+	const int index = siblingIndex();
+	if (index < 0 || static_cast<uint>(index) + 1 >= _parent->_children.size())
+		return emptyNode();
+	return *_parent->_children[index + 1];
+}
+
+// CXmlNode::Prev (128D06)
+const XmlNode &XmlNode::prev() const {
+	const int index = siblingIndex();
+	return index <= 0 ? emptyNode() : *_parent->_children[index - 1];
+}
+
+// CXmlNode::Next (129CD8)
+const XmlNode &XmlNode::next(const char *name) const {
+	const int index = siblingIndex();
+	if (index >= 0) {
+		for (uint i = index + 1; i < _parent->_children.size(); i++) {
+			if (_parent->_children[i]->_name == name)
+				return *_parent->_children[i];
+		}
+	}
+	warning("xml_node: cannot found node '%s'.", name);
+	return emptyNode();
+}
+
+// CXmlNode::Prev (129D3C)
+const XmlNode &XmlNode::prev(const char *name) const {
+	int index = siblingIndex();
+	while (index > 0) {
+		index--;
+		if (_parent->_children[index]->_name == name)
+			return *_parent->_children[index];
+	}
+	warning("xml_node: cannot found node '%s'.", name);
+	return emptyNode();
+}
+
+// CXmlNode::Parent (128D0A)
+const XmlNode &XmlNode::parent() const {
+	return _parent ? *_parent : emptyNode();
+}
+
+// CXmlNode::Root (128D0E)
+const XmlNode &XmlNode::root() const {
+	const XmlNode *node = this;
+	while (node->_parent)
+		node = node->_parent;
+	return *node;
 }
 
 const char *XmlNode::attrStr(const char *name, const char *defaultValue) const {
@@ -114,6 +197,12 @@ const char *XmlNode::attrStr(const char *name, const char *defaultValue) const {
 int XmlNode::attrInt(const char *name, int defaultValue) const {
 	const Common::String *value = findAttr(name);
 	return value ? atoi(value->c_str()) : defaultValue;
+}
+
+// CXmlNode::AttrInt64 (128C34): atoll
+int64 XmlNode::attrInt64(const char *name, int64 defaultValue) const {
+	const Common::String *value = findAttr(name);
+	return value ? atoll(value->c_str()) : defaultValue;
 }
 
 bool XmlNode::attrBool(const char *name, bool defaultValue) const {
@@ -142,6 +231,41 @@ XmlVector2 XmlNode::attrVector2(const char *name, float defaultX, float defaultY
 	const Common::Array<Common::String> parts = splitBySpace(text);
 	result.x = numberOf(parts, 0);
 	result.y = numberOf(parts, 1);
+	return result;
+}
+
+// CXmlNode::AttrVector3 (12A744)
+XmlVector3 XmlNode::attrVector3(const char *name, float defaultX, float defaultY, float defaultZ) const {
+	XmlVector3 result;
+	const Common::String text = attrStr(name, "");
+	if (text.empty()) {
+		result.x = defaultX;
+		result.y = defaultY;
+		result.z = defaultZ;
+		return result;
+	}
+	const Common::Array<Common::String> parts = splitBySpace(text);
+	result.x = numberOf(parts, 0);
+	result.y = numberOf(parts, 1);
+	result.z = numberOf(parts, 2);
+	return result;
+}
+
+// CXmlNode::AttrArrVector2 (12AA48): the original reads the second number of a pair without a
+// check (a one-number pair reads past the vector); a missing number is 0 here
+Common::Array<XmlVector2> XmlNode::attrArrVector2(const char *name, const Common::Array<XmlVector2> &defaultValue) const {
+	const Common::String text = attrStr(name, "");
+	if (text.empty())
+		return defaultValue;
+	Common::Array<XmlVector2> result;
+	const Common::Array<Common::String> pairs = splitBy(text, ',');
+	for (uint i = 0; i < pairs.size(); i++) {
+		const Common::Array<Common::String> parts = splitBySpace(pairs[i]);
+		XmlVector2 point;
+		point.x = numberOf(parts, 0);
+		point.y = numberOf(parts, 1);
+		result.push_back(point);
+	}
 	return result;
 }
 
@@ -208,6 +332,7 @@ XmlColor XmlNode::attrColor(const char *name, float defaultR, float defaultG, fl
 
 XmlNode *XmlNode::append(const Common::String &name) {
 	XmlNode *node = new XmlNode(name);
+	node->_parent = this;
 	_children.push_back(node);
 	return node;
 }

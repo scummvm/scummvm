@@ -46,6 +46,12 @@ struct XmlVector4 {
 	float w = 0;
 };
 
+struct XmlVector3 {
+	float x = 0;
+	float y = 0;
+	float z = 0;
+};
+
 struct XmlColor {
 	float r = 1;
 	float g = 1;
@@ -72,19 +78,36 @@ public:
 	const XmlNode &child(const char *name) const;
 	/** CXmlNode::operator[] with an index (129B3C): the node itself when it has no such child */
 	const XmlNode &operator[](uint index) const;
-	const XmlNode &operator[](const char *name) const { return child(name); }
+	/** CXmlNode::operator[] with a name (129ACC): the node itself (log line) when none is there */
+	const XmlNode &operator[](const char *name) const;
 	/** CXmlNode::ChildCount, AttrCount */
 	uint childCount() const { return _children.size(); }
 	uint attrCount() const { return _attrNames.size(); }
-	/** CXmlNode::First: the first child (an empty node when there is none) */
+	/** CXmlNode::First, Last: the first and the last child (an empty node when there is none) */
 	const XmlNode &first() const;
+	const XmlNode &last() const;
+	/** CXmlNode::Next (128D02), Prev (128D06): the sibling (an empty node when there is none) */
+	const XmlNode &next() const;
+	const XmlNode &prev() const;
+	/** CXmlNode::Next (129CD8), Prev (129D3C) with a name: the sibling of the name, else a log line */
+	const XmlNode &next(const char *name) const;
+	const XmlNode &prev(const char *name) const;
+	/** CXmlNode::Parent (128D0A), Root (128D0E) */
+	const XmlNode &parent() const;
+	const XmlNode &root() const;
 
 	const char *attrStr(const char *name, const char *defaultValue) const;
 	int attrInt(const char *name, int defaultValue) const;
+	/** CXmlNode::AttrInt64 (128C34) */
+	int64 attrInt64(const char *name, int64 defaultValue) const;
 	bool attrBool(const char *name, bool defaultValue) const;
 	float attrFloat(const char *name, float defaultValue) const;
 	/** CXmlNode::AttrVector2: "x y", the numbers are separated by one space, a missing one is 0 */
 	XmlVector2 attrVector2(const char *name, float defaultX, float defaultY) const;
+	/** CXmlNode::AttrVector3 (12A744): "x y z", a missing number is 0 */
+	XmlVector3 attrVector3(const char *name, float defaultX, float defaultY, float defaultZ) const;
+	/** CXmlNode::AttrArrVector2 (12AA48): "x y, x y, ...", the default list when it is missing */
+	Common::Array<XmlVector2> attrArrVector2(const char *name, const Common::Array<XmlVector2> &defaultValue) const;
 	/** CXmlNode::AttrVector4 (12A830): "x y z w", a missing number is 0 */
 	XmlVector4 attrVector4(const char *name, float defaultX, float defaultY, float defaultZ, float defaultW) const;
 	/** CXmlNode::Attr(index) (129C50): out of range gives the first attribute and a log line;
@@ -101,12 +124,15 @@ public:
 private:
 	Common::String _name;
 	bool _valid = false;
+	XmlNode *_parent = nullptr;
 	Common::Array<XmlNode *> _children;
 	Common::Array<Common::String> _attrNames;
 	Common::Array<Common::String> _attrValues;
 
 	const Common::String *findAttr(const char *name) const;
 	bool attrSlot(uint index, uint &slot) const;
+	/** the position among the siblings, -1 for a node without a parent */
+	int siblingIndex() const;
 };
 
 /** CXmlDocument::ParseFile: the file as a tree, the document node has the root as its only child */
