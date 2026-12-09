@@ -275,7 +275,7 @@ void GameDarkHalf::roomEvents(int previousRoomNumber) {
 			r0_lizComesIn();
 		} else if (_gameFlags3 & 1) {
 			r0_copsComeIn(3);
-			guess_cutsceneMeanwhileRick();
+			cutsceneMeanwhileRick();
 			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 		}
 		if (_gameFlags2 & 1)
@@ -410,9 +410,121 @@ void GameDarkHalf::r0_lizComesIn() {
 	_gameFlags1 |= 0x4000;
 }
 
-// TODO: kfa02, meanwhil.xmi, ricbkg.pcx, riccop1/2.pcx
-void GameDarkHalf::guess_cutsceneMeanwhileRick() {
-	warning("guess_cutsceneMeanwhileRick: not implemented yet");
+// "Meanwhile" at Rick's apartment (kfa02.gxl): a cop talks to Rick (misc.txt 91), then the shadow of George appears
+void GameDarkHalf::cutsceneMeanwhileRick() {
+	CursorMan.showMouse(false);
+	GxlArchive *kfa02Gxl = new GxlArchive("kfa02");
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("meanwhil.xmi");
+	_vm->drawImageToScreen(kfa02Gxl, "ricbkg.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(2000);
+
+	WWSurface *copBody[2] = { kfa02Gxl->loadSurface("riccop1.pcx"), kfa02Gxl->loadSurface("riccop2.pcx") };
+	WWSurface *copMouth[2] = { kfa02Gxl->loadSurface("rictk1.pcx"), kfa02Gxl->loadSurface("rictk2.pcx") };
+
+	beginDialog("misc.txt");
+	displayDialog(91, false, 0, false, nullptr, 0);
+	for (int i = 0; i < 3; ++i) {
+		_vm->_screen->drawSurface(copBody[0], 167, 67);
+		_vm->waitMillis(200);
+		for (int j = 0; j < 2; ++j) {
+			_vm->_screen->drawSurface(copMouth[0], 178, 64);
+			_vm->waitMillis(300);
+			_vm->_screen->drawSurface(copMouth[1], 178, 64);
+			_vm->waitMillis(300);
+			_vm->_screen->drawSurface(copBody[1], 167, 67);
+			_vm->waitMillis(300);
+			_vm->_screen->drawSurface(copMouth[0], 178, 64);
+			_vm->waitMillis(300);
+			_vm->_screen->drawSurface(copMouth[1], 178, 64);
+			_vm->waitMillis(300);
+		}
+	}
+	_vm->waitMillis(2000);
+
+	for (int i = 1; i <= 6; ++i) {
+		_vm->drawImageToScreen(kfa02Gxl, Common::String::format("shadow%d.pcx", i).c_str(), 217, 100);
+		_vm->waitMillis(100);
+	}
+	_vm->waitMillis(3000);
+
+	for (int i = 0; i < 2; ++i) {
+		delete copBody[i];
+		delete copMouth[i];
+	}
+	endDialog();
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	delete kfa02Gxl;
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+	CursorMan.showMouse(true);
+}
+
+// "Meanwhile" at Thad's house (kfa02.gxl): Liz wants to leave, but the cop won't let her (misc.txt 92 to 94)
+void GameDarkHalf::cutsceneMeanwhileLiz() {
+	CursorMan.showMouse(false);
+	GxlArchive *kfa02Gxl = new GxlArchive("kfa02");
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("meanwhil.xmi");
+	_vm->drawImageToScreen(kfa02Gxl, "lizbkg.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(2000);
+
+	WWSurface *copBody[2] = { kfa02Gxl->loadSurface("lizcop1.pcx"), kfa02Gxl->loadSurface("lizcop2.pcx") };
+	WWSurface *lizArm[2] = { kfa02Gxl->loadSurface("lizarm1.pcx"), kfa02Gxl->loadSurface("lizarm2.pcx") };
+	WWSurface *copMouth[2] = { kfa02Gxl->loadSurface("coptk1.pcx"), kfa02Gxl->loadSurface("coptk2.pcx") };
+	WWSurface *lizMouth[2] = { kfa02Gxl->loadSurface("liztk1.pcx"), kfa02Gxl->loadSurface("liztk2.pcx") };
+
+	// The same animation is played for each line: the body (or arm) and the mouth of the one who talks
+	auto talk = [&](WWSurface **body, int bodyX, int bodyY, WWSurface **mouth, int mouthX, int mouthY) {
+		for (int i = 0; i < 3; ++i) {
+			_vm->_screen->drawSurface(body[1], bodyX, bodyY);
+			_vm->waitMillis(200);
+			for (int j = 0; j < 2; ++j) {
+				_vm->_screen->drawSurface(mouth[1], mouthX, mouthY);
+				_vm->waitMillis(200);
+				_vm->_screen->drawSurface(mouth[0], mouthX, mouthY);
+				_vm->waitMillis(200);
+				_vm->_screen->drawSurface(body[0], bodyX, bodyY);
+				_vm->waitMillis(200);
+				_vm->_screen->drawSurface(mouth[1], mouthX, mouthY);
+				_vm->waitMillis(200);
+				_vm->_screen->drawSurface(mouth[0], mouthX, mouthY);
+				_vm->waitMillis(200);
+			}
+		}
+		_vm->waitMillis(2000);
+	};
+
+	beginDialog("misc.txt");
+	displayDialog(92, false, 0, false, nullptr, 0);
+	talk(copBody, 168, 64, copMouth, 168, 54);
+	displayDialog(93, false, 0, false, nullptr, 0);
+	talk(lizArm, 148, 64, lizMouth, 145, 54);
+	displayDialog(94, false, 0, false, nullptr, 0);
+	talk(copBody, 168, 64, copMouth, 168, 54);
+
+	for (int i = 0; i < 2; ++i) {
+		delete copBody[i];
+		delete lizArm[i];
+		delete copMouth[i];
+		delete lizMouth[i];
+	}
+	endDialog();
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	delete kfa02Gxl;
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+	CursorMan.showMouse(true);
 }
 
 // TODO: tsit0.pcx (kra03), then guess_ending
@@ -536,7 +648,7 @@ void GameDarkHalf::r5_talkToReggieAgain() {
 	}
 
 	_gameFlags4 &= ~0x20;
-	guess_cutsceneMeanwhileLiz();
+	cutsceneMeanwhileLiz();
 	r5_phoneRingsAtReggie();
 	_gameFlags5 |= 0x80;
 	r5_reggieGivesDisguise();
@@ -637,11 +749,6 @@ void GameDarkHalf::r5_reggieLeaves() {
 void GameDarkHalf::r5_animateReggieTalking(int duration, const char *sequence) {
 	static const char *const kReggiePictures[3] = { "regstd.pcx", "regtlk.pcx", "regges.pcx" };
 	playLipSyncAnimation("kra05", kReggiePictures, 3, 149, 55, duration, sequence);
-}
-
-// TODO: kfa02, meanwhil.xmi, lizbkg.pcx, lizcop1/2.pcx, lizarm1/2.pcx, liztk1/2.pcx, coptk1/2.pcx
-void GameDarkHalf::guess_cutsceneMeanwhileLiz() {
-	warning("guess_cutsceneMeanwhileLiz: not implemented yet");
 }
 
 // The doctor: the conversation goes on until Thad asks about the surgery, then the doctor leaves to get the files
