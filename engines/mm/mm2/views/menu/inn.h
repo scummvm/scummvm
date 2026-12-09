@@ -39,6 +39,7 @@ private:
 	bool _redrawRoster = true;
 	bool _selectedParty = false;
 	bool _finished = false;
+	byte _displayMode = 0;
 
 	bool isSelected(uint slot) const;
 	bool removeSlot(uint slot);
@@ -55,7 +56,8 @@ private:
 public:
 	Inn() : RosterMenu("Inn") {}
 
-	bool selectParty(byte initialTown);
+	bool openParty(byte initialTown);
+	byte displayMode() const { return _displayMode; }
 	void setup(bool inGame, byte initialTown);
 	bool isFinished() const { return _finished; }
 	bool selectedParty() const { return _selectedParty; }

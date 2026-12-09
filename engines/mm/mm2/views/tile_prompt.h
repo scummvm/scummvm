@@ -22,7 +22,6 @@
 #ifndef MM_MM2_VIEWS_TILE_PROMPT_H
 #define MM_MM2_VIEWS_TILE_PROMPT_H
 
-#include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/views/play/modal.h"
 
@@ -34,13 +33,14 @@ class TilePrompt : public CommandDialog {
 	Maps::TileEventState _tile;
 	Maps::CharacterScriptState _character = {};
 	uint16 _partySlots[8] = {};
-	Gfx::AnimationPlayback _animation;
+	SceneKeyWait _sceneKey;
 	uint32 _nextPollMillis = 0;
 	uint32 _delayStartTime = 0;
 	uint32 _delayStartTick = 0;
-	uint _pollsLeft = 0;
 	uint _textLength = 0;
 	bool _stepping = false;
+	bool _townOpened = false;
+	bool _innChoosing = false, _resumingDeath = false;
 
 	void startInput();
 	uint32 delayClock() const;
@@ -53,7 +53,7 @@ public:
 	TilePrompt() : CommandDialog("TilePrompt") {}
 	bool startTileEvent();
 	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
-	bool isAnimating() const { return _animation.isWaiting(); }
+	bool isAnimating() const { return _sceneKey.animation.isWaiting(); }
 	bool tick() override;
 };
 

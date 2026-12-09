@@ -252,6 +252,16 @@ static ScriptStepResult finishScriptText(byte *resident, uint length) {
 	return kScriptStepContinue;
 }
 
+static bool applyEncounterResult(byte *resident, uint residentSize) {
+	resident[0x395] = 1;
+	bool active;
+	if (!Data::hasActivePartyMember(resident, residentSize, active))
+		return false;
+	if (active && (resident[0x509] || READ_LE_UINT16(resident + 0x6050)))
+		resident[0x42e] = 1;
+	return true;
+}
+
 ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte *script,
 		uint size, uint &cursor, byte *resident, uint residentSize, EventScriptServices *services,
 		ScriptPrompt *pending) {
@@ -512,13 +522,20 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
-		if (script[cursor] == 1 || script[cursor] == 2 || script[cursor] == 3 || script[cursor] == 4 || script[cursor] == 5 || script[cursor] == 6 || script[cursor] == 7 || script[cursor] == 8 || script[cursor] == 0x64 || script[cursor] == 0x7e || script[cursor] == 0x7f || script[cursor] == 0x80 ||
+		WRITE_LE_UINT16(resident + 0x43a, script[cursor] == 1 ? 1 : 2);
+		if ((script[cursor] >= 1 && script[cursor] <= 8) || script[cursor] == 0x64 || script[cursor] == 0x7e || script[cursor] == 0x7f || script[cursor] == 0x80 ||
 				(script[cursor] >= 0x81 && script[cursor] <= 0x83) ||
 				(script[cursor] >= 0xc9 && script[cursor] <= 0xcf) || script[cursor] == 0xe2 || script[cursor] == 0xfd) {
 			const byte command = script[cursor];
 			++cursor;
 			resident[0x395] = 1;
 			WRITE_LE_UINT16(resident + 0x42a, cursor);
+			if (pending) {
+				pending->kind = ScriptPrompt::kOverlay;
+				pending->overlay = command;
+				state.condition = resident[0x42f];
+				return kScriptStepWaiting;
+			}
 			if (!services->runScriptOverlay(command))
 				return kScriptStepUnsupported;
 			cursor = READ_LE_UINT16(resident + 0x42a);
@@ -626,14 +643,14 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		resident[0x968a] = opcode == 0x12 ? script[cursor++] : 0;
 		resident[0x508] = opcode == 0x12 ? script[cursor++] : 0;
 		WRITE_LE_UINT16(resident + 0x42a, cursor);
+		if (pending && services->yieldsEncounters()) {
+			pending->kind = ScriptPrompt::kEncounter;
+			return kScriptStepWaiting;
+		}
 		if (!services->startPlayEncounter())
 			return kScriptStepUnsupported;
-		resident[0x395] = 1;
-		bool active;
-		if (!Data::hasActivePartyMember(resident, residentSize, active))
+		if (!applyEncounterResult(resident, residentSize))
 			return kScriptStepInvalid;
-		if (active && (resident[0x509] || READ_LE_UINT16(resident + 0x6050)))
-			resident[0x42e] = 1;
 		cursor = READ_LE_UINT16(resident + 0x42a);
 		state.condition = resident[0x42f];
 		return kScriptStepStopped;
@@ -1012,6 +1029,17 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 	return script[cursor] == 0xff ? kScriptStepEnd : kScriptStepContinue;
 }
 
+static void finishUnmatchedTile(TileEventState &tile, byte *resident) {
+	const uint currentTile = uint(resident[0x394]) * 16 + resident[0x393];
+	if (tile.entryTile == currentTile) {
+		resident[0x59c8] &= 0x7f;
+		resident[uint16(0x5ad6 + currentTile)] &= 0x7f;
+	} else {
+		resident[0x42e] = 1;
+	}
+	tile.phase = TileEventState::kStart;
+}
+
 static ScriptStepResult finishTileScript(CharacterScriptState &state, byte *resident, uint residentSize,
 		EventScriptServices &services, TileEventState &tile, bool allowYield) {
 	bool inLibrary = tile.phase == TileEventState::kLibraryPrompt;
@@ -1050,15 +1078,14 @@ static ScriptStepResult finishTileScript(CharacterScriptState &state, byte *resi
 			resident[0x9680 + i] = 0;
 		resident[0x508] = 0;
 		resident[0x415] = 0;
+		if (allowYield && services.yieldsEncounters()) {
+			tile.phase = TileEventState::kTileEncounter;
+			tile.prompt.kind = ScriptPrompt::kEncounter;
+			return kScriptStepWaiting;
+		}
 		if (!services.startPlayEncounter())
 			return kScriptStepUnsupported;
-		const uint currentTile = uint(resident[0x394]) * 16 + resident[0x393];
-		if (tile.entryTile == currentTile) {
-			resident[0x59c8] &= 0x7f;
-			resident[uint16(0x5ad6 + currentTile)] &= 0x7f;
-		} else {
-			resident[0x42e] = 1;
-		}
+		finishUnmatchedTile(tile, resident);
 	}
 	return kScriptStepContinue;
 }
@@ -1258,6 +1285,31 @@ ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState 
 			progress.prompt.kind != ScriptPrompt::kDelay || progress.prompt.delay.action() != ScriptDelay::kDone)
 		return kScriptStepInvalid;
 	return continueTileScript(progress, state, resident, residentSize, services);
+}
+
+ScriptStepResult finishTileEncounter(TileEventState &progress, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services) {
+	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
+			progress.prompt.kind != ScriptPrompt::kEncounter)
+		return kScriptStepInvalid;
+	if (progress.phase == TileEventState::kTileEncounter) {
+		finishUnmatchedTile(progress, resident);
+		return kScriptStepContinue;
+	}
+	if (!applyEncounterResult(resident, residentSize))
+		return kScriptStepInvalid;
+	state.condition = resident[0x42f];
+	return finishTileScript(state, resident, residentSize, services, progress, true);
+}
+
+ScriptStepResult finishTownVisit(TileEventState &progress, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services) {
+	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
+			progress.prompt.kind != ScriptPrompt::kOverlay)
+		return kScriptStepInvalid;
+	resident[0x395] = 1;
+	state.condition = resident[0x42f];
+	return finishTileScript(state, resident, residentSize, services, progress, true);
 }
 
 } // namespace Maps

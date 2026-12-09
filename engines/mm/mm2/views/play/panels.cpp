@@ -235,7 +235,7 @@ void PlayPanels::drawQuickReference() {
 	}
 	drawEscToGoBackPrompt();
 }
-void PlayPanels::showSpellCastError(byte index) {
+void PlayPanels::drawSpellCastError(byte index) {
 	static const char *const messages[] = {
 		"", "", "Not in Combat", "Combat Only", "Outdoors Only", "Not Enough Gems", "Not Enough Pts"
 	};
@@ -247,7 +247,6 @@ void PlayPanels::showSpellCastError(byte index) {
 	w.writeWrappedString(messages[index]);
 	w.writeWrappedString(" ***");
 	g_engine->updateScreen();
-	g_engine->waitPlayKeyboard(50);
 }
 void PlayPanels::drawPressSpacePrompt() {
 	Gfx::Windows &w = g_engine->windows();

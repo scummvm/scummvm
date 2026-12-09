@@ -29,10 +29,13 @@ class ScriptServices;
 
 namespace Views {
 
-class Rest : public PlayInput {
+class Rest : public ServiceDialog {
+	bool _inEncounter = false;
+	bool waitAnswer();
+	bool handleInput(uint16 key) override;
 public:
-	Rest() : PlayInput("Rest") {}
-	bool run(byte *resident, uint residentSize, ScriptServices &services);
+	Rest() : ServiceDialog("Rest") {}
+	bool run();
 };
 
 } // namespace Views

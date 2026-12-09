@@ -33,65 +33,66 @@ namespace MM2 {
 namespace Views {
 
 bool Detox::visit(ScriptServices &services) {
-	Focus focus(*this);
 	byte *resident = services.engine.playResidentState().data();
-	auto readRange = [&](byte column, byte row, byte first, byte last, byte &key) {
-		uint16 word;
-		if (!services.readAnimatedKeyRange(column, row, first, last, word)) return false;
-		key = byte(word);
-		return true;
-	};
-	auto waitFrame = [&]() {
-		uint16 key;
-		do { if (!services.animateInput(key)) return false; } while (!key);
-		return true;
-	};
+	beginDialog();
 	if (resident[0x392]) {
 		resident[0x430] |= 1;
 		const uint16 prompt = READ_LE_UINT16(resident + 0x4100);
 		resident[uint16(prompt + 30)] = byte(resident[0x426] + '0');
 		services.drawTrainingEscape();
 		services.drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
-		byte key;
-		if (!readRange(services.centeredWindow.column, services.centeredWindow.row, '1', resident[uint16(prompt + 30)], key)) return false;
-		if (key != 0x1b) {
-			services.trainingColumn = services.centeredWindow.column; services.trainingRow = services.centeredWindow.row;
-			services.writeTrainingCharacter(key);
-			const uint16 member = key - '1';
-			if (member >= 8) return false;
-			const uint16 slot = READ_LE_UINT16(resident + 0x416 + member * 2);
-			if (slot >= 48) return false;
-			const uint16 record = uint16(0x7e20 + slot * 0x82);
-			resident[0x430] |= 2; services.clearTrainingRegion(0);
-			static const uint16 labels[] = {0x4150, 0x415f, 0x416e, 0x417d, 0x418c, 0x419b, 0x41aa, 0x41b9};
-			static const byte fields[] = {0x16, 0x1a, 0x17, 0x1b, 0x18, 0x1c, 0x19, 0x1d};
-			for (uint16 i = 0; i < 8; ++i) {
-				services.setTrainingCursor(i & 1 ? 22 : 2, byte(19 + i / 2));
-				services.writeTrainingString(labels[i]); services.writeTrainingNumber(resident[record + fields[i]]);
-			}
-			g_engine->updateScreen();
-			if (!waitFrame()) return false;
-		}
-		services.drawPlayStatusSeparator();
+		_phase = kResistance;
+		waitCursor(services.centeredWindow.column, services.centeredWindow.row);
 	} else {
 		resident[0x430] |= 2; services.clearTrainingRegion(0);
 		for (uint16 i = 0; i < 4; ++i) {
 			services.setTrainingCursor(1, byte(i + 19)); services.writeTrainingString(READ_LE_UINT16(resident + 0x40f8 + i * 2));
 		}
 		g_engine->updateScreen();
-		uint16 key;
-		do {
-			if (!services.animateInput(key)) return false;
-			if (resident[uint16(0x482b + key)] & 2) key -= 0x20;
-		} while (key != 'Y' && key != 'N');
+		_phase = kGreeting;
+		waitIndoor();
+	}
+	return tick();
+}
+
+bool Detox::handleInput(uint16 key) {
+	ScriptServices &services = scripts();
+	byte *resident = services.engine.playResidentState().data();
+	if (_phase == kGreeting) {
+		if (resident[uint16(0x482b + key)] & 2) key -= 0x20;
+		if (key != 'Y' && key != 'N')
+			return waitIndoor();
 		if (key == 'Y') {
 			const uint16 prompt = READ_LE_UINT16(resident + 0x40f6);
 			resident[uint16(prompt + 24)] = byte(resident[0x426] + '0');
 			services.clearTrainingRegion(0); services.setTrainingCursor(6, 20); services.writeTrainingString(prompt); g_engine->updateScreen();
-			byte selected;
-			if (!readRange(services.trainingColumn, services.trainingRow, '1', resident[uint16(prompt + 24)], selected)) return false;
-			if (selected != 0x1b) {
-				const uint16 index = selected - '1';
+			_phase = kDetox;
+			return waitCursor(services.trainingColumn, services.trainingRow);
+		}
+	} else if (_phase != kResult) {
+		const bool resistance = _phase == kResistance;
+		key = byte(key);
+		if (key != 0x1b && (key < '1' || key > byte(resident[0x426] + '0')))
+			return resistance ? waitCursor(services.centeredWindow.column, services.centeredWindow.row) :
+				waitCursor(services.trainingColumn, services.trainingRow);
+		if (key != 0x1b) {
+			if (resistance) {
+				services.trainingColumn = services.centeredWindow.column; services.trainingRow = services.centeredWindow.row;
+				services.writeTrainingCharacter(key);
+				const uint16 member = key - '1';
+				if (member >= 8) return false;
+				const uint16 slot = READ_LE_UINT16(resident + 0x416 + member * 2);
+				if (slot >= 48) return false;
+				const uint16 record = uint16(0x7e20 + slot * 0x82);
+				resident[0x430] |= 2; services.clearTrainingRegion(0);
+				static const uint16 labels[] = {0x4150, 0x415f, 0x416e, 0x417d, 0x418c, 0x419b, 0x41aa, 0x41b9};
+				static const byte fields[] = {0x16, 0x1a, 0x17, 0x1b, 0x18, 0x1c, 0x19, 0x1d};
+				for (uint16 i = 0; i < 8; ++i) {
+					services.setTrainingCursor(i & 1 ? 22 : 2, byte(19 + i / 2));
+					services.writeTrainingString(labels[i]); services.writeTrainingNumber(resident[record + fields[i]]);
+				}
+			} else {
+				const uint16 index = key - '1';
 				if (index >= 8) return false;
 				const int16 slot = int16(READ_LE_UINT16(resident + 0x416 + index * 2));
 				if (slot < 0 || slot >= 48) return false;
@@ -104,12 +105,16 @@ bool Detox::visit(ScriptServices &services) {
 							!Data::removeBrainSkill(resident, services.engine.playResidentState().size(), record, skills >> 4)) return false;
 					services.writeTrainingString(0x41e7); resident[record + 0x50] = 0;
 				}
-				g_engine->updateScreen(); if (!waitFrame()) return false;
 			}
+			g_engine->updateScreen();
+			_phase = kResult;
+			return waitIndoor();
 		}
 	}
+	if (resident[0x392])
+		services.drawPlayStatusSeparator();
 	services.finishTrainingRegions();
-	return true;
+	return endDialog();
 }
 
 } // namespace Views

@@ -42,13 +42,30 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+bool Caves::leave() {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	_monsters.clear();
+	return handleDirtyRegions(state.data(), state.size(), scripts()) && endDialog();
+}
+
+void Caves::drawTextAt(uint column, uint row, uint16 address) {
+	scripts().setTrainingCursor(column, row);
+	scripts().writeTrainingString(address);
+}
+
+bool Caves::drawMonster(byte id) {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	state[0x9680] = id;
+	return uint(id + 1) * 26 <= _monsters.size() &&
+		Data::decodeEncounterMonster(_monsters.data() + id * 26, 26, state.data(), state.size());
+}
+
 bool Caves::visitQuest(ScriptServices &services, byte lord) {
-	Focus focus(*this);
+	beginDialog();
 	byte *state = services.engine.playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(state + 0x426));
 	if (count < 0 || count > 8 || lord > 1 || !Data::loadResidentItemRecords(state, services.engine.playResidentState().size())) return false;
-	Common::Array<byte> monsters;
-	if (!Data::loadMonsterRecords(monsters)) return false;
+	if (!Data::loadMonsterRecords(_monsters)) return false;
 	byte *members[8];
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
@@ -63,14 +80,6 @@ bool Caves::visitQuest(ScriptServices &services, byte lord) {
 	auto removeItem = [&](byte item) {
 		uint member, slot;
 		return findItem(item, member, slot) && Data::removeBackpackSlot(members[member], 0x82, slot);
-	};
-	auto drawTextAt = [&](uint column, uint row, uint16 address) {
-		services.setTrainingCursor(column, row); services.writeTrainingString(address);
-	};
-	auto drawMonster = [&](byte id) {
-		state[0x9680] = id;
-		return uint(id + 1) * 26 <= monsters.size() &&
-			Data::decodeEncounterMonster(monsters.data() + id * 26, 26, state, services.engine.playResidentState().size());
 	};
 	auto grant = [&](byte *character) {
 		const byte target = character[0x78];
@@ -150,68 +159,89 @@ bool Caves::visitQuest(ScriptServices &services, byte lord) {
 			drawTextAt(5, 20, 0x3f2f); drawTextAt(14, 21, 0x3f4f); foundQuest = true; break;
 		}
 	}
-	bool decline = false;
 	if (!activity && !foundQuest) {
 		for (uint line = 0; line < 4; ++line) drawTextAt(1, 17 + line, READ_LE_UINT16(state + 0x3dd2 + lord * 8 + line * 2));
-		g_engine->updateScreen(); uint16 key;
-		do { if (!services.animateMonsterInput(key)) return false; if (state[uint16(0x482b + key)] & 2) key -= 0x20; } while (key != 'Y' && key != 'N');
-		if (key == 'N') decline = true;
-		else {
-			services.clearTrainingRegion(2); services.drawTrainingEscape();
-			for (uint line = 0; line < 3; ++line) drawTextAt(2, 18 + line, READ_LE_UINT16(state + 0x3dfa + line * 2));
-			drawTextAt(2, 21, lord ? 0x3f78 : 0x3f68); services.engine.clearMenu2Cells(21, 18, 38, 21);
-			for (uint line = 0; line < 4; ++line) drawTextAt(21, 18 + line, READ_LE_UINT16(state + 0x3e00 + line * 2));
-			for (;;) {
-				g_engine->updateScreen();
-				do { if (!services.animateMonsterInput(key)) return false; if (state[uint16(0x482b + key)] & 2) key -= 0x20; } while (key != 0x1b && (key < 'A' || key > 'D'));
-				if (key == 0x1b) { decline = true; break; }
-				const uint choice = key - 'A';
-				if (choice < 3) {
-					ResidentRandom rng(READ_LE_UINT16(state + 0x4a14)); uint16 roll; byte target;
-					if (lord) {
-						if (!rng.range(1, state[0x3e36 + choice], roll)) return false;
-						target = byte(roll + state[0x3e3a + choice]); state[0x55c2] = target;
-					} else {
-						const uint row = choice * 8;
-						if (!rng.range(1, state[0x3e1e + row], roll)) return false;
-						byte remaining = byte(roll - 1); uint bucket = 1;
-						while (bucket < 7) { if (remaining < state[0x3e1e + bucket + row]) break; remaining -= state[0x3e1f + bucket + row]; ++bucket; }
-						target = byte(remaining + state[0x3e0b + bucket + choice * 6]); state[0x55c3] = target;
-					}
-					WRITE_LE_UINT16(state + 0x4a14, rng.seed());
-					for (int i = 0; i < count; ++i) { members[i][0x78] = target; members[i][0x7c] = (members[i][0x7c] & 0xfe) | lord; }
-					services.clearTrainingRegion(2); drawTextAt(1, 18, 0x3e7c); drawTextAt(3, 19, 0x3ea3);
-					if (lord) { if (!drawMonster(target)) return false; services.writeTrainingString(0x9e0e); }
-					else services.writeTrainingString(uint16(0x6960 + target * 0x14));
-					for (uint line = 0; line < 2; ++line) drawTextAt(2, 20 + line, READ_LE_UINT16(state + 0x3df2 + lord * 4 + line * 2));
-					break;
-				}
-				uint changed = 0; const byte completeMask = lord ? 0x10 : 8;
-				for (int i = 0; i < count; ++i) if (!(members[i][0x7c] & completeMask)) {
-					++changed; members[i][0x7c] = (members[i][0x7c] & 0xfe) | 4 | lord;
-				}
-				if (changed) {
-					services.clearTrainingRegion(2);
-					for (uint line = 0; line < 4; ++line) drawTextAt(1, 18 + line, READ_LE_UINT16(state + 0x3de2 + lord * 8 + line * 2));
-					break;
-				}
-			}
+		g_engine->updateScreen();
+		_phase = kQuestOffer;
+		waitMonster();
+		return tick();
+	}
+	return showQuestResult() && tick();
+}
+
+bool Caves::showQuestResult() {
+	scripts().drawPlayStatusSeparator();
+	scripts().drawPressSpacePrompt();
+	_phase = kSpace;
+	return waitMonster();
+}
+
+bool Caves::questChoice(uint16 key) {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
+	const byte lord = state[0x55c4];
+	const int16 count = int16(READ_LE_UINT16(state + 0x426));
+	byte *members[8];
+	for (int i = 0; i < count; ++i) {
+		const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
+		if (slot >= 48) return false;
+		members[i] = state + 0x7e20 + slot * 0x82;
+	}
+	if (state[uint16(0x482b + key)] & 2) key -= 0x20;
+	if ((_phase == kQuestOffer && key == 'N') || (_phase == kQuestChoice && key == 0x1b)) {
+		services.clearTrainingRegion(2);
+		drawTextAt(10, 19, 0x3f86);
+		g_engine->updateScreen();
+		_phase = kDecline;
+		return waitKeyboard(100);
+	}
+	if (_phase == kQuestOffer) {
+		if (key != 'Y') return waitMonster();
+		services.clearTrainingRegion(2); services.drawTrainingEscape();
+		for (uint line = 0; line < 3; ++line) drawTextAt(2, 18 + line, READ_LE_UINT16(state + 0x3dfa + line * 2));
+		drawTextAt(2, 21, lord ? 0x3f78 : 0x3f68); services.engine.clearMenu2Cells(21, 18, 38, 21);
+		for (uint line = 0; line < 4; ++line) drawTextAt(21, 18 + line, READ_LE_UINT16(state + 0x3e00 + line * 2));
+		g_engine->updateScreen();
+		_phase = kQuestChoice;
+		return waitMonster();
+	}
+	if (key < 'A' || key > 'D') return waitMonster();
+	const uint choice = key - 'A';
+	if (choice < 3) {
+		ResidentRandom rng(READ_LE_UINT16(state + 0x4a14)); uint16 roll; byte target;
+		if (lord) {
+			if (!rng.range(1, state[0x3e36 + choice], roll)) return false;
+			target = byte(roll + state[0x3e3a + choice]); state[0x55c2] = target;
+		} else {
+			const uint row = choice * 8;
+			if (!rng.range(1, state[0x3e1e + row], roll)) return false;
+			byte remaining = byte(roll - 1); uint bucket = 1;
+			while (bucket < 7) { if (remaining < state[0x3e1e + bucket + row]) break; remaining -= state[0x3e1f + bucket + row]; ++bucket; }
+			target = byte(remaining + state[0x3e0b + bucket + choice * 6]); state[0x55c3] = target;
 		}
+		WRITE_LE_UINT16(state + 0x4a14, rng.seed());
+		for (int i = 0; i < count; ++i) { members[i][0x78] = target; members[i][0x7c] = (members[i][0x7c] & 0xfe) | lord; }
+		services.clearTrainingRegion(2); drawTextAt(1, 18, 0x3e7c); drawTextAt(3, 19, 0x3ea3);
+		if (lord) { if (!drawMonster(target)) return false; services.writeTrainingString(0x9e0e); }
+		else services.writeTrainingString(uint16(0x6960 + target * 0x14));
+		for (uint line = 0; line < 2; ++line) drawTextAt(2, 20 + line, READ_LE_UINT16(state + 0x3df2 + lord * 4 + line * 2));
+		return showQuestResult();
 	}
-	if (!decline) {
-		services.drawPlayStatusSeparator(); services.drawPressSpacePrompt(); uint16 key;
-		do { if (!services.animateMonsterInput(key)) return false; } while (key != ' ');
-	} else {
-		services.clearTrainingRegion(2); drawTextAt(10, 19, 0x3f86); g_engine->updateScreen(); services.waitKey(100);
-		state[0x393] = lord ? 3 : 9; state[0x394] = lord ? 5 : 10;
-		services.refreshBoundary(); state[0x42e] = 1;
+	uint changed = 0; const byte completeMask = lord ? 0x10 : 8;
+	for (int i = 0; i < count; ++i) if (!(members[i][0x7c] & completeMask)) {
+		++changed; members[i][0x7c] = (members[i][0x7c] & 0xfe) | 4 | lord;
 	}
-	services.drawPlayStatusSeparator();
-	return Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+	if (changed) {
+		services.clearTrainingRegion(2);
+		for (uint line = 0; line < 4; ++line) drawTextAt(1, 18 + line, READ_LE_UINT16(state + 0x3de2 + lord * 8 + line * 2));
+		return showQuestResult();
+	}
+	g_engine->updateScreen();
+	return waitMonster();
 }
 
 bool Caves::visitJoke(ScriptServices &services) {
-	Focus focus(*this);
+	beginDialog();
 	byte *state = services.engine.playResidentState().data();
 	if (!Data::loadStringBank(state, services.engine.playResidentState().size(), 0)) return false;
 	uint16 cursor = 0;
@@ -236,22 +266,57 @@ bool Caves::visitJoke(ScriptServices &services) {
 				1, byte(19 + i), 0, services.textColor, 0)) return false;
 	}
 	services.drawPressSpacePrompt();
-	uint16 key;
-	do { if (!services.animateMonsterInput(key)) return false; } while (key != ' ');
-	services.drawPlayStatusSeparator();
-	return Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+	_phase = kSpace;
+	waitMonster();
+	return tick();
 }
 
 bool Caves::visitCircus(ScriptServices &services) {
-	Focus focus(*this);
+	beginDialog();
 	static const char *const intro[] = {
 		"Children's laughter, merry music and", "growls of vicious animals emulate from",
 		"cheerfully striped tents.  Game booths", "line the circus grounds.  Play (y/n)?"
 	};
+	byte *state = services.engine.playResidentState().data();
+	const int16 count = int16(READ_LE_UINT16(state + 0x426));
+	if (count > 8) return false;
+	state[0x430] |= 2;
+	services.clearTrainingRegion(0);
+	for (uint i = 0; i < ARRAYSIZE(intro); ++i)
+		if (!services.engine.drawPlayWrappedText(intro[i], 0, 0, 39, 24, 1, byte(19 + i), 0, services.textColor, 0)) return false;
+	g_engine->updateScreen();
+	state[0x42f] = 0;
+	_phase = kCircus;
+	if (state[0x39d]) waitKey(); else waitIndoor();
+	return tick();
+}
+
+bool Caves::showBooths() {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
 	static const char *const menu[] = {
 		"Select one:", "", " 1) Test of Strength  5) Sack Race",
 		" 2) Kissing Booth     6) Lucky Dice", " 3) Horseshoes        7) Shell Game", " 4) Head Dunk"
 	};
+	const int16 count = int16(READ_LE_UINT16(state + 0x426));
+	if (count > 8) return false;
+	_eligible = false;
+	for (int i = 0; i < count && !_eligible; ++i) {
+		const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
+		if (slot >= 48) return false;
+		_eligible = (state[0x7e20 + slot * 0x82 + 0x7d] & 2) != 0;
+	}
+	services.clearTrainingRegion(2);
+	for (uint i = 0; i < ARRAYSIZE(menu); ++i)
+		if (!services.engine.drawPlayWrappedText(menu[i], 0, 0, 39, 24, 2, byte(17 + i), 0, services.textColor, 0)) return false;
+	g_engine->updateScreen();
+	_phase = kBooth;
+	return waitKey();
+}
+
+bool Caves::playBooth(byte booth) {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
 	static const char *const result[] = {
 		"  You rang the bell!  Win +10 might.", "  You scored!  Win +10 personality!",
 		" You got a ringer!  Win +10 accuracy.", "  You survived!  Win +10 endurance.",
@@ -263,91 +328,51 @@ bool Caves::visitCircus(ScriptServices &services) {
 		"         You won a cupie doll!"
 	};
 	static const byte attribute[] = {0x10, 0x12, 0x14, 0x27, 0x13, 0x15, 0x11};
-	byte *state = services.engine.playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(state + 0x426));
 	if (count > 8) return false;
-	state[0x430] |= 2;
-	services.clearTrainingRegion(0);
-	for (uint i = 0; i < ARRAYSIZE(intro); ++i)
-		if (!services.engine.drawPlayWrappedText(intro[i], 0, 0, 39, 24, 1, byte(19 + i), 0, services.textColor, 0)) return false;
-	g_engine->updateScreen();
-	state[0x42f] = 0;
-	uint16 key;
-	do {
-		const Maps::PromptInputMode mode = state[0x39d] ? Maps::kPromptOutdoorPoll : Maps::kPromptIndoorAnimation;
-		if (!services.readPromptInput(mode, key)) return false;
-		if (state[uint16(0x482b + key)] & 2) key -= 0x20;
-	} while (key != 'Y' && key != 'N');
-	if (key == 'Y') {
-		state[0x42f] = 1;
-		services.drawTrainingEscape();
-		state[0x430] |= 1;
-		services.drawServiceJunctions();
-		bool eligible = false;
-		for (;;) {
-			for (int i = 0; i < count && !eligible; ++i) {
+	uint message = booth;
+	if (_eligible) {
+		for (int i = 0; i < count; ++i) {
+			const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
+			if (slot >= 48) return false;
+			byte *member = state + 0x7e20 + slot * 0x82;
+			if (member[0x7d] & 2) {
+				member[0x7d] &= 0xfd;
+				byte &stat = member[attribute[booth]];
+				stat = stat < 91 ? stat + 10 : 100;
+			}
+		}
+	} else {
+		message = booth + 7;
+		ResidentRandom rng(READ_LE_UINT16(state + 0x4a14));
+		uint16 roll;
+		if (!rng.range(1, 254, roll)) return false;
+		WRITE_LE_UINT16(state + 0x4a14, rng.seed());
+		if (int16(roll) < 128) {
+			bool found = false;
+			for (int i = 0; i < count && !found; ++i) {
 				const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
 				if (slot >= 48) return false;
-				eligible = (state[0x7e20 + slot * 0x82 + 0x7d] & 2) != 0;
-			}
-			services.clearTrainingRegion(2);
-			for (uint i = 0; i < ARRAYSIZE(menu); ++i)
-				if (!services.engine.drawPlayWrappedText(menu[i], 0, 0, 39, 24, 2, byte(17 + i), 0, services.textColor, 0)) return false;
-			g_engine->updateScreen();
-			if (!services.readKeyRange('1', '7', key)) return false;
-			if (byte(key) == 0x1b) break;
-			const byte booth = byte(key) - '1';
-			uint message = booth;
-			if (eligible) {
-				for (int i = 0; i < count; ++i) {
-					const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
-					if (slot >= 48) return false;
-					byte *member = state + 0x7e20 + slot * 0x82;
-					if (member[0x7d] & 2) {
-						member[0x7d] &= 0xfd;
-						byte &stat = member[attribute[booth]];
-						stat = stat < 91 ? stat + 10 : 100;
-					}
-				}
-				eligible = false;
-			} else {
-				message = booth + 7;
-				ResidentRandom rng(READ_LE_UINT16(state + 0x4a14));
-				uint16 roll;
-				if (!rng.range(1, 254, roll)) return false;
-				WRITE_LE_UINT16(state + 0x4a14, rng.seed());
-				if (int16(roll) < 128) {
-					bool found = false;
-					for (int i = 0; i < count && !found; ++i) {
-						const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
-						if (slot >= 48) return false;
-						byte *member = state + 0x7e20 + slot * 0x82;
-						for (uint item = 0; item < 6; ++item) {
-							if (!member[0x3a + item]) {
-								member[0x3a + item] = 0xda;
-								member[0x40 + item] = member[0x46 + item] = 0;
-								found = true; message = 14; break;
-							}
-						}
+				byte *member = state + 0x7e20 + slot * 0x82;
+				for (uint item = 0; item < 6; ++item) {
+					if (!member[0x3a + item]) {
+						member[0x3a + item] = 0xda;
+						member[0x40 + item] = member[0x46 + item] = 0;
+						found = true; message = 14; break;
 					}
 				}
 			}
-			services.clearTrainingRegion(2);
-			if (!services.engine.drawPlayWrappedText(result[message], 0, 0, 39, 24, 1, 19, 0, services.textColor, 0)) return false;
-			g_engine->updateScreen();
-			while (!services.engine.shouldQuit() && !services.pollKey()) g_engine->sleepMillis(1);
-			if (services.engine.shouldQuit()) return false;
 		}
-		services.drawPlayStatusSeparator();
 	}
-	return Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+	services.clearTrainingRegion(2);
+	if (!services.engine.drawPlayWrappedText(result[message], 0, 0, 39, 24, 1, 19, 0, services.textColor, 0)) return false;
+	g_engine->updateScreen();
+	_phase = kPrize;
+	return waitKey();
 }
 
 bool Caves::visitWayback(ScriptServices &services) {
-	Focus focus(*this);
-	static const byte xTable[] = {0, 0, 15, 15, 7, 5, 8, 14};
-	static const byte yTable[] = {0, 15, 15, 0, 6, 5, 3, 4};
-	static const byte mapTable[] = {15, 5, 33, 40, 11, 37, 6, 38};
+	beginDialog();
 	byte *state = services.engine.playResidentState().data();
 	state[0x430] |= 3;
 	services.clearTrainingRegion(0);
@@ -364,16 +389,25 @@ bool Caves::visitWayback(ScriptServices &services) {
 		for (uint i = 0; i < 2; ++i)
 			if (!services.engine.drawPlayWrappedText(lines[i], 0, 0, 39, 24, 0, byte(20 + i), 2, services.textColor, 0)) return false;
 		g_engine->updateScreen();
-		while (!services.engine.shouldQuit() && !services.pollKey()) g_engine->sleepMillis(1);
-		return !services.engine.shouldQuit() && Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+		_phase = kNotice;
+		return waitKey();
 	}
 	services.engine.drawText(4, 20, "What era do you desire (1-8)?", services.textColor, false);
 	services.drawTrainingEscape();
 	g_engine->updateScreen();
-	uint16 key;
-	if (!services.readKeyRange('1', '8', key)) return false;
+	_phase = kEra;
+	return waitKey();
+}
+
+bool Caves::selectEra(uint16 key) {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
+	static const byte xTable[] = {0, 0, 15, 15, 7, 5, 8, 14};
+	static const byte yTable[] = {0, 15, 15, 0, 6, 5, 3, 4};
+	static const byte mapTable[] = {15, 5, 33, 40, 11, 37, 6, 38};
+	if (key != 0x1b && (key < '1' || key > '8')) return waitKey();
 	services.drawPlayStatusSeparator();
-	if (byte(key) == 0x1b) return true;
+	if (byte(key) == 0x1b) return endDialog();
 	const byte index = byte(key) - '1';
 	if (index >= 4) WRITE_LE_UINT16(state + 0x3ca, index + 1);
 	state[0x393] = xTable[index];
@@ -381,11 +415,11 @@ bool Caves::visitWayback(ScriptServices &services) {
 	if (!Maps::transitionPlayMap(mapTable[index], xTable[index], yTable[index],
 			state, services.engine.playResidentState().size(), services)) return false;
 	state[0x430] = 0;
-	return Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+	return leave();
 }
 
 bool Caves::visitTeleport(ScriptServices &services) {
-	Focus focus(*this);
+	beginDialog();
 	byte *state = services.engine.playResidentState().data();
 	state[0x430] |= 6;
 	services.clearTrainingRegion(0);
@@ -393,43 +427,14 @@ bool Caves::visitTeleport(ScriptServices &services) {
 	services.engine.drawText(5, 21, "       X ( 0-15 ) ?", services.textColor, false);
 	services.engine.drawText(5, 22, "       Y ( 0-15 ) ?", services.textColor, false);
 	g_engine->updateScreen();
-	auto readCoordinate = [&](byte row, uint16 &result) {
-		Gfx::TextWindowState window{0, 0, 39, 24, 25, row, true};
-		uint16 flags = READ_LE_UINT16(state + 0x4964);
-		uint16 frameIndex = READ_LE_UINT16(state + 0x512);
-		ScriptServices::WindowInput input(services, flags, window, services.textColor, 0);
-		do {
-			byte digits[2] = {};
-			uint length = 0;
-			result = 0;
-			for (;;) {
-				uint16 key;
-				const bool read = Views::readAnimatedKey(flags, frameIndex, key, input);
-				WRITE_LE_UINT16(state + 0x4964, flags);
-				WRITE_LE_UINT16(state + 0x512, frameIndex);
-				if (!read) return false;
-				const Views::TextInputAction action = Views::processNumericInput(key, digits, 2, length, result);
-				if (action == Views::kTextAppend) {
-					if (!input.writeCharacter(byte(key))) return false;
-				} else if (action == Views::kTextErase) {
-					if (!window.eraseCharacters(1, input)) return false;
-				} else if (action == Views::kTextCancel || action == Views::kTextComplete) break;
-			}
-		} while (int16(result) > 15);
-		return true;
-	};
-	uint16 x, y;
-	if (!readCoordinate(21, x) || !readCoordinate(22, y)) return false;
-	state[0x393] = byte(x);
-	state[0x394] = byte(y);
-	services.refreshBoundary();
-	if (!Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services)) return false;
-	state[0x42e] = 1;
-	return true;
+	_phase = kX;
+	_coordinate = Gfx::TextWindowState{0, 0, 39, 24, 25, 21, true};
+	waitNumber(_coordinate, 2);
+	return tick();
 }
 
 bool Caves::visitSlide(ScriptServices &services) {
-	Focus focus(*this);
+	beginDialog();
 	static const byte sourceX[] = {1, 1, 4, 4, 7, 7, 5, 10, 13, 13};
 	static const byte sourceY[] = {13, 2, 5, 10, 2, 13, 10, 10, 2, 13};
 	static const byte targetX[] = {1, 1, 4, 4, 7, 7, 10, 10, 13, 13};
@@ -438,7 +443,7 @@ bool Caves::visitSlide(ScriptServices &services) {
 	uint index = 0;
 	while (index < ARRAYSIZE(sourceX) &&
 			(sourceX[index] != state[0x393] || sourceY[index] != state[0x394])) ++index;
-	if (index == ARRAYSIZE(sourceX)) return true;
+	if (index == ARRAYSIZE(sourceX)) return endDialog();
 	state[uint16(0x5ad6 + state[0x393] + state[0x394] * 16)] &= 0x7f;
 	state[0x59c8] &= 0x7f;
 	state[0x393] = targetX[index];
@@ -447,8 +452,12 @@ bool Caves::visitSlide(ScriptServices &services) {
 	state[0x42e] = 1;
 	state[0x430] |= 5;
 	services.drawCenteredMessage("Magical slide trap!");
-	while (!services.engine.shouldQuit() && !services.pollKey()) g_engine->sleepMillis(1);
-	if (services.engine.shouldQuit()) return false;
+	_phase = kSlide;
+	return waitKey();
+}
+
+bool Caves::finishSlide() {
+	byte *state = g_engine->playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(state + 0x426));
 	if (count > 8) return false;
 	for (int i = 0; i < count; ++i) {
@@ -458,11 +467,11 @@ bool Caves::visitSlide(ScriptServices &services) {
 		for (uint offset = 0x6a; offset <= 0x73; ++offset) member[offset] >>= 1;
 		WRITE_LE_UINT16(member + 0x58, READ_LE_UINT16(member + 0x58) >> 1);
 	}
-	return Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+	return leave();
 }
 
 bool Caves::visitItem(ScriptServices &services, byte rack) {
-	Focus focus(*this);
+	beginDialog();
 	static const byte ranges[] = {13, 6, 7};
 	static const byte bases[] = {66, 92, 127};
 	if (rack >= ARRAYSIZE(ranges)) return false;
@@ -495,21 +504,19 @@ bool Caves::visitItem(ScriptServices &services, byte rack) {
 		const Common::String message = Common::String("You have found a ") + reinterpret_cast<const char *>(state + itemOffset);
 		if (!services.engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 7, 20, 0, services.textColor, 0)) return false;
 		g_engine->updateScreen();
-		while (!services.engine.shouldQuit() && !services.pollKey()) g_engine->sleepMillis(1);
-		if (services.engine.shouldQuit()) return false;
-		state[uint16(0x5ad6 + state[0x393] + state[0x394] * 16)] &= 0x7f;
-		state[0x59c8] &= 0x7f;
+		_phase = kItem;
+		return waitKey();
 	}
-	return Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services);
+	return leave();
 }
 
 bool Caves::visitTrade(ScriptServices &services, byte command) {
-	Focus focus(*this);
+	beginDialog();
 	byte *resident = services.engine.playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
 	if (count < 0 || count > 8) return false;
 	resident[0x430] |= 2;
-	int message = command == 0xcc ? 6 : command == 0xcd ? 8 : 0;
+	_trade = command;
 	if (command == 0xcc) {
 		for (int i = 0; i < count; ++i) {
 			const int16 slot = int16(READ_LE_UINT16(resident + 0x416 + i * 2));
@@ -532,50 +539,61 @@ bool Caves::visitTrade(ScriptServices &services, byte command) {
 			services.engine.drawText(4, 21, second, services.textColor, false);
 		}
 		g_engine->updateScreen();
-		uint16 key;
-		do {
-			if (!services.readKeyRange('1', byte(count + '0'), key)) return false;
-		} while (key == 0x1b);
-		const uint index = byte(key) - '1';
-		const int16 slot = int16(READ_LE_UINT16(resident + 0x416 + index * 2));
-		if (slot < 0 || slot >= 48) return false;
-		byte *member = resident + 0x7e20 + slot * 0x82;
-		if (command == 0xce) {
-			static const byte classBonus[] = {12, 10, 10, 8, 6, 8, 8, 15};
-			if (slot < 24) {
-				if (member[0x0f] >= ARRAYSIZE(classBonus)) return false;
-				byte modifier = 0xfd;
-				uint16 levelIndex = 0;
-				do {
-					if (resident[uint16(0x4d84 + levelIndex)] >= member[0x27]) break;
-					++levelIndex;
-					++modifier;
-				} while (levelIndex);
-				if (!levelIndex && resident[0x4d84] < member[0x27]) return false;
-				const uint16 candidate = uint16(member[0x20] * byte(modifier + classBonus[member[0x0f]]));
-				if (READ_LE_UINT16(member + 0x60) < candidate && READ_LE_UINT16(member + 0x68) >= 15) {
-					WRITE_LE_UINT16(member + 0x74, candidate);
-					WRITE_LE_UINT16(member + 0x60, candidate);
-				}
-			}
-			return true;
-		} else if (command == 0xcb) {
-			const uint32 gold = READ_LE_UINT32(member + 0x66);
-			if (slot >= 24) message = 2;
-			else if (!gold) message = 4;
-			else {
-				WRITE_LE_UINT32(member + 0x62, READ_LE_UINT32(member + 0x62) + gold);
-				WRITE_LE_UINT32(member + 0x66, 0);
-			}
-		} else {
-			const uint16 gems = READ_LE_UINT16(member + 0x5c);
-			if (!gems) message = 10;
-			else {
-				WRITE_LE_UINT32(member + 0x62, READ_LE_UINT32(member + 0x62) + uint32(gems) * 10);
-				WRITE_LE_UINT16(member + 0x5c, 0);
+		_phase = kTrade;
+		return waitKey();
+	}
+	return tradeMessage(6);
+}
+
+bool Caves::tradeMember(uint16 key) {
+	byte *resident = g_engine->playResidentState().data();
+	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
+	if (key < '1' || key > '0' + count) return waitKey();
+	uint message = _trade == 0xcd ? 8 : 0;
+	const uint index = byte(key) - '1';
+	const int16 slot = int16(READ_LE_UINT16(resident + 0x416 + index * 2));
+	if (slot < 0 || slot >= 48) return false;
+	byte *member = resident + 0x7e20 + slot * 0x82;
+	if (_trade == 0xce) {
+		static const byte classBonus[] = {12, 10, 10, 8, 6, 8, 8, 15};
+		if (slot < 24) {
+			if (member[0x0f] >= ARRAYSIZE(classBonus)) return false;
+			byte modifier = 0xfd;
+			uint16 levelIndex = 0;
+			do {
+				if (resident[uint16(0x4d84 + levelIndex)] >= member[0x27]) break;
+				++levelIndex;
+				++modifier;
+			} while (levelIndex);
+			if (!levelIndex && resident[0x4d84] < member[0x27]) return false;
+			const uint16 candidate = uint16(member[0x20] * byte(modifier + classBonus[member[0x0f]]));
+			if (READ_LE_UINT16(member + 0x60) < candidate && READ_LE_UINT16(member + 0x68) >= 15) {
+				WRITE_LE_UINT16(member + 0x74, candidate);
+				WRITE_LE_UINT16(member + 0x60, candidate);
 			}
 		}
+		return endDialog();
+	} else if (_trade == 0xcb) {
+		const uint32 gold = READ_LE_UINT32(member + 0x66);
+		if (slot >= 24) message = 2;
+		else if (!gold) message = 4;
+		else {
+			WRITE_LE_UINT32(member + 0x62, READ_LE_UINT32(member + 0x62) + gold);
+			WRITE_LE_UINT32(member + 0x66, 0);
+		}
+	} else {
+		const uint16 gems = READ_LE_UINT16(member + 0x5c);
+		if (!gems) message = 10;
+		else {
+			WRITE_LE_UINT32(member + 0x62, READ_LE_UINT32(member + 0x62) + uint32(gems) * 10);
+			WRITE_LE_UINT16(member + 0x5c, 0);
+		}
 	}
+	return tradeMessage(message);
+}
+
+bool Caves::tradeMessage(uint message) {
+	ScriptServices &services = scripts();
 	static const char *const lines[] = {
 		"Come back real soon.", "", "This fountain does not recognize", "hirelings.",
 		"You have no gold", "", "Your experience has multiplied", "three-fold.",
@@ -586,8 +604,74 @@ bool Caves::visitTrade(ScriptServices &services, byte command) {
 	for (int line = 0; line < 2; ++line)
 		if (!services.engine.drawPlayWrappedText(lines[message + line], 0, 0, 39, 24, 0, byte(20 + line), 2, services.textColor, 0)) return false;
 	g_engine->updateScreen();
-	while (!services.engine.shouldQuit() && !services.pollKey()) g_engine->sleepMillis(1);
-	return !services.engine.shouldQuit() && Views::handleDirtyRegions(resident, services.engine.playResidentState().size(), services);
+	_phase = kNotice;
+	return waitKey();
+}
+
+bool Caves::handleInput(uint16 key) {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
+	switch (_phase) {
+	case kQuestOffer:
+	case kQuestChoice:
+		return questChoice(key);
+	case kDecline: {
+		const byte lord = state[0x55c4];
+		state[0x393] = lord ? 3 : 9; state[0x394] = lord ? 5 : 10;
+		services.refreshBoundary(); state[0x42e] = 1;
+		services.drawPlayStatusSeparator();
+		return leave();
+	}
+	case kSpace:
+		if (key != ' ') return waitMonster();
+		services.drawPlayStatusSeparator();
+		return leave();
+	case kCircus:
+		if (state[uint16(0x482b + key)] & 2) key -= 0x20;
+		if (key == 'N') return leave();
+		if (key != 'Y') return state[0x39d] ? waitKey() : waitIndoor();
+		state[0x42f] = 1;
+		services.drawTrainingEscape();
+		state[0x430] |= 1;
+		services.drawServiceJunctions();
+		return showBooths();
+	case kBooth:
+		if (key == 0x1b) {
+			services.drawPlayStatusSeparator();
+			return leave();
+		}
+		return key >= '1' && key <= '7' ? playBooth(key - '1') : waitKey();
+	case kPrize:
+		return showBooths();
+	case kEra:
+		return selectEra(key);
+	case kX:
+	case kY:
+		if (key > 15) return waitNumber(_coordinate, 2);
+		if (_phase == kX) {
+			_x = key;
+			_phase = kY;
+			_coordinate = Gfx::TextWindowState{0, 0, 39, 24, 25, 22, true};
+			return waitNumber(_coordinate, 2);
+		}
+		state[0x393] = _x;
+		state[0x394] = byte(key);
+		services.refreshBoundary();
+		if (!handleDirtyRegions(state, g_engine->playResidentState().size(), services)) return false;
+		state[0x42e] = 1;
+		return endDialog();
+	case kSlide:
+		return finishSlide();
+	case kItem:
+		state[uint16(0x5ad6 + state[0x393] + state[0x394] * 16)] &= 0x7f;
+		state[0x59c8] &= 0x7f;
+		return leave();
+	case kTrade:
+		return tradeMember(key);
+	case kNotice:
+		return leave();
+	}
+	return false;
 }
 
 } // namespace Views

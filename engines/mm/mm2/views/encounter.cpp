@@ -46,16 +46,17 @@ namespace MM2 {
 namespace Views {
 
 bool Encounter::run() {
-	Focus focus(*this);
+	beginDialog();
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
-	KeybindingModeScope keybindingMode(KBMODE_ENCOUNTER);
+	_previousMode = MetaEngine::getKeybindingMode();
+	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
 	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
 	byte &encounterDisplayMode = engine._encounterDisplayMode;
 	ScriptServices &scriptServices = *engine._scriptServices;
 	engine._activeDisplayPage = 0;
 	scriptServices.drawCenteredMessage("Encounter!");
-	engine.playGameSound(2);
+	playSound(2);
 	Common::copy(residentState.begin() + 0x416, residentState.begin() + 0x426,
 		residentState.begin() + 0x5976);
 	WRITE_LE_UINT16(&residentState[0x5974], READ_LE_UINT16(&residentState[0x426]));
@@ -71,8 +72,8 @@ bool Encounter::run() {
 	if (!Game::getAveragePartyThievery(residentState.data(), residentState.size(), thievery))
 		return false;
 	residentState[0x549e] = thievery;
-	const uint monsterId = residentState[0x9680];
-	if (!Data::decodeEncounterMonster(encounterMonsters.data() + monsterId * 26, 26,
+	_monster = residentState[0x9680];
+	if (!Data::decodeEncounterMonster(encounterMonsters.data() + _monster * 26, 26,
 			residentState.data(), residentState.size()))
 		return false;
 	const byte picture = residentState[0x9e2b];
@@ -134,77 +135,100 @@ bool Encounter::run() {
 			scriptServices.drawCenteredMessage("You surprised the monsters!");
 		else if (residentState[0x415] == 3)
 			scriptServices.drawCenteredMessage("The monsters surprised you!");
-		uint16 key = 0;
-		do {
-			if (!scriptServices.animateMonsterInput(key)) return false;
-		} while (!key);
+		_phase = kSurprise;
+		waitMonster();
+		return tick();
 	}
-	if (!Data::decodeEncounterMonster(encounterMonsters.data() + monsterId * 26, 26,
-			residentState.data(), residentState.size()))
+	return afterSurprise() && tick();
+}
+
+bool Encounter::afterSurprise() {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	if (!Data::decodeEncounterMonster(g_engine->_encounterMonsters.data() + _monster * 26, 26,
+			state.data(), state.size()))
 		return false;
-	if (residentState[0x415] == 3)
-		return engine._views->_combat.run() && finish();
-	const byte bribeThreshold = residentState[0x5997];
-	for (;;) {
-		scriptServices.drawCenteredMessage("Options: A-Attack B-Bribe H-Hide R-Run");
-		uint16 key = 0;
-		if (!scriptServices.animateMonsterInput(key)) return false;
-		if (residentState[uint16(0x482b + key)] & 2) key -= 0x20;
-		ResidentRandom rng(READ_LE_UINT16(&residentState[0x4a14]));
-		uint16 roll;
-		const bool validRoll = rng.range(1, 100, roll);
-		WRITE_LE_UINT16(&residentState[0x4a14], rng.seed());
-		if (!validRoll) return false;
-		if (key == 'S') key = 'X';
-		if (key == 'B') {
-			engine.drawText(11, 23, "('ESC' to go back)", scriptServices.textColor, false);
-			scriptServices.drawCenteredMessage("Bribe with:  1-Food  2-Gold  3-Gems");
-			do {
-				if (!scriptServices.animateMonsterInput(key)) return false;
-			} while (key != 0x1b && key != '1' && key != '2' && key != '3');
-			if (key != 0x1b) {
-				scriptServices.drawCenteredMessage("How much? ");
-				uint16 amount = 0;
-				if (!scriptServices.readCenteredNumber(amount)) return false;
-				scriptServices.drawPlayStatusSeparator();
-				if (!Game::resolveBribe(residentState.data(), residentState.size(),
-						amount, bribeThreshold, byte(roll), key)) return false;
-				if (!amount) continue;
-			} else {
-				scriptServices.drawPlayStatusSeparator();
-				continue;
-			}
+	if (state[0x415] == 3)
+		return startBattle();
+	_threshold = state[0x5997];
+	return showOptions();
+}
+
+bool Encounter::showOptions() {
+	scripts().drawCenteredMessage("Options: A-Attack B-Bribe H-Hide R-Run");
+	_phase = kOptions;
+	return waitMonster();
+}
+
+bool Encounter::handleInput(uint16 key) {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	ScriptServices &service = scripts();
+	switch (_phase) {
+	case kSurprise:
+		return key ? afterSurprise() : waitMonster();
+	case kOptions:
+		if (state[uint16(0x482b + key)] & 2) key -= 0x20;
+		if (!residentRandomRange(state.data(), 1, 100, _roll)) return false;
+		if (key != 'B')
+			return chooseAction(key == 'S' ? 'X' : key);
+		g_engine->drawText(11, 23, "('ESC' to go back)", service.textColor, false);
+		service.drawCenteredMessage("Bribe with:  1-Food  2-Gold  3-Gems");
+		_phase = kBribe;
+		return waitMonster();
+	case kBribe:
+		if (key == 0x1b) {
+			service.drawPlayStatusSeparator();
+			return showOptions();
 		}
-		if (key == 'H') {
-			if (byte(roll) < residentState[0x549e]) {
-				residentState[0x509] = 1;
-				key = 'S';
-			} else {
-				key = 'A';
-			}
+		if (key < '1' || key > '3') return waitMonster();
+		_choice = key;
+		service.drawCenteredMessage("How much? ");
+		_phase = kAmount;
+		return waitNumber(service.centeredWindow, 4);
+	case kAmount:
+		service.drawPlayStatusSeparator();
+		if (!Game::resolveBribe(state.data(), state.size(), key, _threshold, byte(_roll), _choice))
+			return false;
+		return key ? chooseAction(_choice) : showOptions();
+	case kBattle:
+	case kSuccess:
+		return finish();
+	}
+	return false;
+}
+
+bool Encounter::chooseAction(uint16 key) {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	if (key == 'H') {
+		if (byte(_roll) < state[0x549e]) {
+			state[0x509] = 1;
+			key = 'S';
+		} else {
+			key = 'A';
+		}
+	}
+	if (key == 'R') {
+		if (state[0x415] != 2) {
+			if (!residentRandomRange(state.data(), 1, 100, _roll)) return false;
+			if (byte(_roll) >= state[0x5993]) key = 'A';
 		}
 		if (key == 'R') {
-			if (residentState[0x415] != 2) {
-				const bool validRetreatRoll = rng.range(1, 100, roll);
-				WRITE_LE_UINT16(&residentState[0x4a14], rng.seed());
-				if (!validRetreatRoll) return false;
-				if (byte(roll) >= residentState[0x5993]) key = 'A';
-			}
-			if (key == 'R') {
-				if (!Game::applyPartyRetreat(residentState.data(), residentState.size()))
-					return false;
-				key = 'S';
-			}
-		}
-		if (key == 'A') {
-			return engine._views->_combat.run() && finish();
-		}
-		if (key == 'S') {
-			scriptServices.drawCenteredMessage("Success!");
-			engine.waitPlayKeyboard(25);
-			return !engine.shouldQuit() && finish();
+			if (!Game::applyPartyRetreat(state.data(), state.size())) return false;
+			key = 'S';
 		}
 	}
+	if (key == 'A')
+		return startBattle();
+	if (key != 'S')
+		return showOptions();
+	scripts().drawCenteredMessage("Success!");
+	_phase = kSuccess;
+	return waitKeyboard(25);
+}
+
+bool Encounter::startBattle() {
+	_phase = kBattle;
+	waitChild();
+	return g_engine->_views->_combat.run();
 }
 
 bool Encounter::finish() {
@@ -233,7 +257,8 @@ bool Encounter::finish() {
 	engine._activeDisplayPage = 0;
 	g_engine->updateScreen();
 	Common::fill(residentState.begin() + 0x3e3, residentState.begin() + 0x3e8, 0);
-	return !engine.shouldQuit();
+	MetaEngine::setKeybindingMode(_previousMode);
+	return endDialog();
 }
 
 } // namespace Views

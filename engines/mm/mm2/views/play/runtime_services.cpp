@@ -33,8 +33,8 @@ bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 
 	return engine.processPlayLoopAction(action, argument);
 }
 
-bool RuntimeServices::isTilePromptPending() const {
-	return engine._views->_tilePrompt.isWaiting();
+bool RuntimeServices::isTurnSuspended() const {
+	return engine.focusedView() != &engine._views->_play;
 }
 
 bool RuntimeServices::performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) {
@@ -47,7 +47,7 @@ bool RuntimeServices::startEncounter() {
 	return false;
 }
 
-bool RuntimeServices::showLostMessageAndWait() { return showLost(); }
+bool RuntimeServices::showLostMessageAndWait() { return engine._views->_partyRecovery.lost(); }
 
 bool RuntimeServices::refreshBoundary() { refreshMapBoundary(); return true; }
 

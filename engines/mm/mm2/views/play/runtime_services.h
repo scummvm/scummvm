@@ -42,12 +42,12 @@ public:
 	std::function<bool(Game::PlayCommandAction, uint16)> command;
 	std::function<bool()> beginEncounter;
 	std::function<bool(const Maps::MapBoundaryResult &)> transition;
-	std::function<bool()> showLost;
 	std::function<bool()> redrawLost;
 	std::function<void()> drawOutdoorPanel;
 	explicit RuntimeServices(MM2Engine &owner);
 	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
-	bool isTilePromptPending() const override;
+	bool isTurnSuspended() const override;
+	bool isCommandPending() const override { return isTurnSuspended(); }
 	bool performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) override;
 	bool startEncounter() override;
 	bool showLostMessageAndWait() override;

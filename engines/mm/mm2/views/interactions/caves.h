@@ -31,9 +31,29 @@ class ScriptServices;
 
 namespace Views {
 
-class Caves : public PlayInput {
+class Caves : public ServiceDialog {
+	enum Phase { kSpace, kNotice, kQuestOffer, kQuestChoice, kDecline, kCircus,
+		kBooth, kPrize, kEra, kX, kY, kSlide, kItem, kTrade };
+	Phase _phase = kNotice;
+	Gfx::TextWindowState _coordinate;
+	byte _x = 0, _trade = 0;
+	Common::Array<byte> _monsters;
+	bool _eligible = false;
+	bool handleInput(uint16 key) override;
+	bool leave();
+	bool questChoice(uint16 key);
+	bool showQuestResult();
+	void drawTextAt(uint column, uint row, uint16 address);
+	bool drawMonster(byte id);
+	bool showBooths();
+	bool playBooth(byte booth);
+	bool selectEra(uint16 key);
+	bool finishSlide();
+	bool tradeMember(uint16 key);
+	bool tradeMessage(uint message);
+
 public:
-	Caves() : PlayInput("Caves") {}
+	Caves() : ServiceDialog("Caves") {}
 	bool visitQuest(ScriptServices &services, byte lord);
 	bool visitJoke(ScriptServices &services);
 	bool visitCircus(ScriptServices &services);

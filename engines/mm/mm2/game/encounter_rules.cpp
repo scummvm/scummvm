@@ -84,6 +84,13 @@ bool resolveBribe(byte *resident, uint residentSize, uint16 amount,
 	return true;
 }
 
+bool finishLostParty(byte *resident, uint residentSize, PlayEncounterServices &services) {
+	if (!resident || residentSize <= 0x5994) return false;
+	resident[0x393] = resident[0x5994] & 15;
+	resident[0x394] = resident[0x5994] >> 4;
+	return services.refreshBoundary() && services.redrawScreen();
+}
+
 bool processRandomEncounter(byte *resident, uint residentSize, PlayEncounterServices &services) {
 	if (!resident || residentSize <= 0x968a)
 		return false;
@@ -139,9 +146,7 @@ bool processRandomEncounter(byte *resident, uint residentSize, PlayEncounterServ
 				if (roll < 10) {
 					if (!services.showLostMessageAndWait())
 						return false;
-					resident[0x393] = resident[0x5994] & 15;
-					resident[0x394] = resident[0x5994] >> 4;
-					return services.refreshBoundary() && services.redrawScreen();
+					return services.isTurnSuspended() || finishLostParty(resident, residentSize, services);
 				}
 			}
 		}

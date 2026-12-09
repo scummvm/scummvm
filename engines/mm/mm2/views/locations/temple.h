@@ -31,11 +31,22 @@ class ScriptServices;
 
 namespace Views {
 
-class Temple : public PlayInput {
+class Temple : public ServiceDialog {
+	enum Phase { kGreeting, kMember, kResult };
+	Phase _phase = kGreeting;
+	uint _selected = 0;
+	bool _guild = false, _membership = false;
+	bool _blessing = false, _refreshName = false;
+	byte _offered[4] = {};
+	bool handleInput(uint16 key) override;
+	bool drawMember();
+	bool drawGuild(bool redraw);
+	bool payGold(byte *member, uint32 price);
+	bool showMessage(uint index);
+	bool leave();
 public:
-	Temple() : PlayInput("Temple") {}
+	Temple() : ServiceDialog("Temple") {}
 	bool visit(ScriptServices &services, bool guild);
-	bool visitGuild(ScriptServices &services);
 };
 
 } // namespace Views

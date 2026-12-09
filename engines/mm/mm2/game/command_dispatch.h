@@ -38,9 +38,11 @@ enum PlayCommandAction {
 class PlayCommandServices {
 public:
 	virtual ~PlayCommandServices() {}
+	virtual bool isCommandPending() const { return false; }
 	virtual bool performPlayCommandAction(PlayCommandAction action, uint16 argument) = 0;
 };
 
+bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services);
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services);
 
 } // namespace Game

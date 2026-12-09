@@ -31,9 +31,17 @@ class ScriptServices;
 
 namespace Views {
 
-class Arena : public PlayInput {
+class Arena : public ServiceDialog {
+	enum Phase { kBattle, kMessage };
+	Phase _phase = kMessage;
+	byte _ticket = 0;
+	bool finishBattle();
+	bool showResult();
+	bool leave();
+	bool handleInput(uint16 key) override;
+
 public:
-	Arena() : PlayInput("Arena") {}
+	Arena() : ServiceDialog("Arena") {}
 	bool visit(ScriptServices &services);
 };
 

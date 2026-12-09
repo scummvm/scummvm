@@ -24,6 +24,7 @@
 #define MM_MM2_VIEWS_INTERACTIONS_CONTROL_ROOM_H
 
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/gfx/images.h"
 
 namespace MM {
 namespace MM2 {
@@ -31,11 +32,24 @@ class ScriptServices;
 
 namespace Views {
 
-class ControlRoom : public PlayInput {
-public:
-	ControlRoom() : PlayInput("ControlRoom") {}
-	bool enter(ScriptServices &services);
+class ControlRoom : public ServiceDialog {
+	enum Phase { kEntrance, kBattle, kArrive, kPassword, kAccepted, kOverride, kCode, kEnding, kRejected };
+	Phase _phase = kEntrance;
+	Gfx::ImageResource _image;
+	byte _answer[11] = {};
+	uint _length = 0, _frame = 0;
+	bool handleInput(uint16 key) override;
 	bool visit(ScriptServices &services);
+	bool checkPassword();
+	bool beginCipher();
+	bool pollCipher();
+	bool showScore();
+	bool showFrame();
+	bool leave();
+
+public:
+	ControlRoom() : ServiceDialog("ControlRoom") {}
+	bool enter(ScriptServices &services);
 };
 
 } // namespace Views

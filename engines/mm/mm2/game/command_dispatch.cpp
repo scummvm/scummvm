@@ -25,6 +25,20 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services) {
+	if (key == 'R') {
+		if (!services.performPlayCommandAction(kPlayScreenReset, 0))
+			return false;
+		resident[0x42e] = 1;
+		resident[0x39a] = 1;
+	} else if (key >= '1' && key <= '8') {
+		return services.performPlayCommandAction(kPlaySetPageZero, 0) &&
+			services.performPlayCommandAction(kPlayDrawPartyList, 0) &&
+			services.performPlayCommandAction(kPlaySetPageOne, 0);
+	}
+	return true;
+}
+
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services) {
 	if (!resident || residentSize <= 0x42e)
 		return false;
@@ -65,11 +79,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 	case 'R':
 		if (!services.performPlayCommandAction(kPlayRest, 0))
 			return false;
-		if (!services.performPlayCommandAction(kPlayScreenReset, 0))
-			return false;
-		resident[0x42e] = 1;
-		resident[0x39a] = 1;
-		break;
+		return services.isCommandPending() || finishPlayCommand(key, resident, services);
 	case 'S':
 		return services.performPlayCommandAction(kPlaySearch, 0);
 	case 'U':
@@ -93,11 +103,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 		if (key > 0x30 && key <= uint16(READ_LE_UINT16(resident + 0x426) + 0x30)) {
 			if (!services.performPlayCommandAction(kPlayCharacterDetails, key))
 				return false;
-			if (!services.performPlayCommandAction(kPlaySetPageZero, 0))
-				return false;
-			if (!services.performPlayCommandAction(kPlayDrawPartyList, 0))
-				return false;
-			return services.performPlayCommandAction(kPlaySetPageOne, 0);
+			return services.isCommandPending() || finishPlayCommand(key, resident, services);
 		}
 		break;
 	}

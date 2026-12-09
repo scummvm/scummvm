@@ -44,29 +44,43 @@ bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 			return false;
 		if (!active && !loop.performPlayLoopAction(kLoopResumeAfterDeath))
 			return false;
-		if (resident[0x39b] && !resident[0x430]) {
-			if (!loop.performPlayLoopAction(kLoopDrawView))
-				return false;
-			if (!loop.performPlayLoopAction(kLoopCopyView))
-				return false;
-			if (resident[0x3ce] == 1) {
-				if (!loop.performPlayLoopAction(kLoopDrawAutomap))
-					return false;
-				if (!loop.performPlayLoopAction(kLoopCopyAutomap))
-					return false;
-			}
-			if (!loop.performPlayLoopAction(kLoopPageZero))
-				return false;
-			if (!loop.performPlayLoopAction(kLoopDrawFacing, resident[0x3cf]))
-				return false;
-			if (!loop.performPlayLoopAction(kLoopPageOne))
-				return false;
+		if (!active && loop.isTurnSuspended()) {
+			needsInput = false;
+			return true;
 		}
-		if (!processRandomEncounter(resident, residentSize, encounters))
-			return false;
-		return continueTileEvents(resident, residentSize, loop, needsInput);
+		return beginLivingTurn(resident, residentSize, loop, encounters, needsInput);
 	}
 	return checkTurnInput(resident, residentSize, needsInput);
+}
+
+bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
+		PlayEncounterServices &encounters, bool &needsInput) {
+	if (!resident || residentSize < 0x10000) return false;
+	if (resident[0x39b] && !resident[0x430]) {
+		if (!loop.performPlayLoopAction(kLoopDrawView))
+			return false;
+		if (!loop.performPlayLoopAction(kLoopCopyView))
+			return false;
+		if (resident[0x3ce] == 1) {
+			if (!loop.performPlayLoopAction(kLoopDrawAutomap))
+				return false;
+			if (!loop.performPlayLoopAction(kLoopCopyAutomap))
+				return false;
+		}
+		if (!loop.performPlayLoopAction(kLoopPageZero))
+			return false;
+		if (!loop.performPlayLoopAction(kLoopDrawFacing, resident[0x3cf]))
+			return false;
+		if (!loop.performPlayLoopAction(kLoopPageOne))
+			return false;
+	}
+	if (!processRandomEncounter(resident, residentSize, encounters))
+		return false;
+	if (loop.isTurnSuspended()) {
+		needsInput = false;
+		return true;
+	}
+	return continueTileEvents(resident, residentSize, loop, needsInput);
 }
 
 bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loop, bool &needsInput) {
@@ -76,7 +90,7 @@ bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loo
 		resident[0x42e] = 0;
 		if (!loop.performPlayLoopAction(kLoopProcessTileEvent))
 			return false;
-		if (loop.isTilePromptPending()) {
+		if (loop.isTurnSuspended()) {
 			needsInput = false;
 			return true;
 		}
@@ -85,7 +99,15 @@ bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loo
 		++resident[0x434];
 		if (!loop.performPlayLoopAction(kLoopSearch))
 			return false;
+		if (loop.isTurnSuspended()) {
+			needsInput = false;
+			return true;
+		}
 	}
+	return endTileEvents(resident, residentSize, needsInput);
+}
+
+bool endTileEvents(byte *resident, uint residentSize, bool &needsInput) {
 	resident[0x395] = 0;
 	WRITE_LE_UINT16(resident + 0x6050, 0);
 	return checkTurnInput(resident, residentSize, needsInput);

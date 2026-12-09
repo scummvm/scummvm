@@ -23,24 +23,17 @@
 #include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/metaengine.h"
+#include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/script_services.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
-
-PlayInput::Focus::Focus(PlayInput &view) : _view(view) {
-	_view.addView();
-}
-
-PlayInput::Focus::~Focus() {
-	if (Graphics::Views::g_events->focusedView() == &_view)
-		_view.close();
-}
 
 void PlayInput::queueInput(const Common::Event &event) {
 	g_engine->_views->_play.bufferEvent(event);
@@ -83,6 +76,54 @@ uint16 CommandDialog::pollKey() const {
 	return g_engine->pollPlayKeyboard(false);
 }
 
+void CommandDialog::SceneKeyWait::start(uint32 now) {
+	animation = Gfx::AnimationPlayback();
+	nextPoll = now;
+	pollsLeft = 0;
+	completed = false;
+}
+
+bool CommandDialog::pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, uint32 now, bool pollBacklog) const {
+	key = 0;
+	const uint32 pollTicks = 5, indoorPolls = 17, monsterPolls = 3;
+	if (int32(now - wait.nextPoll) < 0)
+		return true;
+	if (now - wait.nextPoll >= timerTicksToMillis(indoorPolls * pollTicks))
+		wait.nextPoll = now;
+	while (int32(now - wait.nextPoll) >= 0) {
+		if (!wait.pollsLeft) {
+			if (monster) {
+				Common::Array<byte> &resident = g_engine->playResidentState();
+				const Gfx::AnimationResult result = wait.animation.advance(resident.data(), resident.size(),
+					key, *g_engine->_monsterAnimationServices);
+				if (result != Gfx::kAnimationWait) {
+					wait.completed = result == Gfx::kAnimationDone;
+					return wait.completed;
+				}
+			} else {
+				g_engine->mapView().advanceSprites();
+			}
+			wait.pollsLeft = monster ? monsterPolls : indoorPolls;
+		}
+		const uint32 poll = wait.nextPoll;
+		wait.nextPoll = g_engine->_timerOrigin + timerWaitEnd(poll - g_engine->_timerOrigin, pollTicks);
+		--wait.pollsLeft;
+		if (pollBacklog || int32(now - wait.nextPoll) < 0) {
+			key = pollKey();
+			if (key) {
+				if (pollBacklog)
+					wait.nextPoll = poll;
+				if (!monster)
+					return true;
+				Common::Array<byte> &resident = g_engine->playResidentState();
+				return wait.animation.advance(resident.data(), resident.size(), key,
+					*g_engine->_monsterAnimationServices) == Gfx::kAnimationDone;
+			}
+		}
+	}
+	return true;
+}
+
 bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 	key = 0;
 	const uint32 now = g_system->getMillis();
@@ -111,7 +152,223 @@ ScriptServices &CommandDialog::scripts() const {
 
 void CommandDialog::returnToPlay() {
 	close();
-	g_engine->_views->_play.tick();
+	if (g_engine->focusedView())
+		g_engine->focusedView()->tick();
+}
+
+void ServiceDialog::beginDialog() {
+	assert(_input == kNone);
+	_time = g_system->getMillis();
+	addView();
+}
+
+void ServiceDialog::playSound(int16 effect) {
+	const uint32 before = g_system->getMillis();
+	g_engine->playGameSound(effect);
+	const uint32 after = g_system->getMillis();
+	if (after != before) _time = after;
+}
+
+bool ServiceDialog::endDialog() {
+	assert(g_engine->focusedView() == this);
+	_input = kNone;
+	close();
+	return true;
+}
+
+bool ServiceDialog::waitMonster() {
+	_input = kMonster;
+	_scene.start(_time);
+	return true;
+}
+
+bool ServiceDialog::waitIndoor() {
+	_input = kIndoor;
+	_scene.start(_time);
+	return true;
+}
+
+bool ServiceDialog::waitKey() {
+	_input = kRaw;
+	return true;
+}
+
+bool ServiceDialog::waitCursor(byte column, byte row) {
+	_input = kCursor;
+	_column = column;
+	_row = row;
+	_deadline = _time;
+	return true;
+}
+
+bool ServiceDialog::waitWindowCursor() {
+	_input = kWindowCursor;
+	_deadline = _time;
+	return true;
+}
+
+bool ServiceDialog::waitNumber(Gfx::TextWindowState &window, byte maxDigits) {
+	_numberWindow = &window;
+	_maxDigits = maxDigits;
+	_length = 0;
+	_input = kNumber;
+	_deadline = _time;
+	return true;
+}
+
+bool ServiceDialog::waitKeyboard(uint16 count) {
+	_input = kTimer;
+	_polls = uint16(count * 2) + 1U;
+	_deadline = _time;
+	return true;
+}
+
+bool ServiceDialog::waitTicks(uint16 ticks) {
+	_input = kDelay;
+	_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, ticks);
+	return true;
+}
+
+bool ServiceDialog::waitChild() {
+	_input = kChild;
+	return true;
+}
+
+bool ServiceDialog::advance(uint32 now) {
+	while (!g_engine->shouldQuit() && g_engine->focusedView() == this && _input != kNone) {
+		uint16 key = 0;
+		switch (_input) {
+		case kMonster:
+		case kIndoor: {
+			g_engine->_serviceAnimationPoll = _input == kMonster;
+			const bool ok = pollSceneKey(_scene, _input == kMonster, key, now, true);
+			g_engine->_serviceAnimationPoll = false;
+			if (!ok)
+				return false;
+			if (!key && !_scene.completed)
+				return true;
+			_time = _scene.nextPoll;
+			break;
+		}
+		case kRaw:
+			key = pollKey();
+			if (!key)
+				return true;
+			_time = now;
+			break;
+		case kWindowCursor: {
+			if (int32(now - _deadline) < 0) return true;
+			_time = _deadline;
+			Gfx::Windows &window = g_engine->windows();
+			const uint16 saved = window.cursorAdvance();
+			window.setCursorAdvance(0);
+			byte *state = g_engine->playResidentState().data();
+			key = pollKey();
+			if (key) {
+				window.writeCharacter(' ');
+			} else {
+				const uint16 frame = READ_LE_UINT16(state + 0x512);
+				window.writeCharacter(state[uint16(0x50a + frame)]);
+				WRITE_LE_UINT16(state + 0x512, frame == 7 ? 0 : frame + 1);
+				_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 50);
+			}
+			window.setCursorAdvance(saved);
+			g_engine->updateScreen();
+			if (!key) return true;
+			if (key == 0x1b && !scripts().mixDosClock()) return false;
+			break;
+		}
+		case kCursor:
+		case kNumber: {
+			if (int32(now - _deadline) < 0)
+				return true;
+			ScriptServices &service = scripts();
+			Gfx::TextWindowState window{0, 0, 39, 24, _column, _row, false};
+			uint16 flags = 0;
+			Gfx::TextWindowState &target = _input == kNumber ? *_numberWindow : window;
+			ScriptServices::WindowInput input(service, flags, target, service.textColor, 0);
+			_time = _deadline;
+			key = pollKey();
+			if (!key) {
+				byte *state = g_engine->playResidentState().data();
+				uint16 frame = READ_LE_UINT16(state + 0x512);
+				if (!drawInputCursorFrame(frame, input))
+					return false;
+				WRITE_LE_UINT16(state + 0x512, frame);
+				_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 50);
+				if (int32(now - _deadline) >= 0)
+					_deadline = g_engine->_timerOrigin + timerWaitEnd(now - g_engine->_timerOrigin, 50);
+				return true;
+			}
+			if (!input.writeCharacter(' ') || (key == 0x1b && !input.mixEscapeTime()))
+				return false;
+			if (_input == kNumber) {
+				uint16 number = 0;
+				flags = READ_LE_UINT16(&g_engine->playResidentState()[0x4964]);
+				const TextInputAction action = processNumericInput(key, _digits, _maxDigits, _length, number);
+				if (action == kTextAppend && !input.writeCharacter(byte(key)))
+					return false;
+				if (action == kTextErase && !target.eraseCharacters(1, input))
+					return false;
+				if (action != kTextComplete && action != kTextCancel)
+					continue;
+				key = number;
+			}
+			break;
+		}
+		case kTimer:
+			if (int32(now - _deadline) < 0)
+				return true;
+			_time = _deadline;
+			if (_polls) {
+				key = pollKey();
+				if (!key) {
+					--_polls;
+					_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 5);
+					continue;
+				}
+			}
+			break;
+		case kDelay:
+			if (int32(now - _deadline) < 0)
+				return true;
+			_time = _deadline;
+			break;
+		case kChild:
+			_time = now;
+			break;
+		default:
+			return false;
+		}
+		_input = kNone;
+		if (!handleInput(key))
+			return false;
+	}
+	return true;
+}
+
+void ServiceDialog::queueInput(const Common::Event &event) {
+	if (!_dispatching && _input != kNone && _input != kChild) {
+		_dispatching = true;
+		const bool ok = advance(g_system->getMillis() - 1);
+		_dispatching = false;
+		if (!ok && !g_engine->shouldQuit())
+			error("MM2: Failed to advance %s", getName().c_str());
+	}
+	PlayInput::queueInput(event);
+}
+
+bool ServiceDialog::tick() {
+	if (_dispatching || g_engine->focusedView() != this)
+		return true;
+	_dispatching = true;
+	const bool ok = advance(g_system->getMillis());
+	_dispatching = false;
+	if (!ok && !g_engine->shouldQuit())
+		error("MM2: Failed to advance %s", getName().c_str());
+	if (!g_engine->shouldQuit() && _input == kNone && g_engine->focusedView() && g_engine->focusedView() != this)
+		g_engine->focusedView()->tick();
+	return true;
 }
 
 } // namespace Views

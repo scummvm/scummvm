@@ -167,8 +167,6 @@ void MM2Engine::startPlaySession() {
 	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
 	_scriptServices->drawOutdoor = [this]() { mapView().drawOutdoorPanel(); };
 	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
-	_scriptServices->selectInnParty = [this](byte mode) { return selectInnParty(mode); };
-	_playServices->showLost = [this]() { return showPartyLost(); };
 	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
 	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
 

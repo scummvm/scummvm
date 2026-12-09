@@ -31,9 +31,23 @@ class ScriptServices;
 
 namespace Views {
 
-class Blacksmith : public PlayInput {
+class Blacksmith : public ServiceDialog {
+	enum Phase { kGreeting, kMenu, kStock, kResult, kIdentify };
+	Phase _phase = kGreeting;
+	uint _selected = 0;
+	int _saleSlot = -1;
+
+	bool handleInput(uint16 key) override;
+	bool drawMember();
+	void drawPanel();
+	bool drawMenu();
+	bool drawStock();
+	bool drawIdentity(uint itemIndex);
+	bool trade(uint itemIndex);
+	bool showResult(uint result);
+	bool leave();
 public:
-	Blacksmith() : PlayInput("Blacksmith") {}
+	Blacksmith() : ServiceDialog("Blacksmith") {}
 	bool visit(ScriptServices &services);
 };
 

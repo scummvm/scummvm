@@ -380,6 +380,9 @@ MODULE_OBJS += \
 	mm2/views/play/turn_actions.o \
 	mm2/views/quit_prompt.o \
 	mm2/views/rest.o \
+	mm2/views/party_order.o \
+	mm2/views/party_recovery.o \
+	mm2/views/party_sheet.o \
 	mm2/views/search.o \
 	mm2/views/text_entry.o \
 	mm2/views/tile_prompt.o

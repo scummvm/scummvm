@@ -31,9 +31,12 @@ class ScriptServices;
 
 namespace Views {
 
-class Detox : public PlayInput {
+class Detox : public ServiceDialog {
+	enum Phase { kGreeting, kDetox, kResistance, kResult };
+	Phase _phase = kGreeting;
+	bool handleInput(uint16 key) override;
 public:
-	Detox() : PlayInput("Detox") {}
+	Detox() : ServiceDialog("Detox") {}
 	bool visit(ScriptServices &services);
 };
 

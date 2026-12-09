@@ -359,15 +359,14 @@ bool Inn::tick() {
 	}
 }
 
-bool Inn::selectParty(byte initialTown) {
+bool Inn::openParty(byte initialTown) {
 	const Common::Array<byte> &resident = g_engine->playResidentState();
 	if (resident.size() < 0x428 || int16(READ_LE_UINT16(&resident[0x426])) > 8)
 		return false;
+	_displayMode = resident[0x3ce];
 	setup(true, initialTown);
 	addView();
-	while (!isFinished() && !g_engine->shouldQuit())
-		g_engine->sleepMillis(1);
-	return selectedParty();
+	return true;
 }
 
 } // namespace Views

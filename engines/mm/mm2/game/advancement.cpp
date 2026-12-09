@@ -169,7 +169,7 @@ bool trainCharacter(byte *resident, uint residentSize, uint16 record, uint32 cos
 		services.setTrainingCursor(18, 19); services.writeTrainingString(0x2f70);
 		services.setTrainingCursor(18, 20); services.writeTrainingString(0x2f84);
 	}
-	return services.advanceTrainingAnimation();
+	return true;
 }
 
 } // namespace Game

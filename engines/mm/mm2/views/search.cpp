@@ -43,7 +43,7 @@ namespace MM2 {
 namespace Views {
 
 bool Search::run() {
-	Focus focus(*this);
+	beginDialog();
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
 	RuntimeServices &services = *engine._playServices;
@@ -76,12 +76,8 @@ bool Search::run() {
 			scriptServices.setTrainingCursor(9, 23);
 			scriptServices.writeTrainingString(READ_LE_UINT16(&residentState[0x4a2]));
 			g_engine->updateScreen();
-			while (!engine.shouldQuit() && engine.pollPlayKeyboard() != ' ')
-				g_engine->sleepMillis(1);
-			if (engine.shouldQuit()) return false;
-			residentState[0x430] = 3;
-			scriptServices.drawPlayStatusSeparator();
-			return Views::handleDirtyRegions(residentState.data(), residentState.size(), scriptServices);
+			_phase = kReward;
+			return waitKey();
 		}
 		residentState[0x39b] = 0;
 		byte quality = 0;
@@ -95,14 +91,14 @@ bool Search::run() {
 			highestBonus = MAX<byte>(highestBonus, residentState[0x6953 + i] & 0x3f);
 		if (highestBonus > 1) ++quality;
 		quality = MIN<byte>(byte(quality + (highestBonus >> 2)), 8);
-		byte trap = quality;
+		_trap = quality;
 		if (quality < 4) {
 			ResidentRandom rng(READ_LE_UINT16(&residentState[0x4a14]));
 			uint16 value;
 			if (!rng.range(1, 100, value)) return false;
 			WRITE_LE_UINT16(&residentState[0x4a14], rng.seed());
-			trap = byte(value);
-			if (trap < 30) trap = 0;
+			_trap = byte(value);
+			if (_trap < 30) _trap = 0;
 		}
 		byte picture;
 		switch (residentState[0x39c]) {
@@ -118,10 +114,10 @@ bool Search::run() {
 		if (screen->format.bytesPerPixel != 1 || screen->w < 312 || screen->h < 128) {
 			g_engine->getScreen()->markAllDirty(); return false;
 		}
-		Common::Array<byte> savedPixels; savedPixels.resize(136 * 104);
+		_savedPixels.resize(136 * 104);
 		for (uint row = 0; row < 104; ++row) {
 			const byte *source = static_cast<const byte *>(screen->getBasePtr(176, 24 + row));
-			Common::copy(source, source + 136, savedPixels.begin() + row * 136);
+			Common::copy(source, source + 136, _savedPixels.begin() + row * 136);
 		}
 		g_engine->getScreen()->markAllDirty();
 		const byte background = residentState[0x342], color = residentState[0x345];
@@ -151,101 +147,185 @@ bool Search::run() {
 		if (!chestText(qualityText, 0, 6, 2, true)) return false;
 		for (uint16 i = 0; i < 4; ++i)
 			if (!chestText(READ_LE_UINT16(&residentState[0x2a36 + i * 2]), 1, byte(i + 8), 0, false)) return false;
-		engine.playGameSound(5); g_engine->updateScreen();
+		playSound(5); g_engine->updateScreen();
 		if (!Data::loadResidentItemRecords(residentState.data(), residentState.size())) return false;
-		uint16 completion = 0;
-		for (;;) {
-			byte key;
-			do {
-				if (engine.shouldQuit()) return false;
-				key = byte(engine.pollPlayKeyboard());
-				if (!key) g_engine->sleepMillis(1);
-			}
-			while (key != 0x1b && (key < '1' || key > '4'));
-			if (key == '1') {
-				if (!openPendingChest(residentState.data(), residentState.size(), trap, completion, scriptServices)) return false;
-			} else if (key == '2') {
-				if (!disarmPendingChest(residentState.data(), residentState.size(), trap, completion, scriptServices)) return false;
-			} else if (key == '3') {
-				if (!inspectPendingChest(residentState.data(), residentState.size(), trap, completion, scriptServices)) return false;
-			} else if (key == '4' || key == 0x1b) {
-				completion = 1;
-			}
-			if (completion) break;
-		}
-		g_engine->getScreen()->copyRectToSurface(savedPixels.data(), 136, 176, 24, 136, 104);
-		g_engine->updateScreen();
-		scriptServices.resetViewport(); residentState[0x430] = 7;
-		return Views::handleDirtyRegions(residentState.data(), residentState.size(), scriptServices);
+		_phase = kChest;
+		return waitKey();
 	}
 	scriptServices.setTrainingCursor(0x10, 0x11);
 	scriptServices.writeTrainingString(0x4da6);
 	residentState[0x39a] = 1;
 	g_engine->updateScreen();
-	return true;
+	return endDialog();
 }
 
-bool Search::animateTrap(byte *resident, uint residentSize, uint16 triggeringMember, ScriptServices &services) {
-	uint16 variant;
-	if (!services.showRandomTrap(resident, residentSize, variant)) return false;
-	const uint16 frame = byte(byte(variant) * 2 + 4);
-	for (uint16 count = 3; count; --count) {
-		if (!services.drawTrapFrame(frame, 64, 32) || !services.waitTrapTicks(100) ||
-				!services.drawTrapFrame(frame + 1, 64, 32) || !services.waitTrapTicks(100) ||
-				!services.drawTrapFrame(0, 64, 32) || !services.waitTrapTicks(300)) return false;
+bool Search::doorTrap() {
+	beginDialog();
+	return startDoorTrap();
+}
+
+bool Search::startDoorTrap() {
+	auto &state = g_engine->playResidentState();
+	if (!scripts().showRandomTrap(state.data(), state.size(), _variant)) return false;
+	scripts().playRewardSound(0);
+	scripts().playRewardSound(1);
+	scripts().playRewardSound(0);
+	_phase = kDoorDamage;
+	return waitKeyboard(100);
+}
+
+bool Search::pickLock() {
+	beginDialog();
+	scripts().drawMemberPrompt();
+	_phase = kLockpick;
+	return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
+}
+
+bool Search::tryLock(uint16 selected) {
+	byte *resident = g_engine->playResidentState().data();
+	uint16 message;
+	const uint16 slot = READ_LE_UINT16(resident + 0x416 + selected * 2);
+	if (slot >= 48) return false;
+	ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
+	uint16 random;
+	if (!rng.range(1, 100, random)) return false;
+	WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
+	const byte roll = byte(random);
+	if (roll < 96 && roll <= resident[0x7e20 + slot * 0x82 + 0x1e]) {
+		const uint16 tile = uint16(resident[0x394] * 16 + resident[0x393]);
+		resident[0x59c8] = ((resident[0x59d6 + tile] & resident[0x59c6]) >> 1) ^ resident[0x59c8];
+		resident[0x5ad6 + tile] = resident[0x59c8];
+		message = 4;
+	} else {
+		if (!rng.range(1, 100, random)) return false;
+		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
+		if (resident[0x5999] < byte(random)) {
+			return startDoorTrap();
+		}
+		message = 2;
 	}
-	return Game::applyPartyTrap(resident, residentSize, byte(variant), triggeringMember, services);
+	g_engine->_playServices->showBlockedMessage(message);
+	return endDialog();
 }
 
-bool Search::openPendingChest(byte *resident, uint residentSize, byte trap, uint16 &completion,
-		ScriptServices &services) {
-	if (!resident || residentSize < 0x10000) return false;
-	if (trap != 0xff) {
-		uint16 selected;
-		if (!services.selectTrapMember(selected)) return false;
-		if (selected == 0x1b) { services.redrawTrapStatus(); completion = 0; return true; }
-		uint16 record; int16 roster;
-		if (!Data::getPartyRecordOffset(resident, selected, record, roster)) return false;
-		const byte thievery = resident[record + 0x1e];
+bool Search::handleInput(uint16 key) {
+	ScriptServices &service = scripts();
+	Common::Array<byte> &state = g_engine->playResidentState();
+	switch (_phase) {
+	case kDoorDamage:
+		if (!Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), 0)) return false;
+		state[0x430] = 3;
+		return handleDirtyRegions(state.data(), state.size(), service) && endDialog();
+	case kLockpick:
+		if (key == 0x1b) {
+			service.drawPlayStatusSeparator();
+			g_engine->panels().drawPlayStatusBar();
+			return endDialog();
+		}
+		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[0x426])) {
+			const uint16 slot = READ_LE_UINT16(&state[0x416 + (key - '1') * 2]);
+			if (slot >= 48) return false;
+			if (!(state[0x7e20 + slot * 0x82 + 0x26] & 0xf0)) {
+				service.drawPlayStatusSeparator();
+				return tryLock(key - '1');
+			}
+		}
+		return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
+	case kReward:
+		if (key != ' ')
+			return waitKey();
+		state[0x430] = 3;
+		service.drawPlayStatusSeparator();
+		return handleDirtyRegions(state.data(), state.size(), service) && endDialog();
+	case kChest:
+		if (key == 0x1b || key == '4')
+			return closeChest();
+		if (key == '3')
+			return inspectChest() && waitKey();
+		if (key != '1' && key != '2')
+			return waitKey();
+		if (key == '1' && _trap == 0xff)
+			return collectTreasure();
+		service.drawMemberPrompt();
+		_phase = kMember;
+		return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
+	case kMember: {
+		if (key == 0x1b) {
+			service.drawPlayStatusSeparator();
+			service.redrawTrapStatus();
+			_phase = kChest;
+			return waitKey();
+		}
+		if (key < '1' || key > '8' || int16(key - '1') >= int16(READ_LE_UINT16(state.data() + 0x426)))
+			return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
+		_member = key - '1';
+		uint16 record;
+		int16 roster;
+		if (!Data::getPartyRecordOffset(state.data(), _member, record, roster))
+			return false;
+		if (state[record + 0x26] & 0xf0)
+			return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
+		service.drawPlayStatusSeparator();
 		uint16 roll;
-		if (!residentRandomRange(resident, 1, 100, roll)) return false;
-		if ((byte(roll) > 96 || thievery < byte(roll)) && trap &&
-				!animateTrap(resident, residentSize, selected, services)) return false;
+		if (!residentRandomRange(state.data(), 1, 100, roll)) return false;
+		if (!_trap || (byte(roll) <= 96 && state[record + 0x1e] >= byte(roll)))
+			return collectTreasure();
+		if (!service.showRandomTrap(state.data(), state.size(), _variant))
+			return false;
+		_frame = 0;
+		_phase = kTrapFrame;
+		return drawTrapFrame();
 	}
+	case kTrapFrame:
+		if (_frame < 9)
+			return drawTrapFrame();
+		service.playRewardSound(0);
+		service.playRewardSound(1);
+		service.playRewardSound(0);
+		_phase = kTrapDamage;
+		return waitKeyboard(100);
+	case kTrapDamage:
+		return Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), _member) && collectTreasure();
+	case kTreasure:
+		return closeChest();
+	}
+	return false;
+}
+
+bool Search::drawTrapFrame() {
+	const uint part = _frame++ % 3;
+	const uint16 frame = part == 2 ? 0 : byte(_variant * 2 + 4) + part;
+	return scripts().drawTrapFrame(frame, 64, 32) && waitTicks(part == 2 ? 300 : 100);
+}
+
+bool Search::collectTreasure() {
+	Common::Array<byte> &state = g_engine->playResidentState();
 	bool active;
-	if (!Data::hasActivePartyMember(resident, residentSize, active)) return false;
-	if (active) {
-		services.drawTrapMessage(0x29aa);
-		if (!Game::givePendingRewards(resident, residentSize, services)) return false;
-		resident[0x50ff] = 0xfd;
-		if (!services.advanceTrainingAnimation()) return false;
-	}
-	completion = 1;
-	return true;
+	if (!Data::hasActivePartyMember(state.data(), state.size(), active))
+		return false;
+	if (!active)
+		return closeChest();
+	scripts().drawTrapMessage(0x29aa);
+	if (!Game::givePendingRewards(state.data(), state.size(), scripts()))
+		return false;
+	state[0x50ff] = 0xfd;
+	_phase = kTreasure;
+	return waitMonster();
 }
 
-bool Search::disarmPendingChest(byte *resident, uint residentSize, byte trap, uint16 &completion,
-		ScriptServices &services) {
-	if (!resident || residentSize < 0x10000) return false;
-	uint16 selected;
-	if (!services.selectTrapMember(selected)) return false;
-	if (selected == 0x1b) { services.redrawTrapStatus(); completion = 0; return true; }
-	uint16 record; int16 roster;
-	if (!Data::getPartyRecordOffset(resident, selected, record, roster)) return false;
-	const byte thievery = resident[record + 0x1e];
-	uint16 roll;
-	if (!residentRandomRange(resident, 1, 100, roll)) return false;
-	if ((byte(roll) > 96 || thievery < byte(roll)) && trap &&
-			!animateTrap(resident, residentSize, selected, services)) return false;
-	uint16 ignored;
-	if (!openPendingChest(resident, residentSize, 0xff, ignored, services)) return false;
-	completion = 1;
-	return true;
+bool Search::closeChest() {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	g_engine->getScreen()->copyRectToSurface(_savedPixels.data(), 136, 176, 24, 136, 104);
+	_savedPixels.clear();
+	g_engine->updateScreen();
+	scripts().resetViewport();
+	state[0x430] = 7;
+	return handleDirtyRegions(state.data(), state.size(), scripts()) && endDialog();
 }
 
-bool Search::inspectPendingChest(byte *resident, uint residentSize, byte trap, uint16 &completion,
-		ScriptServices &services) {
-	if (!resident || residentSize < 0x10000) return false;
+bool Search::inspectChest() {
+	byte *resident = g_engine->playResidentState().data();
+	ScriptServices &services = scripts();
 	uint16 magical = 0;
 	for (uint16 i = 0; i < 3; ++i)
 		if (resident[0x6953 + i] || resident[0x6956 + i]) ++magical;
@@ -253,8 +333,8 @@ bool Search::inspectPendingChest(byte *resident, uint residentSize, byte trap, u
 	services.setTrainingCursor(1, 17); services.writeTrainingString(0x29b5);
 	services.writeTrainingString(READ_LE_UINT16(resident + (magical ? 0x2942 : 0x2944)));
 	services.writeTrainingString(0x29c8);
-	services.writeTrainingString(READ_LE_UINT16(resident + (trap ? 0x2942 : 0x2944)));
-	services.writeTrainingCharacter(')'); completion = 0;
+	services.writeTrainingString(READ_LE_UINT16(resident + (_trap ? 0x2942 : 0x2944)));
+	services.writeTrainingCharacter(')');
 	return true;
 }
 

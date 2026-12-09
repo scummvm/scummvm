@@ -42,7 +42,10 @@ bool applyPartyTrap(byte *resident, uint residentSize, byte variant, uint16 trig
 		TrapServices &services) {
 	if (!resident || residentSize < 0x10000) return false;
 	services.playRewardSound(0); services.playRewardSound(1); services.playRewardSound(0);
-	if (!services.waitTrapKey(100)) return false;
+	return services.waitTrapKey(100) && applyPartyTrapDamage(resident, residentSize, variant, triggeringMember);
+}
+
+bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember) {
 	uint16 record; int16 roster;
 	if (!Data::getPartyRecordOffset(resident, triggeringMember, record, roster)) return false;
 	if ((resident[record + 0x0f] == 6 || resident[record + 0x0f] == 5) &&

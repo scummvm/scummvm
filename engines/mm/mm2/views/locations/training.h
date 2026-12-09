@@ -28,10 +28,17 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-class Training : public PlayInput {
+class Training : public ServiceDialog {
+	enum Phase { kGreeting, kMember, kResult };
+	Phase _phase = kGreeting;
+	uint16 _selected = 0, _record = 0;
+	uint32 _cost = 0;
+	bool _enoughExperience = false;
+	bool showMember();
+	bool handleInput(uint16 key) override;
 public:
-	Training() : PlayInput("Training") {}
-	bool visit(byte *resident, uint residentSize, Game::TrainingServices &services);
+	Training() : ServiceDialog("Training") {}
+	bool visit();
 };
 
 } // namespace Views

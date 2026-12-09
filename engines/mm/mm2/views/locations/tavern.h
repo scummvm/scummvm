@@ -27,14 +27,40 @@
 
 namespace MM {
 namespace MM2 {
-class ScriptServices;
-
 namespace Views {
 
-class Tavern : public PlayInput {
+class TilePrompt;
+
+class Tavern : public CommandDialog {
+	enum Phase { kClosed, kGreeting, kMenu, kDrinks, kSpecialties, kMessage };
+	Phase _phase = kClosed;
+	Phase _returnMenu = kMenu;
+	TilePrompt *_caller = nullptr;
+	uint _selected = 0;
+	SceneKeyWait _sceneKey;
+
+	bool initialize();
+	byte *member() const;
+	void drawCharacter();
+	void drawChoices();
+	void clearDrinks();
+	void selectMember(uint16 key);
+	bool spendGold(uint32 cost);
+	void showPair(uint16 address, byte column);
+	void showResult(uint index);
+	bool feedParty();
+	bool buyItem(uint index);
+	bool showNews(bool rumor);
+	bool handleKey(uint16 key);
+	bool leave();
+	bool advance(uint32 now);
+	void queueInput(const Common::Event &event) override;
+
 public:
-	Tavern() : PlayInput("Tavern") {}
-	bool visit(ScriptServices &services);
+	Tavern() : CommandDialog("Tavern") {}
+	bool open(TilePrompt &caller);
+	bool isAnimating() const { return _phase != kClosed && _sceneKey.animation.isWaiting(); }
+	bool tick() override;
 };
 
 } // namespace Views

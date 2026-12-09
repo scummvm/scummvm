@@ -174,29 +174,6 @@ void ScriptServices::drawPlayStatusSeparator() {
 		g_engine->updateScreen();
 }
 
-bool ScriptServices::readCenteredNumber(uint16 &number) {
-	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
-	uint16 frameIndex = READ_LE_UINT16(&engine._playState.resident[0x512]);
-	WindowInput input(*this, flags, centeredWindow, textColor, 0);
-	byte digits[5] = {};
-	uint length = 0;
-	for (;;) {
-		uint16 key;
-		const bool read = Views::readAnimatedKey(flags, frameIndex, key, input);
-		WRITE_LE_UINT16(&engine._playState.resident[0x4964], flags);
-		WRITE_LE_UINT16(&engine._playState.resident[0x512], frameIndex);
-		if (!read) return false;
-		const Views::TextInputAction action = Views::processNumericInput(key, digits, 4, length, number);
-		if (action == Views::kTextAppend) {
-			if (!input.writeCharacter(byte(key))) return false;
-		} else if (action == Views::kTextErase) {
-			if (!centeredWindow.eraseCharacters(1, input)) return false;
-		} else if (action == Views::kTextCancel || action == Views::kTextComplete) {
-			return true;
-		}
-	}
-}
-
 bool ScriptServices::readPromptInput(Maps::PromptInputMode mode, uint16 &key) {
 	if (mode == Maps::kPromptAnimationStep)
 		return animateMonsterInput(key);
@@ -260,46 +237,11 @@ bool ScriptServices::editScriptText(uint16 key, byte *buffer, uint maxLength, ui
 bool ScriptServices::runScriptOverlay(byte command) {
 	if (engine._playState.resident.size() < 0x10000)
 		return false;
-	if (command == 1) {
-		byte *state = engine._playState.resident.data();
-		if (state[0x392] >= 5) return false;
-		state[0x430] = 6; clearTrainingRegion(0);
-		for (uint i = 0; i < 4; ++i) {
-			const uint16 text = READ_LE_UINT16(state + 0x20ba + state[0x392] * 8 + i * 2);
-			if (text) { setTrainingCursor(1, 19 + i); writeTrainingString(text); }
-		}
-		state[0x50ff] = 0xfd; state[0x42f] = 0; g_engine->updateScreen();
-		uint16 key;
-		do { if (!animateMonsterInput(key)) return false; if (state[uint16(0x482b + key)] & 2) key -= 0x20; }
-		while (key != 'Y' && key != 'N');
-		if (key == 'N') return Views::handleDirtyRegions(state, engine._playState.resident.size(), *this);
-		state[0x42f] = 1;
-		const int16 count = int16(READ_LE_UINT16(state + 0x426));
-		if (count > 8) return false;
-		for (int i = 0; i < count; ++i) {
-			const uint16 roster = READ_LE_UINT16(state + 0x416 + i * 2);
-			if (roster >= 48) return false;
-			state[0x7e2b + roster * 0x82] = state[0x392] + 1;
-		}
-		state[0x3d4] = state[0x392];
-		return selectInnParty(false);
-	}
 	if (command == 7) return engine._views->_detox.visit(*this);
-	if (command == 3) return engine._views->_tavern.visit(*this);
 	if (command == 4 || command == 5) return engine._views->_temple.visit(*this, command == 5);
 	if (command == 6) return engine._views->_blacksmith.visit(*this);
 	if (command == 8) return engine._views->_arena.visit(*this);
-	if (command == 0xfd) {
-		if (!engine._views->_controlRoom.enter(*this)) return false;
-		byte *state = engine._playState.resident.data();
-		if (state[0x395] == 2) {
-			state[0x392] = state[0x3d4];
-			return selectInnParty(2);
-		}
-		if (state[0x395] == 3) return resumeControlDeath();
-		state[0x395] = 1;
-		return true;
-	}
+	if (command == 0xfd) return engine._views->_controlRoom.enter(*this);
 	if (command == 0xe2) return engine._views->_caves.visitJoke(*this);
 	if (command == 0xc9 || command == 0xca) return engine._views->_caves.visitQuest(*this, command - 0xc9);
 	if (command == 0x64) return engine._views->_caves.visitCircus(*this);
@@ -327,17 +269,7 @@ bool ScriptServices::runScriptOverlay(byte command) {
 	if (!READ_LE_UINT16(resident + 0x2e3c + town * 8) ||
 			!READ_LE_UINT16(resident + 0x2f0e + town * 2) || !READ_LE_UINT16(resident + 0x4a0))
 		return false;
-	return engine._views->_training.visit(engine._playState.resident.data(),
-		engine._playState.resident.size(), *this);
-}
-
-bool ScriptServices::readKeyRange(byte first, byte last, uint16 &key) {
-	do {
-		if (engine.shouldQuit()) return false;
-		key = byte(engine.pollPlayKeyboard());
-		if (!key) g_engine->sleepMillis(1);
-	} while (key != 0x1b && (key < first || key > last));
-	return true;
+	return engine._views->_training.visit();
 }
 
 bool ScriptServices::readAnimatedKeyRange(byte column, byte row, byte first, byte last, uint16 &key) {
@@ -417,12 +349,17 @@ void ScriptServices::drawTrainingEscape() {
 	trainingRow = byte(w.textCursorY());
 }
 
-bool ScriptServices::readEligibleMember(uint16 &selected) {
+void ScriptServices::drawMemberPrompt() {
 	byte *resident = engine._playState.resident.data();
 	const uint16 prompt = READ_LE_UINT16(resident + 0x29a8);
 	resident[uint16(prompt + 18)] = byte(resident[0x426] + '0');
 	drawTrainingEscape();
 	drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
+}
+
+bool ScriptServices::readEligibleMember(uint16 &selected) {
+	drawMemberPrompt();
+	byte *resident = engine.playResidentState().data();
 	for (;;) {
 		uint16 key;
 		if (!readAnimatedKeyRange(centeredWindow.column, centeredWindow.row, '1', '8', key)) return false;
@@ -458,13 +395,6 @@ bool ScriptServices::gatherTrainingGold(uint16 selected) {
 
 void ScriptServices::drawTrapMessage(uint16 offset) {
 	drawCenteredMessage(reinterpret_cast<const char *>(&engine._playState.resident[offset]));
-}
-
-bool ScriptServices::readRestKey(bool indoor, uint16 &key) {
-	if (indoor) { if (!animateInput(key)) return false; }
-	else { key = engine.pollPlayKeyboard(); if (engine.shouldQuit()) return false; }
-	if (engine._playState.resident[uint16(0x482b + key)] & 2) key -= 0x20;
-	return true;
 }
 
 bool ScriptServices::restMapTransition(byte map, byte x, byte y) {

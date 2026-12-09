@@ -49,7 +49,6 @@ public:
 	std::function<void()> refreshBoundary;
 	std::function<void()> drawOutdoor;
 	std::function<bool()> beginEncounter;
-	std::function<bool(byte)> selectInnParty;
 	std::function<bool()> syncControlRoster;
 	std::function<bool()> resumeControlDeath;
 	std::function<void()> freeMonsterFrames;
@@ -100,7 +99,6 @@ public:
 		bool waitTicks(uint16 ticks) override;
 		bool mixEscapeTime() override;
 	};
-	bool readCenteredNumber(uint16 &number);
 	bool readPromptInput(Maps::PromptInputMode mode, uint16 &key) override;
 	bool waitScriptTimerTicks(uint16 ticks) override;
 	bool pollScriptKeyboard(uint16 &key) override;
@@ -109,9 +107,9 @@ public:
 	bool editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended);
 	bool drawScriptTerrainImage(byte image, byte frame) override;
 	Maps::EventBlockServices &eventBlocks() override;
+	bool yieldsEncounters() const override { return true; }
 	bool startPlayEncounter() override;
 	bool runScriptOverlay(byte command) override;
-	bool readKeyRange(byte first, byte last, uint16 &key);
 	bool readAnimatedKeyRange(byte column, byte row, byte first, byte last, uint16 &key);
 	void clearTrainingRegion(uint16 region) override;
 	void setTrainingCursor(byte x, byte y) override;
@@ -127,6 +125,7 @@ public:
 	bool trainingStartupPrompt() override;
 	void drawTrainingJunctions() override;
 	void drawTrainingEscape() override;
+	void drawMemberPrompt();
 	bool readEligibleMember(uint16 &selected);
 	bool selectTrapMember(uint16 &member) override;
 	void redrawTrapStatus() override;
@@ -138,7 +137,6 @@ public:
 	bool waitTrapTicks(uint16 ticks) override;
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y) override;
 	void drawRestMessage(uint16 offset) override;
-	bool readRestKey(bool indoor, uint16 &key);
 	bool startRestEncounter() override;
 	bool advanceRestTime(int16 ticks) override;
 	bool restMapTransition(byte map, byte x, byte y) override;

@@ -89,7 +89,7 @@ bool MM2Engine::syncControlRoster() {
 	return true;
 }
 
-bool MM2Engine::selectInnParty(byte mode) {
+bool MM2Engine::openInnSelection(byte mode) {
 	Gfx::ImageResource &floor = mapView()._floor;
 	Gfx::ImageResource &walls = mapView()._walls;
 	Gfx::ImageResource &animation = mapView()._animation;
@@ -107,12 +107,18 @@ bool MM2Engine::selectInnParty(byte mode) {
 	} else if (mode == 0) {
 		if (!scriptServices.syncControlRoster()) return false;
 	}
-	const byte previousMode = state[0x3ce], town = state[0x392];
+	const byte town = state[0x392];
 	scriptServices.resetViewport();
 	automap.clear(); floor.clear(); walls.clear(); animation.clear();
 	for (uint i = 0; i < 3; ++i) outdoorImages[i].clear();
 	floorFrame = nullptr; queue.clear(); state[0x398] = 0;
-	const bool selected = _views->_inn.selectParty(town);
+	return _views->_inn.openParty(town);
+}
+
+bool MM2Engine::finishInnSelection(bool selected) {
+	ScriptServices &scriptServices = *_scriptServices;
+	byte *state = _playState.resident.data();
+	const byte previousMode = _views->_inn.displayMode();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	if (!selected || shouldQuit()) return false;
 	state[0x392] = 0xff;
@@ -146,13 +152,6 @@ bool MM2Engine::selectInnParty(byte mode) {
 	return true;
 }
 
-bool MM2Engine::showPartyLost() {
-	ScriptServices &scriptServices = *_scriptServices;
-	scriptServices.drawCenteredMessage("You're lost!");
-	while (!shouldQuit() && !pollPlayKeyboard()) g_engine->sleepMillis(1);
-	return !shouldQuit();
-}
-
 bool MM2Engine::redrawPartyLost() {
 	ScriptServices &scriptServices = *_scriptServices;
 	setActiveDisplayPage(1);
@@ -184,42 +183,7 @@ bool MM2Engine::processPlayLoopAction(Game::PlayLoopAction action, uint16 argume
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
-	case Game::kLoopResumeAfterDeath: {
-		_activeDisplayPage = 0;
-		WRITE_LE_UINT16(&_playState.resident[0x40e], READ_LE_UINT16(&_playState.resident[0x40e]) + 1);
-		clearMenu2Cells(7, 6, 33, 17);
-		const byte color = _playState.resident[0x346];
-		const byte border = color == 3 ? color : _playState.resident[0x342];
-		drawText(7, 6, Gfx::glyphString(0x10), border, false);
-		drawText(33, 6, Gfx::glyphString(0x11), border, false);
-		drawText(7, 17, Gfx::glyphString(0x12), border, false);
-		drawText(33, 17, Gfx::glyphString(0x13), border, false);
-		for (uint column = 8; column < 33; ++column) {
-			drawText(column, 6, Gfx::glyphString(0x0e), border, false);
-			drawText(column, 17, Gfx::glyphString(0x0f), border, false);
-		}
-		for (uint row = 7; row < 17; ++row) {
-			drawText(7, row, Gfx::glyphString(0x14), border, false);
-			drawText(33, row, Gfx::glyphString(0x15), border, false);
-		}
-		static const char *const lines[] = {
-			"     Death Strikes!", "", "Unfortunately, you were", "not successful in your",
-			"     last endeavor.", "", " To resume adventuring", "  at the inn in which",
-			"    you last stayed", "      press ENTER"
-		};
-		for (uint row = 0; row < ARRAYSIZE(lines); ++row)
-			if (!drawPlayWrappedText(lines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0)) return false;
-		g_engine->updateScreen();
-		playGameSound(7);
-		while (!shouldQuit() && pollPlayKeyboard() != 13) g_engine->sleepMillis(1);
-		if (shouldQuit()) return false;
-		if (!scriptServices.mixDosClock()) {
-			services.missing = "DOS time seed before inn death resume";
-			return false;
-		}
-		_playState.resident[0x392] = _playState.resident[0x3d4];
-		return scriptServices.selectInnParty(1);
-	}
+	case Game::kLoopResumeAfterDeath: return _views->_partyRecovery.died();
 	case Game::kLoopPageZero: _activeDisplayPage = 0; return true;
 	case Game::kLoopPageOne: _activeDisplayPage = 1; return true;
 	case Game::kLoopDrawView: _activeDisplayPage = 1; mapView().redrawView(); return true;

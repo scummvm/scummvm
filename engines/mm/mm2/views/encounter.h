@@ -23,17 +23,29 @@
 #ifndef MM_MM2_VIEWS_ENCOUNTER_H
 #define MM_MM2_VIEWS_ENCOUNTER_H
 
+#include "mm/mm2/metaengine.h"
 #include "mm/mm2/views/play/modal.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-class Encounter : public PlayInput {
-public:
-	Encounter() : PlayInput("Encounter") {}
-	bool run();
+class Encounter : public ServiceDialog {
+	enum Phase { kSurprise, kOptions, kBribe, kAmount, kSuccess, kBattle };
+	Phase _phase = kSurprise;
+	KeybindingMode _previousMode = KBMODE_PLAY;
+	byte _threshold = 0, _monster = 0;
+	uint16 _roll = 0, _choice = 0;
+	bool afterSurprise();
+	bool showOptions();
+	bool chooseAction(uint16 key);
+	bool startBattle();
+	bool handleInput(uint16 key) override;
 	bool finish();
+
+public:
+	Encounter() : ServiceDialog("Encounter") {}
+	bool run();
 };
 
 } // namespace Views

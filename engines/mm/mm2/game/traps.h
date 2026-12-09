@@ -40,6 +40,7 @@ public:
 
 bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, byte resistance);
 
+bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember);
 bool applyPartyTrap(byte *resident, uint residentSize, byte variant, uint16 triggeringMember, TrapServices &services);
 
 } // namespace Game

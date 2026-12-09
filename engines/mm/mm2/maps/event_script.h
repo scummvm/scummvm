@@ -64,14 +64,15 @@ private:
 };
 
 struct ScriptPrompt {
-	enum Kind { kAnyKey, kYesNo, kMember, kText, kDelay };
+	enum Kind { kAnyKey, kYesNo, kMember, kText, kDelay, kOverlay, kEncounter };
 	Kind kind = kAnyKey;
+	byte overlay = 0;
 	PromptInputMode mode = kPromptIndoorAnimation;
 	ScriptDelay delay;
 };
 
 struct TileEventState {
-	enum Phase { kStart, kMapPrompt, kLibraryPrompt };
+	enum Phase { kStart, kMapPrompt, kLibraryPrompt, kTileEncounter };
 	Phase phase = kStart;
 	byte entryTile = 0;
 	byte matchingTiles = 0;
@@ -98,6 +99,7 @@ public:
 	virtual bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) = 0;
 	virtual bool drawScriptTerrainImage(byte image, byte frame) = 0;
 	virtual EventBlockServices &eventBlocks() = 0;
+	virtual bool yieldsEncounters() const { return false; }
 	virtual bool startPlayEncounter() = 0;
 	virtual bool runScriptOverlay(byte command) { return false; }
 };
@@ -122,6 +124,11 @@ ScriptStepResult submitTileText(TileEventState &progress, uint length, Character
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState &state,
+	byte *resident, uint residentSize, EventScriptServices &services);
+
+ScriptStepResult finishTileEncounter(TileEventState &progress, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services);
+ScriptStepResult finishTownVisit(TileEventState &progress, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 uint16 getEventStateOffset(byte index, byte &dirtyFlags);

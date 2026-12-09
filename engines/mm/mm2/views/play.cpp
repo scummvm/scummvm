@@ -21,6 +21,7 @@
 
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play.h"
+#include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 
@@ -89,17 +90,26 @@ bool Play::advance() {
 				error("MM2: Could not restore saved game resources");
 		}
 		bool noInputTurn = false;
+		if (_phase == kAfterCommand) {
+			if (!Game::finishPlayCommand(_commandKey, resident.data(), services))
+				return false;
+			_phase = kFinishTurn;
+		}
 		if (_phase != kFinishTurn) {
-			const bool firstPoll = _phase == kBeginTurn || _phase == kAfterTileEvent;
+			const bool firstPoll = _phase == kBeginTurn || _phase == kAfterDeath || _phase == kAfterTileEvent || _phase == kAfterSearch;
 			if (firstPoll) {
 				bool needsInput;
-				const bool ok = _phase == kAfterTileEvent ?
+				const bool ok = _phase == kAfterDeath ? Game::beginLivingTurn(resident.data(), resident.size(), services, services, needsInput) :
+					_phase == kAfterSearch ? Game::endTileEvents(resident.data(), resident.size(), needsInput) :
+					_phase == kAfterTileEvent ?
 					Game::continueTileEvents(resident.data(), resident.size(), services, needsInput) :
 					Game::beginPlayTurn(resident.data(), resident.size(), services, services, resume, needsInput);
 				if (!ok)
 					return false;
-				if (services.isTilePromptPending()) {
-					_phase = kAfterTileEvent;
+				if (services.isTurnSuspended()) {
+					if (engine.focusedView() == &engine._views->_partyRecovery && engine._views->_partyRecovery.isDeath())
+						_phase = kAfterDeath;
+					else _phase = engine.focusedView() == &engine._views->_search ? kAfterSearch : kAfterTileEvent;
 					return true;
 				}
 				if (needsInput)
@@ -114,8 +124,11 @@ bool Play::advance() {
 			_phase = kFinishTurn;
 			if (!Game::runPlayCommand(resident.data(), resident.size(), services, services, key))
 				return false;
-			if (engine.shouldQuit() || engine.focusedView() != this)
+			if (engine.shouldQuit() || engine.focusedView() != this) {
+				_commandKey = key == 'r' ? 'R' : key;
+				_phase = kAfterCommand;
 				return true;
+			}
 			noInputTurn = !key;
 		}
 		if (!Game::finishPlayTurn(resident.data(), resident.size(), services))

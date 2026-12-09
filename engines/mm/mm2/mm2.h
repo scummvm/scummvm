@@ -60,7 +60,11 @@ class Combat;
 class Encounter;
 class Search;
 class PlayInput;
+class PartySheet;
+class PartyOrder;
+class PartyRecovery;
 class CommandDialog;
+class ServiceDialog;
 class TilePrompt;
 class Play;
 class MapView;
@@ -77,7 +81,11 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::Encounter;
 	friend class Views::Search;
 	friend class Views::PlayInput;
+	friend class Views::PartySheet;
+	friend class Views::PartyOrder;
+	friend class Views::PartyRecovery;
 	friend class Views::CommandDialog;
+	friend class Views::ServiceDialog;
 	friend class Views::TilePrompt;
 	friend class Views::Play;
 	friend class RuntimeServices;
@@ -112,14 +120,12 @@ private:
 	Common::Array<uint16> _seedResync;
 	char _diskNumber = '3';
 	char _driveLetter = 'C';
-	bool _menuCtrlDown = false;
 
 	void initRenderMode();
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 	void waitTimerTicks(uint16 ticks);
 	uint64 timerTicks() const;
-	int waitMenuKey(bool allowEnter = true);
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
@@ -127,10 +133,8 @@ private:
 	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
 		uint col);
 	void drawMenu2SpellGrid(const byte *record);
-	void showMenu2SpellGrid(const byte *record, bool inPlay);
 	uint16 pollPlayKeyboard(bool pump = true);
 	uint16 waitPlayKeyboard(uint16 count);
-	uint16 getKeyInRangeOrEscape(byte first, byte last);
 	bool isPlayKeyPending();
 	void playGameSound(int16 effect);
 	Gfx::MonsterAnimationResource _playScriptMonster;
@@ -140,6 +144,7 @@ private:
 	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
 	Common::ScopedPtr<Gfx::Windows> _windows;
 	uint32 _timerOrigin = 0;
+	bool _serviceAnimationPoll = false;
 	uint16 _mainTextWindow = 0;
 	uint16 _mainGraphicsWindow = 0;
 	uint16 _spellWindow = 0;
@@ -157,8 +162,6 @@ private:
 	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
 	void refreshPlayBoundary();
 	bool syncControlRoster();
-	bool selectInnParty(byte mode);
-	bool showPartyLost();
 	bool redrawPartyLost();
 	bool advanceRest(int16 ticks);
 	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
@@ -170,6 +173,8 @@ protected:
 	Common::Error run() override;
 
 public:
+	bool openInnSelection(byte mode);
+	bool finishInnSelection(bool selected);
 	Sound *_sound = nullptr;
 
 	MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc);
@@ -242,9 +247,6 @@ public:
 	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
 	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
-	uint16 readKeyWithAnimation();
-	byte readKeyInRangeOrEscape(byte first, byte last);
-	void handleTwoSlotPrompt(byte lastSlotKey, byte initialSlot, byte &firstSlot, byte &secondSlot);
 };
 
 extern MM2Engine *g_engine;

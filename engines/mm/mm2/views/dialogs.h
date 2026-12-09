@@ -31,6 +31,9 @@
 #include "mm/mm2/views/quit_prompt.h"
 #include "mm/mm2/views/tile_prompt.h"
 #include "mm/mm2/views/search.h"
+#include "mm/mm2/views/party_sheet.h"
+#include "mm/mm2/views/party_order.h"
+#include "mm/mm2/views/party_recovery.h"
 #include "mm/mm2/views/locations/tavern.h"
 #include "mm/mm2/views/locations/blacksmith.h"
 #include "mm/mm2/views/locations/arena.h"
@@ -64,6 +67,9 @@ struct Dialogs {
 	Blacksmith _blacksmith;
 	Tavern _tavern;
 	Search _search;
+	PartySheet _partySheet;
+	PartyOrder _partyOrder;
+	PartyRecovery _partyRecovery;
 	Encounter _encounter;
 	Combat _combat;
 	FullMap _fullMap;

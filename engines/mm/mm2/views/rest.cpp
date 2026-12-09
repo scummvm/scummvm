@@ -20,34 +20,52 @@
 
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
+#include "mm/mm2/mm2.h"
 #include "mm/mm2/game/party_rest.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-bool Rest::run(byte *resident, uint residentSize, ScriptServices &services) {
-	Focus focus(*this);
-	if (!resident || residentSize < 0x10000)
+bool Rest::run() {
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	if (resident.size() < 0x10000)
 		return false;
+	beginDialog();
+	_inEncounter = false;
+	ScriptServices &services = scripts();
 	resident[0x430] = 1;
 	services.setDisplayPageZero();
 	if (resident[0x59c8] & 8) {
 		services.drawRestMessage(0x2a5c);
-		return true;
+		return endDialog();
 	}
 	services.drawRestMessage(0x2a6b);
-	uint16 key;
-	do {
-		if (!services.readRestKey(resident[0x39d] == 0, key))
-			return false;
-	} while (key != 'Y' && key != 'N');
+	waitAnswer();
+	return tick();
+}
+
+bool Rest::waitAnswer() {
+	return g_engine->playResidentState()[0x39d] ? waitKey() : waitIndoor();
+}
+
+bool Rest::handleInput(uint16 key) {
+	if (_inEncounter)
+		return endDialog();
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	ScriptServices &services = scripts();
+	if (resident[uint16(0x482b + key)] & 2) key -= 0x20;
+	if (key != 'Y' && key != 'N')
+		return waitAnswer();
 	if (key == 'N') {
 		services.drawStatusBar();
 		resident[0x430] = 0;
-		return true;
+		return endDialog();
 	}
-	return Game::completeRest(resident, residentSize, services);
+	if (!Game::completeRest(resident.data(), resident.size(), services))
+		return false;
+	_inEncounter = g_engine->focusedView() != this;
+	return _inEncounter ? waitChild() : endDialog();
 }
 
 } // namespace Views

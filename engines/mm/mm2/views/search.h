@@ -23,6 +23,7 @@
 #ifndef MM_MM2_VIEWS_SEARCH_H
 #define MM_MM2_VIEWS_SEARCH_H
 
+#include "common/array.h"
 #include "mm/mm2/views/play/modal.h"
 
 namespace MM {
@@ -31,15 +32,27 @@ class ScriptServices;
 
 namespace Views {
 
-class Search : public PlayInput {
-	bool animateTrap(byte *resident, uint residentSize, uint16 triggeringMember, ScriptServices &services);
-	bool openPendingChest(byte *resident, uint residentSize, byte trap, uint16 &completion, ScriptServices &services);
-	bool disarmPendingChest(byte *resident, uint residentSize, byte trap, uint16 &completion, ScriptServices &services);
-	bool inspectPendingChest(byte *resident, uint residentSize, byte trap, uint16 &completion, ScriptServices &services);
+class Search : public ServiceDialog {
+	enum Phase { kReward, kChest, kMember, kTrapFrame, kTrapDamage, kTreasure, kLockpick, kDoorDamage };
+	Phase _phase = kChest;
+	byte _trap = 0;
+	uint16 _member = 0, _variant = 0;
+	uint _frame = 0;
+	Common::Array<byte> _savedPixels;
+
+	bool startDoorTrap();
+	bool tryLock(uint16 selected);
+	bool collectTreasure();
+	bool drawTrapFrame();
+	bool closeChest();
+	bool inspectChest();
+	bool handleInput(uint16 key) override;
 
 public:
-	Search() : PlayInput("Search") {}
+	Search() : ServiceDialog("Search") {}
 	bool run();
+	bool doorTrap();
+	bool pickLock();
 };
 
 } // namespace Views

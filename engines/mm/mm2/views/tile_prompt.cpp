@@ -24,7 +24,6 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/dialogs.h"
-#include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/tile_prompt.h"
@@ -66,9 +65,8 @@ bool TilePrompt::startTileEvent() {
 }
 
 void TilePrompt::startInput() {
-	_animation = Gfx::AnimationPlayback();
 	_nextPollMillis = g_system->getMillis();
-	_pollsLeft = 0;
+	_sceneKey.start(_nextPollMillis);
 	_textLength = 0;
 	if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
 		_delayStartTime = g_engine->getTotalPlayTime();
@@ -110,48 +108,101 @@ bool TilePrompt::readAnswer(uint16 &key) {
 		return true;
 	}
 	const bool monster = _tile.prompt.mode == Maps::kPromptAnimationStep;
-	const uint32 pollTicks = 5, indoorPolls = 17, monsterPolls = 3;
-	const uint polls = monster ? monsterPolls : indoorPolls;
-	const uint32 now = g_system->getMillis();
-	if (int32(now - _nextPollMillis) < 0)
-		return true;
-	if (now - _nextPollMillis >= timerTicksToMillis(indoorPolls * pollTicks))
-		_nextPollMillis = now;
-	while (int32(now - _nextPollMillis) >= 0) {
-		if (!_pollsLeft) {
-			if (monster) {
-				Common::Array<byte> &resident = g_engine->playResidentState();
-				const Gfx::AnimationResult result = _animation.advance(resident.data(), resident.size(),
-					key, *g_engine->_monsterAnimationServices);
-				if (result != Gfx::kAnimationWait) {
-					if (_tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
-						key = 0;
-					return result == Gfx::kAnimationDone;
-				}
-			} else {
-				g_engine->mapView().advanceSprites();
-			}
-			_pollsLeft = polls;
-		}
-		_nextPollMillis = g_engine->_timerOrigin + timerWaitEnd(_nextPollMillis - g_engine->_timerOrigin, pollTicks);
-		--_pollsLeft;
-		if (int32(now - _nextPollMillis) < 0) {
-			key = pollKey();
-			if (key && monster) {
-				Common::Array<byte> &resident = g_engine->playResidentState();
-				return _animation.advance(resident.data(), resident.size(), key,
-					*g_engine->_monsterAnimationServices) == Gfx::kAnimationDone;
-			}
-		}
-	}
-	return true;
+	const bool ok = pollSceneKey(_sceneKey, monster, key, g_system->getMillis());
+	if (monster && _tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
+		key = 0;
+	return ok;
 }
 
 bool TilePrompt::advance() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	while (!g_engine->shouldQuit()) {
 		Maps::ScriptStepResult result;
-		if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
+		if (_tile.prompt.kind == Maps::ScriptPrompt::kEncounter) {
+			if (!_townOpened) {
+				_townOpened = true;
+				if (!scripts().startPlayEncounter()) return false;
+				if (g_engine->focusedView() != this) return true;
+			}
+			_townOpened = false;
+			result = Maps::finishTileEncounter(_tile, _character, resident.data(), resident.size(), scripts());
+		} else if (_tile.prompt.kind == Maps::ScriptPrompt::kOverlay) {
+			if (_tile.prompt.overlay == 1) {
+				byte *state = resident.data();
+				if (!_townOpened) {
+					_townOpened = true;
+					if (state[0x392] >= 5)
+						return false;
+					state[0x430] = 6;
+					scripts().clearTrainingRegion(0);
+					for (uint i = 0; i < 4; ++i) {
+						const uint16 text = READ_LE_UINT16(state + 0x20ba + state[0x392] * 8 + i * 2);
+						if (text) {
+							scripts().setTrainingCursor(1, 19 + i);
+							scripts().writeTrainingString(text);
+						}
+					}
+					state[0x50ff] = 0xfd;
+					state[0x42f] = 0;
+					g_engine->updateScreen();
+				}
+				if (_innChoosing) {
+					_innChoosing = false;
+					if (!g_engine->finishInnSelection(g_engine->_views->_inn.selectedParty()))
+						return false;
+				} else {
+					uint16 key;
+					if (!pollSceneKey(_sceneKey, true, key, g_system->getMillis()))
+						return false;
+					if (!key)
+						return true;
+					if (state[uint16(0x482b + key)] & 2) key -= 0x20;
+					if (key != 'Y' && key != 'N') {
+						_sceneKey.start(g_system->getMillis());
+						continue;
+					}
+					if (key == 'Y') {
+						state[0x42f] = 1;
+						const int16 count = int16(READ_LE_UINT16(state + 0x426));
+						if (count > 8) return false;
+						for (int i = 0; i < count; ++i) {
+							const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
+							if (slot >= 48) return false;
+							state[0x7e2b + slot * 0x82] = state[0x392] + 1;
+						}
+						state[0x3d4] = state[0x392];
+						_innChoosing = true;
+						return g_engine->openInnSelection(0);
+					}
+					if (!scripts().redrawScriptRegions(state, resident.size()))
+						return false;
+				}
+			} else if (!_townOpened) {
+				_townOpened = true;
+				const byte command = _tile.prompt.overlay;
+				if (!(command == 3 ? g_engine->_views->_tavern.open(*this) : scripts().runScriptOverlay(command)))
+					return false;
+				if (g_engine->focusedView() != this)
+					return true;
+			}
+			if (_tile.prompt.overlay == 0xfd) {
+				if (_innChoosing) {
+					_innChoosing = false;
+					if (!g_engine->finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
+				} else if (_resumingDeath) {
+					_resumingDeath = false;
+				} else if (resident[0x395] == 2) {
+					resident[0x392] = resident[0x3d4];
+					_innChoosing = true;
+					return g_engine->openInnSelection(2);
+				} else if (resident[0x395] == 3) {
+					_resumingDeath = true;
+					return scripts().resumeControlDeath();
+				}
+			}
+			_townOpened = false;
+			result = Maps::finishTownVisit(_tile, _character, resident.data(), resident.size(), scripts());
+		} else if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
 			if (!advanceDelay(delayClock()))
 				return true;
 			result = Maps::finishTileDelay(_tile, _character, resident.data(), resident.size(), scripts());

@@ -24,6 +24,8 @@
 #define MM_MM2_VIEWS_PLAY_MODAL_H
 
 #include "graphics/views/events.h"
+#include "mm/mm2/gfx/animation.h"
+#include "mm/mm2/gfx/text_window.h"
 
 namespace MM {
 namespace MM2 {
@@ -37,15 +39,6 @@ protected:
 	virtual void queueInput(const Common::Event &event);
 	virtual void inputReady() {}
 
-	class Focus {
-		PlayInput &_view;
-	public:
-		explicit Focus(PlayInput &view);
-		~Focus();
-		Focus(const Focus &) = delete;
-		Focus &operator=(const Focus &) = delete;
-	};
-
 public:
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
@@ -54,12 +47,56 @@ public:
 
 class CommandDialog : public PlayInput {
 protected:
+	struct SceneKeyWait {
+		Gfx::AnimationPlayback animation;
+		uint32 nextPoll = 0;
+		uint pollsLeft = 0;
+		bool completed = false;
+		void start(uint32 now);
+	};
 	explicit CommandDialog(const char *name) : PlayInput(name) {}
 	void inputReady() override { tick(); }
 	uint16 pollKey() const;
+	bool pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, uint32 now, bool pollBacklog = false) const;
 	bool pollCursorKey(uint32 &nextPoll, uint16 &key) const;
 	ScriptServices &scripts() const;
 	void returnToPlay();
+};
+
+class ServiceDialog : public CommandDialog {
+	enum Input { kNone, kRaw, kMonster, kIndoor, kCursor, kWindowCursor, kNumber, kTimer, kDelay, kChild };
+	Input _input = kNone;
+	SceneKeyWait _scene;
+	uint32 _time = 0;
+	uint32 _deadline = 0;
+	uint32 _polls = 0;
+	byte _column = 0, _row = 0;
+	Gfx::TextWindowState *_numberWindow = nullptr;
+	byte _digits[5] = {};
+	byte _maxDigits = 0;
+	uint _length = 0;
+	bool _dispatching = false;
+
+	bool advance(uint32 now);
+	void queueInput(const Common::Event &event) override;
+protected:
+	explicit ServiceDialog(const char *name) : CommandDialog(name) {}
+	void beginDialog();
+	bool endDialog();
+	void playSound(int16 effect);
+	bool waitMonster();
+	bool waitIndoor();
+	bool waitKey();
+	bool waitCursor(byte column, byte row);
+	bool waitWindowCursor();
+	bool waitNumber(Gfx::TextWindowState &window, byte maxDigits);
+	bool waitKeyboard(uint16 count);
+	bool waitTicks(uint16 ticks);
+	bool waitChild();
+	virtual bool handleInput(uint16 key) = 0;
+public:
+	bool isAnimating() const { return _input == kMonster && _scene.animation.isWaiting(); }
+	bool tick() override;
 };
 
 } // namespace Views

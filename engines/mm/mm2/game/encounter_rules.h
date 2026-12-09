@@ -32,6 +32,7 @@ public:
 	virtual ~PlayEncounterServices() {}
 	virtual bool startEncounter() = 0;
 	virtual bool showLostMessageAndWait() = 0;
+	virtual bool isTurnSuspended() const { return false; }
 	virtual bool refreshBoundary() = 0;
 	virtual bool redrawScreen() = 0;
 };
@@ -41,6 +42,7 @@ bool applyPartyRetreat(byte *resident, uint residentSize);
 bool resolveBribe(byte *resident, uint residentSize, uint16 amount,
 			byte threshold, byte roll, uint16 &choice);
 
+bool finishLostParty(byte *resident, uint residentSize, PlayEncounterServices &services);
 bool processRandomEncounter(byte *resident, uint residentSize, PlayEncounterServices &services);
 
 bool setupEncounterState(byte *resident, uint residentSize, byte &savedDisplayMode);

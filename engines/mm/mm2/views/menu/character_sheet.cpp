@@ -326,13 +326,5 @@ void MM2Engine::closeSpellBook(bool inPlay) {
 	g_engine->updateScreen();
 }
 
-void MM2Engine::showMenu2SpellGrid(const byte *record, bool inPlay) {
-	openSpellBook(record);
-	int keyPressed = 0;
-	while (keyPressed != 27 && !shouldQuit())
-		keyPressed = waitMenuKey();
-	closeSpellBook(inPlay);
-}
-
 } // namespace MM2
 } // namespace MM

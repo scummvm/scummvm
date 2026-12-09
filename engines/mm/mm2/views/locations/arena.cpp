@@ -35,7 +35,7 @@ namespace MM2 {
 namespace Views {
 
 bool Arena::visit(ScriptServices &services) {
-	Focus focus(*this);
+	beginDialog();
 	byte *resident = services.engine.playResidentState().data();
 	resident[0x430] |= 2;
 	bool found = false; uint16 record = 0, slot = 0; byte ticket = 0;
@@ -58,7 +58,7 @@ bool Arena::visit(ScriptServices &services) {
 		services.clearTrainingRegion(0);
 		services.setTrainingCursor(1, 20); services.writeTrainingString(0x409d);
 		services.setTrainingCursor(9, 21); services.writeTrainingString(0x40c3);
-		byte tier = resident[0x42f];
+		const byte tier = resident[0x42f];
 		const byte townTier = resident[0x4102 + resident[0x392]];
 		ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
 		uint16 roll;
@@ -69,39 +69,63 @@ bool Arena::visit(ScriptServices &services) {
 		if (count > 8) return false;
 		for (int16 i = 0; i < count; ++i) resident[0x9680 + i] = byte((tier * 3 + townTier) * 16 + byte(roll));
 		resident[0x415] = 0x80;
+		_ticket = ticket;
+		_phase = kBattle;
+		waitChild();
 		if (!services.startPlayEncounter()) return false;
-		if (!resident[0x509]) resident[0x395] = 1;
-		else {
-			resident[0x509] = 0;
-			if (!Game::clearPendingTreasure(resident, services.engine.playResidentState().size())) return false;
-			tier = byte(ticket + 0x30); byte town = resident[0x392]; if (town > 2) town = 2;
-			const uint16 rewardOffset = uint16(0x4108 + tier * 12 + town * 4);
-			uint32 reward = READ_LE_UINT32(resident + rewardOffset);
-			const uint16 tableIndex = tier * 3 + town;
-			for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i) {
-				if (i >= 8) return false;
-				const int16 roster = int16(READ_LE_UINT16(resident + 0x416 + i * 2));
-				if (roster < 0 || roster >= 48) return false;
-				const uint16 member = uint16(0x7e20 + roster * 0x82);
-				if (roster < 24) {
-					WRITE_LE_UINT32(resident + member + 0x66, READ_LE_UINT32(resident + member + 0x66) + reward);
-					reward = 0;
-				}
-				resident[uint16(member + 0x79 + resident[0x4138 + tableIndex])] |= resident[0x4144 + tableIndex];
+		return tick();
+	}
+	return showResult();
+}
+
+bool Arena::finishBattle() {
+	ScriptServices &services = scripts();
+	byte *resident = g_engine->playResidentState().data();
+	if (!resident[0x509]) resident[0x395] = 1;
+	else {
+		resident[0x509] = 0;
+		if (!Game::clearPendingTreasure(resident, services.engine.playResidentState().size())) return false;
+		const byte tier = byte(_ticket + 0x30); byte town = resident[0x392]; if (town > 2) town = 2;
+		const uint16 rewardOffset = uint16(0x4108 + tier * 12 + town * 4);
+		uint32 reward = READ_LE_UINT32(resident + rewardOffset);
+		const uint16 tableIndex = tier * 3 + town;
+		for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i) {
+			if (i >= 8) return false;
+			const int16 roster = int16(READ_LE_UINT16(resident + 0x416 + i * 2));
+			if (roster < 0 || roster >= 48) return false;
+			const uint16 member = uint16(0x7e20 + roster * 0x82);
+			if (roster < 24) {
+				WRITE_LE_UINT32(resident + member + 0x66, READ_LE_UINT32(resident + member + 0x66) + reward);
+				reward = 0;
 			}
-			services.clearTrainingRegion(0); services.setTrainingCursor(5, 20); services.writeTrainingString(0x40da);
-			services.writeTrainingGold(READ_LE_UINT32(resident + rewardOffset)); services.writeTrainingString(0x40ef);
+			resident[uint16(member + 0x79 + resident[0x4138 + tableIndex])] |= resident[0x4144 + tableIndex];
 		}
+		services.clearTrainingRegion(0); services.setTrainingCursor(5, 20); services.writeTrainingString(0x40da);
+		services.writeTrainingGold(READ_LE_UINT32(resident + rewardOffset)); services.writeTrainingString(0x40ef);
 	}
-	if (!resident[0x395]) {
-		g_engine->updateScreen();
-		while (!services.engine.shouldQuit() && !services.pollKey()) g_engine->sleepMillis(1);
-		if (services.engine.shouldQuit()) return false;
-		if (!Views::handleDirtyRegions(resident, services.engine.playResidentState().size(), services)) return false;
-	}
+	return showResult();
+}
+
+bool Arena::showResult() {
+	if (g_engine->playResidentState()[0x395])
+		return leave();
+	g_engine->updateScreen();
+	_phase = kMessage;
+	return waitKey();
+}
+
+bool Arena::handleInput(uint16) {
+	if (_phase == kBattle)
+		return finishBattle();
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	return Views::handleDirtyRegions(resident.data(), resident.size(), scripts()) && leave();
+}
+
+bool Arena::leave() {
+	byte *resident = g_engine->playResidentState().data();
 	resident[0x59c8] |= 0x80;
 	resident[uint16(0x5ad6 + resident[0x393] + resident[0x394] * 16)] |= 0x80;
-	return true;
+	return endDialog();
 }
 
 } // namespace Views
