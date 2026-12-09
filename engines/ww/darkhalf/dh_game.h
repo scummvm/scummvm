@@ -195,7 +195,7 @@ private:
 	void r0_interrogationMiriam();
 	void r0_interrogationMiriamEnd();
 	void r0_lizComesIn();
-	void guess_cutsceneMeanwhileRick();
+	void cutsceneMeanwhileRick();
 	void guess_show_ending();
 	void r5_talkToReggie();
 	void r5_talkToReggieAgain();
@@ -204,7 +204,7 @@ private:
 	void r5_reggieComesIn();
 	void r5_reggieLeaves();
 	void r5_animateReggieTalking(int duration, const char *sequence);
-	void guess_cutsceneMeanwhileLiz();
+	void cutsceneMeanwhileLiz();
 	void r27_talkToDoctor();
 	void r27_animateDoctorTalking(int duration, const char *sequence);
 	void r27_doctorLeaves();
