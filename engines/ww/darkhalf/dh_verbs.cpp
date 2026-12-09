@@ -36,7 +36,7 @@ static int inventoryHotspotId(int item) {
 
 // Called when a verb is applied to an object: walks to it, then handles the inventory items and the room handlers
 void GameDarkHalf::handleVerb() {
-	if (_verbNumber == 0 && guess_handleLookCloseup())
+	if (_verbNumber == 0 && handleLookCloseup())
 		return;
 
 	// The phone rings in the living room and the bedroom: nothing can be done but answering it
@@ -267,10 +267,74 @@ void GameDarkHalf::handleVerb() {
 		guess_copsCatchPending = true;
 }
 
-// TODO: close-ups displayed when looking at some objects (bigliz.pcx, wedphoto.pcx, picture.pcx, book.pcx, liznote.pcx,
-// gnote.pcx, cnotes.pcx...). Returns true when the object was handled.
-bool GameDarkHalf::guess_handleLookCloseup() {
-	return false;
+// Look at some objects: a close-up is displayed instead of the description. Returns true when the object was handled.
+bool GameDarkHalf::handleLookCloseup() {
+	const char *filename = nullptr;
+	bool fullScreen = false;
+
+	switch (_hotspotTextId) {
+	case kObjR00Liz:
+		fullScreen = true;
+		filename = "bigliz.pcx";
+		break;
+	case kObjR04Picture:
+		walkTo(295, 105);
+		displayCharacterSpriteAction(4, 0);
+		fullScreen = true;
+		filename = "wedphoto.pcx";
+		break;
+	case -(kItemPictureOfKiller + 2):
+		fullScreen = true;
+		filename = "picture.pcx";
+		break;
+	case -(kItemBook + 2):
+		fullScreen = true;
+		filename = "book.pcx";
+		break;
+	case -(kItemNoteFromLiz + 2):
+		filename = "liznote.pcx";
+		break;
+	case -(kItemNoteFromGeorge + 2):
+		filename = "gnote.pcx";
+		break;
+	case -(kItemNotes + 2):
+		filename = "cnotes.pcx";
+		break;
+	case -(kItemPaperWithMessage + 2):
+		CursorMan.showMouse(false);
+		if (_gameFlags5 & 0x10)
+			guess_displayTrancePaper3(0);
+		else if (_gameFlags5 & 8)
+			guess_displayTrancePaper2(0);
+		else
+			guess_displayTrancePaper1(0);
+		CursorMan.showMouse(true);
+		return true;
+	default:
+		return false;
+	}
+
+	if (fullScreen)
+		displayFullScreenCloseup(filename, 15, 0);
+	else
+		displayCloseupPicture(filename);
+	return true;
+}
+
+// Full screen close-up of kua04.gxl, between two fades, then the room is displayed again
+void GameDarkHalf::displayFullScreenCloseup(const char *filename, int x, int y) {
+	CursorMan.showMouse(false);
+	_vm->paletteFadeOut(0, 256, 8);
+	_vm->_screen->clear(0);
+	// Original bug: the library is never closed
+	GxlArchive *kua04Gxl = new GxlArchive("kua04");
+	_vm->drawImageToScreen(kua04Gxl, filename, x, y);
+	delete kua04Gxl;
+	_vm->paletteFadeIn(0, 256, 8);
+	_vm->waitMillis(5000);
+	_hotspotTextId = -1;
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+	CursorMan.showMouse(true);
 }
 
 // Opens the inventory: the icons of the items Thad carries (location -1) are drawn over the top of the room, 12 per row.
