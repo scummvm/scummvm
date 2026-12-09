@@ -20,6 +20,7 @@
  */
 
 #include "ww/ww.h"
+#include "ww/game.h"
 #include "ww/gamelogic.h"
 #include "ww/graphics.h"
 #include "ww/gxlarchive.h"
@@ -76,7 +77,22 @@ bool WWEngine::readSavegameHeader(Common::InSaveFile *in, SavegameHeader &header
 	return true;
 }
 
+bool WWEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	if (getGameId() == GType_DarkHalf)
+		return _game && _game->canSaveLoadGameStateCurrently();
+	return _isSaveAllowed && (_gameState == 0 || _gameState == 4);
+}
+
+bool WWEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	if (getGameId() == GType_DarkHalf)
+		return _game && _game->canSaveLoadGameStateCurrently();
+	return _isSaveAllowed && (_gameState == 0 || _gameState == 4);
+}
+
 Common::Error WWEngine::saveGameState(int slot, const Common::String &desc, bool isAutosave) {
+	if (getGameId() == GType_DarkHalf)
+		return _game->saveGameState(slot, desc);
+
 	Common::Error result = Common::kNoError;
 	if (!_logic->saveSavegame(slot, &desc))
 		result = Common::kUnknownError;
@@ -85,6 +101,9 @@ Common::Error WWEngine::saveGameState(int slot, const Common::String &desc, bool
 }
 
 Common::Error WWEngine::loadGameState(int slot) {
+	if (getGameId() == GType_DarkHalf)
+		return _game->loadGameState(slot);
+
 	Common::Error result = Common::kNoError;
 	if (!_logic->loadSavegame(slot))
 		result = Common::kUnknownError;
@@ -92,7 +111,8 @@ Common::Error WWEngine::loadGameState(int slot) {
 	return result;
 }
 
-void WWEngine::writeSavegameHeader(Common::OutSaveFile *out, SavegameHeader &header) {
+// thumbnailSource: screen used for the thumbnail, instead of the current screen (Dark Half: the room, without the menu)
+void WWEngine::writeSavegameHeader(Common::OutSaveFile *out, SavegameHeader &header, const Graphics::Surface *thumbnailSource) {
 	// Write out a savegame header
 	out->write(savegameStr, kWWSavegameStrSize + 1);
 
@@ -107,9 +127,12 @@ void WWEngine::writeSavegameHeader(Common::OutSaveFile *out, SavegameHeader &hea
 
 	// Create a thumbnail and save it
 	Graphics::Surface *thumb = new Graphics::Surface();
-	_screen->saveScreenshot();
+	if (!thumbnailSource) {
+		_screen->saveScreenshot();
+		thumbnailSource = _screen->_screenCopy;
+	}
 
-	::createThumbnail(thumb, (const byte *)_screen->_screenCopy->getPixels(), 320, 200, thumbPalette);
+	::createThumbnail(thumb, (const byte *)thumbnailSource->getPixels(), 320, 200, thumbPalette);
 	Graphics::saveThumbnail(*out, *thumb);
 	thumb->free();
 	delete thumb;

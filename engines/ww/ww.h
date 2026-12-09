@@ -124,12 +124,8 @@ public:
 	static bool readSavegameHeader(Common::InSaveFile *in, SavegameHeader &header, bool skipThumbnail = true);
 
 	// _gameState 0 = game, 4 = menu
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override {
-		return _isSaveAllowed && (_gameState == 0 || _gameState == 4);
-	}
-	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override {
-		return _isSaveAllowed && (_gameState == 0 || _gameState == 4);
-	}
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
 	Common::Error loadGameState(int slot) override;
@@ -470,7 +466,7 @@ public:
 		uint32 playTime;
 		Graphics::Surface *thumbnail;
 	};
-	void writeSavegameHeader(Common::OutSaveFile *out, SavegameHeader &header);
+	void writeSavegameHeader(Common::OutSaveFile *out, SavegameHeader &header, const Graphics::Surface *thumbnailSource = nullptr);
 
 	bool _isSaveAllowed; // not properly handled yet
 

@@ -78,8 +78,12 @@ void GameDarkHalf::run() {
 	// gameMain
 	initGame();
 	_vm->changeMusic("bg.xmi");
-	// The game starts in the cemetery
-	refreshBackground(6, 155, 115, 0, true);
+	if (_vm->getLoadSaveSlot() >= 0 && readSavegame(_vm->getLoadSaveSlot())) {
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+	} else {
+		// The game starts in the cemetery
+		refreshBackground(6, 155, 115, 0, true);
+	}
 
 	while (!_vm->shouldQuit())
 		gameLoop();
@@ -90,7 +94,19 @@ void GameDarkHalf::run() {
 // One iteration of the main loop. Also used during the ending, when George goes to get another pencil
 void GameDarkHalf::gameLoop() {
 	InputEvent event;
-	if (pollInput(event)) {
+	// The ScummVM save and load dialogs can be opened from the ScummVM menu while polling here
+	_isSaveLoadAllowed = true;
+	const bool hasEvent = pollInput(event);
+	_isSaveLoadAllowed = false;
+
+	// A savegame was loaded with the ScummVM dialog
+	if (_isRoomRefreshPending) {
+		_isRoomRefreshPending = false;
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+		return;
+	}
+
+	if (hasEvent) {
 		updateMouseMove(event);
 		handleMouseClick(event);
 	}
@@ -1631,6 +1647,10 @@ void GameDarkHalf::gameMenu() {
 		freeAnimationVirtuals(3);
 
 	CursorMan.showMouse(false);
+	// The thumbnail of a savegame shows the room, without the menu
+	_vm->_screen->saveScreenshot();
+	_menuScreenCopy = new Graphics::Surface();
+	_menuScreenCopy->copyFrom(*_vm->_screen->_screenCopy);
 	WWSurface *menuSurface = _kua00Gxl->loadSurface("menu.pcx");
 	WWSurface *optionSurfaces[4];
 	for (int i = 0; i < 4; ++i)
@@ -1687,18 +1707,39 @@ void GameDarkHalf::gameMenu() {
 	delete menuSurface;
 	for (int i = 0; i < 4; ++i)
 		delete optionSurfaces[i];
-	if (_vm->shouldQuit())
+	if (_vm->shouldQuit()) {
+		_menuScreenCopy->free();
+		delete _menuScreenCopy;
+		_menuScreenCopy = nullptr;
 		return;
+	}
 
 	switch (selectedKey) {
 	case '1':
-		guess_saveLoadMenu(false);
+		if (_vm->_useOriginalSaveLoad) {
+			saveLoadMenu(false);
+		} else {
+			// The room is displayed again before the ScummVM dialog
+			_vm->_screen->drawSurface(_menuScreenCopy, 0, 0);
+			// Engine::saveGameDialog checks canSaveGameStateCurrently
+			_isSaveLoadAllowed = true;
+			_vm->saveGameDialog();
+			_isSaveLoadAllowed = false;
+		}
 		redrawRoomOrCloseup();
 		displayKeybdn();
 		_verbNumber = -1;
 		break;
 	case '2':
-		guess_saveLoadMenu(true);
+		if (_vm->_useOriginalSaveLoad) {
+			saveLoadMenu(true);
+		} else {
+			_vm->_screen->drawSurface(_menuScreenCopy, 0, 0);
+			_isSaveLoadAllowed = true;
+			_vm->loadGameDialog();
+			_isSaveLoadAllowed = false;
+		}
+		_isRoomRefreshPending = false;
 		if (_roomNumber != 30 && _roomNumber != 31 && _roomNumber != 32)
 			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 		else
@@ -1723,6 +1764,10 @@ void GameDarkHalf::gameMenu() {
 		clearWholeTextArea();
 		break;
 	}
+
+	_menuScreenCopy->free();
+	delete _menuScreenCopy;
+	_menuScreenCopy = nullptr;
 }
 
 // Not a function of the original: after the menu, Thad is displayed again in the room, or the close-up is displayed again
@@ -1736,11 +1781,6 @@ void GameDarkHalf::redrawRoomOrCloseup() {
 		r32_displayDrawerCloseup(0);	// CHECKME
 	else
 		displayCharacterSpriteAction(_thadDirection, 0);
-}
-
-// TODO: the save (false) or load (true) screen of the original (sub_201EA)
-void GameDarkHalf::guess_saveLoadMenu(bool load) {
-	warning("guess_saveLoadMenu(%d): not implemented yet", load);
 }
 
 } // End of namespace DarkHalf

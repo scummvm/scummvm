@@ -29,6 +29,7 @@
 
 namespace Common {
 class File;
+class Serializer;
 }
 
 namespace Graphics {
@@ -87,7 +88,7 @@ const int kWalkPointsCount = 36;		// The path search stops at depth 35
 struct InventoryItem {
 	Common::String name;
 	Common::String iconName;
-	int16 locationId;
+	int16 locationId = 0;
 };
 
 class GameDarkHalf : public Game {
@@ -114,7 +115,7 @@ private:
 	InventoryItem _inventoryItems[kInventoryItemsCount];
 
 	// Static room objects. Writable copy of kStaticRoomObjects: the original changes some of them during the game
-	StaticRoomObject _staticRoomObjects[kWalkRoomCount][kStaticRoomObjectsPerRoom];
+	StaticRoomObject _staticRoomObjects[kWalkRoomCount][kStaticRoomObjectsPerRoom] = {};
 	WWSurface *_staticRoomObjectSprites[kStaticRoomObjectsPerRoom] = {};
 	int _staticRoomObjectsCount = 0;
 
@@ -143,6 +144,9 @@ private:
 	bool _isInDialog = false;
 	Common::String _dialogFilename;
 	GxlArchive *_kfa03Gxl = nullptr;	// Faces of the interrogations
+	bool _isSaveLoadAllowed = false;		// Between two actions in the game loop, and from the game menu
+	bool _isRoomRefreshPending = false;		// Set when a savegame is loaded with the ScummVM dialog
+	Graphics::Surface *_menuScreenCopy = nullptr;	// The screen without the game menu, used for the thumbnails
 	WWSurface *_animationSprites[3] = {};	// Frames of the room animation (digger in room 7, bartender in room 2)
 	int _animationFrame = 0;
 	uint32 _animationLastTime = 0;
@@ -156,7 +160,7 @@ private:
 	const int16 *_dialogChoices = nullptr;
 	int _dialogChoice2Y = 0, _dialogChoice3Y = 0;	// Top of the second and third choices
 	int16 guess_townMapLocations[6] = {};	// Set to 1 by the events that make a place reachable from the town map (nhouse.pcx), tested by guess_townMap
-	int16 _roomObjectRooms[kRoomObjectsCount];		// Writable copy of the room numbers of kRoomObjects
+	int16 _roomObjectRooms[kRoomObjectsCount] = {};		// Writable copy of the room numbers of kRoomObjects
 	bool _isInventoryOpen = false;
 	int16 _inventoryBottomY = 20;				// Bottom of the inventory icons: 20 pixels per row
 	int16 _inventorySlots[kInventoryItemsCount] = {};	// Item of each inventory icon, -1 for none
@@ -173,9 +177,9 @@ private:
 	Common::String _hotspotName;
 	// Walk
 	int _walkDestX = 0, _walkDestY = 0;
-	WalkPoint _walkPoints[kWalkPointsCount];
+	WalkPoint _walkPoints[kWalkPointsCount] = {};
 	// Cells where the path search failed. The original index is off by one: see walkIsCellVisited
-	byte _walkVisitedCells[1 + 10 * 32];
+	byte _walkVisitedCells[1 + 10 * 32] = {};
 
 	int _hotspotDirection = 0;
 	int _hotspotWalkX = 0, _hotspotWalkY = 0;
@@ -188,7 +192,14 @@ private:
 	void gameLoop();
 	void gameMenu();
 	void redrawRoomOrCloseup();
-	void guess_saveLoadMenu(bool load);
+	void saveLoadMenu(bool load);
+	bool displaySavegameSlot(int slot);
+	void syncSavegame(Common::Serializer &s);
+	bool writeSavegame(int slot, const Common::String *desc);
+	bool readSavegame(int slot);
+	bool canSaveLoadGameStateCurrently() override;
+	Common::Error saveGameState(int slot, const Common::String &desc) override;
+	Common::Error loadGameState(int slot) override;
 	void initMouseCursor();
 	void loadVerbMenuSprites();
 	void initSprites();
@@ -338,6 +349,7 @@ private:
 	void r5_r8_handleVerb();
 	void r5_climbOutWindow();
 	void r5_putOnDisguise();
+	void r5_loadDisguiseSprites();
 	void r8_useRopeOnTree();
 	void r13_handleVerb();
 	void r13_managerRefusesToTalk();

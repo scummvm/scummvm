@@ -1449,6 +1449,15 @@ void GameDarkHalf::r5_climbOutWindow() {
 
 // Use the disguise: Thad's sprites are replaced by the disguised ones (one picture per direction)
 void GameDarkHalf::r5_putOnDisguise() {
+	r5_loadDisguiseSprites();
+	_inventoryItems[kItemDisguise].locationId = -2;
+	_gameFlags4 |= 0x40;
+	moveObjectToRoom(kObjR12PoliceVan, 12);
+	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+}
+
+// Not a function of the original: the first part of r5_putOnDisguise, also used when loading a savegame
+void GameDarkHalf::r5_loadDisguiseSprites() {
 	static const char *const kDisguisePictures[6] = { "fdisg.pcx", "ldisg.pcx", "xdisg.pcx", "bdisg.pcx", "ddisg.pcx", "sdisg.pcx" };
 
 	GxlArchive *kua02Gxl = new GxlArchive("kua02");
@@ -1462,11 +1471,6 @@ void GameDarkHalf::r5_putOnDisguise() {
 		_standingSprites[i] = kua02Gxl->loadSurface(kDisguisePictures[i]);
 	}
 	delete kua02Gxl;
-
-	_inventoryItems[kItemDisguise].locationId = -2;
-	_gameFlags4 |= 0x40;
-	moveObjectToRoom(kObjR12PoliceVan, 12);
-	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 }
 
 // Use the rope with the tree in front of the university: Thad climbs up to Reggie's office
