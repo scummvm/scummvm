@@ -1726,19 +1726,14 @@ void Scene::insertRoamingObject(GameObject *object) {
 	_roamingObjects.insert_at(pos, object);
 }
 
-// CScene::AddRoamingObject (123DF0, 123D0C): only the new object loads here (the original calls
-// CPreloadManager::LoadRoamings)
+// CScene::AddRoamingObject (123DF0, 123D0C)
 void Scene::addRoamingObject(GameObject *object, bool load) {
 	if (findVisibleObject(object->_id, object->_copyId))
 		return;
 	debugC(4, kDebugLoading, "AddRoamingObject, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 	insertRoamingObject(object);
-	if (load) {
-		if (object->_objtype == kObjTypePictureObject)
-			static_cast<PictureObject *>(object)->load();
-		else
-			warning("STUB/untested: CScene::AddRoamingObject with an animation (CPreloadManager::LoadRoamings)");
-	}
+	if (load)
+		g_ngi->_preloadManager->loadRoamings();
 	repopulateRenderables();
 }
 
