@@ -32,6 +32,7 @@
 #include "common/system.h"
 #include "common/text-to-speech.h"
 #include "common/textconsole.h"
+#include "engines/dialogs.h"
 #include "engines/metaengine.h"
 #include "engines/util.h"
 #include "graphics/cursorman.h"
@@ -79,6 +80,10 @@
 #ifdef USE_IMGUI
 #include "twine/debugger/debugtools.h"
 #endif
+#ifdef ENABLE_EVENTRECORDER
+#include "gui/EventRecorder.h"
+#endif
+
 namespace TwinE {
 
 ScopedCursor::ScopedCursor(TwinEEngine *engine) : _engine(engine) {
@@ -318,6 +323,19 @@ void TwinEEngine::popMouseCursorVisible() {
 	if (_mouseCursorState == 0) {
 		CursorMan.showMouse(false);
 	}
+}
+
+void TwinEEngine::configureControls() {
+	GUI::ConfigDialog dialog(GUI::ConfigDialog::InitialTab::Keymaps);
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.setRecordModalDialog(true);
+#endif
+	runDialog(dialog);
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.setRecordModalDialog(false);
+#endif
+	_input->resetActionStates();
+	_input->resetLastHoveredMousePosition();
 }
 
 Common::Error TwinEEngine::run() {
