@@ -86,6 +86,7 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	Engine(syst),
 	_gameDescription(gameDesc),
 	_gameVersion(gameDesc->gameVersion),
+	_engineLine(gameDesc->engineLine),
 	_rnd("ngi"),
 	_renderResources(new RenderResources()),
 	_gameProject(nullptr),

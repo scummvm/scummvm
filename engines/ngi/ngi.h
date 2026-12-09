@@ -34,6 +34,7 @@
 #include "graphics/managed_surface.h"
 
 #include "engines/engine.h"
+#include "ngi/detection.h"
 #include "ngi/console.h"
 #include "ngi/debugchannels.h"
 #include "ngi/fader.h"
@@ -188,6 +189,7 @@ public:
 	// Engine revision of the build as YYYYMM, compared in code that differs between builds
 	// (200502 XML projects, 201509 Full Pipe 2015 Android; NGI_PROJECT_NOTES.md)
 	const uint32 _gameVersion;
+	const EngineLine _engineLine;
 	bool usesXMLProject() const { return _gameVersion >= 200502; }
 	// Full Pipe scene logic only (fullpipe/*.cpp); common code compares _gameVersion instead
 	bool isAndroidFullPipe() const;
