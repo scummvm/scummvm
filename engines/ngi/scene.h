@@ -71,8 +71,6 @@ class Scene : public Background {
 	void renderableAdded(GameObject *object) override;
 	/** CScene +152 (map +156): the roaming objects, key id | copy << 16, unique, not owned */
 	Common::Array<GameObject *> _roamingObjects;
-	/** the ADDANI and ADDPIC nodes of the design, applied at every entry (D147) */
-	PicAniInfoList _roamingNodes;
 	/** the roaming animations (key order) that the scene does not own */
 	Common::Array<AniObject *> getRoamingAnis() const;
 	GameObject *findRoamingObject(uint key) const;

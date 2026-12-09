@@ -2113,26 +2113,6 @@ void Scene::createObjects(const XmlNode &node) {
 	_objectBuilder->createObjects(node);
 }
 
-// CScene::Init (123748): the ADDANI and ADDPIC nodes become the entries of the roaming list
-static void addRoamingInfo(Scene &scene, const XmlNode &node, bool picture) {
-	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	PicAniInfo ref;
-	ref.type = picture ? 2 : 0;
-	ref.objectId = static_cast<int16>(ids.find(node.attrStr("id", "")));
-	ref.sceneId = static_cast<int16>(ids.find(node.attrStr("scene", "")));
-	ref.copyId = node.attrInt("copy", 0);
-	ref.ox = node.attrInt("x", -1);
-	ref.oy = node.attrInt("y", -1);
-	ref.priority = node.attrInt("z", -1);
-	ref.objectFlags = node.attrInt("flags", -1);
-	if (!picture) {
-		ref.flags = node.checkAttr("mirror") ? node.attrBool("mirror", false) : -1;
-		if (node.checkAttr("static"))
-			ref.staticsId = static_cast<int16>(ids.find(node.attrStr("static", "")));
-	}
-	scene._roamingNodes.push_back(ref);
-}
-
 // CScene::Init (123748)
 void Scene::initFromDocument() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
@@ -2198,13 +2178,6 @@ void Scene::initFromDocument() {
 		}
 	}
 
-	// doSetScene applies the attributes of the nodes at every entry until SetupRoamingObjects (D147)
-	for (uint i = 0; i < node.childCount(); i++) {
-		if (node[i].name() == "ADDANI")
-			addRoamingInfo(*this, node[i], false);
-		else if (node[i].name() == "ADDPIC")
-			addRoamingInfo(*this, node[i], true);
-	}
 	addRoamingObjects();
 	repopulateRenderables();
 	_interactionQueueCounter = 0;
