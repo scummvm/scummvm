@@ -75,6 +75,8 @@ constexpr byte ASK_TO_ATTACK = 0x61;
 // How long a command takes
 constexpr int MINUTES_PER_TURN = 2;
 constexpr int FRAMES_PER_SAIL_STEP = 6;
+constexpr int FRAMES_PER_ANIMATION = 2;
+constexpr int ANIMATIONS_PER_SAIL_STEP = FRAMES_PER_SAIL_STEP / FRAMES_PER_ANIMATION;
 constexpr byte TILE_ROUGH_SEAS = 1;
 constexpr byte TILE_CAVE = 0x16;
 constexpr byte TILE_MINE = 0x17;
@@ -172,7 +174,7 @@ public:
 
 Game::Game() : View("Game"), _messages(this) {
 	_messages.setBounds(Common::Rect(LOG_LEFT, LOG_TOP, 320, LOG_BOTTOM));
-	delayFrames(FRAMES_PER_SAIL_STEP);
+	delayFrames(FRAMES_PER_ANIMATION);
 }
 
 // The tune that a bard plays, as notes of the scale, and what they are
@@ -286,7 +288,18 @@ void Game::applyShake() {
 }
 
 void Game::timeout() {
-	delayFrames(FRAMES_PER_SAIL_STEP);
+	delayFrames(FRAMES_PER_ANIMATION);
+
+	// What was done a step of the sails at a time still is
+	const bool slow = ++_slowCalls >= ANIMATIONS_PER_SAIL_STEP;
+	if (slow)
+		_slowCalls = 0;
+
+	// The water flows and the fires flicker, unless time is stopped
+	if (_G(savegame)._icon != 'T' && !DungeonLogic::isDungeon(_G(savegame)._mapId)) {
+		_G(tileset).animate();
+		redraw();
+	}
 
 	if (g_engine->takeShake() && _shakeSteps == 0) {
 		_shakeSteps = SHAKE_STEPS;
@@ -299,6 +312,9 @@ void Game::timeout() {
 	}
 
 	if (_interaction) {
+		if (!slow)
+			return;
+
 		const int result = _interaction->tick();
 
 		if (result == Interactions::TICK_DONE)
@@ -313,7 +329,7 @@ void Game::timeout() {
 		ambientSound();
 
 	// A ship that's been set sailing goes on without being told to
-	if (_G(savegame)._mapId != OUTDOOR_MAP || TransportLogic::heading() < 0)
+	if (!slow || _G(savegame)._mapId != OUTDOOR_MAP || TransportLogic::heading() < 0)
 		return;
 
 	if (TransportLogic::sailTick(_planTick)) {

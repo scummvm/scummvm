@@ -22,7 +22,9 @@
 #ifndef ULTIMA5_GFX_TILESET_H
 #define ULTIMA5_GFX_TILESET_H
 
+#include "common/array.h"
 #include "graphics/managed_surface.h"
+#include "ultima/ultima5/gfx/tile_animation.h"
 #include "ultima/ultima5/data/data.h"
 
 namespace Ultima {
@@ -39,12 +41,24 @@ class Tileset {
 private:
 	byte _pixels[TILE_COUNT * TILE_SIZE * TILE_SIZE] = {};
 
+	// The tiles as they are in the file, which are what is animated
+	Common::Array<byte> _packed;
+	TileAnimation _animation;
+	bool _cga = false;
+
+	void unpack();
+
 public:
 	/**
 	 * Loads the tiles
 	 * @returns		False if they couldn't be loaded
 	 */
 	bool load(Data::RenderMode mode);
+
+	/**
+	 * Takes the tiles a step on, so the water flows and the fires flicker
+	 */
+	void animate();
 
 	/**
 	 * Draws a tile, clipped to the surface

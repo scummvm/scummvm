@@ -350,6 +350,7 @@ MODULE_OBJS += \
 	ultima5/gfx/charset.o \
 	ultima5/gfx/image_file.o \
 	ultima5/gfx/story_text.o \
+	ultima5/gfx/tile_animation.o \
 	ultima5/gfx/tileset.o \
 	ultima5/logic/attack_logic.o \
 	ultima5/logic/camp_logic.o \

@@ -33,16 +33,30 @@ bool Tileset::load(Data::RenderMode mode) {
 	const Common::String name = Common::String("tiles") + Data::pictureExtension(mode);
 
 	// Pixels are packed from the top bits of each byte down, 4 or 2 to a byte
-	Common::Array<byte> data;
-	if (!Data::loadLzwFile(name.c_str(), data) || data.size() < (uint)(cga ? pixelCount / 4 : pixelCount / 2))
+	if (!Data::loadLzwFile(name.c_str(), _packed) || _packed.size() < (uint)(cga ? pixelCount / 4 : pixelCount / 2))
 		return false;
 
-	for (int i = 0; i < pixelCount; ++i) {
-		_pixels[i] = cga ? (data[i >> 2] >> (6 - (i & 3) * 2)) & 3 :
-			(i & 1) ? (data[i >> 1] & 0x0F) : (data[i >> 1] >> 4);
-	}
-
+	_cga = cga;
+	_animation.reset();
+	unpack();
 	return true;
+}
+
+void Tileset::unpack() {
+	const int pixelCount = TILE_COUNT * TILE_SIZE * TILE_SIZE;
+
+	for (int i = 0; i < pixelCount; ++i) {
+		_pixels[i] = _cga ? (_packed[i >> 2] >> (6 - (i & 3) * 2)) & 3 :
+			(i & 1) ? (_packed[i >> 1] & 0x0F) : (_packed[i >> 1] >> 4);
+	}
+}
+
+void Tileset::animate() {
+	if (_packed.empty())
+		return;
+
+	_animation.step(&_packed[0], _packed.size(), _cga);
+	unpack();
 }
 
 void Tileset::drawTile(Graphics::ManagedSurface &dst, int x, int y, int tile) const {

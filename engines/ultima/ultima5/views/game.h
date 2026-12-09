@@ -51,6 +51,7 @@ private:
 	int _clockStrikes = 0;
 	int _clockHour = -1;
 	int _bardNote = 0;
+	int _slowCalls = 0;
 
 	// How many of the steps of the view of the map being shaken there are left
 	int _shakeSteps = 0;
