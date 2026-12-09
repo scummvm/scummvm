@@ -253,8 +253,17 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 		_gameFlags0 &= ~0x80;
 	_isInventoryOpen = false;
 
-	// TODO: when bit 0x20 of _gameFlags6 is set, sub_19C61(0). Otherwise, when bit 0x2000 of _gameFlags0 is set,
-	// sub_22011(0) in room 16 or the bit is cleared elsewhere. Otherwise, when bit 0x1000 of _gameFlags0 is set, sub_21C80(0)
+	// Thad puts down what he holds, or stands up, before walking
+	if (_gameFlags6 & 0x20) {
+		r0_liftPlant(false);
+	} else if (_gameFlags0 & 0x2000) {
+		if (_roomNumber == 16)
+			r16_sitInBooth(false);
+		else
+			_gameFlags0 &= ~0x2000;
+	} else if (_gameFlags0 & 0x1000) {
+		r16_moveCushion(false);
+	}
 
 	_gameFlags1 &= ~0x100;
 
