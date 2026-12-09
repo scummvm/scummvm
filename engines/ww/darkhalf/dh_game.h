@@ -372,11 +372,12 @@ private:
 	void r3_sitOnChair();
 	void r3_lightCigaretteButt();
 	void r3_writeInTrance(int messageNumber);
-	void guess_tranceCutscene();
-	void guess_displayTrancePaper1(int arg);
-	void guess_displayTrancePaper2(int arg);
-	void guess_displayTrancePaper3(int arg);
-	void guess_afterFirstTrance();
+	void tranceCutscene();
+	void displayTrancePaper(const char *filename, bool justWritten);
+	void displayTrancePaper1(bool justWritten);
+	void displayTrancePaper2(bool justWritten);
+	void displayTrancePaper3(bool justWritten);
+	void cutsceneMeanwhileFred();
 	void r21_handleVerb();
 	void r21_pickUpNote();
 	void r21_pickUpCrowbar();

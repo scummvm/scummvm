@@ -303,11 +303,11 @@ bool GameDarkHalf::handleLookCloseup() {
 	case -(kItemPaperWithMessage + 2):
 		CursorMan.showMouse(false);
 		if (_gameFlags5 & 0x10)
-			guess_displayTrancePaper3(0);
+			displayTrancePaper3(false);
 		else if (_gameFlags5 & 8)
-			guess_displayTrancePaper2(0);
+			displayTrancePaper2(false);
 		else
-			guess_displayTrancePaper1(0);
+			displayTrancePaper1(false);
 		CursorMan.showMouse(true);
 		return true;
 	default:
@@ -1262,12 +1262,12 @@ void GameDarkHalf::r16_writeInTrance() {
 
 	_inventoryItems[kItemBlankPieceOfPaper].locationId = -2;
 	_inventoryItems[kItemPaperWithMessage].locationId = -1;
-	guess_tranceCutscene();
-	guess_displayTrancePaper1(1);
+	tranceCutscene();
+	displayTrancePaper1(true);
 	_vm->waitMillis(2000);
 	_gameFlags0 &= ~0x2000;
 	_gameFlags4 |= 0x8000;
-	guess_afterFirstTrance();
+	cutsceneMeanwhileFred();
 	refreshBackground(_roomNumber, _thadX, _thadY, 0, true);
 	CursorMan.showMouse(true);
 }
@@ -2881,43 +2881,133 @@ void GameDarkHalf::r3_writeInTrance(int messageNumber) {
 
 	_inventoryItems[kItemBlankPieceOfPaper].locationId = -2;
 	_inventoryItems[kItemPaperWithMessage].locationId = -1;
-	guess_tranceCutscene();
+	tranceCutscene();
 	if (messageNumber == 2) {
 		_gameFlags1 &= ~0x2000;
 		_gameFlags5 |= 8;
-		guess_displayTrancePaper2(1);
+		displayTrancePaper2(true);
 	} else {
 		_gameFlags3 &= ~0x100;
 		_gameFlags5 |= 0x10;
-		guess_displayTrancePaper3(1);
+		displayTrancePaper3(true);
 	}
 	CursorMan.showMouse(true);
 	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 }
 
-// TODO
-void GameDarkHalf::guess_tranceCutscene() {
-	warning("guess_tranceCutscene: not implemented yet");
+// Thad falls into a trance and writes (kfa00.gxl): his head and his arm move over trancbkg.pcx
+void GameDarkHalf::tranceCutscene() {
+	GxlArchive *kfa00Gxl = new GxlArchive("kfa00");
+	clearWholeTextArea();
+	WWSurface *backgroundSurface = kfa00Gxl->loadSurface("trancbkg.pcx");
+	WWSurface *head1Surface = kfa00Gxl->loadSurface("head1.pcx");
+	WWSurface *head6Surface = kfa00Gxl->loadSurface("head6.pcx");
+	WWSurface *head7Surface = kfa00Gxl->loadSurface("head7.pcx");
+	WWSurface *armSurface = kfa00Gxl->loadSurface("arm.pcx");
+
+	_vm->drawSpiralEffect(backgroundSurface, 0, 0, 5, 5);
+
+	for (int i = 0; i < 2; ++i) {
+		_vm->_screen->drawSurface(backgroundSurface, 0, 0);
+		_vm->waitMillis(300);
+		_vm->_screen->drawSurface(armSurface, 85, 48);
+		_vm->waitMillis(300);
+		_vm->_screen->drawSurface(backgroundSurface, 0, 0);
+		_vm->waitMillis(300);
+		// Possible original bug: head1.pcx is displayed with a height of 158 lines (up to y 157), while the picture is 58 lines high
+		_vm->_screen->drawSurface(head1Surface, 129, 0);
+		_vm->waitMillis(300);
+	}
+
+	for (int i = 2; i <= 6; ++i) {
+		_vm->drawImageToScreen(kfa00Gxl, Common::String::format("head%d.pcx", i).c_str(), 129, 0);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(80);	// CHECKME: delay
+	}
+	_vm->drawImageToScreen(kfa00Gxl, "head7.pcx", 148, 0);
+	_vm->_screen->drawSurface(armSurface, 85, 48);
+	_vm->waitMillis(300);
+	_vm->_screen->drawSurface(backgroundSurface, 0, 0);
+	_vm->waitMillis(300);
+
+	for (int i = 0; i < 6; ++i) {
+		_vm->drawImageToScreen(kfa00Gxl, "head7.pcx", 148, 0);
+		_vm->_screen->drawSurface(head6Surface, 129, 0);
+		_vm->waitMillis(300);
+		_vm->_screen->drawSurface(head7Surface, 148, 0);
+		_vm->waitMillis(50);
+	}
+
+	delete backgroundSurface;
+	delete armSurface;
+	delete head1Surface;
+	delete head6Surface;
+	delete head7Surface;
+	delete kfa00Gxl;
 }
 
-// TODO: paper1.pcx, scrat.snd
-void GameDarkHalf::guess_displayTrancePaper1(int arg) {
-	warning("guess_displayTrancePaper1(%d): not implemented yet", arg);
+// Not a function of the original: the three trance papers are displayed the same way.
+// The paper rises from the bottom of the room area (y 161 to 19). When it has just been written, the pen scratches
+// and the screen is cleared after it. Otherwise (look at the paper), the room is displayed again.
+void GameDarkHalf::displayTrancePaper(const char *filename, bool justWritten) {
+	GxlArchive *kfa00Gxl = new GxlArchive("kfa00");
+	WWSurface *paperSurface = kfa00Gxl->loadSurface(filename);
+	if (justWritten)
+		_vm->playSound("scrat.snd", true, 9000);
+
+	for (int y = 161; y > 18; --y) {
+		const Graphics::Surface part = paperSurface->getSubArea(Common::Rect(0, 0, 224, 162 - y));
+		_vm->_screen->drawSurface(&part, 46, y);
+		_vm->waitMillis(50);
+	}
+
+	delete paperSurface;
+	delete kfa00Gxl;
+	_vm->waitMillis(4000);
+
+	if (justWritten) {
+		_vm->paletteFadeOut(0, 256, 2);
+		_vm->_screen->clear(0);
+		_vm->paletteFadeIn(0, 256, 2);
+	} else {
+		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		displayKeybdn();
+	}
 }
 
-// TODO: paper2.pcx, scrat.snd
-void GameDarkHalf::guess_displayTrancePaper2(int arg) {
-	warning("guess_displayTrancePaper2(%d): not implemented yet", arg);
+void GameDarkHalf::displayTrancePaper1(bool justWritten) {
+	displayTrancePaper("paper1.pcx", justWritten);
 }
 
-// TODO: paper3.pcx, scrat.snd
-void GameDarkHalf::guess_displayTrancePaper3(int arg) {
-	warning("guess_displayTrancePaper3(%d): not implemented yet", arg);
+void GameDarkHalf::displayTrancePaper2(bool justWritten) {
+	displayTrancePaper("paper2.pcx", justWritten);
 }
 
-// TODO
-void GameDarkHalf::guess_afterFirstTrance() {
-	warning("guess_afterFirstTrance: not implemented yet");
+void GameDarkHalf::displayTrancePaper3(bool justWritten) {
+	displayTrancePaper("paper3.pcx", justWritten);
+}
+
+// "Meanwhile" after the first trance (kfa02.gxl): the Toronado is parked outside Fred's building (misc.txt 90)
+void GameDarkHalf::cutsceneMeanwhileFred() {
+	CursorMan.showMouse(false);
+	GxlArchive *kfa02Gxl = new GxlArchive("kfa02");
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("meanwhil.xmi");
+	_vm->drawImageToScreen(kfa02Gxl, "fredbkg.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	beginDialog("misc.txt");
+	displayDialog(90, false, 0, false, nullptr, 0);
+	_vm->waitMillis(8000);
+	endDialog();
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	delete kfa02Gxl;
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+	CursorMan.showMouse(true);
 }
 
 void GameDarkHalf::r21_handleVerb() {
