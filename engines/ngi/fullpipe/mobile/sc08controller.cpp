@@ -367,13 +367,11 @@ void Sc08Controller::onMouseDownSitting(float x, float y) {
 void Sc08Controller::doStep1() {
 	g_ngi->arcadeInterface().setCounter(4);
 	_scene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= ~4;
-	hero()->setStatic(ST_MAN8_HANDSUP);
+	hero()->setStatic(ST_MAN8_HANDSUP, false);
 	hero()->setOldAniPos(376, 280, 10);
 
 	MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
-	Command *command = new Command(hero()->_id, kCmdStartMovement, MV_MAN8_BADLUCK, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = hero()->_copyId;
-	command->_excFlags |= 2;
+	Command *command = movementCommand(hero()->_id, MV_MAN8_BADLUCK, hero()->_copyId);
 	queue->addCommandToEnd(command);
 	queue->setIntState(2);
 	if (!queue->run(nullptr)) // CScene::RunQueue(queue, 4, 0)
