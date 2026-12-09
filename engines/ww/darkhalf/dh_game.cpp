@@ -267,14 +267,14 @@ void GameDarkHalf::roomEvents(int previousRoomNumber) {
 	switch (_roomNumber) {
 	case 0:
 		if (_gameFlags0 & 8) {
-			guess_r0_copsComeIn(1);
+			r0_copsComeIn(1);
 			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 		} else if (_gameFlags1 & 0x400) {
-			guess_r0_copsComeIn(2);
+			r0_copsComeIn(2);
 			refreshBackground(_roomNumber, _thadX, _thadY, 5, true);
 			guess_r0_lizScene();
 		} else if (_gameFlags3 & 1) {
-			guess_r0_copsComeIn(3);
+			r0_copsComeIn(3);
 			guess_cutsceneMeanwhileRick();
 			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 		}
@@ -365,11 +365,6 @@ void GameDarkHalf::r11_beeperRings() {
 	CursorMan.showMouse(true);
 	endDialog();
 	displayKeybdn();
-}
-
-// TODO: cwalk%d.pcx (kra00)
-void GameDarkHalf::guess_r0_copsComeIn(int arg) {
-	warning("guess_r0_copsComeIn(%d): not implemented yet", arg);
 }
 
 // TODO: lwalk%d.pcx, lstand0/1.pcx (kra00)
