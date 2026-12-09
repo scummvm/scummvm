@@ -92,6 +92,7 @@ struct XmlCheck {
 	static void checkGuiDestructors(Scene &scene);
 	static void checkDialog(Scene &scene);
 	static void checkProjectFile(const Common::String &path);
+	static void checkSetupRoaming();
 	static void checkSplashScreen();
 	static void checkSc04Settings();
 	static void checkScene04Settings();
@@ -2457,6 +2458,160 @@ void checkRoamingList() {
 	check(!scene->findRoamingObject(scene->findAniObjectById(vent, 1)->getKey()), "CScene::AddRoamingObject: nothing for an object that the scene owns");
 }
 
+// D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors
+void XmlCheck::checkSetupRoaming() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Scene *scene = g_ngi->findScene(SC_6);
+	Scene *scene8 = g_ngi->findScene(SC_8);
+	Scene *scene26 = g_ngi->findScene(SC_26);
+	if (!scene || !scene8 || !scene26) {
+		check(false, "CScene::SetupRoamingObjects: the scenes 6, 8 and 26 exist");
+		return;
+	}
+	const int idHandle = static_cast<int16>(ids.find("ANI_HANDLE_R"));
+	AniObject *handle = static_cast<AniObject *>(scene->findVisibleObject(idHandle, 0));
+	if (!handle) {
+		check(false, "CScene::SetupRoamingObjects: scene 6 has ANI_HANDLE_R");
+		return;
+	}
+	const int upId = static_cast<int16>(ids.find("ST_HDLR_UP"));
+	int otherId = 0;
+	for (const Statics *item : handle->_staticsList) {
+		if (item->_staticsId != upId)
+			otherId = item->_staticsId;
+	}
+
+	// ANI_HANDLE_R of scene 6: x 1433 y 417 z 30 static ST_HDLR_UP flags 3, SetPos then SetStatic
+	handle->setStatic(otherId);
+	handle->setTopLeftF(10.5f, 20.5f);
+	handle->_z = 1.0f;
+	handle->_objectFlags = 0;
+	handle->_flags &= ~4;
+	scene->setupRoamingObjects();
+	check(handle->_z == 30.0f && handle->_objectFlags == 3 && (handle->_flags & 4) && handle->_statics && handle->_statics->_staticsId == upId
+		&& handle->pivotXF() == 1433.0f && handle->pivotYF() == 417.0f, "CScene::SetupRoamingObjects: flags, z, the pivot of x y and the static of the node");
+
+	// the same node again: the object stays where it is
+	const float tlx = handle->topLeftXF();
+	const float tly = handle->topLeftYF();
+	scene->setupRoamingObjects();
+	check(handle->topLeftXF() == tlx && handle->topLeftYF() == tly && handle->_statics->_staticsId == upId, "CScene::SetupRoamingObjects: a second call leaves the object where it is");
+
+	// ANI_EGGIE has no attribute: SetPos of the current values keeps a fraction
+	const int idEggie = static_cast<int16>(ids.find("ANI_EGGIE"));
+	AniObject *eggie = static_cast<AniObject *>(scene->findVisibleObject(idEggie, 0));
+	if (eggie) {
+		eggie->setTopLeftF(3.5f, 4.25f);
+		const float eggieZ = eggie->_z;
+		const int eggieFlags = eggie->_objectFlags;
+		scene->setupRoamingObjects();
+		check(eggie->topLeftXF() == 3.5f && eggie->topLeftYF() == 4.25f && eggie->_z == eggieZ && eggie->_objectFlags == eggieFlags,
+			"CScene::SetupRoamingObjects: a node without attributes changes nothing (no cut to int)");
+	}
+
+	// the stored parameter (map +364): flags, SetCenter, z, SetStatic(static, 0)
+	RoamingObjectParam param;
+	param._flags = 3;
+	param._z = 77.0f;
+	param._staticId = upId;
+	param._mirror = true;
+	param._center = Vector2{400.5f, 300.25f};
+	scene->_roamingParams.setVal(handle->getKey(), param);
+	scene->setupRoamingObjects();
+	const Vector2 center = handle->getCenterF();
+	check(handle->_z == 77.0f && handle->_objectFlags == 3 && ABS(center.x - 400.5f) < 0.01f && ABS(center.y - 300.25f) < 0.01f && handle->_statics->_staticsId == upId,
+		"CScene::SetupRoamingObjects: the parameter wins over the node: flags, centre, z, static");
+	handle->_flags |= 8;
+	scene->setupRoamingObjects();
+	check(!(handle->_flags & 8), "CScene::SetupRoamingObjects: SetStatic(static, 0): the mirror of the parameter is not applied");
+	scene->clearRoamingParams();
+	scene->setupRoamingObjects();
+	check(handle->_z == 30.0f && handle->pivotXF() == 1433.0f, "CScene::SetupRoamingObjects: without the parameter the node applies again");
+
+	// mirror="0" with a static: SetStatic takes the mirror of the node
+	const int idVent = static_cast<int16>(ids.find("ANI_VENT"));
+	AniObject *vent = static_cast<AniObject *>(scene26->findVisibleObject(idVent, 1));
+	if (vent) {
+		vent->_flags |= 8;
+		scene26->setupRoamingObjects();
+		check(!(vent->_flags & 8) && vent->_z == 50.0f && vent->pivotXF() == 290.0f && vent->pivotYF() == 365.0f, "CScene::SetupRoamingObjects: mirror=0 with static clears the mirror, x y z of the copy 1 of ANI_VENT");
+	}
+
+	// ADDPIC with x y z: the picture of the scene 8 (y 511)
+	const int idArcade = static_cast<int16>(ids.find("PIC_SC8_ARCADENOW"));
+	GameObject *arcade = scene8->findVisibleObject(idArcade, 0);
+	if (arcade) {
+		arcade->setTopLeftF(5.0f, 6.0f);
+		arcade->_z = 9.0f;
+		scene8->setupRoamingObjects();
+		check(arcade->_z == 0.0f && arcade->_x == 714.0f && arcade->_y == 511.0f, "CScene::SetupRoamingObjects: x y z of an ADDPIC");
+	}
+
+	// roaming pictures load in LoadRoamings (12107C), not in LoadPictures (120ED4)
+	PictureObject *arrow = static_cast<PictureObject *>(arcade);
+	Scene *current = g_ngi->getCurrentScene();
+	const bool wait = scene8->_waitscreen;
+	scene8->_waitscreen = false;
+	if (arrow && arrow->_objtype == kObjTypePictureObject && arrow->_picture) {
+		const int count = arrow->_picture->_loadCount;
+		scene8->loadPictures();
+		check(arrow->_picture->_loadCount == count, "CScene::LoadPictures: the roaming pictures are not loaded here");
+		scene8->unloadPictures();
+		scene8->loadRoamings(false);
+		check(arrow->_picture->_loadCount == count + 1, "CScene::LoadRoamings: the roaming picture is loaded");
+		scene8->unloadRoamings(false);
+		check(arrow->_picture->_loadCount == count, "CScene::UnloadRoamings: the roaming picture is unloaded");
+		// an owner below the top of the stack keeps its objects out of the "not all" load
+		Scene *common = g_ngi->findScene(SC_COMMON);
+		const uint depth = g_ngi->_sceneStack.size();
+		g_ngi->_sceneStack.push_back(common);
+		g_ngi->_sceneStack.push_back(scene8);
+		scene8->loadRoamings(false);
+		check(arrow->_picture->_loadCount == count, "CScene::LoadRoamings: a picture whose scene is in the stack below the top is not loaded (all 0)");
+		scene8->loadRoamings(true);
+		check(arrow->_picture->_loadCount == count + 1, "CScene::LoadRoamings: all loads it");
+		scene8->unloadRoamings(false);
+		check(arrow->_picture->_loadCount == count + 1, "CScene::UnloadRoamings: a picture whose scene is in the stack is not unloaded (all 0)");
+		scene8->unloadRoamings(true);
+		g_ngi->_sceneStack.resize(depth);
+		check(arrow->_picture->_loadCount == count, "CScene::UnloadRoamings: all unloads it");
+
+		// CScene::AddRoamingObject calls CPreloadManager::LoadRoamings of the current scene
+		PictureObject *spare = new PictureObject(arrow);
+		if (current && g_ngi->_preloadManager) {
+			current->addRoamingObject(spare, true);
+			check(spare->_picture && spare->_picture->_loadCount >= 1, "CScene::AddRoamingObject: CPreloadManager::LoadRoamings loads the roaming objects of the current scene, the new one too");
+			current->removeRoamingObject(spare->getKey());
+			current->repopulateRenderables();
+		}
+		delete spare;
+	}
+	scene8->_waitscreen = wait;
+
+	// D164: the copy constructors leave the source alone, copy the flags and the movements
+	AniObject *source = scene26->findAniObjectById(idVent, 0);
+	if (source && !source->_movements.empty()) {
+		Movement *movement = source->_movements[0];
+		const int frame = movement->_curFrame;
+		const Phase *phase = movement->_curPhase;
+		const Common::Point offset = movement->getCurrDynamicPhaseXY();
+		Common::Array<int> countdowns;
+		for (Phase *item : movement->_phases)
+			countdowns.push_back(item->_countdown);
+		const int16 sourceFlags = source->_flags;
+		source->_flags |= 4 | 8;
+		AniObject *copy = new AniObject(source);
+		bool same = movement->_curFrame == frame && movement->_curPhase == phase && movement->getCurrDynamicPhaseXY() == offset;
+		for (uint i = 0; i < movement->_phases.size(); i++)
+			same &= movement->_phases[i]->_countdown == countdowns[i];
+		check(same, "CMovement::CMovement (F271C): the copy does not move the source movement (no SetCurFrame)");
+		check((copy->_flags & 12) == 12 && copy->_movements.size() == source->_movements.size() && copy->_movements[0]->_phases.size() == movement->_phases.size(),
+			"CGameObject::CGameObject (F2604), CVisibleObject (127A28): the flags and the mirror of the source, every movement and phase is copied");
+		delete copy;
+		source->_flags = sourceFlags;
+	}
+}
+
 void checkCleanXml() {
 	Scene *scene = g_ngi->findScene(SC_4);
 	check(scene && scene->_xmlDocument && scene->_xmlDocument->child("SCENE").name() == "SCENE" && g_ngi->_inventory->_xmlDocument, "CScene +76: the scene keeps its document");
@@ -3317,6 +3472,7 @@ void runXmlCheck(const Common::String &what) {
 	checkOnShow();
 	checkCleanXml();
 	checkRoamingList();
+	XmlCheck::checkSetupRoaming();
 	checkBehaviorSounds();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
