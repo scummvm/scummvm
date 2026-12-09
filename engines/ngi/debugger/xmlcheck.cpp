@@ -4343,6 +4343,51 @@ void XmlCheck::checkQueueCommands() {
 		}
 	}
 
+	// FADE: the params of the fader, the queue waits until the fader leaves the state
+	{
+		Fader &fader = g_ngi->_fader;
+		const int savedState = fader.getState();
+		const float savedAlpha = fader.getAlpha();
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"FADE\" state=\"1\" alpha=\"0.5\" delayin=\"10\" delayout=\"20\" delaywait=\"30\" wait=\"1\"/>"));
+		queue.run(1);
+		check(queue._state == 2 && fader.getState() == 1 && fader.getAlpha() == 0.5f && fader.getDelayIn() == 10 && fader.getDelayOut() == 20 && fader.getDelayWait() == 30,
+			"CMessageQueue::ExecuteCmdFade (10CC48): state, alpha and the three delays; a waiting fade keeps the queue");
+		queue.update(0);
+		check(queue._state == 2, "CMessageQueue::UpdateCmdFade (10FBAC): the fader is still in the state");
+		fader.setState(0);
+		queue.update(0);
+		check(queue._state == 0, "UpdateCmdFade: the fader left the state, the queue goes on");
+		fader.setState(savedState);
+		fader.setAlpha(savedAlpha);
+	}
+
+	// MOVIE with a missing file: the queue waits for the player; finalMovie sets CGame +28
+	{
+		const bool savedSetting = g_ngi->_sceneSetting;
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"MOVIE\" fname=\"nofile.avi\" dontStretch=\"1\" finalMovie=\"1\" wait=\"1\"/>"));
+		queue.run(1);
+		const bool waiting = queue._state == 2;
+		check(waiting && g_ngi->_sceneSetting, "CMessageQueue::ExecuteCmdMovie (10DE64): PlayMovie, the final movie sets CGame +28; a waiting movie keeps the queue");
+		queue.update(0);
+		check(queue._state == 2, "CMessageQueue::UpdateCmdMovie (10F9FC): the movie plays until the player updated");
+		g_ngi->moviePlayer().update(); // CGame::Update: InitPlaying fails for the missing file
+		queue.update(0);
+		check(queue._state == 0, "UpdateCmdMovie: the movie is over, the queue goes on");
+		g_ngi->_sceneSetting = savedSetting;
+	}
+
+	// TALK: a part that is not said; the scene of the stack as the original reads it
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"TALK\" dialogpart=\"ANI_MAN\" wait=\"1\"/>"));
+		queue.run(1);
+		check(queue._state == 2 && queue.getCommandNumByType(kCmdTalk) == 0, "CMessageQueue::ExecuteCmdTalk (10D678): the command waits");
+		queue.update(0);
+		check(queue._state == 0, "CMessageQueue::UpdateCmdTalk (10F918): the part is not said, the queue goes on");
+	}
+
 	// back: the controller that the scene had
 	recorder = static_cast<RecordController *>(scene->_controller.release());
 	scene->setController(saved);
