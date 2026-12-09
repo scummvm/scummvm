@@ -216,7 +216,6 @@ void GameDarkHalf::gameOverArrested(int reason) {
 	_vm->waitMillis(8000);
 	_vm->drawImageToScreen(kea00Gxl, "gameover.pcx", 57, 83, true);
 	delete kea00Gxl;
-	// FXSETGRAIN(1, 1, 1): no visible effect here
 	endDialog();
 	_vm->waitMillis(6000);
 

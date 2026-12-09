@@ -2599,32 +2599,98 @@ void GameDarkHalf::r1_turnOffLamp() {
 void GameDarkHalf::playChapterEndCutscene() {
 	switch (_chapter) {
 	case 1:
-		guess_chapter1EndCutscene();
+		chapter1EndCutscene();
 		break;
 	case 2:
-		guess_chapter2EndCutscene();
+		chapter2EndCutscene();
 		break;
 	case 3:
-		guess_chapter3EndCutscene();
+		chapter3EndCutscene();
 		break;
 	default:
 		break;
 	}
 }
 
-// TODO
-void GameDarkHalf::guess_chapter1EndCutscene() {
-	warning("guess_chapter1EndCutscene: not implemented yet");
+// End of chapter (kfa04.gxl): Thad's nightmare. The black and white photo of the surgery, then the birds appear over it
+// at random. From chapter 2, the wedding photo is covered with blood. In chapter 3, Liz appears.
+// Not a function of the original: the beginning, common to the three chapters
+void GameDarkHalf::beginChapterEndNightmare(GxlArchive *kfa04Gxl) {
+	WWSurface *birdsSurface = kfa04Gxl->loadSurface("grybirds.pcx");
+	_vm->_screen->clear(0);
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->stopMusic();
+	_vm->changeMusic("o_r_.xmi");
+	_vm->drawImageToScreen(kfa04Gxl, "surgbw.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(3000);
+	_vm->drawRandomEffect(birdsSurface, 0, 15, 2, 2);
+	_vm->waitMillis(3000);
+	delete birdsSurface;
 }
 
-// TODO
-void GameDarkHalf::guess_chapter2EndCutscene() {
-	warning("guess_chapter2EndCutscene: not implemented yet");
+// Not a function of the original: the wedding photo covered with blood (chapters 2 and 3)
+void GameDarkHalf::chapterEndBloodyWedding(GxlArchive *kfa04Gxl) {
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->drawImageToScreen(kfa04Gxl, "wedbw.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(2000);
+	for (int i = 1; i <= 13; ++i) {
+		_vm->drawImageToScreen(kfa04Gxl, Common::String::format("blood%d.pcx", i).c_str(), 75, 15);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(80);	// CHECKME: delay
+	}
 }
 
-// TODO
-void GameDarkHalf::guess_chapter3EndCutscene() {
-	warning("guess_chapter3EndCutscene: not implemented yet");
+void GameDarkHalf::chapter1EndCutscene() {
+	GxlArchive *kfa04Gxl = new GxlArchive("kfa04");
+	beginChapterEndNightmare(kfa04Gxl);
+	_vm->paletteFadeOut(0, 256, 4);
+	thadWakesUp();
+	delete kfa04Gxl;
+}
+
+void GameDarkHalf::chapter2EndCutscene() {
+	GxlArchive *kfa04Gxl = new GxlArchive("kfa04");
+	beginChapterEndNightmare(kfa04Gxl);
+	chapterEndBloodyWedding(kfa04Gxl);
+	_vm->paletteFadeOut(0, 256, 4);
+	thadWakesUp();
+	delete kfa04Gxl;
+}
+
+void GameDarkHalf::chapter3EndCutscene() {
+	GxlArchive *kfa04Gxl = new GxlArchive("kfa04");
+	beginChapterEndNightmare(kfa04Gxl);
+	chapterEndBloodyWedding(kfa04Gxl);
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->drawImageToScreen(kfa04Gxl, "lizbw.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(2000);
+	_vm->paletteFadeOut(0, 256, 4);
+	thadWakesUp();
+	delete kfa04Gxl;
+}
+
+// Thad wakes up after the nightmare: wakebkg.pcx, then wake1.pcx to wake3.pcx
+void GameDarkHalf::thadWakesUp() {
+	GxlArchive *kfa04Gxl = new GxlArchive("kfa04");
+	_vm->drawImageToScreen(kfa04Gxl, "wakebkg.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 32);
+	_vm->waitMillis(2000);
+	// Possible improvement compared to the original: the original has no delay between these frames
+	_vm->drawImageToScreen(kfa04Gxl, "wake1.pcx", 149, 44);
+	_vm->waitMillis(80);	// CHECKME: delay
+	_vm->drawImageToScreen(kfa04Gxl, "wake2.pcx", 150, 44);
+	_vm->waitMillis(80);	// CHECKME: delay
+	_vm->drawImageToScreen(kfa04Gxl, "wake3.pcx", 148, 58);
+	_vm->waitMillis(2000);
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+	delete kfa04Gxl;
 }
 
 void GameDarkHalf::r3_handleVerb() {
@@ -3989,7 +4055,6 @@ void GameDarkHalf::beginPhoneCall(const char *music, const char *leftPicture, co
 	WWSurface *cordSurface = kfa01Gxl->loadSurface("cord.pcx");
 	delete kfa01Gxl;
 
-	// FXSETGRAIN(2, 2, 1), then FXSETEFFECT(8) or FXSETEFFECT(5) before each fxVirtualDisplay
 	_vm->drawSpiralEffect(cordSurface, 155, 0, 2, 2);
 	_vm->waitMillis(500);
 	if (leftFirst) {
