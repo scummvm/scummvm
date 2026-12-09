@@ -219,16 +219,23 @@ void LoadDump::dumpAni(AniObject *ani) {
 		dumpMovement(movement);
 }
 
+// the id of a queue key (copy << 16 | queue) as name or name#copy
+static Common::String queueKeyName(int key) {
+	const uint copy = static_cast<uint>(key) >> 16;
+	Common::String name = LoadDump::idName(key & 0xFFFF);
+	return copy ? Common::String::format("%s#%u", name.c_str(), copy) : name;
+}
+
 void LoadDump::dumpBehavior(const BehaviorController *controller) {
 	line(Common::String::format("BEHAVIOR anis %u sounds %u music %u", controller->_behaviors.size(), controller->_sounds.size(), controller->_music.size()));
 	for (const BehaviorAni &ani : controller->_behaviors) {
-		line(Common::String::format("\tBHVR_ANI ani %s object %s sourceScene %d statics %s flags %d counterMax %d anims %u", ani._ani ? idName(ani._ani->_id).c_str() : "-",
-			idName(ani._objectId).c_str(), ani._sourceSceneId, idName(ani._staticsId).c_str(), ani._flags, ani._counterMax, ani._behaviorAnims.size()));
-		for (const BehaviorAnim &anim : ani._behaviorAnims) {
-			line(Common::String::format("\t\tANIM statics %s flags %d moves %u", idName(anim._staticsId).c_str(), anim._flags, anim._behaviorMoves.size()));
-			for (const BehaviorMove &move : anim._behaviorMoves) {
-				line(Common::String::format("\t\t\tMOVE movement %s queue %s hasQueue %d delay %d percent %u flags %d mirror %d", idName(move._movementId).c_str(), idName(move._queueId).c_str(),
-					move._messageQueue != nullptr, move._delay, move._percent, move._flags, move._mirror));
+		line(Common::String::format("\tBHVR_ANI flags %d items %u", ani._flags, ani._items.size()));
+		for (uint i = 0; i < ani._items.size(); i++) {
+			const BehaviorAniItem &item = ani._items[i];
+			line(Common::String::format("\t\tITEM %u ani %s copy %d active %d moves %u", i, idName(item._ani->_id).c_str(), item._ani->_copyId, item._active, item._moves.size()));
+			for (const BehaviorMove &move : item._moves) {
+				line(Common::String::format("\t\t\tMOVE static %s movement %s queue %s delay %d percent %u enabled %d mirror %d timer %u", idName(move._staticId).c_str(), idName(move._movementId).c_str(),
+					queueKeyName(move._queueId).c_str(), move._delay, move._percent, move.isEnabled(), move._mirror, move._timer));
 			}
 		}
 	}
@@ -505,17 +512,21 @@ void LoadDump::dumpRoamingState(const Scene &scene) {
 			entry._ani ? (entry._ani->_oldAni ? "OLDANI" : "ANI") : "PIC", entry._ani ? entry._ani->_sceneId : -1));
 	}
 
-	// the behavior items: one per animation (the original has one per copy, 13f-4)
+	// the behavior items: one per animation and copy
+	uint total = 0;
+	if (scene._behaviorController) {
+		for (const BehaviorAni &beh : scene._behaviorController->_behaviors)
+			total += beh._items.size();
+	}
+	line(Common::String::format("BHVR_ITEMS count %u", total));
 	if (scene._behaviorController) {
 		const BehaviorController &controller = *scene._behaviorController;
-		line(Common::String::format("BHVR_ITEMS count %u", controller._behaviors.size()));
 		for (uint i = 0; i < controller._behaviors.size(); i++) {
-			const BehaviorAni &item = controller._behaviors[i];
-			line(Common::String::format("\tBHVR_ITEM %u ani %s copy %d scene %d object %s source %d", i, item._ani ? idName(item._ani->_id).c_str() : "-", item._ani ? item._ani->_copyId : -1,
-				item._ani ? item._ani->_sceneId : -1, idName(item._objectId).c_str(), item._sourceSceneId));
+			for (uint j = 0; j < controller._behaviors[i]._items.size(); j++) {
+				const BehaviorAniItem &item = controller._behaviors[i]._items[j];
+				line(Common::String::format("\tBHVR_ITEM %u.%u ani %s copy %d scene %d active %d", i, j, idName(item._ani->_id).c_str(), item._ani->_copyId, item._ani->_sceneId, item._active));
+			}
 		}
-	} else {
-		line("BHVR_ITEMS count 0");
 	}
 }
 

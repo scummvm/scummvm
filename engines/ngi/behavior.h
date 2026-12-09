@@ -34,11 +34,14 @@ class XmlNode;
 
 struct BehaviorMove {
 	MessageQueue *_messageQueue = nullptr;
+	/** +0 of CBehaviorMove (F49EC): the statics the move starts from (the XML layout) */
+	int _staticId = 0;
 	int _delay = 0;
 	uint32 _percent = 0;
 	int _flags = 0;
 	int16 _movementId = 0;
-	int16 _queueId = 0;
+	/** +8: the queue; the move of a copy has the key of its queue, copy << 16 | queue (F48D4) */
+	int _queueId = 0;
 	bool _mirror = false;
 	/** +12 of CBehaviorQueue: time since the move was last tried or started */
 	uint32 _timer = 0;
@@ -49,6 +52,14 @@ struct BehaviorMove {
 	void setEnabled(bool enabled) { if (enabled) _flags &= ~1; else _flags |= 1; }
 	BehaviorMove() = default;
 	BehaviorMove(GameVar *subvar, Scene *sc, int *delay);
+};
+
+/** BehaviorAniItem (F4734): one animation of a CBehaviorAni, with its own moves */
+struct BehaviorAniItem {
+	AniObject *_ani = nullptr;
+	/** +4: the index of the move that runs, -1 for none */
+	int _active = -1;
+	Common::Array<BehaviorMove> _moves;
 };
 
 struct BehaviorAnim {
@@ -69,25 +80,42 @@ struct BehaviorAni {
 	int _subIndex;
 	int _animsCount;
 	Common::Array<BehaviorAnim> _behaviorAnims;
-	int16 _objectId = 0;
-	int16 _sourceSceneId = 0;
-	BehaviorMove *_activeMove = nullptr;
+	/** CBehaviorAni +0 (from 201509): the animation of the BHVR_ANI and its copies */
+	Common::Array<BehaviorAniItem> _items;
 
 	BehaviorAni() { clear(); }
-	/** CBehaviorAni::CBehaviorAni (F49EC): the animation is found as in AddAni (F48D4) */
+	/** CBehaviorAni::CBehaviorAni (F49EC) */
 	BehaviorAni(Scene *scene, const XmlNode &node);
 
 	void clear();
 	BehaviorMove &addMove(int16 staticsId);
+	/** CBehaviorAni::GetAniId (F322C): the key of the first animation, 0 without one */
+	uint getAniId() const;
+	/** CBehaviorAni::AddAni (F48D4): an item for the animation of the key */
+	void addAni(Scene *scene, uint key);
+	/** CBehaviorAni::RemoveAni (F440C) */
+	void removeAni(uint key);
+	/** CBehaviorAni::UpdateAll (F3378): the moves of the copies follow the first item */
+	void updateAll(Scene *scene);
+	/** CBehaviorAni::SetXmlData (F3B44): the moves of the first item by the index of the child */
+	void setXmlData(const XmlNode &node);
+	/** CBehaviorAni::GetQueue (F32B4) */
+	BehaviorMove *getQueue(uint queueId);
+	/** CBehaviorAni::EnableMove (F324C) */
+	void enableMove(uint id, bool enable);
+	/** CBehaviorAni::EnableAllQueues (F3314) */
+	void enableAllQueues(bool enable);
 	bool update(uint32 elapsed, Scene *scene, bool behavered);
-	/** CBehaviorAni::CanMove (F2FC4) */
-	bool canMove(Scene *scene, bool behavered) const;
-	/** CBehaviorAni::TryStartMove (F306E) */
-	bool tryStartMove(int staticsId, const BehaviorMove &move, Scene *scene);
+	/** CBehaviorAni::CanMove (F2FC4), for one item */
+	bool canMove(uint item, Scene *scene, bool behavered) const;
+	/** CBehaviorAni::TryStartMove (F306E), for one item */
+	bool tryStartMove(uint item, const BehaviorMove &move, Scene *scene);
 	/** CBehaviorAni::IsBehavered (F2F88) */
 	bool isBehavered() const;
-	/** CBehaviorAni::ResetTimer (F2DE0), also ResetTimerForItem (F2E40) */
+	/** CBehaviorAni::ResetTimer (F2DE0) */
 	void resetTimer();
+	/** CBehaviorAni::ResetTimerForItem (F2E40) */
+	void resetTimerForItem(uint item);
 	/** CBehaviorAni::Stop(scene, flag) (F2F08) */
 	void stop(Scene *scene, bool stopQueues);
 	void initAmbientBehavior(GameVar *var, Scene *sc);
@@ -134,6 +162,13 @@ class BehaviorController : public CObject {
 	void clear();
 
 	void initBehavior(Scene *scene, GameVar *var);
+	/** CBehaviorController::AddAni, RemoveAni (F4D98, F44B4) */
+	void addAni(uint key);
+	void removeAni(uint key);
+	/** CBehaviorController::SetXmlData (F3EB4) */
+	void setXmlData(const XmlNode &node);
+	/** CBehaviorController::GetBehaviorAni (F37DC): the item whose first animation has the key */
+	BehaviorAni *getBehaviorAni(uint key);
 
 	void enableAllMusic();
 	/** CBehaviorController::EnableSound (F3696): switches the sounds and the music tracks of the id */
@@ -148,19 +183,20 @@ class BehaviorController : public CObject {
 	void onHide();
 	bool update(uint32 elapsed = 1);
 	/** CBehaviorController::OnSetQueue (F3774) and OnStartQueue (F3564) */
-	void onSetQueue(int aniId);
+	void onSetQueue(uint key);
 	void onStartQueue();
 	/** CBehaviorController::OnStartTalk (F3542) */
 	void onStartTalk();
 	/** CBehaviorController::IsBehaveredAni (F34E8) */
 	bool isBehaveredAni() const;
 	/** CBehaviorController::ResetTimer (F3586) */
-	void resetTimer(int id);
+	void resetTimer(uint key);
 	void updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim &entry);
 	void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh);
 
 	bool enableAni(AniObject *obj, int aniId, int quId, int flag);
-	/** CBehaviorController::EnableAni -> CBehaviorAni::EnableMove */
+	/** CBehaviorController::EnableAni (F35F4): the moves with the movement or queue id */
+	void enableAni(uint key, uint id, bool enable);
 	void enableMoves(AniObject *ani, int queueId, bool enable);
 
 	void enableAllQueuesForAni(AniObject *ani, int flag);
@@ -168,8 +204,8 @@ class BehaviorController : public CObject {
 	void enableAllQueuesForAni(uint key, bool enable);
 
 	BehaviorMove *getAniQueue(AniObject *ani, int id1, int id2);
-	/** CBehaviorController::GetAniQueue (F362C) */
-	BehaviorMove *getAniQueue(int aniId, int queueId);
+	/** CBehaviorController::GetAniQueue (F362C): the key of the animation */
+	BehaviorMove *getAniQueue(uint key, uint queueId);
 };
 
 } // End of namespace NGI
