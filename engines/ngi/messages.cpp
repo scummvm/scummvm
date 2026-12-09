@@ -213,6 +213,56 @@ int Command::dispatch() {
 			scene->message(_messageName, _args.getValOrDefault("param"), g_ngi->_globalMessageQueueList->getMessageQueueById(_parId));
 		else
 			warning("Error during CMD_MESSAGE, scene not found.");
+// the table of CommandKind: the kind of ours for the kind of the Android CCommand
+int commandKindFromOriginal(int originalKind) {
+	static const int kinds[] = {
+		kCmdNone, kCmdShow, kCmdHide, kCmdStartMovement, kCmdTalk, kCmdMessage, kCmdSetScene, kCmdSound, kCmdMovie,
+		kCmdStartSliding, kCmdSetVesInteraction, kCmdSetActiveInteraction, kCmdUser, kCmdMoveTo, kCmdAddInvItem,
+		kCmdRemoveInvItem, kCmdFade, kCmdSetImpInteraction, kCmdRemoveAllInv, kCmdEnableBhvr, kCmdSetFlags, kCmdPopScene,
+		kCmdPause, kCmdStopMovement, kCmdQueue, kCmdSetStatic
+	};
+	if (originalKind < 1 || originalKind >= static_cast<int>(ARRAYSIZE(kinds)))
+		return kCmdNone;
+	return kinds[originalKind];
+}
+
+// CCommand::GetParamBool (10CCC8)
+bool Command::getParamBool(const char *name, bool defaultValue) const {
+	if (!_args.contains(name))
+		return defaultValue;
+	const Common::String &value = _args.getVal(name);
+	return value == "true" || value == "1" || value == "yes";
+}
+
+// CCommand::GetParamString (10CD74)
+Common::String Command::getParamString(const char *name, const Common::String &defaultValue) const {
+	return _args.contains(name) ? _args.getVal(name) : defaultValue;
+}
+
+// CCommand::GetParamVector2 (10CAE8)
+Vector2 Command::getParamVector2(const char *name, const char *xSuffix, const char *ySuffix, float defaultX, float defaultY) const {
+	Vector2 result;
+	result.x = defaultX;
+	result.y = defaultY;
+	const Common::String xName = Common::String(name) + xSuffix;
+	if (_args.contains(xName))
+		result.x = static_cast<float>(strtod(_args.getVal(xName).c_str(), nullptr));
+	const Common::String yName = Common::String(name) + ySuffix;
+	if (_args.contains(yName))
+		result.y = static_cast<float>(strtod(_args.getVal(yName).c_str(), nullptr));
+	return result;
+}
+
+// CCommand::SetParamString (10F204)
+void Command::setParamString(const char *name, const Common::String &value) {
+	_args[name] = value;
+}
+
+// CCommand::SetParamBool (10FE7C)
+void Command::setParamBool(const char *name, bool value) {
+	_args[name] = value ? "1" : "0";
+}
+
 	}
 
 	return cnt;

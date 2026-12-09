@@ -27,6 +27,7 @@
 #include "ngi/gfx.h"
 #include "ngi/sound.h"
 #include "ngi/scene.h"
+#include "ngi/vector2.h"
 
 namespace NGI {
 
@@ -37,7 +38,7 @@ enum QueueFlags {
 	kBehaviorQueue = 8
 };
 
-/** Kinds of commands (Message::_cmd), Windows numbering; the loader translates Android ones */
+/** Command kinds (Message::_cmd): the Windows numbers plus 64..77 (commandKindFromOriginal) */
 enum CommandKind {
 	kCmdNone = 0,
 	kCmdStartMovement = 1,        // Android START_MOVEMENT
@@ -75,7 +76,17 @@ enum CommandKind {
 	kCmdPause = 64,               // Android PAUSE
 	kCmdSetScene = 65,            // Android SETSC
 	kCmdSetLogic = 66,
-	kCmdMoveTo = 67               // Android MOVETO
+	kCmdMoveTo = 67,              // Android MOVETO
+	kCmdTalk = 68,                // Android TALK
+	kCmdMovie = 69,               // Android MOVIE
+	kCmdFade = 70,                // Android FADE
+	kCmdSetVesInteraction = 71,   // Android SET_VES_INTERACTION
+	kCmdSetActiveInteraction = 72, // Android SET_ACTIVE_INTERACTION
+	kCmdSetImpInteraction = 73,   // Android SET_IMPORTANCE_INTERACTION
+	kCmdRemoveAllInv = 74,        // Android REMOVE_ALL_INV
+	kCmdEnableBhvr = 75,          // Android ENABLE_BHVR
+	kCmdPopScene = 76,            // Android POP_SCENE
+	kCmdStopMovement = 77         // Android STOP_MOVEMENT
 };
 
 /** Messages of kCmdMessage (_messageNum) that the engine handles itself, not the scene MSG_* ids */
@@ -146,6 +157,16 @@ class Command : public Message {
 	float getParamFloat(const char *name, float defaultValue) const;
 	/** CCommand::SetParamFloat (10F494): sets the attribute and keeps the x, y, z fields in step */
 	void setParamFloat(const char *name, float value);
+	/** CCommand::GetParamBool (10CCC8): "true", "1" or "yes", the default when it has none */
+	bool getParamBool(const char *name, bool defaultValue) const;
+	/** CCommand::GetParamString (10CD74): the attribute, the default when it has none */
+	Common::String getParamString(const char *name, const Common::String &defaultValue) const;
+	/** CCommand::GetParamVector2 (10CAE8): the parameters name + xSuffix and name + ySuffix */
+	Vector2 getParamVector2(const char *name, const char *xSuffix, const char *ySuffix, float defaultX, float defaultY) const;
+	/** CCommand::SetParamString (10F204) */
+	void setParamString(const char *name, const Common::String &value);
+	/** CCommand::SetParamBool (10FE7C): "1" or "0" */
+	void setParamBool(const char *name, bool value);
 	/** x, y or z as a float of the parameters (as the original keeps them), else the field */
 	float getPositionParam(const char *name, int field) const;
 	/** CCommand::GetParamInt (10CBF0): the attribute, the default when it has none */
@@ -172,6 +193,8 @@ class Command : public Message {
 };
 
 class XmlNode;
+/** The kind of ours for the kind of the Android CCommand (+32), 0 for none */
+int commandKindFromOriginal(int originalKind);
 /** The command of an XML node (CCommand::CCommand 10EDBC), nullptr for one that is dropped */
 Command *createCommandFromXml(const XmlNode &node);
 
