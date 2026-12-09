@@ -21,6 +21,7 @@
 
 #include "sky/music/musicbase.h"
 #include "sky/disk.h"
+#include "audio/mididrv.h"
 #include "common/util.h"
 #include "common/endian.h"
 #include "common/textconsole.h"
@@ -35,6 +36,7 @@ MusicBase::MusicBase(Audio::Mixer *pMixer, Disk *pDisk) {
 	_currentMusic = 0;
 	_musicVolume = 127;
 	_numberOfChannels = _currentMusic = 0;
+	_paused = false;
 }
 
 MusicBase::~MusicBase() {
@@ -74,6 +76,24 @@ bool MusicBase::musicIsPlaying() {
 
 void MusicBase::stopMusic() {
 	stopMusicInternal();
+}
+
+void MusicBase::pauseMusic(bool pause) {
+	Common::StackLock lock(_mutex);
+	if (_paused == pause)
+		return;
+	_paused = pause;
+	_mixer->pauseHandle(_musicHandle, pause);
+	if (pause)
+		onPause();
+}
+
+void MusicBase::silenceMidi(MidiDriver *midiDrv) {
+	// Send All Sound Off and All Notes Off on all MIDI channels
+	for (int i = 0; i < 16; i++) {
+		midiDrv->send((120 << 8) | 0xB0 | i);
+		midiDrv->send((123 << 8) | 0xB0 | i);
+	}
 }
 
 void MusicBase::stopMusicInternal() {
@@ -144,6 +164,8 @@ void MusicBase::loadNewMusic() {
 
 void MusicBase::pollMusic() {
 	Common::StackLock lock(_mutex);
+	if (_paused)
+		return;
 	uint8 newTempo;
 	if (_onNextPoll.musicToProcess != _currentMusic)
 		loadNewMusic();
