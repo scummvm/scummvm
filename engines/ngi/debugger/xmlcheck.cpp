@@ -1616,8 +1616,8 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 	CursorController &cursors = *g_ngi->_inputController;
 	InteractionController &interactions = *getGameLoaderInteractionController();
 	DialogController &dialogs = g_ngi->dialogController();
-	Common::Array<CursorController::Pointer> savedPointers;
-	savedPointers.swap(cursors._pointers);
+	CursorsArray savedPointers;
+	savedPointers.swap(cursors._cursorsArray);
 	const DialogControllerParams savedParams = dialogs._defaultParams;
 	const int savedCursor = interactions._cursor;
 	Common::Array<Common::String> savedFiles;
@@ -1632,10 +1632,10 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 	check(project._sceneTagList->size() == 3 && project._sceneTagList->front()._sceneId == idOf("SC_3") && project._sceneTagList->front()._tag == "sc_3.xml"
 		&& project._sceneTagList->back()._sceneId == 0 && project._sceneTagList->back()._tag == "x.xml", "CreateContent: SCENE id and file in order, an unknown id reads 0");
 	check(project._startSceneId == idOf("SC_3") && project._startEntranceId == idOf("SC_2"), "CreateContent: start and entrance are ids");
-	check(cursors._pointers.size() == 2 && cursors._pointers[0].type == 7 && cursors._pointers[0].offsetX == 1.5f && cursors._pointers[0].offsetY == 0.0f
-		&& cursors._pointers[0].sceneName == "SC_INV" && cursors._pointers[0].pictureName == "PIC_CSR_DEFAULT" && cursors._pointers[0].move == "MV_X"
-		&& cursors._pointers[0].frame == -1 && cursors._pointers[0].picture == nullptr, "CCursorController::Create: only CURSOR children, the fields of CCursor");
-	check(cursors._pointers.size() == 2 && cursors._pointers[1].type == 8 && cursors._pointers[1].sceneName.empty() && cursors._pointers[1].move.empty(), "CCursor: missing attributes are 0 and empty");
+	check(cursors._cursorsArray.size() == 2 && cursors._cursorsArray[0]->_type == 7 && cursors._cursorsArray[0]->_offsetX == 1.5f && cursors._cursorsArray[0]->_offsetY == 0.0f
+		&& cursors._cursorsArray[0]->_sceneName == "SC_INV" && cursors._cursorsArray[0]->_objectName == "PIC_CSR_DEFAULT" && cursors._cursorsArray[0]->_move == "MV_X"
+		&& cursors._cursorsArray[0]->_frame == -1 && cursors._cursorsArray[0]->_object == nullptr, "CCursorController::Create: only CURSOR children, the fields of CCursor");
+	check(cursors._cursorsArray.size() == 2 && cursors._cursorsArray[1]->_type == 8 && cursors._cursorsArray[1]->_sceneName.empty() && cursors._cursorsArray[1]->_move.empty(), "CCursor: missing attributes are 0 and empty");
 	check(!dialogs._defaultParams._render && dialogs._defaultParams._x == 1.0f && dialogs._defaultParams._y == 2.0f && dialogs._defaultParams._width == 3.0f
 		&& dialogs._defaultParams._height == 4.0f && !dialogs._defaultParams._spaceEnabled && !dialogs._defaultParams._playSound, "CDialogController::Init: the attributes of DIALOGCONTROLLER");
 	check(interactions._cursor == 5 && interactions._files.size() == 2 && interactions._files[0] == "quest1.xml" && interactions._files[1] == "quest2.xml",
@@ -1667,7 +1667,9 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 	interact.init();
 	check(interact._weightOriginal == 7 && interact._activityOriginal == 0.5f && interact._importanceOriginal == 3.0f && interact._weight == 7, "CInteract::Init: the current values become the originals");
 
-	cursors._pointers.swap(savedPointers);
+	for (Cursor *created : cursors._cursorsArray)
+		delete created;
+	cursors._cursorsArray.swap(savedPointers);
 	dialogs._defaultParams = savedParams;
 	interactions._cursor = savedCursor;
 	interactions._files.swap(savedFiles);

@@ -78,7 +78,7 @@ class CursorController;
 class Inventory2;
 class Inventory;
 class GuiManager;
-struct Cursor;
+class Cursor;
 struct Entrance;
 class Command;
 class FlyPack;

@@ -31,17 +31,40 @@ class XmlNode;
 
 void setInputDisabled(bool state);
 
-struct Cursor {
-	int pictureId;
-	Texture *picture;
-	int ofsX;
-	int ofsY;
-	int itemPictureOffsX;
-	int itemPictureOffsY;
-	int width;
-	int height;
+/** CCursor: the archive (Windows) members first, then the XML CURSOR (201509) */
+class Cursor {
+public:
+	int pictureId = 0;
+	Texture *picture = nullptr;
+	int ofsX = 0;
+	int ofsY = 0;
+	int itemPictureOffsX = 0;
+	int itemPictureOffsY = 0;
+	int width = 0;
+	int height = 0;
 
-	Cursor() { memset(this, 0, sizeof(*this)); }
+	Cursor() {}
+	/** CCursor::CCursor (F5150) */
+	explicit Cursor(const XmlNode &node);
+
+	/** CCursor::Init (F5258): finds the picture, starts the movement of "move" */
+	void init();
+	/** CCursor::Render (F52FC) */
+	void render(float x, float y);
+	/** CCursor::Load (F5498) and Unload (F54A8) */
+	uint load();
+	uint unload();
+	/** CCursor::Update (F54B8): true when the frame of the moving picture changed */
+	bool update(uint32 elapsed);
+
+	int _type = 0; // +0
+	GameObject *_object = nullptr; // +4: the picture
+	float _offsetX = 0; // +8
+	float _offsetY = 0; // +12
+	int _frame = -1; // +16: the frame of the movement, -1 without one
+	Common::String _sceneName; // +20
+	Common::String _objectName; // +24
+	Common::String _move; // +28
 };
 
 typedef Common::Array<Cursor *> CursorsArray;
@@ -55,7 +78,6 @@ class CursorController {
 	int _field_14;
 	int _cursorId;
 	int _cursorIndex;
-	CursorsArray _cursorsArray;
 	Common::Rect _cursorBounds;
 	Texture *_cursorItemPicture;
 
@@ -77,21 +99,9 @@ public:
 	float _scaleY = 1.0f; // +124
 	float _offsetX = 0; // +128
 	float _offsetY = 0; // +132
+	/** +36 */
+	CursorsArray _cursorsArray;
 	Common::Array<GameObject *> _hitObjects; // +12: objects under the cursor, lowest z first
-	/** CCursor (+36): the picture that is shown for a cursor type */
-	struct Pointer {
-		int type = 0;
-		GameObject *picture = nullptr;
-		float offsetX = 0;
-		float offsetY = 0;
-		int frame = -1; // CCursor +16: the frame of the movement, -1 without one
-		Common::String sceneName; // +20
-		Common::String pictureName; // +24
-		Common::String move; // +28
-		/** CCursor::Update (F54B8): true when the frame of the moving picture changed */
-		bool update(uint32 elapsed);
-	};
-	Common::Array<Pointer> _pointers;
 	int _cursorType = 0; // +80
 	bool _pointerShown = true; // +116
 
@@ -106,9 +116,9 @@ public:
 	void render(int x, int y);
 	/** CCursorController::Render: the held object and the pointer picture, no cursor text */
 	void render();
-	/** CCursorController::Create (F5F88), CCursor::CCursor (F5150): a CURSOR child makes a pointer */
+	/** CCursorController::Create (F5F88): a CURSOR child makes a CCursor */
 	void create(const XmlNode &node);
-	/** CCursorController::Init (F556C), CCursor::Init (F5258): find the pointer pictures */
+	/** CCursorController::Init (F556C) */
 	void initPointers();
 	/** CCursorController::Load (F55FC) / Unload (F55D6): the pictures of the pointers */
 	uint load();

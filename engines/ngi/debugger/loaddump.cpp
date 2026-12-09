@@ -570,15 +570,15 @@ void LoadDump::dumpProject(const GameProject &project) {
 	for (const SceneTag &tag : *project._sceneTagList)
 		line(Common::String::format("SCENE id %s file %s", idName(tag._sceneId).c_str(), quoted(tag._tag).c_str()));
 	if (g_ngi->_inputController) {
-		const Common::Array<CursorController::Pointer> &pointers = g_ngi->_inputController->_pointers;
+		const CursorsArray &pointers = g_ngi->_inputController->_cursorsArray;
 		for (uint i = 0; i < pointers.size(); i++) {
-			const CursorController::Pointer &spec = pointers[i];
-			line(Common::String::format("CURSOR %u type %d ofs %s,%s scene %s id %s move %s", i, spec.type, fl(spec.offsetX).c_str(), fl(spec.offsetY).c_str(), quoted(spec.sceneName).c_str(),
-				quoted(spec.pictureName).c_str(), quoted(spec.move).c_str()));
+			const Cursor &spec = *pointers[i];
+			line(Common::String::format("CURSOR %u type %d ofs %s,%s scene %s id %s move %s", i, spec._type, fl(spec._offsetX).c_str(), fl(spec._offsetY).c_str(), quoted(spec._sceneName).c_str(),
+				quoted(spec._objectName).c_str(), quoted(spec._move).c_str()));
 		}
 		for (uint i = 0; i < pointers.size(); i++)
-			line(Common::String::format("POINTER %u type %d picture %s copy %d ofs %s,%s frame %d", i, pointers[i].type, pointers[i].picture ? idName(pointers[i].picture->_id).c_str() : "-",
-				pointers[i].picture ? pointers[i].picture->_copyId : 0, fl(pointers[i].offsetX).c_str(), fl(pointers[i].offsetY).c_str(), pointers[i].frame));
+			line(Common::String::format("POINTER %u type %d picture %s copy %d ofs %s,%s frame %d", i, pointers[i]->_type, pointers[i]->_object ? idName(pointers[i]->_object->_id).c_str() : "-",
+				pointers[i]->_object ? pointers[i]->_object->_copyId : 0, fl(pointers[i]->_offsetX).c_str(), fl(pointers[i]->_offsetY).c_str(), pointers[i]->_frame));
 	}
 	const DialogControllerParams &dialog = g_ngi->dialogController()._defaultParams;
 	line(Common::String::format("DIALOG render %d font %s color %s,%s,%s,%s xywh %s,%s,%s,%s space %d stopIfSoundStopped %d playSound %d scene %u bgrScene %u bgrPicture %u", dialog._render,
