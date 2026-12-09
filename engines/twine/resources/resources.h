@@ -30,6 +30,7 @@
 #include "twine/parser/sprite.h"
 #include "twine/parser/text.h"
 #include "twine/resources/hqr.h"
+#include "twine/resources/texture_animation.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/scene.h"
 
@@ -159,6 +160,7 @@ class TwinEEngine;
 class Resources {
 private:
 	TwinEEngine *_engine;
+	TextureAnimation _bodyTextureAnimation;
 
 	void preloadInventoryItems();
 	/** Init standard menu and in-game palette */
@@ -219,6 +221,8 @@ public:
 	/** LBA2 256x256 body texture atlas */
 	uint8 *_bodyTextureAtlas = nullptr;
 	uint32 _bodyTextureAtlasSize = 0;
+	uint32 getBodyTextureGeneration() const { return _bodyTextureAnimation.generation(); }
+	void animateBodyTexture();
 
 	/** LBA2 RESS_FLOW / RESS_POF / RESS_IMPACT */
 	uint8 *_flowPtr = nullptr;

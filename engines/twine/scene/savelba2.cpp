@@ -27,6 +27,7 @@
 #include "common/textconsole.h"
 #include "twine/audio/sound.h"
 #include "twine/holomap_v2.h"
+#include "twine/menu/interface.h"
 #include "twine/menu/menuoptions.h"
 #include "twine/renderer/screens.h"
 #include "twine/renderer/redraw.h"
@@ -958,6 +959,7 @@ bool GameState::restoreLba2Scene() {
 	scene._cinemaStartHeight = CLIP<int32>(saved.cinema[2], 0, 40);
 	scene._cinemaDuration = CLIP<int32>(saved.cinema[3], 1, 500);
 	scene._cinemaHeight = CLIP<int32>(saved.cinema[4], 0, 40);
+	_engine->_interface->_animateTexture = saved.animateTexture != 0;
 	_engine->_extra->_pixelFlows = saved.flows;
 	_magicBallType = saved.magicBallType;
 	_magicBallCount = saved.magicBallCount;
@@ -1189,6 +1191,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	saved.cinema[3] = scene._cinemaDuration;
 	saved.cinema[4] = scene._cinemaHeight;
 	saved.cinema[5] = _engine->height() - 1 - scene._cinemaHeight;
+	saved.animateTexture = _engine->_interface->_animateTexture;
 	saved.flows = _engine->_extra->_pixelFlows;
 	saved.sampleDecalage = _engine->_sound->_parmSampleDecalage;
 	saved.sampleFrequency = _engine->_sound->_parmSampleFrequence;

@@ -690,8 +690,8 @@ void IndexedGLRenderer::endHolomap() {
 	end();
 }
 
-void IndexedGLRenderer::setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
-	setBodyTextureData(atlas, atlasSize, clut, clutSize, clutGeneration);
+void IndexedGLRenderer::setBodyTexture(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+	setBodyTextureData(atlas, atlasSize, atlasGeneration, clut, clutSize, clutGeneration);
 }
 
 void IndexedGLRenderer::drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) {

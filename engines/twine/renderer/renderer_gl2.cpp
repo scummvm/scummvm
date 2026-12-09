@@ -310,7 +310,8 @@ bool OpenGLShaderRenderer::beginDraw(const Common::Rect &clip) {
 	_shader->setUniform("uTex", 0u);
 	_shader->setUniform("uClut", 1u);
 
-	if (_pendingBodyAtlas && _pendingBodyAtlasSize >= 65536 && _pendingBodyAtlas != _uploadedBodyAtlas) {
+	if (_pendingBodyAtlas && _pendingBodyAtlasSize >= 65536 &&
+	    (_pendingBodyAtlas != _uploadedBodyAtlas || _pendingBodyAtlasGen != _uploadedBodyAtlasGen)) {
 		Common::Array<byte> atlasRgba(256 * 256 * 4, 0);
 		for (int i = 0; i < 65536; ++i) {
 			atlasRgba[i * 4] = _pendingBodyAtlas[i];
@@ -320,6 +321,7 @@ bool OpenGLShaderRenderer::beginDraw(const Common::Rect &clip) {
 		glBindTexture(GL_TEXTURE_2D, _bodyAtlasTexture);
 		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 256, GL_RGBA, GL_UNSIGNED_BYTE, atlasRgba.data());
 		_uploadedBodyAtlas = _pendingBodyAtlas;
+		_uploadedBodyAtlasGen = _pendingBodyAtlasGen;
 	}
 	if (_pendingBodyClut && _pendingBodyClutSize >= 16 * 256 && _pendingBodyClutGen != _uploadedBodyClutGen) {
 		Common::Array<byte> clutRgba(16 * 256 * 4, 0);
@@ -514,9 +516,10 @@ void OpenGLShaderRenderer::setHolomapTexture(const byte *rgba) {
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kHolomapTextureSize, kHolomapTextureSize, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 }
 
-void OpenGLShaderRenderer::setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+void OpenGLShaderRenderer::setBodyTextureData(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
 	_pendingBodyAtlas = atlas;
 	_pendingBodyAtlasSize = atlasSize;
+	_pendingBodyAtlasGen = atlasGeneration;
 	_pendingBodyClut = clut;
 	_pendingBodyClutSize = clutSize;
 	_pendingBodyClutGen = clutGeneration;

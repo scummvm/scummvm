@@ -37,7 +37,7 @@ public:
 
 	void begin(const Common::Rect &clip) override;
 	void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) override;
-	void setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
+	void setBodyTexture(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 	void drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) override;
 	bool drawLine(int x1, int y1, int x2, int y2, byte color) override;
 	void drawSphere(int x, int y, int radius, uint8 renderType, uint16 color, int details) override;
@@ -108,7 +108,7 @@ protected:
 	virtual void readback(const Common::Rect &bounds) = 0;
 	virtual void endDraw() = 0;
 	virtual void setHolomapTexture(const byte *rgba) = 0;
-	virtual void setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) = 0;
+	virtual void setBodyTextureData(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) = 0;
 
 	void copyIndexedRow(const byte *src, int x, int y, int width);
 	const Common::Rect &clipRect() const { return _clip; }

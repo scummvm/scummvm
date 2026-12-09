@@ -957,6 +957,9 @@ void Redraw::renderOverlays() {
 			const BodyData *bodyPtr = _engine->_resources->getInventoryModel(item);
 			_overlayRotation += 1; // overlayRotation += 8;
 			if (bodyPtr != nullptr && bodyPtr->getNumVertices() > 0) {
+				if (lba2 && !_engine->_interface->_animateTexture) {
+					_engine->_resources->animateBodyTexture();
+				}
 				_engine->_renderer->draw3dObject(x + 30, y + 30, *bodyPtr, _overlayRotation, 16000);
 			}
 			_engine->_menu->drawRectBorders(rect);
@@ -1073,6 +1076,10 @@ void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
 		if (_engine->_scene->_newCube != SCENE_CEILING_GRID_FADE_1 && _engine->_scene->_newCube != SCENE_CEILING_GRID_FADE_2) {
 			_engine->_screens->fadeToPal(_engine->_screens->_ptrPal);
 		}
+	}
+
+	if (_engine->isLBA2() && _engine->_interface->_animateTexture) {
+		_engine->_resources->animateBodyTexture();
 	}
 
 	DrawListStruct drawList[2 * (NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES) + MAX_DARTS + PixelFlowLimits::kFlows];

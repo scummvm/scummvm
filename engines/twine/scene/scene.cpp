@@ -33,6 +33,7 @@
 #include "twine/holomap.h"
 #include "twine/holomap_v2.h"
 #include "twine/input.h"
+#include "twine/menu/interface.h"
 #include "twine/movies.h"
 #include "twine/renderer/redraw.h"
 #include "twine/renderer/renderer.h"
@@ -545,6 +546,7 @@ void Scene::clearScene() {
 	}
 
 	_engine->_flagRain = false;
+	_engine->_interface->_animateTexture = false;
 	_engine->_screens->_flagPalettePcx = false;
 }
 

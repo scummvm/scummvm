@@ -1757,6 +1757,7 @@ void Menu::drawOneInventory(int32 left, int32 top, int32 item) {
 			_engine->_interface->setClip(rect);
 			const BodyData *body = _engine->_resources->getInventoryModel(numinv);
 			if (body != nullptr && body->getNumVertices() > 0) {
+				_engine->_resources->animateBodyTexture();
 				_engine->_renderer->draw3dObject(itemX, itemY, *body, _itemAngle[numinv], 15000);
 			}
 			const Lba2InventoryObj &invObj = _engine->_gameState->_tabInv[numinv];
