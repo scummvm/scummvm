@@ -45,6 +45,7 @@ constexpr int ACTOR_GUARD_B = 7;
 constexpr int ACTOR_BLACKTHORN = 8;
 constexpr int ACTOR_SECOND = 1;
 constexpr int QUESTIONS = 4;
+constexpr int REVEAL_STEPS = 16;
 constexpr int ANSWER_MAX = 14;
 constexpr int PENDULUM_X = 5;
 constexpr int PENDULUM_Y = 9;
@@ -161,7 +162,12 @@ void Capture::planScene() {
 	add(STEP_WAIT, 4);
 	add(STEP_ARRIVE_SOUND);
 	addPlace(ACTOR_BLACKTHORN, TILE_CIRCLE, 5, 5);
-	add(STEP_WAIT, 3);
+
+	// He comes into sight a few pixels at a time
+	for (int i = 1; i <= REVEAL_STEPS; ++i)
+		add(STEP_REVEAL, i * 256 / REVEAL_STEPS);
+
+	add(STEP_REVEAL, 0);
 	addPlace(ACTOR_BLACKTHORN, TILE_BLACKTHORN, 5, 5);
 	add(STEP_WAIT, 4);
 
@@ -376,6 +382,10 @@ void Capture::run() {
 			_sprites[step._value]._x = step._x;
 			_sprites[step._value]._y = step._y;
 			break;
+		case STEP_REVEAL:
+			_revealPixels = step._value;
+			_delay = 1;
+			break;
 		case STEP_MAP:
 			_map[step._y * MAP_STRIDE + step._x] = step._value;
 			break;
@@ -539,6 +549,10 @@ void Capture::draw(View &view) {
 			_G(tileset).drawTile(s, VIEW_X + sprite._x * Gfx::TILE_SIZE, VIEW_Y + sprite._y * Gfx::TILE_SIZE,
 				ACTOR_TILE_BASE + sprite._tile);
 	}
+
+	if (_revealPixels > 0)
+		_G(tileset).drawTilePartial(s, VIEW_X + _sprites[ACTOR_BLACKTHORN]._x * Gfx::TILE_SIZE,
+			VIEW_Y + _sprites[ACTOR_BLACKTHORN]._y * Gfx::TILE_SIZE, ACTOR_TILE_BASE + TILE_BLACKTHORN, _revealPixels);
 }
 
 } // namespace Interactions

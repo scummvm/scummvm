@@ -120,6 +120,37 @@ void Tileset::animate() {
 	++_remapStep;
 }
 
+void Tileset::drawTilePartial(Graphics::ManagedSurface &dst, int x, int y, int tile, int pixels) const {
+	static byte order[TILE_SIZE * TILE_SIZE];
+	static bool ready = false;
+
+	// A shift register of eight bits gives the order, with the first pixel at nought
+	if (!ready) {
+		uint16 seed = 1;
+		order[0] = 0;
+
+		for (int i = 1; i < TILE_SIZE * TILE_SIZE; ++i) {
+			order[i] = (byte)seed;
+			seed = (seed & 1) ? (seed >> 1) ^ 0xB8 : seed >> 1;
+		}
+
+		ready = true;
+	}
+
+	if (tile < 256)
+		tile = _shown[tile];
+
+	const byte *src = &_pixels[tile * TILE_SIZE * TILE_SIZE];
+
+	for (int i = 0; i < pixels && i < TILE_SIZE * TILE_SIZE; ++i) {
+		const int px = order[i] >> 4;
+		const int py = order[i] & 0xF;
+
+		if (x + px >= 0 && x + px < dst.w && y + py >= 0 && y + py < dst.h)
+			*(byte *)dst.getBasePtr(x + px, y + py) = src[py * TILE_SIZE + px];
+	}
+}
+
 void Tileset::drawMoongate(Graphics::ManagedSurface &dst, int x, int y, int height) const {
 	byte scratch[TILE_SIZE * TILE_SIZE];
 

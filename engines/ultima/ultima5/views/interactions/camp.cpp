@@ -31,6 +31,13 @@ namespace Views {
 namespace Interactions {
 
 constexpr int KEY_SPACE = ' ';
+
+// The old man comes into sight in the middle of the view, a few of the pixels of him at a time
+constexpr int APPARITION_TILE = 0x174;
+constexpr int APPARITION_X = 8 + 5 * 16;
+constexpr int APPARITION_Y = 8 + 5 * 16;
+constexpr int APPARITION_PIXELS = 256;
+constexpr int APPARITION_PIXELS_PER_STEP = 8;
 constexpr byte TILE_FRIGATE_FIRST = 0x20;
 constexpr byte TILE_FRIGATE_DOCKED = 0x24;
 
@@ -209,6 +216,19 @@ void Apparition::run() {
 	_log.print(CampLogic::karmaText());
 	_log.print("\"");
 	_state = STATE_KARMA;
+}
+
+bool Apparition::animate() {
+	if (_revealed < APPARITION_PIXELS)
+		_revealed += APPARITION_PIXELS_PER_STEP;
+
+	return false;
+}
+
+void Apparition::draw(View &view) {
+	auto s = view.getSurface();
+
+	_G(tileset).drawTilePartial(s, APPARITION_X, APPARITION_Y, APPARITION_TILE, _revealed);
 }
 
 bool Apparition::keypress(const KeypressMessage &) {

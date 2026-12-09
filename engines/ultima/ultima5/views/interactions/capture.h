@@ -57,6 +57,7 @@ private:
 		STEP_CELL,
 		STEP_PLACE,
 		STEP_MAP,
+		STEP_REVEAL,
 		STEP_QUIZ,
 		STEP_LEAVE,
 		STEP_FINISH
@@ -87,6 +88,7 @@ private:
 
 	State _state = STATE_RUNNING;
 	Screen _screen = SCREEN_GAME;
+	int _revealPixels = 0;
 	Common::String _victim;
 	Common::Array<Step> _steps;
 	uint _next = 0;

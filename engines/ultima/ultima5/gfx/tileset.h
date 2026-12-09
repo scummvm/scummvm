@@ -81,6 +81,12 @@ public:
 	void setEndingColors(bool apply);
 
 	/**
+	 * Draws some of the pixels of a tile, in a shuffled order that is the same for each, over what is there
+	 * @param pixels		How many of the 256 to draw
+	 */
+	void drawTilePartial(Graphics::ManagedSurface &dst, int x, int y, int tile, int pixels) const;
+
+	/**
 	 * Draws a moongate that is part way up from the ground, its top showing at the bottom of the grass
 	 * @param height		How many of its 16 rows of pixels there are
 	 */

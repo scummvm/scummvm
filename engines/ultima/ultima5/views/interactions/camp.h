@@ -109,6 +109,9 @@ private:
 	State _state = STATE_MEMBER;
 	int _member = 0;
 
+	// How much of the old man has come into sight
+	int _revealed = 0;
+
 	/**
 	 * Heals the party member by member until one has to be told something
 	 */
@@ -118,6 +121,8 @@ public:
 	Apparition(MessageLog &log);
 
 	bool keypress(const KeypressMessage &msg) override;
+	bool animate() override;
+	void draw(View &view) override;
 
 	bool takesTime() const override {
 		return false;
