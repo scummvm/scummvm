@@ -642,11 +642,13 @@ CFLAGS += $(DEFINES) $(INCLUDES)
 # Include the build instructions for all modules
 include $(addprefix $(SCUMMVM_PATH)/, $(addsuffix /module.mk,$(MODULES)))
 
+CONFIG_OBJECTS = $(filter %.o,$(OBJS) $(OBJS_DEPS) $(DETECT_OBJS) $(foreach MODULE,$(MODULES),$(MODULE_OBJS-$(MODULE))))
+
 include $(ROOT_PATH)/overrides.mk
 
 # Rebuild objects when the generated engine or component configuration changes.
 ifneq (,$(filter-out clean datafiles coreinfo,$(MAKECMDGOALS))$(if $(MAKECMDGOALS),,default))
-$(filter %.o,$(OBJS) $(OBJS_DEPS) $(DETECT_OBJS) $(foreach MODULE,$(MODULES),$(MODULE_OBJS-$(MODULE)))): $(ROOT_PATH)/config.h.engines $(ROOT_PATH)/config.mk.engines
+$(CONFIG_OBJECTS): $(ROOT_PATH)/config.h.engines $(ROOT_PATH)/config.mk.engines
 endif
 
 # Depdir information
