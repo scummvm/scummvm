@@ -141,11 +141,10 @@ void Extra::clearExtra() {
 }
 
 void Extra::createPixelFlow(const IVec3 &position, int32 beta, uint8 index) {
-	const uint32 recordSize = 36;
-	if (_pixelFlows.size() >= PixelFlowLimits::kFlows || index >= _engine->_resources->_flowSize / recordSize) {
+	if (_pixelFlows.size() >= PixelFlowLimits::kFlows || index >= _engine->_resources->_flowSize / kLba2FlowRecordSize) {
 		return;
 	}
-	const byte *record = _engine->_resources->_flowPtr + index * recordSize;
+	const byte *record = _engine->_resources->_flowPtr + index * kLba2FlowRecordSize;
 	const int32 count = CLIP<int32>(READ_LE_INT16(record + 26), 0, PixelFlowLimits::kDots);
 	if (!count) {
 		return;
@@ -156,6 +155,8 @@ void Extra::createPixelFlow(const IVec3 &position, int32 beta, uint8 index) {
 	flow.bounds.maxs = IVec3(READ_LE_INT16(record + 14), READ_LE_INT16(record + 16), READ_LE_INT16(record + 18));
 	flow.startTime = _engine->timerRef;
 	const int32 delay = READ_LE_INT16(record + 20);
+	// FLOW.HQR stores the early demo's delay in ticks.
+	const int32 delayUnit = _engine->isLBA2Demo1996() ? _engine->timerTick() : 1;
 	const int32 speed = READ_LE_INT16(record + 22);
 	const int32 weight = READ_LE_INT16(record + 24);
 	const int32 bank = READ_LE_INT16(record + 28);
@@ -172,7 +173,7 @@ void Extra::createPixelFlow(const IVec3 &position, int32 beta, uint8 index) {
 		const IVec2 pitch = _engine->_renderer->rotate(velocity, 0, alpha + _engine->getRandomNumber(spreadAlpha) - spreadAlpha / 2);
 		const IVec2 heading = _engine->_renderer->rotate(0, pitch.x, beta + _engine->getRandomNumber(spreadBeta) - spreadBeta / 2);
 		dot.velocity = IVec3(heading.x, -pitch.y, heading.y);
-		dot.delay = delay > 0 ? _engine->getRandomNumber(delay) : 0;
+		dot.delay = delay > 0 ? _engine->getRandomNumber(delay) * delayUnit : 0;
 		dot.color = CLIP<int32>(16 * bank + record[30] + _engine->getRandomNumber(record[31]), 0, 255);
 	}
 	_pixelFlows.push_back(flow);
