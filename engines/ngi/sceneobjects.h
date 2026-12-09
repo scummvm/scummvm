@@ -84,13 +84,16 @@ public:
 };
 
 /** Android CHitregionObject: XML HITREGION: the clickable region of an object */
-class HitregionObject {
+class HitregionObject : public GObject {
 public:
-	HitregionObject(GameObject *owner);
-	HitregionObject(HitregionObject *src);
-	virtual ~HitregionObject() {}
-	void setXmlData(void *arg2); // 104B14
-	void getXmlData(int *arg2, int arg3); // 104B88
+	/** CHitregionObject::CHitregionObject (104C44) */
+	explicit HitregionObject(GameObject *owner);
+	/** CHitregionObject::CHitregionObject (104C78) */
+	explicit HitregionObject(HitregionObject *src);
+	~HitregionObject() override {}
+	/** CHitregionObject::SetXmlData (104B14) and GetXmlData (104B88) */
+	void setXmlData(const XmlNode &node) override;
+	void getXmlData(Common::String &text) override;
 	Vector2 calcPos() const; // 104CC4
 	Vector2 calcSize() const; // 104D04
 	bool hit(float x, float y) const; // 104D64
@@ -99,13 +102,12 @@ public:
 	/** CHitregionObject::Init (104EDC): CGObject::Init, the four margins and the type */
 	void init(const XmlNode &node);
 
-	GameObject *_owner = nullptr;
-	bool _serializable = true;
-	float _left = 0;
-	float _top = 0;
-	float _right = 0;
-	float _bottom = 0;
-	bool _rect = false; // XML type "rect"
+	GameObject *_owner = nullptr; // +8
+	float _left = 0; // +12
+	float _top = 0; // +16
+	float _right = 0; // +20
+	float _bottom = 0; // +24
+	bool _rect = false; // +28, XML type "rect"
 };
 
 /** Android CVisComposition: several visible objects moved together */

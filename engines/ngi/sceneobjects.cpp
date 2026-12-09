@@ -26,6 +26,7 @@
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 
 namespace NGI {
 
@@ -123,10 +124,12 @@ void *Selection::update(uint32 arg2) {
 	return nullptr;
 }
 
+// CHitregionObject::CHitregionObject (104C44)
 HitregionObject::HitregionObject(GameObject *owner) : _owner(owner) {
 }
 
-HitregionObject::HitregionObject(HitregionObject *src) {
+// CHitregionObject::CHitregionObject (104C78)
+HitregionObject::HitregionObject(HitregionObject *src) : GObject(src) {
 	if (src) {
 		_owner = src->_owner;
 		_left = src->_left;
@@ -137,12 +140,22 @@ HitregionObject::HitregionObject(HitregionObject *src) {
 	}
 }
 
-void HitregionObject::setXmlData(void *arg2) {
-	stub("HitregionObject::setXmlData");
+// CHitregionObject::SetXmlData (104B14)
+void HitregionObject::setXmlData(const XmlNode &node) {
+	_right = node.attrFloat("right", _right);
+	_left = node.attrFloat("left", _left);
+	_top = node.attrFloat("top", _top);
+	_bottom = node.attrFloat("bottom", _bottom);
+	_rect = node.attrInt("type", 0) == 1;
 }
 
-void HitregionObject::getXmlData(int *arg2, int arg3) {
-	stub("HitregionObject::getXmlData");
+// CHitregionObject::GetXmlData (104B88)
+void HitregionObject::getXmlData(Common::String &text) {
+	xmlSerializeFloat(text, "right", _right);
+	xmlSerializeFloat(text, "left", _left);
+	xmlSerializeFloat(text, "top", _top);
+	xmlSerializeFloat(text, "bottom", _bottom);
+	xmlSerializeInt(text, "type", _rect ? 1 : 0);
 }
 
 Vector2 HitregionObject::calcPos() const {
@@ -192,7 +205,7 @@ void HitregionObject::renderDbg(float arg2, float arg3) {
 
 // CHitregionObject::Init (104EDC)
 void HitregionObject::init(const XmlNode &node) {
-	_serializable = node.attrBool("serializable", true); // CGObject::Init (FE930)
+	GObject::init(node);
 	_right = node.attrFloat("right", 0.0f);
 	_left = node.attrFloat("left", 0.0f);
 	_top = node.attrFloat("top", 0.0f);
