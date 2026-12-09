@@ -20,6 +20,7 @@
  */
 
 #include "common/array.h"
+#include "common/util.h"
 #include "ultima/ultima5/gfx/tileset.h"
 #include "ultima/ultima5/data/lzw.h"
 
@@ -40,6 +41,7 @@ bool Tileset::load(Data::RenderMode mode) {
 		return false;
 
 	_cga = cga;
+	_ladderUsers = 0;
 	_animation.reset();
 	for (int i = 0; i < 256; ++i)
 		_shown[i] = (byte)i;
@@ -60,6 +62,21 @@ void Tileset::unpack() {
 void Tileset::setClock(int hour, int minute) {
 	if (!_packed.empty())
 		_animation.setClock(&_packed[0], _packed.size(), _cga, hour, minute);
+}
+
+void Tileset::setLadderLines(bool apply) {
+	if (_packed.empty())
+		return;
+
+	// The fights that want them are counted, as one can start before another is over
+	const int before = _ladderUsers;
+	_ladderUsers = apply ? _ladderUsers + 1 : MAX(_ladderUsers - 1, 0);
+
+	if ((before == 0) == (_ladderUsers == 0))
+		return;
+
+	_animation.setLadderLines(&_packed[0], _packed.size(), _cga, _ladderUsers > 0);
+	unpack();
 }
 
 void Tileset::animate() {

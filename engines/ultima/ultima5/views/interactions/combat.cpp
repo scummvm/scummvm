@@ -59,6 +59,9 @@ Combat::Combat(MessageLog &log) : Interaction(log), _logic(log) {
 }
 
 Combat::~Combat() {
+	if (_ladderLines)
+		_G(tileset).setLadderLines(false);
+
 	delete _next;
 }
 
@@ -68,6 +71,12 @@ bool Combat::startDungeon(const DungeonLogic::Event &event) {
 
 	if (!DungeonLogic(_log).prepareFight(_logic, _event))
 		return false;
+
+	// The ladders look different when it's a room with both
+	if (_event._bothLadders) {
+		_G(tileset).setLadderLines(true);
+		_ladderLines = true;
+	}
 
 	if (carryOn())
 		_state = STATE_DONE;

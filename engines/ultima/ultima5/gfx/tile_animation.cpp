@@ -366,6 +366,28 @@ void TileAnimation::setClock(byte *tiles, uint size, bool cga, int hour, int min
 	Clock::hand(tiles, cga, minute / 5);
 }
 
+void TileAnimation::setLadderLines(byte *tiles, uint size, bool cga, bool apply) {
+	if (size < (cga ? 0x8000U : 0x10000U))
+		return;
+
+	// A line of the top row is put over the last but one of the two pictures of the ladder, which is put back after
+	static const int EGA_LINES[2][2] = { { 0x6470, 0x6400 }, { 0x8BF0, 0x8B80 } };
+	static const int CGA_LINES[2][2] = { { 0x3238, 0x3200 }, { 0x45F8, 0x45C0 } };
+	const int length = cga ? 4 : 8;
+
+	for (int i = 0; i < 2; ++i) {
+		const int to = cga ? CGA_LINES[i][0] : EGA_LINES[i][0];
+		const int from = cga ? CGA_LINES[i][1] : EGA_LINES[i][1];
+
+		if (apply) {
+			memcpy(_ladderBackup[i], &tiles[to], length);
+			memcpy(&tiles[to], &tiles[from], length);
+		} else {
+			memcpy(&tiles[to], _ladderBackup[i], length);
+		}
+	}
+}
+
 TileAnimation::TileAnimation() : _seed(SEED_START) {
 }
 

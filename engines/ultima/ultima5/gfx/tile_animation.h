@@ -35,6 +35,7 @@ namespace Gfx {
 class TileAnimation {
 private:
 	uint16 _seed;
+	byte _ladderBackup[2][8] = {};
 
 public:
 	TileAnimation();
@@ -56,6 +57,11 @@ public:
 	 * Sets the hands of the clock in the pictures of its tiles to show the time
 	 */
 	void setClock(byte *tiles, uint size, bool cga, int hour, int minute);
+
+	/**
+	 * Draws the ladders in a way that suits a room that has them both, or puts them back
+	 */
+	void setLadderLines(byte *tiles, uint size, bool cga, bool apply);
 };
 
 } // namespace Gfx

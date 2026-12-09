@@ -45,6 +45,7 @@ private:
 	Common::Array<byte> _packed;
 	TileAnimation _animation;
 	bool _cga = false;
+	int _ladderUsers = 0;
 
 	// Which picture each tile of the map shows, which is how the waterfalls, fountains and fields move
 	byte _shown[256] = {};
@@ -68,6 +69,11 @@ public:
 	 * Has the clocks show a time, which is seen from the next step of the animation
 	 */
 	void setClock(int hour, int minute);
+
+	/**
+	 * Has the ladders drawn as they are in the room that has the way both up and down, or as they are otherwise
+	 */
+	void setLadderLines(bool apply);
 
 	/**
 	 * Draws a moongate that is part way up from the ground, its top showing at the bottom of the grass

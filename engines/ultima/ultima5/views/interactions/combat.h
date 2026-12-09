@@ -55,6 +55,7 @@ private:
 	AttackLogic::Fight _fight;
 	bool _hasFight = false;
 	bool _dungeon = false;
+	bool _ladderLines = false;
 	DungeonLogic::Event _event;
 	Interaction *_next = nullptr;
 
