@@ -619,7 +619,6 @@ void Sc23MiniController::onShow() {
 	float wheelY = origin.y;
 	for (int i = 0; i < 4; i++) {
 		button = new AniObject(button);
-		button->assignCopyId(&_scene->_aniObjects);
 		_scene->addAni(button, false);
 		button->_flags |= 4;
 		buttonX += _buttonOffsets[i * 2];
@@ -627,7 +626,6 @@ void Sc23MiniController::onShow() {
 		button->setCenterF(buttonX, buttonY);
 
 		wheel = new AniObject(wheel);
-		wheel->assignCopyId(&_scene->_aniObjects);
 		_scene->addAni(wheel, false);
 		wheel->_flags |= 4;
 		wheelX += _wheelOffsets[i * 2];
