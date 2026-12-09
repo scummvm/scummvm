@@ -192,7 +192,7 @@ void OSystem_PSP2::initBackend() {
 // so it takes effect after restarting.
 bool OSystem_PSP2::setGraphicsMode(int mode, uint flags) {
 	static bool glUsed = false;
-	static bool last3d = false;
+	static int lastRequested = -1;
 
 	if (!_glAvailable && ((flags & kGfxModeRender3d) ||
 	    (mode >= _firstMode[GraphicsManagerOpenGL] && mode <= _lastMode[GraphicsManagerOpenGL])))
@@ -215,10 +215,11 @@ bool OSystem_PSP2::setGraphicsMode(int mode, uint flags) {
 		glUsed = true;
 	}
 
+	const int requested = mode;
 	if (glUsed && toSurface) {
-		// Only tell the user when they picked SurfaceSDL themselves,
-		// not when returning from a 3D game to the launcher.
-		if (!last3d)
+		// Only tell the user when they picked a different mode. Starting a game
+		// or returning to the launcher requests the configured mode again.
+		if (requested != lastRequested)
 			displayMessageOnOSD(_("Restart ScummVM to switch back from OpenGL"));
 		mode = _defaultMode[GraphicsManagerOpenGL];
 	}
@@ -227,7 +228,8 @@ bool OSystem_PSP2::setGraphicsMode(int mode, uint flags) {
 
 	if (render3d || (mode >= _firstMode[GraphicsManagerOpenGL] && mode <= _lastMode[GraphicsManagerOpenGL]))
 		glUsed = true;
-	last3d = render3d;
+	if (!render3d)
+		lastRequested = requested;
 
 	return result;
 }
