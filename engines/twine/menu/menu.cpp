@@ -563,10 +563,23 @@ int16 Menu::drawButtons(MenuSettings *menuSettings, bool hover) {
 }
 
 void Menu::menuDemo() {
-	// TODO: lba2 only show the credits only in the main menu and you could force it by pressing shift+c
 	if (_engine->isLBA2()) {
-		_engine->_music->playCdTrack(2);
-		_engine->_menuOptions->showCredits();
+		if (_engine->isDemo()) {
+			// TODO: Play the 1997 demo's screenshot slideshow.
+			return;
+		}
+		_engine->_gameState->initEngineVars();
+		_engine->_scene->_newCube = 193;
+		_engine->_scene->_flagChgCube = ScenePositionType::kScene;
+		_engine->_lba2Attract = true;
+		_engine->timerRef = 0;
+		_engine->_input->resetActionStates();
+		// TODO: Follow a completed retail reel with the slideshow and credits.
+		_engine->mainLoop();
+		_engine->_sound->stopSamples();
+		_engine->_scene->stopRunningGame();
+		_engine->_lba2Attract = false;
+		_engine->_input->enableKeyMap(uiKeyMapId);
 		_engine->_screens->loadMenuImage(false);
 		return;
 	}
@@ -874,11 +887,11 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			startMillis = loopMillis;
 		}
 		if (menuSettings == &_mainMenuState) {
-			uint32 idleTime = 60 * 3 + 53 * 1000;
-			if (_engine->isLBA1() && _engine->isDemo()) {
-				idleTime = 60 * 1000;
-			}
-			if (loopMillis - startMillis > idleTime) {
+			const uint32 idleTime = _engine->isLBA2() ? _engine->toSeconds(60) :
+				(_engine->isDemo() ? 60000 : 53180);
+			const bool attract = _engine->isLBA2() && _engine->_input->toggleActionIfActive(TwinEActionType::UIAttract);
+			// TODO: Preserve the paused LBA2 session when starting the attract reel.
+			if (!_engine->_canResumeGame && (attract || loopMillis - startMillis > idleTime)) {
 				return kDemoMenu;
 			}
 		}
@@ -1117,7 +1130,7 @@ int32 Menu::optionsMenu() {
 				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
 				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
 			} else if (selected == (int32)TextId::toDetailLevel || selected == (int32)TextId::toKeyboardConfig) {
-				// Detail is adjusted with left/right; MenuConfig is not ported yet.
+				// TODO: Open MenuConfig when the keyboard row is selected. Detail uses left/right.
 			}
 			continue;
 		}

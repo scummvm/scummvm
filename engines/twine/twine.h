@@ -339,6 +339,7 @@ public:
 	uint32 _gameFlags = 0u;
 	Common::Platform _platform;
 	bool _flagRain = false;
+	bool _lba2Attract = false;
 
 	/** Disable screen recenter */
 	bool _cameraZone = false;

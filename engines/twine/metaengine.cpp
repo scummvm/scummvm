@@ -474,6 +474,13 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("JOY_B");
 		uiKeyMap->addAction(act);
 
+		if (ConfMan.get("gameid", target).equalsIgnoreCase("lba2")) {
+			act = new Action("ATTRACT", _("Play demo"));
+			act->setCustomEngineActionEvent(TwinEActionType::UIAttract);
+			act->addDefaultInputMapping("S+d");
+			uiKeyMap->addAction(act);
+		}
+
 		act = new Action("UP", _("Up"));
 		act->setCustomEngineActionEvent(TwinEActionType::UIUp);
 		act->addDefaultInputMapping("UP");
