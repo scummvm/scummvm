@@ -694,12 +694,18 @@ void testmode_update(uint32 elapsed) {
 				runEntryDump(action.substr(10));
 				return;
 			}
+			if (action.hasPrefix("dumprevisit=")) {
+				startRevisitDump(action.substr(12));
+				break;
+			}
 			if (action.hasPrefix("xmlcheck=")) {
 				runXmlCheck(action.substr(9));
 				return;
 			}
 		}
 	}
+
+	updateRevisitDump(g_frame);
 
 	AniObject *hero = g_ngi->_aniMan;
 

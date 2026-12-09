@@ -85,6 +85,9 @@ void runLoadDump(const Common::String &dir, bool clean = false);
 
 /** --start-movie=dumpentry=FILE: roaming objects and hero after the entry (loaddump.cpp) */
 void runEntryDump(const Common::String &file);
+/** dumprevisit=DIR: entry dump, no queue runs, another scene, the scene again */
+void startRevisitDump(const Common::String &dir);
+void updateRevisitDump(int frame);
 
 /** --start-movie=xmlcheck=1: tests of the XmlNode helpers and ObjectIdList::find (xmlcheck.cpp) */
 /** xmlcheck=1; xmlcheck=load:PATH also loads a scene file of synthetic objects */

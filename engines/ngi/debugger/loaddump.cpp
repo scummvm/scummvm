@@ -599,22 +599,17 @@ static Common::String entryAniText(const char *kind, const AniObject &ani) {
 		ani._movement ? ani._movement->_curFrame : -1);
 }
 
-void runEntryDump(const Common::String &file) {
-	Scene *scene = g_ngi->_currentScene;
-	if (!scene) {
-		warning("ENTRYDUMP: no current scene");
-		g_ngi->quitGame();
-		return;
-	}
+// the state of the hero and of the roaming list of the current scene, as runEntryDump writes it
+static Common::String entryDumpText(const Scene &scene) {
 	LoadDump dump;
-	dump.line(Common::String::format("ENTRY scene %s entrance %d camera %s,%s hero %s", LoadDump::idName(scene->_sceneId).c_str(), scene->_currentEntranceId, LoadDump::fl(scene->_x).c_str(),
-		LoadDump::fl(scene->_y).c_str(), LoadDump::idName(scene->_heroId).c_str()));
+	dump.line(Common::String::format("ENTRY scene %s entrance %d camera %s,%s hero %s", LoadDump::idName(scene._sceneId).c_str(), scene._currentEntranceId, LoadDump::fl(scene._x).c_str(),
+		LoadDump::fl(scene._y).c_str(), LoadDump::idName(scene._heroId).c_str()));
 	// the hero of the game, and the animations of the roaming list in key order (pictures with them)
 	if (g_ngi->_aniMan)
 		dump.line(entryAniText("HERO", *g_ngi->_aniMan));
 	else
 		dump.line("HERO none");
-	const Common::Array<RoamingEntry> list = roamingList(*scene);
+	const Common::Array<RoamingEntry> list = roamingList(scene);
 	dump.line(Common::String::format("ROAMLIST count %u", list.size()));
 	for (const RoamingEntry &entry : list) {
 		if (entry._ani) {
@@ -626,17 +621,76 @@ void runEntryDump(const Common::String &file) {
 		}
 	}
 	Common::String order;
-	for (const GameObject *object : scene->_renderables)
+	for (const GameObject *object : scene._renderables)
 		order += Common::String::format(" %d/%d", object->_id, object->_copyId);
 	dump.line("RENDERORDER" + order);
+	return dump._text;
+}
+
+static bool writeEntryDump(const Common::String &file, const Scene &scene) {
+	const Common::String text = entryDumpText(scene);
 	Common::DumpFile out;
 	if (!out.open(Common::Path(file, '/'), true)) {
 		warning("ENTRYDUMP: cannot write %s", file.c_str());
-	} else {
-		out.write(dump._text.c_str(), dump._text.size());
-		out.close();
-		warning("ENTRYDUMP: scene %d written to %s", scene->_sceneId, file.c_str());
+		return false;
 	}
+	out.write(text.c_str(), text.size());
+	out.close();
+	warning("ENTRYDUMP: scene %d written to %s", scene._sceneId, file.c_str());
+	return true;
+}
+
+void runEntryDump(const Common::String &file) {
+	Scene *scene = g_ngi->_currentScene;
+	if (!scene) {
+		warning("ENTRYDUMP: no current scene");
+		g_ngi->quitGame();
+		return;
+	}
+	writeEntryDump(file, *scene);
+	g_ngi->quitGame();
+}
+
+// dumprevisit=DIR (13f-3): entry dump of the boot scene (first), when no queue runs (leave),
+// then another scene and the boot scene again by the same entrance (second)
+static Common::String *g_revisitDir = nullptr;
+static int g_revisitScene = 0;
+static int g_revisitEntrance = 0;
+static bool g_revisitLeft = false;
+static bool g_revisitDone = false;
+
+void startRevisitDump(const Common::String &dir) {
+	Scene *scene = g_ngi->_currentScene;
+	if (!scene) {
+		warning("REVISITDUMP: no current scene");
+		g_ngi->quitGame();
+		return;
+	}
+	g_revisitDir = new Common::String(dir);
+	g_revisitScene = scene->_sceneId;
+	g_revisitEntrance = scene->_currentEntranceId;
+	writeEntryDump(dir + Common::String::format("/scene_%d_first.txt", g_revisitScene), *scene);
+}
+
+void updateRevisitDump(int frame) {
+	if (!g_revisitDir || frame < 2 || g_revisitDone)
+		return;
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	if (!g_revisitLeft) {
+		// leave when no queue runs (+5 clear: OnHide stores the parameters), at update 80 at the latest
+		if (g_ngi->_currentScene->_snapshotTaken && frame < 80)
+			return;
+		writeEntryDump(*g_revisitDir + Common::String::format("/scene_%d_leave.txt", g_revisitScene), *g_ngi->_currentScene);
+		const int other = g_revisitScene == 301 ? 303 : 301;
+		if (!loader->setScene(other, 0))
+			warning("REVISITDUMP: cannot enter the scene %d", other);
+		g_revisitLeft = true;
+		return;
+	}
+	if (!loader->setScene(g_revisitScene, g_revisitEntrance))
+		warning("REVISITDUMP: cannot enter the scene %d again", g_revisitScene);
+	writeEntryDump(*g_revisitDir + Common::String::format("/scene_%d_second.txt", g_revisitScene), *g_ngi->_currentScene);
+	g_revisitDone = true;
 	g_ngi->quitGame();
 }
 
