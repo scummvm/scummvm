@@ -74,7 +74,7 @@ void Chapter::enableChapterCharacters() {
 		cmd._messageName = "ENABLE_CHARACTER";
 		cmd._args["type"] = "ENABLE_CHARACTER";
 		cmd._args["persId"] = character;
-		executeUserCommand(&cmd);
+		g_ngi->getCurrentScene()->execCmd(&cmd, 1);
 	}
 }
 

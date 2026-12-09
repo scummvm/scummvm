@@ -318,7 +318,28 @@ class MessageQueue : public CObject {
 	void executeCmdPause(Command *cmd);
 	void executeCmdMoveTo(Command *cmd);
 	/** CMessageQueue::ExecuteCmdQueue (10E390): CScene::RunQueue(scene, id, state, setHero) */
-	static void executeCmdQueue(Command *cmd, Scene *queueScene);
+	void executeCmdQueue(Command *cmd);
+	/** CMessageQueue::ExecuteCmdMsg (10D780): CScene::Message(scene, msg, param, queue) */
+	void executeCmdMsg(Command *cmd);
+	/** CMessageQueue::ExecuteCmdSetSc (10D908): PushScene or SetScene */
+	void executeCmdSetSc(Command *cmd);
+	/** CMessageQueue::ExecuteCmdSnd (10DA24): CSoundManager Play or Stop */
+	void executeCmdSnd(Command *cmd);
+	/** CMessageQueue::ExecuteCmdSetVesInteraction (10DACC), ExecuteCmdSetImpInteraction (10DBF0),
+	    ExecuteCmdSetActiveInteraction (10DD28) */
+	void executeCmdSetVesInteraction(Command *cmd);
+	void executeCmdSetImpInteraction(Command *cmd);
+	void executeCmdSetActiveInteraction(Command *cmd);
+	/** CMessageQueue::ExecuteUserCmd (10E68C): the controller of the scene gets the command */
+	void executeUserCmd(Command *cmd);
+	/** CMessageQueue::ExecuteCmdAddInvItem (10DF08), ExecuteCmdRemoveInvItem (10DF68),
+	    ExecuteCmdRemoveAllInv (10C81A) */
+	void executeCmdAddInvItem(Command *cmd);
+	void executeCmdRemoveInvItem(Command *cmd);
+	void executeCmdRemoveAllInv(Command *cmd);
+	/** CMessageQueue::ExecuteCmdSetFlags (10E14C), ExecuteCmdPopScene (10C82C) */
+	void executeCmdSetFlags(Command *cmd);
+	void executeCmdPopScene(Command *cmd);
 	void pause();
 	void resume();
 	void finishNow();

@@ -38,6 +38,23 @@ namespace NGI {
 // The queue whose command runs: the scene handlers look it up by id (getMessageQueueById)
 static MessageQueue *s_executingQueue = nullptr;
 
+// CIDList::FindId: 0 for a name that is not in the list
+static uint32 findId(const Common::String &name) {
+	uint32 id = 0;
+	if (!name.empty() && g_ngi->_gameProject)
+		g_ngi->_gameProject->_objectIds.findId(name, id);
+	return id;
+}
+
+// The scene of a command: the parameter "scene" (FindScene), else the scene of the queue
+static Scene *commandScene(Scene *queueScene, const Command *cmd) {
+	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+	const Common::String name = cmd->getParamString("scene", "");
+	if (!name.empty())
+		scene = g_ngi->findScene(findId(name));
+	return scene;
+}
+
 Command::Command() {
 	_field_3C = 1;
 	_messageNum = 0;
@@ -196,23 +213,6 @@ void Command::setObjectCopy(int copyId) {
 	_param = copyId;
 }
 
-int Command::dispatch() {
-	int cnt = 0;
-	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
-		cnt += m->callback(this);
-
-	// CMessageQueue::ExecuteCmdMsg: goes by name to the "scene" parameter, else to the top scene
-	if (_cmd == kCmdMessage && !_messageName.empty() && g_ngi->_gameVersion >= 201509) {
-		Scene *scene = nullptr;
-		uint32 sceneId = 0;
-		if (_args.contains("scene") && g_ngi->_gameProject->_objectIds.findId(_args["scene"], sceneId))
-			scene = g_ngi->findScene(sceneId);
-		else
-			scene = g_ngi->getCurrentScene();
-		if (scene)
-			scene->message(_messageName, _args.getValOrDefault("param"), g_ngi->_globalMessageQueueList->getMessageQueueById(_parId));
-		else
-			warning("Error during CMD_MESSAGE, scene not found.");
 // the table of CommandKind: the kind of ours for the kind of the Android CCommand
 int commandKindFromOriginal(int originalKind) {
 	static const int kinds[] = {
@@ -263,6 +263,23 @@ void Command::setParamBool(const char *name, bool value) {
 	_args[name] = value ? "1" : "0";
 }
 
+int Command::dispatch() {
+	int cnt = 0;
+	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
+		cnt += m->callback(this);
+
+	// CMessageQueue::ExecuteCmdMsg: goes by name to the "scene" parameter, else to the top scene
+	if (_cmd == kCmdMessage && !_messageName.empty() && g_ngi->_gameVersion >= 201509) {
+		Scene *scene = nullptr;
+		uint32 sceneId = 0;
+		if (_args.contains("scene") && g_ngi->_gameProject->_objectIds.findId(_args["scene"], sceneId))
+			scene = g_ngi->findScene(sceneId);
+		else
+			scene = g_ngi->getCurrentScene();
+		if (scene)
+			scene->message(_messageName, _args.getValOrDefault("param"), g_ngi->_globalMessageQueueList->getMessageQueueById(_parId));
+		else
+			warning("Error during CMD_MESSAGE, scene not found.");
 	}
 
 	return cnt;
@@ -830,21 +847,75 @@ void MessageQueue::run(int interruptState) {
 	nextCommand();
 }
 
-// CMessageQueue::Execute (10F59C): the queue polls (Update), the handlers do not report back
+// CMessageQueue::Execute (10F59C): the queue polls (Update), the executors do not report back
 void MessageQueue::execute(Command *cmd) {
 	// the Windows scene code finds the queue of a command by this number (getMessageQueueById)
 	cmd->_parId = _id;
-	if (cmd->_cmd == kCmdPause) {
-		executeCmdPause(cmd);
-		return;
-	}
-	if (cmd->_cmd == kCmdMoveTo) {
-		executeCmdMoveTo(cmd);
-		return;
-	}
 	MessageQueue *outer = s_executingQueue;
 	s_executingQueue = this;
-	cmd->dispatch();
+	switch (cmd->_cmd) {
+	case kCmdSetFlags:
+		executeCmdSetFlags(cmd);
+		break;
+	case kCmdPause:
+		executeCmdPause(cmd);
+		break;
+	case kCmdMoveTo:
+		executeCmdMoveTo(cmd);
+		break;
+	case kCmdMessage:
+		executeCmdMsg(cmd);
+		break;
+	case kCmdSetScene:
+		executeCmdSetSc(cmd);
+		break;
+	case kCmdSound:
+		executeCmdSnd(cmd);
+		break;
+	case kCmdSetVesInteraction:
+		executeCmdSetVesInteraction(cmd);
+		break;
+	case kCmdSetActiveInteraction:
+		executeCmdSetActiveInteraction(cmd);
+		break;
+	case kCmdSetImpInteraction:
+		executeCmdSetImpInteraction(cmd);
+		break;
+	case kCmdUser:
+		executeUserCmd(cmd);
+		break;
+	case kCmdAddInvItem:
+		executeCmdAddInvItem(cmd);
+		break;
+	case kCmdRemoveInvItem:
+		executeCmdRemoveInvItem(cmd);
+		break;
+	case kCmdRemoveAllInv:
+		executeCmdRemoveAllInv(cmd);
+		break;
+	case kCmdPopScene:
+		executeCmdPopScene(cmd);
+		break;
+	case kCmdQueue:
+		executeCmdQueue(cmd);
+		break;
+	case kCmdTalk:
+	case kCmdMovie:
+	case kCmdFade:
+	case kCmdEnableBhvr:
+	case kCmdStopMovement: {
+		static bool reported = false;
+		if (!reported) {
+			reported = true;
+			warning("STUB/untested: CMessageQueue::Execute: the command kind %d has no executor yet", cmd->_cmd);
+		}
+		break;
+	}
+	default:
+		// SHOW, HIDE, START_MOVEMENT, START_SLIDING, SET_STATIC and the Windows kinds: the handlers
+		cmd->dispatch();
+		break;
+	}
 	s_executingQueue = outer;
 }
 
@@ -905,19 +976,11 @@ void MessageQueue::updateCmdMoveTo(Command *cmd) {
 		nextCommand();
 }
 
-// The scene of the command: the parameter "scene", else the scene of the queue
-static Scene *commandScene(Scene *queueScene, const Command *cmd) {
-	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
-	uint32 sceneId = 0;
-	if (cmd->_args.contains("scene") && g_ngi->_gameProject->_objectIds.findId(cmd->_args["scene"], sceneId))
-		scene = g_ngi->findScene(sceneId);
-	return scene;
-}
-
 // CMessageQueue::ExecuteCmdQueue (10E390): "interupt" 0 ... 3, else the queue state (4)
-void MessageQueue::executeCmdQueue(Command *cmd, Scene *queueScene) {
-	Scene *scene = commandScene(queueScene, cmd);
-	const Common::String interrupt = cmd->_args.getValOrDefault("interupt");
+void MessageQueue::executeCmdQueue(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	const uint32 id = findId(cmd->getParamString("id", ""));
+	const Common::String interrupt = cmd->getParamString("interupt", "");
 	int state = 4;
 	if (interrupt == "always")
 		state = 0;
@@ -927,9 +990,157 @@ void MessageQueue::executeCmdQueue(Command *cmd, Scene *queueScene) {
 		state = 2;
 	else if (interrupt == "background")
 		state = 3;
-	const Common::String setHero = cmd->_args.getValOrDefault("setHero");
 	if (scene)
-		scene->runQueue(cmd->getMovementId(), state, setHero == "1" || setHero.equalsIgnoreCase("true"));
+		scene->runQueue(id, state, cmd->getParamBool("setHero", false));
+}
+
+// CMessageQueue::ExecuteCmdMsg (10D780): "scene" is a name, else a number, else the current scene
+void MessageQueue::executeCmdMsg(Command *cmd) {
+	uint32 id = findId(cmd->getParamString("scene", ""));
+	if (id == 0) {
+		const Scene *current = g_ngi->getCurrentScene();
+		id = cmd->getParamInt("scene", current ? current->_sceneId : 0);
+	}
+	Scene *scene = g_ngi->findScene(id);
+	if (scene)
+		scene->message(cmd->getParamString("msg", ""), cmd->getParamString("param", ""), this);
+	else
+		warning("Error during CMD_MESSAGE, scene not found.");
+}
+
+// CMessageQueue::ExecuteCmdSetSc (10D908): CGame::SetScene is the pending scene
+void MessageQueue::executeCmdSetSc(Command *cmd) {
+	const uint32 id = findId(cmd->getParamString("scene", ""));
+	uint32 entrance = 0;
+	const Common::String entranceName = cmd->getParamString("entr", "");
+	if (!entranceName.empty())
+		entrance = findId(entranceName);
+	if (cmd->getParamInt("push", 0))
+		g_ngi->pushScene(id);
+	else
+		g_ngi->_gameLoader->preloadScene(id, entrance);
+}
+
+// CMessageQueue::ExecuteCmdSnd (10DA24): CSoundManager::Stop (125202) or Play (1253E8)
+void MessageQueue::executeCmdSnd(Command *cmd) {
+	const uint32 id = findId(cmd->getParamString("id", ""));
+	const bool cycled = cmd->getParamBool("cycled", false);
+	if (cmd->getParamBool("stop", false))
+		g_ngi->_soundManager.stop(id);
+	else
+		g_ngi->_soundManager.play(id, cycled, -1.0f, -1.0f, 0);
+}
+
+// CMessageQueue::ExecuteCmdSetVesInteraction (10DACC)
+void MessageQueue::executeCmdSetVesInteraction(Command *cmd) {
+	const Common::String name = cmd->getParamString("int", "");
+	const uint32 sceneId = findId(cmd->getParamString("sc", ""));
+	const uint32 objectId = findId(cmd->getParamString("obj", ""));
+	getGameLoaderInteractionController()->setVes(name, sceneId, objectId, cmd->getParamInt("ves", 1));
+}
+
+// PP_Split (EBF98) at a space: an empty text has no part, else every part, the empty ones too
+static void splitAtSpace(const Common::String &text, Common::Array<Common::String> &parts) {
+	if (text.empty())
+		return;
+	uint start = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		if (text[i] == ' ') {
+			parts.push_back(text.substr(start, i - start));
+			start = i + 1;
+		}
+	}
+	parts.push_back(text.substr(start));
+}
+
+// CMessageQueue::ExecuteCmdSetImpInteraction (10DBF0): the n-th interaction gets max - n * step
+void MessageQueue::executeCmdSetImpInteraction(Command *cmd) {
+	const Common::String ids = cmd->getParamString("id", "");
+	if (ids.empty())
+		return;
+	Common::Array<Common::String> names;
+	splitAtSpace(ids, names);
+	const float impMax = cmd->getParamFloat("impMax", 1.0f);
+	const float step = (impMax - cmd->getParamFloat("impMin", 0.0f)) / static_cast<float>(names.size() + 1);
+	for (uint n = 0; n < names.size(); n++) {
+		Interact *interaction = getGameLoaderInteractionController()->findInteractionByName(names[n]);
+		if (interaction)
+			interaction->_importance = impMax - step * static_cast<float>(n);
+	}
+}
+
+// CMessageQueue::ExecuteCmdSetActiveInteraction (10DD28)
+void MessageQueue::executeCmdSetActiveInteraction(Command *cmd) {
+	const Common::String name = cmd->getParamString("int", "");
+	const uint32 sceneId = findId(cmd->getParamString("sc", ""));
+	const uint32 objectId = findId(cmd->getParamString("obj", ""));
+	const float act = cmd->getParamFloat("act", 1.0f);
+	const float add = cmd->getParamFloat("add", 0.0f);
+	getGameLoaderInteractionController()->setActive(name, sceneId, objectId, act, add);
+}
+
+// The scene of ExecuteUserCmd (10E68C) and UpdateUserCmd (10FA14): "sc", then "sceneInStack"
+static Scene *userCommandScene(const Command *cmd, Scene *queueScene) {
+	Scene *scene = nullptr;
+	const Common::String name = cmd->getParamString("sc", "");
+	if (!name.empty())
+		scene = g_ngi->findScene(findId(name));
+	int sceneInStack = cmd->getParamInt("sceneInStack", -1);
+	if (static_cast<int>(g_ngi->_sceneStack.size()) <= sceneInStack)
+		sceneInStack = static_cast<int>(g_ngi->_sceneStack.size()) - 1;
+	if (sceneInStack >= 0 && static_cast<int>(g_ngi->_sceneStack.size()) > sceneInStack)
+		scene = g_ngi->getSceneInStack(sceneInStack);
+	// the original has no fallback for a queue without a scene
+	if (!scene)
+		scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+	return scene;
+}
+
+// CMessageQueue::ExecuteUserCmd (10E68C)
+void MessageQueue::executeUserCmd(Command *cmd) {
+	Scene *scene = userCommandScene(cmd, _scene);
+	if (scene && scene->_controller)
+		scene->_controller->executeUserCmd(cmd, this);
+}
+
+// CMessageQueue::ExecuteCmdAddInvItem (10DF08)
+void MessageQueue::executeCmdAddInvItem(Command *cmd) {
+	if (g_ngi->_inventory)
+		g_ngi->_inventory->addItem(cmd->getParamString("id", ""), 1);
+}
+
+// CMessageQueue::ExecuteCmdRemoveInvItem (10DF68)
+void MessageQueue::executeCmdRemoveInvItem(Command *cmd) {
+	if (g_ngi->_inventory)
+		g_ngi->_inventory->removeItem(cmd->getParamString("id", ""), -1);
+}
+
+// CMessageQueue::ExecuteCmdRemoveAllInv (10C81A)
+void MessageQueue::executeCmdRemoveAllInv(Command *) {
+	if (g_ngi->_inventory)
+		g_ngi->_inventory->removeAllItems();
+}
+
+// CMessageQueue::ExecuteCmdSetFlags (10E14C): the flags word (+8) is replaced as a whole
+void MessageQueue::executeCmdSetFlags(Command *cmd) {
+	Scene *scene = commandScene(_scene, cmd);
+	if (!scene)
+		return;
+	GameObject *object = scene->findVisibleObject(findId(cmd->getParamString("vis", "")), cmd->getParamInt("copy", 0));
+	if (!object)
+		return;
+	// bit 0 of the original flags is the visible bit 4 of _flags (D85)
+	const int current = (object->_objectFlags & ~1) | ((object->_flags & 4) ? 1 : 0);
+	object->_objectFlags = cmd->getParamInt("flags", current);
+	if (object->_objectFlags & 1)
+		object->_flags |= 4;
+	else
+		object->_flags &= ~4;
+}
+
+// CMessageQueue::ExecuteCmdPopScene (10C82C)
+void MessageQueue::executeCmdPopScene(Command *) {
+	g_ngi->popScene();
 }
 
 // CMessageQueue::Update (10FD44): only a queue that waits (state 2) polls its current command
@@ -1005,7 +1216,7 @@ void MessageQueue::updateCmdStartSliding(Command *cmd) {
 // CMessageQueue::UpdateCmdQueue (10FBD8): the queue that the command started is stopped
 void MessageQueue::updateCmdQueue(Command *cmd) {
 	Scene *scene = commandScene(_scene, cmd);
-	MessageQueue *other = scene ? scene->findMessageQueue(cmd->getMovementId()) : nullptr;
+	MessageQueue *other = scene ? scene->findMessageQueue(findId(cmd->getParamString("id", ""))) : nullptr;
 	if (!other || other->_state == 0)
 		nextCommand();
 }
@@ -1021,14 +1232,13 @@ void MessageQueue::updateCmdPause(Command *cmd, uint32 elapsed) {
 
 // CMessageQueue::UpdateCmdSnd (10F984): CSoundManager::IsPlayed
 void MessageQueue::updateCmdSnd(Command *cmd) {
-	Sound *sound = g_ngi->findSound(cmd->_messageNum);
-	if (!sound || !sound->isPlaying())
+	if (!g_ngi->_soundManager.isPlayed(findId(cmd->getParamString("id", "")), 0))
 		nextCommand();
 }
 
 // CMessageQueue::UpdateUserCmd (10FA14)
 void MessageQueue::updateUserCmd(Command *cmd, uint32 elapsed) {
-	Scene *scene = getUserCommandScene(cmd, this);
+	Scene *scene = userCommandScene(cmd, _scene);
 	if (!scene || !scene->_controller || !scene->_controller->updateUserCmd(cmd, elapsed))
 		nextCommand();
 }

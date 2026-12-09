@@ -534,11 +534,6 @@ int global_messageHandler4(Command *cmd) {
 
 	switch (cmd->_cmd) {
 	case kCmdQueue: {
-		if (g_ngi->_gameVersion >= 201509) {
-			// CScene::RunQueue; the queue of this command polls it (UpdateCmdQueue) while the command waits
-			MessageQueue::executeCmdQueue(cmd, scene);
-			break;
-		}
 		MessageQueue *source = scene ? scene->findMessageQueue(cmd->_messageNum) : nullptr;
 		if (!source) {
 			warning("Could not find message queue %d", cmd->_messageNum);
@@ -546,10 +541,7 @@ int global_messageHandler4(Command *cmd) {
 				updateGlobalMessageQueue(cmd->_parId, 0);
 			break;
 		}
-		int parent = cmd->_parId;
-		if (g_ngi->_gameVersion >= 201509 && !cmd->_wait)
-			parent = 0;
-		MessageQueue *mq = new MessageQueue(source, parent, 0);
+		MessageQueue *mq = new MessageQueue(source, cmd->_parId, 0);
 
 		if (cmd->_excFlags & 1)
 			mq->_flag1 = 1;
@@ -836,31 +828,9 @@ int global_messageHandler4(Command *cmd) {
 		global_messageHandler_handleSound(cmd);
 		break;
 
-	case kCmdSetScene:
-		g_ngi->_gameLoader->preloadScene(cmd->_parentId, cmd->_messageNum);
-		break;
 	case kCmdSetLogic:
 		g_ngi->setState(cmd->_messageName, cmd->_messageNum);
 		break;
-	case kCmdAddInvItem:
-	case kCmdRemoveInvItem:
-		if (!g_ngi->usesXMLProject())
-			return 0;
-		{
-			// the command holds the item id (ANI_INV_*), the original has its name (CInventory::AddItem)
-			const Common::String itemId = g_ngi->_gameProject->_objectIds.findName(cmd->_parentId);
-			if (cmd->_cmd == kCmdAddInvItem)
-				g_ngi->_inventory->addItem(itemId, 1);
-			else
-				g_ngi->_inventory->removeItem(itemId, -1);
-		}
-		break;
-	case kCmdUser:
-		if (g_ngi->_gameVersion < 201509)
-			return 0;
-		executeUserCommand(cmd, g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId));
-		break;
-
 	case kCmdUnused11:
 	case kCmdUnused12:
 		break;
