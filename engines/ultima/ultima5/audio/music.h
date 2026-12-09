@@ -57,6 +57,7 @@ public:
 
 private:
 	bool _ready = false;
+	bool _miles = false;
 	int _current = TRACK_NONE;
 	int _queued = TRACK_NONE;
 
@@ -103,6 +104,9 @@ public:
 	void playReunion();
 
 	void stop() override;
+
+	// MidiDriver_BASE API
+	void send(uint32 b) override;
 };
 
 } // namespace Ultima5

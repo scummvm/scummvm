@@ -20,7 +20,9 @@
  */
 
 #include "ultima/ultima5/audio/music.h"
+#include "audio/miles.h"
 #include "audio/midiparser.h"
+#include "common/config-manager.h"
 #include "common/file.h"
 #include "common/textconsole.h"
 #include "ultima/shared/engine/graphics_options.h"
@@ -29,6 +31,10 @@ namespace Ultima {
 namespace Ultima5 {
 
 constexpr int SHIP_TILES = 0x20;
+
+// The tunes and the instruments they are played with are in the engine data
+static const char *const MUSIC_FOLDER = "music/";
+static const char *const INSTRUMENT_BANK = "music/fat.opl";
 
 // The files of the tunes, in the order of the tracks
 static const char *const TRACK_FILES[Music::TRACK_COUNT] = {
@@ -92,23 +98,51 @@ int Music::trackForEndingScene(int scene) {
 }
 
 Music::Music() {
-	createDriver();
+	MidiDriver::DeviceHandle dev = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_GM);
+	MusicType type = MidiDriver::getMusicType(dev);
+	if (type == MT_GM && ConfMan.getBool("native_mt32"))
+		type = MT_MT32;
+
+	switch (type) {
+	case MT_ADLIB:
+		_miles = true;
+		_driver = Audio::MidiDriver_Miles_AdLib_create(INSTRUMENT_BANK, INSTRUMENT_BANK);
+		break;
+	case MT_MT32:
+		_miles = true;
+		_driver = Audio::MidiDriver_Miles_MT32_create(Common::Path());
+		break;
+	default:
+		createDriver();
+		break;
+	}
 
 	if (_driver && _driver->open() == 0) {
-		if (_nativeMT32)
-			_driver->sendMT32Reset();
-		else
-			_driver->sendGMReset();
+		// The Miles drivers reset themselves
+		if (!_miles) {
+			if (_nativeMT32)
+				_driver->sendMT32Reset();
+			else
+				_driver->sendGMReset();
+		}
 
 		_driver->setTimerCallback(this, &timerCallback);
 		_ready = true;
 	}
 }
 
+void Music::send(uint32 b) {
+	// The Miles drivers mix the channels themselves
+	if (_miles)
+		_driver->send(b);
+	else
+		Audio::MidiPlayer::send(b);
+}
+
 bool Music::begin(int track) {
 	Common::File f;
 
-	if (!_ready || track < 0 || track >= TRACK_COUNT || !f.open(TRACK_FILES[track]) || f.size() == 0)
+	if (!_ready || track < 0 || track >= TRACK_COUNT || !f.open(Common::Path(Common::String(MUSIC_FOLDER) + TRACK_FILES[track])) || f.size() == 0)
 		return false;
 
 	const uint size = f.size();

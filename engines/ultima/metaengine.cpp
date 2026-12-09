@@ -238,7 +238,7 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 		GAMEOPTION_ULTIMA5_UPGRADE_MUSIC,
 		{
 			_s("Play Upgrade music"),
-			_s("Plays the music of the Ultima V Upgrade, if its files are in the game folder"),
+			_s("Plays the music that the Ultima V Upgrade adds to the game"),
 			"upgrade_music",
 			true,
 			0,
@@ -351,7 +351,7 @@ GUI::OptionsContainerWidget *UltimaMetaEngine::buildEngineOptionsWidget(GUI::Gui
 	if (getGameId(target) == "ultima5") {
 		return new Ultima::Shared::GraphicsOptionsWidget(boss, name, target,
 			Ultima::Ultima5::Data::RENDER_MODE_LABELS, Ultima::Ultima5::Data::RENDER_MODE_COUNT,
-			ExtraGuiOptions(), false, Ultima::Ultima5::Data::RENDER_EGA);
+			getExtraGuiOptions(target), false, Ultima::Ultima5::Data::RENDER_EGA);
 	}
 #endif
 #ifdef ENABLE_ULTIMA3

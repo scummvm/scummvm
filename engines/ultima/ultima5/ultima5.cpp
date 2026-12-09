@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/engine_data.h"
 #include "common/system.h"
 #include "common/translation.h"
 #include "engines/util.h"
@@ -71,6 +72,14 @@ Common::Error Ultima5Engine::run() {
 
 	// Initialize 320x200 graphics mode
 	initGraphics(320, 200);
+
+	// Initialise engine data for the game, which has the music of the Upgrade
+	Common::U32String errMsg;
+	if (!Common::load_engine_data("ultima.dat", "ultima5", 1, 0, errMsg)) {
+		GUIErrorMessage(errMsg);
+		return Common::kNoError;
+	}
+
 	_charset.reset(new Gfx::CharSet());
 	_runes.reset(new Gfx::CharSet("runes.ch"));
 	Data::setPalette(_renderMode);
