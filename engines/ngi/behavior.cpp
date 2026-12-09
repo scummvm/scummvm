@@ -145,6 +145,12 @@ BehaviorMove &BehaviorAni::addMove(int16 staticsId) {
 	return moves.back();
 }
 
+// CBehaviorController::OnHide (F4020)
+void BehaviorController::onHide() {
+	for (uint i = 0; i < _sounds.size(); i++)
+		_sounds[i].stop();
+}
+
 void BehaviorController::onShow(Scene &scene) {
 	if (scene._putPrev) // CBehaviorController::OnShow: music only for a replacing scene (+37 == 0)
 		return;
