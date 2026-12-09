@@ -32,7 +32,7 @@ namespace TwinE {
 
 class TextEntry;
 
-#define NUM_CHANNELS 32
+constexpr int NUM_CHANNELS = 32;
 
 namespace Samples {
 enum _Samples {
