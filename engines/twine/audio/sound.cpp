@@ -45,6 +45,14 @@
 
 namespace TwinE {
 
+static int32 loopSoundId(int32 actorIdx, int32 sample) {
+	return 0x10000 + actorIdx * NUM_SAMPLES + sample;
+}
+
+static int32 loopSampleIndex(int32 token) {
+	return (token >> 8) & 0xFFFF;
+}
+
 Sound::Sound(TwinEEngine *engine) : _engine(engine) {
 }
 
@@ -103,6 +111,9 @@ void Sound::setChannelPosition(int32 channelIdx, int32 x, int32 y, int32 z) {
 	if (distance < Audio::Mixer::kMaxChannelVolume) {
 		targetVolume = Audio::Mixer::kMaxChannelVolume - distance;
 	}
+	if (_engine->isLBA2()) {
+		targetVolume = targetVolume * _sampleBaseVolumes[channelIdx] / 255;
+	}
 	_engine->_system->getMixer()->setChannelVolume(_samplesPlaying[channelIdx], targetVolume);
 }
 
@@ -152,9 +163,20 @@ static Audio::SeekableAudioStream *makeSampleAudioStream(Common::SeekableReadStr
 	return Audio::makeVOCStream(stream, Audio::FLAG_UNSIGNED, DisposeAfterUse::YES);
 }
 
-void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx, uint8 volume) {
-	// TODO: Apply and reset the LBA2 sample volume, frequency and pitch randomization overrides.
-	if (!_engine->_cfgfile.Sound) {
+void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx, uint8 volume, bool actorLoop) {
+	const bool lba2 = _engine->isLBA2();
+	int32 randomPitch = 0;
+	if (lba2) {
+		volume = volume * CLIP<int32>(_parmSampleVolume, 0, 127) / 127;
+		if (_parmSampleFrequence > 0) {
+			pitchbend = _parmSampleFrequence;
+		}
+		randomPitch = _parmSampleDecalage;
+		_parmSampleVolume = 127;
+		_parmSampleFrequence = 0;
+		_parmSampleDecalage = 0;
+	}
+	if (!_engine->_cfgfile.Sound || index < 0 || index >= NUM_SAMPLES) {
 		return;
 	}
 
@@ -164,13 +186,12 @@ void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3
 		return;
 	}
 
-	if (actorIdx != -1) {
-		// TODO: implement balance
-		setChannelPosition(channelIdx, pos.x, pos.y, pos.z);
-		// save the actor index for the channel so we can check the position
+	if (!lba2) {
+		if (actorIdx != -1) {
+			// TODO: implement balance
+			setChannelPosition(channelIdx, pos.x, pos.y, pos.z);
+		}
 		_samplesPlayingActors[channelIdx] = actorIdx;
-	} else {
-		_samplesPlayingActors[channelIdx] = -1;
 	}
 
 	uint8 *sampPtr = _engine->_resources->_samplesTable[index];
@@ -181,20 +202,79 @@ void Sound::mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3
 	Common::MemoryReadStream *stream = new Common::MemoryReadStream(sampPtr, sampSize, DisposeAfterUse::NO);
 	Audio::SeekableAudioStream *audioStream = makeSampleAudioStream(stream, sampPtr, sampSize);
 	const uint32 baseRate = audioStream ? audioStream->getRate() : 0;
-	const uint32 rate = _engine->isLBA2() ? (int64(baseRate) * pitchbend) >> 12 : 11025 + (pitchbend - 0x1000);
-	if (playSample(channelIdx, index, audioStream, repeat, Resources::HQR_SAMPLES_FILE, Audio::Mixer::kSFXSoundType)) {
+	if (randomPitch > 0) {
+		pitchbend = CLIP<int32>(pitchbend + _engine->getRandomNumber(randomPitch) - randomPitch / 2, 1, 65535);
+	}
+	const uint32 rate = lba2 ? CLIP<int64>((int64(baseRate) * pitchbend) >> 12, 1, 131071) : 11025 + (pitchbend - 0x1000);
+	const int32 soundId = actorLoop ? loopSoundId(actorIdx, index) : index;
+	if (playSample(channelIdx, soundId, audioStream, repeat, Resources::HQR_SAMPLES_FILE, Audio::Mixer::kSFXSoundType)) {
+		_samplesPlayingActors[channelIdx] = actorIdx;
 		_sampleBaseRates[channelIdx] = baseRate;
+		_sampleBaseVolumes[channelIdx] = volume;
 		setChannelRate(channelIdx, rate);
-		if (volume != 255) {
+		if (lba2 && actorIdx != -1) {
+			setChannelPosition(channelIdx, pos);
+		} else if (volume != 255) {
 			_engine->_system->getMixer()->setChannelVolume(_samplesPlaying[channelIdx], volume);
 		}
 	}
 }
 
-void Sound::setSamplePitch(int32 index, uint16 pitch) {
-	const int32 channel = getSampleChannel(index);
+void Sound::setSamplePitch(int32 index, uint16 pitch, int32 actorIdx) {
+	const int32 channel = getSampleChannel(actorIdx != -1 ? loopSoundId(actorIdx, index) : index);
 	if (channel >= 0 && _sampleBaseRates[channel]) {
 		setChannelRate(channel, (uint64(_sampleBaseRates[channel]) * pitch) >> 12);
+	}
+}
+
+void Sound::startActorLoop(int32 actorIdx, int32 index, int32 volume) {
+	ActorStruct &actor = *_engine->_scene->getActor(actorIdx);
+	if (actor.SampleAlways && loopSampleIndex(actor.SampleAlways) != index) {
+		stopActorLoop(actorIdx);
+	}
+	if (index < 0 || index >= NUM_SAMPLES) {
+		return;
+	}
+	if (!actor.SampleAlways) {
+		actor.SampleAlways = 0x01000000 | (index << 8);
+		actor.SampleVolume = CLIP<int32>(volume >= 0 ? volume : _parmSampleVolume, 0, 127);
+		if (volume >= 0) {
+			_parmSampleVolume = actor.SampleVolume;
+		}
+		mixSample3D(index, 0x1000, -1, actor.posObj(), actorIdx, 255, true);
+	}
+}
+
+void Sound::stopActorLoop(int32 actorIdx) {
+	ActorStruct &actor = *_engine->_scene->getActor(actorIdx);
+	if (actor.SampleAlways) {
+		stopSample(loopSoundId(actorIdx, loopSampleIndex(actor.SampleAlways)));
+		actor.SampleAlways = 0;
+	}
+}
+
+void Sound::stopActorSample(int32 actorIdx, int32 index) {
+	const ActorStruct &actor = *_engine->_scene->getActor(actorIdx);
+	if (actor.SampleAlways && loopSampleIndex(actor.SampleAlways) == index) {
+		stopActorLoop(actorIdx);
+	} else {
+		stopSample(index);
+	}
+}
+
+void Sound::updateActorSamples(int32 actorIdx) {
+	const ActorStruct &actor = *_engine->_scene->getActor(actorIdx);
+	if (actor.SampleAlways) {
+		const int32 index = loopSampleIndex(actor.SampleAlways);
+		if (!isSamplePlaying(loopSoundId(actorIdx, index))) {
+			const int32 volume = MIN<int32>(actor.SampleVolume, 127) * 255 / 127;
+			mixSample3D(index, 0x1000, -1, actor.posObj(), actorIdx, volume, true);
+		}
+	}
+	for (int32 channel = 0; channel < NUM_CHANNELS; ++channel) {
+		if (_samplesPlayingActors[channel] == actorIdx && isChannelPlaying(channel)) {
+			setChannelPosition(channel, actor.posObj());
+		}
 	}
 }
 
@@ -267,7 +347,7 @@ bool Sound::playSample(int32 channelIdx, int32 index, Audio::SeekableAudioStream
 	Audio::SoundHandle *handle = &_samplesPlaying[channelIdx];
 	const byte volume = Audio::Mixer::kMaxChannelVolume;
 	_engine->_system->getMixer()->playStream(soundType, handle, loopStream, index, volume);
-	return true;
+	return _engine->isLBA1() || _engine->_system->getMixer()->isSoundHandleActive(*handle);
 }
 
 void Sound::resumeSamples() {
