@@ -697,6 +697,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyM
 
 		ex = new Command(ani->_id, kCmdStartMovement, _ladmovements[pos]->movementIds->upStopId, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = ani->_copyId;
+		ex->setMovementParams(ani->_id, _ladmovements[pos]->movementIds->upStopId, ani->_copyId, false, false, false, -1, -1);
 		ex->_excFlags |= 2;
 		if (revised)
 			ex->_wait = 1; // CCommand(START_MOVEMENT, wait 1)
@@ -784,6 +785,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyM
 
 		ex = new Command(ani->_id, kCmdStartMovement, _ladmovements[pos]->movementIds->downStopId, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = ani->_copyId;
+		ex->setMovementParams(ani->_id, _ladmovements[pos]->movementIds->downStopId, ani->_copyId, false, false, false, -1, -1);
 		ex->_excFlags |= 2;
 		if (revised)
 			ex->_wait = 1; // CCommand(START_MOVEMENT, wait 1)
@@ -2275,6 +2277,14 @@ void MctlGraph::generateList(GmctlMqStruct &movinfo, MovGraphLinkList *linkList,
 
 static MessageQueue *newWalkQueue();
 
+// A SHOW that keeps the position: the object, its copy, the movement of its statics
+static void setShowParams(Command *show, int aniId, int copy, int moveId) {
+	show->setParamInt("aniId", aniId);
+	show->setParamInt("copy", copy);
+	if (moveId != -1)
+		show->setParamInt("moveId", moveId);
+}
+
 MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 	debugC(4, kDebugPathfinding, "MctlGraph::makeWholeQueue(...)");
 
@@ -2314,6 +2324,7 @@ MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 				ex->_param = _aniData[mctlMQ.objectIndex]._ani->_copyId;
 				ex->_wait = 1;
 				ex->_z = -1;
+				ex->setMovementParams(_aniData[mctlMQ.objectIndex]._objectId, mg2i->_movementId, ex->_param, false, mg2i->_mirror, false, -1, -1);
 				mq->addCommandToEnd(ex);
 
 				curX += mg2i->_deltaX;
@@ -2638,12 +2649,14 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 			ex->_excFlags |= 2;
 			if (revised)
 				ex->_mirror = _aniData[idx]._directions[idxsub]._turnS[idxwalk]._mirror;
+			ex->setMovementParams(picAniInfo.objectId, ex->_messageNum, picAniInfo.copyId, false, ex->_mirror, false, -1, -1);
 
 			mq->addCommandToEnd(ex);
 		} else if (!revised) {
 			Command *ex = new Command(picAniInfo.objectId, kCmdSetStatic, obj->_statics->_staticsId, 0, 0, 0, 1, 0, 0, 0);
 
 			ex->_param = picAniInfo.copyId;
+			ex->setStaticParams(picAniInfo.objectId, obj->_statics->_staticsId, picAniInfo.copyId);
 			ex->_excFlags |= 3;
 			mq->addCommandToEnd(ex);
 
@@ -2651,6 +2664,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 
 			ex->_z = -1;
 			ex->_param = picAniInfo.copyId;
+			setShowParams(ex, picAniInfo.objectId, picAniInfo.copyId, -1);
 			ex->_excFlags |= 3;
 			mq->addCommandToEnd(ex);
 		}
@@ -2791,12 +2805,14 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 				ex = new Command(picAniInfo.objectId, kCmdShow, ex->_messageNum, obj->pivotX(), obj->pivotY(), 0, 1, 0, 0, 0);
 				ex->_z = -1;
 				ex->_param = picAniInfo.copyId;
+				setShowParams(ex, picAniInfo.objectId, picAniInfo.copyId, ex->_messageNum);
 				ex->_excFlags |= 2;
 				mq->addCommandToFront(ex);
 
 				ex = new Command(picAniInfo.objectId, kCmdSetStatic, _aniData[idx]._directions[idxsub]._prevStaticId, 0, 0, 0, 1, 0, 0, 0);
 
 				ex->_param = picAniInfo.copyId;
+				ex->setStaticParams(picAniInfo.objectId, _aniData[idx]._directions[idxsub]._prevStaticId, picAniInfo.copyId);
 				ex->_excFlags |= 3;
 				mq->addCommandToFront(ex);
 			}
