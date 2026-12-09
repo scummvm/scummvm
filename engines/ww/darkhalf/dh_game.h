@@ -358,9 +358,12 @@ private:
 	void r1_searchJacket();
 	void r1_turnOffLamp();
 	void playChapterEndCutscene();
-	void guess_chapter1EndCutscene();
-	void guess_chapter2EndCutscene();
-	void guess_chapter3EndCutscene();
+	void beginChapterEndNightmare(GxlArchive *kfa04Gxl);
+	void chapterEndBloodyWedding(GxlArchive *kfa04Gxl);
+	void chapter1EndCutscene();
+	void chapter2EndCutscene();
+	void chapter3EndCutscene();
+	void thadWakesUp();
 	void r3_handleVerb();
 	void r3_pickUpPaper();
 	void r3_pickUpRazor();
