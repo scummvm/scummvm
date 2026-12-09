@@ -1242,11 +1242,13 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		_animations->doAnim(a);
 		if (isLBA2() && IS_HERO(a)) {
 			_dart->CheckDartCol(actor);
-			// TODO: Check giver and message zones at the front of the manually driven buggy.
 		}
 
 		if (actor->_flags.bCheckZone) {
 			_scene->checkZoneSce(a);
+		}
+		if (isLBA2() && IS_HERO(a)) {
+			_scene->checkBuggyZoneGiver();
 		}
 
 		if (actor->_offsetLife != -1) {
@@ -1270,24 +1272,45 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		if (actor->_flags.bCanDrown) {
-			const bool aboveTerrain = _scene->isOutsideScene() &&
-				(actor->_carryBy != -1 || actor->_workFlags.bIsFalling || !actor->_flags.bObjFallable);
-			const uint8 brickSound = aboveTerrain ? 0 : _grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
+			const uint8 brickSound = isLBA2() ? _grid->lba2FloorCode(*actor, actor->posObj()) :
+				_grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
 			actor->_brickSound = brickSound;
-
-			// TODO: Handle LBA2 animated water, lava, gas, electric floors and conveyor belts.
-			if (isLBA2() ? (brickSound >> 4) == 1 : brickSound == WATER_BRICK) {
+			const int code = brickSound >> 4;
+			const bool lava = code == kLba2Lava || code == kLba2AnimatedLava;
+			const bool gas = code == kLba2Gas || code == kLba2AnimatedGas;
+			if (isLBA2()) {
+				actor->_flags.bHasZBufferInWater = _scene->isOutsideScene() && code == kLba2ShallowWater && actor->_posObj.y < -10;
+				if (code == kLba2Electric && actor->_carryBy == -1 &&
+				    (!IS_HERO(a) || (!actor->isJumpAnimationActive() && actor->_genAnim != AnimationTypes::kBigHit && actor->_genAnim != AnimationTypes::kHit2))) {
+					if (!isLBA2Demo1996()) {
+						const uint16 pitch = 0x1000 + getRandomNumber(2000) - 1000;
+						_sound->mixSample3D(Samples::Lba2Death, pitch, 1, actor->posObj(), a);
+					}
+					_actor->hitObj(a, a, 1, actor->_beta);
+				}
+			}
+			if (isLBA2() ? (code == kLba2Water || code == kLba2AnimatedWater || lava || gas) : brickSound == WATER_BRICK) {
 				if (IS_HERO(a)) {
 					// we are dying if we aren't using the protopack to fly over water
 					if (_actor->_heroBehaviour != HeroBehaviourType::kProtoPack || actor->_genAnim != AnimationTypes::kForward) {
 						if (!_actor->_cropBottomScreen) {
-							_animations->initAnim(AnimationTypes::kDrawn, AnimType::kAnimationSet, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+							AnimationTypes death = AnimationTypes::kDrawn;
+							if (isLBA2() && lava) {
+								_actor->initBody(BodyType::btBodyFire, a);
+								death = AnimationTypes::kBurning;
+							} else if (isLBA2() && gas) {
+								death = AnimationTypes::kGasDeath;
+							}
+							_animations->initAnim(death, AnimType::kAnimationSet, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
 						}
 						const IVec3 &projPos = _renderer->projectPoint(actor->posObj() - _grid->_worldCube);
 						actor->_move = ControlMode::kNoMove;
 						actor->setLife(-1);
 						_actor->_cropBottomScreen = projPos.y;
 						actor->_flags.bNoShadow = 1;
+						if (isLBA2() && _scene->isOutsideScene()) {
+							actor->_flags.bHasZBufferInWater = true;
+						}
 					}
 				} else {
 					const uint16 pitchBend = 0x1000 + getRandomNumber(2000) - (2000 / 2);
@@ -1296,6 +1319,8 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 						if (!actor->_bonusParameter.givenNothing) {
 							_actor->giveExtraBonus(a);
 						}
+					}
+					if (isLBA2() || actor->_bonusParameter.cloverleaf || actor->_bonusParameter.kashes || actor->_bonusParameter.key || actor->_bonusParameter.lifepoints || actor->_bonusParameter.magicpoints) {
 						actor->setLife(0);
 					}
 				}

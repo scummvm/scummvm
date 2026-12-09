@@ -851,6 +851,160 @@ void Scene::processZoneExtraBonus(ZoneStruct *zone) {
 	}
 }
 
+void Scene::setZoneCamera(const ZoneStruct &zone) {
+	const ZoneStruct::GenericInfo &info = zone.infoData.generic;
+	Grid &grid = *_engine->_grid;
+	const IVec3 camera(info.info0, info.info1, info.info2);
+	const IVec3 oldCamera = grid._startCube;
+	grid._startCube = camera;
+	_engine->_cameraZone = true;
+	if (isOutsideScene()) {
+		const IVec3 angles(info.info3, info.info4, info.info5);
+		const IVec3 offset(camera.x * SIZE_BRICK_XZ, camera.y * SIZE_BRICK_Y, camera.z * SIZE_BRICK_XZ);
+		const IVec3 angleDelta = grid._exteriorAngles - angles;
+		const IVec3 offsetDelta = grid._exteriorOffset - offset;
+		grid._exteriorCameraForced = true;
+		if (angleDelta.x || angleDelta.y || angleDelta.z || offsetDelta.x || offsetDelta.y || offsetDelta.z ||
+		    grid._exteriorDistance != info.info6) {
+			grid._exteriorOffset = offset;
+			grid._exteriorAngles = angles;
+			grid._exteriorDistance = info.info6;
+			_engine->_redraw->_firstTime = true;
+		}
+	}
+	if (oldCamera.x != camera.x || oldCamera.y != camera.y || oldCamera.z != camera.z) {
+		_engine->_redraw->_firstTime = true;
+	}
+}
+
+void Scene::processZoneText(int32 actorIdx, const ZoneStruct &zone) {
+	const bool lba2 = _engine->isLBA2();
+	const ActorStruct &actor = *getActor(actorIdx);
+	if (lba2) {
+		IVec3 a = zone.mins;
+		IVec3 b = zone.maxs;
+		switch (zone.infoData.generic.info2) {
+		case 1: b.z = a.z; break;
+		case 2: a.z = b.z; break;
+		case 4: a.x = b.x; break;
+		case 8: b.x = a.x; SWAP(a.z, b.z); break;
+		default: return;
+		}
+		const int angle = _engine->_movements->getAngle(actor.posObj(), a);
+		const int angle2 = _engine->_movements->getAngle(actor.posObj(), b);
+		if (ClampAngle(actor._beta - angle2) > ClampAngle(angle - angle2)) {
+			return;
+		}
+	}
+
+	_engine->saveTimer(false);
+	_engine->testRestoreModeSVGA(true);
+	if (lba2 && zone.infoData.generic.info1) {
+		for (int i = 0; i < _sceneNumZones; ++i) {
+			const ZoneStruct &camera = _sceneZones[i];
+			if (camera.type == ZoneType::kCamera && camera.num == zone.infoData.generic.info1) {
+				setZoneCamera(camera);
+				_engine->_redraw->drawScene(true);
+				break;
+			}
+		}
+	}
+	if (lba2) {
+		_engine->setPalette(_engine->_screens->_ptrPal);
+	}
+	_engine->_text->setFontCrossColor(lba2 ? actor._talkColor : zone.infoData.DisplayText.textColor);
+	_talkingActor = actorIdx;
+	_engine->_text->drawTextProgressive((TextId)zone.num);
+	_engine->restoreTimer();
+	_engine->_redraw->drawScene(true);
+}
+
+void Scene::checkBuggyZoneGiver() {
+	if (_sceneHero->_move != ControlMode::kBuggyManual || _engine->_movements->actionNormal() != 1) {
+		return;
+	}
+	const IVec2 front = _engine->_renderer->rotate(0, _sceneHero->_boundingBox.maxs.z, _sceneHero->_beta);
+	const IVec3 point = _sceneHero->posObj() + IVec3(front.x, 0, front.y);
+	for (int i = 0; i < _sceneNumZones; ++i) {
+		ZoneStruct &zone = _sceneZones[i];
+		if (point.x < zone.mins.x || point.x >= zone.maxs.x || point.z < zone.mins.z || point.z >= zone.maxs.z ||
+		    point.y < zone.mins.y || point.y > zone.maxs.y) {
+			continue;
+		}
+		if (zone.type == ZoneType::kObject) {
+			_engine->_animations->initAnim(AnimationTypes::kAction, AnimType::kAnimationAllThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+			processZoneExtraBonus(&zone);
+			_engine->_movements->setActionNormal(false);
+			break;
+		}
+		if (zone.type == ZoneType::kText) {
+			processZoneText(OWN_ACTOR_SCENE_INDEX, zone);
+		}
+	}
+}
+
+void Scene::processLba2Ladder(ActorStruct &hero, const ZoneStruct &zone) {
+	if (!zone.infoData.generic.info1 || _engine->_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
+		return;
+	}
+	const IVec3 &position = hero.posObj();
+	const int32 y = MAX<int32>(position.y, 0);
+	const int32 landing = zone.maxs.y - 1178;
+	Grid &grid = *_engine->_grid;
+	const bool climbUp = _engine->_input->isActionActive(TwinEActionType::MoveForward) ||
+		hero._genAnim == AnimationTypes::kForward || hero._genAnim == AnimationTypes::kTopLadder || hero._genAnim == AnimationTypes::kClimbLadder;
+	const bool climbDown = _engine->_input->isActionActive(TwinEActionType::MoveBackward) ||
+		hero._genAnim == AnimationTypes::kBackward || hero._genAnim == AnimationTypes::kStartClimbDown || hero._genAnim == AnimationTypes::kClimbDown;
+	if (climbUp && hero._flagAnim != AnimType::kAnimationAllThen) {
+		const IVec2 ahead = _engine->_renderer->rotate(hero._boundingBox.mins.x, hero._boundingBox.mins.z, hero._beta + LBAAngles::ANGLE_135);
+		if (y <= zone.maxs.y - SIZE_BRICK_Y && grid.worldColBrick(position.x + ahead.x, y + SIZE_BRICK_Y, position.z + ahead.y) != ShapeType::kNone) {
+			_flagClimbing = true;
+			hero._workFlags.bIsFalling = false;
+			_startYFalling = 0;
+			if (y >= landing) {
+				hero._cropBottom = zone.maxs.y;
+				_engine->_animations->initAnim(AnimationTypes::kTopLadder, AnimType::kAnimationAllThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+			} else {
+				_engine->_animations->initAnim(AnimationTypes::kClimbLadder, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, OWN_ACTOR_SCENE_INDEX);
+			}
+			return;
+		}
+		if (hero._workFlags.bANIM_MASTER_GRAVITY || hero._carryBy != -1 ||
+		    grid.worldColBrick(position.x, y - 2, position.z) != ShapeType::kNone) {
+			return;
+		}
+	} else if (climbDown) {
+		const IVec2 ahead = _engine->_renderer->rotate(10, 10, hero._beta + LBAAngles::ANGLE_135);
+		const int32 x = position.x + ahead.x, z = position.z + ahead.y;
+		if (x < 0 || z < 0 || x >= 64 * SIZE_BRICK_XZ || z >= 64 * SIZE_BRICK_XZ) {
+			return;
+		}
+		const bool checkAhead = isOutsideScene() && grid.worldColBrick(x, y, z) == ShapeType::kNone;
+		if (grid.worldColBrick(checkAhead ? x : position.x, y - SIZE_BRICK_Y / 2, checkAhead ? z : position.z) == ShapeType::kNone) {
+			const IVec2 edge = _engine->_renderer->rotate(hero._boundingBox.mins.x + 1, hero._boundingBox.mins.z + 1, hero._beta + LBAAngles::ANGLE_135);
+			if (isOutsideScene() || grid.worldColBrick(x + edge.x, y - SIZE_BRICK_Y / 2, z + edge.y) != ShapeType::kNone) {
+				_flagClimbing = true;
+				hero._workFlags.bIsFalling = false;
+				_startYFalling = 0;
+				_engine->_animations->initAnim(y <= landing ? AnimationTypes::kClimbDown : AnimationTypes::kStartClimbDown,
+					y <= landing ? AnimType::kAnimationTypeRepeat : AnimType::kAnimationAllThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+			}
+			return;
+		}
+		if (hero._genAnim != AnimationTypes::kClimbDown && hero._genAnim != AnimationTypes::kStartClimbDown) {
+			return;
+		}
+	} else {
+		return;
+	}
+
+	_engine->_animations->initAnim(AnimationTypes::kFall, AnimType::kAnimationInsert, AnimationTypes::kNoAnim, OWN_ACTOR_SCENE_INDEX);
+	hero._workFlags.bIsFalling = true;
+	if (!_startYFalling) {
+		_startYFalling = hero.posObj().y;
+	}
+}
+
 void Scene::checkZoneSce(int32 actorIdx) {
 	ActorStruct *actor = &_sceneActors[actorIdx];
 
@@ -864,6 +1018,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 
 	actor->_zoneSce = -1;
 	actor->_railZone = -1;
+	actor->_workFlags.bDONT_PICK_CODE_JEU = false;
 	bool flaggrm = false;
 	bool foundExteriorCamera = false;
 
@@ -880,8 +1035,34 @@ void Scene::checkZoneSce(int32 actorIdx) {
 		    (currentZ >= zone->mins.z && (lba2 ? currentZ < zone->maxs.z : currentZ <= zone->maxs.z))) {
 			switch (zone->type) {
 			default:
-				// TODO: Apply the escalator direction and hit-zone damage/cooldown for LBA2 zones 7 and 8.
 				warning("lba2 zone types not yet implemented");
+				break;
+			case ZoneType::kEscalator:
+				if (lba2 && zone->infoData.generic.info1 && actor->_carryBy == -1) {
+					int code = 0;
+					switch (zone->infoData.generic.info2) {
+					case 1: code = kLba2ConveyorNorth; break;
+					case 2: code = kLba2ConveyorSouth; break;
+					case 4: code = kLba2ConveyorEast; break;
+					case 8: code = kLba2ConveyorWest; break;
+					default: break;
+					}
+					if (code) {
+						actor->_brickSound = code << 4;
+						actor->_workFlags.bDONT_PICK_CODE_JEU = true;
+					}
+				}
+				break;
+			case ZoneType::kHit:
+				if (lba2) {
+					ZoneStruct::GenericInfo &info = zone->infoData.generic;
+					if (!info.info3 && info.info1) {
+						_engine->_actor->hitObj(actorIdx, actorIdx, info.info1, actor->_beta);
+						info.info3 = _engine->timerRef + info.info2 * 100;
+					} else if (_engine->timerRef >= info.info3) {
+						info.info3 = 0;
+					}
+				}
 				break;
 			case ZoneType::kFunFrockFix:
 				break;
@@ -941,35 +1122,17 @@ void Scene::checkZoneSce(int32 actorIdx) {
 							break;
 						}
 						foundExteriorCamera = true;
-						const ZoneStruct::GenericInfo &info = zone->infoData.generic;
 						_engine->_cameraZone = true;
-						if (!(info.info7 & ZONE_ACTIVE) || (info.info7 & ZONE_OBLIGATOIRE)) {
-							const IVec3 angles(info.info3, info.info4, info.info5);
-							const IVec3 camera(info.info0, info.info1, info.info2);
-							Grid &grid = *_engine->_grid;
-							grid._exteriorCameraForced = true;
-							const IVec3 offset(camera.x * SIZE_BRICK_XZ, camera.y * SIZE_BRICK_Y, camera.z * SIZE_BRICK_XZ);
-							const IVec3 cameraDelta = grid._startCube - camera;
-							const IVec3 angleDelta = grid._exteriorAngles - angles;
-							const IVec3 offsetDelta = grid._exteriorOffset - offset;
-							if (cameraDelta.x || cameraDelta.y || cameraDelta.z || angleDelta.x || angleDelta.y || angleDelta.z ||
-							    offsetDelta.x || offsetDelta.y || offsetDelta.z || grid._exteriorDistance != info.info6) {
-								grid._startCube = camera;
-								grid._exteriorOffset = offset;
-								grid._exteriorAngles = angles;
-								grid._exteriorDistance = info.info6;
-								_engine->_redraw->_firstTime = true;
-							}
+						const int flags = zone->infoData.generic.info7;
+						if ((flags & ZONE_OBLIGATOIRE) || (!(flags & ZONE_ACTIVE) && _engine->_cfgfile.AllCameras)) {
+							setZoneCamera(*zone);
 							zone->infoData.generic.info7 |= ZONE_ACTIVE;
 						}
 						break;
 					}
-					_engine->_cameraZone = true;
-					if (_engine->_grid->_startCube.x != zone->infoData.CameraView.x || _engine->_grid->_startCube.y != zone->infoData.CameraView.y || _engine->_grid->_startCube.z != zone->infoData.CameraView.z) {
-						_engine->_grid->_startCube.x = zone->infoData.CameraView.x;
-						_engine->_grid->_startCube.y = zone->infoData.CameraView.y;
-						_engine->_grid->_startCube.z = zone->infoData.CameraView.z;
-						_engine->_redraw->_firstTime = true;
+					if (!lba2 || (!foundExteriorCamera && (zone->infoData.generic.info7 & ZONE_ON))) {
+						setZoneCamera(*zone);
+						foundExteriorCamera = true;
 					}
 				}
 				break;
@@ -998,25 +1161,26 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				}
 				break;
 			case ZoneType::kObject:
-				if (IS_HERO(actorIdx) && _engine->_movements->actionNormal()) {
+				if (IS_HERO(actorIdx) && (lba2 ? _engine->_movements->actionNormal() == 1 : _engine->_movements->actionNormal() != 0)) {
 					_engine->_animations->initAnim(AnimationTypes::kAction, AnimType::kAnimationThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
 					processZoneExtraBonus(zone);
+					if (lba2) {
+						_engine->_movements->setActionNormal(false);
+					}
 				}
 				break;
 			case ZoneType::kText:
-				// TODO: Honor LBA2 sign-facing requirements and associated camera zones.
-				if (IS_HERO(actorIdx) && _engine->_movements->actionNormal()) {
-					_engine->saveTimer(false);
-					_engine->testRestoreModeSVGA(true);
-					_engine->_text->setFontCrossColor(zone->infoData.DisplayText.textColor);
-					_talkingActor = actorIdx;
-					_engine->_text->drawTextProgressive((TextId)zone->num);
-					_engine->restoreTimer();
-					_engine->_redraw->drawScene(true);
+				if (IS_HERO(actorIdx) && (lba2 ? _engine->_movements->actionNormal() == 1 : _engine->_movements->actionNormal() != 0)) {
+					processZoneText(actorIdx, *zone);
 				}
 				break;
 			case ZoneType::kLadder:
-				// TODO: Honor the LBA2 ladder's enable flag and handle climbing down.
+				if (lba2) {
+					if (IS_HERO(actorIdx)) {
+						processLba2Ladder(*actor, *zone);
+					}
+					break;
+				}
 				if (IS_HERO(actorIdx) && _engine->_actor->_heroBehaviour != HeroBehaviourType::kProtoPack && (actor->_genAnim == AnimationTypes::kForward || actor->_genAnim == AnimationTypes::kTopLadder || actor->_genAnim == AnimationTypes::kClimbLadder)) {
 					IVec2 destPos = _engine->_renderer->rotate(actor->_boundingBox.mins.x, actor->_boundingBox.mins.z, actor->_beta + LBAAngles::ANGLE_360 + LBAAngles::ANGLE_135);
 					destPos.x += actor->_processActor.x;
@@ -1035,6 +1199,8 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				}
 				break;
 			}
+		} else if (lba2 && zone->type == ZoneType::kCamera && actorIdx == _numObjFollow) {
+			zone->infoData.generic.info7 &= ~ZONE_ACTIVE;
 		}
 	}
 
