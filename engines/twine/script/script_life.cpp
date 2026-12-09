@@ -2010,7 +2010,7 @@ int32 ScriptLife::lTHE_END(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->_gameState->setLeafs(0);
 	engine->_scene->_sceneHero->setLife(engine->getMaxLife());
 	engine->_gameState->setMagicPoints(80);
-	// TODO: lba2 has a different ending
+	// TODO: Route LBA2 to its own credits and BABY cutscene without switching to the LBA1 finale cube.
 	engine->_scene->_numCube = LBA1SceneId::Polar_Island_Final_Battle;
 	engine->_actor->_heroBehaviour = engine->_actor->_previousHeroBehaviour;
 	engine->_scene->_sceneStart.x = -1;

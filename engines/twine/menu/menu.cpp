@@ -957,7 +957,7 @@ int32 Menu::controlsMenu() {
 		case kQuitEngine:
 			return kQuitEngine;
 		case (int32)TextId::kCustomKeyboardControls:
-			// MenuConfig is not ported yet.
+			// TODO: Connect keyboard controls to a configuration menu as in MenuConfig.
 			warning("LBA2 keyboard configuration is not implemented yet");
 			break;
 		case (int32)TextId::kCustomGamepadControls:
