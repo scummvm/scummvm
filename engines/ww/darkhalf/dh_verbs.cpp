@@ -1254,8 +1254,10 @@ void GameDarkHalf::r5_climbOutWindow() {
 	else
 		playAnimation("kra05", kWalkOutPictures, 3, 0, 49, 200);
 
-	if ((_gameFlags5 & 0x80) && !(_gameFlags4 & 0x40))
+	if ((_gameFlags5 & 0x80) && !(_gameFlags4 & 0x40)) {
 		gameOverArrested(8);
+		return;
+	}
 
 	// The animation is played over the background of room 8, which is loaded in the background and work virtuals
 	GxlArchive *kra08Gxl = new GxlArchive("kra08");
@@ -4075,8 +4077,10 @@ void GameDarkHalf::r20_talkToBarberChapter3() {
 	static const char *const kSequence = "1a2b4a5b6a8b9a10b11a12b13a15b16a18b19a";
 
 	// The barber warned Thad the last time
-	if (_gameFlags2 & 0x2000)
+	if (_gameFlags2 & 0x2000) {
 		gameOverArrested(13);
+		return;
+	}
 
 	beginDialog("misc.txt");
 	CursorMan.showMouse(false);

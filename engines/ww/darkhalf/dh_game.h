@@ -142,6 +142,7 @@ private:
 	int16 _quarterCount = 0;		// Number of quarters (kItemQuarters)
 	bool _isInDialog = false;
 	Common::String _dialogFilename;
+	GxlArchive *_kfa03Gxl = nullptr;	// Faces of the interrogations
 	int _dialogTextX = 0, _dialogTextY = 0;
 	int _dialogTextId = 0;						// First text displayed by displayDialog
 	int _dialogHighlightedChoice = 0;			// Highlighted choice (1 to 3), 0 when no choice is displayed
@@ -186,7 +187,13 @@ private:
 	void roomEvents(int previousRoomNumber);
 	void r16_waitressComes();
 	void r11_beeperRings();
-	void guess_r0_copsComeIn(int arg);
+	void r0_copsComeIn(int interrogation);
+	void r0_interrogation(int interrogation);
+	void r0_animateInterrogation(int duration, const char *sequence);
+	void r0_interrogationHomer();
+	void r0_interrogationFred();
+	void r0_interrogationMiriam();
+	void r0_interrogationMiriamEnd();
 	void guess_r0_lizScene();
 	void guess_cutsceneMeanwhileRick();
 	void guess_show_ending();
