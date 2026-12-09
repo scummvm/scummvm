@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-08 00:15+0000\n"
+"POT-Creation-Date: 2026-12-09 00:43+0000\n"
 "PO-Revision-Date: 2023-02-26 15:01+0000\n"
 "Last-Translator: Kastuś K. <oakum2334@gmail.com>\n"
 "Language-Team: Belarusian (Taraškievica) <https://translations.scummvm.org/"
@@ -350,7 +350,7 @@ msgstr "Іншае сховішча працуе цяпер. Ці хочаце �
 #: gui/cloudconnectionwizard.cpp:530 gui/downloaddialog.cpp:118
 #: gui/downloaddialog.cpp:152 gui/filebrowser-dialog.cpp:135
 #: gui/fluidsynth-dialog.cpp:210 gui/launcher.cpp:428 gui/launcher.cpp:457
-#: gui/launcher.cpp:534 gui/launcher.cpp:1970 gui/options.cpp:3500
+#: gui/launcher.cpp:534 gui/launcher.cpp:1954 gui/options.cpp:3500
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
@@ -372,7 +372,7 @@ msgstr "Так"
 #: gui/cloudconnectionwizard.cpp:530 gui/downloaddialog.cpp:118
 #: gui/downloaddialog.cpp:153 gui/filebrowser-dialog.cpp:135
 #: gui/fluidsynth-dialog.cpp:210 gui/launcher.cpp:428 gui/launcher.cpp:457
-#: gui/launcher.cpp:534 gui/launcher.cpp:1971 gui/options.cpp:3500
+#: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
 #: engines/director/events.cpp:122
@@ -626,7 +626,7 @@ msgid "GFX"
 msgstr "GFX"
 
 #: gui/editgamedialog.cpp:167 gui/options.cpp:2077 gui/options.cpp:2258
-#: backends/graphics/atari/atari-graphics.cpp:1058
+#: backends/graphics/atari/atari-graphics.cpp:1065
 #: backends/graphics/sdl/sdl-graphics.cpp:491
 msgid "Graphics"
 msgstr "Графіка"
@@ -827,7 +827,7 @@ msgstr ""
 
 #. I18N: Hardware key on controller
 #: gui/editgamedialog.cpp:344 backends/platform/sdl/ps3/ps3.cpp:46
-#: backends/platform/sdl/psp2/psp2.cpp:47 engines/dragons/metaengine.cpp:182
+#: backends/platform/sdl/psp2/psp2.cpp:48 engines/dragons/metaengine.cpp:182
 msgid "Square"
 msgstr "Квадрат"
 
@@ -1080,7 +1080,7 @@ msgstr "Сінус"
 
 #. I18N: Hardware key on controller
 #: gui/fluidsynth-dialog.cpp:137 backends/platform/sdl/ps3/ps3.cpp:48
-#: backends/platform/sdl/psp2/psp2.cpp:49 engines/dragons/metaengine.cpp:188
+#: backends/platform/sdl/psp2/psp2.cpp:50 engines/dragons/metaengine.cpp:188
 msgid "Triangle"
 msgstr "Трыкутнік"
 
@@ -1699,49 +1699,49 @@ msgid "Add-on"
 msgstr ""
 
 #. I18N: List grouping when no engine is specified
-#: gui/launcher.cpp:1335 gui/launcher.cpp:1580
+#: gui/launcher.cpp:1335 gui/launcher.cpp:1572
 msgid "Unknown Engine"
 msgstr "Невядомы рухавік"
 
 #. I18N: List grouping when no publisher is specified
 #. I18N: List group when no publisher is specified
-#: gui/launcher.cpp:1352 gui/launcher.cpp:1597
+#: gui/launcher.cpp:1352 gui/launcher.cpp:1589
 msgid "Unknown Publisher"
 msgstr "Невядомае выдавецтва"
 
 #. I18N: List group when no game series is specified
 #. I18N: List grouping when no game series is specified
-#: gui/launcher.cpp:1369 gui/launcher.cpp:1614
+#: gui/launcher.cpp:1369 gui/launcher.cpp:1606
 msgid "No Series"
 msgstr "Бяз сэрыі"
 
 #. I18N: List group when no language is specified
-#: gui/launcher.cpp:1383 gui/launcher.cpp:1628
+#: gui/launcher.cpp:1383 gui/launcher.cpp:1620
 msgid "Language not detected"
 msgstr "Нявызначаная мова"
 
 #. I18N: List group when no platform is specified
-#: gui/launcher.cpp:1397 gui/launcher.cpp:1642
+#: gui/launcher.cpp:1397 gui/launcher.cpp:1634
 msgid "Platform not detected"
 msgstr "Нявызначаная пляцформа"
 
 #. I18N: List group when no year is specified
-#: gui/launcher.cpp:1414 gui/launcher.cpp:1659
+#: gui/launcher.cpp:1414 gui/launcher.cpp:1651
 #, fuzzy
 #| msgid "Unknown error"
 msgid "Unknown Year"
 msgstr "Невядомая памылка"
 
 #. I18N: Group for All items
-#: gui/launcher.cpp:1666 gui/widgets/groupedlist.cpp:82
+#: gui/launcher.cpp:1658 gui/widgets/groupedlist.cpp:83
 msgid "All"
 msgstr "Усе"
 
-#: gui/launcher.cpp:1844
+#: gui/launcher.cpp:1828
 msgid "Icons per row:"
 msgstr ""
 
-#: gui/launcher.cpp:1901
+#: gui/launcher.cpp:1885
 #, fuzzy, c-format
 #| msgid "Do you really want to remove this game configuration?"
 msgid ""
@@ -2884,17 +2884,17 @@ msgid "<"
 msgstr "<"
 
 #. I18N: Pre means 'Predictive', leave '*' as is
-#: gui/predictivedialog.cpp:113 gui/predictivedialog.cpp:597
+#: gui/predictivedialog.cpp:113 gui/predictivedialog.cpp:598
 msgid "*  Pre"
 msgstr "*  Прадбачны"
 
 #. I18N: 'Num' means Numbers
-#: gui/predictivedialog.cpp:600
+#: gui/predictivedialog.cpp:601
 msgid "*  Num"
 msgstr "*  Лічбы"
 
 #. I18N: 'Abc' means Latin alphabet input
-#: gui/predictivedialog.cpp:603
+#: gui/predictivedialog.cpp:604
 msgid "*  Abc"
 msgstr "*  Abc"
 
@@ -2950,7 +2950,7 @@ msgstr "Запісаць"
 msgid "Playback"
 msgstr "Прайграць"
 
-#: gui/recorderdialog.cpp:76 gui/widgets/grid.cpp:343
+#: gui/recorderdialog.cpp:76 gui/widgets/grid.cpp:357
 msgid "Edit"
 msgstr "Рэдагаваць"
 
@@ -3162,63 +3162,134 @@ msgstr ""
 "Вы можаце наладзіць гэтую функцыю пазьней\n"
 "на картцы „Рознае“ у дыялёгу Наладаў."
 
-#. I18N: Spoken by text-to-speech to name an unlabelled button
-#: gui/widget.cpp:492
+#. I18N: Spoken by text-to-speech for the kind of control a button is
+#: gui/widget.cpp:540
 #, fuzzy
 #| msgid "Phone 0 button"
+msgctxt "text-to-speech"
 msgid "button"
 msgstr "Кнопка тэлефону „0“"
 
-#: gui/widget.cpp:521 gui/widget.cpp:523 gui/widget.cpp:528 gui/widget.cpp:530
+#: gui/widget.cpp:569 gui/widget.cpp:571 gui/widget.cpp:576 gui/widget.cpp:578
 msgid "Clear value"
 msgstr "Ачысьціць значэньне"
 
-#. I18N: Spoken by text-to-speech to name an unlabelled checkbox
-#: gui/widget.cpp:826
-msgid "checkbox"
-msgstr ""
-
 #. I18N: Spoken by text-to-speech for the state of a checkbox
-#: gui/widget.cpp:828
+#: gui/widget.cpp:877 gui/widget.cpp:902
+msgctxt "text-to-speech"
 msgid "checked"
 msgstr ""
 
-#: gui/widget.cpp:828
+#: gui/widget.cpp:877 gui/widget.cpp:902
+#, fuzzy
+#| msgid "Start selected game"
+msgctxt "text-to-speech"
 msgid "not checked"
+msgstr "Распачаць выбраную гульню"
+
+#. I18N: Spoken by text-to-speech for the kind of control a checkbox is
+#: gui/widget.cpp:904
+msgctxt "text-to-speech"
+msgid "checkbox"
 msgstr ""
 
-#. I18N: Spoken by text-to-speech to name an unlabelled radio button
-#: gui/widget.cpp:909
-#, fuzzy
-#| msgid "Phone down button"
-msgid "radio button"
-msgstr "Кнопка тэлефону „Уніз“"
-
 #. I18N: Spoken by text-to-speech for the state of a radio button
-#: gui/widget.cpp:911
+#: gui/widget.cpp:969 gui/widget.cpp:995
 #, fuzzy
 #| msgid "Select"
+msgctxt "text-to-speech"
 msgid "selected"
 msgstr "Выбраць"
 
-#: gui/widget.cpp:911
+#: gui/widget.cpp:995
 #, fuzzy
 #| msgid "Start selected game"
+msgctxt "text-to-speech"
 msgid "not selected"
 msgstr "Распачаць выбраную гульню"
 
-#. I18N: Spoken by text-to-speech to name an unlabelled slider
-#: gui/widget.cpp:998
+#. I18N: Spoken by text-to-speech for the kind of control a radio button is
+#: gui/widget.cpp:997
+#, fuzzy
+#| msgid "Phone down button"
+msgctxt "text-to-speech"
+msgid "radio button"
+msgstr "Кнопка тэлефону „Уніз“"
+
+#. I18N: Spoken by text-to-speech for the kind of control a slider is
+#: gui/widget.cpp:1132
+msgctxt "text-to-speech"
 msgid "slider"
 msgstr ""
 
-#: gui/widgets/grid.cpp:337
+#. I18N: Spoken by text-to-speech for the kind of control a text entry field is
+#: gui/widgets/edittext.cpp:149
+#, fuzzy
+#| msgid "Skip line"
+msgctxt "text-to-speech"
+msgid "edit text"
+msgstr "Прапусьціць радок"
+
+#: gui/widgets/grid.cpp:351
 msgid "Play"
 msgstr "Гуляць"
 
-#: gui/widgets/grid.cpp:340
+#: gui/widgets/grid.cpp:354
 msgid "Saves"
 msgstr "Заховы"
+
+#. I18N: Spoken by text-to-speech for the state of a group of games
+#: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
+#: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
+msgctxt "text-to-speech"
+msgid "expanded"
+msgstr ""
+
+#: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
+#: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
+msgctxt "text-to-speech"
+msgid "collapsed"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a grid of games is
+#: gui/widgets/grid.cpp:1478
+msgctxt "text-to-speech"
+msgid "grid"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a list of items is
+#: gui/widgets/groupedlist.cpp:459 gui/widgets/list.cpp:864
+msgctxt "text-to-speech"
+msgid "list"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a drop-down list is
+#: gui/widgets/popup.cpp:597
+msgctxt "text-to-speech"
+msgid "drop-down list"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a link is
+#: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
+msgctxt "text-to-speech"
+msgid "link"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a block of text is
+#: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
+#, fuzzy
+#| msgid "Skip line"
+msgctxt "text-to-speech"
+msgid "text"
+msgstr "Прапусьціць радок"
+
+#. I18N: Spoken by text-to-speech for the kind of control a tab is
+#: gui/widgets/tab.cpp:535
+#, fuzzy
+#| msgid "Tab"
+msgctxt "text-to-speech"
+msgid "tab"
+msgstr "Tab"
 
 #: base/main.cpp:612
 msgid "Bad config file format. overwrite?"
@@ -4493,7 +4564,7 @@ msgstr ""
 msgid "Choose a new folder"
 msgstr "Выбярыце файл для ладаваньня"
 
-#: backends/graphics/atari/atari-graphics.cpp:1062
+#: backends/graphics/atari/atari-graphics.cpp:1069
 #: backends/graphics/sdl/sdl-graphics.cpp:518 engines/scumm/help.cpp:103
 msgid "Toggle aspect ratio correction"
 msgstr "Пералучэньне карэкцыі прапорцыяў экрану"
@@ -4736,7 +4807,7 @@ msgstr "Правы гак"
 #: backends/platform/sdl/miyoo/miyoo.cpp:74
 #: backends/platform/sdl/miyoo/miyoo.cpp:101
 #: backends/platform/sdl/opendingux/opendingux.cpp:64
-#: backends/platform/sdl/ps3/ps3.cpp:58 backends/platform/sdl/psp2/psp2.cpp:56
+#: backends/platform/sdl/ps3/ps3.cpp:58 backends/platform/sdl/psp2/psp2.cpp:57
 #: backends/platform/sdl/switch/switch.cpp:48
 #, fuzzy
 #| msgid "D-pad Up"
@@ -4749,7 +4820,7 @@ msgstr "Кірункавы крыжак угару"
 #: backends/platform/sdl/miyoo/miyoo.cpp:75
 #: backends/platform/sdl/miyoo/miyoo.cpp:102
 #: backends/platform/sdl/opendingux/opendingux.cpp:65
-#: backends/platform/sdl/ps3/ps3.cpp:59 backends/platform/sdl/psp2/psp2.cpp:57
+#: backends/platform/sdl/ps3/ps3.cpp:59 backends/platform/sdl/psp2/psp2.cpp:58
 #: backends/platform/sdl/switch/switch.cpp:49
 #, fuzzy
 #| msgid "D-pad Down"
@@ -4762,7 +4833,7 @@ msgstr "Кірункавы крыжак уніз"
 #: backends/platform/sdl/miyoo/miyoo.cpp:76
 #: backends/platform/sdl/miyoo/miyoo.cpp:103
 #: backends/platform/sdl/opendingux/opendingux.cpp:66
-#: backends/platform/sdl/ps3/ps3.cpp:60 backends/platform/sdl/psp2/psp2.cpp:58
+#: backends/platform/sdl/ps3/ps3.cpp:60 backends/platform/sdl/psp2/psp2.cpp:59
 #: backends/platform/sdl/switch/switch.cpp:50
 #, fuzzy
 #| msgid "D-pad Left"
@@ -4775,7 +4846,7 @@ msgstr "Кірункавы крыжак улева"
 #: backends/platform/sdl/miyoo/miyoo.cpp:77
 #: backends/platform/sdl/miyoo/miyoo.cpp:104
 #: backends/platform/sdl/opendingux/opendingux.cpp:67
-#: backends/platform/sdl/ps3/ps3.cpp:61 backends/platform/sdl/psp2/psp2.cpp:59
+#: backends/platform/sdl/ps3/ps3.cpp:61 backends/platform/sdl/psp2/psp2.cpp:60
 #: backends/platform/sdl/switch/switch.cpp:51
 #, fuzzy
 #| msgid "D-pad Right"
@@ -4802,7 +4873,7 @@ msgstr "Правы цынгель"
 
 #: backends/keymapper/hardware-input.cpp:277
 #: backends/platform/sdl/opendingux/opendingux.cpp:78
-#: backends/platform/sdl/ps3/ps3.cpp:68 backends/platform/sdl/psp2/psp2.cpp:64
+#: backends/platform/sdl/ps3/ps3.cpp:68 backends/platform/sdl/psp2/psp2.cpp:65
 #: backends/platform/sdl/switch/switch.cpp:58
 #, fuzzy
 #| msgid "Left Stick X"
@@ -4811,7 +4882,7 @@ msgstr "Левы стык, вось X"
 
 #: backends/keymapper/hardware-input.cpp:278
 #: backends/platform/sdl/opendingux/opendingux.cpp:79
-#: backends/platform/sdl/ps3/ps3.cpp:69 backends/platform/sdl/psp2/psp2.cpp:65
+#: backends/platform/sdl/ps3/ps3.cpp:69 backends/platform/sdl/psp2/psp2.cpp:66
 #: backends/platform/sdl/switch/switch.cpp:59
 #, fuzzy
 #| msgid "Left Stick Y"
@@ -4819,7 +4890,7 @@ msgid "Left stick Y"
 msgstr "Левы стык, вось Y"
 
 #: backends/keymapper/hardware-input.cpp:279
-#: backends/platform/sdl/ps3/ps3.cpp:70 backends/platform/sdl/psp2/psp2.cpp:66
+#: backends/platform/sdl/ps3/ps3.cpp:70 backends/platform/sdl/psp2/psp2.cpp:67
 #: backends/platform/sdl/switch/switch.cpp:60
 #, fuzzy
 #| msgid "Right Stick X"
@@ -4827,7 +4898,7 @@ msgid "Right stick X"
 msgstr "Правы стык, вось X"
 
 #: backends/keymapper/hardware-input.cpp:280
-#: backends/platform/sdl/ps3/ps3.cpp:71 backends/platform/sdl/psp2/psp2.cpp:67
+#: backends/platform/sdl/ps3/ps3.cpp:71 backends/platform/sdl/psp2/psp2.cpp:68
 #: backends/platform/sdl/switch/switch.cpp:61
 #, fuzzy
 #| msgid "Right Stick Y"
@@ -5120,7 +5191,7 @@ msgstr "Y"
 #: backends/platform/sdl/miyoo/miyoo.cpp:67
 #: backends/platform/sdl/miyoo/miyoo.cpp:94
 #: backends/platform/sdl/opendingux/opendingux.cpp:57
-#: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:51
+#: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:52
 #: engines/bagel/metaengine.cpp:64 engines/efh/metaengine.cpp:397
 #: engines/got/metaengine.cpp:76 engines/hypno/metaengine.cpp:449
 #: engines/mm/mm1/metaengine.cpp:50 engines/mm/mm1/metaengine.cpp:72
@@ -5138,7 +5209,7 @@ msgstr "Выбраць"
 #: backends/platform/sdl/miyoo/miyoo.cpp:69
 #: backends/platform/sdl/miyoo/miyoo.cpp:96
 #: backends/platform/sdl/opendingux/opendingux.cpp:59
-#: backends/platform/sdl/ps3/ps3.cpp:53 backends/platform/sdl/psp2/psp2.cpp:53
+#: backends/platform/sdl/ps3/ps3.cpp:53 backends/platform/sdl/psp2/psp2.cpp:54
 #: engines/scumm/insane/mortimer/dialogs.cpp:70
 #: engines/sludge/keymapper_tables.h:352
 msgid "Start"
@@ -5160,7 +5231,7 @@ msgstr "ZR"
 #: backends/platform/sdl/miyoo/miyoo.cpp:71
 #: backends/platform/sdl/miyoo/miyoo.cpp:98
 #: backends/platform/sdl/opendingux/opendingux.cpp:61
-#: backends/platform/sdl/psp2/psp2.cpp:54
+#: backends/platform/sdl/psp2/psp2.cpp:55
 #: backends/platform/sdl/switch/switch.cpp:46
 msgid "L"
 msgstr "L"
@@ -5171,7 +5242,7 @@ msgstr "L"
 #: backends/platform/sdl/miyoo/miyoo.cpp:73
 #: backends/platform/sdl/miyoo/miyoo.cpp:100
 #: backends/platform/sdl/opendingux/opendingux.cpp:63
-#: backends/platform/sdl/psp2/psp2.cpp:55
+#: backends/platform/sdl/psp2/psp2.cpp:56
 #: backends/platform/sdl/switch/switch.cpp:47
 msgid "R"
 msgstr "R"
@@ -6169,13 +6240,13 @@ msgid "R3"
 msgstr "R3"
 
 #. I18N: Hardware key on controller
-#: backends/platform/sdl/ps3/ps3.cpp:42 backends/platform/sdl/psp2/psp2.cpp:43
+#: backends/platform/sdl/ps3/ps3.cpp:42 backends/platform/sdl/psp2/psp2.cpp:44
 #: engines/dragons/metaengine.cpp:200
 msgid "Cross"
 msgstr "Крыж"
 
 #. I18N: Hardware key on controller
-#: backends/platform/sdl/ps3/ps3.cpp:44 backends/platform/sdl/psp2/psp2.cpp:45
+#: backends/platform/sdl/ps3/ps3.cpp:44 backends/platform/sdl/psp2/psp2.cpp:46
 #: engines/dragons/metaengine.cpp:194
 msgid "Circle"
 msgstr "Круг"
@@ -6191,6 +6262,10 @@ msgstr "L1"
 #: backends/platform/sdl/ps3/ps3.cpp:57
 msgid "R1"
 msgstr "R1"
+
+#: backends/platform/sdl/psp2/psp2.cpp:222
+msgid "Restart ScummVM to switch back from OpenGL"
+msgstr ""
 
 #: backends/platform/sdl/switch/switch.cpp:41
 msgid "Minus"
