@@ -385,6 +385,7 @@ enum {
 	kOrigMessage = 5,
 	kOrigSetScene = 6,
 	kOrigSound = 7,
+	kOrigStartSliding = 9,
 	kOrigSetActiveInteraction = 11,
 	kOrigUser = 12,
 	kOrigMoveTo = 13,
@@ -423,10 +424,10 @@ static Command *buildCommand(const XmlNode &node, Common::String &failure) {
 	cmd->_excFlags = 2;
 	cmd->_wait = wait;
 	cmd->_param = atoi(values.getValOrDefault("copy").c_str());
+	cmd->_cmd = commandKindFromOriginal(origKind);
 
 	const char *idProperty = nullptr;
 	if (origKind == kOrigShow) {
-		cmd->_cmd = kCmdShow;
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
 			return failCommand(failure, "Unknown animation in SHOW");
 		cmd->_messageNum = -1;
@@ -437,12 +438,10 @@ static Command *buildCommand(const XmlNode &node, Common::String &failure) {
 		cmd->_z = atoi(values.getValOrDefault("z", "-1").c_str());
 		cmd->_auxParam = values.contains("mirror") ? (int)boolValue(values, "mirror") : -1;
 	} else if (origKind == kOrigSetScene) {
-		cmd->_cmd = kCmdSetScene;
 		if (!readCommandId(values.getValOrDefault("scene"), cmd->_parentId))
 			return failCommand(failure, "Unknown destination scene");
 		idProperty = "entr";
 	} else if (origKind == kOrigAddInvItem || origKind == kOrigRemoveInvItem) {
-		cmd->_cmd = origKind == kOrigAddInvItem ? kCmdAddInvItem : kCmdRemoveInvItem;
 		if (!readCommandId(values.getValOrDefault("id"), cmd->_parentId)) {
 			// ANI_INV_FIRECAN and ANI_INV_STOPPER are used by interactions but defined nowhere.
 			warning("Dropping %s command with unknown item '%s'", kCommandNames[origKind], values.getValOrDefault("id").c_str());
@@ -461,48 +460,36 @@ static Command *buildCommand(const XmlNode &node, Common::String &failure) {
 			idProperty = "static";
 	} else if (origKind == kOrigSetStatic) {
 		// CMessageQueue::ExecuteCmdStatic (10E514)
-		cmd->_cmd = kCmdSetStatic;
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
 			return failCommand(failure, "Unknown animation in SET_STATIC");
 		cmd->_auxParam = values.contains("mirror") ? (int)boolValue(values, "mirror") : -1;
 		idProperty = "stat";
-	} else if (origKind == kOrigUser || origKind == kOrigSetActiveInteraction) {
-		cmd->_cmd = kCmdUser;
+	} else if (origKind == kOrigUser) {
 		cmd->_messageName = values.getValOrDefault("type", kCommandNames[origKind]);
-	} else if (origKind == kOrigStartMovement) {
-		cmd->_cmd = kCmdStartMovement;
+	} else if (origKind == kOrigStartMovement || origKind == kOrigStartSliding) {
 		cmd->_mirror = boolValue(values, "mirror");
 		cmd->_reverse = boolValue(values, "reverse");
 		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
-			return failCommand(failure, "Unknown animation in START_MOVEMENT");
+			return failCommand(failure, origKind == kOrigStartMovement ? "Unknown animation in START_MOVEMENT" : "Unknown animation in START_SLIDING");
 		idProperty = "mov";
 	} else if (origKind == kOrigHide) {
-		cmd->_cmd = kCmdHide;
 		if (!readCommandId(values.getValOrDefault("vis"), cmd->_parentId))
 			return failCommand(failure, "Unknown object in HIDE");
 	} else if (origKind == kOrigQueue) {
-		cmd->_cmd = kCmdQueue;
 		idProperty = "id";
 	} else if (origKind == kOrigSound) {
-		if (cmd->_wait)
-			return failCommand(failure, "Waiting for an XML sound is not implemented");
-		cmd->_cmd = kCmdSound;
 		cmd->_param = boolValue(values, "cycled");
 		cmd->_z = boolValue(values, "stop") ? 2 : 1;
 		if (!readCommandId(values.getValOrDefault("id"), cmd->_messageNum))
 			return failCommand(failure, "Unknown sound in SOUND");
 	} else if (origKind == kOrigMessage) {
-		cmd->_cmd = kCmdMessage;
 		cmd->_messageName = values.getValOrDefault("msg");
 		uint32 id;
 		if (g_ngi->_gameProject->_objectIds.findId(cmd->_messageName, id))
 			cmd->_messageNum = id;
-	} else if (origKind == kOrigMoveTo) {
-		cmd->_cmd = kCmdMoveTo;
 	} else if (origKind == kOrigPause) {
-		cmd->_cmd = kCmdPause;
 		cmd->_messageNum = MAX(0, atoi(values.getValOrDefault("delay").c_str()));
-	} else {
+	} else if (origKind == 0) {
 		return failCommand(failure, "Unsupported XML command " + kindName);
 	}
 	if (idProperty) {
