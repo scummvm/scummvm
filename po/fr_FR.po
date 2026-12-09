@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-09 00:43+0000\n"
-"PO-Revision-Date: 2026-12-08 13:39+0000\n"
+"PO-Revision-Date: 2026-12-09 10:11+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -3203,8 +3203,6 @@ msgstr ""
 
 #. I18N: Spoken by text-to-speech for the kind of control a button is
 #: gui/widget.cpp:540
-#, fuzzy
-#| msgid "button"
 msgctxt "text-to-speech"
 msgid "button"
 msgstr "bouton"
@@ -3215,65 +3213,49 @@ msgstr "Effacer la valeur"
 
 #. I18N: Spoken by text-to-speech for the state of a checkbox
 #: gui/widget.cpp:877 gui/widget.cpp:902
-#, fuzzy
-#| msgid "checked"
 msgctxt "text-to-speech"
 msgid "checked"
 msgstr "cochée"
 
 #: gui/widget.cpp:877 gui/widget.cpp:902
-#, fuzzy
-#| msgid "not checked"
 msgctxt "text-to-speech"
 msgid "not checked"
 msgstr "décochée"
 
 #. I18N: Spoken by text-to-speech for the kind of control a checkbox is
 #: gui/widget.cpp:904
-#, fuzzy
-#| msgid "checkbox"
 msgctxt "text-to-speech"
 msgid "checkbox"
 msgstr "case à cocher"
 
 #. I18N: Spoken by text-to-speech for the state of a radio button
 #: gui/widget.cpp:969 gui/widget.cpp:995
-#, fuzzy
-#| msgid "selected"
 msgctxt "text-to-speech"
 msgid "selected"
 msgstr "sélectionné"
 
 #: gui/widget.cpp:995
-#, fuzzy
-#| msgid "not selected"
 msgctxt "text-to-speech"
 msgid "not selected"
 msgstr "non sélectionné"
 
 #. I18N: Spoken by text-to-speech for the kind of control a radio button is
 #: gui/widget.cpp:997
-#, fuzzy
-#| msgid "radio button"
 msgctxt "text-to-speech"
 msgid "radio button"
 msgstr "bouton radio"
 
 #. I18N: Spoken by text-to-speech for the kind of control a slider is
 #: gui/widget.cpp:1132
-#, fuzzy
-#| msgid "slider"
 msgctxt "text-to-speech"
 msgid "slider"
 msgstr "curseur de défilement"
 
 #. I18N: Spoken by text-to-speech for the kind of control a text entry field is
 #: gui/widgets/edittext.cpp:149
-#, fuzzy
-#| msgid "Skip text"
 msgctxt "text-to-speech"
 msgid "edit text"
-msgstr "Passer le texte"
+msgstr "saisie de texte"
 
 #: gui/widgets/grid.cpp:351
 msgid "Play"
