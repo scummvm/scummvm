@@ -944,7 +944,11 @@ void Interact::run(Scene *scene) {
 			restart = new Command(ani->_id, kCmdStartMovement, movement->_id, 0, 0, 0, 1, 0, 0, 0);
 			restart->_param = ani->_copyId;
 			restart->_mirror = mirror;
-			restart->_args["startFrame"] = Common::String::format("%d", curFrame);
+			restart->setParamString("ani", g_ngi->_gameProject->_objectIds.findName(ani->_id));
+			restart->setParamString("mov", g_ngi->_gameProject->_objectIds.findName(movement->_id));
+			restart->setParamInt("copy", ani->_copyId);
+			restart->setParamInt("startFrame", curFrame);
+			restart->setParamBool("mirror", mirror);
 			restart->_excFlags = 2;
 		} else {
 			fromStatics = ani->getStaticsId();
