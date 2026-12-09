@@ -178,6 +178,10 @@ class Movement : public GameObject {
 	/** CMovement +80, +84 (>= 201509): the slide, for the phases with the flag 1 (x) or 2 (y) */
 	float _slideX = 0.0f;
 	float _slideY = 0.0f;
+	/** CMovement +92 (>= 201509): the last frame of the run, -1 before Start */
+	int _stopFrame = -1;
+	/** CMovement +116 (>= 201509): the mirror of the run, set by Start and Slide */
+	bool _mirror = false;
 	/** CMovement +40, +44: nIdPrev, nIdNext, resolved by CAniObject::Init */
 	int _prevStaticId = -1;
 	int _nextStaticId = -1;
@@ -244,14 +248,30 @@ class Movement : public GameObject {
 	void removeFirstPhase();
 	bool setNext(void (*_callback1)(int, Common::Point *point, int, int), void (*callback2)(int *), bool mirror = false);
 	bool gotoPrevFrame(bool mirror = false);
-	/** CMovement::SetFrame (EF8B8): moves the top left x, y by the offset of the frame */
-	void setFrame(int frame, float &x, float &y, float scaleX, float scaleY, float rotation, bool mirror);
-	/** CMovement::Start (EFC96), Slide (F00B2) after SetNext: the top left by the step */
-	void start(float &x, float &y, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool mirror, bool reverse);
+	/** CMovement::GetTexture (EED6C): the texture size of frame +88, false outside */
+	bool getTextureSize(float &width, float &height) const;
+	/** CMovement::SetFrame (EF8B8): x, y is the top left of the object */
+	void setFrame(float &x, float &y, int frame, bool load, bool mirror, float scaleX, float scaleY, float rotation, bool silent);
+	/** CMovement::SetNext (EFB8E): false when the run is over */
+	bool setNext(float &x, float &y, bool load, bool mirror, float scaleX, float scaleY, float rotation, bool silent);
+	/** CMovement::SetCurFrame (EFB00): SetFrame frame by frame, timerRuns is +63 */
+	void setCurFrame(float &x, float &y, int frame, bool load, bool mirror, float scaleX, float scaleY, float rotation, bool timerRuns, bool silent);
+	/** CMovement::SetLast (F028E) */
+	void setLast(float &x, float &y, bool load, bool mirror, float scaleX, float scaleY, float rotation);
+	/** CMovement::Start (EFC96): oldWidth, oldHeight is the size of the object before */
+	bool start(float &x, float &y, int stopFrame, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool cycled, bool mirror, bool reverse, bool silent);
+	/** CMovement::Slide (F00B2) */
+	void slide(float &x, float &y, int stopFrame, float oldWidth, float oldHeight, float scaleX, float scaleY, float rotation, bool cycled, bool mirror, float slideX, float slideY);
+	/** CMovement::Stop (EEE70); width, height: the size of the end statics */
+	void stop(float &x, float &y, float width, float height, float scaleX, float scaleY, float rotation, int frame);
+	/** CMovement::Update (EFC0E): the counter is the time of the phase; false when the run is over */
+	bool update(float &x, float &y, int &counter, float scaleX, float scaleY, float rotation);
+	/** the time a phase is shown (the part of CMovement::Update that reads the delays) */
+	int getPhaseDelay() const;
+	/** CMovement::IsSlidingEnd (EED8E) */
+	bool isSlidingEnd(float x, float y, float endX, float endY) const;
 	void gotoFirstFrame();
 	void setLast();
-	/** CMovement::Stop (EEE70); width and height: the size of the end statics */
-	void stop(float &x, float &y, float width, float height, float scaleX, float scaleY, float rotation, bool mirror);
 
 	/** CMovement::Load and Unload (Android): returns the size loaded / freed (a quarter for "dxt") */
 	uint load();
@@ -399,10 +419,7 @@ public:
 		bool silent = false);
 	void startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame);
 	/** CAniObject::StartMovement (F0D46) and StartSliding (F0E3C) from 201509 */
-	bool startMovementTimed(Movement *mov, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
-	/** CMovement::Start (EFC96), Slide (F00B2); SetNext, SetFrame: setNextFrame, setMovementFrame */
-	bool movementStart(Movement *mov, const Vector2 &oldSize, int dynPhaseIdx, bool mirror, bool cycled, bool reverse, bool silent);
-	void movementSlide(Movement *mov, const Vector2 &oldSize, int dynPhaseIdx, bool mirror, bool cycled, const Vector2 &slide);
+	bool startMovementTimed(Movement *mov, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
 	/** CAniObject::StartSliding (F0E3C), >= 201509: one slide vector for the whole movement */
@@ -434,9 +451,9 @@ public:
 	void stopMovementAndroid(bool keepSounds);
 	/** CAniObject::StopMovement(uint) (EEB6A): stops the running movement if it is this one */
 	void stopMovementById(uint movementId);
-	/** CMovement +92: the last frame that the running movement shows */
+	/** CMovement +92 before 201509 (from _targetFrame) */
 	int movementStopFrame() const;
-	/** CAniObject::IsSlidingEnd (F0EEE); the end point test for cycled movements is not ported */
+	/** CAniObject::IsSlidingEnd (F0EEE) */
 	bool isSlidingEnd(float endX, float endY) const;
 	Common::Point *calcNextStep(Common::Point *point);
 	/** mqGetMovementSizeLeft (1A84A8): what the running movement still moves the center */
@@ -454,9 +471,6 @@ public:
 	int getCurFrame() const;
 	/** CAniObject::SetCurFrame (F0C76); not modelled: keepPhaseTimer, commands of skipped phases */
 	void setCurFrame(int frame, bool keepPhaseTimer = false, bool silent = false);
-	void stepToFrame(int target, bool silent);
-	bool setNextFrame(bool silent);
-	void setMovementFrame(Movement *mov, int frame, bool silent);
 	/** CAniObject::FastStartMovement (F0CC4) */
 	bool fastStartMovement(int movementId, bool reverse);
 	/** CAniObject::MoveToStatic (F1B0C), Android; moveToStatic(int) is the Windows version */

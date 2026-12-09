@@ -87,6 +87,7 @@ struct XmlCheck {
 	static void checkSlider(Scene &scene);
 	static void checkRenderResources(Scene &scene);
 	static void checkPhaseTextures(Scene &scene);
+	static void checkMovementRun(Scene &scene);
 	static void checkButton(Scene &scene);
 	static void checkGuiText(Scene &scene);
 	static void checkGuiTextButton(Scene &scene);
@@ -568,6 +569,7 @@ void checkSceneFile(const Common::String &path) {
 	XmlCheck::checkSlider(scene);
 	XmlCheck::checkRenderResources(scene);
 	XmlCheck::checkPhaseTextures(scene);
+	XmlCheck::checkMovementRun(scene);
 	XmlCheck::checkDialog(scene);
 	XmlCheck::checkButton(scene);
 	XmlCheck::checkGuiText(scene);
@@ -910,6 +912,71 @@ void XmlCheck::checkRenderResources(Scene &scene) {
 	}
 }
 
+// CMovement::Start (EFC96), SetNext, SetCurFrame, Stop, GetMovementSize, IsSlidingEnd
+void XmlCheck::checkMovementRun(Scene &scene) {
+	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
+	Movement *sigh = egg ? egg->getMovement(idOf("MV_EGBR_SIGH")) : nullptr;
+	if (!sigh || sigh->_phases.size() != 3) {
+		check(false, "MOVEMENT run: the synthetic animation is there");
+		return;
+	}
+
+	const Dims first = sigh->_phases[0]->getDimensions();
+	float x = 100.0f;
+	float y = 50.0f;
+	bool running = sigh->start(x, y, -1, first.x, first.y, 1.0f, 1.0f, 0.0f, false, false, false, true);
+	check(running && sigh->_curFrame == 0 && sigh->_stopFrame == 2 && !sigh->_reverse && sigh->_timerRuns && sigh->_slideX == 0.0f,
+		"CMovement::Start: +88 is the first phase, +92 the last (size - 1)");
+	check(x == 100.0f + sigh->_prevStepX && y == 50.0f + sigh->_prevStepY, "CMovement::Start: the top left moves by the previous step");
+
+	running = sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true);
+	check(running && sigh->_curFrame == 1, "CMovement::SetNext: the next phase");
+	running = sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true);
+	check(running && sigh->_curFrame == 2, "CMovement::SetNext: the last phase");
+	check(!sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true) && sigh->_curFrame == 2, "CMovement::SetNext: false behind the last phase unless cycled");
+	sigh->_cycled = true;
+	check(sigh->setNext(x, y, false, false, 1.0f, 1.0f, 0.0f, true) && sigh->_curFrame == 0, "CMovement::SetNext: a cycled movement wraps to the first phase");
+	sigh->_cycled = false;
+
+	sigh->setCurFrame(x, y, 2, false, false, 1.0f, 1.0f, 0.0f, false, true);
+	check(sigh->_curFrame == 2 && !sigh->_timerRuns, "CMovement::SetCurFrame: frame by frame, +63 is the argument");
+	sigh->setCurFrame(x, y, 0, false, false, 1.0f, 1.0f, 0.0f, true, true);
+	check(sigh->_curFrame == 0 && sigh->_timerRuns, "CMovement::SetCurFrame: and back");
+
+	// the sizes of the phases cancel in the position of a movement that stops at the size of its phase
+	sigh->setCurFrame(x, y, 2, false, false, 1.0f, 1.0f, 0.0f, true, true);
+	const Dims last = sigh->_phases[2]->getDimensions();
+	const float stopX = x;
+	const float stopY = y;
+	sigh->stop(x, y, last.x, last.y, 1.0f, 1.0f, 0.0f, -1);
+	check(sigh->_curFrame == -1 && sigh->_stopFrame == 2 && !sigh->_cycled && !sigh->_reverse && sigh->_timerRuns, "CMovement::Stop: +88 is -1, +92 the last phase, the run is cleared");
+	check(x == stopX + sigh->_nextStepX && y == stopY + sigh->_nextStepY, "CMovement::Stop: the top left moves by the next step");
+
+	sigh->_curFrame = 1;
+	sigh->_stopFrame = 2;
+	sigh->_cycled = true;
+	sigh->_slideX = 3.0f;
+	sigh->_mirror = true;
+	const Vector2 size = sigh->getCenterMovementSizeF(1, -1);
+	check(sigh->_curFrame == 1 && sigh->_stopFrame == 2 && sigh->_cycled && sigh->_slideX == 3.0f && sigh->_mirror && !sigh->_reverse,
+		"CMovement::GetMovementSize: Start, SetCurFrame and Stop run on a copy of the state that is put back");
+	(void)size;
+	check(sigh->isSlidingEnd(0.0f, 0.0f, 0.0f, 0.0f) == true, "CMovement::IsSlidingEnd: a cycled movement without a point in the slide range is still on");
+	sigh->_cycled = false;
+	check(!sigh->isSlidingEnd(0.0f, 0.0f, 0.0f, 0.0f), "CMovement::IsSlidingEnd: not cycled is over");
+
+	sigh->_curFrame = -1;
+	sigh->_stopFrame = 2;
+	sigh->_cycled = false;
+	sigh->_slideX = 0.0f;
+	sigh->_mirror = false;
+
+	// reverse: from the size, down to 0
+	running = sigh->start(x, y, -1, last.x, last.y, 1.0f, 1.0f, 0.0f, false, false, true, true);
+	check(running && sigh->_curFrame == 2 && sigh->_stopFrame == 0 && sigh->_reverse, "CMovement::Start (reverse): the last phase first, +92 is 0");
+	sigh->stop(x, y, first.x, first.y, 1.0f, 1.0f, 0.0f, -1);
+}
+
 // CPhase::CPhase (EF508, EF3B4), CStatics::Init (EF69C): the textures of the cache by path
 void XmlCheck::checkPhaseTextures(Scene &scene) {
 	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
@@ -952,8 +1019,13 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	check(picture && pictureTexture && !pictureTexture->isTextureLoaded() && picture->isTextureLoaded(), "PICTUREOBJECT: IsTextureLoaded answers the texture pointer, not the pixels");
 	PictureObject without;
 	check(!without.isTextureLoaded(), "PICTUREOBJECT: no texture pointer, not loaded");
-	if (sigh->_curPhase)
+	if (sigh->_curPhase) {
+		// +88 is -1 before the first frame
+		const int sighFrame = sigh->_curFrame;
+		sigh->_curFrame = 0;
 		check(sigh->isTextureLoaded(), "MOVEMENT: IsTextureLoaded asks the current phase (EEAEE)");
+		sigh->_curFrame = sighFrame;
+	}
 }
 
 // CGuiTextField (FFA04 .. 103362): the editing, the limit, the cursor, the hit test

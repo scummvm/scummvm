@@ -102,6 +102,16 @@ Common::String moveTestFrame(const AniObject *ani) {
 	return Common::String::format("%d:%d,%d/%d,%d", ani->currMovement() ? ani->currMovement()->_curFrame : -1, topLeft.x, topLeft.y, ani->pivotX(), ani->pivotY());
 }
 
+// CMovement::SetNext (EFB8E) of the running movement, silent
+bool moveTestNext(AniObject *ani) {
+	Movement *mov = ani->currMovement();
+	float x = ani->topLeftXF();
+	float y = ani->topLeftYF();
+	const bool running = mov->setNext(x, y, true, mov->_mirror, ani->_scaleX, ani->_scaleY, ani->_rotation, true);
+	ani->setTopLeftF(x, y);
+	return running;
+}
+
 // raw state changes (as the Windows code makes them), then the pivot is written
 void moveTestReset(AniObject *ani, Statics *statics, bool mirror) {
 	ani->setCurMovement(nullptr);
@@ -124,7 +134,7 @@ void moveTestRun(AniObject *ani, const Common::String &prefix, int variant, int 
 	int frames = 0;
 	if (variant == 1) {
 		while (ani->currMovement() && frames < 400) {
-			if (!ani->setNextFrame(true)) {
+			if (!moveTestNext(ani)) {
 				ani->stopMovement(true);
 				break;
 			}
@@ -132,14 +142,14 @@ void moveTestRun(AniObject *ani, const Common::String &prefix, int variant, int 
 			frames++;
 		}
 	} else if (variant == 2) {
-		for (; ani->currMovement() && frames < 2 && ani->setNextFrame(true); frames++)
+		for (; ani->currMovement() && frames < 2 && moveTestNext(ani); frames++)
 			line += " " + moveTestFrame(ani);
 		ani->stopMovementToPrev(true);
 	} else if (variant == 3) {
-		for (; ani->currMovement() && frames < 3 && ani->setNextFrame(true); frames++)
+		for (; ani->currMovement() && frames < 3 && moveTestNext(ani); frames++)
 			line += " " + moveTestFrame(ani);
 		if (ani->currMovement()) {
-			ani->setCurFrame(1, true, true);
+			ani->setCurFrame(MIN(1, (int)ani->currMovement()->_phases.size() - 1), true, true);
 			line += " back " + moveTestFrame(ani);
 			ani->stopMovement(true);
 		}
@@ -254,7 +264,7 @@ void moveTestObject(AniObject *ani) {
 			ani->startSliding(movementId, false, -1, mirror != 0, 3.5f, -1.25f);
 			line += " | " + moveTestState(ani) + " |";
 			for (int frames = 0; ani->currMovement() && frames < 400; frames++) {
-				if (!ani->setNextFrame(true)) {
+				if (!moveTestNext(ani)) {
 					ani->stopMovement(true);
 					break;
 				}
@@ -269,7 +279,7 @@ void moveTestObject(AniObject *ani) {
 			ani->_oldAni = oldAniFlag != 0;
 			ani->startMovement(movementId, 0, -1, false, false, false, -1, true);
 			if (ani->currMovement())
-				ani->setNextFrame(true);
+				moveTestNext(ani);
 			ani->setPosition(Common::Point(57, 61));
 			debugC(1, kDebugInfo, "MT %s mov %d setposition running oldani %d %s", title.c_str(), movementId, oldAniFlag, moveTestState(ani).c_str());
 			ani->stopMovement(true);
