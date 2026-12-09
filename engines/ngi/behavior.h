@@ -156,7 +156,6 @@ class BehaviorController : public CObject {
 	Common::Array<BehaviorSound> _music;
 	Scene *_scene;
 	bool _isActive;
-	void updateSounds(uint32 elapsed);
 
   public:
 	BehaviorController();
@@ -181,12 +180,17 @@ class BehaviorController : public CObject {
 	/** CBehaviorController::GetBehaviorSound (F380A), GetBehaviorMusic (F382C) */
 	BehaviorSound *getBehaviorSound(uint soundId);
 	BehaviorSound *getBehaviorMusic(uint soundId);
+	/** CBehaviorController::IsBehaveredMusic (F408A): a track plays in the scene */
+	bool isBehaveredMusic(int sceneId) const;
 	/** CBehaviorController::DisableAllMusic: stops the tracks and switches them off */
 	void disableAllMusic();
 	void onShow(Scene &scene);
 	/** CBehaviorController::OnHide (F4020): the sounds of the behaviors stop */
 	void onHide();
 	bool update(uint32 elapsed = 1);
+	/** CBehaviorController::UpdateSound, UpdateMusic (F420C, F4232) */
+	void updateSound(uint32 elapsed);
+	void updateMusic(uint32 elapsed);
 	/** CBehaviorController::OnSetQueue (F3774) and OnStartQueue (F3564) */
 	void onSetQueue(uint key);
 	void onStartQueue();

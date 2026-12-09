@@ -482,23 +482,36 @@ bool BehaviorSound::update(uint32 elapsed, int sceneId) {
 	return tryPlaySound(sceneId);
 }
 
-void BehaviorController::updateSounds(uint32 elapsed) {
+// CBehaviorController::IsBehaveredMusic (F408A)
+bool BehaviorController::isBehaveredMusic(int sceneId) const {
+	for (const BehaviorSound &track : _music) {
+		if (track.isBehavered(sceneId))
+			return true;
+	}
+	return false;
+}
+
+// CBehaviorController::UpdateSound (F420C)
+void BehaviorController::updateSound(uint32 elapsed) {
 	for (BehaviorSound &sound : _sounds)
 		sound.update(elapsed);
+}
 
-	bool musicPlaying = false;
-	for (const BehaviorSound &track : _music) {
-		Sound *sound = g_ngi->findSound(track._soundId);
-		if (sound && sound->isPlaying()) {
-			musicPlaying = true;
+// CBehaviorController::UpdateMusic (F4232): the music of the topmost scene that is no overlay
+void BehaviorController::updateMusic(uint32 elapsed) {
+	int sceneId = 0;
+	for (int i = static_cast<int>(g_ngi->_sceneStack.size()) - 1; i >= 0; i--) {
+		const Scene *scene = g_ngi->getSceneInStack(i);
+		if (!scene->_putPrev) {
+			sceneId = scene->_sceneId;
 			break;
 		}
 	}
 	for (BehaviorSound &track : _music) {
-		if (musicPlaying)
+		if (isBehaveredMusic(sceneId) || _scene->_sceneId != sceneId)
 			track._elapsed = 0;
 		else
-			musicPlaying = track.update(elapsed);
+			track.update(elapsed, sceneId);
 	}
 }
 
@@ -677,8 +690,10 @@ bool BehaviorController::update(uint32 elapsed) {
 
 		}
 	}
-	if (timedBehaviors)
-		updateSounds(elapsed);
+	if (timedBehaviors) {
+		updateSound(elapsed);
+		updateMusic(elapsed);
+	}
 	return changed;
 }
 
