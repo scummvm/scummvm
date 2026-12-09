@@ -444,7 +444,7 @@ void Sc23Controller::onShow() {
 		_scene->findAniObjectById(ANI_LUK23_D, 0)->moveToStaticChain(ST_LUK23_CLOSED);
 	}
 	if (g_ngi->getState(sO_UpperHatch_23) == sO_Opened)
-		_scene->_behaviorController->getAniQueue(_kiss->_id, QU_GRFU_TURN_UD)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_kiss->getKey(), QU_GRFU_TURN_UD)->setEnabled(false);
 
 	_mini = static_cast<Sc23MiniController *>(&sceneController(*g_ngi->findScene(SC_23_MINI)));
 	BehaviorController *behavior = _scene->_behaviorController.get();
