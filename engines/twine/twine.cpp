@@ -844,6 +844,7 @@ void TwinEEngine::processBonusList() {
 }
 
 void TwinEEngine::processInventoryAction() {
+	// TODO: Dispatch LBA2-only items, including the slate, viewer, conch and spells.
 	saveTimer(false);
 	testRestoreModeSVGA(true) ;
 	_menu->inventory();
@@ -1234,6 +1235,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		_animations->doAnim(a);
 		if (isLBA2() && IS_HERO(a)) {
 			_dart->CheckDartCol(actor);
+			// TODO: Check giver and message zones at the front of the manually driven buggy.
 		}
 
 		if (actor->_flags.bCheckZone) {
@@ -1266,6 +1268,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			const uint8 brickSound = aboveTerrain ? 0 : _grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
 			actor->_brickSound = brickSound;
 
+			// TODO: Handle LBA2 animated water, lava, gas, electric floors and conveyor belts.
 			if (isLBA2() ? (brickSound >> 4) == 1 : brickSound == WATER_BRICK) {
 				if (IS_HERO(a)) {
 					// we are dying if we aren't using the protopack to fly over water

@@ -879,6 +879,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 		    (currentZ >= zone->mins.z && (lba2 ? currentZ < zone->maxs.z : currentZ <= zone->maxs.z))) {
 			switch (zone->type) {
 			default:
+				// TODO: Apply the escalator direction and hit-zone damage/cooldown for LBA2 zones 7 and 8.
 				warning("lba2 zone types not yet implemented");
 				break;
 			case ZoneType::kFunFrockFix:
@@ -1002,6 +1003,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				}
 				break;
 			case ZoneType::kText:
+				// TODO: Honor LBA2 sign-facing requirements and associated camera zones.
 				if (IS_HERO(actorIdx) && _engine->_movements->actionNormal()) {
 					_engine->saveTimer(false);
 					_engine->testRestoreModeSVGA(true);
@@ -1013,6 +1015,7 @@ void Scene::checkZoneSce(int32 actorIdx) {
 				}
 				break;
 			case ZoneType::kLadder:
+				// TODO: Honor the LBA2 ladder's enable flag and handle climbing down.
 				if (IS_HERO(actorIdx) && _engine->_actor->_heroBehaviour != HeroBehaviourType::kProtoPack && (actor->_genAnim == AnimationTypes::kForward || actor->_genAnim == AnimationTypes::kTopLadder || actor->_genAnim == AnimationTypes::kClimbLadder)) {
 					IVec2 destPos = _engine->_renderer->rotate(actor->_boundingBox.mins.x, actor->_boundingBox.mins.z, actor->_beta + LBAAngles::ANGLE_360 + LBAAngles::ANGLE_135);
 					destPos.x += actor->_processActor.x;
