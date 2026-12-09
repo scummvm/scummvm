@@ -2847,16 +2847,18 @@ Vector2 Movement::getCenterMovementSizeWindows(int idx, int dynidx) {
 void Movement::getStepToFrame(int frame, float &dx, float &dy) const {
 	dx = 0.0f;
 	dy = 0.0f;
-	if (frame >= (int)_phases.size() || frame < 0 || frame >= (int)_framePosOffsets.size())
+	if (frame >= static_cast<int>(_phases.size()) || frame < 0)
 		return;
+
 	for (int i = 0; i <= frame; i++) {
-		dx += (float)_framePosOffsets[i].x;
-		dy += (float)_framePosOffsets[i].y;
+		dx += _phases[i]->_x;
+		dy += _phases[i]->_y;
 	}
+
 	const Dims first = _phases[0]->getDimensions();
 	const Dims current = _phases[frame]->getDimensions();
-	dx -= (float)(first.x - current.x) * 0.5f;
-	dy -= (float)(first.y - current.y) * 0.5f;
+	dx = dx - ((first.x - current.x) * 0.5f);
+	dy = dy - ((first.y - current.y) * 0.5f);
 }
 
 Common::Point Movement::getMovementSize(int idx, int dynidx) {
