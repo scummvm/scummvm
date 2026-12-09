@@ -4086,6 +4086,26 @@ void GameDarkHalf::r27_georgeDrivesAway() {
 	CursorMan.showMouse(true);
 }
 
+// When Thad walks in the left part of the barber shop, the barber leaves his customer and comes to him:
+// barwalk0.pcx, barwalk1.pcx then bartalk0.pcx are drawn in the background, which keeps the last one
+void GameDarkHalf::r20_barberComesToThad() {
+	static const char *const kWalkPictures[3] = { "barwalk0.pcx", "barwalk1.pcx", "bartalk0.pcx" };
+
+	CursorMan.showMouse(false);
+	_gameFlags1 |= 1;
+	GxlArchive *kra20Gxl = new GxlArchive("kra20");
+	for (int i = 0; i < 3; ++i) {
+		// The background is reloaded (sub_1829E), so what refreshRoomBackgroundProc drew over it is lost
+		_vm->drawImageToSurface(kra20Gxl, "backg.pcx", _backgroundSurface, 0, 0);
+		_vm->drawImageToSurfaceIntern(kra20Gxl, kWalkPictures[i], _backgroundSurface, 105, 56, true);
+		if (!(_gameFlags6 & 0x800))
+			_vm->drawImageToSurface(kra20Gxl, "razor.pcx", _backgroundSurface, 78, 92);
+		displayCharacterSpriteAction(1, 0);
+	}
+	delete kra20Gxl;
+	CursorMan.showMouse(true);
+}
+
 // Chapter 2. With the first message of the trance (bit 0x8000 of _gameFlags4), Thad can ask where Fred lives
 void GameDarkHalf::r20_talkToBarberChapter2() {
 	static const int16 kChoices[3] = { 24, 25, 26 };
