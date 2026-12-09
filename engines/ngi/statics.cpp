@@ -2023,7 +2023,7 @@ bool AniObject::startSliding(int movementId, bool cycled, int stopFrame, bool mi
 	Movement *mov = getMovement(movementId);
 	if (!mov)
 		return false;
-	if (!mov->getPhase(1)) {
+	if (!mov->getPhase(0)) {
 		// a movement without phases stops at once, as in startMovement
 		startMovementWithoutPhases(mov, mirror, false, -1);
 		return false;
@@ -2256,7 +2256,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	}
 
 	Movement *mov = getMovement(movementId);
-	if (mov && timedMovement && !mov->getPhase(1)) {
+	if (mov && timedMovement && !mov->getPhase(0)) {
 		// a movement without PHASE elements holds only its end pose, StartMovement still runs it
 		startMovementWithoutPhases(mov, mirror, reverse, startFrame);
 		return false;
