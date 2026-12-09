@@ -598,7 +598,23 @@ bool Area::hasActiveGroups() {
 	return false;
 }
 
-Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent) {
+// How close a ray comes to the segment from a to b, at along units from its origin
+float rayToSegmentDistance(const Math::Ray &ray, const Math::Vector3d &a, const Math::Vector3d &b, float &along) {
+	Math::Vector3d direction = ray.getDirection();
+	Math::Vector3d segment = b - a;
+	Math::Vector3d offset = ray.getOrigin() - a;
+	float dd = direction.dotProduct(direction);
+	float ds = direction.dotProduct(segment);
+	float ss = segment.dotProduct(segment);
+	float dof = direction.dotProduct(offset);
+	float sof = segment.dotProduct(offset);
+	float denominator = dd * ss - ds * ds;
+	float t = ss > 0 ? CLIP<float>(denominator > 0 ? (dd * sof - ds * dof) / denominator : sof / ss, 0, 1) : 0;
+	along = MAX<float>((ds * t - dof) / dd, 0);
+	return (ray.getOrigin() + direction * along - (a + segment * t)).getMagnitude();
+}
+
+Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent, float lineTolerance) {
 	float distance = 1.0;
 	float size = 16.0 * 8192.0; // TODO: check if this is the max size
 	Math::AABB boundingBox(ray.getOrigin(), ray.getOrigin());
@@ -616,7 +632,14 @@ Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTran
 				continue;
 
 			Math::Vector3d collidedNormal;
-			float collidedDistance = sweepAABB(boundingBox, gobj->_boundingBox, raySize * ray.getDirection(), collidedNormal);
+			float collidedDistance;
+			if (lineTolerance > 0 && obj->getType() == kLineType && gobj->getOrdinates()) {
+				const Common::Array<float> &ends = *gobj->getOrdinates();
+				float along;
+				float apart = rayToSegmentDistance(ray, Math::Vector3d(ends[0], ends[1], ends[2]), Math::Vector3d(ends[3], ends[4], ends[5]), along);
+				collidedDistance = apart <= along * lineTolerance ? along / raySize : 1.0f;
+			} else
+				collidedDistance = sweepAABB(boundingBox, gobj->_boundingBox, raySize * ray.getDirection(), collidedNormal);
 			debugC(1, kFreescapeDebugMove, "reached obj id: %d with distance %f", obj->getObjectID(), collidedDistance);
 			if (collidedDistance >= 1.0)
 				continue;

@@ -448,6 +448,7 @@ public:
 	// Interaction
 	void activate();
 	void shoot();
+	Object *shotObjectAt(const Common::Point &crosshair);
 	void traverseEntrance(uint16 entranceID);
 
 	// Euler Angles

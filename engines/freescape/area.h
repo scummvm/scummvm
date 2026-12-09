@@ -69,7 +69,8 @@ public:
 	void drawGroup(Renderer *gfx, Group *group, bool runAnimation);
 	void show();
 
-	Object *checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent = false);
+	// lineTolerance: lines are hit when the ray passes this close for each unit of distance
+	Object *checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent = false, float lineTolerance = 0);
 	bool checkInSight(const Math::Ray &ray, float maxDistance);
 	Math::Vector3d separateFromWall(const Math::Vector3d &position);
 	Math::Vector3d separateCameraFromWall(const Math::Vector3d &eye, float separation);

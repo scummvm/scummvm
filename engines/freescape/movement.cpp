@@ -333,23 +333,7 @@ void FreescapeEngine::shoot() {
 	g_system->delayMillis(2);
 	_shootingFrames = 8;
 
-	// Convert to normalized coordinates [-1, 1]
-	float ndcX = (2.0f * (_crossairPosition.x - _viewArea.left) / _viewArea.width()) - 1.0f;
-	float ndcY = 1.0f - (2.0f * (_crossairPosition.y - _viewArea.top) / _viewArea.height());
-
-	// Calculate angular offsets using perspective projection
-	float fovHorizontalRad = Math::deg2rad(_fieldOfView);
-	float aspectRatio = _viewAspectRatio;
-	float fovVerticalRad = 2.0f * atan(tan(fovHorizontalRad / 2.0f) / aspectRatio);
-
-	// Convert NDC to angle offset
-	float angleOffsetX = atan(ndcX * tan(fovHorizontalRad / 2.0f)) * 180.0f / M_PI;
-	float angleOffsetY = atan(ndcY * tan(fovVerticalRad / 2.0f)) * 180.0f / M_PI;
-
-	Math::Vector3d direction = directionToVector(_pitch + angleOffsetY, _yaw - angleOffsetX, false);
-	Math::Ray ray(_position, direction);
-	// Original shooting picks from rendered faces, so fully transparent geometry does not catch shots.
-	Object *shot = _currentArea->checkCollisionRay(ray, 8192, true);
+	Object *shot = shotObjectAt(_crossairPosition);
 	if (shot) {
 		GeometricObject *gobj = (GeometricObject *)shot;
 		debugC(1, kFreescapeDebugMove, "Shot object %d with flags %x", gobj->getObjectID(), gobj->getObjectFlags());
@@ -362,6 +346,29 @@ void FreescapeEngine::shoot() {
 	}
 
 	executeLocalGlobalConditions(true, false, false); // Only execute "on shot" room/global conditions
+}
+
+// The object that a shot through this point of the view hits
+Object *FreescapeEngine::shotObjectAt(const Common::Point &crosshair) {
+	// Convert to normalized coordinates [-1, 1]
+	float ndcX = (2.0f * (crosshair.x - _viewArea.left) / _viewArea.width()) - 1.0f;
+	float ndcY = 1.0f - (2.0f * (crosshair.y - _viewArea.top) / _viewArea.height());
+
+	// Calculate angular offsets using perspective projection
+	float fovHorizontalRad = Math::deg2rad(_fieldOfView);
+	float aspectRatio = _viewAspectRatio;
+	float fovVerticalRad = 2.0f * atan(tan(fovHorizontalRad / 2.0f) / aspectRatio);
+
+	// Convert NDC to angle offset
+	float angleOffsetX = atan(ndcX * tan(fovHorizontalRad / 2.0f)) * 180.0f / M_PI;
+	float angleOffsetY = atan(ndcY * tan(fovVerticalRad / 2.0f)) * 180.0f / M_PI;
+
+	Math::Vector3d direction = directionToVector(_pitch + angleOffsetY, _yaw - angleOffsetX, false);
+	Math::Ray ray(_position, direction);
+	// Lines have no width: as in the picture the original picks from, they are hit within half a pixel
+	float lineTolerance = 0.5f * tan(fovHorizontalRad / 2.0f) / (_viewArea.width() / 2.0f);
+	// Original shooting picks from rendered faces, so fully transparent geometry does not catch shots.
+	return _currentArea->checkCollisionRay(ray, 8192, true, lineTolerance);
 }
 
 void FreescapeEngine::changeAngle(int offset, bool wrapAround) {

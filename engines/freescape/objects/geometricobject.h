@@ -53,6 +53,7 @@ public:
 	void setOrigin(Math::Vector3d origin) override;
 	void offsetOrigin(Math::Vector3d origin_);
 	void restoreOrdinates();
+	const Common::Array<float> *getOrdinates() const { return _ordinates; }
 
 	Object *duplicate() override;
 	void scale(int factor) override;
