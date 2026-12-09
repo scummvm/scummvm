@@ -621,6 +621,9 @@ void GameDarkHalf::r7_talkToDigger() {
 	displayDialog(22, false, 0, false, nullptr, 0);
 	_vm->waitMillis(4000);
 	_vm->drawImageToScreen(kra07Gxl, "digstd3.pcx", 286, 80);
+	// Possible improvement compared to the original: there's no delay in the original, digstd3.pcx stays visible
+	// during the time taken by refreshBackground to load the room from the disk, about a second
+	_vm->waitMillis(900);	// CHECKME: delay
 	delete kra07Gxl;
 
 	_gameFlags0 |= 0x10;
