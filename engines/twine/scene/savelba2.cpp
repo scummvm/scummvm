@@ -328,7 +328,7 @@ struct SavedScene {
 	Common::Array<byte> extras;
 	Common::Array<int32> zones;
 	Common::Array<byte> overlays;
-	Common::Array<byte> flows;
+	Common::Array<PixelFlow> flows;
 	int32 camera[8]{};
 	byte cinemaMode = 0;
 	int32 cinema[6]{}; // TimerCinema through ClipWindowYMax
@@ -426,34 +426,37 @@ struct SavedScene {
 			s.syncBytes(overlays.data(), overlays.size());
 		}
 
-		constexpr uint32 kFlowSize = 60; // S_PART_FLOW_WIRE32
-		constexpr uint32 kDotSize = 40;  // S_ONE_DOT
-		if (input) {
-			byte flowCount = 0;
-			s.syncAsByte(flowCount);
-			if (flowCount > 10) { // MAX_FLOWS
+		byte flowCount = flows.size();
+		s.syncAsByte(flowCount);
+		if (flowCount > PixelFlowLimits::kFlows) {
+			return false;
+		}
+		flows.resize(flowCount);
+		for (PixelFlow &flow : flows) {
+			s.syncAsSint32LE(flow.flags);
+			s.syncAsSint32LE(flow.owner);
+			s.syncAsSint32LE(flow.point);
+			int32 slotDotCount = flow.dots.size();
+			s.syncAsSint32LE(slotDotCount);
+			syncPosition(s, flow.origin);
+			syncPosition(s, flow.bounds.mins);
+			syncPosition(s, flow.bounds.maxs);
+			s.syncAsSint32LE(flow.startTime);
+			s.skip(4); // Native pointer to the flow's dots.
+			byte dotCount = flow.dots.size();
+			s.syncAsByte(dotCount);
+			if (dotCount > PixelFlowLimits::kDots) {
 				return false;
 			}
-			flows.push_back(flowCount);
-			for (uint32 i = 0; i < flowCount; ++i) {
-				const uint32 start = flows.size();
-				flows.resize(start + kFlowSize + 1);
-				s.syncBytes(flows.data() + start, kFlowSize + 1);
-				const uint32 dots = flows.back();
-				if (dots > 100) { // MAX_FLOW_DOTS
-					return false;
-				}
-				if (dots) {
-					const uint32 dotStart = flows.size();
-					flows.resize(dotStart + dots * kDotSize);
-					s.syncBytes(flows.data() + dotStart, dots * kDotSize);
-				}
+			flow.dots.resize(dotCount);
+			for (PixelFlowDot &dot : flow.dots) {
+				syncPosition(s, dot.pos);
+				syncPosition(s, dot.velocity);
+				s.syncAsSint32LE(dot.delay);
+				s.syncAsSint32LE(dot.weight);
+				s.syncAsSint32LE(dot.color);
+				s.syncAsSint32LE(dot.mode);
 			}
-		} else if (flows.empty()) {
-			byte flowCount = 0;
-			s.syncAsByte(flowCount);
-		} else {
-			s.syncBytes(flows.data(), flows.size());
 		}
 
 		for (int32 &value : camera) {
@@ -952,6 +955,7 @@ bool GameState::restoreLba2Scene() {
 	scene._flagClimbing = saved.climbing != 0;
 	scene._startYFalling = saved.startYFalling;
 	scene._cinemaMode = saved.cinemaMode;
+	_engine->_extra->_pixelFlows = saved.flows;
 	_magicBallType = saved.magicBallType;
 	_magicBallCount = saved.magicBallCount;
 	_engine->_cameraZone = saved.cameraZone != 0;
@@ -1172,6 +1176,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	saved.camera[7] = _engine->_grid->_exteriorOffset.z;
 	saved.cinemaMode = scene._cinemaMode;
 	saved.cinema[5] = _engine->height() - 1;
+	saved.flows = _engine->_extra->_pixelFlows;
 	saved.sampleDecalage = _engine->_sound->_parmSampleDecalage;
 	saved.sampleFrequency = _engine->_sound->_parmSampleFrequence;
 	saved.sampleVolume = _engine->_sound->_parmSampleVolume;

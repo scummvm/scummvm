@@ -82,6 +82,12 @@ void Redraw::addRedrawCurrentArea(const Common::Rect &redrawArea) {
 		}
 	}
 
+	if (_nbOptPhysBox == ARRAYSIZE(_currentRedrawList)) {
+		_currentRedrawList[0] = Common::Rect(_engine->width() - 1, _engine->height() - 1);
+		_nbOptPhysBox = 1;
+		return;
+	}
+
 	Common::Rect &rect = _currentRedrawList[_nbOptPhysBox];
 	rect.left = redrawArea.left;
 	rect.top = redrawArea.top;
@@ -116,6 +122,13 @@ void Redraw::addRedrawArea(int32 left, int32 top, int32 right, int32 bottom) {
 	}
 
 	if (left > right || top > bottom) {
+		return;
+	}
+
+	if (_nbPhysBox == ARRAYSIZE(_nextRedrawList)) {
+		_nextRedrawList[0] = Common::Rect(_engine->width() - 1, _engine->height() - 1);
+		_nbPhysBox = 1;
+		addRedrawCurrentArea(_nextRedrawList[0]);
 		return;
 	}
 
@@ -799,6 +812,12 @@ void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool b
 		} else if (flags == DrawListType::DrawDart) {
 			const Dart::T_DART &dart = _engine->_dart->ListDart[drawCmd.numObj];
 			drawDart(IVec3(dart.PosX, dart.PosY, dart.PosZ), dart.Alpha, dart.Beta);
+		} else if (flags == DrawListType::DrawFlow) {
+			Common::Rect damage;
+			_engine->_extra->drawPixelFlow(drawCmd.numObj, damage);
+			if (!damage.isEmpty()) {
+				addPhysBox(damage);
+			}
 		}
 
 		_engine->_interface->unsetClip();
@@ -1052,10 +1071,19 @@ void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
 		}
 	}
 
-	DrawListStruct drawList[2 * (NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES) + MAX_DARTS];
+	DrawListStruct drawList[2 * (NUM_MAX_ACTORS + EXTRA_MAX_ENTRIES) + MAX_DARTS + PixelFlowLimits::kFlows];
 	int32 drawListPos = fillActorDrawingList(drawList, flagflip);
 	drawListPos = fillExtraDrawingList(drawList, drawListPos);
 	if (_engine->isLBA2()) {
+		const Common::Array<PixelFlow> &flows = _engine->_extra->_pixelFlows;
+		for (uint i = 0; i < flows.size(); ++i) {
+			const IVec3 &position = flows[i].origin;
+			DrawListStruct &entry = drawList[drawListPos++];
+			entry.z = _engine->_scene->isOutsideScene() ? -_engine->_renderer->projectScenePoint(position).z :
+				position.x - _engine->_grid->_worldCube.x + position.z - _engine->_grid->_worldCube.z;
+			entry.type = DrawListType::DrawFlow;
+			entry.numObj = i;
+		}
 		for (int i = 0; i < MAX_DARTS; ++i) {
 			const Dart::T_DART &dart = _engine->_dart->ListDart[i];
 			if ((dart.Flags & DART_TAKEN) || dart.NumCube != _engine->_scene->_numCube) {

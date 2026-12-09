@@ -22,6 +22,7 @@
 #ifndef TWINE_SCENE_EXTRA_H
 #define TWINE_SCENE_EXTRA_H
 
+#include "common/array.h"
 #include "common/scummsys.h"
 #include "common/rect.h"
 #include "twine/scene/actor.h"
@@ -95,6 +96,30 @@ struct ExtraListStruct {
 
 class TwinEEngine;
 
+namespace PixelFlowLimits {
+constexpr int kFlows = 10;
+constexpr int kDots = 100;
+}
+
+struct PixelFlowDot {
+	IVec3 pos;
+	IVec3 velocity;
+	int32 delay = 0;
+	int32 weight = 0;
+	int32 color = 0;
+	int32 mode = 2;
+};
+
+struct PixelFlow {
+	int32 flags = 0;
+	int32 owner = 0;
+	int32 point = 0;
+	IVec3 origin;
+	BoundingBox bounds;
+	int32 startTime = 0;
+	Common::Array<PixelFlowDot> dots;
+};
+
 class Extra {
 private:
 	TwinEEngine *_engine;
@@ -108,7 +133,11 @@ private:
 public:
 	Extra(TwinEEngine *engine);
 	ExtraListStruct _extraList[EXTRA_MAX_ENTRIES];
+	Common::Array<PixelFlow> _pixelFlows;
 
+	void createPixelFlow(const IVec3 &position, int32 beta, uint8 index);
+	void updatePixelFlows();
+	void drawPixelFlow(uint16 index, Common::Rect &damage);
 	int32 extraSearch(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteIdx, int32 targetActor, int32 maxSpeed, int32 strengthOfHit);
 
 	/**

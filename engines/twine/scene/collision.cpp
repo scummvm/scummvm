@@ -587,17 +587,16 @@ void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 			const int16 decal = (int16)READ_LE_INT16(ptr);
 			ptr += 2;
 			const uint8 volume = *ptr++;
-			(void)decal;
-			(void)volume;
+			_engine->_sound->_parmSampleDecalage = decal;
+			_engine->_sound->_parmSampleVolume = volume;
 			_engine->_sound->mixSample3D(sample, (uint16)freq, 1, IVec3(x, y, z), owner);
 			break;
 		}
 		case IMP_FLOW:
-			// TODO: pixel particle flows - not yet implemented
 			if (ptr >= end) {
 				return;
 			}
-			ptr++;
+			_engine->_extra->createPixelFlow(IVec3(x, y, z), beta, *ptr++);
 			break;
 		case IMP_THROW: {
 			if (ptr + 11 > end) {

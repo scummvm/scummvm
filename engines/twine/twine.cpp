@@ -1195,6 +1195,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	}
 
 	_extra->gereExtras();
+	if (isLBA2()) {
+		_extra->updatePixelFlows();
+	}
 
 	for (int32 a = 0; a < _scene->_nbObjets; a++) {
 		ActorStruct *actor = _scene->getActor(a);
