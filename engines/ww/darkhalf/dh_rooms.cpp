@@ -35,9 +35,8 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 	switch (_roomNumber) {
 	case 7:
 		r7_refreshRoomBackground_proc(roomGxl);
-		if (!(_gameFlags0 & 0x10)) {
-			// TODO: r7_loadDiggerAnimation (dkneel0.pcx and dkneel1.pcx, used by the room animation)
-		}
+		if (!(_gameFlags0 & 0x10))
+			r7_loadDiggerAnimation();
 		break;
 	case 8:
 		r8_refreshRoomBackground_proc(roomGxl);
@@ -70,7 +69,7 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 		break;
 	case 2:
 		r2_refreshRoomBackground_proc(roomGxl);
-		// TODO: r2_loadBartenderAnimation (btwipe1.pcx to btwipe3.pcx, used by the room animation)
+		r2_loadBartenderAnimation();
 		break;
 	case 5:
 		r5_refreshRoomBackground_proc(roomGxl);
@@ -550,7 +549,7 @@ void GameDarkHalf::walkEnd(int direction) {
 
 	case 2:
 		if (_thadY < 100) {
-			// TODO: sub_13550(3) frees the first 3 animation virtuals of the room
+			freeAnimationVirtuals(3);
 			displayCharacterSpriteAction(3, 0);
 			refreshBackground(17, 145, 75, 5, true);
 			return;
@@ -737,7 +736,7 @@ void GameDarkHalf::r6_scrollToRoom7() {
 }
 
 void GameDarkHalf::r7_scrollToRoom6() {
-	// TODO: freeAnimationVirtuals(2), when the animation of the digger is implemented
+	freeAnimationVirtuals(2);
 	WWSurface *panorama = new WWSurface(557, 132);
 
 	CursorMan.showMouse(false);
