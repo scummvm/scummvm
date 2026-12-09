@@ -44,6 +44,7 @@ private:
 		STATE_BOX,
 		STATE_BOX_AGAIN,
 		STATE_STORY,
+		STATE_GATE,
 		STATE_REFUSED,
 		STATE_SLIDES,
 		STATE_CERTIFICATE
@@ -60,6 +61,20 @@ private:
 	byte _map[11 * 16] = {};
 	Sprite _sprites[32];
 	int _step = 0;
+
+	// The moongate that they go through: how high it is, and what is happening at it
+	enum GatePhase {
+		GATE_GROW,
+		GATE_HOLD,
+		GATE_KING,
+		GATE_MEMBERS,
+		GATE_SHRINK
+	};
+
+	GatePhase _gatePhase = GATE_GROW;
+	int _gateHeight = 0;
+	int _gateWait = 0;
+	int _gateMember = 0;
 	Common::Array<EndgameLogic::Line> _certificate;
 	int _slide = 0;
 	Gfx::ImageFile _slideImages[2];
@@ -73,6 +88,8 @@ private:
 	void askBox(int offset, State next);
 	void answered(bool yes);
 	void ending();
+	void gateFrame();
+	bool walkTo(int sprite, int x, int y);
 	void certificate();
 	bool loadSlides();
 	void cue();
@@ -94,6 +111,7 @@ public:
 	}
 
 	bool keypress(const KeypressMessage &msg) override;
+	bool animate() override;
 	void draw(View &view) override;
 };
 

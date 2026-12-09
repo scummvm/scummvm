@@ -41,6 +41,10 @@ constexpr byte TILE_BOX = 0x0E;
 constexpr byte TILE_GEM = 0x08;
 constexpr byte TILE_FLOOR = 0x44;
 constexpr byte TILE_GATE = 0xDC;
+constexpr int GATE_X = 5;
+constexpr int GATE_Y = 4;
+constexpr int GATE_FULL = 16;
+constexpr int GATE_HOLD_FRAMES = 4;
 constexpr int SCREEN_WIDTH = 320;
 constexpr int SCREEN_HEIGHT = 200;
 constexpr int TEXT_COLUMNS = 40;
@@ -165,16 +169,93 @@ void Endgame::answered(bool yes) {
 	_state = STATE_REFUSED;
 }
 
-// The orb is opened, and they go through the gate it makes
+// The orb is opened, and a gate comes up from the floor
 void Endgame::ending() {
-	for (int i = 0; i < 32; ++i)
-		_sprites[i] = Sprite();
+	_sprites[BOX] = Sprite();
+	_map[GATE_Y * MAP_STRIDE + GATE_X] = TILE_GATE;
 
-	_map[4 * MAP_STRIDE + 5] = TILE_FLOOR;
-	_certificate = EndgameLogic::certificate();
-	_slide = 0;
-	_state = loadSlides() ? STATE_SLIDES : STATE_CERTIFICATE;
-	cue();
+	_gatePhase = GATE_GROW;
+	_gateHeight = 0;
+	_gateWait = 0;
+	_gateMember = 0;
+	_state = STATE_GATE;
+}
+
+// Takes one of them a step toward a place, and tells if it went
+bool Endgame::walkTo(int sprite, int x, int y) {
+	Sprite &s = _sprites[sprite];
+
+	if (s._tile == 0 || (s._x == x && s._y == y))
+		return false;
+
+	if (ABS(s._x - x) < ABS(s._y - y))
+		s._y += s._y > y ? -1 : 1;
+	else
+		s._x += s._x > x ? -1 : 1;
+
+	return true;
+}
+
+// A frame of them going through the gate: it comes up, the king and then each of the party go in, and it goes down
+void Endgame::gateFrame() {
+	if (_gateWait > 0) {
+		--_gateWait;
+		return;
+	}
+
+	switch (_gatePhase) {
+	case GATE_GROW:
+		if (++_gateHeight >= GATE_FULL) {
+			_gatePhase = GATE_HOLD;
+			_gateWait = GATE_HOLD_FRAMES;
+		}
+		break;
+
+	case GATE_HOLD:
+		_gatePhase = GATE_KING;
+		break;
+
+	case GATE_KING:
+		if (!walkTo(LORD_BRITISH, GATE_X, GATE_Y)) {
+			_sprites[LORD_BRITISH] = Sprite();
+			_gatePhase = GATE_MEMBERS;
+			_gateWait = 1;
+		}
+		break;
+
+	case GATE_MEMBERS:
+		if (_gateMember >= _G(savegame)._partySize || _gateMember >= 6) {
+			_gatePhase = GATE_SHRINK;
+			_gateHeight = GATE_FULL - 1;
+		} else if (!walkTo(_gateMember, GATE_X, GATE_Y)) {
+			_sprites[_gateMember] = Sprite();
+			++_gateMember;
+			_gateWait = 1;
+		}
+		break;
+
+	case GATE_SHRINK:
+		if (--_gateHeight <= 0) {
+			_gateHeight = 0;
+			_map[GATE_Y * MAP_STRIDE + GATE_X] = TILE_FLOOR;
+
+			for (int i = 0; i < 32; ++i)
+				_sprites[i] = Sprite();
+
+			_certificate = EndgameLogic::certificate();
+			_slide = 0;
+			_state = loadSlides() ? STATE_SLIDES : STATE_CERTIFICATE;
+			cue();
+		}
+		break;
+	}
+}
+
+bool Endgame::animate() {
+	if (_state == STATE_GATE)
+		gateFrame();
+
+	return false;
 }
 
 bool Endgame::keypress(const KeypressMessage &msg) {
@@ -205,6 +286,9 @@ bool Endgame::keypress(const KeypressMessage &msg) {
 		}
 
 		ending();
+		return false;
+
+	case STATE_GATE:
 		return false;
 
 	case STATE_SLIDES:
@@ -325,8 +409,16 @@ void Endgame::draw(View &view) {
 	auto s = view.getSurface();
 
 	for (int y = 0; y < MAP_SIZE; ++y) {
-		for (int x = 0; x < MAP_SIZE; ++x)
-			_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, _map[y * MAP_STRIDE + x]);
+		for (int x = 0; x < MAP_SIZE; ++x) {
+			const byte tile = _map[y * MAP_STRIDE + x];
+
+			if (tile == TILE_GATE && _state == STATE_GATE && _gateHeight > 0 && _gateHeight < GATE_FULL)
+				_G(tileset).drawMoongate(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, _gateHeight);
+			else if (tile == TILE_GATE && _state == STATE_GATE && _gateHeight == 0)
+				_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, TILE_FLOOR);
+			else
+				_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, tile);
+		}
 	}
 
 	for (int i = 0; i < 32; ++i) {
