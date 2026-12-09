@@ -59,16 +59,47 @@ BehaviorController::BehaviorController(Scene *scene, const XmlNode &node) : _sce
 	}
 }
 
+// CBehaviorController::EnableAllMusic (F36E4)
 void BehaviorController::enableAllMusic() {
 	for (BehaviorSound &track : _music)
-		track._enabled = true;
+		track.enable(true);
 }
 
+// CBehaviorController::DisableAllMusic (F4040)
 void BehaviorController::disableAllMusic() {
 	for (BehaviorSound &track : _music) {
-		if (Sound *sound = g_ngi->findSound(track._soundId))
-			sound->stop();
-		track._enabled = false;
+		track.stop();
+		track.enable(false);
+	}
+}
+
+// CBehaviorController::GetBehaviorSound (F380A)
+BehaviorSound *BehaviorController::getBehaviorSound(uint soundId) {
+	for (BehaviorSound &sound : _sounds) {
+		if (sound._soundId == soundId)
+			return &sound;
+	}
+	return nullptr;
+}
+
+// CBehaviorController::GetBehaviorMusic (F382C)
+BehaviorSound *BehaviorController::getBehaviorMusic(uint soundId) {
+	for (BehaviorSound &track : _music) {
+		if (track._soundId == soundId)
+			return &track;
+	}
+	return nullptr;
+}
+
+// CBehaviorController::EnableSound (F3696)
+void BehaviorController::enableSound(uint soundId, bool enable) {
+	for (BehaviorSound &sound : _sounds) {
+		if (sound._soundId == soundId)
+			sound.enable(enable);
+	}
+	for (BehaviorSound &track : _music) {
+		if (track._soundId == soundId)
+			track.enable(enable);
 	}
 }
 
@@ -245,6 +276,16 @@ BehaviorSound::BehaviorSound(Scene *, const XmlNode &node) {
 	_elapsed = 0;
 	_loop = node.attrInt("flags", 0) != 0;
 	_enabled = node.attrBool("enable", true);
+}
+
+// CBehaviorSound::SetXmlData (F34C8)
+void BehaviorSound::setXmlData(const XmlNode &node) {
+	_enabled = node.attrBool("enable", true);
+}
+
+// CBehaviorSound::Stop (F4010)
+void BehaviorSound::stop() {
+	g_ngi->_soundManager.stop(_soundId);
 }
 
 bool BehaviorSound::update(uint32 elapsed) {

@@ -106,6 +106,13 @@ struct BehaviorSound {
 	BehaviorSound() : _soundId(0), _delay(0), _percent(0), _elapsed(0), _loop(false), _enabled(false) {}
 	/** CBehaviorSound::CBehaviorSound(scene, node) (F3850) */
 	BehaviorSound(Scene *scene, const XmlNode &node);
+	/** CBehaviorSound::Enable (F34E4) and IsEnabled (F34E0) */
+	void enable(bool enable) { _enabled = enable; }
+	bool isEnabled() const { return _enabled; }
+	/** CBehaviorSound::SetXmlData (F34C8) */
+	void setXmlData(const XmlNode &node);
+	/** CBehaviorSound::Stop (F4010) */
+	void stop();
 	bool update(uint32 elapsed);
 };
 
@@ -129,6 +136,11 @@ class BehaviorController : public CObject {
 	void initBehavior(Scene *scene, GameVar *var);
 
 	void enableAllMusic();
+	/** CBehaviorController::EnableSound (F3696): switches the sounds and the music tracks of the id */
+	void enableSound(uint soundId, bool enable);
+	/** CBehaviorController::GetBehaviorSound (F380A), GetBehaviorMusic (F382C) */
+	BehaviorSound *getBehaviorSound(uint soundId);
+	BehaviorSound *getBehaviorMusic(uint soundId);
 	/** CBehaviorController::DisableAllMusic: stops the tracks and switches them off */
 	void disableAllMusic();
 	void onShow(Scene &scene);

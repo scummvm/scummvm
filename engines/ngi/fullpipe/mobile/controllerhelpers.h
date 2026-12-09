@@ -64,11 +64,13 @@ void doSetScene();
 /** CRender::DrawQuad: a black quad over the whole screen, the wide margins too */
 void dimScreen(float opacity);
 
+/** CBehaviorController::EnableSound (F3696) of the behavior controller of the current scene */
+void enableSound(int soundId, bool enable);
+
 // placeholders of subsystems that are not ported
 void warnOnce(const char *what);
 void setSaving(bool allowed); // CBaseSettings::SetSaving
 void unlockCatalogItem(const char *item); // CCatalogManager::UnlockItem
-void enableSound(int soundId, bool enable); // CBehaviorController::EnableSound
 Interact *findInteractionUnderCursor(); // CInteractionController (106D94)
 void runInteractionWithMouse(const char *name, float x, float y); // CFPController (14D5E0)
 void setInteractionWeight(const char *name, int weight); // CInteractionController::SetVes (106DC8)

@@ -22,6 +22,7 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/behavior.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/messages.h"
@@ -188,8 +189,11 @@ void unlockCatalogItem(const char *item) {
 	g_ngi->_catalogManager->unlockItem(item);
 }
 
-void enableSound(int, bool) {
-	warnOnce("CBehaviorController::EnableSound is not ported");
+// CBehaviorController::EnableSound (F3696) of the scene of the caller: the current scene
+void enableSound(int soundId, bool enable) {
+	Scene *scene = g_ngi->getCurrentScene();
+	if (scene && scene->_behaviorController)
+		scene->_behaviorController->enableSound(soundId, enable);
 }
 
 Interact *findInteractionUnderCursor() {
