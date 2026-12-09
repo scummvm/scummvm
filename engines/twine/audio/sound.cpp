@@ -61,23 +61,11 @@ Sound::~Sound() {
 }
 
 void Sound::startRainSample() {
-	// TODO: Start the looping rain sample when it is raining outdoors.
-	if (!_engine->_cfgfile.Sound) {
+	if (_engine->isLBA2Demo1996() || !_engine->_cfgfile.Sound || isSamplePlaying(Samples::Lba2Rain)) {
 		return;
 	}
-#if 0
-	const int sample = SAMPLE_RAIN;
-	if (CubeMode == CUBE_EXTERIEUR && !TEMPETE_FINIE && !isSamplePlaying(sample)) {
-		const int rate = 0x1000;
-		const int offset = 300;
-		const int repeat = 0;
-		const int panning = 64;
-		const int volumeRain = 70;
-		// mixSample(sample, rate, offset, repeat, panning, volumeRain);
-	}
-
-	RestartRainSample = false;
-#endif
+	const uint16 pitch = 0x1000 + _engine->getRandomNumber(300) - 150;
+	mixSample3D(Samples::Lba2Rain, pitch, -1, {}, -1, 70 * 255 / 127);
 }
 
 void Sound::setChannelRate(int32 channelIdx, uint32 rate) {

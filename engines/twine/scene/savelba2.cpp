@@ -929,12 +929,9 @@ bool GameState::restoreLba2Scene() {
 		overlay.info = (int16)READ_LE_UINT16(record + 8);
 		overlay.move = (OverlayPosType)(int16)READ_LE_UINT16(record + 10);
 		overlay.timerEnd = READ_LE_UINT32(record + 12);
-		if (overlay.type == OverlayType::koRain) {
+		if (overlay.type == OverlayType::koRain && overlay.num != -1 && overlay.timerEnd > _engine->timerRef) {
 			_engine->_flagRain = true;
 		}
-	}
-	if (_engine->_flagRain) {
-		_engine->_sound->startRainSample();
 	}
 	_engine->_grid->_addBetaCam = saved.camera[4];
 	_engine->_grid->_exteriorDistance = saved.camera[0];

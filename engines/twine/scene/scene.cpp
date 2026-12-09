@@ -542,6 +542,7 @@ void Scene::clearScene() {
 		_engine->_redraw->overlayList[i].num = -1;
 	}
 
+	_engine->_flagRain = false;
 	_engine->_screens->_flagPalettePcx = false;
 }
 
