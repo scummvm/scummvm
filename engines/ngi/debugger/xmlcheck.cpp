@@ -2516,7 +2516,7 @@ void XmlCheck::checkSetupRoaming() {
 	param._staticId = upId;
 	param._mirror = true;
 	param._center = Vector2{400.5f, 300.25f};
-	scene->_roamingParams.setVal(handle->getKey(), param);
+	scene->insertRoamingParam(handle->getKey(), param);
 	scene->setupRoamingObjects();
 	const Vector2 center = handle->getCenterF();
 	check(handle->_z == 77.0f && handle->_objectFlags == 3 && ABS(center.x - 400.5f) < 0.01f && ABS(center.y - 300.25f) < 0.01f && handle->_statics->_staticsId == upId,
@@ -2671,7 +2671,7 @@ void checkCleanXml() {
 	scene->_y = 45.0f;
 	scene->_currentEntranceId = 5;
 	scene->_runningQueueId = 9;
-	scene->_roamingParams.setVal(7, RoamingObjectParam());
+	scene->insertRoamingParam(7, RoamingObjectParam());
 	g_ngi->settings().setIsCompleted(true);
 
 	scene->cleanXml();
@@ -2703,9 +2703,9 @@ void checkCleanXml() {
 		const float scrollY = shown->_y;
 		shown->setXmlData(saved->first());
 		check(shown->_x == 10.5f && shown->_y == 20.0f && shown->_runningQueueId == 4, "CScene::SetXmlData: scroll and interruptQueue");
-		const Common::HashMap<uint, RoamingObjectParam>::const_iterator param = shown->_roamingParams.find(2);
-		check(param != shown->_roamingParams.end() && param->_value._flags == 3 && param->_value._staticId == 6 && param->_value._center.x == 1.5f && param->_value._center.y == 2.5f
-			&& param->_value._z == 7.0f && param->_value._mirror, "CScene::SetXmlData: ROAMING_PARAMS of an ADDANI (the first of an id stays)");
+		const RoamingObjectParam *param = shown->findRoamingParam(2);
+		check(param && param->_flags == 3 && param->_staticId == 6 && param->_center.x == 1.5f && param->_center.y == 2.5f
+			&& param->_z == 7.0f && param->_mirror, "CScene::SetXmlData: ROAMING_PARAMS of an ADDANI (the first of an id stays)");
 		shown->clearRoamingParams();
 		check(shown->_roamingParams.empty(), "CScene::ClearRoamingParams");
 		shown->_x = scrollX;

@@ -468,13 +468,10 @@ static Common::Array<RoamingEntry> roamingList(const Scene &scene) {
 
 // D14 13f-0: the lines that the roaming rewrite changes, after the lines above
 void LoadDump::dumpRoamingState(const Scene &scene) {
-	Common::Array<uint> keys;
-	for (const auto &param : scene._roamingParams)
-		keys.push_back(param._key);
-	Common::sort(keys.begin(), keys.end());
-	line(Common::String::format("ROAMPARAMS count %u", keys.size()));
-	for (uint key : keys) {
-		const RoamingObjectParam &param = scene._roamingParams.getVal(key);
+	line(Common::String::format("ROAMPARAMS count %u", scene._roamingParams.size()));
+	for (const RoamingParamItem &item : scene._roamingParams) {
+		const uint key = item._key;
+		const RoamingObjectParam &param = item._param;
 		line(Common::String::format("\tROAMPARAM key %u center %s,%s z %s static %s mirror %d flags %d", key, fl(param._center.x).c_str(), fl(param._center.y).c_str(), fl(param._z).c_str(),
 			idName(param._staticId).c_str(), param._mirror, param._flags));
 	}

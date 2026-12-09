@@ -57,6 +57,12 @@ struct RoamingObjectParam {
 	int _flags = 0; // +28
 };
 
+/** an item of the map of the parameters */
+struct RoamingParamItem {
+	uint _key;
+	RoamingObjectParam _param;
+};
+
 class Scene : public Background {
  public:
 	/** list items are owned */
@@ -128,9 +134,21 @@ class Scene : public Background {
 	/** CScene +80: SetObjectBuilder (11F694) replaces the builder, owned */
 	Common::ScopedPtr<ObjectBuilder> _objectBuilder;
 	void setObjectBuilder(ObjectBuilder *builder);
-	/** CScene +364: the parameters of the roaming objects by id; ClearRoamingParams (12172C) */
-	Common::HashMap<uint, RoamingObjectParam> _roamingParams;
+	/** CScene +364: the parameters of the roaming objects, a map kept in key order (12172C) */
+	Common::Array<RoamingParamItem> _roamingParams;
 	void clearRoamingParams();
+	const RoamingObjectParam *findRoamingParam(uint key) const;
+	/** _M_insert_unique: a parameter of a key that is there stays */
+	void insertRoamingParam(uint key, const RoamingObjectParam &param);
+	/** CScene::AddRoamingObjectParam (121BB2): where the animation stands, when it is serializable */
+	void addRoamingObjectParam(AniObject *ani);
+	/** CScene::UpdateRoamingsParams (121D7E): clear, then a parameter per roaming animation */
+	void updateRoamingsParams();
+	/** CScene::GetSavePath (120088): the profile folder (temp for a snapshot) and the scene name */
+	Common::String getSavePath(bool temp) override;
+	/** CScene::SaveXml (11F508) and LoadXml (11F522): the scene, then its controller */
+	void saveXml(bool temp) override;
+	void loadXml(bool temp) override;
 	/** CScene::SetXmlData (123E10): the scene node with its objects */
 	void setXmlData(const XmlNode &node) override;
 	/** CScene::CleanXml (121770): the design node again */

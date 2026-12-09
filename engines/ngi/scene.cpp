@@ -33,6 +33,7 @@
 #include "ngi/objects.h"
 #include "ngi/behavior.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/pathmanager.h"
 #include "ngi/input.h"
 #include "ngi/statics.h"
 #include "ngi/messages.h"
@@ -1676,12 +1677,11 @@ void Scene::setupRoamingObjects() {
 		AniObject *ani = static_cast<AniObject *>(object);
 		ani->stopMovementToPrev(true);
 		const uint key = ani->getKey();
-		if (_roamingParams.contains(key)) {
-			const RoamingObjectParam &param = _roamingParams.getVal(key);
-			setObjectFlags(ani, param._flags);
-			ani->setCenterF(param._center.x, param._center.y);
-			ani->_z = param._z;
-			ani->setStatic(param._staticId, false);
+		if (const RoamingObjectParam *param = findRoamingParam(key)) {
+			setObjectFlags(ani, param->_flags);
+			ani->setCenterF(param->_center.x, param->_center.y);
+			ani->_z = param->_z;
+			ani->setStatic(param->_staticId, false);
 			continue;
 		}
 
@@ -2199,6 +2199,70 @@ void Scene::clearRoamingParams() {
 	_roamingParams.clear();
 }
 
+const RoamingObjectParam *Scene::findRoamingParam(uint key) const {
+	for (uint i = 0; i < _roamingParams.size(); i++) {
+		if (_roamingParams[i]._key == key)
+			return &_roamingParams[i]._param;
+	}
+	return nullptr;
+}
+
+// _M_insert_unique into the map +364
+void Scene::insertRoamingParam(uint key, const RoamingObjectParam &param) {
+	uint pos = 0;
+	for (; pos < _roamingParams.size() && _roamingParams[pos]._key < key; pos++) {
+	}
+	if (pos < _roamingParams.size() && _roamingParams[pos]._key == key)
+		return;
+
+	RoamingParamItem item;
+	item._key = key;
+	item._param = param;
+	_roamingParams.insert_at(pos, item);
+}
+
+// CScene::AddRoamingObjectParam (121BB2)
+void Scene::addRoamingObjectParam(AniObject *ani) {
+	if (!ani || !ani->_serializable)
+		return;
+
+	RoamingObjectParam param;
+	param._flags = currentObjectFlags(ani);
+	param._center = ani->getCenterF();
+	param._z = ani->_z;
+	param._mirror = (ani->_flags & 8) != 0;
+	param._staticId = ani->getStaticsId();
+	insertRoamingParam(ani->getKey(), param);
+}
+
+// CScene::UpdateRoamingsParams (121D7E)
+void Scene::updateRoamingsParams() {
+	clearRoamingParams();
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypeStaticANIObject)
+			addRoamingObjectParam(static_cast<AniObject *>(object));
+	}
+}
+
+// CScene::GetSavePath (120088)
+Common::String Scene::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/" + g_ngi->_gameProject->_objectIds.findName(_sceneId) + ".sav";
+}
+
+// CScene::SaveXml (11F508)
+void Scene::saveXml(bool temp) {
+	GObject::saveXml(temp);
+	if (_controller)
+		_controller->saveXml(temp);
+}
+
+// CScene::LoadXml (11F522)
+void Scene::loadXml(bool temp) {
+	GObject::loadXml(temp);
+	if (_controller)
+		_controller->loadXml(temp);
+}
+
 // CScene::SetXmlData (123E10); ADDANI and ADDPIC of a missing object are STUBs
 void Scene::setXmlData(const XmlNode &node) {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
@@ -2262,8 +2326,7 @@ void Scene::setXmlData(const XmlNode &node) {
 				param._center = Vector2{ center.x, center.y };
 				param._z = child[j].attrFloat("z", 0.0f);
 				param._mirror = child[j].attrBool("mirror", false);
-				if (!_roamingParams.contains(paramId))
-					_roamingParams.setVal(paramId, param);
+				insertRoamingParam(paramId, param);
 			}
 			continue;
 		} else if (name == "ADDPIC") {
