@@ -2599,6 +2599,30 @@ void checkBehaviorSoundUpdate() {
 	check(sound.update(40, 0) && sound._elapsed == 0 && sound.isBehavered(0) && g_ngi->_soundManager.getSound(soundId)->getSceneId() == g_ngi->getCurrentScene()->_sceneId,
 		"CBehaviorSound::Update: scene 0 is the current scene; the delay passed, the sound starts for that scene");
 	g_ngi->_soundManager.stop(soundId);
+
+	// CBehaviorController::UpdateMusic (F4232), IsBehaveredMusic (F408A)
+	const int music28 = static_cast<int>(ids.find("SND_MUS_28"));
+	BehaviorController *lift = scene->_behaviorController.get();
+	BehaviorSound *track = lift ? lift->getBehaviorMusic(music28) : nullptr;
+	if (track) {
+		g_ngi->_soundManager.stop(music28);
+		track->_elapsed = 9;
+		lift->updateMusic(1);
+		check(track->_elapsed == 0 && !lift->isBehaveredMusic(sceneId) && !lift->isBehaveredMusic(0),
+			"CBehaviorController::UpdateMusic: a track of a scene that is not the topmost one gets its timer reset, IsBehaveredMusic is false for a silent track");
+	} else {
+		check(false, "CBehaviorController::GetBehaviorMusic: scene 28 has the track SND_MUS_28");
+	}
+	Scene *top = g_ngi->getCurrentScene();
+	Common::ScopedPtr<XmlNode> music(parseText("<?xml version=\"1.0\"?><BEHAVIORCONTROLLER><BHVR_MUSIC id=\"SND_MUS_5\" delay=\"8\" percent=\"100\" enable=\"false\"/></BEHAVIORCONTROLLER>"));
+	if (music && top) {
+		BehaviorController own(top, music->first());
+		BehaviorSound *silent = own.getBehaviorMusic(ids.find("SND_MUS_5"));
+		own.updateMusic(5);
+		own.updateMusic(5);
+		check(silent && silent->_elapsed == 10 && !own.isBehaveredMusic(0),
+			"CBehaviorController::UpdateMusic: the track of the topmost scene adds the elapsed time (CBehaviorSound::Update), a disabled track never starts");
+	}
 }
 
 void checkRoamingList() {
