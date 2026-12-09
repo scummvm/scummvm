@@ -167,6 +167,11 @@ class Command : public Message {
 	void setParamString(const char *name, const Common::String &value);
 	/** CCommand::SetParamBool (10FE7C): "1" or "0" */
 	void setParamBool(const char *name, bool value);
+	/** The parameters that CMessageQueueBuilder::AddCmdStartMove (EDBC0) sets: ani, move, copy ... */
+	void setMovementParams(int aniId, int moveId, int copy, bool cycled, bool mirror, bool reverse, int stopFrame, int startFrame);
+	/** The parameters of AddCmdStatic (EEA04) and of AddCmdHide (EDB00): ani or object, copy */
+	void setStaticParams(int aniId, int staticId, int copy);
+	void setHideParams(int objectId, int copy);
 	/** x, y or z as a float of the parameters (as the original keeps them), else the field */
 	float getPositionParam(const char *name, int field) const;
 	/** CCommand::GetParamInt (10CBF0): the attribute, the default when it has none */

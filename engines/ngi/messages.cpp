@@ -264,6 +264,37 @@ void Command::setParamBool(const char *name, bool value) {
 }
 
 int Command::dispatch() {
+// CMessageQueueBuilder::AddCmdStartMove (EDBC0)
+void Command::setMovementParams(int aniId, int moveId, int copy, bool cycled, bool mirror, bool reverse, int stopFrame, int startFrame) {
+	if (g_ngi->_gameVersion < 201509) // the Windows handlers read the fields
+		return;
+	setParamInt("aniId", aniId);
+	setParamInt("copy", copy);
+	setParamInt("moveId", moveId);
+	setParamBool("cycled", cycled);
+	setParamBool("reverse", reverse);
+	setParamBool("mirror", mirror);
+	setParamInt("stopFrame", stopFrame);
+	setParamInt("startFrame", startFrame);
+}
+
+// CMessageQueueBuilder::AddCmdStatic (EEA04): the statics by name
+void Command::setStaticParams(int aniId, int staticId, int copy) {
+	if (g_ngi->_gameVersion < 201509)
+		return;
+	setParamInt("aniId", aniId);
+	setParamString("stat", g_ngi->_gameProject->_objectIds.findName(staticId));
+	setParamInt("copy", copy);
+}
+
+// CMessageQueueBuilder::AddCmdHide (EDB00)
+void Command::setHideParams(int objectId, int copy) {
+	if (g_ngi->_gameVersion < 201509)
+		return;
+	setParamInt("objId", objectId);
+	setParamInt("copy", copy);
+}
+
 	int cnt = 0;
 	for (MessageHandler *m = g_ngi->_messageHandlers; m; m = m->nextItem)
 		cnt += m->callback(this);
