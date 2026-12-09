@@ -81,18 +81,21 @@ void GameDarkHalf::run() {
 	// The game starts in the cemetery
 	refreshBackground(6, 155, 115, 0, true);
 
-	while (!_vm->shouldQuit()) {
-		// gameLoop
-		InputEvent event;
-		if (pollInput(event)) {
-			updateMouseMove(event);
-			handleMouseClick(event);
-		}
-		g_system->updateScreen();
-		g_system->delayMillis(10);
-	}
+	while (!_vm->shouldQuit())
+		gameLoop();
 
 	cleanupGame();
+}
+
+// One iteration of the main loop. Also used during the ending, when George goes to get another pencil
+void GameDarkHalf::gameLoop() {
+	InputEvent event;
+	if (pollInput(event)) {
+		updateMouseMove(event);
+		handleMouseClick(event);
+	}
+	g_system->updateScreen();
+	g_system->delayMillis(10);
 }
 
 // initDHEngine
@@ -288,7 +291,7 @@ void GameDarkHalf::roomEvents(int previousRoomNumber) {
 	case 3:
 		if ((_gameFlags4 & 0x40) && !(_gameFlags0 & 0x2000)) {
 			CursorMan.showMouse(false);
-			guess_show_ending();
+			r3_startEnding();
 			CursorMan.showMouse(true);
 		}
 		break;
@@ -525,11 +528,6 @@ void GameDarkHalf::cutsceneMeanwhileLiz() {
 	_vm->stopMusic();
 	_vm->changeMusic("bg.xmi");
 	CursorMan.showMouse(true);
-}
-
-// TODO: tsit0.pcx (kra03), then guess_ending
-void GameDarkHalf::guess_show_ending() {
-	warning("guess_show_ending: not implemented yet");
 }
 
 // First visit to Reggie's office: two series of three questions, which must all be asked

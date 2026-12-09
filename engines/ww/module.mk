@@ -13,6 +13,7 @@ MODULE_OBJS := \
 	staticdata.o \
 	ww.o \
 	darkhalf/dh_dialogs.o \
+	darkhalf/dh_ending.o \
 	darkhalf/dh_game.o \
 	darkhalf/dh_intro.o \
 	darkhalf/dh_pathfinding.o \

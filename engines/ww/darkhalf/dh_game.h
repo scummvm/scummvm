@@ -143,6 +143,10 @@ private:
 	bool _isInDialog = false;
 	Common::String _dialogFilename;
 	GxlArchive *_kfa03Gxl = nullptr;	// Faces of the interrogations
+	GxlArchive *_kea02Gxl = nullptr;	// Faces of the ending
+	int _endingStage = 0;				// Series of frames of the ending ('a' + stage - 1)
+	Common::String _endingGeorgeFrames[4];
+	Common::String _endingThadFrames[4];
 	int _dialogTextX = 0, _dialogTextY = 0;
 	int _dialogTextId = 0;						// First text displayed by displayDialog
 	int _dialogHighlightedChoice = 0;			// Highlighted choice (1 to 3), 0 when no choice is displayed
@@ -178,6 +182,7 @@ private:
 
 	void initGame();
 	void cleanupGame();
+	void gameLoop();
 	void initMouseCursor();
 	void loadVerbMenuSprites();
 	void initSprites();
@@ -196,7 +201,19 @@ private:
 	void r0_interrogationMiriamEnd();
 	void r0_lizComesIn();
 	void cutsceneMeanwhileRick();
-	void guess_show_ending();
+	void r3_startEnding();
+	void r3_georgeWalksIn();
+	void r3_georgeWalksOut();
+	void endingWriteWithGeorge();
+	void endingAnimateGeorge(int count);
+	void endingAnimateThad(int count);
+	void endingDrawFaces();
+	void endingGeorgeWrites();
+	void endingNextStage();
+	void endingStall(int stallCount);
+	void endingNewPencil();
+	void gameOverThadKilled();
+	void guess_endingSparrows();
 	void r5_talkToReggie();
 	void r5_talkToReggieAgain();
 	void r5_phoneRingsAtReggie();
