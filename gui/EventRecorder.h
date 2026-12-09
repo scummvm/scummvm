@@ -170,8 +170,11 @@ public:
 	void releaseRecording() {
 		assert(_acquireCount > 0);
 		_acquireCount -= 1;
-		if (_acquireCount == 0)
+		if (_acquireCount == 0) {
 			_initialized = _savedState;
+			// The GUI drew over the overlay
+			_redrawControlPanel = true;
+		}
 	}
 
 	RecordMode getRecordMode() const {
@@ -214,6 +217,7 @@ private:
 	void notifyPoll() override;
 	bool notifyUserEventInPlayback(const Common::Event &event);
 	bool _deliveringRecordedEvent; // the event being dispatched comes from the playback file
+	bool _redrawControlPanel; // the control panel changed since it was drawn on the overlay
 	bool _initialized;
 	volatile uint32 _fakeTimer;
 	TimeDate _lastTimeDate;

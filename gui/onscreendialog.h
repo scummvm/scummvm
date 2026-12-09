@@ -46,7 +46,8 @@ public:
 	bool isVisible() const override;
 	void reflowLayout() override;
 
-	void setReplayedTime(uint32 newTime);
+	// True when the time shown changed
+	bool setReplayedTime(uint32 newTime);
 
 	void handleMouseMoved(int x, int y, int button) override;
 	void handleMouseDown(int x, int y, int button, int clickCount) override;

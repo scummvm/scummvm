@@ -94,6 +94,7 @@ EventRecorder::EventRecorder() {
 	_playbackQuitPending = false;
 	_inWarpMouse = false;
 	_deliveringRecordedEvent = false;
+	_redrawControlPanel = true;
 }
 
 EventRecorder::~EventRecorder() {
@@ -140,8 +141,8 @@ void EventRecorder::updateFakeTimer(uint32 millis) {
 	_lastMillis = millis;
 	_fakeTimer += millisDelay;
 	// _controlPanel is null when the ImGui interface is used instead of the legacy OSD
-	if (_controlPanel)
-		_controlPanel->setReplayedTime(_fakeTimer);
+	if (_controlPanel && _controlPanel->setReplayedTime(_fakeTimer))
+		_redrawControlPanel = true;
 }
 
 void EventRecorder::processTimeAndDate(TimeDate &td, bool skipRecord) {
@@ -254,8 +255,8 @@ void EventRecorder::processMillis(uint32 &millis, bool skipRecord) {
 		updateSubsystems();
 		_nextEvent = _playbackFile->getNextEvent();
 		_timerManager->handler();
-		if (_controlPanel)
-			_controlPanel->setReplayedTime(_fakeTimer);
+		if (_controlPanel && _controlPanel->setReplayedTime(_fakeTimer))
+			_redrawControlPanel = true;
 		_processingMillis = false;
 		break;
 	case kRecorderPlaybackPause:
@@ -323,8 +324,8 @@ void EventRecorder::processScreenUpdate() {
 			takeScreenshot();
 		}
 		_timerManager->handler();
-		if (_controlPanel)
-			_controlPanel->setReplayedTime(_fakeTimer);
+		if (_controlPanel && _controlPanel->setReplayedTime(_fakeTimer))
+			_redrawControlPanel = true;
 		_processingMillis = false;
 		break;
 	default:
@@ -413,6 +414,7 @@ void EventRecorder::togglePause() {
 		_recordMode = kRecorderPlaybackPause;
 		if (_controlPanel)
 			_controlPanel->runModal();
+		_redrawControlPanel = true;
 		_recordMode = oldState;
 		_initialized = true;
 		break;
@@ -516,6 +518,7 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 	switchMixer();
 	switchTimerManagers();
 	_needRedraw = true;
+	_redrawControlPanel = true;
 	_initialized = true;
 }
 
@@ -705,6 +708,7 @@ bool EventRecorder::notifyUserEventInPlayback(const Common::Event &ev) {
 		evt.mouse.x = evt.mouse.x * (g_system->getOverlayWidth() / g_system->getWidth());
 		evt.mouse.y = evt.mouse.y * (g_system->getOverlayHeight() / g_system->getHeight());
 		g_gui.processEvent(evt, _controlPanel);
+		_redrawControlPanel = true;
 	}
 	// Closing the window or the panel's stop button end the playback
 	return ev.type != Common::EVENT_QUIT && ev.type != Common::EVENT_RETURN_TO_LAUNCHER;
@@ -749,8 +753,10 @@ bool EventRecorder::notifyEvent(const Common::Event &ev) {
 		break;
 
 	case kRecorderRecord: {
-		if (_controlPanel)
+		if (_controlPanel) {
 			g_gui.processEvent(evt, _controlPanel);
+			_redrawControlPanel = true;
+		}
 		
 		if (_controlPanel && ((evt.type == Common::EVENT_LBUTTONDOWN) || (evt.type == Common::EVENT_LBUTTONUP) || (evt.type == Common::EVENT_MOUSEMOVE)) && _controlPanel->isMouseOver())
 			return true;
@@ -766,6 +772,7 @@ bool EventRecorder::notifyEvent(const Common::Event &ev) {
 		if (_controlPanel) {
 			Common::Event dialogEvent = _controlPanel->isEditDlgVisible() ? ev : evt;
 			g_gui.processEvent(dialogEvent, _controlPanel->getActiveDlg());
+			_redrawControlPanel = true;
 			if (((dialogEvent.type == Common::EVENT_LBUTTONDOWN) || (dialogEvent.type == Common::EVENT_LBUTTONUP) || (dialogEvent.type == Common::EVENT_MOUSEMOVE)) && _controlPanel->isMouseOver())
 				return true;
 		}
@@ -954,14 +961,18 @@ void EventRecorder::preDrawOverlayGui() {
 		if (g_engine)
 			g_engine->suspendHotspots();
 		g_system->showOverlay();
-		g_gui.checkScreenChange();
-		g_gui.theme()->clearAll();
-		g_gui.theme()->drawToBackbuffer();
-		_controlPanel->drawDialog(kDrawLayerBackground);
-		g_gui.theme()->drawToScreen();
-		g_gui.theme()->copyBackBufferToScreen();
-		_controlPanel->drawDialog(kDrawLayerForeground);
-		g_gui.theme()->updateScreen();
+		// The overlay keeps the panel between frames: it is only drawn again when it changed, as
+		// clearing and copying the whole overlay on every frame slows the game down
+		if (g_gui.checkScreenChange() || _redrawControlPanel) {
+			_redrawControlPanel = false;
+			g_gui.theme()->clearAll();
+			g_gui.theme()->drawToBackbuffer();
+			_controlPanel->drawDialog(kDrawLayerBackground);
+			g_gui.theme()->drawToScreen();
+			g_gui.theme()->copyBackBufferToScreen();
+			_controlPanel->drawDialog(kDrawLayerForeground);
+			g_gui.theme()->updateScreen();
+		}
 		_recordMode = oldMode;
 	}
 }

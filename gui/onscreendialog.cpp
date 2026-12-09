@@ -152,12 +152,14 @@ void OnScreenDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 dat
 	}
 }
 
-void OnScreenDialog::setReplayedTime(uint32 newTime) {
+bool OnScreenDialog::setReplayedTime(uint32 newTime) {
 	if (newTime - _lastTime > 1000) {
 		uint32 seconds = newTime / 1000;
 		_text->setLabel(Common::String::format("%.2d:%.2d:%.2d", seconds / 3600 % 24, seconds / 60 % 60, seconds % 60));
 		_lastTime = newTime;
+		return true;
 	}
+	return false;
 }
 
 OnScreenDialog::~OnScreenDialog() {
