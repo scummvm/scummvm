@@ -309,17 +309,36 @@ void Resources::initResources() {
 		if (_bodyTextureAtlasSize < 65536) {
 			warning("Failed to load LBA2 body texture atlas (size %u)", _bodyTextureAtlasSize);
 		}
-		_flowSize = HQR::getAllocEntry(&_flowPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_FLOW);
+		if (_engine->isLBA2Demo1996()) {
+			// The early demo has one flow definition per HQR entry.
+			const char *archive = "flow.hqr";
+			const int entries = HQR::numEntries(archive);
+			if (entries > 0 && entries <= 256) {
+				_flowPtr = (byte *)calloc(entries, kLba2FlowRecordSize);
+				if (_flowPtr) {
+					_flowSize = entries * kLba2FlowRecordSize;
+					for (int i = 0; i < entries; ++i) {
+						byte *record = _flowPtr + i * kLba2FlowRecordSize;
+						if (HQR::entrySize(archive, i) == kLba2FlowRecordSize &&
+						    HQR::getEntry(record, archive, i) != kLba2FlowRecordSize) {
+							memset(record, 0, kLba2FlowRecordSize);
+						}
+					}
+				}
+			}
+		} else {
+			_flowSize = HQR::getAllocEntry(&_flowPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_FLOW);
+			_pofSize = HQR::getAllocEntry(&_pofPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_POF);
+			if (_pofSize == 0) {
+				warning("Failed to load LBA2 pof data");
+			}
+			_impactSize = HQR::getAllocEntry(&_impactPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_IMPACT);
+			if (_impactSize == 0) {
+				warning("Failed to load LBA2 impact data");
+			}
+		}
 		if (_flowSize == 0) {
 			warning("Failed to load LBA2 flow data");
-		}
-		_pofSize = HQR::getAllocEntry(&_pofPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_POF);
-		if (_pofSize == 0) {
-			warning("Failed to load LBA2 pof data");
-		}
-		_impactSize = HQR::getAllocEntry(&_impactPtr, Resources::HQR_RESS_FILE, RESSHQR_LBA2_IMPACT);
-		if (_impactSize == 0) {
-			warning("Failed to load LBA2 impact data");
 		}
 	}
 
