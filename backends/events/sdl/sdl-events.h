@@ -50,13 +50,6 @@ public:
 	bool pollEvent(Common::Event &event) override;
 
 	/**
-	 * Handles only the window events (resize, expose) and drops all other SDL events.
-	 * Used while the Event Recorder plays back and ignores this source, so that the window
-	 * still gets its size.
-	 */
-	void pumpWindowEvents();
-
-	/**
 	 * Emulates a mouse movement that would normally be caused by a mouse warp
 	 * of the system mouse.
 	 */

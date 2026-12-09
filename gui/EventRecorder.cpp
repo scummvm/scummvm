@@ -93,6 +93,7 @@ EventRecorder::EventRecorder() {
 	_playbackQuitPosted = false;
 	_playbackQuitPending = false;
 	_inWarpMouse = false;
+	_deliveringRecordedEvent = false;
 }
 
 EventRecorder::~EventRecorder() {
@@ -331,10 +332,12 @@ void EventRecorder::processScreenUpdate() {
 	}
 }
 
-void EventRecorder::checkForKeyCode(const Common::Event &event) {
+bool EventRecorder::checkForKeyCode(const Common::Event &event) {
 	if ((event.type == Common::EVENT_KEYDOWN) && (event.kbd.flags & Common::KBD_CTRL) && (event.kbd.keycode == Common::KEYCODE_p) && (!event.kbdRepeat)) {
 		togglePause();
+		return true;
 	}
+	return false;
 }
 
 bool EventRecorder::pollEvent(Common::Event &ev) {
@@ -348,10 +351,11 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 		_nextEvent.type = Common::EVENT_INVALID;
 	}
 	if (_playbackQuitPending) {
-		// The artificial event source is ignored during playback, so deliver the quit from here
+		// Events from the other sources do not reach the game during playback, so deliver the quit from here
 		_playbackQuitPending = false;
 		ev = Common::Event();
 		ev.type = Common::EVENT_QUIT;
+		_deliveringRecordedEvent = true;
 		return true;
 	}
 	if (_nextEvent.recordedtype == Common::kRecorderEventTypeTimer
@@ -364,6 +368,7 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 
 	ev = _nextEvent;
 	_nextEvent = _playbackFile->getNextEvent();
+	_deliveringRecordedEvent = true;
 	switch (ev.type) {
 	case Common::EVENT_MOUSEMOVE:
 	case Common::EVENT_LBUTTONDOWN:
@@ -475,7 +480,8 @@ void EventRecorder::init(const Common::String &recordFileName, RecordMode mode) 
 		debugC(1, kDebugLevelEventRec, "playback:action=\"Load file\" filename=%s", recordFileName.c_str());
 		Common::EventDispatcher *eventDispatcher = g_system->getEventManager()->getEventDispatcher();
 		eventDispatcher->clearEvents();
-		eventDispatcher->ignoreSources(true);
+		// The other sources are still read, for the playback controls: notifyEvent() keeps
+		// their events from the game
 		eventDispatcher->registerSource(this, false);
 	}
 	_screenshotPeriod = ConfMan.getInt("screenshot_period");
@@ -672,6 +678,7 @@ void EventRecorder::updateSubsystems() {
 }
 
 void EventRecorder::notifyPoll() {
+	_deliveringRecordedEvent = false;
 	if (!_initialized)
 		return;
 
@@ -690,11 +697,33 @@ void EventRecorder::notifyPoll() {
 	}
 }
 
+// The user's own input during playback: it controls the playback and does not reach the game
+bool EventRecorder::notifyUserEventInPlayback(const Common::Event &ev) {
+	checkForKeyCode(ev);
+	if (_controlPanel) {
+		Common::Event evt = ev;
+		evt.mouse.x = evt.mouse.x * (g_system->getOverlayWidth() / g_system->getWidth());
+		evt.mouse.y = evt.mouse.y * (g_system->getOverlayHeight() / g_system->getHeight());
+		g_gui.processEvent(evt, _controlPanel);
+	}
+	// Closing the window or the panel's stop button end the playback
+	return ev.type != Common::EVENT_QUIT && ev.type != Common::EVENT_RETURN_TO_LAUNCHER;
+}
+
 bool EventRecorder::notifyEvent(const Common::Event &ev) {
 	if (!_initialized && _recordMode != kRecorderPlaybackPause)
 		return false;
 
-	checkForKeyCode(ev);
+	const bool recorded = _deliveringRecordedEvent;
+	_deliveringRecordedEvent = false;
+	const bool playingBack = _recordMode == kRecorderPlayback || _recordMode == kRecorderUpdate;
+	if (playingBack && !recorded)
+		return notifyUserEventInPlayback(ev);
+
+	// A recorded Ctrl+P paused the recording, not its playback. The one that ends a pause of the
+	// playback stays out of the game.
+	if (!playingBack && checkForKeyCode(ev) && _recordMode == kRecorderPlaybackPause)
+		return true;
 	Common::Event evt = ev;
 	evt.mouse.x = evt.mouse.x * (g_system->getOverlayWidth() / g_system->getWidth());
 	evt.mouse.y = evt.mouse.y * (g_system->getOverlayHeight() / g_system->getHeight());

@@ -891,15 +891,6 @@ void OSystem_SDL::delayMillis(uint msecs) {
 	if (g_eventRec.processDelayMillis())
 #endif
 		SDL_Delay(msecs);
-
-#ifdef ENABLE_EVENTRECORDER
-	// the recorder ignores the event sources while it plays back: the window still needs its resize and expose events
-	const GUI::EventRecorder::RecordMode mode = g_eventRec.getRecordMode();
-	if (_eventSource && g_eventRec.processDelayMillis() &&
-			(mode == GUI::EventRecorder::kRecorderPlayback || mode == GUI::EventRecorder::kRecorderUpdate ||
-			mode == GUI::EventRecorder::kRecorderPlaybackPause))
-		_eventSource->pumpWindowEvents();
-#endif
 }
 
 void OSystem_SDL::getTimeAndDate(TimeDate &td, bool skipRecord) const {
