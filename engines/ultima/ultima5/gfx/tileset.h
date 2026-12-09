@@ -46,6 +46,10 @@ private:
 	TileAnimation _animation;
 	bool _cga = false;
 
+	// Which picture each tile of the map shows, which is how the waterfalls, fountains and fields move
+	byte _shown[256] = {};
+	byte _remapStep = 0;
+
 	void unpack();
 
 public:

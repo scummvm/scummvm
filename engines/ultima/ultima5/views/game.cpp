@@ -20,6 +20,7 @@
  */
 
 #include "ultima/ultima5/views/game.h"
+#include "ultima/ultima5/logic/actor_animation.h"
 #include "ultima/ultima5/views/keys.h"
 #include "ultima/ultima5/logic/location_logic.h"
 #include "ultima/ultima5/logic/npc_movement.h"
@@ -298,6 +299,17 @@ void Game::timeout() {
 	// The water flows and the fires flicker, unless time is stopped
 	if (_G(savegame)._icon != 'T' && !DungeonLogic::isDungeon(_G(savegame)._mapId)) {
 		_G(tileset).animate();
+
+		if (!_interaction || !_interaction->animate()) {
+			Data::Savegame &sg = _G(savegame);
+
+			for (int i = 0; i < Data::ACTOR_COUNT; ++i) {
+				Data::ActorRecord actor = sg.getActor(i);
+				ActorAnimation::step(actor);
+				sg.setActor(i, actor);
+			}
+		}
+
 		redraw();
 	}
 

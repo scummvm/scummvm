@@ -20,6 +20,7 @@
  */
 
 #include "ultima/ultima5/views/interactions/combat.h"
+#include "ultima/ultima5/logic/actor_animation.h"
 #include "ultima/ultima5/views/interactions/cast.h"
 #include "ultima/ultima5/views/interactions/endgame.h"
 #include "ultima/ultima5/views/interactions/object_command.h"
@@ -98,6 +99,13 @@ bool Combat::startCamp(int guard, int hours, bool &apparition) {
 		dungeon ? CAMP_DUNGEON_FLAGS : CombatLogic::KIND_CAMP);
 	if (result != CombatLogic::CAMP_AMBUSHED || carryOn())
 		_state = STATE_DONE;
+
+	return true;
+}
+
+bool Combat::animate() {
+	for (int i = 0; i < COMBAT_ENTITIES; ++i)
+		ActorAnimation::step(_logic.actorRef(i));
 
 	return true;
 }

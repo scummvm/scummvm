@@ -118,6 +118,8 @@ public:
 		return _state == STATE_DONE;
 	}
 
+	bool animate() override;
+
 	bool takesTime() const override {
 		return false;
 	}

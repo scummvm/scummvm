@@ -91,6 +91,14 @@ public:
 	}
 
 	/**
+	 * Takes the people and creatures that are shown a step on, if it has some of its own
+	 * @returns		True if it did, and the ones of the map are to be left
+	 */
+	virtual bool animate() {
+		return false;
+	}
+
+	/**
 	 * Draws over the game view
 	 */
 	virtual void draw(View &) {}

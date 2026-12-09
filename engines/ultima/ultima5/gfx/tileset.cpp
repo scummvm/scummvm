@@ -38,6 +38,9 @@ bool Tileset::load(Data::RenderMode mode) {
 
 	_cga = cga;
 	_animation.reset();
+	for (int i = 0; i < 256; ++i)
+		_shown[i] = (byte)i;
+	_remapStep = 0;
 	unpack();
 	return true;
 }
@@ -57,10 +60,33 @@ void Tileset::animate() {
 
 	_animation.step(&_packed[0], _packed.size(), _cga);
 	unpack();
+
+	// The waterfalls and fountains go through their four pictures, and the fields and clocks flicker
+	for (int i = 0xD4; i < 0xD8; ++i)
+		_shown[i] = _shown[i] == 0xD7 ? 0xD4 : _shown[i] + 1;
+	for (int i = 0xD8; i < 0xDC; ++i)
+		_shown[i] = _shown[i] == 0xDB ? 0xD8 : _shown[i] + 1;
+
+	if (_remapStep & 1) {
+		for (int i = 0x80; i < 0x84; ++i)
+			_shown[i] ^= 1;
+		for (int i = 0xEC; i < 0xF0; ++i)
+			_shown[i] = _shown[i] == 0xEF ? 0xEC : _shown[i] + 1;
+
+		if (_remapStep & 2) {
+			for (int i = 0xFA; i < 0xFE; ++i)
+				_shown[i] ^= 1;
+		}
+	}
+
+	++_remapStep;
 }
 
 void Tileset::drawTile(Graphics::ManagedSurface &dst, int x, int y, int tile) const {
 	assert(tile >= 0 && tile < TILE_COUNT);
+	if (tile < 256)
+		tile = _shown[tile];
+
 	const byte *src = &_pixels[tile * TILE_SIZE * TILE_SIZE];
 
 	for (int yy = 0; yy < TILE_SIZE; ++yy, src += TILE_SIZE) {
