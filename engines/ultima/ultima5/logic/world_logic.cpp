@@ -33,6 +33,11 @@ namespace Ultima5 {
 constexpr int MOONSTONE_CARRIED = 0xFF;
 constexpr int FIRST_DUNGEON_MAP = 0x21;
 constexpr int MINUTES_PER_SLOW_STEP = 2;
+constexpr byte NIGHT_HOUR = 20;
+constexpr byte DAWN_HOUR = 5;
+constexpr byte MOONGATE_HEIGHT = 0x10;
+constexpr byte TILE_MOONGATE = 0xDC;
+constexpr byte TILE_GRASS = 5;
 constexpr int MINUTES_PER_VERY_SLOW_STEP = 4;
 
 // What can move over what. Each terrain tile is a bit, which is set if it blocks
@@ -158,6 +163,47 @@ void WorldLogic::centerWindow(Data::Savegame &sg) {
 	sg._chunkY = sg._mapY & 0xF0;
 	if ((sg._mapY & 0x0F) < CHUNK_SIZE / 2)
 		sg._chunkY = (sg._chunkY - CHUNK_SIZE) & 0xF0;
+}
+
+void WorldLogic::updateMoongates() {
+	Data::Savegame &sg = _G(savegame);
+	byte tile = TILE_MOONGATE;
+
+	// They grow a step at a time to their full height, and by day shrink away to nothing
+	if (sg._hour >= NIGHT_HOUR || sg._hour < DAWN_HOUR) {
+		if (sg._moongateHeight < MOONGATE_HEIGHT)
+			++sg._moongateHeight;
+	} else {
+		if (sg._moongateHeight > 0)
+			--sg._moongateHeight;
+		if (sg._moongateHeight == 0)
+			tile = TILE_GRASS;
+	}
+
+	for (int i = 0; i < 8; ++i) {
+		const int x = sg._moonstoneX[i];
+		const int y = sg._moonstoneY[i];
+
+		if (sg._moonstoneState[i] != sg._mapId || sg._moonstoneZ[i] != sg._mapLevel)
+			continue;
+
+		if (sg._mapId == 0) {
+			if ((byte)(x - sg._chunkX) >= WINDOW_SIZE || (byte)(y - sg._chunkY) >= WINDOW_SIZE)
+				continue;
+
+			if (_G(world).getTile(x, y) == tile)
+				continue;
+
+			_G(world).setTile(x, y, tile);
+		} else {
+			if (x >= Data::LOCATION_SIZE || y >= Data::LOCATION_SIZE || _G(location).getTile(x, y) == tile)
+				continue;
+
+			_G(location).setTile(x, y, tile);
+		}
+
+		_G(visibility).invalidate();
+	}
 }
 
 bool WorldLogic::jumpToMoonstone(Data::Savegame &sg, int stone) {

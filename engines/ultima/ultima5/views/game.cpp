@@ -77,6 +77,7 @@ constexpr byte ASK_TO_ATTACK = 0x61;
 constexpr int MINUTES_PER_TURN = 2;
 constexpr int FRAMES_PER_SAIL_STEP = 6;
 constexpr int FRAMES_PER_ANIMATION = 2;
+constexpr int MOONGATE_FULL_HEIGHT = 0x10;
 constexpr int ANIMATIONS_PER_SAIL_STEP = FRAMES_PER_SAIL_STEP / FRAMES_PER_ANIMATION;
 constexpr byte TILE_ROUGH_SEAS = 1;
 constexpr byte TILE_CAVE = 0x16;
@@ -299,6 +300,9 @@ void Game::timeout() {
 	// The water flows and the fires flicker, unless time is stopped
 	if (_G(savegame)._icon != 'T' && !DungeonLogic::isDungeon(_G(savegame)._mapId)) {
 		_G(tileset).animate();
+
+		if (_G(savegame)._mapId < FIRST_DUNGEON_MAP)
+			WorldLogic::updateMoongates();
 
 		if (!_interaction || !_interaction->animate()) {
 			Data::Savegame &sg = _G(savegame);
@@ -638,7 +642,12 @@ void Game::drawMap() {
 	for (int y = 0; y < VIEW_TILES; ++y) {
 		for (int x = 0; x < VIEW_TILES; ++x) {
 			const int tile = objects[y][x] != 0 ? ACTOR_TILE_BASE + objects[y][x] : ground[y][x];
-			_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, tile);
+
+			// A moongate that is on its way up or down is not all there
+			if (tile == TILE_MOONGATE && sg._moongateHeight > 0 && sg._moongateHeight < MOONGATE_FULL_HEIGHT)
+				_G(tileset).drawMoongate(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, sg._moongateHeight);
+			else
+				_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, tile);
 		}
 	}
 }

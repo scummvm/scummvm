@@ -65,6 +65,12 @@ public:
 	void animate();
 
 	/**
+	 * Draws a moongate that is part way up from the ground, its top showing at the bottom of the grass
+	 * @param height		How many of its 16 rows of pixels there are
+	 */
+	void drawMoongate(Graphics::ManagedSurface &dst, int x, int y, int height) const;
+
+	/**
 	 * Draws a tile, clipped to the surface
 	 */
 	void drawTile(Graphics::ManagedSurface &dst, int x, int y, int tile) const;

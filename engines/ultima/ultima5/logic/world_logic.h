@@ -78,6 +78,11 @@ public:
 	static bool jumpToMoonstone(Data::Savegame &savegame, int stone);
 
 	/**
+	 * Has the moongates rise from the ground at night, where the moonstones are buried, and sink away by day
+	 */
+	static void updateMoongates();
+
+	/**
 	 * Gives which moonstone the moongates lead to now, from the phases of the moons
 	 */
 	static int gateMoonstone(const Data::Savegame &savegame);

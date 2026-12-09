@@ -27,6 +27,9 @@ namespace Ultima {
 namespace Ultima5 {
 namespace Gfx {
 
+constexpr int TILE_GRASS = 5;
+constexpr int TILE_MOONGATE = 0xDC;
+
 bool Tileset::load(Data::RenderMode mode) {
 	const bool cga = mode == Data::RENDER_CGA;
 	const int pixelCount = TILE_COUNT * TILE_SIZE * TILE_SIZE;
@@ -80,6 +83,27 @@ void Tileset::animate() {
 	}
 
 	++_remapStep;
+}
+
+void Tileset::drawMoongate(Graphics::ManagedSurface &dst, int x, int y, int height) const {
+	byte scratch[TILE_SIZE * TILE_SIZE];
+
+	memcpy(scratch, &_pixels[TILE_GRASS * TILE_SIZE * TILE_SIZE], sizeof(scratch));
+	if (height > TILE_SIZE)
+		height = TILE_SIZE;
+
+	// The top of the gate is what comes up first
+	memcpy(&scratch[(TILE_SIZE - height) * TILE_SIZE], &_pixels[TILE_MOONGATE * TILE_SIZE * TILE_SIZE], height * TILE_SIZE);
+
+	for (int yy = 0; yy < TILE_SIZE; ++yy) {
+		if (y + yy < 0 || y + yy >= dst.h)
+			continue;
+
+		for (int xx = 0; xx < TILE_SIZE; ++xx) {
+			if (x + xx >= 0 && x + xx < dst.w)
+				*(byte *)dst.getBasePtr(x + xx, y + yy) = scratch[yy * TILE_SIZE + xx];
+		}
+	}
 }
 
 void Tileset::drawTile(Graphics::ManagedSurface &dst, int x, int y, int tile) const {
