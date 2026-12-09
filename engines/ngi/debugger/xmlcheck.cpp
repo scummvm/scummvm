@@ -2567,6 +2567,40 @@ void checkBehaviorItems() {
 		"CScene::SetXmlData: the owner branch (AddGameObject -> AddAni) gives the copies their items again, the queue clones are those of before");
 }
 
+// D14 13f-4: CBehaviorSound::IsBehavered (F406A), TryPlaySound (F40B4) and Update (F41D8)
+void checkBehaviorSoundUpdate() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	const int soundId = static_cast<int>(ids.find("SND_28_001"));
+	Scene *scene = g_ngi->findScene(SC_28);
+	Common::ScopedPtr<XmlNode> document(parseText("<?xml version=\"1.0\"?><BHVR_SOUND id=\"SND_28_001\" delay=\"50\" percent=\"100\" flags=\"0\"/>"));
+	if (!document || !scene || !g_ngi->_soundManager.getSound(soundId)) {
+		check(false, "CBehaviorSound: the sound SND_28_001 of the scene 28 is registered");
+		return;
+	}
+	const int sceneId = scene->_sceneId;
+	BehaviorSound sound(scene, document->first());
+	g_ngi->_soundManager.stop(soundId);
+	check(!sound.isBehavered(sceneId) && !sound.isBehavered(0) && !BehaviorSound().isBehavered(sceneId),
+		"CBehaviorSound::IsBehavered (F406A): a sound that does not play in the scene, an unknown sound");
+	sound.enable(false);
+	sound._elapsed = 60;
+	check(!sound.tryPlaySound(sceneId) && sound._elapsed == 60 && !sound.isBehavered(sceneId), "CBehaviorSound::TryPlaySound (F40B4): a disabled sound does not start and keeps its timer");
+	sound.enable(true);
+	sound._elapsed = 10;
+	check(!sound.tryPlaySound(sceneId) && sound._elapsed == 10 && !sound.isBehavered(sceneId), "CBehaviorSound::TryPlaySound: before the delay nothing starts");
+	sound._elapsed = 60;
+	const bool started = sound.tryPlaySound(sceneId);
+	check(started && sound._elapsed == 0 && sound.isBehavered(sceneId) && g_ngi->_soundManager.isPlayed(soundId, sceneId),
+		"CBehaviorSound::TryPlaySound: enabled, after the delay, percent 100: the sound plays in the scene, the timer is 0, the result is the enable flag");
+	sound._elapsed = 3;
+	check(sound.update(5, sceneId) && sound._elapsed == 3, "CBehaviorSound::Update (F41D8): a sound that plays in the scene answers at once and keeps its timer");
+	g_ngi->_soundManager.stop(soundId);
+	check(!sound.update(10, sceneId) && sound._elapsed == 13, "CBehaviorSound::Update: the elapsed time is added, before the delay nothing starts");
+	check(sound.update(40, 0) && sound._elapsed == 0 && sound.isBehavered(0) && g_ngi->_soundManager.getSound(soundId)->getSceneId() == g_ngi->getCurrentScene()->_sceneId,
+		"CBehaviorSound::Update: scene 0 is the current scene; the delay passed, the sound starts for that scene");
+	g_ngi->_soundManager.stop(soundId);
+}
+
 void checkRoamingList() {
 	// every scene: the entries are in key order and unique
 	bool ordered = true;
@@ -3833,6 +3867,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();
 	checkBehaviorItems();
+	checkBehaviorSoundUpdate();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
