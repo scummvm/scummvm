@@ -344,32 +344,6 @@ private:
 	}
 };
 
-static bool intFlag(const Common::String &value) {
-	return value == "1" || value == "true" || value == "yes";
-}
-
-static int intValue(const Common::StringMap &values, const char *key) {
-	return atoi(values.getValOrDefault(key).c_str());
-}
-
-static bool boolValue(const Common::StringMap &values, const char *key) {
-	return intFlag(values.getValOrDefault(key));
-}
-
-template<typename T>
-static bool readCommandId(const Common::String &name, T &id) {
-	uint32 value;
-	if (!g_ngi->_gameProject->_objectIds.findId(name, value) || value > 0xffff)
-		return false;
-	id = static_cast<T>(value);
-	return true;
-}
-
-static Command *failCommand(Common::String &failure, const Common::String &text) {
-	failure = text;
-	return nullptr;
-}
-
 // CCommand::CCommand (10EDBC): the kind is the index, the names are compared in upper case
 static const char *const kCommandNames[] = {
 	"", "SHOW", "HIDE", "START_MOVEMENT", "TALK", "MESSAGE", "SETSCENE", "SOUND", "MOVIE", "START_SLIDING",
@@ -378,129 +352,26 @@ static const char *const kCommandNames[] = {
 	"QUEUE", "SET_STATIC"
 };
 
-enum {
-	kOrigShow = 1,
-	kOrigHide = 2,
-	kOrigStartMovement = 3,
-	kOrigMessage = 5,
-	kOrigSetScene = 6,
-	kOrigSound = 7,
-	kOrigStartSliding = 9,
-	kOrigSetActiveInteraction = 11,
-	kOrigUser = 12,
-	kOrigMoveTo = 13,
-	kOrigAddInvItem = 14,
-	kOrigRemoveInvItem = 15,
-	kOrigPause = 22,
-	kOrigQueue = 24,
-	kOrigSetStatic = 25,
-	kOrigKinds = 26
-};
-
-// CCommand::CCommand (10EDBC): nullptr without a failure for a command that is dropped
-static Command *buildCommand(const XmlNode &node, Common::String &failure) {
+// CCommand::CCommand(CXmlNode &) (10EDBC): "cmd" number or name, "wait", the rest are parameters
+static Command *buildCommand(const XmlNode &node) {
 	Common::ScopedPtr<Command> cmd(new Command());
-	const bool wait = node.attrBool("wait", false);
-	int origKind = node.attrInt("cmd", 0);
-	Common::String kindName = node.attrStr("cmd", "");
-	if (origKind == 0) {
-		kindName.toUppercase();
-		for (int i = 1; i < kOrigKinds; i++) {
-			if (kindName == kCommandNames[i])
-				origKind = i;
+	cmd->_wait = node.attrBool("wait", false);
+	int kind = node.attrInt("cmd", 0);
+	if (kind == 0) {
+		Common::String name = node.attrStr("cmd", "");
+		name.toUppercase();
+		for (int i = 1; i < 26; i++) {
+			if (name == kCommandNames[i])
+				kind = i;
 		}
 	}
-	// A command whose "cmd" was renamed to "cmd_temp" is disabled in the data.
-	if (origKind == 0 && kindName.empty() && node.checkAttr("cmd_temp"))
-		return nullptr;
-	// every attribute but cmd and wait is a named parameter
-	Common::StringMap values;
 	for (uint i = 0; i < node.attrCount(); i++) {
 		const Common::String name = node.attrName(i);
 		if (name != "cmd" && name != "wait")
-			values[name] = node.attrValue(i);
+			cmd->_args[name] = node.attrValue(i);
 	}
-	cmd->_args = values;
 	cmd->_excFlags = 2;
-	cmd->_wait = wait;
-	cmd->_param = atoi(values.getValOrDefault("copy").c_str());
-	cmd->_cmd = commandKindFromOriginal(origKind);
-
-	const char *idProperty = nullptr;
-	if (origKind == kOrigShow) {
-		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
-			return failCommand(failure, "Unknown animation in SHOW");
-		cmd->_messageNum = -1;
-		if (!values.getValOrDefault("mov").empty())
-			idProperty = "mov";
-		cmd->_x = atoi(values.getValOrDefault("x", "-1").c_str());
-		cmd->_y = atoi(values.getValOrDefault("y", "-1").c_str());
-		cmd->_z = atoi(values.getValOrDefault("z", "-1").c_str());
-		cmd->_auxParam = values.contains("mirror") ? (int)boolValue(values, "mirror") : -1;
-	} else if (origKind == kOrigSetScene) {
-		if (!readCommandId(values.getValOrDefault("scene"), cmd->_parentId))
-			return failCommand(failure, "Unknown destination scene");
-		idProperty = "entr";
-	} else if (origKind == kOrigAddInvItem || origKind == kOrigRemoveInvItem) {
-		if (!readCommandId(values.getValOrDefault("id"), cmd->_parentId)) {
-			// ANI_INV_FIRECAN and ANI_INV_STOPPER are used by interactions but defined nowhere.
-			warning("Dropping %s command with unknown item '%s'", kCommandNames[origKind], values.getValOrDefault("id").c_str());
-			return nullptr;
-		}
-	} else if (origKind == kOrigUser && values.getValOrDefault("type") == "SET_LOGIC") {
-		cmd->_cmd = kCmdSetLogic;
-		cmd->_messageName = values.getValOrDefault("title");
-		cmd->_messageNum = intValue(values, "state");
-	} else if (origKind == kOrigUser && values.getValOrDefault("type") == "MOVE_TO_STATIC") {
-		cmd->_cmd = kCmdMoveToStatic;
-		cmd->_auxParam = !values.contains("needShow") || boolValue(values, "needShow");
-		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
-			return failCommand(failure, "Unknown object in MOVE_TO_STATIC");
-		if (!values.getValOrDefault("static").empty())
-			idProperty = "static";
-	} else if (origKind == kOrigSetStatic) {
-		// CMessageQueue::ExecuteCmdStatic (10E514)
-		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
-			return failCommand(failure, "Unknown animation in SET_STATIC");
-		cmd->_auxParam = values.contains("mirror") ? (int)boolValue(values, "mirror") : -1;
-		idProperty = "stat";
-	} else if (origKind == kOrigUser) {
-		cmd->_messageName = values.getValOrDefault("type", kCommandNames[origKind]);
-	} else if (origKind == kOrigStartMovement || origKind == kOrigStartSliding) {
-		cmd->_mirror = boolValue(values, "mirror");
-		cmd->_reverse = boolValue(values, "reverse");
-		if (!readCommandId(values.getValOrDefault("ani"), cmd->_parentId))
-			return failCommand(failure, origKind == kOrigStartMovement ? "Unknown animation in START_MOVEMENT" : "Unknown animation in START_SLIDING");
-		idProperty = "mov";
-	} else if (origKind == kOrigHide) {
-		if (!readCommandId(values.getValOrDefault("vis"), cmd->_parentId))
-			return failCommand(failure, "Unknown object in HIDE");
-	} else if (origKind == kOrigQueue) {
-		idProperty = "id";
-	} else if (origKind == kOrigSound) {
-		cmd->_param = boolValue(values, "cycled");
-		cmd->_z = boolValue(values, "stop") ? 2 : 1;
-		if (!readCommandId(values.getValOrDefault("id"), cmd->_messageNum))
-			return failCommand(failure, "Unknown sound in SOUND");
-	} else if (origKind == kOrigMessage) {
-		cmd->_messageName = values.getValOrDefault("msg");
-		uint32 id;
-		if (g_ngi->_gameProject->_objectIds.findId(cmd->_messageName, id))
-			cmd->_messageNum = id;
-	} else if (origKind == kOrigPause) {
-		cmd->_messageNum = MAX(0, atoi(values.getValOrDefault("delay").c_str()));
-	} else if (origKind == 0) {
-		return failCommand(failure, "Unsupported XML command " + kindName);
-	}
-	if (idProperty) {
-		int16 id;
-		if (!readCommandId(values.getValOrDefault(idProperty), id)) {
-			// the data names movements that exist nowhere (MV_MAN6_PUSHBUTTON ...); the original uses id 0
-			warning("Dropping %s command with unknown %s '%s'", kCommandNames[origKind], idProperty, values.getValOrDefault(idProperty).c_str());
-			return nullptr;
-		}
-		cmd->_messageNum = id;
-	}
+	cmd->_cmd = commandKindFromOriginal(kind);
 	return cmd.release();
 }
 
@@ -528,11 +399,7 @@ bool GameProject::loadInteractions(const Common::Path &path) {
 
 // CCommand::CCommand (10EDBC): nullptr for a command that is dropped
 Command *createCommandFromXml(const XmlNode &node) {
-	Common::String failure;
-	Command *cmd = buildCommand(node, failure);
-	if (!failure.empty())
-		error("%s", failure.c_str());
-	return cmd;
+	return buildCommand(node);
 }
 
 const char *NGIEngine::getResourceLocale() const {

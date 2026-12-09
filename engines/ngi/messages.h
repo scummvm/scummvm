@@ -200,7 +200,7 @@ class Command : public Message {
 class XmlNode;
 /** The kind of ours for the kind of the Android CCommand (+32), 0 for none */
 int commandKindFromOriginal(int originalKind);
-/** The command of an XML node (CCommand::CCommand 10EDBC), nullptr for one that is dropped */
+/** The command of an XML node (CCommand::CCommand 10EDBC) */
 Command *createCommandFromXml(const XmlNode &node);
 
 class ExCommand2 : public Command {
