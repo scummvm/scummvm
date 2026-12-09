@@ -20,6 +20,7 @@
  */
 
 #include "common/file.h"
+#include "math/utils.h"
 
 #include "freescape/freescape.h"
 #include "freescape/games/dark/dark.h"
@@ -49,7 +50,11 @@ void DarkEngine::initZX() {
 	_soundIndexCrushed = 25;
 	_soundIndexMissionComplete = 8;
 
+	_playerSteps.push_back(250);
 	_cellMovement = new CellMovement();
+	// The original's view scales x by 32, y by 64 and z by 21 ($804F) before projecting
+	_fieldOfView = 2.0f * Math::rad2deg(atan(21.0f / 32.0f));
+	_viewAspectRatio = 64.0f / 32.0f;
 }
 
 void DarkEngine::loadAssetsZXFullGame() {

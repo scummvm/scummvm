@@ -343,7 +343,9 @@ void DarkEngine::initGameState() {
 
 	_angleRotationIndex = 0;
 	_playerStepIndex = 6;
-	if (isSpectrum()) {
+	if (isSpectrum()) { // 15 degrees and 250
+		_angleRotationIndex = 2;
+		_playerStepIndex = 7;
 		_zxTicks = 0;
 		_timeLimitSteps = 0;
 		_timeLimitPhase = 2;
