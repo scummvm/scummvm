@@ -1798,6 +1798,8 @@ MessageQueue *AniObject::getLinkedMovements(int fromStaticsId, int toStaticsId) 
 		for (Movement *movement : chain) {
 			Command *command = new Command(_id, kCmdStartMovement, movement->_id, 0, 0, 0, 1, 0, 0, 0);
 			command->_excFlags = 2;
+			command->setParamInt("aniId", _id);
+			command->setParamInt("moveId", movement->_id);
 			queue->addCommandToEnd(command);
 		}
 	}
