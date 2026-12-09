@@ -72,7 +72,7 @@ bool Play::advance() {
 		engine.startPlaySession();
 		_phase = kBeginTurn;
 	}
-	RuntimeServices &services = *engine._playServices;
+	RuntimeServices &services = *_playServices;
 	Common::Array<byte> &resident = engine._playState.resident;
 	while (!engine.shouldQuit()) {
 		const bool resume = !engine._pendingSaveState.empty();
@@ -140,7 +140,7 @@ bool Play::tick() {
 	const bool ok = advance();
 	_stepping = false;
 	if (!ok && !g_engine->shouldQuit()) {
-		const char *missing = g_engine->_playServices->missing;
+		const char *missing = g_engine->play()._playServices->missing;
 		error("MM2: %s is not implemented", missing ? missing : "play loop operation");
 	}
 	return true;

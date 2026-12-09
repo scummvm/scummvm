@@ -42,8 +42,8 @@ namespace Views {
 bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
-	RuntimeServices &services = *engine._playServices;
-	ScriptServices &scriptServices = *engine._scriptServices;
+	RuntimeServices &services = *_playServices;
+	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
 	case Game::kPlayCharacterDetails: return engine._views->_partySheet.open(argument);
 	case Game::kPlayRefreshStatus: engine.panels().refreshStatus(); return true;

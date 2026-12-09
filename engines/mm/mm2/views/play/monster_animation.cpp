@@ -34,25 +34,25 @@ namespace MM {
 namespace MM2 {
 
 bool MM2Engine::drawTrapFrame(uint16 frame, uint16 x, uint16 y) {
-	MonsterAnimationServices &monsterAnimationServices = *_monsterAnimationServices;
+	MonsterAnimationServices &monsterAnimationServices = *play()._monsterAnimationServices;
 	return monsterAnimationServices.drawAnimationFrame(frame, x, y);
 }
 
 bool MM2Engine::animateMonsterInput(uint16 &key) {
-	MonsterAnimationServices &monsterAnimationServices = *_monsterAnimationServices;
+	MonsterAnimationServices &monsterAnimationServices = *play()._monsterAnimationServices;
 	key = 0;
 	return Gfx::processPlayAnimationStep(_playState.resident.data(),
 		_playState.resident.size(), key, monsterAnimationServices);
 }
 
 void MM2Engine::freeMonsterFrames() {
-	Gfx::MonsterAnimationResource &scriptMonster = _playScriptMonster;
+	Gfx::MonsterAnimationResource &scriptMonster = play()._playScriptMonster;
 	scriptMonster = Gfx::MonsterAnimationResource();
 }
 
 bool MM2Engine::prepareMonsterAnimation(byte image) {
-	Gfx::MonsterAnimationResource &scriptMonster = _playScriptMonster;
-	ScriptServices &scriptServices = *_scriptServices;
+	Gfx::MonsterAnimationResource &scriptMonster = play()._playScriptMonster;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	if (!image)
 		return false;
 	if (_playState.resident[0x39e])

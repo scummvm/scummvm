@@ -95,12 +95,6 @@ bool Intro::msgAction(const Graphics::Views::ActionMessage &msg) {
 	return true;
 }
 
-bool Intro::msgMouseDown(const Graphics::Views::MouseDownMessage &msg) {
-	if (_phase == kTitle)
-		_skip = true;
-	return true;
-}
-
 bool Intro::tick() {
 	const uint32 now = g_system->getMillis();
 	if (_phase == kLogo) {

@@ -429,8 +429,8 @@ void MapView::drawDirection() {
 	}
 }
 bool MapView::drawTerrainImage(byte image, byte frame) {
-	Gfx::MonsterAnimationResource &scriptMonster = g_engine->_playScriptMonster;
-	ScriptServices &scriptServices = *g_engine->_scriptServices;
+	Gfx::MonsterAnimationResource &scriptMonster = g_engine->play()._playScriptMonster;
+	ScriptServices &scriptServices = *g_engine->play()._scriptServices;
 	scriptServices.resetViewport();
 	if (!g_engine->prepareMonsterAnimation(image))
 		return false;

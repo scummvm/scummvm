@@ -457,7 +457,7 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	case Maps::kTransitionCopyPage:
 		engine.copyDisplayPage(1, 0);
 		g_engine->updateScreen(); return true;
-	default: engine._playServices->missing = "outdoor map transition service"; return false;
+	default: engine.play()._playServices->missing = "outdoor map transition service"; return false;
 	}
 }
 
@@ -569,7 +569,7 @@ bool ScriptServices::isKeyPending() { return engine.play().hasPendingKey(); }
 
 byte ScriptServices::getDisplayMode() { return engine._playState.resident[0x3ce]; }
 
-void ScriptServices::consumeKey() { engine.play().pollKey(); }
+void ScriptServices::consumeKey() { engine.play().pollKey(false); }
 
 bool ScriptServices::showRandomTrap(byte *resident, uint residentSize, uint16 &variant) {
 	if (!resident || residentSize < 0x10000) return false;

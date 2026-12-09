@@ -56,8 +56,8 @@ namespace Views {
 bool Combat::run() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
-	MonsterAnimationServices &monsterAnimationServices = *engine._monsterAnimationServices;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
+	MonsterAnimationServices &monsterAnimationServices = *engine.play()._monsterAnimationServices;
 	beginDialog();
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_COMBAT);
@@ -106,7 +106,7 @@ bool Combat::run() {
 bool Combat::drawMonsterRow(uint i) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	static const char *const statusNames[] = {"Enca", "Mdls", "Held", "Aslp", "Afrd", "Weak", "Siln", "Hurt"};
 	if (i >= residentState[0x508]) {
@@ -219,7 +219,7 @@ bool Combat::nextSpellHit() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	byte &first = _hits.first;
 	const byte kind = _hits.kind;
@@ -402,7 +402,7 @@ bool Combat::endTurn() {
 bool Combat::monsterTurn() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	Game::CombatMonsterTurnStage stage;
 	if (!Game::beginCombatMonsterTurn(residentState.data(), residentState.size(),
@@ -689,7 +689,7 @@ bool Combat::monsterTurn() {
 bool Combat::nextAreaHit() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	if (_targets.restore) {
 		WRITE_LE_UINT16(&residentState[0x9fd4], _targets.damage);
@@ -964,7 +964,7 @@ bool Combat::handleInput(uint16 key) {
 bool Combat::chooseCommand(uint16 key) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	RuntimeServices &services = *engine._playServices;
+	RuntimeServices &services = *engine.play()._playServices;
 	const byte textColor = residentState[0x346];
 	const uint index = residentState[0x9fd2];
 	if (key == 'A' || key == 'F' || key == 'S' ||
@@ -1044,7 +1044,7 @@ bool Combat::chooseCommand(uint16 key) {
 bool Combat::weaponAttack(byte target) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	const uint index = residentState[0x9fd2];
 	const uint slot = READ_LE_UINT16(&residentState[0x416 + index * 2]);
@@ -1390,7 +1390,7 @@ bool Combat::finishItem() {
 bool Combat::beginOffense(byte target) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	byte *character = activeCharacter();
 	if (!character) return false;
@@ -1608,7 +1608,7 @@ bool Combat::beginBanish() {
 bool Combat::banishNext() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[0x346];
 	while (_undead.remaining) {
 		const byte target = _undead.target;

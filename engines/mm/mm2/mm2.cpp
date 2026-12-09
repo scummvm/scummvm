@@ -181,20 +181,9 @@ bool MM2Engine::pollViewEvents() {
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
 			msgAction(ActionMessage(event.customType));
 			break;
-		case Common::EVENT_LBUTTONDOWN:
-		case Common::EVENT_RBUTTONDOWN:
-		case Common::EVENT_MBUTTONDOWN:
-			msgMouseDown(MouseDownMessage(event.type, event.mouse));
-			break;
-		case Common::EVENT_LBUTTONUP:
-		case Common::EVENT_RBUTTONUP:
-		case Common::EVENT_MBUTTONUP:
-			msgMouseUp(MouseUpMessage(event.type, event.mouse));
-			break;
-		case Common::EVENT_MOUSEMOVE:
-			msgMouseMove(MouseMoveMessage(event.type, event.mouse));
-			continue;
 		default:
+			if (Common::isMouseEvent(event))
+				continue;
 			break;
 		}
 		_nextViewFrame = 0;
@@ -225,13 +214,13 @@ void MM2Engine::runViewLoop() {
 		}
 		uint32 delay = 10;
 		uint32 deadline;
-		auto *dialog = dynamic_cast<Views::ServiceDialog *>(focusedView());
+		auto *dialog = dynamic_cast<Views::CommandDialog *>(focusedView());
 		if (dialog && dialog->nextInputPoll(deadline)) {
 			if (int32(g_system->getMillis() - deadline) >= 0) {
 				dialog->tick();
 				if (!focusedView())
 					break;
-				dialog = dynamic_cast<Views::ServiceDialog *>(focusedView());
+				dialog = dynamic_cast<Views::CommandDialog *>(focusedView());
 			}
 			if (dialog && dialog->nextInputPoll(deadline)) {
 				const int32 remaining = int32(deadline - g_system->getMillis());

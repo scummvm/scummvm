@@ -35,6 +35,7 @@ class Encounter : public ServiceDialog {
 	Phase _phase = kSurprise;
 	KeybindingMode _previousMode = KBMODE_PLAY;
 	byte _threshold = 0, _monster = 0;
+	byte _displayMode = 0;
 	uint16 _roll = 0, _choice = 0;
 	bool afterSurprise();
 	bool showOptions();

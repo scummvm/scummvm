@@ -133,10 +133,6 @@ private:
 		uint col);
 	void drawMenu2SpellGrid(const byte *record);
 	void playGameSound(int16 effect);
-	Gfx::MonsterAnimationResource _playScriptMonster;
-	Common::Array<byte> _encounterMonsters;
-	byte _encounterDisplayMode = 0;
-	Common::ScopedPtr<RuntimeServices> _playServices;
 	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
 	Common::ScopedPtr<Gfx::Windows> _windows;
 	uint32 _timerOrigin = 0;
@@ -147,8 +143,6 @@ private:
 
 	bool initializeWindows();
 	Gfx::Windows &windows();
-	Common::ScopedPtr<ScriptServices> _scriptServices;
-	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
 
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
 	bool animateMonsterInput(uint16 &key);

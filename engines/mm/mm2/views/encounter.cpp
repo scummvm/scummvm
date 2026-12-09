@@ -51,9 +51,9 @@ bool Encounter::run() {
 	Common::Array<byte> &residentState = engine.playResidentState();
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
-	byte &encounterDisplayMode = engine._encounterDisplayMode;
-	ScriptServices &scriptServices = *engine._scriptServices;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
+	byte &encounterDisplayMode = _displayMode;
+	ScriptServices &scriptServices = *engine.play()._scriptServices;
 	engine._activeDisplayPage = 0;
 	scriptServices.drawCenteredMessage("Encounter!");
 	playSound(2);
@@ -144,7 +144,7 @@ bool Encounter::run() {
 
 bool Encounter::afterSurprise() {
 	Common::Array<byte> &state = g_engine->playResidentState();
-	if (!Data::decodeEncounterMonster(g_engine->_encounterMonsters.data() + _monster * 26, 26,
+	if (!Data::decodeEncounterMonster(g_engine->_playState.encounterMonsters.data() + _monster * 26, 26,
 			state.data(), state.size()))
 		return false;
 	if (state[0x415] == 3)
@@ -234,10 +234,10 @@ bool Encounter::startBattle() {
 bool Encounter::finish() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._encounterMonsters;
-	byte &encounterDisplayMode = engine._encounterDisplayMode;
-	RuntimeServices &services = *engine._playServices;
-	ScriptServices &scriptServices = *engine._scriptServices;
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
+	byte &encounterDisplayMode = _displayMode;
+	RuntimeServices &services = *engine.play()._playServices;
+	ScriptServices &scriptServices = *engine.play()._scriptServices;
 	residentState[0x3ce] = encounterDisplayMode;
 	encounterMonsters.clear();
 	scriptServices.resetViewport();

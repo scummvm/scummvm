@@ -148,28 +148,28 @@ void MM2Engine::startPlaySession() {
 	play().clearPeeked(true);
 	_playState.resident[0x42e] = 1;
 
-	_playServices.reset(new RuntimeServices(*this));
-	_playServices->drawOutdoorPanel = [this]() { mapView().drawOutdoorPanel(); };
-	_scriptServices.reset(new ScriptServices(*this));
-	_playServices->beginEncounter = [this]() { return _views->_encounter.run(); };
-	_scriptServices->beginEncounter = [this]() { return _views->_encounter.run(); };
-	_monsterAnimationServices.reset(new MonsterAnimationServices(*this, _playScriptMonster));
-	_scriptServices->trapFrame = [this](uint16 frame, uint16 x, uint16 y) { return drawTrapFrame(frame, x, y); };
-	_scriptServices->animateMonsterInput = [this](uint16 &key) { return animateMonsterInput(key); };
-	_scriptServices->freeMonsterFrames = [this]() { freeMonsterFrames(); };
-	_scriptServices->drawTerrainImage = [this](byte image, byte frame) { return mapView().drawTerrainImage(image, frame); };
-	_scriptServices->renderView = [this]() { mapView().redrawView(); };
-	_scriptServices->reloadResources = [this]() { return mapView().reloadResources(); };
-	_scriptServices->animateInput = [this](uint16 &key) { return animatePlayInput(key); };
-	_playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
-	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
-	_scriptServices->drawOutdoor = [this]() { mapView().drawOutdoorPanel(); };
-	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
-	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
-	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
+	play()._playServices.reset(new RuntimeServices(*this));
+	play()._playServices->drawOutdoorPanel = [this]() { mapView().drawOutdoorPanel(); };
+	play()._scriptServices.reset(new ScriptServices(*this));
+	play()._playServices->beginEncounter = [this]() { return _views->_encounter.run(); };
+	play()._scriptServices->beginEncounter = [this]() { return _views->_encounter.run(); };
+	play()._monsterAnimationServices.reset(new MonsterAnimationServices(*this, play()._playScriptMonster));
+	play()._scriptServices->trapFrame = [this](uint16 frame, uint16 x, uint16 y) { return drawTrapFrame(frame, x, y); };
+	play()._scriptServices->animateMonsterInput = [this](uint16 &key) { return animateMonsterInput(key); };
+	play()._scriptServices->freeMonsterFrames = [this]() { freeMonsterFrames(); };
+	play()._scriptServices->drawTerrainImage = [this](byte image, byte frame) { return mapView().drawTerrainImage(image, frame); };
+	play()._scriptServices->renderView = [this]() { mapView().redrawView(); };
+	play()._scriptServices->reloadResources = [this]() { return mapView().reloadResources(); };
+	play()._scriptServices->animateInput = [this](uint16 &key) { return animatePlayInput(key); };
+	play()._playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
+	play()._scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
+	play()._scriptServices->drawOutdoor = [this]() { mapView().drawOutdoorPanel(); };
+	play()._scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
+	play()._playServices->redrawLost = [this]() { return redrawPartyLost(); };
+	play()._scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
 
-	_playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return _views->_play.processCommand(action, argument); };
-	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
+	play()._playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return _views->_play.processCommand(action, argument); };
+	play()._scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
 }
 
 bool MM2Engine::restorePendingSave() {
@@ -196,7 +196,7 @@ bool MM2Engine::restorePendingSave() {
 		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
 		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playState.resident.begin() + 0x33e);
 	}
-	_scriptServices->textColor = _playState.resident[0x346];
+	play()._scriptServices->textColor = _playState.resident[0x346];
 	freeMonsterFrames();
 	_playState.resident[0x9f84] = 0xff;
 	Common::copy(_playState.resident.begin() + 0x7e20, _playState.resident.begin() + 0x9680, _roster._data.begin());
@@ -248,7 +248,7 @@ bool MM2Engine::restorePendingSave() {
 				while (pointer < size && message.size() < 0x6052 - 0x54d0) {
 					const byte encoded = events[pointer++];
 					if (encoded == 0xff || !(encoded & 0x7f)) {
-						_scriptServices->drawOverlayMessage(message.c_str());
+						play()._scriptServices->drawOverlayMessage(message.c_str());
 						break;
 					}
 					const byte decoded = encoded & 0x7f;

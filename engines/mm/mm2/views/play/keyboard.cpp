@@ -67,7 +67,7 @@ bool Play::hasPendingKey() {
 			return true;
 	}
 	Common::Event event;
-	while (readEvent(event, true)) {
+	while (readEvent(event, false)) {
 		_peeked.push_back(event);
 		if (translatePlayKey(event))
 			return true;

@@ -600,6 +600,12 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepInvalid;
 		const byte effect = script[cursor++];
 		WRITE_LE_UINT16(resident + 0x42a, cursor);
+		if (pending && effect < 10 && resident[effect ? 0x3d0 : 0x3d1]) {
+			pending->sound.start(effect, resident[0x3d0], resident[0x3d1]);
+			pending->kind = ScriptPrompt::kSound;
+			state.condition = resident[0x42f];
+			return kScriptStepWaiting;
+		}
 		if (effect < 10 && !playSoundEffect(effect, resident[0x3d0], resident[0x3d1], *services))
 			return kScriptStepInvalid;
 		cursor = READ_LE_UINT16(resident + 0x42a);
@@ -1283,6 +1289,14 @@ ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState 
 		byte *resident, uint residentSize, EventScriptServices &services) {
 	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
 			progress.prompt.kind != ScriptPrompt::kDelay || progress.prompt.delay.action() != ScriptDelay::kDone)
+		return kScriptStepInvalid;
+	return continueTileScript(progress, state, resident, residentSize, services);
+}
+
+ScriptStepResult finishTileSound(TileEventState &progress, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services) {
+	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
+			progress.prompt.kind != ScriptPrompt::kSound)
 		return kScriptStepInvalid;
 	return continueTileScript(progress, state, resident, residentSize, services);
 }

@@ -39,6 +39,11 @@ class TilePrompt : public CommandDialog {
 	uint32 _delayStartTick = 0;
 	uint _textLength = 0;
 	bool _stepping = false;
+	bool _notePlaying = false;
+	bool _noteReady = false;
+	uint32 _drainPoll = 0;
+	SoundEffectNote _note;
+	bool advanceSound();
 	bool _townOpened = false;
 	bool _innChoosing = false, _resumingDeath = false;
 
@@ -52,6 +57,7 @@ class TilePrompt : public CommandDialog {
 public:
 	TilePrompt() : CommandDialog("TilePrompt") {}
 	bool startTileEvent();
+	bool nextInputPoll(uint32 &deadline) const override;
 	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
 	bool isAnimating() const { return _sceneKey.animation.isWaiting(); }
 	bool tick() override;

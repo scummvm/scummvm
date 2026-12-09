@@ -62,16 +62,6 @@ bool PlayInput::msgAction(const Graphics::Views::ActionMessage &msg) {
 	return true;
 }
 
-bool PlayInput::msgMouseDown(const Graphics::Views::MouseDownMessage &msg) {
-	Common::Event event;
-	event.type = msg._button == Graphics::Views::MouseMessage::MB_RIGHT ? Common::EVENT_RBUTTONDOWN :
-		msg._button == Graphics::Views::MouseMessage::MB_MIDDLE ? Common::EVENT_MBUTTONDOWN :
-		Common::EVENT_LBUTTONDOWN;
-	event.mouse = msg._pos;
-	g_engine->_views->_play.bufferEvent(event);
-	return true;
-}
-
 uint16 CommandDialog::pollKey() const {
 	return g_engine->play().pollKey(false);
 }
@@ -95,7 +85,7 @@ bool CommandDialog::pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, 
 			if (monster) {
 				Common::Array<byte> &resident = g_engine->playResidentState();
 				const Gfx::AnimationResult result = wait.animation.advance(resident.data(), resident.size(),
-					key, *g_engine->_monsterAnimationServices);
+					key, *g_engine->play()._monsterAnimationServices);
 				if (result != Gfx::kAnimationWait) {
 					wait.completed = result == Gfx::kAnimationDone;
 					return wait.completed;
@@ -117,7 +107,7 @@ bool CommandDialog::pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, 
 					return true;
 				Common::Array<byte> &resident = g_engine->playResidentState();
 				return wait.animation.advance(resident.data(), resident.size(), key,
-					*g_engine->_monsterAnimationServices) == Gfx::kAnimationDone;
+					*g_engine->play()._monsterAnimationServices) == Gfx::kAnimationDone;
 			}
 		}
 	}
@@ -147,7 +137,7 @@ bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 }
 
 ScriptServices &CommandDialog::scripts() const {
-	return *g_engine->_scriptServices;
+	return *g_engine->play()._scriptServices;
 }
 
 void CommandDialog::returnToPlay() {

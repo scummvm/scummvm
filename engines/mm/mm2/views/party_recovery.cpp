@@ -73,7 +73,7 @@ bool PartyRecovery::lost() {
 bool PartyRecovery::handleInput(uint16 key) {
 	auto &state = g_engine->playResidentState();
 	if (_phase == kLost)
-		return Game::finishLostParty(state.data(), state.size(), *g_engine->_playServices) && endDialog();
+		return Game::finishLostParty(state.data(), state.size(), *g_engine->play()._playServices) && endDialog();
 	if (_phase == kInn)
 		return g_engine->finishInnSelection(g_engine->_views->_inn.selectedParty()) && endDialog();
 	if (key != 13) return waitKey();

@@ -42,10 +42,11 @@ protected:
 public:
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	bool msgMouseDown(const Graphics::Views::MouseDownMessage &msg) override;
 };
 
 class CommandDialog : public PlayInput {
+public:
+	virtual bool nextInputPoll(uint32 &deadline) const { return false; }
 protected:
 	struct SceneKeyWait {
 		Gfx::AnimationPlayback animation;
@@ -96,7 +97,7 @@ protected:
 	virtual bool handleInput(uint16 key) = 0;
 public:
 	bool isAnimating() const { return _input == kMonster && _scene.animation.isWaiting(); }
-	bool nextInputPoll(uint32 &deadline) const;
+	bool nextInputPoll(uint32 &deadline) const override;
 	bool tick() override;
 };
 

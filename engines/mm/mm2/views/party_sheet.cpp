@@ -20,6 +20,7 @@
  */
 
 #include "common/algorithm.h"
+#include "mm/mm2/views/play.h"
 #include "common/endian.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
@@ -80,7 +81,7 @@ bool PartySheet::selectMember(uint16 key) {
 
 bool PartySheet::leave() {
 	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine._playServices;
+	RuntimeServices &services = *engine.play()._playServices;
 	ScriptServices &scriptServices = scripts();
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
@@ -633,7 +634,7 @@ bool PartySheet::paySpellCosts() {
 
 bool PartySheet::finishCast() {
 	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine._playServices;
+	RuntimeServices &services = *engine.play()._playServices;
 	ScriptServices &scriptServices = scripts();
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
@@ -692,7 +693,7 @@ bool PartySheet::castOnItem(uint16 itemKey) {
 
 bool PartySheet::applySpell() {
 	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine._playServices;
+	RuntimeServices &services = *engine.play()._playServices;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = state + 0x7e20 + _slot * 0x82;

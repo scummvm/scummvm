@@ -20,6 +20,7 @@
  */
 
 #include "mm/mm2/gfx/text.h"
+#include "mm/mm2/views/play.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -45,9 +46,9 @@ bool Search::run() {
 	beginDialog();
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
-	RuntimeServices &services = *engine._playServices;
-	ScriptServices &scriptServices = *engine._scriptServices;
-	MonsterAnimationServices &monsterAnimationServices = *engine._monsterAnimationServices;
+	RuntimeServices &services = *engine.play()._playServices;
+	ScriptServices &scriptServices = *engine.play()._scriptServices;
+	MonsterAnimationServices &monsterAnimationServices = *engine.play()._monsterAnimationServices;
 	engine._activeDisplayPage = 0;
 	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(&residentState[0x4d9b]));
 	scriptServices.setTrainingCursor(4, 0x11);
@@ -203,7 +204,7 @@ bool Search::tryLock(uint16 selected) {
 		}
 		message = 2;
 	}
-	g_engine->_playServices->showBlockedMessage(message);
+	g_engine->play()._playServices->showBlockedMessage(message);
 	return endDialog();
 }
 

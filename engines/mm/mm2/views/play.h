@@ -22,6 +22,10 @@
 #define MM_MM2_VIEWS_PLAY_H
 
 #include "common/queue.h"
+#include "common/ptr.h"
+#include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/game/command_dispatch.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/map_view.h"
@@ -53,6 +57,10 @@ public:
 	uint16 waitKey(uint16 count);
 	void clearPeeked(bool consumed);
 	MapView _mapView;
+	Gfx::MonsterAnimationResource _playScriptMonster;
+	Common::ScopedPtr<RuntimeServices> _playServices;
+	Common::ScopedPtr<ScriptServices> _scriptServices;
+	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
 	PlayPanels _panels;
 
 	Play() : PlayInput("Play"), _mapView(this), _panels(this) {}

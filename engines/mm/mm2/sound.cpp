@@ -82,6 +82,15 @@ void Sound::queueSilence(uint32 lengthUs) {
 		_speaker->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, lengthUs);
 }
 
+bool Sound::isEffectPlaying() const {
+	return _ready && _speaker->isPlaying();
+}
+
+void Sound::queueEffectTone(uint16 frequency, uint16 ticks) {
+	const uint16 divisor = speakerPitDivisor(frequency);
+	queueTone(float(kPitFrequency) / (divisor ? divisor : 0x10000), timerTicksToMicros(ticks));
+}
+
 bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) {
 	if (enabled && !frequency)
 		return false;
@@ -93,8 +102,7 @@ bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) 
 	if (_ready && ticks) {
 		const uint32 duration = timerTicksToMicros(ticks);
 		if (enabled) {
-			const uint16 divisor = speakerPitDivisor(frequency);
-			queueTone(float(kPitFrequency) / (divisor ? divisor : 0x10000), duration);
+			queueEffectTone(frequency, ticks);
 		} else {
 			queueSilence(duration);
 		}
@@ -158,7 +166,7 @@ void MM2Engine::playGameSound(int16 effect) {
 		}
 		bool isKeyPending() override { return _engine.play().hasPendingKey(); }
 		byte getDisplayMode() override { return _engine._playState.resident[0x3ce]; }
-		void consumeKey() override { _engine.play().pollKey(); }
+		void consumeKey() override { _engine.play().pollKey(false); }
 	} services(*this);
 
 	if (!playSoundEffect(effect, _playState.resident[0x3d0], _playState.resident[0x3d1], services))

@@ -52,7 +52,6 @@ public:
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	bool msgMouseDown(const Graphics::Views::MouseDownMessage &msg) override;
 	void draw() override;
 	bool tick() override;
 };

@@ -57,13 +57,13 @@ bool MM2Engine::animatePlayInput(uint16 &key) {
 }
 
 bool MM2Engine::processBoundaryTransition(const Maps::MapBoundaryResult &boundary) {
-	ScriptServices &scriptServices = *_scriptServices;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	return Maps::transitionPlayMap(boundary.mapId, boundary.x, boundary.y,
 		_playState.resident.data(), _playState.resident.size(), scriptServices);
 }
 
 void MM2Engine::refreshPlayBoundary() {
-	RuntimeServices &services = *_playServices;
+	RuntimeServices &services = *play()._playServices;
 	services.refreshMapBoundary();
 }
 
@@ -96,7 +96,7 @@ bool MM2Engine::openInnSelection(byte mode) {
 	Gfx::ImageResource (&outdoorImages)[3] = mapView()._outdoorImages;
 	const Gfx::ImageFrame *&floorFrame = mapView()._floorFrame;
 	Common::Array<Views::MapView::QueuedSprite> &queue = mapView()._spriteQueue;
-	ScriptServices &scriptServices = *_scriptServices;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	byte *state = _playState.resident.data();
 	if (mode == 1) {
 		_roster.load(rosterSaveName());
@@ -115,7 +115,7 @@ bool MM2Engine::openInnSelection(byte mode) {
 }
 
 bool MM2Engine::finishInnSelection(bool selected) {
-	ScriptServices &scriptServices = *_scriptServices;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	byte *state = _playState.resident.data();
 	const byte previousMode = _views->_inn.displayMode();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
@@ -152,7 +152,7 @@ bool MM2Engine::finishInnSelection(bool selected) {
 }
 
 bool MM2Engine::redrawPartyLost() {
-	ScriptServices &scriptServices = *_scriptServices;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	setActiveDisplayPage(1);
 	const bool fullFrame = READ_LE_UINT16(&_playState.resident[0x4e04]) != 0;
 	if (!fullFrame) {
@@ -174,13 +174,13 @@ bool MM2Engine::redrawPartyLost() {
 }
 
 bool MM2Engine::advanceRest(int16 ticks) {
-	RuntimeServices &services = *_playServices;
+	RuntimeServices &services = *play()._playServices;
 	return services.performPlayCommandAction(Game::kPlayAdvanceTime, uint16(ticks));
 }
 
 bool MM2Engine::processPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
-	RuntimeServices &services = *_playServices;
-	ScriptServices &scriptServices = *_scriptServices;
+	RuntimeServices &services = *play()._playServices;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	switch (action) {
 	case Game::kLoopResumeAfterDeath: return _views->_partyRecovery.died();
 	case Game::kLoopPageZero: _activeDisplayPage = 0; return true;
@@ -211,8 +211,8 @@ bool MM2Engine::processPlayLoopAction(Game::PlayLoopAction action, uint16 argume
 }
 
 bool MM2Engine::resumeControlDeath() {
-	RuntimeServices &services = *_playServices;
-	ScriptServices &scriptServices = *_scriptServices;
+	RuntimeServices &services = *play()._playServices;
+	ScriptServices &scriptServices = *play()._scriptServices;
 	if (services.performPlayLoopAction(Game::kLoopResumeAfterDeath, 0)) return true;
 	scriptServices.missing = services.missing;
 	return false;

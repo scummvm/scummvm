@@ -64,11 +64,12 @@ private:
 };
 
 struct ScriptPrompt {
-	enum Kind { kAnyKey, kYesNo, kMember, kText, kDelay, kOverlay, kEncounter };
+	enum Kind { kAnyKey, kYesNo, kMember, kText, kDelay, kOverlay, kEncounter, kSound };
 	Kind kind = kAnyKey;
 	byte overlay = 0;
 	PromptInputMode mode = kPromptIndoorAnimation;
 	ScriptDelay delay;
+	SoundEffectCursor sound;
 };
 
 struct TileEventState {
@@ -124,6 +125,8 @@ ScriptStepResult submitTileText(TileEventState &progress, uint length, Character
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState &state,
+	byte *resident, uint residentSize, EventScriptServices &services);
+ScriptStepResult finishTileSound(TileEventState &progress, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 ScriptStepResult finishTileEncounter(TileEventState &progress, CharacterScriptState &state,

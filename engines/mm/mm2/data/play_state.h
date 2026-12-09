@@ -32,6 +32,7 @@ class MapData;
 
 struct PlayState {
 	Common::Array<byte> resident;
+	Common::Array<byte> encounterMonsters;
 	byte mapId = 0;
 	byte x = 0;
 	byte y = 0;
