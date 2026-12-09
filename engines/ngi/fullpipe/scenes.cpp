@@ -643,11 +643,14 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->setupRoamingObjects();
 		scene->_currentEntranceId = entrance._id;
 		ISceneController &controller = ensureSceneController(*scene);
-		scene->_shown = true; // CScene::OnShow
-		controller.onShow();
-		// CScene::OnShow: the behaviors after the controller, with the sound lists of the scene
-		if (scene->_behaviorController)
-			scene->_behaviorController->onShow(*scene);
+		if (_gameVersion >= 201509) {
+			scene->onShow();
+		} else {
+			scene->_shown = true;
+			controller.onShow();
+			if (scene->_behaviorController)
+				scene->_behaviorController->onShow(*scene);
+		}
 		if (_aniMan && scene->_motionController) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();

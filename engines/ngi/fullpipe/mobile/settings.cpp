@@ -154,8 +154,8 @@ void Settings::save() {
 		return;
 
 	if (!g_ngi->_sceneStack.empty()) {
-		if (g_ngi->getSceneInStack(0))
-			warnOnce("CScene::UpdateRoamingsParams (the roaming objects of the scene state)");
+		if (Scene *scene = g_ngi->getSceneInStack(0))
+			scene->updateRoamingsParams();
 	}
 	BaseSettings::save();
 }

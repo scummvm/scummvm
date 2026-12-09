@@ -1777,31 +1777,95 @@ uint Scene::unloadAdditional() {
 	return _controller ? _controller->unloadAdditional() : 0;
 }
 
-// CScene::OnShow (the parts that are ported): the controller, the behaviors
+// CScene::OnShow (12129C)
 void Scene::onShow() {
 	_shown = true;
+	if (g_ngi->_gameVersion < 201509) {
+		if (_physListener)
+			_physListener->onShow();
+		if (_controller)
+			_controller->onShow();
+		if (_behaviorController)
+			_behaviorController->onShow(*this);
+		return;
+	}
+
+	if (_snapshotTaken)
+		loadSnapshots();
 	if (_physListener)
 		_physListener->onShow();
+	for (PictureObject *picture : _pictureObjects)
+		picture->onShow();
+	for (Selection *selection : _selections)
+		selection->onShow();
+	for (AniObject *ani : _aniObjects)
+		ani->onShow();
+	for (GameObject *object : _roamingObjects)
+		object->onShow();
 	if (_controller)
 		_controller->onShow();
 	if (_behaviorController)
 		_behaviorController->onShow(*this);
 }
 
-// CScene::OnHide (the parts that are ported): the controller and the GUI
+// the +5 branch of CScene::OnShow (12129C) and OnHide (121C12)
+void Scene::loadSnapshots() {
+	loadXml(true);
+	warnOnce("CInteractionController::LoadXml(true) (D124: it is no CGObject)");
+	if (g_ngi->_inventory)
+		g_ngi->_inventory->loadXml(true);
+}
+
+// CScene::OnHide (121C12)
 void Scene::onHide() {
 	// probe of D14 13f: how often CScene::OnHide takes the rollback branch (+5 set, 121C12)
 	uint roamingAnis = 0;
 	for (const GameObject *object : _roamingObjects)
 		roamingAnis += object->_objtype == kObjTypeStaticANIObject;
 	debugC(1, kDebugInfo, "INFO ONHIDE scene %d snapshot %d roamingAnis %u roamingPictures %u", _sceneId, _snapshotTaken, roamingAnis, _roamingObjects.size() - roamingAnis);
+	if (g_ngi->_gameVersion < 201509) {
+		if (_controller)
+			_controller->onHide();
+		if (_physListener)
+			_physListener->onHide();
+		if (_guiManager)
+			_guiManager->onHide();
+		return;
+	}
+
 	if (_controller)
 		_controller->onHide();
-	// CBehaviorController::OnHide (stops the behavior sounds) is not ported
+	if (_behaviorController)
+		_behaviorController->onHide();
 	if (_physListener)
 		_physListener->onHide();
 	if (_guiManager)
 		_guiManager->onHide();
+	if (g_ngi->getSceneInStack(0) == this)
+		g_ngi->dialogController().stopCurrent();
+	for (uint i = 0; i < _messageQueues.size(); i++)
+		_messageQueues[i]->interrupt(true);
+	for (uint i = 0; i < _madeQueues.size(); i++)
+		_madeQueues[i]->interrupt(true);
+	for (uint i = 0; i < _interactionQueues.size(); i++)
+		_interactionQueues[i]->interrupt(true);
+	for (PictureObject *picture : _pictureObjects)
+		picture->onHide();
+	for (Selection *selection : _selections)
+		selection->onHide();
+	for (AniObject *ani : _aniObjects)
+		ani->onHide();
+	getGameLoaderInteractionController()->stoppedAllInteractions(this);
+	clearRoamingParams();
+	if (_snapshotTaken) {
+		loadSnapshots();
+		return;
+	}
+	for (GameObject *object : _roamingObjects) {
+		object->onHide();
+		if (object->_objtype == kObjTypeStaticANIObject)
+			addRoamingObjectParam(static_cast<AniObject *>(object));
+	}
 }
 
 // CScene::OnMouseLKeyDown: controller (Top), GUI, controller
@@ -1894,15 +1958,19 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 	return false;
 }
 
-// CScene::OnStartQueue (121DB8): not ported: RestoreQueue of a savegame, SaveXml(true) when the
-// flag goes up, the update of the roaming objects
+// CScene::OnStartQueue (121DB8): no SaveXml(true) yet (the writers wait for the scene state, D125)
 void Scene::onStartQueue(uint32 queueId, uint32 sceneId) {
 	if (_controller)
 		_controller->onStartQueue(queueId, sceneId);
 	if (_sceneId == (int)sceneId) {
 		if (_behaviorController)
 			_behaviorController->onStartQueue();
-		_runningQueueId = queueId;
+		if (_serializable || g_ngi->_gameVersion < 201509)
+			_runningQueueId = queueId;
+	}
+	if (!_snapshotTaken && g_ngi->_gameVersion >= 201509) {
+		updateRoamingsParams();
+		warnOnce("CScene::SaveXml(true) at CScene::OnStartQueue (the snapshot of a queue start is not written)");
 	}
 	_snapshotTaken = true;
 }
