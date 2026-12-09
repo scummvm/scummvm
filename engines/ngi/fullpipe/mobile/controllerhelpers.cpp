@@ -62,6 +62,7 @@ Command *movementCommand(const AniObject *ani, int movementId) {
 
 Command *pauseCommand(int delay) {
 	Command *command = new Command(0, kCmdPause, delay, 0, 0, 0, 1, 0, 0, 0);
+	command->setParamInt("delay", delay);
 	command->_excFlags |= 2;
 	return command;
 }
