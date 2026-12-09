@@ -54,6 +54,10 @@ class Exterior {
 	Common::Array<byte> _objectTexture;
 	Common::Array<byte> _textureCoords;
 	Common::Array<byte> _skySeaTexture; // RESS SkySea 256x256 (sea = left 128x128)
+	int32 _animatedTerrainOffsets[4]{-1, -1, -1, -1};
+	int32 _nextTerrainFrame = 0;
+	int _terrainFrame = 0;
+	bool _hasAnimatedTerrain = false;
 	Common::Array<int32> _depthBuffer;
 	int32 _fogStart = 12000;
 	int32 _farClip = 48000;
@@ -76,6 +80,7 @@ public:
 	/** Classic GiveTerrainCol - steep / forbidden terrain poly under (x,z). */
 	bool isSteep(int32 x, int32 z) const;
 	bool load(TwinEEngine *engine, int cube);
+	bool animateTerrain(int32 time);
 	void drawTerrain(TwinEEngine *engine);
 	void drawDecors(TwinEEngine *engine);
 	bool drawDepthActor(TwinEEngine *engine, const IVec3 &pos, int32 beta, const BodyData &body, Common::Rect &bounds);

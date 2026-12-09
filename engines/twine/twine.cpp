@@ -1351,6 +1351,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	_grid->centerScreenOnActor();
 
+	if (isLBA2() && _scene->isOutsideScene() && !isLBA2Demo1996() && _grid->exterior().animateTerrain(timerRef)) {
+		_redraw->_firstTime = true;
+	}
 	_redraw->drawScene(_redraw->_firstTime, rainFalls);
 
 	// workaround to fix hero redraw after drowning
