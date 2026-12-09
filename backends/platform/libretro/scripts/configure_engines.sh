@@ -47,8 +47,12 @@ no_deps_comps=$@
 cd "${SCUMMVM_PATH}"
 SCUMMVM_PATH="$(pwd -P)"
 
+tmpdir="$(mktemp -d)"
+trap 'rm -f "$tmpdir/configure" "$tmpdir/config.mk.engines" "$tmpdir/config.h.engines" "$tmpdir/engines/engines.mk.new" "$tmpdir/engines/detection_table.h.new" "$tmpdir/engines/plugins_table.h.new"; if [ -d "$tmpdir/engines" ]; then rmdir "$tmpdir/engines"; fi; rmdir "$tmpdir"' EXIT
+
 # Retrieve all configure functions
-. <(sed -e "s/exit 0/return 0/g" configure) -h > /dev/null 2>&1
+sed -e "s/exit 0/return 0/g" configure > "$tmpdir/configure"
+. "$tmpdir/configure" -h > /dev/null
 
 _parent_engines_list=""
 tot_deps=""
@@ -107,8 +111,6 @@ for comp in $(get_var _components); do
 done
 
 # Create needed engines build files without overwriting an upstream configure's files.
-tmpdir="$(mktemp -d)"
-trap 'rm -f "$tmpdir/config.mk.engines" "$tmpdir/config.h.engines" "$tmpdir/engines/engines.mk.new" "$tmpdir/engines/detection_table.h.new" "$tmpdir/engines/plugins_table.h.new"; if [ -d "$tmpdir/engines" ]; then rmdir "$tmpdir/engines"; fi; rmdir "$tmpdir"' EXIT
 (cd "$tmpdir" && awk -f "${SCUMMVM_PATH}/engines.awk" < /dev/null > /dev/null)
 
 mkdir -p "engines"
