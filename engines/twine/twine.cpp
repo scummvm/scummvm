@@ -1017,6 +1017,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	const bool rainFalls = isLBA2() && _scene->isOutsideScene() && ((_scene->_island == 0 && _gameState->getChapter() < 2) || _flagRain);
 	if (rainFalls) {
 		_rain->GereRain();
+		_sound->startRainSample();
+	} else if (isLBA2() && !isLBA2Demo1996()) {
+		_sound->stopSample(Samples::Lba2Rain);
 	}
 
 	_debugState->update();

@@ -815,8 +815,18 @@ void Redraw::renderOverlays() {
 		switch (overlay->move) {
 		case OverlayPosType::koNormal: // wait number of seconds and die
 			if (_engine->timerRef >= overlay->timerEnd) {
-				// TODO: Clear scripted rain and restore the scene palette after lightning on expiry.
 				overlay->num = -1;
+				if (overlay->type == OverlayType::koRain) {
+					_engine->_flagRain = false;
+					for (const OverlayListStruct &other : overlayList) {
+						if (other.num != -1 && other.type == OverlayType::koRain && other.timerEnd > _engine->timerRef) {
+							_engine->_flagRain = true;
+							break;
+						}
+					}
+				} else if (overlay->type == OverlayType::koFlash && overlay->info) {
+					_engine->setPalette(_engine->_screens->_ptrPal);
+				}
 				continue;
 			}
 			break;
@@ -957,8 +967,21 @@ void Redraw::renderOverlays() {
 		}
 		case OverlayType::koSysText:
 			// TODO: Draw the behavior name overlay.
+			break;
 		case OverlayType::koFlash:
-			// TODO: Alternate the scene and lightning palettes while the flash is active.
+			if ((_engine->timerRef & 255) > 100 && !_engine->_screens->_flagFade) {
+				if (overlay->info) {
+					_engine->setPalette(_engine->_screens->_ptrPal);
+					overlay->info = 0;
+				} else {
+					Graphics::Palette palette{0};
+					if (_engine->_screens->loadLba2Palette(2, palette)) {
+						_engine->setPalette(palette);
+						overlay->info = 1;
+					}
+				}
+			}
+			break;
 		case OverlayType::koRain:
 		case OverlayType::koInventory:
 			// TODO: Draw the LBA2 inventory model overlay with letterbox-relative positioning.
