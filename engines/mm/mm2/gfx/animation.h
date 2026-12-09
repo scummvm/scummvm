@@ -43,7 +43,6 @@ class AnimationPlayback {
 	uint16 _frameCursor = 0;
 
 public:
-	// On kAnimationWait the caller supplies the next timer wait's key (zero on timeout).
 	AnimationResult advance(byte *resident, uint size, uint16 &key, PlayAnimationServices &services);
 	bool isWaiting() const { return _phase != kStart; }
 };

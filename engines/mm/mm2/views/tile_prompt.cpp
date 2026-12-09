@@ -70,6 +70,35 @@ void TilePrompt::startInput() {
 	_nextPollMillis = g_system->getMillis();
 	_pollsLeft = 0;
 	_textLength = 0;
+	if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
+		_delayStartTime = g_engine->getTotalPlayTime();
+		_delayStartTick = uint32(millisToTimerTicks(_nextPollMillis - g_engine->_timerOrigin));
+	}
+}
+
+uint32 TilePrompt::delayClock() const {
+	const uint32 elapsed = g_engine->getTotalPlayTime() - _delayStartTime;
+	const uint64 originMillis = uint32(_nextPollMillis - g_engine->_timerOrigin);
+	return uint32(millisToTimerTicks(originMillis + elapsed)) - _delayStartTick;
+}
+
+bool TilePrompt::advanceDelay(uint32 elapsedTicks) {
+	Maps::ScriptDelay &delay = _tile.prompt.delay;
+	while (elapsedTicks >= delay.dueTick()) {
+		if (delay.action() == Maps::ScriptDelay::kDone)
+			return true;
+		delay.advance(delay.action() == Maps::ScriptDelay::kPoll && pollKey() != 0);
+	}
+	return false;
+}
+
+void TilePrompt::queueInput(const Common::Event &event) {
+	if (!_stepping && isWaiting() && _tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
+		const uint32 elapsed = delayClock();
+		if (elapsed)
+			advanceDelay(elapsed - 1);
+	}
+	PlayInput::queueInput(event);
 }
 
 bool TilePrompt::readAnswer(uint16 &key) {
@@ -86,7 +115,6 @@ bool TilePrompt::readAnswer(uint16 &key) {
 	const uint32 now = g_system->getMillis();
 	if (int32(now - _nextPollMillis) < 0)
 		return true;
-	// Do not replay a global menu's worth of animation on returning to the prompt.
 	if (now - _nextPollMillis >= timerTicksToMillis(indoorPolls * pollTicks))
 		_nextPollMillis = now;
 	while (int32(now - _nextPollMillis) >= 0) {
@@ -96,8 +124,6 @@ bool TilePrompt::readAnswer(uint16 &key) {
 				const Gfx::AnimationResult result = _animation.advance(resident.data(), resident.size(),
 					key, *g_engine->_monsterAnimationServices);
 				if (result != Gfx::kAnimationWait) {
-					// 27h inherits the animation mode. A finished sequence can return FFh
-					// without polling; it is not a member selection. Retry on the next tick.
 					if (_tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
 						key = 0;
 					return result == Gfx::kAnimationDone;
@@ -107,7 +133,6 @@ bool TilePrompt::readAnswer(uint16 &key) {
 			}
 			_pollsLeft = polls;
 		}
-		// waitPlayKeyboard starts each five-tick wait at the preceding wait's rounded millisecond.
 		_nextPollMillis = g_engine->_timerOrigin + timerWaitEnd(_nextPollMillis - g_engine->_timerOrigin, pollTicks);
 		--_pollsLeft;
 		if (int32(now - _nextPollMillis) < 0) {
@@ -125,23 +150,28 @@ bool TilePrompt::readAnswer(uint16 &key) {
 bool TilePrompt::advance() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	while (!g_engine->shouldQuit()) {
-		uint16 key;
-		if (!readAnswer(key))
-			return false;
-		if (!key)
-			return true;
 		Maps::ScriptStepResult result;
-		if (_tile.prompt.kind == Maps::ScriptPrompt::kText) {
-			bool ended;
-			if (!scripts().editScriptText(key, resident.data() + 0x54c4, 10, _textLength, ended))
-				return false;
-			// The next cursor read starts immediately, even after an ignored key or an empty line.
-			_nextPollMillis = g_system->getMillis();
-			if (!ended)
-				continue;
-			result = Maps::submitTileText(_tile, _textLength, _character, resident.data(), resident.size(), scripts());
+		if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
+			if (!advanceDelay(delayClock()))
+				return true;
+			result = Maps::finishTileDelay(_tile, _character, resident.data(), resident.size(), scripts());
 		} else {
-			result = Maps::resumeTilePrompt(_tile, key, _character, resident.data(), resident.size(), scripts());
+			uint16 key;
+			if (!readAnswer(key))
+				return false;
+			if (!key)
+				return true;
+			if (_tile.prompt.kind != Maps::ScriptPrompt::kText) {
+				result = Maps::resumeTilePrompt(_tile, key, _character, resident.data(), resident.size(), scripts());
+			} else {
+				bool ended;
+				if (!scripts().editScriptText(key, resident.data() + 0x54c4, 10, _textLength, ended))
+					return false;
+				_nextPollMillis = g_system->getMillis();
+				if (!ended)
+					continue;
+				result = Maps::submitTileText(_tile, _textLength, _character, resident.data(), resident.size(), scripts());
+			}
 		}
 		if (result == Maps::kScriptStepContinue) {
 			close();
@@ -149,14 +179,12 @@ bool TilePrompt::advance() {
 		}
 		if (result != Maps::kScriptStepWaiting)
 			return false;
-		// A rejected key and a new prompt both start a fresh native input read.
 		startInput();
 	}
 	return true;
 }
 
 bool TilePrompt::tick() {
-	// Later opcodes can still enter synchronous town/combat screens and pump Views.
 	if (_stepping)
 		return false;
 	_stepping = true;

@@ -55,7 +55,6 @@ uint16 Play::pollCommand(bool firstPoll) {
 	if (int32(now - _nextPollTick) < 0)
 		return 0;
 	const uint32 pollTicks = 5, framePolls = 2 * 8 + 1;
-	// Do not replay idle animation for time spent in the global menu or suspended.
 	if (now - _nextPollTick >= framePolls * pollTicks)
 		_nextPollTick = now;
 	while (int32(now - _nextPollTick) >= 0) {
@@ -67,7 +66,6 @@ uint16 Play::pollCommand(bool firstPoll) {
 		}
 		_nextPollTick += pollTicks;
 		--_pollsLeft;
-		// A newly delivered event can only satisfy the current poll, not a past one.
 		if (int32(now - _nextPollTick) < 0)
 			return engine.pollPlayKeyboard(false);
 	}
@@ -116,7 +114,6 @@ bool Play::advance() {
 			_phase = kFinishTurn;
 			if (!Game::runPlayCommand(resident.data(), resident.size(), services, services, key))
 				return false;
-			// A command dialog returns focus here after its final key, not after opening.
 			if (engine.shouldQuit() || engine.focusedView() != this)
 				return true;
 			noInputTurn = !key;
@@ -131,7 +128,6 @@ bool Play::advance() {
 }
 
 bool Play::tick() {
-	// Legacy combat and script dialogs pump Views while their command is on the stack.
 	if (_stepping)
 		return false;
 	_stepping = true;

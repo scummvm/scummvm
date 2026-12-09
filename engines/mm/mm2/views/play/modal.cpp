@@ -90,7 +90,7 @@ bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 		return true;
 	ScriptServices &service = scripts();
 	byte *resident = g_engine->playResidentState().data();
-	uint16 flags = 0; // The animated cursor overwrites the cell without advancing it.
+	uint16 flags = 0;
 	ScriptServices::WindowInput input(service, flags, service.centeredWindow, service.textColor, 0);
 	key = pollKey();
 	if (key)

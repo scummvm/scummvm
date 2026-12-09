@@ -34,8 +34,8 @@ uint32 timerTicksToMillis(uint32 ticks) {
 	return uint32((uint64(ticks) * kTimerDivisor * 1000 + kPitFrequency - 1) / kPitFrequency);
 }
 
-uint64 millisToTimerTicks(uint32 millis) {
-	return uint64(millis) * kPitFrequency / (kTimerDivisor * 1000);
+uint64 millisToTimerTicks(uint64 millis) {
+	return millis * kPitFrequency / (kTimerDivisor * 1000);
 }
 
 uint32 timerWaitEnd(uint32 elapsedMillis, uint16 ticks) {

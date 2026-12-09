@@ -22,7 +22,7 @@ constexpr uint32 kPitFrequency = 1193182;
 
 uint64 timerTicksToMicros(uint64 ticks);
 uint32 timerTicksToMillis(uint32 ticks);
-uint64 millisToTimerTicks(uint32 millis);
+uint64 millisToTimerTicks(uint64 millis);
 uint32 timerWaitEnd(uint32 elapsedMillis, uint16 ticks);
 
 uint16 speakerPitDivisor(uint16 frequency);

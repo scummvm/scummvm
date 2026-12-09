@@ -175,6 +175,26 @@ bool skipEventScriptCommands(const byte *script, uint size, uint &cursor, byte c
 	return true;
 }
 
+ScriptDelay::ScriptDelay(bool pollFirst, byte count) {
+	const uint16 waits = pollFirst ? 2 * (7 * count + 1) + 1 : count;
+	_stepsLeft = 2 * waits;
+	_waitTicks = pollFirst ? 5 : 10;
+	_action = !waits ? kDone : pollFirst ? kPoll : kWait;
+	if (_action == kWait)
+		_dueTick = _waitTicks;
+}
+
+void ScriptDelay::advance(bool gotKey) {
+	assert(_action != kDone && (!gotKey || _action == kPoll));
+	if (!--_stepsLeft || gotKey) {
+		_action = kDone;
+	} else {
+		_action = _action == kWait ? kPoll : kWait;
+		if (_action == kWait)
+			_dueTick += _waitTicks;
+	}
+}
+
 static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key, CharacterScriptState &state,
 		byte *resident, uint residentSize, EventScriptServices &services) {
 	switch (prompt.kind) {
@@ -189,7 +209,6 @@ static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key, 
 		const uint index = selected - 1;
 		if (index >= 8 || index >= state.partySlotCount || !state.partySlots || state.roster != resident + 0x7e20)
 			return kScriptStepUnsupported;
-		// Earlier opcodes can reorder the party. Look up the live slot, not the one at turn entry.
 		const uint slot = READ_LE_UINT16(resident + 0x416 + index * 2);
 		if (slot >= 48 || (slot + 1) * 0x82 > state.rosterSize)
 			return kScriptStepUnsupported;
@@ -534,27 +553,22 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepInvalid;
 		const byte count = script[cursor++];
 		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		if (opcode == 0x1d) {
-			uint16 remaining = uint16((uint16(count) * 7 + 1) * 2);
-			for (;;) {
-				uint16 key;
+		ScriptDelay delay(opcode == 0x1d, count);
+		if (pending && delay.action() != ScriptDelay::kDone) {
+			pending->kind = ScriptPrompt::kDelay;
+			pending->delay = delay;
+			state.condition = resident[0x42f];
+			return kScriptStepWaiting;
+		}
+		while (delay.action() != ScriptDelay::kDone) {
+			uint16 key = 0;
+			if (delay.action() == ScriptDelay::kPoll) {
 				if (!services->pollScriptKeyboard(key))
 					return kScriptStepUnsupported;
-				if (key)
-					break;
-				if (!services->waitScriptTimerTicks(5))
-					return kScriptStepUnsupported;
-				if (remaining-- == 0)
-					break;
+			} else if (!services->waitScriptTimerTicks(delay.waitTicks())) {
+				return kScriptStepUnsupported;
 			}
-		} else {
-			for (uint i = 0; i < count; ++i) {
-				uint16 key;
-				if (!services->waitScriptTimerTicks(10) || !services->pollScriptKeyboard(key))
-					return kScriptStepUnsupported;
-				if (key)
-					break;
-			}
+			delay.advance(key != 0);
 		}
 		cursor = READ_LE_UINT16(resident + 0x42a);
 		state.condition = resident[0x42f];
@@ -1193,7 +1207,6 @@ ScriptStepResult runEventScript(CharacterScriptState &state, const byte *script,
 
 static ScriptStepResult continueTileScript(TileEventState &progress, CharacterScriptState &state,
 		byte *resident, uint residentSize, EventScriptServices &services) {
-	// Input cannot load a map. Reacquire the active map or library block; never keep pointers across ticks.
 	const byte *script;
 	uint size;
 	if (!services.eventBlocks().getPlayEventBlock(script, size))
@@ -1236,6 +1249,14 @@ ScriptStepResult submitTileText(TileEventState &progress, uint length, Character
 	const ScriptStepResult answer = finishScriptText(resident, length);
 	if (answer != kScriptStepContinue)
 		return answer;
+	return continueTileScript(progress, state, resident, residentSize, services);
+}
+
+ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services) {
+	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
+			progress.prompt.kind != ScriptPrompt::kDelay || progress.prompt.delay.action() != ScriptDelay::kDone)
+		return kScriptStepInvalid;
 	return continueTileScript(progress, state, resident, residentSize, services);
 }
 

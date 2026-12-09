@@ -46,10 +46,28 @@ enum PromptInputMode {
 	kPromptAnimationStep
 };
 
+class ScriptDelay {
+public:
+	enum Action { kDone, kPoll, kWait };
+	ScriptDelay() = default;
+	ScriptDelay(bool pollFirst, byte count);
+	Action action() const { return _action; }
+	uint16 waitTicks() const { return _waitTicks; }
+	uint16 dueTick() const { return _dueTick; }
+	void advance(bool gotKey = false);
+
+private:
+	Action _action = kDone;
+	uint16 _stepsLeft = 0;
+	uint16 _waitTicks = 0;
+	uint16 _dueTick = 0;
+};
+
 struct ScriptPrompt {
-	enum Kind { kAnyKey, kYesNo, kMember, kText };
+	enum Kind { kAnyKey, kYesNo, kMember, kText, kDelay };
 	Kind kind = kAnyKey;
 	PromptInputMode mode = kPromptIndoorAnimation;
+	ScriptDelay delay;
 };
 
 struct TileEventState {
@@ -101,6 +119,9 @@ ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, Characte
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 ScriptStepResult submitTileText(TileEventState &progress, uint length, CharacterScriptState &state,
+	byte *resident, uint residentSize, EventScriptServices &services);
+
+ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 uint16 getEventStateOffset(byte index, byte &dirtyFlags);

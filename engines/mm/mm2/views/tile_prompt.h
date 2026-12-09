@@ -36,11 +36,16 @@ class TilePrompt : public CommandDialog {
 	uint16 _partySlots[8] = {};
 	Gfx::AnimationPlayback _animation;
 	uint32 _nextPollMillis = 0;
+	uint32 _delayStartTime = 0;
+	uint32 _delayStartTick = 0;
 	uint _pollsLeft = 0;
 	uint _textLength = 0;
 	bool _stepping = false;
 
 	void startInput();
+	uint32 delayClock() const;
+	bool advanceDelay(uint32 elapsedTicks);
+	void queueInput(const Common::Event &event) override;
 	bool readAnswer(uint16 &key);
 	bool advance();
 

@@ -34,10 +34,9 @@ namespace Views {
 class PlayInput : public Graphics::Views::UIElement {
 protected:
 	explicit PlayInput(const char *name) : UIElement(name) {}
-	void queueInput(const Common::Event &event);
+	virtual void queueInput(const Common::Event &event);
 	virtual void inputReady() {}
 
-	// A DOS dialog may open another one before its original call returns.
 	class Focus {
 		PlayInput &_view;
 	public:
