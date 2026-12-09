@@ -593,42 +593,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_inventoryScene = nullptr;
 		Scene *common = findScene(SC_COMMON);
 		scene->_commonQueueScene = common == scene ? nullptr : common;
-		// the roaming objects stay between visits (CScene::RemoveRoamingObjects 121682: destructor)
-		for (const PicAniInfo &ref : scene->_roamingNodes) {
-			Scene *source = findScene(ref.sceneId);
-			if (!source)
-				return false;
-			if (ref.type & 2) {
-				PictureObject *picture = scene->findPictureObjectById(ref.objectId, ref.copyId);
-				if (!picture)
-					return false;
-				picture->setPos(ref.ox == -1 ? picture->_x : ref.ox, ref.oy == -1 ? picture->_y : ref.oy);
-				if (ref.priority != -1)
-					picture->_z = ref.priority;
-				if (ref.objectFlags != -1) {
-					picture->_objectFlags = ref.objectFlags;
-					picture->_flags = (picture->_flags & ~4) | ((ref.objectFlags & 1) << 2);
-				}
-				continue;
-			}
-			// CScene::SetupRoamingObjects (1221D0) finds the object by FindVisibleObject
-			AniObject *actor = static_cast<AniObject *>(scene->findVisibleObject(ref.objectId, ref.copyId));
-			if (!actor)
-				return false;
-			const int pivotX = ref.ox == -1 ? actor->pivotX() : ref.ox;
-			const int pivotY = ref.oy == -1 ? actor->pivotY() : ref.oy;
-			if (ref.staticsId)
-				actor->_statics = actor->getStatic(ref.staticsId);
-			if (ref.priority != -1)
-				actor->_z = ref.priority;
-			if (ref.objectFlags != -1) {
-				actor->_objectFlags = ref.objectFlags;
-				actor->_flags = (actor->_flags & ~4) | ((ref.objectFlags & 1) << 2);
-			}
-			if (ref.flags != -1)
-				actor->_flags = (actor->_flags & ~8) | (ref.flags ? 8 : 0);
-			actor->setPos(pivotX, pivotY);
-		}
 		_aniMan = scene->_hero;
 		// CFPController::OnSceneInit (14F9C8): the hero is the ANI_MAN of SC_COMMON, a "hero" is optional
 		if (!_aniMan && !scene->_heroId && usesXMLProject() && common)
@@ -636,8 +600,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_aniMan2 = _aniMan;
 		if (scene->_heroId && !_aniMan)
 			return false;
-
-		scene->repopulateRenderables(); // CScene::AddRoamingObject, once for all (D53)
 
 		clearGlobalMessageQueueList1();
 		removeMessageHandler(2, -1);
@@ -678,6 +640,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.clear();
 		_sceneStack.push_back(scene);
 		dialogController().onSetScene(scene->_sceneId);
+		scene->setupRoamingObjects();
 		scene->_currentEntranceId = entrance._id;
 		ISceneController &controller = ensureSceneController(*scene);
 		scene->_shown = true; // CScene::OnShow
