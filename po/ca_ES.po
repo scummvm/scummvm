@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.6.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-09 00:43+0000\n"
-"PO-Revision-Date: 2026-11-25 13:39+0000\n"
+"PO-Revision-Date: 2026-12-09 17:39+0000\n"
 "Last-Translator: Xaviu <xaviu@xaviu.com>\n"
 "Language-Team: Catalan <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/ca/>\n"
@@ -7763,10 +7763,9 @@ msgid ""
 msgstr ""
 
 #: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
-#, fuzzy, c-format
-#| msgid "Cutscene file '%s' not found!"
+#, c-format
 msgid "The file %s was not found."
-msgstr "No s'ha trobat el fitxer d'escena '%s'!"
+msgstr "No s'ha trobat el fitxer %s."
 
 #: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
 #, c-format
