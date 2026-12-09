@@ -72,6 +72,7 @@ namespace TwinE {
 #define RESSHQR_LBA2_FLOW 45   // RESS_FLOW - particle emitter defs
 #define RESSHQR_LBA2_POF 46    // RESS_POF - 2D wireframe shapes (hearts, stars, …)
 #define RESSHQR_LBA2_IMPACT 47 // RESS_IMPACT - compiled impact scripts
+constexpr int kLba2FlowRecordSize = 36;
 
 #define RESSHQR_GAMEOVERMDL 21
 
