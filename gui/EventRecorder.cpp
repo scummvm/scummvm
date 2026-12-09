@@ -370,6 +370,8 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 	ev = _nextEvent;
 	_nextEvent = _playbackFile->getNextEvent();
 	_deliveringRecordedEvent = true;
+	if (Common::isMouseEvent(ev))
+		ev.mouse = playbackMousePosition(ev.mouse);
 	switch (ev.type) {
 	case Common::EVENT_MOUSEMOVE:
 	case Common::EVENT_LBUTTONDOWN:
@@ -386,6 +388,34 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 		break;
 	}
 	return true;
+}
+
+// A recorded position in the current screen size: the first pixel that maps back to it
+Common::Point EventRecorder::playbackMousePosition(const Common::Point &mouse) const {
+	const Common::PlaybackFile::PlaybackFileHeader &header = _playbackFile->getHeader();
+	const int width = g_system->getWidth();
+	const int height = g_system->getHeight();
+	if (header.screenWidth <= 0 || header.screenHeight <= 0 || (header.screenWidth == width && header.screenHeight == height))
+		return mouse;
+	return Common::Point(MIN((mouse.x * width + header.screenWidth - 1) / header.screenWidth, width - 1),
+	                     MIN((mouse.y * height + header.screenHeight - 1) / header.screenHeight, height - 1));
+}
+
+void EventRecorder::writeGameEvent(const Common::Event &ev) {
+	Common::RecorderEvent e(ev);
+	e.recordedtype = Common::kRecorderEventTypeNormal;
+	e.time = _fakeTimer;
+	if (Common::isMouseEvent(ev) && g_system->getWidth() > 0 && g_system->getHeight() > 0) {
+		// Engines that support arbitrary resolutions may change the screen size while recording
+		Common::PlaybackFile::PlaybackFileHeader &header = _recordFile->getHeader();
+		if (header.screenWidth <= 0 || header.screenHeight <= 0) {
+			header.screenWidth = g_system->getWidth();
+			header.screenHeight = g_system->getHeight();
+		}
+		e.mouse.x = ev.mouse.x * header.screenWidth / g_system->getWidth();
+		e.mouse.y = ev.mouse.y * header.screenHeight / g_system->getHeight();
+	}
+	_recordFile->writeEvent(e);
 }
 
 void EventRecorder::postPlaybackQuit() {
@@ -736,12 +766,8 @@ bool EventRecorder::notifyEvent(const Common::Event &ev) {
 		if (_recordMode == kRecorderPlaybackPause)
 			return false;
 
-		if (_recordMode == kRecorderRecord || _recordMode == kRecorderUpdate) {
-			Common::RecorderEvent e(ev);
-			e.recordedtype = Common::kRecorderEventTypeNormal;
-			e.time = _fakeTimer;
-			_recordFile->writeEvent(e);
-		}
+		if (_recordMode == kRecorderRecord || _recordMode == kRecorderUpdate)
+			writeGameEvent(ev);
 		return false;
 	}
 
@@ -761,10 +787,7 @@ bool EventRecorder::notifyEvent(const Common::Event &ev) {
 		if (_controlPanel && ((evt.type == Common::EVENT_LBUTTONDOWN) || (evt.type == Common::EVENT_LBUTTONUP) || (evt.type == Common::EVENT_MOUSEMOVE)) && _controlPanel->isMouseOver())
 			return true;
 
-		Common::RecorderEvent e(ev);
-		e.recordedtype = Common::kRecorderEventTypeNormal;
-		e.time = _fakeTimer;
-		_recordFile->writeEvent(e);
+		writeGameEvent(ev);
 		return false;
 	}
 
@@ -783,12 +806,8 @@ bool EventRecorder::notifyEvent(const Common::Event &ev) {
 	}
 
 	// Default behavior for Update/Playback when not handled above
-	if (_recordMode == kRecorderUpdate) {
-		Common::RecorderEvent e(ev);
-		e.recordedtype = Common::kRecorderEventTypeNormal;
-		e.time = _fakeTimer;
-		_recordFile->writeEvent(e);
-	}
+	if (_recordMode == kRecorderUpdate)
+		writeGameEvent(ev);
 
 	return false;
 }

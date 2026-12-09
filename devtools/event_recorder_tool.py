@@ -79,7 +79,7 @@ class Item:
 class RecorderFile:
 	def __init__(self):
 		self.version = 2
-		self.header_chunks = []   # [(tag, payload)] for HEAD/HASH/RAND/SAVE kept as is
+		self.header_chunks = []   # [(tag, payload)] for HEAD/HASH/RAND/SCRN/SAVE kept as is
 		self.settings = []        # [(key, value)] in file order
 		self.items = []
 
@@ -180,7 +180,7 @@ class RecorderFile:
 		out += b"PBCK" + struct.pack(">I", 0)
 		out += b"VERS" + struct.pack(">II", 4, self.version)
 		# same section order as PlaybackFile::dumpHeaderToFile()
-		for wanted in (b"HEAD", b"HASH", b"RAND", b"SETT", b"SAVE"):
+		for wanted in (b"HEAD", b"HASH", b"RAND", b"SETT", b"SCRN", b"SAVE"):
 			if wanted == b"SETT":
 				out += self._settings_chunk()
 				continue
@@ -369,7 +369,10 @@ def splice(rf, steps, tail, keep_checks):
 def describe(rf):
 	print("version:", rf.version)
 	for tag, payload in rf.header_chunks:
-		print("section %s: %d bytes" % (tag.decode(), len(payload)))
+		if tag == b"SCRN":
+			print("mouse positions in a %dx%d screen" % struct.unpack_from(">hh", payload))
+		else:
+			print("section %s: %d bytes" % (tag.decode(), len(payload)))
 	for key, value in rf.settings:
 		print("  setting %s = %s" % (key, value))
 	kinds = {}

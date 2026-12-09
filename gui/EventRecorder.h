@@ -216,6 +216,8 @@ private:
 	bool notifyEvent(const Common::Event &event) override;
 	void notifyPoll() override;
 	bool notifyUserEventInPlayback(const Common::Event &event);
+	void writeGameEvent(const Common::Event &event);
+	Common::Point playbackMousePosition(const Common::Point &mouse) const;
 	bool _deliveringRecordedEvent; // the event being dispatched comes from the playback file
 	bool _redrawControlPanel; // the control panel changed since it was drawn on the overlay
 	bool _initialized;

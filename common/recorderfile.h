@@ -109,6 +109,7 @@ class PlaybackFile {
 		kEventTag = MKTAG('E','V','N','T'),
 		kScreenShotTag = MKTAG('T','H','M','B'),
 		kSettingsSectionTag = MKTAG('S','E','T','T'),
+		kScreenSizeTag = MKTAG('S','C','R','N'),
 		kAuthorTag = MKTAG('H','A','U','T'),
 		kCommentsTag = MKTAG('H','C','M','T'),
 		kNameTag = MKTAG('H','N','A','M'),
@@ -145,6 +146,9 @@ public:
 		StringMap settingsRecords;
 		HashMap<String, SaveFileBuffer> saveFiles;
 		RandomSeedsDictionary randomSourceRecords;
+		// The game screen size of the recorded mouse positions, 0 when the file does not note it
+		int16 screenWidth = 0;
+		int16 screenHeight = 0;
 	};
 	PlaybackFile();
 	~PlaybackFile();
@@ -201,6 +205,7 @@ private:
 	void dumpHeaderToFile();
 	void writeSaveFilesSection();
 	void writeGameSettings();
+	void writeScreenSize();
 	void writeHeaderSection();
 	void writeGameHash();
 	void writeRandomRecords();
