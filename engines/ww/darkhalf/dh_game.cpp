@@ -571,7 +571,7 @@ void GameDarkHalf::r5_phoneRingsAtReggie() {
 	}
 	delete kra05Gxl;
 	endDialog();
-	cutsceneGeorgePhoneCall();
+	phoneCallGeorgeAtReggies();
 	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
 }
 
@@ -637,12 +637,6 @@ void GameDarkHalf::r5_reggieLeaves() {
 void GameDarkHalf::r5_animateReggieTalking(int duration, const char *sequence) {
 	static const char *const kReggiePictures[3] = { "regstd.pcx", "regtlk.pcx", "regges.pcx" };
 	playLipSyncAnimation("kra05", kReggiePictures, 3, 149, 55, duration, sequence);
-}
-
-// TODO: George calls Thad at Reggie's office (misc.txt 61 to 64): kfa01, meanwhil.xmi, tdetfbkg.pcx, grgbkg.pcx, cord.pcx,
-// gface01.pcx and tdetf01.pcx talking animations (sub_241A0)
-void GameDarkHalf::cutsceneGeorgePhoneCall() {
-	warning("cutsceneGeorgePhoneCall: not implemented yet");
 }
 
 // TODO: kfa02, meanwhil.xmi, lizbkg.pcx, lizcop1/2.pcx, lizarm1/2.pcx, liztk1/2.pcx, coptk1/2.pcx

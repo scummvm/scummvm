@@ -880,16 +880,11 @@ void GameDarkHalf::r10_r11_usePhone() {
 	// Possible original bug: the archive is never closed
 	delete kra10Gxl;
 
-	guess_phoneCallCutscene();
+	phoneCallLizPoliceAtHome();
 	--_quarterCount;
 	_gameFlags1 &= ~0x100;
 	_gameFlags1 |= 0x200 | 0x400 | 0x800;
 	refreshBackground(_roomNumber, thadX, 125, 1, true);
-}
-
-// TODO: called after dialing in the telephone booth
-void GameDarkHalf::guess_phoneCallCutscene() {
-	warning("guess_phoneCallCutscene: not implemented yet");
 }
 
 // Picture of kua04 displayed for 5 seconds over the room, then the room is redrawn
@@ -2265,9 +2260,9 @@ void GameDarkHalf::r0_usePhone(bool dial) {
 		// The phone was ringing
 		_gameFlags2 &= ~1;
 		if (_gameFlags3 & 0x200) {
-			guess_phoneCallAt4AM();
+			phoneCallGeorgeAgentDead();
 		} else {
-			guess_phoneCallCutsceneRoom0();
+			phoneCallMiriam();
 			guess_townMapLocations[3] = 1;
 			guess_townMapLocations[1] = 1;
 			guess_townMapLocations[0] = 1;
@@ -2298,16 +2293,6 @@ void GameDarkHalf::r0_dialPhone() {
 		playAnimation("kra00", kDialPictures, 2, 135, 49, 200);
 	playAnimation("kra00", kDialPictures, 1, 135, 49, 200);
 	_vm->playSound("dial.snd", true, 10000);
-}
-
-// TODO
-void GameDarkHalf::guess_phoneCallAt4AM() {
-	warning("guess_phoneCallAt4AM: not implemented yet");
-}
-
-// TODO
-void GameDarkHalf::guess_phoneCallCutsceneRoom0() {
-	warning("guess_phoneCallCutsceneRoom0: not implemented yet");
 }
 
 // Pictures of a library displayed one after the other over the room (copied each time on the work surface),
@@ -3832,7 +3817,7 @@ void GameDarkHalf::r27_usePhone() {
 		playAnimation("kra27", kDialPictures, 2, 11, 64, 200);
 	playAnimation("kra27", kEarPictures, 1, 11, 64, 200);
 	_vm->playSound("dial.snd", true, 10000);
-	guess_phoneCallCutsceneRoom27();
+	phoneCallLizFromDoctor();
 	CursorMan.showMouse(true);
 
 	_gameFlags4 &= ~8;
@@ -3870,11 +3855,6 @@ void GameDarkHalf::r32_displayDrawerCloseup(int arg) {
 		animateTextAreaWipe();
 	}
 	CursorMan.showMouse(true);
-}
-
-// TODO
-void GameDarkHalf::guess_phoneCallCutsceneRoom27() {
-	warning("guess_phoneCallCutsceneRoom27: not implemented yet");
 }
 
 void GameDarkHalf::r26_r28_handleVerb() {
@@ -3956,7 +3936,7 @@ void GameDarkHalf::r26_answerPhone() {
 	CursorMan.showMouse(false);
 	playAnimation("kra26", kPickUpPictures, 2, 100, 55, 300);
 	_vm->waitMillis(500);
-	guess_phoneCallCutsceneRoom26();
+	phoneCallGeorgeAtRicks();
 	_vm->waitMillis(1000);
 	playAnimation("kra26", kHangUpPictures, 2, 100, 55, 300);
 	_vm->waitMillis(500);
@@ -3976,9 +3956,190 @@ void GameDarkHalf::r26_answerPhone() {
 	_gameFlags1 &= ~0x4000;
 }
 
-// TODO
-void GameDarkHalf::guess_phoneCallCutsceneRoom26() {
-	warning("guess_phoneCallCutsceneRoom26: not implemented yet");
+// Phone call cutscenes (kfa01.gxl): Thad's half of the screen on the left (thadbkg.pcx or tdetfbkg.pcx, at x 0),
+// the other person on the right (at x 169), and the phone cord between them (cord.pcx, at x 155).
+// Each half is displayed with an effect: the cord and one half with a spiral, then the other half at random.
+
+static const char *const kThadFacePictures[11] = {
+	"tface01.pcx", "tface02.pcx", "tface03.pcx", "tface04.pcx", "tface05.pcx", "tface06.pcx",
+	"tface07.pcx", "tface08.pcx", "tface09.pcx", "tface10.pcx", "tface11.pcx"
+};
+static const char *const kGeorgeFacePictures[7] = { "gface01.pcx", "gface02.pcx", "gface03.pcx", "gface04.pcx", "gface05.pcx", "gface06.pcx", "gface07.pcx" };
+static const char *const kLizFacePictures[7] = { "lface04.pcx", "lface05.pcx", "lface06.pcx", "lface07.pcx", "lface08.pcx", "lface09.pcx", "lface10.pcx" };
+
+// Positions of the faces in the halves of the screen
+static const int kPhoneLeftFaceX = 54;
+static const int kPhoneLeftFaceY = 27;
+static const int kPhoneRightFaceX = 191;
+static const int kPhoneRightFaceY = 31;
+
+// Not a function of the original: the beginning of each phone call cutscene.
+// leftFirst: the left half is displayed with the spiral effect, and the right one at random. Otherwise, the opposite.
+void GameDarkHalf::beginPhoneCall(const char *music, const char *leftPicture, const char *rightPicture, bool leftFirst) {
+	CursorMan.showMouse(false);
+	GxlArchive *kfa01Gxl = new GxlArchive("kfa01");
+	_vm->paletteFadeOut(0, 256, 8);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 8);
+	_vm->stopMusic();
+	_vm->changeMusic(music);
+
+	WWSurface *leftSurface = kfa01Gxl->loadSurface(leftPicture);
+	WWSurface *rightSurface = kfa01Gxl->loadSurface(rightPicture);
+	WWSurface *cordSurface = kfa01Gxl->loadSurface("cord.pcx");
+	delete kfa01Gxl;
+
+	// FXSETGRAIN(2, 2, 1), then FXSETEFFECT(8) or FXSETEFFECT(5) before each fxVirtualDisplay
+	_vm->drawSpiralEffect(cordSurface, 155, 0, 2, 2);
+	_vm->waitMillis(500);
+	if (leftFirst) {
+		_vm->drawSpiralEffect(leftSurface, 0, 0, 2, 2);
+		_vm->waitMillis(500);
+		_vm->drawRandomEffect(rightSurface, 169, 0, 2, 2);
+	} else {
+		_vm->drawSpiralEffect(rightSurface, 169, 0, 2, 2);
+		_vm->waitMillis(500);
+		_vm->drawRandomEffect(leftSurface, 0, 0, 2, 2);
+	}
+	_vm->waitMillis(500);
+
+	delete cordSurface;
+	delete rightSurface;
+	delete leftSurface;
+}
+
+// Not a function of the original: the end of each phone call cutscene
+void GameDarkHalf::endPhoneCall() {
+	_vm->paletteFadeOut(0, 256, 3);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 3);
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+}
+
+// Animation of a face of a phone call: the frames are displayed in a loop during count ticks of 150 ms,
+// then the last frame is displayed for one more tick
+void GameDarkHalf::animateFace(int count, int frameCount, int x, int y, const char *const *frames) {
+	GxlArchive *kfa01Gxl = new GxlArchive("kfa01");
+	for (int i = 0; i < count; ++i) {
+		_vm->drawImageToScreen(kfa01Gxl, frames[i % frameCount], x, y);
+		_vm->waitMillis(150);
+	}
+	_vm->drawImageToScreen(kfa01Gxl, frames[frameCount - 1], x, y);
+	_vm->waitMillis(150);
+	delete kfa01Gxl;
+}
+
+// Thad calls Liz from the telephone booth: the police are at home
+void GameDarkHalf::phoneCallLizPoliceAtHome() {
+	beginPhoneCall("credits.xmi", "thadbkg.pcx", "lizbkg.pcx", true);
+	beginDialog("misc.txt");
+	displayDialog(45, false, 0, false, nullptr, 0);
+	animateFace(7, 7, kPhoneRightFaceX, kPhoneRightFaceY, kLizFacePictures);
+	displayDialog(46, false, 0, false, nullptr, 1);
+	animateFace(7, 11, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadFacePictures);
+	displayDialog(47, false, 0, false, nullptr, 0);
+	animateFace(45, 7, kPhoneRightFaceX, kPhoneRightFaceY, kLizFacePictures);
+	displayDialog(48, false, 0, false, nullptr, 1);
+	animateFace(11, 11, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadFacePictures);
+	endPhoneCall();
+	CursorMan.showMouse(true);
+	endDialog();
+}
+
+// The phone rings in the living room: Miriam calls for help
+void GameDarkHalf::phoneCallMiriam() {
+	static const char *const kMiriamFacePictures[11] = {
+		"mface01.pcx", "mface02.pcx", "mface03.pcx", "mface04.pcx", "mface05.pcx", "mface06.pcx",
+		"mface07.pcx", "mface08.pcx", "mface09.pcx", "mface10.pcx", "mface11.pcx"
+	};
+
+	beginPhoneCall("meanwhil.xmi", "thadbkg.pcx", "mirbkg.pcx", false);
+	beginDialog("misc.txt");
+	displayDialog(30, false, 0, false, nullptr, 0);
+	animateFace(60, 11, kPhoneRightFaceX, kPhoneRightFaceY, kMiriamFacePictures);
+	displayDialog(31, false, 0, false, nullptr, 1);
+	animateFace(30, 11, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadFacePictures);
+	displayDialog(32, false, 0, false, nullptr, 0);
+	animateFace(20, 11, kPhoneRightFaceX, kPhoneRightFaceY, kMiriamFacePictures);
+	_vm->playSound("scream.snd", true, 10000);
+	endPhoneCall();
+	endDialog();
+	CursorMan.showMouse(true);
+}
+
+// The phone rings in the living room after Miriam's death: George calls
+void GameDarkHalf::phoneCallGeorgeAgentDead() {
+	static const char *const kThadPicture[1] = { "tface02.pcx" };
+
+	beginPhoneCall("meanwhil.xmi", "thadbkg.pcx", "grgbkg.pcx", false);
+	beginDialog("misc.txt");
+	displayDialog(53, false, 0, false, nullptr, 0);
+	animateFace(60, 7, kPhoneRightFaceX, kPhoneRightFaceY, kGeorgeFacePictures);
+	displayDialog(65, false, 0, false, nullptr, 1);
+	animateFace(10, 1, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadPicture);
+	endPhoneCall();
+	CursorMan.showMouse(true);
+	endDialog();
+	_gameFlags3 &= ~0x200;
+}
+
+// The phone rings at Rick's office: George calls
+void GameDarkHalf::phoneCallGeorgeAtRicks() {
+	static const char *const kThadPicture[1] = { "tface02.pcx" };
+
+	beginPhoneCall("meanwhil.xmi", "thadbkg.pcx", "grgbkg.pcx", false);
+	beginDialog("misc.txt");
+	displayDialog(54, false, 0, false, nullptr, 0);
+	animateFace(40, 7, kPhoneRightFaceX, kPhoneRightFaceY, kGeorgeFacePictures);
+	displayDialog(65, false, 0, false, nullptr, 1);
+	animateFace(10, 1, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadPicture);
+	endPhoneCall();
+	CursorMan.showMouse(true);
+	endDialog();
+}
+
+// Thad calls Liz from Dr. Pritchard's office, to tell her to leave
+void GameDarkHalf::phoneCallLizFromDoctor() {
+	beginPhoneCall("maintitl.xmi", "thadbkg.pcx", "lizbkg.pcx", true);
+	beginDialog("misc.txt");
+	displayDialog(55, false, 0, false, nullptr, 1);
+	animateFace(35, 11, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadFacePictures);
+	displayDialog(56, false, 0, false, nullptr, 0);
+	animateFace(7, 7, kPhoneRightFaceX, kPhoneRightFaceY, kLizFacePictures);
+	displayDialog(57, false, 0, false, nullptr, 1);
+	animateFace(35, 11, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadFacePictures);
+	displayDialog(58, false, 0, false, nullptr, 0);
+	animateFace(7, 7, kPhoneRightFaceX, kPhoneRightFaceY, kLizFacePictures);
+	displayDialog(59, false, 0, false, nullptr, 1);
+	animateFace(20, 11, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadFacePictures);
+	displayDialog(60, false, 0, false, nullptr, 0);
+	animateFace(20, 7, kPhoneRightFaceX, kPhoneRightFaceY, kLizFacePictures);
+	endPhoneCall();
+	CursorMan.showMouse(true);
+	endDialog();
+}
+
+// George calls Thad at Reggie's office: he has Liz. Thad's half is tdetfbkg.pcx
+void GameDarkHalf::phoneCallGeorgeAtReggies() {
+	static const char *const kThadPictures[9] = {
+		"tdetf01.pcx", "tdetf02.pcx", "tdetf03.pcx", "tdetf04.pcx", "tdetf05.pcx", "tdetf06.pcx", "tdetf07.pcx", "tdetf08.pcx", "tdetf09.pcx"
+	};
+
+	beginPhoneCall("meanwhil.xmi", "tdetfbkg.pcx", "grgbkg.pcx", false);
+	beginDialog("misc.txt");
+	displayDialog(61, false, 0, false, nullptr, 0);
+	animateFace(20, 7, kPhoneRightFaceX, kPhoneRightFaceY, kGeorgeFacePictures);
+	displayDialog(62, false, 0, false, nullptr, 1);
+	animateFace(10, 9, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadPictures);
+	displayDialog(63, false, 0, false, nullptr, 0);
+	animateFace(30, 7, kPhoneRightFaceX, kPhoneRightFaceY, kGeorgeFacePictures);
+	displayDialog(64, false, 0, false, nullptr, 1);
+	animateFace(2, 9, kPhoneLeftFaceX, kPhoneLeftFaceY, kThadPictures);
+	_vm->waitMillis(2000);
+	endPhoneCall();
+	CursorMan.showMouse(true);
+	endDialog();
 }
 
 void GameDarkHalf::r31_handleVerb() {
