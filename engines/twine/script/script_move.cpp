@@ -546,6 +546,9 @@ int32 ScriptMove::mPLAY_FLA(TwinEEngine *engine, MoveScriptContext &ctx) {
 	} while (true);
 
 	debugC(3, kDebugLevels::kDebugScriptsMove, "MOVE::PLAY_FLA(%s)", movie);
+	if (engine->isLBA2()) {
+		return engine->_scene->playAcf(movie) ? 1 : 0;
+	}
 	engine->saveTimer(false);
 	engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
 	engine->_movie->playMovie(movie);

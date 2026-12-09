@@ -955,6 +955,10 @@ bool GameState::restoreLba2Scene() {
 	scene._flagClimbing = saved.climbing != 0;
 	scene._startYFalling = saved.startYFalling;
 	scene._cinemaMode = saved.cinemaMode;
+	scene._cinemaStartTime = saved.cinema[0];
+	scene._cinemaStartHeight = CLIP<int32>(saved.cinema[2], 0, 40);
+	scene._cinemaDuration = CLIP<int32>(saved.cinema[3], 1, 500);
+	scene._cinemaHeight = CLIP<int32>(saved.cinema[4], 0, 40);
 	_engine->_extra->_pixelFlows = saved.flows;
 	_magicBallType = saved.magicBallType;
 	_magicBallCount = saved.magicBallCount;
@@ -1175,7 +1179,12 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	saved.camera[6] = _engine->_grid->_exteriorOffset.y;
 	saved.camera[7] = _engine->_grid->_exteriorOffset.z;
 	saved.cinemaMode = scene._cinemaMode;
-	saved.cinema[5] = _engine->height() - 1;
+	saved.cinema[0] = scene._cinemaStartTime;
+	saved.cinema[1] = scene._cinemaHeight;
+	saved.cinema[2] = scene._cinemaStartHeight;
+	saved.cinema[3] = scene._cinemaDuration;
+	saved.cinema[4] = scene._cinemaHeight;
+	saved.cinema[5] = _engine->height() - 1 - scene._cinemaHeight;
 	saved.flows = _engine->_extra->_pixelFlows;
 	saved.sampleDecalage = _engine->_sound->_parmSampleDecalage;
 	saved.sampleFrequency = _engine->_sound->_parmSampleFrequence;

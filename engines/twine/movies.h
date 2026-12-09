@@ -94,7 +94,7 @@ private:
 #endif
 	void playGIFMovie(const char *flaName);
 
-	bool playSmkMovie(const char *name, int index);
+	bool playSmkMovie(const char *name, int index, bool *skipped);
 
 public:
 	Movies(TwinEEngine *engine);
@@ -104,7 +104,7 @@ public:
 	 * @param name FLA movie name
 	 * @return @c true if finished. @c false if aborted.
 	 */
-	bool playMovie(const char *name);
+	bool playMovie(const char *name, bool *skipped = nullptr);
 };
 
 } // namespace TwinE

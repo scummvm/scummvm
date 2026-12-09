@@ -194,6 +194,13 @@ public:
 	uint8 _shadowLevel = 0; // lba2
 	uint8 _modeLabyrinthe = 0; // lba2
 	uint8 _cinemaMode = 0; // lba2
+	int32 _cinemaStartTime = 0;
+	int32 _cinemaDuration = 1;
+	int32 _cinemaStartHeight = 0;
+	int32 _cinemaHeight = 0;
+	void setCinemaMode(uint8 mode);
+	bool skipCinema();
+	bool playAcf(const char *movie);
 	uint8 _currentCubeX = 0; // lba2
 	uint8 _currentCubeY = 0; // lba2
 

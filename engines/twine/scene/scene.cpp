@@ -32,6 +32,8 @@
 #include "twine/debugger/debug_state.h"
 #include "twine/holomap.h"
 #include "twine/holomap_v2.h"
+#include "twine/input.h"
+#include "twine/movies.h"
 #include "twine/renderer/redraw.h"
 #include "twine/renderer/renderer.h"
 #include "twine/renderer/screens.h"
@@ -548,6 +550,59 @@ void Scene::clearScene() {
 
 void Scene::reloadCurrentScene() {
 	_newCube = _numCube;
+}
+
+void Scene::setCinemaMode(uint8 mode) {
+	if (_cinemaMode == mode) {
+		return;
+	}
+	_cinemaMode = mode;
+	_cinemaStartTime = _engine->timerRef;
+	_cinemaStartHeight = _cinemaHeight;
+	_cinemaDuration = boundRuleThree(1, 500, 39, mode ? 39 - _cinemaHeight : _cinemaHeight);
+	if (mode) {
+		_engine->_gameState->setGameFlag(GAMEFLAG_ESC, 0);
+	} else {
+		_engine->_redraw->_firstTime = true;
+	}
+}
+
+bool Scene::skipCinema() {
+	if (_cinemaMode <= 1) {
+		return false;
+	}
+	_numCube = -1;
+	_newCube = _cinemaMode;
+	setCinemaMode(0);
+	_engine->_gameState->setGameFlag(GAMEFLAG_ESC, 1);
+	if (!_engine->_screens->_flagFade) {
+		_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
+	}
+	_engine->_sound->stopSamples();
+	_engine->_screens->_flagFade = true;
+	return true;
+}
+
+bool Scene::playAcf(const char *movie) {
+	_engine->saveTimer(false);
+	if (!_engine->_screens->_flagFade) {
+		_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
+	}
+	_engine->_screens->_flagFade = true;
+	bool skipped = false;
+	_engine->_movie->playMovie(movie, &skipped);
+	const bool changeScene = skipped && skipCinema();
+	if (!changeScene && !_engine->shouldQuit()) {
+		if (!isOutsideScene()) {
+			_engine->_grid->initGrid(_numCube);
+		}
+		_engine->_extra->_pixelFlows.clear();
+		_engine->_screens->choicePalette();
+	}
+	_engine->_screens->_flagFade = true;
+	_engine->_redraw->_firstTime = true;
+	_engine->restoreTimer();
+	return changeScene;
 }
 
 void Scene::dumpSceneScript(const char *type, int actorIdx, const uint8* script, int size) const {

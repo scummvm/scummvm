@@ -1028,7 +1028,7 @@ void Grid::centerScreenOnActor() {
 			return;
 		}
 		const IVec3 projected = _engine->_renderer->projectScenePoint(actor->posObj());
-		const int cinema = _engine->_scene->_cinemaMode ? 40 : 0;
+		const int cinema = _engine->_scene->_cinemaHeight;
 		if (!projected.z || projected.x < 80 || projected.x > _engine->width() - 101 ||
 		    projected.y < 80 + cinema || projected.y > _engine->height() - 51 - cinema) {
 			const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);

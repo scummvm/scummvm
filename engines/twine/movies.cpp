@@ -375,7 +375,10 @@ void Movies::playGIFMovie(const char *flaName) {
 #endif
 }
 
-bool Movies::playMovie(const char *name) { // PlayAnimFla
+bool Movies::playMovie(const char *name, bool *skipped) { // PlayAnimFla
+	if (skipped) {
+		*skipped = false;
+	}
 	if (_engine->isLBA2()) {
 		const int index = _engine->_resources->findSmkMovieIndex(name);
 		if (index == -1) {
@@ -386,7 +389,7 @@ bool Movies::playMovie(const char *name) { // PlayAnimFla
 			const uint8 flag = 235 + index / 16;
 			_engine->_gameState->setGameFlag(flag, _engine->_gameState->hasGameFlag(flag) | (1 << (index % 16)));
 		}
-		return playSmkMovie(name, index);
+		return playSmkMovie(name, index, skipped);
 	}
 
 	Common::String fileNamePath = name;
@@ -496,7 +499,7 @@ public:
 	}
 };
 
-bool Movies::playSmkMovie(const char *name, int index) {
+bool Movies::playSmkMovie(const char *name, int index, bool *skipped) {
 	assert(_engine->isLBA2());
 	TwineSmackerDecoder decoder;
 	Common::SeekableReadStream *stream = HQR::makeReadStream(TwineResource(Resources::HQR_VIDEO_FILE, index));
@@ -554,7 +557,13 @@ bool Movies::playSmkMovie(const char *name, int index) {
 			}
 			FrameMarker frame(_engine);
 			_engine->_input->readKeys();
-			if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
+			if (_engine->shouldQuit()) {
+				break;
+			}
+			if (_engine->_input->toggleAbortAction()) {
+				if (skipped) {
+					*skipped = true;
+				}
 				break;
 			}
 
