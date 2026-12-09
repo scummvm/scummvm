@@ -52,6 +52,7 @@ Command *movementCommand(int aniId, int movementId, int copyId, bool mirror) {
 	Command *command = new Command(aniId, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
 	command->_param = copyId;
 	command->_mirror = mirror;
+	command->setMovementParams(aniId, movementId, copyId, false, mirror, false, -1, -1);
 	command->_excFlags |= 2;
 	return command;
 }
@@ -70,6 +71,7 @@ Command *pauseCommand(int delay) {
 Command *hideCommand(int objectId, int copyId) {
 	Command *command = new Command(objectId, kCmdHide, 0, 0, 0, 0, 0, 0, 0, 0);
 	command->_param = copyId;
+	command->setHideParams(objectId, copyId);
 	command->_excFlags |= 2;
 	return command;
 }
