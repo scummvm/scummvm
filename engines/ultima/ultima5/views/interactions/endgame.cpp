@@ -78,8 +78,15 @@ void Endgame::print(int offset) {
 	_log.print(EndgameLogic::message(offset));
 }
 
+Endgame::~Endgame() {
+	_G(tileset).setEndingColors(false);
+}
+
 Endgame::Endgame(MessageLog &log) : Interaction(log) {
 	Data::Savegame &sg = _G(savegame);
+
+	// The room has its own colours
+	_G(tileset).setEndingColors(true);
 	Common::File f;
 
 	if (f.open("miscmaps.dat") && f.seek(MAP_OFFSET))

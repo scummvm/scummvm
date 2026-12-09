@@ -82,6 +82,7 @@ private:
 
 public:
 	Endgame(MessageLog &log);
+	~Endgame() override;
 
 	bool takesTime() const override {
 		return false;

@@ -79,6 +79,19 @@ void Tileset::setLadderLines(bool apply) {
 	unpack();
 }
 
+void Tileset::setEndingColors(bool apply) {
+	if (_packed.empty())
+		return;
+
+	if (apply) {
+		_animation.setEndingColors(&_packed[0], _packed.size(), _cga);
+		unpack();
+	} else {
+		// They are as they came from the file
+		load(_cga ? Data::RENDER_CGA : Data::RENDER_EGA);
+	}
+}
+
 void Tileset::animate() {
 	if (_packed.empty())
 		return;

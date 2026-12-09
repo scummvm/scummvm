@@ -76,6 +76,11 @@ public:
 	void setLadderLines(bool apply);
 
 	/**
+	 * Has the tiles of the room of the ending change colour, or go back to what they were
+	 */
+	void setEndingColors(bool apply);
+
+	/**
 	 * Draws a moongate that is part way up from the ground, its top showing at the bottom of the grass
 	 * @param height		How many of its 16 rows of pixels there are
 	 */

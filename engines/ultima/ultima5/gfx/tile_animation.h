@@ -62,6 +62,11 @@ public:
 	 * Draws the ladders in a way that suits a room that has them both, or puts them back
 	 */
 	void setLadderLines(byte *tiles, uint size, bool cga, bool apply);
+
+	/**
+	 * Changes the colours of the tiles of the room of the ending
+	 */
+	void setEndingColors(byte *tiles, uint size, bool cga);
 };
 
 } // namespace Gfx
