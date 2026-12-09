@@ -34,7 +34,7 @@
 #include "common/translation.h"
 #endif
 
-#if defined(USE_IMGUI) && defined(ENABLE_EVENTRECORDER)
+#ifdef ENABLE_EVENTRECORDER
 #include "gui/EventRecorder.h"
 #endif
 
@@ -60,6 +60,15 @@
 #endif
 #endif
 
+// Playing back a recording must neither move nor hold the user's mouse
+static bool isRecorderPlayingBack() {
+#ifdef ENABLE_EVENTRECORDER
+	const GUI::EventRecorder::RecordMode mode = g_eventRec.getRecordMode();
+	return mode == GUI::EventRecorder::kRecorderPlayback || mode == GUI::EventRecorder::kRecorderUpdate;
+#else
+	return false;
+#endif
+}
 
 static void getMouseState(int *x, int *y) {
 #if SDL_VERSION_ATLEAST(3, 0, 0)
@@ -249,6 +258,8 @@ bool SdlGraphicsManager::showMouse(bool visible) {
 }
 
 bool SdlGraphicsManager::lockMouse(bool lock) {
+	if (isRecorderPlayingBack())
+		return true;
 	return _window->lockMouse(lock);
 }
 
@@ -321,6 +332,9 @@ void SdlGraphicsManager::showSystemMouseCursor(bool visible) {
 
 void SdlGraphicsManager::setSystemMousePosition(const int x, const int y) {
 	assert(_window);
+	// The drawn cursor still follows the recording (setMousePosition())
+	if (isRecorderPlayingBack())
+		return;
 	if (!_window->warpMouseInWindow(x, y)) {
 		const Common::Point mouse = convertWindowToVirtual(x, y);
 		_eventSource->fakeWarpMouse(mouse.x, mouse.y);
