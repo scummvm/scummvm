@@ -64,7 +64,7 @@ bool Encounter::run() {
 		return false;
 	engine.applyResidentTable("combat_tables");
 	if (!Game::setupEncounterState(residentState.data(), residentState.size(), encounterDisplayMode) ||
-			!Data::loadMonsterRecords(encounterMonsters) ||
+			!Resources::loadMonsterRecords(encounterMonsters) ||
 			!Game::prepareCombatEncounter(residentState.data(), residentState.size(),
 				encounterMonsters.data(), encounterMonsters.size(), encounterDisplayMode))
 		return false;

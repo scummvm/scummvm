@@ -22,7 +22,7 @@
 #include "common/endian.h"
 #include "audio/softsynth/pcspk.h"
 #include "common/array.h"
-#include "common/file.h"
+#include "mm/mm2/resources.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
@@ -105,19 +105,12 @@ bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) 
 	return true;
 }
 
-bool Sound::playTimerDriverMelody(const Common::Path &filename) {
+bool Sound::playTimerDriverMelody() {
 	if (!_ready || !_musicStream)
 		return false;
 
-	Common::File file;
-	if (!file.open(filename))
-		return false;
-
 	Common::Array<byte> data;
-	data.resize(file.size());
-	if (data.size() <= 0xa0)
-		return false;
-	if (file.read(data.data(), data.size()) != data.size())
+	if (!Resources::readIntroMelody(data) || data.size() <= 0xa0)
 		return false;
 
 	static const uint kDurationTableOffset = 0x20;

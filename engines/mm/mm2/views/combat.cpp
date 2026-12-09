@@ -26,7 +26,6 @@
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
-#include "mm/mm2/data/items.h"
 #include "mm/mm2/data/monsters.h"
 #include "mm/mm2/data/play_state.h"
 #include "mm/mm2/game/combat_rules.h"
@@ -324,7 +323,7 @@ bool Combat::showCombatVictory() {
 	residentState[0x509] = 1;
 	residentState[0x434] = 0;
 	if (residentState[0x5494] || residentState[0x5497]) {
-		if (!Data::loadResidentItemRecords(residentState.data(), residentState.size()) ||
+		if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size()) ||
 				!Game::generateVictoryItems(residentState.data(), residentState.size())) return false;
 	}
 	if (!Game::shareCombatExperience(residentState.data(), residentState.size())) return false;
@@ -1022,7 +1021,7 @@ bool Combat::chooseCommand(uint16 key) {
 		return waitMonster();
 	} else if (key == 'U') {
 		byte *state = residentState.data();
-		if (!Data::loadResidentItemRecords(state, residentState.size())) return false;
+		if (!g_engine->resources().loadItemRecords(state, residentState.size())) return false;
 		state[0x694e] = 0; state[0x428] = 0;
 		engine.clearMenu2Cells(1, 15, 38, 17);
 		engine.drawText(9, 15, "Use Which (A-F)/(1-6)?", textColor, false);

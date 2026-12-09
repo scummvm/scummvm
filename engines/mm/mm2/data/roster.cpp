@@ -23,10 +23,10 @@
 #include "common/algorithm.h"
 #include "common/util.h"
 #include "common/endian.h"
-#include "common/file.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "mm/mm2/data/roster.h"
+#include "mm/mm2/resources.h"
 
 namespace MM {
 namespace MM2 {
@@ -83,27 +83,7 @@ void Roster::load(const Common::String &saveName) {
 	for (uint i = 0; i < 16; ++i)
 		_persistentState[kSavedPartySlotsOffset + i] = 0xff;
 
-	Common::InSaveFile *save = g_system->getSavefileManager()->openForLoading(saveName);
-	if (!save)
-		save = g_system->getSavefileManager()->openForLoading("roster.dat");
-
-	if (save) {
-		const uint32 rosterRead = save->read(_data.data(), _data.size());
-		const uint32 stateRead = save->read(_persistentState.data(), _persistentState.size());
-		const bool failed = save->err() || rosterRead != _data.size() ||
-				stateRead < _persistentState.size() - 1;
-		delete save;
-		if (failed)
-			error("MM2: Could not read complete roster save");
-	} else {
-		Common::File file;
-		if (file.open("roster.dat")) {
-			const uint32 rosterRead = file.read(_data.data(), _data.size());
-			const uint32 stateRead = file.read(_persistentState.data(), _persistentState.size());
-			if (file.err() || rosterRead != _data.size() || stateRead < _persistentState.size() - 1)
-				error("MM2: Could not read complete roster data");
-		}
-	}
+	Resources::readRoster(saveName, _data, _persistentState);
 
 	_partySlots.clear();
 	const uint count = READ_LE_UINT16(&_persistentState[kSavedPartyCountOffset]);
@@ -300,32 +280,18 @@ bool Roster::createCharacter(byte classId, byte race, byte alignment, byte sex, 
 }
 
 bool Roster::importMm1Roster(const Common::Path &path) {
-	Common::File file;
-	if (!file.open(path))
+	Common::Array<byte> source, defaults;
+	if (!Resources::readTransferRoster(path, source, defaults))
 		return false;
-
-	Common::Array<byte> source;
-	source.resize(0x8ee);
-	Common::fill(source.begin(), source.end(), 0);
-	file.read(source.data(), source.size());
-
-	Common::Array<byte> occupied;
-	occupied.resize(0x12);
-	Common::fill(occupied.begin(), occupied.end(), 0);
-	if (file.size() >= 0x900) {
-		file.seek(0x8ee);
-		file.read(occupied.data(), occupied.size());
-	}
+	const bool hasSlots = source.size() == 0x900;
 
 	_data.resize(0x1860);
 	Common::fill(_data.begin(), _data.begin() + 0xc30, 0);
+	if (!defaults.empty())
+		Common::copy(defaults.begin(), defaults.end(), _data.begin());
 
-	Common::File defaults;
-	if (defaults.open("default.dat"))
-		defaults.read(_data.data(), MIN<uint32>(0x30c, defaults.size()));
-
-	for (uint srcSlot = 0; srcSlot < occupied.size(); ++srcSlot) {
-		if (!occupied[srcSlot])
+	for (uint srcSlot = 0; hasSlots && srcSlot < 0x12; ++srcSlot) {
+		if (!source[0x8ee + srcSlot])
 			continue;
 
 		const uint src = srcSlot * 0x7f;
@@ -455,24 +421,6 @@ bool Roster::importMm1Roster(const Common::Path &path) {
 	}
 
 	return true;
-}
-
-void ItemNames::load() {
-	if (!_names.empty())
-		return;
-
-	Common::File file;
-	if (!file.open("items.dat"))
-		return;
-
-	const uint count = file.size() / 20;
-	_names.resize(count);
-	for (uint i = 0; i < count; ++i) {
-		char record[21];
-		file.read(record, 20);
-		record[20] = '\0';
-		_names[i] = record;
-	}
 }
 
 static const uint kHirelingAvailabilityOffset = 1998;

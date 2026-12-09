@@ -26,7 +26,6 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "common/config-manager.h"
 #include "common/events.h"
-#include "common/file.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -198,7 +197,7 @@ bool MM2Engine::processPlayLoopAction(Game::PlayLoopAction action, uint16 argume
 		return true;
 	case Game::kLoopDrawFacing:
 		drawText(0x26, 0x11, Common::String::format("%c", argument),
-			_renderMode == Common::kRenderCGA ? 3 : 15, false);
+			renderMode() == Common::kRenderCGA ? 3 : 15, false);
 		g_engine->updateScreen();
 		return true;
 	case Game::kLoopProcessTileEvent: return _views->_tilePrompt.startTileEvent();

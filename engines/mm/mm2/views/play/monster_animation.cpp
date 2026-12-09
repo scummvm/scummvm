@@ -22,7 +22,6 @@
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "common/algorithm.h"
-#include "common/file.h"
 #include "common/rendermode.h"
 #include "graphics/managed_surface.h"
 #include "mm/mm2/data/play_state.h"
@@ -58,16 +57,12 @@ bool MM2Engine::prepareMonsterAnimation(byte image) {
 	if (_playState.resident[0x39e])
 		scriptServices.clearScreenRegion(8);
 	_playState.resident[0x398] = 0;
-	Common::File archive;
-	if (!archive.open(getImageResourceName("monsters")) || archive.size() <= 0)
-		return false;
 	Common::Array<byte> data;
-	data.resize(archive.size());
-	if (archive.read(data.data(), data.size()) != data.size())
+	if (!_resources.readImage("monsters", data))
 		return false;
 	Common::Array<byte> background;
 	background.resize(96 * 96);
-	const bool captureScreen = _renderMode == Common::kRenderCGA || !_activeDisplayPage;
+	const bool captureScreen = renderMode() == Common::kRenderCGA || !_activeDisplayPage;
 	Graphics::Surface *source = captureScreen ? g_engine->getScreen()->surfacePtr() : _playDisplayPage.surfacePtr();
 	if (!source || source->format.bytesPerPixel != 1 || source->w < 160 || source->h < 128) {
 		if (captureScreen && source)
@@ -79,7 +74,7 @@ bool MM2Engine::prepareMonsterAnimation(byte image) {
 			(const byte *)source->getBasePtr(64, y + 32) + 96, background.data() + y * 96);
 	if (captureScreen)
 		g_engine->getScreen()->markAllDirty();
-	const Gfx::ImageFormat format = _renderMode == Common::kRenderCGA ?
+	const Gfx::ImageFormat format = renderMode() == Common::kRenderCGA ?
 		Gfx::kImageFormatCGA4 : Gfx::kImageFormatEGA16;
 	if (!scriptMonster.prepare(data.data(), data.size(), image, format, background.data(), background.size()) ||
 			!Gfx::applyMonsterAnimation(scriptMonster, _playState.resident.data(), _playState.resident.size()))

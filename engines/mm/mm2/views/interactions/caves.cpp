@@ -24,9 +24,7 @@
 #include "common/str.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/items.h"
 #include "mm/mm2/data/monsters.h"
-#include "mm/mm2/data/string_bank.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/maps/navigation.h"
@@ -64,8 +62,8 @@ bool Caves::visitQuest(ScriptServices &services, byte lord) {
 	beginDialog();
 	byte *state = services.engine.playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(state + 0x426));
-	if (count < 0 || count > 8 || lord > 1 || !Data::loadResidentItemRecords(state, services.engine.playResidentState().size())) return false;
-	if (!Data::loadMonsterRecords(_monsters)) return false;
+	if (count < 0 || count > 8 || lord > 1 || !g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
+	if (!Resources::loadMonsterRecords(_monsters)) return false;
 	byte *members[8];
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
@@ -243,7 +241,7 @@ bool Caves::questChoice(uint16 key) {
 bool Caves::visitJoke(ScriptServices &services) {
 	beginDialog();
 	byte *state = services.engine.playResidentState().data();
-	if (!Data::loadStringBank(state, services.engine.playResidentState().size(), 0)) return false;
+	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), 0)) return false;
 	uint16 cursor = 0;
 	for (uint i = 0; i < 88; ++i) {
 		if (cursor >= 0x960) return false;
@@ -499,7 +497,7 @@ bool Caves::visitItem(ScriptServices &services, byte rack) {
 	if (found) {
 		state[0x430] |= 2;
 		services.clearTrainingRegion(0);
-		if (!Data::loadResidentItemRecords(state, services.engine.playResidentState().size())) return false;
+		if (!g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
 		const uint16 itemOffset = uint16(0x6960 + item * 0x14);
 		const Common::String message = Common::String("You have found a ") + reinterpret_cast<const char *>(state + itemOffset);
 		if (!services.engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 7, 20, 0, services.textColor, 0)) return false;

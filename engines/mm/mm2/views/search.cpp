@@ -28,7 +28,6 @@
 #include "common/endian.h"
 #include "common/util.h"
 #include "graphics/managed_surface.h"
-#include "mm/mm2/data/items.h"
 #include "mm/mm2/game/treasure.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
@@ -68,7 +67,7 @@ bool Search::run() {
 				residentState[0x6953] = 0;
 			}
 			residentState[0x434] = 0;
-			if (!Data::loadResidentItemRecords(residentState.data(), residentState.size()) ||
+			if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size()) ||
 					!Game::givePendingRewards(residentState.data(), residentState.size(), scriptServices)) {
 				services.missing = "pending reward distribution";
 				return false;
@@ -148,7 +147,7 @@ bool Search::run() {
 		for (uint16 i = 0; i < 4; ++i)
 			if (!chestText(READ_LE_UINT16(&residentState[0x2a36 + i * 2]), 1, byte(i + 8), 0, false)) return false;
 		playSound(5); g_engine->updateScreen();
-		if (!Data::loadResidentItemRecords(residentState.data(), residentState.size())) return false;
+		if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size())) return false;
 		_phase = kChest;
 		return waitKey();
 	}

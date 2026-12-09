@@ -124,7 +124,7 @@ void ScriptServices::drawOverlayMessage(const char *message) {
 void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
 	const byte half = lineCount >> 1;
 	const byte row = half < 5 ? 4 - half : 0;
-	const byte color = engine._renderMode == Common::kRenderCGA ? 3 : 15;
+	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
 	if (!engine.drawPlayWrappedText(message, 4, 3, 0x18, 0x0d, 0, row, 2, color, 0xff))
 		error("MM2: Could not draw message box text");
 	if (!engine._activeDisplayPage)
@@ -153,7 +153,7 @@ void ScriptServices::drawFramedMessage(const char *message) {
 	engine.drawText(12, 14, end, frameColor, 0xff, false);
 	textColor = engine._playState.resident[0x346];
 	engine.clearMenu2Cells(8, 8, 18, 9);
-	const byte color = engine._renderMode == Common::kRenderCGA ? 3 : 15;
+	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
 	if (!engine.drawPlayWrappedText(message, 8, 8, 18, 9, 0, 0, 2, color, 0))
 		error("MM2: Could not draw framed message text");
 	if (!engine._activeDisplayPage)
@@ -462,7 +462,7 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 }
 
 ScriptServices::ScriptServices(MM2Engine &owner) : engine(owner),
-	textColor(owner._renderMode == Common::kRenderCGA ? 3 : 15) {}
+	textColor(owner.renderMode() == Common::kRenderCGA ? 3 : 15) {}
 
 void ScriptServices::selectDisplayPage(byte page) { engine._activeDisplayPage = page; }
 

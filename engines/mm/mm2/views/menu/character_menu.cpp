@@ -48,7 +48,7 @@ bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 		nextFrame();
 		return true;
 	}
-	_book.loadFile(g_engine->getImageResourceName("book"));
+	g_engine->resources().loadImage("book", _book);
 	_bookFrame = 0;
 	drawStatic();
 	g_engine->updateScreen();

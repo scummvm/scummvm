@@ -24,7 +24,6 @@
 #include "mm/mm2/views/play/script_services.h"
 #include "common/config-manager.h"
 #include "common/events.h"
-#include "common/file.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -48,6 +47,7 @@ namespace MM2 {
 namespace Views {
 
 bool MapView::loadIndoorResources(byte type) {
+	Resources &resources = g_engine->resources();
 	Gfx::ImageResource &floor = _floor;
 	Gfx::ImageResource &walls = _walls;
 	Gfx::ImageResource &animation = _animation;
@@ -58,10 +58,10 @@ bool MapView::loadIndoorResources(byte type) {
 	byte &mapType = g_engine->_playState.mapType;
 	const char *floorName = nullptr, *wallName = nullptr, *animationName = nullptr, *automapName = nullptr;
 	if (type == 3 || type == 4 || type == 6) {
-		if (!automap.loadFile(g_engine->getImageResourceName("outb")) || !floor.loadFile(g_engine->getImageResourceName("outf")) ||
-				!outdoorImages[0].loadFile(g_engine->getImageResourceName("outdoor1")) ||
-				!outdoorImages[1].loadFile(g_engine->getImageResourceName("outdoor2")) ||
-				!outdoorImages[2].loadFile(g_engine->getImageResourceName("outdoor3"))) return false;
+		if (!resources.loadImage("outb", automap) || !resources.loadImage("outf", floor) ||
+				!resources.loadImage("outdoor1", outdoorImages[0]) ||
+				!resources.loadImage("outdoor2", outdoorImages[1]) ||
+				!resources.loadImage("outdoor3", outdoorImages[2])) return false;
 		floorFrame = floor.find(0); mapType = type; return floorFrame != nullptr;
 	}
 	terrain.clear(); g_engine->_playState.resident[0x16da] = 0xff; WRITE_LE_UINT32(&g_engine->_playState.resident[0x37a], 0);
@@ -71,10 +71,10 @@ bool MapView::loadIndoorResources(byte type) {
 		floorName = "cavef", wallName = "cave", animationName = "cavet", automapName = "caveb";
 	else if (type == 2 || type == 5)
 		floorName = "castlef", wallName = "castle", animationName = "castlet", automapName = "castleb";
-	if (!floorName || !automap.loadFile(g_engine->getImageResourceName(automapName)) ||
-			!floor.loadFile(g_engine->getImageResourceName(floorName)) ||
-			!animation.loadFile(g_engine->getImageResourceName(animationName)) ||
-			!walls.loadFile(g_engine->getImageResourceName(wallName)))
+	if (!floorName || !resources.loadImage(automapName, automap) ||
+			!resources.loadImage(floorName, floor) ||
+			!resources.loadImage(animationName, animation) ||
+			!resources.loadImage(wallName, walls))
 		return false;
 	floorFrame = floor.find(0);
 	mapType = type;
@@ -89,7 +89,7 @@ bool MapView::loadOutdoorTerrain() {
 	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playState.resident[0x16dc + map - 0x29];
 	const char *name = kind == 9 ? "desert" : kind == 10 ? "ocean" : kind == 11 ? "swamp" : kind == 12 ? "tundra" : nullptr;
 	g_engine->_playState.resident[0x16da] = kind;
-	if (name && !terrain.loadFile(g_engine->getImageResourceName(name))) return false;
+	if (name && !g_engine->resources().loadImage(name, terrain)) return false;
 	WRITE_LE_UINT32(&g_engine->_playState.resident[0x37a], name ? 1 : 0);
 	return true;
 }

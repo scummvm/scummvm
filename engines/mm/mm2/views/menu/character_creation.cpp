@@ -119,7 +119,7 @@ void CharacterCreation::restoreStats() {
 
 bool CharacterCreation::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
-	_throw.loadFile(g_engine->getImageResourceName("throw"));
+	g_engine->resources().loadImage("throw", _throw);
 	const byte color = textColor();
 	g_engine->clearMenu2Cells(1, 0x0b, 0x26, 0x16);
 	g_engine->drawText(10, 0, "(Create New Characters)", color, false);

@@ -297,14 +297,12 @@ ifdef ENABLE_MM2
 MODULE_OBJS += \
 	mm2/console.o \
 	mm2/data/characters.o \
-	mm2/data/items.o \
 	mm2/data/monsters.o \
 	mm2/data/party.o \
 	mm2/data/persistent_state.o \
 	mm2/data/play_state.o \
 	mm2/data/resident.o \
 	mm2/data/roster.o \
-	mm2/data/spell_data.o \
 	mm2/data/string_bank.o \
 	mm2/game/advancement.o \
 	mm2/game/combat_rules.o \
@@ -325,7 +323,6 @@ MODULE_OBJS += \
 	mm2/gfx/images.o \
 	mm2/gfx/map_sprites.o \
 	mm2/gfx/palette.o \
-	mm2/gfx/resources.o \
 	mm2/gfx/text.o \
 	mm2/gfx/text_window.o \
 	mm2/gfx/windows.o \
@@ -336,6 +333,7 @@ MODULE_OBJS += \
 	mm2/maps/navigation.o \
 	mm2/metaengine.o \
 	mm2/mm2.o \
+	mm2/resources.o \
 	mm2/savegame.o \
 	mm2/screen.o \
 	mm2/sound.o \
@@ -343,7 +341,6 @@ MODULE_OBJS += \
 	mm2/timing.o \
 	mm2/utils/lzw.o \
 	mm2/utils/random.o \
-	mm2/utils/resource_file.o \
 	mm2/views/combat.o \
 	mm2/views/dialogs.o \
 	mm2/views/encounter.o \

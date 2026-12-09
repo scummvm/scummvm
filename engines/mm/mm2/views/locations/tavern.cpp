@@ -24,7 +24,6 @@
 #include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/string_bank.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/play/redraw.h"
@@ -47,7 +46,7 @@ bool Tavern::initialize() {
 	ScriptServices &service = scripts();
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	byte *state = resident.data();
-	if (state[0x392] >= 5 || !Data::loadStringBank(state, resident.size(), 1))
+	if (state[0x392] >= 5 || !Resources::loadStringBank(state, resident.size(), 1))
 		return false;
 	Common::copy(tables, tables + sizeof(tables), state + 0x4208);
 	for (uint i = 0; i < ARRAYSIZE(specialties); ++i)

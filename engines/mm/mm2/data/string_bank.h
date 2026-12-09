@@ -30,8 +30,6 @@ namespace Data {
 bool decodeStringBank(byte *resident, uint residentSize, byte bank,
 		const byte *data, uint dataSize);
 
-bool loadStringBank(byte *resident, uint residentSize, byte bank);
-
 } // namespace Data
 } // namespace MM2
 } // namespace MM

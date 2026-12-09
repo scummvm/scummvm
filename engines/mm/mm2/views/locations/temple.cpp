@@ -24,7 +24,6 @@
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
-#include "mm/mm2/data/string_bank.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/locations/temple.h"
@@ -44,7 +43,7 @@ bool Temple::visit(ScriptServices &services, bool guild) {
 		133,133,133,153,68,66,129,69,7,14,20,26,31,36,40,44,0,0,1,2,4,8,16,32,64,128
 	};
 	byte *state = services.engine.playResidentState().data();
-	if (state[0x392] >= 5 || !Data::loadStringBank(state, services.engine.playResidentState().size(), 4)) return false;
+	if (state[0x392] >= 5 || !Resources::loadStringBank(state, services.engine.playResidentState().size(), 4)) return false;
 	Common::copy(templeData, templeData + sizeof(templeData), state + 0x46a8);
 	static const uint16 targets[] = {0x5956,0x58fa,0x58ca,0x58d2,0x5918,0x591e};
 	static const byte counts[] = {15,15,4,7,3,28};

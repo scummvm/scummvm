@@ -20,7 +20,6 @@
 
 #include "common/array.h"
 #include "common/endian.h"
-#include "common/file.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
 #include "mm/mm2/gfx/images.h"
@@ -234,22 +233,6 @@ Common::Array<Common::Array<byte> > ImageResource::decompressChunks(const byte *
 
 	chunks.push_back(decompressLzw(src + 4, size - 4));
 	return chunks;
-}
-
-bool ImageResource::loadFile(const Common::Path &filename) {
-	Common::File f;
-	if (!f.open(filename))
-		return false;
-
-	Common::Array<byte> data;
-	data.resize(f.size());
-	f.read(&data[0], data.size());
-
-	ImageFormat format = kImageFormatEGA16;
-	if (filename.toString().hasSuffixIgnoreCase(".4"))
-		format = kImageFormatCGA4;
-
-	return loadData(&data[0], data.size(), format);
 }
 
 bool ImageResource::loadData(const byte *src, uint32 size, ImageFormat format) {

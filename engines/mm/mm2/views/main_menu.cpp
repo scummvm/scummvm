@@ -101,7 +101,7 @@ bool MainMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 		_returning = false;
 		_globeFrame = (_globeFrame + 1) % 12;
 	} else {
-		_hasGlobe = _globe.loadFile(g_engine->getImageResourceName("globe"));
+		_hasGlobe = g_engine->resources().loadImage("globe", _globe);
 		_globeFrame = 0;
 	}
 	_deadline = g_system->getMillis() + timerTicksToMillis(kGlobeFrameTicks);
@@ -201,7 +201,7 @@ bool AboutBookTwo::msgAction(const Graphics::Views::ActionMessage &msg) {
 }
 
 bool CopyDisk::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	_disk.loadFile(g_engine->getImageResourceName("disk"));
+	g_engine->resources().loadImage("disk", _disk);
 	_x = 8;
 	_queuedActions.clear();
 	_deadline = g_system->getMillis();

@@ -23,7 +23,6 @@
 #include "common/endian.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/items.h"
 #include "mm/mm2/game/spell_casting.h"
 #include "mm/mm2/game/party_spells.h"
 #include "mm/mm2/gfx/text.h"
@@ -212,7 +211,7 @@ bool PartySheet::chooseAction(uint16 key) {
 	case 'E':
 	case 'R':
 	case 'U':
-		if (!Data::loadResidentItemRecords(state, residentState.size())) return false;
+		if (!g_engine->resources().loadItemRecords(state, residentState.size())) return false;
 		engine.clearMenu2Cells(1, 20, 38, 22);
 		if (key == 'U') engine.drawText(9, 20, "Use Which (A-F)/(1-6)?", state[0x346], false);
 		else engine.drawText(11, 20, key == 'E' ? "Equip Which (A-F)?" : "Remove Which (1-6)?", state[0x346], false);

@@ -22,7 +22,6 @@
 #ifndef MM_MM2_SOUND_H
 #define MM_MM2_SOUND_H
 
-#include "common/path.h"
 #include "common/scummsys.h"
 #include "audio/mixer.h"
 
@@ -53,7 +52,7 @@ public:
 	void queueTone(float frequency, uint32 lengthUs);
 	void queueSilence(uint32 lengthUs);
 	bool playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled);
-	bool playTimerDriverMelody(const Common::Path &filename);
+	bool playTimerDriverMelody();
 };
 
 } // namespace MM2

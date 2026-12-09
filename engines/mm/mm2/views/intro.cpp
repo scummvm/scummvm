@@ -46,8 +46,8 @@ static const uint16 kTitleY[] = {
 };
 
 bool Intro::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	_logo.loadFile(g_engine->getImageResourceName("nwcp"));
-	_hasMaster = _master.loadFile(g_engine->getImageResourceName("master"));
+	g_engine->resources().loadImage("nwcp", _logo);
+	_hasMaster = g_engine->resources().loadImage("master", _master);
 	_phase = kLogo;
 	_skip = false;
 	_step = 0;
@@ -119,7 +119,7 @@ bool Intro::tick() {
 		_phase = kTitle;
 		drawTitleStep(0, true);
 		if (g_engine->_sound)
-			g_engine->_sound->playTimerDriverMelody("timer.drv");
+			g_engine->_sound->playTimerDriverMelody();
 		g_engine->updateScreen();
 		drawTitleStep(1, true);
 		_step = 2;
@@ -143,7 +143,7 @@ void Intro::finish() {
 	if (_phase == kTitle && g_engine->_sound)
 		g_engine->_sound->stop();
 	_phase = kDone;
-	g_engine->spellData().load();
+	g_engine->resources().loadSpells();
 	replaceView("MainMenu");
 }
 

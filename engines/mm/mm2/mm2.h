@@ -40,8 +40,7 @@
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/data/roster.h"
 #include "mm/mm2/data/play_state.h"
-#include "mm/mm2/data/spell_data.h"
-#include "mm/mm2/gfx/resources.h"
+#include "mm/mm2/resources.h"
 #include "mm/mm2/gfx/display_driver.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/metaengine.h"
@@ -96,11 +95,8 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 private:
 	Views::Dialogs *_views = nullptr;
 
-	Common::RenderMode _renderMode = Common::kRenderEGA;
-	Gfx::Resources _resources;
-	SpellData _spellData;
+	Resources _resources;
 	Roster _roster;
-	ItemNames _itemNames;
 	Maps::MapData _mapData;
 	PlayState _playState;
 	uint16 _residentSeed = 0x1739;
@@ -192,8 +188,8 @@ public:
 
 	bool pollEngineEvent(Common::Event &event, bool pump = true);
 	void noteInputConsumed(const Common::Event &event);
-	Common::RenderMode renderMode() const { return _renderMode; }
-	Common::Path getImageResourceName(const char *name) const;
+	Common::RenderMode renderMode() const { return _resources.renderMode(); }
+	Resources &resources() { return _resources; }
 	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
 		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
 	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
@@ -239,9 +235,6 @@ public:
 	void sleepMillis(uint32 millis);
 
 	void pumpViewEvents();
-
-	SpellData &spellData() { return _spellData; }
-
 
 	void applyResidentTable(const char *name);
 	void drawCharacterFrame(byte color);

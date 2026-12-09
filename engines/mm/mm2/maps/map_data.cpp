@@ -22,24 +22,15 @@
 #include "common/array.h"
 #include "common/endian.h"
 #include "mm/mm2/maps/map_data.h"
+#include "mm/mm2/resources.h"
 #include "mm/mm2/utils/lzw.h"
-#include "mm/mm2/utils/resource_file.h"
 
 namespace MM {
 namespace MM2 {
 namespace Maps {
 
 bool MapData::load() {
-	Common::Array<byte> compressedAttributes;
-	_attributes.clear();
-	_mapFile.clear();
-	if (!readResource("attrib.dat", "ATTRIB.DAT", compressedAttributes) ||
-			compressedAttributes.size() < 4 || !readResource("map.dat", "MAP.DAT", _mapFile))
-		return false;
-	const uint32 expectedSize = READ_LE_UINT32(compressedAttributes.data());
-	_attributes = decompressLzw(compressedAttributes.data() + 4,
-		compressedAttributes.size() - 4);
-	return _attributes.size() == expectedSize;
+	return Resources::readMapFiles(_attributes, _mapFile);
 }
 
 bool MapData::loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const {
@@ -63,8 +54,7 @@ bool MapData::loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) c
 bool MapData::loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const {
 	Common::Array<byte> file;
 	events.clear();
-	if (!readResource(outdoor ? "eventso.dat" : "eventsi.dat",
-			outdoor ? "EVENTSO.DAT" : "EVENTSI.DAT", file) || file.size() < 0x11c || mapIndex >= 71)
+	if (!Resources::readMapEvents(outdoor, file) || file.size() < 0x11c || mapIndex >= 71)
 		return false;
 	const uint32 offset = READ_LE_UINT32(&file[mapIndex * 4]);
 	if (offset > file.size() || file.size() - offset < 4)

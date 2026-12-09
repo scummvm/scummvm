@@ -22,9 +22,6 @@
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/events.h"
-#include "common/file.h"
-#include "common/stream.h"
-#include "common/fs.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -47,7 +44,6 @@
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
-#include "common/savefile.h"
 
 namespace MM {
 namespace MM2 {
@@ -65,17 +61,7 @@ MM2Engine::~MM2Engine() {
 }
 
 void MM2Engine::initRenderMode() {
-	_renderMode = Common::kRenderEGA;
-
-	const Common::RenderMode configRenderMode =
-		Common::parseRenderMode(ConfMan.get("render_mode"));
-
-	if (configRenderMode == Common::kRenderCGA || configRenderMode == Common::kRenderEGA)
-		_renderMode = configRenderMode;
-}
-
-Common::Path MM2Engine::getImageResourceName(const char *name) const {
-	return _resources.imageName(name, _renderMode);
+	_resources.setRenderMode(Common::parseRenderMode(ConfMan.get("render_mode")));
 }
 
 void MM2Engine::waitTimerTicks(uint16 ticks) {
@@ -137,18 +123,8 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 			_playState.resident.size() > 0x3ce ? _playState.resident[0x3ce] : 0);
 		if (!_seedResyncLoaded) {
 			_seedResyncLoaded = true;
-			if (ConfMan.hasKey("mm2_seed_file")) {
-				Common::FSNode node(ConfMan.getPath("mm2_seed_file"));
-				Common::SeekableReadStream *stream = node.createReadStream();
-				if (stream) {
-					while (!stream->eos()) {
-						const Common::String line = stream->readLine();
-						if (!line.empty())
-							_seedResync.push_back(uint16(strtol(line.c_str(), nullptr, 16)));
-					}
-					delete stream;
-				}
-			}
+			if (ConfMan.hasKey("mm2_seed_file"))
+				Resources::readReplaySeeds(ConfMan.getPath("mm2_seed_file"), _seedResync);
 		}
 		const uint index = _consumedInputs++;
 		if (index < _seedResync.size()) {
@@ -212,7 +188,7 @@ void MM2Engine::applyResidentTable(const char *name) {
 }
 
 bool MM2Engine::initializeWindows() {
-	_displayDriver.reset(new Gfx::DisplayDriver(_renderMode == Common::kRenderCGA));
+	_displayDriver.reset(new Gfx::DisplayDriver(renderMode() == Common::kRenderCGA));
 	_windows.reset(new Gfx::Windows(*_displayDriver));
 	Gfx::Windows &w = windows();
 	w.setCachedFile(0, _resources.font());
@@ -233,7 +209,7 @@ Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
 	_timerOrigin = g_system->getMillis();
-	Gfx::setPalette(_renderMode);
+	Gfx::setPalette(renderMode());
 	mixResidentSeedWithClock();
 	if (!_resources.loadFont() || !initializeWindows())
 		return Common::kNoError;
@@ -243,7 +219,7 @@ Common::Error MM2Engine::run() {
 
 	_sound = new Sound();
 	_sound->init();
-	Gfx::setPalette(_renderMode);
+	Gfx::setPalette(renderMode());
 
 	_views = new Views::Dialogs();
 	bool loadAtStartup = false;
@@ -256,7 +232,7 @@ Common::Error MM2Engine::run() {
 		}
 	}
 	if (loadAtStartup)
-		_spellData.load();
+		_resources.loadSpells();
 	_views->openStartingView(loadAtStartup);
 	runGame();
 	if (_playSessionActive) {

@@ -24,7 +24,6 @@
 #include "mm/mm2/gfx/text.h"
 #include "common/config-manager.h"
 #include "common/events.h"
-#include "common/file.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -193,7 +192,7 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 			if (width) {
 				Graphics::ManagedSurface surface;
 				Graphics::ManagedSurface mask;
-				const bool transparent = background == 0xff && _renderMode != Common::kRenderCGA;
+				const bool transparent = background == 0xff && renderMode() != Common::kRenderCGA;
 				surface.create(width, Gfx::kTextCellHeight, Graphics::PixelFormat::createFormatCLUT8());
 				surface.clear(background == 0xff ? 0 : background);
 				if (transparent) {
@@ -259,7 +258,7 @@ void MM2Engine::drawCenteredTextOpaque(uint row, const Common::String &text, byt
 }
 
 bool MM2Engine::scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background) {
-	const byte color = background & (_renderMode == Common::kRenderCGA ? 3 : 15);
+	const byte color = background & (renderMode() == Common::kRenderCGA ? 3 : 15);
 	if (_activeDisplayPage != 0)
 		return Gfx::scrollTextWindow((byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
 			_playDisplayPage.w, _playDisplayPage.h, left, top, right, bottom, color);
@@ -337,7 +336,7 @@ void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte col
 void MM2Engine::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked,
 		bool updateScreen) {
 	windows().clampPointToWindow(x, y);
-	x &= _renderMode == Common::kRenderCGA ? ~3 : ~7;
+	x &= renderMode() == Common::kRenderCGA ? ~3 : ~7;
 	drawSurface(frame._surface, x, y, masked ? &frame._mask : nullptr, updateScreen);
 }
 

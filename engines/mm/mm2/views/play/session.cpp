@@ -25,7 +25,6 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "common/config-manager.h"
 #include "common/events.h"
-#include "common/file.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -73,9 +72,10 @@ void MM2Engine::startPlaySession() {
 	WRITE_LE_UINT16(&_playState.resident[0x4a14], _residentSeed);
 	WRITE_LE_UINT16(&_playState.resident[0x432], 1);
 	_playSessionActive = true;
-	if (!_spellData.isLoaded())
+	const Common::Array<byte> &spells = _resources.spellMetadata();
+	if (spells.empty())
 		error("MM2: Spell metadata was not initialized");
-	Common::copy(_spellData.metadata().begin(), _spellData.metadata().end(), _playState.resident.begin() + 0x7d60);
+	Common::copy(spells.begin(), spells.end(), _playState.resident.begin() + 0x7d60);
 	applyResidentTable("prompt_cursor");
 	applyResidentTable("animation");
 	WRITE_LE_UINT16(&_playState.resident[0x4964], 1);
@@ -101,7 +101,7 @@ void MM2Engine::startPlaySession() {
 	_playState.resident[0x394] = _playState.y;
 	_playState.resident[0x3cf] = _playState.facing;
 	applyResidentTable("colors_ega");
-	if (_renderMode == Common::kRenderCGA) {
+	if (renderMode() == Common::kRenderCGA) {
 		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
 		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playState.resident.begin() + 0x33e);
 	}
@@ -120,7 +120,7 @@ void MM2Engine::startPlaySession() {
 	for (byte value : _playEventBlocks.current())
 		eventDigest = (eventDigest ^ value) * 16777619U;
 	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", _playState.mapId, _playEventBlocks.current().size(), eventDigest);
-	if (!mapView()._sky.loadFile(getImageResourceName("sky")) || !mapView().loadIndoorResources(_playState.mapType))
+	if (!_resources.loadImage("sky", mapView()._sky) || !mapView().loadIndoorResources(_playState.mapType))
 		error("MM2: Could not load play view resources");
 	_playState.mapAttributes = _mapData.attributesForMap(_playState.mapId);
 	_playState.resident[0x39c] = _playState.mapType;
@@ -194,7 +194,7 @@ bool MM2Engine::restorePendingSave() {
 	Common::copy(_pendingSaveState.begin(), _pendingSaveState.end(), _playState.resident.begin());
 	_playState.animationFrame = _pendingSaveFrame;
 	applyResidentTable("colors_ega");
-	if (_renderMode == Common::kRenderCGA) {
+	if (renderMode() == Common::kRenderCGA) {
 		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
 		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playState.resident.begin() + 0x33e);
 	}
@@ -219,7 +219,7 @@ bool MM2Engine::restorePendingSave() {
 	else
 		panels().drawPlayIndoorSidePanel();
 	const bool savedPagesMatch = _pendingSavePages.size() == 320 * 200 * 2 &&
-		_pendingSaveRenderMode == (_renderMode == Common::kRenderCGA ? 1 : 0);
+		_pendingSaveRenderMode == (renderMode() == Common::kRenderCGA ? 1 : 0);
 	if (!savedPagesMatch && !_playState.resident[0x39e] && _playState.resident[0x59c8] >= 0x80) {
 		const byte *events;
 		uint size;

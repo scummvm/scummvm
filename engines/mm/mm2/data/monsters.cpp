@@ -23,22 +23,10 @@
 #include "common/array.h"
 #include "common/endian.h"
 #include "mm/mm2/data/monsters.h"
-#include "mm/mm2/utils/lzw.h"
-#include "mm/mm2/utils/resource_file.h"
 
 namespace MM {
 namespace MM2 {
 namespace Data {
-
-bool loadMonsterRecords(Common::Array<byte> &records) {
-	Common::Array<byte> compressed;
-	records.clear();
-	if (!readResource("monsters.dat", "MONSTERS.DAT", compressed) || compressed.size() < 4)
-		return false;
-	const uint32 expectedSize = READ_LE_UINT32(compressed.data());
-	records = decompressLzw(compressed.data() + 4, compressed.size() - 4);
-	return records.size() == expectedSize && records.size() >= 256 * 26;
-}
 
 bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident, uint residentSize) {
 	if (!packed || packedSize < 26 || !resident || residentSize < 0x9e46)

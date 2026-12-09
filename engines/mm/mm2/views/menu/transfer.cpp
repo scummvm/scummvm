@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/file.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/transfer.h"
@@ -53,7 +52,7 @@ static byte bottomColor() {
 bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
 	if (_xfer.empty())
-		_xfer.loadFile(g_engine->getImageResourceName("xfer"));
+		g_engine->resources().loadImage("xfer", _xfer);
 	const byte color = textColor();
 	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 
@@ -141,9 +140,7 @@ void Transfer::finishPath(const Common::String &typed) {
 		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
 			baseName = typed.substr(i + 1);
 	const Common::Path path(baseName);
-	Common::File test;
-	const bool found = !baseName.empty() && test.open(path);
-	test.close();
+	const bool found = !baseName.empty() && g_engine->roster().importMm1Roster(path);
 	g_engine->clearMenu2Cells(1, 20, 38, 22);
 	if (!found) {
 		g_engine->drawText(6, 20, "File not found... press ENTER", color, true);
@@ -151,7 +148,6 @@ void Transfer::finishPath(const Common::String &typed) {
 		_state = kNotFound;
 		return;
 	}
-	g_engine->roster().importMm1Roster(path);
 	g_engine->drawText(9, 20, "Save new roster (y/n)? ", color, true);
 	g_engine->updateScreen();
 	_state = kSaveRoster;

@@ -21,14 +21,11 @@
 #ifndef MM_MM2_DATA_MONSTERS_H
 #define MM_MM2_DATA_MONSTERS_H
 
-#include "common/array.h"
 #include "common/scummsys.h"
 
 namespace MM {
 namespace MM2 {
 namespace Data {
-
-bool loadMonsterRecords(Common::Array<byte> &records);
 
 bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident, uint residentSize);
 

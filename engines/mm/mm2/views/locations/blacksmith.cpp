@@ -25,8 +25,6 @@
 #include "common/str.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/items.h"
-#include "mm/mm2/data/string_bank.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/locations/blacksmith.h"
 #include "mm/mm2/views/play/modal.h"
@@ -49,8 +47,8 @@ bool Blacksmith::visit(ScriptServices &services) {
 		5,6,7,8,9,12,0,1,0,1,2,0,1,0,1,2,0,1,0,1,3,0,1,0,1,4,0,1,0,2,0,3,0,4,0,0,128,64,32,16,8,4,2,1
 	};
 	byte *state = services.engine.playResidentState().data();
-	if (state[0x392] >= 5 || !Data::loadStringBank(state, services.engine.playResidentState().size(), 2) ||
-			!Data::loadResidentItemRecords(state, services.engine.playResidentState().size())) return false;
+	if (state[0x392] >= 5 || !Resources::loadStringBank(state, services.engine.playResidentState().size(), 2) ||
+			!g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
 	Common::copy(data, data + sizeof(data), state + 0x43c8);
 	static const uint16 destinations[] = {0x5814,0x57da,0x582c};
 	static const byte counts[] = {10,20,6};

@@ -22,8 +22,6 @@
 #include "common/endian.h"
 #include "common/util.h"
 #include "mm/mm2/data/string_bank.h"
-#include "mm/mm2/utils/lzw.h"
-#include "mm/mm2/utils/resource_file.h"
 
 namespace MM {
 namespace MM2 {
@@ -49,14 +47,6 @@ bool decodeStringBank(byte *resident, uint residentSize, byte bank,
 	}
 	WRITE_LE_UINT16(resident + 0x52f2, 0);
 	return true;
-}
-
-bool loadStringBank(byte *resident, uint residentSize, byte bank) {
-	Common::Array<byte> compressed;
-	if (!readResource("str.dat", "STR.DAT", compressed) || compressed.size() < 4) return false;
-	const uint32 expectedSize = READ_LE_UINT32(compressed.data());
-	const Common::Array<byte> data = decompressLzw(compressed.data() + 4, compressed.size() - 4);
-	return data.size() == expectedSize && decodeStringBank(resident, residentSize, bank, data.data(), data.size());
 }
 
 } // namespace Data

@@ -22,7 +22,6 @@
 #define MM_MM2_GFX_IMAGES_H
 
 #include "common/array.h"
-#include "common/path.h"
 #include "common/scummsys.h"
 #include "graphics/managed_surface.h"
 
@@ -58,7 +57,6 @@ public:
 			const byte *background, uint backgroundSize, Common::Array<byte> &pixels);
 	static bool prepareMonsterMetadata(const byte *src, uint32 size, uint16 pictureId,
 			ImageFormat format, byte *metadata, uint metadataSize, uint16 &frameCount, uint16 &metadataLength);
-	bool loadFile(const Common::Path &filename);
 	bool loadData(const byte *src, uint32 size, ImageFormat format);
 	void clear() { _frames.clear(); }
 

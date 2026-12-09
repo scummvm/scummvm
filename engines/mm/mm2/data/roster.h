@@ -58,16 +58,6 @@ public:
 	bool importMm1Roster(const Common::Path &path);
 };
 
-class ItemNames {
-private:
-	Common::Array<Common::String> _names;
-public:
-	void load();
-	bool empty() const { return _names.empty(); }
-	uint size() const { return _names.size(); }
-	const Common::String &operator[](uint index) const { return _names[index]; }
-};
-
 } // namespace MM2
 } // namespace MM
 

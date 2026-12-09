@@ -18,27 +18,26 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef MM_MM2_GFX_RESOURCES_H
-#define MM_MM2_GFX_RESOURCES_H
+#ifndef MM_MM2_SAVEGAME_H
+#define MM_MM2_SAVEGAME_H
 
 #include "common/array.h"
-#include "common/path.h"
-#include "common/rendermode.h"
+#include "common/endian.h"
 
 namespace MM {
 namespace MM2 {
-namespace Gfx {
 
-class Resources {
-	Common::Array<byte> _font;
-
-public:
-	bool loadFont();
-	const byte *font() const { return _font.data(); }
-	Common::Path imageName(const char *name, Common::RenderMode mode) const;
+struct SavePayload {
+	enum : uint32 {
+		kMagic = MKTAG('M', 'M', '2', 'S'), kVersion = 2,
+		kResidentSize = 0x10000, kWidth = 320, kHeight = 200, kPageSize = kWidth * kHeight
+	};
+	Common::Array<byte> resident;
+	Common::Array<byte> pages;
+	byte frame = 0;
+	byte renderMode = 0;
 };
 
-} // namespace Gfx
 } // namespace MM2
 } // namespace MM
 

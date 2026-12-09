@@ -24,7 +24,6 @@
 #include "mm/mm2/data/characters.h"
 #include "common/config-manager.h"
 #include "common/events.h"
-#include "common/file.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -115,7 +114,7 @@ static const char *menu2ConditionName(byte value) {
 }
 
 void MM2Engine::drawMenu2RosterList(uint bank, uint filter) {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
+	const byte color = renderMode() == Common::kRenderCGA ? 3 : 15;
 	Common::String underline;
 	for (uint i = 0; i < 10; ++i)
 		underline += '\x05';
@@ -156,10 +155,9 @@ void MM2Engine::drawMenu2RosterList(uint bank, uint filter) {
 
 void MM2Engine::drawCharacterItemList(uint slot, uint firstItemOffset,
 		uint firstChargeOffset, uint col) {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
+	const byte color = renderMode() == Common::kRenderCGA ? 3 : 15;
 	const uint base = Roster::recordOffset(slot);
 
-	_itemNames.load();
 	for (uint i = 0; i < 6; ++i) {
 		const byte itemId = base + firstItemOffset + i < _roster._data.size() ?
 			_roster._data[base + firstItemOffset + i] : 0;
@@ -168,8 +166,7 @@ void MM2Engine::drawCharacterItemList(uint slot, uint firstItemOffset,
 		Common::String itemText;
 
 		if (itemId != 0) {
-			itemText = itemId < _itemNames.size() ? _itemNames[itemId] :
-				Common::String::format("Item %u", itemId);
+			itemText = _resources.itemName(itemId);
 			if (charge)
 				itemText += Common::String::format("+%u", charge);
 		}
@@ -180,8 +177,8 @@ void MM2Engine::drawCharacterItemList(uint slot, uint firstItemOffset,
 }
 
 void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 15;
-	const byte red = _renderMode == Common::kRenderCGA ? 2 : 4;
+	const byte color = renderMode() == Common::kRenderCGA ? 3 : 15;
+	const byte red = renderMode() == Common::kRenderCGA ? 2 : 4;
 	const uint base = Roster::recordOffset(slot);
 	if (base + 0x81 >= _roster._data.size())
 		return;
@@ -259,8 +256,8 @@ void MM2Engine::drawMenu2CharacterDetail(uint key, uint slot) {
 }
 
 void MM2Engine::drawMenu2SpellGrid(const byte *record) {
-	const byte color = _renderMode == Common::kRenderCGA ? 3 : 14;
-	const byte background = _renderMode == Common::kRenderCGA ? 0 : 1;
+	const byte color = renderMode() == Common::kRenderCGA ? 3 : 14;
+	const byte background = renderMode() == Common::kRenderCGA ? 0 : 1;
 
 	byte spellFlags[48];
 	byte *dst = spellFlags;
@@ -307,7 +304,7 @@ void MM2Engine::openSpellBook(const byte *record) {
 	Gfx::Windows &w = windows();
 	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
 	w.textWindow(_spellWindow).restoreMode = 1;
-	w.textWindow(_spellWindow).background = _renderMode == Common::kRenderCGA ? 0 : 1;
+	w.textWindow(_spellWindow).background = renderMode() == Common::kRenderCGA ? 0 : 1;
 	w.activateTextWindow(_spellWindow);
 	w.setTextWindowCachedFile(0);
 	drawMenu2SpellGrid(record);

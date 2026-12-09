@@ -25,7 +25,6 @@
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
-#include "mm/mm2/data/string_bank.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
@@ -121,7 +120,7 @@ bool ControlRoom::handleInput(uint16 key) {
 bool ControlRoom::visit(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
 	services.selectDisplayPage(0);
-	if (!Data::loadStringBank(state, services.engine.playResidentState().size(), 3)) return false;
+	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), 3)) return false;
 	static const uint16 tables[] = {0x58b8, 0x58c0, 0x5892, 0x5846, 0x5868, 0x587e};
 	static const byte counts[] = {4, 4, 14, 4, 11, 10};
 	uint16 cursor = 0;
@@ -133,7 +132,7 @@ bool ControlRoom::visit(ScriptServices &services) {
 		}
 	}
 	WRITE_LE_UINT16(state + 0x52f2, cursor);
-	if (!_image.loadFile(services.engine.getImageResourceName("endgame"))) return false;
+	if (!services.engine.resources().loadImage("endgame", _image)) return false;
 	const Gfx::ImageFrame *frame = _image.find(0);
 	if (!frame) return false;
 	services.engine.drawImageFrame(*frame, 0x40, 0x20);
