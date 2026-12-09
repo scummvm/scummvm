@@ -399,7 +399,7 @@ void EventRecorder::postPlaybackQuit() {
 }
 
 void EventRecorder::switchFastMode() {
-	if (_recordMode == kRecorderPlaybackPause) {
+	if (_recordMode == kRecorderPlaybackPause || _recordMode == kRecorderPlayback || _recordMode == kRecorderUpdate) {
 		_fastPlayback = !_fastPlayback;
 	}
 }
