@@ -637,6 +637,88 @@ void DarkEngine::endGame() {
 	_endGameKeyPressed = false;
 }
 
+// Dark Side ZX $9F66: past the edge of an area, the player appears in the next one a cell and a
+// half from the opposite edge. Crossing to and from the light side pole turns them around.
+void DarkEngine::crossEdgeOnCells(int previousArea) {
+	int16 position[3];
+	positionToCells(position);
+	uint8 cell[3];
+	for (int axis = 0; axis < 3; axis++)
+		cell[axis] = _cellMovement->cellOf(position[axis]);
+
+	int axis = (cell[0] == 0 || cell[0] == 126) ? 0 : ((cell[2] == 0 || cell[2] == 126) ? 2 : -1);
+	if (axis < 0)
+		return;
+	cell[axis] = cell[axis] == 126 ? 1 : 125;
+	position[axis] = cell[axis] * 64 + 32;
+
+	int areaID = _currentArea->getAreaID();
+	int turn = 0;
+	if (previousArea == 18 && areaID != 15) {
+		if (areaID == 14) {
+			cell[0] = cell[2];
+			turn = 18;
+		} else if (areaID == 16) {
+			cell[0] = 126 - cell[2];
+			turn = -18;
+		} else {
+			cell[0] = 126 - cell[0];
+			turn = 36;
+		}
+		cell[2] = 1;
+	} else if (areaID == 18 && previousArea != 15) {
+		if (previousArea == 14) {
+			cell[2] = cell[0];
+			cell[0] = 1;
+			turn = -18;
+		} else if (previousArea == 16) {
+			cell[2] = 126 - cell[0];
+			cell[0] = 125;
+			turn = 18;
+		} else {
+			cell[0] = 126 - cell[0];
+			cell[2] = 1;
+			turn = 36;
+		}
+	}
+	if (turn) {
+		position[0] = cell[0] * 64 + 32;
+		position[2] = cell[2] * 64 + 32;
+		// Headings are 5 degrees each
+		_yaw -= 5 * turn;
+		if (_yaw < 0)
+			_yaw += 360;
+		else if (_yaw >= 360)
+			_yaw -= 360;
+	}
+	positionFromCells(position);
+}
+
+// Dark Side ZX $C67B: without the jet pack, the player drops to the floor and stands up
+void DarkEngine::landOnCells() {
+	prepareCellMovement();
+	int16 position[3];
+	positionToCells(position);
+	int16 height = position[1];
+	int16 target[3] = {position[0], 0, position[2]};
+	_cellMovement->move(position, target);
+	_flyMode = false;
+	positionFromCells(position);
+
+	uint8 fall = (uint16)((height - position[1]) * 4) >> 8;
+	if ((int8)(_cellMovement->_maxFall - fall) < 0) {
+		startFatalFall();
+		return;
+	}
+	int scale = _currentArea->getScale();
+	position[1] = (position[1] & ~63) + 32 + (scale - 1) * 64;
+	_playerHeightNumber = 0;
+	changePlayerHeight(_playerHeightNumber);
+	positionFromCells(position);
+	riseOnCells(false);
+	_lastPosition = _position;
+}
+
 void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 	debugC(1, kFreescapeDebugMove, "Jumping to area: %d, entrance: %d", areaID, entranceID);
 
@@ -664,7 +746,15 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 	int scale = _currentArea->getScale();
 	assert(scale > 0);
 
-	if (sameArea || entranceID == 0) {
+	if (_cellMovement && entranceID >= 0 && areaID != 127) {
+		// The original places the player at the entrance, even in the same area, or at the
+		// other side of an edge when there is none
+		if (_currentArea->entranceWithID(entranceID))
+			traverseEntrance(entranceID);
+		else
+			crossEdgeOnCells(previousArea);
+		_sensors = _currentArea->getSensors();
+	} else if (sameArea || entranceID == 0) {
 		int newPos = -1;
 		/*
 		This code needed some modificatins to deal with the area transition
@@ -789,7 +879,11 @@ void DarkEngine::pressedKey(const int keycode) {
 			insertTemporaryMessage(_messagesList[11], _countdown - 2);
 		} else {
 			_mixer->stopHandle(_soundFxHandleJetpack);
-			resolveCollisions(_position);
+			if (_cellMovement) {
+				_flyMode = true;
+				landOnCells();
+			} else
+				resolveCollisions(_position);
 			if (!_hasFallen)
 				insertTemporaryMessage(_messagesList[12], _countdown - 2);
 		}
@@ -811,6 +905,8 @@ void DarkEngine::updateTimeVariables() {
 
 		if (_flyMode && _gameStateVars[k8bitVariableEnergy] == 0) {
 			_mixer->stopHandle(_soundFxHandleJetpack);
+			if (_cellMovement)
+				landOnCells();
 			_flyMode = false;
 			insertTemporaryMessage(_messagesList[13], _countdown - 2);
 		}
@@ -826,6 +922,8 @@ void DarkEngine::updateTimeVariables() {
 		_lastMinute = minutes;
 		executeLocalGlobalConditions(false, true, false);
 	}
+	if (_cellMovement && _cellMovement->_settle)
+		settleOnCells();
 }
 
 void DarkEngine::borderScreen() {

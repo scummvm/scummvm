@@ -215,6 +215,7 @@ FreescapeEngine::FreescapeEngine(OSystem *syst, const ADGameDescription *gd)
 	_currentDemoMousePosition = _crossairPosition;
 	_flyMode = false;
 	_noClipMode = false;
+	_cellMovement = nullptr;
 	_moveForward = false;
 	_moveBackward = false;
 	_strafeLeft = false;
@@ -414,6 +415,7 @@ FreescapeEngine::~FreescapeEngine() {
 
 	delete _gfx;
 	delete _dataBundle;
+	delete _cellMovement;
 
 	for (auto &it : _indicators) {
 		it->free();
@@ -1048,13 +1050,13 @@ void FreescapeEngine::processInput() {
 				_strafeRight = false;
 				break;
 			case kActionRiseOrFlyUp:
-				if (!_flyMode)
+				if (!_flyMode && !_cellMovement)
 					rise();
 				else
 					_moveUp = false;
 				break;
 			case kActionLowerOrFlyDown:
-				if (!_flyMode)
+				if (!_flyMode && !_cellMovement)
 					lower();
 				else
 					_moveDown = false;

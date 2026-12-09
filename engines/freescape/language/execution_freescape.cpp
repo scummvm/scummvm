@@ -739,7 +739,9 @@ void FreescapeEngine::executeMakeVisible(FCLInstruction &instruction) {
 		}
 
 		obj->makeVisible();
-		if (!isDriller()) {
+		if (_cellMovement)
+			_cellMovement->appeared(areaID, objectID);
+		else if (!isDriller()) {
 			Math::AABB boundingBox = createPlayerAABB(_position, _playerHeight);
 			if (obj->_boundingBox.collides(boundingBox)) {
 				_playerWasCrushed = true;
@@ -783,7 +785,9 @@ void FreescapeEngine::executeToggleVisibility(FCLInstruction &instruction) {
 		obj->makeVisible();
 	}
 	if (!obj->isInvisible()) {
-		if (!isDriller()) {
+		if (_cellMovement)
+			_cellMovement->appeared(areaID, objectID);
+		else if (!isDriller()) {
 			Math::AABB boundingBox = createPlayerAABB(_position, _playerHeight);
 			if (obj->_boundingBox.collides(boundingBox)) {
 				_playerWasCrushed = true;

@@ -3,6 +3,7 @@ MODULE := engines/freescape
 MODULE_OBJS := \
 	area.o \
 	assets.o \
+	cellmovement.o \
 	copylock.o \
 	debugger.o \
 	demo.o \

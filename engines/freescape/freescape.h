@@ -37,6 +37,7 @@
 #include "graphics/framelimiter.h"
 
 #include "freescape/area.h"
+#include "freescape/cellmovement.h"
 #include "freescape/font.h"
 #include "freescape/gfx.h"
 #include "freescape/language/variables.h"
@@ -407,6 +408,18 @@ public:
 	void updatePlayerMovementClassic(float deltaTime);
 	void resolveCollisions(Math::Vector3d newPosition);
 	virtual Math::Vector3d clipPosition(const Math::Vector3d &position) const { return position; }
+	// Movement of the releases that collide like the original, cell by cell
+	CellMovement *_cellMovement;
+	void prepareCellMovement();
+	void positionToCells(int16 position[3]);
+	void positionFromCells(const int16 position[3]);
+	void stepOnCells(float yaw, int sign);
+	bool riseOnCells(bool runConditions = true);
+	void lowerOnCells();
+	void afterCellAction();
+	bool crushedOnCells(Object *obj);
+	void settleOnCells();
+	void startFatalFall();
 	virtual void checkIfStillInArea();
 	void changePlayerHeight(int index);
 	void increaseStepSize();

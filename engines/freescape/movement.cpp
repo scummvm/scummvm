@@ -186,7 +186,9 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 		float y = rotation.y();
 
 		// Adjust _yaw based on normalized angle
-		if (y >= 0 && y < 90)
+		if (_cellMovement) // The original's heading
+			_yaw = y <= 90 ? 90 - y : 450 - y;
+		else if (y >= 0 && y < 90)
 			_yaw = 90 - y;			// 0 to 90 maps to 90 to 0 (yaw should be 90 to 0)
 		else if (y >= 90 && y <= 180)
 			_yaw = 450 - y;			// 90 to 180 maps to 360 to 270 (yaw should be 360 to 270)
@@ -209,6 +211,15 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 	} else
 		changePlayerHeight(_playerHeightNumber);
 	debugC(1, kFreescapeDebugMove, "player height: %d", _playerHeight);
+
+	if (_cellMovement) {
+		// The original stands the player in the middle of the entrance cell
+		float halfCell = 16.0f / scale;
+		_position.x() += halfCell;
+		_position.z() += halfCell;
+		if (_flyMode)
+			_position.y() = entrance->getOrigin().y() + halfCell;
+	}
 
 	_sensors = _currentArea->getSensors();
 	_gfx->_scale = _currentArea->_scale;
@@ -405,6 +416,9 @@ void FreescapeEngine::decreaseStepSize() {
 }
 
 bool FreescapeEngine::rise() {
+	if (_cellMovement)
+		return riseOnCells();
+
 	bool result = false;
 	debugC(1, kFreescapeDebugMove, "playerHeightNumber: %d", _playerHeightNumber);
 	int previousAreaID = _currentArea->getAreaID();
@@ -449,6 +463,11 @@ bool FreescapeEngine::rise() {
 }
 
 void FreescapeEngine::lower() {
+	if (_cellMovement) {
+		lowerOnCells();
+		return;
+	}
+
 	debugC(1, kFreescapeDebugMove, "playerHeightNumber: %d", _playerHeightNumber);
 	if (_flyMode) {
 		_moveDown = true;
@@ -509,6 +528,20 @@ void FreescapeEngine::updatePlayerMovement(float deltaTime) {
 void FreescapeEngine::updatePlayerMovementClassic(float deltaTime) {
 	if (!_moveForward && !_moveBackward && !_strafeLeft && !_strafeRight)
 		return;
+
+	if (_cellMovement) {
+		if (_moveForward)
+			stepOnCells(_yaw, 1);
+		else if (_moveBackward)
+			stepOnCells(_yaw, -1);
+		else
+			stepOnCells(_strafeLeft ? _yaw + 90 : _yaw - 90, 1);
+		_moveForward = false;
+		_moveBackward = false;
+		_strafeLeft = false;
+		_strafeRight = false;
+		return;
+	}
 
 	debugC(1, kFreescapeDebugMove, "old player position: %f, %f, %f", _position.x(), _position.y(), _position.z());
 	int previousAreaID = _currentArea->getAreaID();
@@ -669,24 +702,8 @@ void FreescapeEngine::resolveCollisions(Math::Vector3d position) {
 	newPosition = _currentArea->resolveCollisions(fallStart, fallEnd, _playerHeight);
 	int fallen = _lastPosition.y() - newPosition.y();
 
-	if (fallen > _maxFallingDistance) {
-		_hasFallen = !_disableFalling;
-		if (isDriller() || isDark()) {
-			_roll = -90;
-			_pitch = 0;
-			_yaw = 0;
-			changePlayerHeight(0);
-		}
-		_avoidRenderingFrames = 60 * 3;
-		_endGameDelayTicks = 60 * 5;
-		if (isEclipse()) // No need for an variable index, since these are special types of sound
-			playSoundFx(0, true);
-		else
-			playSound(_soundIndexFall, false, Sound::kTypeMovement);
-
-		if (_hasFallen)
-			stopMovement();
-	}
+	if (fallen > _maxFallingDistance)
+		startFatalFall();
 
 	if (!_hasFallen && fallen > 0) {
 		isSteppingDown = true;
@@ -719,6 +736,25 @@ void FreescapeEngine::resolveCollisions(Math::Vector3d position) {
 	}
 
 	_position = newPosition;
+}
+
+void FreescapeEngine::startFatalFall() {
+	_hasFallen = !_disableFalling;
+	if (isDriller() || isDark()) {
+		_roll = -90;
+		_pitch = 0;
+		_yaw = 0;
+		changePlayerHeight(0);
+	}
+	_avoidRenderingFrames = 60 * 3;
+	_endGameDelayTicks = 60 * 5;
+	if (isEclipse()) // No need for an variable index, since these are special types of sound
+		playSoundFx(0, true);
+	else
+		playSound(_soundIndexFall, false, Sound::kTypeMovement);
+
+	if (_hasFallen)
+		stopMovement();
 }
 
 void FreescapeEngine::stopMovement() {
@@ -782,6 +818,214 @@ bool FreescapeEngine::runCollisionConditions(Math::Vector3d const lastPosition, 
 	}
 
 	return floorExecuted || wallExecuted;
+}
+
+// The objects of the area as the original's movement code sees them
+void FreescapeEngine::prepareCellMovement() {
+	int scale = _currentArea->getScale();
+	ObjectArray objects;
+	for (auto &it : *_currentArea->getObjectsByID()) {
+		Object *obj = it._value;
+		if (obj->isGeometric() && !obj->isInvisible() && !obj->isDestroyed())
+			objects.push_back(obj);
+	}
+	// Area objects in file order (load indices from 0x4000), then the global ones
+	Common::sort(objects.begin(), objects.end(), [](Object *a, Object *b) {
+		return (a->_loadIndex ^ 0x4000) < (b->_loadIndex ^ 0x4000);
+	});
+
+	_cellMovement->_objects.clear();
+	for (uint i = 0; i < objects.size(); i++) {
+		CellObject obj;
+		obj.id = objects[i]->getObjectID();
+		obj.type = objects[i]->getType();
+		for (int axis = 0; axis < 3; axis++) {
+			obj.origin[axis] = (int)floor(objects[i]->getOrigin().getValue(axis) * scale / 32 + 0.5f);
+			obj.size[axis] = (int)floor(objects[i]->getSize().getValue(axis) * scale / 32 + 0.5f);
+		}
+		_cellMovement->_objects.push_back(obj);
+	}
+
+	// Dark Side's limits, in cells: they grow with the scale of the area
+	_cellMovement->_flying = _flyMode;
+	_cellMovement->_body = _flyMode ? 0 : (_playerHeightNumber + 1) * scale;
+	_cellMovement->_maxClimb = scale;
+	_cellMovement->_maxFall = 2 * scale;
+	_cellMovement->startAction();
+}
+
+// The original units are 64 per cell, where a cell is 32 / scale here
+void FreescapeEngine::positionToCells(int16 position[3]) {
+	float unit = 2.0f * _currentArea->getScale();
+	for (int axis = 0; axis < 3; axis++)
+		position[axis] = (int16)floor(_position.getValue(axis) * unit + 0.5f);
+}
+
+void FreescapeEngine::positionFromCells(const int16 position[3]) {
+	float unit = 2.0f * _currentArea->getScale();
+	for (int axis = 0; axis < 3; axis++)
+		_position.setValue(axis, position[axis] / unit);
+}
+
+// A step as the original takes it (Dark Side ZX: $A6E0): along the heading, at the height of the feet
+void FreescapeEngine::stepOnCells(float yaw, int sign) {
+	prepareCellMovement();
+	int scale = _currentArea->getScale();
+	int step = _playerSteps[_playerStepIndex] * scale;
+	if (!_flyMode && _playerHeightNumber == 0)
+		step = (step + 1) / 2;
+
+	int16 position[3];
+	positionToCells(position);
+	int16 target[3] = {position[0], position[1], position[2]};
+	float angle = Math::deg2rad(yaw);
+	// The original's sine table is in 64ths
+	int factor[2] = {(int)floor(64 * cos(angle) + 0.5f), (int)floor(64 * sin(angle) + 0.5f)};
+	for (int i = 0; i < 2; i++) {
+		int distance = factor[i] * step;
+		distance = distance >= 0 ? distance / 64 : -((63 - distance) / 64);
+		target[2 * i] += sign * distance;
+	}
+
+	int feet = _flyMode ? 0 : (_cellMovement->_body - 1) * 64;
+	position[1] -= feet;
+	target[1] = position[1];
+	debugC(1, kFreescapeDebugMove, "Cell step from %d %d %d to %d %d %d", position[0], position[1], position[2], target[0], target[1], target[2]);
+	_cellMovement->move(position, target);
+	debugC(1, kFreescapeDebugMove, "Cell step ended at %d %d %d, object %d%s", position[0], position[1], position[2],
+		   _cellMovement->_collided, _cellMovement->_blocked ? ", blocked" : "");
+	position[1] += feet;
+	positionFromCells(position);
+	afterCellAction();
+}
+
+// Dark Side ZX: $A602 and $A62C
+bool FreescapeEngine::riseOnCells(bool runConditions) {
+	prepareCellMovement();
+	int scale = _currentArea->getScale();
+	int16 position[3];
+	positionToCells(position);
+	bool raised = false;
+	if (_flyMode) {
+		int16 target[3] = {position[0], (int16)(position[1] + _playerSteps[_playerStepIndex] * scale), position[2]};
+		raised = _cellMovement->move(position, target);
+		positionFromCells(position);
+	} else if (_playerHeightNumber < _playerHeightMaxNumber) {
+		// Standing up moves like flying, towards where the last move ended
+		int16 height = position[1];
+		int16 target[3] = {_cellMovement->_target[0], (int16)(height + scale * 64), _cellMovement->_target[2]};
+		_cellMovement->_flying = true;
+		_cellMovement->move(position, target);
+		_cellMovement->_flying = false;
+		raised = position[1] == target[1];
+		if (raised) {
+			_playerHeightNumber++;
+			changePlayerHeight(_playerHeightNumber);
+		} else
+			position[1] = height;
+		positionFromCells(position);
+	}
+	if (runConditions)
+		afterCellAction();
+	return raised;
+}
+
+// Dark Side ZX: $A689 and $A6AE
+void FreescapeEngine::lowerOnCells() {
+	prepareCellMovement();
+	if (_flyMode) {
+		int16 position[3];
+		positionToCells(position);
+		int16 target[3] = {position[0], (int16)(position[1] - _playerSteps[_playerStepIndex] * _currentArea->getScale()), position[2]};
+		_cellMovement->move(position, target);
+		positionFromCells(position);
+	} else if (_playerHeightNumber > 0) {
+		_playerHeightNumber--;
+		changePlayerHeight(_playerHeightNumber);
+	}
+	afterCellAction();
+}
+
+// After each action (Dark Side ZX: $8D4D): the collision code of the object found by the move,
+// then the area and global conditions
+void FreescapeEngine::afterCellAction() {
+	_lastPosition = _position;
+	if (_cellMovement->_fellTooFar)
+		startFatalFall();
+	else if (_cellMovement->_fell)
+		playSound(_soundIndexStepDown, false, Sound::kTypeMovement);
+	else if (_cellMovement->_climbed)
+		playSound(_soundIndexStepUp, false, Sound::kTypeMovement);
+
+	Object *obj = _cellMovement->_collided ? _currentArea->objectWithID(_cellMovement->_collided) : nullptr;
+	if (obj && obj->isGeometric()) {
+		GeometricObject *gobj = (GeometricObject *)obj;
+		if (!gobj->_conditionSource.empty())
+			executeObjectConditions(gobj, false, true, false);
+		else if (_cellMovement->_blocked && !isCastle())
+			setGameBit(31);
+	}
+	executeMovementConditions();
+	_gotoExecuted = false;
+	if (!isCastle())
+		clearGameBit(31);
+}
+
+// Dark Side ZX $C759: an object that appeared crushes the player when it covers the cells they
+// stand in, from their feet up to their eyes
+bool FreescapeEngine::crushedOnCells(Object *obj) {
+	if (!obj->isGeometric())
+		return false;
+	int scale = _currentArea->getScale();
+	int16 position[3];
+	positionToCells(position);
+	int body = _flyMode ? 0 : (_playerHeightNumber + 1) * scale;
+	int eyes = _cellMovement->cellOf(position[1]);
+	int feet = body ? eyes - (body - 1) : eyes;
+	for (int axis = 0; axis < 3; axis++) {
+		int origin = (int)floor(obj->getOrigin().getValue(axis) * scale / 32 + 0.5f);
+		int size = (int)floor(obj->getSize().getValue(axis) * scale / 32 + 0.5f);
+		if (axis == 1) {
+			if (origin > eyes || origin + size - 1 < feet)
+				return false;
+		} else {
+			int cell = _cellMovement->cellOf(position[axis]);
+			if (cell < origin || cell >= origin + size)
+				return false;
+		}
+	}
+	debugC(1, kFreescapeDebugMove, "Object %d appeared on the player", obj->getObjectID());
+	return true;
+}
+
+// Dark Side ZX $C714: after objects appeared, those of the current area can crush the player,
+// who otherwise moves to where they already are. That move starts from the eyes, so the original
+// checks the cells above them too.
+void FreescapeEngine::settleOnCells() {
+	_cellMovement->_settle = false;
+	uint16 areaID = _currentArea->getAreaID();
+	for (uint i = 0; i < _cellMovement->_appeared.size();) {
+		uint32 key = _cellMovement->_appeared[i];
+		if (key >> 16 != areaID) {
+			i++;
+			continue;
+		}
+		_cellMovement->_appeared.remove_at(i);
+		Object *obj = _currentArea->objectWithID(key & 0xFFFF);
+		if (obj && !_playerWasCrushed && crushedOnCells(obj)) {
+			_playerWasCrushed = true;
+			_avoidRenderingFrames = 60 * 3;
+			_shootingFrames = 0;
+		}
+	}
+	if (_playerWasCrushed || _hasFallen)
+		return;
+	prepareCellMovement();
+	int16 position[3];
+	positionToCells(position);
+	_cellMovement->move(position, position);
+	positionFromCells(position);
+	_lastPosition = _position;
 }
 
 } // namespace Freescape

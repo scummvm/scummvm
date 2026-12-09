@@ -70,6 +70,8 @@ public:
 	void endGame() override;
 
 	void gotoArea(uint16 areaID, int entranceID) override;
+	void crossEdgeOnCells(int previousArea);
+	void landOnCells();
 	void pressedKey(const int keycode) override;
 	void executePrint(FCLInstruction &instruction) override;
 

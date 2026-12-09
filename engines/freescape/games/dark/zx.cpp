@@ -48,6 +48,8 @@ void DarkEngine::initZX() {
 	_soundIndexForceEndGame = 14;
 	_soundIndexCrushed = 25;
 	_soundIndexMissionComplete = 8;
+
+	_cellMovement = new CellMovement();
 }
 
 void DarkEngine::loadAssetsZXFullGame() {
