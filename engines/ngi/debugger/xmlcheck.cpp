@@ -619,7 +619,7 @@ void XmlCheck::checkGui(Scene &scene) {
 		const float x = ladder->_x - wide;
 		check(buttonB->_texture == ladder->_picture && buttonB->_textures[GuiButton::kPressed] == tube->_picture && !buttonB->_textures[GuiButton::kSelected] && !buttonB->_textures[GuiButton::kDisabled], "BUTTON: the textures are those of the paths of the pictures (D131)");
 		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
-		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->_active && buttonB->_visible && buttonB->_filter == 2 && buttonB->_scrolling,
+		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->isActive() && buttonB->isVisible() && buttonB->_filter == 2 && buttonB->_scrolling,
 			"ELEMENT: z (float cut to int), w, h, hitAlpha, cursor, active, visible, filter, scrolling");
 		check(buttonB->_pressSound == idOf("SND_1_001") && buttonB->_selectSound == idOf("SND_1_002") && buttonB->_inactiveSound == idOf("SND_1_001") && buttonB->_helpPart == idOf("SND_1_002") && buttonB->_helpDelay == 300 &&
 			buttonB->_talkPressed == idOf("SND_1_001") && buttonB->_talkSelected == idOf("SND_1_002") && buttonB->_talkSelectedDelay == 77, "BUTTON: press, select, deactive_press, help, delay, tk_pressed, tk_selected, tk_selected_delay");
@@ -634,7 +634,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	GuiButton *buttonC = dynamic_cast<GuiButton *>(gui.getElement("BTN_C"));
 	check(buttonC && buttonC->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "BUTTON: without x and y the position is the one of the first picture with an id (tex_pressed)");
 	check(buttonC && buttonC->_offsets[GuiButton::kSelected] == Common::Point(static_cast<int>(tube->_x - ladder->_x), static_cast<int>(tube->_y - ladder->_y)) && buttonC->_offsets[GuiButton::kPressed] == Common::Point(), "BUTTON: the offset of the selected picture");
-	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->_active && !buttonC->_visible && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
+	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->isActive() && !buttonC->isVisible() && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
 		buttonC->_helpDelay == 1500 && buttonC->_talkSelectedDelay == 1000 && buttonC->_pressSound == 0 && buttonC->_helpPart == 0, "ELEMENT, BUTTON: the defaults");
 
 	GuiButton *buttonCommon = dynamic_cast<GuiButton *>(gui.getElement("BTN_COMMON"));
@@ -656,12 +656,12 @@ void XmlCheck::checkGui(Scene &scene) {
 		const Graphics::PixelFormat format = g_ngi->_backgroundSurface.format;
 		Graphics::ManagedSurface drawn(1066, 600, format);
 		Graphics::ManagedSurface expected(1066, 600, format);
-		const bool visible = check1->_visible;
+		const bool visible = check1->isVisible();
 		const bool checked = check1->_checked;
 		Texture *plain = check1->_texture;
 		Texture *disabled = check1->_textures[GuiButton::kDisabled];
 		Texture *pressed = check1->_textures[GuiButton::kPressed];
-		check1->_visible = true;
+		check1->setVisible(true);
 		check1->_textures[GuiButton::kDisabled] = tube->_picture;
 		check1->_textures[GuiButton::kPressed] = ladder->_picture;
 		check1->loadTexture();
@@ -706,7 +706,7 @@ void XmlCheck::checkGui(Scene &scene) {
 		check1->_textures[GuiButton::kDisabled] = disabled;
 		check1->_textures[GuiButton::kPressed] = pressed;
 		check1->_checked = checked;
-		check1->_visible = visible;
+		check1->setVisible(visible);
 	}
 
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
@@ -786,8 +786,8 @@ void XmlCheck::checkSlider(Scene &scene) {
 		}
 	}
 	check(opaqueX > 0, "SLIDER: the texture has an opaque pixel");
-	slider->_visible = true;
-	slider->_active = true;
+	slider->setVisible(true);
+	slider->setActive(true);
 	slider->_scrolling = false;
 	const float sceneX = static_cast<float>(scene._x);
 	const float sceneY = static_cast<float>(scene._y);
@@ -799,9 +799,9 @@ void XmlCheck::checkSlider(Scene &scene) {
 		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: no hit on a transparent pixel");
 	check(slider->hitScene(left + opaqueX + 0.4f, top + opaqueY + 0.4f) && !slider->hitScene(left, top + opaqueY) && !slider->hitScene(left + opaqueX, top) && !slider->hitScene(left + dims.x + 3, top + opaqueY),
 		"SLIDER: the point is rounded, at or left of the top left and outside the texture do not hit");
-	slider->_visible = false;
+	slider->setVisible(false);
 	check(!slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: an invisible slider is not hit");
-	slider->_visible = true;
+	slider->setVisible(true);
 	slider->_hitAlpha = 255;
 	if (clearX > 0)
 		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: hitAlpha is the threshold of the alpha");
@@ -819,7 +819,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 	slider->render(target, Vector2{10.0f, 20.0f});
 	check(target.getPixel(drawX - 10 + opaqueX, drawY - 20 + opaqueY) != 0, "SLIDER: a scrolling slider is drawn minus the scroll");
 	target.clear(0);
-	slider->_visible = false;
+	slider->setVisible(false);
 	slider->render(target, Vector2{0.0f, 0.0f});
 	bool empty = true;
 	for (int y = 0; y < target.h && empty; y++) {
@@ -831,7 +831,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 		}
 	}
 	check(empty, "SLIDER: an invisible slider draws nothing");
-	slider->_visible = true;
+	slider->setVisible(true);
 	slider->_scrolling = false;
 
 	check(slider->unloadTexture() == memory && !slider->_texture->isTextureLoaded() && slider->unloadTexture() == 0, "SLIDER: Unload frees the pixels at count 0 and answers the size");
@@ -1076,12 +1076,12 @@ void XmlCheck::checkTextField(Scene &scene) {
 	check(field._cursorWidth > 0 && field._cursorHeight > 0 && field._cursorX > 100.0f, "GuiTextField: SetActiveChar measures the cursor");
 
 	check(field.hit(Common::Point(150, 110)) && !field.hit(Common::Point(50, 110)) && !field.hit(Common::Point(150, 140)), "GuiTextField: Hit for the left aligned box");
-	check(field.onMouseMove(Common::Point(150, 110)) && field._selected && !field.onMouseMove(Common::Point(50, 110)) && !field._selected, "GuiTextField: OnMouseMove selects");
+	check(field.onMouseMove(Common::Point(150, 110)) && field.isSelected() && !field.onMouseMove(Common::Point(50, 110)) && !field.isSelected(), "GuiTextField: OnMouseMove selects");
 
 	field.onChar('Z');
 	check(field._text == "abc", "GuiTextField: no editing before the field is pressed");
-	field._selected = true;
-	check(!field.onMouseLKeyDown(Common::Point(0, 110)) && field._editing && field._pressed && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
+	field.setSelected(true);
+	check(!field.onMouseLKeyDown(Common::Point(0, 110)) && field._editing && field.isPressed() && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
 	field.onChar('X');
 	field.onChar('Y');
 	check(field._text == "XYabc" && field._activeChar == 2, "GuiTextField: OnChar inserts at the cursor");
@@ -1120,9 +1120,9 @@ void XmlCheck::checkTextField(Scene &scene) {
 	check(painted > 0, "GuiTextField: Render draws the text and the cursor");
 
 	check(!field.onMouseLKeyUp(Common::Point(0, 0)) && !field.onMouseRKeyDown(Common::Point(0, 0)) && !field.onMouseRKeyUp(Common::Point(0, 0)), "GuiTextField: the other mouse handlers do nothing");
-	field._selected = false;
+	field.setSelected(false);
 	field.onMouseLKeyDown(Common::Point(0, 110));
-	check(!field._editing && !field._pressed, "GuiTextField: a press of the unselected field ends the editing");
+	check(!field._editing && !field.isPressed(), "GuiTextField: a press of the unselected field ends the editing");
 }
 
 // CDialogPart (F700C), DialogControllerParams (F66EC .. F6B28), CDialogController (F685A .. F7670)
@@ -1348,7 +1348,7 @@ void XmlCheck::checkButton(Scene &scene) {
 	const Common::Point outside(1, 1);
 
 	check(!button.update(500) && button._helpTimer == 0 && button._talkTimer == -1, "Update: a button that is not selected counts nothing");
-	check(button.onMouseMove(inside) && button._selected && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
+	check(button.onMouseMove(inside) && button.isSelected() && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
 	events.clear();
 	check(button.onMouseMove(inside) && events.empty() && button._talkTimer == 50, "OnMouseMove: a second move inside sends nothing");
 
@@ -1372,7 +1372,7 @@ void XmlCheck::checkButton(Scene &scene) {
 
 	// a press resets the timers and the flag, stops the help, says tk_pressed (tk_selected talks)
 	events.clear();
-	check(button.onMouseLKeyDown(inside) && events == "TB:press " && button._pressed && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
+	check(button.onMouseLKeyDown(inside) && events == "TB:press " && button.isPressed() && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
 	check(dialogs.isTalked(partId), "OnMouseLKeyDown: tk_pressed is said when tk_selected talks (the help part is stopped before)");
 	button.onMouseLKeyUp(inside);
 
@@ -1380,7 +1380,7 @@ void XmlCheck::checkButton(Scene &scene) {
 	button.onMouseMove(inside);
 	events.clear();
 	button._helpShown = true;
-	check(!button.onMouseMove(outside) && events == "TB:deselect " && !button._selected && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
+	check(!button.onMouseMove(outside) && events == "TB:deselect " && !button.isSelected() && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
 	events.clear();
 	check(!button.onMouseMove(outside) && events.empty(), "OnMouseMove: a second move outside sends nothing");
 
@@ -1410,15 +1410,15 @@ void XmlCheck::checkButton(Scene &scene) {
 
 	// an inactive button: select_unactive and the talk timer, press_unactive, no talk
 	dialogs.stop(0);
-	button._active = false;
+	button.setActive(false);
 	events.clear();
 	check(!button.onMouseMove(inside) && events == "TB:select_unactive " && button._talkTimer == 50, "OnMouseMove: inactive: select_unactive, the talk timer starts, answers 0");
 	events.clear();
-	check(!button.onMouseLKeyDown(inside) && events == "TB:press_unactive " && !button._pressed, "OnMouseLKeyDown: inactive: press_unactive");
+	check(!button.onMouseLKeyDown(inside) && events == "TB:press_unactive " && !button.isPressed(), "OnMouseLKeyDown: inactive: press_unactive");
 	events.clear();
 	button.onMouseMove(outside);
-	check(events == "TB:deselect_unactive " && !button._selected, "OnMouseMove: inactive: deselect_unactive");
-	button._active = true;
+	check(events == "TB:deselect_unactive " && !button.isSelected(), "OnMouseMove: inactive: deselect_unactive");
+	button.setActive(true);
 
 	// the talk timer alone: tk_selected is said by the current scene when nobody talks
 	button._helpPart = 0;
@@ -1779,15 +1779,15 @@ void XmlCheck::checkAchievementController() {
 		return;
 	card->onShow();
 	check(card->_fbIcon != nullptr && card->_fbIcon == scene->findPictureObjectById(PIC_SC_ACHIEVEMENT_FB_ICON, 0), "OnShow: the picture of the FB icon");
-	check(close->_pos == Common::Point(430, 374) && fb->_visible && fb->_active, "OnShow: a reached achievement shows the FB button and the close button at 430");
+	check(close->_pos == Common::Point(430, 374) && fb->isVisible() && fb->isActive(), "OnShow: a reached achievement shows the FB button and the close button at 430");
 	achievement._isFB = true;
 	card->onShow();
-	check(close->_pos == Common::Point(345, 374) && !fb->_visible && !fb->_active, "OnShow: a reached achievement that is on FB has the close button at 345 only");
+	check(close->_pos == Common::Point(345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: a reached achievement that is on FB has the close button at 345 only");
 	achievement._isFB = false;
 	achievement._state = Achievement::kNotReached;
 	card->setAchievement(&achievement);
 	card->onShow();
-	check(close->_pos == Common::Point(345, 374) && !fb->_visible && !fb->_active, "OnShow: an achievement that is not reached has the close button at 345 only");
+	check(close->_pos == Common::Point(345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: an achievement that is not reached has the close button at 345 only");
 	check(card->onMouseLKeyUp(0, 10.0f, 10.0f), "OnMouseLKeyUp answers true");
 
 	// OnRender, OnRenderBottom: the screen is white, the dim and the text change it
@@ -1969,7 +1969,7 @@ void XmlCheck::checkAchievementsController() {
 	// OnShow with nothing reached: the list of the reached ones is empty
 	screen->onShow();
 	check(screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "OnShow: nothing is reached, no page, the current page is -1");
-	check(!left->_visible && !left->_active && !right->_visible && !right->_active, "CheckButtons: without pages both arrows are off");
+	check(!left->isVisible() && !left->isActive() && !right->isVisible() && !right->isActive(), "CheckButtons: without pages both arrows are off");
 	const float wide = static_cast<float>(g_ngi->_wideOfs);
 	check(left->_pos == Common::Point(static_cast<int>(25.0f - wide * 0.5f), 270) && right->_pos == Common::Point(static_cast<int>(wide * 0.5f + 725.0f), 270)
 		&& menu->_pos == Common::Point(static_cast<int>(-wide * 0.5f), 500) && showAll->_pos == Common::Point(static_cast<int>(wide * 0.5f + 630.0f), 30)
@@ -1983,7 +1983,7 @@ void XmlCheck::checkAchievementsController() {
 	screen->onShow();
 	check(screen->_pages.size() == 1 && screen->_pages[0]->_drawables.size() == 5 && screen->_curPage == 0 && list->_pictureObjects.size() == pictures + 10,
 		"OnShow: the reached achievements are on one page, the icons are in the scene");
-	check(!left->_visible && !right->_visible, "CheckButtons: the only page has no arrows");
+	check(!left->isVisible() && !right->isVisible(), "CheckButtons: the only page has no arrows");
 	check(screen->_pages[0]->_drawables[1]._achievement == all[2] && screen->_pages[0]->_drawables[4]._achievement == all[13], "RepopulatePages: the order of the achievements");
 
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "press");
@@ -1991,21 +1991,21 @@ void XmlCheck::checkAchievementsController() {
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "unpress");
 	check(screen->_showAll && screen->_pages.size() == 2 && screen->_pages[0]->size() == 320 && screen->_pages[1]->size() == 64 && screen->_curPage == 0,
 		"SHOW_ALL: the full list up to the last reached one is two pages, ten and two");
-	check(!showAll->_visible && !showAll->_active && showReached->_visible && showReached->_active && !left->_visible && right->_visible && right->_active,
+	check(!showAll->isVisible() && !showAll->isActive() && showReached->isVisible() && showReached->isActive() && !left->isVisible() && right->isVisible() && right->isActive(),
 		"SHOW_ALL: the buttons swap, the first page has the right arrow only");
 	check(list->_pictureObjects.size() == pictures + 24, "RepopulatePages: the old copies left the scene, the new ones are in");
 
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
-	check(screen->_curPage == 1 && left->_visible && left->_active && !right->_visible && !right->_active, "RIGHT: the last page has the left arrow only");
+	check(screen->_curPage == 1 && left->isVisible() && left->isActive() && !right->isVisible() && !right->isActive(), "RIGHT: the last page has the left arrow only");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
 	check(screen->_curPage == 1, "RIGHT: not beyond the last page");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_LEFT", "unpress");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_LEFT", "unpress");
-	check(screen->_curPage == 0 && !left->_visible && right->_visible, "LEFT: back to the first page, not before it");
+	check(screen->_curPage == 0 && !left->isVisible() && right->isVisible(), "LEFT: back to the first page, not before it");
 
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_RIGHT", "unpress");
 	screen->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_REACHED", "unpress");
-	check(!screen->_showAll && screen->_pages.size() == 1 && screen->_curPage == 0 && showAll->_visible && !showReached->_visible && !left->_visible && !right->_visible,
+	check(!screen->_showAll && screen->_pages.size() == 1 && screen->_curPage == 0 && showAll->isVisible() && !showReached->isVisible() && !left->isVisible() && !right->isVisible(),
 		"SHOW_REACHED: back to the reached ones, the current page is cut to the last page");
 
 	// OnRender and the tap on an icon

@@ -90,8 +90,8 @@ GuiElement::GuiElement(Scene &scene, const XmlNode &node) :
 	if (node.checkAttr("cursor"))
 		_cursor = node.attrInt("cursor", 0);
 	_id = node.attrStr("id", "error");
-	_active = node.attrBool("active", true);
-	_visible = node.attrBool("visible", false);
+	setActive(node.attrBool("active", true));
+	setVisible(node.attrBool("visible", false));
 	_filter = node.attrInt("filter", 0);
 	_scrolling = node.attrBool("scrolling", false);
 }
@@ -101,8 +101,8 @@ GuiElement::GuiElement(Scene &scene) :
 	_id = "error";
 	_cursor = 1;
 	_z = 0;
-	_active = false;
-	_visible = false;
+	setActive(false);
+	setVisible(false);
 	_scrolling = false;
 }
 
@@ -145,7 +145,7 @@ uint GuiPicture::unloadTexture() {
 }
 
 void GuiPicture::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (_visible && _texture)
+	if (isVisible() && _texture)
 		_texture->blitTo(target, screenPos(scroll));
 }
 
@@ -186,7 +186,7 @@ void GuiProgressBar::unload() {
 }
 
 void GuiProgressBar::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible || !_vis || !_vis->_picture)
+	if (!isVisible() || !_vis || !_vis->_picture)
 		return;
 
 	// two parts, [0, cut start] and [cut end, 1]: one keeps its place, the other moves by the cut
@@ -344,9 +344,9 @@ void GuiButton::activate() {
 }
 
 void GuiButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible)
+	if (!isVisible())
 		return;
-	int state = !_active ? kDisabled : _pressed ? kPressed : _selected ? kSelected : kNumStates;
+	int state = !isActive() ? kDisabled : isPressed() ? kPressed : isSelected() ? kSelected : kNumStates;
 	if (state != kNumStates && _textures[state])
 		_textures[state]->blitTo(target, screenPos(scroll) + _offsets[state]);
 	else if (_texture)
@@ -455,7 +455,7 @@ float GuiText::verifyText() {
 }
 
 void GuiText::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible || !_font)
+	if (!isVisible() || !_font)
 		return;
 	const Common::Point pos = screenPos(scroll);
 	if (_separate)
@@ -527,7 +527,7 @@ void GuiTextButton::setText(const Common::String &id, float y) {
 
 void GuiTextButton::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
 	GuiButton::render(target, scroll);
-	if (!_visible || !_font)
+	if (!isVisible() || !_font)
 		return;
 	const Common::Point pos = screenPos(scroll);
 	for (uint i = 0; i < _lines.size(); ++i) {
@@ -538,12 +538,12 @@ void GuiTextButton::render(Graphics::ManagedSurface &target, const Vector2 &scro
 
 bool GuiButton::hit(Common::Point pos) const {
 	pos -= screenPos();
-	return _visible && pos.x > 0 && pos.y > 0 && pos.x < _size.x && pos.y < _size.y;
+	return isVisible() && pos.x > 0 && pos.y > 0 && pos.x < _size.x && pos.y < _size.y;
 }
 
 // CGuiButton::Update (102BC0)
 bool GuiButton::update(uint32 elapsed) {
-	if (!_scene.isQueuesProcessed(false) && !_scene.isTalked(0) && _selected && _active && !_helpShown && _helpPart) {
+	if (!_scene.isQueuesProcessed(false) && !_scene.isTalked(0) && isSelected() && isActive() && !_helpShown && _helpPart) {
 		_helpTimer += elapsed;
 		if (static_cast<uint>(_helpDelay) < static_cast<uint>(_helpTimer)) {
 			_helpTimer = 0;
@@ -566,36 +566,36 @@ bool GuiButton::update(uint32 elapsed) {
 bool GuiButton::onMouseMove(Common::Point pos) {
 	const bool inside = hit(pos);
 	if (!inside) {
-		if (_active) {
-			if (_selected)
+		if (isActive()) {
+			if (isSelected())
 				_scene.onGuiEvent(_id, "deselect");
-		} else if (_selected) {
+		} else if (isSelected()) {
 			_scene.onGuiEvent(_id, "deselect_unactive");
 		}
 		_helpShown = false;
-		_selected = false;
+		setSelected(false);
 		return false;
 	}
-	if (_active) {
-		if (!_selected) {
+	if (isActive()) {
+		if (!isSelected()) {
 			if (_selectSound && !g_ngi->_soundManager.isPlayed(_selectSound, 0))
 				g_ngi->_soundManager.play(_selectSound, 0, -1.0f, -1.0f, 0);
 			_scene.onGuiEvent(_id, "select");
 			_talkTimer = _talkSelectedDelay;
 		}
-	} else if (!_selected) {
+	} else if (!isSelected()) {
 		_scene.onGuiEvent(_id, "select_unactive");
 		_talkTimer = _talkSelectedDelay;
 	}
-	_selected = true;
-	return _active;
+	setSelected(true);
+	return isActive();
 }
 
 // CGuiButton::OnMouseLKeyDown (102EAC)
 bool GuiButton::onMouseLKeyDown(Common::Point pos) {
-	if (!_selected || !_visible)
+	if (!isSelected() || !isVisible())
 		return false;
-	if (!_active) {
+	if (!isActive()) {
 		if (_inactiveSound)
 			g_ngi->_soundManager.play(_inactiveSound, 0, -1.0f, -1.0f, 0);
 		_scene.onGuiEvent(_id, "press_unactive");
@@ -608,7 +608,7 @@ bool GuiButton::onMouseLKeyDown(Common::Point pos) {
 	if (_helpPart)
 		_scene.dialogStop(_helpPart);
 	_scene.onGuiEvent(_id, "press");
-	_pressed = true;
+	setPressed(true);
 	if (_talkPressed) {
 		Scene *current = g_ngi->getCurrentScene();
 		if (current->isTalked(_talkSelected) || _talkSelected == 0 || !current->isTalked(0))
@@ -618,13 +618,13 @@ bool GuiButton::onMouseLKeyDown(Common::Point pos) {
 }
 
 bool GuiButton::onMouseLKeyUp(Common::Point pos) {
-	bool handled = _visible && _selected && _active;
-	if (_visible && _selected) {
-		if (_active)
-			_selected = false;
+	bool handled = isVisible() && isSelected() && isActive();
+	if (isVisible() && isSelected()) {
+		if (isActive())
+			setSelected(false);
 		_scene.onGuiEvent(_id, handled ? "unpress" : "unpress_unactive");
 	}
-	_pressed = false;
+	setPressed(false);
 	return handled;
 }
 
@@ -666,7 +666,7 @@ uint GuiSlider::unloadTexture() {
 
 // CGuiSlider::Render (101512)
 void GuiSlider::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible || !_texture)
+	if (!isVisible() || !_texture)
 		return;
 	float x = _x;
 	float y = _y;
@@ -683,7 +683,7 @@ bool GuiSlider::hitScene(float x, float y) const {
 		x -= _scene._x;
 		y -= _scene._y;
 	}
-	if (!_visible)
+	if (!isVisible())
 		return false;
 	const float localX = x - _x;
 	if (!(localX > 0.0f))
@@ -702,7 +702,7 @@ bool GuiSlider::hit(Common::Point pos) const {
 
 // CGuiSlider::Move (100988)
 void GuiSlider::move(float x, float y) {
-	if (!_selected)
+	if (!isSelected())
 		return;
 	_x = x - _pressOffsetX;
 	_y = y - _pressOffsetY;
@@ -719,44 +719,44 @@ void GuiSlider::move(float x, float y) {
 
 // CGuiSlider::OnMouseMove (1030A0)
 bool GuiSlider::onMouseMove(Common::Point pos) {
-	if (!_active)
+	if (!isActive())
 		return false;
 	const float x = (float)(pos.x + _scene._x);
 	const float y = (float)(pos.y + _scene._y);
-	if (_pressed)
+	if (isPressed())
 		move(x, y);
 	const bool inside = hitScene(x, y);
 	if (inside) {
-		if (!_selected && _selectSound)
+		if (!isSelected() && _selectSound)
 			g_ngi->playSound(_selectSound, 0);
-		_selected = true;
-	} else if (!_pressed) {
-		_selected = false;
+		setSelected(true);
+	} else if (!isPressed()) {
+		setSelected(false);
 	}
 	return inside;
 }
 
 // CGuiSlider::OnMouseLKeyDown (103004)
 bool GuiSlider::onMouseLKeyDown(Common::Point pos) {
-	if (!_selected)
+	if (!isSelected())
 		return false;
 	if (_pressSound)
 		g_ngi->playSound(_pressSound, 0);
 	_scene.onGuiEvent(_id, "press");
 	_pressOffsetX = (float)(pos.x + _scene._x) - _x;
 	_pressOffsetY = (float)(pos.y + _scene._y) - _y;
-	_pressed = true;
+	setPressed(true);
 	return true;
 }
 
 // CGuiSlider::OnMouseLKeyUp (FFD58)
 bool GuiSlider::onMouseLKeyUp(Common::Point pos) {
-	if (!_pressed)
+	if (!isPressed())
 		return false;
 	_scene.onGuiEvent(_id, "unpress");
 	_pressOffsetX = 0;
 	_pressOffsetY = 0;
-	_pressed = false;
+	setPressed(false);
 	return true;
 }
 
@@ -817,7 +817,7 @@ GuiCheckbox::GuiCheckbox(Scene &scene, const XmlNode &node) :
 
 // CGuiCheckbox::Render (1016E0): the disabled picture, then the checked or the empty one
 void GuiCheckbox::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible)
+	if (!isVisible())
 		return;
 	const Common::Point pos = screenPos(scroll);
 	if (_textures[kDisabled])
@@ -829,7 +829,7 @@ void GuiCheckbox::render(Graphics::ManagedSurface &target, const Vector2 &scroll
 
 // CGuiCheckbox::OnMouseLKeyUp (103110)
 bool GuiCheckbox::onMouseLKeyUp(Common::Point pos) {
-	if (!_selected || !_visible || !_active)
+	if (!isSelected() || !isVisible() || !isActive())
 		return false;
 	const bool wasChecked = _checked;
 	_checked = !_checked;
@@ -934,7 +934,7 @@ bool GuiManager::onMouseMove(Common::Point pos) {
 	for (uint i = _renderables.size(); i > 0; --i) {
 		if (_renderables[i - 1]->onMouseMove(pos)) {
 			while (--i)
-				_renderables[i - 1]->_selected = false;
+				_renderables[i - 1]->setSelected(false);
 			return true;
 		}
 	}
@@ -1020,7 +1020,7 @@ int GuiManager::getCursorType(Common::Point pos) const {
 	int cursor = -1;
 	for (const auto &entry : _elements) {
 		const GuiElement &e = *entry.second;
-		if (e._visible && e._selected && e.hit(pos))
+		if (e.isVisible() && e.isSelected() && e.hit(pos))
 			cursor = MAX(cursor, e._cursor);
 	}
 	return cursor;
@@ -1029,7 +1029,7 @@ int GuiManager::getCursorType(Common::Point pos) const {
 bool GuiManager::isCursorObjectRender(Common::Point pos) const {
 	for (const auto &entry : _elements) {
 		const GuiElement &e = *entry.second;
-		if (e._visible && e._selected && e.hit(pos))
+		if (e.isVisible() && e.isSelected() && e.hit(pos))
 			return false;
 	}
 	return true;
@@ -1037,12 +1037,12 @@ bool GuiManager::isCursorObjectRender(Common::Point pos) const {
 
 void GuiManager::deselectAll() {
 	for (const auto &entry : _elements)
-		entry.second->_selected = false;
+		entry.second->setSelected(false);
 }
 
 void GuiManager::unpressAll() {
 	for (const auto &entry : _elements)
-		entry.second->_pressed = false;
+		entry.second->setPressed(false);
 }
 
 void GuiManager::onHide() {

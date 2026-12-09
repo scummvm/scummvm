@@ -348,7 +348,7 @@ void Sc11Controller::doPutBoot() {
 // CSc11Controller::HideButtons (174CE8): the arcade buttons slide out (GUI positions are integers)
 void Sc11Controller::hideButtons(uint32 elapsed) {
 	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
-	if (_leftRightButton->_visible) {
+	if (_leftRightButton->isVisible()) {
 		const float width = (float)_leftRightButton->_size.x;
 		float x = (float)_leftRightButton->_pos.x;
 		_leftRightButton->setPos(Common::Point((int)(x - (float)((float)elapsed * 0.15f)), 495));
@@ -357,7 +357,7 @@ void Sc11Controller::hideButtons(uint32 elapsed) {
 			_leftRightButton->hide();
 		}
 	}
-	if (_jumpButton->_visible) {
+	if (_jumpButton->isVisible()) {
 		float x = (float)_jumpButton->_pos.x;
 		const int screenWidth = g_ngi->gameWidth();
 		_jumpButton->setPos(Common::Point((int)(x + (float)((float)elapsed * 0.15f)), 495));
@@ -375,7 +375,7 @@ void Sc11Controller::updateButtons(uint32 elapsed) {
 		return;
 	}
 	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
-	if (_leftRightButton->_visible) {
+	if (_leftRightButton->isVisible()) {
 		const float x = (float)_leftRightButton->_pos.x;
 		const float limit = 50.0f - renderMargin();
 		if (x >= limit) {
@@ -390,7 +390,7 @@ void Sc11Controller::updateButtons(uint32 elapsed) {
 		_leftRightButton->show();
 	}
 	const int screenWidth = g_ngi->gameWidth();
-	if (_jumpButton->_visible) {
+	if (_jumpButton->isVisible()) {
 		const float width = (float)_jumpButton->_size.x;
 		const float x = (float)_jumpButton->_pos.x;
 		const float limit = ((float)screenWidth - width) - 50.0f;
@@ -747,13 +747,13 @@ void Sc11Controller::onShow() {
 	if (!_leftRightButton) {
 		_leftRightButton = _scene->_guiManager->getElement("BTN_ARROW_LEFT_RIGHT");
 	}
-	if (_leftRightButton->_visible) {
+	if (_leftRightButton->isVisible()) {
 		_leftRightButton->hide();
 	}
 	if (!_jumpButton) {
 		_jumpButton = _scene->_guiManager->getElement("BTN_ARROW_JUMP");
 	}
-	if (_jumpButton->_visible) {
+	if (_jumpButton->isVisible()) {
 		_jumpButton->hide();
 	}
 	_arcadeRunning = false;

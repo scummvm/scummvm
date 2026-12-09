@@ -556,7 +556,7 @@ void TutorialController::addContinueBtnIfNeed(float x, float y, int action) {
 	if (!_button)
 		return;
 	Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
-	if (!_button->_visible) {
+	if (!_button->isVisible()) {
 		if (!tutorial)
 			return;
 		// finger up on the motion graph of the scene below: the man was sent there
@@ -572,7 +572,7 @@ void TutorialController::addContinueBtnIfNeed(float x, float y, int action) {
 			tutorial->_arrows[0].shown = true;
 			_arrowTime = -1;
 		}
-		if (!_button->_visible) {
+		if (!_button->isVisible()) {
 			AniObject *boot = g_ngi->getSceneInStack(0)->findAniObjectById(ANI_SC4_BOOT, 0);
 			if (action == 3 && boot && boot->hit(x, y)) {
 				_arrowTime = -1;
@@ -633,7 +633,7 @@ bool TutorialController::onMouseLKeyUp(uint32 id, float x, float y) {
 		return sceneBelow()->onMouseLKeyUp(id, x, y);
 	if (!_button)
 		return true;
-	if (!_button->_visible)
+	if (!_button->isVisible())
 		return true;
 	if (_cloud && _cloud->hit(x, y))
 		finish();

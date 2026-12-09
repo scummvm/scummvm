@@ -81,13 +81,31 @@ public:
 	virtual bool onMouseLKeyDown(Common::Point pos) { return false; }
 	virtual bool onMouseLKeyUp(Common::Point pos) { return false; }
 
-	virtual void activate() { _active = true; }
-	void showAndActivate() { _visible = true; activate(); }
-	void hideAndDeactivate() { _visible = _active = _selected = false; }
-	// CGuiElement::Deactivate, Show and Hide (the flags separately)
-	void deactivate() { _active = _selected = false; }
-	void show() { _visible = true; }
-	void hide() { _visible = _selected = false; }
+	/** CGuiElement +8: the flags word, 1 active, 2 visible, 4 selected, 8 pressed */
+	enum { kFlagActive = 1, kFlagVisible = 2, kFlagSelected = 4, kFlagPressed = 8 };
+	// CGuiElement::Activate (FF8B0), Deactivate (FF8BA), Show (FF8EC), Hide (FF8F6): slots 18/19/25/26
+	virtual void activate() { _flags |= kFlagActive; }
+	virtual void deactivate() { _flags &= ~(kFlagActive | kFlagSelected); }
+	virtual void show() { _flags |= kFlagVisible; }
+	virtual void hide() { _flags &= ~(kFlagVisible | kFlagSelected); }
+	// CGuiElement::Select (FF8C4), Deselect (FF8CE), Press (FF8D8), Unpress (FF8E2)
+	void select() { _flags |= kFlagSelected; }
+	void deselect() { _flags &= ~kFlagSelected; }
+	void press() { _flags |= kFlagPressed; }
+	void unpress() { _flags &= ~kFlagPressed; }
+	// CGuiElement::ShowAndActivate (FF888), HideAndDeactivate (FF89C)
+	void showAndActivate() { show(); activate(); }
+	void hideAndDeactivate() { hide(); deactivate(); }
+	// CGuiElement::IsActive (FF918), IsVisible (FF900), IsSelected (FF908), IsPressed (FF910)
+	bool isActive() const { return (_flags & kFlagActive) != 0; }
+	bool isVisible() const { return (_flags & kFlagVisible) != 0; }
+	bool isSelected() const { return (_flags & kFlagSelected) != 0; }
+	bool isPressed() const { return (_flags & kFlagPressed) != 0; }
+	// CGuiElement::SetActive (1002E8), SetVisible (1002FA); setSelected, setPressed: helpers
+	void setSelected(bool selected) { if (selected) select(); else deselect(); }
+	void setPressed(bool pressed) { if (pressed) press(); else unpress(); }
+	void setActive(bool active) { if (active) activate(); else deactivate(); }
+	void setVisible(bool visible) { if (visible) show(); else hide(); }
 	void setPos(Common::Point pos) { _pos = pos; }
 	/** CGuiElement::RemoveThis: leaves the GUI manager of its scene and is deleted */
 	void removeThis();
@@ -97,7 +115,7 @@ public:
 	int _z, _cursor;
 	int _hitAlpha = 128; // +40: the alpha from which a pixel counts as hit (hitAlpha)
 	int _filter = 0; // +44
-	bool _active, _visible, _selected = false, _pressed = false;
+	uint32 _flags = 0;
 
 protected:
 	Scene &_scene;

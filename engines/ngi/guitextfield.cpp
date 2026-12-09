@@ -107,7 +107,7 @@ bool GuiTextField::hit(Common::Point pos) const {
 		y = y - _scene._y;
 	}
 
-	if (!_visible)
+	if (!isVisible())
 		return false;
 
 	const float elementX = _pos.x;
@@ -181,11 +181,11 @@ bool GuiTextField::update(uint32 elapsed) {
 
 // CGuiTextField::OnMouseMove (10033C)
 bool GuiTextField::onMouseMove(Common::Point pos) {
-	if (!_active || !_visible)
+	if (!isActive() || !isVisible())
 		return false;
 
 	const bool result = hit(pos);
-	_selected = result;
+	setSelected(result);
 	return result;
 }
 
@@ -255,12 +255,12 @@ void GuiTextField::setFont(const BitmapFont *font) {
 
 // CGuiTextField::OnMouseLKeyDown (100ED0)
 bool GuiTextField::onMouseLKeyDown(Common::Point pos) {
-	if (!_visible)
+	if (!isVisible())
 		return false;
 
-	if (_selected) {
+	if (isSelected()) {
 		_scene.onGuiEvent(_id, "press");
-		_pressed = true;
+		setPressed(true);
 		warning("STUB/untested: PP_ShowKeyBoard (CppToJava::JavaShowKeyBoard): the on-screen keyboard is not shown");
 		_editing = true;
 		_blinkTime = 0;
@@ -277,7 +277,7 @@ bool GuiTextField::onMouseLKeyDown(Common::Point pos) {
 		}
 	} else {
 		_scene.onGuiEvent(_id, "unpress");
-		_pressed = false;
+		setPressed(false);
 		warning("STUB/untested: PP_HideKeyBoard (CppToJava::JavaHideKeyBoard): the on-screen keyboard is not hidden");
 		_editing = false;
 	}
@@ -287,7 +287,7 @@ bool GuiTextField::onMouseLKeyDown(Common::Point pos) {
 
 // CGuiTextField::Render (101590)
 void GuiTextField::render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {
-	if (!_visible)
+	if (!isVisible())
 		return;
 
 	float scrollX = 0;
@@ -330,7 +330,7 @@ void GuiTextField::setText(const Common::String &id) {
 
 // CGuiTextField::OnKeyDown (103280)
 void GuiTextField::onKeyDown(uint32 key) {
-	if (!_visible || !_active)
+	if (!isVisible() || !isActive())
 		return;
 
 	if (!_editing)
@@ -378,7 +378,7 @@ void GuiTextField::onChar(uint16 ch) {
 		}
 	}
 
-	if (!_visible || !_active)
+	if (!isVisible() || !isActive())
 		return;
 
 	if (!_editing)

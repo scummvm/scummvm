@@ -198,11 +198,11 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 	bool slideOut = false;
 	if (_arcadeRunning) {
 		if (_skipped) {
-			if (!_arrowUp->_visible)
+			if (!_arrowUp->isVisible())
 				return;
 			slideOut = true;
 		} else {
-			if (!_arrowUp->_visible) {
+			if (!_arrowUp->isVisible()) {
 				_arrowUp->setPos(Common::Point((int)((float)right + 50.0f), 495));
 				_arrowUp->show();
 				return;
@@ -216,7 +216,7 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 				_arrowUp->setPos(Common::Point((int)target, 495));
 			return;
 		}
-	} else if (_arrowUp->_visible) {
+	} else if (_arrowUp->isVisible()) {
 		slideOut = true;
 	}
 
@@ -489,7 +489,7 @@ void Sc08Controller::onShow() {
 	readSettingsXml();
 	if (!_arrowUp)
 		_arrowUp = _scene->_guiManager ? _scene->_guiManager->getElement("BTN_ARROW_UP") : nullptr;
-	if (_arrowUp && _arrowUp->_visible)
+	if (_arrowUp && _arrowUp->isVisible())
 		_arrowUp->hide();
 
 	const int tummyState = g_ngi->getStateId(sO_TummyTrampie);

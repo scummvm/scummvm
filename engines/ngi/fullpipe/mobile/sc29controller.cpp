@@ -211,7 +211,7 @@ void Sc29Controller::checkTutorial() {
 void Sc29Controller::updateButtons(uint32 elapsed) {
 	const float margin = 0.0f + (float)g_ngi->_wideOfs;
 	if (_arcadeIsOn && g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
-		if (_arrowDown->_visible) {
+		if (_arrowDown->isVisible()) {
 			const float x = (float)_arrowDown->_pos.x;
 			if (x >= 50.0f - margin)
 				_arrowDown->setPos(Common::Point((int)(50.0f - margin), 495));
@@ -224,7 +224,7 @@ void Sc29Controller::updateButtons(uint32 elapsed) {
 			_arrowDown->show();
 		}
 		const int screenWidth = g_ngi->gameWidth(); // CRender +36
-		if (!_arrowUp->_visible) {
+		if (!_arrowUp->isVisible()) {
 			_arrowUp->setPos(Common::Point((int)(margin + ((float)screenWidth + 50.0f)), 495));
 			_arrowUp->show();
 			return;
@@ -237,14 +237,14 @@ void Sc29Controller::updateButtons(uint32 elapsed) {
 		else
 			_arrowUp->setPos(Common::Point((int)(x - (float)elapsed * 0.15f), 495));
 	} else {
-		if (_arrowDown->_visible) {
+		if (_arrowDown->isVisible()) {
 			const float width = (float)_arrowDown->_size.x;
 			const float x = (float)_arrowDown->_pos.x;
 			_arrowDown->setPos(Common::Point((int)(x - (float)elapsed * 0.15f), 495));
 			if ((float)_arrowDown->_pos.x < -width - margin)
 				_arrowDown->hide();
 		}
-		if (_arrowUp->_visible) {
+		if (_arrowUp->isVisible()) {
 			const float x = (float)_arrowUp->_pos.x;
 			const int screenWidth = g_ngi->gameWidth();
 			_arrowUp->setPos(Common::Point((int)(x + (float)elapsed * 0.15f), 495));
@@ -719,11 +719,11 @@ void Sc29Controller::onShow() {
 	_ass = _scene->findAniObjectById(ANI_ASS, 0);
 	if (!_arrowUp)
 		_arrowUp = _scene->_guiManager->getElement("BTN_ARROW_UP");
-	if (_arrowUp->_visible)
+	if (_arrowUp->isVisible())
 		_arrowUp->hide();
 	if (!_arrowDown)
 		_arrowDown = _scene->_guiManager->getElement("BTN_ARROW_DOWN");
-	if (_arrowDown->_visible)
+	if (_arrowDown->isVisible())
 		_arrowDown->hide();
 
 	_greenBalls.clear();
