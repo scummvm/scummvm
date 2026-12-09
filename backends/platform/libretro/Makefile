@@ -267,7 +267,7 @@ else ifeq ($(platform), ctr)
    DEFINES += -fomit-frame-pointer -ffast-math -DDEFAULT_PERF_TUNER
    CXXFLAGS += -std=gnu++11 -fpermissive
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_MT32EMU = 0
    STATIC_LINKING = 1
@@ -303,13 +303,13 @@ else ifeq ($(platform), gcw0)
    CXXFLAGS += -std=c++11
    HAVE_OPENGLES2 := 1
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_LIBCO  = 0
    USE_CURL = 0
    USE_MT32EMU = 0
    USE_HIGHRES := 0
-   USE_IMGUI := 0
+   component_imgui := 0
 
 # MIYOO
 else ifeq ($(platform), miyoo)
@@ -323,7 +323,7 @@ else ifeq ($(platform), miyoo)
    DEFINES += -ffunction-sections -fdata-sections -DDEFAULT_PERF_TUNER -DREDUCE_MEMORY_USAGE -DUNCACHED_PLUGINS
    LDFLAGS += -shared -Wl,--gc-sections -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_LIBCO  = 0
    USE_CURL = 0
@@ -342,7 +342,7 @@ else ifeq ($(platform), miyoomini)
    DEFINES += -ffunction-sections -fdata-sections -DDEFAULT_PERF_TUNER -DREDUCE_MEMORY_USAGE -DUNCACHED_PLUGINS
    LDFLAGS += -shared -Wl,--gc-sections -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_LIBCO  = 0
    USE_MT32EMU = 0
@@ -354,7 +354,7 @@ else ifneq (,$(findstring armv7,$(platform)))
    DEFINES += -fPIC -D_ARM_ASSEM_ -DUSE_CXX11 -marm -DARM -DDEFAULT_PERF_TUNER
    LDFLAGS += -shared -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_MT32EMU = 0
    CXXFLAGS := -std=c++11
@@ -644,6 +644,11 @@ include $(addprefix $(SCUMMVM_PATH)/, $(addsuffix /module.mk,$(MODULES)))
 
 include $(ROOT_PATH)/overrides.mk
 
+# Rebuild objects when the generated engine or component configuration changes.
+ifneq (,$(filter-out clean datafiles coreinfo,$(MAKECMDGOALS))$(if $(MAKECMDGOALS),,default))
+$(filter %.o,$(OBJS) $(OBJS_DEPS) $(DETECT_OBJS) $(foreach MODULE,$(MODULES),$(MODULE_OBJS-$(MODULE)))): $(ROOT_PATH)/config.h.engines $(ROOT_PATH)/config.mk.engines
+endif
+
 # Depdir information
 DEPDIRS := $(addsuffix $(DEPDIR),$(MODULE_PATHS))
 
@@ -700,10 +705,12 @@ endif
 
 libdeps.a: $(OBJS_DEPS)
 	@echo Linking $@...
+	$(HIDE)$(RM) $@
 	$(HIDE)$(AR) $@ $^
 
 libdetect.a: $(DETECT_OBJS)
 	@echo Linking $@...
+	$(HIDE)$(RM) $@
 	$(HIDE)$(AR) $@ $^
 
 %.o: %.c
@@ -733,7 +740,7 @@ clean:
 	$(HIDE)$(RM) $(OBJS) $(DETECT_OBJS) $(OBJS_DEPS) libdeps.a libdetect.a $(TARGET) *.a
 	$(HIDE)$(RM_REC) libtemp $(MODULES)
 	$(HIDE)$(RM) libnx-ln
-	$(HIDE)$(RM) scummvm.zip  $(TARGET_NAME)_libretro.* script.mri config.mk.engines.lite ScummVM.dat
+	$(HIDE)$(RM) scummvm.zip  $(TARGET_NAME)_libretro.* script.mri config.h.engines config.mk.engines config.mk.engines.lite ScummVM.dat
 	$(HIDE)$(RM) $(ROOT_PATH)/shared_modules.mk $(SCUMMVM_PATH)/engines/engines.mk $(SCUMMVM_PATH)/engines/detection_table.h $(SCUMMVM_PATH)/engines/plugins_table.h
 
 # Include the dependency tracking files.

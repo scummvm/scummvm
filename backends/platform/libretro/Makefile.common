@@ -21,7 +21,6 @@ LITE             ?= 0
 NO_WIP           ?= 1
 USE_LIBCO        ?= 1
 USE_MT32EMU      ?= 1
-USE_SID_AUDIO    ?= 1
 DEBUG            ?= 0
 FORCE_OPENGL     ?= 0
 FORCE_OPENGLES2  ?= 0
@@ -31,7 +30,7 @@ DEBUG_ALLOW_DIRTY_SUBMODULES ?= 0
 
 # Variable engines dependencies
 UNAVAILABLE_DEPS :=
-check_deps_availability = $(shell [ ! $(1) = 1 ] && echo $(2))
+check_deps_availability = $(if $(filter 1,$(strip $(1))),,$(2))
 
 # Handle OpenGL flags
 ifeq ($(FORCE_OPENGL), 1)
@@ -107,108 +106,16 @@ USE_FREETYPE2     = 1
 
 USE_CLOUD        ?=
 
-# Components (defines handled by engines.awk)
-USE_THEORADEC    ?= 1
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_THEORADEC), component_theoradec)
-# handled in dependencies.mk
-
-USE_HNM          ?= 1
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_HNM), component_hnm)
-ifneq ($(USE_HNM),1)
-USE_HNM=
-else
-DEFINES += -DUSE_HNM
-endif
-
-USE_ENET         ?= 0
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_ENET), component_enet)
-ifneq ($(USE_ENET),1)
-USE_ENET=
-else
-DEFINES += -DUSE_ENET
-endif
-
-USE_IMGUI        ?= 1
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_IMGUI), component_imgui)
-ifneq ($(USE_IMGUI),1)
-USE_IMGUI=
-else
-DEFINES += -DUSE_IMGUI
-endif
-
-USE_MPEG2         ?= 1
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_MPEG2), component_mpeg2)
-ifneq ($(USE_MPEG2),1)
-USE_MPEG2=
-else
-DEFINES += -DUSE_MPEG2
-endif
-
-USE_GIF         ?= 1
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_GIF), component_gif)
-ifneq ($(USE_GIF),1)
-USE_GIF=
-else
-DEFINES += -DUSE_GIF
-endif
-
-USE_VPX         ?= 0
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_VPX), component_vpx)
-ifneq ($(USE_VPX),1)
-USE_VPX=
-else
-DEFINES += -DUSE_VPX
-endif
-
-USE_MPCDEC         ?= 0
-UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_MPCDEC), component_mpcdec)
-ifneq ($(USE_MPCDEC),1)
-USE_MPCDEC=
-else
-DEFINES += -DUSE_MPCDEC
-endif
-
-USE_TINYGL        = 1
-DEFINES += -DUSE_TINYGL
-
-USE_LUA           = 1
-DEFINES += -DUSE_LUA
-
-USE_INDEO3        = 1
-DEFINES += -DUSE_INDEO3
-
-USE_INDEO45       = 1
-DEFINES += -DUSE_INDEO45
-
-USE_CDTOONS       = 1
-DEFINES += -DUSE_CDTOONS
-
-USE_JYV1          = 1
-DEFINES += -DUSE_JYV1
-
-USE_TRUEMOTION1   = 1
-DEFINES += -DUSE_TRUEMOTION1
-
-USE_XAN           = 1
-DEFINES += -DUSE_XAN
-
-USE_FMTOWNS_PC98_AUDIO = 1
-DEFINES += -DUSE_FMTOWNS_PC98_AUDIO
-
-USE_SID_AUDIO     = 1
-DEFINES += -DUSE_SID_AUDIO
-
-USE_VGMTRANS_AUDIO = 1
-DEFINES += -DUSE_VGMTRANS_AUDIO
-
-USE_MIDI         = 1
-DEFINES += -DUSE_MIDI
-
-USE_SJIS         = 1
-DEFINES += -DUSE_SJIS
-
-USE_COKTEL_DECODER  = 1
-DEFINES += -DUSE_COKTEL_DECODER
+# Component availability; engines.awk decides which available components are used.
+component_theoradec ?= 1
+component_hnm       ?= 1
+component_enet      ?= 0
+component_imgui     ?= 1
+component_mpeg2     ?= 1
+component_gif       ?= 1
+component_vpx       ?= 0
+component_mpc       ?= 0
+UNAVAILABLE_DEPS += $(foreach component,component_theoradec component_hnm component_enet component_imgui component_mpeg2 component_gif component_vpx component_mpc,$(call check_deps_availability,$($(component)),$(component)))
 
 # Paths
 SCUMMVM_PATH         := $(ROOT_PATH)/../../..
@@ -298,15 +205,6 @@ LIBRETRO_OBJS += $(CORE_PATH)/libretro-gl-context-handoff.o
 OBJS += $(LIBRETRO_OBJS)
 
 ######################################################################
-# External dependencies settings
-######################################################################
-
-ifeq (,$(filter datafiles coreinfo,$(MAKECMDGOALS)))
-$(info Configuring dependencies...)
-include $(ROOT_PATH)/dependencies.mk
-endif
-
-######################################################################
 # Module settings
 ######################################################################
 
@@ -321,7 +219,7 @@ ifeq ($(STATIC_LINKING),1)
 endif
 
 # Engine modules
-# Following script generates configuration engines files (build/config.mk.engines, engines/engines.mk, engines/plugins_table.h, engines/detection_table.h) from actual source in $(SCUMMVM_PATH).
+# Generate engine and component configuration from the upstream sources.
 ifneq (,$(filter noengine,$(MAKECMDGOALS)))
    LITE := 2
 endif
@@ -331,19 +229,26 @@ $(info Configuring ScummVM engines...)
 ifneq ($(shell cd $(SCRIPTS_PATH); ./configure_engines.sh $(ROOT_PATH) $(SCUMMVM_PATH) $(NO_WIP) $(STATIC_LINKING) $(LITE) $(UNAVAILABLE_DEPS)),0)
    $(error Configuring ScummVM engines failed)
 else
--include $(SCUMMVM_PATH)/config.mk.engines
--include $(SCUMMVM_PATH)/engines/engines.mk
+COMPONENT_DEFINES := $(shell sed -n '/^\# components$$/,/^\# end of components$$/ { s/^\# //; s/=1$$//; /^USE_[A-Z0-9_]*$$/p; }' $(ROOT_PATH)/config.mk.engines)
+$(foreach component,$(COMPONENT_DEFINES),$(eval override undefine $(component)))
+include $(ROOT_PATH)/config.mk.engines
+include $(SCUMMVM_PATH)/engines/engines.mk
    $(info - ScummVM engines configured)
 endif
+endif
+
+######################################################################
+# External dependencies settings
+######################################################################
+
+ifeq (,$(filter clean datafiles coreinfo,$(MAKECMDGOALS)))
+$(info Configuring dependencies...)
+include $(ROOT_PATH)/dependencies.mk
 endif
 
 ifeq ($(USE_MT32EMU),1)
    INCLUDES += -I$(SCUMMVM_PATH)/audio/softsynth/mt32/sha1
    DEFINES += -DUSE_MT32EMU
-endif
-
-ifeq ($(USE_SID_AUDIO),1)
-   DEFINES += -DUSE_SID_AUDIO
 endif
 
 # Retrieve shared modules definitions from main Makefile.common

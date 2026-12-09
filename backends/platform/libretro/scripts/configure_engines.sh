@@ -45,11 +45,10 @@ shift
 no_deps_comps=$@
 
 cd "${SCUMMVM_PATH}"
+SCUMMVM_PATH="$(pwd -P)"
 
 # Retrieve all configure functions
-sed -i.bak -e "s/exit 0/return 0/g" configure
-. configure -h > /dev/null 2>&1
-mv configure.bak configure > /dev/null 2>&1
+. <(sed -e "s/exit 0/return 0/g" configure) -h > /dev/null 2>&1
 
 _parent_engines_list=""
 tot_deps=""
@@ -107,13 +106,17 @@ for comp in $(get_var _components); do
 	done
 done
 
-# Create needed engines build files
-awk -f "./engines.awk" < /dev/null > /dev/null 2>&1
+# Create needed engines build files without overwriting an upstream configure's files.
+tmpdir="$(mktemp -d)"
+trap 'rm -f "$tmpdir/config.mk.engines" "$tmpdir/config.h.engines" "$tmpdir/engines/engines.mk.new" "$tmpdir/engines/detection_table.h.new" "$tmpdir/engines/plugins_table.h.new"; if [ -d "$tmpdir/engines" ]; then rmdir "$tmpdir/engines"; fi; rmdir "$tmpdir"' EXIT
+(cd "$tmpdir" && awk -f "${SCUMMVM_PATH}/engines.awk" < /dev/null > /dev/null)
 
 mkdir -p "engines"
 
-copy_if_changed engines/engines.mk.new "engines/engines.mk"
-copy_if_changed engines/detection_table.h.new "engines/detection_table.h"
-copy_if_changed engines/plugins_table.h.new "engines/plugins_table.h"
+copy_if_changed "$tmpdir/config.mk.engines" "${BUILD_PATH}/config.mk.engines"
+copy_if_changed "$tmpdir/config.h.engines" "${BUILD_PATH}/config.h.engines"
+copy_if_changed "$tmpdir/engines/engines.mk.new" "engines/engines.mk"
+copy_if_changed "$tmpdir/engines/detection_table.h.new" "engines/detection_table.h"
+copy_if_changed "$tmpdir/engines/plugins_table.h.new" "engines/plugins_table.h"
 
 echo 0

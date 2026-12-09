@@ -2,7 +2,7 @@ LOCAL_PATH  := $(call my-dir)
 ROOT_PATH   := $(LOCAL_PATH)/..
 TARGET_NAME := scummvm
 HAVE_OPENGLES2 := 1
-USE_IMGUI := 0
+component_imgui := 0
 USE_LIBRETRO_SAF := 1
 # SAF reaches Android storage through JNI, and JNI calls have to come from a
 # thread ART knows about - not from a cothread stack handed out by co_create().
