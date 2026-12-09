@@ -85,6 +85,7 @@ void MenuOptions::newGame() {
 		}
 
 	} else if (!_engine->isLBA2Demo1996()) {
+		// TODO: Start the 1997 playable demo from its first bundled save instead of the retail intro.
 		_engine->_movie->playMovie(ACF_INTRO);
 	}
 	_engine->_screens->clearScreen();
@@ -99,6 +100,10 @@ void MenuOptions::newGame() {
 
 // TODO: dotemu has credits_<lang>.txt files
 void MenuOptions::showCredits() {
+	if (_engine->isLBA2()) {
+		// TODO: Run LBA2's Credits sequence.
+		return;
+	}
 	const int32 tmpShadowMode = _engine->_cfgfile.ShadowMode;
 	_engine->_cfgfile.ShadowMode = 0;
 	_engine->_gameState->initEngineVars();
@@ -119,7 +124,16 @@ void MenuOptions::showCredits() {
 }
 
 void MenuOptions::showEndSequence() {
-	_engine->_movie->playMovie(FLA_THEEND);
+	if (_engine->isLBA1()) {
+		_engine->_movie->playMovie(FLA_THEEND);
+	} else if (!_engine->isDemo()) {
+		_engine->_sound->stopSamples();
+		_engine->_scene->stopRunningGame();
+		_engine->_movie->playMovie("BABY");
+	} else {
+		// TODO: Play the 1997 demo's finale slideshow.
+		return;
+	}
 
 	_engine->_screens->clearScreen();
 	_engine->setPalette(_engine->_screens->_ptrPal);

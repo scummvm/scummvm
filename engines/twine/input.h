@@ -86,6 +86,7 @@ enum TwinEActionType {
 	HolomapNext,
 	HolomapPrev,
 	HolomapZoom,
+	UIAttract,
 
 	Max
 };

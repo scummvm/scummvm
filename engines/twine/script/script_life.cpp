@@ -423,7 +423,7 @@ ScriptLife::ReturnType ScriptLife::processLifeConditions(TwinEEngine *engine, Li
 	}
 	case kcDEMO:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "isdemo(");
-		engine->_scene->_currentScriptValue = engine->isDemo() ? 1 : 0; // TODO: slide demo is 2
+		engine->_scene->_currentScriptValue = engine->_lba2Attract ? 2 : (engine->isDemo() ? 1 : 0);
 		break;
 	case kcOBJECT_DISPLAYED: {
 		int32 actorIdx = ctx.stream.readByte();
@@ -1596,6 +1596,10 @@ int32 ScriptLife::lASK_CHOICE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const TextId choiceIdx = (TextId)ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ASK_CHOICE(%i)", (int)choiceIdx);
 
+	if (engine->_lba2Attract) {
+		engine->_gameState->_gameNbChoices = 0;
+		return 0;
+	}
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	if (engine->_text->_showDialogueBubble) {
@@ -1894,6 +1898,10 @@ int32 ScriptLife::lASK_CHOICE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const TextId choiceIdx = (TextId)ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ASK_CHOICE_OBJ(%i, %i)", (int)otherActorIdx, (int)choiceIdx);
 
+	if (engine->_lba2Attract || (engine->isLBA2() && engine->_scene->getActor(otherActorIdx)->_lifePoint <= 0)) {
+		engine->_gameState->_gameNbChoices = 0;
+		return 0;
+	}
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	if (engine->_text->_showDialogueBubble) {
@@ -2011,10 +2019,12 @@ int32 ScriptLife::lGAME_OVER(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lTHE_END(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::THE_END()");
 	engine->_sceneLoopState = SceneLoopState::Finished;
+	if (engine->isLBA2()) {
+		return 1;
+	}
 	engine->_gameState->setLeafs(0);
 	engine->_scene->_sceneHero->setLife(engine->getMaxLife());
 	engine->_gameState->setMagicPoints(80);
-	// TODO: Route LBA2 to its own credits and BABY cutscene without switching to the LBA1 finale cube.
 	engine->_scene->_numCube = LBA1SceneId::Polar_Island_Final_Battle;
 	engine->_actor->_heroBehaviour = engine->_actor->_previousHeroBehaviour;
 	engine->_scene->_sceneStart.x = -1;

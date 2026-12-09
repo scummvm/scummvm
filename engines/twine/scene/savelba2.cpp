@@ -979,6 +979,7 @@ bool GameState::restoreLba2Scene() {
 
 bool GameState::saveLba2Game(Common::WriteStream &file) {
 	Scene &scene = *_engine->_scene;
+	// TODO: Support the 1997 playable demo's resume save separately from retail autosaves.
 	if (_engine->isDemo() || scene._numCube < 0 || !scene._currentScene ||
 		scene._nbObjets <= 0 || scene._nbObjets > NUM_MAX_ACTORS) {
 		return false;
