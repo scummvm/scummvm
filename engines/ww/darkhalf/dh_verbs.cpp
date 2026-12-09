@@ -3999,14 +3999,40 @@ void GameDarkHalf::r32_pickUpItem(int item) {
 	delete kra32Gxl;
 }
 
-// TODO: called when leaving the drawer close-up, when bit 0x4 of _gameFlags4 is set
-void GameDarkHalf::guess_r27_leaveDrawerEvent1() {
-	warning("guess_r27_leaveDrawerEvent1: not implemented yet");
+// "Meanwhile" cutscene: meandoc.pcx (kfa02), with meanwhil.xmi
+void GameDarkHalf::cutsceneMeanwhileDoctor() {
+	CursorMan.showMouse(false);
+	GxlArchive *kfa02Gxl = new GxlArchive("kfa02");
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->stopMusic();
+	_vm->changeMusic("meanwhil.xmi");
+	_vm->drawImageToScreen(kfa02Gxl, "meandoc.pcx", 0, 0);
+	_vm->paletteFadeIn(0, 256, 2);
+	_vm->waitMillis(5000);
+	_vm->paletteFadeOut(0, 256, 2);
+	_vm->_screen->clear(0);
+	_vm->paletteFadeIn(0, 256, 32);
+	delete kfa02Gxl;
+	_vm->stopMusic();
+	_vm->changeMusic("bg.xmi");
+	CursorMan.showMouse(true);
 }
 
-// TODO: called just after guess_r27_leaveDrawerEvent1
-void GameDarkHalf::guess_r27_leaveDrawerEvent2() {
-	warning("guess_r27_leaveDrawerEvent2: not implemented yet");
+// Back from the drawer close-up: a car squeals outside, it's George driving to Thad's house
+void GameDarkHalf::r27_georgeDrivesAway() {
+	CursorMan.showMouse(false);
+	refreshBackground(27, _thadX, _thadY, 3, false);
+	_vm->playSound("squeal.snd", true, 9000);
+	beginDialog("misc2.txt");
+	displayDialog(70, false, 0, false, nullptr, 0);
+	walkTo(15, 105);
+	displayDialog(71, true, 0, false, nullptr, 1);
+	_vm->waitMillis(5000);
+	_gameFlags4 &= ~4;
+	_gameFlags4 |= 8;
+	endDialog();
+	CursorMan.showMouse(true);
 }
 
 // Chapter 2. With the first message of the trance (bit 0x8000 of _gameFlags4), Thad can ask where Fred lives

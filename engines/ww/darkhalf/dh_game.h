@@ -199,7 +199,9 @@ private:
 	void r5_animateReggieTalking(int duration, const char *sequence);
 	void cutsceneGeorgePhoneCall();
 	void guess_cutsceneMeanwhileLiz();
-	void guess_r27_talkToDoctor();
+	void r27_talkToDoctor();
+	void r27_animateDoctorTalking(int duration, const char *sequence);
+	void r27_doctorLeaves();
 	int loadStaticRoomObjects(GxlArchive *roomGxl);
 	void unloadStaticRoomObjects();
 
@@ -415,8 +417,8 @@ private:
 	void r31_pickUpItem(int item);
 	void r32_handleVerb();
 	void r32_pickUpItem(int item);
-	void guess_r27_leaveDrawerEvent1();
-	void guess_r27_leaveDrawerEvent2();
+	void cutsceneMeanwhileDoctor();
+	void r27_georgeDrivesAway();
 
 	// Room objects
 	void moveObjectToRoom(int objectId, int roomNum);
