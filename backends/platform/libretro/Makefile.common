@@ -75,9 +75,6 @@ DEFINES          += -DUSE_HIGHRES
 endif
 UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_HIGHRES), highres)
 
-USE_BINK          = 1
-DEFINES          +=  -DUSE_BINK
-
 # Features with baked-in libs (defines handled in dependencies.mk)
 USE_FLUIDSYNTH   ?= 1
 UNAVAILABLE_DEPS += $(call check_deps_availability, $(USE_FLUIDSYNTH), fluidsynth)
