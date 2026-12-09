@@ -799,8 +799,8 @@ int32 ScriptLifeV2::lSET_ARMOR_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) 
 	const uint8 num = ctx.stream.readByte();
 	const int8 armor = ctx.stream.readSByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ARMOR_OBJ(%i, %i)", (int)num, (int)armor);
-	// TODO: Skip the armor update when the target actor has no life points.
-	if (ActorStruct *actor = engine->_scene->getActor(num)) {
+	ActorStruct *actor = engine->_scene->getActor(num);
+	if (actor->_lifePoint > 0) {
 		actor->_armor = (int32)armor;
 	}
 	return 0;
@@ -1234,27 +1234,8 @@ int32 ScriptLifeV2::lPOS_OBJ_AROUND(TwinEEngine *engine, LifeScriptContext &ctx)
 	const uint8 actorIdx = ctx.stream.readByte();
 	const uint8 srcActorIdx = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPOS_OBJ_AROUND(%i, %i)", (int)actorIdx, (int)srcActorIdx);
-	ActorStruct *objToPos = engine->_scene->getActor(actorIdx);
-	if (objToPos->_lifePoint > 0) {
-		const ActorStruct *objSrc = engine->_scene->getActor(srcActorIdx);
-		objToPos->_posObj.y = objSrc->_posObj.y;
-		int32 dist = MAX<int32>(objSrc->_boundingBox.mins.x, objSrc->_boundingBox.maxs.x);
-		dist = MAX<int32>(dist, objSrc->_boundingBox.mins.z);
-		dist = MAX<int32>(dist, objSrc->_boundingBox.maxs.z);
-		int32 dist2 = MAX<int32>(objToPos->_boundingBox.mins.x, objToPos->_boundingBox.maxs.x);
-		dist2 = MAX<int32>(dist2, objToPos->_boundingBox.mins.z);
-		dist2 = MAX<int32>(dist2, objToPos->_boundingBox.maxs.z);
-		dist += dist / 2 + dist2 + dist2 / 2;
-		const int32 stepBeta = LBAAngles::ANGLE_360 / 32;
-		int32 beta = ClampAngle(objSrc->_beta + LBAAngles::ANGLE_90);
-		// TODO: Check for a valid position before accepting a candidate, as in PosObjetAroundAnother.
-		for (int32 step = 0; step < 32; ++step, beta = ClampAngle(beta + stepBeta)) {
-			const IVec2 rotated = engine->_renderer->rotate(0, dist, beta);
-			objToPos->_posObj.x = objSrc->_posObj.x + rotated.x;
-			objToPos->_posObj.z = objSrc->_posObj.z + rotated.y;
-			break;
-		}
-		objToPos->_beta = ClampAngle(engine->_movements->getAngle(objSrc->posObj(), objToPos->posObj()));
+	if (engine->_scene->getActor(actorIdx)->_lifePoint > 0) {
+		engine->_actor->posObjectAroundAnother(srcActorIdx, actorIdx);
 	}
 	return 0;
 }

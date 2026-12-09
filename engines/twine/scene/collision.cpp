@@ -221,7 +221,7 @@ void Collision::handlePushing(IVec3 &processActor, const IVec3 &minsTest, const 
 	}
 }
 
-bool Collision::checkValidObjPos(int32 actorIdx) {
+bool Collision::checkValidObjPos(int32 actorIdx, int32 ownerIdx) {
 	const ActorStruct *ptrobj = _engine->_scene->getActor(actorIdx);
 
 	const IVec3 m0 = ptrobj->posObj() + ptrobj->_boundingBox.mins;
@@ -256,7 +256,8 @@ bool Collision::checkValidObjPos(int32 actorIdx) {
 
 	for (int32 n = 0; n < _engine->_scene->_nbObjets; ++n) {
 		const ActorStruct *ptrobjt = _engine->_scene->getActor(n);
-		if (n != actorIdx && ptrobjt->_body != -1 && !ptrobj->_flags.bIsInvisible && ptrobjt->_carryBy != actorIdx) {
+		const bool invisible = _engine->isLBA2() ? ptrobjt->_flags.bIsInvisible : ptrobj->_flags.bIsInvisible;
+		if (n != actorIdx && n != ownerIdx && ptrobjt->_body != -1 && !invisible && ptrobjt->_carryBy != actorIdx) {
 			const IVec3 &t0 = ptrobjt->posObj() + ptrobjt->_boundingBox.mins;
 			const IVec3 &t1 = ptrobjt->posObj() + ptrobjt->_boundingBox.maxs;
 			if (m0.x < t1.x && m1.x > t0.x && m0.y < t1.y && m1.y > t0.y && m0.z < t1.z && m1.z > t0.z) {

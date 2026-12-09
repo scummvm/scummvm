@@ -414,8 +414,8 @@ void Actor::initObject(int16 actorIdx) {
 
 void Actor::hitObj(int32 actorIdx, int32 actorIdxAttacked, int32 hitforce, int32 angle) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdxAttacked);
-	// TODO: Honor LBA2's NO_CHOC and animation-frame shield flags before applying a hit.
-	if (actor->_lifePoint <= 0) {
+	const bool lba2 = _engine->isLBA2();
+	if (actor->_lifePoint <= 0 || (lba2 && (actor->_flags.bNoElectricShock || actor->_workFlags.bIsBlinking))) {
 		return;
 	}
 
@@ -426,7 +426,7 @@ void Actor::hitObj(int32 actorIdx, int32 actorIdxAttacked, int32 hitforce, int32
 	actor->_hitBy = actorIdx;
 	debugC(1, TwinE::kDebugCollision, "Actor %d was hit by %d", actorIdxAttacked, actorIdx);
 
-	if (actor->_armor <= hitforce) {
+	if (actor->_armor <= hitforce && (!lba2 || actor->_armor < 51)) {
 		if (actor->_genAnim == AnimationTypes::kBigHit || actor->_genAnim == AnimationTypes::kHit2) {
 			if (actor->_nextGenAnim != AnimationTypes::kStanding) {
 				const int32 tmpAnimPos = actor->_frame;
@@ -454,7 +454,7 @@ void Actor::hitObj(int32 actorIdx, int32 actorIdxAttacked, int32 hitforce, int32
 		}
 		// TODO: in the original sources this in an else block - dotemu release doesn't have this (so we are going after dotmeu here)
 		// else {
-		actor->_lifePoint -= hitforce;
+		actor->_lifePoint -= lba2 ? hitforce - actor->_armor : hitforce;
 		// }
 		if (actor->_lifePoint < 0) {
 			actor->_lifePoint = 0;
@@ -525,7 +525,7 @@ void Actor::posObjectAroundAnother(uint8 numsrc, uint8 numtopos) {
 				continue;
 			}
 		}
-		if (_engine->_collision->checkValidObjPos(numtopos)) {
+		if (_engine->_collision->checkValidObjPos(numtopos, numsrc)) {
 			target._beta = _engine->_movements->getAngle(source.posObj(), target.posObj());
 			_engine->_movements->clearRealAngle(&target);
 			return;
