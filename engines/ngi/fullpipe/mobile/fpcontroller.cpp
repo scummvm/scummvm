@@ -83,11 +83,38 @@ static bool boolArg(const Command *cmd, const char *name) {
 	return value == "1" || value.equalsIgnoreCase("true");
 }
 
+// CFPController::ExecCmdLogic (149500)
+void FPController::execCmdLogic(Command *cmd, MessageQueue *queue) {
+	g_ngi->setState(cmd->getParamString("title", ""), cmd->getParamInt("state", 0));
+}
+
+// CFPController::ExecCmdToStatic (14917C): the original crashes on a missing animation
+void FPController::execCmdToStatic(Command *cmd, MessageQueue *queue) {
+	const int copy = cmd->getParamInt("copy", 0);
+	AniObject *ani = _scene->findAniObjectById(findId(cmd->getParamString("ani", "")), copy);
+	if (!ani) {
+		warning("Can't find the animation of MOVE_TO_STATIC");
+		return;
+	}
+	const int staticId = findId(cmd->getParamString("static", ""));
+	if (staticId != 0)
+		ani->moveToStaticChain(staticId);
+	// the visible bit of the flags (+8 bit 0) is also bit 4 of _flags (D85)
+	if (cmd->getParamBool("needShow", true)) {
+		ani->_objectFlags |= 1;
+		ani->_flags |= 4;
+	}
+}
+
 // CFPController::ExecuteUserCmd
 void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
-	const Common::String &type = cmd->_messageName;
+	const Common::String type = cmd->getParamString("type", "");
 
-	if (type == "SET_SCROLL") {
+	if (type == "SET_LOGIC") {
+		execCmdLogic(cmd, queue);
+	} else if (type == "MOVE_TO_STATIC") {
+		execCmdToStatic(cmd, queue);
+	} else if (type == "SET_SCROLL") {
 		execCmdScroll(cmd);
 	} else if (type == "SET_EXIT_STATE") {
 		const int id = findId(cmd->_args.getValOrDefault("picId"));

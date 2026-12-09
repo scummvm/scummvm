@@ -94,6 +94,10 @@ public:
 	/** CFPController::OnInteractStarted (14CA94): puts GO_MCTL into the queue */
 	void onInteractStarted(const Common::String &interactionId, MessageQueue *queue);
 	/** CFPController::ExecCmdMctl (14936C), UpdateCmdMctl (148EC8): GO_MCTL walks the hero */
+	/** CFPController::ExecCmdLogic (149500): CStateManager::SetState(title, state) */
+	void execCmdLogic(Command *cmd, MessageQueue *queue);
+	/** CFPController::ExecCmdToStatic (14917C): MoveToStatic, shown unless needShow is 0 */
+	void execCmdToStatic(Command *cmd, MessageQueue *queue);
 	void execCmdMctl(Command *cmd, MessageQueue *queue);
 	bool updateCmdMctl();
 	/** CFPController::ExecCmdMouse (14B3C0), RunInteractionWithMouse (14D5E0) */

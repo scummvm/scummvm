@@ -86,9 +86,13 @@ Command *queueCommand(int queueId, const char *name, const char *interrupt) {
 }
 
 Command *moveToStaticCommand(int aniId, int copyId, int staticId) {
-	Command *command = new Command(aniId, kCmdMoveToStatic, staticId, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = copyId;
-	command->_auxParam = 1; // needShow: ExecCmdToStatic default
+	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
+	command->_messageName = "MOVE_TO_STATIC";
+	command->setParamString("type", "MOVE_TO_STATIC");
+	command->setParamString("ani", ids.findName(aniId));
+	command->setParamInt("copy", copyId);
+	command->setParamString("static", ids.findName(staticId));
 	command->_excFlags |= 2;
 	return command;
 }
