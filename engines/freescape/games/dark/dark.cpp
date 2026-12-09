@@ -332,7 +332,7 @@ void DarkEngine::initGameState() {
 	_exploredAreas[_startArea] = true;
 
 	_endArea = 1;
-	_endEntrance = 26;
+	_endEntrance = 28;
 	// Set when the failed ending starts; a stale value from the last game breaks the next one
 	_ticksFromEnd = 0;
 
@@ -667,6 +667,10 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 	int scale = _currentArea->getScale();
 	assert(scale > 0);
 
+	// The original flies the player to the ending's viewpoint
+	if (_gameStateControl == kFreescapeGameStateEnd)
+		_flyMode = true;
+
 	if (_cellMovement && entranceID >= 0 && areaID != 127) {
 		// The original places the player at the entrance, even in the same area, or at the
 		// other side of an edge when there is none
@@ -675,7 +679,7 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 		else
 			crossEdgeOnCells(previousArea);
 		_sensors = _currentArea->getSensors();
-	} else if (sameArea || entranceID == 0) {
+	} else if ((sameArea || entranceID == 0) && !_currentArea->entranceWithID(entranceID)) {
 		int newPos = -1;
 		/*
 		This code needed some modificatins to deal with the area transition
@@ -734,9 +738,7 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 
 	if (areaID == _startArea && entranceID == _startEntrance) {
 		playSound(_soundIndexStart, true);
-	} else if (areaID == _endArea && entranceID == _endEntrance) {
-		_pitch = 10;
-	} else {
+	} else if (_gameStateControl != kFreescapeGameStateEnd) {
 		playSound(_soundIndexAreaChange, false);
 	}
 

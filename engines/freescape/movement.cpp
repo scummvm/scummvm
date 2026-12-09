@@ -183,6 +183,8 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 
 	if (rotation.x() >= 0 && rotation.y() >= 0 && rotation.z() >= 0) {
 		_pitch = rotation.x();
+		if (isDark()) // Dark Side's entrances look up as their pitch decreases
+			_pitch = _pitch > 180 ? 360 - _pitch : -_pitch;
 		float y = rotation.y();
 
 		// Adjust _yaw based on normalized angle
