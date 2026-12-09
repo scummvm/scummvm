@@ -401,11 +401,7 @@ void Sc25Controller::doStartBeardeds() {
 		AniObject *ani = new AniObject(source);
 		_beardeds.push_back(ani);
 		ani->setStatic(ST_BRDCMN_EMPTY, false);
-		// CScene::AddAni(ani, 0); Scene::addAni clears the flags of copy 0, the original keeps them
-		const int16 flags = ani->_flags;
-		ani->assignCopyId(&_scene->_aniObjects);
 		_scene->addAni(ani, false);
-		ani->_flags = flags;
 	}
 	_beardedsActive = true;
 }
