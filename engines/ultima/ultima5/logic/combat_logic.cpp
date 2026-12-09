@@ -1467,7 +1467,8 @@ int CombatLogic::project(int attacker, int tx, int ty, bool landed, int kind) {
 }
 
 // Follows a thing from one place to another over tiles 32 to a row. Gives false if something is in the way
-bool CombatLogic::traceProjectile(int fromX, int fromY, int toX, int toY, int kind, const byte *tiles, int &lastX, int &lastY) {
+bool CombatLogic::traceProjectile(int fromX, int fromY, int toX, int toY, int kind, const byte *tiles, int &lastX, int &lastY,
+		Shot *shot) {
 	byte px[PATH_BUFFER];
 	byte py[PATH_BUFFER];
 	memset(px, 0xFF, sizeof(px));
@@ -1558,6 +1559,17 @@ bool CombatLogic::traceProjectile(int fromX, int fromY, int toX, int toY, int ki
 	if (kind == 0)
 		pos = 4;
 
+	if (shot) {
+		int length = 0;
+		while (length < PATH_BUFFER && px[length] != 0xFF)
+			++length;
+
+		shot->_x.assign(px, px + length);
+		shot->_y.assign(py, py + length);
+		shot->_steps.clear();
+		shot->_kind = kind;
+	}
+
 	while (px[pos] != 0xFF) {
 		phase = (phase & 3) + 1;
 
@@ -1569,6 +1581,9 @@ bool CombatLogic::traceProjectile(int fromX, int fromY, int toX, int toY, int ki
 
 		lastX = (px[pos] - 8) / 0x10;
 		lastY = (py[pos] - 8) / 0x10;
+
+		if (shot)
+			shot->_steps.push_back(pos);
 
 		// Fire, energy and the like are made of sparks, which are random
 		if (kind >= 3 && kind <= 6) {
@@ -1600,7 +1615,10 @@ bool CombatLogic::traceProjectile(int fromX, int fromY, int toX, int toY, int ki
 bool CombatLogic::pathClear(int fromX, int fromY, int toX, int toY, int kind) {
 	int lastX = _scratchX;
 	int lastY = _scratchY;
-	const bool clear = traceProjectile(fromX, fromY, toX, toY, kind, _map, lastX, lastY);
+	_shot = Shot();
+	_shot._sequence = ++_shotCount;
+
+	const bool clear = traceProjectile(fromX, fromY, toX, toY, kind, _map, lastX, lastY, &_shot);
 
 	_scratchX = lastX;
 	_scratchY = lastY;

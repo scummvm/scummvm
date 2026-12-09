@@ -40,6 +40,9 @@ constexpr int KEY_ENTER = 13;
 constexpr int KEY_SPACE = ' ';
 constexpr int KEY_HOME = 0xD3;
 constexpr int KEY_END = 0xD4;
+constexpr int SHOT_STEPS_PER_FRAME = 2;
+constexpr int SPARK_COUNT = 24;
+constexpr int SPARK_RANGE = 3;
 constexpr int KEY_PAGE_UP = 0xD5;
 constexpr int KEY_PAGE_DOWN = 0xD6;
 
@@ -116,7 +119,67 @@ bool Combat::animate() {
 	for (int i = 0; i < COMBAT_ENTITIES; ++i)
 		ActorAnimation::step(_logic.actorRef(i));
 
+	// A new shot is followed from the start, a little further each time
+	const CombatLogic::Shot &latest = _logic.shot();
+	if (latest._sequence != _shotSeen) {
+		_shotSeen = latest._sequence;
+		_shot = latest;
+		_shotStep = 0;
+		_shotFlying = !_shot._steps.empty();
+	} else if (_shotFlying) {
+		_shotStep += SHOT_STEPS_PER_FRAME;
+		if (_shotStep >= _shot._steps.size())
+			_shotFlying = false;
+	}
+
 	return true;
+}
+
+// Draws the shot at where it's up to, as it is by what sort it is
+void Combat::drawShot(Graphics::ManagedSurface &s) const {
+	const int at = _shot._steps[_shotStep];
+	const int x = _shot._x[at];
+	const int y = _shot._y[at];
+
+	switch (_shot._kind) {
+	case 0:
+		for (int i = -4; i <= 4; ++i) {
+			const int p = at + i;
+			if (p >= 0 && p < (int)_shot._x.size())
+				s.drawLine(_shot._x[p], _shot._y[p], _shot._x[p] + 1, _shot._y[p], COLOR_WHITE);
+		}
+		break;
+
+	case 1:
+		s.drawLine(x - 1, y - 2, x + 1, y - 2, COLOR_WHITE);
+		s.drawLine(x - 2, y - 1, x + 2, y - 1, COLOR_WHITE);
+		s.drawLine(x - 2, y, x + 2, y, COLOR_WHITE);
+		s.drawLine(x - 2, y + 1, x + 2, y + 1, COLOR_WHITE);
+		s.drawLine(x - 1, y + 2, x + 1, y + 2, COLOR_WHITE);
+		break;
+
+	case 3:
+	case 4:
+	case 5:
+	case 6: {
+		// Fire and magic are a spray of sparks
+		static const byte COLORS[4] = { 12, 9, 10, 13 };
+
+		for (int i = 0; i < SPARK_COUNT; ++i) {
+			const int px = x + (int)g_engine->getRandomNumber(SPARK_RANGE * 2) - SPARK_RANGE;
+			const int py = y + (int)g_engine->getRandomNumber(SPARK_RANGE * 2) - SPARK_RANGE;
+
+			if (px >= 0 && px < s.w && py >= 0 && py < s.h)
+				*(byte *)s.getBasePtr(px, py) = COLORS[_shot._kind - 3];
+		}
+		break;
+	}
+
+	default:
+		s.drawLine(x - 2, y - 2, x + 2, y + 2, COLOR_WHITE);
+		s.drawLine(x - 2, y + 2, x + 2, y - 2, COLOR_WHITE);
+		break;
+	}
 }
 
 Combat *Combat::forObject(MessageLog &log, int object, int npc) {
@@ -371,6 +434,9 @@ void Combat::draw(View &view) {
 			_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, tile);
 		}
 	}
+
+	if (_shotFlying && _shotStep < _shot._steps.size())
+		drawShot(s);
 
 	if (_state == STATE_AIM) {
 		const int px = VIEW_X + _logic.aimX() * Gfx::TILE_SIZE;

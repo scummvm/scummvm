@@ -56,6 +56,12 @@ private:
 	bool _hasFight = false;
 	bool _dungeon = false;
 	bool _ladderLines = false;
+
+	// The shot that is being shown on its way: where it is up to, and which the last one that was is
+	CombatLogic::Shot _shot;
+	uint _shotStep = 0;
+	bool _shotFlying = false;
+	int _shotSeen = 0;
 	DungeonLogic::Event _event;
 	Interaction *_next = nullptr;
 
@@ -120,6 +126,7 @@ public:
 	}
 
 	bool animate() override;
+	void drawShot(Graphics::ManagedSurface &s) const;
 
 	bool takesTime() const override {
 		return false;

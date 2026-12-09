@@ -146,6 +146,29 @@ private:
 
 	Stage _stage = STAGE_SCAN;
 	int _current = 0;			// Whose turn it is
+public:
+	// What a shot looked like on its way, so it can be shown flying: the pixels it passes by, and those it is shown at
+	struct Shot {
+		Common::Array<byte> _x;
+		Common::Array<byte> _y;
+		Common::Array<uint16> _steps;
+		int _kind = 0;
+		int _sequence = 0;
+	};
+
+private:
+	Shot _shot;
+	int _shotCount = 0;
+
+public:
+	/**
+	 * Gives the latest shot, which is told apart from those before it by its sequence number
+	 */
+	const Shot &shot() const {
+		return _shot;
+	}
+
+private:
 	int _scratchX = 0;
 	int _scratchY = 0;
 	int _item = 0;				// The weapon in use
@@ -282,7 +305,9 @@ public:
 	 * @param lastX,lastY	Where it got to, going in as where the last one got to
 	 * @returns				False if something was in the way
 	 */
-	static bool traceProjectile(int fromX, int fromY, int toX, int toY, int kind, const byte *tiles, int &lastX, int &lastY);
+	struct Shot;
+	static bool traceProjectile(int fromX, int fromY, int toX, int toY, int kind, const byte *tiles, int &lastX, int &lastY,
+		Shot *shot = nullptr);
 
 	/**
 	 * Returns which kind of enemy a tile of the objects on the map is
