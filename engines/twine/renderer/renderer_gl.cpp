@@ -711,12 +711,13 @@ void OpenGLRenderer::setHolomapTexture(const byte *rgba) {
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, kHolomapTextureSize, kHolomapTextureSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 }
 
-void OpenGLRenderer::setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+void OpenGLRenderer::setBodyTextureData(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
 	const byte *newAtlas = (atlas && atlasSize >= 65536) ? atlas : nullptr;
 	const byte *newClut = (clut && clutSize >= 16 * 256) ? clut : nullptr;
-	if (newAtlas != _bodyAtlas || newClut != _bodyClut || clutGeneration != _bodyClutGen) {
+	if (newAtlas != _bodyAtlas || atlasGeneration != _bodyAtlasGen || newClut != _bodyClut || clutGeneration != _bodyClutGen) {
 		clearBodyTileCache();
 		_bodyAtlas = newAtlas;
+		_bodyAtlasGen = atlasGeneration;
 		_bodyClut = newClut;
 		_bodyClutGen = clutGeneration;
 	}

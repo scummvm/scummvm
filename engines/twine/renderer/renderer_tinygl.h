@@ -41,7 +41,7 @@ private:
 	void readback(const Common::Rect &bounds) override;
 	void endDraw() override;
 	void setHolomapTexture(const byte *rgba) override;
-	void setBodyTextureData(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
+	void setBodyTextureData(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 
 	void createEffectTextures();
 	void clearBodyTileCache();
@@ -59,6 +59,7 @@ private:
 	byte _trameMaskOdd[128]{};
 	Common::Array<Vertex> _scratchVerts;
 	const byte *_bodyAtlas = nullptr;
+	uint32 _bodyAtlasGen = 0;
 	const byte *_bodyClut = nullptr;
 	uint32 _bodyClutGen = 0;
 	Common::HashMap<uint64, TGLuint> _bodyTileCache;

@@ -718,7 +718,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 	if (canUseBodyTex) {
 		const byte *clut = fogClut ? fogClut : _engine->_screens->getClutGouraud();
 		const uint32 page = fogClut ? 1 + (fogClut - _engine->_screens->_exteriorFogClut) / (16 * 256) : 0;
-		rasterizer.setBodyTexture(atlas, atlasSize, clut, sizeof(_engine->_screens->_clutGouraud), (_engine->_screens->getClutGeneration() << 5) | page);
+		const uint32 atlasGeneration = fogClut ? 0 : _engine->_resources->getBodyTextureGeneration();
+		rasterizer.setBodyTexture(atlas, atlasSize, atlasGeneration, clut, sizeof(_engine->_screens->_clutGouraud), (_engine->_screens->getClutGeneration() << 5) | page);
 	}
 
 	rasterizer.begin(_engine->_interface->_clip);
