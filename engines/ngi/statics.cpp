@@ -3375,6 +3375,7 @@ Phase::Phase() {
 
 // CPhase::CPhase (EF508)
 Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale) : Phase() {
+	_phaseAniId = aniId;
 	const Common::Path path = PathManager::makePhasePath(sceneId, aniId, movementId, index, locale);
 	if (g_ngi->_gameVersion >= 201509)
 		_texture = createTexture(path);
@@ -3396,6 +3397,7 @@ Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int in
 }
 
 Phase::Phase(Phase *src, bool reverse) {
+	_phaseAniId = src->_phaseAniId;
 	_field_7C = src->_field_7C;
 	_field_7E = 0;
 
@@ -3495,7 +3497,7 @@ void Phase::setCurrent(int objectId, bool load, bool silent) {
 	if (load)
 		g_ngi->_preloadManager->onLoadMove(loadTexture());
 	if (_soundId && g_ngi->_soundEnabled)
-		g_ngi->playSound(_soundId, _loopSound, objectId);
+		g_ngi->playSound(_soundId, _loopSound, g_ngi->_gameVersion >= 201509 ? _phaseAniId : objectId);
 }
 
 // CPhase::ExecCmd (EF7D0)

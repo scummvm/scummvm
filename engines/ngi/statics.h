@@ -110,6 +110,8 @@ class Phase : public StaticPhase {
 	int16 _field_7C;
 	int16 _field_7E;
 	int _flags;
+	/** CPhase +20 (201509): the animation of the movement, the object id of the phase sound */
+	int _phaseAniId = 0;
 
   public:
 	Phase();
