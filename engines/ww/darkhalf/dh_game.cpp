@@ -272,7 +272,7 @@ void GameDarkHalf::roomEvents(int previousRoomNumber) {
 		} else if (_gameFlags1 & 0x400) {
 			r0_copsComeIn(2);
 			refreshBackground(_roomNumber, _thadX, _thadY, 5, true);
-			guess_r0_lizScene();
+			r0_lizComesIn();
 		} else if (_gameFlags3 & 1) {
 			r0_copsComeIn(3);
 			guess_cutsceneMeanwhileRick();
@@ -367,9 +367,47 @@ void GameDarkHalf::r11_beeperRings() {
 	displayKeybdn();
 }
 
-// TODO: lwalk%d.pcx, lstand0/1.pcx (kra00)
-void GameDarkHalf::guess_r0_lizScene() {
-	warning("guess_r0_lizScene: not implemented yet");
+// After the second interrogation, Liz comes in (lwalk0.pcx to lwalk8.pcx), tells Thad that Regina called (misc.txt 50),
+// then walks away (lwalk9.pcx to lwalk16.pcx)
+void GameDarkHalf::r0_lizComesIn() {
+	CursorMan.showMouse(false);
+	GxlArchive *kra00Gxl = new GxlArchive("kra00");
+	for (int i = 0; i < 9; ++i) {
+		_vm->drawImageToScreen(kra00Gxl, Common::String::format("lwalk%d.pcx", i).c_str(), 173, 49);
+		_vm->waitMillis(100);
+	}
+
+	// The dialog ends at once, the text stays on the screen while Liz talks
+	beginDialog("misc.txt");
+	displayDialog(50, false, 0, false, nullptr, 0);
+	endDialog();
+	for (int i = 0; i < 10; ++i) {
+		_vm->drawImageToScreen(kra00Gxl, "lstand1.pcx", 169, 49);
+		_vm->waitMillis(100);
+		_vm->drawImageToScreen(kra00Gxl, "lstand0.pcx", 169, 49);
+		_vm->waitMillis(100);
+	}
+
+	WWSurface *frameSurface = new WWSurface(194, 132);
+	for (int i = 9; i < 17; ++i) {
+		// Each frame is built in a virtual: the background, Liz, then Thad (standing sprite 5) over her
+		frameSurface->copyRectToSurface(*_backgroundSurface, 0, 0, Common::Rect(0, 0, 194, 132));
+		_vm->drawImageToSurface(kra00Gxl, Common::String::format("lwalk%d.pcx", i).c_str(), frameSurface, 83, 40);
+		frameSurface->drawSurfaceTransparent(_standingSprites[5], 110, 70);
+		_vm->_screen->drawSurface(frameSurface, 0, 0);
+		// Possible improvement compared to the original: the original has no delay, the speed depended on the CPU
+		_vm->waitMillis(80);	// CHECKME: delay
+	}
+	delete frameSurface;
+	delete kra00Gxl;
+
+	_gameFlags1 &= ~0x800;
+	refreshBackground(_roomNumber, _thadX, _thadY, 5, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
+	_gameFlags1 |= 0x1000;
+	_gameFlags1 |= 0x2000;
+	_gameFlags1 |= 0x4000;
 }
 
 // TODO: kfa02, meanwhil.xmi, ricbkg.pcx, riccop1/2.pcx

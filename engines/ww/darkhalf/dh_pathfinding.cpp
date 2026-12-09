@@ -288,7 +288,7 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 	// TODO: room 20, when _thadX < 150 and bits 1 of _gameFlags1 and 0x8000 of _gameFlags0 aren't set: sub_23959,
 	// then sub_23D4A in chapter 2 or sub_23EDE otherwise
 	if (guess_copsCatchPending) {
-		// TODO: r0_copsCatchThadSneakingOut
+		r0_copsCatchThadSneakingOut();
 		guess_copsCatchPending = false;
 	}
 	return true;

@@ -194,7 +194,7 @@ private:
 	void r0_interrogationFred();
 	void r0_interrogationMiriam();
 	void r0_interrogationMiriamEnd();
-	void guess_r0_lizScene();
+	void r0_lizComesIn();
 	void guess_cutsceneMeanwhileRick();
 	void guess_show_ending();
 	void r5_talkToReggie();
