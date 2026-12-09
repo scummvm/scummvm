@@ -89,8 +89,8 @@ bool Sc14Controller::canShowHelp() {
 
 // CSc14Controller::OnGrandmaJump (1786E0): jumps forward the way she jumped back, chances swapped
 void Sc14Controller::onGrandmaJump() {
-	BehaviorMove *jumpForward = _scene->_behaviorController->getAniQueue(_grandma->_id, QU_GMA_JUMPFW);
-	BehaviorMove *jumpBack = _scene->_behaviorController->getAniQueue(_grandma->_id, QU_GMA_JUMPBK);
+	BehaviorMove *jumpForward = _scene->_behaviorController->getAniQueue(_grandma->getKey(), QU_GMA_JUMPFW);
+	BehaviorMove *jumpBack = _scene->_behaviorController->getAniQueue(_grandma->getKey(), QU_GMA_JUMPBK);
 	if (jumpForward && jumpBack) {
 		const uint32 percent = jumpForward->_percent;
 		jumpForward->_percent = jumpBack->_percent;
@@ -252,10 +252,10 @@ void Sc14Controller::stopArcade() {
 	getGameLoaderInteractionController()->enable();
 	_scene->_motionController->activate();
 	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
-	BehaviorMove *blink = _scene->_behaviorController->getAniQueue(_grandma->_id, QU_GMA_BLINK);
+	BehaviorMove *blink = _scene->_behaviorController->getAniQueue(_grandma->getKey(), QU_GMA_BLINK);
 	if (blink)
 		blink->_percent = 21474836;
-	BehaviorMove *throwing = _scene->_behaviorController->getAniQueue(_grandma->_id, QU_GMA_THROW);
+	BehaviorMove *throwing = _scene->_behaviorController->getAniQueue(_grandma->getKey(), QU_GMA_THROW);
 	if (throwing)
 		throwing->_percent = 0;
 	_sceneMarginY = 200.0f;
