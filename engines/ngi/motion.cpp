@@ -125,8 +125,8 @@ Common::Point MctlCompound::getNearestWalkPoint(int x, int y) {
 }
 
 // CMctlCompound::CMctlCompound (1A9F18)
-MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MctlCompound() {
-	_scene = scene;
+MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MotionController(node, scene) {
+	_objtype = kObjTypeMctlCompound;
 
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() != "MCTL_ITEM")
@@ -964,6 +964,10 @@ GrPathDesc *getPreferredPath(AniObject *ani, Common::Array<PathDesc *> *items, s
 }
 
 MovGraph::MovGraph() {
+	init();
+}
+
+void MovGraph::init() {
 	_selFunc = getPreferredPath;
 	_linkItemOffset = 0;
 	if (g_ngi->_gameVersion < 201509)
@@ -973,8 +977,8 @@ MovGraph::MovGraph() {
 }
 
 // CMovGraph::CMovGraph (1AF950): the nodes first, the links find their ends by node id
-MovGraph::MovGraph(const XmlNode &node, Scene *scene) : MovGraph() {
-	_scene = scene;
+MovGraph::MovGraph(const XmlNode &node, Scene *scene) : MotionController(node, scene) {
+	init();
 
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() == "GRAPH_NODE")

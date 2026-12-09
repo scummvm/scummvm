@@ -30,6 +30,7 @@ namespace NGI {
 class MctlConnectionPoint;
 class MovGraph;
 class MovGraphLink;
+class MctrlMessageQueue;
 class MessageQueue;
 class XmlNode;
 struct GrPathDesc;
@@ -41,12 +42,15 @@ bool doSomeAnimation2(int objId, int objKey);
 
 class MotionController : public CObject {
 public:
-	int _field_4;
-	Scene *_scene = nullptr; // CMotionController +4, set by the Android scene controllers
+	Scene *_scene = nullptr; // CMotionController +4
 	bool _isEnabled;
 
 public:
-	MotionController() : _isEnabled(true), _field_4(0) {}
+	MotionController() : _isEnabled(true) {}
+	/** CMotionController::CMotionController(CScene *) (1AD93C) */
+	MotionController(Scene *scene) : _scene(scene), _isEnabled(true) {}
+	/** CMotionController::CMotionController(CXmlNode &, CScene *) (1AD960) */
+	MotionController(const XmlNode &node, Scene *scene) : _scene(scene), _isEnabled(true) {}
 	~MotionController() override {}
 	bool load(MfcArchive &file) override;
 	virtual void methodC() {}
@@ -74,6 +78,19 @@ public:
 	void lockLink(const char *linkName, bool enable);
 	// CMotionController::GetGraphLink (1ACC2E), slot 21
 	virtual MovGraphLink *getGraphLink(const char *name) { return nullptr; }
+	// CMotionController::OnRender (1ACC1E), slot 2: debug drawing, empty in the base
+	virtual void onRender(Vector2 offset) {}
+	// CMotionController::StartMotionQueue (1AD984): not virtual, no callers
+	int startMotionQueue(AniObject *ani, MctrlMessageQueue *queue) { return 0; }
+	// CMotionController::GetZone (1AA278), slot 19
+	virtual int getZone() { return 0; }
+	// CMotionController::GetUtmostPoint (1ACC44), slot 23: the point itself
+	virtual Vector2 getUtmostPoint(bool flag, float x, float y) {
+		Vector2 point;
+		point.x = x;
+		point.y = y;
+		return point;
+	}
 };
 
 class MovGraphReact : public CObject {
@@ -332,6 +349,8 @@ public:
 	LinkList _links;
 
 private:
+	void init();
+
 	int _linkItemOffset;
 	Common::Array<NavDatum> _items;
 	GrPathDesc *(*_selFunc)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter);
