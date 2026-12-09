@@ -660,6 +660,7 @@ Command *messageCommand(const char *name) {
 Command *movementCommand(const AniObject *ani, int movementId) {
 	Command *command = new Command(ani->_id, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
 	command->_param = ani->_copyId;
+	command->setMovementParams(ani->_id, movementId, ani->_copyId, false, false, false, -1, -1);
 	command->_excFlags |= 2;
 	return command;
 }
@@ -667,6 +668,7 @@ Command *movementCommand(const AniObject *ani, int movementId) {
 Command *staticCommand(const AniObject *ani, int staticsId) {
 	Command *command = new Command(ani->_id, kCmdSetStatic, staticsId, 0, 0, 0, 1, 0, 0, 0);
 	command->_param = ani->_copyId;
+	command->setStaticParams(ani->_id, staticsId, ani->_copyId);
 	command->_excFlags |= 3;
 	return command;
 }
@@ -891,6 +893,9 @@ void Lift::enterLift() {
 	show->_z = _lift->_z + 1;
 	show->_x = -1;
 	show->_y = -1;
+	show->setParamInt("aniId", _hero->_id);
+	show->setParamInt("copy", _hero->_copyId);
+	show->setParamFloat("z", _lift->_z + 1);
 	show->_excFlags |= 3;
 	queue->addCommandToEnd(show);
 	queue->addCommandToEnd(messageCommand("MSG_LIFT_CLOSEDOOR"));
@@ -944,6 +949,9 @@ void Lift::exitLift(MessageQueue *queue) {
 	show->_z = 10;
 	show->_x = -1;
 	show->_y = -1;
+	show->setParamInt("aniId", _hero->_id);
+	show->setParamInt("copy", _hero->_copyId);
+	show->setParamFloat("z", 10.0f);
 	show->_excFlags |= 3;
 	exitQueue->addCommandToEnd(show);
 	exitQueue->addCommandToEnd(messageCommand("MSG_LIFT_STARTEXITQUEUE"));
@@ -963,6 +971,7 @@ void Lift::onGo() {
 				MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
 				Command *ride = new Command(ANI_MAN, kCmdStartMovement, passage.param != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP, 0, 0, 0, 1, 0, 0, 0);
 				ride->_param = -1;
+				ride->setMovementParams(ANI_MAN, passage.param != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP, -1, false, false, false, -1, -1);
 				ride->_wait = 1;
 				ride->_excFlags |= 2;
 				queue->addCommandToEnd(ride);
