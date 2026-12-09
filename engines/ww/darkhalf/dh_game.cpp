@@ -320,7 +320,7 @@ void GameDarkHalf::roomEvents(int previousRoomNumber) {
 		break;
 	case 27:
 		if (_gameFlags4 & 1)
-			guess_r27_talkToDoctor();
+			r27_talkToDoctor();
 		break;
 	default:
 		break;
@@ -617,9 +617,66 @@ void GameDarkHalf::guess_cutsceneMeanwhileLiz() {
 	warning("guess_cutsceneMeanwhileLiz: not implemented yet");
 }
 
-// TODO
-void GameDarkHalf::guess_r27_talkToDoctor() {
-	warning("guess_r27_talkToDoctor: not implemented yet");
+// The doctor: the conversation goes on until Thad asks about the surgery, then the doctor leaves to get the files
+void GameDarkHalf::r27_talkToDoctor() {
+	static const int16 kChoices[3] = { 62, 63, 64 };
+	static const char *const kTalkSequence = "1b2a3b4a5c6b7a8b9a10b11a12b13a14c15b16a17b18a";
+
+	CursorMan.showMouse(false);
+	walkTo(235, 115);
+	displayCharacterSpriteAction(2, 0);
+	beginDialog("misc2.txt");
+	displayDialog(61, false, 0, false, nullptr, 0);
+	r27_animateDoctorTalking(20, kTalkSequence);
+	_vm->waitMillis(3000);
+
+	// Possible original bug: the choice is tested before the first question, without being initialized
+	int choice = 0;
+	while (choice != 62) {
+		displayDialog(62, false, 1, false, kChoices, 0);
+		choice = selectDialogChoice(kChoices);
+		displayDialog(choice, false, 0, true, nullptr, 1);
+		_vm->waitMillis(2000);
+		displayDialog(choice + 3, true, 0, false, nullptr, 0);
+		r27_animateDoctorTalking(20, kTalkSequence);
+		_vm->waitMillis(6000);
+	}
+
+	displayDialog(68, false, 0, false, nullptr, 0);
+	r27_animateDoctorTalking(20, kTalkSequence);
+	_vm->waitMillis(5000);
+	displayDialog(69, true, 0, false, nullptr, 0);
+	_vm->waitMillis(3000);
+	endDialog();
+	r27_doctorLeaves();
+	_gameFlags3 &= 0x7FFF;
+	_gameFlags4 &= ~1;
+	refreshBackground(_roomNumber, _thadX, _thadY, 2, false);
+	displayKeybdn();
+	CursorMan.showMouse(true);
+}
+
+void GameDarkHalf::r27_animateDoctorTalking(int duration, const char *sequence) {
+	static const char *const kDoctorPictures[3] = { "docstd.pcx", "doctlk.pcx", "docges.pcx" };
+	// Original bug: the archive is never closed
+	playLipSyncAnimation("kra27", kDoctorPictures, 3, 162, 64, duration, sequence);
+}
+
+// The doctor walks away to get the files: docwalk0.pcx to docwalk5.pcx
+void GameDarkHalf::r27_doctorLeaves() {
+	static const char *const kWalkPictures[6] = { "docwalk0.pcx", "docwalk1.pcx", "docwalk2.pcx", "docwalk3.pcx", "docwalk4.pcx", "docwalk5.pcx" };
+
+	GxlArchive *kra27Gxl = new GxlArchive("kra27");
+	CursorMan.showMouse(false);
+	// Original bug: the loop displays 10 frames, but the array only contains 6 names.
+	// The last 4 names are read in the stack (in the archive structure), so nothing valid is displayed.
+	for (int i = 0; i < 10; ++i) {
+		if (i < 6)
+			_vm->drawImageToScreen(kra27Gxl, kWalkPictures[i], 160, 56, true);
+		_vm->waitMillis(150);
+	}
+	CursorMan.showMouse(true);
+	delete kra27Gxl;
 }
 
 int GameDarkHalf::loadStaticRoomObjects(GxlArchive *roomGxl) {
@@ -1208,8 +1265,8 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 	}
 
 	if (_roomNumber == 27 && (_gameFlags4 & 4)) {
-		guess_r27_leaveDrawerEvent1();
-		guess_r27_leaveDrawerEvent2();
+		cutsceneMeanwhileDoctor();
+		r27_georgeDrivesAway();
 		CursorMan.showMouse(false);
 		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 		displayKeybdn();
