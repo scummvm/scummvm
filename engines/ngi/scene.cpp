@@ -2537,6 +2537,11 @@ GameObject *Scene::getVisObjVHitInteract(float x, float y) {
 	return objects.empty() ? nullptr : objects.front();
 }
 
+// an animation of the own map (+84) is not updated again as a roaming entry (D163)
+static bool ownsAni(const Scene &scene, const AniObject *ani) {
+	return Common::find(scene._aniObjects.begin(), scene._aniObjects.end(), ani) != scene._aniObjects.end();
+}
+
 bool Scene::update(int counterdiff) {
 	debugC(6, kDebugDrawing, "Scene::update(%d)", counterdiff);
 
@@ -2561,18 +2566,19 @@ bool Scene::update(int counterdiff) {
 				if (_pictureObjects[i]->_objectFlags & 2)
 					_pictureObjects[i]->updateMoveTo(counterdiff);
 			}
-			for (uint i = 0; i < _roamingObjects.size(); i++) {
-				if (_roamingObjects[i]->_objtype == kObjTypePictureObject && (_roamingObjects[i]->_objectFlags & 2))
-					_roamingObjects[i]->updateMoveTo(counterdiff);
-			}
 			for (uint i = 0; i < _renderableAnis.size(); i++) {
 				if (_renderableAnis[i]->_objectFlags & 2)
 					changed |= _renderableAnis[i]->update(counterdiff);
 			}
-			// the animations that the scene made from itself are updated once (D163)
-			for (AniObject *ani : getRoamingAnis()) {
-				if (ani->_objectFlags & 2)
-					changed |= ani->update(counterdiff);
+			// the roaming map after the animations; an own copy is updated once (D163)
+			for (uint i = 0; i < _roamingObjects.size(); i++) {
+				GameObject *object = _roamingObjects[i];
+				if (!(object->_objectFlags & 2))
+					continue;
+				if (object->_objtype == kObjTypePictureObject)
+					object->updateMoveTo(counterdiff);
+				else if (!ownsAni(*this, static_cast<AniObject *>(object)))
+					changed |= static_cast<AniObject *>(object)->update(counterdiff);
 			}
 			if (_controller)
 				_controller->onUpdate(counterdiff);
