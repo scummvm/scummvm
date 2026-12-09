@@ -543,7 +543,7 @@ void Sc11Controller::skipArcade() {
 		_hint->_flags &= ~4;
 		g_ngi->_hintManager->hideHint(_scene);
 		_scene->_behaviorController->disableAllMusic();
-		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+		_scene->_behaviorController->enableSound(SND_MUS_7, true);
 		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	} else {
 		_skipArcade = true;
@@ -652,7 +652,7 @@ void Sc11Controller::onRButtonDown() {
 	_hint->_flags &= ~4;
 	g_ngi->_hintManager->hideHint(_scene);
 	_scene->_behaviorController->disableAllMusic();
-	warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+	_scene->_behaviorController->enableSound(SND_MUS_7, true);
 	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
 	// the analytics events of a lost arcade are not ported
 }
@@ -814,7 +814,7 @@ void Sc11Controller::onShow() {
 
 	if (g_ngi->getStateId(sO_DudeHasJumped) == g_ngi->getStateValue(sO_DudeHasJumped, sO_Yes)) {
 		_scene->_behaviorController->disableAllMusic();
-		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+		_scene->_behaviorController->enableSound(SND_MUS_11, true);
 	}
 
 	if (_scene->_currentEntranceId == 0) {
