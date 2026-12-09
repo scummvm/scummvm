@@ -288,6 +288,10 @@ class GameObject : public GObject {
 	void moveTo(MoveToInfo *info);
 	void updateMoveTo(uint elapsed);
 	void stopMoveTo();
+	/** CVisibleObject::OnShow (FF5BE), CAniObject (EEAE8), CPictureObject (119BEE): empty */
+	virtual void onShow() {}
+	/** CVisibleObject::OnHide (126B1A): the running MOVETO commands go */
+	virtual void onHide();
 	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
 	Common::Point getSize() const;
 	Vector2 getSizeF() const;

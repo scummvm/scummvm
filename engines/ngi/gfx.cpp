@@ -490,6 +490,11 @@ void GameObject::stopMoveTo() {
 	_moveTo.clear();
 }
 
+// CVisibleObject::OnHide (126B1A)
+void GameObject::onHide() {
+	stopMoveTo();
+}
+
 // Top left and size of the texture of a picture or the current animation phase, as in
 // PictureObject::render and AniObject::render; false when there is nothing to draw
 static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &size, Common::Point &anchor) {
