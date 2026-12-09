@@ -76,7 +76,7 @@ void Sc17Controller::doTakeSugar() {
 
 // CSc17Controller::DoTestTruba (17CD0C): the hand shows the fig unless it does
 void Sc17Controller::doTestTruba() {
-	if (!_hand->_movement || _hand->_movement->_id != MV_HND17_FIGA) {
+	if (!_hand->currMovement() || _hand->currMovement()->_id != MV_HND17_FIGA) {
 		_hand->setStatic(ST_HND17_EMPTY, false);
 		_hand->startMovement(MV_HND17_FIGA, 0, -1);
 	}
@@ -130,7 +130,7 @@ void Sc17Controller::doFillBottle() {
 	AniObject *boot = _scene->findAniObjectById(ANI_BOOT_17, 0);
 	if (bottle && (bottle->_flags & 4)) {
 		_scene->runQueue(QU_SC17_FILLBOTTLE, 2);
-	} else if (mug && (mug->_flags & 4) && mug->_statics->_staticsId == ST_MUG17_EMPTY) {
+	} else if (mug && (mug->_flags & 4) && mug->currStatics()->_staticsId == ST_MUG17_EMPTY) {
 		_scene->runQueue(QU_SC17_FILLMUG, 2);
 		g_ngi->_taskManager->activateTask("GET_SUGAR_SC19");
 	} else if (boot && (boot->_flags & 4)) {

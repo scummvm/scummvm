@@ -137,7 +137,7 @@ void Sc07Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC7_CLOSELUKE") {
 		doCloseLuke();
 	} else if (message == "MSG_SC7_PULL") {
-		_plusMinus->setStatic(_plusMinus->_statics->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
+		_plusMinus->setStatic(_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SET_ACHIEVEMENT_ACTIVITY") {
 		AchievementsManager *achievements = g_ngi->_achievementsManager.get();
 		if (achievements->isActivatingItem("ACHIEVEMENT_GUARD_2", "guard11")) {

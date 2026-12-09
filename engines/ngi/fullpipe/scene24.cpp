@@ -108,14 +108,14 @@ int sceneHandler24(Command *cmd) {
 				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 		}
 
-		if (g_vars->scene24_waterIsOn && !g_vars->scene24_water->_movement) {
+		if (g_vars->scene24_waterIsOn && !g_vars->scene24_water->currMovement()) {
 			if (g_vars->scene24_flowIsLow)
 				g_vars->scene24_water->startMovement(MV_WTR24_FLOWLOWER, 0, -1);
 			else
 				g_vars->scene24_water->startMovement(MV_WTR24_FLOW, 0, -1);
 		}
 
-		if (g_vars->scene24_jetIsOn && !g_vars->scene24_jet->_movement)
+		if (g_vars->scene24_jetIsOn && !g_vars->scene24_jet->currMovement())
 			g_vars->scene24_jet->startMovement(MV_JET24_FLOW, 0, -1);
 
 		g_ngi->_behaviorManager->update();

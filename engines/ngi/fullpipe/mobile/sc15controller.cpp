@@ -163,7 +163,7 @@ void Sc15Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC15_PULL") {
-		_plusMinus->setStatic(_plusMinus->_statics->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
+		_plusMinus->setStatic(_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SC15_LADDERTOBACK") {
 		_ladder->_z = 60;
 	} else if (message == "MSG_SC15_STOPCHANTING") {

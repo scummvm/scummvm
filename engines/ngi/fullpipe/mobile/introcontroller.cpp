@@ -120,9 +120,9 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 			_stage = 1;
 	} else if (_state & kStateRunning) {
 		if (_needSleep) {
-			if (!_man->_movement && _man->getStaticsId() == ST_IN1MAN_SLEEP)
+			if (!_man->currMovement() && _man->getStaticsId() == ST_IN1MAN_SLEEP)
 				_man->startMovement(MV_IN1MAN_SLEEP, 0, -1);
-		} else if (_needGetup && !_man->_movement && _man->getStaticsId() == ST_IN1MAN_SLEEP) {
+		} else if (_needGetup && !_man->currMovement() && _man->getStaticsId() == ST_IN1MAN_SLEEP) {
 			_needGetup = false;
 			_scene->runQueue(QU_INTR_GETUPMAN, 4);
 		}

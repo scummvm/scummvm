@@ -132,11 +132,11 @@ void sceneHandler34_onBoard() {
 }
 
 void sceneHandler34_testVent() {
-	if (g_ngi->_aniMan->_movement->_id == MV_MAN34_TURNVENT_R) {
+	if (g_ngi->_aniMan->currMovement()->_id == MV_MAN34_TURNVENT_R) {
 		g_vars->scene34_hatch->setStatic(ST_LUK34_CLOSED);
 
 		runQueue(QU_LUK34_OPEN, 0);
-	} else if (g_ngi->_aniMan->_movement->_id == MV_MAN34_TURNVENT_L) {
+	} else if (g_ngi->_aniMan->currMovement()->_id == MV_MAN34_TURNVENT_L) {
 		g_vars->scene34_hatch->setStatic(ST_LUK34_OPEN);
 
 		runQueue(QU_LUK34_CLOSE, 0);
@@ -167,7 +167,7 @@ void sceneHandler34_genFlies() {
 }
 
 void sceneHandler34_fromCactus(Command *cmd) {
-	if (g_ngi->_aniMan->_movement || g_vars->scene34_cactus->_movement || (g_ngi->_aniMan->_flags & 0x100)) {
+	if (g_ngi->_aniMan->currMovement() || g_vars->scene34_cactus->currMovement() || (g_ngi->_aniMan->_flags & 0x100)) {
 		cmd->_cmd = kCmdNone;
 
 		return;
@@ -192,7 +192,7 @@ void sceneHandler34_fromCactus(Command *cmd) {
 }
 
 void sceneHandler34_animateLeaveBoard(Command *cmd) {
-	if (!g_ngi->_aniMan->_movement) {
+	if (!g_ngi->_aniMan->currMovement()) {
 		MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC34_LEAVEBOARD), 0, 0);
 
 		mq->addCommandToEnd(cmd->createClone());
@@ -204,7 +204,7 @@ void sceneHandler34_animateLeaveBoard(Command *cmd) {
 }
 
 void sceneHandler34_animateAction(Command *cmd) {
-	if (g_ngi->_aniMan->_movement)
+	if (g_ngi->_aniMan->currMovement())
 		return;
 
 	int ox = g_ngi->_aniMan->pivotX();
@@ -256,7 +256,7 @@ void sceneHandler34_animateAction(Command *cmd) {
 
 	} else if (ox == 916) {
 		if (oy == 286) {
-			int id = g_vars->scene34_vent->_statics->_staticsId;
+			int id = g_vars->scene34_vent->currStatics()->_staticsId;
 			if (id == ST_VNT34_UP2) {
 				g_ngi->_aniMan->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
 			} else if (id == ST_VNT34_RIGHT3) {
@@ -269,9 +269,9 @@ void sceneHandler34_animateAction(Command *cmd) {
 }
 
 void sceneHandler34_showVent() {
-	if (g_vars->scene34_vent->_statics->_staticsId == ST_VNT34_UP2)
+	if (g_vars->scene34_vent->currStatics()->_staticsId == ST_VNT34_UP2)
 		g_vars->scene34_vent->setStatic(ST_VNT34_RIGHT3);
-	else if (g_vars->scene34_vent->_statics->_staticsId == ST_VNT34_RIGHT3)
+	else if (g_vars->scene34_vent->currStatics()->_staticsId == ST_VNT34_RIGHT3)
 		g_vars->scene34_vent->setStatic(ST_VNT34_UP2);
 
 	g_vars->scene34_vent->show1(-1, -1, -1, 0);

@@ -90,8 +90,8 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 		ani->setStatic(ST_FLY_FLY);
 		ani->setCenterF((float)x, (float)y);
 	} else {
-		ani->_statics = ani->getStatic(ST_FLY_FLY);
-		ani->_movement = nullptr;
+		ani->setCurStatics(ani->getStatic(ST_FLY_FLY));
+		ani->setCurMovement(nullptr);
 		ani->setPos(x, y);
 	}
 	ani->_flags |= 4;
@@ -103,15 +103,15 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 
 	int nummoves;
 
-	if (ani->_movement->_currMovement)
-		nummoves = ani->_movement->_currMovement->_phases.size();
+	if (ani->currMovement()->_currMovement)
+		nummoves = ani->currMovement()->_currMovement->_phases.size();
 	else
-		nummoves = ani->_movement->_phases.size();
+		nummoves = ani->currMovement()->_phases.size();
 
 	if (android)
 		ani->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1), true, false); // CAniObject::SetCurFrame (F0C76)
 	else
-		ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
+		ani->currMovement()->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
 
 	_flies.push_back(GutlFly());
 	GutlFly &arr2 = _flies.back();
@@ -234,7 +234,7 @@ void FlyPack::onUpdate(uint32 elapsed) {
 			a2.idleTicks -= android ? elapsed : 1;
 		}
 
-		if (!a2.ani->_movement && a2.ani->_statics->_staticsId == ST_FLY_FLY) {
+		if (!a2.ani->currMovement() && a2.ani->currStatics()->_staticsId == ST_FLY_FLY) {
 			if (!a2.val15) {
 				g_ngi->playSound(SND_CMN_060, 1);
 

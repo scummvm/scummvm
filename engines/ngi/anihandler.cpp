@@ -63,13 +63,13 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int static
 	int stid = staticsId;
 
 	if (!staticsId) {
-		if (ani->_movement) {
-			stid = ani->_movement->_nextStatic->_staticsId;
+		if (ani->currMovement()) {
+			stid = ani->currMovement()->_nextStatic->_staticsId;
 		} else {
-			if (!ani->_statics)
+			if (!ani->currStatics())
 				return nullptr;
 
-			stid = ani->_statics->_staticsId;
+			stid = ani->currStatics()->_staticsId;
 		}
 	}
 
@@ -232,16 +232,16 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	if (g_ngi->_gameVersion >= 201509)
 		return makeRunQueueAndroid(mkQueue);
 
-	Movement *mov = mkQueue->ani->_movement;
+	Movement *mov = mkQueue->ani->currMovement();
 
-	if (!mov && !mkQueue->ani->_statics)
+	if (!mov && !mkQueue->ani->currStatics())
 		return nullptr;
 
 	if (!(mkQueue->flags & 1)) {
 		if (mov)
 			mkQueue->staticsId1 = mov->_nextStatic->_staticsId;
 		else
-			mkQueue->staticsId1 = mkQueue->ani->_statics->_staticsId;
+			mkQueue->staticsId1 = mkQueue->ani->currStatics()->_staticsId;
 	}
 
 	Common::Point point;
@@ -250,7 +250,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 		int nx = mkQueue->ani->pivotX();
 		int ny = mkQueue->ani->pivotY();
 
-		if (mkQueue->ani->_movement) {
+		if (mkQueue->ani->currMovement()) {
 			mkQueue->ani->calcNextStep(&point);
 
 			nx += point.x;
@@ -464,25 +464,25 @@ void AniHandler::putObjectToStatic(AniObject *ani, int staticsId) {
 	if (getIndex(ani->_id) == -1)
 		return;
 
-	if (ani->_movement) {
+	if (ani->currMovement()) {
 		ani->setQueue(nullptr);
-		ani->_movement->setLast();
-		ani->_statics = ani->_movement->_nextStatic;
+		ani->currMovement()->setLast();
+		ani->setCurStatics(ani->currMovement()->_nextStatic);
 
-		int x = ani->_movement->_x;
-		int y = ani->_movement->_y;
+		int x = ani->currMovement()->_x;
+		int y = ani->currMovement()->_y;
 
-		ani->_movement = nullptr;
+		ani->setCurMovement(nullptr);
 
 		ani->setPos(x, y);
 	}
 
-	if (ani->_statics) {
-		const Vector2 size = getTransitionSize(ani->_id, ani->_statics->_staticsId, staticsId);
+	if (ani->currStatics()) {
+		const Vector2 size = getTransitionSize(ani->_id, ani->currStatics()->_staticsId, staticsId);
 
 		ani->setPos(ani->pivotX() + static_cast<int>(size.x), ani->pivotY() + static_cast<int>(size.y));
 
-		ani->_statics = ani->getStatic(staticsId);
+		ani->setCurStatics(ani->getStatic(staticsId));
 	}
 }
 
@@ -870,15 +870,15 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 
 	debugC(4, kDebugPathfinding, "CAniHandler::MakeRunQueue-: Src=(%d,%d),Dest=(%d,%d)", (int)mkQueue->x2, (int)mkQueue->y2, (int)mkQueue->x1, (int)mkQueue->y1);
 
-	if (!ani->_movement && !ani->_statics)
+	if (!ani->currMovement() && !ani->currStatics())
 		return nullptr;
 
 	if (!(mkQueue->flags & 1))
-		mkQueue->staticsId1 = ani->_movement ? ani->_movement->_nextStatic->_staticsId : ani->getStaticsId();
+		mkQueue->staticsId1 = ani->currMovement() ? ani->currMovement()->_nextStatic->_staticsId : ani->getStaticsId();
 
 	if ((mkQueue->flags & 0x30) != 0x30) {
 		Vector2 center = ani->getCenterF();
-		if (ani->_movement) {
+		if (ani->currMovement()) {
 			const Vector2 left = ani->getMovementSizeLeft();
 			center.x += left.x;
 			center.y += left.y;

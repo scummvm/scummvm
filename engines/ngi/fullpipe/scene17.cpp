@@ -108,7 +108,7 @@ void sceneHandler17_fillBottle() {
 
 	if (bottle && (bottle->_flags & 4))
 		runQueue(QU_SC17_FILLBOTTLE, 1);
-	else if (mug && (mug->_flags & 4) && mug->_statics->_staticsId == ST_MUG17_EMPTY)
+	else if (mug && (mug->_flags & 4) && mug->currStatics()->_staticsId == ST_MUG17_EMPTY)
 		runQueue(QU_SC17_FILLMUG, 1);
 	else if (boot && (boot->_flags & 4))
 		runQueue(QU_SC17_FILLBOOT, 1);
@@ -118,7 +118,7 @@ void sceneHandler17_fillBottle() {
 
 void sceneHandler17_testTruba() {
 	if (g_vars->scene17_hand->isIdle()) {
-		if (!g_vars->scene17_hand->_movement || g_vars->scene17_hand->_movement->_id != MV_HND17_FIGA) {
+		if (!g_vars->scene17_hand->currMovement() || g_vars->scene17_hand->currMovement()->_id != MV_HND17_FIGA) {
 			g_vars->scene17_hand->setStatic(ST_HND17_EMPTY);
 			g_vars->scene17_hand->startMovement(MV_HND17_FIGA, 0, -1);
 		}

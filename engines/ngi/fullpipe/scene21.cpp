@@ -74,7 +74,7 @@ void sceneHandler21_doWiggle() {
 	if (g_vars->scene21_wigglePos > 6.2831853) {
 		g_vars->scene21_wigglePos = 0;
 
-		if (!g_vars->scene21_giraffeBottom->_movement)
+		if (!g_vars->scene21_giraffeBottom->currMovement())
 			g_vars->scene21_giraffeBottom->setPos(g_vars->scene21_giraffeBottomX, g_vars->scene21_giraffeBottomY);
 	}
 }

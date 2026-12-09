@@ -53,8 +53,8 @@ namespace {
 
 // CAniObject +168: the original keeps the last started movement, here it is the running one
 int movementId(const AniObject *ani) {
-	if (ani->_movement)
-		return ani->_movement->_id;
+	if (ani->currMovement())
+		return ani->currMovement()->_id;
 	return 0;
 }
 
@@ -117,7 +117,7 @@ void Sc09Controller::updateVisuns(uint32 elapsed) {
 		AniObject *ani = hanger.ani;
 		if (hanger.timer != 0)
 			ani->setStatic(ST_VSN_NORMAL);
-		if (ani->_movement && movementId(ani) == MV_VSN_CYCLE2) {
+		if (ani->currMovement() && movementId(ani) == MV_VSN_CYCLE2) {
 			int frame;
 			if (hanger.phase >= 0)
 				frame = hanger.phase / -5 + 18;
@@ -150,7 +150,7 @@ bool Sc09Controller::onMouseMove(uint32 id, float x, float y) {
 		return FPController::onMouseMove(id, x, y);
 	if (_dragIndex != -1) {
 		AniObject *ani = _hangers[_dragIndex].ani;
-		if (ani->_movement || movementId(ani) != MV_VSN_CYCLE2) {
+		if (ani->currMovement() || movementId(ani) != MV_VSN_CYCLE2) {
 			ani->setStatic(ST_VSN_NORMAL);
 			ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 		}
@@ -196,7 +196,7 @@ void Sc09Controller::moveVisun(uint index, int phase, int timer) {
 
 // CSc09Controller::DoShoot (171178): the hero shoots
 void Sc09Controller::doShoot() {
-	if (!hero()->_movement) {
+	if (!hero()->currMovement()) {
 		hero()->startMovement(MV_MAN9_CYCLESHOOT, 0, -1);
 		_shootIdle = 0;
 	}
@@ -262,7 +262,7 @@ void Sc09Controller::checkTutorial() {
 
 // CSc09Controller::TestGrit (1714CC)
 void Sc09Controller::testGrit() {
-	if (!_grit->_statics || _grit->_statics->_staticsId != ST_GRT9_GRIT)
+	if (!_grit->currStatics() || _grit->currStatics()->_staticsId != ST_GRT9_GRIT)
 		return;
 	const InventoryItem *coin = g_ngi->_inventory->getItemByName("ANI_INV_COIN");
 	bool bootEgg = false;
@@ -431,7 +431,7 @@ void Sc09Controller::skipArcade() {
 			doStopShoot();
 		for (uint i = 0; i < _flyingBalls.size(); i++)
 			doExplodeBall(_flyingBalls.front());
-		if (_gulper->_movement && movementId(_gulper) == MV_GLT_EAT) {
+		if (_gulper->currMovement() && movementId(_gulper) == MV_GLT_EAT) {
 			_skipArcade = true;
 			return;
 		}
@@ -504,7 +504,7 @@ void Sc09Controller::doStartShoot() {
 		if (queue)
 			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
 	} else {
-		if (!hero()->_movement) {
+		if (!hero()->currMovement()) {
 			_spitter->setStatic(ST_PLV_SIT);
 			_spitter->_flags &= ~4;
 			hero()->startMovement(MV_MAN9_STARTSHOOT, 0, -1);
@@ -689,7 +689,7 @@ int Sc09Controller::getCursorType(float x, float y) {
 			return 2;
 		return 4;
 	}
-	if (hero()->_statics && hero()->_statics->_staticsId == ST_MAN9_SHOOT) {
+	if (hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT) {
 		if (_spitter->hit((int)cursor->_hotSceneX, (int)cursor->_hotSceneY))
 			return 1;
 	}
@@ -723,7 +723,7 @@ void Sc09Controller::onUpdate(uint32 elapsed) {
 		return;
 	}
 	FPController::onUpdate(elapsed);
-	if (!hero()->_movement && hero()->_statics && hero()->_statics->_staticsId == ST_MAN9_SHOOT)
+	if (!hero()->currMovement() && hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT)
 		_shootIdle += elapsed;
 	if ((uint32)_shootIdle > 9999) {
 		doStopShoot();
@@ -743,14 +743,14 @@ void Sc09Controller::onUpdate(uint32 elapsed) {
 		_shootIdle = 0;
 		updateDragVisun();
 	}
-	if (_flyAway && !_gulper->_movement) {
+	if (_flyAway && !_gulper->currMovement()) {
 		_skipArcade = false;
 		doFlyAway();
 	}
-	if (_skipArcade && !_gulper->_movement && (_gulper->_flags & 4))
+	if (_skipArcade && !_gulper->currMovement() && (_gulper->_flags & 4))
 		skipArcade();
 	if (!_gulperPresent) {
-		if (!_gulper->_movement)
+		if (!_gulper->currMovement())
 			_gulper->_flags &= ~4;
 	}
 }
@@ -831,7 +831,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		}
 	}
 	if (!done) {
-		if (hero()->_statics && hero()->_statics->_staticsId == ST_MAN9_SHOOT) {
+		if (hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT) {
 			if (_spitter->hit((int)x, (int)y))
 				doShoot();
 		}
@@ -909,7 +909,7 @@ void Sc09Controller::onMessage(const Common::String &message, const Common::Stri
 		if (interactionCommandNum("INT_238") != -1) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT_9, 0);
 			if (grit) {
-				if (grit->_movement)
+				if (grit->currMovement())
 					grit->setCurFrame(9, true);
 				else
 					grit->startMovement(MV_GRT9_FALL, 0, -1);

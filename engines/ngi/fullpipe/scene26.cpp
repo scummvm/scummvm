@@ -177,7 +177,7 @@ void sceneHandler26_testVent() {
 
 void sceneHandler26_showVent() {
 	if (g_vars->scene26_activeVent) {
-		int id = g_vars->scene26_activeVent->_statics->_staticsId;
+		int id = g_vars->scene26_activeVent->currStatics()->_staticsId;
 
 		if (id == ST_VNT26_UP2) {
 			g_vars->scene26_activeVent->setStatic(ST_VNT26_RIGHT2);
@@ -260,7 +260,7 @@ void sceneHandler26_clickVent(AniObject *ani, Command *cmd) {
 			int x = ani->pivotX() - 20;
 			int y = ani->pivotY() + 61;
 
-			if (abs(x - g_ngi->_aniMan->pivotX()) > 1 || abs(y - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_UP) {
+			if (abs(x - g_ngi->_aniMan->pivotX()) > 1 || abs(y - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_UP) {
 				MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, y, 1, ST_MAN_UP);
 
 				if (mq) {

@@ -104,15 +104,15 @@ void scene19_setMovements(Scene *sc, int entranceId) {
 		sc->removeAni(g_vars->scene18_swingers[i]->ani);
 	}
 
-	if (g_vars->scene18_whirlgig->_movement) {
-		g_vars->scene18_whirlgigMovMum = g_vars->scene18_whirlgig->_movement->_curFrame + 1;
+	if (g_vars->scene18_whirlgig->currMovement()) {
+		g_vars->scene18_whirlgigMovMum = g_vars->scene18_whirlgig->currMovement()->_curFrame + 1;
 
 		int mx;
 
-		if (g_vars->scene18_whirlgig->_movement->_currMovement)
-			mx = g_vars->scene18_whirlgig->_movement->_currMovement->_phases.size();
+		if (g_vars->scene18_whirlgig->currMovement()->_currMovement)
+			mx = g_vars->scene18_whirlgig->currMovement()->_currMovement->_phases.size();
 		else
-			mx = g_vars->scene18_whirlgig->_movement->_phases.size();
+			mx = g_vars->scene18_whirlgig->currMovement()->_phases.size();
 
 		if (g_vars->scene18_whirlgigMovMum > mx - 1)
 			g_vars->scene18_whirlgigMovMum = -1;
@@ -167,8 +167,8 @@ void scene18_setupSwingers(AniObject *ani, Scene *sc) {
 			swinger->sflags = g_vars->scene18_girlIsSwinging ? 4 : 1;
 		}
 
-		ani->_statics = ani->getStatic(ST_KSL_NORM);
-		//ani->_movement = 0;
+		ani->setCurStatics(ani->getStatic(ST_KSL_NORM));
+		//ani->setCurMovement(0);
 		ani->setPos(swinger->sx, swinger->sy);
 		ani->_z = 30;
 		ani->_flags |= 4;
@@ -180,7 +180,7 @@ void scene18_setupSwingers(AniObject *ani, Scene *sc) {
 		else
 			ani->startMovement(MV_KSL_SWING, 0, -1);
 
-		ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(17));
+		ani->currMovement()->setCurFrame(g_ngi->_rnd.getRandomNumber(17));
 
 		g_vars->scene18_swingers.push_back(swinger);
 	}
@@ -226,8 +226,8 @@ void scene18_initScene1(Scene *sc) {
 
 		GameObject *go;
 
-		if (g_vars->scene18_swingers[i]->ani->_movement)
-			go = g_vars->scene18_swingers[i]->ani->_movement;
+		if (g_vars->scene18_swingers[i]->ani->currMovement())
+			go = g_vars->scene18_swingers[i]->ani->currMovement();
 		else
 			go = g_vars->scene18_swingers[i]->ani;
 
@@ -236,7 +236,7 @@ void scene18_initScene1(Scene *sc) {
 
 	if (g_vars->scene18_bridgeIsConvoluted && g_vars->scene18_whirlgigMovMum != -1) {
 		g_vars->scene18_whirlgig->startMovement(sc->_sceneId != SC_18 ? MV_WHR19_SPIN : MV_WHR18_SPIN, 0, -1);
-		g_vars->scene18_whirlgig->_movement->setCurFrame(g_vars->scene18_whirlgigMovMum);
+		g_vars->scene18_whirlgig->currMovement()->setCurFrame(g_vars->scene18_whirlgigMovMum);
 	}
 
 	int sndid;
@@ -261,9 +261,9 @@ void scene18_initScene1(Scene *sc) {
 
 	int x, y;
 
-	if (g_vars->scene18_boy->_movement) {
-		x = g_vars->scene18_boy->_movement->_x;
-		y = g_vars->scene18_boy->_movement->_y;
+	if (g_vars->scene18_boy->currMovement()) {
+		x = g_vars->scene18_boy->currMovement()->_x;
+		y = g_vars->scene18_boy->currMovement()->_y;
 	} else {
 		x = g_vars->scene18_boy->pivotX();
 		y = g_vars->scene18_boy->pivotY();
@@ -275,9 +275,9 @@ void scene18_initScene1(Scene *sc) {
 	sc->addStaticAni(g_vars->scene18_girl, 1);
 	g_vars->scene18_girl->setPicAniInfo(info);
 
-	if (g_vars->scene18_girl->_movement) {
-		x = g_vars->scene18_girl->_movement->_x;
-		y = g_vars->scene18_girl->_movement->_y;
+	if (g_vars->scene18_girl->currMovement()) {
+		x = g_vars->scene18_girl->currMovement()->_x;
+		y = g_vars->scene18_girl->currMovement()->_y;
 	} else {
 		x = g_vars->scene18_girl->pivotX();
 		y = g_vars->scene18_girl->pivotY();
@@ -377,7 +377,7 @@ int scene19_updateCursor() {
 }
 
 void sceneHandler18_clickBoard() {
-	if (ABS(967 - g_ngi->_aniMan->pivotX()) > 1 || ABS(379 - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
+	if (ABS(967 - g_ngi->_aniMan->pivotX()) > 1 || ABS(379 - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 967, 379, 1, ST_MAN_RIGHT);
 		Command *ex = new Command(0, kCmdMessage, MSG_SC18_MANREADY, 0, 0, 0, 1, 0, 0, 0);
 
@@ -410,9 +410,9 @@ void sceneHandler18_showManJumpTo() {
 void sceneHandler18and19_showManJump() {
 	int x, y;
 
-	if (g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_movement) {
-		x = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_movement->_x;
-		y = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->_movement->_y;
+	if (g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->currMovement()) {
+		x = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->currMovement()->_x;
+		y = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->currMovement()->_y;
 	} else {
 		x = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->pivotX();
 		y = g_vars->scene18_swingers[g_vars->scene18_manWheelPos]->ani->pivotY();
@@ -464,9 +464,9 @@ void sceneHandler18and19_showGirlJump() {
 	AniObject *ani = g_vars->scene18_swingers[g_vars->scene18_kidWheelPos]->ani;
 	int x, y;
 
-	if (ani->_movement) {
-		x = ani->_movement->_x;
-		y = ani->_movement->_y;
+	if (ani->currMovement()) {
+		x = ani->currMovement()->_x;
+		y = ani->currMovement()->_y;
 	} else {
 		x = ani->pivotX();
 		y = ani->pivotY();
@@ -501,9 +501,9 @@ void sceneHandler18and19_showBoyJump() {
 	AniObject *ani = g_vars->scene18_swingers[g_vars->scene18_kidWheelPos]->ani;
 	int x, y;
 
-	if (ani->_movement) {
-		x = ani->_movement->_x;
-		y = ani->_movement->_y;
+	if (ani->currMovement()) {
+		x = ani->currMovement()->_x;
+		y = ani->currMovement()->_y;
 	} else {
 		x = ani->pivotX();
 		y = ani->pivotY();
@@ -569,15 +569,15 @@ void sceneHandler18and19_drawRiders() {
 			swinger->angle = (double)i * Math::deg2rad<double>(45.0);
 		}
 
-		if (swinger->ani->_movement)
-			swinger->ani->setPos(ix - swinger->ix + swinger->ani->_movement->_x, iy - swinger->iy + swinger->ani->_movement->_y);
+		if (swinger->ani->currMovement())
+			swinger->ani->setPos(ix - swinger->ix + swinger->ani->currMovement()->_x, iy - swinger->iy + swinger->ani->currMovement()->_y);
 		else
 			swinger->ani->setPos(ix - swinger->ix + swinger->ani->pivotX(), iy - swinger->iy + swinger->ani->pivotY());
 
 		swinger->ix = ix;
 		swinger->iy = iy;
 
-		if (!swinger->ani->_movement) {
+		if (!swinger->ani->currMovement()) {
 			int mv = 0;
 
 			if (swinger->sflags & 2) {
@@ -593,8 +593,8 @@ void sceneHandler18and19_drawRiders() {
 			if (mv)
 				swinger->ani->startMovement(mv, 0, -1);
 
-			if (swinger->ani->_movement)
-				swinger->ani->_movement->_counter = 0;
+			if (swinger->ani->currMovement())
+				swinger->ani->currMovement()->_counter = 0;
 		}
 
 		if (g_vars->scene18_wheelIsTurning) {
@@ -664,7 +664,7 @@ void sceneHandler18and19_animateRiders() {
 	for (uint i = 0; i < g_vars->scene18_swingers.size(); i++) {
 		Swinger *swinger = g_vars->scene18_swingers[i];
 
-		if (!swinger->ani->_movement) {
+		if (!swinger->ani->currMovement()) {
 			int mv = 0;
 
 			if (swinger->sflags & 2)
@@ -677,8 +677,8 @@ void sceneHandler18and19_animateRiders() {
 			if (mv)
 				swinger->ani->startMovement(mv, 0, -1);
 
-			if (swinger->ani->_movement)
-				swinger->ani->_movement->_counter = 0;
+			if (swinger->ani->currMovement())
+				swinger->ani->currMovement()->_counter = 0;
 		}
 	}
 }
@@ -776,7 +776,7 @@ int sceneHandler18(Command *cmd) {
 			g_ngi->sceneAutoScrolling();
 		}
 
-		if (g_vars->scene18_manIsReady && g_ngi->_aniMan->_movement)
+		if (g_vars->scene18_manIsReady && g_ngi->_aniMan->currMovement())
 			g_vars->scene18_manIsReady = false;
 
 		if (g_vars->scene18_bridgeIsConvoluted) {
@@ -785,7 +785,7 @@ int sceneHandler18(Command *cmd) {
 
 			g_vars->scene18_wheelFlipper = !g_vars->scene18_wheelFlipper;
 
-			if (!g_vars->scene18_whirlgig->_movement) {
+			if (!g_vars->scene18_whirlgig->currMovement()) {
 				g_vars->scene18_whirlgig->startMovement(MV_WHR18_SPIN, 0, -1);
 				g_ngi->_behaviorManager->update();
 
@@ -912,7 +912,7 @@ int sceneHandler19(Command *cmd) {
 
 			g_vars->scene18_wheelFlipper = !g_vars->scene18_wheelFlipper;
 
-			if (!g_vars->scene18_whirlgig->_movement) {
+			if (!g_vars->scene18_whirlgig->currMovement()) {
 				g_vars->scene18_whirlgig->startMovement(MV_WHR19_SPIN, 0, -1);
 
 				g_ngi->_behaviorManager->update();

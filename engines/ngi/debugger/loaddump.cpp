@@ -211,7 +211,7 @@ void LoadDump::dumpMovement(const Movement *movement) {
 void LoadDump::dumpAni(AniObject *ani) {
 	line(Common::String::format("ANI %s copy %d cnum %u tl %s,%s pivot %s,%s oldAni %d scene %d statics %s movement %s lastMovement %s", idName(ani->_id).c_str(), ani->_copyId, ani->_cnum,
 		fl(ani->topLeftXF()).c_str(), fl(ani->topLeftYF()).c_str(), fl(ani->pivotXF()).c_str(), fl(ani->pivotYF()).c_str(), ani->_oldAni, ani->_sceneId,
-		ani->_statics ? idName(ani->_statics->_staticsId).c_str() : "-", ani->_movement ? idName(ani->_movement->_id).c_str() : "-", idName(ani->_lastMovementId).c_str()));
+		ani->currStatics() ? idName(ani->currStatics()->_staticsId).c_str() : "-", ani->currMovement() ? idName(ani->currMovement()->_id).c_str() : "-", idName(ani->_lastMovementId).c_str()));
 	dumpObject(*ani);
 	for (const Statics *statics : ani->_staticsList)
 		dumpStatics(statics);
@@ -606,8 +606,8 @@ static Common::String entryAniText(const char *kind, const AniObject &ani) {
 	return Common::String::format("%s %s copy %d scene %d class %s tl %s,%s pivot %s,%s z %s flags %d objflags %d statics %s mirror %d movement %s frame %d", kind,
 		LoadDump::idName(ani._id).c_str(), ani._copyId, ani._sceneId, ani._oldAni ? "OLDANI" : "ANI", LoadDump::fl(ani.topLeftXF()).c_str(), LoadDump::fl(ani.topLeftYF()).c_str(),
 		LoadDump::fl(ani.pivotXF()).c_str(), LoadDump::fl(ani.pivotYF()).c_str(), LoadDump::fl(ani._z).c_str(), ani._flags, ani._objectFlags,
-		ani._statics ? LoadDump::idName(ani._statics->_staticsId).c_str() : "-", (ani._flags & 8) != 0, ani._movement ? LoadDump::idName(ani._movement->_id).c_str() : "-",
-		ani._movement ? ani._movement->_curFrame : -1);
+		ani.currStatics() ? LoadDump::idName(ani.currStatics()->_staticsId).c_str() : "-", (ani._flags & 8) != 0, ani.currMovement() ? LoadDump::idName(ani.currMovement()->_id).c_str() : "-",
+		ani.currMovement() ? ani.currMovement()->_curFrame : -1);
 }
 
 // the state of the hero and of the roaming list of the current scene, as runEntryDump writes it

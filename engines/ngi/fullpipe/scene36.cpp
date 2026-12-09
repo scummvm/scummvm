@@ -46,7 +46,7 @@ int scene36_updateCursor() {
 	if (g_ngi->_cursorId != PIC_CSR_ITN || g_ngi->_objectIdAtCursor != ANI_ROTOHRUST) {
 		if (g_ngi->_objectIdAtCursor == PIC_SC36_MASK && g_ngi->_cursorId == PIC_CSR_DEFAULT && (g_vars->scene36_scissors->_flags & 4))
 			g_ngi->_cursorId = PIC_CSR_ITN;
-	} else if (g_vars->scene36_rotohrust->_statics->_staticsId == ST_RHT_OPEN)
+	} else if (g_vars->scene36_rotohrust->currStatics()->_staticsId == ST_RHT_OPEN)
 		g_ngi->_cursorId = PIC_CSR_GOL;
 
 	return g_ngi->_cursorId;

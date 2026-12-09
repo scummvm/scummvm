@@ -333,7 +333,7 @@ void Sc11Controller::onCloseUpsell() {
 // CSc11Controller::DoPutBoot (174C8C): the second boot is only put when the first one is there
 void Sc11Controller::doPutBoot() {
 	if (_boots->_flags & 4) {
-		if (_boots->_statics->_staticsId != ST_BTS11_ONE) {
+		if (_boots->currStatics()->_staticsId != ST_BTS11_ONE) {
 			return;
 		}
 		getGameLoaderInteractionController()->_enabled = false;
@@ -506,7 +506,7 @@ void Sc11Controller::doJumpToTruba() {
 		_crySound = SND_11_024;
 		Scene *tubeScene = g_ngi->findScene(SC_5);
 		AniObject *biglu = tubeScene ? tubeScene->findAniObjectById(ANI_BIGLUK, 0) : nullptr;
-		if (biglu && biglu->_statics->_staticsId == ST_BLK_OPEN) {
+		if (biglu && biglu->currStatics()->_staticsId == ST_BLK_OPEN) {
 			if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_WithPlunger)) {
 				queue->addCommandToEnd(messageCommand("MSG_SHOW_UPSELL", 0, 2, "2"));
 			}
@@ -661,7 +661,7 @@ void Sc11Controller::onRButtonDown() {
 void Sc11Controller::tryPutBoot() {
 	if (fabsf(348.0f - hero()->getCenterF().x) <= 3.0f) {
 		if (fabsf(498.0f - hero()->getCenterF().y) <= 3.0f) {
-			if (!hero()->_movement && hero()->_statics->_staticsId == ST_MAN_RIGHT) {
+			if (!hero()->currMovement() && hero()->currStatics()->_staticsId == ST_MAN_RIGHT) {
 				doPutBoot();
 				return;
 			}
@@ -820,7 +820,7 @@ void Sc11Controller::onShow() {
 	if (_scene->_currentEntranceId == 0) {
 		if (!(hero()->_flags & 4)) {
 			hero()->_flags |= 4;
-			if (hero()->_statics->_staticsId == ST_MAN11_SWING) {
+			if (hero()->currStatics()->_staticsId == ST_MAN11_SWING) {
 				hero()->setStatic(ST_MAN_RIGHT);
 			}
 			hero()->setCenterF(493.0f, 522.0f);
@@ -925,7 +925,7 @@ void Sc11Controller::onUpdate(uint32 elapsed) {
 		_swingTimer -= 60;
 		swingNextFunc2(_swingMan);
 		swingNextFunc2(_swing);
-		if ((_swing->_flags & 4) && !_swing->_movement) {
+		if ((_swing->_flags & 4) && !_swing->currMovement()) {
 			_swing->setCenterF(691.0f, 218.0f);
 		}
 	}
@@ -946,8 +946,8 @@ void Sc11Controller::onUpdate(uint32 elapsed) {
 	}
 
 	if (!_arcadeRunning && _swingerSwinging) {
-		if (!_swinger->_movement) {
-			if ((_boots->_flags & 4) && _boots->_statics->_staticsId == ST_BTS11_2) {
+		if (!_swinger->currMovement()) {
+			if ((_boots->_flags & 4) && _boots->currStatics()->_staticsId == ST_BTS11_2) {
 				doSwingerJumpdown();
 			} else {
 				_swinger->startMovement(MV_SWR_SWING, 0, -1);

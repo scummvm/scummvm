@@ -69,8 +69,8 @@ void scene13_initScene(Scene *sc) {
 		g_vars->scene13_whirlgig->_callback2 = scene13_whirlgigCallback;
 		g_vars->scene13_whirlgig->startMovement(MV_WHR13_SPIN, 0, -1);
 
-		if (g_vars->scene13_whirlgig->_movement)
-			g_vars->scene13_whirlgig->_movement->setCurFrame(30);
+		if (g_vars->scene13_whirlgig->currMovement())
+			g_vars->scene13_whirlgig->currMovement()->setCurFrame(30);
 
 		g_ngi->playSound(SND_13_037, 1);
 	}
@@ -83,7 +83,7 @@ void scene13_initScene(Scene *sc) {
 }
 
 void sceneHandler13_openBridge() {
-	Movement *mov = g_vars->scene13_bridge->_movement;
+	Movement *mov = g_vars->scene13_bridge->currMovement();
 	g_ngi->setState(sO_Bridge, g_ngi->getStateValue(sO_Bridge, sO_IsFree));
 
 	if (mov && mov->_id == MV_BDG_CLOSE) {
@@ -105,7 +105,7 @@ void sceneHandler13_openBridge() {
 }
 
 void sceneHandler13_testClose() {
-	int id = g_vars->scene13_handleL->_statics->_staticsId;
+	int id = g_vars->scene13_handleL->currStatics()->_staticsId;
 
 	if (id == ST_HDLL_UP)
 		runQueue(QU_SC13_CLOSEFAIL, 1);
@@ -114,7 +114,7 @@ void sceneHandler13_testClose() {
 }
 
 void sceneHandler13_testOpen() {
-	switch (g_vars->scene13_handleR->_statics->_staticsId) {
+	switch (g_vars->scene13_handleR->currStatics()->_staticsId) {
 	case ST_HDLR_DOWN:
 		runQueue(QU_SC13_OPENFAIL, 1);
 		break;
@@ -135,7 +135,7 @@ void sceneHandler13_testOpen() {
 }
 
 void sceneHandler13_closeBridge() {
-	Movement *mov = g_vars->scene13_bridge->_movement;
+	Movement *mov = g_vars->scene13_bridge->currMovement();
 
 	if (mov && mov->_id == MV_BDG_OPEN) {
 		int sz;
@@ -158,7 +158,7 @@ void sceneHandler13_closeBridge() {
 void sceneHandler13_closeFast() {
 	g_vars->scene13_bridge->setStatic(ST_BDG_OPEN2);
 	g_vars->scene13_bridge->startMovement(MV_BDG_CLOSE, 0, -1);
-	g_vars->scene13_bridge->_movement->setCurFrame(21);
+	g_vars->scene13_bridge->currMovement()->setCurFrame(21);
 }
 
 void sceneHandler13_stopWhirlgig() {
@@ -181,7 +181,7 @@ void sceneHandler13_startWhirlgig() {
 void sceneHandler13_openFast() {
 	g_vars->scene13_bridge->setStatic(ST_BDG_CLOSED);
 	g_vars->scene13_bridge->startMovement(MV_BDG_OPEN, 0, -1);
-	g_vars->scene13_bridge->_movement->setCurFrame(15);
+	g_vars->scene13_bridge->currMovement()->setCurFrame(15);
 }
 
 void sceneHandler13_uneatGum() {

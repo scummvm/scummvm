@@ -40,7 +40,7 @@ void sceneIntro_initMan(Scene &scene) {
 
 static bool sceneIntro_updateMan() {
 	AniObject *man = g_vars->sceneIntro_aniin1man;
-	if (!man || man->_movement || !man->_statics || man->_statics->_staticsId != ST_IN1MAN_SLEEP)
+	if (!man || man->currMovement() || !man->currStatics() || man->currStatics()->_staticsId != ST_IN1MAN_SLEEP)
 		return false;
 
 	if (g_vars->sceneIntro_needSleep)

@@ -62,12 +62,12 @@ void TrembleItem::update(uint32 elapsed, int itemCount) {
 		return;
 	if (_delay == 0) {
 		_delay = 2000;
-		if (!_effect->_movement && !_effect->_movements.empty())
+		if (!_effect->currMovement() && !_effect->_movements.empty())
 			_effect->startMovement(_effect->_movements[0]->_id, 0, -1);
 		_effect->_flags |= 4;
 	}
 
-	if (!_effect->_movement) {
+	if (!_effect->currMovement()) {
 		_effect->_flags &= ~4;
 		if (_delay <= 3999) {
 			float speed = itemCount / 5.0f;

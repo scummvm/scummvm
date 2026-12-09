@@ -143,7 +143,7 @@ void Sc16Controller::doFillMug() {
 	} else {
 		_jettie->_z = 2;
 		_jettie->startMovement(MV_JTI_FLOWIN, 0, -1);
-		if (hero()->_movement && hero()->getLastMovementId() == MV_MAN16_TAKEMUG) {
+		if (hero()->currMovement() && hero()->getLastMovementId() == MV_MAN16_TAKEMUG) {
 			hero()->setStatic(ST_MAN_RIGHT, false);
 			_mug->_flags |= 4;
 			g_ngi->setState(sO_Mug, g_ngi->getStateValue(sO_Mug, sO_AtUncle));
@@ -168,18 +168,18 @@ bool Sc16Controller::checkMug() {
 		return false;
 	if (!(_mug->_flags & 4))
 		return false;
-	if ((_jettie->_flags & 4) && _jettie->_movement)
+	if ((_jettie->_flags & 4) && _jettie->currMovement())
 		return false;
-	if (_boy && _boy->_movement && _boy->getLastMovementId() == MV_BOY_DRINK)
+	if (_boy && _boy->currMovement() && _boy->getLastMovementId() == MV_BOY_DRINK)
 		return false;
-	return (!_girl || !_girl->_movement || _girl->getLastMovementId() != MV_GRL_DRINK) && _mug->_statics->_staticsId == ST_MUG_FULL;
+	return (!_girl || !_girl->currMovement() || _girl->getLastMovementId() != MV_GRL_DRINK) && _mug->currStatics()->_staticsId == ST_MUG_FULL;
 }
 
 // CSc16Controller::DoMug (17C018)
 void Sc16Controller::doMug() {
 	if (!checkMug())
 		return;
-	if (_mug->_statics->_staticsId == ST_MUG_FULL) {
+	if (_mug->currStatics()->_staticsId == ST_MUG_FULL) {
 		if (_boy) {
 			_scene->stopAllQueues();
 			_boy->moveToStaticChain(ST_BOY_STAND);
@@ -203,7 +203,7 @@ void Sc16Controller::doTryBearded() {
 	if (!isState(sO_Bridge, sO_Unfolded))
 		return;
 	AniObject *bearded = _scene->findAniObjectById(ANI_BEARDED_CMN, 0);
-	if (bearded && !bearded->_movement && !(bearded->_flags & 4))
+	if (bearded && !bearded->currMovement() && !(bearded->_flags & 4))
 		_scene->runQueue(QU_BRD16_STARTBEARDED, 3);
 }
 
@@ -218,8 +218,8 @@ void Sc16Controller::onMugClick() {
 	if (!canInterruptManQueue())
 		return;
 	const Vector2 center = hero()->getCenterF();
-	if (fabsf(310.0f - center.x) < 3.0f && fabsf(449.0f - center.y) < 3.0f && !hero()->_movement &&
-			hero()->_statics->_staticsId == ST_MAN_RIGHT) {
+	if (fabsf(310.0f - center.x) < 3.0f && fabsf(449.0f - center.y) < 3.0f && !hero()->currMovement() &&
+			hero()->currStatics()->_staticsId == ST_MAN_RIGHT) {
 		doMug();
 		return;
 	}
@@ -355,7 +355,7 @@ int Sc16Controller::getCursorType(float x, float y) {
 		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_SC16_TUMBA) && !g_ngi->_inputController->getObject())
 		return 1;
-	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->_statics->_staticsId == ST_MUG_FULL)
+	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->currStatics()->_staticsId == ST_MUG_FULL)
 		return 118;
 	return FPController::getCursorType(x, y);
 }
@@ -382,7 +382,7 @@ void Sc16Controller::onUpdate(uint32 elapsed) {
 			doTryBearded();
 		}
 	}
-	if (_girlLaughs && hero()->_movement && hero()->getLastMovementId() == MV_MAN_TURN_RL)
+	if (_girlLaughs && hero()->currMovement() && hero()->getLastMovementId() == MV_MAN_TURN_RL)
 		doSwitchGirl();
 	_highlight->update(elapsed, checkMug());
 }

@@ -1494,7 +1494,7 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 			AniObject *ani = scene->findAniObjectById(id, n);
 			if (!ani)
 				break;
-			if (!ani->_movement) {
+			if (!ani->currMovement()) {
 				nextCommand();
 				return;
 			}
@@ -1502,7 +1502,7 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 		return;
 	}
 	AniObject *ani = commandAni(scene, id, copy, cmd);
-	if (!ani || !ani->_movement)
+	if (!ani || !ani->currMovement())
 		nextCommand();
 }
 

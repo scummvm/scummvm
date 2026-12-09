@@ -86,7 +86,7 @@ void Sc22Controller::doHideStool() {
 
 // CSc22Controller::OnHandleDown (18151C)
 void Sc22Controller::onHandleDown() {
-	if (_sack->_statics->_staticsId == ST_MSH_SIT) {
+	if (_sack->currStatics()->_staticsId == ST_MSH_SIT) {
 		_scene->runQueueWithAni(QU_MSH_CRANEOUT, hero(), 2);
 		_busy = false;
 	} else {
@@ -161,7 +161,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	if (cursor->getObjectId() == PIC_INV_STOOL) {
 		const Vector2 center = hero()->getCenterF();
 		if (fabsf(841.0f - center.x) <= 3.0f && fabsf(449.0f - hero()->getCenterF().y) <= 3.0f &&
-				hero()->_statics->_staticsId == ST_MAN_RIGHT) {
+				hero()->currStatics()->_staticsId == ST_MAN_RIGHT) {
 			setSaving(false);
 			g_ngi->_inventory->removeItem("ANI_INV_STOOL", -1);
 			if (!_scene->runQueueWithAni(QU_SC22_PUTSTOOL, hero(), 2)) {
@@ -186,7 +186,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 			return;
 		const Vector2 center = hero()->getCenterF();
 		if (fabsf(841.0f - center.x) <= 3.0f && fabsf(449.0f - hero()->getCenterF().y) <= 3.0f &&
-				hero()->_statics->_staticsId == ST_MAN_UP) {
+				hero()->currStatics()->_staticsId == ST_MAN_UP) {
 			_scene->runQueueWithAni(QU_SC22_TRYBOX, hero(), 2);
 			cursor->setObject(nullptr, 0, 0);
 			return;
@@ -202,7 +202,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	if (cursor->getObjectId() != 0)
 		return;
 	if (_onStool) {
-		if (hero()->_movement)
+		if (hero()->currMovement())
 			return;
 		if (!_scene->runQueueWithAni(QU_SC22_HANDLEDOWN, hero(), 2)) {
 			// CLogger::WriteLog(1, ...)
@@ -214,7 +214,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	if (_stool && (_stool->_flags & 4)) {
 		const Vector2 center = hero()->getCenterF();
 		if (fabsf(841.0f - center.x) > 15.0f || fabsf(449.0f - hero()->getCenterF().y) > 15.0f ||
-				hero()->_statics->_staticsId != ST_MAN_RIGHT) {
+				hero()->currStatics()->_staticsId != ST_MAN_RIGHT) {
 			MessageQueue *queue = mctlStartMove(841, 449, true, ST_MAN_RIGHT, false);
 			if (!queue)
 				return;
@@ -230,7 +230,7 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 	}
 	const Vector2 center = hero()->getCenterF();
 	if (fabsf(1010.0f - center.x) > 15.0f || fabsf(443.0f - hero()->getCenterF().y) > 15.0f ||
-			hero()->_statics->_staticsId != ST_MAN_UP) {
+			hero()->currStatics()->_staticsId != ST_MAN_UP) {
 		MessageQueue *queue = mctlStartMove(1010, 443, true, ST_MAN_UP, false);
 		if (!queue)
 			return;
@@ -372,7 +372,7 @@ bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 			onClickHandle(false);
 			return true;
 		}
-		if (_onStool && hero()->_statics->_staticsId == ST_MAN_RIGHT && !hero()->_movement)
+		if (_onStool && hero()->currStatics()->_staticsId == ST_MAN_RIGHT && !hero()->currMovement())
 			onMouseDown();
 	}
 	return handled;

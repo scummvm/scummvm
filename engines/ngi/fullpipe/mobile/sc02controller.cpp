@@ -177,7 +177,7 @@ void Sc02Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_BREAK_GRIT") {
 		if (interactionCommandNum("INT_277_1") != -1) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT1, 0);
-			if (grit->_movement)
+			if (grit->currMovement())
 				grit->setCurFrame(7, true);
 			else
 				grit->startMovement(MV_GRIT1_FALL, 0, -1);

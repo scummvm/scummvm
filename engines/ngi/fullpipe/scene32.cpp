@@ -50,10 +50,10 @@ void scene32_initScene(Scene *sc) {
 	g_vars->scene32_button = sc->findAniObjectById(ANI_BUTTON_32, -1);
 
 	g_vars->scene32_massOrange->startMovement(MV_TSTO_FLOW, 0, -1);
-	g_vars->scene32_massOrange->_movement->setCurFrame(15);
+	g_vars->scene32_massOrange->currMovement()->setCurFrame(15);
 
 	g_vars->scene32_massGreen->startMovement(MV_TSTG_FLOW, 0, -1);
-	g_vars->scene32_massGreen->_movement->setCurFrame(26);
+	g_vars->scene32_massGreen->currMovement()->setCurFrame(26);
 
 	Scene *oldsc = g_ngi->_currentScene;
 	AniObject *ani;
@@ -134,8 +134,8 @@ void sceneHandler32_spin(Command *cmd) {
 	Command *ex = mq->getCommandByIndex(0);
 	Command *newex;
 
-	if ((g_vars->scene32_cactus->_movement && g_vars->scene32_cactus->_movement->_id == MV_CTS_DEFAULT)
-		|| g_vars->scene32_cactus->_statics->_staticsId == ST_CTS_GROWUP) {
+	if ((g_vars->scene32_cactus->currMovement() && g_vars->scene32_cactus->currMovement()->_id == MV_CTS_DEFAULT)
+		|| g_vars->scene32_cactus->currStatics()->_staticsId == ST_CTS_GROWUP) {
 		for (int i = 0; i < 12; i++) {
 			newex = ex->createClone();
 			newex->_excFlags |= 2;
@@ -151,7 +151,7 @@ void sceneHandler32_spin(Command *cmd) {
 		return;
 	}
 
-	if (g_vars->scene32_cactus->_statics->_staticsId == ST_CTS_EMPTY && g_vars->scene32_cactusCounter < 0) {
+	if (g_vars->scene32_cactus->currStatics()->_staticsId == ST_CTS_EMPTY && g_vars->scene32_cactusCounter < 0) {
 		for (int i = 0; i < 2; i++) {
 			newex = ex->createClone();
 			newex->_excFlags |= 2;
@@ -184,8 +184,8 @@ void sceneHandler32_trySit(Command *cmd) {
 
 	Command *ex = mq->getCommandByIndex(0);
 
-	if (g_vars->scene32_cactusIsGrowing || g_vars->scene32_cactus->_movement
-		|| g_vars->scene32_cactus->_statics->_staticsId != ST_CTS_EMPTY
+	if (g_vars->scene32_cactusIsGrowing || g_vars->scene32_cactus->currMovement()
+		|| g_vars->scene32_cactus->currStatics()->_staticsId != ST_CTS_EMPTY
 		|| (g_vars->scene32_cactusCounter >= 0 && g_vars->scene32_cactusCounter <= 20)) {
 		ex->_cmd = kCmdNone;
 		ex->_excFlags |= 1;
@@ -221,7 +221,7 @@ void sceneHandler32_installHandle() {
 }
 
 void sceneHandler32_animateCactus() {
-	if (g_ngi->_aniMan->_statics->_staticsId != ST_MAN32_SIT)
+	if (g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN32_SIT)
 		runQueue(QU_CTS_GROW, 1);
 	else
 		runQueue(QU_CTS_GROWMAN, 1);
@@ -367,18 +367,18 @@ int sceneHandler32(Command *cmd) {
 			g_ngi->sceneAutoScrolling();
 		}
 
-		if (!g_vars->scene32_flag->_movement) {
+		if (!g_vars->scene32_flag->currMovement()) {
 			if (g_vars->scene32_flagIsWaving) {
-				if (g_vars->scene32_flag->_statics->_staticsId == ST_FLG_RIGHT)
+				if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_RIGHT)
 					g_vars->scene32_flag->startMovement(MV_FLG_CYCLER, 0, -1);
-				else if (g_vars->scene32_flag->_statics->_staticsId == ST_FLG_LEFT)
+				else if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_LEFT)
 					g_vars->scene32_flag->startMovement(MV_FLG_CYCLEL, 0, -1);
 			}
 
 			if (g_vars->scene32_flagNeedsStopping && !g_vars->scene32_flagIsWaving) {
-				if (g_vars->scene32_flag->_statics->_staticsId == ST_FLG_RIGHT)
+				if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_RIGHT)
 					g_vars->scene32_flag->startMovement(MV_FLG_STOPR, 0, -1);
-				else if (g_vars->scene32_flag->_statics->_staticsId == ST_FLG_LEFT)
+				else if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_LEFT)
 					g_vars->scene32_flag->startMovement(MV_FLG_STOPL, 0, -1);
 
 				g_vars->scene32_flagNeedsStopping = false;
@@ -409,7 +409,7 @@ int sceneHandler32(Command *cmd) {
 			break;
 		}
 
-		if (!g_vars->scene32_dudeIsSitting || g_ngi->_aniMan->_movement) {
+		if (!g_vars->scene32_dudeIsSitting || g_ngi->_aniMan->currMovement()) {
 			AniObject *ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
 
 			if (ani && ani->_id == ANI_LIFTBUTTON) {

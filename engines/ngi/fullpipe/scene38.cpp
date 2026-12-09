@@ -97,7 +97,7 @@ void sceneHandler38_onPostHmrKick() {
 }
 
 void sceneHandler38_onPropose() {
-	if (!g_vars->scene38_tally->_movement) {
+	if (!g_vars->scene38_tally->currMovement()) {
 		if (g_vars->scene38_tally->_flags & 4) {
 			if (!(g_vars->scene38_tally->_flags & 2) && g_vars->scene38_tallyCounter > 0
 				&& g_ngi->_rnd.getRandomNumber(32767) < 32767) {
@@ -109,14 +109,14 @@ void sceneHandler38_onPropose() {
 }
 
 void sceneHandler38_point() {
-	if ((!g_vars->scene38_boss->_movement && ((g_vars->scene38_boss->_flags & 4) || !(g_vars->scene38_boss->_flags & 2)))
+	if ((!g_vars->scene38_boss->currMovement() && ((g_vars->scene38_boss->_flags & 4) || !(g_vars->scene38_boss->_flags & 2)))
 		&& g_vars->scene38_bossCounter > 0
 		&& g_ngi->_rnd.getRandomNumber(32767) < 32767) {
-		if (g_vars->scene38_boss->_statics->_staticsId == ST_GLV_HAMMER) {
+		if (g_vars->scene38_boss->currStatics()->_staticsId == ST_GLV_HAMMER) {
 			runQueue(QU_GLV_TOSMALL, 0);
 			g_vars->scene38_bossCounter = 0;
 		} else {
-			if (g_vars->scene38_boss->_statics->_staticsId == ST_GLV_NOHAMMER)
+			if (g_vars->scene38_boss->currStatics()->_staticsId == ST_GLV_NOHAMMER)
 				runQueue(QU_GLV_TOSMALL_NOHMR, 0);
 
 			g_vars->scene38_bossCounter = 0;
@@ -125,10 +125,10 @@ void sceneHandler38_point() {
 }
 
 void sceneHandler38_hammerKick() {
-	if (!g_vars->scene38_shorty->_movement) {
+	if (!g_vars->scene38_shorty->currMovement()) {
 		if (g_vars->scene38_shorty->_flags & 4) {
 			if (!(g_vars->scene38_shorty->_flags & 2) && g_vars->scene38_shortyCounter > 1
-				&& g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2
+				&& g_vars->scene38_shorty->currStatics()->_staticsId == ST_MLS_LEFT2
 				&& g_ngi->_rnd.getRandomNumber(32767) < 3276) {
 				runQueue(QU_MLS_TURNR, 0);
 				g_vars->scene38_shortyCounter = 0;
@@ -138,17 +138,17 @@ void sceneHandler38_hammerKick() {
 
 	g_vars->scene38_domino1->setPos(g_vars->scene38_domino1->pivotX(), g_vars->scene38_domino1->pivotY() - 2);
 
-	if (g_vars->scene38_dominos->_statics->_staticsId == ST_DMS_3)
+	if (g_vars->scene38_dominos->currStatics()->_staticsId == ST_DMS_3)
 		g_vars->scene38_dominos->startMovement(MV_DMS_THREE, 0, -1);
-	else if (g_vars->scene38_dominos->_statics->_staticsId == ST_DMS_4)
+	else if (g_vars->scene38_dominos->currStatics()->_staticsId == ST_DMS_4)
 		g_vars->scene38_dominos->startMovement(MV_DMS_FOUR, 0, -1);
 }
 
 void sceneHandler38_drink() {
-	if (!g_vars->scene38_shorty->_movement) {
+	if (!g_vars->scene38_shorty->currMovement()) {
 		if (g_vars->scene38_shorty->_flags & 4) {
 			if (!(g_vars->scene38_shorty->_flags & 2) && g_vars->scene38_shortyCounter > 0
-				&& g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2
+				&& g_vars->scene38_shorty->currStatics()->_staticsId == ST_MLS_LEFT2
 				&& g_ngi->_rnd.getRandomNumber(32767) < 3276) {
 				runQueue(QU_MLS_TURNR, 0);
 				g_vars->scene38_shortyCounter = 0;
@@ -160,18 +160,18 @@ void sceneHandler38_drink() {
 void sceneHandler38_animateAlcoholics() {
 	MessageQueue *mq;
 
-	if (g_vars->scene38_boss->_movement || !(g_vars->scene38_boss->_flags & 4) || (g_vars->scene38_boss->_flags & 2)) {
+	if (g_vars->scene38_boss->currMovement() || !(g_vars->scene38_boss->_flags & 4) || (g_vars->scene38_boss->_flags & 2)) {
 		g_vars->scene38_bossCounter = 0;
 	} else {
 		g_vars->scene38_bossCounter++;
 	}
 
 	if (g_vars->scene38_bossCounter >= 50) {
-		int bossSt = g_vars->scene38_boss->_statics->_staticsId;
+		int bossSt = g_vars->scene38_boss->currStatics()->_staticsId;
 
 		if (bossSt == ST_GLV_SLEEP2) {
 			g_vars->scene38_bossCounter = 0;
-		} else if ((g_vars->scene38_domino0->_flags & 4) && g_vars->scene38_domino0->_statics->_staticsId == ST_DMN38_6) {
+		} else if ((g_vars->scene38_domino0->_flags & 4) && g_vars->scene38_domino0->currStatics()->_staticsId == ST_DMN38_6) {
 			if (bossSt == ST_GLV_HAMMER) {
 				runQueue(QU_GLV_TAKEDOMINO, 1);
 				g_vars->scene38_bossCounter = 0;
@@ -182,13 +182,13 @@ void sceneHandler38_animateAlcoholics() {
 				g_vars->scene38_bossCounter = 0;
 			}
 		} else {
-			if ((g_vars->scene38_bottle->_flags & 4) && g_vars->scene38_bottle->_statics->_staticsId == ST_BTL38_FULL && bossSt == ST_GLV_NOHAMMER) {
+			if ((g_vars->scene38_bottle->_flags & 4) && g_vars->scene38_bottle->currStatics()->_staticsId == ST_BTL38_FULL && bossSt == ST_GLV_NOHAMMER) {
 				runQueue(QU_GLV_DRINKBOTTLE, 1);
 				g_vars->scene38_bossCounter = 0;
 			} else {
 				int bossAnim = 0;
 
-				if (g_ngi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_boss->_statics->_staticsId != ST_GLV_HAMMER) {
+				if (g_ngi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_boss->currStatics()->_staticsId != ST_GLV_HAMMER) {
 					if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
 						if (g_ngi->_rnd.getRandomNumber(32767) < 1310) {
 							if (bossSt == ST_GLV_HAMMER)
@@ -227,7 +227,7 @@ void sceneHandler38_animateAlcoholics() {
 		}
 	}
 
-	if (g_vars->scene38_tally->_movement || !(g_vars->scene38_tally->_flags & 4) || (g_vars->scene38_tally->_flags & 2)) {
+	if (g_vars->scene38_tally->currMovement() || !(g_vars->scene38_tally->_flags & 4) || (g_vars->scene38_tally->_flags & 2)) {
 		g_vars->scene38_tallyCounter = 0;
 	} else {
 		g_vars->scene38_tallyCounter++;
@@ -248,9 +248,9 @@ void sceneHandler38_animateAlcoholics() {
 				tallyAnim = QU_DLD_BLINK;
 			}
 		} else {
-			if (g_vars->scene38_domino1->_statics->_staticsId == ST_DMN38_NORM3) {
+			if (g_vars->scene38_domino1->currStatics()->_staticsId == ST_DMN38_NORM3) {
 				tallyAnim = QU_DLD_TAKE1;
-			} else if (g_vars->scene38_domino1->_statics->_staticsId == ST_DMN38_NORM4) {
+			} else if (g_vars->scene38_domino1->currStatics()->_staticsId == ST_DMN38_NORM4) {
 				tallyAnim = QU_DLD_TAKE2;
 			}
 		}
@@ -272,7 +272,7 @@ void sceneHandler38_animateAlcoholics() {
 		}
 	}
 
-	if (g_vars->scene38_shorty->_movement || !(g_vars->scene38_shorty->_flags & 4) || (g_vars->scene38_shorty->_flags & 2)) {
+	if (g_vars->scene38_shorty->currMovement() || !(g_vars->scene38_shorty->_flags & 4) || (g_vars->scene38_shorty->_flags & 2)) {
 		g_vars->scene38_shortyCounter = 0;
 		return;
 	}
@@ -285,16 +285,16 @@ void sceneHandler38_animateAlcoholics() {
 	int shortyAnim = 0;
 
 	if (g_ngi->_rnd.getRandomNumber(32767) >= 1310) {
-		if (g_ngi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_shorty->_statics->_staticsId != ST_MLS_LEFT2) {
-			if (g_vars->scene38_boss->_statics->_staticsId != ST_GLV_SLEEP2 && g_vars->scene38_bossCounter > 30 && g_ngi->_rnd.getRandomNumber(32767) < 0x3FFF && g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2)
+		if (g_ngi->_rnd.getRandomNumber(32767) >= 1310 || g_vars->scene38_shorty->currStatics()->_staticsId != ST_MLS_LEFT2) {
+			if (g_vars->scene38_boss->currStatics()->_staticsId != ST_GLV_SLEEP2 && g_vars->scene38_bossCounter > 30 && g_ngi->_rnd.getRandomNumber(32767) < 0x3FFF && g_vars->scene38_shorty->currStatics()->_staticsId == ST_MLS_LEFT2)
 				shortyAnim = QU_MLS_HAND;
 		} else {
 			shortyAnim = QU_MLS_BLINK;
 		}
 	} else {
-		if (g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_RIGHT2) {
+		if (g_vars->scene38_shorty->currStatics()->_staticsId == ST_MLS_RIGHT2) {
 			shortyAnim = QU_MLS_TURNL;
-		} else if (g_vars->scene38_shorty->_statics->_staticsId == ST_MLS_LEFT2) {
+		} else if (g_vars->scene38_shorty->currStatics()->_staticsId == ST_MLS_LEFT2) {
 			shortyAnim = QU_MLS_TURNR;
 		}
 	}

@@ -54,13 +54,13 @@ void scene31_initScene(Scene *sc) {
 	g_vars->scene31_plusMinus = sc->findAniObjectById(ANI_PLUSMINUS, -1);
 
 	if (g_ngi->getStateId(sO_Guard_3) == g_ngi->getStateValue(sO_Guard_3, sO_Off))
-		g_vars->scene31_plusMinus->_statics = g_vars->scene31_plusMinus->getStatic(ST_PMS_MINUS);
+		g_vars->scene31_plusMinus->setCurStatics(g_vars->scene31_plusMinus->getStatic(ST_PMS_MINUS));
 	else
-		g_vars->scene31_plusMinus->_statics = g_vars->scene31_plusMinus->getStatic(ST_PMS_PLUS);
+		g_vars->scene31_plusMinus->setCurStatics(g_vars->scene31_plusMinus->getStatic(ST_PMS_PLUS));
 }
 
 void sceneHandler31_testCactus(Command *cmd) {
-	if ((g_vars->scene31_cactus->_flags & 4) && g_vars->scene31_cactus->_statics->_staticsId == ST_CTS31_GROWN2) {
+	if ((g_vars->scene31_cactus->_flags & 4) && g_vars->scene31_cactus->currStatics()->_staticsId == ST_CTS31_GROWN2) {
 		MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 		if (mq) {
@@ -89,10 +89,10 @@ int sceneHandler31(Command *cmd) {
 		break;
 
 	case MSG_SC31_PULL:
-		if ( g_vars->scene31_plusMinus->_statics->_staticsId == ST_PMS_MINUS)
-			g_vars->scene31_plusMinus->_statics = g_vars->scene31_plusMinus->getStatic(ST_PMS_PLUS);
+		if ( g_vars->scene31_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS)
+			g_vars->scene31_plusMinus->setCurStatics(g_vars->scene31_plusMinus->getStatic(ST_PMS_PLUS));
 		else
-			g_vars->scene31_plusMinus->_statics = g_vars->scene31_plusMinus->getStatic(ST_PMS_MINUS);
+			g_vars->scene31_plusMinus->setCurStatics(g_vars->scene31_plusMinus->getStatic(ST_PMS_MINUS));
 
 		break;
 

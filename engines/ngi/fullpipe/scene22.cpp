@@ -108,7 +108,7 @@ void sceneHandler22_hideStool() {
 }
 
 void sceneHandler22_onHandleDown() {
-	if (g_vars->scene22_bag->_statics->_staticsId == ST_MSH_SIT) {
+	if (g_vars->scene22_bag->currStatics()->_staticsId == ST_MSH_SIT) {
 		runQueue(QU_MSH_CRANEOUT, 1);
 		g_vars->scene22_interactionIsDisabled = false;
 	} else {
@@ -205,7 +205,7 @@ void sceneHandler22_stoolLogic(Command *cmd) {
 				return;
 
 			if (g_vars->scene22_dudeIsOnStool) {
-				if (g_ngi->_aniMan->_movement)
+				if (g_ngi->_aniMan->currMovement())
 					return;
 
 				runQueue(QU_SC22_HANDLEDOWN, 1);
@@ -356,7 +356,7 @@ int sceneHandler22(Command *cmd) {
 				return 0;
 			}
 
-			if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN_RIGHT && !g_ngi->_aniMan->_movement) {
+			if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_RIGHT && !g_ngi->_aniMan->currMovement()) {
 				sceneHandler22_fromStool(cmd);
 
 				return 0;

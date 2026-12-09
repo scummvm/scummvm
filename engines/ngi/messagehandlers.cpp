@@ -213,9 +213,9 @@ int global_messageHandler1(Command *cmd) {
 
 			if (g_ngi->_updateFlag && (invItem = g_ngi->_inventory2->getItemAtPos(&g_ngi->_mouseScreenPos))) {
 				g_ngi->_cursorId = PIC_CSR_ITN;
-				if (!g_ngi->_currSelectedInventoryItemId && !g_ngi->_aniMan->_movement &&
+				if (!g_ngi->_currSelectedInventoryItemId && !g_ngi->_aniMan->currMovement() &&
 					!(g_ngi->_aniMan->_flags & 0x100) && g_ngi->_aniMan->isIdle()) {
-					int st = g_ngi->_aniMan->_statics->_staticsId;
+					int st = g_ngi->_aniMan->currStatics()->_staticsId;
 					Command *newex = nullptr;
 
 					if (st == ST_MAN_RIGHT) {
@@ -311,7 +311,7 @@ int global_messageHandler2(Command *cmd) {
 	case kMsgClearPhaseMessage:
 		ani = g_ngi->_currentScene->findAniObjectById(cmd->_parentId, cmd->_param);
 		if (ani) {
-			Movement *mov = ani->_movement;
+			Movement *mov = ani->currMovement();
 			if (mov)
 				mov->_curPhase->_messageNum = 0;
 		}
@@ -804,13 +804,13 @@ int MovGraph::messageHandler(Command *cmd) {
 		top = (static_cast<int>(gr->findNearestNode(ani->pivotX(), ani->pivotY())->_z) >> 8) & 0xff;
 	}
 
-	if (ani->_movement) {
-		ani->_movement->_curPhase->_rect.top = 255 - top;
+	if (ani->currMovement()) {
+		ani->currMovement()->_curPhase->_rect.top = 255 - top;
 		return 0;
 	}
 
-	if (ani->_statics)
-		ani->_statics->_rect.top = 255 - top;
+	if (ani->currStatics())
+		ani->currStatics()->_rect.top = 255 - top;
 
 	return 0;
 }

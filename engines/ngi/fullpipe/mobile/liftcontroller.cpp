@@ -64,7 +64,7 @@ bool LiftController::isStaticsNormal(int staticsId, bool big) const {
 int LiftController::countStaticNormal() const {
 	int count = 0;
 	for (const Button &button : _buttons)
-		count += isStaticsNormal(button.big->_statics->_staticsId, true);
+		count += isStaticsNormal(button.big->currStatics()->_staticsId, true);
 	return count;
 }
 
@@ -86,7 +86,7 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 		const float x = background->_x + 52.0f + (i & 1) * 65.0f;
 		const float y = background->_y + 64.0f + (i >> 1) * 85.0f;
 		big->setCenterF(x, y);
-		big->setStatic(buttons[i]->_statics->_staticsId - 30);
+		big->setStatic(buttons[i]->currStatics()->_staticsId - 30);
 		if (i + 1 == buttons.size() && buttons[i]->pivotX() > buttons[0]->pivotX())
 			big->setCenterF((background->_x + 52.0f) + 65.0f, y);
 
@@ -145,10 +145,10 @@ void LiftController::onUpdate(uint32 elapsed) {
 bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 	GameObject *object = g_ngi->_inputController->getInteractHitObject();
 	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
-	if (hit && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true)) {
+	if (hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_staticsId, true)) {
 		_selected = hit;
 		g_ngi->playSound(SND_CMN_032, 0); // CSoundManager::Play(0xDBD)
-		_selected->setStatic(getStaticsHilite(_selected->_statics->_staticsId, true));
+		_selected->setStatic(getStaticsHilite(_selected->currStatics()->_staticsId, true));
 	} else {
 		g_ngi->popScene();
 	}
@@ -160,7 +160,7 @@ bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 int LiftController::getCursorType(float x, float y) {
 	GameObject *object = g_ngi->_inputController->getInteractHitObject();
 	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
-	return hit && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true);
+	return hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_staticsId, true);
 }
 
 } // End of namespace NGI

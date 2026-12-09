@@ -262,8 +262,10 @@ class Movement : public GameObject {
 
 class AniObject : public GameObject {
  public:
-	Movement *_movement;
-	Statics *_statics;
+	/** CAniObject +160: 1 while a movement (+168) is the state, 0 while the statics (+164) is */
+	int _kind = 0;
+	/** CAniObject +164: the id of the current statics, 0 without one */
+	int _staticsId = 0;
 	int _shadowsOn;
 	int16 _encodedRotation;
 	int16 _field_32;
@@ -283,7 +285,7 @@ class AniObject : public GameObject {
 	MessageQueue *_queue = nullptr;
 	int _messageNum;
 	int _animExFlag;
-	/** CAniObject +168 (_gameVersion >= 201509): the movement started last, kept when it stops */
+	/** CAniObject +168: the id of the movement started last, kept when it stops */
 	int _lastMovementId = 0;
 	int _counter;
 	int _targetFrame;
@@ -333,6 +335,13 @@ public:
 	void setPosition(Common::Point pos) override;
 	void setPositionF(float x, float y) override;
 	Statics *getStatic(int id);
+	/** the maps of the original: the statics of +164, the movement of +168 while the kind is 1 */
+	Statics *currStatics() const;
+	Movement *currMovement() const;
+	/** +164 = the id of the statics (0 for none); the kind stays */
+	void setCurStatics(Statics *statics);
+	/** the kind becomes 1 and +168 the id; null: the kind becomes 0, +168 stays */
+	void setCurMovement(Movement *movement);
 	Statics *getStaticsByName(const Common::String &name);
 	Movement *getMovement(int id);
 	int getMovementIdById(int itemId) const;
@@ -437,7 +446,7 @@ public:
 	void setStatic(int objId, bool mirror);
 	void setStatic(int objId, bool mirror, bool useMirror);
 	/** CAniObject +164: the id of the statics (0 without one) */
-	int getStaticsId() const { return _statics ? _statics->_staticsId : 0; }
+	int getStaticsId() const { return _staticsId; }
 	int getLastMovementId() const;
 	/** CAniObject::GetCurFrame (F112C): the frame of the running movement, -1 without one */
 	int getCurFrame() const;

@@ -39,9 +39,9 @@ namespace {
 
 // the ring is closed (or closing)
 bool ringClosed(const AniObject *ring) {
-	if (ring->_movement)
+	if (ring->currMovement())
 		return ring->getLastMovementId() == MV_RNG_CLOSE;
-	return ring->_statics->_staticsId == ST_RNG_CLOSED2;
+	return ring->currStatics()->_staticsId == ST_RNG_CLOSED2;
 }
 
 } // End of anonymous namespace
@@ -150,7 +150,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_1, sO_On);
 		_plusMinus1->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->_statics->_staticsId != staticsId)
+		if (ring->currStatics()->_staticsId != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	_plusMinus2 = _scene->findAniObjectById(ANI_PLUSMINUS, 5);
@@ -159,7 +159,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_2, sO_On);
 		_plusMinus2->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->_statics->_staticsId != staticsId)
+		if (ring->currStatics()->_staticsId != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	_plusMinus3 = _scene->findAniObjectById(ANI_PLUSMINUS, 6);
@@ -168,7 +168,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_3, sO_On);
 		_plusMinus3->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->_statics->_staticsId != staticsId)
+		if (ring->currStatics()->_staticsId != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	unlockCatalogItem("ANI_GUARD_37");
@@ -203,7 +203,7 @@ void Sc37Controller::onMessage(const Common::String &message, const Common::Stri
 		AniObject *const plusMinus[3] = { _plusMinus1, _plusMinus2, _plusMinus3 };
 		for (int g = 0; g < 3; g++) {
 			const AniObject *guardAni = _guards[g].ani;
-			if (!guardAni->_movement || guardAni->getLastMovementId() != MV_GRD37_PULL)
+			if (!guardAni->currMovement() || guardAni->getLastMovementId() != MV_GRD37_PULL)
 				continue;
 			bool set = false;
 			if (isState(kStates[g], sO_On) && !_guards[g].toggle)

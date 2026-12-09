@@ -39,9 +39,9 @@ void scene07_initScene(Scene *sc) {
 	g_vars->scene07_plusMinus = sc->findAniObjectById(ANI_PLUSMINUS, -1);
 
 	if (g_ngi->getStateId(sO_Guard_1) == g_ngi->getStateValue(sO_Guard_1, sO_Off))
-		g_vars->scene07_plusMinus->_statics = g_vars->scene07_plusMinus->getStatic(ST_PMS_MINUS);
+		g_vars->scene07_plusMinus->setCurStatics(g_vars->scene07_plusMinus->getStatic(ST_PMS_MINUS));
 	else
-		g_vars->scene07_plusMinus->_statics = g_vars->scene07_plusMinus->getStatic(ST_PMS_PLUS);
+		g_vars->scene07_plusMinus->setCurStatics(g_vars->scene07_plusMinus->getStatic(ST_PMS_PLUS));
 
 	if (g_ngi->getStateId(sO_HareTheNooksiter) == g_ngi->getStateValue(sO_HareTheNooksiter, sO_WithoutHandle)) {
 		Scene *oldsc = g_ngi->_currentScene;
@@ -92,7 +92,7 @@ void sceneHandler07_closeLuke() {
 void sceneHandler07_hideLuke() {
 	g_ngi->_currentScene->findAniObjectById(ANI_LUKE, -1)->hide();
 
-	Movement *mov = g_ngi->_currentScene->findAniObjectById(ANI_CORNERSITTER, -1)->_movement;
+	Movement *mov = g_ngi->_currentScene->findAniObjectById(ANI_CORNERSITTER, -1)->currMovement();
 
 	if (mov) {
 		if (mov->_id == MV_CST_CLOSELUKE) {
@@ -125,10 +125,10 @@ int sceneHandler07(Command *ex) {
 		break;
 
 	case MSG_SC7_PULL:
-		if (g_vars->scene07_plusMinus->_statics->_staticsId == ST_PMS_MINUS) {
-			g_vars->scene07_plusMinus->_statics = g_vars->scene07_plusMinus->getStatic(ST_PMS_PLUS);
+		if (g_vars->scene07_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS) {
+			g_vars->scene07_plusMinus->setCurStatics(g_vars->scene07_plusMinus->getStatic(ST_PMS_PLUS));
 		} else {
-			g_vars->scene07_plusMinus->_statics = g_vars->scene07_plusMinus->getStatic(ST_PMS_MINUS);
+			g_vars->scene07_plusMinus->setCurStatics(g_vars->scene07_plusMinus->getStatic(ST_PMS_MINUS));
 		}
 		break;
 

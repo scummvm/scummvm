@@ -714,8 +714,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	_currentScene = scene;
 	scene->addStaticAni(_aniMan, 1);
 	_scene2 = scene;
-	_aniMan->_movement = nullptr;
-	_aniMan->_statics = _aniMan->getStatic(ST_MAN_EMPTY);
+	_aniMan->setCurMovement(nullptr);
+	_aniMan->setCurStatics(_aniMan->getStatic(ST_MAN_EMPTY));
 	_aniMan->setPos(0, 0);
 
 	_aniMan2 = _aniMan;

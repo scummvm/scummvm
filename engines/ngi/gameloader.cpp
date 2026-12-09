@@ -285,12 +285,12 @@ bool preloadCallback(PreloadItem &pre, int flag) {
 		if (pbar) {
 			int sz;
 
-			if (pbar->_movement->_currMovement)
-				sz = pbar->_movement->_currMovement->_phases.size();
+			if (pbar->currMovement()->_currMovement)
+				sz = pbar->currMovement()->_currMovement->_phases.size();
 			else
-				sz = pbar->_movement->_phases.size();
+				sz = pbar->currMovement()->_phases.size();
 
-			pbar->_movement->setCurFrame(flag * (sz - 1) / 100);
+			pbar->currMovement()->setCurFrame(flag * (sz - 1) / 100);
 		}
 
 		g_ngi->updateMap(&pre);

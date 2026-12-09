@@ -345,7 +345,7 @@ bool BehaviorAni::update(uint32 elapsed, Scene *scene, bool behavered) {
 		} else if (item._active != -1) {
 			const BehaviorMove &move = item._moves[item._active];
 			if (move._movementId) {
-				if (!item._ani->_movement || move._movementId != item._ani->_lastMovementId)
+				if (!item._ani->currMovement() || move._movementId != item._ani->_lastMovementId)
 					item._active = -1;
 			} else if (move._queueId) {
 				const MessageQueue *queue = scene->findMessageQueue(move._queueId);
@@ -362,7 +362,7 @@ bool BehaviorAni::canMove(uint item, Scene *scene, bool behavered) const {
 	const AniObject *ani = _items[item]._ani;
 	if (ani->_queue)
 		return false;
-	bool result = !ani->_movement && (ani->_flags & 4);
+	bool result = !ani->currMovement() && (ani->_flags & 4);
 	if (_flags & 1)
 		result &= !scene->isQueuesProcessed(true);
 	if (_flags & 2)
@@ -385,7 +385,7 @@ bool BehaviorAni::tryStartMove(uint item, const BehaviorMove &move, Scene *scene
 	AniObject *ani = _items[item]._ani;
 	if (!move.isEnabled() || move._timer < (uint32)move._delay)
 		return false;
-	const int curStatics = ani->_statics ? ani->_statics->_staticsId : 0;
+	const int curStatics = ani->currStatics() ? ani->currStatics()->_staticsId : 0;
 	if (curStatics != move._staticId || move._mirror != ((ani->_flags & 8) != 0))
 		return false;
 	if (!move._percent || g_ngi->_rnd.getRandomNumber(99) > move._percent)
@@ -664,12 +664,12 @@ bool BehaviorController::update(uint32 elapsed) {
 			continue;
 		}
 
-		if (beh._ani->_movement || !(beh._ani->_flags & 4) || (beh._ani->_flags & 2)) {
+		if (beh._ani->currMovement() || !(beh._ani->_flags & 4) || (beh._ani->_flags & 2)) {
 			beh._staticsId = 0;
 			continue;
 		}
 
-		if (beh._ani->_statics->_staticsId == beh._staticsId) {
+		if (beh._ani->currStatics()->_staticsId == beh._staticsId) {
 			beh._counter++;
 			if (beh._counter >= beh._counterMax) {
 				if (beh._subIndex >= 0 && !(beh._flags & 1) && beh._ani->_messageQueueId <= 0) {
@@ -678,7 +678,7 @@ bool BehaviorController::update(uint32 elapsed) {
 				}
 			}
 		} else {
-			beh._staticsId = beh._ani->_statics->_staticsId;
+			beh._staticsId = beh._ani->currStatics()->_staticsId;
 			beh._counter = 0;
 			beh._subIndex = -1;
 

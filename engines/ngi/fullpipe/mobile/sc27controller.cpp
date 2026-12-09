@@ -158,7 +158,7 @@ void Sc27Controller::checkTutorial() {
 // CSc27Controller::SwitchMaid (1883F0): with the swab she goes to the other side of the vent
 void Sc27Controller::switchMaid() {
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
-		if (_maid->_movement || _maid->getMessageQueue()) {
+		if (_maid->currMovement() || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
 			_scene->_behaviorController->onSetQueue(_maid->getKey());
 		}
@@ -170,7 +170,7 @@ void Sc27Controller::switchMaid() {
 // CSc27Controller::SwitchMaidBack (1884AC)
 void Sc27Controller::switchMaidBack() {
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
-		if (_maid->_movement || _maid->getMessageQueue()) {
+		if (_maid->currMovement() || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
 			_scene->_behaviorController->onSetQueue(_maid->getKey());
 		}
@@ -183,12 +183,12 @@ void Sc27Controller::switchMaidBack() {
 void Sc27Controller::doPushButton() {
 	debugC(1, kDebugInfo, "INFO t %u SC27 no bets left, the driver pushes the button", g_system->getMillis());
 	if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
-		if (!_driver->_movement || _driver->getMessageQueue())
+		if (!_driver->currMovement() || _driver->getMessageQueue())
 			stopMovementAndQueue(_driver);
 		_driver->moveToStaticChain(ST_DRV_VENT);
 		_scene->runQueueWithAni(QU_DRV_PUSHBUTTON, _driver, 2);
 	} else {
-		if (!_driver->_movement || _driver->getMessageQueue())
+		if (!_driver->currMovement() || _driver->getMessageQueue())
 			stopMovementAndQueue(_driver);
 		_driver->moveToStaticChain(ST_DRV_SITNOVENT);
 		_scene->runQueueWithAni(QU_DRV_PUSHBUTTON_NOVENT, _driver, 2);
@@ -199,7 +199,7 @@ void Sc27Controller::doPushButton() {
 // CSc27Controller::OnTakeVent (188658)
 void Sc27Controller::onTakeVent() {
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
-		if (!_maid->_movement || _maid->getMessageQueue()) {
+		if (!_maid->currMovement() || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
 			_takeVent = false;
 			_maid->moveToStaticChain(ST_MID_SWAB2);
@@ -213,11 +213,11 @@ bool Sc27Controller::testHit(int index) {
 	const bool hit = _hitZone->hit((int)_bets[index]._x, (int)_bets[index]._y);
 	AniObject *ani = _bets[index]._ani;
 	if (hit) {
-		if (ani->_statics->_staticsId == ST_BTA_NORM && !ani->_movement) {
+		if (ani->currStatics()->_staticsId == ST_BTA_NORM && !ani->currMovement()) {
 			ani->setStatic(ST_BTA_HILITE);
 			g_ngi->arcadeInterface().incCounter();
 		}
-	} else if (ani->_statics->_staticsId == ST_BTA_HILITE && !ani->_movement) {
+	} else if (ani->currStatics()->_staticsId == ST_BTA_HILITE && !ani->currMovement()) {
 		ani->setStatic(ST_BTA_NORM);
 		g_ngi->arcadeInterface().decCounter();
 	}
@@ -252,7 +252,7 @@ void Sc27Controller::updateDrag() {
 		frame = 6;
 	else if (frame > 11)
 		frame = 11;
-	if (hero()->_movement)
+	if (hero()->currMovement())
 		hero()->setCurFrame(frame, false);
 }
 
@@ -357,7 +357,7 @@ void Sc27Controller::doWin() {
 	// Flurry events (analytics) are not ported
 	_startEvent = true;
 	g_ngi->arcadeInterface().scrollOut();
-	if (!_driver->_movement || _driver->getMessageQueue())
+	if (!_driver->currMovement() || _driver->getMessageQueue())
 		stopMovementAndQueue(_driver);
 	_driver->moveToStaticChain(ST_DRV_VENT);
 	_scene->runQueueWithAni(QU_DRV_GIVEVENT, _driver, 2);
@@ -417,7 +417,7 @@ void Sc27Controller::skipArcade() {
 		_manAnimating = false;
 		_nextBet = nullptr;
 		hero()->setStatic(ST_MAN_RIGHT);
-		if (!_driver->_movement || _driver->getMessageQueue()) {
+		if (!_driver->currMovement() || _driver->getMessageQueue()) {
 			stopMovementAndQueue(_driver);
 		}
 		if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
@@ -447,7 +447,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 	PictureObject *pipe = _scene->findPictureObjectById(PIC_SC27_LTRUBA, 0);
 	pipe->_z = 987;
 
-	const uint rack = _batHandler->_statics->_staticsId - ST_BTH_5;
+	const uint rack = _batHandler->currStatics()->_staticsId - ST_BTH_5;
 	if (rack <= 8 && kRackMovements[rack] != 0) {
 		const int movementId = kRackMovements[rack];
 		MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
@@ -494,7 +494,7 @@ void Sc27Controller::onStopAll() {
 		if (!_buttonPushed) {
 			int highlighted = 0;
 			for (uint i = 0; i < _bets.size(); ++i)
-				highlighted += _bets[i]._ani->_statics->_staticsId == ST_BTA_HILITE;
+				highlighted += _bets[i]._ani->currStatics()->_staticsId == ST_BTA_HILITE;
 			if (highlighted >= _numBetsToWin) {
 				if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
 					doWin();
@@ -535,10 +535,10 @@ void Sc27Controller::onBetClick(MessageQueue *queue) {
 		heroCenter = hero()->getCenterF();
 		if (ABS(456.0f - heroCenter.y) > 3.0f) {
 			mirror = false;
-		} else if (hero()->_movement) {
+		} else if (hero()->currMovement()) {
 			mirror = false;
 		} else {
-			mirror = hero()->_statics->_staticsId == ST_MAN_RIGHT;
+			mirror = hero()->currStatics()->_staticsId == ST_MAN_RIGHT;
 			if (mirror) {
 				doTakeBet(queue);
 				return;
@@ -612,11 +612,11 @@ bool Sc27Controller::testFall(int index) {
 		return false;
 
 	AniObject *ani = _bets[index]._ani;
-	if (x - edge > 15.0 || ani->_statics->_staticsId == ST_BTA_FALL) {
+	if (x - edge > 15.0 || ani->currStatics()->_staticsId == ST_BTA_FALL) {
 		ani->_z = 946;
 		_fallenBets.push_back(_bets[index]);
 		_bets.remove_at(index);
-	} else if (!ani->_movement) {
+	} else if (!ani->currMovement()) {
 		ani->startMovement(MV_BTA_FALL, 0, -1);
 	}
 	return true;
@@ -847,8 +847,8 @@ void Sc27Controller::onUpdate(uint32 elapsed) {
 		updateDrag();
 	if (_wiping) {
 		doWipe();
-		if (!hero()->_movement) {
-			if (hero()->_statics->_staticsId == ST_MAN_RIGHT)
+		if (!hero()->currMovement()) {
+			if (hero()->currStatics()->_staticsId == ST_MAN_RIGHT)
 				hero()->startMovement(MV_MAN27_FLOW, 0, -1);
 		}
 	}

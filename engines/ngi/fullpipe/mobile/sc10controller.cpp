@@ -46,7 +46,7 @@ Sc10Controller::~Sc10Controller() {
 
 // CSc10Controller::CanTakeGum (1739DC): the blower is blowing and has not finished the frame 41
 bool Sc10Controller::canTakeGum() {
-	return _blower->_movement && _blower->getLastMovementId() == MV_NDV_BLOW2 && _blower->getCurFrame() <= 41;
+	return _blower->currMovement() && _blower->getLastMovementId() == MV_NDV_BLOW2 && _blower->getCurFrame() <= 41;
 }
 
 // CSc10Controller::DoHideGum (173A0C)
@@ -71,7 +71,7 @@ void Sc10Controller::doTakeGum() {
 	const float targetX = _gum->getCenterF().x - 139.0f;
 	const float targetY = _gum->getCenterF().y - 48.0f;
 	if (fabsf(targetX - hero()->getCenterF().x) > 3.0f || fabsf(targetY - hero()->getCenterF().y) > 3.0f ||
-			hero()->_movement) {
+			hero()->currMovement()) {
 		MessageQueue *queue = mctlStartMove(targetX, targetY, true, ST_MAN_RIGHT, false);
 		if (queue) {
 			queue->addCommandToEnd(messageCommand("MSG_SC10_CLICKGUM"));

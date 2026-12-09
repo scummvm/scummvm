@@ -105,15 +105,15 @@ void Sc18Controller::saveState() {
 	_state.flag303 = _flag303;
 	_state.flag308 = _flag308;
 	_state.girlWaiting = _girlWaiting;
-	if (_boy->_movement) {
-		_state.boyMovementId = _boy->_movement->_id;
+	if (_boy->currMovement()) {
+		_state.boyMovementId = _boy->currMovement()->_id;
 		_state.boyFrame = _boy->getCurFrame();
 	} else {
 		_state.boyMovementId = -1;
 		_state.boyFrame = -1;
 	}
-	if (_girl->_movement) {
-		_state.girlMovementId = _girl->_movement->_id;
+	if (_girl->currMovement()) {
+		_state.girlMovementId = _girl->currMovement()->_id;
 		_state.girlFrame = _girl->getCurFrame();
 	} else {
 		_state.girlMovementId = -1;
@@ -152,7 +152,7 @@ void Sc18Controller::prepareManTo() {
 void Sc18Controller::tickCellsNoswing() {
 	for (uint i = 0; i < _cells.size(); i++) {
 		AniObject *ani = _cells[i].ani;
-		if (ani->_movement)
+		if (ani->currMovement())
 			continue;
 		const int kind = _cells[i].kind;
 		if (kind & 2)
@@ -161,7 +161,7 @@ void Sc18Controller::tickCellsNoswing() {
 			ani->startMovement(MV_KSL_SWINGGIRL, 0, -1);
 		else if (kind & 0x20)
 			ani->startMovement(MV_KSL_SWINGMAN, 0, -1);
-		if (!_cells[i].ani->_movement)
+		if (!_cells[i].ani->currMovement())
 			warning("STUB/untested: CSc18Controller::TickCellsNoswing (CMovement +24 of the last movement of a still swing); not called by the original");
 	}
 }
@@ -323,14 +323,14 @@ void Sc18Controller::tickCells() {
 		cell.x = x;
 		cell.y = y;
 		AniObject *ani = _cells[i].ani;
-		if (ani->_movement && ani->_movement->_curFrame != -1) {
+		if (ani->currMovement() && ani->currMovement()->_curFrame != -1) {
 			float stepX;
 			float stepY;
-			ani->_movement->getStepToFrame(ani->_movement->_curFrame, stepX, stepY);
+			ani->currMovement()->getStepToFrame(ani->currMovement()->_curFrame, stepX, stepY);
 			x += stepX;
 			y += stepY;
 		}
-		if (ani->_movement) {
+		if (ani->currMovement()) {
 			const int movementId = ani->_lastMovementId;
 			if ((movementId & ~2) == MV_KSL_JUMPBOY) {
 				x -= 5.0f;
@@ -546,8 +546,8 @@ void Sc18Controller::createCells(AniObject *chair) {
 			movementId = MV_KSL_SWING;
 		}
 		cell.ani->startMovement(movementId, 0, -1);
-		if (cell.ani->_movement)
-			cell.ani->_movement->_loopDelay = 83;
+		if (cell.ani->currMovement())
+			cell.ani->currMovement()->_loopDelay = 83;
 		int frame;
 		if (_keepCells) {
 			frame = _cells[i].frame;
@@ -782,7 +782,7 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 
 	for (uint i = 0; i < _cells.size(); i++) {
 		AniObject *ani = _cells[i].ani;
-		if (ani->_movement)
+		if (ani->currMovement())
 			continue;
 		const int kind = _cells[i].kind;
 		if (kind & 2) {
@@ -798,8 +798,8 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 		} else if (kind & 1) {
 			ani->startMovement(MV_KSL_SWING, 0, -1);
 		}
-		if (ani->_movement)
-			ani->_movement->_loopDelay = 83;
+		if (ani->currMovement())
+			ani->currMovement()->_loopDelay = 83;
 	}
 	if (_wheelRuns && _lastAngle != _angle) {
 		if (_wheel->_rotation == 0.0f)

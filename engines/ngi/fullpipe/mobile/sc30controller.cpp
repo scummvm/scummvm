@@ -61,7 +61,7 @@ void Sc30Controller::doUpdatePath() {
 	MovGraphLink *link = _scene->_motionController->getGraphLink(sO_WayToPipe);
 	if (!link)
 		return;
-	const int staticsId = _leg->_statics->_staticsId;
+	const int staticsId = _leg->currStatics()->_staticsId;
 	if (staticsId == ST_LEG_DOWN || (staticsId & ~4) == ST_LEG_DOWN1 || staticsId == ST_LEG_DOWN3)
 		link->_flags |= 0x20000000;
 	else

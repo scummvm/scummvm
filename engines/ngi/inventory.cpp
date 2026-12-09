@@ -184,7 +184,7 @@ void Inventory2::removeItem2(Scene *sceneObj, int itemId, int x, int y, int prio
 
 				sceneObj->addStaticAni(ani, 1);
 
-				ani->_statics = ani->_staticsList[0];
+				ani->setCurStatics(ani->_staticsList[0]);
 				ani->setPos(x, y);
 				ani->_z = priority;
 			}

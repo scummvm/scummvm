@@ -53,7 +53,7 @@ int scene06_updateCursor() {
 			return PIC_CSR_ARCADE2_D;
 		}
 		if (g_ngi->_aniMan == g_ngi->_objectAtCursor) {
-			if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN6_BALL && g_ngi->_cursorId == PIC_CSR_DEFAULT) {
+			if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN6_BALL && g_ngi->_cursorId == PIC_CSR_DEFAULT) {
 				g_ngi->_cursorId = PIC_CSR_ITN;
 
 				return PIC_CSR_ITN;
@@ -255,8 +255,8 @@ void sceneHandler06_buttonPush() {
 
 	if (g_vars->scene06_invHandle)
 		if (g_vars->scene06_invHandle->_flags & 4)
-			if (g_vars->scene06_invHandle->_statics)
-				if (g_vars->scene06_invHandle->_statics->_staticsId == ST_HDL_PLUGGED)
+			if (g_vars->scene06_invHandle->currStatics())
+				if (g_vars->scene06_invHandle->currStatics()->_staticsId == ST_HDL_PLUGGED)
 					runQueue(QU_SC6_FALLHANDLE, 1);
 }
 
@@ -308,11 +308,11 @@ void sceneHandler06_startAiming() {
 }
 
 void sceneHandler06_takeBall() {
-	if (g_vars->scene06_currentBall && !g_vars->scene06_currentBall->_movement && g_vars->scene06_currentBall->_statics->_staticsId == ST_NBL_NORM) {
+	if (g_vars->scene06_currentBall && !g_vars->scene06_currentBall->currMovement() && g_vars->scene06_currentBall->currStatics()->_staticsId == ST_NBL_NORM) {
 		if (abs(1158 - g_ngi->_aniMan->pivotX()) > 1
 			|| abs(452 - g_ngi->_aniMan->pivotY()) > 1
-			|| g_ngi->_aniMan->_movement
-			|| g_ngi->_aniMan->_statics->_staticsId != (0x4000 | ST_MAN_RIGHT)) {
+			|| g_ngi->_aniMan->currMovement()
+			|| g_ngi->_aniMan->currStatics()->_staticsId != (0x4000 | ST_MAN_RIGHT)) {
 			MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 1158, 452, 1, (0x4000 | ST_MAN_RIGHT));
 
 			if (mq) {
@@ -330,18 +330,18 @@ void sceneHandler06_takeBall() {
 
 void sceneHandler06_aiming() {
 	if (g_vars->scene06_ballInHands) {
-		g_vars->scene06_ballDeltaX = 4 * g_ngi->_aniMan->_movement->_curFrame + 16;
-		g_vars->scene06_ballDeltaY = 5 * (g_ngi->_aniMan->_movement->_curFrame + 4);
+		g_vars->scene06_ballDeltaX = 4 * g_ngi->_aniMan->currMovement()->_curFrame + 16;
+		g_vars->scene06_ballDeltaY = 5 * (g_ngi->_aniMan->currMovement()->_curFrame + 4);
 
-		if (g_ngi->_aniMan->_movement->_curFrame < 4) {
-			g_ngi->_aniMan->_movement->setCurFrame(11);
+		if (g_ngi->_aniMan->currMovement()->_curFrame < 4) {
+			g_ngi->_aniMan->currMovement()->setCurFrame(11);
 
 			g_vars->scene06_aimingBall = false;
 
 			return;
 		}
 
-		g_ngi->_aniMan->_movement->setCurFrame(9);
+		g_ngi->_aniMan->currMovement()->setCurFrame(9);
 	}
 
 	g_vars->scene06_aimingBall = false;
@@ -433,28 +433,28 @@ void sceneHandler06_catchBall() {
 
 		g_vars->scene06_mumsyNumBalls++;
 
-		if (g_vars->scene06_mumsy->_movement) {
+		if (g_vars->scene06_mumsy->currMovement()) {
 			Common::Point point;
 
-			if (g_vars->scene06_mumsy->_movement->_id == MV_MOM_JUMPFW) {
-				if (g_vars->scene06_mumsy->_movement->_curFrame <= 5) {
-					point = g_vars->scene06_mumsy->_movement->getMovementSize(0, g_vars->scene06_mumsy->_movement->_curFrame);
+			if (g_vars->scene06_mumsy->currMovement()->_id == MV_MOM_JUMPFW) {
+				if (g_vars->scene06_mumsy->currMovement()->_curFrame <= 5) {
+					point = g_vars->scene06_mumsy->currMovement()->getMovementSize(0, g_vars->scene06_mumsy->currMovement()->_curFrame);
 
 					point.x = -point.x;
 					point.y = -point.y;
 				} else {
-					point = g_vars->scene06_mumsy->_movement->getMovementSize(1, -1);
+					point = g_vars->scene06_mumsy->currMovement()->getMovementSize(1, -1);
 
 					g_vars->scene06_mumsyPos++;
 				}
-			} else if (g_vars->scene06_mumsy->_movement->_id == MV_MOM_JUMPBK) {
-				if (g_vars->scene06_mumsy->_movement->_curFrame <= 4) {
-					point = g_vars->scene06_mumsy->_movement->getMovementSize(0, g_vars->scene06_mumsy->_movement->_curFrame);
+			} else if (g_vars->scene06_mumsy->currMovement()->_id == MV_MOM_JUMPBK) {
+				if (g_vars->scene06_mumsy->currMovement()->_curFrame <= 4) {
+					point = g_vars->scene06_mumsy->currMovement()->getMovementSize(0, g_vars->scene06_mumsy->currMovement()->_curFrame);
 
 					point.x = -point.x;
 					point.y = -point.y;
 				} else {
-					point = g_vars->scene06_mumsy->_movement->getMovementSize(1, -1);
+					point = g_vars->scene06_mumsy->currMovement()->getMovementSize(1, -1);
 
 					g_vars->scene06_mumsyPos--;
 				}
@@ -506,14 +506,14 @@ void scene06_initScene(Scene *sc) {
 	AniObject *ball = sc->findAniObjectById(ANI_NEWBALL, -1);
 
 	ball->hide();
-	ball->_statics = ball->getStatic(ST_NBL_NORM);
+	ball->setCurStatics(ball->getStatic(ST_NBL_NORM));
 	g_vars->scene06_balls.push_back(ball);
 
 	for (int i = 0; i < 3; i++) {
 		AniObject *ball2 = new AniObject(ball);
 
 		ball2->hide();
-		ball2->_statics = ball2->getStatic(ST_NBL_NORM);
+		ball2->setCurStatics(ball2->getStatic(ST_NBL_NORM));
 
 		sc->addStaticAni(ball2, 1);
 
@@ -653,7 +653,7 @@ int sceneHandler06(Command *ex) {
 						sceneHandler06_takeBall();
 
 					ex->_cmd = kCmdNone;
-				} else if (g_vars->scene06_ballInHands && g_ngi->_aniMan == st && !g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == ST_MAN6_BALL) {
+				} else if (g_vars->scene06_ballInHands && g_ngi->_aniMan == st && !g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN6_BALL) {
 					g_vars->scene06_sceneClickX = ex->_sceneClickX;
 					g_vars->scene06_sceneClickY = ex->_sceneClickY;
 
@@ -750,8 +750,8 @@ int sceneHandler06(Command *ex) {
 				&& !g_vars->scene06_ballInHands
 				&& !g_vars->scene06_flyingBall
 				&& g_vars->scene06_numBallsGiven >= 15
-				&& !g_vars->scene06_ballDrop->_movement
-				&& !g_vars->scene06_mumsy->_movement
+				&& !g_vars->scene06_ballDrop->currMovement()
+				&& !g_vars->scene06_mumsy->currMovement()
 				&& !g_vars->scene06_mumsyGotBall)
 				sceneHandler06_mumsyBallTake();
 			g_ngi->_behaviorManager->update();

@@ -64,9 +64,9 @@ void Sc26Controller::doHideVent() {
 void Sc26Controller::doShowVent() {
 	if (!_activeVent)
 		return;
-	if (_activeVent->_statics->_staticsId == ST_VNT26_UP2)
+	if (_activeVent->currStatics()->_staticsId == ST_VNT26_UP2)
 		_activeVent->setStatic(ST_VNT26_RIGHT2, false);
-	else if (_activeVent->_statics->_staticsId == ST_VNT26_RIGHT2)
+	else if (_activeVent->currStatics()->_staticsId == ST_VNT26_RIGHT2)
 		_activeVent->setStatic(ST_VNT26_UP2, false);
 	else
 		return;
@@ -213,7 +213,7 @@ bool Sc26Controller::onClickVent(AniObject *vent) {
 	const float x = ventCenter.x - 19.0f;
 	const float y = ventCenter.y + 61.0f;
 	const Vector2 heroCenter = hero()->getCenterF();
-	if (fabsf(x - heroCenter.x) > 3.0f || fabsf(y - heroCenter.y) > 3.0f || hero()->_movement) {
+	if (fabsf(x - heroCenter.x) > 3.0f || fabsf(y - heroCenter.y) > 3.0f || hero()->currMovement()) {
 		MessageQueue *queue = mctlStartMove(x, y, true, ST_MAN_UP, false);
 		if (queue) {
 			queue->addCommandToEnd(messageCommand("MSG_SC26_CLICKVENT", 0, 2,

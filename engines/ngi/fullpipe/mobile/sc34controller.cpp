@@ -82,9 +82,9 @@ void Sc34Controller::doHideStool() {
 
 // CSc34Controller::OnShowVent (192854)
 void Sc34Controller::onShowVent() {
-	if (_vent->_statics->_staticsId == ST_VNT34_UP2)
+	if (_vent->currStatics()->_staticsId == ST_VNT34_UP2)
 		_vent->setStatic(ST_VNT34_RIGHT3, false);
-	else if (_vent->_statics->_staticsId == ST_VNT34_RIGHT3)
+	else if (_vent->currStatics()->_staticsId == ST_VNT34_RIGHT3)
 		_vent->setStatic(ST_VNT34_UP2, false);
 	_vent->_flags |= 4;
 }
@@ -117,7 +117,7 @@ void Sc34Controller::checkBoard() {
 
 // CSc34Controller::OnCactusMouseDown (192B54): the original drops the mouse command it makes
 bool Sc34Controller::onCactusMouseDown(float x, float y) {
-	if (hero()->_movement || _cactus->_movement)
+	if (hero()->currMovement() || _cactus->currMovement())
 		return false;
 	if (hero()->getMessageQueue())
 		return false;
@@ -193,7 +193,7 @@ void Sc34Controller::onTestVent() {
 
 // CSc34Controller::OnMouseDown (192E2C)
 bool Sc34Controller::onMouseDown(float x, float y) {
-	if (hero()->_movement)
+	if (hero()->currMovement())
 		return false;
 	const Vector2 center = hero()->getCenterF();
 	const float heroX = center.x;
@@ -204,9 +204,9 @@ bool Sc34Controller::onMouseDown(float x, float y) {
 		if (fabsf(heroX - 887.0f) > 3.0f || fabsf(heroY - 369.0f) > 3.0f) {
 			if (fabsf(heroX - 917.0f) <= 3.0f) {
 				if (fabsf(heroY - 285.0f) <= 3.0f) {
-					if (_vent->_statics->_staticsId == ST_VNT34_UP2)
+					if (_vent->currStatics()->_staticsId == ST_VNT34_UP2)
 						hero()->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
-					else if (_vent->_statics->_staticsId == ST_VNT34_RIGHT3)
+					else if (_vent->currStatics()->_staticsId == ST_VNT34_RIGHT3)
 						hero()->startMovement(MV_MAN34_TURNVENT_L, 0, -1);
 				} else if (fabsf(heroY - 344.0f) <= 3.0f) {
 					hero()->startMovement(MV_MAN34_TRY, 0, -1);
@@ -240,7 +240,7 @@ bool Sc34Controller::onMouseDown(float x, float y) {
 
 // CSc34Controller::OnBoardMouseDown (193110)
 bool Sc34Controller::onBoardMouseDown(float x, float y) {
-	if (hero()->_movement)
+	if (hero()->currMovement())
 		return false;
 	MessageQueue *queue = copyQueue(_scene, QU_SC34_LEAVEBOARD);
 	queue->addCommandToEnd(createMouseCommand(_scene, x, y, g_ngi->_inputController->getObjectId()));
@@ -389,7 +389,7 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC34_TESTVENT") {
 		onTestVent();
 	} else if (message == "MSG_SC34_RETRYVENT") {
-		if (!hero()->_movement) {
+		if (!hero()->currMovement()) {
 			const int objectId = g_ngi->_inputController->getObjectId();
 			if (objectId != 0)
 				onItemFromCursor(g_ngi->_inventory->getItem(objectId)->_id);
@@ -430,7 +430,7 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 		int frame;
 		if (interactionCommandNum("INT_358") != -1) {
 			grit = _scene->findAniObjectById(ANI_GRIT2, 0);
-			if (!grit->_movement) {
+			if (!grit->currMovement()) {
 				grit->startMovement(MV_GRIT2_FALL, 0, -1);
 				return;
 			}
@@ -439,7 +439,7 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 			if (interactionCommandNum("INT_359") == -1)
 				return;
 			grit = _scene->findAniObjectById(ANI_GRIT1, 0);
-			if (!grit->_movement) {
+			if (!grit->currMovement()) {
 				grit->startMovement(MV_GRIT1_FALL, 0, -1);
 				return;
 			}

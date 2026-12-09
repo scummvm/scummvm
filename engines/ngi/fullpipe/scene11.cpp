@@ -151,16 +151,16 @@ void scene11_initScene(Scene *sc) {
 		g_vars->scene11_swingieStands = false;
 
 		if (swingie == g_ngi->getStateValue(sO_Swingie, sO_IsSitting)) {
-			g_vars->scene11_swingie->_movement = nullptr;
-			g_vars->scene11_swingie->_statics = g_vars->scene11_swingie->getStatic(ST_SWR_SIT);
+			g_vars->scene11_swingie->setCurMovement(nullptr);
+			g_vars->scene11_swingie->setCurStatics(g_vars->scene11_swingie->getStatic(ST_SWR_SIT));
 			g_vars->scene11_swingie->setPos(144, 389);
 
 			getCurrSceneSc2MotionController()->lockLink(sO_CloseThing1, 0);
 			getCurrSceneSc2MotionController()->lockLink(sO_CloseThing2, 0);
 			getCurrSceneSc2MotionController()->lockLink(sO_CloseThing3, 1);
 		} else {
-			g_vars->scene11_swingie->_movement = nullptr;
-			g_vars->scene11_swingie->_statics = g_vars->scene11_swingie->getStatic(ST_SWR_SITBALD);
+			g_vars->scene11_swingie->setCurMovement(nullptr);
+			g_vars->scene11_swingie->setCurStatics(g_vars->scene11_swingie->getStatic(ST_SWR_SITBALD));
 			g_vars->scene11_swingie->setPos(144, 415);
 
 			getCurrSceneSc2MotionController()->lockLink(sO_CloseThing1, 0);
@@ -242,12 +242,12 @@ void sceneHandler11_manToSwing() {
 
 	g_vars->scene11_dudeOnSwing->_flags &= 0xFFFB;
 	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_MAN11, -1);
-	g_vars->scene11_dudeOnSwing->_statics = g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY);
-	g_vars->scene11_dudeOnSwing->_movement = nullptr;
+	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY));
+	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(690, 215, MV_MAN11_SWING_0, 0);
 	g_vars->scene11_dudeOnSwing->_z = 20;
 	g_vars->scene11_dudeOnSwing->startMovement(MV_MAN11_SWING_0, 0, -1);
-	g_vars->scene11_dudeOnSwing->_movement->setCurFrame(45);
+	g_vars->scene11_dudeOnSwing->currMovement()->setCurFrame(45);
 
 	g_vars->scene11_aniHandler.attachObject(g_ngi->_aniMan->_id);
 
@@ -259,7 +259,7 @@ void sceneHandler11_manToSwing() {
 
 void sceneHandler11_putABoot() {
 	if (g_vars->scene11_boots->_flags & 4) {
-		if (g_vars->scene11_boots->_statics->_staticsId == ST_BTS11_ONE)
+		if (g_vars->scene11_boots->currStatics()->_staticsId == ST_BTS11_ONE)
 			runQueueByIdWithAni(nullptr, QU_SC11_PUTBOOT2, 1);
 	} else {
 		runQueueByIdWithAni(nullptr, QU_SC11_PUTBOOT1, 1);
@@ -268,7 +268,7 @@ void sceneHandler11_putABoot() {
 
 void sceneHandler11_putBoot() {
 	if (abs(353 - g_ngi->_aniMan->pivotX()) > 1 || abs(498 - g_ngi->_aniMan->pivotY()) > 1
-		|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
+		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 353, 498, 1, ST_MAN_RIGHT);
 
 		if (mq) {
@@ -286,8 +286,8 @@ void sceneHandler11_putBoot() {
 
 void sceneHandler11_showSwing() {
 	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_KACHELI, -1);
-	g_vars->scene11_dudeOnSwing->_statics = g_vars->scene11_dudeOnSwing->getStatic(ST_KCH_0);
-	g_vars->scene11_dudeOnSwing->_movement = nullptr;
+	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_KCH_0));
+	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(691, 371, MV_KCH_START, 0);
 	g_vars->scene11_dudeOnSwing->_z = 20;
 }
@@ -334,12 +334,12 @@ void sceneHandler11_jumpFromSwing() {
 void sceneHandler11_swing0() {
 	debugC(1, kDebugSceneLogic, "sceneHandler11_swing0()");
 
-	int phase = g_vars->scene11_dudeOnSwing->_movement->_curFrame;
-	g_vars->scene11_dudeOnSwing->_statics = g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY);
-	g_vars->scene11_dudeOnSwing->_movement = nullptr;
+	int phase = g_vars->scene11_dudeOnSwing->currMovement()->_curFrame;
+	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY));
+	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(690, 215, MV_MAN11_SWING_0, 0);
 	g_vars->scene11_dudeOnSwing->startMovement(MV_MAN11_SWING_0, 0, -1);
-	g_vars->scene11_dudeOnSwing->_movement->setCurFrame(phase);
+	g_vars->scene11_dudeOnSwing->currMovement()->setCurFrame(phase);
 
 	g_vars->scene11_swingDirection = 0;
 	g_vars->scene11_swingMaxAngle = 45;
@@ -349,12 +349,12 @@ void sceneHandler11_swing0() {
 void sceneHandler11_swing1() {
 	debugC(1, kDebugSceneLogic, "sceneHandler11_swing1()");
 
-	int phase = g_vars->scene11_dudeOnSwing->_movement->_curFrame;
-	g_vars->scene11_dudeOnSwing->_statics = g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY);
-	g_vars->scene11_dudeOnSwing->_movement = nullptr;
+	int phase = g_vars->scene11_dudeOnSwing->currMovement()->_curFrame;
+	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY));
+	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(690, 215, MV_MAN11_SWING_1, 0);
 	g_vars->scene11_dudeOnSwing->startMovement(MV_MAN11_SWING_1, 0, -1);
-	g_vars->scene11_dudeOnSwing->_movement->setCurFrame(phase);
+	g_vars->scene11_dudeOnSwing->currMovement()->setCurFrame(phase);
 
 	g_vars->scene11_swingDirection = 1;
 	g_vars->scene11_swingMaxAngle = 42;
@@ -364,12 +364,12 @@ void sceneHandler11_swing1() {
 void sceneHandler11_swing2() {
 	debugC(1, kDebugSceneLogic, "sceneHandler11_swing2()");
 
-	int phase = g_vars->scene11_dudeOnSwing->_movement->_curFrame;
-	g_vars->scene11_dudeOnSwing->_statics = g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY);
-	g_vars->scene11_dudeOnSwing->_movement = nullptr;
+	int phase = g_vars->scene11_dudeOnSwing->currMovement()->_curFrame;
+	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY));
+	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(690, 215, MV_MAN11_SWING_2, 0);
 	g_vars->scene11_dudeOnSwing->startMovement(MV_MAN11_SWING_2, 0, -1);
-	g_vars->scene11_dudeOnSwing->_movement->setCurFrame(phase);
+	g_vars->scene11_dudeOnSwing->currMovement()->setCurFrame(phase);
 
 	g_vars->scene11_swingDirection = 2;
 	g_vars->scene11_swingMaxAngle = 48;
@@ -377,7 +377,7 @@ void sceneHandler11_swing2() {
 }
 
 void sceneHandler11_emptySwing() {
-	int phase = g_vars->scene11_dudeOnSwing->_movement->_curFrame;
+	int phase = g_vars->scene11_dudeOnSwing->currMovement()->_curFrame;
 	if (g_vars->scene11_swingDirection)
 		sceneHandler11_swing0();
 
@@ -387,7 +387,7 @@ void sceneHandler11_emptySwing() {
 	g_vars->scene11_dudeOnSwing->show1(-1, -1, -1, 0);
 	g_vars->scene11_dudeOnSwing->setStatic(ST_KCH_EMPTY);
 	g_vars->scene11_dudeOnSwing->startMovement(MV_KCH_MOVE2, 0, -1);
-	g_vars->scene11_dudeOnSwing->_movement->setCurFrame(phase);
+	g_vars->scene11_dudeOnSwing->currMovement()->setCurFrame(phase);
 
 	g_vars->scene11_swingInertia = 0.03; //1.9881250;
 }
@@ -512,8 +512,8 @@ void sceneHandler11_jumpHit(double angle) {
 }
 
 void sceneHandler11_swingLogic() {
-	if (g_vars->scene11_dudeOnSwing->_movement) {
-		int ph = g_vars->scene11_dudeOnSwing->_movement->_curFrame;
+	if (g_vars->scene11_dudeOnSwing->currMovement()) {
+		int ph = g_vars->scene11_dudeOnSwing->currMovement()->_curFrame;
 		if (ph > 53 && ph < 90) {
 			if (ph < 70 && g_vars->scene11_swingSpeed >= 22.0) {
 				sceneHandler11_jumpOver((double)ph * 0.01428571428571429);  // = 1 / 70
@@ -539,7 +539,7 @@ void sceneHandler11_setSwingDirection() {
 	else if (g_vars->scene11_swingDirection == 1)
 		g_vars->scene11_swingDirectionPrevTurn = 2;
 	else
-		g_vars->scene11_swingDirectionPrevTurn = (g_vars->scene11_dudeOnSwing->_movement->_curFrame <= 45 ? 1 : 0) + 1;
+		g_vars->scene11_swingDirectionPrevTurn = (g_vars->scene11_dudeOnSwing->currMovement()->_curFrame <= 45 ? 1 : 0) + 1;
 }
 
 void sceneHandler11_swingieSit() {
@@ -711,14 +711,14 @@ int sceneHandler11(Command *cmd) {
 
 			if (!g_vars->scene11_arcadeIsOn && !g_vars->scene11_swingIsSwinging) {
 				if (g_vars->scene11_swingSpeed == 0.0
-					&& g_vars->scene11_dudeOnSwing->_movement && g_vars->scene11_dudeOnSwing->_movement->_curFrame == 45) {
+					&& g_vars->scene11_dudeOnSwing->currMovement() && g_vars->scene11_dudeOnSwing->currMovement()->_curFrame == 45) {
 					g_vars->scene11_dudeOnSwing->setStatic(ST_KCH_STATIC);
 				}
 			}
 
 			if (!g_vars->scene11_arcadeIsOn && g_vars->scene11_swingIsSwinging) {
-				if (!g_vars->scene11_swingie->_movement) {
-					if ((g_vars->scene11_boots->_flags & 4) && g_vars->scene11_boots->_statics->_staticsId == ST_BTS11_2)
+				if (!g_vars->scene11_swingie->currMovement()) {
+					if ((g_vars->scene11_boots->_flags & 4) && g_vars->scene11_boots->currStatics()->_staticsId == ST_BTS11_2)
 						sceneHandler11_doSwingerJumpdown();
 					else
 						g_vars->scene11_swingie->startMovement(MV_SWR_SWING, 0, -1);

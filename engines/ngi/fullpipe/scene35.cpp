@@ -44,7 +44,7 @@ void scene35_initScene(Scene *sc) {
 
 	MovGraphLink *lnk = getSc2MctlCompoundBySceneId(sc->_sceneId)->getGraphLink(sO_CloseThing);
 
-	if (g_vars->scene35_bellyInflater->_statics->_staticsId == ST_PDV_LARGE)
+	if (g_vars->scene35_bellyInflater->currStatics()->_staticsId == ST_PDV_LARGE)
 		lnk->_flags |= 0x20000000;
 	else
 		lnk->_flags &= 0xDFFFFFFF;
@@ -52,9 +52,9 @@ void scene35_initScene(Scene *sc) {
 	int sndId = 0;
 
 	if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
-		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->_statics->_staticsId == ST_HZE_NORM) {
+		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->currStatics()->_staticsId == ST_HZE_NORM) {
 			sndId = SND_35_012;
-		} else if (g_vars->scene35_bellyInflater->_statics->_staticsId == ST_PDV_SMALL) {
+		} else if (g_vars->scene35_bellyInflater->currStatics()->_staticsId == ST_PDV_SMALL) {
 			sndId = SND_35_011;
 		}
 	}
@@ -82,7 +82,7 @@ void sceneHandler35_shrink() {
 
 void sceneHandler35_startFlow() {
 	if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
-		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->_statics->_staticsId == ST_HZE_NORM) {
+		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->currStatics()->_staticsId == ST_HZE_NORM) {
 			g_ngi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_BLINK, 0);
 			g_ngi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_TRY, 0);
 

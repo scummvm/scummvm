@@ -102,7 +102,7 @@ void Sc08Controller::vmyatsControlFunc(uint32 elapsed) {
 			_vmyats->setCurFrame(frame);
 			if (frame != 0) {
 				_vmyats->_flags |= 4;
-				if (!_vmyats->_movement)
+				if (!_vmyats->currMovement())
 					_vmyats->startMovement(MV_VMT_DEF, 0, -1);
 			} else {
 				_vmyats->_flags &= ~4;
@@ -421,7 +421,7 @@ void Sc08Controller::countManFlight(uint32 elapsed) {
 			doStep1();
 		} else if (centerY > 236.0f || _stairsVisible) {
 			AniObject *man = hero();
-			const bool moving = man->_movement != nullptr;
+			const bool moving = man->currMovement() != nullptr;
 			if (moving || centerY < 660.0f || fabsf(_manSpeed) > 0.2f) {
 				if (_manSpeed >= 0.0f && !moving) {
 					if (man->getStaticsId() == ST_MAN8_HANDSUP)
@@ -429,7 +429,7 @@ void Sc08Controller::countManFlight(uint32 elapsed) {
 					else
 						man->setStatic(ST_MAN8_FLYDOWN);
 				}
-				if (centerY < 500.0f && !hero()->_movement) {
+				if (centerY < 500.0f && !hero()->currMovement()) {
 					if (_manSpeed < 0.0f)
 						hero()->startMovement(MV_MAN8_HANDSUP, 0, -1);
 				}
@@ -617,11 +617,11 @@ void Sc08Controller::onUpdate(uint32 elapsed) {
 		}
 	} else {
 		AniObject *man = hero();
-		if (man->_movement && man->_movement->_id == MV_MAN_TOLADDERD && man->getCurFrame() == 8) {
+		if (man->currMovement() && man->currMovement()->_id == MV_MAN_TOLADDERD && man->getCurFrame() == 8) {
 			man->_z = 2;
 		} else {
 			man = hero();
-			if (man->_movement && man->_movement->_id == MV_MAN_FROMLADDERUP && man->getCurFrame() == 13)
+			if (man->currMovement() && man->currMovement()->_id == MV_MAN_FROMLADDERUP && man->getCurFrame() == 13)
 				man->_z = 20;
 		}
 		switchLadder(_follow->getCenterF().y > 520.0f);
@@ -747,7 +747,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 		const bool queueStarted = interactionCommandNum("INT_299") != -1;
 		if (queueStarted) {
 			AniObject *grit = _scene->findAniObjectById(ANI_GRIT2, 0);
-			if (grit->_movement)
+			if (grit->currMovement())
 				grit->setCurFrame(9, true);
 			else
 				grit->startMovement(MV_GRIT2_FALL, 0, -1);

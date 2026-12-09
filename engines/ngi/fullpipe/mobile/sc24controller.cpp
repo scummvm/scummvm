@@ -124,13 +124,13 @@ void Sc24Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
 	if (!controllerRunsSceneLogic())
 		return;
-	if (_poolFilled && !_water->_movement) {
+	if (_poolFilled && !_water->currMovement()) {
 		if (_waterLowers)
 			_water->startMovement(MV_WTR24_FLOWLOWER, 0, -1);
 		else
 			_water->startMovement(MV_WTR24_FLOW, 0, -1);
 	}
-	if (_jetFlows && !_jet->_movement)
+	if (_jetFlows && !_jet->currMovement())
 		_jet->startMovement(MV_JET24_FLOW, 0, -1);
 }
 

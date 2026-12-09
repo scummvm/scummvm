@@ -42,7 +42,7 @@ struct Hanger {
 };
 
 void scene09_setupGrit(Scene *sc) {
-	if (g_vars->scene09_grit->_statics->_staticsId == ST_GRT9_GRIT) {
+	if (g_vars->scene09_grit->currStatics()->_staticsId == ST_GRT9_GRIT) {
 		if (!(g_ngi->usesXMLProject() ? g_ngi->_inventory->getItemByName("ANI_INV_COIN")->_counter : getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN))) {
 			if (g_ngi->getStateId(sO_CoinSlot_1) == g_ngi->getStateValue(sO_CoinSlot_1, sO_Empty)
 				&& (g_vars->swallowedEgg1->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg2->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg3->_value.intValue == ANI_INV_EGGBOOT)) {
@@ -207,7 +207,7 @@ void sceneHandler09_spitterClick() {
 				postExCommand(g_ngi->_aniMan->_id, 2, x, y, 0, -1);
 			}
 		} else {
-			if (!g_ngi->_aniMan->_movement) {
+			if (!g_ngi->_aniMan->currMovement()) {
 				g_vars->scene09_spitter->setStatic(ST_PLV_SIT);
 				g_vars->scene09_spitter->hide();
 
@@ -270,7 +270,7 @@ void sceneHandler09_showBall() {
 
 void sceneHandler09_cycleHangers() {
 	for (int i = 0; i < g_vars->scene09_numMovingHangers; i++) {
-		Movement *mov = g_vars->scene09_hangers[i]->ani->_movement;
+		Movement *mov = g_vars->scene09_hangers[i]->ani->currMovement();
 
 		if (mov && mov->_id == MV_VSN_CYCLE2) {
 			int idx;
@@ -393,7 +393,7 @@ void sceneHandler09_checkHangerCollide() {
 void sceneHandler09_hangerStartCycle() {
 	AniObject *ani = g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->ani;
 
-	if (ani->_movement) {
+	if (ani->currMovement()) {
 		ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 		g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->phaseVelocity = 0;
 		g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->phase = g_vars->scene09_intHangerPhase + (g_ngi->_mouseScreenPos.y - g_vars->scene09_clickY) / 2;
@@ -485,7 +485,7 @@ int sceneHandler09(Command *cmd) {
 
 				g_ngi->sceneAutoScrolling();
 			} else {
-				if (g_ngi->_aniMan->_movement && g_ngi->_aniMan->_movement->_id != MV_MAN9_SHOOT)
+				if (g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id != MV_MAN9_SHOOT)
 					g_ngi->_aniMan2 = g_ngi->_aniMan;
 			}
 
@@ -545,7 +545,7 @@ int sceneHandler09(Command *cmd) {
 
 						g_vars->scene09_clickY = cmd->_y;
 
-						if (!g_vars->scene09_hangers[hng]->ani->_movement || g_vars->scene09_hangers[hng]->ani->_movement->_id != MV_VSN_CYCLE2) {
+						if (!g_vars->scene09_hangers[hng]->ani->currMovement() || g_vars->scene09_hangers[hng]->ani->currMovement()->_id != MV_VSN_CYCLE2) {
 							g_vars->scene09_hangers[hng]->ani->setStatic(ST_VSN_NORMAL);
 							g_vars->scene09_hangers[hng]->ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 							g_vars->scene09_hangers[hng]->ani->_callback2 = scene09_visCallback;
@@ -563,7 +563,7 @@ int sceneHandler09(Command *cmd) {
 			}
 
 			if (g_vars->scene09_dudeIsOnLadder && g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC9_LADDER_R
-				&& !cmd->_param && !g_ngi->_aniMan->_movement) {
+				&& !cmd->_param && !g_ngi->_aniMan->currMovement()) {
 				handleObjectInteraction(g_ngi->_aniMan, g_ngi->_currentScene->findPictureObjectById(PIC_SC9_LADDER_R, 0), 0);
 			}
 

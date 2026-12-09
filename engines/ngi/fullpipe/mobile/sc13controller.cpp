@@ -106,7 +106,7 @@ void Sc13Controller::doUneatGum() {
 
 // CSc13Controller::TestOpening (177BAC)
 void Sc13Controller::testOpening() {
-	switch (_handleR->_statics->_staticsId) {
+	switch (_handleR->currStatics()->_staticsId) {
 	case ST_HDLR_DOWN:
 		_scene->runQueue(QU_SC13_OPENFAIL);
 		break;
@@ -124,8 +124,8 @@ void Sc13Controller::testOpening() {
 
 // CSc13Controller::DoCloseBridge (177C00): a running opening is turned round at the same frame
 void Sc13Controller::doCloseBridge() {
-	if (_bridge->_movement && _bridge->getLastMovementId() == MV_BDG_OPEN) {
-		const Movement *movement = _bridge->_movement;
+	if (_bridge->currMovement() && _bridge->getLastMovementId() == MV_BDG_OPEN) {
+		const Movement *movement = _bridge->currMovement();
 		const int count = movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size();
 		const int frame = _bridge->getCurFrame();
 		_bridge->stopMovement();
@@ -141,7 +141,7 @@ void Sc13Controller::doCloseBridge() {
 
 // CSc13Controller::TestClosing (177CB8)
 void Sc13Controller::testClosing() {
-	const int staticsId = _handleL->_statics->_staticsId;
+	const int staticsId = _handleL->currStatics()->_staticsId;
 	if (staticsId == ST_HDLL_UP)
 		_scene->runQueue(QU_SC13_CLOSEFAIL, 2);
 	else if (staticsId == ST_HDLL_FIRECAN || staticsId == ST_HDLL_HAMMER)
@@ -150,8 +150,8 @@ void Sc13Controller::testClosing() {
 
 // CSc13Controller::DoOpenBridge (177D00): a running closing is turned round at the same frame
 void Sc13Controller::doOpenBridge() {
-	if (_bridge->_movement && _bridge->getLastMovementId() == MV_BDG_CLOSE) {
-		const Movement *movement = _bridge->_movement;
+	if (_bridge->currMovement() && _bridge->getLastMovementId() == MV_BDG_CLOSE) {
+		const Movement *movement = _bridge->currMovement();
 		const int count = movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size();
 		const int frame = _bridge->getCurFrame();
 		_bridge->stopMovement();

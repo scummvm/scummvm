@@ -273,7 +273,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 				if (ani->_flags & 0x100)
 					return false;
 			} else if (inter->_objectStaticId != 0) {
-				if (ani->_movement || ani->_statics == nullptr || ani->_statics->_staticsId != inter->_objectStaticId) {
+				if (ani->currMovement() || ani->currStatics() == nullptr || ani->currStatics()->_staticsId != inter->_objectStaticId) {
 					mq = ani->moveToStatic(inter->_objectStaticId);
 					if (!mq)
 						return false;
@@ -408,7 +408,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 		obj->setPicAniInfo(aniInfo);
 
 		if (abs(xpos - subj->pivotX()) > 1 || abs(ypos - subj->pivotY()) > 1
-				|| (inter->_heroStaticId != 0 && (subj->_statics == nullptr || subj->_statics->_staticsId != inter->_heroStaticId))) {
+				|| (inter->_heroStaticId != 0 && (subj->currStatics() == nullptr || subj->currStatics()->_staticsId != inter->_heroStaticId))) {
 			mq = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->startMove(subj, xpos, ypos, 1, inter->_heroStaticId, inter->_heroMirror);
 
 			if (!mq)
@@ -449,7 +449,7 @@ bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, 
 		if (ani->getMessageQueue())
 			ani->setQueue(nullptr);
 
-		if (!ani->_statics || ani->_statics->_staticsId != inter->_objectStaticId || ani->_movement) {
+		if (!ani->currStatics() || ani->currStatics()->_staticsId != inter->_objectStaticId || ani->currMovement()) {
 			mq = ani->moveToStatic(inter->_objectStaticId);
 
 			if (!mq)
@@ -641,10 +641,10 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 
 		AniObject *st = static_cast<AniObject *>(obj2);
 
-		if (!st->_statics)
+		if (!st->currStatics())
 			return false;
 
-		if (st->_statics->_staticsId != _objectStaticId) {
+		if (st->currStatics()->_staticsId != _objectStaticId) {
 			if (_objectStaticId)
 				return false;
 		}
@@ -682,13 +682,13 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 bool Interact::isOverlapping(AniObject *subj, GameObject *obj) {
 	if (abs(_heroOffsetX + obj->pivotX() - subj->pivotX()) <= 1
 		&& abs(obj->pivotY() + _heroOffsetY - subj->pivotY()) <= 1) {
-		if (!_heroStaticId || (subj->_statics != nullptr && subj->_statics->_staticsId == _heroStaticId)) {
+		if (!_heroStaticId || (subj->currStatics() != nullptr && subj->currStatics()->_staticsId == _heroStaticId)) {
 			if (!_objectStaticId || !(_flags & 1))
 				return true;
 
 			if (obj->_objtype == kObjTypeStaticANIObject) {
 				const AniObject *ani = static_cast<AniObject *>(obj);
-				if (ani->_statics != nullptr && ani->_statics->_staticsId == _objectStaticId)
+				if (ani->currStatics() != nullptr && ani->currStatics()->_staticsId == _objectStaticId)
 					return true;
 			}
 		}
@@ -755,7 +755,7 @@ bool Interact::canBeRunNow(bool checkItem) const {
 
 	if (_objectStaticId && (_flags & 1) && object->_objtype == kObjTypeStaticANIObject) {
 		const AniObject *ani = static_cast<AniObject *>(object);
-		if (!ani->_statics || ani->_statics->_staticsId != _objectStaticId)
+		if (!ani->currStatics() || ani->currStatics()->_staticsId != _objectStaticId)
 			return false;
 	}
 
@@ -860,8 +860,8 @@ bool Interact::canRun() {
 	if (_objectStaticId == currentStatics)
 		return true;
 	// a movement that runs ends in its next statics
-	if (ani->_movement)
-		currentStatics = ani->_movement->_nextStatic->_staticsId;
+	if (ani->currMovement())
+		currentStatics = ani->currMovement()->_nextStatic->_staticsId;
 	return ani->isExistLinkedMovements(currentStatics, _objectStaticId);
 }
 
@@ -932,10 +932,10 @@ void Interact::run(Scene *scene) {
 	if (_objectStaticId != 0 && !(_flags & 1) && ani) {
 		Command *restart = nullptr;
 		int fromStatics;
-		if (ani->_movement) {
+		if (ani->currMovement()) {
 			// a running movement is stopped and restarted at its frame as the first command
 			const int curFrame = ani->getCurFrame();
-			Movement *movement = ani->_movement;
+			Movement *movement = ani->currMovement();
 			debugC(1, kDebugInfo, "INFO t %u INTERACTION %s: the movement %d of %d runs (frame %d of %d) at %d,%d, center %g,%g", g_system->getMillis(), _actionName.c_str(), movement->_id, ani->_id,
 				curFrame, (int)movement->_phases.size(), ani->pivotX(), ani->pivotY(), ani->getCenterF().x, ani->getCenterF().y);
 			fromStatics = movement->_nextStatic->_staticsId;
@@ -983,7 +983,7 @@ void Interact::run(Scene *scene) {
 	object = getObject();
 	if (object && object->_objtype == kObjTypeStaticANIObject) {
 		ani = static_cast<AniObject *>(object);
-		if (ani->_movement)
+		if (ani->currMovement())
 			ani->stopMovement();
 		ani->setQueue(_messageQueue);
 	}

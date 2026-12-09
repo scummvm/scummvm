@@ -84,28 +84,28 @@ float g_moveTestRotation = 0.0f;
 
 Common::String moveTestState(const AniObject *ani) {
 	if (g_moveTestScaled)
-		return Common::String::format("tlf %g,%g st %d m %d fl %02x", ani->topLeftXF(), ani->topLeftYF(), ani->_statics ? ani->_statics->_staticsId : 0, ani->_movement ? ani->_movement->_id : 0, ani->_flags);
+		return Common::String::format("tlf %g,%g st %d m %d fl %02x", ani->topLeftXF(), ani->topLeftYF(), ani->currStatics() ? ani->currStatics()->_staticsId : 0, ani->currMovement() ? ani->currMovement()->_id : 0, ani->_flags);
 	const Common::Point topLeft = ani->getPosition();
 	const Common::Point center = ani->getCenter();
 	const Common::Rect bounds = ani->getBounds();
-	const int staticsId = ani->_statics ? ani->_statics->_staticsId : 0;
+	const int staticsId = ani->currStatics() ? ani->currStatics()->_staticsId : 0;
 	return Common::String::format("tl %d,%d pv %d,%d c %d,%d b %d,%d,%d,%d st %d m %d fl %02x", topLeft.x, topLeft.y, ani->pivotX(), ani->pivotY(), center.x, center.y,
-		bounds.left, bounds.top, bounds.right, bounds.bottom, staticsId, ani->_movement ? ani->_movement->_id : 0, ani->_flags);
+		bounds.left, bounds.top, bounds.right, bounds.bottom, staticsId, ani->currMovement() ? ani->currMovement()->_id : 0, ani->_flags);
 }
 
 Common::String moveTestFrame(const AniObject *ani) {
 	if (g_moveTestScaled) {
-		const Dims size = ani->_movement && ani->_movement->_curPhase ? ani->_movement->_curPhase->getDimensions() : Dims();
-		return Common::String::format("%d:%g,%g,%d,%d", ani->_movement ? ani->_movement->_curFrame : -1, ani->topLeftXF(), ani->topLeftYF(), size.x, size.y);
+		const Dims size = ani->currMovement() && ani->currMovement()->_curPhase ? ani->currMovement()->_curPhase->getDimensions() : Dims();
+		return Common::String::format("%d:%g,%g,%d,%d", ani->currMovement() ? ani->currMovement()->_curFrame : -1, ani->topLeftXF(), ani->topLeftYF(), size.x, size.y);
 	}
 	const Common::Point topLeft = ani->getPosition();
-	return Common::String::format("%d:%d,%d/%d,%d", ani->_movement ? ani->_movement->_curFrame : -1, topLeft.x, topLeft.y, ani->pivotX(), ani->pivotY());
+	return Common::String::format("%d:%d,%d/%d,%d", ani->currMovement() ? ani->currMovement()->_curFrame : -1, topLeft.x, topLeft.y, ani->pivotX(), ani->pivotY());
 }
 
 // raw state changes (as the Windows code makes them), then the pivot is written
 void moveTestReset(AniObject *ani, Statics *statics, bool mirror) {
-	ani->_movement = nullptr;
-	ani->_statics = statics;
+	ani->setCurMovement(nullptr);
+	ani->setCurStatics(statics);
 	ani->_flags = (ani->_flags & ~(1 | 8 | 0x20)) | (mirror ? 8 : 0);
 	ani->_stepArray.clear();
 	ani->setTargetFrame(-1);
@@ -123,7 +123,7 @@ void moveTestRun(AniObject *ani, const Common::String &prefix, int variant, int 
 	line += Common::String::format(" %s | %s |", started ? "started" : "no", moveTestState(ani).c_str());
 	int frames = 0;
 	if (variant == 1) {
-		while (ani->_movement && frames < 400) {
+		while (ani->currMovement() && frames < 400) {
 			if (!ani->setNextFrame(true)) {
 				ani->stopMovement(true);
 				break;
@@ -132,13 +132,13 @@ void moveTestRun(AniObject *ani, const Common::String &prefix, int variant, int 
 			frames++;
 		}
 	} else if (variant == 2) {
-		for (; ani->_movement && frames < 2 && ani->setNextFrame(true); frames++)
+		for (; ani->currMovement() && frames < 2 && ani->setNextFrame(true); frames++)
 			line += " " + moveTestFrame(ani);
 		ani->stopMovementToPrev(true);
 	} else if (variant == 3) {
-		for (; ani->_movement && frames < 3 && ani->setNextFrame(true); frames++)
+		for (; ani->currMovement() && frames < 3 && ani->setNextFrame(true); frames++)
 			line += " " + moveTestFrame(ani);
-		if (ani->_movement) {
+		if (ani->currMovement()) {
 			ani->setCurFrame(1, true, true);
 			line += " back " + moveTestFrame(ani);
 			ani->stopMovement(true);
@@ -176,7 +176,7 @@ struct AniSnapshot {
 	Movement *currMovement;
 
 	explicit AniSnapshot(const AniObject *ani)
-		: statics(ani->_statics), movement(ani->_movement), flags(ani->_flags), objectFlags(ani->_objectFlags), x(ani->topLeftXF()), y(ani->topLeftYF()), z(ani->_z),
+		: statics(ani->currStatics()), movement(ani->currMovement()), flags(ani->_flags), objectFlags(ani->_objectFlags), x(ani->topLeftXF()), y(ani->topLeftYF()), z(ani->_z),
 		  scaleX(ani->_scaleX), scaleY(ani->_scaleY), rotation(ani->_rotation), stepArray(ani->_stepArray), targetFrame(ani->_targetFrame),
 		  oldAni(ani->_oldAni), lastMovementId(ani->_lastMovementId), counter(ani->_counter), curFrame(0), curPhase(nullptr), movementX(0.0f),
 		  movementY(0.0f), slideX(0.0f), slideY(0.0f), movementCounter(0), currMovement(nullptr) {
@@ -193,8 +193,8 @@ struct AniSnapshot {
 	}
 
 	void restore(AniObject *ani) const {
-		ani->_statics = statics;
-		ani->_movement = movement;
+		ani->setCurStatics(statics);
+		ani->setCurMovement(movement);
 		ani->_flags = flags;
 		ani->_objectFlags = objectFlags;
 		ani->setTopLeftF(x, y);
@@ -253,7 +253,7 @@ void moveTestObject(AniObject *ani) {
 			Common::String line = Common::String::format("%s mov %d slide mir %d %s ->", title.c_str(), movementId, mirror, moveTestState(ani).c_str());
 			ani->startSliding(movementId, false, -1, mirror != 0, 3.5f, -1.25f);
 			line += " | " + moveTestState(ani) + " |";
-			for (int frames = 0; ani->_movement && frames < 400; frames++) {
+			for (int frames = 0; ani->currMovement() && frames < 400; frames++) {
 				if (!ani->setNextFrame(true)) {
 					ani->stopMovement(true);
 					break;
@@ -268,7 +268,7 @@ void moveTestObject(AniObject *ani) {
 			moveTestReset(ani, first, false);
 			ani->_oldAni = oldAniFlag != 0;
 			ani->startMovement(movementId, 0, -1, false, false, false, -1, true);
-			if (ani->_movement)
+			if (ani->currMovement())
 				ani->setNextFrame(true);
 			ani->setPosition(Common::Point(57, 61));
 			debugC(1, kDebugInfo, "MT %s mov %d setposition running oldani %d %s", title.c_str(), movementId, oldAniFlag, moveTestState(ani).c_str());
@@ -309,7 +309,7 @@ void moveTestObject(AniObject *ani) {
 
 	// the cases leave the object as the last one made it: put it back
 	snapshot.restore(ani);
-	debugC(1, kDebugInfo, "MTRESTORE %s statics %d movement %d at %g,%g flags %02x", title.c_str(), ani->_statics ? ani->_statics->_staticsId : 0, ani->_movement ? ani->_movement->_id : 0, ani->topLeftXF(), ani->topLeftYF(), ani->_flags);
+	debugC(1, kDebugInfo, "MTRESTORE %s statics %d movement %d at %g,%g flags %02x", title.c_str(), ani->currStatics() ? ani->currStatics()->_staticsId : 0, ani->currMovement() ? ani->currMovement()->_id : 0, ani->topLeftXF(), ani->topLeftYF(), ani->_flags);
 }
 
 void runMoveTest(const Common::String &what) {
@@ -343,7 +343,7 @@ void runMoveTest(const Common::String &what) {
 	}
 	debugC(1, kDebugInfo, "MT begin scene %d, %u animations", scene->_sceneId, objects.size());
 	for (AniObject *ani : objects) {
-		if (!ani->_statics && ani->_staticsList.empty())
+		if (!ani->currStatics() && ani->_staticsList.empty())
 			continue;
 		if (what == "anchors") {
 			// the anchor (someXY) and size of every statics
@@ -651,8 +651,8 @@ void testmode_getInfo(TestInfo &info) {
 	info.heroFlags = hero->_flags;
 	info.heroQueue = hero->_queue ? hero->_queue->_id : hero->_messageQueueId;
 	info.heroMirror = (hero->_flags & 8) != 0;
-	if (hero->_movement) {
-		const Movement *movement = hero->_movement;
+	if (hero->currMovement()) {
+		const Movement *movement = hero->currMovement();
 		info.heroMoving = true;
 		info.heroAction = name(movement->_id);
 		info.phase = movement->_curFrame;
@@ -664,11 +664,11 @@ void testmode_getInfo(TestInfo &info) {
 			info.size = Common::Point(size.x, size.y);
 			info.anchor = Common::Point(movement->_curPhase->_someX, movement->_curPhase->_someY);
 		}
-	} else if (hero->_statics) {
-		info.heroAction = name(hero->_statics->_staticsId);
-		const Dims size = hero->_statics->getDimensions();
+	} else if (hero->currStatics()) {
+		info.heroAction = name(hero->currStatics()->_staticsId);
+		const Dims size = hero->currStatics()->getDimensions();
 		info.size = Common::Point(size.x, size.y);
-		info.anchor = Common::Point(hero->_statics->_someX, hero->_statics->_someY);
+		info.anchor = Common::Point(hero->currStatics()->_someX, hero->currStatics()->_someY);
 	}
 	info.quad = hero->getBounds();
 }
@@ -729,8 +729,8 @@ void testmode_update(uint32 elapsed) {
 		if (g_ngi->_gameProject && g_ngi->_gameProject->_objectIds.findId("ANI_EGGEATER", eaterId)) {
 			const AniObject *eater = g_ngi->_currentScene->findAniObjectById(eaterId, 0);
 			if (eater) {
-				const Common::String eaterState = eater->_movement ? Common::String::format("movement %d %s", eater->_movement->_id, name(eater->_movement->_id).c_str()) :
-					eater->_statics ? Common::String::format("statics %d %s", eater->_statics->_staticsId, name(eater->_statics->_staticsId).c_str()) : Common::String("none");
+				const Common::String eaterState = eater->currMovement() ? Common::String::format("movement %d %s", eater->currMovement()->_id, name(eater->currMovement()->_id).c_str()) :
+					eater->currStatics() ? Common::String::format("statics %d %s", eater->currStatics()->_staticsId, name(eater->currStatics()->_staticsId).c_str()) : Common::String("none");
 				const Common::String line = Common::String::format("%s flags %02x z %g center %d,%d", eaterState.c_str(), eater->_flags, eater->_z, eater->getCenter().x, eater->getCenter().y);
 				const uint eaterHash = Common::hashit(Common::String::format("%s %02x %g", eaterState.c_str(), eater->_flags, eater->_z).c_str());
 				if (eaterHash != g_lastEaterState) {
@@ -748,10 +748,10 @@ void testmode_update(uint32 elapsed) {
 		const AniObject *ani = g_ngi->_currentScene->findAniObjectById(id, 0);
 		if (!ani)
 			continue;
-		const Common::String line = ani->_movement ? Common::String::format("movement %s", name(ani->_movement->_id).c_str()) :
-			ani->_statics ? Common::String::format("statics %s", name(ani->_statics->_staticsId).c_str()) : Common::String("none");
+		const Common::String line = ani->currMovement() ? Common::String::format("movement %s", name(ani->currMovement()->_id).c_str()) :
+			ani->currStatics() ? Common::String::format("statics %s", name(ani->currStatics()->_staticsId).c_str()) : Common::String("none");
 		const Common::Point topLeft = ani->getPosition();
-		const int frame = ani->_movement ? ani->_movement->_curFrame : -1;
+		const int frame = ani->currMovement() ? ani->currMovement()->_curFrame : -1;
 		const Common::String state = Common::String::format("%s flags %02x z %g at %d,%d topleft %d,%d frame %d", line.c_str(), ani->_flags, ani->_z, ani->pivotX(), ani->pivotY(),
 			topLeft.x, topLeft.y, frame);
 		// watchpos=1: also a line for every frame and position change
@@ -812,7 +812,7 @@ void testmode_update(uint32 elapsed) {
 		return;
 
 	// Dude has to stand after the entrance queue
-	g_idleFrames = hero->_movement || hero->_messageQueueId || hero->_queue ? 0 : g_idleFrames + 1;
+	g_idleFrames = hero->currMovement() || hero->_messageQueueId || hero->_queue ? 0 : g_idleFrames + 1;
 	if (g_idleFrames < 10)
 		return;
 

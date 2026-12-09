@@ -2796,7 +2796,7 @@ GameObject *Scene::findAniObjectAt(float x, float y) {
 // CScene::IsAnyoneMoves (11FD24)
 bool Scene::isAnyoneMoves() const {
 	for (const AniObject *ani : _aniObjects) {
-		if (ani->_movement)
+		if (ani->currMovement())
 			return true;
 	}
 	return false;

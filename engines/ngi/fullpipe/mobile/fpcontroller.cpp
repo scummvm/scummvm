@@ -679,7 +679,7 @@ void FPController::onUpdate(uint32 elapsed) {
 	if (g_ngi->_achievementsManager)
 		g_ngi->_achievementsManager->onUpdate(elapsed);
 	// the pointer reaction hides when its movement is over
-	if (_react && (_react->_flags & 4) && !_react->_movement)
+	if (_react && (_react->_flags & 4) && !_react->currMovement())
 		_react->_flags &= ~4;
 	if (_scene->_x != oldX || _scene->_y != oldY) {
 		debugC(2, kDebugSceneLogic, "camera %d -> %g (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
@@ -1362,7 +1362,7 @@ bool FPController::isNeedReact(float x, float y) {
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
 		if (_react) {
-			if (_react->_movement)
+			if (_react->currMovement())
 				_react->stopMovementToPrev(true);
 			_react->setStatic(ST_REACT);
 			_react->setCenterF(x, y);

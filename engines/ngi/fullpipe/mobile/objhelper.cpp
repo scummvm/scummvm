@@ -547,7 +547,7 @@ void ObjHelperHint::checkObjHelperHint(Scene *scene) {
 		for (const HintAni &entry : _aniObjs) {
 			if (!(entry.object->_flags & 4))
 				entry.ani->stopMovement();
-			if (entry.ani->_movement)
+			if (entry.ani->currMovement())
 				allStopped = false;
 			else
 				entry.ani->_flags &= ~4;

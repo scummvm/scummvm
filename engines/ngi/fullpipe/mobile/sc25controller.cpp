@@ -52,7 +52,7 @@ bool isNear(float value, float target) {
 void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) {
 	const Vector2 center = man->getCenterF();
 	float centerY = center.y;
-	if (!man->_movement) {
+	if (!man->currMovement()) {
 		// CAniObject::GetMovement() is 0 while the hero has no movement
 		Movement *current = nullptr;
 		if (current) {
@@ -87,7 +87,7 @@ void resetManLadderQueue(AniObject *man, float x, float y, MessageQueue *queue) 
 		queue->removeCommand(0, true);
 
 	Command *first = queue->getCommandByIndex(0);
-	if (man->_movement || !first || man->_lastMovementId != first->_cmd) {
+	if (man->currMovement() || !first || man->_lastMovementId != first->_cmd) {
 		man->setCenterF(bestX, bestY);
 		man->setQueue(nullptr);
 	} else {
@@ -177,7 +177,7 @@ void Sc25Controller::showBoardLClose() {
 
 // CSc25Controller::TryBackToTruba (185180)
 void Sc25Controller::tryBackToTruba() {
-	if (!hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT && (hero()->_flags & 8)) {
+	if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_RIGHT && (hero()->_flags & 8)) {
 		hero()->setStatic(ST_MAN_RIGHT, false);
 		_scene->runQueueWithAni(QU_SC25_BACKTOTRUBA, hero(), 2);
 	}
@@ -214,8 +214,8 @@ void Sc25Controller::cleanBeardeds() {
 // CSc25Controller::TrySwitchUp (1852D0)
 bool Sc25Controller::trySwitchUp() {
 	AniObject *man = hero();
-	const int current = man->_movement ? man->_lastMovementId : man->getStaticsId();
-	if (current != (man->_movement ? MV_MAN_GOLADDERDOWN : ST_MAN_STANDLADDER))
+	const int current = man->currMovement() ? man->_lastMovementId : man->getStaticsId();
+	if (current != (man->currMovement() ? MV_MAN_GOLADDERDOWN : ST_MAN_STANDLADDER))
 		return false;
 
 	InteractionController *controller = getGameLoaderInteractionController();
@@ -289,7 +289,7 @@ void Sc25Controller::tryGetBoard(int itemId) {
 	if (!isNear(center.x, 788) || !isNear(center.y, 468))
 		return;
 
-	if (!hero()->_movement)
+	if (!hero()->currMovement())
 		hero()->setStatic(ST_MAN_RIGHT, true);
 	if (_board->getStaticsId() != ST_BRD25_RIGHT2)
 		return;
@@ -507,12 +507,12 @@ void Sc25Controller::onUpdate(uint32 elapsed) {
 		if (_beardedTimer > 9959)
 			tryBearded();
 	}
-	if (_waterPresent && !_water->_movement)
+	if (_waterPresent && !_water->currMovement())
 		_water->startMovement(MV_WTR25_FLOW, 0, -1);
-	if (_onBoard && !hero()->_movement && !hero()->_queue && _idleReady)
+	if (_onBoard && !hero()->currMovement() && !hero()->_queue && _idleReady)
 		onManIdleOnboard();
 	_idleReady = true;
-	if ((_board->_flags & 4) && !_board->_movement)
+	if ((_board->_flags & 4) && !_board->currMovement())
 		_board->startMovement(MV_BRD25_RIGHT, 0, -1, (_board->_flags & 8) != 0);
 }
 

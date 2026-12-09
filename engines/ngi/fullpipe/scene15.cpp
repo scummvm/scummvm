@@ -74,9 +74,9 @@ void scene15_initScene(Scene *sc) {
 	g_vars->scene15_plusminus = sc->findAniObjectById(ANI_PLUSMINUS, -1);
 
 	if (g_ngi->getStateId(sO_Guard_2) == g_ngi->getStateValue(sO_Guard_2, sO_Off))
-		g_vars->scene15_plusminus->_statics = g_vars->scene15_plusminus->getStatic(ST_PMS_MINUS);
+		g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_MINUS));
 	else
-		g_vars->scene15_plusminus->_statics = g_vars->scene15_plusminus->getStatic(ST_PMS_PLUS);
+		g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_PLUS));
 
 	g_vars->scene15_ladder = sc->findPictureObjectById(PIC_SC15_LADDER, 0);
 	g_vars->scene15_boot = sc->findAniObjectById(ANI_BOOT_15, -1);
@@ -147,10 +147,10 @@ int sceneHandler15(Command *cmd) {
 		break;
 
 	case MSG_SC15_PULL:
-		if (g_vars->scene15_plusminus->_statics->_staticsId == ST_PMS_MINUS) {
-			g_vars->scene15_plusminus->_statics = g_vars->scene15_plusminus->getStatic(ST_PMS_PLUS);
+		if (g_vars->scene15_plusminus->currStatics()->_staticsId == ST_PMS_MINUS) {
+			g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_PLUS));
 		} else {
-			g_vars->scene15_plusminus->_statics = g_vars->scene15_plusminus->getStatic(ST_PMS_MINUS);
+			g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_MINUS));
 		}
 		break;
 

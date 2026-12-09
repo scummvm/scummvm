@@ -45,7 +45,7 @@ Sc31Controller::~Sc31Controller() {
 
 // CSc31Controller::DoTestCactus (18FEBC)
 void Sc31Controller::doTestCactus(MessageQueue *queue) {
-	if ((_cactus->_flags & 4) && _cactus->_statics->_staticsId == ST_CTS31_GROWN2 && queue)
+	if ((_cactus->_flags & 4) && _cactus->currStatics()->_staticsId == ST_CTS31_GROWN2 && queue)
 		queue->stop(false);
 }
 
@@ -106,14 +106,14 @@ void Sc31Controller::onUpdate(uint32 elapsed) {
 
 // CSc31Controller::OnMouseLKeyUp (190190)
 bool Sc31Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (controllerRunsSceneLogic() && (_cactus->_flags & 4) && _cactus->_movement)
+	if (controllerRunsSceneLogic() && (_cactus->_flags & 4) && _cactus->currMovement())
 		return false;
 	return FPController::onMouseLKeyUp(id, x, y);
 }
 
 // CSc31Controller::OnMouseLKeyDown (1901B0)
 bool Sc31Controller::onMouseLKeyDown(uint32 id, float x, float y) {
-	if (controllerRunsSceneLogic() && (_cactus->_flags & 4) && _cactus->_movement)
+	if (controllerRunsSceneLogic() && (_cactus->_flags & 4) && _cactus->currMovement())
 		return false;
 	return FPController::onMouseLKeyDown(id, x, y);
 }
@@ -125,7 +125,7 @@ void Sc31Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC31_PULL") {
-		_plusMinus->setStatic(_plusMinus->_statics->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
+		_plusMinus->setStatic(_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SC15_STOPCHANTING") {
 		g_ngi->stopAllSoundInstances(SND_31_001);
 		_chantTimer = 120;

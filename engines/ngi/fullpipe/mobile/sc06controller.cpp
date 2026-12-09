@@ -366,11 +366,11 @@ void Sc06Controller::doTakeBall() {
 
 // CSc06Controller::OnBallClick (16BBC4): take the ball at the pipe, else walk there first
 void Sc06Controller::onBallClick() {
-	if (!_currentBall || _currentBall->_movement || _currentBall->getStaticsId() != ST_NBL_NORM)
+	if (!_currentBall || _currentBall->currMovement() || _currentBall->getStaticsId() != ST_NBL_NORM)
 		return;
 
 	const Vector2 center = hero()->getCenterF();
-	if ((fabsf(1158.0f - center.x) <= 2.0f && fabsf(452.0f - center.y) <= 2.0f && !hero()->_movement && hero()->getStaticsId() == ST_MAN_RIGHT &&
+	if ((fabsf(1158.0f - center.x) <= 2.0f && fabsf(452.0f - center.y) <= 2.0f && !hero()->currMovement() && hero()->getStaticsId() == ST_MAN_RIGHT &&
 			(hero()->_flags & 8)) || _holdingBall) {
 		doTakeBall();
 		return;
@@ -488,7 +488,7 @@ void Sc06Controller::skipArcade() {
 	if (drops && getCurCommandNum(drops) != -1 && _ballInBag) {
 		if (getCurCommandNum(drops) == 0) {
 			// ANI_BALLDROP plays backwards
-			if (Movement *movement = _ballDrop->_movement) {
+			if (Movement *movement = _ballDrop->currMovement()) {
 				movement->_reverse = true;
 				movement->_curFrame = (int)movement->_phases.size() - 1 - movement->_curFrame;
 			}
@@ -597,29 +597,29 @@ void Sc06Controller::putBallToBag() {
 	_balls.push_back(_flyingBall);
 	_flyingBall = nullptr;
 	++_ballsCaught;
-	if (!_mumsy->_movement || (uint)((_mumsy->_movement->_id) - MV_MOM_JUMPFW) > 1) {
+	if (!_mumsy->currMovement() || (uint)((_mumsy->currMovement()->_id) - MV_MOM_JUMPFW) > 1) {
 		_mumsy->setStatic(ST_MOM_STANDS);
 	} else {
 		float moveX = 0.0f;
 		float moveY = 0.0f;
 		bool done = false;
-		if (_mumsy->_movement->_id == MV_MOM_JUMPFW) {
+		if (_mumsy->currMovement()->_id == MV_MOM_JUMPFW) {
 			if (_mumsy->getCurFrame() > 5) {
-				const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(1, -1);
+				const Vector2 size = _mumsy->currMovement()->getCenterMovementSizeF(1, -1);
 				moveX = size.x;
 				moveY = size.y;
 				++_momPos;
 				done = true;
 			}
 		} else if (_mumsy->getCurFrame() > 4) {
-			const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(1, -1);
+			const Vector2 size = _mumsy->currMovement()->getCenterMovementSizeF(1, -1);
 			moveX = size.x;
 			moveY = size.y;
 			--_momPos;
 			done = true;
 		}
 		if (!done) {
-			const Vector2 size = _mumsy->_movement->getCenterMovementSizeF(0, _mumsy->getCurFrame());
+			const Vector2 size = _mumsy->currMovement()->getCenterMovementSizeF(0, _mumsy->getCurFrame());
 			moveX = -size.x;
 			moveY = -size.y;
 		}
@@ -843,7 +843,7 @@ bool Sc06Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 		return result;
 	if (!result && _ballInHands) {
 		CursorController *cursor = g_ngi->_inputController;
-		if (cursor->isObjectHit(hero()) && !hero()->_movement && hero()->getStaticsId() == ST_MAN6_BALL) {
+		if (cursor->isObjectHit(hero()) && !hero()->currMovement() && hero()->getStaticsId() == ST_MAN6_BALL) {
 			_dragX = (int)cursor->_hotSceneX;
 			_dragY = (int)cursor->_hotSceneY;
 			startDragMan();
@@ -939,7 +939,7 @@ void Sc06Controller::onUpdate(uint32 elapsed) {
 	}
 	if (_manActive)
 		manNextFunc(elapsed);
-	if (_arcadeRunning && !_currentBall && !_ballInHands && !_flyingBall && _dropsShown >= _numDrops && !_ballDrop->_movement && !_mumsy->_movement &&
+	if (_arcadeRunning && !_currentBall && !_ballInHands && !_flyingBall && _dropsShown >= _numDrops && !_ballDrop->currMovement() && !_mumsy->currMovement() &&
 			!_ballInBag)
 		doStopArcade();
 }
@@ -1089,14 +1089,14 @@ void Sc06Controller::onMessage(const Common::String &message, const Common::Stri
 		if (getInteractionCurCommandNum("INT_229") == -1)
 			return;
 		grit = _scene->findAniObjectById(ANI_GRIT_6, 0);
-		if (!grit->_movement) {
+		if (!grit->currMovement()) {
 			grit->startMovement(MV_GRT6_BREAK, 0, -1);
 			return;
 		}
 		grit->setCurFrame(9, true);
 	} else {
 		grit = _scene->findAniObjectById(ANI_GRIT1, 0);
-		if (!grit->_movement) {
+		if (!grit->currMovement()) {
 			grit->startMovement(MV_GRIT1_FALL, 0, -1);
 			return;
 		}

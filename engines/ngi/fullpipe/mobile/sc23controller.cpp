@@ -69,7 +69,7 @@ Sc23Controller::~Sc23Controller() {
 // CSc23Controller::CheckOnCalendar (182B4C)
 void Sc23Controller::checkOnCalendar() {
 	bool onCalendar = false;
-	if (!hero()->_movement && hero()->getStaticsId() == ST_MAN_STANDLADDER) {
+	if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_STANDLADDER) {
 		if (hero()->getCenterF().x == 405.0f) {
 			if (hero()->getCenterF().y == 220.0f)
 				onCalendar = true;
@@ -80,7 +80,7 @@ void Sc23Controller::checkOnCalendar() {
 
 // CSc23Controller::DoCalendarExit (182BB0)
 void Sc23Controller::doCalendarExit() {
-	if (!hero()->_movement && hero()->getStaticsId() == ST_MAN_STANDLADDER && !hero()->_queue) {
+	if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_STANDLADDER && !hero()->_queue) {
 		MessageQueue *queue = copyQueue(_scene, QU_SC23_FROMCALENDAREXIT);
 		_scene->runQueueObject(queue, nullptr, 2);
 		_calendarState = 2;
@@ -89,8 +89,8 @@ void Sc23Controller::doCalendarExit() {
 
 // the statics a wheel is in, or ends in
 int Sc23Controller::wheelStage(const AniObject *wheel) const {
-	if (wheel->_movement)
-		return wheel->_movement->_nextStatic->_staticsId;
+	if (wheel->currMovement())
+		return wheel->currMovement()->_nextStatic->_staticsId;
 	return wheel->getStaticsId();
 }
 
@@ -290,7 +290,7 @@ void Sc23Controller::onBtnClick() {
 		}
 	}
 	if (hero()->_queue) {
-		if (!hero()->_movement && hero()->getStaticsId() == ST_MAN_STANDLADDER) {
+		if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_STANDLADDER) {
 			if (g_ngi->getState(sO_UpperHatch_23) == sO_Opened) {
 				g_ngi->pushScene(SC_23_MINI);
 				_mini->syncWheels(_wheels);
@@ -313,7 +313,7 @@ void Sc23Controller::onBtnClick() {
 		center = hero()->getCenterF();
 		mirror = isNear(center.y, 438);
 		if (mirror) {
-			if (hero()->_movement) {
+			if (hero()->currMovement()) {
 				mirror = false;
 			} else {
 				mirror = hero()->getStaticsId() == ST_MAN_RIGHT;
@@ -333,7 +333,7 @@ void Sc23Controller::onBtnClick() {
 
 // CSc23Controller::DoCalendarFrom (183568)
 void Sc23Controller::doCalendarFrom(float x, float y) {
-	if (!hero()->_movement && hero()->getStaticsId() == ST_MAN_STANDLADDER && !hero()->_queue) {
+	if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_STANDLADDER && !hero()->_queue) {
 		CursorController *cursor = g_ngi->_inputController;
 		if (cursor->getHitObjectId() != GD_SC23_MINI) {
 			MessageQueue *queue = copyQueue(_scene, QU_SC23_FROMCALENDAR);

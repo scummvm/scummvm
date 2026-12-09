@@ -534,7 +534,7 @@ static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &
 	if (object->_objtype != kObjTypeStaticANIObject)
 		return false;
 	const AniObject *ani = static_cast<const AniObject *>(object);
-	const Phase *phase = ani->_movement ? ani->_movement->_curPhase : ani->_statics;
+	const Phase *phase = ani->currMovement() ? ani->currMovement()->_curPhase : ani->currStatics();
 	if (!phase)
 		return false;
 	size = phase->getDimensions();
@@ -833,21 +833,21 @@ bool GameObject::getPicAniInfo(PicAniInfo &info) {
 		info.sceneId = ani->_sceneId;
 		info.flags = ani->_flags;
 		info.objectFlags = ani->_objectFlags;
-		if (ani->_movement) {
-			info.ox = ani->_movement->_x;
-			info.oy = ani->_movement->_y;
+		if (ani->currMovement()) {
+			info.ox = ani->currMovement()->_x;
+			info.oy = ani->currMovement()->_y;
 		} else {
 			info.ox = ani->pivotX();
 			info.oy = ani->pivotY();
 		}
 		info.priority = ani->_z;
 
-		if (ani->_statics)
-			info.staticsId = ani->_statics->_staticsId;
+		if (ani->currStatics())
+			info.staticsId = ani->currStatics()->_staticsId;
 
-		if (ani->_movement) {
-			info.movementId = ani->_movement->_id;
-			info.curFrame = ani->_movement->_curFrame;
+		if (ani->currMovement()) {
+			info.movementId = ani->currMovement()->_id;
+			info.curFrame = ani->currMovement()->_curFrame;
 		}
 
 		info.targetFrame = ani->_targetFrame;
@@ -884,17 +884,17 @@ bool GameObject::setPicAniInfo(const PicAniInfo &picAniInfo) {
 		ani->_objectFlags = picAniInfo.objectFlags;
 
 		if (picAniInfo.staticsId) {
-			ani->_statics = ani->getStatic(picAniInfo.staticsId);
+			ani->setCurStatics(ani->getStatic(picAniInfo.staticsId));
 		} else {
-			ani->_statics = nullptr;
+			ani->setCurStatics(nullptr);
 		}
 
 		if (picAniInfo.movementId) {
-			ani->_movement = ani->getMovement(picAniInfo.movementId);
-			if (ani->_movement)
-				ani->_movement->setCurFrame(picAniInfo.curFrame);
+			ani->setCurMovement(ani->getMovement(picAniInfo.movementId));
+			if (ani->currMovement())
+				ani->currMovement()->setCurFrame(picAniInfo.curFrame);
 		} else {
-			ani->_movement = nullptr;
+			ani->setCurMovement(nullptr);
 		}
 
 		ani->setPos(picAniInfo.ox, picAniInfo.oy);
