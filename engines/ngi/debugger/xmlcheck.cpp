@@ -115,6 +115,7 @@ struct XmlCheck {
 	static void checkAchievementController();
 	static void checkAchievementsPage();
 	static void checkAchievementsController();
+	static void checkQueueCommands();
 };
 
 namespace {
@@ -3951,6 +3952,317 @@ void XmlCheck::checkFonts() {
 	check(!empty.load(path), "CFont::CFont: a font without glyphs is refused");
 }
 
+// the controller that records what CMessageQueue::Execute does to it
+class RecordController : public ISceneController {
+public:
+	explicit RecordController(int sceneId) : ISceneController(sceneId) {}
+
+	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override {
+		_log += Common::String::format("msg(%s,%s,%d) ", message.c_str(), param.c_str(), queue ? queue->_id : 0);
+	}
+
+	void executeUserCmd(Command *cmd, MessageQueue *queue) override {
+		_log += Common::String::format("user(%s,%d) ", cmd->_args.getValOrDefault("type").c_str(), queue ? queue->_id : 0);
+	}
+
+	bool updateUserCmd(Command *, uint32) override {
+		_updates++;
+		return _updates < 3;
+	}
+
+	Common::String _log;
+	int _updates = 0;
+};
+
+static Command *queueCommand(const char *text) {
+	Common::ScopedPtr<XmlNode> document(parseText(text));
+	return document ? createCommandFromXml(document->first()) : nullptr;
+}
+
+// CCommand getters and setters, CCommand::CCommand(CXmlNode &): the kinds (D36 stage 1a)
+static void checkCommandApi() {
+	Command cmd;
+	cmd._args["t"] = "true";
+	cmd._args["o"] = "1";
+	cmd._args["y"] = "yes";
+	cmd._args["f"] = "false";
+	cmd._args["u"] = "TRUE";
+	cmd._args["v"] = "2";
+	check(cmd.getParamBool("t", false) && cmd.getParamBool("o", false) && cmd.getParamBool("y", false) && !cmd.getParamBool("f", true) &&
+			!cmd.getParamBool("u", true) && !cmd.getParamBool("v", true) && cmd.getParamBool("none", true) && !cmd.getParamBool("none", false),
+		"CCommand::GetParamBool (10CCC8): exactly true, 1 or yes, the default when missing");
+	cmd.setParamBool("b1", true);
+	cmd.setParamBool("b0", false);
+	cmd.setParamString("s", "text");
+	check(cmd._args["b1"] == "1" && cmd._args["b0"] == "0" && cmd.getParamString("s", "x") == "text" && cmd.getParamString("n", "dflt") == "dflt",
+		"CCommand::SetParamBool (10FE7C), SetParamString (10F204), GetParamString (10CD74)");
+	cmd._args["pX"] = "1.5";
+	cmd._args["qY"] = "-2";
+	const Vector2 both = cmd.getParamVector2("p", "X", "Y", 7.0f, 8.0f);
+	const Vector2 only = cmd.getParamVector2("q", "X", "Y", 7.0f, 8.0f);
+	check(both.x == 1.5f && both.y == 8.0f && only.x == 7.0f && only.y == -2.0f, "CCommand::GetParamVector2 (10CAE8): name + suffix, the defaults for a missing part");
+
+	static const int kinds[] = {
+		0,
+		kCmdShow,
+		kCmdHide,
+		kCmdStartMovement,
+		kCmdTalk,
+		kCmdMessage,
+		kCmdSetScene,
+		kCmdSound,
+		kCmdMovie,
+		kCmdStartSliding,
+		kCmdSetVesInteraction,
+		kCmdSetActiveInteraction,
+		kCmdUser,
+		kCmdMoveTo,
+		kCmdAddInvItem,
+		kCmdRemoveInvItem,
+		kCmdFade,
+		kCmdSetImpInteraction,
+		kCmdRemoveAllInv,
+		kCmdEnableBhvr,
+		kCmdSetFlags,
+		kCmdPopScene,
+		kCmdPause,
+		kCmdStopMovement,
+		kCmdQueue,
+		kCmdSetStatic
+	};
+	bool table = commandKindFromOriginal(0) == kCmdNone && commandKindFromOriginal(26) == kCmdNone && commandKindFromOriginal(-1) == kCmdNone;
+	for (int i = 1; i <= 25; i++)
+		table = table && commandKindFromOriginal(i) == kinds[i];
+	check(table, "CommandKind: the table original kind (CCommand +32) to ours");
+	static const char *const names[] = {
+		"",
+		"SHOW",
+		"HIDE",
+		"START_MOVEMENT",
+		"TALK",
+		"MESSAGE",
+		"SETSCENE",
+		"SOUND",
+		"MOVIE",
+		"START_SLIDING",
+		"SET_VES_INTERACTION",
+		"SET_ACTIVE_INTERACTION",
+		"USER",
+		"MOVETO",
+		"ADD_INV_ITEM",
+		"REMOVE_INV_ITEM",
+		"FADE",
+		"SET_IMPORTANCE_INTERACTION",
+		"REMOVE_ALL_INV",
+		"ENABLE_BHVR",
+		"SET_FLAGS",
+		"POP_SCENE",
+		"PAUSE",
+		"STOP_MOVEMENT",
+		"QUEUE",
+		"SET_STATIC"
+	};
+	bool loader = true;
+	for (int i = 1; i <= 25; i++) {
+		Common::ScopedPtr<Command> byName(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"%s\" wait=\"1\" ani=\"ANI_MAN\" id=\"ANI_MAN\" scene=\"SC_6\" entr=\"SC_4\" "
+			"mov=\"MV_MAN_STARTD\" static=\"ST_MAN_UP\" stat=\"ST_MAN_UP\" vis=\"ANI_MAN\"/>", names[i]).c_str()));
+		loader = loader && byName && byName->_cmd == kinds[i] && byName->_wait && !byName->_args.contains("cmd") && !byName->_args.contains("wait");
+	}
+	check(loader, "CCommand::CCommand(CXmlNode &) (10EDBC): the 25 names give their kinds, cmd and wait are no parameters");
+	Common::ScopedPtr<Command> lower(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"talk\" dialogpart=\"x\"/>"));
+	Common::ScopedPtr<Command> number(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"22\" delay=\"5\"/>"));
+	check(lower && lower->_cmd == kCmdTalk && !lower->_wait && lower->_args["dialogpart"] == "x" && number && number->_cmd == kCmdPause && number->getParamInt("delay", 0) == 5,
+		"CCommand::CCommand(CXmlNode &): the name in any case, the kind as a number");
+}
+
+// CMessageQueue::Execute (10F59C) and the executors of the parameter-only kinds (D36 1a)
+void XmlCheck::checkQueueCommands() {
+	checkCommandApi();
+
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Scene *scene = g_ngi->findScene(SC_28);
+	if (!scene) {
+		check(false, "CMessageQueue::Execute: scene 28 exists");
+		return;
+	}
+	ISceneController *saved = scene->_controller.release();
+	// the constructor registers the controller with the scene
+	RecordController *recorder = new RecordController(SC_28);
+
+	// MESSAGE: the scene by name or by number, the message and the parameter, the queue
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"MESSAGE\" scene=\"SC_28\" msg=\"MSG_A\" param=\"p1\"/>"));
+		queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"MESSAGE\" scene=\"%u\" msg=\"MSG_B\"/>", (uint)scene->_sceneId).c_str()));
+		queue.run(1);
+		check(recorder->_log == Common::String::format("msg(MSG_A,p1,%d) msg(MSG_B,,%d) ", queue._id, queue._id) && queue._state == 0,
+			"CMessageQueue::ExecuteCmdMsg (10D780): the scene as a name or a number, msg and param, the queue is the executing one");
+	}
+
+	// USER: the controller of "sc" executes, a waiting one is polled by UpdateUserCmd
+	recorder->_log.clear();
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"USER\" type=\"T1\" sc=\"SC_28\" wait=\"1\"/>"));
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"USER\" type=\"T2\"/>"));
+		queue.run(1);
+		check(recorder->_log == Common::String::format("user(T1,%d) ", queue._id) && queue._state == 2 && queue.getCurCommandNum() == 0, "CMessageQueue::ExecuteUserCmd (10E68C): the user command waits");
+		queue.update(10);
+		queue.update(10);
+		check(queue._state == 2 && recorder->_updates == 2, "CMessageQueue::UpdateUserCmd (10FA14): the controller answers true, the queue keeps waiting");
+		queue.update(10);
+		check(queue._state == 0 && recorder->_log == Common::String::format("user(T1,%d) user(T2,%d) ", queue._id, queue._id), "UpdateUserCmd: false goes to the next command, the queue stops");
+	}
+
+	// PAUSE: the timer of the delay counts down
+	{
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"PAUSE\" delay=\"50\" wait=\"1\"/>"));
+		queue.run(1);
+		Command *pause = queue.getCommandByIndex(0);
+		check(queue._state == 2 && pause->getParamFloat("timer", -1.0f) == 50.0f, "CMessageQueue::ExecuteCmdPause (10F574): timer = delay");
+		queue.update(30);
+		check(queue._state == 2 && pause->getParamFloat("timer", -1.0f) == 20.0f, "CMessageQueue::UpdateCmdPause (10FCF8): the elapsed time is taken off");
+		queue.update(25);
+		check(queue._state == 0, "UpdateCmdPause: the timer is over, the queue goes on and stops");
+	}
+
+	// QUEUE: the queue of the id in the scene of the command, the interrupt state
+	{
+		Scene host;
+		host._sceneId = SC_6;
+		MessageQueue *target = new MessageQueue(&host, false, 1);
+		target->addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"PAUSE\" delay=\"100\" wait=\"1\"/>"));
+		host.addQueue(target, ids.find("SC_6"));
+		MessageQueue outer(&host, false, 1);
+		outer.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"QUEUE\" id=\"SC_6\" interupt=\"never\" wait=\"1\"/>"));
+		outer.run(1);
+		check(target->_state == 2 && target->_interruptState == 2 && outer._state == 2, "CMessageQueue::ExecuteCmdQueue (10E390): the queue of the id runs with the interrupt state, the waiting command polls it");
+		target->update(100);
+		check(target->_state == 0, "the other queue ends");
+		outer.update(10);
+		check(outer._state == 0, "CMessageQueue::UpdateCmdQueue (10FBD8): the other queue is stopped, the command is done");
+	}
+
+	// SETSCENE: the pending scene and entrance of CGame::SetScene
+	{
+		const int savedScene = g_ngi->_gameLoader->_preloadSceneId;
+		const int savedEntrance = g_ngi->_gameLoader->_preloadEntranceId;
+		MessageQueue queue(scene, false, 1);
+		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SETSCENE\" scene=\"SC_6\" entr=\"SC_4\"/>"));
+		queue.run(1);
+		check(g_ngi->_gameLoader->_preloadSceneId == (int)ids.find("SC_6") && g_ngi->_gameLoader->_preloadEntranceId == (int)ids.find("SC_4"),
+			"CMessageQueue::ExecuteCmdSetSc (10D908): scene and entrance are names");
+		queue.stop(true);
+		g_ngi->_gameLoader->_preloadSceneId = savedScene;
+		g_ngi->_gameLoader->_preloadEntranceId = savedEntrance;
+	}
+
+	// SOUND: Play with cycled, Stop; a waiting sound is polled by UpdateCmdSnd
+	{
+		const int soundId = static_cast<int>(ids.find("SND_28_001"));
+		if (g_ngi->_soundManager.getSound(soundId)) {
+			g_ngi->_soundManager.stop(soundId);
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SOUND\" id=\"SND_28_001\" cycled=\"1\" wait=\"1\"/>"));
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SOUND\" id=\"SND_28_001\" stop=\"1\"/>"));
+			queue.run(1);
+			check(queue._state == 2 && g_ngi->_soundManager.isPlayed(soundId, 0), "CMessageQueue::ExecuteCmdSnd (10DA24): Play with cycled; a waiting sound keeps the queue");
+			queue.update(10);
+			check(queue._state == 2, "CMessageQueue::UpdateCmdSnd (10F984): the sound still plays");
+			g_ngi->_soundManager.stop(soundId);
+			queue.update(10);
+			check(queue._state == 0 && !g_ngi->_soundManager.isPlayed(soundId, 0), "UpdateCmdSnd: the sound is over, the queue goes on to the stop command");
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdSnd: the sound SND_28_001 is registered");
+		}
+	}
+
+	// SET_FLAGS: the whole flags word, the scene, the object by "vis" and "copy"
+	{
+		Scene *scene6 = g_ngi->findScene(SC_6);
+		GameObject *handle = scene6 ? scene6->findVisibleObject(ids.find("ANI_HANDLE_R"), 0) : nullptr;
+		if (handle) {
+			const int savedFlags = handle->_objectFlags;
+			const int16 savedVisible = handle->_flags;
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_FLAGS\" scene=\"SC_6\" vis=\"ANI_HANDLE_R\" copy=\"0\" flags=\"10\"/>"));
+			queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_FLAGS\" scene=\"SC_6\" vis=\"ANI_HANDLE_R\" copy=\"0\"/>"));
+			queue.run(1);
+			// the second command keeps the word as it is: flags 10 has the visible bit 0 clear
+			check(handle->_objectFlags == 10 && !(handle->_flags & 4), "CMessageQueue::ExecuteCmdSetFlags (10E14C): the flags word is replaced as a whole, the default is the current word");
+			handle->_objectFlags = savedFlags;
+			handle->_flags = savedVisible;
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdSetFlags: scene 6 has ANI_HANDLE_R");
+		}
+	}
+
+	// SET_VES, SET_ACTIVE, SET_IMPORTANCE on the first interactions of the project
+	{
+		InteractionController *controller = getGameLoaderInteractionController();
+		Interact *first = nullptr;
+		Interact *second = nullptr;
+		for (Interact *interact : controller->_interactions) {
+			if (!first && !interact->_actionName.empty())
+				first = interact;
+			else if (first && !second && interact->_actionName != first->_actionName && !interact->_actionName.empty())
+				second = interact;
+		}
+		if (first && second) {
+			const Common::String scene1 = ids.findName(first->_sceneId);
+			const Common::String object1 = ids.findName(first->_objectId);
+			const int savedWeight = first->_weight;
+			const float savedActivity = first->_activity;
+			const float savedImportance1 = first->_importance;
+			const float savedImportance2 = second->_importance;
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_VES_INTERACTION\" int=\"%s\" sc=\"%s\" obj=\"%s\" ves=\"77\"/>",
+				first->_actionName.c_str(), scene1.c_str(), object1.c_str()).c_str()));
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_ACTIVE_INTERACTION\" int=\"%s\" sc=\"%s\" obj=\"%s\" act=\"0.5\"/>",
+				first->_actionName.c_str(), scene1.c_str(), object1.c_str()).c_str()));
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_IMPORTANCE_INTERACTION\" id=\"%s %s\" impMax=\"1\" impMin=\"0\"/>",
+				first->_actionName.c_str(), second->_actionName.c_str()).c_str()));
+			queue.run(1);
+			check(first->_weight == 77, "CMessageQueue::ExecuteCmdSetVesInteraction (10DACC): the weight of the interaction");
+			check(first->_activity == 0.5f, "CMessageQueue::ExecuteCmdSetActiveInteraction (10DD28): the activity, add defaults to 0");
+			// the n-th gets max - n * (max - min) / (count + 1): 1 and 1/3
+			check(first->_importance == 1.0f && ABS(second->_importance - (1.0f - 1.0f / 3.0f)) < 0.0001f, "CMessageQueue::ExecuteCmdSetImpInteraction (10DBF0): importance max - n * step");
+			first->_weight = savedWeight;
+			first->_activity = savedActivity;
+			first->_importance = savedImportance1;
+			second->_importance = savedImportance2;
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdSetVesInteraction: the project has two named interactions");
+		}
+	}
+
+	// ADD_INV_ITEM, REMOVE_INV_ITEM, REMOVE_ALL_INV: by the name of the item
+	{
+		Inventory *inventory = g_ngi->_inventory;
+		InventoryItem *item = inventory && !inventory->_items.empty() ? inventory->_items.front() : nullptr;
+		if (item) {
+			const Common::String name = item->_id;
+			MessageQueue queue(scene, false, 1);
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"REMOVE_ALL_INV\"/>").c_str()));
+			queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"ADD_INV_ITEM\" id=\"%s\"/>", name.c_str()).c_str()));
+			queue.run(1);
+			check(item->_counter == 1, "CMessageQueue::ExecuteCmdRemoveAllInv (10C81A), ExecuteCmdAddInvItem (10DF08): by the name of the item");
+			MessageQueue remove(scene, false, 1);
+			remove.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"REMOVE_INV_ITEM\" id=\"%s\"/>", name.c_str()).c_str()));
+			remove.run(1);
+			check(item->_counter == 0, "CMessageQueue::ExecuteCmdRemoveInvItem (10DF68): the item is removed");
+		} else {
+			check(false, "CMessageQueue::ExecuteCmdAddInvItem: the inventory has items");
+		}
+	}
+
+	// back: the controller that the scene had
+	recorder = static_cast<RecordController *>(scene->_controller.release());
+	scene->setController(saved);
+	delete recorder;
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -3992,6 +4304,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
+	XmlCheck::checkQueueCommands();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (what.hasPrefix("load:"))
