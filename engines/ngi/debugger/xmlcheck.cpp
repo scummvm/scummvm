@@ -4257,6 +4257,92 @@ void XmlCheck::checkQueueCommands() {
 		}
 	}
 
+	// SHOW, HIDE, START_MOVEMENT, STOP_MOVEMENT, SET_STATIC on an animation of scene 6
+	{
+		Scene *scene6 = nullptr;
+		AniObject *handle = nullptr;
+		Movement *movement = nullptr;
+		for (SceneTagList::iterator tag = g_ngi->_gameProject->_sceneTagList->begin(); tag != g_ngi->_gameProject->_sceneTagList->end() && !handle; ++tag) {
+			if (!tag->_scene || !tag->_initialized)
+				continue;
+			for (uint i = 0; i < tag->_scene->_aniObjects.size() && !handle; i++) {
+				AniObject *candidate = tag->_scene->_aniObjects[i];
+				if (candidate->_oldAni || !candidate->_statics || candidate->_copyId != 0 || candidate->_movement)
+					continue;
+				for (Movement *candidateMove : candidate->_movements) {
+					if (candidateMove->_prevStaticId > 0 && !candidateMove->_phases.empty() && candidate->getStatic(candidateMove->_prevStaticId))
+						movement = candidateMove;
+				}
+				if (movement) {
+					handle = candidate;
+					scene6 = tag->_scene;
+				}
+			}
+		}
+		if (handle) {
+			PicAniInfo savedInfo;
+			handle->getPicAniInfo(savedInfo);
+			const Common::String aniName = ids.findName(handle->_id);
+			const Common::String moveName = ids.findName(movement->_id);
+			const Common::String staticName = ids.findName(handle->_statics->_staticsId);
+			handle->stopMovement();
+			handle->_flags &= ~4;
+			handle->_objectFlags &= ~1;
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SHOW\" ani=\"%s\" x=\"123.5\" y=\"200.25\" z=\"17\"/>", aniName.c_str()).c_str()));
+				queue.run(1);
+				check(handle->topLeftXF() == 123.5f && handle->topLeftYF() == 200.25f && handle->_z == 17.0f && (handle->_flags & 4) && (handle->_objectFlags & 1),
+					"CMessageQueue::ExecuteCmdShow (10CE00): SetPos x, y, z as floats, the visible bit");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SHOW\" ani=\"%s\" z=\"-5000\" mirror=\"true\" static=\"%s\"/>", aniName.c_str(), staticName.c_str()).c_str()));
+				queue.run(1);
+				check(handle->_z == 17.0f && (handle->_flags & 8) && handle->_statics->_staticsId == handle->getStaticsId(),
+					"CMessageQueue::ExecuteCmdShow: z below -1000 keeps the old z, the mirror and the statics are set");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"HIDE\" vis=\"%s\"/>", aniName.c_str()).c_str()));
+				queue.run(1);
+				check(!(handle->_flags & 4) && !(handle->_objectFlags & 1), "CMessageQueue::ExecuteCmdHide (10D184): the visible bit goes");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				Command *byId = new Command();
+				byId->_cmd = kCmdShow;
+				byId->_excFlags = 2;
+				byId->setParamInt("aniId", handle->_id);
+				byId->setParamInt("copy", 0);
+				byId->setParamInt("moveId", movement->_id);
+				queue.addCommandToEnd(byId);
+				queue.run(1);
+				check((handle->_flags & 4) && handle->_statics && handle->_statics->_staticsId == movement->_prevStaticId,
+					"CMessageQueue::ExecuteCmdShow: the object by aniId, the statics of the movement");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"START_MOVEMENT\" ani=\"%s\" mov=\"%s\" cycled=\"1\" wait=\"1\"/>", aniName.c_str(), moveName.c_str()).c_str()));
+				queue.run(1);
+				check(queue._state == 2 && handle->_movement && handle->_movement->_id == movement->_id, "CMessageQueue::ExecuteCmdStartMove (10D2C0): the movement starts, a waiting command keeps the queue");
+				MessageQueue stop(scene6, false, 1);
+				stop.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"STOP_MOVEMENT\" ani=\"%s\" mov=\"%s\" copy=\"-1\"/>", aniName.c_str(), moveName.c_str()).c_str()));
+				stop.run(1);
+				check(!handle->_movement || !(handle->_flags & 1), "CMessageQueue::ExecuteCmdStopMovement (10E248): the movement stops (copy -1: every copy)");
+			}
+			{
+				MessageQueue queue(scene6, false, 1);
+				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_STATIC\" ani=\"%s\" stat=\"%s\" mirror=\"0\"/>", aniName.c_str(), staticName.c_str()).c_str()));
+				queue.run(1);
+				check(handle->_statics && handle->_statics->_staticsId == handle->getStaticsId() && !(handle->_flags & 8), "CMessageQueue::ExecuteCmdStatic (10E514): SetStatic with the mirror of the command");
+			}
+			handle->setPicAniInfo(savedInfo);
+		} else {
+			check(false, "the object commands: scene 6 has a plain animation with a movement");
+		}
+	}
+
 	// back: the controller that the scene had
 	recorder = static_cast<RecordController *>(scene->_controller.release());
 	scene->setController(saved);
