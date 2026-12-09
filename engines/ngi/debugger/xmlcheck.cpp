@@ -2373,6 +2373,200 @@ void checkBehaviorSounds() {
 	}
 }
 
+// D14 13f-4: the behavior items of copies and the readers
+// CBehaviorAni F49EC, F48D4, F440C, F3378, F3B44, F32B4, F324C, F3314, F2FC4, F2F88, F2F08
+// CBehaviorController F4D98, F44B4, F37DC, F3EB4, F35F4, F362C, F3774
+void checkBehaviorItems() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Scene *scene = g_ngi->findScene(SC_37);
+	if (!scene || !scene->_behaviorController) {
+		check(false, "CBehaviorController: the scene 37 has a behavior controller");
+		return;
+	}
+	BehaviorController &controller = *scene->_behaviorController;
+	const uint guardId = ids.find("ANI_GUARD_37");
+	const uint manId = ids.find("ANI_MAN");
+	const uint blink = ids.find("QU_GRD37_BLINK");
+	const uint lookLeft = ids.find("QU_GRD37_LOOKL");
+	BehaviorAni *guard = controller.getBehaviorAni(guardId);
+	if (!guard || guard->_items.size() != 3) {
+		check(false, "CBehaviorAni::AddAni: the guard of scene 37 has an item for each of its three copies");
+		return;
+	}
+	bool copies = true;
+	bool keys = true;
+	bool clones = true;
+	for (uint i = 0; i < 3; i++) {
+		const BehaviorAniItem &item = guard->_items[i];
+		copies = copies && item._ani->_id == static_cast<int>(guardId) && item._ani->_copyId == static_cast<int>(i) && item._active == -1 && item._moves.size() == 4;
+		for (uint j = 0; j < item._moves.size(); j++) {
+			const BehaviorMove &move = item._moves[j];
+			const BehaviorMove &first = guard->_items[0]._moves[j];
+			keys = keys && static_cast<uint>(move._queueId) == ((i << 16) | static_cast<uint>(first._queueId)) && move._staticId == first._staticId && move._delay == first._delay
+				&& move._percent == first._percent && move.isEnabled() == first.isEnabled() && move._mirror == first._mirror && move._timer == 0;
+			MessageQueue *queue = scene->findMessageQueue(move._queueId);
+			MessageQueue *source = scene->findMessageQueue(first._queueId);
+			clones = clones && queue && source && queue->_sceneKey == static_cast<uint>(move._queueId) && queue->getCount() == source->getCount() && (i == 0 || queue != source)
+				&& (i == 0 || queue->getCommandByIndex(0)->_param == static_cast<int>(i));
+		}
+	}
+	check(copies, "CBehaviorAni::AddAni at Init (F48D4): an item per copy of the guard, none active, four moves");
+	check(keys, "CBehaviorAni::AddAni: the moves of a copy are those of item 0, a move with a queue names the key copy << 16 | queue");
+	check(clones, "CBehaviorAni::AddAni: the queue of a copy is a clone under its key, with the copy set in its commands (CMessageQueue copy, CheckId, SetObjectCopy, AddQueue)");
+	BehaviorAni *hero = controller.getBehaviorAni(manId);
+	check(hero && hero->_items.size() == 1 && hero->_items[0]._ani == g_ngi->findScene(SC_COMMON)->findAniObjectById(manId, 0) && hero->_items[0]._moves.size() == 20 && hero != guard,
+		"CBehaviorAni::CBehaviorAni (F49EC): the hero of SC_COMMON has one item and the flat list of the 20 moves of the node");
+	check(guard->getAniId() == guardId && hero->getAniId() == manId && BehaviorAni().getAniId() == 0, "CBehaviorAni::GetAniId (F322C): the key of the first animation, 0 without one");
+
+	// GetAniQueue and GetQueue: the first move of the id, in the items in order
+	const uint copyKey = (1u << 16) | blink;
+	BehaviorMove *first = controller.getAniQueue(guardId, blink);
+	BehaviorMove *second = controller.getAniQueue(guardId, copyKey);
+	check(first == &guard->_items[0]._moves[0] && second == &guard->_items[1]._moves[0] && !controller.getAniQueue(guardId | (1u << 16), blink) && !controller.getAniQueue(guardId, 999999),
+		"CBehaviorController::GetAniQueue (F362C): the key of the first item, then the first move of the queue id over all items (a copy has its own key)");
+
+	// EnableAni and EnableAllQueuesForAni
+	controller.enableAni(guardId, blink, false);
+	const bool oneOff = !guard->_items[0]._moves[0].isEnabled() && guard->_items[1]._moves[0].isEnabled() && guard->_items[2]._moves[0].isEnabled() && guard->_items[0]._moves[1].isEnabled();
+	controller.enableAni(guardId, copyKey, false);
+	const bool copyOff = !guard->_items[1]._moves[0].isEnabled() && guard->_items[2]._moves[0].isEnabled();
+	controller.enableAni(guardId, blink, true);
+	controller.enableAni(guardId, copyKey, true);
+	check(oneOff && copyOff && guard->_items[0]._moves[0].isEnabled() && guard->_items[1]._moves[0].isEnabled(), "CBehaviorController::EnableAni (F35F4): the moves with the id as queue or movement, in every item; the key of a copy queue only its own");
+	controller.enableAni(guardId + 1, blink, false);
+	check(guard->_items[0]._moves[0].isEnabled(), "CBehaviorController::EnableAni: an unknown key changes nothing");
+	controller.enableAllQueuesForAni(guardId, false);
+	bool allOff = true;
+	for (const BehaviorAniItem &item : guard->_items) {
+		for (const BehaviorMove &move : item._moves)
+			allOff = allOff && !move.isEnabled();
+	}
+	controller.enableAllQueuesForAni(guardId, true);
+	bool allOn = true;
+	for (const BehaviorAniItem &item : guard->_items) {
+		for (const BehaviorMove &move : item._moves)
+			allOn = allOn && move.isEnabled();
+	}
+	check(allOff && allOn && controller.getBehaviorAni(manId)->_items[0]._moves[0].isEnabled(), "CBehaviorController::EnableAllQueuesForAni (F3664, CBehaviorAni::EnableAllQueues F3314): every move with a queue of every item, other animations untouched");
+
+	// CanMove, IsBehavered, ResetTimer, Stop, OnSetQueue
+	AniObject *ani1 = guard->_items[1]._ani;
+	const int savedFlags = ani1->_flags;
+	ani1->_flags |= 4;
+	const bool movable = guard->canMove(1, scene, false);
+	guard->_items[1]._active = 0;
+	const bool busy = guard->canMove(1, scene, false);
+	guard->_items[1]._active = -1;
+	MessageQueue *runner = scene->findMessageQueue(copyKey);
+	ani1->_queue = runner;
+	const bool queued = guard->canMove(1, scene, false);
+	ani1->_queue = nullptr;
+	ani1->_flags = savedFlags;
+	check(!ani1->_queue && busy == false && queued == false && movable == !ani1->_movement, "CBehaviorAni::CanMove (F2FC4): per item; a running move or a queue of the animation stops it");
+	guard->_flags |= 4;
+	guard->_items[2]._active = 1;
+	const bool behavered = controller.isBehaveredAni();
+	guard->_items[2]._active = -1;
+	const bool idle = controller.isBehaveredAni();
+	guard->_flags &= ~4;
+	guard->_items[2]._active = 1;
+	const bool noFlag = controller.isBehaveredAni();
+	guard->_items[2]._active = -1;
+	check(behavered && !idle && !noFlag, "CBehaviorAni::IsBehavered (F2F88): flag 4 and an active move in any item");
+	for (BehaviorAniItem &item : guard->_items) {
+		for (BehaviorMove &move : item._moves)
+			move._timer = 5;
+	}
+	controller.resetTimer(guardId);
+	bool timers = true;
+	for (const BehaviorAniItem &item : guard->_items) {
+		for (const BehaviorMove &move : item._moves)
+			timers = timers && move._timer == 0;
+	}
+	check(timers, "CBehaviorController::ResetTimer (F3586, CBehaviorAni::ResetTimer F2DE0): every item of the animation");
+	guard->_items[0]._active = 1;
+	guard->_items[1]._active = 1;
+	guard->_items[1]._moves[2]._timer = 7;
+	guard->_items[0]._moves[2]._timer = 7;
+	controller.onSetQueue(copyKey);
+	const bool copyKeyIgnored = guard->_items[0]._active == 1 && guard->_items[1]._active == 1;
+	controller.onSetQueue(guardId);
+	check(copyKeyIgnored && guard->_items[0]._active == -1 && guard->_items[1]._active == -1 && guard->_items[0]._moves[2]._timer == 0 && guard->_items[1]._moves[2]._timer == 0,
+		"CBehaviorController::OnSetQueue (F3774): matched by the key of the FIRST item (a copy key never stops), then CBehaviorAni::Stop of every active item and ResetTimerForItem");
+
+	// SetXmlData restores the moves of item 0 by the child index, UpdateAll the other items
+	const XmlNode &design = scene->_xmlDocument->child("SCENE").child("BEHAVIORCONTROLLER");
+	Common::Array<BehaviorAniItem> saved = guard->_items;
+	guard->_flags = 7;
+	guard->_items[0]._moves[0].setEnabled(false);
+	guard->_items[0]._moves[1]._delay = 5;
+	guard->_items[0]._moves[2]._percent = 77;
+	guard->_items[0]._moves[3]._mirror = true;
+	guard->_items[0]._moves[0]._timer = 9;
+	guard->_items[0]._active = 2;
+	guard->_items[1]._moves[0].setEnabled(false);
+	guard->_items[1]._moves[2]._queueId = 99;
+	guard->_items[2]._moves[1]._timer = 5;
+	guard->_items[2]._active = 2;
+	controller.setXmlData(design);
+	bool restored = guard->_flags == 0 && guard->_items.size() == saved.size();
+	for (uint i = 0; restored && i < saved.size(); i++) {
+		restored = restored && guard->_items[i]._active == -1 && guard->_items[i]._moves.size() == saved[i]._moves.size();
+		for (uint j = 0; restored && j < saved[i]._moves.size(); j++) {
+			const BehaviorMove &a = guard->_items[i]._moves[j];
+			const BehaviorMove &b = saved[i]._moves[j];
+			restored = a._staticId == b._staticId && a._movementId == b._movementId && a._queueId == b._queueId && a._delay == b._delay && a._percent == b._percent
+				&& a.isEnabled() == b.isEnabled() && a._mirror == b._mirror && a._timer == 0;
+		}
+	}
+	check(restored, "CBehaviorController::SetXmlData (F3EB4): flags, the moves of item 0 by the index of the child, active and timers; CBehaviorAni::UpdateAll (F3378) follows for the copies (queue keys again)");
+
+	// built from a node: flat moves, an empty static is kept, no item for an unknown animation
+	Common::ScopedPtr<XmlNode> document(parseText("<?xml version=\"1.0\"?><BEHAVIORCONTROLLER>"
+		"<BHVR_ANI id=\"ANI_GUARD_37\" flags=\"2\"><BHVR_MOVE static=\"ST_GRD37_STAND\" queue=\"QU_GRD37_BLINK\" delay=\"12\" percent=\"34\" enable=\"false\" mirror=\"true\"/>"
+		"<BHVR_MOVE queue=\"QU_GRD37_LOOKL\" percent=\"5\"/><BHVR_MOVE static=\"ST_GRD37_STAND\" id=\"MV_GRD37_BLINK\"/></BHVR_ANI>"
+		"<BHVR_ANI id=\"ANI_NOT_THERE_AT_ALL\" flags=\"1\"><BHVR_MOVE queue=\"QU_GRD37_BLINK\"/></BHVR_ANI></BEHAVIORCONTROLLER>"));
+	if (!document) {
+		check(false, "CBehaviorAni::CBehaviorAni: the synthetic document parses");
+		return;
+	}
+	BehaviorController synthetic(scene, document->first());
+	BehaviorAni *flat = synthetic.getBehaviorAni(guardId);
+	check(flat && flat->_flags == 2 && flat->_items.size() == 1 && flat->_items[0]._moves.size() == 3 && flat->_items[0]._moves[0]._staticId == static_cast<int>(ids.find("ST_GRD37_STAND"))
+		&& static_cast<uint>(flat->_items[0]._moves[0]._queueId) == blink && flat->_items[0]._moves[0]._delay == 12 && flat->_items[0]._moves[0]._percent == 34 && !flat->_items[0]._moves[0].isEnabled()
+		&& flat->_items[0]._moves[0]._mirror && flat->_items[0]._moves[1]._staticId == 0 && flat->_items[0]._moves[1]._percent == 5 && flat->_items[0]._moves[1].isEnabled() && !flat->_items[0]._moves[1]._mirror
+		&& flat->_items[0]._moves[2]._movementId == static_cast<int16>(ids.find("MV_GRD37_BLINK")) && flat->_items[0]._moves[2]._queueId == 0 && flat->_items[0]._active == -1,
+		"CBehaviorAni::CBehaviorAni (F49EC): the item of the animation, the moves flat in XML order with static, movement, queue, delay, percent, enable and mirror, an empty static kept");
+	BehaviorAni *none = synthetic.getBehaviorAni(0);
+	check(none && none->_items.empty() && none->_flags == 1 && !synthetic.getAniQueue(0, blink),
+		"CBehaviorAni::AddAni: an animation that the scene does not have makes no item (its entry answers key 0)");
+	// the hook: a numbered copy adds an item and queue clones, RemoveAni takes the item away
+	const uint made = scene->_madeQueues.size();
+	AniObject *extra = new AniObject(guard->_items[0]._ani);
+	scene->addAni(extra, false);
+	check(extra->_copyId == 3 && guard->_items.size() == 4 && guard->_items[3]._ani == extra && guard->_items[3]._moves.size() == 4 && static_cast<uint>(guard->_items[3]._moves[1]._queueId) == ((3u << 16) | lookLeft)
+		&& scene->findMessageQueue((3 << 16) | lookLeft) && scene->_madeQueues.size() == made + 4,
+		"CScene::AddAni (122E60) calls CBehaviorController::AddAni (F4D98): the fourth copy gets an item and four queue clones");
+	scene->removeAni(extra);
+	check(guard->_items.size() == 3 && guard->_items[2]._ani->_copyId == 2, "CScene::RemoveAni (122CD4) calls CBehaviorController::RemoveAni (F44B4): the item of the key goes");
+	delete extra;
+	// a queue that the scene has already is not cloned again
+	AniObject *again = new AniObject(guard->_items[0]._ani);
+	scene->addAni(again, false);
+	check(again->_copyId == 3 && guard->_items.size() == 4 && scene->_madeQueues.size() == made + 4, "CBehaviorAni::AddAni: the clone of the key is taken from the scene when it exists");
+	scene->removeAni(again);
+	delete again;
+
+	// RemoveCopies drops the items, the owner branch of CleanXml brings them back
+	scene->removeCopies();
+	check(guard->_items.size() == 1 && guard->_items[0]._ani->_copyId == 0 && controller.getBehaviorAni(manId)->_items.size() == 1, "CScene::RemoveCopies (124344) with CBehaviorController::RemoveAni: only the item of the original animation is left");
+	const uint madeBefore = scene->_madeQueues.size();
+	scene->cleanXml();
+	check(guard->_items.size() == 3 && guard->_items[1]._ani->_copyId == 1 && guard->_items[2]._ani->_copyId == 2 && scene->_madeQueues.size() == madeBefore
+		&& static_cast<uint>(guard->_items[2]._moves[0]._queueId) == ((2u << 16) | blink) && guard->_items[1]._active == -1,
+		"CScene::SetXmlData: the owner branch (AddGameObject -> AddAni) gives the copies their items again, the queue clones are those of before");
+}
+
 void checkRoamingList() {
 	// every scene: the entries are in key order and unique
 	bool ordered = true;
@@ -3638,6 +3832,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkSetupRoaming();
 	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();
+	checkBehaviorItems();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
