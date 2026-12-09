@@ -38,7 +38,7 @@
 
 namespace Kyra {
 
-#define RESFILE_VERSION 123
+#define RESFILE_VERSION 124
 
 namespace {
 bool checkKyraDat(Common::SeekableReadStream *file) {

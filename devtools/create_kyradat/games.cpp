@@ -119,6 +119,9 @@ const Game kyra3Games[] = {
 	{ kKyra3, kPlatformDOS, kTalkieVersion, ZH_CHN },
 	{ kKyra3, kPlatformDOS, kTalkieVersion, ZH_TWN },
 	{ kKyra3, kPlatformDOS, kTalkieVersion, CS_CZE },
+	{ kKyra3, kPlatformMacintosh, kTalkieVersion, EN_ANY },
+	{ kKyra3, kPlatformMacintosh, kTalkieVersion, FR_FRA },
+	{ kKyra3, kPlatformMacintosh, kTalkieVersion, DE_DEU },
 
 	GAME_DUMMY_ENTRY
 };
@@ -4624,6 +4627,7 @@ const GameNeed gameNeedTable[] = {
 	{ kLoL, kPlatformDOS, kDemoVersion, lolDemoNeed },
 
 	{ kKyra3, kPlatformDOS, kTalkieVersion, kyra3Need },
+	{ kKyra3, kPlatformMacintosh, kTalkieVersion, kyra3Need },
 
 	{ kLoL, kPlatformDOS, kNoSpecial, lolFloppyNeed },
 	{ kLoL, kPlatformPC98, kNoSpecial, lolPC98Need },
