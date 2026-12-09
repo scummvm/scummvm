@@ -241,98 +241,116 @@ bool Exterior::loadSkySeaTexture(TwinEEngine *engine, int island, bool stormClea
 	return true;
 }
 
-static int32 terrainEdge(const IVec3 &a, const IVec3 &b, int32 x, int32 y) {
-	return (x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x);
+static int64 terrainEdge(const IVec3 &a, const IVec3 &b, int32 x, int32 y) {
+	return int64(x - a.x) * (b.y - a.y) - int64(y - a.y) * (b.x - a.x);
 }
 
-void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
-	// TODO: Clip the sea quads before projection and use perspective-correct UVs
-	// and depth-varying fog with CLUT light level 12, as in DrawOneSea.
-	if (_skySeaTexture.empty() || _cubeBitField == 0) {
+struct PlaneVertex {
+	IVec3 pos;
+	int32 u;
+	int32 v;
+};
+
+static int clipPlaneDepth(const PlaneVertex *vertices, int count, PlaneVertex *clipped, int32 z, bool keepGreater) {
+	int size = 0;
+	for (int i = 0; i < count; ++i) {
+		const PlaneVertex &from = vertices[(i + count - 1) % count];
+		const PlaneVertex &to = vertices[i];
+		const bool fromInside = keepGreater ? from.pos.z >= z : from.pos.z <= z;
+		const bool toInside = keepGreater ? to.pos.z >= z : to.pos.z <= z;
+		if (fromInside != toInside) {
+			const int32 delta = z - from.pos.z;
+			const int32 span = to.pos.z - from.pos.z;
+			auto interpolate = [delta, span](int32 a, int32 b) {
+				return a + int32(int64(b - a) * delta / span);
+			};
+			clipped[size++] = {IVec3(interpolate(from.pos.x, to.pos.x), interpolate(from.pos.y, to.pos.y), z),
+			                   interpolate(from.u, to.u), interpolate(from.v, to.v)};
+		}
+		if (toInside) {
+			clipped[size++] = to;
+		}
+	}
+	return size;
+}
+
+void Exterior::drawSkySea(TwinEEngine *engine, int32 near, bool sky) {
+	if (_skySeaTexture.empty() || (!sky && _cubeBitField == 0) || _farClip <= near) {
 		return;
 	}
+	Renderer &renderer = *engine->_renderer;
 	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
-	const int basePalette = engine->_screens->_exteriorPaletteLevel;
-	const int tile = kWorldSize / kSeaPolyCote;
-	const int32 uvMax = 127 * 256 + 255;
-	int bit = 0;
-	for (int i = 0; i < kSeaPolyCote; ++i) {
+	const int32 cameraZ = renderer.getCameraRotation().z;
+	const int32 tile = kWorldSize / kSeaPolyCote;
+	const int32 uvMax = 128 * 256 - 1;
+	const int first = sky ? -kSeaPolyCote : 0;
+	const int last = sky ? 2 * kSeaPolyCote : kSeaPolyCote;
+	const int32 height = sky ? _skyY : kSeaY;
+	const byte *texture = _skySeaTexture.data() + (sky ? 128 : 0);
+	// The perspective fog filler uses light level 12 on every fog page.
+	const byte *clut = engine->_screens->_exteriorFogClut + 12 * 256;
+	const int32 fogRange = MAX<int32>(1, _farClip - _fogStart);
+	for (int i = first; i < last; ++i) {
 		const int32 zz = i * tile;
-		for (int j = 0; j < kSeaPolyCote; ++j, ++bit) {
-			if ((_cubeBitField & (1 << bit)) == 0) {
+		for (int j = first; j < last; ++j) {
+			if (!sky && !(_cubeBitField & (1 << (i * kSeaPolyCote + j)))) {
 				continue;
 			}
 			const int32 xx = j * tile;
-			// classic DrawOneSea corner order: (xx,zz), (xx,zz+), (xx+,zz+), (xx+,zz)
-			const IVec3 world[4] = {
-				IVec3(xx, kSeaY, zz),
-				IVec3(xx, kSeaY, zz + tile),
-				IVec3(xx + tile, kSeaY, zz + tile),
-				IVec3(xx + tile, kSeaY, zz)
+			PlaneVertex quad[] = {
+				{renderer.longWorldRot(xx, height, zz), 0, 0},
+				{renderer.longWorldRot(xx, height, zz + tile), 0, uvMax},
+				{renderer.longWorldRot(xx + tile, height, zz + tile), uvMax, uvMax},
+				{renderer.longWorldRot(xx + tile, height, zz), uvMax, 0}
 			};
-			IVec3 p[4];
-			bool anyVisible = false;
-			for (int n = 0; n < 4; ++n) {
-				p[n] = engine->_renderer->projectScenePoint(world[n]);
-				if (p[n].z > near && p[n].z < _farClip) {
-					anyVisible = true;
-				}
+			if (sky) {
+				SWAP(quad[1].pos, quad[3].pos);
 			}
-			if (!anyVisible) {
-				continue;
+			// A quad can grow by one vertex at each depth plane.
+			PlaneVertex clipped[6], nearClipped[5];
+			const int nearCount = clipPlaneDepth(quad, 4, nearClipped, cameraZ - near - 1, false);
+			const int count = clipPlaneDepth(nearClipped, nearCount, clipped, cameraZ - _farClip, true);
+			assert(count <= ARRAYSIZE(clipped));
+			for (int n = 0; n < count; ++n) {
+				clipped[n].pos = renderer.projectPoint(clipped[n].pos);
 			}
-			const int32 u[4] = {0, 0, uvMax, uvMax};
-			const int32 v[4] = {0, uvMax, uvMax, 0};
-			const int tris[2][3] = {{0, 1, 2}, {0, 2, 3}};
-			for (int t = 0; t < 2; ++t) {
-				IVec3 tp[3];
-				int32 tu[3], tv[3];
-				for (int n = 0; n < 3; ++n) {
-					const int idx = tris[t][n];
-					tp[n] = p[idx];
-					tu[n] = u[idx];
-					tv[n] = v[idx];
-				}
-				if (tp[0].z <= near || tp[1].z <= near || tp[2].z <= near ||
-				    tp[0].z >= _farClip || tp[1].z >= _farClip || tp[2].z >= _farClip) {
+
+			for (int n = 1; n + 1 < count; ++n) {
+				const PlaneVertex &a = clipped[0], &b = clipped[n], &c = clipped[n + 1];
+				const int64 area = terrainEdge(a.pos, b.pos, c.pos.x, c.pos.y);
+				if (area <= 0) {
 					continue;
 				}
-				int32 area = terrainEdge(tp[0], tp[1], tp[2].x, tp[2].y);
-				if (area <= 0) {
-					SWAP(tp[1], tp[2]);
-					SWAP(tu[1], tu[2]);
-					SWAP(tv[1], tv[2]);
-					area = terrainEdge(tp[0], tp[1], tp[2].x, tp[2].y);
-					if (area <= 0) {
-						continue;
-					}
-				}
-				const int32 fog = boundRuleThree(0, 15, MAX<int32>(1, _farClip - _fogStart),
-					((tp[0].z + tp[1].z + tp[2].z) / 3) - _fogStart);
-				const byte *clut = engine->_screens->_exteriorFogClut + fog * 16 * 256;
-				const int x0 = MAX(0, MIN(tp[0].x, MIN(tp[1].x, tp[2].x)));
-				const int y0 = MAX(0, MIN(tp[0].y, MIN(tp[1].y, tp[2].y)));
-				const int x1 = MIN(target.w - 1, MAX(tp[0].x, MAX(tp[1].x, tp[2].x)));
-				const int y1 = MIN(target.h - 1, MAX(tp[0].y, MAX(tp[1].y, tp[2].y)));
+				const int x0 = MAX(0, MIN(a.pos.x, MIN(b.pos.x, c.pos.x)));
+				const int y0 = MAX(0, MIN(a.pos.y, MIN(b.pos.y, c.pos.y)));
+				const int x1 = MIN(target.w - 1, MAX(a.pos.x, MAX(b.pos.x, c.pos.x)));
+				const int y1 = MIN(target.h - 1, MAX(a.pos.y, MAX(b.pos.y, c.pos.y)));
+				const double invZA = 1.0 / a.pos.z;
+				const double invZB = 1.0 / b.pos.z;
+				const double invZC = 1.0 / c.pos.z;
 				for (int py = y0; py <= y1; ++py) {
 					byte *row = (byte *)target.getBasePtr(0, py);
 					int32 *depthRow = &_depthBuffer[py * target.w];
 					for (int px = x0; px <= x1; ++px) {
-						const int w0 = terrainEdge(tp[1], tp[2], px, py);
-						const int w1 = terrainEdge(tp[2], tp[0], px, py);
-						const int w2 = area - w0 - w1;
-						if (w0 < 0 || w1 < 0 || w2 < 0) {
+						const int64 wa = terrainEdge(b.pos, c.pos, px, py);
+						const int64 wb = terrainEdge(c.pos, a.pos, px, py);
+						const int64 wc = area - wa - wb;
+						if (wa < 0 || wb < 0 || wc < 0) {
 							continue;
 						}
-						const int32 depth = (int64(w0) * tp[0].z + int64(w1) * tp[1].z + int64(w2) * tp[2].z) / area;
+						const int32 depth = (wa * a.pos.z + wb * b.pos.z + wc * c.pos.z) / area;
 						if (depth > depthRow[px]) {
 							continue;
 						}
-						const int tx = ((int64(w0) * tu[0] + int64(w1) * tu[1] + int64(w2) * tu[2]) / area) >> 8;
-						const int ty = ((int64(w0) * tv[0] + int64(w1) * tv[1] + int64(w2) * tv[2]) / area) >> 8;
-						// classic RepMask 0x7F7F - sea lives in the left 128x128 of SkySeaTexture
-						const byte texel = _skySeaTexture[(ty & 0x7F) * 256 + (tx & 0x7F)];
-						row[px] = clut[basePalette * 256 + texel];
+						const double uva = wa * invZA;
+						const double uvb = wb * invZB;
+						const double uvc = wc * invZC;
+						const double scale = 1.0 / (uva + uvb + uvc);
+						const int tx = int((uva * a.u + uvb * b.u + uvc * c.u) * scale) >> 8;
+						const int ty = int((uva * a.v + uvb * b.v + uvc * c.v) * scale) >> 8;
+						const byte texel = texture[(ty & 127) * 256 + (tx & 127)];
+						const int32 fog = CLIP<int32>((int64(depth - _fogStart) * 16) / fogRange, 0, 15);
+						row[px] = clut[fog * 16 * 256 + texel];
 						depthRow[px] = depth;
 					}
 				}
@@ -342,14 +360,15 @@ void Exterior::drawOneSea(TwinEEngine *engine, int32 near) {
 }
 
 void Exterior::drawTerrain(TwinEEngine *engine) {
-	// TODO: Draw the neighboring cubes with DrawHorizon2ZBuf and the sky at _skyY.
+	// TODO: Draw the neighboring cubes with DrawHorizon2ZBuf.
 	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	const byte fogColor = engine->_screens->_exteriorFogColor;
 	target.fillRect(target.getBounds(), fogColor);
 	_depthBuffer.resize(target.w * target.h);
 	Common::fill(_depthBuffer.begin(), _depthBuffer.end(), _farClip);
 	if (_ground.empty()) {
-		drawOneSea(engine, nearClip(target.h));
+		drawSkySea(engine, nearClip(target.h), false);
+		drawSkySea(engine, nearClip(target.h), true);
 		return;
 	}
 
@@ -449,7 +468,8 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 		}
 	}
 	// classic AffichageTerrainZBuf ends with DrawOneSea(Y_SEA)
-	drawOneSea(engine, near);
+	drawSkySea(engine, near, false);
+	drawSkySea(engine, near, true);
 	target.addDirtyRect(target.getBounds());
 }
 

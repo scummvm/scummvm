@@ -70,7 +70,7 @@ class Exterior {
 	static bool testZVDecorsZV(const Decor &decor, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax);
 	bool worldColBrickDecors(const TwinEEngine *engine, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax, int32 &decorIndex) const;
 	bool loadSkySeaTexture(TwinEEngine *engine, int island, bool stormCleared);
-	void drawOneSea(TwinEEngine *engine, int32 near);
+	void drawSkySea(TwinEEngine *engine, int32 near, bool sky);
 
 public:
 	/** Classic GiveTerrainCol - steep / forbidden terrain poly under (x,z). */
