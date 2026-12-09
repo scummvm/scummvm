@@ -27,6 +27,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/basesettings.h"
+#include "ngi/behavior.h"
 #include "ngi/dialogcontroller.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
@@ -2298,6 +2299,77 @@ void checkOnShow() {
 
 // CScene::CleanXml (121770) and its readers, the CleanXml of interactions, inventory and game
 // D14 13f-1: the roaming list, CScene::AddAni numbering, RemoveCopies, the owner branch
+// CBehaviorController::EnableSound (F3696), EnableAllMusic (F36E4), DisableAllMusic (F4040),
+// GetBehaviorSound (F380A), GetBehaviorMusic (F382C), CBehaviorSound::Enable (F34E4), SetXmlData
+void checkBehaviorSounds() {
+	Common::ScopedPtr<XmlNode> document(parseText("<?xml version=\"1.0\"?><BEHAVIORCONTROLLER>"
+		"<BHVR_SOUND id=\"SND_28_001\" delay=\"0\" percent=\"100\" flags=\"1\"/><BHVR_SOUND id=\"SND_28_002\" delay=\"6833\" percent=\"0\" enable=\"false\"/>"
+		"<BHVR_MUSIC id=\"SND_MUS_5\" delay=\"8\" percent=\"100\" enable=\"true\"/><BHVR_MUSIC id=\"SND_MUS_28\" delay=\"8\" percent=\"100\" enable=\"false\"/>"
+		"<BHVR_MUSIC id=\"SND_28_001\" delay=\"8\" percent=\"100\" enable=\"false\"/></BEHAVIORCONTROLLER>"));
+	if (!document) {
+		check(false, "CBehaviorController::CBehaviorController: the synthetic document parses");
+		return;
+	}
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	const uint sound1 = ids.find("SND_28_001");
+	const uint sound2 = ids.find("SND_28_002");
+	const uint music5 = ids.find("SND_MUS_5");
+	const uint music28 = ids.find("SND_MUS_28");
+	BehaviorController controller(nullptr, document->first());
+	BehaviorSound *s1 = controller.getBehaviorSound(sound1);
+	BehaviorSound *s2 = controller.getBehaviorSound(sound2);
+	BehaviorSound *m5 = controller.getBehaviorMusic(music5);
+	BehaviorSound *m28 = controller.getBehaviorMusic(music28);
+	BehaviorSound *m1 = controller.getBehaviorMusic(sound1);
+	check(s1 && s2 && m5 && m28 && m1 && !controller.getBehaviorSound(music5) && !controller.getBehaviorMusic(sound2) && !controller.getBehaviorSound(0),
+		"CBehaviorController::GetBehaviorSound/GetBehaviorMusic: the item of the id in its own array, null for another array or an unknown id");
+	check(s1->isEnabled() && !s2->isEnabled() && m5->isEnabled() && !m28->isEnabled() && !m1->isEnabled(), "CBehaviorSound::CBehaviorSound: enable defaults to true");
+
+	controller.enableSound(music28, true);
+	check(m28->isEnabled() && m5->isEnabled() && s1->isEnabled() && !s2->isEnabled() && !m1->isEnabled(),
+		"CBehaviorController::EnableSound: the music track of the id is switched on, the other items keep their state");
+	controller.enableSound(sound1, false);
+	check(!s1->isEnabled() && !m1->isEnabled() && m28->isEnabled() && m5->isEnabled() && !s2->isEnabled(),
+		"CBehaviorController::EnableSound: both arrays are looped, the sound and the track of the same id are switched off");
+	controller.enableSound(sound1, true);
+	check(s1->isEnabled() && m1->isEnabled(), "CBehaviorController::EnableSound: the same id on and off again in both arrays");
+	controller.enableSound(0xFFFF, true);
+	controller.enableSound(sound2, true);
+	check(s2->isEnabled() && s1->isEnabled() && m1->isEnabled() && m28->isEnabled() && m5->isEnabled(), "CBehaviorController::EnableSound: an unknown id changes nothing, a sound of the first array is switched on");
+
+	controller.disableAllMusic();
+	check(!m5->isEnabled() && !m28->isEnabled() && !m1->isEnabled() && s1->isEnabled() && s2->isEnabled(), "CBehaviorController::DisableAllMusic: only the music array is switched off");
+	controller.enableAllMusic();
+	check(m5->isEnabled() && m28->isEnabled() && m1->isEnabled(), "CBehaviorController::EnableAllMusic: the music array is switched on");
+	controller.enableSound(sound2, false);
+	controller.enableAllMusic();
+	check(!s2->isEnabled(), "CBehaviorController::EnableAllMusic: the sounds array is not touched");
+
+	Common::ScopedPtr<XmlNode> state(parseText("<?xml version=\"1.0\"?><BHVR_SOUND id=\"SND_28_001\" enable=\"false\"/>"));
+	if (state) {
+		s1->setXmlData(state->first());
+		check(!s1->isEnabled(), "CBehaviorSound::SetXmlData: the enable attribute");
+	}
+	Common::ScopedPtr<XmlNode> stateDefault(parseText("<?xml version=\"1.0\"?><BHVR_SOUND id=\"SND_28_001\"/>"));
+	if (stateDefault) {
+		s1->setXmlData(stateDefault->first());
+		check(s1->isEnabled(), "CBehaviorSound::SetXmlData: a missing enable attribute is true");
+	}
+
+	// scene 28: the track of the lift 6 starts switched off (sc_28.xml), EnableSound switches it on
+	Scene *scene = g_ngi->findScene(SC_28);
+	BehaviorSound *lift6 = scene && scene->_behaviorController ? scene->_behaviorController->getBehaviorMusic(music28) : nullptr;
+	if (lift6) {
+		const bool before = lift6->isEnabled();
+		scene->_behaviorController->enableSound(music28, true);
+		const bool after = lift6->isEnabled();
+		scene->_behaviorController->enableSound(music28, before);
+		check(!before && after, "CBehaviorController::EnableSound: SND_MUS_28 of the scene 28 is off at the start and on after EnableSound");
+	} else {
+		check(false, "CBehaviorController::GetBehaviorMusic: scene 28 has the track SND_MUS_28");
+	}
+}
+
 void checkRoamingList() {
 	// every scene: the entries are in key order and unique
 	bool ordered = true;
@@ -3245,6 +3317,7 @@ void runXmlCheck(const Common::String &what) {
 	checkOnShow();
 	checkCleanXml();
 	checkRoamingList();
+	checkBehaviorSounds();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
