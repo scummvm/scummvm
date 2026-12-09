@@ -2627,10 +2627,12 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 		_nextStatic = dynamic_cast<Statics *>(_phases.back());
 	} else {
 		for (int i = 0; i < newSize; i++) {
-			src->setCurFrame(i);
+			// CMovement::CMovement (F271C) copies the phases and leaves the source alone
+			if (g_ngi->_gameVersion < 201509)
+				src->setCurFrame(i);
 
 			if (i < newSize - 1)
-				_phases.push_back(new Phase(src->_curPhase, 0));
+				_phases.push_back(new Phase(g_ngi->_gameVersion >= 201509 ? src->_phases[i] : src->_curPhase, 0));
 
 			_framePosOffsets[i].x = src->_framePosOffsets[i].x;
 			_framePosOffsets[i].y = src->_framePosOffsets[i].y;
