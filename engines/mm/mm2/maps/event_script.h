@@ -47,8 +47,9 @@ enum PromptInputMode {
 };
 
 struct ScriptPrompt {
+	enum Kind { kAnyKey, kYesNo, kMember, kText };
+	Kind kind = kAnyKey;
 	PromptInputMode mode = kPromptIndoorAnimation;
-	bool yesNo = false;
 };
 
 struct TileEventState {
@@ -97,6 +98,9 @@ ScriptStepResult processTileEvent(CharacterScriptState &state, const byte *event
 	byte *resident, uint residentSize, EventScriptServices &services, TileEventState *progress = nullptr);
 
 ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, CharacterScriptState &state,
+	byte *resident, uint residentSize, EventScriptServices &services);
+
+ScriptStepResult submitTileText(TileEventState &progress, uint length, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 uint16 getEventStateOffset(byte index, byte &dirtyFlags);

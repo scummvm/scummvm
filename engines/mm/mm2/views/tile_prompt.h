@@ -37,6 +37,7 @@ class TilePrompt : public CommandDialog {
 	Gfx::AnimationPlayback _animation;
 	uint32 _nextPollMillis = 0;
 	uint _pollsLeft = 0;
+	uint _textLength = 0;
 	bool _stepping = false;
 
 	void startInput();

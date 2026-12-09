@@ -175,9 +175,31 @@ bool skipEventScriptCommands(const byte *script, uint size, uint &cursor, byte c
 	return true;
 }
 
-static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key,
+static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key, CharacterScriptState &state,
 		byte *resident, uint residentSize, EventScriptServices &services) {
-	if (prompt.yesNo) {
+	switch (prompt.kind) {
+	case ScriptPrompt::kMember: {
+		if (key == 0x1b) {
+			resident[0x395] = 1;
+			return services.redrawScriptRegions(resident, residentSize) ? kScriptStepStopped : kScriptStepInvalid;
+		}
+		const int16 selected = int16(uint16(key - '0'));
+		if (selected < 1 || selected > int16(READ_LE_UINT16(resident + 0x426)))
+			return kScriptStepWaiting;
+		const uint index = selected - 1;
+		if (index >= 8 || index >= state.partySlotCount || !state.partySlots || state.roster != resident + 0x7e20)
+			return kScriptStepUnsupported;
+		// Earlier opcodes can reorder the party. Look up the live slot, not the one at turn entry.
+		const uint slot = READ_LE_UINT16(resident + 0x416 + index * 2);
+		if (slot >= 48 || (slot + 1) * 0x82 > state.rosterSize)
+			return kScriptStepUnsupported;
+		if (state.roster[slot * 0x82 + 0x26] > 0x80)
+			return kScriptStepWaiting;
+		resident[0x42f] = resident[0x54be] = resident[0x54c2] = byte(selected);
+		state.partyMemberSelector = state.selectedMember = byte(selected);
+		break;
+	}
+	case ScriptPrompt::kYesNo: {
 		const uint16 classOffset = uint16(0x482b + key);
 		if (classOffset >= residentSize)
 			return kScriptStepInvalid;
@@ -187,11 +209,27 @@ static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key,
 			return kScriptStepWaiting;
 		if (key == 'Y')
 			++resident[0x42f];
-	} else {
+		break;
+	}
+	case ScriptPrompt::kAnyKey:
 		if (!key || key == 13 || (key >= 0xf0 && key <= 0xf3))
 			return kScriptStepWaiting;
 		services.drawPlayStatusSeparator();
+		break;
+	default:
+		return kScriptStepInvalid;
 	}
+	return kScriptStepContinue;
+}
+
+static ScriptStepResult finishScriptText(byte *resident, uint length) {
+	if (!length)
+		return kScriptStepWaiting;
+	if (length > 10)
+		return kScriptStepInvalid;
+	for (uint i = length; i < 10; ++i)
+		resident[0x54c4 + i] = ' ';
+	resident[0x54ce] = 0;
 	return kScriptStepContinue;
 }
 
@@ -317,22 +355,25 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 	case 0x07:
 	case 0x08:
 	case 0x09:
-	case 0x0a: {
-		if (!resident || residentSize <= 0x50ff || !services) {
+	case 0x0a:
+	case 0x26:
+	case 0x27: {
+		const bool member = opcode == 0x26 || opcode == 0x27;
+		if (!resident || residentSize <= (member ? 0x9f84u : 0x50ffu) || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
-		const bool animated = opcode == 0x08 || opcode == 0x0a;
 		ScriptPrompt prompt;
-		prompt.yesNo = opcode == 0x09 || opcode == 0x0a;
-		prompt.mode = animated ? kPromptAnimationStep :
+		prompt.kind = member ? ScriptPrompt::kMember :
+			(opcode == 0x09 || opcode == 0x0a) ? ScriptPrompt::kYesNo : ScriptPrompt::kAnyKey;
+		prompt.mode = (opcode == 0x08 || opcode == 0x0a || opcode == 0x27) ? kPromptAnimationStep :
 			resident[0x39d] ? kPromptOutdoorPoll : kPromptIndoorAnimation;
-		if (animated)
+		if (opcode == 0x08 || opcode == 0x0a)
 			resident[0x50ff] = 0xfd;
-		if (prompt.yesNo)
+		if (prompt.kind == ScriptPrompt::kYesNo)
 			resident[0x42f] = 0;
 		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		if (!prompt.yesNo)
+		if (prompt.kind == ScriptPrompt::kAnyKey)
 			services->drawPressSpacePrompt();
 		if (pending) {
 			*pending = prompt;
@@ -346,9 +387,12 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 				state.condition = resident[0x42f];
 				return kScriptStepUnsupported;
 			}
-			const ScriptStepResult answer = acceptPromptKey(prompt, key, resident, residentSize, *services);
-			if (answer == kScriptStepInvalid)
+			const ScriptStepResult answer = acceptPromptKey(prompt, key, state, resident, residentSize, *services);
+			if (answer != kScriptStepWaiting && answer != kScriptStepContinue) {
+				cursor = READ_LE_UINT16(resident + 0x42a);
+				state.condition = resident[0x42f];
 				return answer;
+			}
 			if (answer == kScriptStepContinue)
 				break;
 		}
@@ -415,47 +459,6 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		state.condition = resident[0x42f];
 		return kScriptStepStopped;
 	}
-	case 0x26:
-	case 0x27: {
-		if (!resident || residentSize <= 0x9f84 || !services) {
-			cursor = opcodeOffset;
-			return kScriptStepUnsupported;
-		}
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		for (;;) {
-			const PromptInputMode mode = opcode == 0x27 ? kPromptAnimationStep :
-				resident[0x39d] ? kPromptOutdoorPoll : kPromptIndoorAnimation;
-			uint16 key;
-			if (!services->readPromptInput(mode, key))
-				return kScriptStepUnsupported;
-			if (key == 0x1b) {
-				resident[0x395] = 1;
-				if (!services->redrawScriptRegions(resident, residentSize))
-					return kScriptStepInvalid;
-				cursor = READ_LE_UINT16(resident + 0x42a);
-				state.condition = resident[0x42f];
-				return kScriptStepStopped;
-			}
-			const int16 selected = int16(uint16(key - 0x30));
-			const int16 partyCount = int16(READ_LE_UINT16(resident + 0x426));
-			if (selected < 1 || selected > partyCount)
-				continue;
-			const uint index = uint(selected - 1);
-			if (index >= 8)
-				return kScriptStepUnsupported;
-			byte *record = getPartyRecord(state, index);
-			if (!record || state.roster != resident + 0x7e20 ||
-					state.partySlots[index] != READ_LE_UINT16(resident + 0x416 + index * 2))
-				return kScriptStepUnsupported;
-			if (record[0x26] > 0x80)
-				continue;
-			resident[0x42f] = resident[0x54be] = resident[0x54c2] = byte(selected);
-			state.condition = state.partyMemberSelector = state.selectedMember = byte(selected);
-			cursor = READ_LE_UINT16(resident + 0x42a);
-			break;
-		}
-		break;
-	}
 	case 0x2f: {
 		if (!resident || residentSize <= 0x54ce || !services) {
 			cursor = opcodeOffset;
@@ -464,16 +467,21 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		WRITE_LE_UINT16(resident + 0x42a, cursor);
 		if (!services->writeScriptTextSpace())
 			return kScriptStepUnsupported;
-		uint length;
-		do {
+		if (pending) {
+			pending->kind = ScriptPrompt::kText;
+			state.condition = resident[0x42f];
+			return kScriptStepWaiting;
+		}
+		for (;;) {
+			uint length;
 			if (!services->readScriptTextLine(resident + 0x54c4, 10, length))
 				return kScriptStepUnsupported;
-			if (length > 10)
-				return kScriptStepInvalid;
-		} while (!length);
-		for (uint i = length; i < 10; ++i)
-			resident[0x54c4 + i] = 0x20;
-		resident[0x54ce] = 0;
+			const ScriptStepResult answer = finishScriptText(resident, length);
+			if (answer == kScriptStepContinue)
+				break;
+			if (answer != kScriptStepWaiting)
+				return answer;
+		}
 		cursor = READ_LE_UINT16(resident + 0x42a);
 		state.condition = resident[0x42f];
 		break;
@@ -1183,13 +1191,8 @@ ScriptStepResult runEventScript(CharacterScriptState &state, const byte *script,
 	return runEventOpcodes(state, script, size, cursor, resident, residentSize, services, pending);
 }
 
-ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, CharacterScriptState &state,
+static ScriptStepResult continueTileScript(TileEventState &progress, CharacterScriptState &state,
 		byte *resident, uint residentSize, EventScriptServices &services) {
-	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart)
-		return kScriptStepInvalid;
-	const ScriptStepResult answer = acceptPromptKey(progress.prompt, key, resident, residentSize, services);
-	if (answer != kScriptStepContinue)
-		return answer;
 	// Input cannot load a map. Reacquire the active map or library block; never keep pointers across ticks.
 	const byte *script;
 	uint size;
@@ -1209,6 +1212,31 @@ ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, Characte
 			return result;
 	}
 	return finishTileScript(state, resident, residentSize, services, progress, true);
+}
+
+ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services) {
+	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart)
+		return kScriptStepInvalid;
+	const ScriptStepResult answer = acceptPromptKey(progress.prompt, key, state, resident, residentSize, services);
+	if (answer == kScriptStepStopped) {
+		state.condition = resident[0x42f];
+		return finishTileScript(state, resident, residentSize, services, progress, true);
+	}
+	if (answer != kScriptStepContinue)
+		return answer;
+	return continueTileScript(progress, state, resident, residentSize, services);
+}
+
+ScriptStepResult submitTileText(TileEventState &progress, uint length, CharacterScriptState &state,
+		byte *resident, uint residentSize, EventScriptServices &services) {
+	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
+			progress.prompt.kind != ScriptPrompt::kText)
+		return kScriptStepInvalid;
+	const ScriptStepResult answer = finishScriptText(resident, length);
+	if (answer != kScriptStepContinue)
+		return answer;
+	return continueTileScript(progress, state, resident, residentSize, services);
 }
 
 } // namespace Maps

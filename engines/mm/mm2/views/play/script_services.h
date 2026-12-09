@@ -106,6 +106,7 @@ public:
 	bool pollScriptKeyboard(uint16 &key) override;
 	bool writeScriptTextSpace() override;
 	bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) override;
+	bool editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended);
 	bool drawScriptTerrainImage(byte image, byte frame) override;
 	Maps::EventBlockServices &eventBlocks() override;
 	bool startPlayEncounter() override;

@@ -20,10 +20,14 @@
  */
 
 
+#include "common/endian.h"
+#include "common/system.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/timing.h"
 #include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/views/play/script_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -77,6 +81,28 @@ bool PlayInput::msgMouseDown(const Graphics::Views::MouseDownMessage &msg) {
 
 uint16 CommandDialog::pollKey() const {
 	return g_engine->pollPlayKeyboard(false);
+}
+
+bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
+	key = 0;
+	const uint32 now = g_system->getMillis();
+	if (int32(now - nextPoll) < 0)
+		return true;
+	ScriptServices &service = scripts();
+	byte *resident = g_engine->playResidentState().data();
+	uint16 flags = 0; // The animated cursor overwrites the cell without advancing it.
+	ScriptServices::WindowInput input(service, flags, service.centeredWindow, service.textColor, 0);
+	key = pollKey();
+	if (key)
+		return input.writeCharacter(' ') && (key != 0x1b || input.mixEscapeTime());
+	uint16 frame = READ_LE_UINT16(resident + 0x512);
+	if (!drawInputCursorFrame(frame, input))
+		return false;
+	WRITE_LE_UINT16(resident + 0x512, frame);
+	nextPoll += timerTicksToMillis(50);
+	if (int32(now - nextPoll) >= 0)
+		nextPoll = now + timerTicksToMillis(50);
+	return true;
 }
 
 ScriptServices &CommandDialog::scripts() const {

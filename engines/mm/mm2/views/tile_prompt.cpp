@@ -67,12 +67,15 @@ bool TilePrompt::startTileEvent() {
 
 void TilePrompt::startInput() {
 	_animation = Gfx::AnimationPlayback();
-	_nextPollMillis = g_system->getMillis() - g_engine->_timerOrigin;
+	_nextPollMillis = g_system->getMillis();
 	_pollsLeft = 0;
+	_textLength = 0;
 }
 
 bool TilePrompt::readAnswer(uint16 &key) {
 	key = 0;
+	if (_tile.prompt.kind == Maps::ScriptPrompt::kText)
+		return pollCursorKey(_nextPollMillis, key);
 	if (_tile.prompt.mode == Maps::kPromptOutdoorPoll) {
 		key = pollKey();
 		return true;
@@ -80,7 +83,7 @@ bool TilePrompt::readAnswer(uint16 &key) {
 	const bool monster = _tile.prompt.mode == Maps::kPromptAnimationStep;
 	const uint32 pollTicks = 5, indoorPolls = 17, monsterPolls = 3;
 	const uint polls = monster ? monsterPolls : indoorPolls;
-	const uint32 now = g_system->getMillis() - g_engine->_timerOrigin;
+	const uint32 now = g_system->getMillis();
 	if (int32(now - _nextPollMillis) < 0)
 		return true;
 	// Do not replay a global menu's worth of animation on returning to the prompt.
@@ -92,15 +95,20 @@ bool TilePrompt::readAnswer(uint16 &key) {
 				Common::Array<byte> &resident = g_engine->playResidentState();
 				const Gfx::AnimationResult result = _animation.advance(resident.data(), resident.size(),
 					key, *g_engine->_monsterAnimationServices);
-				if (result != Gfx::kAnimationWait)
+				if (result != Gfx::kAnimationWait) {
+					// 27h inherits the animation mode. A finished sequence can return FFh
+					// without polling; it is not a member selection. Retry on the next tick.
+					if (_tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
+						key = 0;
 					return result == Gfx::kAnimationDone;
+				}
 			} else {
 				g_engine->mapView().advanceSprites();
 			}
 			_pollsLeft = polls;
 		}
 		// waitPlayKeyboard starts each five-tick wait at the preceding wait's rounded millisecond.
-		_nextPollMillis = timerWaitEnd(_nextPollMillis, pollTicks);
+		_nextPollMillis = g_engine->_timerOrigin + timerWaitEnd(_nextPollMillis - g_engine->_timerOrigin, pollTicks);
 		--_pollsLeft;
 		if (int32(now - _nextPollMillis) < 0) {
 			key = pollKey();
@@ -122,8 +130,19 @@ bool TilePrompt::advance() {
 			return false;
 		if (!key)
 			return true;
-		const Maps::ScriptStepResult result = Maps::resumeTilePrompt(_tile, key, _character,
-			resident.data(), resident.size(), scripts());
+		Maps::ScriptStepResult result;
+		if (_tile.prompt.kind == Maps::ScriptPrompt::kText) {
+			bool ended;
+			if (!scripts().editScriptText(key, resident.data() + 0x54c4, 10, _textLength, ended))
+				return false;
+			// The next cursor read starts immediately, even after an ignored key or an empty line.
+			_nextPollMillis = g_system->getMillis();
+			if (!ended)
+				continue;
+			result = Maps::submitTileText(_tile, _textLength, _character, resident.data(), resident.size(), scripts());
+		} else {
+			result = Maps::resumeTilePrompt(_tile, key, _character, resident.data(), resident.size(), scripts());
+		}
 		if (result == Maps::kScriptStepContinue) {
 			close();
 			return true;

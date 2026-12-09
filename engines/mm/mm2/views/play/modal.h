@@ -58,6 +58,7 @@ protected:
 	explicit CommandDialog(const char *name) : PlayInput(name) {}
 	void inputReady() override { tick(); }
 	uint16 pollKey() const;
+	bool pollCursorKey(uint32 &nextPoll, uint16 &key) const;
 	ScriptServices &scripts() const;
 	void returnToPlay();
 };

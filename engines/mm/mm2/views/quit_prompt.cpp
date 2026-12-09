@@ -19,10 +19,8 @@
  *
  */
 
-#include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/timing.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/quit_prompt.h"
@@ -42,31 +40,14 @@ void QuitPrompt::open() {
 }
 
 bool QuitPrompt::tick() {
-	const uint32 now = g_system->getMillis();
-	if (int32(now - _nextPoll) < 0)
-		return true;
-
 	byte *resident = g_engine->playResidentState().data();
 	ScriptServices &service = scripts();
-	uint16 flags = 0; // Animated input overwrites the cursor cell without advancing it.
-	ScriptServices::WindowInput input(service, flags, service.centeredWindow, service.textColor, 0);
 	for (;;) {
-		const uint16 key = pollKey();
-		if (!key) {
-			uint16 frame = READ_LE_UINT16(resident + 0x512);
-			if (!drawInputCursorFrame(frame, input))
-				error("MM2: Could not draw the quit prompt cursor");
-			WRITE_LE_UINT16(resident + 0x512, frame);
-			_nextPoll += timerTicksToMillis(50);
-			// Do not replay missed cursor frames after a long pause.
-			if (int32(now - _nextPoll) >= 0)
-				_nextPoll = now + timerTicksToMillis(50);
+		uint16 key;
+		if (!pollCursorKey(_nextPoll, key))
+			error("MM2: Could not update the quit prompt cursor");
+		if (!key)
 			return true;
-		}
-		if (!input.writeCharacter(' '))
-			error("MM2: Could not erase the quit prompt cursor");
-		if (key == 0x1b)
-			input.mixEscapeTime();
 		byte answer = byte(key);
 		if (answer != 0x1b && (answer < 'N' || answer > 'y'))
 			continue;

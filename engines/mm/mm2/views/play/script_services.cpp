@@ -236,19 +236,25 @@ bool ScriptServices::readScriptTextLine(byte *buffer, uint maxLength, uint &leng
 		WRITE_LE_UINT16(&engine._playState.resident[0x4964], flags);
 		WRITE_LE_UINT16(&engine._playState.resident[0x512], frameIndex);
 		if (!read) return false;
-		const uint previousLength = length;
-		const Views::TextInputAction action = Views::processTextInputKey(byte(key), buffer, maxLength, length);
-		if (action == Views::kTextAppend) {
-			if (!input.writeCharacter(byte(key))) return false;
-		} else if (action == Views::kTextErase) {
-			if (!centeredWindow.eraseCharacters(1, input)) return false;
-		} else if (action == Views::kTextCancel) {
-			if (!centeredWindow.eraseCharacters(previousLength, input)) return false;
+		bool ended;
+		if (!editScriptText(key, buffer, maxLength, length, ended))
+			return false;
+		if (ended)
 			return true;
-		} else if (action == Views::kTextComplete) {
-			return true;
-		}
 	}
+}
+
+bool ScriptServices::editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended) {
+	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
+	WindowInput input(*this, flags, centeredWindow, textColor, 0);
+	const uint previousLength = length;
+	const Views::TextInputAction action = Views::processTextInputKey(byte(key), buffer, maxLength, length);
+	ended = action == Views::kTextComplete || action == Views::kTextCancel;
+	if (action == Views::kTextAppend)
+		return input.writeCharacter(byte(key));
+	if (action == Views::kTextErase || action == Views::kTextCancel)
+		return centeredWindow.eraseCharacters(action == Views::kTextErase ? 1 : previousLength, input);
+	return true;
 }
 
 bool ScriptServices::runScriptOverlay(byte command) {
