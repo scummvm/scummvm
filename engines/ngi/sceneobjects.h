@@ -58,6 +58,7 @@ public:
 	~Selection() override {}
 	int getTexture(); // 1243CA
 	Selection *getFullSize(int arg2); // 1243CE
+	using GameObject::removeThis;
 	int removeThis(int arg2, int arg3); // 124402
 	void *loadTexture(); // 124418
 	void setParam(uint32 *arg2); // 12444E

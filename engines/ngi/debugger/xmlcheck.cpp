@@ -2944,6 +2944,27 @@ static void checkMoveToInfo() {
 	delete object;
 }
 
+// CGameObject: GetXmlData (EF2E4), IsClassId (105844), Copy (F2694)
+static void checkGameObject() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	GameObject object(static_cast<Scene *>(nullptr));
+	object._id = static_cast<int16>(ids.find("ANI_PLANK"));
+	object._copyId = 3;
+	object._objectFlags = 4;
+	object._flags = 4;
+	Common::String text;
+	object.getXmlData(text);
+	check(text.contains("id=\"ANI_PLANK\"") && text.contains("copy=\"3\"") && text.contains("flags=\"5\""),
+		"CGameObject::GetXmlData: id (the name), copy and the flags word with the visible bit");
+	check(object.isClassId(1) && !object.isClassId(4) && !object.isClassId(0), "CGameObject::IsClassId: the constructor pushes class 1");
+	object._classIds.push_back(4);
+	GameObject *copy = object.copy();
+	check(copy && copy != &object && copy->isClassId(4) && copy->isClassId(1) && copy->_id == object._id && copy->_title == "empty",
+		"CGameObject::Copy: a new object with the id, the title and the class ids of the source");
+	check(copy->processMessage(nullptr) == 0 && copy->hitTestBounds(Vector4()) == 0 && copy->hitTestBounds(Vector3()) == 0, "CGameObject::ProcessMessage, HitTestBounds: 0");
+	copy->removeThis();
+}
+
 // D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors
 void XmlCheck::checkSetupRoaming() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
@@ -3962,6 +3983,7 @@ void runXmlCheck(const Common::String &what) {
 	checkCleanXml();
 	checkRoamingList();
 	checkMoveToInfo();
+	checkGameObject();
 	XmlCheck::checkSetupRoaming();
 	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();

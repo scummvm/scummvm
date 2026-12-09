@@ -32,6 +32,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 
 #include "common/file.h"
 #include "common/tokenizer.h"
@@ -338,6 +339,7 @@ GameObject::GameObject(Scene *scene) {
 	_objectFlags = 0;
 	_scene = scene;
 	_title = "empty";
+	_classIds.push_back(1);
 }
 
 GameObject::GameObject(GameObject *src) : GObject(src) {
@@ -353,6 +355,7 @@ GameObject::GameObject(GameObject *src) : GObject(src) {
 	_y = src->_y;
 	_z = src->_z;
 	_field_20 = 1;
+	_classIds = src->_classIds;
 	_objectFlags = src->_objectFlags;
 	_scene = src->_scene;
 	_locale = src->_locale;
@@ -454,6 +457,27 @@ void GameObject::setXmlDataVisible(const XmlNode &node) {
 		_flags |= 8;
 	else
 		_flags &= ~8;
+}
+
+// CGameObject::GetXmlData (EF2E4); the visible bit of the flags is bit 4 of _flags (D62)
+void GameObject::getXmlData(Common::String &text) {
+	xmlSerializeString(text, "id", g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_id)));
+	xmlSerializeInt(text, "copy", static_cast<uint16>(_copyId));
+	xmlSerializeU32(text, "flags", (_objectFlags & ~1) | ((_flags & 4) ? 1 : 0));
+}
+
+// CGameObject::Copy (F2694)
+GameObject *GameObject::copy() {
+	return new GameObject(this);
+}
+
+// CGameObject::IsClassId (105844)
+bool GameObject::isClassId(int id) const {
+	for (uint i = 0; i < _classIds.size(); i++) {
+		if (_classIds[i] == id)
+			return true;
+	}
+	return false;
 }
 
 GameObject::~GameObject() {

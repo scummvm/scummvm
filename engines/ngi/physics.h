@@ -154,8 +154,8 @@ public:
 	using GameObject::setPos;
 
 	void init(const XmlNode &node) override; // 117E88
-	virtual int processMessage(Command *command); // 116DC4
-	virtual void removeThis(); // 116E06
+	int processMessage(Command *command) override; // 116DC4
+	void removeThis() override; // 116E06
 	virtual void init(const PhysObjParams &params); // 116E6A
 	virtual void initPhysics(); // 11703C
 	virtual void clearPhysics(); // 116DE8
