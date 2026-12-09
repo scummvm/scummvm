@@ -447,6 +447,11 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 				_engine->_collision->doImpact(action.spriteIndex, x, y, z, actorIdx);
 			}
 			break;
+		case ActionType::ACTION_SHIELD:
+			if (_engine->isLBA2() && actor->_frame >= action.animFrame && actor->_frame <= action.lastAnimFrame) {
+				actor->_workFlags.bIsBlinking = 1;
+			}
+			break;
 		case ActionType::ACTION_ZV:
 		default:
 			// TODO: Execute LBA2 animation actions for collision boxes, super hits,
@@ -523,6 +528,9 @@ bool Animations::initAnim(AnimationTypes genNewAnim, AnimType flag, AnimationTyp
 	actor->_workFlags.bIsHitting = 0;
 	actor->_workFlags.bAnimEnded = 0;
 	actor->_workFlags.bAnimNewFrame = 1;
+	if (_engine->isLBA2()) {
+		actor->_workFlags.bIsBlinking = 0;
+	}
 
 	processAnimActions(actorIdx);
 
@@ -698,6 +706,9 @@ void Animations::doAnim(int32 actorIdx) {
 			if (keyFramePassed) {
 				actor->_frame++;
 				actor->_workFlags.bAnimNewFrame = 1;
+				if (_engine->isLBA2()) {
+					actor->_workFlags.bIsBlinking = 0;
+				}
 
 				// if actor have animation actions to process
 				processAnimActions(actorIdx);

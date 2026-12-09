@@ -954,6 +954,10 @@ int32 ScriptLife::lMESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
  */
 int32 ScriptLife::lFALLABLE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 flag = ctx.stream.readByte();
+	if (engine->isLBA2() && flag == 2 && ctx.actor->_workFlags.bIsFalling) {
+		ctx.actor->_workFlags.bIsFalling = false;
+		engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, ctx.actorIdx);
+	}
 	ctx.actor->_flags.bObjFallable = flag & 1;
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::FALLABLE(%i)", (int)flag);
 	return 0;
