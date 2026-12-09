@@ -1039,7 +1039,11 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	const bool hadModal = _modalObject != nullptr || hadDialog;
 	if (hadDialog)
 		redraw = true;
-	if (!_modalObject && (timedUpdates || _flgGameIsRunning)) {
+	// CGame::Update (FE5C4): a movie that plays is updated instead of UpdateContent
+	const bool moviePlays = timedUpdates && _moviePlayer && _moviePlayer->isPlaying();
+	if (moviePlays)
+		_moviePlayer->update();
+	if (!moviePlays && !_modalObject && (timedUpdates || _flgGameIsRunning)) {
 		redraw |= _gameLoader->updateContent(elapsed);
 		if (!hadDialog) {
 			if (timedUpdates)
