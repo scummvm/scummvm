@@ -49,6 +49,8 @@ public:
 	static Common::String projectPathInMyDoc(const Common::String &directory, const Common::String &subdirectory);
 	/** CPathManager::GetGlobalSavePath (1136A4) */
 	static Common::String globalSavePath();
+	/** CPathManager::GetSavePath (113320): the folder of the current profile, "temp" for a snapshot */
+	static Common::String savePath(bool temp);
 };
 
 /** CRender::CreateTexture: the file and the size of a texture of its own (statics, phases) */

@@ -27,6 +27,7 @@
 #include "ngi/objects.h"
 #include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
+#include "ngi/fullpipe/mobile/settings.h"
 
 namespace NGI {
 
@@ -76,6 +77,11 @@ Common::String PathManager::projectPathInMyDoc(const Common::String &directory, 
 // CPathManager::GetGlobalSavePath (1136A4)
 Common::String PathManager::globalSavePath() {
 	return projectPathInMyDoc("Saves", "");
+}
+
+// CPathManager::GetSavePath (113320)
+Common::String PathManager::savePath(bool temp) {
+	return g_ngi->settings().getCurSavePath(temp);
 }
 
 Common::Path PathManager::makeVideoPath(const Common::String &file, bool locale) {
