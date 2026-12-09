@@ -652,6 +652,7 @@ Command *messageCommand(const char *name) {
 	g_ngi->_gameProject->_objectIds.findId(name, id);
 	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, 1, 0, 0, 0);
 	command->_messageName = name;
+	command->_args["msg"] = name;
 	command->_excFlags |= 3;
 	return command;
 }
@@ -883,6 +884,7 @@ void Lift::enterLift() {
 	openDoor();
 	MessageQueue *queue = new MessageQueue(_enterQueue, 0, 0);
 	Command *pause = new Command(0, kCmdPause, 1245, 0, 0, 0, 1, 0, 0, 0);
+	pause->_args["delay"] = "1245";
 	queue->addCommandToFront(pause);
 	Command *show = new Command(_hero->_id, kCmdShow, -1, 0, 0, 0, 1, 0, 0, 0);
 	show->_param = _hero->_copyId;
@@ -930,8 +932,11 @@ void Lift::closeDoorAndGo() {
 void Lift::exitLift(MessageQueue *queue) {
 	_lift->setStatic(ST_LFT_CLOSED);
 	MessageQueue *exitQueue = new MessageQueue(_scene, false, 1); // CMessageQueue(scene, 0, 1)
-	if (!queue)
-		exitQueue->addCommandToEnd(new Command(0, kCmdPause, 3320, 0, 0, 0, 1, 0, 0, 0));
+	if (!queue) {
+		Command *pause = new Command(0, kCmdPause, 3320, 0, 0, 0, 1, 0, 0, 0);
+		pause->_args["delay"] = "3320";
+		exitQueue->addCommandToEnd(pause);
+	}
 	exitQueue->addCommandToEnd(movementCommand(_lift, MV_LFT_OPEN));
 	exitQueue->addCommandToEnd(movementCommand(_hero, MV_MAN_STARTD));
 	Command *show = new Command(_hero->_id, kCmdShow, -1, 0, 0, 0, 1, 0, 0, 0);
@@ -962,6 +967,8 @@ void Lift::onGo() {
 				ride->_excFlags |= 2;
 				queue->addCommandToEnd(ride);
 				Command *scene = new Command(passage.sceneId, kCmdSetScene, passage.param, 0, 0, 0, 1, 0, 0, 0);
+				scene->_args["scene"] = g_ngi->_gameProject->_objectIds.findName(passage.sceneId);
+				scene->_args["entr"] = g_ngi->_gameProject->_objectIds.findName(passage.param);
 				scene->_excFlags |= 3;
 				queue->addCommandToEnd(scene);
 				Command *achievement = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
