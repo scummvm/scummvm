@@ -970,12 +970,8 @@ int32 Menu::controlsMenu() {
 		case kQuitEngine:
 			return kQuitEngine;
 		case (int32)TextId::kCustomKeyboardControls:
-			// TODO: Connect keyboard controls to a configuration menu as in MenuConfig.
-			warning("LBA2 keyboard configuration is not implemented yet");
-			break;
 		case (int32)TextId::kCustomGamepadControls:
-			// MenuGamepadConfig is not ported yet.
-			warning("LBA2 gamepad configuration is not implemented yet");
+			_engine->configureControls();
 			break;
 		default:
 			warning("Unknown menu button handled");
@@ -1129,8 +1125,8 @@ int32 Menu::optionsMenu() {
 			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
 				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
 				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
-			} else if (selected == (int32)TextId::toDetailLevel || selected == (int32)TextId::toKeyboardConfig) {
-				// TODO: Open MenuConfig when the keyboard row is selected. Detail uses left/right.
+			} else if (selected == (int32)TextId::toKeyboardConfig) {
+				_engine->configureControls();
 			}
 			continue;
 		}

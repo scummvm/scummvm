@@ -80,7 +80,9 @@ namespace GUI {
 
 class ConfigDialog : public OptionsDialog {
 public:
-	ConfigDialog();
+	enum class InitialTab { Default, Keymaps };
+
+	explicit ConfigDialog(InitialTab initialTab = InitialTab::Default);
 	~ConfigDialog() override;
 
 	// OptionsDialog API

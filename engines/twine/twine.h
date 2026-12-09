@@ -269,6 +269,7 @@ public:
 
 	void pushMouseCursorVisible();
 	void popMouseCursorVisible();
+	void configureControls();
 
 	bool isCDROM() const { return true; /* TODO */}
 	bool isLBA1() const { return _gameType == TwineGameType::GType_LBA; }
