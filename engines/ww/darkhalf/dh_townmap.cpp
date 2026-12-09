@@ -72,7 +72,10 @@ void GameDarkHalf::guess_townMap() {
 		locationPictures[1] = "dtown.pcx";
 	}
 
-	// TODO: freeAnimationVirtuals(2) in room 7, freeAnimationVirtuals(3) in room 2, when the room animations are implemented
+	if (_roomNumber == 7)
+		freeAnimationVirtuals(2);
+	else if (_roomNumber == 2)
+		freeAnimationVirtuals(3);
 
 	GxlArchive *kua03Gxl = new GxlArchive("kua03");
 	CursorMan.showMouse(false);

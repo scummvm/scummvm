@@ -143,6 +143,9 @@ private:
 	bool _isInDialog = false;
 	Common::String _dialogFilename;
 	GxlArchive *_kfa03Gxl = nullptr;	// Faces of the interrogations
+	WWSurface *_animationSprites[3] = {};	// Frames of the room animation (digger in room 7, bartender in room 2)
+	int _animationFrame = 0;
+	uint32 _animationLastTime = 0;
 	GxlArchive *_kea02Gxl = nullptr;	// Faces of the ending
 	int _endingStage = 0;				// Series of frames of the ending ('a' + stage - 1)
 	Common::String _endingGeorgeFrames[4];
@@ -183,6 +186,9 @@ private:
 	void initGame();
 	void cleanupGame();
 	void gameLoop();
+	void gameMenu();
+	void redrawRoomOrCloseup();
+	void guess_saveLoadMenu(bool load);
 	void initMouseCursor();
 	void loadVerbMenuSprites();
 	void initSprites();
@@ -316,6 +322,10 @@ private:
 	void r2_talkToBartender();
 	void r2_animateBartenderTalking(int duration, const char *sequence);
 	void r2_loadBartenderAnimation();
+	void r2_animateBartender();
+	void r7_loadDiggerAnimation();
+	void r7_animateDigger();
+	void freeAnimationVirtuals(int count);
 	void playLipSyncAnimation(const char *libName, const char *const *frames, int frameCount, int x, int y, int duration, const char *sequence);
 	void r16_handleVerb();
 	void r16_pickUpGlass();

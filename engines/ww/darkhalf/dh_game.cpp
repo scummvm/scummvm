@@ -94,6 +94,16 @@ void GameDarkHalf::gameLoop() {
 		updateMouseMove(event);
 		handleMouseClick(event);
 	}
+
+	// Improvement compared to the original: the room animations of the digger and the bartender exist in the original,
+	// as timer interrupt handlers (sub_1B5A0 and sub_20F1D), but they are never installed, so the rooms stay static.
+	// Here, they are played from the main loop, except while the inventory is open, as it can cover them.
+	if (!_isInventoryOpen) {
+		if (_roomNumber == 7 && _animationSprites[0])
+			r7_animateDigger();
+		else if (_roomNumber == 2 && _animationSprites[0])
+			r2_animateBartender();
+	}
 	g_system->updateScreen();
 	g_system->delayMillis(10);
 }
@@ -139,6 +149,7 @@ void GameDarkHalf::initGame() {
 }
 
 void GameDarkHalf::cleanupGame() {
+	freeAnimationVirtuals(3);
 	unloadStaticRoomObjects();
 
 	delete _textAreaSurface;
@@ -222,9 +233,11 @@ void GameDarkHalf::initInventoryItems() {
 void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int thadDirection, bool fade) {
 	// Code specific to the room Thad leaves
 	if (_roomNumber == 7) {
-		// TODO: freeAnimationVirtuals(2) when going anywhere but room 6, when the animation of the digger is implemented
+		// When going to room 6, r7_scrollToRoom6 frees them
+		if (roomNumber != 6)
+			freeAnimationVirtuals(2);
 	} else if (_roomNumber == 2) {
-		// TODO: freeAnimationVirtuals(3), when the animation of the bartender is implemented
+		freeAnimationVirtuals(3);
 	} else if (_roomNumber == 14) {
 		// Once the six dollars are taken in Fred's apartment, the police seal the door (see r22_refreshRoomBackground_proc)
 		if (_gameFlags6 & 0x4000)
@@ -1351,8 +1364,7 @@ void GameDarkHalf::handleMouseClick(const InputEvent &event) {
 				displayText(1127);
 			}
 		} else if (_hoverVerb == kVerbMenu) {
-			// TODO: game menu
-			warning("Game menu: not implemented yet");
+			gameMenu();
 		} else if (_hoverVerb == kVerbToggleMusic) {
 			toggleMusic();
 		} else if (_hoverVerb == kVerbToggleSound) {
@@ -1603,6 +1615,132 @@ void GameDarkHalf::displayText(int textId) {
 
 	drawTextAreaText(buffer, 48, _textLine);
 	_textLine = 2;
+}
+
+// The game menu (menu.pcx, kua00.gxl): 1 save, 2 load, 3 quit, 4 back to the game.
+// The option under the mouse is highlighted (opt1.pcx to opt4.pcx). Not available once the ending has started.
+void GameDarkHalf::gameMenu() {
+	static const int kOptionY[4] = { 30, 53, 76, 99 };
+
+	if (_gameFlags4 & 0x4000)
+		return;
+
+	if (_roomNumber == 7)
+		freeAnimationVirtuals(2);
+	else if (_roomNumber == 2)
+		freeAnimationVirtuals(3);
+
+	CursorMan.showMouse(false);
+	WWSurface *menuSurface = _kua00Gxl->loadSurface("menu.pcx");
+	WWSurface *optionSurfaces[4];
+	for (int i = 0; i < 4; ++i)
+		optionSurfaces[i] = _kua00Gxl->loadSurface(Common::String::format("opt%d.pcx", i + 1).c_str());
+
+	_vm->_screen->drawSurface(menuSurface, 96, 18);
+	_vm->_screen->drawSurface(optionSurfaces[3], 114, kOptionY[3]);
+	// The mouse is kept in the menu (96, 18) - (206, 115)
+	g_system->warpMouse(150, 102);
+	CursorMan.showMouse(true);
+
+	int highlightedOption = 3;
+	int selectedKey = 0;
+	while (!(selectedKey >= '1' && selectedKey <= '4') && !_vm->shouldQuit()) {
+		InputEvent event;
+		if (!pollInput(event)) {
+			g_system->updateScreen();
+			g_system->delayMillis(10);
+			continue;
+		}
+
+		if (event.x < 96 || event.x > 206 || event.y < 18 || event.y > 115) {
+			event.x = CLIP(event.x, 96, 206);
+			event.y = CLIP(event.y, 18, 115);
+			g_system->warpMouse(event.x, event.y);
+		}
+
+		if (event.key > '0' && event.key < '5') {
+			selectedKey = event.key;
+			break;
+		}
+
+		int option;
+		if (event.y < 43)
+			option = 0;
+		else if (event.y < 67)
+			option = 1;
+		else if (event.y < 90)
+			option = 2;
+		else
+			option = 3;
+
+		if (event.flags & kInputLeftClick) {
+			selectedKey = '1' + option;
+		} else if (option != highlightedOption) {
+			CursorMan.showMouse(false);
+			_vm->_screen->drawSurface(menuSurface, 96, 18);
+			_vm->_screen->drawSurface(optionSurfaces[option], 114, kOptionY[option]);
+			CursorMan.showMouse(true);
+			highlightedOption = option;
+		}
+	}
+
+	delete menuSurface;
+	for (int i = 0; i < 4; ++i)
+		delete optionSurfaces[i];
+	if (_vm->shouldQuit())
+		return;
+
+	switch (selectedKey) {
+	case '1':
+		guess_saveLoadMenu(false);
+		redrawRoomOrCloseup();
+		displayKeybdn();
+		_verbNumber = -1;
+		break;
+	case '2':
+		guess_saveLoadMenu(true);
+		if (_roomNumber != 30 && _roomNumber != 31 && _roomNumber != 32)
+			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
+		else
+			redrawRoomOrCloseup();
+		_verbNumber = -1;
+		_textLine = 0;
+		displayKeybdn();
+		break;
+	case '3':
+		_vm->quitGame();
+		break;
+	case '4':
+	default:
+		// r4_loadAnimation is empty
+		if (_roomNumber == 7 && !(_gameFlags0 & 0x10))
+			r7_loadDiggerAnimation();
+		else if (_roomNumber == 2)
+			r2_loadBartenderAnimation();
+		redrawRoomOrCloseup();
+		_verbNumber = -1;
+		_textLine = 0;
+		clearWholeTextArea();
+		break;
+	}
+}
+
+// Not a function of the original: after the menu, Thad is displayed again in the room, or the close-up is displayed again
+void GameDarkHalf::redrawRoomOrCloseup() {
+	if (_roomNumber == 30)
+		drawCloseup_shedInterior(1);
+	else if (_roomNumber == 31)
+		r31_displayTruckCloseup(1);
+	else if (_roomNumber == 32)
+		// Original bug: called without its argument (see r27 search)
+		r32_displayDrawerCloseup(0);	// CHECKME
+	else
+		displayCharacterSpriteAction(_thadDirection, 0);
+}
+
+// TODO: the save (false) or load (true) screen of the original (sub_201EA)
+void GameDarkHalf::guess_saveLoadMenu(bool load) {
+	warning("guess_saveLoadMenu(%d): not implemented yet", load);
 }
 
 } // End of namespace DarkHalf

@@ -597,7 +597,7 @@ void GameDarkHalf::r7_talkToDigger() {
 		return;
 	}
 
-	// TODO: freeAnimationVirtuals(2), when the animation of the digger is implemented
+	freeAnimationVirtuals(2);
 	GxlArchive *kra07Gxl = new GxlArchive("kra07");
 
 	// Digger walks to the shed: dwalk0.pcx to dwalk3.pcx, he talks, then dwalk4.pcx to dwalk15.pcx
@@ -1079,7 +1079,8 @@ void GameDarkHalf::r2_talkToBartender() {
 		return;
 	}
 
-	// TODO: freeAnimationVirtuals(2), when the animation of the bartender is implemented
+	// Original bug: 2 animation virtuals are freed instead of 3
+	freeAnimationVirtuals(2);
 	beginDialog("misc.txt");
 	CursorMan.showMouse(false);
 
@@ -1111,10 +1112,68 @@ void GameDarkHalf::r2_talkToBartender() {
 	r2_loadBartenderAnimation();
 }
 
-// TODO: btwipe1.pcx to btwipe3.pcx into the animation virtuals (room animation of the bartender)
-void GameDarkHalf::r2_loadBartenderAnimation() {
-	warning("r2_loadBartenderAnimation: not implemented yet");
+// Frees the first count frames of the room animation
+void GameDarkHalf::freeAnimationVirtuals(int count) {
+	for (int i = 0; i < count; ++i) {
+		delete _animationSprites[i];
+		_animationSprites[i] = nullptr;
+	}
 }
+
+// Loads dkneel0.pcx and dkneel1.pcx, the frames of the room animation of the digger
+void GameDarkHalf::r7_loadDiggerAnimation() {
+	GxlArchive *kra07Gxl = new GxlArchive("kra07");
+	for (int i = 0; i < 2; ++i) {
+		delete _animationSprites[i];
+		_animationSprites[i] = kra07Gxl->loadSurface(Common::String::format("dkneel%d.pcx", i).c_str());
+	}
+	delete kra07Gxl;
+	_animationFrame = 0;
+	_animationLastTime = g_system->getMillis();
+}
+
+// Room animation of the digger: he digs, unless Thad stands in front of him.
+// The original handler (sub_1B5A0) displays a frame every 30 ticks of the timer (18.2 Hz), 39x24 pixels at (168, 95)
+void GameDarkHalf::r7_animateDigger() {
+	if (g_system->getMillis() - _animationLastTime < 30 * 1000 / 18)
+		return;
+	_animationLastTime = g_system->getMillis();
+	if (_thadX > 160 && _thadX < 220)
+		return;
+
+	_animationFrame = (_animationFrame == 0) ? 1 : 0;
+	const WWSurface *sprite = _animationSprites[_animationFrame];
+	const Graphics::Surface part = sprite->getSubArea(Common::Rect(0, 0, MIN<int>(39, sprite->w), MIN<int>(24, sprite->h)));
+	_vm->_screen->drawSurface(&part, 168, 95);
+}
+
+// Loads btwipe1.pcx to btwipe3.pcx, the frames of the room animation of the bartender
+void GameDarkHalf::r2_loadBartenderAnimation() {
+	GxlArchive *kra02Gxl = new GxlArchive("kra02");
+	for (int i = 0; i < 3; ++i) {
+		delete _animationSprites[i];
+		_animationSprites[i] = kra02Gxl->loadSurface(Common::String::format("btwipe%1d.pcx", i + 1).c_str());
+	}
+	delete kra02Gxl;
+	_animationFrame = 0;
+	_animationLastTime = g_system->getMillis();
+}
+
+// Room animation of the bartender: he wipes the counter, unless Thad stands in front of him.
+// The original handler (sub_20F1D) displays a frame every 20 ticks of the timer (18.2 Hz)
+void GameDarkHalf::r2_animateBartender() {
+	static const int kFrames[4] = { 0, 1, 2, 1 };
+
+	if (g_system->getMillis() - _animationLastTime < 20 * 1000 / 18)
+		return;
+	_animationLastTime = g_system->getMillis();
+	if (_thadX > 155 && _thadX < 215)
+		return;
+
+	_animationFrame = (_animationFrame + 1) % 4;
+	_vm->_screen->drawSurface(_animationSprites[kFrames[_animationFrame]], 164, 53);
+}
+
 
 void GameDarkHalf::r2_animateBartenderTalking(int duration, const char *sequence) {
 	static const char *const kBartenderPictures[3] = { "btlook.pcx", "bttalk.pcx", "btges.pcx" };
