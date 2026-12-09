@@ -121,6 +121,7 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int static
 #endif
 
 		ex->_param = ani->_copyId;
+		ex->setMovementParams(ani->_id, _items[idx].transitions[subidx].movement->_id, ani->_copyId, false, false, false, -1, -1);
 		ex->_field_3C = 1;
 		ex->_wait = 1;
 
