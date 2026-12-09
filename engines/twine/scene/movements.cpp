@@ -365,7 +365,9 @@ void Movements::processManualMovementExecution(int actorIdx) {
 			}
 			_lastJoyFlag = true;
 		} else if (_engine->_input->isActionActive(TwinEActionType::MoveBackward)) {
-			_engine->_animations->initAnim(AnimationTypes::kBackward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+			if (!_engine->isLBA2() || !_engine->_scene->_flagClimbing) {
+				_engine->_animations->initAnim(AnimationTypes::kBackward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+			}
 			_lastJoyFlag = true;
 		}
 
