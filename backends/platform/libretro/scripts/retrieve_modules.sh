@@ -39,32 +39,53 @@ trap 'rm -f "$tmp"' EXIT
 
 if awk '
 	{
-		sub(/\r$/, "")
-		if ($0 == "# After the game specific modules follow the shared modules") {
-			found = 1
+		line = $0
+		sub(/\r$/, "", line)
+
+		if (line == "# After the game specific modules follow the shared modules") {
+			starts++
+			if (inside || ends)
+				bad_order = 1
+			inside = 1
 			next
 		}
-		if (found && /^###/) {
-			complete = 1
-			exit
+
+		if (line == "# The build rules follow - normally you should have no need to") {
+			ends++
+			if (!inside)
+				bad_order = 1
+			inside = 0
+			next
 		}
-		if (found)
-			print
+
+		if (inside) {
+			print line
+			next
+		}
+
+		if (line ~ /^[ \t]*((override|export|private)[ \t]+)*MODULES[ \t]*[:+?!]*=/ ||
+		    line ~ /^[ \t]*(override[ \t]+)?undefine[ \t]+MODULES([ \t]|$)/) {
+			if (line !~ /^[ \t]*MODULES[ \t]*:=[ \t]*test[ \t]+devtools[ \t]+base[ \t]+\$\(MODULES\)[ \t]*$/ &&
+			    line !~ /^[ \t]*MODULES[ \t]*:=[ \t]*\$\(MODULES_ORIG\)[ \t]*$/)
+				unexpected_modules = 1
+		}
 	}
 	END {
-		if (!found) exit 11
-		if (!complete) exit 12
+		if (starts != 1) exit 11
+		if (ends != 1 || bad_order) exit 12
+		if (unexpected_modules) exit 13
 	}
 ' < "$1" > "$tmp"; then
-	if ! mv -f "$tmp" "$2"; then
+	if ! cmp -s "$tmp" "$2" && ! mv -f "$tmp" "$2"; then
 		echo "Cannot replace shared modules file: $2" >&2
 		exit 1
 	fi
 else
 	status=$?
 	case "$status" in
-		11) echo "Missing shared modules start anchor in $1: # After the game specific modules follow the shared modules" >&2 ;;
-		12) echo "Missing shared modules end anchor in $1: line starting with ### after the start anchor" >&2 ;;
+		11) echo "Missing or duplicate shared modules start anchor in $1" >&2 ;;
+		12) echo "Missing, duplicate or out-of-order shared modules end anchor in $1" >&2 ;;
+		13) echo "Unexpected MODULES assignment outside the shared modules block in $1" >&2 ;;
 		*) echo "Failed to extract shared modules from $1 (awk exit status $status)" >&2 ;;
 	esac
 	exit 1

@@ -255,6 +255,11 @@ endif
 RETRIEVED_SHARED_MODULES := $(shell "$(SCRIPTS_PATH)/retrieve_modules.sh" "$(UP_COMMON_MAKE)" "$(SHARED_MOD_MAKE)" && printf ok)
 ifeq ($(RETRIEVED_SHARED_MODULES), ok)
    include $(SHARED_MOD_MAKE)
+   REQUIRED_SHARED_MODULES := engines gui backends video image graphics audio math common
+   MISSING_SHARED_MODULES := $(filter-out $(MODULES),$(REQUIRED_SHARED_MODULES))
+   ifneq ($(MISSING_SHARED_MODULES),)
+      $(error Missing shared modules: $(MISSING_SHARED_MODULES))
+   endif
 else
    $(error Error retrieving shared modules definitions from main Makefile.common)
 endif
