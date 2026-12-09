@@ -491,7 +491,7 @@ bool AniObject::setQueue(MessageQueue *mq) {
 		_queue = mq;
 		Scene *scene = g_ngi->getCurrentScene();
 		if (scene && scene->_behaviorController)
-			scene->_behaviorController->onSetQueue(_id);
+			scene->_behaviorController->onSetQueue(getKey());
 		return true;
 	}
 
