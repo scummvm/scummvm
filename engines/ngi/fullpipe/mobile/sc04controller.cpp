@@ -1471,6 +1471,7 @@ bool Sc04Controller::onMouseLKeyUpController(uint32 id, float x, float y) {
 		// CCommand(25): the statics ST_MAN_RIGHT of ANI_MAN
 		Command *stand = new Command(ANI_MAN, kCmdSetStatic, ST_MAN_RIGHT, 0, 0, 0, 1, 0, 0, 0);
 		stand->_param = 0;
+		stand->setStaticParams(ANI_MAN, ST_MAN_RIGHT, 0);
 		stand->_excFlags |= 2;
 		jump->addCommandToEnd(stand);
 		jump->addCommandToEnd(messageCommand("MSG_RAISEPLANK"));
