@@ -204,7 +204,6 @@ private:
 	void r5_reggieComesIn();
 	void r5_reggieLeaves();
 	void r5_animateReggieTalking(int duration, const char *sequence);
-	void cutsceneGeorgePhoneCall();
 	void guess_cutsceneMeanwhileLiz();
 	void r27_talkToDoctor();
 	void r27_animateDoctorTalking(int duration, const char *sequence);
@@ -290,7 +289,6 @@ private:
 	void r10_r11_r17_r18_handleVerb();
 	void r10_r11_openPhoneBooth();
 	void r10_r11_usePhone();
-	void guess_phoneCallCutscene();
 	void displayCloseupPicture(const char *filename);
 	void r12_r19_handleVerb();
 	void r12_r19_openCloseMailbox(bool open);
@@ -347,8 +345,6 @@ private:
 	void r0_talkToLiz();
 	void r0_usePhone(bool dial);
 	void r0_dialPhone();
-	void guess_phoneCallAt4AM();
-	void guess_phoneCallCutsceneRoom0();
 	void playAnimation(const char *libName, const char *const *frames, int count, int x, int y, int delay);
 	void restoreBackgroundFromWork();
 	void r1_handleVerb();
@@ -416,11 +412,18 @@ private:
 	void r27_openCloseDrawer(bool open);
 	void r27_usePhone();
 	void r32_displayDrawerCloseup(int arg);
-	void guess_phoneCallCutsceneRoom27();
 	void r26_r28_handleVerb();
 	void r26_pickUpNotes();
 	void r26_answerPhone();
-	void guess_phoneCallCutsceneRoom26();
+	void beginPhoneCall(const char *music, const char *leftPicture, const char *rightPicture, bool leftFirst);
+	void endPhoneCall();
+	void animateFace(int count, int frameCount, int x, int y, const char *const *frames);
+	void phoneCallLizPoliceAtHome();
+	void phoneCallMiriam();
+	void phoneCallGeorgeAgentDead();
+	void phoneCallGeorgeAtRicks();
+	void phoneCallLizFromDoctor();
+	void phoneCallGeorgeAtReggies();
 	void r31_handleVerb();
 	void r31_displayTruckCloseup(int arg);
 	void r31_pickUpItem(int item);
