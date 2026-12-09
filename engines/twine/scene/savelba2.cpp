@@ -338,7 +338,6 @@ struct SavedScene {
 	int32 sampleVolume = 0;
 	byte buggyNumber = 0;
 	Buggy::S_BUGGY buggies[MAX_BUGGYS];
-	// TODO: Restore and save the selected slate plan and collected plans with the inventory state.
 	int8 slate[5]{-1, -1, -1, -1, -1};
 	byte currentSlate = 0;
 	byte slateCount = 0;
@@ -967,6 +966,10 @@ bool GameState::restoreLba2Scene() {
 	_engine->_sound->_parmSampleFrequence = saved.sampleFrequency;
 	_engine->_sound->_parmSampleVolume = saved.sampleVolume;
 	_engine->_buggy->NumBuggy = saved.buggyNumber;
+	static_assert(sizeof(_slatePlans) == sizeof(saved.slate), "LBA2 slate size must match the save format");
+	memcpy(_slatePlans, saved.slate, sizeof(_slatePlans));
+	_slateCount = MIN<uint8>(saved.slateCount, ARRAYSIZE(_slatePlans));
+	_slateSelected = _slateCount > 0 ? MIN<uint8>(saved.currentSlate, _slateCount - 1) : 0;
 	for (uint i = 0; i < MAX_BUGGYS; ++i) {
 		_engine->_buggy->ListBuggy[i] = saved.buggies[i];
 	}
@@ -1190,6 +1193,9 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	saved.sampleFrequency = _engine->_sound->_parmSampleFrequence;
 	saved.sampleVolume = _engine->_sound->_parmSampleVolume;
 	saved.buggyNumber = _engine->_buggy->NumBuggy;
+	memcpy(saved.slate, _slatePlans, sizeof(_slatePlans));
+	saved.slateCount = _slateCount;
+	saved.currentSlate = _slateSelected;
 	for (uint i = 0; i < MAX_BUGGYS; ++i) {
 		saved.buggies[i] = _engine->_buggy->ListBuggy[i];
 	}

@@ -385,11 +385,11 @@ enum class HeroBehaviourType {
 	kAggressive = 2, // C_AGRESSIF
 	kDiscrete = 3,   // C_DISCRET
 	kProtoPack = 4,  // C_PROTOPACK
+	kConch = 6,      // C_CONQUE
+	kJetPack = 8,    // C_JETPACK
 #if 0
 	kDOUBLE = 5,          // C_DOUBLE Twinsen + Zoé
-	kCONQUE = 6,          // C_CONQUE Conque
 	kSCAPH_INT_NORM = 7,  // C_SCAPH_INT_NORM Scaphandre Interieur Normal
-	kJETPACK = 8,         // C_JETPACK SuperJetPack
 	kSCAPH_INT_SPOR = 9,  // C_SCAPH_INT_SPOR Scaphandre Interieur Sportif
 	kSCAPH_EXT_NORM = 10, // C_SCAPH_EXT_NORM Scaphandre Exterieur Normal
 	kSCAPH_EXT_SPOR = 11, // C_SCAPH_EXT_SPOR Scaphandre Exterieur Sportif

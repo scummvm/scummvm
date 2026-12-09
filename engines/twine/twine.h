@@ -226,6 +226,7 @@ private:
 	Common::Language _gameLang;
 
 	void processBookOfBu();
+	void processSlate();
 	void processBonusList();
 	void processInventoryAction();
 	void processOptionsMenu();
