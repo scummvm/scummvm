@@ -589,9 +589,11 @@ ifneq (,$(findstring $(platform), wiiu vita))
    DEFINES += -Os
 else ifneq (,$(findstring $(platform), ios osx))
    DEFINES += -O1
+else ifneq (,$(findstring $(platform), rpi)) # fixes libretro/scummvm issue #107. TODO root cause to be investigated
+   DEFINES += -O1
 else ifneq (,$(findstring armv7, $(platform))) # fixes a GCC 15.1 internal compiler error. TODO check if it is fixed in GCC newer releases.
    DEFINES += -O1
-else ifneq (,$(findstring $(platform), msvc genode rpi))
+else ifneq (,$(findstring $(platform), msvc genode))
    DEFINES += -O2
 else
    DEFINES += -O3
