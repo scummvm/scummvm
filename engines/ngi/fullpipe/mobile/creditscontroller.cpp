@@ -149,14 +149,14 @@ bool CreditsController::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CCreditsController::ExecuteUserCmd (199160)
 void CreditsController::executeUserCmd(Command *cmd, MessageQueue *queue) {
-	if (cmd->_messageName != "MOVE" && cmd->_messageName == "GOOUT")
+	if (cmd->getParamString("type", "") != "MOVE" && cmd->getParamString("type", "") == "GOOUT")
 		exitToMainMenu(true);
 }
 
 // CCreditsController::UpdateUserCmd (198AD4): MOVE waits while a picture is on the screen
 bool CreditsController::updateUserCmd(Command *cmd, uint32 elapsed) {
 	bool waiting = false;
-	if (cmd->_messageName == "MOVE") {
+	if (cmd->getParamString("type", "") == "MOVE") {
 		for (PictureObject *picture : _pictures) {
 			if (picture->isOnScreen(_scene))
 				waiting = true;
