@@ -1112,7 +1112,6 @@ void FPController::onInteractStarted(const Common::String &interactionId, Messag
 	const Vector2 heroPos = interact->getHeroPos();
 	if (!goMctl || goMctl->_args.getValOrDefault("type") != "GO_MCTL") {
 		goMctl = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
-		goMctl->_messageName = "GO_MCTL";
 		goMctl->_args["type"] = "GO_MCTL";
 		goMctl->_excFlags = 2;
 		queue->addCommand(nextIndex, goMctl);

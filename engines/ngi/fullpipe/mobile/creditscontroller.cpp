@@ -179,13 +179,11 @@ void CreditsController::queueMainMenu() {
 	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
 	command->_excFlags |= 2;
 	if (_speed <= 0.0f) {
-		command->_messageName = "MOVE_FR_DN";
 		command->_args["type"] = "MOVE_FR_DN";
 		const PictureObject *last = _pictures.back();
 		command->_args["anchor"] = Common::String::format("%f", last->_y + (float)last->getSize().y);
 		command->_args["fast"] = fabsf(_speed) == 1.0f ? "1" : "0";
 	} else {
-		command->_messageName = "MOVE_FR_UP";
 		command->_args["type"] = "MOVE_FR_UP";
 		command->_args["anchor"] = Common::String::format("%f", _pictures[0]->_y - 459.0f);
 	}
