@@ -34,6 +34,7 @@
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/buggy.h"
+#include "twine/scene/extra.h"
 #include "twine/scene/movements.h"
 #include "twine/scene/wagon.h"
 #include "twine/script/script_move_v2.h"
@@ -1171,7 +1172,9 @@ int32 ScriptLifeV2::lFLOW_POINT(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 pointIdx = ctx.stream.readByte();
 	const uint8 flowIdx = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lFLOW_POINT(%i, %i)", (int)pointIdx, (int)flowIdx);
-	// TODO: particle flow effect
+	if (pointIdx < engine->_scene->_sceneNumTracks) {
+		engine->_extra->createPixelFlow(engine->_scene->_sceneTracks[pointIdx], 0, flowIdx);
+	}
 	return 0;
 }
 
@@ -1179,7 +1182,13 @@ int32 ScriptLifeV2::lFLOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 actorIdx = ctx.stream.readByte();
 	const uint8 flowIdx = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lFLOW_OBJ(%i, %i)", (int)actorIdx, (int)flowIdx);
-	// TODO: particle flow effect
+	const ActorStruct &actor = *engine->_scene->getActor(actorIdx);
+	if (actor._lifePoint > 0) {
+		const int32 z = engine->getRandomNumber(256) - 128;
+		const int32 y = engine->getRandomNumber(128);
+		const int32 x = engine->getRandomNumber(256) - 128;
+		engine->_extra->createPixelFlow(actor.posObj() + IVec3(x, y, z), actor._beta, flowIdx);
+	}
 	return 0;
 }
 
