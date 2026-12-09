@@ -79,7 +79,7 @@ public:
 	// TwinE's clip rectangle includes its bottom and right edges.
 	virtual void begin(const Common::Rect &clip) = 0;
 	virtual void drawPolygon(const CmdRenderPolygon &polygon, const ComputedVertex *vertices, int details) = 0;
-	virtual void setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) = 0;
+	virtual void setBodyTexture(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) = 0;
 	virtual void drawTexturedPolygon(const CmdRenderTexturedPolygon &polygon, const ComputedVertex *vertices) = 0;
 	virtual void setPrimitiveDepth(int32 start, int32 end) {}
 	virtual bool drawLine(int x1, int y1, int x2, int y2, byte color) = 0;

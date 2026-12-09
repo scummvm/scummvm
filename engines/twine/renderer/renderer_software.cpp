@@ -1429,7 +1429,7 @@ void SoftwareRenderer::fillTextPolyNoClip(int32 yMin, int32 yMax) {
 	}
 }
 
-void SoftwareRenderer::setBodyTexture(const byte *atlas, uint32 atlasSize, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
+void SoftwareRenderer::setBodyTexture(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) {
 	_bodyAtlas = (atlas && atlasSize >= 65536) ? atlas : nullptr;
 	_bodyClut = (clut && clutSize >= 16 * 256) ? clut : nullptr;
 }

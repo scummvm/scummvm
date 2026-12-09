@@ -53,6 +53,10 @@ Resources::~Resources() {
 	free(_impactPtr);
 }
 
+void Resources::animateBodyTexture() {
+	_bodyTextureAnimation.update(_bodyTextureAtlas, _engine->_system->getMillis());
+}
+
 void Resources::initPalettes() {
 	if (_engine->isLBA2Demo1996()) {
 		_engine->_screens->choicePalette();
@@ -308,6 +312,8 @@ void Resources::initResources() {
 		_bodyTextureAtlasSize = HQR::getAllocEntry(&_bodyTextureAtlas, Resources::HQR_RESS_FILE, RESSHQR_LBA2_TEXTURES);
 		if (_bodyTextureAtlasSize < 65536) {
 			warning("Failed to load LBA2 body texture atlas (size %u)", _bodyTextureAtlasSize);
+		} else {
+			_bodyTextureAnimation.init(_bodyTextureAtlas, *_engine, _engine->_system->getMillis());
 		}
 		if (_engine->isLBA2Demo1996()) {
 			// The early demo has one flow definition per HQR entry.

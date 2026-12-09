@@ -52,6 +52,7 @@ MODULE_OBJS := \
 	resources/hqr.o \
 	resources/lzss.o \
 	resources/resources.o \
+	resources/texture_animation.o \
 	\
 	movies.o \
 	holomap_v1.o \
