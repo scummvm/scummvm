@@ -31,6 +31,7 @@
 #include "ngi/gfx.h"
 #include "ngi/guimanager.h"
 #include "ngi/messages.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/sound.h"
@@ -1192,6 +1193,16 @@ void Inventory::saveXml(bool flag) {
 		reported = true;
 		warning("STUB/untested: CGObject::SaveXml of the inventory (inventory.sav is not written, the state is in the savegames)");
 	}
+}
+
+// CInventory::GetSavePath (1081FC)
+Common::String Inventory::getSavePath(bool temp) {
+	Common::String path;
+	if (_controller)
+		path = _controller->getInventorySavePath();
+	if (path.empty())
+		path = PathManager::savePath(temp) + "/" + "inventory.sav";
+	return path;
 }
 
 // CInventory::Update (10BCE8)

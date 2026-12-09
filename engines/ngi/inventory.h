@@ -237,6 +237,8 @@ public:
 	void cleanXml() override;
 	/** CInventory::SaveXml (CGObject::SaveXml: the object saves itself to GetSavePath) */
 	void saveXml(bool flag) override;
+	/** CInventory::GetSavePath (1081FC): the controller's file, else inventory.sav */
+	Common::String getSavePath(bool temp) override;
 
 	InventoryItem *getItem(uint pictureId) const;
 	InventoryItem *getItemAtPos(float x, float y) const;
