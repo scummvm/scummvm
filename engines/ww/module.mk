@@ -18,6 +18,7 @@ MODULE_OBJS := \
 	darkhalf/dh_intro.o \
 	darkhalf/dh_pathfinding.o \
 	darkhalf/dh_rooms.o \
+	darkhalf/dh_savegame.o \
 	darkhalf/dh_staticdata.o \
 	darkhalf/dh_townmap.o \
 	darkhalf/dh_verbs.o \

@@ -24,6 +24,7 @@
 
 #include "engines/advancedDetector.h"
 
+#include "common/config-manager.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
@@ -85,9 +86,37 @@ Common::Error WWMetaEngine::createInstance(OSystem *syst, Engine **engine, const
 	return Common::kNoError;
 }
 
+// The savegames keep the filename and the data of the original games (ww##.sav, dh##.sav),
+// followed by the ScummVM header. Savegames of the original games don't have this header.
+static void getSavegameFormat(const char *target, Common::String &prefix, int &originalSize) {
+	const Common::ConfigManager::Domain *domain = ConfMan.getDomain(target);
+	if (domain && domain->getValOrDefault("gameid") == "darkhalf") {
+		prefix = "dh";
+		originalSize = 700;
+	} else {
+		prefix = "ww";
+		originalSize = 1135;
+	}
+}
+
+// Returns true if the savegame has a ScummVM header, which is then read
+static bool readScummVMHeader(Common::InSaveFile *file, int originalSize, WW::SavegameHeader &header, bool skipThumbnail) {
+	char buffer[kWWSavegameStrSize + 1];
+	if (file->size() < originalSize + 5)
+		return false;
+
+	file->seek(originalSize);
+	file->read(buffer, kWWSavegameStrSize + 1);
+	return !strncmp(buffer, WW::savegameStr, kWWSavegameStrSize + 1) && WW::WWEngine::readSavegameHeader(file, header, skipThumbnail);
+}
+
 SaveStateList WWMetaEngine::listSaves(const char *target) const {
+	Common::String prefix;
+	int originalSize;
+	getSavegameFormat(target, prefix, originalSize);
+
 	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
-	const Common::String pattern = "ww##.sav";
+	const Common::String pattern = prefix + "##.sav";
 	Common::StringArray filenames = saveFileMan->listSavefiles(pattern);
 
 	SaveStateList saveList;
@@ -97,28 +126,14 @@ SaveStateList WWMetaEngine::listSaves(const char *target) const {
 		const int slotNum = atoi(numb.c_str());
 
 		if (slotNum >= 0 && slotNum <= 99) {
-
 			Common::InSaveFile *file = saveFileMan->openForLoading(filename);
 			if (file) {
 				WW::SavegameHeader header;
-
-				// Check to see if it's a ScummVM savegame or an original format savegame
-				char buffer[kWWSavegameStrSize + 1];
-				if (file->size() < 1140) {
+				if (readScummVMHeader(file, originalSize, header, true))
+					saveList.push_back(SaveStateDescriptor(this, slotNum, header.saveName));
+				else if (file->size() < originalSize + 5)
+					// Savegame of the original game
 					saveList.push_back(SaveStateDescriptor(this, slotNum, "Unknown"));
-				} else {
-					file->seek(1135);
-					file->read(buffer, kWWSavegameStrSize + 1);
-
-					if (!strncmp(buffer, WW::savegameStr, kWWSavegameStrSize + 1)) {
-						// Valid savegame
-						if (WW::WWEngine::readSavegameHeader(file, header)) {
-							saveList.push_back(SaveStateDescriptor(this, slotNum, header.saveName));
-						}
-					} else {
-						// Unexpected savegame format?
-					}
-				}
 				delete file;
 			}
 		}
@@ -130,23 +145,16 @@ SaveStateList WWMetaEngine::listSaves(const char *target) const {
 }
 
 SaveStateDescriptor WWMetaEngine::querySaveMetaInfos(const char *target, int slot) const {
-	Common::String fileName = Common::String::format("ww%02d.sav", slot);
+	Common::String prefix;
+	int originalSize;
+	getSavegameFormat(target, prefix, originalSize);
+
+	Common::String fileName = Common::String::format("%s%02d.sav", prefix.c_str(), slot);
 	Common::InSaveFile *f = g_system->getSavefileManager()->openForLoading(fileName);
 
 	if (f) {
 		WW::SavegameHeader header;
-
-		// Check to see if it's a ScummVM savegame or not
-		char buffer[kWWSavegameStrSize + 1];
-		if (f->size() < 1140)
-			buffer[0] = 0;
-		else {
-			f->seek(1135);
-			f->read(buffer, kWWSavegameStrSize + 1);
-		}
-
-		bool hasHeader = !strncmp(buffer, WW::savegameStr, kWWSavegameStrSize + 1) &&
-						 WW::WWEngine::readSavegameHeader(f, header, false);
+		const bool hasHeader = readScummVMHeader(f, originalSize, header, false);
 		delete f;
 
 		if (!hasHeader) {

@@ -230,6 +230,12 @@ void WWEngine::syncSoundSettings() {
 }
 
 bool WWEngine::hasFeature(EngineFeature f) const {
+	// Dark Half handles its savegames itself (GameDarkHalf::saveGameState and loadGameState)
+	if (getGameId() == GType_DarkHalf)
+		return (f == kSupportsReturnToLauncher) ||
+			   (f == kSupportsLoadingDuringRuntime) ||
+			   (f == kSupportsSavingDuringRuntime);
+
 	return false;
 	/*
 		(f == kSupportsReturnToLauncher) ||

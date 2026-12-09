@@ -22,6 +22,9 @@
 #ifndef WW_GAME_H
 #define WW_GAME_H
 
+#include "common/error.h"
+#include "common/str.h"
+
 namespace WW {
 
 class WWEngine;
@@ -39,6 +42,13 @@ public:
 	 * Runs the intro (unless a savegame is loaded at startup) and the game itself
 	 */
 	virtual void run() = 0;
+
+	/**
+	 * Savegames handled by the game itself (Dark Half). Wayne's World still uses GameLogic.
+	 */
+	virtual bool canSaveLoadGameStateCurrently() { return false; }
+	virtual Common::Error saveGameState(int slot, const Common::String &desc) { return Common::kUnknownError; }
+	virtual Common::Error loadGameState(int slot) { return Common::kUnknownError; }
 };
 
 } // End of namespace WW
