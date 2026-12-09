@@ -169,8 +169,8 @@ void Sc17Controller::onShow() {
 	_hand = _scene->findAniObjectById(ANI_HAND17, 0);
 	// the hand asks for the coin (the cycle is enabled) until the usher has it
 	const bool withCoin = g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin);
-	_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_ASK)->setEnabled(false);
-	_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(!withCoin);
+	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 	_handAsks = !withCoin;
 
 	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_17"));
@@ -220,9 +220,9 @@ void Sc17Controller::onUpdate(uint32 elapsed) {
 	if (_handAsks) {
 		const bool left = hero()->getCenterF().x < 410;
 		BehaviorController *behavior = _scene->_behaviorController.get();
-		behavior->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(left);
-		behavior->getAniQueue(_hand->_id, QU_HND17_ATTRACT)->setEnabled(left);
-		behavior->getAniQueue(_hand->_id, QU_HND17_ASK)->setEnabled(!left);
+		behavior->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(left);
+		behavior->getAniQueue(_hand->getKey(), QU_HND17_ATTRACT)->setEnabled(left);
+		behavior->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(!left);
 	}
 	if (_flyPending) {
 		_flyTimer -= elapsed;
@@ -252,8 +252,8 @@ void Sc17Controller::onMessage(const Common::String &message, const Common::Stri
 		doTestTruba();
 	} else if (message == "MSG_SC17_UPDATEHAND") {
 		const bool withCoin = g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin);
-		_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_ASK)->setEnabled(false);
-		_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(!withCoin);
+		_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 		_handAsks = !withCoin;
 	} else if (message == "MSG_SC17_DROP") {
 		doDrop();

@@ -65,11 +65,11 @@ bool Sc22Controller::canSwipeMan(float x, float y) {
 void Sc22Controller::checkConditions() {
 	_craneEnabled = _handleCount <= 1;
 	if (_craneEnabled) {
-		_scene->_behaviorController->getAniQueue(_sack->_id, QU_MSH_CRANEOUT)->setEnabled(true);
-		_scene->_behaviorController->getAniQueue(_sack->_id, QU_MSH_MOVE)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_sack->getKey(), QU_MSH_CRANEOUT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_sack->getKey(), QU_MSH_MOVE)->setEnabled(false);
 	} else {
-		_scene->_behaviorController->getAniQueue(_sack->_id, QU_MSH_CRANEOUT)->setEnabled(false);
-		_scene->_behaviorController->getAniQueue(_sack->_id, QU_MSH_MOVE)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_sack->getKey(), QU_MSH_CRANEOUT)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_sack->getKey(), QU_MSH_MOVE)->setEnabled(true);
 	}
 	_craneEnabled = false;
 }

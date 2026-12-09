@@ -98,17 +98,17 @@ void Sc24Controller::onShow() {
 	if (isState(sO_Pool, sO_Overflowed)) {
 		behavior->enableAllQueuesForAni(_drop->getKey(), 0);
 	} else if (isState(sO_Pool, sO_Full)) {
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(true);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER2)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOFLOOR)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER2)->setEnabled(false);
 	} else if (isState(sO_Pool, sO_HalfFull)) {
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER2)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOFLOOR)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER2)->setEnabled(true);
 	} else {
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(true);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER2)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOFLOOR)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER2)->setEnabled(false);
 	}
 	if (_scene->_currentEntranceId == 0)
 		onMessage("MSG_SC24_START_SOUND", "", nullptr);

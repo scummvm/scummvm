@@ -111,8 +111,8 @@ void Sc35Controller::testHose() {
 		return;
 	if ((_hose->_flags & 4) && _hose->_statics->_staticsId == ST_HZE_NORM) {
 		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
-		_scene->_behaviorController->getAniQueue(_bellows->_id, QU_PDV_SML_BLINK)->setEnabled(false);
-		_scene->_behaviorController->getAniQueue(_bellows->_id, QU_PDV_SML_TRY)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_bellows->getKey(), QU_PDV_SML_BLINK)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_bellows->getKey(), QU_PDV_SML_TRY)->setEnabled(false);
 		_bellows->setStatic(ST_PDV_SMALL, false);
 		_scene->runQueueObject(copyQueue(_scene, QU_SC35_EATHOZE), _bellows, 2);
 		_scene->_motionController->lockLink(sO_CloseThing, true);

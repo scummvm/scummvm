@@ -232,8 +232,8 @@ void Sc06Controller::doStartDrops() {
 	g_ngi->setState(sO_BigMumsy, g_ngi->getStateValue(sO_BigMumsy, sO_IsPlaying));
 	g_ngi->setState(sO_Hint_2_02, g_ngi->getStateValue(sO_Hint_2_02, sO_Enabled));
 	_scene->runQueue(QU_MOM_STANDUP, 2);
-	_scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPFW)->_delay = (int)((double)_momJumpDelay * 1000.0);
-	_scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPBK)->_delay = (int)((double)_momJumpDelay * 1000.0);
+	_scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPFW)->_delay = (int)((double)_momJumpDelay * 1000.0);
+	_scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPBK)->_delay = (int)((double)_momJumpDelay * 1000.0);
 	_arcadeRunning = true;
 	_dropsShown = 0;
 	_momPos = 0;
@@ -700,8 +700,8 @@ void Sc06Controller::onSceneInit() {
 	_liquid = _scene->findPictureObjectById(PIC_SC6_LIQUID, 0);
 	_liquidCopy = _scene->findPictureObjectById(PIC_SC6_LIQUID, 1);
 	_powerArrow = _scene->findPictureObjectById(PIC_POWER_ARROW, 0);
-	_jumpFwQueue = _scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPFW);
-	_jumpBkQueue = _scene->_behaviorController->getAniQueue(_mumsy->_id, QU_MOM_JUMPBK);
+	_jumpFwQueue = _scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPFW);
+	_jumpBkQueue = _scene->_behaviorController->getAniQueue(_mumsy->getKey(), QU_MOM_JUMPBK);
 	_jumpFwPercent = _jumpFwQueue->_percent;
 	_jumpBkPercent = _jumpBkQueue->_percent;
 }

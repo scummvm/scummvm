@@ -172,7 +172,7 @@ void Sc27Controller::switchMaidBack() {
 	if (g_ngi->getStateId(sO_Maid) == g_ngi->getStateValue(sO_Maid, sO_WithSwab)) {
 		if (_maid->_movement || _maid->getMessageQueue()) {
 			stopMovementAndQueue(_maid);
-			_scene->_behaviorController->onSetQueue(_maid->_id);
+			_scene->_behaviorController->onSetQueue(_maid->getKey());
 		}
 		_maid->moveToStaticChain(ST_MID_SWAB);
 		_scene->runQueue(QU_MID_SWITCHBACK, 3);

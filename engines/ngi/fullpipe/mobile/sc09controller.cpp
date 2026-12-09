@@ -356,7 +356,7 @@ void Sc09Controller::startEating(AniObject *ball) {
 		if (_gulper) {
 			_gulper->stopMovement();
 			_gulper->moveToStaticChain(ST_GLT_SIT);
-			_scene->_behaviorController->onSetQueue(_gulper->_id);
+			_scene->_behaviorController->onSetQueue(_gulper->getKey());
 			MessageQueue *queue = _scene->findMessageQueue(QU_SC9_EATBALL);
 			if (queue) {
 				MessageQueue *copy = new MessageQueue(queue, 0, 0);

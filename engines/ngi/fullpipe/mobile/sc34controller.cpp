@@ -297,8 +297,8 @@ void Sc34Controller::onShow() {
 	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_34"));
 	g_ngi->lift().enableButton(sO_Level7, projectId("ST_LBN_7N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC34_ENTERLIFT, QU_SC34_EXITLIFT);
-	_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLEFT)->setEnabled(false);
-	_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLRIGHT)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLRIGHT)->setEnabled(false);
 	_savedX = 0.0f;
 	_savedY = 0.0f;
 }
@@ -416,8 +416,8 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC4_HIDEBOOT") {
 		_boot->_flags &= ~4;
 	} else if (message == "MSG_SC34_ONBUMP") {
-		_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLEFT)->setEnabled(true);
-		_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLRIGHT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLRIGHT)->setEnabled(true);
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_HEAD_2", 50, "UNDEF");
 	} else if (message == "MSG_SC34_ADD_MAN_TO_ANIHADLER") {
 		g_ngi->_aniHandler->detachAllObjects();
