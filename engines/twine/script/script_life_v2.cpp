@@ -562,11 +562,8 @@ int32 ScriptLifeV2::lRAIN(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lRAIN(%i)", (int)num);
 	int32 n = engine->_redraw->addOverlay(OverlayType::koRain, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
 	if (n != -1) {
-		// Rain n/10s
-		// TODO: Keep the fractional seconds in the rain duration.
-		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + engine->toSeconds(num / 10);
+		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + num * 100;
 		engine->_flagRain = true;
-		engine->_sound->startRainSample();
 	}
 	return 0;
 }
@@ -653,9 +650,7 @@ int32 ScriptLifeV2::lECLAIR(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lECLAIR(%i)", (int)num);
 	int32 n = engine->_redraw->addOverlay(OverlayType::koFlash, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
 	if (n != -1) {
-		// Eclair n/10s
-		// TODO: Keep the fractional seconds in the lightning duration.
-		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + engine->toSeconds(num / 10);
+		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + num * 100;
 	}
 	return 0;
 }
