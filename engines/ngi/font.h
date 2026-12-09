@@ -30,6 +30,8 @@
 #include "common/ptr.h"
 #include "graphics/font.h"
 
+#include "ngi/ngi.h"
+#include "ngi/gobject.h"
 #include "ngi/vector2.h"
 #include "ngi/xmlnode.h"
 
@@ -37,19 +39,27 @@ namespace NGI {
 
 class Texture;
 
-class TextContainer {
+class TextContainer : public GObject {
 	friend struct XmlCheck;
 
 public:
+	/** CTextContainer::CTextContainer (125588) */
+	TextContainer() {}
+	using GObject::load;
+	/** CTextContainer::Load (1258E0) */
 	bool load(const Common::Path &directory);
+	/** PP_Wcstombs (125722): a wide character in the code page of the game */
+	byte wcstombs(uint16 c) const;
 	/** CTextContainer::GetText (125834): the id itself when the game has no such text */
 	Common::String getText(const Common::String &id) const { return _strings.getValOrDefault(id, id); }
 	/** CTextContainer::GetTextNode (1255D8): the first TEXT node of the id, or none */
 	const XmlNode *getTextNode(const Common::String &id) const;
 
 private:
-	Common::StringMap _strings;
+	int _codePage = 0; // +8: the number in the first line of texts.xml
 	Common::ScopedPtr<XmlNode> _document; // +12
+	Common::HashMap<uint16, byte> _codes; // +16: wide character to byte, key 0 holds the last number of enc.dat
+	Common::StringMap _strings; // +40
 };
 
 class BitmapFont : public Graphics::Font {

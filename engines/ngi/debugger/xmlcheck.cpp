@@ -3842,6 +3842,9 @@ void XmlCheck::checkTexts() {
 		"CTextContainer::Load: the escapes \\n \\t \\^, an unknown escape and a last backslash stay, a missing text is empty");
 	check(test.getText("E").size() == 3 && test.getText("E")[1] == '\0', "CTextContainer::Load: the escape \\0 is a zero byte");
 	check(test.getText("F") == "\x80\x81", "CTextContainer::Load: the letters of enc.dat are 128, 129, ...");
+	check(test._codePage == 1251 && game._codePage >= 1250, "CTextContainer::Load: +8 holds the code page number of the first line");
+	check(test.wcstombs(0x41) == 'A' && test.wcstombs(0x00e9) == 0x80 && test.wcstombs(0x00fc) == 0x81 && test.wcstombs(0x1234) == static_cast<byte>(3 + 0x34 - 128),
+		"PP_Wcstombs: ASCII as it is, a listed letter its number, any other character count + low byte - 128 - the number of key 0");
 	const XmlNode *list = test.getTextNode("D");
 	const XmlNode *first = test.getTextNode("A");
 	check(list && list->childCount() == 2 && (*list)[0u].attrStr("cmd", "") == Common::String("USER") && (*list)[0u].attrStr("a", "") == Common::String("1") && (*list)[1u].attrStr("b", "") == Common::String("2")

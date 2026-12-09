@@ -94,38 +94,55 @@ Common::String unescapeText(const Common::String &text) {
 
 } // End of anonymous namespace
 
+// PP_Wcstombs (125722)
+byte TextContainer::wcstombs(uint16 c) const {
+	if (c <= 0x7F)
+		return static_cast<byte>(c);
+	if (_codes.contains(c))
+		return _codes.getVal(c);
+	return static_cast<byte>(_codes.size() + (c & 0xFF) - 128 - _codes.getVal(0));
+}
+
 bool TextContainer::load(const Common::Path &directory) {
 	Common::File encoding, texts;
 	if (!encoding.open(directory.join("enc.dat")) || encoding.size() < 2 || (encoding.size() & 1) ||
 			!texts.open(directory.join("texts.xml")) || texts.readUint16LE() != 0xfeff)
 		return false;
 
-	Common::HashMap<uint16, byte> codes;
+	// std::map insert: the first entry of a character stays, key 0 is the last number
+	_codes.clear();
 	for (int i = 128; encoding.pos() + 2 < encoding.size(); ++i) {
 		const uint16 c = encoding.readUint16LE();
-		if (!codes.contains(c))
-			codes[c] = i;
+		if (!_codes.contains(c))
+			_codes[c] = i;
 	}
 	const uint16 first = encoding.readUint16LE();
-	const int base = codes.size() + 1 - 128 - first;
+	if (!_codes.contains(0))
+		_codes[0] = static_cast<byte>(first);
 	// The UTF-16 resource starts with a code page line and ends with </TEXTCONTAINER>.
 	const int64 size = texts.size();
-	while (texts.pos() + 2 <= size) {
-		if (texts.readUint16LE() == '\n')
-			break;
-	}
-	Common::String xml("<?xml version=\"1.0\"?><TEXTCONTAINER>");
+	Common::String codePage;
+	bool digits = true;
 	while (texts.pos() + 2 <= size) {
 		const uint16 c = texts.readUint16LE();
-		xml += c < 128 ? (byte)c : codes.getValOrDefault(c, (byte)(base + c));
+		if (c == '\n')
+			break;
+		if (digits && c >= '0' && c <= '8')
+			codePage += static_cast<char>(c);
+		else
+			digits = false;
 	}
+	_codePage = atoi(codePage.c_str());
+	Common::String xml("<?xml version=\"1.0\"?><TEXTCONTAINER>");
+	while (texts.pos() + 2 <= size)
+		xml += wcstombs(texts.readUint16LE());
 	Common::ScopedPtr<XmlNode> document(parseXmlDocument(xml, "texts.xml"));
 	if (!document)
 		return false;
 
 	// std::map insert: the first TEXT of an id stays
 	Common::StringMap strings;
-	const XmlNode &container = document->child("TEXTCONTAINER");
+	const XmlNode &container = (*document)["TEXTCONTAINER"];
 	for (uint i = 0; i < container.childCount(); i++) {
 		const XmlNode &text = container[i];
 		if (text.name() != "TEXT")
@@ -143,7 +160,7 @@ bool TextContainer::load(const Common::Path &directory) {
 const XmlNode *TextContainer::getTextNode(const Common::String &id) const {
 	if (!_document)
 		return nullptr;
-	const XmlNode &container = _document->child("TEXTCONTAINER");
+	const XmlNode &container = (*_document)["TEXTCONTAINER"];
 	for (uint i = 0; i < container.childCount(); i++) {
 		const XmlNode &text = container[i];
 		if (text.name() == "TEXT" && id == text.attrStr("id", ""))
