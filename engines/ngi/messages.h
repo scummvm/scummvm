@@ -339,6 +339,15 @@ class MessageQueue : public CObject {
 	/** CMessageQueue::ExecuteCmdSetFlags (10E14C), ExecuteCmdPopScene (10C82C) */
 	void executeCmdSetFlags(Command *cmd);
 	void executeCmdPopScene(Command *cmd);
+	/** CMessageQueue::ExecuteCmdTalk (10D678), UpdateCmdTalk (10F918) */
+	void executeCmdTalk(Command *cmd);
+	void updateCmdTalk(Command *cmd);
+	/** CMessageQueue::ExecuteCmdMovie (10DE64), UpdateCmdMovie (10F9FC) */
+	void executeCmdMovie(Command *cmd);
+	void updateCmdMovie(Command *cmd);
+	/** CMessageQueue::ExecuteCmdFade (10CC48), UpdateCmdFade (10FBAC) */
+	void executeCmdFade(Command *cmd);
+	void updateCmdFade(Command *cmd);
 	/** CMessageQueue::ExecuteCmdShow (10CE00), ExecuteCmdHide (10D184), ExecuteCmdStartMove (10D2C0),
 	    ExecuteCmdStartSliding (10D49C), ExecuteCmdStopMovement (10E248), ExecuteCmdStatic (10E514),
 	    ExecuteCmdEnableBhvr (10DFD0) */

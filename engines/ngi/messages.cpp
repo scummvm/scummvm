@@ -26,12 +26,14 @@
 #include "ngi/objects.h"
 #include "ngi/messages.h"
 #include "ngi/modal.h"
+#include "ngi/movieplayer.h"
 #include "ngi/movetoinfo.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/statics.h"
 #include "ngi/gameloader.h"
 #include "ngi/behavior.h"
+#include "ngi/dialogcontroller.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -834,6 +836,9 @@ void MessageQueue::nextCommand() {
 		if (cmd->_wait) {
 			switch (cmd->_cmd) {
 			case kCmdStartMovement:
+			case kCmdTalk:
+			case kCmdMovie:
+			case kCmdFade:
 			case kCmdStartSliding:
 			case kCmdUser:
 			case kCmdPause:
@@ -938,18 +943,16 @@ void MessageQueue::execute(Command *cmd) {
 		executeCmdEnableBhvr(cmd);
 		break;
 	case kCmdTalk:
-	case kCmdMovie:
-	case kCmdFade: {
-		static bool reported = false;
-		if (!reported) {
-			reported = true;
-			warning("STUB/untested: CMessageQueue::Execute: the command kind %d has no executor yet", cmd->_cmd);
-		}
+		executeCmdTalk(cmd);
 		break;
-	}
+	case kCmdMovie:
+		executeCmdMovie(cmd);
+		break;
+	case kCmdFade:
+		executeCmdFade(cmd);
+		break;
 	default:
-		// the Windows kinds that the original does not know: the handlers
-		cmd->dispatch();
+		// kind 0 and the Windows kinds: the original does nothing
 		break;
 	}
 	s_executingQueue = outer;
@@ -974,11 +977,6 @@ static GameObject *moveToObject(Scene *queueScene, const Command *cmd) {
 	return object;
 }
 
-// CCommand::GetParamVector2: the parameters name + X and name + Y
-static float vectorParam(const Command *cmd, const char *name, const char *axis) {
-	return cmd->getParamFloat((Common::String(name) + axis).c_str(), 0.0f);
-}
-
 // CMessageQueue::ExecuteCmdMoveTo (10E84C): the original crashes on a missing object
 void MessageQueue::executeCmdMoveTo(Command *cmd) {
 	GameObject *object = moveToObject(_scene, cmd);
@@ -986,8 +984,9 @@ void MessageQueue::executeCmdMoveTo(Command *cmd) {
 		warning("Can't find VisibleObject for CMD_MOVETO");
 		return;
 	}
-	MoveToInfo *info = new MoveToInfo(cmd->getParamInt("step", 21), vectorParam(cmd, "offset", "X"), vectorParam(cmd, "offset", "Y"),
-		vectorParam(cmd, "center", "X"), vectorParam(cmd, "center", "Y"));
+	const Vector2 offset = cmd->getParamVector2("offset", "X", "Y", 0.0f, 0.0f);
+	const Vector2 center = cmd->getParamVector2("center", "X", "Y", 0.0f, 0.0f);
+	MoveToInfo *info = new MoveToInfo(cmd->getParamInt("step", 21), offset.x, offset.y, center.x, center.y);
 	const float time = cmd->getParamFloat("time", 0.0f);
 	static const char *const kItems[][4] = {
 		{ "crtX", "endX", "velX", "accX" },
@@ -1180,6 +1179,59 @@ void MessageQueue::executeCmdSetFlags(Command *cmd) {
 		object->_flags |= 4;
 	else
 		object->_flags &= ~4;
+}
+
+// CMessageQueue::ExecuteCmdTalk (10D678): CDialogController::Say unless the part is said already
+void MessageQueue::executeCmdTalk(Command *cmd) {
+	Scene *scene = _scene;
+	const Common::String sceneName = cmd->getParamString("scene", "");
+	if (!sceneName.empty())
+		scene = g_ngi->findScene(findId(sceneName));
+	// as the original: the default -1 asks for GetSceneInStack(0xFFFFFFFF), which gives no scene
+	const int sceneInStack = cmd->getParamInt("sceneInStack", -1);
+	if (sceneInStack <= 0 && static_cast<int>(g_ngi->_sceneStack.size()) > sceneInStack)
+		scene = g_ngi->getSceneInStack(static_cast<uint>(sceneInStack));
+	const uint32 id = findId(cmd->getParamString("dialogpart", ""));
+	if (id != g_ngi->dialogController().getCurTalkId())
+		g_ngi->dialogController().say(id, scene);
+}
+
+// CMessageQueue::UpdateCmdTalk (10F918): the queue goes on when the part is said
+void MessageQueue::updateCmdTalk(Command *cmd) {
+	if (!g_ngi->dialogController().isTalked(findId(cmd->getParamString("dialogpart", ""))))
+		nextCommand();
+}
+
+// CMessageQueue::ExecuteCmdMovie (10DE64): CMoviePlayer::PlayMovie, the final movie sets CGame +28
+void MessageQueue::executeCmdMovie(Command *cmd) {
+	const Common::String name = cmd->getParamString("fname", "");
+	const bool dontStretch = cmd->getParamBool("dontStretch", false);
+	const bool finalMovie = cmd->getParamBool("finalMovie", false);
+	g_ngi->moviePlayer().playMovie(name, dontStretch);
+	if (finalMovie)
+		g_ngi->_sceneSetting = true;
+}
+
+// CMessageQueue::UpdateCmdMovie (10F9FC): the queue goes on when the movie is over
+void MessageQueue::updateCmdMovie(Command *) {
+	if (!g_ngi->moviePlayer().isPlaying())
+		nextCommand();
+}
+
+// CMessageQueue::ExecuteCmdFade (10CC48): the alpha stays unless the command gives one
+void MessageQueue::executeCmdFade(Command *cmd) {
+	const int state = cmd->getParamInt("state", 0);
+	const float alpha = cmd->getParamFloat("alpha", g_ngi->_fader.getAlpha());
+	const int delayIn = cmd->getParamInt("delayin", 0);
+	const int delayOut = cmd->getParamInt("delayout", 0);
+	const int delayWait = cmd->getParamInt("delaywait", 0);
+	g_ngi->_fader.setFadeParams(state, alpha, delayIn, delayOut, delayWait);
+}
+
+// CMessageQueue::UpdateCmdFade (10FBAC): the queue goes on when the fader left the state
+void MessageQueue::updateCmdFade(Command *cmd) {
+	if (cmd->getParamInt("state", 0) != g_ngi->_fader.getState())
+		nextCommand();
 }
 
 // CMessageQueue::ExecuteCmdPopScene (10C82C)
@@ -1395,6 +1447,15 @@ void MessageQueue::update(uint32 elapsed) {
 	case kCmdStartMovement:
 		updateCmdStartMove(cmd);
 		break;
+	case kCmdTalk:
+		updateCmdTalk(cmd);
+		break;
+	case kCmdMovie:
+		updateCmdMovie(cmd);
+		break;
+	case kCmdFade:
+		updateCmdFade(cmd);
+		break;
 	case kCmdSound:
 		updateCmdSnd(cmd);
 		break;
@@ -1511,11 +1572,16 @@ void MessageQueue::finishNow() {
 	stop(false);
 }
 
-// CMessageQueue::TryInterrupt (10FDCA): stopping a TALK (StopCurrent) is not ported
+// CMessageQueue::TryInterrupt (10FDCA): a queue that cannot be interrupted stops the TALK it is at
 void MessageQueue::tryInterrupt() {
-	if (_state != 0 && canInterrupt()) {
+	if (_state == 0)
+		return;
+	if (canInterrupt()) {
 		debugC(1, kDebugInfo, "INFO t %u queue %d (scene %d) is interrupted (TryInterrupt, state %d)", g_system->getMillis(), _id, _scene ? _scene->_sceneId : 0, _interruptState);
 		interrupt(false);
+	} else if (getCount() != 1 && getCurCommand() && getCurCommand()->_cmd == kCmdTalk) {
+		g_ngi->dialogController().stopCurrent();
+		update(0);
 	}
 }
 
