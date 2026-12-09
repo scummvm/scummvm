@@ -24,6 +24,7 @@
 
 #include "common/array.h"
 #include "graphics/managed_surface.h"
+#include "ultima/ultima5/data/savegame.h"
 #include "ultima/ultima5/views/title_base.h"
 
 namespace Ultima {
@@ -52,7 +53,8 @@ private:
 		EVENT_REVEAL,
 		EVENT_LINES,
 		EVENT_BLANK_CELL,
-		EVENT_NOISE
+		EVENT_NOISE,
+		EVENT_GATE
 	};
 
 	struct Event {
@@ -65,13 +67,6 @@ private:
 		Event(EventType type, int a = 0, int b = 0, int c = 0, int d = 0) : _type(type), _v0(a), _v1(b), _v2(c), _v3(d) {}
 	};
 
-	struct Actor {
-		byte _tile = 0;
-		byte _anim = 0;
-		byte _x = 0;
-		byte _y = 0;
-	};
-
 	Common::Array<byte> _script;
 	Common::Array<Event> _events;
 	uint _eventIndex = 0;
@@ -82,7 +77,7 @@ private:
 	byte _map[4][32] = {};
 	byte _copy[4][32] = {};
 	byte _overlay[4][32] = {};
-	Actor _actors[32];
+	Data::ActorRecord _actors[32];
 	Graphics::ManagedSurface _band;
 	Graphics::ManagedSurface _cell;
 

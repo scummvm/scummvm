@@ -22,6 +22,7 @@
 #include "ultima/ultima5/views/title_demo.h"
 #include "common/file.h"
 #include "common/system.h"
+#include "ultima/ultima5/logic/actor_animation.h"
 #include "ultima/ultima5/views/keys.h"
 #include "ultima/ultima5/ultima5.h"
 
@@ -54,7 +55,6 @@ constexpr byte TILE_CIRCLE = 0x16;
 constexpr byte TILE_SKIP = 0xFE;
 constexpr byte TILE_MOONGATE = 0xDC;
 constexpr byte TILE_GRASS = 5;
-constexpr int FIRST_ANIMATED_ACTOR = 0x34;
 constexpr int REVEAL_PIXELS = 256;
 constexpr int REVEAL_STEPS = 32;
 constexpr int GATE_STEPS = 15;
@@ -107,7 +107,7 @@ bool TitleDemo::msgFocus(const FocusMessage &msg) {
 	memset(_copy, 0, sizeof(_copy));
 	memset(_overlay, 0, sizeof(_overlay));
 	for (int i = 0; i < ACTOR_COUNT; ++i)
-		_actors[i] = Actor();
+		_actors[i] = Data::ActorRecord();
 
 	expand();
 
@@ -191,14 +191,16 @@ void TitleDemo::expand() {
 			gateX = arg(1);
 			gateY = arg(2);
 			_events.push_back(Event(EVENT_HIDE_CELL, gateX, gateY));
-			reveal(TILE_MOONGATE, gateX, gateY, GATE_STEPS);
+			for (int height = 1; height <= GATE_STEPS; ++height)
+				_events.push_back(Event(EVENT_GATE, gateX, gateY, height));
 			_events.push_back(Event(EVENT_TILE, TILE_MOONGATE, gateX, gateY));
 			_events.push_back(Event(EVENT_WAIT, 2));
 			break;
 
 		case CODE_GATE_CLOSE:
 			_events.push_back(Event(EVENT_HIDE_CELL, gateX, gateY));
-			reveal(TILE_GRASS, gateX, gateY, GATE_STEPS);
+			for (int height = GATE_STEPS; height >= 1; --height)
+				_events.push_back(Event(EVENT_GATE, gateX, gateY, height));
 			_events.push_back(Event(EVENT_TILE, TILE_GRASS, gateX, gateY));
 			_events.push_back(Event(EVENT_WAIT, 2));
 			break;
@@ -319,24 +321,25 @@ void TitleDemo::apply(const Event &event) {
 		break;
 
 	case EVENT_ACTOR:
-		_actors[event._v0]._tile = _actors[event._v0]._anim = event._v1;
+		_actors[event._v0]._unk6 = 0;
+		_actors[event._v0]._tile = _actors[event._v0]._animTile = event._v1;
 		_actors[event._v0]._x = event._v2;
 		_actors[event._v0]._y = event._v3;
 		break;
 
 	case EVENT_REMOVE: {
-		Actor &actor = _actors[event._v0];
+		Data::ActorRecord &actor = _actors[event._v0];
 
 		// Whatever was under the actor is put back
 		if (actor._x < MAP_STRIDE && actor._y < ROWS)
 			_map[actor._y][actor._x] = _copy[actor._y][actor._x];
 
-		actor._tile = actor._anim = 0;
+		actor._tile = actor._animTile = actor._unk6 = 0;
 		break;
 	}
 
 	case EVENT_MOVE: {
-		Actor &actor = _actors[event._v0];
+		Data::ActorRecord &actor = _actors[event._v0];
 
 		if (actor._x < MAP_STRIDE && actor._y < ROWS)
 			_map[actor._y][actor._x] = _copy[actor._y][actor._x];
@@ -357,7 +360,7 @@ void TitleDemo::apply(const Event &event) {
 
 	case EVENT_CLEAR_ACTORS:
 		for (int i = 0; i < ACTOR_COUNT; ++i)
-			_actors[i]._tile = _actors[i]._anim = 0;
+			_actors[i]._tile = _actors[i]._animTile = _actors[i]._unk6 = 0;
 		break;
 
 	case EVENT_HIDE_CELL:
@@ -369,7 +372,7 @@ void TitleDemo::apply(const Event &event) {
 		break;
 
 	case EVENT_SET_GLYPH:
-		_actors[event._v0]._tile = _actors[event._v0]._anim = event._v1;
+		_actors[event._v0]._tile = _actors[event._v0]._animTile = event._v1;
 		break;
 
 	case EVENT_REVEAL:
@@ -395,18 +398,20 @@ void TitleDemo::apply(const Event &event) {
 	case EVENT_NOISE:
 		g_engine->sound().noise(1, 0x4B0, 4000);
 		break;
+
+	case EVENT_GATE:
+		// The gate comes up out of the grass, or goes down into it
+		_G(tileset).drawMoongate(_band, event._v0 * TILE_SIZE, event._v1 * TILE_SIZE, event._v2);
+		_wait += 1;
+		break;
 	}
 }
 
 void TitleDemo::animateActors() {
 	for (int i = 0; i < ACTOR_COUNT; ++i) {
-		Actor &actor = _actors[i];
-
-		if (actor._tile < FIRST_ANIMATED_ACTOR || actor._anim == TILE_CIRCLE || g_engine->getRandomNumber(1) != 0)
-			continue;
-
-		const int base = actor._tile & 0xFC;
-		actor._anim = base + ((actor._anim - base + 1) & 3);
+		// One that is being drawn into view is left alone
+		if (_actors[i]._animTile != TILE_CIRCLE)
+			ActorAnimation::step(_actors[i]);
 	}
 }
 
@@ -433,11 +438,11 @@ void TitleDemo::frame() {
 	_subtitleFrame = (_subtitleFrame + 1) & 3;
 
 	for (int i = 0; i < ACTOR_COUNT; ++i) {
-		const Actor &actor = _actors[i];
+		const Data::ActorRecord &actor = _actors[i];
 
 		if (actor._tile != 0 && actor._x < SCENE_COLUMNS && actor._y < ROWS) {
 			_map[actor._y][actor._x] = 0;
-			_overlay[actor._y][actor._x] = actor._anim;
+			_overlay[actor._y][actor._x] = actor._animTile;
 		}
 	}
 
