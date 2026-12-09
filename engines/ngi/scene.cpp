@@ -1490,13 +1490,6 @@ uint Scene::loadPictures() {
 			if (_waitscreen)
 				callWaitScreen(getLoadingPercent());
 		}
-		for (GameObject *object : _roamingObjects) {
-			if (object->_objtype != kObjTypePictureObject)
-				continue;
-			size += static_cast<PictureObject *>(object)->load();
-			if (_waitscreen)
-				callWaitScreen(getLoadingPercent());
-		}
 	}
 	if (_guiManager)
 		size += _guiManager->loadTextures();
@@ -1510,13 +1503,6 @@ uint Scene::unloadPictures() {
 		size += _guiManager->unloadTextures();
 	for (PictureObject *picture : _pictureObjects) {
 		size += picture->unload();
-		if (_waitscreen)
-			callWaitScreen(0);
-	}
-	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype != kObjTypePictureObject)
-			continue;
-		size += static_cast<PictureObject *>(object)->unload();
 		if (_waitscreen)
 			callWaitScreen(0);
 	}
@@ -1545,26 +1531,26 @@ uint Scene::unloadAnis() {
 	return size;
 }
 
-// roaming animations that no scene below in the stack owns (CScene::LoadRoamings, "all" 0)
-static bool roamingIsFree(const AniObject *ani) {
+// the object is not owned by a scene below the top of the stack (CScene::LoadRoamings, "all" 0)
+static bool roamingIsFree(const GameObject *object) {
 	for (uint i = 0; i + 1 < g_ngi->_sceneStack.size(); i++) {
-		if (g_ngi->_sceneStack[i]->_sceneId == ani->_sceneId)
+		if (g_ngi->_sceneStack[i] == object->_scene)
 			return false;
 	}
 	return true;
 }
 
-// CScene::LoadRoamings (12107C)
+// CScene::LoadRoamings (12107C): every entry of the roaming map, pictures and animations
 uint Scene::loadRoamings(bool all) {
 	uint size = 0;
 	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype != kObjTypeStaticANIObject)
-			continue;
-		AniObject *ani = static_cast<AniObject *>(object);
-		debugC(4, kDebugLoading, "TryLoadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
-		if (all || roamingIsFree(ani)) {
-			size += ani->load();
-			debugC(4, kDebugLoading, "LoadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
+		debugC(4, kDebugLoading, "TryLoadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
+		if (all || roamingIsFree(object)) {
+			if (object->_objtype == kObjTypePictureObject)
+				size += static_cast<PictureObject *>(object)->load();
+			else
+				size += static_cast<AniObject *>(object)->load();
+			debugC(4, kDebugLoading, "LoadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 			if (_waitscreen && all)
 				callWaitScreen(getLoadingPercent());
 		}
@@ -1576,12 +1562,12 @@ uint Scene::loadRoamings(bool all) {
 uint Scene::unloadRoamings(bool all) {
 	uint size = 0;
 	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype != kObjTypeStaticANIObject)
-			continue;
-		AniObject *ani = static_cast<AniObject *>(object);
-		if (all || roamingIsFree(ani)) {
-			size += ani->unload();
-			debugC(4, kDebugLoading, "UnloadRoamings, id = %s", g_ngi->gameIdToStr(ani->_id).c_str());
+		if (all || roamingIsFree(object)) {
+			if (object->_objtype == kObjTypePictureObject)
+				size += static_cast<PictureObject *>(object)->unload();
+			else
+				size += static_cast<AniObject *>(object)->unload();
+			debugC(4, kDebugLoading, "UnloadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 			if (_waitscreen)
 				callWaitScreen(0);
 		}
