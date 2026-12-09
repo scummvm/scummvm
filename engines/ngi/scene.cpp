@@ -693,6 +693,9 @@ void Scene::removeAni(AniObject *obj) {
 			_renderables.remove_at(i);
 			break;
 		}
+
+	if (_behaviorController)
+		_behaviorController->removeAni(obj->getKey());
 }
 
 static bool lessByKey(const GameObject *a, const GameObject *b);
@@ -767,7 +770,8 @@ void Scene::addAni(AniObject *obj, bool a3) {
 		_renderableAnis.push_back(obj);
 	}
 	renderableAdded(obj);
-	// CBehaviorController::AddAni (13f-4)
+	if (_behaviorController)
+		_behaviorController->addAni(obj->getKey());
 }
 
 // CScene::AddStaticANIObject of the Windows games: the copy id and the second list
@@ -821,6 +825,8 @@ void Scene::addGameObject(AniObject *ani) {
 	_aniObjects.push_back(ani);
 	renderableAdded(ani);
 	_renderableAnis.push_back(ani);
+	if (_behaviorController)
+		_behaviorController->addAni(ani->getKey());
 }
 
 // CScene::AddGameObject (123398) for a CSelection (AddSelection 1232DE)
@@ -2420,7 +2426,9 @@ void Scene::setXmlData(const XmlNode &node) {
 				continue;
 			}
 		} else if (name == "BEHAVIORCONTROLLER") {
-			warnOnce("CBehaviorController::SetXmlData is not ported (the moves of the animations are a flat list here, D66)");
+			// no null check in the original
+			if (_behaviorController)
+				_behaviorController->setXmlData(child);
 			continue;
 		}
 
