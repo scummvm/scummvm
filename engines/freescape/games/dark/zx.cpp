@@ -51,7 +51,7 @@ void DarkEngine::initZX() {
 	_soundIndexMissionComplete = 8;
 
 	_playerSteps.push_back(250);
-	_cellMovement = new CellMovement();
+	_cellMovement = new DarkCellMovement();
 	// The original's view scales x by 32, y by 64 and z by 21 ($804F) before projecting
 	_fieldOfView = 2.0f * Math::rad2deg(atan(21.0f / 32.0f));
 	_viewAspectRatio = 64.0f / 32.0f;

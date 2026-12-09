@@ -21,6 +21,7 @@
 
 #include "common/config-manager.h"
 #include "common/file.h"
+#include "math/utils.h"
 
 #include "freescape/freescape.h"
 #include "freescape/games/eclipse/ay.music.h"
@@ -53,6 +54,13 @@ void EclipseEngine::initZX() {
 	_soundIndexForceEndGame = 8;
 	_soundIndexCrushed = 8;
 	_soundIndexMissionComplete = 16;
+
+	// Without the smoother movement, the player moves as in the original
+	if (!_smoothMovement)
+		_cellMovement = new EclipseCellMovement();
+	// The same view as Dark Side's ($8310)
+	_fieldOfView = 2.0f * Math::rad2deg(atan(21.0f / 32.0f));
+	_viewAspectRatio = 64.0f / 32.0f;
 }
 
 void EclipseEngine::loadHeartFramesZX(Common::SeekableReadStream *file, int restOffset, int beatOffset) {

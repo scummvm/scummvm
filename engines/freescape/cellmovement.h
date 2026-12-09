@@ -32,23 +32,27 @@ struct CellObject {
 	uint8 type;
 	uint8 origin[3];
 	uint8 size[3];
+	bool global;
+
+	// Rectangles, lines and polygons
+	bool isFlat() const;
 };
 
-// Player movement of the ZX Spectrum releases (Dark Side: $A1E0 and the routines it calls).
-// Objects lie on a grid of cells, 64 units wide in the original coordinates, and the player
-// crosses it one cell boundary at a time: only the object faces on a boundary block, the
-// player climbs and falls whole cells, and keeps a gap from the faces around them.
+// a * b / c, rounded like the original (signed 16x16 multiplication, 32/16 division)
+int16 cellMulDiv(int16 a, int16 b, int16 c);
+
+// Player movement of the ZX Spectrum releases, in the original units: objects lie on a grid of
+// cells, 64 units wide
 class CellMovement {
 public:
 	CellMovement();
+	virtual ~CellMovement() {}
 
 	// Clears what the last action recorded
 	void startAction();
 	// Moves from position towards target, both in the original units, and returns true
 	// when position changed. Without flying, y is the height of the player's feet.
-	bool move(int16 position[3], const int16 target[3]);
-	// Finds an object face on the boundaries of the player's cell selected by bits
-	bool findFace(uint8 bits, uint16 *id);
+	virtual bool move(int16 position[3], const int16 target[3]) = 0;
 	// An object became visible: checked against the player later, once it is in the current area
 	void appeared(uint16 areaID, uint16 objectID);
 
@@ -68,6 +72,19 @@ public:
 	int16 _target[3]; // where the last move ended; the original rises from it
 	bool _settle;     // objects appeared: the player moves away from their faces
 	Common::Array<uint32> _appeared; // area and object IDs
+};
+
+// Dark Side ($A1E0 and the routines it calls): the player crosses the grid one cell boundary
+// at a time. Only the object faces on a boundary block, the player climbs and falls whole
+// cells, and keeps a gap from the faces around them.
+class DarkCellMovement : public CellMovement {
+public:
+	DarkCellMovement();
+
+	bool move(int16 position[3], const int16 target[3]) override;
+	// Finds an object face on the boundaries of the player's cell selected by bits
+	bool findFace(uint8 bits, uint16 *id);
+
 	uint8 _cell[3];
 
 private:
@@ -80,6 +97,53 @@ private:
 	bool overlaps(const CellObject &obj, int axis, uint8 bits);
 
 	uint16 _scratch; // where the scans that record nothing write
+};
+
+// Total Eclipse ($A1B2, the same routine as Castle Master's): the box the player sweeps from
+// the position to the target is cut short at the faces of the objects it meets, keeping the
+// player's radius from them. Moving on the feet, the player then drops onto the object below,
+// or climbs onto a low one that stopped them.
+class EclipseCellMovement : public CellMovement {
+public:
+	EclipseCellMovement();
+
+	bool move(int16 position[3], const int16 target[3]) override;
+
+	int _radius;
+
+private:
+	bool inBounds(int16 x, int16 z) const;
+	int16 manhattan(const int16 point[3]) const;
+	int16 proportional(int16 value, int axis, int along) const;
+	bool correctOnX(const CellObject &obj);
+	bool correctOnY(const CellObject &obj);
+	void correctOnZ(const CellObject &obj);
+	int16 heightOver(const CellObject &obj);
+	void useIfCloser(const CellObject &obj);
+	void findObjectBelow();
+	bool climb();
+
+	// The original's working coordinates, kept from one move to the next as in its memory
+	int16 _position[3];
+	int16 _desired[3];
+	int16 _delta[3];
+	int16 _volumeMax[3];
+	int16 _volumeMin[3];
+	int16 _corrected[3];      // where a collision stops the sweep
+	int16 _correctedClimb[3]; // on top of the object of that collision
+	int16 _correctedBack[3];  // away from its face
+	int16 _end[3];            // the closest of the corrected positions so far
+	int16 _climbTarget[3];
+	int16 _endBack[3];
+	int16 _fallFrom[3];
+	uint8 _bits;     // directions, as in the Dark Side movement
+	int16 _height;   // of the player, in units, when moving on the feet
+	uint8 _shape;    // 1 for a solid object, 2 for a flat one, of the last correction
+	bool _falling;
+	int16 _belowDistance;
+	int _below;      // index of the object below, if any
+	uint16 _belowID;
+	bool _visibleGlobal; // decides the collision flag after a climb
 };
 
 } // End of namespace Freescape

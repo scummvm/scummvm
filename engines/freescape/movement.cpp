@@ -183,7 +183,7 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 
 	if (rotation.x() >= 0 && rotation.y() >= 0 && rotation.z() >= 0) {
 		_pitch = rotation.x();
-		if (isDark()) // Dark Side's entrances look up as their pitch decreases
+		if (isDark() || isEclipse()) // Their entrances look up as their pitch decreases
 			_pitch = _pitch > 180 ? 360 - _pitch : -_pitch;
 		float y = rotation.y();
 
@@ -221,6 +221,8 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 		_position.z() += halfCell;
 		if (_flyMode)
 			_position.y() = entrance->getOrigin().y() + halfCell;
+		else // The eyes are in the middle of the top cell of the body, which _playerHeight rounds down
+			_position.y() = entrance->getOrigin().y() + 32 * (_playerHeightNumber + 1) - halfCell;
 	}
 
 	_sensors = _currentArea->getSensors();
@@ -835,7 +837,8 @@ void FreescapeEngine::prepareCellMovement() {
 	ObjectArray objects;
 	for (auto &it : *_currentArea->getObjectsByID()) {
 		Object *obj = it._value;
-		if (obj->isGeometric() && !obj->isInvisible() && !obj->isDestroyed())
+		bool sensor = obj->getType() == kSensorType;
+		if ((obj->isGeometric() || sensor) && !obj->isInvisible() && !obj->isDestroyed())
 			objects.push_back(obj);
 	}
 	// Area objects in file order (load indices from 0x4000), then the global ones
@@ -848,14 +851,16 @@ void FreescapeEngine::prepareCellMovement() {
 		CellObject obj;
 		obj.id = objects[i]->getObjectID();
 		obj.type = objects[i]->getType();
+		obj.global = !(objects[i]->_loadIndex & 0x4000);
 		for (int axis = 0; axis < 3; axis++) {
 			obj.origin[axis] = (int)floor(objects[i]->getOrigin().getValue(axis) * scale / 32 + 0.5f);
-			obj.size[axis] = (int)floor(objects[i]->getSize().getValue(axis) * scale / 32 + 0.5f);
+			// The original's sensors have no size, the one here is only to see and shoot them
+			obj.size[axis] = obj.type == kSensorType ? 0 : (int)floor(objects[i]->getSize().getValue(axis) * scale / 32 + 0.5f);
 		}
 		_cellMovement->_objects.push_back(obj);
 	}
 
-	// Dark Side's limits, in cells: they grow with the scale of the area
+	// The original's limits, in cells: they grow with the scale of the area
 	_cellMovement->_flying = _flyMode;
 	_cellMovement->_body = _flyMode ? 0 : (_playerHeightNumber + 1) * scale;
 	_cellMovement->_maxClimb = scale;
@@ -876,12 +881,13 @@ void FreescapeEngine::positionFromCells(const int16 position[3]) {
 		_position.setValue(axis, position[axis] / unit);
 }
 
-// A step as the original takes it (Dark Side ZX: $A6E0): along the heading, at the height of the feet
+// A step as the original takes it (Dark Side ZX: $A6E0, Total Eclipse ZX: $AB03): along the heading,
+// at the height of the feet
 void FreescapeEngine::stepOnCells(float yaw, int sign) {
 	prepareCellMovement();
 	int scale = _currentArea->getScale();
 	int step = _playerSteps[_playerStepIndex] * scale;
-	if (!_flyMode && _playerHeightNumber == 0)
+	if (isDark() && !_flyMode && _playerHeightNumber == 0)
 		step = (step + 1) / 2;
 
 	int16 position[3];
@@ -896,7 +902,8 @@ void FreescapeEngine::stepOnCells(float yaw, int sign) {
 		target[2 * i] += sign * distance;
 	}
 
-	int feet = _flyMode ? 0 : (_cellMovement->_body - 1) * 64;
+	// Dark Side's feet are in the middle of the cell under the body, Total Eclipse's at its bottom
+	int feet = _flyMode ? 0 : (_cellMovement->_body - 1) * 64 + (isEclipse() ? 32 : 0);
 	position[1] -= feet;
 	target[1] = position[1];
 	debugC(1, kFreescapeDebugMove, "Cell step from %d %d %d to %d %d %d", position[0], position[1], position[2], target[0], target[1], target[2]);
@@ -908,7 +915,7 @@ void FreescapeEngine::stepOnCells(float yaw, int sign) {
 	afterCellAction();
 }
 
-// Dark Side ZX: $A602 and $A62C
+// Dark Side ZX: $A602 and $A62C, Total Eclipse ZX: $AAB0
 bool FreescapeEngine::riseOnCells(bool runConditions) {
 	prepareCellMovement();
 	int scale = _currentArea->getScale();
@@ -920,9 +927,10 @@ bool FreescapeEngine::riseOnCells(bool runConditions) {
 		raised = _cellMovement->move(position, target);
 		positionFromCells(position);
 	} else if (_playerHeightNumber < _playerHeightMaxNumber) {
-		// Standing up moves like flying, towards where the last move ended
+		// Standing up moves like flying: in Dark Side towards where the last move ended, in Total Eclipse up
 		int16 height = position[1];
-		int16 target[3] = {_cellMovement->_target[0], (int16)(height + scale * 64), _cellMovement->_target[2]};
+		const int16 *above = isEclipse() ? position : _cellMovement->_target;
+		int16 target[3] = {above[0], (int16)(height + scale * 64), above[2]};
 		_cellMovement->_flying = true;
 		_cellMovement->move(position, target);
 		_cellMovement->_flying = false;
@@ -939,7 +947,7 @@ bool FreescapeEngine::riseOnCells(bool runConditions) {
 	return raised;
 }
 
-// Dark Side ZX: $A689 and $A6AE
+// Dark Side ZX: $A689 and $A6AE, Total Eclipse ZX: $AA9B
 void FreescapeEngine::lowerOnCells() {
 	prepareCellMovement();
 	if (_flyMode) {
@@ -955,11 +963,17 @@ void FreescapeEngine::lowerOnCells() {
 	afterCellAction();
 }
 
-// After each action (Dark Side ZX: $8D4D): the collision code of the object found by the move,
-// then the area and global conditions
+// After each action (Dark Side ZX: $8D4D, Total Eclipse ZX: $8EF7): the collision code of the object
+// found by the move, then the area and global conditions
 void FreescapeEngine::afterCellAction() {
 	_lastPosition = _position;
-	if (_cellMovement->_fellTooFar)
+	if (_cellMovement->_fellTooFar && isEclipse()) {
+		// Total Eclipse ZX $C6D0: the fall only flashes the view, and checkIfGameEnded() takes its
+		// toll on the shield right away
+		_pitch = 0;
+		updateCamera();
+		_hasFallen = true;
+	} else if (_cellMovement->_fellTooFar)
 		startFatalFall();
 	else if (_cellMovement->_fell)
 		playSound(_soundIndexStepDown, false, Sound::kTypeMovement);
@@ -971,7 +985,13 @@ void FreescapeEngine::afterCellAction() {
 		GeometricObject *gobj = (GeometricObject *)obj;
 		if (!gobj->_conditionSource.empty())
 			executeObjectConditions(gobj, false, true, false);
-		else if (_cellMovement->_blocked && !isCastle())
+		else if (_cellMovement->_blocked && isEclipse()) {
+			// Total Eclipse's own code for it ($8EF4)
+			FCLInstruction sound(Token::SOUND);
+			sound.setSource(3);
+			sound.setAdditional(true);
+			executeSound(sound);
+		} else if (_cellMovement->_blocked && !isCastle())
 			setGameBit(31);
 	}
 	executeMovementConditions();

@@ -76,6 +76,16 @@ public:
 
 	int _lastSecond;
 	void updateTimeVariables() override;
+	// The ZX release's timekeeping ($BA2B), used with its movement
+	void updateTimeVariablesZX();
+	int _zxTicks;      // interrupts so far
+	int _secondFrames; // into the current second
+	int _tenSeconds;
+	int _sunSeconds;   // the sun moves every 256 seconds
+	int _sunSteps;     // the eclipse comes when they run out
+	int _waterSeconds;
+	int _heartSeconds;
+	bool _areaTimerEvent;
 
 	void initDOS();
 	void initCPC();

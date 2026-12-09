@@ -106,6 +106,15 @@ EclipseEngine::EclipseEngine(OSystem *syst, const ADGameDescription *gd) : Frees
 	_angleRotations.push_back(5);
 	_angleRotations.push_back(10);
 	_angleRotations.push_back(15);
+	if (_cellMovement) {
+		// The original's heart, step sizes ($6ACF) and turns ($6AD4)
+		_maxShield = 60;
+		_playerSteps[0] = 25;
+		_playerSteps[1] = 50;
+		_playerSteps[2] = 100;
+		_angleRotations[1] = 15;
+		_angleRotations[2] = 45;
+	}
 
 	_endArea = 1;
 	_endEntrance = 33;
@@ -115,6 +124,14 @@ EclipseEngine::EclipseEngine(OSystem *syst, const ADGameDescription *gd) : Frees
 	_lastHeartbeatSoundTick = -1;
 	_lastHeartIndicatorFrame = 1;
 	_lastSecond = -1;
+	_zxTicks = 0;
+	_secondFrames = 0;
+	_tenSeconds = 0;
+	_sunSeconds = 0;
+	_sunSteps = 0;
+	_waterSeconds = 0;
+	_heartSeconds = 0;
+	_areaTimerEvent = false;
 	_compassBackground = nullptr;
 	_atariWaterBody = nullptr;
 	_atariCompassPhase = 0;
@@ -189,6 +206,16 @@ void EclipseEngine::initGameState() {
 	_lastFiveSeconds = seconds / 5;
 	_lastHeartbeatSoundTick = -1;
 	_lastHeartIndicatorFrame = 1;
+	if (_cellMovement) {
+		_zxTicks = 0;
+		_secondFrames = 0;
+		_tenSeconds = 0;
+		_sunSeconds = 0;
+		_sunSteps = 28;
+		_waterSeconds = 0;
+		_heartSeconds = 0;
+		_areaTimerEvent = false;
+	}
 	_atariCompassPhase = 0;
 	_atariCompassTargetPhase = 0;
 	_atariCompassTargetRemainder = 0.0f;
@@ -271,7 +298,7 @@ bool EclipseEngine::checkIfGameEnded() {
 
 			stopMovement();
 			// If shield is less than 11 after a fall, the game ends
-			if (_gameStateVars[k8bitVariableShield] > 15 + 11) {
+			if (_gameStateVars[k8bitVariableShield] >= 15 + 11) {
 				_gameStateVars[k8bitVariableShield] -= 15;
 				return false; // Game can continue
 			}
@@ -422,9 +449,18 @@ void EclipseEngine::gotoArea(uint16 areaID, int entranceID) {
 	_currentAreaMessages.clear();
 	_currentAreaMessages.push_back(_currentArea->_name);
 
-	if (entranceID > 0)
+	if (entranceID > 0) {
+		if (isSpectrum()) {
+			// The original enters every area standing, with the default step ($A143)
+			_playerHeightNumber = 1;
+			_playerStepIndex = 2;
+		}
+		if (_cellMovement) {
+			_gameStateVars[30] = 0; // Timer ticks since entering the area
+			_areaTimerEvent = true;
+		}
 		traverseEntrance(entranceID);
-	else if (entranceID == -1)
+	} else if (entranceID == -1)
 		debugC(1, kFreescapeDebugMove, "Loading game, no change in position");
 	else
 		error("Invalid area change!");
@@ -685,7 +721,8 @@ void EclipseEngine::pressedKey(const int keycode) {
 		} else {
 			_resting = true;
 			insertTemporaryMessage(_messagesList[7], _countdown - 2);
-			_countdown = _countdown - 5;
+			if (!_cellMovement)
+				_countdown = _countdown - 5;
 		}
 	} else if (keycode == kActionFaceForward) {
 		_pitch = 0;
@@ -841,7 +878,7 @@ bool EclipseEngine::onScreenControls(Common::Point mouse) {
 }
 
 void EclipseEngine::releasedKey(const int keycode) {
-	if (keycode == kActionRiseOrFlyUp)
+	if (keycode == kActionRiseOrFlyUp || (keycode == kActionRest && _cellMovement))
 		_resting = false;
 	else if (keycode == kActionRunModifier) {
 		// Shift released: restore previous step size
@@ -1198,16 +1235,18 @@ void EclipseEngine::updateTimeVariables() {
 	if (_gameStateControl != kFreescapeGameStatePlaying)
 		return;
 	// This function only executes "on collision" room/global conditions
+	if (_cellMovement)
+		updateTimeVariablesZX();
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);
 
 
-	if (_lastFiveSeconds != seconds / 5) {
+	if (!_cellMovement && _lastFiveSeconds != seconds / 5) {
 		_lastFiveSeconds = seconds / 5;
 		executeLocalGlobalConditions(false, false, true);
 	}
 
-	if (_lastThirtySeconds != seconds / 30) {
+	if (!_cellMovement && _lastThirtySeconds != seconds / 30) {
 		_lastThirtySeconds = seconds / 30;
 
 		if (!_resting && _gameStateVars[k8bitVariableEnergy] > 0) {
@@ -1243,6 +1282,52 @@ void EclipseEngine::updateTimeVariables() {
 			_gfx->_paperColor = tmp;
 		}
 	}
+}
+
+// Each 50 Hz interrupt of the original: a second passes every 50 frames, or every frame while the
+// player rests. The water drunk every 30 seconds keeps the heart going, and a step of the sun every
+// 256 seconds brings the eclipse closer.
+void EclipseEngine::updateTimeVariablesZX() {
+	bool timer = _areaTimerEvent && (_gameStateVars[31] & 0xFF) != 0;
+	_areaTimerEvent = false;
+	while (_zxTicks < _ticks) {
+		_zxTicks++;
+		if (!_resting) {
+			if (++_secondFrames < 50)
+				continue;
+			_secondFrames = 0;
+		}
+		if (++_tenSeconds == 10) {
+			_tenSeconds = 0;
+			_gameStateVars[30] += 1;
+			_gameStateVars[31] += 1;
+			timer = true;
+		}
+		if (++_sunSeconds == 256) {
+			_sunSeconds = 0;
+			_sunSteps--;
+		}
+		if (!_resting && ++_waterSeconds == 30) {
+			_waterSeconds = 0;
+			if (_gameStateVars[k8bitVariableEnergy] > 0) {
+				_gameStateVars[k8bitVariableEnergy]--;
+				if (_gameStateVars[k8bitVariableShield] < _maxShield)
+					_gameStateVars[k8bitVariableShield]++;
+			} else if (--_gameStateVars[k8bitVariableShield] == 10) {
+				insertTemporaryMessage(_noShieldMessage, _countdown - 2);
+				_gameStateControl = kFreescapeGameStateEnd;
+			}
+		}
+		if (++_heartSeconds == 60) {
+			_heartSeconds = 0;
+			if (_gameStateVars[k8bitVariableShield] < _maxShield)
+				_gameStateVars[k8bitVariableShield]++;
+		}
+	}
+	// The time left, for the eclipse and the time out
+	_countdown = MAX(_sunSteps * 256 - _sunSeconds, 0);
+	if (timer)
+		executeLocalGlobalConditions(false, false, true);
 }
 
 void EclipseEngine::executePrint(FCLInstruction &instruction) {
