@@ -51,6 +51,11 @@ public:
 	 * @param cga		True if the tiles are those of the CGA
 	 */
 	void step(byte *tiles, uint size, bool cga);
+
+	/**
+	 * Sets the hands of the clock in the pictures of its tiles to show the time
+	 */
+	void setClock(byte *tiles, uint size, bool cga, int hour, int minute);
 };
 
 } // namespace Gfx

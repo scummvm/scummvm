@@ -299,6 +299,10 @@ void Game::timeout() {
 
 	// The water flows and the fires flicker, unless time is stopped
 	if (_G(savegame)._icon != 'T' && !DungeonLogic::isDungeon(_G(savegame)._mapId)) {
+		// The clocks of the towns tell the time
+		if (_G(savegame)._mapId != OUTDOOR_MAP && _G(savegame)._mapId < FIRST_DUNGEON_MAP)
+			_G(tileset).setClock(_G(savegame)._hour, _G(savegame)._minute);
+
 		_G(tileset).animate();
 
 		if (_G(savegame)._mapId < FIRST_DUNGEON_MAP)

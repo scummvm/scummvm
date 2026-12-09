@@ -57,6 +57,11 @@ void Tileset::unpack() {
 	}
 }
 
+void Tileset::setClock(int hour, int minute) {
+	if (!_packed.empty())
+		_animation.setClock(&_packed[0], _packed.size(), _cga, hour, minute);
+}
+
 void Tileset::animate() {
 	if (_packed.empty())
 		return;

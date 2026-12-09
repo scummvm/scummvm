@@ -306,6 +306,66 @@ static void animate(byte *ts, uint16 &seed) {
 
 } // namespace Cga
 
+// The hands of the clock, which are set in the pictures of its two frames
+namespace Clock {
+
+static const uint16 EGA_ROW[12] = { 0x10, 0x10, 0x10, 0x18, 0x20, 0x20, 0x20, 0x20, 0x20, 0x18, 0x10, 0x10 };
+static const uint16 EGA_COLUMN[12] = { 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3 };
+static const byte EGA_MASK[12] = { 0xF0, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0xF0, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F };
+static const uint16 CGA_ROW[12] = { 0x08, 0x08, 0x08, 0x0C, 0x10, 0x10, 0x10, 0x10, 0x10, 0x0C, 0x08, 0x08 };
+static const uint16 CGA_COLUMN[12] = { 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1 };
+static const byte CGA_MASK[12] = { 0xC0, 0x30, 0x30, 0x30, 0x30, 0x30, 0xC0, 0x03, 0x03, 0x03, 0x03, 0x03 };
+
+constexpr int EGA_CLOCK = 0x7D00;
+constexpr int CGA_CLOCK = 0x3E80;
+
+static void clearEga(byte *ts, int off) {
+	static const byte OFFSETS[4] = { 0x03, 0x0B, 0x0C, 0x13 };
+
+	for (int i = 0; i < 4; ++i)
+		ts[off + OFFSETS[i]] = (byte)((ts[off + OFFSETS[i]] & 0xF0) | 0x04);
+
+	ts[off + 0x04] = 0x44;
+	ts[off + 0x14] = 0x44;
+}
+
+static void clearCga(byte *ts, int off) {
+	ts[off + 1] = (byte)((ts[off + 1] & 0xFC) | 0x02);
+	ts[off + 2] = 0xA0;
+	ts[off + 5] = (byte)((ts[off + 5] & 0xFC) | 0x02);
+	ts[off + 6] = (byte)((ts[off + 6] & 0xCF) | 0x20);
+	ts[off + 9] = (byte)((ts[off + 9] & 0xFC) | 0x02);
+	ts[off + 10] = 0xA0;
+}
+
+static void hand(byte *ts, bool cga, int position) {
+	position %= 12;
+
+	const int at = cga ? CGA_CLOCK + CGA_ROW[position] + CGA_COLUMN[position] : EGA_CLOCK + EGA_ROW[position] + EGA_COLUMN[position];
+	const byte mask = cga ? CGA_MASK[position] : EGA_MASK[position];
+
+	ts[at] |= mask;
+	ts[at + (cga ? CGA_TILE : EGA_TILE)] |= mask;
+}
+
+} // namespace Clock
+
+void TileAnimation::setClock(byte *tiles, uint size, bool cga, int hour, int minute) {
+	if (size < (cga ? 0x8000U : 0x10000U))
+		return;
+
+	if (cga) {
+		Clock::clearCga(tiles, Clock::CGA_CLOCK + 8);
+		Clock::clearCga(tiles, Clock::CGA_CLOCK + CGA_TILE + 8);
+	} else {
+		Clock::clearEga(tiles, Clock::EGA_CLOCK + 0x10);
+		Clock::clearEga(tiles, Clock::EGA_CLOCK + EGA_TILE + 0x10);
+	}
+
+	Clock::hand(tiles, cga, hour >= 12 ? hour - 12 : hour);
+	Clock::hand(tiles, cga, minute / 5);
+}
+
 TileAnimation::TileAnimation() : _seed(SEED_START) {
 }
 

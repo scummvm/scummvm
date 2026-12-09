@@ -65,6 +65,11 @@ public:
 	void animate();
 
 	/**
+	 * Has the clocks show a time, which is seen from the next step of the animation
+	 */
+	void setClock(int hour, int minute);
+
+	/**
 	 * Draws a moongate that is part way up from the ground, its top showing at the bottom of the grass
 	 * @param height		How many of its 16 rows of pixels there are
 	 */
