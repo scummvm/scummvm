@@ -274,7 +274,8 @@ private:
 	void gameOverArrested(int reason);
 
 	// dh_verbs.cpp
-	bool guess_handleLookCloseup();
+	bool handleLookCloseup();
+	void displayFullScreenCloseup(const char *filename, int x, int y);
 	void toggleInventory();
 	void r0_copsCatchThadSneakingOut();
 	void phoneRings();
