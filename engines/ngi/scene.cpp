@@ -1640,6 +1640,74 @@ void Scene::addRoamingObjects() {
 	}
 }
 
+// CVisibleObject +8: the visible bit 0 is the visible bit 4 of _flags (D62)
+static void setObjectFlags(GameObject *object, int flags) {
+	object->_objectFlags = flags;
+	if (flags & 1)
+		object->_flags |= 4;
+	else
+		object->_flags &= ~4;
+}
+
+static int currentObjectFlags(const GameObject *object) {
+	return (object->_objectFlags & ~1) | ((object->_flags & 4) ? 1 : 0);
+}
+
+// CVisibleObject::SetPos (11F648): a z below -1000 keeps the z, then the virtual SetPos
+static void setVisiblePos(GameObject *object, float x, float y, float z) {
+	object->_z = z < -1000.0f ? object->_z : z;
+	object->setPositionF(x, y);
+}
+
+// CScene::SetupRoamingObjects (1221D0)
+void Scene::setupRoamingObjects() {
+	if (!_xmlDocument)
+		return;
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	const XmlNode &document = _xmlDocument->first();
+	for (uint i = 0; i < document.childCount(); i++) {
+		const XmlNode &node = document[i];
+		const bool picture = node.name() == "ADDPIC";
+		if (!picture && node.name() != "ADDANI")
+			continue;
+
+		const int id = static_cast<int16>(ids.find(node.attrStr("id", "")));
+		const int copy = node.attrInt("copy", 0);
+		GameObject *object = findVisibleObject(id, copy);
+		if (!object) {
+			warning("Scene::setupRoamingObjects: %s %d copy %d of the scene %d is not found", node.name().c_str(), id, copy, _sceneId);
+			continue;
+		}
+
+		if (picture) {
+			setObjectFlags(object, node.attrInt("flags", currentObjectFlags(object)));
+			const float x = node.attrFloat("x", object->_x);
+			const float y = node.attrFloat("y", object->_y);
+			setVisiblePos(object, x, y, node.attrFloat("z", object->_z));
+			continue;
+		}
+
+		AniObject *ani = static_cast<AniObject *>(object);
+		ani->stopMovementToPrev(true);
+		const uint key = ani->getKey();
+		if (_roamingParams.contains(key)) {
+			const RoamingObjectParam &param = _roamingParams.getVal(key);
+			setObjectFlags(ani, param._flags);
+			ani->setCenterF(param._center.x, param._center.y);
+			ani->_z = param._z;
+			ani->setStatic(param._staticId, false);
+			continue;
+		}
+
+		setObjectFlags(ani, node.attrInt("flags", currentObjectFlags(ani)));
+		const float x = node.attrFloat("x", ani->topLeftXF());
+		const float y = node.attrFloat("y", ani->topLeftYF());
+		setVisiblePos(ani, x, y, node.attrFloat("z", ani->_z));
+		if (node.checkAttr("static"))
+			ani->setStatic(static_cast<int16>(ids.find(node.attrStr("static", ""))), node.attrBool("mirror", (ani->_flags & 8) != 0));
+	}
+}
+
 // the roaming animations in key order that the scene does not own (the self-sourced ones: D163)
 Common::Array<AniObject *> Scene::getRoamingAnis() const {
 	Common::Array<AniObject *> anis;

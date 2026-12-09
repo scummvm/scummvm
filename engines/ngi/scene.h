@@ -98,6 +98,8 @@ class Scene : public Background {
 	void addRoamingObject(GameObject *object, bool load);
 	/** CScene::AddRoamingObjects (12300C), run by Init: the ADDANI and ADDPIC nodes */
 	void addRoamingObjects();
+	/** CScene::SetupRoamingObjects (1221D0): the ADDANI and ADDPIC nodes, or the stored parameters */
+	void setupRoamingObjects();
 	void removeRoamingObject(uint key);
 	void removeRoamingObjectAnyCopies(uint id);
 	uint loadMovement(int aniId, int movementId);
