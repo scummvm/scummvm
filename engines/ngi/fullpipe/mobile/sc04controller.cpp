@@ -1511,8 +1511,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		if (!_lamps->currMovement() || _lamps->currMovement()->_id != MV_SC4_LAMPS_TORED)
 			return;
 		const int frame = _lamps->currMovement()->_curFrame;
-		// the last phase: the end statics follows it in _phases
-		if (frame >= (int)_lamps->currMovement()->_phases.size() - 2)
+		if (frame >= (int)_lamps->currMovement()->_phases.size() - 1)
 			return;
 		_lamps->setCurFrame(frame + 1);
 		return;

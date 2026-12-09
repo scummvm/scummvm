@@ -225,6 +225,8 @@ class Movement : public GameObject {
 	Common::Point getCenterMovementSize(int idx, int dynidx);
 	/** CMovement::GetMovementSize (EFEC2) in floats */
 	Vector2 getCenterMovementSizeF(int idx, int dynidx);
+	/** the end statics is the last phase of the Windows layout */
+	Vector2 getCenterMovementSizeWindows(int idx, int dynidx);
 	/** CMovement::GetStepToFrame (EF05E) */
 	void getStepToFrame(int frame, float &dx, float &dy) const;
 

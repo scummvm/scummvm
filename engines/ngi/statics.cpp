@@ -164,8 +164,10 @@ void AniObject::init(const XmlNode &node) {
 			if (!movement->_prevStatic || !movement->_nextStatic)
 				error("Missing statics for movement '%s' of %s", movement->_title.c_str(), _title.c_str());
 			// the Windows layout: the end statics closes the phases and its step the offsets
-			movement->_phases.push_back(movement->_nextStatic);
-			movement->_framePosOffsets.push_back(Common::Point(movement->_nextStepX, movement->_nextStepY));
+			if (g_ngi->_gameVersion < 201509) {
+				movement->_phases.push_back(movement->_nextStatic);
+				movement->_framePosOffsets.push_back(Common::Point(movement->_nextStepX, movement->_nextStepY));
+			}
 			movement->updateCurrDynamicPhase();
 			if (insertMovement(_movements, movement.get()))
 				movement.release();
@@ -1414,10 +1416,9 @@ L12:
 	}
 }
 
-// CMovement +92: forward the last phase (the end statics is the last element of the phases here),
-// backwards the first one, unless a stop frame was given
+// CMovement +92: forward the last phase, backwards the first one, unless a stop frame was given
 int AniObject::movementStopFrame() const {
-	const int last = (int)currMovement()->_phases.size() - 2;
+	const int last = (int)currMovement()->_phases.size() - 1;
 	if (_targetFrame >= 0)
 		return MIN(_targetFrame, last);
 	return currMovement()->_reverse ? 0 : last;
@@ -1440,7 +1441,7 @@ bool AniObject::setNextFrame(bool silent) {
 		if (next < endFrame) {
 			if (!mov->_cycled)
 				return false;
-			next = (int)mov->_phases.size() - 2;
+			next = (int)mov->_phases.size() - 1;
 		}
 	} else {
 		next = mov->_curFrame + 1;
@@ -1463,7 +1464,7 @@ void AniObject::setMovementFrame(Movement *mov, int frame, bool silent) {
 	// going back (or wrapping to the first frame) it is the phase that is left
 	if (forward)
 		mov->_phases[frame]->setCurrent(_id, load, silent);
-	else if (old < (int)mov->_phases.size() - 1)
+	else if (old < (int)mov->_phases.size())
 		mov->_phases[old]->setCurrent(_id, load, silent);
 
 	float x = _x;
@@ -1536,7 +1537,7 @@ void AniObject::setReverse(bool reverse) {
 
 	const int stopFrame = movementStopFrame();
 	currMovement()->_reverse = reverse;
-	_targetFrame = (int)currMovement()->_phases.size() - 2 - stopFrame;
+	_targetFrame = (int)currMovement()->_phases.size() - 1 - stopFrame;
 }
 
 // CAniObject::StopMovement(uint) (EEB6A)
@@ -1717,7 +1718,7 @@ bool AniObject::fastStartMovement(int movementId, bool reverse) {
 	if (!reverse) {
 		Movement *movement = currMovement();
 		if (g_ngi->_gameVersion >= 201509)
-			frame = (int)movement->_phases.size() - 2; // the last real phase: the end statics is our extra last one
+			frame = (int)movement->_phases.size() - 1;
 		else
 			frame = (int)(movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size()) - 1;
 	}
@@ -2212,8 +2213,8 @@ bool AniObject::movementStart(Movement *mov, const Vector2 &oldSize, int dynPhas
 	float x = _x;
 	float y = _y;
 
-	// +88: before the first phase; reverse: the end statics phase, which is the original's size
-	mov->_curFrame = reverse ? (int)mov->_phases.size() - 1 : -1;
+	// +88: before the first phase; reverse: behind the last one (the size)
+	mov->_curFrame = reverse ? (int)mov->_phases.size() : -1;
 	const bool res = setNextFrame(silent);
 
 	mov->start(x, y, oldSize.x, oldSize.y, _scaleX, _scaleY, _rotation, mirror, reverse);
@@ -2544,6 +2545,13 @@ void Movement::init(const XmlNode &node) {
 }
 
 Movement::~Movement() {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CMovement::~CMovement (EEC7C): the movement owns its phases only
+		for (uint i = 0; i < _phases.size(); i++)
+			delete _phases[i];
+		return;
+	}
+
 	if (!_currMovement) {
 		if (_updateFlag1) {
 			_phases[0]->unload();
@@ -2637,7 +2645,7 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 		newSize = src->_phases.size();
 	}
 
-	if (!newSize) {
+	if (!newSize && g_ngi->_gameVersion < 201509) {
 		warning("Movement::Movement: newSize = 0");
 
 		return;
@@ -2666,7 +2674,7 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 			if (g_ngi->_gameVersion < 201509)
 				src->setCurFrame(i);
 
-			if (i < newSize - 1)
+			if (g_ngi->_gameVersion >= 201509 || i < newSize - 1)
 				_phases.push_back(new Phase(g_ngi->_gameVersion >= 201509 ? src->_phases[i] : src->_curPhase, 0));
 
 			_framePosOffsets[i].x = src->_framePosOffsets[i].x;
@@ -2676,7 +2684,8 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 		_prevStatic = ani->getStatic(src->_prevStatic->_staticsId);
 		_nextStatic = ani->getStatic(src->_nextStatic->_staticsId);
 
-		_phases.push_back(_nextStatic);
+		if (g_ngi->_gameVersion < 201509)
+			_phases.push_back(_nextStatic);
 
 		this->_updateFlag1 = src->_updateFlag1;
 	}
@@ -2792,6 +2801,67 @@ Common::Point Movement::getCenterMovementSize(int idx, int dynidx) {
 
 // CMovement::GetMovementSize (EFEC2); idx 0: from the previous statics, 1: from the current phase
 Vector2 Movement::getCenterMovementSizeF(int idx, int dynidx) {
+	if (g_ngi->_gameVersion < 201509)
+		return getCenterMovementSizeWindows(idx, dynidx);
+
+	const int last = (int)_phases.size() - 1;
+	const int target = dynidx == -1 ? last : dynidx;
+	Dims startSize;
+	float dx = 0;
+	float dy = 0;
+	int frame;
+	if (!idx) {
+		startSize = _prevStatic->getDimensions();
+		dx = _prevStepX;
+		dy = _prevStepY;
+		frame = 0;
+	} else {
+		startSize = getPhaseSize(_curFrame);
+		frame = _curFrame;
+	}
+	// the first phase of Start: the offset of the phase 0
+	if (!idx && !_phases.empty() && !_framePosOffsets.empty()) {
+		dx += _framePosOffsets[0].x;
+		dy += _framePosOffsets[0].y;
+	}
+	while (frame != target) {
+		const int next = frame < target ? frame + 1 : frame - 1;
+		float slideX = 0.0f;
+		float slideY = 0.0f;
+		const Phase *phase = getPhase(next);
+		if (idx && phase && (phase->_flags & 1))
+			slideX = _slideX;
+		if (idx && phase && (phase->_flags & 2))
+			slideY = _slideY;
+		if (next > frame) {
+			if ((uint)next < _framePosOffsets.size()) {
+				dx += slideX + _framePosOffsets[next].x;
+				dy += slideY + _framePosOffsets[next].y;
+			}
+		} else if ((uint)frame < _framePosOffsets.size()) {
+			dx -= slideX + _framePosOffsets[frame].x;
+			dy -= slideY + _framePosOffsets[frame].y;
+		}
+		frame = next;
+	}
+	Dims endSize;
+	if (target == last) {
+		// CMovement::Stop: the next step, the size of the end statics
+		dx += _nextStepX;
+		dy += _nextStepY;
+		endSize = _nextStatic->getDimensions();
+	} else {
+		endSize = getPhaseSize(target);
+	}
+	dx += (endSize.x - startSize.x) * 0.5f;
+	dy += (endSize.y - startSize.y) * 0.5f;
+	Vector2 size;
+	size.x = dx;
+	size.y = dy;
+	return size;
+}
+
+Vector2 Movement::getCenterMovementSizeWindows(int idx, int dynidx) {
 	// the original has no end statics in its phases: its last phase plus Stop is the end statics here
 	const int last = (int)_phases.size() - 1;
 	const int target = dynidx < 0 || dynidx >= last - 1 ? last : dynidx;
@@ -3019,9 +3089,9 @@ Phase *Movement::getPhase(int idx) {
 
 uint Movement::load() {
 	if (g_ngi->_gameVersion >= 201509) {
-		// CMovement::Load (EF448): the last phase of an XML movement is the statics of the animation
+		// CMovement::Load (EF448)
 		uint size = 0;
-		for (uint i = 0; i + 1 < _phases.size(); ++i)
+		for (uint i = 0; i < _phases.size(); ++i)
 			size += _phases[i]->loadTexture();
 		return _dxt ? size >> 2 : size;
 	}
@@ -3044,7 +3114,7 @@ uint Movement::unload() {
 	if (g_ngi->_gameVersion >= 201509) {
 		// CMovement::Unload (EF4B0)
 		uint size = 0;
-		for (uint i = 0; i + 1 < _phases.size(); ++i)
+		for (uint i = 0; i < _phases.size(); ++i)
 			size += _phases[i]->unloadTexture();
 		return _dxt ? size >> 2 : size;
 	}

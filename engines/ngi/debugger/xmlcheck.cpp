@@ -369,8 +369,8 @@ void checkAnis(Scene &scene) {
 	if (!sigh)
 		return;
 	check(sigh->_prevStepX == 2 && sigh->_nextStepX == 1 && sigh->_nextStepY == 2, "MOVEMENT: the steps (2.5 gives 2)");
-	check(sigh->_phases.size() == 4 && sigh->_framePosOffsets.size() == 4 && sigh->_phases[3] == sigh->_nextStatic && sigh->_prevStatic == lower, "MOVEMENT: 3 phases and the end statics, the end statics are found");
-	if (sigh->_phases.size() != 4)
+	check(sigh->_phases.size() == 3 && sigh->_framePosOffsets.size() == 3 && sigh->_prevStatic == lower && sigh->_nextStatic, "MOVEMENT: 3 phases (the end statics is no phase), the statics are found");
+	if (sigh->_phases.size() != 3)
 		return;
 	const Phase *second = sigh->_phases[1];
 	check(second->_soundId == idOf("SND_1_002") && second->_loopSound && second->_delayMs == 2 && second->_delayRelative == 1 && second->_flags == 3 && second->_x == 4 && second->_y == -6, "PHASE: sound, cycled, delay, flags, x y");
@@ -915,7 +915,7 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	AniObject *egg = scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0);
 	Movement *sigh = egg ? egg->getMovement(idOf("MV_EGBR_SIGH")) : nullptr;
 	Statics *lower = egg ? egg->getStatic(idOf("ST_EGBR_HEADLOWER")) : nullptr;
-	if (!sigh || sigh->_phases.size() != 4 || !lower) {
+	if (!sigh || sigh->_phases.size() != 3 || !lower) {
 		check(false, "PHASE textures: the synthetic animation is there");
 		return;
 	}
