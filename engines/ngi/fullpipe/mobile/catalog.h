@@ -44,6 +44,8 @@ public:
 		const Common::String &title, const Common::String &info);
 	/** CCatalogItem::Unlock */
 	void unlock() { _unlocked = true; }
+	/** CCatalogItem::GetId (159630) */
+	Common::String getId() const { return _id; }
 
 	GuiElement *_button = nullptr; // +0
 	bool _unlocked = false; // +4
