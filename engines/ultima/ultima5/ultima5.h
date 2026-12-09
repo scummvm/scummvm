@@ -84,6 +84,8 @@ private:
 	Common::ScopedPtr<Music> _music;
 	Common::ScopedPtr<Sound> _sound;
 	bool _shakeRequested = false;
+	byte _flashColor = 0;
+	uint32 _flashUntil = 0;
 
 public:
 	/**
@@ -101,6 +103,22 @@ public:
 	 */
 	void shake() {
 		_shakeRequested = true;
+	}
+
+	/**
+	 * Has the view of the map shown in inverted colors for a time, as with the magic of a spell
+	 * @param color		What the colors are changed by, which is white to turn them over
+	 */
+	void flash(byte color, int ms) {
+		_flashColor = color;
+		_flashUntil = g_system->getMillis() + ms;
+	}
+
+	/**
+	 * Gives what the colors of the view of the map are being changed by, or nothing
+	 */
+	byte flashColor() const {
+		return g_system->getMillis() < _flashUntil ? _flashColor : 0;
 	}
 
 	/**

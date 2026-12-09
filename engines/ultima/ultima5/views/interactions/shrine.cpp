@@ -34,6 +34,7 @@ namespace Interactions {
 constexpr int SHRINE_MAP_OFFSET = 0xB0;
 constexpr int CODEX_MAP_OFFSET = 0x160;
 constexpr int MAP_SIZE = 11;
+constexpr int FLARE_FLASH_MS = 7700;
 constexpr int MAP_STRIDE = 16;
 constexpr int VIEW_X = 8;
 constexpr int VIEW_Y = 8;
@@ -158,6 +159,7 @@ void Shrine::meditated() {
 	default:
 		print(TEXT_WELL_DONE);
 		g_engine->sound().flare(0xC1C, 0x96);
+		g_engine->flash(15, FLARE_FLASH_MS);
 		ShrineLogic::reward(_shrine, _log);
 		finish();
 		break;
@@ -336,6 +338,7 @@ bool Shrine::keypress(const KeypressMessage &msg) {
 		_log.setRunes(false);
 		_log.print("!\n");
 		g_engine->sound().flare(0xA8C, 200);
+		g_engine->flash(15, FLARE_FLASH_MS);
 		finish();
 		return true;
 	}

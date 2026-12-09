@@ -35,6 +35,8 @@ namespace Ultima5 {
 constexpr int FIRST_DUNGEON_LOCATION = 0x20;
 constexpr int DUNGEON_COUNT = 8;
 constexpr int DOOM_LOCATION = 0x27;
+constexpr byte WHITE = 15;
+constexpr int ELECTRIC_FLASH_MS = 100;
 constexpr int LOG_WIDTH = 16;
 constexpr byte TILE_AVATAR_ON_FOOT = 0x1C;
 constexpr byte VISITED = 8;
@@ -154,6 +156,7 @@ void DungeonLogic::electricField(int sign) {
 
 	_log.print("Ouch!\nElectric field!\n");
 	g_engine->sound().noise(1, 500, 20000);
+	g_engine->flash(WHITE, ELECTRIC_FLASH_MS);
 
 	if (sign > 0) {
 		sg._mapX -= DX[_facing];

@@ -77,6 +77,9 @@ constexpr byte ASK_TO_ATTACK = 0x61;
 constexpr int MINUTES_PER_TURN = 2;
 constexpr int FRAMES_PER_SAIL_STEP = 6;
 constexpr int FRAMES_PER_ANIMATION = 2;
+constexpr int FLASH_LEFT = 8;
+constexpr int FLASH_TOP = 8;
+constexpr int FLASH_SIZE = 176;
 constexpr int MOONGATE_FULL_HEIGHT = 0x10;
 constexpr int ANIMATIONS_PER_SAIL_STEP = FRAMES_PER_SAIL_STEP / FRAMES_PER_ANIMATION;
 constexpr byte TILE_ROUGH_SEAS = 1;
@@ -381,6 +384,21 @@ void Game::draw() {
 
 	if (_interaction)
 		_interaction->draw(*this);
+
+	// The magic of a spell turns the colors of the view over
+	const byte flash = g_engine->flashColor();
+	if (flash != 0) {
+		auto s = getSurface();
+
+		for (int y = 0; y < FLASH_SIZE; ++y) {
+			byte *row = (byte *)s.getBasePtr(FLASH_LEFT, FLASH_TOP + y);
+
+			for (int x = 0; x < FLASH_SIZE; ++x)
+				row[x] ^= flash;
+		}
+
+		s.markAllDirty();
+	}
 
 	if (_shakeSteps > 0)
 		applyShake();

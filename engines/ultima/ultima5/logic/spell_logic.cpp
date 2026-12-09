@@ -98,6 +98,7 @@ static const byte FIELD_CELLS[4] = { 0x82, 0x81, 0x80, 0x83 };
 static const byte FIELD_FIGHT_ITEMS[4] = { 0x35, 0x33, 0x34, 0x36 };
 constexpr int FIRST_SPELL_ITEM = 0x30;
 constexpr int CREATURE_SPELL_BASE = 0x100;
+constexpr byte WHITE = 15;
 
 static Data::Savegame &save() {
 	return _G(savegame);
@@ -386,6 +387,7 @@ SpellLogic::Need SpellLogic::cast(int caster, int spell) {
 	}
 
 	g_engine->sound().castEffect(level);
+	g_engine->flash(WHITE, level < 9 ? (level * 0x640 + 8000) / 16 + 2 * (level * 4000 + 10000) / 24 : 65000 / 24);
 
 	switch (spell) {
 	case SPELL_LIGHT:

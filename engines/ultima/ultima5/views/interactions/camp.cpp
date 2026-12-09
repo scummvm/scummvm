@@ -34,6 +34,8 @@ constexpr int KEY_SPACE = ' ';
 
 // The old man comes into sight in the middle of the view, a few of the pixels of him at a time
 constexpr int APPARITION_TILE = 0x174;
+constexpr byte WHITE = 15;
+constexpr int HEAL_FLASH_MS = 2700;
 constexpr int APPARITION_X = 8 + 5 * 16;
 constexpr int APPARITION_Y = 8 + 5 * 16;
 constexpr int APPARITION_PIXELS = 256;
@@ -196,6 +198,7 @@ void Apparition::run() {
 		c._hp = c._maxHp;
 		c._status = Data::STATUS_GOOD;
 		g_engine->sound().apparitionHeals();
+		g_engine->flash(WHITE, HEAL_FLASH_MS);
 
 		switch (c._class) {
 		case 'A':
