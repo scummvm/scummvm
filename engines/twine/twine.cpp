@@ -490,7 +490,16 @@ void TwinEEngine::wipeSaveSlot(int slot) {
 }
 
 bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return (!isLBA2() || !isDemo()) && _scene->isGameRunning() && _scene->_sceneHero->_genBody != BodyType::btNone;
+	if (!_scene->isGameRunning() || _scene->_sceneHero->_genBody == BodyType::btNone) {
+		return false;
+	}
+	if (isLBA1()) {
+		return true;
+	}
+	// TODO: Allow the 1997 playable demo's native resume save.
+	const ActorStruct &hero = *_scene->_sceneHero;
+	return !isDemo() && !_lba2Attract && hero._lifePoint > 0 && hero._body != -1 && !hero._flags.bIsInvisible &&
+		_scene->_numCube != 94 && _gameState->hasGameFlag(157) <= 0;
 }
 
 Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
@@ -529,6 +538,9 @@ Common::Error TwinEEngine::saveGameStream(Common::WriteStream *stream, bool isAu
 }
 
 void TwinEEngine::autoSave() {
+	if (isLBA2() && !canSaveGameStateCurrently()) {
+		return;
+	}
 	Common::U32String originalSceneName(_gameState->_sceneName, Common::kDos850);
 	const Common::String sceneName = originalSceneName.encode(Common::kUtf8);
 	saveGameState(getAutosaveSlot(), sceneName, true);
@@ -1051,18 +1063,28 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	readKeys();
 
+	if (_lba2Attract && _input->hasAnyAction()) {
+		_input->resetActionStates();
+		_sceneLoopState = SceneLoopState::ReturnToMenu;
+		return false;
+	}
+
 	if (!_queuedFlaMovie.empty()) {
 		_movie->playMovie(_queuedFlaMovie.c_str());
 		_queuedFlaMovie.clear();
 	}
 
 	if (_scene->_newCube > -1) {
+		// TODO: Handle the 1997 LBA2 demo's checkpoint transitions and slideshow ending.
 		if (!isMod() && isDemo() && isLBA1()) {
 			// the demo only has these scenes
 			if (_scene->_newCube != LBA1SceneId::Citadel_Island_Prison && _scene->_newCube != LBA1SceneId::Citadel_Island_outside_the_citadel && _scene->_newCube != LBA1SceneId::Citadel_Island_near_the_tavern) {
 				_music->playMidiFile(6);
 				return true;
 			}
+		}
+		if (_lba2Attract) {
+			_rnd.setSeed(_scene->_newCube);
 		}
 		_scene->changeCube();
 	}
