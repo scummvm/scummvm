@@ -37,6 +37,7 @@
 #include "ngi/interaction.h"
 #include "ngi/inventory.h"
 #include "ngi/messages.h"
+#include "ngi/movetoinfo.h"
 #include "ngi/movieplayer.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
@@ -93,6 +94,7 @@ struct XmlCheck {
 	static void checkDialog(Scene &scene);
 	static void checkProjectFile(const Common::String &path);
 	static void checkSetupRoaming();
+	static void checkRoamingParams();
 	static void checkSplashScreen();
 	static void checkSc04Settings();
 	static void checkScene04Settings();
@@ -2458,6 +2460,167 @@ void checkRoamingList() {
 	check(!scene->findRoamingObject(scene->findAniObjectById(vent, 1)->getKey()), "CScene::AddRoamingObject: nothing for an object that the scene owns");
 }
 
+// 13f-3: a controller that logs OnShow and OnHide, and a queue that logs its interrupts
+class OrderController : public ISceneController {
+public:
+	explicit OrderController(int sceneId) : ISceneController(sceneId) {}
+
+	void onShow() override {
+		_log += Common::String::format("show(snapshot=%d) ", _scene->_snapshotTaken);
+	}
+
+	void onHide() override {
+		_log += Common::String::format("hide(snapshot=%d,params=%u,moveTo=%u) ", _scene->_snapshotTaken, _scene->_roamingParams.size(), _watched ? _watched->_moveTo.size() : 0);
+	}
+
+	void loadXml(bool temp) override {
+		_log += Common::String::format("load(%d) ", temp);
+		ISceneController::loadXml(temp);
+	}
+
+	void onStartQueue(uint32 queueId, uint32 sceneId) override {
+		_log += Common::String::format("start(%u,%u) ", queueId, sceneId);
+	}
+
+	Common::String _log;
+	AniObject *_watched = nullptr;
+};
+
+class InterruptQueue : public MessageQueue {
+public:
+	explicit InterruptQueue(Scene *scene) : MessageQueue(scene, false, 0) {}
+
+	void interrupt(bool silent) override {
+		_calls += silent ? "silent " : "loud ";
+	}
+
+	Common::String _calls;
+};
+
+// CScene 121BB2, 121D7E, 121C12, 12129C, 121DB8, 120088: parameters, OnHide, OnShow
+void XmlCheck::checkRoamingParams() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Scene *scene6 = g_ngi->findScene(SC_6);
+	if (!scene6) {
+		check(false, "CScene::AddRoamingObjectParam: scene 6 exists");
+		return;
+	}
+	const int idHandle = static_cast<int16>(ids.find("ANI_HANDLE_R"));
+	AniObject *handle = static_cast<AniObject *>(scene6->findVisibleObject(idHandle, 0));
+	if (!handle || !handle->_statics) {
+		check(false, "CScene::AddRoamingObjectParam: scene 6 has ANI_HANDLE_R");
+		return;
+	}
+
+	// the paths: the profile folder or temp, the scene name; the inventory has its own file
+	Scene named;
+	named._sceneId = SC_6;
+	check(named.getSavePath(true) == "temp/SC_6.sav" && named.getSavePath(false) == g_ngi->settings().getCurSavePath(false) + "/SC_6.sav", "CScene::GetSavePath: the folder of the profile or temp and the scene name");
+	check(PathManager::savePath(true) == "temp" && g_ngi->_inventory && g_ngi->_inventory->getSavePath(true) == "temp/inventory.sav"
+		&& g_ngi->_inventory->getSavePath(false) == g_ngi->settings().getCurSavePath(false) + "/inventory.sav", "CInventory::GetSavePath: inventory.sav in the folder of CPathManager::GetSavePath");
+
+	// the parameter of a serializable animation: flags, centre, z, mirror byte, static
+	Scene scene;
+	scene._sceneId = SC_6;
+	AniObject *roamer = new AniObject(handle);
+	roamer->_copyId = 5;
+	AniObject *quiet = new AniObject(handle);
+	quiet->_copyId = 3;
+	quiet->_serializable = false;
+	AniObject *low = new AniObject(handle);
+	low->_copyId = 1;
+	PictureObject *picture = new PictureObject(scene6->_pictureObjects.front());
+	picture->_copyId = 9;
+	scene.insertRoamingObject(roamer);
+	scene.insertRoamingObject(quiet);
+	scene.insertRoamingObject(low);
+	scene.insertRoamingObject(picture);
+	roamer->setCenterF(123.5f, 234.25f);
+	roamer->_z = 17.0f;
+	roamer->_objectFlags = 10;
+	roamer->_flags |= 4;
+	roamer->_flags |= 8;
+	const int staticId = roamer->getStaticsId();
+	scene.addRoamingObjectParam(roamer);
+	const RoamingObjectParam *param = scene.findRoamingParam(roamer->getKey());
+	check(param && param->_flags == 11 && param->_z == 17.0f && param->_mirror && param->_staticId == staticId && ABS(param->_center.x - 123.5f) < 0.01f && ABS(param->_center.y - 234.25f) < 0.01f,
+		"CScene::AddRoamingObjectParam: flags with the visible bit, GetCenter, z, the mirror byte and the static id");
+	scene.addRoamingObjectParam(quiet);
+	scene.addRoamingObjectParam(nullptr);
+	check(scene._roamingParams.size() == 1 && !scene.findRoamingParam(quiet->getKey()), "CScene::AddRoamingObjectParam: nothing for a null or a non-serializable animation (+4)");
+	roamer->setCenterF(1.0f, 2.0f);
+	scene.addRoamingObjectParam(roamer);
+	check(scene._roamingParams.size() == 1 && ABS(scene.findRoamingParam(roamer->getKey())->_center.x - 123.5f) < 0.01f, "CScene::AddRoamingObjectParam: _M_insert_unique keeps the first parameter of a key");
+
+	// UpdateRoamingsParams: clear, then every roaming animation but no picture, in key order
+	scene.updateRoamingsParams();
+	check(scene._roamingParams.size() == 2 && scene._roamingParams[0]._key == low->getKey() && scene._roamingParams[1]._key == roamer->getKey() && scene._roamingParams[0]._key < scene._roamingParams[1]._key
+		&& ABS(scene.findRoamingParam(roamer->getKey())->_center.x - 1.0f) < 0.01f, "CScene::UpdateRoamingsParams: clear, then a parameter per serializable roaming animation in key order, no picture");
+
+	// OnHide without a snapshot: the controller first, the queues, the objects, then the parameters
+	OrderController *controller = new OrderController(kNoScene);
+	scene._sceneId = kNoScene;
+	scene.setController(controller);
+	controller->_watched = roamer;
+	roamer->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f));
+	InterruptQueue *queue = new InterruptQueue(&scene);
+	scene.addQueue(queue);
+	InterruptQueue *made = new InterruptQueue(&scene);
+	scene.addQueue(made);
+	roamer->setCenterF(55.5f, 66.5f);
+	scene.onHide();
+	check(controller->_log == "hide(snapshot=0,params=2,moveTo=1) " && roamer->_moveTo.empty() && queue->_calls == "silent " && made->_calls == "silent ", "CScene::OnHide: the controller first, every queue is interrupted with 1, CVisibleObject::OnHide drops the MOVETO list");
+	param = scene.findRoamingParam(roamer->getKey());
+	check(scene._roamingParams.size() == 2 && param && ABS(param->_center.x - 55.5f) < 0.01f && ABS(param->_center.y - 66.5f) < 0.01f, "CScene::OnHide: ClearRoamingParams, then a parameter of every roaming animation at its position");
+
+	// OnShow without a snapshot: the controller only (no load)
+	controller->_log.clear();
+	scene.onShow();
+	check(controller->_log == "show(snapshot=0) " && scene._shown, "CScene::OnShow: the controller shows");
+
+	// OnStartQueue: the parameters are updated once, the flag goes up; +4 gates the running queue id
+	controller->_log.clear();
+	scene._runningQueueId = -1;
+	roamer->setCenterF(70.5f, 71.5f);
+	scene.onStartQueue(77, kNoScene);
+	param = scene.findRoamingParam(roamer->getKey());
+	check(controller->_log == "start(77,32766) " && scene._snapshotTaken && scene._runningQueueId == 77 && param && ABS(param->_center.x - 70.5f) < 0.01f, "CScene::OnStartQueue: UpdateRoamingsParams, +5 set, +340 = the queue");
+	roamer->setCenterF(80.5f, 81.5f);
+	scene.onStartQueue(78, kNoScene);
+	check(ABS(scene.findRoamingParam(roamer->getKey())->_center.x - 70.5f) < 0.01f && scene._runningQueueId == 78, "CScene::OnStartQueue: with +5 set the parameters stay");
+	scene._serializable = false;
+	scene.onStartQueue(79, kNoScene);
+	check(scene._runningQueueId == 78, "CScene::OnStartQueue: a scene that is not serializable (+4) keeps +340");
+	scene._serializable = true;
+
+	// OnShow and OnHide with +5 set: the snapshot is loaded (no file: the flag goes), no parameter
+	scene._snapshotTaken = true;
+	controller->_log.clear();
+	scene.onShow();
+	check(controller->_log == "load(1) show(snapshot=0) " && !scene._snapshotTaken, "CScene::OnShow: the +5 branch loads the snapshot first (the file is gone: +5 is cleared), then the controller shows");
+	scene._snapshotTaken = true;
+	controller->_log.clear();
+	scene.onHide();
+	check(controller->_log == "hide(snapshot=1,params=2,moveTo=0) load(1) " && !scene._snapshotTaken && scene._roamingParams.empty(), "CScene::OnHide: with +5 set the snapshot is loaded and no parameter is stored (the roaming objects get no OnHide)");
+
+	// the objects of the scene: OnHide of an own animation drops its MOVETO list, OnShow does nothing
+	scene._aniObjects.push_back(low);
+	low->_moveTo.push_back(new MoveToInfo(21, 0.0f, 0.0f));
+	scene.onShow();
+	check(low->_moveTo.size() == 1, "CVisibleObject::OnShow (FF5BE): empty");
+	scene._snapshotTaken = false;
+	scene.onHide();
+	check(low->_moveTo.empty(), "CScene::OnHide: the own animations");
+	scene._aniObjects.clear();
+
+	scene._controller.reset();
+	scene._roamingObjects.clear();
+	delete roamer;
+	delete quiet;
+	delete low;
+	delete picture;
+}
+
 // D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors
 void XmlCheck::checkSetupRoaming() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
@@ -3473,6 +3636,7 @@ void runXmlCheck(const Common::String &what) {
 	checkCleanXml();
 	checkRoamingList();
 	XmlCheck::checkSetupRoaming();
+	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();
 	XmlCheck::checkAchievementController();
 	XmlCheck::checkAchievementsPage();
