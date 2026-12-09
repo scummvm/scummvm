@@ -389,140 +389,46 @@ void DarkEngine::loadAssets() {
 	_forceEndGameMessage = _messagesList[18];
 }
 
-bool DarkEngine::tryDestroyECDFullGame(int index) {
-	switch (_currentArea->getAreaID()) {
-		case 1:
-			assert(index == 0);
-			return true;
+// The original connects the ECDs in a tree that ends at node 0 (Dark Side ZX $6CB3 and $6CE5, the same
+// tables in DOS). The ECD at each node, as its area and its index there:
+const ECD kDarkECDNodes[] = {
+	{0, 0},
+	{1, 0}, {4, 0}, {5, 0}, {8, 0}, {8, 1}, {10, 0}, {10, 1}, {10, 2}, {11, 0}, {11, 1}, {12, 0}, {12, 1}, {12, 2},
+	{13, 0}, {13, 1}, {14, 0}, {14, 1}, {14, 2}, {16, 0}, {16, 1}, {17, 0}, {17, 1}, {17, 2}, {18, 0}, {18, 1}
+};
 
-		case 4:
-			assert(index == 0);
-			return !(checkECD(1, 0) && checkECD(10, 0));
+// The pairs of connected nodes
+const byte kDarkECDConnections[][2] = {
+	{1, 2}, {2, 6}, {6, 4}, {4, 24}, {24, 23}, {23, 22}, {24, 19}, {19, 7}, {5, 7}, {7, 10}, {6, 25}, {25, 18},
+	{18, 17}, {17, 16}, {25, 20}, {20, 8}, {25, 21}, {21, 13}, {6, 9}, {9, 11}, {11, 3}, {3, 12}, {12, 14},
+	{14, 15}, {1, 0}
+};
 
-		case 5:
-			assert(index == 0);
-			return !(checkECD(12, 0) && checkECD(12, 1)); // Check both
-
-		case 8:
-			assert(index <= 1);
-			if (index == 0)
-				return !(checkECD(18, 0) && checkECD(10, 0)); // Check both
-			else if (index == 1)
-				return true;
-			break;
-
-		case 10:
-			assert(index <= 2);
-			if (index == 0)
-				return !(checkECD(4, 0) && checkECD(18, 1));
-			else if (index == 1) {
-				int connections = 0;
-				connections += checkECD(16, 0);
-				connections += checkECD(8, 0);
-				connections += checkECD(11, 0);
-				return connections <= 1;
-			} else if (index == 2)
-				return true;
-			break;
-
-		case 11:
-			assert(index <= 1);
-			if (index == 0)
-				return true;
-			else if (index == 1)
-				return !(checkECD(10, 0) && checkECD(12, 0)); // TODO: verify
-			break;
-
-		case 12:
-			assert(index <= 2);
-			if (index == 0)
-				return !(checkECD(5, 0) && checkECD(11, 1)); // Check last one
-			else if (index == 1)
-				return !(checkECD(5, 0) && checkECD(13, 0)); // Check both
-			else if (index == 2)
-				return true;
-			else
-				assert(false);
-
-			break;
-
-		case 13:
-			assert(index <= 1);
-			if (index == 0)
-				return !(checkECD(13, 1) && checkECD(12, 1));
-			else if (index == 1)
-				return true;
-			else
-				assert(false);
-			break;
-
-		case 14:
-			if (index == 0)
-				return true;
-			else if (index == 1)
-				return !(checkECD(14, 0) && checkECD(14, 2));
-			else if (index == 2)
-				return !(checkECD(14, 1) && checkECD(18, 0));
-			else
-				assert(false);
-			break;
-		case 16:
-			assert(index <= 1);
-			if (index == 0)
-				return !(checkECD(10, 1) && checkECD(18, 0));
-			else if (index == 1)
-				return !(checkECD(10, 2) && checkECD(18, 1));
-			else
-				assert(false);
-			break;
-
-		case 17:
-			assert(index <= 2);
-			if (index == 0)
-				return !(checkECD(12, 2) && checkECD(18, 1));
-			else if (index == 1)
-				return true;
-			else if (index == 2)
-				return !(checkECD(17, 1) && checkECD(18, 1));
-			else
-				assert(0);
-			break;
-
-		case 18:
-			assert(index <= 1);
-			if (index == 0) {
-				int connections = 0;
-				connections += checkECD(16, 0);
-				connections += checkECD(8, 1);
-				connections += checkECD(14, 2);
-				return connections <= 1;
-			} else if (index == 1) {
-				int connections = 0;
-				connections += checkECD(10, 0);
-				connections += checkECD(16, 1);
-				connections += checkECD(17, 0);
-				connections += checkECD(17, 2);
-				return connections <= 1;
-			} else
-				assert(false);
-		default:
-			break;
-
-	}
-	error("Not implemented");
-}
-
+// Only an ECD left with a single connection, to a standing one or to the end of the network, is
+// destroyed. Those of the areas a release does not have (the demos) stand.
 bool DarkEngine::tryDestroyECD(int index) {
-	if (isDemo()) {
-		if (index == 0) {
-			return false;
-		}
-		return true;
-	} else {
-		return tryDestroyECDFullGame(index);
-	}
-	return true; // Unreachable
+	uint16 areaID = _currentArea->getAreaID();
+	uint node = 0;
+	for (uint i = 1; i < ARRAYSIZE(kDarkECDNodes); i++)
+		if (kDarkECDNodes[i]._area == areaID && kDarkECDNodes[i]._id == index)
+			node = i;
+	if (!node)
+		return false;
 
+	int connections = 0;
+	for (uint i = 0; i < ARRAYSIZE(kDarkECDConnections); i++) {
+		uint other;
+		if (kDarkECDConnections[i][0] == node)
+			other = kDarkECDConnections[i][1];
+		else if (kDarkECDConnections[i][1] == node)
+			other = kDarkECDConnections[i][0];
+		else
+			continue;
+		const ECD &ecd = kDarkECDNodes[other];
+		if (other == 0 || !_areaMap.contains(ecd._area) || checkECD(ecd._area, ecd._id))
+			connections++;
+	}
+	return connections <= 1;
 }
 
 void DarkEngine::addSkanner(Area *area) {
@@ -582,7 +488,8 @@ bool DarkEngine::checkIfGameEnded() {
 
 		if (destroyed) {
 			_gameStateVars[kVariableActiveECDs] -= 4;
-			_gameStateVars[k8bitVariableScore] += 52750;
+			// The last one, connected to the end of the network, is worth a million
+			_gameStateVars[k8bitVariableScore] += _gameStateVars[kVariableActiveECDs] == 0 ? 1000000 : 52750;
 			insertTemporaryMessage(_messagesList[2], _countdown - 2);
 		} else {
 			restoreECD(*_currentArea, index);
