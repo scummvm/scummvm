@@ -24,10 +24,12 @@
 
 #include "common/scummsys.h"
 
+#include "ngi/gobject.h"
+
 namespace NGI {
 
 /** CFader: fade to black and back (kFadeIn, kWait, kFadeOut, kIdle); intro and chapter dialog */
-class Fader {
+class Fader : public GObject {
 public:
 	enum State {
 		kIdle = 0,
@@ -36,6 +38,7 @@ public:
 		kFadeOut = 3
 	};
 
+	/** CFader::CFader (F773C) */
 	Fader() {}
 
 	/** CFader::StartFade: fade in for delayIn ms, wait for delayWait, fade out for delayOut */

@@ -35,6 +35,7 @@
 
 #include "engines/engine.h"
 #include "ngi/console.h"
+#include "ngi/debugchannels.h"
 #include "ngi/fader.h"
 #include "ngi/savefiles.h"
 #include "ngi/soundmanager.h"
@@ -48,28 +49,6 @@ class Serializer;
 }
 
 namespace NGI {
-
-enum {
-	kDebugPathfinding = 1,
-	kDebugDrawing,
-	kDebugLoading,
-	kDebugAnimation,
-	kDebugMemory,
-	kDebugEvents,
-	kDebugBehavior,
-	kDebugInventory,
-	kDebugSceneLogic,
-	kDebugInteractions,
-	kDebugXML,
-	kDebugBounds,
-	kDebugInfo,
-	kDebugFast,
-	kDebugSkipIntro,
-	kDebugNoRandom,
-	kDebugSplash,
-	kDebugFrameTimes,
-	kDebugClock,
-};
 
 enum NGIActions {
 	kActionNone,

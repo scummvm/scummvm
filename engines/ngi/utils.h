@@ -27,6 +27,8 @@
 #include "common/array.h"
 #include "common/file.h"
 
+#include "ngi/debugchannels.h"
+
 namespace NGI {
 
 class CObject;
