@@ -643,9 +643,11 @@ int32 ScriptLifeV2::lMEMO_ARDOISE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lMEMO_ARDOISE(%i)", (int)num);
 	if (engine->_gameState->hasGameFlag(GAMEFLAG_ARDOISE)) {
-		// TODO: Add or select the plan on the slate and show the inventory overlay.
+		engine->_gameState->memoSlate(num);
+		engine->_redraw->addOverlay((OverlayType)((int)OverlayType::koInventory | INCRUST_YCLIP),
+			GAMEFLAG_ARDOISE, 0, 0, 0, OverlayPosType::koNormal, 3);
 	}
-	return -1;
+	return 0;
 }
 
 int32 ScriptLifeV2::lSET_CHANGE_CUBE(TwinEEngine *engine, LifeScriptContext &ctx) {

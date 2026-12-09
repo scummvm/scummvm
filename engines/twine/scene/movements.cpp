@@ -296,6 +296,8 @@ void Movements::processBehaviourExecution(int actorIdx) {
 		_engine->_animations->initAnim(AnimationTypes::kHide, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 		break;
 	case HeroBehaviourType::kProtoPack:
+	case HeroBehaviourType::kConch:
+	case HeroBehaviourType::kJetPack:
 	case HeroBehaviourType::kBUGGY:
 		break;
 	}

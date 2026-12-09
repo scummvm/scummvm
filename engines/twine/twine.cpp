@@ -835,6 +835,59 @@ void TwinEEngine::processBookOfBu() {
 	_screens->_flagFade = true;
 }
 
+void TwinEEngine::processSlate() {
+	const TwineResource slate(Resources::HQR_SCREEN_FILE, 6);
+	Graphics::ManagedSurface background(originalWidth(), originalHeight(), Graphics::PixelFormat::createFormatCLUT8());
+	const int32 pictureSize = background.w * background.h;
+	if (HQR::entrySize(slate) != pictureSize || HQR::getEntry((uint8 *)background.getPixels(), slate) != pictureSize) {
+		return;
+	}
+	Graphics::Palette palette{0};
+	if (!_screens->loadLba2Palette(0, palette)) {
+		return;
+	}
+	_sound->stopSamples();
+	ScopedKeyMap scopedKeyMap(this, uiKeyMapId);
+	const Common::Point origin((width() - background.w) / 2, (height() - background.h) / 2);
+	const Common::Rect planArea(78, 61, 558, 422);
+	auto drawSlate = [&]() {
+		_frontVideoBuffer.fillRect(_frontVideoBuffer.getBounds(), COLOR_BLACK);
+		_frontVideoBuffer.blitFrom(background, background.getBounds(), origin);
+		if (_gameState->_slateCount) {
+			const int plan = _gameState->_slatePlans[_gameState->_slateSelected];
+			const TwineResource image(Resources::HQR_SCREEN_FILE, 2 * plan);
+			if (plan >= 0 && HQR::entrySize(image) == pictureSize && HQR::getEntry((uint8 *)_imageBuffer.getPixels(), image) == pictureSize) {
+				_frontVideoBuffer.transBlitFrom(_imageBuffer, planArea, origin + Common::Point(planArea.left, planArea.top), 0);
+			}
+		}
+		if (_gameState->_slateSelected > 0) {
+			_grid->drawSprite(origin.x + 78, origin.y + 436, _resources->_spriteData[164]);
+		}
+		if (_gameState->_slateSelected + 1 < _gameState->_slateCount) {
+			_grid->drawSprite(origin.x + 495, origin.y + 436, _resources->_spriteData[165]);
+		}
+	};
+
+	_screens->fadeToBlack(_screens->_ptrPal);
+	drawSlate();
+	_screens->fadeToPal(palette);
+	while (!shouldQuit()) {
+		FrameMarker frame(this);
+		readKeys();
+		if (_input->toggleAbortAction() || _input->toggleActionIfActive(TwinEActionType::UIEnter)) {
+			break;
+		}
+		const int direction = int(_input->toggleActionIfActive(TwinEActionType::UIRight)) - int(_input->toggleActionIfActive(TwinEActionType::UILeft));
+		const int page = _gameState->_slateSelected + direction;
+		if (direction && page >= 0 && page < _gameState->_slateCount) {
+			_gameState->_slateSelected = page;
+			drawSlate();
+		}
+	}
+	_screens->fadeToBlack(palette);
+	_screens->_flagFade = true;
+}
+
 void TwinEEngine::processBonusList() {
 	_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
 	_text->bigWinDial();
@@ -848,12 +901,17 @@ void TwinEEngine::processBonusList() {
 }
 
 void TwinEEngine::processInventoryAction() {
-	// TODO: Dispatch LBA2-only items, including the slate, viewer, conch and spells.
+	// TODO: Dispatch LBA2-only items such as the viewer, conch and spells.
 	saveTimer(false);
 	testRestoreModeSVGA(true) ;
 	_menu->inventory();
 
 	switch (_loopInventoryItem) {
+	case GAMEFLAG_ARDOISE:
+		if (isLBA2()) {
+			processSlate();
+		}
+		break;
 	case kiHolomap:
 		_holomap->holoMap();
 		_screens->_flagFade = true;
@@ -1077,7 +1135,13 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 		// inventory menu
 		_loopInventoryItem = -1;
-		if (_input->isActionActive(TwinEActionType::InventoryMenu) && _scene->_sceneHero->_body != -1 && _scene->_sceneHero->_move == ControlMode::kManual) {
+		const ActorStruct &hero = *_scene->_sceneHero;
+		const HeroBehaviourType behaviour = _actor->_heroBehaviour;
+		// ListComportement's CF_INVENTORY entries in LBA2.
+		const bool inventoryBehaviour = behaviour <= HeroBehaviourType::kProtoPack ||
+			behaviour == HeroBehaviourType::kConch || behaviour == HeroBehaviourType::kJetPack;
+		if (_input->isActionActive(TwinEActionType::InventoryMenu) && hero._body != -1 && hero._move == ControlMode::kManual &&
+		    (isLBA1() || (inventoryBehaviour && !hero._workFlags.bSKATING))) {
 			processInventoryAction();
 		}
 
@@ -1116,6 +1180,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		// use Proto-Pack
+		// TODO: Keep the LBA1 item checks specific to LBA1 and select the LBA2 jetpack by inventory model.
 		if (_input->toggleActionIfActive(TwinEActionType::UseProtoPack) && _gameState->hasItem(InventoryItems::kiProtoPack)) {
 			if (_gameState->hasItem(InventoryItems::kiBookOfBu)) {
 				_scene->_sceneHero->_genBody = BodyType::btNormal;
@@ -1137,7 +1202,10 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		// Draw holomap
-		if (_input->toggleActionIfActive(TwinEActionType::OpenHolomap) && _gameState->hasItem(InventoryItems::kiHolomap) && !_gameState->inventoryDisabled()) {
+		const bool canOpenHolomap = isLBA1() ? (_gameState->hasItem(kiHolomap) && !_gameState->inventoryDisabled()) :
+			(!_scene->_cinemaMode && hero._body != -1 && _gameState->hasGameFlag(kiHolomap) == 1 &&
+			 (hero._move == ControlMode::kManual || hero._move == ControlMode::kBuggyManual));
+		if (_input->toggleActionIfActive(TwinEActionType::OpenHolomap) && canOpenHolomap) {
 			testRestoreModeSVGA(true);
 			saveTimer(false);
 			_holomap->holoMap();

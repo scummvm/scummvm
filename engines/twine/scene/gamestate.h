@@ -146,6 +146,10 @@ public:
 	uint8 _lba2Weapon = LBA2_FLAG_BALLE_MAGIQUE;
 
 	void initLba2Inventory();
+	void memoSlate(uint8 plan);
+	int8 _slatePlans[5]{-1, -1, -1, -1, -1};
+	uint8 _slateCount = 0;
+	uint8 _slateSelected = 0;
 	void initTabIndir();
 	int16 getInventoryObj3D(int32 item) const;
 	void setInventoryState(uint8 num, uint8 idObj3D);

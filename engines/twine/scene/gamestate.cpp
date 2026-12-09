@@ -762,6 +762,24 @@ void GameState::initLba2Inventory() {
 	memcpy(_tabInv, s_initTabInv, sizeof(_tabInv));
 	Common::fill(_tabIndir, _tabIndir + MAX_BOX_INVENTORY_LBA2, (uint8)FLAG_DONT_USE_LBA2);
 	_lba2Weapon = LBA2_FLAG_BALLE_MAGIQUE;
+	Common::fill(_slatePlans, _slatePlans + ARRAYSIZE(_slatePlans), (int8)-1);
+	_slateCount = _slateSelected = 0;
+}
+
+void GameState::memoSlate(uint8 plan) {
+	if (plan > 127) {
+		return;
+	}
+	for (uint8 i = 0; i < _slateCount; ++i) {
+		if (_slatePlans[i] == plan) {
+			_slateSelected = i;
+			return;
+		}
+	}
+	if (_slateCount < ARRAYSIZE(_slatePlans)) {
+		_slateSelected = _slateCount;
+		_slatePlans[_slateCount++] = plan;
+	}
 }
 
 void GameState::initTabIndir() {
