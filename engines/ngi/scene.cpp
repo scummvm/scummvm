@@ -940,6 +940,27 @@ GameObject *Scene::findVisibleObject(int objectId, int copyId) {
 	return findAniObjectById(objectId, copyId);
 }
 
+// CScene::FindVisibleObjectAnyCopy (11F7EC): pictures, selections, animations, the other objects
+GameObject *Scene::findVisibleObjectAnyCopy(int objectId) {
+	for (PictureObject *picture : _pictureObjects) {
+		if (picture->_id == objectId)
+			return picture;
+	}
+	for (Selection *selection : _selections) {
+		if (selection->_id == objectId)
+			return selection;
+	}
+	for (AniObject *ani : _aniObjects) {
+		if (ani->_id == objectId)
+			return ani;
+	}
+	for (GameObject *object : _roamingObjects) {
+		if (object->_id == objectId)
+			return object;
+	}
+	return nullptr;
+}
+
 PictureObject *Scene::getPictureObjectByName(const Common::String &objName, int flags) {
 	for (uint i = 0; i < _pictureObjects.size(); i++) {
 		if ((_pictureObjects[i]->_title == objName) && (_pictureObjects[i]->_copyId == flags || flags == -1))

@@ -345,6 +345,8 @@ class Scene : public Background {
 	PictureObject *getNextPictureObject(const PictureObject *picture) const;
 	/** CScene::FindVisibleObject: a picture, selection or animation by id and copy id */
 	GameObject *findVisibleObject(int objectId, int copyId);
+	/** CScene::FindVisibleObjectAnyCopy (11F7EC): the first object of the id, whatever the copy */
+	GameObject *findVisibleObjectAnyCopy(int objectId);
 	PictureObject *getPictureObjectByName(const Common::String &name, int keyCode);
 	void removePicture(PictureObject *obj);
 	void preloadMovements(GameVar *var);
