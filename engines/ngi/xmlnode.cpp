@@ -202,7 +202,18 @@ int XmlNode::attrInt(const char *name, int defaultValue) const {
 // CXmlNode::AttrInt64 (128C34): atoll
 int64 XmlNode::attrInt64(const char *name, int64 defaultValue) const {
 	const Common::String *value = findAttr(name);
-	return value ? atoll(value->c_str()) : defaultValue;
+	if (!value)
+		return defaultValue;
+
+	// atoll is missing on some ports
+	const char *str = value->c_str();
+	while (Common::isSpace(*str))
+		str++;
+	const bool negative = *str == '-';
+	if (*str == '-' || *str == '+')
+		str++;
+	const int64 result = (int64)Common::String(str).asUint64();
+	return negative ? -result : result;
 }
 
 bool XmlNode::attrBool(const char *name, bool defaultValue) const {
