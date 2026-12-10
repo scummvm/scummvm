@@ -1162,12 +1162,12 @@ void Scene::deleteObjAfter(MessageQueue *queue) {
 
 // CScene::RemoveObjectSafe (11FF24): RemoveThis of the objects, then the list is empty
 void Scene::removeObjectSafe() {
-	if (_deleteAfterQueues.empty())
-		return;
-	Common::Array<MessageQueue *> doomed = _deleteAfterQueues;
-	_deleteAfterQueues.clear();
-	for (MessageQueue *queue : doomed)
+	// the list is read to its live end: what a RemoveThis adds goes in the same pass
+	while (!_deleteAfterQueues.empty()) {
+		MessageQueue *queue = _deleteAfterQueues.front();
+		_deleteAfterQueues.remove_at(0);
 		delete queue; // CMessageQueue::RemoveThis: CScene::RemoveQueue, then the destructor
+	}
 }
 
 // CScene::RemoveQueue (11FDA2): the animations' pointers to the queue are cleared too
