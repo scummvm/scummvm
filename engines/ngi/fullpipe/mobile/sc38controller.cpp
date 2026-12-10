@@ -236,10 +236,10 @@ void Sc38Controller::onTryTakeBottle() {
 	MessageQueue *queue = _boss->getMessageQueue();
 	if (!queue || queue->canInterrupt()) {
 		if (_boss->currStatics()->_staticsId == ST_GLV_NOHAMMER) {
-			_boss->setStatic(ST_GLV_NOHAMMER);
+			_boss->setStatic(ST_GLV_NOHAMMER, false);
 			_boss->startMovement(MV_GLV_LOOKMAN, 0, -1);
 		} else {
-			_boss->setStatic(ST_GLV_HAMMER);
+			_boss->setStatic(ST_GLV_HAMMER, false);
 			_boss->startMovement(MV_GLV_LOOKHMR, 0, -1);
 		}
 		_bossChatter._counter = 0;
@@ -279,7 +279,7 @@ void Sc38Controller::testBottle() {
 void Sc38Controller::onHide() {
 	_bossWaits = false;
 	if (_dominos && (_dominos->_flags & 4) && _dominos->currStatics()->_staticsId == ST_DMS_4)
-		_dominos->setStatic(ST_DMS_3);
+		_dominos->setStatic(ST_DMS_3, false);
 	if (_tutorial != "UNDEF") {
 		g_ngi->_tutorialManager->finishTutorial(_tutorial);
 		_tutorial = "UNDEF";

@@ -147,7 +147,7 @@ void Sc08Controller::doManDryg() {
 			centerY = centerY - 25.0f;
 			hero()->setCenterF(center.x, centerY);
 		}
-		hero()->setStatic(ST_MAN8_STAND);
+		hero()->setStatic(ST_MAN8_STAND, false);
 		hero()->setCenterF(380.0f, centerY);
 		hero()->startMovement(MV_MAN8_JUMP, 0, -1);
 	}
@@ -232,10 +232,10 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 void Sc08Controller::doSitdown() {
 	g_ngi->arcadeInterface().setCounter(0);
 	const Vector2 center = hero()->getCenterF();
-	hero()->setStatic(ST_MAN8_FLYDOWN);
+	hero()->setStatic(ST_MAN8_FLYDOWN, false);
 	hero()->setCenterF(380.0f, center.y);
 	hero()->startMovement(MV_MAN8_SITDOWN, 0, -1);
-	_vmyats->setStatic(ST_VMT_MIN);
+	_vmyats->setStatic(ST_VMT_MIN, false);
 	_vmyats->_flags &= ~4;
 	_inAir = false;
 	_onBelly = true;
@@ -245,7 +245,7 @@ void Sc08Controller::doSitdown() {
 void Sc08Controller::doStep2() {
 	g_ngi->arcadeInterface().setCounter(5);
 	_scene->findPictureObjectById(PIC_SC8_LADDER, 0)->_flags &= ~4;
-	hero()->setStatic(ST_MAN8_HANDSUP);
+	hero()->setStatic(ST_MAN8_HANDSUP, false);
 	hero()->setOldAniPos(386, 236, 10);
 	hero()->_flags |= 4;
 	_scene->runQueue(QU_SC8_FINISH, 2);
@@ -333,7 +333,7 @@ void Sc08Controller::startBatut() {
 	if (_scene->_motionController)
 		_scene->_motionController->deactivate();
 	_batuta->stopMovement();
-	_vmyats->setStatic(ST_VMT_MIN);
+	_vmyats->setStatic(ST_VMT_MIN, false);
 	_vmyats->setCenterF(382.0f, 697.0f);
 	_vmyats->_z = 29;
 	_manSpeed = stepSpeed(1);
@@ -427,7 +427,7 @@ void Sc08Controller::countManFlight(uint32 elapsed) {
 					if (man->getStaticsId() == ST_MAN8_HANDSUP)
 						man->startMovement(MV_MAN8_HANDSDOWN, 0, -1);
 					else
-						man->setStatic(ST_MAN8_FLYDOWN);
+						man->setStatic(ST_MAN8_FLYDOWN, false);
 				}
 				if (centerY < 500.0f && !hero()->currMovement()) {
 					if (_manSpeed < 0.0f)
@@ -500,7 +500,7 @@ void Sc08Controller::onShow() {
 	if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsEating)) {
 		_batuta->moveToStaticChain(ST_BTT_SPOON);
 		_clock->stopMovement();
-		_clock->setStatic(ST_CLK8_NORM);
+		_clock->setStatic(ST_CLK8_NORM, false);
 	} else if (tummyState == g_ngi->getStateValue(sO_TummyTrampie, sO_IsDrinking)) {
 		_batuta->moveToStaticChain(ST_BTT_NOSPOON);
 		_clock->startMovement(MV_CLK8_GO, 0, -1);
@@ -518,7 +518,7 @@ void Sc08Controller::onShow() {
 		if (_scene->_currentEntranceId == 0) {
 			hero()->setCenterF(663.0f, 436.0f);
 			hero()->_z = 20;
-			hero()->setStatic(ST_MAN_RIGHT);
+			hero()->setStatic(ST_MAN_RIGHT, false);
 			hero()->_flags |= 8; // CVisibleObject +64: the man looks to the left (mirrored)
 		}
 	}
@@ -692,7 +692,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 			_scene->stopAllQueues();
 			endBatut();
 			_scene->_y = 352;
-			hero()->setStatic(ST_MAN_RIGHT);
+			hero()->setStatic(ST_MAN_RIGHT, true);
 			hero()->_flags |= 8; // SetStatic(ST_MAN_RIGHT, mirror 1)
 			hero()->setCenterF(663.0f, 436.0f);
 			PictureObject *ladder = _scene->findPictureObjectById(PIC_SC8_LADDER_D, 0);
@@ -721,7 +721,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 		doHideDestructedLadder();
 	} else if (message == "MSG_SC8_STANDUP") {
 		_manSpeed = -0.1f;
-		_vmyats->setStatic(ST_VMT_MIN);
+		_vmyats->setStatic(ST_VMT_MIN, false);
 		_vmyats->setCenterF(382.0f, 697.0f);
 		_vmyats->_z = 29;
 		_inAir = true;

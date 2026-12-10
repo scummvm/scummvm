@@ -321,7 +321,7 @@ void Sc04Controller::recalcSpring(uint32 elapsed) {
 			_spring->setCurFrame(_springPos);
 		}
 	} else {
-		_spring->setStatic(ST_SPR_UP);
+		_spring->setStatic(ST_SPR_UP, false);
 	}
 
 	if (_springPos != previous) {

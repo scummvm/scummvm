@@ -116,7 +116,7 @@ void Sc09Controller::updateVisuns(uint32 elapsed) {
 		Visunchik &hanger = _hangers[i];
 		AniObject *ani = hanger.ani;
 		if (hanger.timer != 0)
-			ani->setStatic(ST_VSN_NORMAL);
+			ani->setStatic(ST_VSN_NORMAL, false);
 		if (ani->currMovement() && movementId(ani) == MV_VSN_CYCLE2) {
 			int frame;
 			if (hanger.phase >= 0)
@@ -133,7 +133,7 @@ void Sc09Controller::updateVisuns(uint32 elapsed) {
 			if (hanger.timer != 0) {
 				hanger.timer -= elapsed;
 				if (hanger.timer <= 0) {
-					ani->setStatic(ST_VSN_NORMAL);
+					ani->setStatic(ST_VSN_NORMAL, false);
 					ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 					ani->setCurFrame(0);
 					hanger.timer = 0;
@@ -151,7 +151,7 @@ bool Sc09Controller::onMouseMove(uint32 id, float x, float y) {
 	if (_dragIndex != -1) {
 		AniObject *ani = _hangers[_dragIndex].ani;
 		if (ani->currMovement() || movementId(ani) != MV_VSN_CYCLE2) {
-			ani->setStatic(ST_VSN_NORMAL);
+			ani->setStatic(ST_VSN_NORMAL, false);
 			ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 		}
 		updateVisuns(0);
@@ -224,7 +224,7 @@ void Sc09Controller::doUpdatePath() {
 			link->_flags |= 0x20000000;
 		const Vector2 center = hero()->getCenterF();
 		if (center.y <= 450.0f) {
-			hero()->setStatic(ST_MAN_UP);
+			hero()->setStatic(ST_MAN_UP, false);
 			hero()->setCenterF(1552.0f, 493.0f);
 			onMessage("MSG_FROMLADDER", "", nullptr);
 		}
@@ -273,7 +273,7 @@ void Sc09Controller::testGrit() {
 		}
 	}
 	if (bootEgg)
-		_grit->setStatic(ST_GRT9_NORM);
+		_grit->setStatic(ST_GRT9_NORM, false);
 }
 
 // CSc09Controller::CanSwipeMan (1715DC): not while a hanger is dragged, nor on a hanger
@@ -301,7 +301,7 @@ void Sc09Controller::doShowBall() {
 		const float x = center.x + 94.0f;
 		const float y = hero()->getCenterF().y - 162.0f;
 		ball->setCenterF(x, y);
-		ball->setStatic(ST_BALL9_NORM);
+		ball->setStatic(ST_BALL9_NORM, false);
 	}
 }
 
@@ -375,7 +375,7 @@ bool Sc09Controller::canShowHelp() {
 void Sc09Controller::doStopShoot() {
 	if (!_scene->_motionController->_isEnabled) {
 		g_ngi->_hintManager->hideHint(_scene);
-		hero()->setStatic(ST_MAN9_SHOOT);
+		hero()->setStatic(ST_MAN9_SHOOT, false);
 		hero()->startMovement(MV_MAN9_ENDSHOOT, 0, -1);
 		_shootIdle = 0;
 		g_ngi->arcadeInterface().scrollOut();
@@ -408,7 +408,7 @@ void Sc09Controller::doFlyAway() {
 void Sc09Controller::doWinArcade() {
 	if (_gulper->_flags & 4) {
 		doStopShoot();
-		_gulper->setStatic(ST_GLT_SIT);
+		_gulper->setStatic(ST_GLT_SIT, false);
 		_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
 		g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, 1);
 		g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
@@ -505,7 +505,7 @@ void Sc09Controller::doStartShoot() {
 			queue->addCommandToEnd(messageCommand("MSG_SC9_PLVCLICK"));
 	} else {
 		if (!hero()->currMovement()) {
-			_spitter->setStatic(ST_PLV_SIT);
+			_spitter->setStatic(ST_PLV_SIT, false);
 			_spitter->_flags &= ~4;
 			hero()->startMovement(MV_MAN9_STARTSHOOT, 0, -1);
 			g_ngi->stopAllSoundInstances(SND_9_006);
@@ -561,7 +561,7 @@ void Sc09Controller::onShow() {
 			const float x = _spitter->getCenterF().x - 10.0f;
 			const float y = _spitter->getCenterF().y + 145.0f;
 			hero()->setCenterF(x, y);
-			hero()->setStatic(ST_MAN_UP);
+			hero()->setStatic(ST_MAN_UP, false);
 		}
 		_spitter->_flags |= 4;
 	}
@@ -577,7 +577,7 @@ void Sc09Controller::onShow() {
 	_gulperPresent = true;
 	doUpdatePath();
 	_gulper->_flags |= 4;
-	_gulper->setStatic(ST_GLT_SIT);
+	_gulper->setStatic(ST_GLT_SIT, false);
 	_gulper->setOldAniPos(1537, 182, 20);
 	_onLadder = false;
 	_dragIndex = -1;
@@ -807,7 +807,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 			for (uint i = 0; i < _hangers.size(); i++) {
 				if (_hangers[i].ani == hit) {
 					if (_hangers[i].ani->getCurFrame() == 18)
-						_hangers[i].ani->setStatic(ST_VSN_RIGHT);
+						_hangers[i].ani->setStatic(ST_VSN_RIGHT, false);
 				}
 			}
 			handled = true;

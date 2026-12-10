@@ -214,11 +214,11 @@ bool Sc27Controller::testHit(int index) {
 	AniObject *ani = _bets[index]._ani;
 	if (hit) {
 		if (ani->currStatics()->_staticsId == ST_BTA_NORM && !ani->currMovement()) {
-			ani->setStatic(ST_BTA_HILITE);
+			ani->setStatic(ST_BTA_HILITE, false);
 			g_ngi->arcadeInterface().incCounter();
 		}
 	} else if (ani->currStatics()->_staticsId == ST_BTA_HILITE && !ani->currMovement()) {
-		ani->setStatic(ST_BTA_NORM);
+		ani->setStatic(ST_BTA_NORM, false);
 		g_ngi->arcadeInterface().decCounter();
 	}
 	return hit;
@@ -338,7 +338,7 @@ void Sc27Controller::stopDrag() {
 // CSc27Controller::ShowNextBet (188F88)
 void Sc27Controller::showNextBet() {
 	if (_nextBet) {
-		_nextBet->setStatic(ST_BTA_NORM);
+		_nextBet->setStatic(ST_BTA_NORM, false);
 		_nextBet->setCenterF(186.0f, 527.0f);
 		_nextBet->_z = 5;
 		_nextBet->_flags |= 4;
@@ -375,7 +375,7 @@ void Sc27Controller::doWinArcade() {
 		_aiming = false;
 		_manTimer = 0;
 		_manAnimating = false;
-		hero()->setStatic(ST_MAN_RIGHT);
+		hero()->setStatic(ST_MAN_RIGHT, false);
 		doWin();
 	}
 }
@@ -416,7 +416,7 @@ void Sc27Controller::skipArcade() {
 		_manTimer = 0;
 		_manAnimating = false;
 		_nextBet = nullptr;
-		hero()->setStatic(ST_MAN_RIGHT);
+		hero()->setStatic(ST_MAN_RIGHT, false);
 		if (!_driver->currMovement() || _driver->getMessageQueue()) {
 			stopMovementAndQueue(_driver);
 		}
@@ -765,7 +765,7 @@ void Sc27Controller::onShow() {
 	_arrowCenterY = arrowCenter.y;
 
 	_batHandler = _scene->findAniObjectById(ANI_BITAHANDLER, 0);
-	_batHandler->setStatic(ST_BTH_4);
+	_batHandler->setStatic(ST_BTH_4, false);
 	_batHandler->setCenterF(58.0f, 513.0f);
 	_arcadeRunning = false;
 
