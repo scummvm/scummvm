@@ -100,7 +100,7 @@ bool DHIntro::introPt1() {
 		{"star2.pcx", 146, 17, 150},
 		{"star3.pcx", 146, 17, 150},
 		{"star4.pcx", 146, 17, 150},
-		{"pyramid.pcx", 58, 21, 250} // TODO : 7250 in the original
+		{"pyramid.pcx", 58, 21, 250} // TODO : 7250 in the original, feels (way) too long
 	};
 
 	for (const Frame &frame : animation) {
