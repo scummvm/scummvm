@@ -320,7 +320,11 @@ void MetaEngine::decodeSavegameTime(const ExtendedSavegameHeader *header, uint8 
 WARN_UNUSED_RESULT bool MetaEngine::readSavegameHeader(Common::InSaveFile *in, ExtendedSavegameHeader *header, bool skipThumbnail) {
 	uint oldPos = in->pos();
 
-	in->seek(-4, SEEK_END);
+	if (!in->seek(-4, SEEK_END)) {
+		in->seek(oldPos, SEEK_SET);
+		fillDummyHeader(header);
+		return false;
+	}
 
 	int headerOffset = in->readUint32LE();
 
