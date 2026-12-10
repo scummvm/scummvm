@@ -111,7 +111,7 @@ bool loadCreditsAnimation(AnimData &animation, const byte *data, uint32 size, ui
 } // namespace
 
 void MenuOptions::showLba2Credits(bool ending) {
-	Common::ScopedPtr<Common::SeekableReadStream> stream(HQR::makeReadStream("credits.hqr", 0));
+	Common::ScopedPtr<Common::SeekableReadStream> stream(HQR::makeReadStream("lba2.hqr", 0));
 	if (!stream || stream->size() < 12 || stream->size() > 2 * 640 * 480) {
 		return;
 	}
