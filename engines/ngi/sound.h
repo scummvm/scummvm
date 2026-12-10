@@ -65,6 +65,7 @@ public:
 	/** CSound::Update (124C90): a started sound that is not looped and no longer plays is stopped */
 	void update();
 	void pause(bool paused);
+	bool isPaused(int sceneId) const;
 
 	void setPanAndVolumeByStaticAni();
 	void attenuate(int vol, int pan);
@@ -87,6 +88,7 @@ private:
 	int _sceneId = 0;
 	bool _hasSource = false; // CSound +44: a source was started and not stopped since
 	bool _loaded = false; // CSound +76
+	bool _paused = false; // the last source is paused
 
 	// PP_Sample_Play / PlayStream: a new source on the mixer, silent until attenuate()
 	bool startSource(bool loop);

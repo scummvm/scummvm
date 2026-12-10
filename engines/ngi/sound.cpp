@@ -424,6 +424,7 @@ void Sound::play(int loop, int creator, float volume, float pan, int sceneId) {
 // PP_Sample_Play (ECDF0) / PP_Sample_PlayStream (ECC40): a streamed sound is never looped
 bool Sound::startSource(bool loop) {
 	*_handle = Audio::SoundHandle();
+	_paused = false;
 
 	Audio::RewindableAudioStream *stream = nullptr;
 #ifdef USE_VORBIS
@@ -495,13 +496,30 @@ int Sound::getVolume() {
 	return g_ngi->_mixer->getChannelVolume(*_handle) * 39;  // 0..10000
 }
 
+// CSound::IsPaused (124CD0): music that has stopped counts as paused too
+bool Sound::isPaused(int sceneId) const {
+	if (!_hasSource || (sceneId && sceneId != _sceneId))
+		return false;
+	if (_flags == kMusic)
+		return _paused || !isPlaying();
+	return _paused && isPlaying();
+}
+
+// CSound::Pause (124C30), CSound::Resume (124D10)
 void Sound::pause(bool paused) {
 	if (g_ngi->_gameVersion < 201509) {
 		g_ngi->_mixer->pauseHandle(*_handle, paused);
 		return;
 	}
-	for (const Audio::SoundHandle &handle : _sources)
-		g_ngi->_mixer->pauseHandle(handle, paused);
+	if (!paused && !isPaused(0))
+		return;
+	for (const Audio::SoundHandle &handle : _sources) {
+		// OpenAL does not count pauses, the mixer does
+		g_ngi->_mixer->pauseHandle(handle, false);
+		if (paused)
+			g_ngi->_mixer->pauseHandle(handle, true);
+	}
+	_paused = paused;
 }
 
 // CSound::Load (124B68)
