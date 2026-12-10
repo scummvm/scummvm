@@ -308,7 +308,7 @@ enum class ControlMode {
 	kWagon = 8,       // MOVE_WAGON
 	kCircle = 9,      // MOVE_CIRCLE Beta = Tangent lines to circles
 	kCircle2 = 10,    // MOVE_CIRCLE2 Beta = Facing the flag
-	kSameXYBeta = 11, // MOVE_SAME_XZ_BETA
+	kSameXZBeta = 11, // MOVE_SAME_XZ_BETA
 	kBuggy = 12,      // MOVE_BUGGY
 	kBuggyManual = 13 // MOVE_BUGGY_MANUAL
 };

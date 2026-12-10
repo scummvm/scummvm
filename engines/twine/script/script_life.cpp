@@ -971,8 +971,13 @@ int32 ScriptLife::lSET_DIRMODE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 controlMode = ctx.stream.readByte();
 
 	engine->_movements->setControlMode(*ctx.actor, (ControlMode)controlMode);
-	if (ctx.actor->_move == ControlMode::kFollow) {
+	const ControlMode mode = ctx.actor->_move;
+	if (mode == ControlMode::kFollow || (engine->isLBA2() && (mode == ControlMode::kSameXZ ||
+		mode == ControlMode::kSameXZBeta || mode == ControlMode::kCircle || mode == ControlMode::kCircle2))) {
 		ctx.actor->_followedActor = ctx.stream.readByte();
+		if (engine->isLBA2()) {
+			engine->_movements->initLba2ControlMode(*ctx.actor);
+		}
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE(%i, %i)", (int)controlMode, (int)ctx.actor->_followedActor);
 	} else {
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE(%i)", (int)controlMode);
@@ -991,9 +996,14 @@ int32 ScriptLife::lSET_DIRMODE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) 
 
 	ActorStruct *otherActor = engine->_scene->getActor(otherActorIdx);
 	engine->_movements->setControlMode(*otherActor, (ControlMode)controlMode);
-	// TODO: should ControlMode::kSameXZ be taken into account, too - see processSameXZAction
-	if (otherActor->_move == ControlMode::kFollow || ctx.actor->_move == ControlMode::kFollow2) {
+	const ControlMode mode = otherActor->_move;
+	if (mode == ControlMode::kFollow || (engine->isLBA1() && ctx.actor->_move == ControlMode::kFollow2) ||
+		(engine->isLBA2() && (mode == ControlMode::kSameXZ || mode == ControlMode::kSameXZBeta ||
+		mode == ControlMode::kCircle || mode == ControlMode::kCircle2))) {
 		otherActor->_followedActor = ctx.stream.readByte();
+		if (engine->isLBA2()) {
+			engine->_movements->initLba2ControlMode(*otherActor);
+		}
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE_OBJ(%i, %i, %i)", (int)otherActorIdx, (int)controlMode, (int)otherActor->_followedActor);
 	} else {
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE_OBJ(%i, %i)", (int)otherActorIdx, (int)controlMode);

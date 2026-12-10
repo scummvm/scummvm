@@ -191,6 +191,7 @@ public:
 
 	void doDir(int32 actorIdx);
 	void setControlMode(ActorStruct &actor, ControlMode mode);
+	void initLba2ControlMode(ActorStruct &actor);
 };
 
 inline void Movements::setActionNormal(int32 actionNormal) {
