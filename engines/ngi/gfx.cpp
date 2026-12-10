@@ -113,7 +113,11 @@ PictureObject::PictureObject() {
 	_picture = nullptr;
 }
 
+// CPictureObject::CPictureObject (119E64)
 PictureObject::PictureObject(Scene *scene) : GameObject(scene) {
+	// class ids of CVisibleObject (12795C) and CPictureObject
+	_classIds.push_back(2);
+	_classIds.push_back(3);
 	_ox2 = 0;
 	_oy2 = 0;
 	_objtype = kObjTypePictureObject;
@@ -132,7 +136,10 @@ void PictureObject::init(const XmlNode &node) {
 	}
 }
 
+// CGridObject::CGridObject (FF738): a CVisibleObject with the class id 5, not a picture
 GridObject::GridObject(Scene *scene) : PictureObject(scene) {
+	_classIds.pop_back();
+	_classIds.push_back(5);
 }
 
 // CGridObject::Init (FF798): the texture only has the size, the hit rectangle is the whole grid
