@@ -838,6 +838,7 @@ void Scene::addGameObject(Selection *selection) {
 	selection->_copyId = static_cast<int16>(getObjectsAmount(selection->_id));
 	selection->_cnum = _objectOrder++;
 	_selections.push_back(selection);
+	renderableAdded(selection);
 }
 
 // CScene::AddGameObject (123398) for a CMessageQueue: the key of the map is id | amount << 16
@@ -1343,6 +1344,11 @@ void Scene::repopulateRenderables() {
 		pictures.push_back(picture);
 	Common::sort(pictures.begin(), pictures.end(), ByKey::less);
 
+	Common::Array<GameObject *> selections;
+	for (Selection *selection : _selections)
+		selections.push_back(selection);
+	Common::sort(selections.begin(), selections.end(), ByKey::less);
+
 	Common::Array<GameObject *> anis;
 	for (AniObject *ani : _aniObjects)
 		anis.push_back(ani);
@@ -1350,6 +1356,7 @@ void Scene::repopulateRenderables() {
 
 	_renderables.clear();
 	_renderables.push_back(pictures);
+	_renderables.push_back(selections);
 	_renderables.push_back(anis);
 	_renderables.push_back(_roamingObjects);
 }
@@ -1438,8 +1445,10 @@ void Scene::render(bool clear) {
 			}
 			if (object->_objtype == kObjTypePictureObject)
 				static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
-			else
+			else if (object->_objtype == kObjTypeStaticANIObject)
 				static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
+			else
+				warnOnce("STUB/untested: CVisibleObject::Render of a CSelection");
 		}
 		if (!renderedLayer)
 			renderMiddleLayer();
@@ -2756,12 +2765,17 @@ static bool lessByKey(const GameObject *a, const GameObject *b) {
 	return ((uint16)a->_id | ((uint)a->_copyId << 16)) < ((uint16)b->_id | ((uint)b->_copyId << 16));
 }
 
-// CScene::RepopulateRenderables (123688): pictures, animations, then the roaming objects
+// CScene::RepopulateRenderables (123688): pictures, selections, animations, roaming objects
 void Scene::getRenderables(Common::Array<GameObject *> &result) const {
 	result.clear();
 	Common::Array<GameObject *> group;
 	for (PictureObject *picture : _pictureObjects)
 		group.push_back(picture);
+	Common::sort(group.begin(), group.end(), lessByKey);
+	result.push_back(group);
+	group.clear();
+	for (Selection *selection : _selections)
+		group.push_back(selection);
 	Common::sort(group.begin(), group.end(), lessByKey);
 	result.push_back(group);
 	group.clear();
