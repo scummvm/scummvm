@@ -156,12 +156,12 @@ bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 	return true;
 }
 
-// CLiftController::GetCursorType: the hand over an enabled big button. Cursors of pushed scenes
-// are not driven by controllers yet (D11); the cursor 4 list check is not ported
+// CLiftController::GetCursorType (153EE4): the hand over an enabled big button
 int LiftController::getCursorType(float x, float y) {
 	GameObject *object = g_ngi->_inputController->getInteractHitObject();
-	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
-	return hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_staticsId, true);
+	if (!object || object->_objtype != kObjTypeStaticANIObject || object->_id != kAniLiftButtonBig)
+		return 0;
+	return isStaticsNormal(static_cast<AniObject *>(object)->getStaticsId(), true);
 }
 
 } // End of namespace NGI
