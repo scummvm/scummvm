@@ -128,7 +128,6 @@ void CatalogManager::clear() {
 		delete _items[i];
 	}
 	_items.clear();
-	_current = nullptr;
 }
 
 // CCatalogManager::SetXmlData (15A834)
@@ -136,8 +135,7 @@ void CatalogManager::setXmlData(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() != "ITEM" || node[i].attrInt("isUnlock", 0) != 1)
 			continue;
-		if (CatalogItem *item = findElement(node[i].attrStr("id", "")))
-			item->unlock();
+		findElement(node[i].attrStr("id", ""))->unlock();
 	}
 }
 
@@ -196,10 +194,7 @@ uint CatalogManager::indexOf(const CatalogItem *item) const {
 
 // CCatalogManager::AddPicture (1597C8)
 void CatalogManager::addPicture(int id) {
-	Scene *catalog = g_ngi->findScene(SC_CATALOG);
-	PictureObject *picture = catalog ? catalog->findPictureObjectById(id, 0) : nullptr;
-	if (!picture)
-		return;
+	PictureObject *picture = g_ngi->findScene(SC_CATALOG)->findPictureObjectById(id, 0);
 	_scene->addRoamingObject(picture, true);
 	picture->setCenterF(255.0f, 304.0f);
 	picture->_flags |= 4;
@@ -207,10 +202,7 @@ void CatalogManager::addPicture(int id) {
 
 // CCatalogManager::RemovePicture (159810)
 void CatalogManager::removePicture(int id) {
-	Scene *catalog = g_ngi->findScene(SC_CATALOG);
-	PictureObject *picture = catalog ? catalog->findPictureObjectById(id, 0) : nullptr;
-	if (!picture)
-		return;
+	PictureObject *picture = g_ngi->findScene(SC_CATALOG)->findPictureObjectById(id, 0);
 	picture->_flags &= ~4;
 	picture->unload();
 	_scene->removeRoamingObject(static_cast<uint>(id));
@@ -226,8 +218,6 @@ void CatalogManager::setRenderMessage(bool show) {
 void CatalogManager::showPage(const Common::String &id) {
 	_pageShown = true;
 	_current = findElement(id);
-	if (!_current)
-		return;
 	addPicture(_current->_infoPicture);
 	element("BTN_TASK_PREV")->setPos(480, 490);
 	element("BTN_TASK_NEXT")->setPos(590, 490);
@@ -284,8 +274,7 @@ void CatalogManager::nextPage() {
 	if (index == _items.size() || index + 1 == _items.size() || !_items[index + 1]->_unlocked) {
 		setRenderMessage(true);
 		addPicture(PIC_CATALOG_EMPTY_AVATAR);
-		if (_current)
-			removePicture(_current->_infoPicture);
+		removePicture(_current->_infoPicture);
 		_current = nullptr;
 		element("BTN_TASK_NEXT")->hideAndDeactivate();
 		return;
@@ -364,11 +353,9 @@ void CatalogManager::onRenderCatalogInfo() const {
 		if ((_current->_id == "ANI_WOMAN_28" || _current->_id == "ANI_BATUTA") && lang == "de")
 			titleFont = g_ngi->getFont("task_dlg_25.fnt");
 		const int titleShift = _current->_title.size() <= 16 ? 20 : 0;
-		if (titleFont)
-			titleFont->print(target, _current->_title, 450.0f, (float)(titleShift + 118), 250.0f, 50.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalTop, XmlColor(), 0);
-		if (infoFont)
-			infoFont->print(target, _current->_info, 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter, XmlColor(), 0);
-	} else if (_renderMessage && _infoFont) {
+		titleFont->print(target, _current->_title, 450.0f, (float)(titleShift + 118), 250.0f, 50.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalTop, XmlColor(), 0);
+		infoFont->print(target, _current->_info, 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter, XmlColor(), 0);
+	} else if (_renderMessage) {
 		_infoFont->print(target, g_ngi->getText("STR_CATALOG_MORE"), 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter, XmlColor(), 0);
 	}
 }
