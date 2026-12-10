@@ -57,7 +57,7 @@ void runQueueForCopy(Scene *scene, int queueId, int copyId) {
 		return;
 	MessageQueue *copy = new MessageQueue(queue, 0, 0);
 	copy->_scene = scene;
-	copy->setObjectCopy(-1, copyId);
+	copy->setObjectCopyAll(copyId);
 	if (!copy->run(nullptr))
 		delete copy;
 }
