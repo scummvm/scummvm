@@ -46,8 +46,8 @@ void drawQuad(Graphics::ManagedSurface &target, const XmlColor &color, float x, 
 
 	const int wide = &target == &g_ngi->_backgroundSurface ? g_ngi->_wideOfs : 0;
 	const Common::Rect area = Common::Rect(target.w, target.h).findIntersectingRect(Common::Rect(
-		static_cast<int>(floorf(x + 0.5f)) + wide, static_cast<int>(floorf(y + 0.5f)),
-		static_cast<int>(floorf(x + width + 0.5f)) + wide, static_cast<int>(floorf(y + height + 0.5f))));
+		static_cast<int>(ceilf(x - 0.5f)) + wide, static_cast<int>(ceilf(y - 0.5f)),
+		static_cast<int>(ceilf(x + width - 0.5f)) + wide, static_cast<int>(ceilf(y + height - 0.5f))));
 
 	for (int py = area.top; py < area.bottom; py++) {
 		for (int px = area.left; px < area.right; px++) {

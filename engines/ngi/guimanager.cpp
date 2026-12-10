@@ -72,9 +72,9 @@ PictureObject *GuiElement::findPicture(int sceneId, int pictureId) const {
 	return source ? source->findPictureObjectById(pictureId, 0) : nullptr;
 }
 
-// CRender::DrawTexQuad takes floats: a quad starts at the pixel whose centre it covers
+// CRender::DrawTexQuad takes floats: a quad starts at the first pixel centre on or inside it
 static Common::Point pixelPos(float x, float y) {
-	return Common::Point(static_cast<int>(floorf(x + 0.5f)), static_cast<int>(floorf(y + 0.5f)));
+	return Common::Point(static_cast<int>(ceilf(x - 0.5f)), static_cast<int>(ceilf(y - 0.5f)));
 }
 
 static Vector2 textureSize(const Texture *texture) {
