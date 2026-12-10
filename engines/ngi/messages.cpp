@@ -1450,8 +1450,6 @@ void MessageQueue::update(uint32 elapsed) {
 	if (_state != 2)
 		return;
 	Command *cmd = getCommandByIndex(_curIndex);
-	if (!cmd)
-		return;
 	switch (cmd->_cmd) {
 	case kCmdStartMovement:
 		updateCmdStartMove(cmd);
