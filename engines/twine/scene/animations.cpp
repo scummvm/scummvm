@@ -97,7 +97,7 @@ int16 Animations::patchInterStep(int32 deltaTime, int32 keyFrameLength, int16 ne
 	return computedPos;
 }
 
-bool Animations::doSetInterAnimObjet(int32 framedest, const AnimData &animData, BodyData &pBody, AnimTimerDataStruct *ptranimdest, bool global) {
+bool Animations::doSetInterAnimObjet(int32 framedest, const AnimData &animData, BodyData &pBody, AnimTimerDataStruct *ptranimdest, bool global, int32 now) {
 	if (!pBody.isAnimated()) {
 		return false;
 	}
@@ -117,7 +117,7 @@ bool Animations::doSetInterAnimObjet(int32 framedest, const AnimData &animData, 
 		lastKeyFramePtr = keyFrame;
 		remainingFrameTime = timeDest;
 	}
-	const int32 time = _engine->timerRef - remainingFrameTime;
+	const int32 time = (now == -1 ? _engine->timerRef : now) - remainingFrameTime;
 	if (timeDest <= 0 || time >= timeDest) {
 		ptranimdest->ptr = keyFrame;
 
