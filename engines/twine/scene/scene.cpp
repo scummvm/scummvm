@@ -971,7 +971,7 @@ void Scene::processZoneText(int32 actorIdx, const ZoneStruct &zone) {
 	}
 	_engine->_text->setFontCrossColor(lba2 ? actor._talkColor : zone.infoData.DisplayText.textColor);
 	_talkingActor = actorIdx;
-	_engine->_text->drawTextProgressive((TextId)zone.num);
+	_engine->_text->drawTextProgressive((TextId)zone.num, true, true, actorIdx);
 	_engine->restoreTimer();
 	_engine->_redraw->drawScene(true);
 }

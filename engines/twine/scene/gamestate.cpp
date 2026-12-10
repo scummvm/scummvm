@@ -543,8 +543,10 @@ void GameState::doFoundObj(InventoryItems item) {
 	}
 }
 
-void GameState::gameAskChoice(TextId choiceIdx) {
-	_engine->saveFrontBuffer();
+void GameState::gameAskChoice(TextId choiceIdx, int32 actorIdx) {
+	if (_engine->isLBA1()) {
+		_engine->saveFrontBuffer();
+	}
 
 	_gameChoicesSettings.reset();
 	_gameChoicesSettings.setTextBankId((TextBankId)((int)_engine->_scene->_sceneTextBank + (int)TextBankId::Citadel_Island));
@@ -554,7 +556,7 @@ void GameState::gameAskChoice(TextId choiceIdx) {
 		_gameChoicesSettings.addButton(_gameListChoice[i], 0);
 	}
 
-	_engine->_text->drawAskQuestion(choiceIdx);
+	_engine->_text->drawAskQuestion(choiceIdx, actorIdx);
 
 	_engine->_menu->doGameMenu(&_gameChoicesSettings);
 	const int16 activeButton = _gameChoicesSettings.getActiveButton();

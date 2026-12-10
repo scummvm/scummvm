@@ -933,11 +933,11 @@ int32 ScriptLife::lMESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
 
 	// if we are in sporty mode, we might have triggered a jump with the special action binding
 	// see https://bugs.scummvm.org/ticket/13676 for more details.
-	if (ctx.actor->isJumpAnimationActive()) {
+	if (engine->isLBA1() && ctx.actor->isJumpAnimationActive()) {
 		engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, OWN_ACTOR_SCENE_INDEX);
 	}
 
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, ctx.actorIdx);
 	if (engine->isLBA1()) {
 		if (engine->_scene->_numCube == LBA1SceneId::Principal_Island_Library && engine->_scene->_talkingActor == 8 && textIdx == TextId::kStarWarsFanBoy) {
 			engine->unlockAchievement("LBA_ACH_008");
@@ -1205,14 +1205,18 @@ int32 ScriptLife::lMESSAGE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const TextId textIdx = (TextId)ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::MESSAGE_OBJ(%i, %i)", (int)otherActorIdx, (int)textIdx);
 
+	const ActorStruct *speaker = engine->_scene->getActor(otherActorIdx);
+	if (engine->isLBA2() && speaker->_lifePoint <= 0) {
+		return 0;
+	}
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	if (engine->_text->_showDialogueBubble) {
 		engine->_redraw->drawBubble(otherActorIdx);
 	}
-	engine->_text->setFontCrossColor(engine->_scene->getActor(otherActorIdx)->_talkColor);
+	engine->_text->setFontCrossColor(speaker->_talkColor);
 	engine->_scene->_talkingActor = otherActorIdx;
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, otherActorIdx);
 	engine->restoreTimer();
 	engine->_redraw->drawScene(true);
 
@@ -1606,7 +1610,7 @@ int32 ScriptLife::lASK_CHOICE(TwinEEngine *engine, LifeScriptContext &ctx) {
 		engine->_redraw->drawBubble(ctx.actorIdx);
 	}
 	engine->_text->setFontCrossColor(ctx.actor->_talkColor);
-	engine->_gameState->gameAskChoice(choiceIdx);
+	engine->_gameState->gameAskChoice(choiceIdx, ctx.actorIdx);
 	engine->_gameState->_gameNbChoices = 0;
 	engine->restoreTimer();
 	engine->_redraw->drawScene(true);
@@ -1908,7 +1912,7 @@ int32 ScriptLife::lASK_CHOICE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 		engine->_redraw->drawBubble(otherActorIdx);
 	}
 	engine->_text->setFontCrossColor(engine->_scene->getActor(otherActorIdx)->_talkColor);
-	engine->_gameState->gameAskChoice(choiceIdx);
+	engine->_gameState->gameAskChoice(choiceIdx, otherActorIdx);
 	engine->_gameState->_gameNbChoices = 0;
 	engine->restoreTimer();
 	engine->_redraw->drawScene(true);

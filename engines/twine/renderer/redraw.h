@@ -132,7 +132,7 @@ private:
 	void updateOverlayTypePosition(int16 x1, int16 y1, int16 x2, int16 y2);
 
 	void processDrawListShadows(const DrawListStruct& drawCmd);
-	void processDrawListActors(const DrawListStruct& drawCmd, bool bgRedraw);
+	void processDrawListActors(const DrawListStruct& drawCmd, bool bgRedraw, int32 speakingActor);
 	void processDrawListActorSprites(const DrawListStruct& drawCmd, bool bgRedraw);
 	void processDrawListExtras(const DrawListStruct& drawCmd);
 	void drawDart(const IVec3 &position, int alpha, int beta);
@@ -140,7 +140,7 @@ private:
 	int32 fillActorDrawingList(DrawListStruct *drawList, bool bgRedraw);
 	int32 fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos);
 	void correctZLevels(DrawListStruct *drawList, int32 drawListPos);
-	void processDrawList(DrawListStruct *drawList, int32 drawListPos, bool bgRedraw);
+	void processDrawList(DrawListStruct *drawList, int32 drawListPos, bool bgRedraw, int32 speakingActor);
 	void renderOverlays();
 	void renderText();
 
@@ -195,7 +195,7 @@ public:
 	 * This is responsible for the entire game screen redraw
 	 * @param bgRedraw true if we want to redraw background grid, false if we want to update certain screen areas
 	 */
-	void drawScene(bool bgRedraw, bool rainFalls = false);
+	void drawScene(bool bgRedraw, bool rainFalls = false, int32 speakingActor = -1);
 
 	/** Draw dialogue sprite image */
 	void drawBubble(int32 actorIdx);

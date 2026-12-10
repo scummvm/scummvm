@@ -155,7 +155,7 @@ public:
 
 	// Dial_X1, Dial_Y1
 	Common::Rect _dialTextBox { 0, 0, 0, 0};
-	bool displayText(TextId index, bool showText, bool playVox, bool loop); // MyDial
+	bool displayText(TextId index, bool showText, bool playVox, bool loop, int32 actorIdx = -1); // MyDial
 
 	static const int32 lineHeight = INTER_LINE;
 
@@ -194,7 +194,7 @@ public:
 	 */
 	void drawText(int32 x, int32 y, const char *dialogue, bool shadow = false);
 
-	bool drawTextProgressive(TextId index, bool playVox = true, bool loop = true);
+	bool drawTextProgressive(TextId index, bool playVox = true, bool loop = true, int32 actorIdx = -1);
 
 	/**
 	 * Gets dialogue text width size
@@ -259,7 +259,7 @@ public:
 	void bigWinDial();
 	void normalWinDial();
 
-	void drawAskQuestion(TextId index);
+	void drawAskQuestion(TextId index, int32 actorIdx);
 	void drawHolomapLocation(TextId index);
 
 	bool playVox(const TextEntry *text);

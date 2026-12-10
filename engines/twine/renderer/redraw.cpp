@@ -439,10 +439,10 @@ void Redraw::processDrawListShadows(const DrawListStruct &drawCmd) {
 	_engine->_interface->unsetClip();
 }
 
-void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip) {
+void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip, int32 speakingActor) {
 	const int32 actorIdx = drawCmd.numObj;
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
-	if (actor->_anim >= 0) {
+	if (actor->_anim >= 0 && actorIdx != speakingActor) {
 		const AnimData &animData = _engine->_resources->_animData[actor->_anim];
 		BodyData &bodyData = actor->_entityDataPtr->getBody(actor->_body);
 		_engine->_animations->setInterAnimObjet2(actor->_frame, animData, bodyData, &bodyData._animTimerData);
@@ -789,7 +789,7 @@ void Redraw::correctZLevels(DrawListStruct *listTri, int32 drawListPos) {
 	}
 }
 
-void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool bgRedraw) {
+void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool bgRedraw, int32 speakingActor) {
 	bool shadowtwinsen = false;
 	for (int32 pos = 0; pos < drawListPos; ++pos) {
 		const DrawListStruct &drawCmd = drawList[pos];
@@ -806,7 +806,7 @@ void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool b
 					}
 				}
 			}
-			processDrawListActors(drawCmd, bgRedraw);
+			processDrawListActors(drawCmd, bgRedraw, speakingActor);
 		} else if (flags == DrawListType::DrawShadows && !_engine->_actor->_cropBottomScreen) {
 			if (drawCmd.numObj == OWN_ACTOR_SCENE_INDEX) {
 				shadowtwinsen = true;
@@ -1077,7 +1077,7 @@ void Redraw::fillBackground(uint8 color) {
 	_engine->_renderer->drawBox(_engine->rect(), color, _engine->rect());
 }
 
-void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
+void Redraw::drawScene(bool flagflip, bool rainFalls, int32 speakingActor) { // AffScene
 	int32 tmp_projPosX = _projPosScreen.x;
 	int32 tmp_projPosY = _projPosScreen.y;
 
@@ -1142,7 +1142,7 @@ void Redraw::drawScene(bool flagflip, bool rainFalls) { // AffScene
 	if (!_engine->_scene->isOutsideScene()) {
 		correctZLevels(drawList, drawListPos);
 	}
-	processDrawList(drawList, drawListPos, flagflip);
+	processDrawList(drawList, drawListPos, flagflip, speakingActor);
 
 	if (rainFalls) {
 		_engine->_rain->AffRain();

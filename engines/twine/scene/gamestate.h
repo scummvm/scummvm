@@ -234,7 +234,7 @@ public:
 	bool loadGame(Common::SeekableReadStream *file);
 	bool saveGame(Common::WriteStream *file);
 
-	void gameAskChoice(TextId choiceIdx);
+	void gameAskChoice(TextId choiceIdx, int32 actorIdx);
 
 	void processGameoverAnimation();
 };
