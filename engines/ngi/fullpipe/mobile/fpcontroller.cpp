@@ -168,20 +168,6 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 
 // the camera is the scene position (CScene +40/+44), widescreen margin as in CRender +24
 
-namespace {
-
-// CFPController::ExecCmdScroll helper
-float floatParam(const Command *cmd, const char *name, float defaultValue) {
-	return cmd->getParamFloat(name, defaultValue);
-}
-
-bool boolParam(const Command *cmd, const char *name) {
-	const Common::String value = cmd->_args.getValOrDefault(name);
-	return value == "1" || value.equalsIgnoreCase("true");
-}
-
-} // End of anonymous namespace
-
 // CGame::AssignController; made at first use of the scene (the original: all at the start)
 FPController &sceneController(Scene &scene) {
 	return static_cast<FPController &>(ensureSceneController(scene));
@@ -346,7 +332,7 @@ void FPController::onKeyUp(uint32 key) {
 	}
 }
 
-// CFPController::ResetSwipeParams
+// CFPController::ResetSwipeParams (148DD4)
 void FPController::resetSwipeParams() {
 	_touching = false;
 	_dragged = false;
@@ -379,47 +365,42 @@ void FPController::initBorders() {
 	}
 }
 
-// CFPController::ExecCmdScroll
+// CFPController::ExecCmdScroll (149E58)
 void FPController::execCmdScroll(Command *cmd) {
-	if (_scene->_pictureObjects.empty())
-		return;
-
-	float x = floatParam(cmd, "x", 0.0f);
-	float y = floatParam(cmd, "y", 0.0f);
-	const Dims sceneSize = _scene->_dims;
+	Vector2 pos = cmd->getParamVector2("", "x", "y", 0.0f, 0.0f);
 	const int viewWidth = g_ngi->gameWidth();
-	const int viewHeight = g_ngi->_backgroundSurface.h;
-
-	// same order as the original; the widescreen margin keeps the whole screen inside the scene
-	if (viewWidth < sceneSize.x) {
-		const float margin = g_ngi->_wideOfs;
-		if (x < margin)
-			x = margin;
-		if (y < 0.0f)
-			y = 0.0f;
-		if (x > sceneSize.x - viewWidth - margin)
-			x = sceneSize.x - viewWidth - margin;
-		if (y > sceneSize.y - viewHeight)
-			y = sceneSize.y - viewHeight;
+	if (viewWidth < _scene->_dims.x) {
+		if (pos.x < marginX())
+			pos.x = marginX();
+		if (pos.y < marginY())
+			pos.y = marginY();
+		const float maxX = static_cast<float>(static_cast<uint>(_scene->_dims.x - viewWidth)) - marginX();
+		if (pos.x > maxX)
+			pos.x = maxX;
+		const float maxY = static_cast<float>(static_cast<uint>(_scene->_dims.y - g_ngi->_backgroundSurface.h)) - marginY();
+		if (pos.y > maxY)
+			pos.y = maxY;
 	}
 
-	if (boolParam(cmd, "scroll")) {
-		// the camera moves towards the point (+52/+56), 3 pixels every 10 ms, see updateCamera
-		scrollTo(x - _scene->_x, y - _scene->_y);
+	if (cmd->getParamBool("scroll", false)) {
+		// the camera moves towards the point (+52/+56), see testScroll
+		_targetX = pos.x - _scene->_x;
+		_targetY = pos.y - _scene->_y;
+		_smooth = true;
 	} else {
-		_scene->_x = (int)x;
-		_scene->_y = (int)y;
+		_scene->_x = pos.x;
+		_scene->_y = pos.y;
 		if (_scene == g_ngi->_currentScene)
-			g_ngi->_sceneRect.moveTo((int)x, (int)y);
+			g_ngi->_sceneRect.moveTo(static_cast<int>(pos.x), static_cast<int>(pos.y));
 	}
 
-	cmd->_args["x"] = Common::String::format("%d", (int)x);
-	cmd->_args["y"] = Common::String::format("%d", (int)y);
+	cmd->setParamFloat("x", pos.x);
+	cmd->setParamFloat("y", pos.y);
 }
 
-// CFPController::UpdateCmdScroll
+// CFPController::UpdateCmdScroll (148EFC)
 bool FPController::updateCmdScroll(const Command *cmd) {
-	if (fabsf(_scene->_x - floatParam(cmd, "x", 0.0f)) >= 3.0f || fabsf(_scene->_y - floatParam(cmd, "y", 0.0f)) >= 3.0f)
+	if (fabsf(_scene->_x - cmd->getParamFloat("x", 0.0f)) >= 3.0f || fabsf(_scene->_y - cmd->getParamFloat("y", 0.0f)) >= 3.0f)
 		return true;
 	_smooth = false;
 	return false;
@@ -1145,9 +1126,9 @@ void FPController::execCmdMctl(Command *cmd, MessageQueue *queue) {
 	if (!(x == _lastTargetX && y == _lastTargetY)) {
 		if (man->_queue)
 			man->_queue->setIntState(0);
-		const int staticsId = atoi(cmd->_args.getValOrDefault("stat", "0").c_str());
-		const bool mirror = boolParam(cmd, "mirror");
-		MessageQueue *started = mctlStartMove((int)x, (int)y, true, staticsId, mirror);
+		const int staticsId = cmd->getParamInt("stat", 0);
+		const bool mirror = cmd->getParamBool("mirror", false);
+		MessageQueue *started = mctlStartMove(x, y, true, staticsId, mirror);
 		if (started) {
 			if (started->getCurCommandNum() + 1 != 0)
 				return;
@@ -1187,21 +1168,21 @@ void FPController::execCmdMouse(Command *cmd, MessageQueue *queue) {
 	GameObject *oldObject = cursor->getObject();
 	const float oldX = cursor->_hotSceneX;
 	const float oldY = cursor->_hotSceneY;
-	const int oldScrollX = _scene->_x;
-	const int oldScrollY = _scene->_y;
+	const float oldScrollX = _scene->_x;
+	const float oldScrollY = _scene->_y;
 
 	Scene *inventoryScene = g_ngi->findScene(SC_INV);
-	PictureObject *picture = inventoryScene ? inventoryScene->findPictureObjectById(atoi(cmd->_args.getValOrDefault("obj", "0").c_str()), 0) : nullptr;
+	PictureObject *picture = inventoryScene ? inventoryScene->findPictureObjectById(cmd->getParamInt("obj", 0), 0) : nullptr;
 	cursor->setObject(picture, 0, 0);
 	if (hero()->_queue)
 		hero()->_queue->setIntState(1);
 	_walkQueue = nullptr;
-	_scene->_x = (int)cmd->getParamFloat("scroll_x", 0.0f);
-	_scene->_y = (int)cmd->getParamFloat("scroll_y", 0.0f);
+	_scene->_x = cmd->getParamFloat("scroll_x", 0.0f);
+	_scene->_y = cmd->getParamFloat("scroll_y", 0.0f);
 	const float x = cmd->getParamFloat("x", 0.0f);
 	const float y = cmd->getParamFloat("y", 0.0f);
 	cursor->setCursorPos(x, y);
-	_scene->onMouseLKeyUp(atoi(cmd->_args.getValOrDefault("key", "0").c_str()), x, y);
+	_scene->onMouseLKeyUp(cmd->getParamInt("key", 0), x, y);
 	cursor->setObject(oldObject, 0, 0);
 	cursor->setCursorPos(oldX, oldY);
 	_scene->_x = oldScrollX;
