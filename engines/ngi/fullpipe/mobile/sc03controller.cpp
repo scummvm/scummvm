@@ -211,19 +211,14 @@ void Sc03Controller::doTestFat(MessageQueue *queue) {
 		return;
 	Command *first = queue->getCommandByIndex(0);
 	Command *second = queue->getCommandByIndex(1);
-	if (!first || !second)
-		return;
 	if (getFirstEaten()) {
 		first->_cmd = kCmdStartMovement;
 		second->_cmd = kCmdStartMovement;
 		// the original passes 1 to CInventory::RemoveItem (the Windows-derived code passes -1)
 		g_ngi->_inventory->removeItem("ANI_INV_COIN", 1);
 	} else {
-		// the engine queue goes on through a none command only with flag 1 (Command::handleMessage)
 		first->_cmd = kCmdNone;
-		first->_excFlags |= 1;
 		second->_cmd = kCmdNone;
-		second->_excFlags |= 1;
 	}
 }
 
