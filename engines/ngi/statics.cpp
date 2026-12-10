@@ -482,9 +482,9 @@ void AniObject::setOldAniPos(float x, float y, float z) {
 	}
 
 	storeTopLeft(x, y);
-	if (!currMovement() && currStatics()) {
-		const int staticsId = currStatics()->_staticsId;
-		setCurStatics(nullptr);
+	if (_kind == 0) {
+		const int staticsId = _staticsId;
+		_staticsId = 0;
 		setStatic(staticsId, (_flags & 8) != 0);
 	}
 }
