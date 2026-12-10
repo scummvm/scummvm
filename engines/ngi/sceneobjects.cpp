@@ -73,9 +73,9 @@ int Selection::removeThis(int arg2, int arg3) {
 	return 0;
 }
 
-void *Selection::loadTexture() {
-	stub("Selection::loadTexture");
-	return nullptr;
+// CSelection::Load (124418): only the size of the texture that RecreateTexture made
+uint Selection::loadTexture() {
+	return _texture ? _texture->getSizeInMemory() : 0;
 }
 
 // CSelection::SetParam (12444E)
@@ -97,9 +97,13 @@ void Selection::setSigma(float sigma) {
 void Selection::setColor() {
 }
 
-int Selection::unloadTexture() {
-	stub("Selection::unloadTexture");
-	return 0;
+// CSelection::Unload (1244B8)
+uint Selection::unloadTexture() {
+	if (!_texture) {
+		warning("STUB/untested: CSelection::Unload without the texture of RecreateTexture");
+		return 0;
+	}
+	return _texture->unloadTexture();
 }
 
 void Selection::blurTexture() {

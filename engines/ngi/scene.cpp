@@ -1556,6 +1556,11 @@ uint Scene::loadPictures() {
 			if (_waitscreen)
 				callWaitScreen(getLoadingPercent());
 		}
+		for (Selection *selection : _selections) {
+			size += selection->loadTexture();
+			if (_waitscreen)
+				callWaitScreen(getLoadingPercent());
+		}
 	}
 	if (_guiManager)
 		size += _guiManager->loadTextures();
@@ -1569,6 +1574,11 @@ uint Scene::unloadPictures() {
 		size += _guiManager->unloadTextures();
 	for (PictureObject *picture : _pictureObjects) {
 		size += picture->unload();
+		if (_waitscreen)
+			callWaitScreen(0);
+	}
+	for (Selection *selection : _selections) {
+		size += selection->unloadTexture();
 		if (_waitscreen)
 			callWaitScreen(0);
 	}
