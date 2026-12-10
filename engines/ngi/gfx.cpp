@@ -590,8 +590,21 @@ Common::Point GameObject::getSize() const {
 	return Common::Point(static_cast<int>(size.x), static_cast<int>(size.y));
 }
 
+Vector2 GameObject::getFullSizeF() const {
+	Vector2 size;
+	size.x = 0.0f;
+	size.y = 0.0f;
+	return size;
+}
+
 // CVisibleObject::GetSize (126E3C) in floats
 Vector2 GameObject::getSizeF() const {
+	if (g_ngi->_gameVersion >= 201509) {
+		Vector2 size = getFullSizeF();
+		size.x *= _windowRight - _windowLeft;
+		size.y *= _windowBottom - _windowTop;
+		return size;
+	}
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
@@ -739,32 +752,26 @@ void GameObject::setCenter(Common::Point center) {
 // CVisibleObject::GetCenter (126D3C)
 Vector2 GameObject::getCenterF() const {
 	Vector2 center;
-	Common::Point topLeft;
-	Common::Point anchor;
-	Dims size;
 	if (g_ngi->_gameVersion < 201509) {
 		const Common::Point point = getCenter();
 		center.x = point.x;
 		center.y = point.y;
 		return center;
 	}
-	textureQuad(this, topLeft, size, anchor); // GetFullSize is (0, 0) without a texture
-	center.x = _x + size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f);
-	center.y = _y + size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f);
+	const Vector2 size = getFullSizeF();
+	center.x = _x + (_windowLeft + (_windowRight - _windowLeft) * 0.5f) * size.x;
+	center.y = _y + (_windowTop + (_windowBottom - _windowTop) * 0.5f) * size.y;
 	return center;
 }
 
 // CVisibleObject::SetCenter (126DBC)
 void GameObject::setCenterF(float x, float y) {
-	Common::Point topLeft;
-	Common::Point anchor;
-	Dims size;
 	if (g_ngi->_gameVersion < 201509) {
 		setCenter(Common::Point(static_cast<int>(x), static_cast<int>(y)));
 		return;
 	}
-	textureQuad(this, topLeft, size, anchor);
-	setTopLeftF(x - size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f), y - size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f));
+	const Vector2 size = getFullSizeF();
+	setTopLeftF(x - (_windowLeft + (_windowRight - _windowLeft) * 0.5f) * size.x, y - (_windowTop + (_windowBottom - _windowTop) * 0.5f) * size.y);
 }
 
 void GameObject::setTopLeftF(float x, float y) {

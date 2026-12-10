@@ -380,6 +380,7 @@ public:
 	int getMovementIdById(int itemId) const;
 	Movement *getMovementByName(const Common::String &name);
 	Vector2 getFullSize() const;
+	Vector2 getFullSizeF() const override { return getFullSize(); }
 
 	Common::Point getSomeXY() const;
 
