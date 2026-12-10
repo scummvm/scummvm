@@ -193,8 +193,8 @@ bool Sc26Controller::onClickVent(AniObject *vent) {
 	if (hero()->getMessageQueue()) {
 		Command *cmd = hero()->getMessageQueue()->getCurCommand();
 		if (cmd) {
-			const Common::StringMap args = cmd->_args;
-			for (Common::StringMap::const_iterator it = args.begin(); it != args.end(); ++it) {
+			const CommandParams args = cmd->_args;
+			for (CommandParams::const_iterator it = args.begin(); it != args.end(); ++it) {
 				if (it->_value == "MSG_SC26_CLICKVENT") {
 					hero()->getMessageQueue()->stop(false);
 					hero()->setQueue(nullptr);

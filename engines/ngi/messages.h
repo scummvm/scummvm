@@ -130,11 +130,14 @@ class Message : public CObject {
 	Message(int16 parentId, int messageKind, int x, int y, int a6, int a7, int sceneClickX, int sceneClickY, int a10);
 };
 
+/** CCommand +4: std::map<std::string, std::string>, the names are compared with case */
+typedef Common::HashMap<Common::String, Common::String> CommandParams;
+
 class Command : public Message {
  public:
 	Common::String _messageName;
 	// Android: every attribute of the XML command (the original keeps them as named parameters).
-	Common::StringMap _args;
+	CommandParams _args;
 	bool _mirror = false;
 	/** START_MOVEMENT "reverse": the movement plays backwards (CAniObject::StartMovement a6) */
 	bool _reverse = false;

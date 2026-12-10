@@ -35,7 +35,7 @@ namespace {
 
 // CCommand::CCommand(CXmlNode &) (10EDBC): the texts of the game only have user commands
 Command *createCommand(const XmlNode &node) {
-	Common::StringMap attributes;
+	CommandParams attributes;
 	for (uint i = 0; i < node.attrCount(); i++)
 		attributes[node.attrName(i)] = node.attrValue(i);
 	Common::String kind = attributes.getValOrDefault("cmd");
