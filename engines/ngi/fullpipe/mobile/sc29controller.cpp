@@ -326,7 +326,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD1), 0, 0);
 					queue->getCommandByIndex(0)->setParamFloat("x", _manX + 350.0f);
 					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-					if (!_scene->runQueueObject(queue, nullptr, 4))
+					if (!_scene->runQueue(queue, 4))
 						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 					_bearders[i]._walking = true;
 					_bearders[i]._counter = 0;
@@ -334,7 +334,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD2), 0, 0);
 					queue->getCommandByIndex(0)->setParamFloat("x", _manX - 200.0f);
 					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-					if (!_scene->runQueueObject(queue, nullptr, 4))
+					if (!_scene->runQueue(queue, 4))
 						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 					_bearders[i]._walking = true;
 					_bearders[i]._counter = 0;
@@ -353,7 +353,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 			if ((x - _manX) < 100.0f || !_arcadeIsOn) {
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT1), 0, 0);
 				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-				if (!_scene->runQueueObject(queue, nullptr, 4))
+				if (!_scene->runQueue(queue, 4))
 					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 				_bearders[i]._walking = false;
 				_bearders[i]._counter = 0;
@@ -369,7 +369,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 				ani->setStatic(ST_BRDCMN_RIGHT, false);
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT2), 0, 0);
 				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-				if (!_scene->runQueueObject(queue, nullptr, 4))
+				if (!_scene->runQueue(queue, 4))
 					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 				_bearders[i]._walking = false;
 				_bearders[i]._counter = 0;

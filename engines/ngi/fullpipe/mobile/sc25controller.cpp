@@ -227,7 +227,7 @@ bool Sc25Controller::trySwitchUp() {
 	if (queue->getCommandByIndex(0)->_args.getValOrDefault("type") == "GO_MCTL")
 		queue->removeCommand(0, true);
 	const Vector2 heroPos = interact->getHeroPos();
-	_scene->runQueueObject(queue, nullptr, 0);
+	_scene->runQueue(queue, 0);
 	resetManLadderQueue(man, heroPos.x, heroPos.y, queue);
 	return true;
 }
@@ -353,7 +353,7 @@ void Sc25Controller::tryBearded() {
 		MessageQueue *queue = copyQueue(_scene, queues[i]);
 		queue->setObjectCopyAll(_beardeds[i]->_copyId);
 		queue->getCommandByIndex(0)->setParamFloat("x", (float)(random31() / 3904515 + 100));
-		if (!_scene->runQueueObject(queue, nullptr, 3))
+		if (!_scene->runQueue(queue, 3))
 			warning("sc25::TryBearded: m_scene->RunQueue() returned false!");
 		if (i == 0)
 			_beardedTimer = 0;

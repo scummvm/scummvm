@@ -121,7 +121,7 @@ void Sc22Controller::onMouseDown() {
 	MessageQueue *queue = copyQueue(_scene, QU_SC22_FROMSTOOL);
 	queue->addCommandToEnd(messageCommand("MSG_SC22_CLICK"));
 	queue->setIntState(2);
-	if (!_scene->runQueueObject(queue, nullptr, 2)) {
+	if (!_scene->runQueue(queue, 2)) {
 		// CLogger::WriteLog(1, ...)
 		warning("sc22::OnMouseDown: m_scene->RunQueue() returned false!");
 	}

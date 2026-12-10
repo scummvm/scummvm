@@ -259,7 +259,7 @@ void Sc32Controller::onShow() {
 		_button->setStatic(ST_BTN32_ON, false);
 	}
 	if (isState(sO_Cube, sO_In_32))
-		_scene->runQueueObject(copyQueue(_scene, QU_KBK32_START), nullptr, 3);
+		_scene->runQueue(copyQueue(_scene, QU_KBK32_START), 3);
 	if (isState(sO_Cactus, sO_NotGrown))
 		_cactus->moveToStaticChain(ST_CTS_EMPTY);
 	g_ngi->lift().enableButton(sO_Level9, 23094);

@@ -198,7 +198,7 @@ void Sc33Controller::onShow() {
 	}
 	if (isState(sO_Cube, sO_In_33)) {
 		MessageQueue *queue = copyQueue(_scene, QU_KBK33_START);
-		_scene->runQueueObject(queue, nullptr, 3);
+		_scene->runQueue(queue, 3);
 	}
 	for (int i = 0; i != 9; i++)
 		_ventX[i] = _scene->findAniObjectById(ANI_VENT_33, i)->getPosition().x;

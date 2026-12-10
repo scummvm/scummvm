@@ -212,7 +212,7 @@ void Sc09Controller::doStartTiotia() {
 	const float sceneX = (float)_scene->_x;
 	if (command)
 		command->setParamFloat("x", (float)(sceneX + (float)g_ngi->gameWidth()) + 30.0f);
-	_scene->runQueueObject(copy, nullptr, 3);
+	_scene->runQueue(copy, 3);
 	unlockCatalogItem("ANI_TIOTIA");
 }
 
@@ -325,7 +325,7 @@ void Sc09Controller::doExplodeBall(AniObject *ball) {
 	if (queue) {
 		MessageQueue *copy = new MessageQueue(queue, 0, 0);
 		copy->setObjectCopyAll(ball->_copyId);
-		_scene->runQueueObject(copy, nullptr, 4);
+		_scene->runQueue(copy, 4);
 	}
 	_sceneBalls.push_back(ball);
 }
@@ -360,7 +360,7 @@ void Sc09Controller::startEating(AniObject *ball) {
 			MessageQueue *queue = _scene->findMessageQueue(QU_SC9_EATBALL);
 			if (queue) {
 				MessageQueue *copy = new MessageQueue(queue, 0, 0);
-				_scene->runQueueObject(copy, nullptr, 2);
+				_scene->runQueue(copy, 2);
 			}
 		}
 	}

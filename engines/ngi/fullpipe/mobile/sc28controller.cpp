@@ -159,11 +159,11 @@ void Sc28Controller::tryVtorpers() {
 		if (_headLeft) {
 			MessageQueue *queue = copyQueue(_scene, QU_GLV28_GOR);
 			queue->getCommandByIndex(0)->setParamInt("x", _scene->_x - 40);
-			started = _scene->runQueueObject(queue, nullptr, 3);
+			started = _scene->runQueue(queue, 3);
 		} else {
 			MessageQueue *queue = copyQueue(_scene, QU_GLV28_GOL);
 			queue->getCommandByIndex(0)->setParamInt("x", _scene->_x + 840);
-			started = _scene->runQueueObject(queue, nullptr, 3);
+			started = _scene->runQueue(queue, 3);
 		}
 		if (!started) {
 			// CLogger::WriteLog(1, ...)
@@ -187,7 +187,7 @@ void Sc28Controller::tryVtorpers() {
 				first->setParamInt("y", first->getParamInt("y", 0) + offsetY[i]);
 			}
 			queue->setObjectCopyAll(i + 1);
-			started = _scene->runQueueObject(queue, nullptr, 3);
+			started = _scene->runQueue(queue, 3);
 			if (!started) {
 				// CLogger::WriteLog(1, ...)
 				warning("sc28::TryVtorPers: m_scene->RunQueue() returned false!");
@@ -360,7 +360,7 @@ void Sc28Controller::onUpdate(uint32 elapsed) {
 			_timer = -1;
 			MessageQueue *queue = _scene->findMessageQueue(QU_SC28_LIFT0_FINISH);
 			if (queue)
-				_scene->runQueueObject(queue, nullptr, 3);
+				_scene->runQueue(queue, 3);
 		}
 	}
 	if (_pictureToHide) {

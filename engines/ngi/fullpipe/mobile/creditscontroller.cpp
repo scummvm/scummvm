@@ -188,7 +188,7 @@ void CreditsController::queueMainMenu() {
 		command->_args["anchor"] = Common::String::format("%f", _pictures[0]->_y - 459.0f);
 	}
 	_queue->addCommandToEnd(command);
-	_queue->_scene->runQueueObject(_queue, nullptr, 4);
+	_queue->_scene->runQueue(_queue, 4);
 }
 
 // CCreditsController::ExitToMainMenu (1990B0)

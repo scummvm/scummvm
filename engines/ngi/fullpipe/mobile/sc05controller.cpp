@@ -88,7 +88,7 @@ void Sc05Controller::makeManFlight() {
 			g_ngi->_taskManager->activateTask("GET_VANTUZ_SC11");
 		queue = copyQueue(_scene, QU_SC5_MANBUMP);
 	}
-	_scene->runQueueObject(queue, nullptr, 2);
+	_scene->runQueue(queue, 2);
 }
 
 // CSc05Controller::OpenLuke (169DE4)
@@ -235,7 +235,7 @@ void Sc05Controller::doTestLuke(MessageQueue *queue) {
 	MessageQueue *newQueue = new MessageQueue(_scene, true, 1);
 	newQueue->addCommandToEnd(movementCommand(ANI_OTMOROZ, movementId));
 	newQueue->addCommandToEnd(setSceneCommand(SC_4, TrubaRight, "SC_4", "TrubaRight"));
-	_scene->runQueueObject(newQueue, nullptr, 4);
+	_scene->runQueue(newQueue, 4);
 }
 
 // CSc05Controller::OnMessage (16A8D0)

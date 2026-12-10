@@ -1055,6 +1055,17 @@ bool Scene::runQueue(int queueId, int interruptState, bool setHero) {
 	return runQueueWithAni(queueId, nullptr, interruptState);
 }
 
+// CScene::RunQueue (12287E)
+bool Scene::runQueue(MessageQueue *queue, int interruptState, bool setHero) {
+	if (g_ngi->_gameVersion < 201509)
+		return runQueueObject(queue, nullptr, interruptState);
+	addQueue(queue);
+	queue->run(interruptState);
+	if (setHero && _hero)
+		_hero->setQueue(queue);
+	return true;
+}
+
 // CScene::AddQueue (12285A): the counter is the key, a queue added again is entered once more
 void Scene::addQueue(MessageQueue *queue) {
 	queue->_scene = this;
@@ -1124,11 +1135,9 @@ MessageQueue *Scene::nextQueueByKey(bool first, uint &key) const {
 // CScene::RunQueue(queue, state, 0) (12287E) / RunQueueWithAni (1228AE): SetQueue, AddQueue, Run
 bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptState) {
 	if (g_ngi->_gameVersion >= 201509) {
-		if (ani)
-			ani->setQueue(queue);
-		addQueue(queue);
-		queue->run(interruptState);
-		return true;
+		// CScene::RunQueueWithAni (1228AE)
+		ani->setQueue(queue);
+		return runQueue(queue, interruptState);
 	}
 	queue->_scene = this;
 	if (interruptState != 4)
@@ -1177,8 +1186,7 @@ bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
 	if (!queue)
 		return false;
 	if (g_ngi->_gameVersion >= 201509) {
-		if (ani)
-			ani->setQueue(queue);
+		ani->setQueue(queue);
 		queue->run(interruptState);
 		return true;
 	}

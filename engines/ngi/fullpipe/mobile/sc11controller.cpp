@@ -170,7 +170,7 @@ void Sc11Controller::doSwingerJumpdown() {
 	if (queue) {
 		MessageQueue *copy = new MessageQueue(queue, 0, 0);
 		copy->setIntState(2);
-		_scene->runQueueObject(copy, nullptr, 4);
+		_scene->runQueue(copy, 4);
 	}
 	_swingerSwinging = false;
 	_swingerStands = true;
@@ -513,7 +513,7 @@ void Sc11Controller::doJumpToTruba() {
 		setScene->setParamString("scene", "SC_5");
 		setScene->setParamString("entr", "TrubaUp");
 		queue->addCommandToEnd(setScene);
-		_scene->runQueueObject(queue, nullptr, 4);
+		_scene->runQueue(queue, 4);
 		if (g_ngi->getState(sO_Swingie) == sO_IsStandingInCorner) {
 			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
@@ -569,7 +569,7 @@ void Sc11Controller::doBumpTruba(double angle) {
 		queue->setIntState(2);
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
-		_scene->runQueueObject(queue, nullptr, 4);
+		_scene->runQueue(queue, 4);
 	}
 }
 
@@ -604,7 +604,7 @@ void Sc11Controller::doMissTruba(double angle) {
 		queue->setIntState(2);
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
-		_scene->runQueueObject(queue, nullptr, 4);
+		_scene->runQueue(queue, 4);
 	}
 }
 

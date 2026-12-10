@@ -288,6 +288,8 @@ class Scene : public Background {
 	// CScene::RunQueue (1225A4): false without such a queue; interruptState 4 keeps the queue's own;
 	// from >= 201509 the queue itself runs (again if running), before that a copy of the template
 	bool runQueue(int queueId, int interruptState = 4, bool setHero = false);
+	/** CScene::RunQueue (12287E): a queue the code made */
+	bool runQueue(MessageQueue *queue, int interruptState = 4, bool setHero = false);
 	/** CScene::AddQueue (12285A): the scene owns the queue from now on and Update polls it */
 	void addQueue(MessageQueue *queue);
 	/** CScene::AddQueue (122934): with the key of the queue (CFPController::CopyCommonQeueus) */

@@ -82,7 +82,7 @@ void Sc23Controller::checkOnCalendar() {
 void Sc23Controller::doCalendarExit() {
 	if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_STANDLADDER && !hero()->_queue) {
 		MessageQueue *queue = copyQueue(_scene, QU_SC23_FROMCALENDAREXIT);
-		_scene->runQueueObject(queue, nullptr, 2);
+		_scene->runQueue(queue, 2);
 		_calendarState = 2;
 	}
 }
@@ -340,7 +340,7 @@ void Sc23Controller::doCalendarFrom(float x, float y) {
 			if (cursor->getInteractHitObjectId() != PIC_SC23_LADDERU)
 				queue->addCommandToEnd(createMouseCommand(_scene, x, y, cursor->getObjectId()));
 			hero()->setQueue(queue);
-			_scene->runQueueObject(queue, nullptr, 2);
+			_scene->runQueue(queue, 2);
 			_onCalendar = false;
 			_calendarState = 0;
 		}
