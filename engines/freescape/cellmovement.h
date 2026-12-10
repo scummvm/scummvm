@@ -26,7 +26,7 @@
 
 namespace Freescape {
 
-// An object as the movement code sees it: its box, in cells
+// An object as the movement code sees it: a box, in cells
 struct CellObject {
 	uint16 id;
 	uint8 type;
@@ -34,15 +34,17 @@ struct CellObject {
 	uint8 size[3];
 	bool global;
 
-	// Rectangles, lines and polygons
 	bool isFlat() const;
+	uint8 endCell(int axis) const { return origin[axis] + size[axis]; }
+	// Its extent in the original's coordinates, 64 per cell
+	int16 start(int axis) const { return origin[axis] << 6; }
+	int16 end(int axis) const { return endCell(axis) << 6; }
+	int16 length(int axis) const { return size[axis] << 6; }
+	// Whether coord is within its extent on axis, both ends included
+	bool spans(int axis, int16 coord) const;
 };
 
-// a * b / c, rounded like the original (signed 16x16 multiplication, 32/16 division)
-int16 cellMulDiv(int16 a, int16 b, int16 c);
-
-// Player movement of the ZX Spectrum releases, in the original units: objects lie on a grid of
-// cells, 64 units wide
+// The player movement of the ZX Spectrum releases, in the original's coordinates
 class CellMovement {
 public:
 	CellMovement();
@@ -50,13 +52,12 @@ public:
 
 	// Clears what the last action recorded
 	void startAction();
-	// Moves from position towards target, both in the original units, and returns true
-	// when position changed. Without flying, y is the height of the player's feet.
+	// Moves position towards target (the feet, unless flying); true when position changed
 	virtual bool move(int16 position[3], const int16 target[3]) = 0;
-	// An object became visible: checked against the player later, once it is in the current area
+	// An object became visible, to check against the player once it is in the current area
 	void appeared(uint16 areaID, uint16 objectID);
 
-	uint8 cellOf(int16 value) const { return (uint16)value >> 6; }
+	uint8 cellOf(int16 coord) const { return coord >> 6; }
 
 	Common::Array<CellObject> _objects; // area objects, then global ones, in the original order
 	bool _flying;
@@ -69,15 +70,13 @@ public:
 	bool _climbed;
 	bool _fell;
 	bool _fellTooFar;
-	int16 _target[3]; // where the last move ended; the original rises from it
-	bool _settle;     // objects appeared: the player moves away from their faces
-	bool _drop;       // the player entered an area or an object vanished: Total Eclipse drops them
+	int16 _target[3];  // where the last move ended
+	bool _settle;      // objects appeared: the player moves away from their faces
+	bool _drop;        // the player entered an area or an object vanished
 	Common::Array<uint32> _appeared; // area and object IDs
 };
 
-// Dark Side ($A1E0 and the routines it calls): the player crosses the grid one cell boundary
-// at a time. Only the object faces on a boundary block, the player climbs and falls whole
-// cells, and keeps a gap from the faces around them.
+// Dark Side ($A1E0): the player crosses the grid one cell boundary at a time
 class DarkCellMovement : public CellMovement {
 public:
 	DarkCellMovement();
@@ -89,21 +88,23 @@ public:
 	uint8 _cell[3];
 
 private:
+	uint8 nextCrossing(uint8 bits, const uint8 goal[3], const int16 position[3], const int16 delta[3],
+					   int16 point[3]);
 	void crossingPoint(int axis, uint8 bits, const int16 position[3], const int16 delta[3], int16 point[3]);
 	int crossesFirst(int axis, uint8 bits, const uint8 goal[3], const int16 point[3]);
 	bool leavesArea(uint8 crossing);
 	int crossBoundary(uint8 crossing, int16 target[3]);
+	int climbBoundary(uint8 crossing, bool blocked, int16 target[3]);
+	bool fall(int16 target[3]);
 	void pushOut(int16 target[3]);
 	bool faceOnAxis(const CellObject &obj, int axis, uint8 bits);
 	bool overlaps(const CellObject &obj, int axis, uint8 bits);
+	bool atBoundary(const CellObject &obj, int axis, uint8 bits);
 
 	uint16 _scratch; // where the scans that record nothing write
 };
 
-// Total Eclipse ($A1B2, the same routine as Castle Master's): the box the player sweeps from
-// the position to the target is cut short at the faces of the objects it meets, keeping the
-// player's radius from them. Moving on the feet, the player then drops onto the object below,
-// or climbs onto a low one that stopped them.
+// Total Eclipse and Castle Master ($A1B2): the box the move sweeps stops at the faces it meets
 class EclipseCellMovement : public CellMovement {
 public:
 	EclipseCellMovement(bool facesInVolume);
@@ -111,16 +112,22 @@ public:
 	bool move(int16 position[3], const int16 target[3]) override;
 
 	int _radius;
-	bool _facesInVolume; // Total Eclipse 2 only stops at the faces inside the volume the move sweeps
+	bool _facesInVolume; // Total Eclipse 2 only stops at faces inside the swept volume
 
 private:
+	bool decreases(int axis) const;
+	bool increases(int axis) const;
+	bool movesOn(int axis) const { return decreases(axis) || increases(axis); }
+	bool startSweep();
+	void followFloor();
+	void stopAtFaces();
+	void endSweep();
 	bool inBounds(int16 x, int16 z) const;
 	bool outsideVolume(int axis, int16 face) const;
 	int16 manhattan(const int16 point[3]) const;
 	int16 proportional(int16 value, int axis, int along) const;
-	bool correctOnX(const CellObject &obj);
+	bool correctAcross(const CellObject &obj, int axis);
 	bool correctOnY(const CellObject &obj);
-	void correctOnZ(const CellObject &obj);
 	int16 heightOver(const CellObject &obj);
 	void useIfCloser(const CellObject &obj);
 	void findObjectBelow();
@@ -139,9 +146,9 @@ private:
 	int16 _climbTarget[3];
 	int16 _endBack[3];
 	int16 _fallFrom[3];
-	uint8 _bits;     // directions, as in the Dark Side movement
-	int16 _height;   // of the player, in units, when moving on the feet
-	uint8 _shape;    // 1 for a solid object, 2 for a flat one, of the last correction
+	uint8 _bits;     // directions, a negative and a positive bit per axis
+	int16 _height;   // of the player when moving on the feet
+	uint8 _shape;    // of the last correction: 1 for a solid object, 2 for a flat one
 	bool _falling;
 	int16 _belowDistance;
 	int _below;      // index of the object below, if any

@@ -26,27 +26,45 @@
 
 namespace Freescape {
 
-// Directions are bit pairs per axis, as in the original: x in bits 0-1, y in 2-3, z in 4-5
+// Dark Side's directions: a bit for moving on each axis, and one for moving towards positive
 const uint8 kCellMoveBits[3] = {0x02, 0x08, 0x20};
 const uint8 kCellPositiveBits[3] = {0x01, 0x04, 0x10};
 // The player keeps this far from the faces around them
 const int kCellGap = 10;
 
-// a * b / c, rounded like the original (signed 16x16 multiplication, 32/16 division)
+// Total Eclipse's directions: a bit for each sign of each axis
+const uint8 kEclipseNegativeBits[3] = {0x01, 0x04, 0x10};
+const uint8 kEclipsePositiveBits[3] = {0x02, 0x08, 0x20};
+// The area the player keeps to, on x and z
+const int16 kEclipseAreaLimit = 127 * 64;
+
+// The original compares bytes and words by the sign of their difference, which wraps
+int8 cellDifference(uint8 a, uint8 b) {
+	return a - b;
+}
+
+int16 coordDifference(int16 a, int16 b) {
+	return a - b;
+}
+
+// a * b / c as the original rounds it, halves up on the magnitudes
 int16 cellMulDiv(int16 a, int16 b, int16 c) {
-	int32 product = (int32)a * b;
-	if (product == 0 || c == 0)
+	int32 dividend = ABS(a * b);
+	int32 divisor = ABS<int32>(c);
+	if (!dividend || !divisor)
 		return 0;
-	uint32 dividend = product < 0 ? -product : product;
-	uint32 divisor = c < 0 ? -(int32)c : c;
-	uint32 quotient = dividend / divisor;
+	int32 quotient = dividend / divisor;
 	if (dividend % divisor >= divisor / 2)
 		quotient++;
-	return (int16)((product < 0) != (c < 0) ? -(int32)quotient : (int32)quotient);
+	return (a * b < 0) != (c < 0) ? -quotient : quotient;
 }
 
 bool CellObject::isFlat() const {
 	return type == kRectangleType || type >= kLineType;
+}
+
+bool CellObject::spans(int axis, int16 coord) const {
+	return coordDifference(coord, start(axis)) >= 0 && coordDifference(start(axis) + length(axis), coord) >= 0;
 }
 
 CellMovement::CellMovement() {
@@ -59,12 +77,6 @@ CellMovement::CellMovement() {
 	_settle = false;
 	_drop = false;
 	startAction();
-}
-
-DarkCellMovement::DarkCellMovement() {
-	for (int axis = 0; axis < 3; axis++)
-		_cell[axis] = 0;
-	_scratch = 0;
 }
 
 void CellMovement::appeared(uint16 areaID, uint16 objectID) {
@@ -84,29 +96,29 @@ void CellMovement::startAction() {
 	_fellTooFar = false;
 }
 
-// Whether the player's cell is within the object on this axis, or next to it while the
-// player is at that boundary too
-bool DarkCellMovement::overlaps(const CellObject &obj, int axis, uint8 bits) {
-	uint8 cell = _cell[axis];
-	uint8 end = obj.origin[axis] + obj.size[axis];
-	if ((int8)(cell - obj.origin[axis]) >= 0 && (int8)(end - cell) > 0)
-		return true;
-	if (!(bits & kCellMoveBits[axis]))
-		return false;
+DarkCellMovement::DarkCellMovement() {
+	for (int axis = 0; axis < 3; axis++)
+		_cell[axis] = 0;
+	_scratch = 0;
+}
+
+// Whether the object begins right past the boundary of the player's cell that bits cross on axis
+bool DarkCellMovement::atBoundary(const CellObject &obj, int axis, uint8 bits) {
 	if (bits & kCellPositiveBits[axis])
-		return (uint8)(cell + 1) == obj.origin[axis];
-	return end == cell;
+		return cellDifference(obj.origin[axis], _cell[axis]) == 1;
+	return obj.endCell(axis) == _cell[axis];
+}
+
+// Whether the player's cell is within the object on axis, or next to it at a boundary they cross
+bool DarkCellMovement::overlaps(const CellObject &obj, int axis, uint8 bits) {
+	if (cellDifference(_cell[axis], obj.origin[axis]) >= 0 && cellDifference(obj.endCell(axis), _cell[axis]) > 0)
+		return true;
+	return (bits & kCellMoveBits[axis]) && atBoundary(obj, axis, bits);
 }
 
 bool DarkCellMovement::faceOnAxis(const CellObject &obj, int axis, uint8 bits) {
-	if (!(bits & kCellMoveBits[axis]))
+	if (!(bits & kCellMoveBits[axis]) || !atBoundary(obj, axis, bits))
 		return false;
-	if (bits & kCellPositiveBits[axis]) {
-		if ((uint8)(_cell[axis] + 1) != obj.origin[axis])
-			return false;
-	} else if ((uint8)(obj.origin[axis] + obj.size[axis]) != _cell[axis])
-		return false;
-
 	for (int other = 0; other < 3; other++)
 		if (other != axis && !overlaps(obj, other, bits))
 			return false;
@@ -133,7 +145,8 @@ bool DarkCellMovement::findFace(uint8 bits, uint16 *id) {
 }
 
 // The point where the path crosses the next boundary on axis
-void DarkCellMovement::crossingPoint(int axis, uint8 bits, const int16 position[3], const int16 delta[3], int16 point[3]) {
+void DarkCellMovement::crossingPoint(int axis, uint8 bits, const int16 position[3], const int16 delta[3],
+									 int16 point[3]) {
 	uint8 boundary = _cell[axis] + ((bits & kCellPositiveBits[axis]) ? 1 : 0);
 	point[axis] = boundary << 6;
 	int16 distance = point[axis] - position[axis];
@@ -159,6 +172,27 @@ int DarkCellMovement::crossesFirst(int axis, uint8 bits, const uint8 goal[3], co
 	return onBoundary ? 1 : 0;
 }
 
+// The boundaries the path crosses next: on x, unless those on z or y come first, then on z, then on y
+uint8 DarkCellMovement::nextCrossing(uint8 bits, const uint8 goal[3], const int16 position[3], const int16 delta[3],
+									 int16 point[3]) {
+	const uint8 xBits = bits & 0x03, yBits = bits & 0x0C, zBits = bits & 0x30;
+	if (xBits && _cell[0] != goal[0]) {
+		crossingPoint(0, bits, position, delta, point);
+		int z = crossesFirst(2, bits, goal, point);
+		int y = z < 0 ? -1 : crossesFirst(1, bits, goal, point);
+		if (y >= 0)
+			return xBits | (z > 0 ? zBits : 0) | (y > 0 ? yBits : 0);
+	}
+	if (zBits && _cell[2] != goal[2]) {
+		crossingPoint(2, bits, position, delta, point);
+		int y = crossesFirst(1, bits, goal, point);
+		if (y >= 0)
+			return zBits | (y > 0 ? yBits : 0);
+	}
+	crossingPoint(1, bits, position, delta, point);
+	return yBits;
+}
+
 bool DarkCellMovement::leavesArea(uint8 crossing) {
 	const uint8 lastCell[3] = {126, 62, 126};
 	for (int axis = 0; axis < 3; axis++) {
@@ -170,8 +204,53 @@ bool DarkCellMovement::leavesArea(uint8 crossing) {
 	return false;
 }
 
-// Crosses the boundaries in crossing: 0 when crossed, 1 when blocked, and 2 when crossed but the
-// move ends there, after climbing or falling
+// Looks up from the feet for as many free cells as the player is tall: 1 when blocked, 2 after a climb
+int DarkCellMovement::climbBoundary(uint8 crossing, bool blocked, int16 target[3]) {
+	int free = blocked ? 0 : 1;
+	int climb = blocked ? 1 : 0;
+	int level = 1;
+	uint8 feet = _cell[1];
+	while (free != _body) {
+		if (climb > _maxClimb || _cell[1] == 62 || findFace(kCellMoveBits[1] | kCellPositiveBits[1], &_scratch)) {
+			_cell[1] = feet;
+			_blocked = true;
+			return 1;
+		}
+		level++;
+		_cell[1]++;
+		if (findFace(crossing, &_collided)) {
+			free = 0;
+			climb = level;
+		} else
+			free++;
+	}
+	level -= _body;
+	_cell[1] = feet + level;
+	if (!level)
+		return 0;
+	target[1] += level << 6;
+	_climbed = true;
+	return 2;
+}
+
+// Lowers the feet onto the face below: true after a fall
+bool DarkCellMovement::fall(int16 target[3]) {
+	int cells = 0;
+	while (!findFace(kCellMoveBits[1], &_collided)) {
+		cells++;
+		if (--_cell[1] == 0)
+			break;
+	}
+	if (!cells)
+		return false;
+	target[1] -= cells << 6;
+	_fell = true;
+	if (cells > _maxFall)
+		_fellTooFar = true;
+	return true;
+}
+
+// Crosses the boundaries in crossing: 0 when crossed, 1 when blocked, 2 after a climb or a fall
 int DarkCellMovement::crossBoundary(uint8 crossing, int16 target[3]) {
 	bool blocked = findFace(crossing, &_collided);
 	int result = 0;
@@ -181,32 +260,9 @@ int DarkCellMovement::crossBoundary(uint8 crossing, int16 target[3]) {
 			return 1;
 		}
 	} else if (blocked || _body != 1) {
-		// Look up from the feet for as many free cells as the player is tall
-		int free = blocked ? 0 : 1;
-		int climb = blocked ? 1 : 0;
-		int level = 1;
-		uint8 feet = _cell[1];
-		while (free != _body) {
-			if ((int8)(_maxClimb - climb) < 0 || _cell[1] == 62 || findFace(kCellMoveBits[1] | kCellPositiveBits[1], &_scratch)) {
-				_cell[1] = feet;
-				_blocked = true;
-				return 1;
-			}
-			level++;
-			_cell[1]++;
-			if (findFace(crossing, &_collided)) {
-				free = 0;
-				climb = level;
-			} else
-				free++;
-		}
-		level -= _body;
-		_cell[1] = feet + level;
-		if (level) {
-			target[1] += level << 6;
-			_climbed = true;
-			result = 2;
-		}
+		result = climbBoundary(crossing, blocked, target);
+		if (result == 1)
+			return 1;
 	}
 
 	for (int axis = 0; axis < 3; axis++) {
@@ -217,20 +273,7 @@ int DarkCellMovement::crossBoundary(uint8 crossing, int16 target[3]) {
 	}
 	if (_flying || _cell[1] == 0)
 		return result;
-
-	int fall = 0;
-	while (!findFace(kCellMoveBits[1], &_collided)) {
-		fall++;
-		if (--_cell[1] == 0)
-			break;
-	}
-	if (!fall)
-		return result;
-	target[1] -= fall << 6;
-	_fell = true;
-	if ((int8)(_maxFall - fall) < 0)
-		_fellTooFar = true;
-	return 2;
+	return fall(target) ? 2 : result;
 }
 
 void DarkCellMovement::pushOut(int16 target[3]) {
@@ -259,7 +302,7 @@ bool DarkCellMovement::move(int16 position[3], const int16 target[3]) {
 		goal[axis] = cellOf(end[axis]);
 		if (goal[axis] != _cell[axis]) {
 			bits |= kCellMoveBits[axis];
-			if ((int8)(goal[axis] - _cell[axis]) >= 0)
+			if (cellDifference(goal[axis], _cell[axis]) >= 0)
 				bits |= kCellPositiveBits[axis];
 		}
 	}
@@ -269,38 +312,12 @@ bool DarkCellMovement::move(int16 position[3], const int16 target[3]) {
 		for (int axis = 0; axis < 3; axis++)
 			delta[axis] = end[axis] - position[axis];
 
-		while (true) {
-			// The next boundary on x, unless one on z or y comes first, then on z, then on y
+		while (_cell[0] != goal[0] || _cell[1] != goal[1] || _cell[2] != goal[2]) {
 			int16 point[3];
-			uint8 crossing = 0;
-			bool found = false;
-			if ((bits & kCellMoveBits[0]) && _cell[0] != goal[0]) {
-				crossingPoint(0, bits, position, delta, point);
-				crossing = bits & 0x03;
-				int z = crossesFirst(2, bits, goal, point);
-				int y = z < 0 ? -1 : crossesFirst(1, bits, goal, point);
-				if (y >= 0) {
-					crossing |= (z > 0 ? bits & 0x30 : 0) | (y > 0 ? bits & 0x0C : 0);
-					found = true;
-				}
-			}
-			if (!found && (bits & kCellMoveBits[2]) && _cell[2] != goal[2]) {
-				crossingPoint(2, bits, position, delta, point);
-				crossing = bits & 0x30;
-				int y = crossesFirst(1, bits, goal, point);
-				if (y >= 0) {
-					crossing |= y > 0 ? bits & 0x0C : 0;
-					found = true;
-				}
-			}
-			if (!found) {
-				crossingPoint(1, bits, position, delta, point);
-				crossing = bits & 0x0C;
-			}
-
+			uint8 crossing = nextCrossing(bits, goal, position, delta, point);
 			int result = leavesArea(crossing) ? 1 : crossBoundary(crossing, end);
 			if (result) {
-				// Stop at the boundary, inside the cell; the height stays after climbing or falling
+				// Stops inside the cell before the boundary, at the height of a climb or a fall
 				for (int axis = 0; axis < 3; axis++) {
 					if (axis == 1 && result == 2)
 						continue;
@@ -310,8 +327,6 @@ bool DarkCellMovement::move(int16 position[3], const int16 target[3]) {
 				}
 				break;
 			}
-			if (_cell[0] == goal[0] && _cell[2] == goal[2] && _cell[1] == goal[1])
-				break;
 		}
 	}
 
@@ -331,11 +346,6 @@ bool DarkCellMovement::move(int16 position[3], const int16 target[3]) {
 	}
 	return changed;
 }
-
-// The area the player keeps to, on x and z
-const int16 kEclipseAreaLimit = 127 * 64;
-// Directions, one bit for each sign of each axis: the positive ones follow these
-const uint8 kEclipseNegativeBits[3] = {0x01, 0x04, 0x10};
 
 EclipseCellMovement::EclipseCellMovement(bool facesInVolume) {
 	_radius = 10;
@@ -364,6 +374,14 @@ EclipseCellMovement::EclipseCellMovement(bool facesInVolume) {
 	_belowID = 0;
 }
 
+bool EclipseCellMovement::decreases(int axis) const {
+	return _bits & kEclipseNegativeBits[axis];
+}
+
+bool EclipseCellMovement::increases(int axis) const {
+	return _bits & kEclipsePositiveBits[axis];
+}
+
 bool EclipseCellMovement::inBounds(int16 x, int16 z) const {
 	return x >= 0 && x < kEclipseAreaLimit && z >= 0 && z < kEclipseAreaLimit;
 }
@@ -373,7 +391,7 @@ int16 EclipseCellMovement::manhattan(const int16 point[3]) const {
 	uint16 sum = 0;
 	for (int axis = 0; axis < 3; axis++) {
 		int16 difference = point[axis] - _position[axis];
-		sum += difference < 0 ? -difference : difference;
+		sum += ABS(difference);
 	}
 	return sum;
 }
@@ -383,18 +401,17 @@ int16 EclipseCellMovement::proportional(int16 value, int axis, int along) const 
 	return _position[axis] + cellMulDiv(value - _position[along], _delta[axis], _delta[along]);
 }
 
-// The height of the path where a collision on x or z cuts it, and how far the player's top is
-// then over the base of the object ($AA4E)
+// How far the player's top is over the object where a face across x or z cuts the path ($AA4E)
 int16 EclipseCellMovement::heightOver(const CellObject &obj) {
 	int16 y = proportional(_corrected[0], 1, 0);
 	_corrected[1] = y;
 	_correctedBack[1] = y;
-	return y + _height - (obj.origin[1] << 6);
+	return y + _height - obj.start(1);
 }
 
 // A correction is kept when it stops the player sooner than the ones before ($A5E9)
 void EclipseCellMovement::useIfCloser(const CellObject &obj) {
-	int16 difference = manhattan(_end) - manhattan(_corrected);
+	int16 difference = coordDifference(manhattan(_end), manhattan(_corrected));
 	if (difference < 0)
 		return;
 	uint8 shape = obj.isFlat() ? 2 : 1;
@@ -402,7 +419,7 @@ void EclipseCellMovement::useIfCloser(const CellObject &obj) {
 		// As close: a flat object over a solid one, and of the same shape, the higher climb
 		if (_shape > shape)
 			return;
-		if (_shape == shape && (int16)(_climbTarget[1] - _correctedClimb[1]) >= 0)
+		if (_shape == shape && coordDifference(_climbTarget[1], _correctedClimb[1]) >= 0)
 			return;
 	}
 	_shape = shape;
@@ -415,45 +432,45 @@ void EclipseCellMovement::useIfCloser(const CellObject &obj) {
 	}
 }
 
-// Total Eclipse 2 ($A8D3): a face out of the volume the move sweeps stops nothing on its axis
+// Total Eclipse 2 ($A8D3): a face out of the swept volume stops nothing on its axis
 bool EclipseCellMovement::outsideVolume(int axis, int16 face) const {
-	return _facesInVolume && ((int16)(_volumeMin[axis] - face) >= 0 || (int16)(_volumeMax[axis] - face) < 0);
+	return _facesInVolume && (coordDifference(_volumeMin[axis], face) >= 0 || coordDifference(_volumeMax[axis], face) < 0);
 }
 
-// A face across x: returns false when obj needs nothing more ($A7B7)
-bool EclipseCellMovement::correctOnX(const CellObject &obj) {
+// A face across x or z: returns false when obj needs nothing more ($A7B7, $A967)
+bool EclipseCellMovement::correctAcross(const CellObject &obj, int axis) {
+	int other = 2 - axis;
 	int16 face;
-	if (_bits & 0x01)
-		face = ((uint8)(obj.origin[0] + obj.size[0]) << 6) + _radius;
-	else if (_bits & 0x02)
-		face = (obj.origin[0] << 6) - _radius;
+	if (decreases(axis))
+		face = obj.end(axis) + _radius;
+	else if (increases(axis))
+		face = obj.start(axis) - _radius;
 	else
 		return true;
-	_corrected[0] = face;
-	if (outsideVolume(0, face))
+	_corrected[axis] = face;
+	if (outsideVolume(axis, face))
 		return true;
-	int16 z = proportional(face, 2, 0);
-	_corrected[2] = z;
-	_correctedClimb[2] = z;
-	_correctedBack[2] = z;
-	int16 start = (obj.origin[2] << 6) - _radius;
-	if ((int16)(z - start) < 0)
-		return !(_bits & 0x10);
-	if ((int16)(_corrected[2] - (int16)((obj.size[2] << 6) + start + 2 * _radius)) >= 0)
-		return !(_bits & 0x20);
+	int16 along = proportional(face, other, axis);
+	_corrected[other] = along;
+	_correctedClimb[other] = along;
+	_correctedBack[other] = along;
+	int16 start = obj.start(other) - _radius;
+	if (coordDifference(along, start) < 0)
+		return !decreases(other);
+	if (coordDifference(along, obj.length(other) + start + 2 * _radius) >= 0)
+		return !increases(other);
 	if (heightOver(obj) < 0)
-		return !(_bits & 0x04);
-	int16 top = (obj.origin[1] << 6) + (obj.size[1] << 6);
-	if ((int16)(_corrected[1] - top) >= 0)
-		return !(_bits & 0x08);
+		return !decreases(1);
+	if (coordDifference(_corrected[1], obj.start(1) + obj.length(1)) >= 0)
+		return !increases(1);
 
-	_correctedClimb[1] = (uint8)(obj.origin[1] + obj.size[1]) << 6;
-	int16 onto = _corrected[0] - (_radius + 1);
-	int16 back = _corrected[0] + _radius + 1;
-	if (!(_bits & 0x01))
+	_correctedClimb[1] = obj.end(1);
+	int16 onto = _corrected[axis] - (_radius + 1);
+	int16 back = _corrected[axis] + _radius + 1;
+	if (!decreases(axis))
 		SWAP(onto, back);
-	_correctedClimb[0] = onto;
-	_correctedBack[0] = back;
+	_correctedClimb[axis] = onto;
+	_correctedBack[axis] = back;
 	useIfCloser(obj);
 	return false;
 }
@@ -461,10 +478,10 @@ bool EclipseCellMovement::correctOnX(const CellObject &obj) {
 // A face across y: returns false when obj needs nothing more ($A882)
 bool EclipseCellMovement::correctOnY(const CellObject &obj) {
 	int16 face;
-	if (_bits & 0x04)
-		face = ((uint8)(obj.origin[1] + obj.size[1]) << 6) + _radius;
-	else if (_bits & 0x08)
-		face = (obj.origin[1] << 6) - _radius;
+	if (decreases(1))
+		face = obj.end(1) + _radius;
+	else if (increases(1))
+		face = obj.start(1) - _radius;
 	else
 		return true;
 	_corrected[1] = face;
@@ -473,59 +490,22 @@ bool EclipseCellMovement::correctOnY(const CellObject &obj) {
 	int16 z = proportional(face, 2, 1);
 	_corrected[2] = z;
 	_correctedBack[2] = z;
-	int16 start = (obj.origin[2] << 6) - _radius;
-	if ((int16)(z - start) < 0)
-		return !(_bits & 0x10);
-	if ((int16)(_corrected[2] - (int16)((obj.size[2] << 6) + start + 2 * _radius)) >= 0)
-		return !(_bits & 0x20);
-	int16 x = proportional(_corrected[2], 0, 2);
+	int16 start = obj.start(2) - _radius;
+	if (coordDifference(z, start) < 0)
+		return !decreases(2);
+	if (coordDifference(z, obj.length(2) + start + 2 * _radius) >= 0)
+		return !increases(2);
+	int16 x = proportional(z, 0, 2);
 	_corrected[0] = x;
 	_correctedBack[0] = x;
-	start = (obj.origin[0] << 6) - _radius;
-	if ((int16)(x - start) < 0)
-		return !(_bits & 0x01);
-	if ((int16)(_corrected[0] - (int16)((obj.size[0] << 6) + start + 2 * _radius)) >= 0)
-		return !(_bits & 0x02);
-	_correctedBack[1] = (_bits & 0x04) ? _corrected[1] + _radius : _corrected[1] - _radius;
+	start = obj.start(0) - _radius;
+	if (coordDifference(x, start) < 0)
+		return !decreases(0);
+	if (coordDifference(x, obj.length(0) + start + 2 * _radius) >= 0)
+		return !increases(0);
+	_correctedBack[1] = decreases(1) ? face + _radius : face - _radius;
 	useIfCloser(obj);
 	return false;
-}
-
-// A face across z ($A967)
-void EclipseCellMovement::correctOnZ(const CellObject &obj) {
-	int16 face;
-	if (_bits & 0x10)
-		face = ((uint8)(obj.origin[2] + obj.size[2]) << 6) + _radius;
-	else if (_bits & 0x20)
-		face = (obj.origin[2] << 6) - _radius;
-	else
-		return;
-	_corrected[2] = face;
-	if (outsideVolume(2, face))
-		return;
-	int16 x = proportional(face, 0, 2);
-	_corrected[0] = x;
-	_correctedClimb[0] = x;
-	_correctedBack[0] = x;
-	int16 start = (obj.origin[0] << 6) - _radius;
-	if ((int16)(x - start) < 0)
-		return;
-	if ((int16)(_corrected[0] - (int16)((obj.size[0] << 6) + start + 2 * _radius)) >= 0)
-		return;
-	if (heightOver(obj) < 0)
-		return;
-	int16 top = (obj.origin[1] << 6) + (obj.size[1] << 6);
-	if ((int16)(_corrected[1] - top) >= 0)
-		return;
-
-	_correctedClimb[1] = (uint8)(obj.origin[1] + obj.size[1]) << 6;
-	int16 onto = _corrected[2] - (_radius + 1);
-	int16 back = _corrected[2] + _radius + 1;
-	if (!(_bits & 0x10))
-		SWAP(onto, back);
-	_correctedClimb[2] = onto;
-	_correctedBack[2] = back;
-	useIfCloser(obj);
 }
 
 // The closest object under the point the player would fall from, and how far below ($A678)
@@ -534,12 +514,12 @@ void EclipseCellMovement::findObjectBelow() {
 	_belowID = 0;
 	for (uint i = 0; i < _objects.size(); i++) {
 		const CellObject &obj = _objects[i];
-		int16 distance = _fallFrom[1] - ((uint8)(obj.origin[1] + obj.size[1]) << 6);
+		int16 distance = _fallFrom[1] - obj.end(1);
 		if (distance < 0)
 			continue;
-		if ((int16)((obj.origin[0] << 6) - _fallFrom[0]) > 0 || (int16)(((uint8)(obj.origin[0] + obj.size[0]) << 6) - _fallFrom[0]) < 0)
+		if (coordDifference(obj.start(0), _fallFrom[0]) > 0 || coordDifference(obj.end(0), _fallFrom[0]) < 0)
 			continue;
-		if ((int16)((obj.origin[2] << 6) - _fallFrom[2]) > 0 || (int16)(((uint8)(obj.origin[2] + obj.size[2]) << 6) - _fallFrom[2]) < 0)
+		if (coordDifference(obj.start(2), _fallFrom[2]) > 0 || coordDifference(obj.end(2), _fallFrom[2]) < 0)
 			continue;
 		int16 closer = _belowDistance - distance;
 		if (closer < 0)
@@ -557,17 +537,12 @@ void EclipseCellMovement::findObjectBelow() {
 bool EclipseCellMovement::climb() {
 	for (uint i = 0; i < _objects.size(); i++) {
 		const CellObject &obj = _objects[i];
-		if ((int16)((obj.origin[1] << 6) - _height - _climbTarget[1]) >= 0)
+		if (coordDifference(obj.start(1) - _height, _climbTarget[1]) >= 0)
 			continue;
-		if ((int16)(_climbTarget[1] - ((uint8)(obj.origin[1] + obj.size[1]) << 6)) >= 0)
+		if (coordDifference(_climbTarget[1], obj.end(1)) >= 0)
 			continue;
-		int16 x = obj.origin[0] << 6;
-		if ((int16)(_climbTarget[0] - x) < 0 || (int16)((obj.size[0] << 6) + x - _climbTarget[0]) < 0)
-			continue;
-		int16 z = obj.origin[2] << 6;
-		if ((int16)(_climbTarget[2] - z) < 0 || (int16)((obj.size[2] << 6) + z - _climbTarget[2]) < 0)
-			continue;
-		return false;
+		if (obj.spans(0, _climbTarget[0]) && obj.spans(2, _climbTarget[2]))
+			return false;
 	}
 	// What the scan of the global objects leaves
 	_blocked = !_visibleGlobal;
@@ -577,131 +552,137 @@ bool EclipseCellMovement::climb() {
 	return true;
 }
 
+// The volume the move sweeps, on the feet the whole height of the player: false when it does not move
+bool EclipseCellMovement::startSweep() {
+	_shape = 0;
+	_falling = false;
+	_belowID = 0;
+	_height = 0;
+	_climbTarget[1] = -1;
+	int16 margin = _radius ? _radius - 1 : 0;
+	if (!_flying) {
+		_falling = true;
+		for (int axis = 0; axis < 3; axis++)
+			_fallFrom[axis] = _position[axis];
+		_height = _body << 6;
+	}
+
+	_bits = 0;
+	for (int axis = 0; axis < 3; axis++) {
+		_end[axis] = _desired[axis];
+		_endBack[axis] = _desired[axis];
+		_delta[axis] = _desired[axis] - _position[axis];
+		int16 low = _position[axis];
+		int16 high = _desired[axis];
+		if (_delta[axis] < 0) {
+			_bits |= kEclipseNegativeBits[axis];
+			SWAP(low, high);
+		} else if (_delta[axis])
+			_bits |= kEclipsePositiveBits[axis];
+		if (axis == 1 && !_flying) {
+			_volumeMin[axis] = low + 1;
+			_volumeMax[axis] = high + _height - 1;
+		} else {
+			_volumeMax[axis] = high + margin;
+			_volumeMin[axis] = low - margin;
+		}
+	}
+	return _bits;
+}
+
+// On the feet, the player follows the object under them up to a radius past its edge
+void EclipseCellMovement::followFloor() {
+	for (int guard = 0; _falling && guard < 256; guard++) {
+		findObjectBelow();
+		if (_belowDistance)
+			break;
+		if (!_belowID) {
+			_falling = false;
+			break;
+		}
+		const CellObject &obj = _objects[_below];
+		if (coordDifference(obj.start(0), _desired[0]) < 0 && coordDifference(obj.end(0), _desired[0]) >= 0 &&
+			coordDifference(obj.start(2), _desired[2]) < 0 && coordDifference(obj.end(2), _desired[2]) >= 0) {
+			for (int axis = 0; axis < 3; axis++)
+				_fallFrom[axis] = _desired[axis];
+			findObjectBelow();
+			_falling = false;
+			break;
+		}
+		if (movesOn(0)) {
+			int16 edge = decreases(0) ? obj.start(0) : obj.end(0);
+			_fallFrom[0] = edge;
+			_fallFrom[2] = proportional(edge, 2, 0);
+			if (coordDifference(_fallFrom[2], obj.start(2)) >= 0 && coordDifference(_fallFrom[2], obj.end(2)) < 0) {
+				_fallFrom[0] = decreases(0) ? edge - _radius : edge + _radius;
+				continue;
+			}
+		}
+		if (!movesOn(2))
+			break;
+		int16 edge = decreases(2) ? obj.start(2) : obj.end(2);
+		_fallFrom[2] = edge;
+		_fallFrom[0] = proportional(edge, 0, 2);
+		_fallFrom[2] = decreases(2) ? edge - _radius : edge + _radius;
+	}
+}
+
+// Cuts the sweep at the faces of the objects in its volume
+void EclipseCellMovement::stopAtFaces() {
+	for (uint i = 0; i < _objects.size(); i++) {
+		const CellObject &obj = _objects[i];
+		bool inside = true;
+		for (int axis = 0; axis < 3 && inside; axis++) {
+			inside = coordDifference(obj.start(axis), _volumeMax[axis]) < 0 &&
+					 coordDifference(_volumeMin[axis], obj.end(axis)) < 0;
+		}
+		if (inside && correctAcross(obj, 0) && correctOnY(obj))
+			correctAcross(obj, 2);
+	}
+}
+
+// The player falls off the floor, unless a face stops them first and they may climb onto it
+void EclipseCellMovement::endSweep() {
+	if (_falling && coordDifference(manhattan(_fallFrom), manhattan(_end)) < 0) {
+		_blocked = false;
+		_fallFrom[1] -= _belowDistance;
+		for (int axis = 0; axis < 3; axis++)
+			_desired[axis] = _fallFrom[axis];
+		if (cellOf(_belowDistance) <= _maxFall) {
+			_collided = _belowID;
+			_fell = true;
+		} else
+			_fellTooFar = true;
+		return;
+	}
+	for (int axis = 0; axis < 3; axis++)
+		_desired[axis] = _endBack[axis];
+	if (!_collided)
+		_collided = _belowID;
+	if (!_flying && _climbTarget[1] >= 0 && cellOf(_climbTarget[1] - _desired[1]) <= _maxClimb)
+		climb();
+}
+
 bool EclipseCellMovement::move(int16 position[3], const int16 target[3]) {
 	for (int axis = 0; axis < 3; axis++) {
 		_position[axis] = position[axis];
 		_desired[axis] = target[axis];
 	}
 
-	// Positions where the original's coordinates would wrap are refused, and out of the area the
-	// player moves freely
-	uint8 xHigh = (uint16)_desired[0] >> 8;
-	uint8 zHigh = (uint16)_desired[2] >> 8;
+	// Coordinates that would wrap in the original are refused, and out of the area the player moves freely
+	uint8 xHigh = _desired[0] >> 8;
+	uint8 zHigh = _desired[2] >> 8;
 	if (xHigh == 0x7F || xHigh == 0x9F || zHigh == 0x7F || zHigh == 0x9F)
 		return false;
 	_visibleGlobal = false;
 	for (uint i = 0; i < _objects.size(); i++)
 		_visibleGlobal = _visibleGlobal || _objects[i].global;
 	if (inBounds(_position[0], _position[2])) {
-		_shape = 0;
-		_falling = false;
-		_belowID = 0;
-		_height = 0;
-		_climbTarget[1] = -1;
-		int16 margin = _radius ? _radius - 1 : 0;
-		if (!_flying) {
-			_falling = true;
-			for (int axis = 0; axis < 3; axis++)
-				_fallFrom[axis] = _position[axis];
-			_height = _body << 6;
-		}
-
-		// The volume the move sweeps: on the feet, the whole height of the player
-		_bits = 0;
-		for (int axis = 0; axis < 3; axis++) {
-			_end[axis] = _desired[axis];
-			_endBack[axis] = _desired[axis];
-			_delta[axis] = _desired[axis] - _position[axis];
-			int16 low = _position[axis];
-			int16 high = _desired[axis];
-			if (_delta[axis] < 0) {
-				_bits |= kEclipseNegativeBits[axis];
-				SWAP(low, high);
-			} else if (_delta[axis])
-				_bits |= kEclipseNegativeBits[axis] << 1;
-			if (axis == 1 && !_flying) {
-				_volumeMin[axis] = low + 1;
-				_volumeMax[axis] = high + _height - 1;
-			} else {
-				_volumeMax[axis] = high + margin;
-				_volumeMin[axis] = low - margin;
-			}
-		}
-		if (!_bits)
+		if (!startSweep())
 			return false;
-
-		// Falling: the player follows the object under them to where the path leaves it, and
-		// would fall from a radius past its edge
-		for (int guard = 0; _falling && guard < 256; guard++) {
-			findObjectBelow();
-			if (_belowDistance)
-				break;
-			if (!_belowID) {
-				_falling = false;
-				break;
-			}
-			const CellObject &obj = _objects[_below];
-			int16 x = obj.origin[0] << 6;
-			int16 z = obj.origin[2] << 6;
-			if ((int16)(x - _desired[0]) < 0 && (int16)(((uint8)(obj.origin[0] + obj.size[0]) << 6) - _desired[0]) >= 0 &&
-				(int16)(z - _desired[2]) < 0 && (int16)(((uint8)(obj.origin[2] + obj.size[2]) << 6) - _desired[2]) >= 0) {
-				for (int axis = 0; axis < 3; axis++)
-					_fallFrom[axis] = _desired[axis];
-				findObjectBelow();
-				_falling = false;
-				break;
-			}
-			if (_bits & 0x03) {
-				int16 edge = (_bits & 0x01) ? x : (uint8)(obj.origin[0] + obj.size[0]) << 6;
-				_fallFrom[0] = edge;
-				_fallFrom[2] = proportional(edge, 2, 0);
-				if ((int16)(_fallFrom[2] - z) >= 0 && (int16)(_fallFrom[2] - ((uint8)(obj.origin[2] + obj.size[2]) << 6)) < 0) {
-					_fallFrom[0] = (_bits & 0x01) ? edge - _radius : edge + _radius;
-					continue;
-				}
-			}
-			if (!(_bits & 0x30))
-				break;
-			int16 edge = (_bits & 0x10) ? z : (uint8)(obj.origin[2] + obj.size[2]) << 6;
-			_fallFrom[2] = edge;
-			_fallFrom[0] = proportional(edge, 0, 2);
-			_fallFrom[2] = (_bits & 0x10) ? edge - _radius : edge + _radius;
-		}
-
-		for (uint i = 0; i < _objects.size(); i++) {
-			const CellObject &obj = _objects[i];
-			bool inside = true;
-			for (int axis = 0; axis < 3 && inside; axis++) {
-				inside = (int16)((obj.origin[axis] << 6) - _volumeMax[axis]) < 0 &&
-						 (int16)(_volumeMin[axis] - ((uint8)(obj.origin[axis] + obj.size[axis]) << 6)) < 0;
-			}
-			if (inside && correctOnX(obj) && correctOnY(obj))
-				correctOnZ(obj);
-		}
-
-		if (_falling && (int16)(manhattan(_fallFrom) - manhattan(_end)) < 0) {
-			// The player falls before anything stops them
-			_blocked = false;
-			_fallFrom[1] -= _belowDistance;
-			for (int axis = 0; axis < 3; axis++)
-				_desired[axis] = _fallFrom[axis];
-			uint8 fallen = (uint16)(_belowDistance * 4) >> 8;
-			if ((int8)(_maxFall - fallen) >= 0) {
-				_collided = _belowID;
-				_fell = true;
-			} else
-				_fellTooFar = true;
-		} else {
-			for (int axis = 0; axis < 3; axis++)
-				_desired[axis] = _endBack[axis];
-			if (!_collided)
-				_collided = _belowID;
-			if (!_flying && _climbTarget[1] >= 0) {
-				uint8 climb = (uint16)((_climbTarget[1] - _desired[1]) * 4) >> 8;
-				if ((uint8)_maxClimb >= climb)
-					this->climb();
-			}
-		}
+		followFloor();
+		stopAtFaces();
+		endSweep();
 	}
 
 	bool changed = false;
