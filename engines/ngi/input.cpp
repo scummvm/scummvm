@@ -124,8 +124,9 @@ void Cursor::init() {
 	_object = scene ? scene->findVisibleObject(ids.find(_objectName.c_str()), 0) : nullptr;
 	if (!_object)
 		warning("CCursor::Init: the picture %s of the pointer %d was not found", _objectName.c_str(), _type);
-	if (!_move.empty()) {
-		warning("STUB/untested: CCursor::Init starts the movement %s of the pointer", _move.c_str());
+	// the virtual StartMovement of a picture does not exist: only an animation moves
+	if (!_move.empty() && _object && _object->_objtype == kObjTypeStaticANIObject) {
+		static_cast<AniObject *>(_object)->startMovement(ids.find(_move.c_str()), 0, -1, false, true, false, -1, false);
 		_frame = 0;
 	}
 }
@@ -160,10 +161,7 @@ uint Cursor::unload() {
 bool Cursor::update(uint32 elapsed) {
 	if (_frame < 0)
 		return false;
-	if (!_object || _object->_objtype != kObjTypeStaticANIObject) {
-		warning("STUB/untested: CCursor::Update of a pointer that is not an animation");
-		return false;
-	}
+	// Init sets the frame only for an animation
 	AniObject *ani = static_cast<AniObject *>(_object);
 	ani->update(elapsed);
 	const int curFrame = ani->getCurFrame();
