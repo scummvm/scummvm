@@ -240,24 +240,9 @@ void FreescapeEngine::activate() {
 	// 5. If distance >= 300, show "OUT OF REACH" (lines 10279-10283)
 	// 6. Otherwise execute the object's rules
 
-	Common::Point center(_viewArea.left + _viewArea.width() / 2, _viewArea.top + _viewArea.height() / 2);
-	float ndcX = (2.0f * (_crossairPosition.x - _viewArea.left) / _viewArea.width()) - 1.0f;
-	float ndcY = 1.0f - (2.0f * (_crossairPosition.y - _viewArea.top) / _viewArea.height());
-
-	float fovHorizontalRad = (float)(75.0f * M_PI / 180.0f);
-	float aspectRatio = 1.6f;
-	float fovVerticalRad = 2.0f * atan(tan(fovHorizontalRad / 2.0f) / aspectRatio);
-
-	float angleOffsetX = atan(ndcX * tan(fovHorizontalRad / 2.0f)) * 180.0f / M_PI;
-	float angleOffsetY = atan(ndcY * tan(fovVerticalRad / 2.0f)) * 180.0f / M_PI;
-
-	Math::Vector3d direction = directionToVector(_pitch + angleOffsetY, _yaw - angleOffsetX, false);
-	Math::Ray ray(_position, direction);
-	// Use a wide ray to find the object under the pointer. The original code
-	// (Lb607_find_object_under_pointer) works in screen-space projected
-	// coordinates, so it finds objects regardless of their 3D thickness.
+	// The original finds the object under the pointer as it does for a shot (Lb607_find_object_under_pointer).
 	// The manhattan distance check below handles reachability.
-	Object *interacted = _currentArea->checkCollisionRay(ray, 8000.0 / _currentArea->getScale());
+	Object *interacted = shotObjectAt(_crossairPosition);
 
 	if (interacted) {
 		GeometricObject *gobj = (GeometricObject *)interacted;
@@ -368,11 +353,20 @@ Object *FreescapeEngine::shotObjectAt(const Common::Point &crosshair) {
 	float angleOffsetY = atan(ndcY * tan(fovVerticalRad / 2.0f)) * 180.0f / M_PI;
 
 	Math::Vector3d direction = directionToVector(_pitch + angleOffsetY, _yaw - angleOffsetX, false);
+	// The offsets are only exact looking straight ahead: Castle Master's pointer aims through its pixel,
+	// in the camera's axes (the projection mirrors x)
+	if (isCastle()) {
+		Math::Vector3d front = directionToVector(_pitch, _yaw, false);
+		Math::Vector3d right = Math::Vector3d::crossProduct(front, _upVector).getNormalized();
+		Math::Vector3d up = Math::Vector3d::crossProduct(right, front);
+		direction = front - right * (ndcX * tan(fovHorizontalRad / 2.0f)) + up * (ndcY * tan(fovVerticalRad / 2.0f));
+		direction.normalize();
+	}
 	Math::Ray ray(_position, direction);
 	// Lines have no width: as in the picture the original picks from, they are hit within half a pixel
 	float lineTolerance = 0.5f * tan(fovHorizontalRad / 2.0f) / (_viewArea.width() / 2.0f);
 	// Original shooting picks from rendered faces, so fully transparent geometry does not catch shots.
-	return _currentArea->checkCollisionRay(ray, 8192, true, lineTolerance);
+	return _currentArea->checkCollisionRay(ray, 8192, true, lineTolerance, isCastle());
 }
 
 void FreescapeEngine::changeAngle(int offset, bool wrapAround) {
@@ -889,6 +883,9 @@ void FreescapeEngine::stepOnCells(float yaw, int sign) {
 	int step = _playerSteps[_playerStepIndex] * scale;
 	if (isDark() && !_flyMode && _playerHeightNumber == 0)
 		step = (step + 1) / 2;
+	// Castle Master only walks backwards, even when running (Lafe5)
+	else if (isCastle() && sign < 0 && _playerStepIndex == 2)
+		step = _playerSteps[1] * scale;
 
 	int16 position[3];
 	positionToCells(position);
@@ -902,8 +899,8 @@ void FreescapeEngine::stepOnCells(float yaw, int sign) {
 		target[2 * i] += sign * distance;
 	}
 
-	// Dark Side's feet are in the middle of the cell under the body, Total Eclipse's at its bottom
-	int feet = _flyMode ? 0 : (_cellMovement->_body - 1) * 64 + (isEclipse() ? 32 : 0);
+	// Dark Side's feet are in the middle of the cell under the body, the later games' at its bottom
+	int feet = _flyMode ? 0 : (_cellMovement->_body - 1) * 64 + (isDark() ? 0 : 32);
 	position[1] -= feet;
 	target[1] = position[1];
 	debugC(1, kFreescapeDebugMove, "Cell step from %d %d %d to %d %d %d", position[0], position[1], position[2], target[0], target[1], target[2]);
@@ -927,9 +924,9 @@ bool FreescapeEngine::riseOnCells(bool runConditions) {
 		raised = _cellMovement->move(position, target);
 		positionFromCells(position);
 	} else if (_playerHeightNumber < _playerHeightMaxNumber) {
-		// Standing up moves like flying: in Dark Side towards where the last move ended, in Total Eclipse up
+		// Standing up moves like flying: in Dark Side towards where the last move ended, later straight up
 		int16 height = position[1];
-		const int16 *above = isEclipse() ? position : _cellMovement->_target;
+		const int16 *above = isDark() ? _cellMovement->_target : position;
 		int16 target[3] = {above[0], (int16)(height + scale * 64), above[2]};
 		_cellMovement->_flying = true;
 		_cellMovement->move(position, target);
@@ -1001,9 +998,9 @@ void FreescapeEngine::dropOnCells() {
 // found by the move, then the area and global conditions
 void FreescapeEngine::afterCellAction() {
 	_lastPosition = _position;
-	if (_cellMovement->_fellTooFar && isEclipse()) {
-		// Total Eclipse ZX $C6D0: the fall only flashes the view, and checkIfGameEnded() takes its
-		// toll on the shield right away
+	if (_cellMovement->_fellTooFar && (isEclipse() || isCastle())) {
+		// Total Eclipse ZX $C6D0 (Castle Master: Lcb78): the fall only flashes the view, and
+		// checkIfGameEnded() takes its toll on the shield right away
 		_pitch = 0;
 		updateCamera();
 		_hasFallen = true;

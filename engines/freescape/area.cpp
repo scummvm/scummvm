@@ -614,7 +614,7 @@ float rayToSegmentDistance(const Math::Ray &ray, const Math::Vector3d &a, const 
 	return (ray.getOrigin() + direction * along - (a + segment * t)).getMagnitude();
 }
 
-Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent, float lineTolerance) {
+Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent, float lineTolerance, bool flatTolerance) {
 	float distance = 1.0;
 	float size = 16.0 * 8192.0; // TODO: check if this is the max size
 	Math::AABB boundingBox(ray.getOrigin(), ray.getOrigin());
@@ -638,6 +638,18 @@ Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTran
 				float along;
 				float apart = rayToSegmentDistance(ray, Math::Vector3d(ends[0], ends[1], ends[2]), Math::Vector3d(ends[3], ends[4], ends[5]), along);
 				collidedDistance = apart <= along * lineTolerance ? along / raySize : 1.0f;
+			} else if (flatTolerance && lineTolerance > 0) {
+				// Seen edge on, a flat object is as thin as a line, and it is hit within half a pixel too
+				Math::Vector3d min = gobj->_boundingBox.getMin();
+				Math::Vector3d max = gobj->_boundingBox.getMax();
+				float pad = ((min + max) * 0.5f - ray.getOrigin()).dotProduct(ray.getDirection()) * lineTolerance;
+				for (int axis = 0; axis < 3; axis++) {
+					if (pad > 0 && min.getValue(axis) == max.getValue(axis)) {
+						min.setValue(axis, min.getValue(axis) - pad);
+						max.setValue(axis, max.getValue(axis) + pad);
+					}
+				}
+				collidedDistance = sweepAABB(boundingBox, Math::AABB(min, max), raySize * ray.getDirection(), collidedNormal);
 			} else
 				collidedDistance = sweepAABB(boundingBox, gobj->_boundingBox, raySize * ray.getDirection(), collidedNormal);
 			debugC(1, kFreescapeDebugMove, "reached obj id: %d with distance %f", obj->getObjectID(), collidedDistance);

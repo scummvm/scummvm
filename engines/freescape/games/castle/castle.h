@@ -250,6 +250,8 @@ public:
 	int _spiritsToKill;
 
 	int _lastTenSeconds;
+	int _secondsPlayed;
+	uint8 _timerUnits;
 	int _soundIndexStartFalling;
 	bool _selectedPrincess;
 
@@ -270,6 +272,8 @@ private:
 	void addGhosts();
 	bool hasEscaped();
 	bool ghostInArea();
+	void increaseSpiritsMeter();
+	void updateTimersZX();
 	void updateThunder();
 
 	/*Audio::SoundHandle _soundFxGhostHandle;*/
