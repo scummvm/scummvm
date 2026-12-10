@@ -42,11 +42,11 @@ public:
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	void onKeyUp(uint32 key) override;
 	bool onMouseLKeyUpTop(uint32 id, float x, float y) override;
-	// CScIntoController::OnMouseLKeyDown, LKeyUp, RKeyDown, RKeyUp (198A2E..198A3A): nothing
-	bool onMouseLKeyDown(uint32 id, float x, float y) override { return false; }
-	bool onMouseLKeyUp(uint32 id, float x, float y) override { return false; }
-	bool onMouseRKeyDown(uint32 id, float x, float y) override { return false; }
-	bool onMouseRKeyUp(uint32 id, float x, float y) override { return false; }
+	// CScIntoController::OnMouseLKeyDown, LKeyUp, RKeyDown, RKeyUp (198A2E..198A3A): all handled
+	bool onMouseLKeyDown(uint32 id, float x, float y) override { return true; }
+	bool onMouseLKeyUp(uint32 id, float x, float y) override { return true; }
+	bool onMouseRKeyDown(uint32 id, float x, float y) override { return true; }
+	bool onMouseRKeyUp(uint32 id, float x, float y) override { return true; }
 	bool isInventoryEnabled() override { return false; }
 	bool isInventoryRendered() override { return false; }
 	int getCursorType(float x, float y) override { return 6; }
