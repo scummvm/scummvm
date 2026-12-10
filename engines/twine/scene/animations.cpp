@@ -290,7 +290,13 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 		return;
 	}
 	const int32 actionFrame = animationRestarted ? 0 : actor->_frame;
+	int32 spawnedProjectile = -1;
+	ExtraListStruct *lastProjectile = nullptr;
 	for (const EntityAnim::Action &action : *actions) {
+		if (spawnedProjectile != -1) {
+			lastProjectile = &_engine->_extra->_extraList[spawnedProjectile];
+			spawnedProjectile = -1;
+		}
 		debugC(1, TwinE::kDebugAnimation, "Execute animation action %d for actor %d", (int)action.type, actorIdx);
 		switch (action.type) {
 		case ActionType::ACTION_HITTING:
@@ -329,12 +335,13 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			break;
 		case ActionType::ACTION_THROW_EXTRA_BONUS:
 			if (action.animFrame == actor->_frame) {
-				_engine->_extra->throwExtra(actorIdx, actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.spriteIndex, action.xAngle, actor->_beta + action.yAngle, action.xRotPoint, action.extraAngle, action.strength);
+				spawnedProjectile = _engine->_extra->throwExtra(actorIdx, actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.spriteIndex, action.xAngle, actor->_beta + action.yAngle, action.xRotPoint, action.extraAngle, action.strength);
 			}
 			break;
 		case ActionType::ACTION_THROW_MAGIC_BALL:
 			if (_engine->_gameState->_magicBall == -1 && action.animFrame == actor->_frame) {
 				_engine->_extra->addExtraThrowMagicball(actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.xAngle, actor->_beta + action.yAngle, action.xRotPoint, action.extraAngle);
+				spawnedProjectile = _engine->_gameState->_magicBall;
 			}
 			break;
 		case ActionType::ACTION_SAMPLE_REPEAT:
@@ -363,12 +370,12 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			break;
 		case ActionType::ACTION_THROW_SEARCH:
 			if (action.animFrame == actor->_frame) {
-				_engine->_extra->addExtraAiming(actorIdx, actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.spriteIndex, action.targetActor, action.finalAngle, action.strength);
+				spawnedProjectile = _engine->_extra->addExtraAiming(actorIdx, actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.spriteIndex, action.targetActor, action.finalAngle, action.strength);
 			}
 			break;
 		case ActionType::ACTION_THROW_ALPHA:
 			if (action.animFrame == actor->_frame) {
-				_engine->_extra->throwExtra(actorIdx, actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.spriteIndex, action.xAngle, actor->_beta + action.yAngle, action.xRotPoint, action.extraAngle, action.strength);
+				spawnedProjectile = _engine->_extra->throwExtra(actorIdx, actor->_posObj.x, actor->_posObj.y + action.yHeight, actor->_posObj.z, action.spriteIndex, action.xAngle, actor->_beta + action.yAngle, action.xRotPoint, action.extraAngle, action.strength);
 			}
 			break;
 		case ActionType::ACTION_SAMPLE_STOP:
@@ -409,7 +416,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				const int32 throwY = action.distanceY + actor->_posObj.y;
 				const int32 throwZ = destPos.y + actor->_posObj.z;
 
-				_engine->_extra->throwExtra(actorIdx, throwX, throwY, throwZ, action.spriteIndex,
+				spawnedProjectile = _engine->_extra->throwExtra(actorIdx, throwX, throwY, throwZ, action.spriteIndex,
 				                               action.xAngle, action.yAngle + actor->_beta, action.xRotPoint, action.extraAngle, action.strength);
 			}
 			break;
@@ -424,7 +431,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				const int32 throwY = action.distanceY + actor->_posObj.y;
 				const int32 throwZ = destPos.y + actor->_posObj.z;
 
-				_engine->_extra->throwExtra(actorIdx, throwX, throwY, throwZ, action.spriteIndex,
+				spawnedProjectile = _engine->_extra->throwExtra(actorIdx, throwX, throwY, throwZ, action.spriteIndex,
 				                               action.xAngle + newAngle, action.yAngle + actor->_beta, action.xRotPoint, action.extraAngle, action.strength);
 			}
 			break;
@@ -434,7 +441,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				const int32 x = actor->_posObj.x + destPos.x;
 				const int32 y = actor->_posObj.y + action.distanceY;
 				const int32 z = actor->_posObj.z + destPos.y;
-				_engine->_extra->addExtraAiming(actorIdx, x, y, z, action.spriteIndex,
+				spawnedProjectile = _engine->_extra->addExtraAiming(actorIdx, x, y, z, action.spriteIndex,
 				                                action.targetActor, action.finalAngle, action.strength);
 			}
 			break;
@@ -445,6 +452,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				const int32 y = actor->_posObj.y + action.distanceY;
 				const int32 z = actor->_posObj.z + destPos.y;
 				_engine->_extra->addExtraThrowMagicball(x, y, z, action.xAngle, actor->_beta, action.yAngle, action.finalAngle);
+				spawnedProjectile = _engine->_gameState->_magicBall;
 			}
 			break;
 		case ActionType::ACTION_THROW_3D_CONQUE:
@@ -463,6 +471,12 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				const int32 y = actor->_posObj.y + action.distanceY;
 				const int32 z = actor->_posObj.z + destPos.y;
 				_engine->_collision->doImpact(action.spriteIndex, x, y, z, actorIdx);
+			}
+			break;
+		case ActionType::ACTION_IMPACT:
+			if (_engine->isLBA2() && lastProjectile && !(lastProjectile->type & ExtraType::SCRIPTED_IMPACT)) {
+				lastProjectile->type |= ExtraType::IMPACT | ExtraType::SCRIPTED_IMPACT;
+				lastProjectile->impact = action.strength;
 			}
 			break;
 		case ActionType::ACTION_SHIELD:
@@ -500,7 +514,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			break;
 		default:
 			// TODO: Execute LBA2 projectile reflection (GereAnimAction).
-			// TODO: Apply impact, transparency and scale to the last projectile spawned by the animation.
+			// TODO: Apply transparency and scale to the last projectile spawned by the animation.
 			// TODO: Wire 3D object throws, lightning and magic projectiles launched from model points.
 			break;
 		}
