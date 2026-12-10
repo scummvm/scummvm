@@ -37,6 +37,8 @@ constexpr int NUM_CHANNELS = 32;
 namespace Samples {
 enum _Samples {
 	TwinsenHit = 0,
+	Lba2MagicBall = 0,
+	Lba2FireMagicBall = 1,
 	Lba2ItemFound = 2,
 	Lba2Conveyor = 4,
 	Lba2Rain = 13,
