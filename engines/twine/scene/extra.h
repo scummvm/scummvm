@@ -60,7 +60,8 @@ enum ExtraType {
 	WAIT_NO_COL = 1 << 13,    // 0x2000 EXTRA_WAIT_NO_COL
 	WAIT_SOME_TIME = 1 << 14, // 0x4000
 	COMPUTE_TRAJ = 1 << 15,   // 0x8000 used in dotemu enhanced to render the magic ball trajectories
-	DART_PROJECTILE = 1 << 16
+	DART_PROJECTILE = 1 << 16,
+	SCRIPTED_IMPACT = 1 << 20 // EXTRA_NEW_IMPACT (LBA2)
 };
 
 struct ExtraListStruct {
@@ -92,6 +93,7 @@ struct ExtraListStruct {
 	int32 scaleDuration = 0;
 	int16 rotationPeriod = 0;
 	int16 impactAngle = 0;
+	int16 impact = 0; // DoImpact index when SCRIPTED_IMPACT is set
 };
 
 class TwinEEngine;

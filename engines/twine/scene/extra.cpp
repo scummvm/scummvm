@@ -797,6 +797,7 @@ void Extra::gereExtras() {
 			extra->sprite = -1;
 			continue;
 		}
+		const IVec3 oldPos = extra->pos;
 		const bool dart = (extra->type & ExtraType::DART_PROJECTILE) != 0;
 		const bool pofExtra = (extra->sprite & EXTRA_SPECIAL_MASK) != 0 &&
 		                      (extra->sprite & (EXTRA_SPECIAL_MASK - 1)) == 0 && extra->body >= 0;
@@ -1006,6 +1007,9 @@ void Extra::gereExtras() {
 					extra->lastPos = extra->pos;
 				}
 			} else if (hit != -1) {
+				if (extra->type & ExtraType::SCRIPTED_IMPACT) {
+					_engine->_collision->doImpact(extra->impact, oldPos.x, oldPos.y, oldPos.z, extra->payload.actorIdx);
+				}
 				// if extra is Magic Ball
 				if (i == _engine->_gameState->_magicBall) {
 					int32 spriteIdx = SPRITEHQR_MAGICBALL_YELLOW_TRANS;
@@ -1065,7 +1069,11 @@ void Extra::gereExtras() {
 			if (flagcol) {
 				// show explode cloud
 				if (extra->type & ExtraType::IMPACT) {
-					initSpecial(currentExtraX, currentExtraY, currentExtraZ, ExtraSpecialType::kExplodeCloud);
+					if (extra->type & ExtraType::SCRIPTED_IMPACT) {
+					_engine->_collision->doImpact(extra->impact, oldPos.x, oldPos.y, oldPos.z, extra->payload.actorIdx);
+					} else {
+						initSpecial(currentExtraX, currentExtraY, currentExtraZ, ExtraSpecialType::kExplodeCloud);
+					}
 				}
 				// if extra is magic ball
 				if (i == _engine->_gameState->_magicBall) {
