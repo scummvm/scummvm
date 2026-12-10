@@ -37,6 +37,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/objhelper.h"
 
 namespace NGI {
@@ -293,7 +294,7 @@ void ObjHelperManager::updateObjHelperCount() {
 void ObjHelperManager::showObjHelperActionMessage() {
 	hidePipeAction();
 	hidePipeZone();
-	warnOnce("CHelp::Show (CObjHelperManager::ShowObjHelperActionMessage): CHelp is not ported");
+	g_ngi->_help->show();
 }
 
 // CObjHelperManager::ShowObjHelperZoneMessage (160E94): no caller in the Android build
@@ -304,8 +305,7 @@ void ObjHelperManager::showObjHelperZoneMessage(Scene *scene) {
 		_count = count - zone;
 		hidePipeZone();
 		hidePipeAction();
-		if (g_ngi->_objHelperHint)
-			g_ngi->_objHelperHint->showObjHelperHint(scene);
+		g_ngi->_objHelperHint->showObjHelperHint(scene);
 	}
 }
 
