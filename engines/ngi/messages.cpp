@@ -1247,11 +1247,11 @@ void MessageQueue::executeCmdPopScene(Command *) {
 }
 
 // The object of ExecuteCmdShow: "ani" or "aniId", else "pic" or "objId"
-static GameObject *showObject(Scene *scene, const Command *cmd) {
+static GameObject *showObject(Scene *scene, const Command *cmd, bool byAni) {
 	const int copy = cmd->getParamInt("copy", 0);
 	const Common::String ani = cmd->getParamString("ani", "");
 	GameObject *object = nullptr;
-	if (!ani.empty() || cmd->getParamInt("aniId", 0) != 0) {
+	if (byAni) {
 		uint32 id = findId(ani);
 		object = scene->findVisibleObject(id, copy);
 		if (!object) {
@@ -1272,12 +1272,14 @@ static GameObject *showObject(Scene *scene, const Command *cmd) {
 // CMessageQueue::ExecuteCmdShow (10CE00): SetStatic of the movement, SetPos (slot 80), visible
 void MessageQueue::executeCmdShow(Command *cmd) {
 	Scene *scene = commandScene(_scene, cmd);
-	GameObject *object = scene ? showObject(scene, cmd) : nullptr;
+	const bool byAni = !cmd->getParamString("ani", "").empty() || cmd->getParamInt("aniId", 0) != 0;
+	GameObject *object = scene ? showObject(scene, cmd, byAni) : nullptr;
 	if (!object) {
 		warning("Can't find the object of CMD_SHOW");
 		return;
 	}
-	if (object->_objtype == kObjTypeStaticANIObject) {
+	// the original sets the statics only for a command that names an animation
+	if (byAni && object->_objtype == kObjTypeStaticANIObject) {
 		AniObject *ani = static_cast<AniObject *>(object);
 		const bool mirror = cmd->getParamBool("mirror", (ani->_flags & 8) != 0);
 		uint32 staticId = findId(cmd->getParamString("static", ""));
