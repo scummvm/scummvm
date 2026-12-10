@@ -67,8 +67,9 @@ enum RecordType {
 	kRecordSlider		= 21,
 	kRecordOverlayCombiner	= 22,	// Nancy29
 	kRecordFlashlight	= 23,	// Lights, Camera, Curses
+	kRecordAchievement	= 24,	// Nancy21
 
-	kNumRecordTypes		= 24
+	kNumRecordTypes		= 25
 };
 
 // What the player does that records get told about

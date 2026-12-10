@@ -255,6 +255,7 @@ Common::AchievementsPlatform NancyMetaEngine::getAchievementsPlatform(const Comm
 
 const Common::AchievementDescriptionList *NancyMetaEngine::getAchievementDescriptionList() const {
 	static const Common::AchievementDescriptionList achievementDescriptionList[] = {
+		{ "nancy21", Common::UNK_ACHIEVEMENTS, "nancy21" },
 		{ "nancy28", Common::STEAM_ACHIEVEMENTS, "226820" },
 		{ "nancy29", Common::UNK_ACHIEVEMENTS, "nancy29" },
 		{ "nancy30", Common::UNK_ACHIEVEMENTS, "nancy30" },

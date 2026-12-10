@@ -659,6 +659,26 @@ private:
 	double _endTime = 0.0;
 };
 
+// Nancy21: unlocks an achievement once it starts, or takes one back when its
+// "clear" is set. The Steam release gives them out at the end of the game,
+// in scene 6400:
+//
+//   AR:Achievement({ id = "ACH_WAC_EGG" })
+class AchievementRecord : public Record {
+public:
+	AchievementRecord(SceneContext &context) : Record(context, "Steam.Achievement") {}
+
+	RecordType getType() const override { return kRecordAchievement; }
+
+protected:
+	void readTable(int tableIndex) override;
+	void runOnce() override;
+
+private:
+	Common::String _id;
+	bool _isCleared = false;
+};
+
 } // End of namespace Script
 } // End of namespace Nancy
 
