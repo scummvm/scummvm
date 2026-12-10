@@ -9,6 +9,7 @@ MODULE_OBJS := \
 	\
 	menu/interface.o \
 	menu/menu.o \
+	menu/credits.o \
 	menu/menuoptions.o \
 	\
 	parser/anim.o \

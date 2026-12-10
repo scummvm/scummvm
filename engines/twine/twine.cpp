@@ -514,10 +514,20 @@ bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	if (isLBA1()) {
 		return true;
 	}
-	// TODO: Allow the 1997 playable demo's native resume save.
 	const ActorStruct &hero = *_scene->_sceneHero;
-	return !isDemo() && !_lba2Attract && hero._lifePoint > 0 && hero._body != -1 && !hero._flags.bIsInvisible &&
+	return !isLBA2Demo1996() && !_lba2Attract && hero._lifePoint > 0 && hero._body != -1 && !hero._flags.bIsInvisible &&
 		_scene->_numCube != 94 && _gameState->hasGameFlag(157) <= 0;
+}
+
+bool TwinEEngine::loadLba2DemoCheckpoint(int32 checkpoint) {
+	const Common::String name = Common::String::format("demo%d.lba", checkpoint);
+	Common::File save;
+	if ((!save.open(Common::Path(name)) && !save.open(Common::Path("save").appendComponent(name))) || !_gameState->loadGame(&save)) {
+		warning("Unable to load LBA2 demo checkpoint %s", name.c_str());
+		return false;
+	}
+	_lba2DemoCheckpoint = checkpoint;
+	return true;
 }
 
 Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
@@ -1206,7 +1216,27 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	}
 
 	if (_scene->_newCube > -1) {
-		// TODO: Handle the 1997 LBA2 demo's checkpoint transitions and slideshow ending.
+		if (isLBA2Demo1997() && _scene->_flagChgCube == ScenePositionType::kZone) {
+			const int32 current = _scene->_numCube;
+			const int32 next = _scene->_newCube;
+			const bool checkpointExit = (current == 183 || current == 184) ? (next < 183 || next > 184) :
+				(current == 125 || next < 42 || next > 50);
+			if (checkpointExit) {
+				const int32 checkpoint = _lba2DemoCheckpoint + 1;
+				_menuOptions->showLba2DemoLogo();
+				if (checkpoint >= 3) {
+					getSaveFileManager()->removeSavefile(getSaveStateName(getAutosaveSlot()));
+					_scene->stopRunningGame();
+					_sceneLoopState = SceneLoopState::Finished;
+					_canResumeGame = false;
+					return true;
+				}
+				if (!loadLba2DemoCheckpoint(checkpoint)) {
+					_sceneLoopState = SceneLoopState::ReturnToMenu;
+					return false;
+				}
+			}
+		}
 		if (!isMod() && isDemo() && isLBA1()) {
 			// the demo only has these scenes
 			if (_scene->_newCube != LBA1SceneId::Citadel_Island_Prison && _scene->_newCube != LBA1SceneId::Citadel_Island_outside_the_citadel && _scene->_newCube != LBA1SceneId::Citadel_Island_near_the_tavern) {
