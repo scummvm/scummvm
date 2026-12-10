@@ -1303,16 +1303,17 @@ void Inventory::renderTop() {
 
 // CInventory::Render (10A648)
 void Inventory::render(bool clear) {
+	sortRenderablesPersistent();
 	if (_controller)
 		_controller->onRenderBottom(Common::Point(_x, _y));
-	Common::Array<GameObject *> visibleObjects;
-	for (PictureObject *picture : _pictureObjects) {
-		if (picture->_flags & 4)
-			visibleObjects.push_back(picture);
+	for (GameObject *object : _renderables) {
+		if (!(object->_flags & 4))
+			continue;
+		if (object->_objtype == kObjTypePictureObject)
+			static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
+		else
+			static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
 	}
-	sortRenderables(visibleObjects);
-	for (GameObject *object : visibleObjects)
-		static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
 	renderBottom();
 	if (_controller)
 		_controller->onRender(Common::Point(_x, _y));
@@ -1448,7 +1449,7 @@ bool Inventory::hit(float x, float y) {
 		if (_visibleItems[i]->hit(sceneX, sceneY))
 			return true;
 	}
-	if (_guiManager && _guiManager->hit(sceneX, sceneY, _x, _y))
+	if (_guiManager->hit(sceneX, sceneY, _x, _y))
 		return true;
 	if (_controller)
 		return _controller->hit((uint32)sceneX, (uint32)sceneY);
