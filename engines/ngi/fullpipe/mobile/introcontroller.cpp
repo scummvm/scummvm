@@ -26,6 +26,7 @@
 #include "ngi/guimanager.h"
 #include "ngi/messages.h"
 #include "ngi/scene.h"
+#include "ngi/soundmanager.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
@@ -86,7 +87,7 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 	fader.onUpdate(elapsed);
 	if (fader.getState() != Fader::kIdle) {
 		if (fader.getState() == Fader::kWait && (_state & kStateWaitSound) && _playSound) {
-			g_ngi->playSound(SND_INTR_019, 0); // CSoundManager::Play(0x1464)
+			g_ngi->_soundManager.play(SND_INTR_019, 0, -1.0f, -1.0f, 0);
 			_playSound = false;
 		}
 		return;
@@ -96,16 +97,13 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 		doEndIntro();
 	} else if (_state & kStateTapToEnd) {
 		fader.startFade(1025, 4150, 1025);
-		if (_field216)
-			_field216->_flags &= ~4;
-		if (_titlePicture)
-			_titlePicture->_flags |= 4;
+		_field216->_flags &= ~4;
+		_titlePicture->_flags |= 4;
 		_state = (_state & ~5u) | kStateWaitSound;
 		_playSound = true;
 	} else if (_state & kStateWaitSound) {
 		fader.startFade(1025, 0, 0);
-		if (_titlePicture)
-			_titlePicture->_flags &= ~4;
+		_titlePicture->_flags &= ~4;
 		_state = (_state & ~0xCu) | kStateStart;
 		// CFlurryEventManager::StartLocalTime: the analytics are not ported
 	} else if (_state & kStateEnd) {
@@ -207,16 +205,13 @@ void ScIntroController::tryEndIntro() {
 	Fader &fader = g_ngi->_fader;
 	if (_state & kStateTapToEnd) {
 		fader.startFade(1025, 4150, 1025);
-		if (_field216)
-			_field216->_flags &= ~4;
-		if (_titlePicture)
-			_titlePicture->_flags |= 4;
+		_field216->_flags &= ~4;
+		_titlePicture->_flags |= 4;
 		_state = (_state & ~5u) | kStateWaitSound;
 		_playSound = true;
 	} else if (_state & kStateWaitSound) {
 		fader.startFade(1025, 0, 0);
-		if (_titlePicture)
-			_titlePicture->_flags &= ~4;
+		_titlePicture->_flags &= ~4;
 		_state = (_state & ~0xCu) | kStateStart;
 		// CFlurryEventManager::StartLocalTime: the analytics are not ported
 	} else if (_state & kStateEnd) {
