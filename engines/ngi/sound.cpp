@@ -90,11 +90,12 @@ Sound::Sound(const XmlNode &node, int sceneId) : Sound() {
 	_id = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
 	_flags = node.attrInt("flags", 0);
 	_memfilename = PathManager::makeSoundPath(sceneId, node.attrStr("file", ""), (_flags & kSpeech) != 0);
-	g_ngi->_soundManager.addSound(this);
 }
 
+// CScene::Init SOUND (123748): CSoundManager::AddSound takes the sound
 void SoundList::addSound(Sound *sound) {
-	_soundItems.emplace_back(sound);
+	if (g_ngi->_soundManager.addSound(sound))
+		_soundItems.emplace_back(sound);
 }
 
 void SoundList::stopByCreator(int objectId) {
@@ -111,8 +112,17 @@ Sound::~Sound() {
 	delete _handle;
 }
 
-void SoundManager::addSound(Sound *sound) {
-	_sounds.push_back(sound);
+// CSoundManager::AddSound (1215B0): a map by id, a second sound of the id is deleted
+bool SoundManager::addSound(Sound *sound) {
+	uint pos = 0;
+	while (pos < _sounds.size() && static_cast<uint>(_sounds[pos]->getId()) < static_cast<uint>(sound->getId()))
+		pos++;
+	if (pos < _sounds.size() && _sounds[pos]->getId() == sound->getId()) {
+		delete sound;
+		return false;
+	}
+	_sounds.insert_at(pos, sound);
+	return true;
 }
 
 void SoundManager::removeSound(Sound *sound) {
@@ -124,7 +134,6 @@ void SoundManager::removeSound(Sound *sound) {
 	}
 }
 
-// the map of the original is by id and keeps the first sound added
 Sound *SoundManager::getSound(int id) const {
 	for (Sound *sound : _sounds) {
 		if (sound->getId() == id)

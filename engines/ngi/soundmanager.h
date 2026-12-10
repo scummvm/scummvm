@@ -28,10 +28,11 @@ namespace NGI {
 
 class Sound;
 
-/** CSoundManager (CSingleton, NGIEngine::_soundManager): all scene sounds, self-registering */
+/** CSoundManager (NGIEngine::_soundManager): the sounds by id, owned by the scene lists */
 class SoundManager {
 public:
-	void addSound(Sound *sound);
+	/** false: the id is known already, the sound was deleted */
+	bool addSound(Sound *sound);
 	void removeSound(Sound *sound);
 
 	/** the sound of the id (CSoundManager +8 is a map by id): null for an unknown one */
@@ -70,7 +71,7 @@ public:
 	void attenuateByFlag(int flags);
 
 private:
-	Common::Array<Sound *> _sounds;
+	Common::Array<Sound *> _sounds; // +8: the map by id, kept in id order
 };
 
 } // End of namespace NGI
