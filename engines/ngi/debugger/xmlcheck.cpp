@@ -2183,6 +2183,27 @@ void checkGObject() {
 	files.clear();
 }
 
+// the root node of what an object writes for a queue snapshot
+static void checkSnapshotOf(GObject &object, const char *root) {
+	Common::String text;
+	xmlCreateHeader(text);
+	object.getXmlData(text);
+	Common::ScopedPtr<XmlNode> document(parseXmlDocument(text, root));
+	check(document && document->childCount() != 0 && document->first()->name() == root,
+		Common::String::format("%s::getXmlData: the node can be read", root).c_str());
+}
+
+// CGame::OnStartQueue (FCD3C): the writers of the snapshot
+static void checkQueueSnapshot() {
+	checkSnapshotOf(*g_ngi, "GAME");
+	if (g_ngi->_currentScene)
+		checkSnapshotOf(*g_ngi->_currentScene, "SCENE");
+	if (g_ngi->_inventory)
+		checkSnapshotOf(*g_ngi->_inventory, "INVENTORY");
+	if (g_ngi->_gameLoader && g_ngi->_gameLoader->_interactionController)
+		checkSnapshotOf(*g_ngi->_gameLoader->_interactionController, "InteractionController");
+}
+
 // a profile with a file
 class TestPlayer : public BasePlayer {
 public:
@@ -4543,6 +4564,8 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkAchievementsPage();
 	XmlCheck::checkAchievementsController();
 	XmlCheck::checkQueueCommands();
+	// last: the animations are stopped and started again
+	checkQueueSnapshot();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (what.hasPrefix("load:"))
