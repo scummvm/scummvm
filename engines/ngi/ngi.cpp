@@ -1068,8 +1068,6 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (timedUpdates && scene != _currentScene) {
 		if (scene->_guiManager)
 			scene->_guiManager->onHide();
-		if (_tremble)
-			_tremble->onHide();
 		stopAllSounds(Sound::kSpeech);
 		stopAllSounds(Sound::kEffect);
 		if (_currentScene->_behaviorController)

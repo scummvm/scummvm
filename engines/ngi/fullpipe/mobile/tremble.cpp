@@ -45,14 +45,15 @@ const int kExcludedObjects[] = { 1588, 1265, 1038 };
 } // End of anonymous namespace
 
 TrembleItem::TrembleItem(Scene &scene, GameObject *object, AniObject *effect, Vector2 offset) :
-		_object(object), _scene(scene), _effect(effect), _offsetX(offset.x), _offsetY(offset.y) {
-	_scene.addAni(_effect, false);
+		_object(object), _effect(effect), _offsetX(offset.x), _offsetY(offset.y) {
+	scene.addAni(_effect, false);
 }
 
+// CTrembleItem::~CTrembleItem (1A1C58): the effect leaves the top scene
 TrembleItem::~TrembleItem() {
 	if (!_effect)
 		return;
-	_scene.removeAni(_effect);
+	g_ngi->getSceneInStack(0)->removeAni(_effect);
 	delete _effect;
 }
 

@@ -44,7 +44,7 @@ public:
 	TrembleItem(Scene &scene, GameObject *object, AniObject *effect, Vector2 offset);
 	~TrembleItem();
 
-	/** the scene owns the effect (Scene::addAni): forget it when the scene may be gone */
+	/** the scene lists the effect (Scene::addAni): forget it when the scenes may be gone */
 	void detach() { _effect = nullptr; }
 	void setDelay(int delay) { _delay = delay; }
 	/** CTrembleItem::IsVisible (1A1A0C): until 4000 ms, a signed test */
@@ -56,7 +56,6 @@ public:
 	GameObject *_object;
 
 private:
-	Scene &_scene;
 	AniObject *_effect;
 	int _delay = 4000;
 	float _offsetX;

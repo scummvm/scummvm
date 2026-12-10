@@ -301,7 +301,7 @@ void FPController::onHide() {
 		_interactItemId = 0;
 	}
 	g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
-	// CTremble::OnHide: NGIEngine::updateContent
+	g_ngi->_tremble->onHide();
 }
 
 // CFPController::OnStartQueue (14A2D8)
