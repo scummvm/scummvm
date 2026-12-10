@@ -399,7 +399,7 @@ bool Notebook::isFoilHit(Common::Point pos) const {
 	if (g_ngi->_taskManager->getTime() != -1 && task->_state != Task::kStateClosed)
 		return false;
 	for (uint i = 0; i < _foils.size(); i++) {
-		if (_foils[i]->hit(pos) && !task->isHintShowing(_foilHints[i]) && !task->isHintBlocked(_foilHints[i]))
+		if (_foils[i]->hit(pos) && !task->isHintShowing(i) && !task->isHintBlocked(i))
 			return true;
 	}
 	return false;
@@ -687,16 +687,10 @@ void Notebook::onUpdate(uint32 elapsed) {
 
 // CNotebookController::RemoveFoil: the hint is revealed by itself
 void Notebook::removeFoil(uint32 elapsed) {
-	for (uint i = 0; i < _foilHints.size(); i++) {
-		if (_foilHints[i] == _autoFoilHint) {
-			if (!_foils[i]->nextPoint(elapsed)) {
-				_autoFoil = false;
-				showHint(_autoFoilHint);
-			}
-			return;
-		}
+	if (!_foils[_autoFoilHint]->nextPoint(elapsed)) {
+		_autoFoil = false;
+		showHint(_autoFoilHint);
 	}
-	_autoFoil = false;
 }
 
 void Notebook::onMessage(const Common::String &name, const Common::String &param, MessageQueue *queue) {
@@ -728,16 +722,16 @@ bool Notebook::onMouseLKeyDown(uint32 id, float x, float y) {
 	_pressed = true;
 	const Task *task = currentTask();
 	if (!task || _page == kPageCatalog)
-		return false;
+		return true;
 	if (g_ngi->_taskManager->getTime() != -1 && task->_state != Task::kStateClosed)
-		return false;
+		return true;
 	for (uint i = 0; i < _foils.size(); i++) {
-		if (_foils[i]->hit(pos) && !task->isHintShowing(_foilHints[i]) && !task->isHintBlocked(_foilHints[i])) {
+		if (_foils[i]->hit(pos) && !task->isHintShowing(i) && !task->isHintBlocked(i)) {
 			_foils[i]->onMouseLKeyDown(pos);
-			return false;
+			return true;
 		}
 	}
-	return false;
+	return true;
 }
 
 bool Notebook::onMouseMove(uint32 id, float x, float y) {
@@ -746,12 +740,12 @@ bool Notebook::onMouseMove(uint32 id, float x, float y) {
 	if (!task || _page == kPageCatalog)
 		return false;
 	for (uint i = 0; i < _foils.size(); i++) {
-		if (!_foils[i]->hit(pos) || task->isHintBlocked(_foilHints[i]))
+		if (!_foils[i]->hit(pos) || task->isHintBlocked(i))
 			continue;
 		_foils[i]->onMouseMove(pos);
 		if (_pressed && (g_ngi->_taskManager->getTime() == -1 || task->_state == Task::kStateClosed) &&
-				_foils[i]->isEnd() && !task->isHintShowing(_foilHints[i]))
-			showHint(_foilHints[i]);
+				_foils[i]->isEnd() && !task->isHintShowing(i))
+			showHint(i);
 		return false;
 	}
 	return false;
@@ -779,7 +773,7 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 		updateBuyPage(kPageTask);
 		setCatalogMark(ST_MARK_CATALOG);
 		g_ngi->popScene(); // CGame::PopScene
-		return true;
+		return false;
 	}
 
 	for (uint i = 0; i < _bookmarks.size(); i++) {
@@ -808,11 +802,11 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 			task->getText()->onMouseUp(x, y);
 		for (uint i = 0; task && i < _foils.size(); i++) {
 			// the link of a hint that was scratched free
-			if (_foils[i]->isEnd() && task->isHintShowing(_foilHints[i]))
+			if (_foils[i]->isEnd() && task->isHintShowing(i))
 				task->getHintText(_foilHints[i])->onMouseUp(x, y);
-			if (_foils[i]->hit(pos) && !task->isHintShowing(_foilHints[i])) {
+			if (_foils[i]->hit(pos) && !task->isHintShowing(i)) {
 				_foils[i]->onMouseLKeyUp();
-				if (task->isHintBlocked(_foilHints[i])) {
+				if (task->isHintBlocked(i)) {
 					play(kSndBlocked);
 					if (isTimerShowing())
 						_blinkTimer = 0;
@@ -1057,7 +1051,7 @@ void Notebook::renderFoils() const {
 		const int centerX = (foil._area.left + foil._area.right) / 2;
 		const int centerY = (foil._area.top + foil._area.bottom) / 2;
 		int picture = kPicBlocked;
-		if (!task->isHintBlocked(notebook._foilHints[i]))
+		if (!task->isHintBlocked(i))
 			picture = notebook._pulse <= 499 ? kPicScratchAlpha : kPicScratchText; // flashes
 		const Dims marker = size(picture);
 		blit(picture, centerX - marker.x / 2, centerY - marker.y / 2);
