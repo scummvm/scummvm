@@ -30,8 +30,14 @@
 namespace NGI {
 
 /** CSc32Controller (lift, cactus, ladder); sceneHandler32 runs the scene until wired */
+class XmlNode;
+
 class Sc32Controller : public FPController {
 public:
+	/** CSc32Controller::GetSavePath (19049C), GetXmlData (1905DC) and SetXmlData (190404) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 	explicit Sc32Controller(int sceneId);
 	~Sc32Controller() override;
 

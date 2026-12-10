@@ -24,6 +24,9 @@
 #include "common/serializer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/xmlwriter.h"
+#include "ngi/xmlnode.h"
+#include "ngi/pathmanager.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -49,7 +52,20 @@ void InventoryController::setXmlData(const XmlNode &node) {
 	_stateHintNotebook = node.attrInt("stateHintNotebook", 0);
 }
 
-// CInventoryController::GetXmlData: stateHintMap, stateHintNotebook
+// CInventoryController::GetSavePath (199BC8)
+Common::String InventoryController::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/" + "inv_controller.sav";
+}
+
+// CInventoryController::GetXmlData (199C68)
+void InventoryController::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "INV_CONTROLLER");
+	xmlSerializeInt(text, "stateHintMap", _stateHintMap);
+	xmlSerializeInt(text, "stateHintNotebook", _stateHintNotebook);
+	xmlCloseNodeWithAttr(text);
+}
+
+// the same for the ScummVM savegames
 void InventoryController::syncGame(Common::Serializer &s) {
 	s.syncAsSint32LE(_stateHintMap);
 	s.syncAsSint32LE(_stateHintNotebook);

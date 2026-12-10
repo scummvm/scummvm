@@ -20,6 +20,9 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/xmlwriter.h"
+#include "ngi/xmlnode.h"
+#include "ngi/pathmanager.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/behavior.h"
@@ -455,6 +458,24 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 void Sc34Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
+}
+
+// CSc34Controller::GetSavePath (1925E0)
+Common::String Sc34Controller::getSavePath(bool temp) {
+	const Common::String scene = g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_scene->_sceneId));
+	return PathManager::savePath(temp) + "/" + scene + "_controller.sav";
+}
+
+// CSc34Controller::GetXmlData (192720)
+void Sc34Controller::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "SC34_CONTROLLER");
+	xmlSerializeInt(text, "climbed", _climbed ? 1 : 0);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CSc34Controller::SetXmlData (192578)
+void Sc34Controller::setXmlData(const XmlNode &node) {
+	_climbed = node.attrBool("climbed", false);
 }
 
 } // End of namespace NGI

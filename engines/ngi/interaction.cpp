@@ -29,7 +29,9 @@
 #include "ngi/gameloader.h"
 #include "ngi/statics.h"
 #include "ngi/motion.h"
+#include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 
 namespace NGI {
 
@@ -167,14 +169,14 @@ bool InteractionController::compareInteractions(const Interact *i1, const Intera
 }
 
 void InteractionController::onStartQueue() {
-	if (!_queueRunning) {
+	if (!_snapshotTaken) {
 		static bool reported = false;
 		if (!reported) {
 			reported = true;
 			warning("STUB/untested: CGObject::SaveXml of the interaction controller (CInteractionController::OnStartQueue)");
 		}
 	}
-	_queueRunning = true;
+	_snapshotTaken = true;
 }
 
 void InteractionController::sortInteractions(int sceneId) {
@@ -1326,6 +1328,81 @@ bool InteractionController::setVes(const Common::String &name, int sceneId, int 
 		return false;
 	interaction->_weight = weight;
 	return true;
+}
+
+// CInteract::GetXmlData (10559C)
+void Interact::getXmlData(Common::String &text) const {
+	xmlSerializeString(text, "id", _actionName);
+	xmlSerializeU32(text, "ves", _weight);
+	xmlSerializeFloat(text, "act", _activity);
+	xmlSerializeFloat(text, "importance", _importance);
+	xmlSerializeU32(text, "activityDelay", _runnableTime);
+	xmlSerializeU32(text, "sc", _sceneId);
+	xmlSerializeU32(text, "obj", _objectId);
+}
+
+// CInteract::SetXmlData (105548)
+void Interact::setXmlData(const XmlNode &node) {
+	_weight = node.attrInt("ves", 0);
+	_activity = node.attrFloat("act", 0.0f);
+	_importance = node.attrFloat("importance", 0.0f);
+	_runnableTime = node.attrInt("activityDelay", 0);
+}
+
+// CInteractionController::GetSavePath (105F94)
+Common::String InteractionController::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/" + "interactions.sav";
+}
+
+// CInteractionController::GetXmlData (105734)
+void InteractionController::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "InteractionController");
+	xmlStartChildren(text);
+	for (const SceneInteractions &scene : _scenes) {
+		for (const ObjectInteractions &object : scene._objects) {
+			for (const Interact *interact : object._interacts) {
+				if (interact->_actionName != "INT_INCORRECT_ITEM") {
+					xmlOpenNodeWithAttr(text, "INTERACTION");
+					interact->getXmlData(text);
+					xmlCloseNodeWithAttr(text);
+				}
+			}
+		}
+	}
+	xmlCloseNode(text, "InteractionController");
+}
+
+// CInteractionController::SetXmlData (107010); "sc" and "obj" are numbers, FindId gives 0 for them
+void InteractionController::setXmlData(const XmlNode &node) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		if (child.name() == "INTERACTION") {
+			const Common::String name = child.attrStr("id", "");
+			const uint sceneId = ids.find(child.attrStr("sc", ""));
+			const uint objectKey = ids.find(child.attrStr("obj", ""));
+			Interact *interact = findInteraction(name, sceneId, objectKey);
+			if (interact)
+				interact->setXmlData(child);
+		}
+	}
+}
+
+// CInteractionController::FindInteraction (106F58)
+Interact *InteractionController::findInteraction(const Common::String &name, uint sceneId, uint objectKey) {
+	for (const SceneInteractions &scene : _scenes) {
+		if (sceneId != 0 && static_cast<uint>(scene._sceneId) != sceneId)
+			continue;
+		for (const ObjectInteractions &object : scene._objects) {
+			if (objectKey != 0 && static_cast<uint>(object._key) != objectKey)
+				continue;
+			for (Interact *interact : object._interacts) {
+				if (interact->_actionName == name)
+					return interact;
+			}
+		}
+	}
+	return nullptr;
 }
 
 } // End of namespace NGI

@@ -20,6 +20,10 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/xmlwriter.h"
+#include "ngi/objects.h"
+#include "ngi/xmlnode.h"
+#include "ngi/pathmanager.h"
 #include "ngi/behavior.h"
 #include "ngi/gameloader.h"
 #include "ngi/input.h"
@@ -389,6 +393,28 @@ void Sc32Controller::onMessage(const Common::String &message, const Common::Stri
 void Sc32Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
+}
+
+// CSc32Controller::GetSavePath (19049C)
+Common::String Sc32Controller::getSavePath(bool temp) {
+	const Common::String scene = g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_scene->_sceneId));
+	return PathManager::savePath(temp) + "/" + scene + "_controller.sav";
+}
+
+// CSc32Controller::GetXmlData (1905DC)
+void Sc32Controller::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "SC32_CONTROLLER");
+	xmlSerializeInt(text, "sitting", _sitting ? 1 : 0);
+	xmlSerializeInt(text, "CactusStarted", _cactusStarted ? 1 : 0);
+	xmlSerializeInt(text, "OnLadder", _onLadder ? 1 : 0);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CSc32Controller::SetXmlData (190404)
+void Sc32Controller::setXmlData(const XmlNode &node) {
+	_sitting = node.attrBool("sitting", false);
+	_cactusStarted = node.attrBool("CactusStarted", false);
+	_onLadder = node.attrBool("OnLadder", false);
 }
 
 } // End of namespace NGI

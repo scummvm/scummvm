@@ -38,6 +38,7 @@
 #include "ngi/console.h"
 #include "ngi/debugchannels.h"
 #include "ngi/fader.h"
+#include "ngi/gobject.h"
 #include "ngi/savefiles.h"
 #include "ngi/soundmanager.h"
 
@@ -163,7 +164,7 @@ enum {
 /** The AKeyEvent_getKeyCode value of a desktop key (0: unused); GUI and controllers get these */
 uint32 androidKeyCode(Common::KeyCode key);
 
-class NGIEngine : public ::Engine {
+class NGIEngine : public ::Engine, public GObject {
 protected:
 
 	Common::Error run() override;
@@ -490,6 +491,16 @@ public:
 	void onStopQueue();
 	/** CGame +5 */
 	bool _queueStarted = false;
+	/** CGame +64: the scenes entered, written into game.sav */
+	Common::List<Scene *> _loadList;
+	/** CGame::CanAddSceneInLoadList (FC20A): false also when the scene only moves to the end */
+	bool canAddSceneInLoadList(Scene *scene);
+	/** CGame::AddSceneInLoadList (FC25C) and AddScenesInLoadList (FC2F8) */
+	void addSceneInLoadList(Scene *scene);
+	void addScenesInLoadList();
+	/** CGame::GetSavePath (FCC8C) and GetXmlData (FC314) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
 	/** The event handling of the current scene: its controller, then its GUI */
 	bool handleSceneEvent(const Common::Event &event, GuiManager *manager);
 	/** CGame::OnMouse*: the mouse event goes to the inventory scene */
@@ -592,10 +603,11 @@ public:
 	// CSettings::Load (19F210); false when the save has no scene to enter
 	bool readSaveSections(const SaveExtension *extension, GameVar *objectStates);
 	/** CGame::SaveXml (FCEB0): the autosave of the ScummVM stands in for the files (D60) */
-	void saveXml(bool temp);
+	void saveXml(bool temp) override;
 	/** CGame::LoadXml (FCDD8) */
-	void loadXml(bool temp);
+	void loadXml(bool temp) override;
 	/** CGame::CleanXml (FCF9E) */
+	using GObject::cleanXml;
 	void cleanXml(bool settings);
 	/** the engine asked to quit or to return to the launcher: the autosave of the period (not at 0) */
 	void autosaveOnQuit();

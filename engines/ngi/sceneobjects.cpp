@@ -125,7 +125,7 @@ void Selection::init(const XmlNode &node) {
 }
 
 void Selection::getXmlData(Common::String &text) {
-	stub("Selection::getXmlData");
+	getXmlDataVisible(text);
 }
 
 void Selection::setXmlData(const XmlNode &node) {

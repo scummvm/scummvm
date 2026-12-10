@@ -49,6 +49,7 @@
 #include "ngi/inventory.h"
 #include "ngi/objectbuilder.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 #include "backends/keymapper/keymapper.h"
 
 #include "ngi/fullpipe/constants.h"
@@ -2442,6 +2443,82 @@ void Scene::loadXml(bool temp) {
 	GObject::loadXml(temp);
 	if (_controller)
 		_controller->loadXml(temp);
+}
+
+// the std::map order of the scene objects
+template<class T>
+static Common::Array<T *> inKeyOrder(const Common::Array<T *> &objects) {
+	Common::Array<T *> sorted(objects);
+	Common::sort(sorted.begin(), sorted.end(), [](const T *a, const T *b) { return a->getKey() < b->getKey(); });
+	return sorted;
+}
+
+template<class T>
+static void getXmlDataOf(Common::String &text, const char *name, const Common::Array<T *> &objects) {
+	for (T *object : inKeyOrder(objects)) {
+		if (object->_serializable) {
+			xmlOpenNodeWithAttr(text, name);
+			object->getXmlData(text);
+			xmlCloseNodeWithAttr(text);
+		}
+	}
+}
+
+// CScene::GetXmlData (1201A4); the scene is no GameObject here: copy and flags are 0 (D560)
+void Scene::getXmlData(Common::String &text) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	xmlOpenNodeWithAttr(text, "SCENE");
+	xmlSerializeString(text, "id", ids.findName(static_cast<uint16>(_sceneId)));
+	xmlSerializeInt(text, "copy", 0);
+	xmlSerializeU32(text, "flags", 0);
+	xmlSerializeString(text, "entrance", ids.findName(_currentEntranceId));
+	xmlSerializeInt(text, "interruptQueue", _runningQueueId);
+	Vector2 scroll;
+	scroll.x = _x;
+	scroll.y = _y;
+	xmlSerializeVector2(text, "scroll", scroll);
+	xmlStartChildren(text);
+
+	getXmlDataOf(text, "PICTURE", _pictureObjects);
+	getXmlDataOf(text, "SELECTION", _selections);
+	getXmlDataOf(text, "ANI", _aniObjects);
+
+	for (GameObject *object : _roamingObjects) {
+		if (!object->_serializable)
+			continue;
+		if (object->isClassId(4)) {
+			xmlOpenNodeWithAttr(text, "ADDANI");
+			object->getXmlData(text);
+			xmlSerializeString(text, "scene", ids.findName(static_cast<uint16>(object->_scene->_sceneId)));
+			xmlStartChildren(text);
+			for (const RoamingParamItem &item : _roamingParams) {
+				if (item._key != object->getKey())
+					continue;
+				xmlOpenNodeWithAttr(text, "ROAMING_PARAMS");
+				xmlSerializeInt(text, "id", item._key);
+				xmlSerializeInt(text, "flags", item._param._flags);
+				xmlSerializeInt(text, "static", item._param._staticId);
+				xmlSerializeVector2(text, "center", item._param._center);
+				xmlSerializeFloat(text, "z", item._param._z);
+				xmlSerializeInt(text, "mirror", item._param._mirror ? 1 : 0);
+				xmlCloseNodeWithAttr(text);
+			}
+			xmlCloseNode(text, "ADDANI");
+		} else if (object->isClassId(3)) {
+			xmlOpenNodeWithAttr(text, "ADDPIC");
+			object->getXmlData(text);
+			xmlSerializeString(text, "scene", ids.findName(static_cast<uint16>(object->_scene->_sceneId)));
+			xmlCloseNodeWithAttr(text);
+		}
+	}
+
+	if (_behaviorController) {
+		xmlOpenNode(text, "BEHAVIORCONTROLLER");
+		_behaviorController->getXmlData(text);
+		xmlCloseNode(text, "BEHAVIORCONTROLLER");
+	}
+	xmlCloseNode(text, "SCENE");
 }
 
 // CScene::SetXmlData (123E10); ADDANI and ADDPIC of a missing object are STUBs

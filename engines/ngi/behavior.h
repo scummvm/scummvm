@@ -89,6 +89,8 @@ struct BehaviorAni {
 
 	void clear();
 	BehaviorMove &addMove(int16 staticsId);
+	/** CBehaviorAni::GetXmlData (F38CC): the moves of the first item */
+	void getXmlData(Common::String &text) const;
 	/** CBehaviorAni::GetAniId (F322C): the key of the first animation, 0 without one */
 	uint getAniId() const;
 	/** CBehaviorAni::AddAni (F48D4): an item for the animation of the key */
@@ -137,6 +139,8 @@ struct BehaviorSound {
 	/** CBehaviorSound::Enable (F34E4) and IsEnabled (F34E0) */
 	void enable(bool enable) { _enabled = enable; }
 	bool isEnabled() const { return _enabled; }
+	/** CBehaviorSound::GetXmlData (F3CFC) */
+	void getXmlData(Common::String &text) const;
 	/** CBehaviorSound::SetXmlData (F34C8) */
 	void setXmlData(const XmlNode &node);
 	/** CBehaviorSound::Stop (F4010) */
@@ -169,6 +173,8 @@ class BehaviorController : public CObject {
 	/** CBehaviorController::AddAni, RemoveAni (F4D98, F44B4) */
 	void addAni(uint key);
 	void removeAni(uint key);
+	/** CBehaviorController::GetXmlData (F3D74) */
+	void getXmlData(Common::String &text) const;
 	/** CBehaviorController::SetXmlData (F3EB4) */
 	void setXmlData(const XmlNode &node);
 	/** CBehaviorController::GetBehaviorAni (F37DC): the item whose first animation has the key */

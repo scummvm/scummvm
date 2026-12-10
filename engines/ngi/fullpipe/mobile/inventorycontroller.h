@@ -51,6 +51,9 @@ public:
 	bool hit(uint32 x, uint32 y) override;
 	/** CInventoryController::SetXmlData and CleanXml: the saved state of the hints */
 	void setXmlData(const XmlNode &node) override;
+	/** CInventoryController::GetSavePath (199BC8) and GetXmlData (199C68) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
 	void cleanXml() override;
 	/** CInventoryController::GetXmlData and SetXmlData for the savegames: the two hint states */
 	void syncGame(Common::Serializer &s);

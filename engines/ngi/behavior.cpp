@@ -26,6 +26,7 @@
 #include "ngi/statics.h"
 #include "ngi/messages.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 
 namespace NGI {
 
@@ -603,6 +604,52 @@ void BehaviorController::setXmlData(const XmlNode &node) {
 	}
 	for (BehaviorAni &beh : _behaviors)
 		beh.updateAll(_scene);
+}
+
+// CBehaviorAni::GetXmlData (F38CC)
+void BehaviorAni::getXmlData(Common::String &text) const {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	xmlSerializeString(text, "id", ids.findName(getAniId()));
+	xmlSerializeU32(text, "flags", _flags);
+	xmlStartChildren(text);
+	if (_items.empty())
+		return;
+	for (const BehaviorMove &move : _items[0]._moves) {
+		xmlOpenNodeWithAttr(text, "BHVR_MOVE");
+		xmlSerializeString(text, "static", ids.findName(static_cast<uint16>(move._staticId)));
+		xmlSerializeString(text, "id", ids.findName(static_cast<uint16>(move._movementId)));
+		xmlSerializeString(text, "queue", ids.findName(move._queueId));
+		xmlSerializeInt(text, "delay", move._delay);
+		xmlSerializeInt(text, "percent", move._percent);
+		xmlSerializeInt(text, "enable", move.isEnabled() ? 1 : 0);
+		xmlSerializeInt(text, "mirror", move._mirror ? 1 : 0);
+		xmlCloseNodeWithAttr(text);
+	}
+}
+
+// CBehaviorSound::GetXmlData (F3CFC)
+void BehaviorSound::getXmlData(Common::String &text) const {
+	xmlSerializeString(text, "id", g_ngi->_gameProject->_objectIds.findName(_soundId));
+	xmlSerializeInt(text, "enable", _enabled ? 1 : 0);
+}
+
+// CBehaviorController::GetXmlData (F3D74)
+void BehaviorController::getXmlData(Common::String &text) const {
+	for (const BehaviorAni &beh : _behaviors) {
+		xmlOpenNodeWithAttr(text, "BHVR_ANI");
+		beh.getXmlData(text);
+		xmlCloseNode(text, "BHVR_ANI");
+	}
+	for (const BehaviorSound &sound : _sounds) {
+		xmlOpenNodeWithAttr(text, "BHVR_SOUND");
+		sound.getXmlData(text);
+		xmlCloseNodeWithAttr(text);
+	}
+	for (const BehaviorSound &music : _music) {
+		xmlOpenNodeWithAttr(text, "BHVR_MUSIC");
+		music.getXmlData(text);
+		xmlCloseNodeWithAttr(text);
+	}
 }
 
 // CBehaviorController::OnSetQueue (F3774): a new queue stops what its behavior started

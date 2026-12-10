@@ -37,6 +37,7 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/input.h"
+#include "ngi/xmlwriter.h"
 
 namespace NGI {
 
@@ -667,6 +668,13 @@ void InventoryItem::setXmlData(const XmlNode &node) {
 	_state = 0;
 }
 
+// CInventoryItem::GetXmlData (108130)
+void InventoryItem::getXmlData(Common::String &text) const {
+	xmlSerializeString(text, "id", _id);
+	xmlSerializeU32(text, "counter", _counter);
+	xmlSerializeU32(text, "presentDelay", _presentDelay);
+}
+
 // CInventoryItem::OnUpdate (1085F6)
 void InventoryItem::onUpdate(uint32 elapsed) {
 	if (_queue)
@@ -1215,6 +1223,24 @@ Common::String Inventory::getSavePath(bool temp) {
 	if (path.empty())
 		path = PathManager::savePath(temp) + "/" + "inventory.sav";
 	return path;
+}
+
+// CInventory::GetXmlData (108304)
+void Inventory::getXmlData(Common::String &text) {
+	xmlOpenNode(text, "INVENTORY");
+	for (uint i = 0; i < _items.size(); i++) {
+		if (_items[i]->_counter != 0) {
+			xmlOpenNodeWithAttr(text, "ITEM");
+			_items[i]->getXmlData(text);
+			xmlCloseNodeWithAttr(text);
+		}
+	}
+	for (uint i = 0; i < _assemblies.size(); i++) {
+		xmlOpenNodeWithAttr(text, "ASSEMBLY_ITEM");
+		_assemblies[i]->getXmlData(text);
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "INVENTORY");
 }
 
 // CInventory::Update (10BCE8)

@@ -155,6 +155,8 @@ public:
 	/** CInventoryItem::Init: colors and fonts come from the INVENTORY node (CInventory::Init) */
 	void init(const XmlNode &node, const BitmapFont *counterFont, const XmlColor &counterColor, const BitmapFont *textFont, const XmlColor &textColor,
 			float scaleSpeed, float maxScale, float minScale, bool autoCombine, const XmlVector2 &cursorOfs, PictureObject *itemPicture);
+	/** CInventoryItem::GetXmlData (108130) */
+	void getXmlData(Common::String &text) const;
 	/** CInventoryItem::SetXmlData: "counter" and "presentDelay" */
 	void setXmlData(const XmlNode &node);
 	/** CInventoryItem::CleanXml (1080B2): no counter */
@@ -239,6 +241,8 @@ public:
 	void saveXml(bool flag) override;
 	/** CInventory::GetSavePath (1081FC): the controller's file, else inventory.sav */
 	Common::String getSavePath(bool temp) override;
+	/** CInventory::GetXmlData (108304) */
+	void getXmlData(Common::String &text) override;
 
 	InventoryItem *getItem(uint pictureId) const;
 	InventoryItem *getItemAtPos(float x, float y) const;

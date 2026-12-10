@@ -149,6 +149,8 @@ class Scene : public Background {
 	/** CScene::SaveXml (11F508) and LoadXml (11F522): the scene, then its controller */
 	void saveXml(bool temp) override;
 	void loadXml(bool temp) override;
+	/** CScene::GetXmlData (1201A4): the scene node with its serializable objects */
+	void getXmlData(Common::String &text) override;
 	/** CScene::SetXmlData (123E10): the scene node with its objects */
 	void setXmlData(const XmlNode &node) override;
 	/** CScene::CleanXml (121770): the design node again */

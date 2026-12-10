@@ -354,7 +354,8 @@ public:
 
 	/** CPictureObject::Init (11A0E4) */
 	void init(const XmlNode &node) override;
-	/** CVisibleObject::SetXmlData (126B48) */
+	/** CVisibleObject::GetXmlData (126EC0) and SetXmlData (126B48) */
+	void getXmlData(Common::String &text) override { getXmlDataVisible(text); }
 	void setXmlData(const XmlNode &node) override { setXmlDataVisible(node); }
 
 	virtual bool load(MfcArchive &file, bool bigPicture);

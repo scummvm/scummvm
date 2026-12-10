@@ -41,6 +41,8 @@
 #include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 
 namespace NGI {
 
@@ -216,6 +218,52 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 		warning("The savegame has no scene to enter");
 
 	return sceneId != 0;
+}
+
+// CGame::CanAddSceneInLoadList (FC20A)
+bool NGIEngine::canAddSceneInLoadList(Scene *scene) {
+	if (!scene || !scene->_serializable)
+		return false;
+
+	for (Common::List<Scene *>::iterator it = _loadList.begin(); it != _loadList.end(); ++it) {
+		if ((*it)->_sceneId == scene->_sceneId) {
+			_loadList.erase(it);
+			_loadList.push_back(scene);
+			return false;
+		}
+	}
+	return true;
+}
+
+// CGame::AddSceneInLoadList (FC25C)
+void NGIEngine::addSceneInLoadList(Scene *scene) {
+	if (canAddSceneInLoadList(scene))
+		_loadList.push_back(scene);
+}
+
+// CGame::AddScenesInLoadList (FC2F8): CGame +56, the scenes in the order they were made
+void NGIEngine::addScenesInLoadList() {
+	for (SceneTagList::iterator tag = _gameProject->_sceneTagList->begin(); tag != _gameProject->_sceneTagList->end(); ++tag) {
+		if (tag->_scene && tag->_initialized)
+			addSceneInLoadList(tag->_scene);
+	}
+}
+
+// CGame::GetSavePath (FCC8C)
+Common::String NGIEngine::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/" + "game.sav";
+}
+
+// CGame::GetXmlData (FC314)
+void NGIEngine::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "GAME");
+	xmlStartChildren(text);
+	for (const Scene *scene : _loadList) {
+		xmlOpenNodeWithAttr(text, "SCENE");
+		xmlSerializeString(text, "id", _gameProject->_objectIds.findName(static_cast<uint16>(scene->_sceneId)));
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "GAME");
 }
 
 // CGame::SaveXml (FCEB0): the ScummVM save stands in for the files (D60), no scene state

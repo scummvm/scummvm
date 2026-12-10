@@ -28,6 +28,8 @@
 #include "ngi/utils.h"
 #include "ngi/vector2.h"
 
+#include "ngi/gobject.h"
+
 namespace NGI {
 
 class GameObject;
@@ -108,7 +110,9 @@ class Interact : public CObject {
 	bool onUpdate(uint elapsed);
 	/** CInteract::CleanXml (105534): the design values, no time that the interaction could run */
 	void cleanXml();
-	/** CInteract::GetXmlData / SetXmlData (savegames): not ported, see InteractionController */
+	/** CInteract::GetXmlData (10559C) and SetXmlData (105548) */
+	void getXmlData(Common::String &text) const;
+	void setXmlData(const XmlNode &node);
 	/** CInteract::CanBeRunnedNow: active, object visible, needed static; checkItem: inventory item */
 	bool canBeRunNow(bool checkItem = false) const;
 };
@@ -125,7 +129,7 @@ struct SceneInteractions {
 	Common::Array<ObjectInteractions> _objects;
 };
 
-class InteractionController : public CObject {
+class InteractionController : public GObject {
 	friend struct LoadDump;
 	friend struct XmlCheck;
 	friend void checkOnShow();
@@ -164,8 +168,11 @@ public:
 
 	/** CInteractionController::OnStartQueue (105C18) / OnStopQueue (105C30): flag +5 */
 	void onStartQueue();
-	void onStopQueue() { _queueRunning = false; }
-	bool _queueRunning = false;
+	void onStopQueue() { _snapshotTaken = false; }
+	/** CInteractionController::GetSavePath (105F94), GetXmlData (105734), SetXmlData (107010) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 
 	/** _gameVersion >= 201509: FindInteraction(objects) plus TryStartInteract; not in the original */
 	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
@@ -185,6 +192,8 @@ public:
 	Interact *findInteraction(float x, float y);
 	/** CInteractionController::FindInteractionUnderCursor (106D94) and GetCursorType (106DBA) */
 	Interact *findInteractionUnderCursor();
+	/** CInteractionController::FindInteraction (106F58): by name; a scene or object key of 0 is any */
+	Interact *findInteraction(const Common::String &name, uint sceneId, uint objectKey);
 	int getCursorType();
 	/** CInteractionController::TryStartInteract (106780) */
 	bool tryStartInteract(Scene *scene, Interact *interact);
@@ -206,7 +215,7 @@ public:
 	/** CInteractionController::Init (108054): the files, then CInteract::Init of every interaction */
 	void init();
 	/** CInteractionController::CleanXml (1056E4): every interaction back to the design, enabled */
-	void cleanXml();
+	void cleanXml() override;
 
 	// CInteractionController::SetActive: the first interaction with this name sets act, or adds it
 	bool setActive(const Common::String &name, int sceneId, int objectId, float act, float add);
