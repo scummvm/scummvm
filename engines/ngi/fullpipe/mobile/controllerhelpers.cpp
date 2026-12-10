@@ -36,14 +36,12 @@
 
 namespace NGI {
 
+// CCommand(CmdMsg, wait) with the parameters "msg" and "param"
 Command *messageCommand(const char *name, int wait, int excFlags, const char *param) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, wait, 0, 0, 0);
-	command->_messageName = name;
-	command->_args["msg"] = name;
+	Command *command = new Command(kCmdMessage, wait != 0);
+	command->setParamString("msg", name);
 	if (param)
-		command->_args["param"] = param;
+		command->setParamString("param", param);
 	command->_excFlags |= excFlags;
 	return command;
 }
