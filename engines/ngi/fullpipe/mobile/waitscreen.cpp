@@ -44,8 +44,7 @@ void WaitScreenController::onShow() {
 
 // CWaitScreenController::OnUpdate (1A67A4): SetCurFrame(lastFrame * percent / 1000, 0, 0)
 void WaitScreenController::onUpdate(uint32 percent) {
-	if (_bar)
-		_bar->setCurFrame(_lastFrame * (int)percent / 1000, false, false);
+	_bar->setCurFrame(_lastFrame * (int)percent / 1000, false, false);
 }
 
 // CWaitScreen::CWaitScreen (128510): the scene 1
