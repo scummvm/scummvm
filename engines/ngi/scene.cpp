@@ -37,6 +37,7 @@
 #include "ngi/input.h"
 #include "ngi/statics.h"
 #include "ngi/messages.h"
+#include "ngi/movieplayer.h"
 #include "ngi/physics.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/zcontroller.h"
@@ -243,28 +244,38 @@ uint32 androidKeyCode(Common::KeyCode key) {
 	}
 }
 
-// CGame::OnKeyDown (FC9C8): the scene, the inventory if enabled, CDebugger; no movie player here
+// CGame::OnKeyDown (FC9C8): the movie or the scene and the inventory, then CDebugger; +196 stays 0
 void NGIEngine::onKeyDown(uint32 key) {
-	if (Scene *scene = getCurrentScene())
-		scene->onKeyDown(key);
-	if (isInventoryEnabled())
-		_inventory->onKeyDown(key);
+	if (moviePlayer().isPlaying() || _sceneSetting) {
+		moviePlayer().onKeyDown(key);
+	} else {
+		if (Scene *scene = getCurrentScene())
+			scene->onKeyDown(key);
+		if (isInventoryEnabled())
+			_inventory->onKeyDown(key);
+	}
 	debugger().onKeyDown(key);
 }
 
 // CGame::OnChar (FCA34)
 void NGIEngine::onChar(char ch) {
-	if (Scene *scene = getCurrentScene())
-		scene->onChar(ch);
+	if (!moviePlayer().isPlaying() && !_sceneSetting) {
+		if (Scene *scene = getCurrentScene())
+			scene->onChar(ch);
+	}
 	debugger().onChar(ch);
 }
 
 // CGame::OnKeyUp (FCA84)
 void NGIEngine::onKeyUp(uint32 key) {
-	if (Scene *scene = getCurrentScene())
-		scene->onKeyUp(key);
-	if (isInventoryEnabled())
-		_inventory->onKeyUp(key);
+	if (moviePlayer().isPlaying() || _sceneSetting) {
+		moviePlayer().onKeyUp(key);
+	} else {
+		if (Scene *scene = getCurrentScene())
+			scene->onKeyUp(key);
+		if (isInventoryEnabled())
+			_inventory->onKeyUp(key);
+	}
 	debugger().onKeyUp(key);
 }
 
@@ -275,7 +286,7 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		return false;
 
 	// CGame::OnMouse*: while a scene is set (+28) the movie player gets the events
-	if (_sceneSetting) {
+	if (_sceneSetting && event.type != Common::EVENT_KEYDOWN && event.type != Common::EVENT_KEYUP) {
 		warning("STUB/untested: CMoviePlayer gets the events while a scene is set");
 		return false;
 	}
@@ -307,19 +318,7 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		break;
 	case Common::EVENT_KEYDOWN:
 	case Common::EVENT_KEYUP: {
-		// CScene::OnKeyDown / OnKeyUp / OnChar: the GUI elements, then the controller
 		const uint32 key = androidKeyCode(event.kbd.keycode);
-		if (scene->_guiManager) {
-			if (event.type == Common::EVENT_KEYUP) {
-				if (key)
-					scene->_guiManager->onKeyUp(key);
-			} else {
-				if (key)
-					scene->_guiManager->onKeyDown(key);
-				if (event.kbd.ascii)
-					scene->_guiManager->onChar(event.kbd.ascii);
-			}
-		}
 		if (key) {
 			if (event.type == Common::EVENT_KEYUP)
 				onKeyUp(key);
