@@ -42,11 +42,11 @@ bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
 
 class Interact : public CObject {
  public:
-	int16 _objectId;
-	int16 _heroId;
-	int16 _cursorObjectId;
-	int16 _objectStaticId;
-	int16 _heroStaticId;
+	int _objectId;
+	int _heroId;
+	int _cursorObjectId;
+	int _objectStaticId;
+	int _heroStaticId;
 	int _objectState1;
 	int _objectState2;
 	int _heroOffsetX;

@@ -131,7 +131,7 @@ Command *Command::createClone() {
 	return new Command(this);
 }
 
-Command::Command(int16 parentId, int messageKind, int messageNum, int x, int y, int a7, int a8, int sceneClickX, int sceneClickY, int a11) :
+Command::Command(int parentId, int messageKind, int messageNum, int x, int y, int a7, int a8, int sceneClickX, int sceneClickY, int a11) :
 	Message(parentId, messageKind, x, y, a7, a8, sceneClickX, sceneClickY, a11) {
 	_field_3C = 1;
 	_messageNum = messageNum;
@@ -192,7 +192,7 @@ static const char *exCommandType2str(int type) {
 bool Command::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "Command::load()");
 
-	_parentId = file.readUint16LE();
+	_parentId = file.readSint16LE();
 	_cmd = file.readUint32LE();
 	_x = file.readSint32LE();
 	_y = file.readSint32LE();
@@ -447,7 +447,7 @@ Message::Message() {
 	_armed = 0;
 }
 
-Message::Message(int16 parentId, int messageKind, int x, int y, int z, int a7, int sceneClickX, int sceneClickY, int a10) {
+Message::Message(int parentId, int messageKind, int x, int y, int z, int a7, int sceneClickX, int sceneClickY, int a10) {
 	_cmd = messageKind;
 	_parentId = parentId;
 	_x = x;

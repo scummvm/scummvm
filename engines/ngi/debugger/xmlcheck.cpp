@@ -3056,7 +3056,7 @@ static void checkMoveToInfo() {
 static void checkGameObject() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 	GameObject object(static_cast<Scene *>(nullptr));
-	object._id = static_cast<int16>(ids.find("ANI_PLANK"));
+	object._id = ids.find("ANI_PLANK");
 	object._copyId = 3;
 	object._objectFlags = 4;
 	object._flags = 4;
@@ -3153,7 +3153,7 @@ void XmlCheck::checkSetupRoaming() {
 	}
 
 	// ADDPIC with x y z: the picture of the scene 8 (y 511)
-	const int idArcade = static_cast<int16>(ids.find("PIC_SC8_ARCADENOW"));
+	const int idArcade = ids.find("PIC_SC8_ARCADENOW");
 	GameObject *arcade = scene8->findVisibleObject(idArcade, 0);
 	if (arcade) {
 		arcade->setTopLeftF(5.0f, 6.0f);

@@ -228,7 +228,8 @@ class GameObject : public GObject {
 	int16 _copyId;
 	int _objectFlags;
 	int16 _flags;
-	int16 _id;
+	/** CGameObject +12: CIDList ids go up to 65535; the Windows archives keep their sign */
+	int _id;
 	Common::String _title;
 	float _x;
 	float _y;

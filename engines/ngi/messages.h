@@ -111,7 +111,7 @@ enum MessageKind {
 class Message : public CObject {
  public:
 	int _cmd;
-	int16 _parentId;
+	int _parentId;
 	int _x;
 	int _y;
 	int _z;
@@ -127,7 +127,7 @@ class Message : public CObject {
  public:
 	Message();
 
-	Message(int16 parentId, int messageKind, int x, int y, int a6, int a7, int sceneClickX, int sceneClickY, int a10);
+	Message(int parentId, int messageKind, int x, int y, int a6, int a7, int sceneClickX, int sceneClickY, int a10);
 };
 
 class XmlNode;
@@ -156,7 +156,7 @@ class Command : public Message {
 	explicit Command(int kind);
 	/** CCommand::CCommand(CXmlNode &) (10EDBC) */
 	explicit Command(const XmlNode &node);
-	Command(int16 parentId, int messageKind, int messageNum, int x, int y, int a7, int a8, int sceneClickX, int sceneClickY, int a11);
+	Command(int parentId, int messageKind, int messageNum, int x, int y, int a7, int a8, int sceneClickX, int sceneClickY, int a11);
 	~Command() override {}
 
 	bool load(MfcArchive &file) override;

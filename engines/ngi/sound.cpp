@@ -291,7 +291,7 @@ bool Sound::load(MfcArchive &file, NGIArchive *archive) {
 
 	assert(g_ngi->_gameProjectVersion >= 6);
 
-	_objectId = file.readUint16LE();
+	_objectId = file.readSint16LE();
 
 	if (archive && archive->hasFile(_memfilename)) {
 		Common::SeekableReadStream *s = archive->createReadStreamForMember(_memfilename);

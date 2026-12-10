@@ -544,22 +544,22 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 	_sceneId = scene->_sceneId;
 	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 	if (*node.attrStr("hero", "")) {
-		_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
+		_heroId = ids.find(node.attrStr("hero", ""));
 		// the scenes exist: CGame::OnShow made them before CGame::LoadInteractions
 		const int heroSceneId = ids.find(node.attrStr("heroScene", ""));
 		Scene *heroScene = heroSceneId ? g_ngi->findScene(heroSceneId) : scene;
 		_hero = heroScene ? heroScene->findAniObjectById(_heroId, 0) : nullptr;
 		_heroOffsetX = static_cast<int>(node.attrFloat("x", 0.0f));
 		_heroOffsetY = static_cast<int>(node.attrFloat("y", 0.0f));
-		_heroStaticId = static_cast<int16>(ids.find(node.attrStr("heroStatic", "")));
+		_heroStaticId = ids.find(node.attrStr("heroStatic", ""));
 		_heroMirror = node.attrBool("heroMirror", false);
 	}
 	_copy = node.attrInt("copy", 0);
-	_objectId = static_cast<int16>(ids.find(node.attrStr("object", "")));
+	_objectId = ids.find(node.attrStr("object", ""));
 	if (_objectId == 0)
 		debugC(1, kDebugXML, "Error during creating interact. Object not found.");
 	if (*node.attrStr("static", ""))
-		_objectStaticId = static_cast<int16>(ids.find(node.attrStr("static", "")));
+		_objectStaticId = ids.find(node.attrStr("static", ""));
 	_cursor = node.attrInt("cursor", cursor);
 	_actionName = node.attrStr("id", "");
 	_messageQueue = scene->addInteractionQueue(node, this);
@@ -579,7 +579,7 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 		if (item == "ANY_OBJECT")
 			_cursorObjectId = -2;
 		else
-			_cursorObjectId = static_cast<int16>(ids.find(item.c_str()));
+			_cursorObjectId = ids.find(item.c_str());
 	}
 	if (node.checkChild("DESCRIPTION"))
 		_description = node.child("DESCRIPTION").attrStr("str", "");
@@ -601,11 +601,11 @@ Interact::~Interact() {
 bool Interact::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "Interact::load()");
 
-	_objectId = file.readUint16LE();
-	_heroId = file.readUint16LE();
-	_objectStaticId = file.readUint16LE();
-	_heroStaticId = file.readUint16LE();
-	_cursorObjectId = file.readUint16LE();
+	_objectId = file.readSint16LE();
+	_heroId = file.readSint16LE();
+	_objectStaticId = file.readSint16LE();
+	_heroStaticId = file.readSint16LE();
+	_cursorObjectId = file.readSint16LE();
 	_objectState2 = file.readUint32LE();
 	_objectState1 = file.readUint32LE();
 	_heroOffsetX = file.readSint32LE();

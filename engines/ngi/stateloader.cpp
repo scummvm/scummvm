@@ -569,7 +569,7 @@ bool PicAniInfo::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "PicAniInfo::load()");
 
 	type = file.readUint32LE();
-	objectId = file.readUint16LE();
+	objectId = file.readSint16LE();
 	padding6 = file.readUint16LE();
 	copyId = file.readUint32LE();
 	sceneId = file.readUint16LE();

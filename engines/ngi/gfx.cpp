@@ -401,7 +401,7 @@ GameObject::GameObject(GameObject *src) : GObject(src) {
 // CGObject::Init (FE930), CGameObject::Init (EF26C)
 void GameObject::init(const XmlNode &node) {
 	GObject::init(node);
-	_id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")));
+	_id = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
 	_objectFlags = node.attrInt("flags", 0);
 	// XML bit 0 and NGI runtime bit 2 both mean visible (D62)
 	_flags = (_objectFlags & 1) ? 4 : 0;
@@ -803,7 +803,7 @@ bool GameObject::load(MfcArchive &file) {
 	_flags = 0;
 	_field_20 = 0;
 
-	_id = file.readUint16LE();
+	_id = file.readSint16LE();
 
 	_title = file.readPascalString();
 	_x = file.readSint32LE();

@@ -48,7 +48,7 @@ private:
 
 struct PicAniInfo {
 	uint32 type;
-	int16 objectId;
+	int objectId;
 	int16 padding6;
 	int32 copyId;
 	int16 sceneId;

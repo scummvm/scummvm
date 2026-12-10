@@ -39,7 +39,7 @@ class Sound : public MemoryObject {
 
 public:
 	enum { kEffect = 0, kSpeech = 1, kMusic = 2 };
-	int16 _objectId;
+	int _objectId;
 
 	Sound();
 	/** CSound::CSound (124A5C): the SOUND node of the scene; +4 (streamed) is flags == kMusic */

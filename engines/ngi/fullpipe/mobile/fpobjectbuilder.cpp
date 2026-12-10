@@ -54,7 +54,7 @@ void FPObjectBuilder::cleanXml(const XmlNode &node) {
 		if (node[i].name() != "OLDANI")
 			continue;
 
-		const int16 id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node[i].attrStr("id", "")));
+		const int id = g_ngi->_gameProject->_objectIds.find(node[i].attrStr("id", ""));
 		AniObject *ani = _scene->findAniObjectById(id, node[i].attrInt("copy", 0));
 		// the original does not look whether the object is there
 		if (ani)

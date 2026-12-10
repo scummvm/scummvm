@@ -832,7 +832,7 @@ void Scene::addPhysicalObject(PhysicalObject *object) {
 // CScene::GetObjectsAmount (1224D8)
 int Scene::getObjectsAmount(int id) {
 	int amount = 0;
-	while (findVisibleObject(static_cast<int16>(id), amount))
+	while (findVisibleObject(id, amount))
 		amount++;
 	return amount;
 }
@@ -920,7 +920,7 @@ PictureObject *Scene::getNextPictureObject(const PictureObject *picture) const {
 }
 
 // from 201509 the ids are unsigned (PIC ids go up to 63314), _id holds their low word
-static bool isSameId(int16 id, int wanted) {
+static bool isSameId(int id, int wanted) {
 	if (g_ngi->_gameVersion >= 201509)
 		return static_cast<uint16>(id) == static_cast<uint16>(wanted);
 	return id == wanted;
@@ -1694,12 +1694,12 @@ void Scene::addRoamingObjects() {
 		const bool picture = node.name() == "ADDPIC";
 		if (!picture && node.name() != "ADDANI")
 			continue;
-		Scene *source = g_ngi->findScene(static_cast<int16>(ids.find(node.attrStr("scene", ""))));
+		Scene *source = g_ngi->findScene(static_cast<int>(ids.find(node.attrStr("scene", ""))));
 		if (!source) {
 			warning("Scene::addRoamingObjects: the source scene of %s in the scene %d is not found", node.name().c_str(), _sceneId);
 			continue;
 		}
-		const int id = static_cast<int16>(ids.find(node.attrStr("id", "")));
+		const int id = static_cast<int>(ids.find(node.attrStr("id", "")));
 		const int copy = node.attrInt("copy", 0);
 		GameObject *object = nullptr;
 		if (picture) {
@@ -1766,7 +1766,7 @@ void Scene::setupRoamingObjects() {
 		if (!picture && node.name() != "ADDANI")
 			continue;
 
-		const int id = static_cast<int16>(ids.find(node.attrStr("id", "")));
+		const int id = static_cast<int>(ids.find(node.attrStr("id", "")));
 		const int copy = node.attrInt("copy", 0);
 		GameObject *object = findVisibleObject(id, copy);
 		if (!object) {
@@ -1798,7 +1798,7 @@ void Scene::setupRoamingObjects() {
 		const float y = node.attrFloat("y", ani->topLeftYF());
 		setVisiblePos(ani, x, y, node.attrFloat("z", ani->_z));
 		if (node.checkAttr("static"))
-			ani->setStatic(static_cast<int16>(ids.find(node.attrStr("static", ""))), node.attrBool("mirror", (ani->_flags & 8) != 0));
+			ani->setStatic(static_cast<int>(ids.find(node.attrStr("static", ""))), node.attrBool("mirror", (ani->_flags & 8) != 0));
 	}
 }
 
@@ -2302,7 +2302,7 @@ void Scene::initFromDocument() {
 	// CGameObject::Init (EF26C): the id of the node is the scene's id (the wait screen is made with 1)
 	// flags and locale are not kept (D143)
 	GObject::init(node);
-	_sceneId = static_cast<int16>(ids.find(node.attrStr("id", "")));
+	_sceneId = static_cast<int>(ids.find(node.attrStr("id", "")));
 	_sceneName = node.attrStr("title", "empty");
 	if (node.checkAttr("entrance"))
 		_currentEntranceId = ids.find(node.attrStr("entrance", ""));
@@ -2369,7 +2369,7 @@ void Scene::initFromDocument() {
 	}
 	_soundPaused = false;
 	updateLoadingTotal();
-	_heroId = static_cast<int16>(ids.find(node.attrStr("hero", "")));
+	_heroId = static_cast<int>(ids.find(node.attrStr("hero", "")));
 	_hero = findAniObjectById(_heroId, 0);
 	if (_controller)
 		_controller->onSceneInit();
@@ -2460,9 +2460,9 @@ void Scene::setXmlData(const XmlNode &node) {
 		GameObject *object = nullptr;
 
 		if (name == "PICTURE") {
-			object = findPictureObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+			object = findPictureObjectById(static_cast<int>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
 		} else if (name == "SELECTION") {
-			const int id = static_cast<int16>(ids.find(child.attrStr("id", "")));
+			const int id = static_cast<int>(ids.find(child.attrStr("id", "")));
 			const int copy = child.attrInt("copy", 0);
 
 			for (Selection *selection : _selections) {
@@ -2470,14 +2470,14 @@ void Scene::setXmlData(const XmlNode &node) {
 					object = selection;
 			}
 		} else if (name == "ANI") {
-			object = findAniObjectById(static_cast<int16>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
+			object = findAniObjectById(static_cast<int>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
 		} else if (name == "ADDANI") {
-			const int id = static_cast<int16>(ids.find(child.attrStr("id", "")));
+			const int id = static_cast<int>(ids.find(child.attrStr("id", "")));
 			const int copy = child.attrInt("copy", 0);
 			object = findVisibleObject(id, copy);
 			if (object) {
 				object->setXmlData(child);
-			} else if (Scene *owner = g_ngi->findScene(static_cast<int16>(ids.find(child.attrStr("scene", ""))))) {
+			} else if (Scene *owner = g_ngi->findScene(static_cast<int>(ids.find(child.attrStr("scene", ""))))) {
 				// the owner scene makes the copy and this scene takes it into its roaming map
 				GameObject *roamer = owner->findVisibleObject(id, copy);
 				if (!roamer) {
@@ -2511,11 +2511,11 @@ void Scene::setXmlData(const XmlNode &node) {
 			}
 			continue;
 		} else if (name == "ADDPIC") {
-			const int id = static_cast<int16>(ids.find(child.attrStr("id", "")));
+			const int id = static_cast<int>(ids.find(child.attrStr("id", "")));
 			const int copy = child.attrInt("copy", 0);
 			object = findPictureObjectById(id, copy);
 			if (!object) {
-				if (Scene *owner = g_ngi->findScene(static_cast<int16>(ids.find(child.attrStr("scene", ""))))) {
+				if (Scene *owner = g_ngi->findScene(static_cast<int>(ids.find(child.attrStr("scene", ""))))) {
 					GameObject *roamer = owner->findVisibleObject(id, copy);
 					if (!roamer) {
 						PictureObject *base = owner->findPictureObjectById(id, 0);

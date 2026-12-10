@@ -36,7 +36,7 @@ namespace {
 
 // the ids of the objects are int16 here, those over 32767 wrap around
 PictureObject *findPicture(Scene *scene, int id) {
-	return scene->findPictureObjectById(static_cast<int16>(id), 0);
+	return scene->findPictureObjectById(id, 0);
 }
 
 } // End of anonymous namespace
