@@ -295,8 +295,8 @@ void PreloadManager::loadRoamings() {
 
 // CPreloadManager::Render (11A238)
 void PreloadManager::render(Graphics::ManagedSurface &target, const BitmapFont &font) const {
-	const float million = 1000000.0f;
-	const float all = (float)(_fonts + _pictures + _anis + _roamings + _moves + _preloaded);
+	const double million = 1000000.0;
+	const float all = _fonts + _pictures + _anis + _roamings + _moves + _preloaded;
 	const Common::String lines[] = {
 		Common::String::format("Fonts: %f", _fonts / million),
 		Common::String::format("Pictures: %f", _pictures / million),
@@ -309,7 +309,7 @@ void PreloadManager::render(Graphics::ManagedSurface &target, const BitmapFont &
 	};
 	float y = 130.0f;
 	for (const Common::String &line : lines) {
-		font.print(target, line, 200.0f, y, 400.0f, 20.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop, XmlColor(), 0);
+		font.print(target, line, XmlColor(), 200.0f, y, 0);
 		y += y < 270.0f ? 20.0f : 0.0f;
 	}
 }

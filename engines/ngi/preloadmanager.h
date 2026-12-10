@@ -85,13 +85,13 @@ public:
 private:
 	Common::Array<PreloadEntry> _items; // +8, the PRELOAD lists of all the scenes
 	Common::Array<PreloadEntry> _loaded; // +20, the items that are in memory
-	int _fonts = 0; // +32
-	int _pictures = 0; // +36
-	int _anis = 0; // +40
-	int _roamings = 0; // +44
-	int _preloaded = 0; // +48
-	int _moves = 0; // +52
-	int _additional = 0; // +56
+	float _fonts = 0; // +32
+	float _pictures = 0; // +36
+	float _anis = 0; // +40
+	float _roamings = 0; // +44
+	float _preloaded = 0; // +48
+	float _moves = 0; // +52
+	float _additional = 0; // +56
 };
 
 } // End of namespace NGI
