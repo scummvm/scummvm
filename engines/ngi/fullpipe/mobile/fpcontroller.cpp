@@ -38,6 +38,8 @@
 #include "ngi/scene.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/scenes.h"
@@ -267,8 +269,16 @@ void FPController::onHide() {
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() != ArcadeInterface::kHidden)
 		arcade.scrollOut();
-	if (_field5)
-		warnOnce("CFPController::OnHide: the snapshots of the managers are not restored");
+	// nothing sets +5 of a controller, so this never runs in the original either
+	if (_snapshotTaken) {
+		g_ngi->_stateManager->loadXml(true);
+		g_ngi->_exitManager->loadXml(true);
+		g_ngi->_taskManager->loadXml(true);
+		g_ngi->_tutorialManager->loadXml(true);
+		g_ngi->_achievementsManager->loadXml(true);
+		g_ngi->_chapterManager->loadXml(true);
+		g_ngi->_catalogManager->loadXml(true);
+	}
 	// the original also unloads the movements of the animations of the scene (class id 4)
 	warnOnce("CFPController::OnHide: the animations of the scene are not unloaded");
 	if (_react) {
@@ -282,6 +292,19 @@ void FPController::onHide() {
 	}
 	g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
 	// CTremble::OnHide: NGIEngine::updateContent
+}
+
+// CFPController::OnStartQueue (14A2D8)
+void FPController::onStartQueue(uint32 queueId, uint32 sceneId) {
+	if (_scene->_sceneId == static_cast<int>(sceneId) && !_snapshotTaken) {
+		g_ngi->_stateManager->saveXml(true);
+		g_ngi->_exitManager->saveXml(true);
+		g_ngi->_taskManager->saveXml(true);
+		g_ngi->_tutorialManager->saveXml(true);
+		g_ngi->_achievementsManager->saveXml(true);
+		g_ngi->_chapterManager->saveXml(true);
+		g_ngi->_catalogManager->saveXml(true);
+	}
 }
 
 // CFPController::OnShow, the camera part and the resets; not ported: flurry, hints

@@ -41,6 +41,8 @@ public:
 	void onShow() override;
 	/** CFPController::OnHide (14A488) */
 	void onHide() override;
+	/** CFPController::OnStartQueue (14A2D8): the snapshot of the managers */
+	void onStartQueue(uint32 queueId, uint32 sceneId) override;
 	/** CFPController::OnUpdate: UpdateScroll, TestScroll every 10 ms, TestSwipe */
 	void onUpdate(uint32 elapsed) override;
 	/** CFPController::OnMessage: lift messages, MSG_SET_SAVING, MSG_RESETDEST only */

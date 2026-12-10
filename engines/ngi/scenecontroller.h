@@ -93,7 +93,6 @@ public:
 	virtual void onRemoveCopies() {}
 
 	Scene *_scene = nullptr; // +8, set by CScene::SetController
-	bool _field5 = false; // +5
 };
 
 } // End of namespace NGI
