@@ -408,9 +408,7 @@ void Sc04Controller::gramoNextFunc(uint32 elapsed) {
 	if (frame != -1) {
 		if (!_speaker->currMovement())
 			_speaker->startMovement(MV_SPK4_PLAY, 0, -1);
-		// CAniObject::SetCurFrame (F0C76)
-		if (_speaker->currMovement())
-			_speaker->setCurFrame(frame);
+		_speaker->setCurFrame(frame);
 	}
 }
 
@@ -1775,13 +1773,16 @@ void Sc04Controller::updateScroll() {
 		if (moves)
 			_cameraLocked = true;
 		if (_cameraLocked) {
+			_smooth = true;
 			if (moves || (_arcade && g_ngi->_aniMan)) {
 				setFollowHero(false);
 				if (fabsf(_scene->_x - 380.0f) > 3.0f)
 					setScrollTarget(380.0f - _scene->_x);
 			}
 		} else if (!_demoScroll) {
-			setFollowHero(true);
+			if (!_follow)
+				setFollowHero(true);
+			_smooth = false;
 		}
 		FPController::updateScroll();
 		return;
