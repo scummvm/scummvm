@@ -61,7 +61,7 @@ namespace NGI {
 
 // CGame::FindScene (FD030): the scenes 0, 1 and 2 are the inventory, the wait screen and the splash
 Scene *NGIEngine::findScene(int sceneId) {
-	if (usesXMLProject()) {
+	if (_gameVersion >= 201509) {
 		switch (sceneId) {
 		case 0:
 			return _inventory;
@@ -137,7 +137,7 @@ bool NGIEngine::isInventoryEnabled() {
 // CGame::PushScene (FE1D0): the scene goes on the stack, the sounds below pause
 void NGIEngine::pushScene(int sceneId) {
 	// nothing is pushed while a scene is pending (CGame +92)
-	if (usesXMLProject() && _gameLoader && _gameLoader->_preloadSceneId) {
+	if (_gameVersion >= 201509 && _gameLoader && _gameLoader->_preloadSceneId) {
 		warning("CGame::PushScene ");
 		return;
 	}
@@ -149,7 +149,7 @@ void NGIEngine::pushScene(int sceneId) {
 	debugC(1, kDebugInfo, "INFO t %u scene %d is pushed", g_system->getMillis(), sceneId);
 	if (!usesXMLProject() && _sceneStack.empty() && _currentScene)
 		_sceneStack.push_back(_currentScene);
-	if (usesXMLProject() && !scene->_putPrev)
+	if (_gameVersion >= 201509 && !scene->_putPrev)
 		_sceneSetting = true;
 	if (_preloadManager) {
 		// CScene::ResetCurrLoadingObj, CPreloadManager::PushScene: the textures load before the push
@@ -167,7 +167,7 @@ void NGIEngine::pushScene(int sceneId) {
 	mapper->setGameKeymapState("ngi-default", false);
 	mapper->setGameKeymapState("dialog", true);
 	scene->onShow();
-	if (usesXMLProject())
+	if (_gameVersion >= 201509)
 		_sceneSetting = false;
 }
 
@@ -185,7 +185,7 @@ void NGIEngine::popScene() {
 	_soundManager.stopInScene(scene->_sceneId);
 	_sceneStack.pop_back();
 	// CGame::OnMouseMove (FC920) with the cursor (the scene position goes in as the screen one)
-	if (!moviePlayer().isPlaying() && !_sceneSetting) {
+	if (_gameVersion < 201509 || (!moviePlayer().isPlaying() && !_sceneSetting)) {
 		getCurrentScene()->onMouseMove(0, _inputController->_hotSceneX, _inputController->_hotSceneY);
 		if (isInventoryEnabled())
 			_inventory->onMouseMove(0, _inputController->_hotSceneX, _inputController->_hotSceneY);
