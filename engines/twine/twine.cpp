@@ -545,6 +545,7 @@ Common::Error TwinEEngine::saveGameState(int slot, const Common::String &desc, b
 		return Common::kWritingFailed;
 	}
 	getMetaEngine()->appendExtendedSave(file.get(), getTotalPlayTime(), desc, isAutosave);
+	file->finalize();
 	return file->err() ? Common::kWritingFailed : Common::kNoError;
 }
 
@@ -555,13 +556,13 @@ Common::Error TwinEEngine::saveGameStream(Common::WriteStream *stream, bool isAu
 	return Common::Error(Common::kNoError);
 }
 
-void TwinEEngine::autoSave() {
+bool TwinEEngine::autoSave() {
 	if (isLBA2() && !canSaveGameStateCurrently()) {
-		return;
+		return false;
 	}
 	Common::U32String originalSceneName(_gameState->_sceneName, Common::kDos850);
 	const Common::String sceneName = originalSceneName.encode(Common::kUtf8);
-	saveGameState(getAutosaveSlot(), sceneName, true);
+	return saveGameState(getAutosaveSlot(), sceneName, true).getCode() == Common::kNoError;
 }
 
 void TwinEEngine::allocVideoMemory(int32 w, int32 h) {

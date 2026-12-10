@@ -248,7 +248,7 @@ public:
 	TwinEEngine(OSystem *system, Common::Language language, uint32 flagsTwineGameType, Common::Platform platform, TwineGameType gameType);
 	~TwinEEngine() override;
 
-	/** True after leaving the game loop via ESC without abandoning the session (LBA2). */
+	/** The LBA2 session can resume in memory or from its autosave after attract mode. */
 	bool _canResumeGame = false;
 
 	Common::Error run() override;
@@ -265,7 +265,7 @@ public:
 	int32 timerTick() const { return isLBA2() ? (1000 / DEFAULT_HZ) : 1; }
 	void wipeSaveSlot(int slot);
 	SaveStateList getSaveSlots() const;
-	void autoSave();
+	bool autoSave();
 
 	void pushMouseCursorVisible();
 	void popMouseCursorVisible();
