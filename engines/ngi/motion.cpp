@@ -2079,8 +2079,6 @@ int MctlGraph::getDirByMovement(int idx, int movId, bool mirror) {
 
 // CMctlGraph::GetDirByTurn: only turn[0..2] are compared, turn[3] never (as in the original)
 int MctlGraph::getDirByTurn(int idx, int movId, bool mirror) {
-	if (!movId)
-		return -1;
 	for (int i = 0; i < 4; i++) {
 		const MctlAniSub &dir = _aniData[idx]._directions[i];
 		for (int j = 0; j < 3; j++) {
@@ -2092,6 +2090,17 @@ int MctlGraph::getDirByTurn(int idx, int movId, bool mirror) {
 }
 
 int MctlGraph::getDirByPoint(int index, AniObject *ani) {
+	if (g_ngi->_gameVersion >= 201509) {
+		// CMctlGraph::GetDirByPoint (1AB07C): the movement counts are not used, the result is -1
+		if (getHitNode(static_cast<int>(ani->getCenterF().x), static_cast<int>(ani->getCenterF().y), 0)
+				|| getHitLink(static_cast<int>(ani->getCenterF().x), static_cast<int>(ani->getCenterF().y), -1, 0)
+				|| getNearestLink(static_cast<int>(ani->getCenterF().x), static_cast<int>(ani->getCenterF().y))) {
+			for (int i = 0; i < 4; i++)
+				_aniHandler.getNumMovements(ani->_id, ani->_staticsId, _aniData[index]._directions[i]._prevStaticId);
+		}
+		return -1;
+	}
+
 	if (getHitNode(ani->pivotX(), ani->pivotY(), 0) || getHitLink(ani->pivotX(), ani->pivotY(), -1, 0) || getNearestLink(ani->pivotX(), ani->pivotY())) {
 		int minidx = -1;
 		int min = 0;
