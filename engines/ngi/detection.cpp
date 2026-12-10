@@ -52,10 +52,12 @@ static const DebugChannelDef debugFlagList[] = {
 
 static const PlainGameDescriptor ngiGames[] = {
 	{"ngi", 		"Nikita Game Interface game"},
+	{"happy2", "Happy Birthday 2"}, // С днём рождения 2
 	{"mdream",		"Magic Dream"},
 	{"newrobinson", "New Robinson"}, // Новый Робинзон
 	{"newbarmalei", "New Barmaley"}, // Новый Бармалей
 	{"halge", "Halge"}, // Hälge
+	{"anigames", "Save the Leopard"}, // Спасти леопарда
 
 	{"fullpipe", "Full Pipe"}, // Полная труба
 
@@ -129,6 +131,15 @@ namespace NGI {
 
 static const NGIGameDescription gameDescriptions[] = {
 
+	// С днём рождения 2. Script driven, no .gam file; both languages are on one CD
+	// 1997/01. Nikita
+	NGI_GAME2("happy2", "CDDATA/DATAS/INTRO.MV", "1df7a8e743f9c183801e3de9e92971a0", 1143134,
+			  "HAPPY2_R.EXE", "594cde7fbf2c3c7b12959a86c3e5f306", 245760,
+			  Common::RU_RUS, 199701, kLineClassic),
+	NGI_GAME2("happy2", "CDDATA/DATAS/INTRO.MV", "1df7a8e743f9c183801e3de9e92971a0", 1143134,
+			  "HAPPY2_E.EXE", "b1177074d246a4a7b9fe42d18e48a8ef", 245760,
+			  Common::EN_ANY, 199701, kLineClassic),
+
 	// Magic Dream Russian version
 	// Волшебный сон
 	// 1997/05. Nikita
@@ -189,6 +200,10 @@ static const NGIGameDescription gameDescriptions[] = {
 	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
 			  "text/center.hlp", "25277af425f54c7b12c5bd9760b3a2d9", 927,
 			  Common::EN_GRB, 200110, kLineClassic),
+
+	// Спасти леопарда (WWF)
+	// 2002/12. Nikita
+	NGI_GAME("anigames", "AniGames/AniGames.gam", "3d700f03dc9139bd0f6043af2e758391", 424, Common::RU_RUS, 200212, kLineClassic),
 
 	// Full Pipe Russian version, 1.1.12 (2003) and 1.1.15 Special Edition (2004)
 	// Полная труба
