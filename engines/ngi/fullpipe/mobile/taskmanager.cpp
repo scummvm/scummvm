@@ -335,8 +335,8 @@ void TaskManager::activateTask(Task *task) {
 		return;
 
 	if (isTaskActivated(task->_id)) {
-		// the original tells the notebook again when it lacks the task (IsExistTask)
-		warnOnce("CTaskManager::ActivateTask of an activated task: notebook list is not ported");
+		if (g_ngi->_notebook && !g_ngi->_notebook->isExistTask(task))
+			onTaskStateChanged(task->_id);
 		return;
 	}
 
