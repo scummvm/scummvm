@@ -1532,7 +1532,7 @@ void Scene::renderDebug() {
 
 // CScene::Init (sum at +356): the objects that LoadPictures, LoadAnis and LoadRoamings go through
 void Scene::updateLoadingTotal() {
-	_loadingTotal = _aniObjects.size() + _pictureObjects.size() + _roamingObjects.size();
+	_loadingTotal = _aniObjects.size() + _pictureObjects.size() + _roamingObjects.size() + _selections.size();
 }
 
 // CScene::GetLoadingPercent (11FF90): one more object done, the share of all in thousandths
