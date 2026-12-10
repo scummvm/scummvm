@@ -17,6 +17,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#. Restored hotspot for a box of music records. Keep the leading space after the verb.
+msgid "interface.recordsName"
+msgstr " records"
+
 msgid "interface.passageName"
 msgstr " passage"
 
