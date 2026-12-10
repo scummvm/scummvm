@@ -217,6 +217,13 @@ class Movement : public GameObject {
 	Movement(Movement *src, AniObject *ani);
 	Movement(Movement *src, int *flag1, int flag2, AniObject *ani);
 
+private:
+	void initFields();
+	/** CMovement::CMovement (F271C) */
+	void copyAndroid(Movement *src, AniObject *ani);
+
+public:
+
 	bool load(MfcArchive &file) override;
 	bool load(MfcArchive &file, AniObject *ani);
 

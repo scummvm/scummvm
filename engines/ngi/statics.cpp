@@ -122,6 +122,9 @@ AniObject::AniObject() {
 AniObject::AniObject(Scene *scene) : AniObject() {
 	_scene = scene;
 	_title = "empty";
+	// CGameObject and CAniObject class ids (+24)
+	_classIds.push_back(1);
+	_classIds.push_back(4);
 	_sceneId = scene->_sceneId;
 }
 
@@ -215,6 +218,7 @@ AniObject::~AniObject() {
 		g_ngi->_aniHandler->detachAllObjects();
 }
 
+// CAniObject::CAniObject (F2818)
 AniObject::AniObject(AniObject *src) : GameObject(src) {
 	_shadowsOn = src->_shadowsOn;
 	_encodedRotation = src->_encodedRotation;
@@ -241,9 +245,9 @@ AniObject::AniObject(AniObject *src) : GameObject(src) {
 	setCurMovement(nullptr);
 	setCurStatics(nullptr);
 	_lastMovementId = src->_lastMovementId; // F2818 copies +168
-	// F2818: the copy keeps the statics of the source
-	if (g_ngi->_gameVersion >= 201509 && src->currStatics())
-		setCurStatics(getStatic(src->currStatics()->_staticsId));
+	// F2818: the copy keeps +164 of the source
+	if (g_ngi->_gameVersion >= 201509)
+		_staticsId = src->_staticsId;
 
 	for (uint i = 0; i < src->_movements.size(); i++) {
 		Movement *newmov;
@@ -2301,6 +2305,11 @@ void Statics::init(const XmlNode &node) {
 }
 
 Statics::Statics(Statics *src, bool reverse) : Phase(src, reverse) {
+	// CStatics::CStatics (F26B4): the CGameObject part is copied, the animation id is not
+	_scene = src->_scene;
+	_objectFlags = src->_objectFlags;
+	_locale = src->_locale;
+	_serializable = src->_serializable;
 	_staticsId = src->_staticsId;
 
 	if (reverse) {
@@ -2354,6 +2363,16 @@ Common::Point Statics::getCenter() const {
 }
 
 Movement::Movement() {
+	initFields();
+}
+
+// CMovement::CMovement (F053C)
+Movement::Movement(Scene *scene, int aniId) : GameObject(scene) {
+	initFields();
+	_aniId = aniId;
+}
+
+void Movement::initFields() {
 	_lastFrameSpecialFlag = 0;
 	_flipFlag = 0;
 	_updateFlag1 = 0;
@@ -2375,11 +2394,6 @@ Movement::Movement() {
 	_loopDelay = 83;
 }
 
-Movement::Movement(Scene *scene, int aniId) : Movement() {
-	_scene = scene;
-	_title = "empty";
-	_aniId = aniId;
-}
 
 // CMovement::Init (F0618)
 void Movement::init(const XmlNode &node) {
@@ -2516,6 +2530,12 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 	_link = src->_link;
 	_flipFlag = src->_flipFlag;
 	_currMovement = nullptr;
+
+	if (g_ngi->_gameVersion >= 201509) {
+		copyAndroid(src, ani);
+		return;
+	}
+
 	_prevStepX = src->_prevStepX;
 	_prevStepY = src->_prevStepY;
 	_nextStepX = src->_nextStepX;
@@ -2528,7 +2548,7 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 		newSize = src->_phases.size();
 	}
 
-	if (!newSize && g_ngi->_gameVersion < 201509) {
+	if (!newSize) {
 		warning("Movement::Movement: newSize = 0");
 
 		return;
@@ -2553,12 +2573,10 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 		_nextStatic = dynamic_cast<Statics *>(_phases.back());
 	} else {
 		for (int i = 0; i < newSize; i++) {
-			// CMovement::CMovement (F271C) copies the phases and leaves the source alone
-			if (g_ngi->_gameVersion < 201509)
-				src->setCurFrame(i);
+			src->setCurFrame(i);
 
-			if (g_ngi->_gameVersion >= 201509 || i < newSize - 1)
-				_phases.push_back(new Phase(g_ngi->_gameVersion >= 201509 ? src->_phases[i] : src->_curPhase, 0));
+			if (i < newSize - 1)
+				_phases.push_back(new Phase(src->_curPhase, 0));
 
 			_framePosOffsets[i].x = src->_framePosOffsets[i].x;
 			_framePosOffsets[i].y = src->_framePosOffsets[i].y;
@@ -2567,8 +2585,7 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 		_prevStatic = ani->getStatic(src->_prevStatic->_staticsId);
 		_nextStatic = ani->getStatic(src->_nextStatic->_staticsId);
 
-		if (g_ngi->_gameVersion < 201509)
-			_phases.push_back(_nextStatic);
+		_phases.push_back(_nextStatic);
 
 		this->_updateFlag1 = src->_updateFlag1;
 	}
@@ -2578,16 +2595,35 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 
 	_loopDelay = src->_loopDelay;
 	_counter = src->_counter;
+}
 
-	if (g_ngi->_gameVersion >= 201509) {
-		// CMovement::CMovement (F271C)
-		_curFrame = src->_curFrame;
-		_stopFrame = src->_stopFrame;
-		_cycled = src->_cycled;
-		_reverse = src->_reverse;
-		_slideX = src->_slideX;
-		_slideY = src->_slideY;
-	}
+// CMovement::CMovement (F271C): CAniObject sets the statics of the copy from its own
+void Movement::copyAndroid(Movement *src, AniObject *ani) {
+	_prevStaticId = src->_prevStaticId;
+	_nextStaticId = src->_nextStaticId;
+	_prevStepX = src->_prevStepX;
+	_prevStepY = src->_prevStepY;
+	_nextStepX = src->_nextStepX;
+	_nextStepY = src->_nextStepY;
+	_curFrame = src->_curFrame;
+	_stopFrame = src->_stopFrame;
+	_loopDelay = src->_loopDelay;
+	_mirrorPrev = src->_mirrorPrev;
+	_mirrorNext = src->_mirrorNext;
+	_link = src->_link;
+	for (uint i = 0; i < src->_phases.size(); i++)
+		_phases.push_back(new Phase(src->_phases[i], false));
+	_cycled = src->_cycled;
+	_reverse = src->_reverse;
+	_slideX = src->_slideX;
+	_slideY = src->_slideY;
+
+	_framePosOffsets = src->_framePosOffsets;
+	_prevStatic = ani->getStatic(_prevStaticId);
+	_nextStatic = ani->getStatic(_nextStaticId);
+	if (!_phases.empty())
+		_curPhase = _phases[0];
+	updateCurrDynamicPhase();
 }
 
 bool Movement::load(MfcArchive &file) {
