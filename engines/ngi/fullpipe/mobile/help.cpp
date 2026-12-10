@@ -160,13 +160,13 @@ void HelpController::calculationPostHelp(float &x, float &y, float centerX, floa
 // CHelpController::OnShow (151DEC)
 void HelpController::onShow() {
 	const Vector2 center = _hero->getCenterF();
-	const Common::Point size = _hero->getSize();
+	const Vector2 size = _hero->getSizeF();
 	Scene *below = g_ngi->getSceneInStack(0);
 	float x;
 	float y;
 	calculationPostHelp(x, y, center.x, center.y, size.x, size.y, below->_x, below->_y);
-	_scene->_x = (int)x;
-	_scene->_y = (int)y;
+	_scene->_x = x;
+	_scene->_y = y;
 }
 
 // CHelpController::OnUpdate (151B78): the scene below goes on
