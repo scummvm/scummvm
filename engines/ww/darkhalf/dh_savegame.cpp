@@ -149,12 +149,11 @@ bool GameDarkHalf::readSavegame(int slot) {
 			_walkingSprites[i][j] = nullptr;
 		}
 	}
+	initSprites();
 	if (_gameFlags4 & 0x40) {
 		r5_loadDisguiseSprites();
 		_inventoryItems[kItemDisguise].locationId = -2;
 		moveObjectToRoom(kObjR12PoliceVan, 12);
-	} else {
-		initSprites();
 	}
 
 	_isInventoryOpen = false;

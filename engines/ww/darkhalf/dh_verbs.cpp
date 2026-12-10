@@ -1466,19 +1466,17 @@ void GameDarkHalf::r5_putOnDisguise() {
 	refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, false);
 }
 
-// Not a function of the original: the first part of r5_putOnDisguise, also used when loading a savegame
+// Not a function of the original: the first part of r5_putOnDisguise, also used when loading a savegame.
+// The disguise pictures are only the top of the sprites (50x12 or 50x13: the head with the cap and the glasses),
+// drawn over the top of the 4 walking frames and of the standing sprite of each direction
 void GameDarkHalf::r5_loadDisguiseSprites() {
 	static const char *const kDisguisePictures[6] = { "fdisg.pcx", "ldisg.pcx", "xdisg.pcx", "bdisg.pcx", "ddisg.pcx", "sdisg.pcx" };
 
 	GxlArchive *kua02Gxl = new GxlArchive("kua02");
 	for (int i = 0; i < 6; ++i) {
-		// The same picture is used for the 4 walking frames and for the standing sprite
-		for (int j = 0; j < 4; ++j) {
-			delete _walkingSprites[i][j];
-			_walkingSprites[i][j] = kua02Gxl->loadSurface(kDisguisePictures[i]);
-		}
-		delete _standingSprites[i];
-		_standingSprites[i] = kua02Gxl->loadSurface(kDisguisePictures[i]);
+		for (int j = 0; j < 4; ++j)
+			_vm->drawImageToSurface(kua02Gxl, kDisguisePictures[i], _walkingSprites[i][j], 0, 0);
+		_vm->drawImageToSurface(kua02Gxl, kDisguisePictures[i], _standingSprites[i], 0, 0);
 	}
 	delete kua02Gxl;
 }
