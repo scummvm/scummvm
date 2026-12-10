@@ -228,7 +228,7 @@ void SoundManager::stopAll() {
 // CSoundManager::Attenuate (12513C)
 void SoundManager::attenuate() {
 	for (Sound *sound : _sounds) {
-		if (sound->isPlaying())
+		if (sound->isPlayed(0))
 			sound->attenuate();
 	}
 }
