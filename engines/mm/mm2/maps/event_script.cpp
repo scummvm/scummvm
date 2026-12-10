@@ -409,9 +409,11 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			state.condition = resident[0x42f];
 			return kScriptStepWaiting;
 		}
+		auto *input = dynamic_cast<ScriptInputServices *>(services);
+		if (!input) return kScriptStepUnsupported;
 		for (;;) {
 			uint16 key;
-			if (!services->readPromptInput(prompt.mode, key)) {
+			if (!input->readPromptInput(prompt.mode, key)) {
 				cursor = READ_LE_UINT16(resident + 0x42a);
 				state.condition = resident[0x42f];
 				return kScriptStepUnsupported;
@@ -501,9 +503,11 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			state.condition = resident[0x42f];
 			return kScriptStepWaiting;
 		}
+		auto *input = dynamic_cast<ScriptInputServices *>(services);
+		if (!input) return kScriptStepUnsupported;
 		for (;;) {
 			uint length;
-			if (!services->readScriptTextLine(resident + 0x54c4, 10, length))
+			if (!input->readScriptTextLine(resident + 0x54c4, 10, length))
 				return kScriptStepUnsupported;
 			const ScriptStepResult answer = finishScriptText(resident, length);
 			if (answer == kScriptStepContinue)
@@ -577,12 +581,14 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			state.condition = resident[0x42f];
 			return kScriptStepWaiting;
 		}
+		auto *input = dynamic_cast<ScriptInputServices *>(services);
 		while (delay.action() != ScriptDelay::kDone) {
 			uint16 key = 0;
+			if (!input) return kScriptStepUnsupported;
 			if (delay.action() == ScriptDelay::kPoll) {
-				if (!services->pollScriptKeyboard(key))
+				if (!input->pollScriptKeyboard(key))
 					return kScriptStepUnsupported;
-			} else if (!services->waitScriptTimerTicks(delay.waitTicks())) {
+			} else if (!input->waitScriptTimerTicks(delay.waitTicks())) {
 				return kScriptStepUnsupported;
 			}
 			delay.advance(key != 0);
@@ -606,8 +612,11 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			state.condition = resident[0x42f];
 			return kScriptStepWaiting;
 		}
-		if (effect < 10 && !playSoundEffect(effect, resident[0x3d0], resident[0x3d1], *services))
-			return kScriptStepInvalid;
+		if (!pending && effect < 10 && resident[effect ? 0x3d0 : 0x3d1]) {
+			auto *input = dynamic_cast<ScriptInputServices *>(services);
+			if (!input || !playSoundEffect(effect, resident[0x3d0], resident[0x3d1], *input))
+				return kScriptStepInvalid;
+		}
 		cursor = READ_LE_UINT16(resident + 0x42a);
 		state.condition = resident[0x42f];
 		break;

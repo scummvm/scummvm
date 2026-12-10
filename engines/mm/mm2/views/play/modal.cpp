@@ -26,6 +26,7 @@
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
+#include "mm/mm2/sound.h"
 #include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/monster_animation.h"
@@ -34,6 +35,59 @@
 namespace MM {
 namespace MM2 {
 namespace Views {
+
+void EffectPlayback::start(const SoundEffectCursor &cursor, uint32 now) {
+	_cursor = cursor;
+	_noteEnd = now;
+	_playing = _ready = false;
+}
+
+bool EffectPlayback::advance(uint32 now) {
+	if (int32(now - deadline()) < 0)
+		return false;
+	if (_playing) {
+		_playing = false;
+		if (g_engine->play().hasPendingKey()) {
+			if (g_engine->playResidentState()[0x3ce] == 2)
+				g_engine->play().pollKey();
+			return true;
+		}
+	}
+	if (!_ready && !_cursor.next(_note))
+		return true;
+	if (g_engine->_sound->isEffectPlaying() && now - _noteEnd < 500) {
+		_ready = true;
+		_drainPoll = now + 1;
+		return false;
+	}
+	_ready = false;
+	g_engine->_sound->queueEffectTone(_note.frequency, _note.ticks);
+	_noteEnd = now + timerTicksToMillis(_note.ticks);
+	_playing = true;
+	return false;
+}
+
+bool PlayInput::playEffect(int16 effect, std::function<bool()> resume) {
+	assert(!effectPending());
+	const auto &state = g_engine->playResidentState();
+	SoundEffectCursor cursor;
+	if (!cursor.start(effect, state[0x3d0], state[0x3d1]))
+		return false;
+	const uint32 now = g_system->getMillis();
+	_effect.start(cursor, now);
+	if (_effect.advance(now))
+		return resume();
+	_afterEffect = resume;
+	return true;
+}
+
+bool PlayInput::advanceEffect(uint32 now) {
+	if (!_afterEffect || !_effect.advance(now))
+		return true;
+	std::function<bool()> resume;
+	resume.swap(_afterEffect);
+	return resume();
+}
 
 void PlayInput::queueInput(const Common::Event &event) {
 	g_engine->_views->_play.bufferEvent(event);
@@ -63,7 +117,7 @@ bool PlayInput::msgAction(const Graphics::Views::ActionMessage &msg) {
 }
 
 uint16 CommandDialog::pollKey() const {
-	return g_engine->play().pollKey(false);
+	return g_engine->play().pollKey();
 }
 
 void CommandDialog::SceneKeyWait::start(uint32 now) {
@@ -152,11 +206,14 @@ void ServiceDialog::beginDialog() {
 	addView();
 }
 
-void ServiceDialog::playSound(int16 effect) {
+bool ServiceDialog::playSound(int16 effect, std::function<bool()> resume) {
 	const uint32 before = g_system->getMillis();
-	g_engine->playGameSound(effect);
-	const uint32 after = g_system->getMillis();
-	if (after != before) _time = after;
+	return playEffect(effect, [this, before, resume]() {
+		const uint32 now = g_system->getMillis();
+		if (now != before)
+			_time = now;
+		return resume();
+	});
 }
 
 bool ServiceDialog::endDialog() {
@@ -225,7 +282,9 @@ bool ServiceDialog::waitChild() {
 }
 
 bool ServiceDialog::advance(uint32 now) {
-	while (!g_engine->shouldQuit() && g_engine->focusedView() == this && _input != kNone) {
+	while (!g_engine->shouldQuit() && g_engine->focusedView() == this && (_input != kNone || effectPending())) {
+		if (effectPending())
+			return advanceEffect(now);
 		uint16 key = 0;
 		switch (_input) {
 		case kMonster:

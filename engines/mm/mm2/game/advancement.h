@@ -37,10 +37,9 @@ public:
 	virtual void writeTrainingNumber(uint16 value) = 0;
 	virtual void writeTrainingGold(uint32 value) = 0;
 	virtual void clearTrainingCells(byte left, byte top, byte right, byte bottom) = 0;
-	virtual bool advanceTrainingAnimation() = 0;
-	virtual bool readTrainingKey(uint16 &key) = 0;
+
 	virtual void setTrainingHighlight(bool enabled) = 0;
-	virtual bool trainingStartupPrompt() = 0;
+
 	virtual void drawTrainingJunctions() = 0;
 	virtual void drawTrainingEscape() = 0;
 	virtual bool gatherTrainingGold(uint16 partyIndex) = 0;

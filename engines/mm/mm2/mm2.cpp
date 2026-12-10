@@ -64,15 +64,6 @@ void MM2Engine::initRenderMode() {
 	_resources.setRenderMode(Common::parseRenderMode(ConfMan.get("render_mode")));
 }
 
-void MM2Engine::waitTimerTicks(uint16 ticks) {
-	if (!ticks)
-		return;
-	const uint64 currentTick = timerTicks();
-	const uint64 deadline = timerTicksToMicros(currentTick + ticks);
-	while (!shouldQuit() && uint64(g_system->getMillis() - _timerOrigin) * 1000 < deadline)
-		g_engine->sleepMillis(1);
-}
-
 void MM2Engine::mixResidentSeedWithClock() {
 	TimeDate time;
 	g_system->getTimeAndDate(time);
@@ -120,6 +111,10 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	}
 }
 
+Views::CharacterSheet &MM2Engine::characterSheet() {
+	return _views->_characterSheet;
+}
+
 Views::MapView &MM2Engine::mapView() {
 	return _views->_play._mapView;
 }
@@ -154,19 +149,7 @@ void MM2Engine::noteActionConsumed(int action) {
 	noteInputConsumed(event);
 }
 
-void MM2Engine::sleepMillis(uint32 millis) {
-	pumpViewEvents();
-	g_system->delayMillis(millis);
-}
-
-void MM2Engine::pumpViewEvents() {
-	if (pollViewEvents())
-		updateViewFrame();
-	else if (!shouldQuit())
-		quitGame();
-}
-
-bool MM2Engine::pollViewEvents() {
+bool MM2Engine::pollViewEvents(bool duringEffect) {
 	using namespace Graphics::Views;
 	Common::Event event;
 	while (g_system->getEventManager()->pollEvent(event)) {
@@ -186,7 +169,9 @@ bool MM2Engine::pollViewEvents() {
 				continue;
 			break;
 		}
-		_nextViewFrame = 0;
+		auto *view = dynamic_cast<Views::PlayInput *>(focusedView());
+		if (duringEffect || !view || !view->effectPending())
+			_nextViewFrame = 0;
 		break;
 	}
 	return true;
@@ -203,30 +188,58 @@ void MM2Engine::updateViewFrame() {
 }
 
 void MM2Engine::runViewLoop() {
+	enum Stage { kPoll, kCheckDeadline, kSleep };
+	Stage stage = kPoll;
+	bool resumeEvent = false;
 	while (focusedView() && !Engine::shouldQuit()) {
-		if (!pollViewEvents() || !focusedView())
-			break;
-		if (_menuLoadInterrupt && !Engine::shouldQuit()) {
-			_menuLoadInterrupt = false;
-			_sound->stop();
-			_resources.loadSpells();
-			replaceView(&_views->_play, true);
+		auto *view = dynamic_cast<Views::PlayInput *>(focusedView());
+		if (view && view->effectPending()) {
+			if (int32(g_system->getMillis() - view->effectDeadline()) >= 0) {
+				view->tick();
+				if (focusedView() != view || !view->effectPending())
+					continue;
+			}
+			if (!pollViewEvents(true) || !focusedView())
+				break;
+			updateViewFrame();
+			g_system->delayMillis(1);
+			continue;
+		}
+		if (stage == kPoll) {
+			stage = kCheckDeadline;
+			if (!pollViewEvents() || !focusedView())
+				break;
+			view = dynamic_cast<Views::PlayInput *>(focusedView());
+			if (view && view->effectPending()) {
+				resumeEvent = true;
+				continue;
+			}
+		}
+		uint32 deadline;
+		if (stage == kCheckDeadline) {
+			if (resumeEvent) {
+				_nextViewFrame = 0;
+				resumeEvent = false;
+			}
+			if (_menuLoadInterrupt && !Engine::shouldQuit()) {
+				_menuLoadInterrupt = false;
+				_sound->stop();
+				_resources.loadSpells();
+				replaceView(&_views->_play, true);
+				view = &play();
+			}
+			stage = kSleep;
+			if (view && view->nextInputPoll(deadline) && int32(g_system->getMillis() - deadline) >= 0) {
+				view->tick();
+				continue;
+			}
 		}
 		uint32 delay = 10;
-		uint32 deadline;
-		auto *dialog = dynamic_cast<Views::CommandDialog *>(focusedView());
-		if (dialog && dialog->nextInputPoll(deadline)) {
-			if (int32(g_system->getMillis() - deadline) >= 0) {
-				dialog->tick();
-				if (!focusedView())
-					break;
-				dialog = dynamic_cast<Views::CommandDialog *>(focusedView());
-			}
-			if (dialog && dialog->nextInputPoll(deadline)) {
-				const int32 remaining = int32(deadline - g_system->getMillis());
-				delay = remaining > 0 ? MIN<uint32>(delay, remaining) : 1;
-			}
+		if (view && view->nextInputPoll(deadline)) {
+			const int32 remaining = int32(deadline - g_system->getMillis());
+			delay = remaining > 0 ? MIN<uint32>(delay, remaining) : 1;
 		}
+		stage = kPoll;
 		g_system->delayMillis(delay);
 		updateViewFrame();
 	}

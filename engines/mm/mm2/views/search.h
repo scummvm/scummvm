@@ -43,6 +43,9 @@ class Search : public ServiceDialog {
 	bool startDoorTrap();
 	bool tryLock(uint16 selected);
 	bool collectTreasure();
+	bool startRewards(bool loose);
+	bool rewardItem(uint slot, bool loose);
+	bool trapSounds(uint remaining, std::function<bool()> resume);
 	bool drawTrapFrame();
 	bool closeChest();
 	bool inspectChest();

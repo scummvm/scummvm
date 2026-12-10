@@ -46,6 +46,7 @@
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/views/menu/character_creation.h"
 #include "mm/mm2/views/menu/character_menu.h"
+#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/inn.h"
 #include "mm/mm2/views/menu/transfer.h"
 #include "mm/mm2/views/menu/view_characters.h"
@@ -81,6 +82,7 @@ struct Dialogs {
 	AboutBookTwo _aboutBookTwo;
 	CopyDisk _copyDisk;
 	CharacterMenu _characterMenu;
+	CharacterSheet _characterSheet;
 	CharacterCreation _characterCreation;
 	ViewCharacters _viewCharacters;
 	Transfer _transfer;

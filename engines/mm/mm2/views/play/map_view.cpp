@@ -432,7 +432,7 @@ bool MapView::drawTerrainImage(byte image, byte frame) {
 	Gfx::MonsterAnimationResource &scriptMonster = g_engine->play()._playScriptMonster;
 	ScriptServices &scriptServices = *g_engine->play()._scriptServices;
 	scriptServices.resetViewport();
-	if (!g_engine->prepareMonsterAnimation(image))
+	if (!g_engine->play().prepareMonsterAnimation(image))
 		return false;
 	const Common::Array<byte> *pixels = scriptMonster.frame(frame);
 	if (!pixels)

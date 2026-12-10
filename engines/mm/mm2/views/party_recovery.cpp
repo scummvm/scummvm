@@ -58,9 +58,8 @@ bool PartyRecovery::died() {
 	for (uint row = 0; row < ARRAYSIZE(lines); ++row)
 		if (!g_engine->drawPlayWrappedText(lines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0)) return false;
 	g_engine->updateScreen();
-	playSound(7);
 	_phase = kDeath;
-	return waitKey();
+	return playSound(7, [this]() { return waitKey(); });
 }
 
 bool PartyRecovery::lost() {
@@ -75,13 +74,13 @@ bool PartyRecovery::handleInput(uint16 key) {
 	if (_phase == kLost)
 		return Game::finishLostParty(state.data(), state.size(), *g_engine->play()._playServices) && endDialog();
 	if (_phase == kInn)
-		return g_engine->finishInnSelection(g_engine->_views->_inn.selectedParty()) && endDialog();
+		return g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty()) && endDialog();
 	if (key != 13) return waitKey();
 	if (!scripts().mixDosClock()) return false;
 	state[0x392] = state[0x3d4];
 	_phase = kInn;
 	waitChild();
-	return g_engine->openInnSelection(1);
+	return g_engine->play().openInnSelection(1);
 }
 
 } // namespace Views

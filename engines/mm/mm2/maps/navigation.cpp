@@ -262,9 +262,7 @@ bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &
 		resident[0x59c6] = mask;
 		resident[0x59c7] = shift;
 	}
-	services.playMovementSound();
-	services.refreshMapBoundary();
-	resident[0x39b] = 1;
+	services.finishPartyTurn(resident);
 	return true;
 }
 

@@ -36,7 +36,7 @@ bool drawInputCursorFrame(uint16 &frameIndex, AnimatedKeyServices &services) {
 }
 
 bool readAnimatedKey(uint16 &outputFlags, uint16 &frameIndex,
-		uint16 &key, AnimatedKeyServices &services) {
+		uint16 &key, BlockingKeyServices &services) {
 	const uint16 savedFlags = outputFlags;
 	outputFlags = 0;
 	do {

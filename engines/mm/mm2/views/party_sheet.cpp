@@ -30,6 +30,7 @@
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/party_sheet.h"
 #include "mm/mm2/views/play/map_view.h"
@@ -117,7 +118,7 @@ bool PartySheet::showMember() {
 	byte *member = state + 0x7e20 + _slot * 0x82;
 	if (state[0x397]) {
 		Common::copy(member, member + 0x82, engine.roster()._data.begin() + _slot * 0x82);
-		engine.drawMenu2CharacterDetail('1' + _partyIndex, _slot); state[0x397] = 0;
+		engine.characterSheet().drawDetail('1' + _partyIndex, _slot); state[0x397] = 0;
 	}
 	Gfx::Windows &w = engine.windows();
 	w.setTextColor(state[0x346]);
@@ -198,7 +199,7 @@ bool PartySheet::chooseAction(uint16 key) {
 		return selectMember(key);
 	if (state[0x3ce] == 2 && key == 'V') {
 		engine.clearMenu2Cells(10, 21, 29, 21);
-		engine.openSpellBook(member);
+		engine.characterSheet().openSpellBook(member);
 		_phase = kBook;
 		return waitKey();
 	}
@@ -482,7 +483,7 @@ bool PartySheet::handleInput(uint16 key) {
 	case kMember: return chooseAction(key);
 	case kBook:
 		if (key != 0x1b) return waitKey();
-		engine.closeSpellBook(true);
+		engine.characterSheet().closeSpellBook(true);
 		return showMember();
 	case kItem: return changeItem(key);
 	case kPool: return pool(key);
@@ -509,7 +510,7 @@ bool PartySheet::beginCast(uint16 itemSpell) {
 	_castMap = state[0x392]; _castX = state[0x393]; _castY = state[0x394];
 	_accepted = false; _jump = false; _success = false; _blockedAgain = _clearTargetCosts = false;
 	if (_itemCast) return prepareCast(itemSpell);
-	engine.panels().openSpellTextWindow(member);
+	engine.characterSheet().openSpellTextWindow(member);
 	engine.clearMenu2Cells(1, 20, 38, 22);
 	engine.drawText(2, 21, "Cast Spell Level: ", state[0x346], false);
 	g_engine->updateScreen();
@@ -561,7 +562,7 @@ bool PartySheet::prepareCast(uint16 spellId) {
 	if (castFromItem) state[0x694e] = 1;
 	if (!_statusSpell && !_targetSpell && !_itemSpell && !_moveSpell) return finishCast();
 	if (_itemSpell) {
-		engine.panels().restoreSpellTextWindow();
+		engine.characterSheet().restoreSpellTextWindow();
 		engine.drawText(24, 21, "On which (A-F)?", state[0x346], false);
 		g_engine->updateScreen();
 		_phase = kSpellItem;
@@ -614,11 +615,10 @@ bool PartySheet::spellMessage(bool success) {
 	byte *state = residentState.data();
 	engine.clearMenu2Cells(1, 20, 38, 22);
 	engine.drawText(success ? 17 : 12, 21, success ? "* Done *" : "* Spell Failed *", state[0x346], false);
-	if (!success) engine.playGameSound(9);
-	g_engine->updateScreen();
 	_success = success;
 	_phase = kSpellResult;
-	return waitKeyboard(50);
+	auto resume = [this]() { g_engine->updateScreen(); return waitKeyboard(50); };
+	return success ? resume() : playSound(9, resume);
 }
 
 bool PartySheet::paySpellCosts() {
@@ -638,7 +638,7 @@ bool PartySheet::finishCast() {
 	ScriptServices &scriptServices = scripts();
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
-	engine.panels().restoreSpellTextWindow(); g_engine->updateScreen();
+	engine.characterSheet().restoreSpellTextWindow(); g_engine->updateScreen();
 	state[0x396] = 0;
 	if (_itemCast) state[0x694e] = 0; else state[0x428] = 0;
 	if (_accepted && !_itemCast && (_castMap != state[0x392] || _castX != state[0x393] || _castY != state[0x394])) {
@@ -765,12 +765,12 @@ bool PartySheet::applySpell() {
 			return waitKey();
 		}
 	} else if (spellId == 5) {
-		engine.panels().restoreSpellTextWindow();
+		engine.characterSheet().restoreSpellTextWindow();
 		_phase = kMap;
 		waitChild();
 		return services.performPlayCommandAction(Game::kPlayShowMap, 0);
 	} else if (spellId == 1) {
-		engine.panels().restoreSpellTextWindow();
+		engine.characterSheet().restoreSpellTextWindow();
 		engine.drawText(1, 20, "Charges:", state[0x346], false);
 		static const byte columns[] = {10,17,24,10,17,24};
 		for (uint i = 0; i < 6; ++i)

@@ -284,27 +284,6 @@ void PlayPanels::drawPlayDateAndFacing() {
 	w.writeCharacter(g_engine->_playState.resident[0x3cf]);
 	g_engine->_playState.resident[0x39a] = 0;
 }
-void PlayPanels::openSpellTextWindow(const byte *record) {
-	Gfx::Windows &w = g_engine->windows();
-	g_engine->_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
-	w.textWindow(g_engine->_spellWindow).restoreMode = 1;
-	w.textWindow(g_engine->_spellWindow).background = g_engine->_playState.resident[0x342];
-	w.activateTextWindow(g_engine->_spellWindow);
-	w.setTextWindowCachedFile(0);
-	g_engine->drawMenu2SpellGrid(record);
-	w.setActiveTextWindow(g_engine->_mainTextWindow);
-}
-void PlayPanels::restoreSpellTextWindow() {
-	if (!g_engine->_spellWindow)
-		return;
-	Gfx::Windows &w = g_engine->windows();
-	w.setActiveTextWindow(g_engine->_spellWindow);
-	w.deactivateTextWindow(g_engine->_spellWindow);
-	g_engine->_spellWindow = 0;
-	w.setActiveTextWindow(g_engine->_mainTextWindow);
-	w.setActiveGraphicsWindow(g_engine->_mainGraphicsWindow);
-	g_engine->clearMenu2Cells(1, 0x13, 0x26, 0x16);
-}
 void PlayPanels::refreshStatus() {
 	byte &dirty = g_engine->playResidentState()[0x39a];
 	if (dirty) {

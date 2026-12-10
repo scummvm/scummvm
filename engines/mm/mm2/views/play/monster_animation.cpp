@@ -33,38 +33,31 @@
 namespace MM {
 namespace MM2 {
 
-bool MM2Engine::drawTrapFrame(uint16 frame, uint16 x, uint16 y) {
-	MonsterAnimationServices &monsterAnimationServices = *play()._monsterAnimationServices;
+bool Views::Play::drawTrapFrame(uint16 frame, uint16 x, uint16 y) {
+	MonsterAnimationServices &monsterAnimationServices = *_monsterAnimationServices;
 	return monsterAnimationServices.drawAnimationFrame(frame, x, y);
 }
 
-bool MM2Engine::animateMonsterInput(uint16 &key) {
-	MonsterAnimationServices &monsterAnimationServices = *play()._monsterAnimationServices;
-	key = 0;
-	return Gfx::processPlayAnimationStep(_playState.resident.data(),
-		_playState.resident.size(), key, monsterAnimationServices);
-}
-
-void MM2Engine::freeMonsterFrames() {
-	Gfx::MonsterAnimationResource &scriptMonster = play()._playScriptMonster;
+void Views::Play::freeMonsterFrames() {
+	Gfx::MonsterAnimationResource &scriptMonster = _playScriptMonster;
 	scriptMonster = Gfx::MonsterAnimationResource();
 }
 
-bool MM2Engine::prepareMonsterAnimation(byte image) {
-	Gfx::MonsterAnimationResource &scriptMonster = play()._playScriptMonster;
-	ScriptServices &scriptServices = *play()._scriptServices;
+bool Views::Play::prepareMonsterAnimation(byte image) {
+	Gfx::MonsterAnimationResource &scriptMonster = _playScriptMonster;
+	ScriptServices &scriptServices = *_scriptServices;
 	if (!image)
 		return false;
-	if (_playState.resident[0x39e])
+	if (g_engine->_playState.resident[0x39e])
 		scriptServices.clearScreenRegion(8);
-	_playState.resident[0x398] = 0;
+	g_engine->_playState.resident[0x398] = 0;
 	Common::Array<byte> data;
-	if (!_resources.readImage("monsters", data))
+	if (!g_engine->_resources.readImage("monsters", data))
 		return false;
 	Common::Array<byte> background;
 	background.resize(96 * 96);
-	const bool captureScreen = renderMode() == Common::kRenderCGA || !_activeDisplayPage;
-	Graphics::Surface *source = captureScreen ? g_engine->getScreen()->surfacePtr() : _playDisplayPage.surfacePtr();
+	const bool captureScreen = g_engine->renderMode() == Common::kRenderCGA || !g_engine->_activeDisplayPage;
+	Graphics::Surface *source = captureScreen ? g_engine->getScreen()->surfacePtr() : g_engine->_playDisplayPage.surfacePtr();
 	if (!source || source->format.bytesPerPixel != 1 || source->w < 160 || source->h < 128) {
 		if (captureScreen && source)
 			g_engine->getScreen()->markAllDirty();
@@ -75,10 +68,10 @@ bool MM2Engine::prepareMonsterAnimation(byte image) {
 			(const byte *)source->getBasePtr(64, y + 32) + 96, background.data() + y * 96);
 	if (captureScreen)
 		g_engine->getScreen()->markAllDirty();
-	const Gfx::ImageFormat format = renderMode() == Common::kRenderCGA ?
+	const Gfx::ImageFormat format = g_engine->renderMode() == Common::kRenderCGA ?
 		Gfx::kImageFormatCGA4 : Gfx::kImageFormatEGA16;
 	if (!scriptMonster.prepare(data.data(), data.size(), image, format, background.data(), background.size()) ||
-			!Gfx::applyMonsterAnimation(scriptMonster, _playState.resident.data(), _playState.resident.size()))
+			!Gfx::applyMonsterAnimation(scriptMonster, g_engine->_playState.resident.data(), g_engine->_playState.resident.size()))
 		return false;
 	return true;
 }
@@ -93,11 +86,6 @@ bool MonsterAnimationServices::drawAnimationFrame(uint16 frame, uint16 x, uint16
 	g_engine->getScreen()->copyRectToSurface(pixels->data(), 96, x, y, 96, 96);
 	g_engine->updateScreen();
 	return true;
-}
-
-bool MonsterAnimationServices::waitAnimationTick(uint16 &key) {
-	key = engine.play().waitKey(1);
-	return !engine.shouldQuit();
 }
 
 } // namespace MM2

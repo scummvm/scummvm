@@ -174,51 +174,10 @@ void ScriptServices::drawPlayStatusSeparator() {
 		g_engine->updateScreen();
 }
 
-bool ScriptServices::readPromptInput(Maps::PromptInputMode mode, uint16 &key) {
-	if (mode == Maps::kPromptAnimationStep)
-		return animateMonsterInput(key);
-	if (mode == Maps::kPromptIndoorAnimation)
-		return animateInput(key);
-	if (mode == Maps::kPromptOutdoorPoll) {
-		key = engine.play().pollKey();
-		if (!key)
-			g_engine->sleepMillis(1);
-		return !engine.shouldQuit();
-	}
-	return false;
-}
-
-bool ScriptServices::waitScriptTimerTicks(uint16 ticks) {
-	const uint32 deadline = g_system->getMillis() + timerTicksToMillis(ticks);
-	while (!engine.shouldQuit() && g_system->getMillis() < deadline)
-		g_engine->sleepMillis(1);
-	return !engine.shouldQuit();
-}
-
 bool ScriptServices::writeScriptTextSpace() {
 	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
 	WindowInput input(*this, flags, centeredWindow, textColor, 0);
 	return input.writeCharacter(' ');
-}
-
-bool ScriptServices::readScriptTextLine(byte *buffer, uint maxLength, uint &length) {
-	if (!buffer) return false;
-	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
-	uint16 frameIndex = READ_LE_UINT16(&engine._playState.resident[0x512]);
-	WindowInput input(*this, flags, centeredWindow, textColor, 0);
-	length = 0;
-	for (;;) {
-		uint16 key;
-		const bool read = Views::readAnimatedKey(flags, frameIndex, key, input);
-		WRITE_LE_UINT16(&engine._playState.resident[0x4964], flags);
-		WRITE_LE_UINT16(&engine._playState.resident[0x512], frameIndex);
-		if (!read) return false;
-		bool ended;
-		if (!editScriptText(key, buffer, maxLength, length, ended))
-			return false;
-		if (ended)
-			return true;
-	}
 }
 
 bool ScriptServices::editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended) {
@@ -272,21 +231,6 @@ bool ScriptServices::runScriptOverlay(byte command) {
 	return engine._views->_training.visit();
 }
 
-bool ScriptServices::readAnimatedKeyRange(byte column, byte row, byte first, byte last, uint16 &key) {
-	Gfx::TextWindowState window{0, 0, 39, 24, column, row, true};
-	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
-	uint16 frameIndex = READ_LE_UINT16(&engine._playState.resident[0x512]);
-	WindowInput input(*this, flags, window, textColor, 0);
-	do {
-		const bool read = Views::readAnimatedKey(flags, frameIndex, key, input);
-		WRITE_LE_UINT16(&engine._playState.resident[0x4964], flags);
-		WRITE_LE_UINT16(&engine._playState.resident[0x512], frameIndex);
-		if (!read) return false;
-		key &= 0xff;
-	} while (key != 0x1b && (key < first || key > last));
-	return true;
-}
-
 void ScriptServices::writeTrainingString(uint16 offset) {
 	const byte *resident = engine._playState.resident.data();
 	uint end = offset;
@@ -323,22 +267,6 @@ void ScriptServices::clearTrainingCells(byte left, byte top, byte right, byte bo
 	engine.clearMenu2Cells(left, top, right, bottom);
 }
 
-bool ScriptServices::readTrainingKey(uint16 &key) {
-	if (!animateMonsterInput(key)) return false;
-	const uint16 classOffset = uint16(0x482b + key);
-	if (engine._playState.resident[classOffset] & 2) key -= 0x20;
-	return true;
-}
-
-bool ScriptServices::trainingStartupPrompt() {
-	engine._playState.resident[0x50ff] = 0xfd;
-	engine._playState.resident[0x42f] = 0;
-	uint16 key;
-	do { if (!readTrainingKey(key)) return false; } while (key != 'Y' && key != 'N');
-	if (key == 'Y') ++engine._playState.resident[0x42f];
-	return true;
-}
-
 void ScriptServices::drawTrainingEscape() {
 	Gfx::Windows &w = engine.windows();
 	w.setTextColor(engine._playState.resident[0x346]);
@@ -355,23 +283,6 @@ void ScriptServices::drawMemberPrompt() {
 	resident[uint16(prompt + 18)] = byte(resident[0x426] + '0');
 	drawTrainingEscape();
 	drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
-}
-
-bool ScriptServices::readEligibleMember(uint16 &selected) {
-	drawMemberPrompt();
-	byte *resident = engine.playResidentState().data();
-	for (;;) {
-		uint16 key;
-		if (!readAnimatedKeyRange(centeredWindow.column, centeredWindow.row, '1', '8', key)) return false;
-		if (key == 0x1b) { selected = key; break; }
-		const uint16 index = key - '1';
-		if (int16(index) >= int16(READ_LE_UINT16(resident + 0x426))) continue;
-		const uint16 slot = READ_LE_UINT16(resident + 0x416 + index * 2);
-		if (slot >= 48) return false;
-		if (!(resident[0x7e20 + slot * 0x82 + 0x26] & 0xf0)) { selected = index; break; }
-	}
-	drawPlayStatusSeparator();
-	return true;
 }
 
 bool ScriptServices::gatherTrainingGold(uint16 selected) {
@@ -405,11 +316,6 @@ bool ScriptServices::restMapTransition(byte map, byte x, byte y) {
 void ScriptServices::finishTrainingRegions() {
 	if (!Views::handleDirtyRegions(engine._playState.resident.data(), engine._playState.resident.size(), *this))
 		error("MM2: Could not redraw training hall changes");
-}
-
-void ScriptServices::playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) {
-	if (!engine._sound->playEffectToneAndWait(frequency, ticks, enabled))
-		error("MM2: Could not play a script sound effect");
 }
 
 bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint16 argument, uint32 &result) {
@@ -468,10 +374,6 @@ void ScriptServices::selectDisplayPage(byte page) { engine._activeDisplayPage = 
 
 void ScriptServices::copyPage(byte from, byte to) { engine.copyDisplayPage(from, to); }
 
-uint16 ScriptServices::pollKey() { return engine.play().pollKey(); }
-
-uint16 ScriptServices::waitKey(uint16 count) { return engine.play().waitKey(count); }
-
 bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
 	return Views::handleDirtyRegions(resident, size, *this);
 }
@@ -490,11 +392,6 @@ void ScriptServices::setDisplayPageZero() { engine._activeDisplayPage = 0; }
 
 ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &outputFlags, Gfx::TextWindowState &state, byte fg, byte bg) :
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
-
-bool ScriptServices::WindowInput::pollKey(uint16 &key) {
-	key = owner.engine.play().pollKey();
-	return !owner.engine.shouldQuit();
-}
 
 bool ScriptServices::WindowInput::readFrame(uint16 index, byte &frame) {
 	frame = owner.engine._playState.resident[uint16(0x50a + index)];
@@ -517,11 +414,7 @@ bool ScriptServices::WindowInput::scrollWindow() {
 	return owner.engine.scrollPlayTextWindow(window.left, window.top, window.right, window.bottom, background);
 }
 
-bool ScriptServices::WindowInput::waitTicks(uint16 ticks) { return owner.waitScriptTimerTicks(ticks); }
-
 bool ScriptServices::WindowInput::mixEscapeTime() { return owner.mixDosClock(); }
-
-bool ScriptServices::pollScriptKeyboard(uint16 &key) { key = engine.play().pollKey(); return !engine.shouldQuit(); }
 
 bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) { return drawTerrainImage(image, frame); }
 
@@ -537,23 +430,13 @@ void ScriptServices::writeTrainingNumber(uint16 value) { writeTrainingDecimal(va
 
 void ScriptServices::writeTrainingGold(uint32 value) { writeTrainingDecimal(value); }
 
-bool ScriptServices::advanceTrainingAnimation() { uint16 key; return animateMonsterInput(key); }
-
 void ScriptServices::setTrainingHighlight(bool enabled) { trainingHighlight = enabled; }
 
 void ScriptServices::drawTrainingJunctions() { drawServiceJunctions(); }
 
-bool ScriptServices::selectTrapMember(uint16 &member) { return readEligibleMember(member); }
-
 void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
 
 void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
-
-void ScriptServices::playRewardSound(uint16 effect) { engine.playGameSound(effect); }
-
-bool ScriptServices::waitTrapKey(uint16 count) { engine.play().waitKey(count); return !engine.shouldQuit(); }
-
-bool ScriptServices::waitTrapTicks(uint16 ticks) { return waitScriptTimerTicks(ticks); }
 
 bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return trapFrame(frame, x, y); }
 
@@ -565,12 +448,6 @@ bool ScriptServices::advanceRestTime(int16 ticks) { return restAdvance(ticks); }
 
 void ScriptServices::redrawRestParty() { drawPartyList(); }
 
-bool ScriptServices::isKeyPending() { return engine.play().hasPendingKey(); }
-
-byte ScriptServices::getDisplayMode() { return engine._playState.resident[0x3ce]; }
-
-void ScriptServices::consumeKey() { engine.play().pollKey(false); }
-
 bool ScriptServices::showRandomTrap(byte *resident, uint residentSize, uint16 &variant) {
 	if (!resident || residentSize < 0x10000) return false;
 	drawTrapMessage(0x2950); clearTrainingRegion(0);
@@ -580,7 +457,6 @@ bool ScriptServices::showRandomTrap(byte *resident, uint residentSize, uint16 &v
 	const uint16 pair = uint16(0x28f2 + variant * 4 + Game::getMapRewardIndex(resident) * 16);
 	setTrainingCursor(1, 19); writeTrainingString(READ_LE_UINT16(resident + pair));
 	setTrainingCursor(1, 20); writeTrainingString(READ_LE_UINT16(resident + uint16(pair + 2)));
-	playRewardSound(0); playRewardSound(1); playRewardSound(0);
 	return true;
 }
 

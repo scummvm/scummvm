@@ -28,14 +28,10 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
-class RewardServices : public TrainingServices {
-public:
-	virtual void playRewardSound(uint16 effect) = 0;
-};
-
 uint16 getMapRewardIndex(const byte *resident);
 
-bool givePendingRewards(byte *resident, uint residentSize, RewardServices &services);
+bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &services);
+bool giveRewardItem(byte *resident, uint16 pending, TrainingServices &services);
 
 bool clearPendingTreasure(byte *resident, uint residentSize);
 

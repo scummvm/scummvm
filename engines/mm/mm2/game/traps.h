@@ -28,20 +28,19 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
-class TrapServices : public RewardServices {
+class TrapServices : public TrainingServices {
 public:
-	virtual bool selectTrapMember(uint16 &member) = 0;
+
 	virtual void redrawTrapStatus() = 0;
 	virtual void drawTrapMessage(uint16 offset) = 0;
-	virtual bool waitTrapKey(uint16 count) = 0;
-	virtual bool waitTrapTicks(uint16 ticks) = 0;
+
 	virtual bool drawTrapFrame(uint16 frame, uint16 x, uint16 y) = 0;
 };
 
 bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, byte resistance);
 
 bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember);
-bool applyPartyTrap(byte *resident, uint residentSize, byte variant, uint16 triggeringMember, TrapServices &services);
+
 
 } // namespace Game
 } // namespace MM2

@@ -100,6 +100,12 @@ class Combat : public ServiceDialog {
 	bool beginBanish();
 	bool banishNext();
 	bool nextSpellHit();
+	bool finishSpellTarget(bool resisted);
+	bool finishMonsterTouch(uint16 record, const Common::String &targetName, bool fallen);
+	bool showMonsterDamage();
+	bool finishAreaTarget();
+	bool showWeaponResult();
+	bool waitSpellResult(Phase next);
 	bool finishSpellHit();
 	bool pace(Phase next);
 	bool nextAreaHit();

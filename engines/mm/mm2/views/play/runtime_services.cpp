@@ -30,7 +30,7 @@ namespace MM2 {
 RuntimeServices::RuntimeServices(MM2Engine &owner) : engine(owner) {}
 
 bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
-	return engine.processPlayLoopAction(action, argument);
+	return engine.play().processPlayLoopAction(action, argument);
 }
 
 bool RuntimeServices::isTurnSuspended() const {
@@ -89,7 +89,7 @@ bool RuntimeServices::redrawLightEffectPanel() {
 	return true;
 }
 
-void RuntimeServices::showBlockedMessage(int16 reason) {
+void RuntimeServices::drawBlockedMessage(int16 reason) {
 	static const char *const messages[] = {
 		"Barrier!", "Solid!", "Locked!", "Not Locked!", "Success!", "Impassable!", "Can't swim!"
 	};
@@ -99,11 +99,23 @@ void RuntimeServices::showBlockedMessage(int16 reason) {
 	engine.panels().drawCenteredPlayMessage(messages[reason]);
 	g_engine->updateScreen();
 	engine._playState.resident[0x39a] = 1;
-	engine.playGameSound(1);
-	engine.setActiveDisplayPage(1);
 }
 
-void RuntimeServices::playMovementSound() { engine.playGameSound(0); }
+void RuntimeServices::showBlockedMessage(int16 reason) {
+	drawBlockedMessage(reason);
+	engine.play().movementEffect(1, [this]() { engine.setActiveDisplayPage(1); });
+}
+
+void RuntimeServices::playMovementSound() {
+	engine.play().movementEffect(0, []() {});
+}
+
+void RuntimeServices::finishPartyTurn(byte *resident) {
+	engine.play().movementEffect(0, [this, resident]() {
+		refreshMapBoundary();
+		resident[0x39b] = 1;
+	});
+}
 
 } // namespace MM2
 } // namespace MM

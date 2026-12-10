@@ -39,6 +39,15 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+void Play::movementEffect(int16 effect, std::function<void()> resume) {
+	playEffect(effect, [this, resume]() {
+		resume();
+		if (!_advanceAfterMove) return true;
+		_advanceAfterMove = false;
+		return processCommand(Game::kPlayAdvanceTime, 1);
+	});
+}
+
 bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
@@ -149,6 +158,11 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	case Game::kPlayMove:
 		return Maps::moveParty(argument == 0xf3, residentState.data(), residentState.size(), services);
 	case Game::kPlayAdvanceTime: {
+		if (effectPending()) {
+			assert(argument == 1);
+			_advanceAfterMove = true;
+			return true;
+		}
 		uint16 slots[8];
 		for (uint i = 0; i < ARRAYSIZE(slots); ++i)
 			slots[i] = READ_LE_UINT16(&residentState[0x416 + i * 2]);

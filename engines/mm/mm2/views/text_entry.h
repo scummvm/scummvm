@@ -32,9 +32,13 @@ enum TextInputAction { kTextIgnore, kTextAppend, kTextErase, kTextCancel, kTextC
 class AnimatedKeyServices {
 public:
 	virtual ~AnimatedKeyServices() {}
-	virtual bool pollKey(uint16 &key) = 0;
 	virtual bool readFrame(uint16 index, byte &frame) = 0;
 	virtual bool writeCharacter(byte character) = 0;
+};
+
+class BlockingKeyServices : public AnimatedKeyServices {
+public:
+	virtual bool pollKey(uint16 &key) = 0;
 	virtual bool waitTicks(uint16 ticks) = 0;
 	virtual bool mixEscapeTime() = 0;
 };
@@ -42,7 +46,7 @@ public:
 bool drawInputCursorFrame(uint16 &frameIndex, AnimatedKeyServices &services);
 
 bool readAnimatedKey(uint16 &outputFlags, uint16 &frameIndex,
-		uint16 &key, AnimatedKeyServices &services);
+		uint16 &key, BlockingKeyServices &services);
 
 TextInputAction processTextInputKey(byte key, byte *buffer, uint maxLength, uint &length);
 

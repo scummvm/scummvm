@@ -25,6 +25,7 @@
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/inn.h"
 #include "mm/mm2/views/play/panels.h"
 
@@ -247,7 +248,7 @@ void Inn::listKey(int key) {
 		const uint slot = _bank + key - 'A';
 		if (isVisible(slot) && roster._data[Roster::recordOffset(slot) + 0x0b] == _town + 1) {
 			_slot = slot;
-			g_engine->drawMenu2CharacterDetail(key, slot);
+			g_engine->characterSheet().drawDetail(key, slot);
 			g_engine->clearMenu2Cells(10, 21, 31, 21);
 			g_engine->drawText(10, 21, "'V' View spell book", color, false);
 			g_engine->updateScreen();
@@ -299,7 +300,7 @@ void Inn::detailKey(int key) {
 	}
 	if (key == 'V') {
 		g_engine->clearMenu2Cells(10, 21, 31, 21);
-		g_engine->openSpellBook(&g_engine->roster()._data[Roster::recordOffset(_slot)]);
+		g_engine->characterSheet().openSpellBook(&g_engine->roster()._data[Roster::recordOffset(_slot)]);
 		_state = kSpellBook;
 	}
 }
@@ -347,7 +348,7 @@ bool Inn::tick() {
 			break;
 		case kSpellBook:
 			if (key == 27) {
-				g_engine->closeSpellBook(_inGame);
+				g_engine->characterSheet().closeSpellBook(_inGame);
 				g_engine->drawText(10, 21, "'V' View spell book", textColor(), false);
 				g_engine->updateScreen();
 				_state = kDetail;

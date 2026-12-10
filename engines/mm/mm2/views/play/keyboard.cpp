@@ -52,9 +52,7 @@ static uint16 translatePlayKey(const Common::Event &event) {
 	return event.kbd.ascii > 0 && event.kbd.ascii <= 0xff ? event.kbd.ascii : 0;
 }
 
-bool Play::readEvent(Common::Event &event, bool pump) {
-	if (_input.empty() && pump)
-		g_engine->pumpViewEvents();
+bool Play::readEvent(Common::Event &event) {
 	if (_input.empty())
 		return false;
 	event = _input.pop();
@@ -67,7 +65,7 @@ bool Play::hasPendingKey() {
 			return true;
 	}
 	Common::Event event;
-	while (readEvent(event, false)) {
+	while (readEvent(event)) {
 		_peeked.push_back(event);
 		if (translatePlayKey(event))
 			return true;
@@ -75,13 +73,13 @@ bool Play::hasPendingKey() {
 	return false;
 }
 
-uint16 Play::pollKey(bool pump) {
+uint16 Play::pollKey() {
 	Common::Event event;
 	for (;;) {
 		if (!_peeked.empty()) {
 			event = _peeked.front();
 			_peeked.remove_at(0);
-		} else if (!readEvent(event, pump)) {
+		} else if (!readEvent(event)) {
 			return 0;
 		}
 		g_engine->noteInputConsumed(event);
@@ -89,17 +87,6 @@ uint16 Play::pollKey(bool pump) {
 		if (key)
 			return key;
 	}
-}
-
-uint16 Play::waitKey(uint16 count) {
-	uint16 remaining = count * 2;
-	do {
-		const uint16 key = pollKey();
-		if (key || g_engine->shouldQuit() || !g_engine->_pendingSaveState.empty())
-			return key;
-		g_engine->waitTimerTicks(5);
-	} while (remaining-- != 0);
-	return 0;
 }
 
 void Play::clearPeeked(bool consumed) {

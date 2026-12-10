@@ -51,7 +51,7 @@ public:
 	void playTone(int frequency, int32 lengthMs);
 	void queueTone(float frequency, uint32 lengthUs);
 	void queueSilence(uint32 lengthUs);
-	bool playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled);
+
 	void queueEffectTone(uint16 frequency, uint16 ticks);
 	bool isEffectPlaying() const;
 	bool playTimerDriverMelody();

@@ -150,7 +150,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 	}
 }
 
-bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &key, PlayAnimationServices &services) {
+bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &key, BlockingAnimationServices &services) {
 	struct AnimationDepth {
 		AnimationDepth() { ++g_animationDepth; }
 		~AnimationDepth() { --g_animationDepth; }

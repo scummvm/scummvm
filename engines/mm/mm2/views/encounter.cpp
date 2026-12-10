@@ -48,15 +48,19 @@ namespace Views {
 bool Encounter::run() {
 	beginDialog();
 	MM2Engine &engine = *g_engine;
-	Common::Array<byte> &residentState = engine.playResidentState();
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
+	engine._activeDisplayPage = 0;
+	scripts().drawCenteredMessage("Encounter!");
+	return playSound(2, [this]() { return prepareEncounter(); });
+}
+
+bool Encounter::prepareEncounter() {
+	MM2Engine &engine = *g_engine;
+	Common::Array<byte> &residentState = engine.playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	byte &encounterDisplayMode = _displayMode;
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
-	engine._activeDisplayPage = 0;
-	scriptServices.drawCenteredMessage("Encounter!");
-	playSound(2);
 	Common::copy(residentState.begin() + 0x416, residentState.begin() + 0x426,
 		residentState.begin() + 0x5976);
 	WRITE_LE_UINT16(&residentState[0x5974], READ_LE_UINT16(&residentState[0x426]));
@@ -79,7 +83,7 @@ bool Encounter::run() {
 	const byte picture = residentState[0x9e2b];
 	if (picture != residentState[0x9f84]) {
 		scriptServices.resetViewport();
-		if (!engine.prepareMonsterAnimation(picture))
+		if (!engine.play().prepareMonsterAnimation(picture))
 			return false;
 	}
 	const byte count = residentState[0x508];

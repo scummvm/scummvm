@@ -80,7 +80,15 @@ struct TileEventState {
 	ScriptPrompt prompt;
 };
 
-class EventScriptServices : public SoundEffectServices, public MapTransitionServices {
+class ScriptInputServices : public SoundEffectServices {
+public:
+	virtual bool readPromptInput(PromptInputMode mode, uint16 &key) = 0;
+	virtual bool waitScriptTimerTicks(uint16 ticks) = 0;
+	virtual bool pollScriptKeyboard(uint16 &key) = 0;
+	virtual bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) = 0;
+};
+
+class EventScriptServices : public MapTransitionServices {
 public:
 	virtual bool redrawScriptRegions(byte *resident, uint size) = 0;
 	virtual void setDisplayPageZero() = 0;
@@ -93,11 +101,7 @@ public:
 	virtual void drawFramedMessage(const char *message) = 0;
 	virtual void drawPressSpacePrompt() = 0;
 	virtual void drawPlayStatusSeparator() = 0;
-	virtual bool readPromptInput(PromptInputMode mode, uint16 &key) = 0;
-	virtual bool waitScriptTimerTicks(uint16 ticks) = 0;
-	virtual bool pollScriptKeyboard(uint16 &key) = 0;
 	virtual bool writeScriptTextSpace() = 0;
-	virtual bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) = 0;
 	virtual bool drawScriptTerrainImage(byte image, byte frame) = 0;
 	virtual EventBlockServices &eventBlocks() = 0;
 	virtual bool yieldsEncounters() const { return false; }

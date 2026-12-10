@@ -21,6 +21,7 @@
 
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/view_characters.h"
 
 namespace MM {
@@ -44,7 +45,7 @@ void ViewCharacters::drawList() {
 	g_engine->getScreen()->clear(0);
 	g_engine->drawCharacterFrame(red);
 	g_engine->drawText(0x0f, 0, "(View All)", color, false);
-	g_engine->drawMenu2RosterList(_bank, 0);
+	g_engine->characterSheet().drawRoster(_bank, 0);
 	g_engine->drawText(0x0c, 0x13, "'A' - 'X' to View", color, false);
 	g_engine->drawText(9, 0x15, "'Space' for ", color, false);
 	g_engine->drawText(0x15, 0x15, _bank == 0 ? "Hirelings " : "Characters", color, false);
@@ -82,7 +83,7 @@ void ViewCharacters::listKey(int key) {
 	if (_bank == 0x18 && !roster.isHirelingAvailable(index))
 		return;
 	_slot = slot;
-	g_engine->drawMenu2CharacterDetail(key, slot);
+	g_engine->characterSheet().drawDetail(key, slot);
 	showDetailPrompts();
 	_state = kDetail;
 }

@@ -42,19 +42,32 @@ class Play : public PlayInput {
 	Common::Queue<Common::Event> _input;
 	Common::Array<Common::Event> _peeked;
 	bool _stepping = false;
+	bool _advanceAfterMove = false;
 	uint32 _nextPollTick = 0;
 	uint _pollsLeft = 0;
 
 	void inputReady() override;
+	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
+
+	void freeMonsterFrames();
+
+	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
+	void refreshPlayBoundary();
+	bool syncControlRoster();
+	bool redrawPartyLost();
+	bool advanceRest(int16 ticks);
+	bool resumeControlDeath();
+	void startPlaySession();
+	bool restorePendingSave();
 	bool advance();
 	uint16 pollCommand(bool firstPoll);
-	bool readEvent(Common::Event &event, bool pump);
+	bool readEvent(Common::Event &event);
 
 public:
 	void bufferEvent(const Common::Event &event) { _input.push(event); }
 	bool hasPendingKey();
-	uint16 pollKey(bool pump = true);
-	uint16 waitKey(uint16 count);
+	uint16 pollKey();
+
 	void clearPeeked(bool consumed);
 	MapView _mapView;
 	Gfx::MonsterAnimationResource _playScriptMonster;
@@ -64,6 +77,11 @@ public:
 	PlayPanels _panels;
 
 	Play() : PlayInput("Play"), _mapView(this), _panels(this) {}
+	bool prepareMonsterAnimation(byte image);
+	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
+	bool openInnSelection(byte mode);
+	bool finishInnSelection(bool selected);
+	void movementEffect(int16 effect, std::function<void()> resume);
 	bool processCommand(Game::PlayCommandAction action, uint16 argument);
 	bool isWaitingForKey() const { return _phase == kWaitForKey; }
 	bool tick() override;

@@ -41,8 +41,6 @@ public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
 	std::function<void()> renderView;
-	std::function<bool(uint16 &)> animateInput;
-	std::function<bool(uint16 &)> animateMonsterInput;
 	std::function<bool(byte, byte)> drawTerrainImage;
 	std::function<bool(uint16, uint16, uint16)> trapFrame;
 	std::function<bool(int16)> restAdvance;
@@ -60,8 +58,8 @@ public:
 	explicit ScriptServices(MM2Engine &owner);
 	void selectDisplayPage(byte page);
 	void copyPage(byte from, byte to);
-	uint16 pollKey();
-	uint16 waitKey(uint16 count);
+
+
 	bool mixDosClock();
 	bool showRandomTrap(byte *resident, uint size, uint16 &variant);
 	bool redrawScriptRegions(byte *resident, uint size) override;
@@ -91,26 +89,26 @@ public:
 		byte foreground;
 		byte background;
 		WindowInput(ScriptServices &service, uint16 &outputFlags, Gfx::TextWindowState &state, byte fg, byte bg);
-		bool pollKey(uint16 &key) override;
+
 		bool readFrame(uint16 index, byte &frame) override;
 		bool writeCharacter(byte character) override;
 		bool drawCharacter(byte column, byte row, byte character) override;
 		bool scrollWindow() override;
-		bool waitTicks(uint16 ticks) override;
-		bool mixEscapeTime() override;
+
+		bool mixEscapeTime();
 	};
-	bool readPromptInput(Maps::PromptInputMode mode, uint16 &key) override;
-	bool waitScriptTimerTicks(uint16 ticks) override;
-	bool pollScriptKeyboard(uint16 &key) override;
+
+
+
 	bool writeScriptTextSpace() override;
-	bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) override;
+
 	bool editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended);
 	bool drawScriptTerrainImage(byte image, byte frame) override;
 	Maps::EventBlockServices &eventBlocks() override;
 	bool yieldsEncounters() const override { return true; }
 	bool startPlayEncounter() override;
 	bool runScriptOverlay(byte command) override;
-	bool readAnimatedKeyRange(byte column, byte row, byte first, byte last, uint16 &key);
+
 	void clearTrainingRegion(uint16 region) override;
 	void setTrainingCursor(byte x, byte y) override;
 	void writeTrainingString(uint16 offset) override;
@@ -119,22 +117,22 @@ public:
 	void writeTrainingGold(uint32 value) override;
 	void writeTrainingDecimal(uint32 value);
 	void clearTrainingCells(byte left, byte top, byte right, byte bottom) override;
-	bool advanceTrainingAnimation() override;
-	bool readTrainingKey(uint16 &key) override;
+
+
 	void setTrainingHighlight(bool enabled) override;
-	bool trainingStartupPrompt() override;
+
 	void drawTrainingJunctions() override;
 	void drawTrainingEscape() override;
 	void drawMemberPrompt();
-	bool readEligibleMember(uint16 &selected);
-	bool selectTrapMember(uint16 &member) override;
+
+
 	void redrawTrapStatus() override;
 	bool gatherTrainingGold(uint16 selected) override;
 	void drawTrainingSeparator() override;
-	void playRewardSound(uint16 effect) override;
+
 	void drawTrapMessage(uint16 offset) override;
-	bool waitTrapKey(uint16 count) override;
-	bool waitTrapTicks(uint16 ticks) override;
+
+
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y) override;
 	void drawRestMessage(uint16 offset) override;
 	bool startRestEncounter() override;
@@ -142,10 +140,10 @@ public:
 	bool restMapTransition(byte map, byte x, byte y) override;
 	void redrawRestParty() override;
 	void finishTrainingRegions() override;
-	void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) override;
-	bool isKeyPending() override;
-	byte getDisplayMode() override;
-	void consumeKey() override;
+
+
+
+
 	bool performMapTransition(Maps::MapTransitionAction action, uint16 argument, uint32 &result) override;
 };
 

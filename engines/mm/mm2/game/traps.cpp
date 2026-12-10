@@ -38,13 +38,6 @@ bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, byte resi
 	return applyCharacterDamage(resident, residentSize, record, damage, reduction, magicResistance, resistance);
 }
 
-bool applyPartyTrap(byte *resident, uint residentSize, byte variant, uint16 triggeringMember,
-		TrapServices &services) {
-	if (!resident || residentSize < 0x10000) return false;
-	services.playRewardSound(0); services.playRewardSound(1); services.playRewardSound(0);
-	return services.waitTrapKey(100) && applyPartyTrapDamage(resident, residentSize, variant, triggeringMember);
-}
-
 bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember) {
 	uint16 record; int16 roster;
 	if (!Data::getPartyRecordOffset(resident, triggeringMember, record, roster)) return false;

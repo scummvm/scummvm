@@ -48,8 +48,6 @@ public:
 	void drawEscToGoBackPrompt();
 	void writeConditionName(byte condition);
 	void drawSpellCastError(byte index);
-	void openSpellTextWindow(const byte *record);
-	void restoreSpellTextWindow();
 	void draw() override {}
 };
 

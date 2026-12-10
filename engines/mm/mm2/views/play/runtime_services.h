@@ -58,6 +58,8 @@ public:
 	void redrawEffectPanel() override;
 	bool redrawLightEffectPanel() override;
 	void showBlockedMessage(int16 reason) override;
+	void drawBlockedMessage(int16 reason);
+	void finishPartyTurn(byte *resident) override;
 	void playMovementSound() override;
 };
 

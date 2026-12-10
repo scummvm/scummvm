@@ -46,7 +46,6 @@ bool Search::run() {
 	beginDialog();
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
-	RuntimeServices &services = *engine.play()._playServices;
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
 	MonsterAnimationServices &monsterAnimationServices = *engine.play()._monsterAnimationServices;
 	engine._activeDisplayPage = 0;
@@ -68,16 +67,9 @@ bool Search::run() {
 				residentState[0x6953] = 0;
 			}
 			residentState[0x434] = 0;
-			if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size()) ||
-					!Game::givePendingRewards(residentState.data(), residentState.size(), scriptServices)) {
-				services.missing = "pending reward distribution";
+			if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size()))
 				return false;
-			}
-			scriptServices.setTrainingCursor(9, 23);
-			scriptServices.writeTrainingString(READ_LE_UINT16(&residentState[0x4a2]));
-			g_engine->updateScreen();
-			_phase = kReward;
-			return waitKey();
+			return startRewards(true);
 		}
 		residentState[0x39b] = 0;
 		byte quality = 0;
@@ -105,9 +97,9 @@ bool Search::run() {
 		case 0: picture = 0x46; break; case 1: picture = 0x48; break;
 		case 2: case 5: picture = 0x47; break; case 3: picture = 0x49; break;
 		case 4: case 6: picture = 0x4a; break;
-		default: services.missing = "uninitialized chest image"; return false;
+		default: engine.play()._playServices->missing = "uninitialized chest image"; return false;
 		}
-		if (!engine.prepareMonsterAnimation(picture)) return false;
+		if (!engine.play().prepareMonsterAnimation(picture)) return false;
 		engine.panels().drawPlayStatusBar();
 		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
 		if (!screen) return false;
@@ -147,10 +139,13 @@ bool Search::run() {
 		if (!chestText(qualityText, 0, 6, 2, true)) return false;
 		for (uint16 i = 0; i < 4; ++i)
 			if (!chestText(READ_LE_UINT16(&residentState[0x2a36 + i * 2]), 1, byte(i + 8), 0, false)) return false;
-		playSound(5); g_engine->updateScreen();
-		if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size())) return false;
-		_phase = kChest;
-		return waitKey();
+		return playSound(5, [this]() {
+			g_engine->updateScreen();
+			auto &state = g_engine->playResidentState();
+			if (!g_engine->resources().loadItemRecords(state.data(), state.size())) return false;
+			_phase = kChest;
+			return waitKey();
+		});
 	}
 	scriptServices.setTrainingCursor(0x10, 0x11);
 	scriptServices.writeTrainingString(0x4da6);
@@ -167,11 +162,7 @@ bool Search::doorTrap() {
 bool Search::startDoorTrap() {
 	auto &state = g_engine->playResidentState();
 	if (!scripts().showRandomTrap(state.data(), state.size(), _variant)) return false;
-	scripts().playRewardSound(0);
-	scripts().playRewardSound(1);
-	scripts().playRewardSound(0);
-	_phase = kDoorDamage;
-	return waitKeyboard(100);
+	return trapSounds(6, [this]() { _phase = kDoorDamage; return waitKeyboard(100); });
 }
 
 bool Search::pickLock() {
@@ -204,8 +195,8 @@ bool Search::tryLock(uint16 selected) {
 		}
 		message = 2;
 	}
-	g_engine->play()._playServices->showBlockedMessage(message);
-	return endDialog();
+	g_engine->play()._playServices->drawBlockedMessage(message);
+	return playSound(1, [this]() { g_engine->setActiveDisplayPage(1); return endDialog(); });
 }
 
 bool Search::handleInput(uint16 key) {
@@ -274,16 +265,12 @@ bool Search::handleInput(uint16 key) {
 			return false;
 		_frame = 0;
 		_phase = kTrapFrame;
-		return drawTrapFrame();
+		return trapSounds(3, [this]() { return drawTrapFrame(); });
 	}
 	case kTrapFrame:
 		if (_frame < 9)
 			return drawTrapFrame();
-		service.playRewardSound(0);
-		service.playRewardSound(1);
-		service.playRewardSound(0);
-		_phase = kTrapDamage;
-		return waitKeyboard(100);
+		return trapSounds(3, [this]() { _phase = kTrapDamage; return waitKeyboard(100); });
 	case kTrapDamage:
 		return Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), _member) && collectTreasure();
 	case kTreasure:
@@ -306,11 +293,39 @@ bool Search::collectTreasure() {
 	if (!active)
 		return closeChest();
 	scripts().drawTrapMessage(0x29aa);
-	if (!Game::givePendingRewards(state.data(), state.size(), scripts()))
+	return startRewards(false);
+}
+
+bool Search::startRewards(bool loose) {
+	auto &state = g_engine->playResidentState();
+	if (!Game::shareRewardMoney(state.data(), state.size(), scripts()))
 		return false;
+	return playSound(9, [this, loose]() { return rewardItem(0, loose); });
+}
+
+bool Search::rewardItem(uint slot, bool loose) {
+	auto &state = g_engine->playResidentState();
+	if (slot < 3 && (!slot || !state[0x55c0])) {
+		if (!Game::giveRewardItem(state.data(), slot, scripts())) return false;
+		return playSound(9, [this, slot, loose]() { return rewardItem(slot + 1, loose); });
+	}
+	if (loose) {
+		scripts().setTrainingCursor(9, 23);
+		scripts().writeTrainingString(READ_LE_UINT16(&state[0x4a2]));
+		g_engine->updateScreen();
+		_phase = kReward;
+		return waitKey();
+	}
 	state[0x50ff] = 0xfd;
 	_phase = kTreasure;
 	return waitMonster();
+}
+
+bool Search::trapSounds(uint remaining, std::function<bool()> resume) {
+	if (!remaining) return resume();
+	return playSound(remaining % 3 == 2 ? 1 : 0, [this, remaining, resume]() {
+		return trapSounds(remaining - 1, resume);
+	});
 }
 
 bool Search::closeChest() {

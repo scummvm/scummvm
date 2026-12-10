@@ -24,6 +24,8 @@
 #define MM_MM2_VIEWS_PLAY_MODAL_H
 
 #include "graphics/views/events.h"
+#include "mm/mm2/sound_effect.h"
+#include <functional>
 #include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/gfx/text_window.h"
 
@@ -33,20 +35,36 @@ class ScriptServices;
 
 namespace Views {
 
+class EffectPlayback {
+	SoundEffectCursor _cursor;
+	SoundEffectNote _note;
+	uint32 _noteEnd = 0, _drainPoll = 0;
+	bool _playing = false, _ready = false;
+public:
+	void start(const SoundEffectCursor &cursor, uint32 now);
+	bool advance(uint32 now);
+	uint32 deadline() const { return _ready ? _drainPoll : _noteEnd; }
+};
+
 class PlayInput : public Graphics::Views::UIElement {
+	EffectPlayback _effect;
+	std::function<bool()> _afterEffect;
 protected:
+	bool playEffect(int16 effect, std::function<bool()> resume);
+	bool advanceEffect(uint32 now);
 	explicit PlayInput(const char *name) : UIElement(name) {}
 	virtual void queueInput(const Common::Event &event);
 	virtual void inputReady() {}
 
 public:
+	bool effectPending() const { return bool(_afterEffect); }
+	uint32 effectDeadline() const { return _effect.deadline(); }
+	virtual bool nextInputPoll(uint32 &deadline) const { return false; }
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
 };
 
 class CommandDialog : public PlayInput {
-public:
-	virtual bool nextInputPoll(uint32 &deadline) const { return false; }
 protected:
 	struct SceneKeyWait {
 		Gfx::AnimationPlayback animation;
@@ -84,7 +102,7 @@ protected:
 	explicit ServiceDialog(const char *name) : CommandDialog(name) {}
 	void beginDialog();
 	bool endDialog();
-	void playSound(int16 effect);
+	bool playSound(int16 effect, std::function<bool()> resume);
 	bool waitMonster();
 	bool waitIndoor();
 	bool waitKey();

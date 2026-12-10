@@ -37,6 +37,7 @@ class Encounter : public ServiceDialog {
 	byte _threshold = 0, _monster = 0;
 	byte _displayMode = 0;
 	uint16 _roll = 0, _choice = 0;
+	bool prepareEncounter();
 	bool afterSurprise();
 	bool showOptions();
 	bool chooseAction(uint16 key);

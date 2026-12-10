@@ -69,8 +69,8 @@ void TilePrompt::startInput() {
 	_nextPollMillis = g_system->getMillis();
 	_sceneKey.start(_nextPollMillis);
 	_textLength = 0;
-	_notePlaying = false;
-	_noteReady = false;
+	if (_tile.prompt.kind == Maps::ScriptPrompt::kSound)
+		_effect.start(_tile.prompt.sound, _nextPollMillis);
 	if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
 		_delayStartTime = g_engine->getTotalPlayTime();
 		_delayStartTick = uint32(millisToTimerTicks(_nextPollMillis - g_engine->_timerOrigin));
@@ -86,34 +86,8 @@ uint32 TilePrompt::delayClock() const {
 bool TilePrompt::nextInputPoll(uint32 &deadline) const {
 	if (_tile.prompt.kind != Maps::ScriptPrompt::kSound)
 		return false;
-	deadline = _noteReady ? _drainPoll : _nextPollMillis;
+	deadline = _effect.deadline();
 	return true;
-}
-
-bool TilePrompt::advanceSound() {
-	const uint32 now = g_system->getMillis();
-	if (int32(now - _nextPollMillis) < 0)
-		return false;
-	if (_notePlaying) {
-		_notePlaying = false;
-		if (g_engine->play().hasPendingKey()) {
-			if (g_engine->playResidentState()[0x3ce] == 2)
-				pollKey();
-			return true;
-		}
-	}
-	if (!_noteReady && !_tile.prompt.sound.next(_note))
-		return true;
-	_noteReady = true;
-	if (g_engine->_sound->isEffectPlaying() && now - _nextPollMillis < 500) {
-		_drainPoll = now + 1;
-		return false;
-	}
-	_noteReady = false;
-	g_engine->_sound->queueEffectTone(_note.frequency, _note.ticks);
-	_nextPollMillis = now + timerTicksToMillis(_note.ticks);
-	_notePlaying = true;
-	return false;
 }
 
 bool TilePrompt::advanceDelay(uint32 elapsedTicks) {
@@ -184,7 +158,7 @@ bool TilePrompt::advance() {
 				}
 				if (_innChoosing) {
 					_innChoosing = false;
-					if (!g_engine->finishInnSelection(g_engine->_views->_inn.selectedParty()))
+					if (!g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty()))
 						return false;
 				} else {
 					uint16 key;
@@ -208,7 +182,7 @@ bool TilePrompt::advance() {
 						}
 						state[0x3d4] = state[0x392];
 						_innChoosing = true;
-						return g_engine->openInnSelection(0);
+						return g_engine->play().openInnSelection(0);
 					}
 					if (!scripts().redrawScriptRegions(state, resident.size()))
 						return false;
@@ -224,13 +198,13 @@ bool TilePrompt::advance() {
 			if (_tile.prompt.overlay == 0xfd) {
 				if (_innChoosing) {
 					_innChoosing = false;
-					if (!g_engine->finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
+					if (!g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
 				} else if (_resumingDeath) {
 					_resumingDeath = false;
 				} else if (resident[0x395] == 2) {
 					resident[0x392] = resident[0x3d4];
 					_innChoosing = true;
-					return g_engine->openInnSelection(2);
+					return g_engine->play().openInnSelection(2);
 				} else if (resident[0x395] == 3) {
 					_resumingDeath = true;
 					return scripts().resumeControlDeath();
@@ -239,7 +213,7 @@ bool TilePrompt::advance() {
 			_townOpened = false;
 			result = Maps::finishTownVisit(_tile, _character, resident.data(), resident.size(), scripts());
 		} else if (_tile.prompt.kind == Maps::ScriptPrompt::kSound) {
-			if (!advanceSound())
+			if (!_effect.advance(g_system->getMillis()))
 				return true;
 			result = Maps::finishTileSound(_tile, _character, resident.data(), resident.size(), scripts());
 		} else if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {

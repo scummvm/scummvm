@@ -32,6 +32,10 @@ class PlayAnimationServices {
 public:
 	virtual ~PlayAnimationServices() {}
 	virtual bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) = 0;
+};
+
+class BlockingAnimationServices : public PlayAnimationServices {
+public:
 	virtual bool waitAnimationTick(uint16 &key) = 0;
 };
 
@@ -51,7 +55,7 @@ bool isAnimationActive();
 
 uint32 getAnimationRandomDraws();
 
-bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &ax, PlayAnimationServices &services);
+bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &ax, BlockingAnimationServices &services);
 
 bool applyMonsterAnimation(const MonsterAnimationResource &animation, byte *resident, uint residentSize);
 

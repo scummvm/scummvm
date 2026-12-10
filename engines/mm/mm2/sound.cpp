@@ -91,29 +91,6 @@ void Sound::queueEffectTone(uint16 frequency, uint16 ticks) {
 	queueTone(float(kPitFrequency) / (divisor ? divisor : 0x10000), timerTicksToMicros(ticks));
 }
 
-bool Sound::playEffectToneAndWait(uint16 frequency, uint16 ticks, byte enabled) {
-	if (enabled && !frequency)
-		return false;
-
-	const uint32 drainStart = g_system->getMillis();
-	while (_ready && _speaker->isPlaying() && g_system->getMillis() - drainStart < 500)
-		g_engine->sleepMillis(1);
-
-	if (_ready && ticks) {
-		const uint32 duration = timerTicksToMicros(ticks);
-		if (enabled) {
-			queueEffectTone(frequency, ticks);
-		} else {
-			queueSilence(duration);
-		}
-	}
-	const uint32 start = g_system->getMillis();
-	const uint32 durationMillis = timerTicksToMillis(ticks);
-	while (g_system->getMillis() - start < durationMillis)
-		g_engine->sleepMillis(1);
-	return true;
-}
-
 bool Sound::playTimerDriverMelody() {
 	if (!_ready || !_musicStream)
 		return false;
@@ -153,24 +130,6 @@ bool Sound::playTimerDriverMelody() {
 	}
 
 	return true;
-}
-
-void MM2Engine::playGameSound(int16 effect) {
-	class Services : public SoundEffectServices {
-		MM2Engine &_engine;
-	public:
-		explicit Services(MM2Engine &engine) : _engine(engine) {}
-		void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) override {
-			if (!_engine._sound->playEffectToneAndWait(frequency, ticks, enabled))
-				error("MM2: Could not play a sound effect");
-		}
-		bool isKeyPending() override { return _engine.play().hasPendingKey(); }
-		byte getDisplayMode() override { return _engine._playState.resident[0x3ce]; }
-		void consumeKey() override { _engine.play().pollKey(false); }
-	} services(*this);
-
-	if (!playSoundEffect(effect, _playState.resident[0x3d0], _playState.resident[0x3d1], services))
-		error("MM2: Invalid sound effect %d", effect);
 }
 
 } // namespace MM2

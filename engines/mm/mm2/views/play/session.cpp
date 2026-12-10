@@ -48,183 +48,181 @@
 namespace MM {
 namespace MM2 {
 
-void MM2Engine::startPlaySession() {
-	if (!_pendingSaveState.empty()) {
-		const byte *saved = _pendingSaveState.data();
-		_playState.mapId = saved[0x392];
-		_playState.x = saved[0x393];
-		_playState.y = saved[0x394];
-		_playState.facing = saved[0x3cf];
-		_roster._data.resize(0x1860);
-		Common::copy(saved + 0x7e20, saved + 0x9680, _roster._data.begin());
-		_roster._persistentState.resize(0x805);
-		Common::fill(_roster._persistentState.begin(), _roster._persistentState.end(), 0);
-		if (!Data::transferPersistentState(_pendingSaveState.data(), _pendingSaveState.size(),
-				_roster._persistentState.data(), _roster._persistentState.size(), false))
+void Views::Play::startPlaySession() {
+	if (!g_engine->_pendingSaveState.empty()) {
+		const byte *saved = g_engine->_pendingSaveState.data();
+		g_engine->_playState.mapId = saved[0x392];
+		g_engine->_playState.x = saved[0x393];
+		g_engine->_playState.y = saved[0x394];
+		g_engine->_playState.facing = saved[0x3cf];
+		g_engine->_roster._data.resize(0x1860);
+		Common::copy(saved + 0x7e20, saved + 0x9680, g_engine->_roster._data.begin());
+		g_engine->_roster._persistentState.resize(0x805);
+		Common::fill(g_engine->_roster._persistentState.begin(), g_engine->_roster._persistentState.end(), 0);
+		if (!Data::transferPersistentState(g_engine->_pendingSaveState.data(), g_engine->_pendingSaveState.size(),
+				g_engine->_roster._persistentState.data(), g_engine->_roster._persistentState.size(), false))
 			error("MM2: Could not initialize saved state");
-		_roster._partySlots.clear();
+		g_engine->_roster._partySlots.clear();
 		for (uint i = 0; i < READ_LE_UINT16(saved + 0x426); ++i)
-			_roster._partySlots.push_back(READ_LE_UINT16(saved + 0x416 + i * 2));
+			g_engine->_roster._partySlots.push_back(READ_LE_UINT16(saved + 0x416 + i * 2));
 	}
-	_playState.resident.resize(0x10000);
-	Common::fill(_playState.resident.begin(), _playState.resident.end(), 0);
-	applyResidentTable("initial_state");
-	WRITE_LE_UINT16(&_playState.resident[0x4a14], _residentSeed);
-	WRITE_LE_UINT16(&_playState.resident[0x432], 1);
-	_playSessionActive = true;
-	const Common::Array<byte> &spells = _resources.spellMetadata();
+	g_engine->_playState.resident.resize(0x10000);
+	Common::fill(g_engine->_playState.resident.begin(), g_engine->_playState.resident.end(), 0);
+	g_engine->applyResidentTable("initial_state");
+	WRITE_LE_UINT16(&g_engine->_playState.resident[0x4a14], g_engine->_residentSeed);
+	WRITE_LE_UINT16(&g_engine->_playState.resident[0x432], 1);
+	g_engine->_playSessionActive = true;
+	const Common::Array<byte> &spells = g_engine->_resources.spellMetadata();
 	if (spells.empty())
 		error("MM2: Spell metadata was not initialized");
-	Common::copy(spells.begin(), spells.end(), _playState.resident.begin() + 0x7d60);
-	applyResidentTable("prompt_cursor");
-	applyResidentTable("animation");
-	WRITE_LE_UINT16(&_playState.resident[0x4964], 1);
-	if (_roster._data.size() < 0x1860 || _roster._partySlots.size() > 8)
+	Common::copy(spells.begin(), spells.end(), g_engine->_playState.resident.begin() + 0x7d60);
+	g_engine->applyResidentTable("prompt_cursor");
+	g_engine->applyResidentTable("animation");
+	WRITE_LE_UINT16(&g_engine->_playState.resident[0x4964], 1);
+	if (g_engine->_roster._data.size() < 0x1860 || g_engine->_roster._partySlots.size() > 8)
 		error("MM2: Could not initialize play state");
 	static const char *const kPlayTables[] = {
 		"character_classes", "training", "search_text", "reward_text", "traps", "rest", "map_view",
 		"brain", "caves", "inn_text", "attribute_thresholds", "terrain_images", "monster_tables"
 	};
 	for (const char *table : kPlayTables)
-		applyResidentTable(table);
-	if (!Data::transferPersistentState(_playState.resident.data(), _playState.resident.size(),
-			_roster._persistentState.data(), _roster._persistentState.size(), true))
+		g_engine->applyResidentTable(table);
+	if (!Data::transferPersistentState(g_engine->_playState.resident.data(), g_engine->_playState.resident.size(),
+			g_engine->_roster._persistentState.data(), g_engine->_roster._persistentState.size(), true))
 		error("MM2: Could not initialize play state");
-	applyResidentTable("terrain_classes");
-	applyResidentTable("outdoor_terrain");
-	Common::copy(_roster._data.begin(), _roster._data.begin() + 0x1860, _playState.resident.begin() + 0x7e20);
+	g_engine->applyResidentTable("terrain_classes");
+	g_engine->applyResidentTable("outdoor_terrain");
+	Common::copy(g_engine->_roster._data.begin(), g_engine->_roster._data.begin() + 0x1860, g_engine->_playState.resident.begin() + 0x7e20);
 	for (uint i = 0; i < 8; ++i)
-		WRITE_LE_UINT16(&_playState.resident[0x416 + i * 2], i < _roster._partySlots.size() ? _roster._partySlots[i] : 0xffff);
-	WRITE_LE_UINT16(&_playState.resident[0x426], _roster._partySlots.size());
-	_playState.resident[0x392] = _playState.mapId;
-	_playState.resident[0x393] = _playState.x;
-	_playState.resident[0x394] = _playState.y;
-	_playState.resident[0x3cf] = _playState.facing;
-	applyResidentTable("colors_ega");
-	if (renderMode() == Common::kRenderCGA) {
+		WRITE_LE_UINT16(&g_engine->_playState.resident[0x416 + i * 2], i < g_engine->_roster._partySlots.size() ? g_engine->_roster._partySlots[i] : 0xffff);
+	WRITE_LE_UINT16(&g_engine->_playState.resident[0x426], g_engine->_roster._partySlots.size());
+	g_engine->_playState.resident[0x392] = g_engine->_playState.mapId;
+	g_engine->_playState.resident[0x393] = g_engine->_playState.x;
+	g_engine->_playState.resident[0x394] = g_engine->_playState.y;
+	g_engine->_playState.resident[0x3cf] = g_engine->_playState.facing;
+	g_engine->applyResidentTable("colors_ega");
+	if (g_engine->renderMode() == Common::kRenderCGA) {
 		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
-		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playState.resident.begin() + 0x33e);
+		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), g_engine->_playState.resident.begin() + 0x33e);
 	}
-	applyResidentTable("event_facing_masks");
-	applyResidentTable("outdoor_draw");
-	WRITE_LE_UINT16(&_playState.resident[0x42c], 0xffff);
-	if (!_mapData.load() || !_mapData.attributesForMap(_playState.mapId))
-		error("MM2: Could not load map data for screen %u", _playState.mapId);
+	g_engine->applyResidentTable("event_facing_masks");
+	g_engine->applyResidentTable("outdoor_draw");
+	WRITE_LE_UINT16(&g_engine->_playState.resident[0x42c], 0xffff);
+	if (!g_engine->_mapData.load() || !g_engine->_mapData.attributesForMap(g_engine->_playState.mapId))
+		error("MM2: Could not load map data for screen %u", g_engine->_playState.mapId);
 
 	g_engine->getScreen()->clear(0);
-	_playState.mapType = Maps::getPlayMapType(_playState.mapId);
-	const bool initialOutdoor = _playState.mapType == 3 || _playState.mapType == 4 || _playState.mapType == 6;
-	if (!_playEventBlocks.loadPlayEventBlock(_playState.mapId, initialOutdoor))
-		error("MM2: Could not load map events for screen %u", _playState.mapId);
+	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
+	const bool initialOutdoor = g_engine->_playState.mapType == 3 || g_engine->_playState.mapType == 4 || g_engine->_playState.mapType == 6;
+	if (!g_engine->_playEventBlocks.loadPlayEventBlock(g_engine->_playState.mapId, initialOutdoor))
+		error("MM2: Could not load map events for screen %u", g_engine->_playState.mapId);
 	uint32 eventDigest = 2166136261U;
-	for (byte value : _playEventBlocks.current())
+	for (byte value : g_engine->_playEventBlocks.current())
 		eventDigest = (eventDigest ^ value) * 16777619U;
-	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", _playState.mapId, _playEventBlocks.current().size(), eventDigest);
-	if (!_resources.loadImage("sky", mapView()._sky) || !mapView().loadIndoorResources(_playState.mapType))
+	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", g_engine->_playState.mapId, g_engine->_playEventBlocks.current().size(), eventDigest);
+	if (!g_engine->_resources.loadImage("sky", _mapView._sky) || !_mapView.loadIndoorResources(g_engine->_playState.mapType))
 		error("MM2: Could not load play view resources");
-	_playState.mapAttributes = _mapData.attributesForMap(_playState.mapId);
-	_playState.resident[0x39c] = _playState.mapType;
-	_playState.resident[0x39d] = initialOutdoor ? 1 : 0;
-	Common::copy(_playState.mapAttributes, _playState.mapAttributes + 0x40, _playState.resident.begin() + 0x5986);
-	if (initialOutdoor && !mapView().loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
-	_playState.resident[0x399] = 0xff;
-	if (!_playState.loadMapLayers(_mapData))
+	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
+	g_engine->_playState.resident[0x39c] = g_engine->_playState.mapType;
+	g_engine->_playState.resident[0x39d] = initialOutdoor ? 1 : 0;
+	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + 0x5986);
+	if (initialOutdoor && !_mapView.loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
+	g_engine->_playState.resident[0x399] = 0xff;
+	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
 		error("MM2: Could not initialize resident map data");
-	_playDisplayPage.create(g_system->getWidth(), g_system->getHeight(), Graphics::PixelFormat::createFormatCLUT8());
-	_playDisplayPage.clear(0);
-	_activeDisplayPage = 1;
-	panels().drawPlayScreenFrame();
-	panels().drawPlayDateAndFacing();
-	panels().drawPlayPartyList();
-	mapView().redrawView();
-	if (_playState.resident[0x3ce] == 1)
-		mapView().drawOutdoorPanel();
+	g_engine->_playDisplayPage.create(g_system->getWidth(), g_system->getHeight(), Graphics::PixelFormat::createFormatCLUT8());
+	g_engine->_playDisplayPage.clear(0);
+	g_engine->_activeDisplayPage = 1;
+	_panels.drawPlayScreenFrame();
+	_panels.drawPlayDateAndFacing();
+	_panels.drawPlayPartyList();
+	_mapView.redrawView();
+	if (g_engine->_playState.resident[0x3ce] == 1)
+		_mapView.drawOutdoorPanel();
 	else
-		panels().drawPlayIndoorSidePanel();
-	copyDisplayPage(1, 0);
-	_activeDisplayPage = 0;
+		_panels.drawPlayIndoorSidePanel();
+	g_engine->copyDisplayPage(1, 0);
+	g_engine->_activeDisplayPage = 0;
 	g_engine->updateScreen();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
-	play().clearPeeked(true);
-	_playState.resident[0x42e] = 1;
+	clearPeeked(true);
+	g_engine->_playState.resident[0x42e] = 1;
 
-	play()._playServices.reset(new RuntimeServices(*this));
-	play()._playServices->drawOutdoorPanel = [this]() { mapView().drawOutdoorPanel(); };
-	play()._scriptServices.reset(new ScriptServices(*this));
-	play()._playServices->beginEncounter = [this]() { return _views->_encounter.run(); };
-	play()._scriptServices->beginEncounter = [this]() { return _views->_encounter.run(); };
-	play()._monsterAnimationServices.reset(new MonsterAnimationServices(*this, play()._playScriptMonster));
-	play()._scriptServices->trapFrame = [this](uint16 frame, uint16 x, uint16 y) { return drawTrapFrame(frame, x, y); };
-	play()._scriptServices->animateMonsterInput = [this](uint16 &key) { return animateMonsterInput(key); };
-	play()._scriptServices->freeMonsterFrames = [this]() { freeMonsterFrames(); };
-	play()._scriptServices->drawTerrainImage = [this](byte image, byte frame) { return mapView().drawTerrainImage(image, frame); };
-	play()._scriptServices->renderView = [this]() { mapView().redrawView(); };
-	play()._scriptServices->reloadResources = [this]() { return mapView().reloadResources(); };
-	play()._scriptServices->animateInput = [this](uint16 &key) { return animatePlayInput(key); };
-	play()._playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
-	play()._scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
-	play()._scriptServices->drawOutdoor = [this]() { mapView().drawOutdoorPanel(); };
-	play()._scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
-	play()._playServices->redrawLost = [this]() { return redrawPartyLost(); };
-	play()._scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
+	_playServices.reset(new RuntimeServices(*g_engine));
+	_playServices->drawOutdoorPanel = [this]() { _mapView.drawOutdoorPanel(); };
+	_scriptServices.reset(new ScriptServices(*g_engine));
+	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.run(); };
+	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.run(); };
+	_monsterAnimationServices.reset(new MonsterAnimationServices(*g_engine, _playScriptMonster));
+	_scriptServices->trapFrame = [this](uint16 frame, uint16 x, uint16 y) { return drawTrapFrame(frame, x, y); };
+	_scriptServices->freeMonsterFrames = [this]() { freeMonsterFrames(); };
+	_scriptServices->drawTerrainImage = [this](byte image, byte frame) { return _mapView.drawTerrainImage(image, frame); };
+	_scriptServices->renderView = [this]() { _mapView.redrawView(); };
+	_scriptServices->reloadResources = [this]() { return _mapView.reloadResources(); };
+	_playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
+	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
+	_scriptServices->drawOutdoor = [this]() { _mapView.drawOutdoorPanel(); };
+	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
+	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
+	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
 
-	play()._playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return _views->_play.processCommand(action, argument); };
-	play()._scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
+	_playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return processCommand(action, argument); };
+	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
 }
 
-bool MM2Engine::restorePendingSave() {
-	if (_pendingSaveState.size() != 0x10000 || _playState.resident.size() != 0x10000)
+bool Views::Play::restorePendingSave() {
+	if (g_engine->_pendingSaveState.size() != 0x10000 || g_engine->_playState.resident.size() != 0x10000)
 		return false;
-	Common::copy(_pendingSaveState.begin(), _pendingSaveState.end(), _playState.resident.begin());
-	_playState.mapId = _playState.resident[0x392];
-	_playState.mapType = Maps::getPlayMapType(_playState.mapId);
-	_playState.mapAttributes = _mapData.attributesForMap(_playState.mapId);
-	if (!_playState.mapAttributes || !mapView().loadIndoorResources(_playState.mapType))
+	Common::copy(g_engine->_pendingSaveState.begin(), g_engine->_pendingSaveState.end(), g_engine->_playState.resident.begin());
+	g_engine->_playState.mapId = g_engine->_playState.resident[0x392];
+	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
+	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
+	if (!g_engine->_playState.mapAttributes || !_mapView.loadIndoorResources(g_engine->_playState.mapType))
 		return false;
-	const bool outdoor = _playState.resident[0x39d] != 0;
+	const bool outdoor = g_engine->_playState.resident[0x39d] != 0;
 	if (outdoor) {
-		_playState.resident[0x16da] = 0xff;
-		if (!mapView().loadOutdoorTerrain())
+		g_engine->_playState.resident[0x16da] = 0xff;
+		if (!_mapView.loadOutdoorTerrain())
 			return false;
 	}
-	if (!_playEventBlocks.loadPlayEventBlock(_playState.mapId, outdoor))
+	if (!g_engine->_playEventBlocks.loadPlayEventBlock(g_engine->_playState.mapId, outdoor))
 		return false;
-	Common::copy(_pendingSaveState.begin(), _pendingSaveState.end(), _playState.resident.begin());
-	_playState.animationFrame = _pendingSaveFrame;
-	applyResidentTable("colors_ega");
-	if (renderMode() == Common::kRenderCGA) {
+	Common::copy(g_engine->_pendingSaveState.begin(), g_engine->_pendingSaveState.end(), g_engine->_playState.resident.begin());
+	g_engine->_playState.animationFrame = g_engine->_pendingSaveFrame;
+	g_engine->applyResidentTable("colors_ega");
+	if (g_engine->renderMode() == Common::kRenderCGA) {
 		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
-		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), _playState.resident.begin() + 0x33e);
+		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), g_engine->_playState.resident.begin() + 0x33e);
 	}
-	play()._scriptServices->textColor = _playState.resident[0x346];
+	_scriptServices->textColor = g_engine->_playState.resident[0x346];
 	freeMonsterFrames();
-	_playState.resident[0x9f84] = 0xff;
-	Common::copy(_playState.resident.begin() + 0x7e20, _playState.resident.begin() + 0x9680, _roster._data.begin());
-	if (!Data::transferPersistentState(_playState.resident.data(), _playState.resident.size(),
-			_roster._persistentState.data(), _roster._persistentState.size(), false))
+	g_engine->_playState.resident[0x9f84] = 0xff;
+	Common::copy(g_engine->_playState.resident.begin() + 0x7e20, g_engine->_playState.resident.begin() + 0x9680, g_engine->_roster._data.begin());
+	if (!Data::transferPersistentState(g_engine->_playState.resident.data(), g_engine->_playState.resident.size(),
+			g_engine->_roster._persistentState.data(), g_engine->_roster._persistentState.size(), false))
 		return false;
-	_roster._partySlots.clear();
-	for (uint i = 0; i < READ_LE_UINT16(&_playState.resident[0x426]); ++i)
-		_roster._partySlots.push_back(READ_LE_UINT16(&_playState.resident[0x416 + i * 2]));
-	play().clearPeeked(false);
-	_activeDisplayPage = 1;
-	panels().drawPlayScreenFrame();
-	panels().drawPlayDateAndFacing();
-	panels().drawPlayPartyList();
-	mapView().redrawView();
-	if (_playState.resident[0x3ce] == 1)
-		mapView().drawOutdoorPanel();
+	g_engine->_roster._partySlots.clear();
+	for (uint i = 0; i < READ_LE_UINT16(&g_engine->_playState.resident[0x426]); ++i)
+		g_engine->_roster._partySlots.push_back(READ_LE_UINT16(&g_engine->_playState.resident[0x416 + i * 2]));
+	clearPeeked(false);
+	g_engine->_activeDisplayPage = 1;
+	_panels.drawPlayScreenFrame();
+	_panels.drawPlayDateAndFacing();
+	_panels.drawPlayPartyList();
+	_mapView.redrawView();
+	if (g_engine->_playState.resident[0x3ce] == 1)
+		_mapView.drawOutdoorPanel();
 	else
-		panels().drawPlayIndoorSidePanel();
-	const bool savedPagesMatch = _pendingSavePages.size() == 320 * 200 * 2 &&
-		_pendingSaveRenderMode == (renderMode() == Common::kRenderCGA ? 1 : 0);
-	if (!savedPagesMatch && !_playState.resident[0x39e] && _playState.resident[0x59c8] >= 0x80) {
+		_panels.drawPlayIndoorSidePanel();
+	const bool savedPagesMatch = g_engine->_pendingSavePages.size() == 320 * 200 * 2 &&
+		g_engine->_pendingSaveRenderMode == (g_engine->renderMode() == Common::kRenderCGA ? 1 : 0);
+	if (!savedPagesMatch && !g_engine->_playState.resident[0x39e] && g_engine->_playState.resident[0x59c8] >= 0x80) {
 		const byte *events;
 		uint size;
-		if (_playEventBlocks.getPlayEventBlock(events, size)) {
-			const byte tile = byte(_playState.resident[0x394] * 16 + _playState.resident[0x393]);
-			const byte shift = _playState.resident[0x59c7];
-			const byte mask = shift < 8 ? _playState.resident[0x16d2 + shift] : 0;
+		if (g_engine->_playEventBlocks.getPlayEventBlock(events, size)) {
+			const byte tile = byte(g_engine->_playState.resident[0x394] * 16 + g_engine->_playState.resident[0x393]);
+			const byte shift = g_engine->_playState.resident[0x59c7];
+			const byte mask = shift < 8 ? g_engine->_playState.resident[0x16d2 + shift] : 0;
 			for (uint offset = 0; offset + 3 <= size; offset += 3) {
 				const byte cell = events[offset], selector = events[offset + 1], directions = events[offset + 2];
 				if (!(cell | selector | directions))
@@ -248,7 +246,7 @@ bool MM2Engine::restorePendingSave() {
 				while (pointer < size && message.size() < 0x6052 - 0x54d0) {
 					const byte encoded = events[pointer++];
 					if (encoded == 0xff || !(encoded & 0x7f)) {
-						play()._scriptServices->drawOverlayMessage(message.c_str());
+						_scriptServices->drawOverlayMessage(message.c_str());
 						break;
 					}
 					const byte decoded = encoded & 0x7f;
@@ -258,21 +256,21 @@ bool MM2Engine::restorePendingSave() {
 			}
 		}
 	}
-	copyDisplayPage(1, 0);
+	g_engine->copyDisplayPage(1, 0);
 	if (savedPagesMatch) {
 		Graphics::ManagedSurface *screen = g_engine->getScreen();
 		if (screen && screen->w == 320 && screen->h == 200 && screen->format.bytesPerPixel == 1 &&
-				_playDisplayPage.w == 320 && _playDisplayPage.h == 200 && _playDisplayPage.format.bytesPerPixel == 1) {
-			screen->copyRectToSurface(_pendingSavePages.data(), 320, 0, 0, 320, 200);
-			_playDisplayPage.copyRectToSurface(_pendingSavePages.data() + 320 * 200, 320, 0, 0, 320, 200);
+				g_engine->_playDisplayPage.w == 320 && g_engine->_playDisplayPage.h == 200 && g_engine->_playDisplayPage.format.bytesPerPixel == 1) {
+			screen->copyRectToSurface(g_engine->_pendingSavePages.data(), 320, 0, 0, 320, 200);
+			g_engine->_playDisplayPage.copyRectToSurface(g_engine->_pendingSavePages.data() + 320 * 200, 320, 0, 0, 320, 200);
 		}
 	}
-	_activeDisplayPage = 0;
+	g_engine->_activeDisplayPage = 0;
 	g_engine->updateScreen();
-	_pendingSavePages.clear();
-	_pendingSaveState.clear();
+	g_engine->_pendingSavePages.clear();
+	g_engine->_pendingSaveState.clear();
 	debug(1, "MM2: Restored ScummVM save on map %u at %u,%u facing %c",
-			_playState.mapId, _playState.resident[0x393], _playState.resident[0x394], _playState.resident[0x3cf]);
+			g_engine->_playState.mapId, g_engine->_playState.resident[0x393], g_engine->_playState.resident[0x394], g_engine->_playState.resident[0x3cf]);
 	return true;
 }
 

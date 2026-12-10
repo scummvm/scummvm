@@ -35,7 +35,7 @@ public:
 	Gfx::MonsterAnimationResource &monster;
 	MonsterAnimationServices(MM2Engine &owner, Gfx::MonsterAnimationResource &resource);
 	bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) override;
-	bool waitAnimationTick(uint16 &key) override;
+
 };
 
 } // namespace MM2

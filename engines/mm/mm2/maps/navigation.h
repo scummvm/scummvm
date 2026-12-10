@@ -54,6 +54,11 @@ public:
 	virtual void redrawEffectPanel() = 0;
 	virtual void showBlockedMessage(int16 reason) = 0;
 	virtual void playMovementSound() = 0;
+	virtual void finishPartyTurn(byte *resident) {
+		playMovementSound();
+		refreshMapBoundary();
+		resident[0x39b] = 1;
+	}
 };
 
 enum MapTransitionAction {

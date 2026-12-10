@@ -68,6 +68,7 @@ class TilePrompt;
 class Play;
 class MapView;
 class PlayPanels;
+class CharacterSheet;
 struct Dialogs;
 }
 
@@ -76,6 +77,7 @@ class ScriptServices;
 class MonsterAnimationServices;
 
 class MM2Engine : public MMEngine, public Graphics::Views::Events {
+	friend class Views::CharacterSheet;
 	friend class Views::Combat;
 	friend class Views::Encounter;
 	friend class Views::Search;
@@ -97,7 +99,7 @@ private:
 	Common::ScopedPtr<Graphics::Screen> _viewScreen;
 	uint32 _nextViewFrame = 0;
 	void runViewLoop();
-	bool pollViewEvents();
+	bool pollViewEvents(bool duringEffect = false);
 	void updateViewFrame();
 
 	Resources _resources;
@@ -123,48 +125,28 @@ private:
 	void initRenderMode();
 	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
-	void waitTimerTicks(uint16 ticks);
+
 	uint64 timerTicks() const;
 	void setActiveDisplayPage(int16 page);
 	void copyDisplayPage(int16 source, int16 destination);
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
 		int16 bottom);
-	void drawCharacterItemList(uint slot, uint firstItemOffset, uint firstChargeOffset,
-		uint col);
-	void drawMenu2SpellGrid(const byte *record);
-	void playGameSound(int16 effect);
+
 	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
 	Common::ScopedPtr<Gfx::Windows> _windows;
 	uint32 _timerOrigin = 0;
 	bool _serviceAnimationPoll = false;
 	uint16 _mainTextWindow = 0;
 	uint16 _mainGraphicsWindow = 0;
-	uint16 _spellWindow = 0;
 
 	bool initializeWindows();
 	Gfx::Windows &windows();
 
-	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
-	bool animateMonsterInput(uint16 &key);
-	void freeMonsterFrames();
-	bool prepareMonsterAnimation(byte image);
-	bool animatePlayInput(uint16 &key);
-	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
-	void refreshPlayBoundary();
-	bool syncControlRoster();
-	bool redrawPartyLost();
-	bool advanceRest(int16 ticks);
-	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
-	bool resumeControlDeath();
-	void startPlaySession();
-	bool restorePendingSave();
 
 protected:
 	Common::Error run() override;
 
 public:
-	bool openInnSelection(byte mode);
-	bool finishInnSelection(bool selected);
 	Sound *_sound = nullptr;
 
 	MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc);
@@ -212,8 +194,7 @@ public:
 		Gfx::TextWindowState *result = nullptr);
 	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
-	void drawMenu2RosterList(uint bank, uint filter);
-	void drawMenu2CharacterDetail(uint key, uint slot);
+	Views::CharacterSheet &characterSheet();
 	Roster &roster() { return _roster; }
 	Views::MapView &mapView();
 	Views::Play &play();
@@ -221,15 +202,10 @@ public:
 	void swapDisplayPages(int16 first, int16 second);
 	Common::Array<byte> &playResidentState() { return _playState.resident; }
 	void setTownEntry(uint town) { _playState.setTownEntry(town); }
-	void openSpellBook(const byte *record);
-	void closeSpellBook(bool inPlay);
 	uint16 residentSeed() const { return _residentSeed; }
 	void setResidentSeed(uint16 seed) { _residentSeed = seed; }
 	uint32 timerTickDeadline(uint16 ticks) const;
 
-	void sleepMillis(uint32 millis);
-
-	void pumpViewEvents();
 
 	void applyResidentTable(const char *name);
 	void drawCharacterFrame(byte color);

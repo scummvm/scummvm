@@ -20,6 +20,7 @@
  */
 
 #include "mm/mm2/views/play/runtime_services.h"
+#include "common/system.h"
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/metaengine.h"
@@ -38,7 +39,7 @@ uint16 Play::pollCommand(bool firstPoll) {
 	MM2Engine &engine = *g_engine;
 	if (engine._playState.resident[0x39d]) {
 		engine.handleAutoSave();
-		return pollKey(false);
+		return pollKey();
 	}
 
 	const uint32 now = uint32(engine.timerTicks());
@@ -61,7 +62,7 @@ uint16 Play::pollCommand(bool firstPoll) {
 		_nextPollTick += pollTicks;
 		--_pollsLeft;
 		if (int32(now - _nextPollTick) < 0)
-			return pollKey(false);
+			return pollKey();
 	}
 	return 0;
 }
@@ -69,17 +70,21 @@ uint16 Play::pollCommand(bool firstPoll) {
 bool Play::advance() {
 	MM2Engine &engine = *g_engine;
 	if (_phase == kStartSession) {
-		engine.startPlaySession();
+		startPlaySession();
 		_phase = kBeginTurn;
 	}
 	RuntimeServices &services = *_playServices;
 	Common::Array<byte> &resident = engine._playState.resident;
 	while (!engine.shouldQuit()) {
+		if (effectPending()) {
+			if (!advanceEffect(g_system->getMillis())) return false;
+			if (effectPending()) return true;
+		}
 		const bool resume = !engine._pendingSaveState.empty();
 		if (resume) {
 			_phase = kBeginTurn;
 			_input.clear();
-			if (!engine.restorePendingSave())
+			if (!restorePendingSave())
 				error("MM2: Could not restore saved game resources");
 		}
 		bool noInputTurn = false;
@@ -122,6 +127,7 @@ bool Play::advance() {
 				_phase = kAfterCommand;
 				return true;
 			}
+			if (effectPending()) return true;
 			noInputTurn = !key;
 		}
 		if (!Game::finishPlayTurn(resident.data(), resident.size(), services))
