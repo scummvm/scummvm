@@ -268,9 +268,18 @@ MessageQueue *MctlCompound::startMove(AniObject *ani, int sourceX, int sourceY, 
 	if (!ani)
 		return nullptr;
 
+	// CMctlCompound::StartMove (1A9C2A) tests the center of the object
+	float startX = ani->pivotX();
+	float startY = ani->pivotY();
+	if (g_ngi->_gameVersion >= 201509) {
+		const Vector2 center = ani->getCenterF();
+		startX = center.x;
+		startY = center.y;
+	}
+
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->hitTest(ani->pivotX(), ani->pivotY())) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(startX, startY)) {
 				idx = i;
 				break;
 			}
@@ -297,6 +306,21 @@ MessageQueue *MctlCompound::startMove(AniObject *ani, int sourceX, int sourceY, 
 		return _motionControllers[idx]->_motionControllerObj->startMove(ani, sourceX, sourceY, fuzzyMatch, staticsId, mirror);
 
 	double dist;
+	if (g_ngi->_gameVersion >= 201509) {
+		// no walk to the target after the connection; the XML loader gives a point no queue
+		warning("STUB/untested: CMctlCompound::StartMove to another controller");
+		const Common::Point pos = ani->getPosition();
+		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, idx, sourceX, sourceY, sourceIdx, &dist);
+		if (!point)
+			return nullptr;
+		MessageQueue *queue = _motionControllers[idx]->_motionControllerObj->makeQueue(ani, point->_x, point->_y, 1, point->_static, point->_mirror);
+		if (!queue)
+			return nullptr;
+		for (uint i = 0; i < point->_messageQueueObj->getCount(); i++)
+			queue->addCommandToEnd(new Command(point->_messageQueueObj->getCommandByIndex(i)));
+		_scene->runQueueObject(queue, ani, 0);
+		return queue;
+	}
 	MctlConnectionPoint *cp = getNextPoint(ani->pivotX(), ani->pivotY(), idx, sourceX, sourceY, sourceIdx, &dist);
 
 	if (!cp)
@@ -345,9 +369,19 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuz
 	// --debugflags=info: logged walks (scripts/ngi_play_actions.sh keeps them)
 	debugC(1, kDebugInfo, "INFO t %u WALK of %d from %d,%d to %d,%d fuzzy %d statics %d", g_system->getMillis(), subj->_id, subj->pivotX(), subj->pivotY(), xpos, ypos, fuzzyMatch, staticsId);
 
+	// CMctlCompound::MakeQueue (1A9B08) tests the center of the object and the float target
+	const bool android = g_ngi->_gameVersion >= 201509;
+	float startX = subj->pivotX();
+	float startY = subj->pivotY();
+	if (android) {
+		const Vector2 center = subj->getCenterF();
+		startX = center.x;
+		startY = center.y;
+	}
+
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->hitTest(subj->pivotX(), subj->pivotY())) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(startX, startY)) {
 				match1 = i;
 				break;
 			}
@@ -361,7 +395,7 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuz
 
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->hitTest(xpos, ypos)) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(android ? x : xpos, android ? y : ypos)) {
 				match2 = i;
 				break;
 			}
@@ -380,6 +414,16 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuz
 	}
 
 	double dist;
+	if (android) {
+		// the walk ends at the connection point
+		warning("STUB/untested: CMctlCompound::MakeQueue to another controller");
+		const Common::Point pos = subj->getPosition();
+		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, match1, xpos, ypos, match2, &dist);
+		if (!point)
+			return nullptr;
+		return _motionControllers[match1]->_motionControllerObj->makeQueue(subj, point->_x, point->_y, 1, point->_static, point->_mirror);
+	}
+
 	MctlConnectionPoint *closestP = getNextPoint(subj->pivotX(), subj->pivotY(), match1, xpos, ypos, match2, &dist);
 
 	if (!closestP)
