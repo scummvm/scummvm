@@ -1272,20 +1272,17 @@ void FPController::checkInvItem() {
 	outline->renderAtPos(pos.x - 4, pos.y - 4);
 }
 
-// CFPController::OnGuiEvent
+// CFPController::OnGuiEvent (14E610)
 void FPController::onGuiEvent(const Common::String &id, const Common::String &event) {
 	if (event == "unpress" && id == "BTN_SKIP_ARCADE") {
 		skipArcade();
-		if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
-			if (GuiElement *button = g_ngi->_inventoryScene->_guiManager->getElement(id))
-				button->hideAndDeactivate();
-		}
+		g_ngi->_inventory->_guiManager->getElement(id)->deactivate();
 	}
 }
 
-// CFPController::UpdateUserCmd
+// CFPController::UpdateUserCmd (14C800)
 bool FPController::updateUserCmd(Command *cmd, uint32 elapsed) {
-	const Common::String type = cmd->_args.getValOrDefault("type");
+	const Common::String type = cmd->getParamString("type", "");
 	if (type == "GO_MCTL")
 		return updateCmdMctl();
 	if (type == "SET_SCROLL")
