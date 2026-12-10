@@ -1170,6 +1170,10 @@ void Animations::doAnim(int32 actorIdx) {
 					}
 
 					collision->reajustPos(processActor, col);
+				} else if (lba2 && !actor->_flags.bSprite3D && !actor->_workFlags.bANIM_MASTER_GRAVITY &&
+					_engine->_grid->worldColBrick(processActor.x, processActor.y - SIZE_BRICK_Y / 2, processActor.z) != ShapeType::kNone) {
+					processActor.y = (collision->_collision.y + 1) * SIZE_BRICK_Y;
+					collision->checkObjCol(actorIdx);
 				} else {
 					if (!actor->_workFlags.bIsRotationByAnim) {
 						debugC(1, TwinE::kDebugCollision, "Actor %d is falling", actorIdx);
@@ -1230,7 +1234,9 @@ void Animations::doAnim(int32 actorIdx) {
 	} else {
 		processActor.x = CLIP<int32>(processActor.x, 0, SCENE_SIZE_MAX);
 		processActor.z = CLIP<int32>(processActor.z, 0, SCENE_SIZE_MAX);
-		processActor.y = MAX<int32>(0, processActor.y);
+		if (!lba2 || !actor->_flags.bHasZBuffer) {
+			processActor.y = MAX<int32>(0, processActor.y);
+		}
 	}
 
 	actor->_posObj = processActor;
