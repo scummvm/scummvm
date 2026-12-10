@@ -640,6 +640,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.clear();
 		_sceneStack.push_back(scene);
 		dialogController().onSetScene(scene->_sceneId);
+		// the pending scene ends here (+92), what OnShow sets stays for the next pass
+		if (_gameVersion >= 201509 && _gameLoader->_preloadSceneId == scene->_sceneId)
+			_gameLoader->_preloadSceneId = _gameLoader->_preloadEntranceId = 0;
 		scene->setupRoamingObjects();
 		scene->_currentEntranceId = entrance._id;
 		ISceneController &controller = ensureSceneController(*scene);

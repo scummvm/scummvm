@@ -173,9 +173,10 @@ void doSetScene() {
 	GameLoader *loader = g_ngi->_gameLoader.get();
 	if (!loader->_preloadSceneId)
 		return;
-	if (!loader->setScene(loader->_preloadSceneId, loader->_preloadEntranceId))
+	if (!loader->setScene(loader->_preloadSceneId, loader->_preloadEntranceId)) {
 		warning("doSetScene: could not enter the scene %d", loader->_preloadSceneId);
-	loader->_preloadSceneId = loader->_preloadEntranceId = 0;
+		loader->_preloadSceneId = loader->_preloadEntranceId = 0;
+	}
 }
 
 void dimScreen(float opacity) {

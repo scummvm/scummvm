@@ -1081,7 +1081,6 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (timedUpdates && _gameLoader->_preloadSceneId) {
 		if (!_gameLoader->setScene(_gameLoader->_preloadSceneId, _gameLoader->_preloadEntranceId))
 			return Common::Error(Common::kNoGameDataFoundError, "Could not enter the requested scene");
-		_gameLoader->_preloadSceneId = _gameLoader->_preloadEntranceId = 0;
 		brightness = 255;
 		redraw = true;
 	}
