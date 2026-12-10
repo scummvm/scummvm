@@ -718,7 +718,8 @@ bool GameState::loadLba2Game(Common::SeekableReadStream &file) {
 	SavedGlobals globals;
 	SavedScene scene;
 	const auto supportedBehaviour = [](byte behaviour) {
-		return behaviour <= (byte)HeroBehaviourType::kProtoPack || behaviour == (byte)HeroBehaviourType::kBUGGY;
+		return behaviour <= (byte)HeroBehaviourType::kProtoPack || behaviour == (byte)HeroBehaviourType::kConch ||
+			behaviour == (byte)HeroBehaviourType::kJetPack || behaviour == (byte)HeroBehaviourType::kBUGGY;
 	};
 	if (!readContext(*payload, globals, scene) || !supportedBehaviour(globals.behaviour) ||
 		!supportedBehaviour(globals.savedBehaviour) ||
@@ -964,6 +965,13 @@ bool GameState::restoreLba2Scene() {
 	scene._cinemaHeight = CLIP<int32>(saved.cinema[4], 0, 40);
 	_engine->_interface->_animateTexture = saved.animateTexture != 0;
 	_engine->_extra->_pixelFlows = saved.flows;
+	for (uint extraOffset = 0; extraOffset < saved.extras.size(); extraOffset += 68) {
+		const uint32 flags = READ_LE_UINT32(saved.extras.data() + extraOffset + 40);
+		if (flags & (1U << 11)) { // EXTRA_PROTECT
+			_engine->_extra->toggleProtection();
+			break;
+		}
+	}
 	_magicBallType = saved.magicBallType;
 	_magicBallCount = saved.magicBallCount;
 	_engine->_cameraZone = saved.cameraZone != 0;
@@ -1022,7 +1030,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	saved.climbing = scene._flagClimbing;
 	saved.startYFalling = scene._startYFalling;
 	saved.cameraZone = _engine->_cameraZone;
-	saved.penguinActive = scene._mecaPenguinIdx >= 0;
+	saved.penguinActive = scene._mecaPenguinIdx >= 0 && scene.getActor(scene._mecaPenguinIdx)->_body != -1;
 	for (uint i = 0; i < MAX_DARTS; ++i) {
 		saved.darts[i] = _engine->_dart->ListDart[i];
 	}
@@ -1201,6 +1209,25 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	saved.cinema[5] = _engine->height() - 1 - scene._cinemaHeight;
 	saved.animateTexture = _engine->_interface->_animateTexture;
 	saved.flows = _engine->_extra->_pixelFlows;
+	for (const ExtraListStruct &extra : _engine->_extra->_extraList) {
+		if (extra.sprite < 0 || !(extra.type & ExtraType::PROTECTION)) {
+			continue;
+		}
+		const uint offset = saved.extras.size();
+		saved.extras.resize(offset + 68, 0);
+		byte *record = saved.extras.data() + offset;
+		WRITE_LE_UINT32(record, extra.pos.x);
+		WRITE_LE_UINT32(record + 4, extra.pos.y);
+		WRITE_LE_UINT32(record + 8, extra.pos.z);
+		WRITE_LE_UINT32(record + 12, 2); // PROTECT_SPEED_MAGIC
+		WRITE_LE_UINT32(record + 20, _engine->timerRef);
+		WRITE_LE_UINT32(record + 24, extra.info1);
+		WRITE_LE_UINT16(record + 32, extra.sprite);
+		WRITE_LE_UINT32(record + 40, (1U << 11) | ExtraType::TRANSLUCENT);
+		WRITE_LE_UINT32(record + 44, extra.spawnTime);
+		record[58] = extra.payload.actorIdx;
+		WRITE_LE_UINT32(record + 64, extra.scale);
+	}
 	saved.sampleDecalage = _engine->_sound->_parmSampleDecalage;
 	saved.sampleFrequency = _engine->_sound->_parmSampleFrequence;
 	saved.sampleVolume = _engine->_sound->_parmSampleVolume;

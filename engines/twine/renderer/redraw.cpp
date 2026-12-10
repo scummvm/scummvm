@@ -913,7 +913,7 @@ void Redraw::renderOverlays() {
 			continue;
 		}
 		// process position overlay
-		switch (overlay->move) {
+		switch ((OverlayPosType)(uint8)overlay->move) {
 		case OverlayPosType::koNormal: // wait number of seconds and die
 			if (_engine->timerRef >= overlay->timerEnd) {
 				overlay->num = -1;
@@ -941,6 +941,23 @@ void Redraw::renderOverlays() {
 
 			if (_engine->timerRef >= overlay->timerEnd) {
 				overlay->num = -1;
+				continue;
+			}
+			break;
+		}
+		case OverlayPosType::koActorCountdown: {
+			const int32 index = (uint16)overlay->move >> 8;
+			if (index >= _engine->_scene->_nbObjets || _engine->_scene->getActor(index)->_body == -1) {
+				overlay->num = -1;
+				continue;
+			}
+			const ActorStruct &actor = *_engine->_scene->getActor(index);
+			const IVec3 point = _engine->_renderer->projectScenePoint(actor.posObj() + IVec3(0, actor._boundingBox.maxs.y, 0));
+			overlay->x = point.x;
+			overlay->y = point.y;
+			if (_engine->timerRef >= overlay->timerEnd) {
+				--overlay->num;
+				overlay->timerEnd += _engine->toSeconds(1);
 				continue;
 			}
 			break;

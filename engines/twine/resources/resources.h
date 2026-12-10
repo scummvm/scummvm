@@ -190,6 +190,7 @@ public:
 	 * For lba2 this is the list of videos that are mapped by their entry index
 	 */
 	const Common::Array<int32> &getMovieInfo(const Common::String &name) const;
+	Common::String getMovieName(int32 index) const;
 
 	/** Table with all loaded samples */
 	BodyData _inventoryTable[NUM_INVENTORY_ITEMS];

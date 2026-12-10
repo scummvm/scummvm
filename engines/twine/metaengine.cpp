@@ -439,18 +439,25 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("JOY_BACK");
 		gameKeyMap->addAction(act);
 
-		// TODO: lba2 has shortcuts for the inventory items
-		// J: Protopack/Jetpack
-		// P: Mecha-Penguin
-		// H: Holomap
-		// X: Dodges
-		// 1: Magic Ball
-		// 2: Darts
-		// 3: Blowpipe/Blowtron
-		// 4: Conch Shell
-		// 5: Glove
-		// 6: Laser Gun
-		// 7: Saber
+		if (ConfMan.get("gameid", target) == "lba2") {
+			const auto addShortcut = [&](const char *id, const U32String &label, TwinEActionType action, const char *key) {
+				Action *shortcut = new Action(id, label);
+				shortcut->setCustomEngineActionEvent(action);
+				shortcut->addDefaultInputMapping(key);
+				gameKeyMap->addAction(shortcut);
+			};
+			addShortcut("SELECTMAGICBALL", _("Select magic ball"), TwinEActionType::SelectMagicBall, "1");
+			addShortcut("SELECTDARTS", _("Select darts"), TwinEActionType::SelectDarts, "2");
+			addShortcut("SELECTBLOWPIPE", _("Select blowpipe"), TwinEActionType::SelectBlowpipe, "3");
+			addShortcut("SELECTCONCH", _("Select conch"), TwinEActionType::SelectConch, "4");
+			addShortcut("SELECTGLOVE", _("Select glove"), TwinEActionType::SelectGlove, "5");
+			addShortcut("SELECTLASER", _("Select laser pistol"), TwinEActionType::SelectLaser, "6");
+			addShortcut("SELECTSABRE", _("Select sabre"), TwinEActionType::SelectSabre, "7");
+			addShortcut("RELEASEPENGUIN", _("Release meca penguin"), TwinEActionType::ReleasePenguin, "n");
+			addShortcut("CASTPROTECTION", _("Toggle protection spell"), TwinEActionType::CastProtection, "c");
+			addShortcut("CASTLIGHTNING", _("Cast lightning spell"), TwinEActionType::CastLightning, "f");
+			addShortcut("DODGE", _("Dodge"), TwinEActionType::Dodge, "x");
+		}
 
 		array[0] = gameKeyMap;
 	}

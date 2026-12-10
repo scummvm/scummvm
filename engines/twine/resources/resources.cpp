@@ -469,4 +469,13 @@ const Common::Array<int32> &Resources::getMovieInfo(const Common::String &name) 
 	return _movieInfo.getVal(name);
 }
 
+Common::String Resources::getMovieName(int32 index) const {
+	for (const auto &entry : _movieInfo) {
+		if (!entry._value.empty() && entry._value[0] == index) {
+			return entry._key;
+		}
+	}
+	return Common::String();
+}
+
 } // namespace TwinE

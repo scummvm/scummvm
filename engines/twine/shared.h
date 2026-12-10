@@ -49,9 +49,14 @@
 #define LBA2_FLAG_BALLE_MAGIQUE 1
 #define LBA2_FLAG_MONEY         8
 #define LBA2_FLAG_PISTOLASER    9
+#define LBA2_FLAG_SABRE         10
+#define LBA2_FLAG_GANT          11
 #define LBA2_FLAG_MECA_PINGOUIN 14
 #define LBA2_FLAG_ANNEAU_FOUDRE 19
 #define LBA2_FLAG_CONQUE        22 // Horn of the Blue Triton / FLAG_CONQUE
+#define LBA2_FLAG_SARBACANE     23
+#define LBA2_FLAG_VISIONNEUSE   24
+#define LBA2_FLAG_MAYOR_NOTE    38
 #define LBA2_FLAG_PROTECTION    39
 #define LBA2_FLAG_CLOVER        251
 /** CarryBy bit: actor is standing on an exterior decor */
@@ -347,7 +352,18 @@ enum class AnimationTypes {
 	kThrowDart = 29,    // GEN_ANIM_DART (LBA2)
 	kClimbDown = 30,    // GEN_ANIM_DESCEND (LBA2)
 	kStartClimbDown = 31, // GEN_ANIM_ECHDESC (LBA2)
+	kJetpackLand = 32, // GEN_ANIM_ARRIMAGE (LBA2)
+	kBlowpipe = 35,    // GEN_ANIM_SARBACANE (LBA2)
+	kGloveRight = 36,   // GEN_ANIM_GANT_DROIT (LBA2)
+	kGloveLeft = 37,    // GEN_ANIM_GANT_GAUCHE (LBA2)
+	kLaser = 38,       // GEN_ANIM_PISTOLASER (LBA2)
+	kLightning = 39,   // GEN_ANIM_FOUDRE (LBA2)
+	kDodgeRight = 40,  // GEN_ANIM_ESQUIVE_DROITE (LBA2)
+	kDodgeLeft = 41,   // GEN_ANIM_ESQUIVE_GAUCHE (LBA2)
+	kDodgeForward = 42, // GEN_ANIM_ESQUIVE_AVANT (LBA2)
+	kDodgeBackward = 43, // GEN_ANIM_ESQUIVE_ARRIERE (LBA2)
 	kBurning = 44,      // GEN_ANIM_FEU (LBA2)
+	kBlowtron = 45,     // GEN_ANIM_SARBATRON (LBA2)
 	kGasDeath = 46,     // GEN_ANIM_GAZ (LBA2)
 	kCarStarting = 303,
 	kCarDriving = 304,

@@ -87,6 +87,17 @@ enum TwinEActionType {
 	HolomapPrev,
 	HolomapZoom,
 	UIAttract,
+	SelectMagicBall,
+	SelectDarts,
+	SelectBlowpipe,
+	SelectConch,
+	SelectGlove,
+	SelectLaser,
+	SelectSabre,
+	ReleasePenguin,
+	CastProtection,
+	CastLightning,
+	Dodge,
 
 	Max
 };

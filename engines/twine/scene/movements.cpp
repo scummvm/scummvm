@@ -25,9 +25,11 @@
 #include "common/textconsole.h"
 #include "twine/input.h"
 #include "twine/renderer/renderer.h"
+#include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
 #include "twine/scene/collision.h"
+#include "twine/scene/extra.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/scene.h"
@@ -321,6 +323,58 @@ void Movements::processBehaviourExecution(int actorIdx) {
 
 bool Movements::processAttackExecution(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2()) {
+		AnimationTypes animation = AnimationTypes::kAnimNone;
+		AnimType mode = AnimType::kAnimationThen;
+		switch (_engine->_gameState->_lba2Weapon) {
+		case LBA2_FLAG_CONQUE:
+			animation = AnimationTypes::kThrowBall;
+			mode = AnimType::kAnimationTypeRepeat;
+			break;
+		case LBA2_FLAG_SARBACANE:
+			animation = _engine->_gameState->_tabInv[LBA2_FLAG_SARBACANE].idObj3D == 0 ? AnimationTypes::kBlowpipe : AnimationTypes::kBlowtron;
+			mode = AnimType::kAnimationTypeRepeat;
+			break;
+		case LBA2_FLAG_PISTOLASER:
+			animation = AnimationTypes::kLaser;
+			break;
+		case LBA2_FLAG_SABRE:
+			animation = AnimationTypes::kSabreAttack;
+			break;
+		default:
+			break;
+		}
+		if (animation != AnimationTypes::kAnimNone) {
+			_engine->_animations->initAnim(animation, mode, AnimationTypes::kStanding, actorIdx);
+			if (!actor->_workFlags.bIsRotationByAnim) {
+				applyManualTurn(actor);
+			}
+			return true;
+		}
+	}
+	if (_engine->isLBA2() && _engine->_gameState->_lba2Weapon == LBA2_FLAG_GANT) {
+		const ExtraListStruct *nearest = nullptr;
+		int32 distance = 32768;
+		for (const ExtraListStruct &extra : _engine->_extra->_extraList) {
+			if (extra.sprite == -1 || !(extra.type & ExtraType::REFLECTABLE)) {
+				continue;
+			}
+			const int32 range = getDistance2D(actor->posObj(), extra.pos);
+			if (range < distance) {
+				nearest = &extra;
+				distance = range;
+			}
+		}
+		AnimationTypes animation = AnimationTypes::kGloveRight;
+		if (nearest && ClampAngle(actor->_beta - getAngle(actor->posObj(), nearest->pos)) <= LBAAngles::ANGLE_180) {
+			animation = AnimationTypes::kGloveLeft;
+		}
+		_engine->_animations->initAnim(animation, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
+		if (!actor->_workFlags.bIsRotationByAnim) {
+			applyManualTurn(actor);
+		}
+		return true;
+	}
 	if (_engine->isLBA2() && _engine->_gameState->_lba2Weapon == kiDart) {
 		if (!_engine->_gameState->hasItem(kiDart)) {
 			return false;
@@ -438,6 +492,62 @@ void Movements::processManualRotationExecution(int actorIdx) {
 
 void Movements::processManualAction(int actorIdx) {
 	if (IS_HERO(actorIdx)) {
+		if (_engine->isLBA2()) {
+			ActorStruct &hero = *_engine->_scene->_sceneHero;
+			const bool jetpack = _engine->_actor->_heroBehaviour == HeroBehaviourType::kJetPack;
+			hero._workFlags.bFLY_JETPACK = jetpack;
+			if (jetpack) {
+				const bool forward = _engine->_input->isActionActive(TwinEActionType::MoveForward);
+				hero._workFlags.bCHECK_FALLING = !forward;
+				const int32 floor = getShadow(hero.posObj()).y;
+				const int32 height = hero.posObj().y - floor;
+				const bool blocked = hero.brickShape() != ShapeType::kNone;
+				if (forward && hero._genAnim == AnimationTypes::kForward && hero._frame > 3 && !blocked) {
+					if (height > 543 + SIZE_BRICK_Y / 2) {
+						_engine->_animations->initAnim(AnimationTypes::kJetpackLand, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, actorIdx);
+					} else if (height > 543 - SIZE_BRICK_Y / 2) {
+						hero._posObj.y = floor + 543;
+					}
+				} else if (forward && hero._genAnim == AnimationTypes::kJetpackLand && (height < 543 || blocked)) {
+					if (!blocked) {
+						hero._posObj.y = floor + 543;
+					}
+					_engine->_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, actorIdx);
+					if (hero._anim >= 0) {
+						BodyData &body = hero._entityDataPtr->getBody(hero._body);
+						const AnimData &animation = _engine->_resources->_animData[hero._anim];
+						if (animation.getNbFramesAnim() > 3) {
+							hero._frame = 3;
+							_engine->_animations->setAnimObjet(3, animation, body, &body._animTimerData);
+						}
+					}
+				} else if (!forward) {
+					if (hero._genAnim == AnimationTypes::kJetpackLand) {
+						_engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+					}
+				}
+				if (hero._genAnim == AnimationTypes::kJetpackLand) {
+					return;
+				}
+			}
+			if (_engine->_input->isActionActive(TwinEActionType::Dodge) && !_engine->_scene->_flagClimbing &&
+				!hero.isJumpAnimationActive(true) && hero._flagAnim != AnimType::kAnimationAllThen) {
+				AnimationTypes dodge = AnimationTypes::kAnimNone;
+				if (_engine->_input->isActionActive(TwinEActionType::MoveForward)) {
+					dodge = AnimationTypes::kDodgeForward;
+				} else if (_engine->_input->isActionActive(TwinEActionType::MoveBackward)) {
+					dodge = AnimationTypes::kDodgeBackward;
+				} else if (hero._genAnim == AnimationTypes::kStanding && _engine->_input->isActionActive(TwinEActionType::TurnLeft)) {
+					dodge = AnimationTypes::kDodgeLeft;
+				} else if (hero._genAnim == AnimationTypes::kStanding && _engine->_input->isActionActive(TwinEActionType::TurnRight)) {
+					dodge = AnimationTypes::kDodgeRight;
+				}
+				if (dodge != AnimationTypes::kAnimNone) {
+					_engine->_animations->initAnim(dodge, AnimType::kAnimationAllThen, AnimationTypes::kStanding, actorIdx);
+					return;
+				}
+			}
+		}
 		_actionNormal = false;
 		if (_engine->_input->isHeroActionActive()) {
 			processBehaviourExecution(actorIdx);
@@ -608,7 +718,27 @@ void Movements::doDir(int32 actorIdx) {
 		processFollowAction(actorIdx);
 		break;
 	case ControlMode::kRandom:
-		processRandomAction(actorIdx);
+		if (_engine->isLBA1()) {
+			processRandomAction(actorIdx);
+		} else if (actorIdx == _engine->_scene->_mecaPenguinIdx) {
+			_engine->_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+			if (!actor->_workFlags.bANIM_MASTER_GRAVITY && (actor->brickCausesDamage() ||
+				actor->_objCol != -1 || _engine->timerRef >= actor->_delayInMillis || actor->_lifePoint <= 0)) {
+				actor->setLife(0);
+				actor->_body = -1;
+				actor->_objCol = -1;
+				actor->_workFlags.bIsDead = 1;
+				_engine->_collision->doImpact(0, actor->_posObj.x, actor->_posObj.y, actor->_posObj.z, OWN_ACTOR_SCENE_INDEX);
+				const int32 strength = _engine->_extra->lba2MagicStrength();
+				for (int32 i = 0; i < _engine->_scene->_nbObjets; ++i) {
+					const ActorStruct &target = *_engine->_scene->getActor(i);
+					if (target._body != -1 && getDistance3D(actor->posObj(), target.posObj()) < 2000) {
+						const int32 damage = strength > target._armor ? target._armor + (strength - target._armor) * 3 : strength;
+						_engine->_actor->hitObj(OWN_ACTOR_SCENE_INDEX, i, damage, actor->_beta);
+					}
+				}
+			}
+		}
 		break;
 	case ControlMode::kTrack:
 		processTrackAction(actorIdx);

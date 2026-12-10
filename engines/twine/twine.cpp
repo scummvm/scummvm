@@ -931,12 +931,137 @@ void TwinEEngine::processBonusList() {
 	_text->initSceneTextBank();
 }
 
-void TwinEEngine::processInventoryAction() {
-	// TODO: Dispatch LBA2-only items such as the viewer, conch and spells.
+bool TwinEEngine::useLba2InventoryItem(int32 item) {
+	ActorStruct &hero = *_scene->_sceneHero;
+	switch (item) {
+	case kiProtoPack: {
+		const HeroBehaviourType pack = !isLBA2Demo1996() && _gameState->_tabInv[kiProtoPack].idObj3D == 1 ?
+			HeroBehaviourType::kJetPack : HeroBehaviourType::kProtoPack;
+		_actor->setBehaviour(_actor->_heroBehaviour == pack ? HeroBehaviourType::kNormal : pack);
+		return true;
+	}
+	case LBA2_FLAG_CONQUE:
+		_actor->setBehaviour(_actor->_heroBehaviour == HeroBehaviourType::kConch ? HeroBehaviourType::kNormal : HeroBehaviourType::kConch);
+		return true;
+	case LBA2_FLAG_VISIONNEUSE: {
+		for (int32 i = 0; i < 48 && !shouldQuit(); ++i) {
+			if (_gameState->hasGameFlag(235 + i / 16) & (1 << (i % 16))) {
+				const Common::String movie = _resources->getMovieName(i);
+				if (!movie.empty() && !movie.hasPrefix("intro")) {
+					_movie->playMovie(movie.c_str());
+				}
+			}
+		}
+		if (!_scene->isOutsideScene()) {
+			_grid->initGrid(_scene->_numCube);
+		}
+		_extra->_pixelFlows.clear();
+		_screens->choicePalette();
+		_redraw->_firstTime = true;
+		return true;
+	}
+	case LBA2_FLAG_ANNEAU_FOUDRE:
+		if (_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
+			_actor->setBehaviour(HeroBehaviourType::kNormal);
+		}
+		_actor->initBody(_gameState->hasItem(kiTunic) ? BodyType::btTunic : BodyType::btNormal, OWN_ACTOR_SCENE_INDEX);
+		_animations->initAnim(AnimationTypes::kLightning, AnimType::kAnimationAllThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+		return true;
+	case LBA2_FLAG_PROTECTION:
+		_extra->toggleProtection();
+		return true;
+	case LBA2_FLAG_MAYOR_NOTE: {
+		const int32 speaking = _scene->_talkingActor;
+		_scene->_talkingActor = OWN_ACTOR_SCENE_INDEX;
+		_redraw->addOverlay((OverlayType)(INCRUST_YCLIP | (int)OverlayType::koInventory), item, 0, 0, 0, OverlayPosType::koNormal, 3);
+		_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
+		_text->drawTextProgressive((TextId)800, true, true, OWN_ACTOR_SCENE_INDEX);
+		_text->initSceneTextBank();
+		_scene->_talkingActor = speaking;
+		return true;
+	}
+	case kiPenguin: {
+		const int32 index = _scene->_mecaPenguinIdx;
+		if (index < 0 || !_gameState->hasItem(kiPenguin)) {
+			return true;
+		}
+		ActorStruct &penguin = *_scene->getActor(index);
+		if (penguin._body != -1) {
+			return true;
+		}
+		const IVec2 offset = _renderer->rotate(0, 700, hero._beta);
+		penguin._posObj = hero.posObj() + IVec3(offset.x, 1, offset.y);
+		penguin._beta = hero._beta;
+		if (!_collision->checkValidObjPos(index, OWN_ACTOR_SCENE_INDEX)) {
+			if (!_sound->isSamplePlaying(11)) {
+				_sound->mixSample3D(11, 0x1000, 1, penguin.posObj(), index);
+			}
+			return true;
+		}
+		penguin._genBody = BodyType::btNone;
+		_actor->initBody(BodyType::btNormal, index);
+		penguin.setLife(getMaxLife());
+		penguin._workFlags.bIsDead = 0;
+		penguin._workFlags.bIsFalling = 0;
+		penguin._carryBy = OWN_ACTOR_SCENE_INDEX;
+		penguin._objCol = -1;
+		penguin.setCollision(ShapeType::kNone);
+		_movements->clearRealAngle(&penguin);
+		_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, index);
+		penguin._delayInMillis = timerRef + toSeconds(5);
+		_redraw->addOverlay(OverlayType::koNumber, 5, 0, 0, 158, (OverlayPosType)((index << 8) | (int)OverlayPosType::koActorCountdown), 1);
+		_gameState->setGameFlag(kiPenguin, _gameState->hasGameFlag(kiPenguin) - 1);
+		return true;
+	}
+	case kiMagicBall:
+	case kiDart:
+	case LBA2_FLAG_GANT:
+	case LBA2_FLAG_SARBACANE:
+	case LBA2_FLAG_PISTOLASER:
+	case LBA2_FLAG_SABRE: {
+		const bool changedWeapon = _gameState->_lba2Weapon != item;
+		_gameState->_lba2Weapon = item;
+		if (_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
+			_actor->setBehaviour(HeroBehaviourType::kNormal);
+		}
+		BodyType body = BodyType::btNormal;
+		if (_gameState->hasItem(kiTunic)) {
+			body = BodyType::btTunic;
+			if (_gameState->_tabInv[kiTunic].idObj3D != 0) {
+				body = item == LBA2_FLAG_SARBACANE ? BodyType::btMageBlowtube : BodyType::btMage;
+			} else if (item == LBA2_FLAG_GANT) {
+				body = BodyType::btGlove;
+			} else if (item == LBA2_FLAG_SARBACANE) {
+				body = _gameState->_tabInv[item].idObj3D == 0 ? BodyType::btBlowTube : BodyType::btSarbatron;
+			} else if (item == LBA2_FLAG_PISTOLASER) {
+				body = BodyType::btLaserPistole;
+			} else if (item == LBA2_FLAG_SABRE) {
+				body = BodyType::btSabre;
+			}
+		}
+		_actor->initBody(body, OWN_ACTOR_SCENE_INDEX);
+		if (item == LBA2_FLAG_SABRE && changedWeapon && hero._body != -1) {
+			_animations->initAnim(AnimationTypes::kSabreUnknown, AnimType::kAnimationThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+		}
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+void TwinEEngine::processInventoryAction(bool showMenu) {
 	saveTimer(false);
 	testRestoreModeSVGA(true) ;
-	_menu->inventory();
+	if (showMenu) {
+		_menu->inventory();
+	}
 
+	if (isLBA2() && useLba2InventoryItem(_loopInventoryItem)) {
+		restoreTimer();
+		_redraw->drawScene(true);
+		return;
+	}
 	switch (_loopInventoryItem) {
 	case GAMEFLAG_ARDOISE:
 		if (isLBA2()) {
@@ -948,25 +1073,12 @@ void TwinEEngine::processInventoryAction() {
 		_screens->_flagFade = true;
 		break;
 	case kiMagicBall:
-		if (isLBA2()) {
-			_gameState->_lba2Weapon = kiMagicBall;
-			_actor->initBody(BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
-			break;
-		}
 		if (_gameState->_weapon) {
 			_actor->initBody(BodyType::btNormal, OWN_ACTOR_SCENE_INDEX);
 		}
 		_gameState->_weapon = false;
 		break;
 	case kiUseSabre:
-		if (isLBA2()) {
-			_gameState->_lba2Weapon = kiDart;
-			if (_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
-				_actor->setBehaviour(HeroBehaviourType::kNormal);
-			}
-			_actor->initBody(BodyType::btTunic, OWN_ACTOR_SCENE_INDEX);
-			break;
-		}
 		if (_scene->_sceneHero->_genBody != BodyType::btSabre) {
 			if (_actor->_heroBehaviour == HeroBehaviourType::kProtoPack) {
 				_actor->setBehaviour(HeroBehaviourType::kNormal);
@@ -1185,6 +1297,31 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		    (isLBA1() || (inventoryBehaviour && !hero._workFlags.bSKATING))) {
 			processInventoryAction();
 		}
+		if (isLBA2() && !isLBA2Demo1996() && inventoryBehaviour && hero._body != -1 && hero._move == ControlMode::kManual &&
+			!hero._workFlags.bSKATING && !_gameState->inventoryDisabled()) {
+			static const struct {
+				TwinEActionType action;
+				int32 item;
+			} shortcuts[] = {
+				{TwinEActionType::SelectMagicBall, kiMagicBall}, {TwinEActionType::SelectDarts, kiDart},
+				{TwinEActionType::SelectBlowpipe, LBA2_FLAG_SARBACANE}, {TwinEActionType::SelectConch, LBA2_FLAG_CONQUE},
+				{TwinEActionType::SelectGlove, LBA2_FLAG_GANT}, {TwinEActionType::SelectLaser, LBA2_FLAG_PISTOLASER},
+				{TwinEActionType::SelectSabre, LBA2_FLAG_SABRE}, {TwinEActionType::ReleasePenguin, kiPenguin},
+				{TwinEActionType::CastProtection, LBA2_FLAG_PROTECTION}, {TwinEActionType::CastLightning, LBA2_FLAG_ANNEAU_FOUDRE}
+			};
+			for (const auto &shortcut : shortcuts) {
+				if (!_input->toggleActionIfActive(shortcut.action) || !_gameState->hasItem((InventoryItems)shortcut.item)) {
+					continue;
+				}
+				if ((shortcut.item == LBA2_FLAG_PISTOLASER && _gameState->_tabInv[shortcut.item].idObj3D != 2) ||
+					(shortcut.item == LBA2_FLAG_PROTECTION && _gameState->_magicPoint <= 0) ||
+					(shortcut.item == LBA2_FLAG_ANNEAU_FOUDRE && _gameState->_magicPoint < _gameState->_magicLevelIdx * 20)) {
+					continue;
+				}
+				_loopInventoryItem = shortcut.item;
+				processInventoryAction(false);
+			}
+		}
 
 		const HeroBehaviourType currentBehaviour = _actor->_heroBehaviour;
 		const bool basicBehaviour = currentBehaviour <= HeroBehaviourType::kProtoPack ||
@@ -1231,18 +1368,12 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		// use Proto-Pack
-		// TODO: Keep the LBA1 item checks specific to LBA1 and select the LBA2 jetpack by inventory model.
 		if (_input->toggleActionIfActive(TwinEActionType::UseProtoPack) && _gameState->hasItem(InventoryItems::kiProtoPack)) {
-			if (_gameState->hasItem(InventoryItems::kiBookOfBu)) {
-				_scene->_sceneHero->_genBody = BodyType::btNormal;
+			if (isLBA2()) {
+				useLba2InventoryItem(kiProtoPack);
 			} else {
-				_scene->_sceneHero->_genBody = BodyType::btTunic;
-			}
-
-			if (_actor->_heroBehaviour == HeroBehaviourType::kProtoPack) {
-				_actor->setBehaviour(HeroBehaviourType::kNormal);
-			} else {
-				_actor->setBehaviour(HeroBehaviourType::kProtoPack);
+				_scene->_sceneHero->_genBody = _gameState->hasItem(InventoryItems::kiBookOfBu) ? BodyType::btNormal : BodyType::btTunic;
+				_actor->setBehaviour(_actor->_heroBehaviour == HeroBehaviourType::kProtoPack ? HeroBehaviourType::kNormal : HeroBehaviourType::kProtoPack);
 			}
 		}
 
