@@ -483,7 +483,7 @@ void Sc11Controller::doJumpToTruba() {
 	const float x = (float)(691.0 - sine * 267.0);
 	const float y = (float)(cosine * 267.0 + 218.0);
 	hero()->setOldAniPos((int)x, (int)y, 10);
-	hero()->setStatic(ST_MAN11_STARTJUMP);
+	hero()->setStatic(ST_MAN11_STARTJUMP, false);
 	_follow = hero();
 
 	MakeQueueStruct mkQueue;
@@ -506,14 +506,12 @@ void Sc11Controller::doJumpToTruba() {
 				queue->addCommandToEnd(messageCommand("MSG_SHOW_UPSELL", 0, 2, "2"));
 			}
 		}
-		Command *pause = new Command(0, kCmdPause, 36, 0, 0, 0, 1, 0, 0, 0);
-		pause->_args["delay"] = "36";
-		pause->_excFlags = 2;
+		Command *pause = new Command(kCmdPause, true);
+		pause->setParamFloat("delay", 36.0f);
 		queue->addCommandToEnd(pause);
-		Command *setScene = new Command(SC_5, kCmdSetScene, TrubaUp, 0, 0, 0, 0, 0, 0, 0);
-		setScene->_args["scene"] = "SC_5";
-		setScene->_args["entr"] = "TrubaUp";
-		setScene->_excFlags = 2;
+		Command *setScene = new Command(kCmdSetScene);
+		setScene->setParamString("scene", "SC_5");
+		setScene->setParamString("entr", "TrubaUp");
 		queue->addCommandToEnd(setScene);
 		_scene->runQueueObject(queue, nullptr, 4);
 		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
