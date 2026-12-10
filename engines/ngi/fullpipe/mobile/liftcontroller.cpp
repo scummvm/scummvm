@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/input.h"
+#include "ngi/inventory.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
@@ -48,23 +49,23 @@ enum {
 LiftController::LiftController(int sceneId) : FPController(sceneId) {
 }
 
-// CLiftController::GetStaticsNormal
+// CLiftController::GetStaticsNormal (153A90): unsigned
 int LiftController::getStaticsNormal(int staticsId, bool big) const {
-	const int base = big ? kBigStatics : kSceneStatics;
-	return 3 * ((staticsId - base) / 3) + base;
+	const uint base = big ? kBigStatics : kSceneStatics;
+	return 3 * ((static_cast<uint>(staticsId) - base) / 3) + base;
 }
 
-// CLiftController::IsStaticsNormal
+// CLiftController::IsStaticsNormal (153B60): unsigned
 bool LiftController::isStaticsNormal(int staticsId, bool big) const {
-	const int base = big ? kBigStatics : kSceneStatics;
-	return (staticsId - base) % 3 == 0;
+	const uint base = big ? kBigStatics : kSceneStatics;
+	return (static_cast<uint>(staticsId) - base) % 3 == 0;
 }
 
-// CLiftController::CountStaticNormal: the big buttons that are enabled
+// CLiftController::CountStaticNormal (153B80): reads the button of the scene
 int LiftController::countStaticNormal() const {
 	int count = 0;
 	for (const Button &button : _buttons)
-		count += isStaticsNormal(button.big->currStatics()->_staticsId, true);
+		count += isStaticsNormal(button.small->_staticsId, true);
 	return count;
 }
 
@@ -112,13 +113,13 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 	}
 }
 
-// CLiftController::OnHide: RemoveCopies, clears the map, hides the scene 3 hint
-// (CHintManager::HideHint); CInventory::SetItemsState(0) is not ported
+// CLiftController::OnHide (154FAC)
 void LiftController::onHide() {
 	_scene->removeCopies();
 	_buttons.clear();
 	_selected = nullptr;
 	_time = 0;
+	g_ngi->_inventory->setItemsState(0);
 	if (g_ngi->getSceneInStack(0)->_sceneId == SC_3)
 		g_ngi->_hintManager->hideHint(g_ngi->getSceneInStack(0));
 }
