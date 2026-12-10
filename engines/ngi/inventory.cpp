@@ -623,8 +623,12 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 			if (!found)
 				_consists.insert_at(position, Common::Pair<Common::String, int>(partId, num));
 		}
-		if (childName == "QUEUE")
-			warning("STUB/untested: the QUEUE of the inventory item %s is not read (CMessageQueue::Init of an XML node)", _id.c_str());
+		if (childName == "QUEUE") {
+			delete _queue;
+			_queue = new MessageQueue(nullptr, false, 1);
+			_queue->init(node[i]);
+			_queue->checkId(100);
+		}
 	}
 	// the original attribute name starts with the Cyrillic es (0xF1), not a Latin c: never found
 	const XmlVector2 ofs = node.attrVector2("\xF1ursorOfs", cursorOfs.x, cursorOfs.y);
@@ -659,7 +663,7 @@ void InventoryItem::setXmlData(const XmlNode &node) {
 // CInventoryItem::OnUpdate (1085F6)
 void InventoryItem::onUpdate(uint32 elapsed) {
 	if (_queue)
-		warning("STUB/untested: CMessageQueue::Update of the queue of the inventory item %s", _id.c_str());
+		_queue->update(elapsed);
 	if (_counter == 0)
 		return;
 	_presentDelay += elapsed;
@@ -740,11 +744,11 @@ void InventoryItem::getSize(float &width, float &height) const {
 // CInventoryItem::Hit (108914)
 bool InventoryItem::hit(float x, float y) const {
 	if (_picturePlate)
-		return _picturePlate->hit(x, y);
+		return _picturePlate->visibleHit(x, y);
 	if (_state == 1 && _pictureSelected)
-		return _pictureSelected->hit(x, y);
+		return _pictureSelected->visibleHit(x, y);
 	if (_picture)
-		return _picture->hit(x, y);
+		return _picture->visibleHit(x, y);
 	return false;
 }
 
@@ -811,7 +815,7 @@ void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 			getSize(width, height);
 			const float x = (pos.x - scrollX) + (width * 3.0f) * 0.25f;
 			const float y = (pos.y - scrollY) + (height + height) / 3.0f;
-			_counterFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignLeft, 0, _counterColor, 0);
+			_counterFont->print(g_ngi->_backgroundSurface, text, _counterColor, x, y, 0);
 		}
 	}
 }
