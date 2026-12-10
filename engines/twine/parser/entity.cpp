@@ -113,7 +113,6 @@ bool EntityData::loadAnim(Common::SeekableReadStream &stream, bool lba1) {
 			action.xAngle = ToAngle(stream.readSint16LE());
 			action.yAngle = ToAngle(stream.readSint16LE());
 			action.xRotPoint = stream.readSint16LE();
-			// TODO: does lba2 need a scaling here for xRotPoint?
 			action.extraAngle = ToAngle(stream.readByte());
 			action.strength = stream.readByte();
 			break;

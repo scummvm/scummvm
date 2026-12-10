@@ -42,6 +42,9 @@
 
 namespace TwinE {
 
+constexpr int kLightningSprite = 21;
+constexpr uint32 kLightningStages = ExtraType::LIGHTNING_ORBIT | ExtraType::LIGHTNING_GATHER | ExtraType::LIGHTNING_RISE;
+
 /** Hit Stars shape info */
 static const ShapeData hitStarsData[]{
 	{4, -6},
@@ -88,6 +91,7 @@ int32 Extra::extraSearch(int32 actorIdx, int32 x, int32 y, int32 z, int32 sprite
 		}
 		extra->sprite = spriteIdx;
 		extra->type = ExtraType::SEARCH_OBJ;
+		extra->scale = -1;
 		extra->info1 = 0;
 		extra->pos.x = x;
 		extra->pos.y = y;
@@ -113,6 +117,7 @@ int32 Extra::addExtraExplode(int32 x, int32 y, int32 z) {
 		}
 		extra->sprite = SPRITEHQR_EXPLOSION_FIRST_FRAME;
 		extra->type = ExtraType::TIME_OUT | ExtraType::EXPLOSION;
+		extra->scale = -1;
 		extra->info1 = 0;
 		extra->pos.x = x;
 		extra->pos.y = y;
@@ -127,12 +132,14 @@ int32 Extra::addExtraExplode(int32 x, int32 y, int32 z) {
 
 void Extra::clearExtra() {
 	_pixelFlows.clear();
+	_nextProtectionDrain = 0;
 	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; i++) {
 		ExtraListStruct *extra = &_extraList[i];
 		extra->sprite = -1;
+		extra->type = 0;
 		extra->info1 = 1;
 		extra->body = -1;
-		extra->scale = 0;
+		extra->scale = -1;
 		extra->scaleEnd = 0;
 		extra->scaleDuration = 0;
 		extra->rotationPeriod = 0;
@@ -335,6 +342,7 @@ int32 Extra::addExtraBonus(int32 x, int32 y, int32 z, int32 xAngle, int32 yAngle
 		}
 		extra->sprite = type;
 		extra->type = ExtraType::STOP_COL | ExtraType::TAKABLE | ExtraType::WAIT_SOME_TIME;
+		extra->scale = -1;
 
 		if (type != SPRITEHQR_KEY) {
 			extra->type |= ExtraType::TIME_OUT | ExtraType::FLASH;
@@ -362,6 +370,7 @@ int32 Extra::throwExtra(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteI
 			continue;
 		}
 		extra->sprite = spriteIdx;
+		extra->scale = -1;
 		extra->type = ExtraType::END_OBJ | ExtraType::END_COL | ExtraType::IMPACT | ExtraType::WAIT_NO_COL;
 		extra->pos.x = x;
 		extra->pos.y = y;
@@ -380,6 +389,220 @@ int32 Extra::throwExtra(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteI
 	return -1;
 }
 
+int32 Extra::throwExtraModel(int32 owner, const IVec3 &position, int16 model, int32 alpha, int32 beta, int32 speed, int16 rotation, uint8 weight, uint8 strength) {
+	const BodyData *body = _engine->_resources->getObjectModel(model);
+	if (!body || !body->getNumVertices()) {
+		return -1;
+	}
+	const int32 index = throwExtra(owner, position.x, position.y, position.z, kExtraModelSprite, alpha, beta, speed, weight, strength);
+	if (index != -1) {
+		ExtraListStruct &extra = _extraList[index];
+		extra.body = model;
+		extra.scale = 0;
+		extra.modelBeta = ClampAngle(beta);
+		extra.rotationPeriod = rotation > 0 ? rotation / 20 : rotation;
+		extra.type &= ~ExtraType::WAIT_NO_COL;
+	}
+	return index;
+}
+
+int32 Extra::lba2MagicStrength() const {
+	static const int32 strength[] = {10, 10, 20, 30, 40};
+	return strength[CLIP<int32>(_engine->_gameState->_magicLevelIdx, 0, ARRAYSIZE(strength) - 1)];
+}
+
+void Extra::throwLightning(int32 owner) {
+	const IVec3 &origin = _engine->_scene->getActor(owner)->posObj();
+	int32 index = 0;
+	for (ExtraListStruct &extra : _extraList) {
+		if (extra.sprite != -1) {
+			continue;
+		}
+		const int32 offset = index % 8 * 40;
+		const int32 angle = offset * 8 + (index >= 8 ? LBAAngles::ANGLE_180 : 0);
+		const IVec2 radius = _engine->_renderer->rotate(0, 600 - offset / 2, angle);
+		extra.sprite = kLightningSprite;
+		extra.info1 = index;
+		extra.type = ExtraType::LIGHTNING_ORBIT | ExtraType::TRANSLUCENT;
+		extra.pos = origin + IVec3(radius.x, 1000 + offset, radius.y);
+		extra.payload.actorIdx = owner;
+		extra.scale = 106 - 7 * (index % 8);
+		extra.spawnTime = _engine->timerRef - offset;
+		if (++index == 16) {
+			return;
+		}
+	}
+}
+
+void Extra::updateLightning(ExtraListStruct &extra) {
+	const int32 owner = extra.payload.actorIdx;
+	const IVec3 &origin = _engine->_scene->getActor(owner)->posObj();
+	const int32 elapsed = _engine->timerRef - extra.spawnTime;
+	if (extra.type & ExtraType::LIGHTNING_ORBIT) {
+		if (elapsed > 1000) {
+			extra.spawnTime = _engine->timerRef - 320 + (extra.info1 % 8) * 40;
+			extra.type = ExtraType::LIGHTNING_GATHER | ExtraType::TRANSLUCENT;
+		} else {
+			const int32 angle = elapsed * 8 + (extra.info1 >= 8 ? LBAAngles::ANGLE_180 : 0);
+			const IVec2 radius = _engine->_renderer->rotate(0, 600 - elapsed / 2, angle);
+			extra.pos = origin + IVec3(radius.x, 1000 + elapsed, radius.y);
+		}
+		return;
+	}
+	if (extra.type & ExtraType::LIGHTNING_GATHER) {
+		if (elapsed > 500) {
+			extra.spawnTime = _engine->timerRef;
+			extra.type = ExtraType::LIGHTNING_RISE | ExtraType::TRANSLUCENT;
+			if (extra.info1 == 0) {
+				_engine->_sound->_parmSampleDecalage = 500;
+				_engine->_sound->mixSample3D(102, 0x1000, 1, extra.pos, owner);
+			}
+		} else {
+			extra.pos = origin + IVec3(_engine->getRandomNumber(300) - 150, 2000, _engine->getRandomNumber(300) - 150);
+		}
+		return;
+	}
+	if (elapsed <= 500) {
+		extra.pos = origin + IVec3(0, 2000 + elapsed * 15 + (extra.info1 % 8) * 100, 0);
+		return;
+	}
+	extra.sprite = -1;
+	if (extra.info1 != 0) {
+		return;
+	}
+	const IVec3 strike = extra.pos;
+	for (ExtraListStruct &other : _extraList) {
+		if (other.type & kLightningStages) {
+			other.sprite = -1;
+			other.type = 0;
+		}
+	}
+	_engine->_sound->_parmSampleDecalage = 500;
+	_engine->_sound->mixSample3D(100, 0x1000, 1, IVec3(strike.x, origin.y + 1000, strike.z), owner);
+	const int32 overlay = _engine->_redraw->addOverlay(OverlayType::koFlash, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
+	if (overlay != -1) {
+		_engine->_redraw->overlayList[overlay].timerEnd = _engine->timerRef + 500;
+	}
+	const int32 strength = lba2MagicStrength();
+	for (int32 i = 0; i < _engine->_scene->_nbObjets; ++i) {
+		ActorStruct &target = *_engine->_scene->getActor(i);
+		if (i == owner || !target._workFlags.bWasDrawn || target._body == -1 || target._armor >= 51 || target._flags.bIsInvisible) {
+			continue;
+		}
+		int32 damage = strength;
+		if (target._armor <= strength) {
+			damage = 255;
+			if (target._lifePoint > 255 - target._armor) {
+				target.addLife(-(255 - target._armor));
+			}
+		}
+		const int32 index = addExtraAiming(owner, target.posObj().x, strike.y, target.posObj().z, kLightningSprite, i, 15000, damage);
+		if (index != -1) {
+			_extraList[index].type |= ExtraType::TRANSLUCENT;
+		}
+	}
+}
+
+void Extra::toggleProtection() {
+	ActorStruct &hero = *_engine->_scene->_sceneHero;
+	const bool active = _nextProtectionDrain != 0;
+	if (active) {
+		_nextProtectionDrain = 0;
+		hero._flags.bNoElectricShock = 0;
+		_engine->_sound->stopSample(90);
+		_engine->_sound->stopSample(91);
+		for (ExtraListStruct &extra : _extraList) {
+			if (extra.type & ExtraType::PROTECTION) {
+				extra.sprite = -1;
+				extra.type = 0;
+			}
+		}
+		return;
+	}
+	int32 i = 0;
+	for (ExtraListStruct &extra : _extraList) {
+		if (extra.sprite != -1) {
+			continue;
+		}
+		extra.sprite = 30;
+		extra.info1 = i;
+		extra.spawnTime = _engine->timerRef + 40 * (i % 8);
+		extra.pos = hero.posObj();
+		extra.payload.actorIdx = OWN_ACTOR_SCENE_INDEX;
+		extra.scale = 70 + 7 * (i % 8);
+		extra.type = ExtraType::PROTECTION | ExtraType::TRANSLUCENT;
+		if (++i == 16) {
+			break;
+		}
+	}
+	if (i) {
+		hero._flags.bNoElectricShock = 1;
+		_nextProtectionDrain = _engine->timerRef + 500;
+	}
+}
+
+void Extra::updateProtection(ExtraListStruct &extra) {
+	ActorStruct &hero = *_engine->_scene->_sceneHero;
+	if (extra.info1 == 0) {
+		if (_engine->timerRef >= _nextProtectionDrain) {
+			const int32 cost = (_engine->timerRef - _nextProtectionDrain) / 500 + 1;
+			_engine->_gameState->_magicPoint = MAX<int32>(0, _engine->_gameState->_magicPoint - cost);
+			_nextProtectionDrain += cost * 500;
+		}
+		if (_engine->_gameState->_magicPoint <= 0) {
+			toggleProtection();
+			return;
+		}
+		hero._flags.bNoElectricShock = 1;
+		if (!_engine->_sound->isSamplePlaying(90)) {
+			_engine->_sound->_parmSampleVolume = 50;
+			_engine->_sound->mixSample3D(90, 0x1000, 0, hero.posObj(), OWN_ACTOR_SCENE_INDEX);
+		}
+		if (_engine->_gameState->_magicPoint <= 15) {
+			if (!_engine->_sound->isSamplePlaying(91)) {
+				_engine->_sound->_parmSampleVolume = 50;
+				_engine->_sound->mixSample3D(91, 0x1000, 0, hero.posObj(), OWN_ACTOR_SCENE_INDEX);
+			}
+		} else {
+			_engine->_sound->stopSample(91);
+		}
+	}
+	const int32 elapsed = _engine->timerRef - extra.spawnTime;
+	const bool lower = extra.info1 >= 8;
+	const int32 y = (lower ? 400 : 900) + (LBAAngles::sinTab[ClampAngle(elapsed * 13)] >> 6);
+	const IVec2 offset = _engine->_renderer->rotate(0, 500, elapsed * (lower ? -5 : 5));
+	extra.pos = hero.posObj() + IVec3(offset.x, y, offset.y);
+}
+
+int32 Extra::initExtraAnimSprite(int32 owner, const IVec3 &position, int16 first, int16 last, int32 duration, int32 scale, bool translucent, uint8 strength) {
+	if (first < 0 || last < first || last >= NUM_SPRITES || duration <= 0) {
+		return -1;
+	}
+	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; ++i) {
+		ExtraListStruct &extra = _extraList[i];
+		if (extra.sprite != -1) {
+			continue;
+		}
+		extra.sprite = extra.body = first;
+		extra.info1 = last + 1;
+		extra.pos = position;
+		extra.spawnTime = _engine->timerRef;
+		extra.scale = scale;
+		extra.scaleDuration = duration;
+		extra.type = ExtraType::ANIMATED_SPRITE;
+		if (translucent) {
+			extra.type |= ExtraType::TRANSLUCENT;
+		}
+		if (strength) {
+			extra.type |= ExtraType::END_OBJ | ExtraType::END_COL | ExtraType::WAIT_NO_COL | ExtraType::IMPACT;
+		}
+		extra.strengthOfHit = strength;
+		extra.payload.actorIdx = owner;
+		return i;
+	}
+	return -1;
+}
+
 int32 Extra::addExtraAiming(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteIdx, int32 targetActorIdx, int32 finalAngle, int32 strengthOfHit) {
 	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; i++) {
 		ExtraListStruct *extra = &_extraList[i];
@@ -387,6 +610,7 @@ int32 Extra::addExtraAiming(int32 actorIdx, int32 x, int32 y, int32 z, int32 spr
 			continue;
 		}
 		extra->sprite = spriteIdx;
+		extra->scale = -1;
 		extra->type = ExtraType::SEARCH_OBJ;
 		extra->info1 = 0;
 		extra->pos.x = x;
@@ -425,6 +649,7 @@ int32 Extra::extraSearchKey(int32 actorIdx, int32 x, int32 y, int32 z, int32 spr
 		}
 		extra->sprite = spriteIdx;
 		extra->type = ExtraType::MAGIC_BALL_KEY;
+		extra->scale = -1;
 		extra->info1 = 0;
 		extra->pos.x = x;
 		extra->pos.y = y;
@@ -680,24 +905,24 @@ int32 Extra::initExtraPof(int32 x, int32 y, int32 z, int16 pofIndex, int32 alpha
 	return -1;
 }
 
-bool Extra::createExtraParticleFlowPof(int32 owner, int32 pofIndex, int32 speedRot,
-                                       int32 orgx, int32 orgy, int32 orgz, int32 beta, int32 numFlow,
-                                       int32 scaleDeb, int32 scaleFin, int32 tempo) {
+bool Extra::createExtraParticleFlow(ExtraFlowType type, int32 owner, const IVec3 &position, int32 beta, int32 flowIndex,
+		int16 body, int16 frameEndOrRotation, int32 scale, int32 endScaleOrTranslucency, int32 duration, uint8 strength) {
 	const uint8 *flowPtr = _engine->_resources->_flowPtr;
 	const uint32 flowSize = _engine->_resources->_flowSize;
 	if (!flowPtr || flowSize < 36) {
 		return false;
 	}
 	const uint32 numFlows = flowSize / 36;
-	if ((uint32)numFlow >= numFlows) {
+	if ((uint32)flowIndex >= numFlows) {
 		return false;
 	}
 
-	const uint8 *flow = flowPtr + numFlow * 36;
+	const uint8 *flow = flowPtr + flowIndex * 36;
 	const int16 flowAlpha = (int16)READ_LE_INT16(flow + 0);
 	const int16 flowBeta = (int16)READ_LE_INT16(flow + 2);
 	const int16 ouvAlpha = (int16)READ_LE_INT16(flow + 4);
 	const int16 ouvBeta = (int16)READ_LE_INT16(flow + 6);
+	const int16 flowDelay = READ_LE_INT16(flow + 20);
 	const int16 flowSpeed = (int16)READ_LE_INT16(flow + 22);
 	const int16 flowWeight = (int16)READ_LE_INT16(flow + 24);
 	int16 nbDot = (int16)READ_LE_INT16(flow + 26);
@@ -720,15 +945,47 @@ bool Extra::createExtraParticleFlowPof(int32 owner, int32 pofIndex, int32 speedR
 	for (int32 n = 0; n < nbDot; ++n) {
 		const int32 vitesse = _engine->getRandomNumber(demiSpeed) + flowSpeed;
 		const int32 poids = _engine->getRandomNumber(demiWeight) + flowWeight;
-		const int32 rot = (speedRot == -1) ? vitesse : speedRot;
+		const int32 delay = flowDelay > 0 ? _engine->getRandomNumber(flowDelay) : 0;
 		const int32 rndBeta = _engine->getRandomNumber(ouvBeta);
 		const int32 rndAlpha = _engine->getRandomNumber(ouvAlpha);
-		initExtraPof(orgx, orgy, orgz, (int16)pofIndex,
-		             flowAlpha + rndAlpha - demiOuvAlpha,
-		             beta + rndBeta - demiOuvBeta,
-		             vitesse, poids,
-		             scaleDeb, scaleFin, tempo, rot, 0);
-		(void)owner;
+		const int32 alpha = flowAlpha + rndAlpha - demiOuvAlpha;
+		const int32 angle = beta + rndBeta - demiOuvBeta;
+		int32 index = -1;
+		switch (type) {
+		case ExtraFlowType::Model:
+			index = throwExtraModel(owner, position, body, alpha, angle, vitesse, -1, poids, strength);
+			break;
+		case ExtraFlowType::Sprite:
+			if (body == frameEndOrRotation) {
+				index = throwExtra(owner, position.x, position.y, position.z, body, alpha, angle, vitesse, (uint8)poids, strength);
+				if (index != -1) {
+					_extraList[index].scale = scale;
+				}
+			} else {
+				index = initExtraAnimSprite(owner, position, body, frameEndOrRotation, duration, scale, endScaleOrTranslucency != 0, strength);
+				if (index != -1) {
+					initFly(&_extraList[index], alpha, angle, vitesse, (uint8)poids);
+				}
+			}
+			break;
+		case ExtraFlowType::Pof:
+			const int32 rotation = frameEndOrRotation == -1 ? vitesse : frameEndOrRotation;
+			index = initExtraPof(position.x, position.y, position.z, body, alpha, angle, vitesse, poids,
+				scale, endScaleOrTranslucency, duration, rotation, 0);
+			break;
+		}
+		if (index != -1) {
+			ExtraListStruct &extra = _extraList[index];
+			extra.payload.actorIdx = owner;
+			extra.type |= ExtraType::HIT_OWNER | ExtraType::WAIT_CLEAR_OWNER;
+			if (type != ExtraFlowType::Model || _engine->_cfgfile.ShadowMode < 2) {
+				extra.type |= ExtraType::NO_EXTRA_SHADOW;
+			}
+			if (delay) {
+				extra.spawnTime += delay;
+				extra.type |= ExtraType::DELAYED;
+			}
+		}
 	}
 	return true;
 }
@@ -785,6 +1042,20 @@ void Extra::gereExtras() {
 		if (extra->sprite == -1) {
 			continue;
 		}
+		if (extra->type & ExtraType::DELAYED) {
+			continue;
+		}
+		if (extra->type & ExtraType::WAIT_MODEL_POINT) {
+			continue;
+		}
+		if (extra->type & kLightningStages) {
+			updateLightning(*extra);
+			continue;
+		}
+		if (extra->type & ExtraType::PROTECTION) {
+			updateProtection(*extra);
+			continue;
+		}
 		// process extra life time
 		if (extra->type & ExtraType::TIME_OUT) {
 			if (extra->payload.lifeTime + extra->spawnTime <= _engine->timerRef) {
@@ -799,6 +1070,7 @@ void Extra::gereExtras() {
 		}
 		const IVec3 oldPos = extra->pos;
 		const bool dart = (extra->type & ExtraType::DART_PROJECTILE) != 0;
+		const bool model = extra->sprite == kExtraModelSprite;
 		const bool pofExtra = (extra->sprite & EXTRA_SPECIAL_MASK) != 0 &&
 		                      (extra->sprite & (EXTRA_SPECIAL_MASK - 1)) == 0 && extra->body >= 0;
 		const int32 elapsed = _engine->timerRef - extra->spawnTime;
@@ -823,10 +1095,17 @@ void Extra::gereExtras() {
 
 			extra->pos.z = extra->destPos.z * deltaT + extra->lastPos.z;
 
-			if (dart) {
+			if (dart || (model && extra->rotationPeriod < 0)) {
 				const int32 horizontal = getDistance2D(0, 0, extra->destPos.x * 5, extra->destPos.z * 5);
 				const int32 vertical = -extra->destPos.y * 5 + (extra->angle * 10 * deltaT + 25) / 16;
-				extra->modelAlpha = ClampAngle(LBAAngles::ANGLE_90 - _engine->_movements->getAngle(0, 0, horizontal, vertical));
+				const int32 alpha = ClampAngle(LBAAngles::ANGLE_90 - _engine->_movements->getAngle(0, 0, horizontal, vertical));
+				if (dart) {
+					extra->modelAlpha = alpha;
+				} else {
+					extra->scale = alpha;
+				}
+			} else if (model) {
+				extra->scale = extra->rotationPeriod > 0 ? ClampAngle((int64)LBAAngles::ANGLE_360 * deltaT / extra->rotationPeriod) : 0;
 			}
 			// classic: clamp all flying extras to one brick step per update
 			if (dart || _engine->isLBA2()) {
@@ -1031,11 +1310,14 @@ void Extra::gereExtras() {
 		}
 		// process extra collision with scene ground
 		if (extra->type & ExtraType::END_COL) {
+			currentExtraX = oldPos.x;
+			currentExtraY = oldPos.y;
+			currentExtraZ = oldPos.z;
 			bool flagcol = false;
 
 			int32 terrain = -1;
 			bool collision;
-			if (dart && _engine->_scene->isOutsideScene()) {
+			if ((dart || model) && _engine->_scene->isOutsideScene()) {
 				const Exterior &exterior = _engine->_grid->exterior();
 				const int gameCode = _engine->_scene->_sceneHero->_brickSound >> 4;
 				terrain = exterior.altitude(extra->pos.x, extra->pos.z, gameCode);

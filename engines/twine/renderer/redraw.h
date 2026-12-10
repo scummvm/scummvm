@@ -90,6 +90,7 @@ struct DrawListStruct {
 #define NUM_OBJ_MASK (TYPE_OBJ_FIRST - 1)
 
 class TwinEEngine;
+class BodyData;
 class Redraw {
 private:
 	TwinEEngine *_engine;
@@ -136,6 +137,7 @@ private:
 	void processDrawListActorSprites(const DrawListStruct& drawCmd, bool bgRedraw);
 	void processDrawListExtras(const DrawListStruct& drawCmd);
 	void drawDart(const IVec3 &position, int alpha, int beta);
+	void drawExtraModel(const IVec3 &position, int alpha, int beta, const BodyData &body);
 
 	int32 fillActorDrawingList(DrawListStruct *drawList, bool bgRedraw);
 	int32 fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos);

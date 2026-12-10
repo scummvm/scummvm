@@ -824,7 +824,7 @@ inline int32 NormalizeAngle(int32 angle) {
  * @return The value as it is used at runtime
  */
 inline constexpr int32 ToAngle(int32 angle) {
-	// TODO: lba2 handling of factor 4
+	// Game data and runtime angles use the same units for each game.
 	return angle;
 }
 
