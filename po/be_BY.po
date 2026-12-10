@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-09 00:43+0000\n"
+"POT-Creation-Date: 2026-12-10 01:40+0000\n"
 "PO-Revision-Date: 2021-03-21 08:24+0000\n"
 "Last-Translator: Eugene Sandulenko <sev@scummvm.org>\n"
 "Language-Team: Belarusian <https://translations.scummvm.org/projects/scummvm/"
@@ -625,7 +625,7 @@ msgstr "Грф"
 
 #: gui/editgamedialog.cpp:167 gui/options.cpp:2077 gui/options.cpp:2258
 #: backends/graphics/atari/atari-graphics.cpp:1065
-#: backends/graphics/sdl/sdl-graphics.cpp:491
+#: backends/graphics/sdl/sdl-graphics.cpp:505
 msgid "Graphics"
 msgstr "Графіка"
 
@@ -2011,7 +2011,7 @@ msgstr "Спампаваць файлы гульні"
 msgid "Check on the scummvm.org website for updates of shader packs"
 msgstr "Правяраю абнаўленні..."
 
-#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:482
+#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:496
 msgid "Fullscreen mode"
 msgstr "Поўнаэкранны рэжым"
 
@@ -4567,7 +4567,7 @@ msgid "Choose a new folder"
 msgstr "Абярыце файл для загрузкі"
 
 #: backends/graphics/atari/atari-graphics.cpp:1069
-#: backends/graphics/sdl/sdl-graphics.cpp:518 engines/scumm/help.cpp:103
+#: backends/graphics/sdl/sdl-graphics.cpp:532 engines/scumm/help.cpp:103
 msgid "Toggle aspect ratio correction"
 msgstr "Пераключыць карэкцыю суадносін бакоў"
 
@@ -4640,35 +4640,35 @@ msgstr ""
 msgid "SDL Surface (forced 8bpp mode)"
 msgstr ""
 
-#: backends/graphics/sdl/sdl-graphics.cpp:424
+#: backends/graphics/sdl/sdl-graphics.cpp:438
 #, fuzzy, c-format
 msgid "Saved screenshot '%s'"
 msgstr "Захаваць скрыншот"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:439
+#: backends/graphics/sdl/sdl-graphics.cpp:453
 #, fuzzy
 msgid "Could not save screenshot"
 msgstr "Захаваць скрыншот"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:484
+#: backends/graphics/sdl/sdl-graphics.cpp:498
 msgid "Windowed mode"
 msgstr "Аконны рэжым"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:495 engines/colony/metaengine.cpp:184
+#: backends/graphics/sdl/sdl-graphics.cpp:509 engines/colony/metaengine.cpp:184
 #: engines/scumm/help.cpp:88
 msgid "Toggle fullscreen"
 msgstr "Пераключэнне на ўвесь экран"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:502 engines/scumm/help.cpp:100
+#: backends/graphics/sdl/sdl-graphics.cpp:516 engines/scumm/help.cpp:100
 #: engines/wintermute/keymapper_tables.h:997
 msgid "Toggle mouse capture"
 msgstr "Пераключэнне перахопу мышы"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:507
+#: backends/graphics/sdl/sdl-graphics.cpp:521
 msgid "Toggle resizable window"
 msgstr ""
 
-#: backends/graphics/sdl/sdl-graphics.cpp:512 engines/stark/metaengine.cpp:240
+#: backends/graphics/sdl/sdl-graphics.cpp:526 engines/stark/metaengine.cpp:240
 #: engines/wintermute/keymapper_tables.h:683
 #: engines/wintermute/keymapper_tables.h:732
 #: engines/wintermute/keymapper_tables.h:1135
@@ -4681,28 +4681,28 @@ msgstr ""
 msgid "Save screenshot"
 msgstr "Захаваць скрыншот"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:525
+#: backends/graphics/sdl/sdl-graphics.cpp:539
 msgid "Toggle linear filtered scaling"
 msgstr "Пераключыць лінейную фільтрацыю для пры маштабаванні"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:532
+#: backends/graphics/sdl/sdl-graphics.cpp:546
 msgid "Cycle through stretch modes"
 msgstr "Пераключыць рэжым расцягу"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:538
+#: backends/graphics/sdl/sdl-graphics.cpp:552
 msgid "Increase the scale factor"
 msgstr "Павялічыць маштаб"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:544
+#: backends/graphics/sdl/sdl-graphics.cpp:558
 msgid "Decrease the scale factor"
 msgstr "Паменшыць маштаб"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:551
+#: backends/graphics/sdl/sdl-graphics.cpp:565
 #, fuzzy
 msgid "Switch to the next scaler"
 msgstr "Перайсці да маштабавання TV 2x"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:556
+#: backends/graphics/sdl/sdl-graphics.cpp:570
 #, fuzzy
 msgid "Switch to the previous scaler"
 msgstr "Перайсці да маштабавання па найблізкім суседзе"
@@ -6040,11 +6040,11 @@ msgstr ""
 msgid "Click Mode"
 msgstr "Рэжым пстрычкі"
 
-#: backends/platform/sdl/sdl.cpp:1185
+#: backends/platform/sdl/sdl.cpp:1176
 msgid "Keyboard"
 msgstr "Клавіятура"
 
-#: backends/platform/sdl/sdl.cpp:1188
+#: backends/platform/sdl/sdl.cpp:1179
 msgid ""
 "## Keyboard shortcuts\n"
 "\n"
@@ -6062,23 +6062,23 @@ msgid ""
 "| `Ctrl+F5` | Displays the Global Main Menu\n"
 msgstr ""
 
-#: backends/platform/sdl/sdl.cpp:1200
+#: backends/platform/sdl/sdl.cpp:1191
 msgid "| `Cmd+q`    | Quit (macOS)\n"
 msgstr ""
 
-#: backends/platform/sdl/sdl.cpp:1202
+#: backends/platform/sdl/sdl.cpp:1193
 msgid "| `Alt+F4`  | Quit (Windows)\n"
 msgstr ""
 
-#: backends/platform/sdl/sdl.cpp:1204
+#: backends/platform/sdl/sdl.cpp:1195
 msgid "| `Ctrl+q`  | Quit (Linux/Unix)\n"
 msgstr ""
 
-#: backends/platform/sdl/sdl.cpp:1205
+#: backends/platform/sdl/sdl.cpp:1196
 msgid "| `Ctrl+z`  | Quit (other platforms)\n"
 msgstr ""
 
-#: backends/platform/sdl/sdl.cpp:1208
+#: backends/platform/sdl/sdl.cpp:1199
 msgid ""
 "| `Ctrl+u`  | Mutes all sounds\n"
 "| `Ctrl+m`  | Toggles mouse capture\n"
@@ -6272,7 +6272,7 @@ msgstr "L1"
 msgid "R1"
 msgstr "R1"
 
-#: backends/platform/sdl/psp2/psp2.cpp:222
+#: backends/platform/sdl/psp2/psp2.cpp:223
 msgid "Restart ScummVM to switch back from OpenGL"
 msgstr ""
 
@@ -7863,7 +7863,7 @@ msgstr "Пераключыць гук"
 #: engines/dgds/metaengine.cpp:79 engines/dm/metaengine.cpp:120
 #: engines/drascula/metaengine.cpp:285 engines/efh/metaengine.cpp:272
 #: engines/freescape/games/castle/castle.cpp:539
-#: engines/freescape/games/dark/dark.cpp:231
+#: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
 #: engines/freescape/games/eclipse/eclipse.cpp:337
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
@@ -7894,7 +7894,7 @@ msgstr "Захаваць гульню"
 #: engines/dgds/metaengine.cpp:78 engines/drascula/metaengine.cpp:260
 #: engines/efh/metaengine.cpp:279 engines/efh/metaengine.cpp:613
 #: engines/freescape/games/castle/castle.cpp:544
-#: engines/freescape/games/dark/dark.cpp:236
+#: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
 #: engines/freescape/games/eclipse/eclipse.cpp:342
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
@@ -7944,7 +7944,7 @@ msgstr ""
 #: engines/darkseed/metaengine.cpp:60 engines/dragons/metaengine.cpp:223
 #: engines/efh/metaengine.cpp:373 engines/efh/metaengine.cpp:619
 #: engines/freescape/games/castle/castle.cpp:552
-#: engines/freescape/games/dark/dark.cpp:241
+#: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
 #: engines/freescape/games/eclipse/eclipse.cpp:347
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
@@ -8508,7 +8508,7 @@ msgstr "Слізгаць направа"
 
 #: engines/colony/metaengine.cpp:138 engines/freescape/games/3dck/zx.cpp:49
 #: engines/freescape/games/castle/castle.cpp:562
-#: engines/freescape/games/dark/dark.cpp:257
+#: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
 #: engines/freescape/games/eclipse/eclipse.cpp:360
 #, fuzzy
@@ -8518,7 +8518,7 @@ msgstr "Слізгаць налева"
 
 #: engines/colony/metaengine.cpp:143 engines/freescape/games/3dck/zx.cpp:50
 #: engines/freescape/games/castle/castle.cpp:567
-#: engines/freescape/games/dark/dark.cpp:262
+#: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
 #: engines/freescape/games/eclipse/eclipse.cpp:365
 #, fuzzy
@@ -9879,7 +9879,7 @@ msgid "Toggle music/sound effects"
 msgstr "Гучнасць спецыяльных гукавых эфектаў"
 
 #: engines/freescape/games/castle/castle.cpp:557
-#: engines/freescape/games/dark/dark.cpp:251
+#: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
 #: engines/freescape/games/eclipse/eclipse.cpp:355
 #: engines/hugo/metaengine.cpp:154
@@ -9896,7 +9896,7 @@ msgstr ""
 msgid "Run (hold)"
 msgstr ""
 
-#: engines/freescape/games/dark/dark.cpp:267
+#: engines/freescape/games/dark/dark.cpp:272
 #: engines/freescape/games/driller/driller.cpp:184
 #: engines/ultima/ultima8/metaengine.cpp:97
 #, fuzzy
@@ -9904,7 +9904,7 @@ msgstr ""
 msgid "Roll left"
 msgstr "Рухацца налева"
 
-#: engines/freescape/games/dark/dark.cpp:272
+#: engines/freescape/games/dark/dark.cpp:277
 #: engines/freescape/games/driller/driller.cpp:189
 #: engines/ultima/ultima8/metaengine.cpp:98
 #, fuzzy
@@ -9913,14 +9913,14 @@ msgid "Roll right"
 msgstr "Рухацца направа"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/dark/dark.cpp:278
+#: engines/freescape/games/dark/dark.cpp:283
 #: engines/freescape/games/driller/driller.cpp:156
 #, fuzzy
 #| msgid "Increasing Volume"
 msgid "Increase turn angle"
 msgstr "Павелічэнне гучнасці"
 
-#: engines/freescape/games/dark/dark.cpp:283
+#: engines/freescape/games/dark/dark.cpp:288
 #: engines/freescape/games/driller/driller.cpp:161
 #, fuzzy
 #| msgid "Decreasing Volume"
@@ -9928,7 +9928,7 @@ msgid "Decrease turn angle"
 msgstr "Памяншэнне гучнасці"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:289
+#: engines/freescape/games/dark/dark.cpp:294
 #: engines/freescape/games/driller/driller.cpp:167
 #, fuzzy
 #| msgid "Increase the scale factor"
@@ -9936,26 +9936,26 @@ msgid "Increase step size"
 msgstr "Павялічыць маштаб"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:295
+#: engines/freescape/games/dark/dark.cpp:300
 #: engines/freescape/games/driller/driller.cpp:173
 #, fuzzy
 #| msgid "Decrease the scale factor"
 msgid "Decrease step size"
 msgstr "Паменшыць маштаб"
 
-#: engines/freescape/games/dark/dark.cpp:300
+#: engines/freescape/games/dark/dark.cpp:305
 #: engines/freescape/games/driller/driller.cpp:178
 msgid "Rise / Fly up"
 msgstr ""
 
-#: engines/freescape/games/dark/dark.cpp:306
+#: engines/freescape/games/dark/dark.cpp:311
 #: engines/freescape/games/driller/driller.cpp:194
 #, fuzzy
 #| msgid "Fly down"
 msgid "Lower / Fly down"
 msgstr "Ляцець уніз"
 
-#: engines/freescape/games/dark/dark.cpp:312
+#: engines/freescape/games/dark/dark.cpp:317
 #, fuzzy
 msgid "Enable / Disable jetpack"
 msgstr "Не атрымалася захаваць гульню"

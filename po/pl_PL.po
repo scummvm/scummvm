@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.3.0\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-09 00:43+0000\n"
+"POT-Creation-Date: 2026-12-10 01:40+0000\n"
 "PO-Revision-Date: 2026-04-17 00:22+0000\n"
 "Last-Translator: SkiffPL <skiff@windowslive.com>\n"
 "Language-Team: Polish <https://translations.scummvm.org/projects/scummvm/"
@@ -602,7 +602,7 @@ msgstr "Grafika"
 
 #: gui/editgamedialog.cpp:167 gui/options.cpp:2077 gui/options.cpp:2258
 #: backends/graphics/atari/atari-graphics.cpp:1065
-#: backends/graphics/sdl/sdl-graphics.cpp:491
+#: backends/graphics/sdl/sdl-graphics.cpp:505
 msgid "Graphics"
 msgstr "Grafika"
 
@@ -2041,7 +2041,7 @@ msgstr "Pobierz shadery"
 msgid "Check on the scummvm.org website for updates of shader packs"
 msgstr "Szukaj aktualizacji pakietów shaderów na stronie scummvm.org"
 
-#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:482
+#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:496
 msgid "Fullscreen mode"
 msgstr "Pełny ekran"
 
@@ -4575,7 +4575,7 @@ msgid "Choose a new folder"
 msgstr "Wybiersz nowy katalog"
 
 #: backends/graphics/atari/atari-graphics.cpp:1069
-#: backends/graphics/sdl/sdl-graphics.cpp:518 engines/scumm/help.cpp:103
+#: backends/graphics/sdl/sdl-graphics.cpp:532 engines/scumm/help.cpp:103
 msgid "Toggle aspect ratio correction"
 msgstr "Przełącz korektę proporcji ekranu"
 
@@ -4647,34 +4647,34 @@ msgstr "Powierzchnia SDL"
 msgid "SDL Surface (forced 8bpp mode)"
 msgstr "Powierzchnia SDL (wymuszony tryb 8bpp)"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:424
+#: backends/graphics/sdl/sdl-graphics.cpp:438
 #, c-format
 msgid "Saved screenshot '%s'"
 msgstr "Zapisano zrzut ekranu '%s'"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:439
+#: backends/graphics/sdl/sdl-graphics.cpp:453
 msgid "Could not save screenshot"
 msgstr "Nie udało się zapisać zrzutu ekranu"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:484
+#: backends/graphics/sdl/sdl-graphics.cpp:498
 msgid "Windowed mode"
 msgstr "Tryb okienkowy"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:495 engines/colony/metaengine.cpp:184
+#: backends/graphics/sdl/sdl-graphics.cpp:509 engines/colony/metaengine.cpp:184
 #: engines/scumm/help.cpp:88
 msgid "Toggle fullscreen"
 msgstr "Przełącz tryb pełnoekranowy"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:502 engines/scumm/help.cpp:100
+#: backends/graphics/sdl/sdl-graphics.cpp:516 engines/scumm/help.cpp:100
 #: engines/wintermute/keymapper_tables.h:997
 msgid "Toggle mouse capture"
 msgstr "Przełącz przechwytywanie myszy"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:507
+#: backends/graphics/sdl/sdl-graphics.cpp:521
 msgid "Toggle resizable window"
 msgstr "Przełącz zmianę rozmiaru okna"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:512 engines/stark/metaengine.cpp:240
+#: backends/graphics/sdl/sdl-graphics.cpp:526 engines/stark/metaengine.cpp:240
 #: engines/wintermute/keymapper_tables.h:683
 #: engines/wintermute/keymapper_tables.h:732
 #: engines/wintermute/keymapper_tables.h:1135
@@ -4687,27 +4687,27 @@ msgstr "Przełącz zmianę rozmiaru okna"
 msgid "Save screenshot"
 msgstr "Zapisz zrzut ekranu"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:525
+#: backends/graphics/sdl/sdl-graphics.cpp:539
 msgid "Toggle linear filtered scaling"
 msgstr "Przełącz skalowanie filtrowane liniowo"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:532
+#: backends/graphics/sdl/sdl-graphics.cpp:546
 msgid "Cycle through stretch modes"
 msgstr "Przełącz pomiędzy trybami rozciągania"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:538
+#: backends/graphics/sdl/sdl-graphics.cpp:552
 msgid "Increase the scale factor"
 msgstr "Zwiększ współczynnik skalowania"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:544
+#: backends/graphics/sdl/sdl-graphics.cpp:558
 msgid "Decrease the scale factor"
 msgstr "Zmniejsz współczynnik skalowania"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:551
+#: backends/graphics/sdl/sdl-graphics.cpp:565
 msgid "Switch to the next scaler"
 msgstr "Przełącz na następny silnik skalowania"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:556
+#: backends/graphics/sdl/sdl-graphics.cpp:570
 msgid "Switch to the previous scaler"
 msgstr "Przełącz na poprzedni silnik skalowania"
 
@@ -6255,11 +6255,11 @@ msgstr ""
 msgid "Click Mode"
 msgstr "Tryb klikania"
 
-#: backends/platform/sdl/sdl.cpp:1185
+#: backends/platform/sdl/sdl.cpp:1176
 msgid "Keyboard"
 msgstr "Klawiatura"
 
-#: backends/platform/sdl/sdl.cpp:1188
+#: backends/platform/sdl/sdl.cpp:1179
 msgid ""
 "## Keyboard shortcuts\n"
 "\n"
@@ -6292,23 +6292,23 @@ msgstr ""
 "| --------------|----------------------\n"
 "| `Ctrl+F5` | Wyświetla globalne menu główne\n"
 
-#: backends/platform/sdl/sdl.cpp:1200
+#: backends/platform/sdl/sdl.cpp:1191
 msgid "| `Cmd+q`    | Quit (macOS)\n"
 msgstr "| `Cmd+q`    | Wyjdź (macOS)\n"
 
-#: backends/platform/sdl/sdl.cpp:1202
+#: backends/platform/sdl/sdl.cpp:1193
 msgid "| `Alt+F4`  | Quit (Windows)\n"
 msgstr "| `Alt+F4`  | Wyjdź (Windows)\n"
 
-#: backends/platform/sdl/sdl.cpp:1204
+#: backends/platform/sdl/sdl.cpp:1195
 msgid "| `Ctrl+q`  | Quit (Linux/Unix)\n"
 msgstr "| `Ctrl+q`  | Wyjdź (Linux/Unix)\n"
 
-#: backends/platform/sdl/sdl.cpp:1205
+#: backends/platform/sdl/sdl.cpp:1196
 msgid "| `Ctrl+z`  | Quit (other platforms)\n"
 msgstr "| `Ctrl+z`  | Wyjdź (inne platformy)\n"
 
-#: backends/platform/sdl/sdl.cpp:1208
+#: backends/platform/sdl/sdl.cpp:1199
 msgid ""
 "| `Ctrl+u`  | Mutes all sounds\n"
 "| `Ctrl+m`  | Toggles mouse capture\n"
@@ -6496,7 +6496,7 @@ msgstr "L1"
 msgid "R1"
 msgstr "R1"
 
-#: backends/platform/sdl/psp2/psp2.cpp:222
+#: backends/platform/sdl/psp2/psp2.cpp:223
 msgid "Restart ScummVM to switch back from OpenGL"
 msgstr ""
 
@@ -8044,7 +8044,7 @@ msgstr "Przełącz prywatność wskazówek"
 #: engines/dgds/metaengine.cpp:79 engines/dm/metaengine.cpp:120
 #: engines/drascula/metaengine.cpp:285 engines/efh/metaengine.cpp:272
 #: engines/freescape/games/castle/castle.cpp:539
-#: engines/freescape/games/dark/dark.cpp:231
+#: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
 #: engines/freescape/games/eclipse/eclipse.cpp:337
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
@@ -8075,7 +8075,7 @@ msgstr "Zapisz grę"
 #: engines/dgds/metaengine.cpp:78 engines/drascula/metaengine.cpp:260
 #: engines/efh/metaengine.cpp:279 engines/efh/metaengine.cpp:613
 #: engines/freescape/games/castle/castle.cpp:544
-#: engines/freescape/games/dark/dark.cpp:236
+#: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
 #: engines/freescape/games/eclipse/eclipse.cpp:342
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
@@ -8125,7 +8125,7 @@ msgstr "Baza danych wskazówek"
 #: engines/darkseed/metaengine.cpp:60 engines/dragons/metaengine.cpp:223
 #: engines/efh/metaengine.cpp:373 engines/efh/metaengine.cpp:619
 #: engines/freescape/games/castle/castle.cpp:552
-#: engines/freescape/games/dark/dark.cpp:241
+#: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
 #: engines/freescape/games/eclipse/eclipse.cpp:347
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
@@ -8621,7 +8621,7 @@ msgstr "Krok w prawo"
 
 #: engines/colony/metaengine.cpp:138 engines/freescape/games/3dck/zx.cpp:49
 #: engines/freescape/games/castle/castle.cpp:562
-#: engines/freescape/games/dark/dark.cpp:257
+#: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
 #: engines/freescape/games/eclipse/eclipse.cpp:360
 msgid "Rotate left"
@@ -8629,7 +8629,7 @@ msgstr "Obrót w lewo"
 
 #: engines/colony/metaengine.cpp:143 engines/freescape/games/3dck/zx.cpp:50
 #: engines/freescape/games/castle/castle.cpp:567
-#: engines/freescape/games/dark/dark.cpp:262
+#: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
 #: engines/freescape/games/eclipse/eclipse.cpp:365
 msgid "Rotate right"
@@ -9939,7 +9939,7 @@ msgid "Toggle music/sound effects"
 msgstr "Włącz/wyłącz efekty dźwiękowe"
 
 #: engines/freescape/games/castle/castle.cpp:557
-#: engines/freescape/games/dark/dark.cpp:251
+#: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
 #: engines/freescape/games/eclipse/eclipse.cpp:355
 #: engines/hugo/metaengine.cpp:154
@@ -9954,27 +9954,27 @@ msgstr "Czołganie"
 msgid "Run (hold)"
 msgstr ""
 
-#: engines/freescape/games/dark/dark.cpp:267
+#: engines/freescape/games/dark/dark.cpp:272
 #: engines/freescape/games/driller/driller.cpp:184
 #: engines/ultima/ultima8/metaengine.cpp:97
 msgid "Roll left"
 msgstr "Przetocz się w lewo"
 
-#: engines/freescape/games/dark/dark.cpp:272
+#: engines/freescape/games/dark/dark.cpp:277
 #: engines/freescape/games/driller/driller.cpp:189
 #: engines/ultima/ultima8/metaengine.cpp:98
 msgid "Roll right"
 msgstr "Przetocz się w prawo"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/dark/dark.cpp:278
+#: engines/freescape/games/dark/dark.cpp:283
 #: engines/freescape/games/driller/driller.cpp:156
 #, fuzzy
 #| msgid "Increase Turn Angle"
 msgid "Increase turn angle"
 msgstr "Zwiększ kąt obrotu"
 
-#: engines/freescape/games/dark/dark.cpp:283
+#: engines/freescape/games/dark/dark.cpp:288
 #: engines/freescape/games/driller/driller.cpp:161
 #, fuzzy
 #| msgid "Decrease Turn Angle"
@@ -9982,7 +9982,7 @@ msgid "Decrease turn angle"
 msgstr "Zmniejsz kąt obrotu"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:289
+#: engines/freescape/games/dark/dark.cpp:294
 #: engines/freescape/games/driller/driller.cpp:167
 #, fuzzy
 #| msgid "Increase Step Size"
@@ -9990,28 +9990,28 @@ msgid "Increase step size"
 msgstr "Zwiększ wielkość kroku"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:295
+#: engines/freescape/games/dark/dark.cpp:300
 #: engines/freescape/games/driller/driller.cpp:173
 #, fuzzy
 #| msgid "Decrease Step Size"
 msgid "Decrease step size"
 msgstr "Zmniejsz wielkość kroku"
 
-#: engines/freescape/games/dark/dark.cpp:300
+#: engines/freescape/games/dark/dark.cpp:305
 #: engines/freescape/games/driller/driller.cpp:178
 #, fuzzy
 #| msgid "Rise/Fly up"
 msgid "Rise / Fly up"
 msgstr "Wyżej/Leć w górę"
 
-#: engines/freescape/games/dark/dark.cpp:306
+#: engines/freescape/games/dark/dark.cpp:311
 #: engines/freescape/games/driller/driller.cpp:194
 #, fuzzy
 #| msgid "Lower/Fly down"
 msgid "Lower / Fly down"
 msgstr "Niżej/Leć w dół"
 
-#: engines/freescape/games/dark/dark.cpp:312
+#: engines/freescape/games/dark/dark.cpp:317
 #, fuzzy
 #| msgid "Enable/Disable Jetpack"
 msgid "Enable / Disable jetpack"
