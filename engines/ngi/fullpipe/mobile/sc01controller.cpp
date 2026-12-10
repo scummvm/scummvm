@@ -144,13 +144,13 @@ void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &
 
 // CSc01Controller::IsInventoryEnabled: after the entrance queue; while it runs only the skip button
 bool Sc01Controller::isInventoryEnabled() {
-	GuiElement *skip = g_ngi->_inventory->_guiManager ? g_ngi->_inventory->_guiManager->getElement("BTN_SKIP") : nullptr;
+	GuiElement *skip = g_ngi->_inventory->_guiManager->getElement("BTN_SKIP");
 	CursorController *cursor = g_ngi->_inputController;
 	return !isEntranceQueueRunning() || (skip && skip->hit(cursor->_hotSceneX, cursor->_hotSceneY, 0.0f, 0.0f));
 }
 
 bool Sc01Controller::isEntranceQueueRunning() const {
-	return _scene->isQueueRunning(QU_SC1_ENTER);
+	return _scene->findMessageQueue(QU_SC1_ENTER)->_curIndex != -1;
 }
 
 // CSc01Controller::CheckTutorial (1625D8): FIRST, MOVE_MAN, SEE_TASK, USE_TRANSITION in turn
