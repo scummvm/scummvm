@@ -165,6 +165,10 @@ public:
 private:
 	IVec3 _sceneHeroPos; // CubeStartX, CubeStartY, CubeStartZ
 	IVec3 _zoneHeroPos; // NewPosX, NewPosY, NewPosZ
+	IVec2 _phantomOffset;
+	IVec3 _seaReturnPos;
+	int32 _seaReturnCube = -1;
+	void checkSeaCrossing(const ActorStruct &hero);
 
 	int32 _currentGameOverScene = 0;
 
@@ -201,8 +205,8 @@ public:
 	void setCinemaMode(uint8 mode);
 	bool skipCinema();
 	bool playAcf(const char *movie);
-	uint8 _currentCubeX = 0; // lba2
-	uint8 _currentCubeY = 0; // lba2
+	int16 _currentCubeX = 0; // lba2
+	int16 _currentCubeY = 0; // lba2
 
 	IVec3 _sceneStart;
 
@@ -263,6 +267,7 @@ public:
 	 * @param actorIdx Process actor index
 	 */
 	void checkZoneSce(int32 actorIdx);
+	void prepareCloverRespawn();
 	void checkBuggyZoneGiver();
 };
 

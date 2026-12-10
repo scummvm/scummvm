@@ -516,7 +516,7 @@ bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	}
 	const ActorStruct &hero = *_scene->_sceneHero;
 	return !isLBA2Demo1996() && !_lba2Attract && hero._lifePoint > 0 && hero._body != -1 && !hero._flags.bIsInvisible &&
-		_scene->_numCube != 94 && _gameState->hasGameFlag(157) <= 0;
+		_scene->_numCube != Exterior::kPhantomCube && _gameState->hasGameFlag(157) <= 0;
 }
 
 bool TwinEEngine::loadLba2DemoCheckpoint(int32 checkpoint) {
@@ -1578,8 +1578,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			}
 			if (isLBA2() ? (code == kLba2Water || code == kLba2AnimatedWater || lava || gas) : brickSound == WATER_BRICK) {
 				if (IS_HERO(a)) {
-					// we are dying if we aren't using the protopack to fly over water
-					if (_actor->_heroBehaviour != HeroBehaviourType::kProtoPack || actor->_genAnim != AnimationTypes::kForward) {
+					const HeroBehaviourType behaviour = _actor->_heroBehaviour;
+					const bool flightPack = behaviour == HeroBehaviourType::kProtoPack || (isLBA2() && behaviour == HeroBehaviourType::kJetPack);
+					if (!flightPack || actor->_genAnim != AnimationTypes::kForward) {
 						if (!_actor->_cropBottomScreen) {
 							AnimationTypes death = AnimationTypes::kDrawn;
 							if (isLBA2() && lava) {
@@ -1590,13 +1591,15 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 							}
 							_animations->initAnim(death, AnimType::kAnimationSet, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
 						}
-						const IVec3 &projPos = _renderer->projectPoint(actor->posObj() - _grid->_worldCube);
 						actor->_move = ControlMode::kNoMove;
 						actor->setLife(-1);
-						_actor->_cropBottomScreen = projPos.y;
 						actor->_flags.bNoShadow = 1;
 						if (isLBA2() && _scene->isOutsideScene()) {
+							// Exterior water clips the hero against the terrain depth buffer.
+							_actor->_cropBottomScreen = 1;
 							actor->_flags.bHasZBufferInWater = true;
+						} else {
+							_actor->_cropBottomScreen = _renderer->projectPoint(actor->posObj() - _grid->_worldCube).y;
 						}
 					}
 				} else {
@@ -1618,14 +1621,10 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			if (IS_HERO(a)) {
 				if (actor->_workFlags.bAnimEnded) {
 					if (_gameState->_inventoryNumLeafs > 0) { // use clover leaf automaticaly
-						_scene->_sceneHero->_posObj = _scene->_sceneStart;
-
-						_scene->_newCube = _scene->_numCube;
+						_scene->prepareCloverRespawn();
 						_gameState->setMaxMagicPoints();
 
 						_grid->centerOnActor(_scene->_sceneHero);
-
-						_scene->_flagChgCube = ScenePositionType::kReborn;
 
 						_scene->_sceneHero->setLife(getMaxLife());
 						_redraw->_firstTime = true;
@@ -1679,7 +1678,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	_redraw->drawScene(_redraw->_firstTime, rainFalls);
 
 	// workaround to fix hero redraw after drowning
-	if (_actor->_cropBottomScreen && _redraw->_firstTime) {
+	if (!_scene->isOutsideScene() && _actor->_cropBottomScreen && _redraw->_firstTime) {
 		_scene->_sceneHero->_flags.bIsInvisible = 1;
 		_redraw->drawScene(true);
 		_scene->_sceneHero->_flags.bIsInvisible = 0;
