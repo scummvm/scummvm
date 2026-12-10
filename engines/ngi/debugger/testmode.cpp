@@ -175,6 +175,7 @@ struct AniSnapshot {
 	bool oldAni;
 	int lastMovementId;
 	int counter;
+	int movementTime;
 	// the movement that runs when the test starts
 	int curFrame;
 	Phase *curPhase;
@@ -188,7 +189,7 @@ struct AniSnapshot {
 	explicit AniSnapshot(const AniObject *ani)
 		: statics(ani->currStatics()), movement(ani->currMovement()), flags(ani->_flags), objectFlags(ani->_objectFlags), x(ani->topLeftXF()), y(ani->topLeftYF()), z(ani->_z),
 		  scaleX(ani->_scaleX), scaleY(ani->_scaleY), rotation(ani->_rotation), stepArray(ani->_stepArray), targetFrame(ani->_targetFrame),
-		  oldAni(ani->_oldAni), lastMovementId(ani->_lastMovementId), counter(ani->_counter), curFrame(0), curPhase(nullptr), movementX(0.0f),
+		  oldAni(ani->_oldAni), lastMovementId(ani->_lastMovementId), counter(ani->_counter), movementTime(ani->_movementTime), curFrame(0), curPhase(nullptr), movementX(0.0f),
 		  movementY(0.0f), slideX(0.0f), slideY(0.0f), movementCounter(0), currMovement(nullptr) {
 		if (movement) {
 			curFrame = movement->_curFrame;
@@ -217,6 +218,7 @@ struct AniSnapshot {
 		ani->_oldAni = oldAni;
 		ani->_lastMovementId = lastMovementId;
 		ani->_counter = counter;
+		ani->_movementTime = movementTime;
 		if (movement) {
 			movement->_curFrame = curFrame;
 			movement->_curPhase = curPhase;

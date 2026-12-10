@@ -309,6 +309,8 @@ class AniObject : public GameObject {
 	int _animExFlag;
 	/** CAniObject +168: the id of the movement started last, kept when it stops */
 	int _lastMovementId = 0;
+	/** CAniObject +172: the time of the current phase (>= 201509) */
+	int _movementTime = 0;
 	int _counter;
 	int _targetFrame;
 
@@ -417,9 +419,8 @@ public:
 	/** CAniObject::StartMovement (F0D46); cycled, reverse, startFrame are START_MOVEMENT attributes */
 	bool startMovement(int movementId, int messageQueueId, int dynPhaseIdx, bool mirror = false, bool cycled = false, bool reverse = false, int startFrame = -1,
 		bool silent = false);
-	void startMovementWithoutPhases(Movement *movement, bool mirror, bool reverse, int startFrame);
-	/** CAniObject::StartMovement (F0D46) and StartSliding (F0E3C) from 201509 */
-	bool startMovementTimed(Movement *mov, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent, const Vector2 *slide = nullptr);
+	/** CAniObject::StartMovement (F0D46), run by startMovement from the 2015 build on */
+	bool startMovementAndroid(int movementId, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
 	/** CAniObject::StartSliding (F0E3C), >= 201509: one slide vector for the whole movement */
