@@ -1113,10 +1113,8 @@ void Scene::execCmd(Command *cmd, int interruptState) {
 // CScene::StopAllQueues (120C40)
 void Scene::stopAllQueues() {
 	if (g_ngi->_gameVersion >= 201509) {
-		for (uint i = 0; i < _messageQueues.size(); i++)
-			_messageQueues[i]->stop(false);
-		for (uint i = 0; i < _madeQueues.size(); i++)
-			_madeQueues[i]->stop(false);
+		for (MessageQueue *queue = nextQueueByKey(true, 0); queue; queue = nextQueueByKey(false, queue->_sceneKey))
+			queue->stop(false);
 		for (uint i = 0; i < _interactionQueues.size(); i++)
 			_interactionQueues[i]->stop(false);
 		getGameLoaderInteractionController()->stoppedAllInteractions(this);
@@ -1889,10 +1887,8 @@ void Scene::onHide() {
 		_guiManager->onHide();
 	if (g_ngi->getSceneInStack(0) == this)
 		g_ngi->dialogController().stopCurrent();
-	for (uint i = 0; i < _messageQueues.size(); i++)
-		_messageQueues[i]->interrupt(true);
-	for (uint i = 0; i < _madeQueues.size(); i++)
-		_madeQueues[i]->interrupt(true);
+	for (MessageQueue *queue = nextQueueByKey(true, 0); queue; queue = nextQueueByKey(false, queue->_sceneKey))
+		queue->interrupt(true);
 	for (uint i = 0; i < _interactionQueues.size(); i++)
 		_interactionQueues[i]->interrupt(true);
 	for (PictureObject *picture : _pictureObjects)
