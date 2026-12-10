@@ -47,8 +47,8 @@ public:
 	/** the scene owns the effect (Scene::addAni): forget it when the scene may be gone */
 	void detach() { _effect = nullptr; }
 	void setDelay(int delay) { _delay = delay; }
-	/** the effect runs from the delay 0 on and the item is visible until 4000 ms */
-	bool isVisible() const { return _delay >= 0 && _delay <= 3999; }
+	/** CTrembleItem::IsVisible (1A1A0C): until 4000 ms, a signed test */
+	bool isVisible() const { return _delay <= 3999; }
 	void update(uint32 elapsed, int itemCount);
 	void preRender();
 	void postRender() {}
