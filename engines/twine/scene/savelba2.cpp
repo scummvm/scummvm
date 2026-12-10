@@ -757,6 +757,9 @@ bool GameState::loadLba2Game(Common::SeekableReadStream &file) {
 	_lba2Weapon = globals.weapon;
 
 	Scene &target = *_engine->_scene;
+	if (_engine->isLBA2Demo1997()) {
+		_engine->_lba2DemoCheckpoint = cube == 125 ? 2 : (cube == 183 || cube == 184 ? 1 : 0);
+	}
 	target._newCube = cube;
 	target._sceneStart = globals.sceneStart;
 	target._flagChgCube = ScenePositionType::kReborn;
@@ -992,8 +995,7 @@ bool GameState::restoreLba2Scene() {
 
 bool GameState::saveLba2Game(Common::WriteStream &file) {
 	Scene &scene = *_engine->_scene;
-	// TODO: Support the 1997 playable demo's resume save separately from retail autosaves.
-	if (_engine->isDemo() || scene._numCube < 0 || !scene._currentScene ||
+	if (_engine->isLBA2Demo1996() || scene._numCube < 0 || !scene._currentScene ||
 		scene._nbObjets <= 0 || scene._nbObjets > NUM_MAX_ACTORS) {
 		return false;
 	}

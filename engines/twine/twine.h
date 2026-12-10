@@ -278,6 +278,8 @@ public:
 	bool isLBASlideShow() const { return _gameType == TwineGameType::GType_LBASHOW; }
 	bool isPreview() const { return (_gameFlags & TwinE::TF_PREVIEW) != 0; }
 	bool isLBA2Demo1996() const { return (_gameFlags & TwinE::TF_LBA2_DEMO_1996) != 0; }
+	bool isLBA2Demo1997() const { return isLBA2() && isDemo() && !isLBA2Demo1996(); }
+	bool loadLba2DemoCheckpoint(int32 checkpoint);
 	bool isMod() const { return (_gameFlags & TwinE::TF_MOD) != 0; }
 	bool isDotEmuEnhanced() const { return (_gameFlags & TwinE::TF_DOTEMU_ENHANCED) != 0; }
 	bool isLba1Classic() const { return (_gameFlags & TwinE::TF_LBA1_CLASSIC) != 0; }
@@ -342,6 +344,7 @@ public:
 	Common::Platform _platform;
 	bool _flagRain = false;
 	bool _lba2Attract = false;
+	int32 _lba2DemoCheckpoint = 0;
 
 	/** Disable screen recenter */
 	bool _cameraZone = false;
