@@ -124,8 +124,6 @@ void SplashScreenController::onMessage(const Common::String &message, const Comm
 
 // CSplashScreenController::SetInvItemsOffset (1A6A14): phones double the y offsets of the items
 void SplashScreenController::setInvItemsOffset(float offsetX, float offsetY) {
-	if (!g_ngi->_inventory)
-		return;
 	for (InventoryItem *item : g_ngi->_inventory->_items) {
 		const float y = offsetY * item->_cursorOfsY;
 		item->_cursorOfsX = item->_cursorOfsX * offsetX;
