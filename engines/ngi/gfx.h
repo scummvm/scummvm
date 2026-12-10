@@ -344,6 +344,9 @@ public:
 
 	PictureObject(PictureObject *src);
 
+	/** CPictureObject::RemoveThis (119C24) */
+	void removeThis() override;
+
 	/** CPictureObject::Init (11A0E4) */
 	void init(const XmlNode &node) override;
 	/** CVisibleObject::SetXmlData (126B48) */

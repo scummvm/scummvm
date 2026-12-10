@@ -349,6 +349,7 @@ class Scene : public Background {
 	GameObject *findVisibleObjectAnyCopy(int objectId);
 	PictureObject *getPictureObjectByName(const Common::String &name, int keyCode);
 	void removePicture(PictureObject *obj);
+	void addPicture(PictureObject *picture);
 	void preloadMovements(GameVar *var);
 
 	/** CScene::GetVisObjsVHitInteract (122A9C): hit objects without flag 8, lowest z first */

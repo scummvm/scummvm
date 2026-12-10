@@ -250,8 +250,9 @@ void Exit::removeFromScene() {
 // CExit::DeleteArrow (143EAA): the objects leave the scene and are not owned any more
 void Exit::deleteArrow() {
 	delete _arrow;
+	delete _pressed;
 	_arrow = nullptr;
-	_pressed = nullptr; // Scene::removePicture deleted it
+	_pressed = nullptr;
 }
 
 // CExit::OnUpdate (144038)

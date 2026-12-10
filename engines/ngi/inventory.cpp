@@ -285,10 +285,12 @@ void Inventory2::recalcItemPos() {
 
 		for (uint j = 0; j < _itemsPool.size(); j++) {
 			if (_itemsPool[j].pictureObjectNormal == pic->_id) {
-				if (pic->_copyId)
+				if (pic->_copyId) {
 					_scene->removePicture(pic);
-				else
+					delete pic;
+				} else {
 					pic->_flags &= 0xFFFB;
+				}
 			}
 		}
 	}

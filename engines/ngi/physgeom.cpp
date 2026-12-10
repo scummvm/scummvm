@@ -129,7 +129,7 @@ void VisForPhys::removeVisObj() {
 				}
 			}
 		} else if (_visObj->_objtype == kObjTypePictureObject) {
-			scene->removePicture(static_cast<PictureObject *>(_visObj));
+			static_cast<PictureObject *>(_visObj)->removeThis();
 		}
 	}
 	_visObj = nullptr;

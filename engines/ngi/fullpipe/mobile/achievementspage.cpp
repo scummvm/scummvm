@@ -87,11 +87,11 @@ void AchievementsPage::onHide() {
 		Drawable &drawable = _drawables[i];
 		if (drawable._icon) {
 			drawable._icon->unload();
-			_scene->removePicture(drawable._icon); // CPictureObject::RemoveThis
+			drawable._icon->removeThis();
 		}
 		if (drawable._fbIcon) {
 			drawable._fbIcon->unload();
-			_scene->removePicture(drawable._fbIcon);
+			drawable._fbIcon->removeThis();
 		}
 	}
 }

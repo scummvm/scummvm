@@ -716,7 +716,7 @@ void Scene::removeCopies() {
 		Common::sort(copies.begin(), copies.end(), lessByKey);
 		for (GameObject *picture : copies) {
 			removeRoamingObjectAnyCopies(static_cast<uint16>(picture->_id));
-			removePicture(static_cast<PictureObject *>(picture));
+			picture->removeThis();
 		}
 		copies.clear();
 		for (AniObject *ani : _aniObjects) {
@@ -974,21 +974,26 @@ PictureObject *Scene::getPictureObjectByName(const Common::String &objName, int 
 	return nullptr;
 }
 
+// CScene::RemovePicture (122D34): out of the map and the render list, the object stays
 void Scene::removePicture(PictureObject *obj) {
 	for (uint i = 0; i < _pictureObjects.size(); i++) {
 		if (_pictureObjects[i] == obj) {
 			_pictureObjects.remove_at(i);
-			for (uint j = 0; j < _renderables.size(); j++) {
-				if (_renderables[j] == obj) {
-					_renderables.remove_at(j);
-					break;
-				}
-			}
-			delete obj;
-
-			return;
+			break;
 		}
 	}
+	for (uint i = 0; i < _renderables.size(); i++) {
+		if (_renderables[i] == obj) {
+			_renderables.remove_at(i);
+			break;
+		}
+	}
+}
+
+// CScene::AddPicture (122F5C): the picture belongs to the scene
+void Scene::addPicture(PictureObject *picture) {
+	picture->_scene = this;
+	Background::addPicture(picture);
 }
 
 MessageQueue *Scene::findMessageQueue(int messageId) {

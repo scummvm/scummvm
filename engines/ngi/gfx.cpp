@@ -163,6 +163,13 @@ PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
 	_objtype = kObjTypePictureObject;
 }
 
+// CPictureObject::RemoveThis (119C24)
+void PictureObject::removeThis() {
+	if (_scene)
+		_scene->removePicture(this);
+	delete this;
+}
+
 // CPictureObject::~CPictureObject (119CCC)
 PictureObject::~PictureObject() {
 	if (_picture && _picture->isCached())
