@@ -369,11 +369,11 @@ void checkSelections(Scene &scene) {
 	if (scene._selections.size() != 2)
 		return;
 	const Selection &selection = *scene._selections[0];
-	check(selection._parent == idOf("PIC_SC1_RTRUBA") && selection._radius == 7 && selection._sigma == 12.5f && selection._intensity == 2.5f, "SELECTION: parent, radius, sigma, intensity");
-	check(selection._color.a == 0.5f && selection._color.r == 0.25f && selection._color.g == 0.125f && selection._color.b == 0.0625f, "SELECTION: the color is a r g b (CXmlNode::AttrColor)");
+	check(selection._params._parent == idOf("PIC_SC1_RTRUBA") && selection._params._radius == 7 && selection._params._sigma == 12.5f && selection._params._intensity == 2.5f, "SELECTION: parent, radius, sigma, intensity");
+	check(selection._params._color.a == 0.5f && selection._params._color.r == 0.25f && selection._params._color.g == 0.125f && selection._params._color.b == 0.0625f, "SELECTION: the color is a r g b (CXmlNode::AttrColor)");
 	check(selection._x == 10.5f && selection._y == 20.25f && selection._z == 3.0f, "SELECTION: position in floats");
 	const Selection &plain = *scene._selections[1];
-	check(plain._radius == 5 && plain._sigma == 50.0f && plain._intensity == 1.0f && plain._color.r == 0 && plain._color.a == 0 && plain._title == "empty", "SELECTION: the defaults");
+	check(plain._params._radius == 5 && plain._params._sigma == 50.0f && plain._params._intensity == 1.0f && plain._params._color.r == 0 && plain._params._color.a == 0 && plain._title == "empty", "SELECTION: the defaults");
 }
 
 void checkAnis(Scene &scene) {

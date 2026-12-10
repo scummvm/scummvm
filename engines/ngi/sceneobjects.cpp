@@ -42,23 +42,30 @@ Selection::Selection() {
 	stub("Selection::Selection");
 }
 
-// CSelection::CSelection (124508)
+// CSelection::CSelection (124508): the color is zero, the intensity 1
 Selection::Selection(Scene *scene) : GameObject(scene) {
-	stub("Selection::Selection");
+	_classIds.push_back(10);
+	_params._color.r = 0.0f;
+	_params._color.g = 0.0f;
+	_params._color.b = 0.0f;
+	_params._color.a = 0.0f;
 }
 
 Selection::Selection(Scene *arg2, int arg3, uint32 *arg4) {
 	stub("Selection::Selection");
 }
 
-int Selection::getTexture() {
-	stub("Selection::getTexture");
-	return 0;
-}
-
-Selection *Selection::getFullSize(int arg2) {
-	stub("Selection::getFullSize");
-	return nullptr;
+// CSelection::GetFullSize (1243CE)
+Vector2 Selection::getFullSize() const {
+	Vector2 size;
+	size.x = 0.0f;
+	size.y = 0.0f;
+	if (_texture) {
+		const Dims dims = _texture->getDimensions();
+		size.x = static_cast<float>(dims.x) * _scaleX;
+		size.y = static_cast<float>(dims.y) * _scaleY;
+	}
+	return size;
 }
 
 int Selection::removeThis(int arg2, int arg3) {
@@ -71,20 +78,23 @@ void *Selection::loadTexture() {
 	return nullptr;
 }
 
-void Selection::setParam(uint32 *arg2) {
-	stub("Selection::setParam");
+// CSelection::SetParam (12444E)
+void Selection::setParam(const SelectionParams &params) {
+	_params = params;
 }
 
-void Selection::setRadius(int arg2) {
-	stub("Selection::setRadius");
+// CSelection::SetRadius (124476)
+void Selection::setRadius(int radius) {
+	_params._radius = radius;
 }
 
-void Selection::setSigma(float arg2) {
-	stub("Selection::setSigma");
+// CSelection::SetSigma (12447C)
+void Selection::setSigma(float sigma) {
+	_params._sigma = sigma;
 }
 
+// CSelection::SetColor (124482): empty
 void Selection::setColor() {
-	stub("Selection::setColor");
 }
 
 int Selection::unloadTexture() {
@@ -102,13 +112,12 @@ void Selection::recreateTexture() {
 
 // CSelection::Init (124904)
 void Selection::init(const XmlNode &node) {
-	stub("Selection::init");
 	initVisible(node);
-	_parent = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("parent", "")));
-	_color = node.attrColor("color", 0.0f, 0.0f, 0.0f, 0.0f);
-	_radius = node.attrInt("radius", 5);
-	_sigma = node.attrFloat("sigma", 50.0f);
-	_intensity = node.attrFloat("intensity", 1.0f);
+	_params._parent = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("parent", "")));
+	_params._color = node.attrColor("color", 0.0f, 0.0f, 0.0f, 0.0f);
+	_params._radius = node.attrInt("radius", 5);
+	_params._sigma = node.attrFloat("sigma", 50.0f);
+	_params._intensity = node.attrFloat("intensity", 1.0f);
 }
 
 void Selection::getXmlData(Common::String &text) {
@@ -119,9 +128,23 @@ void Selection::setXmlData(const XmlNode &node) {
 	setXmlDataVisible(node);
 }
 
-void *Selection::update(uint32 arg2) {
-	stub("Selection::update");
-	return nullptr;
+// CSelection::Update (1249E0): follows the object it glows around
+void Selection::update(uint32 elapsed) {
+	updateMoveTo(elapsed);
+	if (!_source)
+		return;
+	const Vector2 center = _source->getCenterF();
+	// the original SetCenter takes the size of the selection texture, which is not made yet
+	warning("STUB/untested: CSelection::Update centers without the selection texture");
+	setCenterF(center.x, center.y);
+	_z = _source->_z + 1.0f;
+	_rotation = _source->_rotation;
+	_scaleX = _source->_scaleX;
+	_scaleY = _source->_scaleY;
+	_windowLeft = _source->_windowLeft;
+	_windowTop = _source->_windowTop;
+	_windowRight = _source->_windowRight;
+	_windowBottom = _source->_windowBottom;
 }
 
 // CHitregionObject::CHitregionObject (104C44)
