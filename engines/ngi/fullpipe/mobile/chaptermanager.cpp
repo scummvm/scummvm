@@ -102,7 +102,7 @@ bool ChapterManager::init(const Common::Path &path) {
 	if (!document)
 		return false;
 
-	const XmlNode &chapters = document->first();
+	const XmlNode &chapters = *document->first();
 	int number = 0;
 	for (uint i = 0; i < chapters.childCount(); i++) {
 		if (chapters[i].name() != "CHAPTER")

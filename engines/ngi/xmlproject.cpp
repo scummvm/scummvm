@@ -357,7 +357,7 @@ bool GameProject::loadInteractions(const Common::Path &path) {
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
 	if (!document)
 		return false;
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const XmlNode &node = root[i];
 		if (node.name() != "INTERACTION")
@@ -396,7 +396,7 @@ void SceneTag::initScene(const GameProject &project) {
 	const uint32 start = g_system->getMillis(true); // not through the event recorder
 	Scene *scene = _scene;
 	// CScene +76: the document, then CScene::Init walks it
-	const bool loaded = scene->_xmlDocument && _sceneId == static_cast<int16>(project._objectIds.find(scene->_xmlDocument->first().attrStr("id", "")));
+	const bool loaded = scene->_xmlDocument && _sceneId == static_cast<int16>(project._objectIds.find(scene->_xmlDocument->first()->attrStr("id", "")));
 	if (!loaded) {
 		warning("Could not load Full Pipe scene %s", _tag.c_str());
 		delete _scene;

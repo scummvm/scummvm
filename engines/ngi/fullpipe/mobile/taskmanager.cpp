@@ -262,7 +262,7 @@ bool TaskManager::init(const Common::Path &path, const ObjectIdList &objectIds) 
 	if (!document)
 		return false;
 
-	const XmlNode &tasks = document->first();
+	const XmlNode &tasks = *document->first();
 	for (uint i = 0; i < tasks.childCount(); i++) {
 		if (tasks[i].name() != "TASK")
 			continue;

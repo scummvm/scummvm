@@ -198,7 +198,7 @@ void ObjHelperManager::init(const char *path) {
 		warning("Could not read %s", path);
 		return;
 	}
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	_action = root.attrInt("action", 0);
 	_zone = root.attrInt("zone", 0);
 	_leftBorder = root.attrInt("leftBorder", 0);
@@ -455,7 +455,7 @@ void ObjHelperHint::init(const char *path) {
 		warning("Could not read %s", path);
 		return;
 	}
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const Common::String name = root[i].name();
 		if (name == "OBJ") {

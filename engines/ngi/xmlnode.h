@@ -86,17 +86,17 @@ public:
 	/** CXmlNode::ChildCount, AttrCount */
 	uint childCount() const { return _children.size(); }
 	uint attrCount() const { return _attrNames.size(); }
-	/** CXmlNode::First, Last: the first and the last child (an empty node when there is none) */
-	const XmlNode &first() const;
-	const XmlNode &last() const;
-	/** CXmlNode::Next (128D02), Prev (128D06): the sibling (an empty node when there is none) */
-	const XmlNode &next() const;
-	const XmlNode &prev() const;
+	/** CXmlNode::First (128D2A), Last (128D2E): the first and the last child, or nullptr */
+	const XmlNode *first() const;
+	const XmlNode *last() const;
+	/** CXmlNode::Next (128D02), Prev (128D06): the sibling or nullptr */
+	const XmlNode *next() const;
+	const XmlNode *prev() const;
 	/** CXmlNode::Next (129CD8), Prev (129D3C) with a name: the sibling of the name, else a log line */
-	const XmlNode &next(const char *name) const;
-	const XmlNode &prev(const char *name) const;
+	const XmlNode *next(const char *name) const;
+	const XmlNode *prev(const char *name) const;
 	/** CXmlNode::Parent (128D0A), Root (128D0E) */
-	const XmlNode &parent() const;
+	const XmlNode *parent() const;
 	const XmlNode &root() const;
 
 	const char *attrStr(const char *name, const char *defaultValue) const;

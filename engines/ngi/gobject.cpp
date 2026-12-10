@@ -92,7 +92,7 @@ void GObject::loadXmlToPath(const Common::String &path) {
 		Common::ScopedPtr<XmlNode> document(parseXmlDocument(text, path));
 
 		if (document && document->childCount() != 0)
-			setXmlData(document->first());
+			setXmlData(*document->first());
 	}
 	_snapshotTaken = false;
 }

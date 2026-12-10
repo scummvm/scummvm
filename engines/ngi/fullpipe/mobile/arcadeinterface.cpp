@@ -79,7 +79,7 @@ void ArcadeInterface::loadLimits() {
 		warning("Could not read skip.xml");
 		return;
 	}
-	const XmlNode &arcades = document->first();
+	const XmlNode &arcades = *document->first();
 	for (uint i = 0; i < arcades.childCount(); i++) {
 		if (arcades[i].name() != "ARCADE")
 			continue;

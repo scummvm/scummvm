@@ -204,7 +204,7 @@ void Help::init(const char *path) {
 		warning("Could not read %s", path);
 		return;
 	}
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		if (root[i].name() != "HELP")
 			continue;

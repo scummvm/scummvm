@@ -106,7 +106,7 @@ bool Tremble::init(const Common::Path &path, const ObjectIdList &ids) {
 		return false;
 
 	// the originals are a std::set of ids and std::map with insert: the first entry of a key stays
-	const XmlNode &trembles = document->first();
+	const XmlNode &trembles = *document->first();
 	for (uint i = 0; i < trembles.childCount(); i++) {
 		const XmlNode &node = trembles[i];
 		const uint16 id = static_cast<uint16>(ids.find(node.attrStr("id", "")));

@@ -367,7 +367,7 @@ void ExitManager::init(const char *path) {
 			return;
 		}
 	}
-	const XmlNode &root = _document->first();
+	const XmlNode &root = *_document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		if (root[i].name() != "EXIT")
 			continue;

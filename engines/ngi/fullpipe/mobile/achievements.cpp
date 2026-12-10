@@ -304,7 +304,7 @@ AchievementsManager::~AchievementsManager() {
 // CAchievementsManager::Init (146488): an achievement that exists reloads its parameters
 void AchievementsManager::init(const char *path) {
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const XmlNode &node = root[i];
 		if (node.name() != "ACHIEVEMENT")

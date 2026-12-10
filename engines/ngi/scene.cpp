@@ -1680,7 +1680,7 @@ uint Scene::unloadRoamings(bool all) {
 // the last one, numbered by AddAni 0 or AddPicture) until the number exists
 void Scene::addRoamingObjects() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	const XmlNode &document = _xmlDocument->first();
+	const XmlNode &document = *_xmlDocument->first();
 	for (uint i = 0; i < document.childCount(); i++) {
 		const XmlNode &node = document[i];
 		const bool picture = node.name() == "ADDPIC";
@@ -1751,7 +1751,7 @@ void Scene::setupRoamingObjects() {
 	if (!_xmlDocument)
 		return;
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	const XmlNode &document = _xmlDocument->first();
+	const XmlNode &document = *_xmlDocument->first();
 	for (uint i = 0; i < document.childCount(); i++) {
 		const XmlNode &node = document[i];
 		const bool picture = node.name() == "ADDPIC";
@@ -2289,7 +2289,7 @@ void Scene::createObjects(const XmlNode &node) {
 // CScene::Init (123748)
 void Scene::initFromDocument() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	const XmlNode &node = _xmlDocument->first();
+	const XmlNode &node = *_xmlDocument->first();
 
 	// CGameObject::Init (EF26C): the id of the node is the scene's id (the wait screen is made with 1)
 	// flags and locale are not kept (D143)

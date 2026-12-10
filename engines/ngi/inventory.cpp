@@ -1018,7 +1018,7 @@ InventoryItem *Inventory::getItemByName(const Common::String &id) const {
 // CInventory::Init (10B408)
 void Inventory::init() {
 	initFromDocument(); // CScene::Init
-	const XmlNode &root = _xmlDocument->first();
+	const XmlNode &root = *_xmlDocument->first();
 	_areaX = root.attrFloat("x", 0.0f);
 	_areaY = root.attrFloat("y", 0.0f);
 	Common::StringTokenizer fitTo(root.attrStr("fitTo", ""), " ");

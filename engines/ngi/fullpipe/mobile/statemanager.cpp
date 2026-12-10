@@ -245,7 +245,7 @@ bool StateManager::init(const Common::Path &path) {
 		return false;
 	}
 
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const Common::String name = root[i].name();
 		if (name == "OBJECT") {
