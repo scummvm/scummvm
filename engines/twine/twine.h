@@ -228,7 +228,8 @@ private:
 	void processBookOfBu();
 	void processSlate();
 	void processBonusList();
-	void processInventoryAction();
+	void processInventoryAction(bool showMenu = true);
+	bool useLba2InventoryItem(int32 item);
 	void processOptionsMenu();
 
 	void initConfigurations();

@@ -309,6 +309,8 @@ private:
 	int32 searchBody(BodyType bodyIdx, int32 actorIdx, ActorBoundingBox &actorBoundingBox);
 
 	EntityData _heroEntityBuggy;
+	EntityData _heroEntityConch;
+	EntityData _heroEntityJetpack;
 	void loadBehaviourEntity(ActorStruct *actor, EntityData &entityData, int16 &bodyAnimIndex, int32 index);
 
 	void copyInterAnim(const BodyData &src, BodyData &dest);
