@@ -442,8 +442,7 @@ void Sc04Controller::doManFall() {
 		}
 		if (show) {
 			const float y = (float)_bottle->getPosition().y - 304.0f;
-			show->_y = (int)y;
-			show->_args["y"] = Common::String::format("%f", y);
+			show->setParamFloat("y", y);
 		}
 		_scene->runQueueObject(queue, hero(), 4);
 	}

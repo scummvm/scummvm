@@ -177,7 +177,7 @@ class Command : public Message {
 	int getParamInt(const char *name, int defaultValue) const;
 	/** CCommand::SetParamInt (10F384): sets the attribute and the matching fields */
 	void setParamInt(const char *name, int value);
-	/** CCommand::SetObjectCopy (10F45C): the parameter "copy", and the field of the copy */
+	/** CCommand::SetObjectCopy (10F45C): the parameter "copy" */
 	void setObjectCopy(int copyId);
 	bool handleMessage();
 	/** CMessageQueue::Execute: the handlers get the command, a scene message goes to its controller

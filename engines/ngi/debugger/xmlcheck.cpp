@@ -2542,7 +2542,7 @@ void checkBehaviorItems() {
 			MessageQueue *queue = scene->findMessageQueue(move._queueId);
 			MessageQueue *source = scene->findMessageQueue(first._queueId);
 			clones = clones && queue && source && queue->_sceneKey == static_cast<uint>(move._queueId) && queue->getCount() == source->getCount() && (i == 0 || queue != source)
-				&& (i == 0 || queue->getCommandByIndex(0)->_param == static_cast<int>(i));
+				&& (i == 0 || queue->getCommandByIndex(0)->getParamInt("copy", -2) == static_cast<int>(i));
 		}
 	}
 	check(copies, "CBehaviorAni::AddAni at Init (F48D4): an item per copy of the guard, none active, four moves");

@@ -177,8 +177,11 @@ float Command::getParamFloat(const char *name, float defaultValue) const {
 	return static_cast<float>(strtod(_args.getVal(name).c_str(), nullptr));
 }
 
+// CCommand::SetParamFloat (10F494)
 void Command::setParamFloat(const char *name, float value) {
 	_args[name] = Common::String::format("%f", value);
+	if (g_ngi->_gameVersion >= 201509) // the Windows handlers read the fields
+		return;
 	if (!strcmp(name, "x"))
 		_x = (int)value;
 	else if (!strcmp(name, "y"))
@@ -195,8 +198,11 @@ int Command::getParamInt(const char *name, int defaultValue) const {
 	return _args.contains(name) ? atoi(_args.getVal(name).c_str()) : defaultValue;
 }
 
+// CCommand::SetParamInt (10F384)
 void Command::setParamInt(const char *name, int value) {
 	_args[name] = Common::String::format("%d", value);
+	if (g_ngi->_gameVersion >= 201509) // the Windows handlers read the fields
+		return;
 	if (!strcmp(name, "x"))
 		_x = value;
 	else if (!strcmp(name, "y"))
@@ -207,9 +213,9 @@ void Command::setParamInt(const char *name, int value) {
 		_param = value;
 }
 
+// CCommand::SetObjectCopy (10F45C)
 void Command::setObjectCopy(int copyId) {
-	_args["copy"] = Common::String::format("%d", copyId);
-	_param = copyId;
+	setParamInt("copy", copyId);
 }
 
 // the table of CommandKind: the kind of ours for the kind of the Android CCommand
