@@ -516,7 +516,7 @@ MessageQueue::MessageQueue() {
 MessageQueue::MessageQueue(int dataId) {
 	_field_14 = nullptr;
 	_parId = 0;
-	_queueId = dataId;
+	_queueId = static_cast<int16>(dataId); // the Windows ids are words
 	_id = g_ngi->_globalMessageQueueList->compact();
 	// a one-run queue made by the code: the scene deletes it after it stops
 	_deleteAfter = g_ngi->_gameVersion >= 201509;
@@ -546,14 +546,14 @@ MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) {
 // CMessageQueue::CheckId (10C72A)
 void MessageQueue::checkId(uint id) {
 	if (id != 0 && _queueId == 0)
-		_queueId = static_cast<int16>(id);
+		_queueId = id;
 }
 
 // CMessageQueue::Init (10FFE0)
 void MessageQueue::init(const XmlNode &node) {
 	// CGObject::Init (FE930), CGameObject::Init (EF26C)
 	_serializable = node.attrBool("serializable", true);
-	_queueId = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", "")));
+	_queueId = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
 	_flags = node.attrInt("flags", 0);
 	_title = node.attrStr("title", "empty");
 	_locale = node.attrBool("locale", false);
@@ -640,7 +640,7 @@ MessageQueue::~MessageQueue() {
 bool MessageQueue::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "MessageQueue::load()");
 
-	_queueId = file.readUint16LE();
+	_queueId = static_cast<int16>(file.readUint16LE());
 
 	int count = file.readUint16LE();
 

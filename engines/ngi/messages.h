@@ -234,7 +234,7 @@ class MessageQueue : public CObject {
 	int _id;
 	int _flags;
 	Common::String _title;
-	int16 _queueId;
+	int _queueId; // CGObject +12, ids above 32767 exist (QU_SC16_GIRLDRINK)
 	/** key in the queue map of the scene (CScene +212): the queue id, or the counter of AddQueue */
 	uint _sceneKey = 0;
 	CObject *_field_14;
