@@ -211,7 +211,7 @@ void EclipseEngine::initGameState() {
 		_secondFrames = 0;
 		_tenSeconds = 0;
 		_sunSeconds = 0;
-		_sunSteps = 28;
+		_sunSteps = isEclipse2() ? 14 : 28; // $6ACD
 		_waterSeconds = 0;
 		_heartSeconds = 0;
 		_areaTimerEvent = false;
@@ -458,6 +458,8 @@ void EclipseEngine::gotoArea(uint16 areaID, int entranceID) {
 		if (_cellMovement) {
 			_gameStateVars[30] = 0; // Timer ticks since entering the area
 			_areaTimerEvent = true;
+			_cellMovement->_drop = true;
+			_currentArea->resetStructure();
 		}
 		traverseEntrance(entranceID);
 	} else if (entranceID == -1)
@@ -471,10 +473,8 @@ void EclipseEngine::gotoArea(uint16 areaID, int entranceID) {
 		if (_pitch >= 180)
 			_pitch = 360 - _pitch;
 		playSound(_soundIndexStart, false);
-		if (isEclipse2()) {
-			_gameStateControl = kFreescapeGameStateStart;
+		if (isEclipse2())
 			_pitch = -10;
-		}
 
 	} if (areaID == _endArea && entranceID == _endEntrance) {
 		_flyMode = true;
@@ -1226,14 +1226,18 @@ void EclipseEngine::drawScoreString(int score, int x, int y, uint32 front, uint3
 }
 
 
-void EclipseEngine::updateTimeVariables() {
-	if (isEclipse2() && _gameStateControl == kFreescapeGameStateStart) {
+// Total Eclipse 2 runs the conditions once as the game starts ($7FDF): the start area's play the intro
+void EclipseEngine::beforeStarting() {
+	if (isEclipse2())
 		executeLocalGlobalConditions(false, true, false);
-		_gameStateControl = kFreescapeGameStatePlaying;
-	}
+}
 
+void EclipseEngine::updateTimeVariables() {
 	if (_gameStateControl != kFreescapeGameStatePlaying)
 		return;
+	// The original spends its next pass on the drop, before it reads the keys ($8D8D)
+	if (_cellMovement && _cellMovement->_drop)
+		dropOnCells();
 	// This function only executes "on collision" room/global conditions
 	if (_cellMovement)
 		updateTimeVariablesZX();

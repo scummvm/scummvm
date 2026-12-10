@@ -946,6 +946,23 @@ void Area::addStructure(Area *global) {
 	}
 }
 
+void Area::resetStructure() {
+	if (!_entrancesByID->contains(255))
+		return;
+	for (auto &it : _addedObjects) {
+		if (it._value->getType() == kEntranceType)
+			continue;
+		it._value->restore();
+		it._value->makeInvisible();
+	}
+	GlobalStructure *rs = (GlobalStructure *)(*_entrancesByID)[255];
+	for (uint i = 0; i < rs->_structure.size(); i++) {
+		Object *obj = _addedObjects.getValOrDefault(rs->_structure[i]);
+		if (obj && obj->getType() != kEntranceType)
+			obj->makeVisible();
+	}
+}
+
 void Area::changeObjectID(uint16 objectID, uint16 newObjectID) {
 	assert(!objectWithID(newObjectID));
 	Object *obj = objectWithID(objectID);

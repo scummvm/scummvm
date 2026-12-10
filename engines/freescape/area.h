@@ -82,6 +82,9 @@ public:
 	void addObject(Object *obj);
 	void addFloor(uint8 extraColor = 0);
 	void addStructure(Area *global);
+	// The original shares the global objects: an area it enters shows the ones of its structure and
+	// hides the rest, whatever happened to them before (Total Eclipse ZX: $C2FE)
+	void resetStructure();
 	void removeObject(int16 id);
 	void resetArea();
 	void resetAreaGroups();

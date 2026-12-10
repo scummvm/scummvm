@@ -665,6 +665,8 @@ void FreescapeEngine::executeDestroy(FCLInstruction &instruction) {
 
 	obj->destroy();
 	obj->makeInvisible();
+	if (_cellMovement)
+		_cellMovement->_drop = true;
 }
 
 void FreescapeEngine::executeMakeInvisible(FCLInstruction &instruction) {
@@ -696,6 +698,8 @@ void FreescapeEngine::executeMakeInvisible(FCLInstruction &instruction) {
 
 		assert(obj); // We assume the object was there
 		obj->makeInvisible();
+		if (_cellMovement)
+			_cellMovement->_drop = true;
 	} else {
 		assert(isDriller() && isDOS() && isDemo());
 	}
@@ -795,7 +799,8 @@ void FreescapeEngine::executeToggleVisibility(FCLInstruction &instruction) {
 				_shootingFrames = 0;
 			}
 		}
-	}
+	} else if (_cellMovement)
+		_cellMovement->_drop = true;
 }
 
 void FreescapeEngine::executeGoto(FCLInstruction &instruction) {

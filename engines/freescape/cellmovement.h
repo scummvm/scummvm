@@ -71,6 +71,7 @@ public:
 	bool _fellTooFar;
 	int16 _target[3]; // where the last move ended; the original rises from it
 	bool _settle;     // objects appeared: the player moves away from their faces
+	bool _drop;       // the player entered an area or an object vanished: Total Eclipse drops them
 	Common::Array<uint32> _appeared; // area and object IDs
 };
 
@@ -105,14 +106,16 @@ private:
 // or climbs onto a low one that stopped them.
 class EclipseCellMovement : public CellMovement {
 public:
-	EclipseCellMovement();
+	EclipseCellMovement(bool facesInVolume);
 
 	bool move(int16 position[3], const int16 target[3]) override;
 
 	int _radius;
+	bool _facesInVolume; // Total Eclipse 2 only stops at the faces inside the volume the move sweeps
 
 private:
 	bool inBounds(int16 x, int16 z) const;
+	bool outsideVolume(int axis, int16 face) const;
 	int16 manhattan(const int16 point[3]) const;
 	int16 proportional(int16 value, int axis, int along) const;
 	bool correctOnX(const CellObject &obj);

@@ -963,6 +963,40 @@ void FreescapeEngine::lowerOnCells() {
 	afterCellAction();
 }
 
+// Total Eclipse ZX $C701 (Total Eclipse 2: $C857): the feet drop straight down onto what is below, and
+// land in the middle of a cell when they fall one or more
+void FreescapeEngine::dropOnCells() {
+	_cellMovement->_drop = false;
+	if (_flyMode)
+		return;
+	prepareCellMovement();
+	int16 position[3];
+	positionToCells(position);
+	int16 eyes = position[1];
+	int16 legs = (_cellMovement->_body - 1) * 64;
+	position[1] -= legs;
+	int16 start = position[1];
+	int16 target[3] = {position[0], 0, position[2]};
+	_cellMovement->_flying = true;
+	_cellMovement->move(position, target);
+	_cellMovement->_flying = false;
+	uint8 cells = (uint16)((start - position[1]) * 4) >> 8;
+	if (!cells) {
+		position[1] = eyes;
+	} else {
+		if ((int8)(_cellMovement->_maxFall - cells) < 0) {
+			// As at the end of a move ($C6D0)
+			_pitch = 0;
+			updateCamera();
+			_hasFallen = true;
+		}
+		position[1] = ((position[1] & ~0x3F) | 0x20) + legs;
+	}
+	debugC(1, kFreescapeDebugMove, "Cell drop of %d cells to %d %d %d", cells, position[0], position[1], position[2]);
+	positionFromCells(position);
+	_lastPosition = _position;
+}
+
 // After each action (Dark Side ZX: $8D4D, Total Eclipse ZX: $8EF7): the collision code of the object
 // found by the move, then the area and global conditions
 void FreescapeEngine::afterCellAction() {

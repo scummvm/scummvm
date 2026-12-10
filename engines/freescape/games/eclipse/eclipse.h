@@ -76,6 +76,7 @@ public:
 
 	int _lastSecond;
 	void updateTimeVariables() override;
+	void beforeStarting() override;
 	// The ZX release's timekeeping ($BA2B), used with its movement
 	void updateTimeVariablesZX();
 	int _zxTicks;      // interrupts so far

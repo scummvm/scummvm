@@ -57,6 +57,7 @@ CellMovement::CellMovement() {
 	for (int axis = 0; axis < 3; axis++)
 		_target[axis] = 0;
 	_settle = false;
+	_drop = false;
 	startAction();
 }
 
@@ -336,8 +337,9 @@ const int16 kEclipseAreaLimit = 127 * 64;
 // Directions, one bit for each sign of each axis: the positive ones follow these
 const uint8 kEclipseNegativeBits[3] = {0x01, 0x04, 0x10};
 
-EclipseCellMovement::EclipseCellMovement() {
+EclipseCellMovement::EclipseCellMovement(bool facesInVolume) {
 	_radius = 10;
+	_facesInVolume = facesInVolume;
 	_visibleGlobal = false;
 	for (int axis = 0; axis < 3; axis++) {
 		_position[axis] = 0;
@@ -413,6 +415,11 @@ void EclipseCellMovement::useIfCloser(const CellObject &obj) {
 	}
 }
 
+// Total Eclipse 2 ($A8D3): a face out of the volume the move sweeps stops nothing on its axis
+bool EclipseCellMovement::outsideVolume(int axis, int16 face) const {
+	return _facesInVolume && ((int16)(_volumeMin[axis] - face) >= 0 || (int16)(_volumeMax[axis] - face) < 0);
+}
+
 // A face across x: returns false when obj needs nothing more ($A7B7)
 bool EclipseCellMovement::correctOnX(const CellObject &obj) {
 	int16 face;
@@ -423,6 +430,8 @@ bool EclipseCellMovement::correctOnX(const CellObject &obj) {
 	else
 		return true;
 	_corrected[0] = face;
+	if (outsideVolume(0, face))
+		return true;
 	int16 z = proportional(face, 2, 0);
 	_corrected[2] = z;
 	_correctedClimb[2] = z;
@@ -459,6 +468,8 @@ bool EclipseCellMovement::correctOnY(const CellObject &obj) {
 	else
 		return true;
 	_corrected[1] = face;
+	if (outsideVolume(1, face))
+		return true;
 	int16 z = proportional(face, 2, 1);
 	_corrected[2] = z;
 	_correctedBack[2] = z;
@@ -490,6 +501,8 @@ void EclipseCellMovement::correctOnZ(const CellObject &obj) {
 	else
 		return;
 	_corrected[2] = face;
+	if (outsideVolume(2, face))
+		return;
 	int16 x = proportional(face, 0, 2);
 	_corrected[0] = x;
 	_correctedClimb[0] = x;

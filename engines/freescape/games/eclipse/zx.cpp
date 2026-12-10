@@ -33,7 +33,7 @@ namespace Freescape {
 
 void EclipseEngine::initZX() {
 	_viewArea = Common::Rect(56, 36, 265, 139);
-	_maxEnergy = 25;
+	_maxEnergy = 24; // The original's water jar holds no more ($B3AE)
 	_maxShield = 50;
 
 	_soundIndexShoot = 5;
@@ -57,7 +57,7 @@ void EclipseEngine::initZX() {
 
 	// Without the smoother movement, the player moves as in the original
 	if (!_smoothMovement)
-		_cellMovement = new EclipseCellMovement();
+		_cellMovement = new EclipseCellMovement(isEclipse2());
 	// The same view as Dark Side's ($8310)
 	_fieldOfView = 2.0f * Math::rad2deg(atan(21.0f / 32.0f));
 	_viewAspectRatio = 64.0f / 32.0f;

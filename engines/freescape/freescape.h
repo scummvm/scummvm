@@ -416,6 +416,7 @@ public:
 	void stepOnCells(float yaw, int sign);
 	bool riseOnCells(bool runConditions = true);
 	void lowerOnCells();
+	void dropOnCells();
 	void afterCellAction();
 	bool crushedOnCells(Object *obj);
 	void settleOnCells();
