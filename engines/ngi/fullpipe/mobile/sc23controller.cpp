@@ -657,15 +657,11 @@ bool Sc23MiniController::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc23MiniController::OnMouseRKeyUp (1842E4)
 bool Sc23MiniController::onMouseRKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseRKeyUp(id, x, y);
 	return false;
 }
 
 // CSc23MiniController::OnMouseRKeyDown (1842E8)
 bool Sc23MiniController::onMouseRKeyDown(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseRKeyDown(id, x, y);
 	return false;
 }
 
