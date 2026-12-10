@@ -79,11 +79,11 @@ void InventoryController::updateTaskButtons(GuiElement *button, bool add) {
 	}
 }
 
-// CInventoryController::Hit (199EA4)
+// CInventoryController::Hit (199EA4): the arcade interface is hidden (state 3)
 bool InventoryController::hit(uint32 x, uint32 y) {
 	if ((float)y >= 60.0f)
 		return false;
-	return g_ngi->arcadeInterface().getState() == ArcadeInterface::kShown;
+	return g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden;
 }
 
 // CInventoryController::OnRenderBottom (199DA0): a transparent black band behind the bar
@@ -190,12 +190,8 @@ void InventoryController::onUpdate(uint32 elapsed) {
 // CInventoryController::OnShow: the buttons of the map, the menu and the notebook are 60 x 80
 void InventoryController::onShow() {
 	static const char *const buttons[] = { "PIC_INV_MAP", "PIC_INV_ESC", "PIC_INV_TASK", "PIC_INV_TASK_PRESSED" };
-	if (!_scene->_guiManager)
-		return;
-	for (const char *button : buttons) {
-		if (GuiElement *element = _scene->_guiManager->getElement(button))
-			element->_size = Vector2{ 60.0f, 80.0f };
-	}
+	for (const char *button : buttons)
+		_scene->_guiManager->getElement(button)->_size = Vector2{ 60.0f, 80.0f };
 }
 
 // CInventoryController::OnGuiEvent: the buttons that leave pop the tutorial scene first

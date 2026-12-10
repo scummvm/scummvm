@@ -47,7 +47,7 @@ public:
 	void onUpdate(uint32 elapsed) override;
 	void onRenderBottom(Common::Point scroll) override;
 	void onRenderTop(Common::Point scroll) override;
-	/** CInventoryController::Hit: the bar is hit above its lower edge while the arcade shows */
+	/** CInventoryController::Hit: the bar is hit above its lower edge while no arcade shows */
 	bool hit(uint32 x, uint32 y) override;
 	/** CInventoryController::SetXmlData and CleanXml: the saved state of the hints */
 	void setXmlData(const XmlNode &node) override;
