@@ -1451,6 +1451,10 @@ void AniObject::stopMovementAndroid(bool keepSounds) {
 
 	if (!g_ngi->_preloadManager->isPreloaded(oid))
 		g_ngi->_preloadManager->onUnloadMove(mov->unload());
+	if (g_ngi->_gameVersion >= 201509) {
+		g_ngi->_soundManager.stopByCreator(_id);
+		return;
+	}
 	for (int i = 0; i < g_ngi->_currSoundListCount; ++i)
 		g_ngi->_currSoundList1[i]->stopByCreator(_id);
 }

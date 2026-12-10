@@ -57,6 +57,7 @@ public:
 	void resumeInScene(int sceneId);
 	void stopInScene(int sceneId);
 	void stopAll();
+	void stopByCreator(int creator);
 	/** CSoundManager::StopAllSoundsByFlag: the sounds whose flags equal `flags` */
 	void stopAllSoundsByFlag(int flags);
 	/** CSoundManager::Attenuate (12513C): the sounds that play get the volume of the settings again */

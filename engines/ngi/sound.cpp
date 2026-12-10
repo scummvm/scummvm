@@ -239,6 +239,14 @@ void SoundManager::attenuateByFlag(int flags) {
 		sound->attenuateByFlag(flags);
 }
 
+// CSoundManager::StopByCreator (12507A)
+void SoundManager::stopByCreator(int creator) {
+	for (Sound *sound : _sounds) {
+		if (sound->_objectId == creator && !sound->isLooped())
+			sound->stop();
+	}
+}
+
 // CSoundManager::StopAllSoundsByFlag (124EEA)
 void SoundManager::stopAllSoundsByFlag(int flags) {
 	for (Sound *sound : _sounds) {
@@ -277,7 +285,8 @@ void Sound::updateVolume() {
 }
 
 void Sound::setPanAndVolumeByStaticAni() {
-	if (!_objectId)
+	// the 2015 build does not pan by the position of the animation
+	if (!_objectId || g_ngi->_gameVersion >= 201509)
 		return;
 
 	AniObject *ani = g_ngi->_currentScene->findAniObjectById(_objectId, -1);
@@ -388,64 +397,72 @@ void Sound::attenuateByFlag(int flags) {
 		attenuate();
 }
 
+// CSound::Play (125338)
 void Sound::play(int loop, int creator, float volume, float pan, int sceneId) {
-	Audio::SoundHandle *handle = getHandle();
+	if (g_ngi->_gameVersion < 201509) {
+		playWave(loop, sceneId);
+		return;
+	}
+
+	if (!_loaded)
+		loadSample();
+	_objectId = creator;
+	if (!sceneId)
+		sceneId = g_ngi->getCurrentScene()->_sceneId;
+	_sceneId = sceneId;
+	_looped = loop != 0;
+
+	_hasSource = startSource(_looped);
+	_sources.push_back(*_handle);
+
+	if (volume < 0 || pan < 0)
+		attenuate();
+	else
+		attenuate(volume, pan);
+}
+
+// PP_Sample_Play (ECDF0) / PP_Sample_PlayStream (ECC40): a streamed sound is never looped
+bool Sound::startSource(bool loop) {
+	*_handle = Audio::SoundHandle();
 
 	Audio::RewindableAudioStream *stream = nullptr;
-	const bool streamedSound = g_ngi->_gameVersion >= 201509;
-	if (streamedSound) {
 #ifdef USE_VORBIS
-		if (!_loaded)
-			loadSample();
-		Common::SeekableReadStream *data = nullptr;
-		if (_flags == kMusic) {
-			data = SearchMan.createReadStreamForMember(_memfilename);
-		} else if (_data) {
-			// the mixer owns its copy: the sample may be unloaded while the stream still runs
-			byte *copy = static_cast<byte *>(malloc(_dataSize));
-			memcpy(copy, _data, _dataSize);
-			data = new Common::MemoryReadStream(copy, _dataSize, DisposeAfterUse::YES);
-		}
-		if (data)
-			stream = Audio::makeVorbisStream(data, DisposeAfterUse::YES);
-#endif
-	} else {
-		byte *soundData = loadData();
-		Common::MemoryReadStream *data = new Common::MemoryReadStream(soundData, getDataSize());
-		stream = Audio::makeWAVStream(data, DisposeAfterUse::YES);
+	Common::SeekableReadStream *data = nullptr;
+	if (_flags == kMusic) {
+		data = SearchMan.createReadStreamForMember(_memfilename);
+	} else if (_data) {
+		// the mixer owns its copy: the sample may be unloaded while the stream still runs
+		byte *copy = static_cast<byte *>(malloc(_dataSize));
+		memcpy(copy, _data, _dataSize);
+		data = new Common::MemoryReadStream(copy, _dataSize, DisposeAfterUse::YES);
 	}
+	if (data)
+		stream = Audio::makeVorbisStream(data, DisposeAfterUse::YES);
+#endif
+	if (!stream) {
+		warning("Could not play sound %d (%s)", _id, _memfilename.toString().c_str());
+		return false;
+	}
+
+	const bool music = _flags == kMusic;
+	Audio::AudioStream *audioStream = new Audio::LoopingAudioStream(stream, (loop && !music) ? 0 : 1);
+	g_ngi->_mixer->playStream(music ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kSFXSoundType, _handle, audioStream, -1, 0);
+	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, _memfilename.toString().c_str(), loop);
+	return true;
+}
+
+void Sound::playWave(int loop, int sceneId) {
+	byte *soundData = loadData();
+	Common::MemoryReadStream *data = new Common::MemoryReadStream(soundData, getDataSize());
+	Audio::RewindableAudioStream *stream = Audio::makeWAVStream(data, DisposeAfterUse::YES);
 	if (!stream) {
 		warning("Could not play sound %d (%s)", _id, _memfilename.toString().c_str());
 		return;
 	}
 	Audio::AudioStream *audioStream = new Audio::LoopingAudioStream(stream, (loop == 1) ? 0 : 1);
 
-	if (streamedSound) {
-		// The last creator stops all instances of a non-looping phase sound.
-		_objectId = loop ? 0 : creator;
-		for (uint i = _overlappingHandles.size(); i > 0; --i) {
-			if (!g_ngi->_mixer->isSoundHandleActive(_overlappingHandles[i - 1]))
-				_overlappingHandles.remove_at(i - 1);
-		}
-		if (g_ngi->_mixer->isSoundHandleActive(*handle))
-			_overlappingHandles.push_back(*handle);
-	} else {
-		g_ngi->_mixer->stopHandle(*handle);
-	}
-	const Audio::Mixer::SoundType type = streamedSound && _flags == kMusic ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kSFXSoundType;
-	// the 2015 build sets the volume and the pan of the source before it starts
-	byte channelVolume = Audio::Mixer::kMaxChannelVolume;
-	int8 balance = 0;
-	if (streamedSound) {
-		if (volume < 0 || pan < 0) {
-			volume = (float)(_flags == kMusic ? g_ngi->getMusicSetting() : g_ngi->getSoundSetting());
-			pan = 50.0f;
-		}
-		mixerValues(volume, pan, channelVolume, balance);
-	}
-	debugC(2, kDebugEvents, "Sound %d starts: channel %d balance %d", _id, channelVolume, balance);
-	g_ngi->_mixer->playStream(type, handle, audioStream, -1, channelVolume, balance);
-	// CSound::Play (125338): +64 the loop flag, +68 the current scene
+	g_ngi->_mixer->stopHandle(*_handle);
+	g_ngi->_mixer->playStream(Audio::Mixer::kSFXSoundType, _handle, audioStream);
 	_looped = loop != 0;
 	if (sceneId)
 		_sceneId = sceneId;
@@ -479,8 +496,11 @@ int Sound::getVolume() {
 }
 
 void Sound::pause(bool paused) {
-	g_ngi->_mixer->pauseHandle(*_handle, paused);
-	for (const Audio::SoundHandle &handle : _overlappingHandles)
+	if (g_ngi->_gameVersion < 201509) {
+		g_ngi->_mixer->pauseHandle(*_handle, paused);
+		return;
+	}
+	for (const Audio::SoundHandle &handle : _sources)
 		g_ngi->_mixer->pauseHandle(handle, paused);
 }
 
@@ -508,9 +528,9 @@ void Sound::unloadSample() {
 // CSound::Stop (124BEC)
 void Sound::stop() {
 	g_ngi->_mixer->stopHandle(*_handle);
-	for (const Audio::SoundHandle &handle : _overlappingHandles)
+	for (const Audio::SoundHandle &handle : _sources)
 		g_ngi->_mixer->stopHandle(handle);
-	_overlappingHandles.clear();
+	_sources.clear();
 	if (g_ngi->_gameVersion >= 201509) {
 		unloadSample();
 		_hasSource = false;

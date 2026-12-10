@@ -35,7 +35,7 @@ class Sound : public MemoryObject {
 	int _flags = 0;
 	byte *_soundData;
 	Audio::SoundHandle *_handle;
-	Common::Array<Audio::SoundHandle> _overlappingHandles;
+	Common::Array<Audio::SoundHandle> _sources; // CSound +48: the sources started since the last stop
 
 public:
 	enum { kEffect = 0, kSpeech = 1, kMusic = 2 };
@@ -54,8 +54,7 @@ public:
 	Audio::SoundHandle *getHandle() const { return _handle; }
 	bool isPlaying() const;
 
-	// CSound::Play (125338): the volume and pan are 0..100 for 201509, below 0 means the settings;
-	// the scene is the one that is current when it is 0
+	// CSound::Play (125338): volume and pan 0..100 (below 0: the settings), scene 0: the current one
 	void play(int loop, int creator = 0, float volume = -1, float pan = -1, int sceneId = 0);
 	void unload();
 	int getVolume();
@@ -88,6 +87,11 @@ private:
 	int _sceneId = 0;
 	bool _hasSource = false; // CSound +44: a source was started and not stopped since
 	bool _loaded = false; // CSound +76
+
+	// PP_Sample_Play / PlayStream: a new source on the mixer, silent until attenuate()
+	bool startSource(bool loop);
+	// the Windows games play a WAV on one handle
+	void playWave(int loop, int sceneId);
 
 	// CSound::Load (124B68): an effect is read once, the music streams from its file
 	void loadSample();
