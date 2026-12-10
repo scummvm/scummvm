@@ -216,6 +216,7 @@ public:
 	Common::Platform getPlatform() const;
 	const char *getGameId() const;
 	int getGameGID() const;
+	const char *getGameFile() const;
 
 	Common::RandomSource _rnd;
 

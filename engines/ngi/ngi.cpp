@@ -325,11 +325,8 @@ Common::Error NGIEngine::initGame() {
 
 	switch (getGameGID()) {
 	case GID_FULLPIPE:
-		if (!loadGam("fullpipe.gam", scene))
-			return Common::kNoGameDataFoundError;
-		break;
 	case GID_MDREAM:
-		if (!loadGam("new.gam", scene))
+		if (!loadGam(getGameFile(), scene))
 			return Common::kNoGameDataFoundError;
 		break;
 	default:
@@ -711,7 +708,7 @@ Common::Error NGIEngine::run() {
 			_updateTicks = 0;
 			_globalPalette = &_defaultPalette;
 
-			loadGam("fullpipe.gam");
+			loadGam(getGameFile());
 			_needRestart = false;
 		}
 

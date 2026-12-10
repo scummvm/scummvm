@@ -69,6 +69,11 @@ int NGIEngine::getGameGID() const {
 	return _gameDescription->gameId;
 }
 
+const char *NGIEngine::getGameFile() const {
+	// the first file of the detection entry is the start file of the game (*.gam)
+	return _gameDescription->desc.filesDescriptions[0].fileName;
+}
+
 } // End of namspace Fullpipe
 
 namespace NGI {
