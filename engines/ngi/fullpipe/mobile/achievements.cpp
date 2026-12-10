@@ -46,12 +46,10 @@ int findId(const Common::String &name) {
 
 // FindPicture(0x141, id, 0): the pictures of the achievements are in SC_COMMON
 PictureObject *findCommonPicture(int id) {
-	Scene *common = g_ngi->findScene(SC_COMMON);
-	return common ? common->findPictureObjectById(id, 0) : nullptr;
+	return g_ngi->findScene(SC_COMMON)->findPictureObjectById(id, 0);
 }
 
-// the banner slides in and out in 0.6 seconds and stays 3 seconds
-const float kSlideTime = 0.6f;
+// the banner slides in and out in 0.6 seconds (a double in the original) and stays 3 seconds
 const float kShowTime = 3.0f;
 
 } // End of anonymous namespace
@@ -132,21 +130,23 @@ bool Achievement::isVisible() const {
 	return _state == kReached && (_bannerState & ~4) != 0;
 }
 
-// CAchievement::OnHide (1452F8): the icon is unloaded; the textures load when drawn here
+// CAchievement::OnHide (1452F8)
 void Achievement::onHide() {
 	_bannerState = kBannerHidden;
 	delete _banner;
 	_banner = nullptr;
+	if (_icon)
+		_icon->unload();
 }
 
 // CAchievement::OnUpdate (145320)
 void Achievement::onUpdate(uint32 elapsed) {
 	if (!isVisible())
 		return;
-	_timer += (float)elapsed / 1000.0f;
+	_timer = static_cast<float>(_timer + static_cast<float>(elapsed) / 1000.0);
 	switch (_bannerState) {
 	case kBannerAppearing:
-		if (_timer >= kSlideTime) {
+		if (_timer >= 0.6) {
 			_bannerState = kBannerShown;
 			_timer = 0;
 		}
@@ -158,7 +158,7 @@ void Achievement::onUpdate(uint32 elapsed) {
 		}
 		break;
 	case kBannerDisappearing:
-		if (_timer >= kSlideTime)
+		if (_timer >= 0.6)
 			onHide();
 		break;
 	default:
@@ -174,7 +174,7 @@ void Achievement::onRender(float x, float y) {
 		x = 0;
 		y = 0;
 	} else if (_bannerState == kBannerAppearing || _bannerState == kBannerDisappearing) {
-		const float part = (_bannerState == kBannerAppearing ? kSlideTime - _timer : _timer) / kSlideTime;
+		const float part = static_cast<float>((_bannerState == kBannerAppearing ? static_cast<float>(0.6 - _timer) : _timer) / 0.6);
 		x = part * (float)_banner->getSize().x;
 		y = 0;
 	}
@@ -196,7 +196,7 @@ void Achievement::onMouseLKeyUp(float x, float y) {
 		return;
 	if (_banner->hit((int)(x - sceneX), (int)(y - sceneY))) {
 		if (_bannerState == kBannerAppearing)
-			_timer = kSlideTime - _timer;
+			_timer = static_cast<float>(0.6 - _timer);
 		else
 			_timer = 0;
 		_bannerState = kBannerDisappearing;
@@ -304,8 +304,6 @@ AchievementsManager::~AchievementsManager() {
 // CAchievementsManager::Init (146488): an achievement that exists reloads its parameters
 void AchievementsManager::init(const char *path) {
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
-	if (!document)
-		return;
 	const XmlNode &root = document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const XmlNode &node = root[i];
