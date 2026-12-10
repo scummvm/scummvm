@@ -838,14 +838,25 @@ void GameDarkHalf::r9_travelToTown() {
 
 	CursorMan.showMouse(false);
 
-	// The road slides down out of the screen
-	for (int i = 0; i < 88; i += 3) {
+	// The road slides down out of the screen, 3 lines at a time (30 steps).
+	// Improvement compared to the original: the original has no delay, but each step creates a virtual and a
+	// transparent image (fxCreateImage) of the road, which was slow on the hardware of the time.
+	// Each step lasts 80 ms here, measured from the start of the slide, so that the time taken by the screen
+	// updates doesn't change the speed.
+	const uint32 kStepMillis = 80;	// CHECKME: delay
+	const uint32 startTime = g_system->getMillis();
+	for (int i = 0, count = 1; i < 88; i += 3, ++count) {
 		_backgroundSurface->drawSurface(_workSurface, 0, 0);
 		const Graphics::Surface roadPart = roadSurface->getSubArea(Common::Rect(0, 0, 320, 132 - i));
 		_backgroundSurface->drawSurfaceTransparent(&roadPart, 0, i);
 		_vm->_screen->drawSurface(_backgroundSurface, 0, 0);
-		// Improvement compared to the original: the original has no delay, the speed depended on the CPU
-		_vm->waitMillis(20);	// CHECKME delay value
+		_vm->updateEvents();
+		g_system->updateScreen();
+		const uint32 elapsed = g_system->getMillis() - startTime;
+		if (elapsed < count * kStepMillis)
+			g_system->delayMillis(count * kStepMillis - elapsed);
+		if (_vm->shouldQuit())
+			break;
 	}
 
 	delete roadSurface;
