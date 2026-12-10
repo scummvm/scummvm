@@ -116,6 +116,8 @@ Common::String ObjectIdList::findName(uint32 id) const {
 		if (entry._value == id && (name.empty() || entry._key < name))
 			name = entry._key;
 	}
+	if (name.empty())
+		debugC(4, kDebugXML, "Name not found in ID list: %i", static_cast<int>(id));
 	return name;
 }
 

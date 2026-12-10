@@ -71,8 +71,6 @@ public:
 private:
 	Command *newCommand(int kind, bool wait);
 	void place(Command *command, int position);
-	void setParamString(Command *command, const char *name, const Common::String &value);
-	void setParamBool(Command *command, const char *name, bool value);
 	void setParamName(Command *command, const char *name, uint id);
 
 	MessageQueue *_queue; // +8

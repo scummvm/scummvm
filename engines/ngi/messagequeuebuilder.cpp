@@ -28,12 +28,6 @@
 
 namespace NGI {
 
-static int projectId(const Common::String &name) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	return (int)id;
-}
-
 // CMessageQueueBuilder::CreateMessageQueue (ED740)
 MessageQueue *MessageQueueBuilder::createMessageQueue(Scene *scene, bool deleteAfter) {
 	if (!scene)
@@ -59,20 +53,9 @@ void MessageQueueBuilder::place(Command *command, int position) {
 		_queue->addCommand(position, command);
 }
 
-void MessageQueueBuilder::setParamString(Command *command, const char *name, const Common::String &value) {
-	command->_args[name] = value;
-}
-
-void MessageQueueBuilder::setParamBool(Command *command, const char *name, bool value) {
-	command->_args[name] = value ? "1" : "0";
-}
-
 // CIDList::FindName, then SetParamString
 void MessageQueueBuilder::setParamName(Command *command, const char *name, uint id) {
-	Common::String value = g_ngi->_gameProject->_objectIds.findName(id);
-	if (value.empty())
-		warning("Name not found in ID list: %i", (int)id);
-	command->_args[name] = value;
+	command->setParamString(name, g_ngi->_gameProject->_objectIds.findName(id));
 }
 
 // CMessageQueueBuilder::AddCmdShowAni (ED84C)
@@ -84,20 +67,14 @@ void MessageQueueBuilder::addCmdShowAni(uint aniId, uint staticId, uint moveId, 
 	command->setParamInt("copy", copy);
 	setParamName(command, "static", staticId);
 	command->setParamInt("moveId", moveId);
-	setParamBool(command, "mirror", mirror);
+	command->setParamBool("mirror", mirror);
 	if (sceneId != 0)
 		setParamName(command, "scene", sceneId);
-	command->_x = -1;
-	command->_y = -1;
-	command->_z = -1;
 	if (pos.x != 0.0f || pos.y != 0.0f || pos.z != 0.0f) {
 		command->setParamFloat("x", pos.x);
 		command->setParamFloat("y", pos.y);
 		command->setParamFloat("z", pos.z);
 	}
-	command->_parentId = aniId;
-	command->_messageNum = moveId;
-	command->_auxParam = mirror;
 	place(command, position);
 }
 
@@ -110,17 +87,11 @@ void MessageQueueBuilder::addCmdShowPic(uint objId, uint sceneId, Vector3 pos, i
 	command->setParamInt("copy", copy);
 	if (sceneId != 0)
 		setParamName(command, "scene", sceneId);
-	command->_x = -1;
-	command->_y = -1;
-	command->_z = -1;
 	if (pos.x != 0.0f || pos.y != 0.0f || pos.z != 0.0f) {
 		command->setParamFloat("x", pos.x);
 		command->setParamFloat("y", pos.y);
 		command->setParamFloat("z", pos.z);
 	}
-	command->_parentId = objId;
-	command->_messageNum = -1;
-	command->_auxParam = -1;
 	place(command, position);
 }
 
@@ -133,7 +104,6 @@ void MessageQueueBuilder::addCmdHide(uint objId, uint sceneId, int position, boo
 	command->setParamInt("copy", copy);
 	if (sceneId != 0)
 		setParamName(command, "scene", sceneId);
-	command->_parentId = objId;
 	place(command, position);
 }
 
@@ -145,16 +115,11 @@ void MessageQueueBuilder::addCmdStartMove(uint aniId, uint moveId, bool cycled, 
 	command->setParamInt("aniId", aniId);
 	command->setParamInt("copy", copy);
 	command->setParamInt("moveId", moveId);
-	setParamBool(command, "cycled", cycled);
-	setParamBool(command, "reverse", reverse);
-	setParamBool(command, "mirror", mirror);
+	command->setParamBool("cycled", cycled);
+	command->setParamBool("reverse", reverse);
+	command->setParamBool("mirror", mirror);
 	command->setParamInt("stopFrame", stopFrame);
 	command->setParamInt("startFrame", startFrame);
-	command->_parentId = aniId;
-	command->_messageNum = moveId;
-	command->_mirror = mirror;
-	command->_reverse = reverse;
-	command->_z = stopFrame;
 	place(command, position);
 }
 
@@ -166,15 +131,11 @@ void MessageQueueBuilder::addCmdStartSliding(uint aniId, uint moveId, Vector2 st
 	command->setParamInt("aniId", aniId);
 	command->setParamInt("copy", copy);
 	command->setParamInt("moveId", moveId);
-	setParamBool(command, "cycled", cycled);
-	setParamBool(command, "mirror", mirror);
+	command->setParamBool("cycled", cycled);
+	command->setParamBool("mirror", mirror);
 	command->setParamInt("stopFrame", stopFrame);
 	command->setParamFloat("stepX", step.x);
 	command->setParamFloat("stepY", step.y);
-	command->_parentId = aniId;
-	command->_messageNum = moveId;
-	command->_mirror = mirror;
-	command->_z = stopFrame;
 	place(command, position);
 }
 
@@ -195,10 +156,8 @@ void MessageQueueBuilder::addCmdMessage(uint sceneId, const Common::String &msg,
 		return;
 	Command *command = newCommand(kCmdMessage, wait);
 	setParamName(command, "scene", sceneId);
-	setParamString(command, "msg", msg);
-	setParamString(command, "param", param);
-	command->_messageName = msg;
-	command->_messageNum = projectId(msg);
+	command->setParamString("msg", msg);
+	command->setParamString("param", param);
 	place(command, position);
 }
 
@@ -211,8 +170,6 @@ void MessageQueueBuilder::addCmdSetScene(uint sceneId, uint entranceId, int push
 	if (entranceId != 0)
 		setParamName(command, "entr", entranceId);
 	command->setParamInt("push", push);
-	command->_parentId = sceneId;
-	command->_messageNum = entranceId;
 	place(command, position);
 }
 
@@ -222,11 +179,8 @@ void MessageQueueBuilder::addCmdSound(uint soundId, bool cycled, bool stop, int 
 		return;
 	Command *command = newCommand(kCmdSound, wait);
 	setParamName(command, "id", soundId);
-	setParamBool(command, "cycled", cycled);
-	setParamBool(command, "stop", stop);
-	command->_param = cycled;
-	command->_z = stop ? 2 : 1;
-	command->_messageNum = soundId;
+	command->setParamBool("cycled", cycled);
+	command->setParamBool("stop", stop);
 	place(command, position);
 }
 
@@ -235,7 +189,7 @@ void MessageQueueBuilder::addCmdSetVesInteraction(const Common::String &interact
 	if (!_queue)
 		return;
 	Command *command = newCommand(kCmdSetVesInteraction, wait);
-	setParamString(command, "int", interaction);
+	command->setParamString("int", interaction);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "obj", objId);
 	command->setParamInt("ves", ves);
@@ -247,7 +201,7 @@ void MessageQueueBuilder::addCmdSetImpInteraction(const Common::String &id, floa
 	if (!_queue)
 		return;
 	Command *command = newCommand(kCmdSetImpInteraction, wait);
-	setParamString(command, "id", id);
+	command->setParamString("id", id);
 	command->setParamFloat("impMax", impMax);
 	command->setParamFloat("impMin", impMin);
 	place(command, position);
@@ -258,7 +212,7 @@ void MessageQueueBuilder::addCmdSetActiveInteraction(const Common::String &inter
 	if (!_queue)
 		return;
 	Command *command = newCommand(kCmdSetActiveInteraction, wait);
-	setParamString(command, "int", interaction);
+	command->setParamString("int", interaction);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "obj", objId);
 	command->setParamFloat("act", act);
@@ -271,9 +225,9 @@ void MessageQueueBuilder::addCmdMovie(const Common::String &fileName, bool dontS
 	if (!_queue)
 		return;
 	Command *command = newCommand(kCmdMovie, wait);
-	setParamString(command, "fname", fileName);
-	setParamBool(command, "dontStretch", dontStretch);
-	setParamBool(command, "finalMovie", finalMovie);
+	command->setParamString("fname", fileName);
+	command->setParamBool("dontStretch", dontStretch);
+	command->setParamBool("finalMovie", finalMovie);
 	place(command, position);
 }
 
@@ -282,8 +236,7 @@ void MessageQueueBuilder::addCmdAddInvItem(const Common::String &id, int positio
 	if (!_queue)
 		return;
 	Command *command = newCommand(kCmdAddInvItem, wait);
-	setParamString(command, "id", id);
-	command->_parentId = projectId(id);
+	command->setParamString("id", id);
 	place(command, position);
 }
 
@@ -292,8 +245,7 @@ void MessageQueueBuilder::addCmdRemoveInvItem(const Common::String &id, int posi
 	if (!_queue)
 		return;
 	Command *command = newCommand(kCmdRemoveInvItem, wait);
-	setParamString(command, "id", id);
-	command->_parentId = projectId(id);
+	command->setParamString("id", id);
 	place(command, position);
 }
 
@@ -324,7 +276,7 @@ void MessageQueueBuilder::addCmdEnableBhvrAni(uint aniId, bool enable, uint move
 	Command *command = newCommand(kCmdEnableBhvr, wait);
 	setParamName(command, "ani", aniId);
 	setParamName(command, "move", moveId);
-	setParamBool(command, "enable", enable);
+	command->setParamBool("enable", enable);
 	place(command, position);
 }
 
@@ -334,7 +286,7 @@ void MessageQueueBuilder::addCmdEnableBhvrSound(uint soundId, bool enable, int p
 		return;
 	Command *command = newCommand(kCmdEnableBhvr, wait);
 	setParamName(command, "sound", soundId);
-	setParamBool(command, "enable", enable);
+	command->setParamBool("enable", enable);
 	place(command, position);
 }
 
@@ -363,7 +315,6 @@ void MessageQueueBuilder::addCmdPause(float delay, int position, bool wait) {
 		return;
 	Command *command = newCommand(kCmdPause, wait);
 	command->setParamFloat("delay", delay);
-	command->_messageNum = MAX(0, (int)delay);
 	place(command, position);
 }
 
@@ -385,8 +336,7 @@ void MessageQueueBuilder::addCmdQueue(uint queueId, uint sceneId, const Common::
 	Command *command = newCommand(kCmdQueue, wait);
 	setParamName(command, "scene", sceneId);
 	setParamName(command, "id", queueId);
-	setParamString(command, "interupt", interrupt);
-	command->_messageNum = queueId;
+	command->setParamString("interupt", interrupt);
 	place(command, position);
 }
 
@@ -398,9 +348,6 @@ void MessageQueueBuilder::addCmdStatic(uint aniId, uint staticId, int position, 
 	command->setParamInt("aniId", aniId);
 	setParamName(command, "stat", staticId);
 	command->setParamInt("copy", copy);
-	command->_parentId = aniId;
-	command->_auxParam = -1;
-	command->_messageNum = staticId;
 	place(command, position);
 }
 
