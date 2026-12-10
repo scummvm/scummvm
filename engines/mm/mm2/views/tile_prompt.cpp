@@ -19,6 +19,11 @@
  *
  */
 
+#include "mm/mm2/game/control_puzzle.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/party.h"
 #include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
@@ -43,13 +48,13 @@ bool TilePrompt::startTileEvent() {
 	}
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	_character = {};
-	_character.roster = resident.data() + 0x7e20;
+	_character.roster = resident.data() + Data::kRoster;
 	_character.rosterSize = 0x1860;
 	for (uint i = 0; i < ARRAYSIZE(_partySlots); ++i)
-		_partySlots[i] = READ_LE_UINT16(resident.data() + 0x416 + i * 2);
+		_partySlots[i] = READ_LE_UINT16(resident.data() + Data::kPartyRosterIndices + i * 2);
 	_character.partySlots = _partySlots;
 	_character.partySlotCount = ARRAYSIZE(_partySlots);
-	_character.partyCount = READ_LE_UINT16(resident.data() + 0x426);
+	_character.partyCount = READ_LE_UINT16(resident.data() + Data::kPartyCount);
 	scripts().missing = nullptr;
 	const Maps::ScriptStepResult result = Maps::processTileEvent(_character, events, size, resident.data(),
 		resident.size(), scripts(), &_tile);
@@ -141,19 +146,16 @@ bool TilePrompt::advance() {
 				byte *state = resident.data();
 				if (!_townOpened) {
 					_townOpened = true;
-					if (state[0x392] >= 5)
+					if (state[Data::kCurrentMapId] >= ARRAYSIZE(Data::kInnGreetings))
 						return false;
-					state[0x430] = 6;
+					state[Data::kDirtyRegions] = (Data::kRedrawParty | Data::kRedrawMap);
 					scripts().clearTrainingRegion(0);
-					for (uint i = 0; i < 4; ++i) {
-						const uint16 text = READ_LE_UINT16(state + 0x20ba + state[0x392] * 8 + i * 2);
-						if (text) {
-							scripts().setTrainingCursor(1, 19 + i);
-							scripts().writeTrainingString(text);
-						}
+					for (uint i = 0; i < ARRAYSIZE(Data::kInnGreetings[0]); ++i) {
+						scripts().setTrainingCursor(1, 19 + i);
+						scripts().writeText(Data::kInnGreetings[state[Data::kCurrentMapId]][i]);
 					}
-					state[0x50ff] = 0xfd;
-					state[0x42f] = 0;
+					state[Data::kAnimationFrameCommand] = 0xfd;
+					state[Data::kActionResult] = 0;
 					g_engine->updateScreen();
 				}
 				if (_innChoosing) {
@@ -166,21 +168,13 @@ bool TilePrompt::advance() {
 						return false;
 					if (!key)
 						return true;
-					if (state[uint16(0x482b + key)] & 2) key -= 0x20;
+					if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 					if (key != 'Y' && key != 'N') {
 						_sceneKey.start(g_system->getMillis());
 						continue;
 					}
 					if (key == 'Y') {
-						state[0x42f] = 1;
-						const int16 count = int16(READ_LE_UINT16(state + 0x426));
-						if (count > 8) return false;
-						for (int i = 0; i < count; ++i) {
-							const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
-							if (slot >= 48) return false;
-							state[0x7e2b + slot * 0x82] = state[0x392] + 1;
-						}
-						state[0x3d4] = state[0x392];
+						if (!Data::checkPartyIntoInn(state)) return false;
 						_innChoosing = true;
 						return g_engine->play().openInnSelection(0);
 					}
@@ -201,13 +195,17 @@ bool TilePrompt::advance() {
 					if (!g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
 				} else if (_resumingDeath) {
 					_resumingDeath = false;
-				} else if (resident[0x395] == 2) {
-					resident[0x392] = resident[0x3d4];
-					_innChoosing = true;
-					return g_engine->play().openInnSelection(2);
-				} else if (resident[0x395] == 3) {
-					_resumingDeath = true;
-					return scripts().resumeControlDeath();
+				} else {
+					switch (Game::resumeControlRoom(resident.data())) {
+					case Game::ControlReturn::inn:
+						_innChoosing = true;
+						return g_engine->play().openInnSelection(2);
+					case Game::ControlReturn::death:
+						_resumingDeath = true;
+						return scripts().resumeControlDeath();
+					case Game::ControlReturn::play:
+						break;
+					}
 				}
 			}
 			_townOpened = false;
@@ -230,7 +228,7 @@ bool TilePrompt::advance() {
 				result = Maps::resumeTilePrompt(_tile, key, _character, resident.data(), resident.size(), scripts());
 			} else {
 				bool ended;
-				if (!scripts().editScriptText(key, resident.data() + 0x54c4, 10, _textLength, ended))
+				if (!scripts().editScriptText(key, resident.data() + Data::kScriptInput, 10, _textLength, ended))
 					return false;
 				_nextPollMillis = g_system->getMillis();
 				if (!ended)

@@ -36,40 +36,22 @@ class Combat : public ServiceDialog {
 		kProtection, kPanel, kExchange, kItem, kLevel, kSpell, kSpellReply, kCastResult,
 		kCastError, kShowCommands, kSecondFailure, kIdentify, kSpellHit, kBanish, kAreaHit,
 		kConditionHit, kItemCancelled, kItemResult };
-	enum SpellKind { kOffense, kTurnUndead, kPartyTarget, kPartyWide };
 	enum SpellInput { kPlain, kAtCursor, kWithMonster };
-	struct SpellAction {
-		uint16 id = 0, healing = 0;
-		SpellKind kind = kPartyWide;
+	struct SpellAction : Game::CombatCast {
 		SpellInput input = kPlain;
-		Game::CombatSpellEffect effect;
-		bool item = false, firstOverlay = false, single = false;
-		byte available = 0, first = 0, last = 0;
-	};
-	struct SpellHits {
-		byte count = 0, first = 0, kind = 0, end = 0, mode = 0;
-		uint16 damage = 0;
-		bool monster = false;
-	};
-	struct UndeadTargets {
-		byte strength = 0, remaining = 0, target = 0, removed = 0;
-	};
-	struct PartyTargets {
-		byte members[8] = {}, count = 0, next = 0, effect = 0, juggle = 0;
-		byte savedTarget = 0, reduction = 0, magic = 0, resistance = 0, mask = 0;
-		uint16 damage = 0;
-		bool area = false, restore = false;
+		byte first = 0, last = 0;
 	};
 	SpellAction _cast;
-	SpellHits _hits;
-	UndeadTargets _undead;
-	PartyTargets _targets;
+	Game::SpellHits _hits;
+	Game::UndeadTargets _undead;
+	Game::PartyTargets _targets;
 	Phase _phase = kNextActor;
 	KeybindingMode _previousMode = KBMODE_ENCOUNTER;
 	Common::String _monsterRows[11];
 	byte _targetCount = 0, _level = 0;
 	bool drawMonsterRow(uint i);
-	bool redrawCombatMonsters();
+	bool refreshMonsterList();
+	bool drawMonsterList();
 	bool redrawCombatParty();
 	bool applySpellMonsters(byte count, byte first, byte kind, const Common::String &casterName, bool monster = false);
 	bool showCombatVictory();
@@ -100,7 +82,7 @@ class Combat : public ServiceDialog {
 	bool beginBanish();
 	bool banishNext();
 	bool nextSpellHit();
-	bool finishSpellTarget(bool resisted);
+	bool finishSpellTarget(const Game::SpellHit &hit);
 	bool finishMonsterTouch(uint16 record, const Common::String &targetName, bool fallen);
 	bool showMonsterDamage();
 	bool finishAreaTarget();

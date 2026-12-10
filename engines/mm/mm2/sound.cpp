@@ -33,6 +33,10 @@
 namespace MM {
 namespace MM2 {
 
+static const uint kDurationTableOffset = 0x20;
+static const uint kFrequencyTableOffset = 0x40;
+static const uint kMelodyOffset = 0xa0;
+
 Sound::Sound() {
 	_speaker = new Audio::PCSpeaker();
 }
@@ -99,9 +103,6 @@ bool Sound::playTimerDriverMelody() {
 	if (!Resources::readIntroMelody(data) || data.size() <= 0xa0)
 		return false;
 
-	static const uint kDurationTableOffset = 0x20;
-	static const uint kFrequencyTableOffset = 0x40;
-	static const uint kMelodyOffset = 0xa0;
 
 	stop();
 	_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, timerTicksToMicros(1));

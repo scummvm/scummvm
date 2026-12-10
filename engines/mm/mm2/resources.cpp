@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/file.h"
@@ -29,6 +30,8 @@
 #include "common/translation.h"
 #include "common/util.h"
 #include "engines/engine.h"
+#include "mm/mm2/data/equipment.h"
+#include "mm/mm2/data/roster.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/resources.h"
@@ -37,6 +40,8 @@
 
 namespace MM {
 namespace MM2 {
+
+static const uint16 kStringBankOffsets[] = {0x0000, 0x063c, 0x0f5c, 0x1286, 0x1844};
 
 void Resources::setRenderMode(Common::RenderMode mode) {
 	_mode = mode == Common::kRenderCGA ? Common::kRenderCGA : Common::kRenderEGA;
@@ -100,20 +105,18 @@ bool Resources::loadItems() {
 	return !_items.empty() || (readFile("items.dat", _items) && !_items.empty());
 }
 
-static const uint kItemRecordSize = 20;
-
 Common::String Resources::itemName(byte item) {
-	if (!loadItems() || item >= _items.size() / kItemRecordSize)
+	if (!loadItems() || item >= _items.size() / Data::kItemRecordSize)
 		return Common::String::format("Item %u", item);
-	const char *name = reinterpret_cast<const char *>(_items.data() + item * kItemRecordSize);
-	return Common::String(name, Common::strnlen(name, kItemRecordSize));
+	const char *name = reinterpret_cast<const char *>(_items.data() + item * Data::kItemRecordSize);
+	return Common::String(name, Common::strnlen(name, Data::kItemRecordSize));
 }
 
 bool Resources::loadItemRecords(byte *resident, uint size) {
-	const uint bytes = 256 * kItemRecordSize;
-	if (!resident || size < 0x6960 + bytes || !loadItems() || _items.size() < bytes)
+	const uint bytes = 256 * Data::kItemRecordSize;
+	if (!resident || size < Data::kItemRecordsOffset + bytes || !loadItems() || _items.size() < bytes)
 		return false;
-	Common::copy(_items.begin(), _items.begin() + bytes, resident + 0x6960);
+	Common::copy(_items.begin(), _items.begin() + bytes, resident + Data::kItemRecordsOffset);
 	return true;
 }
 
@@ -123,23 +126,22 @@ bool Resources::loadMonsterRecords(Common::Array<byte> &records) {
 
 bool Resources::decodeStringBank(byte *resident, uint residentSize, byte bank,
 		const byte *data, uint dataSize) {
-	static const uint16 starts[] = {0x0000, 0x063c, 0x0f5c, 0x1286, 0x1844};
-	if (!resident || residentSize < 0x10000 || !data || bank >= ARRAYSIZE(starts) || starts[bank] >= dataSize)
+	if (!resident || residentSize < 0x10000 || !data || bank >= ARRAYSIZE(kStringBankOffsets) || kStringBankOffsets[bank] >= dataSize)
 		return false;
-	const uint available = dataSize - starts[bank];
-	const uint length = MIN<uint>(available, 0x960);
-	if (length < 0x960) {
-		if (bank != 4) return false;
+	const uint available = dataSize - kStringBankOffsets[bank];
+	const uint length = MIN<uint>(available, Data::kStringBankSize);
+	if (length < Data::kStringBankSize) {
+		if (bank != kTempleStrings) return false;
 		uint terminators = 0;
 		for (uint i = 0; i < length; ++i)
-			if (data[starts[bank] + i] == 1) ++terminators;
+			if (data[kStringBankOffsets[bank] + i] == 1) ++terminators;
 		if (terminators < 72) return false;
 	}
 	for (uint i = 0; i < length; ++i) {
-		const byte value = byte(data[starts[bank] + i] + 0x1c);
-		resident[0xa06e + i] = value == 0x1d ? 0 : value;
+		const byte value = byte(data[kStringBankOffsets[bank] + i] + 0x1c);
+		resident[Data::kDecodedStringBank + i] = value == 0x1d ? 0 : value;
 	}
-	WRITE_LE_UINT16(resident + 0x52f2, 0);
+	WRITE_LE_UINT16(resident + Data::kDecodedStringCursor, 0);
 	return true;
 }
 
@@ -169,9 +171,9 @@ bool Resources::readIntroMelody(Common::Array<byte> &data) {
 }
 
 bool Resources::readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults) {
-	if (!readFile(name, roster, 0x900))
+	if (!readFile(name, roster, Roster::kTransferRosterBytes))
 		return false;
-	readFile("default.dat", defaults, 0x30c);
+	readFile("default.dat", defaults, Roster::kDefaultSlotCount * Roster::kRecordSize);
 	return true;
 }
 

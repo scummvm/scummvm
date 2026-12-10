@@ -25,6 +25,8 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+static const uint16 kDecimalMultipliers[] = {1, 10, 100, 1000, 10000};
+
 bool drawInputCursorFrame(uint16 &frameIndex, AnimatedKeyServices &services) {
 	byte frame;
 	const uint16 currentFrame = frameIndex++;
@@ -98,10 +100,9 @@ TextInputAction processNumericInput(uint16 key, byte *digits, int16 maxDigits,
 	}
 	if (key != 0x0d)
 		return kTextIgnore;
-	static const uint16 multipliers[] = {1, 10, 100, 1000, 10000};
 	value = 0;
 	for (uint place = 0; place < length; ++place)
-		value = uint16(value + (digits[length - place - 1] - '0') * multipliers[place]);
+		value = uint16(value + (digits[length - place - 1] - '0') * kDecimalMultipliers[place]);
 	return kTextComplete;
 }
 

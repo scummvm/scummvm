@@ -27,6 +27,46 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+enum SpellId : byte {
+	kSorcererAwaken, kDetectMagic, kEnergyBlast, kFlameArrow,
+	kSorcererLight, kLocation, kSleep,
+	kEagleEye, kElectricArrow, kIdentifyMonster, kJump,
+	kLevitate, kLloydsBeacon, kProtectionFromMagic,
+	kAcidStream, kFly, kInvisibility, kLightningBolt,
+	kWeb, kWizardEye,
+	kColdBeam, kFeebleMind, kFireBall, kGuardDog,
+	kShield, kTimeDistortion,
+	kDisrupt, kFingersOfDeath, kSandStorm, kShelter,
+	kTeleport,
+	kDisintegration, kEntrapment, kFantasticFreeze, kRechargeItem,
+	kSuperShock,
+	kDancingSword, kDuplication, kEtherealize, kPrismaticLight,
+	kIncinerate, kMegaVolts, kMeteorShower, kPowerShield,
+	kImplosion, kInferno, kStarBurst, kEnchantItem,
+
+	kApparition = 48, kClericAwaken, kBless, kFirstAid,
+	kClericLight, kPowerCure, kTurnUndead,
+	kCureWounds, kHeroism, kNaturesGate, kPain,
+	kProtectionFromElements, kSilence, kWeaken,
+	kColdRay, kCreateFood, kCurePoison, kImmobilize,
+	kLastingLight, kWalkOnWater,
+	kAcidSpray, kAirTransmutation, kCureDisease, kRestoreAlignment,
+	kSurface, kHolyBonus,
+	kAirEncasement, kDeadlySwarm, kFrenzy, kParalyze,
+	kRemoveCondition,
+	kEarthTransmutation, kRejuvenate, kStoneToFlesh, kWaterEncasement,
+	kWaterTransmutation,
+	kEarthEncasement, kFieryFlail, kMoonRay, kRaiseDead,
+	kFireEncasement, kFireTransmutation, kMassDistortion, kTownPortal,
+	kDivineIntervention, kHolyWord, kResurrection, kUncurseItem,
+	kSpellCount,
+	kNoSpell = 0x80
+};
+
+static const byte kSpellsPerSchool = kSpellCount / 2;
+
+extern const byte kFirstSpellByLevel[9];
+
 bool getKnownSpellId(const byte *character, uint size, byte level, byte number, uint16 &spellId);
 
 uint16 computeSpellPointCost(byte encoding, byte currentLevel, byte effectiveLevel, uint16 spellId);
@@ -34,7 +74,10 @@ uint16 computeSpellPointCost(byte encoding, byte currentLevel, byte effectiveLev
 bool checkSpellRequirements(byte *resident, uint residentSize, const byte *character, uint characterSize,
 		const byte *metadata, uint16 spellId, bool ceiling, byte &error);
 
+bool allowsSpellHere(const byte *metadata, bool combat, bool indoorsWithCeiling, byte &error);
+void clearSpellCosts(byte *resident);
 bool applySpellCosts(byte *resident, uint residentSize, byte *character, uint characterSize);
+bool settlePartySpell(byte *resident, uint size, byte *caster, bool fromItem);
 
 } // namespace Game
 } // namespace MM2

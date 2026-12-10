@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/text.h"
 #include "common/system.h"
 #include "mm/mm2/metaengine.h"
@@ -178,7 +179,7 @@ void AboutBookTwo::draw() {
 	for (uint i = 0; i < ARRAYSIZE(kAboutText); ++i)
 		g_engine->drawCenteredTextOpaque(i, kAboutText[i], color);
 	g_engine->drawCenteredTextOpaque(0x15, "Version 1.01", color);
-	g_engine->drawCenteredTextOpaque(0x17, "('ESC' to go back)", color);
+	g_engine->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
 	g_engine->updateScreen();
 }
 
@@ -231,7 +232,7 @@ void CopyDisk::drawText() {
 	const byte color = g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
 	for (uint i = 0; i < ARRAYSIZE(kCopyDiskText); ++i)
 		g_engine->drawCenteredText(i + 0x0b, kCopyDiskText[i], color, false);
-	g_engine->drawCenteredTextOpaque(0x17, "('ESC' to go back)", color);
+	g_engine->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
 }
 
 bool CopyDisk::tick() {

@@ -28,6 +28,21 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+enum class DoorAction { invalid, move, wall, tooStrong, trap };
+enum class LockState { noDoor, unlocked, locked };
+DoorAction bashDoor(byte *resident);
+LockState inspectDoor(const byte *resident);
+enum class SearchReward { none, chest, treasure };
+SearchReward searchReward(const byte *resident);
+bool rollTrapVariant(byte *resident, uint16 &variant);
+bool canHandleTrap(const byte *member);
+
+enum LockResult { kLockOpened, kLockFailed, kTriggeredTrap };
+bool tryDoorLock(byte *resident, uint16 selected, LockResult &result);
+bool rollChestTrap(byte *resident, byte &quality, byte &trap);
+bool tryChestTrap(byte *resident, uint16 record, byte trap, bool &safe);
+void claimPendingItem(byte *resident);
+
 uint16 getMapRewardIndex(const byte *resident);
 
 bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &services);

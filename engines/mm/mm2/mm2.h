@@ -201,6 +201,8 @@ public:
 
 
 	void applyResidentTable(const char *name);
+	void initializePlayState();
+	void applyPlayColors();
 	void drawCharacterFrame(byte color);
 	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
 	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);

@@ -19,9 +19,13 @@
  */
 
 #include "common/endian.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/roster.h"
 #include "mm/mm2/views/locations/training.h"
 
 namespace MM {
@@ -31,17 +35,20 @@ namespace Views {
 bool Training::visit() {
 	ScriptServices &services = scripts();
 	byte *resident = g_engine->playResidentState().data();
+	const byte town = resident[Data::kCurrentMapId];
+	if (town >= ARRAYSIZE(Data::kTrainingGreetings))
+		return false;
 	_selected = 0;
 	_cost = 0;
 	beginDialog();
-	resident[0x50ff] = 0xfd;
-	resident[0x430] |= 6;
+	resident[Data::kAnimationFrameCommand] = 0xfd;
+	resident[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
 	services.clearTrainingRegion(0);
-	for (uint16 i = 0; i < 4; ++i) {
+	for (uint16 i = 0; i < ARRAYSIZE(Data::kTrainingGreetings[town]); ++i) {
 		services.setTrainingCursor(1, byte(i + 19));
-		services.writeTrainingString(READ_LE_UINT16(resident + 0x2e3c + resident[0x392] * 8 + i * 2));
+		services.writeText(Data::kTrainingGreetings[town][i]);
 	}
-	resident[0x42f] = 0;
+	resident[Data::kActionResult] = 0;
 	_phase = kGreeting;
 	waitMonster();
 	return tick();
@@ -58,28 +65,28 @@ bool Training::showMember() {
 	services.clearTrainingCells(2, 18, 15, 20);
 	services.setTrainingCursor(2, 18);
 	services.writeTrainingCharacter(byte(_selected + '1'));
-	services.writeTrainingString(0x2fdc);
-	services.writeTrainingString(_record);
+	services.writeText(") ");
+	services.writeResidentText(_record);
 	services.setTrainingCursor(2, 19);
-	services.writeTrainingString(roster < 24 ? 0x2fdf : 0x2ff3);
-	services.writeTrainingGold(READ_LE_UINT32(resident + _record + 0x66));
-	if (roster < 24) { services.setTrainingCursor(2, 20); services.writeTrainingString(0x2fe5); }
-	byte target = resident[_record + 0x20];
+	services.writeText(roster < int(Roster::kSlotCount) ? "Gold=" : "Cost=");
+	services.writeTrainingGold(READ_LE_UINT32(resident + _record + Data::kGold));
+	if (roster < int(Roster::kSlotCount)) { services.setTrainingCursor(2, 20); services.writeText("G-Gather Gold"); }
+	byte target = resident[_record + Data::kBaseLevel];
 	if (target != 255) ++target;
 	uint32 required;
 	if (!Game::getTrainingExperience(resident, residentSize, _record, required)) return false;
-	services.setTrainingCursor(17, 18); services.writeTrainingString(0x3013); services.writeTrainingNumber(target);
-	const uint32 experience = READ_LE_UINT32(resident + _record + 0x62);
+	services.setTrainingCursor(17, 18); services.writeText("Train for level "); services.writeTrainingNumber(target);
+	const uint32 experience = READ_LE_UINT32(resident + _record + Data::kExperience);
 	_enoughExperience = experience >= required;
 	services.setTrainingCursor(17, 20);
 	if (!_enoughExperience) {
-		services.writeTrainingString(0x3024); services.writeTrainingGold(required - experience);
-		services.setTrainingCursor(21, 21); services.writeTrainingString(0x3030);
+		services.writeText("  You need "); services.writeTrainingGold(required - experience);
+		services.setTrainingCursor(21, 21); services.writeText("more experience.");
 	} else {
 		if (!Game::calculateTrainingCost(resident, residentSize, _record, int16(_selected), _cost)) return false;
-		services.writeTrainingString(0x3041);
-		if (!_cost) services.writeTrainingString(0x3051); else services.writeTrainingGold(_cost);
-		services.setTrainingCursor(17, 21); services.writeTrainingString(0x3056);
+		services.writeText("Cost in gold = ");
+		if (!_cost) services.writeText("free"); else services.writeTrainingGold(_cost);
+		services.setTrainingCursor(17, 21); services.writeText("Press 'T' to train");
 	}
 	return waitMonster();
 }
@@ -89,7 +96,7 @@ bool Training::handleInput(uint16 key) {
 	byte *resident = g_engine->playResidentState().data();
 	if (_phase == kResult)
 		return showMember();
-	if (resident[uint16(0x482b + key)] & 2)
+	if (resident[uint16(Data::kCharacterClassification + key)] & 2)
 		key -= 0x20;
 	if (_phase == kGreeting) {
 		if (key != 'Y' && key != 'N')
@@ -98,15 +105,15 @@ bool Training::handleInput(uint16 key) {
 			services.finishTrainingRegions();
 			return endDialog();
 		}
-		resident[0x42f] = 1;
-		resident[0x430] |= 1;
+		resident[Data::kActionResult] = 1;
+		resident[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		services.drawTrainingJunctions();
 		services.drawTrainingEscape();
 		services.clearTrainingRegion(2);
 		services.setTrainingHighlight(true);
-		services.setTrainingCursor(2, 17); services.writeTrainingString(0x2ff9);
+		services.setTrainingCursor(2, 17); services.writeText("  Training  ");
 		services.setTrainingHighlight(false);
-		services.setTrainingCursor(2, 21); services.writeTrainingString(0x3006);
+		services.setTrainingCursor(2, 21); services.writeText("#-Other Char");
 		return showMember();
 	}
 	if (key == 0x1b) {
@@ -114,18 +121,18 @@ bool Training::handleInput(uint16 key) {
 		services.finishTrainingRegions();
 		return endDialog();
 	}
-	if (key == 'G' && int16(READ_LE_UINT16(resident + 0x416 + _selected * 2)) < 24) {
+	if (key == 'G' && int16(Data::partyRosterSlot(resident, _selected)) < int(Roster::kSlotCount)) {
 		if (!services.gatherTrainingGold(_selected))
 			return false;
 		services.setTrainingCursor(7, 19);
-		services.writeTrainingGold(READ_LE_UINT32(resident + _record + 0x66));
+		services.writeTrainingGold(READ_LE_UINT32(resident + _record + Data::kGold));
 	} else if (key == 'T' && _enoughExperience) {
 		if (!Game::trainCharacter(resident, g_engine->playResidentState().size(), _record, _cost, services))
 			return false;
 		_phase = kResult;
 	} else {
 		const int16 index = int16(uint16(key - '1'));
-		if (index >= 0 && index < int16(READ_LE_UINT16(resident + 0x426))) {
+		if (index >= 0 && index < Data::partyMemberCount(resident)) {
 			_selected = index;
 			return showMember();
 		}

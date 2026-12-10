@@ -20,6 +20,7 @@
  */
 
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/metaengine.h"
@@ -48,7 +49,7 @@ bool EffectPlayback::advance(uint32 now) {
 	if (_playing) {
 		_playing = false;
 		if (g_engine->play().hasPendingKey()) {
-			if (g_engine->playResidentState()[0x3ce] == 2)
+			if (g_engine->playResidentState()[Data::kPanelMode] == Data::kCombatPanel)
 				g_engine->play().pollKey();
 			return true;
 		}
@@ -71,7 +72,7 @@ bool PlayInput::playEffect(int16 effect, std::function<bool()> resume) {
 	assert(!effectPending());
 	const auto &state = g_engine->playResidentState();
 	SoundEffectCursor cursor;
-	if (!cursor.start(effect, state[0x3d0], state[0x3d1]))
+	if (!cursor.start(effect, state[Data::kSoundEnabled], state[Data::kWalkBeepEnabled]))
 		return false;
 	const uint32 now = g_system->getMillis();
 	_effect.start(cursor, now);
@@ -176,10 +177,10 @@ bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 	key = pollKey();
 	if (key)
 		return input.writeCharacter(' ') && (key != 0x1b || input.mixEscapeTime());
-	uint16 frame = READ_LE_UINT16(resident + 0x512);
+	uint16 frame = READ_LE_UINT16(resident + Data::kPromptFrameIndex);
 	if (!drawInputCursorFrame(frame, input))
 		return false;
-	WRITE_LE_UINT16(resident + 0x512, frame);
+	WRITE_LE_UINT16(resident + Data::kPromptFrameIndex, frame);
 	nextPoll += timerTicksToMillis(50);
 	if (int32(now - nextPoll) >= 0)
 		nextPoll = now + timerTicksToMillis(50);
@@ -312,9 +313,9 @@ bool ServiceDialog::advance(uint32 now) {
 			if (key) {
 				window.writeCharacter(' ');
 			} else {
-				const uint16 frame = READ_LE_UINT16(state + 0x512);
-				window.writeCharacter(state[uint16(0x50a + frame)]);
-				WRITE_LE_UINT16(state + 0x512, frame == 7 ? 0 : frame + 1);
+				const uint16 frame = READ_LE_UINT16(state + Data::kPromptFrameIndex);
+				window.writeCharacter(state[uint16(Data::kPromptFrames + frame)]);
+				WRITE_LE_UINT16(state + Data::kPromptFrameIndex, frame == 7 ? 0 : frame + 1);
 				_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 50);
 			}
 			window.setCursorAdvance(saved);
@@ -336,10 +337,10 @@ bool ServiceDialog::advance(uint32 now) {
 			key = pollKey();
 			if (!key) {
 				byte *state = g_engine->playResidentState().data();
-				uint16 frame = READ_LE_UINT16(state + 0x512);
+				uint16 frame = READ_LE_UINT16(state + Data::kPromptFrameIndex);
 				if (!drawInputCursorFrame(frame, input))
 					return false;
-				WRITE_LE_UINT16(state + 0x512, frame);
+				WRITE_LE_UINT16(state + Data::kPromptFrameIndex, frame);
 				_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 50);
 				if (int32(now - _deadline) >= 0)
 					_deadline = g_engine->_timerOrigin + timerWaitEnd(now - g_engine->_timerOrigin, 50);
@@ -349,7 +350,7 @@ bool ServiceDialog::advance(uint32 now) {
 				return false;
 			if (_input == kNumber) {
 				uint16 number = 0;
-				flags = READ_LE_UINT16(&g_engine->playResidentState()[0x4964]);
+				flags = READ_LE_UINT16(&g_engine->playResidentState()[Data::kTextCursorAdvanceEnabled]);
 				const TextInputAction action = processNumericInput(key, _digits, _maxDigits, _length, number);
 				if (action == kTextAppend && !input.writeCharacter(byte(key)))
 					return false;

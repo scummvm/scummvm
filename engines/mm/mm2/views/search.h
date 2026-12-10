@@ -41,6 +41,7 @@ class Search : public ServiceDialog {
 	Common::Array<byte> _savedPixels;
 
 	bool startDoorTrap();
+	bool showRandomTrap();
 	bool tryLock(uint16 selected);
 	bool collectTreasure();
 	bool startRewards(bool loose);

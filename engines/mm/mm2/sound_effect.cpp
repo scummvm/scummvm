@@ -23,23 +23,45 @@
 namespace MM {
 namespace MM2 {
 
-static const byte kEffect0[] = {40,7,255};
-static const byte kEffect1[] = {46,6,255};
-static const byte kEffect2[] = {60,3,60,4,67,3,60,4,67,2,255};
-static const byte kEffect3[] = {57,2,62,11,64,4,66,10,66,3,67,3,67,3,66,3,62,3,64,1,255};
-static const byte kEffect4[] = {55,2,60,11,60,4,60,2,62,3,64,3,65,3,64,3,62,3,60,3,62,1,255};
-static const byte kEffect5[] = {62,3,64,3,65,3,67,3,69,3,67,3,65,3,64,3,62,3,65,3,64,3,60,3,62,1,255};
-static const byte kEffect6[] = {60,2,59,3,60,3,59,3,56,3,57,1,255};
-static const byte kEffect7[] = {65,10,64,3,63,3,62,3,63,10,62,3,60,3,62,3,58,10,255};
-static const byte kEffect8[] = {58,3,65,3,62,2,60,3,62,3,58,2,255};
-static const byte kEffect9[] = {71,7,72,5,255};
-static const byte *const kEffects[] = {kEffect0,kEffect1,kEffect2,kEffect3,kEffect4,kEffect5,kEffect6,kEffect7,kEffect8,kEffect9};
-static const uint16 kFrequencies[] = {
-	65,69,73,77,82,83,92,98,104,110,117,123,131,138,146,155,
-	165,175,185,196,208,220,233,247,262,277,294,311,330,349,370,392,
-	415,440,466,494,523,554,587,622,659,698,739,783,830,880,932,988
+static const byte kEffect0[] = { 40, 7, 255 };
+static const byte kEffect1[] = { 46, 6, 255 };
+static const byte kEffect2[] = { 60, 3, 60, 4, 67, 3, 60, 4, 67, 2, 255 };
+static const byte kEffect3[] = {
+	57, 2, 62, 11, 64, 4, 66, 10, 66, 3, 67, 3,
+	67, 3, 66, 3, 62, 3, 64, 1, 255
 };
-static const uint16 kDurations[] = {2000,1000,500,250,125,62,31,15,2000,1500,750,375,186,93,45,21};
+static const byte kEffect4[] = {
+	55, 2, 60, 11, 60, 4, 60, 2, 62, 3, 64, 3,
+	65, 3, 64, 3, 62, 3, 60, 3, 62, 1, 255
+};
+static const byte kEffect5[] = {
+	62, 3, 64, 3, 65, 3, 67, 3, 69, 3, 67, 3,
+	65, 3, 64, 3, 62, 3, 65, 3, 64, 3, 60, 3,
+	62, 1, 255
+};
+static const byte kEffect6[] = { 60, 2, 59, 3, 60, 3, 59, 3, 56, 3, 57, 1, 255 };
+static const byte kEffect7[] = {
+	65, 10, 64, 3, 63, 3, 62, 3, 63, 10, 62, 3,
+	60, 3, 62, 3, 58, 10, 255
+};
+static const byte kEffect8[] = { 58, 3, 65, 3, 62, 2, 60, 3, 62, 3, 58, 2, 255 };
+static const byte kEffect9[] = { 71, 7, 72, 5, 255 };
+
+static const byte *const kEffects[] = {
+	kEffect0, kEffect1, kEffect2, kEffect3, kEffect4,
+	kEffect5, kEffect6, kEffect7, kEffect8, kEffect9
+};
+static const uint16 kFrequencies[] = {
+	65, 69, 73, 77, 82, 83, 92, 98, 104, 110, 117, 123,
+	131, 138, 146, 155, 165, 175, 185, 196, 208, 220, 233, 247,
+	262, 277, 294, 311, 330, 349, 370, 392, 415, 440, 466, 494,
+	523, 554, 587, 622, 659, 698, 739, 783, 830, 880, 932, 988
+};
+
+static const uint16 kDurations[] = {
+	2000, 1000, 500, 250, 125, 62, 31, 15,
+	2000, 1500, 750, 375, 186, 93, 45, 21
+};
 
 bool SoundEffectCursor::start(int16 effect, byte effectsEnabled, byte walkingEnabled) {
 	_next = nullptr;

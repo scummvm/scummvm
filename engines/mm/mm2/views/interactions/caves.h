@@ -43,8 +43,8 @@ class Caves : public ServiceDialog {
 	bool leave();
 	bool questChoice(uint16 key);
 	bool showQuestResult();
-	void drawTextAt(uint column, uint row, uint16 address);
-	bool drawMonster(byte id);
+	void drawTextAt(uint column, uint row, const char *text);
+	void writeMonsterName(byte id);
 	bool showBooths();
 	bool playBooth(byte booth);
 	bool selectEra(uint16 key);

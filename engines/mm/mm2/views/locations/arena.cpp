@@ -19,10 +19,11 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/game/treasure.h"
+#include "mm/mm2/game/town_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/locations/arena.h"
@@ -34,41 +35,23 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+
 bool Arena::visit(ScriptServices &services) {
 	beginDialog();
 	byte *resident = services.engine.playResidentState().data();
-	resident[0x430] |= 2;
-	bool found = false; uint16 record = 0, slot = 0; byte ticket = 0;
-	for (uint16 member = 0; int16(member) < int16(READ_LE_UINT16(resident + 0x426)); ++member) {
-		if (member >= 8) return false;
-		const uint16 roster = READ_LE_UINT16(resident + 0x416 + member * 2);
-		if (roster >= 48) return false;
-		record = uint16(0x7e20 + roster * 0x82); slot = 0;
-		do { ticket = resident[record + 0x3a + slot]; if (ticket > 0xcf && ticket < 0xd4) found = true; }
-		while (!found && ++slot < 6);
-		if (found) break;
-	}
+	resident[Data::kDirtyRegions] |= Data::kRedrawParty;
+	bool found;
+	byte ticket;
+	if (!Game::takeArenaTicket(resident, found, ticket)) return false;
 	if (!found) {
 		services.clearTrainingRegion(0);
-		services.setTrainingCursor(2, 20); services.writeTrainingString(0x4060);
-		services.setTrainingCursor(9, 21); services.writeTrainingString(0x4085);
+		services.setTrainingCursor(2, 20); services.writeText("Sorry, but you must have a ticket to");
+		services.setTrainingCursor(9, 21); services.writeText("compete in these games.");
 	} else {
-		resident[0x42f] = byte(ticket + 0x30);
-		if (!Data::removeBackpackSlot(resident + record, 0x82, slot)) return false;
 		services.clearTrainingRegion(0);
-		services.setTrainingCursor(1, 20); services.writeTrainingString(0x409d);
-		services.setTrainingCursor(9, 21); services.writeTrainingString(0x40c3);
-		const byte tier = resident[0x42f];
-		const byte townTier = resident[0x4102 + resident[0x392]];
-		ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
-		uint16 roll;
-		if (!rng.range(1, 16, roll)) return false;
-		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
-		for (uint16 i = 0; i < 11; ++i) resident[0x9680 + i] = 0;
-		const int16 count = int16(READ_LE_UINT16(resident + 0x426));
-		if (count > 8) return false;
-		for (int16 i = 0; i < count; ++i) resident[0x9680 + i] = byte((tier * 3 + townTier) * 16 + byte(roll));
-		resident[0x415] = 0x80;
+		services.setTrainingCursor(1, 20); services.writeText("The games master accepts your ticket.");
+		services.setTrainingCursor(9, 21); services.writeText(" Let the battle begin!");
+		if (!Game::rollArenaEncounter(resident)) return false;
 		_ticket = ticket;
 		_phase = kBattle;
 		waitChild();
@@ -81,33 +64,18 @@ bool Arena::visit(ScriptServices &services) {
 bool Arena::finishBattle() {
 	ScriptServices &services = scripts();
 	byte *resident = g_engine->playResidentState().data();
-	if (!resident[0x509]) resident[0x395] = 1;
-	else {
-		resident[0x509] = 0;
-		if (!Game::clearPendingTreasure(resident, services.engine.playResidentState().size())) return false;
-		const byte tier = byte(_ticket + 0x30); byte town = resident[0x392]; if (town > 2) town = 2;
-		const uint16 rewardOffset = uint16(0x4108 + tier * 12 + town * 4);
-		uint32 reward = READ_LE_UINT32(resident + rewardOffset);
-		const uint16 tableIndex = tier * 3 + town;
-		for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i) {
-			if (i >= 8) return false;
-			const int16 roster = int16(READ_LE_UINT16(resident + 0x416 + i * 2));
-			if (roster < 0 || roster >= 48) return false;
-			const uint16 member = uint16(0x7e20 + roster * 0x82);
-			if (roster < 24) {
-				WRITE_LE_UINT32(resident + member + 0x66, READ_LE_UINT32(resident + member + 0x66) + reward);
-				reward = 0;
-			}
-			resident[uint16(member + 0x79 + resident[0x4138 + tableIndex])] |= resident[0x4144 + tableIndex];
-		}
-		services.clearTrainingRegion(0); services.setTrainingCursor(5, 20); services.writeTrainingString(0x40da);
-		services.writeTrainingGold(READ_LE_UINT32(resident + rewardOffset)); services.writeTrainingString(0x40ef);
+	bool won;
+	uint32 reward;
+	if (!Game::settleArenaBattle(resident, services.engine.playResidentState().size(), _ticket, won, reward)) return false;
+	if (won) {
+		services.clearTrainingRegion(0); services.setTrainingCursor(5, 20); services.writeText("Winner, you receive ");
+		services.writeTrainingGold(reward); services.writeText(" gold");
 	}
 	return showResult();
 }
 
 bool Arena::showResult() {
-	if (g_engine->playResidentState()[0x395])
+	if (g_engine->playResidentState()[Data::kPlayExitState])
 		return leave();
 	g_engine->updateScreen();
 	_phase = kMessage;
@@ -123,8 +91,7 @@ bool Arena::handleInput(uint16) {
 
 bool Arena::leave() {
 	byte *resident = g_engine->playResidentState().data();
-	resident[0x59c8] |= 0x80;
-	resident[uint16(0x5ad6 + resident[0x393] + resident[0x394] * 16)] |= 0x80;
+	Game::leaveArenaCell(resident);
 	return endDialog();
 }
 

@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
@@ -36,10 +37,10 @@ bool FullMap::open() {
 	ScriptServices &service = scripts();
 	MapView &map = engine.mapView();
 	const byte *resident = engine.playResidentState().data();
-	const byte xPosition = resident[0x393], yPosition = resident[0x394];
+	const byte xPosition = resident[Data::kPlayX], yPosition = resident[Data::kPlayY];
 	if (xPosition >= 16 || yPosition >= 16)
 		return false;
-	switch (resident[0x3cf]) {
+	switch (resident[Data::kPlayFacing]) {
 	case 'N': _facing = 0x20; break;
 	case 'S': _facing = 0x21; break;
 	case 'E': _facing = 0x22; break;
@@ -47,25 +48,25 @@ bool FullMap::open() {
 	default: return false;
 	}
 	addView();
-	if (!resident[0x396]) g_engine->getScreen()->selectPage(1);
+	if (!resident[Data::kCastingSpell]) g_engine->getScreen()->selectPage(1);
 	service.clearScreenRegion(4);
-	engine.drawCharacterFrame(resident[0x33e]);
-	engine.drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[0x346], false);
+	engine.drawCharacterFrame(resident[Data::kFrameColor]);
+	engine.drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[Data::kNormalTextColor], false);
 	service.drawTrainingEscape();
 	byte images[256];
 	for (uint16 y = 0; y < 16; ++y) {
-		const uint16 visited = READ_LE_UINT16(resident + uint16(0x968c + resident[0x392] * 0x20 + y * 2));
+		const uint16 visited = READ_LE_UINT16(resident + uint16(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2));
 		for (uint16 x = 0; x < 16; ++x) {
-			const uint16 mask = READ_LE_UINT16(resident + 0x1760 + x * 2);
+			const uint16 mask = READ_LE_UINT16(resident + Data::kVisitedColumnMasks + x * 2);
 			byte image = 0xff;
 			if (visited & mask) {
-				const byte tile = resident[0x59d6 + x + y * 16];
-				if (resident[0x39d]) image = tile & 0x1f;
+				const byte tile = resident[Data::kMapWalls + x + y * 16];
+				if (resident[Data::kOutdoors]) image = tile & 0x1f;
 				else {
-					image = resident[0x1720 + (tile >> 2)];
-					if (resident[0x392] == 0x29) image = 8;
-					else if (resident[0x392] == 0x2a || resident[0x392] == 0x2b) image = 4;
-					else if (resident[0x392] == 0x2c) image = 5;
+					image = resident[Data::kAutomapTileImages + (tile >> 2)];
+					if (resident[Data::kCurrentMapId] == 0x29) image = 8;
+					else if (resident[Data::kCurrentMapId] == 0x2a || resident[Data::kCurrentMapId] == 0x2b) image = 4;
+					else if (resident[Data::kCurrentMapId] == 0x2c) image = 5;
 				}
 			}
 			images[y * 16 + x] = image;
@@ -78,12 +79,12 @@ bool FullMap::open() {
 			const uint index = y * 16 + x;
 			if (images[index] == 0xff) continue;
 			map.drawAutomapTile(images[index], left, top);
-			const byte feature = resident[0x59d6 + index] & 3;
-			if (feature && !resident[0x39d]) map.drawAutomapTile(resident[0x1780 + feature - 1], left - 16, top);
+			const byte feature = resident[Data::kMapWalls + index] & 3;
+			if (feature && !resident[Data::kOutdoors]) map.drawAutomapTile(resident[Data::kAutomapFeatureImages + feature - 1], left - 16, top);
 		}
 	}
 	_tile = images[yPosition * 16 + xPosition];
-	if (!resident[0x396]) {
+	if (!resident[Data::kCastingSpell]) {
 		engine.getScreen()->swapPages(0, 1);
 		g_engine->getScreen()->selectPage(0);
 	}
@@ -111,7 +112,7 @@ bool FullMap::tick() {
 		return true;
 
 	if (pollKey() == 0x1b) {
-		if (!g_engine->playResidentState()[0x396]) {
+		if (!g_engine->playResidentState()[Data::kCastingSpell]) {
 			g_engine->getScreen()->selectPage(1);
 			g_engine->getScreen()->copyPage(1, 0);
 			g_engine->updateScreen();

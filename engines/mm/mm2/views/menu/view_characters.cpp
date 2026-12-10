@@ -20,6 +20,7 @@
  */
 
 #include "common/system.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/view_characters.h"
@@ -49,7 +50,7 @@ void ViewCharacters::drawList() {
 	g_engine->drawText(0x0c, 0x13, "'A' - 'X' to View", color, false);
 	g_engine->drawText(9, 0x15, "'Space' for ", color, false);
 	g_engine->drawText(0x15, 0x15, _bank == 0 ? "Hirelings " : "Characters", color, false);
-	g_engine->drawText(0x0b, 0x17, "('ESC' to go back)", color, false);
+	g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
 	g_engine->updateScreen();
 }
 
@@ -132,7 +133,7 @@ void ViewCharacters::deleteKey(int key) {
 	if (key != 'Y' && key != 'N')
 		return;
 	if (key == 'N') {
-		g_engine->drawText(0x0b, 0x17, "('ESC' to go back)", textColor(), false);
+		g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, textColor(), false);
 		_state = kDetail;
 		showDetailPrompts();
 		return;

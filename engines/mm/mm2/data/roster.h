@@ -19,13 +19,13 @@
  *
  */
 
-
 #ifndef MM_MM2_DATA_ROSTER_H
 #define MM_MM2_DATA_ROSTER_H
 
 #include "common/array.h"
 #include "common/path.h"
 #include "common/str.h"
+#include "mm/mm2/data/characters.h"
 
 namespace MM {
 namespace MM2 {
@@ -39,7 +39,11 @@ class Roster {
 
 public:
 	static const uint kSlotCount = 24;
-	static const uint kRecordSize = 0x82;
+	static const uint kDefaultSlotCount = 6;
+	static const uint kTransferSlotCount = 18;
+	static const uint kTransferRecordSize = 127;
+	static const uint kTransferRosterBytes = kTransferSlotCount * (kTransferRecordSize + 1);
+	static const uint kRecordSize = Data::kCharacterRecordSize;
 	static const uint kRosterBytes = 0x1860;
 	static const uint kPersistentStateBytes = 0x805;
 
@@ -70,10 +74,12 @@ public:
 	Common::String name(uint slot) const;
 	Common::String nameField(uint slot) const;
 	byte location(uint slot) const;
-	void resetParty() { _partySlots.clear(); }
+	enum class InnChange { unchanged, changed, invalid };
+	InnChange toggleInnMember(uint slot, byte town, Common::Array<byte> *resident);
+	void resetParty(Common::Array<byte> *resident = nullptr);
 	bool createCharacter(byte classId, byte race, byte alignment, byte sex, const Common::String &name,
-		const byte stats[7]);
-	bool importMm1Roster(const Common::Path &path);
+		const byte stats[Data::kRollCount]);
+	bool importMM1Roster(const Common::Path &path);
 };
 
 } // namespace MM2

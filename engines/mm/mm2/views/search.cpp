@@ -19,6 +19,9 @@
  *
  */
 
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/data/party.h"
@@ -42,6 +45,8 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+static const char *const kChestActions[] = { "1) Open It", "2) Find Trap", "3) Detect Magic", "4) Leave it" };
+
 bool Search::run() {
 	beginDialog();
 	MM2Engine &engine = *g_engine;
@@ -49,51 +54,24 @@ bool Search::run() {
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
 	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
 	engine.getScreen()->selectPage(0);
-	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(&residentState[0x4d9b]));
+	scriptServices.drawCenteredMessage("");
 	scriptServices.setTrainingCursor(4, 0x11);
-	scriptServices.writeTrainingString(0x4d9c);
-	uint16 index = 0;
-	while (index < 3 && !residentState[0x6950 + index]) ++index;
-	if (index == 3 && (READ_LE_UINT16(&residentState[0x695c]) ||
-			READ_LE_UINT16(&residentState[0x695e]))) index = 2;
-	if (index == 3 && READ_LE_UINT16(&residentState[0x695a])) index = 2;
-	if (index != 3) {
-		if (residentState[0x434]) {
-			residentState[0x39b] = 0;
-			scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(&residentState[0x2a2b]));
-			if (residentState[0x434] != 0xff) {
-				residentState[0x6950] = residentState[0x434];
-				residentState[0x6956] = 0;
-				residentState[0x6953] = 0;
-			}
-			residentState[0x434] = 0;
+	scriptServices.writeText(Data::kSearchPrompt);
+	const Game::SearchReward reward = Game::searchReward(residentState.data());
+	if (reward != Game::SearchReward::none) {
+		if (reward == Game::SearchReward::treasure) {
+			residentState[Data::kViewRefreshMode] = 0;
+			scriptServices.drawCenteredMessage("Treasure!");
+			Game::claimPendingItem(residentState.data());
 			if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size()))
 				return false;
 			return startRewards(true);
 		}
-		residentState[0x39b] = 0;
-		byte quality = 0;
-		for (uint16 address = 0x695c; address <= 0x695e; ++address)
-			if (residentState[address]) ++quality;
-		if (residentState[0x695a]) ++quality;
-		if (residentState[0x695b]) ++quality;
-		if (!quality) quality = 1;
-		byte highestBonus = 0;
-		for (uint16 i = 0; i < 3; ++i)
-			highestBonus = MAX<byte>(highestBonus, residentState[0x6953 + i] & 0x3f);
-		if (highestBonus > 1) ++quality;
-		quality = MIN<byte>(byte(quality + (highestBonus >> 2)), 8);
-		_trap = quality;
-		if (quality < 4) {
-			ResidentRandom rng(READ_LE_UINT16(&residentState[0x4a14]));
-			uint16 value;
-			if (!rng.range(1, 100, value)) return false;
-			WRITE_LE_UINT16(&residentState[0x4a14], rng.seed());
-			_trap = byte(value);
-			if (_trap < 30) _trap = 0;
-		}
+		residentState[Data::kViewRefreshMode] = 0;
+		byte quality;
+		if (!Game::rollChestTrap(residentState.data(), quality, _trap)) return false;
 		byte picture;
-		switch (residentState[0x39c]) {
+		switch (residentState[Data::kMapType]) {
 		case 0: picture = 0x46; break; case 1: picture = 0x48; break;
 		case 2: case 5: picture = 0x47; break; case 3: picture = 0x49; break;
 		case 4: case 6: picture = 0x4a; break;
@@ -103,33 +81,32 @@ bool Search::run() {
 		engine.panels().drawPlayStatusBar();
 		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
 			return false;
-		const byte background = residentState[0x342], color = residentState[0x345];
+		const byte background = residentState[Data::kBackgroundColor], color = residentState[Data::kMenuTextColor];
 		engine.fillPixelRectInclusive(176, 24, 311, 127, background);
-		engine.drawText(22, 3, Gfx::glyphString(0x10), color, background, false);
-		engine.drawText(38, 3, Gfx::glyphString(0x11), color, background, false);
-		engine.drawText(22, 15, Gfx::glyphString(0x12), color, background, false);
-		engine.drawText(38, 15, Gfx::glyphString(0x13), color, background, false);
+		engine.drawText(22, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
+		engine.drawText(38, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
+		engine.drawText(22, 15, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false);
+		engine.drawText(38, 15, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
 		for (uint col = 23; col < 38; ++col) {
-			engine.drawText(col, 3, Gfx::glyphString(0x0e), color, background, false);
-			engine.drawText(col, 15, Gfx::glyphString(0x0f), color, background, false);
+			engine.drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false);
+			engine.drawText(col, 15, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
 		}
 		for (uint row = 4; row < 15; ++row) {
-			engine.drawText(22, row, Gfx::glyphString(0x14), color, background, false);
-			engine.drawText(38, row, Gfx::glyphString(0x15), color, background, false);
+			engine.drawText(22, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
+			engine.drawText(38, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
 		}
 		if (!monsterAnimationServices.drawAnimationFrame(0, 64, 32)) return false;
-		residentState[0x39b] = 1;
-		auto chestText = [&](uint16 offset, byte col, byte row, byte alignment, bool highlight) {
-			return engine.drawPlayWrappedText(reinterpret_cast<const char *>(&residentState[offset]), 22, 3, 38, 15,
+		residentState[Data::kViewRefreshMode] = 1;
+		auto chestText = [&](const char *text, byte col, byte row, byte alignment, bool highlight) {
+			return engine.drawPlayWrappedText(text, 22, 3, 38, 15,
 				col, row, alignment, highlight ? background : color, highlight ? color : background);
 		};
-		if (!chestText(0x2a0a, 1, 1, 0, false) || !chestText(0x2a14, 1, 3, 0, false) ||
-				!chestText(0x2a22, 1, 4, 0, false)) return false;
+		if (!chestText(Data::kSearchPrompt, 1, 1, 0, false) || !chestText("The Party Has", 1, 3, 0, false) ||
+				!chestText("found a:", 1, 4, 0, false)) return false;
 		const uint16 map = Game::getMapRewardIndex(residentState.data());
-		const uint16 qualityText = READ_LE_UINT16(&residentState[0x28a2 + map * 16 + (quality - 1) * 2]);
-		if (!chestText(qualityText, 0, 6, 2, true)) return false;
-		for (uint16 i = 0; i < 4; ++i)
-			if (!chestText(READ_LE_UINT16(&residentState[0x2a36 + i * 2]), 1, byte(i + 8), 0, false)) return false;
+		if (!chestText(Data::kChestNames[map][quality - 1], 0, 6, 2, true)) return false;
+		for (uint i = 0; i < ARRAYSIZE(kChestActions); ++i)
+			if (!chestText(kChestActions[i], 1, byte(i + 8), 0, false)) return false;
 		return playSound(5, [this]() {
 			g_engine->updateScreen();
 			auto &state = g_engine->playResidentState();
@@ -139,8 +116,8 @@ bool Search::run() {
 		});
 	}
 	scriptServices.setTrainingCursor(0x10, 0x11);
-	scriptServices.writeTrainingString(0x4da6);
-	residentState[0x39a] = 1;
+	scriptServices.writeText("Nothing Here!");
+	residentState[Data::kStatusMessageVisible] = 1;
 	g_engine->updateScreen();
 	return endDialog();
 }
@@ -150,9 +127,23 @@ bool Search::doorTrap() {
 	return startDoorTrap();
 }
 
-bool Search::startDoorTrap() {
+bool Search::showRandomTrap() {
 	auto &state = g_engine->playResidentState();
-	if (!scripts().showRandomTrap(state.data(), state.size(), _variant)) return false;
+	if (state.size() < 0x10000) return false;
+	ScriptServices &service = scripts();
+	service.drawCenteredMessage("Explosion!");
+	service.clearTrainingRegion(0);
+	if (!Game::rollTrapVariant(state.data(), _variant)) return false;
+	const auto &messages = Data::kTrapMessages[Game::getMapRewardIndex(state.data())];
+	for (uint line = 0; line < ARRAYSIZE(messages[_variant]); ++line) {
+		service.setTrainingCursor(1, byte(19 + line));
+		service.writeText(messages[_variant][line]);
+	}
+	return true;
+}
+
+bool Search::startDoorTrap() {
+	if (!showRandomTrap()) return false;
 	return trapSounds(6, [this]() { _phase = kDoorDamage; return waitKeyboard(100); });
 }
 
@@ -165,27 +156,10 @@ bool Search::pickLock() {
 
 bool Search::tryLock(uint16 selected) {
 	byte *resident = g_engine->playResidentState().data();
-	uint16 message;
-	const uint16 slot = READ_LE_UINT16(resident + 0x416 + selected * 2);
-	if (slot >= 48) return false;
-	ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
-	uint16 random;
-	if (!rng.range(1, 100, random)) return false;
-	WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
-	const byte roll = byte(random);
-	if (roll < 96 && roll <= resident[0x7e20 + slot * 0x82 + 0x1e]) {
-		const uint16 tile = uint16(resident[0x394] * 16 + resident[0x393]);
-		resident[0x59c8] = ((resident[0x59d6 + tile] & resident[0x59c6]) >> 1) ^ resident[0x59c8];
-		resident[0x5ad6 + tile] = resident[0x59c8];
-		message = 4;
-	} else {
-		if (!rng.range(1, 100, random)) return false;
-		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
-		if (resident[0x5999] < byte(random)) {
-			return startDoorTrap();
-		}
-		message = 2;
-	}
+	Game::LockResult result;
+	if (!Game::tryDoorLock(resident, selected, result)) return false;
+	if (result == Game::kTriggeredTrap) return startDoorTrap();
+	const uint16 message = result == Game::kLockOpened ? 4 : 2;
 	g_engine->play()._playServices->drawBlockedMessage(message);
 	return playSound(1, [this]() { g_engine->getScreen()->selectPage(1); return endDialog(); });
 }
@@ -196,7 +170,7 @@ bool Search::handleInput(uint16 key) {
 	switch (_phase) {
 	case kDoorDamage:
 		if (!Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), 0)) return false;
-		state[0x430] = 3;
+		state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
 		return service.redrawRegions(state.data(), state.size()) && endDialog();
 	case kLockpick:
 		if (key == 0x1b) {
@@ -204,10 +178,10 @@ bool Search::handleInput(uint16 key) {
 			g_engine->panels().drawPlayStatusBar();
 			return endDialog();
 		}
-		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[0x426])) {
-			const uint16 slot = READ_LE_UINT16(&state[0x416 + (key - '1') * 2]);
+		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[Data::kPartyCount])) {
+			const uint16 slot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + (key - '1') * 2]);
 			if (slot >= 48) return false;
-			if (!(state[0x7e20 + slot * 0x82 + 0x26] & 0xf0)) {
+			if (Game::canHandleTrap(state.data() + Data::kRoster + slot * Data::kCharacterRecordSize)) {
 				service.drawPlayStatusSeparator();
 				return tryLock(key - '1');
 			}
@@ -216,7 +190,7 @@ bool Search::handleInput(uint16 key) {
 	case kReward:
 		if (key != ' ')
 			return waitKey();
-		state[0x430] = 3;
+		state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
 		service.drawPlayStatusSeparator();
 		return service.redrawRegions(state.data(), state.size()) && endDialog();
 	case kChest:
@@ -238,21 +212,21 @@ bool Search::handleInput(uint16 key) {
 			_phase = kChest;
 			return waitKey();
 		}
-		if (key < '1' || key > '8' || int16(key - '1') >= int16(READ_LE_UINT16(state.data() + 0x426)))
+		if (key < '1' || key > '8' || int16(key - '1') >= int16(READ_LE_UINT16(state.data() + Data::kPartyCount)))
 			return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
 		_member = key - '1';
 		uint16 record;
 		int16 roster;
 		if (!Data::getPartyRecordOffset(state.data(), _member, record, roster))
 			return false;
-		if (state[record + 0x26] & 0xf0)
+		if (!Game::canHandleTrap(state.data() + record))
 			return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
 		service.drawPlayStatusSeparator();
-		uint16 roll;
-		if (!residentRandomRange(state.data(), 1, 100, roll)) return false;
-		if (!_trap || (byte(roll) <= 96 && state[record + 0x1e] >= byte(roll)))
+		bool safe;
+		if (!Game::tryChestTrap(state.data(), record, _trap, safe)) return false;
+		if (safe)
 			return collectTreasure();
-		if (!service.showRandomTrap(state.data(), state.size(), _variant))
+		if (!showRandomTrap())
 			return false;
 		_frame = 0;
 		_phase = kTrapFrame;
@@ -283,7 +257,7 @@ bool Search::collectTreasure() {
 		return false;
 	if (!active)
 		return closeChest();
-	scripts().drawTrapMessage(0x29aa);
+	scripts().drawCenteredMessage("It Opens!");
 	return startRewards(false);
 }
 
@@ -296,18 +270,18 @@ bool Search::startRewards(bool loose) {
 
 bool Search::rewardItem(uint slot, bool loose) {
 	auto &state = g_engine->playResidentState();
-	if (slot < 3 && (!slot || !state[0x55c0])) {
+	if (slot < 3 && (!slot || !state[Data::kUngivenRewardItems])) {
 		if (!Game::giveRewardItem(state.data(), slot, scripts())) return false;
 		return playSound(9, [this, slot, loose]() { return rewardItem(slot + 1, loose); });
 	}
 	if (loose) {
 		scripts().setTrainingCursor(9, 23);
-		scripts().writeTrainingString(READ_LE_UINT16(&state[0x4a2]));
+		scripts().writeText(Data::kContinuePrompt);
 		g_engine->updateScreen();
 		_phase = kReward;
 		return waitKey();
 	}
-	state[0x50ff] = 0xfd;
+	state[Data::kAnimationFrameCommand] = 0xfd;
 	_phase = kTreasure;
 	return waitMonster();
 }
@@ -325,7 +299,7 @@ bool Search::closeChest() {
 	_savedPixels.clear();
 	g_engine->updateScreen();
 	scripts().resetViewport();
-	state[0x430] = 7;
+	state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap);
 	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 }
 
@@ -334,12 +308,12 @@ bool Search::inspectChest() {
 	ScriptServices &services = scripts();
 	uint16 magical = 0;
 	for (uint16 i = 0; i < 3; ++i)
-		if (resident[0x6953 + i] || resident[0x6956 + i]) ++magical;
-	services.drawTrapMessage(0x29b4);
-	services.setTrainingCursor(1, 17); services.writeTrainingString(0x29b5);
-	services.writeTrainingString(READ_LE_UINT16(resident + (magical ? 0x2942 : 0x2944)));
-	services.writeTrainingString(0x29c8);
-	services.writeTrainingString(READ_LE_UINT16(resident + (_trap ? 0x2942 : 0x2944)));
+		if (resident[Data::kPendingItemAttributes + i] || resident[Data::kPendingItemCharges + i]) ++magical;
+	services.drawCenteredMessage("");
+	services.setTrainingCursor(1, 17); services.writeText("Contents magical (");
+	services.writeText(magical ? "Yes" : "No");
+	services.writeText("), has trap (");
+	services.writeText(_trap ? "Yes" : "No");
 	services.writeTrainingCharacter(')');
 	return true;
 }

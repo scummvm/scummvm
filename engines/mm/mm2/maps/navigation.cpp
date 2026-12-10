@@ -18,6 +18,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/characters.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/util.h"
@@ -29,18 +31,36 @@ namespace MM {
 namespace MM2 {
 namespace Maps {
 
+static const uint16 kTerrainImageTables[] = {Data::kTerrainImageIds, 0x167c, 0x16ac, 0x1662, 0x1694, 0x16ac, 0x1694};
+static const byte kMapTypes[] = {0, 3, 1, 6, 4, 5, 2};
+static const byte kFirstMaps[] = {0, 5, 17, 33, 41, 45, 55};
+static const byte kLastMaps[] = {4, 16, 32, 40, 44, 54, 59};
+
+static const int8 kLookaheadOffsets[4][6] = {
+	{0, 1, -1, 0, 1, 0}, {0, -1, 1, 0, -1, 0},
+	{1, 0, 0, 1, 0, -1}, {-1, 0, 0, -1, 0, 1}
+};
+
+static const byte kLeftInnerSelectors[] = {17, 18, 19, 0};
+static const byte kLeftOuterSelectors[] = {13, 14, 15, 16};
+static const byte kRightInnerSelectors[] = {1, 2, 3, 4};
+static const byte kRightOuterSelectors[] = {9, 10, 11, 12};
+static const byte kCenterSelectors[] = {5, 6, 7, 8};
+static const uint kNeighborWallFields[] = {
+	Data::kNorthMapWalls, Data::kSouthMapWalls, Data::kEastMapWalls, Data::kWestMapWalls
+};
+
 bool getResidentTerrainImage(const byte *resident, uint residentSize, byte code, byte &image) {
-	if (!resident || residentSize <= 0x39c)
+	if (!resident || residentSize <= Data::kMapType)
 		return false;
 	if (code >= 0x80) {
 		image = 0x4b;
 		return true;
 	}
-	static const uint16 offsets[] = {0x164c, 0x167c, 0x16ac, 0x1662, 0x1694, 0x16ac, 0x1694};
-	const byte type = resident[0x39c];
-	if (type >= ARRAYSIZE(offsets))
+	const byte type = resident[Data::kMapType];
+	if (type >= ARRAYSIZE(kTerrainImageTables))
 		return false;
-	const uint address = offsets[type] + byte(code - 1);
+	const uint address = kTerrainImageTables[type] + byte(code - 1);
 	if (address >= residentSize)
 		return false;
 	image = resident[address];
@@ -84,33 +104,33 @@ int16 getMovementBlockReason(byte currentFlags, byte facingMask, byte facingShif
 bool getResidentBlockReason(const byte *resident, uint residentSize, int16 &reason) {
 	if (!resident || residentSize <= 0x59cb)
 		return false;
-	const byte flags = resident[0x59c8];
-	const byte mask = resident[0x59c6];
-	const bool outdoor = resident[0x39d] != 0;
+	const byte flags = resident[Data::kCurrentCellFlags];
+	const byte mask = resident[Data::kFacingWallMask];
+	const bool outdoor = resident[Data::kOutdoors] != 0;
 	int16 skill11 = 0, skill13 = 0;
 	if ((flags & mask & 0x55) && outdoor) {
 		byte skill = 0;
 		for (int i = 1; i >= 0; --i) {
-			const byte terrain = resident[0x52b2 + (resident[0x59ca + i] & 0x1f)];
+			const byte terrain = resident[Data::kTerrainSpriteClasses + (resident[Data::kLookaheadTiles + i] & 0x1f)];
 			if (terrain == 1 || terrain == 3) {
 				skill = terrain == 1 ? 0x0b : 0x0d;
 				break;
 			}
-			if (terrain == 4 && resident[0x16da] == 10)
+			if (terrain == 4 && resident[Data::kLoadedTerrainId] == 10)
 				break;
 		}
 		if (skill) {
-			const int16 partyCount = int16(READ_LE_UINT16(resident + 0x426));
+			const int16 partyCount = int16(READ_LE_UINT16(resident + Data::kPartyCount));
 			if (partyCount > 8)
 				return false;
 			int16 count = 0;
 			for (int i = 0; i < partyCount; ++i) {
-				const uint slot = READ_LE_UINT16(resident + 0x416 + i * 2);
-				const uint record = 0x7e20 + slot * 0x82;
-				if (slot >= 48 || record + 0x82 > residentSize)
+				const uint slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2);
+				const uint record = Data::kRoster + slot * Data::kCharacterRecordSize;
+				if (slot >= 48 || record + Data::kCharacterRecordSize > residentSize)
 					return false;
-				if (resident[record + 0x26] <= 0x80) {
-					const byte packed = resident[record + 0x50];
+				if (resident[record + Data::kCondition] <= Data::kTerminalCondition) {
+					const byte packed = resident[record + Data::kSecondarySkillsPacked];
 					count += (packed & 15) == skill;
 					count += (packed >> 4) == skill;
 				}
@@ -121,22 +141,22 @@ bool getResidentBlockReason(const byte *resident, uint residentSize, int16 &reas
 				skill13 = count;
 		}
 	}
-	reason = getMovementBlockReason(flags, mask, resident[0x59c7], outdoor, resident + 0x59ca,
-		resident + 0x52b2, skill11, skill13, resident[0x16da], resident[0x3d9]);
+	reason = getMovementBlockReason(flags, mask, resident[Data::kFacingWallShift], outdoor, resident + Data::kLookaheadTiles,
+		resident + Data::kTerrainSpriteClasses, skill11, skill13, resident[Data::kLoadedTerrainId], resident[Data::kWalkOnWater]);
 	return true;
 }
 
 bool selectOutdoorTerrain(const byte *resident, uint residentSize, OutdoorTerrainSelection &selection) {
-	if (!resident || residentSize <= 0x598a)
+	if (!resident || residentSize <= Data::kMapTerrainKind)
 		return false;
-	byte kind = resident[0x598a] & 15;
-	if (kind == resident[0x16da]) {
-		selection = {true, kind, READ_LE_UINT16(resident + 0x37a) != 0 || READ_LE_UINT16(resident + 0x37c) != 0};
+	byte kind = resident[Data::kMapTerrainKind] & 15;
+	if (kind == resident[Data::kLoadedTerrainId]) {
+		selection = {true, kind, READ_LE_UINT16(resident + Data::kOutdoorTerrainHandle) != 0 || READ_LE_UINT16(resident + 0x37c) != 0};
 		return true;
 	}
-	const byte mapId = resident[0x392];
+	const byte mapId = resident[Data::kCurrentMapId];
 	if (mapId >= 0x29 && mapId <= 0x2c)
-		kind = resident[0x16dc + mapId - 0x29];
+		kind = resident[Data::kOutdoorTerrainKinds + mapId - 0x29];
 	uint resourceOffset = 0;
 	switch (kind) {
 	case 9: resourceOffset = 0x4f8; break;
@@ -160,28 +180,25 @@ static bool movementFacing(byte facing, byte &mask, byte &shift, int8 &dx, int8 
 }
 
 byte getPlayMapType(byte mapId) {
-	static const byte types[] = {0, 3, 1, 6, 4, 5, 2};
-	static const byte first[] = {0, 5, 17, 33, 41, 45, 55};
-	static const byte last[] = {4, 16, 32, 40, 44, 54, 59};
-	for (uint i = 0; i < ARRAYSIZE(types); ++i) {
-		if (mapId >= first[i] && mapId <= last[i])
-			return types[i];
+	for (uint i = 0; i < ARRAYSIZE(kMapTypes); ++i) {
+		if (mapId >= kFirstMaps[i] && mapId <= kLastMaps[i])
+			return kMapTypes[i];
 	}
 	return 7;
 }
 
 bool MapTransitionServices::transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize) {
-	if (!resident || residentSize <= 0x5994)
+	if (!resident || residentSize <= Data::kMapEntryPosition)
 		return false;
 	const byte type = getPlayMapType(mapId);
 	const bool outdoor = type == 3 || type == 4 || type == 6;
-	const bool reloadResources = outdoor ? resident[0x39d] != 1 : type != resident[0x39c];
+	const bool reloadResources = outdoor ? resident[Data::kOutdoors] != 1 : type != resident[Data::kMapType];
 	uint32 result = 0;
 	if (!performMapTransition(kTransitionPageZero, 0, result))
 		return false;
-	if (mapId != resident[0x392]) {
-		resident[0x39d] = outdoor ? 1 : 0;
-		resident[0x392] = mapId;
+	if (mapId != resident[Data::kCurrentMapId]) {
+		resident[Data::kOutdoors] = outdoor ? 1 : 0;
+		resident[Data::kCurrentMapId] = mapId;
 		if (reloadResources) {
 			if (!performMapTransition(kTransitionLoadingMessage, 0, result))
 				return false;
@@ -195,22 +212,22 @@ bool MapTransitionServices::transitionPlayMap(byte mapId, byte x, byte y, byte *
 		if (outdoor) {
 			if (!performMapTransition(kTransitionLoadOutdoorTerrain, 0, result))
 				return false;
-			WRITE_LE_UINT32(resident + 0x37a, result);
-			WRITE_LE_UINT16(resident + 0x3a0, 0xffff);
+			WRITE_LE_UINT32(resident + Data::kOutdoorTerrainHandle, result);
+			WRITE_LE_UINT16(resident + Data::kLastViewportSprite, 0xffff);
 		}
-		resident[0x39c] = type;
+		resident[Data::kMapType] = type;
 		if (!performMapTransition(kTransitionLoadEvents, 0, result))
 			return false;
-		WRITE_LE_UINT16(resident + 0x42c, 0xffff);
+		WRITE_LE_UINT16(resident + Data::kEventBlockEnd, 0xffff);
 		if (!performMapTransition(kTransitionLoadMapData, 0, result))
 			return false;
 	}
 	if (x == 0xff) {
-		resident[0x393] = resident[0x5994] & 0x0f;
-		resident[0x394] = resident[0x5994] >> 4;
+		resident[Data::kPlayX] = resident[Data::kMapEntryPosition] & 0x0f;
+		resident[Data::kPlayY] = resident[Data::kMapEntryPosition] >> 4;
 	} else {
-		resident[0x393] = x;
-		resident[0x394] = y;
+		resident[Data::kPlayX] = x;
+		resident[Data::kPlayY] = y;
 	}
 	if (!performMapTransition(kTransitionPageOne, 0, result))
 		return false;
@@ -226,20 +243,20 @@ bool MapTransitionServices::transitionPlayMap(byte mapId, byte x, byte y, byte *
 		return false;
 	if (!performMapTransition(kTransitionDrawView, 0, result))
 		return false;
-	const MapTransitionAction panel = resident[0x3ce] == 1 ? kTransitionDrawOutdoorPanel : kTransitionDrawIndoorPanel;
+	const MapTransitionAction panel = resident[Data::kPanelMode] == Data::kProtectionPanel ? kTransitionDrawOutdoorPanel : kTransitionDrawIndoorPanel;
 	if (!performMapTransition(panel, 0, result))
 		return false;
 	if (!performMapTransition(kTransitionCopyPage, 0, result))
 		return false;
-	resident[0x430] = 0;
-	resident[0x42e] = 1;
+	resident[Data::kDirtyRegions] = 0;
+	resident[Data::kCheckTileEvent] = 1;
 	return performMapTransition(kTransitionPageOne, 0, result);
 }
 
 bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &services) {
-	if (!resident || residentSize <= 0x59c7)
+	if (!resident || residentSize <= Data::kFacingWallShift)
 		return false;
-	byte &facing = resident[0x3cf];
+	byte &facing = resident[Data::kPlayFacing];
 	if (key == 0xf1) {
 		switch (facing) {
 		case 'N': facing = 'E'; break;
@@ -259,8 +276,8 @@ bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &
 	byte mask, shift;
 	int8 dx, dy;
 	if (movementFacing(facing, mask, shift, dx, dy)) {
-		resident[0x59c6] = mask;
-		resident[0x59c7] = shift;
+		resident[Data::kFacingWallMask] = mask;
+		resident[Data::kFacingWallShift] = shift;
 	}
 	services.finishPartyTurn(resident);
 	return true;
@@ -269,7 +286,7 @@ bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &
 bool moveParty(bool backward, byte *resident, uint residentSize, MovementServices &services) {
 	if (!resident || residentSize <= 0x695f)
 		return false;
-	const byte originalFacing = resident[0x3cf];
+	const byte originalFacing = resident[Data::kPlayFacing];
 	byte mask, shift;
 	int8 dx, dy;
 	if (!movementFacing(originalFacing, mask, shift, dx, dy))
@@ -280,24 +297,24 @@ bool moveParty(bool backward, byte *resident, uint residentSize, MovementService
 		if (redrawEffects)
 			services.redrawEffectPanel();
 		switch (originalFacing) {
-		case 'N': resident[0x3cf] = 'S'; break;
-		case 'S': resident[0x3cf] = 'N'; break;
-		case 'E': resident[0x3cf] = 'W'; break;
-		case 'W': resident[0x3cf] = 'E'; break;
+		case 'N': resident[Data::kPlayFacing] = 'S'; break;
+		case 'S': resident[Data::kPlayFacing] = 'N'; break;
+		case 'E': resident[Data::kPlayFacing] = 'W'; break;
+		case 'W': resident[Data::kPlayFacing] = 'E'; break;
 		}
-		movementFacing(resident[0x3cf], mask, shift, dx, dy);
-		resident[0x59c6] = mask;
-		resident[0x59c7] = shift;
+		movementFacing(resident[Data::kPlayFacing], mask, shift, dx, dy);
+		resident[Data::kFacingWallMask] = mask;
+		resident[Data::kFacingWallShift] = shift;
 		services.refreshMapBoundary();
 	}
 	const int16 blockReason = services.getBlockReason();
 	if (backward) {
-		resident[0x3cf] = originalFacing;
+		resident[Data::kPlayFacing] = originalFacing;
 		byte restoredMask, restoredShift;
 		int8 unusedX, unusedY;
 		movementFacing(originalFacing, restoredMask, restoredShift, unusedX, unusedY);
-		resident[0x59c6] = restoredMask;
-		resident[0x59c7] = restoredShift;
+		resident[Data::kFacingWallMask] = restoredMask;
+		resident[Data::kFacingWallShift] = restoredShift;
 	}
 	if (blockReason != -1) {
 		if (!backward)
@@ -309,17 +326,17 @@ bool moveParty(bool backward, byte *resident, uint residentSize, MovementService
 		if (redrawEffects)
 			services.redrawEffectPanel();
 	}
-	resident[0x393] += dx;
-	resident[0x394] += dy;
+	resident[Data::kPlayX] += dx;
+	resident[Data::kPlayY] += dy;
 	if (backward)
-		resident[0x39b] = 2;
+		resident[Data::kViewRefreshMode] = 2;
 	services.refreshMapBoundary();
 	if (backward)
-		--resident[0x39b];
+		--resident[Data::kViewRefreshMode];
 	else
-		resident[0x39b] = 1;
+		resident[Data::kViewRefreshMode] = 1;
 	WRITE_LE_UINT16(resident + 0x6050, 1);
-	resident[0x509] = 0;
+	resident[Data::kEncounterSucceeded] = 0;
 	Game::clearPendingTreasure(resident, residentSize);
 	services.playMovementSound();
 	return true;
@@ -327,10 +344,6 @@ bool moveParty(bool backward, byte *resident, uint residentSize, MovementService
 
 static bool samplePlayLookahead(byte x, byte y, byte facing, const byte *current,
 		const byte adjacent[4][256], byte lookahead[3][4]) {
-	static const int8 offsets[4][6] = {
-		{0, 1, -1, 0, 1, 0}, {0, -1, 1, 0, -1, 0},
-		{1, 0, 0, 1, 0, -1}, {-1, 0, 0, -1, 0, 1}
-	};
 	uint direction;
 	switch (facing) {
 	case 'N': direction = 0; break;
@@ -341,7 +354,7 @@ static bool samplePlayLookahead(byte x, byte y, byte facing, const byte *current
 	}
 	if (!current || !adjacent || !lookahead)
 		return false;
-	const int8 *step = offsets[direction];
+	const int8 *step = kLookaheadOffsets[direction];
 	for (uint path = 0; path < 3; ++path) {
 		byte sampleX = x + (path ? step[path * 2] : 0);
 		byte sampleY = y + (path ? step[path * 2 + 1] : 0);
@@ -387,96 +400,123 @@ bool calculateVisibleSprites(byte facing, const byte lookahead[3][4], byte selec
 	const byte rightMask = mask == 3 ? 0xc0 : byte(mask >> 2);
 	const byte leftShift = (shift + 2) & 7;
 	const byte rightShift = shift ? shift - 2 : 6;
-	static const byte leftInner[] = {17, 18, 19, 0};
-	static const byte leftOuter[] = {13, 14, 15, 16};
-	static const byte rightInner[] = {1, 2, 3, 4};
-	static const byte rightOuter[] = {9, 10, 11, 12};
-	static const byte center[] = {5, 6, 7, 8};
 	for (uint depth = 0; depth < 4; ++depth) {
 		const byte centerTile = lookahead[0][depth];
 		const byte left = centerTile & leftMask;
 		const byte right = centerTile & rightMask;
 		if (left)
-			selectors[leftInner[depth]] = left >> leftShift;
+			selectors[kLeftInnerSelectors[depth]] = left >> leftShift;
 		else
-			selectors[leftOuter[depth]] = (lookahead[1][depth] & mask) >> shift;
+			selectors[kLeftOuterSelectors[depth]] = (lookahead[1][depth] & mask) >> shift;
 		if (right)
-			selectors[rightInner[depth]] = right >> rightShift;
+			selectors[kRightInnerSelectors[depth]] = right >> rightShift;
 		else
-			selectors[rightOuter[depth]] = (lookahead[2][depth] & mask) >> shift;
+			selectors[kRightOuterSelectors[depth]] = (lookahead[2][depth] & mask) >> shift;
 		if (centerTile & mask) {
-			selectors[center[depth]] = (centerTile & mask) >> shift;
+			selectors[kCenterSelectors[depth]] = (centerTile & mask) >> shift;
 			if (depth < 2) {
-				if (!selectors[leftInner[depth]] && !selectors[leftOuter[depth]])
-					selectors[leftOuter[depth + 1]] = (lookahead[1][depth + 1] & mask) >> shift;
-				if (!selectors[rightInner[depth]] && !selectors[rightOuter[depth]])
-					selectors[rightOuter[depth + 1]] = (lookahead[2][depth + 1] & mask) >> shift;
+				if (!selectors[kLeftInnerSelectors[depth]] && !selectors[kLeftOuterSelectors[depth]])
+					selectors[kLeftOuterSelectors[depth + 1]] = (lookahead[1][depth + 1] & mask) >> shift;
+				if (!selectors[kRightInnerSelectors[depth]] && !selectors[kRightOuterSelectors[depth]])
+					selectors[kRightOuterSelectors[depth + 1]] = (lookahead[2][depth + 1] & mask) >> shift;
 			}
 			break;
 		}
 	}
 	for (uint depth = 0; depth < 2; ++depth) {
-		if (selectors[leftInner[depth]] && selectors[leftOuter[depth + 1]] == 3)
-			selectors[leftOuter[depth + 1]] = 1;
-		if (selectors[rightInner[depth]] && selectors[rightOuter[depth + 1]] == 3)
-			selectors[rightOuter[depth + 1]] = 1;
+		if (selectors[kLeftInnerSelectors[depth]] && selectors[kLeftOuterSelectors[depth + 1]] == 3)
+			selectors[kLeftOuterSelectors[depth + 1]] = 1;
+		if (selectors[kRightInnerSelectors[depth]] && selectors[kRightOuterSelectors[depth + 1]] == 3)
+			selectors[kRightOuterSelectors[depth + 1]] = 1;
 	}
 	return true;
 }
 
 bool storeResidentLookahead(byte *resident, uint residentSize, byte facing,
 		const byte lookahead[3][4], byte eventTile) {
-	if (!resident || !lookahead || residentSize < 0x59d6)
+	if (!resident || !lookahead || residentSize < Data::kMapWalls)
 		return false;
 	byte mask, shift;
 	int8 dx, dy;
 	if (!movementFacing(facing, mask, shift, dx, dy))
 		return false;
-	resident[0x3cf] = facing;
-	resident[0x59c6] = mask;
-	resident[0x59c7] = shift;
-	resident[0x59c8] = eventTile;
+	resident[Data::kPlayFacing] = facing;
+	resident[Data::kFacingWallMask] = mask;
+	resident[Data::kFacingWallShift] = shift;
+	resident[Data::kCurrentCellFlags] = eventTile;
 	for (uint path = 0; path < 3; ++path)
-		Common::copy(lookahead[path], lookahead[path] + 4, resident + 0x59ca + path * 4);
+		Common::copy(lookahead[path], lookahead[path] + 4, resident + Data::kLookaheadTiles + path * 4);
 	return true;
 }
 
 bool storeResidentMap(byte *resident, uint residentSize, byte mapId, const byte *attributes,
 		const byte *visual, const byte *events, const byte adjacent[4][256]) {
-	static const uint offsets[] = {0x5bd6, 0x5cd6, 0x5dd8, 0x5ed8};
-	if (!resident || !attributes || !visual || !events || !adjacent || residentSize < 0x5fd8)
+	if (!resident || !attributes || !visual || !events || !adjacent || residentSize < Data::kWestMapWalls + 256)
 		return false;
-	resident[0x399] = mapId;
-	Common::copy(attributes, attributes + 0x40, resident + 0x5986);
-	Common::copy(visual, visual + 0x100, resident + 0x59d6);
-	Common::copy(events, events + 0x100, resident + 0x5ad6);
+	resident[Data::kLoadedMapId] = mapId;
+	Common::copy(attributes, attributes + 0x40, resident + Data::kCurrentMapAttributes);
+	Common::copy(visual, visual + 0x100, resident + Data::kMapWalls);
+	Common::copy(events, events + 0x100, resident + Data::kMapTileFlags);
 	for (uint i = 0; i < 4; ++i)
-		Common::copy(adjacent[i], adjacent[i] + 0x100, resident + offsets[i]);
+		Common::copy(adjacent[i], adjacent[i] + 0x100, resident + kNeighborWallFields[i]);
 	return true;
+}
+
+MapRefreshResult prepareBoundaryMove(byte *resident, uint residentSize, MapBoundaryResult &boundary) {
+	const MapRefreshResult result = refreshResidentBoundary(resident, residentSize, boundary);
+	if (result == kMapTransitionRequired) {
+		resident[Data::kPlayX] = boundary.x;
+		resident[Data::kPlayY] = boundary.y;
+	}
+	return result;
 }
 
 MapRefreshResult refreshResidentBoundary(byte *resident, uint residentSize,
 		MapBoundaryResult &boundary) {
-	if (!resident || residentSize < 0x5fd8)
+	if (!resident || residentSize < Data::kWestMapWalls + 256)
 		return kMapRefreshUnsupported;
-	boundary = resolveMapBoundary(resident[0x393], resident[0x394], resident + 0x598b);
+	boundary = resolveMapBoundary(resident[Data::kPlayX], resident[Data::kPlayY], resident + Data::kAdjacentMapIds);
 	if (boundary.transition)
 		return kMapTransitionRequired;
 	byte adjacent[4][256];
-	static const uint offsets[] = {0x5bd6, 0x5cd6, 0x5dd8, 0x5ed8};
 	for (uint i = 0; i < 4; ++i)
-		Common::copy(resident + offsets[i], resident + offsets[i] + 256, adjacent[i]);
+		Common::copy(resident + kNeighborWallFields[i], resident + kNeighborWallFields[i] + 256, adjacent[i]);
 	byte lookahead[3][4];
-	if (!samplePlayLookahead(resident[0x393], resident[0x394], resident[0x3cf], resident + 0x59d6,
+	if (!samplePlayLookahead(resident[Data::kPlayX], resident[Data::kPlayY], resident[Data::kPlayFacing], resident + Data::kMapWalls,
 			adjacent, lookahead))
 		return kMapRefreshUnsupported;
-	const uint16 eventAddress = uint16(0x5ad6 + uint(resident[0x394]) * 16 + resident[0x393]);
+	const uint16 eventAddress = uint16(Data::kMapTileFlags + uint(resident[Data::kPlayY]) * 16 + resident[Data::kPlayX]);
 	if (eventAddress >= residentSize)
 		return kMapRefreshUnsupported;
-	resident[0x59c8] = resident[eventAddress];
+	resident[Data::kCurrentCellFlags] = resident[eventAddress];
 	for (uint i = 0; i < 3; ++i)
-		Common::copy(lookahead[i], lookahead[i] + 4, resident + 0x59ca + i * 4);
+		Common::copy(lookahead[i], lookahead[i] + 4, resident + Data::kLookaheadTiles + i * 4);
 	return kMapRefreshed;
+}
+
+bool MapTransitionServices::finishPartyTravel(byte *resident, uint size, byte oldMap, byte oldX, byte oldY, MovementServices &movement) {
+	const byte map = resident[Data::kCurrentMapId];
+	const byte x = resident[Data::kPlayX], y = resident[Data::kPlayY];
+	if (oldMap != map) {
+		uint32 result = 0;
+		if (!performMapTransition(kTransitionSavePage, 0, result))
+			return false;
+		resident[Data::kCurrentMapId] = 0xff;
+		if (!transitionPlayMap(map, x, y, resident, size) || !performMapTransition(kTransitionRestorePage, 0, result))
+			return false;
+	} else if (oldX != x || oldY != y) {
+		if (x == 0xff) {
+			resident[Data::kPlayX] = resident[Data::kMapEntryPosition] & 15;
+			resident[Data::kPlayY] = resident[Data::kMapEntryPosition] >> 4;
+		}
+		movement.refreshMapBoundary();
+		resident[Data::kViewRefreshMode] = 1;
+	} else {
+		return true;
+	}
+	WRITE_LE_UINT16(resident + 0x6050, 1);
+	resident[Data::kEncounterSucceeded] = 0;
+	return true;
 }
 
 } // namespace Maps

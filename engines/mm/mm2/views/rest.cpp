@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 #include "mm/mm2/mm2.h"
@@ -34,19 +35,19 @@ bool Rest::run() {
 	beginDialog();
 	_inEncounter = false;
 	ScriptServices &services = scripts();
-	resident[0x430] = 1;
+	resident[Data::kDirtyRegions] = Data::kRedrawStatus;
 	services.setDisplayPageZero();
-	if (resident[0x59c8] & 8) {
-		services.drawRestMessage(0x2a5c);
+	if (!Game::canRestHere(resident.data())) {
+		services.drawCenteredMessage("Too dangerous!");
 		return endDialog();
 	}
-	services.drawRestMessage(0x2a6b);
+	services.drawCenteredMessage("Rest here? (Y/N)");
 	waitAnswer();
 	return tick();
 }
 
 bool Rest::waitAnswer() {
-	return g_engine->playResidentState()[0x39d] ? waitKey() : waitIndoor();
+	return g_engine->playResidentState()[Data::kOutdoors] ? waitKey() : waitIndoor();
 }
 
 bool Rest::handleInput(uint16 key) {
@@ -54,12 +55,12 @@ bool Rest::handleInput(uint16 key) {
 		return endDialog();
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	ScriptServices &services = scripts();
-	if (resident[uint16(0x482b + key)] & 2) key -= 0x20;
+	if (resident[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 	if (key != 'Y' && key != 'N')
 		return waitAnswer();
 	if (key == 'N') {
 		services.drawStatusBar();
-		resident[0x430] = 0;
+		resident[Data::kDirtyRegions] = 0;
 		return endDialog();
 	}
 	if (!Game::completeRest(resident.data(), resident.size(), services))

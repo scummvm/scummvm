@@ -25,6 +25,10 @@ namespace MM {
 namespace MM2 {
 namespace Gfx {
 
+static const uint32 kDecimalPowers[] = {
+	1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 0x540be400
+};
+
 Common::String glyphString(byte glyph) {
 	Common::String text;
 	text += (char)glyph;
@@ -32,20 +36,17 @@ Common::String glyphString(byte glyph) {
 }
 
 Common::String formatNativeDecimal(uint32 value, int minimumWidth, char padding) {
-	static const uint32 kPowers[] = {
-		1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 0x540be400
-	};
 	if (minimumWidth > 24)
 		minimumWidth = 24;
 	int digits = 1;
-	for (uint i = 1; i < ARRAYSIZE(kPowers); ++i)
-		if (value >= kPowers[i])
+	for (uint i = 1; i < ARRAYSIZE(kDecimalPowers); ++i)
+		if (value >= kDecimalPowers[i])
 			++digits;
 	Common::String text;
 	for (int i = digits; i < minimumWidth; ++i)
 		text += padding;
 	for (int i = digits; i > 0; --i) {
-		const uint32 divisor = kPowers[i - 1];
+		const uint32 divisor = kDecimalPowers[i - 1];
 		const uint32 digit = value / divisor;
 		text += char('0' + byte(digit));
 		value -= divisor * digit;

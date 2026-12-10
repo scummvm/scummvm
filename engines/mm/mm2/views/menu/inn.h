@@ -42,7 +42,6 @@ private:
 	byte _displayMode = 0;
 
 	bool isSelected(uint slot) const;
-	bool removeSlot(uint slot);
 	uint countBank(uint firstSlot, uint lastSlot) const;
 	bool isVisible(uint slot) const;
 	void drawRoster();

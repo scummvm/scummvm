@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "common/algorithm.h"
@@ -40,9 +41,9 @@ bool MonsterAnimationServices::prepare(byte image, ScriptServices &scripts) {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	if (!image)
 		return false;
-	if (resident[0x39e])
+	if (resident[Data::kPlayViewDark])
 		scripts.clearScreenRegion(8);
-	resident[0x398] = 0;
+	resident[Data::kMapResourcesReleased] = 0;
 	Common::Array<byte> data;
 	if (!g_engine->resources().readImage("monsters", data))
 		return false;

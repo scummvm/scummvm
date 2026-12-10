@@ -19,6 +19,8 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/characters.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/util.h"
@@ -27,7 +29,7 @@
 #include "mm/mm2/game/time.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/utils/random.h"
+#include "mm/mm2/game/treasure.h"
 #include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/views/play/map_view.h"
@@ -62,65 +64,33 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	case Game::kPlayShowMap:
 		if (engine._views->_fullMap.open())
 			return true;
-		services.missing = residentState[0x393] >= 16 || residentState[0x394] >= 16 ?
+		services.missing = residentState[Data::kPlayX] >= 16 || residentState[Data::kPlayY] >= 16 ?
 			"full-map stack image index" : "uninitialized full-map facing";
 		return false;
 	case Game::kPlayGameOptions:
 		return engine._views->_gameOptions.open();
 	case Game::kPlayDismissHireling: return engine._views->_partyOrder.dismiss();
 	case Game::kPlayReorderParty: return engine._views->_partyOrder.reorder();
-	case Game::kPlayBashDoor: {
-		byte *resident = residentState.data();
-		const uint16 cell = uint16(0x59d6 + resident[0x393] + resident[0x394] * 16);
-		const byte terrain = (resident[cell] >> (resident[0x59c7] & 31)) & 3;
-		auto moveForward = [&]() {
-			return Maps::moveParty(false, resident, residentState.size(), services) &&
+	case Game::kPlayBashDoor:
+		switch (Game::bashDoor(residentState.data())) {
+		case Game::DoorAction::move:
+			return Maps::moveParty(false, residentState.data(), residentState.size(), services) &&
 				services.performPlayCommandAction(Game::kPlayAdvanceTime, 1);
-		};
-		if (resident[0x39d] == 1 || !terrain || !(resident[0x59c8] & resident[0x59c6] & 0x55))
-			return moveForward();
-		if (terrain != 2) { services.showBlockedMessage(1); return true; }
-		const int16 count = int16(READ_LE_UINT16(resident + 0x426));
-		if (count <= 0) return false;
-		const uint16 first = READ_LE_UINT16(resident + 0x416);
-		if (first >= 48) return false;
-		byte might = resident[0x7e20 + first * 0x82 + 0x6b];
-		if (count > 1) {
-			const uint16 second = READ_LE_UINT16(resident + 0x418);
-			if (second >= 48) return false;
-			might += resident[0x7e20 + second * 0x82 + 0x6b];
-		}
-		ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
-		uint16 value;
-		if (!rng.range(10, 109, value)) return false;
-		const byte roll = byte(value) / 10;
-		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
-		if (roll != 5 && resident[0x5998] > byte(might + roll)) {
-			services.showBlockedMessage(2);
-			return true;
-		}
-		if (!rng.range(1, 100, value)) return false;
-		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
-		if (byte(value) < 51) {
+		case Game::DoorAction::wall: services.showBlockedMessage(1); return true;
+		case Game::DoorAction::tooStrong: services.showBlockedMessage(2); return true;
+		case Game::DoorAction::trap:
 			engine.getScreen()->selectPage(0);
 			return engine._views->_search.doorTrap();
+		default: return false;
 		}
-		const uint16 tile = uint16(resident[0x394] * 16 + resident[0x393]);
-		resident[0x59c8] = ((resident[0x59d6 + tile] & resident[0x59c6]) >> 1) ^ resident[0x59c8];
-		resident[0x5ad6 + tile] = resident[0x59c8];
-		return moveForward();
-	}
-	case Game::kPlayUnlockDoor: {
-		byte *resident = residentState.data();
+	case Game::kPlayUnlockDoor:
 		engine.getScreen()->selectPage(0);
-		if (resident[0x39d]) return true;
-		const uint16 cell = uint16(0x59d6 + resident[0x393] + resident[0x394] * 16);
-		const byte facingBits = resident[cell] & resident[0x59c6];
-		if ((facingBits >> (resident[0x59c7] & 31)) != 2) return true;
-		if (resident[0x59c8] & (facingBits >> 1)) return engine._views->_search.pickLock();
-		services.showBlockedMessage(3);
+		switch (Game::inspectDoor(residentState.data())) {
+		case Game::LockState::locked: return engine._views->_search.pickLock();
+		case Game::LockState::unlocked: services.showBlockedMessage(3); break;
+		case Game::LockState::noDoor: break;
+		}
 		return true;
-	}
 	case Game::kPlaySetPageZero: engine.getScreen()->selectPage(0); return true;
 	case Game::kPlaySetPageOne: engine.getScreen()->selectPage(1); return true;
 	case Game::kPlayDrawIndoorPanel: engine.panels().drawPlayIndoorSidePanel(); g_engine->updateScreen(); return true;
@@ -130,18 +100,18 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	case Game::kPlayRest:
 		return engine._views->_rest.run();
 	case Game::kPlayScreenReset: {
-		WRITE_LE_UINT16(&residentState[0x4e04], 0);
+		WRITE_LE_UINT16(&residentState[Data::kDrawFullPlayFrame], 0);
 		if (!engine.getScreen()->copyScreenToBack())
 			return false;
 		engine.getScreen()->selectPage(1);
 		scriptServices.clearScreenRegion(8);
 		engine.panels().drawPlayPartyList();
-		if (READ_LE_UINT16(&residentState[0x4e04])) engine.panels().drawPlayStatusBar();
+		if (READ_LE_UINT16(&residentState[Data::kDrawFullPlayFrame])) engine.panels().drawPlayStatusBar();
 		engine.mapView().redrawView();
-		if (residentState[0x3ce] == 1) engine.mapView().drawOutdoorPanel(); else engine.panels().drawPlayIndoorSidePanel();
+		if (residentState[Data::kPanelMode] == Data::kProtectionPanel) engine.mapView().drawOutdoorPanel(); else engine.panels().drawPlayIndoorSidePanel();
 		engine.getScreen()->copyPage(1, 0);
 		g_engine->updateScreen(); engine.getScreen()->selectPage(1);
-		WRITE_LE_UINT16(&residentState[0x4e04], uint16(READ_LE_UINT16(&residentState[0x4e04]) + 1));
+		WRITE_LE_UINT16(&residentState[Data::kDrawFullPlayFrame], uint16(READ_LE_UINT16(&residentState[Data::kDrawFullPlayFrame]) + 1));
 		return true;
 	}
 	case Game::kPlayTurn:
@@ -156,11 +126,11 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		}
 		uint16 slots[8];
 		for (uint i = 0; i < ARRAYSIZE(slots); ++i)
-			slots[i] = READ_LE_UINT16(&residentState[0x416 + i * 2]);
+			slots[i] = READ_LE_UINT16(&residentState[Data::kPartyRosterIndices + i * 2]);
 		Game::WorldTimeChanges changes;
 		if (!Game::advanceTime(argument, residentState.data(), residentState.size(),
-				residentState.data() + 0x7e20, 0x1860, slots, ARRAYSIZE(slots),
-				int16(READ_LE_UINT16(&residentState[0x426])), changes,
+				residentState.data() + Data::kRoster, 0x1860, slots, ARRAYSIZE(slots),
+				int16(READ_LE_UINT16(&residentState[Data::kPartyCount])), changes,
 				[&services]() { return services.redrawLightEffectPanel(); }))
 			return false;
 		if (changes.redrawDate) {

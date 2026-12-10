@@ -20,10 +20,10 @@
  */
 
 #include "common/algorithm.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/characters.h"
 #include "common/system.h"
 #include "mm/mm2/gfx/images.h"
-#include "mm/mm2/utils/random.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_creation.h"
@@ -43,14 +43,6 @@ static const char *const kMenu2StatLabels[] = {
 	"D - Endurance...=", "E - Speed.......=", "F - Accuracy....=", "G - Luck........="
 };
 
-static const int8 kMenu2RaceStatAdjustments[5][7] = {
-	{ 0, 0, 0, 0, 0, 0, 0 },
-	{ -1, 1, 0, -1, 0, 1, 0 },
-	{ 0, -1, 0, 1, -1, 0, 1 },
-	{ 0, 0, 0, 0, -1, -1, 2 },
-	{ 1, -1, -1, 1, 0, 0, -1 }
-};
-
 static const uint16 kMenu2ThrowX[] = {
 	0, 24, 40, 40, 40, 40, 280, 264, 216, 192, 184
 };
@@ -59,38 +51,17 @@ static const byte kMenu2ThrowY[] = {
 	0, 0, 0, 0, 0, 0, 41, 44, 41, 44, 42
 };
 
-void CharacterCreation::checkEligibility(const byte stats[7], byte eligible[8]) {
-	eligible[0] = stats[0] >= 15;
-	eligible[1] = stats[0] >= 13 && stats[2] >= 13 && stats[3] >= 13;
-	eligible[2] = stats[1] >= 13 && stats[5] >= 13;
-	eligible[3] = stats[2] >= 13;
-	eligible[4] = stats[1] >= 13;
-	eligible[5] = stats[6] >= 13;
-	eligible[6] = stats[4] >= 13 && stats[5] >= 13;
-	eligible[7] = stats[3] >= 15;
-}
-
 void CharacterCreation::rollAttributes() {
-	ResidentRandom rng(g_engine->residentSeed());
-	Common::fill(_stats, _stats + 7, 0);
-	for (uint pass = 0; pass < 3; ++pass) {
-		for (uint stat = 0; stat < 7; ++stat) {
-			uint16 value = 0;
-			rng.range(10, 79, value);
-			_stats[stat] += (value & 0xff) / 10;
-		}
-	}
-	g_engine->setResidentSeed(rng.seed());
-	checkEligibility(_stats, _eligible);
+	g_engine->setResidentSeed(Data::rollAttributes(g_engine->residentSeed(), _stats, _eligible));
 }
 
 void CharacterCreation::drawOptions() {
 	const byte color = textColor();
 	if (g_engine->roster().findFreeSlot() < 0)
 		g_engine->drawText(9, 11, "*** Roster is Full ***", color, false);
-	for (uint i = 0; i < 7; ++i)
+	for (uint i = 0; i < Data::kRollCount; ++i)
 		g_engine->drawText(2, 12 + i, kMenu2StatLabels[i], color, false);
-	for (uint i = 0; i < 8; ++i)
+	for (uint i = 0; i < Data::kClassCount; ++i)
 		g_engine->drawText(0x1b, 12 + i, Common::String::format("- %s", Data::kClassNames[i]), color, false);
 	g_engine->drawText(2, 20, "Select Class  (1-8)", color, false);
 	g_engine->drawText(2, 21, "Exchange Stat (A-G)  (ENT) to Reroll", color, true);
@@ -98,10 +69,10 @@ void CharacterCreation::drawOptions() {
 
 void CharacterCreation::drawRolled(bool showEligible) {
 	const byte color = textColor();
-	for (uint i = 0; i < 7; ++i)
+	for (uint i = 0; i < Data::kRollCount; ++i)
 		g_engine->drawText(20, 12 + i, Common::String::format("%2u", _stats[i]), color, false);
 	if (showEligible) {
-		for (uint i = 0; i < 8; ++i)
+		for (uint i = 0; i < Data::kClassCount; ++i)
 			g_engine->drawText(0x19, 12 + i, _eligible[i] ? Common::String::format("%u", i + 1) : " ", color, false);
 	}
 	g_engine->updateScreen();
@@ -114,7 +85,7 @@ void CharacterCreation::redrawScreen() {
 }
 
 void CharacterCreation::restoreStats() {
-	Common::copy(_originalStats, _originalStats + 7, _stats);
+	Common::copy(_originalStats, _originalStats + Data::kRollCount, _stats);
 }
 
 bool CharacterCreation::msgFocus(const Graphics::Views::FocusMessage &msg) {
@@ -123,7 +94,7 @@ bool CharacterCreation::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	const byte color = textColor();
 	g_engine->clearMenu2Cells(1, 0x0b, 0x26, 0x16);
 	g_engine->drawText(10, 0, "(Create New Characters)", color, false);
-	g_engine->drawText(0x0b, 0x17, "('ESC' to go back)", color, false);
+	g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
 	drawOptions();
 	startThrow(kShowRoll);
 	return true;
@@ -188,7 +159,7 @@ void CharacterCreation::choose(int key) {
 	_classId = key - '1';
 	if (!_eligible[_classId])
 		return;
-	Common::copy(_stats, _stats + 7, _originalStats);
+	Common::copy(_stats, _stats + Data::kRollCount, _originalStats);
 	g_engine->clearMenu2Cells(0x18, 0x0c, 0x26, 0x14);
 	g_engine->clearMenu2Cells(2, 0x15, 0x26, 0x15);
 	g_engine->drawText(0x17, 0x0c, Common::String::format("Class= %s", Data::kClassNames[_classId]), color, false);
@@ -207,8 +178,7 @@ void CharacterCreation::chooseRace(int key) {
 	}
 	_race = key - '1';
 	g_engine->drawText(0x17, 0x0d, Common::String::format(" Race= %s", Data::kRaceNames[_race]), color, false);
-	for (uint i = 0; i < 7; ++i)
-		_stats[i] += kMenu2RaceStatAdjustments[_race][i];
+	Data::applyRaceAdjustments(_stats, _race);
 	drawRolled(false);
 	g_engine->clearMenu2Cells(0x19, 0x0e, 0x26, 0x13);
 	for (uint i = 0; i < ARRAYSIZE(Data::kAlignmentNames); ++i)
@@ -293,7 +263,7 @@ bool CharacterCreation::tick() {
 				return true;
 			if (key >= 'A' && key <= 'G' && key != int('A' + _exchangeStat))
 				SWAP(_stats[_exchangeStat], _stats[key - 'A']);
-			checkEligibility(_stats, _eligible);
+			Data::checkClassEligibility(_stats, _eligible);
 			drawOptions();
 			drawRolled(true);
 			_state = kChoose;

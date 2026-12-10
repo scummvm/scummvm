@@ -298,6 +298,7 @@ MODULE_OBJS += \
 	mm2/console.o \
 	mm2/data/characters.o \
 	mm2/data/equipment.o \
+	mm2/data/messages.o \
 	mm2/data/monsters.o \
 	mm2/data/party.o \
 	mm2/data/play_state.o \
@@ -314,6 +315,9 @@ MODULE_OBJS += \
 	mm2/game/party_spells.o \
 	mm2/game/spell_casting.o \
 	mm2/game/time.o \
+	mm2/game/cave_rules.o \
+	mm2/game/control_puzzle.o \
+	mm2/game/town_services.o \
 	mm2/game/treasure.o \
 	mm2/game/turn.o \
 	mm2/gfx/animation.o \

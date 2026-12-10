@@ -29,6 +29,9 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+void recordPartyDeath(byte *state);
+void returnPartyToInn(byte *state);
+
 enum PlayLoopAction {
 	kLoopResumeAfterDeath, kLoopDrawView, kLoopCopyView,
 	kLoopDrawAutomap, kLoopCopyAutomap, kLoopPageZero, kLoopDrawFacing,

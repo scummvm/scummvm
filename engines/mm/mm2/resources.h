@@ -49,6 +49,8 @@ class Resources {
 	bool loadItems();
 
 public:
+	enum StringBank { kCaveStrings, kTavernStrings, kBlacksmithStrings, kControlRoomStrings, kTempleStrings };
+
 	void setRenderMode(Common::RenderMode mode);
 	Common::RenderMode renderMode() const { return _mode; }
 	bool readImage(const char *name, Common::Array<byte> &data) const;

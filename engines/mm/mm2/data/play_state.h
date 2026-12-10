@@ -30,6 +30,8 @@ namespace Maps {
 class MapData;
 }
 
+class Roster;
+
 struct PlayState {
 	Common::Array<byte> resident;
 	Common::Array<byte> encounterMonsters;
@@ -47,6 +49,8 @@ struct PlayState {
 	byte eventTile = 0;
 	byte animationFrame = 1;
 
+	bool restoreInnParty(Roster &roster);
+	bool prepareInnReturn(byte previousMode);
 	void setTownEntry(uint town);
 	bool loadMapLayers(Maps::MapData &mapData);
 };

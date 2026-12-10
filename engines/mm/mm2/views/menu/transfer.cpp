@@ -20,6 +20,7 @@
  */
 
 #include "common/system.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/transfer.h"
 
@@ -63,7 +64,7 @@ bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	g_engine->drawText(10, 0, "(Transfer Characters)", color, 0, false);
 	for (uint i = 0; i < 7; ++i)
 		g_engine->drawText(2, 0x0c + i, kTransferText[i], color, false);
-	g_engine->drawCenteredTextOpaque(0x17, "('ESC' to go back)", color);
+	g_engine->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
 	for (uint page = 0; page < 2; ++page) {
 		g_engine->fillPixelRectInclusive(8, 8, 0x136, 0x36, topColor());
 		g_engine->fillPixelRectInclusive(8, 0x37, 0x136, 0x4f, bottomColor());
@@ -140,7 +141,7 @@ void Transfer::finishPath(const Common::String &typed) {
 		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
 			baseName = typed.substr(i + 1);
 	const Common::Path path(baseName);
-	const bool found = !baseName.empty() && g_engine->roster().importMm1Roster(path);
+	const bool found = !baseName.empty() && g_engine->roster().importMM1Roster(path);
 	g_engine->clearMenu2Cells(1, 20, 38, 22);
 	if (!found) {
 		g_engine->drawText(6, 20, "File not found... press ENTER", color, true);

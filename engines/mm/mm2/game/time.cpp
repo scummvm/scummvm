@@ -18,6 +18,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/characters.h"
 #include "common/endian.h"
 #include "mm/mm2/game/time.h"
 
@@ -28,12 +30,12 @@ namespace Game {
 bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		uint rosterSize, const uint16 *partySlots, uint partySlotCount, int16 partyCount,
 		WorldTimeChanges &changes, const std::function<bool()> &redrawLight) {
-	if (!resident || residentSize <= 0x59c8)
+	if (!resident || residentSize <= Data::kCurrentCellFlags)
 		return false;
-	const uint16 index = READ_LE_UINT16(resident + 0x3ca);
-	const uint16 dayOffset = uint16(0x3a2 + index * 2);
-	const uint16 yearOffset = uint16(0x3b6 + index * 2);
-	const int16 nextTicks = int16(uint16(READ_LE_UINT16(resident + 0x3cc) + uint16(ticks)));
+	const uint16 index = READ_LE_UINT16(resident + Data::kCalendarIndex);
+	const uint16 dayOffset = uint16(Data::kCalendarDays + index * 2);
+	const uint16 yearOffset = uint16(Data::kCalendarYears + index * 2);
+	const int16 nextTicks = int16(uint16(READ_LE_UINT16(resident + Data::kSubdayTicks) + uint16(ticks)));
 	const bool advanceDay = nextTicks >= 256;
 	if (advanceDay) {
 		if (index >= 10)
@@ -43,51 +45,51 @@ bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		if (partyCount > 0 && (!roster || !partySlots || uint(partyCount) > partySlotCount))
 			return false;
 		for (int i = 0; i < partyCount; ++i) {
-			if (partySlots[i] >= 48 || uint(partySlots[i]) * 0x82 + 0x82 > rosterSize)
+			if (partySlots[i] >= 48 || (uint(partySlots[i]) + 1) * Data::kCharacterRecordSize > rosterSize)
 				return false;
 		}
 	}
 	changes = {false, false, advanceDay};
-	if (ticks == 1 && (resident[0x59c8] & 0x20) && resident[0x3d5]) {
-		--resident[0x3d5];
+	if (ticks == 1 && (resident[Data::kCurrentCellFlags] & 0x20) && resident[Data::kLightRemaining]) {
+		--resident[Data::kLightRemaining];
 		changes.redrawSidePanel = true;
 		if (redrawLight && !redrawLight())
 			return false;
 	}
-	WRITE_LE_UINT16(resident + 0x3cc, uint16(nextTicks));
+	WRITE_LE_UINT16(resident + Data::kSubdayTicks, uint16(nextTicks));
 	if (!advanceDay)
 		return true;
 	const uint16 day = uint16(READ_LE_UINT16(resident + dayOffset) + 1);
 	WRITE_LE_UINT16(resident + dayOffset, day);
-	WRITE_LE_UINT16(resident + 0x3cc, uint16(nextTicks % 256));
+	WRITE_LE_UINT16(resident + Data::kSubdayTicks, uint16(nextTicks % 256));
 	for (int i = 0; i < partyCount; ++i) {
-		byte *record = roster + uint(partySlots[i]) * 0x82;
-		if (++record[0x22] >= 181) {
-			++record[0x21];
-			record[0x22] = 1;
+		byte *record = roster + uint(partySlots[i]) * Data::kCharacterRecordSize;
+		if (++record[Data::kAgeDays] >= 181) {
+			++record[Data::kAgeYears];
+			record[Data::kAgeDays] = 1;
 		}
 	}
 	if (day == 60 || day == 120 || day == 180)
-		resident[0x3f4] = resident[0x3f5] = 0;
+		resident[Data::kCalendarPeriodFlags] = resident[Data::kCalendarPeriodFlags + 1] = 0;
 	if (int16(READ_LE_UINT16(resident + dayOffset)) > 180) {
 		WRITE_LE_UINT16(resident + dayOffset, 1);
 		const uint16 year = READ_LE_UINT16(resident + yearOffset);
 		if (year != 999)
 			WRITE_LE_UINT16(resident + yearOffset, uint16(year + 1));
-		resident[0x3ea] = 0;
+		resident[Data::kYearBoundaryReset] = 0;
 	}
-	changes.redrawDate = ticks == 1 && !resident[0x39a];
+	changes.redrawDate = ticks == 1 && !resident[Data::kStatusMessageVisible];
 	return true;
 }
 
 bool tickMovementEffects(byte *resident, uint residentSize, bool &redrawSidePanel) {
-	if (!resident || residentSize <= 0x3e1)
+	if (!resident || residentSize <= Data::kWizardEye)
 		return false;
-	const uint timerOffset = resident[0x39d] ? 0x3e0 : 0x3e1;
-	const bool hadEffect = (resident[0x3d8] | resident[0x3d9] | resident[0x3da] | resident[timerOffset]) != 0;
+	const uint timerOffset = resident[Data::kOutdoors] ? Data::kEagleEye : Data::kWizardEye;
+	const bool hadEffect = (resident[Data::kLevitation] | resident[Data::kWalkOnWater] | resident[Data::kGuardDog] | resident[timerOffset]) != 0;
 	if (resident[timerOffset])
 		--resident[timerOffset];
-	redrawSidePanel = !resident[0x3ce] && hadEffect;
+	redrawSidePanel = !resident[Data::kPanelMode] && hadEffect;
 	return true;
 }
 

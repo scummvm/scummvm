@@ -24,6 +24,7 @@
 #define MM_MM2_VIEWS_LOCATIONS_TEMPLE_H
 
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/game/town_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -37,11 +38,12 @@ class Temple : public ServiceDialog {
 	uint _selected = 0;
 	bool _guild = false, _membership = false;
 	bool _blessing = false, _refreshName = false;
-	byte _offered[4] = {};
+	Game::TempleOffer _offer;
+	bool selectCustomer();
 	bool handleInput(uint16 key) override;
 	bool drawMember();
 	bool drawGuild(bool redraw);
-	bool payGold(byte *member, uint32 price);
+	void drawGold(uint32 gold);
 	bool showMessage(uint index);
 	bool leave();
 public:

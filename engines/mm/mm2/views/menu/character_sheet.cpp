@@ -19,7 +19,9 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/util.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/data/characters.h"
 #include "common/config-manager.h"
@@ -90,14 +92,14 @@ static const byte kMenu2SpellFlagMasks[] = {
 static const char *menu2ConditionName(byte value) {
 	byte index = 0;
 
-	if (value == 0) {
+	if (value == Data::kHealthy) {
 		index = 0;
-	} else if (value < 0x80) {
+	} else if (value < Data::kTerminalCondition) {
 		for (index = 1; value != 1; ++index)
 			value >>= 1;
-	} else if (value == 0x81) {
+	} else if (value == Data::kDead) {
 		index = 8;
-	} else if (value == 0x82) {
+	} else if (value == Data::kStone) {
 		index = 9;
 	} else {
 		index = 10;
@@ -178,15 +180,15 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 	header += (char)key;
 	header += ") ";
 	header += Roster::recordName(record);
-	header += record[0x0c] == 0 ? ": M " : ": F ";
-	header += Data::kAlignmentNames[MIN<uint>(record[0x6a], ARRAYSIZE(Data::kAlignmentNames) - 1)];
+	header += record[Data::kSex] == 0 ? ": M " : ": F ";
+	header += Data::kAlignmentNames[MIN<uint>(record[Data::kCurrentAlignment], ARRAYSIZE(Data::kAlignmentNames) - 1)];
 	g_engine->drawText(1, 1, header, color, false);
 
 	Common::String raceClass = " ";
-	raceClass += Data::kRaceNames[MIN<uint>(record[0x0e], ARRAYSIZE(Data::kRaceNames) - 1)];
+	raceClass += Data::kRaceNames[MIN<uint>(record[Data::kRace], ARRAYSIZE(Data::kRaceNames) - 1)];
 	raceClass += ' ';
-	raceClass += Data::kClassNames[MIN<uint>(record[0x0f], ARRAYSIZE(Data::kClassNames) - 1)];
-	if (record[0x79] >= 0x80)
+	raceClass += Data::kClassNames[MIN<uint>(record[Data::kClass], ARRAYSIZE(Data::kClassNames) - 1)];
+	if (record[Data::kGuildAndProgressFlags] >= 0x80)
 		raceClass += '+';
 	g_engine->drawText(0x16, 1, raceClass, color, false);
 
@@ -204,33 +206,33 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 		g_engine->drawText(kMenu2ViewStatX[field], kMenu2ViewStatY[field], text, color, false);
 	};
 
-	drawStat(0, record[0x71], "");
-	drawStat(1, READ_LE_UINT16(record + 0x5e), "");
-	drawStat(2, READ_LE_UINT16(record + 0x74), "");
-	drawStat(3, record[0x21], "");
-	drawStat(4, record[0x6b], "");
-	drawStat(5, READ_LE_UINT16(record + 0x58), "");
-	drawStat(6, READ_LE_UINT16(record + 0x5a), "");
-	drawStat(7, READ_LE_UINT32(record + 0x62), "");
-	drawStat(8, record[0x6c], "");
-	drawStat(9, record[0x6d], "");
-	drawStat(10, record[0x24], "");
-	drawStat(11, record[0x72], "");
-	drawStat(12, READ_LE_UINT32(record + 0x66), "");
+	drawStat(0, record[Data::kCurrentLevel], "");
+	drawStat(1, READ_LE_UINT16(record + Data::kHitPoints), "");
+	drawStat(2, READ_LE_UINT16(record + Data::kCurrentMaxHitPoints), "");
+	drawStat(3, record[Data::kAgeYears], "");
+	drawStat(4, record[Data::kCurrentMight], "");
+	drawStat(5, READ_LE_UINT16(record + Data::kSpellPoints), "");
+	drawStat(6, READ_LE_UINT16(record + Data::kMaxSpellPoints), "");
+	drawStat(7, READ_LE_UINT32(record + Data::kExperience), "");
+	drawStat(8, record[Data::kCurrentIntelligence], "");
+	drawStat(9, record[Data::kCurrentPersonality], "");
+	drawStat(10, record[Data::kArmorClass], "");
+	drawStat(11, record[Data::kCurrentSpellLevel], "");
+	drawStat(12, READ_LE_UINT32(record + Data::kGold), "");
 	if (slot > 0x17) {
 		g_engine->drawText(0x18, 6, "Cost=", color, false);
 		g_engine->drawText(0x22, 6, "/Day", color, false);
 	}
-	drawStat(13, record[0x73], "");
-	drawStat(14, READ_LE_UINT16(record + 0x5c), "");
-	drawStat(15, record[0x6e], "");
-	drawStat(16, record[0x1e], "%");
-	drawStat(17, record[0x25], "");
-	drawStat(18, record[0x6f], "");
-	drawStat(19, record[0x70], "");
-	drawStat(20, record[0x50], "");
-	drawStat(21, record[0x50], "");
-	drawStat(22, record[0x26], "");
+	drawStat(13, record[Data::kCurrentEndurance], "");
+	drawStat(14, READ_LE_UINT16(record + Data::kGems), "");
+	drawStat(15, record[Data::kCurrentSpeed], "");
+	drawStat(16, record[Data::kThievery], "%");
+	drawStat(17, record[Data::kFood], "");
+	drawStat(18, record[Data::kCurrentAccuracy], "");
+	drawStat(19, record[Data::kCurrentLuck], "");
+	drawStat(20, record[Data::kSecondarySkillsPacked], "");
+	drawStat(21, record[Data::kSecondarySkillsPacked], "");
+	drawStat(22, record[Data::kCondition], "");
 	drawStat(23, 0, "");
 
 	for (uint i = 0; i < 6; ++i) {
@@ -239,7 +241,7 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 	}
 	drawItems(record, 0x28, 0x34, 4);
 	drawItems(record, 0x3a, 0x46, 0x17);
-	g_engine->drawText(0x0b, 0x17, "('ESC' to go back)", color, false);
+	g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
 	g_engine->updateScreen();
 }
 
@@ -250,7 +252,7 @@ void Views::CharacterSheet::drawSpellGrid(const byte *record) {
 	byte spellFlags[48];
 	byte *dst = spellFlags;
 	for (uint packedIndex = 0; packedIndex < 6; ++packedIndex) {
-		const byte packedFlags = record[0x51 + packedIndex];
+		const byte packedFlags = record[Data::kKnownSpells + packedIndex];
 		for (uint maskIndex = 0; maskIndex < 8; ++maskIndex)
 			*dst++ = (packedFlags & kMenu2SpellFlagMasks[maskIndex]) ? 1 : 0;
 	}
@@ -292,7 +294,7 @@ void Views::CharacterSheet::openSpellTextWindow(const byte *record) {
 	Gfx::Windows &w = g_engine->windows();
 	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
 	w.textWindow(_spellWindow).restoreMode = 1;
-	w.textWindow(_spellWindow).background = g_engine->_playState.resident[0x342];
+	w.textWindow(_spellWindow).background = g_engine->_playState.resident[Data::kBackgroundColor];
 	w.activateTextWindow(_spellWindow);
 	w.setTextWindowCachedFile(0);
 	drawSpellGrid(record);
@@ -324,9 +326,9 @@ void Views::CharacterSheet::openSpellBook(const byte *record) {
 
 void Views::CharacterSheet::closeSpellBook(bool inPlay) {
 	if (inPlay) {
-		g_engine->_residentSeed = READ_LE_UINT16(&g_engine->_playState.resident[0x4a14]);
+		g_engine->_residentSeed = READ_LE_UINT16(&g_engine->_playState.resident[Data::kRandomSeed]);
 		g_engine->mixResidentSeedWithClock();
-		WRITE_LE_UINT16(&g_engine->_playState.resident[0x4a14], g_engine->_residentSeed);
+		WRITE_LE_UINT16(&g_engine->_playState.resident[Data::kRandomSeed], g_engine->_residentSeed);
 	} else {
 		g_engine->mixResidentSeedWithClock();
 	}

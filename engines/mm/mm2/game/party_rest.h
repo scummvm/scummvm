@@ -27,10 +27,12 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+bool canRestHere(const byte *resident);
+
 class RestServices {
 public:
 	virtual ~RestServices() {}
-	virtual void drawRestMessage(uint16 offset) = 0;
+	virtual void drawCenteredMessage(const char *message) = 0;
 	virtual bool startRestEncounter() = 0;
 	virtual bool advanceRestTime(int16 ticks) = 0;
 	virtual bool restMapTransition(byte map, byte x, byte y) = 0;

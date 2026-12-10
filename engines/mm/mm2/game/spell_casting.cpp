@@ -19,22 +19,25 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/spell_casting.h"
+#include "mm/mm2/data/characters.h"
 #include "common/endian.h"
 
 namespace MM {
 namespace MM2 {
 namespace Game {
 
+const byte kFirstSpellByLevel[] = {0, 7, 14, 20, 26, 31, 36, 40, 44};
+static const byte kSpellsPerLevel[] = {7, 7, 6, 6, 5, 5, 4, 4, 4};
+
 bool getKnownSpellId(const byte *character, uint size, byte level, byte number, uint16 &spellId) {
-	static const byte bases[] = {0, 7, 14, 20, 26, 31, 36, 40, 44};
-	static const byte counts[] = {7, 7, 6, 6, 5, 5, 4, 4, 4};
-	if (!character || size < 0x73 || level == 0 || level > 9 || number == 0 || number > counts[level - 1])
+	if (!character || size <= Data::kCurrentSpellLevel || level == 0 || level > 9 || number == 0 || number > kSpellsPerLevel[level - 1])
 		return false;
-	const byte index = bases[level - 1] + number - 1;
-	if (!(character[0x51 + index / 8] & (1 << (index % 8))))
+	const byte index = kFirstSpellByLevel[level - 1] + number - 1;
+	if (!(character[Data::kKnownSpells + index / 8] & (1 << (index % 8))))
 		return false;
-	spellId = index + ((character[0x0f] == 2 || character[0x0f] == 4) ? 0 : 48);
+	spellId = index + ((character[Data::kClass] == Data::kArcher || character[Data::kClass] == Data::kSorcerer) ? 0 : kSpellsPerSchool);
 	return true;
 }
 
@@ -45,42 +48,49 @@ uint16 computeSpellPointCost(byte encoding, byte currentLevel, byte effectiveLev
 	const uint16 multiplier = (encoding & 0x30) >> 4;
 	if (multiplier)
 		return currentLevel * multiplier;
-	if (effectiveLevel > 10 && spellId != 42 && spellId != 46)
+	if (effectiveLevel > 10 && spellId != kMeteorShower && spellId != kStarBurst)
 		effectiveLevel = 10;
 	return ((encoding & 0x40) ? 10 : 8) + effectiveLevel;
+}
+
+bool allowsSpellHere(const byte *metadata, bool combat, bool indoorsWithCeiling, byte &error) {
+	error = 0;
+	const byte restriction = metadata[0] >> 6;
+	if (restriction == 3)
+		return false;
+	if (restriction == 1 && !combat) {
+		error = 3;
+		return false;
+	}
+	if (restriction == 2 && combat) {
+		error = 2;
+		return false;
+	}
+	if ((metadata[1] & 0x80) && indoorsWithCeiling) {
+		error = 4;
+		return false;
+	}
+	return true;
 }
 
 bool checkSpellRequirements(byte *resident, uint residentSize, const byte *character, uint characterSize,
 		const byte *metadata, uint16 spellId, bool ceiling, byte &error) {
 	if (!resident || residentSize < 0x10000 || !character || characterSize < 0x73 || !metadata)
 		return false;
-	error = 0;
-	const uint16 pointCost = computeSpellPointCost(metadata[1], character[0x71], resident[0x508], spellId);
-	WRITE_LE_UINT16(resident + 0x9e0c, pointCost);
-	const byte restriction = metadata[0] >> 6;
-	if (restriction == 3)
+	const uint16 pointCost = computeSpellPointCost(metadata[1], character[Data::kCurrentLevel], resident[Data::kEncounterMonsterCount], spellId);
+	WRITE_LE_UINT16(resident + Data::kSelectedSpellPointCost, pointCost);
+	if (!allowsSpellHere(metadata, resident[Data::kPanelMode] == Data::kCombatPanel,
+			resident[Data::kOutdoors] != 1 && ceiling, error))
 		return false;
-	if (restriction == 1 && resident[0x3ce] != 2) {
-		error = 3;
-		return false;
-	}
-	if (restriction == 2 && resident[0x3ce] == 2) {
-		error = 2;
-		return false;
-	}
-	if ((metadata[1] & 0x80) && resident[0x39d] != 1 && ceiling) {
-		error = 4;
-		return false;
-	}
 	uint16 gemCost = metadata[0] & 0x3f;
 	if (gemCost > 50)
 		gemCost = 100;
-	WRITE_LE_UINT16(resident + 0x9e46, gemCost);
-	if (gemCost > READ_LE_UINT16(character + 0x5c)) {
+	WRITE_LE_UINT16(resident + Data::kSelectedSpellGemCost, gemCost);
+	if (gemCost > READ_LE_UINT16(character + Data::kGems)) {
 		error = 5;
 		return false;
 	}
-	if (pointCost > READ_LE_UINT16(character + 0x58)) {
+	if (pointCost > READ_LE_UINT16(character + Data::kSpellPoints)) {
 		error = 6;
 		return false;
 	}
@@ -90,17 +100,31 @@ bool checkSpellRequirements(byte *resident, uint residentSize, const byte *chara
 bool applySpellCosts(byte *resident, uint residentSize, byte *character, uint characterSize) {
 	if (!resident || residentSize < 0x10000 || !character || characterSize < 0x5e)
 		return false;
-	const uint16 gems = READ_LE_UINT16(character + 0x5c);
-	const uint16 points = READ_LE_UINT16(character + 0x58);
-	const uint16 gemCost = READ_LE_UINT16(resident + 0x9e46);
-	const uint16 pointCost = READ_LE_UINT16(resident + 0x9e0c);
-	WRITE_LE_UINT16(character + 0x5c, uint16(gems - gemCost));
+	const uint16 gems = READ_LE_UINT16(character + Data::kGems);
+	const uint16 points = READ_LE_UINT16(character + Data::kSpellPoints);
+	const uint16 gemCost = READ_LE_UINT16(resident + Data::kSelectedSpellGemCost);
+	const uint16 pointCost = READ_LE_UINT16(resident + Data::kSelectedSpellPointCost);
+	WRITE_LE_UINT16(character + Data::kGems, uint16(gems - gemCost));
 	if (pointCost <= points)
-		WRITE_LE_UINT16(character + 0x58, points - pointCost);
-	WRITE_LE_UINT16(resident + 0x9e0c, 0);
-	WRITE_LE_UINT16(resident + 0x9e46, 0);
-	if (!resident[0x395])
-		resident[0x397] = 1;
+		WRITE_LE_UINT16(character + Data::kSpellPoints, points - pointCost);
+	clearSpellCosts(resident);
+	if (!resident[Data::kPlayExitState])
+		resident[Data::kRefreshCharacterSheet] = 1;
+	return true;
+}
+
+void clearSpellCosts(byte *resident) {
+	WRITE_LE_UINT16(resident + Data::kSelectedSpellPointCost, 0);
+	WRITE_LE_UINT16(resident + Data::kSelectedSpellGemCost, 0);
+}
+
+bool settlePartySpell(byte *resident, uint size, byte *caster, bool fromItem) {
+	if (fromItem || !resident[Data::kSpellActed])
+		return true;
+	if (!applySpellCosts(resident, size, caster, Data::kCharacterRecordSize))
+		return false;
+	resident[Data::kSpellActed] = 0;
+	resident[Data::kCastingSpell] = 0;
 	return true;
 }
 

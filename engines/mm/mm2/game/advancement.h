@@ -32,7 +32,8 @@ public:
 	virtual ~TrainingServices() {}
 	virtual void clearTrainingRegion(uint16 region) = 0;
 	virtual void setTrainingCursor(byte x, byte y) = 0;
-	virtual void writeTrainingString(uint16 offset) = 0;
+	virtual void writeText(const char *text) = 0;
+	virtual void writeItemName(byte item) = 0;
 	virtual void writeTrainingCharacter(byte value) = 0;
 	virtual void writeTrainingNumber(uint16 value) = 0;
 	virtual void writeTrainingGold(uint32 value) = 0;

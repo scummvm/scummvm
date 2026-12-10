@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/equipment.h"
@@ -27,92 +28,124 @@ namespace MM {
 namespace MM2 {
 namespace Data {
 
+static const byte kRestrictedClassMasks[] = {128, 64, 32, 16, 8, 4, 2, 1};
+static const byte kRequiredAlignments[] = {0, 2, 0, 1};
+static const byte kItemBoostFields[] = {
+	kCurrentMaxHitPoints + 1, kCurrentMight, kCurrentSpeed, kCurrentAccuracy,
+	kCurrentAlignment, kCurrentLevel, kCurrentSpellLevel, kSpellPoints
+};
+
+void applyItemAttributeBoost(byte *member, byte effect, byte attributes) {
+	const byte increment = byte(attributes + (effect & 15));
+	byte &target = member[kItemBoostFields[(effect >> 4) & 7]];
+	target = byte(MIN<uint>(uint(target) + increment, 255));
+}
+
+ItemUseResult activateItem(byte *state, byte *member, bool backpack, uint slot, ItemUseMode mode, byte &spell) {
+	byte &id = member[(backpack ? kBackpackItems : kEquippedItemIds) + slot];
+	byte &charges = member[(backpack ? kBackpackCharges : kEquippedCharges) + slot];
+	byte &attributes = member[(backpack ? kBackpackAttributes : kEquippedAttributes) + slot];
+	const byte effect = state[itemRecordOffset(id) + kItemUseEffect];
+	if (!effect) return kNoItemPower;
+	if (!charges) return kNoItemCharges;
+	if ((backpack || mode == kCombatItem) && !--charges) {
+		id = 0xff;
+		attributes = 0;
+		if (!backpack) return kItemDepleted;
+	}
+	if (effect & 0x80) {
+		spell = byte((effect & 0x7f) - 1);
+		return kItemSpell;
+	}
+	applyItemAttributeBoost(member, effect, attributes);
+	if (mode == kCombatItem) state[kCastingFromItem] = 1;
+	return kItemBoosted;
+}
+
 static bool updatePartyArmor(byte *state, uint partyCount) {
 	for (uint i = 0; i < partyCount; ++i) {
 		const uint16 slot = partyRosterSlot(state, i);
 		if (slot >= 48)
 			return false;
-		byte *member = state + 0x7e20 + slot * 0x82;
+		byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
 		byte modifier;
-		if (!getAttributeModifier(state, member[0x13], modifier))
+		if (!getAttributeModifier(state, member[Data::kBaseSpeed], modifier))
 			return false;
 		if (modifier >= 0xf0)
 			modifier = 0;
-		member[0x24] = byte(MIN<uint>(uint(member[0x1f]) + modifier, 255));
+		member[Data::kArmorClass] = byte(MIN<uint>(uint(member[Data::kEquipmentArmorClass]) + modifier, 255));
 	}
 	return true;
 }
 
 static void applyEquipmentBonus(const byte *state, byte *character, uint slot, bool add) {
-	const byte id = character[0x28 + slot], attributes = character[0x34 + slot];
-	const uint16 item = uint16(0x6960 + id * 0x14);
-	const byte amount = state[item + 0x10];
+	const byte id = character[Data::kEquippedItemIds + slot], attributes = character[Data::kEquippedAttributes + slot];
+	const uint16 item = itemRecordOffset(id);
+	const byte amount = state[item + Data::kItemDamageOrArmor];
 	auto adjust = [&](byte &value, byte delta) {
 		if (add) value = byte(MIN<uint>(uint(value) + delta, 255));
 		else value = value < delta ? 0 : byte(value - delta);
 	};
 	if (id >= 1 && id <= 0x5b) {
-		character[0x4c] = add ? amount : 0;
-		character[0x4d] = add ? attributes & 0x3f : 0;
+		character[Data::kMeleeDamageDieSides] = add ? amount : 0;
+		character[Data::kMeleeWeaponBonus] = add ? attributes & 0x3f : 0;
 	}
 	if (id >= 0x5c && id <= 0x72) {
-		character[0x4e] = add ? amount : 0;
-		character[0x4f] = add ? attributes & 0x3f : 0;
+		character[Data::kMissileDamageDieSides] = add ? amount : 0;
+		character[Data::kMissileWeaponBonus] = add ? attributes & 0x3f : 0;
 	}
 	if (id >= 0x73 && id <= 0x9f) {
-		adjust(character[0x1f], attributes & 0x3f);
-		adjust(character[0x1f], amount);
+		adjust(character[Data::kEquipmentArmorClass], attributes & 0x3f);
+		adjust(character[Data::kEquipmentArmorClass], amount);
 	}
-	const byte bonus = state[item + 0x0e], kind = bonus >> 4;
+	const byte bonus = state[item + Data::kItemAttributeBonus], kind = bonus >> 4;
 	if (bonus & 15) {
 		const byte delta = byte((attributes & 0x3f) + (bonus & 15));
-		adjust(character[0x10 + kind], delta);
-		if (kind < 6) adjust(character[0x6b + kind], delta);
+		adjust(character[Data::kBaseMight + kind], delta);
+		if (kind < 6) adjust(character[Data::kCurrentMight + kind], delta);
 	}
 }
 
 EquipResult changeEquipment(byte *state, uint size, uint partyCount, uint rosterSlot, uint source, bool equip) {
-	if (!state || size < 0x10000 || partyCount > 8 || rosterSlot >= 48 || source >= 6)
+	if (!state || size < 0x10000 || partyCount > 8 || rosterSlot >= 48 || source >= kInventorySlots)
 		return kEquipInvalid;
-	byte *member = state + 0x7e20 + rosterSlot * 0x82;
+	byte *member = state + Data::kRoster + rosterSlot * Data::kCharacterRecordSize;
 	uint destination = 0;
-	while (destination < 6 && member[(equip ? 0x28 : 0x3a) + destination])
+	while (destination < kInventorySlots && member[(equip ? Data::kEquippedItemIds : Data::kBackpackItems) + destination])
 		++destination;
-	if (destination == 6)
+	if (destination == kInventorySlots)
 		return kEquipFull;
-	if (!member[(equip ? 0x3a : 0x28) + source])
+	if (!member[(equip ? Data::kBackpackItems : Data::kEquippedItemIds) + source])
 		return kEquipInvalid;
 	if (!equip) {
 		applyEquipmentBonus(state, member, source, false);
 		if (!updatePartyArmor(state, partyCount))
 			return kEquipInvalid;
-		member[0x3a + destination] = member[0x28 + source];
-		member[0x46 + destination] = member[0x34 + source];
-		member[0x40 + destination] = member[0x2e + source];
-		for (uint i = source; i < 5; ++i) {
-			member[0x28 + i] = member[0x29 + i];
-			member[0x2e + i] = member[0x2f + i];
-			member[0x34 + i] = member[0x35 + i];
+		member[Data::kBackpackItems + destination] = member[Data::kEquippedItemIds + source];
+		member[Data::kBackpackAttributes + destination] = member[Data::kEquippedAttributes + source];
+		member[Data::kBackpackCharges + destination] = member[Data::kEquippedCharges + source];
+		for (uint i = source; i + 1 < kInventorySlots; ++i) {
+			member[Data::kEquippedItemIds + i] = member[kEquippedItemIds + i + 1];
+			member[Data::kEquippedCharges + i] = member[kEquippedCharges + i + 1];
+			member[Data::kEquippedAttributes + i] = member[kEquippedAttributes + i + 1];
 		}
-		member[0x2d] = member[0x33] = member[0x39] = 0;
+		member[kEquippedItemIds + kInventorySlots - 1] = member[kEquippedCharges + kInventorySlots - 1] = member[kEquippedAttributes + kInventorySlots - 1] = 0;
 	} else {
-		const byte id = member[0x3a + source], attributes = member[0x46 + source];
-		const uint16 item = uint16(0x6960 + id * 0x14);
+		const byte id = member[Data::kBackpackItems + source], attributes = member[Data::kBackpackAttributes + source];
+		const uint16 item = itemRecordOffset(id);
 		EquipResult result = kEquipChanged;
-		static const byte masks[] = {128, 64, 32, 16, 8, 4, 2, 1};
-		static const byte alignments[] = {0, 2, 0, 1};
 		if (attributes == 0xff) {
-			member[0x26] |= 1;
+			member[Data::kCondition] |= Data::kCursed;
 			return kEquipCursed;
 		} else {
-			if (member[0x0f] >= ARRAYSIZE(masks)) return kEquipInvalid;
-			if (state[item + 0x0d] & masks[member[0x0f]]) result = kEquipWrongClass;
-			if ((attributes >> 6) && alignments[attributes >> 6] != member[0x6a]) result = kEquipWrongAlignment;
-			if (state[item + 0x0e] == 0xf0) result = kEquipNotEquippable;
+			if (member[Data::kClass] >= ARRAYSIZE(kRestrictedClassMasks)) return kEquipInvalid;
+			if (state[item + Data::kItemClassRestrictions] & kRestrictedClassMasks[member[Data::kClass]]) result = kEquipWrongClass;
+			if ((attributes >> 6) && kRequiredAlignments[attributes >> 6] != member[Data::kCurrentAlignment]) result = kEquipWrongAlignment;
+			if (state[item + Data::kItemAttributeBonus] == 0xf0) result = kEquipNotEquippable;
 			if (result == kEquipChanged) {
 				bool melee = false, twoHanded = false, missile = false, shield = false, armor = false, helm = false;
-				for (uint i = 0; i < 6; ++i) {
-					const byte equipped = member[0x28 + i];
+				for (uint i = 0; i < kInventorySlots; ++i) {
+					const byte equipped = member[Data::kEquippedItemIds + i];
 					melee |= equipped >= 1 && equipped <= 0x5b;
 					twoHanded |= equipped >= 0x42 && equipped <= 0x5b;
 					missile |= equipped >= 0x5c && equipped <= 0x72;
@@ -131,11 +164,11 @@ EquipResult changeEquipment(byte *state, uint size, uint partyCount, uint roster
 		}
 		if (result != kEquipChanged)
 			return result;
-		member[0x28 + destination] = id;
-		member[0x2e + destination] = member[0x40 + source];
-		member[0x34 + destination] = attributes;
+		member[Data::kEquippedItemIds + destination] = id;
+		member[Data::kEquippedCharges + destination] = member[Data::kBackpackCharges + source];
+		member[Data::kEquippedAttributes + destination] = attributes;
 		applyEquipmentBonus(state, member, destination, true);
-		if (!updatePartyArmor(state, partyCount) || !removeBackpackSlot(member, 0x82, source) || !updatePartyArmor(state, partyCount))
+		if (!updatePartyArmor(state, partyCount) || !removeBackpackSlot(member, kCharacterRecordSize, source) || !updatePartyArmor(state, partyCount))
 			return kEquipInvalid;
 	}
 	return kEquipChanged;

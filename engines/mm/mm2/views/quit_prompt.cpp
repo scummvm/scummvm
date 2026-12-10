@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/panels.h"
@@ -34,7 +35,7 @@ void QuitPrompt::open() {
 	ScriptServices &service = scripts();
 	g_engine->getScreen()->selectPage(0);
 	service.drawTrainingEscape();
-	service.drawCenteredMessage(reinterpret_cast<const char *>(g_engine->playResidentState().data() + 0x14f1));
+	service.drawCenteredMessage("Quit to DOS without game save (y/n)?");
 	_nextPoll = g_system->getMillis();
 	tick();
 }
@@ -51,7 +52,7 @@ bool QuitPrompt::tick() {
 		byte answer = byte(key);
 		if (answer != 0x1b && (answer < 'N' || answer > 'y'))
 			continue;
-		if (resident[0x482b + answer] & 2)
+		if (resident[Data::kCharacterClassification + answer] & 2)
 			answer -= 0x20;
 		if (answer == 'Y') {
 			g_engine->quitGame();
@@ -60,7 +61,7 @@ bool QuitPrompt::tick() {
 		if (answer == 'N' || answer == 0x1b) {
 			service.drawPlayStatusSeparator();
 			g_engine->panels().drawPlayStatusBar();
-			resident[0x39a] = 0;
+			resident[Data::kStatusMessageVisible] = 0;
 			returnToPlay();
 			return true;
 		}

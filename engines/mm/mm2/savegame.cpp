@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/ptr.h"
 #include "common/stream.h"
@@ -41,8 +42,8 @@ bool MM2Engine::canLoadGameStateCurrently(Common::U32String *msg) {
 Common::Error MM2Engine::loadGameState(int slot) {
 	if (slot != getAutosaveSlot())
 		return Engine::loadGameState(slot);
-	if (_playSessionActive && _playState.resident.size() > 0x3cf)
-		debug(1, "MM2: Loading autosave from facing %c", _playState.resident[0x3cf]);
+	if (_playSessionActive && _playState.resident.size() > Data::kPlayFacing)
+		debug(1, "MM2: Loading autosave from facing %c", _playState.resident[Data::kPlayFacing]);
 	Common::ScopedPtr<Common::SeekableReadStream> file(Resources::openSave(getSaveStateName(slot)));
 	if (!file)
 		return Common::kReadingFailed;
@@ -74,18 +75,18 @@ Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
 	if (!stream || !Resources::readSave(*stream, save))
 		return Common::kReadingFailed;
 	const Common::Array<byte> &state = save.resident;
-	const uint count = READ_LE_UINT16(state.data() + 0x426);
-	if (state[0x392] >= 60 || state[0x393] >= 16 || state[0x394] >= 16 || count == 0 || count > 8)
+	const uint count = READ_LE_UINT16(state.data() + Data::kPartyCount);
+	if (state[Data::kCurrentMapId] >= 60 || state[Data::kPlayX] >= 16 || state[Data::kPlayY] >= 16 || count == 0 || count > 8)
 		return Common::kReadingFailed;
-	const byte mapType = Maps::getPlayMapType(state[0x392]);
+	const byte mapType = Maps::getPlayMapType(state[Data::kCurrentMapId]);
 	const bool outdoor = mapType == 3 || mapType == 4 || mapType == 6;
-	if (state[0x39c] != mapType || state[0x39d] != (outdoor ? 1 : 0))
+	if (state[Data::kMapType] != mapType || state[Data::kOutdoors] != (outdoor ? 1 : 0))
 		return Common::kReadingFailed;
-	const byte facing = state[0x3cf];
+	const byte facing = state[Data::kPlayFacing];
 	if (facing != 'N' && facing != 'E' && facing != 'S' && facing != 'W')
 		return Common::kReadingFailed;
 	for (uint i = 0; i < count; ++i)
-		if (READ_LE_UINT16(state.data() + 0x416 + i * 2) >= 48)
+		if (READ_LE_UINT16(state.data() + Data::kPartyRosterIndices + i * 2) >= 48)
 			return Common::kReadingFailed;
 	const bool alreadyPending = hasPendingSave();
 	_pendingSave = Common::move(save);

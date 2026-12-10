@@ -19,7 +19,9 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/util.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/characters.h"
 #include "common/endian.h"
 #include "mm/mm2/data/party.h"
@@ -50,15 +52,6 @@ bool Inn::isSelected(uint slot) const {
 	if (_inGame)
 		return Data::partyHasSlot(g_engine->playResidentState().data(), slot);
 	return g_engine->roster().hasMember(slot);
-}
-
-bool Inn::removeSlot(uint slot) {
-	if (_inGame) {
-		Common::Array<byte> &state = g_engine->playResidentState();
-		return Data::removePartyRosterSlot(state.data(), state.size(), slot);
-	}
-	g_engine->roster().removeMember(slot);
-	return true;
 }
 
 uint Inn::countBank(uint firstSlot, uint lastSlot) const {
@@ -132,7 +125,7 @@ void Inn::refresh() {
 		const uint titleCol = 18 - townName.size() / 2;
 		g_engine->drawText(titleCol, 0, Common::String::format("(%u-%s)", _town + 1, townName.c_str()), color, false);
 		drawRoster();
-		g_engine->drawText(_inGame ? 9 : 11, 23, _inGame ? "('ESC' to exit to DOS)" : "('ESC' to go back)", color, false);
+		g_engine->drawText(_inGame ? 9 : 11, 23, _inGame ? "('ESC' to exit to DOS)" : Data::kEscapePrompt, color, false);
 		g_engine->drawText(2, 21, "'Space' for ", color, false);
 		g_engine->drawText(14, 21, _bank == 0 ? "Hirelings " : "Characters", color, false);
 		_redrawRoster = false;
@@ -186,9 +179,9 @@ void Inn::listKey(int key) {
 		}
 		const Common::Array<byte> &state = g_engine->playResidentState();
 		g_engine->panels().drawPlayStatusSeparator();
-		g_engine->drawText(9, 23, "[", state[0x33e], false);
-		g_engine->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[0x346], false);
-		g_engine->drawText(31, 23, "]", state[0x33e], false);
+		g_engine->drawText(9, 23, "[", state[Data::kFrameColor], false);
+		g_engine->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[Data::kNormalTextColor], false);
+		g_engine->drawText(31, 23, "]", state[Data::kFrameColor], false);
 		g_engine->updateScreen();
 		_state = kExitPrompt;
 		return;
@@ -199,9 +192,7 @@ void Inn::listKey(int key) {
 	} else if (key >= '1' && key <= '5') {
 		const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 		_town = key - '1';
-		roster.resetParty();
-		if (_inGame)
-			Data::clearPartySlots(g_engine->playResidentState().data());
+		roster.resetParty(_inGame ? &g_engine->playResidentState() : nullptr);
 		_bank = 0;
 		for (uint col = 10; col < 30; ++col)
 			g_engine->drawText(col, 0, Common::String((char)0x05), red, false);
@@ -226,26 +217,12 @@ void Inn::listKey(int key) {
 		const uint slot = _bank + key - 1;
 		if (isVisible(slot) && roster.isAtInn(slot, _town + 1)) {
 			const uint displayedIndex = key - 1;
-			bool changed = false;
-			if (isSelected(slot)) {
-				if (!removeSlot(slot)) {
-					cancelSelection();
-					return;
-				}
-				changed = true;
-			} else if (totalCount < 8 && (_bank == 0x18 || characterCount < 6)) {
-				if (_inGame) {
-					if (!Data::appendPartySlot(g_engine->playResidentState().data(), slot)) {
-						cancelSelection();
-						return;
-					}
-				} else if (!roster.addMember(slot)) {
-					cancelSelection();
-					return;
-				}
-				changed = true;
+			const Roster::InnChange change = roster.toggleInnMember(slot, _town + 1, _inGame ? &g_engine->playResidentState() : nullptr);
+			if (change == Roster::InnChange::invalid) {
+				cancelSelection();
+				return;
 			}
-			if (changed) {
+			if (change == Roster::InnChange::changed) {
 				const uint col = displayedIndex > 11 ? 0x15 : 1;
 				const uint row = displayedIndex % 12 + 5;
 				g_engine->drawText(col, row, isSelected(slot) ? Common::String((char)0x17) : " ", color, false);
@@ -271,11 +248,11 @@ void Inn::detailKey(int key) {
 
 void Inn::stepExitCursor() {
 	Common::Array<byte> &state = g_engine->playResidentState();
-	const uint16 frame = READ_LE_UINT16(&state[0x512]);
-	WRITE_LE_UINT16(&state[0x512], uint16(frame + 1));
-	g_engine->drawText(29, 23, Common::String((char)state[uint16(0x50a + frame)]), state[0x346], true);
-	if (READ_LE_UINT16(&state[0x512]) == 8)
-		WRITE_LE_UINT16(&state[0x512], 0);
+	const uint16 frame = READ_LE_UINT16(&state[Data::kPromptFrameIndex]);
+	WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], uint16(frame + 1));
+	g_engine->drawText(29, 23, Common::String((char)state[uint16(Data::kPromptFrames + frame)]), state[Data::kNormalTextColor], true);
+	if (READ_LE_UINT16(&state[Data::kPromptFrameIndex]) == 8)
+		WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], 0);
 	startWait(0x32);
 }
 
@@ -295,13 +272,13 @@ bool Inn::tick() {
 			break;
 		case kExitPrompt: {
 			const Common::Array<byte> &state = g_engine->playResidentState();
-			g_engine->drawText(29, 23, " ", state[0x346], true);
+			g_engine->drawText(29, 23, " ", state[Data::kNormalTextColor], true);
 			if (key == 'Y') {
 				g_engine->quitGame();
 				finish(false);
 			} else if (key == 'N') {
 				g_engine->panels().drawPlayStatusSeparator();
-				g_engine->drawText(9, 23, "('ESC' to exit to DOS)", state[0x346], false);
+				g_engine->drawText(9, 23, "('ESC' to exit to DOS)", state[Data::kNormalTextColor], false);
 				_state = kList;
 				refresh();
 			}
@@ -326,9 +303,9 @@ bool Inn::tick() {
 
 bool Inn::openParty(byte initialTown) {
 	const Common::Array<byte> &resident = g_engine->playResidentState();
-	if (resident.size() < 0x428 || Data::partyMemberCount(resident.data()) > 8)
+	if (resident.size() < Data::kPartyCount + sizeof(uint16) || Data::partyMemberCount(resident.data()) > 8)
 		return false;
-	_displayMode = resident[0x3ce];
+	_displayMode = resident[Data::kPanelMode];
 	setup(true, initialTown);
 	addView();
 	return true;

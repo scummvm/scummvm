@@ -32,7 +32,7 @@ namespace Views {
 class GameOptions : public CommandDialog {
 	Common::Array<byte> _background;
 
-	bool writeOption(uint16 offset, byte column, byte row, bool highlight = false);
+	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 	bool drawSetting(byte key);
 
 public:

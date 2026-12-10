@@ -27,6 +27,9 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+enum AreaHit { kHitInvalid, kHitSkipped, kHitApplied };
+AreaHit hitPartyTarget(byte *state, uint size, byte target, bool area, uint16 damage, uint16 &record);
+
 bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,
 			byte &reductionFlag, byte &magicFlag, byte &resistanceKind);
 

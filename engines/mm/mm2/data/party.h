@@ -27,6 +27,18 @@ namespace MM {
 namespace MM2 {
 namespace Data {
 
+bool canAddInnMember(uint slot, uint regulars, uint total);
+bool checkPartyIntoInn(byte *state);
+
+enum Supply { kGoldSupply, kGemSupply, kFoodSupply };
+enum TradeOutcome { kTradeDone, kTradeGift, kTradeTooMuch, kTradeFull, kTradeInvalid };
+bool poolPartySupplies(byte *state, uint count, uint slot, Supply supply, bool sharing);
+TradeOutcome tradeSupplies(byte *member, byte *target, uint targetSlot, Supply supply, uint16 amount);
+TradeOutcome tradePackItem(byte *member, byte *target, uint sourceItem);
+
+enum DismissResult { kDismissed, kCannotDismiss, kDismissFailed };
+DismissResult dismissHireling(byte *state, uint size, uint member);
+
 bool getPartyRecordOffset(const byte *resident, uint16 index, uint16 &record, int16 &roster);
 
 int16 partyMemberCount(const byte *resident);

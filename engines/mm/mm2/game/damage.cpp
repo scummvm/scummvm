@@ -18,7 +18,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
+#include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/game/damage.h"
 #include "mm/mm2/game/treasure.h"
@@ -28,26 +30,44 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+AreaHit hitPartyTarget(byte *state, uint size, byte target, bool area, uint16 damage, uint16 &record) {
+	state[Data::kTargetPartyMember] = target;
+	if (target >= 8) return kHitInvalid;
+	if (area && target >= state[Data::kPartyCount]) return kHitSkipped;
+	const uint16 slot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + state[Data::kTargetPartyMember] * 2]);
+	if (slot >= 48) return kHitInvalid;
+	record = Data::kRoster + slot * Data::kCharacterRecordSize;
+	if (area && state[record + Data::kCondition] >= Data::kTerminalCondition) return kHitSkipped;
+	if (state[Data::kPowerShieldCounter]) damage >>= 1;
+	if (!state[Data::kRangedAttack] && state[Data::kShieldCounter]) damage >>= 1;
+	WRITE_LE_UINT16(&state[Data::kAttackDamage], damage);
+	if (!Game::applyCharacterDamage(state, size,
+			record, damage, state[Data::kCheckDamageReduction], state[Data::kCheckMagicResistance], state[Data::kDamageResistance])) return kHitInvalid;
+	return kHitApplied;
+}
+
+static const uint16 kBaseTrapDamage[] = { 3, 4, 4, 5, 6 };
+
 bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,
 		byte &reductionFlag, byte &magicFlag, byte &resistanceKind) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	if (resident[uint16(record + 0x26)] >= 0x80)
+	if (resident[uint16(record + Data::kCondition)] >= Data::kTerminalCondition)
 		return true;
 	uint16 roll;
 	if (magicFlag) {
 		if (!residentRandomRange(resident, 1, 100, roll)) return false;
-		if (byte(resident[uint16(record + 0x16)] + resident[0x3d6]) >= byte(roll)) return true;
+		if (byte(resident[uint16(record + Data::kMagicResistance)] + resident[Data::kProtectionFromMagic]) >= byte(roll)) return true;
 	}
 	magicFlag = 0;
 	if (reductionFlag) {
 		if (!residentRandomRange(resident, 1, 100, roll)) return false;
 		bool reduce = byte(roll) >= 95;
 		if (byte(roll) > 5 && byte(roll) < 95) {
-			const byte level = resident[uint16(record + 0x20)];
+			const byte level = resident[uint16(record + Data::kBaseLevel)];
 			if (!residentRandomRange(resident, 1, uint16(level + 20), roll)) return false;
-			const byte luck = resident[uint16(record + 0x15)];
-			uint16 offset = 0x4d84;
+			const byte luck = resident[uint16(record + Data::kBaseLuck)];
+			uint16 offset = Data::kAttributeModifierThresholds;
 			byte modifier = 0xfd;
 			uint count = 0;
 			while (resident[offset] < luck) {
@@ -62,22 +82,25 @@ bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint
 	}
 	const byte kind = resistanceKind;
 	if (kind != 3 && kind != 0xff) {
-		const uint16 resistanceOffset = kind == 1 ? 0x17 : kind == 2 ? 0x1c : kind == 0 ? 0x18 : uint16(kind + 0x11);
-		const byte resistance = byte(resident[0x3d7] + resident[uint16(record + resistanceOffset)]);
+		uint16 resistanceOffset = kind + 0x11;
+		if (kind == 0) resistanceOffset = Data::kElectricResistance;
+		else if (kind == 1) resistanceOffset = Data::kFireResistance;
+		else if (kind == 2) resistanceOffset = Data::kPoisonResistance;
+		const byte resistance = byte(resident[Data::kProtectionFromElements] + resident[uint16(record + resistanceOffset)]);
 		if (!residentRandomRange(resident, 1, 100, roll)) return false;
 		if (resistance >= byte(roll)) damage >>= 2;
 		else resistanceKind = 0;
 	}
-	const uint16 condition = uint16(record + 0x26);
-	const uint16 health = uint16(record + 0x5e);
+	const uint16 condition = uint16(record + Data::kCondition);
+	const uint16 health = uint16(record + Data::kHitPoints);
 	const uint16 hp = resident[health] | (uint16(resident[uint16(health + 1)]) << 8);
 	if (damage) {
-		resident[condition] &= 0xef;
-		if (resident[condition] & 0x40) {
-			resident[condition] = 0x81;
+		resident[condition] &= ~Data::kAsleep;
+		if (resident[condition] & Data::kUnconscious) {
+			resident[condition] = Data::kDead;
 			resident[health] = resident[uint16(health + 1)] = 0;
 		} else if (hp <= damage) {
-			resident[condition] |= 0x40;
+			resident[condition] |= Data::kUnconscious;
 			resident[health] = resident[uint16(health + 1)] = 0;
 		} else {
 			const uint16 remaining = hp - damage;
@@ -85,14 +108,14 @@ bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint
 			resident[uint16(health + 1)] = byte(remaining >> 8);
 		}
 	}
-	WRITE_LE_UINT16(resident + 0x9fd4, damage);
+	WRITE_LE_UINT16(resident + Data::kAttackDamage, damage);
 	return true;
 }
 
 static bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, byte resistance) {
 	if (!resident || residentSize < 0x10000) return false;
-	uint16 damage = READ_LE_UINT16(resident + 0x2946 + getMapRewardIndex(resident) * 2);
-	byte shifts = resident[0x599a];
+	uint16 damage = kBaseTrapDamage[getMapRewardIndex(resident)];
+	byte shifts = resident[Data::kTrapDamageShift];
 	while (shifts--) damage = uint16(damage << 1);
 	uint16 record; int16 roster;
 	if (!Data::getPartyRecordOffset(resident, member, record, roster)) return false;
@@ -103,9 +126,9 @@ static bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, by
 bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember) {
 	uint16 record; int16 roster;
 	if (!Data::getPartyRecordOffset(resident, triggeringMember, record, roster)) return false;
-	if ((resident[record + 0x0f] == 6 || resident[record + 0x0f] == 5) &&
+	if ((resident[record + Data::kClass] == Data::kNinja || resident[record + Data::kClass] == Data::kRobber) &&
 			!applyTrapDamage(resident, residentSize, triggeringMember, byte(variant - 1))) return false;
-	for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i)
+	for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + Data::kPartyCount)); ++i)
 		if (!applyTrapDamage(resident, residentSize, i, byte(variant - 1))) return false;
 	return true;
 }

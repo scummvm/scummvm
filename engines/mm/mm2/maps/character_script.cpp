@@ -18,25 +18,73 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
+#include "common/util.h"
 #include "mm/mm2/maps/character_script.h"
 
 namespace MM {
 namespace MM2 {
 namespace Maps {
 
+struct ScriptFieldLayout {
+	byte offset;
+	byte width;
+};
+
+static const ScriptFieldLayout kScriptCharacterFields[] = {
+	{ 0, 1 }, { 0, 1 }, { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 5, 1 }, { 6, 1 }, { 7, 1 },
+	{ 8, 1 }, { 9, 1 }, { Data::kSex, 1 }, { Data::kBaseAlignment, 1 }, { Data::kRace, 1 },
+	{ Data::kClass, 1 },
+	{ Data::kBaseMight, 1 }, { Data::kBaseIntelligence, 1 }, { Data::kBasePersonality, 1 },
+	{ Data::kBaseSpeed, 1 }, { Data::kBaseAccuracy, 1 }, { Data::kBaseLuck, 1 },
+	{ Data::kMagicResistance, 1 }, { Data::kFireResistance, 1 }, { Data::kElectricResistance, 1 },
+	{ Data::kColdResistance, 1 }, { Data::kEnergyResistance, 1 }, { Data::kSleepResistance, 1 },
+	{ Data::kPoisonResistance, 1 }, { Data::kAcidResistance, 1 }, { Data::kThievery, 1 },
+	{ Data::kEquipmentArmorClass, 1 },
+	{ Data::kCurrentMaxHitPoints, 2 }, { Data::kCurrentMaxHitPoints + 1, 1 }, { Data::kCurrentMight, 1 },
+	{ Data::kCurrentSpeed, 1 }, { Data::kCurrentAccuracy, 1 }, { Data::kCurrentAlignment, 1 },
+	{ Data::kCurrentLevel, 1 }, { Data::kCurrentSpellLevel, 1 }, { Data::kSpellPoints, 2 },
+	{ Data::kSpellPoints + 1, 1 }, { Data::kCurrentEndurance, 1 }, { Data::kCurrentIntelligence, 1 },
+	{ Data::kCurrentPersonality, 1 }, { Data::kCurrentLuck, 1 }, { Data::kBaseLuck, 1 },
+	{ Data::kAgeYears, 1 },
+	{ Data::kAgeDays, 1 }, { Data::kExperience, 4 }, { Data::kExperience + 1, 1 },
+	{ Data::kExperience + 2, 1 }, { Data::kExperience + 3, 1 }, { Data::kMaxSpellPoints + 1, 1 },
+	{ Data::kMaxSpellPoints, 1 }, { Data::kBaseSpellLevel, 1 }, { Data::kGems, 2 },
+	{ Data::kGems + 1, 1 }, { Data::kHitPoints, 2 }, { Data::kHitPoints + 1, 1 },
+	{ Data::kBaseMaxHitPoints, 2 }, { Data::kBaseMaxHitPoints + 1, 1 }, { Data::kGold, 4 },
+	{ Data::kGold + 1, 1 },
+	{ Data::kGold + 2, 1 }, { Data::kArmorClass, 1 }, { Data::kFood, 1 }, { Data::kCondition, 1 },
+	{ Data::kBaseEndurance, 1 }, { Data::kEquippedItemIds, 1 }, { Data::kEquippedItemIds + 1, 1 },
+	{ Data::kEquippedItemIds + 2, 1 }, { Data::kEquippedItemIds + 3, 1 },
+	{ Data::kEquippedItemIds + 4, 1 }, { Data::kEquippedItemIds + 5, 1 }, { Data::kBackpackItems, 1 },
+	{ Data::kBackpackItems + 1, 1 }, { Data::kBackpackItems + 2, 1 }, { Data::kBackpackItems + 3, 1 },
+	{ Data::kBackpackItems + 4, 1 },
+	{ Data::kBackpackItems + 5, 1 }, { Data::kEquippedCharges, 1 }, { Data::kEquippedCharges + 1, 1 },
+	{ Data::kEquippedCharges + 2, 1 }, { Data::kEquippedCharges + 3, 1 },
+	{ Data::kEquippedCharges + 4, 1 }, { Data::kEquippedCharges + 5, 1 }, { Data::kBackpackCharges, 1 },
+	{ Data::kBackpackCharges + 1, 1 }, { Data::kBackpackCharges + 2, 1 },
+	{ Data::kBackpackCharges + 3, 1 }, { Data::kBackpackCharges + 4, 1 },
+	{ Data::kBackpackCharges + 5, 1 }, { Data::kEquippedAttributes, 1 },
+	{ Data::kEquippedAttributes + 1, 1 }, { Data::kEquippedAttributes + 2, 1 },
+	{ Data::kEquippedAttributes + 3, 1 }, { Data::kEquippedAttributes + 4, 1 },
+	{ Data::kEquippedAttributes + 5, 1 }, { Data::kBackpackAttributes, 1 },
+	{ Data::kBackpackAttributes + 1, 1 }, { Data::kBackpackAttributes + 2, 1 },
+	{ Data::kBackpackAttributes + 3, 1 }, { Data::kBackpackAttributes + 4, 1 },
+	{ Data::kBackpackAttributes + 5, 1 }, { Data::kMeleeDamageDieSides, 1 },
+	{ Data::kMeleeWeaponBonus, 1 }, { Data::kMissileDamageDieSides, 1 },
+	{ Data::kMissileWeaponBonus, 1 }, { Data::kSecondarySkillsPacked, 1 }, { Data::kKnownSpells, 1 },
+	{ Data::kKnownSpells + 1, 1 },
+	{ Data::kKnownSpells + 2, 1 }, { Data::kKnownSpells + 3, 1 }, { Data::kKnownSpells + 4, 1 },
+	{ Data::kKnownSpells + 5, 1 }, { Data::kGuildAndProgressFlags, 1 }, { 0x7a, 1 }, { 0x7b, 1 },
+	{ Data::kTavernSpecialtyFlags, 1 }, { Data::kTavernSpecialtyFlags + 1, 1 },
+	{ Data::kQuestTargetId, 1 }, { Data::kQuestFlags, 1 }, { Data::kCircusAndProgressFlags, 1 },
+	{ 0x7e, 1 }, { 0x7f, 1 }, { Data::kTimeTravelAndProgressFlags, 1 }, { Data::kProgressFlags, 1 },
+};
+
 bool getCharacterScriptField(byte selector, CharacterScriptField &field, int rosterIndex) {
-	static const byte offsets[128] = {
-		0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15,
-		16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-		0x74, 0x74, 0x6b, 0x6e, 0x6f, 0x6a, 0x71, 0x72, 0x58, 0x58, 0x73, 0x6c, 0x6d, 0x70, 0x15, 0x21,
-		0x22, 0x62, 0x62, 0x62, 0x62, 0x5a, 0x5a, 0x23, 0x5c, 0x5c, 0x5e, 0x5e, 0x60, 0x60, 0x66, 0x66,
-		0x66, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e,
-		0x3f, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x34, 0x35, 0x36,
-		0x37, 0x38, 0x39, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f, 0x50, 0x51, 0x52,
-		0x53, 0x54, 0x55, 0x56, 0x79, 0x7a, 0x7b, 0x76, 0x76, 0x78, 0x7c, 0x7d, 0x7e, 0x7f, 0x80, 0x81
-	};
-	if (selector >= 0x80)
+	if (selector >= ARRAYSIZE(kScriptCharacterFields))
 		return false;
 	field.isScratch = selector < 2;
 	field.scratchValue = 0;
@@ -48,51 +96,29 @@ bool getCharacterScriptField(byte selector, CharacterScriptField &field, int ros
 			field.scratchValue = 0x80;
 		return true;
 	}
-	field.offset = offsets[selector];
-	field.width = 1;
-	if (selector == 0x31 || selector == 0x3e)
-		field.width = 4;
-	if (selector == 0x20 || selector == 0x28 || selector == 0x35 ||
-			selector == 0x38 || selector == 0x3a || selector == 0x3c)
-		field.width = 2;
-	switch (selector) {
-	case 0x21: case 0x29: case 0x32: case 0x35: case 0x39:
-	case 0x3b: case 0x3d: case 0x3f: case 0x78:
-		++field.offset;
-		field.width = 1;
-		break;
-	case 0x33: case 0x40:
-		field.offset += 2;
-		field.width = 1;
-		break;
-	case 0x34:
-		field.offset += 3;
-		field.width = 1;
-		break;
-	default:
-		break;
-	}
+	field.offset = kScriptCharacterFields[selector].offset;
+	field.width = kScriptCharacterFields[selector].width;
 	return true;
 }
 
 bool decodeCharacterField(byte *resident, uint residentSize, uint rosterIndex,
 		byte selector, CharacterScriptField &field) {
-	if (!resident || residentSize <= 0x9ff3 || rosterIndex >= 48 ||
+	if (!resident || residentSize <= Data::kScriptFieldAddress + 1 || rosterIndex >= 48 ||
 			!getCharacterScriptField(selector, field, rosterIndex))
 		return false;
-	const uint16 address = field.isScratch ? 0x9ff0 : 0x7e20 + rosterIndex * 0x82 + field.offset;
+	const uint16 address = field.isScratch ? uint(Data::kScriptFieldByte) : Data::kRoster + rosterIndex * Data::kCharacterRecordSize + field.offset;
 	if (uint(address) + field.width > residentSize)
 		return false;
-	WRITE_LE_UINT16(resident + 0x9ff2, address);
-	resident[0x9ff1] = field.width;
+	WRITE_LE_UINT16(resident + Data::kScriptFieldAddress, address);
+	resident[Data::kScriptFieldWidth] = field.width;
 	if (field.isScratch)
-		resident[0x9ff0] = field.scratchValue;
+		resident[Data::kScriptFieldByte] = field.scratchValue;
 	else if (field.width == 1)
-		resident[0x9ff0] = resident[address];
+		resident[Data::kScriptFieldByte] = resident[address];
 	else if (field.width == 2)
-		WRITE_LE_UINT16(resident + 0x9fee, READ_LE_UINT16(resident + address));
+		WRITE_LE_UINT16(resident + Data::kScriptFieldWord, READ_LE_UINT16(resident + address));
 	else
-		WRITE_LE_UINT32(resident + 0x9fea, READ_LE_UINT32(resident + address));
+		WRITE_LE_UINT32(resident + Data::kScriptFieldDword, READ_LE_UINT32(resident + address));
 	return true;
 }
 
@@ -104,7 +130,7 @@ bool processFieldMask(CharacterScriptState &state, const byte *script,
 			scriptSize - cursor < argumentCount || partyCount == 0 ||
 			partyCount > state.partySlotCount)
 		return false;
-	if (resident && (residentSize <= 0x9ff3 || state.roster != resident + 0x7e20))
+	if (resident && (residentSize <= Data::kScriptFieldAddress + 1 || state.roster != resident + Data::kRoster))
 		return false;
 	state.selectedMember = state.condition;
 	state.writeMask = 0;
@@ -134,7 +160,7 @@ bool processFieldMask(CharacterScriptState &state, const byte *script,
 		if (!memberIndex || memberIndex > state.partySlotCount)
 			return false;
 		const uint rosterIndex = state.partySlots[memberIndex - 1];
-		if (rosterIndex >= 48 || rosterIndex * 0x82 + 0x82 > state.rosterSize)
+		if (rosterIndex >= 48 || (rosterIndex + 1) * Data::kCharacterRecordSize > state.rosterSize)
 			return false;
 		CharacterScriptField field;
 		if (!getCharacterScriptField(state.fieldSelector, field, rosterIndex))
@@ -144,7 +170,7 @@ bool processFieldMask(CharacterScriptState &state, const byte *script,
 			state.scratchValue = field.scratchValue;
 			value = &state.scratchValue;
 		} else {
-			value = state.roster + rosterIndex * 0x82 + field.offset;
+			value = state.roster + rosterIndex * Data::kCharacterRecordSize + field.offset;
 		}
 		if (resident && !decodeCharacterField(resident, residentSize, rosterIndex, state.fieldSelector, field))
 			return false;
@@ -153,7 +179,7 @@ bool processFieldMask(CharacterScriptState &state, const byte *script,
 		} else {
 			*value = (*value & state.compareMask) | state.writeMask;
 			if (resident && field.isScratch)
-				resident[0x9ff0] = *value;
+				resident[Data::kScriptFieldByte] = *value;
 		}
 	}
 	return true;

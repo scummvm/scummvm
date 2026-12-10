@@ -21,6 +21,7 @@
 #ifndef MM_MM2_MAPS_NAVIGATION_H
 #define MM_MM2_MAPS_NAVIGATION_H
 
+#include "mm/mm2/data/resident.h"
 #include "common/scummsys.h"
 
 namespace MM {
@@ -57,7 +58,7 @@ public:
 	virtual void finishPartyTurn(byte *resident) {
 		playMovementSound();
 		refreshMapBoundary();
-		resident[0x39b] = 1;
+		resident[Data::kViewRefreshMode] = 1;
 	}
 };
 
@@ -67,13 +68,15 @@ enum MapTransitionAction {
 	kTransitionLoadEvents, kTransitionLoadMapData, kTransitionPageOne,
 	kTransitionClearScreen, kTransitionDrawFrame, kTransitionDrawStatus,
 	kTransitionDrawParty, kTransitionUpdateLookahead, kTransitionDrawView,
-	kTransitionDrawOutdoorPanel, kTransitionDrawIndoorPanel, kTransitionCopyPage
+	kTransitionDrawOutdoorPanel, kTransitionDrawIndoorPanel, kTransitionCopyPage,
+	kTransitionSavePage, kTransitionRestorePage
 };
 
 class MapTransitionServices {
 public:
 	virtual ~MapTransitionServices() {}
 	bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize);
+	bool finishPartyTravel(byte *resident, uint size, byte oldMap, byte oldX, byte oldY, MovementServices &movement);
 	virtual bool performMapTransition(MapTransitionAction action, uint16 argument, uint32 &result) = 0;
 };
 
@@ -106,6 +109,7 @@ bool storeResidentLookahead(byte *resident, uint residentSize, byte facing,
 bool storeResidentMap(byte *resident, uint residentSize, byte mapId, const byte *attributes,
 		const byte *visual, const byte *events, const byte adjacent[4][256]);
 
+MapRefreshResult prepareBoundaryMove(byte *resident, uint residentSize, MapBoundaryResult &boundary);
 MapRefreshResult refreshResidentBoundary(byte *resident, uint residentSize,
 		MapBoundaryResult &boundary);
 

@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "mm/mm2/utils/random.h"
 
@@ -25,9 +26,9 @@ namespace MM {
 namespace MM2 {
 
 bool residentRandomRange(byte *resident, uint16 first, uint16 last, uint16 &result) {
-	ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
+	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	const bool valid = rng.range(first, last, result);
-	WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
+	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	return valid;
 }
 

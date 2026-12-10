@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "mm/mm2/data/party.h"
@@ -64,7 +65,7 @@ void Views::Play::refreshPlayBoundary() {
 bool Views::Play::syncControlRoster() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	Roster &roster = g_engine->roster();
-	if (!READ_LE_UINT16(&resident[0x432])) {
+	if (!READ_LE_UINT16(&resident[Data::kRosterDiskReady])) {
 		roster.load(g_engine->rosterSaveName());
 		return roster.writeState(resident) && roster.writeRecords(resident);
 	}
@@ -82,7 +83,7 @@ bool Views::Play::openInnSelection(byte mode) {
 	} else if (mode == 0) {
 		if (!scriptServices.syncControlRoster()) return false;
 	}
-	const byte town = state[0x392];
+	const byte town = state[Data::kCurrentMapId];
 	scriptServices.resetViewport();
 	_mapView.clearSceneResources();
 	return g_engine->_views->_inn.openParty(town);
@@ -94,7 +95,7 @@ bool Views::Play::finishInnSelection(bool selected) {
 	const byte previousMode = g_engine->_views->_inn.displayMode();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	if (!selected || g_engine->shouldQuit()) return false;
-	state[0x392] = 0xff;
+	state[Data::kCurrentMapId] = 0xff;
 	g_engine->getScreen()->selectPage(1);
 	scriptServices.clearScreenRegion(4);
 	_panels.drawPlayScreenFrame();
@@ -104,28 +105,16 @@ bool Views::Play::finishInnSelection(bool selected) {
 	g_engine->updateScreen();
 	if (!g_engine->roster().writeRecords(g_engine->playResidentState()))
 		return false;
-	state[0x3d4] = g_engine->_playState.mapId; state[0x393] = g_engine->_playState.x; state[0x394] = g_engine->_playState.y; state[0x3cf] = g_engine->_playState.facing;
-	switch (g_engine->_playState.facing) {
-	case 'N': state[0x59c6] = 0xc0; state[0x59c7] = 6; break;
-	case 'E': state[0x59c6] = 0x30; state[0x59c7] = 4; break;
-	case 'S': state[0x59c6] = 0x0c; state[0x59c7] = 2; break;
-	case 'W': state[0x59c6] = 0x03; state[0x59c7] = 0; break;
-	default: return false;
-	}
-	state[0x392] = 0xff; state[0x3ce] = previousMode; state[0x399] = 0xff; state[0x39c] = 7;
-	if (!scriptServices.transitionPlayMap(state[0x3d4], state[0x393], state[0x394],
+	if (!g_engine->_playState.prepareInnReturn(previousMode)) return false;
+	if (!scriptServices.transitionPlayMap(state[Data::kReturnMapId], state[Data::kPlayX], state[Data::kPlayY],
 			state, g_engine->_playState.resident.size())) return false;
-	Data::recountPartySlots(state);
-	if (!g_engine->roster().readParty(g_engine->playResidentState()))
-		return false;
-	state[0x42e] = 1; state[0x39b] = 0; state[0x430] = 0;
-	return true;
+	return g_engine->_playState.restoreInnParty(g_engine->roster());
 }
 
 bool Views::Play::redrawPartyLost() {
 	ScriptServices &scriptServices = *_scriptServices;
 	g_engine->getScreen()->selectPage(1);
-	const bool fullFrame = READ_LE_UINT16(&g_engine->_playState.resident[0x4e04]) != 0;
+	const bool fullFrame = READ_LE_UINT16(&g_engine->_playState.resident[Data::kDrawFullPlayFrame]) != 0;
 	if (!fullFrame) {
 		g_engine->getScreen()->copyPage(0, 1);
 		scriptServices.clearScreenRegion(8);
@@ -136,7 +125,7 @@ bool Views::Play::redrawPartyLost() {
 	_panels.drawPlayPartyList();
 	if (fullFrame) _panels.drawPlayStatusBar();
 	_mapView.redrawView();
-	if (g_engine->_playState.resident[0x3ce] == 1) _mapView.drawOutdoorPanel();
+	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel) _mapView.drawOutdoorPanel();
 	else _panels.drawPlayIndoorSidePanel();
 	g_engine->getScreen()->copyPage(1, 0);
 	g_engine->getScreen()->selectPage(1);

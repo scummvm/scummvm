@@ -27,6 +27,10 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+bool chooseFirstTarget(byte *state);
+uint16 recordCombatVictory(byte *state);
+bool rollMonsterSpecial(byte *state, uint size, byte effect, byte index, bool area, byte &juggleCount);
+
 bool setupCombatFrontRanks(byte *resident, uint residentSize);
 
 bool setupCombatMonsterSlots(byte *resident, uint residentSize, const byte *monsters, uint monsterSize);
@@ -110,6 +114,32 @@ bool shareCombatExperience(byte *resident, uint residentSize);
 bool generateVictoryItems(byte *resident, uint residentSize);
 
 bool restoreCombatPartyState(byte *resident, uint residentSize);
+
+bool beginVictory(byte *state);
+enum class BattleEnd { invalid, victory, leave };
+BattleEnd finishCombat(byte *state, uint size);
+bool rollAttackVerb(byte *state, uint16 &verbIndex);
+bool isWeaponImmune(const byte *state, const byte *character);
+void advanceMeleeRank(byte *state);
+byte selectWeaponMode(byte *state, bool ranged);
+enum class TouchKind { theft, drain, item, status };
+TouchKind monsterTouchKind(byte effect);
+bool applyMonsterTouch(byte *state, uint size, uint16 record, TouchKind kind, bool &applied);
+enum class MonsterSpecialKind { area, damage, party, curse, condition, invalid };
+MonsterSpecialKind monsterSpecialKind(byte effect);
+
+void resetBattleFlags(byte *state);
+void finishMonsterFlight(byte *state);
+bool loadAdvancedMonster(byte *state, uint size, const byte *monsters, uint monsterSize, byte moved);
+bool finishMonsterAction(byte *state);
+bool finishAreaDamage(byte *state, uint16 record);
+
+bool beginMonsterAttack(byte *state, uint size, bool rangedAttack, uint16 &record, uint16 &verb);
+bool applyMonsterAttack(byte *state, uint size, uint16 record, uint16 damage, bool rangedAttack);
+
+bool loadLastVisibleMonster(byte *state, uint size, const byte *monsters, uint monsterSize);
+
+byte *actingPartyMember(byte *state);
 
 } // namespace Game
 } // namespace MM2

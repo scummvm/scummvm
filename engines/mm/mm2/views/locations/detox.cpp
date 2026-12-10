@@ -19,9 +19,12 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
+#include "mm/mm2/game/town_services.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/locations/detox.h"
@@ -32,21 +35,33 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+struct ResistanceChoice { const char *label; Data::CharacterField field; };
+
+static const ResistanceChoice kResistanceChoices[] = {
+	{"Magic ------- ", Data::kMagicResistance},
+	{"Energy ------ ", Data::kEnergyResistance},
+	{"Fire -------- ", Data::kFireResistance},
+	{"Sleep ------- ", Data::kSleepResistance},
+	{"Electricity - ", Data::kElectricResistance},
+	{"Poison ------ ", Data::kPoisonResistance},
+	{"Cold -------- ", Data::kColdResistance},
+	{"Acid -------- ", Data::kAcidResistance}
+};
+
 bool Detox::visit(ScriptServices &services) {
 	byte *resident = services.engine.playResidentState().data();
 	beginDialog();
-	if (resident[0x392]) {
-		resident[0x430] |= 1;
-		const uint16 prompt = READ_LE_UINT16(resident + 0x4100);
-		resident[uint16(prompt + 30)] = byte(resident[0x426] + '0');
+	if (resident[Data::kCurrentMapId]) {
+		resident[Data::kDirtyRegions] |= Data::kRedrawStatus;
+		const Common::String prompt = Common::String::format("A scale!  Who will step on (1-%c)?", '0' + resident[Data::kPartyCount]);
 		services.drawTrainingEscape();
-		services.drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
+		services.drawCenteredMessage(prompt.c_str());
 		_phase = kResistance;
 		waitCursor(services.centeredWindow.column, services.centeredWindow.row);
 	} else {
-		resident[0x430] |= 2; services.clearTrainingRegion(0);
-		for (uint16 i = 0; i < 4; ++i) {
-			services.setTrainingCursor(1, byte(i + 19)); services.writeTrainingString(READ_LE_UINT16(resident + 0x40f8 + i * 2));
+		resident[Data::kDirtyRegions] |= Data::kRedrawParty; services.clearTrainingRegion(0);
+		for (uint16 i = 0; i < ARRAYSIZE(Data::kDetoxGreeting); ++i) {
+			services.setTrainingCursor(1, byte(i + 19)); services.writeText(Data::kDetoxGreeting[i]);
 		}
 		g_engine->updateScreen();
 		_phase = kGreeting;
@@ -59,20 +74,19 @@ bool Detox::handleInput(uint16 key) {
 	ScriptServices &services = scripts();
 	byte *resident = services.engine.playResidentState().data();
 	if (_phase == kGreeting) {
-		if (resident[uint16(0x482b + key)] & 2) key -= 0x20;
+		if (resident[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (key != 'Y' && key != 'N')
 			return waitIndoor();
 		if (key == 'Y') {
-			const uint16 prompt = READ_LE_UINT16(resident + 0x40f6);
-			resident[uint16(prompt + 24)] = byte(resident[0x426] + '0');
-			services.clearTrainingRegion(0); services.setTrainingCursor(6, 20); services.writeTrainingString(prompt); g_engine->updateScreen();
+			const Common::String prompt = Common::String::format("Who will be cleansed (1-%c)? ", '0' + resident[Data::kPartyCount]);
+			services.clearTrainingRegion(0); services.setTrainingCursor(6, 20); services.writeText(prompt.c_str()); g_engine->updateScreen();
 			_phase = kDetox;
 			return waitCursor(services.trainingColumn, services.trainingRow);
 		}
 	} else if (_phase != kResult) {
 		const bool resistance = _phase == kResistance;
 		key = byte(key);
-		if (key != 0x1b && (key < '1' || key > byte(resident[0x426] + '0')))
+		if (key != 0x1b && (key < '1' || key > byte(resident[Data::kPartyCount] + '0')))
 			return resistance ? waitCursor(services.centeredWindow.column, services.centeredWindow.row) :
 				waitCursor(services.trainingColumn, services.trainingRow);
 		if (key != 0x1b) {
@@ -81,37 +95,30 @@ bool Detox::handleInput(uint16 key) {
 				services.writeTrainingCharacter(key);
 				const uint16 member = key - '1';
 				if (member >= 8) return false;
-				const uint16 slot = READ_LE_UINT16(resident + 0x416 + member * 2);
+				const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + member * 2);
 				if (slot >= 48) return false;
-				const uint16 record = uint16(0x7e20 + slot * 0x82);
-				resident[0x430] |= 2; services.clearTrainingRegion(0);
-				static const uint16 labels[] = {0x4150, 0x415f, 0x416e, 0x417d, 0x418c, 0x419b, 0x41aa, 0x41b9};
-				static const byte fields[] = {0x16, 0x1a, 0x17, 0x1b, 0x18, 0x1c, 0x19, 0x1d};
-				for (uint16 i = 0; i < 8; ++i) {
+				const uint16 record = uint16(Data::kRoster + slot * Data::kCharacterRecordSize);
+				resident[Data::kDirtyRegions] |= Data::kRedrawParty; services.clearTrainingRegion(0);
+				for (uint16 i = 0; i < ARRAYSIZE(kResistanceChoices); ++i) {
 					services.setTrainingCursor(i & 1 ? 22 : 2, byte(19 + i / 2));
-					services.writeTrainingString(labels[i]); services.writeTrainingNumber(resident[record + fields[i]]);
+					services.writeText(kResistanceChoices[i].label); services.writeTrainingNumber(resident[record + kResistanceChoices[i].field]);
 				}
 			} else {
 				const uint16 index = key - '1';
 				if (index >= 8) return false;
-				const int16 slot = int16(READ_LE_UINT16(resident + 0x416 + index * 2));
+				const int16 slot = int16(READ_LE_UINT16(resident + Data::kPartyRosterIndices + index * 2));
 				if (slot < 0 || slot >= 48) return false;
-				const uint16 record = uint16(0x7e20 + slot * 0x82);
 				services.clearTrainingCells(1, 20, 38, 20); services.setTrainingCursor(4, 20);
-				if (slot < 24 && READ_LE_UINT32(resident + record + 0x66) < 100) services.writeTrainingString(0x41c8);
-				else {
-					const byte skills = resident[record + 0x50];
-					if (!Data::removeBrainSkill(resident, services.engine.playResidentState().size(), record, skills & 15) ||
-							!Data::removeBrainSkill(resident, services.engine.playResidentState().size(), record, skills >> 4)) return false;
-					services.writeTrainingString(0x41e7); resident[record + 0x50] = 0;
-				}
+				const Game::CleanseResult result = Game::cleanseSkills(resident, services.engine.playResidentState().size(), slot);
+				if (result == Game::kInvalidSkills) return false;
+				services.writeText(result == Game::kInsufficientGold ? "Sorry, you must have 100 gold." : "Their secondary skills are gone.");
 			}
 			g_engine->updateScreen();
 			_phase = kResult;
 			return waitIndoor();
 		}
 	}
-	if (resident[0x392])
+	if (resident[Data::kCurrentMapId])
 		services.drawPlayStatusSeparator();
 	services.finishTrainingRegions();
 	return endDialog();

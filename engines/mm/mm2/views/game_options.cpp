@@ -19,21 +19,29 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/game_options.h"
 #include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/game/encounter_rules.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-bool GameOptions::writeOption(uint16 offset, byte column, byte row, bool highlight) {
+static const char *const kDispositions[Game::kDispositionCount] = {
+	" Inconspicuous ", " Average ", " Aggressive ", " Thrill Seeker "
+};
+static const byte kCombatDelaySteps = 10;
+
+bool GameOptions::writeOption(const char *text, byte column, byte row, bool highlight) {
 	const byte *resident = g_engine->playResidentState().data();
-	const byte background = resident[0x342], color = resident[0x345];
-	return g_engine->drawPlayWrappedText(reinterpret_cast<const char *>(resident + offset), 9, 3, 30, 20,
+	const byte background = resident[Data::kBackgroundColor], color = resident[Data::kMenuTextColor];
+	return g_engine->drawPlayWrappedText(text, 9, 3, 30, 20,
 		column, row, 0, highlight ? background : color, highlight ? color : background);
 }
 
@@ -43,20 +51,20 @@ bool GameOptions::open() {
 	g_engine->getScreen()->selectPage(0);
 	if (!engine.getScreen()->captureRegion(Common::Rect(72, 24, 248, 168), _background, true))
 		return false;
-	const byte background = resident[0x342], color = resident[0x345];
+	const byte background = resident[Data::kBackgroundColor], color = resident[Data::kMenuTextColor];
 	engine.fillPixelRectInclusive(72, 24, 247, 167, background);
-	engine.drawText(9, 3, Gfx::glyphString(0x10), color, background, false); engine.drawText(30, 3, Gfx::glyphString(0x11), color, background, false);
-	engine.drawText(9, 20, Gfx::glyphString(0x12), color, background, false); engine.drawText(30, 20, Gfx::glyphString(0x13), color, background, false);
+	engine.drawText(9, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false); engine.drawText(30, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
+	engine.drawText(9, 20, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false); engine.drawText(30, 20, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
 	for (uint col = 10; col < 30; ++col) {
-		engine.drawText(col, 3, Gfx::glyphString(0x0e), color, background, false); engine.drawText(col, 20, Gfx::glyphString(0x0f), color, background, false);
+		engine.drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false); engine.drawText(col, 20, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
 	}
 	for (uint row = 4; row < 20; ++row) {
-		engine.drawText(9, row, Gfx::glyphString(0x14), color, background, false); engine.drawText(30, row, Gfx::glyphString(0x15), color, background, false);
+		engine.drawText(9, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false); engine.drawText(30, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
 	}
-	if (!writeOption(0x2b0f, 7, 1) || !writeOption(0x2b18, 1, 3) ||
-			!writeOption(0x2b2a, 1, 4) || !writeOption(0x2b3c, 1, 6) ||
-			!writeOption(0x2b4c, 1, 12) || !writeOption(0x2b55, 1, 14) ||
-			!writeOption(READ_LE_UINT16(resident + 0x4a0), 2, 16))
+	if (!writeOption("Controls", 7, 1) || !writeOption("1) Sounds       /", 1, 3) ||
+			!writeOption("2) Walk Beep    /", 1, 4) || !writeOption("3) Disposition:", 1, 6) ||
+			!writeOption("4) Delay", 1, 12) || !writeOption("Press 1-4 to toggle", 1, 14) ||
+			!writeOption(Data::kEscapePrompt, 2, 16))
 		return false;
 	for (byte key = '1'; key <= '4'; ++key)
 		if (!drawSetting(key))
@@ -71,20 +79,21 @@ bool GameOptions::drawSetting(byte key) {
 	const byte *resident = g_engine->playResidentState().data();
 	switch (key) {
 	case '1':
-		return writeOption(0x2b69, 15, 3, resident[0x3d0] != 0) &&
-			writeOption(0x2b6c, 18, 3, (resident[0x3d0] ^ 1) != 0);
+		return writeOption("ON", 15, 3, resident[Data::kSoundEnabled] != 0) &&
+			writeOption("OFF", 18, 3, (resident[Data::kSoundEnabled] ^ 1) != 0);
 	case '2':
-		return writeOption(0x2b70, 15, 4, resident[0x3d1] != 0) &&
-			writeOption(0x2b73, 18, 4, (resident[0x3d1] ^ 1) != 0);
-	case '3':
-		for (uint i = 0; i < 4; ++i)
-			if (!writeOption(READ_LE_UINT16(resident + 0x2b78 + i * 2), 6, byte(i + 7), i == resident[0x3d2]))
+		return writeOption("ON", 15, 4, resident[Data::kWalkBeepEnabled] != 0) &&
+			writeOption("OFF", 18, 4, (resident[Data::kWalkBeepEnabled] ^ 1) != 0);
+	case '3': {
+		for (uint i = 0; i < ARRAYSIZE(kDispositions); ++i)
+			if (!writeOption(kDispositions[i], 6, byte(i + 7), i == resident[Data::kDisposition]))
 				return false;
 		break;
+	}
 	case '4':
-		for (uint i = 0; i < 10; ++i) {
-			const bool selected = i == resident[0x3d3];
-			const byte bg = resident[0x342], fg = resident[0x345];
+		for (uint i = 0; i < kCombatDelaySteps; ++i) {
+			const bool selected = i == resident[Data::kCombatDelay];
+			const byte bg = resident[Data::kBackgroundColor], fg = resident[Data::kMenuTextColor];
 			g_engine->drawText(19 + i, 15, Gfx::glyphString('0' + i), selected ? bg : fg, selected ? fg : bg, false);
 		}
 		break;
@@ -103,10 +112,10 @@ bool GameOptions::tick() {
 			_background.clear();
 			returnToPlay();
 			return true;
-		case '1': resident[0x3d0] ^= 1; break;
-		case '2': resident[0x3d1] ^= 1; break;
-		case '3': if (++resident[0x3d2] > 3) resident[0x3d2] = 0; break;
-		case '4': if (++resident[0x3d3] > 9) resident[0x3d3] = 0; break;
+		case '1': resident[Data::kSoundEnabled] ^= 1; break;
+		case '2': resident[Data::kWalkBeepEnabled] ^= 1; break;
+		case '3': Game::cycleDisposition(resident); break;
+		case '4': if (++resident[Data::kCombatDelay] >= kCombatDelaySteps) resident[Data::kCombatDelay] = 0; break;
 		default: continue;
 		}
 		if (!drawSetting(key))

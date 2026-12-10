@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "mm/mm2/game/command_dispatch.h"
 
@@ -29,8 +30,8 @@ bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services
 	if (key == 'R') {
 		if (!services.performPlayCommandAction(kPlayScreenReset, 0))
 			return false;
-		resident[0x42e] = 1;
-		resident[0x39a] = 1;
+		resident[Data::kCheckTileEvent] = 1;
+		resident[Data::kStatusMessageVisible] = 1;
 	} else if (key >= '1' && key <= '8') {
 		return services.performPlayCommandAction(kPlaySetPageZero, 0) &&
 			services.performPlayCommandAction(kPlayDrawPartyList, 0) &&
@@ -40,7 +41,7 @@ bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services
 }
 
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services) {
-	if (!resident || residentSize <= 0x42e)
+	if (!resident || residentSize <= Data::kCheckTileEvent)
 		return false;
 	switch (key) {
 	case 0x11:
@@ -63,7 +64,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 		return services.performPlayCommandAction(kPlayShowMap, 0);
 	case 'O':
 	case 'P':
-		if ((key == 'O' && resident[0x3ce] == 1) || (key == 'P' && resident[0x3ce] == 0)) {
+		if ((key == 'O' && resident[Data::kPanelMode] == Data::kProtectionPanel) || (key == 'P' && resident[Data::kPanelMode] == Data::kOptionsPanel)) {
 			if (!services.performPlayCommandAction(kPlaySetPageZero, 0))
 				return false;
 			const PlayCommandAction panel = key == 'O' ? kPlayDrawIndoorPanel : kPlayDrawOutdoorPanel;
@@ -90,7 +91,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 			return false;
 		if (!services.performPlayCommandAction(kPlayTurn, key))
 			return false;
-		resident[0x42e] = 1;
+		resident[Data::kCheckTileEvent] = 1;
 		break;
 	case 0xf2:
 	case 0xf3:
@@ -100,7 +101,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 	default:
 		if (!services.performPlayCommandAction(kPlayRefreshStatus, 0))
 			return false;
-		if (key > 0x30 && key <= uint16(READ_LE_UINT16(resident + 0x426) + 0x30)) {
+		if (key > 0x30 && key <= uint16(READ_LE_UINT16(resident + Data::kPartyCount) + 0x30)) {
 			if (!services.performPlayCommandAction(kPlayCharacterDetails, key))
 				return false;
 			return services.isCommandPending() || finishPlayCommand(key, resident, services);

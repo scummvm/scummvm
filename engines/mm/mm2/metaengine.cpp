@@ -181,6 +181,51 @@ static const KeysRecord ALL_RECORDS[] = {
 
 static KeybindingMode g_keybindingMode = KBMODE_NONE;
 
+static const struct {
+	KeybindingAction _action;
+	Common::KeyCode _keycode;
+	uint16 _ascii;
+	byte _flags;
+} kActionKeyStates[] = {
+	{ KEYBIND_FORWARD, Common::KEYCODE_UP, 0, 0 },
+	{ KEYBIND_BACKWARD, Common::KEYCODE_DOWN, 0, 0 },
+	{ KEYBIND_TURN_LEFT, Common::KEYCODE_LEFT, 0, 0 },
+	{ KEYBIND_TURN_RIGHT, Common::KEYCODE_RIGHT, 0, 0 },
+	{ KEYBIND_BASH, Common::KEYCODE_b, 'b', 0 },
+	{ KEYBIND_CONTROLS, Common::KEYCODE_c, 'c', 0 },
+	{ KEYBIND_DISMISS, Common::KEYCODE_d, 'd', 0 },
+	{ KEYBIND_EXCHANGE, Common::KEYCODE_e, 'e', 0 },
+	{ KEYBIND_MAP, Common::KEYCODE_m, 'm', 0 },
+	{ KEYBIND_COMMANDS, Common::KEYCODE_o, 'o', 0 },
+	{ KEYBIND_PROTECT, Common::KEYCODE_p, 'p', 0 },
+	{ KEYBIND_QUICKREF, Common::KEYCODE_q, 'q', 0 },
+	{ KEYBIND_REST, Common::KEYCODE_r, 'r', 0 },
+	{ KEYBIND_SEARCH, Common::KEYCODE_s, 's', 0 },
+	{ KEYBIND_UNLOCK, Common::KEYCODE_u, 'u', 0 },
+	{ KEYBIND_QUIT, Common::KEYCODE_q, 0x11, Common::KBD_CTRL },
+	{ KEYBIND_VIEW_CHAR1, Common::KEYCODE_1, '1', 0 },
+	{ KEYBIND_VIEW_CHAR2, Common::KEYCODE_2, '2', 0 },
+	{ KEYBIND_VIEW_CHAR3, Common::KEYCODE_3, '3', 0 },
+	{ KEYBIND_VIEW_CHAR4, Common::KEYCODE_4, '4', 0 },
+	{ KEYBIND_VIEW_CHAR5, Common::KEYCODE_5, '5', 0 },
+	{ KEYBIND_VIEW_CHAR6, Common::KEYCODE_6, '6', 0 },
+	{ KEYBIND_VIEW_CHAR7, Common::KEYCODE_7, '7', 0 },
+	{ KEYBIND_VIEW_CHAR8, Common::KEYCODE_8, '8', 0 },
+	{ KEYBIND_OTHER_CHAR, Common::KEYCODE_3, '#', Common::KBD_SHIFT },
+	{ KEYBIND_ATTACK, Common::KEYCODE_a, 'a', 0 },
+	{ KEYBIND_FIGHT, Common::KEYCODE_f, 'f', 0 },
+	{ KEYBIND_SHOOT, Common::KEYCODE_s, 's', 0 },
+	{ KEYBIND_CAST, Common::KEYCODE_c, 'c', 0 },
+	{ KEYBIND_USE, Common::KEYCODE_u, 'u', 0 },
+	{ KEYBIND_BLOCK, Common::KEYCODE_b, 'b', 0 },
+	{ KEYBIND_RUN, Common::KEYCODE_r, 'r', 0 },
+	{ KEYBIND_VIEW, Common::KEYCODE_v, 'v', 0 },
+	{ KEYBIND_DELAY, Common::KEYCODE_d, 'd', 0 },
+	{ KEYBIND_QUICK_COMBAT, Common::KEYCODE_a, 0x01, Common::KBD_CTRL },
+	{ KEYBIND_BRIBE, Common::KEYCODE_b, 'b', 0 },
+	{ KEYBIND_HIDE, Common::KEYCODE_h, 'h', 0 }
+};
+
 Common::KeymapArray MetaEngine::initKeymaps() {
 	Common::KeymapArray keymapArray;
 
@@ -227,52 +272,8 @@ KeybindingMode MetaEngine::getKeybindingMode() {
 }
 
 Common::KeyState MetaEngine::getActionKeyState(KeybindingAction action) {
-	static const struct {
-		KeybindingAction _action;
-		Common::KeyCode _keycode;
-		uint16 _ascii;
-		byte _flags;
-	} KEYS[] = {
-		{ KEYBIND_FORWARD, Common::KEYCODE_UP, 0, 0 },
-		{ KEYBIND_BACKWARD, Common::KEYCODE_DOWN, 0, 0 },
-		{ KEYBIND_TURN_LEFT, Common::KEYCODE_LEFT, 0, 0 },
-		{ KEYBIND_TURN_RIGHT, Common::KEYCODE_RIGHT, 0, 0 },
-		{ KEYBIND_BASH, Common::KEYCODE_b, 'b', 0 },
-		{ KEYBIND_CONTROLS, Common::KEYCODE_c, 'c', 0 },
-		{ KEYBIND_DISMISS, Common::KEYCODE_d, 'd', 0 },
-		{ KEYBIND_EXCHANGE, Common::KEYCODE_e, 'e', 0 },
-		{ KEYBIND_MAP, Common::KEYCODE_m, 'm', 0 },
-		{ KEYBIND_COMMANDS, Common::KEYCODE_o, 'o', 0 },
-		{ KEYBIND_PROTECT, Common::KEYCODE_p, 'p', 0 },
-		{ KEYBIND_QUICKREF, Common::KEYCODE_q, 'q', 0 },
-		{ KEYBIND_REST, Common::KEYCODE_r, 'r', 0 },
-		{ KEYBIND_SEARCH, Common::KEYCODE_s, 's', 0 },
-		{ KEYBIND_UNLOCK, Common::KEYCODE_u, 'u', 0 },
-		{ KEYBIND_QUIT, Common::KEYCODE_q, 0x11, Common::KBD_CTRL },
-		{ KEYBIND_VIEW_CHAR1, Common::KEYCODE_1, '1', 0 },
-		{ KEYBIND_VIEW_CHAR2, Common::KEYCODE_2, '2', 0 },
-		{ KEYBIND_VIEW_CHAR3, Common::KEYCODE_3, '3', 0 },
-		{ KEYBIND_VIEW_CHAR4, Common::KEYCODE_4, '4', 0 },
-		{ KEYBIND_VIEW_CHAR5, Common::KEYCODE_5, '5', 0 },
-		{ KEYBIND_VIEW_CHAR6, Common::KEYCODE_6, '6', 0 },
-		{ KEYBIND_VIEW_CHAR7, Common::KEYCODE_7, '7', 0 },
-		{ KEYBIND_VIEW_CHAR8, Common::KEYCODE_8, '8', 0 },
-		{ KEYBIND_OTHER_CHAR, Common::KEYCODE_3, '#', Common::KBD_SHIFT },
-		{ KEYBIND_ATTACK, Common::KEYCODE_a, 'a', 0 },
-		{ KEYBIND_FIGHT, Common::KEYCODE_f, 'f', 0 },
-		{ KEYBIND_SHOOT, Common::KEYCODE_s, 's', 0 },
-		{ KEYBIND_CAST, Common::KEYCODE_c, 'c', 0 },
-		{ KEYBIND_USE, Common::KEYCODE_u, 'u', 0 },
-		{ KEYBIND_BLOCK, Common::KEYCODE_b, 'b', 0 },
-		{ KEYBIND_RUN, Common::KEYCODE_r, 'r', 0 },
-		{ KEYBIND_VIEW, Common::KEYCODE_v, 'v', 0 },
-		{ KEYBIND_DELAY, Common::KEYCODE_d, 'd', 0 },
-		{ KEYBIND_QUICK_COMBAT, Common::KEYCODE_a, 0x01, Common::KBD_CTRL },
-		{ KEYBIND_BRIBE, Common::KEYCODE_b, 'b', 0 },
-		{ KEYBIND_HIDE, Common::KEYCODE_h, 'h', 0 }
-	};
 
-	for (const auto &key : KEYS) {
+	for (const auto &key : kActionKeyStates) {
 		if (key._action == action)
 			return Common::KeyState(key._keycode, key._ascii, key._flags);
 	}

@@ -56,7 +56,6 @@ public:
 	explicit ScriptServices(MM2Engine &owner);
 
 	bool mixDosClock();
-	bool showRandomTrap(byte *resident, uint size, uint16 &variant);
 	bool redrawScriptRegions(byte *resident, uint size) override;
 	void resetViewport() override;
 	void reloadMapResources() override;
@@ -106,7 +105,9 @@ public:
 
 	void clearTrainingRegion(uint16 region) override;
 	void setTrainingCursor(byte x, byte y) override;
-	void writeTrainingString(uint16 offset) override;
+	void writeText(const char *text) override;
+	void writeItemName(byte item) override;
+	void writeResidentText(uint16 offset);
 	void writeTrainingCharacter(byte value) override;
 	void writeTrainingNumber(uint16 value) override;
 	void writeTrainingGold(uint32 value) override;
@@ -125,11 +126,9 @@ public:
 	bool gatherTrainingGold(uint16 selected) override;
 	void drawTrainingSeparator() override;
 
-	void drawTrapMessage(uint16 offset);
 
 
 	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
-	void drawRestMessage(uint16 offset) override;
 	bool startRestEncounter() override;
 	bool advanceRestTime(int16 ticks) override;
 	bool restMapTransition(byte map, byte x, byte y) override;

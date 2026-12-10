@@ -27,6 +27,29 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+enum PartySpellKind { kUnsupportedPartySpell, kPartyStatusSpell, kPartyMemberSpell, kPartyTravelSpell, kPartyItemSpell };
+PartySpellKind partySpellKind(uint16 spellId);
+
+enum PartyCastReply { kApplyPartyCast, kCancelPartyCast, kFailPartyCast, kFailNoCost, kRepeatFailureNoCost };
+PartyCastReply confirmPartyCast(byte *state, PartySpellKind kind, bool selectingMember, bool cancelled);
+bool resolvePartyCastResult(byte *state, PartyCastReply &reply, bool succeeded, bool jump, byte x, byte y);
+void endPartyCast(byte *state, bool item);
+bool canActFromSheet(const byte *state, const byte *member, bool casting);
+bool beginPartyCast(byte *state, uint size, byte *member, uint16 spell, bool item, PartySpellKind &kind, uint16 &healing);
+bool allowsMapTravelSpell(const byte *state);
+
+enum TravelResult { kTravelFailed, kInvalidFacing, kInvalidTile, kJumpPrepared, kChooseDistance, kTravelApplied };
+TravelResult castDirectionalSpell(byte *state, uint16 spellId, int &dx, int &dy, byte &jumpX, byte &jumpY);
+bool castMapExit(byte *state, uint16 spellId);
+void useTravelBeacon(byte *state, bool set);
+void portalToTown(byte *state, byte town);
+void flyToRegion(byte *state, byte column, byte row);
+void travelSquares(byte *state, int dx, int dy, uint distance);
+bool castPartyTarget(byte *state, uint size, byte *member, byte targetIndex, uint16 spellId, uint16 healing, bool &succeeded);
+
+enum class InventoryCast { emptySlot, cancelled, failed, applied, invalid };
+InventoryCast castInventorySpell(byte *state, byte *member, uint16 spell, int item);
+
 bool awakenSpellParty(byte *resident, uint size);
 
 bool setSpellProtection(byte *resident, uint size, const byte *character, uint characterSize, uint16 spellId);

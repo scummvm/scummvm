@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -45,6 +46,26 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+static const byte kIndoorMapImages[] = {
+	0, 5, 6, 5, 3, 11, 13, 11, 4, 12, 14, 12, 3, 11, 13, 11,
+	1, 15, 17, 15, 7, 19, 22, 19, 9, 21, 25, 21, 7, 19, 22, 19,
+	2, 16, 18, 16, 8, 20, 24, 20, 10, 23, 26, 23, 8, 20, 24, 20,
+	1, 15, 17, 15, 7, 19, 22, 19, 9, 21, 25, 21, 7, 19, 22, 19
+};
+
+static const int kCenterX[] = {32, 64, 88, 104}, kCenterY[] = {22, 40, 54, 62};
+static const int kLeftX[] = {8, 32, 64, 88}, kLeftY[] = {8, 22, 40, 54};
+static const int kRightX[] = {192, 160, 136, 120};
+static const int kLeftHighX[] = {8, 8, 40, 88}, kHighY[] = {22, 40, 54, 62};
+static const byte kLeftHighImages[] = {12, 14, 2, 3}, kRightHighImages[] = {13, 15, 2, 3};
+static const int kQueueCenterX[] = {112, 112, 112}, kQueueCenterY[] = {44, 54, 60};
+static const int kQueueLeftX[] = {8, 40, 64}, kQueueLeftY[] = {42, 56, 59};
+static const int kQueueHighX[] = {8, 16, 64};
+static const byte kLeftInnerSelectors[] = {17, 18, 19, 0}, kLeftOuterSelectors[] = {13, 14, 15, 16};
+static const byte kRightInnerSelectors[] = {1, 2, 3, 4}, kRightOuterSelectors[] = {9, 10, 11, 12};
+static const byte kDirectionX[] = {3, 9, 13, 13, 2, 4, 9, 12, 2, 4, 9, 13, 3, 5, 7, 10};
+static const byte kDirectionY[] = {30, 53, 11, 12, 23, 54, 56, 20, 55, 22, 50, 10, 37, 18, 25, 45};
+
 bool MapView::loadStartingScene(byte type) {
 	return g_engine->resources().loadImage("sky", _sky) && loadIndoorResources(type);
 }
@@ -58,7 +79,7 @@ void MapView::clearSceneResources() {
 		images.clear();
 	_floorFrame = nullptr;
 	_spriteQueue.clear();
-	g_engine->playResidentState()[0x398] = 0;
+	g_engine->playResidentState()[Data::kMapResourcesReleased] = 0;
 }
 
 void MapView::drawAutomapTile(int image, int x, int y) {
@@ -83,7 +104,7 @@ bool MapView::loadIndoorResources(byte type) {
 				!resources.loadImage("outdoor3", outdoorImages[2])) return false;
 		floorFrame = floor.find(0); mapType = type; return floorFrame != nullptr;
 	}
-	terrain.clear(); g_engine->_playState.resident[0x16da] = 0xff; WRITE_LE_UINT32(&g_engine->_playState.resident[0x37a], 0);
+	terrain.clear(); g_engine->_playState.resident[Data::kLoadedTerrainId] = 0xff; WRITE_LE_UINT32(&g_engine->_playState.resident[Data::kOutdoorTerrainHandle], 0);
 	if (type == 0)
 		floorName = "townf", wallName = "town", animationName = "townt", automapName = "townb";
 	else if (type == 1)
@@ -101,15 +122,15 @@ bool MapView::loadIndoorResources(byte type) {
 }
 bool MapView::loadOutdoorTerrain() {
 	Gfx::ImageResource &terrain = _terrain;
-	byte kind = g_engine->_playState.resident[0x598a] & 15;
-	if (kind == g_engine->_playState.resident[0x16da]) return true;
+	byte kind = g_engine->_playState.resident[Data::kMapTerrainKind] & 15;
+	if (kind == g_engine->_playState.resident[Data::kLoadedTerrainId]) return true;
 	terrain.clear();
-	const byte map = g_engine->_playState.resident[0x392];
-	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playState.resident[0x16dc + map - 0x29];
+	const byte map = g_engine->_playState.resident[Data::kCurrentMapId];
+	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playState.resident[Data::kOutdoorTerrainKinds + map - 0x29];
 	const char *name = kind == 9 ? "desert" : kind == 10 ? "ocean" : kind == 11 ? "swamp" : kind == 12 ? "tundra" : nullptr;
-	g_engine->_playState.resident[0x16da] = kind;
+	g_engine->_playState.resident[Data::kLoadedTerrainId] = kind;
 	if (name && !g_engine->resources().loadImage(name, terrain)) return false;
-	WRITE_LE_UINT32(&g_engine->_playState.resident[0x37a], name ? 1 : 0);
+	WRITE_LE_UINT32(&g_engine->_playState.resident[Data::kOutdoorTerrainHandle], name ? 1 : 0);
 	return true;
 }
 void MapView::drawFrame(const Gfx::ImageResource &resource, int image, int x, int y) {
@@ -129,15 +150,9 @@ void MapView::advanceSprites() {
 
 void MapView::drawAutomapPanel() {
 	Gfx::ImageResource &automap = _automap;
-	static const byte indoorImages[] = {
-		0,5,6,5,3,11,13,11,4,12,14,12,3,11,13,11,
-		1,15,17,15,7,19,22,19,9,21,25,21,7,19,22,19,
-		2,16,18,16,8,20,24,20,10,23,26,23,8,20,24,20,
-		1,15,17,15,7,19,22,19,9,21,25,21,7,19,22,19
-	};
-	const bool outdoor = g_engine->_playState.resident[0x39d] == 1;
-	const byte mapX = g_engine->_playState.resident[0x393], mapY = g_engine->_playState.resident[0x394];
-	const bool available = g_engine->_playState.resident[outdoor ? 0x3e0 : 0x3e1] != 0;
+	const bool outdoor = g_engine->_playState.resident[Data::kOutdoors] == 1;
+	const byte mapX = g_engine->_playState.resident[Data::kPlayX], mapY = g_engine->_playState.resident[Data::kPlayY];
+	const bool available = g_engine->_playState.resident[outdoor ? Data::kEagleEye : Data::kWizardEye] != 0;
 	g_engine->clearMenu2Cells(0x1c, 2, 0x26, 5);
 	for (uint row = 0; row < 5; ++row) {
 		for (uint column = 0; column < 5; ++column) {
@@ -146,14 +161,14 @@ void MapView::drawAutomapPanel() {
 				const byte x = byte(column + mapX - 2), y = byte(row + mapY - 2);
 				byte tile = 0;
 				if (outdoor || (x < 16 && y < 16)) {
-					uint offset = 0x59d6;
+					uint offset = Data::kMapWalls;
 					if (x >= 0x10 && x <= 0x12) offset = 0x5dd8;
 					else if (x > 0xfc) offset = 0x5ed8;
 					if (y >= 0x10 && y <= 0x12) offset = 0x5bd6;
 					else if (y > 0xfc) offset = 0x5cd6;
 					tile = g_engine->_playState.resident[offset + (y & 15) * 16 + (x & 15)];
 				}
-				image = outdoor ? tile & 0x1f : indoorImages[tile >> 2];
+				image = outdoor ? tile & 0x1f : kIndoorMapImages[tile >> 2];
 			}
 			drawFrame(automap, image, column * 16 + 0xe0, 0x3d - row * 11);
 		}
@@ -165,13 +180,13 @@ void MapView::drawAutomapPanel() {
 			if (mapY < 3) bottom = (int(mapY) - 2) * 11 + 0x47;
 			const int x = (2 - int(mapX)) * 16 + 0xe0;
 			Gfx::Windows &service = g_engine->windows();
-			service.setActiveWindowDrawColor(g_engine->_playState.resident[0x346]);
+			service.setActiveWindowDrawColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 			for (int line = 0; line < 3; ++line)
 				service.drawVerticalLine(x + line, top, bottom);
 			service.setActiveWindowDrawColor(0);
 		}
 		int direction;
-		switch (g_engine->_playState.resident[0x3cf]) {
+		switch (g_engine->_playState.resident[Data::kPlayFacing]) {
 		case 'N': direction = 0x20; break;
 		case 'S': direction = 0x21; break;
 		case 'E': direction = 0x22; break;
@@ -181,21 +196,21 @@ void MapView::drawAutomapPanel() {
 		drawFrame(automap, direction, 0x100, 0x27);
 	}
 	g_engine->drawText(0x1c, 1, !available ? "Protection" : outdoor ? " Eagle Eye" : "Wizard Eye",
-		g_engine->_playState.resident[0x346], false);
+		g_engine->_playState.resident[Data::kNormalTextColor], false);
 }
 void MapView::drawOutdoorPanel() {
 	Gfx::Windows &w = g_engine->windows();
 	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->_mainGraphicsWindow);
-	w.setTextColor(g_engine->_playState.resident[0x33e]);
+	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.drawHorizontalBorder(0x1b, 0x27, 9);
-	w.setTextColor(g_engine->_playState.resident[0x346]);
+	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 	w.setTextCursor(0x1c, 10);
 	w.writeWrappedString("Light     )");
 	w.setTextCursor(0x1c, 11);
 	w.writeWrappedString("Magic     %");
 	w.setTextCursor(0x1c, 12);
 	w.writeWrappedString("Forces    %");
-	const byte light = g_engine->_playState.resident[0x3d5], magic = g_engine->_playState.resident[0x3d6], forces = g_engine->_playState.resident[0x3d7];
+	const byte light = g_engine->_playState.resident[Data::kLightRemaining], magic = g_engine->_playState.resident[Data::kProtectionFromMagic], forces = g_engine->_playState.resident[Data::kProtectionFromElements];
 	w.setTextCursor(byte(0x24 - (light > 9) - (light > 99)), 10);
 	w.writeCharacter('(');
 	w.writePaddedNumber(light, 1, ' ');
@@ -203,22 +218,22 @@ void MapView::drawOutdoorPanel() {
 	w.writePaddedNumber(magic, 1, ' ');
 	w.setTextCursor(byte(0x25 - (forces > 9) - (forces > 99)), 12);
 	w.writePaddedNumber(forces, 1, ' ');
-	if (g_engine->_playState.resident[0x3d8]) {
+	if (g_engine->_playState.resident[Data::kLevitation]) {
 		w.setTextCursor(0x1c, 13);
 		w.writeWrappedString("Levitate");
 	}
-	if (g_engine->_playState.resident[0x3d9]) {
+	if (g_engine->_playState.resident[Data::kWalkOnWater]) {
 		w.setTextCursor(0x1c, 14);
 		w.writeWrappedString("Walk/Water");
 	}
-	if (g_engine->_playState.resident[0x3da]) {
+	if (g_engine->_playState.resident[Data::kGuardDog]) {
 		w.setTextCursor(0x1c, 15);
 		w.writeWrappedString("Guard Dog");
 	}
 	drawAutomapPanel();
-	if (g_engine->_playState.resident[0x3ce] != 1) {
+	if (g_engine->_playState.resident[Data::kPanelMode] != Data::kProtectionPanel) {
 		g_engine->panels().drawPlayStatusBar();
-		g_engine->_playState.resident[0x3ce] = 1;
+		g_engine->_playState.resident[Data::kPanelMode] = Data::kProtectionPanel;
 		w.setTextCursor(1, 0x11);
 		w.writeWrappedString("'O' Options");
 	}
@@ -229,23 +244,23 @@ bool MapView::drawOutdoorScene() {
 	Gfx::ImageResource (&outdoorImages)[3] = _outdoorImages;
 	const Gfx::ImageFrame *&floorFrame = _floorFrame;
 	byte *state = g_engine->_playState.resident.data();
-	const byte facingMask = state[0x59c6];
+	const byte facingMask = state[Data::kFacingWallMask];
 	const byte leftMask = facingMask == 0xc0 ? 3 : byte(facingMask << 2);
 	const byte rightMask = facingMask == 3 ? 0xc0 : byte(facingMask >> 2);
 	for (uint i = 0; i < 4; ++i) {
-		state[0x5fd8 + i] = state[0x52b2 + (state[0x59ca + i] & 0x1f)];
-		state[0x5fdc + i] = state[0x52b2 + (state[0x59ce + i] & 0x1f)];
-		state[0x5fe0 + i] = state[0x52b2 + (state[0x59d2 + i] & 0x1f)];
+		state[Data::kForwardTerrainSprites + i] = state[Data::kTerrainSpriteClasses + (state[Data::kLookaheadTiles + i] & 0x1f)];
+		state[Data::kLeftTerrainSprites + i] = state[Data::kTerrainSpriteClasses + (state[Data::kLeftLookaheadTiles + i] & 0x1f)];
+		state[Data::kRightTerrainSprites + i] = state[Data::kTerrainSpriteClasses + (state[Data::kRightLookaheadTiles + i] & 0x1f)];
 	}
-	const byte nearest = state[0x5fd8];
+	const byte nearest = state[Data::kForwardTerrainSprites];
 	if (nearest && nearest < 4) {
-		if (leftMask & state[0x59c8] & 0x55) state[0x5fdc] = nearest;
-		if (rightMask & state[0x59c8] & 0x55) state[0x5fe0] = nearest;
-		if (!(facingMask & state[0x59c8] & 0x55)) state[0x5fd8] = 0;
+		if (leftMask & state[Data::kCurrentCellFlags] & 0x55) state[Data::kLeftTerrainSprites] = nearest;
+		if (rightMask & state[Data::kCurrentCellFlags] & 0x55) state[Data::kRightTerrainSprites] = nearest;
+		if (!(facingMask & state[Data::kCurrentCellFlags] & 0x55)) state[Data::kForwardTerrainSprites] = 0;
 	}
 	if (!floorFrame) return false;
 	g_engine->drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
-	if (int16(READ_LE_UINT16(state + 0x3cc)) < 0x80) {
+	if (int16(READ_LE_UINT16(state + Data::kSubdayTicks)) < 0x80) {
 		const Gfx::ImageFrame *skyFrame = sky.find(0);
 		if (!skyFrame) return false;
 		g_engine->drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
@@ -253,53 +268,53 @@ bool MapView::drawOutdoorScene() {
 		drawDirection();
 	}
 	for (uint i = 0; i < 4; ++i) {
-		const uint16 y = 0x80 - READ_LE_UINT16(state + 0x159e + i * 2);
-		const bool base = state[0x5fd8 + i] > 3, middle = state[0x5fdc + i] > 3, far = state[0x5fe0 + i] > 3;
+		const uint16 y = 0x80 - READ_LE_UINT16(state + Data::kTerrainBaselineOffsets + i * 2);
+		const bool base = state[Data::kForwardTerrainSprites + i] > 3, middle = state[Data::kLeftTerrainSprites + i] > 3, far = state[Data::kRightTerrainSprites + i] > 3;
 		if (base) {
-			state[0x5fd8 + i] = 0; drawFrame(terrain, i, 8, y);
+			state[Data::kForwardTerrainSprites + i] = 0; drawFrame(terrain, i, 8, y);
 			if (middle) drawFrame(terrain, i + 12, 8, y);
-			if (far) drawFrame(terrain, i + 16, READ_LE_UINT16(state + 0x1596 + i * 2), y);
+			if (far) drawFrame(terrain, i + 16, READ_LE_UINT16(state + Data::kRightTerrainX + i * 2), y);
 		} else {
 			if (middle) drawFrame(terrain, i + 4, 8, y);
 			if (far) drawFrame(terrain, i + 8, 0x70, y);
 		}
-		if (base) state[0x5fd8 + i] = 0;
-		if (middle) state[0x5fdc + i] = 0;
-		if (far) state[0x5fe0 + i] = 0;
+		if (base) state[Data::kForwardTerrainSprites + i] = 0;
+		if (middle) state[Data::kLeftTerrainSprites + i] = 0;
+		if (far) state[Data::kRightTerrainSprites + i] = 0;
 	}
 	for (uint i = 0; i < 4; ++i) {
-		state[0x54b0 + i] = state[0x5fd8 + i] - 1;
-		state[0x54b4 + i] = state[0x5fdc + i] - 1;
-		state[0x54b8 + i] = state[0x5fe0 + i] - 1;
+		state[Data::kForwardObjectResources + i] = state[Data::kForwardTerrainSprites + i] - 1;
+		state[Data::kLeftObjectResources + i] = state[Data::kLeftTerrainSprites + i] - 1;
+		state[Data::kRightObjectResources + i] = state[Data::kRightTerrainSprites + i] - 1;
 	}
-	int first = 0; while (first < 4 && state[0x54b0 + first] == 0xff) ++first;
+	int first = 0; while (first < 4 && state[Data::kForwardObjectResources + first] == 0xff) ++first;
 	const int start = first == 4 ? 3 : first;
 	auto drawObject = [&](byte resource, uint16 image, uint16 x, uint16 y) {
 		if (resource >= 3) return false;
 		drawFrame(outdoorImages[resource], image, x, y); return true;
 	};
-	if (first != 4 && !drawObject(state[0x54b0 + first], state[0x15a6 + first],
-			READ_LE_UINT16(state + 0x15aa + first * 2), READ_LE_UINT16(state + 0x15b2 + first * 2))) return false;
+	if (first != 4 && !drawObject(state[Data::kForwardObjectResources + first], state[Data::kForwardObjectFrames + first],
+			READ_LE_UINT16(state + Data::kForwardObjectX + first * 2), READ_LE_UINT16(state + Data::kForwardObjectY + first * 2))) return false;
 	for (int i = start; i >= 0; --i) {
-		const bool overlap = i && i == start && state[0x54b0 + i] != 0xff;
-		if (overlap && state[0x54b3 + i] != 0xff) state[0x54b4 + i] = 0xff;
-		const byte resource = state[0x54b4 + i]; if (resource == 0xff) continue;
-		uint16 image = READ_LE_UINT16(state + 0x15ba + i * 2), x = READ_LE_UINT16(state + 0x15c2 + i * 2), y = READ_LE_UINT16(state + 0x15ca + i * 2);
-		if (overlap && state[0x54b4 + start] != 0xff) {
-			image = READ_LE_UINT16(state + 0x15b8 + start * 2); x = READ_LE_UINT16(state + 0x15c0 + start * 2); y = READ_LE_UINT16(state + 0x15b2 + start * 2);
+		const bool overlap = i && i == start && state[Data::kForwardObjectResources + i] != 0xff;
+		if (overlap && state[Data::kLeftObjectResources + i - 1] != 0xff) state[Data::kLeftObjectResources + i] = 0xff;
+		const byte resource = state[Data::kLeftObjectResources + i]; if (resource == 0xff) continue;
+		uint16 image = READ_LE_UINT16(state + Data::kLeftObjectFrames + i * 2), x = READ_LE_UINT16(state + Data::kLeftObjectX + i * 2), y = READ_LE_UINT16(state + Data::kLeftObjectY + i * 2);
+		if (overlap && state[Data::kLeftObjectResources + start] != 0xff) {
+			image = READ_LE_UINT16(state + Data::kLeftObjectFrames + (start - 1) * 2); x = READ_LE_UINT16(state + Data::kLeftObjectX + (start - 1) * 2); y = READ_LE_UINT16(state + Data::kForwardObjectY + start * 2);
 		}
 		if (i == 1 || (i == 2 && start == 2)) x = 8;
 		if (!drawObject(resource, image, x, y)) return false;
 	}
 	for (int i = start; i >= 0; --i) {
-		const bool overlap = i && i == start && state[0x54b0 + i] != 0xff;
-		if (overlap && state[0x54b7 + i] != 0xff) state[0x54b8 + i] = 0xff;
-		const byte resource = state[0x54b8 + i]; if (resource == 0xff) continue;
-		uint16 image = state[0x15d2 + i], x = READ_LE_UINT16(state + 0x15d6 + i * 2), y = READ_LE_UINT16(state + 0x15de + i * 2);
-		if (overlap && state[0x54b8 + start] != 0xff) {
-			image = state[0x15d1 + start]; x = READ_LE_UINT16(state + 0x15d4 + start * 2); y = READ_LE_UINT16(state + 0x15b2 + start * 2);
+		const bool overlap = i && i == start && state[Data::kForwardObjectResources + i] != 0xff;
+		if (overlap && state[Data::kRightObjectResources + i - 1] != 0xff) state[Data::kRightObjectResources + i] = 0xff;
+		const byte resource = state[Data::kRightObjectResources + i]; if (resource == 0xff) continue;
+		uint16 image = state[Data::kRightObjectFrames + i], x = READ_LE_UINT16(state + Data::kRightObjectX + i * 2), y = READ_LE_UINT16(state + Data::kRightObjectY + i * 2);
+		if (overlap && state[Data::kRightObjectResources + start] != 0xff) {
+			image = state[Data::kRightObjectFrames + (start - 1)]; x = READ_LE_UINT16(state + Data::kRightObjectX + (start - 1) * 2); y = READ_LE_UINT16(state + Data::kForwardObjectY + start * 2);
 		}
-		if (i == 1 && state[0x54b8] == 0xff) x = start == 1 ? 0xb0 : 0x98;
+		if (i == 1 && state[Data::kRightObjectResources] == 0xff) x = start == 1 ? 0xb0 : 0x98;
 		if (!drawObject(resource, image, x, y)) return false;
 	}
 	return true;
@@ -314,17 +329,17 @@ void MapView::redrawView() {
 	Common::Array<QueuedSprite> &queue = _spriteQueue;
 	g_engine->getScreen()->selectPage(1);
 	queue.clear();
-	g_engine->_playState.x = g_engine->_playState.resident[0x393];
-	g_engine->_playState.y = g_engine->_playState.resident[0x394];
-	g_engine->_playState.facing = g_engine->_playState.resident[0x3cf];
+	g_engine->_playState.x = g_engine->_playState.resident[Data::kPlayX];
+	g_engine->_playState.y = g_engine->_playState.resident[Data::kPlayY];
+	g_engine->_playState.facing = g_engine->_playState.resident[Data::kPlayFacing];
 	Maps::MapBoundaryResult boundary;
 	if (Maps::refreshResidentBoundary(g_engine->_playState.resident.data(),
 			g_engine->_playState.resident.size(), boundary) != Maps::kMapRefreshed)
 		error("MM2: Map transition or invalid map position is not implemented");
 	for (uint path = 0; path < 3; ++path)
-		Common::copy(g_engine->_playState.resident.begin() + 0x59ca + path * 4,
-			g_engine->_playState.resident.begin() + 0x59ce + path * 4, g_engine->_playState.lookahead[path]);
-	g_engine->_playState.eventTile = g_engine->_playState.resident[0x59c8];
+		Common::copy(g_engine->_playState.resident.begin() + Data::kLookaheadTiles + path * 4,
+			g_engine->_playState.resident.begin() + Data::kLookaheadTiles + (path + 1) * 4, g_engine->_playState.lookahead[path]);
+	g_engine->_playState.eventTile = g_engine->_playState.resident[Data::kCurrentCellFlags];
 	if (!Maps::storeResidentLookahead(g_engine->_playState.resident.data(), g_engine->_playState.resident.size(),
 			g_engine->_playState.facing, g_engine->_playState.lookahead, g_engine->_playState.eventTile))
 		error("MM2: Could not update resident lookahead state");
@@ -335,24 +350,24 @@ void MapView::redrawView() {
 	if (cartographers) {
 		if (g_engine->_playState.x > 16)
 			error("MM2: Automap column %u is not implemented", g_engine->_playState.x);
-		const uint16 offset = uint16(0x968c + g_engine->_playState.resident[0x392] * 0x20 + g_engine->_playState.y * 2);
+		const uint16 offset = uint16(Data::kVisitedMapTiles + g_engine->_playState.resident[Data::kCurrentMapId] * 0x20 + g_engine->_playState.y * 2);
 		const uint16 visited = g_engine->_playState.resident[offset] |
 			(uint16(g_engine->_playState.resident[uint16(offset + 1)]) << 8);
-		const uint16 updated = visited | READ_LE_UINT16(&g_engine->_playState.resident[0x1760 + g_engine->_playState.x * 2]);
+		const uint16 updated = visited | READ_LE_UINT16(&g_engine->_playState.resident[Data::kVisitedColumnMasks + g_engine->_playState.x * 2]);
 		g_engine->_playState.resident[offset] = byte(updated);
 		g_engine->_playState.resident[uint16(offset + 1)] = byte(updated >> 8);
 	}
-	const bool dark = !g_engine->_playState.resident[0x3d5] &&
-		(g_engine->_playState.resident[0x59a0] >= 0x80 || (g_engine->_playState.eventTile & 0x20));
-	g_engine->_playState.resident[0x39e] = dark ? 1 : 0;
+	const bool dark = !g_engine->_playState.resident[Data::kLightRemaining] &&
+		(g_engine->_playState.resident[Data::kMapSpellRestrictions] >= 0x80 || (g_engine->_playState.eventTile & 0x20));
+	g_engine->_playState.resident[Data::kPlayViewDark] = dark ? 1 : 0;
 	if (dark) {
 		g_engine->clearMenu2Cells(1, 1, 26, 15);
 		g_engine->windows().setTextCursor(10, 8);
 		g_engine->windows().writeWrappedString("Darkness");
-		WRITE_LE_UINT16(&g_engine->_playState.resident[0x3a0], 0xffff);
+		WRITE_LE_UINT16(&g_engine->_playState.resident[Data::kLastViewportSprite], 0xffff);
 		return;
 	}
-	if (g_engine->_playState.resident[0x39d]) {
+	if (g_engine->_playState.resident[Data::kOutdoors]) {
 		if (!drawOutdoorScene()) error("MM2: Could not draw outdoor scene");
 		return;
 	}
@@ -365,16 +380,8 @@ void MapView::redrawView() {
 		error("MM2: Missing play view background frame");
 	g_engine->drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
 	g_engine->drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
-	if (int16(READ_LE_UINT16(&g_engine->_playState.resident[0x3cc])) > 0x7f && ceilingIndex == 0)
+	if (int16(READ_LE_UINT16(&g_engine->_playState.resident[Data::kSubdayTicks])) > 0x7f && ceilingIndex == 0)
 		drawDirection();
-	static const int centerX[] = {32, 64, 88, 104}, centerY[] = {22, 40, 54, 62};
-	static const int leftX[] = {8, 32, 64, 88}, leftY[] = {8, 22, 40, 54};
-	static const int rightX[] = {192, 160, 136, 120};
-	static const int leftHighX[] = {8, 8, 40, 88}, highY[] = {22, 40, 54, 62};
-	static const byte leftHighImages[] = {12, 14, 2, 3}, rightHighImages[] = {13, 15, 2, 3};
-	static const int queueCenterX[] = {112, 112, 112}, queueCenterY[] = {44, 54, 60};
-	static const int queueLeftX[] = {8, 40, 64}, queueLeftY[] = {42, 56, 59};
-	static const int queueHighX[] = {8, 16, 64};
 	auto drawWall = [&](byte mode, byte code, int side) {
 		if (!mode)
 			return;
@@ -388,18 +395,18 @@ void MapView::redrawView() {
 			QueuedSprite entry;
 			bool append = true;
 			if (side == 0) {
-				entry = {int(index * 4 + 24), queueCenterX[index] - 8, queueCenterY[index]};
+				entry = {int(index * 4 + 24), kQueueCenterX[index] - 8, kQueueCenterY[index]};
 				if ((mapType == 2 || mapType == 5) && index == 0)
 					entry.x -= 8;
 			} else if (!high) {
 				entry = {int(index * 4 + (side > 0 ? 12 : 0)),
-					side > 0 ? 200 - queueLeftX[index] : queueLeftX[index], queueLeftY[index]};
+					side > 0 ? 200 - kQueueLeftX[index] : kQueueLeftX[index], kQueueLeftY[index]};
 				if (side < 0 && (mapType == 2 || mapType == 5) && index == 2)
 					entry.x += 8;
 				if (side > 0 && mapType == 0 && index == 2)
 					entry.y -= 2;
 			} else if (index) {
-				entry = {int(index * 4 + 24), side < 0 ? queueHighX[index] - 8 : 208 - queueHighX[index], queueCenterY[index]};
+				entry = {int(index * 4 + 24), side < 0 ? kQueueHighX[index] - 8 : 208 - kQueueHighX[index], kQueueCenterY[index]};
 				if (side < 0 && mapType == 0 && index == 2)
 					entry.y -= 2;
 				if (side > 0 && (index == 1 || index == 2))
@@ -412,39 +419,35 @@ void MapView::redrawView() {
 		}
 		const int offset = mode == 2 ? 16 : 0;
 		if (side == 0)
-			drawFrame(walls, index + offset, centerX[index], centerY[index]);
+			drawFrame(walls, index + offset, kCenterX[index], kCenterY[index]);
 		else if (!high)
-			drawFrame(walls, index + offset + (side < 0 ? 4 : 8), side < 0 ? leftX[index] : rightX[index], leftY[index]);
+			drawFrame(walls, index + offset + (side < 0 ? 4 : 8), side < 0 ? kLeftX[index] : kRightX[index], kLeftY[index]);
 		else
-			drawFrame(walls, (side < 0 ? leftHighImages[index] : rightHighImages[index]) + offset,
-				side < 0 ? leftHighX[index] : rightX[index], highY[index]);
+			drawFrame(walls, (side < 0 ? kLeftHighImages[index] : kRightHighImages[index]) + offset,
+				side < 0 ? kLeftHighX[index] : kRightX[index], kHighY[index]);
 	};
-	static const byte leftInner[] = {17, 18, 19, 0}, leftOuter[] = {13, 14, 15, 16};
-	static const byte rightInner[] = {1, 2, 3, 4}, rightOuter[] = {9, 10, 11, 12};
 	for (int depth = 3; depth >= 0; --depth) {
 		const byte code = depth + 1;
-		drawWall(g_engine->_playState.visibleSprites[leftInner[depth]], code, -1);
-		drawWall(g_engine->_playState.visibleSprites[leftOuter[depth]], code | 0x80, -1);
-		drawWall(g_engine->_playState.visibleSprites[rightInner[depth]], code, 1);
-		drawWall(g_engine->_playState.visibleSprites[rightOuter[depth]], code | 0x80, 1);
+		drawWall(g_engine->_playState.visibleSprites[kLeftInnerSelectors[depth]], code, -1);
+		drawWall(g_engine->_playState.visibleSprites[kLeftOuterSelectors[depth]], code | 0x80, -1);
+		drawWall(g_engine->_playState.visibleSprites[kRightInnerSelectors[depth]], code, 1);
+		drawWall(g_engine->_playState.visibleSprites[kRightOuterSelectors[depth]], code | 0x80, 1);
 		drawWall(g_engine->_playState.visibleSprites[5 + depth], code, 0);
 	}
 	for (const QueuedSprite &entry : queue)
 		drawFrame(animation, entry.image, entry.x, entry.y);
 }
 void MapView::drawDirection() {
-	static const byte xPoints[] = {3,9,13,13,2,4,9,12,2,4,9,13,3,5,7,10};
-	static const byte yPoints[] = {30,53,11,12,23,54,56,20,55,22,50,10,37,18,25,45};
 	const byte *state = g_engine->_playState.resident.data();
 	g_engine->fillPixelRectInclusive(8, 8, 0xd7, 0x43, 0);
-	int base = state[0x3cf] == 'N' ? 0 : state[0x3cf] == 'W' ? 4 : state[0x3cf] == 'S' ? 8 : 12;
-	byte color = state[0x341];
+	int base = state[Data::kPlayFacing] == 'N' ? 0 : state[Data::kPlayFacing] == 'W' ? 4 : state[Data::kPlayFacing] == 'S' ? 8 : 12;
+	byte color = state[Data::kAlternateTextColor];
 	for (int i = 0; i < 7; ++i) {
 		const int index = base + i;
-		const int x = (xPoints[index] + (i > 3 ? 12 : 0)) * 8 + 8;
-		g_engine->fillPixelRectInclusive(x, yPoints[index], x, yPoints[index], color);
+		const int x = (kDirectionX[index] + (i > 3 ? 12 : 0)) * 8 + 8;
+		g_engine->fillPixelRectInclusive(x, kDirectionY[index], x, kDirectionY[index], color);
 		if (base + i + 1 >= 16) base = 0;
-		color = color == state[0x341] ? state[0x346] : state[0x341];
+		color = color == state[Data::kAlternateTextColor] ? state[Data::kNormalTextColor] : state[Data::kAlternateTextColor];
 	}
 }
 bool MapView::drawTerrainImage(byte image, byte frame) {
@@ -454,9 +457,9 @@ bool MapView::drawTerrainImage(byte image, byte frame) {
 	return animation.prepare(image, scriptServices) && animation.drawAnimationFrame(frame, 64, 32);
 }
 bool MapView::reloadResources() {
-	if (!loadIndoorResources(g_engine->_playState.resident[0x39c]))
+	if (!loadIndoorResources(g_engine->_playState.resident[Data::kMapType]))
 		return false;
-	return g_engine->_playState.resident[0x39d] != 1 || loadOutdoorTerrain();
+	return g_engine->_playState.resident[Data::kOutdoors] != 1 || loadOutdoorTerrain();
 }
 } // namespace Views
 } // namespace MM2

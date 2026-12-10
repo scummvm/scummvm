@@ -19,6 +19,8 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/play/runtime_services.h"
@@ -61,55 +63,48 @@ bool Encounter::prepareEncounter() {
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	byte &encounterDisplayMode = _displayMode;
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
-	Common::copy(residentState.begin() + 0x416, residentState.begin() + 0x426,
-		residentState.begin() + 0x5976);
-	WRITE_LE_UINT16(&residentState[0x5974], READ_LE_UINT16(&residentState[0x426]));
-	if (!Game::clearPendingTreasure(residentState.data(), residentState.size()))
-		return false;
+	if (!Game::saveEncounterParty(residentState.data(), residentState.size())) return false;
 	engine.applyResidentTable("combat_tables");
 	if (!Game::setupEncounterState(residentState.data(), residentState.size(), encounterDisplayMode) ||
 			!Resources::loadMonsterRecords(encounterMonsters) ||
 			!Game::prepareCombatEncounter(residentState.data(), residentState.size(),
 				encounterMonsters.data(), encounterMonsters.size(), encounterDisplayMode))
 		return false;
-	byte thievery;
-	if (!Game::getAveragePartyThievery(residentState.data(), residentState.size(), thievery))
-		return false;
-	residentState[0x549e] = thievery;
-	_monster = residentState[0x9680];
+	if (!Game::prepareEncounterReaction(residentState.data(), residentState.size())) return false;
+	_monster = residentState[Data::kEncounterMonsterIds];
 	if (!Data::decodeEncounterMonster(encounterMonsters.data() + _monster * 26, 26,
 			residentState.data(), residentState.size()))
 		return false;
-	const byte picture = residentState[0x9e2b];
-	if (picture != residentState[0x9f84]) {
+	const byte picture = residentState[Data::kMonsterPictureId];
+	if (picture != residentState[Data::kDisplayedMonsterPicture]) {
 		scriptServices.resetViewport();
 		if (!engine.play().monsterAnimation().prepare(picture, scriptServices))
 			return false;
 	}
-	const byte count = residentState[0x508];
+	const byte count = residentState[Data::kEncounterMonsterCount];
 	const byte visible = MIN<byte>(count, 10);
 	const uint bottom = 2 + visible + (count > 10 ? 3 : 0);
-	const byte border = residentState[0x345];
-	const byte color = residentState[0x346];
+	const byte border = residentState[Data::kMenuTextColor];
+	const byte color = residentState[Data::kNormalTextColor];
 	engine.clearMenu2Cells(0x16, 1, 0x26, bottom);
-	engine.drawText(0x16, 1, Gfx::glyphString(0x10), border, false);
-	engine.drawText(0x26, 1, Gfx::glyphString(0x11), border, false);
-	engine.drawText(0x16, bottom, Gfx::glyphString(0x12), border, false);
-	engine.drawText(0x26, bottom, Gfx::glyphString(0x13), border, false);
+	engine.drawText(0x16, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
+	engine.drawText(0x26, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
+	engine.drawText(0x16, bottom, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
+	engine.drawText(0x26, bottom, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
 	for (uint column = 0x17; column < 0x26; ++column) {
-		engine.drawText(column, 1, Gfx::glyphString(0x0e), border, false);
-		engine.drawText(column, bottom, Gfx::glyphString(0x0f), border, false);
+		engine.drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
+		engine.drawText(column, bottom, Gfx::glyphString(Gfx::kBorderBottom), border, false);
 	}
 	for (uint row = 2; row < bottom; ++row) {
-		engine.drawText(0x16, row, Gfx::glyphString(0x14), border, false);
-		engine.drawText(0x26, row, Gfx::glyphString(0x15), border, false);
+		engine.drawText(0x16, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
+		engine.drawText(0x26, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
 	}
 	auto drawMonsterName = [&](uint index, uint row, bool plural) {
-		const uint id = residentState[0x9680 + index];
+		const uint id = residentState[Data::kEncounterMonsterIds + index];
 		if (!Data::decodeEncounterMonster(encounterMonsters.data() + id * 26, 26,
 				residentState.data(), residentState.size()))
 			return false;
-		const byte *name = residentState.data() + 0x9e0e;
+		const byte *name = residentState.data() + Data::kDecodedMonsterWorkBuffer;
 		uint length = 0;
 		while (length < 16 && name[length]) ++length;
 		if (length == 16) --length;
@@ -130,14 +125,14 @@ bool Encounter::prepareEncounter() {
 		engine.drawText(0x1a, 13, Common::String::format("+%u more", count - 10), color, false);
 		if (!drawMonsterName(10, 14, count != 11)) return false;
 	}
-	residentState[0x50ff] = 0xfd;
+	residentState[Data::kAnimationFrameCommand] = 0xfd;
 	g_engine->updateScreen();
 	if (!Game::calculateCombatSurprise(residentState.data(), residentState.size()))
 		return false;
-	if (residentState[0x415]) {
-		if (residentState[0x415] == 2)
+	if (residentState[Data::kEncounterMode]) {
+		if (residentState[Data::kEncounterMode] == 2)
 			scriptServices.drawCenteredMessage("You surprised the monsters!");
-		else if (residentState[0x415] == 3)
+		else if (residentState[Data::kEncounterMode] == 3)
 			scriptServices.drawCenteredMessage("The monsters surprised you!");
 		_phase = kSurprise;
 		waitMonster();
@@ -151,9 +146,9 @@ bool Encounter::afterSurprise() {
 	if (!Data::decodeEncounterMonster(g_engine->_playState.encounterMonsters.data() + _monster * 26, 26,
 			state.data(), state.size()))
 		return false;
-	if (state[0x415] == 3)
+	if (state[Data::kEncounterMode] == 3)
 		return startBattle();
-	_threshold = state[0x5997];
+	_threshold = state[Data::kMonsterReactionThreshold];
 	return showOptions();
 }
 
@@ -170,11 +165,11 @@ bool Encounter::handleInput(uint16 key) {
 	case kSurprise:
 		return key ? afterSurprise() : waitMonster();
 	case kOptions:
-		if (state[uint16(0x482b + key)] & 2) key -= 0x20;
-		if (!residentRandomRange(state.data(), 1, 100, _roll)) return false;
+		if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (!Game::rollEncounterReaction(state.data(), _roll)) return false;
 		if (key != 'B')
 			return chooseAction(key == 'S' ? 'X' : key);
-		g_engine->drawText(11, 23, "('ESC' to go back)", service.textColor, false);
+		g_engine->drawText(11, 23, Data::kEscapePrompt, service.textColor, false);
 		service.drawCenteredMessage("Bribe with:  1-Food  2-Gold  3-Gems");
 		_phase = kBribe;
 		return waitMonster();
@@ -202,24 +197,7 @@ bool Encounter::handleInput(uint16 key) {
 
 bool Encounter::chooseAction(uint16 key) {
 	Common::Array<byte> &state = g_engine->playResidentState();
-	if (key == 'H') {
-		if (byte(_roll) < state[0x549e]) {
-			state[0x509] = 1;
-			key = 'S';
-		} else {
-			key = 'A';
-		}
-	}
-	if (key == 'R') {
-		if (state[0x415] != 2) {
-			if (!residentRandomRange(state.data(), 1, 100, _roll)) return false;
-			if (byte(_roll) >= state[0x5993]) key = 'A';
-		}
-		if (key == 'R') {
-			if (!Game::applyPartyRetreat(state.data(), state.size())) return false;
-			key = 'S';
-		}
-	}
+	if (!Game::resolveEncounterAction(state.data(), state.size(), key, _roll)) return false;
 	if (key == 'A')
 		return startBattle();
 	if (key != 'S')
@@ -242,10 +220,10 @@ bool Encounter::finish() {
 	byte &encounterDisplayMode = _displayMode;
 	RuntimeServices &services = *engine.play()._playServices;
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
-	residentState[0x3ce] = encounterDisplayMode;
+	residentState[Data::kPanelMode] = encounterDisplayMode;
 	encounterMonsters.clear();
 	scriptServices.resetViewport();
-	residentState[0x9f84] = 0xff;
+	residentState[Data::kDisplayedMonsterPicture] = 0xff;
 	if (!Game::restoreCombatPartyState(residentState.data(), residentState.size())) return false;
 	scriptServices.reloadMapResources();
 	services.refreshMapBoundary();
@@ -255,12 +233,12 @@ bool Encounter::finish() {
 	engine.panels().drawPlayPartyList();
 	engine.panels().drawPlayStatusBar();
 	engine.mapView().redrawView();
-	if (residentState[0x3ce] == 1) engine.mapView().drawOutdoorPanel();
+	if (residentState[Data::kPanelMode] == Data::kProtectionPanel) engine.mapView().drawOutdoorPanel();
 	else engine.panels().drawPlayIndoorSidePanel();
 	engine.getScreen()->copyPage(1, 0);
 	engine.getScreen()->selectPage(0);
 	g_engine->updateScreen();
-	Common::fill(residentState.begin() + 0x3e3, residentState.begin() + 0x3e8, 0);
+	Common::fill(residentState.begin() + Data::kBlessCounter, residentState.begin() + Data::kBeaconMapId, 0);
 	MetaEngine::setKeybindingMode(_previousMode);
 	return endDialog();
 }

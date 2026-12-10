@@ -23,6 +23,7 @@
 #define MM_MM2_VIEWS_PARTY_SHEET_H
 
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/game/party_spells.h"
 
 namespace MM {
 namespace MM2 {
@@ -42,9 +43,9 @@ class PartySheet : public ServiceDialog {
 	uint16 _spell = 0, _healing = 0;
 	byte _targetMember = 0, _jumpX = 0, _jumpY = 0;
 	int _dx = 0, _dy = 0;
-	bool _accepted = false, _itemCast = false, _itemSpell = false, _statusSpell = false;
-	bool _targetSpell = false, _moveSpell = false, _jump = false, _success = false;
-	bool _blockedAgain = false, _clearTargetCosts = false;
+	Game::PartySpellKind _spellKind = Game::kUnsupportedPartySpell;
+	bool _accepted = false, _itemCast = false, _jump = false, _success = false;
+	Game::PartyCastReply _reply = Game::kApplyPartyCast;
 	bool selectMember(uint16 key);
 	bool leave();
 	bool showMember();

@@ -19,12 +19,14 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "common/system.h"
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/views/dialogs.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/timing.h"
 
 namespace MM {
 namespace MM2 {
@@ -35,9 +37,18 @@ void Play::inputReady() {
 		tick();
 }
 
+bool Play::nextInputPoll(uint32 &deadline) const {
+	if (_phase != kWaitForKey || g_engine->_playState.resident[Data::kOutdoors])
+		return false;
+	const uint32 elapsed = g_system->getMillis() - g_engine->_timerOrigin;
+	const int32 remaining = int32(_nextPollTick - uint32(millisToTimerTicks(elapsed)));
+	deadline = g_engine->_timerOrigin + (remaining > 0 ? timerWaitEnd(elapsed, remaining) : elapsed);
+	return true;
+}
+
 uint16 Play::pollCommand(bool firstPoll) {
 	MM2Engine &engine = *g_engine;
-	if (engine._playState.resident[0x39d]) {
+	if (engine._playState.resident[Data::kOutdoors]) {
 		engine.handleAutoSave();
 		return pollKey();
 	}

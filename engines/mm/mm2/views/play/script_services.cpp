@@ -19,6 +19,10 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/cave_rules.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/equipment.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -29,7 +33,6 @@
 #include "common/system.h"
 #include "common/util.h"
 #include "mm/mm2/data/play_state.h"
-#include "mm/mm2/game/treasure.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/gfx/windows.h"
@@ -57,23 +60,28 @@
 namespace MM {
 namespace MM2 {
 
+static const byte kRegionLeft[] = {1, 1, 1, 1, 0, 1, 1, 15, 1};
+static const byte kRegionTop[] = {19, 20, 17, 1, 0, 11, 1, 17, 1};
+static const byte kRegionRight[] = {38, 38, 38, 38, 39, 38, 38, 38, 26};
+static const byte kRegionBottom[] = {22, 22, 22, 22, 24, 22, 9, 22, 15};
+
 bool ScriptServices::mixDosClock() {
-	engine._residentSeed = READ_LE_UINT16(&engine._playState.resident[0x4a14]);
+	engine._residentSeed = READ_LE_UINT16(&engine._playState.resident[Data::kRandomSeed]);
 	engine.mixResidentSeedWithClock();
-	WRITE_LE_UINT16(&engine._playState.resident[0x4a14], engine._residentSeed);
+	WRITE_LE_UINT16(&engine._playState.resident[Data::kRandomSeed], engine._residentSeed);
 	return true;
 }
 
 void ScriptServices::resetViewport() {
 	engine.play().monsterAnimation().release();
-	WRITE_LE_UINT16(&engine._playState.resident[0x386], 0);
-	WRITE_LE_UINT16(&engine._playState.resident[0x388], 0);
+	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceOffset], 0);
+	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceSegment], 0);
 }
 
 void ScriptServices::reloadMapResources() {
-	if (engine._playState.resident[0x398] && !reloadResources())
+	if (engine._playState.resident[Data::kMapResourcesReleased] && !reloadResources())
 		error("MM2: Reloading released play resources is not implemented");
-	engine._playState.resident[0x398] = 0;
+	engine._playState.resident[Data::kMapResourcesReleased] = 0;
 }
 
 void ScriptServices::copyPlayView() {
@@ -83,7 +91,7 @@ void ScriptServices::copyPlayView() {
 
 void ScriptServices::drawCenteredMessage(const char *message) {
 	engine.panels().drawCenteredPlayMessage(message);
-	textColor = engine._playState.resident[0x346];
+	textColor = engine._playState.resident[Data::kNormalTextColor];
 	Gfx::Windows &w = engine.windows();
 	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
 	if (engine.getScreen()->visibleSelected())
@@ -99,17 +107,13 @@ void ScriptServices::drawMessageAtRow(byte row, const char *message) {
 
 void ScriptServices::drawServiceJunctions() {
 	engine.panels().drawPlayBorderJunctions();
-	textColor = engine._playState.resident[0x346];
+	textColor = engine._playState.resident[Data::kNormalTextColor];
 }
 
 void ScriptServices::clearScreenRegion(byte region) {
-	static const byte left[] = {1, 1, 1, 1, 0, 1, 1, 15, 1};
-	static const byte top[] = {19, 20, 17, 1, 0, 11, 1, 17, 1};
-	static const byte right[] = {38, 38, 38, 38, 39, 38, 38, 38, 26};
-	static const byte bottom[] = {22, 22, 22, 22, 24, 22, 9, 22, 15};
-	if (region >= ARRAYSIZE(left))
+	if (region >= ARRAYSIZE(kRegionLeft))
 		error("MM2: Script screen region %u is not implemented", region);
-	engine.clearMenu2Cells(left[region], top[region], right[region], bottom[region]);
+	engine.clearMenu2Cells(kRegionLeft[region], kRegionTop[region], kRegionRight[region], kRegionBottom[region]);
 }
 
 void ScriptServices::drawOverlayMessage(const char *message) {
@@ -132,26 +136,26 @@ void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
 }
 
 void ScriptServices::drawFramedMessage(const char *message) {
-	const byte frameColor = engine._playState.resident[0x345];
-	engine.drawText(7, 7, Gfx::glyphString(0x10), frameColor, false);
+	const byte frameColor = engine._playState.resident[Data::kMenuTextColor];
+	engine.drawText(7, 7, Gfx::glyphString(Gfx::kBorderTopLeft), frameColor, false);
 	for (uint column = 8; column <= 18; ++column)
-		engine.drawText(column, 7, Gfx::glyphString(0x0e), frameColor, false);
-	engine.drawText(19, 7, Gfx::glyphString(0x11), frameColor, false);
+		engine.drawText(column, 7, Gfx::glyphString(Gfx::kBorderTop), frameColor, false);
+	engine.drawText(19, 7, Gfx::glyphString(Gfx::kBorderTopRight), frameColor, false);
 	for (uint row = 8; row <= 9; ++row) {
-		engine.drawText(7, row, Gfx::glyphString(0x14), frameColor, false);
+		engine.drawText(7, row, Gfx::glyphString(Gfx::kBorderLeft), frameColor, false);
 		engine.drawText(8, row, "           ", frameColor, false);
-		engine.drawText(19, row, Gfx::glyphString(0x15), frameColor, false);
+		engine.drawText(19, row, Gfx::glyphString(Gfx::kBorderRight), frameColor, false);
 	}
-	engine.drawText(7, 10, Gfx::glyphString(0x12), frameColor, false);
+	engine.drawText(7, 10, Gfx::glyphString(Gfx::kBorderBottomLeft), frameColor, false);
 	for (uint column = 8; column <= 18; ++column)
-		engine.drawText(column, 10, Gfx::glyphString(0x0f), frameColor, false);
-	engine.drawText(19, 10, Gfx::glyphString(0x13), frameColor, false);
-	const Common::String stem = Gfx::glyphString(0x15) + Gfx::glyphString(0x7e) + Gfx::glyphString(0x14);
+		engine.drawText(column, 10, Gfx::glyphString(Gfx::kBorderBottom), frameColor, false);
+	engine.drawText(19, 10, Gfx::glyphString(Gfx::kBorderBottomRight), frameColor, false);
+	const Common::String stem = Gfx::glyphString(Gfx::kBorderRight) + Gfx::glyphString(0x7e) + Gfx::glyphString(Gfx::kBorderLeft);
 	for (uint row = 11; row <= 13; ++row)
 		engine.drawText(12, row, stem, frameColor, 0xff, false);
-	const Common::String end = Gfx::glyphString(0x13) + Gfx::glyphString(0x7e) + Gfx::glyphString(0x12);
+	const Common::String end = Gfx::glyphString(Gfx::kBorderBottomRight) + Gfx::glyphString(0x7e) + Gfx::glyphString(Gfx::kBorderBottomLeft);
 	engine.drawText(12, 14, end, frameColor, 0xff, false);
-	textColor = engine._playState.resident[0x346];
+	textColor = engine._playState.resident[Data::kNormalTextColor];
 	engine.clearMenu2Cells(8, 8, 18, 9);
 	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
 	if (!engine.drawPlayWrappedText(message, 8, 8, 18, 9, 0, 0, 2, color, 0))
@@ -169,19 +173,19 @@ void ScriptServices::drawPressSpacePrompt() {
 
 void ScriptServices::drawPlayStatusSeparator() {
 	engine.panels().drawPlayStatusSeparator();
-	textColor = engine._playState.resident[0x346];
+	textColor = engine._playState.resident[Data::kNormalTextColor];
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 bool ScriptServices::writeScriptTextSpace() {
-	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
+	uint16 flags = READ_LE_UINT16(&engine._playState.resident[Data::kTextCursorAdvanceEnabled]);
 	WindowInput input(*this, flags, centeredWindow, textColor, 0);
 	return input.writeCharacter(' ');
 }
 
 bool ScriptServices::editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended) {
-	uint16 flags = READ_LE_UINT16(&engine._playState.resident[0x4964]);
+	uint16 flags = READ_LE_UINT16(&engine._playState.resident[Data::kTextCursorAdvanceEnabled]);
 	WindowInput input(*this, flags, centeredWindow, textColor, 0);
 	const uint previousLength = length;
 	const Views::TextInputAction action = Views::processTextInputKey(byte(key), buffer, maxLength, length);
@@ -209,37 +213,31 @@ bool ScriptServices::runScriptOverlay(byte command) {
 	if (command == 0x80) return engine._views->_caves.visitSlide(*this);
 	if (command >= 0x81 && command <= 0x83) return engine._views->_caves.visitItem(*this, command - 0x81);
 	if (command == 0x7f) {
-		byte *state = engine._playState.resident.data();
-		for (uint i = 0; i < 11; ++i) state[0x9680 + i] = 0;
-		state[0x508] = 0;
-		ResidentRandom rng(READ_LE_UINT16(state + 0x4a14));
-		uint16 roll;
-		if (!rng.range(1, 16, roll)) return false;
-		WRITE_LE_UINT16(state + 0x4a14, rng.seed());
-		const int16 count = int16(READ_LE_UINT16(state + 0x426));
-		if (count > 8) return false;
-		for (int i = 0; i < count; ++i) state[0x9680 + i] = byte(roll - 1 + state[0x394] * 16);
+		if (!Game::prepareCaveEncounter(engine._playState.resident.data())) return false;
 		return beginEncounter();
 	}
 	if (command >= 0xcb && command <= 0xce) return engine._views->_caves.visitTrade(*this, command);
 	if (command != 2) return false;
-	const byte *resident = engine._playState.resident.data();
-	const byte town = resident[0x392];
-	if (!READ_LE_UINT16(resident + 0x2e3c + town * 8) ||
-			!READ_LE_UINT16(resident + 0x2f0e + town * 2) || !READ_LE_UINT16(resident + 0x4a0))
-		return false;
 	return engine._views->_training.visit();
 }
 
-void ScriptServices::writeTrainingString(uint16 offset) {
+void ScriptServices::writeItemName(byte item) {
+	writeResidentText(Data::itemRecordOffset(item));
+}
+
+void ScriptServices::writeResidentText(uint16 offset) {
 	const byte *resident = engine._playState.resident.data();
 	uint end = offset;
 	while (end < engine._playState.resident.size() && resident[end]) ++end;
-	if (end == engine._playState.resident.size())
-		error("MM2: Unterminated training text at %04x", offset);
+	if (end >= engine._playState.resident.size())
+		error("MM2: Invalid resident text at %04x", offset);
+	writeText(reinterpret_cast<const char *>(resident + offset));
+}
+
+void ScriptServices::writeText(const char *text) {
 	Gfx::TextWindowState window;
-	const byte color = engine._playState.resident[0x346];
-	if (!engine.drawPlayWrappedText(reinterpret_cast<const char *>(resident + offset), 0, 0, 39, 24,
+	const byte color = engine._playState.resident[Data::kNormalTextColor];
+	if (!engine.drawPlayWrappedText(text, 0, 0, 39, 24,
 			trainingColumn, trainingRow, 0, trainingHighlight ? 0 : color, trainingHighlight ? color : 0, &window))
 		error("MM2: Could not draw training text");
 	trainingColumn = window.column;
@@ -247,20 +245,14 @@ void ScriptServices::writeTrainingString(uint16 offset) {
 }
 
 void ScriptServices::writeTrainingCharacter(byte value) {
-	const byte color = engine._playState.resident[0x346];
+	const byte color = engine._playState.resident[Data::kNormalTextColor];
 	engine.drawText(trainingColumn, trainingRow, Gfx::glyphString(value), trainingHighlight ? 0 : color,
 		trainingHighlight ? color : 0, false);
 	++trainingColumn;
 }
 
 void ScriptServices::writeTrainingDecimal(uint32 value) {
-	const Common::String text = Gfx::formatNativeDecimal(value);
-	const byte color = engine._playState.resident[0x346];
-	Gfx::TextWindowState window;
-	if (!engine.drawPlayWrappedText(text.c_str(), 0, 0, 39, 24, trainingColumn, trainingRow, 0,
-			trainingHighlight ? 0 : color, trainingHighlight ? color : 0, &window))
-		error("MM2: Could not draw training number");
-	trainingColumn = window.column; trainingRow = window.row;
+	writeText(Gfx::formatNativeDecimal(value).c_str());
 }
 
 void ScriptServices::clearTrainingCells(byte left, byte top, byte right, byte bottom) {
@@ -269,7 +261,7 @@ void ScriptServices::clearTrainingCells(byte left, byte top, byte right, byte bo
 
 void ScriptServices::drawTrainingEscape() {
 	Gfx::Windows &w = engine.windows();
-	w.setTextColor(engine._playState.resident[0x346]);
+	w.setTextColor(engine._playState.resident[Data::kNormalTextColor]);
 	w.setTextHighlight(trainingHighlight);
 	engine.panels().drawEscToGoBackPrompt();
 	w.setTextHighlight(0);
@@ -279,33 +271,28 @@ void ScriptServices::drawTrainingEscape() {
 
 void ScriptServices::drawMemberPrompt() {
 	byte *resident = engine._playState.resident.data();
-	const uint16 prompt = READ_LE_UINT16(resident + 0x29a8);
-	resident[uint16(prompt + 18)] = byte(resident[0x426] + '0');
+	const Common::String prompt = Common::String::format("Who Will Try (1 - %c) ", int(byte(resident[Data::kPartyCount] + '0')));
 	drawTrainingEscape();
-	drawCenteredMessage(reinterpret_cast<const char *>(resident + prompt));
+	drawCenteredMessage(prompt.c_str());
 }
 
 bool ScriptServices::gatherTrainingGold(uint16 selected) {
 	byte *resident = engine._playState.resident.data();
-	if (int16(READ_LE_UINT16(resident + uint16(0x416 + selected * 2))) >= 24)
+	if (int16(READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + selected * 2))) >= 24)
 		return true;
-	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
+	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
 	uint32 total = 0;
 	for (int16 i = 0; i < count; ++i) {
-		const int16 slot = int16(READ_LE_UINT16(resident + uint16(0x416 + i * 2)));
+		const int16 slot = int16(READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + i * 2)));
 		if (slot < 24) {
-			byte *gold = resident + uint16(0x7e20 + slot * 0x82 + 0x66);
+			byte *gold = resident + uint16(Data::kRoster + slot * Data::kCharacterRecordSize + Data::kGold);
 			total += READ_LE_UINT32(gold);
 			WRITE_LE_UINT32(gold, 0);
 		}
 	}
-	const uint16 recipient = READ_LE_UINT16(resident + uint16(0x416 + selected * 2));
-	WRITE_LE_UINT32(resident + uint16(0x7e20 + recipient * 0x82 + 0x66), total);
+	const uint16 recipient = READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + selected * 2));
+	WRITE_LE_UINT32(resident + uint16(Data::kRoster + recipient * Data::kCharacterRecordSize + Data::kGold), total);
 	return true;
-}
-
-void ScriptServices::drawTrapMessage(uint16 offset) {
-	drawCenteredMessage(reinterpret_cast<const char *>(&engine._playState.resident[offset]));
 }
 
 bool ScriptServices::restMapTransition(byte map, byte x, byte y) {
@@ -330,23 +317,23 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 		return true;
 	case Maps::kTransitionLoadResources: return view.loadIndoorResources(argument);
 	case Maps::kTransitionLoadAttributes:
-		state.mapId = state.resident[0x392];
+		state.mapId = state.resident[Data::kCurrentMapId];
 		state.mapAttributes = engine._mapData.attributesForMap(state.mapId);
 		if (!state.mapAttributes)
 			return false;
-		Common::copy(state.mapAttributes, state.mapAttributes + 0x40, state.resident.begin() + 0x5986);
+		Common::copy(state.mapAttributes, state.mapAttributes + 0x40, state.resident.begin() + Data::kCurrentMapAttributes);
 		return true;
 	case Maps::kTransitionLoadOutdoorTerrain:
 		if (!view.loadOutdoorTerrain()) return false;
-		result = READ_LE_UINT32(&state.resident[0x37a]);
+		result = READ_LE_UINT32(&state.resident[Data::kOutdoorTerrainHandle]);
 		return true;
 	case Maps::kTransitionLoadEvents:
-		return engine._playEventBlocks.loadPlayEventBlock(state.resident[0x392], state.resident[0x39d] != 0);
+		return engine._playEventBlocks.loadPlayEventBlock(state.resident[Data::kCurrentMapId], state.resident[Data::kOutdoors] != 0);
 	case Maps::kTransitionLoadMapData: return state.loadMapLayers(engine._mapData);
 	case Maps::kTransitionClearScreen: clearScreenRegion(argument); return true;
 	case Maps::kTransitionDrawFrame: engine.panels().drawPlayScreenFrame(); return true;
 	case Maps::kTransitionDrawStatus:
-		state.facing = state.resident[0x3cf]; drawStatusBar(); return true;
+		state.facing = state.resident[Data::kPlayFacing]; drawStatusBar(); return true;
 	case Maps::kTransitionDrawParty: engine.panels().drawPlayPartyList(); return true;
 	case Maps::kTransitionUpdateLookahead: {
 		Maps::MapBoundaryResult boundary;
@@ -356,6 +343,8 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	case Maps::kTransitionDrawView: view.redrawView(); return true;
 	case Maps::kTransitionDrawIndoorPanel: engine.panels().drawPlayIndoorSidePanel(); return true;
 	case Maps::kTransitionDrawOutdoorPanel: view.drawOutdoorPanel(); return true;
+	case Maps::kTransitionSavePage: engine.getScreen()->copyPage(1, 0); return true;
+	case Maps::kTransitionRestorePage: engine.getScreen()->copyPage(0, 1); return true;
 	case Maps::kTransitionCopyPage:
 		engine.getScreen()->copyPage(1, 0);
 		g_engine->updateScreen(); return true;
@@ -386,7 +375,7 @@ ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &output
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
 
 bool ScriptServices::WindowInput::readFrame(uint16 index, byte &frame) {
-	frame = owner.engine._playState.resident[uint16(0x50a + index)];
+	frame = owner.engine._playState.resident[uint16(Data::kPromptFrames + index)];
 	return true;
 }
 
@@ -432,25 +421,11 @@ void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
 
 bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.play().monsterAnimation().drawAnimationFrame(frame, x, y); }
 
-void ScriptServices::drawRestMessage(uint16 offset) { drawTrapMessage(offset); }
-
 bool ScriptServices::startRestEncounter() { return beginEncounter(); }
 
 bool ScriptServices::advanceRestTime(int16 ticks) { return restAdvance(ticks); }
 
 void ScriptServices::redrawRestParty() { drawPartyList(); }
-
-bool ScriptServices::showRandomTrap(byte *resident, uint residentSize, uint16 &variant) {
-	if (!resident || residentSize < 0x10000) return false;
-	drawTrapMessage(0x2950); clearTrainingRegion(0);
-	uint16 roll;
-	if (!residentRandomRange(resident, 1, 100, roll)) return false;
-	variant = byte(roll) & 3;
-	const uint16 pair = uint16(0x28f2 + variant * 4 + Game::getMapRewardIndex(resident) * 16);
-	setTrainingCursor(1, 19); writeTrainingString(READ_LE_UINT16(resident + pair));
-	setTrainingCursor(1, 20); writeTrainingString(READ_LE_UINT16(resident + uint16(pair + 2)));
-	return true;
-}
 
 } // namespace MM2
 } // namespace MM

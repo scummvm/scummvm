@@ -47,6 +47,7 @@ class Play : public PlayInput {
 	uint _pollsLeft = 0;
 
 	void inputReady() override;
+	bool nextInputPoll(uint32 &deadline) const override;
 	MonsterAnimationServices _monsterAnimation;
 
 	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);

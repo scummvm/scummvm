@@ -22,6 +22,7 @@
 #ifndef MM_MM2_VIEWS_MENU_CHARACTER_CREATION_H
 #define MM_MM2_VIEWS_MENU_CHARACTER_CREATION_H
 
+#include "mm/mm2/data/characters.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/views/menu/roster_menu.h"
 
@@ -37,16 +38,15 @@ private:
 	State _state = kChoose;
 	AfterThrow _afterThrow = kShowRoll;
 	uint _throwFrame = 0;
-	byte _stats[7] = {};
-	byte _originalStats[7] = {};
-	byte _eligible[8] = {};
+	byte _stats[Data::kRollCount] = {};
+	byte _originalStats[Data::kRollCount] = {};
+	byte _eligible[Data::kClassCount] = {};
 	byte _classId = 0;
 	byte _race = 0;
 	byte _alignment = 0;
 	byte _sex = 0;
 	uint _exchangeStat = 0;
 
-	static void checkEligibility(const byte stats[7], byte eligible[8]);
 	void rollAttributes();
 	void drawOptions();
 	void drawRolled(bool showEligible);

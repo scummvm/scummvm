@@ -19,6 +19,11 @@
  */
 
 #include "common/endian.h"
+#include "common/algorithm.h"
+#include "mm/mm2/utils/random.h"
+#include "mm/mm2/data/roster.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/game/treasure.h"
 
@@ -26,40 +31,163 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+SearchReward searchReward(const byte *resident) {
+	bool found = READ_LE_UINT32(resident + Data::kPendingGold) || READ_LE_UINT16(resident + Data::kPendingGems);
+	for (uint i = 0; i < 3 && !found; ++i)
+		found = resident[Data::kPendingItems + i] != 0;
+	if (!found) return SearchReward::none;
+	return resident[Data::kPendingTreasure] ? SearchReward::treasure : SearchReward::chest;
+}
+
+bool rollTrapVariant(byte *resident, uint16 &variant) {
+	uint16 roll;
+	if (!residentRandomRange(resident, 1, 100, roll)) return false;
+	variant = byte(roll) % 4;
+	return true;
+}
+
+bool canHandleTrap(const byte *member) {
+	return !(member[Data::kCondition] & (Data::kAsleep | Data::kParalyzed | Data::kUnconscious | Data::kTerminalCondition));
+}
+
+DoorAction bashDoor(byte *resident) {
+	const uint16 cell = uint16(Data::kMapWalls + resident[Data::kPlayX] + resident[Data::kPlayY] * 16);
+	const byte terrain = (resident[cell] >> (resident[Data::kFacingWallShift] & 31)) & 3;
+	if (resident[Data::kOutdoors] == 1 || !terrain || !(resident[Data::kCurrentCellFlags] & resident[Data::kFacingWallMask] & 0x55))
+		return DoorAction::move;
+	if (terrain != 2) return DoorAction::wall;
+	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	if (count <= 0) return DoorAction::invalid;
+	const uint16 first = READ_LE_UINT16(resident + Data::kPartyRosterIndices);
+	if (first >= 48) return DoorAction::invalid;
+	byte might = resident[Data::kRoster + first * Data::kCharacterRecordSize + Data::kCurrentMight];
+	if (count > 1) {
+		const uint16 second = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2);
+		if (second >= 48) return DoorAction::invalid;
+		might += resident[Data::kRoster + second * Data::kCharacterRecordSize + Data::kCurrentMight];
+	}
+	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
+	uint16 value;
+	if (!rng.range(10, 109, value)) return DoorAction::invalid;
+	const byte roll = byte(value) / 10;
+	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
+	if (roll != 5 && resident[Data::kDoorBashDifficulty] > byte(might + roll)) return DoorAction::tooStrong;
+	if (!rng.range(1, 100, value)) return DoorAction::invalid;
+	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
+	if (byte(value) < 51) return DoorAction::trap;
+	const uint16 tile = uint16(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
+	resident[Data::kCurrentCellFlags] = ((resident[Data::kMapWalls + tile] & resident[Data::kFacingWallMask]) >> 1) ^ resident[Data::kCurrentCellFlags];
+	resident[Data::kMapTileFlags + tile] = resident[Data::kCurrentCellFlags];
+	return DoorAction::move;
+}
+
+LockState inspectDoor(const byte *resident) {
+	if (resident[Data::kOutdoors]) return LockState::noDoor;
+	const uint16 cell = uint16(Data::kMapWalls + resident[Data::kPlayX] + resident[Data::kPlayY] * 16);
+	const byte facingBits = resident[cell] & resident[Data::kFacingWallMask];
+	if ((facingBits >> (resident[Data::kFacingWallShift] & 31)) != 2) return LockState::noDoor;
+	return resident[Data::kCurrentCellFlags] & (facingBits >> 1) ? LockState::locked : LockState::unlocked;
+}
+
+bool tryDoorLock(byte *resident, uint16 selected, LockResult &result) {
+	const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + selected * 2);
+	if (slot >= 48) return false;
+	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
+	uint16 random;
+	if (!rng.range(1, 100, random)) return false;
+	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
+	const byte roll = byte(random);
+	if (roll < 96 && roll <= resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kThievery]) {
+		const uint16 tile = uint16(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
+		resident[Data::kCurrentCellFlags] = ((resident[Data::kMapWalls + tile] & resident[Data::kFacingWallMask]) >> 1) ^ resident[Data::kCurrentCellFlags];
+		resident[Data::kMapTileFlags + tile] = resident[Data::kCurrentCellFlags];
+		result = kLockOpened;
+	} else {
+		if (!rng.range(1, 100, random)) return false;
+		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
+		if (resident[Data::kDoorTrapThreshold] < byte(random)) {
+			result = kTriggeredTrap;
+			return true;
+		}
+		result = kLockFailed;
+	}
+	return true;
+}
+
+bool rollChestTrap(byte *resident, byte &quality, byte &trap) {
+	quality = 0;
+	for (uint16 address = Data::kPendingGold; address <= Data::kPendingGold + 2; ++address)
+		if (resident[address]) ++quality;
+	if (resident[Data::kPendingGems]) ++quality;
+	if (resident[Data::kPendingGems + 1]) ++quality;
+	if (!quality) quality = 1;
+	byte highestBonus = 0;
+	for (uint16 i = 0; i < 3; ++i)
+		highestBonus = MAX<byte>(highestBonus, resident[Data::kPendingItemAttributes + i] & 0x3f);
+	if (highestBonus > 1) ++quality;
+	quality = MIN<byte>(byte(quality + (highestBonus >> 2)), 8);
+	trap = quality;
+	if (quality < 4) {
+		ResidentRandom rng(READ_LE_UINT16(&resident[Data::kRandomSeed]));
+		uint16 value;
+		if (!rng.range(1, 100, value)) return false;
+		WRITE_LE_UINT16(&resident[Data::kRandomSeed], rng.seed());
+		trap = byte(value);
+		if (trap < 30) trap = 0;
+	}
+	return true;
+}
+
+bool tryChestTrap(byte *resident, uint16 record, byte trap, bool &safe) {
+	uint16 roll;
+	if (!residentRandomRange(resident, 1, 100, roll)) return false;
+	safe = !trap || (byte(roll) <= 96 && resident[record + Data::kThievery] >= byte(roll));
+	return true;
+}
+
+void claimPendingItem(byte *resident) {
+	if (resident[Data::kPendingTreasure] != 0xff) {
+		resident[Data::kPendingItems] = resident[Data::kPendingTreasure];
+		resident[Data::kPendingItemCharges] = 0;
+		resident[Data::kPendingItemAttributes] = 0;
+	}
+	resident[Data::kPendingTreasure] = 0;
+}
+
 uint16 getMapRewardIndex(const byte *resident) {
-	if (resident[0x39c] == 0) return 0;
-	if (resident[0x39c] == 3) return 1;
-	if (resident[0x39c] == 1) return 2;
-	if (resident[0x39c] == 6 || resident[0x39c] == 4) return 3;
+	if (resident[Data::kMapType] == 0) return 0;
+	if (resident[Data::kMapType] == 3) return 1;
+	if (resident[Data::kMapType] == 1) return 2;
+	if (resident[Data::kMapType] == 6 || resident[Data::kMapType] == 4) return 3;
 	return 4;
 }
 
 bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &services) {
 	if (!resident || residentSize < 0x10000) return false;
-	const int16 count = int16(READ_LE_UINT16(resident + 0x426));
+	const int16 count = Data::partyMemberCount(resident);
 	uint16 eligible = 0;
 	for (int16 i = 0; i < count; ++i) {
 		uint16 record; int16 roster;
 		if (!Data::getPartyRecordOffset(resident, uint16(i), record, roster)) return false;
-		if (roster < 24) ++eligible;
+		if (roster < int(Roster::kSlotCount)) ++eligible;
 	}
-	const uint16 divisor = READ_LE_UINT16(resident + 0x426);
+	const uint16 divisor = uint16(count);
 	if (!divisor) return false;
-	const uint32 goldShare = eligible ? READ_LE_UINT32(resident + 0x695c) / eligible : 0;
-	const uint16 gemShare = READ_LE_UINT16(resident + 0x695a) / divisor;
-	WRITE_LE_UINT16(resident + 0x695e, 0); WRITE_LE_UINT16(resident + 0x695c, 0);
-	WRITE_LE_UINT16(resident + 0x695a, 0); resident[0x55c0] = 0;
+	const uint32 goldShare = eligible ? READ_LE_UINT32(resident + Data::kPendingGold) / eligible : 0;
+	const uint16 gemShare = READ_LE_UINT16(resident + Data::kPendingGems) / divisor;
+	WRITE_LE_UINT32(resident + Data::kPendingGold, 0);
+	WRITE_LE_UINT16(resident + Data::kPendingGems, 0); resident[Data::kUngivenRewardItems] = 0;
 	services.clearTrainingRegion(0);
-	services.setTrainingCursor(1, 19); services.writeTrainingString(0x2973);
-	services.writeTrainingGold(goldShare); services.writeTrainingString(0x2981);
+	services.setTrainingCursor(1, 19); services.writeText("Each share = ");
+	services.writeTrainingGold(goldShare); services.writeText(" Gold");
 	if (gemShare) {
-		services.writeTrainingString(0x2987); services.writeTrainingNumber(gemShare); services.writeTrainingString(0x298b);
+		services.writeText(" + "); services.writeTrainingNumber(gemShare); services.writeText(" Gems");
 	}
-	for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i) {
+	for (uint16 i = 0; int16(i) < Data::partyMemberCount(resident); ++i) {
 		uint16 record; int16 roster;
 		if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
-		WRITE_LE_UINT16(resident + record + 0x5c, uint16(READ_LE_UINT16(resident + record + 0x5c) + gemShare));
-		if (roster < 24) WRITE_LE_UINT32(resident + record + 0x66, READ_LE_UINT32(resident + record + 0x66) + goldShare);
+		WRITE_LE_UINT16(resident + record + Data::kGems, uint16(READ_LE_UINT16(resident + record + Data::kGems) + gemShare));
+		if (roster < int(Roster::kSlotCount)) WRITE_LE_UINT32(resident + record + Data::kGold, READ_LE_UINT32(resident + record + Data::kGold) + goldShare);
 	}
 	return true;
 }
@@ -68,27 +196,27 @@ bool giveRewardItem(byte *resident, uint16 pending, TrainingServices &services) 
 	if (!resident || pending >= 3)
 		return false;
 	services.setTrainingCursor(1, byte(pending + 20));
-	const byte item = resident[0x6950 + pending];
-	byte attributes = resident[0x6953 + pending];
-	const byte charges = resident[0x6956 + pending];
+	const byte item = resident[Data::kPendingItems + pending];
+	byte attributes = resident[Data::kPendingItemAttributes + pending];
+	const byte charges = resident[Data::kPendingItemCharges + pending];
 	if (item) {
 		bool given = false; uint16 recipient = 0;
-		for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i) {
+		for (uint16 i = 0; int16(i) < Data::partyMemberCount(resident); ++i) {
 			int16 roster;
 			if (!Data::getPartyRecordOffset(resident, i, recipient, roster)) return false;
 			uint16 slot = 0;
-			while (slot < 6 && resident[recipient + 0x3a + slot]) ++slot;
+			while (slot < 6 && resident[recipient + Data::kBackpackItems + slot]) ++slot;
 			if (slot < 6) {
-				resident[recipient + 0x3a + slot] = item;
-				resident[recipient + 0x40 + slot] = charges;
-				resident[recipient + 0x46 + slot] = attributes;
-				resident[0x6950 + pending] = 0; resident[0x6956 + pending] = 0; resident[0x6953 + pending] = 0;
+				resident[recipient + Data::kBackpackItems + slot] = item;
+				resident[recipient + Data::kBackpackCharges + slot] = charges;
+				resident[recipient + Data::kBackpackAttributes + slot] = attributes;
+				resident[Data::kPendingItems + pending] = 0; resident[Data::kPendingItemCharges + pending] = 0; resident[Data::kPendingItemAttributes + pending] = 0;
 				given = true; break;
 			}
 		}
 		if (!given) {
-			if (!resident[0x55c0]) services.writeTrainingString(0x295b);
-			++resident[0x55c0]; resident[0x434] = 0xff;
+			if (!resident[Data::kUngivenRewardItems]) services.writeText("Backpacks full!");
+			++resident[Data::kUngivenRewardItems]; resident[Data::kPendingTreasure] = 0xff;
 		} else {
 			uint16 cursor = recipient, scan = 16;
 			while (scan) { --scan; if (!resident[cursor++]) break; }
@@ -99,7 +227,7 @@ bool giveRewardItem(byte *resident, uint16 pending, TrainingServices &services) 
 				++length;
 			}
 			for (uint16 i = 0; i < length; ++i) services.writeTrainingCharacter(resident[uint16(recipient + i)]);
-			services.writeTrainingString(0x296b); services.writeTrainingString(uint16(0x6960 + item * 0x14));
+			services.writeText(" found "); services.writeItemName(item);
 			attributes &= 0x3f;
 			if (attributes) { services.writeTrainingCharacter('+'); services.writeTrainingNumber(attributes); }
 		}
@@ -108,15 +236,14 @@ bool giveRewardItem(byte *resident, uint16 pending, TrainingServices &services) 
 }
 
 bool clearPendingTreasure(byte *resident, uint residentSize) {
-	if (!resident || residentSize <= 0x695f)
+	if (!resident || residentSize <= Data::kPendingGold + 3)
 		return false;
-	WRITE_LE_UINT16(resident + 0x695e, 0);
-	WRITE_LE_UINT16(resident + 0x695c, 0);
-	WRITE_LE_UINT16(resident + 0x695a, 0);
+	WRITE_LE_UINT32(resident + Data::kPendingGold, 0);
+	WRITE_LE_UINT16(resident + Data::kPendingGems, 0);
 	for (uint slot = 0; slot < 3; ++slot) {
-		resident[0x6956 + slot] = 0;
-		resident[0x6953 + slot] = 0;
-		resident[0x6950 + slot] = 0;
+		resident[Data::kPendingItemCharges + slot] = 0;
+		resident[Data::kPendingItemAttributes + slot] = 0;
+		resident[Data::kPendingItems + slot] = 0;
 	}
 	return true;
 }

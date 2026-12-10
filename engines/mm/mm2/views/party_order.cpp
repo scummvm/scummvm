@@ -19,7 +19,9 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/mm2.h"
@@ -36,11 +38,9 @@ bool PartyOrder::dismiss() {
 	beginDialog();
 	g_engine->getScreen()->selectPage(0);
 	scripts().drawTrainingEscape();
-	const uint16 prompt = READ_LE_UINT16(state + 0x2ab4);
-	_last = state[0x426] + '0';
-	state[uint16(prompt + 16)] = _last;
-	scripts().drawCenteredMessage(reinterpret_cast<const char *>(state + prompt));
-	state[0x430] = 1;
+	_last = state[Data::kPartyCount] + '0';
+	scripts().drawCenteredMessage(Common::String::format("Dismiss whom (1-%c)?", _last).c_str());
+	state[Data::kDirtyRegions] = Data::kRedrawStatus;
 	_phase = kDismiss;
 	waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
 	return tick();
@@ -50,26 +50,23 @@ bool PartyOrder::reorder(byte first) {
 	beginDialog();
 	_first = _second = 0x1b;
 	_inCombat = first != 0xff;
-	_last = g_engine->playResidentState()[0x426] + '0';
+	_last = g_engine->playResidentState()[Data::kPartyCount] + '0';
 	byte *state = g_engine->playResidentState().data();
-	const uint16 firstPrompt = READ_LE_UINT16(state + 0x2ad4), secondPrompt = READ_LE_UINT16(state + 0x2ad6);
-	state[uint16(firstPrompt + 0x0e)] = _last;
-	state[uint16(secondPrompt + 10)] = _last;
 	g_engine->getScreen()->selectPage(0);
 	Gfx::Windows &w = g_engine->windows();
 	_window = w.createTextWindow(9, 8, 0x1e, 0x0d);
 	w.textWindow(_window).restoreMode = 1;
-	w.textWindow(_window).background = state[0x342];
+	w.textWindow(_window).background = state[Data::kBackgroundColor];
 	w.activateTextWindow(_window);
 	w.setTextWindowCachedFile(0);
-	w.setTextColor(state[0x345]);
+	w.setTextColor(state[Data::kMenuTextColor]);
 	w.drawStandardDialogBorder();
 	w.setTextCursor(2, 1);
-	w.writeWrappedString(reinterpret_cast<const char *>(state + firstPrompt));
+	w.writeWrappedString(Common::String::format("Exchange (1 - %c)", _last).c_str());
 	w.setTextCursor(6, 2);
-	w.writeWrappedString(reinterpret_cast<const char *>(state + secondPrompt));
+	w.writeWrappedString(Common::String::format("with (1 - %c)", _last).c_str());
 	w.setTextCursor(2, 4);
-	w.writeWrappedString(reinterpret_cast<const char *>(state + READ_LE_UINT16(state + 0x4a0)));
+	w.writeWrappedString(Data::kEscapePrompt);
 	w.setTextCursor(0x13, 1);
 	g_engine->updateScreen();
 	_phase = kFirst;
@@ -87,12 +84,13 @@ bool PartyOrder::handleInput(uint16 key) {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	if (_phase == kDismiss) {
 		if (key != 0x1b) {
-			const int16 slot = key >= '1' && key <= _last ?
-				int16(Data::partyRosterSlot(state.data(), key - '1')) : -1;
-			if (slot < 24)
+			if (key < '1' || key > _last)
 				return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
-			if (!Data::removePartyRosterSlot(state.data(), state.size(), slot)) return false;
-			state[0x430] = 3;
+			const Data::DismissResult result = Data::dismissHireling(state.data(), state.size(), key - '1');
+			if (result == Data::kCannotDismiss)
+				return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
+			if (result == Data::kDismissFailed) return false;
+			state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
 		}
 		scripts().drawPlayStatusSeparator();
 		return scripts().redrawRegions(state.data(), state.size()) && endDialog();

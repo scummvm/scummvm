@@ -69,6 +69,14 @@ const byte *MapData::attributesForMap(byte mapIndex) const {
 	return offset + 0x40 <= _attributes.size() ? &_attributes[offset] : nullptr;
 }
 
+bool MapData::getCellCeiling(byte mapIndex, byte x, byte y, bool &ceiling) const {
+	const byte *attributes = attributesForMap(mapIndex);
+	if (!attributes || x > 15 || y > 15)
+		return false;
+	ceiling = (attributes[0x20 + y * 2 + x / 8] & (1 << (x & 7))) != 0;
+	return true;
+}
+
 } // namespace Maps
 } // namespace MM2
 } // namespace MM

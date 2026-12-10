@@ -27,6 +27,14 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+const uint kDispositionCount = 4;
+void cycleDisposition(byte *resident);
+bool prepareEncounterReaction(byte *resident, uint size);
+bool rollEncounterReaction(byte *resident, uint16 &roll);
+
+bool resolveEncounterAction(byte *state, uint size, uint16 &key, uint16 &roll);
+bool saveEncounterParty(byte *state, uint size);
+
 class PlayEncounterServices {
 public:
 	virtual ~PlayEncounterServices() {}
@@ -55,7 +63,7 @@ bool calculateCombatSurprise(byte *resident, uint residentSize);
 
 bool calculateEncounterBudget(byte *resident, uint residentSize);
 
-bool checkEncounterBudget(byte *resident, uint residentSize);
+bool encounterLimitReached(byte *resident);
 
 bool appendRandomMonsterGroup(byte *resident, uint residentSize,
 		const byte *monsters, uint monsterSize);

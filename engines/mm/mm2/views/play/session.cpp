@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -48,56 +49,7 @@ namespace MM {
 namespace MM2 {
 
 void Views::Play::startPlaySession() {
-	if (g_engine->hasPendingSave()) {
-		Common::Array<byte> &resident = g_engine->_pendingSave.resident;
-		const byte *saved = resident.data();
-		g_engine->_playState.mapId = saved[0x392];
-		g_engine->_playState.x = saved[0x393];
-		g_engine->_playState.y = saved[0x394];
-		g_engine->_playState.facing = saved[0x3cf];
-		if (!g_engine->roster().readResident(resident, true))
-			error("MM2: Could not initialize saved state");
-	}
-	g_engine->_playState.resident.resize(0x10000);
-	Common::fill(g_engine->_playState.resident.begin(), g_engine->_playState.resident.end(), 0);
-	g_engine->applyResidentTable("initial_state");
-	WRITE_LE_UINT16(&g_engine->_playState.resident[0x4a14], g_engine->_residentSeed);
-	WRITE_LE_UINT16(&g_engine->_playState.resident[0x432], 1);
-	g_engine->_playSessionActive = true;
-	const Common::Array<byte> &spells = g_engine->_resources.spellMetadata();
-	if (spells.empty())
-		error("MM2: Spell metadata was not initialized");
-	Common::copy(spells.begin(), spells.end(), g_engine->_playState.resident.begin() + 0x7d60);
-	g_engine->applyResidentTable("prompt_cursor");
-	g_engine->applyResidentTable("animation");
-	WRITE_LE_UINT16(&g_engine->_playState.resident[0x4964], 1);
-	static const char *const kPlayTables[] = {
-		"character_classes", "training", "search_text", "reward_text", "traps", "rest", "map_view",
-		"brain", "caves", "inn_text", "attribute_thresholds", "terrain_images", "monster_tables"
-	};
-	for (const char *table : kPlayTables)
-		g_engine->applyResidentTable(table);
-	if (!g_engine->roster().writeState(g_engine->_playState.resident))
-		error("MM2: Could not initialize play state");
-	g_engine->applyResidentTable("terrain_classes");
-	g_engine->applyResidentTable("outdoor_terrain");
-	if (!g_engine->roster().writeRecords(g_engine->_playState.resident) ||
-			!g_engine->roster().writeParty(g_engine->_playState.resident))
-		error("MM2: Could not initialize play roster");
-	g_engine->_playState.resident[0x392] = g_engine->_playState.mapId;
-	g_engine->_playState.resident[0x393] = g_engine->_playState.x;
-	g_engine->_playState.resident[0x394] = g_engine->_playState.y;
-	g_engine->_playState.resident[0x3cf] = g_engine->_playState.facing;
-	g_engine->applyResidentTable("colors_ega");
-	if (g_engine->renderMode() == Common::kRenderCGA) {
-		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
-		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), g_engine->_playState.resident.begin() + 0x33e);
-	}
-	g_engine->applyResidentTable("event_facing_masks");
-	g_engine->applyResidentTable("outdoor_draw");
-	WRITE_LE_UINT16(&g_engine->_playState.resident[0x42c], 0xffff);
-	if (!g_engine->_mapData.load() || !g_engine->_mapData.attributesForMap(g_engine->_playState.mapId))
-		error("MM2: Could not load map data for screen %u", g_engine->_playState.mapId);
+	g_engine->initializePlayState();
 
 	g_engine->getScreen()->clear(0);
 	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
@@ -111,11 +63,11 @@ void Views::Play::startPlaySession() {
 	if (!_mapView.loadStartingScene(g_engine->_playState.mapType))
 		error("MM2: Could not load play view resources");
 	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
-	g_engine->_playState.resident[0x39c] = g_engine->_playState.mapType;
-	g_engine->_playState.resident[0x39d] = initialOutdoor ? 1 : 0;
-	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + 0x5986);
+	g_engine->_playState.resident[Data::kMapType] = g_engine->_playState.mapType;
+	g_engine->_playState.resident[Data::kOutdoors] = initialOutdoor ? 1 : 0;
+	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + Data::kCurrentMapAttributes);
 	if (initialOutdoor && !_mapView.loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
-	g_engine->_playState.resident[0x399] = 0xff;
+	g_engine->_playState.resident[Data::kLoadedMapId] = 0xff;
 	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
 		error("MM2: Could not initialize resident map data");
 	g_engine->getScreen()->openBackPage();
@@ -124,7 +76,7 @@ void Views::Play::startPlaySession() {
 	_panels.drawPlayDateAndFacing();
 	_panels.drawPlayPartyList();
 	_mapView.redrawView();
-	if (g_engine->_playState.resident[0x3ce] == 1)
+	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
 		_mapView.drawOutdoorPanel();
 	else
 		_panels.drawPlayIndoorSidePanel();
@@ -133,7 +85,7 @@ void Views::Play::startPlaySession() {
 	g_engine->updateScreen();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	clearPeeked(true);
-	g_engine->_playState.resident[0x42e] = 1;
+	g_engine->_playState.resident[Data::kCheckTileEvent] = 1;
 
 	_playServices.reset(new RuntimeServices(*g_engine));
 	_playServices->drawOutdoorPanel = [this]() { _mapView.drawOutdoorPanel(); };
@@ -159,14 +111,14 @@ bool Views::Play::restorePendingSave() {
 	if (save.resident.size() != 0x10000 || g_engine->_playState.resident.size() != 0x10000)
 		return false;
 	Common::copy(save.resident.begin(), save.resident.end(), g_engine->_playState.resident.begin());
-	g_engine->_playState.mapId = g_engine->_playState.resident[0x392];
+	g_engine->_playState.mapId = g_engine->_playState.resident[Data::kCurrentMapId];
 	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
 	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
 	if (!g_engine->_playState.mapAttributes || !_mapView.loadIndoorResources(g_engine->_playState.mapType))
 		return false;
-	const bool outdoor = g_engine->_playState.resident[0x39d] != 0;
+	const bool outdoor = g_engine->_playState.resident[Data::kOutdoors] != 0;
 	if (outdoor) {
-		g_engine->_playState.resident[0x16da] = 0xff;
+		g_engine->_playState.resident[Data::kLoadedTerrainId] = 0xff;
 		if (!_mapView.loadOutdoorTerrain())
 			return false;
 	}
@@ -174,14 +126,10 @@ bool Views::Play::restorePendingSave() {
 		return false;
 	Common::copy(save.resident.begin(), save.resident.end(), g_engine->_playState.resident.begin());
 	g_engine->_playState.animationFrame = save.frame;
-	g_engine->applyResidentTable("colors_ega");
-	if (g_engine->renderMode() == Common::kRenderCGA) {
-		static const byte cgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
-		Common::copy(cgaColors, cgaColors + sizeof(cgaColors), g_engine->_playState.resident.begin() + 0x33e);
-	}
-	_scriptServices->textColor = g_engine->_playState.resident[0x346];
+	g_engine->applyPlayColors();
+	_scriptServices->textColor = g_engine->_playState.resident[Data::kNormalTextColor];
 	_monsterAnimation.release();
-	g_engine->_playState.resident[0x9f84] = 0xff;
+	g_engine->_playState.resident[Data::kDisplayedMonsterPicture] = 0xff;
 	if (!g_engine->roster().readResident(g_engine->_playState.resident))
 		return false;
 	clearPeeked(false);
@@ -190,19 +138,19 @@ bool Views::Play::restorePendingSave() {
 	_panels.drawPlayDateAndFacing();
 	_panels.drawPlayPartyList();
 	_mapView.redrawView();
-	if (g_engine->_playState.resident[0x3ce] == 1)
+	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
 		_mapView.drawOutdoorPanel();
 	else
 		_panels.drawPlayIndoorSidePanel();
 	const bool savedPagesMatch = save.pages.size() == 2 * SavePayload::kPageSize &&
 		save.renderMode == (g_engine->renderMode() == Common::kRenderCGA ? 1 : 0);
-	if (!savedPagesMatch && !g_engine->_playState.resident[0x39e] && g_engine->_playState.resident[0x59c8] >= 0x80) {
+	if (!savedPagesMatch && !g_engine->_playState.resident[Data::kPlayViewDark] && g_engine->_playState.resident[Data::kCurrentCellFlags] >= 0x80) {
 		const byte *events;
 		uint size;
 		if (g_engine->_playEventBlocks.getPlayEventBlock(events, size)) {
-			const byte tile = byte(g_engine->_playState.resident[0x394] * 16 + g_engine->_playState.resident[0x393]);
-			const byte shift = g_engine->_playState.resident[0x59c7];
-			const byte mask = shift < 8 ? g_engine->_playState.resident[0x16d2 + shift] : 0;
+			const byte tile = byte(g_engine->_playState.resident[Data::kPlayY] * 16 + g_engine->_playState.resident[Data::kPlayX]);
+			const byte shift = g_engine->_playState.resident[Data::kFacingWallShift];
+			const byte mask = shift < 8 ? g_engine->_playState.resident[Data::kTileEventFacingMasks + shift] : 0;
 			for (uint offset = 0; offset + 3 <= size; offset += 3) {
 				const byte cell = events[offset], selector = events[offset + 1], directions = events[offset + 2];
 				if (!(cell | selector | directions))
@@ -223,7 +171,7 @@ bool Views::Play::restorePendingSave() {
 						++pointer;
 				}
 				Common::String message;
-				while (pointer < size && message.size() < 0x6052 - 0x54d0) {
+				while (pointer < size && message.size() < 0x6052 - Data::kScriptMessage) {
 					const byte encoded = events[pointer++];
 					if (encoded == 0xff || !(encoded & 0x7f)) {
 						_scriptServices->drawOverlayMessage(message.c_str());
@@ -243,7 +191,7 @@ bool Views::Play::restorePendingSave() {
 	g_engine->updateScreen();
 	save = SavePayload();
 	debug(1, "MM2: Restored ScummVM save on map %u at %u,%u facing %c",
-			g_engine->_playState.mapId, g_engine->_playState.resident[0x393], g_engine->_playState.resident[0x394], g_engine->_playState.resident[0x3cf]);
+			g_engine->_playState.mapId, g_engine->_playState.resident[Data::kPlayX], g_engine->_playState.resident[Data::kPlayY], g_engine->_playState.resident[Data::kPlayFacing]);
 	return true;
 }
 

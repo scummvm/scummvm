@@ -28,6 +28,17 @@ namespace MM {
 namespace MM2 {
 namespace Gfx {
 
+enum BorderGlyph {
+	kBorderTop = 0x0e,
+	kBorderBottom = 0x0f,
+	kBorderTopLeft = 0x10,
+	kBorderTopRight = 0x11,
+	kBorderBottomLeft = 0x12,
+	kBorderBottomRight = 0x13,
+	kBorderLeft = 0x14,
+	kBorderRight = 0x15
+};
+
 constexpr uint kTextCellWidth = 8;
 constexpr uint kTextCellHeight = 8;
 

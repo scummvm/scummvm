@@ -31,6 +31,13 @@ namespace Gfx {
 
 namespace {
 
+static const byte kMonsterEgaColors[] = {0, 1, 2, 9, 6, 8, 10, 3, 4, 5, 7, 11, 12, 13, 14, 15};
+
+static const byte kPictureTenOverride[] = {
+	1, 1, 2, 1, 3, 1, 255, 1, 5, 2, 5, 1, 5, 0, 5, 255, 3, 5,
+	4, 5, 5, 5, 0, 5, 5, 5, 0, 5, 255, 1, 5, 2, 5, 0, 5, 255
+};
+
 uint32 readUint32LE(const byte *src) {
 	return READ_LE_UINT32(src);
 }
@@ -68,7 +75,6 @@ bool ImageResource::loadMonsterData(const byte *src, uint32 size, uint16 picture
 
 static bool compositeMonsterFrame(const byte *src, uint32 size, uint16 frame, ImageFormat format,
 		const byte *background, Common::Array<byte> &pixels) {
-	static const byte egaColors[] = {0, 1, 2, 9, 6, 8, 10, 3, 4, 5, 7, 11, 12, 13, 14, 15};
 	const uint table = 2 + uint(frame) * 2;
 	if (table + 2 > size)
 		return false;
@@ -94,7 +100,7 @@ static bool compositeMonsterFrame(const byte *src, uint32 size, uint16 frame, Im
 			if ((format == kImageFormatCGA4 && color >= 4) || (format == kImageFormatEGA16 && color == 5))
 				pixels[offset] = background[offset];
 			else
-				pixels[offset] = format == kImageFormatCGA4 ? color : egaColors[color];
+				pixels[offset] = format == kImageFormatCGA4 ? color : kMonsterEgaColors[color];
 		}
 	}
 	return true;
@@ -122,10 +128,6 @@ bool ImageResource::decodeMonsterFrame(const byte *src, uint32 size, uint16 fram
 
 bool ImageResource::prepareMonsterMetadata(const byte *src, uint32 size, uint16 pictureId,
 		ImageFormat format, byte *metadata, uint metadataSize, uint16 &frameCount, uint16 &metadataLength) {
-	static const byte pictureTenOverride[] = {
-		1, 1, 2, 1, 3, 1, 255, 1, 5, 2, 5, 1, 5, 0, 5, 255, 3, 5,
-		4, 5, 5, 5, 0, 5, 5, 5, 0, 5, 255, 1, 5, 2, 5, 0, 5, 255
-	};
 	if (!src || size < 4 || !metadata || metadataSize < 300 ||
 			(format != kImageFormatCGA4 && format != kImageFormatEGA16))
 		return false;
@@ -143,8 +145,8 @@ bool ImageResource::prepareMonsterMetadata(const byte *src, uint32 size, uint16 
 	for (uint i = 0; i < length; ++i)
 		metadata[i] = src[tableEnd + i];
 	if (pictureId == 10) {
-		for (uint i = 0; i < sizeof(pictureTenOverride); ++i)
-			metadata[i] = pictureTenOverride[i];
+		for (uint i = 0; i < sizeof(kPictureTenOverride); ++i)
+			metadata[i] = kPictureTenOverride[i];
 	}
 	frameCount = count;
 	metadataLength = length;

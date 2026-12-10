@@ -86,9 +86,9 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 			event.kbd.keycode != Common::KEYCODE_LALT && event.kbd.keycode != Common::KEYCODE_RALT))
 	{
 		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d mode=%02x", _residentSeed,
-			_playState.resident.size() > 0x4a15 ? READ_LE_UINT16(&_playState.resident[0x4a14]) : 0,
+			_playState.resident.size() > 0x4a15 ? READ_LE_UINT16(&_playState.resident[Data::kRandomSeed]) : 0,
 			Gfx::getAnimationRandomDraws(), (Gfx::isAnimationActive() || _serviceAnimationPoll || (_views && _views->isAnimating())) ? 1 : 0,
-			_playState.resident.size() > 0x3ce ? _playState.resident[0x3ce] : 0);
+			_playState.resident.size() > Data::kPanelMode ? _playState.resident[Data::kPanelMode] : 0);
 		if (!_seedResyncLoaded) {
 			_seedResyncLoaded = true;
 			if (ConfMan.hasKey("mm2_seed_file"))
@@ -97,12 +97,12 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 		const uint index = _consumedInputs++;
 		if (index < _seedResync.size()) {
 			const bool play = _playSessionActive && _playState.resident.size() > 0x4a15;
-			const uint16 current = play ? READ_LE_UINT16(&_playState.resident[0x4a14]) : _residentSeed;
+			const uint16 current = play ? READ_LE_UINT16(&_playState.resident[Data::kRandomSeed]) : _residentSeed;
 			const uint16 native = _seedResync[index];
 			if (current != native) {
 				debugC(1, kDebugLevelEventRec, "mm2:seed-resync read=%u engine=%04x native=%04x", index + 1, current, native);
 				if (play)
-					WRITE_LE_UINT16(&_playState.resident[0x4a14], native);
+					WRITE_LE_UINT16(&_playState.resident[Data::kRandomSeed], native);
 				else
 					_residentSeed = native;
 			}
@@ -245,6 +245,65 @@ void MM2Engine::runViewLoop() {
 	clearViews();
 }
 
+static const char *const kPlayTables[] = {
+	"character_classes", "map_view",
+	"arena", "caves", "attribute_thresholds", "terrain_images", "monster_tables"
+};
+
+static const byte kCgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
+
+void MM2Engine::applyPlayColors() {
+	applyResidentTable("colors_ega");
+	if (renderMode() == Common::kRenderCGA)
+		Common::copy(kCgaColors, kCgaColors + sizeof(kCgaColors), _playState.resident.begin() + Data::kFrameColor);
+}
+
+void MM2Engine::initializePlayState() {
+	if (hasPendingSave()) {
+		Common::Array<byte> &resident = _pendingSave.resident;
+		const byte *saved = resident.data();
+		_playState.mapId = saved[Data::kCurrentMapId];
+		_playState.x = saved[Data::kPlayX];
+		_playState.y = saved[Data::kPlayY];
+		_playState.facing = saved[Data::kPlayFacing];
+		if (!roster().readResident(resident, true))
+			error("MM2: Could not initialize saved state");
+	}
+	_playState.resident.resize(0x10000);
+	Common::fill(_playState.resident.begin(), _playState.resident.end(), 0);
+	applyResidentTable("initial_state");
+	WRITE_LE_UINT16(&_playState.resident[Data::kRandomSeed], _residentSeed);
+	WRITE_LE_UINT16(&_playState.resident[Data::kRosterDiskReady], 1);
+	_playSessionActive = true;
+	const Common::Array<byte> &spells = _resources.spellMetadata();
+	if (spells.empty())
+		error("MM2: Spell metadata was not initialized");
+	Common::copy(spells.begin(), spells.end(), _playState.resident.begin() + Data::kSpellMetadata);
+	applyResidentTable("prompt_cursor");
+	applyResidentTable("animation");
+	WRITE_LE_UINT16(&_playState.resident[Data::kTextCursorAdvanceEnabled], 1);
+	for (const char *table : kPlayTables)
+		applyResidentTable(table);
+	if (!roster().writeState(_playState.resident))
+		error("MM2: Could not initialize play state");
+	applyResidentTable("terrain_classes");
+	applyResidentTable("outdoor_terrain");
+	if (!roster().writeRecords(_playState.resident) ||
+			!roster().writeParty(_playState.resident))
+		error("MM2: Could not initialize play roster");
+	_playState.resident[Data::kCurrentMapId] = _playState.mapId;
+	_playState.resident[Data::kPlayX] = _playState.x;
+	_playState.resident[Data::kPlayY] = _playState.y;
+	_playState.resident[Data::kPlayFacing] = _playState.facing;
+	applyPlayColors();
+	applyResidentTable("event_facing_masks");
+	applyResidentTable("outdoor_draw");
+	WRITE_LE_UINT16(&_playState.resident[Data::kEventBlockEnd], 0xffff);
+	if (!_mapData.load() || !_mapData.attributesForMap(_playState.mapId))
+		error("MM2: Could not load map data for screen %u", _playState.mapId);
+
+}
+
 void MM2Engine::applyResidentTable(const char *name) {
 	if (!Data::setupResidentData(name, _playState.resident.data(), _playState.resident.size()))
 		error("MM2: Could not set up resident data %s", name);
@@ -300,7 +359,7 @@ Common::Error MM2Engine::run() {
 	_views->openStartingView(loadAtStartup);
 	runViewLoop();
 	if (_playSessionActive) {
-		_residentSeed = READ_LE_UINT16(&_playState.resident[0x4a14]);
+		_residentSeed = READ_LE_UINT16(&_playState.resident[Data::kRandomSeed]);
 		_playSessionActive = false;
 		getScreen()->selectPage(0);
 	}

@@ -27,6 +27,17 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+enum MonsterTouchEffect {
+	kTouchNone, kTouchStealGold, kTouchStealGems, kTouchPoison,
+	kTouchDisease, kTouchSleep, kTouchCurse, kTouchSilence,
+	kTouchParalyze, kTouchKnockUnconscious, kTouchKill, kTouchPetrify,
+	kTouchEradicate, kTouchDestroyItem, kTouchDestroyBackpack, kTouchStealFood,
+	kTouchStealAllFood, kTouchStealAllGold, kTouchStealAllGems, kTouchStealValuables,
+	kTouchAgeOneYear, kTouchAgeFiveYears, kTouchDrainTwoStatPoints, kTouchHalveStats,
+	kTouchDrainRandomStat, kTouchDrainTwoLevels, kTouchHalveLevel, kTouchDrainExperience,
+	kTouchScrambleItems, kTouchDrainSpellPoints, kTouchAssassinate, kTouchRandom
+};
+
 bool checkCombatMonsterTouch(byte *resident, uint residentSize, uint16 character, bool &touch);
 
 bool resolveStatusTouch(byte *resident, uint residentSize, uint16 character, bool &applied);

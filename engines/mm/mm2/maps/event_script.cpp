@@ -20,6 +20,7 @@
 
 #include "common/endian.h"
 #include "common/util.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/game/damage.h"
@@ -30,20 +31,90 @@ namespace MM {
 namespace MM2 {
 namespace Maps {
 
+enum EventOpcode {
+	kEventInlineMessage = 0x01,
+	kEventStatusMessage = 0x02,
+	kEventMainWindowMessage = 0x03,
+	kEventCenteredMessage = 0x04,
+	kEventMessageBox = 0x05,
+	kEventFramedMessage = 0x06,
+	kEventWaitForKey = 0x07,
+	kEventWaitForAnimatedKey = 0x08,
+	kEventAskYesNo = 0x09,
+	kEventAskAnimatedYesNo = 0x0a,
+	kEventShowTerrainImage = 0x0b,
+	kEventTeleportParty = 0x0c,
+	kEventPlaySound = 0x0d,
+	kEventRunService = 0x0e,
+	kEventStopAndRedraw = 0x0f,
+	kEventSkipIfSet = 0x10,
+	kEventSkipIfClear = 0x11,
+	kEventStartFixedEncounter = 0x12,
+	kEventStartEncounter = 0x13,
+	kEventClearTileEvent = 0x14,
+	kEventReadPartyFieldMask = 0x15,
+	kEventFindPartyItem = 0x16,
+	kEventReadWorldField = 0x17,
+	kEventWritePartyFieldMask = 0x18,
+	kEventGivePartyItem = 0x19,
+	kEventWriteWorldField = 0x1a,
+	kEventRequireMinimum = 0x1b,
+	kEventRollRandom = 0x1c,
+	kEventWaitTicks = 0x1d,
+	kEventWaitForKeyOrDelay = 0x1e,
+	kEventAddPartyField = 0x1f,
+	kEventSubtractPartyField = 0x20,
+	kEventSetTile = 0x21,
+	kEventCheckCenturyRange = 0x22,
+	kEventCheckDayRange = 0x23,
+	kEventDeductGold = 0x24,
+	kEventDeductGems = 0x25,
+	kEventChooseMember = 0x26,
+	kEventChooseMemberWithAnimation = 0x27,
+	kEventRemoveBackpackItem = 0x28,
+	kEventStop = 0x29,
+	kEventSetTreasure = 0x2a,
+	kEventSkipIfEncounterWon = 0x2b,
+	kEventAdvanceYear = 0x2c,
+	kEventCheckPartyTraits = 0x2d,
+	kEventGrantSpellBits = 0x2e,
+	kEventReadText = 0x2f,
+	kEventCompareText = 0x30,
+	kEventDamageParty = 0x31,
+	kEventCountSkill = 0x32,
+	kEventEnd = 0xff
+};
+
+struct LibraryEventRange { byte first, last, map; };
+
+static const LibraryEventRange kLibraryEventRanges[] = {
+	{0x09, 0x10, 0x3c}, {0x11, 0x37, 0x3d}, {0x38, 0x4b, 0x3e},
+	{0x4c, 0x54, 0x3f}, {0x56, 0x5b, 0x40}, {0x5c, 0x5e, 0x41},
+	{0x65, 0x69, 0x42}, {0x6a, 0x7c, 0x43}, {0x97, 0x98, 0x44},
+	{0xe3, 0xf3, 0x45}, {0xf4, 0xfb, 0x46}
+};
+
+static const byte kEventCommandLengths[] = {
+	0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 3, 3, 2, 2, 1,
+	2, 2, 13, 11, 1, 4, 3, 3, 5, 5, 3, 2, 2, 2, 2, 7,
+	7, 4, 3, 3, 3, 2, 1, 1, 3, 1, 15, 2, 2, 3, 3, 1,
+	11, 4, 2
+};
+
 uint16 getEventStateOffset(byte index, byte &dirtyFlags) {
-	if (index < 0x18) return 0x3f6 + index;
+	if (index < 0x18) return Data::kHirelingAvailability + index;
 	switch (index) {
-	case 0x23: return 0x3d8;
-	case 0x2b: return 0x3e0;
-	case 0x2c: return 0x3e1;
-	case 0x32: return 0x3ea;
+	case 0x23: return Data::kLevitation;
+	case 0x2b: return Data::kEagleEye;
+	case 0x2c: return Data::kWizardEye;
+	case 0x32: return Data::kYearBoundaryReset;
 	case 0x33: return 0x3f1;
-	case 0x84: return 0x3ca;
+	case 0x84: return Data::kCalendarIndex;
 	default: break;
 	}
-	if (index >= 0x27 && index <= 0x2a) return 0x3b5 + index;
+	if (index >= 0x27 && index <= 0x2a) return Data::kWaterTransmutation + (index - 0x27);
 	if (index >= 0x3b && index <= 0x3e) return 0x3b7 + index;
-	if (index >= 0x80 && index <= 0x83) return 0x36c + index;
+	if (index >= 0x80 && index <= 0x83) return Data::kScriptWorldVariables + (index - 0x80);
 	dirtyFlags |= 1;
 	return 0;
 }
@@ -52,20 +123,13 @@ static byte *getPartyRecord(CharacterScriptState &state, uint index) {
 	if (!state.roster || !state.partySlots || index >= state.partySlotCount)
 		return nullptr;
 	const uint slot = state.partySlots[index];
-	if (slot >= 48 || slot * 0x82 + 0x82 > state.rosterSize)
+	if (slot >= 48 || (slot + 1) * Data::kCharacterRecordSize > state.rosterSize)
 		return nullptr;
-	return state.roster + slot * 0x82;
+	return state.roster + slot * Data::kCharacterRecordSize;
 }
 
 static bool resolveLibraryEvent(byte command, byte &mapId, byte &selector) {
-	struct Range { byte first, last, map; };
-	static const Range ranges[] = {
-		{0x09, 0x10, 0x3c}, {0x11, 0x37, 0x3d}, {0x38, 0x4b, 0x3e},
-		{0x4c, 0x54, 0x3f}, {0x56, 0x5b, 0x40}, {0x5c, 0x5e, 0x41},
-		{0x65, 0x69, 0x42}, {0x6a, 0x7c, 0x43}, {0x97, 0x98, 0x44},
-		{0xe3, 0xf3, 0x45}, {0xf4, 0xfb, 0x46}
-	};
-	for (const Range &range : ranges) {
+	for (const LibraryEventRange &range : kLibraryEventRanges) {
 		if (command >= range.first && command <= range.last) {
 			mapId = range.map;
 			selector = command - range.first + 1;
@@ -77,7 +141,7 @@ static bool resolveLibraryEvent(byte command, byte &mapId, byte &selector) {
 
 static ScriptStepResult processFieldArithmetic(CharacterScriptState &state, const byte *script,
 		uint size, uint &cursor, bool subtract, byte *resident, uint residentSize) {
-	if (!resident || residentSize <= 0x9ff3 || state.roster != resident + 0x7e20 || !state.partySlots)
+	if (!resident || residentSize <= Data::kScriptFieldAddress + 1 || state.roster != resident + Data::kRoster || !state.partySlots)
 		return kScriptStepUnsupported;
 	if (size - cursor < 6)
 		return kScriptStepInvalid;
@@ -103,11 +167,11 @@ static ScriptStepResult processFieldArithmetic(CharacterScriptState &state, cons
 	for (uint i = first; i < end; ++i) {
 		const uint slot = state.partySlots[i];
 		CharacterScriptField field;
-		if (slot >= 48 || slot * 0x82 + 0x82 > state.rosterSize ||
-				state.partySlots[i] != READ_LE_UINT16(resident + 0x416 + i * 2) ||
+		if (slot >= 48 || (slot + 1) * Data::kCharacterRecordSize > state.rosterSize ||
+				state.partySlots[i] != READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) ||
 				!getCharacterScriptField(selector, field, slot) || (field.isScratch && writeWidth > 1))
 			return kScriptStepUnsupported;
-		const uint address = field.isScratch ? 0x9ff0 : 0x7e20 + slot * 0x82 + field.offset;
+		const uint address = field.isScratch ? uint(Data::kScriptFieldByte) : Data::kRoster + slot * Data::kCharacterRecordSize + field.offset;
 		if (address + writeWidth > residentSize)
 			return kScriptStepUnsupported;
 	}
@@ -118,15 +182,15 @@ static ScriptStepResult processFieldArithmetic(CharacterScriptState &state, cons
 	state.condition = 1;
 	state.selectedMember = member;
 	state.fieldSelector = selector;
-	resident[0x54c2] = member;
-	resident[0x54bc] = selector;
+	resident[Data::kScriptMemberIndex] = member;
+	resident[Data::kScriptFieldSelector] = selector;
 	for (uint i = first; i < end; ++i) {
 		CharacterScriptField field;
 		if (!decodeCharacterField(resident, residentSize, state.partySlots[i], selector, field))
 			return kScriptStepInvalid;
-		const uint16 address = READ_LE_UINT16(resident + 0x9ff2);
-		const uint32 current = field.width == 1 ? resident[0x9ff0] :
-			field.width == 2 ? READ_LE_UINT16(resident + 0x9fee) : READ_LE_UINT32(resident + 0x9fea);
+		const uint16 address = READ_LE_UINT16(resident + Data::kScriptFieldAddress);
+		const uint32 current = field.width == 1 ? resident[Data::kScriptFieldByte] :
+			field.width == 2 ? READ_LE_UINT16(resident + Data::kScriptFieldWord) : READ_LE_UINT32(resident + Data::kScriptFieldDword);
 		const uint32 argument = field.width == 1 ? byte(operand) : field.width == 2 ? uint16(operand) : operand;
 		uint32 value;
 		if (subtract) {
@@ -149,25 +213,19 @@ static ScriptStepResult processFieldArithmetic(CharacterScriptState &state, cons
 		if (state.condition && writeWidth) {
 			for (uint j = 0; j < writeWidth; ++j)
 				resident[address + j] = byte(value >> (j * 8));
-			WRITE_LE_UINT16(resident + 0x9ff2, address + writeWidth);
+			WRITE_LE_UINT16(resident + Data::kScriptFieldAddress, address + writeWidth);
 		}
 	}
 	return kScriptStepContinue;
 }
 
 bool skipEventScriptCommands(const byte *script, uint size, uint &cursor, byte count) {
-	static const byte lengths[] = {
-		0, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 3, 3, 2, 2, 1,
-		2, 2, 13, 11, 1, 4, 3, 3, 5, 5, 3, 2, 2, 2, 2, 7,
-		7, 4, 3, 3, 3, 2, 1, 1, 3, 1, 15, 2, 2, 3, 3, 1,
-		11, 4, 2
-	};
 	if (!script || cursor > size)
 		return false;
 	while (count--) {
-		if (cursor >= size || script[cursor] >= sizeof(lengths))
+		if (cursor >= size || script[cursor] >= sizeof(kEventCommandLengths))
 			return false;
-		const uint length = lengths[script[cursor]];
+		const uint length = kEventCommandLengths[script[cursor]];
 		if (length > size - cursor)
 			return false;
 		cursor += length;
@@ -200,26 +258,26 @@ static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key, 
 	switch (prompt.kind) {
 	case ScriptPrompt::kMember: {
 		if (key == 0x1b) {
-			resident[0x395] = 1;
+			resident[Data::kPlayExitState] = 1;
 			return services.redrawScriptRegions(resident, residentSize) ? kScriptStepStopped : kScriptStepInvalid;
 		}
 		const int16 selected = int16(uint16(key - '0'));
-		if (selected < 1 || selected > int16(READ_LE_UINT16(resident + 0x426)))
+		if (selected < 1 || selected > int16(READ_LE_UINT16(resident + Data::kPartyCount)))
 			return kScriptStepWaiting;
 		const uint index = selected - 1;
-		if (index >= 8 || index >= state.partySlotCount || !state.partySlots || state.roster != resident + 0x7e20)
+		if (index >= 8 || index >= state.partySlotCount || !state.partySlots || state.roster != resident + Data::kRoster)
 			return kScriptStepUnsupported;
-		const uint slot = READ_LE_UINT16(resident + 0x416 + index * 2);
-		if (slot >= 48 || (slot + 1) * 0x82 > state.rosterSize)
+		const uint slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + index * 2);
+		if (slot >= 48 || (slot + 1) * Data::kCharacterRecordSize > state.rosterSize)
 			return kScriptStepUnsupported;
-		if (state.roster[slot * 0x82 + 0x26] > 0x80)
+		if (state.roster[slot * Data::kCharacterRecordSize + Data::kCondition] > Data::kTerminalCondition)
 			return kScriptStepWaiting;
-		resident[0x42f] = resident[0x54be] = resident[0x54c2] = byte(selected);
+		resident[Data::kActionResult] = resident[Data::kSelectedScriptMember] = resident[Data::kScriptMemberIndex] = byte(selected);
 		state.partyMemberSelector = state.selectedMember = byte(selected);
 		break;
 	}
 	case ScriptPrompt::kYesNo: {
-		const uint16 classOffset = uint16(0x482b + key);
+		const uint16 classOffset = uint16(Data::kCharacterClassification + key);
 		if (classOffset >= residentSize)
 			return kScriptStepInvalid;
 		if (resident[classOffset] & 2)
@@ -227,7 +285,7 @@ static ScriptStepResult acceptPromptKey(const ScriptPrompt &prompt, uint16 key, 
 		if (key != 'Y' && key != 'N')
 			return kScriptStepWaiting;
 		if (key == 'Y')
-			++resident[0x42f];
+			++resident[Data::kActionResult];
 		break;
 	}
 	case ScriptPrompt::kAnyKey:
@@ -247,18 +305,18 @@ static ScriptStepResult finishScriptText(byte *resident, uint length) {
 	if (length > 10)
 		return kScriptStepInvalid;
 	for (uint i = length; i < 10; ++i)
-		resident[0x54c4 + i] = ' ';
-	resident[0x54ce] = 0;
+		resident[Data::kScriptInput + i] = ' ';
+	resident[Data::kScriptInput + 10] = 0;
 	return kScriptStepContinue;
 }
 
 static bool applyEncounterResult(byte *resident, uint residentSize) {
-	resident[0x395] = 1;
+	resident[Data::kPlayExitState] = 1;
 	bool active;
 	if (!Data::hasActivePartyMember(resident, residentSize, active))
 		return false;
-	if (active && (resident[0x509] || READ_LE_UINT16(resident + 0x6050)))
-		resident[0x42e] = 1;
+	if (active && (resident[Data::kEncounterSucceeded] || READ_LE_UINT16(resident + 0x6050)))
+		resident[Data::kCheckTileEvent] = 1;
 	return true;
 }
 
@@ -269,25 +327,25 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		return kScriptStepInvalid;
 	const uint opcodeOffset = cursor;
 	const byte opcode = script[cursor++];
-	if (!opcode || opcode > 0x32)
+	if (!opcode || opcode > kEventCountSkill)
 		return kScriptStepStopped;
 	switch (opcode) {
-	case 0x01:
-	case 0x02:
-	case 0x03:
-	case 0x04:
-	case 0x05:
-	case 0x06: {
+	case kEventInlineMessage:
+	case kEventStatusMessage:
+	case kEventMainWindowMessage:
+	case kEventCenteredMessage:
+	case kEventMessageBox:
+	case kEventFramedMessage: {
 		if (!resident || residentSize <= 0x6052 || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
-		uint pointer = READ_LE_UINT16(resident + 0x42c);
+		uint pointer = READ_LE_UINT16(resident + Data::kEventBlockEnd);
 		uint16 records = (int8)script[cursor];
 		while (records--) {
-			while (pointer < size && script[pointer] != 0xff)
+			while (pointer < size && script[pointer] != kEventEnd)
 				++pointer;
 			if (pointer >= size)
 				return kScriptStepInvalid;
@@ -299,18 +357,18 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			if (pointer >= size || pointer > 0xfffe)
 				return kScriptStepInvalid;
 			const byte encoded = script[pointer++];
-			if (++length > 0x6052 - 0x54d0 || 0x54d0 + length > residentSize) {
+			if (++length > 0x6052 - Data::kScriptMessage || Data::kScriptMessage + length > residentSize) {
 				cursor = opcodeOffset;
 				return kScriptStepUnsupported;
 			}
 			if (encoded == 0xff || !(encoded & 0x7f))
 				break;
 		}
-		if (opcode == 0x05 && !resident[0x39e] && length > 256) {
+		if (opcode == kEventMessageBox && !resident[Data::kPlayViewDark] && length > 256) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
-		if (opcode == 0x06 && length == 1) {
+		if (opcode == kEventFramedMessage && length == 1) {
 			uint suffix = 0x54d1;
 			while (suffix < 0x6052 && suffix < residentSize && resident[suffix])
 				++suffix;
@@ -319,13 +377,13 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 				return kScriptStepUnsupported;
 			}
 		}
-		if (opcode == 0x01)
-			resident[0x430] |= 1;
-		else if (opcode == 0x02)
-			resident[0x430] |= 2;
-		else if (opcode == 0x03) {
-			resident[0x430] |= 3;
-			WRITE_LE_UINT16(resident + 0x42a, cursor);
+		if (opcode == kEventInlineMessage)
+			resident[Data::kDirtyRegions] |= Data::kRedrawStatus;
+		else if (opcode == kEventStatusMessage)
+			resident[Data::kDirtyRegions] |= Data::kRedrawParty;
+		else if (opcode == kEventMainWindowMessage) {
+			resident[Data::kDirtyRegions] |= (Data::kRedrawStatus | Data::kRedrawParty);
+			WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 			services->drawServiceJunctions();
 			services->clearScreenRegion(2);
 		}
@@ -333,80 +391,80 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		for (uint i = 0; i < length; ++i) {
 			const byte encoded = script[start + i];
 			byte decoded = encoded == 0xff ? 0 : encoded & 0x7f;
-			resident[0x54d0 + i] = decoded == 0x40 ? 10 : decoded;
+			resident[Data::kScriptMessage + i] = decoded == 0x40 ? 10 : decoded;
 		}
 		WRITE_LE_UINT16(resident + 0x54c0, pointer);
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		if (opcode == 0x06) {
-			uint position = 0x54d0;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
+		if (opcode == kEventFramedMessage) {
+			uint position = Data::kScriptMessage;
 			do {
 				if (resident[position] == '-')
 					resident[position] = '{';
 				++position;
 			} while (resident[position]);
 		}
-		const char *message = (const char *)(resident + 0x54d0);
-		if (opcode == 0x01)
+		const char *message = (const char *)(resident + Data::kScriptMessage);
+		if (opcode == kEventInlineMessage)
 			services->drawCenteredMessage(message);
-		else if (opcode == 0x02 || opcode == 0x03)
-			services->drawMessageAtRow(opcode == 0x02 ? 0x13 : 0x11, message);
-		else if (opcode == 0x04 && !resident[0x39e])
+		else if (opcode == kEventStatusMessage || opcode == kEventMainWindowMessage)
+			services->drawMessageAtRow(opcode == kEventStatusMessage ? 0x13 : 0x11, message);
+		else if (opcode == kEventCenteredMessage && !resident[Data::kPlayViewDark])
 			services->drawOverlayMessage(message);
-		else if (opcode == 0x05 && !resident[0x39e]) {
+		else if (opcode == kEventMessageBox && !resident[Data::kPlayViewDark]) {
 			byte position = 0, column = 0, lines = 0;
-			while (resident[0x54d0 + position]) {
+			while (resident[Data::kScriptMessage + position]) {
 				++position;
 				++column;
-				if (resident[0x54d0 + position] == 10 || column == 20) {
+				if (resident[Data::kScriptMessage + position] == 10 || column == 20) {
 					++lines;
 					column = 0;
 				}
 			}
 			services->drawMessageBox(message, lines);
-		} else if (opcode == 0x06 && !resident[0x39e]) {
+		} else if (opcode == kEventFramedMessage && !resident[Data::kPlayViewDark]) {
 			services->drawFramedMessage(message);
 		}
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		break;
 	}
-	case 0x10:
-	case 0x11: {
+	case kEventSkipIfSet:
+	case kEventSkipIfClear: {
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		const byte count = script[cursor++];
-		if ((opcode == 0x10 && state.condition) || (opcode == 0x11 && !state.condition)) {
+		if ((opcode == kEventSkipIfSet && state.condition) || (opcode == kEventSkipIfClear && !state.condition)) {
 			if (!skipEventScriptCommands(script, size, cursor, count))
 				return kScriptStepInvalid;
 		}
 		break;
 	}
-	case 0x07:
-	case 0x08:
-	case 0x09:
-	case 0x0a:
-	case 0x26:
-	case 0x27: {
-		const bool member = opcode == 0x26 || opcode == 0x27;
-		if (!resident || residentSize <= (member ? 0x9f84u : 0x50ffu) || !services) {
+	case kEventWaitForKey:
+	case kEventWaitForAnimatedKey:
+	case kEventAskYesNo:
+	case kEventAskAnimatedYesNo:
+	case kEventChooseMember:
+	case kEventChooseMemberWithAnimation: {
+		const bool member = opcode == kEventChooseMember || opcode == kEventChooseMemberWithAnimation;
+		if (!resident || residentSize <= (member ? Data::kDisplayedMonsterPicture : Data::kAnimationFrameCommand) || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		ScriptPrompt prompt;
 		prompt.kind = member ? ScriptPrompt::kMember :
-			(opcode == 0x09 || opcode == 0x0a) ? ScriptPrompt::kYesNo : ScriptPrompt::kAnyKey;
-		prompt.mode = (opcode == 0x08 || opcode == 0x0a || opcode == 0x27) ? kPromptAnimationStep :
-			resident[0x39d] ? kPromptOutdoorPoll : kPromptIndoorAnimation;
-		if (opcode == 0x08 || opcode == 0x0a)
-			resident[0x50ff] = 0xfd;
+			(opcode == kEventAskYesNo || opcode == kEventAskAnimatedYesNo) ? ScriptPrompt::kYesNo : ScriptPrompt::kAnyKey;
+		prompt.mode = (opcode == kEventWaitForAnimatedKey || opcode == kEventAskAnimatedYesNo || opcode == kEventChooseMemberWithAnimation) ? kPromptAnimationStep :
+			resident[Data::kOutdoors] ? kPromptOutdoorPoll : kPromptIndoorAnimation;
+		if (opcode == kEventWaitForAnimatedKey || opcode == kEventAskAnimatedYesNo)
+			resident[Data::kAnimationFrameCommand] = 0xfd;
 		if (prompt.kind == ScriptPrompt::kYesNo)
-			resident[0x42f] = 0;
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
+			resident[Data::kActionResult] = 0;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 		if (prompt.kind == ScriptPrompt::kAnyKey)
 			services->drawPressSpacePrompt();
 		if (pending) {
 			*pending = prompt;
-			state.condition = resident[0x42f];
+			state.condition = resident[Data::kActionResult];
 			return kScriptStepWaiting;
 		}
 		auto *input = dynamic_cast<ScriptInputServices *>(services);
@@ -414,25 +472,25 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		for (;;) {
 			uint16 key;
 			if (!input->readPromptInput(prompt.mode, key)) {
-				cursor = READ_LE_UINT16(resident + 0x42a);
-				state.condition = resident[0x42f];
+				cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+				state.condition = resident[Data::kActionResult];
 				return kScriptStepUnsupported;
 			}
 			const ScriptStepResult answer = acceptPromptKey(prompt, key, state, resident, residentSize, *services);
 			if (answer != kScriptStepWaiting && answer != kScriptStepContinue) {
-				cursor = READ_LE_UINT16(resident + 0x42a);
-				state.condition = resident[0x42f];
+				cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+				state.condition = resident[Data::kActionResult];
 				return answer;
 			}
 			if (answer == kScriptStepContinue)
 				break;
 		}
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		break;
 	}
-	case 0x0b: {
-		if (!resident || residentSize <= 0x9f84 || !services) {
+	case kEventShowTerrainImage: {
+		if (!resident || residentSize <= Data::kDisplayedMonsterPicture || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
@@ -445,14 +503,14 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		const byte frame = script[cursor + 1];
 		cursor += 2;
-		resident[0x9f84] = image;
+		resident[Data::kDisplayedMonsterPicture] = image;
 		if (!services->drawScriptTerrainImage(image, frame))
 			return kScriptStepUnsupported;
-		resident[0x430] |= 4;
+		resident[Data::kDirtyRegions] |= Data::kRedrawMap;
 		break;
 	}
-	case 0x0c: {
-		if (!resident || residentSize <= 0x9f84 || !services) {
+	case kEventTeleportParty: {
+		if (!resident || residentSize <= Data::kDisplayedMonsterPicture || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
@@ -460,7 +518,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepInvalid;
 		byte mapId = script[cursor++];
 		byte coordinates = script[cursor++];
-		ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
+		ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 		uint16 randomValue;
 		if (mapId & 0x40) {
 			if (!rng.range(1, 20, randomValue))
@@ -475,39 +533,39 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 				return kScriptStepInvalid;
 			coordinates = byte(randomValue);
 		}
-		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
-		resident[0x393] = coordinates & 0x0f;
-		resident[0x394] = coordinates >> 4;
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		if (!services->transitionPlayMap(mapId & 0x3f, resident[0x393], resident[0x394], resident, residentSize))
+		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
+		resident[Data::kPlayX] = coordinates & 0x0f;
+		resident[Data::kPlayY] = coordinates >> 4;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
+		if (!services->transitionPlayMap(mapId & 0x3f, resident[Data::kPlayX], resident[Data::kPlayY], resident, residentSize))
 			return kScriptStepUnsupported;
 		services->setDisplayPageZero();
-		resident[0x395] = 1;
+		resident[Data::kPlayExitState] = 1;
 		if (!services->redrawScriptRegions(resident, residentSize))
 			return kScriptStepInvalid;
-		resident[0x42e] = 1;
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		resident[Data::kCheckTileEvent] = 1;
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		return kScriptStepStopped;
 	}
-	case 0x2f: {
-		if (!resident || residentSize <= 0x54ce || !services) {
+	case kEventReadText: {
+		if (!resident || residentSize <= Data::kScriptInput + 10 || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 		if (!services->writeScriptTextSpace())
 			return kScriptStepUnsupported;
 		if (pending) {
 			pending->kind = ScriptPrompt::kText;
-			state.condition = resident[0x42f];
+			state.condition = resident[Data::kActionResult];
 			return kScriptStepWaiting;
 		}
 		auto *input = dynamic_cast<ScriptInputServices *>(services);
 		if (!input) return kScriptStepUnsupported;
 		for (;;) {
 			uint length;
-			if (!input->readScriptTextLine(resident + 0x54c4, 10, length))
+			if (!input->readScriptTextLine(resident + Data::kScriptInput, 10, length))
 				return kScriptStepUnsupported;
 			const ScriptStepResult answer = finishScriptText(resident, length);
 			if (answer == kScriptStepContinue)
@@ -515,35 +573,35 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			if (answer != kScriptStepWaiting)
 				return answer;
 		}
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		break;
 	}
-	case 0x0e: {
-		if (!resident || residentSize <= 0x54c3 || !services) {
+	case kEventRunService: {
+		if (!resident || residentSize <= Data::kLibraryEventSelector || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + 0x43a, script[cursor] == 1 ? 1 : 2);
+		WRITE_LE_UINT16(resident + Data::kRequestedDisk, script[cursor] == 1 ? 1 : 2);
 		if ((script[cursor] >= 1 && script[cursor] <= 8) || script[cursor] == 0x64 || script[cursor] == 0x7e || script[cursor] == 0x7f || script[cursor] == 0x80 ||
 				(script[cursor] >= 0x81 && script[cursor] <= 0x83) ||
 				(script[cursor] >= 0xc9 && script[cursor] <= 0xcf) || script[cursor] == 0xe2 || script[cursor] == 0xfd) {
 			const byte command = script[cursor];
 			++cursor;
-			resident[0x395] = 1;
-			WRITE_LE_UINT16(resident + 0x42a, cursor);
+			resident[Data::kPlayExitState] = 1;
+			WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 			if (pending) {
 				pending->kind = ScriptPrompt::kOverlay;
 				pending->overlay = command;
-				state.condition = resident[0x42f];
+				state.condition = resident[Data::kActionResult];
 				return kScriptStepWaiting;
 			}
 			if (!services->runScriptOverlay(command))
 				return kScriptStepUnsupported;
-			cursor = READ_LE_UINT16(resident + 0x42a);
-			state.condition = resident[0x42f];
+			cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+			state.condition = resident[Data::kActionResult];
 			return kScriptStepStopped;
 		}
 		byte mapId, selector;
@@ -552,33 +610,33 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepUnsupported;
 		}
 		++cursor;
-		resident[0x395] = 1;
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		const byte previousMap = resident[0x392];
-		resident[0x392] = mapId;
-		const bool loaded = services->eventBlocks().loadPlayEventBlock(mapId, resident[0x39d] != 0);
-		resident[0x392] = previousMap;
+		resident[Data::kPlayExitState] = 1;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
+		const byte previousMap = resident[Data::kCurrentMapId];
+		resident[Data::kCurrentMapId] = mapId;
+		const bool loaded = services->eventBlocks().loadPlayEventBlock(mapId, resident[Data::kOutdoors] != 0);
+		resident[Data::kCurrentMapId] = previousMap;
 		if (!loaded)
 			return kScriptStepUnsupported;
-		resident[0x54c3] = selector;
-		state.condition = resident[0x42f];
+		resident[Data::kLibraryEventSelector] = selector;
+		state.condition = resident[Data::kActionResult];
 		return kScriptStepStopped;
 	}
-	case 0x1d:
-	case 0x1e: {
-		if (!resident || residentSize <= 0x42f || !services) {
+	case kEventWaitTicks:
+	case kEventWaitForKeyOrDelay: {
+		if (!resident || residentSize <= Data::kActionResult || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		const byte count = script[cursor++];
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		ScriptDelay delay(opcode == 0x1d, count);
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
+		ScriptDelay delay(opcode == kEventWaitTicks, count);
 		if (pending && delay.action() != ScriptDelay::kDone) {
 			pending->kind = ScriptPrompt::kDelay;
 			pending->delay = delay;
-			state.condition = resident[0x42f];
+			state.condition = resident[Data::kActionResult];
 			return kScriptStepWaiting;
 		}
 		auto *input = dynamic_cast<ScriptInputServices *>(services);
@@ -593,71 +651,71 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			}
 			delay.advance(key != 0);
 		}
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		break;
 	}
-	case 0x0d: {
-		if (!resident || residentSize <= 0x42f || !services) {
+	case kEventPlaySound: {
+		if (!resident || residentSize <= Data::kActionResult || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		const byte effect = script[cursor++];
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		if (pending && effect < 10 && resident[effect ? 0x3d0 : 0x3d1]) {
-			pending->sound.start(effect, resident[0x3d0], resident[0x3d1]);
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
+		if (pending && effect < 10 && resident[effect ? Data::kSoundEnabled : Data::kWalkBeepEnabled]) {
+			pending->sound.start(effect, resident[Data::kSoundEnabled], resident[Data::kWalkBeepEnabled]);
 			pending->kind = ScriptPrompt::kSound;
-			state.condition = resident[0x42f];
+			state.condition = resident[Data::kActionResult];
 			return kScriptStepWaiting;
 		}
-		if (!pending && effect < 10 && resident[effect ? 0x3d0 : 0x3d1]) {
+		if (!pending && effect < 10 && resident[effect ? Data::kSoundEnabled : Data::kWalkBeepEnabled]) {
 			auto *input = dynamic_cast<ScriptInputServices *>(services);
-			if (!input || !playSoundEffect(effect, resident[0x3d0], resident[0x3d1], *input))
+			if (!input || !playSoundEffect(effect, resident[Data::kSoundEnabled], resident[Data::kWalkBeepEnabled], *input))
 				return kScriptStepInvalid;
 		}
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		break;
 	}
-	case 0x0f:
-	case 0x14: {
-		if (!resident || residentSize <= 0x9f84 || !services) {
+	case kEventStopAndRedraw:
+	case kEventClearTileEvent: {
+		if (!resident || residentSize <= Data::kDisplayedMonsterPicture || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
-		resident[0x395] = 1;
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
+		resident[Data::kPlayExitState] = 1;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 		if (!services->redrawScriptRegions(resident, residentSize))
 			return kScriptStepInvalid;
-		if (opcode == 0x14) {
-			const uint tileOffset = uint(resident[0x394]) * 16 + resident[0x393];
-			if (0x5ad6 + tileOffset >= residentSize)
+		if (opcode == kEventClearTileEvent) {
+			const uint tileOffset = uint(resident[Data::kPlayY]) * 16 + resident[Data::kPlayX];
+			if (Data::kMapTileFlags + tileOffset >= residentSize)
 				return kScriptStepInvalid;
-			resident[0x5ad6 + tileOffset] &= 0x7f;
-			resident[0x59c8] &= 0x7f;
+			resident[Data::kMapTileFlags + tileOffset] &= 0x7f;
+			resident[Data::kCurrentCellFlags] &= 0x7f;
 		}
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		return kScriptStepStopped;
 	}
-	case 0x12:
-	case 0x13: {
+	case kEventStartFixedEncounter:
+	case kEventStartEncounter: {
 		if (!resident || residentSize < 0x10000 || !services) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
-		const uint length = opcode == 0x12 ? 12 : 10;
+		const uint length = opcode == kEventStartFixedEncounter ? 12 : 10;
 		if (size - cursor < length)
 			return kScriptStepInvalid;
-		resident[0x415] = opcode == 0x12 ? 0x80 : 0;
+		resident[Data::kEncounterMode] = opcode == kEventStartFixedEncounter ? 0x80 : 0;
 		WRITE_LE_UINT16(resident + 0x6050, 0);
 		for (uint i = 0; i < 10; ++i)
-			resident[0x9680 + i] = script[cursor++];
-		resident[0x968a] = opcode == 0x12 ? script[cursor++] : 0;
-		resident[0x508] = opcode == 0x12 ? script[cursor++] : 0;
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
+			resident[Data::kEncounterMonsterIds + i] = script[cursor++];
+		resident[Data::kReserveMonsterId] = opcode == kEventStartFixedEncounter ? script[cursor++] : 0;
+		resident[Data::kEncounterMonsterCount] = opcode == kEventStartFixedEncounter ? script[cursor++] : 0;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 		if (pending && services->yieldsEncounters()) {
 			pending->kind = ScriptPrompt::kEncounter;
 			return kScriptStepWaiting;
@@ -666,11 +724,11 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepUnsupported;
 		if (!applyEncounterResult(resident, residentSize))
 			return kScriptStepInvalid;
-		cursor = READ_LE_UINT16(resident + 0x42a);
-		state.condition = resident[0x42f];
+		cursor = READ_LE_UINT16(resident + Data::kEventCursor);
+		state.condition = resident[Data::kActionResult];
 		return kScriptStepStopped;
 	}
-	case 0x28: {
+	case kEventRemoveBackpackItem: {
 		if (size - cursor < 2)
 			return kScriptStepInvalid;
 		++cursor;
@@ -681,9 +739,9 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			if (!record)
 				return kScriptStepInvalid;
 			for (uint slot = 0; slot < 6; ++slot) {
-				if (record[0x3a + slot] == item) {
+				if (record[Data::kBackpackItems + slot] == item) {
 					state.condition = 1;
-					if (!Data::removeBackpackSlot(record, 0x82, slot))
+					if (!Data::removeBackpackSlot(record, Data::kCharacterRecordSize, slot))
 						return kScriptStepInvalid;
 					break;
 				}
@@ -693,13 +751,13 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		break;
 	}
-	case 0x24:
-	case 0x25: {
+	case kEventDeductGold:
+	case kEventDeductGems: {
 		if (size - cursor < 2)
 			return kScriptStepInvalid;
 		bool paid;
 		const uint16 cost = READ_LE_UINT16(script + cursor);
-		if (!(opcode == 0x24 ? Data::deductPartyGold(resident, residentSize, cost, paid) :
+		if (!(opcode == kEventDeductGold ? Data::deductPartyGold(resident, residentSize, cost, paid) :
 				Data::deductPartyGems(resident, residentSize, cost, paid))) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
@@ -708,12 +766,12 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		state.condition = paid ? 1 : 0;
 		break;
 	}
-	case 0x15:
-	case 0x18:
-		if (!processFieldMask(state, script, size, cursor, opcode == 0x18, resident, residentSize))
+	case kEventReadPartyFieldMask:
+	case kEventWritePartyFieldMask:
+		if (!processFieldMask(state, script, size, cursor, opcode == kEventWritePartyFieldMask, resident, residentSize))
 			return kScriptStepInvalid;
 		break;
-	case 0x16: {
+	case kEventFindPartyItem: {
 		if (size - cursor < 2)
 			return kScriptStepInvalid;
 		cursor++;
@@ -724,7 +782,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			if (!record)
 				return kScriptStepInvalid;
 			for (uint slot = 0; slot < 6; ++slot) {
-				if (record[0x3a + slot] == item || record[0x28 + slot] == item)
+				if (record[Data::kBackpackItems + slot] == item || record[Data::kEquippedItemIds + slot] == item)
 					++state.condition;
 			}
 			if (state.condition)
@@ -732,9 +790,9 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		break;
 	}
-	case 0x17:
-	case 0x1a: {
-		if (!resident || residentSize <= 0x430) {
+	case kEventReadWorldField:
+	case kEventWriteWorldField: {
+		if (!resident || residentSize <= Data::kDirtyRegions) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
@@ -742,17 +800,17 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepInvalid;
 		const byte index = script[cursor++];
 		const byte value = script[cursor++];
-		const uint16 offset = getEventStateOffset(index, resident[0x430]);
+		const uint16 offset = getEventStateOffset(index, resident[Data::kDirtyRegions]);
 		if (offset >= residentSize)
 			return kScriptStepInvalid;
-		if (opcode == 0x17)
+		if (opcode == kEventReadWorldField)
 			state.condition = resident[offset];
 		else
 			resident[offset] = value;
 		break;
 	}
-	case 0x19: {
-		if (!resident || residentSize <= 0x6958) {
+	case kEventGivePartyItem: {
+		if (!resident || residentSize <= Data::kPendingItemCharges + 2) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
@@ -770,10 +828,10 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			if (!record)
 				return kScriptStepInvalid;
 			for (uint slot = 0; slot < 6; ++slot) {
-				if (!record[0x3a + slot]) {
-					record[0x3a + slot] = item;
-					record[0x40 + slot] = charges;
-					record[0x46 + slot] = attributes;
+				if (!record[Data::kBackpackItems + slot]) {
+					record[Data::kBackpackItems + slot] = item;
+					record[Data::kBackpackCharges + slot] = charges;
+					record[Data::kBackpackAttributes + slot] = attributes;
 					++state.condition;
 					break;
 				}
@@ -783,23 +841,23 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		if (!state.condition) {
 			uint slot = 0;
-			while (slot < 2 && resident[0x6950 + slot])
+			while (slot < 2 && resident[Data::kPendingItems + slot])
 				++slot;
-			resident[0x6950 + slot] = item;
-			resident[0x6953 + slot] = attributes;
-			resident[0x6956 + slot] = charges;
-			resident[0x434] = 0xff;
+			resident[Data::kPendingItems + slot] = item;
+			resident[Data::kPendingItemAttributes + slot] = attributes;
+			resident[Data::kPendingItemCharges + slot] = charges;
+			resident[Data::kPendingTreasure] = 0xff;
 		}
 		break;
 	}
-	case 0x1b:
+	case kEventRequireMinimum:
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		if (state.condition < script[cursor])
 			state.condition = 0;
 		++cursor;
 		break;
-	case 0x1c: {
+	case kEventRollRandom: {
 		if (!resident || residentSize <= 0x4a15) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
@@ -807,18 +865,18 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		const byte maximum = script[cursor++];
-		ResidentRandom rng(READ_LE_UINT16(resident + 0x4a14));
+		ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 		uint16 value;
 		if (!rng.range(1, maximum, value))
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
+		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 		state.condition = value;
 		break;
 	}
-	case 0x1f:
-	case 0x20: {
+	case kEventAddPartyField:
+	case kEventSubtractPartyField: {
 		const ScriptStepResult result = processFieldArithmetic(state, script, size, cursor,
-			opcode == 0x20, resident, residentSize);
+			opcode == kEventSubtractPartyField, resident, residentSize);
 		if (result != kScriptStepContinue) {
 			if (result == kScriptStepUnsupported)
 				cursor = opcodeOffset;
@@ -826,7 +884,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		break;
 	}
-	case 0x21: {
+	case kEventSetTile: {
 		if (!resident || residentSize <= 0x5bd5) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
@@ -834,40 +892,40 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		if (size - cursor < 3)
 			return kScriptStepInvalid;
 		const byte tileIndex = script[cursor++];
-		resident[0x59d6 + tileIndex] = script[cursor++];
-		resident[0x5ad6 + tileIndex] = script[cursor++];
-		resident[0x430] |= 4;
+		resident[Data::kMapWalls + tileIndex] = script[cursor++];
+		resident[Data::kMapTileFlags + tileIndex] = script[cursor++];
+		resident[Data::kDirtyRegions] |= Data::kRedrawMap;
 		break;
 	}
-	case 0x22:
-	case 0x23: {
+	case kEventCheckCenturyRange:
+	case kEventCheckDayRange: {
 		if (!resident || residentSize <= 0x3cb) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		if (size - cursor < 2)
 			return kScriptStepInvalid;
-		byte value = resident[0x3ca];
-		if (opcode == 0x23) {
-			const uint16 offset = 0x3a2 + uint16(READ_LE_UINT16(resident + 0x3ca) * 2);
+		byte value = resident[Data::kCalendarIndex];
+		if (opcode == kEventCheckDayRange) {
+			const uint16 offset = Data::kCalendarDays + uint16(READ_LE_UINT16(resident + Data::kCalendarIndex) * 2);
 			if (offset >= residentSize)
 				return kScriptStepInvalid;
 			value = resident[offset];
 		}
 		const byte minimum = script[cursor++];
 		const byte maximum = script[cursor++];
-		if (opcode == 0x23 && minimum == 0xb5)
+		if (opcode == kEventCheckDayRange && minimum == 0xb5)
 			state.condition = value & 1;
-		else if (opcode == 0x23 && minimum == 0xb6)
+		else if (opcode == kEventCheckDayRange && minimum == 0xb6)
 			state.condition = (value & 1) == 0;
 		else
 			state.condition = minimum <= value && value <= maximum;
 		break;
 	}
-	case 0x29:
+	case kEventStop:
 		return kScriptStepStopped;
-	case 0x2a: {
-		if (!resident || residentSize <= 0x695f) {
+	case kEventSetTreasure: {
+		if (!resident || residentSize <= Data::kPendingGold + 3) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
@@ -875,21 +933,21 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepInvalid;
 		const uint32 amount = uint32(script[cursor]) | (uint32(script[cursor + 1]) << 8) |
 			(uint32(script[cursor + 2]) << 16);
-		WRITE_LE_UINT32(resident + 0x695c, amount);
-		resident[0x695a] = script[cursor + 3];
-		resident[0x695b] = script[cursor + 4];
+		WRITE_LE_UINT32(resident + Data::kPendingGold, amount);
+		resident[Data::kPendingGems] = script[cursor + 3];
+		resident[Data::kPendingGems + 1] = script[cursor + 4];
 		cursor += 5;
 		for (uint i = 0; i < 3; ++i) {
-			resident[0x6950 + i] = script[cursor++];
-			resident[0x6956 + i] = script[cursor++];
-			resident[0x6953 + i] = script[cursor++];
+			resident[Data::kPendingItems + i] = script[cursor++];
+			resident[Data::kPendingItemCharges + i] = script[cursor++];
+			resident[Data::kPendingItemAttributes + i] = script[cursor++];
 		}
-		resident[0x434] = 0xff;
+		resident[Data::kPendingTreasure] = 0xff;
 		break;
 	}
-	case 0x2b:
-	case 0x2c: {
-		const uint requiredOffset = opcode == 0x2b ? 0x509 : 0x430;
+	case kEventSkipIfEncounterWon:
+	case kEventAdvanceYear: {
+		const uint requiredOffset = opcode == kEventSkipIfEncounterWon ? Data::kEncounterSucceeded : Data::kDirtyRegions;
 		if (!resident || residentSize <= requiredOffset) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
@@ -897,16 +955,16 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		const byte argument = script[cursor++];
-		if (opcode == 0x2b) {
-			if (resident[0x509] && !skipEventScriptCommands(script, size, cursor, argument))
+		if (opcode == kEventSkipIfEncounterWon) {
+			if (resident[Data::kEncounterSucceeded] && !skipEventScriptCommands(script, size, cursor, argument))
 				return kScriptStepInvalid;
 		} else {
-			WRITE_LE_UINT16(resident + 0x3c8, uint16(READ_LE_UINT16(resident + 0x3c8) + argument));
-			resident[0x430] |= 1;
+			WRITE_LE_UINT16(resident + Data::kCalendarYears + 9 * sizeof(uint16), uint16(READ_LE_UINT16(resident + Data::kCalendarYears + 9 * sizeof(uint16)) + argument));
+			resident[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		}
 		break;
 	}
-	case 0x2d: {
+	case kEventCheckPartyTraits: {
 		if (size - cursor < 2)
 			return kScriptStepInvalid;
 		if ((int16)state.partyCount <= 0) {
@@ -917,7 +975,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		const byte other = script[cursor++];
 		const byte first = spec & 0x0f;
 		const byte second = (spec & 0xe0) ? first : other & 0x0f;
-		const uint offset = (spec & 0x80) ? 0x0e : (spec & 0x40) ? 0x0c : 0x0f;
+		const uint offset = (spec & 0x80) ? Data::kRace : (spec & 0x40) ? Data::kSex : Data::kClass;
 		const bool stopOnMatch = spec & 0x20;
 		bool matched = false;
 		for (uint i = 0; i < state.partyCount; ++i) {
@@ -931,24 +989,24 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		state.condition = matched;
 		break;
 	}
-	case 0x2e: {
+	case kEventGrantSpellBits: {
 		if (size - cursor < 2)
 			return kScriptStepInvalid;
-		if ((int16)state.partyCount > 0 && (!resident || state.roster != resident + 0x7e20)) {
+		if ((int16)state.partyCount > 0 && (!resident || state.roster != resident + Data::kRoster)) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
 		const byte selector = script[cursor++];
 		const byte flags = script[cursor++];
-		const byte firstClass = selector & 0x80 ? 3 : 4;
-		const byte secondClass = selector & 0x80 ? 1 : 2;
+		const byte firstClass = selector & 0x80 ? Data::kCleric : Data::kSorcerer;
+		const byte secondClass = selector & 0x80 ? Data::kPaladin : Data::kArcher;
 		const byte offset = byte((selector & 0x7f) - 0x6e);
 		for (uint i = 0; (int16)state.partyCount > 0 && i < state.partyCount; ++i) {
 			byte *record = getPartyRecord(state, i);
 			if (!record)
 				return kScriptStepInvalid;
-			if (record[0x0f] == firstClass || record[0x0f] == secondClass) {
-				const uint address = 0x7e20 + state.partySlots[i] * 0x82 + 0x51 + offset;
+			if (record[Data::kClass] == firstClass || record[Data::kClass] == secondClass) {
+				const uint address = Data::kRoster + state.partySlots[i] * Data::kCharacterRecordSize + Data::kKnownSpells + offset;
 				if (address >= residentSize)
 					return kScriptStepInvalid;
 				resident[address] |= flags;
@@ -956,7 +1014,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		break;
 	}
-	case 0x30: {
+	case kEventCompareText: {
 		if (!resident || residentSize <= 0x54cd) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
@@ -965,8 +1023,8 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepInvalid;
 		bool matched = true;
 		for (uint i = 0; i < 10; ++i) {
-			int character = resident[0x54c4 + i];
-			if (resident[0x482b + character] & 2)
+			int character = resident[Data::kScriptInput + i];
+			if (resident[Data::kCharacterClassification + character] & 2)
 				character -= 0x20;
 			if (character != 0x11a - script[cursor + i])
 				matched = false;
@@ -975,8 +1033,8 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		state.condition = matched;
 		break;
 	}
-	case 0x31: {
-		if (!resident || residentSize < 0x10000 || state.roster != resident + 0x7e20 || !state.partySlots) {
+	case kEventDamageParty: {
+		if (!resident || residentSize < 0x10000 || state.roster != resident + Data::kRoster || !state.partySlots) {
 			cursor = opcodeOffset;
 			return kScriptStepUnsupported;
 		}
@@ -998,16 +1056,16 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		for (uint i = 0; i < remaining; ++i) {
 			const byte index = byte(member + i);
 			if (index >= state.partySlotCount || !getPartyRecord(state, index) ||
-					state.partySlots[index] != READ_LE_UINT16(resident + 0x416 + uint(index) * 2)) {
+					state.partySlots[index] != READ_LE_UINT16(resident + Data::kPartyRosterIndices + uint(index) * 2)) {
 				cursor = opcodeOffset;
 				return kScriptStepUnsupported;
 			}
 		}
-		resident[0x430] |= 2;
+		resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 		cursor += 3;
 		byte flags = 0;
 		for (uint i = 0; i < remaining; ++i) {
-			const uint16 record = uint16(0x7e20 + state.partySlots[byte(member + i)] * 0x82);
+			const uint16 record = uint16(Data::kRoster + state.partySlots[byte(member + i)] * Data::kCharacterRecordSize);
 			if (!Game::applyCharacterDamage(resident, residentSize, record, damage, flags, flags, flags))
 				return kScriptStepInvalid;
 		}
@@ -1018,7 +1076,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepStopped;
 		break;
 	}
-	case 0x32: {
+	case kEventCountSkill: {
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		const byte skill = script[cursor++];
@@ -1027,9 +1085,9 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			const byte *record = getPartyRecord(state, i);
 			if (!record)
 				return kScriptStepInvalid;
-			if (record[0x26] <= 0x80) {
-				matches += (record[0x50] & 0x0f) == skill;
-				matches += (record[0x50] >> 4) == skill;
+			if (record[Data::kCondition] <= Data::kTerminalCondition) {
+				matches += (record[Data::kSecondarySkillsPacked] & 0x0f) == skill;
+				matches += (record[Data::kSecondarySkillsPacked] >> 4) == skill;
 			}
 		}
 		state.condition = (byte)matches;
@@ -1041,16 +1099,16 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 	}
 	if (cursor >= size)
 		return kScriptStepInvalid;
-	return script[cursor] == 0xff ? kScriptStepEnd : kScriptStepContinue;
+	return script[cursor] == kEventEnd ? kScriptStepEnd : kScriptStepContinue;
 }
 
 static void finishUnmatchedTile(TileEventState &tile, byte *resident) {
-	const uint currentTile = uint(resident[0x394]) * 16 + resident[0x393];
+	const uint currentTile = uint(resident[Data::kPlayY]) * 16 + resident[Data::kPlayX];
 	if (tile.entryTile == currentTile) {
-		resident[0x59c8] &= 0x7f;
-		resident[uint16(0x5ad6 + currentTile)] &= 0x7f;
+		resident[Data::kCurrentCellFlags] &= 0x7f;
+		resident[uint16(Data::kMapTileFlags + currentTile)] &= 0x7f;
 	} else {
-		resident[0x42e] = 1;
+		resident[Data::kCheckTileEvent] = 1;
 	}
 	tile.phase = TileEventState::kStart;
 }
@@ -1058,16 +1116,16 @@ static void finishUnmatchedTile(TileEventState &tile, byte *resident) {
 static ScriptStepResult finishTileScript(CharacterScriptState &state, byte *resident, uint residentSize,
 		EventScriptServices &services, TileEventState &tile, bool allowYield) {
 	bool inLibrary = tile.phase == TileEventState::kLibraryPrompt;
-	if (!inLibrary && resident[0x54c3] != 0xff) {
+	if (!inLibrary && resident[Data::kLibraryEventSelector] != 0xff) {
 		const byte *library;
 		uint size;
 		if (!services.eventBlocks().getPlayEventBlock(library, size))
 			return kScriptStepUnsupported;
 		if (!library || size < 2)
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + 0x42c, READ_LE_UINT16(library));
-		WRITE_LE_UINT16(resident + 0x42a, 2);
-		const ScriptStepResult result = runEventScript(state, library, size, resident[0x54c3],
+		WRITE_LE_UINT16(resident + Data::kEventBlockEnd, READ_LE_UINT16(library));
+		WRITE_LE_UINT16(resident + Data::kEventCursor, 2);
+		const ScriptStepResult result = runEventScript(state, library, size, resident[Data::kLibraryEventSelector],
 			resident, residentSize, services, allowYield ? &tile.prompt : nullptr);
 		if (result == kScriptStepWaiting)
 			tile.phase = TileEventState::kLibraryPrompt;
@@ -1076,7 +1134,7 @@ static ScriptStepResult finishTileScript(CharacterScriptState &state, byte *resi
 		inLibrary = true;
 	}
 	if (inLibrary) {
-		if (!services.eventBlocks().loadPlayEventBlock(resident[0x392], resident[0x39d] != 0))
+		if (!services.eventBlocks().loadPlayEventBlock(resident[Data::kCurrentMapId], resident[Data::kOutdoors] != 0))
 			return kScriptStepUnsupported;
 		const byte *mapEvents;
 		uint mapSize;
@@ -1084,15 +1142,15 @@ static ScriptStepResult finishTileScript(CharacterScriptState &state, byte *resi
 		if (!services.eventBlocks().getPlayEventBlock(mapEvents, mapSize) ||
 				!locateEventScript(mapEvents, mapSize, 0, location))
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + 0x42c, location.end);
+		WRITE_LE_UINT16(resident + Data::kEventBlockEnd, location.end);
 		WRITE_LE_UINT16(resident + 0x55bc, location.start);
 	}
 	tile.phase = TileEventState::kStart;
 	if (!tile.matchingTiles) {
 		for (uint i = 0; i < 11; ++i)
-			resident[0x9680 + i] = 0;
-		resident[0x508] = 0;
-		resident[0x415] = 0;
+			resident[Data::kEncounterMonsterIds + i] = 0;
+		resident[Data::kEncounterMonsterCount] = 0;
+		resident[Data::kEncounterMode] = 0;
 		if (allowYield && services.yieldsEncounters()) {
 			tile.phase = TileEventState::kTileEncounter;
 			tile.prompt.kind = ScriptPrompt::kEncounter;
@@ -1113,22 +1171,22 @@ ScriptStepResult processTileEvent(CharacterScriptState &state, const byte *event
 		return kScriptStepInvalid;
 	TileEventState local;
 	TileEventState &tile = progress ? *progress : local;
-	tile.entryTile = byte(resident[0x394] * 16 + resident[0x393]);
+	tile.entryTile = byte(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
 	tile.matchingTiles = 0;
-	const byte mask = resident[uint16(0x16d2 + resident[0x59c7])];
-	resident[0x54be] = 0;
-	resident[0x54c3] = 0xff;
-	if (READ_LE_UINT16(resident + 0x42c) == 0xffff) {
+	const byte mask = resident[uint16(Data::kTileEventFacingMasks + resident[Data::kFacingWallShift])];
+	resident[Data::kSelectedScriptMember] = 0;
+	resident[Data::kLibraryEventSelector] = 0xff;
+	if (READ_LE_UINT16(resident + Data::kEventBlockEnd) == 0xffff) {
 		EventScriptLocation location;
 		if (!locateEventScript(events, size, 0, location))
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + 0x42c, location.end);
+		WRITE_LE_UINT16(resident + Data::kEventBlockEnd, location.end);
 		WRITE_LE_UINT16(resident + 0x55bc, location.start);
 	}
-	WRITE_LE_UINT16(resident + 0x42a, READ_LE_UINT16(resident + 0x55bc));
-	resident[0x430] = 0;
-	resident[0x395] = 0;
-	resident[0x9f84] = 0xff;
+	WRITE_LE_UINT16(resident + Data::kEventCursor, READ_LE_UINT16(resident + 0x55bc));
+	resident[Data::kDirtyRegions] = 0;
+	resident[Data::kPlayExitState] = 0;
+	resident[Data::kDisplayedMonsterPicture] = 0xff;
 	uint offset = 0;
 	for (;;) {
 		if (offset > size || size - offset < 3)
@@ -1162,53 +1220,43 @@ static ScriptStepResult runEventOpcodes(CharacterScriptState &state, const byte 
 		const uint16 *slots;
 		~PartySlotsRestore() { state.partySlots = slots; }
 	} restore{state, state.partySlots};
-	const bool residentParty = state.roster == resident + 0x7e20 && state.partySlots &&
+	const bool residentParty = state.roster == resident + Data::kRoster && state.partySlots &&
 		state.partySlotCount <= ARRAYSIZE(liveSlots);
 	if (residentParty)
 		state.partySlots = liveSlots;
 	for (;;) {
 		if (residentParty) {
 			for (uint i = 0; i < state.partySlotCount; ++i)
-				liveSlots[i] = READ_LE_UINT16(resident + 0x416 + i * 2);
+				liveSlots[i] = READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2);
 		}
-		state.partyCount = READ_LE_UINT16(resident + 0x426);
-		state.partyMemberSelector = resident[0x54be];
+		state.partyCount = READ_LE_UINT16(resident + Data::kPartyCount);
+		state.partyMemberSelector = resident[Data::kSelectedScriptMember];
 		const byte opcode = script[cursor];
-		switch (opcode) {
-		case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06: case 0x07: case 0x08: case 0x09: case 0x0a: case 0x0b: case 0x0c: case 0x0d: case 0x0e: case 0x0f: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17: case 0x18: case 0x19: case 0x1a:
-		case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f: case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a:
-		case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31: case 0x32:
-			break;
-		default:
-			if (opcode && opcode <= 0x32)
-				return kScriptStepUnsupported;
-			break;
-		}
-		if (opcode == 0x15 || opcode == 0x18 || opcode == 0x2d ||
-				(opcode == 0x28 && (int16)state.partyCount > 0) ||
-				(opcode == 0x2e && (int16)state.partyCount > 0)) {
-			if (residentSize <= 0x9ff3 || state.roster != resident + 0x7e20 ||
+		if (opcode == kEventReadPartyFieldMask || opcode == kEventWritePartyFieldMask || opcode == kEventCheckPartyTraits ||
+				(opcode == kEventRemoveBackpackItem && (int16)state.partyCount > 0) ||
+				(opcode == kEventGrantSpellBits && (int16)state.partyCount > 0)) {
+			if (residentSize <= Data::kScriptFieldAddress + 1 || state.roster != resident + Data::kRoster ||
 					!state.partySlots || state.partySlotCount < (byte)state.partyCount)
 				return kScriptStepUnsupported;
 			for (uint i = 0; i < (byte)state.partyCount; ++i) {
-				if (state.partySlots[i] != READ_LE_UINT16(resident + 0x416 + i * 2))
+				if (state.partySlots[i] != READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2))
 					return kScriptStepUnsupported;
 			}
 		}
 		const ScriptStepResult result = executeEventScriptStep(state, script, size, cursor,
 			resident, residentSize, &services, pending);
-		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		resident[0x42f] = state.condition;
-		if ((opcode == 0x15 || opcode == 0x18) && result != kScriptStepInvalid) {
-			resident[0x54bc] = state.fieldSelector;
-			resident[0x54bd] = state.writeMask;
-			resident[0x54be] = state.partyMemberSelector;
-			resident[0x54bf] = state.compareMask;
-			resident[0x54c2] = state.selectedMember;
+		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
+		resident[Data::kActionResult] = state.condition;
+		if ((opcode == kEventReadPartyFieldMask || opcode == kEventWritePartyFieldMask) && result != kScriptStepInvalid) {
+			resident[Data::kScriptFieldSelector] = state.fieldSelector;
+			resident[Data::kScriptWriteMask] = state.writeMask;
+			resident[Data::kSelectedScriptMember] = state.partyMemberSelector;
+			resident[Data::kScriptCompareMask] = state.compareMask;
+			resident[Data::kScriptMemberIndex] = state.selectedMember;
 		}
 		if (result == kScriptStepStopped) {
 			if (opcode != 0x14)
-				resident[0x395] = 1;
+				resident[Data::kPlayExitState] = 1;
 			return result;
 		}
 		if (result == kScriptStepEnd) {
@@ -1224,26 +1272,26 @@ static ScriptStepResult runEventOpcodes(CharacterScriptState &state, const byte 
 ScriptStepResult runEventScript(CharacterScriptState &state, const byte *script, uint size,
 		byte skipCount, byte *resident, uint residentSize, EventScriptServices &services,
 		ScriptPrompt *pending) {
-	if (!script || !resident || residentSize <= 0x9f84)
+	if (!script || !resident || residentSize <= Data::kDisplayedMonsterPicture)
 		return kScriptStepInvalid;
-	resident[0x395] = 0;
-	uint cursor = READ_LE_UINT16(resident + 0x42a);
+	resident[Data::kPlayExitState] = 0;
+	uint cursor = READ_LE_UINT16(resident + Data::kEventCursor);
 	uint16 remaining = (int8)skipCount;
 	while (remaining--) {
-		while (cursor < size && script[cursor] != 0xff)
+		while (cursor < size && script[cursor] != kEventEnd)
 			++cursor;
 		if (cursor >= size)
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + 0x42a, ++cursor);
+		WRITE_LE_UINT16(resident + Data::kEventCursor, ++cursor);
 	}
-	if ((int16)cursor >= (int16)READ_LE_UINT16(resident + 0x42c))
+	if ((int16)cursor >= (int16)READ_LE_UINT16(resident + Data::kEventBlockEnd))
 		return kScriptStepEnd;
 	if (cursor >= size)
 		return kScriptStepInvalid;
 	services.setDisplayPageZero();
-	if (script[cursor] != 0x22 && resident[0x3ca] != resident[0x5995])
+	if (script[cursor] != kEventCheckCenturyRange && resident[Data::kCalendarIndex] != resident[Data::kMapCentury])
 		return kScriptStepEnd;
-	state.condition = resident[0x42f];
+	state.condition = resident[Data::kActionResult];
 	return runEventOpcodes(state, script, size, cursor, resident, residentSize, services, pending);
 }
 
@@ -1253,11 +1301,11 @@ static ScriptStepResult continueTileScript(TileEventState &progress, CharacterSc
 	uint size;
 	if (!services.eventBlocks().getPlayEventBlock(script, size))
 		return kScriptStepUnsupported;
-	const uint cursor = READ_LE_UINT16(resident + 0x42a);
+	const uint cursor = READ_LE_UINT16(resident + Data::kEventCursor);
 	if (!script || cursor >= size)
 		return kScriptStepInvalid;
-	state.condition = resident[0x42f];
-	if (script[cursor] == 0xff) {
+	state.condition = resident[Data::kActionResult];
+	if (script[cursor] == kEventEnd) {
 		if (!services.redrawScriptRegions(resident, residentSize))
 			return kScriptStepInvalid;
 	} else {
@@ -1275,7 +1323,7 @@ ScriptStepResult resumeTilePrompt(TileEventState &progress, uint16 key, Characte
 		return kScriptStepInvalid;
 	const ScriptStepResult answer = acceptPromptKey(progress.prompt, key, state, resident, residentSize, services);
 	if (answer == kScriptStepStopped) {
-		state.condition = resident[0x42f];
+		state.condition = resident[Data::kActionResult];
 		return finishTileScript(state, resident, residentSize, services, progress, true);
 	}
 	if (answer != kScriptStepContinue)
@@ -1321,7 +1369,7 @@ ScriptStepResult finishTileEncounter(TileEventState &progress, CharacterScriptSt
 	}
 	if (!applyEncounterResult(resident, residentSize))
 		return kScriptStepInvalid;
-	state.condition = resident[0x42f];
+	state.condition = resident[Data::kActionResult];
 	return finishTileScript(state, resident, residentSize, services, progress, true);
 }
 
@@ -1330,8 +1378,8 @@ ScriptStepResult finishTownVisit(TileEventState &progress, CharacterScriptState 
 	if (!resident || residentSize < 0x10000 || progress.phase == TileEventState::kStart ||
 			progress.prompt.kind != ScriptPrompt::kOverlay)
 		return kScriptStepInvalid;
-	resident[0x395] = 1;
-	state.condition = resident[0x42f];
+	resident[Data::kPlayExitState] = 1;
+	state.condition = resident[Data::kActionResult];
 	return finishTileScript(state, resident, residentSize, services, progress, true);
 }
 

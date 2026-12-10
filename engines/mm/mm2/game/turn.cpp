@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/game/turn.h"
@@ -26,11 +27,19 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+void recordPartyDeath(byte *state) {
+	WRITE_LE_UINT16(state + Data::kPartyDeathCount, READ_LE_UINT16(state + Data::kPartyDeathCount) + 1);
+}
+
+void returnPartyToInn(byte *state) {
+	state[Data::kCurrentMapId] = state[Data::kReturnMapId];
+}
+
 static bool checkTurnInput(byte *resident, uint residentSize, bool &needsInput) {
 	if (!Data::hasActivePartyMember(resident, residentSize, needsInput))
 		return false;
 	if (needsInput)
-		resident[0x39b] = 0;
+		resident[Data::kViewRefreshMode] = 0;
 	return true;
 }
 
@@ -56,12 +65,12 @@ bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 		PlayEncounterServices &encounters, bool &needsInput) {
 	if (!resident || residentSize < 0x10000) return false;
-	if (resident[0x39b] && !resident[0x430]) {
+	if (resident[Data::kViewRefreshMode] && !resident[Data::kDirtyRegions]) {
 		if (!loop.performPlayLoopAction(kLoopDrawView))
 			return false;
 		if (!loop.performPlayLoopAction(kLoopCopyView))
 			return false;
-		if (resident[0x3ce] == 1) {
+		if (resident[Data::kPanelMode] == Data::kProtectionPanel) {
 			if (!loop.performPlayLoopAction(kLoopDrawAutomap))
 				return false;
 			if (!loop.performPlayLoopAction(kLoopCopyAutomap))
@@ -69,7 +78,7 @@ bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 		}
 		if (!loop.performPlayLoopAction(kLoopPageZero))
 			return false;
-		if (!loop.performPlayLoopAction(kLoopDrawFacing, resident[0x3cf]))
+		if (!loop.performPlayLoopAction(kLoopDrawFacing, resident[Data::kPlayFacing]))
 			return false;
 		if (!loop.performPlayLoopAction(kLoopPageOne))
 			return false;
@@ -86,8 +95,8 @@ bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loop, bool &needsInput) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	while (resident[0x59c8] >= 0x80 && resident[0x42e]) {
-		resident[0x42e] = 0;
+	while (resident[Data::kCurrentCellFlags] >= 0x80 && resident[Data::kCheckTileEvent]) {
+		resident[Data::kCheckTileEvent] = 0;
 		if (!loop.performPlayLoopAction(kLoopProcessTileEvent))
 			return false;
 		if (loop.isTurnSuspended()) {
@@ -95,8 +104,8 @@ bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loo
 			return true;
 		}
 	}
-	if (resident[0x434] == 0xfe) {
-		++resident[0x434];
+	if (resident[Data::kPendingTreasure] == 0xfe) {
+		++resident[Data::kPendingTreasure];
 		if (!loop.performPlayLoopAction(kLoopSearch))
 			return false;
 		if (loop.isTurnSuspended()) {
@@ -108,7 +117,7 @@ bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loo
 }
 
 bool endTileEvents(byte *resident, uint residentSize, bool &needsInput) {
-	resident[0x395] = 0;
+	resident[Data::kPlayExitState] = 0;
 	WRITE_LE_UINT16(resident + 0x6050, 0);
 	return checkTurnInput(resident, residentSize, needsInput);
 }
@@ -118,9 +127,9 @@ bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,
 	if (!resident || residentSize < 0x10000)
 		return false;
 	if (key) {
-		if (resident[uint16(0x482b + key)] & 2)
+		if (resident[uint16(Data::kCharacterClassification + key)] & 2)
 			key -= 0x20;
-		if (resident[0x430] && !loop.performPlayLoopAction(kLoopDirtyRegions))
+		if (resident[Data::kDirtyRegions] && !loop.performPlayLoopAction(kLoopDirtyRegions))
 			return false;
 		if (!loop.performPlayLoopAction(kLoopPageOne) || !dispatchPlayCommand(key, resident, residentSize, commands))
 			return false;
@@ -135,7 +144,7 @@ bool finishPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop) {
 	if (!Data::hasActivePartyMember(resident, residentSize, active))
 		return false;
 	if (active && READ_LE_UINT16(resident + 0x6050)) {
-		resident[0x42e] = 1;
+		resident[Data::kCheckTileEvent] = 1;
 		return loop.performPlayLoopAction(kLoopRefreshStatus);
 	}
 	return true;
