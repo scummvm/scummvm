@@ -53,6 +53,9 @@ static const DebugChannelDef debugFlagList[] = {
 static const PlainGameDescriptor ngiGames[] = {
 	{"ngi", 		"Nikita Game Interface game"},
 	{"mdream",		"Magic Dream"},
+	{"newrobinson", "New Robinson"}, // Новый Робинзон
+	{"newbarmalei", "New Barmaley"}, // Новый Бармалей
+	{"halge", "Halge"}, // Hälge
 
 	{"fullpipe", "Full Pipe"}, // Полная труба
 
@@ -111,37 +114,91 @@ static const PlainGameDescriptor ngiGames[] = {
 
 namespace NGI {
 
-// Catalog placeholders until detection signatures are available.
-#define NGI_STUB(id, version, line) { \
-	{ id, nullptr, AD_ENTRY1s(id "stub.gam", "00000000000000000000000000000000", 0), \
-	  Common::RU_RUS, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
+// Games that can be detected but are not supported yet
+#define NGI_GAME(id, file, md5, size, lang, version, line) { \
+	{ id, nullptr, AD_ENTRY1s(file, md5, size), \
+	  lang, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
+	0, version, line \
+}
+// The same with a second file, for the variants that share the first one
+#define NGI_GAME2(id, file, md5, size, file2, md52, size2, lang, version, line) { \
+	{ id, nullptr, AD_ENTRY2s(file, md5, size, file2, md52, size2), \
+	  lang, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
 	0, version, line \
 }
 
 static const NGIGameDescription gameDescriptions[] = {
 
 	// Magic Dream Russian version
+	// Волшебный сон
+	// 1997/05. Nikita
 	{
 		{
 			"mdream",
 			nullptr,
-			AD_ENTRY1s("0001.nl", "079d02921a938ec9740598316450d526", 11848423),
+			AD_ENTRY1s("new.gam", "62ea12ab209b78fbd62ec3afd560489a", 53),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
 			GUIO1(GUIO_NOMIDI)
 		},
-		GID_MDREAM, 0, kLineClassic
+		GID_MDREAM, 199705, kLineClassic
 	},
 
-	// Full Pipe Russian version
+	// Magic Dream re-release, with the archives unpacked into directories
+	// 2004/04. Nikita
+	{
+		{
+			"mdream",
+			"Rerelease",
+			AD_ENTRY1s("new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53),
+			Common::RU_RUS,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM,
+			GUIO1(GUIO_NOMIDI)
+		},
+		GID_MDREAM, 200404, kLineClassic
+	},
+
+	// Новый Робинзон
+	// 1999/11. Nikita
+	// Script driven, no .gam file
+	NGI_GAME("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685, Common::RU_RUS, 199911, kLineClassic),
+
+	// Новый Бармалей
+	// 2000/08. Nikita
+	NGI_GAME("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269, Common::RU_RUS, 200008, kLineClassic),
+
+	// Hälge. The languages share Halge.gam, their texts tell them apart
+	// 2001/10. Nikita
+	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
+			  "text/center.hlp", "b75add06fc33f62612739ceba129c7ae", 855,
+			  Common::SV_SWE, 200110, kLineClassic),
+	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
+			  "text/center.hlp", "79253bf24a7cdbe7c510b0284f7c04f7", 1030,
+			  Common::DE_DEU, 200110, kLineClassic),
+	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
+			  "text/center.hlp", "293159e78b671f76a0d5fdebdf16ca9e", 897,
+			  Common::DA_DNK, 200110, kLineClassic),
+	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
+			  "text/center.hlp", "a273efe41b1827ca9cf8278304a5fff6", 876,
+			  Common::FI_FIN, 200110, kLineClassic),
+	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
+			  "text/center.hlp", "651b32e2c78caccf286ab9e067cbd3fa", 842,
+			  Common::NB_NOR, 200110, kLineClassic),
+	NGI_GAME2("halge", "Halge.gam", "5acfb5909f8d5456c5d6c1a472166a9a", 403,
+			  "text/center.hlp", "25277af425f54c7b12c5bd9760b3a2d9", 927,
+			  Common::EN_GRB, 200110, kLineClassic),
+
+	// Full Pipe Russian version, 1.1.12 (2003) and 1.1.15 Special Edition (2004)
 	// Полная труба
 	// 2003/11. Pipe Studio
 	{
 		{
 			"fullpipe",
 			nullptr,
-			AD_ENTRY1s("4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
+			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251206,
+					   "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
@@ -150,12 +207,43 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe German version
+	// Full Pipe Russian version patched to 1.1.14 or 1.1.15 (2004)
 	{
 		{
 			"fullpipe",
 			nullptr,
-			AD_ENTRY1s("4620.sc2", "e4f24ffe4dc84cafc648b951e66c1fb3", 554),
+			AD_ENTRY2s("fullpipe.gam", "fe01a22e735a4baf62de16c173baaee7", 251245,
+					   "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
+			Common::RU_RUS,
+			Common::kPlatformWindows,
+			ADGF_DROPPLATFORM,
+			GUIO1(GUIO_NOMIDI)
+		},
+		GID_FULLPIPE, 200311, kLineClassic
+	},
+
+	// Full Pipe Russian version, 1.2.23 (2007)
+	{
+		{
+			"fullpipe",
+			nullptr,
+			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+					   "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
+			Common::RU_RUS,
+			Common::kPlatformWindows,
+			ADGF_DROPPLATFORM,
+			GUIO1(GUIO_NOMIDI)
+		},
+		GID_FULLPIPE, 200311, kLineClassic
+	},
+
+	// Full Pipe German version, 1.2.23 (2007)
+	{
+		{
+			"fullpipe",
+			nullptr,
+			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+					   "4620.sc2", "e4f24ffe4dc84cafc648b951e66c1fb3", 554),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
@@ -164,12 +252,13 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe Estonian version
+	// Full Pipe Estonian version, 1.1.15 (2004)
 	{
 		{
 			"fullpipe",
 			nullptr,
-			AD_ENTRY1s("4620.sc2", "571f6b4b68b02003e35bc12c1a1d3fe3", 466),
+			AD_ENTRY2s("fullpipe.gam", "fe01a22e735a4baf62de16c173baaee7", 251245,
+					   "4620.sc2", "571f6b4b68b02003e35bc12c1a1d3fe3", 466),
 			Common::ET_EST,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
@@ -178,12 +267,13 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe Lithuanian version
+	// Full Pipe Lithuanian version, 1.1.9 (2003)
 	{
 		{
 			"fullpipe",
 			nullptr,
-			AD_ENTRY1s("4620.sc2", "599bb585a1863733d0010cb37d838d51", 510),
+			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251206,
+					   "4620.sc2", "599bb585a1863733d0010cb37d838d51", 510),
 			Common::LT_LTU,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
@@ -192,12 +282,13 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe English version
+	// Full Pipe English version, 1.2.23 (2007)
 	{
 		{
 			"fullpipe",
 			nullptr,
-			AD_ENTRY1s("4620.sc2", "bffea807345fece14089768fc141af83", 510),
+			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+					   "4620.sc2", "bffea807345fece14089768fc141af83", 510),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
@@ -206,12 +297,13 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe English Steam version
+	// Full Pipe English Steam version, 1.2.x (2007)
 	{
 		{
 			"fullpipe",
 			"Steam",
-			AD_ENTRY1s("4620.sc2", "66ef399644434e88f3951acd882742b6", 510),
+			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+					   "4620.sc2", "66ef399644434e88f3951acd882742b6", 510),
 			Common::EN_ANY,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM,
@@ -220,12 +312,12 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe Russian Demo version
+	// Full Pipe Russian Demo version, 1.0 (2003)
 	{
 		{
 			"fullpipe",
 			"Demo",
-			AD_ENTRY1s("4620.sc2", "a0c71b47fc35a5e163fcd8d0972639bb", 70),
+			AD_ENTRY1s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251782),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM | ADGF_DEMO,
@@ -234,13 +326,13 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe Russian 1997 Demo version
+	// Full Pipe Russian 1997 Demo version (0.0)
 	// Contains General MIDI file
 	{
 		{
 			"fullpipe",
 			"Demo",
-			AD_ENTRY1s("0001.nl", "c19d5281671c8fe2584bd02209bc4a10", 8998307),
+			AD_ENTRY1s("iv.gam", "1d055d0b532b406d97966fce6bf0d5ca", 44),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM | ADGF_DEMO,
@@ -249,12 +341,12 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_FULLPIPE, 200311, kLineClassic
 	},
 
-	// Full Pipe German Demo version
+	// Full Pipe German Demo version, 1.2.22 (2007)
 	{
 		{
 			"fullpipe",
 			"Demo",
-			AD_ENTRY1s("4620.sc2", "e5e98df537e56b39c33ae1d5c90976fe", 510),
+			AD_ENTRY1s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 246839),
 			Common::DE_DEU,
 			Common::kPlatformWindows,
 			ADGF_DROPPLATFORM | ADGF_DEMO,
@@ -284,185 +376,187 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Братья Пилоты. Олимпиада
 	// 2004/08. Pipe Studio
-	NGI_STUB("pilot7", 200408, kLineClassic),
+	NGI_GAME2("pilot7", "pilot7.gam", "b57cdb0f4aa94167af58b0cadedd558d", 28778,
+			  "0302.nl", "179c8729b86db5cc96a4fb485106accf", 6511417,
+			  Common::RU_RUS, 200408, kLineClassic),
+
+	// Estonian
+	NGI_GAME2("pilot7", "pilot7.gam", "b57cdb0f4aa94167af58b0cadedd558d", 28778,
+			  "0302.nl", "a59fb20eb7fc5c29f15ec34817b31bc3", 6521369,
+			  Common::ET_EST, 200408, kLineClassic),
 
 	// 3 богатыря. Алеша Попович и Тугарин Змей
 	// 2005/02. Pipe Studio
-	NGI_STUB("popovich", 200502, kLineClassic),
+	NGI_GAME("popovich", "popovich.xml", "5332882d385ee6287f0071f3ec712616", 671344, Common::RU_RUS, 200502, kLineClassic),
 
 	// Братья Пилоты. Загадка атлантической сельди
 	// 2006/01. Pipe Studio
-	NGI_STUB("lostpilots", 200601, kLineClassic),
+	NGI_GAME("lostpilots", "repocmn.xml", "b96bf30ab7b1ba8f532537afd81bc937", 152650, Common::RU_RUS, 200601, kLineClassic),
 
 	// 3 богатыря. Добрыня Никитич и Змей Горыныч
 	// 2006/03. Pipe Studio
-	NGI_STUB("dobrynya", 200603, kLineClassic),
+	NGI_GAME("dobrynya", "dobrynya.xml", "b5882843c598e35a2f118b0654127694", 677215, Common::RU_RUS, 200603, kLineClassic),
 
 	// Князь Владимир
 	// 2006/05. Pipe Studio
-	NGI_STUB("vladimir", 200605, kLineClassic),
+	NGI_GAME("vladimir", "repocmn.xml", "7f1fba104a3df14994176bec2d5890cc", 254010, Common::RU_RUS, 200605, kLineClassic),
 
 	// Лунтик. Подготовка к школе
 	// 2006/11. Pipe Studio
-	NGI_STUB("luntik", 200611, kLineClassic),
+	NGI_GAME("luntik", "luntik.xml", "61305658f65e0836982ed28bf7619ece", 37621, Common::RU_RUS, 200611, kLineClassic),
 
 	// Лунтик. Математика для малышей
 	// 2007/03. Pipe Studio
-	NGI_STUB("luntik2", 200703, kLineClassic),
+	NGI_GAME("luntik2", "luntik2.xml", "f2beaab5a9a7cf1325e6fe3e64f1c7da", 36931, Common::RU_RUS, 200703, kLineClassic),
 
 	// Лунтик. Русский язык для малышей
 	// 2007/06. Pipe Studio
-	NGI_STUB("luntik3", 200706, kLineClassic),
+	NGI_GAME("luntik3", "luntik3.xml", "b9fdf9796260df1a2ee0cb3fcc429154", 22939, Common::RU_RUS, 200706, kLineClassic),
 
 	// Лунтик. Английский язык для малышей
 	// 2007/09. Pipe Studio
-	NGI_STUB("luntik4", 200709, kLineClassic),
+	NGI_GAME("luntik4", "luntik4.xml", "4dbc65e16559f8892569bf1b100b8f00", 20720, Common::RU_RUS, 200709, kLineClassic),
 
 	// 38 попугаев. Подготовка к школе
 	// 2007/09. Pipe Studio
-	NGI_STUB("38_parrots", 200709, kLineClassic),
+	NGI_GAME("38_parrots", "38_Parrots.xml", "ee130e3cba267e6ad143f65611bde79b", 21823, Common::RU_RUS, 200709, kLineClassic),
 
 	// Лунтик. Развивающие задания для малышей
 	// 2007/10. Pipe Studio
-	NGI_STUB("luntik5", 200710, kLineClassic),
+	NGI_GAME("luntik5", "luntik5.xml", "4dbc65e16559f8892569bf1b100b8f00", 25925, Common::RU_RUS, 200710, kLineClassic),
 
 	// 38 попугаев. Математика
 	// 2007/11. Pipe Studio
-	NGI_STUB("38_parrots2", 200711, kLineClassic),
+	NGI_GAME("38_parrots2", "38_Parrots.xml", "73a7b8b7dca674a0b79e1479215f1764", 60990, Common::RU_RUS, 200711, kLineClassic),
 
 	// UmaNetto. Полный превед!
 	// 2007/12. Pipe Studio
-	NGI_STUB("fullkatya", 200712, kLineClassic),
+	NGI_GAME("fullkatya", "fullkatya.xml", "8fdb7971e8f892add6feae1ca5c910c4", 213895, Common::RU_RUS, 200712, kLineClassic),
 
 	// 3 богатыря. Илья Муромец и Соловей-разбойник
 	// 2007/12. Pipe Studio
-	NGI_STUB("muromets", 200712, kLineClassic),
+	NGI_GAME("muromets", "muromets.xml", "3a75aad00c1f965abe25de17e01b283e", 469567, Common::RU_RUS, 200712, kLineClassic),
 
 	// Лунтик учит буквы
 	// 2008/08. Pipe Studio
-	NGI_STUB("luntik6", 200808, kLineClassic),
+	NGI_GAME("luntik6", "luntik6.xml", "038b51770eb6aee0c417476959238bed", 20079, Common::RU_RUS, 200808, kLineClassic),
 
 	// Лунтик учит цифры
 	// 2008/10. Pipe Studio
-	NGI_STUB("luntik7", 200810, kLineClassic),
-
-	// Ранетки
-	// 2008/11. Pipe Studio
-	// OGRE engine, 3D
-
-	// Привидения из Букленда или книжное приключение
-	// 2008/12. Pipe Studio
-	// LithTech engine by Monolith Inc.
+	NGI_GAME("luntik7", "luntik7.xml", "fc8d7f843a3f2fa2e0f49f9009649e58", 26716, Common::RU_RUS, 200810, kLineClassic),
 
 	// Лунтик познает мир
 	// 2009/01. Pipe Studio
-	NGI_STUB("luntik8", 200901, kLineClassic),
+	NGI_GAME("luntik8", "luntik8.xml", "7e77709192207e915e3b5a1826de0d23", 50568, Common::RU_RUS, 200901, kLineClassic),
 
 	// Лунтик учится рисовать
 	// 2009/04. Pipe Studio
-	NGI_STUB("luntik9", 200904, kLineClassic),
+	NGI_GAME("luntik9", "luntik9.xml", "2b52e5cacdcd66007ff9f28602f00950", 27627, Common::RU_RUS, 200904, kLineClassic),
 
 	// Лунтик учит правила
 	// 2009/08. Pipe Studio
-	NGI_STUB("luntik10", 200908, kLineClassic),
+	NGI_GAME("luntik10", "luntik10.xml", "7e77709192207e915e3b5a1826de0d23", 56305, Common::RU_RUS, 200908, kLineClassic),
 
 	// Книга мастеров
 	// 2009/10. Pipe Studio
-	NGI_STUB("masterbook", 200910, kLineD3D9),
+	NGI_GAME("masterbook", "masterbook.xml", "73042d27b24b4768f2fe7a020e01fb0d", 411695, Common::RU_RUS, 200910, kLineD3D9),
 
 	// 38 попугаев. Звездный десант
 	// 2009/11. Pipe Studio
-	NGI_STUB("38_parrots3", 200911, kLineClassic),
+	NGI_GAME("38_parrots3", "38_Parrots.xml", "e0d6f0d4ab1f16d33da7668d8d82c259", 29018, Common::RU_RUS, 200911, kLineClassic),
 
 	// Лунтик. Хочу всё знать
 	// 2010/02. Pipe Studio
-	NGI_STUB("luntik11", 201002, kLineClassic),
+	NGI_GAME("luntik11", "luntik11.xml", "8c149be85b298cec2fa8764cb3fca2d1", 45251, Common::RU_RUS, 201002, kLineClassic),
 
 	// Лунтик. Тренируем память и внимание
 	// 2010/04. Pipe Studio
-	NGI_STUB("luntik12", 201004, kLineClassic),
+	NGI_GAME("luntik12", "luntik12.xml", "bddf99162a128f6451a6a39ded40ba31", 21592, Common::RU_RUS, 201004, kLineClassic),
 
 	// Лунтик. География для малышей
 	// 2010/08. Pipe Studio
-	NGI_STUB("luntik13", 201008, kLineClassic),
+	NGI_GAME("luntik13", "luntik13.xml", "872bf17d823de7c404a6f223949658fd", 22770, Common::RU_RUS, 201008, kLineClassic),
 
 	// Winx Club. Свидание Стеллы
 	// 2010/11. Pipe Studio
-	NGI_STUB("winx2", 201011, kLineD3D9),
+	NGI_GAME("winx2", "winx_y.xml", "bb6557f4e51a241d2c416b7ceb4949fa", 3906, Common::RU_RUS, 201011, kLineD3D9),
 
 	// Маша и медведь. Подготовка к школе
 	// 2010/12. Pipe Studio
-	NGI_STUB("masha01", 201012, kLineD3D9),
+	NGI_GAME("masha01", "masha01.xml", "9dd487e3e16563dc02d13161d9edd23d", 1750, Common::RU_RUS, 201012, kLineD3D9),
 
 	// 3 богатыря и Шамаханская царица
 	// 2010/12. Pipe Studio
-	NGI_STUB("trybog", 201012, kLineClassic),
+	NGI_GAME("trybog", "trybog.xml", "73cb410eff1dea5443f38d6c54380737", 596601, Common::RU_RUS, 201012, kLineClassic),
 
 	// Winx Club. День рождения Блум
 	// 2011/03. Pipe Studio
-	NGI_STUB("winx4", 201103, kLineD3D9),
+	NGI_GAME("winx4", "winx_y.xml", "fb7b5031b41527c1579fc53a43c73e18", 1840, Common::RU_RUS, 201103, kLineD3D9),
 
 	// Маша и медведь. Развивающие задания для малышей
 	// 2011/04. Pipe Studio
-	NGI_STUB("masha02", 201104, kLineD3D9),
+	NGI_GAME("masha02", "masha02.xml", "17e9704bf2172ec58b787476bac9ca0b", 1904, Common::RU_RUS, 201104, kLineD3D9),
 
 	// Winx Club. Флора и ее питомцы
 	// 2011/08. Pipe Studio
 	// StarForce
-	NGI_STUB("winx_pets", 201108, kLineD3D9),
+	NGI_GAME("winx_pets", "winx_pets.xml", "0c4a78496e23fcc9a895a6c5f8199de9", 1956, Common::RU_RUS, 201108, kLineD3D9),
 
 	// Winx Club. Переполох в виртуальности
 	// 2011/10. Pipe Studio
 	// StarForce
-	NGI_STUB("winx_turmoil", 201110, kLineD3D9),
+	NGI_GAME("winx_turmoil", "winx_stir.xml", "58f77d3a6660856c8f537f51fcdb768f", 1848, Common::RU_RUS, 201110, kLineD3D9),
 
 	// Winx Club. Вечеринка
 	// 2011/10. Pipe Studio
 	// StarForce
-	NGI_STUB("winx_party", 201110, kLineD3D9),
+	NGI_GAME("winx_party", "winx_party.xml", "3485fc576b70ef4b6376e49ad6667f58", 2005, Common::RU_RUS, 201110, kLineD3D9),
 
 	// Иван Царевич и серый волк
 	// 2011/12. Pipe Studio
-	NGI_STUB("vasilisa", 201112, kLineClassic),
+	NGI_GAME("vasilisa", "vasilisa.xml", "807d177374b6358fb2e733efb3aa75a2", 371172, Common::RU_RUS, 201112, kLineClassic),
 
 	// Иван Царевич. Свадьба Василисы
 	// 2011/12. Pipe Studio
-	NGI_STUB("vasilisa2", 201112, kLineD3D9),
+	NGI_GAME("vasilisa2", "vasilisa2.xml", "0e4b8c19d2acc9a22afc63dd97ae09ee", 3331, Common::RU_RUS, 201112, kLineD3D9),
 
 	// Барбоскины. Первое знакомство
 	// 2012/05. Pipe Studio
-	NGI_STUB("barboskins_1", 201205, kLineD3D9),
+	NGI_GAME("barboskins_1", "Barboskins_1.xml", "420da50fb4475866fd3c8378e95aa67d", 3400, Common::RU_RUS, 201205, kLineD3D9),
 
 	// Маша и медведь. Прятки
 	// 2012/08. Pipe Studio
-	NGI_STUB("masha03", 201208, kLineD3D9),
+	NGI_GAME("masha03", "masha03.xml", "45b8e2ee8eef49db213f3ab8ed3bb538", 3426, Common::RU_RUS, 201208, kLineD3D9),
 
 	// Барбоскины. Заметая следы
 	// 2012/10. Pipe Studio
-	NGI_STUB("barboskins_2", 201210, kLineD3D9),
+	NGI_GAME("barboskins_2", "Barboskins_2.xml", "072c81f942af81205f06a37f0370c90e", 2735, Common::RU_RUS, 201210, kLineD3D9),
 
 	// Маша и медведь. Давайте дружить
 	// 2012/12. Pipe Studio
-	NGI_STUB("masha04", 201212, kLineD3D9),
+	NGI_GAME("masha04", "masha04.xml", "8f58d1a33a063e0f584185c0510a4779", 3047, Common::RU_RUS, 201212, kLineD3D9),
 
 	// Финес и Ферб. Новые изобретения
 	// 2012/12. Pipe Studio
-	NGI_STUB("phineasferb", 201212, kLineD3D9),
+	NGI_GAME("phineasferb", "PhineasFerb.xml", "9304217fa52b48ca10f42f122205a34e", 2843, Common::RU_RUS, 201212, kLineD3D9),
 
 	// Маша и Медведь. Активные игры
 	// 2013/04. Pipe Studio
-	NGI_STUB("masha05", 201304, kLineD3D9),
+	NGI_GAME("masha05", "masha05.xml", "466b523adc36e0476f744b98e58b8eca", 1921, Common::RU_RUS, 201304, kLineD3D9),
 
 	{ AD_TABLE_END_MARKER, 0, 0, kLineClassic }
 };
 
-#undef NGI_STUB
+#undef NGI_GAME
+#undef NGI_GAME2
 
 } // End of namespace NGI
 
 class NGIMetaEngineDetection : public AdvancedMetaEngineDetection<NGI::NGIGameDescription> {
 public:
 	NGIMetaEngineDetection() : AdvancedMetaEngineDetection(NGI::gameDescriptions, ngiGames) {
+		// some entries name a file in a subdirectory
+		_flags = kADFlagMatchFullPaths;
 	}
 
 	const char *getName() const override {
