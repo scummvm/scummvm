@@ -1039,11 +1039,7 @@ void FPController::onMessage(const Common::String &message, const Common::String
 	} else if (message == "MSG_LIFT_STARTEXITQUEUE") {
 		g_ngi->lift().startExitQueue();
 	} else if (message == "MSG_SET_SAVING") {
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			warning("STUB/untested: CBaseSettings::SetSaving (the saves are not blocked while the lift moves)");
-		}
+		setSaving(true);
 	} else if (message == "MSG_RESETDEST") {
 		// the hero's walk queue was interrupted: forget it, the following interaction queue stops
 		if (g_ngi->_gameVersion >= 201509 && queue && queue == _walkQueue) {
