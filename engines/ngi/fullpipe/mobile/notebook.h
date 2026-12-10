@@ -103,6 +103,8 @@ public:
 	bool isInventoryRendered() override { return true; }
 	bool isInventoryEnabled() override { return true; }
 
+	/** CNotebookController::OnPurchaseCompleted (159B2C): ApplyPurchase takes it on the next update */
+	void onPurchaseCompleted(const Common::String &productId, bool showInfo);
 	/** CNotebookController::SetTutorial */
 	void setTutorial(bool tutorial) { _tutorial = tutorial; }
 	/** CNotebookController::CheckTutorial */
@@ -161,6 +163,9 @@ public:
 private:
 	/** +12: the next tutorial of the notebook, "UNDEF" when there is none */
 	Common::String _tutorialId = "TUTORIAL_USE_TASK";
+	/** +192, +196: the purchase to apply (-1: none), true to skip the buy dialog */
+	int _purchaseNum = -1;
+	bool _showPurchaseInfo = false;
 	/** +112 (SetTutorial) */
 	bool _tutorial = false;
 	bool _pressed = false;

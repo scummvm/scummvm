@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/mobile/platformservices.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/map.h"
+#include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
@@ -288,12 +289,12 @@ void MainMenuController::onMessage(const Common::String &message, const Common::
 	} else if (message == "MSG_SKIP_PURCHASE" || message == "MSG_INIT_BUTTONS") {
 		initButtons();
 	} else if (message == "PURCHASE_COMPLETED") {
-		warnOnce("CSettings::GetUnlockId and SetIsFull: the settings are not ported (no purchase unlocks the full version)");
-		const Common::String unlockId; // CSettings::GetUnlockId
-		if (param == unlockId) {
+		if (param == g_ngi->settings().getUnlockId()) {
+			g_ngi->settings().setIsFull(true);
 			initButtons();
 		} else {
-			warnOnce("CNotebookController::OnPurchaseCompleted: not ported");
+			Scene *notebook = g_ngi->findScene(SC_NOTEBOOK);
+			static_cast<Notebook *>(notebook->_controller.get())->onPurchaseCompleted(param, true);
 		}
 	}
 }

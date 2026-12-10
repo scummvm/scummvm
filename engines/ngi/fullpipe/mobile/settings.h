@@ -43,7 +43,7 @@ public:
 	Common::String _time;
 };
 
-// CSettings (19EB48), CGame +112: flags, settings file, profiles; no purchases, no friends
+// CSettings (19EB48), CGame +112: flags, settings file, profiles and product ids; no friends
 class Settings : public BaseSettings {
 public:
 	/** CSettings::CSettings (19EB48), the profiles are made here */
@@ -117,6 +117,12 @@ public:
 		_sendNotif = send;
 	}
 
+	/** CSettings::GetUnlockId (19DFDC): the product of the full version */
+	Common::String getUnlockId() const;
+	/** CSettings::GetAdditionalUnlockId (19E00C): the products 1 ... 3 */
+	Common::String getAdditionalUnlockId(int num) const;
+	/** CSettings::GetAdditionalPurchaseNum (19E070): -1 for another product */
+	int getAdditionalPurchaseNum(const Common::String &productId) const;
 	/** CSettings::GetTimeForSave (19DF28): the time of the profile, empty without one */
 	Common::String getTimeForSave(int index) const;
 	/** CSettings::IsReviewedOnScene (19DEC2) and SetReviewedOnScene (19F034) */

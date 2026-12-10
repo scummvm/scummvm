@@ -31,6 +31,7 @@
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/behavior.h"
 #include "ngi/input.h"
 #include "ngi/gfx.h"
@@ -247,6 +248,16 @@ void Notebook::cleanXml() {
 	_bookmarks.clear(); // ClearBookmarks (15905C)
 	clearHints();
 	_tutorialId = "TUTORIAL_USE_TASK";
+	_purchaseNum = -1;
+}
+
+// CNotebookController::OnPurchaseCompleted (159B2C)
+void Notebook::onPurchaseCompleted(const Common::String &productId, bool showInfo) {
+	const int num = g_ngi->settings().getAdditionalPurchaseNum(productId);
+	if (num > _purchaseNum) {
+		_purchaseNum = num;
+		_showPurchaseInfo = showInfo;
+	}
 }
 
 // CNotebookController::SortTasks (15FB40): pushes the started tasks of the chapter, sorts by number
@@ -673,6 +684,8 @@ void Notebook::onHide() {
 }
 
 void Notebook::onUpdate(uint32 elapsed) {
+	if (_purchaseNum >= 0)
+		warnOnce("STUB/untested: CNotebookController::ApplyPurchase");
 	_pulse += elapsed;
 	if (_pulseStep > 3)
 		_pulseWait += elapsed;
@@ -731,7 +744,7 @@ void Notebook::onMessage(const Common::String &name, const Common::String &param
 		showGiveButtonHint(isTimerShowing());
 		unblockNextHint();
 	} else if (name == "PURCHASE_COMPLETED") {
-		warning("STUB/untested: CNotebookController::OnPurchaseCompleted");
+		onPurchaseCompleted(param, false);
 	}
 	// the scene below gets every message
 	if (Scene *below = g_ngi->getSceneInStack(0))

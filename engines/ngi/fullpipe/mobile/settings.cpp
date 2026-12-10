@@ -197,6 +197,39 @@ void Settings::setReviewedOnScene(uint sceneId) {
 	_reviewedScenes.insert_at(position, sceneId);
 }
 
+// CSettings::GetUnlockId (19DFDC)
+Common::String Settings::getUnlockId() const {
+	return "com.absolutist.fullpipepremium.unlock";
+}
+
+// CSettings::GetAdditionalUnlockId (19E00C)
+Common::String Settings::getAdditionalUnlockId(int num) const {
+	Common::String id("com.absolutist.fullpipepremium.");
+	switch (num) {
+	case 1:
+		id += "in15";
+		break;
+	case 2:
+		id += "in5";
+		break;
+	case 3:
+		id += "hint1consumable";
+		break;
+	default:
+		break;
+	}
+	return id;
+}
+
+// CSettings::GetAdditionalPurchaseNum (19E070)
+int Settings::getAdditionalPurchaseNum(const Common::String &productId) const {
+	for (int num = 1; num != 4; num++) {
+		if (getAdditionalUnlockId(num) == productId)
+			return num;
+	}
+	return -1;
+}
+
 // CSettings::IsChapterUnlocked (19E0C4)
 bool Settings::isChapterUnlocked(int chapter) const {
 	return _unlockChapters[chapter];

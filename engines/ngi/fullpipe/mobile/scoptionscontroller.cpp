@@ -24,6 +24,7 @@
 #include "ngi/scene.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
+#include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/scoptionscontroller.h"
 #include "ngi/fullpipe/mobile/settings.h"
 
@@ -78,14 +79,14 @@ void ScOptionsController::onMessage(const Common::String &message, const Common:
 	if (message != "PURCHASE_COMPLETED")
 		return;
 	warnOnce("STUB/untested: CScOptionsController::OnMessage PURCHASE_COMPLETED is never sent (no store)");
-	const Common::String unlockId; // CSettings::GetUnlockId: not ported
-	if (param == unlockId) {
+	if (param == g_ngi->settings().getUnlockId()) {
 		g_ngi->settings().setIsFull(true);
 		g_ngi->findScene(SC_MAINMENU)->message(message, param, nullptr);
 		g_ngi->getSceneInStack(0)->message("MSG_COMPLTEUPSELL", "", nullptr);
 		g_ngi->popScene();
 	} else {
-		warnOnce("CNotebookController::OnPurchaseCompleted: not ported");
+		Scene *notebook = g_ngi->findScene(SC_NOTEBOOK);
+		static_cast<Notebook *>(notebook->_controller.get())->onPurchaseCompleted(param, true);
 	}
 }
 
