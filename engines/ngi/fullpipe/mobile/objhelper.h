@@ -26,6 +26,7 @@
 #include "common/hashmap.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
 #include "ngi/xmlnode.h"
 
 namespace Common {
@@ -157,10 +158,10 @@ private:
 };
 
 /** CObjHelperHint (CSingleton), objhints.xml: glow (ANI_REACT) on objects that give items */
-class ObjHelperHint {
+class ObjHelperHint : public GObject {
 public:
 	ObjHelperHint();
-	~ObjHelperHint();
+	~ObjHelperHint() override;
 
 	/** CObjHelperHint::Init (160824): reads objhints.xml */
 	void init(const char *path);
