@@ -226,7 +226,7 @@ void FPController::onSceneInit() {
 	_react->pushToPreload(_scene);
 }
 
-// CFPController::CopyCommonQeueus (14F584): CheckId is a no-op, the copy has the id of its source
+// CFPController::CopyCommonQeueus (14F584): each copy gets the id of its source
 void FPController::copyCommonQueues() {
 	if (_scene->_sceneId == SC_COMMON)
 		return;
@@ -238,6 +238,7 @@ void FPController::copyCommonQueues() {
 		sources.push_back(queue);
 	for (MessageQueue *source : sources) {
 		MessageQueue *copy = new MessageQueue(source, 0, 0);
+		copy->checkId(source->_queueId);
 		_scene->addQueue(copy, copy->_queueId);
 	}
 }
