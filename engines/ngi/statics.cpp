@@ -1113,13 +1113,18 @@ Common::Point AniObject::getSomeXY() const {
 }
 
 // CAniObject::Update (F2D7C): afterwards the object lets go of a stopped queue
-// CAniObject::Update (F2D7C), COldAniObject::Update (161DF0)
+// COldAniObject::Update (161DF0) around CAniObject::Update
 bool AniObject::update(int counterdiff) {
 	if (g_ngi->_gameVersion < 201509)
 		return updateAnimation(counterdiff);
 
 	if (_oldAni)
 		updateEnableCharacter();
+	return updateAndroid(counterdiff);
+}
+
+// CAniObject::Update (F2D7C)
+bool AniObject::updateAndroid(int counterdiff) {
 	updateMoveTo(counterdiff);
 
 	bool changed = false;
