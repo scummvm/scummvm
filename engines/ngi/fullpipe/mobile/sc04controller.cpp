@@ -455,10 +455,22 @@ void Sc04Controller::doTakeBottle() {
 void Sc04Controller::doStopArcade() {
 	g_ngi->arcadeInterface().scrollOut();
 
-	if (_walkingKozaw && _lastKozaw != _walkingKozaw && _walkingKozaw->getMessageQueue()) {
-		// GetCurCommandNum of the kozawka queue: stop after 2 commands, turn the movement at the 3rd,
-		// change the fall to MV_KZW_TOHOLERV at the 4th (the engine queues drop the commands that ran)
-		warnOnce("CSc04Controller::DoStopArcade: the queue of the walking kozawka is not stopped (CMessageQueue::GetCurCommandNum)");
+	MessageQueue *queue = nullptr;
+	if (_walkingKozaw && _lastKozaw != _walkingKozaw)
+		queue = _walkingKozaw->getMessageQueue();
+	if (queue) {
+		// the queue is stopped after 2 commands, turned at the 3rd, the fall changes at the 4th
+		const uint num = queue->getCurCommandNum();
+		if (num <= 1) {
+			queue->interrupt(false);
+		} else if (num == 2) {
+			queue->interrupt(false);
+			Movement *movement = _walkingKozaw->currMovement();
+			movement->_reverse = true;
+			movement->_curFrame = (int)movement->_phases.size() - 1 - movement->_curFrame;
+		} else if (num == 3) {
+			queue->getCommandByIndex(4)->setParamString("mov", "MV_KZW_TOHOLERV");
+		}
 	}
 	_arcade = false;
 	_cameraLocked = false;
@@ -882,11 +894,13 @@ void Sc04Controller::doShootKozawka() {
 void Sc04Controller::doStandLadder(MessageQueue *queue) {
 	setSaving(false);
 	MessageQueue *standQueue = new MessageQueue(_scene, true, 1);
-	if (queue)
-		warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): DoStandLadder continues with MSG_SC4_CLICKLADDER");
+	Command *current = queue ? queue->getCurCommand() : nullptr;
 	standQueue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_TOLADDER, hero()->_copyId));
 	standQueue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_STOPLADDER, hero()->_copyId));
-	standQueue->addCommandToEnd(messageCommand("MSG_SC4_CLICKLADDER"));
+	if (current)
+		standQueue->addCommandToEnd(new Command(current));
+	else
+		standQueue->addCommandToEnd(messageCommand("MSG_SC4_CLICKLADDER"));
 	_scene->runQueueObject(standQueue, hero(), 4);
 	heroOnLadder() = true;
 
@@ -1032,8 +1046,9 @@ void Sc04Controller::onUtrubaClick(MessageQueue *queue) {
 		}
 	} else if (fabsf(1095.0f - _clickHeroX) > 10.0f || fabsf(434.0f - _clickHeroY) > 10.0f) {
 		MessageQueue *started = mctlStartMove(1095, 434, true, ST_MAN_UP, false);
-		if (started)
-			warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): OnUtrubaClick does not continue the command");
+		Command *current = queue ? queue->getCurCommand() : nullptr;
+		if (started && current)
+			started->addCommandToEnd(new Command(current));
 	} else {
 		doStandLadder(queue);
 	}
@@ -1042,10 +1057,11 @@ void Sc04Controller::onUtrubaClick(MessageQueue *queue) {
 // CSc04Controller::DoJumpFromBottle (1676F4): hero jumps out of the jar (QU_SC4_MANFROMBOTTLE)
 void Sc04Controller::doJumpFromBottle(MessageQueue *queue) {
 	hero()->setStatic(ST_MAN_SIT, false);
-	if (queue)
-		warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): DoJumpFromBottle does not continue the command");
+	Command *current = queue ? queue->getCurCommand() : nullptr;
 	MessageQueue *jump = copyQueue(_scene, QU_SC4_MANFROMBOTTLE);
 	if (jump) {
+		if (current)
+			jump->addCommandToEnd(new Command(current));
 		jump->setIntState(2);
 		_scene->runQueueObject(jump, hero(), 4);
 	}
