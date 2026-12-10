@@ -234,7 +234,8 @@ void FPController::copyCommonQueues() {
 	if (!common)
 		return;
 	Common::Array<MessageQueue *> sources;
-	for (MessageQueue *queue = common->nextQueueByKey(true, 0); queue; queue = common->nextQueueByKey(false, queue->_sceneKey))
+	uint key = 0;
+	for (bool first = true; MessageQueue *queue = common->nextQueueByKey(first, key); first = false)
 		sources.push_back(queue);
 	for (MessageQueue *source : sources) {
 		MessageQueue *copy = new MessageQueue(source, 0, 0);

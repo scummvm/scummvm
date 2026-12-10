@@ -218,12 +218,20 @@ class Scene : public Background {
 	Common::Array<MessageQueue *> _madeQueues;
 	/** Made queues whose key was taken: the original's map did not take them, they are never polled */
 	Common::Array<MessageQueue *> _unmappedQueues;
+	/** the further entries in the map +212 of a queue added again */
+	struct QueueEntry {
+		uint _key;
+		MessageQueue *_queue;
+	};
+	Common::Array<QueueEntry> _requeued;
 	/** CScene +264: key of the next made queue; initFromDocument sets 0 */
 	uint _queueCounter = 0x10000;
 	/** CScene +38: set by OnShow, the objects and queues are updated only after it */
 	bool _shown = false;
 	/** The queue of the map after the key (the map of the original is ordered by key) */
-	MessageQueue *nextQueueByKey(bool first, uint key) const;
+	MessageQueue *nextQueueByKey(bool first, uint &key) const;
+	bool isEnteredQueue(const MessageQueue *queue) const;
+	void insertQueue(MessageQueue *queue, uint key);
 	/** CScene +236 (>= 201509): the interaction queues (AddInteractionQueue), owned, polled too */
 	Common::Array<MessageQueue *> _interactionQueues;
 	/** CScene +260: key of the next interaction queue (AddInteractionQueue), 0 after CScene::Init */

@@ -489,6 +489,7 @@ Scene::~Scene() {
 	for (uint i = 0; i < _unmappedQueues.size(); i++)
 		delete _unmappedQueues[i];
 	_unmappedQueues.clear();
+	_requeued.clear();
 	for (uint i = 0; i < _interactionQueues.size(); i++)
 		delete _interactionQueues[i];
 	_interactionQueues.clear();
@@ -1004,6 +1005,9 @@ MessageQueue *Scene::findMessageQueue(int messageId) {
 		for (uint i = 0; i < _madeQueues.size(); i++)
 			if (_madeQueues[i]->_sceneKey == (uint)messageId)
 				return _madeQueues[i];
+		for (const QueueEntry &entry : _requeued)
+			if (entry._key == (uint)messageId)
+				return entry._queue;
 	}
 
 	// from >= 201509 CFPController::OnSceneInit has copied the queues of SC_COMMON into the scene
@@ -1026,57 +1030,69 @@ bool Scene::runQueue(int queueId, int interruptState, bool setHero) {
 	return runQueueWithAni(queueId, nullptr, interruptState);
 }
 
-// CScene::AddQueue (12285A)
+// CScene::AddQueue (12285A): the counter is the key, a queue added again is entered once more
 void Scene::addQueue(MessageQueue *queue) {
 	queue->_scene = this;
-	if (Common::find(_messageQueues.begin(), _messageQueues.end(), queue) != _messageQueues.end() ||
-			Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end())
-		return;
 	if (g_ngi->_gameVersion < 201509) {
-		_madeQueues.push_back(queue);
+		if (!isEnteredQueue(queue))
+			_madeQueues.push_back(queue);
 		return;
 	}
-	// the map takes a key once (_M_insert_unique); the counter goes on
-	const uint key = _queueCounter++;
-	queue->_sceneKey = key;
-	MessageQueue *taken = nextQueueByKey(true, 0);
-	while (taken && taken->_sceneKey < key)
-		taken = nextQueueByKey(false, taken->_sceneKey);
-	if (taken && taken->_sceneKey == key) {
-		_unmappedQueues.push_back(queue);
-		return;
-	}
-	_madeQueues.push_back(queue);
+	insertQueue(queue, _queueCounter++);
 }
 
 // CScene::AddQueue (122934)
 void Scene::addQueue(MessageQueue *queue, uint key) {
 	queue->_scene = this;
+	insertQueue(queue, key);
+}
+
+bool Scene::isEnteredQueue(const MessageQueue *queue) const {
+	return Common::find(_messageQueues.begin(), _messageQueues.end(), queue) != _messageQueues.end() ||
+		Common::find(_madeQueues.begin(), _madeQueues.end(), queue) != _madeQueues.end();
+}
+
+// _M_insert_unique into the map +212; a queue that is not taken is only owned
+void Scene::insertQueue(MessageQueue *queue, uint key) {
+	const bool entered = isEnteredQueue(queue);
+	const bool taken = findMessageQueue(key) != nullptr;
+	if (entered) {
+		if (!taken)
+			_requeued.push_back(QueueEntry{ key, queue });
+		return;
+	}
+	for (uint i = 0; i < _unmappedQueues.size(); i++) {
+		if (_unmappedQueues[i] == queue) {
+			_unmappedQueues.remove_at(i);
+			break;
+		}
+	}
 	queue->_sceneKey = key;
-	// the map takes a key once (_M_insert_unique), a queue that is not taken is never found or polled
-	bool taken = false;
-	for (const MessageQueue *other : _messageQueues)
-		taken = taken || other->_sceneKey == key;
-	for (const MessageQueue *other : _madeQueues)
-		taken = taken || other->_sceneKey == key;
 	if (taken)
 		_unmappedQueues.push_back(queue);
 	else
 		_madeQueues.push_back(queue);
 }
 
-MessageQueue *Scene::nextQueueByKey(bool first, uint key) const {
+static void takeNextQueue(MessageQueue *queue, uint queueKey, bool first, uint key, MessageQueue *&next, uint &nextKey) {
+	if ((first || queueKey > key) && (!next || queueKey < nextKey)) {
+		next = queue;
+		nextKey = queueKey;
+	}
+}
+
+// the map +212 in key order: the entry after key (the first one when first), its key goes to key
+MessageQueue *Scene::nextQueueByKey(bool first, uint &key) const {
 	MessageQueue *next = nullptr;
-	for (uint i = 0; i < _messageQueues.size(); i++) {
-		MessageQueue *queue = _messageQueues[i];
-		if ((first || queue->_sceneKey > key) && (!next || queue->_sceneKey < next->_sceneKey))
-			next = queue;
-	}
-	for (uint i = 0; i < _madeQueues.size(); i++) {
-		MessageQueue *queue = _madeQueues[i];
-		if ((first || queue->_sceneKey > key) && (!next || queue->_sceneKey < next->_sceneKey))
-			next = queue;
-	}
+	uint nextKey = 0;
+	for (MessageQueue *queue : _messageQueues)
+		takeNextQueue(queue, queue->_sceneKey, first, key, next, nextKey);
+	for (MessageQueue *queue : _madeQueues)
+		takeNextQueue(queue, queue->_sceneKey, first, key, next, nextKey);
+	for (const QueueEntry &entry : _requeued)
+		takeNextQueue(entry._queue, entry._key, first, key, next, nextKey);
+	if (next)
+		key = nextKey;
 	return next;
 }
 
@@ -1112,7 +1128,8 @@ void Scene::execCmd(Command *cmd, int interruptState) {
 // CScene::StopAllQueues (120C40)
 void Scene::stopAllQueues() {
 	if (g_ngi->_gameVersion >= 201509) {
-		for (MessageQueue *queue = nextQueueByKey(true, 0); queue; queue = nextQueueByKey(false, queue->_sceneKey))
+		uint key = 0;
+		for (bool first = true; MessageQueue *queue = nextQueueByKey(first, key); first = false)
 			queue->stop(false);
 		for (uint i = 0; i < _interactionQueues.size(); i++)
 			_interactionQueues[i]->stop(false);
@@ -1189,6 +1206,11 @@ void Scene::forgetQueue(MessageQueue *queue) {
 			_unmappedQueues.remove_at(i);
 			break;
 		}
+	}
+	// D300: the original leaves the other entries of the queue dangling
+	for (uint i = _requeued.size(); i > 0; i--) {
+		if (_requeued[i - 1]._queue == queue)
+			_requeued.remove_at(i - 1);
 	}
 	for (uint i = 0; i < _interactionQueues.size(); i++) {
 		if (_interactionQueues[i] == queue) {
@@ -1886,7 +1908,8 @@ void Scene::onHide() {
 		_guiManager->onHide();
 	if (g_ngi->getSceneInStack(0) == this)
 		g_ngi->dialogController().stopCurrent();
-	for (MessageQueue *queue = nextQueueByKey(true, 0); queue; queue = nextQueueByKey(false, queue->_sceneKey))
+	uint key = 0;
+	for (bool first = true; MessageQueue *queue = nextQueueByKey(first, key); first = false)
 		queue->interrupt(true);
 	for (uint i = 0; i < _interactionQueues.size(); i++)
 		_interactionQueues[i]->interrupt(true);
@@ -2685,13 +2708,9 @@ bool Scene::update(int counterdiff) {
 		if (_shown) {
 			if (_behaviorController)
 				changed |= _behaviorController->update(counterdiff);
-			bool first = true;
 			uint key = 0;
-			while (MessageQueue *queue = nextQueueByKey(first, key)) {
-				first = false;
-				key = queue->_sceneKey;
+			for (bool first = true; MessageQueue *queue = nextQueueByKey(first, key); first = false)
 				queue->update(counterdiff);
-			}
 			for (uint i = 0; i < _interactionQueues.size(); i++)
 				_interactionQueues[i]->update(counterdiff);
 			processMessages();
@@ -2831,6 +2850,10 @@ bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
 			if (queue->_state != 0 && (!ignoreInterruptState3 || queue->_interruptState != 3))
 				return true;
 		}
+		for (const QueueEntry &entry : _requeued) {
+			if (entry._queue->_state != 0 && (!ignoreInterruptState3 || entry._queue->_interruptState != 3))
+				return true;
+		}
 		return false;
 	}
 	for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
@@ -2870,6 +2893,8 @@ int Scene::howManyQueuesProcessed() const {
 		count += _madeQueues[i]->_state != 0;
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		count += _messageQueues[i]->_state != 0;
+	for (const QueueEntry &entry : _requeued)
+		count += entry._queue->_state != 0;
 	return count;
 }
 
@@ -2886,6 +2911,10 @@ bool Scene::tryInterruptQueues() {
 	for (uint i = 0; i < _messageQueues.size(); i++) {
 		if (_messageQueues[i]->_state != 0)
 			_messageQueues[i]->tryInterrupt();
+	}
+	for (const QueueEntry &entry : _requeued) {
+		if (entry._queue->_state != 0)
+			entry._queue->tryInterrupt();
 	}
 	return !isQueuesProcessed(true);
 }
@@ -2905,6 +2934,10 @@ bool Scene::canInterruptQueues() const {
 	for (uint i = 0; i < _messageQueues.size(); i++) {
 		MessageQueue *queue = _messageQueues[i];
 		if (queue->_state != 0 && !queue->canInterrupt() && queue->_interruptState != 3)
+			return false;
+	}
+	for (const QueueEntry &entry : _requeued) {
+		if (entry._queue->_state != 0 && !entry._queue->canInterrupt() && entry._queue->_interruptState != 3)
 			return false;
 	}
 	return true;
