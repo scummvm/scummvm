@@ -130,7 +130,28 @@ void Actor::setBehaviour(HeroBehaviourType behaviour) {
 	case HeroBehaviourType::kProtoPack:
 		_heroBehaviour = behaviour;
 		sceneHero->_entityDataPtr = &_heroEntityPROTOPACK;
+		if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
+			sceneHero->_genBody = BodyType::btTunic;
+			_engine->_gameState->_lba2Weapon = kiMagicBall;
+		}
 		break;
+	case HeroBehaviourType::kConch:
+	case HeroBehaviourType::kJetPack: {
+		if (!_engine->isLBA2() || _engine->isLBA2Demo1996()) {
+			return;
+		}
+		const bool conch = behaviour == HeroBehaviourType::kConch;
+		EntityData &entity = conch ? _heroEntityConch : _heroEntityJetpack;
+		if (entity.getAnimIndex(AnimationTypes::kStanding) == -1) {
+			int16 standing;
+			loadBehaviourEntity(sceneHero, entity, standing, (int)behaviour);
+		}
+		_heroBehaviour = behaviour;
+		sceneHero->_entityDataPtr = &entity;
+		sceneHero->_genBody = BodyType::btTunic;
+		_engine->_gameState->_lba2Weapon = conch ? LBA2_FLAG_CONQUE : kiMagicBall;
+		break;
+	}
 	case HeroBehaviourType::kBUGGY: {
 		if (!_engine->isLBA2() || _engine->isLBA2Demo1996()) {
 			return;
@@ -150,6 +171,9 @@ void Actor::setBehaviour(HeroBehaviourType behaviour) {
 	}
 
 	const BodyType bodyIdx = sceneHero->_genBody;
+	if (_engine->isLBA2() && behaviour <= HeroBehaviourType::kDiscrete && _engine->_gameState->_lba2Weapon == LBA2_FLAG_CONQUE) {
+		_engine->_gameState->_lba2Weapon = kiMagicBall;
+	}
 
 	sceneHero->_body = -1;
 	sceneHero->_genBody = BodyType::btNone;

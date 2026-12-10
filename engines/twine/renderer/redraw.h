@@ -50,7 +50,8 @@ enum class OverlayType {
 
 enum class OverlayPosType {
 	koNormal = 0,
-	koFollowActor = 1
+	koFollowActor = 1,
+	koActorCountdown = 2
 };
 
 /** Overlay list structure */

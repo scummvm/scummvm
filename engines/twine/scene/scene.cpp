@@ -671,6 +671,7 @@ void Scene::changeCube() {
 
 	_engine->_sound->stopSamples();
 
+	const bool protectionActive = _engine->isLBA2() && _engine->_extra->protectionActive();
 	clearScene();
 	_engine->_actor->loadHeroEntities();
 
@@ -744,6 +745,18 @@ void Scene::changeCube() {
 	for (int32 a = 1; a < _nbObjets; a++) {
 		_engine->_actor->startInitObj(a);
 	}
+	if (_engine->isLBA2()) {
+		_mecaPenguinIdx = _nbObjets > 1 && _sceneActors[1]._move == ControlMode::kPinguin ? 1 : -1;
+		if (_mecaPenguinIdx != -1) {
+			ActorStruct &penguin = _sceneActors[_mecaPenguinIdx];
+			penguin._workFlags.bIsDead = 1;
+			penguin._body = -1;
+			penguin._zoneSce = -1;
+			penguin._boundingBox.mins = IVec3(-143, 0, -143);
+			penguin._boundingBox.maxs = IVec3(143, 537, 143);
+			penguin.setLife(0);
+		}
+	}
 
 	_engine->_gameState->_nbLittleKeys = 0;
 	_engine->_gameState->_magicBall = -1;
@@ -765,6 +778,9 @@ void Scene::changeCube() {
 		_engine->_gameState->setInventoryState(LBA2_FLAG_MONEY, _island > 3);
 		// LoadContexte applies GRMs using their saved zone flags.
 		restoredLba2Scene = _engine->_gameState->restoreLba2Scene();
+		if (!restoredLba2Scene && protectionActive) {
+			_engine->_extra->toggleProtection();
+		}
 		if (!_engine->_grid->initGrid(_numCube) && isOutsideScene()) {
 			_engine->_sceneLoopState = SceneLoopState::ReturnToMenu;
 			return;
