@@ -155,7 +155,7 @@ void HintManager::showHint(Scene *scene, int num, int time) {
 	element->setFont(info._font);
 	element->setText(info._text);
 	element->setSize(info._width, info._height);
-	element->setPos(Common::Point((int)info._x, (int)info._y));
+	element->setPos(info._x, info._y);
 	element->show();
 }
 

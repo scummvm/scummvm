@@ -1341,7 +1341,7 @@ bool Inventory::onMouseLKeyDown(uint32 id, float x, float y) {
 	const float sceneY = y + _y;
 	if (_mode != 1 || !onFirstAction(sceneX, sceneY)) {
 		if (!_controller || !_controller->onMouseLKeyDownTop(id, sceneX, sceneY)) {
-			if (!_guiManager || !_guiManager->onMouseLKeyDown(Common::Point(x, y))) {
+			if (!_guiManager || !_guiManager->onMouseLKeyDown(id, sceneX, sceneY, _x, _y)) {
 				if (_controller)
 					_controller->onMouseLKeyDown(id, sceneX, sceneY);
 			}
@@ -1357,7 +1357,7 @@ bool Inventory::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (_mode != 0 || !onFirstAction(sceneX, sceneY)) {
 		onSecondAction(sceneX, sceneY);
 		if (!_controller || !_controller->onMouseLKeyUpTop(id, sceneX, sceneY)) {
-			if (!_guiManager || !_guiManager->onMouseLKeyUp(Common::Point(x, y))) {
+			if (!_guiManager || !_guiManager->onMouseLKeyUp(id, sceneX, sceneY, _x, _y)) {
 				if (_controller)
 					_controller->onMouseLKeyUp(id, sceneX, sceneY);
 			}
@@ -1371,7 +1371,7 @@ bool Inventory::onMouseRKeyDown(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseRKeyDownTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseRKeyDown(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseRKeyDown(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseRKeyDown(id, sceneX, sceneY);
 		}
@@ -1384,7 +1384,7 @@ bool Inventory::onMouseRKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseRKeyUpTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseRKeyUp(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseRKeyUp(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseRKeyUp(id, sceneX, sceneY);
 		}
@@ -1400,7 +1400,7 @@ bool Inventory::onMouseMove(uint32 id, float x, float y) {
 		_visibleItems[i]->onMouseMove(id, sceneX, sceneY);
 	if (!_controller || !_controller->onMouseMoveTop(id, sceneX, sceneY)) {
 		if (_guiManager)
-			_guiManager->onMouseMove(Common::Point(x, y));
+			_guiManager->onMouseMove(id, sceneX, sceneY, _x, _y);
 	}
 	if (_controller)
 		return _controller->onMouseMove(id, sceneX, sceneY);
@@ -1419,8 +1419,8 @@ int Inventory::getCursorType(float x, float y) {
 	}
 	if (_controller && cursorType < _controller->getCursorType(sceneX, sceneY))
 		cursorType = _controller->getCursorType(sceneX, sceneY);
-	if (_guiManager && _guiManager->getCursorType(Common::Point(x, y)) != -1)
-		cursorType = _guiManager->getCursorType(Common::Point(x, y));
+	if (_guiManager && _guiManager->getCursorType(sceneX, sceneY, _x, _y) != -1)
+		cursorType = _guiManager->getCursorType(sceneX, sceneY, _x, _y);
 	if (_controller && _controller->getCursorTypeTop(sceneX, sceneY) != -1)
 		return _controller->getCursorTypeTop(sceneX, sceneY);
 	return cursorType;
@@ -1439,7 +1439,7 @@ bool Inventory::hit(float x, float y) {
 		if (_visibleItems[i]->hit(sceneX, sceneY))
 			return true;
 	}
-	if (_guiManager && _guiManager->hit(Common::Point(x, y)))
+	if (_guiManager && _guiManager->hit(sceneX, sceneY, _x, _y))
 		return true;
 	if (_controller)
 		return _controller->hit((uint32)sceneX, (uint32)sceneY);

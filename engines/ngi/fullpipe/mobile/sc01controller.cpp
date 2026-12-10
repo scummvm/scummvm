@@ -146,7 +146,7 @@ void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &
 bool Sc01Controller::isInventoryEnabled() {
 	GuiElement *skip = g_ngi->_inventory->_guiManager ? g_ngi->_inventory->_guiManager->getElement("BTN_SKIP") : nullptr;
 	CursorController *cursor = g_ngi->_inputController;
-	return !isEntranceQueueRunning() || (skip && skip->hit(Common::Point(cursor->_hotSceneX, cursor->_hotSceneY)));
+	return !isEntranceQueueRunning() || (skip && skip->hit(cursor->_hotSceneX, cursor->_hotSceneY, 0.0f, 0.0f));
 }
 
 bool Sc01Controller::isEntranceQueueRunning() const {

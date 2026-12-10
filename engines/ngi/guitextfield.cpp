@@ -69,9 +69,9 @@ GuiTextField::GuiTextField(Scene &scene, const XmlNode &node) : GuiText(scene, n
 	_blinkPeriod = node.attrInt("cursor_time", 500);
 	setText(g_ngi->getText(_text));
 	_spacing = node.attrInt("spacing", 2);
-	if (_width == 0.0f) {
+	if (_size.x == 0.0f) {
 		float height;
-		_font->getTextSize(_text, _width, height, static_cast<float>(_spacing));
+		_font->getTextSize(_text, _size.x, height, static_cast<float>(_spacing));
 	}
 
 	const int r = node.attrInt("cursor_color_r", -1);
@@ -97,14 +97,10 @@ GuiTextField::GuiTextField(Scene &scene, const XmlNode &node) : GuiText(scene, n
 }
 
 // CGuiTextField::Hit (FFA04)
-bool GuiTextField::hit(Common::Point pos) const {
-	// the scene gives the mouse in scene coordinates and the scroll next to it
-	float x = pos.x + _scene._x;
-	float y = pos.y + _scene._y;
-
+bool GuiTextField::hit(float x, float y, float scrollX, float scrollY) const {
 	if (!_scrolling) {
-		x = x - _scene._x;
-		y = y - _scene._y;
+		x = x - scrollX;
+		y = y - scrollY;
 	}
 
 	if (!isVisible())
@@ -121,21 +117,21 @@ bool GuiTextField::hit(Common::Point pos) const {
 	case BitmapFont::kAlignLeft:
 	case BitmapFont::kAlignJustify:
 		left = elementX;
-		right = elementX + _width;
+		right = elementX + _size.x;
 		top = elementY;
-		bottom = top + _height;
+		bottom = top + _size.y;
 		break;
 	case BitmapFont::kAlignRight:
-		left = elementX - _width;
+		left = elementX - _size.x;
 		right = elementX;
 		top = elementY;
-		bottom = top + _height;
+		bottom = top + _size.y;
 		break;
 	case BitmapFont::kAlignCenter:
-		left = elementX - _width * 0.5f;
-		right = elementX + _width * 0.5f;
-		top = elementY - _height * 0.5f;
-		bottom = elementY + _height * 0.5f;
+		left = elementX - _size.x * 0.5f;
+		right = elementX + _size.x * 0.5f;
+		top = elementY - _size.y * 0.5f;
+		bottom = elementY + _size.y * 0.5f;
 		break;
 	default:
 		// the original compares with uninitialised values here
@@ -146,17 +142,17 @@ bool GuiTextField::hit(Common::Point pos) const {
 }
 
 // CGuiTextField::OnMouseRKeyDown (FFAE0)
-bool GuiTextField::onMouseRKeyDown(Common::Point pos) {
+bool GuiTextField::onMouseRKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) {
 	return false;
 }
 
 // CGuiTextField::OnMouseLKeyUp (FFAE4)
-bool GuiTextField::onMouseLKeyUp(Common::Point pos) {
+bool GuiTextField::onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) {
 	return false;
 }
 
 // CGuiTextField::OnMouseRKeyUp (FFAE8)
-bool GuiTextField::onMouseRKeyUp(Common::Point pos) {
+bool GuiTextField::onMouseRKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) {
 	return false;
 }
 
@@ -180,11 +176,11 @@ bool GuiTextField::update(uint32 elapsed) {
 }
 
 // CGuiTextField::OnMouseMove (10033C)
-bool GuiTextField::onMouseMove(Common::Point pos) {
+bool GuiTextField::onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) {
 	if (!isActive() || !isVisible())
 		return false;
 
-	const bool result = hit(pos);
+	const bool result = hit(x, y, scrollX, scrollY);
 	setSelected(result);
 	return result;
 }
@@ -254,7 +250,7 @@ void GuiTextField::setFont(const BitmapFont *font) {
 }
 
 // CGuiTextField::OnMouseLKeyDown (100ED0)
-bool GuiTextField::onMouseLKeyDown(Common::Point pos) {
+bool GuiTextField::onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) {
 	if (!isVisible())
 		return false;
 
@@ -266,8 +262,6 @@ bool GuiTextField::onMouseLKeyDown(Common::Point pos) {
 		_blinkTime = 0;
 		_cursorVisible = true;
 
-		// the x of the mouse in scene coordinates, as CScene::OnMouseLKeyDown gives it
-		const float x = pos.x + _scene._x;
 		for (int i = 0; i <= static_cast<int>(_shownText.size()); i++) {
 			setActiveChar(i);
 			if (i != 0 && _cursorX > x) {
@@ -315,7 +309,7 @@ void GuiTextField::render(Graphics::ManagedSurface &target, const Vector2 &scrol
 		y = y - scroll.y;
 	}
 
-	_font->printAlignedSpacing(target, _shownText, x, y, _align, _width, static_cast<float>(_spacing), _color, static_cast<float>(_z));
+	_font->printAlignedSpacing(target, _shownText, x, y, _align, _size.x, static_cast<float>(_spacing), _color, _z);
 }
 
 // CGuiTextField::SetText (103238)
@@ -368,7 +362,8 @@ void GuiTextField::onKeyDown(uint32 key) {
 }
 
 // CGuiTextField::OnChar (103362)
-void GuiTextField::onChar(uint16 ch) {
+void GuiTextField::onChar(char chr) {
+	const byte ch = static_cast<byte>(chr); // char is unsigned on ARM
 	if (_numeric) {
 		if (ch > 0x2F) {
 			if (ch > 0x39)
@@ -385,19 +380,19 @@ void GuiTextField::onChar(uint16 ch) {
 		return;
 
 	const int keyState = 0; // PP_GetKeyState (E8ABA) is 0
-	if ((_limit != static_cast<int>(_shownText.size()) || keyState != 0) && _font->isChar(static_cast<char>(ch))) {
+	if ((_limit != static_cast<int>(_shownText.size()) || keyState != 0) && _font->isChar(chr)) {
 		Common::String text = _text;
 		const int size = text.size();
 
 		if (_activeChar >= size) {
-			text += static_cast<char>(ch);
+			text += chr;
 		} else {
 			if (keyState == 0) {
 				text += text[size - 1];
 				for (int i = static_cast<int>(text.size()) - 2; i > _activeChar; i--)
 					text.setChar(text[i - 1], i);
 			}
-			text.setChar(static_cast<char>(ch), _activeChar);
+			text.setChar(chr, _activeChar);
 		}
 
 		if (static_cast<int>(text.size()) > _limit)

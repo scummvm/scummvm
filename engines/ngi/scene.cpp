@@ -1906,7 +1906,7 @@ bool Scene::onMouseLKeyDown(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseLKeyDownTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseLKeyDown(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseLKeyDown(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseLKeyDown(id, sceneX, sceneY);
 		}
@@ -1927,7 +1927,7 @@ bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseLKeyUpTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseLKeyUp(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseLKeyUp(id, sceneX, sceneY, _x, _y)) {
 			if (!_controller || !_controller->onMouseLKeyUp(id, sceneX, sceneY)) {
 				if (g_ngi->_gameVersion >= 201509) {
 					InteractionController *interactions = getGameLoaderInteractionController();
@@ -1955,7 +1955,7 @@ bool Scene::onMouseRKeyDown(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseRKeyDownTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseRKeyDown(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseRKeyDown(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseRKeyDown(id, sceneX, sceneY);
 		}
@@ -1968,7 +1968,7 @@ bool Scene::onMouseRKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseRKeyUpTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseRKeyUp(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseRKeyUp(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseRKeyUp(id, sceneX, sceneY);
 		}
@@ -1982,7 +1982,7 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseMoveTop(id, sceneX, sceneY)) {
 		if (_guiManager)
-			_guiManager->onMouseMove(Common::Point(x, y));
+			_guiManager->onMouseMove(id, sceneX, sceneY, _x, _y);
 	}
 	if (_controller)
 		_controller->onMouseMove(id, sceneX, sceneY);
@@ -2742,7 +2742,7 @@ int Scene::getCursorType(float x, float y) {
 	if (type < interactionType)
 		type = interactionType;
 	if (_guiManager) {
-		const int guiType = _guiManager->getCursorType(Common::Point(x - _x, y - _y));
+		const int guiType = _guiManager->getCursorType(x, y, _x, _y);
 		if (guiType != -1)
 			type = guiType;
 	}
@@ -2756,7 +2756,7 @@ bool Scene::isCursorObjectRender(float x, float y) {
 	if (_controller && !_controller->isCursorObjectRender(x, y))
 		return false;
 	if (_guiManager)
-		return _guiManager->isCursorObjectRender(Common::Point(x - _x, y - _y));
+		return _guiManager->isCursorObjectRender(x, y, _x, _y);
 	return true;
 }
 

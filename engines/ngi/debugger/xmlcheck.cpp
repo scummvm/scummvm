@@ -121,6 +121,35 @@ struct XmlCheck {
 
 namespace {
 
+static bool sameVec(const Vector2 &value, float x, float y) {
+	return value.x == x && value.y == y;
+}
+
+// a screen point as the scene gives it to the GUI: the scene point, then the scroll
+static bool guiHit(const GuiElement &element, const Scene &scene, const Common::Point &pos) {
+	return element.hit(pos.x + scene._x, pos.y + scene._y, scene._x, scene._y);
+}
+
+static bool guiMove(GuiElement &element, const Scene &scene, const Common::Point &pos) {
+	return element.onMouseMove(0, pos.x + scene._x, pos.y + scene._y, scene._x, scene._y);
+}
+
+static bool guiLDown(GuiElement &element, const Scene &scene, const Common::Point &pos) {
+	return element.onMouseLKeyDown(0, pos.x + scene._x, pos.y + scene._y, scene._x, scene._y);
+}
+
+static bool guiLUp(GuiElement &element, const Scene &scene, const Common::Point &pos) {
+	return element.onMouseLKeyUp(0, pos.x + scene._x, pos.y + scene._y, scene._x, scene._y);
+}
+
+static bool guiRDown(GuiElement &element, const Scene &scene, const Common::Point &pos) {
+	return element.onMouseRKeyDown(0, pos.x + scene._x, pos.y + scene._y, scene._x, scene._y);
+}
+
+static bool guiRUp(GuiElement &element, const Scene &scene, const Common::Point &pos) {
+	return element.onMouseRKeyUp(0, pos.x + scene._x, pos.y + scene._y, scene._x, scene._y);
+}
+
 uint g_failed = 0;
 Common::String *g_guiEvents = nullptr;
 
@@ -618,23 +647,23 @@ void XmlCheck::checkGui(Scene &scene) {
 	if (buttonB) {
 		const float x = ladder->_x - wide;
 		check(buttonB->_texture == ladder->_picture && buttonB->_textures[GuiButton::kPressed] == tube->_picture && !buttonB->_textures[GuiButton::kSelected] && !buttonB->_textures[GuiButton::kDisabled], "BUTTON: the textures are those of the paths of the pictures (D131)");
-		check(buttonB->_pos == Common::Point(static_cast<int>(x), static_cast<int>(ladder->_y)), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
-		check(buttonB->_z == 5 && buttonB->_size == Common::Point(7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->isActive() && buttonB->isVisible() && buttonB->_filter == 2 && buttonB->_scrolling,
-			"ELEMENT: z (float cut to int), w, h, hitAlpha, cursor, active, visible, filter, scrolling");
+		check(sameVec(buttonB->_pos, x, ladder->_y), "BUTTON: the position of the first picture, fitTo left moves it by the margin");
+		check(buttonB->_z == 5.5f && sameVec(buttonB->_size, 7, 9) && buttonB->_hitAlpha == 64 && buttonB->_cursor == 3 && !buttonB->isActive() && buttonB->isVisible() && buttonB->_filter == 2 && buttonB->_scrolling,
+			"ELEMENT: z, w, h, hitAlpha, cursor, active, visible, filter, scrolling");
 		check(buttonB->_pressSound == idOf("SND_1_001") && buttonB->_selectSound == idOf("SND_1_002") && buttonB->_inactiveSound == idOf("SND_1_001") && buttonB->_helpPart == idOf("SND_1_002") && buttonB->_helpDelay == 300 &&
 			buttonB->_talkPressed == idOf("SND_1_001") && buttonB->_talkSelected == idOf("SND_1_002") && buttonB->_talkSelectedDelay == 77, "BUTTON: press, select, deactive_press, help, delay, tk_pressed, tk_selected, tk_selected_delay");
-		check(buttonB->_offsets[GuiButton::kPressed] == Common::Point(static_cast<int>(tube->_x - x), static_cast<int>(tube->_y - ladder->_y)) && buttonB->_offsets[GuiButton::kSelected] == Common::Point(),
+		check(sameVec(buttonB->_offsets[GuiButton::kPressed], tube->_x - x, tube->_y - ladder->_y) && sameVec(buttonB->_offsets[GuiButton::kSelected], 0, 0),
 			"BUTTON: the offset of the pressed picture from the element");
 	}
 
 	GuiButton *buttonA = dynamic_cast<GuiButton *>(gui.getElement("BTN_A"));
 	check(buttonA && !buttonA->_texture && buttonA->_textures[GuiButton::kSelected] == tube->_picture && buttonA->_textures[GuiButton::kPressed] == ladder->_picture && !buttonA->_textures[GuiButton::kDisabled], "BUTTON: the state textures come from the cache (D131)");
-	check(buttonA && buttonA->_pos == Common::Point(12, -3) && buttonA->_offsets[GuiButton::kPressed] == Common::Point() && buttonA->_offsets[GuiButton::kSelected] == Common::Point(), "BUTTON: x and y of the node (cut to int), offset=0 clears the offsets");
+	check(buttonA && sameVec(buttonA->_pos, 12.5f, -3.5f) && sameVec(buttonA->_offsets[GuiButton::kPressed], 0, 0) && sameVec(buttonA->_offsets[GuiButton::kSelected], 0, 0), "BUTTON: x and y of the node (floats), offset=0 clears the offsets");
 
 	GuiButton *buttonC = dynamic_cast<GuiButton *>(gui.getElement("BTN_C"));
-	check(buttonC && buttonC->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "BUTTON: without x and y the position is the one of the first picture with an id (tex_pressed)");
-	check(buttonC && buttonC->_offsets[GuiButton::kSelected] == Common::Point(static_cast<int>(tube->_x - ladder->_x), static_cast<int>(tube->_y - ladder->_y)) && buttonC->_offsets[GuiButton::kPressed] == Common::Point(), "BUTTON: the offset of the selected picture");
-	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->isActive() && !buttonC->isVisible() && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && buttonC->_size == Common::Point() &&
+	check(buttonC && sameVec(buttonC->_pos, ladder->_x, ladder->_y), "BUTTON: without x and y the position is the one of the first picture with an id (tex_pressed)");
+	check(buttonC && sameVec(buttonC->_offsets[GuiButton::kSelected], tube->_x - ladder->_x, tube->_y - ladder->_y) && sameVec(buttonC->_offsets[GuiButton::kPressed], 0, 0), "BUTTON: the offset of the selected picture");
+	check(buttonC && buttonC->_cursor == 1 && buttonC->_hitAlpha == 128 && buttonC->isActive() && !buttonC->isVisible() && !buttonC->_scrolling && buttonC->_filter == 0 && buttonC->_z == 0 && sameVec(buttonC->_size, 0, 0) &&
 		buttonC->_helpDelay == 1500 && buttonC->_talkSelectedDelay == 1000 && buttonC->_pressSound == 0 && buttonC->_helpPart == 0, "ELEMENT, BUTTON: the defaults");
 
 	GuiButton *buttonCommon = dynamic_cast<GuiButton *>(gui.getElement("BTN_COMMON"));
@@ -643,9 +672,9 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(buttonCommon && oldEgg && buttonCommon->_texture == oldEgg->_picture, "BUTTON: scene= finds the picture in another scene");
 
 	GuiPicture *picture = dynamic_cast<GuiPicture *>(gui.getElement("PIC_A"));
-	check(picture && picture->_texture == tube->_picture && picture->_pos == Common::Point(5, static_cast<int>(tube->_y)), "PICTURE: scene=, x with fitTo right and left, y of the picture");
+	check(picture && picture->_texture == tube->_picture && sameVec(picture->_pos, 5, tube->_y), "PICTURE: scene=, x with fitTo right and left, y of the picture");
 	GuiPicture *anonymous = dynamic_cast<GuiPicture *>(gui.getElement("error"));
-	check(anonymous && !anonymous->_texture && anonymous->_pos == Common::Point(), "PICTURE: no id gives \"error\", an unknown texture gives no picture and the position 0,0");
+	check(anonymous && !anonymous->_texture && sameVec(anonymous->_pos, 0, 0), "PICTURE: no id gives \"error\", an unknown texture gives no picture and the position 0,0");
 
 	GuiCheckbox *check1 = dynamic_cast<GuiCheckbox *>(gui.getElement("CHK"));
 	check(check1 && check1->_checked && check1->_checkSound == idOf("SND_1_001") && check1->_uncheckSound == idOf("SND_1_002") && check1->_textures[GuiButton::kPressed] == nullptr && check1->_texture == tube->_picture, "CHECKBOX: checked, check, uncheck, the button part");
@@ -668,7 +697,8 @@ void XmlCheck::checkGui(Scene &scene) {
 		tube->_picture->loadTexture();
 		ladder->_picture->loadTexture();
 		const Vector2 scroll{10.0f, 20.0f};
-		const Common::Point pos = check1->screenPos(scroll);
+		const Vector2 origin = check1->screenPos(scroll);
+		const Common::Point pos(static_cast<int>(origin.x), static_cast<int>(origin.y));
 		bool same = true;
 		bool anyDrawn = false;
 		for (int state = 0; state < 2; state++) {
@@ -710,17 +740,17 @@ void XmlCheck::checkGui(Scene &scene) {
 	}
 
 	GuiSlider *slider = dynamic_cast<GuiSlider *>(gui.getElement("SLD"));
-	check(slider && slider->_texture && slider->_x == 260.0f && slider->_y == 258.0f && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
+	check(slider && slider->_texture && sameVec(slider->_pos, 260.0f, 258.5f) && slider->_startX == 260.0f && slider->_endX == 440.5f && slider->_startY == 258.0f && slider->_endY == 259.0f, "SLIDER: texture, x, y, startX, endX, startY, endY");
 	check(slider && slider->_pressSound == idOf("SND_1_001") && slider->_selectSound == 0 && slider->_cursor == 2 && slider->_pressOffsetX == 0.0f && slider->_pressOffsetY == 0.0f, "SLIDER: press, no select, cursor");
 
 	GuiProgressBar *bar = dynamic_cast<GuiProgressBar *>(gui.getElement("PRG"));
-	check(bar && bar->_vis == ladder && bar->_fraction == 0.25f && bar->_center == 1.0f && !bar->_horizontal && !bar->_lowBegin && bar->_pos == Common::Point(static_cast<int>(ladder->_x), static_cast<int>(ladder->_y)), "PROGRESSBAR: vis, perc, cent, horiz, lb, the position of the picture");
+	check(bar && bar->_vis == ladder && bar->_fraction == 0.25f && bar->_center == 1.0f && !bar->_horizontal && !bar->_lowBegin && sameVec(bar->_pos, ladder->_x, ladder->_y), "PROGRESSBAR: vis, perc, cent, horiz, lb, the position of the picture");
 	GuiProgressBar *bar2 = dynamic_cast<GuiProgressBar *>(gui.getElement("PRG2"));
-	check(bar2 && bar2->_vis == ladder && bar2->_fraction == 1.0f && bar2->_center == 0.5f && bar2->_horizontal && bar2->_lowBegin && bar2->_pos == Common::Point(3, 4), "PROGRESSBAR: the defaults, x and y of the node");
+	check(bar2 && bar2->_vis == ladder && bar2->_fraction == 1.0f && bar2->_center == 0.5f && bar2->_horizontal && bar2->_lowBegin && sameVec(bar2->_pos, 3, 4), "PROGRESSBAR: the defaults, x and y of the node");
 
 	GuiText *text = dynamic_cast<GuiText *>(gui.getElement("TXT"));
 	check(text && text->_font == font && text->_text == g_ngi->getText("STR_BONUSES") && !text->_text.empty() && text->_shownText == text->_text, "TEXT: font, the text of the id");
-	check(text && text->_width == 400.5f && text->_height == 12.0f && text->_size == Common::Point(400, 12) && text->_separate && text->_align == BitmapFont::kAlignCenter && text->_verticalAlign == BitmapFont::kVerticalBottom, "TEXT: w, h, separate, align, vertical_align");
+	check(text && sameVec(text->_size, 400.5f, 12.0f) && text->_separate && text->_align == BitmapFont::kAlignCenter && text->_verticalAlign == BitmapFont::kVerticalBottom, "TEXT: w, h, separate, align, vertical_align");
 	check(text && text->_color.r == 1.0f && text->_color.g == 127 / 255.0f && text->_color.b == 0.0f && text->_color.a == 51 / 255.0f, "TEXT: color_r, color_g, color_b, color_a");
 	GuiText *text2 = dynamic_cast<GuiText *>(gui.getElement("TXT2"));
 	check(text2 && text2->_text == "no such text id" && !text2->_separate && text2->_align == BitmapFont::kAlignLeft && text2->_verticalAlign == BitmapFont::kVerticalTop && text2->_font == font, "TEXT: a text that is no id is shown as it is, the defaults");
@@ -732,15 +762,15 @@ void XmlCheck::checkGui(Scene &scene) {
 	check(textButton && textButton->_font == font && textButton->_align == BitmapFont::kAlignRight && textButton->_color.a == 0.5f && textButton->_color.r == 1.0f && textButton->_color.g == 0.25f && textButton->_color.b == 0.125f, "TEXTBUTTON: font, align, color");
 
 	GuiTextField *field = dynamic_cast<GuiTextField *>(gui.getElement("FLD"));
-	check(field && field->_limit == 12 && field->_blinkPeriod == 321 && field->_spacing == 3 && field->_text == "abcdefghijkl" && field->_shownText == "abcdefghijkl" && field->_activeChar == 12 && field->_pos == Common::Point(20, 30),
+	check(field && field->_limit == 12 && field->_blinkPeriod == 321 && field->_spacing == 3 && field->_text == "abcdefghijkl" && field->_shownText == "abcdefghijkl" && field->_activeChar == 12 && sameVec(field->_pos, 20, 30),
 		"TEXTFIELD: limit, cursor_time, spacing, the text is cut to the limit, the cursor is after it");
 	float width = 0.0f;
 	float height = 0.0f;
 	font->getTextSize("abcdefghijkl", width, height, 3.0f);
-	check(field && field->_width == width && width > 0.0f && field->_cursorColor.a == 102 / 255.0f && field->_cursorColor.r == 1.0f && field->_cursorColor.g == 0.0f && field->_cursorColor.b == 51 / 255.0f && !field->_numeric && !field->_editing && field->_cursorVisible,
+	check(field && field->_size.x == width && width > 0.0f && field->_cursorColor.a == 102 / 255.0f && field->_cursorColor.r == 1.0f && field->_cursorColor.g == 0.0f && field->_cursorColor.b == 51 / 255.0f && !field->_numeric && !field->_editing && field->_cursorVisible,
 		"TEXTFIELD: the width is the one of the text, cursor_color_r g b a");
 	GuiTextField *field2 = dynamic_cast<GuiTextField *>(gui.getElement("FLD2"));
-	check(field2 && field2->_width == 77.0f && field2->_text == "x" && field2->_cursorColor.a == 0.25f && field2->_cursorColor.r == 0.125f && field2->_cursorColor.g == 0.0625f && field2->_cursorColor.b == 0.5f,
+	check(field2 && field2->_size.x == 77.0f && field2->_text == "x" && field2->_cursorColor.a == 0.25f && field2->_cursorColor.r == 0.125f && field2->_cursorColor.g == 0.0625f && field2->_cursorColor.b == 0.5f,
 		"TEXTFIELD: w is kept, cursor_color gives the four numbers in the order of AttrColor");
 }
 
@@ -764,7 +794,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 	check(!slider->_texture->isTextureLoaded(), "SLIDER: the pixels are not there before the load");
 
 	const uint memory = slider->_texture->getSizeInMemory();
-	check(slider->loadTexture() == memory && slider->_texture->isTextureLoaded() && slider->_size == Common::Point(dims.x, dims.y), "SLIDER: Load loads the own texture and takes its size");
+	check(slider->loadTexture() == memory && slider->_texture->isTextureLoaded() && sameVec(slider->_size, dims.x, dims.y), "SLIDER: Load loads the own texture and takes its size");
 	check(slider->loadTexture() == 0 && slider->unloadTexture() == 0 && slider->_texture->isTextureLoaded(), "SLIDER: the load count is the one of the texture (2 loads, 1 unload)");
 
 	// an opaque and a transparent pixel (the point must be right of and below the top left)
@@ -791,28 +821,28 @@ void XmlCheck::checkSlider(Scene &scene) {
 	slider->_scrolling = false;
 	const float sceneX = static_cast<float>(scene._x);
 	const float sceneY = static_cast<float>(scene._y);
-	const float left = slider->_x + sceneX;
-	const float top = slider->_y + sceneY;
+	const float left = slider->_pos.x + sceneX;
+	const float top = slider->_pos.y + sceneY;
 	slider->_hitAlpha = 1;
-	check(slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: Hit on an opaque pixel");
+	check(slider->hit(left + opaqueX, top + opaqueY, sceneX, sceneY), "SLIDER: Hit on an opaque pixel");
 	if (clearX > 0)
-		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: no hit on a transparent pixel");
-	check(slider->hitScene(left + opaqueX + 0.4f, top + opaqueY + 0.4f) && !slider->hitScene(left, top + opaqueY) && !slider->hitScene(left + opaqueX, top) && !slider->hitScene(left + dims.x + 3, top + opaqueY),
+		check(!slider->hit(left + clearX, top + clearY, sceneX, sceneY), "SLIDER: no hit on a transparent pixel");
+	check(slider->hit(left + opaqueX + 0.4f, top + opaqueY + 0.4f, sceneX, sceneY) && !slider->hit(left, top + opaqueY, sceneX, sceneY) && !slider->hit(left + opaqueX, top, sceneX, sceneY) && !slider->hit(left + dims.x + 3, top + opaqueY, sceneX, sceneY),
 		"SLIDER: the point is rounded, at or left of the top left and outside the texture do not hit");
 	slider->setVisible(false);
-	check(!slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: an invisible slider is not hit");
+	check(!slider->hit(left + opaqueX, top + opaqueY, sceneX, sceneY), "SLIDER: an invisible slider is not hit");
 	slider->setVisible(true);
 	slider->_hitAlpha = 255;
 	if (clearX > 0)
-		check(!slider->hitScene(left + clearX, top + clearY), "SLIDER: hitAlpha is the threshold of the alpha");
+		check(!slider->hit(left + clearX, top + clearY, sceneX, sceneY), "SLIDER: hitAlpha is the threshold of the alpha");
 
 	// Render: the rounded position, a scrolling element is drawn minus the scroll
 	const Graphics::PixelFormat format = g_ngi->_backgroundSurface.format;
 	Graphics::ManagedSurface target(640, 480, format);
 	target.clear(0);
 	slider->render(target, Vector2{10.0f, 20.0f});
-	const int drawX = static_cast<int>(slider->_x);
-	const int drawY = static_cast<int>(slider->_y);
+	const int drawX = static_cast<int>(floorf(slider->_pos.x + 0.5f));
+	const int drawY = static_cast<int>(floorf(slider->_pos.y + 0.5f));
 	check(target.getPixel(drawX + opaqueX, drawY + opaqueY) != 0 && target.getPixel(drawX + opaqueX - 1, drawY + opaqueY - 1) != target.getPixel(drawX + opaqueX, drawY + opaqueY), "SLIDER: Render draws the texture at x, y");
 	target.clear(0);
 	slider->_scrolling = true;
@@ -835,9 +865,9 @@ void XmlCheck::checkSlider(Scene &scene) {
 	slider->_scrolling = false;
 
 	check(slider->unloadTexture() == memory && !slider->_texture->isTextureLoaded() && slider->unloadTexture() == 0, "SLIDER: Unload frees the pixels at count 0 and answers the size");
-	check(!slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: an unloaded texture is not hit");
+	check(!slider->hit(left + opaqueX, top + opaqueY, sceneX, sceneY), "SLIDER: an unloaded texture is not hit");
 	slider->_hitAlpha = 0;
-	check(slider->hitScene(left + opaqueX, top + opaqueY), "SLIDER: with hitAlpha 0 the unloaded texture is hit (CTexture::Hit compares the alpha 0 with 0)");
+	check(slider->hit(left + opaqueX, top + opaqueY, sceneX, sceneY), "SLIDER: with hitAlpha 0 the unloaded texture is hit (CTexture::Hit compares the alpha 0 with 0)");
 	slider->_hitAlpha = 128;
 
 	// a slider without texture: nothing to load, draw or hit; unknown texture id
@@ -847,7 +877,7 @@ void XmlCheck::checkSlider(Scene &scene) {
 	node.appendAttr("y", "6");
 	node.appendAttr("visible", "1");
 	GuiSlider bare(scene, node);
-	check(!bare._texture && bare.loadTexture() == 0 && bare.unloadTexture() == 0 && !bare.hitScene(100.0f, 100.0f), "SLIDER: without a texture id there is no texture");
+	check(!bare._texture && bare.loadTexture() == 0 && bare.unloadTexture() == 0 && !bare.hit(100.0f, 100.0f, sceneX, sceneY), "SLIDER: without a texture id there is no texture");
 
 	// a slider and a picture of one path are one CTexture, the load count is shared
 	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
@@ -1066,7 +1096,7 @@ void XmlCheck::checkTextField(Scene &scene) {
 	fieldNode.appendAttr("w", "200");
 	fieldNode.appendAttr("h", "30");
 	GuiTextField field(scene, fieldNode);
-	check(field._limit == 10 && field._blinkPeriod == 500 && field._spacing == 2 && field._text.empty() && field._width == 200.0f && field._cursorColor.r == 1.0f && field._cursorColor.a == 1.0f && !field._numeric,
+	check(field._limit == 10 && field._blinkPeriod == 500 && field._spacing == 2 && field._text.empty() && field._size.x == 200.0f && field._cursorColor.r == 1.0f && field._cursorColor.a == 1.0f && !field._numeric,
 		"GuiTextField: the defaults of the node (limit 10, cursor_time 500, spacing 2, white cursor)");
 	field.showAndActivate();
 	field.setFont(font);
@@ -1075,13 +1105,13 @@ void XmlCheck::checkTextField(Scene &scene) {
 	check(field._text == "abc" && field._shownText == "abc" && field._activeChar == 3, "GuiTextField: SetText puts the cursor after the text");
 	check(field._cursorWidth > 0 && field._cursorHeight > 0 && field._cursorX > 100.0f, "GuiTextField: SetActiveChar measures the cursor");
 
-	check(field.hit(Common::Point(150, 110)) && !field.hit(Common::Point(50, 110)) && !field.hit(Common::Point(150, 140)), "GuiTextField: Hit for the left aligned box");
-	check(field.onMouseMove(Common::Point(150, 110)) && field.isSelected() && !field.onMouseMove(Common::Point(50, 110)) && !field.isSelected(), "GuiTextField: OnMouseMove selects");
+	check(guiHit(field, scene, Common::Point(150, 110)) && !guiHit(field, scene, Common::Point(50, 110)) && !guiHit(field, scene, Common::Point(150, 140)), "GuiTextField: Hit for the left aligned box");
+	check(guiMove(field, scene, Common::Point(150, 110)) && field.isSelected() && !guiMove(field, scene, Common::Point(50, 110)) && !field.isSelected(), "GuiTextField: OnMouseMove selects");
 
 	field.onChar('Z');
 	check(field._text == "abc", "GuiTextField: no editing before the field is pressed");
 	field.setSelected(true);
-	check(!field.onMouseLKeyDown(Common::Point(0, 110)) && field._editing && field.isPressed() && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
+	check(!guiLDown(field, scene, Common::Point(0, 110)) && field._editing && field.isPressed() && field._activeChar == 0, "GuiTextField: a press left of the text edits at 0");
 	field.onChar('X');
 	field.onChar('Y');
 	check(field._text == "XYabc" && field._activeChar == 2, "GuiTextField: OnChar inserts at the cursor");
@@ -1119,9 +1149,9 @@ void XmlCheck::checkTextField(Scene &scene) {
 	}
 	check(painted > 0, "GuiTextField: Render draws the text and the cursor");
 
-	check(!field.onMouseLKeyUp(Common::Point(0, 0)) && !field.onMouseRKeyDown(Common::Point(0, 0)) && !field.onMouseRKeyUp(Common::Point(0, 0)), "GuiTextField: the other mouse handlers do nothing");
+	check(!guiLUp(field, scene, Common::Point(0, 0)) && !guiRDown(field, scene, Common::Point(0, 0)) && !guiRUp(field, scene, Common::Point(0, 0)), "GuiTextField: the other mouse handlers do nothing");
 	field.setSelected(false);
-	field.onMouseLKeyDown(Common::Point(0, 110));
+	guiLDown(field, scene, Common::Point(0, 110));
 	check(!field._editing && !field.isPressed(), "GuiTextField: a press of the unselected field ends the editing");
 }
 
@@ -1348,9 +1378,9 @@ void XmlCheck::checkButton(Scene &scene) {
 	const Common::Point outside(1, 1);
 
 	check(!button.update(500) && button._helpTimer == 0 && button._talkTimer == -1, "Update: a button that is not selected counts nothing");
-	check(button.onMouseMove(inside) && button.isSelected() && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
+	check(guiMove(button, scene, inside) && button.isSelected() && events == "TB:select " && button._talkTimer == 50, "OnMouseMove: the cursor comes in: select, the talk timer starts");
 	events.clear();
-	check(button.onMouseMove(inside) && events.empty() && button._talkTimer == 50, "OnMouseMove: a second move inside sends nothing");
+	check(guiMove(button, scene, inside) && events.empty() && button._talkTimer == 50, "OnMouseMove: a second move inside sends nothing");
 
 	// a running queue holds the help timer; the talk timer runs anyway
 	MessageQueue queue;
@@ -1372,39 +1402,39 @@ void XmlCheck::checkButton(Scene &scene) {
 
 	// a press resets the timers and the flag, stops the help, says tk_pressed (tk_selected talks)
 	events.clear();
-	check(button.onMouseLKeyDown(inside) && events == "TB:press " && button.isPressed() && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
+	check(guiLDown(button, scene, inside) && events == "TB:press " && button.isPressed() && button._helpTimer == 0 && !button._helpShown, "OnMouseLKeyDown: press, the help flag is reset");
 	check(dialogs.isTalked(partId), "OnMouseLKeyDown: tk_pressed is said when tk_selected talks (the help part is stopped before)");
-	button.onMouseLKeyUp(inside);
+	guiLUp(button, scene, inside);
 
 	// a leave: deselect, the help flag is reset
-	button.onMouseMove(inside);
+	guiMove(button, scene, inside);
 	events.clear();
 	button._helpShown = true;
-	check(!button.onMouseMove(outside) && events == "TB:deselect " && !button.isSelected() && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
+	check(!guiMove(button, scene, outside) && events == "TB:deselect " && !button.isSelected() && !button._helpShown, "OnMouseMove: the cursor leaves: deselect, the help flag is reset");
 	events.clear();
-	check(!button.onMouseMove(outside) && events.empty(), "OnMouseMove: a second move outside sends nothing");
+	check(!guiMove(button, scene, outside) && events.empty(), "OnMouseMove: a second move outside sends nothing");
 
 	// tk_pressed waits while another part talks, it is said when nobody talks or tk_selected is 0
 	button._talkPressed = static_cast<int>(otherId);
 	dialogs.stop(0);
 	dialogs.say(partId, &scene);
-	button.onMouseMove(inside);
-	button.onMouseLKeyDown(inside);
+	guiMove(button, scene, inside);
+	guiLDown(button, scene, inside);
 	check(dialogs.isTalked(partId), "OnMouseLKeyDown: another part talks (not tk_selected): tk_pressed waits");
-	button.onMouseLKeyUp(inside);
+	guiLUp(button, scene, inside);
 	dialogs.stop(0);
-	button.onMouseMove(inside);
-	button.onMouseLKeyDown(inside);
+	guiMove(button, scene, inside);
+	guiLDown(button, scene, inside);
 	check(dialogs.isTalked(otherId), "OnMouseLKeyDown: nobody talks: tk_pressed is said");
-	button.onMouseLKeyUp(inside);
+	guiLUp(button, scene, inside);
 	button._talkSelected = 0;
 	dialogs.stop(0);
 	dialogs.say(partId, &scene);
-	button.onMouseMove(inside);
-	button.onMouseLKeyDown(inside);
+	guiMove(button, scene, inside);
+	guiLDown(button, scene, inside);
 	check(dialogs.isTalked(otherId), "OnMouseLKeyDown: without tk_selected tk_pressed is said at once");
-	button.onMouseLKeyUp(inside);
-	button.onMouseMove(outside);
+	guiLUp(button, scene, inside);
+	guiMove(button, scene, outside);
 	button._talkPressed = static_cast<int>(partId);
 	button._talkSelected = static_cast<int>(otherId);
 
@@ -1412,23 +1442,23 @@ void XmlCheck::checkButton(Scene &scene) {
 	dialogs.stop(0);
 	button.setActive(false);
 	events.clear();
-	check(!button.onMouseMove(inside) && events == "TB:select_unactive " && button._talkTimer == 50, "OnMouseMove: inactive: select_unactive, the talk timer starts, answers 0");
+	check(!guiMove(button, scene, inside) && events == "TB:select_unactive " && button._talkTimer == 50, "OnMouseMove: inactive: select_unactive, the talk timer starts, answers 0");
 	events.clear();
-	check(!button.onMouseLKeyDown(inside) && events == "TB:press_unactive " && !button.isPressed(), "OnMouseLKeyDown: inactive: press_unactive");
+	check(!guiLDown(button, scene, inside) && events == "TB:press_unactive " && !button.isPressed(), "OnMouseLKeyDown: inactive: press_unactive");
 	events.clear();
-	button.onMouseMove(outside);
+	guiMove(button, scene, outside);
 	check(events == "TB:deselect_unactive " && !button.isSelected(), "OnMouseMove: inactive: deselect_unactive");
 	button.setActive(true);
 
 	// the talk timer alone: tk_selected is said by the current scene when nobody talks
 	button._helpPart = 0;
 	dialogs.stop(0);
-	button.onMouseMove(inside);
+	guiMove(button, scene, inside);
 	button.update(49);
 	check(button._talkTimer == 1 && !dialogs.isTalked(0), "Update: the talk timer counts down");
 	button.update(1);
 	check(button._talkTimer == -1 && dialogs.isTalked(otherId), "Update: the talk timer ran out: tk_selected is said");
-	button.onMouseMove(outside);
+	guiMove(button, scene, outside);
 	dialogs.stop(0);
 
 	// BUTTON_INIT carries the same keys
@@ -1474,7 +1504,7 @@ void XmlCheck::checkGuiText(Scene &scene) {
 	const Vector2 plain = text->getTextSize();
 	check(plain.x == width && plain.y == height && width > 0.0f, "CGuiText::GetTextSize: the size of the text when it is not wrapped");
 	const Vector2 box = wrapped->getTextSize();
-	const Vector2 expected = font->getWrappedTextSize(wrapped->_text, wrapped->_width);
+	const Vector2 expected = font->getWrappedTextSize(wrapped->_text, wrapped->_size.x);
 	check(box.x == expected.x && box.y == expected.y && box.y > 0.0f, "CGuiText::GetTextSize: a separate text is wrapped to the width");
 	text->_text.clear();
 	check(text->getTextSize().x == 0.0f && text->getTextSize().y == 0.0f, "CGuiText::GetTextSize: no text, no size");
@@ -1495,12 +1525,12 @@ void XmlCheck::checkGuiTextButton(Scene &scene) {
 	check(textButton->_textureId == idOf("PIC_SC1_RTRUBA") && textButton->_texture == tube->_picture && !textButton->_unloads, "TEXTBUTTON: the texture id is kept");
 	const int counts = tube->_picture->_loadCount;
 	textButton->loadTexture();
-	check(tube->_picture->_loadCount == counts + 1 && textButton->_texture == tube->_picture && textButton->_size == Common::Point(tube->getFullSize().x, tube->getFullSize().y),
+	check(tube->_picture->_loadCount == counts + 1 && textButton->_texture == tube->_picture && sameVec(textButton->_size, tube->getFullSize().x, tube->getFullSize().y),
 		"CGuiTextButton::Load: SetBgr of the texture, CGuiButton::Load loads it");
 	check(textButton->unloadTexture() == 0 && tube->_picture->_loadCount == counts + 1, "CGuiTextButton::Unload: nothing is unloaded while the flag is off");
 	check(textButton->setBgr(idOf("PIC_SC1_RTRUBA")) == 0, "CGuiTextButton::SetBgr: the same picture does nothing");
 	const uint bgrSize = textButton->setBgr(idOf("PIC_SC1_LADDER"));
-	check(textButton->_texture == ladder->_picture && textButton->_textureId == idOf("PIC_SC1_LADDER") && bgrSize == ladder->_picture->getSizeInMemory() && !textButton->_unloads && textButton->_size == Common::Point(ladder->getFullSize().x, ladder->getFullSize().y),
+	check(textButton->_texture == ladder->_picture && textButton->_textureId == idOf("PIC_SC1_LADDER") && bgrSize == ladder->_picture->getSizeInMemory() && !textButton->_unloads && sameVec(textButton->_size, ladder->getFullSize().x, ladder->getFullSize().y),
 		"CGuiTextButton::SetBgr: another picture of the scene, the size of its texture");
 	textButton->setBgr(idOf("NO_SUCH_PICTURE"));
 	check(textButton->_textureId == 0 && textButton->_texture == ladder->_picture, "CGuiTextButton::SetBgr: an unknown picture keeps the old one");
@@ -1779,15 +1809,15 @@ void XmlCheck::checkAchievementController() {
 		return;
 	card->onShow();
 	check(card->_fbIcon != nullptr && card->_fbIcon == scene->findPictureObjectById(PIC_SC_ACHIEVEMENT_FB_ICON, 0), "OnShow: the picture of the FB icon");
-	check(close->_pos == Common::Point(430, 374) && fb->isVisible() && fb->isActive(), "OnShow: a reached achievement shows the FB button and the close button at 430");
+	check(sameVec(close->_pos, 430, 374) && fb->isVisible() && fb->isActive(), "OnShow: a reached achievement shows the FB button and the close button at 430");
 	achievement._isFB = true;
 	card->onShow();
-	check(close->_pos == Common::Point(345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: a reached achievement that is on FB has the close button at 345 only");
+	check(sameVec(close->_pos, 345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: a reached achievement that is on FB has the close button at 345 only");
 	achievement._isFB = false;
 	achievement._state = Achievement::kNotReached;
 	card->setAchievement(&achievement);
 	card->onShow();
-	check(close->_pos == Common::Point(345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: an achievement that is not reached has the close button at 345 only");
+	check(sameVec(close->_pos, 345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: an achievement that is not reached has the close button at 345 only");
 	check(card->onMouseLKeyUp(0, 10.0f, 10.0f), "OnMouseLKeyUp answers true");
 
 	// OnRender, OnRenderBottom: the screen is white, the dim and the text change it
@@ -1971,9 +2001,9 @@ void XmlCheck::checkAchievementsController() {
 	check(screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "OnShow: nothing is reached, no page, the current page is -1");
 	check(!left->isVisible() && !left->isActive() && !right->isVisible() && !right->isActive(), "CheckButtons: without pages both arrows are off");
 	const float wide = static_cast<float>(g_ngi->_wideOfs);
-	check(left->_pos == Common::Point(static_cast<int>(25.0f - wide * 0.5f), 270) && right->_pos == Common::Point(static_cast<int>(wide * 0.5f + 725.0f), 270)
-		&& menu->_pos == Common::Point(static_cast<int>(-wide * 0.5f), 500) && showAll->_pos == Common::Point(static_cast<int>(wide * 0.5f + 630.0f), 30)
-		&& showReached->_pos == showAll->_pos, "OnShow: the buttons stand at the margins of the screen");
+	check(sameVec(left->_pos, 25.0f - wide * 0.5f, 270) && sameVec(right->_pos, wide * 0.5f + 725.0f, 270)
+		&& sameVec(menu->_pos, -wide * 0.5f, 500) && sameVec(showAll->_pos, wide * 0.5f + 630.0f, 30)
+		&& sameVec(showReached->_pos, showAll->_pos.x, showAll->_pos.y), "OnShow: the buttons stand at the margins of the screen");
 
 	// five reached: one page; all: up to the last reached one, 12 of 14 are listed, two pages
 	const uint reached[] = {0, 2, 5, 6, 13};

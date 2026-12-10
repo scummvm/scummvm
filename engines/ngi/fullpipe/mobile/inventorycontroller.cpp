@@ -146,18 +146,18 @@ void InventoryController::onUpdate(uint32 elapsed) {
 		// the buttons slide in from the right (0.1 pixel per millisecond) to their places under the bar
 		const float step = (float)elapsed * 0.1f;
 		for (uint i = 0; i < _taskButtons.size(); i++) {
-			const Common::Point pos = _taskButtons[i]->_pos;
-			const Common::Point size = _taskButtons[i]->_size;
-			float x = MAX(800.0f - (size.x + 10.0f), pos.x - step);
-			float y = MAX((float)i * (size.y + 5.0f) + 150.0f, pos.y - step);
-			_taskButtons[i]->setPos(Common::Point((int)x, (int)y));
+			const Vector2 pos = _taskButtons[i]->getXY();
+			const Vector2 size = _taskButtons[i]->getSize();
+			const float x = MAX(800.0f - (size.x + 10.0f), pos.x - step);
+			const float y = MAX((float)i * (size.y + 5.0f) + 150.0f, pos.y - step);
+			_taskButtons[i]->setPos(x, y);
 		}
 		bool arrived = true;
 		for (uint i = 0; i < _taskButtons.size(); i++) {
-			const Common::Point pos = _taskButtons[i]->_pos;
-			const Common::Point size = _taskButtons[i]->_size;
-			if (pos.x == (int)(800.0f - (size.x + 10.0f)))
-				arrived = arrived && pos.y == (int)((float)i * (size.y + 5.0f) + 150.0f);
+			const Vector2 pos = _taskButtons[i]->getXY();
+			const Vector2 size = _taskButtons[i]->getSize();
+			if (pos.x == 800.0f - (size.x + 10.0f))
+				arrived = arrived && pos.y == (float)i * (size.y + 5.0f) + 150.0f;
 			else
 				arrived = false;
 		}
@@ -168,17 +168,17 @@ void InventoryController::onUpdate(uint32 elapsed) {
 		// and out to the right again (0.05 pixel per millisecond)
 		const float step = (float)elapsed * 0.05f;
 		for (uint i = 0; i < _taskButtons.size(); i++) {
-			const Common::Point pos = _taskButtons[i]->_pos;
-			const Common::Point size = _taskButtons[i]->_size;
-			float x = MIN((size.x + 10.0f) + 800.0f, pos.x + step);
-			_taskButtons[i]->setPos(Common::Point((int)x, pos.y));
+			const Vector2 pos = _taskButtons[i]->getXY();
+			const Vector2 size = _taskButtons[i]->getSize();
+			const float x = MIN((size.x + 10.0f) + 800.0f, pos.x + step);
+			_taskButtons[i]->setPos(x, pos.y);
 		}
 		bool gone = true;
 		for (uint i = 0; i < _taskButtons.size(); i++) {
-			const Common::Point pos = _taskButtons[i]->_pos;
-			const Common::Point size = _taskButtons[i]->_size;
-			if (pos.x == (int)((size.x + 10.0f) + 800.0f))
-				gone = gone && pos.y == (int)((float)i * (size.y + 5.0f) + 150.0f);
+			const Vector2 pos = _taskButtons[i]->getXY();
+			const Vector2 size = _taskButtons[i]->getSize();
+			if (pos.x == (size.x + 10.0f) + 800.0f)
+				gone = gone && pos.y == (float)i * (size.y + 5.0f) + 150.0f;
 			else
 				gone = false;
 		}
@@ -194,7 +194,7 @@ void InventoryController::onShow() {
 		return;
 	for (const char *button : buttons) {
 		if (GuiElement *element = _scene->_guiManager->getElement(button))
-			element->_size = Common::Point(60, 80);
+			element->_size = Vector2{ 60.0f, 80.0f };
 	}
 }
 

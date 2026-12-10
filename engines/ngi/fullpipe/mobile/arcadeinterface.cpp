@@ -218,10 +218,10 @@ void ArcadeInterface::scrollIn() {
 	GuiElement *positioned[] = { _skipButton, _skipProgress, _skipHighlight };
 	for (GuiElement *element : positioned) {
 		if (element)
-			element->setPos(Common::Point((int)x, 11));
+			element->setPos(x, 11);
 	}
 	if (_skipBackground)
-		_skipBackground->setPos(Common::Point((int)(x - 13.0f), 0));
+		_skipBackground->setPos(x - 13.0f, 0);
 
 	if (_skipButton)
 		_skipButton->show();

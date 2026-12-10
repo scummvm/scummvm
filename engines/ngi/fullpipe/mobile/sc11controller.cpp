@@ -345,23 +345,22 @@ void Sc11Controller::doPutBoot() {
 	}
 }
 
-// CSc11Controller::HideButtons (174CE8): the arcade buttons slide out (GUI positions are integers)
+// CSc11Controller::HideButtons (174CE8): the arcade buttons slide out
 void Sc11Controller::hideButtons(uint32 elapsed) {
-	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
 	if (_leftRightButton->isVisible()) {
-		const float width = (float)_leftRightButton->_size.x;
-		float x = (float)_leftRightButton->_pos.x;
-		_leftRightButton->setPos(Common::Point((int)(x - (float)((float)elapsed * 0.15f)), 495));
-		x = (float)_leftRightButton->_pos.x;
+		const float width = _leftRightButton->_size.x;
+		float x = _leftRightButton->_pos.x;
+		_leftRightButton->setPos(x - (float)((float)elapsed * 0.15f), 495);
+		x = _leftRightButton->_pos.x;
 		if (x < (-width - renderMargin())) {
 			_leftRightButton->hide();
 		}
 	}
 	if (_jumpButton->isVisible()) {
-		float x = (float)_jumpButton->_pos.x;
+		float x = _jumpButton->_pos.x;
 		const int screenWidth = g_ngi->gameWidth();
-		_jumpButton->setPos(Common::Point((int)(x + (float)((float)elapsed * 0.15f)), 495));
-		x = (float)_jumpButton->_pos.x;
+		_jumpButton->setPos(x + (float)((float)elapsed * 0.15f), 495);
+		x = _jumpButton->_pos.x;
 		if (x > (renderMargin() + (float)screenWidth)) {
 			_jumpButton->hide();
 		}
@@ -374,33 +373,32 @@ void Sc11Controller::updateButtons(uint32 elapsed) {
 		hideButtons(elapsed);
 		return;
 	}
-	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
 	if (_leftRightButton->isVisible()) {
-		const float x = (float)_leftRightButton->_pos.x;
+		const float x = _leftRightButton->_pos.x;
 		const float limit = 50.0f - renderMargin();
 		if (x >= limit) {
-			_leftRightButton->setPos(Common::Point((int)limit, 495));
+			_leftRightButton->setPos(limit, 495);
 		} else {
-			_leftRightButton->setPos(Common::Point((int)(x + (float)((float)elapsed * 0.15f)), 495));
+			_leftRightButton->setPos(x + (float)((float)elapsed * 0.15f), 495);
 		}
 	} else {
-		const float width = (float)_leftRightButton->_size.x;
+		const float width = _leftRightButton->_size.x;
 		const float x = (-width) - 50.0f;
-		_leftRightButton->setPos(Common::Point((int)(x - renderMargin()), 495));
+		_leftRightButton->setPos(x - renderMargin(), 495);
 		_leftRightButton->show();
 	}
 	const int screenWidth = g_ngi->gameWidth();
 	if (_jumpButton->isVisible()) {
-		const float width = (float)_jumpButton->_size.x;
-		const float x = (float)_jumpButton->_pos.x;
+		const float width = _jumpButton->_size.x;
+		const float x = _jumpButton->_pos.x;
 		const float limit = ((float)screenWidth - width) - 50.0f;
 		if (x <= (renderMargin() + limit)) {
-			_jumpButton->setPos(Common::Point((int)(renderMargin() + limit), 495));
+			_jumpButton->setPos(renderMargin() + limit, 495);
 		} else {
-			_jumpButton->setPos(Common::Point((int)(x - (float)((float)elapsed * 0.15f)), 495));
+			_jumpButton->setPos(x - (float)((float)elapsed * 0.15f), 495);
 		}
 	} else {
-		_jumpButton->setPos(Common::Point((int)(renderMargin() + ((float)screenWidth + 50.0f)), 495));
+		_jumpButton->setPos(renderMargin() + ((float)screenWidth + 50.0f), 495);
 		_jumpButton->show();
 	}
 }

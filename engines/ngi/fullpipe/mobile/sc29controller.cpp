@@ -207,48 +207,48 @@ void Sc29Controller::checkTutorial() {
 	}
 }
 
-// CSc29Controller::UpdateButtons (18CEE8): GUI positions are integers, the step fraction is lost
+// CSc29Controller::UpdateButtons (18CEE8)
 void Sc29Controller::updateButtons(uint32 elapsed) {
 	const float margin = 0.0f + (float)g_ngi->_wideOfs;
 	if (_arcadeIsOn && g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
 		if (_arrowDown->isVisible()) {
-			const float x = (float)_arrowDown->_pos.x;
+			const float x = _arrowDown->_pos.x;
 			if (x >= 50.0f - margin)
-				_arrowDown->setPos(Common::Point((int)(50.0f - margin), 495));
+				_arrowDown->setPos(50.0f - margin, 495);
 			else
-				_arrowDown->setPos(Common::Point((int)(x + (float)elapsed * 0.15f), 495));
+				_arrowDown->setPos(x + (float)elapsed * 0.15f, 495);
 		} else {
-			const float width = (float)_arrowDown->_size.x;
+			const float width = _arrowDown->_size.x;
 			const float x = -width - 50.0f;
-			_arrowDown->setPos(Common::Point((int)(x - margin), 495));
+			_arrowDown->setPos(x - margin, 495);
 			_arrowDown->show();
 		}
 		const int screenWidth = g_ngi->gameWidth(); // CRender +36
 		if (!_arrowUp->isVisible()) {
-			_arrowUp->setPos(Common::Point((int)(margin + ((float)screenWidth + 50.0f)), 495));
+			_arrowUp->setPos(margin + ((float)screenWidth + 50.0f), 495);
 			_arrowUp->show();
 			return;
 		}
-		const float width = (float)_arrowUp->_size.x;
-		const float x = (float)_arrowUp->_pos.x;
+		const float width = _arrowUp->_size.x;
+		const float x = _arrowUp->_pos.x;
 		const float target = ((float)screenWidth - width) - 50.0f;
 		if (x <= margin + target)
-			_arrowUp->setPos(Common::Point((int)(margin + target), 495));
+			_arrowUp->setPos(margin + target, 495);
 		else
-			_arrowUp->setPos(Common::Point((int)(x - (float)elapsed * 0.15f), 495));
+			_arrowUp->setPos(x - (float)elapsed * 0.15f, 495);
 	} else {
 		if (_arrowDown->isVisible()) {
-			const float width = (float)_arrowDown->_size.x;
-			const float x = (float)_arrowDown->_pos.x;
-			_arrowDown->setPos(Common::Point((int)(x - (float)elapsed * 0.15f), 495));
-			if ((float)_arrowDown->_pos.x < -width - margin)
+			const float width = _arrowDown->_size.x;
+			const float x = _arrowDown->_pos.x;
+			_arrowDown->setPos(x - (float)elapsed * 0.15f, 495);
+			if (_arrowDown->_pos.x < -width - margin)
 				_arrowDown->hide();
 		}
 		if (_arrowUp->isVisible()) {
-			const float x = (float)_arrowUp->_pos.x;
+			const float x = _arrowUp->_pos.x;
 			const int screenWidth = g_ngi->gameWidth();
-			_arrowUp->setPos(Common::Point((int)(x + (float)elapsed * 0.15f), 495));
-			if ((float)_arrowUp->_pos.x > margin + (float)screenWidth)
+			_arrowUp->setPos(x + (float)elapsed * 0.15f, 495);
+			if (_arrowUp->_pos.x > margin + (float)screenWidth)
 				_arrowUp->hide();
 		}
 	}

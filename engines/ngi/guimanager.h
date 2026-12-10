@@ -72,14 +72,18 @@ public:
 	virtual bool update(uint32 elapsed) { return false; }
 	virtual void onKeyDown(uint32 key) {}
 	virtual void onKeyUp(uint32 key) {}
-	virtual void onChar(uint16 ch) {}
-	virtual bool onMouseRKeyDown(Common::Point pos) { return false; }
-	virtual bool onMouseRKeyUp(Common::Point pos) { return false; }
-	virtual void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const = 0;
-	virtual bool hit(Common::Point pos) const { return false; }
-	virtual bool onMouseMove(Common::Point pos) { return false; }
-	virtual bool onMouseLKeyDown(Common::Point pos) { return false; }
-	virtual bool onMouseLKeyUp(Common::Point pos) { return false; }
+	virtual void onChar(char ch) {}
+	/** CGuiElement::Render, FF7D8: takes the scroll of the scene */
+	virtual void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {}
+	// CGuiElement::Hit (FF95C) and OnMouse* (FF92A .. FF93A): x, y in the scene, then its scroll
+	virtual bool hit(float x, float y, float scrollX, float scrollY) const { return false; }
+	virtual bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseRKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseRKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	/** CGuiElement::SetTexture (FF93E): only a picture has one */
+	virtual void setTexture(uint pictureId) {}
 
 	/** CGuiElement +8: the flags word, 1 active, 2 visible, 4 selected, 8 pressed */
 	enum { kFlagActive = 1, kFlagVisible = 2, kFlagSelected = 4, kFlagPressed = 8 };
@@ -89,13 +93,13 @@ public:
 	virtual void show() { _flags |= kFlagVisible; }
 	virtual void hide() { _flags &= ~(kFlagVisible | kFlagSelected); }
 	// CGuiElement::Select (FF8C4), Deselect (FF8CE), Press (FF8D8), Unpress (FF8E2)
-	void select() { _flags |= kFlagSelected; }
-	void deselect() { _flags &= ~kFlagSelected; }
-	void press() { _flags |= kFlagPressed; }
-	void unpress() { _flags &= ~kFlagPressed; }
+	virtual void select() { _flags |= kFlagSelected; }
+	virtual void deselect() { _flags &= ~kFlagSelected; }
+	virtual void press() { _flags |= kFlagPressed; }
+	virtual void unpress() { _flags &= ~kFlagPressed; }
 	// CGuiElement::ShowAndActivate (FF888), HideAndDeactivate (FF89C)
-	void showAndActivate() { show(); activate(); }
-	void hideAndDeactivate() { hide(); deactivate(); }
+	virtual void showAndActivate() { show(); activate(); }
+	virtual void hideAndDeactivate() { hide(); deactivate(); }
 	// CGuiElement::IsActive (FF918), IsVisible (FF900), IsSelected (FF908), IsPressed (FF910)
 	bool isActive() const { return (_flags & kFlagActive) != 0; }
 	bool isVisible() const { return (_flags & kFlagVisible) != 0; }
@@ -104,15 +108,34 @@ public:
 	// CGuiElement::SetActive (1002E8), SetVisible (1002FA); setSelected, setPressed: helpers
 	void setSelected(bool selected) { if (selected) select(); else deselect(); }
 	void setPressed(bool pressed) { if (pressed) press(); else unpress(); }
-	void setActive(bool active) { if (active) activate(); else deactivate(); }
-	void setVisible(bool visible) { if (visible) show(); else hide(); }
-	void setPos(Common::Point pos) { _pos = pos; }
+	virtual void setActive(bool active) { if (active) activate(); else deactivate(); }
+	virtual void setVisible(bool visible) { if (visible) show(); else hide(); }
+	// CGuiElement::SetPos (FF7E8, FF7FC), SetX (FF802), SetY (FF806), GetXY (FF80A), GetSize (FF814)
+	virtual void setPos(const Vector2 &pos) { _pos = pos; }
+	virtual void setPos(float x, float y) {
+		_pos.x = x;
+		_pos.y = y;
+	}
+	virtual void setX(float x) { _pos.x = x; }
+	virtual void setY(float y) { _pos.y = y; }
+	virtual Vector2 getXY() const { return _pos; }
+	virtual Vector2 getSize() const { return _size; }
+	/** CGuiElement::SetCenter and GetCenter: FF81E, FF852 */
+	virtual void setCenter(const Vector2 &center) {
+		_pos.x = center.x - _size.x * 0.5f;
+		_pos.y = center.y - _size.y * 0.5f;
+	}
+	virtual Vector2 getCenter() const { return Vector2{ _pos.x + _size.x * 0.5f, _size.y * 0.5f + _pos.y }; }
+	/** CGuiElement::GetZ (FF884) */
+	virtual float getZ() const { return _z; }
 	/** CGuiElement::RemoveThis: leaves the GUI manager of its scene and is deleted */
-	void removeThis();
+	virtual void removeThis();
 
-	Common::String _id;
-	Common::Point _pos, _size;
-	int _z, _cursor;
+	Common::String _id; // +4
+	Vector2 _pos = Vector2(); // +20
+	float _z; // +28
+	Vector2 _size = Vector2(); // +32
+	int _cursor; // +16
 	int _hitAlpha = 128; // +40: the alpha from which a pixel counts as hit (hitAlpha)
 	int _filter = 0; // +44
 	uint32 _flags = 0;
@@ -122,8 +145,8 @@ protected:
 	bool _scrolling;
 	/** FindPicture (F7A2C): FindScene, then CScene::FindPictureObject (121FFE) */
 	PictureObject *findPicture(int sceneId, int pictureId) const;
-	Common::Point screenPos() const;
-	Common::Point screenPos(const Vector2 &scroll) const;
+	/** The position on the screen: a scrolling element moves with the scene */
+	Vector2 screenPos(const Vector2 &scroll) const;
 };
 
 // CGuiProgressBar: the picture "vis" with a part cut out so that the fraction "perc" is left
@@ -161,18 +184,18 @@ public:
 	uint unloadTexture() override;
 	void activate() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
-	bool hit(Common::Point pos) const override;
+	bool hit(float x, float y, float scrollX, float scrollY) const override;
 	bool update(uint32 elapsed) override;
-	bool onMouseMove(Common::Point pos) override;
-	bool onMouseLKeyDown(Common::Point pos) override;
-	bool onMouseLKeyUp(Common::Point pos) override;
+	bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) override;
 
 protected:
-	enum State { kDisabled, kPressed, kSelected, kNumStates };
+	enum State { kPressed, kSelected, kDisabled, kNumStates };
 	/** +52, +60, +56, +64: the textures of the cache, not owned */
 	Texture *_texture = nullptr;
 	Texture *_textures[kNumStates] = {};
-	Common::Point _offsets[kNumStates];
+	Vector2 _offsets[kNumStates] = {}; // +112 pressed, +104 selected
 	int _pressSound = 0; // +80
 	int _inactiveSound = 0; // +84
 	int _selectSound = 0; // +76
@@ -197,11 +220,14 @@ public:
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	/** CGuiPicture::SetTexture (1017C0): the picture of this id of the scene of the element */
+	void setTexture(uint pictureId) override;
+	/** CGuiPicture::SetTexture (10180A): the picture of a scene */
+	void setTexture(uint sceneId, uint pictureId);
 
 private:
 	Texture *_texture; // +52: the texture of the path of the picture (RenderResources), not owned
 };
-
 
 // CGuiSlider (0x58 bytes): a knob on the line (startX, startY) to (endX, endY), float position
 class GuiSlider : public GuiElement {
@@ -214,14 +240,15 @@ public:
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
-	bool hit(Common::Point pos) const override;
-	bool onMouseMove(Common::Point pos) override;
-	bool onMouseLKeyDown(Common::Point pos) override;
-	bool onMouseLKeyUp(Common::Point pos) override;
+	bool hit(float x, float y, float scrollX, float scrollY) const override;
+	bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) override;
 
 	/** CGuiSlider::SetY (FF940): the knob and both ends of the line are at this y */
-	void setY(float y);
+	void setY(float y) override;
 	/** The place on the line, 0 at the start and 1 at the end (SetPos 100A38, GetPos 100A78) */
+	using GuiElement::setPos;
 	void setPos(float pos);
 	float getPos() const;
 	float getLogPos() const;
@@ -232,10 +259,7 @@ public:
 
 private:
 	void move(float x, float y);
-	bool hitScene(float x, float y) const;
 
-	float _x; // +20
-	float _y; // +24
 	Texture *_texture; // +52: the texture of the path (RenderResources), not owned
 	int _selectSound; // +56
 	int _pressSound; // +60
@@ -255,7 +279,8 @@ public:
 	/** CGuiCheckbox::CGuiCheckbox (102AD8) */
 	GuiCheckbox(Scene &scene, const XmlNode &node);
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
-	bool onMouseLKeyUp(Common::Point pos) override;
+	bool hit(float x, float y, float scrollX, float scrollY) const override;
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) override;
 
 	void setChecked(bool checked) { _checked = checked; }
 	bool getChecked() const { return _checked; }
@@ -292,8 +317,8 @@ public:
 	/** CGuiText::VerifyText (FFEB8): cuts the shown text to the width (not for "separate") */
 	virtual float verifyText();
 	void setSize(float width, float height) {
-		_width = width;
-		_height = height;
+		_size.x = width;
+		_size.y = height;
 	}
 	/** CGuiText::GetTextSize (101BEC): the size of the text, wrapped when "separate" */
 	Vector2 getTextSize() const;
@@ -302,8 +327,6 @@ protected:
 	Common::String _text; // +52
 	Common::String _shownText; // +56
 	const BitmapFont *_font;
-	float _width;
-	float _height;
 	int _align;
 	int _verticalAlign;
 	bool _separate;
@@ -355,23 +378,24 @@ public:
 	void removeElement(GuiElement *element);
 	GuiElement *getElement(const Common::String &id) const;
 	void render(Graphics::ManagedSurface &target, const Vector2 &scroll);
-	bool onMouseMove(Common::Point pos);
-	bool onMouseLKeyDown(Common::Point pos);
-	bool onMouseLKeyUp(Common::Point pos);
-	bool onMouseRKeyDown(Common::Point pos);
-	bool onMouseRKeyUp(Common::Point pos);
+	// CGuiManager::OnMouse* (100620 .. 100760): x, y in the scene, then its scroll
+	bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseRKeyDown(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseRKeyUp(uint32 id, float x, float y, float scrollX, float scrollY);
 	/** CGuiManager::OnKeyDown and OnKeyUp: the Android key code goes to every element */
 	void onKeyDown(uint32 key);
 	void onKeyUp(uint32 key);
-	void onChar(uint16 ch);
+	void onChar(char ch);
 	bool update(uint32 elapsed);
 	void unload();
 	/** CGuiManager::Load and Unload: the sum of the elements */
 	uint loadTextures();
 	uint unloadTextures();
-	bool hit(Common::Point pos) const;
-	int getCursorType(Common::Point pos) const;
-	bool isCursorObjectRender(Common::Point pos) const;
+	bool hit(float x, float y, float scrollX, float scrollY) const;
+	int getCursorType(float x, float y, float scrollX, float scrollY) const;
+	bool isCursorObjectRender(float x, float y, float scrollX, float scrollY) const;
 	void deselectAll();
 	void unpressAll();
 	void onHide();
@@ -379,8 +403,8 @@ private:
 	Scene &_scene;
 	Common::Array<GuiElement *> _renderables;
 	Common::StableMap<Common::String, GuiElement *> _elements;
-	typedef bool (GuiElement::*MouseHandler)(Common::Point);
-	bool dispatchMouse(MouseHandler handler, Common::Point pos);
+	typedef bool (GuiElement::*MouseHandler)(uint32, float, float, float, float);
+	bool dispatchMouse(MouseHandler handler, uint32 id, float x, float y, float scrollX, float scrollY);
 	void sortRenderables();
 };
 

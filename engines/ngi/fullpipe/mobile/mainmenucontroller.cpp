@@ -203,32 +203,32 @@ void MainMenuController::initButtons() {
 	GuiElement *button = nullptr;
 	if (settingsIsFull() || settingsIsChapterUnlocked(9)) {
 		if ((button = guiElement(_scene, "BTN_MNU_CONTINUE")))
-			button->setPos(Common::Point(197, 147));
+			button->setPos(197, 147);
 		if ((button = guiElement(_scene, "BTN_MNU_RESTART")))
-			button->setPos(Common::Point(264, 222));
+			button->setPos(264, 222);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
-			button->setPos(Common::Point(372, 492));
+			button->setPos(372, 492);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
 			button->showAndActivate();
 		if ((button = guiElement(_scene, "BTN_MNU_MAIL")))
 			button->hide();
 		if ((button = guiElement(_scene, "BTN_MNU_ACHIEVE")))
-			button->setPos(Common::Point(242, 297));
+			button->setPos(242, 297);
 		if ((button = guiElement(_scene, "BTN_MNU_GET_FULL")))
 			button->hideAndDeactivate();
 	} else {
 		if ((button = guiElement(_scene, "BTN_MNU_CONTINUE")))
-			button->setPos(Common::Point(197, 107));
+			button->setPos(197, 107);
 		if ((button = guiElement(_scene, "BTN_MNU_RESTART")))
-			button->setPos(Common::Point(264, 182));
+			button->setPos(264, 182);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
-			button->setPos(Common::Point(372, 492));
+			button->setPos(372, 492);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
 			button->showAndActivate();
 		if ((button = guiElement(_scene, "BTN_MNU_MAIL")))
 			button->hide();
 		if ((button = guiElement(_scene, "BTN_MNU_ACHIEVE")))
-			button->setPos(Common::Point(242, 257));
+			button->setPos(242, 257);
 		if ((button = guiElement(_scene, "BTN_MNU_GET_FULL")))
 			button->showAndActivate();
 	}

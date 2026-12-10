@@ -229,8 +229,8 @@ void CatalogManager::showPage(const Common::String &id) {
 	if (!_current)
 		return;
 	addPicture(_current->_infoPicture);
-	element("BTN_TASK_PREV")->setPos(Common::Point(480, 490));
-	element("BTN_TASK_NEXT")->setPos(Common::Point(590, 490));
+	element("BTN_TASK_PREV")->setPos(480, 490);
+	element("BTN_TASK_NEXT")->setPos(590, 490);
 	if (_current == _items.front())
 		element("BTN_TASK_PREV")->hideAndDeactivate();
 	else
@@ -264,8 +264,8 @@ void CatalogManager::hidePage() {
 		element("BTN_MENU_BAY_BACK")->hideAndDeactivate();
 	}
 	if (_scene) {
-		element("BTN_TASK_PREV")->setPos(Common::Point(160, 490));
-		element("BTN_TASK_NEXT")->setPos(Common::Point(270, 490));
+		element("BTN_TASK_PREV")->setPos(160, 490);
+		element("BTN_TASK_NEXT")->setPos(270, 490);
 	}
 	_pageShown = false;
 	setRenderMessage(false);
@@ -345,7 +345,7 @@ void CatalogManager::show() {
 		if (column == 0)
 			y += 63;
 		GuiElement *button = _items[j]->_button;
-		button->setPos(Common::Point(x, y));
+		button->setPos(x, y);
 		if (_items[j]->_unlocked)
 			button->activate();
 		button->show();

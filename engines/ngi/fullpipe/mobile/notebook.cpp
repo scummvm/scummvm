@@ -520,15 +520,15 @@ void Notebook::activateGuiMenuBuy(bool buy) {
 	if (upgrade == 1) {
 		guiElement("BTN_MENU_BAY_1")->deactivate();
 		guiElement("BTN_MENU_BAY_1")->hide();
-		guiElement("BTN_MENU_BAY_2")->setPos(Common::Point(460, 190));
-		guiElement("BTN_MENU_BAY_3")->setPos(Common::Point(460, 295));
+		guiElement("BTN_MENU_BAY_2")->setPos(460, 190);
+		guiElement("BTN_MENU_BAY_3")->setPos(460, 295);
 	}
 	if (upgrade == 2) {
 		guiElement("BTN_MENU_BAY_1")->deactivate();
 		guiElement("BTN_MENU_BAY_1")->hide();
 		guiElement("BTN_MENU_BAY_2")->deactivate();
 		guiElement("BTN_MENU_BAY_2")->hide();
-		guiElement("BTN_MENU_BAY_3")->setPos(Common::Point(460, 190));
+		guiElement("BTN_MENU_BAY_3")->setPos(460, 190);
 	}
 }
 

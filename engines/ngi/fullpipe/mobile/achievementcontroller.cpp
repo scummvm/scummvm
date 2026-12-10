@@ -58,10 +58,10 @@ void AchievementController::onShow() {
 	_fbIcon = _scene->findPictureObjectById(PIC_SC_ACHIEVEMENT_FB_ICON, 0);
 	GuiManager *gui = _scene->_guiManager.get();
 	if (_achievement && (_achievement->_state == Achievement::kNotReached || _achievement->_isFB)) {
-		gui->getElement("BTN_SC_ACHIEVEMENT_CLOSE")->setPos(Common::Point(345, 374));
+		gui->getElement("BTN_SC_ACHIEVEMENT_CLOSE")->setPos(345, 374);
 		gui->getElement("BTN_SC_ACHIEVEMENT_FB")->hideAndDeactivate();
 	} else {
-		gui->getElement("BTN_SC_ACHIEVEMENT_CLOSE")->setPos(Common::Point(430, 374));
+		gui->getElement("BTN_SC_ACHIEVEMENT_CLOSE")->setPos(430, 374);
 		gui->getElement("BTN_SC_ACHIEVEMENT_FB")->showAndActivate();
 	}
 }

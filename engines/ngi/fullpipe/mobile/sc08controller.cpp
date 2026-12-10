@@ -203,17 +203,17 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 			slideOut = true;
 		} else {
 			if (!_arrowUp->isVisible()) {
-				_arrowUp->setPos(Common::Point((int)((float)right + 50.0f), 495));
+				_arrowUp->setPos((float)right + 50.0f, 495);
 				_arrowUp->show();
 				return;
 			}
-			const Common::Point size = _arrowUp->_size;
-			const Common::Point pos = _arrowUp->_pos;
-			const float target = ((float)right - (float)size.x) - 50.0f;
-			if ((float)pos.x > target)
-				_arrowUp->setPos(Common::Point((int)((float)pos.x - (float)elapsed * 0.15f), 495));
+			const Vector2 size = _arrowUp->getSize();
+			const Vector2 pos = _arrowUp->getXY();
+			const float target = ((float)right - size.x) - 50.0f;
+			if (pos.x > target)
+				_arrowUp->setPos(pos.x - (float)elapsed * 0.15f, 495);
 			else
-				_arrowUp->setPos(Common::Point((int)target, 495));
+				_arrowUp->setPos(target, 495);
 			return;
 		}
 	} else if (_arrowUp->isVisible()) {
@@ -221,9 +221,9 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 	}
 
 	if (slideOut) {
-		const Common::Point pos = _arrowUp->_pos;
-		_arrowUp->setPos(Common::Point((int)((float)pos.x + (float)elapsed * 0.15f), 495));
-		if ((float)_arrowUp->_pos.x > (float)right)
+		const Vector2 pos = _arrowUp->getXY();
+		_arrowUp->setPos(pos.x + (float)elapsed * 0.15f, 495);
+		if (_arrowUp->_pos.x > (float)right)
 			_arrowUp->hide();
 	}
 }
