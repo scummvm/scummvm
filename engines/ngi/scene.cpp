@@ -2904,17 +2904,21 @@ bool Scene::tryInterruptQueues() {
 		if (_interactionQueues[i]->_state != 0)
 			_interactionQueues[i]->tryInterrupt();
 	}
-	for (uint i = 0; i < _madeQueues.size(); i++) {
-		if (_madeQueues[i]->_state != 0)
-			_madeQueues[i]->tryInterrupt();
-	}
-	for (uint i = 0; i < _messageQueues.size(); i++) {
-		if (_messageQueues[i]->_state != 0)
-			_messageQueues[i]->tryInterrupt();
-	}
-	for (const QueueEntry &entry : _requeued) {
-		if (entry._queue->_state != 0)
-			entry._queue->tryInterrupt();
+	if (g_ngi->_gameVersion >= 201509) {
+		uint key = 0;
+		for (bool first = true; MessageQueue *queue = nextQueueByKey(first, key); first = false) {
+			if (queue->_state != 0)
+				queue->tryInterrupt();
+		}
+	} else {
+		for (uint i = 0; i < _madeQueues.size(); i++) {
+			if (_madeQueues[i]->_state != 0)
+				_madeQueues[i]->tryInterrupt();
+		}
+		for (uint i = 0; i < _messageQueues.size(); i++) {
+			if (_messageQueues[i]->_state != 0)
+				_messageQueues[i]->tryInterrupt();
+		}
 	}
 	return !isQueuesProcessed(true);
 }
