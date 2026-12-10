@@ -3005,11 +3005,15 @@ void XmlCheck::checkRoamingParams() {
 	scene._snapshotTaken = true;
 	controller->_log.clear();
 	scene.onShow();
-	check(controller->_log == "load(1) show(snapshot=0) " && !scene._snapshotTaken, "CScene::OnShow: the +5 branch loads the snapshot first (the file is gone: +5 is cleared), then the controller shows");
+	check(controller->_log == "load(1) show(snapshot=0) " && !scene._snapshotTaken, "CScene::OnShow: the +5 branch loads the snapshot first (+5 is cleared), then the controller shows");
 	scene._snapshotTaken = true;
 	controller->_log.clear();
 	scene.onHide();
-	check(controller->_log == "hide(snapshot=1,params=2,moveTo=0) load(1) " && !scene._snapshotTaken && scene._roamingParams.empty(), "CScene::OnHide: with +5 set the snapshot is loaded and no parameter is stored (the roaming objects get no OnHide)");
+	param = nullptr;
+	if (controller->_log == "hide(snapshot=1,params=2,moveTo=0) load(1) " && !scene._snapshotTaken && scene._roamingParams.size() == 2)
+		param = scene.findRoamingParam(roamer->getKey());
+	// SetXmlData (123E10) inserts the ROAMING_PARAMS of the snapshot of OnStartQueue
+	check(param && ABS(param->_center.x - 70.5f) < 0.01f, "CScene::OnHide: with +5 set the parameters are those of the loaded snapshot");
 
 	// the objects of the scene: OnHide of an own animation drops its MOVETO list, OnShow does nothing
 	scene._aniObjects.push_back(low);
