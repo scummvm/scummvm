@@ -152,7 +152,12 @@ TrembleItem *Tremble::addItem(GameObject *object) {
 		offset = _offsets[object->_id];
 	debugC(2, kDebugSceneLogic, "Tremble::addItem: object %d (%s), offset %g, %g", object->_id, object->_title.c_str(), offset.x, offset.y);
 	TrembleItem *item = new TrembleItem(*scene, object, new AniObject(source), offset);
-	_items.push_back(item);
+	uint pos = 0;
+	while (pos < _items.size() && reinterpret_cast<uintptr>(_items[pos]->_object) < reinterpret_cast<uintptr>(object))
+		pos++;
+	_items.insert_at(pos, item);
+	if (_current >= static_cast<int>(pos))
+		_current++;
 	return item;
 }
 
@@ -251,13 +256,7 @@ void Tremble::repopulateItems() {
 			addItem(object);
 	}
 
-	Common::Array<GameObject *> objects;
-	for (PictureObject *picture : scene->_pictureObjects)
-		objects.push_back(picture);
-	for (AniObject *ani : scene->_renderableAnis)
-		objects.push_back(ani);
-	for (AniObject *ani : scene->getRoamingAnis())
-		objects.push_back(ani);
+	const Common::Array<GameObject *> objects = scene->_renderables;
 	for (GameObject *object : objects) {
 		if (checkObject(object, scene->_sceneId) && !findItem(object))
 			addItem(object);
