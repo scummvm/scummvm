@@ -495,6 +495,26 @@ void GameObject::getXmlData(Common::String &text) {
 	xmlSerializeU32(text, "flags", (_objectFlags & ~1) | ((_flags & 4) ? 1 : 0));
 }
 
+// CVisibleObject::GetXmlData (126EC0)
+void GameObject::getXmlDataVisible(Common::String &text) {
+	GameObject::getXmlData(text);
+	xmlSerializeFloat(text, "x", _x);
+	xmlSerializeFloat(text, "y", _y);
+	xmlSerializeFloat(text, "z", _z);
+	xmlSerializeFloat(text, "rot", _rotation);
+	Vector2 scale;
+	scale.x = _scaleX;
+	scale.y = _scaleY;
+	xmlSerializeVector2(text, "scale", scale);
+	Vector4 partial;
+	partial.x = _windowLeft;
+	partial.y = _windowTop;
+	partial.z = _windowRight;
+	partial.w = _windowBottom;
+	xmlSerializeVector4(text, "partial", partial);
+	xmlSerializeInt(text, "mirror", (_flags & 8) ? 1 : 0);
+}
+
 // CGameObject::Copy (F2694)
 GameObject *GameObject::copy() {
 	return new GameObject(this);

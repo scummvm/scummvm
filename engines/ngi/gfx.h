@@ -269,6 +269,8 @@ class GameObject : public GObject {
 	void setXmlData(const XmlNode &node) override;
 	/** CGameObject::GetXmlData (EF2E4): id, copy, flags */
 	void getXmlData(Common::String &text) override;
+	/** CVisibleObject::GetXmlData (126EC0) */
+	void getXmlDataVisible(Common::String &text);
 	/** CGameObject::Copy (F2694), slot 11 */
 	virtual GameObject *copy();
 	/** CGameObject::IsClassId (105844) */

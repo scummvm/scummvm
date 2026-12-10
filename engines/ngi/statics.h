@@ -337,6 +337,8 @@ public:
 	void init(const XmlNode &node) override;
 	/** CAniObject::SetXmlData (F2CC8) and COldAniObject::SetXmlData (161DD0): isUnlock */
 	void setXmlData(const XmlNode &node) override;
+	/** CAniObject::GetXmlData (F2BC4); COldAniObject::GetXmlData 161A54 adds isUnlock */
+	void getXmlData(Common::String &text) override;
 
 	/** the Windows view of the position, the pivot (_x/_y hold the top left from 201509) */
 	int pivotX() const override;

@@ -35,6 +35,7 @@
 #include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -208,6 +209,59 @@ void AniObject::setXmlData(const XmlNode &node) {
 
 	if (_oldAni)
 		_characterSent = node.attrBool("isUnlock", false);
+}
+
+// CAniObject::GetXmlData (F2BC4), COldAniObject::GetXmlData (161A54): the movement is stopped to
+// write the statics, then started again
+void AniObject::getXmlData(Common::String &text) {
+	const Movement *movement = currMovement();
+	const bool moving = movement != nullptr;
+	bool cycled = false;
+	bool reverse = false;
+	bool mirror = false;
+	bool timerRuns = false;
+	int movementId = 0;
+	int curFrame = -1;
+	int stopFrame = -1;
+	if (moving) {
+		movementId = movement->_id;
+		cycled = movement->_cycled;
+		reverse = movement->_reverse;
+		mirror = (_flags & 8) != 0;
+		curFrame = getCurFrame();
+		timerRuns = movement->_timerRuns;
+		stopFrame = movement->_stopFrame;
+		stopMovementToPrev(true);
+	}
+
+	if (_oldAni) {
+		GameObject::getXmlData(text);
+		xmlSerializeFloat(text, "x", getCenterF().x);
+		xmlSerializeFloat(text, "y", getCenterF().y);
+		xmlSerializeFloat(text, "z", _z);
+		xmlSerializeFloat(text, "rot", _rotation);
+		Vector2 scale;
+		scale.x = _scaleX;
+		scale.y = _scaleY;
+		xmlSerializeVector2(text, "scale", scale);
+		Vector4 partial;
+		partial.x = _windowLeft;
+		partial.y = _windowTop;
+		partial.z = _windowRight;
+		partial.w = _windowBottom;
+		xmlSerializeVector4(text, "partial", partial);
+		xmlSerializeInt(text, "mirror", (_flags & 8) ? 1 : 0);
+	} else {
+		getXmlDataVisible(text);
+	}
+	xmlSerializeString(text, "static", g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_staticsId)));
+	if (_oldAni)
+		xmlSerializeInt(text, "isUnlock", _characterSent ? 1 : 0);
+
+	if (moving) {
+		startMovementAndroid(movementId, stopFrame, mirror, cycled, reverse, -1, true);
+		setCurFrame(curFrame, timerRuns, true);
+	}
 }
 
 AniObject::~AniObject() {
