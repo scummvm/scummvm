@@ -386,8 +386,6 @@ void Sc29Controller::calcScore() {
 
 // CSc29Controller::CanShowHelp (18D948): not while the arcade interface is shown
 bool Sc29Controller::canShowHelp() {
-	if (!controllerRunsSceneLogic())
-		return FPController::canShowHelp();
 	return g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden;
 }
 
@@ -451,7 +449,7 @@ void Sc29Controller::onClickPorter() {
 		_manX = center.x;
 		_manY = center.y;
 		if (fabsf(351.0f - _manX) <= 3.0f && fabsf(443.0f - _manY) <= 3.0f) {
-			if (!man->currMovement() && man->currStatics()->_staticsId == ST_MAN_RIGHT && !(man->_flags & 8)) {
+			if (!man->currMovement() && man->getStaticsId() == ST_MAN_RIGHT && !(man->_flags & 8)) {
 				doJumptoL();
 				return;
 			}
@@ -466,7 +464,7 @@ void Sc29Controller::onClickPorter() {
 		_manX = center.x;
 		_manY = center.y;
 		if (fabsf(1582.0f - _manX) <= 3.0f && fabsf(445.0f - _manY) <= 3.0f) {
-			if (!man->currMovement() && man->currStatics()->_staticsId == ST_MAN_RIGHT && (man->_flags & 8)) {
+			if (!man->currMovement() && man->getStaticsId() == ST_MAN_RIGHT && (man->_flags & 8)) {
 				doJumptoR();
 				return;
 			}
