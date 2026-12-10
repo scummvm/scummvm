@@ -61,13 +61,24 @@ namespace NGI {
 
 // CGame::FindScene (FD030): the scenes 0, 1 and 2 are the inventory, the wait screen and the splash
 Scene *NGIEngine::findScene(int sceneId) {
+	if (usesXMLProject()) {
+		switch (sceneId) {
+		case 0:
+			return _inventory;
+		case 1:
+			return _waitScreen.get();
+		case SC_SPLASH:
+			return _splashScreen.get();
+		default:
+			break;
+		}
+		Scene *scene = _gameProject->findScene(sceneId);
+		if (!scene)
+			warning("Can't find scene.");
+		return scene;
+	}
 	if (sceneId == 0 && _inventory)
 		return _inventory;
-	if (sceneId == 1 && _waitScreen)
-		return _waitScreen.get();
-	// the splash scene is the scene 2 of the original's scene map, but the project does not list it
-	if (sceneId == SC_SPLASH && _splashScreen)
-		return _splashScreen.get();
 	return _gameProject->findScene(sceneId);
 }
 
