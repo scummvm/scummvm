@@ -797,7 +797,7 @@ bool GameState::restoreLba2Scene() {
 	if (globals.sceneStart.x == -1 || globals.checksum != scene._checksum) {
 		scene._sceneStart = scene._sceneHeroPos;
 		scene._sceneHero->_posObj = scene._sceneStart;
-		scene._startYFalling = scene._sceneStart.y;
+		scene._startYFalling = 0;
 		return false;
 	}
 	uint32 patchBytes = 0;
@@ -885,11 +885,15 @@ bool GameState::restoreLba2Scene() {
 			actor._wagon.end = ClampAngle(source.boundAngle[4]);
 			actor._wagon.frontAxle = source.coordinates[0];
 			actor._wagon.rearAxle = source.coordinates[2];
+		} else if (actor._flags.bSprite3D) {
+			actor._spriteMoveSpeed = speed;
+			actor._spriteMoveFraction = source.boundAngle[1];
+			actor._spriteMoveTime = source.boundAngle[2];
 		} else if (actor._move == ControlMode::kManual) {
 			actor._manualTurnSpeed = speed;
 			actor._manualTurnFraction = source.boundAngle[1];
 			actor._manualTurnTime = source.boundAngle[2];
-		} else if (!actor._flags.bSprite3D && speed) {
+		} else if (speed) {
 			int32 delta = ClampAngle(source.boundAngle[4] - actor._beta);
 			if (speed < 0 && delta != 0) {
 				delta -= LBAAngles::ANGLE_360;
@@ -1098,6 +1102,10 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 			dest.boundAngle[2] = actor._wagon.lastTime;
 			dest.boundAngle[3] = actor._wagon.angle;
 			dest.boundAngle[4] = actor._wagon.end;
+		} else if (actor._flags.bSprite3D) {
+			dest.boundAngle[0] = actor._spriteMoveSpeed;
+			dest.boundAngle[1] = actor._spriteMoveFraction;
+			dest.boundAngle[2] = actor._spriteMoveTime;
 		} else if (actor._move == ControlMode::kManual) {
 			dest.boundAngle[0] = actor._manualTurnSpeed;
 			dest.boundAngle[1] = actor._manualTurnFraction;
