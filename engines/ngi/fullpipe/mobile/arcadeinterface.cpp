@@ -129,36 +129,29 @@ void ArcadeInterface::decCounter() {
 		_active--;
 }
 
+// CArcadeInterface::Update (146C4C)
 void ArcadeInterface::update(uint32 elapsed) {
-	if (_arcadeSceneId) {
+	if (_arcadeSceneId && _progress[_arcadeSceneId] >= 0) {
 		float &progress = _progress[_arcadeSceneId];
 		const float limit = _limits[_arcadeSceneId];
-		if (progress >= 0) {
+		if (limit > progress) {
+			progress += elapsed;
 			if (limit > progress) {
-				progress += elapsed;
-				if (limit > progress) {
-					if (_skipProgress)
-						_skipProgress->setFraction(progress / limit);
-					_blinkTime = 0;
-				} else {
-					// the time is up: the skip button works
-					if (_skipProgress)
-						_skipProgress->hide();
-					if (_skipButton)
-						_skipButton->activate();
-				}
-			} else if (_blinkTime < kBlinkTime) {
-				_blinkTime += elapsed;
-				if ((_blinkTime / kBlinkPeriod) & 1) {
-					if (_skipHighlight)
-						_skipHighlight->hide();
-				} else {
-					if (_skipHighlight)
-						_skipHighlight->show();
-					const Sound *sound = g_ngi->findSound(kSoundSkipBlink);
-					if (sound && !sound->isPlaying())
-						g_ngi->playSound(kSoundSkipBlink, 0);
-				}
+				_skipProgress->setFraction(progress / limit);
+				_blinkTime = 0;
+			} else {
+				// the time is up: the skip button works
+				_skipProgress->hide();
+				_skipButton->activate();
+			}
+		} else if (_blinkTime < kBlinkTime) {
+			_blinkTime += elapsed;
+			if ((_blinkTime / kBlinkPeriod) & 1) {
+				_skipHighlight->hide();
+			} else {
+				_skipHighlight->show();
+				if (!g_ngi->_soundManager.isPlayed(kSoundSkipBlink, 0))
+					g_ngi->_soundManager.play(kSoundSkipBlink, 0, -1.0f, -1.0f, 0);
 			}
 		}
 	}
