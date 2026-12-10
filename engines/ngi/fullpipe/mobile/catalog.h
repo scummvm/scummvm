@@ -25,6 +25,8 @@
 #include "common/array.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
+
 namespace Common {
 class Serializer;
 }
@@ -58,25 +60,26 @@ public:
 };
 
 /** CCatalogManager (NGIEngine::_catalogManager): the characters of catalog.xml (notebook) */
-class CatalogManager {
+class CatalogManager : public GObject {
 public:
 	/** CCatalogManager::CCatalogManager */
 	CatalogManager();
 	/** CCatalogManager::~CCatalogManager: the items go, their buttons belong to the scene */
-	~CatalogManager();
+	~CatalogManager() override;
 
 	/** CCatalogManager::Init: reads the file, one button for every character */
 	void init(const char *path);
 	/** CCatalogManager::CleanXml: all characters locked again */
-	void cleanXml();
+	void cleanXml() override;
 	/** CCatalogManager::Clear */
 	void clear();
 	/** CCatalogManager::SetXmlData: "isUnlock" of every ITEM */
-	void setXmlData(const XmlNode &node);
-	/** CCatalogManager::GetXmlData: the original writes catalog.sav, here the savegame holds it */
+	void setXmlData(const XmlNode &node) override;
+	/** the part of the ScummVM savegame */
 	void syncGame(Common::Serializer &s);
-	/** CCatalogManager::GetSavePath: the file of the original, the engine saves with syncGame */
-	Common::String getSavePath() const { return "catalog.sav"; }
+	/** CCatalogManager::GetSavePath (15BC40) and GetXmlData (159640) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
 
 	/** CCatalogManager::FindElement */
 	CatalogItem *findElement(const Common::String &id) const;

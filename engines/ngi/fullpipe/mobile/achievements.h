@@ -26,6 +26,7 @@
 #include "common/str.h"
 #include "common/str-array.h"
 
+#include "ngi/gobject.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -57,8 +58,8 @@ public:
 	bool init(const XmlNode &node);
 	/** CAchievement::LoadParam (145958) */
 	bool loadParam(const XmlNode &node);
-	/** CAchievement::GetXmlData (145054): not written (no XML serializer) */
-	void getXmlData();
+	/** CAchievement::GetXmlData (145054) */
+	void getXmlData(Common::String &text) const;
 	/** CAchievement::SetXmlData (1451B0) */
 	bool setXmlData(const XmlNode &node);
 	/** CAchievement::CleanXml (1461E8): the state of a new game */
@@ -121,21 +122,21 @@ private:
 };
 
 /** CAchievementsManager (CSingleton), achievements.xml */
-class AchievementsManager {
+class AchievementsManager : public GObject {
 public:
 	AchievementsManager();
-	~AchievementsManager();
+	~AchievementsManager() override;
 
 	/** CAchievementsManager::Init (146488): reads achievements.xml */
 	void init(const char *path);
 	/** CAchievementsManager::GetSavePath (145EAC, slot 6): "achievements.sav" */
-	Common::String getSavePath() const;
+	Common::String getSavePath(bool temp) override;
 	/** CAchievementsManager::GetXmlData (145130, slot 7) */
-	void getXmlData();
+	void getXmlData(Common::String &text) override;
 	/** CAchievementsManager::SetXmlData (145204, slot 8): the ACHIEVEMENT children, by their order */
-	void setXmlData(const XmlNode &node);
+	void setXmlData(const XmlNode &node) override;
 	/** CAchievementsManager::CleanXml (14620E, slot 5) */
-	void cleanXml();
+	void cleanXml() override;
 	/** achievements.sav is the achievements of the ScummVM: the reached ones are reached, no banner */
 	void loadFromAchMan();
 

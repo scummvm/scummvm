@@ -24,7 +24,9 @@
 #include "ngi/ngi.h"
 #include "ngi/font.h"
 #include "ngi/objects.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
@@ -238,6 +240,28 @@ void TutorialManager::setXmlData(const XmlNode &node) {
 		if (_tutorials.size() > i && node[i].name() == "TUTORIAL")
 			_tutorials[i]->setXmlData(node[i]);
 	}
+}
+
+// CTutorial::GetXmlData (1A2AFC)
+void Tutorial::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "TUTORIAL");
+	xmlSerializeU32(text, "curState", _state);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CTutorialManager::GetSavePath (1A3240)
+Common::String TutorialManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/tutorials.sav";
+}
+
+// CTutorialManager::GetXmlData (1A2B70)
+void TutorialManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "TUTORIALS");
+	xmlSerializeInt(text, "isActive", _active);
+	xmlStartChildren(text);
+	for (const Tutorial *tutorial : _tutorials)
+		tutorial->getXmlData(text);
+	xmlCloseNode(text, "TUTORIALS");
 }
 
 // CTutorialManager::GetXmlData, CTutorial::GetXmlData; a loaded state 3 is 2

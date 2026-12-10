@@ -28,6 +28,7 @@
 #include "common/rect.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
 #include "ngi/xmlnode.h"
 
 namespace Common {
@@ -51,6 +52,8 @@ public:
 	bool init(const XmlNode &node);
 	/** CExit::LoadParam: reads the parameters of an exit that exists */
 	void loadParam(const XmlNode &node);
+	/** CExit::GetXmlData (144940) */
+	void getXmlData(Common::String &text) const;
 	void onHide();
 	void onShow();
 	void onRender(float scrollX, float scrollY);
@@ -105,10 +108,10 @@ private:
 };
 
 /** CExitManager (CSingleton, NGIEngine::_exitManager): the exits of all scenes */
-class ExitManager {
+class ExitManager : public GObject {
 public:
 	ExitManager();
-	~ExitManager();
+	~ExitManager() override;
 
 	/** CExitManager::Init (144DBC): the EXIT nodes of exits.xml, over the scenes that exist */
 	void init(const char *path);
@@ -135,8 +138,11 @@ public:
 	Exit *getExitNum(int index) const;
 	uint getNumExits() const { return _exits.size(); }
 	/** CExitManager::SetXmlData and CleanXml: the saved state */
-	void setXmlData(const XmlNode &node);
-	void cleanXml();
+	void setXmlData(const XmlNode &node) override;
+	void cleanXml() override;
+	/** CExitManager::GetSavePath (144C40) and GetXmlData (144A68) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
 	/** CExitManager::GetXmlData and SetXmlData for the savegames (_saved: scenes not loaded yet) */
 	void syncGame(Common::Serializer &s);
 

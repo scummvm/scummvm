@@ -22,6 +22,7 @@
 #include "common/debug.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
@@ -409,30 +410,29 @@ void StateManager::cleanXml() {
 }
 
 // CStateManager::GetSavePath (19F864)
-Common::String StateManager::getSavePath(bool flag) const {
-	warnOnce("CStateManager::GetSavePath: CPathManager is not ported, only the file name is given");
-	return "states.sav";
+Common::String StateManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/states.sav";
 }
 
 // CStateManager::GetXmlData (19F3C8)
-void StateManager::getXmlData(Common::String &out) const {
-	xmlOpenNodeWithAttr(out, "OBJSTATES");
-	xmlStartChildren(out);
+void StateManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "OBJSTATES");
+	xmlStartChildren(text);
 	for (uint i = 0; i < _objStates.size(); i++) {
 		const ObjState *objState = _objStates[i];
-		xmlOpenNodeWithAttr(out, "OBJECT");
-		xmlSerializeString(out, "title", objState->_title);
-		xmlSerializeU32(out, "curState", objState->_curState);
-		xmlStartChildren(out);
+		xmlOpenNodeWithAttr(text, "OBJECT");
+		xmlSerializeString(text, "title", objState->_title);
+		xmlSerializeU32(text, "curState", objState->_curState);
+		xmlStartChildren(text);
 		for (uint j = 0; j < objState->_states.size(); j++) {
-			xmlOpenNodeWithAttr(out, "STATE");
-			xmlSerializeString(out, "title", objState->_states[j]->_name);
-			xmlSerializeU32(out, "num", objState->_states[j]->_value);
-			xmlCloseNodeWithAttr(out);
+			xmlOpenNodeWithAttr(text, "STATE");
+			xmlSerializeString(text, "title", objState->_states[j]->_name);
+			xmlSerializeU32(text, "num", objState->_states[j]->_value);
+			xmlCloseNodeWithAttr(text);
 		}
-		xmlCloseNode(out, "OBJECT");
+		xmlCloseNode(text, "OBJECT");
 	}
-	xmlCloseNode(out, "OBJSTATES");
+	xmlCloseNode(text, "OBJSTATES");
 }
 
 // CStateManager::SetXmlData (19F5E8)

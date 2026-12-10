@@ -22,6 +22,8 @@
 #include "common/serializer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/utils.h"
 #include "ngi/font.h"
 #include "ngi/objects.h"
@@ -568,7 +570,35 @@ void ExitManager::applySaved(uint pictureId, const SavedExit &saved) {
 	setExitOffset(pictureId, saved.offsetX, saved.offsetY);
 }
 
-// CExit::GetXmlData (144940), CExitManager::GetXmlData (144A68): the exits in their order
+// CExit::GetXmlData (144940)
+void Exit::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "EXIT");
+	xmlSerializeString(text, "vis_dst", g_ngi->_gameProject->_objectIds.findName(getVisId()));
+	xmlSerializeU32(text, "curState", _state);
+	xmlSerializeFloat(text, "angle", _angle);
+	xmlSerializeU32(text, "intersect", _intersect);
+	Vector2 offset;
+	offset.x = _offsetX;
+	offset.y = _offsetY;
+	xmlSerializeVector2(text, "offset", offset);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CExitManager::GetSavePath (144C40)
+Common::String ExitManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/exits.sav";
+}
+
+// CExitManager::GetXmlData (144A68)
+void ExitManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "EXITS");
+	xmlStartChildren(text);
+	for (const Exit *exit : _exits)
+		exit->getXmlData(text);
+	xmlCloseNode(text, "EXITS");
+}
+
+// the part of the ScummVM savegame
 void ExitManager::syncGame(Common::Serializer &s) {
 	uint32 count = _exits.size();
 	if (s.isSaving()) {

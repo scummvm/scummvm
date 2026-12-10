@@ -26,6 +26,8 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
@@ -178,7 +180,45 @@ void ChapterManager::showChapterDialog(const Common::String &id, bool isStart) {
 	g_ngi->pushScene(SC_CHAPTER);
 }
 
-// CChapterManager::GetXmlData / SetXmlData
+// CChapter::GetXmlData (147624)
+void Chapter::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "CHAPTER");
+	xmlSerializeU32(text, "countShow", _countShow);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CChapter::SetXmlData (147764)
+void Chapter::setXmlData(const XmlNode &node) {
+	_countShow = node.attrInt("countShow", 0);
+}
+
+// CChapterManager::GetSavePath (147F60)
+Common::String ChapterManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/chapter.sav";
+}
+
+// CChapterManager::GetXmlData (147698): "timeStart" is the time spent in the chapter
+void ChapterManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "CHAPTERS");
+	xmlSerializeInt(text, "activeChapter", _activeChapter);
+	xmlSerializeInt(text, "timeStart", static_cast<int>(g_system->getMillis() - _timeStart));
+	xmlStartChildren(text);
+	for (const Chapter *chapter : _chapters)
+		chapter->getXmlData(text);
+	xmlCloseNode(text, "CHAPTERS");
+}
+
+// CChapterManager::SetXmlData (14777C): the children are in the order of chapter.xml
+void ChapterManager::setXmlData(const XmlNode &node) {
+	_activeChapter = node.attrInt("activeChapter", 0);
+	_timeStart = g_system->getMillis() - node.attrInt("timeStart", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "CHAPTER")
+			_chapters[i]->setXmlData(node[i]);
+	}
+}
+
+// the part of the ScummVM savegame
 void ChapterManager::syncGame(Common::Serializer &s) {
 	s.syncAsSint32LE(_activeChapter);
 	uint32 elapsed = g_system->getMillis() - _timeStart;

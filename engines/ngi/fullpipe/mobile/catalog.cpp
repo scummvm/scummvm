@@ -23,6 +23,8 @@
 #include "common/serializer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/debugger.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
@@ -139,7 +141,25 @@ void CatalogManager::setXmlData(const XmlNode &node) {
 	}
 }
 
+// CCatalogManager::GetSavePath (15BC40)
+Common::String CatalogManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/catalog.sav";
+}
+
 // CCatalogManager::GetXmlData (159640): the id and the state of every item
+void CatalogManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "CATALOG");
+	xmlStartChildren(text);
+	for (const CatalogItem *item : _items) {
+		xmlOpenNodeWithAttr(text, "ITEM");
+		xmlSerializeString(text, "id", item->getId());
+		xmlSerializeInt(text, "isUnlock", item->_unlocked);
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "CATALOG");
+}
+
+// the part of the ScummVM savegame
 void CatalogManager::syncGame(Common::Serializer &s) {
 	uint32 count = _items.size();
 	s.syncAsUint32LE(count);

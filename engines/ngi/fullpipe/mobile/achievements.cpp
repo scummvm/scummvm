@@ -24,6 +24,8 @@
 #include "engines/achievements.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -102,8 +104,13 @@ bool Achievement::loadParam(const XmlNode &node) {
 }
 
 // CAchievement::GetXmlData (145054)
-void Achievement::getXmlData() {
-	warnOnce("CAchievement::GetXmlData: the XML serializer of CGObject::SaveXml is not ported, achievements.sav is not written");
+void Achievement::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "ACHIEVEMENT");
+	xmlSerializeU32(text, "curState", _state);
+	xmlSerializeInt(text, "curActivatingCounter", _curActivatingCounter);
+	xmlSerializeInt(text, "curBlokingCounter", _curBlockingCounter);
+	xmlSerializeInt(text, "isFB", _isFB);
+	xmlCloseNodeWithAttr(text);
 }
 
 // CAchievement::SetXmlData (1451B0)
@@ -323,15 +330,17 @@ void AchievementsManager::init(const char *path) {
 }
 
 // CAchievementsManager::GetSavePath (145EAC)
-Common::String AchievementsManager::getSavePath() const {
-	warnOnce("CAchievementsManager::GetSavePath: CPathManager is not ported, only the file name is given");
-	return "achievements.sav";
+Common::String AchievementsManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/achievements.sav";
 }
 
 // CAchievementsManager::GetXmlData (145130)
-void AchievementsManager::getXmlData() {
-	for (Achievement *achievement : _achievements)
-		achievement->getXmlData();
+void AchievementsManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "ACHIEVEMENTS");
+	xmlStartChildren(text);
+	for (const Achievement *achievement : _achievements)
+		achievement->getXmlData(text);
+	xmlCloseNode(text, "ACHIEVEMENTS");
 }
 
 // CAchievementsManager::SetXmlData (145204): the children are in the order of the file

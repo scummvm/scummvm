@@ -29,6 +29,7 @@
 #include "common/ptr.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -73,10 +74,10 @@ struct IntData {
 
 /** CStateManager (CSingleton, CGObject): object states (objstates.xml) and the activity of
  *  the interactions that depend on them, see docs/android-statemanager-notes.md */
-class StateManager {
+class StateManager : public GObject {
 public:
 	StateManager();
-	~StateManager();
+	~StateManager() override;
 
 	/** CStateManager::Init (1A1660): objstates.xml, OBJECT and INTERACTION nodes */
 	bool init(const Common::Path &path);
@@ -105,14 +106,14 @@ public:
 	/** CStateManager::SetStartStates (1A01B8): CLift::ResetButtons, start state of 83 objects */
 	void setStartStates();
 	/** CStateManager::CleanXml (1A155C, vtable slot CGObject::CleanXml): SetStartStates */
-	void cleanXml();
+	void cleanXml() override;
 
-	/** CStateManager::GetSavePath (19F864): CPathManager is not ported */
-	Common::String getSavePath(bool flag) const;
+	/** CStateManager::GetSavePath (19F864) */
+	Common::String getSavePath(bool temp) override;
 	/** CStateManager::GetXmlData (19F3C8): OBJSTATES with OBJECT / STATE nodes as text */
-	void getXmlData(Common::String &out) const;
+	void getXmlData(Common::String &text) override;
 	/** CStateManager::SetXmlData (19F5E8): the node OBJSTATES that GetXmlData wrote */
-	void setXmlData(const XmlNode &node);
+	void setXmlData(const XmlNode &node) override;
 
 	// DEVIATION D-statemanager-2: saves keep the object states in the GameVar OBJSTATES (Windows
 	// format), not states.sav; they are written to it before a save and taken from it after a load

@@ -30,6 +30,8 @@
 #include "common/str.h"
 #include "common/str-array.h"
 
+#include "ngi/gobject.h"
+
 namespace Common {
 class Serializer;
 }
@@ -108,20 +110,27 @@ public:
 	void enableHint(int index, bool enable);
 
 	void setState(int newState);
+	/** CTask::GetXmlData (158B20), SetXmlData (158C98) */
+	void getXmlData(Common::String &text) const;
+	void setXmlData(const XmlNode &node);
 	void syncGame(Common::Serializer &s);
 };
 
-class TaskManager {
+class TaskManager : public GObject {
 	friend struct XmlCheck;
 
 public:
 	TaskManager();
-	~TaskManager();
+	~TaskManager() override;
 
 	// CTaskManager::Init: loads tasks.xml, known tasks are reloaded, not duplicated
 	bool init(const Common::Path &path, const ObjectIdList &objectIds);
 	void clear();
-	void cleanXml();
+	void cleanXml() override;
+	/** CTaskManager::GetSavePath (15BBC8), GetXmlData (159854), SetXmlData (15FC00) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 
 	uint getNumTasks() const { return _tasks.size(); }
 	Task *getTask(uint index) const;

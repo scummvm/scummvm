@@ -26,6 +26,8 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/debugger.h"
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
@@ -226,7 +228,34 @@ void Task::setState(int newState) {
 		g_ngi->_taskManager->onTaskStateChanged(_id);
 }
 
-// CTask::GetXmlData / SetXmlData (the original saves them as XML)
+// CTask::GetXmlData (158B20)
+void Task::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "TASK");
+	xmlSerializeU32(text, "curState", _state);
+	xmlSerializeInt(text, "number", _number);
+	xmlStartChildren(text);
+	for (const TaskHint &hint : _hints) {
+		xmlOpenNodeWithAttr(text, "HINT");
+		xmlSerializeInt(text, "showing", hint.showing);
+		xmlSerializeInt(text, "blocked", hint.blocked);
+		xmlSerializeInt(text, "enabled", hint.enabled);
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "TASK");
+}
+
+// CTask::SetXmlData (158C98): the children are the hints, in their order
+void Task::setXmlData(const XmlNode &node) {
+	_state = node.attrInt("curState", 0);
+	_number = node.attrInt("number", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		_hints[i].showing = node[i].attrBool("showing", false);
+		_hints[i].blocked = node[i].attrBool("blocked", false);
+		_hints[i].enabled = node[i].attrBool("enabled", false);
+	}
+}
+
+// the part of the ScummVM savegame
 void Task::syncGame(Common::Serializer &s) {
 	s.syncAsSint32LE(_state);
 	s.syncAsSint32LE(_number);
@@ -506,7 +535,53 @@ void TaskManager::showActiveTaskDialog(bool tutorial) {
 	g_ngi->pushScene(SC_NOTEBOOK);
 }
 
-// CTaskManager::GetXmlData / SetXmlData (tasks.sav of the original)
+// CTaskManager::GetSavePath (15BBC8)
+Common::String TaskManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/tasks.sav";
+}
+
+// CTaskManager::GetXmlData (159854)
+void TaskManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "TASKS");
+	xmlSerializeInt(text, "timer", _timer);
+	xmlSerializeInt(text, "bonuses", _bonuses);
+	xmlSerializeInt64(text, "waitTime", _waitTime);
+	xmlSerializeInt(text, "curTime", _curTime);
+	xmlSerializeInt(text, "upgrade", _upgrade);
+	xmlStartChildren(text);
+	for (const Task *task : _tasks)
+		task->getXmlData(text);
+	xmlOpenNodeWithAttr(text, "VISITED_SCENES");
+	xmlStartChildren(text);
+	for (int sceneId : _visitedScenes) {
+		xmlOpenNodeWithAttr(text, "SCENE");
+		xmlSerializeString(text, "sceneId", g_ngi->_gameProject->_objectIds.findName(sceneId));
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "VISITED_SCENES");
+	xmlCloseNode(text, "TASKS");
+}
+
+// CTaskManager::SetXmlData (15FC00): the TASK children are in the order of the tasks
+void TaskManager::setXmlData(const XmlNode &node) {
+	_timer = node.attrInt("timer", -1);
+	_bonuses = node.attrInt("bonuses", 5);
+	_curTime = node.attrInt("curTime", 2700000);
+	_waitTime = node.attrInt64("waitTime", -1);
+	_upgrade = node.attrInt("upgrade", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		if (child.name() == "TASK") {
+			_tasks[i]->setXmlData(child);
+		} else if (child.name() == "VISITED_SCENES") {
+			for (uint j = 0; j < child.childCount(); j++)
+				visitScene(g_ngi->_gameProject->_objectIds.find(child[j].attrStr("sceneId", "")));
+		}
+	}
+	g_ngi->_notebook->sortTasks();
+}
+
+// the part of the ScummVM savegame
 void TaskManager::syncGame(Common::Serializer &s) {
 	s.syncAsSint32LE(_timer);
 	s.syncAsSint32LE(_bonuses);
