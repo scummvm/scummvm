@@ -918,7 +918,7 @@ void AniObject::pushToPreload(Scene *scene) {
 		Movement *source = _movements[i];
 		if (!source || getMovement(source->_id))
 			continue;
-		Movement *copy = new Movement(source, this);
+		Movement *copy = new Movement(source, nullptr, -1, this);
 		_movements.push_back(copy);
 		g_ngi->_preloadManager->pushToPreload(scene, _id, copy->_id);
 	}
@@ -1091,17 +1091,24 @@ void AniObject::preloadMovements(MovTable *mt) {
 
 // CAniObject::GetFullSize (EEB00): the texture size times the scale, as floats
 Vector2 AniObject::getFullSize() const {
-	const Phase *phase = currMovement() ? currMovement()->_curPhase : currStatics();
-
-	Vector2 size;
-	size.x = 0.0f;
-	size.y = 0.0f;
-	if (phase) {
-		const Dims dims = phase->getDimensions();
-		size.x = dims.x * _scaleX;
-		size.y = dims.y * _scaleY;
+	float width = 0.0f;
+	float height = 0.0f;
+	const Movement *mov = currMovement();
+	if (mov && g_ngi->_gameVersion >= 201509) {
+		// CMovement::GetTexture (EED6C): the frame +88, nothing outside
+		mov->getTextureSize(width, height);
+	} else {
+		const Phase *phase = mov ? mov->_curPhase : currStatics();
+		if (phase) {
+			const Dims dims = phase->getDimensions();
+			width = dims.x;
+			height = dims.y;
+		}
 	}
 
+	Vector2 size;
+	size.x = width * _scaleX;
+	size.y = height * _scaleY;
 	return size;
 }
 
@@ -1701,7 +1708,7 @@ bool AniObject::fastStartMovement(int movementId, bool reverse) {
 }
 
 static bool movementIdLess(const Movement *a, const Movement *b) {
-	return a->_id < b->_id;
+	return static_cast<uint16>(a->_id) < static_cast<uint16>(b->_id);
 }
 
 // CAniObject::FindMovementsBeginStatic (F15EC): depth first search from the statics to the
@@ -1825,10 +1832,10 @@ bool AniObject::isExistLinkedMovements(int fromStaticsId, int toStaticsId) {
 void AniObject::moveToStaticChain(int staticsId) {
 	if (currMovement())
 		stopMovementToPrev(true);
-	if (!currStatics() || currStatics()->_staticsId == staticsId)
+	if (_staticsId == staticsId)
 		return;
 
-	const int current = currStatics()->_staticsId;
+	const int current = _staticsId;
 	Common::Array<Movement *> sorted = _movements;
 	Common::sort(sorted.begin(), sorted.end(), movementIdLess);
 
@@ -1865,7 +1872,7 @@ void AniObject::moveToStaticChain(int staticsId) {
 		}
 	}
 	if (chain.empty()) {
-		setStatic(staticsId);
+		setStatic(staticsId, false);
 		return;
 	}
 	for (Movement *step : chain)
