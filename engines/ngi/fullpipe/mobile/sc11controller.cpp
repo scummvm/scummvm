@@ -35,6 +35,7 @@
 #include "ngi/motion.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
+#include "ngi/soundmanager.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
@@ -299,17 +300,13 @@ void Sc11Controller::swingNextFunc2(AniObject *ani) {
 		if (newSide != oldSide && _arcadeRunning) {
 			// the sound of the swing passing the middle: SND_11_031 going back, SND_11_020 going forth
 			if ((float)oldInt >= rotation) {
-				const Sound *playing = g_ngi->findSound(SND_11_031);
-				if (!(playing && playing->isPlaying())) {
-					g_ngi->stopAllSoundInstances(SND_11_020);
-					g_ngi->playSound(SND_11_031, 0);
+				if (!g_ngi->_soundManager.isPlayed(SND_11_031, 0)) {
+					g_ngi->_soundManager.stop(SND_11_020);
+					g_ngi->_soundManager.play(SND_11_031, 0, -1.0f, -1.0f, 0);
 				}
-			} else {
-				const Sound *playing = g_ngi->findSound(SND_11_020);
-				if (!(playing && playing->isPlaying())) {
-					g_ngi->stopAllSoundInstances(SND_11_031);
-					g_ngi->playSound(SND_11_020, 0);
-				}
+			} else if (!g_ngi->_soundManager.isPlayed(SND_11_020, 0)) {
+				g_ngi->_soundManager.stop(SND_11_031);
+				g_ngi->_soundManager.play(SND_11_020, 0, -1.0f, -1.0f, 0);
 			}
 		}
 	}
