@@ -53,6 +53,8 @@ ArcadeInterface::ArcadeInterface() {
 		if (Scene *common = g_ngi->findScene(static_cast<int16>(commonId))) {
 			_passive = common->findPictureObjectById(kPicPassive, 0);
 			_full = common->findPictureObjectById(kPicActive, 0);
+			_passive->load();
+			_full->load();
 		}
 	}
 
@@ -191,15 +193,11 @@ void ArcadeInterface::scrollIn() {
 
 	const bool timeIsUp = _limits[_arcadeSceneId] <= _progress[_arcadeSceneId];
 	if (timeIsUp) {
-		if (_skipButton)
-			_skipButton->activate();
-		if (_skipProgress)
-			_skipProgress->hide();
+		_skipButton->activate();
+		_skipProgress->hide();
 	} else {
-		if (_skipButton)
-			_skipButton->deactivate();
-		if (_skipProgress)
-			_skipProgress->show();
+		_skipButton->deactivate();
+		_skipProgress->show();
 	}
 
 	// CArcadeInterface::ScrollIn: the skip button follows the side of the screen the icons are on
@@ -208,31 +206,24 @@ void ArcadeInterface::scrollIn() {
 		x += g_ngi->_wideOfs;
 	else if (_x < 200.0f)
 		x -= g_ngi->_wideOfs;
-	GuiElement *positioned[] = { _skipButton, _skipProgress, _skipHighlight };
-	for (GuiElement *element : positioned) {
-		if (element)
-			element->setPos(x, 11);
-	}
-	if (_skipBackground)
-		_skipBackground->setPos(x - 13.0f, 0);
+	_skipButton->setPos(x, 11);
+	_skipProgress->setPos(x, 11);
+	_skipHighlight->setPos(x, 11);
+	_skipBackground->setPos(x - 13.0f, 0);
 
-	if (_skipButton)
-		_skipButton->show();
-	if (_skipBackground)
-		_skipBackground->show();
-	if (_skipHighlight)
-		_skipHighlight->hide();
+	_skipButton->show();
+	_skipBackground->show();
+	_skipHighlight->hide();
 }
 
 void ArcadeInterface::scrollOut() {
 	if (_state != kHidden) {
 		_state = kScrollingOut;
 		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollIn();
-		GuiElement *hidden[] = { _skipButton, _skipProgress, _skipBackground, _skipHighlight };
-		for (GuiElement *element : hidden) {
-			if (element)
-				element->hide();
-		}
+		_skipButton->hide();
+		_skipProgress->hide();
+		_skipBackground->hide();
+		_skipHighlight->hide();
 	}
 	_arcadeSceneId = 0;
 }
