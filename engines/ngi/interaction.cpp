@@ -762,15 +762,32 @@ bool Interact::canBeRunNow(bool checkItem) const {
 	return true;
 }
 
+// the CScene +176 list in 201509, the objects of the scene by kind before
+static Common::Array<GameObject *> sceneObjects(Scene *scene) {
+	if (g_ngi->_gameVersion >= 201509)
+		return scene->_renderables;
+	Common::Array<GameObject *> objects;
+	for (PictureObject *picture : scene->_pictureObjects)
+		objects.push_back(picture);
+	for (GameObject *object : scene->_roamingObjects) {
+		if (object->_objtype == kObjTypePictureObject)
+			objects.push_back(object);
+	}
+	for (AniObject *ani : scene->_renderableAnis)
+		objects.push_back(ani);
+	for (AniObject *ani : scene->getRoamingAnis())
+		objects.push_back(ani);
+	return objects;
+}
+
 // CInteractionController::GetAllRunableInteractions (107420)
 void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result) {
 	result.clear();
 	if (!findSceneInteractions(scene->_sceneId))
 		return;
 
-	Common::Array<GameObject *> renderables;
-	scene->getRenderables(renderables);
-	for (GameObject *object : renderables) {
+	Common::Array<GameObject *> objects = sceneObjects(scene);
+	for (GameObject *object : objects) {
 		// visible and not blocked (flag 4 of the object flags)
 		if (!(object->_flags & 4) || (object->_objectFlags & 4))
 			continue;
@@ -1158,24 +1175,6 @@ bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 	}
 	interact->run(scene);
 	return true;
-}
-
-// the CScene +176 list in 201509, the objects of the scene by kind before
-static Common::Array<GameObject *> sceneObjects(Scene *scene) {
-	if (g_ngi->_gameVersion >= 201509)
-		return scene->_renderables;
-	Common::Array<GameObject *> objects;
-	for (PictureObject *picture : scene->_pictureObjects)
-		objects.push_back(picture);
-	for (GameObject *object : scene->_roamingObjects) {
-		if (object->_objtype == kObjTypePictureObject)
-			objects.push_back(object);
-	}
-	for (AniObject *ani : scene->_renderableAnis)
-		objects.push_back(ani);
-	for (AniObject *ani : scene->getRoamingAnis())
-		objects.push_back(ani);
-	return objects;
 }
 
 // CInteractionController::FindImportantInteraction (107330): highest importance in the scene
