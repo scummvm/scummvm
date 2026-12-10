@@ -289,48 +289,124 @@ MoveAniObject::MoveAniObject() {
 	stub("MoveAniObject::MoveAniObject");
 }
 
-MoveAniObject::MoveAniObject(MoveAniObject *arg2, uint32 arg3) {
-	stub("MoveAniObject::MoveAniObject");
+// CMoveAniObject::CMoveAniObject (1116B8)
+MoveAniObject::MoveAniObject(MoveAniObject *src, uint32 id) : AniObject(src) {
+	warning("STUB/untested: CMoveAniObject::CMoveAniObject(CMoveAniObject *)");
+	_minY = src->_minY;
+	_maxX = src->_maxX;
+	_maxY = src->_maxY;
+	_minX = src->_minX;
+	_velocityX = src->_velocityX;
+	_velocityY = src->_velocityY;
+	_restX = src->_restX;
+	_restY = src->_restY;
+	_stepTime = src->_stepTime;
+	_stepTimer = src->_stepTimer;
+	_anchor = src->_anchor;
+	if (id)
+		_id = id;
 }
 
 // CMoveAniObject::CMoveAniObject (112148)
 MoveAniObject::MoveAniObject(Scene *scene) : AniObject(scene) {
-	stub("MoveAniObject::MoveAniObject");
+	warning("STUB/untested: CMoveAniObject::CMoveAniObject");
+	initFields();
 }
 
-MoveAniObject::MoveAniObject(AniObject *arg2, uint32 arg3) {
-	stub("MoveAniObject::MoveAniObject");
+// CMoveAniObject::CMoveAniObject (1122D8)
+MoveAniObject::MoveAniObject(AniObject *src, uint32 id) : AniObject(src) {
+	warning("STUB/untested: CMoveAniObject::CMoveAniObject(CAniObject *)");
+	initFields();
+	if (id)
+		_id = id;
 }
 
-MoveAniObject *MoveAniObject::centr(int arg2) {
-	stub("MoveAniObject::centr");
-	return nullptr;
+// the bounds are the screen (CRender +36, +40); the other fields have their initial values
+void MoveAniObject::initFields() {
+	_maxX = g_ngi->gameWidth();
+	_maxY = g_ngi->_backgroundSurface.h;
 }
 
-int MoveAniObject::setXY(int arg2, int arg3, bool arg4) {
-	stub("MoveAniObject::setXY");
-	return 0;
+// CMoveAniObject::Centr (1117B0); the table of the original is 2D4570
+Vector2 MoveAniObject::centr() const {
+	double anchorX = 0.0;
+	double anchorY = 0.0;
+	const uint index = static_cast<uint>(_anchor - 1);
+	if (index <= 8) {
+		anchorX = (static_cast<int>(index % 3) - 1) * 0.5;
+		anchorY = (static_cast<int>(index / 3) - 1) * 0.5;
+	}
+	const Vector2 size = getSizeF();
+	Vector2 result;
+	result.x = static_cast<float>((anchorX + 0.5) * size.x);
+	result.y = static_cast<float>((anchorY + 0.5) * size.y);
+	return result;
 }
 
-MoveAniObject *MoveAniObject::getXY(int arg2) {
-	stub("MoveAniObject::getXY");
-	return nullptr;
+// the rounding of CMoveAniObject::SetXY
+static int roundHalfAway(double value) {
+	return static_cast<int>(value + (value < 0.0 ? -0.5 : 0.5));
 }
 
-int MoveAniObject::move(uint32 arg2) {
-	stub("MoveAniObject::move");
-	return 0;
+// CMoveAniObject::SetXY (111848): the fraction of the position is kept for the next call
+void MoveAniObject::setXY(double x, double y, bool clamp) {
+	warning("STUB/untested: CMoveAniObject::SetXY");
+	const Vector2 center = centr();
+	const double left = x - center.x;
+	const double top = y - center.y;
+	const double fractionX = left - static_cast<int>(left) + _restX;
+	const double fractionY = top - static_cast<int>(top) + _restY;
+	int newX = static_cast<int>(left) + roundHalfAway(fractionX);
+	int newY = static_cast<int>(top) + roundHalfAway(fractionY);
+	_restX = fractionX - roundHalfAway(fractionX);
+	_restY = fractionY - roundHalfAway(fractionY);
+
+	if (clamp) {
+		if (newX < _minX)
+			newX = _minX;
+		const int width = roundHalfAway(getSizeF().x);
+		if (newX + width > _maxX)
+			newX = _maxX - width;
+		if (newY < _minY)
+			newY = _minY;
+		const int height = roundHalfAway(getSizeF().y);
+		if (newY + height > _maxY)
+			newY = _maxY - height;
+	}
+	setPositionF(static_cast<float>(newX), static_cast<float>(newY));
+}
+
+// CMoveAniObject::GetXY (111C58)
+Vector2 MoveAniObject::getXY() const {
+	const Vector2 center = centr();
+	Vector2 result;
+	result.x = topLeftXF() + center.x;
+	result.y = topLeftYF() + center.y;
+	return result;
+}
+
+// CMoveAniObject::Move (111C80)
+void MoveAniObject::move(uint32 elapsed) {
+	const Vector2 position = getXY();
+	const double newX = position.x + static_cast<double>(elapsed) * _velocityX / 1000.0;
+	setXY(newX, getXY().y + static_cast<double>(elapsed) * _velocityY / 1000.0, true);
 }
 
 // CMoveAniObject::Init (1123F4)
 void MoveAniObject::init(const XmlNode &node) {
-	stub("MoveAniObject::init");
+	warning("STUB/untested: CMoveAniObject::Init");
 	AniObject::init(node);
 }
 
-int MoveAniObject::update() {
-	stub("MoveAniObject::update");
-	return 0;
+// CMoveAniObject::Update (112438): one Move per step time
+bool MoveAniObject::update(int counterdiff) {
+	const bool changed = AniObject::update(counterdiff);
+	_stepTimer += counterdiff;
+	while (_stepTimer > _stepTime) {
+		_stepTimer -= _stepTime;
+		move(_stepTime);
+	}
+	return changed;
 }
 
 MoveLineAniObject::MoveLineAniObject() {
@@ -351,9 +427,8 @@ int MoveLineAniObject::changeLine(int arg2, int arg3, int arg4, int arg5, char a
 	return 0;
 }
 
-int MoveLineAniObject::move(uint32 arg2) {
+void MoveLineAniObject::move(uint32 elapsed) {
 	stub("MoveLineAniObject::move");
-	return 0;
 }
 
 // CMoveLineAniObject::Init (1123FC)
@@ -374,9 +449,8 @@ MoveCircleAniObject::MoveCircleAniObject(AniObject *arg2, uint32 arg3) {
 	stub("MoveCircleAniObject::MoveCircleAniObject");
 }
 
-int MoveCircleAniObject::move(uint32 arg2) {
+void MoveCircleAniObject::move(uint32 elapsed) {
 	stub("MoveCircleAniObject::move");
-	return 0;
 }
 
 int MoveCircleAniObject::getRadius() {

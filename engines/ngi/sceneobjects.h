@@ -140,18 +140,40 @@ public:
 class MoveAniObject : public AniObject {
 public:
 	MoveAniObject();
-	MoveAniObject(MoveAniObject *arg2, uint32 arg3);
+	/** CMoveAniObject::CMoveAniObject (1116B8) */
+	MoveAniObject(MoveAniObject *src, uint32 id);
 	/** CMoveAniObject::CMoveAniObject (112148) */
 	explicit MoveAniObject(Scene *scene);
-	MoveAniObject(AniObject *arg2, uint32 arg3);
+	/** CMoveAniObject::CMoveAniObject (1122D8) */
+	MoveAniObject(AniObject *src, uint32 id);
 	~MoveAniObject() override {}
-	MoveAniObject *centr(int arg2); // 1117B0
-	int setXY(int arg2, int arg3, bool arg4); // 111848
-	MoveAniObject *getXY(int arg2); // 111C58
-	int move(uint32 arg2); // 111C80
+	/** CMoveAniObject::Centr (1117B0): the offset of the anchor point in the picture */
+	Vector2 centr() const;
+	/** CMoveAniObject::SetXY (111848): moves the anchor point to x, y */
+	void setXY(double x, double y, bool clamp);
+	/** CMoveAniObject::GetXY (111C58) */
+	Vector2 getXY() const;
+	/** CMoveAniObject::Move (111C80), vtable slot 40 */
+	virtual void move(uint32 elapsed);
 	/** CMoveAniObject::Init (1123F4): CAniObject::Init */
 	void init(const XmlNode &node) override;
-	int update(); // 112438
+	/** CMoveAniObject::Update (112438) */
+	bool update(int counterdiff) override;
+
+private:
+	void initFields();
+
+	int _minY = 0;             // +176
+	int _maxX = 0;             // +180
+	int _maxY = 0;             // +184
+	int _minX = 0;             // +188
+	int _stepTime = 21;        // +192
+	double _velocityX = 0.0;   // +208, pixels per second
+	double _velocityY = 0.0;   // +216
+	int _anchor = -1;          // +224: 1..9 for the picture grid, else the center
+	double _restX = 0.0;       // +232
+	double _restY = 0.0;       // +240
+	int _stepTimer = 0;        // +248
 };
 
 /** Android CMoveLineAniObject: XML MOVELINEANI */
@@ -163,7 +185,7 @@ public:
 	~MoveLineAniObject() override {}
 	void changeTraekt(); // 1115D8
 	int changeLine(int arg2, int arg3, int arg4, int arg5, char arg6); // 111B40
-	int move(uint32 arg2); // 111D28
+	void move(uint32 elapsed) override; // 111D28
 	/** CMoveLineAniObject::Init (1123FC): CMoveAniObject::Init */
 	void init(const XmlNode &node) override;
 };
@@ -175,7 +197,7 @@ public:
 	MoveCircleAniObject(Scene *arg2);
 	MoveCircleAniObject(AniObject *arg2, uint32 arg3);
 	~MoveCircleAniObject() override {}
-	int move(uint32 arg2); // 111E18
+	void move(uint32 elapsed) override; // 111E18
 	int getRadius(); // 112020
 	float setCenterCircle(int arg2, int arg3); // 112026
 	void getCenterCircle(int arg2); // 112096
