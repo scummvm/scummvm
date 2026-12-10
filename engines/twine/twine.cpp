@@ -1186,14 +1186,24 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			processInventoryAction();
 		}
 
-		if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourNormal)) {
-			_actor->setBehaviour(HeroBehaviourType::kNormal);
-		} else if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourAthletic)) {
-			_actor->setBehaviour(HeroBehaviourType::kAthletic);
-		} else if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourAggressive)) {
-			_actor->setBehaviour(HeroBehaviourType::kAggressive);
-		} else if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourDiscreet)) {
-			_actor->setBehaviour(HeroBehaviourType::kDiscrete);
+		const HeroBehaviourType currentBehaviour = _actor->_heroBehaviour;
+		const bool basicBehaviour = currentBehaviour <= HeroBehaviourType::kProtoPack ||
+			currentBehaviour == HeroBehaviourType::kConch || currentBehaviour == HeroBehaviourType::kJetPack;
+		if (isLBA1() || (basicBehaviour && hero._body != -1 && !hero._workFlags.bSKATING && hero._move == ControlMode::kManual)) {
+			const TwinEActionType actions[] = {
+				TwinEActionType::ChangeBehaviourNormal, TwinEActionType::ChangeBehaviourAthletic,
+				TwinEActionType::ChangeBehaviourAggressive, TwinEActionType::ChangeBehaviourDiscreet
+			};
+			for (uint i = 0; i < ARRAYSIZE(actions); ++i) {
+				if (_input->toggleActionIfActive(actions[i])) {
+					_actor->setBehaviour((HeroBehaviourType)i);
+					if (isLBA2()) {
+						_redraw->addOverlay(OverlayType::koSysText, i, 10, height() - 41 - _scene->_cinemaHeight,
+							COLOR_WHITE, OverlayPosType::koNormal, 1);
+					}
+					break;
+				}
+			}
 		}
 
 		// Process behaviour menu

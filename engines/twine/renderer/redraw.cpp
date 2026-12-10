@@ -212,6 +212,13 @@ void Redraw::posObjIncrust(OverlayListStruct *ptrdisp, int32 num) {
 }
 
 int32 Redraw::addOverlay(OverlayType type, int16 info0, int16 x, int16 y, int16 info1, OverlayPosType posType, int16 lifeTime) { // InitIncrustDisp
+	if (type == OverlayType::koSysText) {
+		for (OverlayListStruct &overlay : overlayList) {
+			if (overlay.type == OverlayType::koSysText) {
+				overlay.num = -1;
+			}
+		}
+	}
 	for (int32 i = 0; i < ARRAYSIZE(overlayList); i++) {
 		OverlayListStruct *overlay = &overlayList[i];
 		if (_engine->isLBA1()) {
@@ -993,9 +1000,26 @@ void Redraw::renderOverlays() {
 			_engine->_interface->unsetClip();
 			break;
 		}
-		case OverlayType::koSysText:
-			// TODO: Draw the behavior name overlay.
+		case OverlayType::koSysText: {
+			if (overlay->num < 0 || overlay->num > (int)HeroBehaviourType::kDiscrete) {
+				break;
+			}
+			const TextEntry *entry = _engine->_resources->getText(TextBankId::Options_and_menus, (TextId)(80 + overlay->num));
+			if (!entry) {
+				break;
+			}
+			const char *text = entry->string.c_str();
+			const Common::Rect rect(overlay->x, overlay->y, overlay->x + _engine->_text->sizeFont(text) + 1, overlay->y + 48);
+			if (_engine->_interface->setClip(rect)) {
+				_engine->_text->setFontColor(COLOR_BLACK);
+				_engine->_text->drawText(overlay->x + 2, overlay->y + 4, text);
+				_engine->_text->setFontColor(overlay->info);
+				_engine->_text->drawText(overlay->x, overlay->y, text);
+				addPhysBox(_engine->_interface->_clip);
+			}
+			_engine->_interface->unsetClip();
 			break;
+		}
 		case OverlayType::koFlash:
 			if ((_engine->timerRef & 255) > 100 && !_engine->_screens->_flagFade) {
 				if (overlay->info) {
