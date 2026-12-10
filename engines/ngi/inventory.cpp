@@ -634,7 +634,6 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 				_consists.insert_at(position, Common::Pair<Common::String, int>(partId, num));
 		}
 		if (childName == "QUEUE") {
-			delete _queue;
 			_queue = new MessageQueue(nullptr, false, 1);
 			_queue->init(node[i]);
 			_queue->checkId(100);
@@ -646,10 +645,8 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 	_cursorOfsY = ofs.y;
 	_picturePlate = itemPicture;
 	if (itemPicture) {
-		const Common::Point plateSize = _picture->getSize();
-		const Common::Point plateFull = itemPicture->getSize();
-		_offsetX = (plateFull.x - plateSize.x) * 0.5f;
-		_offsetY = (plateFull.y - plateSize.y) * 0.5f;
+		_offsetX = (itemPicture->getSizeF().x - _picture->getSizeF().x) * 0.5f;
+		_offsetY = (_picturePlate->getSizeF().y - _picture->getSizeF().y) * 0.5f;
 	}
 	_textFont = textFont;
 	_counterFont = counterFont;
@@ -1052,20 +1049,17 @@ void Inventory::init() {
 	_clearOnHide = root.attrBool("clear_on_hide", false);
 
 	PictureObject *picture = nullptr;
-	const Common::String sceneName = root.attrStr("scene", "");
-	if (!sceneName.empty()) {
-		Scene *scene = g_ngi->findScene(findObjectId(sceneName.c_str()));
-		picture = scene ? scene->findPictureObjectById(findObjectId(root.attrStr("pic_item", "")), 0) : nullptr;
+	const char *sceneName = root.attrStr("scene", nullptr);
+	if (sceneName) {
+		Scene *scene = g_ngi->findScene(findObjectId(sceneName));
+		picture = scene->findPictureObjectById(findObjectId(root.attrStr("pic_item", "")), 0);
 		const XmlNode &assembly = root["ACCEMBLY"];
 		_assemblyShowTime = assembly.attrInt("time_show", 0);
 		_assemblyFlashes = assembly.attrInt("num_flash", 0);
 		const Common::String pics = assembly.attrStr("pics", "");
 		if (!pics.empty()) {
-			Common::StringTokenizer tokenizer(pics, " ");
-			while (!tokenizer.empty()) {
-				const Common::String name = tokenizer.nextToken();
-				_assemblyPictures.push_back(scene ? scene->findPictureObjectById(findObjectId(name.c_str()), 0) : nullptr);
-			}
+			for (const Common::String &name : splitBySpace(pics))
+				_assemblyPictures.push_back(scene->findPictureObjectById(findObjectId(name.c_str()), 0));
 		}
 	}
 

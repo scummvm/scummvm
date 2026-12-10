@@ -49,16 +49,16 @@ Common::Array<Common::String> splitBy(const Common::String &text, char separator
 	return parts;
 }
 
-Common::Array<Common::String> splitBySpace(const Common::String &text) {
-	return splitBy(text, ' ');
-}
-
 // sub_128666 is strtod, the number is stored as a float
 float numberOf(const Common::Array<Common::String> &parts, uint index) {
 	return index < parts.size() ? static_cast<float>(strtod(parts[index].c_str(), nullptr)) : 0.0f;
 }
 
 } // End of anonymous namespace
+
+Common::Array<Common::String> splitBySpace(const Common::String &text) {
+	return splitBy(text, ' ');
+}
 
 XmlNode::~XmlNode() {
 	for (uint i = 0; i < _children.size(); i++)
