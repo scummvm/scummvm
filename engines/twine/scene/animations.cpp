@@ -289,6 +289,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 	if (actions == nullptr) {
 		return;
 	}
+	const int32 actionFrame = animationRestarted ? 0 : actor->_frame;
 	for (const EntityAnim::Action &action : *actions) {
 		debugC(1, TwinE::kDebugAnimation, "Execute animation action %d for actor %d", (int)action.type, actorIdx);
 		switch (action.type) {
@@ -301,6 +302,13 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 		case ActionType::ACTION_SAMPLE:
 			if (action.animFrame == actor->_frame) {
 				_engine->_sound->mixSample3D(action.sampleIndex, 0x1000, 1, actor->posObj(), actorIdx);
+			}
+			break;
+		case ActionType::ACTION_SAMPLE_MAGIC:
+			if (_engine->isLBA2() && action.animFrame == actionFrame) {
+				const int32 sample = _engine->_gameState->_magicLevelIdx == 4 ? Samples::Lba2FireMagicBall : Samples::Lba2MagicBall;
+				debugC(3, kDebugAnimation, "Actor %d magic ball sample %d", actorIdx, sample);
+				_engine->_sound->mixSample3D(sample, 0x1000, 1, actor->posObj(), actorIdx);
 			}
 			break;
 		case ActionType::ACTION_SAMPLE_FREQ:
@@ -461,7 +469,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			break;
 		case ActionType::ACTION_ZV:
 		case ActionType::ACTION_ZV_ANIMIT:
-			if (_engine->isLBA2() && actor->_body >= 0 && action.animFrame == (animationRestarted ? 0 : actor->_frame)) {
+			if (_engine->isLBA2() && actor->_body >= 0 && action.animFrame == actionFrame) {
 				if (action.type == ActionType::ACTION_ZV) {
 					actor->_boundingBox = action.bbox;
 				} else {
