@@ -25,6 +25,7 @@
 #include "ngi/input.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
@@ -40,9 +41,11 @@ namespace {
 
 // the hit region of the pipe picture that the leg uncovers (left 80, top 40, right 95, bottom -40)
 void moveArrowRegion(Scene *scene) {
-	PictureObject *pipe = scene->findPictureObjectById(PIC_SC30_LTRUBA, 0);
-	const Dims size = pipe->getFullSize();
-	pipe->_hitRegion = Common::Rect(80, 40, size.x + 95, size.y - 40);
+	HitregionObject *region = scene->findPictureObjectById(PIC_SC30_LTRUBA, 0)->_hitregion;
+	region->_left = 80.0f;
+	region->_top = 40.0f;
+	region->_right = 95.0f;
+	region->_bottom = -40.0f;
 	g_ngi->_exitManager->setExitOffset(PIC_SC30_LTRUBA, 0, 0);
 }
 

@@ -170,7 +170,6 @@ void LoadDump::dumpPicture(PictureObject *picture) {
 	dumpObject(*picture);
 	if (picture->_picture)
 		line(Common::String::format("\ttexture %s xy %d,%d", textureText(*picture->_picture).c_str(), picture->_picture->_x, picture->_picture->_y));
-	line(Common::String::format("\tregion %s", rectText(picture->_hitRegion).c_str()));
 }
 
 void LoadDump::dumpPhase(const Phase *phase, int index, const Movement *movement) {

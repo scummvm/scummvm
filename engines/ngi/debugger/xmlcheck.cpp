@@ -350,18 +350,21 @@ void checkPictures(Scene &scene) {
 		check(ladder->_hitregion && ladder->_hitregion->_rect && ladder->_hitregion->_left == 10.0f && ladder->_hitregion->_top == -2.5f
 			&& ladder->_hitregion->_right == -20.0f && ladder->_hitregion->_bottom == -30.0f, "PICTURE: the HITREGION in floats");
 		const Dims size = ladder->getFullSize();
-		check(ladder->_hitRegion == Common::Rect(10, -2, size.x - 20, size.y - 30), "PICTURE: the baked rectangle of the hit region (D46)");
+		const Vector2 pos = ladder->_hitregion->calcPos();
+		const Vector2 region = ladder->_hitregion->calcSize();
+		check(pos.x == ladder->_x + 10.0f && pos.y == ladder->_y - 2.5f && region.x == size.x - 30.0f && region.y == size.y - 27.5f, "PICTURE: CHitregionObject::CalcPos and CalcSize");
+		check(ladder->visibleHit(pos.x, pos.y) && !ladder->visibleHit(pos.x - 0.25f, pos.y) && !ladder->visibleHit(pos.x + region.x, pos.y), "PICTURE: CVisibleObject::Hit takes the region");
 		check(ladder->_picture && ladder->_picture->getDimensions().x > 0, "PICTURE: the texture has its size from tex_data");
 	}
 	PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
 	check(tube != nullptr, "PICTURE 2: found");
 	if (tube) {
 		check(tube->_title == "named" && tube->_locale && tube->_rotation == 0.5f && tube->_hitAlpha == 64 && tube->_filter == 2 && !(tube->_flags & 8), "PICTURE 2: title, locale, rot, hitAlpha, filter, no mirror");
-		check(tube->_hitregion && !tube->_hitregion->_rect && tube->_hitRegion.isEmpty(), "PICTURE 2: a HITREGION of another type is no rectangle");
+		check(tube->_hitregion && !tube->_hitregion->_rect && !tube->visibleHit(tube->_x + 1.0f, tube->_y + 1.0f), "PICTURE 2: a HITREGION of another type never hits");
 		check(tube->_picture && tube->_picture->getFileName().toString('/').contains("res_"), "PICTURE 2: the texture is in the localized resources");
 	}
 	PictureObject *grid = scene.findPictureObjectById(idOf("GD_SC14_LIFT"), 0);
-	check(grid && grid->_picture && grid->_picture->getDimensions() == Dims(40, 30) && grid->_hitRegion == Common::Rect(40, 30) && grid->_x == 100.0f, "GRIDOBJECT: width, height, hit rectangle");
+	check(grid && grid->_picture && grid->_picture->getDimensions() == Dims(40, 30) && grid->_x == 100.0f && grid->visibleHit(grid->_x + 39.5f, grid->_y) && !grid->visibleHit(grid->_x + 40.0f, grid->_y), "GRIDOBJECT: width, height, hit rectangle");
 }
 
 void checkSelections(Scene &scene) {

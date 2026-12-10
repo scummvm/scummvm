@@ -1520,12 +1520,12 @@ void Scene::renderDebug() {
 		Common::Rect bounds = object->getBounds();
 		bounds.translate(-scroll.x, -scroll.y);
 		target.frameRect(bounds, red);
-		if (object->_objtype == kObjTypePictureObject) {
-			Common::Rect region = static_cast<PictureObject *>(object)->_hitRegion;
-			if (!region.isEmpty()) {
-				region.translate(object->pivotX() - scroll.x, object->pivotY() - scroll.y);
-				target.frameRect(region, green);
-			}
+		if (object->_hitregion && object->_hitregion->_rect) {
+			const Vector2 pos = object->_hitregion->calcPos();
+			const Vector2 size = object->_hitregion->calcSize();
+			Common::Rect region(static_cast<int>(pos.x), static_cast<int>(pos.y), static_cast<int>(pos.x + size.x), static_cast<int>(pos.y + size.y));
+			region.translate(-scroll.x, -scroll.y);
+			target.frameRect(region, green);
 		}
 	}
 

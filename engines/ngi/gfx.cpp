@@ -128,12 +128,6 @@ PictureObject::PictureObject(Scene *scene) : GameObject(scene) {
 void PictureObject::init(const XmlNode &node) {
 	initVisible(node);
 	_picture = createTexture(PathManager::makePicturePath(_scene->_sceneId, _id, _locale));
-	// D46: the hit region of a "rect" stays a rectangle of the picture
-	if (_hitregion && _hitregion->_rect) {
-		const Dims size = getFullSize();
-		_hitRegion = Common::Rect(static_cast<int>(_hitregion->_left), static_cast<int>(_hitregion->_top),
-			size.x + static_cast<int>(_hitregion->_right), size.y + static_cast<int>(_hitregion->_bottom));
-	}
 }
 
 // CGridObject::CGridObject (FF738): a CVisibleObject with the class id 5, not a picture
@@ -149,14 +143,20 @@ void GridObject::init(const XmlNode &node) {
 	const int height = node.attrInt("height", 0);
 	_picture = new Texture();
 	_picture->setDimensions(Dims(width, height));
-	_hitRegion = Common::Rect(width, height);
+}
+
+// CGridObject::Hit (FF5D8): the whole grid
+bool GridObject::visibleHit(float x, float y) {
+	const float dx = x - _x;
+	const float dy = y - _y;
+	const Dims size = getFullSize();
+	return dx >= 0.0f && dy >= 0.0f && dx < size.x && dy < size.y;
 }
 
 // CPictureObject::CPictureObject (119C3C): the texture of the path of the source
 PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
 	_picture = src->_picture && src->_picture->isCached() ? createTexture(src->_picture->getFileName()) : src->_picture;
 	_ownsTexture = false;
-	_hitRegion = src->_hitRegion;
 	_ox2 = _x;
 	_oy2 = _y;
 	_pictureObject2List = src->_pictureObject2List;
@@ -316,10 +316,10 @@ bool PictureObject::isPointInside(int x, int y) {
 }
 
 bool PictureObject::hit(int x, int y) {
-	if (!_hitRegion.isEmpty())
-		return _hitRegion.contains(x - _x, y - _y);
 	if (g_ngi->_gameVersion >= 201509)
-		return hitTextureRect(x, y);
+		return visibleHit(x, y);
+	if (_hitregion && _hitregion->_rect)
+		return _hitregion->hit(x, y);
 	int oldx = _picture->_x;
 	int oldy = _picture->_y;
 
@@ -330,13 +330,6 @@ bool PictureObject::hit(int x, int y) {
 	_picture->_y = oldy;
 
 	return res;
-}
-
-// CVisibleObject::Hit (1277B6); the baked rectangle stands for the hit region (D46)
-bool PictureObject::visibleHit(float x, float y) {
-	if (!_hitRegion.isEmpty())
-		return _hitRegion.contains(x - _x, y - _y);
-	return hitTextureRect(x, y);
 }
 
 void PictureObject::setOXY2() {

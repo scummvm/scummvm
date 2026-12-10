@@ -371,10 +371,8 @@ public:
 	void renderAtPos(int x, int y, bool unscaled = false);
 
 	bool setPicAniInfo(const PicAniInfo &picAniInfo);
-	Common::Rect _hitRegion; // XML region in picture coordinates.
 	bool isPointInside(int x, int y);
 	bool hit(int x, int y);
-	bool visibleHit(float x, float y) override;
 	void setOXY2();
 
 	Texture *_picture;
@@ -393,6 +391,7 @@ public:
 	explicit GridObject(Scene *scene);
 	/** CGridObject::Init (FF798) */
 	void init(const XmlNode &node) override;
+	bool visibleHit(float x, float y) override;
 };
 
 class Background : public GObject {

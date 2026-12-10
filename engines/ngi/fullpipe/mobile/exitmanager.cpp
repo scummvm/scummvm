@@ -29,6 +29,7 @@
 #include "ngi/objects.h"
 #include "ngi/gfx.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
@@ -73,12 +74,8 @@ int Exit::getVisId() const {
 
 // center of the hit region, else of the picture (CHitregionObject / CVisibleObject::GetCenter)
 Vector2 Exit::pictureCenter() const {
-	if (!_picture->_hitRegion.isEmpty()) {
-		Vector2 center;
-		center.x = _picture->_x + _picture->_hitRegion.left + _picture->_hitRegion.width() * 0.5f;
-		center.y = _picture->_y + _picture->_hitRegion.top + _picture->_hitRegion.height() * 0.5f;
-		return center;
-	}
+	if (_picture->_hitregion)
+		return _picture->_hitregion->getCenter();
 	return _picture->getCenterF();
 }
 

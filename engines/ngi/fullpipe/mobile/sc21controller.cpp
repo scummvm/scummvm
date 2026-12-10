@@ -25,6 +25,7 @@
 #include "ngi/input.h"
 #include "ngi/inventory.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
@@ -90,11 +91,12 @@ void Sc21Controller::onShow() {
 	PictureObject *pipe = _scene->findPictureObjectById(PIC_SC21_DTRUBA, 0);
 	if (!isState(sO_LowerPipe_21, sO_IsOpened)) {
 		_swinging = false;
-		if (pipe->_hitRegion.left != 150) {
-			pipe->_hitRegion.left += 100;
-			pipe->_hitRegion.top -= 25;
-			pipe->_hitRegion.right += 100;
-			pipe->_hitRegion.bottom -= 25;
+		HitregionObject *region = pipe->_hitregion;
+		if (region->_left != 150.0f) {
+			region->_left += 100.0f;
+			region->_top -= 25.0f;
+			region->_right += 100.0f;
+			region->_bottom -= 25.0f;
 		}
 	} else {
 		_giraffe->moveToStaticChain(ST_GRFB_HANG);
@@ -103,9 +105,10 @@ void Sc21Controller::onShow() {
 		const Vector2 center = _giraffe->getCenterF();
 		_giraffeX = center.x;
 		_giraffeY = center.y;
-		if (pipe->_hitRegion.left != 50) {
-			pipe->_hitRegion.left -= 100;
-			pipe->_hitRegion.right -= 100;
+		HitregionObject *region = pipe->_hitregion;
+		if (region->_left != 50.0f) {
+			region->_left -= 100.0f;
+			region->_right -= 100.0f;
 		}
 	}
 	g_ngi->_exitManager->setExitOffset(PIC_SC21_DTRUBA, 0, 0);

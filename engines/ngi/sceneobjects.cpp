@@ -186,9 +186,17 @@ Vector2 HitregionObject::calcPos() const {
 	pos.x = 0;
 	pos.y = 0;
 	if (_owner && _rect) {
-		const Common::Point topLeft = _owner->getPosition();
-		pos.x = (float)topLeft.x + _left * _owner->_scaleX;
-		pos.y = (float)topLeft.y + _top * _owner->_scaleY;
+		Vector2 topLeft;
+		if (g_ngi->_gameVersion >= 201509) {
+			topLeft.x = _owner->_x;
+			topLeft.y = _owner->_y;
+		} else {
+			const Common::Point point = _owner->getPosition();
+			topLeft.x = point.x;
+			topLeft.y = point.y;
+		}
+		pos.x = topLeft.x + _left * _owner->_scaleX;
+		pos.y = topLeft.y + _top * _owner->_scaleY;
 	}
 	return pos;
 }
@@ -198,9 +206,9 @@ Vector2 HitregionObject::calcSize() const {
 	size.x = 0;
 	size.y = 0;
 	if (_owner && _rect) {
-		const Common::Point ownerSize = _owner->getSize();
-		size.x = (float)ownerSize.x + (_right - _left) * _owner->_scaleX;
-		size.y = (float)ownerSize.y + (_bottom - _top) * _owner->_scaleY;
+		const Vector2 ownerSize = _owner->getSizeF();
+		size.x = ownerSize.x + (_right - _left) * _owner->_scaleX;
+		size.y = ownerSize.y + (_bottom - _top) * _owner->_scaleY;
 	}
 	return size;
 }
