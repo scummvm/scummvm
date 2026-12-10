@@ -636,20 +636,18 @@ bool GameObject::hitTextureRect(float x, float y) const {
 	Dims size;
 	if (!textureQuad(this, topLeft, size, anchor))
 		return false;
-	float dx = x - topLeft.x;
-	float dy = y - topLeft.y;
-	if (_rotation != 0.0f) {
-		// CRender::CalcRotatePoints (11CFD0): the point is turned back about the middle of the window
-		const float pivotX = size.x * _scaleX * (_windowRight - _windowLeft) * (_windowLeft + _windowRight) * 0.5f;
-		const float pivotY = size.y * _scaleY * (_windowBottom - _windowTop) * (_windowTop + _windowBottom) * 0.5f;
-		const float c = cosf(-_rotation);
-		const float sn = sinf(-_rotation);
-		const float rx = (dx - pivotX) * c - (dy - pivotY) * sn + pivotX;
-		dy = (dx - pivotX) * sn + (dy - pivotY) * c + pivotY;
-		dx = rx;
-	}
-	const float u = dx / _scaleX;
-	const float v = dy / _scaleY;
+	const bool floats = g_ngi->_gameVersion >= 201509;
+	const float left = floats ? _x : topLeft.x;
+	const float top = floats ? _y : topLeft.y;
+	// CRender::CalcRotatePoints (11CFD0): the point is turned back about the middle of the window
+	const float centerX = left + size.x * _scaleX * (_windowLeft + _windowRight) * 0.5f;
+	const float centerY = top + size.y * _scaleY * (_windowTop + _windowBottom) * 0.5f;
+	const float c = cosf(-_rotation);
+	const float sn = sinf(-_rotation);
+	const float turnedX = (x - centerX) * c - (y - centerY) * sn + centerX;
+	const float turnedY = (x - centerX) * sn + (y - centerY) * c + centerY;
+	const float u = (turnedX - left) / _scaleX;
+	const float v = (turnedY - top) / _scaleY;
 	return u >= 0.0f && v >= 0.0f && u < size.x && v < size.y;
 }
 
