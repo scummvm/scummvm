@@ -359,6 +359,8 @@ public:
 	bool isTextureLoaded() const;
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
+	/** CPictureObject::GetFullSize (119BF0): scaled, zero without a texture */
+	Vector2 getFullSizeF() const;
 	void render(Common::Point scroll = Common::Point());
 	/** CVisibleObject::RenderAtPos (1270B8): unscaled is the scale 1, not the scale of the object */
 	void renderAtPos(int x, int y, bool unscaled = false);

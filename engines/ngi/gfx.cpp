@@ -192,6 +192,19 @@ bool PictureObject::load(MfcArchive &file, bool bigPicture) {
 	return true;
 }
 
+// CPictureObject::GetFullSize (119BF0)
+Vector2 PictureObject::getFullSizeF() const {
+	Vector2 size;
+	size.x = 0.0f;
+	size.y = 0.0f;
+	if (_picture) {
+		const Dims dims = _picture->getDimensions();
+		size.x = static_cast<float>(static_cast<uint>(dims.x)) * _scaleX;
+		size.y = static_cast<float>(static_cast<uint>(dims.y)) * _scaleY;
+	}
+	return size;
+}
+
 // CPictureObject::Load (119CAC) and Unload (119CBC)
 uint PictureObject::load() {
 	return _picture->loadTexture();

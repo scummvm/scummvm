@@ -174,9 +174,7 @@ void VisForPhys::recalcVisible() {
 	if (_visObj->_objtype == kObjTypeStaticANIObject) {
 		fullSize = static_cast<AniObject *>(_visObj)->getFullSize();
 	} else {
-		const Dims size = static_cast<PictureObject *>(_visObj)->getFullSize();
-		fullSize.x = size.x;
-		fullSize.y = size.y;
+		fullSize = static_cast<PictureObject *>(_visObj)->getFullSizeF();
 	}
 	const Vector2 size = region.getSize();
 	const float scaleX = size.x / fullSize.x;
