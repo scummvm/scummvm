@@ -570,7 +570,7 @@ void CursorController::setObject(GameObject *object, float offsetX, float offset
 }
 
 int CursorController::getObjectId() const {
-	return _object ? _object->_id : 0;
+	return _object ? _object->getKey() : 0;
 }
 
 Common::Point CursorController::getObjectPos(const GameObject &object) const {
@@ -669,12 +669,12 @@ GameObject *CursorController::getInteractHitObject() {
 
 int CursorController::getHitObjectId() {
 	GameObject *object = getHitObject();
-	return object ? object->_id : 0;
+	return object ? object->getKey() : 0;
 }
 
 int CursorController::getInteractHitObjectId() {
 	GameObject *object = getInteractHitObject();
-	return object ? object->_id : 0;
+	return object ? object->getKey() : 0;
 }
 
 bool CursorController::isObjectHit(const GameObject *object) {
