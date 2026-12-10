@@ -824,18 +824,14 @@ void Scene::addGameObject(PictureObject *picture) {
 
 // CScene::AddGameObject (123398) for a CAniObject (AddAni 122E60, which does not clear the flags)
 void Scene::addGameObject(AniObject *ani) {
-	ani->_copyId = static_cast<int16>(getObjectsAmount(ani->_id));
+	addAni(ani, false);
 	ani->_cnum = _objectOrder++;
-	_aniObjects.push_back(ani);
-	renderableAdded(ani);
-	_renderableAnis.push_back(ani);
-	if (_behaviorController)
-		_behaviorController->addAni(ani->getKey());
 }
 
 // CScene::AddGameObject (123398) for a CSelection (AddSelection 1232DE)
 void Scene::addGameObject(Selection *selection) {
 	selection->_copyId = static_cast<int16>(getObjectsAmount(selection->_id));
+	selection->_scene = this;
 	selection->_cnum = _objectOrder++;
 	_selections.push_back(selection);
 	renderableAdded(selection);
