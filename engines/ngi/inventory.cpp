@@ -582,8 +582,16 @@ int findObjectId(const char *symbol) {
 
 } // End of anonymous namespace
 
-// CInventoryItem::CInventoryItem
+// CInventoryItem::CInventoryItem (1087F8): the colors are zero until Init
 InventoryItem::InventoryItem() {
+	_counterColor.r = 0;
+	_counterColor.g = 0;
+	_counterColor.b = 0;
+	_counterColor.a = 0;
+	_textColor.r = 0;
+	_textColor.g = 0;
+	_textColor.b = 0;
+	_textColor.a = 0;
 }
 
 // CInventoryItem::~CInventoryItem: the queue and the extra picture go, the others belong to SC_INV
@@ -967,6 +975,7 @@ void playInventorySound(int id) {
 
 // CInventory::CInventory (108CC8): the scene 0
 Inventory::Inventory(XmlNode *document) : Scene(0, document) {
+	_shown = true; // CScene +38: it updates without OnShow
 }
 
 // CInventory::~CInventory: the items are deleted
