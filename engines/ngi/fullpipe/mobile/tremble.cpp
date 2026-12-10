@@ -44,12 +44,13 @@ const int kExcludedObjects[] = { 1588, 1265, 1038 };
 
 } // End of anonymous namespace
 
-TrembleItem::TrembleItem(Scene &scene, GameObject *object, AniObject *effect, Vector2 offset) :
+// CTrembleItem::CTrembleItem (1A1BEC): the effect joins the scene at the bottom of the stack
+TrembleItem::TrembleItem(GameObject *object, AniObject *effect, Vector2 offset) :
 		_object(object), _effect(effect), _offsetX(offset.x), _offsetY(offset.y) {
-	scene.addAni(_effect, false);
+	g_ngi->getSceneInStack(0)->addAni(_effect, false);
 }
 
-// CTrembleItem::~CTrembleItem (1A1C58): the effect leaves the top scene
+// CTrembleItem::~CTrembleItem (1A1C58): the effect leaves the scene at the bottom of the stack
 TrembleItem::~TrembleItem() {
 	if (!_effect)
 		return;
@@ -140,10 +141,9 @@ TrembleItem *Tremble::findItem(GameObject *object) const {
 
 // CTremble::AddItem
 TrembleItem *Tremble::addItem(GameObject *object) {
-	Scene *scene = g_ngi->_currentScene;
 	Scene *common = g_ngi->findScene(SC_COMMON);
 	AniObject *source = common ? common->findAniObjectById(kAniTrembleEffect, 0) : nullptr;
-	if (!scene || !source) {
+	if (!source) {
 		warning("Tremble::addItem: ANI_TREMBLE_EFFECT is missing");
 		return nullptr;
 	}
@@ -152,7 +152,7 @@ TrembleItem *Tremble::addItem(GameObject *object) {
 	if (_offsets.contains(object->_id))
 		offset = _offsets[object->_id];
 	debugC(2, kDebugSceneLogic, "Tremble::addItem: object %d (%s), offset %g, %g", object->_id, object->_title.c_str(), offset.x, offset.y);
-	TrembleItem *item = new TrembleItem(*scene, object, new AniObject(source), offset);
+	TrembleItem *item = new TrembleItem(object, new AniObject(source), offset);
 	uint pos = 0;
 	while (pos < _items.size() && _items[pos]->_object->_serial < object->_serial)
 		pos++;
@@ -228,7 +228,7 @@ bool Tremble::checkObject(GameObject *object, int sceneId) const {
 
 // CTremble::RepopulateItems
 void Tremble::repopulateItems() {
-	Scene *scene = g_ngi->_currentScene;
+	Scene *scene = g_ngi->getSceneInStack(0);
 	if (!scene || !g_ngi->_gameLoader || !getGameLoaderInteractionController())
 		return;
 

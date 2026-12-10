@@ -41,7 +41,7 @@ class Scene;
 /** CTrembleItem: the shaking effect of one object (an ANI_TREMBLE_EFFECT copy over it) */
 class TrembleItem {
 public:
-	TrembleItem(Scene &scene, GameObject *object, AniObject *effect, Vector2 offset);
+	TrembleItem(GameObject *object, AniObject *effect, Vector2 offset);
 	~TrembleItem();
 
 	/** the scene lists the effect (Scene::addAni): forget it when the scenes may be gone */

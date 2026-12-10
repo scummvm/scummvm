@@ -3770,7 +3770,7 @@ void XmlCheck::checkTremble() {
 		object->setTopLeftF(100.0f, 50.0f);
 		object->_z = 7.0f;
 		const Vector2 offset = { 0.5f, -0.25f };
-		TrembleItem item(*common, object, effect, offset);
+		TrembleItem item(object, effect, offset);
 		item.preRender();
 		const Vector2 centre = object->getCenterF();
 		const Vector2 shaken = effect->getCenterF();
