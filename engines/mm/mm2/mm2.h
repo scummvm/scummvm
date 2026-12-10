@@ -41,6 +41,8 @@
 #include "mm/mm2/data/roster.h"
 #include "mm/mm2/data/play_state.h"
 #include "mm/mm2/resources.h"
+#include "mm/mm2/savegame.h"
+#include "mm/mm2/screen.h"
 #include "mm/mm2/gfx/display_driver.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/metaengine.h"
@@ -74,7 +76,6 @@ struct Dialogs;
 
 class RuntimeServices;
 class ScriptServices;
-class MonsterAnimationServices;
 
 class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::CharacterSheet;
@@ -91,12 +92,11 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::Play;
 	friend class RuntimeServices;
 	friend class ScriptServices;
-	friend class MonsterAnimationServices;
 	friend class Views::MapView;
 	friend class Views::PlayPanels;
 private:
 	Views::Dialogs *_views = nullptr;
-	Common::ScopedPtr<Graphics::Screen> _viewScreen;
+	Common::ScopedPtr<DisplayPages> _viewScreen;
 	uint32 _nextViewFrame = 0;
 	void runViewLoop();
 	bool pollViewEvents(bool duringEffect = false);
@@ -108,14 +108,10 @@ private:
 	PlayState _playState;
 	uint16 _residentSeed = 0x1739;
 	Maps::PlayEventBlocks _playEventBlocks{_mapData};
-	Graphics::ManagedSurface _playDisplayPage;
-	byte _activeDisplayPage = 0;
 	bool _playSessionActive = false;
 	bool _menuLoadInterrupt = false;
-	Common::Array<byte> _pendingSaveState;
-	Common::Array<byte> _pendingSavePages;
-	byte _pendingSaveRenderMode = 0;
-	byte _pendingSaveFrame = 1;
+	SavePayload _pendingSave;
+	bool hasPendingSave() const { return !_pendingSave.resident.empty(); }
 	uint _consumedInputs = 0;
 	bool _seedResyncLoaded = false;
 	Common::Array<uint16> _seedResync;
@@ -127,8 +123,6 @@ private:
 	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 
 	uint64 timerTicks() const;
-	void setActiveDisplayPage(int16 page);
-	void copyDisplayPage(int16 source, int16 destination);
 	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
 		int16 bottom);
 
@@ -162,7 +156,7 @@ public:
 	}
 
 	void noteInputConsumed(const Common::Event &event);
-	Graphics::Screen *getScreen() const { return _viewScreen.get(); }
+	DisplayPages *getScreen() const { return _viewScreen.get(); }
 	void updateScreen() { _viewScreen->update(); }
 	Common::RenderMode renderMode() const { return _resources.renderMode(); }
 	Resources &resources() { return _resources; }
@@ -199,7 +193,6 @@ public:
 	Views::MapView &mapView();
 	Views::Play &play();
 	Views::PlayPanels &panels();
-	void swapDisplayPages(int16 first, int16 second);
 	Common::Array<byte> &playResidentState() { return _playState.resident; }
 	void setTownEntry(uint town) { _playState.setTownEntry(town); }
 	uint16 residentSeed() const { return _residentSeed; }

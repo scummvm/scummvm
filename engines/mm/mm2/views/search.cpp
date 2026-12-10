@@ -47,8 +47,8 @@ bool Search::run() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
-	MonsterAnimationServices &monsterAnimationServices = *engine.play()._monsterAnimationServices;
-	engine._activeDisplayPage = 0;
+	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
+	engine.getScreen()->selectPage(0);
 	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(&residentState[0x4d9b]));
 	scriptServices.setTrainingCursor(4, 0x11);
 	scriptServices.writeTrainingString(0x4d9c);
@@ -99,19 +99,10 @@ bool Search::run() {
 		case 4: case 6: picture = 0x4a; break;
 		default: engine.play()._playServices->missing = "uninitialized chest image"; return false;
 		}
-		if (!engine.play().prepareMonsterAnimation(picture)) return false;
+		if (!monsterAnimationServices.prepare(picture, scripts())) return false;
 		engine.panels().drawPlayStatusBar();
-		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-		if (!screen) return false;
-		if (screen->format.bytesPerPixel != 1 || screen->w < 312 || screen->h < 128) {
-			g_engine->getScreen()->markAllDirty(); return false;
-		}
-		_savedPixels.resize(136 * 104);
-		for (uint row = 0; row < 104; ++row) {
-			const byte *source = static_cast<const byte *>(screen->getBasePtr(176, 24 + row));
-			Common::copy(source, source + 136, _savedPixels.begin() + row * 136);
-		}
-		g_engine->getScreen()->markAllDirty();
+		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
+			return false;
 		const byte background = residentState[0x342], color = residentState[0x345];
 		engine.fillPixelRectInclusive(176, 24, 311, 127, background);
 		engine.drawText(22, 3, Gfx::glyphString(0x10), color, background, false);
@@ -196,7 +187,7 @@ bool Search::tryLock(uint16 selected) {
 		message = 2;
 	}
 	g_engine->play()._playServices->drawBlockedMessage(message);
-	return playSound(1, [this]() { g_engine->setActiveDisplayPage(1); return endDialog(); });
+	return playSound(1, [this]() { g_engine->getScreen()->selectPage(1); return endDialog(); });
 }
 
 bool Search::handleInput(uint16 key) {

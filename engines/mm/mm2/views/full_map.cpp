@@ -47,7 +47,7 @@ bool FullMap::open() {
 	default: return false;
 	}
 	addView();
-	if (!resident[0x396]) service.selectDisplayPage(1);
+	if (!resident[0x396]) g_engine->getScreen()->selectPage(1);
 	service.clearScreenRegion(4);
 	engine.drawCharacterFrame(resident[0x33e]);
 	engine.drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[0x346], false);
@@ -77,15 +77,15 @@ bool FullMap::open() {
 		for (int x = 15; x >= 0; --x, left -= 16) {
 			const uint index = y * 16 + x;
 			if (images[index] == 0xff) continue;
-			map.drawFrame(map._automap, images[index], left, top);
+			map.drawAutomapTile(images[index], left, top);
 			const byte feature = resident[0x59d6 + index] & 3;
-			if (feature && !resident[0x39d]) map.drawFrame(map._automap, resident[0x1780 + feature - 1], left - 16, top);
+			if (feature && !resident[0x39d]) map.drawAutomapTile(resident[0x1780 + feature - 1], left - 16, top);
 		}
 	}
 	_tile = images[yPosition * 16 + xPosition];
 	if (!resident[0x396]) {
-		engine.swapDisplayPages(0, 1);
-		service.selectDisplayPage(0);
+		engine.getScreen()->swapPages(0, 1);
+		g_engine->getScreen()->selectPage(0);
 	}
 	_left = xPosition * 16 + 0x20;
 	_top = 0xac - yPosition * 11;
@@ -98,7 +98,7 @@ bool FullMap::open() {
 void FullMap::drawPosition() {
 	MapView &map = g_engine->mapView();
 	if (_showFacing || _tile != 0xff)
-		map.drawFrame(map._automap, _showFacing ? _facing : _tile, _left, _top);
+		map.drawAutomapTile(_showFacing ? _facing : _tile, _left, _top);
 	else
 		g_engine->fillPixelRectInclusive(_left, _top, _left + 15, _top + 10, 0);
 	_showFacing = !_showFacing;
@@ -112,8 +112,8 @@ bool FullMap::tick() {
 
 	if (pollKey() == 0x1b) {
 		if (!g_engine->playResidentState()[0x396]) {
-			scripts().selectDisplayPage(1);
-			scripts().copyPage(1, 0);
+			g_engine->getScreen()->selectPage(1);
+			g_engine->getScreen()->copyPage(1, 0);
 			g_engine->updateScreen();
 		}
 		returnToPlay();

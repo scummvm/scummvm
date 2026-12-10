@@ -34,23 +34,76 @@ bool getPartyRecordOffset(const byte *resident, uint16 index, uint16 &record, in
 	return uint(record) + 0x81 < 0x10000;
 }
 
-bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot) {
-	if (!resident || residentSize < 0x428) return false;
-	uint16 index = 0;
-	while (index < 8 && READ_LE_UINT16(resident + 0x416 + index * 2) != slot) ++index;
-	if (index == 8) return true;
-	WRITE_LE_UINT16(resident + 0x416 + index * 2, 0xffff);
-	while (index != 7) {
-		WRITE_LE_UINT16(resident + 0x416 + index * 2, READ_LE_UINT16(resident + 0x416 + (index + 1) * 2));
-		++index;
+int16 partyMemberCount(const byte *resident) {
+	return int16(READ_LE_UINT16(resident + 0x426));
+}
+
+uint16 partyRosterSlot(const byte *resident, uint16 index) {
+	return READ_LE_UINT16(resident + uint16(0x416 + index * 2));
+}
+
+static void setPartySlot(byte *resident, uint16 index, uint16 slot) {
+	WRITE_LE_UINT16(resident + 0x416 + index * 2, slot);
+}
+
+bool partyHasSlot(const byte *resident, uint16 slot) {
+	for (uint i = 0; i < 8; ++i)
+		if (partyRosterSlot(resident, i) == slot)
+			return true;
+	return false;
+}
+
+uint countPartyBank(const byte *resident, bool hirelings) {
+	uint count = 0;
+	const int16 members = partyMemberCount(resident);
+	for (int i = 0; i < members && i < 8; ++i) {
+		const uint16 slot = partyRosterSlot(resident, i);
+		if (slot != 0xffff && (slot >= 24) == hirelings)
+			++count;
 	}
-	WRITE_LE_UINT16(resident + 0x424, 0xffff);
-	WRITE_LE_UINT16(resident + 0x426, uint16(READ_LE_UINT16(resident + 0x426) - 1));
+	return count;
+}
+
+bool appendPartySlot(byte *resident, uint16 slot) {
+	const int16 count = partyMemberCount(resident);
+	if (count < 0 || count >= 8)
+		return false;
+	setPartySlot(resident, count, slot);
+	WRITE_LE_UINT16(resident + 0x426, count + 1);
 	return true;
 }
 
-static uint16 partyRosterSlot(const byte *resident, uint16 partyIndex) {
-	return READ_LE_UINT16(resident + uint16(0x416 + partyIndex * 2));
+void clearPartySlots(byte *resident) {
+	for (uint i = 0; i < 8; ++i)
+		setPartySlot(resident, i, 0xffff);
+	WRITE_LE_UINT16(resident + 0x426, 0);
+}
+
+void recountPartySlots(byte *resident) {
+	uint count = 0;
+	while (count < 8 && partyRosterSlot(resident, count) != 0xffff)
+		++count;
+	WRITE_LE_UINT16(resident + 0x426, count);
+}
+
+void swapPartySlots(byte *resident, uint16 first, uint16 second) {
+	const uint16 slot = partyRosterSlot(resident, first);
+	setPartySlot(resident, first, partyRosterSlot(resident, second));
+	setPartySlot(resident, second, slot);
+}
+
+bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot) {
+	if (!resident || residentSize < 0x428) return false;
+	uint16 index = 0;
+	while (index < 8 && partyRosterSlot(resident, index) != slot) ++index;
+	if (index == 8) return true;
+	while (index != 7) {
+		setPartySlot(resident, index, partyRosterSlot(resident, index + 1));
+		++index;
+	}
+	setPartySlot(resident, 7, 0xffff);
+	WRITE_LE_UINT16(resident + 0x426, uint16(READ_LE_UINT16(resident + 0x426) - 1));
+	return true;
 }
 
 static bool sharePartyResource(byte *resident, uint residentSize, uint16 recipient, bool food) {

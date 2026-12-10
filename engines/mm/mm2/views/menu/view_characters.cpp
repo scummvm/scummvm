@@ -83,7 +83,7 @@ void ViewCharacters::listKey(int key) {
 	if (_bank == 0x18 && !roster.isHirelingAvailable(index))
 		return;
 	_slot = slot;
-	g_engine->characterSheet().drawDetail(key, slot);
+	g_engine->characterSheet().drawDetail(key, slot, roster.record(slot));
 	showDetailPrompts();
 	_state = kDetail;
 }
@@ -104,7 +104,7 @@ void ViewCharacters::detailKey(int key) {
 	}
 	if (_bank == 0 && key == kMenuKeyCtrlD) {
 		const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
-		if (Roster::recordOffset(_slot) + 0x0b >= g_engine->roster()._data.size()) {
+		if (!g_engine->roster().record(_slot)) {
 			showDetailPrompts();
 			return;
 		}
@@ -119,11 +119,7 @@ void ViewCharacters::detailKey(int key) {
 
 void ViewCharacters::finishRename(const Common::String &name) {
 	Roster &roster = g_engine->roster();
-	const uint base = Roster::recordOffset(_slot);
-	if (!name.empty() && base + 10 < roster._data.size()) {
-		for (uint i = 0; i < 10; ++i)
-			roster._data[base + i] = i < name.size() ? name[i] : ' ';
-		roster._data[base + 10] = 0;
+	if (roster.renameCharacter(_slot, name)) {
 		roster.save(g_engine->rosterSaveName());
 		g_engine->drawText(4, 1, roster.nameField(_slot), textColor(), true);
 	}
@@ -141,9 +137,8 @@ void ViewCharacters::deleteKey(int key) {
 		showDetailPrompts();
 		return;
 	}
-	roster._data[Roster::recordOffset(_slot) + 0x0b] = 0;
-	roster.resetParty();
-	roster.save(g_engine->rosterSaveName());
+	if (roster.deleteCharacter(_slot))
+		roster.save(g_engine->rosterSaveName());
 	drawList();
 	_state = kList;
 }

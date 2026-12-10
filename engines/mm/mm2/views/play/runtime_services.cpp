@@ -76,14 +76,14 @@ int16 RuntimeServices::getBlockReason() {
 }
 
 void RuntimeServices::redrawEffectPanel() {
-	engine._activeDisplayPage = 0;
+	engine.getScreen()->selectPage(0);
 	drawOutdoorPanel();
 	g_engine->updateScreen();
-	engine._activeDisplayPage = 1;
+	engine.getScreen()->selectPage(1);
 }
 
 bool RuntimeServices::redrawLightEffectPanel() {
-	engine._activeDisplayPage = 0;
+	engine.getScreen()->selectPage(0);
 	drawOutdoorPanel();
 	g_engine->updateScreen();
 	return true;
@@ -95,7 +95,7 @@ void RuntimeServices::drawBlockedMessage(int16 reason) {
 	};
 	if (reason < 0 || uint(reason) >= ARRAYSIZE(messages))
 		error("MM2: Unsupported movement block reason %d", reason);
-	engine.setActiveDisplayPage(0);
+	engine.getScreen()->selectPage(0);
 	engine.panels().drawCenteredPlayMessage(messages[reason]);
 	g_engine->updateScreen();
 	engine._playState.resident[0x39a] = 1;
@@ -103,7 +103,7 @@ void RuntimeServices::drawBlockedMessage(int16 reason) {
 
 void RuntimeServices::showBlockedMessage(int16 reason) {
 	drawBlockedMessage(reason);
-	engine.play().movementEffect(1, [this]() { engine.setActiveDisplayPage(1); });
+	engine.play().movementEffect(1, [this]() { engine.getScreen()->selectPage(1); });
 }
 
 void RuntimeServices::playMovementSound() {

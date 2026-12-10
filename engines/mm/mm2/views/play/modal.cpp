@@ -139,7 +139,7 @@ bool CommandDialog::pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, 
 			if (monster) {
 				Common::Array<byte> &resident = g_engine->playResidentState();
 				const Gfx::AnimationResult result = wait.animation.advance(resident.data(), resident.size(),
-					key, *g_engine->play()._monsterAnimationServices);
+					key, g_engine->play().monsterAnimation());
 				if (result != Gfx::kAnimationWait) {
 					wait.completed = result == Gfx::kAnimationDone;
 					return wait.completed;
@@ -161,7 +161,7 @@ bool CommandDialog::pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, 
 					return true;
 				Common::Array<byte> &resident = g_engine->playResidentState();
 				return wait.animation.advance(resident.data(), resident.size(), key,
-					*g_engine->play()._monsterAnimationServices) == Gfx::kAnimationDone;
+					g_engine->play().monsterAnimation()) == Gfx::kAnimationDone;
 			}
 		}
 	}

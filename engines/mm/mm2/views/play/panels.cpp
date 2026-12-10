@@ -287,7 +287,7 @@ void PlayPanels::drawPlayDateAndFacing() {
 void PlayPanels::refreshStatus() {
 	byte &dirty = g_engine->playResidentState()[0x39a];
 	if (dirty) {
-		g_engine->setActiveDisplayPage(0);
+		g_engine->getScreen()->selectPage(0);
 		drawPlayStatusBar();
 		g_engine->updateScreen();
 	}

@@ -31,17 +31,33 @@ namespace MM {
 namespace MM2 {
 
 class Roster {
+	Common::Array<byte> _data;
+	Common::Array<byte> _persistentState;
+	Common::Array<uint> _partySlots;
+
+	static uint recordOffset(uint slot) { return slot * kRecordSize; }
+
 public:
 	static const uint kSlotCount = 24;
 	static const uint kRecordSize = 0x82;
 	static const uint kRosterBytes = 0x1860;
 	static const uint kPersistentStateBytes = 0x805;
 
-	Common::Array<byte> _data;
-	Common::Array<byte> _persistentState;
-	Common::Array<uint> _partySlots;
+	const byte *record(uint slot) const;
+	static Common::String recordName(const byte *record);
+	bool renameCharacter(uint slot, const Common::String &name);
+	bool deleteCharacter(uint slot);
+	bool isAtInn(uint slot, byte location) const;
+	bool hasMember(uint slot) const;
+	uint countMembers(uint first, uint last) const;
+	bool addMember(uint slot);
+	void removeMember(uint slot);
 
-	static uint recordOffset(uint slot) { return slot * kRecordSize; }
+	bool readResident(Common::Array<byte> &resident, bool newSession = false);
+	bool readParty(const Common::Array<byte> &resident);
+	bool writeState(Common::Array<byte> &resident);
+	bool writeRecords(Common::Array<byte> &resident) const;
+	bool writeParty(Common::Array<byte> &resident) const;
 
 	void load(const Common::String &saveName);
 	bool save(const Common::String &saveName, bool syncParty = true);

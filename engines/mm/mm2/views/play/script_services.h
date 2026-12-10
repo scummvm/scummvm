@@ -42,23 +42,18 @@ public:
 	const char *missing = nullptr;
 	std::function<void()> renderView;
 	std::function<bool(byte, byte)> drawTerrainImage;
-	std::function<bool(uint16, uint16, uint16)> trapFrame;
 	std::function<bool(int16)> restAdvance;
 	std::function<void()> refreshBoundary;
 	std::function<void()> drawOutdoor;
 	std::function<bool()> beginEncounter;
 	std::function<bool()> syncControlRoster;
 	std::function<bool()> resumeControlDeath;
-	std::function<void()> freeMonsterFrames;
 	std::function<bool()> reloadResources;
 	byte textColor;
 	Gfx::TextWindowState centeredWindow;
 	byte trainingColumn = 0, trainingRow = 0;
 	bool trainingHighlight = false;
 	explicit ScriptServices(MM2Engine &owner);
-	void selectDisplayPage(byte page);
-	void copyPage(byte from, byte to);
-
 
 	bool mixDosClock();
 	bool showRandomTrap(byte *resident, uint size, uint16 &variant);

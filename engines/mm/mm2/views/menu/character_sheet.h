@@ -30,11 +30,11 @@ namespace Views {
 
 class CharacterSheet {
 	uint16 _spellWindow = 0;
-	void drawItems(uint slot, uint firstItemOffset, uint firstChargeOffset, uint col);
+	void drawItems(const byte *record, uint firstItemOffset, uint firstChargeOffset, uint col);
 	void drawSpellGrid(const byte *record);
 public:
 	void drawRoster(uint bank, uint filter);
-	void drawDetail(uint key, uint slot);
+	void drawDetail(uint key, uint slot, const byte *record);
 	void openSpellTextWindow(const byte *record);
 	void restoreSpellTextWindow();
 	void openSpellBook(const byte *record);

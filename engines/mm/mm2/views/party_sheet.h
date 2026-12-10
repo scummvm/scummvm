@@ -33,7 +33,6 @@ class PartySheet : public ServiceDialog {
 		kMessage, kLevel, kSpell, kConfirm, kSpellItem, kSpellMember, kSpellResult, kCastError, kMap,
 		kCharges, kBeacon, kTown, kFlight, kFlightRow, kDistance };
 	Phase _phase = kQuick;
-	Common::Array<byte> _savedRoster;
 	byte _savedMap = 0, _savedX = 0, _savedY = 0;
 	uint16 _count = 0, _slot = 0, _partyIndex = 0, _tradeSlot = 0;
 	byte _command = 0, _tradeType = 0;
@@ -49,8 +48,6 @@ class PartySheet : public ServiceDialog {
 	bool selectMember(uint16 key);
 	bool leave();
 	bool showMember();
-	bool updateArmor();
-	bool equipmentEffect(byte *character, uint slot, bool add);
 	bool message(const char *label, bool decorated);
 	bool chooseAction(uint16 key);
 	bool changeItem(uint16 key);

@@ -32,7 +32,7 @@ namespace Views {
 void QuitPrompt::open() {
 	addView();
 	ScriptServices &service = scripts();
-	service.selectDisplayPage(0);
+	g_engine->getScreen()->selectPage(0);
 	service.drawTrainingEscape();
 	service.drawCenteredMessage(reinterpret_cast<const char *>(g_engine->playResidentState().data() + 0x14f1));
 	_nextPoll = g_system->getMillis();

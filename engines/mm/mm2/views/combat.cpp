@@ -57,7 +57,7 @@ bool Combat::run() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
-	MonsterAnimationServices &monsterAnimationServices = *engine.play()._monsterAnimationServices;
+	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
 	beginDialog();
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_COMBAT);
@@ -938,7 +938,7 @@ bool Combat::handleInput(uint16 key) {
 			redrawCombatParty() && endTurn();
 	}
 	case kPanel:
-		engine.setActiveDisplayPage(0);
+		engine.getScreen()->selectPage(0);
 		return showCommands(false);
 	case kItem: {
 		const byte *character = activeCharacter();

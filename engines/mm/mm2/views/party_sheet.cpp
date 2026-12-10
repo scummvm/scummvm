@@ -24,6 +24,7 @@
 #include "common/endian.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/equipment.h"
 #include "mm/mm2/game/spell_casting.h"
 #include "mm/mm2/game/party_spells.h"
 #include "mm/mm2/gfx/text.h"
@@ -50,12 +51,10 @@ bool PartySheet::open(uint16 key) {
 	_count = READ_LE_UINT16(&residentState[0x426]);
 	if (!_count || _count > 8) return false;
 	beginDialog();
-	engine.copyDisplayPage(0, 1);
-	_savedRoster = engine.roster()._data;
+	engine.getScreen()->copyPage(0, 1);
 	_savedMap = state[0x392]; _savedX = state[0x393]; _savedY = state[0x394];
 	state[0x39b] = 0;
-	engine.setActiveDisplayPage(0);
-	engine.roster()._data.resize(0x1860);
+	engine.getScreen()->selectPage(0);
 	return selectMember(key);
 }
 
@@ -87,17 +86,17 @@ bool PartySheet::leave() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	if (_savedMap != state[0x392]) {
-		engine.copyDisplayPage(1, 0);
+		engine.getScreen()->copyPage(1, 0);
 		const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
 		if (!Maps::transitionPlayMap(newMap, x, y, state, residentState.size(), scriptServices)) return false;
-		engine.copyDisplayPage(0, 1);
+		engine.getScreen()->copyPage(0, 1);
 		WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
 	} else if (_savedX != state[0x393] || _savedY != state[0x394]) {
 		if (state[0x393] == 0xff) { state[0x393] = state[0x5994] & 15; state[0x394] = state[0x5994] >> 4; }
 		services.refreshMapBoundary(); state[0x39b] = 1;
 		WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
 	}
-	engine.setActiveDisplayPage(1);
+	engine.getScreen()->selectPage(1);
 	if (state[0x3ce] != 2) {
 		const uint16 timer = state[0x39d] == 1 ? 0x3e0 : 0x3e1;
 		if (state[timer] || state[0x3da] || state[0x3d8] || state[0x3d9] || state[0x3d5] || state[0x3d6] || state[0x3d7]) {
@@ -105,9 +104,7 @@ bool PartySheet::leave() {
 		}
 		if (state[0x39b] && state[0x59c8] >= 0x80) state[0x42e] = 1;
 	}
-	engine.copyDisplayPage(1, 0); g_engine->updateScreen();
-	engine.roster()._data.swap(_savedRoster);
-	_savedRoster.clear();
+	engine.getScreen()->copyPage(1, 0); g_engine->updateScreen();
 	return endDialog();
 }
 
@@ -117,8 +114,8 @@ bool PartySheet::showMember() {
 	byte *state = residentState.data();
 	byte *member = state + 0x7e20 + _slot * 0x82;
 	if (state[0x397]) {
-		Common::copy(member, member + 0x82, engine.roster()._data.begin() + _slot * 0x82);
-		engine.characterSheet().drawDetail('1' + _partyIndex, _slot); state[0x397] = 0;
+		engine.characterSheet().drawDetail('1' + _partyIndex, _slot, member);
+		state[0x397] = 0;
 	}
 	Gfx::Windows &w = engine.windows();
 	w.setTextColor(state[0x346]);
@@ -136,44 +133,6 @@ bool PartySheet::showMember() {
 	g_engine->updateScreen();
 	_phase = kMember;
 	return waitKey();
-}
-
-bool PartySheet::updateArmor() {
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	for (uint i = 0; i < _count; ++i) {
-		const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
-		if (slot >= 48) return false;
-		byte *character = state + 0x7e20 + slot * 0x82;
-		byte modifier = 0xfd; uint16 index = 0;
-		do { if (state[uint16(0x4d84 + index)] >= character[0x13]) break; ++index; ++modifier; } while (index);
-		if (!index && state[0x4d84] < character[0x13]) return false;
-		if (modifier >= 0xf0) modifier = 0;
-		character[0x24] = byte(MIN<uint>(uint(character[0x1f]) + modifier, 255));
-	}
-	return true;
-}
-
-bool PartySheet::equipmentEffect(byte *character, uint slot, bool add) {
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	const byte id = character[0x28 + slot], attributes = character[0x34 + slot];
-	const uint16 item = uint16(0x6960 + id * 0x14);
-	const byte amount = state[item + 0x10];
-	auto adjust = [&](byte &value, byte delta) {
-		if (add) value = byte(MIN<uint>(uint(value) + delta, 255));
-		else value = value < delta ? 0 : byte(value - delta);
-	};
-	if (id >= 1 && id <= 0x5b) { character[0x4c] = add ? amount : 0; character[0x4d] = add ? attributes & 0x3f : 0; }
-	if (id >= 0x5c && id <= 0x72) { character[0x4e] = add ? amount : 0; character[0x4f] = add ? attributes & 0x3f : 0; }
-	if (id >= 0x73 && id <= 0x9f) { adjust(character[0x1f], attributes & 0x3f); adjust(character[0x1f], amount); }
-	const byte bonus = state[item + 0x0e], kind = bonus >> 4;
-	if (bonus & 15) {
-		const byte delta = byte((attributes & 0x3f) + (bonus & 15));
-		adjust(character[0x10 + kind], delta);
-		if (kind < 6) adjust(character[0x6b + kind], delta);
-	}
-	return updateArmor();
 }
 
 bool PartySheet::message(const char *label, bool decorated) {
@@ -256,55 +215,19 @@ bool PartySheet::changeItem(uint16 key) {
 	if (_command == 'U') return useItem(key);
 	const bool equip = _command == 'E';
 	const uint source = key - (equip ? 'A' : '1');
-	uint destination = 0;
-	while (destination < 6 && member[(equip ? 0x28 : 0x3a) + destination]) ++destination;
-	if (destination == 6) return message("Full", true);
-	else if (!equip) {
-		if (!equipmentEffect(member, source, false)) return false;
-		member[0x3a + destination] = member[0x28 + source];
-		member[0x46 + destination] = member[0x34 + source];
-		member[0x40 + destination] = member[0x2e + source];
-		for (uint i = source; i < 5; ++i) {
-			member[0x28 + i] = member[0x29 + i]; member[0x2e + i] = member[0x2f + i]; member[0x34 + i] = member[0x35 + i];
-		}
-		member[0x2d] = member[0x33] = member[0x39] = 0;
-	} else {
-		const byte id = member[0x3a + source], attributes = member[0x46 + source];
-		const uint16 item = uint16(0x6960 + id * 0x14);
-		const char *message = nullptr;
-		static const byte masks[] = {128,64,32,16,8,4,2,1};
-		static const byte alignments[] = {0,2,0,1};
-		if (attributes == 0xff) { member[0x26] |= 1; message = "CURSED"; }
-		else {
-			if (member[0x0f] >= ARRAYSIZE(masks)) return false;
-			if (state[item + 0x0d] & masks[member[0x0f]]) message = "Wrong class";
-			if ((attributes >> 6) && alignments[attributes >> 6] != member[0x6a]) message = "Wrong alignment";
-			if (state[item + 0x0e] == 0xf0) message = "Not equippable";
-			if (!message) {
-				bool melee = false, twoHanded = false, missile = false, shield = false, armor = false, helm = false;
-				for (uint i = 0; i < 6; ++i) {
-					const byte equipped = member[0x28 + i];
-					melee |= equipped >= 1 && equipped <= 0x5b; twoHanded |= equipped >= 0x42 && equipped <= 0x5b;
-					missile |= equipped >= 0x5c && equipped <= 0x72; shield |= equipped >= 0x73 && equipped <= 0x7e;
-					armor |= equipped >= 0x7f && equipped <= 0x9a; helm |= equipped >= 0x9b && equipped <= 0x9f;
-				}
-				if (id >= 1 && id <= 0x5b && melee) message = "Already have weapon";
-				else if (id >= 0x42 && id <= 0x5b && shield) message = "Not with shield";
-				else if (id >= 0x5c && id <= 0x72 && missile) message = "Already have missile weapon";
-				else if (id >= 0x73 && id <= 0x7e && shield) message = "Already have shield";
-				else if (id >= 0x73 && id <= 0x7e && twoHanded) message = "Not with 2 handed weapon";
-				else if (id >= 0x7f && id <= 0x9a && armor) message = "Already wearing armor";
-				else if (id >= 0x9b && id <= 0x9f && helm) message = "Already wearing helm";
-			}
-		}
-		if (message) {
-			_cursed = attributes == 0xff;
-			return this->message(message, true);
-		}
-	member[0x28 + destination] = id; member[0x2e + destination] = member[0x40 + source]; member[0x34 + destination] = attributes;
-	if (!equipmentEffect(member, destination, true) || !Data::removeBackpackSlot(member, 0x82, source) || !updateArmor()) return false;
-	}
-	return showMember();
+	const Data::EquipResult result = Data::changeEquipment(state, residentState.size(), _count, _slot, source, equip);
+	if (result == Data::kEquipChanged)
+		return showMember();
+	if (result == Data::kEquipInvalid)
+		return false;
+	static const char *const errors[] = {
+		"Full", "CURSED", "Wrong class", "Wrong alignment", "Not equippable", "Already have weapon",
+		"Not with shield", "Already have missile weapon", "Already have shield", "Not with 2 handed weapon",
+		"Already wearing armor", "Already wearing helm"
+	};
+	if (result != Data::kEquipFull)
+		_cursed = result == Data::kEquipCursed;
+	return message(errors[result - Data::kEquipFull], true);
 }
 
 bool PartySheet::useItem(uint16 key) {
@@ -646,10 +569,10 @@ bool PartySheet::finishCast() {
 			if (state[0x393] == 0xff) { state[0x393] = state[0x5994] & 15; state[0x394] = state[0x5994] >> 4; }
 			services.refreshMapBoundary(); state[0x39b] = 1;
 		} else {
-			engine.copyDisplayPage(1, 0);
+			engine.getScreen()->copyPage(1, 0);
 			const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
 			if (!Maps::transitionPlayMap(newMap, x, y, state, residentState.size(), scriptServices)) return false;
-			engine.copyDisplayPage(0, 1);
+			engine.getScreen()->copyPage(0, 1);
 		}
 		WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
 	}

@@ -63,7 +63,7 @@ bool Tavern::initialize() {
 	WRITE_LE_UINT16(state + 0x52f2, cursor);
 	clearDrinks();
 	state[0x50ff] = 0xfd;
-	service.selectDisplayPage(0);
+	g_engine->getScreen()->selectPage(0);
 	service.clearTrainingRegion(0);
 	const int16 count = int16(READ_LE_UINT16(state + 0x426));
 	if (count > 8)

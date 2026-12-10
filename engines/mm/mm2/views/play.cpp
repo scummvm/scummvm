@@ -54,7 +54,7 @@ uint16 Play::pollCommand(bool firstPoll) {
 		_nextPollTick = now;
 	while (int32(now - _nextPollTick) >= 0) {
 		if (!_pollsLeft) {
-			engine.setActiveDisplayPage(0);
+			engine.getScreen()->selectPage(0);
 			engine.handleAutoSave();
 			_mapView.advanceSprites();
 			_pollsLeft = framePolls;
@@ -80,7 +80,7 @@ bool Play::advance() {
 			if (!advanceEffect(g_system->getMillis())) return false;
 			if (effectPending()) return true;
 		}
-		const bool resume = !engine._pendingSaveState.empty();
+		const bool resume = engine.hasPendingSave();
 		if (resume) {
 			_phase = kBeginTurn;
 			_input.clear();
@@ -116,7 +116,7 @@ bool Play::advance() {
 			uint16 key = 0;
 			if (_phase == kWaitForKey) {
 				key = pollCommand(firstPoll);
-				if (!key || !engine._pendingSaveState.empty())
+				if (!key || engine.hasPendingSave())
 					return true;
 			}
 			_phase = kFinishTurn;

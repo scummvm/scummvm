@@ -35,7 +35,7 @@ namespace Views {
 bool PartyOrder::dismiss() {
 	byte *state = g_engine->playResidentState().data();
 	beginDialog();
-	g_engine->setActiveDisplayPage(0);
+	g_engine->getScreen()->selectPage(0);
 	scripts().drawTrainingEscape();
 	const uint16 prompt = READ_LE_UINT16(state + 0x2ab4);
 	_last = state[0x426] + '0';
@@ -56,7 +56,7 @@ bool PartyOrder::reorder(byte first) {
 	const uint16 firstPrompt = READ_LE_UINT16(state + 0x2ad4), secondPrompt = READ_LE_UINT16(state + 0x2ad6);
 	state[uint16(firstPrompt + 0x0e)] = _last;
 	state[uint16(secondPrompt + 10)] = _last;
-	g_engine->setActiveDisplayPage(0);
+	g_engine->getScreen()->selectPage(0);
 	Gfx::Windows &w = g_engine->windows();
 	_window = w.createTextWindow(9, 8, 0x1e, 0x0d);
 	w.textWindow(_window).restoreMode = 1;
@@ -89,7 +89,7 @@ bool PartyOrder::handleInput(uint16 key) {
 	if (_phase == kDismiss) {
 		if (key != 0x1b) {
 			const int16 slot = key >= '1' && key <= _last ?
-				int16(READ_LE_UINT16(&state[0x416 + (key - '1') * 2])) : -1;
+				int16(Data::partyRosterSlot(state.data(), key - '1')) : -1;
 			if (slot < 24)
 				return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
 			if (!Data::removePartyRosterSlot(state.data(), state.size(), slot)) return false;
@@ -114,13 +114,11 @@ bool PartyOrder::handleInput(uint16 key) {
 	g_engine->updateScreen();
 	if (!_inCombat) {
 		if (exchanged()) {
-			const uint16 slot = READ_LE_UINT16(&state[0x416 + _first * 2]);
-			WRITE_LE_UINT16(&state[0x416 + _first * 2], READ_LE_UINT16(&state[0x416 + _second * 2]));
-			WRITE_LE_UINT16(&state[0x416 + _second * 2], slot);
+			Data::swapPartySlots(state.data(), _first, _second);
 			if (_first != _second) g_engine->panels().drawPlayPartyList();
 		}
 		g_engine->updateScreen();
-		g_engine->setActiveDisplayPage(1);
+		g_engine->getScreen()->selectPage(1);
 	}
 	return endDialog();
 }

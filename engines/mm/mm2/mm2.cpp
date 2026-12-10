@@ -265,14 +265,14 @@ bool MM2Engine::initializeWindows() {
 }
 
 Gfx::Windows &MM2Engine::windows() {
-	_displayDriver->setTarget(_activeDisplayPage ? &_playDisplayPage : g_engine->getScreen());
+	_displayDriver->setTarget(&getScreen()->activeSurface());
 	return *_windows;
 }
 
 Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
-	_viewScreen.reset(new Graphics::Screen());
+	_viewScreen.reset(new DisplayPages());
 	_timerOrigin = g_system->getMillis();
 	Gfx::setPalette(renderMode());
 	mixResidentSeedWithClock();
@@ -303,7 +303,7 @@ Common::Error MM2Engine::run() {
 	if (_playSessionActive) {
 		_residentSeed = READ_LE_UINT16(&_playState.resident[0x4a14]);
 		_playSessionActive = false;
-		_activeDisplayPage = 0;
+		getScreen()->selectPage(0);
 	}
 
 	delete _views;

@@ -47,18 +47,9 @@ void Inn::setup(bool inGame, byte initialTown) {
 }
 
 bool Inn::isSelected(uint slot) const {
-	if (_inGame) {
-		const Common::Array<byte> &state = g_engine->playResidentState();
-		for (uint i = 0; i < 8; ++i)
-			if (READ_LE_UINT16(&state[0x416 + i * 2]) == slot)
-				return true;
-		return false;
-	}
-	for (uint selectedSlot : g_engine->roster()._partySlots) {
-		if (selectedSlot == slot)
-			return true;
-	}
-	return false;
+	if (_inGame)
+		return Data::partyHasSlot(g_engine->playResidentState().data(), slot);
+	return g_engine->roster().hasMember(slot);
 }
 
 bool Inn::removeSlot(uint slot) {
@@ -66,33 +57,14 @@ bool Inn::removeSlot(uint slot) {
 		Common::Array<byte> &state = g_engine->playResidentState();
 		return Data::removePartyRosterSlot(state.data(), state.size(), slot);
 	}
-	Common::Array<uint> &party = g_engine->roster()._partySlots;
-	for (uint i = 0; i < party.size(); ++i) {
-		if (party[i] == slot) {
-			party.remove_at(i);
-			return true;
-		}
-	}
+	g_engine->roster().removeMember(slot);
 	return true;
 }
 
 uint Inn::countBank(uint firstSlot, uint lastSlot) const {
-	uint count = 0;
-	if (_inGame) {
-		const Common::Array<byte> &state = g_engine->playResidentState();
-		const int16 partyCount = int16(READ_LE_UINT16(&state[0x426]));
-		for (int i = 0; i < partyCount; ++i) {
-			const int16 selected = int16(READ_LE_UINT16(&state[0x416 + i * 2]));
-			if (selected != -1 && (firstSlot == 0 ? selected >= 0 && selected < 24 : selected < 0 || selected >= 24))
-				++count;
-		}
-		return count;
-	}
-	for (uint selectedSlot : g_engine->roster()._partySlots) {
-		if (selectedSlot >= firstSlot && selectedSlot <= lastSlot)
-			++count;
-	}
-	return count;
+	if (_inGame)
+		return Data::countPartyBank(g_engine->playResidentState().data(), firstSlot != 0);
+	return g_engine->roster().countMembers(firstSlot, lastSlot);
 }
 
 bool Inn::isVisible(uint slot) const {
@@ -124,8 +96,7 @@ void Inn::drawRoster() {
 		line += (char)('A' + i);
 		line += "- ";
 		if (isVisible(slot)) {
-			const uint offset = Roster::recordOffset(slot);
-			const byte classId = offset + 0x0f < roster._data.size() ? roster._data[offset + 0x0f] : 0;
+			const byte classId = roster.record(slot)[0x0f];
 			const Common::String className = Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)];
 			line += roster.nameField(slot);
 			line += ' ';
@@ -229,12 +200,8 @@ void Inn::listKey(int key) {
 		const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 		_town = key - '1';
 		roster.resetParty();
-		if (_inGame) {
-			Common::Array<byte> &state = g_engine->playResidentState();
-			for (uint i = 0; i < 8; ++i)
-				WRITE_LE_UINT16(&state[0x416 + i * 2], 0xffff);
-			WRITE_LE_UINT16(&state[0x426], 0);
-		}
+		if (_inGame)
+			Data::clearPartySlots(g_engine->playResidentState().data());
 		_bank = 0;
 		for (uint col = 10; col < 30; ++col)
 			g_engine->drawText(col, 0, Common::String((char)0x05), red, false);
@@ -246,9 +213,9 @@ void Inn::listKey(int key) {
 		}
 	} else if (key >= 'A' && key <= 'X') {
 		const uint slot = _bank + key - 'A';
-		if (isVisible(slot) && roster._data[Roster::recordOffset(slot) + 0x0b] == _town + 1) {
+		if (isVisible(slot) && roster.isAtInn(slot, _town + 1)) {
 			_slot = slot;
-			g_engine->characterSheet().drawDetail(key, slot);
+			g_engine->characterSheet().drawDetail(key, slot, roster.record(slot));
 			g_engine->clearMenu2Cells(10, 21, 31, 21);
 			g_engine->drawText(10, 21, "'V' View spell book", color, false);
 			g_engine->updateScreen();
@@ -257,7 +224,7 @@ void Inn::listKey(int key) {
 		}
 	} else if (key >= 1 && key <= 24) {
 		const uint slot = _bank + key - 1;
-		if (isVisible(slot) && roster._data[Roster::recordOffset(slot) + 0x0b] == _town + 1) {
+		if (isVisible(slot) && roster.isAtInn(slot, _town + 1)) {
 			const uint displayedIndex = key - 1;
 			bool changed = false;
 			if (isSelected(slot)) {
@@ -268,16 +235,13 @@ void Inn::listKey(int key) {
 				changed = true;
 			} else if (totalCount < 8 && (_bank == 0x18 || characterCount < 6)) {
 				if (_inGame) {
-					Common::Array<byte> &state = g_engine->playResidentState();
-					const int16 partyCount = int16(READ_LE_UINT16(&state[0x426]));
-					if (partyCount < 0 || partyCount >= 8) {
+					if (!Data::appendPartySlot(g_engine->playResidentState().data(), slot)) {
 						cancelSelection();
 						return;
 					}
-					WRITE_LE_UINT16(&state[0x416 + partyCount * 2], slot);
-					WRITE_LE_UINT16(&state[0x426], partyCount + 1);
-				} else {
-					roster._partySlots.push_back(slot);
+				} else if (!roster.addMember(slot)) {
+					cancelSelection();
+					return;
 				}
 				changed = true;
 			}
@@ -300,7 +264,7 @@ void Inn::detailKey(int key) {
 	}
 	if (key == 'V') {
 		g_engine->clearMenu2Cells(10, 21, 31, 21);
-		g_engine->characterSheet().openSpellBook(&g_engine->roster()._data[Roster::recordOffset(_slot)]);
+		g_engine->characterSheet().openSpellBook(g_engine->roster().record(_slot));
 		_state = kSpellBook;
 	}
 }
@@ -362,7 +326,7 @@ bool Inn::tick() {
 
 bool Inn::openParty(byte initialTown) {
 	const Common::Array<byte> &resident = g_engine->playResidentState();
-	if (resident.size() < 0x428 || int16(READ_LE_UINT16(&resident[0x426])) > 8)
+	if (resident.size() < 0x428 || Data::partyMemberCount(resident.data()) > 8)
 		return false;
 	_displayMode = resident[0x3ce];
 	setup(true, initialTown);

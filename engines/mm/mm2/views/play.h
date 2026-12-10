@@ -47,9 +47,7 @@ class Play : public PlayInput {
 	uint _pollsLeft = 0;
 
 	void inputReady() override;
-	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
-
-	void freeMonsterFrames();
+	MonsterAnimationServices _monsterAnimation;
 
 	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
 	void refreshPlayBoundary();
@@ -70,14 +68,12 @@ public:
 
 	void clearPeeked(bool consumed);
 	MapView _mapView;
-	Gfx::MonsterAnimationResource _playScriptMonster;
 	Common::ScopedPtr<RuntimeServices> _playServices;
 	Common::ScopedPtr<ScriptServices> _scriptServices;
-	Common::ScopedPtr<MonsterAnimationServices> _monsterAnimationServices;
 	PlayPanels _panels;
 
 	Play() : PlayInput("Play"), _mapView(this), _panels(this) {}
-	bool prepareMonsterAnimation(byte image);
+	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
 	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
 	bool openInnSelection(byte mode);
 	bool finishInnSelection(bool selected);

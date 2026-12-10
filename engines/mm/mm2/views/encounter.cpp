@@ -50,7 +50,7 @@ bool Encounter::run() {
 	MM2Engine &engine = *g_engine;
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
-	engine._activeDisplayPage = 0;
+	engine.getScreen()->selectPage(0);
 	scripts().drawCenteredMessage("Encounter!");
 	return playSound(2, [this]() { return prepareEncounter(); });
 }
@@ -83,7 +83,7 @@ bool Encounter::prepareEncounter() {
 	const byte picture = residentState[0x9e2b];
 	if (picture != residentState[0x9f84]) {
 		scriptServices.resetViewport();
-		if (!engine.play().prepareMonsterAnimation(picture))
+		if (!engine.play().monsterAnimation().prepare(picture, scriptServices))
 			return false;
 	}
 	const byte count = residentState[0x508];
@@ -249,7 +249,7 @@ bool Encounter::finish() {
 	if (!Game::restoreCombatPartyState(residentState.data(), residentState.size())) return false;
 	scriptServices.reloadMapResources();
 	services.refreshMapBoundary();
-	engine._activeDisplayPage = 1;
+	engine.getScreen()->selectPage(1);
 	engine.clearMenu2Cells(0, 0, 39, 24);
 	engine.panels().drawPlayScreenFrame();
 	engine.panels().drawPlayPartyList();
@@ -257,8 +257,8 @@ bool Encounter::finish() {
 	engine.mapView().redrawView();
 	if (residentState[0x3ce] == 1) engine.mapView().drawOutdoorPanel();
 	else engine.panels().drawPlayIndoorSidePanel();
-	engine.copyDisplayPage(1, 0);
-	engine._activeDisplayPage = 0;
+	engine.getScreen()->copyPage(1, 0);
+	engine.getScreen()->selectPage(0);
 	g_engine->updateScreen();
 	Common::fill(residentState.begin() + 0x3e3, residentState.begin() + 0x3e8, 0);
 	MetaEngine::setKeybindingMode(_previousMode);

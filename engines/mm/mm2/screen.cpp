@@ -45,14 +45,7 @@ namespace MM {
 namespace MM2 {
 
 void MM2Engine::writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height) {
-	if (_activeDisplayPage == 0) {
-		g_engine->getScreen()->copyRectToSurface(pixels, pitch, x, y, width, height);
-		return;
-	}
-	for (int row = 0; row < height; ++row) {
-		byte *destination = (byte *)_playDisplayPage.getBasePtr(x, y + row);
-		Common::copy(pixels + row * pitch, pixels + row * pitch + width, destination);
-	}
+	getScreen()->activeSurface().copyRectToSurface(pixels, pitch, x, y, width, height);
 }
 
 void MM2Engine::drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
@@ -162,7 +155,7 @@ void MM2Engine::drawSurfaceClipped(const Graphics::ManagedSurface &surface, int 
 		}
 	}
 
-	if (updateScreen && _activeDisplayPage == 0)
+	if (updateScreen && getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
@@ -259,9 +252,11 @@ void MM2Engine::drawCenteredTextOpaque(uint row, const Common::String &text, byt
 
 bool MM2Engine::scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background) {
 	const byte color = background & (renderMode() == Common::kRenderCGA ? 3 : 15);
-	if (_activeDisplayPage != 0)
-		return Gfx::scrollTextWindow((byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-			_playDisplayPage.w, _playDisplayPage.h, left, top, right, bottom, color);
+	if (!getScreen()->visibleSelected()) {
+		Graphics::ManagedSurface &back = getScreen()->activeSurface();
+		return Gfx::scrollTextWindow((byte *)back.getPixels(), back.pitch,
+			back.w, back.h, left, top, right, bottom, color);
+	}
 	Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
 	if (!screen)
 		return false;
@@ -340,20 +335,27 @@ void MM2Engine::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, b
 	drawSurface(frame._surface, x, y, masked ? &frame._mask : nullptr, updateScreen);
 }
 
-void MM2Engine::setActiveDisplayPage(int16 page) {
-	if (page >= 0 && page < 2)
-		_activeDisplayPage = byte(page);
+void DisplayPages::openBackPage() {
+	_back.create(w, h, Graphics::PixelFormat::createFormatCLUT8());
+	_back.clear(0);
 }
 
-void MM2Engine::copyDisplayPage(int16 source, int16 destination) {
-	if (source < 0 || source > 1 || destination < 0 || destination > 1 || source == destination)
+void DisplayPages::selectPage(int16 index) {
+	if (index == 0 || index == 1)
+		_selected = byte(index);
+}
+
+void DisplayPages::copyPage(int16 from, int16 to) {
+	if (from < 0 || from > 1 || to < 0 || to > 1 || from == to)
 		return;
-	Graphics::ManagedSurface *screen = g_engine->getScreen();
-	if (source == 1)
-		screen->copyRectToSurface((const byte *)_playDisplayPage.getPixels(), _playDisplayPage.pitch,
-			0, 0, _playDisplayPage.w, _playDisplayPage.h);
-	else
-		_playDisplayPage.copyRectToSurface(screen->getPixels(), screen->pitch, 0, 0, screen->w, screen->h);
+	const Graphics::ManagedSurface &src = page(from);
+	page(to).copyRectToSurface(src.getPixels(), src.pitch, 0, 0, src.w, src.h);
+}
+
+void DisplayPages::copyRegion(int16 from, int16 to, int16 left, int16 top, int16 right, int16 bottom,
+		const Gfx::DisplayDriver &driver) {
+	if (from >= 0 && from <= 1 && to >= 0 && to <= 1 && from != to)
+		driver.copyRectangle(page(from), page(to), left, top, right, bottom);
 }
 
 void MM2Engine::copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top,
@@ -364,42 +366,88 @@ void MM2Engine::copyDisplayPageRect(int16 source, int16 destination, int16 left,
 	w.clampPointToWindow(left, top);
 	w.clampPointToWindow(right, bottom);
 	w.normalizePixelRectangle(left, top, right, bottom);
-	Graphics::ManagedSurface &screen = *g_engine->getScreen();
-	if (source == 1)
-		_displayDriver->copyRectangle(_playDisplayPage, screen, left, top, right, bottom);
-	else
-		_displayDriver->copyRectangle(screen, _playDisplayPage, left, top, right, bottom);
+	getScreen()->copyRegion(source, destination, left, top, right, bottom, *_displayDriver);
 }
 
-void MM2Engine::swapDisplayPages(int16 first, int16 second) {
+void DisplayPages::swapPages(int16 first, int16 second) {
 	if (first < 0 || first > 1 || second < 0 || second > 1 || first == second)
 		return;
-	Graphics::ManagedSurface *screen = g_engine->getScreen();
 	Graphics::ManagedSurface saved;
-	saved.copyFrom(*screen);
-	copyDisplayPage(1, 0);
-	_playDisplayPage.copyRectToSurface(saved.getPixels(), saved.pitch, 0, 0, saved.w, saved.h);
+	saved.copyFrom(*this);
+	copyPage(1, 0);
+	_back.copyRectToSurface(saved.getPixels(), saved.pitch, 0, 0, saved.w, saved.h);
+}
+
+bool DisplayPages::copyScreenToBack() {
+	const bool ok = format.bytesPerPixel == 1 && w >= 320 && h >= 200 && _back.w >= 320 && _back.h >= 200;
+	if (ok)
+		_back.copyRectToSurface(getPixels(), pitch, 0, 0, 320, 200);
+	markAllDirty();
+	return ok;
+}
+
+bool DisplayPages::captureRegion(const Common::Rect &rect, Common::Array<byte> &pixels, bool visible) {
+	const bool front = visible || visibleSelected();
+	const Graphics::ManagedSurface &surface = front ? page(0) : _back;
+	const bool ok = surface.format.bytesPerPixel == 1 && !rect.isEmpty() && rect.left >= 0 &&
+		rect.top >= 0 && rect.right <= surface.w && rect.bottom <= surface.h;
+	if (ok) {
+		pixels.resize(rect.width() * rect.height());
+		for (int y = 0; y < rect.height(); ++y) {
+			const byte *src = static_cast<const byte *>(surface.getBasePtr(rect.left, rect.top + y));
+			Common::copy(src, src + rect.width(), pixels.begin() + y * rect.width());
+		}
+	}
+	if (front)
+		markAllDirty();
+	return ok;
+}
+
+bool DisplayPages::canSavePages() const {
+	return w == SavePayload::kWidth && h == SavePayload::kHeight && format.bytesPerPixel == 1 &&
+		_back.w == w && _back.h == h && _back.format.bytesPerPixel == 1;
+}
+
+bool DisplayPages::writePages(Common::WriteStream &out) {
+	if (!canSavePages())
+		return false;
+	for (uint i = 0; i < 2; ++i) {
+		const Graphics::ManagedSurface &surface = page(i);
+		for (int y = 0; y < h; ++y)
+			if (out.write(surface.getBasePtr(0, y), w) != uint(w))
+				return false;
+	}
+	return !out.err();
+}
+
+void DisplayPages::restorePages(const Common::Array<byte> &pixels) {
+	if (!canSavePages() || pixels.size() != 2 * SavePayload::kPageSize)
+		return;
+	copyRectToSurface(pixels.data(), w, 0, 0, w, h);
+	_back.copyRectToSurface(pixels.data() + SavePayload::kPageSize, w, 0, 0, w, h);
 }
 
 void MM2Engine::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
 	Common::Rect rect(x1, y1, x2 + 1, y2 + 1);
-	if (_activeDisplayPage == 0) {
+	if (getScreen()->visibleSelected()) {
 		g_engine->getScreen()->fillRect(rect, color);
 	} else {
-		rect.clip(Common::Rect(0, 0, _playDisplayPage.w, _playDisplayPage.h));
+		Graphics::ManagedSurface &back = getScreen()->activeSurface();
+		rect.clip(Common::Rect(0, 0, back.w, back.h));
 		if (!rect.isEmpty())
-			_playDisplayPage.fillRect(rect, color);
+			back.fillRect(rect, color);
 	}
 }
 
 void MM2Engine::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
-	if (_activeDisplayPage != 0) {
-		x1 = CLIP<int>(x1, 0, _playDisplayPage.w - 1);
-		y1 = CLIP<int>(y1, 0, _playDisplayPage.h - 1);
-		x2 = CLIP<int>(x2, 0, _playDisplayPage.w - 1);
-		y2 = CLIP<int>(y2, 0, _playDisplayPage.h - 1);
+	if (!getScreen()->visibleSelected()) {
+		Graphics::ManagedSurface &back = getScreen()->activeSurface();
+		x1 = CLIP<int>(x1, 0, back.w - 1);
+		y1 = CLIP<int>(y1, 0, back.h - 1);
+		x2 = CLIP<int>(x2, 0, back.w - 1);
+		y2 = CLIP<int>(y2, 0, back.h - 1);
 		for (int y = y1; y <= y2; ++y) {
-			byte *dst = (byte *)_playDisplayPage.getBasePtr(x1, y);
+			byte *dst = (byte *)back.getBasePtr(x1, y);
 			for (int x = x1; x <= x2; ++x)
 				*dst++ ^= color;
 		}

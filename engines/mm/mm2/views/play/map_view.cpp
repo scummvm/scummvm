@@ -46,6 +46,26 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+bool MapView::loadStartingScene(byte type) {
+	return g_engine->resources().loadImage("sky", _sky) && loadIndoorResources(type);
+}
+
+void MapView::clearSceneResources() {
+	_automap.clear();
+	_floor.clear();
+	_walls.clear();
+	_animation.clear();
+	for (auto &images : _outdoorImages)
+		images.clear();
+	_floorFrame = nullptr;
+	_spriteQueue.clear();
+	g_engine->playResidentState()[0x398] = 0;
+}
+
+void MapView::drawAutomapTile(int image, int x, int y) {
+	drawFrame(_automap, image, x, y);
+}
+
 bool MapView::loadIndoorResources(byte type) {
 	Resources &resources = g_engine->resources();
 	Gfx::ImageResource &floor = _floor;
@@ -293,7 +313,7 @@ void MapView::redrawView() {
 	byte &mapType = g_engine->_playState.mapType;
 	const byte *&mapAttributes = g_engine->_playState.mapAttributes;
 	Common::Array<QueuedSprite> &queue = _spriteQueue;
-	g_engine->setActiveDisplayPage(1);
+	g_engine->getScreen()->selectPage(1);
 	queue.clear();
 	g_engine->_playState.x = g_engine->_playState.resident[0x393];
 	g_engine->_playState.y = g_engine->_playState.resident[0x394];
@@ -429,17 +449,10 @@ void MapView::drawDirection() {
 	}
 }
 bool MapView::drawTerrainImage(byte image, byte frame) {
-	Gfx::MonsterAnimationResource &scriptMonster = g_engine->play()._playScriptMonster;
+	MonsterAnimationServices &animation = g_engine->play().monsterAnimation();
 	ScriptServices &scriptServices = *g_engine->play()._scriptServices;
 	scriptServices.resetViewport();
-	if (!g_engine->play().prepareMonsterAnimation(image))
-		return false;
-	const Common::Array<byte> *pixels = scriptMonster.frame(frame);
-	if (!pixels)
-		return false;
-	g_engine->getScreen()->copyRectToSurface(pixels->data(), 96, 64, 32, 96, 96);
-	g_engine->updateScreen();
-	return true;
+	return animation.prepare(image, scriptServices) && animation.drawAnimationFrame(frame, 64, 32);
 }
 bool MapView::reloadResources() {
 	if (!loadIndoorResources(g_engine->_playState.resident[0x39c]))

@@ -33,7 +33,7 @@ namespace Views {
 bool PartyRecovery::died() {
 	beginDialog();
 	auto &state = g_engine->playResidentState();
-	g_engine->setActiveDisplayPage(0);
+	g_engine->getScreen()->selectPage(0);
 	WRITE_LE_UINT16(&state[0x40e], READ_LE_UINT16(&state[0x40e]) + 1);
 	g_engine->clearMenu2Cells(7, 6, 33, 17);
 	const byte color = state[0x346];

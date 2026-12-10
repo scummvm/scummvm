@@ -102,7 +102,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		if (!rng.range(1, 100, value)) return false;
 		WRITE_LE_UINT16(resident + 0x4a14, rng.seed());
 		if (byte(value) < 51) {
-			engine._activeDisplayPage = 0;
+			engine.getScreen()->selectPage(0);
 			return engine._views->_search.doorTrap();
 		}
 		const uint16 tile = uint16(resident[0x394] * 16 + resident[0x393]);
@@ -112,7 +112,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	}
 	case Game::kPlayUnlockDoor: {
 		byte *resident = residentState.data();
-		engine._activeDisplayPage = 0;
+		engine.getScreen()->selectPage(0);
 		if (resident[0x39d]) return true;
 		const uint16 cell = uint16(0x59d6 + resident[0x393] + resident[0x394] * 16);
 		const byte facingBits = resident[cell] & resident[0x59c6];
@@ -121,8 +121,8 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		services.showBlockedMessage(3);
 		return true;
 	}
-	case Game::kPlaySetPageZero: engine._activeDisplayPage = 0; return true;
-	case Game::kPlaySetPageOne: engine._activeDisplayPage = 1; return true;
+	case Game::kPlaySetPageZero: engine.getScreen()->selectPage(0); return true;
+	case Game::kPlaySetPageOne: engine.getScreen()->selectPage(1); return true;
 	case Game::kPlayDrawIndoorPanel: engine.panels().drawPlayIndoorSidePanel(); g_engine->updateScreen(); return true;
 	case Game::kPlayDrawOutdoorPanel: engine.mapView().drawOutdoorPanel(); g_engine->updateScreen(); return true;
 	case Game::kPlayDrawPartyList: engine.panels().drawPlayPartyList(); g_engine->updateScreen(); return true;
@@ -131,25 +131,16 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		return engine._views->_rest.run();
 	case Game::kPlayScreenReset: {
 		WRITE_LE_UINT16(&residentState[0x4e04], 0);
-		Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-		if (!screen) return false;
-		if (screen->format.bytesPerPixel != 1 || screen->w < 320 || screen->h < 200) {
-			g_engine->getScreen()->markAllDirty(); return false;
-		}
-		for (uint y = 0; y < 200; ++y) {
-			const byte *source = static_cast<const byte *>(screen->getBasePtr(0, y));
-			byte *destination = static_cast<byte *>(engine._playDisplayPage.getBasePtr(0, y));
-			Common::copy(source, source + 320, destination);
-		}
-		g_engine->getScreen()->markAllDirty();
-		engine._activeDisplayPage = 1;
+		if (!engine.getScreen()->copyScreenToBack())
+			return false;
+		engine.getScreen()->selectPage(1);
 		scriptServices.clearScreenRegion(8);
 		engine.panels().drawPlayPartyList();
 		if (READ_LE_UINT16(&residentState[0x4e04])) engine.panels().drawPlayStatusBar();
 		engine.mapView().redrawView();
 		if (residentState[0x3ce] == 1) engine.mapView().drawOutdoorPanel(); else engine.panels().drawPlayIndoorSidePanel();
-		engine.copyDisplayPage(1, 0);
-		g_engine->updateScreen(); engine._activeDisplayPage = 1;
+		engine.getScreen()->copyPage(1, 0);
+		g_engine->updateScreen(); engine.getScreen()->selectPage(1);
 		WRITE_LE_UINT16(&residentState[0x4e04], uint16(READ_LE_UINT16(&residentState[0x4e04]) + 1));
 		return true;
 	}
@@ -172,7 +163,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 				int16(READ_LE_UINT16(&residentState[0x426])), changes, &services))
 			return false;
 		if (changes.redrawDate) {
-			engine._activeDisplayPage = 0;
+			engine.getScreen()->selectPage(0);
 			engine.panels().drawPlayDateAndFacing();
 			g_engine->updateScreen();
 		}

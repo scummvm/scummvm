@@ -21,6 +21,7 @@
 
 #include "common/algorithm.h"
 #include "common/endian.h"
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/play/runtime_services.h"
@@ -34,7 +35,6 @@
 #include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
 #include "mm/mm2/console.h"
-#include "mm/mm2/data/persistent_state.h"
 #include "mm/mm2/game/command_dispatch.h"
 #include "mm/mm2/game/turn.h"
 #include "mm/mm2/gfx/images.h"
@@ -62,49 +62,29 @@ void Views::Play::refreshPlayBoundary() {
 }
 
 bool Views::Play::syncControlRoster() {
-	byte *state = g_engine->_playState.resident.data();
-	if (!READ_LE_UINT16(state + 0x432)) {
-		g_engine->_roster.load(g_engine->rosterSaveName());
-		if (!Data::transferPersistentState(state, g_engine->_playState.resident.size(),
-				g_engine->_roster._persistentState.data(), g_engine->_roster._persistentState.size(), true)) return false;
-		Common::copy(g_engine->_roster._data.begin(), g_engine->_roster._data.begin() + 0x1860, state + 0x7e20);
-	} else {
-		if (g_engine->_roster._data.size() < 0x1860 ||
-				!Data::transferPersistentState(state, g_engine->_playState.resident.size(),
-					g_engine->_roster._persistentState.data(), g_engine->_roster._persistentState.size(), false)) return false;
-		Common::copy(state + 0x7e20, state + 0x7e20 + 0x1860, g_engine->_roster._data.begin());
-		g_engine->_roster._partySlots.clear();
-		const uint16 count = READ_LE_UINT16(state + 0x426);
-		if (count > 8) return false;
-		for (uint i = 0; i < count; ++i) g_engine->_roster._partySlots.push_back(READ_LE_UINT16(state + 0x416 + i * 2));
-		if (!g_engine->_roster.save(g_engine->rosterSaveName(), false)) return false;
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	Roster &roster = g_engine->roster();
+	if (!READ_LE_UINT16(&resident[0x432])) {
+		roster.load(g_engine->rosterSaveName());
+		return roster.writeState(resident) && roster.writeRecords(resident);
 	}
-	return true;
+	return roster.readResident(resident) && roster.save(g_engine->rosterSaveName(), false);
 }
 
 bool Views::Play::openInnSelection(byte mode) {
-	Gfx::ImageResource &floor = _mapView._floor;
-	Gfx::ImageResource &walls = _mapView._walls;
-	Gfx::ImageResource &animation = _mapView._animation;
-	Gfx::ImageResource &automap = _mapView._automap;
-	Gfx::ImageResource (&outdoorImages)[3] = _mapView._outdoorImages;
-	const Gfx::ImageFrame *&floorFrame = _mapView._floorFrame;
-	Common::Array<Views::MapView::QueuedSprite> &queue = _mapView._spriteQueue;
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = g_engine->_playState.resident.data();
 	if (mode == 1) {
-		g_engine->_roster.load(g_engine->rosterSaveName());
-		if (!Data::transferPersistentState(state, g_engine->_playState.resident.size(),
-				g_engine->_roster._persistentState.data(), g_engine->_roster._persistentState.size(), true)) return false;
-		Common::copy(g_engine->_roster._data.begin(), g_engine->_roster._data.begin() + 0x1860, state + 0x7e20);
+		Roster &roster = g_engine->roster();
+		roster.load(g_engine->rosterSaveName());
+		if (!roster.writeState(g_engine->playResidentState()) || !roster.writeRecords(g_engine->playResidentState()))
+			return false;
 	} else if (mode == 0) {
 		if (!scriptServices.syncControlRoster()) return false;
 	}
 	const byte town = state[0x392];
 	scriptServices.resetViewport();
-	automap.clear(); floor.clear(); walls.clear(); animation.clear();
-	for (uint i = 0; i < 3; ++i) outdoorImages[i].clear();
-	floorFrame = nullptr; queue.clear(); state[0x398] = 0;
+	_mapView.clearSceneResources();
 	return g_engine->_views->_inn.openParty(town);
 }
 
@@ -115,14 +95,15 @@ bool Views::Play::finishInnSelection(bool selected) {
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
 	if (!selected || g_engine->shouldQuit()) return false;
 	state[0x392] = 0xff;
-	g_engine->_activeDisplayPage = 1;
+	g_engine->getScreen()->selectPage(1);
 	scriptServices.clearScreenRegion(4);
 	_panels.drawPlayScreenFrame();
 	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(state + 0x20e2));
-	g_engine->copyDisplayPage(1, 0);
-	g_engine->_activeDisplayPage = 0;
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(0);
 	g_engine->updateScreen();
-	Common::copy(g_engine->_roster._data.begin(), g_engine->_roster._data.begin() + 0x1860, state + 0x7e20);
+	if (!g_engine->roster().writeRecords(g_engine->playResidentState()))
+		return false;
 	state[0x3d4] = g_engine->_playState.mapId; state[0x393] = g_engine->_playState.x; state[0x394] = g_engine->_playState.y; state[0x3cf] = g_engine->_playState.facing;
 	switch (g_engine->_playState.facing) {
 	case 'N': state[0x59c6] = 0xc0; state[0x59c7] = 6; break;
@@ -134,23 +115,19 @@ bool Views::Play::finishInnSelection(bool selected) {
 	state[0x392] = 0xff; state[0x3ce] = previousMode; state[0x399] = 0xff; state[0x39c] = 7;
 	if (!Maps::transitionPlayMap(state[0x3d4], state[0x393], state[0x394],
 			state, g_engine->_playState.resident.size(), scriptServices)) return false;
-	uint16 partyCount = 0;
-	while (partyCount < 8 && READ_LE_UINT16(state + 0x416 + partyCount * 2) != 0xffff)
-		++partyCount;
-	WRITE_LE_UINT16(state + 0x426, partyCount);
-	g_engine->_roster._partySlots.clear();
-	for (uint i = 0; i < partyCount; ++i)
-		g_engine->_roster._partySlots.push_back(READ_LE_UINT16(state + 0x416 + i * 2));
+	Data::recountPartySlots(state);
+	if (!g_engine->roster().readParty(g_engine->playResidentState()))
+		return false;
 	state[0x42e] = 1; state[0x39b] = 0; state[0x430] = 0;
 	return true;
 }
 
 bool Views::Play::redrawPartyLost() {
 	ScriptServices &scriptServices = *_scriptServices;
-	g_engine->setActiveDisplayPage(1);
+	g_engine->getScreen()->selectPage(1);
 	const bool fullFrame = READ_LE_UINT16(&g_engine->_playState.resident[0x4e04]) != 0;
 	if (!fullFrame) {
-		g_engine->copyDisplayPage(0, 1);
+		g_engine->getScreen()->copyPage(0, 1);
 		scriptServices.clearScreenRegion(8);
 	} else {
 		scriptServices.clearScreenRegion(4);
@@ -161,8 +138,8 @@ bool Views::Play::redrawPartyLost() {
 	_mapView.redrawView();
 	if (g_engine->_playState.resident[0x3ce] == 1) _mapView.drawOutdoorPanel();
 	else _panels.drawPlayIndoorSidePanel();
-	g_engine->copyDisplayPage(1, 0);
-	g_engine->setActiveDisplayPage(1);
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(1);
 	g_engine->updateScreen();
 	return !g_engine->shouldQuit();
 }
@@ -177,9 +154,9 @@ bool Views::Play::processPlayLoopAction(Game::PlayLoopAction action, uint16 argu
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
 	case Game::kLoopResumeAfterDeath: return g_engine->_views->_partyRecovery.died();
-	case Game::kLoopPageZero: g_engine->_activeDisplayPage = 0; return true;
-	case Game::kLoopPageOne: g_engine->_activeDisplayPage = 1; return true;
-	case Game::kLoopDrawView: g_engine->_activeDisplayPage = 1; _mapView.redrawView(); return true;
+	case Game::kLoopPageZero: g_engine->getScreen()->selectPage(0); return true;
+	case Game::kLoopPageOne: g_engine->getScreen()->selectPage(1); return true;
+	case Game::kLoopDrawView: g_engine->getScreen()->selectPage(1); _mapView.redrawView(); return true;
 	case Game::kLoopDrawAutomap: _mapView.drawAutomapPanel(); return true;
 	case Game::kLoopCopyAutomap:
 		g_engine->copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);

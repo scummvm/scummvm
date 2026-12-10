@@ -65,7 +65,7 @@ bool ScriptServices::mixDosClock() {
 }
 
 void ScriptServices::resetViewport() {
-	freeMonsterFrames();
+	engine.play().monsterAnimation().release();
 	WRITE_LE_UINT16(&engine._playState.resident[0x386], 0);
 	WRITE_LE_UINT16(&engine._playState.resident[0x388], 0);
 }
@@ -86,14 +86,14 @@ void ScriptServices::drawCenteredMessage(const char *message) {
 	textColor = engine._playState.resident[0x346];
 	Gfx::Windows &w = engine.windows();
 	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawMessageAtRow(byte row, const char *message) {
 	engine.clearMenu2Cells(1, row, 0x26, 0x16);
 	engine.drawText(1, row, message, textColor, false);
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
@@ -117,7 +117,7 @@ void ScriptServices::drawOverlayMessage(const char *message) {
 	const byte column = byte(difference >= 0 ? difference / 2 : -((1 - difference) / 2));
 	if (!engine.drawPlayWrappedText(message, 0, 0, 39, 24, column, 3, 0, textColor, 0xff))
 		error("MM2: Could not draw overlay message in its text window");
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
@@ -127,7 +127,7 @@ void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
 	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
 	if (!engine.drawPlayWrappedText(message, 4, 3, 0x18, 0x0d, 0, row, 2, color, 0xff))
 		error("MM2: Could not draw message box text");
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
@@ -156,21 +156,21 @@ void ScriptServices::drawFramedMessage(const char *message) {
 	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
 	if (!engine.drawPlayWrappedText(message, 8, 8, 18, 9, 0, 0, 2, color, 0))
 		error("MM2: Could not draw framed message text");
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawPressSpacePrompt() {
 	engine.windows().setTextColor(textColor);
 	engine.panels().drawPressSpacePrompt();
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawPlayStatusSeparator() {
 	engine.panels().drawPlayStatusSeparator();
 	textColor = engine._playState.resident[0x346];
-	if (!engine._activeDisplayPage)
+	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
@@ -322,15 +322,11 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	Views::MapView &view = engine.mapView();
 	PlayState &state = engine._playState;
 	switch (action) {
-	case Maps::kTransitionPageZero: engine._activeDisplayPage = 0; return true;
-	case Maps::kTransitionPageOne: engine._activeDisplayPage = 1; return true;
+	case Maps::kTransitionPageZero: engine.getScreen()->selectPage(0); return true;
+	case Maps::kTransitionPageOne: engine.getScreen()->selectPage(1); return true;
 	case Maps::kTransitionLoadingMessage: drawCenteredMessage("Please wait..."); return true;
 	case Maps::kTransitionFreeResources:
-		view._automap.clear(); view._floor.clear(); view._walls.clear(); view._animation.clear();
-		for (uint i = 0; i < 3; ++i) view._outdoorImages[i].clear();
-		view._floorFrame = nullptr;
-		view._spriteQueue.clear();
-		state.resident[0x398] = 0;
+		view.clearSceneResources();
 		return true;
 	case Maps::kTransitionLoadResources: return view.loadIndoorResources(argument);
 	case Maps::kTransitionLoadAttributes:
@@ -361,7 +357,7 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	case Maps::kTransitionDrawIndoorPanel: engine.panels().drawPlayIndoorSidePanel(); return true;
 	case Maps::kTransitionDrawOutdoorPanel: view.drawOutdoorPanel(); return true;
 	case Maps::kTransitionCopyPage:
-		engine.copyDisplayPage(1, 0);
+		engine.getScreen()->copyPage(1, 0);
 		g_engine->updateScreen(); return true;
 	default: engine.play()._playServices->missing = "outdoor map transition service"; return false;
 	}
@@ -369,10 +365,6 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 
 ScriptServices::ScriptServices(MM2Engine &owner) : engine(owner),
 	textColor(owner.renderMode() == Common::kRenderCGA ? 3 : 15) {}
-
-void ScriptServices::selectDisplayPage(byte page) { engine._activeDisplayPage = page; }
-
-void ScriptServices::copyPage(byte from, byte to) { engine.copyDisplayPage(from, to); }
 
 bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
 	return Views::handleDirtyRegions(resident, size, *this);
@@ -386,9 +378,9 @@ void ScriptServices::drawStatusBar() { engine.panels().drawPlayStatusBar(); }
 
 void ScriptServices::drawPartyList() { engine.panels().drawPlayPartyList(); }
 
-void ScriptServices::drawPlayView() { engine._activeDisplayPage = 1; renderView(); }
+void ScriptServices::drawPlayView() { engine.getScreen()->selectPage(1); renderView(); }
 
-void ScriptServices::setDisplayPageZero() { engine._activeDisplayPage = 0; }
+void ScriptServices::setDisplayPageZero() { engine.getScreen()->selectPage(0); }
 
 ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &outputFlags, Gfx::TextWindowState &state, byte fg, byte bg) :
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
@@ -406,7 +398,7 @@ bool ScriptServices::WindowInput::writeCharacter(byte character) {
 bool ScriptServices::WindowInput::drawCharacter(byte column, byte row, byte character) {
 	owner.engine.drawText(window.left + column, window.top + row,
 		Gfx::glyphString(character), foreground, background, false);
-	if (!owner.engine._activeDisplayPage) g_engine->updateScreen();
+	if (owner.engine.getScreen()->visibleSelected()) g_engine->updateScreen();
 	return true;
 }
 
@@ -438,7 +430,7 @@ void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
 
 void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
 
-bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return trapFrame(frame, x, y); }
+bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.play().monsterAnimation().drawAnimationFrame(frame, x, y); }
 
 void ScriptServices::drawRestMessage(uint16 offset) { drawTrapMessage(offset); }
 

@@ -297,6 +297,7 @@ ifdef ENABLE_MM2
 MODULE_OBJS += \
 	mm2/console.o \
 	mm2/data/characters.o \
+	mm2/data/equipment.o \
 	mm2/data/monsters.o \
 	mm2/data/party.o \
 	mm2/data/persistent_state.o \

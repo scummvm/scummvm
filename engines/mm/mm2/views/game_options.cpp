@@ -40,18 +40,9 @@ bool GameOptions::writeOption(uint16 offset, byte column, byte row, bool highlig
 bool GameOptions::open() {
 	MM2Engine &engine = *g_engine;
 	const byte *resident = engine.playResidentState().data();
-	scripts().selectDisplayPage(0);
-	Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
-	if (!screen) return false;
-	if (screen->format.bytesPerPixel != 1 || screen->w < 248 || screen->h < 168) {
-		g_engine->getScreen()->markAllDirty(); return false;
-	}
-	_background.resize(176 * 144);
-	for (uint row = 0; row < 144; ++row) {
-		const byte *source = static_cast<const byte *>(screen->getBasePtr(72, 24 + row));
-		Common::copy(source, source + 176, _background.begin() + row * 176);
-	}
-	g_engine->getScreen()->markAllDirty();
+	g_engine->getScreen()->selectPage(0);
+	if (!engine.getScreen()->captureRegion(Common::Rect(72, 24, 248, 168), _background, true))
+		return false;
 	const byte background = resident[0x342], color = resident[0x345];
 	engine.fillPixelRectInclusive(72, 24, 247, 167, background);
 	engine.drawText(9, 3, Gfx::glyphString(0x10), color, background, false); engine.drawText(30, 3, Gfx::glyphString(0x11), color, background, false);
@@ -108,7 +99,7 @@ bool GameOptions::tick() {
 		case 0x1b:
 			g_engine->getScreen()->copyRectToSurface(_background.data(), 176, 72, 24, 176, 144);
 			g_engine->updateScreen();
-			scripts().selectDisplayPage(1);
+			g_engine->getScreen()->selectPage(1);
 			_background.clear();
 			returnToPlay();
 			return true;

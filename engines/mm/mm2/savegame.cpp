@@ -31,11 +31,11 @@ namespace MM {
 namespace MM2 {
 
 bool MM2Engine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return _playSessionActive && _views->_play.isWaitingForKey() && _pendingSaveState.empty();
+	return _playSessionActive && _views->_play.isWaitingForKey() && !hasPendingSave();
 }
 
 bool MM2Engine::canLoadGameStateCurrently(Common::U32String *msg) {
-	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && _pendingSaveState.empty();
+	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && !hasPendingSave();
 }
 
 Common::Error MM2Engine::loadGameState(int slot) {
@@ -63,18 +63,8 @@ Common::Error MM2Engine::saveGameStream(Common::WriteStream *stream, bool isAuto
 	stream->writeByte(_playState.animationFrame);
 	if (stream->write(_playState.resident.data(), SavePayload::kResidentSize) != SavePayload::kResidentSize || stream->err())
 		return Common::kWritingFailed;
-	Graphics::ManagedSurface *screen = g_engine->getScreen();
-	if (!screen || screen->w != SavePayload::kWidth || screen->h != SavePayload::kHeight || screen->format.bytesPerPixel != 1 ||
-			_playDisplayPage.w != SavePayload::kWidth || _playDisplayPage.h != SavePayload::kHeight || _playDisplayPage.format.bytesPerPixel != 1)
-		return Common::kWritingFailed;
 	stream->writeByte(renderMode() == Common::kRenderCGA ? 1 : 0);
-	for (uint page = 0; page < 2; ++page) {
-		Graphics::ManagedSurface &surface = page ? _playDisplayPage : *screen;
-		for (uint y = 0; y < SavePayload::kHeight; ++y)
-			if (stream->write(surface.getBasePtr(0, y), SavePayload::kWidth) != SavePayload::kWidth)
-				return Common::kWritingFailed;
-	}
-	if (stream->err())
+	if (!getScreen() || !getScreen()->writePages(*stream))
 		return Common::kWritingFailed;
 	return Common::kNoError;
 }
@@ -97,11 +87,8 @@ Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
 	for (uint i = 0; i < count; ++i)
 		if (READ_LE_UINT16(state.data() + 0x416 + i * 2) >= 48)
 			return Common::kReadingFailed;
-	const bool alreadyPending = !_pendingSaveState.empty();
-	_pendingSaveState.swap(save.resident);
-	_pendingSavePages.swap(save.pages);
-	_pendingSaveRenderMode = save.renderMode;
-	_pendingSaveFrame = save.frame;
+	const bool alreadyPending = hasPendingSave();
+	_pendingSave = Common::move(save);
 	if (!_playSessionActive && focusedView() && !alreadyPending)
 		_menuLoadInterrupt = true;
 	return Common::kNoError;

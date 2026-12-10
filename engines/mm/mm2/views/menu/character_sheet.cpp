@@ -87,14 +87,6 @@ static const byte kMenu2SpellFlagMasks[] = {
 	1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80
 };
 
-static uint16 menu2ReadWord(const Common::Array<byte> &data, uint offset) {
-	return offset + 1 < data.size() ? READ_LE_UINT16(&data[offset]) : 0;
-}
-
-static uint32 menu2ReadDword(const Common::Array<byte> &data, uint offset) {
-	return offset + 3 < data.size() ? READ_LE_UINT32(&data[offset]) : 0;
-}
-
 static const char *menu2ConditionName(byte value) {
 	byte index = 0;
 
@@ -125,13 +117,13 @@ void Views::CharacterSheet::drawRoster(uint bank, uint filter) {
 
 	for (uint i = 0; i < 24; ++i) {
 		const uint slot = bank + i;
-		const byte location = g_engine->_roster.location(slot);
+		const byte location = g_engine->roster().location(slot);
 		const uint col = (i > 11 ? 0x15 : 1);
 		const uint row = i % 12 + 5;
 		bool visible = filter ? location == filter : location >= 1;
 
 		if (bank == 0x18 && visible)
-			visible = g_engine->_roster.isHirelingAvailable(i);
+			visible = g_engine->roster().isHirelingAvailable(i);
 
 		Common::String line;
 		line += ' ';
@@ -139,9 +131,8 @@ void Views::CharacterSheet::drawRoster(uint bank, uint filter) {
 		line += "- ";
 
 		if (visible) {
-			const uint offset = Roster::recordOffset(slot);
-			const byte classId = offset + 0x0f < g_engine->_roster._data.size() ? g_engine->_roster._data[offset + 0x0f] : 0;
-			line += g_engine->_roster.nameField(slot);
+			const byte classId = g_engine->roster().record(slot)[0x0f];
+			line += g_engine->roster().nameField(slot);
 			line += ' ';
 			line += Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)][0];
 			if (!filter)
@@ -154,16 +145,13 @@ void Views::CharacterSheet::drawRoster(uint bank, uint filter) {
 	}
 }
 
-void Views::CharacterSheet::drawItems(uint slot, uint firstItemOffset,
+void Views::CharacterSheet::drawItems(const byte *record, uint firstItemOffset,
 		uint firstChargeOffset, uint col) {
 	const byte color = g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
-	const uint base = Roster::recordOffset(slot);
 
 	for (uint i = 0; i < 6; ++i) {
-		const byte itemId = base + firstItemOffset + i < g_engine->_roster._data.size() ?
-			g_engine->_roster._data[base + firstItemOffset + i] : 0;
-		const byte charge = base + firstChargeOffset + i < g_engine->_roster._data.size() ?
-			(g_engine->_roster._data[base + firstChargeOffset + i] & 0x3f) : 0;
+		const byte itemId = record[firstItemOffset + i];
+		const byte charge = record[firstChargeOffset + i] & 0x3f;
 		Common::String itemText;
 
 		if (itemId != 0) {
@@ -177,11 +165,10 @@ void Views::CharacterSheet::drawItems(uint slot, uint firstItemOffset,
 	}
 }
 
-void Views::CharacterSheet::drawDetail(uint key, uint slot) {
+void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) {
 	const byte color = g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
 	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
-	const uint base = Roster::recordOffset(slot);
-	if (base + 0x81 >= g_engine->_roster._data.size())
+	if (!record)
 		return;
 
 	g_engine->getScreen()->clear(0);
@@ -190,16 +177,16 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot) {
 	Common::String header;
 	header += (char)key;
 	header += ") ";
-	header += g_engine->_roster.nameField(slot);
-	header += g_engine->_roster._data[base + 0x0c] == 0 ? ": M " : ": F ";
-	header += Data::kAlignmentNames[MIN<uint>(g_engine->_roster._data[base + 0x6a], ARRAYSIZE(Data::kAlignmentNames) - 1)];
+	header += Roster::recordName(record);
+	header += record[0x0c] == 0 ? ": M " : ": F ";
+	header += Data::kAlignmentNames[MIN<uint>(record[0x6a], ARRAYSIZE(Data::kAlignmentNames) - 1)];
 	g_engine->drawText(1, 1, header, color, false);
 
 	Common::String raceClass = " ";
-	raceClass += Data::kRaceNames[MIN<uint>(g_engine->_roster._data[base + 0x0e], ARRAYSIZE(Data::kRaceNames) - 1)];
+	raceClass += Data::kRaceNames[MIN<uint>(record[0x0e], ARRAYSIZE(Data::kRaceNames) - 1)];
 	raceClass += ' ';
-	raceClass += Data::kClassNames[MIN<uint>(g_engine->_roster._data[base + 0x0f], ARRAYSIZE(Data::kClassNames) - 1)];
-	if (g_engine->_roster._data[base + 0x79] >= 0x80)
+	raceClass += Data::kClassNames[MIN<uint>(record[0x0f], ARRAYSIZE(Data::kClassNames) - 1)];
+	if (record[0x79] >= 0x80)
 		raceClass += '+';
 	g_engine->drawText(0x16, 1, raceClass, color, false);
 
@@ -217,41 +204,41 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot) {
 		g_engine->drawText(kMenu2ViewStatX[field], kMenu2ViewStatY[field], text, color, false);
 	};
 
-	drawStat(0, g_engine->_roster._data[base + 0x71], "");
-	drawStat(1, menu2ReadWord(g_engine->_roster._data, base + 0x5e), "");
-	drawStat(2, menu2ReadWord(g_engine->_roster._data, base + 0x74), "");
-	drawStat(3, g_engine->_roster._data[base + 0x21], "");
-	drawStat(4, g_engine->_roster._data[base + 0x6b], "");
-	drawStat(5, menu2ReadWord(g_engine->_roster._data, base + 0x58), "");
-	drawStat(6, menu2ReadWord(g_engine->_roster._data, base + 0x5a), "");
-	drawStat(7, menu2ReadDword(g_engine->_roster._data, base + 0x62), "");
-	drawStat(8, g_engine->_roster._data[base + 0x6c], "");
-	drawStat(9, g_engine->_roster._data[base + 0x6d], "");
-	drawStat(10, g_engine->_roster._data[base + 0x24], "");
-	drawStat(11, g_engine->_roster._data[base + 0x72], "");
-	drawStat(12, menu2ReadDword(g_engine->_roster._data, base + 0x66), "");
+	drawStat(0, record[0x71], "");
+	drawStat(1, READ_LE_UINT16(record + 0x5e), "");
+	drawStat(2, READ_LE_UINT16(record + 0x74), "");
+	drawStat(3, record[0x21], "");
+	drawStat(4, record[0x6b], "");
+	drawStat(5, READ_LE_UINT16(record + 0x58), "");
+	drawStat(6, READ_LE_UINT16(record + 0x5a), "");
+	drawStat(7, READ_LE_UINT32(record + 0x62), "");
+	drawStat(8, record[0x6c], "");
+	drawStat(9, record[0x6d], "");
+	drawStat(10, record[0x24], "");
+	drawStat(11, record[0x72], "");
+	drawStat(12, READ_LE_UINT32(record + 0x66), "");
 	if (slot > 0x17) {
 		g_engine->drawText(0x18, 6, "Cost=", color, false);
 		g_engine->drawText(0x22, 6, "/Day", color, false);
 	}
-	drawStat(13, g_engine->_roster._data[base + 0x73], "");
-	drawStat(14, menu2ReadWord(g_engine->_roster._data, base + 0x5c), "");
-	drawStat(15, g_engine->_roster._data[base + 0x6e], "");
-	drawStat(16, g_engine->_roster._data[base + 0x1e], "%");
-	drawStat(17, g_engine->_roster._data[base + 0x25], "");
-	drawStat(18, g_engine->_roster._data[base + 0x6f], "");
-	drawStat(19, g_engine->_roster._data[base + 0x70], "");
-	drawStat(20, g_engine->_roster._data[base + 0x50], "");
-	drawStat(21, g_engine->_roster._data[base + 0x50], "");
-	drawStat(22, g_engine->_roster._data[base + 0x26], "");
+	drawStat(13, record[0x73], "");
+	drawStat(14, READ_LE_UINT16(record + 0x5c), "");
+	drawStat(15, record[0x6e], "");
+	drawStat(16, record[0x1e], "%");
+	drawStat(17, record[0x25], "");
+	drawStat(18, record[0x6f], "");
+	drawStat(19, record[0x70], "");
+	drawStat(20, record[0x50], "");
+	drawStat(21, record[0x50], "");
+	drawStat(22, record[0x26], "");
 	drawStat(23, 0, "");
 
 	for (uint i = 0; i < 6; ++i) {
 		g_engine->drawText(1, 0x0d + i, Common::String::format("%u)", i + 1), color, false);
 		g_engine->drawText(0x14, 0x0d + i, Common::String::format("%c)", 'A' + i), color, false);
 	}
-	drawItems(slot, 0x28, 0x34, 4);
-	drawItems(slot, 0x3a, 0x46, 0x17);
+	drawItems(record, 0x28, 0x34, 4);
+	drawItems(record, 0x3a, 0x46, 0x17);
 	g_engine->drawText(0x0b, 0x17, "('ESC' to go back)", color, false);
 	g_engine->updateScreen();
 }

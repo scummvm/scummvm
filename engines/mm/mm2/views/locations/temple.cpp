@@ -245,7 +245,7 @@ bool Temple::leave() {
 		services.drawPlayStatusSeparator();
 	if (!Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services)) return false;
 	if (!_guild && int16(READ_LE_UINT16(state + 0x58e0)) != 0) {
-		services.selectDisplayPage(0); state[0x3ce] = 0;
+		g_engine->getScreen()->selectPage(0); state[0x3ce] = 0;
 		services.drawOutdoor();
 	}
 	return endDialog();

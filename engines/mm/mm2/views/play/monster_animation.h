@@ -27,15 +27,15 @@
 namespace MM {
 namespace MM2 {
 
-class MM2Engine;
+class ScriptServices;
 
 class MonsterAnimationServices : public Gfx::PlayAnimationServices {
-public:
-	MM2Engine &engine;
-	Gfx::MonsterAnimationResource &monster;
-	MonsterAnimationServices(MM2Engine &owner, Gfx::MonsterAnimationResource &resource);
-	bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) override;
+	Gfx::MonsterAnimationResource _frames;
 
+public:
+	bool prepare(byte image, ScriptServices &scripts);
+	void release();
+	bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) override;
 };
 
 } // namespace MM2

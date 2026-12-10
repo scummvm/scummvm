@@ -109,7 +109,7 @@ bool ControlRoom::handleInput(uint16 key) {
 		state[0x393] = 0; state[0x394] = 0;
 		services.refreshBoundary(); state[0x430] = 7;
 		if (!Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services)) return false;
-		services.selectDisplayPage(0);
+		g_engine->getScreen()->selectPage(0);
 		if (state[0x3ce] == 1) services.engine.mapView().drawAutomapPanel();
 		WRITE_LE_UINT32(state + 0x436, 0);
 		return leave();
@@ -119,7 +119,7 @@ bool ControlRoom::handleInput(uint16 key) {
 
 bool ControlRoom::visit(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
-	services.selectDisplayPage(0);
+	g_engine->getScreen()->selectPage(0);
 	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), 3)) return false;
 	static const uint16 tables[] = {0x58b8, 0x58c0, 0x5892, 0x5846, 0x5868, 0x587e};
 	static const byte counts[] = {4, 4, 14, 4, 11, 10};
@@ -269,7 +269,7 @@ bool ControlRoom::showScore() {
 	byte *state = g_engine->playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(state + 0x426));
 	if (count > 8) return false;
-	services.selectDisplayPage(1);
+	g_engine->getScreen()->selectPage(1);
 	uint32 score = 0;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + 0x416 + i * 2);
@@ -307,8 +307,8 @@ bool ControlRoom::showScore() {
 		services.engine.drawText(1, row, Gfx::glyphString(0x14), border, false);
 		services.engine.drawText(14, row, Gfx::glyphString(0x15), border, false);
 	}
-	services.copyPage(1, 0);
-	services.selectDisplayPage(0);
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(0);
 	_frame = 0;
 	_phase = kEnding;
 	return showFrame();

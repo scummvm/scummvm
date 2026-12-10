@@ -29,6 +29,14 @@ namespace Data {
 
 bool getPartyRecordOffset(const byte *resident, uint16 index, uint16 &record, int16 &roster);
 
+int16 partyMemberCount(const byte *resident);
+uint16 partyRosterSlot(const byte *resident, uint16 index);
+bool partyHasSlot(const byte *resident, uint16 slot);
+uint countPartyBank(const byte *resident, bool hirelings);
+bool appendPartySlot(byte *resident, uint16 slot);
+void clearPartySlots(byte *resident);
+void recountPartySlots(byte *resident);
+void swapPartySlots(byte *resident, uint16 first, uint16 second);
 bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot);
 
 bool sharePartyGems(byte *resident, uint residentSize, uint16 recipient);
