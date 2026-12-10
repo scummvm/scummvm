@@ -160,8 +160,8 @@ public:
 	int getInteractHitObjectId();
 	bool isObjectHit(const GameObject *object);
 	bool isObjectHit(int objectId);
-	/** CCursorController::IsObjectCopyHit (F5ED6): by the copy number */
-	bool isObjectCopyHit(int copyId);
+	/** CCursorController::IsObjectCopyHit (F5ED6): any copy of the object */
+	bool isObjectCopyHit(int objectId);
 };
 
 } // End of namespace NGI

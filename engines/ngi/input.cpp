@@ -696,10 +696,10 @@ bool CursorController::isObjectHit(int objectId) {
 	return false;
 }
 
-bool CursorController::isObjectCopyHit(int copyId) {
+bool CursorController::isObjectCopyHit(int objectId) {
 	repopulateHitObjects(nullptr);
 	for (const GameObject *hit : _hitObjects) {
-		if (hit->_copyId == copyId)
+		if (static_cast<uint16>(hit->_id) == objectId)
 			return true;
 	}
 	return false;
