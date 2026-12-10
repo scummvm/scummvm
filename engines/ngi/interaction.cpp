@@ -807,21 +807,44 @@ Interact *InteractionController::findInteractionByName(const Common::String &nam
 	return nullptr;
 }
 
-bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
-	for (Interact *interaction : _interactions) {
-		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))
-			continue;
-		if (interaction->_actionName != name)
-			continue;
-
-		if (add == 0.0f)
-			interaction->_activity = act;
-		else
-			interaction->_activity += add;
-		return true;
+// the first interaction of the name; the scene and the object key narrow the maps
+Interact *InteractionController::findNamedInteraction(const Common::String &name, int sceneId, int objectKey) {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (const SceneInteractions &scene : _scenes) {
+			if (sceneId && scene._sceneId != sceneId)
+				continue;
+			for (const ObjectInteractions &object : scene._objects) {
+				if (objectKey && object._key != objectKey)
+					continue;
+				for (Interact *interaction : object._interacts) {
+					if (interaction->_actionName == name)
+						return interaction;
+				}
+			}
+		}
+		return nullptr;
 	}
 
-	return false;
+	for (Interact *interaction : _interactions) {
+		if ((sceneId && interaction->_sceneId != sceneId) || (objectKey && interaction->_objectId != objectKey))
+			continue;
+		if (interaction->_actionName == name)
+			return interaction;
+	}
+	return nullptr;
+}
+
+// CInteractionController::SetActive (106E84)
+bool InteractionController::setActive(const Common::String &name, int sceneId, int objectId, float act, float add) {
+	Interact *interaction = findNamedInteraction(name, sceneId, objectId);
+	if (!interaction)
+		return false;
+
+	if (add == 0.0f)
+		interaction->_activity = act;
+	else
+		interaction->_activity += add;
+	return true;
 }
 
 // CInteract::CanRun (105E48)
@@ -1249,14 +1272,22 @@ int InteractionController::getCurrentInteractObjectKey(Scene *scene) {
 
 // CInteractionController::OnUpdate (105D24)
 void InteractionController::onUpdate(uint elapsed) {
-	for (Interact *interact : _interactions)
-		interact->onUpdate(elapsed);
+	for (const SceneInteractions &scene : _scenes) {
+		for (const ObjectInteractions &object : scene._objects) {
+			for (Interact *interact : object._interacts)
+				interact->onUpdate(elapsed);
+		}
+	}
 }
 
 // CInteractionController::StopAllInteractions (105C36)
 void InteractionController::stopAllInteractions() {
-	for (Interact *interact : _interactions)
-		interact->stop();
+	for (const SceneInteractions &scene : _scenes) {
+		for (const ObjectInteractions &object : scene._objects) {
+			for (Interact *interact : object._interacts)
+				interact->stop();
+		}
+	}
 }
 
 // CInteractionController::StoppedAllInteractions (1068EA)
@@ -1309,15 +1340,11 @@ void InteractionController::cleanXml() {
 
 // CInteractionController::SetVes (106DC8): the first interaction with the name
 bool InteractionController::setVes(const Common::String &name, int sceneId, int objectId, int weight) {
-	for (Interact *interaction : _interactions) {
-		if ((sceneId && interaction->_sceneId != sceneId) || (objectId && interaction->_objectId != objectId))
-			continue;
-		if (interaction->_actionName != name)
-			continue;
-		interaction->_weight = weight;
-		return true;
-	}
-	return false;
+	Interact *interaction = findNamedInteraction(name, sceneId, objectId);
+	if (!interaction)
+		return false;
+	interaction->_weight = weight;
+	return true;
 }
 
 } // End of namespace NGI
