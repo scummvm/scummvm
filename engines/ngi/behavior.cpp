@@ -184,7 +184,7 @@ void BehaviorAni::updateAll(Scene *scene) {
 	for (uint i = 1; i < _items.size(); i++) {
 		BehaviorAniItem &item = _items[i];
 		item._active = -1;
-		for (uint j = 0; j < item._moves.size() && j < _items[0]._moves.size(); j++) {
+		for (uint j = 0; j < item._moves.size(); j++) {
 			const BehaviorMove &first = _items[0]._moves[j];
 			BehaviorMove &move = item._moves[j];
 			move._staticId = first._staticId;
