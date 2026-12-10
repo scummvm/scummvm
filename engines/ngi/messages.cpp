@@ -733,7 +733,9 @@ bool MessageQueue::run(AniObject *ani) {
 		}
 		if (!scene)
 			scene = g_ngi->getCurrentScene();
-		return scene && scene->runQueueObject(this, ani, 4);
+		if (!scene)
+			return false;
+		return ani ? scene->runQueueObject(this, ani, 4) : scene->runQueue(this);
 	}
 	if (checkGlobalExCommandList1() && checkGlobalExCommandList2()) {
 		if (!(getFlags() & kInGlobalQueue)) {
