@@ -201,9 +201,17 @@ static const NGIGameDescription gameDescriptions[] = {
 			  "Roby.exe", "cd1cc1c0a5cadb6ed7acb33572bfbd1a", 525312,
 			  Common::RU_RUS, 199911, kLineClassic),
 
+	// New Robinson Italian version, "L'Isola di Robinson"
+	// 2000/07. Nikita
+	NGI_GAME2("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
+			  "Roby.exe", "7526167d04a22d28170fcbcbbb0111a6", 526336,
+			  Common::IT_ITA, 200007, kLineClassic),
+
 	// Новый Бармалей
 	// 2000/08. Nikita
-	NGI_GAME("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269, Common::RU_RUS, 200008, kLineClassic),
+	NGI_GAME2("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269,
+			  "bar99.exe", "b7ce04a5ba36e5b59fc035adc3271657", 1064448,
+			  Common::RU_RUS, 200008, kLineClassic),
 
 	// Бармалей возвращается ("Barmalei-2000"), Polish demo
 	// 2000/10. Nikita
@@ -219,6 +227,24 @@ static const NGIGameDescription gameDescriptions[] = {
 		},
 		0, 200010, kLineClassic
 	},
+
+	// Бармалей возвращается
+	// 2000/10. Nikita
+	NGI_GAME2("barmalei2000", "b2000.gam", "4e0d838f34fced1dc7a3412ca77a8729", 430,
+			  "dlg.st", "0a30405e540cce520e2ec9a3b54db3dd", 746,
+			  Common::RU_RUS, 200010, kLineClassic),
+
+	// Бармалей возвращается, Lithuanian version
+	// 2000/10. Nikita
+	NGI_GAME2("barmalei2000", "b2000.gam", "4e0d838f34fced1dc7a3412ca77a8729", 430,
+			  "dlg.st", "975cf08235ff68ffa64da6f96603a7f6", 849,
+			  Common::LT_LTU, 200010, kLineClassic),
+
+	// New Barmaley Lithuanian version
+	// 2001/03. Nikita
+	NGI_GAME2("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269,
+			  "bar99.exe", "8513405df6bb60a0457a2163b02909d5", 1065472,
+			  Common::LT_LTU, 200103, kLineClassic),
 
 	// Hälge. The languages share Halge.gam, their texts tell them apart
 	// 2001/10. Nikita
