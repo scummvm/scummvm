@@ -2446,11 +2446,15 @@ void Scene::loadXml(bool temp) {
 		_controller->loadXml(temp);
 }
 
+static bool keyLess(const GameObject *a, const GameObject *b) {
+	return a->getKey() < b->getKey();
+}
+
 // the std::map order of the scene objects
 template<class T>
 static Common::Array<T *> inKeyOrder(const Common::Array<T *> &objects) {
 	Common::Array<T *> sorted(objects);
-	Common::sort(sorted.begin(), sorted.end(), [](const T *a, const T *b) { return a->getKey() < b->getKey(); });
+	Common::sort(sorted.begin(), sorted.end(), keyLess);
 	return sorted;
 }
 
