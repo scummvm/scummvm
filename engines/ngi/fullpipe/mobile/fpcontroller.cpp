@@ -1409,9 +1409,7 @@ bool FPController::isNeedReact(float x, float y) {
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
 	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
 		if (_react) {
-			if (_react->currMovement())
-				_react->stopMovementToPrev(true);
-			_react->setStatic(ST_REACT);
+			_react->moveToStaticChain(ST_REACT);
 			_react->setCenterF(x, y);
 			_react->_flags |= 4;
 			_react->startMovement(MV_REACT, 0, -1);

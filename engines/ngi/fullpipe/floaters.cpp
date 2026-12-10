@@ -87,7 +87,7 @@ void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 		ani->_copyId = ++_flyCounter;
 
 	if (android) {
-		ani->setStatic(ST_FLY_FLY);
+		ani->setStatic(ST_FLY_FLY, false);
 		ani->setCenterF((float)x, (float)y);
 	} else {
 		ani->setCurStatics(ani->getStatic(ST_FLY_FLY));
