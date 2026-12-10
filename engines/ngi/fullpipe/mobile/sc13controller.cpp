@@ -28,6 +28,7 @@
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
+#include "ngi/soundmanager.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
@@ -197,17 +198,17 @@ void Sc13Controller::doUpdateBridge() {
 // CSc13Controller::DoStopWhirlgig (177F18)
 void Sc13Controller::doStopWhirlgig() {
 	_whirligig->setCurFrame(_whirligig->getCurFrame(), false, false);
-	g_ngi->stopAllSoundInstances(SND_13_018);
-	g_ngi->playSound(SND_13_033, 0);
-	g_ngi->playSound(SND_13_037, 1);
+	g_ngi->_soundManager.stop(SND_13_018);
+	g_ngi->_soundManager.play(SND_13_033, 0, -1.0f, -1.0f, 0);
+	g_ngi->_soundManager.play(SND_13_037, 1, -1.0f, -1.0f, 0);
 }
 
 // CSc13Controller::DoStartWhirlgig (177F74)
 void Sc13Controller::doStartWhirlgig() {
 	_whirligig->setCurFrame(_whirligig->getCurFrame(), true, false);
-	g_ngi->playSound(SND_13_018, 1);
-	g_ngi->playSound(SND_13_034, 0);
-	g_ngi->stopAllSoundInstances(SND_13_037);
+	g_ngi->_soundManager.play(SND_13_018, 1, -1.0f, -1.0f, 0);
+	g_ngi->_soundManager.play(SND_13_034, 0, -1.0f, -1.0f, 0);
+	g_ngi->_soundManager.stop(SND_13_037);
 }
 
 // CSc13Controller::OnShow (177FD0)
