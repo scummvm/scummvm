@@ -396,8 +396,8 @@ void Sc09Controller::doFlyAway() {
 	_gulper->stopMovement();
 	_gulper->moveToStaticChain(ST_GLT_SIT);
 	_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
-	g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
-	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
+	g_ngi->setState(sO_Jug, sO_Unblocked);
+	g_ngi->setState(sO_RightStairs_9, sO_IsOpened);
 	g_ngi->_hintManager->hideHint(_scene);
 	_gulperPresent = false;
 	doStopShoot();
@@ -411,8 +411,8 @@ void Sc09Controller::doWinArcade() {
 		_gulper->setStatic(ST_GLT_SIT, false);
 		_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
 		g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, 1);
-		g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
-		g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
+		g_ngi->setState(sO_Jug, sO_Unblocked);
+		g_ngi->setState(sO_RightStairs_9, sO_IsOpened);
 		_gulperPresent = false;
 		doUpdatePath();
 		g_ngi->_hintManager->hideHint(_scene);
@@ -447,8 +447,8 @@ void Sc09Controller::skipArcade() {
 		_gulper->moveToStaticChain(ST_GLT_SIT);
 		_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
 	}
-	g_ngi->setState(sO_Jug, g_ngi->getStateValue(sO_Jug, sO_Unblocked));
-	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened));
+	g_ngi->setState(sO_Jug, sO_Unblocked);
+	g_ngi->setState(sO_RightStairs_9, sO_IsOpened);
 	g_ngi->_hintManager->hideHint(_scene);
 	_gulperPresent = false;
 	_skipArcade = false;
@@ -640,7 +640,7 @@ void Sc09Controller::onShow() {
 		_scene->addAni(copy, false);
 	}
 
-	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsClosed));
+	g_ngi->setState(sO_RightStairs_9, sO_IsClosed);
 	GameVar *objectStates = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES");
 	GameVar *eggs = objectStates ? objectStates->getSubVarByName(sO_GulpedEggs) : nullptr;
 	_eggs[0] = eggs ? eggs->getSubVarByName(sO_Egg1) : nullptr;

@@ -284,7 +284,7 @@ void Sc14Controller::doWinArcade() {
 	stopArcade();
 	_grandmaHere = false;
 	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14)) {
-		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_In_15));
+		g_ngi->setState(sO_Grandma, sO_In_15);
 		MessageQueue *grandmaQueue = _grandma->getMessageQueue();
 		if (grandmaQueue)
 			grandmaQueue->stop(false);
@@ -576,7 +576,7 @@ void Sc14Controller::skipArcade() {
 	queue->addCommandToEnd(messageCommand("MSG_SC14_RESTORESCROLL"));
 	_scene->runQueueObject(queue, _grandma, 2);
 	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14))
-		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_In_15));
+		g_ngi->setState(sO_Grandma, sO_In_15);
 	_targetX = -(float)_scene->_x;
 	_follow = nullptr;
 	// CFPController::FlurryArcadeSkip("ANI_GRANDMA"): the analytics event is not ported

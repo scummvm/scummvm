@@ -85,7 +85,7 @@ void Sc12Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC12_CHANGE_SLONIK") {
-		g_ngi->setState(sO_Elephantine, g_ngi->getStateValue(sO_Elephantine, sO_IsSleeping));
+		g_ngi->setState(sO_Elephantine, sO_IsSleeping);
 		getGameLoaderInteractionController()->setActive("INT_052", SC_12, ANI_SLONIK, 0.0f, 0.0f);
 		getGameLoaderInteractionController()->setActive("INT_053", SC_12, ANI_SLONIK, 0.0f, 0.0f);
 	} else {
@@ -100,7 +100,7 @@ void Sc12Controller::onHide() {
 		return;
 	}
 	if (isState(sO_Elephantine, sO_WithJug))
-		g_ngi->setState(sO_Elephantine, g_ngi->getStateValue(sO_Elephantine, sO_IsSleeping));
+		g_ngi->setState(sO_Elephantine, sO_IsSleeping);
 	_flyPack->deleteAllFlies();
 	FPController::onHide();
 }

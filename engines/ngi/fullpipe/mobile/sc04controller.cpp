@@ -448,7 +448,7 @@ void Sc04Controller::doManFall() {
 void Sc04Controller::doTakeBottle() {
 	_bottleTaken = true;
 	_hand->_z = 5;
-	g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsOpened));
+	g_ngi->setState(sO_LowerPipe, sO_IsOpened);
 }
 
 // CSc04Controller::DoStopArcade (1651E0): interface scrolls out, plank kozawka stops, arcade ends
@@ -527,7 +527,7 @@ void Sc04Controller::doStartArcade() {
 	_coinPut = false;
 	_scene->_behaviorController->disableAllMusic();
 	g_ngi->playSound(SND_MUS_SC04_START, 0);
-	g_ngi->setState(sO_Hint_1_05, g_ngi->getStateValue(sO_Hint_1_05, sO_IsTurnedOn));
+	g_ngi->setState(sO_Hint_1_05, sO_IsTurnedOn);
 	_ballTimer = 0;
 	_kozawInBottle = false;
 	_hintPending = true;
@@ -585,7 +585,7 @@ void Sc04Controller::doUpdateBottlePositionDown() {
 		_springOffset = 10;
 		_bottleTaken = false;
 		_springState = 0;
-		g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe, sO_IsClosed);
 		if (g_ngi->_chapterManager->getActiveChapter() == 1)
 			g_ngi->_taskManager->activateTask("FIND_EXIT_BOTLE_SC4");
 		if (_coinTaskPending) {
@@ -1260,7 +1260,7 @@ void Sc04Controller::onShowSceneState() {
 		_scene->findPictureObjectById(PIC_SC4_BOTTLE2, 0)->_flags &= ~4;
 		_clockCanGo = true;
 		_objectIsTaken = true;
-		g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe, sO_IsClosed);
 	} else if (isState(sO_Jar_4, sO_UpsideDown)) {
 		_bottleObjects.clear();
 		_waitingKozaws.clear();
@@ -1270,7 +1270,7 @@ void Sc04Controller::onShowSceneState() {
 		_scene->findPictureObjectById(PIC_SC4_BOTTLE2, 0)->_flags |= 4;
 		_clockCanGo = false;
 		_objectIsTaken = false;
-		g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe, sO_IsClosed);
 	} else {
 		_bottleObjects.clear();
 		_waitingKozaws.clear();
@@ -1718,7 +1718,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		} else {
 			_demoScroll = true;
 			_follow = nullptr;
-			g_ngi->setState(sO_DemoScroll, g_ngi->getStateValue(sO_DemoScroll, sO_WasHere));
+			g_ngi->setState(sO_DemoScroll, sO_WasHere);
 			if (queue) {
 				const char *positions[] = { "800", "0" };
 				for (int i = 0; i < 2; i++) {

@@ -257,7 +257,7 @@ void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 
 // CSc03Controller::OnTakeCoin (163E6C): egg eater wants nothing more, coin queue stops, tasks go on
 void Sc03Controller::onTakeCoin() {
-	g_ngi->setState(sO_EggGulper, g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing));
+	g_ngi->setState(sO_EggGulper, sO_WantsNothing);
 	_scene->_behaviorController->enableMoves(_eggeater, QU_EGTR_FATASK, false);
 	g_ngi->_taskManager->deactivateTask("FIND_COIN_SC3");
 	g_ngi->_taskManager->activateTask("FIND_EXIT_BOTLE_SC4");
@@ -281,7 +281,7 @@ void Sc03Controller::addLastEaten(const Common::String &item) {
 	} else if (!_egg3->_value.intValue) {
 		_egg3->_value.intValue = id;
 		warnOnce("CFlurryEventManager::Event 3rd_egg_complete (the analytics events are not ported)");
-		g_ngi->setState(sO_EggGulperGaveCoin, g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes));
+		g_ngi->setState(sO_EggGulperGaveCoin, sO_Yes);
 		updateBehavior();
 	}
 	debugC(1, kDebugInfo, "INFO SC3 egg %s eaten: eggs %d %d %d, hint time %d", item.c_str(), _egg1->_value.intValue, _egg2->_value.intValue,

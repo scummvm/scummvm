@@ -103,7 +103,7 @@ void Sc19Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC19_UPDATENUMRIDES") {
 		updateNumRides();
 	} else if (message == "MSG_REMOVE_GIRL") {
-		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsRiding));
+		g_ngi->setState(sO_Girl, sO_IsRiding);
 	} else if (message == "MSG_SC19_MOVESUGAR") {
 		AniObject *cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
 		cordie->setStatic(ST_CDI_SUGAR, false);

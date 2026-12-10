@@ -570,7 +570,7 @@ void Sc29Controller::doWinArcadeNow() {
 		_scene->runQueue(QU_SC29_ESCAPE, 2);
 	}
 	_manSpeed = _manSpeed * 4.0f;
-	g_ngi->setState(sO_LeftPipe_29, g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened));
+	g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
 	g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, 1);
 }
 
@@ -910,7 +910,7 @@ void Sc29Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC29_STOP_HITQUEUE") {
 		_hitQueue = nullptr;
 	} else if (message == "MSG_SC29_ENDARCADE") {
-		g_ngi->setState(sO_LeftPipe_29, g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened));
+		g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
 		g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, 1);
 	} else {
 		FPController::onMessage(message, param, queue);

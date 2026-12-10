@@ -460,6 +460,8 @@ public:
 
 	int getStateId(const Common::String &objname);
 	void setState(const Common::String &name, int state);
+	/** CStateManager::SetState(name, name) (1A013E) */
+	void setState(const Common::String &name, const Common::String &stateTitle);
 	int getStateValue(const Common::String &name, const char *state);
 	/** CStateManager::GetState: the title of the state of the object (empty when it is in none) */
 	Common::String getState(const Common::String &name);

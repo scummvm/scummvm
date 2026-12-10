@@ -86,9 +86,9 @@ void Sc26Controller::setAniState() {
 // CSc26Controller::UpdatePool (186C08)
 void Sc26Controller::updatePool() {
 	if (isState(sO_Valve1_26, sO_Opened))
-		g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_Overfull));
+		g_ngi->setState(sO_Pool, sO_Overfull);
 	else if (isState(sO_Pool, sO_Overfull))
-		g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_Full));
+		g_ngi->setState(sO_Pool, sO_Full);
 
 	if (isState(sO_Pool, sO_Overfull) || isState(sO_Pool, sO_Full)) {
 		Task *task = g_ngi->_taskManager->findTask("HALF_RELEASE_POOL_SC26");
@@ -100,7 +100,7 @@ void Sc26Controller::updatePool() {
 
 	// the states are compared as strings, like the original does
 	if (isState(sO_Valve2_26, sO_Opened) && g_ngi->getState(sO_Pool).compareTo(sO_Full) >= 0) {
-		g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_HalfFull));
+		g_ngi->setState(sO_Pool, sO_HalfFull);
 		Task *task = g_ngi->_taskManager->findTask("HALF_RELEASE_POOL_SC26");
 		if (task && (task->_state == 1 || task->_state == 2)) {
 			g_ngi->_taskManager->deactivateTask("HALF_RELEASE_POOL_SC26");
@@ -110,7 +110,7 @@ void Sc26Controller::updatePool() {
 
 	if (isState(sO_Valve3_26, sO_Opened) && g_ngi->getState(sO_Pool).compareTo(sO_HalfFull) >= 0) {
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_POOL_3", 35, "UNDEF");
-		g_ngi->setState(sO_Pool, g_ngi->getStateValue(sO_Pool, sO_Empty));
+		g_ngi->setState(sO_Pool, sO_Empty);
 		g_ngi->_taskManager->deactivateTask("FULL_RELEASE_POOL_SC24");
 		g_ngi->_taskManager->activateTask("GET_POTTIE_LOPATA_SC25");
 	}

@@ -213,7 +213,7 @@ void Sc11Controller::doShowSwing() {
 	_swing->_z = 20;
 	_swing->_flags |= 4;
 	_swing->_rotation = kRotationDown;
-	g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots));
+	g_ngi->setState(sO_Swingie, sO_IsStandingInBoots);
 	g_ngi->_taskManager->deactivateTask("GET_SWING_SC11");
 	g_ngi->_taskManager->activateTask("FIND_EXIT_SWING_SC11");
 }
@@ -225,7 +225,7 @@ void Sc11Controller::doMoveSwinger() {
 		_swingerStands = false;
 		_swinger->setStatic(ST_SWR_SIT, false);
 		_swinger->setCenterF(144.0f, 389.0f);
-		g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+		g_ngi->setState(sO_Swingie, sO_IsSitting);
 	}
 }
 
@@ -515,9 +515,9 @@ void Sc11Controller::doJumpToTruba() {
 		queue->addCommandToEnd(setScene);
 		_scene->runQueueObject(queue, nullptr, 4);
 		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
-			g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
-		g_ngi->setState(sO_DudeHasJumped, g_ngi->getStateValue(sO_DudeHasJumped, sO_Yes));
+		g_ngi->setState(sO_DudeHasJumped, sO_Yes);
 	}
 }
 
@@ -779,7 +779,7 @@ void Sc11Controller::onShow() {
 			_swinger->setStatic(ST_SWR_STAND3, false);
 		} else {
 			if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSitting)) {
-				g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+				g_ngi->setState(sO_Swingie, sO_IsSitting);
 				_swingerSwinging = false;
 				_swingerStands = false;
 				_swinger->stopMovement();
@@ -1000,7 +1000,7 @@ void Sc11Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC11_SITSWINGER") {
 		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots) ||
 				g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
-			g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
 	} else if (message == "MSG_CMN_WINARCADE") {
 		doWinArcade();

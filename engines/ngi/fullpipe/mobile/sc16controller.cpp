@@ -307,7 +307,7 @@ void Sc16Controller::onShow() {
 		for (int i = 4; i != 0; --i)
 			_children.push_back(boy);
 	} else {
-		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsRiding));
+		g_ngi->setState(sO_Girl, sO_IsRiding);
 		_childrenMode = false;
 		bearded->setStatic(ST_BRDCMN_EMPTY, false);
 	}

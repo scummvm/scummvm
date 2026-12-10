@@ -156,7 +156,7 @@ void Sc08Controller::doManDryg() {
 // CSc08Controller::SwitchToArcadeNow (16EB9C): the baton sleeps, the stairway is locked
 void Sc08Controller::switchToArcadeNow() {
 	MovGraphLink *link = _scene->_motionController ? _scene->_motionController->getGraphLink(sO_Stairway) : nullptr;
-	g_ngi->setState(sO_TummyTrampie, g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping));
+	g_ngi->setState(sO_TummyTrampie, sO_IsSleeping);
 	_batuta->moveToStaticChain(ST_BTT_SLEEPS);
 	if (link)
 		link->_flags |= 0x20000000;
@@ -377,7 +377,7 @@ void Sc08Controller::doStep1() {
 	if (!queue->run(nullptr)) // CScene::RunQueue(queue, 4, 0)
 		delete queue;
 
-	g_ngi->setState(sO_StairsUp_8, g_ngi->getStateValue(sO_StairsUp_8, sO_Broken));
+	g_ngi->setState(sO_StairsUp_8, sO_Broken);
 	_inAir = false;
 }
 
@@ -698,7 +698,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 			PictureObject *ladder = _scene->findPictureObjectById(PIC_SC8_LADDER_D, 0);
 			ladder->setPosition(Common::Point(327, 110));
 			ladder->_flags |= 4;
-			g_ngi->setState(sO_WarmUp, g_ngi->getStateValue(sO_WarmUp, sO_Fast));
+			g_ngi->setState(sO_WarmUp, sO_Fast);
 			_upsellShown = false;
 		}
 	} else if (message == "MSG_COMPLTEUPSELL") {

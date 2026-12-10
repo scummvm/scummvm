@@ -152,7 +152,7 @@ void Sc21Controller::onMessage(const Common::String &message, const Common::Stri
 		_giraffe->setCenterF(_giraffeX, _giraffeY);
 		_giraffe->moveToStaticChain(ST_GRFB_SIT);
 		_swinging = false;
-		g_ngi->setState(sO_LowerPipe_21, g_ngi->getStateValue(sO_LowerPipe_21, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe_21, sO_IsClosed);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}

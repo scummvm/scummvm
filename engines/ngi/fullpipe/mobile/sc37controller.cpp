@@ -65,9 +65,9 @@ void Sc37Controller::checkRings() {
 		}
 	}
 	if (_ringsOpen)
-		g_ngi->setState(sO_LeftPipe_37, g_ngi->getStateValue(sO_LeftPipe_37, sO_IsOpened));
+		g_ngi->setState(sO_LeftPipe_37, sO_IsOpened);
 	else
-		g_ngi->setState(sO_LeftPipe_37, g_ngi->getStateValue(sO_LeftPipe_37, sO_IsClosed));
+		g_ngi->setState(sO_LeftPipe_37, sO_IsClosed);
 }
 
 // CSc37Controller::ClickGuard (194B18): the guard pulls, its rings turn
@@ -141,7 +141,7 @@ void Sc37Controller::onShow() {
 		guard.toggle = false;
 		_guards.push_back(guard);
 	}
-	g_ngi->setState(sO_LeftPipe_37, g_ngi->getStateValue(sO_LeftPipe_37, sO_IsClosed));
+	g_ngi->setState(sO_LeftPipe_37, sO_IsClosed);
 	_ringsOpen = false;
 
 	_plusMinus1 = _scene->findAniObjectById(ANI_PLUSMINUS, 4);

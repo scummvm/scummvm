@@ -103,15 +103,15 @@ void Sc34Controller::startFly() {
 void Sc34Controller::checkBoard() {
 	if (isState(sO_Grandma, sO_AtPipeWithStool)) {
 		if (isState(sO_Hatch_34, sO_Closed))
-			g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_ClosedWithBoot));
+			g_ngi->setState(sO_Board_34, sO_ClosedWithBoot);
 		else
-			g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_OpenedWithBoot));
+			g_ngi->setState(sO_Board_34, sO_OpenedWithBoot);
 	} else if (!isState(sO_Grandma, sO_OnStool)) {
-		g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_Passive));
+		g_ngi->setState(sO_Board_34, sO_Passive);
 	} else if (isState(sO_Hatch_34, sO_Closed)) {
-		g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_IsClosed));
+		g_ngi->setState(sO_Board_34, sO_IsClosed);
 	} else {
-		g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_IsOpened));
+		g_ngi->setState(sO_Board_34, sO_IsOpened);
 	}
 }
 
@@ -287,7 +287,7 @@ void Sc34Controller::onShow() {
 		board->_flags |= 4;
 	}
 	if (isState(sO_Grandma, sO_Walking))
-		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_OnStool));
+		g_ngi->setState(sO_Grandma, sO_OnStool);
 	if (isState(sO_Grandma, sO_AtPipeWithStool) && board)
 		board->moveToStaticChain(ST_BRD34_RIGHT);
 	checkBoard();

@@ -103,13 +103,13 @@ void Sc22Controller::onHandleDown() {
 		}
 		_scene->runQueueWithAni(queueId, hero(), 2);
 		if (_handleCount == 1)
-			g_ngi->setState(sO_Bag_22, g_ngi->getStateValue(sO_Bag_22, sO_FallenOnce));
+			g_ngi->setState(sO_Bag_22, sO_FallenOnce);
 		else if (_handleCount == 2)
-			g_ngi->setState(sO_Bag_22, g_ngi->getStateValue(sO_Bag_22, sO_FallenTwice));
+			g_ngi->setState(sO_Bag_22, sO_FallenTwice);
 		else if (_handleCount != 0)
-			g_ngi->setState(sO_Bag_22, g_ngi->getStateValue(sO_Bag_22, sO_BrushHasFallen));
+			g_ngi->setState(sO_Bag_22, sO_BrushHasFallen);
 		else
-			g_ngi->setState(sO_Bag_22, g_ngi->getStateValue(sO_Bag_22, sO_NotFallen));
+			g_ngi->setState(sO_Bag_22, sO_NotFallen);
 	}
 	checkConditions();
 }

@@ -1177,6 +1177,13 @@ void NGIEngine::setState(const Common::String &name, int state) {
 	var->setSubVarAsInt(name, state);
 }
 
+void NGIEngine::setState(const Common::String &name, const Common::String &stateTitle) {
+	if (_stateManager)
+		_stateManager->setState(name, stateTitle);
+	else
+		setState(name, getStateValue(name, stateTitle.c_str()));
+}
+
 Common::String NGIEngine::getState(const Common::String &name) {
 	if (_stateManager)
 		return _stateManager->getState(name);

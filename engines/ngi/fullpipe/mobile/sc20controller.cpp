@@ -112,7 +112,7 @@ void Sc20Controller::onShow() {
 	_stool = _scene->findAniObjectById(ANI_STOOL_20, 0);
 	_grandma->_flags |= 4;
 	if (isState(sO_Grandma, sO_OnFloor))
-		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_AtPipe));
+		g_ngi->setState(sO_Grandma, sO_AtPipe);
 	if (isState(sO_Grandma, sO_OnStool)) {
 		_grandma->moveToStaticChain(ST_GMA20_STOOL);
 	} else if (isState(sO_Grandma, sO_OnFloor)) {

@@ -126,7 +126,7 @@ void Sc35Controller::testHose() {
 
 // CSc35Controller::StopFlow (193F2C)
 void Sc35Controller::stopFlow() {
-	g_ngi->setState(sO_Tap_35, g_ngi->getStateValue(sO_Tap_35, sO_TurnedOff));
+	g_ngi->setState(sO_Tap_35, sO_TurnedOff);
 	g_ngi->stopAllSoundInstances(SND_35_011);
 	g_ngi->playSound(SND_35_026, 0);
 }
