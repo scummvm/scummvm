@@ -56,6 +56,7 @@ static const PlainGameDescriptor ngiGames[] = {
 	{"mdream",		"Magic Dream"},
 	{"newrobinson", "New Robinson"}, // Новый Робинзон
 	{"newbarmalei", "New Barmaley"}, // Новый Бармалей
+	{"barmalei2000", "Barmaley Returns"}, // Бармалей возвращается
 	{"halge", "Halge"}, // Hälge
 	{"anigames", "Save the Leopard"}, // Спасти леопарда
 
@@ -204,11 +205,11 @@ static const NGIGameDescription gameDescriptions[] = {
 	// 2000/08. Nikita
 	NGI_GAME("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269, Common::RU_RUS, 200008, kLineClassic),
 
-	// New Barmaley Polish demo ("Barmalei-2000")
+	// Бармалей возвращается ("Barmalei-2000"), Polish demo
 	// 2000/10. Nikita
 	{
 		{
-			"newbarmalei",
+			"barmalei2000",
 			"Demo",
 			AD_ENTRY1s("b2000.gam", "c18d646b86035a5f5be1e123b81e7fb4", 160),
 			Common::PL_POL,
