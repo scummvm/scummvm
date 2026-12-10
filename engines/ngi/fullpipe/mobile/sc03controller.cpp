@@ -237,10 +237,9 @@ void Sc03Controller::updateBehavior() {
 void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 	if (!queue || !queue->getCount())
 		return;
-	warnOnce("CMessageQueue::GetCurCommandNum (the queue of the engine drops the commands that ran): DoTakeEgg takes the first two commands of the queue");
-	Command *take = queue->getCommandByIndex(0);
+	Command *take = queue->getCommandByIndex(queue->getCurCommandNum() + 1);
 	const int firstEaten = getFirstEaten();
-	Command *state = queue->getCommandByIndex(1);
+	Command *state = queue->getCommandByIndex(queue->getCurCommandNum() + 2);
 	if (firstEaten && take) {
 		take->setParamString("id", g_ngi->_gameProject->_objectIds.findName(firstEaten));
 		removeFirstEaten();
