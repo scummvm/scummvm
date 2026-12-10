@@ -222,21 +222,14 @@ void Sc04Controller::startKozawka(bool first) {
 	setLoopDelay(_plank, MV_PNK_WEIGHTRIGHT, delay);
 }
 
-// CSc04Controller::KozawTestPlank (164A20): walks on the plank if it is down on the left,
-// else falls (fifth command of QU_KOZAW_WALK; ran commands are not in the queue here)
+// CSc04Controller::KozawTestPlank (164A20): the fifth command of QU_KOZAW_WALK walks on the plank
+// if it is down on the left, else falls
 void Sc04Controller::kozawTestPlank(MessageQueue *queue) {
-	if (!queue)
-		return;
-	Command *command = queue->getCommandByIndex(0);
-	if (!command)
-		return;
-	if (_plank->currMovement() || !_plank->currStatics() || _plank->currStatics()->_staticsId != ST_PNK_WEIGHTLEFT) {
-		command->_messageNum = MV_KZW_TOHOLERV;
-		command->_args["mov"] = "MV_KZW_TOHOLERV";
-	} else {
-		command->_messageNum = MV_KZW_WALKPLANK;
-		command->_args["mov"] = "MV_KZW_WALKPLANK";
-	}
+	Command *command = queue->getCommandByIndex(4);
+	if (_plank->_kind != 0 || _plank->_staticsId != ST_PNK_WEIGHTLEFT)
+		command->setParamString("mov", "MV_KZW_TOHOLERV");
+	else
+		command->setParamString("mov", "MV_KZW_WALKPLANK");
 }
 
 // CSc04Controller::KozawLowerPlank (164A9C)
