@@ -136,6 +136,8 @@ void GameDarkHalf::guess_townMap() {
 				// Thad's house
 				if (_gameFlags3 & 0x8000) {
 					gameOverArrested(16);
+					// Not in the original: gameOverArrested doesn't return in the original
+					return;
 				} else if (_gameFlags4 & 0x20) {
 					CursorMan.showMouse(false);
 					_vm->_screen->clear(0);
@@ -154,8 +156,11 @@ void GameDarkHalf::guess_townMap() {
 					_gameFlags3 |= 1;
 			} else if (isBottomRow && guess_townMapLocations[1]) {
 				// Town
-				if (_gameFlags2 & 2)
+				if (_gameFlags2 & 2) {
 					gameOverArrested(11);
+					// Not in the original: gameOverArrested doesn't return in the original
+					return;
+				}
 
 				if (_gameFlags0 & 0x20)
 					refreshBackground(10, 265, 125, 3, true);

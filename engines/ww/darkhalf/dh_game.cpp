@@ -298,15 +298,23 @@ void GameDarkHalf::refreshBackground(int roomNumber, int thadX, int thadY, int t
 void GameDarkHalf::roomEvents(int previousRoomNumber) {
 	switch (_roomNumber) {
 	case 0:
+		// Not in the original: the interrogations may end with gameOverArrested, which doesn't return in the original.
+		// Without these checks, the flags of the interrogation are still set and the interrogation starts again
 		if (_gameFlags0 & 8) {
 			r0_copsComeIn(1);
+			if (_vm->shouldQuit())
+				return;
 			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 		} else if (_gameFlags1 & 0x400) {
 			r0_copsComeIn(2);
+			if (_vm->shouldQuit())
+				return;
 			refreshBackground(_roomNumber, _thadX, _thadY, 5, true);
 			r0_lizComesIn();
 		} else if (_gameFlags3 & 1) {
 			r0_copsComeIn(3);
+			if (_vm->shouldQuit())
+				return;
 			cutsceneMeanwhileRick();
 			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 		}

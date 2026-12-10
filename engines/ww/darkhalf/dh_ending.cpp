@@ -274,6 +274,8 @@ void GameDarkHalf::endingNextStage() {
 	_vm->_screen->clear(0);
 	_vm->paletteFadeIn(0, 256, 32);
 	_vm->quitGame();
+	// The quit event is processed at once, so that shouldQuit() is true when returning to the caller
+	_vm->updateEvents();
 }
 
 // Thad stalls George (kea03.gxl): backg1.pcx and a face, then backg2.pcx. Unless the razors were swapped,
@@ -379,6 +381,8 @@ void GameDarkHalf::gameOverThadKilled() {
 	_vm->_screen->clear(0);
 	_vm->paletteFadeIn(0, 256, 32);
 	_vm->quitGame();
+	// The quit event is processed at once, so that shouldQuit() is true when returning to the caller
+	_vm->updateEvents();
 }
 
 // The final cutscene (kea01.gxl), after the fourth stall: end02.pcx to end48.pcx over endbkg.pcx, the room area shaking
