@@ -258,9 +258,25 @@ void Movements::processBehaviourExecution(int actorIdx) {
 	case HeroBehaviourType::kNormal:
 		_actionNormal = true;
 		break;
-	case HeroBehaviourType::kAthletic:
-		_engine->_animations->initAnim(AnimationTypes::kJump, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
+	case HeroBehaviourType::kAthletic: {
+		AnimationTypes jump = AnimationTypes::kJump;
+		if (_engine->isLBA2()) {
+			const ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+			if (actor->isJumpAnimationActive(true) || _engine->_scene->_flagClimbing) {
+				break;
+			}
+			_lastJoyFlag = false;
+			if (actor->_genAnim == AnimationTypes::kForward) {
+				if (actor->_workFlags.bLEFT_JUMP) {
+					jump = AnimationTypes::kJumpLeft;
+				} else if (actor->_workFlags.bRIGHT_JUMP) {
+					jump = AnimationTypes::kJumpRight;
+				}
+			}
+		}
+		_engine->_animations->initAnim(jump, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
 		break;
+	}
 	case HeroBehaviourType::kAggressive:
 		if (_engine->_actor->_combatAuto) {
 			ActorStruct *actor = _engine->_scene->getActor(actorIdx);
@@ -344,7 +360,7 @@ void Movements::processManualMovementExecution(int actorIdx) {
 	if (actor->isAttackAnimationActive()) {
 		return;
 	}
-	if (actor->isJumpAnimationActive()) {
+	if (actor->isJumpAnimationActive(_engine->isLBA2())) {
 		return;
 	}
 	if (actor->isAttackWeaponAnimationActive()) {
@@ -499,7 +515,7 @@ void Movements::manualRealAngle(ActorStruct *actor) {
 		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
 		actor->_manualTurnTime = _engine->timerRef;
 		actor->_manualTurnSpeed = tempAngle;
-		if (actor->isJumpAnimationActive() || actor->_workFlags.bIsRotationByAnim) {
+		if (actor->isJumpAnimationActive(true) || actor->_workFlags.bIsRotationByAnim) {
 			actor->_manualTurnFraction = 500;
 		}
 	} else {

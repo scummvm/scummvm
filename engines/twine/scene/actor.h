@@ -161,7 +161,7 @@ public:
 
 	bool isAttackWeaponAnimationActive() const;
 	bool isAttackAnimationActive() const;
-	bool isJumpAnimationActive() const;
+	bool isJumpAnimationActive(bool lba2 = false) const;
 
 	const IVec3 &posObj() const;
 

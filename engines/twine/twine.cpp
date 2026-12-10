@@ -1407,7 +1407,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			if (isLBA2()) {
 				actor->_flags.bHasZBufferInWater = _scene->isOutsideScene() && code == kLba2ShallowWater && actor->_posObj.y < -10;
 				if (code == kLba2Electric && actor->_carryBy == -1 &&
-				    (!IS_HERO(a) || (!actor->isJumpAnimationActive() && actor->_genAnim != AnimationTypes::kBigHit && actor->_genAnim != AnimationTypes::kHit2))) {
+				    (!IS_HERO(a) || (!actor->isJumpAnimationActive(true) && actor->_genAnim != AnimationTypes::kBigHit && actor->_genAnim != AnimationTypes::kHit2))) {
 					if (!isLBA2Demo1996()) {
 						const uint16 pitch = 0x1000 + getRandomNumber(2000) - 1000;
 						_sound->mixSample3D(Samples::Lba2Death, pitch, 1, actor->posObj(), a);
