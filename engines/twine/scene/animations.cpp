@@ -279,7 +279,7 @@ bool Animations::setInterDepObjet(int32 keyframeIdx, const AnimData &animData, A
 	return false;
 }
 
-void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
+void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { // GereAnimAction
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 	if (actor->_entityDataPtr == nullptr || actor->_ptrAnimAction == AnimationTypes::kAnimNone) {
 		return;
@@ -460,9 +460,20 @@ void Animations::processAnimActions(int32 actorIdx) { // GereAnimAction
 			}
 			break;
 		case ActionType::ACTION_ZV:
+		case ActionType::ACTION_ZV_ANIMIT:
+			if (_engine->isLBA2() && actor->_body >= 0 && action.animFrame == (animationRestarted ? 0 : actor->_frame)) {
+				if (action.type == ActionType::ACTION_ZV) {
+					actor->_boundingBox = action.bbox;
+				} else {
+					_engine->_actor->initBodyBoundingBox(*actor);
+				}
+				const BoundingBox &box = actor->_boundingBox;
+				debugC(3, kDebugAnimation, "Actor %d collision box at animation frame %d: (%d, %d, %d) to (%d, %d, %d)",
+					actorIdx, action.animFrame, box.mins.x, box.mins.y, box.mins.z, box.maxs.x, box.maxs.y, box.maxs.z);
+			}
+			break;
 		default:
-			// TODO: Execute LBA2 animation actions for collision boxes, super hits,
-			// and projectile reflection (GereAnimAction).
+			// TODO: Execute LBA2 animation actions for super hits and projectile reflection (GereAnimAction).
 			// TODO: Wire 3D object throws, lightning and magic projectiles to their animation actions.
 			break;
 		}
@@ -742,7 +753,7 @@ void Animations::doAnim(int32 actorIdx) {
 						actor->_hitForce = 0;
 					}
 
-					processAnimActions(actorIdx);
+					processAnimActions(actorIdx, true);
 
 					actor->_workFlags.bAnimEnded = 1;
 				}

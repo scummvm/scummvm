@@ -303,42 +303,33 @@ void Actor::initBody(BodyType gennewbody, int16 actorIdx) {
 		return;
 	}
 
-	if (localActor->_body == newBody) {
+	const int32 oldBody = localActor->_body;
+	if (oldBody == newBody && !_engine->isLBA2()) {
 		return;
 	}
 
-	const int32 oldBody = localActor->_body;
 	localActor->_body = newBody;
 	localActor->_genBody = gennewbody;
 
 	if (actorBoundingBox.hasBoundingBox) {
 		localActor->_boundingBox = actorBoundingBox.bbox;
 	} else {
-		const BodyData &bd = localActor->_entityDataPtr->getBody(localActor->_body);
-		localActor->_boundingBox = bd.bbox;
-
-		int32 size = 0;
-		const int32 distX = bd.bbox.maxs.x - bd.bbox.mins.x;
-		const int32 distZ = bd.bbox.maxs.z - bd.bbox.mins.z;
-		if (localActor->_flags.bUseMiniZv) {
-			// take smaller for bound
-			if (distX < distZ)
-				size = distX / 2;
-			else
-				size = distZ / 2;
-		} else {
-			// take average for bound
-			size = (distZ + distX) / 4;
-		}
-
-		localActor->_boundingBox.mins.x = -size;
-		localActor->_boundingBox.maxs.x = size;
-		localActor->_boundingBox.mins.z = -size;
-		localActor->_boundingBox.maxs.z = size;
+		initBodyBoundingBox(*localActor);
 	}
-	if (oldBody != -1 && localActor->_anim != -1) {
+	if (oldBody != -1 && oldBody != newBody && localActor->_anim != -1) {
 		copyInterAnim(localActor->_entityDataPtr->getBody(oldBody), localActor->_entityDataPtr->getBody(localActor->_body));
 	}
+}
+
+void Actor::initBodyBoundingBox(ActorStruct &actor) {
+	actor._boundingBox = actor._entityDataPtr->getBody(actor._body).bbox;
+	const int32 distX = actor._boundingBox.maxs.x - actor._boundingBox.mins.x;
+	const int32 distZ = actor._boundingBox.maxs.z - actor._boundingBox.mins.z;
+	const int32 size = actor._flags.bUseMiniZv ? MIN(distX, distZ) / 2 : (distX + distZ) / 4;
+	actor._boundingBox.mins.x = -size;
+	actor._boundingBox.maxs.x = size;
+	actor._boundingBox.mins.z = -size;
+	actor._boundingBox.maxs.z = size;
 }
 
 void Actor::copyInterAnim(const BodyData &src, BodyData &dest) {
