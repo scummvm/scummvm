@@ -84,7 +84,7 @@ void ArcadeInterface::loadLimits() {
 		if (arcades[i].name() != "ARCADE")
 			continue;
 		// std::map::insert: the first entry of an id stays
-		const int id = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(arcades[i].attrStr("id", "")));
+		const int id = g_ngi->_gameProject->_objectIds.find(arcades[i].attrStr("id", ""));
 		if (!_limits.contains(id))
 			_limits[id] = arcades[i].attrFloat("counter", 120.0f) * 1000.0f;
 	}
