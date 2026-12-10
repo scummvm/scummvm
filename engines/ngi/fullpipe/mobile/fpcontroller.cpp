@@ -37,6 +37,7 @@
 #include "ngi/statics.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/scenes.h"
@@ -261,6 +262,28 @@ bool FPController::isScrollYScene() const {
 	return _scene->_dims.y > g_ngi->_backgroundSurface.h;
 }
 
+// CFPController::OnHide (14A488); the Flurry events are not ported (D43)
+void FPController::onHide() {
+	ArcadeInterface &arcade = g_ngi->arcadeInterface();
+	if (arcade.getState() != ArcadeInterface::kHidden)
+		arcade.scrollOut();
+	if (_field5)
+		warnOnce("CFPController::OnHide: the snapshots of the managers are not restored");
+	// the original also unloads the movements of the animations of the scene (class id 4)
+	warnOnce("CFPController::OnHide: the animations of the scene are not unloaded");
+	if (_react) {
+		_react->stopMovementAndroid(false);
+		_react->_flags &= ~4;
+	}
+	if (_interactItemId) {
+		if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
+			item->setState(0);
+		_interactItemId = 0;
+	}
+	g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
+	// CTremble::OnHide: NGIEngine::updateContent
+}
+
 // CFPController::OnShow, the camera part and the resets; not ported: flurry, hints
 void FPController::onShow() {
 	g_ngi->_aniHandler->_scene = _scene; // CFPController::OnShow (14D70C)
@@ -269,9 +292,16 @@ void FPController::onShow() {
 		g_ngi->_map->update(_scene->_sceneId, _scene->_currentEntranceId);
 	_follow = hero();
 	if (_scene->_currentEntranceId) { // CScene::GetCurrentEntranceId
-		_scene->_x = marginX();
-		_scene->_y = 0;
+		if (g_ngi->gameWidth() >= _scene->_dims.x) {
+			_scene->_x = 0;
+			_scene->_y = 0;
+		} else {
+			_scene->_x = marginX();
+			_scene->_y = marginY();
+		}
 	}
+	if (_scene->_motionController)
+		_scene->_motionController->attachObject(hero());
 	_targetX = 0;
 	_targetY = 0;
 	_smooth = false;
@@ -286,6 +316,8 @@ void FPController::onShow() {
 
 	// the interactions are on again, the helper pictures of the bar are hidden
 	getGameLoaderInteractionController()->_enabled = true;
+	if (_scene->_motionController)
+		_scene->_motionController->activate();
 	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ACTIONS")->hide();
 	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ZONES")->hide();
 
@@ -297,6 +329,10 @@ void FPController::onShow() {
 	// CExitManager::OnShow: the exits of a scene that does not lie over another one
 	if (!_scene->_putPrev)
 		g_ngi->_exitManager->onShow(_scene->_sceneId);
+	_hintedItemId = 0;
+	_itemInCursorId = 0;
+	_interactItemId = 0;
+	_skipArcade = false;
 }
 
 // CFPController::EnableArcadeButton (149088): the visible bit is +8 bit 0 and _flags 4 (D85)

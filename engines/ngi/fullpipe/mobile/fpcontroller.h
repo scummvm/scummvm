@@ -39,6 +39,8 @@ public:
 	// ISceneController overrides of CFPController
 	/** CFPController::OnShow (camera part), EnableArcadeButton */
 	void onShow() override;
+	/** CFPController::OnHide (14A488) */
+	void onHide() override;
 	/** CFPController::OnUpdate: UpdateScroll, TestScroll every 10 ms, TestSwipe */
 	void onUpdate(uint32 elapsed) override;
 	/** CFPController::OnMessage: lift messages, MSG_SET_SAVING, MSG_RESETDEST only */
