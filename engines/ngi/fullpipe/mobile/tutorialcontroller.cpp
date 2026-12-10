@@ -50,14 +50,6 @@ namespace NGI {
 
 namespace {
 
-void warnOnce(const char *what) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (!reported.contains(what)) {
-		reported[what] = true;
-		warning("STUB/untested: %s", what);
-	}
-}
-
 InventoryController *inventoryController() {
 	return static_cast<InventoryController *>(g_ngi->_inventory->_controller.get());
 }
@@ -607,7 +599,7 @@ void TutorialController::onGuiEvent(const Common::String &id, const Common::Stri
 		if (tutorial)
 			tutorial->setState(1);
 		g_ngi->pushScene(SC_NOTEBOOK);
-		warnOnce("CNotebookController::SetAutoFoil: the notebook is not opened with the foil");
+		static_cast<Notebook *>(g_ngi->getCurrentScene()->_controller.get())->setAutoFoil();
 	}
 	if (id == "BTN_SKIP") {
 		finish();

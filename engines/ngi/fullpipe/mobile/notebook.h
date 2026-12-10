@@ -122,6 +122,7 @@ public:
 	void blockHints();
 	void unblockNextHint();
 	void showHint(int index);
+	void setAutoFoil();
 	bool checkAutoFoil() const;
 	bool isTimerShowing() const;
 	bool isFoilHit(Common::Point pos) const;

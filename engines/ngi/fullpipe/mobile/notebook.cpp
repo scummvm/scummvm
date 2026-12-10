@@ -29,6 +29,7 @@
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/behavior.h"
 #include "ngi/input.h"
@@ -36,6 +37,7 @@
 #include "ngi/statics.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/mobile/hypertext.h"
+#include "ngi/fullpipe/mobile/inventorycontroller.h"
 #include "ngi/guimanager.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/notebook.h"
@@ -384,6 +386,27 @@ void Notebook::unblockNextHint() {
 	}
 }
 
+// CNotebookController::SetAutoFoil (15DF54): the hint of a task that is free to scratch itself
+void Notebook::setAutoFoil() {
+	warning("STUB/untested: CNotebookController::SetAutoFoil");
+	_autoFoilHint = _tasks[_current]->getAvailableHintNum();
+	if (_autoFoilHint < 0) {
+		for (uint i = 0; i < _tasks.size(); i++) {
+			if (_tasks[i]->getAvailableHintNum() >= 0) {
+				_autoFoilHint = _tasks[i]->getAvailableHintNum();
+				_current = i;
+				updateBookMarks();
+				updateHints();
+				break;
+			}
+		}
+	}
+	if (_autoFoilHint >= 0) {
+		_autoFoil = true;
+		g_ngi->_tutorialManager->findTutorial("EXTRA_TUTORIAL_SEE_HELP")->setState(4);
+	}
+}
+
 bool Notebook::checkAutoFoil() const {
 	for (const Task *task : _tasks) {
 		if (task->getAvailableHintNum() >= 0)
@@ -430,7 +453,8 @@ void Notebook::showHint(int index) {
 		unblockNextHint();
 		updateBonusCount();
 	} else {
-		setBonusesVisible(false);
+		_textBonus->hide();
+		_textBonusCount->hide();
 		tasks.startTimer();
 		blockHints();
 		showGiveButtonHint(isTimerShowing());
@@ -541,14 +565,12 @@ void Notebook::onShow() {
 	if (!_bookmarkFont.load(fonts.join("task_dlg_17.fnt")) || !_bookmarkLabelFont.load(fonts.join("task_dlg_16.fnt")))
 		warning("Could not load the fonts of the bookmarks of the notebook");
 
-	// (the original scrolls the inventory out of the way here, CInventoryController::ScrollOut)
+	static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollOut();
 	_current = -1;
 	_pressed = false;
 	_blinkTimer = -1;
 	_pulse = _pulseStep = _pulseWait = 0;
 	_blinkStep = 0;
-	_autoFoil = false;
-	_autoFoilHint = -1;
 
 	if (_tutorial) {
 		if (!_tasks.empty())
@@ -565,16 +587,17 @@ void Notebook::onShow() {
 
 	// CSettings::GetIsCompleted is not ported, the catalog bookmark follows the tutorials
 	warnOnce("CSettings::GetIsCompleted: the settings are not ported (the catalog bookmark follows the tutorials)");
-	if (AniObject *catalog = _scene->findAniObjectById(ANI_MARK_CATALOG, 0)) {
-		if (g_ngi->_tutorialManager->isTutorialCompleted())
-			catalog->_flags |= 4; // the visible flag (+8 & 1 of the original)
-		else
-			catalog->_flags &= ~4;
-	}
+	AniObject *catalog = _scene->findAniObjectById(ANI_MARK_CATALOG, 0);
+	if (g_ngi->_tutorialManager->isTutorialCompleted())
+		catalog->_flags |= 4; // the visible flag (+8 & 1 of the original)
+	else
+		catalog->_flags &= ~4;
 	// ("1st_run_press_note" is an event of the analytics of the original)
 	if (!g_ngi->_tutorialManager->isActive() && _tutorialId != "EXTRA_TUTORIAL_SEE_HELP" && _tutorialId != "EXTRA_TUTORIAL_SEE_EXTRA_HELP" && _tutorialId != "UNDEF")
 		_tutorialId = "AFTER_TUTORIAL_SEE_ALL_TASKS";
 	checkTutorial();
+	if (g_ngi->_taskManager->getBonuses() > 0)
+		static_cast<GuiText *>(_textBonusCount)->setText(Common::String::format("%d", g_ngi->_taskManager->getBonuses()));
 }
 
 // CNotebookController::CheckTutorial (15B604)
@@ -636,17 +659,15 @@ bool Notebook::isBookMarksHit(Common::Point pos) const {
 }
 
 void Notebook::onHide() {
-	// (the original scrolls the inventory back in here, CInventoryController::ScrollIn)
+	const ArcadeInterface::State arcade = g_ngi->arcadeInterface().getState();
+	if (arcade != ArcadeInterface::kShown && arcade != ArcadeInterface::kScrollingIn)
+		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollIn();
 	g_ngi->_catalogManager->hide();
 	updateBuyPage(kPageTask);
 	setCatalogMark(ST_MARK_CATALOG);
 	// the notebook button of the inventory is released: PIC_INV_TASK shows, PIC_INV_TASK_PRESSED hides
-	if (g_ngi->_inventoryScene && g_ngi->_inventoryScene->_guiManager) {
-		if (GuiElement *task = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK"))
-			task->show();
-		if (GuiElement *pressed = g_ngi->_inventoryScene->_guiManager->getElement("PIC_INV_TASK_PRESSED"))
-			pressed->hide();
-	}
+	g_ngi->_inventory->_guiManager->getElement("PIC_INV_TASK")->show();
+	g_ngi->_inventory->_guiManager->getElement("PIC_INV_TASK_PRESSED")->hide();
 	_autoFoil = false;
 	_autoFoilHint = -1;
 }
