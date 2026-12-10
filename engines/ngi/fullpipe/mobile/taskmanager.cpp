@@ -201,7 +201,7 @@ void Task::enableHint(int index, bool enable) {
 		_hints[index].enabled = enable;
 }
 
-// CTask::SetState
+// CTask::SetState (15A434)
 void Task::setState(int newState) {
 	const int oldState = _state;
 	_state = newState;
@@ -329,13 +329,14 @@ Common::String TaskManager::getLastActiveTask() const {
 	return Common::String();
 }
 
-// CTaskManager::ActivateTask(CTask *)
+// CTaskManager::ActivateTask(CTask *) (15A958)
 void TaskManager::activateTask(Task *task) {
 	if (!task)
 		return;
 
 	if (isTaskActivated(task->_id)) {
-		if (g_ngi->_notebook && !g_ngi->_notebook->isExistTask(task))
+		Notebook *notebook = static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get());
+		if (notebook && !notebook->isExistTask(task))
 			onTaskStateChanged(task->_id);
 		return;
 	}
@@ -349,13 +350,13 @@ void TaskManager::activateTask(const Common::String &id) {
 	activateTask(findTask(id));
 }
 
-// CTaskManager::ActivateTask(uint): the task bound to a map object (objId of tasks.xml)
+// CTaskManager::ActivateTask(uint) (15AA1A): the task bound to a map object (objId of tasks.xml)
 void TaskManager::activateTaskByObject(uint objectId) {
 	if (_tasksByObject.contains(objectId))
 		activateTask(_tasksByObject[objectId]);
 }
 
-// CTaskManager::DeactivateTask: closes the task
+// CTaskManager::DeactivateTask (15AA68): closes the task
 void TaskManager::deactivateTask(const Common::String &id) {
 	Task *task = findTask(id);
 	if (task) {
@@ -389,7 +390,7 @@ void TaskManager::activateNextTask() {
 	}
 }
 
-// CTaskManager::OnTaskStateChanged
+// CTaskManager::OnTaskStateChanged (1592D4)
 void TaskManager::onTaskStateChanged(const Common::String &id) {
 	debugC(1, kDebugSceneLogic, "Task %s changed its state", id.c_str());
 	notifyNotebook("TASK_STATE_CHANGED", id);
