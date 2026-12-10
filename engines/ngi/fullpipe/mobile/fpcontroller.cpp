@@ -37,6 +37,7 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
@@ -1101,6 +1102,14 @@ void FPController::onMessage(const Common::String &message, const Common::String
 		enableArcadeButton(g_ngi->debugger().isCheater());
 	} else if (message == "REFRESH_INVENTORY") {
 		g_ngi->_inventory->setItemsState(0);
+	} else if (message == "PURCHASE_COMPLETED") {
+		if (param != g_ngi->settings().getUnlockId()) {
+			Scene *notebook = g_ngi->findScene(SC_NOTEBOOK);
+			static_cast<Notebook *>(notebook->_controller.get())->onPurchaseCompleted(param, true);
+		} else {
+			g_ngi->settings().setIsFull(true);
+			g_ngi->findScene(SC_MAINMENU)->message(message, param, nullptr);
+		}
 	}
 }
 
