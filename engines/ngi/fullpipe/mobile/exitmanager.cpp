@@ -19,8 +19,6 @@
  *
  */
 
-#include "math/utils.h"
-
 #include "common/serializer.h"
 
 #include "ngi/ngi.h"
@@ -30,7 +28,7 @@
 #include "ngi/gfx.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
-#include "ngi/sound.h"
+#include "ngi/soundmanager.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
@@ -39,11 +37,13 @@ namespace NGI {
 
 namespace {
 
-// CGame::FindVis for the pictures of the scenes that are loaded
-Scene *findSceneOfPicture(int pictureId) {
+// FindVis (F7BB4): the first scene that has the object
+PictureObject *findVis(int id) {
 	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
-		if (tag._scene && tag._scene->findPictureObjectById(pictureId, 0))
-			return tag._scene;
+		if (tag._scene) {
+			if (GameObject *object = tag._scene->findVisibleObject(id, 0))
+				return static_cast<PictureObject *>(object);
+		}
 	}
 	return nullptr;
 }
@@ -93,10 +93,6 @@ void Exit::createAndAddInScene() {
 	}
 	AniObject *arrow = common->findAniObjectById(arrowId, 0);
 	PictureObject *picture = common->findPictureObjectById(pictureId, 0);
-	if (!arrow || !picture) {
-		warning("Missing Full Pipe exit artwork");
-		return;
-	}
 	_arrow = new AniObject(arrow);
 	_scene->addAni(_arrow, false);
 	_arrowCopyId = _arrow->_copyId;
@@ -105,20 +101,18 @@ void Exit::createAndAddInScene() {
 }
 
 // CExit::Init (144688)
-bool Exit::init(const XmlNode &node, Scene &scene) {
-	_picture = scene.findPictureObjectById(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")), 0);
+bool Exit::init(const XmlNode &node) {
+	_picture = findVis(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")));
 	_angle = node.attrFloat("angle", 0.0f);
 	const int state = node.attrInt("state", 1);
 	_type = node.attrInt("type", 0);
 	_offsetX = node.attrFloat("offsetX", 0.0f);
 	_offsetY = node.attrFloat("offsetY", 0.0f);
 	_intersect = node.attrBool("intersect", false);
-	if (!_picture)
+	if (!_picture || !_picture->_scene)
 		return false;
-	_scene = &scene;
+	_scene = _picture->_scene;
 	createAndAddInScene();
-	if (!_arrow)
-		return false;
 	setAngle(_angle);
 	if (node.checkAttr("z")) {
 		_fixedZ = true;
@@ -135,8 +129,8 @@ bool Exit::init(const XmlNode &node, Scene &scene) {
 }
 
 // CExit::LoadParam (1447DC)
-void Exit::loadParam(const XmlNode &node, Scene &scene) {
-	_picture = scene.findPictureObjectById(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")), 0);
+void Exit::loadParam(const XmlNode &node) {
+	_picture = findVis(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")));
 	_angle = node.attrFloat("angle", 0.0f);
 	const int state = node.attrInt("state", 1);
 	_offsetX = node.attrFloat("offsetX", 0.0f);
@@ -174,9 +168,9 @@ void Exit::onShow() {
 	if (_state == 1) {
 		_arrow->_flags |= 4;
 		if (_type == 0)
-			_arrow->startMovement(MOV_ARROW_UP, 0, -1);
+			_arrow->startMovement(MOV_ARROW_UP, 0, -1, false, true);
 		else if (_type == 1)
-			_arrow->startMovement(MOV_ARROW_CHAPTER, 0, -1);
+			_arrow->startMovement(MOV_ARROW_CHAPTER, 0, -1, false, true);
 	} else if (_state == 2) {
 		setState(1);
 		_pressed->_flags &= ~4;
@@ -199,7 +193,7 @@ void Exit::setState(int state) {
 // CExit::SetAngle (143E40)
 void Exit::setAngle(float angle) {
 	_angle = angle;
-	_arrow->_rotation = Math::deg2rad(angle);
+	_arrow->_rotation = static_cast<float>(angle * M_PI / 180.0);
 }
 
 // CExit::SetNewAngle (143E8C)
@@ -212,7 +206,7 @@ void Exit::setNewAngle(float angle) {
 void Exit::initPicPressed() {
 	const Vector2 center = _arrow->getCenterF();
 	_pressed->setCenterF(center.x, center.y);
-	_pressed->_rotation = Math::deg2rad(_angle);
+	_pressed->_rotation = static_cast<float>(_angle * M_PI / 180.0);
 	_pressed->_z = _arrow->_z;
 	_pressed->_flags |= 4;
 }
@@ -306,11 +300,11 @@ void Exit::onRender(float scrollX, float scrollY) {
 	} else if (_angle == -90.0f) {
 		offsetX = -25.0f;
 	}
-	if ((_arrow->pivotY() - scrollY) + offsetY < 50.0f)
+	if ((_arrow->topLeftYF() - scrollY) + offsetY < 50.0f)
 		offsetY = 100.0f;
 	const BitmapFont *font = g_ngi->getFont("impact_20.fnt");
 	if (font)
-		font->print(g_ngi->_backgroundSurface, _hint, (_arrow->pivotX() - scrollX) + offsetX, (_arrow->pivotY() - scrollY) + offsetY, 120.0f, 0, BitmapFont::kAlignCenter, 0, XmlColor(), 0);
+		font->print(g_ngi->_backgroundSurface, _hint, (_arrow->topLeftXF() - scrollX) + offsetX, (_arrow->topLeftYF() - scrollY) + offsetY, 120.0f, 0, BitmapFont::kAlignCenter, 0, XmlColor(), 0);
 }
 
 // CExit::OnMouseLKeyDown (144150)
@@ -320,8 +314,7 @@ void Exit::onMouseLKeyDown(float x, float y) {
 	if (_state == 3)
 		stopRotate();
 	if (_picture->hit(x, y)) {
-		if (Sound *sound = g_ngi->findSound(SND_CMN_080))
-			sound->play(0, 0);
+		g_ngi->_soundManager.play(SND_CMN_080, 0, -1.0f, -1.0f, 0);
 		setState(2);
 	}
 	if (_arrow->hit(x, y) && _type == 1) {
@@ -379,14 +372,12 @@ void ExitManager::init(const char *path) {
 		if (root[i].name() != "EXIT")
 			continue;
 		const int pictureId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("vis_dst", ""));
-		Scene *owner = findSceneOfPicture(pictureId);
 		Exit *exit = find(pictureId);
 		if (exit) {
-			if (owner)
-				exit->loadParam(root[i], *owner);
-		} else if (owner) {
+			exit->loadParam(root[i]);
+		} else {
 			exit = new Exit();
-			if (exit->init(root[i], *owner)) {
+			if (exit->init(root[i])) {
 				_exits.push_back(exit);
 				// the state of a loaded game (CExitManager::SetXmlData) is applied when the exit exists
 				if (_saved.contains(pictureId)) {

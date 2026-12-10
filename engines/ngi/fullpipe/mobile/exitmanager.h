@@ -48,9 +48,9 @@ public:
 	~Exit();
 
 	/** CExit::Init: false when the picture is not in a scene that is loaded */
-	bool init(const XmlNode &node, Scene &scene);
+	bool init(const XmlNode &node);
 	/** CExit::LoadParam: reads the parameters of an exit that exists */
-	void loadParam(const XmlNode &node, Scene &scene);
+	void loadParam(const XmlNode &node);
 	void onHide();
 	void onShow();
 	void onRender(float scrollX, float scrollY);
