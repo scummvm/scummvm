@@ -645,6 +645,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			_gameLoader->_preloadSceneId = _gameLoader->_preloadEntranceId = 0;
 		scene->setupRoamingObjects();
 		scene->_currentEntranceId = entrance._id;
+		if (_gameVersion >= 201509)
+			addSceneInLoadList(scene);
 		ISceneController &controller = ensureSceneController(*scene);
 		if (_gameVersion >= 201509) {
 			scene->onShow();

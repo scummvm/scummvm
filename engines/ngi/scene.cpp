@@ -1920,7 +1920,8 @@ void Scene::onShow() {
 // the +5 branch of CScene::OnShow (12129C) and OnHide (121C12)
 void Scene::loadSnapshots() {
 	loadXml(true);
-	warnOnce("CInteractionController::LoadXml(true) (D124: it is no CGObject)");
+	if (g_ngi->_gameLoader && g_ngi->_gameLoader->_interactionController)
+		g_ngi->_gameLoader->_interactionController->loadXml(true);
 	if (g_ngi->_inventory)
 		g_ngi->_inventory->loadXml(true);
 }
@@ -2066,7 +2067,7 @@ bool Scene::onMouseMove(uint32 id, float x, float y) {
 	return false;
 }
 
-// CScene::OnStartQueue (121DB8): no SaveXml(true) yet (the writers wait for the scene state, D125)
+// CScene::OnStartQueue (121DB8)
 void Scene::onStartQueue(uint32 queueId, uint32 sceneId) {
 	if (_controller)
 		_controller->onStartQueue(queueId, sceneId);
@@ -2078,7 +2079,7 @@ void Scene::onStartQueue(uint32 queueId, uint32 sceneId) {
 	}
 	if (!_snapshotTaken && g_ngi->_gameVersion >= 201509) {
 		updateRoamingsParams();
-		warnOnce("CScene::SaveXml(true) at CScene::OnStartQueue (the snapshot of a queue start is not written)");
+		saveXml(true);
 	}
 	_snapshotTaken = true;
 }

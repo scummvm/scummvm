@@ -961,17 +961,12 @@ void NGIEngine::deleteModalObject() {
 	_modalObject = tmp;
 }
 
-// CGame::OnStartQueue (FCD3C). CGame +4 (game is saved) is taken as set, +5 is the state the next
-// queue finds. The XML save (CGame::SaveXml(true)) when it goes up is not ported
+// CGame::OnStartQueue (FCD3C); +4 (the game is serializable) is taken as set
 void NGIEngine::onStartQueue(uint32 queueId, uint32 sceneId) {
-	if (!_queueStarted) {
-		static bool reported = false;
-		if (!reported) {
-			reported = true;
-			warning("STUB/untested: CGame::SaveXml(true) (CGame::OnStartQueue) is not ported");
-		}
-	}
-	_queueStarted = true;
+	// CGObject::SaveXml, not the CGame one
+	if (!_snapshotTaken && _gameVersion >= 201509)
+		GObject::saveXml(true);
+	_snapshotTaken = true;
 	if (_gameLoader && _gameLoader->_interactionController)
 		_gameLoader->_interactionController->onStartQueue();
 	if (_inventory)
@@ -985,7 +980,7 @@ void NGIEngine::onStartQueue(uint32 queueId, uint32 sceneId) {
 
 // CGame::OnStopQueue (FCD96)
 void NGIEngine::onStopQueue() {
-	_queueStarted = false;
+	_snapshotTaken = false;
 	if (_gameLoader && _gameLoader->_interactionController)
 		_gameLoader->_interactionController->onStopQueue();
 	if (_inventory)

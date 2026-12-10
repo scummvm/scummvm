@@ -269,10 +269,13 @@ void NGIEngine::getXmlData(Common::String &text) {
 // CGame::SaveXml (FCEB0): the ScummVM save stands in for the files (D60), no scene state
 void NGIEngine::saveXml(bool temp) {
 	if (temp) {
-		warnOnce("CGame::SaveXml(true): the snapshot of the start of a queue is not written");
+		warnOnce("CGame::SaveXml(true): only CGame::OnStartQueue writes a snapshot, by CGObject::SaveXml");
 		return;
 	}
 	saveAutosaveIfEnabled();
+	// only the last scene stays in the load list
+	while (_loadList.size() > 1)
+		_loadList.pop_front();
 }
 
 // CGame::LoadXml (FCDD8): the load is readSaveSections
@@ -284,9 +287,9 @@ static bool sceneIdGreater(const Scene *a, const Scene *b) {
 	return a->_sceneId > b->_sceneId;
 }
 
-// CGame::CleanXml (FCF9E): the load list is not ported
+// CGame::CleanXml (FCF9E)
 void NGIEngine::cleanXml(bool settingsToo) {
-	warnOnce("CGame::CleanXml: the load list of the scenes is not ported");
+	_loadList.clear();
 	if (settingsToo)
 		settings().cleanXml();
 	if (_inventory)

@@ -489,8 +489,6 @@ public:
 	/** CGame::OnStartQueue (FCD3C) / OnStopQueue (FCD96) */
 	void onStartQueue(uint32 queueId, uint32 sceneId);
 	void onStopQueue();
-	/** CGame +5 */
-	bool _queueStarted = false;
 	/** CGame +64: the scenes entered, written into game.sav */
 	Common::List<Scene *> _loadList;
 	/** CGame::CanAddSceneInLoadList (FC20A): false also when the scene only moves to the end */

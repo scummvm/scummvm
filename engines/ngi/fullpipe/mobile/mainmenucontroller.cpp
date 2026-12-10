@@ -130,7 +130,7 @@ void MainMenuController::checkTutorial() {
 		_tutorial = "UNDEF";
 }
 
-// CMainMenu::RestartGame (19B4F8); the settings and the load list are not ported
+// CMainMenu::RestartGame (19B4F8); the settings are not ported
 void MainMenuController::restartGame() {
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() != ArcadeInterface::kHidden)
@@ -177,7 +177,8 @@ void MainMenuController::restartGame() {
 	// CFlurryEventManager::CleanXml: the analytics are not ported
 	g_ngi->arcadeInterface().cleanProgress();
 
-	warnOnce("CGame::AddScenesInLoadList and ClearLoadList: the load list of the scenes is not ported");
+	g_ngi->addScenesInLoadList();
+	g_ngi->_loadList.clear(); // CGame::ClearLoadList (FCF8A)
 	setScene(SC_INTRO1, 0);
 	// the two CSettings::Save calls of the original (all scenes, none) are one autosave here
 	g_ngi->settings().save();

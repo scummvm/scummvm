@@ -237,8 +237,6 @@ public:
 	void syncGame(Common::Serializer &s);
 	/** CInventory::CleanXml (10BC40): CScene::CleanXml, the counters of the items, no visible items */
 	void cleanXml() override;
-	/** CInventory::SaveXml (CGObject::SaveXml: the object saves itself to GetSavePath) */
-	void saveXml(bool flag) override;
 	/** CInventory::GetSavePath (1081FC): the controller's file, else inventory.sav */
 	Common::String getSavePath(bool temp) override;
 	/** CInventory::GetXmlData (108304) */

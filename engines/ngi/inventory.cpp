@@ -1206,15 +1206,6 @@ void Inventory::syncGame(Common::Serializer &s) {
 	}
 }
 
-// CGObject::SaveXml(bool) (FE8D8): saves the XML state to GetSavePath (inventory.sav)
-void Inventory::saveXml(bool flag) {
-	static bool reported = false;
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: CGObject::SaveXml of the inventory (inventory.sav is not written, the state is in the savegames)");
-	}
-}
-
 // CInventory::GetSavePath (1081FC)
 Common::String Inventory::getSavePath(bool temp) {
 	Common::String path;

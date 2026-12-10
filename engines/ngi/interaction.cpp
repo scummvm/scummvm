@@ -168,14 +168,10 @@ bool InteractionController::compareInteractions(const Interact *i1, const Intera
 	return true;
 }
 
+// CInteractionController::OnStartQueue (105C18)
 void InteractionController::onStartQueue() {
-	if (!_snapshotTaken) {
-		static bool reported = false;
-		if (!reported) {
-			reported = true;
-			warning("STUB/untested: CGObject::SaveXml of the interaction controller (CInteractionController::OnStartQueue)");
-		}
-	}
+	if (!_snapshotTaken && g_ngi->_gameVersion >= 201509)
+		saveXml(true);
 	_snapshotTaken = true;
 }
 
