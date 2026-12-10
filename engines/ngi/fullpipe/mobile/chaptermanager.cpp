@@ -69,11 +69,9 @@ void Chapter::loadParam(const XmlNode &node) {
 // CChapter::EnableChapterCharacters
 void Chapter::enableChapterCharacters() {
 	for (const Common::String &character : _characters) {
-		Command cmd;
-		cmd._cmd = kCmdUser;
-		cmd._messageName = "ENABLE_CHARACTER";
-		cmd._args["type"] = "ENABLE_CHARACTER";
-		cmd._args["persId"] = character;
+		Command cmd(kCmdUser);
+		cmd.setParamString("type", "ENABLE_CHARACTER");
+		cmd.setParamString("persId", character);
 		g_ngi->getCurrentScene()->execCmd(&cmd, 1);
 	}
 }
@@ -171,20 +169,11 @@ void ChapterManager::setActiveChapter(int chapter) {
 
 void ChapterManager::showChapterDialog(const Common::String &id, bool isStart) {
 	Chapter *chapter = findChapter(id);
-	if (!chapter) {
-		warning("Unknown chapter %s", id.c_str());
-		return;
-	}
-
 	if ((chapter->_countShow == 1 && isStart) || (chapter->_countShow == 2 && !isStart))
 		return;
 
 	// the controller of the scene SC_CHAPTER gets the chapter, then the scene is pushed
 	Scene *scene = g_ngi->findScene(SC_CHAPTER);
-	if (!scene)
-		return;
-	if (!scene->_controller)
-		createSceneController(SC_CHAPTER);
 	static_cast<ChapterController *>(scene->_controller.get())->showDialog(chapter, isStart);
 	g_ngi->pushScene(SC_CHAPTER);
 }
