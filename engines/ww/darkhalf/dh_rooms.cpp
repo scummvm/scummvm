@@ -96,10 +96,10 @@ void GameDarkHalf::refreshRoomBackgroundProc(GxlArchive *roomGxl, int previousRo
 		r0_refreshRoomBackground_proc(roomGxl);
 		break;
 	case 4:
-		// The original first calls r4_loadAnimation, which is empty (push bp / mov bp, sp / pop bp / retf).
-		// It's the room 4 counterpart of r2_loadBartenderAnimation and r7_loadDiggerAnimation, which are called
-		// with it in sub_201EA and guess_gameMenu. Room 4 probably had an animation which was removed.
-		// TODO: kra04.gxl contains two unused series: fish0-6.pcx (45x15, fits the fishtank at (213,61), probably the
+		// The original first calls r4_loadAnimation, which is empty.
+		// It's the room 4 counterpart of r2_loadBartenderAnimation and r7_loadDiggerAnimation, which are also called
+		// with it when resuming from saveLoadMenu and gameMenu. Room 4 probably had an animation which was removed.
+		// TODO: kra04.gxl contains two unused series: fish0-6.pcx (45x15, fits the fish tank at (213,61), probably the
 		// animation loaded here) and shoot0-2.pcx (74x62, Thad shooting George with the pistol, same framing as fight0-7.pcx
 		// at (238,42)). Check at the end if they're still completely unused, and how they would look in game.
 		r4_refreshRoomBackground_proc(roomGxl);
