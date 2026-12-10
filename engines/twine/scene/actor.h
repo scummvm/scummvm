@@ -193,6 +193,9 @@ public:
 	int32 _manualTurnSpeed = 0;
 	int32 _manualTurnFraction = 500;
 	uint32 _manualTurnTime = 0;
+	int32 _spriteMoveSpeed = 0;
+	int32 _spriteMoveFraction = 500;
+	uint32 _spriteMoveTime = 0;
 	ControlMode _move = ControlMode::kNoMove; // Move
 	int32 _delayInMillis = 0; // Info
 	int32 _cropLeft = 0;      // Info

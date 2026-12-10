@@ -670,6 +670,7 @@ void Animations::doAnim(int32 actorIdx) {
 	const IVec3 &oldPos = actor->_oldPos;
 
 	IVec3 &processActor = actor->_processActor;
+	const bool lba2 = _engine->isLBA2() && !_engine->isLBA2Demo1996();
 	if (actor->_flags.bSprite3D) {
 		if (actor->_hitForce) {
 			actor->_workFlags.bIsHitting = 1;
@@ -705,8 +706,17 @@ void Animations::doAnim(int32 actorIdx) {
 
 		if (!actor->_workFlags.bIsFalling) {
 			if (actor->_srot) {
-				int32 xAxisRotation = actor->realAngle.getRealValueFromTime(_engine->timerRef);
-				if (!xAxisRotation) {
+				int32 xAxisRotation;
+				if (lba2) {
+					const uint32 now = _engine->timerRef;
+					const int64 travelled = (int64)(now - actor->_spriteMoveTime) * actor->_spriteMoveSpeed + actor->_spriteMoveFraction;
+					actor->_spriteMoveTime = now;
+					actor->_spriteMoveFraction = travelled % 1000;
+					xAxisRotation = travelled / 1000;
+				} else {
+					xAxisRotation = actor->realAngle.getRealValueFromTime(_engine->timerRef);
+				}
+				if (!lba2 && !xAxisRotation) {
 					if (actor->realAngle.endValue > 0) {
 						xAxisRotation = 1;
 					} else {
@@ -723,7 +733,9 @@ void Animations::doAnim(int32 actorIdx) {
 				processActor.x = actor->_posObj.x + destPos.x;
 				processActor.z = actor->_posObj.z + destPos.y;
 
-				_engine->_movements->initRealValue(LBAAngles::ANGLE_0, actor->_srot, LBAAngles::ANGLE_17, &actor->realAngle);
+				if (!lba2) {
+					_engine->_movements->initRealValue(LBAAngles::ANGLE_0, actor->_srot, LBAAngles::ANGLE_17, &actor->realAngle);
+				}
 
 				if (actor->_workFlags.bIsSpriteMoving) {
 					if (actor->_doorWidth) { // open door
@@ -1161,9 +1173,10 @@ void Animations::doAnim(int32 actorIdx) {
 				} else {
 					if (!actor->_workFlags.bIsRotationByAnim) {
 						debugC(1, TwinE::kDebugCollision, "Actor %d is falling", actorIdx);
+						const bool newFall = !actor->_workFlags.bIsFalling;
 						actor->_workFlags.bIsFalling = 1;
 
-						if (IS_HERO(actorIdx) && _engine->_scene->_startYFalling == 0) {
+						if (IS_HERO(actorIdx) && (lba2 ? newFall : _engine->_scene->_startYFalling == 0)) {
 							_engine->_scene->_startYFalling = processActor.y;
 							int32 y = processActor.y - 1 - SIZE_BRICK_Y;
 							while (y > 0 && ShapeType::kNone == _engine->_grid->worldColBrick(processActor.x, y, processActor.z)) {

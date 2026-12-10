@@ -726,7 +726,7 @@ void Scene::changeCube() {
 	}
 
 	_sceneHero->_posObj = _sceneStart;
-	_startYFalling = _sceneStart.y;
+	_startYFalling = _engine->isLBA2() && !_engine->isLBA2Demo1996() ? 0 : _sceneStart.y;
 
 	_engine->_renderer->setLightVector(_alphaLight, _betaLight, LBAAngles::ANGLE_0);
 
