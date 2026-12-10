@@ -751,12 +751,13 @@ Vector2 GameObject::getCenterF() const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
-	if (g_ngi->_gameVersion < 201509 || !textureQuad(this, topLeft, size, anchor)) {
+	if (g_ngi->_gameVersion < 201509) {
 		const Common::Point point = getCenter();
 		center.x = point.x;
 		center.y = point.y;
 		return center;
 	}
+	textureQuad(this, topLeft, size, anchor); // GetFullSize is (0, 0) without a texture
 	center.x = _x + size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f);
 	center.y = _y + size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f);
 	return center;
@@ -767,10 +768,11 @@ void GameObject::setCenterF(float x, float y) {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
-	if (g_ngi->_gameVersion < 201509 || !textureQuad(this, topLeft, size, anchor)) {
+	if (g_ngi->_gameVersion < 201509) {
 		setCenter(Common::Point(static_cast<int>(x), static_cast<int>(y)));
 		return;
 	}
+	textureQuad(this, topLeft, size, anchor);
 	setTopLeftF(x - size.x * _scaleX * (_windowLeft + (_windowRight - _windowLeft) * 0.5f), y - size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f));
 }
 
