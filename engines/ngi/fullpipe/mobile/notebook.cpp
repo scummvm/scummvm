@@ -715,10 +715,12 @@ void Notebook::onMessage(const Common::String &name, const Common::String &param
 	} else if (name == "TIMER_STOPPED") {
 		showGiveButtonHint(isTimerShowing());
 		unblockNextHint();
-	} else {
-		Common::String text = Common::String::format("notebook message %s is not handled", name.c_str());
-		warnOnce(text.c_str());
+	} else if (name == "PURCHASE_COMPLETED") {
+		warning("STUB/untested: CNotebookController::OnPurchaseCompleted");
 	}
+	// the scene below gets every message
+	if (Scene *below = g_ngi->getSceneInStack(0))
+		below->message(name, param, queue);
 }
 
 bool Notebook::onMouseLKeyDown(uint32 id, float x, float y) {
