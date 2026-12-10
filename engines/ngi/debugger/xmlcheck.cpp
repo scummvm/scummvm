@@ -4019,7 +4019,7 @@ void XmlCheck::checkFonts() {
 	const Vector2 size = test.getSize('B');
 	check(size.x == 6.9f + -1.0f + 2 * 1.5f + 2.0f && size.y == 9.25f + 2.5f + 2 * 1.5f + 3.0f && test.getSize('A').y == 9.0f + 2.0f + 3.0f + 3.0f,
 		"CFont::GetSize: the glyph height and offset are added as floats (a fractional glyph is not cut), the spacing and twice the outline");
-	check(test._kerning[65 * 256 + 66] == -2 && test._kerning[66 * 256 + 65] == 3, "CFont::CFont: kernings by first and second, the amount from a float");
+	check(test._kerning[65 * 256 + 66] == -2 && test._kerning[66 * 256 + 65] == 3.9f, "CFont::CFont: kernings by first and second, the amount from a float");
 	Common::ScopedPtr<XmlNode> fontDocument(loadXmlDocument(path));
 	BitmapFont split2;
 	check(fontDocument && split2.init(*fontDocument, path) && split2._pagePaths.size() == 1 && split2._pages.empty() && split2._glyphs.size() == 2 && split2._kerning.size() == 2,
