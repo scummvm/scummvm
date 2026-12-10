@@ -133,6 +133,23 @@ Sound *SoundManager::getSound(int id) const {
 	return nullptr;
 }
 
+// CSoundManager::IsPaused (1251D0)
+bool SoundManager::isPaused(int soundId, int sceneId) const {
+	const Sound *sound = getSound(soundId);
+	return sound && sound->isPaused(sceneId);
+}
+
+// CSoundManager::GetCurrentMusId (124F14): the walk of the map goes by the id
+int SoundManager::getCurrentMusId() const {
+	int result = 0;
+	for (const Sound *sound : _sounds) {
+		const int id = sound->getId();
+		if (sound->getFlags() == Sound::kMusic && (!result || id < result) && getSound(id)->isPlayed(0))
+			result = id;
+	}
+	return result;
+}
+
 // CSoundManager::Play (1253E8)
 void SoundManager::play(int soundId, int loop, float volume, float pan, int creator) {
 	if (Sound *sound = getSound(soundId))

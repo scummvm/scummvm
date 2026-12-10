@@ -42,6 +42,10 @@ public:
 	void playInScene(int sceneId, int soundId, int loop, float volume, float pan, int creator);
 	/** CSoundManager::IsPlayed (12519E): runs or is paused, in the scene if given */
 	bool isPlayed(int soundId, int sceneId) const;
+	/** CSoundManager::IsPaused (1251D0) */
+	bool isPaused(int soundId, int sceneId) const;
+	/** CSoundManager::GetCurrentMusId (124F14): the playing music of the lowest id, or 0 */
+	int getCurrentMusId() const;
 	/** CSoundManager::Stop (125202), Pause (12522C), Resume (125256) */
 	void stop(int soundId);
 	void pause(int soundId);

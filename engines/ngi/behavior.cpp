@@ -51,9 +51,6 @@ BehaviorController::BehaviorController(Scene *scene, const XmlNode &node) : _sce
 		if (child.name() == "BHVR_ANI") {
 			_behaviors.push_back(BehaviorAni(scene, child));
 		} else if (child.name() == "BHVR_SOUND" || child.name() == "BHVR_MUSIC") {
-			// some scenes keep an unfinished entry with an empty id: it never plays (percent 0)
-			if (!*child.attrStr("id", ""))
-				continue;
 			(child.name() == "BHVR_MUSIC" ? _music : _sounds).push_back(BehaviorSound(scene, child));
 		}
 	}
@@ -197,7 +194,8 @@ void BehaviorAni::updateAll(Scene *scene) {
 			move.setEnabled(first.isEnabled());
 			move._mirror = first._mirror;
 			move._timer = 0;
-			if (first._queueId != 0) {
+			// the item's own queue is tested, the first item's queue is copied
+			if (move._queueId != 0) {
 				const uint copy = static_cast<uint16>(item._ani->_copyId);
 				const uint queueKey = (copy << 16) | static_cast<uint>(first._queueId);
 				copyQueue(scene, queueKey, first._queueId, copy);
@@ -283,9 +281,24 @@ void BehaviorController::onHide() {
 		_sounds[i].stop();
 }
 
+// CBehaviorController::OnShow (F42C6): music only for a replacing scene (+37 == 0)
 void BehaviorController::onShow(Scene &scene) {
-	if (scene._putPrev) // CBehaviorController::OnShow: music only for a replacing scene (+37 == 0)
+	if (scene._putPrev)
 		return;
+	if (g_ngi->_gameVersion >= 201509) {
+		const int musicId = g_ngi->_soundManager.getCurrentMusId();
+		if (!musicId)
+			return;
+		for (const BehaviorSound &track : _music) {
+			if (track._soundId == musicId && track.isEnabled()) {
+				if (Sound *sound = g_ngi->_soundManager.getSound(musicId))
+					sound->setSceneId(_scene->_sceneId);
+				return;
+			}
+		}
+		g_ngi->_soundManager.stop(musicId);
+		return;
+	}
 	for (int i = 0; i < g_ngi->_currSoundListCount; ++i) {
 		SoundList &list = *g_ngi->_currSoundList1[i];
 		for (int j = 0; j < list.getCount(); ++j) {
@@ -461,12 +474,10 @@ bool BehaviorSound::tryPlaySound(int sceneId) {
 	if (!_enabled || _elapsed < _delay || g_ngi->_rnd.getRandomNumber(99) > _percent)
 		return false;
 	debugC(1, kDebugBehavior, "CBehaviorSound::TryPlaySound(), %d, scene %d", _soundId, sceneId);
-	// the original resumes a paused sound first (CSoundManager::IsPaused, CRender +93)
-	static bool warned = false;
-	if (!warned)
-		warning("STUB/untested: CBehaviorSound::TryPlaySound does not resume a paused sound (CSoundManager::IsPaused)");
-	warned = true;
-	if (!g_ngi->_soundManager.isPlayed(_soundId, sceneId))
+	// the original also asks for an active window (CRender +93), which is always set here
+	if (g_ngi->_soundManager.isPaused(_soundId, 0))
+		g_ngi->_soundManager.resume(_soundId);
+	else if (!g_ngi->_soundManager.isPlayed(_soundId, sceneId))
 		g_ngi->_soundManager.playInScene(sceneId, _soundId, _loop, -1.0f, -1.0f, 0);
 	_elapsed = 0;
 	return _enabled;

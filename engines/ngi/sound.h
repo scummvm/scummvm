@@ -79,6 +79,7 @@ public:
 	bool isLooped() const { return _looped; }
 	/** CSound +68: the scene that was current when the sound was started (CSound::Play) */
 	int getSceneId() const { return _sceneId; }
+	void setSceneId(int sceneId) { _sceneId = sceneId; }
 
 private:
 	// the gain curve of the original and the pan as the mixer takes them
