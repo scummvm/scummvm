@@ -156,13 +156,30 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_MDREAM, 199705, kLineClassic
 	},
 
+	// Magic Dream Czech version
+	// 1999/07. Nikita
+	{
+		{
+			"mdream",
+			nullptr,
+			AD_ENTRY2s("new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
+						"mdream.exe", "52a4e27089f0c142695691a5b8f595b3", 423936),
+			Common::CS_CZE,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM,
+			GUIO1(GUIO_NOMIDI)
+		},
+		GID_MDREAM, 199907, kLineClassic
+	},
+
 	// Magic Dream re-release, with the archives unpacked into directories
 	// 2004/04. Nikita
 	{
 		{
 			"mdream",
 			"Rerelease",
-			AD_ENTRY1s("new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53),
+			AD_ENTRY2s("new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
+						"ddrun.exe", "294d4d1ca68234c1c8de721f7b0725fe", 393216),
 			Common::RU_RUS,
 			Common::kPlatformWindows,
 			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM,
@@ -171,14 +188,36 @@ static const NGIGameDescription gameDescriptions[] = {
 		GID_MDREAM, 200404, kLineClassic
 	},
 
+	// New Robinson Czech version. Script driven, no .gam file
+	// 1999/09. Nikita
+	NGI_GAME2("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
+			  "Roby.exe", "5d1149598a1c8f2970738597acd1a45a", 526336,
+			  Common::CS_CZE, 199909, kLineClassic),
+
 	// Новый Робинзон
 	// 1999/11. Nikita
-	// Script driven, no .gam file
-	NGI_GAME("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685, Common::RU_RUS, 199911, kLineClassic),
+	NGI_GAME2("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
+			  "Roby.exe", "cd1cc1c0a5cadb6ed7acb33572bfbd1a", 525312,
+			  Common::RU_RUS, 199911, kLineClassic),
 
 	// Новый Бармалей
 	// 2000/08. Nikita
 	NGI_GAME("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269, Common::RU_RUS, 200008, kLineClassic),
+
+	// New Barmaley Polish demo ("Barmalei-2000")
+	// 2000/10. Nikita
+	{
+		{
+			"newbarmalei",
+			"Demo",
+			AD_ENTRY1s("b2000.gam", "c18d646b86035a5f5be1e123b81e7fb4", 160),
+			Common::PL_POL,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM | ADGF_DEMO,
+			GUIO1(GUIO_NOMIDI)
+		},
+		0, 200010, kLineClassic
+	},
 
 	// Hälge. The languages share Halge.gam, their texts tell them apart
 	// 2001/10. Nikita
@@ -407,6 +446,21 @@ static const NGIGameDescription gameDescriptions[] = {
 	// Братья Пилоты. Загадка атлантической сельди
 	// 2006/01. Pipe Studio
 	NGI_GAME("lostpilots", "repocmn.xml", "b96bf30ab7b1ba8f532537afd81bc937", 152650, Common::RU_RUS, 200601, kLineClassic),
+
+	// Братья Пилоты. Загадка атлантической сельди, demo (from a 2006 cover disc, its own build month is not known)
+	// 2006/01. Pipe Studio
+	{
+		{
+			"lostpilots",
+			"Demo",
+			AD_ENTRY1s("repocmn.xml", "4fa95bbaa991777ee8823c9098cafe99", 152636),
+			Common::RU_RUS,
+			Common::kPlatformWindows,
+			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM | ADGF_DEMO,
+			GUIO1(GUIO_NOMIDI)
+		},
+		0, 200601, kLineClassic
+	},
 
 	// 3 богатыря. Добрыня Никитич и Змей Горыныч
 	// 2006/03. Pipe Studio
