@@ -108,12 +108,17 @@ bool GameDarkHalf::writeSavegame(int slot, const Common::String *desc) {
 	// For debugging purposes - mentions by default the room number.
 	// ScummVM can't prefill the description of its save dialog, so the room number is added in front of it.
 	// When an existing savegame is overwritten, its previous room number is replaced.
-	if (saveName.hasPrefix("Room ")) {
-		const char *separator = strstr(saveName.c_str(), " : ");
-		if (separator)
-			saveName = Common::String(separator + 3);
+	// The autosave slot is left alone: ScummVM checks its description before overwriting it.
+	if (slot == _vm->getAutosaveSlot()) {
+		header.saveName = saveName;
+	} else {
+		if (saveName.hasPrefix("Room ")) {
+			const char *separator = strstr(saveName.c_str(), " : ");
+			if (separator)
+				saveName = Common::String(separator + 3);
+		}
+		header.saveName = Common::String::format("Room %d : %s", _roomNumber, saveName.c_str());
 	}
-	header.saveName = Common::String::format("Room %d : %s", _roomNumber, saveName.c_str());
 	header.version = kWWSavegameVersion;
 	_vm->writeSavegameHeader(saveFile, header, _menuScreenCopy);
 	saveFile->finalize();
