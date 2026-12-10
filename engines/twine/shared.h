@@ -340,6 +340,8 @@ enum class AnimationTypes {
 	kHit2 = 22,         // GEN_ANIM_CHOC2
 	kSabreAttack = 23,  // GEN_ANIM_SABRE
 	kSabreUnknown = 24, // GEN_ANIM_DEGAINE
+	kJumpLeft = 25,     // GEN_ANIM_SAUTE_GAUCHE (LBA2)
+	kJumpRight = 26,    // GEN_ANIM_SAUTE_DROIT (LBA2)
 	kPush = 27,         // GEN_ANIM_POUSSE
 	kTalk = 28,         // GEN_ANIM_PARLE (LBA2)
 	kThrowDart = 29,    // GEN_ANIM_DART (LBA2)

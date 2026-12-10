@@ -570,8 +570,8 @@ bool ActorStruct::isAttackWeaponAnimationActive() const {
 	return _genAnim == AnimationTypes::kSabreAttack || _genAnim == AnimationTypes::kThrowBall || _genAnim == AnimationTypes::kThrowDart || _genAnim == AnimationTypes::kSabreUnknown;
 }
 
-bool ActorStruct::isJumpAnimationActive() const {
-	return _genAnim == AnimationTypes::kJump;
+bool ActorStruct::isJumpAnimationActive(bool lba2) const {
+	return _genAnim == AnimationTypes::kJump || (lba2 && (_genAnim == AnimationTypes::kJumpLeft || _genAnim == AnimationTypes::kJumpRight));
 }
 
 } // namespace TwinE
