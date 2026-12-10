@@ -272,7 +272,7 @@ void Notebook::updateChapterTasks(const Common::String &taskId) {
 	}
 
 	Task *task = g_ngi->_taskManager->findTask(taskId);
-	if (task && task->_enableChapter == g_ngi->_chapterManager->getActiveChapter() && task->_state != 0) {
+	if (task && task->_enableChapter == g_ngi->_chapterManager->getActiveChapter() && task->getState() != Task::kStateInactive) {
 		if (!_tasks.empty())
 			task->_number = _tasks.back()->_number + 1;
 		_tasks.push_back(task);
@@ -437,13 +437,14 @@ void Notebook::showHint(int index) {
 	}
 }
 
-// CNotebookController::ShowGiveButtonHint: the more-hints button is offered while the timer runs
+// CNotebookController::ShowGiveButtonHint (15C294): offered while the hint timer runs
 void Notebook::showGiveButtonHint(bool timerShowing) {
-	const Task *task = currentTask();
-	if (!timerShowing || isAllTasksClosed() || !task || task->_state == Task::kStateClosed) {
-		setElementVisible("GIVE_HINT", false);
-	} else if (_page == kPageTask) {
-		setElementVisible("GIVE_HINT", true);
+	if (!timerShowing || isAllTasksClosed() || _current == -1 || _tasks[_current]->getState() == Task::kStateClosed) {
+		_scene->_guiManager->getElement("GIVE_HINT")->deactivate();
+		_scene->_guiManager->getElement("GIVE_HINT")->hide();
+	} else if (_page != kPageBuy && _page != kPageCatalog) {
+		_scene->_guiManager->getElement("GIVE_HINT")->activate();
+		_scene->_guiManager->getElement("GIVE_HINT")->show();
 	}
 }
 
