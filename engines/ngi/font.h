@@ -141,11 +141,12 @@ private:
 	Vector2 printSpacing(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z, float spacing) const;
 	Vector2 hitPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int start, int end, bool &hit) const;
 	Vector2 hitAlignedPart(const Common::String &line, float x, float y, int pointX, int pointY, uint minAlpha, int align, float width, int start, int end, bool &hit) const;
+	/** CFont::GetKerning (F9BF4): the amount of a pair, else 0 */
+	float getKerning(byte first, byte second) const;
 	float lineHeight(const Common::String &line) const;
-	float lineWidth(const Common::String &line) const;
 	Common::Array<Common::String> divideString(const Common::String &text, float width) const;
 	Common::HashMap<int, Glyph> _glyphs;
-	Common::HashMap<int, int> _kerning;
+	Common::HashMap<int, float> _kerning;
 	Common::Array<Common::Path> _pagePaths; // +16
 	Common::Array<Texture *> _pages; // the textures of the cache, not owned
 	Vector2 _spacing = Vector2(); // +92, +96

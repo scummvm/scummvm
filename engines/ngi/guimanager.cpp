@@ -899,9 +899,10 @@ void GuiElement::removeThis() {
 	delete this;
 }
 
+// CGuiManager::~CGuiManager (103A60)
 GuiManager::~GuiManager() {
-	for (GuiElement *element : _renderables)
-		delete element;
+	for (const auto &entry : _elements)
+		delete entry.second;
 }
 
 // CGuiManager::CGuiManager (1042C0): the first element of an id stays, the list follows the ids
