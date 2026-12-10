@@ -1048,8 +1048,8 @@ bool Scene::runQueue(int queueId, int interruptState, bool setHero) {
 		if (!queue)
 			return false;
 		queue->run(interruptState);
-		if (setHero && g_ngi->_aniMan) // CScene +388, the hero
-			g_ngi->_aniMan->setQueue(queue);
+		if (setHero && _hero)
+			_hero->setQueue(queue);
 		return true;
 	}
 	return runQueueWithAni(queueId, nullptr, interruptState);
