@@ -89,7 +89,7 @@ struct DynamicFlagsStruct {
 	uint32 bIsSpriteMoving : 1;          // 0x0040 AUTO_STOP_DOOR - door is opening or closing (wait to reach the destination position)
 	uint32 bIsRotationByAnim : 1;        // 0x0080 ANIM_MASTER_ROT - actor rotation is managed by its animation not by the engine
 	uint32 bIsFalling : 1;               // 0x0100 FALLING - is falling on scene
-	uint32 bIsTargetable : 1;            // 0x0200 IS_TARGETABLE (lba1) OK_SUPER_HIT (lba2)
+	uint32 bIsTargetable : 1;            // 0x0200 IS_TARGETABLE (lba1)
 	uint32 bIsBlinking : 1;              // 0x0400 IS_BLINKING (lba1) FRAME_SHIELD (lba2)
 	uint32 bWasWalkingBeforeFalling : 1; // 0x0800 DRAW_SHADOW (lba2) - bWasWalkingBeforeFalling in lba1
 	uint32 bANIM_MASTER_GRAVITY : 1;     // 0x1000 ANIM_MASTER_GRAVITY (lba2)
@@ -104,6 +104,7 @@ struct DynamicFlagsStruct {
 	uint32 bMANUAL_INTER_FRAME : 1;      // MANUAL_INTER_FRAME  (1<<21) // (lba2) Manually performs the ObjectSetInterFrame()
 	uint32 bWAIT_COORD : 1;              // WAIT_COORD          (1<<22) // (lba2) waiting to have been displayed to pass the coordinates from one point to an extra
 	uint32 bCHECK_FALLING : 1;           // CHECK_FALLING       (1<<23) // (lba2) forces object to test FALLING during a frame
+	uint32 bIsDoingSuperHit : 1;         // OK_SUPER_HIT (LBA2 save bit 9)
 };
 
 /**
@@ -247,6 +248,7 @@ public:
 	uint8 SampleVolume = 0; // lba2
 	// SizeSHit contains the number of the brick under the wagon - hack
 	int16 SizeSHit = 0; // lba2 - always square
+	IVec3 _superHitPosition;
 	struct WagonMovement {
 		int32 speed = 0;
 		int32 remainder = 0;

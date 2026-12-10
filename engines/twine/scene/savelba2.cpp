@@ -519,7 +519,7 @@ uint32 packFlags(const DynamicFlagsStruct &flags) {
 		(uint32(flags.bIsSpriteMoving) << 6) |
 		(uint32(flags.bIsRotationByAnim) << 7) |
 		(uint32(flags.bIsFalling) << 8) |
-		(uint32(flags.bIsTargetable) << 9) |
+		(uint32(flags.bIsDoingSuperHit) << 9) |
 		(uint32(flags.bIsBlinking) << 10) |
 		(uint32(flags.bWasWalkingBeforeFalling) << 11) |
 		(uint32(flags.bANIM_MASTER_GRAVITY) << 12) |
@@ -558,7 +558,7 @@ void unpackFlags(DynamicFlagsStruct &flags, uint32 value) {
 	flags.bIsSpriteMoving = (value >> 6) & 1;
 	flags.bIsRotationByAnim = (value >> 7) & 1;
 	flags.bIsFalling = (value >> 8) & 1;
-	flags.bIsTargetable = (value >> 9) & 1;
+	flags.bIsDoingSuperHit = (value >> 9) & 1;
 	flags.bIsBlinking = (value >> 10) & 1;
 	flags.bWasWalkingBeforeFalling = (value >> 11) & 1;
 	flags.bANIM_MASTER_GRAVITY = (value >> 12) & 1;
@@ -855,6 +855,9 @@ bool GameState::restoreLba2Scene() {
 		actor.setCollision((ShapeType)source.collision);
 		unpackFlags(actor._bonusParameter, source.optionFlags);
 		unpackFlags(actor._workFlags, source.workFlags);
+		if (actor._workFlags.bIsDoingSuperHit) {
+			actor._superHitPosition = IVec3(source.coordinates[0], source.coordinates[1], source.coordinates[2]);
+		}
 		actor._boundingBox.mins = IVec3(source.bounds[0], source.bounds[2], source.bounds[4]);
 		actor._boundingBox.maxs = IVec3(source.bounds[1], source.bounds[3], source.bounds[5]);
 		actor._oldPos = source.oldPosition;
@@ -1047,6 +1050,11 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 			dest.coordinates[0] = actor.A3DS.Num;
 			dest.coordinates[1] = actor.A3DS.Deb;
 			dest.coordinates[2] = actor.A3DS.Fin;
+		}
+		if (actor._workFlags.bIsDoingSuperHit) {
+			dest.coordinates[0] = actor._superHitPosition.x;
+			dest.coordinates[1] = actor._superHitPosition.y;
+			dest.coordinates[2] = actor._superHitPosition.z;
 		}
 		dest.sizeHit = actor.SizeSHit;
 		dest.hitBy = actor._hitBy;
