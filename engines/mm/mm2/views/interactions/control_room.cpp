@@ -32,7 +32,7 @@
 #include "mm/mm2/views/interactions/control_room.h"
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
@@ -108,7 +108,7 @@ bool ControlRoom::handleInput(uint16 key) {
 	case kRejected:
 		state[0x393] = 0; state[0x394] = 0;
 		services.refreshBoundary(); state[0x430] = 7;
-		if (!Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services)) return false;
+		if (!services.redrawRegions(state, services.engine.playResidentState().size())) return false;
 		g_engine->getScreen()->selectPage(0);
 		if (state[0x3ce] == 1) services.engine.mapView().drawAutomapPanel();
 		WRITE_LE_UINT32(state + 0x436, 0);

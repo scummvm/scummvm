@@ -21,13 +21,15 @@
 #ifndef MM_MM2_DATA_MONSTERS_H
 #define MM_MM2_DATA_MONSTERS_H
 
-#include "common/scummsys.h"
+#include "common/str.h"
 
 namespace MM {
 namespace MM2 {
 namespace Data {
 
 bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident, uint residentSize);
+
+Common::String monsterName(const byte *resident);
 
 } // namespace Data
 } // namespace MM2

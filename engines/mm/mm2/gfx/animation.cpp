@@ -38,7 +38,8 @@ uint32 getAnimationRandomDraws() {
 	return g_animationRandomDraws;
 }
 
-AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &key, PlayAnimationServices &services) {
+AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &key,
+		const std::function<bool(uint16, uint16, uint16)> &drawFrame) {
 	if (!resident || size < 0x10000)
 		return kAnimationInvalid;
 	for (;;) {
@@ -115,7 +116,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 				break;
 			}
 			const uint16 selected = int8(frame) >= int8(resident[0x9f76]) ? 0 : frame;
-			if (!services.drawAnimationFrame(selected, READ_LE_UINT16(resident + 0x50f9),
+			if (!drawFrame(selected, READ_LE_UINT16(resident + 0x50f9),
 					READ_LE_UINT16(resident + 0x50fb)))
 				return kAnimationInvalid;
 			resident[0x50f8] = resident[_frameCursor++];
@@ -157,7 +158,8 @@ bool processPlayAnimationStep(byte *resident, uint residentSize, uint16 &key, Bl
 	} depth;
 	AnimationPlayback playback;
 	for (;;) {
-		const AnimationResult result = playback.advance(resident, residentSize, key, services);
+		const AnimationResult result = playback.advance(resident, residentSize, key,
+			[&services](uint16 frame, uint16 x, uint16 y) { return services.drawAnimationFrame(frame, x, y); });
 		if (result != kAnimationWait)
 			return result == kAnimationDone;
 		if (!services.waitAnimationTick(key))

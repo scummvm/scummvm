@@ -29,12 +29,12 @@
 #include "common/endian.h"
 #include "common/util.h"
 #include "graphics/managed_surface.h"
+#include "mm/mm2/game/damage.h"
 #include "mm/mm2/game/treasure.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
-#include "mm/mm2/views/play/redraw.h"
 #include "mm/mm2/views/rest.h"
 #include "mm/mm2/views/search.h"
 
@@ -197,7 +197,7 @@ bool Search::handleInput(uint16 key) {
 	case kDoorDamage:
 		if (!Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), 0)) return false;
 		state[0x430] = 3;
-		return handleDirtyRegions(state.data(), state.size(), service) && endDialog();
+		return service.redrawRegions(state.data(), state.size()) && endDialog();
 	case kLockpick:
 		if (key == 0x1b) {
 			service.drawPlayStatusSeparator();
@@ -218,7 +218,7 @@ bool Search::handleInput(uint16 key) {
 			return waitKey();
 		state[0x430] = 3;
 		service.drawPlayStatusSeparator();
-		return handleDirtyRegions(state.data(), state.size(), service) && endDialog();
+		return service.redrawRegions(state.data(), state.size()) && endDialog();
 	case kChest:
 		if (key == 0x1b || key == '4')
 			return closeChest();
@@ -326,7 +326,7 @@ bool Search::closeChest() {
 	g_engine->updateScreen();
 	scripts().resetViewport();
 	state[0x430] = 7;
-	return handleDirtyRegions(state.data(), state.size(), scripts()) && endDialog();
+	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 }
 
 bool Search::inspectChest() {

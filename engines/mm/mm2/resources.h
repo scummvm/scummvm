@@ -60,6 +60,8 @@ public:
 	Common::String itemName(byte item);
 	bool loadItemRecords(byte *resident, uint size);
 	static bool loadMonsterRecords(Common::Array<byte> &records);
+	static bool decodeStringBank(byte *resident, uint residentSize, byte bank,
+			const byte *data, uint dataSize);
 	static bool loadStringBank(byte *resident, uint size, byte bank);
 	static bool readMapFiles(Common::Array<byte> &attributes, Common::Array<byte> &maps);
 	static bool readMapEvents(bool outdoor, Common::Array<byte> &data);

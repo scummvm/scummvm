@@ -28,7 +28,7 @@
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/locations/temple.h"
 #include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
@@ -243,7 +243,7 @@ bool Temple::leave() {
 	byte *state = g_engine->playResidentState().data();
 	if (_phase != kGreeting)
 		services.drawPlayStatusSeparator();
-	if (!Views::handleDirtyRegions(state, services.engine.playResidentState().size(), services)) return false;
+	if (!services.redrawRegions(state, services.engine.playResidentState().size())) return false;
 	if (!_guild && int16(READ_LE_UINT16(state + 0x58e0)) != 0) {
 		g_engine->getScreen()->selectPage(0); state[0x3ce] = 0;
 		services.drawOutdoor();

@@ -41,7 +41,7 @@
 #include "mm/mm2/maps/character_script.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/maps/navigation.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/views/dialogs.h"
@@ -52,8 +52,8 @@ namespace MM2 {
 
 bool Views::Play::processBoundaryTransition(const Maps::MapBoundaryResult &boundary) {
 	ScriptServices &scriptServices = *_scriptServices;
-	return Maps::transitionPlayMap(boundary.mapId, boundary.x, boundary.y,
-		g_engine->_playState.resident.data(), g_engine->_playState.resident.size(), scriptServices);
+	return scriptServices.transitionPlayMap(boundary.mapId, boundary.x, boundary.y,
+		g_engine->_playState.resident.data(), g_engine->_playState.resident.size());
 }
 
 void Views::Play::refreshPlayBoundary() {
@@ -113,8 +113,8 @@ bool Views::Play::finishInnSelection(bool selected) {
 	default: return false;
 	}
 	state[0x392] = 0xff; state[0x3ce] = previousMode; state[0x399] = 0xff; state[0x39c] = 7;
-	if (!Maps::transitionPlayMap(state[0x3d4], state[0x393], state[0x394],
-			state, g_engine->_playState.resident.size(), scriptServices)) return false;
+	if (!scriptServices.transitionPlayMap(state[0x3d4], state[0x393], state[0x394],
+			state, g_engine->_playState.resident.size())) return false;
 	Data::recountPartySlots(state);
 	if (!g_engine->roster().readParty(g_engine->playResidentState()))
 		return false;
@@ -173,8 +173,7 @@ bool Views::Play::processPlayLoopAction(Game::PlayLoopAction action, uint16 argu
 		return true;
 	case Game::kLoopProcessTileEvent: return g_engine->_views->_tilePrompt.startTileEvent();
 	case Game::kLoopDirtyRegions:
-		return Views::handleDirtyRegions(g_engine->_playState.resident.data(),
-			g_engine->_playState.resident.size(), scriptServices);
+		return scriptServices.redrawRegions(g_engine->_playState.resident.data(), g_engine->_playState.resident.size());
 	case Game::kLoopRefreshStatus: _panels.refreshStatus(); return true;
 	case Game::kLoopSearch: return g_engine->_views->_search.run();
 	default: services.missing = "play loop service"; return false;

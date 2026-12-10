@@ -29,6 +29,7 @@
 #include "common/system.h"
 #include "common/util.h"
 #include "mm/mm2/data/play_state.h"
+#include "mm/mm2/game/treasure.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/gfx/windows.h"
@@ -50,7 +51,6 @@
 #include "mm/mm2/views/locations/training.h"
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/panels.h"
-#include "mm/mm2/views/play/redraw.h"
 #include "mm/mm2/views/text_entry.h"
 #include "mm/mm2/views/dialogs.h"
 
@@ -309,12 +309,12 @@ void ScriptServices::drawTrapMessage(uint16 offset) {
 }
 
 bool ScriptServices::restMapTransition(byte map, byte x, byte y) {
-	return Maps::transitionPlayMap(map, x, y, engine._playState.resident.data(),
-		engine._playState.resident.size(), *this);
+	return transitionPlayMap(map, x, y, engine._playState.resident.data(),
+		engine._playState.resident.size());
 }
 
 void ScriptServices::finishTrainingRegions() {
-	if (!Views::handleDirtyRegions(engine._playState.resident.data(), engine._playState.resident.size(), *this))
+	if (!redrawRegions(engine._playState.resident.data(), engine._playState.resident.size()))
 		error("MM2: Could not redraw training hall changes");
 }
 
@@ -367,7 +367,7 @@ ScriptServices::ScriptServices(MM2Engine &owner) : engine(owner),
 	textColor(owner.renderMode() == Common::kRenderCGA ? 3 : 15) {}
 
 bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
-	return Views::handleDirtyRegions(resident, size, *this);
+	return redrawRegions(resident, size);
 }
 
 void ScriptServices::setTextColor(byte color) { textColor = color; }

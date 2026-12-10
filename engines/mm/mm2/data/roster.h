@@ -53,6 +53,8 @@ public:
 	bool addMember(uint slot);
 	void removeMember(uint slot);
 
+	static bool transferPersistentState(byte *resident, uint residentSize, byte *stream,
+			uint streamSize, bool load);
 	bool readResident(Common::Array<byte> &resident, bool newSession = false);
 	bool readParty(const Common::Array<byte> &resident);
 	bool writeState(Common::Array<byte> &resident);

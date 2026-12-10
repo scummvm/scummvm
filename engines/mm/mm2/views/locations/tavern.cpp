@@ -26,7 +26,7 @@
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/tile_prompt.h"
 
@@ -303,7 +303,7 @@ bool Tavern::leave() {
 	if (_phase == kMenu)
 		scripts().drawPlayStatusSeparator();
 	Common::Array<byte> &resident = g_engine->playResidentState();
-	if (!handleDirtyRegions(resident.data(), resident.size(), scripts()))
+	if (!scripts().redrawRegions(resident.data(), resident.size()))
 		return false;
 	_phase = kClosed;
 	return true;
@@ -379,7 +379,7 @@ void Tavern::queueInput(const Common::Event &event) {
 bool Tavern::advance(uint32 now) {
 	while (_phase != kClosed && !g_engine->shouldQuit()) {
 		uint16 key;
-		if (!pollSceneKey(_sceneKey, true, key, now, true))
+		if (!_sceneKey.poll(true, key, now, true))
 			error("MM2: Unable to advance tavern animation");
 		if (!key)
 			return true;

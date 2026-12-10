@@ -22,6 +22,7 @@
 #define MM_MM2_GAME_TIME_H
 
 #include "common/scummsys.h"
+#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -33,15 +34,9 @@ struct WorldTimeChanges {
 	bool dayAdvanced;
 };
 
-class WorldTimeServices {
-public:
-	virtual ~WorldTimeServices() {}
-	virtual bool redrawLightEffectPanel() = 0;
-};
-
 bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		uint rosterSize, const uint16 *partySlots, uint partySlotCount, int16 partyCount,
-		WorldTimeChanges &changes, WorldTimeServices *services = nullptr);
+		WorldTimeChanges &changes, const std::function<bool()> &redrawLight = {});
 
 bool tickMovementEffects(byte *resident, uint residentSize, bool &redrawSidePanel);
 

@@ -19,7 +19,9 @@
  */
 
 #include "common/endian.h"
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/game/damage.h"
+#include "mm/mm2/game/treasure.h"
 #include "mm/mm2/utils/random.h"
 
 namespace MM {
@@ -84,6 +86,27 @@ bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint
 		}
 	}
 	WRITE_LE_UINT16(resident + 0x9fd4, damage);
+	return true;
+}
+
+static bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, byte resistance) {
+	if (!resident || residentSize < 0x10000) return false;
+	uint16 damage = READ_LE_UINT16(resident + 0x2946 + getMapRewardIndex(resident) * 2);
+	byte shifts = resident[0x599a];
+	while (shifts--) damage = uint16(damage << 1);
+	uint16 record; int16 roster;
+	if (!Data::getPartyRecordOffset(resident, member, record, roster)) return false;
+	byte reduction = 1, magicResistance = 1;
+	return applyCharacterDamage(resident, residentSize, record, damage, reduction, magicResistance, resistance);
+}
+
+bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember) {
+	uint16 record; int16 roster;
+	if (!Data::getPartyRecordOffset(resident, triggeringMember, record, roster)) return false;
+	if ((resident[record + 0x0f] == 6 || resident[record + 0x0f] == 5) &&
+			!applyTrapDamage(resident, residentSize, triggeringMember, byte(variant - 1))) return false;
+	for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i)
+		if (!applyTrapDamage(resident, residentSize, i, byte(variant - 1))) return false;
 	return true;
 }
 

@@ -72,11 +72,11 @@ protected:
 		uint pollsLeft = 0;
 		bool completed = false;
 		void start(uint32 now);
+		bool poll(bool monster, uint16 &key, uint32 now, bool pollBacklog = false);
 	};
 	explicit CommandDialog(const char *name) : PlayInput(name) {}
 	void inputReady() override { tick(); }
 	uint16 pollKey() const;
-	bool pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, uint32 now, bool pollBacklog = false) const;
 	bool pollCursorKey(uint32 &nextPoll, uint16 &key) const;
 	ScriptServices &scripts() const;
 	void returnToPlay();

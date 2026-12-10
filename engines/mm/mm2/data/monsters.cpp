@@ -67,6 +67,16 @@ bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident,
 	return true;
 }
 
+Common::String monsterName(const byte *resident) {
+	const char *name = reinterpret_cast<const char *>(resident + 0x9e0e);
+	uint length = 0;
+	while (length < 14 && name[length])
+		++length;
+	while (length > 1 && name[length - 1] == ' ')
+		--length;
+	return Common::String(name, length);
+}
+
 } // namespace Data
 } // namespace MM2
 } // namespace MM

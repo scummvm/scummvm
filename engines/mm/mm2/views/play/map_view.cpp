@@ -34,7 +34,6 @@
 #include "mm/mm2/console.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/gfx/images.h"
-#include "mm/mm2/gfx/map_sprites.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
@@ -357,7 +356,7 @@ void MapView::redrawView() {
 		if (!drawOutdoorScene()) error("MM2: Could not draw outdoor scene");
 		return;
 	}
-	if (!Gfx::calculateVisibleSprites(g_engine->_playState.facing, g_engine->_playState.lookahead, g_engine->_playState.visibleSprites))
+	if (!Maps::calculateVisibleSprites(g_engine->_playState.facing, g_engine->_playState.lookahead, g_engine->_playState.visibleSprites))
 		error("MM2: Invalid facing for visible sprites");
 	const byte roofBits = mapAttributes[0x20 + g_engine->_playState.y * 2 + (g_engine->_playState.x > 7)];
 	const uint ceilingIndex = (roofBits & (1 << (g_engine->_playState.x & 7))) != 0;

@@ -88,7 +88,7 @@ bool PartySheet::leave() {
 	if (_savedMap != state[0x392]) {
 		engine.getScreen()->copyPage(1, 0);
 		const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
-		if (!Maps::transitionPlayMap(newMap, x, y, state, residentState.size(), scriptServices)) return false;
+		if (!scriptServices.transitionPlayMap(newMap, x, y, state, residentState.size())) return false;
 		engine.getScreen()->copyPage(0, 1);
 		WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;
 	} else if (_savedX != state[0x393] || _savedY != state[0x394]) {
@@ -571,7 +571,7 @@ bool PartySheet::finishCast() {
 		} else {
 			engine.getScreen()->copyPage(1, 0);
 			const byte newMap = state[0x392], x = state[0x393], y = state[0x394]; state[0x392] = 0xff;
-			if (!Maps::transitionPlayMap(newMap, x, y, state, residentState.size(), scriptServices)) return false;
+			if (!scriptServices.transitionPlayMap(newMap, x, y, state, residentState.size())) return false;
 			engine.getScreen()->copyPage(0, 1);
 		}
 		WRITE_LE_UINT16(state + 0x6050, 1); state[0x509] = 0;

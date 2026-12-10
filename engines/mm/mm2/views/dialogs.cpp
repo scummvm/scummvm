@@ -32,6 +32,10 @@ void Dialogs::openStartingView(bool resume) {
 		_intro.addView();
 }
 
+bool Dialogs::isAnimating() const {
+	return _tilePrompt.isAnimating() || _tavern.isAnimating();
+}
+
 } // namespace Views
 } // namespace MM2
 } // namespace MM

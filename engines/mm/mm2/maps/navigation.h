@@ -73,6 +73,7 @@ enum MapTransitionAction {
 class MapTransitionServices {
 public:
 	virtual ~MapTransitionServices() {}
+	bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize);
 	virtual bool performMapTransition(MapTransitionAction action, uint16 argument, uint32 &result) = 0;
 };
 
@@ -90,14 +91,14 @@ bool selectOutdoorTerrain(const byte *resident, uint residentSize, OutdoorTerrai
 
 byte getPlayMapType(byte mapId);
 
-bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize, MapTransitionServices &services);
-
 bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &services);
 
 bool moveParty(bool backward, byte *resident, uint residentSize, MovementServices &services);
 
 bool updateLookahead(byte x, byte y, byte facing, const byte *current,
 		const byte adjacent[4][256], const byte *events, byte lookahead[3][4], byte &eventTile);
+
+bool calculateVisibleSprites(byte facing, const byte lookahead[3][4], byte selectors[20]);
 
 bool storeResidentLookahead(byte *resident, uint residentSize, byte facing,
 		const byte lookahead[3][4], byte eventTile);

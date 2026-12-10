@@ -300,11 +300,9 @@ MODULE_OBJS += \
 	mm2/data/equipment.o \
 	mm2/data/monsters.o \
 	mm2/data/party.o \
-	mm2/data/persistent_state.o \
 	mm2/data/play_state.o \
 	mm2/data/resident.o \
 	mm2/data/roster.o \
-	mm2/data/string_bank.o \
 	mm2/game/advancement.o \
 	mm2/game/combat_rules.o \
 	mm2/game/combat_spells.o \
@@ -316,13 +314,11 @@ MODULE_OBJS += \
 	mm2/game/party_spells.o \
 	mm2/game/spell_casting.o \
 	mm2/game/time.o \
-	mm2/game/traps.o \
 	mm2/game/treasure.o \
 	mm2/game/turn.o \
 	mm2/gfx/animation.o \
 	mm2/gfx/display_driver.o \
 	mm2/gfx/images.o \
-	mm2/gfx/map_sprites.o \
 	mm2/gfx/palette.o \
 	mm2/gfx/text.o \
 	mm2/gfx/text_window.o \
@@ -371,7 +367,6 @@ MODULE_OBJS += \
 	mm2/views/play/modal.o \
 	mm2/views/play/monster_animation.o \
 	mm2/views/play/panels.o \
-	mm2/views/play/redraw.o \
 	mm2/views/play/runtime_services.o \
 	mm2/views/play/script_services.o \
 	mm2/views/play/session.o \

@@ -87,8 +87,7 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	{
 		debugC(1, kDebugLevelEventRec, "mm2:input-consumed seed=%04x play=%04x anim=%u animating=%d mode=%02x", _residentSeed,
 			_playState.resident.size() > 0x4a15 ? READ_LE_UINT16(&_playState.resident[0x4a14]) : 0,
-			Gfx::getAnimationRandomDraws(), (Gfx::isAnimationActive() || _serviceAnimationPoll || (_views &&
-				(_views->_tilePrompt.isAnimating() || _views->_tavern.isAnimating()))) ? 1 : 0,
+			Gfx::getAnimationRandomDraws(), (Gfx::isAnimationActive() || _serviceAnimationPoll || (_views && _views->isAnimating())) ? 1 : 0,
 			_playState.resident.size() > 0x3ce ? _playState.resident[0x3ce] : 0);
 		if (!_seedResyncLoaded) {
 			_seedResyncLoaded = true;

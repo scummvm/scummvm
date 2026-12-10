@@ -29,6 +29,20 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+class DirtyRegionServices {
+public:
+	virtual ~DirtyRegionServices() {}
+	bool redrawRegions(byte *resident, uint residentSize);
+	virtual void resetViewport() = 0;
+	virtual void reloadMapResources() = 0;
+	virtual void setTextColor(byte color) = 0;
+	virtual void drawStatusSeparator() = 0;
+	virtual void drawStatusBar() = 0;
+	virtual void drawPartyList() = 0;
+	virtual void drawPlayView() = 0;
+	virtual void copyPlayView() = 0;
+};
+
 class PlayPanels : public Graphics::Views::UIElement {
 public:
 	PlayPanels(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}

@@ -479,7 +479,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		resident[0x393] = coordinates & 0x0f;
 		resident[0x394] = coordinates >> 4;
 		WRITE_LE_UINT16(resident + 0x42a, cursor);
-		if (!transitionPlayMap(mapId & 0x3f, resident[0x393], resident[0x394], resident, residentSize, *services))
+		if (!services->transitionPlayMap(mapId & 0x3f, resident[0x393], resident[0x394], resident, residentSize))
 			return kScriptStepUnsupported;
 		services->setDisplayPageZero();
 		resident[0x395] = 1;

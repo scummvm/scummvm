@@ -170,39 +170,39 @@ byte getPlayMapType(byte mapId) {
 	return 7;
 }
 
-bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize, MapTransitionServices &services) {
+bool MapTransitionServices::transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize) {
 	if (!resident || residentSize <= 0x5994)
 		return false;
 	const byte type = getPlayMapType(mapId);
 	const bool outdoor = type == 3 || type == 4 || type == 6;
 	const bool reloadResources = outdoor ? resident[0x39d] != 1 : type != resident[0x39c];
 	uint32 result = 0;
-	if (!services.performMapTransition(kTransitionPageZero, 0, result))
+	if (!performMapTransition(kTransitionPageZero, 0, result))
 		return false;
 	if (mapId != resident[0x392]) {
 		resident[0x39d] = outdoor ? 1 : 0;
 		resident[0x392] = mapId;
 		if (reloadResources) {
-			if (!services.performMapTransition(kTransitionLoadingMessage, 0, result))
+			if (!performMapTransition(kTransitionLoadingMessage, 0, result))
 				return false;
-			if (!services.performMapTransition(kTransitionFreeResources, 0, result))
+			if (!performMapTransition(kTransitionFreeResources, 0, result))
 				return false;
-			if (!services.performMapTransition(kTransitionLoadResources, type, result))
+			if (!performMapTransition(kTransitionLoadResources, type, result))
 				return false;
 		}
-		if (!services.performMapTransition(kTransitionLoadAttributes, 0, result))
+		if (!performMapTransition(kTransitionLoadAttributes, 0, result))
 			return false;
 		if (outdoor) {
-			if (!services.performMapTransition(kTransitionLoadOutdoorTerrain, 0, result))
+			if (!performMapTransition(kTransitionLoadOutdoorTerrain, 0, result))
 				return false;
 			WRITE_LE_UINT32(resident + 0x37a, result);
 			WRITE_LE_UINT16(resident + 0x3a0, 0xffff);
 		}
 		resident[0x39c] = type;
-		if (!services.performMapTransition(kTransitionLoadEvents, 0, result))
+		if (!performMapTransition(kTransitionLoadEvents, 0, result))
 			return false;
 		WRITE_LE_UINT16(resident + 0x42c, 0xffff);
-		if (!services.performMapTransition(kTransitionLoadMapData, 0, result))
+		if (!performMapTransition(kTransitionLoadMapData, 0, result))
 			return false;
 	}
 	if (x == 0xff) {
@@ -212,28 +212,28 @@ bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint resident
 		resident[0x393] = x;
 		resident[0x394] = y;
 	}
-	if (!services.performMapTransition(kTransitionPageOne, 0, result))
+	if (!performMapTransition(kTransitionPageOne, 0, result))
 		return false;
-	if (!services.performMapTransition(kTransitionClearScreen, 4, result))
+	if (!performMapTransition(kTransitionClearScreen, 4, result))
 		return false;
-	if (!services.performMapTransition(kTransitionDrawFrame, 0, result))
+	if (!performMapTransition(kTransitionDrawFrame, 0, result))
 		return false;
-	if (!services.performMapTransition(kTransitionDrawStatus, 0, result))
+	if (!performMapTransition(kTransitionDrawStatus, 0, result))
 		return false;
-	if (!services.performMapTransition(kTransitionDrawParty, 0, result))
+	if (!performMapTransition(kTransitionDrawParty, 0, result))
 		return false;
-	if (!services.performMapTransition(kTransitionUpdateLookahead, 0, result))
+	if (!performMapTransition(kTransitionUpdateLookahead, 0, result))
 		return false;
-	if (!services.performMapTransition(kTransitionDrawView, 0, result))
+	if (!performMapTransition(kTransitionDrawView, 0, result))
 		return false;
 	const MapTransitionAction panel = resident[0x3ce] == 1 ? kTransitionDrawOutdoorPanel : kTransitionDrawIndoorPanel;
-	if (!services.performMapTransition(panel, 0, result))
+	if (!performMapTransition(panel, 0, result))
 		return false;
-	if (!services.performMapTransition(kTransitionCopyPage, 0, result))
+	if (!performMapTransition(kTransitionCopyPage, 0, result))
 		return false;
 	resident[0x430] = 0;
 	resident[0x42e] = 1;
-	return services.performMapTransition(kTransitionPageOne, 0, result);
+	return performMapTransition(kTransitionPageOne, 0, result);
 }
 
 bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &services) {
@@ -368,6 +368,59 @@ bool updateLookahead(byte x, byte y, byte facing, const byte *current,
 	if (!events || x >= 16 || y >= 16 || !samplePlayLookahead(x, y, facing, current, adjacent, lookahead))
 		return false;
 	eventTile = events[y * 16 + x];
+	return true;
+}
+
+bool calculateVisibleSprites(byte facing, const byte lookahead[3][4], byte selectors[20]) {
+	byte mask, shift;
+	switch (facing) {
+	case 'N': mask = 0xc0; shift = 6; break;
+	case 'E': mask = 0x30; shift = 4; break;
+	case 'S': mask = 0x0c; shift = 2; break;
+	case 'W': mask = 0x03; shift = 0; break;
+	default: return false;
+	}
+	if (!lookahead || !selectors)
+		return false;
+	Common::fill(selectors, selectors + 20, 0);
+	const byte leftMask = mask == 0xc0 ? 3 : byte(mask << 2);
+	const byte rightMask = mask == 3 ? 0xc0 : byte(mask >> 2);
+	const byte leftShift = (shift + 2) & 7;
+	const byte rightShift = shift ? shift - 2 : 6;
+	static const byte leftInner[] = {17, 18, 19, 0};
+	static const byte leftOuter[] = {13, 14, 15, 16};
+	static const byte rightInner[] = {1, 2, 3, 4};
+	static const byte rightOuter[] = {9, 10, 11, 12};
+	static const byte center[] = {5, 6, 7, 8};
+	for (uint depth = 0; depth < 4; ++depth) {
+		const byte centerTile = lookahead[0][depth];
+		const byte left = centerTile & leftMask;
+		const byte right = centerTile & rightMask;
+		if (left)
+			selectors[leftInner[depth]] = left >> leftShift;
+		else
+			selectors[leftOuter[depth]] = (lookahead[1][depth] & mask) >> shift;
+		if (right)
+			selectors[rightInner[depth]] = right >> rightShift;
+		else
+			selectors[rightOuter[depth]] = (lookahead[2][depth] & mask) >> shift;
+		if (centerTile & mask) {
+			selectors[center[depth]] = (centerTile & mask) >> shift;
+			if (depth < 2) {
+				if (!selectors[leftInner[depth]] && !selectors[leftOuter[depth]])
+					selectors[leftOuter[depth + 1]] = (lookahead[1][depth + 1] & mask) >> shift;
+				if (!selectors[rightInner[depth]] && !selectors[rightOuter[depth]])
+					selectors[rightOuter[depth + 1]] = (lookahead[2][depth + 1] & mask) >> shift;
+			}
+			break;
+		}
+	}
+	for (uint depth = 0; depth < 2; ++depth) {
+		if (selectors[leftInner[depth]] && selectors[leftOuter[depth + 1]] == 3)
+			selectors[leftOuter[depth + 1]] = 1;
+		if (selectors[rightInner[depth]] && selectors[rightOuter[depth + 1]] == 3)
+			selectors[rightOuter[depth + 1]] = 1;
+	}
 	return true;
 }
 

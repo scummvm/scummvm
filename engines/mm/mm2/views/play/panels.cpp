@@ -42,6 +42,29 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+bool DirtyRegionServices::redrawRegions(byte *resident, uint residentSize) {
+	if (!resident || residentSize <= 0x9f84)
+		return false;
+	resetViewport();
+	resident[0x9f84] = 0xff;
+	reloadMapResources();
+	if ((resident[0x430] & 3) == 3) {
+		setTextColor(resident[0x33e]);
+		drawStatusSeparator();
+		setTextColor(resident[0x346]);
+	}
+	if (resident[0x430] & 1)
+		drawStatusBar();
+	if (resident[0x430] & 2)
+		drawPartyList();
+	if (resident[0x430] & 4) {
+		drawPlayView();
+		copyPlayView();
+	}
+	resident[0x430] = 0;
+	return true;
+}
+
 void PlayPanels::drawPlayBorderJunctions() {
 	Gfx::Windows &w = g_engine->windows();
 	w.setTextColor(g_engine->_playState.resident[0x33e]);

@@ -55,6 +55,12 @@ bool MonsterAnimationServices::prepare(byte image, ScriptServices &scripts) {
 		Gfx::applyMonsterAnimation(_frames, resident.data(), resident.size());
 }
 
+Gfx::AnimationResult MonsterAnimationServices::advance(Gfx::AnimationPlayback &playback, uint16 &key) {
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	return playback.advance(resident.data(), resident.size(), key,
+		[this](uint16 frame, uint16 x, uint16 y) { return drawAnimationFrame(frame, x, y); });
+}
+
 bool MonsterAnimationServices::drawAnimationFrame(uint16 frame, uint16 x, uint16 y) {
 	const Common::Array<byte> *pixels = _frames.frame(frame);
 	if (!pixels || x > 224 || y > 104)

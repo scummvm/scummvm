@@ -57,6 +57,7 @@ namespace Views {
 
 struct Dialogs {
 	void openStartingView(bool resume);
+	bool isAnimating() const;
 
 	Training _training;
 	Rest _rest;

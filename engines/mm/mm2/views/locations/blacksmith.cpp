@@ -28,7 +28,7 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/locations/blacksmith.h"
 #include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
@@ -280,7 +280,7 @@ bool Blacksmith::leave() {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	if (_phase != kGreeting)
 		scripts().drawPlayStatusSeparator();
-	return handleDirtyRegions(state.data(), state.size(), scripts()) && endDialog();
+	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 }
 
 bool Blacksmith::handleInput(uint16 key) {

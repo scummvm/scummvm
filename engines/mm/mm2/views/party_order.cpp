@@ -25,7 +25,6 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/party_order.h"
 #include "mm/mm2/views/play/panels.h"
-#include "mm/mm2/views/play/redraw.h"
 #include "mm/mm2/views/play/script_services.h"
 
 namespace MM {
@@ -96,7 +95,7 @@ bool PartyOrder::handleInput(uint16 key) {
 			state[0x430] = 3;
 		}
 		scripts().drawPlayStatusSeparator();
-		return handleDirtyRegions(state.data(), state.size(), scripts()) && endDialog();
+		return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 	}
 	if (key != 0x1b && (key < '1' || key > _last)) return waitWindowCursor();
 	Gfx::Windows &w = g_engine->windows();

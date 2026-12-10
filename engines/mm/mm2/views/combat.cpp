@@ -259,11 +259,7 @@ bool Combat::nextSpellHit() {
 		}
 	}
 	if (!resisted && !state[0x9fc3] && !READ_LE_UINT16(state + 0x9fc6)) resisted = true;
-	Common::String name;
-	uint length = 0;
-	while (length < 14 && state[0x9e0e + length]) ++length;
-	while (length > 1 && state[0x9e0e + length - 1] == ' ') --length;
-	for (uint i = 0; i < length; ++i) name += char(state[0x9e0e + i]);
+	Common::String name = Data::monsterName(state);
 	Common::String message = name;
 	bool death = false;
 	if (resisted) message += " is not affected!";
@@ -427,11 +423,7 @@ bool Combat::monsterTurn() {
 	if (stage == Game::kMonsterFlee) {
 		residentState[0x54a6] = 1;
 		if (!residentState[0x9fcc]) {
-			Common::String name;
-			uint length = 0;
-			while (length < 14 && residentState[0x9e0e + length]) ++length;
-			while (length > 1 && residentState[0x9e0e + length - 1] == ' ') --length;
-			for (uint i = 0; i < length; ++i) name += char(residentState[0x9e0e + i]);
+			Common::String name = Data::monsterName(residentState.data());
 			name += " runs away!";
 			if (!engine.drawPlayWrappedText(name.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 		}
@@ -463,12 +455,7 @@ bool Combat::monsterTurn() {
 					effect == 19 || effect == 20 || effect == 21 || effect == 23 || effect == 25 ||
 					effect == 27 || effect == 28 || effect == 30) {
 				engine.clearMenu2Cells(1, 15, 38, 17);
-				const byte *name = residentState.data() + 0x9e0e;
-				uint length = 0;
-				while (length < 14 && name[length]) ++length;
-				while (length > 1 && name[length - 1] == ' ') --length;
-				Common::String message;
-				for (uint i = 0; i < length; ++i) message += char(name[i]);
+				Common::String message = Data::monsterName(residentState.data());
 				static const char *const areaNames[] = {"sprays poison", "sprays acid", "", "breathes fire",
 					"breathes lightning", "breathes cold", "breathes energy", "breathes gas", "breathes acid"};
 				if (area) {
@@ -570,12 +557,7 @@ bool Combat::monsterTurn() {
 				if (!Data::decodeEncounterMonster(encounterMonsters.data() + id * 26, 26,
 						residentState.data(), residentState.size())) return false;
 			}
-			const byte *name = residentState.data() + 0x9e0e;
-			uint length = 0;
-			while (length < 14 && name[length]) ++length;
-			while (length > 1 && name[length - 1] == ' ') --length;
-			Common::String message;
-			for (uint i = 0; i < length; ++i) message += char(name[i]);
+			Common::String message = Data::monsterName(residentState.data());
 			message += result == Game::kCombatAdvanceSwap ? " advances!" :
 				result == Game::kCombatAdvanceExpand ? " adds friends!" : " waits for opening!";
 			if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
@@ -1075,11 +1057,7 @@ bool Combat::weaponAttack(byte target) {
 	engine.clearMenu2Cells(1, 15, 38, 17);
 	uint trimmed = name.size();
 	while (trimmed > 1 && name[trimmed - 1] == ' ') --trimmed;
-	Common::String monsterName;
-	uint monsterLength = 0;
-	while (monsterLength < 14 && residentState[0x9e0e + monsterLength]) ++monsterLength;
-	while (monsterLength > 1 && residentState[0x9e0e + monsterLength - 1] == ' ') --monsterLength;
-	for (uint i = 0; i < monsterLength; ++i) monsterName += char(residentState[0x9e0e + i]);
+	Common::String monsterName = Data::monsterName(residentState.data());
 	class AttackWindow : public Gfx::WrappedTextServices, public Gfx::TextWindowServices {
 		MM2Engine &_engine;
 		byte _color;
@@ -1111,7 +1089,7 @@ bool Combat::weaponAttack(byte target) {
 		attackWindow.setHighlight(false);
 		if (!attackWindow.writeCharacter(' ')) return false;
 	} else if (!attackWindow.writeText(ranged ? " shoots " : " attacks ")) return false;
-	for (uint i = 0; i < monsterLength; ++i)
+	for (uint i = 0; i < monsterName.size(); ++i)
 		if (!attackWindow.writeCharacter(byte(monsterName[i]))) return false;
 	const byte restriction = residentState[0x9e30];
 	const bool immune = (restriction && character[0x0c] == byte(restriction - 1)) || residentState[0x9e3c];
@@ -1428,11 +1406,7 @@ bool Combat::beginOffense(byte target) {
 		if ((id + 1) * 26 > encounterMonsters.size() ||
 				!Data::decodeEncounterMonster(encounterMonsters.data() + id * 26, 26,
 						residentState.data(), residentState.size())) return false;
-		Common::String monsterName;
-		uint length = 0;
-		while (length < 14 && residentState[0x9e0e + length]) ++length;
-		while (length > 1 && residentState[0x9e0e + length - 1] == ' ') --length;
-		for (uint i = 0; i < length; ++i) monsterName += char(residentState[0x9e0e + i]);
+		Common::String monsterName = Data::monsterName(residentState.data());
 		engine.clearMenu2Cells(1, 15, 38, 17);
 		engine.drawText(1, 15, Common::String::format("#%u ", id) + monsterName + ":", textColor, false);
 		engine.drawText(1, 16, Common::String::format("HP = %u", READ_LE_UINT16(&residentState[0x9faa + target * 2])), textColor, false);
@@ -1653,11 +1627,7 @@ bool Combat::banishNext() {
 			}
 			if (id <= byte(threshold)) {
 				++_undead.removed;
-				Common::String monsterName;
-				uint length = 0;
-				while (length < 14 && residentState[0x9e0e + length]) ++length;
-				while (length > 1 && residentState[0x9e0e + length - 1] == ' ') --length;
-				for (uint i = 0; i < length; ++i) monsterName += char(residentState[0x9e0e + i]);
+				Common::String monsterName = Data::monsterName(residentState.data());
 				engine.clearMenu2Cells(1, 15, 38, 17);
 				const Common::String message = monsterName + " is eradicated!";
 				if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;

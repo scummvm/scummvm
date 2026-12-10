@@ -26,7 +26,6 @@
 #include "common/savefile.h"
 #include "common/system.h"
 #include "mm/mm2/data/roster.h"
-#include "mm/mm2/data/persistent_state.h"
 #include "mm/mm2/resources.h"
 
 namespace MM {
@@ -149,13 +148,35 @@ bool Roster::readParty(const Common::Array<byte> &resident) {
 	return true;
 }
 
+bool Roster::transferPersistentState(byte *resident, uint residentSize, byte *stream,
+		uint streamSize, bool load) {
+	struct Block { uint16 offset, size; };
+	static const Block blocks[] = {
+		{0x3a2, 20}, {0x3b6, 20}, {0x416, 16}, {0x426, 2},
+		{0x3ca, 2}, {0x3cc, 2}, {0x40e, 2}, {0x410, 2}, {0x412, 2},
+		{0x968c, 1920}, {0x3ec, 10}, {0x3f6, 24}, {0x3dc, 4},
+		{0x3ce, 1}, {0x3d0, 12}, {0x3e0, 11}, {0x414, 2}
+	};
+	if (!resident || !stream || streamSize < 0x804 || residentSize < 0x9e0c)
+		return false;
+	uint streamOffset = 0;
+	for (const Block &block : blocks) {
+		if (load)
+			Common::copy(stream + streamOffset, stream + streamOffset + block.size, resident + block.offset);
+		else
+			Common::copy(resident + block.offset, resident + block.offset + block.size, stream + streamOffset);
+		streamOffset += block.size;
+	}
+	return true;
+}
+
 bool Roster::readResident(Common::Array<byte> &resident, bool newSession) {
 	if (resident.size() < 0x9e0c || !readParty(resident))
 		return false;
 	_persistentState.resize(kPersistentStateBytes);
 	if (newSession)
 		_persistentState.back() = 0;
-	if (!Data::transferPersistentState(resident.data(), resident.size(),
+	if (!transferPersistentState(resident.data(), resident.size(),
 			_persistentState.data(), _persistentState.size(), false))
 		return false;
 	_data.resize(kRosterBytes);
@@ -164,7 +185,7 @@ bool Roster::readResident(Common::Array<byte> &resident, bool newSession) {
 }
 
 bool Roster::writeState(Common::Array<byte> &resident) {
-	return Data::transferPersistentState(resident.data(), resident.size(),
+	return transferPersistentState(resident.data(), resident.size(),
 			_persistentState.data(), _persistentState.size(), true);
 }
 

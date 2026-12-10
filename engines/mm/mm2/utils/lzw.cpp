@@ -26,36 +26,22 @@
 namespace MM {
 namespace MM2 {
 
-namespace {
+static uint16 readLzwCode(const byte *data, uint32 size, uint32 &bitPos, uint width) {
+	uint16 value = 0;
+	for (uint bit = 0; bit < width; ++bit) {
+		const uint32 bytePos = bitPos >> 3;
+		if (bytePos >= size)
+			error("MM2 image LZW stream ended unexpectedly");
 
-class BitStream {
-private:
-	const byte *_data;
-	uint32 _size;
-	uint32 _bitPos = 0;
-
-public:
-	BitStream(const byte *data, uint32 size) : _data(data), _size(size) {}
-
-	uint16 read(uint width) {
-		uint16 value = 0;
-		for (uint bit = 0; bit < width; ++bit) {
-			const uint32 bytePos = _bitPos >> 3;
-			if (bytePos >= _size)
-				error("MM2 image LZW stream ended unexpectedly");
-
-			value |= ((_data[bytePos] >> (_bitPos & 7)) & 1) << bit;
-			++_bitPos;
-		}
-
-		return value;
+		value |= ((data[bytePos] >> (bitPos & 7)) & 1) << bit;
+		++bitPos;
 	}
-};
 
-} // namespace
+	return value;
+}
 
 Common::Array<byte> decompressLzw(const byte *src, uint32 size) {
-	BitStream bits(src, size);
+	uint32 bitPos = 0;
 	Common::Array<byte> output;
 	Common::Array<byte> table[4096];
 	uint width = 9;
@@ -64,7 +50,7 @@ Common::Array<byte> decompressLzw(const byte *src, uint32 size) {
 	Common::Array<byte> old;
 
 	while (true) {
-		uint16 code = bits.read(width);
+		uint16 code = readLzwCode(src, size, bitPos, width);
 		if (code == 0x101)
 			break;
 
@@ -75,7 +61,7 @@ Common::Array<byte> decompressLzw(const byte *src, uint32 size) {
 			for (uint i = 0; i < ARRAYSIZE(table); ++i)
 				table[i].clear();
 
-			code = bits.read(width);
+			code = readLzwCode(src, size, bitPos, width);
 			output.push_back(code & 0xff);
 			old.clear();
 			old.push_back(code & 0xff);

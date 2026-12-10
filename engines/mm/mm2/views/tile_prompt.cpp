@@ -118,7 +118,7 @@ bool TilePrompt::readAnswer(uint16 &key) {
 		return true;
 	}
 	const bool monster = _tile.prompt.mode == Maps::kPromptAnimationStep;
-	const bool ok = pollSceneKey(_sceneKey, monster, key, g_system->getMillis());
+	const bool ok = _sceneKey.poll(monster, key, g_system->getMillis());
 	if (monster && _tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
 		key = 0;
 	return ok;
@@ -162,7 +162,7 @@ bool TilePrompt::advance() {
 						return false;
 				} else {
 					uint16 key;
-					if (!pollSceneKey(_sceneKey, true, key, g_system->getMillis()))
+					if (!_sceneKey.poll(true, key, g_system->getMillis()))
 						return false;
 					if (!key)
 						return true;

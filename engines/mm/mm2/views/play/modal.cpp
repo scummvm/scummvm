@@ -127,41 +127,37 @@ void CommandDialog::SceneKeyWait::start(uint32 now) {
 	completed = false;
 }
 
-bool CommandDialog::pollSceneKey(SceneKeyWait &wait, bool monster, uint16 &key, uint32 now, bool pollBacklog) const {
+bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bool pollBacklog) {
 	key = 0;
 	const uint32 pollTicks = 5, indoorPolls = 17, monsterPolls = 3;
-	if (int32(now - wait.nextPoll) < 0)
+	if (int32(now - nextPoll) < 0)
 		return true;
-	if (now - wait.nextPoll >= timerTicksToMillis(indoorPolls * pollTicks))
-		wait.nextPoll = now;
-	while (int32(now - wait.nextPoll) >= 0) {
-		if (!wait.pollsLeft) {
+	if (now - nextPoll >= timerTicksToMillis(indoorPolls * pollTicks))
+		nextPoll = now;
+	while (int32(now - nextPoll) >= 0) {
+		if (!pollsLeft) {
 			if (monster) {
-				Common::Array<byte> &resident = g_engine->playResidentState();
-				const Gfx::AnimationResult result = wait.animation.advance(resident.data(), resident.size(),
-					key, g_engine->play().monsterAnimation());
+				const Gfx::AnimationResult result = g_engine->play().monsterAnimation().advance(animation, key);
 				if (result != Gfx::kAnimationWait) {
-					wait.completed = result == Gfx::kAnimationDone;
-					return wait.completed;
+					completed = result == Gfx::kAnimationDone;
+					return completed;
 				}
 			} else {
 				g_engine->mapView().advanceSprites();
 			}
-			wait.pollsLeft = monster ? monsterPolls : indoorPolls;
+			pollsLeft = monster ? monsterPolls : indoorPolls;
 		}
-		const uint32 poll = wait.nextPoll;
-		wait.nextPoll = g_engine->_timerOrigin + timerWaitEnd(poll - g_engine->_timerOrigin, pollTicks);
-		--wait.pollsLeft;
-		if (pollBacklog || int32(now - wait.nextPoll) < 0) {
-			key = pollKey();
+		const uint32 poll = nextPoll;
+		nextPoll = g_engine->_timerOrigin + timerWaitEnd(poll - g_engine->_timerOrigin, pollTicks);
+		--pollsLeft;
+		if (pollBacklog || int32(now - nextPoll) < 0) {
+			key = g_engine->play().pollKey();
 			if (key) {
 				if (pollBacklog)
-					wait.nextPoll = poll;
+					nextPoll = poll;
 				if (!monster)
 					return true;
-				Common::Array<byte> &resident = g_engine->playResidentState();
-				return wait.animation.advance(resident.data(), resident.size(), key,
-					g_engine->play().monsterAnimation()) == Gfx::kAnimationDone;
+				return g_engine->play().monsterAnimation().advance(animation, key) == Gfx::kAnimationDone;
 			}
 		}
 	}
@@ -290,7 +286,7 @@ bool ServiceDialog::advance(uint32 now) {
 		case kMonster:
 		case kIndoor: {
 			g_engine->_serviceAnimationPoll = _input == kMonster;
-			const bool ok = pollSceneKey(_scene, _input == kMonster, key, now, true);
+			const bool ok = _scene.poll(_input == kMonster, key, now, true);
 			g_engine->_serviceAnimationPoll = false;
 			if (!ok)
 				return false;

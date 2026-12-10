@@ -23,19 +23,16 @@
 
 #include "common/scummsys.h"
 #include "mm/mm2/gfx/images.h"
+#include <functional>
 
 namespace MM {
 namespace MM2 {
 namespace Gfx {
 
-class PlayAnimationServices {
+class BlockingAnimationServices {
 public:
-	virtual ~PlayAnimationServices() {}
+	virtual ~BlockingAnimationServices() {}
 	virtual bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) = 0;
-};
-
-class BlockingAnimationServices : public PlayAnimationServices {
-public:
 	virtual bool waitAnimationTick(uint16 &key) = 0;
 };
 
@@ -47,7 +44,8 @@ class AnimationPlayback {
 	uint16 _frameCursor = 0;
 
 public:
-	AnimationResult advance(byte *resident, uint size, uint16 &key, PlayAnimationServices &services);
+	AnimationResult advance(byte *resident, uint size, uint16 &key,
+			const std::function<bool(uint16, uint16, uint16)> &drawFrame);
 	bool isWaiting() const { return _phase != kStart; }
 };
 

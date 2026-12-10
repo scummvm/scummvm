@@ -30,6 +30,8 @@ namespace Game {
 bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,
 			byte &reductionFlag, byte &magicFlag, byte &resistanceKind);
 
+bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint16 triggeringMember);
+
 } // namespace Game
 } // namespace MM2
 } // namespace MM

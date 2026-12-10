@@ -28,15 +28,19 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
-bool completeRest(byte *resident, uint residentSize, RestServices &services) {
+static bool payRestHirelings(byte *resident, uint residentSize, bool &paid) {
 	uint32 hirelingGold = 0;
 	for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + 0x426)); ++i) {
 		uint16 record; int16 roster;
 		if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
 		if (roster >= 24) hirelingGold += READ_LE_UINT32(resident + record + 0x66);
 	}
+	return Data::deductPartyGold(resident, residentSize, hirelingGold, paid);
+}
+
+bool completeRest(byte *resident, uint residentSize, RestServices &services) {
 	bool paid;
-	if (!Data::deductPartyGold(resident, residentSize, hirelingGold, paid)) return false;
+	if (!payRestHirelings(resident, residentSize, paid)) return false;
 	if (!paid) { services.drawRestMessage(0x2a7c); return true; }
 	const byte oldLatch = resident[0x414];
 	resident[0x414] = 0;

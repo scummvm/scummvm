@@ -23,10 +23,10 @@
 #define MM_MM2_VIEWS_PLAY_SCRIPT_SERVICES_H
 
 #include "mm/mm2/game/party_rest.h"
-#include "mm/mm2/game/traps.h"
+#include "mm/mm2/game/advancement.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/maps/event_script.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/text_entry.h"
 #include <functional>
 
@@ -36,7 +36,7 @@ namespace MM2 {
 class MM2Engine;
 
 class ScriptServices : public Maps::EventScriptServices, public Views::DirtyRegionServices,
-		public Game::TrapServices, public Game::RestServices {
+		public Game::TrainingServices, public Game::RestServices {
 public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
@@ -121,14 +121,14 @@ public:
 	void drawMemberPrompt();
 
 
-	void redrawTrapStatus() override;
+	void redrawTrapStatus();
 	bool gatherTrainingGold(uint16 selected) override;
 	void drawTrainingSeparator() override;
 
-	void drawTrapMessage(uint16 offset) override;
+	void drawTrapMessage(uint16 offset);
 
 
-	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y) override;
+	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
 	void drawRestMessage(uint16 offset) override;
 	bool startRestEncounter() override;
 	bool advanceRestTime(int16 ticks) override;

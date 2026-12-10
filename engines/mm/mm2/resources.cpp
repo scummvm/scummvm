@@ -29,7 +29,6 @@
 #include "common/translation.h"
 #include "common/util.h"
 #include "engines/engine.h"
-#include "mm/mm2/data/string_bank.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/resources.h"
@@ -122,9 +121,31 @@ bool Resources::loadMonsterRecords(Common::Array<byte> &records) {
 	return readPackedFile("monsters.dat", records) && records.size() >= 256 * 26;
 }
 
+bool Resources::decodeStringBank(byte *resident, uint residentSize, byte bank,
+		const byte *data, uint dataSize) {
+	static const uint16 starts[] = {0x0000, 0x063c, 0x0f5c, 0x1286, 0x1844};
+	if (!resident || residentSize < 0x10000 || !data || bank >= ARRAYSIZE(starts) || starts[bank] >= dataSize)
+		return false;
+	const uint available = dataSize - starts[bank];
+	const uint length = MIN<uint>(available, 0x960);
+	if (length < 0x960) {
+		if (bank != 4) return false;
+		uint terminators = 0;
+		for (uint i = 0; i < length; ++i)
+			if (data[starts[bank] + i] == 1) ++terminators;
+		if (terminators < 72) return false;
+	}
+	for (uint i = 0; i < length; ++i) {
+		const byte value = byte(data[starts[bank] + i] + 0x1c);
+		resident[0xa06e + i] = value == 0x1d ? 0 : value;
+	}
+	WRITE_LE_UINT16(resident + 0x52f2, 0);
+	return true;
+}
+
 bool Resources::loadStringBank(byte *resident, uint size, byte bank) {
 	Common::Array<byte> data;
-	return readPackedFile("str.dat", data) && Data::decodeStringBank(resident, size, bank, data.data(), data.size());
+	return readPackedFile("str.dat", data) && decodeStringBank(resident, size, bank, data.data(), data.size());
 }
 
 Common::SeekableReadStream *Resources::openSave(const Common::String &name) {

@@ -160,7 +160,8 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		Game::WorldTimeChanges changes;
 		if (!Game::advanceTime(argument, residentState.data(), residentState.size(),
 				residentState.data() + 0x7e20, 0x1860, slots, ARRAYSIZE(slots),
-				int16(READ_LE_UINT16(&residentState[0x426])), changes, &services))
+				int16(READ_LE_UINT16(&residentState[0x426])), changes,
+				[&services]() { return services.redrawLightEffectPanel(); }))
 			return false;
 		if (changes.redrawDate) {
 			engine.getScreen()->selectPage(0);

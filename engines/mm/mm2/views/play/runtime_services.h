@@ -24,7 +24,6 @@
 
 #include "mm/mm2/game/command_dispatch.h"
 #include "mm/mm2/game/encounter_rules.h"
-#include "mm/mm2/game/time.h"
 #include "mm/mm2/game/turn.h"
 #include "mm/mm2/maps/navigation.h"
 #include <functional>
@@ -35,7 +34,7 @@ namespace MM2 {
 class MM2Engine;
 
 class RuntimeServices : public Game::PlayLoopServices, public Game::PlayEncounterServices,
-		public Game::PlayCommandServices, public Maps::MovementServices, public Game::WorldTimeServices {
+		public Game::PlayCommandServices, public Maps::MovementServices {
 public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
@@ -56,7 +55,7 @@ public:
 	void refreshMapBoundary() override;
 	int16 getBlockReason() override;
 	void redrawEffectPanel() override;
-	bool redrawLightEffectPanel() override;
+	bool redrawLightEffectPanel();
 	void showBlockedMessage(int16 reason) override;
 	void drawBlockedMessage(int16 reason);
 	void finishPartyTurn(byte *resident) override;

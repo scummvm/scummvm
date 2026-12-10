@@ -32,7 +32,7 @@
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/interactions/caves.h"
 #include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/rest.h"
 #include "mm/mm2/views/text_entry.h"
 
@@ -43,7 +43,7 @@ namespace Views {
 bool Caves::leave() {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	_monsters.clear();
-	return handleDirtyRegions(state.data(), state.size(), scripts()) && endDialog();
+	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 }
 
 void Caves::drawTextAt(uint column, uint row, uint16 address) {
@@ -410,8 +410,8 @@ bool Caves::selectEra(uint16 key) {
 	if (index >= 4) WRITE_LE_UINT16(state + 0x3ca, index + 1);
 	state[0x393] = xTable[index];
 	state[0x394] = yTable[index];
-	if (!Maps::transitionPlayMap(mapTable[index], xTable[index], yTable[index],
-			state, services.engine.playResidentState().size(), services)) return false;
+	if (!services.transitionPlayMap(mapTable[index], xTable[index], yTable[index],
+			state, services.engine.playResidentState().size())) return false;
 	state[0x430] = 0;
 	return leave();
 }
@@ -655,7 +655,7 @@ bool Caves::handleInput(uint16 key) {
 		state[0x393] = _x;
 		state[0x394] = byte(key);
 		services.refreshBoundary();
-		if (!handleDirtyRegions(state, g_engine->playResidentState().size(), services)) return false;
+		if (!services.redrawRegions(state, g_engine->playResidentState().size())) return false;
 		state[0x42e] = 1;
 		return endDialog();
 	case kSlide:

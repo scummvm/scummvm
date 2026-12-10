@@ -27,7 +27,7 @@
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/locations/arena.h"
 #include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/redraw.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
@@ -118,7 +118,7 @@ bool Arena::handleInput(uint16) {
 	if (_phase == kBattle)
 		return finishBattle();
 	Common::Array<byte> &resident = g_engine->playResidentState();
-	return Views::handleDirtyRegions(resident.data(), resident.size(), scripts()) && leave();
+	return scripts().redrawRegions(resident.data(), resident.size()) && leave();
 }
 
 bool Arena::leave() {
