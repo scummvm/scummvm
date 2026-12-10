@@ -89,6 +89,8 @@ bool getFlagByName(const Common::String &name, bool &value);
 // Puts the journal entries and the tasks the character being played was given
 // into the UI, once it has been made
 void showPlayerEntries();
+// Takes the journal entries and the tasks of a character out of the UI
+void hidePlayerEntries(uint character);
 
 class SceneContext;
 

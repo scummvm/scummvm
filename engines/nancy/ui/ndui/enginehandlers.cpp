@@ -505,6 +505,10 @@ void Manager::addJournalEntry(const Common::String &pageName, const Common::Stri
 	takeAction(kActionAddText, textKey, autotext->texts.getValOrDefault(textKey));
 }
 
+void Manager::removeJournalEntry(const Common::String &textKey) {
+	destroyObject(textKey);
+}
+
 void Manager::onJournalAction(const Action &action) {
 	if (action.type == kActionShow) {
 		if (!_shownJournalPage.empty()) {
@@ -552,6 +556,11 @@ void Manager::addTasklistEntry(const Common::String &textKey, int16 flag) {
 			break;
 		}
 	}
+}
+
+void Manager::removeTasklistEntry(const Common::String &textKey) {
+	_tasklistFlags.erase(textKey);
+	destroyObject(textKey);
 }
 
 void Manager::onTasklistAction(const Action &action) {

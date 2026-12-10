@@ -2407,6 +2407,22 @@ void showPlayerEntries() {
 	}
 }
 
+void hidePlayerEntries(uint character) {
+	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
+	ScriptJournalData *data = getJournalData(character);
+	if (!ui || !data) {
+		return;
+	}
+
+	for (const ScriptJournalData::JournalEntry &entry : data->journalEntries[character]) {
+		ui->removeJournalEntry(entry.text);
+	}
+
+	for (const ScriptJournalData::Task &task : data->tasks[character]) {
+		ui->removeTasklistEntry(task.text);
+	}
+}
+
 // Player.time is the clock of the game, as {days, hours, minutes}. Player.name
 // is the character being played.
 static int playerIndex(lua_State *L) {

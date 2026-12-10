@@ -1621,9 +1621,10 @@ bool Scene::applyPlayerCharacter(uint characterIndex) {
 		const ScriptBootData *boot = (const ScriptBootData *)g_nancy->getEngineData("ScriptBootData");
 		assert(boot);
 
+		const uint outgoingIndex = g_nancy->getPlayerCharacter();
 		ScriptBootData::Player outgoing;
-		if (g_nancy->getPlayerCharacter() < boot->players.size()) {
-			outgoing = boot->players[g_nancy->getPlayerCharacter()];
+		if (outgoingIndex < boot->players.size()) {
+			outgoing = boot->players[outgoingIndex];
 		}
 
 		if (!g_nancy->setPlayerCharacter(characterIndex)) {
@@ -1637,7 +1638,10 @@ bool Scene::applyPlayerCharacter(uint characterIndex) {
 
 			beginPlayerScript(outgoing.leaveSceneName);
 
-			// TODO: Take the journal entries and the tasks of the outgoing character down
+			// The new character gets a UI of their own, without the journal
+			// entries and the tasks of the outgoing one, e.g. the task of the
+			// tutorial in Nancy21
+			Script::hidePlayerEntries(outgoingIndex);
 			Script::showPlayerEntries();
 
 			if (characterIndex < boot->players.size()) {
