@@ -599,10 +599,10 @@ MessageQueue *MctlLadder::startMove(AniObject *subj, int xpos, int ypos, int fuz
 	MessageQueue *mq = makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId, mirror);
 
 	if (g_ngi->_gameVersion >= 201509) {
-		// CMctlLadder::StartMove (1ACC56): CScene::RunQueue(scene, queue, 2, 1), never interrupted
+		// CMctlLadder::StartMove (1ACC56): never interrupted
 		// the Windows scene code makes ladders without a scene (D02)
 		if (mq)
-			(_scene ? _scene : g_ngi->getCurrentScene())->runQueueObject(mq, subj, 2);
+			(_scene ? _scene : g_ngi->getCurrentScene())->runQueue(mq, 2, true);
 		return mq;
 	}
 
