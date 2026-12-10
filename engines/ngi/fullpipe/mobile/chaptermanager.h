@@ -94,7 +94,6 @@ public:
 private:
 	friend struct XmlCheck;
 
-	Common::Path _path;
 	Common::Array<Chapter *> _chapters;
 	int _activeChapter = 0;
 	uint32 _timeStart = 0; // start of the chapter (analytics of the original: time spent)

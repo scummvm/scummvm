@@ -98,8 +98,6 @@ void ChapterManager::clear() {
 
 // CChapterManager::Init (148AF8)
 bool ChapterManager::init(const Common::Path &path) {
-	_path = path;
-
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
 	if (!document)
 		return false;
@@ -123,10 +121,10 @@ bool ChapterManager::init(const Common::Path &path) {
 	return true;
 }
 
-// CChapterManager::CleanXml: back to the start of the game
+// CChapterManager::CleanXml (148CD0): back to the start of the game
 void ChapterManager::cleanXml() {
 	_activeChapter = 0;
-	init(_path);
+	init(Common::Path("data/chapter.xml"));
 }
 
 Chapter *ChapterManager::findChapter(const Common::String &id) const {
