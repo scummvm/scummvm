@@ -217,7 +217,7 @@ public:
 	byte _exeSwitchFunction = 0; // lba2
 	int32 _exeSwitchValue = 0; // lba2
 	int32 _exeSwitchType = 0;  // lba2
-	AnimationTypes _animDial = AnimationTypes::kStanding; // lba2
+	AnimationTypes _animDial = AnimationTypes::kTalk; // lba2
 	uint8 *_lifeScript = nullptr;
 	int32 _lifeScriptSize = 0;
 

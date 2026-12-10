@@ -479,7 +479,7 @@ int32 ScriptLifeV2::lADD_MESSAGE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx
 		engine->_text->setFontCrossColor(engine->_scene->getActor(actorIdx)->_talkColor);
 		engine->_scene->_talkingActor = (int16)actorIdx;
 		engine->setPalette(engine->_screens->_ptrPal);
-		engine->_text->drawTextProgressive(textIdx);
+		engine->_text->drawTextProgressive(textIdx, true, true, actorIdx);
 		engine->_redraw->drawScene(true);
 		engine->restoreTimer();
 	}
@@ -498,7 +498,7 @@ int32 ScriptLifeV2::lADD_MESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->_text->setFontCrossColor(ctx.actor->_talkColor);
 	engine->_scene->_talkingActor = (int16)ctx.actorIdx;
 	engine->setPalette(engine->_screens->_ptrPal);
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, ctx.actorIdx);
 	engine->_redraw->drawScene(true);
 	engine->restoreTimer();
 	return 0;
@@ -681,7 +681,7 @@ int32 ScriptLifeV2::lMESSAGE_ZOE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->testRestoreModeSVGA(true);
 	engine->_text->setFontCrossColor(hero->_talkColor);
 	engine->setPalette(engine->_screens->_ptrPal);
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, OWN_ACTOR_SCENE_INDEX);
 	engine->_redraw->drawScene(true);
 	engine->restoreTimer();
 
@@ -1170,7 +1170,6 @@ int32 ScriptLifeV2::lFLOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lSET_ANIM_DIAL(TwinEEngine *engine, LifeScriptContext &ctx) {
-	// TODO: Play the actor's speaking animation during dialogue and restore its previous animation.
 	ctx.actor->_animDial = (AnimationTypes)ctx.stream.readUint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ANIM_DIAL(%i)", (int)ctx.actor->_animDial);
 	return 0;
