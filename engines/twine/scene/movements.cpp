@@ -497,9 +497,31 @@ void Movements::processTrackAction(int actorIdx) {
 
 void Movements::processSameXZAction(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2() && (actor->_followedActor < 0 || actor->_followedActor >= _engine->_scene->_nbObjets)) {
+		return;
+	}
 	const ActorStruct *followedActor = _engine->_scene->getActor(actor->_followedActor);
 	actor->_posObj.x = followedActor->_posObj.x;
 	actor->_posObj.z = followedActor->_posObj.z;
+	if (_engine->isLBA2() && actor->_move == ControlMode::kSameXZBeta) {
+		actor->_beta = followedActor->_beta;
+		clearRealAngle(actor);
+	}
+}
+
+void Movements::initLba2ControlMode(ActorStruct &actor) {
+	if (actor._move == ControlMode::kSameXZ || actor._move == ControlMode::kSameXZBeta) {
+		if (actor._carryBy != -1 && !(actor._carryBy & CARRY_BY_DECORS)) {
+			actor._carryBy = -1;
+		}
+	} else if (actor._move == ControlMode::kCircle || actor._move == ControlMode::kCircle2) {
+		if (actor._followedActor >= 0 && actor._followedActor < _engine->_scene->_sceneNumTracks) {
+			const IVec3 &center = _engine->_scene->_sceneTracks[actor._followedActor];
+			actor._delayInMillis = actor._cropLeft = getDistance2D(center, actor.posObj());
+			actor._cropTop = getAngle(center, actor.posObj());
+			actor._cropRight = _engine->timerRef;
+		}
+	}
 }
 
 void Movements::manualRealAngle(ActorStruct *actor) {
@@ -592,8 +614,27 @@ void Movements::doDir(int32 actorIdx) {
 		processTrackAction(actorIdx);
 		break;
 	case ControlMode::kSameXZ:
-		// TODO: see lSET_DIRMODE and lSET_DIRMODE_OBJ opcodes
 		processSameXZAction(actorIdx);
+		break;
+	case ControlMode::kSameXZBeta:
+		if (_engine->isLBA2()) {
+			processSameXZAction(actorIdx);
+		}
+		break;
+	case ControlMode::kCircle:
+	case ControlMode::kCircle2:
+		if (_engine->isLBA2() && actor->_srot && actor->_followedActor >= 0 &&
+			actor->_followedActor < _engine->_scene->_sceneNumTracks) {
+			const IVec3 &center = _engine->_scene->_sceneTracks[actor->_followedActor];
+			if (!actor->_cropRight) {
+				actor->_cropRight = _engine->timerRef;
+			}
+			const int32 angle = ((int64)(_engine->timerRef - actor->_cropRight) * 320) / actor->_srot + actor->_cropTop;
+			const IVec2 offset = _engine->_renderer->rotate(0, actor->_cropLeft, angle);
+			actor->_posObj.x = center.x + offset.x;
+			actor->_posObj.z = center.z + offset.y;
+			actor->_beta = ClampAngle(angle + (actor->_move == ControlMode::kCircle ? LBAAngles::ANGLE_90 : LBAAngles::ANGLE_180));
+		}
 		break;
 	/**
 	 * The Actor's Track Script is stopped. Track Script execution may be started with Life Script of
