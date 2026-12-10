@@ -123,6 +123,10 @@ void GameDarkHalf::handleVerb() {
 		_inventoryItems[kItemNewFilm].locationId = -2;
 		toggleInventory();
 		toggleInventory();
+		// Original bug (fixed): the original returns here without clearing the "use X with Y" mode, as the end of
+		// handleVerb does. The film stayed selected, so the next click became "use new film on <object>"
+		_isSecondObjectMode = false;
+		_hotspotTextId = -1;
 		return;
 	}
 
@@ -134,6 +138,9 @@ void GameDarkHalf::handleVerb() {
 		_inventoryItems[kItemBottleWithWick].locationId = -1;
 		toggleInventory();
 		toggleInventory();
+		// Original bug (fixed): the "use X with Y" mode isn't cleared in the original (see the camera above)
+		_isSecondObjectMode = false;
+		_hotspotTextId = -1;
 		return;
 	}
 
@@ -144,6 +151,9 @@ void GameDarkHalf::handleVerb() {
 		_inventoryItems[kItemMolotovCocktail].locationId = -1;
 		toggleInventory();
 		toggleInventory();
+		// Original bug (fixed): the "use X with Y" mode isn't cleared in the original (see the camera above)
+		_isSecondObjectMode = false;
+		_hotspotTextId = -1;
 		return;
 	}
 
