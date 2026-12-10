@@ -532,17 +532,14 @@ uint ScreenEffect::getBitCount(int value) {
 }
 
 uint ScreenEffect::getSeed(uint bitCount) const {
-	// Only used values are implemented
-	switch (bitCount) {
-	case 13:
-		return 0x3500;
-	case 15:
-		return 0xB400;
-	case 16:
-		return 0x12000;
-	default:
+	// Table of the Genus library, indexed by bitCount - 1
+	static const uint kSeeds[] = {
+		0x3, 0x6, 0xC, 0x14, 0x30, 0x60, 0xB8, 0x110, 0x240, 0x500, 0xCA0, 0x1B00,
+		0x3500, 0x6000, 0xB400, 0x12000, 0x20400, 0x72000, 0x90000, 0x140000
+	};
+	if (bitCount < 1 || bitCount > ARRAYSIZE(kSeeds))
 		return 1;
-	}
+	return kSeeds[bitCount - 1];
 }
 
 } // End of namespace WW
