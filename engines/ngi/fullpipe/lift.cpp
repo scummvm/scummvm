@@ -705,8 +705,8 @@ void Lift::initLift(Scene *scene, AniObject *hero, int enterQueueId, int exitQue
 	Command *first = _enterQueue->getCommandByIndex(0);
 	if (!first)
 		return;
-	_x = first->_x;
-	_y = first->_y;
+	_x = first->getParamFloat("x", 0.0f); // XML commands keep named parameters only
+	_y = first->getParamFloat("y", 0.0f);
 	_lift = scene->findAniObjectById(ANI_LIFT, 1);
 
 	// the buttons are the copies 1, 2 ... of ANI_LIFTBUTTON (ADDANI of SC_COMMON), all start pushed
