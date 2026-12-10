@@ -93,7 +93,7 @@ Common::Error Ultima0Engine::loadGameStream(Common::SeekableReadStream *stream) 
 	syncSavegame(s);
 
 	stopMidi();
-	replaceView(_player._level == 0 ? "WorldMap" : "Dungeon");
+	replaceView(_player._level == 0 ? "WorldMap" : "Dungeon", true);
 
 	return Common::kNoError;
 }

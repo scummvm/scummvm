@@ -37,6 +37,10 @@ struct KeybindingRecord {
 };
 
 static const KeybindingRecord MINIMAL_KEYS[] = {
+	{ KEYBIND_SAVE, "SAVE_GAME", _s("Save game"), "F5", nullptr },
+	{ KEYBIND_RESTORE, "RESTORE_GAME", _s("Restore game"), "F7", nullptr },
+	{ KEYBIND_EXIT_GAME, "EXIT_GAME", _s("Exit game"), "A+x", nullptr },
+	{ KEYBIND_MAIN_MENU, "MAIN_MENU", _s("Main menu"), "A+m", nullptr },
 	{ KEYBIND_ESCAPE, "ESCAPE", _s("Escape"), "ESCAPE", "JOY_Y" },
 	{ KEYBIND_NONE, nullptr, nullptr, nullptr, nullptr }
 };
@@ -157,6 +161,8 @@ Common::KeymapArray MetaEngine::initKeymaps(KeybindingMode mode) {
 				act->addDefaultInputMapping(r->_joy);
 			if (r->_action == KEYBIND_ENTER)
 				act->addDefaultInputMapping("x");	// x also works to eXit
+			else if (r->_action == KEYBIND_RESTORE)
+				act->addDefaultInputMapping("A+r");
 			else if (r->_action == KEYBIND_SELECT)
 				act->addDefaultInputMapping("RETURN");
 			else if (r->_action == KEYBIND_QUIT)

@@ -23,6 +23,7 @@
 #include "common/config-manager.h"
 #include "graphics/cursorman.h"
 #include "graphics/screen.h"
+#include "ultima/shared/engine/hotkeys.h"
 #include "ultima/ultima0/events.h"
 #include "ultima/ultima0/gfx/gfx_surface.h"
 #include "ultima/ultima0/views/views.h"
@@ -116,7 +117,24 @@ void Events::processEvent(Common::Event &ev) {
 		break;
 	case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
 		CursorMan.showMouse(false);
-		msgAction(ActionMessage(ev.customType));
+		switch (ev.customType) {
+		case Shared::HOTKEY_SAVE:
+			g_engine->saveGameDialog();
+			break;
+		case Shared::HOTKEY_RESTORE:
+			g_engine->loadGameDialog();
+			break;
+		case Shared::HOTKEY_EXIT:
+			g_engine->quitGame();
+			break;
+		case Shared::HOTKEY_MAIN_MENU:
+			g_engine->stopMidi();
+			replaceView("Title", true);
+			break;
+		default:
+			msgAction(ActionMessage(ev.customType));
+			break;
+		}
 		break;
 	case Common::EVENT_LBUTTONDOWN:
 	case Common::EVENT_RBUTTONDOWN:

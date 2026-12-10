@@ -23,6 +23,7 @@
 #define ULTIMA0_METAENGINE_H
 
 #include "backends/keymapper/keymapper.h"
+#include "ultima/shared/engine/hotkeys.h"
 
 namespace Ultima {
 namespace Ultima0 {
@@ -37,7 +38,13 @@ enum KeybindingAction {
 	KEYBIND_SELECT, KEYBIND_FOOD, KEYBIND_RAPIER, KEYBIND_AXE,
 	KEYBIND_SHIELD, KEYBIND_BOW, KEYBIND_AMULET,
 
-	KEYBIND_NONE
+	KEYBIND_NONE,
+
+	// Actions common to the Ultima games
+	KEYBIND_SAVE = Shared::HOTKEY_SAVE,
+	KEYBIND_RESTORE = Shared::HOTKEY_RESTORE,
+	KEYBIND_EXIT_GAME = Shared::HOTKEY_EXIT,
+	KEYBIND_MAIN_MENU = Shared::HOTKEY_MAIN_MENU
 };
 
 enum KeybindingMode {
