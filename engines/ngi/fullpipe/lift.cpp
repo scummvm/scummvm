@@ -730,22 +730,20 @@ void Lift::initLift(Scene *scene, AniObject *hero, int enterQueueId, int exitQue
 	}
 }
 
-// CLift::OpenDoor (153990): a closing door opens from the mirrored frame; another movement
-// is replaced by the closed statics and the opening; a door at rest in ST_LFT_OPEN_NEW likewise
+// CLift::OpenDoor (153990): a closing door opens from the mirrored frame
 void Lift::openDoor() {
 	if (_lift->currMovement()) {
 		if (_lift->currMovement()->_id == MV_LFT_OPEN)
 			return;
 		if (_lift->currMovement()->_id == MV_LFT_CLOSE) {
-			const Movement *movement = _lift->currMovement()->_currMovement ? _lift->currMovement()->_currMovement : _lift->currMovement();
-			const int startFrame = movement->_phases.size() - _lift->currMovement()->_curFrame;
-			_lift->startMovement(MV_LFT_OPEN, 0, startFrame);
+			const int startFrame = _lift->currMovement()->_phases.size() - _lift->getCurFrame();
+			_lift->startMovement(MV_LFT_OPEN, 0, -1, false, false, false, startFrame);
 		} else {
-			_lift->setStatic(ST_LFT_CLOSED);
+			_lift->setStatic(ST_LFT_CLOSED, false);
 			_lift->startMovement(MV_LFT_OPEN, 0, -1);
 		}
-	} else if (_lift->currStatics()->_staticsId == ST_LFT_OPEN_NEW) {
-		_lift->setStatic(ST_LFT_OPEN_NEW);
+	} else if (_lift->_staticsId == ST_LFT_OPEN_NEW) {
+		_lift->setStatic(ST_LFT_OPEN_NEW, false);
 	} else {
 		_lift->startMovement(MV_LFT_OPEN, 0, -1);
 	}
@@ -791,10 +789,10 @@ void Lift::resetButtons() {
 		states->setSubVarAsInt(floors[floor], 23070 + 3 * (floor == 0 ? 9 : floor - 1) + 1);
 }
 
-// CLift::OnResetDest: the walk to the lift was interrupted, the button comes up
+// CLift::OnResetDest (153AF8): the walk to the lift was interrupted, the button comes up
 void Lift::onResetDest(MessageQueue *queue) {
-	if (_selected && queue && queue->_title == "lift_mctl_queue") {
-		_selected->setStatic(_controller->getStaticsNormal(_selected->currStatics()->_staticsId, false));
+	if (_selected && queue->_title == "lift_mctl_queue") {
+		_selected->setStatic(_controller->getStaticsNormal(_selected->_staticsId, false), false);
 		_selected = nullptr;
 	}
 }
