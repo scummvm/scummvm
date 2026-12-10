@@ -974,8 +974,11 @@ void NGIEngine::onStartQueue(uint32 queueId, uint32 sceneId) {
 		_gameLoader->_interactionController->onStartQueue();
 	if (_inventory)
 		_inventory->onStartQueue();
-	for (uint i = 0; i < _sceneStack.size(); i++)
-		_sceneStack[i]->onStartQueue(queueId, sceneId);
+	for (uint i = 0; i < _sceneStack.size(); i++) {
+		// CGame::OnStartQueue (FCD3C) skips scenes that are not serializable (CGObject +4)
+		if (_gameVersion < 201509 || _sceneStack[i]->_serializable)
+			_sceneStack[i]->onStartQueue(queueId, sceneId);
+	}
 }
 
 // CGame::OnStopQueue (FCD96)
@@ -985,8 +988,10 @@ void NGIEngine::onStopQueue() {
 		_gameLoader->_interactionController->onStopQueue();
 	if (_inventory)
 		_inventory->onStopQueue();
-	for (uint i = 0; i < _sceneStack.size(); i++)
-		_sceneStack[i]->onStopQueue();
+	for (uint i = 0; i < _sceneStack.size(); i++) {
+		if (_gameVersion < 201509 || _sceneStack[i]->_serializable)
+			_sceneStack[i]->onStopQueue();
+	}
 }
 
 // CGame::Render (scene stack or scene, inventory), CCursorController::Render, CRender::Present
