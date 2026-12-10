@@ -258,6 +258,7 @@ class Scene : public Background {
 	void init();
 	virtual void render(bool clear = true);
 	void renderMiddleLayer();
+	void renderShown(GameObject *object);
 	/** CScene::RenderDbg: outlines, enabled with --debugflags=bounds */
 	void renderDebug();
 	void drawContent(int minPri, int maxPri, bool drawBG);

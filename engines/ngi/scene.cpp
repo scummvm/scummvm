@@ -1415,6 +1415,18 @@ bool Scene::hasWidescreenBars() const {
 	return bars;
 }
 
+// the shown test and CVisibleObject::Render (vfn28) of CScene::Render
+void Scene::renderShown(GameObject *object) {
+	if (!(object->_flags & 4))
+		return;
+	if (object->_objtype == kObjTypePictureObject)
+		static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
+	else if (object->_objtype == kObjTypeStaticANIObject)
+		static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
+	else
+		warnOnce("STUB/untested: CVisibleObject::Render of a CSelection");
+}
+
 void Scene::render(bool clear) {
 	debugC(6, kDebugDrawing, ">>>>> Scene::render()");
 	if (clear)
@@ -1427,31 +1439,18 @@ void Scene::render(bool clear) {
 				_aniObjects.size(), _roamingObjects.size());
 		}
 		sortRenderablesPersistent();
-		Common::Array<GameObject *> visibleObjects;
-		for (GameObject *object : _renderables) {
-			if (object->_flags & 4)
-				visibleObjects.push_back(object);
-		}
 
-		// CScene::Render: controller bottom layer, objects with z >= 0, OnRender hook, GUI, physics,
-		// objects with z < 0, controller top layer
+		// CScene::Render (11FA78): bottom layer, z >= 0, OnRender, GUI, physics, z < 0, top layer
 		if (_controller)
 			_controller->onRenderBottom(Common::Point(_x, _y));
-		bool renderedLayer = false;
-		for (GameObject *object : visibleObjects) {
-			if (!renderedLayer && object->_z < 0) {
-				renderMiddleLayer();
-				renderedLayer = true;
-			}
-			if (object->_objtype == kObjTypePictureObject)
-				static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
-			else if (object->_objtype == kObjTypeStaticANIObject)
-				static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
-			else
-				warnOnce("STUB/untested: CVisibleObject::Render of a CSelection");
-		}
-		if (!renderedLayer)
-			renderMiddleLayer();
+		uint split = 0;
+		while (split < _renderables.size() && !(_renderables[split]->_z < 0))
+			split++;
+		for (uint i = 0; i < split; i++)
+			renderShown(_renderables[i]);
+		renderMiddleLayer();
+		for (uint i = split; i < _renderables.size(); i++)
+			renderShown(_renderables[i]);
 		if (_controller)
 			_controller->onRenderTop(Common::Point(_x, _y));
 		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
