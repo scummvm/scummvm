@@ -290,11 +290,9 @@ void FPController::onHide() {
 			ani->unload();
 		}
 	}
-	if (_react) {
-		_react->stopMovementAndroid(false);
-		_react->_objectFlags &= ~1;
-		_react->_flags &= ~4;
-	}
+	_react->stopMovementAndroid(false);
+	_react->_objectFlags &= ~1;
+	_react->_flags &= ~4;
 	if (_interactItemId) {
 		if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
 			item->setState(0);
