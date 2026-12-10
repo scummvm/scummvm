@@ -919,14 +919,21 @@ PictureObject *Scene::getNextPictureObject(const PictureObject *picture) const {
 	return found ? next : nullptr;
 }
 
+// from 201509 the ids are unsigned (PIC ids go up to 63314), _id holds their low word
+static bool isSameId(int16 id, int wanted) {
+	if (g_ngi->_gameVersion >= 201509)
+		return static_cast<uint16>(id) == static_cast<uint16>(wanted);
+	return id == wanted;
+}
+
 PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 	for (uint i = g_ngi->_gameVersion >= 201509 ? 0 : 1; i < _pictureObjects.size(); i++) {
-		if (_pictureObjects[i]->_id == objId && _pictureObjects[i]->_copyId == flags)
+		if (isSameId(_pictureObjects[i]->_id, objId) && _pictureObjects[i]->_copyId == flags)
 			return _pictureObjects[i];
 	}
 	// CScene::FindPictureObject (121FFE): then the roaming map
 	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype == kObjTypePictureObject && object->_id == objId && object->_copyId == flags)
+		if (object->_objtype == kObjTypePictureObject && isSameId(object->_id, objId) && object->_copyId == flags)
 			return static_cast<PictureObject *>(object);
 	}
 
@@ -937,19 +944,19 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 GameObject *Scene::findVisibleObject(int objectId, int copyId) {
 	if (g_ngi->_gameVersion >= 201509) {
 		for (PictureObject *picture : _pictureObjects) {
-			if (picture->_id == objectId && picture->_copyId == copyId)
+			if (isSameId(picture->_id, objectId) && picture->_copyId == copyId)
 				return picture;
 		}
 		for (Selection *selection : _selections) {
-			if (selection->_id == objectId && selection->_copyId == copyId)
+			if (isSameId(selection->_id, objectId) && selection->_copyId == copyId)
 				return selection;
 		}
 		for (AniObject *ani : _aniObjects) {
-			if (ani->_id == objectId && ani->_copyId == copyId)
+			if (isSameId(ani->_id, objectId) && ani->_copyId == copyId)
 				return ani;
 		}
 		for (GameObject *object : _roamingObjects) {
-			if (object->_id == objectId && object->_copyId == copyId)
+			if (isSameId(object->_id, objectId) && object->_copyId == copyId)
 				return object;
 		}
 		return nullptr;
@@ -957,7 +964,7 @@ GameObject *Scene::findVisibleObject(int objectId, int copyId) {
 	if (PictureObject *picture = findPictureObjectById(objectId, copyId))
 		return picture;
 	for (Selection *selection : _selections) {
-		if (selection->_id == objectId && selection->_copyId == copyId)
+		if (isSameId(selection->_id, objectId) && selection->_copyId == copyId)
 			return selection;
 	}
 	return findAniObjectById(objectId, copyId);
@@ -966,19 +973,19 @@ GameObject *Scene::findVisibleObject(int objectId, int copyId) {
 // CScene::FindVisibleObjectAnyCopy (11F7EC): pictures, selections, animations, the other objects
 GameObject *Scene::findVisibleObjectAnyCopy(int objectId) {
 	for (PictureObject *picture : _pictureObjects) {
-		if (picture->_id == objectId)
+		if (isSameId(picture->_id, objectId))
 			return picture;
 	}
 	for (Selection *selection : _selections) {
-		if (selection->_id == objectId)
+		if (isSameId(selection->_id, objectId))
 			return selection;
 	}
 	for (AniObject *ani : _aniObjects) {
-		if (ani->_id == objectId)
+		if (isSameId(ani->_id, objectId))
 			return ani;
 	}
 	for (GameObject *object : _roamingObjects) {
-		if (object->_id == objectId)
+		if (isSameId(object->_id, objectId))
 			return object;
 	}
 	return nullptr;
