@@ -72,6 +72,12 @@ public:
 	bool wantsKeyboardFocus() override;
 	Common::U32String getSpokenDescription() const override;
 
+	/** Set a stable, clamped content position without kinetic scrolling. */
+	void setScrollPosition(int position);
+	void ensureVisible(Widget *widget);
+	int getScrollPosition() const;
+	int getMaximumScrollPosition() const;
+
 	void cancelDrag() override;
 	void cancelTickle() override;
 
