@@ -78,11 +78,15 @@ CastleEngine::CastleEngine(OSystem *syst, const ADGameDescription *gd) : Freesca
 	_playerStepIndex = 2;
 
 	_angleRotations.push_back(5);
-	if (_cellMovement) {
+	if (_cellMovement && !_smoothMovement && isSpectrum()) {
 		// The original's speeds ($D281) and turn ($D287)
 		_playerSteps[0] = 30;
 		_playerSteps[1] = 60;
 		_playerSteps[2] = 240;
+		_angleRotations[0] = 10;
+	} else if (_cellMovement && !_smoothMovement) {
+		// The DOS release's running speed and turn, from its data
+		_playerSteps[2] = 200;
 		_angleRotations[0] = 10;
 	}
 
@@ -850,8 +854,16 @@ bool CastleEngine::checkIfGameEnded() {
 			playSound(_soundIndexFallen, false);
 
 			stopMovement();
-			// If shield is less than 11 after a fall, the game ends
-			if (_gameStateVars[k8bitVariableShield] > 5) {
+			int strength = _gameStateVars[k8bitVariableShield];
+			if (isDOS() && _cellMovement) {
+				// The DOS release takes more strength the higher the fall (0xD668)
+				int damage = MIN(8, (_cellMovement->_fallCells - _cellMovement->_maxFall) * 2 / _currentArea->getScale() + 1);
+				if (strength >= damage) {
+					_gameStateVars[k8bitVariableShield] = strength - damage;
+					return false;
+				}
+			} else if (strength > 5) {
+				// If shield is less than 11 after a fall, the game ends
 				_gameStateVars[k8bitVariableShield] -= 5;
 				return false; // Game can continue
 			}
@@ -2250,6 +2262,9 @@ void CastleEngine::tryToCollectKey() {
 void CastleEngine::updateTimeVariables() {
 	if (_gameStateControl != kFreescapeGameStatePlaying)
 		return;
+	// The DOS release checks the objects that appeared (0x9439)
+	if (_cellMovement && _cellMovement->_settle && isDOS())
+		settleOnCells();
 	// The original spends its next pass on the drop, before it reads the keys (Lcba4)
 	if (_cellMovement && _cellMovement->_drop)
 		dropOnCells();

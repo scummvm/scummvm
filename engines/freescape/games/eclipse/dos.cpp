@@ -43,9 +43,8 @@ void EclipseEngine::initDOS() {
 	_soundIndexStart = 9;
 	_soundIndexAreaChange = 5;
 
-	// Without the smoother movement, the player moves as in the original
-	if (!_smoothMovement)
-		_cellMovement = new EclipseCellMovement(true, true);
+	// The player moves as in the original, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(true, true);
 }
 
 void EclipseEngine::loadHeartFramesDOS(Common::SeekableReadStream *file, int restOffset, int beatOffset) {

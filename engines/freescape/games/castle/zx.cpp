@@ -41,9 +41,8 @@ void CastleEngine::initZX() {
 	_soundIndexStart = 7;
 	_soundIndexAreaChange = 7;
 
-	// Without the smoother movement, the player moves as in the original
-	if (!_smoothMovement)
-		_cellMovement = new EclipseCellMovement(true, false);
+	// The player moves as in the original, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(true, false);
 	// The original's view scales x, y and z by 40, 64 and 32
 	_fieldOfView = 2.0f * Math::rad2deg(atan(32.0f / 40.0f));
 	_viewAspectRatio = 64.0f / 40.0f;

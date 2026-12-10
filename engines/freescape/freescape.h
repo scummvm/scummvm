@@ -404,6 +404,7 @@ public:
 	Common::Point getNormalizedPosition(Common::Point position);
 	virtual bool onScreenControls(Common::Point mouse);
 	virtual void updatePlayerMovement(float deltaTime);
+	void updateMovementKeys();
 	void updatePlayerMovementSmooth(float deltaTime);
 	void updatePlayerMovementClassic(float deltaTime);
 	void resolveCollisions(Math::Vector3d newPosition);
@@ -417,9 +418,22 @@ public:
 	bool riseOnCells(bool runConditions = true);
 	void lowerOnCells();
 	void dropOnCells();
+	int feetOnCells();
 	void afterCellAction();
+	void reportCellMove();
+	void runCellConditions();
 	bool crushedOnCells(Object *obj);
 	void settleOnCells();
+	// Smooth movement under the same rules: every frame makes a little of a step
+	void updatePlayerMovementOnCells(float deltaTime);
+	void tryCellMove(const Math::Vector3d &goal, int16 end[3]);
+	void endCellStep();
+	float _cellStepTravel;     // in the original's units, since the conditions last ran
+	uint16 _cellStepCollided;  // the object those conditions run the code of
+	bool _cellStepFace;        // it is a face the player met, which the floors under them do not replace
+	bool _cellStepBlocked;     // it stopped the player
+	Area *_cellStepArea;
+	float _cameraHeight;       // follows the eyes after climbs, falls and changes of posture
 	void startFatalFall();
 	virtual void checkIfStillInArea();
 	void changePlayerHeight(int index);

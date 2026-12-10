@@ -72,6 +72,7 @@ public:
 	bool _climbed;
 	bool _fell;
 	bool _fellTooFar;
+	uint8 _fallCells;  // how far the last fall went
 	int16 _target[3];  // where the last move ended
 	bool _settle;      // objects appeared: they may crush the player, or push them away from their faces
 	bool _drop;        // the player entered an area or an object vanished
@@ -120,6 +121,7 @@ public:
 
 	int _radius;
 	bool _facesInVolume; // Total Eclipse 2 and the DOS release only stop at faces inside the swept volume
+	bool _landsTooFar;   // Castle Master DOS: a fall too far still collides with what is below
 
 private:
 	bool decreases(int axis) const;

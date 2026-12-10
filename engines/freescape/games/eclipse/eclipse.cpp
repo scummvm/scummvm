@@ -106,7 +106,7 @@ EclipseEngine::EclipseEngine(OSystem *syst, const ADGameDescription *gd) : Frees
 	_angleRotations.push_back(5);
 	_angleRotations.push_back(10);
 	_angleRotations.push_back(15);
-	if (_cellMovement && isSpectrum()) {
+	if (_cellMovement && !_smoothMovement && isSpectrum()) {
 		// The original's heart, step sizes ($6ACF) and turns ($6AD4)
 		_maxShield = 60;
 		_playerSteps[0] = 25;
@@ -114,7 +114,7 @@ EclipseEngine::EclipseEngine(OSystem *syst, const ADGameDescription *gd) : Frees
 		_playerSteps[2] = 100;
 		_angleRotations[1] = 15;
 		_angleRotations[2] = 45;
-	} else if (_cellMovement) {
+	} else if (_cellMovement && !_smoothMovement) {
 		// The DOS release's step sizes and turns (0x692D)
 		_playerSteps[0] = 15;
 		_angleRotations[2] = 45;
@@ -459,10 +459,11 @@ void EclipseEngine::gotoArea(uint16 areaID, int entranceID) {
 			_playerHeightNumber = 1;
 		if (isSpectrum())
 			_playerStepIndex = 2;
-		if (_cellMovement) {
+		if (_cellMovement)
+			_cellMovement->_drop = true;
+		if (_cellMovement && !_smoothMovement) {
 			_gameStateVars[30] = 0; // Timer ticks since entering the area
 			_areaTimerEvent = true;
-			_cellMovement->_drop = true;
 			_currentArea->resetStructure();
 		}
 		traverseEntrance(entranceID);
@@ -725,7 +726,7 @@ void EclipseEngine::pressedKey(const int keycode) {
 		} else {
 			_resting = true;
 			insertTemporaryMessage(_messagesList[7], _countdown - 2);
-			if (!_cellMovement || !isSpectrum())
+			if (!isSpectrum() || _smoothMovement)
 				_countdown = _countdown - 5;
 		}
 	} else if (keycode == kActionFaceForward) {
@@ -882,7 +883,7 @@ bool EclipseEngine::onScreenControls(Common::Point mouse) {
 }
 
 void EclipseEngine::releasedKey(const int keycode) {
-	if (keycode == kActionRiseOrFlyUp || (keycode == kActionRest && _cellMovement && isSpectrum()))
+	if (keycode == kActionRiseOrFlyUp || (keycode == kActionRest && isSpectrum() && !_smoothMovement))
 		_resting = false;
 	else if (keycode == kActionRunModifier) {
 		// Shift released: restore previous step size
@@ -1245,8 +1246,8 @@ void EclipseEngine::updateTimeVariables() {
 		settleOnCells();
 	if (_cellMovement && _cellMovement->_drop)
 		dropOnCells();
-	// The ZX Spectrum release keeps its own time
-	bool zxTime = _cellMovement && isSpectrum();
+	// The ZX Spectrum release keeps its own time, when moving in steps
+	bool zxTime = isSpectrum() && !_smoothMovement;
 	if (zxTime)
 		updateTimeVariablesZX();
 	// This function only executes "on collision" room/global conditions

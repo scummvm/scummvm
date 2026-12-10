@@ -215,14 +215,19 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 	debugC(1, kFreescapeDebugMove, "player height: %d", _playerHeight);
 
 	if (_cellMovement) {
-		// The original stands the player in the middle of the entrance cell
+		// The original stands the player in the middle of the entrance cell, on the axes the entrance gives
+		const Math::Vector3d &origin = entrance->getOrigin();
 		float halfCell = 16.0f / scale;
-		_position.x() += halfCell;
-		_position.z() += halfCell;
-		if (_flyMode)
-			_position.y() = entrance->getOrigin().y() + halfCell;
+		if (origin.x() >= 0)
+			_position.x() += halfCell;
+		if (origin.z() >= 0)
+			_position.z() += halfCell;
+		if (origin.y() < 0)
+			_position.y() = _lastPosition.y();
+		else if (_flyMode)
+			_position.y() = origin.y() + halfCell;
 		else // The eyes are in the middle of the top cell of the body, which _playerHeight rounds down
-			_position.y() = entrance->getOrigin().y() + 32 * (_playerHeightNumber + 1) - halfCell;
+			_position.y() = origin.y() + 32 * (_playerHeightNumber + 1) - halfCell;
 	}
 
 	_sensors = _currentArea->getSensors();
@@ -524,10 +529,24 @@ void FreescapeEngine::checkIfStillInArea() {
 }
 
 void FreescapeEngine::updatePlayerMovement(float deltaTime) {
-	if (_smoothMovement)
+	if (_smoothMovement && _cellMovement && !_noClipMode)
+		updatePlayerMovementOnCells(deltaTime);
+	else if (_smoothMovement)
 		updatePlayerMovementSmooth(deltaTime);
 	else
 		updatePlayerMovementClassic(deltaTime);
+}
+
+// Smooth movement goes on while the keys are held
+void FreescapeEngine::updateMovementKeys() {
+	if (_moveForward && !_eventManager->isActionActive(kActionMoveUp))
+		_moveForward = false;
+	if (_moveBackward && !_eventManager->isActionActive(kActionMoveDown))
+		_moveBackward = false;
+	if (_strafeLeft && !_eventManager->isActionActive(kActionMoveLeft))
+		_strafeLeft = false;
+	if (_strafeRight && !_eventManager->isActionActive(kActionMoveRight))
+		_strafeRight = false;
 }
 
 void FreescapeEngine::updatePlayerMovementClassic(float deltaTime) {
@@ -601,15 +620,7 @@ void FreescapeEngine::updatePlayerMovementClassic(float deltaTime) {
 }
 
 void FreescapeEngine::updatePlayerMovementSmooth(float deltaTime) {
-	if (_moveForward && !_eventManager->isActionActive(kActionMoveUp))
-		_moveForward = false;
-	if (_moveBackward && !_eventManager->isActionActive(kActionMoveDown))
-		_moveBackward = false;
-	if (_strafeLeft && !_eventManager->isActionActive(kActionMoveLeft))
-		_strafeLeft = false;
-	if (_strafeRight && !_eventManager->isActionActive(kActionMoveRight))
-		_strafeRight = false;
-
+	updateMovementKeys();
 	if (!_moveForward && !_moveBackward && !_strafeLeft && !_strafeRight)
 		return;
 
@@ -830,6 +841,12 @@ int toCells(float coord, int scale) {
 	return floor(coord * scale / 32 + 0.5f);
 }
 
+// A coordinate in the original's units, 64 per cell, for an area of this scale
+int16 toUnits(float coord, int scale) {
+	float unit = 2.0f * scale;
+	return floor(coord * unit + 0.5f);
+}
+
 // An object as the original's movement code sees it, for an area of this scale
 CellObject toCellObject(Object *obj, int scale) {
 	CellObject cell;
@@ -873,9 +890,8 @@ void FreescapeEngine::prepareCellMovement() {
 
 // The original units are 64 per cell, where a cell is 32 / scale here
 void FreescapeEngine::positionToCells(int16 position[3]) {
-	float unit = 2.0f * _currentArea->getScale();
 	for (int axis = 0; axis < 3; axis++)
-		position[axis] = floor(_position.getValue(axis) * unit + 0.5f);
+		position[axis] = toUnits(_position.getValue(axis), _currentArea->getScale());
 }
 
 void FreescapeEngine::positionFromCells(const int16 position[3]) {
@@ -907,8 +923,7 @@ void FreescapeEngine::stepOnCells(float yaw, int sign) {
 		target[2 * i] += sign * distance;
 	}
 
-	// Dark Side's feet are in the middle of the cell under the body, the later games' at its bottom
-	int feet = _flyMode ? 0 : (_cellMovement->_body - 1) * 64 + (isDark() ? 0 : 32);
+	int feet = feetOnCells();
 	position[1] -= feet;
 	target[1] = position[1];
 	debugC(1, kFreescapeDebugMove, "Cell step from %d %d %d to %d %d %d", position[0], position[1], position[2], target[0], target[1], target[2]);
@@ -994,6 +1009,7 @@ void FreescapeEngine::dropOnCells() {
 		for (int axis = 0; axis < 3; axis++)
 			position[axis] = eyes[axis];
 	} else {
+		_cellMovement->_fallCells = cells;
 		if (cells > _cellMovement->_maxFall && !isDark()) {
 			// As at the end of a move ($C6D0)
 			_pitch = 0;
@@ -1009,9 +1025,21 @@ void FreescapeEngine::dropOnCells() {
 		startFatalFall();
 }
 
+// How far below the eyes a move starts: Dark Side's feet are in the middle of the cell under the body,
+// the later games' at its bottom
+int FreescapeEngine::feetOnCells() {
+	return _flyMode ? 0 : (_cellMovement->_body - 1) * 64 + (isDark() ? 0 : 32);
+}
+
 // The collision code and the conditions after each action (Dark Side ZX $8D4D, Total Eclipse ZX $8EF7)
 void FreescapeEngine::afterCellAction() {
 	_lastPosition = _position;
+	reportCellMove();
+	runCellConditions();
+}
+
+// A fall or a climb of the last move
+void FreescapeEngine::reportCellMove() {
 	if (_cellMovement->_fellTooFar && (isEclipse() || isCastle())) {
 		// Not fatal there (Total Eclipse ZX $C6D0, Castle Master Lcb78): checkIfGameEnded() takes its toll
 		_pitch = 0;
@@ -1023,21 +1051,29 @@ void FreescapeEngine::afterCellAction() {
 		playSound(_soundIndexStepDown, false, Sound::kTypeMovement);
 	else if (_cellMovement->_climbed)
 		playSound(_soundIndexStepUp, false, Sound::kTypeMovement);
+}
 
+// The code of the object the player collided with, then the conditions of the area and the global ones
+void FreescapeEngine::runCellConditions() {
 	Object *obj = _cellMovement->_collided ? _currentArea->objectWithID(_cellMovement->_collided) : nullptr;
 	if (obj && obj->isGeometric()) {
 		GeometricObject *gobj = (GeometricObject *)obj;
-		bool bump = _cellMovement->_blocked && isEclipse();
+		bool bump = _cellMovement->_blocked && (isEclipse() || (isCastle() && isDOS()));
 		if (!gobj->_conditionSource.empty()) {
 			executeObjectConditions(gobj, false, true, false);
 			// The DOS release also bumps after code that played no sound and went nowhere (0xCFD8)
 			bump = bump && isDOS() && _firstSound && !_gotoExecuted;
 		} else if (_cellMovement->_blocked && !isEclipse() && !isCastle())
 			setGameBit(31);
-		if (bump) {
-			// Total Eclipse's own code for it ($8EF4, DOS 0xCF95)
+		// Total Eclipse's own code for it ($8EF4, DOS 0xCF95), Castle Master DOS's (0x93AF); smooth movement
+		// does not wait for it
+		int bumpSound = isCastle() ? 32 : (isDOS() ? 22 : 3);
+		if (bump && _smoothMovement) {
+			if (!isPlayingSound(Sound::kTypeMovement) && (!_sound || _sound->isSoundAvailable(bumpSound)))
+				playSound(bumpSound, false, Sound::kTypeMovement);
+		} else if (bump) {
 			FCLInstruction sound(Token::SOUND);
-			sound.setSource(isDOS() ? 22 : 3);
+			sound.setSource(bumpSound);
 			sound.setAdditional(true);
 			executeSound(sound);
 		}
@@ -1066,6 +1102,8 @@ void FreescapeEngine::settleOnCells() {
 	_cellMovement->_settle = false;
 	prepareCellMovement();
 	uint16 areaID = _currentArea->getAreaID();
+	int scale = _currentArea->getScale();
+	GeometricObject *touched = nullptr;
 	for (uint i = 0; i < _cellMovement->_appeared.size();) {
 		uint32 key = _cellMovement->_appeared[i];
 		if (key >> 16 != areaID) {
@@ -1074,14 +1112,24 @@ void FreescapeEngine::settleOnCells() {
 		}
 		_cellMovement->_appeared.remove_at(i);
 		Object *obj = _currentArea->objectWithID(key & 0xFFFF);
-		if (obj && !_playerWasCrushed && crushedOnCells(obj)) {
-			_playerWasCrushed = true;
-			_avoidRenderingFrames = 60 * 3;
-			if (isEclipse())
-				playSoundFx(2, true);
-			_shootingFrames = 0;
+		if (!obj || _playerWasCrushed || !crushedOnCells(obj))
+			continue;
+		// Castle Master DOS: an object at most three cells a side takes strength and runs its code (0xD37A)
+		CellObject cell = toCellObject(obj, scale);
+		if (isCastle() && isDOS() && cell.size[0] <= 3 * scale && cell.size[1] <= 3 * scale && cell.size[2] <= 3 * scale) {
+			if (_gameStateVars[k8bitVariableShield] > 0)
+				_gameStateVars[k8bitVariableShield]--;
+			touched = (GeometricObject *)obj;
+			continue;
 		}
+		_playerWasCrushed = true;
+		_avoidRenderingFrames = 60 * 3;
+		if (isEclipse())
+			playSoundFx(2, true);
+		_shootingFrames = 0;
 	}
+	if (touched && !_playerWasCrushed)
+		executeObjectConditions(touched, false, true, false);
 	if (!isDark() || _playerWasCrushed || _hasFallen)
 		return;
 	int16 position[3];
@@ -1089,6 +1137,120 @@ void FreescapeEngine::settleOnCells() {
 	_cellMovement->move(position, position);
 	positionFromCells(position);
 	_lastPosition = _position;
+}
+
+// Smooth movement under the original's rules: every frame the player makes a little of a step, and
+// each step's worth of travel runs what the original runs after a step
+void FreescapeEngine::updatePlayerMovementOnCells(float deltaTime) {
+	updateMovementKeys();
+	if (_cellStepArea != _currentArea) {
+		_cellStepArea = _currentArea;
+		_cellStepTravel = 0;
+		_cellStepCollided = 0;
+		_cellStepFace = false;
+		_cellStepBlocked = false;
+		_cameraHeight = _position.y();
+	}
+	deltaTime = MIN(deltaTime, 0.1f);
+
+	float angle = Math::deg2rad(_yaw);
+	Math::Vector3d forward(cos(angle), 0, sin(angle));
+	Math::Vector3d left(-forward.z(), 0, forward.x());
+	Math::Vector3d direction;
+	if (_moveForward)
+		direction += forward;
+	if (_moveBackward)
+		direction -= forward;
+	if (_strafeLeft)
+		direction += left;
+	if (_strafeRight)
+		direction -= left;
+
+	if (direction.length() > 0.5f && !_hasFallen && !_playerWasCrushed) {
+		direction.normalize();
+		// As fast as the smooth movement of the other releases
+		float distance = _playerSteps[_playerStepIndex] * 5.0f * deltaTime;
+		int scale = _currentArea->getScale();
+		prepareCellMovement();
+		int16 start[3];
+		positionToCells(start);
+		start[1] -= feetOnCells();
+
+		// The whole move, or else along one axis, as the player slides along what stops them
+		Math::Vector3d goals[3] = {_position + direction * distance, _position, _position};
+		goals[1].x() = goals[0].x();
+		goals[2].z() = goals[0].z();
+		int16 end[3];
+		tryCellMove(goals[0], end);
+		uint16 collided = _cellMovement->_collided;
+		bool blocked = _cellMovement->_blocked;
+		int chosen = 0;
+		if (blocked && !_cellMovement->_climbed && !_cellMovement->_fell && !_cellMovement->_fellTooFar) {
+			float best = (end[0] - start[0]) * direction.x() + (end[2] - start[2]) * direction.z();
+			for (int i = 1; i < 3; i++) {
+				tryCellMove(goals[i], end);
+				float progress = (end[0] - start[0]) * direction.x() + (end[2] - start[2]) * direction.z();
+				if (progress > best + 0.5f) {
+					best = progress;
+					chosen = i;
+				}
+			}
+			// The chosen move again, as the one that falls, climbs and collides
+			tryCellMove(goals[chosen], end);
+		}
+
+		// The player keeps what is finer than the original's units where the move got there
+		for (int axis = 0; axis < 3; axis += 2) {
+			float goal = goals[chosen].getValue(axis);
+			_position.setValue(axis, end[axis] == toUnits(goal, scale) ? goal : end[axis] / (2.0f * scale));
+		}
+		if (end[1] != start[1])
+			_position.y() = (end[1] + feetOnCells()) / (2.0f * scale);
+		_lastPosition = _position;
+		reportCellMove();
+
+		// The end of the step runs the code of the last face met, else of the last object under the player
+		if (blocked) {
+			_cellStepCollided = collided;
+			_cellStepFace = true;
+			_cellStepBlocked = !chosen;
+		} else if (!_cellStepFace && collided)
+			_cellStepCollided = collided;
+		_cellStepTravel += distance * 2 * scale;
+		int step = _playerSteps[_playerStepIndex] * scale;
+		if (_cellStepTravel >= step) {
+			_cellStepTravel -= step;
+			endCellStep();
+		}
+	} else if (_cellStepTravel > 0) {
+		_cellStepTravel = 0;
+		endCellStep();
+	}
+
+	// The eyes follow climbs, falls and changes of posture
+	_cameraHeight += (_position.y() - _cameraHeight) * (1.0f - exp(-deltaTime / 0.06f));
+}
+
+// A move from the feet towards goal under the original's rules, which leaves the player where they are
+void FreescapeEngine::tryCellMove(const Math::Vector3d &goal, int16 end[3]) {
+	int scale = _currentArea->getScale();
+	positionToCells(end);
+	end[1] -= feetOnCells();
+	int16 target[3] = {toUnits(goal.x(), scale), end[1], toUnits(goal.z(), scale)};
+	_cellMovement->startAction();
+	_cellMovement->move(end, target);
+}
+
+// The end of a step, smoothly made: the conditions run with the object it collided with
+void FreescapeEngine::endCellStep() {
+	debugC(1, kFreescapeDebugMove, "Smooth step ended at %f %f %f, object %d%s", _position.x(), _position.y(), _position.z(),
+		   _cellStepCollided, _cellStepBlocked ? ", blocked" : "");
+	_cellMovement->_collided = _cellStepCollided;
+	_cellMovement->_blocked = _cellStepBlocked;
+	_cellStepCollided = 0;
+	_cellStepFace = false;
+	_cellStepBlocked = false;
+	runCellConditions();
 }
 
 } // namespace Freescape

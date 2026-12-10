@@ -73,6 +73,7 @@ CellMovement::CellMovement(bool dos) : _dos(dos) {
 	_body = 1;
 	_maxClimb = 1;
 	_maxFall = 2;
+	_fallCells = 0;
 	for (int axis = 0; axis < 3; axis++)
 		_target[axis] = 0;
 	_settle = false;
@@ -374,6 +375,7 @@ bool DarkCellMovement::crushes(const CellObject &obj, const int16 position[3]) c
 EclipseCellMovement::EclipseCellMovement(bool facesInVolume, bool dos) : CellMovement(dos) {
 	_radius = 10;
 	_facesInVolume = facesInVolume;
+	_landsTooFar = false;
 	_visibleGlobal = false;
 	for (int axis = 0; axis < 3; axis++) {
 		_position[axis] = 0;
@@ -698,10 +700,12 @@ void EclipseCellMovement::endSweep() {
 		_fallFrom[1] -= _belowDistance;
 		for (int axis = 0; axis < 3; axis++)
 			_desired[axis] = _fallFrom[axis];
-		if (cellOf(_belowDistance) <= _maxFall) {
+		_fallCells = cellOf(_belowDistance);
+		if (_fallCells <= _maxFall || _landsTooFar)
 			_collided = _belowID;
+		if (_fallCells <= _maxFall)
 			_fell = true;
-		} else
+		else
 			_fellTooFar = true;
 		return;
 	}

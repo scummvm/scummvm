@@ -55,9 +55,8 @@ void EclipseEngine::initZX() {
 	_soundIndexCrushed = 8;
 	_soundIndexMissionComplete = 16;
 
-	// Without the smoother movement, the player moves as in the original
-	if (!_smoothMovement)
-		_cellMovement = new EclipseCellMovement(isEclipse2(), false);
+	// The player moves as in the original, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(isEclipse2(), false);
 	// The same view as Dark Side's ($8310)
 	_fieldOfView = 2.0f * Math::rad2deg(atan(21.0f / 32.0f));
 	_viewAspectRatio = 64.0f / 32.0f;
