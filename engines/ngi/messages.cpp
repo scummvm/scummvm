@@ -41,17 +41,14 @@ namespace NGI {
 // The queue whose command runs: the scene handlers look it up by id (getMessageQueueById)
 static MessageQueue *s_executingQueue = nullptr;
 
-// CIDList::FindId: 0 for a name that is not in the list
+// CIDList::FindId (1054D8)
 static uint32 findId(const Common::String &name) {
-	uint32 id = 0;
-	if (!name.empty() && g_ngi->_gameProject)
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
+	return g_ngi->_gameProject->_objectIds.find(name.c_str());
 }
 
 // The scene of a command: the parameter "scene" (FindScene), else the scene of the queue
 static Scene *commandScene(Scene *queueScene, const Command *cmd) {
-	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+	Scene *scene = queueScene;
 	const Common::String name = cmd->getParamString("scene", "");
 	if (!name.empty())
 		scene = g_ngi->findScene(findId(name));
@@ -965,8 +962,7 @@ void MessageQueue::executeCmdPause(Command *cmd) {
 }
 
 // The object of a MOVETO command: "obj" (a name) else "objId", with the copy "copy"
-static GameObject *moveToObject(Scene *queueScene, const Command *cmd) {
-	Scene *scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+static GameObject *moveToObject(Scene *scene, const Command *cmd) {
 	if (!scene)
 		return nullptr;
 	uint32 id = 0;
@@ -1317,9 +1313,9 @@ void MessageQueue::executeCmdHide(Command *cmd) {
 	GameObject *object = scene->findVisibleObject(id, copy);
 	if (!object) {
 		if (cmd->getParamInt("objId", 0) == 0 ||
-				(id = cmd->getParamInt("objId", 0), (object = scene->findVisibleObject(id, copy)) == nullptr)) {
+				(id = cmd->getParamInt("objId", 0), (object = _scene->findVisibleObject(id, copy)) == nullptr)) {
 			if (copy == 0)
-				object = scene->findVisibleObjectAnyCopy(id);
+				object = _scene->findVisibleObjectAnyCopy(id);
 		}
 	}
 	if (!object) {
@@ -1332,7 +1328,7 @@ void MessageQueue::executeCmdHide(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStartMove (10D2C0): CAniObject::StartMovement (F0D46), no queue id
 void MessageQueue::executeCmdStartMove(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1359,7 +1355,7 @@ void MessageQueue::executeCmdStartMove(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStartSliding (10D49C)
 void MessageQueue::executeCmdStartSliding(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1386,7 +1382,7 @@ void MessageQueue::executeCmdStartSliding(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStopMovement (10E248): CAniObject::StopMovement(id) (EEB6A)
 void MessageQueue::executeCmdStopMovement(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1406,7 +1402,7 @@ void MessageQueue::executeCmdStopMovement(Command *cmd) {
 
 // CMessageQueue::ExecuteCmdStatic (10E514): SetStatic (slot 140), the mirror stays by default
 void MessageQueue::executeCmdStatic(Command *cmd) {
-	Scene *scene = commandScene(_scene, cmd);
+	Scene *scene = _scene;
 	if (!scene)
 		return;
 	const uint32 aniId = findId(cmd->getParamString("ani", ""));
@@ -1485,7 +1481,7 @@ void MessageQueue::update(uint32 elapsed) {
 
 // CMessageQueue::UpdateCmdStartMove (10F740): the original crashes on a missing object
 void MessageQueue::updateCmdStartMove(Command *cmd) {
-	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
+	Scene *scene = _scene;
 	if (!scene) {
 		nextCommand();
 		return;
@@ -1511,7 +1507,7 @@ void MessageQueue::updateCmdStartMove(Command *cmd) {
 
 // CMessageQueue::UpdateCmdStartSliding (10F81C)
 void MessageQueue::updateCmdStartSliding(Command *cmd) {
-	Scene *scene = _scene ? _scene : g_ngi->getCurrentScene();
+	Scene *scene = _scene;
 	AniObject *ani = scene ? commandAni(scene, findId(cmd->getParamString("ani", "")), cmd->getParamInt("copy", 0), cmd) : nullptr;
 	if (!ani || ani->isSlidingEnd(cmd->getParamFloat("endX", 0.0f), cmd->getParamFloat("endY", 0.0f))) {
 		if (ani)
