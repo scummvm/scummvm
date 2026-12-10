@@ -361,6 +361,7 @@ public:
 	 * @param actorIdx 3D actor index
 	 */
 	void initBody(BodyType bodyIdx, int16 actorIdx);
+	void initBodyBoundingBox(ActorStruct &actor);
 
 	/**
 	 * Initialize actors
