@@ -568,6 +568,11 @@ void Menu::menuDemo() {
 			// TODO: Play the 1997 demo's screenshot slideshow.
 			return;
 		}
+		const bool resumeGame = _engine->_canResumeGame;
+		// The reel replaces the active scene. Resume from its autosave afterwards.
+		if (resumeGame && _engine->_scene->isGameRunning() && !_engine->autoSave()) {
+			return;
+		}
 		_engine->_gameState->initEngineVars();
 		_engine->_scene->_newCube = 193;
 		_engine->_scene->_flagChgCube = ScenePositionType::kScene;
@@ -578,6 +583,7 @@ void Menu::menuDemo() {
 		_engine->mainLoop();
 		_engine->_sound->stopSamples();
 		_engine->_scene->stopRunningGame();
+		_engine->_canResumeGame = resumeGame;
 		_engine->_lba2Attract = false;
 		_engine->_input->enableKeyMap(uiKeyMapId);
 		_engine->_screens->loadMenuImage(false);
@@ -890,8 +896,7 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			const uint32 idleTime = _engine->isLBA2() ? _engine->toSeconds(60) :
 				(_engine->isDemo() ? 60000 : 53180);
 			const bool attract = _engine->isLBA2() && _engine->_input->toggleActionIfActive(TwinEActionType::UIAttract);
-			// TODO: Preserve the paused LBA2 session when starting the attract reel.
-			if (!_engine->_canResumeGame && (attract || loopMillis - startMillis > idleTime)) {
+			if (attract || loopMillis - startMillis > idleTime) {
 				return kDemoMenu;
 			}
 		}
@@ -1262,7 +1267,7 @@ EngineState Menu::run() {
 	case (int32)TextId::toContinueGame:
 	case (int32)TextId::kContinueGame: {
 		// LBA2 Resume: continue the paused session, otherwise load the autosave (current.lba).
-		if (_engine->isLBA2() && _engine->_canResumeGame) {
+		if (_engine->isLBA2() && _engine->_canResumeGame && _engine->_scene->isGameRunning()) {
 			_engine->_canResumeGame = false;
 			_engine->_sceneLoopState = SceneLoopState::Continue;
 			_engine->_sound->resumeSamples();
