@@ -339,6 +339,24 @@ int32 Collision::checkObjCol(int32 actorIdx) {
 			}
 		}
 	}
+	if (_engine->isLBA2() && ptrobj->_workFlags.bIsDoingSuperHit) {
+		const IVec3 extent(ptrobj->SizeSHit, ptrobj->SizeSHit, ptrobj->SizeSHit);
+		mins = ptrobj->_superHitPosition - extent;
+		maxs = ptrobj->_superHitPosition + extent;
+		for (int32 a = 0; a < _engine->_scene->_nbObjets; ++a) {
+			const ActorStruct *target = _engine->_scene->getActor(a);
+			if (a == actorIdx || target->_body == -1 || target->_flags.bIsInvisible || target->_carryBy == actorIdx) {
+				continue;
+			}
+			const IVec3 targetMins = target->posObj() + target->_boundingBox.mins;
+			const IVec3 targetMaxs = target->posObj() + target->_boundingBox.maxs;
+			if (mins.x < targetMaxs.x && maxs.x > targetMins.x && mins.y < targetMaxs.y && maxs.y > targetMins.y && mins.z < targetMaxs.z && maxs.z > targetMins.z) {
+				_engine->_actor->hitObj(actorIdx, a, ptrobj->_hitForce, ptrobj->_beta + LBAAngles::ANGLE_180);
+				ptrobj->_workFlags.bIsDoingSuperHit = 0;
+				ptrobj->_workFlags.bWAIT_SUPER_HIT = 1;
+			}
+		}
+	}
 
 	return ptrobj->_objCol;
 }
