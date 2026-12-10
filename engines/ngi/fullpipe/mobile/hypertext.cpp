@@ -31,30 +31,6 @@
 
 namespace NGI {
 
-namespace {
-
-// CCommand::CCommand(CXmlNode &) (10EDBC): the texts of the game only have user commands
-Command *createCommand(const XmlNode &node) {
-	CommandParams attributes;
-	for (uint i = 0; i < node.attrCount(); i++)
-		attributes[node.attrName(i)] = node.attrValue(i);
-	Common::String kind = attributes.getValOrDefault("cmd");
-	kind.toUppercase();
-	if (kind != "USER" && kind != "12")
-		warning("STUB/untested: CHyperText::Parse: the command '%s' of a text is not a user command", kind.c_str());
-
-	const Common::String wait = attributes.getValOrDefault("wait");
-	Command *command = new Command();
-	command->_cmd = kCmdUser;
-	command->_messageName = attributes.getValOrDefault("type", kind);
-	command->_args = attributes;
-	command->_excFlags = 2;
-	command->_wait = wait == "1" || wait == "true" || wait == "yes";
-	return command;
-}
-
-} // End of anonymous namespace
-
 // CHyperText::CHyperText (153894)
 HyperText::HyperText(const Common::String &font, const Common::String &redFont, const Common::String &text, const XmlNode *node) {
 	_font = g_ngi->getFont(font);
@@ -91,11 +67,7 @@ void HyperText::parse(const Common::String &text, const XmlNode *node) {
 			position = found;
 		}
 		if (link) {
-			// a text without its node: the original indexes a null pointer
-			if (!node)
-				warning("STUB/untested: CHyperText::Parse: the text '%s' has no TEXT node", text.c_str());
-			const XmlNode none;
-			item.command = createCommand(node ? (*node)[commandIndex] : none);
+			item.command = new Command((*node)[commandIndex]);
 			++commandIndex;
 		} else {
 			item.command = nullptr;
@@ -129,8 +101,8 @@ void HyperText::onMouseUp(float x, float y) {
 	for (uint i = 0; i < _items.size(); i++) {
 		const Item &item = _items[i];
 		if (item.command && item.hit) {
-			debugC(1, kDebugInfo, "INFO t %u HYPERTEXT link %u: %s %s", g_system->getMillis(), i, item.command->_messageName.c_str(),
-				item.command->_args.getValOrDefault("persId").c_str());
+			debugC(1, kDebugInfo, "INFO t %u HYPERTEXT link %u: %s %s", g_system->getMillis(), i, item.command->getParamString("type", "").c_str(),
+				item.command->getParamString("persId", "").c_str());
 			g_ngi->getSceneInStack(0)->execCmd(item.command, 1);
 			g_ngi->playSound(SND_CMN_078, 0);
 			return;
