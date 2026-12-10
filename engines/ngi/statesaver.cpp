@@ -29,6 +29,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/saveext.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -47,6 +48,9 @@ bool GameLoader::writeSavegame(Scene *sc, const char *fname, const Common::Strin
 	SaveHeader header;
 
 	v->setSubVarAsInt("Scene", sc->_sceneId);
+
+	if (g_ngi->_stateManager)
+		g_ngi->_stateManager->syncToGameVar(_gameVar->getSubVarByName("OBJSTATES"));
 
 	saveScenePicAniInfos(sc->_sceneId);
 	memset(&header, 0, sizeof(header));

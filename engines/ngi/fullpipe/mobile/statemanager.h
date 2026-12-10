@@ -115,13 +115,11 @@ public:
 	void setXmlData(const XmlNode &node);
 
 	// DEVIATION D-statemanager-2: saves keep the object states in the GameVar OBJSTATES (Windows
-	// format), not states.sav; after a load the numbers are taken from it
+	// format), not states.sav; they are written to it before a save and taken from it after a load
 	void syncFromGameVar(GameVar *states);
+	void syncToGameVar(GameVar *states) const;
 
 private:
-	/** the GameVar OBJSTATES variable of the object follows its state number (D-statemanager-2) */
-	void mirrorToGameVar(const ObjState *objState);
-
 	typedef Common::HashMap<Common::String, Common::Array<IntData *> > IntDataMap;
 
 	Common::Array<ObjState *> _objStates; // +8

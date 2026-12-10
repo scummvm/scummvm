@@ -344,7 +344,6 @@ void StateManager::setState(const Common::String &objTitle, int state) {
 		if (_objStates[i]->_title == objTitle) {
 			_objStates[i]->_curState = state;
 			debugC(1, kDebugSceneLogic, "StateManager::setState: \"%s\" = %d", transCyrillic(objTitle), state);
-			mirrorToGameVar(_objStates[i]);
 			setActivity();
 			return;
 		}
@@ -361,7 +360,6 @@ void StateManager::setState(const Common::String &objTitle, const Common::String
 			if (objState->_states[j]->_name == stateTitle) {
 				objState->_curState = objState->_states[j]->_value;
 				debugC(1, kDebugSceneLogic, "StateManager::setState: \"%s\" = \"%s\" (%d)", transCyrillic(objTitle), transCyrillic(stateTitle), objState->_curState);
-				mirrorToGameVar(objState);
 				setActivity();
 				return;
 			}
@@ -463,12 +461,15 @@ void StateManager::setXmlData(const XmlNode &node) {
 }
 
 // DEVIATION D-statemanager-2: see the header
-void StateManager::mirrorToGameVar(const ObjState *objState) {
-	// one GameVar per title: it belongs to the first object with it (found by GetStateId)
-	if (!g_ngi->_gameLoader || !g_ngi->_gameLoader->_gameVar || getObjStatePtr(objState->_title) != objState)
+void StateManager::syncToGameVar(GameVar *states) const {
+	if (!states)
 		return;
-	if (GameVar *states = g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES"))
-		states->setSubVarAsInt(objState->_title, objState->_curState);
+	for (uint i = 0; i < _objStates.size(); i++) {
+		const ObjState *objState = _objStates[i];
+		// one GameVar per title: it belongs to the first object with it (found by GetStateId)
+		if (getObjStatePtr(objState->_title) == objState)
+			states->setSubVarAsInt(objState->_title, objState->_curState);
+	}
 }
 
 // DEVIATION D-statemanager-2: see the header

@@ -1164,7 +1164,6 @@ int NGIEngine::getStateId(const Common::String &objname) {
 
 void NGIEngine::setState(const Common::String &name, int state) {
 	if (_stateManager) {
-		// CStateManager::SetState (it keeps the GameVar in step, see StateManager::mirrorToGameVar)
 		_stateManager->setState(name, state);
 		return;
 	}
