@@ -2054,21 +2054,27 @@ void Scene::message(const Common::String &nameRef, const Common::String &paramRe
 	}
 }
 
-// CScene::OnKeyDown (12071A): the dialogs, then the controller
+// CScene::OnKeyDown (12071A): the dialogs, the GUI, the controller
 void Scene::onKeyDown(uint32 key) {
 	g_ngi->dialogController().onKeyDown(key);
+	if (_guiManager)
+		_guiManager->onKeyDown(key);
 	if (_controller)
 		_controller->onKeyDown(key);
 }
 
-// CScene::OnChar
+// CScene::OnChar (11FD5E): the GUI, then the controller
 void Scene::onChar(char ch) {
+	if (_guiManager)
+		_guiManager->onChar(ch);
 	if (_controller)
 		_controller->onChar(ch);
 }
 
-// CScene::OnKeyUp: the controller
+// CScene::OnKeyUp (11FD80): the GUI, then the controller
 void Scene::onKeyUp(uint32 key) {
+	if (_guiManager)
+		_guiManager->onKeyUp(key);
 	if (_controller)
 		_controller->onKeyUp(key);
 }
