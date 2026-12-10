@@ -144,8 +144,6 @@ void Foil::cleanPoint(int x, int y) {
 }
 
 float Foil::getCleanPercent() const {
-	if (_covered.empty())
-		return 0.0f;
 	int clean = 0;
 	for (bool covered : _covered)
 		clean += !covered;
