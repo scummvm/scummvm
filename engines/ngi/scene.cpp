@@ -1910,7 +1910,7 @@ void Scene::onHide() {
 	}
 	for (GameObject *object : _roamingObjects) {
 		object->onHide();
-		if (object->_objtype == kObjTypeStaticANIObject)
+		if (object->isClassId(4))
 			addRoamingObjectParam(static_cast<AniObject *>(object));
 	}
 }
@@ -2360,7 +2360,7 @@ void Scene::addRoamingObjectParam(AniObject *ani) {
 void Scene::updateRoamingsParams() {
 	clearRoamingParams();
 	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype == kObjTypeStaticANIObject)
+		if (object->isClassId(4))
 			addRoamingObjectParam(static_cast<AniObject *>(object));
 	}
 }
