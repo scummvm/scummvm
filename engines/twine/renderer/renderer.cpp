@@ -284,6 +284,12 @@ IVec3 Renderer::longInverseRot(int32 x, int32 y, int32 z) {
 	return IVec3((int32)vx, (int32)vy, (int32)vz);
 }
 
+IVec3 Renderer::modelPointInWorld(int32 index) {
+	assert(index >= 0 && index < ARRAYSIZE(_modelData.computedPoints));
+	const I16Vec3 &point = _modelData.computedPoints[index];
+	return longInverseRot(point.x, point.y, point.z);
+}
+
 IVec3 Renderer::rot(const IMatrix3x3 &matrix, int32 x, int32 y, int32 z) {
 	const int32 vx = (matrix.row1.x * x + matrix.row1.y * y + matrix.row1.z * z) >> 14;
 	const int32 vy = (matrix.row2.x * x + matrix.row2.y * y + matrix.row2.z * z) >> 14;
@@ -529,11 +535,11 @@ uint8 *Renderer::prepareLines(const Common::Array<BodyLine> &lines, int32 &numOf
 	return renderBufferPtr;
 }
 
-uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData, bool canUseBodyTex, const byte *fogClut) {
+uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData, bool canUseBodyTex, const byte *fogClut, int32 fogShade) {
 	const Common::Array<BodyPolygon> &polygons = bodyData.getPolygons();
 	const Common::Array<uint32> &textures = bodyData.getTextures();
 	const bool retailLba2 = _engine->isLBA2() && !bodyData.isEarlyLBA2();
-	const byte *solidClut = fogClut ? fogClut + 256 * _engine->_screens->_exteriorPaletteLevel : nullptr;
+	const byte *solidClut = fogClut ? fogClut + 256 * fogShade : nullptr;
 
 	for (const BodyPolygon &polygon : polygons) {
 		const uint8 materialType = polygon.materialType;
@@ -700,13 +706,13 @@ const Renderer::RenderCommand *Renderer::depthSortRenderCommands(int32 numOfPrim
 	return _renderCmds;
 }
 
-bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface &rasterizer) {
+bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface &rasterizer, int32 fogShade) {
 	const uint32 atlasSize = fogClut ? (textureAtlas ? 65536 : 0) : _engine->_resources->_bodyTextureAtlasSize;
 	const byte *atlas = fogClut ? textureAtlas : _engine->_resources->_bodyTextureAtlas;
 	const bool canUseBodyTex = _engine->isLBA2() && atlas && atlasSize >= 65536;
 	int32 numOfPrimitives = 0;
 	uint8 *renderBufferPtr = _renderCoordinatesBuffer;
-	renderBufferPtr = preparePolygons(bodyData, numOfPrimitives, renderCmds, renderBufferPtr, modelData, canUseBodyTex, fogClut);
+	renderBufferPtr = preparePolygons(bodyData, numOfPrimitives, renderCmds, renderBufferPtr, modelData, canUseBodyTex, fogClut, fogShade);
 	renderBufferPtr = prepareLines(bodyData.getLines(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 	prepareSpheres(bodyData.getSpheres(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 
@@ -717,7 +723,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 
 	if (canUseBodyTex) {
 		const byte *clut = fogClut ? fogClut : _engine->_screens->getClutGouraud();
-		const uint32 page = fogClut ? 1 + (fogClut - _engine->_screens->_exteriorFogClut) / (16 * 256) : 0;
+		const uintptr offset = reinterpret_cast<uintptr>(fogClut) - reinterpret_cast<uintptr>(_engine->_screens->_exteriorFogClut);
+		const uint32 page = offset < sizeof(_engine->_screens->_exteriorFogClut) ? 1 + offset / (16 * 256) : 0;
 		const uint32 atlasGeneration = fogClut ? 0 : _engine->_resources->getBodyTextureGeneration();
 		rasterizer.setBodyTexture(atlas, atlasSize, atlasGeneration, clut, sizeof(_engine->_screens->_clutGouraud), (_engine->_screens->getClutGeneration() << 5) | page);
 	}
@@ -798,20 +805,27 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 	return true;
 }
 
-void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &poswr, Common::Rect &modelRect) {
+void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &poswr, Common::Rect &modelRect, bool staticModel) {
 	const int32 numVertices = bodyData.getNumVertices();
-	const int32 numBones = bodyData.getNumBones();
+	const int32 numBones = staticModel ? 0 : bodyData.getNumBones();
 
 	const Common::Array<BodyVertex> &vertices = bodyData.getVertices();
 
 	IMatrix3x3 *modelMatrix = &_matricesTable[0];
 
-	const BodyBone &firstBone = bodyData.getBone(0);
-	processRotatedElement(modelMatrix, vertices, angleVec.x, angleVec.y, angleVec.z, firstBone, modelData);
+	if (staticModel) {
+		IMatrix3x3 rotation;
+		rotMatIndex2(&rotation, &_matrixWorld, IVec3(0, angleVec.y, angleVec.z));
+		rotMatIndex2(modelMatrix, &rotation, IVec3(angleVec.x, 0, 0));
+		rotList(vertices, 0, numVertices, modelData->computedPoints, modelMatrix, IVec3());
+	} else {
+		const BodyBone &firstBone = bodyData.getBone(0);
+		processRotatedElement(modelMatrix, vertices, angleVec.x, angleVec.y, angleVec.z, firstBone, modelData);
+	}
 
 	int32 numOfPrimitives = 0;
 
-	if (numBones - 1 != 0) {
+	if (numBones > 1) {
 		numOfPrimitives = numBones - 1;
 		int boneIdx = 1;
 		modelMatrix = &_matricesTable[boneIdx];
@@ -928,21 +942,22 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 			const Common::Array<BodyNormal> &allNormals = bodyData.getNormals();
 			uint32 vIdx = 0;
 			uint32 fIdx = bodyData.getNumVertexNormals();
-			for (int32 boneIdx = 0; boneIdx < numBones; ++boneIdx) {
+			for (int32 boneIdx = 0; boneIdx < MAX<int32>(numBones, 1); ++boneIdx) {
 				const IMatrix3x3 *lightMatrix = &_matricesTable[boneIdx];
 				const int64 lx = (int64)lightMatrix->row1.x * _normalLight.x + (int64)lightMatrix->row2.x * _normalLight.y + (int64)lightMatrix->row3.x * _normalLight.z;
 				const int64 ly = (int64)lightMatrix->row1.y * _normalLight.x + (int64)lightMatrix->row2.y * _normalLight.y + (int64)lightMatrix->row3.y * _normalLight.z;
 				const int64 lz = (int64)lightMatrix->row1.z * _normalLight.x + (int64)lightMatrix->row2.z * _normalLight.y + (int64)lightMatrix->row3.z * _normalLight.z;
 
-				const BodyBone &bone = bodyData.getBone(boneIdx);
-				for (int32 i = 0; i < bone.numVertices && vIdx < bodyData.getNumVertexNormals(); ++i, ++vIdx) {
+				const int32 vertexNormals = staticModel ? fIdx : bodyData.getBone(boneIdx).numVertices;
+				const int32 faceNormals = staticModel ? numNormals - fIdx : bodyData.getBone(boneIdx).numNormals;
+				for (int32 i = 0; i < vertexNormals && vIdx < bodyData.getNumVertexNormals(); ++i, ++vIdx) {
 					if (vIdx < allNormals.size() && vIdx < ARRAYSIZE(modelData->normalTable)) {
 						const BodyNormal &n = allNormals[vIdx];
 						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
 						modelData->normalTable[vIdx] = dot > 0 ? (int16)CLIP<int32>((int32)((dot + (1LL << 29)) >> 30), 0, 15) : 0;
 					}
 				}
-				for (int32 i = 0; i < bone.numNormals; ++i, ++fIdx) {
+				for (int32 i = 0; i < faceNormals; ++i, ++fIdx) {
 					if (fIdx < allNormals.size() && fIdx < ARRAYSIZE(modelData->normalTable)) {
 						const BodyNormal &n = allNormals[fIdx];
 						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
@@ -950,7 +965,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 					}
 				}
 			}
-		} else {
+		} else if (!staticModel) {
 			uint16 *currentShadeDestination = (uint16 *)modelData->normalTable;
 			IMatrix3x3 *lightMatrix = &_matricesTable[0];
 
@@ -995,7 +1010,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	}
 }
 
-bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, int32 gamma, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface *rasterizer) {
+bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, int32 gamma, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface *rasterizer, int32 fogShade, bool staticModel) {
 	IVec3 renderAngle;
 	renderAngle.x = alpha;
 	renderAngle.y = beta;
@@ -1016,23 +1031,21 @@ bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, i
 		poswr.z = z;
 	}
 
-	if (!bodyData.isAnimated() && !(_engine->isLBA2() && bodyData.getNumBones() > 0)) {
-#if 0
-		// TODO: fill modeldata.flattenedpoints
-		// not used in original source release
-		int32 numOfPrimitives = 0;
-		RenderCommand* renderCmds = _renderCmds;
-		return renderModelElements(numOfPrimitives, bodyData, &renderCmds, &_modelData, modelRect);
-#else
+	if (_engine->isLBA2()) {
+		if (!bodyData.getNumVertices() || bodyData.getNumVertices() > ARRAYSIZE(_modelData.computedPoints)) {
+			return false;
+		}
+		staticModel |= !bodyData.getNumBones();
+	} else if (!bodyData.isAnimated()) {
 		error("Unsupported unanimated model render for model index %i!", bodyData.hqrIndex());
-#endif
 	}
 	// restart at the beginning of the renderTable
 	RenderCommand *renderCmds = _renderCmds;
-	if (bodyData.isAnimated() || (_engine->isLBA2() && bodyData.getNumBones() > 0)) {
-		animModel(&_modelData, bodyData, renderCmds, renderAngle, poswr, modelRect);
+	animModel(&_modelData, bodyData, renderCmds, renderAngle, poswr, modelRect, staticModel);
+	if (fogShade < 0) {
+		fogShade = _engine->_screens->_exteriorPaletteLevel;
 	}
-	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect, textureAtlas, fogClut, rasterizer ? *rasterizer : *_rasterizer)) {
+	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect, textureAtlas, fogClut, rasterizer ? *rasterizer : *_rasterizer, fogShade)) {
 		modelRect.right = -1;
 		modelRect.bottom = -1;
 		modelRect.left = -1;
