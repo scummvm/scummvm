@@ -324,6 +324,10 @@ void Actor::startInitObj(int16 actorIdx) {
 
 		initSprite(actor->_sprite, actorIdx);
 
+		actor->_spriteMoveSpeed = 0;
+		actor->_spriteMoveFraction = 500;
+		actor->_spriteMoveTime = _engine->timerRef;
+
 		if (_engine->isLBA2() && actor->_flags.bHasSpriteAnim3D) {
 			const T_ANIM_3DS *anim = _engine->_resources->getAnim(actor->A3DS.Num);
 			actor->A3DS.Deb = actor->_sprite;

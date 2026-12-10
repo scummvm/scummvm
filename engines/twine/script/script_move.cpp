@@ -173,6 +173,15 @@ int32 ScriptMove::mPOS_POINT(TwinEEngine *engine, MoveScriptContext &ctx) {
 	}
 
 	ctx.actor->_posObj = sp;
+	if (engine->isLBA2() && !engine->isLBA2Demo1996()) {
+		engine->_actor->checkCarrier(ctx.actorIdx);
+		if (ctx.actor->_carryBy != -1 && !(ctx.actor->_carryBy & CARRY_BY_DECORS)) {
+			ctx.actor->_carryBy = -1;
+		}
+		if (IS_HERO(ctx.actorIdx)) {
+			engine->_scene->_startYFalling = 0;
+		}
+	}
 
 	return 0;
 }
@@ -301,11 +310,15 @@ int32 ScriptMove::mGOTO_POINT_3D(TwinEEngine *engine, MoveScriptContext &ctx) {
 	ctx.actor->_beta = engine->_movements->getAngle(ctx.actor->_posObj.x, ctx.actor->_posObj.z, sp.x, sp.z);
 	ctx.actor->_spriteActorRotation = engine->_movements->getAngle(ctx.actor->_posObj.y, 0, sp.y, engine->_movements->_targetActorDistance);
 
-	if (engine->_movements->_targetActorDistance > 100) {
+	const bool lba2 = engine->isLBA2() && !engine->isLBA2Demo1996();
+	if (engine->_movements->_targetActorDistance > (lba2 ? 50 : 100)) {
 		ctx.undo(1);
 		return 1;
 	}
 	ctx.actor->_posObj = sp;
+	if (lba2) {
+		ctx.actor->_spriteActorRotation = 0;
+	}
 
 	return 0;
 }
@@ -319,7 +332,14 @@ int32 ScriptMove::mSPEED(TwinEEngine *engine, MoveScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsMove, "MOVE::SPEED(%i)", (int)ctx.actor->_srot);
 
 	if (ctx.actor->_flags.bSprite3D) {
-		engine->_movements->initRealValue(LBAAngles::ANGLE_0, ctx.actor->_srot, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+		if (engine->isLBA2() && !engine->isLBA2Demo1996()) {
+			const uint32 now = engine->timerRef;
+			ctx.actor->_spriteMoveFraction += (int64)(now - ctx.actor->_spriteMoveTime) * ctx.actor->_spriteMoveSpeed;
+			ctx.actor->_spriteMoveSpeed = ctx.actor->_srot;
+			ctx.actor->_spriteMoveTime = now;
+		} else {
+			engine->_movements->initRealValue(LBAAngles::ANGLE_0, ctx.actor->_srot, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+		}
 	} else if (engine->isLBA2() && ctx.actor->_move == ControlMode::kWagon) {
 		ctx.actor->_cropLeft = 0;
 		ctx.actor->_cropTop = 1;
@@ -415,7 +435,13 @@ int32 ScriptMove::mOPEN_GENERIC(TwinEEngine *engine, MoveScriptContext &ctx, int
 		ctx.actor->_doorWidth = doorStatus;
 		ctx.actor->_workFlags.bIsSpriteMoving = 1;
 		ctx.actor->_srot = 1000;
-		engine->_movements->initRealValue(LBAAngles::ANGLE_0, LBAAngles::ANGLE_351, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+		if (engine->isLBA2() && !engine->isLBA2Demo1996()) {
+			ctx.actor->_spriteMoveSpeed = ctx.actor->_srot;
+			ctx.actor->_spriteMoveFraction = 500;
+			ctx.actor->_spriteMoveTime = engine->timerRef;
+		} else {
+			engine->_movements->initRealValue(LBAAngles::ANGLE_0, LBAAngles::ANGLE_351, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+		}
 	}
 	if (engine->_scene->_numCube == LBA1SceneId::Proxima_Island_Museum && ctx.actor->_actorIdx == 16) {
 		engine->unlockAchievement("LBA_ACH_009");
@@ -467,7 +493,13 @@ int32 ScriptMove::mCLOSE(TwinEEngine *engine, MoveScriptContext &ctx) {
 		ctx.actor->_doorWidth = 0;
 		ctx.actor->_workFlags.bIsSpriteMoving = 1;
 		ctx.actor->_srot = -1000;
-		engine->_movements->initRealValue(LBAAngles::ANGLE_0, -LBAAngles::ANGLE_351, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+		if (engine->isLBA2() && !engine->isLBA2Demo1996()) {
+			ctx.actor->_spriteMoveSpeed = ctx.actor->_srot;
+			ctx.actor->_spriteMoveFraction = 500;
+			ctx.actor->_spriteMoveTime = engine->timerRef;
+		} else {
+			engine->_movements->initRealValue(LBAAngles::ANGLE_0, -LBAAngles::ANGLE_351, LBAAngles::ANGLE_17, &ctx.actor->realAngle);
+		}
 	}
 	return 0;
 }
