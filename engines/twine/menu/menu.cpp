@@ -167,7 +167,7 @@ void Menu::buildMainMenu() {
 		}
 	}
 	const bool showResume = _engine->_canResumeGame || hasAutosave;
-	const bool canSave = _engine->_canResumeGame && _engine->canSaveGameStateCurrently();
+	const bool canSave = !_engine->isDemo() && _engine->_canResumeGame && _engine->canSaveGameStateCurrently();
 	// Original only raises the box when the Resume row is present.
 	_mainMenuState.setButtonsBoxHeight(showResume ? 335 : 275);
 	if (showResume) {
@@ -565,7 +565,10 @@ int16 Menu::drawButtons(MenuSettings *menuSettings, bool hover) {
 void Menu::menuDemo() {
 	if (_engine->isLBA2()) {
 		if (_engine->isDemo()) {
-			// TODO: Play the 1997 demo's screenshot slideshow.
+			if (_engine->isLBA2Demo1997()) {
+				_engine->_menuOptions->showLba2Slideshow();
+				_engine->_screens->loadMenuImage(false);
+			}
 			return;
 		}
 		const bool resumeGame = _engine->_canResumeGame;
@@ -579,10 +582,12 @@ void Menu::menuDemo() {
 		_engine->_lba2Attract = true;
 		_engine->timerRef = 0;
 		_engine->_input->resetActionStates();
-		// TODO: Follow a completed retail reel with the slideshow and credits.
-		_engine->mainLoop();
+		const bool finished = _engine->mainLoop();
 		_engine->_sound->stopSamples();
 		_engine->_scene->stopRunningGame();
+		if (finished && _engine->_menuOptions->showLba2Slideshow()) {
+			_engine->_menuOptions->showCredits();
+		}
 		_engine->_canResumeGame = resumeGame;
 		_engine->_lba2Attract = false;
 		_engine->_input->enableKeyMap(uiKeyMapId);
