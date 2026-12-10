@@ -986,15 +986,20 @@ uint8 Grid::lba2FloorCode(const ActorStruct &actor, const IVec3 &position) {
 	return worldCodeBrick(position.x, position.y - 1, position.z);
 }
 
-void Grid::centerOnActor(const ActorStruct *actor) {
+void Grid::centerOnActor(const ActorStruct *actor, bool resetExteriorCamera) {
 	if (_engine->_scene->isOutsideScene()) {
-		const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);
-		_exteriorOffset = actor->_posObj + IVec3(ahead.x, 0, ahead.y);
-		_startCube.x = _exteriorOffset.x / SIZE_BRICK_XZ;
-		_startCube.y = actor->_posObj.y / SIZE_BRICK_Y;
-		_startCube.z = _exteriorOffset.z / SIZE_BRICK_XZ;
-		_exteriorAngles = IVec3(300, ClampAngle(LBAAngles::ANGLE_180 - actor->_beta), 0);
-		_exteriorDistance = 10500;
+		if (resetExteriorCamera) {
+			const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);
+			_exteriorOffset = actor->posObj() + IVec3(ahead.x, 0, ahead.y);
+			_startCube = IVec3(_exteriorOffset.x / SIZE_BRICK_XZ, _exteriorOffset.y / SIZE_BRICK_Y, _exteriorOffset.z / SIZE_BRICK_XZ);
+			_exteriorAngles = IVec3(300, ClampAngle(LBAAngles::ANGLE_180 - actor->_beta), 0);
+			_exteriorDistance = 10500;
+		} else {
+			// CameraCenter(0) repositions the camera without resetting its angles or distance.
+			const IVec3 &pos = actor->posObj();
+			_startCube = IVec3(pos.x / SIZE_BRICK_XZ, (pos.y + SIZE_BRICK_Y) / SIZE_BRICK_Y, pos.z / SIZE_BRICK_XZ);
+			_exteriorOffset = IVec3(_startCube.x * SIZE_BRICK_XZ, _startCube.y * SIZE_BRICK_Y, _startCube.z * SIZE_BRICK_XZ);
+		}
 		_exteriorCameraForced = false;
 		setExteriorView();
 		_engine->_redraw->_firstTime = true;

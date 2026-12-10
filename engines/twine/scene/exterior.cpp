@@ -38,10 +38,12 @@
 namespace TwinE {
 
 constexpr int kExteriorCellSize = 512;
-constexpr int kWorldSize = 32768; // classic WORLD_SIZE - one exterior cube
 constexpr int kSeaPolyCote = 4;   // classic NB_POLYS_COTE
 constexpr int32 kSeaY = -50;      // classic Y_SEA
-constexpr int kPhantomCube = 94;
+
+bool Exterior::hasLand(int x, int z) const {
+	return x >= 0 && x < 16 && z >= 0 && z < 16 && (_islandMap[z * 16 + x] & 127) != 0;
+}
 
 bool Exterior::load(TwinEEngine *engine, int cube) {
 	static const char *const islandArchives[] = {
@@ -62,15 +64,15 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_objectTexture.clear();
 	_hasAnimatedTerrain = false;
 	Terrain &current = _terrain[1][1];
-	if (cube == kPhantomCube) {
+	const bool phantom = cube == kPhantomCube;
+	if (phantom) {
 		current.ground.resize(triangleCount, water << 12);
 		current.heights.resize(vertexCount, 0);
 		current.intensity.resize(vertexCount, 0);
-		loadSkySeaTexture(engine, scene._island, engine->_gameState->getChapter() >= 2 && !engine->_flagRain);
-		return true;
 	}
-	if (scene._island >= ARRAYSIZE(islandArchives) || scene._currentCubeX >= 16 || scene._currentCubeY >= 16) {
-		warning("Invalid exterior island %u, cube coordinates (%u, %u)", scene._island, scene._currentCubeX, scene._currentCubeY);
+	if (scene._island >= ARRAYSIZE(islandArchives) || (!phantom && (scene._currentCubeX < 0 || scene._currentCubeX >= 16 ||
+	    scene._currentCubeY < 0 || scene._currentCubeY >= 16))) {
+		warning("Invalid exterior island %u, cube coordinates (%d, %d)", scene._island, scene._currentCubeX, scene._currentCubeY);
 		return false;
 	}
 	const char *archive = islandArchives[scene._island];
@@ -85,20 +87,22 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	loadSkySeaTexture(engine, scene._island, stormCleared);
 
 	Common::ScopedPtr<Common::SeekableReadStream> map(HQR::makeReadStream(archive, 0));
-	byte cubeIndices[16 * 16];
-	if (!map || map->size() != sizeof(cubeIndices) || map->read(cubeIndices, sizeof(cubeIndices)) != sizeof(cubeIndices)) {
+	if (!map || map->size() != sizeof(_islandMap) || map->read(_islandMap, sizeof(_islandMap)) != sizeof(_islandMap)) {
+		memset(_islandMap, 0, sizeof(_islandMap));
 		warning("Invalid island map in %s", archive);
-		return false;
+		return phantom;
 	}
-	const int index = cubeIndices[scene._currentCubeY * 16 + scene._currentCubeX] & 127;
-	if (!index || !loadTerrain(archive, 3 + 6 * (index - 1), earlyDemo, current)) {
-		warning("Failed to load terrain for cube %d from %s", cube, archive);
-		return false;
-	}
-	scene._alphaLight = current.alphaLight;
-	scene._betaLight = current.betaLight;
-	for (uint32 triangle : current.ground) {
-		_hasAnimatedTerrain |= (triangle & 0xC000) == 0xC000 && (triangle & 0x30) != 0;
+	if (!phantom) {
+		const int index = _islandMap[scene._currentCubeY * 16 + scene._currentCubeX] & 127;
+		if (!index || !loadTerrain(archive, 3 + 6 * (index - 1), earlyDemo, current)) {
+			warning("Failed to load terrain for cube %d from %s", cube, archive);
+			return false;
+		}
+		scene._alphaLight = current.alphaLight;
+		scene._betaLight = current.betaLight;
+		for (uint32 triangle : current.ground) {
+			_hasAnimatedTerrain |= (triangle & 0xC000) == 0xC000 && (triangle & 0x30) != 0;
+		}
 	}
 
 	for (int z = 0; z < 3; ++z) {
@@ -108,7 +112,7 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 			if ((x == 1 && z == 1) || column < 0 || column >= 16 || y < 0 || y >= 16) {
 				continue;
 			}
-			const int otherIndex = cubeIndices[y * 16 + column] & 127;
+			const int otherIndex = _islandMap[y * 16 + column] & 127;
 			if (otherIndex && !loadTerrain(archive, 3 + 6 * (otherIndex - 1), earlyDemo, _terrain[z][x])) {
 				_terrain[z][x] = Terrain();
 				warning("Failed to load neighboring terrain (%d, %d) from %s", column, y, archive);
@@ -132,8 +136,8 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 			}
 		}
 	}
-	debug(1, "Loaded exterior terrain for cube %d from %s entry %d map(%u,%u) idx %d decors %d (sea bits %04x)",
-	      cube, archive, 3 + 6 * (index - 1), scene._currentCubeX, scene._currentCubeY, index, current.decors.size(), current.seaTiles);
+	debug(1, "Loaded exterior terrain for cube %d from %s map(%d,%d) decors %d (sea bits %04x)",
+	      cube, archive, scene._currentCubeX, scene._currentCubeY, current.decors.size(), current.seaTiles);
 	return true;
 }
 
@@ -413,7 +417,7 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 	const int32 near = nearClip(target.h);
 	const Terrain &current = currentTerrain();
 	const Scene &scene = *engine->_scene;
-	if (engine->_cfgfile.PolygonDetails > 0 && scene._numCube != kPhantomCube && !current.ground.empty()) {
+	if (engine->_cfgfile.PolygonDetails > 0 && !current.ground.empty()) {
 		// DrawHorizon2ZBuf traverses the neighbors in camera-quadrant order.
 		const int quadrant = ClampAngle(engine->_grid->_exteriorAngles.y) / LBAAngles::ANGLE_90;
 		for (int row = 0; row < 3; ++row) {

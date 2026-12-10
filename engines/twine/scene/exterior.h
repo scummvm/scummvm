@@ -62,6 +62,7 @@ class Exterior {
 	};
 
 	Terrain _terrain[3][3];
+	byte _islandMap[16 * 16]{};
 	Common::HashMap<int, BodyData> _decorModels;
 	Common::Array<byte> _groundTexture;
 	Common::Array<byte> _objectTexture;
@@ -88,6 +89,9 @@ class Exterior {
 	void drawDecors(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin);
 
 public:
+	static constexpr int kWorldSize = 32768;
+	static constexpr int kPhantomCube = 94;
+	bool hasLand(int x, int z) const;
 	/** Classic GiveTerrainCol - steep / forbidden terrain poly under (x,z). */
 	bool isSteep(int32 x, int32 z) const;
 	bool load(TwinEEngine *engine, int cube);

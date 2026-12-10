@@ -271,7 +271,7 @@ public:
 
 	/** recenter screen on followed actor automatically */
 	void centerScreenOnActor();
-	void centerOnActor(const ActorStruct* actor);
+	void centerOnActor(const ActorStruct *actor, bool resetExteriorCamera = true);
 
 	/**
 	 * Draw brick sprite in the screen

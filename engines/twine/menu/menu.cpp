@@ -762,9 +762,9 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			default:
 				break;
 			}
-		} else if (_engine->isLba2Classic() && menuSettings == &_advOptionsMenuState) {
-			switch (id) {
-			case MenuButtonTypes::kPolygonDetails:
+		} else if (_engine->isLBA2() && menuSettings == (_engine->isLba2Classic() ? &_advOptionsMenuState : &_optionsMenuState)) {
+			if (id == MenuButtonTypes::kPolygonDetails) {
+				const bool drewHorizon = _engine->_cfgfile.PolygonDetails > 0;
 				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft)) {
 					_engine->_cfgfile.PolygonDetails--;
 					if (_engine->_cfgfile.PolygonDetails < 0) {
@@ -778,29 +778,9 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
 					startMillis = loopMillis;
 				}
-				break;
-			default:
-				break;
-			}
-		} else if (_engine->isLBA2() && !_engine->isLba2Classic() && menuSettings == &_optionsMenuState) {
-			switch (id) {
-			case MenuButtonTypes::kPolygonDetails:
-				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft)) {
-					_engine->_cfgfile.PolygonDetails--;
-					if (_engine->_cfgfile.PolygonDetails < 0) {
-						_engine->_cfgfile.PolygonDetails = 2;
-					}
-					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
-					startMillis = loopMillis;
-				} else if (_engine->_input->toggleActionIfActive(TwinEActionType::UIRight)) {
-					_engine->_cfgfile.PolygonDetails++;
-					_engine->_cfgfile.PolygonDetails %= 3;
-					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
-					startMillis = loopMillis;
+				if (_engine->_scene->isOutsideScene() && drewHorizon != (_engine->_cfgfile.PolygonDetails > 0)) {
+					_engine->_redraw->_firstTime = true;
 				}
-				break;
-			default:
-				break;
 			}
 		} else if (menuSettings == &_volumeMenuState) {
 			Audio::Mixer *mixer = _engine->_system->getMixer();
