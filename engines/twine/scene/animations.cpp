@@ -481,8 +481,10 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			}
 			break;
 		default:
-			// TODO: Execute LBA2 animation actions for super hits and projectile reflection (GereAnimAction).
-			// TODO: Wire 3D object throws, lightning and magic projectiles to their animation actions.
+			// TODO: Execute LBA2 super hits and projectile reflection (GereAnimAction).
+			// TODO: Apply impact, transparency and scale to the last projectile spawned by the animation.
+			// TODO: Use the left and right jump actions when choosing the jump animation.
+			// TODO: Wire 3D object throws, lightning and magic projectiles launched from model points.
 			break;
 		}
 	}
