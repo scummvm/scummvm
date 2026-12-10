@@ -1503,7 +1503,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 	}
 	if (message == "MSG_CLOSEUPSELL") {
 		if (_closeUpSell) {
-			warnOnce("CScene::StopAllQueues (MSG_CLOSEUPSELL)");
+			_scene->stopAllQueues();
 			hero()->stopMovementToPrev(false);
 		}
 		_closeUpSell = false;
