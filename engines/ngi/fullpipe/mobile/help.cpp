@@ -49,8 +49,8 @@ int findId(const char *name) {
 
 // CHelpItem::CHelpItem (1516EC)
 HelpItem::HelpItem(uint id) {
-	Scene *scene = g_ngi->findScene(SC_HELP);
-	_object = scene->findVisibleObject(id, 0);
+	_scene = g_ngi->findScene(SC_HELP);
+	_object = _scene->findVisibleObject(id, 0);
 	_enabled = true;
 	_chapter = 0;
 }
@@ -59,15 +59,9 @@ HelpItem::HelpItem(uint id) {
 HelpItem::~HelpItem() {
 }
 
-// CHelpItem::AddInteraction (1521EC): scenes load on first use here, so an interaction that is not
-// found is looked up again when the item is tried
+// CHelpItem::AddInteraction (1521EC): FindInteraction(name, 0, 0)
 void HelpItem::addInteraction(const Common::String &name) {
-	HelpInteraction interaction;
-	interaction._name = name;
-	interaction._interaction = getGameLoaderInteractionController()->findInteractionByName(name);
-	if (!interaction._interaction)
-		warnOnce("CHelpItem::AddInteraction: an interaction of a scene that is not loaded yet is looked up when the help is shown");
-	_interactions.push_back(interaction);
+	_interactions.push_back(getGameLoaderInteractionController()->findInteractionByName(name));
 }
 
 // CHelpItem::AddLogicState (15204C)
@@ -101,9 +95,7 @@ bool HelpItem::tryShow() {
 
 	bool canRun = false;
 	for (uint i = 0; i < _interactions.size(); i++) {
-		if (!_interactions[i]._interaction)
-			_interactions[i]._interaction = getGameLoaderInteractionController()->findInteractionByName(_interactions[i]._name);
-		if (_interactions[i]._interaction && _interactions[i]._interaction->canBeRunNow(true)) {
+		if (_interactions[i]->canBeRunNow(true)) {
 			canRun = true;
 			break;
 		}
@@ -237,24 +229,24 @@ void Help::cleanXml() {
 		_items[i]->cleanXml();
 }
 
-// CHelp::SetXmlData (151938): child i is item i (the index is checked here, not in the original)
+// CHelp::SetXmlData (151938): child i is item i
 void Help::setXmlData(const XmlNode &node) {
 	_chapter = node.attrInt("chapter", 0);
 	for (uint i = 0; i < node.childCount(); i++) {
-		if (node[i].name() == "HELP" && i < _items.size())
+		if (node[i].name() == "HELP")
 			_items[i]->setXmlData(node[i]);
 	}
 }
 
 // CHelp::GetXmlData (15187C)
 void Help::syncGame(Common::Serializer &s) {
-	s.syncAsSint32LE(_chapter);
+	s.syncAsUint32LE(_chapter);
 	for (uint i = 0; i < _items.size(); i++)
 		_items[i]->syncGame(s);
 }
 
 // CHelp::SetChapter (151AE8)
-void Help::setChapter(int chapter) {
+void Help::setChapter(uint32 chapter) {
 	if (_chapter < chapter)
 		_chapter = chapter;
 }

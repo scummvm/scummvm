@@ -37,6 +37,7 @@ namespace NGI {
 class AniObject;
 class GameObject;
 class Interact;
+class Scene;
 class XmlNode;
 
 /** CHelpItem (40 bytes), one HELP of help.xml: a bubble picture of SC_HELP */
@@ -62,17 +63,13 @@ public:
 	/** CHelpItem::TryShow: shows the picture when enabled and an interaction or state holds */
 	bool tryShow();
 
+	Scene *_scene = nullptr; // +0: SC_HELP
 	bool _enabled = true; // +4
-	int _chapter = 0; // +8: "enableChapter"
+	uint32 _chapter = 0; // +8: "enableChapter"
 	GameObject *_object = nullptr; // +12: the picture
 
 private:
-	struct HelpInteraction {
-		Common::String _name;
-		Interact *_interaction = nullptr;
-	};
-
-	Common::Array<HelpInteraction> _interactions; // +16
+	Common::Array<Interact *> _interactions; // +16
 	Common::Array<LogicState> _logicStates; // +28
 };
 
@@ -119,7 +116,7 @@ public:
 	Common::String getSavePath() const { return "help.sav"; }
 
 	/** CHelp::SetChapter: the chapter only grows */
-	void setChapter(int chapter);
+	void setChapter(uint32 chapter);
 	/** CHelp::DisableHelpWithId: the item with the picture of the id is disabled */
 	void disableHelpWithId(uint id);
 	/** CHelp::OnShowScene: the help of the arcades is disabled in the scene that shows it itself */
@@ -132,7 +129,7 @@ public:
 private:
 	ISceneController *_controller = nullptr; // +8: the controller of SC_HELP (CHelpController)
 	Common::Array<HelpItem *> _items; // +12
-	int _chapter = 0; // +24
+	uint32 _chapter = 0; // +24
 };
 
 } // End of namespace NGI
