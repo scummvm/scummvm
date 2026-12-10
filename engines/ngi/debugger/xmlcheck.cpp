@@ -413,9 +413,9 @@ void checkAnis(Scene &scene) {
 }
 
 void checkSounds(Scene &scene) {
-	check(scene._soundList && scene._soundList->getCount() == 2, "SOUND: two sounds, the one with an unknown id is skipped");
-	if (scene._soundList && scene._soundList->getCount() == 2) {
-		check(scene._soundList->getSound(idOf("SND_1_001")) != nullptr && scene._soundList->getSound(idOf("SND_1_002")) && scene._soundList->getSound(idOf("SND_1_002"))->getFlags() == 2, "SOUND: id and flags");
+	check(scene._soundList && scene._soundList->getCount() == 1, "SOUND: an unknown id is skipped, a second sound of an id is deleted");
+	if (scene._soundList && scene._soundList->getCount() == 1) {
+		check(scene._soundList->getSound(g_ngi->_gameProject->_objectIds.find("SND_MUS_30")) && scene._soundList->getSound(g_ngi->_gameProject->_objectIds.find("SND_MUS_30"))->getFlags() == 2, "SOUND: id and flags of the first");
 	}
 }
 
