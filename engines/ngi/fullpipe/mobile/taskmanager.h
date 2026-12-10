@@ -51,7 +51,7 @@ struct TaskHint {
 	bool enabled = true;
 };
 
-// CScene::Message to the notebook scene (CNotebookController::OnMessage)
+// CScene::Message to the notebook scene (SC_NOTEBOOK)
 void notifyNotebook(const char *message, const Common::String &param = Common::String());
 
 class Task {
@@ -87,6 +87,9 @@ public:
 	/** CTask::LoadParam (158D3C): what tasks.xml changes on a reload, the hints are reset */
 	void loadParam(const XmlNode &node);
 	void cleanXml() { _number = 0; }
+
+	/** CTask::GetState (158DD0) */
+	int getState() const { return _state; }
 
 	int getNumHints() const { return _hints.size(); }
 	int getAvailableHintNum() const;

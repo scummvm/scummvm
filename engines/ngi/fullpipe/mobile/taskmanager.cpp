@@ -30,6 +30,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
+#include "ngi/scene.h"
 #include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
@@ -70,10 +71,9 @@ void splitWords(const Common::String &text, Common::StringArray &words) {
 
 } // End of anonymous namespace
 
-// CScene::Message to the notebook scene (CNotebookController::OnMessage)
+// FindScene(0x2715) and CScene::Message, as every sender of the original does
 void notifyNotebook(const char *message, const Common::String &param) {
-	if (g_ngi->_notebook)
-		g_ngi->_notebook->onMessage(message, param, nullptr);
+	g_ngi->findScene(SC_NOTEBOOK)->message(message, param, nullptr);
 }
 
 // CTask::CTask (15E47C)
@@ -222,7 +222,7 @@ void Task::setState(int newState) {
 	}
 
 	debugC(1, kDebugSceneLogic, "Task %s: state %d -> %d", _id.c_str(), oldState, newState);
-	if (_state != oldState && g_ngi->_taskManager)
+	if (_state != oldState)
 		g_ngi->_taskManager->onTaskStateChanged(_id);
 }
 
@@ -377,14 +377,14 @@ void TaskManager::activateNextTask() {
 		return;
 
 	uint i = 0;
-	while (i < _tasks.size() && _tasks[i]->_state != Task::kStateInactive)
+	while (i < _tasks.size() && _tasks[i]->getState() != Task::kStateInactive)
 		i++;
 	if (i < _tasks.size()) {
 		g_ngi->_chapterManager->setActiveChapter(_tasks[i]->_enableChapter);
 		_tasks[i]->setState(Task::kStateActivated);
 	}
 	for (int j = (int)i - 1; j >= 0; j--) {
-		if (_tasks[j]->_state == Task::kStateSeen || _tasks[j]->_state == Task::kStateActivated)
+		if (_tasks[j]->getState() == Task::kStateSeen || _tasks[j]->getState() == Task::kStateActivated)
 			_tasks[j]->setState(Task::kStateClosed);
 	}
 }
