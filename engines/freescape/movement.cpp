@@ -830,6 +830,20 @@ int toCells(float coord, int scale) {
 	return floor(coord * scale / 32 + 0.5f);
 }
 
+// An object as the original's movement code sees it, for an area of this scale
+CellObject toCellObject(Object *obj, int scale) {
+	CellObject cell;
+	cell.id = obj->getObjectID();
+	cell.type = obj->getType();
+	cell.global = !(obj->_loadIndex & 0x4000);
+	for (int axis = 0; axis < 3; axis++) {
+		cell.origin[axis] = toCells(obj->getOrigin().getValue(axis), scale);
+		// The original's sensors have no size
+		cell.size[axis] = cell.type == kSensorType ? 0 : toCells(obj->getSize().getValue(axis), scale);
+	}
+	return cell;
+}
+
 // The objects of the area as the original's movement code sees them
 void FreescapeEngine::prepareCellMovement() {
 	int scale = _currentArea->getScale();
@@ -846,18 +860,8 @@ void FreescapeEngine::prepareCellMovement() {
 	});
 
 	_cellMovement->_objects.clear();
-	for (uint i = 0; i < objects.size(); i++) {
-		CellObject obj;
-		obj.id = objects[i]->getObjectID();
-		obj.type = objects[i]->getType();
-		obj.global = !(objects[i]->_loadIndex & 0x4000);
-		for (int axis = 0; axis < 3; axis++) {
-			obj.origin[axis] = toCells(objects[i]->getOrigin().getValue(axis), scale);
-			// The original's sensors have no size
-			obj.size[axis] = obj.type == kSensorType ? 0 : toCells(objects[i]->getSize().getValue(axis), scale);
-		}
-		_cellMovement->_objects.push_back(obj);
-	}
+	for (uint i = 0; i < objects.size(); i++)
+		_cellMovement->_objects.push_back(toCellObject(objects[i], scale));
 
 	// The original's limits, in cells: they grow with the scale of the area
 	_cellMovement->_flying = _flyMode;
@@ -929,9 +933,9 @@ bool FreescapeEngine::riseOnCells(bool runConditions) {
 		raised = _cellMovement->move(position, target);
 		positionFromCells(position);
 	} else if (_playerHeightNumber < _playerHeightMaxNumber) {
-		// Standing up moves like flying: in Dark Side towards where the last move ended, later straight up
+		// Standing up moves like flying: in Dark Side ZX towards where the last move ended, otherwise straight up
 		int16 height = position[1];
-		const int16 *above = isDark() ? _cellMovement->_target : position;
+		const int16 *above = isDark() && isSpectrum() ? _cellMovement->_target : position;
 		int16 target[3] = {above[0], height, above[2]};
 		target[1] += scale * 64;
 		_cellMovement->_flying = true;
@@ -967,7 +971,8 @@ void FreescapeEngine::lowerOnCells() {
 	afterCellAction();
 }
 
-// The feet drop onto what is below, to the middle of a cell (Total Eclipse ZX $C701, 2: $C857)
+// The feet drop onto what is below, to the middle of a cell (Total Eclipse ZX $C701, 2: $C857,
+// Dark Side DOS 0x9DA0)
 void FreescapeEngine::dropOnCells() {
 	_cellMovement->_drop = false;
 	if (_flyMode)
@@ -975,19 +980,21 @@ void FreescapeEngine::dropOnCells() {
 	prepareCellMovement();
 	int16 position[3];
 	positionToCells(position);
-	int16 eyes = position[1];
+	int16 eyes[3] = {position[0], position[1], position[2]};
 	int16 legs = (_cellMovement->_body - 1) * 64;
 	position[1] -= legs;
-	int16 start = position[1];
+	int16 feet = position[1];
 	int16 target[3] = {position[0], 0, position[2]};
 	_cellMovement->_flying = true;
 	_cellMovement->move(position, target);
 	_cellMovement->_flying = false;
-	uint8 cells = _cellMovement->cellOf(start - position[1]);
+	uint8 cells = _cellMovement->cellOf(feet - position[1]);
 	if (!cells) {
-		position[1] = eyes;
+		// Where the player was, even if the move pushed them away from a face
+		for (int axis = 0; axis < 3; axis++)
+			position[axis] = eyes[axis];
 	} else {
-		if (cells > _cellMovement->_maxFall) {
+		if (cells > _cellMovement->_maxFall && !isDark()) {
 			// As at the end of a move ($C6D0)
 			_pitch = 0;
 			updateCamera();
@@ -998,6 +1005,8 @@ void FreescapeEngine::dropOnCells() {
 	debugC(1, kFreescapeDebugMove, "Cell drop of %d cells to %d %d %d", cells, position[0], position[1], position[2]);
 	positionFromCells(position);
 	_lastPosition = _position;
+	if (cells > _cellMovement->_maxFall && isDark())
+		startFatalFall();
 }
 
 // The collision code and the conditions after each action (Dark Side ZX $8D4D, Total Eclipse ZX $8EF7)
@@ -1018,16 +1027,20 @@ void FreescapeEngine::afterCellAction() {
 	Object *obj = _cellMovement->_collided ? _currentArea->objectWithID(_cellMovement->_collided) : nullptr;
 	if (obj && obj->isGeometric()) {
 		GeometricObject *gobj = (GeometricObject *)obj;
-		if (!gobj->_conditionSource.empty())
+		bool bump = _cellMovement->_blocked && isEclipse();
+		if (!gobj->_conditionSource.empty()) {
 			executeObjectConditions(gobj, false, true, false);
-		else if (_cellMovement->_blocked && isEclipse()) {
-			// Total Eclipse's own code for it ($8EF4)
+			// The DOS release also bumps after code that played no sound and went nowhere (0xCFD8)
+			bump = bump && isDOS() && _firstSound && !_gotoExecuted;
+		} else if (_cellMovement->_blocked && !isEclipse() && !isCastle())
+			setGameBit(31);
+		if (bump) {
+			// Total Eclipse's own code for it ($8EF4, DOS 0xCF95)
 			FCLInstruction sound(Token::SOUND);
-			sound.setSource(3);
+			sound.setSource(isDOS() ? 22 : 3);
 			sound.setAdditional(true);
 			executeSound(sound);
-		} else if (_cellMovement->_blocked && !isCastle())
-			setGameBit(31);
+		}
 	}
 	executeMovementConditions();
 	_gotoExecuted = false;
@@ -1035,35 +1048,23 @@ void FreescapeEngine::afterCellAction() {
 		clearGameBit(31);
 }
 
-// An object that appeared crushes the player if it covers their cells (Dark Side ZX $C759)
+// An object that appeared crushes the player if it covers them
 bool FreescapeEngine::crushedOnCells(Object *obj) {
 	if (!obj->isGeometric())
 		return false;
-	int scale = _currentArea->getScale();
 	int16 position[3];
 	positionToCells(position);
-	int body = _flyMode ? 0 : (_playerHeightNumber + 1) * scale;
-	int eyes = _cellMovement->cellOf(position[1]);
-	int feet = body ? eyes - (body - 1) : eyes;
-	for (int axis = 0; axis < 3; axis++) {
-		int origin = toCells(obj->getOrigin().getValue(axis), scale);
-		int size = toCells(obj->getSize().getValue(axis), scale);
-		if (axis == 1) {
-			if (origin > eyes || origin + size - 1 < feet)
-				return false;
-		} else {
-			int cell = _cellMovement->cellOf(position[axis]);
-			if (cell < origin || cell >= origin + size)
-				return false;
-		}
-	}
+	if (!_cellMovement->crushes(toCellObject(obj, _currentArea->getScale()), position))
+		return false;
 	debugC(1, kFreescapeDebugMove, "Object %d appeared on the player", obj->getObjectID());
 	return true;
 }
 
-// Objects that appeared crush the player, or push them away from their faces (Dark Side ZX $C714)
+// Objects that appeared crush the player; in Dark Side they also push them away from their faces
+// (Dark Side ZX $C714, Total Eclipse ZX $C603)
 void FreescapeEngine::settleOnCells() {
 	_cellMovement->_settle = false;
+	prepareCellMovement();
 	uint16 areaID = _currentArea->getAreaID();
 	for (uint i = 0; i < _cellMovement->_appeared.size();) {
 		uint32 key = _cellMovement->_appeared[i];
@@ -1076,12 +1077,13 @@ void FreescapeEngine::settleOnCells() {
 		if (obj && !_playerWasCrushed && crushedOnCells(obj)) {
 			_playerWasCrushed = true;
 			_avoidRenderingFrames = 60 * 3;
+			if (isEclipse())
+				playSoundFx(2, true);
 			_shootingFrames = 0;
 		}
 	}
-	if (_playerWasCrushed || _hasFallen)
+	if (!isDark() || _playerWasCrushed || _hasFallen)
 		return;
-	prepareCellMovement();
 	int16 position[3];
 	positionToCells(position);
 	_cellMovement->move(position, position);

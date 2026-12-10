@@ -106,13 +106,17 @@ EclipseEngine::EclipseEngine(OSystem *syst, const ADGameDescription *gd) : Frees
 	_angleRotations.push_back(5);
 	_angleRotations.push_back(10);
 	_angleRotations.push_back(15);
-	if (_cellMovement) {
+	if (_cellMovement && isSpectrum()) {
 		// The original's heart, step sizes ($6ACF) and turns ($6AD4)
 		_maxShield = 60;
 		_playerSteps[0] = 25;
 		_playerSteps[1] = 50;
 		_playerSteps[2] = 100;
 		_angleRotations[1] = 15;
+		_angleRotations[2] = 45;
+	} else if (_cellMovement) {
+		// The DOS release's step sizes and turns (0x692D)
+		_playerSteps[0] = 15;
 		_angleRotations[2] = 45;
 	}
 
@@ -450,11 +454,11 @@ void EclipseEngine::gotoArea(uint16 areaID, int entranceID) {
 	_currentAreaMessages.push_back(_currentArea->_name);
 
 	if (entranceID > 0) {
-		if (isSpectrum()) {
-			// The original enters every area standing, with the default step ($A143)
+		// The original enters every area standing (DOS 0x8E09), the ZX release with the default step ($A143)
+		if (isSpectrum() || _cellMovement)
 			_playerHeightNumber = 1;
+		if (isSpectrum())
 			_playerStepIndex = 2;
-		}
 		if (_cellMovement) {
 			_gameStateVars[30] = 0; // Timer ticks since entering the area
 			_areaTimerEvent = true;
@@ -721,7 +725,7 @@ void EclipseEngine::pressedKey(const int keycode) {
 		} else {
 			_resting = true;
 			insertTemporaryMessage(_messagesList[7], _countdown - 2);
-			if (!_cellMovement)
+			if (!_cellMovement || !isSpectrum())
 				_countdown = _countdown - 5;
 		}
 	} else if (keycode == kActionFaceForward) {
@@ -878,7 +882,7 @@ bool EclipseEngine::onScreenControls(Common::Point mouse) {
 }
 
 void EclipseEngine::releasedKey(const int keycode) {
-	if (keycode == kActionRiseOrFlyUp || (keycode == kActionRest && _cellMovement))
+	if (keycode == kActionRiseOrFlyUp || (keycode == kActionRest && _cellMovement && isSpectrum()))
 		_resting = false;
 	else if (keycode == kActionRunModifier) {
 		// Shift released: restore previous step size
@@ -1235,22 +1239,27 @@ void EclipseEngine::beforeStarting() {
 void EclipseEngine::updateTimeVariables() {
 	if (_gameStateControl != kFreescapeGameStatePlaying)
 		return;
-	// The original spends its next pass on the drop, before it reads the keys ($8D8D)
+	// The original checks the objects that appeared as it draws ($C603, DOS 0xBA38), then spends its
+	// next pass on the drop, before it reads the keys ($8D8D)
+	if (_cellMovement && _cellMovement->_settle)
+		settleOnCells();
 	if (_cellMovement && _cellMovement->_drop)
 		dropOnCells();
-	// This function only executes "on collision" room/global conditions
-	if (_cellMovement)
+	// The ZX Spectrum release keeps its own time
+	bool zxTime = _cellMovement && isSpectrum();
+	if (zxTime)
 		updateTimeVariablesZX();
+	// This function only executes "on collision" room/global conditions
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);
 
 
-	if (!_cellMovement && _lastFiveSeconds != seconds / 5) {
+	if (!zxTime && _lastFiveSeconds != seconds / 5) {
 		_lastFiveSeconds = seconds / 5;
 		executeLocalGlobalConditions(false, false, true);
 	}
 
-	if (!_cellMovement && _lastThirtySeconds != seconds / 30) {
+	if (!zxTime && _lastThirtySeconds != seconds / 30) {
 		_lastThirtySeconds = seconds / 30;
 
 		if (!_resting && _gameStateVars[k8bitVariableEnergy] > 0) {

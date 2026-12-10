@@ -41,6 +41,7 @@ void DarkEngine::initDOS() {
 
 	_maxEnergy = 79;
 	_maxShield = 79;
+	_cellMovement = new DarkCellMovement(true);
 }
 
 // The DOS executables store posture sprites as packed bitmaps after a

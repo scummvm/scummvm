@@ -44,16 +44,18 @@ struct CellObject {
 	bool spans(int axis, int16 coord) const;
 };
 
-// The player movement of the ZX Spectrum releases, in the original's coordinates
+// The player movement of the ZX Spectrum and DOS releases, in the original's coordinates
 class CellMovement {
 public:
-	CellMovement();
+	CellMovement(bool dos);
 	virtual ~CellMovement() {}
 
 	// Clears what the last action recorded
 	void startAction();
 	// Moves position towards target (the feet, unless flying); true when position changed
 	virtual bool move(int16 position[3], const int16 target[3]) = 0;
+	// Whether an object that appeared covers the player, whose eyes are at position
+	virtual bool crushes(const CellObject &obj, const int16 position[3]) const = 0;
 	// An object became visible, to check against the player once it is in the current area
 	void appeared(uint16 areaID, uint16 objectID);
 
@@ -71,17 +73,21 @@ public:
 	bool _fell;
 	bool _fellTooFar;
 	int16 _target[3];  // where the last move ended
-	bool _settle;      // objects appeared: the player moves away from their faces
+	bool _settle;      // objects appeared: they may crush the player, or push them away from their faces
 	bool _drop;        // the player entered an area or an object vanished
 	Common::Array<uint32> _appeared; // area and object IDs
+
+protected:
+	bool _dos; // the DOS release, whose code differs in a few details
 };
 
-// Dark Side ($A1E0): the player crosses the grid one cell boundary at a time
+// Dark Side ($A1E0, DOS 0x7162): the player crosses the grid one cell boundary at a time
 class DarkCellMovement : public CellMovement {
 public:
-	DarkCellMovement();
+	DarkCellMovement(bool dos);
 
 	bool move(int16 position[3], const int16 target[3]) override;
+	bool crushes(const CellObject &obj, const int16 position[3]) const override;
 	// Finds an object face on the boundaries of the player's cell selected by bits
 	bool findFace(uint8 bits, uint16 *id);
 
@@ -104,15 +110,16 @@ private:
 	uint16 _scratch; // where the scans that record nothing write
 };
 
-// Total Eclipse and Castle Master ($A1B2): the box the move sweeps stops at the faces it meets
+// Total Eclipse and Castle Master ($A1B2, DOS 0x8EAE): the box the move sweeps stops at the faces it meets
 class EclipseCellMovement : public CellMovement {
 public:
-	EclipseCellMovement(bool facesInVolume);
+	EclipseCellMovement(bool facesInVolume, bool dos);
 
 	bool move(int16 position[3], const int16 target[3]) override;
+	bool crushes(const CellObject &obj, const int16 position[3]) const override;
 
 	int _radius;
-	bool _facesInVolume; // Total Eclipse 2 only stops at faces inside the swept volume
+	bool _facesInVolume; // Total Eclipse 2 and the DOS release only stop at faces inside the swept volume
 
 private:
 	bool decreases(int axis) const;
@@ -123,7 +130,11 @@ private:
 	void stopAtFaces();
 	void endSweep();
 	bool inBounds(int16 x, int16 z) const;
+	bool inVolume(const CellObject &obj, int axis) const;
 	bool outsideVolume(int axis, int16 face) const;
+	bool beforeStart(const CellObject &obj, int axis, int16 value) const;
+	bool pastEnd(const CellObject &obj, int axis, int16 value) const;
+	bool overTop(const CellObject &obj, int axis) const;
 	int16 manhattan(const int16 point[3]) const;
 	int16 proportional(int16 value, int axis, int along) const;
 	bool correctAcross(const CellObject &obj, int axis);

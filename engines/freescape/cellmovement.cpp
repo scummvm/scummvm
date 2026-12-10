@@ -29,8 +29,9 @@ namespace Freescape {
 // Dark Side's directions: a bit for moving on each axis, and one for moving towards positive
 const uint8 kCellMoveBits[3] = {0x02, 0x08, 0x20};
 const uint8 kCellPositiveBits[3] = {0x01, 0x04, 0x10};
-// The player keeps this far from the faces around them
+// The player keeps this far from the faces around them, further in the DOS release
 const int kCellGap = 10;
+const int kCellGapDOS = 15;
 
 // Total Eclipse's directions: a bit for each sign of each axis
 const uint8 kEclipseNegativeBits[3] = {0x01, 0x04, 0x10};
@@ -67,7 +68,7 @@ bool CellObject::spans(int axis, int16 coord) const {
 	return coordDifference(coord, start(axis)) >= 0 && coordDifference(start(axis) + length(axis), coord) >= 0;
 }
 
-CellMovement::CellMovement() {
+CellMovement::CellMovement(bool dos) : _dos(dos) {
 	_flying = false;
 	_body = 1;
 	_maxClimb = 1;
@@ -96,7 +97,7 @@ void CellMovement::startAction() {
 	_fellTooFar = false;
 }
 
-DarkCellMovement::DarkCellMovement() {
+DarkCellMovement::DarkCellMovement(bool dos) : CellMovement(dos) {
 	for (int axis = 0; axis < 3; axis++)
 		_cell[axis] = 0;
 	_scratch = 0;
@@ -131,8 +132,9 @@ bool DarkCellMovement::findFace(uint8 bits, uint16 *id) {
 		const CellObject &obj = _objects[i];
 		if (!faceOnAxis(obj, 0, bits) && !faceOnAxis(obj, 1, bits) && !faceOnAxis(obj, 2, bits))
 			continue;
-		// A flat object ends the search; of the solid ones, the last found is reported
-		if (obj.isFlat()) {
+		// A flat object ends the search; of the solid ones, the last found is reported.
+		// The DOS release counts lines as solid.
+		if (obj.isFlat() && !(_dos && obj.type == kLineType)) {
 			*id = obj.id;
 			return true;
 		}
@@ -150,9 +152,15 @@ void DarkCellMovement::crossingPoint(int axis, uint8 bits, const int16 position[
 	uint8 boundary = _cell[axis] + ((bits & kCellPositiveBits[axis]) ? 1 : 0);
 	point[axis] = boundary << 6;
 	int16 distance = point[axis] - position[axis];
-	for (int other = 0; other < 3; other++)
-		if (other != axis)
+	for (int other = 0; other < 3; other++) {
+		if (other == axis)
+			continue;
+		// The DOS release truncates the division
+		if (_dos)
+			point[other] = position[other] + distance * delta[other] / delta[axis];
+		else
 			point[other] = position[other] + cellMulDiv(distance, delta[other], delta[axis]);
+	}
 }
 
 // Whether the path crosses a boundary of axis before point (-1), at it (1) or after it (0)
@@ -211,7 +219,8 @@ int DarkCellMovement::climbBoundary(uint8 crossing, bool blocked, int16 target[3
 	int level = 1;
 	uint8 feet = _cell[1];
 	while (free != _body) {
-		if (climb > _maxClimb || _cell[1] == 62 || findFace(kCellMoveBits[1] | kCellPositiveBits[1], &_scratch)) {
+		// The DOS release looks for the ceiling with the wrong bits, and never finds it
+		if (climb > _maxClimb || _cell[1] == 62 || (!_dos && findFace(kCellMoveBits[1] | kCellPositiveBits[1], &_scratch))) {
 			_cell[1] = feet;
 			_blocked = true;
 			return 1;
@@ -277,12 +286,13 @@ int DarkCellMovement::crossBoundary(uint8 crossing, int16 target[3]) {
 }
 
 void DarkCellMovement::pushOut(int16 target[3]) {
+	int gap = _dos ? kCellGapDOS : kCellGap;
 	uint8 bits = 0;
 	for (int axis = 0; axis < 3; axis++) {
 		int offset = target[axis] & 63;
-		if (offset < kCellGap)
+		if (offset < gap)
 			bits |= kCellMoveBits[axis];
-		else if (offset >= 64 - kCellGap)
+		else if (offset >= 64 - gap)
 			bits |= kCellMoveBits[axis] | kCellPositiveBits[axis];
 	}
 	// The first object found in the action is the one that runs its code
@@ -290,7 +300,7 @@ void DarkCellMovement::pushOut(int16 target[3]) {
 		return;
 	for (int axis = 0; axis < 3; axis++)
 		if (bits & kCellMoveBits[axis])
-			target[axis] = (target[axis] & ~63) + ((bits & kCellPositiveBits[axis]) ? 64 - kCellGap : kCellGap);
+			target[axis] = (target[axis] & ~63) + ((bits & kCellPositiveBits[axis]) ? 64 - gap : gap);
 }
 
 bool DarkCellMovement::move(int16 position[3], const int16 target[3]) {
@@ -347,7 +357,21 @@ bool DarkCellMovement::move(int16 position[3], const int16 target[3]) {
 	return changed;
 }
 
-EclipseCellMovement::EclipseCellMovement(bool facesInVolume) {
+// Whether obj covers the cells of the player, from the feet to the eyes ($C759, DOS 0x9D03)
+bool DarkCellMovement::crushes(const CellObject &obj, const int16 position[3]) const {
+	int eyes = cellOf(position[1]);
+	int feet = _body ? eyes - (_body - 1) : eyes;
+	if (obj.origin[1] > eyes || obj.origin[1] + obj.size[1] - 1 < feet)
+		return false;
+	for (int axis = 0; axis < 3; axis += 2) {
+		int cell = cellOf(position[axis]);
+		if (cell < obj.origin[axis] || cell >= obj.origin[axis] + obj.size[axis])
+			return false;
+	}
+	return true;
+}
+
+EclipseCellMovement::EclipseCellMovement(bool facesInVolume, bool dos) : CellMovement(dos) {
 	_radius = 10;
 	_facesInVolume = facesInVolume;
 	_visibleGlobal = false;
@@ -432,9 +456,40 @@ void EclipseCellMovement::useIfCloser(const CellObject &obj) {
 	}
 }
 
-// Total Eclipse 2 ($A8D3): a face out of the swept volume stops nothing on its axis
+// Whether obj reaches into the swept volume on axis; the DOS release also takes one that ends on it
+bool EclipseCellMovement::inVolume(const CellObject &obj, int axis) const {
+	if (coordDifference(obj.start(axis), _volumeMax[axis]) >= 0)
+		return false;
+	if (_dos)
+		return coordDifference(obj.end(axis), _volumeMin[axis]) >= 0;
+	return coordDifference(_volumeMin[axis], obj.end(axis)) < 0;
+}
+
+// Total Eclipse 2 ($A8D3) and DOS: a face out of the swept volume stops nothing on its axis
 bool EclipseCellMovement::outsideVolume(int axis, int16 face) const {
-	return _facesInVolume && (coordDifference(_volumeMin[axis], face) >= 0 || coordDifference(_volumeMax[axis], face) < 0);
+	if (!_facesInVolume)
+		return false;
+	// The DOS release keeps the faces on the bounds of the volume
+	if (_dos)
+		return face < _volumeMin[axis] || face > _volumeMax[axis];
+	return coordDifference(_volumeMin[axis], face) >= 0 || coordDifference(_volumeMax[axis], face) < 0;
+}
+
+// Whether value is short of obj on axis, the radius around it included
+bool EclipseCellMovement::beforeStart(const CellObject &obj, int axis, int16 value) const {
+	return coordDifference(value, obj.start(axis) - _radius) < 0;
+}
+
+// Whether value is past obj on axis, the radius around it included; the DOS release keeps the far edge
+bool EclipseCellMovement::pastEnd(const CellObject &obj, int axis, int16 value) const {
+	int16 past = coordDifference(value, obj.start(axis) + obj.length(axis) + _radius);
+	return _dos ? past > 0 : past >= 0;
+}
+
+// Whether the corrected position is over the top of obj; on faces across z, the DOS release keeps the top
+bool EclipseCellMovement::overTop(const CellObject &obj, int axis) const {
+	int16 over = coordDifference(_corrected[1], obj.start(1) + obj.length(1));
+	return (_dos && axis == 2) ? over > 0 : over >= 0;
 }
 
 // A face across x or z: returns false when obj needs nothing more ($A7B7, $A967)
@@ -454,14 +509,13 @@ bool EclipseCellMovement::correctAcross(const CellObject &obj, int axis) {
 	_corrected[other] = along;
 	_correctedClimb[other] = along;
 	_correctedBack[other] = along;
-	int16 start = obj.start(other) - _radius;
-	if (coordDifference(along, start) < 0)
+	if (beforeStart(obj, other, along))
 		return !decreases(other);
-	if (coordDifference(along, obj.length(other) + start + 2 * _radius) >= 0)
+	if (pastEnd(obj, other, along))
 		return !increases(other);
 	if (heightOver(obj) < 0)
 		return !decreases(1);
-	if (coordDifference(_corrected[1], obj.start(1) + obj.length(1)) >= 0)
+	if (overTop(obj, axis))
 		return !increases(1);
 
 	_correctedClimb[1] = obj.end(1);
@@ -490,18 +544,16 @@ bool EclipseCellMovement::correctOnY(const CellObject &obj) {
 	int16 z = proportional(face, 2, 1);
 	_corrected[2] = z;
 	_correctedBack[2] = z;
-	int16 start = obj.start(2) - _radius;
-	if (coordDifference(z, start) < 0)
+	if (beforeStart(obj, 2, z))
 		return !decreases(2);
-	if (coordDifference(z, obj.length(2) + start + 2 * _radius) >= 0)
+	if (pastEnd(obj, 2, z))
 		return !increases(2);
 	int16 x = proportional(z, 0, 2);
 	_corrected[0] = x;
 	_correctedBack[0] = x;
-	start = obj.start(0) - _radius;
-	if (coordDifference(x, start) < 0)
+	if (beforeStart(obj, 0, x))
 		return !decreases(0);
-	if (coordDifference(x, obj.length(0) + start + 2 * _radius) >= 0)
+	if (pastEnd(obj, 0, x))
 		return !increases(0);
 	_correctedBack[1] = decreases(1) ? face + _radius : face - _radius;
 	useIfCloser(obj);
@@ -544,8 +596,8 @@ bool EclipseCellMovement::climb() {
 		if (obj.spans(0, _climbTarget[0]) && obj.spans(2, _climbTarget[2]))
 			return false;
 	}
-	// What the scan of the global objects leaves
-	_blocked = !_visibleGlobal;
+	// What the scan of the global objects leaves; the DOS release clears it
+	_blocked = !_dos && !_visibleGlobal;
 	_climbed = true;
 	for (int axis = 0; axis < 3; axis++)
 		_desired[axis] = _climbTarget[axis];
@@ -632,10 +684,8 @@ void EclipseCellMovement::stopAtFaces() {
 	for (uint i = 0; i < _objects.size(); i++) {
 		const CellObject &obj = _objects[i];
 		bool inside = true;
-		for (int axis = 0; axis < 3 && inside; axis++) {
-			inside = coordDifference(obj.start(axis), _volumeMax[axis]) < 0 &&
-					 coordDifference(_volumeMin[axis], obj.end(axis)) < 0;
-		}
+		for (int axis = 0; axis < 3 && inside; axis++)
+			inside = inVolume(obj, axis);
 		if (inside && correctAcross(obj, 0) && correctOnY(obj))
 			correctAcross(obj, 2);
 	}
@@ -692,6 +742,15 @@ bool EclipseCellMovement::move(int16 position[3], const int16 target[3]) {
 		_target[axis] = _desired[axis];
 	}
 	return changed;
+}
+
+// Whether obj, the radius around it included, covers the player from the feet to the eyes ($C62D, DOS 0xBA70)
+bool EclipseCellMovement::crushes(const CellObject &obj, const int16 position[3]) const {
+	for (int axis = 0; axis < 3; axis += 2)
+		if (coordDifference(obj.start(axis) - _radius, position[axis]) >= 0 || coordDifference(obj.end(axis) + _radius, position[axis]) < 0)
+			return false;
+	uint8 top = _body - 1 + obj.endCell(1);
+	return coordDifference(obj.start(1), position[1]) < 0 && coordDifference(top << 6, position[1]) >= 0;
 }
 
 } // End of namespace Freescape

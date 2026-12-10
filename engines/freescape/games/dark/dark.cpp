@@ -558,8 +558,8 @@ void DarkEngine::endGame() {
 	_endGameKeyPressed = false;
 }
 
-// Dark Side ZX $9F66: past the edge of an area, the player appears in the next one a cell and a
-// half from the opposite edge. Crossing to and from the light side pole turns them around.
+// Dark Side ZX $9F66, DOS 0x6EE7: past the edge of an area, the player appears in the next one a cell
+// and a half from the opposite edge. Crossing to and from the light side pole turns them around.
 void DarkEngine::crossEdgeOnCells(int previousArea) {
 	int16 position[3];
 	positionToCells(position);
@@ -602,6 +602,9 @@ void DarkEngine::crossEdgeOnCells(int previousArea) {
 			turn = 36;
 		}
 	}
+	// Turned around, the DOS release leaves the player on the edge cell (0x6FCD)
+	if (turn == 36 && isDOS())
+		cell[2] = 0;
 	if (turn) {
 		position[0] = cell[0] * 64 + 32;
 		position[2] = cell[2] * 64 + 32;
@@ -615,7 +618,7 @@ void DarkEngine::crossEdgeOnCells(int previousArea) {
 	positionFromCells(position);
 }
 
-// Dark Side ZX $C67B: without the jet pack, the player drops to the floor and stands up
+// Dark Side ZX $C67B, DOS 0x9BF8: without the jet pack, the player drops to the floor and stands up
 void DarkEngine::landOnCells() {
 	prepareCellMovement();
 	int16 position[3];
@@ -626,8 +629,7 @@ void DarkEngine::landOnCells() {
 	_flyMode = false;
 	positionFromCells(position);
 
-	uint8 fall = (uint16)((height - position[1]) * 4) >> 8;
-	if ((int8)(_cellMovement->_maxFall - fall) < 0) {
+	if (_cellMovement->cellOf(height - position[1]) > _cellMovement->_maxFall) {
 		startFatalFall();
 		return;
 	}
@@ -821,6 +823,11 @@ void DarkEngine::updateTimeVariables() {
 		updateTimeVariablesZX();
 		return;
 	}
+	// The DOS release checks the objects that appeared, then drops the player if one vanished (0x51C6, 0x5EBD)
+	if (_cellMovement && _cellMovement->_settle)
+		settleOnCells();
+	if (_cellMovement && _cellMovement->_drop)
+		dropOnCells();
 	// This function only executes "on collision" room/global conditions
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);

@@ -42,6 +42,10 @@ void EclipseEngine::initDOS() {
 	_soundIndexMenu = -1;
 	_soundIndexStart = 9;
 	_soundIndexAreaChange = 5;
+
+	// Without the smoother movement, the player moves as in the original
+	if (!_smoothMovement)
+		_cellMovement = new EclipseCellMovement(true, true);
 }
 
 void EclipseEngine::loadHeartFramesDOS(Common::SeekableReadStream *file, int restOffset, int beatOffset) {
@@ -210,7 +214,7 @@ void EclipseEngine::loadAssetsDOSFullGame() {
 
 		loadMessagesFixedSize(&file, 0x710f, 16, 20);
 		_soundFx = loadSoundsFxDOS(&file, 0xd670, 5);
-		_sound = loadSpeakerFxDOS(&file, 0x7396 + 0x200, 0x72a1 + 0x200, 20);
+		_sound = loadSpeakerFxDOS(&file, 0x7396 + 0x200, 0x72a1 + 0x200, 23);
 		loadFonts(&file, 0xd403);
 		load8bitBinary(&file, 0x3ce0, 16);
 
@@ -238,7 +242,7 @@ void EclipseEngine::loadAssetsDOSFullGame() {
 
 		loadMessagesFixedSize(&file, 0x594f, 16, 20);
 		_soundFx = loadSoundsFxDOS(&file, 0xb9f0, 5);
-		_sound = loadSpeakerFxDOS(&file, 0x5BD6 + 0x200, 0x5AE1 + 0x200, 20);
+		_sound = loadSpeakerFxDOS(&file, 0x5BD6 + 0x200, 0x5AE1 + 0x200, 23);
 		loadFonts(&file, 0xb785);
 		load8bitBinary(&file, 0x2530, 4);
 		_border = load8bitBinImage(&file, 0x210);
@@ -264,7 +268,7 @@ void EclipseEngine::loadAssetsDOSFullGame() {
 
 		loadMessagesFixedSize(&file, 0x688b, 16, 20);
 		_soundFx = loadSoundsFxDOS(&file, 0xc880, 5);
-		_sound = loadSpeakerFxDOS(&file, 0x6b12 + 0x200, 0x6a1d + 0x200, 20);
+		_sound = loadSpeakerFxDOS(&file, 0x6b12 + 0x200, 0x6a1d + 0x200, 23);
 		loadFonts(&file, 0xc609);
 		load8bitBinary(&file, 0x3340, 4);
 
