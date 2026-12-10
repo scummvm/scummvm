@@ -875,10 +875,12 @@ void MessageQueue::run(int interruptState) {
 
 // CMessageQueue::Execute (10F59C): the queue polls (Update), the executors do not report back
 void MessageQueue::execute(Command *cmd) {
-	// the Windows scene code finds the queue of a command by this number (getMessageQueueById)
-	cmd->_parId = _id;
 	MessageQueue *outer = s_executingQueue;
-	s_executingQueue = this;
+	if (g_ngi->_gameVersion < 201509) {
+		// the Windows scene code finds the queue of a command by this number (getMessageQueueById)
+		cmd->_parId = _id;
+		s_executingQueue = this;
+	}
 	switch (cmd->_cmd) {
 	case kCmdSetFlags:
 		executeCmdSetFlags(cmd);
@@ -1480,7 +1482,6 @@ void MessageQueue::update(uint32 elapsed) {
 		updateCmdQueue(cmd);
 		break;
 	default:
-		// TALK, MOVIE and FADE have no command kind here: the loader does not make them
 		break;
 	}
 }
@@ -1799,8 +1800,6 @@ int MessageQueue::activateExCommandsByKind(int kind) {
 MessageQueue *GlobalMessageQueueList::getMessageQueueById(int id) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// the queues belong to their scenes (CScene +212 / +236), ids are never reused
-		if (s_executingQueue && s_executingQueue->_id == id)
-			return s_executingQueue;
 		if (id <= 0 || !g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
 			return nullptr;
 		for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
