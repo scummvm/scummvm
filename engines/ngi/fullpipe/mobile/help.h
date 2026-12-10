@@ -25,6 +25,7 @@
 #include "common/array.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/mobile/statemanager.h" // LogicState
 
@@ -54,6 +55,8 @@ public:
 	void addLogicState(const Common::String &title, const Common::String &state);
 	/** CHelpItem::SetXmlData: "enable" */
 	void setXmlData(const XmlNode &node);
+	/** CHelpItem::GetXmlData (151808): "enable" */
+	void getXmlData(Common::String &text) const;
 	/** CHelpItem::GetXmlData for the savegame (see Help::syncGame): "enable" */
 	void syncGame(Common::Serializer &s);
 	/** CHelpItem::CleanXml: enabled again */
@@ -97,23 +100,24 @@ private:
 };
 
 /** CHelp (CSingleton, here NGIEngine::_help): the help items of help.xml and the current chapter */
-class Help {
+class Help : public GObject {
 public:
 	/** CHelp::CHelp */
 	Help();
 	/** CHelp::~CHelp */
-	~Help();
+	~Help() override;
 
 	/** CHelp::Init: reads the file */
 	void init(const char *path);
 	/** CHelp::CleanXml: chapter 0, every item enabled */
-	void cleanXml();
+	void cleanXml() override;
 	/** CHelp::SetXmlData: "chapter" and the "enable" of every HELP */
-	void setXmlData(const XmlNode &node);
-	/** CHelp::GetXmlData: the original writes help.sav as XML, here the savegame holds it */
+	void setXmlData(const XmlNode &node) override;
+	/** CHelp::GetXmlData (15187C), GetSavePath (151F50): help.sav */
+	void getXmlData(Common::String &text) override;
+	Common::String getSavePath(bool temp) override;
+	/** the part of the ScummVM savegame */
 	void syncGame(Common::Serializer &s);
-	/** CHelp::GetSavePath: the file of the original; the engine saves in the savegames (syncGame) */
-	Common::String getSavePath() const { return "help.sav"; }
 
 	/** CHelp::SetChapter: the chapter only grows */
 	void setChapter(uint32 chapter);

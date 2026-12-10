@@ -25,6 +25,7 @@
 #include "common/array.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
 #include "ngi/xmlnode.h"
 
 namespace Common {
@@ -34,7 +35,7 @@ class Serializer;
 namespace NGI {
 
 /** CMap: the state of the map pictures (visited scenes, pipes, forbidden scenes) */
-class Map {
+class Map : public GObject {
 public:
 	/** MapItem (12 bytes) */
 	struct Item {
@@ -45,15 +46,15 @@ public:
 
 	Map();
 
-	/** CMap::GetSavePath (155F54): the file map.sav; CPathManager is not ported */
-	Common::String getSavePath() const;
+	/** CMap::GetSavePath (155F54): map.sav */
+	Common::String getSavePath(bool temp) override;
 	/** CMap::CleanXml (155FF4): the pictures are hidden, the items are forgotten */
-	void cleanXml();
-	/** CMap::GetXmlData (156040); the XML writer is not ported */
-	void getXmlData();
+	void cleanXml() override;
+	/** CMap::GetXmlData (156040) */
+	void getXmlData(Common::String &text) override;
 	/** CMap::SetXmlData (157B60) */
-	void setXmlData(const XmlNode &node);
-	/** CMap::GetXmlData (156040) and SetXmlData for the savegames: items and the map tutorial */
+	void setXmlData(const XmlNode &node) override;
+	/** the part of the ScummVM savegame: items and the map tutorial */
 	void syncGame(Common::Serializer &s);
 	/** CMap::Reset (157CB4): the map of a new game, the first scene and its pipe are shown */
 	void reset();

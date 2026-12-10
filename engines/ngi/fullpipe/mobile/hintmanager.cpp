@@ -24,8 +24,11 @@
 #include "ngi/ngi.h"
 #include "ngi/font.h"
 #include "ngi/guimanager.h"
+#include "ngi/objects.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/mobile/hintmanager.h"
 
 namespace NGI {
@@ -106,7 +109,28 @@ void HintManager::setXmlData(const XmlNode &node) {
 	}
 }
 
-// CHintManager::GetXmlData (152660) / SetXmlData: the scene, the number and "show" of every hint
+// CHintManager::GetSavePath (1527B8)
+Common::String HintManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/hints.sav";
+}
+
+// CHintManager::GetXmlData (152660): the scene, the number and "show" of every hint
+void HintManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "HINTS");
+	xmlStartChildren(text);
+	for (auto &entry : _hints) {
+		for (uint i = 0; i < entry.second.size(); i++) {
+			xmlOpenNodeWithAttr(text, "HINT");
+			xmlSerializeString(text, "scene", g_ngi->_gameProject->_objectIds.findName(entry.first));
+			xmlSerializeInt(text, "num", i);
+			xmlSerializeInt(text, "show", entry.second[i]._shown);
+			xmlCloseNodeWithAttr(text);
+		}
+	}
+	xmlCloseNode(text, "HINTS");
+}
+
+// the part of the ScummVM savegame
 void HintManager::syncGame(Common::Serializer &s) {
 	for (auto &entry : _hints) {
 		Common::Array<HintInfo> &hints = entry.second;

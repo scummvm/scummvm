@@ -26,6 +26,8 @@
 #include "common/stablemap.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
+
 namespace Common {
 class Serializer;
 }
@@ -50,24 +52,24 @@ struct HintInfo {
 };
 
 /** CHintManager (CSingleton, here NGIEngine::_hintManager): the hints of hints.xml by scene */
-class HintManager {
+class HintManager : public GObject {
 public:
 	/** CHintManager::CHintManager */
 	HintManager();
 	/** CHintManager::~CHintManager */
-	~HintManager();
+	~HintManager() override;
 
 	/** CHintManager::Init: reads the file */
 	void init(const char *path);
 	/** CHintManager::CleanXml: no hint was shown (a new game, a load) */
-	void cleanXml();
+	void cleanXml() override;
 	/** CHintManager::SetXmlData: the saved "show" of every HINT (scene, num) */
-	void setXmlData(const XmlNode &node);
-	/** CHintManager::GetXmlData / SetXmlData: hints.sav in the original; here the show fields
-	    are synced in the order of the scenes */
+	void setXmlData(const XmlNode &node) override;
+	/** CHintManager::GetXmlData (152660), GetSavePath: hints.sav */
+	void getXmlData(Common::String &text) override;
+	Common::String getSavePath(bool temp) override;
+	/** the part of the ScummVM savegame: the show fields in the order of the scenes */
 	void syncGame(Common::Serializer &s);
-	/** CHintManager::GetSavePath: the file of the original; the engine saves in the savegames */
-	Common::String getSavePath() const { return "hints.sav"; }
 
 	/** CHintManager::OnUpdate: the time of the shown hints; a hide condition hides after 10 s */
 	void onUpdate(uint32 elapsed);

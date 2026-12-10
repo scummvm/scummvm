@@ -22,7 +22,9 @@
 #include "common/serializer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/map.h"
@@ -36,10 +38,9 @@ namespace NGI {
 Map::Map() {
 }
 
-// CMap::GetSavePath (155F54): the path of the saves of CPathManager and "map.sav"
-Common::String Map::getSavePath() const {
-	warnOnce("CMap::GetSavePath: CPathManager is not ported (map.sav)");
-	return "map.sav";
+// CMap::GetSavePath (155F54)
+Common::String Map::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/map.sav";
 }
 
 // CMap::CleanXml (155FF4)
@@ -54,9 +55,24 @@ void Map::cleanXml() {
 	_firstEnterToSc13 = 0;
 }
 
-// CMap::GetXmlData (156040)
-void Map::getXmlData() {
-	warnOnce("CMap::GetXmlData: the XML writer is not ported, the map is not saved");
+// CMap::GetXmlData (156040): the items, then the tutorial of the controller of SC_MAP
+void Map::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "MAPOBJECTS");
+	xmlSerializeInt(text, "first_enter_sc13", _firstEnterToSc13);
+	xmlStartChildren(text);
+	for (const Item &item : _items) {
+		xmlOpenNodeWithAttr(text, "MAPOBJECT");
+		xmlSerializeU32(text, "id", item.id);
+		xmlSerializeU32(text, "curState", item.state);
+		xmlSerializeInt(text, "dont_enter", item.dontEnter);
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "MAPOBJECTS");
+
+	xmlOpenNodeWithAttr(text, "MAPTUTORIAL");
+	Scene *scene = g_ngi->findScene(SC_MAP);
+	xmlSerializeString(text, "state", static_cast<MapWindowController *>(scene->_controller.get())->tutorial());
+	xmlCloseNodeWithAttr(text);
 }
 
 // CMap::SetXmlData (157B60)
@@ -78,7 +94,7 @@ void Map::setXmlData(const XmlNode &node) {
 	}
 }
 
-// CMap::GetXmlData (156040), SetXmlData (157B60): the items and the tutorial of the scene SC_MAP
+// the part of the ScummVM savegame: the items and the tutorial of the scene SC_MAP
 void Map::syncGame(Common::Serializer &s) {
 	MapWindowController *controller = nullptr;
 	Scene *scene = g_ngi->findScene(SC_MAP);

@@ -25,9 +25,11 @@
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/interaction.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
@@ -68,7 +70,7 @@ void HelpItem::addInteraction(const Common::String &name) {
 void HelpItem::addLogicState(const Common::String &title, const Common::String &state) {
 	LogicState logicState;
 	logicState._name = title;
-	logicState._value = g_ngi->getStateValue(title, state.c_str());
+	logicState._value = g_ngi->_stateManager->getStateValue(title, state);
 	_logicStates.push_back(logicState);
 }
 
@@ -78,6 +80,13 @@ void HelpItem::setXmlData(const XmlNode &node) {
 }
 
 // CHelpItem::GetXmlData (151808)
+void HelpItem::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "HELP");
+	xmlSerializeInt(text, "enable", _enabled);
+	xmlCloseNodeWithAttr(text);
+}
+
+// the part of the ScummVM savegame
 void HelpItem::syncGame(Common::Serializer &s) {
 	s.syncAsByte(_enabled);
 }
@@ -238,7 +247,22 @@ void Help::setXmlData(const XmlNode &node) {
 	}
 }
 
+// CHelp::GetSavePath (151F50)
+Common::String Help::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/help.sav";
+}
+
 // CHelp::GetXmlData (15187C)
+void Help::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "HELPS");
+	xmlSerializeInt(text, "chapter", _chapter);
+	xmlStartChildren(text);
+	for (const HelpItem *item : _items)
+		item->getXmlData(text);
+	xmlCloseNode(text, "HELPS");
+}
+
+// the part of the ScummVM savegame
 void Help::syncGame(Common::Serializer &s) {
 	s.syncAsUint32LE(_chapter);
 	for (uint i = 0; i < _items.size(); i++)
