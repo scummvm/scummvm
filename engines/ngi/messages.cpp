@@ -1134,9 +1134,11 @@ static Scene *userCommandScene(const Command *cmd, Scene *queueScene) {
 		sceneInStack = static_cast<int>(g_ngi->_sceneStack.size()) - 1;
 	if (sceneInStack >= 0 && static_cast<int>(g_ngi->_sceneStack.size()) > sceneInStack)
 		scene = g_ngi->getSceneInStack(sceneInStack);
-	// the original has no fallback for a queue without a scene
 	if (!scene)
-		scene = queueScene ? queueScene : g_ngi->getCurrentScene();
+		scene = queueScene;
+	// D191: the original reads the scene of the queue without a check
+	if (!scene)
+		warning("userCommandScene: the queue has no scene");
 	return scene;
 }
 
