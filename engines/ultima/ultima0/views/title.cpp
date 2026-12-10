@@ -65,7 +65,7 @@ void Title::draw() {
 
 	View::draw();
 
-	s.writeString(Common::Point(20, 8), "Ultima 0 - Akalabeth!", Graphics::kTextAlignCenter);
+	s.writeString(Common::Point(20, 8), Common::String("Ultima 0 - Akalabeth!"), Graphics::kTextAlignCenter);
 }
 
 bool Title::msgAction(const ActionMessage &msg) {

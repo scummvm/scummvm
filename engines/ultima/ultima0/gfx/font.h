@@ -23,6 +23,7 @@
 #define ULTIMA0_GFX_FONT_H
 
 #include "common/rect.h"
+#include "graphics/font.h"
 #include "graphics/managed_surface.h"
 #include "ultima/ultima0/data/defines.h"
 
@@ -43,7 +44,7 @@ public:
 			(right_ + 1) * GLYPH_WIDTH, (bottom_ + 1) * GLYPH_HEIGHT) {}
 };
 
-class Font {
+class Font : public Graphics::Font {
 private:
 	/**
 	 * Returns true if a pixel is set in the source font data
@@ -57,11 +58,22 @@ private:
 		int w, int h, byte colour);
 
 public:
+	using Graphics::Font::drawChar;
+
+	int getFontHeight() const override {
+		return GLYPH_HEIGHT;
+	}
+	int getMaxCharWidth() const override {
+		return GLYPH_WIDTH;
+	}
+	int getCharWidth(uint32 chr) const override {
+		return GLYPH_WIDTH;
+	}
+
 	/**
 	 * Draws a character onto the passed surface
 	 */
-	static void writeChar(Graphics::ManagedSurface *dst, uint32 chr,
-		const Common::Point &textPos, byte textColor);
+	void drawChar(Graphics::Surface *dst, uint32 chr, int x, int y, uint32 color) const override;
 };
 
 } // namespace Gfx

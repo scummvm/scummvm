@@ -74,7 +74,7 @@ void Info::draw() {
 	}
 
 	// Headers
-	s.setColor(255, 0, 128);
+	s.setColor(C_ROSE);
 	s.writeString(Common::Point(6, 2), "Stat's");
 	s.writeString(Common::Point(21, 2), "Weapons");
 	s.writeString(Common::Point(5, 16), "Price     Damage    Item");
@@ -133,6 +133,7 @@ Info::InfoObject::InfoObject(Info *parent, const Common::Point &pt, int id,
 
 void Info::InfoObject::draw() {
 	auto s = getSurface();
+	s.setColor(C_TEXT_DEFAULT);
 	s.writeString(_text);
 }
 

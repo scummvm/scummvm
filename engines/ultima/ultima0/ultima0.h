@@ -28,13 +28,15 @@
 #include "engines/engine.h"
 #include "ultima/detection.h"
 #include "ultima/ultima0/data/data.h"
-#include "ultima/ultima0/events.h"
+#include "ultima/shared/engine/events.h"
 #include "ultima/ultima0/music.h"
 
 namespace Ultima {
 namespace Ultima0 {
 
-class Ultima0Engine : public Engine, public Events {
+using namespace Graphics::Views;
+
+class Ultima0Engine : public Engine, public Shared::Events {
 private:
 	Common::RandomSource _randomSource;
 	//const UltimaGameDescription *_gameDescription;
@@ -44,6 +46,16 @@ private:
 protected:
 	// Engine APIs
 	Common::Error run() override;
+
+	/**
+	 * Goes back to the title screen
+	 */
+	void returnToMainMenu() override;
+
+	/**
+	 * Returns the font used for drawing text on surfaces
+	 */
+	Graphics::Font *createFont() const override;
 
 public:
 	Graphics::Palette _palette;

@@ -22,7 +22,10 @@
 #include "common/system.h"
 #include "common/savefile.h"
 #include "engines/util.h"
+#include "graphics/cursorman.h"
 #include "graphics/paletteman.h"
+#include "ultima/ultima0/gfx/font.h"
+#include "ultima/ultima0/views/views.h"
 #include "ultima/ultima0/ultima0.h"
 #include "ultima/ultima0/console.h"
 
@@ -44,11 +47,36 @@ static const byte PALETTE[][3] = {
 	{ 255, 80, 80 }		// Orange
 };
 
+constexpr int CURSOR_W = 12;
+constexpr int CURSOR_H = 20;
+
+static const byte ARROW_CURSOR[CURSOR_W * CURSOR_H] = {
+	0, 0, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+	0, 7, 0, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+	0, 7, 7, 0, 9, 9, 9, 9, 9, 9, 9, 9,
+	0, 7, 7, 7, 0, 9, 9, 9, 9, 9, 9, 9,
+	0, 7, 7, 7, 7, 0, 9, 9, 9, 9, 9, 9,
+	0, 7, 7, 7, 7, 7, 0, 9, 9, 9, 9, 9,
+	0, 7, 7, 7, 7, 7, 7, 0, 9, 9, 9, 9,
+	0, 7, 7, 7, 7, 7, 7, 7, 0, 9, 9, 9,
+	0, 7, 7, 7, 7, 7, 7, 7, 7, 0, 9, 9,
+	0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 0, 9,
+	0, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0,
+	0, 7, 7, 7, 0, 7, 7, 0, 9, 9, 9, 9,
+	0, 7, 7, 0, 0, 7, 7, 0, 9, 9, 9, 9,
+	0, 7, 0, 9, 9, 0, 7, 7, 0, 9, 9, 9,
+	0, 0, 9, 9, 9, 0, 7, 7, 0, 9, 9, 9,
+	0, 9, 9, 9, 9, 9, 0, 7, 7, 0, 9, 9,
+	9, 9, 9, 9, 9, 9, 0, 7, 7, 0, 9, 9,
+	9, 9, 9, 9, 9, 9, 9, 0, 7, 7, 0, 9,
+	9, 9, 9, 9, 9, 9, 9, 0, 7, 7, 0, 9,
+	9, 9, 9, 9, 9, 9, 9, 9, 0, 0, 9, 9
+};
 
 Ultima0Engine *g_engine;
 
 Ultima0Engine::Ultima0Engine(OSystem *syst, const Ultima::UltimaGameDescription *gameDesc) :
-		Engine(syst), /*_gameDescription(gameDesc), */_randomSource("Ultima0"),
+		Engine(syst), Shared::Events("Ultima0"), /*_gameDescription(gameDesc), */_randomSource("Ultima0"),
 		_palette(&PALETTE[0][0], sizeof(PALETTE) / 3) {
 	g_engine = this;
 }
@@ -67,9 +95,21 @@ Common::Error Ultima0Engine::run() {
 	MetaEngine::setKeybindingMode(KBMODE_MINIMAL);
 
 	// Play the game
+	Views::Views views;
+	CursorMan.pushCursor(ARROW_CURSOR, CURSOR_W, CURSOR_H, 0, 0, 9);
+	addView("Startup");
 	runGame();
 
 	return Common::kNoError;
+}
+
+void Ultima0Engine::returnToMainMenu() {
+	stopMidi();
+	replaceView("Title", true);
+}
+
+Graphics::Font *Ultima0Engine::createFont() const {
+	return new Gfx::Font();
 }
 
 bool Ultima0Engine::hasFeature(EngineFeature f) const {

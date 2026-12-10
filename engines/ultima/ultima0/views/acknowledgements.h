@@ -32,7 +32,7 @@ namespace Views {
 class Acknowledgements : public View {
 private:
 	Common::Queue<Common::String> _lines;
-	Gfx::GfxSurface _pendingLine;
+	GfxSurface _pendingLine;
 	int _ctr = 0;
 
 	void showTitle() {
