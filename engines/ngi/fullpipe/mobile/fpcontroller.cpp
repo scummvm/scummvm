@@ -313,15 +313,18 @@ void FPController::onShow() {
 		g_ngi->_exitManager->onShow(_scene->_sceneId);
 }
 
-// CFPController::EnableArcadeButton (149088)
+// CFPController::EnableArcadeButton (149088): the visible bit is +8 bit 0 and _flags 4 (D85)
 void FPController::enableArcadeButton(bool enable) {
-	PictureObject *button = _scene->findPictureObjectById(PIC_SC8_ARCADENOW, 0);
+	GameObject *button = _scene->findVisibleObject(PIC_SC8_ARCADENOW, 0);
 	if (!button)
 		return;
-	if (enable)
+	if (enable) {
+		button->_objectFlags |= 1;
 		button->_flags |= 4;
-	else
+	} else {
+		button->_objectFlags &= ~1;
 		button->_flags &= ~4;
+	}
 }
 
 // CFPController::OnKeyUp (14A930)
@@ -689,9 +692,10 @@ void FPController::onUpdate(uint32 elapsed) {
 	}
 }
 
-// CFPController::CanInterruptManQueue; not ported: CMessageQueue::CanInterrupt (interrupt state)
+// CFPController::CanInterruptManQueue (1490E0)
 bool FPController::canInterruptManQueue() const {
-	return hero() && (g_ngi->_gameVersion >= 201509 ? hero()->canInterruptQueue() : !hero()->_messageQueueId);
+	MessageQueue *queue = hero()->_queue;
+	return !queue || queue->canInterrupt() || queue->_interruptState == 3;
 }
 
 // CFPController::CheckQueues (hero's queue part: +72, +76, +88, +192) and the swipe flag (+212)
@@ -1170,7 +1174,7 @@ bool FPController::updateCmdMctl() {
 		return false;
 	if (_walkQueue->getCurCommandNum() == -1) {
 		hero()->setQueue(_interactionQueue);
-		if (_interactionQueue && hero()->_queue)
+		if (_interactionQueue)
 			hero()->_queue->setIntState(2);
 		return false;
 	}
