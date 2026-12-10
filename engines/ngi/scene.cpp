@@ -76,16 +76,20 @@ Scene *NGIEngine::findLoadedScene(int sceneId) {
 	return _gameProject->findLoadedScene(sceneId);
 }
 
-// CGame::GetCurrentScene: the last scene of the stack
+// CGame::GetCurrentScene (FC530)
 Scene *NGIEngine::getCurrentScene() {
-	return _sceneStack.empty() ? _currentScene : _sceneStack.back();
+	// the Windows path fills the stack only at the first push
+	if (_sceneStack.empty())
+		return usesXMLProject() ? nullptr : _currentScene;
+	return getSceneInStack(_sceneStack.size() - 1);
 }
 
-// CGame::GetSceneInStack
+// CGame::GetSceneInStack (FC4D4)
 Scene *NGIEngine::getSceneInStack(uint index) {
 	if (index < _sceneStack.size())
 		return _sceneStack[index];
-	if (index == 0 && _currentScene)
+	// the Windows path fills the stack only at the first push
+	if (index == 0 && !usesXMLProject() && _currentScene)
 		return _currentScene;
 	warning("No current scene.");
 	return nullptr;
@@ -126,7 +130,7 @@ void NGIEngine::pushScene(int sceneId) {
 		return;
 	}
 	debugC(1, kDebugInfo, "INFO t %u scene %d is pushed", g_system->getMillis(), sceneId);
-	if (_sceneStack.empty() && _currentScene)
+	if (!usesXMLProject() && _sceneStack.empty() && _currentScene)
 		_sceneStack.push_back(_currentScene);
 	if (_preloadManager) {
 		// CScene::ResetCurrLoadingObj, CPreloadManager::PushScene: the textures load before the push
