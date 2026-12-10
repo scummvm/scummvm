@@ -27,6 +27,7 @@
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/map.h"
 #include "ngi/fullpipe/mobile/mapwindowcontroller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/objectnames.h"
 
 namespace NGI {
@@ -279,7 +280,7 @@ void Map::update(uint sceneId, uint entranceId) {
 		setObjState(PIC_MAP_S22, 1);
 		break;
 	case SC_23:
-		if (g_ngi->getStateId(sO_UpperHatch_23) == g_ngi->getStateValue(sO_UpperHatch_23, sO_Opened)) {
+		if (g_ngi->_stateManager->getState(sO_UpperHatch_23) == sO_Opened) {
 			setObjState(PIC_MAP_S23_1, 0);
 			setObjState(PIC_MAP_S23_2, 1);
 			setObjState(PIC_MAP_P07, 1);
@@ -331,14 +332,14 @@ void Map::update(uint sceneId, uint entranceId) {
 		break;
 	case SC_31:
 		setObjState(PIC_MAP_S31_2, 1);
-		if (g_ngi->getStateId(sO_Cactus) == g_ngi->getStateValue(sO_Cactus, sO_HasGrown))
+		if (g_ngi->_stateManager->getState(sO_Cactus) == sO_HasGrown)
 			setObjState(PIC_MAP_S31_1, 1);
 		if (entranceId == TrubaRight)
 			setObjState(PIC_MAP_P09, 1);
 		break;
 	case SC_32:
 		setObjState(PIC_MAP_S32_2, 1);
-		if (g_ngi->getStateId(sO_Cactus) == g_ngi->getStateValue(sO_Cactus, sO_HasGrown))
+		if (g_ngi->_stateManager->getState(sO_Cactus) == sO_HasGrown)
 			setObjState(PIC_MAP_S32_1, 1);
 		break;
 	case SC_33:
