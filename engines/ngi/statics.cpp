@@ -3671,7 +3671,7 @@ Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int in
 	_delayMs = node.attrInt("delay", 0);
 	_delayRelative = node.attrInt("delayRelative", 0);
 	if (node.checkChild("COMMAND"))
-		_command.reset(createCommandFromXml(node.child("COMMAND")));
+		_command.reset(new Command(node.child("COMMAND")));
 }
 
 Phase::Phase(Phase *src, bool reverse) {

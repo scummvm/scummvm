@@ -73,6 +73,60 @@ Command::Command(Command *src) : Message(*src) {
 	_parId = src->_parId;
 }
 
+// CCommand::CCommand(CmdCommand, bool) (10CA08); the queue that gets it owns it (_excFlags 2)
+Command::Command(int kind, bool wait) {
+	_cmd = kind;
+	_wait = wait;
+	_field_3C = 1;
+	_messageNum = 0;
+	_excFlags = 2;
+	_parId = 0;
+}
+
+// CCommand::CCommand(CmdCommand) (10CA38)
+Command::Command(int kind) {
+	_cmd = kind;
+	_wait = false;
+	_field_3C = 1;
+	_messageNum = 0;
+	_excFlags = 2;
+	_parId = 0;
+}
+
+// CCommand::CCommand (10EDBC): the kind is the index, the names are compared in upper case
+static const char *const kCommandNames[] = {
+	"", "SHOW", "HIDE", "START_MOVEMENT", "TALK", "MESSAGE", "SETSCENE", "SOUND", "MOVIE", "START_SLIDING",
+	"SET_VES_INTERACTION", "SET_ACTIVE_INTERACTION", "USER", "MOVETO", "ADD_INV_ITEM", "REMOVE_INV_ITEM", "FADE",
+	"SET_IMPORTANCE_INTERACTION", "REMOVE_ALL_INV", "ENABLE_BHVR", "SET_FLAGS", "POP_SCENE", "PAUSE", "STOP_MOVEMENT",
+	"QUEUE", "SET_STATIC"
+};
+
+// CCommand::CCommand(CXmlNode &) (10EDBC): "cmd" number or name, "wait", the rest are parameters
+Command::Command(const XmlNode &node) {
+	_field_3C = 1;
+	_messageNum = 0;
+	_excFlags = 2;
+	_parId = 0;
+	_wait = node.attrBool("wait", false);
+	int kind = node.attrInt("cmd", 0);
+	if (kind == 0) {
+		Common::String name = node.attrStr("cmd", "");
+		name.toUppercase();
+		for (int i = 1; i < static_cast<int>(ARRAYSIZE(kCommandNames)); i++) {
+			if (name == kCommandNames[i]) {
+				kind = i;
+				break;
+			}
+		}
+	}
+	for (uint i = 0; i < node.attrCount(); i++) {
+		const Common::String name = node.attrName(i);
+		if (name != "cmd" && name != "wait" && !_args.contains(name))
+			_args[name] = node.attrValue(i);
+	}
+	_cmd = commandKindFromOriginal(kind);
+}
+
 Command *Command::createClone() {
 	return new Command(this);
 }
@@ -508,9 +562,7 @@ void MessageQueue::init(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() != "COMMAND")
 			continue;
-		Command *cmd = createCommandFromXml(node[i]);
-		if (cmd) // nullptr: the command is dropped (D14 tolerances)
-			addCommandToEnd(cmd);
+		addCommandToEnd(new Command(node[i]));
 	}
 	_interruptState = checkInterruptable();
 	if (node.checkAttr("uninterruptable"))

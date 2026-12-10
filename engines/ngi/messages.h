@@ -130,6 +130,8 @@ class Message : public CObject {
 	Message(int16 parentId, int messageKind, int x, int y, int a6, int a7, int sceneClickX, int sceneClickY, int a10);
 };
 
+class XmlNode;
+
 /** CCommand +4: std::map<std::string, std::string>, the names are compared with case */
 typedef Common::HashMap<Common::String, Common::String> CommandParams;
 
@@ -148,6 +150,12 @@ class Command : public Message {
 
 	Command();
 	Command(Command *src);
+	/** CCommand::CCommand(CmdCommand, bool) (10CA08) */
+	Command(int kind, bool wait);
+	/** CCommand::CCommand(CmdCommand) (10CA38) */
+	explicit Command(int kind);
+	/** CCommand::CCommand(CXmlNode &) (10EDBC) */
+	explicit Command(const XmlNode &node);
 	Command(int16 parentId, int messageKind, int messageNum, int x, int y, int a7, int a8, int sceneClickX, int sceneClickY, int a11);
 	~Command() override {}
 
@@ -194,11 +202,8 @@ class Command : public Message {
 	void setf3c(int val);
 };
 
-class XmlNode;
 /** The kind of ours for the kind of the Android CCommand (+32), 0 for none */
 int commandKindFromOriginal(int originalKind);
-/** The command of an XML node (CCommand::CCommand 10EDBC) */
-Command *createCommandFromXml(const XmlNode &node);
 
 class ExCommand2 : public Command {
  public:

@@ -4083,7 +4083,7 @@ public:
 
 static Command *queueCommand(const char *text) {
 	Common::ScopedPtr<XmlNode> document(parseText(text));
-	return document ? createCommandFromXml(document->first()) : nullptr;
+	return document ? new Command(document->first()) : nullptr;
 }
 
 // CCommand getters and setters, CCommand::CCommand(CXmlNode &): the kinds (D36 stage 1a)

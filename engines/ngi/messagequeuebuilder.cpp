@@ -38,11 +38,7 @@ MessageQueue *MessageQueueBuilder::createMessageQueue(Scene *scene, bool deleteA
 
 // CCommand::CCommand(kind, wait): the XML loader sets excFlags 2 for the commands of a queue
 Command *MessageQueueBuilder::newCommand(int kind, bool wait) {
-	Command *command = new Command();
-	command->_cmd = kind;
-	command->_wait = wait;
-	command->_excFlags = 2;
-	return command;
+	return new Command(kind, wait);
 }
 
 // the tail of every AddCmd*: push_back at -1, else CMessageQueue::AddCommand

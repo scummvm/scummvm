@@ -346,37 +346,6 @@ private:
 	}
 };
 
-// CCommand::CCommand (10EDBC): the kind is the index, the names are compared in upper case
-static const char *const kCommandNames[] = {
-	"", "SHOW", "HIDE", "START_MOVEMENT", "TALK", "MESSAGE", "SETSCENE", "SOUND", "MOVIE", "START_SLIDING",
-	"SET_VES_INTERACTION", "SET_ACTIVE_INTERACTION", "USER", "MOVETO", "ADD_INV_ITEM", "REMOVE_INV_ITEM", "FADE",
-	"SET_IMPORTANCE_INTERACTION", "REMOVE_ALL_INV", "ENABLE_BHVR", "SET_FLAGS", "POP_SCENE", "PAUSE", "STOP_MOVEMENT",
-	"QUEUE", "SET_STATIC"
-};
-
-// CCommand::CCommand(CXmlNode &) (10EDBC): "cmd" number or name, "wait", the rest are parameters
-static Command *buildCommand(const XmlNode &node) {
-	Common::ScopedPtr<Command> cmd(new Command());
-	cmd->_wait = node.attrBool("wait", false);
-	int kind = node.attrInt("cmd", 0);
-	if (kind == 0) {
-		Common::String name = node.attrStr("cmd", "");
-		name.toUppercase();
-		for (int i = 1; i < 26; i++) {
-			if (name == kCommandNames[i])
-				kind = i;
-		}
-	}
-	for (uint i = 0; i < node.attrCount(); i++) {
-		const Common::String name = node.attrName(i);
-		if (name != "cmd" && name != "wait")
-			cmd->_args[name] = node.attrValue(i);
-	}
-	cmd->_excFlags = 2;
-	cmd->_cmd = commandKindFromOriginal(kind);
-	return cmd.release();
-}
-
 } // End of anonymous namespace
 
 GameProject::~GameProject() {
@@ -397,11 +366,6 @@ bool GameProject::loadInteractions(const Common::Path &path) {
 			getGameLoaderInteractionController()->addInteract(node, scene);
 	}
 	return true;
-}
-
-// CCommand::CCommand (10EDBC): nullptr for a command that is dropped
-Command *createCommandFromXml(const XmlNode &node) {
-	return buildCommand(node);
 }
 
 const char *NGIEngine::getResourceLocale() const {
