@@ -117,10 +117,11 @@ public:
 	bool initAnim(AnimationTypes newAnim, AnimType animType, AnimationTypes animExtra, int32 actorIdx); // InitAnim
 
 	/**
-	 * Process acotr animation actions
+	 * Process actor animation actions
 	 * @param actorIdx Actor index
+	 * @param animationRestarted Whether the animation just looped or was replaced
 	 */
-	void processAnimActions(int32 actorIdx);
+	void processAnimActions(int32 actorIdx, bool animationRestarted = false);
 
 	/**
 	 * Process main loop actor animations
