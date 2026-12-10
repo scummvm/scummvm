@@ -748,18 +748,12 @@ bool Interact::canBeRunNow(bool checkItem) const {
 
 	// ANY_OBJECT is 0xFFFF in the original, -2 here
 	if (checkItem && _cursorObjectId != 0 && _cursorObjectId != -2) {
-		const InventoryItem *item = g_ngi->_inventory ? g_ngi->_inventory->getItem(_cursorObjectId) : nullptr;
-		if (!item || item->_counter == 0)
+		if (g_ngi->_inventory->getItem(_cursorObjectId)->_counter == 0)
 			return false;
 	}
 
-	if (_objectStaticId && (_flags & 1) && object->_objtype == kObjTypeStaticANIObject) {
-		const AniObject *ani = static_cast<AniObject *>(object);
-		if (!ani->currStatics() || ani->currStatics()->_staticsId != _objectStaticId)
-			return false;
-	}
-
-	return true;
+	// only animations have a statics id: the original reads +164 of any object
+	return !_objectStaticId || !(_flags & 1) || static_cast<AniObject *>(object)->getStaticsId() == _objectStaticId;
 }
 
 // the CScene +176 list in 201509, the objects of the scene by kind before
@@ -1083,9 +1077,7 @@ Interact *InteractionController::findInteraction(Scene *scene, int objectKey, in
 		const bool incorrectItem = candidate->_actionName == "INT_INCORRECT_ITEM";
 		// the wrong-item interaction takes any item; the others need the item (unless a4 = -1)
 		if ((incorrectItem && cursor->getObject()) || ((candidate->_cursorObjectId == cursor->getObjectId() || a4 != -1) && !incorrectItem)) {
-			GameObject *object = candidate->getObject();
-			const int staticsId = object && object->_objtype == kObjTypeStaticANIObject ? static_cast<AniObject *>(object)->getStaticsId() : 0;
-			if (candidate->_objectStaticId == 0 || candidate->_objectStaticId == staticsId)
+			if (candidate->_objectStaticId == 0 || candidate->_objectStaticId == static_cast<AniObject *>(candidate->getObject())->getStaticsId())
 				best = candidate;
 		}
 	}
@@ -1115,7 +1107,7 @@ bool InteractionController::isAnyInteraction(Scene *scene, int objectKey) {
 // CInteractionController::FindInteraction(objects) (106CD0)
 Interact *InteractionController::findInteraction(const Common::Array<GameObject *> &objects) {
 	Scene *scene = g_ngi->getSceneInStack(0);
-	if (!scene || !findSceneInteractions(scene->_sceneId))
+	if (!findSceneInteractions(scene->_sceneId))
 		return nullptr;
 
 	for (GameObject *object : objects) {
@@ -1144,8 +1136,6 @@ Interact *InteractionController::findInteraction(const Common::Array<GameObject 
 // CInteractionController::FindInteraction(x, y) (1072AC)
 Interact *InteractionController::findInteraction(float x, float y) {
 	Scene *scene = g_ngi->getSceneInStack(0);
-	if (!scene)
-		return nullptr;
 	Common::Array<GameObject *> objects;
 	scene->getVisObjsVHitInteract(objects, x, y);
 	return findInteraction(objects);
@@ -1196,12 +1186,9 @@ Interact *InteractionController::findImportantInteraction(Scene *scene) {
 				if (interact->_cursorObjectId == 0) {
 					result = interact;
 					importance = interact->_importance;
-				} else {
-					const InventoryItem *item = g_ngi->_inventory->getItem(interact->_cursorObjectId);
-					if (item && item->_counter != 0) {
-						result = interact;
-						importance = interact->_importance;
-					}
+				} else if (g_ngi->_inventory->getItem(interact->_cursorObjectId)->_counter != 0) {
+					result = interact;
+					importance = interact->_importance;
 				}
 			}
 		}
@@ -1223,13 +1210,8 @@ void InteractionController::getAllImportantInteractions(Scene *scene, Common::Ar
 			continue;
 		for (Interact *interact : entry->_interacts) {
 			if (interact->_importance > 0.0f && interact->_activity >= 0.9999f) {
-				if (interact->_cursorObjectId == 0) {
+				if (interact->_cursorObjectId == 0 || g_ngi->_inventory->getItem(interact->_cursorObjectId)->_counter != 0)
 					result.push_back(interact);
-				} else {
-					const InventoryItem *item = g_ngi->_inventory->getItem(interact->_cursorObjectId);
-					if (item && item->_counter != 0)
-						result.push_back(interact);
-				}
 			}
 		}
 	}
