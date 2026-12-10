@@ -470,6 +470,14 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				actor->_workFlags.bIsBlinking = 1;
 			}
 			break;
+		case ActionType::ACTION_LEFT_JUMP:
+		case ActionType::ACTION_RIGHT_JUMP:
+			// These actions use the loop frame when the animation restarts.
+			if (_engine->isLBA2() && action.animFrame == actor->_frame) {
+				actor->_workFlags.bLEFT_JUMP = action.type == ActionType::ACTION_LEFT_JUMP;
+				actor->_workFlags.bRIGHT_JUMP = action.type == ActionType::ACTION_RIGHT_JUMP;
+			}
+			break;
 		case ActionType::ACTION_FLOW_3D:
 			if (_engine->isLBA2() && actor->_frame == action.animFrame) {
 				const IVec2 offset = _engine->_renderer->rotate(action.distanceX, action.distanceZ, actor->_beta);
@@ -493,7 +501,6 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 		default:
 			// TODO: Execute LBA2 projectile reflection (GereAnimAction).
 			// TODO: Apply impact, transparency and scale to the last projectile spawned by the animation.
-			// TODO: Use the left and right jump actions when choosing the jump animation.
 			// TODO: Wire 3D object throws, lightning and magic projectiles launched from model points.
 			break;
 		}
@@ -570,6 +577,8 @@ bool Animations::initAnim(AnimationTypes genNewAnim, AnimType flag, AnimationTyp
 		actor->_workFlags.bIsBlinking = 0;
 		actor->_workFlags.bIsDoingSuperHit = 0;
 		actor->_workFlags.bWAIT_SUPER_HIT = 0;
+		actor->_workFlags.bLEFT_JUMP = 0;
+		actor->_workFlags.bRIGHT_JUMP = 0;
 	}
 
 	processAnimActions(actorIdx);
@@ -759,6 +768,8 @@ void Animations::doAnim(int32 actorIdx) {
 					if (_engine->isLBA2()) {
 						actor->_workFlags.bIsDoingSuperHit = 0;
 						actor->_workFlags.bWAIT_SUPER_HIT = 0;
+						actor->_workFlags.bLEFT_JUMP = 0;
+						actor->_workFlags.bRIGHT_JUMP = 0;
 					}
 
 					if (actor->_flagAnim == AnimType::kAnimationTypeRepeat) {
