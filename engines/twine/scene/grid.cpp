@@ -860,7 +860,7 @@ ShapeType Grid::getBrickShape(int32 x, int32 y, int32 z) const {
 const IVec3 &Grid::updateCollisionCoordinates(int32 x, int32 y, int32 z) {
 	const int offset = _engine->isLBA2() ? 0 : DEMI_BRICK_XZ;
 	_engine->_collision->_collision.x = (x + offset) >> 9;
-	_engine->_collision->_collision.y = y >> 8;
+	_engine->_collision->_collision.y = _engine->isLBA2() && !_engine->isLBA2Demo1996() ? (int32)((uint32)y >> 8) : y >> 8;
 	_engine->_collision->_collision.z = (z + offset) >> 9;
 	return _engine->_collision->_collision;
 }
