@@ -1267,7 +1267,7 @@ void FPController::checkInvItem() {
 	PictureObject *outline = inventoryScene ? inventoryScene->findPictureObjectById(pictureId, 0) : nullptr;
 	if (!outline || !cursor->getObject())
 		return;
-	const Common::Point pos = cursor->getObjectPos(*cursor->getObject());
+	const Vector2 pos = cursor->getObjectPos(*cursor->getObject());
 	outline->renderAtPos(pos.x - 4, pos.y - 4);
 }
 

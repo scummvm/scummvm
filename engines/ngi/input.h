@@ -22,6 +22,8 @@
 #ifndef NGI_INPUT_H
 #define NGI_INPUT_H
 
+#include "ngi/vector2.h"
+
 namespace NGI {
 
 class Texture;
@@ -147,7 +149,7 @@ public:
 	/** CCursorController::GetObjectId (F55CA): the id of the object in the cursor, 0 without one */
 	int getObjectId() const;
 	/** CCursorController::GetObjectPos (F55AA): the position of the object relative to the cursor */
-	Common::Point getObjectPos(const GameObject &object) const;
+	Vector2 getObjectPos(const GameObject &object) const;
 	/** CCursorController::AdjustCursor (F56FA) */
 	void adjustCursor(float offsetX, float offsetY, float scaleX, float scaleY);
 	/** CCursorController::RepopulateHitObjects (F5B1C): objects hit at the hot spot, lowest z first */
