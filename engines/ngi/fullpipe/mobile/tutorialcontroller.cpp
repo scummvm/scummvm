@@ -106,10 +106,13 @@ void TutorialController::onKeyUp(uint32 key) {
 // CTutorialController::UnloadArrays (1A2F08): copied arrows leave the scene, its own one is hidden
 void TutorialController::unloadArrays() {
 	for (uint i = 0; i < _arrows.size(); i++) {
-		if (_arrows[i]->_copyId)
+		if (_arrows[i]->_copyId) {
+			// CAniObject::RemoveThis
 			_scene->removeAni(_arrows[i]);
-		else
+			delete _arrows[i];
+		} else {
 			_arrows[i]->_flags &= ~4;
+		}
 	}
 	_arrows.clear();
 }
@@ -123,11 +126,13 @@ void TutorialController::unloadLayout() {
 	}
 	_text.clear();
 	if (_button) {
-		_button->hideAndDeactivate();
+		_button->deactivate();
+		_button->hide();
 		_button = nullptr;
 	}
 	if (_buttonNo) {
-		_buttonNo->hideAndDeactivate();
+		_buttonNo->deactivate();
+		_buttonNo->hide();
 		_buttonNo = nullptr;
 	}
 	_font = nullptr;
@@ -395,7 +400,7 @@ void TutorialController::onRender(Common::Point scroll) {
 	if (g_ngi->_sceneStack.size() > 1) {
 		Scene *below = sceneBelow();
 		Tutorial *tutorial = g_ngi->_tutorialManager->findActiveTutorial();
-		if (tutorial && tutorial->_id == "TUTORIAL_USE_LADDER" && below->_controller)
+		if (tutorial && tutorial->_id == "TUTORIAL_USE_LADDER")
 			below->_controller->onRender(scroll);
 	}
 }
