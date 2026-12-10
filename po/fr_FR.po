@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-10 01:40+0000\n"
-"PO-Revision-Date: 2026-12-09 10:11+0000\n"
+"PO-Revision-Date: 2026-12-10 13:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -3270,53 +3270,49 @@ msgstr "Sauvegardes"
 #: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
 msgctxt "text-to-speech"
 msgid "expanded"
-msgstr ""
+msgstr "déployé"
 
 #: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
 #: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
 msgctxt "text-to-speech"
 msgid "collapsed"
-msgstr ""
+msgstr "réduit"
 
 #. I18N: Spoken by text-to-speech for the kind of control a grid of games is
 #: gui/widgets/grid.cpp:1478
 msgctxt "text-to-speech"
 msgid "grid"
-msgstr ""
+msgstr "grille"
 
 #. I18N: Spoken by text-to-speech for the kind of control a list of items is
 #: gui/widgets/groupedlist.cpp:459 gui/widgets/list.cpp:864
 msgctxt "text-to-speech"
 msgid "list"
-msgstr ""
+msgstr "liste"
 
 #. I18N: Spoken by text-to-speech for the kind of control a drop-down list is
 #: gui/widgets/popup.cpp:597
 msgctxt "text-to-speech"
 msgid "drop-down list"
-msgstr ""
+msgstr "liste déroulante"
 
 #. I18N: Spoken by text-to-speech for the kind of control a link is
 #: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
 msgctxt "text-to-speech"
 msgid "link"
-msgstr ""
+msgstr "lien"
 
 #. I18N: Spoken by text-to-speech for the kind of control a block of text is
 #: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
-#, fuzzy
-#| msgid "Skip text"
 msgctxt "text-to-speech"
 msgid "text"
-msgstr "Passer le texte"
+msgstr "texte"
 
 #. I18N: Spoken by text-to-speech for the kind of control a tab is
 #: gui/widgets/tab.cpp:535
-#, fuzzy
-#| msgid "Tab"
 msgctxt "text-to-speech"
 msgid "tab"
-msgstr "Tab"
+msgstr "onglet"
 
 #: base/main.cpp:612
 msgid "Bad config file format. overwrite?"
@@ -6589,7 +6585,7 @@ msgstr "R1"
 
 #: backends/platform/sdl/psp2/psp2.cpp:223
 msgid "Restart ScummVM to switch back from OpenGL"
-msgstr ""
+msgstr "Redémarrez ScummVM pour désactiver OpenGL"
 
 #: backends/platform/sdl/switch/switch.cpp:41
 msgid "Minus"
@@ -8266,10 +8262,9 @@ msgstr ""
 "Sinon il tourne à 60 Hz, comme sur un lecteur NTSC."
 
 #: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
-#, fuzzy, c-format
-#| msgid "Cutscene file '%s' not found!"
+#, c-format
 msgid "The file %s was not found."
-msgstr "Fichier de cinématique '%s' non trouvé !"
+msgstr "Fichier '%s' introuvable."
 
 #: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
 #, c-format
@@ -8278,6 +8273,9 @@ msgid ""
 "header and subheader bytes. Extract it again from the disc image without "
 "removing them."
 msgstr ""
+"%s doit être un fichier CD-i brut comportant %d octets par secteur, y "
+"compris les octets de synchronisation, d'en-tête et de sous-en-tête. "
+"Extrayez-le à nouveau à partir de l'image disque sans les supprimer."
 
 #: engines/buried/buried.cpp:598
 msgid "Are you sure you want to quit?"
@@ -13187,10 +13185,8 @@ msgid "Confirm the selected save / new save name"
 msgstr "Valider la sauvegarde sélectionnée / le nouveau nom"
 
 #: engines/ngi/fullpipe/mobile/platformservices.cpp:45
-#, fuzzy
-#| msgid "Game not implemented"
 msgid "Not implemented"
-msgstr "Jeu non implémenté"
+msgstr "Non implémenté"
 
 #: engines/ngi/metaengine.cpp:80
 msgid "Widescreen mode"
@@ -13464,32 +13460,28 @@ msgid "X key"
 msgstr "Touche X"
 
 #: engines/prisoner/metaengine.cpp:34
-#, fuzzy
-#| msgid "Fix original bugs"
 msgid "Use original menus"
-msgstr "Corriger les bugs d'origine"
+msgstr "Utiliser les menus d'origine"
 
 #: engines/prisoner/metaengine.cpp:35
-#, fuzzy
-#| msgid "Use the original save/load screens instead of the ScummVM ones"
 msgid ""
 "Use the original save/load, sound volume and text and music screens instead "
 "of the ScummVM ones"
 msgstr ""
-"Utilise les écrans de sauvegarde/chargement d'origine plutôt que ceux de "
-"ScummVM"
+"Utilise les écrans de sauvegarde/chargement, volume sonore et texte/musique "
+"d'origine plutôt que ceux de ScummVM"
 
 #: engines/prisoner/metaengine.cpp:45
-#, fuzzy
-#| msgid "Play MIDI music"
 msgid "Use MIDI music"
-msgstr "Jouer la musique MIDI"
+msgstr "Utiliser la musique MIDI"
 
 #: engines/prisoner/metaengine.cpp:46
 msgid ""
 "Play the MIDI soundtrack through the selected music device instead of the "
 "digital one"
 msgstr ""
+"Lit la bande-son MIDI via le périphérique musical sélectionné plutôt que via "
+"le périphérique numérique"
 
 #: engines/private/metaengine.cpp:39
 msgid "Display SFX subtitles"
@@ -16166,14 +16158,12 @@ msgid "Disable stereo sound."
 msgstr "Désactive le son stéréo."
 
 #: engines/snatcher/metaengine.cpp:231
-#, fuzzy
-#| msgid "Mouse control"
 msgid "Enable Mouse Control"
-msgstr "Contrôle à la souris"
+msgstr "Activer le contrôle à la souris"
 
 #: engines/snatcher/metaengine.cpp:231
 msgid "Enable optional mouse control (ScummVM feature)"
-msgstr ""
+msgstr "Active le contrôle optionnel à la souris (fonctionnalité ScummVM)"
 
 #: engines/snatcher/metaengine.cpp:294
 msgid "Lightgun Fire Button"
