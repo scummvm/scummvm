@@ -699,15 +699,18 @@ void InventoryItem::onUpdate(uint32 elapsed) {
 }
 
 // CInventoryItem::SetPos (10889C): the extra picture moves when there is one
-void InventoryItem::setPos(int x, int y) {
+void InventoryItem::setPos(float x, float y) {
 	PictureObject *target = _picturePlate ? _picturePlate : _picture;
-	target->setPos(x, y);
+	target->setPositionF(x, y);
 }
 
 // CInventoryItem::GetPos (1088BA)
-Common::Point InventoryItem::getPos() const {
+Vector2 InventoryItem::getPos() const {
 	const PictureObject *target = _picturePlate ? _picturePlate : _picture;
-	return Common::Point(target->_x, target->_y);
+	Vector2 pos;
+	pos.x = target->_x;
+	pos.y = target->_y;
+	return pos;
 }
 
 // CInventoryItem::SetCenter (1088CE)
@@ -738,7 +741,7 @@ void InventoryItem::getSize(float &width, float &height) const {
 		height = 0;
 		return;
 	}
-	const Common::Point size = target->getSize();
+	const Vector2 size = target->getSizeF();
 	width = size.x / _scaleX;
 	height = size.y / _scaleY;
 }
@@ -798,20 +801,20 @@ void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 			_picturePlate->_scaleX = _scaleX;
 			_picturePlate->_scaleY = _scaleY;
 			_picturePlate->setCenterF(center.x, center.y);
-			const Common::Point pos = getPos();
+			const Vector2 pos = getPos();
 			_picturePlate->renderAtPos(pos.x - scrollX, pos.y - scrollY);
 		}
 		const Vector2 center = _picture->getCenterF();
 		drawn->_scaleX = _scaleX;
 		drawn->_scaleY = _scaleY;
 		drawn->setCenterF(center.x, center.y);
-		const Common::Point pos = getPos();
+		const Vector2 pos = getPos();
 		drawn->renderAtPos((pos.x + _offsetX) - scrollX, (pos.y + _offsetY) - scrollY);
 	}
 	if (_counterFont && printCounter) {
 		if (_counter > 1 && _state != 1) {
 			const Common::String text = Common::String::format("%d", _counter);
-			const Common::Point pos = getPos();
+			const Vector2 pos = getPos();
 			float width;
 			float height;
 			getSize(width, height);
@@ -1240,11 +1243,11 @@ bool Inventory::update(int elapsed) {
 // CInventory::RenderBottom (108EA4)
 void Inventory::renderBottom() {
 	for (uint i = _firstVisible; i < _visibleItems.size(); i++) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		_visibleItems[i]->render(_x, _y, true);
 	}
@@ -1260,7 +1263,7 @@ void Inventory::renderAssembly() {
 		return;
 	PictureObject *picture = _assemblyPictures[index];
 	const float x = _areaX;
-	const Common::Point pictureSize = picture->getSize();
+	const Vector2 pictureSize = picture->getSizeF();
 	const float y = (_areaY - pictureSize.y) + _interval;
 	picture->renderAtPos(x, y);
 	if (!_assemblyFlashOn)
@@ -1286,11 +1289,11 @@ void Inventory::renderAssembly() {
 // CInventory::RenderTop (10A5C0)
 void Inventory::renderTop() {
 	for (uint i = _firstVisible; i < _visibleItems.size(); i++) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		_visibleItems[i]->renderName();
 	}
@@ -1437,11 +1440,11 @@ bool Inventory::hit(float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	for (uint i = 0; i < _visibleItems.size(); i++) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		debugC(3, kDebugEvents, "inventory: item %s at %d,%d size %g x %g, point %g,%g", _visibleItems[i]->_id.c_str(), pos.x, pos.y, width, height, sceneX, sceneY);
+		debugC(3, kDebugEvents, "inventory: item %s at %g,%g size %g x %g, point %g,%g", _visibleItems[i]->_id.c_str(), pos.x, pos.y, width, height, sceneX, sceneY);
 		if (_visibleItems[i]->hit(sceneX, sceneY))
 			return true;
 	}
@@ -1477,11 +1480,11 @@ bool Inventory::isExistVisibleItem(InventoryItem *item) const {
 int Inventory::getNumInvisibleItems(bool total) const {
 	uint i = _firstVisible;
 	while (i < _visibleItems.size()) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		i++;
 	}
@@ -1508,11 +1511,11 @@ float Inventory::getScrollingPos() const {
 int Inventory::getNumVisibleItems() const {
 	uint i = _firstVisible;
 	while (i < _visibleItems.size()) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		i++;
 	}
@@ -1541,11 +1544,11 @@ bool Inventory::isVisibleItem(InventoryItem *item) const {
 		if (_visibleItems[i] == item) {
 			if (i < _firstVisible)
 				return false;
-			const Common::Point pos = item->getPos();
+			const Vector2 pos = item->getPos();
 			float width;
 			float height;
 			_visibleItems[i]->getSize(width, height);
-			if ((float)(pos.x + width) >= _areaX + _areaWidth)
+			if (pos.x + width >= _areaX + _areaWidth)
 				return false;
 			if (_firstVisible - i < getNumRealItems())
 				return false;

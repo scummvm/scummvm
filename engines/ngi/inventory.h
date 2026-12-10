@@ -162,8 +162,8 @@ public:
 	/** CInventoryItem::OnUpdate: the queue and the growing of the picture when an item is added */
 	void onUpdate(uint32 elapsed);
 
-	void setPos(int x, int y);
-	Common::Point getPos() const;
+	void setPos(float x, float y);
+	Vector2 getPos() const;
 	void setCenter(float x, float y);
 	Vector2 getCenter() const;
 	/** CInventoryItem::GetSize: the size of the picture without the scale of the item */
