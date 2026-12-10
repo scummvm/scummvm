@@ -42,6 +42,7 @@
 #include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc27controller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
@@ -371,7 +372,7 @@ void Sc27Controller::doWin() {
 
 // CSc27Controller::DoWinArcade (189174): MSG_CMN_WINARCADE and the key W
 void Sc27Controller::doWinArcade() {
-	if (g_ngi->getStateId(sO_Driver) == g_ngi->getStateValue(sO_Driver, sO_WithSteering)) {
+	if (g_ngi->_stateManager->getState(sO_Driver) == sO_WithSteering) {
 		_aiming = false;
 		_manTimer = 0;
 		_manAnimating = false;
