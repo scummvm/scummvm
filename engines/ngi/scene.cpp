@@ -2628,35 +2628,19 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 	return res;
 }
 
-// CScene::GetVisObjsVHitInteract (122A9C): the shown objects hit with 0x100 (XML flag 2, as in
-// RepopulateHitObjects) without flag 8 go into a set ordered by z (equal ones by insertion)
+// CVisibleObject::VHit (11F680) of the shown object, and not flag 8
+static bool visObjVHitInteract(GameObject *object, float x, float y) {
+	return (object->_flags & 4) && object->visibleHit(x, y) && !(object->_objectFlags & 8);
+}
+
+// CScene::GetVisObjsVHitInteract (122A9C): the +176 list from its end into a set ordered by z
 void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x, float y) {
 	result.clear();
-	Common::Array<GameObject *> hit;
-	const Common::Array<AniObject *> roamingAnis = getRoamingAnis();
-	for (int i = (int)roamingAnis.size() - 1; i >= 0; i--) {
-		AniObject *ani = roamingAnis[i];
-		if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(x, y) && !(ani->_objectFlags & 8))
-			hit.push_back(ani);
-	}
-	for (int i = (int)_renderableAnis.size() - 1; i >= 0; i--) {
-		AniObject *ani = _renderableAnis[i];
-		if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(x, y) && !(ani->_objectFlags & 8))
-			hit.push_back(ani);
-	}
-	for (int i = (int)_roamingObjects.size() - 1; i >= 0; i--) {
-		if (_roamingObjects[i]->_objtype != kObjTypePictureObject)
+	for (uint i = _renderables.size(); i > 0; i--) {
+		GameObject *object = _renderables[i - 1];
+		if (!visObjVHitInteract(object, x, y))
 			continue;
-		PictureObject *picture = static_cast<PictureObject *>(_roamingObjects[i]);
-		if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(x, y) && !(picture->_objectFlags & 8))
-			hit.push_back(picture);
-	}
-	for (int i = (int)_pictureObjects.size() - 1; i >= 0; i--) {
-		PictureObject *picture = _pictureObjects[i];
-		if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(x, y) && !(picture->_objectFlags & 8))
-			hit.push_back(picture);
-	}
-	for (GameObject *object : hit) {
+		// std::multiset with zCompare: ascending z, equal ones in insertion order
 		uint position = result.size();
 		while (position > 0 && result[position - 1]->_z > object->_z)
 			position--;
@@ -2664,11 +2648,13 @@ void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x,
 	}
 }
 
-// CScene::GetVisObjVHitInteract (11FE6C)
+// CScene::GetVisObjVHitInteract (11FE6C): the first from the end of the +176 list
 GameObject *Scene::getVisObjVHitInteract(float x, float y) {
-	Common::Array<GameObject *> objects;
-	getVisObjsVHitInteract(objects, x, y);
-	return objects.empty() ? nullptr : objects.front();
+	for (uint i = _renderables.size(); i > 0; i--) {
+		if (visObjVHitInteract(_renderables[i - 1], x, y))
+			return _renderables[i - 1];
+	}
+	return nullptr;
 }
 
 // an animation of the own map (+84) is not updated again as a roaming entry (D163)
