@@ -477,15 +477,13 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip,
 
 	const IVec3 &delta = actor->posObj() - _engine->_grid->_worldCube;
 	Common::Rect renderRect;
+	const bool outside = _engine->_scene->isOutsideScene();
 
-	if (actorIdx == OWN_ACTOR_SCENE_INDEX) {
-		if (_engine->_actor->_cropBottomScreen) {
-			_engine->_interface->_clip.bottom = _engine->_actor->_cropBottomScreen;
-		}
+	if (!outside && actorIdx == OWN_ACTOR_SCENE_INDEX && _engine->_actor->_cropBottomScreen) {
+		_engine->_interface->_clip.bottom = _engine->_actor->_cropBottomScreen;
 	}
 
 	const BodyData &body = actor->_entityDataPtr->getBody(actor->_body);
-	const bool outside = _engine->_scene->isOutsideScene();
 	const bool depthActor = outside && (actor->_flags.bHasZBuffer || actor->_flags.bHasZBufferInWater);
 	const bool drawn = depthActor
 		? _engine->_grid->exterior().drawDepthActor(_engine, actor->posObj(), actor->_beta, body, renderRect)

@@ -650,6 +650,12 @@ void Scene::changeCube() {
 		}
 	}
 
+	const bool wasOutside = _engine->isLBA2() && _numCube >= 0 && isOutsideScene();
+	const int oldIsland = _island;
+	const int oldCubeX = _currentCubeX;
+	const int oldCubeY = _currentCubeY;
+	const IVec2 phantomOffset = _phantomOffset;
+	_phantomOffset = IVec2();
 	// local backup previous scene
 	_oldcube = _numCube;
 	_numCube = _newCube;
@@ -687,6 +693,19 @@ void Scene::changeCube() {
 		_newCube = SCENE_CEILING_GRID_FADE_1;
 		return;
 	}
+	_seaReturnCube = -1;
+	if (wasOutside && _numCube == Exterior::kPhantomCube && (phantomOffset.x || phantomOffset.y)) {
+		_seaReturnCube = _oldcube;
+		_seaReturnPos = _sceneStart;
+		_island = oldIsland;
+		_planet = static_cast<HolomapV2 *>(_engine->_holomap)->getIslandPlanet(_island);
+		_sceneTextBank = (TextBankId)_island;
+		_currentCubeX = oldCubeX + phantomOffset.x;
+		_currentCubeY = oldCubeY + phantomOffset.y;
+	}
+	const bool exteriorWalk = wasOutside && isOutsideScene() && _flagChgCube == ScenePositionType::kZone &&
+		_island == oldIsland && _oldcube != _numCube &&
+		ABS(_currentCubeX - oldCubeX) <= 1 && ABS(_currentCubeY - oldCubeY) <= 1;
 	if (ConfMan.getBool("dump_scripts")) {
 		dumpSceneScripts();
 	}
@@ -791,13 +810,18 @@ void Scene::changeCube() {
 	}
 
 	if (!restoredLba2Scene) {
-		_engine->_grid->centerOnActor(getActor(_numObjFollow));
+		_engine->_grid->centerOnActor(getActor(_numObjFollow), !exteriorWalk);
 	}
 	if (_engine->isLBA2() && !isOutsideScene()) {
 		_engine->_gameState->init3DGame();
 	}
 
-	_engine->_screens->_flagFade = true;
+	if (!exteriorWalk || _engine->_cfgfile.PolygonDetails <= 0) {
+		_engine->_screens->_flagFade = true;
+	} else if (_engine->_screens->_flagBlackPal && !_engine->_screens->_flagFade) {
+		_engine->setPalette(_engine->_screens->_ptrPal);
+		_engine->_screens->_flagBlackPal = false;
+	}
 	_engine->_renderer->setLightVector(_alphaLight, _betaLight, LBAAngles::ANGLE_0);
 
 	_zoneHeroPos = IVec3();
@@ -1078,6 +1102,47 @@ void Scene::processLba2Ladder(ActorStruct &hero, const ZoneStruct &zone) {
 	}
 }
 
+void Scene::checkSeaCrossing(const ActorStruct &hero) {
+	if (!isOutsideScene() || _engine->isLBA2Demo1996() || _numCube == Exterior::kPhantomCube || _newCube >= 0 ||
+	    (!_heroOutX && !_heroOutZ) || hero._lifePoint <= 0 ||
+	    (hero._carryBy != -1 && !(hero._carryBy & CARRY_BY_DECORS))) {
+		return;
+	}
+	const HeroBehaviourType behaviour = _engine->_actor->_heroBehaviour;
+	if ((behaviour == HeroBehaviourType::kProtoPack || behaviour == HeroBehaviourType::kJetPack) && hero._genAnim == AnimationTypes::kForward) {
+		return;
+	}
+
+	const int dx = _heroOutX ? (hero.posObj().x <= DEMI_BRICK_XZ ? -1 : 1) : 0;
+	const int dz = _heroOutZ ? (hero.posObj().z <= DEMI_BRICK_XZ ? -1 : 1) : 0;
+	if (_engine->_grid->exterior().hasLand(_currentCubeX + dx, _currentCubeY + dz)) {
+		return;
+	}
+
+	const int shoreOffset = SIZE_BRICK_XZ + DEMI_BRICK_XZ;
+	_zoneHeroPos = hero.posObj();
+	if (dx) {
+		_zoneHeroPos.x = dx < 0 ? Exterior::kWorldSize - shoreOffset : shoreOffset;
+	}
+	if (dz) {
+		_zoneHeroPos.z = dz < 0 ? Exterior::kWorldSize - shoreOffset : shoreOffset;
+	}
+	_phantomOffset = IVec2(dx, dz);
+	_newCube = Exterior::kPhantomCube;
+	_flagChgCube = ScenePositionType::kZone;
+	_reajustLba2Hero = true;
+}
+
+void Scene::prepareCloverRespawn() {
+	_newCube = _numCube;
+	if (_numCube == Exterior::kPhantomCube && _seaReturnCube >= 0) {
+		_newCube = _seaReturnCube;
+		_sceneStart = _seaReturnPos;
+	}
+	_sceneHero->_posObj = _sceneStart;
+	_flagChgCube = ScenePositionType::kReborn;
+}
+
 void Scene::checkZoneSce(int32 actorIdx) {
 	ActorStruct *actor = &_sceneActors[actorIdx];
 
@@ -1282,6 +1347,9 @@ void Scene::checkZoneSce(int32 actorIdx) {
 		_engine->_grid->_indexGrm = -1;
 		_engine->_grid->copyMapToCube();
 		_engine->_redraw->_firstTime = true;
+	}
+	if (lba2 && IS_HERO(actorIdx)) {
+		checkSeaCrossing(*actor);
 	}
 }
 
