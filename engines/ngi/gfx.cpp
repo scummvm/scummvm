@@ -317,6 +317,8 @@ void PictureObject::setOXY2() {
 	_oy2 = _y;
 }
 
+uint32 GameObject::_lastSerial = 0;
+
 GameObject::GameObject() {
 	_copyId = 0;
 	_flags = 0;

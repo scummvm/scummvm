@@ -153,7 +153,7 @@ TrembleItem *Tremble::addItem(GameObject *object) {
 	debugC(2, kDebugSceneLogic, "Tremble::addItem: object %d (%s), offset %g, %g", object->_id, object->_title.c_str(), offset.x, offset.y);
 	TrembleItem *item = new TrembleItem(*scene, object, new AniObject(source), offset);
 	uint pos = 0;
-	while (pos < _items.size() && reinterpret_cast<uintptr>(_items[pos]->_object) < reinterpret_cast<uintptr>(object))
+	while (pos < _items.size() && _items[pos]->_object->_serial < object->_serial)
 		pos++;
 	_items.insert_at(pos, item);
 	if (_current >= static_cast<int>(pos))

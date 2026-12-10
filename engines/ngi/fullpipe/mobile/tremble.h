@@ -87,7 +87,7 @@ public:
 	Common::HashMap<uint16, Vector2> _offsets;
 
 private:
-	Common::Array<TrembleItem *> _items; // +128, a std::map by object address
+	Common::Array<TrembleItem *> _items; // +128, a std::map by object address, here by creation order
 	int _current = -1;
 	Common::Array<Interact *> _interactions;
 

@@ -221,6 +221,10 @@ class MoveToInfo;
 
 class GameObject : public GObject {
   public:
+	/** creation order: stands for the object address where the original sorts by pointer */
+	uint32 _serial = ++_lastSerial;
+	static uint32 _lastSerial;
+
 	int16 _copyId;
 	int _objectFlags;
 	int16 _flags;
