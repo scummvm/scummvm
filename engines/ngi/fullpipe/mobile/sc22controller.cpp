@@ -30,6 +30,7 @@
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
+#include "ngi/soundmanager.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
@@ -334,23 +335,19 @@ int Sc22Controller::getCursorType(float x, float y) {
 
 // CSc22Controller::OnUpdate (182518)
 void Sc22Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
+	SoundManager &sounds = g_ngi->_soundManager;
 	if (_musicPlaying) {
-		if (!isSoundPlayed(SND_MUS_SC04_START) && !isSoundPlayed(SND_MUS_SC04_LOOP) &&
-				!isSoundPlayed(SND_MUS_SC04_STOP1) && !isSoundPlayed(SND_MUS_SC04_STOP2)) {
-			warnOnce("CSoundManager::Play with the music volume and pan 50 is not ported (plays at full volume)");
+		if (!sounds.isPlayed(SND_MUS_SC04_START, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0) &&
+				!sounds.isPlayed(SND_MUS_SC04_STOP1, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP2, 0)) {
 			if (_hammerKicked) {
 				_musicPlaying = false;
 				_hammerKicked = false;
-				g_ngi->playSound(SND_MUS_SC04_STOP2, 0);
+				sounds.play(SND_MUS_SC04_STOP2, 0, (float)g_ngi->getMusicSetting() * 0.5f, 50.0f, 0);
 			} else {
-				g_ngi->playSound(SND_MUS_SC04_LOOP, 0);
+				sounds.play(SND_MUS_SC04_LOOP, 0, (float)g_ngi->getMusicSetting() * 0.5f, 50.0f, 0);
 			}
 		}
-	} else if (!isSoundPlayed(SND_MUS_SC04_STOP2) && !isSoundPlayed(SND_MUS_SC04_LOOP)) {
+	} else if (!sounds.isPlayed(SND_MUS_SC04_STOP2, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0)) {
 		_scene->_behaviorController->enableAllMusic();
 	}
 	FPController::onUpdate(elapsed);
