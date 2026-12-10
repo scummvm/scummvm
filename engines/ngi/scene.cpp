@@ -1097,7 +1097,9 @@ bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptSta
 // CScene::ExecCmd (1228CA)
 void Scene::execCmd(Command *cmd, int interruptState) {
 	MessageQueue *queue = new MessageQueue(this, true, interruptState);
-	queue->addCommandToEnd(new Command(cmd));
+	Command *copy = new Command(cmd);
+	copy->_excFlags |= 2; // the queue owns its commands
+	queue->addCommandToEnd(copy);
 	addQueue(queue);
 	queue->run(4);
 }

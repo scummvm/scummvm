@@ -118,7 +118,7 @@ class Phase : public StaticPhase {
 	/** CPhase::CPhase (EF508): the PHASE node of a movement */
 	Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale);
 	Phase(Phase *src, bool reverse);
-	void setCurrent(int objectId, bool load, bool silent);
+	Vector2 setCurrent(int objectId, bool load, bool silent);
 	void execCmd();
 
 	bool load(MfcArchive &file) override;

@@ -3721,13 +3721,19 @@ Common::String Phase::toXML() {
 }
 
 // CPhase::SetCurrent (EF77C)
-void Phase::setCurrent(int objectId, bool load, bool silent) {
-	if (silent)
-		return;
-	if (load)
-		g_ngi->_preloadManager->onLoadMove(loadTexture());
-	if (_soundId && g_ngi->_soundEnabled)
-		g_ngi->playSound(_soundId, _loopSound, g_ngi->_gameVersion >= 201509 ? _phaseAniId : objectId);
+Vector2 Phase::setCurrent(int objectId, bool load, bool silent) {
+	if (!silent) {
+		if (load)
+			g_ngi->_preloadManager->onLoadMove(loadTexture());
+		if (g_ngi->_gameVersion >= 201509) {
+			if (_soundId)
+				g_ngi->_soundManager.play(_soundId, _loopSound, -1.0f, -1.0f, _phaseAniId);
+		} else if (_soundId && g_ngi->_soundEnabled) {
+			g_ngi->playSound(_soundId, _loopSound, objectId);
+		}
+	}
+	const Vector2 offset = {(float)_x, (float)_y};
+	return offset;
 }
 
 // CPhase::ExecCmd (EF7D0)
