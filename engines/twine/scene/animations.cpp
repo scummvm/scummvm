@@ -464,6 +464,38 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				_engine->_extra->throwConque(actor, x, y, z, (int16)action.spriteIndex);
 			}
 			break;
+		case ActionType::ACTION_THROW_OBJ_3D:
+			if (_engine->isLBA2() && action.animFrame == actionFrame) {
+				const IVec2 offset = _engine->_renderer->rotate(action.distanceX, action.distanceZ, actor->_beta);
+				const IVec3 position = actor->posObj() + IVec3(offset.x, action.distanceY, offset.y);
+				spawnedProjectile = _engine->_extra->throwExtraModel(actorIdx, position, action.spriteIndex,
+					action.xAngle, actor->_beta + action.yAngle, action.xRotPoint, -1, action.extraAngle, action.strength);
+			}
+			break;
+		case ActionType::ACTION_THROW_MAGIC_EXTRA:
+			if (_engine->isLBA2() && action.animFrame == actionFrame) {
+				const int32 level = _engine->_gameState->_magicLevelIdx;
+				const int32 sprite = action.spriteIndex + MAX(0, level - 1);
+				const int32 alpha = action.xAngle - _engine->_buggy->ListBuggy[0].Alpha;
+				spawnedProjectile = _engine->_extra->throwExtra(actorIdx, action.pointIndex, 0, 0, sprite,
+					alpha, actor->_beta, action.speed, (uint8)action.weight, _engine->_extra->lba2MagicStrength());
+				_engine->_buggy->ListBuggy[0].Alpha = 0;
+				if (spawnedProjectile != -1) {
+					if (actor->_pendingProjectile != -1) {
+						_engine->_extra->_extraList[actor->_pendingProjectile].sprite = -1;
+					}
+					_engine->_extra->_extraList[spawnedProjectile].type |= ExtraType::WAIT_MODEL_POINT;
+					actor->_pendingProjectile = spawnedProjectile;
+					actor->_workFlags.bWAIT_COORD = 1;
+				}
+			}
+			break;
+		case ActionType::ACTION_THROW_FOUDRE:
+			if (_engine->isLBA2() && action.animFrame == actionFrame) {
+				_engine->_extra->throwLightning(actorIdx);
+				_engine->_gameState->_magicPoint = 0;
+			}
+			break;
 		case ActionType::ACTION_IMPACT_3D:
 			if (_engine->isLBA2() && action.animFrame == actor->_frame) {
 				const IVec2 &destPos = _engine->_renderer->rotate(action.distanceX, action.distanceZ, actor->_beta);
@@ -477,6 +509,27 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			if (_engine->isLBA2() && lastProjectile && !(lastProjectile->type & ExtraType::SCRIPTED_IMPACT)) {
 				lastProjectile->type |= ExtraType::IMPACT | ExtraType::SCRIPTED_IMPACT;
 				lastProjectile->impact = action.strength;
+			}
+			break;
+		case ActionType::ACTION_RENVOIE:
+			if (_engine->isLBA2() && action.animFrame == actionFrame) {
+				actor->_workFlags.bOK_RENVOIE = 1;
+			}
+			break;
+		case ActionType::ACTION_RENVOYABLE:
+			if (_engine->isLBA2() && lastProjectile && !(lastProjectile->type & ExtraType::REFLECTABLE)) {
+				lastProjectile->type |= ExtraType::REFLECTABLE;
+				lastProjectile->reflectedStrength = action.strength;
+			}
+			break;
+		case ActionType::ACTION_TRANSPARENT:
+			if (_engine->isLBA2() && lastProjectile) {
+				lastProjectile->type |= ExtraType::TRANSLUCENT;
+			}
+			break;
+		case ActionType::ACTION_SCALE:
+			if (_engine->isLBA2() && lastProjectile && lastProjectile->scale == 0) {
+				lastProjectile->scale = action.scale;
 			}
 			break;
 		case ActionType::ACTION_SHIELD:
@@ -513,9 +566,6 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			}
 			break;
 		default:
-			// TODO: Execute LBA2 projectile reflection (GereAnimAction).
-			// TODO: Apply transparency and scale to the last projectile spawned by the animation.
-			// TODO: Wire 3D object throws, lightning and magic projectiles launched from model points.
 			break;
 		}
 	}
@@ -591,6 +641,7 @@ bool Animations::initAnim(AnimationTypes genNewAnim, AnimType flag, AnimationTyp
 		actor->_workFlags.bIsBlinking = 0;
 		actor->_workFlags.bIsDoingSuperHit = 0;
 		actor->_workFlags.bWAIT_SUPER_HIT = 0;
+		actor->_workFlags.bOK_RENVOIE = 0;
 		actor->_workFlags.bLEFT_JUMP = 0;
 		actor->_workFlags.bRIGHT_JUMP = 0;
 	}
@@ -782,6 +833,7 @@ void Animations::doAnim(int32 actorIdx) {
 					if (_engine->isLBA2()) {
 						actor->_workFlags.bIsDoingSuperHit = 0;
 						actor->_workFlags.bWAIT_SUPER_HIT = 0;
+						actor->_workFlags.bOK_RENVOIE = 0;
 						actor->_workFlags.bLEFT_JUMP = 0;
 						actor->_workFlags.bRIGHT_JUMP = 0;
 					}

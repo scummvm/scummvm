@@ -197,6 +197,7 @@ public:
 	Common::Array<BodyData> _objFixTable;
 
 	const BodyData *getInventoryModel(int32 item) const;
+	const BodyData *getObjectModel(int32 index) const;
 
 	/** Table with all loaded sprites */
 	uint8 *_spriteTable[NUM_SPRITES]{nullptr};

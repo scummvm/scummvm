@@ -125,6 +125,13 @@ void Screens::choicePalette() {
 	const uint8 *palData = xplData + offsetPalette;
 	_scenePalette = Graphics::Palette(palData, NUMOFCOLORS);
 	_ptrPal = _scenePalette;
+	_translucencyTable.clear();
+	const int32 offsetTranslucency = earlyDemo ? -1 : READ_LE_INT32(xplData + 16);
+	const int32 translucencySize = NUMOFCOLORS * NUMOFCOLORS;
+	if (offsetTranslucency >= 44 && offsetTranslucency <= xplSize - translucencySize) {
+		_translucencyTable.resize(translucencySize);
+		memcpy(_translucencyTable.data(), xplData + offsetTranslucency, translucencySize);
+	}
 
 	if (offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_clutGouraud)) {
 		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));

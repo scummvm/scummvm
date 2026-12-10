@@ -22,6 +22,7 @@
 #ifndef TWINE_RENDERER_SCREENS_H
 #define TWINE_RENDERER_SCREENS_H
 
+#include "common/array.h"
 #include "common/scummsys.h"
 #include "graphics/managed_surface.h"
 #include "graphics/palette.h"
@@ -35,6 +36,7 @@ class Screens {
 private:
 	TwinEEngine *_engine;
 	Graphics::Palette _scenePalette{0};
+	Common::Array<byte> _translucencyTable;
 
 	/**
 	 * Adjust palette intensity
@@ -53,6 +55,7 @@ public:
 
 	/** LBA2: Load the per-island XPL palette for the current scene */
 	void choicePalette();
+	const byte *translucencyTable() const { return _translucencyTable.empty() ? nullptr : _translucencyTable.data(); }
 
 	byte _clutGouraud[16 * 256]{0};
 	byte _exteriorFogClut[16 * 16 * 256]{0};
