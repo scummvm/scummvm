@@ -25,6 +25,7 @@
 #include "ultima/shared/engine/view.h"
 #include "ultima/ultima0/data/defines.h"
 #include "ultima/ultima0/gfx/font.h"
+#include "ultima/ultima0/gfx/gfx_surface.h"
 #include "ultima/ultima0/metaengine.h"
 
 namespace Ultima {
@@ -51,13 +52,9 @@ public:
 	}
 
 	/**
-	 * Returns a surface for drawing the element
+	 * Returns a surface for drawing content within
 	 */
-	GfxSurface getSurface(bool innerBounds = false) const {
-		auto s = Shared::View::getSurface(innerBounds);
-		s.setColor(C_TEXT_DEFAULT);
-		return s;
-	}
+	Gfx::GfxSurface getSurface(bool innerBounds = false) const;
 };
 
 } // namespace Views

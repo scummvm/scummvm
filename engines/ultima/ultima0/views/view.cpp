@@ -26,6 +26,12 @@ namespace Ultima {
 namespace Ultima0 {
 namespace Views {
 
+Gfx::GfxSurface View::getSurface(bool innerBounds) const {
+	Gfx::GfxSurface s(*g_events->getScreen(), innerBounds ? _innerBounds : _bounds);
+	s.setColor(C_TEXT_DEFAULT);
+	return s;
+}
+
 byte View::getColor(byte r, byte g, byte b) {
 	return g_engine->_palette.findBestColor(r, g, b);
 }
