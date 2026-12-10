@@ -425,7 +425,7 @@ void Sc11Controller::doRetire() {
 	hero()->startMovement(MV_MAN11_JUMPFROMSWING, 0, -1);
 	_follow = hero();
 	g_ngi->_hintManager->hideHint(_scene);
-	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	setSaving(true);
 }
 
 // CSc11Controller::DoWinArcade (175128): the key W of the original; SC_5 through TrubaUp
@@ -433,9 +433,9 @@ void Sc11Controller::doWinArcade() {
 	if (_arcadeRunning) {
 		_arcadeRunning = false;
 		leaveSwing();
-		g_ngi->_gameLoader->setScene(SC_5, TrubaUp);
+		g_ngi->_gameLoader->preloadScene(SC_5, TrubaUp); // CGame::SetScene
 		g_ngi->_hintManager->hideHint(_scene);
-		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		setSaving(true);
 	}
 }
 
@@ -447,7 +447,7 @@ void Sc11Controller::startArcade() {
 		arcade.init(380.0f, -100.0f, 64.0f, 0.0f, 1, 0, true);
 		arcade.scrollIn();
 	}
-	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	setSaving(false);
 	_arcadeRunning = true;
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
@@ -537,7 +537,7 @@ void Sc11Controller::skipArcade() {
 		g_ngi->_hintManager->hideHint(_scene);
 		_scene->_behaviorController->disableAllMusic();
 		_scene->_behaviorController->enableSound(SND_MUS_7, true);
-		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		setSaving(true);
 	} else {
 		_skipArcade = true;
 	}
@@ -646,7 +646,7 @@ void Sc11Controller::onRButtonDown() {
 	g_ngi->_hintManager->hideHint(_scene);
 	_scene->_behaviorController->disableAllMusic();
 	_scene->_behaviorController->enableSound(SND_MUS_7, true);
-	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	setSaving(true);
 	// the analytics events of a lost arcade are not ported
 }
 
@@ -830,7 +830,7 @@ void Sc11Controller::onShow() {
 void Sc11Controller::onHide() {
 	const bool logic = controllerRunsSceneLogic();
 	if (logic) {
-		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		setSaving(true);
 		g_ngi->arcadeInterface().scrollOut();
 	}
 	FPController::onHide();
