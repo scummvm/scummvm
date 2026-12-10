@@ -104,7 +104,16 @@ bool GameDarkHalf::writeSavegame(int slot, const Common::String *desc) {
 
 	// The ScummVM header. When saving from the game menu, the thumbnail shows the room without the menu
 	SavegameHeader header;
-	header.saveName = desc ? *desc : Common::String::format("Unnamed savegame %2d", slot);
+	Common::String saveName = desc ? *desc : Common::String::format("Unnamed savegame %2d", slot);
+	// For debugging purposes - mentions by default the room number.
+	// ScummVM can't prefill the description of its save dialog, so the room number is added in front of it.
+	// When an existing savegame is overwritten, its previous room number is replaced.
+	if (saveName.hasPrefix("Room ")) {
+		const char *separator = strstr(saveName.c_str(), " : ");
+		if (separator)
+			saveName = Common::String(separator + 3);
+	}
+	header.saveName = Common::String::format("Room %d : %s", _roomNumber, saveName.c_str());
 	header.version = kWWSavegameVersion;
 	_vm->writeSavegameHeader(saveFile, header, _menuScreenCopy);
 	saveFile->finalize();
