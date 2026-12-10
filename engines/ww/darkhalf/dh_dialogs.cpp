@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/array.h"
 #include "common/file.h"
 #include "common/system.h"
 #include "graphics/cursorman.h"
@@ -33,7 +34,7 @@ namespace DarkHalf {
 
 // Dialog texts: records of 242 bytes, the text ends with a '+'
 static const int kDialogRecordSize = 242;
-static const int kDialogLineHeight = 9;	// CHECKME: line spacing set by txWrapText in the font structure
+static const int kDialogLineHeight = 8;	// CHECKME: line spacing of txWrapText (font height 7 + 1), matches the original screenshots
 static const byte kDialogTextColors[2] = { 4, 11 };
 static const byte kDialogDefaultTextColor = 15;
 
@@ -154,6 +155,8 @@ void GameDarkHalf::drawDialogText(Common::File &fd, int colorIndex) {
 	buffer[length] = 0;
 
 	// The original splits the texts longer than 127 characters in two calls to txWrapText, which can't handle more
+	Common::Array<Common::String> lines;
+	int x = _dialogTextX;
 	const char *textP = buffer;
 	while (*textP) {
 		while (*textP == ' ')
@@ -164,20 +167,25 @@ void GameDarkHalf::drawDialogText(Common::File &fd, int colorIndex) {
 		int width = 0;
 		while (*lineEndP) {
 			const int charWidth = _font->getCharWidth(*lineEndP);
-			if (_dialogTextX + width + charWidth > 320)
+			if (x + width + charWidth > 320)
 				break;
 			if (*lineEndP == ' ')
 				lastSpaceP = lineEndP;
 			width += charWidth;
 			++lineEndP;
 		}
-		if (*lineEndP && lastSpaceP)
+		// When the line is full on a space, it's cut there. Otherwise, at the last space
+		if (*lineEndP && *lineEndP != ' ' && lastSpaceP)
 			lineEndP = lastSpaceP;
 
-		Common::String line(textP, lineEndP);
-		_vm->_screen->drawText(_font, line.c_str(), _dialogTextX, _dialogTextY, color);
+		lines.push_back(Common::String(textP, lineEndP));
 		textP = lineEndP;
-		if (*textP) {
+		x = 0;
+	}
+
+	for (uint i = 0; i < lines.size(); ++i) {
+		_vm->_screen->drawText(_font, lines[i].c_str(), _dialogTextX, _dialogTextY, color);
+		if (i + 1 < lines.size()) {
 			_dialogTextX = 0;
 			_dialogTextY += kDialogLineHeight;
 		}
@@ -223,6 +231,8 @@ void GameDarkHalf::gameOverArrested(int reason) {
 	_vm->_screen->clear(0);
 	_vm->paletteFadeIn(0, 256, 32);
 	_vm->quitGame();
+	// The quit event is processed at once, so that shouldQuit() is true when returning to the caller
+	_vm->updateEvents();
 }
 
 // Interrogations by the two cops in Thad's living room (interr.txt, faces in kfa03.gxl)
