@@ -32,6 +32,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
+#include "ngi/preloadmanager.h"
 #include "ngi/gfx.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
@@ -279,10 +280,19 @@ void FPController::onHide() {
 		g_ngi->_chapterManager->loadXml(true);
 		g_ngi->_catalogManager->loadXml(true);
 	}
-	// the original also unloads the movements of the animations of the scene (class id 4)
-	warnOnce("CFPController::OnHide: the animations of the scene are not unloaded");
+	const Common::Array<GameObject *> objects = _scene->_renderables;
+	for (GameObject *object : objects) {
+		if (!object->isClassId(4))
+			continue;
+		AniObject *ani = static_cast<AniObject *>(object);
+		for (int i = 0; i < 5; i++) { // five times, as the original
+			g_ngi->_preloadManager->onUnloadMove(ani->unloadMovements());
+			ani->unload();
+		}
+	}
 	if (_react) {
 		_react->stopMovementAndroid(false);
+		_react->_objectFlags &= ~1;
 		_react->_flags &= ~4;
 	}
 	if (_interactItemId) {
