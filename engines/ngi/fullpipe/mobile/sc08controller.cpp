@@ -155,7 +155,7 @@ void Sc08Controller::doManDryg() {
 
 // CSc08Controller::SwitchToArcadeNow (16EB9C): the baton sleeps, the stairway is locked
 void Sc08Controller::switchToArcadeNow() {
-	MovGraphLink *link = _scene->_motionController ? _scene->_motionController->getGraphLink(sO_Stairway) : nullptr;
+	MovGraphLink *link = _scene->_motionController->getGraphLink(sO_Stairway);
 	g_ngi->setState(sO_TummyTrampie, sO_IsSleeping);
 	_batuta->moveToStaticChain(ST_BTT_SLEEPS);
 	if (link)
@@ -173,7 +173,7 @@ void Sc08Controller::checkTutorial() {
 	const Common::String previous = _tutorial;
 	if (_tutorial == "PREV_ARCADE_TUTORIAL_08") {
 		bool ready = false;
-		if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping) && _targetY == 0.0f)
+		if (g_ngi->getState(sO_TummyTrampie) == sO_IsSleeping && _targetY == 0.0f)
 			ready = _scene->_y >= 200.0f;
 		if (ready)
 			_tutorial = "ARCADE_TUTORIAL_08";
@@ -341,7 +341,7 @@ void Sc08Controller::startBatut() {
 	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 0);
 	_scene->_behaviorController->enableAllQueuesForAni(ANI_BATUTA, 0);
 	g_ngi->_hintManager->showHint(_scene, 0, 0);
-	if (g_ngi->getStateId(sO_WarmUp) == g_ngi->getStateValue(sO_WarmUp, sO_Fast))
+	if (g_ngi->getState(sO_WarmUp) == sO_Fast)
 		_step = (int)_stepSpeeds.size();
 	else
 		_step = 1;
@@ -523,7 +523,7 @@ void Sc08Controller::onShow() {
 		}
 	}
 
-	if (g_ngi->getStateId(sO_StairsUp_8) == g_ngi->getStateValue(sO_StairsUp_8, sO_Broken)) {
+	if (g_ngi->getState(sO_StairsUp_8) == sO_Broken) {
 		_stairsVisible = false;
 		_scene->findPictureObjectById(PIC_SC8_LADDER_D, 0)->_flags |= 4;
 	} else {
@@ -532,7 +532,7 @@ void Sc08Controller::onShow() {
 
 	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_8"));
 	_flyPack->addFly(_scene, 100, 100, 0, 0);
-	if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping))
+	if (g_ngi->getState(sO_TummyTrampie) == sO_IsSleeping)
 		_scene->_behaviorController->disableAllMusic();
 	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 1);
 	_scene->_behaviorController->enableAllQueuesForAni(ANI_BATUTA, 1);

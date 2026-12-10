@@ -104,7 +104,7 @@ Command *setSceneCommand(int sceneId, int entranceId, const char *scene, const c
 }
 
 bool isState(const char *object, const char *state) {
-	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
+	return g_ngi->getState(object) == state;
 }
 
 bool isSoundPlayed(int soundId) {

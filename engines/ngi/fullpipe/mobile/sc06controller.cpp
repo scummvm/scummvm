@@ -207,7 +207,7 @@ void Sc06Controller::checkTutorial() {
 		return;
 	const Common::String previous = _tutorial;
 	if (_tutorial == "PREV_ARCADE_TUTORIAL_06") {
-		if (g_ngi->getStateId(sO_BigMumsy) == g_ngi->getStateValue(sO_BigMumsy, sO_IsPlaying))
+		if (g_ngi->getState(sO_BigMumsy) == sO_IsPlaying)
 			_tutorial = "ARCADE_TUTORIAL_06";
 	} else {
 		_tutorial = "UNDEF";
@@ -219,7 +219,7 @@ void Sc06Controller::checkTutorial() {
 // CSc06Controller::DoUpdatePath (16B2E4): closes the exits (Mumsy away / arcade running)
 void Sc06Controller::doUpdatePath() {
 	MctlCompound *controller = _scene->_motionController.get();
-	const bool gone = g_ngi->getStateId(sO_BigMumsy) == g_ngi->getStateValue(sO_BigMumsy, sO_IsGone);
+	const bool gone = g_ngi->getState(sO_BigMumsy) == sO_IsGone;
 	controller->lockLink(sO_CloseThing, !gone);
 	controller->lockLink(sO_CloseThing2, _arcadeRunning);
 }
@@ -247,22 +247,22 @@ void Sc06Controller::doStartDrops() {
 
 // CSc06Controller::OnSpinHandle (16B528): the trampoline handle sets Mumsy's state and the arrow
 void Sc06Controller::onSpinHandle() {
-	if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsEating)) {
+	if (g_ngi->getState(sO_TummyTrampie) == sO_IsEating) {
 		g_ngi->setState(sO_TummyTrampie, sO_IsSleeping);
 		_arrow->setStatic(ST_SC6_ARROW_4, false);
-	} else if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsDrinking)) {
+	} else if (g_ngi->getState(sO_TummyTrampie) == sO_IsDrinking) {
 		g_ngi->setState(sO_TummyTrampie, sO_IsScratchingBelly);
 		_arrow->setStatic(ST_SC6_ARROW_2, false);
-	} else if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsScratchingBelly)) {
+	} else if (g_ngi->getState(sO_TummyTrampie) == sO_IsScratchingBelly) {
 		g_ngi->setState(sO_TummyTrampie, sO_IsEating);
 		_arrow->setStatic(ST_SC6_ARROW_3, false);
-	} else if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping)) {
+	} else if (g_ngi->getState(sO_TummyTrampie) == sO_IsSleeping) {
 		g_ngi->setState(sO_TummyTrampie, sO_IsDrinking);
 		_arrow->setStatic(ST_SC6_ARROW_1, false);
 	}
 
-	if (g_ngi->getStateId(sO_TummyTrampie) == g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping)) {
-		if (g_ngi->getStateId(sO_TummyTrampie) != g_ngi->getStateValue(sO_TummyTrampie, sO_IsSleeping))
+	if (g_ngi->getState(sO_TummyTrampie) == sO_IsSleeping) {
+		if (g_ngi->getState(sO_TummyTrampie) != sO_IsSleeping)
 			return;
 		g_ngi->_taskManager->deactivateTask("SLEEP_BATUTA_SC8");
 		g_ngi->_taskManager->activateTask("FIND_EXIT_BATUTA_SC8");
@@ -437,7 +437,7 @@ void Sc06Controller::doStopArcade() {
 	} else {
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_6", 100, "UNDEF");
 		g_ngi->setState(sO_BigMumsy, sO_IsGone);
-		if (g_ngi->getStateId(sO_ClockAxis) == g_ngi->getStateValue(sO_ClockAxis, sO_IsNotAvailable))
+		if (g_ngi->getState(sO_ClockAxis) == sO_IsNotAvailable)
 			g_ngi->setState(sO_ClockAxis, sO_WithoutHandle);
 		queue->addCommandToEnd(movementCommand(ANI_MAMASHA, takeMovement));
 		if (_momPos >= -3) {
@@ -537,7 +537,7 @@ void Sc06Controller::skipArcade() {
 	MessageQueue *queue = new MessageQueue(_scene, true, 1);
 	queue->addCommandToEnd(pauseCommand(50));
 	g_ngi->setState(sO_BigMumsy, sO_IsGone);
-	if (g_ngi->getStateId(sO_ClockAxis) == g_ngi->getStateValue(sO_ClockAxis, sO_IsNotAvailable))
+	if (g_ngi->getState(sO_ClockAxis) == sO_IsNotAvailable)
 		g_ngi->setState(sO_ClockAxis, sO_WithoutHandle);
 	if (takeMovement != 0)
 		queue->addCommandToEnd(movementCommand(ANI_MAMASHA, takeMovement));
@@ -654,7 +654,7 @@ void Sc06Controller::testBallFlight() {
 // CSc06Controller::DoWinArcade (16CEA0): MSG_CMN_WINARCADE (and key W)
 void Sc06Controller::doWinArcade() {
 	g_ngi->setState(sO_BigMumsy, sO_IsGone);
-	if (g_ngi->getStateId(sO_ClockAxis) == g_ngi->getStateValue(sO_ClockAxis, sO_IsNotAvailable))
+	if (g_ngi->getState(sO_ClockAxis) == sO_IsNotAvailable)
 		g_ngi->setState(sO_ClockAxis, sO_WithoutHandle);
 	if (_arcadeRunning) {
 		_manActive = false;
@@ -788,9 +788,9 @@ void Sc06Controller::onShow() {
 		_scene->addAni(copy, true);
 		_balls.push_back(copy);
 	}
-	if (g_ngi->getStateId(sO_BigMumsy) == g_ngi->getStateValue(sO_BigMumsy, sO_IsPlaying))
+	if (g_ngi->getState(sO_BigMumsy) == sO_IsPlaying)
 		g_ngi->setState(sO_BigMumsy, sO_IsSleeping);
-	if (g_ngi->getStateId(sO_BigMumsy) != g_ngi->getStateValue(sO_BigMumsy, sO_IsSleeping))
+	if (g_ngi->getState(sO_BigMumsy) != sO_IsSleeping)
 		_mumsy->_flags &= ~4;
 	g_ngi->lift().enableButton(sO_Level3, projectId("ST_LBN_3N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC6_ENTERLIFT, QU_SC6_EXITLIFT);
@@ -1019,7 +1019,7 @@ void Sc06Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC6_STARTDROPS") {
-		if (g_ngi->getStateId(sO_BigMumsy) != g_ngi->getStateValue(sO_BigMumsy, sO_IsSleeping))
+		if (g_ngi->getState(sO_BigMumsy) != sO_IsSleeping)
 			return;
 		doStartDrops();
 		return;

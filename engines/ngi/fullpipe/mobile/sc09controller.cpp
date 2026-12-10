@@ -267,7 +267,7 @@ void Sc09Controller::testGrit() {
 	const InventoryItem *coin = g_ngi->_inventory->getItemByName("ANI_INV_COIN");
 	bool bootEgg = false;
 	if (coin && coin->_counter == 0) {
-		if (g_ngi->getStateId(sO_CoinSlot_1) == g_ngi->getStateValue(sO_CoinSlot_1, sO_Empty)) {
+		if (g_ngi->getState(sO_CoinSlot_1) == sO_Empty) {
 			bootEgg = (_eggs[0] && _eggs[0]->_value.intValue == ANI_INV_EGGBOOT) || (_eggs[1] && _eggs[1]->_value.intValue == ANI_INV_EGGBOOT)
 				|| (_eggs[2] && _eggs[2]->_value.intValue == ANI_INV_EGGBOOT);
 		}
@@ -843,7 +843,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 					if (under->_actionName != "INT_282")
 						other = under->_actionName != "INT_281";
 					if (other) {
-						const bool opened = g_ngi->getStateId(sO_RightStairs_9) == g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened);
+						const bool opened = g_ngi->getState(sO_RightStairs_9) == sO_IsOpened;
 						if (!opened)
 							runInteractionWithMouse("INT_234", x, y);
 						else
@@ -856,7 +856,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 				if (under->_actionName != "INT_282")
 					ladder = under->_actionName == "INT_281";
 				if (ladder) {
-					const bool opened = g_ngi->getStateId(sO_RightStairs_9) == g_ngi->getStateValue(sO_RightStairs_9, sO_IsOpened);
+					const bool opened = g_ngi->getState(sO_RightStairs_9) == sO_IsOpened;
 					if (opened) {
 						runInteractionWithMouse("INT_230", x, y);
 						handled = true;
@@ -867,7 +867,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	}
 
 	bool activate = false;
-	if (g_ngi->getStateId(sO_Pipe_9) == g_ngi->getStateValue(sO_Pipe_9, sO_WithJug))
+	if (g_ngi->getState(sO_Pipe_9) == sO_WithJug)
 		activate = feed && !g_ngi->_taskManager->isTaskClosed("FEED_GLOTATEL_SC9");
 	if (activate)
 		g_ngi->_taskManager->activateTask("FEED_GLOTATEL_SC9");

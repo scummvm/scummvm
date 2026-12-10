@@ -314,14 +314,14 @@ void Sc38Controller::onShow() {
 	_tallyChatter._counter = 1245;
 	_shortyChatter._counter = 2490;
 
-	if (g_ngi->getStateId(sO_Boss) == g_ngi->getStateValue(sO_Boss, sO_IsSleeping)) {
+	if (g_ngi->getState(sO_Boss) == sO_IsSleeping) {
 		_shorty->_flags &= ~4;
 		_tally->stopMovement();
 		_tally->_flags &= ~4;
 		_domino0->_flags &= ~4;
 		_dominos->_flags &= ~4;
 		_domino1->_flags &= ~4;
-	} else if (g_ngi->getStateId(sO_Boss) == g_ngi->getStateValue(sO_Boss, sO_WithoutHammer)) {
+	} else if (g_ngi->getState(sO_Boss) == sO_WithoutHammer) {
 		_dominos->setOldAniPos(598, 464, 21);
 	}
 

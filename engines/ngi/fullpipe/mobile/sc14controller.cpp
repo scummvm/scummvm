@@ -283,7 +283,7 @@ void Sc14Controller::doWinArcade() {
 	_ballFlying = false;
 	stopArcade();
 	_grandmaHere = false;
-	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14)) {
+	if (g_ngi->getState(sO_Grandma) == sO_In_14) {
 		g_ngi->setState(sO_Grandma, sO_In_15);
 		MessageQueue *grandmaQueue = _grandma->getMessageQueue();
 		if (grandmaQueue)
@@ -575,7 +575,7 @@ void Sc14Controller::skipArcade() {
 	queue->addCommandToEnd(movementCommand(ANI_GRANDMA, MV_GMA_TOTRUBA_EMPTY));
 	queue->addCommandToEnd(messageCommand("MSG_SC14_RESTORESCROLL"));
 	_scene->runQueueObject(queue, _grandma, 2);
-	if (g_ngi->getStateId(sO_Grandma) == g_ngi->getStateValue(sO_Grandma, sO_In_14))
+	if (g_ngi->getState(sO_Grandma) == sO_In_14)
 		g_ngi->setState(sO_Grandma, sO_In_15);
 	_targetX = -(float)_scene->_x;
 	_follow = nullptr;
@@ -626,7 +626,7 @@ void Sc14Controller::onShow() {
 	_balls.clear();
 	hideAction(_scene, ANI_BALL14, 1);
 
-	if (g_ngi->getStateId(sO_Grandma) != g_ngi->getStateValue(sO_Grandma, sO_In_14)) {
+	if (g_ngi->getState(sO_Grandma) != sO_In_14) {
 		_grandmaHere = false;
 		_grandma->_flags &= ~4;
 		g_ngi->lift().initLift(_scene, hero(), QU_SC14_ENTERLIFT, QU_SC14_EXITLIFT);

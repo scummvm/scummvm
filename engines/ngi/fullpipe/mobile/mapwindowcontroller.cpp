@@ -45,7 +45,7 @@ void setScene(int sceneId, int entranceId) {
 
 // CStateManager::GetState(object) == the state
 bool hasState(const char *object, const char *state) {
-	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
+	return g_ngi->getState(object) == state;
 }
 
 } // End of anonymous namespace

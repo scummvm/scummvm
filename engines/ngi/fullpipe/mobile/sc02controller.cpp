@@ -93,7 +93,7 @@ void Sc02Controller::onShow() {
 	_offsetY = 300;
 	_guvTheDrawer = _scene->findAniObjectById(ANI_DADAYASHIK, 0);
 	if (sceneLogic) {
-		if (g_ngi->getStateId(sO_GuvTheDrawer) == g_ngi->getStateValue(sO_GuvTheDrawer, sO_IsSleeping))
+		if (g_ngi->getState(sO_GuvTheDrawer) == sO_IsSleeping)
 			_guvTheDrawer->setStatic(ST_DYAS_LIES, false); // the original passes mirror 0 (163238: R2 = 0)
 		_scene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags |= 4;
 		_boxDelay = 0;

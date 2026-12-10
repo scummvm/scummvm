@@ -168,7 +168,7 @@ void Sc17Controller::onShow() {
 	_flyState = 1;
 	_hand = _scene->findAniObjectById(ANI_HAND17, 0);
 	// the hand asks for the coin (the cycle is enabled) until the usher has it
-	const bool withCoin = g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin);
+	const bool withCoin = g_ngi->getState(sO_UsherHand) == sO_WithCoin;
 	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(false);
 	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 	_handAsks = !withCoin;
@@ -251,7 +251,7 @@ void Sc17Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC17_TESTTRUBA") {
 		doTestTruba();
 	} else if (message == "MSG_SC17_UPDATEHAND") {
-		const bool withCoin = g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin);
+		const bool withCoin = g_ngi->getState(sO_UsherHand) == sO_WithCoin;
 		_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(false);
 		_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 		_handAsks = !withCoin;

@@ -220,7 +220,7 @@ void Sc11Controller::doShowSwing() {
 
 // CSc11Controller::DoMoveSwinger (174784): the uncle in the boots sits down when scrolled away
 void Sc11Controller::doMoveSwinger() {
-	if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots)) {
+	if (g_ngi->getState(sO_Swingie) == sO_IsStandingInBoots) {
 		_swingerSwinging = false;
 		_swingerStands = false;
 		_swinger->setStatic(ST_SWR_SIT, false);
@@ -502,7 +502,7 @@ void Sc11Controller::doJumpToTruba() {
 		Scene *tubeScene = g_ngi->findScene(SC_5);
 		AniObject *biglu = tubeScene ? tubeScene->findAniObjectById(ANI_BIGLUK, 0) : nullptr;
 		if (biglu && biglu->currStatics()->_staticsId == ST_BLK_OPEN) {
-			if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_WithPlunger)) {
+			if (g_ngi->getState(sO_WeirdWacko) == sO_WithPlunger) {
 				queue->addCommandToEnd(messageCommand("MSG_SHOW_UPSELL", 0, 2, "2"));
 			}
 		}
@@ -514,7 +514,7 @@ void Sc11Controller::doJumpToTruba() {
 		setScene->setParamString("entr", "TrubaUp");
 		queue->addCommandToEnd(setScene);
 		_scene->runQueueObject(queue, nullptr, 4);
-		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
+		if (g_ngi->getState(sO_Swingie) == sO_IsStandingInCorner) {
 			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
 		g_ngi->setState(sO_DudeHasJumped, sO_Yes);
@@ -805,7 +805,7 @@ void Sc11Controller::onShow() {
 		_swing->_flags |= 4;
 	}
 
-	if (g_ngi->getStateId(sO_DudeHasJumped) == g_ngi->getStateValue(sO_DudeHasJumped, sO_Yes)) {
+	if (g_ngi->getState(sO_DudeHasJumped) == sO_Yes) {
 		_scene->_behaviorController->disableAllMusic();
 		_scene->_behaviorController->enableSound(SND_MUS_11, true);
 	}
@@ -998,8 +998,8 @@ void Sc11Controller::onMessage(const Common::String &message, const Common::Stri
 		g_ngi->playSound(_crySound, 0);
 		_crySound = 0;
 	} else if (message == "MSG_SC11_SITSWINGER") {
-		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots) ||
-				g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
+		if (g_ngi->getState(sO_Swingie) == sO_IsStandingInBoots ||
+				g_ngi->getState(sO_Swingie) == sO_IsStandingInCorner) {
 			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
 	} else if (message == "MSG_CMN_WINARCADE") {

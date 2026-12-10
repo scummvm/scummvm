@@ -224,7 +224,7 @@ void Sc03Controller::doTestFat(MessageQueue *queue) {
 
 // CSc03Controller::UpdateBehavior (163B9C): after the coin the thin and fat egg queues are disabled
 void Sc03Controller::updateBehavior() {
-	if (g_ngi->getStateId(sO_EggGulperGaveCoin) != g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes))
+	if (g_ngi->getState(sO_EggGulperGaveCoin) != sO_Yes)
 		return;
 	BehaviorController *behavior = _scene->_behaviorController.get();
 	behavior->enableMoves(_eggeater, QU_EGTR_SLIMSHOW, false);

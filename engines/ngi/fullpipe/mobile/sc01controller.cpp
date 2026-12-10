@@ -105,7 +105,7 @@ void Sc01Controller::onShow() {
 		_osk2 = _scene->findPictureObjectById(PIC_SC1_OSK2, 0);
 		_osk2->_flags &= ~4;
 		if (PictureObject *heap = _scene->findPictureObjectById(PIC_SC1_KUCHKA, 0)) {
-			if (g_ngi->getStateId(sO_EggCracker) == g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg))
+			if (g_ngi->getState(sO_EggCracker) == sO_DidNotCrackEgg)
 				heap->_flags &= ~4;
 			else
 				heap->_flags |= 4;

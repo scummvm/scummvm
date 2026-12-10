@@ -210,7 +210,7 @@ void Sc29Controller::checkTutorial() {
 // CSc29Controller::UpdateButtons (18CEE8)
 void Sc29Controller::updateButtons(uint32 elapsed) {
 	const float margin = 0.0f + (float)g_ngi->_wideOfs;
-	if (_arcadeIsOn && g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
+	if (_arcadeIsOn && g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
 		if (_arrowDown->isVisible()) {
 			const float x = _arrowDown->_pos.x;
 			if (x >= 50.0f - margin)
@@ -398,7 +398,7 @@ void Sc29Controller::doJumptoL() {
 	if (!_scene->runQueue(QU_SC29_MANTO_L, 2))
 		warning("sc29::DoJumptoL: m_scene->RunQueue() returned false!");
 	_arcadeIsOn = true;
-	if (g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
+	if (g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
 		g_ngi->_hintManager->showHint(_scene, 0, 0);
 		g_ngi->_hintManager->setHideCondition(_scene, 0);
 		// CFPController::FlurryArcadeStart (the analytics event of the start of the arcade) is not ported
