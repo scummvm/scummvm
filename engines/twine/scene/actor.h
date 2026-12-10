@@ -143,8 +143,8 @@ private:
 
 public:
 	ActorStruct(int maxLife = 0) : _lifePoint(maxLife), _maxLife(maxLife) {}
-	StaticFlagsStruct _flags;
-	DynamicFlagsStruct _workFlags;
+	StaticFlagsStruct _flags{};
+	DynamicFlagsStruct _workFlags{};
 
 	EntityData _entityData;
 	inline ShapeType brickShape() const { return _col; }
@@ -249,6 +249,7 @@ public:
 	// SizeSHit contains the number of the brick under the wagon - hack
 	int16 SizeSHit = 0; // lba2 - always square
 	IVec3 _superHitPosition;
+	int16 _pendingProjectile = -1;
 	struct WagonMovement {
 		int32 speed = 0;
 		int32 remainder = 0;

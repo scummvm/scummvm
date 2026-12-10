@@ -65,6 +65,7 @@ void Actor::restartPerso() {
 	sceneHero->_zoneSce = -1;
 	if (_engine->isLBA2()) {
 		sceneHero->_animDial = AnimationTypes::kTalk;
+		sceneHero->_pendingProjectile = -1;
 	}
 	sceneHero->_beta = _previousHeroAngle;
 	sceneHero->_manualTurnSpeed = 0;

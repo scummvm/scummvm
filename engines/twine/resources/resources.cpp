@@ -388,9 +388,12 @@ const BodyData *Resources::getInventoryModel(int32 item) const {
 		}
 		return nullptr;
 	}
-	const int16 obj3D = _engine->_gameState->getInventoryObj3D(item);
-	if (obj3D >= 0 && obj3D < (int32)_objFixTable.size()) {
-		return &_objFixTable[obj3D];
+	return getObjectModel(_engine->_gameState->getInventoryObj3D(item));
+}
+
+const BodyData *Resources::getObjectModel(int32 index) const {
+	if (index >= 0 && index < (int32)_objFixTable.size()) {
+		return &_objFixTable[index];
 	}
 	return nullptr;
 }

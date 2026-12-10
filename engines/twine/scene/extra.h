@@ -32,6 +32,7 @@ namespace TwinE {
 #define EXTRA_MAX_ENTRIES 50
 
 #define EXTRA_SPECIAL_MASK 0x8000
+constexpr int16 kExtraModelSprite = (int16)(EXTRA_SPECIAL_MASK | 3);
 
 struct ShapeData {
 	int16 x;
@@ -61,7 +62,19 @@ enum ExtraType {
 	WAIT_SOME_TIME = 1 << 14, // 0x4000
 	COMPUTE_TRAJ = 1 << 15,   // 0x8000 used in dotemu enhanced to render the magic ball trajectories
 	DART_PROJECTILE = 1 << 16,
-	SCRIPTED_IMPACT = 1 << 20 // EXTRA_NEW_IMPACT (LBA2)
+	DELAYED = 1 << 18,          // EXTRA_WAIT (LBA2)
+	SCRIPTED_IMPACT = 1 << 20,  // EXTRA_NEW_IMPACT (LBA2)
+	ANIMATED_SPRITE = 1 << 21,  // EXTRA_ANIM_SPRITE (LBA2)
+	REFLECTABLE = 1 << 22,      // EXTRA_RENVOYABLE (LBA2)
+	TRANSLUCENT = 1 << 23,      // EXTRA_TRANSPARENT (LBA2)
+	HIT_OWNER = 1 << 24,        // EXTRA_HIT_ANY (LBA2)
+	WAIT_CLEAR_OWNER = 1 << 25, // EXTRA_WAIT_NO_COL_OWNER (LBA2)
+	PROTECTION = 1 << 26,
+	LIGHTNING_ORBIT = 1 << 27,
+	LIGHTNING_GATHER = 1 << 28,
+	LIGHTNING_RISE = 1 << 29,
+	WAIT_MODEL_POINT = 1 << 30,
+	NO_EXTRA_SHADOW = 1U << 31 // EXTRA_NO_SHADOW (LBA2)
 };
 
 struct ExtraListStruct {
@@ -88,13 +101,16 @@ struct ExtraListStruct {
 
 	/** LBA2 POF extras (AffSpecial case 0): Body / Scale / Beta / Divers / duree */
 	int16 body = -1;
-	int32 scale = 0;
+	int32 scale = -1;
 	int32 scaleEnd = 0;
 	int32 scaleDuration = 0;
 	int16 rotationPeriod = 0;
 	int16 impactAngle = 0;
 	int16 impact = 0; // DoImpact index when SCRIPTED_IMPACT is set
+	int16 reflectedStrength = 0;
 };
+
+enum class ExtraFlowType { Model, Sprite, Pof };
 
 class TwinEEngine;
 
@@ -128,6 +144,9 @@ private:
 
 	void initFly(ExtraListStruct *extra, int32 xAngle, int32 yAngle, int32 x, int32 extraAngle);
 	void bounceExtra(ExtraListStruct *extra, int32 x, int32 y, int32 z);
+	void updateLightning(ExtraListStruct &extra);
+	void updateProtection(ExtraListStruct &extra);
+	int32 _nextProtectionDrain = 0;
 	int32 searchBonusKey() const;
 	int32 extraSearchKey(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteIdx, int32 extraIdx);
 	void aff2DShape(const ExtraShape &shapeTable, int32 x, int32 y, int32 color, int32 angle, int32 zoom, Common::Rect &renderRect);
@@ -165,17 +184,23 @@ public:
 	}
 
 	int32 throwExtra(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteIdx, int32 xAngle, int32 yAngle, int32 xRotPoint, int32 extraAngle, int32 strengthOfHit);
+	int32 throwExtraModel(int32 owner, const IVec3 &position, int16 model, int32 alpha, int32 beta, int32 speed, int16 rotation, uint8 weight, uint8 strength);
+	int32 initExtraAnimSprite(int32 owner, const IVec3 &position, int16 first, int16 last, int32 duration, int32 scale, bool translucent, uint8 strength);
 	int32 addExtraAiming(int32 actorIdx, int32 x, int32 y, int32 z, int32 spriteIdx, int32 targetActorIdx, int32 finalAngle, int32 strengthOfHit);
 	void addExtraThrowMagicball(int32 x, int32 y, int32 z, int32 xAngle, int32 yAngle, int32 xRotPoint, int32 extraAngle);
+	int32 lba2MagicStrength() const;
+	void throwLightning(int32 owner);
+	void toggleProtection();
+	bool protectionActive() const { return _nextProtectionDrain != 0; }
 
 	/** LBA2 InitExtraPof - flying wireframe shape (kiss hearts = pof 4) */
 	int32 initExtraPof(int32 x, int32 y, int32 z, int16 pofIndex, int32 alpha, int32 beta, int32 speed, int32 weight,
 	                   int32 scaleDeb, int32 scaleFin, int32 duree, int32 rotation, int32 timeout);
 
 	/** LBA2 CreateExtraParticleFlow - for FLOW_EXTRA_POF */
-	bool createExtraParticleFlowPof(int32 owner, int32 pofIndex, int32 speedRot,
-	                                int32 orgx, int32 orgy, int32 orgz, int32 beta, int32 numFlow,
-	                                int32 scaleDeb, int32 scaleFin, int32 tempo);
+	bool createExtraParticleFlow(ExtraFlowType type, int32 owner, const IVec3 &position, int32 beta, int32 flowIndex,
+	                             int16 body, int16 frameEndOrRotation, int32 scale, int32 endScaleOrTranslucency,
+	                             int32 duration, uint8 strength);
 
 	/** LBA2 ThrowConque - spawn life-heart bonuses from the conch */
 	void throwConque(ActorStruct *actor, int32 x, int32 y, int32 z, int16 nb);

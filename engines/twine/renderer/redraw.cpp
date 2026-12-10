@@ -368,6 +368,27 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 			}
 			continue;
 		}
+		if (extra->type & ExtraType::DELAYED) {
+			if (_engine->timerRef > extra->spawnTime) {
+				extra->type &= ~ExtraType::DELAYED;
+				extra->spawnTime = _engine->timerRef;
+			}
+			continue;
+		}
+		if (extra->type & ExtraType::WAIT_MODEL_POINT) {
+			continue;
+		}
+		if ((extra->type & ExtraType::PROTECTION) && _engine->_gameState->_magicPoint <= 15 && (_engine->timerRef & 255) < 100) {
+			continue;
+		}
+		if (extra->type & ExtraType::ANIMATED_SPRITE) {
+			const int32 elapsed = _engine->timerRef - extra->spawnTime;
+			if (elapsed >= extra->scaleDuration) {
+				extra->sprite = -1;
+				continue;
+			}
+			extra->sprite = boundRuleThree(extra->body, extra->info1, extra->scaleDuration, elapsed);
+		}
 		if ((extra->type & ExtraType::TIME_OUT) && (extra->type & ExtraType::FLASH)) {
 			if (_engine->timerRef >= extra->spawnTime + extra->payload.lifeTime - _engine->toSeconds(3)) {
 				if ((_engine->timerRef + extra->spawnTime) & 8) {
@@ -384,7 +405,8 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 			drawList[drawListPos].type = DrawListType::DrawExtras;
 			drawListPos++;
 
-			if (_engine->_cfgfile.ShadowMode == 2 && !(extra->sprite & EXTRA_SPECIAL_MASK) && !(extra->type & ExtraType::DART_PROJECTILE)) {
+			if (_engine->_cfgfile.ShadowMode == 2 && (!(extra->sprite & EXTRA_SPECIAL_MASK) || extra->sprite == kExtraModelSprite) &&
+				!(extra->type & (ExtraType::DART_PROJECTILE | ExtraType::NO_EXTRA_SHADOW))) {
 				const IVec3 &shadowCoord = _engine->_movements->getShadow(extra->pos);
 
 				drawList[drawListPos].z = zVal - 1;
@@ -468,6 +490,21 @@ void Redraw::processDrawListActors(const DrawListStruct &drawCmd, bool flagflip,
 	const bool drawn = depthActor
 		? _engine->_grid->exterior().drawDepthActor(_engine, actor->posObj(), actor->_beta, body, renderRect)
 		: _engine->_renderer->renderIsoModel(delta, 0, actor->_beta, 0, body, renderRect);
+	if (_engine->isLBA2() && actor->_workFlags.bWAIT_COORD) {
+		actor->_workFlags.bWAIT_COORD = 0;
+		if (actor->_pendingProjectile != -1) {
+			ExtraListStruct &extra = _engine->_extra->_extraList[actor->_pendingProjectile];
+			const int32 point = extra.pos.x;
+			if (point >= 0 && point < (int32)body.getNumVertices()) {
+				extra.pos = extra.lastPos = actor->posObj() + _engine->_renderer->modelPointInWorld(point);
+				extra.spawnTime = _engine->timerRef;
+				extra.type &= ~ExtraType::WAIT_MODEL_POINT;
+			} else {
+				extra.sprite = -1;
+			}
+			actor->_pendingProjectile = -1;
+		}
+	}
 	if (!drawn) {
 		return;
 	}
@@ -586,27 +623,30 @@ void Redraw::processDrawListActorSprites(const DrawListStruct &drawCmd, bool bgR
 }
 
 void Redraw::drawDart(const IVec3 &position, int alpha, int beta) {
-	const BodyData *body = _engine->_dart->model();
-	if (!body) {
-		return;
+	if (const BodyData *body = _engine->_dart->model()) {
+		drawExtraModel(position, alpha, beta, *body);
 	}
+}
+
+void Redraw::drawExtraModel(const IVec3 &position, int alpha, int beta, const BodyData &body) {
 	const bool outside = _engine->_scene->isOutsideScene();
 	const IVec3 location = outside ? position : position - _engine->_grid->_worldCube;
 	Common::Rect bounds;
-	if (!_engine->_renderer->renderIsoModel(location, alpha, beta, 0, *body, bounds) ||
+	if (!_engine->_renderer->affObjetIso(location.x, location.y, location.z, alpha, beta, 0, body, bounds,
+		nullptr, nullptr, nullptr, -1, _engine->isLBA2()) ||
 		!_engine->_interface->setClip(bounds)) {
 		return;
 	}
 	if (outside) {
 		_engine->_grid->exterior().recover(_engine, _engine->_interface->_clip, position,
-			body->bbox.maxs.y, depthMargin(body->bbox));
+			body.bbox.maxs.y, depthMargin(body.bbox));
 	} else {
 		IVec3 pos = position;
 		if (_engine->_grid->worldColBrick(pos) > ShapeType::kSolid) {
 			pos.y += SIZE_BRICK_Y;
 		}
 		_engine->_grid->drawOverBrick3(pos.x / SIZE_BRICK_XZ, pos.y / SIZE_BRICK_Y, pos.z / SIZE_BRICK_XZ,
-			(pos.y + body->bbox.maxs.y) / SIZE_BRICK_Y);
+			(pos.y + body.bbox.maxs.y) / SIZE_BRICK_Y);
 	}
 	addPhysBox(_engine->_interface->_clip);
 }
@@ -616,6 +656,12 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 	ExtraListStruct *extra = &_engine->_extra->_extraList[extraIdx];
 	if (extra->type & ExtraType::DART_PROJECTILE) {
 		drawDart(extra->pos, extra->modelAlpha, extra->modelBeta);
+		return;
+	}
+	if (extra->sprite == kExtraModelSprite) {
+		if (const BodyData *body = _engine->_resources->getObjectModel(extra->body)) {
+			drawExtraModel(extra->pos, extra->scale, extra->modelBeta, *body);
+		}
 		return;
 	}
 
@@ -635,14 +681,43 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 		}
 		const int32 dx = spritePtr.surface().w;
 		const int32 dy = spritePtr.surface().h;
+		const byte *translucency = (extra->type & ExtraType::TRANSLUCENT) ? _engine->_screens->translucencyTable() : nullptr;
+		int32 scale = 65536;
+		if (_engine->isLBA2() && (_engine->_scene->isOutsideScene() || extra->scale != -1)) {
+			Renderer &renderer = *_engine->_renderer;
+			const IVec3 above = _engine->_scene->isOutsideScene() ?
+				renderer.projectPoint(renderer.longWorldRot(extra->pos.x, extra->pos.y, extra->pos.z) + IVec3(0, 1000, 0)) :
+				renderer.projectScenePoint(extra->pos + IVec3(0, 1000, 0));
+			const int32 size = extra->scale > 0 ? extra->scale : 70;
+			scale = (int32)CLIP<int64>((int64)(projPos.y - above.y) * 65536 / size, 0, 65536 * 32);
+		}
 
-		// calculate sprite position on screen
-		renderRect.left = projPos.x + dim->x;
-		renderRect.top = projPos.y + dim->y;
-		renderRect.right = renderRect.left + dx;
-		renderRect.bottom = renderRect.top + dy;
+		const int32 left = projPos.x + ((int64)dim->x * scale >> 16);
+		const int32 top = projPos.y + ((int64)dim->y * scale >> 16);
+		const int32 width = (int64)dx * scale >> 16;
+		const int32 height = (int64)dy * scale >> 16;
+		if (!width || !height) {
+			return;
+		}
+		renderRect = Common::Rect(left, top, left + width, top + height);
 
-		_engine->_grid->drawSprite(renderRect.left, renderRect.top, spritePtr);
+		if (scale == 65536 && !translucency) {
+			_engine->_grid->drawSprite(left, top, spritePtr);
+		} else {
+			const Graphics::Surface &source = spritePtr.surface();
+			Common::Rect clipped = renderRect;
+			clipped.clip(_engine->rect());
+			for (int32 y = clipped.top; y < clipped.bottom; ++y) {
+				const byte *src = (const byte *)source.getBasePtr(0, (y - top) * dy / height);
+				byte *dst = (byte *)_engine->_frontVideoBuffer.getBasePtr(clipped.left, y);
+				for (int32 x = clipped.left; x < clipped.right; ++x, ++dst) {
+					const byte color = src[(x - left) * dx / width];
+					if (color) {
+						*dst = translucency ? translucency[(color << 8) | *dst] : color;
+					}
+				}
+			}
+		}
 	}
 
 	if (_engine->_interface->setClip(renderRect)) {
