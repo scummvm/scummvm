@@ -299,6 +299,16 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 				actor->_workFlags.bIsHitting = 1;
 			}
 			break;
+		case ActionType::ACTION_SUPER_HIT:
+			if (_engine->isLBA2() && action.animFrame == actionFrame && !actor->_workFlags.bWAIT_SUPER_HIT) {
+				const IVec2 offset = _engine->_renderer->rotate(action.superHitX, action.superHitZ, actor->_beta);
+				actor->_superHitPosition = actor->posObj() + IVec3(offset.x, action.superHitY, offset.y);
+				actor->SizeSHit = action.sizeSuperHit;
+				actor->_hitForce = action.strength;
+				actor->_workFlags.bIsDoingSuperHit = 1;
+				debugC(3, kDebugAnimation, "Actor %d starts super hit at frame %d", actorIdx, actionFrame);
+			}
+			break;
 		case ActionType::ACTION_SAMPLE:
 			if (action.animFrame == actor->_frame) {
 				_engine->_sound->mixSample3D(action.sampleIndex, 0x1000, 1, actor->posObj(), actorIdx);
@@ -481,7 +491,7 @@ void Animations::processAnimActions(int32 actorIdx, bool animationRestarted) { /
 			}
 			break;
 		default:
-			// TODO: Execute LBA2 super hits and projectile reflection (GereAnimAction).
+			// TODO: Execute LBA2 projectile reflection (GereAnimAction).
 			// TODO: Apply impact, transparency and scale to the last projectile spawned by the animation.
 			// TODO: Use the left and right jump actions when choosing the jump animation.
 			// TODO: Wire 3D object throws, lightning and magic projectiles launched from model points.
@@ -558,6 +568,8 @@ bool Animations::initAnim(AnimationTypes genNewAnim, AnimType flag, AnimationTyp
 	actor->_workFlags.bAnimNewFrame = 1;
 	if (_engine->isLBA2()) {
 		actor->_workFlags.bIsBlinking = 0;
+		actor->_workFlags.bIsDoingSuperHit = 0;
+		actor->_workFlags.bWAIT_SUPER_HIT = 0;
 	}
 
 	processAnimActions(actorIdx);
@@ -744,6 +756,10 @@ void Animations::doAnim(int32 actorIdx) {
 				int16 numKeyframe = actor->_frame;
 				if (numKeyframe == (int16)animData.getNbFramesAnim()) {
 					actor->_workFlags.bIsHitting = 0;
+					if (_engine->isLBA2()) {
+						actor->_workFlags.bIsDoingSuperHit = 0;
+						actor->_workFlags.bWAIT_SUPER_HIT = 0;
+					}
 
 					if (actor->_flagAnim == AnimType::kAnimationTypeRepeat) {
 						actor->_frame = animData.getLoopFrame();
