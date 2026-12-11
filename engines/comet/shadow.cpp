@@ -246,8 +246,7 @@ void CometEngine::updateGame() {
 	else if (fastMode & 1)
 		tickMillis /= 2;
 	if (!isTickDue(tickMillis)) {
-		_system->updateScreen();
-		_system->delayMillis(1);
+		presentAndSleep(_nextTickMillis);
 		return;
 	}
 
@@ -741,9 +740,18 @@ void CometEngine::syncUpdate(bool screenUpdate) {
 	const uint32 retrace = pacingNextRetraceMillis(_system->getMillis(), _retraceBase);
 	while (_system->getMillis() < retrace && !shouldQuit()) {
 		_input->handleEvents();
-		_system->updateScreen();
-		delayMillis(1);
+		presentAndSleep(retrace);
 	}
+}
+
+// Presents the screen once and sleeps towards the due time, a short step at most so that events
+// and the pointer stay responsive
+void CometEngine::presentAndSleep(uint32 dueMillis) {
+	const uint32 kMaxSleepMillis = 10;
+	_system->updateScreen();
+	const uint32 now = _system->getMillis();
+	if (now < dueMillis)
+		delayMillis(MIN(dueMillis - now, kMaxSleepMillis));
 }
 
 // The original clears its timer counter after each wait, so a late frame is not made up for. Keeping the schedule
@@ -762,8 +770,7 @@ void CometEngine::waitForCutsceneFrame() {
 	const uint32 millis = pacingWaitMillis(isFloppy(), _gameSpeed);
 	while (!isTickDue(millis) && !shouldQuit()) {
 		_input->handleEvents();
-		_system->updateScreen();
-		delayMillis(1);
+		presentAndSleep(_nextTickMillis);
 	}
 }
 

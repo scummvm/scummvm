@@ -264,6 +264,7 @@ public:
 	void handleKeyInput();
 	void syncUpdate(bool screenUpdate = true);
 	bool isTickDue(uint32 millis);
+	void presentAndSleep(uint32 dueMillis);
 	void waitForCutsceneFrame();
 
 	void drawTextIllsmouth();
