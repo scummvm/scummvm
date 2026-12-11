@@ -518,11 +518,10 @@ Scene::Scene(int sceneId, XmlNode *document) : Background(this), _sceneId(sceneI
 	_xmlDocument.reset(document);
 }
 
+// CScene::OnGuiEvent (11F72A)
 void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
 	if (_controller)
 		_controller->onGuiEvent(id, event);
-	if (_guiEventHandler)
-		_guiEventHandler(*this, id, event);
 }
 
 Scene::~Scene() {

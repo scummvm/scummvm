@@ -154,11 +154,19 @@ static bool guiRUp(GuiElement &element, const Scene &scene, const Common::Point 
 }
 
 uint g_failed = 0;
-Common::String *g_guiEvents = nullptr;
 
-void recordGuiEvent(Scene &, const Common::String &id, const Common::String &event) {
-	*g_guiEvents += id + ":" + event + " ";
-}
+// takes the place of the scene controller: CScene::OnGuiEvent passes the events to it
+class GuiEventRecorder : public ISceneController {
+public:
+	GuiEventRecorder(int sceneId, Common::String &events) : ISceneController(sceneId), _events(events) {}
+
+	void onGuiEvent(const Common::String &id, const Common::String &event) override {
+		_events += id + ":" + event + " ";
+	}
+
+private:
+	Common::String &_events;
+};
 
 void check(bool ok, const char *name) {
 	if (!ok)
@@ -1364,8 +1372,8 @@ void XmlCheck::checkButton(Scene &scene) {
 	dialogs.stop(0);
 	dialogs._params->_stopIfSoundStopped = true;
 	Common::String events;
-	g_guiEvents = &events;
-	scene._guiEventHandler = recordGuiEvent;
+	// the scene is a local one: no scene has the id of the recorder, the scene takes it by hand
+	scene.setController(new GuiEventRecorder(-1, events));
 
 	XmlNode node("BUTTON");
 	node.appendAttr("id", "TB");
@@ -1482,8 +1490,7 @@ void XmlCheck::checkButton(Scene &scene) {
 		"BUTTON_INIT: tk_pressed, tk_selected, help, delay, tk_selected_delay (a7, a8, a12, a13, a21), the timers off");
 
 	button.unloadTexture();
-	scene._guiEventHandler = nullptr;
-	g_guiEvents = nullptr;
+	scene._controller.reset();
 	dialogs.stop(0);
 }
 

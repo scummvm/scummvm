@@ -211,7 +211,6 @@ class Scene : public Background {
 	bool isTalked(uint partId) const;
 	uint getCurTalkId() const;
 	DialogPart *findDialogPart(uint partId) const;
-	void (*_guiEventHandler)(Scene &, const Common::String &, const Common::String &) = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	// CScene +212: the XML queues, owned. From >= 201509 they run in place and Update polls them;
 	// the queues of SC_COMMON are copied in by CFPController::OnSceneInit (shared before 201509)
