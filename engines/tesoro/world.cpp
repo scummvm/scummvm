@@ -386,10 +386,9 @@ void World::runPendingLoad() {
 		closeSaveLoadMenu();
 }
 
-static SaveStateList listSlots(TesoroEngine &engine) {
-	SaveStateList saves = engine.getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
-	Common::sort(saves.begin(), saves.end(), SaveStateDescriptorSlotComparator());
-	return saves;
+void World::refreshSaves() {
+	_saves = _engine.getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
+	Common::sort(_saves.begin(), _saves.end(), SaveStateDescriptorSlotComparator());
 }
 
 void World::setSlotPicture(const uint16 *pixels) {
@@ -424,8 +423,7 @@ void World::showSlotPicture(int slot) {
 }
 
 void World::showChosenSlotPicture() {
-	SaveStateList saves = listSlots(_engine);
-	showSlotPicture(_slotChoice >= 1 && _slotChoice <= (int)saves.size() ? saves[_slotChoice - 1].getSaveSlot() : -1);
+	showSlotPicture(_slotChoice >= 1 && _slotChoice <= (int)_saves.size() ? _saves[_slotChoice - 1].getSaveSlot() : -1);
 }
 
 Object *World::createObject(Level &level, const ObjectRecord &record, Room &room, int32 loadTime) {
@@ -624,7 +622,7 @@ bool World::subtitlesOn() { return _subtitles; }
 
 
 void World::previousSlot() {
-	const int count = (int)listSlots(_engine).size();
+	const int count = (int)_saves.size();
 	if (count == 0)
 		return;
 	_slotChoice = _slotChoice == 0 ? count : _slotChoice == 1 ? 0 : _slotChoice - 1;
@@ -632,7 +630,7 @@ void World::previousSlot() {
 }
 
 void World::nextSlot() {
-	const int count = (int)listSlots(_engine).size();
+	const int count = (int)_saves.size();
 	if (count == 0)
 		return;
 	_slotChoice = _slotChoice >= count ? 0 : _slotChoice + 1;
@@ -640,16 +638,14 @@ void World::nextSlot() {
 }
 
 void World::loadSlot() {
-	SaveStateList saves = listSlots(_engine);
-	if (_slotChoice >= 1 && _slotChoice <= (int)saves.size())
-		_pendingLoadSlot = saves[_slotChoice - 1].getSaveSlot();
+	if (_slotChoice >= 1 && _slotChoice <= (int)_saves.size())
+		_pendingLoadSlot = _saves[_slotChoice - 1].getSaveSlot();
 }
 
 void World::saveSlot() {
-	SaveStateList saves = listSlots(_engine);
 	int slot = -1;
-	if (_slotChoice >= 1 && _slotChoice <= (int)saves.size() && !saves[_slotChoice - 1].getWriteProtectedFlag()) {
-		slot = saves[_slotChoice - 1].getSaveSlot();
+	if (_slotChoice >= 1 && _slotChoice <= (int)_saves.size() && !_saves[_slotChoice - 1].getWriteProtectedFlag()) {
+		slot = _saves[_slotChoice - 1].getSaveSlot();
 	} else {
 		TesoroMetaEngine *metaEngine = static_cast<TesoroMetaEngine *>(_engine.getMetaEngine());
 		slot = metaEngine->findFreeSaveSlot(ConfMan.getActiveDomainName().c_str());
@@ -663,19 +659,18 @@ void World::saveSlot() {
 		return;
 	}
 
-	saves = listSlots(_engine);
-	for (uint i = 0; i < saves.size(); ++i) {
-		if (saves[i].getSaveSlot() == slot)
+	refreshSaves();
+	for (uint i = 0; i < _saves.size(); ++i) {
+		if (_saves[i].getSaveSlot() == slot)
 			_slotChoice = (int)i + 1;
 	}
 	showSlotPicture(slot);
 }
 
 Common::String World::slotTime() {
-	SaveStateList saves = listSlots(_engine);
-	if (_slotChoice < 1 || _slotChoice > (int)saves.size())
+	if (_slotChoice < 1 || _slotChoice > (int)_saves.size())
 		return Common::String();
-	return Common::String::format("%-10s %s", saves[_slotChoice - 1].getSaveDate().c_str(), saves[_slotChoice - 1].getSaveTime().c_str());
+	return Common::String::format("%-10s %s", _saves[_slotChoice - 1].getSaveDate().c_str(), _saves[_slotChoice - 1].getSaveTime().c_str());
 }
 
 void World::closeSaveLoadMenu() {

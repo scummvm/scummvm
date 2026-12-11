@@ -23,6 +23,7 @@
 #define TESORO_WORLD_H
 
 #include "common/scummsys.h"
+#include "engines/savestate.h"
 #include "graphics/surface.h"
 
 #include "tesoro/core/connectfour.h"
@@ -196,13 +197,14 @@ public:
 	void startMovie(int number);
 	void captureThumbnail();
 
-	void menuOpened() { _slotChoice = 0; setSlotPicture(nullptr); }
+	void menuOpened() { refreshSaves(); _slotChoice = 0; setSlotPicture(nullptr); }
 	void walkJimToPointer(int32 mouseX, int32 mouseY);
 
 	uint32 playVoice(uint32 archiveOffset);
 	bool voiceActive(uint32 id);
 	void stopVoice(uint32 id);
 
+	void refreshSaves();
 	void previousSlot();
 	void nextSlot();
 	void loadSlot();
@@ -275,6 +277,7 @@ private:
 	Common::Array<uint16> _thumbnail;	// the scene taken when the save screen opened
 	int _pendingLoadSlot = -1;			// a load asked by a click, run at the start of the next frame
 	int _slotChoice = 0;				// the saved game chosen on the save screen (0 none)
+	SaveStateList _saves;				// read when the save screen opens and after saving
 	int _jimVerb = 0;					// what the pointer carried when it clicked Jim
 	bool _jimClickPending = false;		// Jim is saying his answer to that click
 	bool _jimClickAnswered = false;
