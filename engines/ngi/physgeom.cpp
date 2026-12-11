@@ -111,27 +111,18 @@ VisForPhys::~VisForPhys() {
 	removeVisObj();
 }
 
-// The original deletes it (CGameObject::RemoveThis). The scene owns it here: take it out first;
-// an object the scene has freed already is not touched.
+// CGameObject::RemoveThis (slot 15); an animation that the scene freed already is left (guard).
 void VisForPhys::removeVisObj() {
 	if (!_visObj)
 		return;
-	PhysicalObject *physObj = _geom ? _geom->getPhysObj() : nullptr;
-	Scene *scene = physObj ? physObj->_scene : nullptr;
-	if (scene) {
-		if (_visObj->_objtype == kObjTypeStaticANIObject) {
-			AniObject *ani = static_cast<AniObject *>(_visObj);
-			for (uint i = 0; i < scene->_aniObjects.size(); i++) {
-				if (scene->_aniObjects[i] == ani) {
-					scene->removeAni(ani);
-					delete ani;
-					break;
-				}
-			}
-		} else if (_visObj->_objtype == kObjTypePictureObject) {
-			static_cast<PictureObject *>(_visObj)->removeThis();
-		}
+	bool owned = true;
+	if (_visObj->isClassId(4)) {
+		PhysicalObject *physObj = _geom ? _geom->getPhysObj() : nullptr;
+		Scene *scene = physObj ? physObj->_scene : nullptr;
+		owned = scene && Common::find(scene->_aniObjects.begin(), scene->_aniObjects.end(), static_cast<AniObject *>(_visObj)) != scene->_aniObjects.end();
 	}
+	if (owned)
+		_visObj->removeThis();
 	_visObj = nullptr;
 }
 
@@ -197,11 +188,11 @@ void VisForPhys::setVisibleObj(VisibleObject *object, bool dontScale) {
 		return;
 
 	Scene *scene = _geom->getPhysObj()->_scene;
-	if (object->_objtype == kObjTypeStaticANIObject) {
+	if (object->isClassId(4)) {
 		AniObject *copy = new AniObject(static_cast<AniObject *>(object));
 		_visObj = copy;
 		scene->addGameObject(copy);
-	} else if (object->_objtype == kObjTypePictureObject) {
+	} else if (object->isClassId(3)) {
 		PictureObject *copy = new PictureObject(static_cast<PictureObject *>(object));
 		_visObj = copy;
 		scene->addGameObject(copy);
