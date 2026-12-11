@@ -765,6 +765,10 @@ void NGIEngine::toggleMute() {
 }
 
 Sound *NGIEngine::findSound(int id) const {
+	// CSoundManager::Play (1253E8): any loaded sound of the id, not only of the current scene
+	if (usesXMLProject())
+		return _soundManager.getSound(id);
+
 	for (int i = 0; i < _currSoundListCount; i++) {
 		Sound *sound = _currSoundList1[i]->getSound(id);
 		if (sound)
