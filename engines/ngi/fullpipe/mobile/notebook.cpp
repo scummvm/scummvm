@@ -103,7 +103,7 @@ Foil::Foil(float x, float y, float width, float height) : _x(x), _y(y) {
 	_rows = static_cast<float>(roundHalfAway(height / 18.0f));
 	Scene *scene = g_ngi->findScene(SC_NOTEBOOK);
 	_piece = scene ? scene->findPictureObjectById(kPicFoil, 0) : nullptr;
-	const Vector2 size = _piece ? _piece->getFullSizeF() : Vector2();
+	const Vector2 size = _piece ? _piece->getSizeF() : Vector2();
 	_halfWidth = size.x * 0.5f;
 	_halfHeight = size.y * 0.5f;
 	_back = scene ? scene->findPictureObjectById(kPicFoilBack, 0) : nullptr;
