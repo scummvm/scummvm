@@ -467,7 +467,7 @@ public:
 	void show1(float x, float y, int movementId, int mqId);
 	void show2(int x, int y, int movementId, int mqId);
 	void playIdle();
-	virtual bool update(int counterdiff);
+	bool update(int counterdiff) override;
 	/** CAniObject::Update (F2D7C), from the 2015 build on */
 	bool updateAndroid(int counterdiff);
 	void updateEnableCharacter();

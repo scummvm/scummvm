@@ -596,6 +596,12 @@ void VisibleObject::updateMoveTo(uint elapsed) {
 	}
 }
 
+// CVisibleObject::Update (127AFE), CPictureObject::Update (11A15C)
+bool VisibleObject::update(int counterdiff) {
+	updateMoveTo(counterdiff);
+	return false;
+}
+
 // CVisibleObject::StopMoveTo (126D0E)
 void VisibleObject::stopMoveTo() {
 	for (uint i = 0; i < _moveTo.size(); i++)

@@ -2909,10 +2909,14 @@ bool Scene::update(int counterdiff) {
 				queue->update(counterdiff);
 			for (uint i = 0; i < _interactionQueues.size(); i++)
 				_interactionQueues[i]->update(counterdiff);
-			// the pictures that move (CVisibleObject::Update); the animations do it in AniObject::update
+			// the Update slot (31) of the pictures, selections and animations that move
 			for (uint i = 0; i < _pictureObjects.size(); i++) {
 				if (_pictureObjects[i]->_objectFlags & 2)
-					_pictureObjects[i]->updateMoveTo(counterdiff);
+					changed |= _pictureObjects[i]->update(counterdiff);
+			}
+			for (uint i = 0; i < _selections.size(); i++) {
+				if (_selections[i]->_objectFlags & 2)
+					changed |= _selections[i]->update(counterdiff);
 			}
 			for (uint i = 0; i < _renderableAnis.size(); i++) {
 				if (_renderableAnis[i]->_objectFlags & 2)
@@ -2923,10 +2927,9 @@ bool Scene::update(int counterdiff) {
 				VisibleObject *object = _roamingObjects[i];
 				if (!(object->_objectFlags & 2))
 					continue;
-				if (object->_objtype == kObjTypePictureObject)
-					object->updateMoveTo(counterdiff);
-				else if (!ownsAni(*this, static_cast<AniObject *>(object)))
-					changed |= static_cast<AniObject *>(object)->update(counterdiff);
+				if (object->_objtype == kObjTypeStaticANIObject && ownsAni(*this, static_cast<AniObject *>(object)))
+					continue;
+				changed |= object->update(counterdiff);
 			}
 			if (_controller)
 				_controller->onUpdate(counterdiff);

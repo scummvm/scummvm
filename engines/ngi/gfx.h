@@ -370,6 +370,8 @@ class VisibleObject : public GameObject {
 	bool hitTextureRect(float x, float y) const;
 	/** CVisibleObject::Hit (1277B6): the hit region, else the rectangle of the texture */
 	virtual bool visibleHit(float x, float y);
+	/** CVisibleObject::Update (127AFE), slot 31: the MoveTo commands; true when the object changed */
+	virtual bool update(int counterdiff);
 	/** CVisibleObject::Load (FF5C4), Unload (FF5C8): the size loaded / freed, 0 for the base */
 	virtual uint load() { return 0; }
 	virtual uint unload() { return 0; }

@@ -157,10 +157,10 @@ void Selection::init(const XmlNode &node) {
 }
 
 // CSelection::Update (1249E0): follows the object it glows around
-void Selection::update(uint32 elapsed) {
-	updateMoveTo(elapsed);
+bool Selection::update(int counterdiff) {
+	updateMoveTo(counterdiff);
 	if (!_source)
-		return;
+		return false;
 	const Vector2 center = _source->getCenterF();
 	setCenterF(center.x, center.y);
 	_z = _source->_z + 1.0f;
@@ -171,6 +171,7 @@ void Selection::update(uint32 elapsed) {
 	_windowTop = _source->_windowTop;
 	_windowRight = _source->_windowRight;
 	_windowBottom = _source->_windowBottom;
+	return false;
 }
 
 // CHitregionObject::CHitregionObject (104C44)

@@ -85,7 +85,7 @@ public:
 	void recreateTexture();
 	/** CSelection::Init (124904) */
 	void init(const XmlNode &node) override;
-	void update(uint32 elapsed); // 1249E0
+	bool update(int counterdiff) override; // 1249E0
 
 	Texture *_texture = nullptr; // +112: made by RecreateTexture
 	VisibleObject *_source = nullptr; // +116: the object it glows around
