@@ -356,7 +356,7 @@ int32 Extra::addExtraBonus(int32 x, int32 y, int32 z, int32 xAngle, int32 yAngle
 
 		extra->strengthOfHit = 0;
 		extra->payload.lifeTime = _engine->toSeconds(20);
-		extra->info1 = bonusAmount;
+		extra->info1 = _engine->isLBA2() && bonusAmount == 0 ? 1 : bonusAmount;
 		return i;
 	}
 
