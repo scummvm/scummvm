@@ -315,6 +315,7 @@ MoveAniObject::MoveAniObject(MoveAniObject *src, uint32 id) : AniObject(src) {
 MoveAniObject::MoveAniObject(Scene *scene) : AniObject(scene) {
 	warning("STUB/untested: CMoveAniObject::CMoveAniObject");
 	initFields();
+	_title = "CMoveAniObject";
 }
 
 // CMoveAniObject::CMoveAniObject (1122D8)
