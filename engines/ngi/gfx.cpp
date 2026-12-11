@@ -417,11 +417,13 @@ void GameObject::initVisible(const XmlNode &node) {
 	while (!fitTo.empty()) {
 		const Common::String side = fitTo.nextToken();
 		if (side == "left")
-			x -= g_ngi->_wideOfs;
+			x -= g_ngi->_render._marginX;
 		if (side == "right")
-			x += g_ngi->_wideOfs;
-		if (side == "top" || side == "bottom")
-			warning("STUB/untested: fitTo %s moves y by the vertical margin of CRender (+12), which the engine has not", side.c_str());
+			x += g_ngi->_render._marginX;
+		if (side == "top")
+			y -= g_ngi->_render._marginY;
+		if (side == "bottom")
+			y += g_ngi->_render._marginY;
 	}
 	_x = x;
 	_y = y;

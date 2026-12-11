@@ -346,7 +346,7 @@ void checkPictures(Scene &scene) {
 	check(ladder != nullptr, "PICTURE: found");
 	if (ladder) {
 		check(!ladder->_serializable && ladder->_title == "empty" && (ladder->_flags & 8) && ladder->_objectFlags == 3, "PICTURE: serializable 0, title default, mirror, flags");
-		check(ladder->_x == 491.5f + g_ngi->_wideOfs && ladder->_y == 213.0f && ladder->_z == 60.0f, "PICTURE: x 491.5 with fitTo right, y, z as floats");
+		check(ladder->_x == 491.5f + g_ngi->_render._marginX && ladder->_y == 213.0f && ladder->_z == 60.0f, "PICTURE: x 491.5 with fitTo right, y, z as floats");
 		check(ladder->_hitregion && ladder->_hitregion->_rect && ladder->_hitregion->_left == 10.0f && ladder->_hitregion->_top == -2.5f
 			&& ladder->_hitregion->_right == -20.0f && ladder->_hitregion->_bottom == -30.0f, "PICTURE: the HITREGION in floats");
 		const Dims size = ladder->getFullSize();
