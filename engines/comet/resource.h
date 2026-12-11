@@ -41,13 +41,6 @@ namespace Comet {
 
 class CometSurface;
 
-// GenericResource
-
-class GenericResource : public BaseResource {
-protected:
-	void internalLoad(Common::MemoryReadStream &stream);
-};
-
 // TextResource
 
 class TextResource : public BaseResource {
@@ -207,20 +200,6 @@ public:
 	byte *getScreen() const { return _screen; }
 protected:
 	byte *_screen;
-	void free();
-	void internalLoad(Common::MemoryReadStream &stream);
-};
-
-// PaletteResource
-
-class PaletteResource : public BaseResource {
-public:
-	PaletteResource();
-	~PaletteResource();
-
-	byte *getPalette() const { return _palette; }
-protected:
-	byte *_palette;
 	void free();
 	void internalLoad(Common::MemoryReadStream &stream);
 };

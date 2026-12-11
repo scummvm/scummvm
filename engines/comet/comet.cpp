@@ -52,19 +52,9 @@
 
 namespace Comet {
 
-enum {
-	kMouseNone			= 0,
-	kMouseLeftDown		= 1,
-	kMouseLeftUp		= 2,
-	kMouseRightDown		= 3,
-	kMouseRightUp		= 4
-};
-
 CometEngine::CometEngine(OSystem *syst, const CometGameDescription *gameDesc) : Engine(syst), _gameDescription(gameDesc) {
 	_rnd = new Common::RandomSource("comet");
 	_language = gameDesc->desc.language;
-
-	_console = 0;
 
 	// Setup mixer
 	if (!_mixer->isReady()) {
@@ -224,8 +214,7 @@ Common::Error CometEngine::run() {
 	_gameSpeed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
 
 	_systemMouseCursor = new SystemMouseCursor();
-	_console = new CometConsole(this);
-	setDebugger(_console);
+	setDebugger(new CometConsole(this));
 
 	// Any music driver gets Adlib music except for 'No sound'
 	if (MidiDriver::getMusicType(MidiDriver::detectDevice(MDT_PCSPK | MDT_MIDI | MDT_ADLIB)) != MT_NULL)
@@ -274,9 +263,6 @@ Common::Error CometEngine::run() {
 	_sceneDecorationSprite = NULL;
 	_loadgameRequested = false;
 
-	_portraitTalkCounter = 0;
-	_portraitTalkAnimNumber = 0;
-
 	_verbs.clear();
 	_inventory.clear();
 
@@ -288,8 +274,6 @@ Common::Error CometEngine::run() {
 	// Unused in Comet CD
 	// _beamColor = 112;
 	// _beamColorIncr = 1;
-
-	_isSaveAllowed = true;
 
 	if (getGameID() == GID_COMET) {
 		if (isDemo()) {

@@ -29,11 +29,6 @@
 
 namespace Comet {
 
-// GenericResource
-
-void GenericResource::internalLoad(Common::MemoryReadStream &stream) {
-}
-
 // TextResource
 
 TextResource::TextResource() : _data(NULL), _stringCount(0), _textSize(0), _stringOffsets(NULL) {
@@ -488,26 +483,6 @@ void ScreenResource::internalLoad(Common::MemoryReadStream &stream) {
 		error("ScreenResource::internalLoad() Unexpected data size (%d)", (int)stream.size());
 	_screen = new byte[stream.size()];
 	stream.read(_screen, stream.size());
-}
-
-// PaletteResource
-
-PaletteResource::PaletteResource() : _palette(NULL) {
-}
-
-PaletteResource::~PaletteResource() {
-	free();
-}
-
-void PaletteResource::free() {
-	delete[] _palette;
-}
-
-void PaletteResource::internalLoad(Common::MemoryReadStream &stream) {
-	if (stream.size() != 768)
-		error("PaletteResource::internalLoad() Unexpected data size (%d)", (int)stream.size());
-	_palette = new byte[stream.size()];
-	stream.read(_palette, stream.size());
 }
 
 // SoundResource

@@ -135,7 +135,7 @@ bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	if (isDemo())
 		return false;
 
-	if (!_isSaveAllowed || _dialog->isRunning())
+	if (_dialog->isRunning())
 		return false;
 
 	// The choice menu is not part of a save, so no script may be waiting for one.
