@@ -87,9 +87,9 @@ void ArcadeInterface::loadLimits() {
 // CArcadeInterface::Init: icons near an edge move out to the widescreen edge
 void ArcadeInterface::init(float x, float y, float stepX, float stepY, int total, int active, bool vertical) {
 	if (x > g_ngi->gameWidth() - 200.0f)
-		x += g_ngi->_wideOfs;
+		x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	else if (x < 200.0f)
-		x -= g_ngi->_wideOfs;
+		x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	_x = x;
 	_y = y;
 	_stepX = stepX;
@@ -197,9 +197,9 @@ void ArcadeInterface::scrollIn() {
 	// CArcadeInterface::ScrollIn: the skip button follows the side of the screen the icons are on
 	float x = _arcadeSceneId == SC_8 ? 73.0f : 13.0f;
 	if (_x > g_ngi->gameWidth() - 200.0f)
-		x += g_ngi->_wideOfs;
+		x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	else if (_x < 200.0f)
-		x -= g_ngi->_wideOfs;
+		x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	_skipButton->setPos(x, 11);
 	_skipProgress->setPos(x, 11);
 	_skipHighlight->setPos(x, 11);
