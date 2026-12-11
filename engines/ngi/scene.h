@@ -118,8 +118,6 @@ class Scene : public Background {
 	Dims _dims;
 	/** +348 (drawOffset): 0 draws into the widescreen margins, else black bars; -1 decides by width */
 	int _drawOffset = -1;
-	/** The widescreen flag of CRender::SetSrcRect (CRender +32): black bars over the margins */
-	bool hasWidescreenBars() const;
 	Common::ScopedPtr<GuiManager> _guiManager;
 	/** XML PHYSICS (+56): the Box2D world and the physical objects (physics.h) */
 	Common::ScopedPtr<PhysListener> _physListener;

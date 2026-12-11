@@ -347,7 +347,7 @@ void MapWindowController::setScroll(float x, float y) {
 	_scrollX = x;
 	_scene->_x = x;
 	_scene->_y = y;
-	if (_scene->hasWidescreenBars())
+	if (g_ngi->_render._widescreen)
 		return;
 
 	const float margin = g_ngi->_wideOfs;

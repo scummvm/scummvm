@@ -72,7 +72,7 @@ void WaitScreen::render(bool clear) {
 	g_ngi->_backgroundSurface.fillRect(Common::Rect(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h), 0); // CRender::Clear
 	Scene::render(clear);
 	// CRender::Present
-	g_ngi->drawWidescreenBars();
+	g_ngi->_render.drawWidescreenOfs();
 	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getPixels(), g_ngi->_backgroundSurface.pitch, 0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 	g_ngi->_system->updateScreen();
 	// services the event queue, or macOS shows the wait cursor and does not paint

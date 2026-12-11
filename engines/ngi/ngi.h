@@ -39,6 +39,7 @@
 #include "ngi/debugchannels.h"
 #include "ngi/fader.h"
 #include "ngi/gobject.h"
+#include "ngi/render.h"
 #include "ngi/savefiles.h"
 #include "ngi/soundmanager.h"
 
@@ -230,10 +231,11 @@ public:
 	bool updateEvents();
 
 	Graphics::ManagedSurface _backgroundSurface;
-	/** Widescreen (CRender offsets 8 and 24): extra pixels per side beyond 800x600, 0 at base size */
+	Render _render;
+	// CRender +24 in surface pixels, 0 at 800x600
 	int _wideOfs = 0;
-	/** The width of the game area (the screen without the widescreen margins) */
-	int gameWidth() const { return _backgroundSurface.w - 2 * _wideOfs; }
+	int gameWidth() const { return _render._width; }
+	void initRender(int width, int height);
 
 	/** CRender +156: declared first, so it is destroyed after everything that holds a texture */
 	Common::ScopedPtr<RenderResources> _renderResources;
@@ -448,8 +450,6 @@ public:
 	int (*_updateCursorCallback)();
 
 	void drawAlphaRectangle(int x1, int y1, int x2, int y2, int alpha);
-	/** CRender::DrawWidescreenOfs, end of CGame::Render: black quads over the margins */
-	void drawWidescreenBars();
 	void sceneFade(Scene *sc, bool direction);
 
 	int _cursorId;

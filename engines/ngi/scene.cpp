@@ -174,12 +174,14 @@ void NGIEngine::pushScene(int sceneId) {
 	Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 	mapper->setGameKeymapState("ngi-default", false);
 	mapper->setGameKeymapState("dialog", true);
+	if (_gameVersion >= 201509)
+		_render.setSrcRect(scene->_dims.x, scene->_dims.y, scene->_align, scene->_drawOffset);
 	scene->onShow();
 	if (_gameVersion >= 201509)
 		_sceneSetting = false;
 }
 
-// CGame::PopScene (FCBAC): CRender::SetSrcRect is not ported
+// CGame::PopScene (FCBAC)
 void NGIEngine::popScene() {
 	Scene *scene = getCurrentScene();
 	if (!scene || _sceneStack.size() < 2) {
@@ -201,6 +203,10 @@ void NGIEngine::popScene() {
 	getCurrentScene()->resetCurrLoadingObj();
 	if (!getCurrentScene()->isSoundPaused())
 		_soundManager.resumeInScene(getCurrentScene()->_sceneId);
+	if (_gameVersion >= 201509) {
+		const Scene *top = getCurrentScene();
+		_render.setSrcRect(top->_dims.x, top->_dims.y, top->_align, top->_drawOffset);
+	}
 	if (_sceneStack.size() < 2) {
 		Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 		mapper->setGameKeymapState("ngi-default", true);
@@ -1470,19 +1476,6 @@ void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 
 // Inventory::render uses this one from another file
 template void Scene::sortRenderables<GameObject>(Common::Array<GameObject *> &list, uint startIndex);
-
-// CRender::SetSrcRect (widescreen flag, CRender +32): a horizontal margin (+24 > 0) turns it on,
-// a wider scene turns it off; the scene's drawOffset decides if given (0: no bars)
-bool Scene::hasWidescreenBars() const {
-	if (g_ngi->_wideOfs <= 0)
-		return false;
-	bool bars = true;
-	if (_dims.x > g_ngi->gameWidth())
-		bars = false;
-	if (_drawOffset != -1)
-		bars = _drawOffset != 0;
-	return bars;
-}
 
 // the shown test and CVisibleObject::Render (vfn28) of CScene::Render
 void Scene::renderShown(GameObject *object) {

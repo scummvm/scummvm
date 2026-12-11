@@ -326,9 +326,8 @@ void Help::show() {
 			continue;
 		if (_items[i]->tryShow()) {
 			g_ngi->pushScene(SC_HELP);
-			// CRender::SetSrcRect(width, height, "", drawOffset of the scene below): the black bars flag
-			// comes from the scene on top (Scene::hasWidescreenBars)
-			warnOnce("CHelp::Show: CRender::SetSrcRect with the size of the scene below is not ported (the widescreen bars follow the help scene)");
+			const Scene *bottom = g_ngi->_sceneStack[0];
+			g_ngi->_render.setSrcRect(bottom->_dims.x, bottom->_dims.y, "", bottom->_drawOffset);
 			g_ngi->_soundManager.resumeAll();
 			return;
 		}

@@ -797,6 +797,10 @@ bool Lift::onButtonUp(GameObject *) {
 void Lift::switchToBigView() {
 	g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
 	g_ngi->pushScene(SC_LIFT);
+	if (g_ngi->_gameVersion >= 201509) {
+		const Scene *bottom = g_ngi->_sceneStack[0];
+		g_ngi->_render.setSrcRect(bottom->_dims.x, bottom->_dims.y, bottom->_align, bottom->_drawOffset);
+	}
 
 	Common::Array<AniObject *> buttons;
 	for (Common::HashMap<int, AniObject *>::iterator it = _buttons.begin(); it != _buttons.end(); ++it)

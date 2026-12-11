@@ -37,6 +37,7 @@ MODULE_OBJS = \
 	physjoint.o \
 	preloadmanager.o \
 	region.o \
+	render.o \
 	saveext.o \
 	savefiles.o \
 	scene.o \

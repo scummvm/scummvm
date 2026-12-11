@@ -644,6 +644,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (_gameVersion >= 201509 && _gameLoader->_preloadSceneId == scene->_sceneId)
 			_gameLoader->_preloadSceneId = _gameLoader->_preloadEntranceId = 0;
 		scene->setupRoamingObjects();
+		if (_gameVersion >= 201509)
+			_render.setSrcRect(scene->_dims.x, scene->_dims.y, scene->_align, scene->_drawOffset);
 		scene->_currentEntranceId = entrance._id;
 		if (_gameVersion >= 201509)
 			addSceneInLoadList(scene);

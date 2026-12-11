@@ -481,19 +481,22 @@ bool NGIEngine::splashWanted() const {
 	return usesXMLProject() && _gameVersion >= 201509 && (!ConfMan.getInt("boot_param") || debugChannelSet(-1, kDebugSplash));
 }
 
+// CGame::Create: CRender::Init, the window of the 201509 builds is 16:9 unless the option is off
+void NGIEngine::initRender(int width, int height) {
+	const bool screenFit = usesXMLProject() && _gameVersion >= 201509;
+	const bool wide = screenFit && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen"));
+	_render.init(width, height, width + (wide ? 2 * kWideMargin : 0), height, screenFit, false, 2);
+	_wideOfs = static_cast<int>(floorf(_render._offsetX + 0.5f));
+}
+
 // The 800x600 area stays in the middle, the margins show more scenery (up to 159 pixels beyond it)
 Common::Error NGIEngine::initScreen(int width, int height) {
-	_wideOfs = 0;
-	if (usesXMLProject() && _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")))
-		_wideOfs = kWideMargin;
+	initRender(width, height);
 	initGraphics(width + 2 * _wideOfs, height, nullptr);
 	const Graphics::PixelFormat format = _system->getScreenFormat();
 	if (format.isCLUT8())
 		return Common::kUnsupportedColorMode;
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
-	// CRender::SetSrcRect: the margin of the screen (CCursorController::AdjustCursor)
-	if (_inputController)
-		_inputController->adjustCursor(-_wideOfs, 0, 1.0f, 1.0f);
 	_isSaveAllowed = false;
 	return Common::kNoError;
 }
@@ -561,7 +564,7 @@ Common::Error NGIEngine::run() {
 		_gameLoader.reset(new GameLoader());
 		_floaters.reset(new FlyPack);
 		// the wide screen margin is needed while the data loads (CInventory::Init, GUI elements)
-		_wideOfs = _gameVersion >= 201509 && (!ConfMan.hasKey("widescreen") || ConfMan.getBool("widescreen")) ? kWideMargin : 0;
+		initRender(width, height);
 		splash = splashWanted();
 		if (splash) {
 			// CGame::Create: the graphics, then the splash that loads and starts the game
@@ -1013,7 +1016,7 @@ void NGIEngine::drawFrame(byte brightness) {
 	// CGame::Render ends with the dialog text, before the wide bars
 	dialogController().render(0, 0);
 	frameTimesMark(kFramePartDraw);
-	drawWidescreenBars();
+	_render.drawWidescreenOfs();
 	if (_inputController)
 		_inputController->render();
 	frameTimesMark(kFramePartDraw);
@@ -1111,7 +1114,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (timedUpdates) {
 		if (redraw && !drawn) {
 			dialogController().render(0, 0);
-			drawWidescreenBars();
+			_render.drawWidescreenOfs();
 			// CCursorController::Render comes after CGame::Render
 			if (usesXMLProject() && _inputController)
 				_inputController->render();

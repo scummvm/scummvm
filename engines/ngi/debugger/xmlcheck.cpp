@@ -4527,6 +4527,20 @@ void XmlCheck::checkQueueCommands() {
 	delete recorder;
 }
 
+// CRender::AdjustSize and SetSrcRect for a 16:9 window
+static void checkRender() {
+	Render render;
+	render.init(800, 600, 1066, 600, true, false, 2);
+	check(floorf(render._offsetX + 0.5f) == 133.0f && render._offsetY == 0.0f && render._marginX == 0.0f && render._widescreen, "CRender::AdjustSize 16:9 offsets");
+	render.setSrcRect(1600.0f, 600.0f, "", -1);
+	check(!render._widescreen && render._srcRect == Common::Rect(0, 0, 800, 600), "CRender::SetSrcRect wide scene");
+	render.setSrcRect(800.0f, 600.0f, "", -1);
+	check(render._widescreen, "CRender::SetSrcRect narrow scene");
+	render.setSrcRect(800.0f, 600.0f, "", 0);
+	check(!render._widescreen, "CRender::SetSrcRect drawOffset 0");
+	g_ngi->_render.adjustCursor();
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -4571,6 +4585,7 @@ void runXmlCheck(const Common::String &what) {
 	XmlCheck::checkQueueCommands();
 	// last: the animations are stopped and started again
 	checkQueueSnapshot();
+	checkRender();
 	if (what.hasPrefix("load:"))
 		checkSceneFile(what.substr(5));
 	if (what.hasPrefix("load:"))

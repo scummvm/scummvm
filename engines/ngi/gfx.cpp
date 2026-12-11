@@ -2033,27 +2033,6 @@ void NGIEngine::drawAlphaRectangle(int x1, int y1, int x2, int y2, int alpha) {
 	}
 }
 
-// CRender::DrawWidescreenOfs (flag from Scene::hasWidescreenBars): with a margin (+24 > 0) two
-// black quads, from x -2 * margin and x 800, 2 * margin wide, as high as the game area. No top and
-// bottom pair: the vertical margin (+28) is 0 with adjust="height"
-void NGIEngine::drawWidescreenBars() {
-	// the flag belongs to the scene shown last (DoSetScene, PushScene, PopScene: CRender::SetSrcRect)
-	const Scene *scene = _modalObject ? _modalObject->getScene() : nullptr;
-	if (!scene)
-		scene = getCurrentScene();
-	if (_wideOfs <= 0 || !scene || !scene->hasWidescreenBars())
-		return;
-
-	const Common::Rect screen(_backgroundSurface.w, _backgroundSurface.h);
-	const int width = 2 * _wideOfs;
-	Common::Rect left(-width + _wideOfs, 0, _wideOfs, _backgroundSurface.h);
-	Common::Rect right(gameWidth() + _wideOfs, 0, gameWidth() + _wideOfs + width, _backgroundSurface.h);
-	left.clip(screen);
-	right.clip(screen);
-	_backgroundSurface.fillRect(left, 0);
-	_backgroundSurface.fillRect(right, 0);
-}
-
 void NGIEngine::sceneFade(Scene *sc, bool direction) {
 	for (int dim = 0; dim < 255; dim += 20) {
 		int ticks = g_ngi->_system->getMillis();
