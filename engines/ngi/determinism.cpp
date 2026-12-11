@@ -47,6 +47,7 @@ static uint32 g_nextShotUpdate = 0;
 static uint32 g_nextShotTime = 0;
 static uint32 g_shotStart = 0;
 static bool g_shotQuit = false;
+static bool g_shotSave = false;
 static bool g_shotNext = false;
 
 static void parseList(const Common::String &list, Common::Array<uint32> &out) {
@@ -88,6 +89,7 @@ void testShotsStart() {
 	shotTimes().clear();
 	g_nextShotUpdate = g_nextShotTime = 0;
 	g_shotQuit = false;
+	g_shotSave = false;
 	g_shotNext = false;
 	g_shotStart = g_system->getMillis();
 	if (!ConfMan.hasKey("start_movie"))
@@ -101,6 +103,8 @@ void testShotsStart() {
 			parseList(action.substr(7), shotTimes());
 		else if (action == "shotquit")
 			g_shotQuit = true;
+		else if (action == "savequit")
+			g_shotQuit = g_shotSave = true;
 	}
 }
 
@@ -121,8 +125,12 @@ void testShotsCheck() {
 	if (!taken)
 		return;
 	g_system->saveScreenshot();
-	if (g_shotQuit && g_nextShotUpdate >= shotUpdates().size() && g_nextShotTime >= shotTimes().size())
+	if (g_shotQuit && g_nextShotUpdate >= shotUpdates().size() && g_nextShotTime >= shotTimes().size()) {
+		// the synthetic quit does not poll the EVENT_QUIT that writes the quit save
+		if (g_shotSave)
+			g_ngi->autosaveOnQuit();
 		g_ngi->quitGame();
+	}
 }
 
 void testShotNow() {
