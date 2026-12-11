@@ -181,6 +181,24 @@ void NGIEngine::pushScene(int sceneId) {
 		_sceneSetting = false;
 }
 
+// CScene::Suspend (11FF76)
+void Scene::suspend() {
+	if (_controller)
+		_controller->suspend();
+}
+
+// CScene::Resume (120E84): only the music of a scene below the top one
+void Scene::resume() {
+	if (isSoundPaused())
+		return;
+	if (this == g_ngi->getCurrentScene())
+		g_ngi->_soundManager.resumeInScene(_sceneId);
+	else
+		g_ngi->_soundManager.resumeMusicInScene(_sceneId);
+	if (_controller)
+		_controller->resume();
+}
+
 // CGame::PopScene (FCBAC)
 void NGIEngine::popScene() {
 	Scene *scene = getCurrentScene();

@@ -165,7 +165,7 @@ enum {
 /** The AKeyEvent_getKeyCode value of a desktop key (0: unused); GUI and controllers get these */
 uint32 androidKeyCode(Common::KeyCode key);
 
-class NGIEngine : public ::Engine, public GObject {
+class NGIEngine : public ::Engine, public GObject, public RenderableObject {
 protected:
 
 	Common::Error run() override;
@@ -394,6 +394,9 @@ public:
 	void updateMap(PreloadItem *pre);
 	void updateMapPiece(int mapId, int update);
 	void drawFrame(byte brightness);
+	/** CGame::Render (FC56C) */
+	void renderObject() override;
+	byte _frameBrightness = 255; // of the scene change fade
 	Common::Error updateScreen(uint32 elapsed, byte &brightness, bool redraw);
 
 	void freeGameLoader();

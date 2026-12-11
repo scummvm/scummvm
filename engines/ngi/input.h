@@ -22,6 +22,7 @@
 #ifndef NGI_INPUT_H
 #define NGI_INPUT_H
 
+#include "ngi/render.h"
 #include "ngi/vector2.h"
 
 namespace NGI {
@@ -71,7 +72,7 @@ public:
 
 typedef Common::Array<Cursor *> CursorsArray;
 
-class CursorController {
+class CursorController : public RenderableObject {
 	//CObject obj;
 	int _flag;
 	int _inputFlags;
@@ -122,6 +123,7 @@ public:
 	void render(int x, int y);
 	/** CCursorController::Render: the held object, the pointer picture and the cursor text */
 	void render();
+	void renderObject() override { render(); }
 	/** CCursorController::SetText (F5622) */
 	void setText(const Common::String &text, float ofsX, float ofsY, const class BitmapFont *font);
 	/** CCursorController::Create (F5F88): a CURSOR child makes a CCursor */

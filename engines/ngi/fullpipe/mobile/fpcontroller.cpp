@@ -292,6 +292,25 @@ void FPController::onHide() {
 	g_ngi->_tremble->onHide();
 }
 
+// CFPController::Suspend (14D430): the saves, the reminders of the bottom scene, the hint timer
+void FPController::suspend() {
+	Settings &settings = *g_ngi->_settings;
+	if (settings.getSaving())
+		settings.save();
+	if (_scene == g_ngi->_sceneStack[0] && settings.getSendNotif())
+		warning("STUB/untested: PP_createNotification STR_NOTIFY_DAY1 (86400 s), STR_NOTIFY_DAY2 (259200 s)");
+	g_ngi->_taskManager->onSuspend();
+}
+
+// CFPController::Resume (14A130): the game resumes into the main menu after the tutorial
+void FPController::resume() {
+	if (g_ngi->_sceneStack.size() == 1 && g_ngi->_tutorialManager->isTutorialCompleted())
+		g_ngi->pushScene(SC_MAINMENU);
+	if (_scene == g_ngi->_sceneStack[0])
+		warning("STUB/untested: PP_cancelNotification day1, day3");
+	g_ngi->_taskManager->onResume();
+}
+
 // CFPController::OnStartQueue (14A2D8)
 void FPController::onStartQueue(uint32 queueId, uint32 sceneId) {
 	if (_scene->_sceneId == static_cast<int>(sceneId) && !_snapshotTaken) {

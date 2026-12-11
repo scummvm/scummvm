@@ -61,6 +61,7 @@ public:
 	void resumeAll();
 	void pauseInScene(int sceneId);
 	void resumeInScene(int sceneId);
+	void resumeMusicInScene(int sceneId);
 	void stopInScene(int sceneId);
 	void stopAll();
 	void stopByCreator(int creator);

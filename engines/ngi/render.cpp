@@ -24,7 +24,9 @@
 
 #include "ngi/ngi.h"
 #include "ngi/input.h"
+#include "ngi/movieplayer.h"
 #include "ngi/render.h"
+#include "ngi/scene.h"
 
 namespace NGI {
 
@@ -161,6 +163,75 @@ void Render::adjustSize() {
 void Render::adjustCursor() {
 	if (g_ngi->_inputController)
 		g_ngi->_inputController->adjustCursor(-static_cast<int>(floorf(_offsetX + 0.5f)), -static_cast<int>(floorf(_offsetY + 0.5f)), 1.0f, 1.0f);
+}
+
+// CRender::AddRenderableObject (11BD30)
+void Render::addRenderableObject(RenderableObject *object) {
+	if (object)
+		_renderables.push_back(object);
+}
+
+// CRender::RenderScene (11EE78); device checks, render states and Present are the backend (D700)
+void Render::renderScene() {
+	if (_sceneState == 1)
+		return;
+	_sceneState = 1;
+	MoviePlayer &movie = g_ngi->moviePlayer();
+	if (movie.isPlaying()) {
+		movie.render();
+	} else if (g_ngi->_sceneSetting) {
+		if (g_ngi->_inputController)
+			g_ngi->_inputController->renderObject();
+	} else {
+		for (RenderableObject *object : _renderables)
+			object->renderObject();
+	}
+	_sceneState = 2;
+}
+
+// CRender::EventProc (11EFE8), messages 7 and 8
+void Render::setFocus(bool focus) {
+	warning("STUB/untested: CRender::EventProc focus %d", focus);
+	_focus = focus;
+	if (_active != _focus) {
+		_active = _focus;
+		if (_active)
+			resume();
+		else
+			suspend();
+	}
+}
+
+// CRender::Suspend (11CAE8)
+void Render::suspend() {
+	g_ngi->_soundManager.pauseAll();
+	MoviePlayer &movie = g_ngi->moviePlayer();
+	if (movie.isPlaying()) {
+		movie.pause();
+	} else {
+		for (int i = static_cast<int>(g_ngi->_sceneStack.size()) - 1; i >= 0; i--)
+			g_ngi->_sceneStack[i]->suspend();
+	}
+}
+
+// CRender::Resume (11CB58): from the top scene down while the scene draws the one below
+void Render::resume() {
+	adjustSize();
+	if (!g_ngi->_sceneStack.empty()) {
+		const Scene *scene = g_ngi->getCurrentScene();
+		setSrcRect(scene->_dims.x, scene->_dims.y, scene->_align, scene->_drawOffset);
+	}
+	MoviePlayer &movie = g_ngi->moviePlayer();
+	if (movie.isPlaying()) {
+		movie.resume();
+		return;
+	}
+	for (int i = static_cast<int>(g_ngi->_sceneStack.size()) - 1; i >= 0; i--) {
+		Scene *scene = g_ngi->_sceneStack[i];
+		scene->resume();
+		if (!scene->_putPrev)
+			break;
+	}
 }
 
 namespace {

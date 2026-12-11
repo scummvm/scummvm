@@ -24,12 +24,20 @@
 #define NGI_RENDER_H
 
 #include "common/array.h"
+#include "common/list.h"
 #include "common/rect.h"
 #include "common/str.h"
 
 #include "ngi/vector2.h"
 
 namespace NGI {
+
+// an object of CRender's list: CGame, CCursorController, CDebugger
+class RenderableObject {
+public:
+	virtual ~RenderableObject() {}
+	virtual void renderObject() = 0;
+};
 
 // CRender of the Android build (offsets in the comments), drawing on the software surface
 class Render {
@@ -41,6 +49,13 @@ public:
 	void setSrcRect(float width, float height, const Common::String &side, int drawOffset);
 	void adjustSize();
 	void adjustCursor();
+
+	void addRenderableObject(RenderableObject *object);
+	void renderScene();
+	/** WM_ACTIVATE of CRender::EventProc: only a real application suspend, never a ScummVM pause */
+	void setFocus(bool focus);
+	void suspend();
+	void resume();
 
 	void drawQuad(float red, float green, float blue, float alpha, float x, float y, float width, float height, float angle, bool raw);
 	void drawWidescreenOfs();
@@ -69,6 +84,10 @@ public:
 	int _filter = 1;             // +80
 	Common::Rect _srcRect;       // +124
 	Common::Rect _dstRect;       // +140
+	int _sceneState = 0;         // +88, 1 in the scene, 2 ended
+	Common::List<RenderableObject *> _renderables; // +96
+	bool _focus = true;          // +93
+	bool _active = true;         // +95
 
 private:
 	void fillPolygon(const Common::Array<Vector2> &points, float red, float green, float blue, float alpha);

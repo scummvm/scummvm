@@ -645,6 +645,12 @@ Common::Error NGIEngine::run() {
 	const bool deterministic = determinismActive();
 	if (deterministic)
 		determinismStart();
+	// CSplashScreenController::StartGame (1A7588): the game, the cursor and the debugger are drawn
+	if (_gameVersion >= 201509) {
+		_render.addRenderableObject(this);
+		_render.addRenderableObject(_gameLoader->_inputController);
+		_render.addRenderableObject(&debugger());
+	}
 	testShotsStart();
 	frameTimesStart();
 	while (!shouldQuit()) {
@@ -998,28 +1004,30 @@ void NGIEngine::onStopQueue() {
 	}
 }
 
-// CGame::Render (scene stack or scene, inventory), CCursorController::Render, CRender::Present
-void NGIEngine::drawFrame(byte brightness) {
+// CGame::Render (FC56C): scene stack or scene, inventory, dialog text, wide bars
+void NGIEngine::renderObject() {
 	if (_sceneStack.size() > 1) {
 		renderSceneStack();
-		if (brightness < 255)
-			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
+		if (_frameBrightness < 255)
+			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, _frameBrightness);
 	} else if (_currentScene) {
 		_currentScene->render();
-		// CGame::Render: the scene says whether the inventory is drawn (not in the intro)
+		// the scene says whether the inventory is drawn (not in the intro)
 		if (isInventoryRendered())
 			_inventory->render();
 		if (_updateScreenCallback)
 			_updateScreenCallback();
-		if (brightness < 255)
-			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
+		if (_frameBrightness < 255)
+			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, _frameBrightness);
 	}
-	// CGame::Render ends with the dialog text, before the wide bars
 	dialogController().render(0, 0);
-	frameTimesMark(kFramePartDraw);
 	_render.drawWidescreenOfs();
-	if (_inputController)
-		_inputController->render();
+}
+
+// CRender::RenderScene and Present of the 201509 builds
+void NGIEngine::drawFrame(byte brightness) {
+	_frameBrightness = brightness;
+	_render.renderScene();
 	frameTimesMark(kFramePartDraw);
 	_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
 }
@@ -1089,14 +1097,19 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	if (_modalObject) {
 		if (timedUpdates || _flgGameIsRunning)
 			_modalObject->update();
+		if (timedUpdates && redraw && !drawn) {
+			dialogController().render(0, 0);
+			_render.drawWidescreenOfs();
+			if (usesXMLProject() && _inputController)
+				_inputController->render();
+			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
+		}
 	} else if (drawn) {
 		// drawn at the start of the call
-	} else if (timedUpdates && _sceneStack.size() > 1) {
-		// CGame::Render over the stack of scenes
-		renderSceneStack();
-		if (brightness < 255)
-			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
-	} else if (_currentScene && (timedUpdates ? redraw : renderScene)) {
+	} else if (timedUpdates) {
+		if (redraw)
+			drawFrame(brightness);
+	} else if (_currentScene && renderScene) {
 		_currentScene->render();
 		// CGame::Render: the scene says whether the inventory is drawn (not in the intro)
 		if (usesXMLProject() ? isInventoryRendered() : _inventoryScene != nullptr) {
@@ -1112,20 +1125,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 	}
 
 	frameTimesMark(kFramePartDraw);
-	if (timedUpdates) {
-		if (redraw && !drawn) {
-			dialogController().render(0, 0);
-			_render.drawWidescreenOfs();
-			// CCursorController::Render comes after CGame::Render
-			if (usesXMLProject() && _inputController)
-				_inputController->render();
-			frameTimesMark(kFramePartDraw);
-			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
-		}
-	} else {
-		if (!determinismActive())
-			_inputController->render(_mouseScreenPos.x, _mouseScreenPos.y);
-	}
+	if (!timedUpdates && !determinismActive())
+		_inputController->render(_mouseScreenPos.x, _mouseScreenPos.y);
 	++_updateTicks;
 	return Common::kNoError;
 }

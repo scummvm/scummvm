@@ -41,6 +41,9 @@ public:
 	void onShow() override;
 	/** CFPController::OnHide (14A488) */
 	void onHide() override;
+	/** CFPController::Suspend (14D430), Resume (14A130) */
+	void suspend() override;
+	void resume() override;
 	/** CFPController::OnStartQueue (14A2D8): the snapshot of the managers */
 	void onStartQueue(uint32 queueId, uint32 sceneId) override;
 	/** CFPController::OnUpdate: UpdateScroll, TestScroll every 10 ms, TestSwipe */

@@ -168,6 +168,9 @@ class Scene : public Background {
 	bool _soundPaused = false;
 	bool isSoundPaused() const { return _soundPaused; }
 	void setSoundPause(bool paused) { _soundPaused = paused; }
+	/** CScene::Suspend (11FF76), Resume (120E84) */
+	void suspend();
+	void resume();
 	/** CScene +37 (SCENE putPrev): the scene is drawn over the one below it instead of replacing it */
 	bool _putPrev = false;
 	/** CScene +352 ("waitscreen", default true): show the wait screen while the textures load */

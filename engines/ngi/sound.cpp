@@ -254,6 +254,14 @@ void SoundManager::resumeInScene(int sceneId) {
 	}
 }
 
+// CSoundManager::ResumeMusicInScene (125020)
+void SoundManager::resumeMusicInScene(int sceneId) {
+	for (Sound *sound : _sounds) {
+		if (sound->getSceneId() == sceneId && (sound->getFlags() & 2))
+			sound->pause(false);
+	}
+}
+
 // CSoundManager::StopInScene (125050)
 void SoundManager::stopInScene(int sceneId) {
 	for (Sound *sound : _sounds) {
