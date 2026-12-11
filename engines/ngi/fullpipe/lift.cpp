@@ -812,7 +812,7 @@ bool Lift::onButtonUpBig(AniObject *button) {
 		return false;
 
 	if (button == _selected) {
-		g_ngi->playSound(SND_CMN_032, 0);
+		g_ngi->_soundManager.play(SND_CMN_032, 0, -1.0f, -1.0f, 0);
 		return false;
 	}
 	if (_selected) {
