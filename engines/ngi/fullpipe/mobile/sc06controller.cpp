@@ -310,7 +310,7 @@ void Sc06Controller::manNextFunc(uint32 elapsed) {
 			CursorController *cursor = g_ngi->_inputController;
 			const float dx = cursor->_hotSceneX - (float)_dragX;
 			const float dy = cursor->_hotSceneY - (float)_dragY;
-			frame = (int)(sqrt((double)(dx * dx + dy * dy)) * 0.1);
+			frame = (int)(sqrt((double)dx * (double)dx + (double)(dy * dy)) * 0.1);
 			if (frame > 8)
 				frame = 8;
 			_aimAngle = ((float)frame * 2.2f) + 205.0f;
