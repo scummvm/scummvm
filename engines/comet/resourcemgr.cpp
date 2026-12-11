@@ -117,6 +117,8 @@ byte *CC4ResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 		error("CC4ResourceLoader::load() Could not open %s", filename);
 
 	firstOffset = fd.readUint32LE();
+	if (index < 0 || firstOffset > (uint32)fd.size() || (uint32)index >= firstOffset / 4)
+		error("CC4ResourceLoader::load() No entry %d in %s", index, filename);
 	fd.seek(index * 4);
 	offset = fd.readUint32LE();
 
@@ -124,6 +126,9 @@ byte *CC4ResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 		nextOffset = fd.readUint32LE();
 	else
 		nextOffset = fd.size();
+
+	if (offset > nextOffset || nextOffset > (uint32)fd.size())
+		error("CC4ResourceLoader::load() Invalid offset of entry %d in %s", index, filename);
 
 	dataSize = nextOffset - offset;
 	data = (byte*)malloc(dataSize);
