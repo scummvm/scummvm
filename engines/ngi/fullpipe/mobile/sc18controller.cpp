@@ -820,10 +820,10 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 	else
 		_scene->_motionController->activate();
 	if (_wheelRuns) {
-		double angle = (double)_lastAngle + (double)elapsed * 0.013962634224014083 / 83.0;
-		if (angle > kTwoPi)
-			angle -= kTwoPi;
-		_angle = (float)angle;
+		float angle = (float)((double)_lastAngle + (double)elapsed * 0.013962634224014083 / 83.0);
+		if ((double)angle > kTwoPi)
+			angle = (float)((double)angle - kTwoPi);
+		_angle = angle;
 		_wheel->_rotation = _angle;
 	}
 }

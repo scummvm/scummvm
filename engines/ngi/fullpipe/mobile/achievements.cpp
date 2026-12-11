@@ -181,7 +181,8 @@ void Achievement::onRender(float x, float y) {
 		x = 0;
 		y = 0;
 	} else if (_bannerState == kBannerAppearing || _bannerState == kBannerDisappearing) {
-		const float part = static_cast<float>((_bannerState == kBannerAppearing ? static_cast<float>(0.6 - _timer) : _timer) / 0.6);
+		const double rest = _bannerState == kBannerAppearing ? 0.6 - _timer : static_cast<double>(_timer);
+		const float part = static_cast<float>(rest / 0.6);
 		x = part * _banner->getSizeF().x;
 		y = 0;
 	}
