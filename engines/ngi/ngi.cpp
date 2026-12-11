@@ -619,6 +619,8 @@ Common::Error NGIEngine::run() {
 	byte brightness = 255;
 	if (usesXMLProject() && !shouldQuit()) {
 		_currentScene->render();
+		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
+			_currentScene->renderDebug();
 		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();
 		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for scene %d", _currentScene->_sceneId);
@@ -1012,6 +1014,8 @@ void NGIEngine::renderObject() {
 			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, _frameBrightness);
 	} else if (_currentScene) {
 		_currentScene->render();
+		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
+			_currentScene->renderDebug();
 		// the scene says whether the inventory is drawn (not in the intro)
 		if (isInventoryRendered())
 			_inventory->render();
@@ -1111,6 +1115,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			drawFrame(brightness);
 	} else if (_currentScene && renderScene) {
 		_currentScene->render();
+		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
+			_currentScene->renderDebug();
 		// CGame::Render: the scene says whether the inventory is drawn (not in the intro)
 		if (usesXMLProject() ? isInventoryRendered() : _inventoryScene != nullptr) {
 			if (usesXMLProject())

@@ -1590,8 +1590,6 @@ void Scene::render(bool clear) {
 			renderShown(_renderables[i]);
 		if (_controller)
 			_controller->onRenderTop(getPixelScroll());
-		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
-			renderDebug();
 		return;
 	}
 
