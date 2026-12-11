@@ -123,6 +123,8 @@ public:
 	uint _hintedItemId = 0; // +196: item whose outline was shown last
 	uint _itemInCursorId = 0; // +200: picture id of the cursor item
 	uint _interactItemId = 0; // +204: item of the running interaction
+	/** vtable slot 72: what a scene does when the upsell is closed (nothing in the base class) */
+	virtual void onCloseUpsell() {}
 	virtual void updateScroll();
 	virtual void limitScroll();
 	virtual void defaultScroll();
