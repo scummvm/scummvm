@@ -61,8 +61,8 @@ const byte kFallbackCharacterMap[kCharacterMapSize] = {
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x5d, 0xff, 0xff, 0xff,
-	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x5c, 0x51, 0xff, 0xff
+	0xff, 0x5d, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0x5c, 0x51, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
 };
 
 HollywoodFont::HollywoodFont() :
@@ -170,25 +170,38 @@ void HollywoodFont::drawChar(Graphics::Surface *dst, uint32 chr, int x, int y, u
 	if (!dst || dst->format.bytesPerPixel != 1)
 		return;
 
-	const GlyphDescriptor *glyph = getGlyph(chr);
+	bool needsUmlaut;
+	const GlyphDescriptor *glyph = getGlyph(chr, &needsUmlaut);
 	if (!glyph)
 		return;
 
-	const uint pixelCount = (uint)glyph->width * glyph->height;
-	if (glyph->offset + pixelCount > _glyphPixels.size())
+	if (needsUmlaut) {
+		const GlyphDescriptor *dot = getGlyph('.');
+		if (dot) {
+			const int dotY = y + MAX(0, glyph->yOffset - dot->height + 1) - dot->yOffset;
+			drawGlyph(dst, *dot, x, dotY, color);
+			drawGlyph(dst, *dot, x + glyph->width - dot->width, dotY, color);
+		}
+	}
+	drawGlyph(dst, *glyph, x, y, color);
+}
+
+void HollywoodFont::drawGlyph(Graphics::Surface *dst, const GlyphDescriptor &glyph, int x, int y, uint32 color) const {
+	const uint pixelCount = (uint)glyph.width * glyph.height;
+	if (glyph.offset + pixelCount > _glyphPixels.size())
 		return;
 
-	for (uint row = 0; row < glyph->height; ++row) {
-		const int dstY = y + glyph->yOffset + row;
+	for (uint row = 0; row < glyph.height; ++row) {
+		const int dstY = y + glyph.yOffset + row;
 		if (dstY < 0 || dstY >= dst->h)
 			continue;
 
-		for (uint column = 0; column < glyph->width; ++column) {
+		for (uint column = 0; column < glyph.width; ++column) {
 			const int dstX = x + column;
 			if (dstX < 0 || dstX >= dst->w)
 				continue;
 
-			const byte pixel = _glyphPixels[glyph->offset + row * glyph->width + column];
+			const byte pixel = _glyphPixels[glyph.offset + row * glyph.width + column];
 			if (pixel == 1)
 				*((byte *)dst->getBasePtr(dstX, dstY)) = (byte)color;
 			else if (pixel == 2 || pixel == 3)
@@ -204,11 +217,27 @@ byte HollywoodFont::mapCharacter(uint32 chr) const {
 	return _characterMap[chr & 0xff];
 }
 
-const HollywoodFont::GlyphDescriptor *HollywoodFont::getGlyph(uint32 chr) const {
-	const byte glyphId = mapCharacter(chr);
+const HollywoodFont::GlyphDescriptor *HollywoodFont::getGlyph(uint32 chr, bool *needsUmlaut) const {
+	byte glyphId = mapCharacter(chr);
+	const bool useBaseVowel = glyphId == kFontUnsupportedGlyph;
+	if (useBaseVowel) {
+		// Fall back to the base vowel for umlauts missing from the game font.
+		switch (chr) {
+		case 0x81: chr = 'u'; break;
+		case 0x84: chr = 'a'; break;
+		case 0x8e: chr = 'A'; break;
+		case 0x94: chr = 'o'; break;
+		case 0x99: chr = 'O'; break;
+		case 0x9a: chr = 'U'; break;
+		default: return nullptr;
+		}
+		glyphId = mapCharacter(chr);
+	}
 	if (glyphId == kFontSpaceGlyph || glyphId == kFontUnsupportedGlyph || glyphId >= _glyphs.size())
 		return nullptr;
 
+	if (needsUmlaut)
+		*needsUmlaut = useBaseVowel;
 	return &_glyphs[glyphId];
 }
 
