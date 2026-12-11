@@ -385,9 +385,9 @@ void Sc18Controller::tickCells() {
 		if (_manOnWheel) {
 			if ((int)i == _manCell) {
 				const double a = _cells[i].angle;
-				if (a >= 2.9670597283903573 && prev < 2.9670597283903573)
+				if (a >= 2.9670597283903573 && prev < 2.9670597283903573) {
 					g_ngi->_gameLoader->preloadScene(SC_19, TrubaRight); // CGame::SetScene
-				if (a < 0.43633231299858194 || prev >= 0.43633231299858194) {
+				} else if (a < 0.43633231299858194 || prev >= 0.43633231299858194) {
 					if (a >= 4.188790204786387 && prev < 4.188790204786387)
 						_scene->_x += 1200;
 				} else {
