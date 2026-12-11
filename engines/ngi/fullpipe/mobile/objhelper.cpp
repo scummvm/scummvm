@@ -477,7 +477,7 @@ bool ObjHelperHint::checkHintable(Interact *interaction) {
 	for (const Item &item : _items) {
 		if (interaction->_objectId == item.objectId) {
 			const int kind = commandKind(item.command);
-			if (interaction->_messageQueue && kind != -1 && interaction->_messageQueue->getCommandNumByType(kind) != -1)
+			if (interaction->_messageQueue && interaction->_messageQueue->isCommand(kind, false))
 				return true;
 		}
 	}
