@@ -68,10 +68,10 @@ private:
 	int _charCount = 0; // +48
 	bool _titleShown = false; // +52
 	bool _textAppearance = false; // +53
-	int _fadeIn = 1025; // +56
-	int _fadeOut = 1025; // +60
-	int _soundDelay = 4500; // +64
-	int _charDelay = 123; // +68
+	int _fadeIn = 0; // +56
+	int _fadeOut = 0; // +60
+	int _soundDelay = 0; // +64
+	int _charDelay = 0; // +68
 };
 
 } // End of namespace NGI
