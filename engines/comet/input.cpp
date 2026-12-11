@@ -235,16 +235,25 @@ void Input::handleMouseEvent(Common::Event &event) {
 			_mouseX = event.mouse.x;
 			_mouseY = event.mouse.y;
 			break;
+		// A tap on a touch screen arrives as a button event without a move first
 		case Common::EVENT_LBUTTONDOWN:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
 			_leftButton = true;
 			break;
 		case Common::EVENT_LBUTTONUP:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
 			_leftButton = false;
 			break;
 		case Common::EVENT_RBUTTONDOWN:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
 			_rightButton = true;
 			break;
 		case Common::EVENT_RBUTTONUP:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
 			_rightButton = false;
 			break;
 		default:
