@@ -249,10 +249,7 @@ void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 	}
 	if (_egg1->_value == ANI_INV_EGGAPL && !_egg2->_value && !_egg3->_value && state) {
 		const int value = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
-		if (state->_objtype == kObjTypeObjstateCommand)
-			static_cast<ObjstateCommand *>(state)->_value = value;
-		else if (state->getParamString("type", "") == "SET_LOGIC")
-			state->setParamInt("state", value);
+		state->setParamInt("state", value);
 	}
 }
 

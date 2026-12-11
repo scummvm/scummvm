@@ -485,7 +485,8 @@ void Sc04Controller::doStopArcade() {
 void Sc04Controller::skipArcadeController() {
 	g_ngi->arcadeInterface().scrollOut();
 	_clock->setStatic(ST_CLK_CLOSED, false);
-	_scene->stopQueue(QU_SC4_GOCLOCK);
+	if (MessageQueue *clock = _scene->findMessageQueue(QU_SC4_GOCLOCK))
+		clock->interrupt(false);
 	onMessage("MSG_STOP_MUS", "", nullptr);
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
 	getGameLoaderInteractionController()->setActive("INT_019", SC_4, PIC_SC4_MASK, 0.0f, 0.0f);
