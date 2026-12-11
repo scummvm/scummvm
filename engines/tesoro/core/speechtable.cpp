@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+
 #include "tesoro/core/archive.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/speechtable.h"
@@ -30,6 +32,15 @@ static bool keyLess(uint64 a, uint64 b) {
 	if (uint32(a) != uint32(b))
 		return uint32(a) < uint32(b);
 	return uint32(a >> 32) < uint32(b >> 32);
+}
+
+// The tables go from the largest key to the smallest.
+static bool lineAbove(const SpeechTable::Line &a, const SpeechTable::Line &b) {
+	return keyLess(b.key, a.key);
+}
+
+static bool lineAboveKey(const SpeechTable::Line &line, uint64 key) {
+	return keyLess(key, line.key);
 }
 
 void SpeechTable::load(const byte *text, uint32 size, const Archive &archive) {
@@ -70,29 +81,14 @@ void SpeechTable::load(const byte *text, uint32 size, const Archive &archive) {
 		in.get();
 	}
 
-	// Selection sort, largest key first;
-	for (uint32 i = 0; i + 1 < _lines.size(); ++i) {
-		uint32 best = i;
-		for (uint32 j = i + 1; j < _lines.size(); ++j) {
-			if (keyLess(_lines[best].key, _lines[j].key))
-				best = j;
-		}
-		SWAP(_lines[i], _lines[best]);
-	}
+	Common::sort(_lines.begin(), _lines.end(), lineAbove);
 }
 
 int SpeechTable::find(uint64 key) const {
-	int lo = 0, hi = (int)_lines.size() - 1;
-	while (lo <= hi) {
-		const int mid = (lo + hi) >> 1;
-		if (_lines[mid].key == key)
-			return mid;
-		if (keyLess(key, _lines[mid].key))
-			lo = mid + 1;
-		else
-			hi = mid - 1;
-	}
-	return -1;
+	const Line *found = Common::lowerBound(_lines.begin(), _lines.end(), key, lineAboveKey);
+	if (found == _lines.end() || found->key != key)
+		return -1;
+	return found - _lines.begin();
 }
 
 uint32 SpeechTables::find(const char *name) const {
