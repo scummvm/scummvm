@@ -380,6 +380,11 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 		dumpObject(*selection);
 	}
 
+	for (const GridObject *grid : scene._gridObjects) {
+		line(Common::String::format("GRID %s copy %d xy %s,%s size %s,%s", idName(grid->_id).c_str(), grid->_copyId, fl(grid->_x).c_str(), fl(grid->_y).c_str(), fl(grid->_width).c_str(), fl(grid->_height).c_str()));
+		dumpObject(*grid);
+	}
+
 	Common::String order;
 	for (const VisibleObject *object : scene._renderables)
 		order += Common::String::format(" %d/%d", object->_id, object->_copyId);

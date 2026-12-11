@@ -127,26 +127,34 @@ void PictureObject::init(const XmlNode &node) {
 }
 
 // CGridObject::CGridObject (FF738): a CVisibleObject with the class id 5, not a picture
-GridObject::GridObject(Scene *scene) : PictureObject(scene) {
-	_classIds.pop_back();
+GridObject::GridObject(Scene *scene) : VisibleObject(scene) {
 	_classIds.push_back(5);
 }
 
-// CGridObject::Init (FF798): the texture only has the size, the hit rectangle is the whole grid
+// CGridObject::Init (FF798)
 void GridObject::init(const XmlNode &node) {
 	VisibleObject::init(node);
-	const int width = node.attrInt("width", 0);
-	const int height = node.attrInt("height", 0);
-	_picture = new Texture();
-	_picture->setDimensions(Dims(width, height));
+	_rectX = _x;
+	_rectY = _y;
+	_width = static_cast<float>(node.attrInt("width", 0));
+	_height = static_cast<float>(node.attrInt("height", 0));
 }
 
 // CGridObject::Hit (FF5D8): the whole grid
 bool GridObject::visibleHit(float x, float y) {
 	const float dx = x - _x;
 	const float dy = y - _y;
-	const Dims size = getFullSize();
-	return dx >= 0.0f && dy >= 0.0f && dx < size.x && dy < size.y;
+	return dx >= 0.0f && dy >= 0.0f && dx < _width && dy < _height;
+}
+
+// CGridObject::GetFullSize (FF654)
+Vector2 GridObject::getFullSizeF() const {
+	return Vector2{ _width, _height };
+}
+
+// CGridObject::GetRealRect (FF630)
+Vector4 GridObject::getRealRect() const {
+	return Vector4{ _rectX, _rectY, _rectX + _width, _rectY + _height };
 }
 
 // CPictureObject::CPictureObject (119C3C): the texture of the path of the source

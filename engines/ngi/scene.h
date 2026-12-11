@@ -126,6 +126,8 @@ class Scene : public Background {
 	Common::ScopedPtr<PhysListener> _physListener;
 	/** XML SELECTION, owned (stubs, sceneobjects.h) */
 	Common::Array<Selection *> _selections;
+	/** CScene +188 (201509): the grid objects by id | copy << 16, owned; not in the picture list */
+	Common::Array<GridObject *> _gridObjects;
 	/** XML MOTIONCONTROLLER (CScene+68, stub) */
 	Common::ScopedPtr<Motion8Controller> _motion8Controller;
 	/** XML ZCONTROLLER (CScene+72) */
@@ -355,6 +357,7 @@ class Scene : public Background {
 	void addGameObject(PictureObject *picture);
 	void addGameObject(AniObject *ani);
 	void addGameObject(Selection *selection);
+	void addGameObject(GridObject *grid);
 	void addGameObject(MessageQueue *queue);
 	void addGameObject(Entrance &entrance);
 	uint _objectOrder = 0;
@@ -368,6 +371,8 @@ class Scene : public Background {
 	VisibleObject *findVisibleObject(int objectId, int copyId);
 	/** CScene::FindVisibleObjectAnyCopy (11F7EC): the first object of the id, whatever the copy */
 	VisibleObject *findVisibleObjectAnyCopy(int objectId);
+	/** CScene::FindGridObject (1220DC): the grid, else the object of the visible map */
+	VisibleObject *findGridObject(int objectId, int copyId);
 	PictureObject *getPictureObjectByName(const Common::String &name, int keyCode);
 	void removePicture(PictureObject *obj);
 	void addPicture(PictureObject *picture);

@@ -560,6 +560,9 @@ Scene::~Scene() {
 	for (Selection *selection : _selections)
 		delete selection;
 
+	for (GridObject *grid : _gridObjects)
+		delete grid;
+
 	g_ngi->_globalPalette = &g_ngi->_defaultPalette;
 
 	// delete _field_BC;
@@ -884,7 +887,7 @@ int Scene::getObjectsAmount(int id) {
 	return amount;
 }
 
-// CScene::AddGameObject (123398) for a CPictureObject (AddPicture 122F5C) and a CGridObject
+// CScene::AddGameObject (123398) for a CPictureObject (AddPicture 122F5C)
 void Scene::addGameObject(PictureObject *picture) {
 	picture->_copyId = static_cast<int16>(getObjectsAmount(picture->_id));
 	picture->_cnum = _objectOrder++;
@@ -904,6 +907,13 @@ void Scene::addGameObject(Selection *selection) {
 	selection->_cnum = _objectOrder++;
 	_selections.push_back(selection);
 	renderableAdded(selection);
+}
+
+// CScene::AddGameObject (123398) for a CGridObject: the grid map (+188), not the render list
+void Scene::addGameObject(GridObject *grid) {
+	grid->_copyId = static_cast<int16>(getObjectsAmount(grid->_id));
+	grid->_cnum = _objectOrder++;
+	_gridObjects.push_back(grid);
 }
 
 // CScene::AddGameObject (123398) for a CMessageQueue: the key of the map is id | amount << 16
@@ -999,6 +1009,10 @@ VisibleObject *Scene::findVisibleObject(int objectId, int copyId) {
 			if (isSameId(ani->_id, objectId) && ani->_copyId == copyId)
 				return ani;
 		}
+		for (GridObject *grid : _gridObjects) {
+			if (isSameId(grid->_id, objectId) && grid->_copyId == copyId)
+				return grid;
+		}
 		for (VisibleObject *object : _roamingObjects) {
 			if (isSameId(object->_id, objectId) && object->_copyId == copyId)
 				return object;
@@ -1028,8 +1042,25 @@ VisibleObject *Scene::findVisibleObjectAnyCopy(int objectId) {
 		if (isSameId(ani->_id, objectId))
 			return ani;
 	}
+	for (GridObject *grid : _gridObjects) {
+		if (isSameId(grid->_id, objectId))
+			return grid;
+	}
 	for (VisibleObject *object : _roamingObjects) {
 		if (isSameId(object->_id, objectId))
+			return object;
+	}
+	return nullptr;
+}
+
+// CScene::FindGridObject (1220DC)
+VisibleObject *Scene::findGridObject(int objectId, int copyId) {
+	for (GridObject *grid : _gridObjects) {
+		if (isSameId(grid->_id, objectId) && grid->_copyId == copyId)
+			return grid;
+	}
+	for (VisibleObject *object : _roamingObjects) {
+		if (isSameId(object->_id, objectId) && object->_copyId == copyId)
 			return object;
 	}
 	return nullptr;
@@ -1456,6 +1487,11 @@ void Scene::repopulateRenderables() {
 	_renderables.push_back(pictures);
 	_renderables.push_back(selections);
 	_renderables.push_back(anis);
+	Common::Array<VisibleObject *> grids;
+	for (GridObject *grid : _gridObjects)
+		grids.push_back(grid);
+	Common::sort(grids.begin(), grids.end(), ByKey::less);
+	_renderables.push_back(grids);
 	_renderables.push_back(_roamingObjects);
 }
 
@@ -1513,7 +1549,7 @@ void Scene::renderShown(VisibleObject *object) {
 		static_cast<PictureObject *>(object)->render(getPixelScroll());
 	else if (object->_objtype == kObjTypeStaticANIObject)
 		static_cast<AniObject *>(object)->render(getPixelScroll());
-	else
+	else if (!object->isClassId(5))
 		warnOnce("STUB/untested: CVisibleObject::Render of a CSelection");
 }
 
@@ -2233,7 +2269,6 @@ PictureObject *Scene::createPicture(const XmlNode &node) {
 GridObject *Scene::createGrid(const XmlNode &node) {
 	Common::ScopedPtr<GridObject> grid(new GridObject(this));
 	grid->init(node);
-	grid->setOXY2();
 	return grid.release();
 }
 

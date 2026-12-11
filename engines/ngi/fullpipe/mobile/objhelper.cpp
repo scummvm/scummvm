@@ -58,7 +58,7 @@ void addAniCopy(Scene *scene, AniObject *ani) {
 	scene->addAni(ani, false);
 }
 
-// CScene::FindVisibleObjectAllCopy (1235B0): pictures, selections, animations with the id
+// CScene::FindVisibleObjectAllCopy (1235B0): pictures, selections, animations, grids with the id
 void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<VisibleObject *> &result) {
 	for (PictureObject *picture : scene->_pictureObjects) {
 		if (picture->_id == objectId)
@@ -73,6 +73,10 @@ void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<VisibleO
 			result.push_back(ani);
 	}
 	// the roaming map is walked last (the ones the scene owns are listed already)
+	for (GridObject *grid : scene->_gridObjects) {
+		if (grid->_id == objectId)
+			result.push_back(grid);
+	}
 	for (VisibleObject *object : scene->_roamingObjects) {
 		if (object->_id == objectId && Common::find(result.begin(), result.end(), object) == result.end())
 			result.push_back(object);

@@ -374,8 +374,11 @@ void checkPictures(Scene &scene) {
 		check(tube->_hitregion && !tube->_hitregion->_rect && !tube->visibleHit(tube->_x + 1.0f, tube->_y + 1.0f), "PICTURE 2: a HITREGION of another type never hits");
 		check(tube->_picture && tube->_picture->getFileName().toString('/').contains("res_"), "PICTURE 2: the texture is in the localized resources");
 	}
-	PictureObject *grid = scene.findPictureObjectById(idOf("GD_SC14_LIFT"), 0);
-	check(grid && grid->_picture && grid->_picture->getDimensions() == Dims(40, 30) && grid->_x == 100.0f && grid->visibleHit(grid->_x + 39.5f, grid->_y) && !grid->visibleHit(grid->_x + 40.0f, grid->_y), "GRIDOBJECT: width, height, hit rectangle");
+	GridObject *grid = static_cast<GridObject *>(scene.findVisibleObject(idOf("GD_SC14_LIFT"), 0));
+	check(grid && grid->isClassId(5) && !grid->isClassId(3) && grid->_width == 40.0f && grid->_height == 30.0f && grid->_x == 100.0f && grid->_rectX == 100.0f
+		&& grid->visibleHit(grid->_x + 39.5f, grid->_y) && !grid->visibleHit(grid->_x + 40.0f, grid->_y), "GRIDOBJECT: width, height, hit rectangle, class id 5, a visible object and no picture");
+	check(grid && !scene.findPictureObjectById(idOf("GD_SC14_LIFT"), 0) && scene.findGridObject(idOf("GD_SC14_LIFT"), 0) == grid && grid->getFullSizeF().x == 40.0f
+		&& grid->getRealRect().z == 140.0f && grid->getRealRect().w == grid->_y + 30.0f, "GRIDOBJECT: the grid map (+188), not the pictures: GetFullSize, GetRealRect, FindGridObject");
 }
 
 void checkSelections(Scene &scene) {

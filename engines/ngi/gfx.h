@@ -424,13 +424,24 @@ private:
 };
 
 /** CGridObject (XML GRIDOBJECT): an invisible hit rectangle, found by id (GD_SC3_LIFT, ...) */
-class GridObject : public PictureObject {
+class GridObject : public VisibleObject {
 public:
+	/** CGridObject +112, +116: the position at Init; +120, +124: the XML width and height */
+	float _rectX = 0.0f;
+	float _rectY = 0.0f;
+	float _width = 0.0f;
+	float _height = 0.0f;
+
 	/** CGridObject::CGridObject (FF738) */
 	explicit GridObject(Scene *scene);
 	/** CGridObject::Init (FF798) */
 	void init(const XmlNode &node) override;
+	/** CGridObject::Hit (FF5D8): the whole grid */
 	bool visibleHit(float x, float y) override;
+	/** CGridObject::GetFullSize (FF654) */
+	Vector2 getFullSizeF() const override;
+	/** CGridObject::GetRealRect (FF630): left, top, right, bottom */
+	Vector4 getRealRect() const;
 };
 
 class Background : public GameObject {
