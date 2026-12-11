@@ -633,21 +633,28 @@ void MusicPlayer::loadMusic(char *musicPtr) {
 }
 
 void MusicPlayer::playMusic(int musicNumber) {
-	Common::StackLock slock(_mutex);
+	if (musicNumber < 0)
+		return;
 
-	if (musicNumber >= 0) {
-		if (fadeMusic(0,0,0x10) == -1) {
-			byte *musicPtr = _vm->_res->loadRawFromPak("MUS.PAK", musicNumber);
-			_currentMusic = musicNumber;
-			fadeMusic(0,0,0x40);
-			loadMusic((char*)musicPtr);
-			// All channels point into the new song now
-			free(_musicData);
-			_musicData = musicPtr;
-			fadeMusic(_musicVolume,0,0x80);
-			_playing = true;
-		}
+	// Only asks whether a song is still running; reading the file must not
+	// happen under the lock, the audio callback waits for it
+	{
+		Common::StackLock slock(_mutex);
+		if (fadeMusic(0,0,0x10) != -1)
+			return;
 	}
+
+	byte *musicPtr = _vm->_res->loadRawFromPak("MUS.PAK", musicNumber);
+
+	Common::StackLock slock(_mutex);
+	_currentMusic = musicNumber;
+	fadeMusic(0,0,0x40);
+	loadMusic((char*)musicPtr);
+	// All channels point into the new song now
+	free(_musicData);
+	_musicData = musicPtr;
+	fadeMusic(_musicVolume,0,0x80);
+	_playing = true;
 }
 
 void MusicPlayer::stopMusic() {
