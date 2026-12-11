@@ -690,7 +690,7 @@ int Sc09Controller::getCursorType(float x, float y) {
 			return 2;
 		return 4;
 	}
-	if (hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT) {
+	if (hero()->getStaticsId() == ST_MAN9_SHOOT) {
 		if (_spitter->visibleHit(cursor->_hotSceneX, cursor->_hotSceneY))
 			return 1;
 	}
