@@ -562,11 +562,9 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 	_cursor = node.attrInt("cursor", cursor);
 	_actionName = node.attrStr("id", "");
 	_messageQueue = scene->addInteractionQueue(node, this);
-	Command *ended = new Command(0, kCmdMessage, 0, 0, 0, 0, 0, 0, 0, 0);
-	ended->_messageName = "INTERACT_ENDED";
-	ended->_args["msg"] = "INTERACT_ENDED";
-	ended->_args["param"] = _actionName;
-	ended->_excFlags = 2;
+	Command *ended = new Command(kCmdMessage);
+	ended->setParamString("msg", "INTERACT_ENDED");
+	ended->setParamString("param", _actionName);
 	_messageQueue->addCommandToEnd(ended);
 	_weight = _weightOriginal = node.attrInt("ves", 0);
 	_activity = _activityOriginal = node.attrFloat("act", 1.0f);
@@ -950,15 +948,6 @@ Vector2 Interact::getHeroPos() {
 	return result;
 }
 
-static Command *interactMessage(const char *message, const Common::String &param) {
-	Command *command = new Command(0, kCmdMessage, 0, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = message;
-	command->_args["msg"] = message;
-	command->_args["param"] = param;
-	command->_excFlags = 2;
-	return command;
-}
-
 // CInteract::Run (106468)
 void Interact::run(Scene *scene) {
 	if (_running)
@@ -979,17 +968,13 @@ void Interact::run(Scene *scene) {
 			debugC(1, kDebugInfo, "INFO t %u INTERACTION %s: the movement %d of %d runs (frame %d of %d) at %d,%d, center %g,%g", g_system->getMillis(), _actionName.c_str(), movement->_id, ani->_id,
 				curFrame, (int)movement->_phases.size(), ani->pivotX(), ani->pivotY(), ani->getCenterF().x, ani->getCenterF().y);
 			fromStatics = movement->_nextStatic->_staticsId;
-			const bool mirror = (ani->_flags & 8) != 0;
 			ani->stopMovementToPrev(false);
-			restart = new Command(ani->_id, kCmdStartMovement, movement->_id, 0, 0, 0, 1, 0, 0, 0);
-			restart->_param = ani->_copyId;
-			restart->_mirror = mirror;
+			restart = new Command(kCmdStartMovement, true);
 			restart->setParamString("ani", g_ngi->_gameProject->_objectIds.findName(ani->_id));
 			restart->setParamString("mov", g_ngi->_gameProject->_objectIds.findName(movement->_id));
 			restart->setParamInt("copy", ani->_copyId);
 			restart->setParamInt("startFrame", curFrame);
-			restart->setParamBool("mirror", mirror);
-			restart->_excFlags = 2;
+			restart->setParamBool("mirror", movement->_mirror);
 		} else {
 			fromStatics = ani->getStaticsId();
 		}
@@ -1001,7 +986,10 @@ void Interact::run(Scene *scene) {
 			MessageQueue *queue = scene->addInteractionQueue(linked, this);
 			if (restart)
 				queue->addCommand(0, restart);
-			queue->addCommandToEnd(interactMessage("INTERACT_STARTED", _actionName));
+			Command *started = new Command(kCmdMessage);
+			started->setParamString("msg", "INTERACT_STARTED");
+			started->setParamString("param", _actionName);
+			queue->addCommandToEnd(started);
 			for (uint i = 0; i < _messageQueue->getCount(); i++)
 				queue->addCommandToEnd(_messageQueue->getCommandByIndex(i)->createClone());
 			ani->setQueue(queue);
