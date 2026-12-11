@@ -504,10 +504,10 @@ int newQueueId() {
 MessageQueue::MessageQueue() {
 	_field_14 = nullptr;
 	_parId = 0;
-	_queueId = 0;
-	_id = g_ngi->_gameVersion >= 201509 ? newQueueId() : 0;
+	_id = 0;
+	_listId = g_ngi->_gameVersion >= 201509 ? newQueueId() : 0;
 	_isFinished = 0;
-	_flags = 0;
+	_objectFlags = 0;
 	_counter = 0;
 	_field_38 = 0;
 	_flag1 = 0;
@@ -516,47 +516,41 @@ MessageQueue::MessageQueue() {
 MessageQueue::MessageQueue(int dataId) {
 	_field_14 = nullptr;
 	_parId = 0;
-	_queueId = static_cast<int16>(dataId); // the Windows ids are words
-	_id = g_ngi->_globalMessageQueueList->compact();
+	_id = static_cast<int16>(dataId); // the Windows ids are words
+	_listId = g_ngi->_globalMessageQueueList->compact();
 	// a one-run queue made by the code: the scene deletes it after it stops
 	_deleteAfter = g_ngi->_gameVersion >= 201509;
 	_isFinished = 0;
-	_flags = 0;
+	_objectFlags = 0;
 	_counter = 0;
 	_field_38 = 0;
 	_flag1 = 0;
 }
 
-MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) {
+MessageQueue::MessageQueue(Scene *scene, bool deleteAfter, int interruptState) : GameObject(scene) {
+	_classIds.push_back(6);
 	_field_14 = nullptr;
 	_parId = 0;
-	_queueId = 0;
-	_id = g_ngi->_globalMessageQueueList->compact();
+	_id = 0;
+	_listId = g_ngi->_globalMessageQueueList->compact();
 	_isFinished = 0;
-	_flags = 0;
+	_objectFlags = 0;
 	_counter = 0;
 	_field_38 = 0;
 	_flag1 = 0;
-	_scene = scene;
 	_deleteAfter = deleteAfter;
 	_interruptState = interruptState;
-	_title = "empty"; // CGameObject::CGameObject(CScene *) (F0484)
 }
 
 // CMessageQueue::CheckId (10C72A)
 void MessageQueue::checkId(uint id) {
-	if (id != 0 && _queueId == 0)
-		_queueId = id;
+	if (id != 0 && _id == 0)
+		_id = id;
 }
 
 // CMessageQueue::Init (10FFE0)
 void MessageQueue::init(const XmlNode &node) {
-	// CGObject::Init (FE930), CGameObject::Init (EF26C)
-	_serializable = node.attrBool("serializable", true);
-	_queueId = g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""));
-	_flags = node.attrInt("flags", 0);
-	_title = node.attrStr("title", "empty");
-	_locale = node.attrBool("locale", false);
+	GameObject::init(node);
 	_state = 0;
 	_curIndex = -1;
 	for (uint i = 0; i < node.childCount(); i++) {
@@ -570,10 +564,10 @@ void MessageQueue::init(const XmlNode &node) {
 	_deleteAfter = false;
 }
 
-MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
+MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) : GameObject(src->_scene) {
 	_counter = 0;
 	// CMessageQueue::CMessageQueue(CMessageQueue *) (110108)
-	_scene = src->_scene;
+	_classIds.push_back(6);
 	_deleteAfter = src->_deleteAfter;
 	_interruptState = src->_interruptState;
 	_field_38 = (field_38 == 0);
@@ -589,9 +583,9 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// state 0, index -1; the queue id (+12) and the flags (+8) are not copied
 		_parId = 0;
-		_id = newQueueId();
-		_queueId = 0;
-		_flags = 0;
+		_listId = newQueueId();
+		_id = 0;
+		_objectFlags = 0;
 		_title = src->_title;
 		_interact = src->_interact; // +68 (110108)
 		_isFinished = 0;
@@ -604,9 +598,9 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) {
 	else
 		_parId = src->_parId;
 
-	_id = g_ngi->_globalMessageQueueList->compact();
-	_queueId = src->_queueId;
-	_flags = src->_flags & ~kInGlobalQueue;
+	_listId = g_ngi->_globalMessageQueueList->compact();
+	_id = src->_id;
+	_objectFlags = src->_objectFlags & ~kInGlobalQueue;
 	_title = "";
 
 	g_ngi->_globalMessageQueueList->addMessageQueue(this);
@@ -626,8 +620,8 @@ MessageQueue::~MessageQueue() {
 	if (_field_14)
 		delete _field_14;
 
-	if (_flags & kInGlobalQueue) {
-		g_ngi->_globalMessageQueueList->removeQueueById(_id);
+	if (_objectFlags & kInGlobalQueue) {
+		g_ngi->_globalMessageQueueList->removeQueueById(_listId);
 	}
 
 	// CScene::RemoveQueue
@@ -640,7 +634,7 @@ MessageQueue::~MessageQueue() {
 bool MessageQueue::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "MessageQueue::load()");
 
-	_queueId = static_cast<int16>(file.readUint16LE());
+	_id = static_cast<int16>(file.readUint16LE());
 
 	int count = file.readUint16LE();
 
@@ -654,7 +648,7 @@ bool MessageQueue::load(MfcArchive &file) {
 		_commands.push_back(tmp);
 	}
 
-	_id = -1;
+	_listId = -1;
 	_field_14 = nullptr;
 	_parId = 0;
 	_isFinished = 0;
@@ -672,7 +666,7 @@ void MessageQueue::stop(bool silent) {
 			if (isNeedSave() && !silent)
 				g_ngi->onStopQueue();
 			_curIndex = -1;
-			debugC(2, kDebugInfo, "INFO t %u queue %d (%s) stops after the command %d", g_system->getMillis(), _id, _title.c_str(), index);
+			debugC(2, kDebugInfo, "INFO t %u queue %d (%s) stops after the command %d", g_system->getMillis(), _listId, _title.c_str(), index);
 			if (_deleteAfter && _scene)
 				_scene->deleteObjAfter(this);
 		}
@@ -776,7 +770,7 @@ void MessageQueue::messageQueueCallback1(int par) {
 	if (g_ngi->_isSaveAllowed && par == 16) {
 		if (g_ngi->_globalMessageQueueList->size() && (*g_ngi->_globalMessageQueueList)[0] != 0) {
 			for (uint i = 0; i < g_ngi->_globalMessageQueueList->size(); i++) {
-				if ((*g_ngi->_globalMessageQueueList)[i]->_flags & 1)
+				if ((*g_ngi->_globalMessageQueueList)[i]->_objectFlags & 1)
 					if ((*g_ngi->_globalMessageQueueList)[i] != this && !(*g_ngi->_globalMessageQueueList)[i]->_isFinished)
 						return;
 			}
@@ -858,7 +852,7 @@ void MessageQueue::next() {
 		return;
 	}
 	if (getCount()) {
-		if (!(_flags & 4) && (_flags & 1)) {
+		if (!(_objectFlags & 4) && (_objectFlags & 1)) {
 			messageQueueCallback1(16);
 		}
 		Command *ex = _commands.front();
@@ -866,10 +860,10 @@ void MessageQueue::next() {
 		_commands.pop_front();
 
 		_counter++;
-		ex->_parId = _id;
+		ex->_parId = _listId;
 		ex->_excFlags |= (ex->_wait == 0 ? 1 : 0) | (ex->_field_3C != 0 ? 2 : 0);
 
-		_flags |= 4;
+		_objectFlags |= 4;
 		ex->sendMessage();
 	} else if (_counter <= 0) {
 		_isFinished = 1;
@@ -920,9 +914,9 @@ void MessageQueue::run(int interruptState) {
 	if (interruptState != 4)
 		_interruptState = interruptState;
 	if (isNeedSave())
-		g_ngi->onStartQueue(_queueId, _scene->_sceneId);
+		g_ngi->onStartQueue(_id, _scene->_sceneId);
 	_curIndex = -1;
-	debugC(2, kDebugInfo, "INFO t %u queue %d (%s) runs in scene %d, interrupt state %d, %d commands", g_system->getMillis(), _id, _title.c_str(), _scene ? _scene->_sceneId : 0, _interruptState,
+	debugC(2, kDebugInfo, "INFO t %u queue %d (%s) runs in scene %d, interrupt state %d, %d commands", g_system->getMillis(), _listId, _title.c_str(), _scene ? _scene->_sceneId : 0, _interruptState,
 		(int)getCount());
 	nextCommand();
 }
@@ -932,7 +926,7 @@ void MessageQueue::execute(Command *cmd) {
 	MessageQueue *outer = s_executingQueue;
 	if (g_ngi->_gameVersion < 201509) {
 		// the Windows scene code finds the queue of a command by this number (getMessageQueueById)
-		cmd->_parId = _id;
+		cmd->_parId = _listId;
 		s_executingQueue = this;
 	}
 	switch (cmd->_cmd) {
@@ -1637,7 +1631,7 @@ void MessageQueue::tryInterrupt() {
 	if (_state == 0)
 		return;
 	if (canInterrupt()) {
-		debugC(1, kDebugInfo, "INFO t %u queue %d (scene %d) is interrupted (TryInterrupt, state %d)", g_system->getMillis(), _id, _scene ? _scene->_sceneId : 0, _interruptState);
+		debugC(1, kDebugInfo, "INFO t %u queue %d (scene %d) is interrupted (TryInterrupt, state %d)", g_system->getMillis(), _listId, _scene ? _scene->_sceneId : 0, _interruptState);
 		interrupt(false);
 	} else if (getCount() != 1 && getCurCommand() && getCurCommand()->_cmd == kCmdTalk) {
 		g_ngi->dialogController().stopCurrent();
@@ -1662,7 +1656,7 @@ void MessageQueue::setIntState(int state) {
 		if (needed)
 			g_ngi->onStopQueue();
 		else
-			g_ngi->onStartQueue(_queueId, _scene ? _scene->_sceneId : 0);
+			g_ngi->onStartQueue(_id, _scene ? _scene->_sceneId : 0);
 	}
 }
 
@@ -1865,7 +1859,7 @@ MessageQueue *GlobalMessageQueueList::getMessageQueueById(int id) {
 		return nullptr;
 	}
 	for (Common::Array<MessageQueue *>::iterator s = begin(); s != end(); ++s) {
-		if ((*s)->_id == id)
+		if ((*s)->_listId == id)
 			return *s;
 	}
 
@@ -1874,7 +1868,7 @@ MessageQueue *GlobalMessageQueueList::getMessageQueueById(int id) {
 
 void GlobalMessageQueueList::deleteQueueById(int id) {
 	for (uint i = 0; i < size(); i++)
-		if (_storage[i]->_id == id) {
+		if (_storage[i]->_listId == id) {
 			delete remove_at(i);
 			disableQueueById(id);
 			return;
@@ -1883,8 +1877,8 @@ void GlobalMessageQueueList::deleteQueueById(int id) {
 
 void GlobalMessageQueueList::removeQueueById(int id) {
 	for (uint i = 0; i < size(); i++)
-		if (_storage[i]->_id == id) {
-			_storage[i]->_flags &= ~kInGlobalQueue;
+		if (_storage[i]->_listId == id) {
+			_storage[i]->_objectFlags &= ~kInGlobalQueue;
 			remove_at(i);
 
 			disableQueueById(id);
@@ -1907,11 +1901,11 @@ int GlobalMessageQueueList::compact() {
 
 	for (uint i = 0; i < size();) {
 		if (_storage[i]->_isFinished) {
-			disableQueueById(_storage[i]->_id);
+			disableQueueById(_storage[i]->_listId);
 			delete remove_at(i);
 		} else {
-			if ((uint)_storage[i]->_id < size() + 2)
-				useList[_storage[i]->_id] = true;
+			if ((uint)_storage[i]->_listId < size() + 2)
+				useList[_storage[i]->_listId] = true;
 			i++;
 		}
 	}
@@ -1940,7 +1934,7 @@ void GlobalMessageQueueList::clear() {
 		// The MessageQueue destructor will try to remove itself from the global
 		// queue if it thinks it is in the global queue, which will break the
 		// iteration over the list
-		(*it)->_flags &= ~kInGlobalQueue;
+		(*it)->_objectFlags &= ~kInGlobalQueue;
 		(*it)->_parId = 0;
 	}
 	Common::for_each(begin(), end(), Common::DefaultDeleter<MessageQueue>());
@@ -2175,10 +2169,10 @@ bool runQueue(int queueId, int flags) {
 
 	MessageQueue *nmq = new MessageQueue(mq, 0, 0);
 
-	nmq->_flags |= flags;
+	nmq->_objectFlags |= flags;
 
 	if (!nmq->run(nullptr)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(nmq->_id);
+		g_ngi->_globalMessageQueueList->deleteQueueById(nmq->_listId);
 		return false;
 	}
 
@@ -2199,10 +2193,10 @@ bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene) {
 
 	MessageQueue *nmq = new MessageQueue(mq, 0, 0);
 
-	nmq->_flags |= flags;
+	nmq->_objectFlags |= flags;
 
 	if (!nmq->run(obj)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(nmq->_id);
+		g_ngi->_globalMessageQueueList->deleteQueueById(nmq->_listId);
 		return false;
 	}
 

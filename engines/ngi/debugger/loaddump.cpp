@@ -144,7 +144,7 @@ void LoadDump::dumpCommand(const Command *cmd, int index) {
 
 void LoadDump::dumpQueue(const char *kind, MessageQueue *queue) {
 	line(Common::String::format("QUEUE %s queue %s title %s flags %d key %u interrupt %d state %d cur %d flag1 %d finished %d parId %d deleteAfter %d interact %s commands %u",
-		kind, idName(queue->_queueId).c_str(), quoted(queue->_title).c_str(), queue->_flags, queue->_sceneKey, queue->_interruptState, queue->_state, queue->_curIndex, queue->_flag1,
+		kind, idName(queue->_id).c_str(), quoted(queue->_title).c_str(), queue->_objectFlags, queue->_sceneKey, queue->_interruptState, queue->_state, queue->_curIndex, queue->_flag1,
 		queue->_isFinished, queue->_parId, queue->_deleteAfter, queue->_interact ? idName(queue->_interact->_objectId).c_str() : "-", queue->getCount()));
 	for (uint i = 0; i < queue->getCount(); i++)
 		dumpCommand(queue->getCommandByIndex(i), i);

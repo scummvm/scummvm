@@ -349,7 +349,7 @@ bool InteractionController::handleInteraction(AniObject *subj, VisibleObject *ob
 
 		mq = new MessageQueue(inter->_messageQueue, 0, 1);
 		mq->setObjectCopyForId(obj->_id, -1, obj->_copyId);
-		mq->_flags |= 1;
+		mq->_objectFlags |= 1;
 
 		if (!(inter->_flags & 0x10000)) {
 			ex = new Command(obj->_id, kCmdSetFlags, 0x80, 0, 0, 0, 1, 0, 0, 0);

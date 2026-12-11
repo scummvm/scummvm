@@ -805,7 +805,7 @@ void BehaviorController::updateStaticAniBehavior(AniObject &ani, int delay, cons
 	if (mq) {
 		mq->setObjectCopy(-1, ani._copyId);
 		if (!mq->run(&ani)) {
-			g_ngi->_globalMessageQueueList->deleteQueueById(mq->_id);
+			g_ngi->_globalMessageQueueList->deleteQueueById(mq->_listId);
 		}
 	}
 }
@@ -1024,7 +1024,7 @@ BehaviorAnim::BehaviorAnim(GameVar *var, Scene *sc, AniObject *ani, int *minDela
 BehaviorMove::BehaviorMove(GameVar *subvar, Scene *sc, int *delay) {
 	_messageQueue = sc->getMessageQueueByName(subvar->_varName);
 	if (_messageQueue)
-		_queueId = _messageQueue->_queueId;
+		_queueId = _messageQueue->_id;
 
 	GameVar *vart = subvar->getSubVarByName("dwDelay");
 	if (vart)

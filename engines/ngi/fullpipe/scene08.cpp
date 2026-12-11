@@ -288,7 +288,7 @@ void sceneHandler08_jumpOff(Command *cmd) {
 
 	g_ngi->_globalMessageQueueList->addMessageQueue(mq);
 
-	g_ngi->_aniMan->startMovement(MV_MAN8_JUMPOFF, mq->_id, -1);
+	g_ngi->_aniMan->startMovement(MV_MAN8_JUMPOFF, mq->_listId, -1);
 
 	sceneHandler08_finishArcade();
 }

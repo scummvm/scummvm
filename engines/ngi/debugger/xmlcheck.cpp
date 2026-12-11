@@ -3153,6 +3153,9 @@ static void checkVisibleObject() {
 		"CSelection::CSelection: the class ids 1, 2 and 10");
 	Movement movement(scene, 0);
 	check(movement.isClassId(1) && !movement.isClassId(2), "CMovement::CMovement: a CGameObject only (no CVisibleObject class id)");
+	MessageQueue queue(scene, true, 1);
+	check(queue.isClassId(1) && queue.isClassId(6) && queue._scene == scene && queue._title == "empty" && queue._id == 0,
+		"CMessageQueue::CMessageQueue: a CGameObject with the class id 6, the scene and the title empty");
 	Entrance entrance(scene);
 	check(entrance.isClassId(1) && entrance.isClassId(7) && entrance._sceneId == scene->_sceneId && entrance._title == "empty",
 		"CEntrance::CEntrance: a CGameObject with the class id 7");
@@ -4189,11 +4192,11 @@ public:
 	explicit RecordController(int sceneId) : ISceneController(sceneId) {}
 
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override {
-		_log += Common::String::format("msg(%s,%s,%d) ", message.c_str(), param.c_str(), queue ? queue->_id : 0);
+		_log += Common::String::format("msg(%s,%s,%d) ", message.c_str(), param.c_str(), queue ? queue->_listId : 0);
 	}
 
 	void executeUserCmd(Command *cmd, MessageQueue *queue) override {
-		_log += Common::String::format("user(%s,%d) ", cmd->_args.getValOrDefault("type").c_str(), queue ? queue->_id : 0);
+		_log += Common::String::format("user(%s,%d) ", cmd->_args.getValOrDefault("type").c_str(), queue ? queue->_listId : 0);
 	}
 
 	bool updateUserCmd(Command *, uint32) override {
@@ -4326,7 +4329,7 @@ void XmlCheck::checkQueueCommands() {
 		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"MESSAGE\" scene=\"SC_28\" msg=\"MSG_A\" param=\"p1\"/>"));
 		queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"MESSAGE\" scene=\"%u\" msg=\"MSG_B\"/>", (uint)scene->_sceneId).c_str()));
 		queue.run(1);
-		check(recorder->_log == Common::String::format("msg(MSG_A,p1,%d) msg(MSG_B,,%d) ", queue._id, queue._id) && queue._state == 0,
+		check(recorder->_log == Common::String::format("msg(MSG_A,p1,%d) msg(MSG_B,,%d) ", queue._listId, queue._listId) && queue._state == 0,
 			"CMessageQueue::ExecuteCmdMsg (10D780): the scene as a name or a number, msg and param, the queue is the executing one");
 	}
 
@@ -4337,12 +4340,12 @@ void XmlCheck::checkQueueCommands() {
 		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"USER\" type=\"T1\" sc=\"SC_28\" wait=\"1\"/>"));
 		queue.addCommandToEnd(queueCommand("<?xml version=\"1.0\"?><COMMAND cmd=\"USER\" type=\"T2\"/>"));
 		queue.run(1);
-		check(recorder->_log == Common::String::format("user(T1,%d) ", queue._id) && queue._state == 2 && queue.getCurCommandNum() == 0, "CMessageQueue::ExecuteUserCmd (10E68C): the user command waits");
+		check(recorder->_log == Common::String::format("user(T1,%d) ", queue._listId) && queue._state == 2 && queue.getCurCommandNum() == 0, "CMessageQueue::ExecuteUserCmd (10E68C): the user command waits");
 		queue.update(10);
 		queue.update(10);
 		check(queue._state == 2 && recorder->_updates == 2, "CMessageQueue::UpdateUserCmd (10FA14): the controller answers true, the queue keeps waiting");
 		queue.update(10);
-		check(queue._state == 0 && recorder->_log == Common::String::format("user(T1,%d) user(T2,%d) ", queue._id, queue._id), "UpdateUserCmd: false goes to the next command, the queue stops");
+		check(queue._state == 0 && recorder->_log == Common::String::format("user(T1,%d) user(T2,%d) ", queue._listId, queue._listId), "UpdateUserCmd: false goes to the next command, the queue stops");
 	}
 
 	// PAUSE: the timer of the delay counts down

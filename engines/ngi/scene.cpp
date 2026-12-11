@@ -611,7 +611,7 @@ bool Scene::load(MfcArchive &file) {
 		MessageQueue *mq = new MessageQueue();
 
 		mq->load(archive);
-		mq->_sceneKey = mq->_queueId;
+		mq->_sceneKey = mq->_id;
 
 		_messageQueues.push_back(mq);
 
@@ -908,7 +908,7 @@ void Scene::addGameObject(Selection *selection) {
 
 // CScene::AddGameObject (123398) for a CMessageQueue: the key of the map is id | amount << 16
 void Scene::addGameObject(MessageQueue *queue) {
-	queue->_sceneKey = static_cast<uint16>(queue->_queueId) | (static_cast<uint>(getObjectsAmount(queue->_queueId)) << 16);
+	queue->_sceneKey = static_cast<uint16>(queue->_id) | (static_cast<uint>(getObjectsAmount(queue->_id)) << 16);
 	// _M_insert_unique: a key that is taken is not entered, the queue stays owned (unreachable)
 	if (findMessageQueue(queue->_sceneKey))
 		_unmappedQueues.push_back(queue);
@@ -1189,7 +1189,7 @@ bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptSta
 	if (interruptState != 4)
 		queue->_interruptState = interruptState;
 	if (!queue->run(ani)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(queue->_id);
+		g_ngi->_globalMessageQueueList->deleteQueueById(queue->_listId);
 		return false;
 	}
 	return true;
@@ -1241,7 +1241,7 @@ bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
 	if (interruptState != 4)
 		copy->_interruptState = interruptState;
 	if (!copy->run(ani)) {
-		g_ngi->_globalMessageQueueList->deleteQueueById(copy->_id);
+		g_ngi->_globalMessageQueueList->deleteQueueById(copy->_listId);
 		return false;
 	}
 	return true;
@@ -1319,15 +1319,15 @@ void Scene::forgetQueue(MessageQueue *queue) {
 
 MessageQueue *Scene::findQueueById(int id) {
 	for (uint i = 0; i < _messageQueues.size(); i++) {
-		if (_messageQueues[i]->_id == id)
+		if (_messageQueues[i]->_listId == id)
 			return _messageQueues[i];
 	}
 	for (uint i = 0; i < _madeQueues.size(); i++) {
-		if (_madeQueues[i]->_id == id)
+		if (_madeQueues[i]->_listId == id)
 			return _madeQueues[i];
 	}
 	for (uint i = 0; i < _interactionQueues.size(); i++) {
-		if (_interactionQueues[i]->_id == id)
+		if (_interactionQueues[i]->_listId == id)
 			return _interactionQueues[i];
 	}
 	return nullptr;

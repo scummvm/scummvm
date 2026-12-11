@@ -566,7 +566,7 @@ bool AniObject::setQueue(MessageQueue *mq) {
 		if (mq) {
 			_animExFlag = 0;
 			if (currMovement())
-				_messageQueueId = mq->_id;
+				_messageQueueId = mq->_listId;
 			else
 				mq->next();
 		} else {
@@ -598,7 +598,7 @@ void AniObject::restartMessageQueue(MessageQueue *mq) {
 		}
 
 		if (ex) {
-			startMovement(ex->_messageNum, mq->_id, -1);
+			startMovement(ex->_messageNum, mq->_listId, -1);
 			mq->removeCommand(0, 1);
 		}
 	}
@@ -679,7 +679,7 @@ void AniObject::startMQIfIdle(int qId, int flag) {
 			}
 
 			if (ex) {
-				startMovement(ex->_messageNum, mq->_id, -1);
+				startMovement(ex->_messageNum, mq->_listId, -1);
 				mq->removeCommand(0, 1);
 			}
 		}
@@ -1630,7 +1630,7 @@ MessageQueue *AniObject::moveToStatic(int msgNum) {
 		g_ngi->_globalMessageQueueList->addMessageQueue(mq);
 
 		if (_flags & 1)
-			_messageQueueId = mq->_id;
+			_messageQueueId = mq->_listId;
 	} else {
 		if (!setQueue(mq)) {
 			delete mq;
@@ -2073,7 +2073,7 @@ bool AniObject::startSliding(int movementId, bool cycled, int stopFrame, bool mi
 bool AniObject::startMovementAndroid(int movementId, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent) {
 	if (currMovement()) {
 		debugC(1, kDebugInfo, "INFO t %u movement %d of %d is started while %d runs (frame %d of %d, queue %d)", g_system->getMillis(), movementId, _id,
-			currMovement()->_id, currMovement()->_curFrame, (int)currMovement()->_phases.size(), _queue ? _queue->_id : 0);
+			currMovement()->_id, currMovement()->_curFrame, (int)currMovement()->_phases.size(), _queue ? _queue->_listId : 0);
 		stopMovementToPrev(true);
 	}
 	_movementTime = 0;

@@ -641,16 +641,16 @@ void testmode_getInfo(TestInfo &info) {
 		// the queues belong to the scene: the ones that run (the made ones have no name)
 		for (const MessageQueue *queue : scene->_messageQueues) {
 			if (queue->_state != 0)
-				info.queues.push_back(name(queue->_queueId));
+				info.queues.push_back(name(queue->_id));
 		}
 		for (const MessageQueue *queue : scene->_madeQueues) {
 			if (queue->_state != 0)
-				info.queues.push_back(name(queue->_queueId));
+				info.queues.push_back(name(queue->_id));
 		}
 	} else {
 		for (const MessageQueue *queue : *g_ngi->_globalMessageQueueList) {
 			if (!queue->_isFinished)
-				info.queues.push_back(name(queue->_queueId));
+				info.queues.push_back(name(queue->_id));
 		}
 	}
 
@@ -661,7 +661,7 @@ void testmode_getInfo(TestInfo &info) {
 	info.heroPos = Common::Point(hero->pivotX(), hero->pivotY());
 	info.heroZ = hero->_z;
 	info.heroFlags = hero->_flags;
-	info.heroQueue = hero->_queue ? hero->_queue->_id : hero->_messageQueueId;
+	info.heroQueue = hero->_queue ? hero->_queue->_listId : hero->_messageQueueId;
 	info.heroMirror = (hero->_flags & 8) != 0;
 	if (hero->currMovement()) {
 		const Movement *movement = hero->currMovement();

@@ -326,7 +326,7 @@ void sceneHandler11_jumpFromSwing() {
 	g_ngi->_aniMan->_flags |= 0x104;
 	g_ngi->_aniMan->setStatic(ST_MAN11_SWING);
 	g_ngi->_aniMan->setPos(685, 373);
-	g_ngi->_aniMan->startMovement(MV_MAN11_JUMPFROMSWING, mq->_id, -1);
+	g_ngi->_aniMan->startMovement(MV_MAN11_JUMPFROMSWING, mq->_listId, -1);
 
 	g_ngi->_aniMan2 = g_ngi->_aniMan;
 }

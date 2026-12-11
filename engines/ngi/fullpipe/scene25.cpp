@@ -506,7 +506,7 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 		ani->setStatic(ani->currMovement()->_prevStatic->_staticsId);
 		ani->setPos(newx, newy);
 
-		ani->startMovement(movId, mq->_id, -1);
+		ani->startMovement(movId, mq->_listId, -1);
 
 		ani->currMovement()->setCurFrame(idx);
 	} else {

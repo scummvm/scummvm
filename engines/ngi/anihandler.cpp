@@ -396,7 +396,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 		const MGMSubItem &s = _items[itemIdx].transitions[i + st2idx * _items[itemIdx].statics.size()];
 
 		ex2 = createCommand(s.movement, mkQueue->ani->_id, x1, y1, x2, y2, -1);
-		ex2->_parId = mq->_id;
+		ex2->_parId = mq->_listId;
 		ex2->_param = mkQueue->ani->_copyId;
 
 		mq->addCommandToEnd(ex2);
@@ -413,7 +413,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 			plen = -1;
 
 		ex2 = createCommand(mov, mkQueue->ani->_id, x1, y1, x2, y2, plen);
-		ex2->_parId = mq->_id;
+		ex2->_parId = mq->_listId;
 		ex2->_param = mkQueue->ani->_copyId;
 
 		mq->addCommandToEnd(ex2);
@@ -423,7 +423,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 		const MGMSubItem &s = _items[itemIdx].transitions[j + subOffset * _items[itemIdx].statics.size()];
 
 		ex2 = createCommand(s.movement, mkQueue->ani->_id, x1, y1, x2, y2, -1);
-		ex2->_parId = mq->_id;
+		ex2->_parId = mq->_listId;
 		ex2->_param = mkQueue->ani->_copyId;
 
 		mq->addCommandToEnd(ex2);

@@ -1208,8 +1208,8 @@ void NGIEngine::disableSaves(Command *ex) {
 
 		if (_globalMessageQueueList->size() && (*_globalMessageQueueList)[0] != 0) {
 			for (uint i = 0; i < _globalMessageQueueList->size(); i++) {
-				if ((*_globalMessageQueueList)[i]->_flags & 1)
-					if ((*_globalMessageQueueList)[i]->_id != ex->_parId && !(*_globalMessageQueueList)[i]->_isFinished)
+				if ((*_globalMessageQueueList)[i]->_objectFlags & 1)
+					if ((*_globalMessageQueueList)[i]->_listId != ex->_parId && !(*_globalMessageQueueList)[i]->_isFinished)
 						return;
 			}
 		}

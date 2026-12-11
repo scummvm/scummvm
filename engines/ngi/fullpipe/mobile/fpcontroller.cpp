@@ -222,8 +222,8 @@ void FPController::copyCommonQueues() {
 		sources.push_back(queue);
 	for (MessageQueue *source : sources) {
 		MessageQueue *copy = new MessageQueue(source, 0, 0);
-		copy->checkId(source->_queueId);
-		_scene->addQueue(copy, copy->_queueId);
+		copy->checkId(source->_id);
+		_scene->addQueue(copy, copy->_id);
 	}
 }
 
@@ -1204,7 +1204,7 @@ void FPController::onInteractStarted(const Common::String &interactionId, Messag
 	_interactObject = object;
 	g_ngi->_noActionLogger->_time = 0;
 	debugC(1, kDebugInfo, "INFO t %u INTERACTION %s started: the hero goes to %g,%g (statics %d), queue %d", g_system->getMillis(), interactionId.c_str(), heroPos.x, heroPos.y,
-		interact->_heroStaticId, queue->_id);
+		interact->_heroStaticId, queue->_listId);
 }
 
 // CFPController::ExecCmdMctl (14936C)

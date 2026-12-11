@@ -230,12 +230,11 @@ class ObjstateCommand : public Command {
 	ObjstateCommand *createClone() override;
 };
 
-class MessageQueue : public GObject {
+/** CMessageQueue: a CGameObject (class id 6); ids above 32767 exist (QU_SC16_GIRLDRINK) */
+class MessageQueue : public GameObject {
   public:
-	int _id;
-	int _flags;
-	Common::String _title;
-	int _queueId; // CGObject +12, ids above 32767 exist (QU_SC16_GIRLDRINK)
+	/** the number in the list of the running queues (Windows: compact() of the global list) */
+	int _listId;
 	/** key in the queue map of the scene (CScene +212): the queue id, or the counter of AddQueue */
 	uint _sceneKey = 0;
 	CObject *_field_14;
@@ -244,8 +243,6 @@ class MessageQueue : public GObject {
 	int _isFinished;
 	int _parId;
 	int _flag1;
-	/** CMessageQueue +20: the scene of the queue (null for Windows queues made without one) */
-	Scene *_scene = nullptr;
 	/** +68: the interaction of the queue (CScene::AddInteractionQueue), else null */
 	Interact *_interact = nullptr;
 	/** +60: CScene::DeleteObjAfter when the queue stops */
@@ -256,8 +253,6 @@ class MessageQueue : public GObject {
 	int _state = 0;
 	/** +56: the current command, -1 when not running; the commands stay in the queue */
 	int _curIndex = -1;
-	/** CGObject +4, XML "serializable", and CGameObject +36, XML "locale" */
-	bool _locale = false;
 
   private:
 	Common::List<Command *> _commands;
@@ -268,7 +263,7 @@ class MessageQueue : public GObject {
 	/** CMessageQueue::CMessageQueue(scene, deleteAfter, interruptState) (10C900) */
 	MessageQueue(Scene *scene, bool deleteAfter, int interruptState);
 	/** CMessageQueue::Init (10FFE0) */
-	void init(const XmlNode &node);
+	void init(const XmlNode &node) override;
 	/** CMessageQueue::CheckId (10C72A): a queue without an id takes this one */
 	void checkId(uint id);
 	MessageQueue(MessageQueue *src, int parId, int field_38);
@@ -278,8 +273,8 @@ class MessageQueue : public GObject {
 	/** Android model: the state +52 is not 0 */
 	bool isRunning() const { return _state != 0; }
 
-	int getFlags() { return _flags; }
-	void setFlags(int flags) { _flags = flags; }
+	int getFlags() { return _objectFlags; }
+	void setFlags(int flags) { _objectFlags = flags; }
 
 	uint getCount() { return _commands.size(); }
 

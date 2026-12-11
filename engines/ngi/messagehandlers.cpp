@@ -643,7 +643,7 @@ int global_messageHandler4(Command *cmd) {
 		if (!mq2 || !mq2->getCommandByIndex(0) || !mq)
 			break;
 
-		mq2->_parId = mq->_id;
+		mq2->_parId = mq->_listId;
 		mq2->_flag1 = (cmd->_wait == 0);
 		break;
 	}

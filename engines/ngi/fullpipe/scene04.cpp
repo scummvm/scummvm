@@ -533,7 +533,7 @@ void sceneHandler04_jumpOnLadder() {
 	MessageQueue *mq = aniHandler.makeRunQueue(&mkQueue);
 
 	if (mq) {
-		mq->_flags |= 1;
+		mq->_objectFlags |= 1;
 
 		if (!mq->run(g_ngi->_aniMan))
 			delete mq;
@@ -1037,7 +1037,7 @@ void sceneHandler04_animOutOfBottle(Command *ex) {
 		mq->addCommandToEnd(newex);
 	  }
 
-	mq->_flags |= 1;
+	mq->_objectFlags |= 1;
 	mq->run(nullptr);
 
 	g_vars->scene04_dudeInBottle = false;
@@ -1549,8 +1549,8 @@ static void scene04_setMovementDelay(AniObject *ani, int movementId, int delay) 
 static void scene04_stopQueue(int queueId) {
 	GlobalMessageQueueList &queues = *g_ngi->_globalMessageQueueList;
 	for (uint i = 0; i < queues.size(); i++) {
-		if (queues[i]->_queueId == queueId)
-			queues.disableQueueById(queues[i]->_id);
+		if (queues[i]->_id == queueId)
+			queues.disableQueueById(queues[i]->_listId);
 	}
 }
 

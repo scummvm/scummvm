@@ -3202,7 +3202,7 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 								  y2,
 								  -1);
 		ex->_mirror = walk[0]._mirror;
-		ex->_parId = mq->_id;
+		ex->_parId = mq->_listId;
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 	}
 
@@ -3225,7 +3225,7 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 								  y2,
 								  par);
 		ex->_mirror = walk[1]._mirror;
-		ex->_parId = mq->_id;
+		ex->_parId = mq->_listId;
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 		mq->addCommandToEnd(ex);
 	}
@@ -3240,7 +3240,7 @@ MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 								  y2,
 								  -1);
 		ex->_mirror = walk[2]._mirror;
-		ex->_parId = mq->_id;
+		ex->_parId = mq->_listId;
 		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 
 		mq->addCommandToEnd(ex);
@@ -3365,21 +3365,21 @@ MessageQueue *MctlGraph::makeLineQueueAndroid(GmctlMqStruct *info) {
 
 		Command *command = _aniHandler.createCommand(walk[0]._movement, walk[0]._mirror, aniId, stepX, stepY, -1);
 		command->setParamInt("copy", copy);
-		command->_parId = mq->_id;
+		command->_parId = mq->_listId;
 		mq->addCommandToEnd(command);
 	}
 
 	for (int i = 0; i < cycles; i++) {
 		Command *command = _aniHandler.createCommand(walk[1]._movement, walk[1]._mirror, aniId, stepX, stepY, i == cycles - 1 ? stopFrame : -1);
 		command->setParamInt("copy", copy);
-		command->_parId = mq->_id;
+		command->_parId = mq->_listId;
 		mq->addCommandToEnd(command);
 	}
 
 	if (!(flags & 4)) {
 		Command *command = _aniHandler.createCommand(walk[2]._movement, walk[2]._mirror, aniId, stepX, stepY, -1);
 		command->setParamInt("copy", copy);
-		command->_parId = mq->_id;
+		command->_parId = mq->_listId;
 		mq->addCommandToEnd(command);
 	}
 
