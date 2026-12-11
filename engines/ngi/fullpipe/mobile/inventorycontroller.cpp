@@ -122,7 +122,7 @@ void InventoryController::onRenderTop(Common::Point scroll) {
 	if (!_helperPicture)
 		_helperPicture = _scene->findPictureObjectById(PIC_SC_TUTORIAL_MARKER, 0);
 	if (_helperVisible)
-		_helperPicture->render(Common::Point());
+		_helperPicture->renderScrolled(0.0f, 0.0f);
 }
 
 // CInventoryController::OnUpdate (199ECC). Not ported: the tutorials started from the hints
