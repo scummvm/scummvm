@@ -230,6 +230,7 @@ public:
 	~Inventory() override;
 
 	/** CInventory::Init (10B408): CScene::Init, then the INVENTORY node: items, sounds, assembly */
+	using GameObject::init;
 	void init();
 	/** CInventory::SetXmlData: the saved state of the items ("counter", "presentDelay") */
 	void setXmlData(const XmlNode &node) override;
