@@ -258,6 +258,7 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 		GuiManager &gui = *g_ngi->_inventory->_guiManager;
 		gui.getElement("PIC_INV_TASK")->setVisible(!pressed);
 		gui.getElement("PIC_INV_TASK_PRESSED")->setVisible(pressed);
+		return;
 	}
 	// the skip buttons belong to the controller of the current scene (CScene::OnGuiEvent)
 	if (id == "BTN_SKIP") {
