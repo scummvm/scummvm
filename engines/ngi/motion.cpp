@@ -462,6 +462,11 @@ AniHandler &sharedAniHandler(AniHandler &own) {
 	return g_ngi->_gameVersion >= 201509 && g_ngi->_aniHandler ? *g_ngi->_aniHandler : own;
 }
 
+// the walk and ladder tables key on CGameObject +12 (id and copy) from 201509
+static int tableKey(const GameObject *obj) {
+	return g_ngi->_gameVersion >= 201509 ? static_cast<int>(obj->getKey()) : obj->_id;
+}
+
 MctlLadder::MctlLadder() {
 	_stepX = 0;
 	_x = 0;
@@ -523,9 +528,11 @@ void MctlLadder::attachObject(AniObject *obj) {
 	}
 }
 
+// CMctlLadder::FindIndex (1ACD5C)
 int MctlLadder::findIndex(AniObject *obj) {
+	const int key = tableKey(obj);
 	for (uint i = 0; i < _ladmovements.size(); i++)
-		if (_ladmovements[i]->aniId == obj->_id)
+		if (_ladmovements[i]->aniId == key)
 			return i;
 
 	return -1;
@@ -594,7 +601,7 @@ bool MctlLadder::fillData(AniObject *ani, LmctlAni *movement) {
 	movement->staticIds[1] = ani->getMovement(movement->movementIds->downStartId)->_prevStatic->_staticsId;
 	movement->staticIds[3] = ani->getMovement(movement->movementIds->downGoId)->_prevStatic->_staticsId;
 
-	movement->aniId = ani->_id;
+	movement->aniId = tableKey(ani);
 
 	return true;
 }
@@ -2098,6 +2105,7 @@ void MovGraph::setEnds(MovStep *step1, MovStep *step2) {
 	}
 }
 
+// CMctlGraph::GetObjIndex (1AA408)
 int MctlGraph::getObjIndex(int objectId) {
 	for (uint i = 0; i < _aniData.size(); i++)
 		if (_aniData[i]._objectId == objectId)
@@ -2208,7 +2216,7 @@ bool MctlGraph::fillData(AniObject *obj, GmctlAni &item) {
 	debugC(4, kDebugPathfinding, "MctlGraph::fillData(%d, ...)", obj->_id);
 
 	item._ani = obj;
-	item._objectId = obj->_id;
+	item._objectId = tableKey(obj);
 
 	// CMctlGraph::FillData (1AAB34) reads data.xml, the Windows games their GameVar
 	const ObjectIdList *ids = nullptr;
@@ -2277,7 +2285,7 @@ void MctlGraph::attachObject(AniObject *obj) {
 
 	MovGraph::attachObject(obj);
 
-	int id = getObjIndex(obj->_id);
+	int id = getObjIndex(tableKey(obj));
 
 	if (id >= 0) {
 		_aniData[id]._ani = obj;
@@ -2539,7 +2547,7 @@ int MctlGraph::detachObject(AniObject *obj) {
 
 	// CMctlGraph::DetachObject: CMovGraph::DetachObject, then the walk table entry
 	MovGraph::detachObject(obj);
-	const int idx = getObjIndex(obj->_id);
+	const int idx = getObjIndex(tableKey(obj));
 	if (idx < 0)
 		return 0;
 
@@ -2643,7 +2651,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 	debugC(1, kDebugInfo, "INFO t %u WALK of %d from %d,%d to %d,%d fuzzy %d statics %d%s", g_system->getMillis(), obj->_id, obj->pivotX(), obj->pivotY(), xpos, ypos, fuzzyMatch, staticsId,
 		obj->currMovement() ? " (while a movement runs)" : "");
 
-	int idx = getObjIndex(obj->_id);
+	int idx = getObjIndex(tableKey(obj));
 
 	if (idx < 0) {
 		debugC(1, kDebugInfo, "INFO t %u WALK refused: the object %d is not in this graph", g_system->getMillis(), obj->_id);
