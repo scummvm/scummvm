@@ -216,8 +216,8 @@ Common::Error CometEngine::run() {
 	_systemMouseCursor = new SystemMouseCursor();
 	setDebugger(new CometConsole(this));
 
-	// Any music driver gets Adlib music except for 'No sound'
-	if (MidiDriver::getMusicType(MidiDriver::detectDevice(MDT_PCSPK | MDT_MIDI | MDT_ADLIB)) != MT_NULL)
+	// The music is for the AdLib only, the one device the game offered
+	if (MidiDriver::getMusicType(MidiDriver::detectDevice(MDT_ADLIB)) != MT_NULL)
 		_music = new MusicPlayer(this);
 
 	_screen = new Screen(this);
