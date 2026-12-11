@@ -972,8 +972,7 @@ namespace {
 
 // CSoundManager::Play: an unknown id does nothing
 void playInventorySound(int id) {
-	if (Sound *sound = g_ngi->findSound(id))
-		sound->play(0, 0);
+	g_ngi->_soundManager.play(id, 0, -1.0f, -1.0f, 0);
 }
 
 } // End of anonymous namespace
