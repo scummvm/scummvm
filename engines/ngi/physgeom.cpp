@@ -206,6 +206,7 @@ void VisForPhys::recalcVisible() {
 	}
 }
 
+// CVisForPhys::SetVisibleObj (114AA8): the object is copied into the scene of the physics object
 void VisForPhys::setVisibleObj(GameObject *object, bool dontScale) {
 	removeVisObj();
 	_dontScale = dontScale;
@@ -216,17 +217,19 @@ void VisForPhys::setVisibleObj(GameObject *object, bool dontScale) {
 	if (object->_objtype == kObjTypeStaticANIObject) {
 		AniObject *copy = new AniObject(static_cast<AniObject *>(object));
 		_visObj = copy;
-		scene->addStaticAni(copy, false); // CScene::AddGameObject
+		scene->addGameObject(copy);
 	} else if (object->_objtype == kObjTypePictureObject) {
 		PictureObject *copy = new PictureObject(static_cast<PictureObject *>(object));
 		_visObj = copy;
-		scene->addPicture(copy);
+		scene->addGameObject(copy);
 	} else {
 		warning("STUB/untested: VisForPhys::setVisibleObj: object %d is neither a picture nor an animation", object->_id);
 		return;
 	}
 
+	// the visible bit (+8 bit 0) is _objectFlags 1 and _flags 4 (D85)
 	_visObj->_objectFlags |= 1;
+	_visObj->_flags |= 4;
 	recalcVisible();
 }
 
