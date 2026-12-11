@@ -1287,7 +1287,49 @@ void InteractionController::create(const XmlNode &node) {
 
 // CInteractionController::InitFromFile (107CB0)
 void InteractionController::initFromFile(const Common::String &name) {
-	warning("STUB/untested: CInteractionController::InitFromFile %s (the quest files are not in the game data)", name.c_str());
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(PathManager::resFilePath(name, false)));
+	if (!document) {
+		warning("Could not read the quest file %s", name.c_str());
+		return;
+	}
+
+	const XmlNode &quest = (*document)["QUEST"];
+	// the queue stays from the item before when an item finds no interaction
+	MessageQueue *queue = nullptr;
+	for (uint i = 0; i < quest.childCount(); i++) {
+		const XmlNode &item = quest[i];
+		if (item.name() != "ITEM")
+			continue;
+
+		const Common::String id = item.attrStr("id", "");
+		const int sceneId = item.attrInt("sc", 0);
+		const int objectKey = item.attrInt("obj", 0);
+		const int weight = item.attrInt("ves", 0);
+		Interact *interaction = findInteraction(id, sceneId, objectKey);
+		if (interaction)
+			queue = interaction->_messageQueue;
+		if (!queue)
+			continue;
+
+		for (uint j = 0; j < item.childCount(); j++) {
+			if (item[j].name() == "COMMAND")
+				queue->addCommandToEnd(new Command(item[j]));
+		}
+		Command *setWeight = new Command(kCmdSetVesInteraction);
+		setWeight->setParamString("int", id);
+		setWeight->setParamInt("sc", sceneId);
+		setWeight->setParamInt("obj", objectKey);
+		setWeight->setParamInt("ves", weight);
+		queue->addCommandToEnd(setWeight);
+	}
+
+	const XmlNode &activate = (*document)["ActivateInteractions"];
+	MessageQueue *activation = new MessageQueue(nullptr, true, 1);
+	for (uint i = 0; i < activate.childCount(); i++) {
+		if (activate[i].name() == "COMMAND")
+			activation->addCommandToEnd(new Command(activate[i]));
+	}
+	activation->run(4);
 }
 
 // CInteractionController::Init (108054)
