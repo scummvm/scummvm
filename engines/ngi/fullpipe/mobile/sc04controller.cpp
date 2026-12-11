@@ -527,7 +527,7 @@ void Sc04Controller::doStartArcade() {
 	_arcade = true;
 	_coinPut = false;
 	_scene->_behaviorController->disableAllMusic();
-	g_ngi->playSound(SND_MUS_SC04_START, 0);
+	g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_START, 0, -1.0f, -1.0f, 0);
 	g_ngi->setState(sO_Hint_1_05, sO_IsTurnedOn);
 	_ballTimer = 0;
 	_kozawInBottle = false;

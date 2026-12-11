@@ -757,7 +757,7 @@ bool Sc23MiniController::onMouseLKeyUp(uint32 id, float x, float y) {
 	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit) {
 		if (hit->_id == ANI_23M_BUTTON) {
-			g_ngi->playSound(SND_CMN_080, 0);
+			g_ngi->_soundManager.play(SND_CMN_080, 0, -1.0f, -1.0f, 0);
 			tryStartNextMove(_wheels[hit->_copyId - 1]);
 			static_cast<AniObject *>(hit)->startMovement(MV_23M_BUTTON, 0, -1, false, false, false, -1);
 		}
