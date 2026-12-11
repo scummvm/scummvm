@@ -52,6 +52,7 @@ static const DebugChannelDef debugFlagList[] = {
 
 static const PlainGameDescriptor ngiGames[] = {
 	{"ngi", 		"Nikita Game Interface game"},
+	{"twigger", "Twigger"},
 	{"happy2", "Happy Birthday 2"}, // С днём рождения 2
 	{"mdream",		"Magic Dream"},
 	{"newrobinson", "New Robinson"}, // Новый Робинзон
@@ -131,6 +132,15 @@ namespace NGI {
 }
 
 static const NGIGameDescription gameDescriptions[] = {
+
+	// Twigger. No .gam file; both languages are on one CD
+	// 1996/10. Nikita
+	NGI_GAME2("twigger", "TWIGGER.MV", "7acef9bb2634b38486d2acf6e665ff38", 884090,
+			  "DIGR.EXE", "ca30696befcc6d7ebf6537cc0964267e", 4307456,
+			  Common::RU_RUS, 199610, kLineClassic),
+	NGI_GAME2("twigger", "TWIGGER.MV", "7acef9bb2634b38486d2acf6e665ff38", 884090,
+			  "DIGE.EXE", "bb1fcedbf54e898bd7f31bc4fcb406f7", 4308480,
+			  Common::EN_ANY, 199610, kLineClassic),
 
 	// С днём рождения 2. Script driven, no .gam file; both languages are on one CD
 	// 1997/01. Nikita
