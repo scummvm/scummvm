@@ -299,6 +299,14 @@ class GameObject : public GObject {
 	Common::String getName() { return _title; }
 	/** The Android drawing parameters of this object. */
 	RenderParams getRenderParams(bool mirror = false) const;
+	void setWindow(float left, float top, float right, float bottom) {
+		_windowLeft = left;
+		_windowTop = top;
+		_windowRight = right;
+		_windowBottom = bottom;
+	}
+	Vector2 getWindowStart() const { return Vector2{ _windowLeft, _windowTop }; }
+	Vector2 getWindowEnd() const { return Vector2{ _windowRight, _windowBottom }; }
 	/** the texture's top left, +40/+44 of CVisibleObject (_x, _y are a pivot) */
 	Common::Point getPosition() const;
 	virtual void setTopLeft(Common::Point topLeft);
@@ -373,6 +381,7 @@ public:
 	void render(Common::Point scroll = Common::Point());
 	/** CVisibleObject::RenderAtPos (1270B8): unscaled is the scale 1, not the scale of the object */
 	void renderAtPos(int x, int y, bool unscaled = false);
+	void renderScrolled(float scrollX, float scrollY);
 
 	bool setPicAniInfo(const PicAniInfo &picAniInfo);
 	bool isPointInside(int x, int y);

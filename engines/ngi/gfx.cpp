@@ -253,6 +253,13 @@ void PictureObject::render(Common::Point scroll) {
 		_picture->render(_x, _y, 0, 0);
 }
 
+// CVisibleObject::Render with a fractional scroll (CGuiProgressBar::Render)
+void PictureObject::renderScrolled(float scrollX, float scrollY) {
+	_picture->loadIfNeeded();
+	const Common::Point pos(static_cast<int>(ceilf(_x - scrollX - 0.5f)), static_cast<int>(ceilf(_y - scrollY - 0.5f)));
+	_picture->blitTo(g_ngi->_backgroundSurface, pos, getRenderParams());
+}
+
 void PictureObject::renderAtPos(int x, int y, bool unscaled) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// CVisibleObject::RenderAtPos: texture at the position with the object's scale, window, rotation
