@@ -182,8 +182,8 @@ class Scene : public Background {
 	/** CScene +340: id of the last started queue; +5 is GObject::_snapshotTaken */
 	int _runningQueueId = -1;
 	/** CScene::OnShow (12129C) / OnHide (121C12) */
-	virtual void onShow();
-	virtual void onHide();
+	void onShow() override;
+	void onHide() override;
 	/** the +5 branch of OnShow and OnHide */
 	void loadSnapshots();
 	/** CScene::OnMouseLKeyDown ...: controller (Top), GUI, controller */
@@ -265,6 +265,7 @@ class Scene : public Background {
 	bool load(MfcArchive &file) override;
 
 	void initStaticANIObjects();
+	using GameObject::init;
 	void init();
 	virtual void render(bool clear = true);
 	void renderMiddleLayer();

@@ -479,10 +479,11 @@ void SceneTag::loadScene() {
 	_initialized = true;
 }
 
-Scene::Scene() : _sceneId(0), _field_BC(0) {}
+Scene::Scene() : Background(this), _sceneId(0), _field_BC(0) {}
 
 // CScene::CScene (12137C)
-Scene::Scene(int sceneId, XmlNode *document) : _sceneId(sceneId), _field_BC(0) {
+Scene::Scene(int sceneId, XmlNode *document) : Background(this), _sceneId(sceneId), _field_BC(0) {
+	_id = sceneId;
 	_xmlDocument.reset(document);
 }
 
@@ -2302,9 +2303,8 @@ void Scene::initFromDocument() {
 	const XmlNode &node = *_xmlDocument->first();
 
 	// CGameObject::Init (EF26C): the id of the node is the scene's id (the wait screen is made with 1)
-	// flags and locale are not kept (D143)
-	GObject::init(node);
-	_sceneId = static_cast<int>(ids.find(node.attrStr("id", "")));
+	GameObject::init(node);
+	_sceneId = _id;
 	_sceneName = node.attrStr("title", "empty");
 	if (node.checkAttr("entrance"))
 		_currentEntranceId = ids.find(node.attrStr("entrance", ""));
@@ -2469,14 +2469,12 @@ static void getXmlDataOf(Common::String &text, const char *name, const Common::A
 	}
 }
 
-// CScene::GetXmlData (1201A4); the scene is no GameObject here: copy and flags are 0 (D560)
+// CScene::GetXmlData (1201A4)
 void Scene::getXmlData(Common::String &text) {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 
 	xmlOpenNodeWithAttr(text, "SCENE");
-	xmlSerializeString(text, "id", ids.findName(static_cast<uint16>(_sceneId)));
-	xmlSerializeInt(text, "copy", 0);
-	xmlSerializeU32(text, "flags", 0);
+	GameObject::getXmlData(text);
 	xmlSerializeString(text, "entrance", ids.findName(_currentEntranceId));
 	xmlSerializeInt(text, "interruptQueue", _runningQueueId);
 	Vector2 scroll;

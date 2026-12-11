@@ -45,9 +45,7 @@
 
 namespace NGI {
 
-Background::Background() {
-	_x = 0;
-	_y = 0;
+Background::Background(Scene *scene) : GameObject(scene) {
 	_messageQueueId = 0;
 }
 

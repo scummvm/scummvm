@@ -398,14 +398,12 @@ public:
 	bool visibleHit(float x, float y) override;
 };
 
-class Background : public GObject {
+class Background : public GameObject {
 public:
 	/** list items are owned */
 	Common::Array<PictureObject *> _pictureObjects;
 
 	Common::String _bgname;
-	float _x;
-	float _y;
 	int16 _messageQueueId;
 	Palette _palette;
 	/** list items are owned */
@@ -414,7 +412,8 @@ public:
 	uint _bigPictureYDim;
 
 public:
-	Background();
+	/** CScene is its own CGameObject +20 scene (CScene::CScene 12137C) */
+	explicit Background(Scene *scene);
 	~Background() override;
 
 	bool load(MfcArchive &file) override;
