@@ -66,6 +66,9 @@ class Interact : public CObject {
 	Common::String _description;
 	/** +20: cursor type (attribute "cursor", else the controller's) */
 	int _cursor = 0;
+	/** +32, +36: the hero's point next to the object, the XML x and y */
+	float _heroX = 0.0f;
+	float _heroY = 0.0f;
 	/** +56: copy of the object (attribute "copy") */
 	int _copy = 0;
 	/** +28: the hero (CAniObject of scene "heroScene"), found by the constructor */

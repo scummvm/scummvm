@@ -548,8 +548,8 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 		const int heroSceneId = ids.find(node.attrStr("heroScene", ""));
 		Scene *heroScene = heroSceneId ? g_ngi->findScene(heroSceneId) : scene;
 		_hero = heroScene ? heroScene->findAniObjectById(_heroId, 0) : nullptr;
-		_heroOffsetX = static_cast<int>(node.attrFloat("x", 0.0f));
-		_heroOffsetY = static_cast<int>(node.attrFloat("y", 0.0f));
+		_heroX = node.attrFloat("x", 0.0f);
+		_heroY = node.attrFloat("y", 0.0f);
 		_heroStaticId = ids.find(node.attrStr("heroStatic", ""));
 		_heroMirror = node.attrBool("heroMirror", false);
 	}
@@ -938,10 +938,10 @@ Vector2 Interact::getHeroPos() {
 	hero->setStatic(_heroStaticId ? _heroStaticId : hero->getStaticsId(), _heroMirror);
 	// DEVIATION D39: the decompile uses SetPos and GetCenter (half a hero too far); the data say the
 	// point is the hero's center (scripts/ngi_interact_target_check.py), so SetCenter
-	hero->setCenterF(base.x + _heroOffsetX, base.y + _heroOffsetY);
+	hero->setCenterF(base.x + _heroX, base.y + _heroY);
 	const Vector2 result = hero->getCenterF();
 	debugC(2, kDebugInfo, "INFO t %u GetHeroPos %s: the object %d at %g,%g (statics %d), the hero at %d,%d size %d,%d, offset %d,%d, hero center %g,%g", g_system->getMillis(),
-		_actionName.c_str(), _objectId, base.x, base.y, _objectStaticId, static_cast<int>(hero->getPositionF().x), static_cast<int>(hero->getPositionF().y), static_cast<int>(hero->getSizeF().x), static_cast<int>(hero->getSizeF().y), _heroOffsetX, _heroOffsetY,
+		_actionName.c_str(), _objectId, base.x, base.y, _objectStaticId, static_cast<int>(hero->getPositionF().x), static_cast<int>(hero->getPositionF().y), static_cast<int>(hero->getSizeF().x), static_cast<int>(hero->getSizeF().y), static_cast<int>(_heroX), static_cast<int>(_heroY),
 		result.x, result.y);
 	hero->setStatic(heroStatics, heroMirror);
 	hero->setCenterF(heroCenter.x, heroCenter.y);
