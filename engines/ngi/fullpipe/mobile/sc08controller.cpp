@@ -191,10 +191,9 @@ void Sc08Controller::updateButtons(uint32 elapsed) {
 	if (!_arrowUp)
 		return;
 
-	// CRender +36 (the width of the game) and +8 + +24 (the margin of the widescreen)
-	const float renderWidth = (float)g_ngi->gameWidth();
-	const float renderMargin = 0.0f + (float)g_ngi->_wideOfs;
-	const uint32 right = (uint32)(renderMargin + renderWidth);
+	// CRender +36 (the width of the game) and +8 + +24 (the margins)
+	const float renderWidth = static_cast<float>(static_cast<uint>(g_ngi->_render._width));
+	const uint32 right = static_cast<uint32>((g_ngi->_render._marginX + g_ngi->_render._offsetX) + renderWidth);
 
 	bool slideOut = false;
 	if (_arcadeRunning) {
