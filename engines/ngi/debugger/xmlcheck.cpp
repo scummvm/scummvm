@@ -3157,6 +3157,13 @@ static void checkVisibleObject() {
 	// the virtuals of CVisibleObject: Load, Unload, GetTexture, IsTextureLoaded, GetFullSize
 	check(visible.load() == 0 && visible.unload() == 0 && visible.getTexture() == nullptr && !visible.isTextureLoaded() && visible.getFullSizeF().x == 0.0f,
 		"CVisibleObject::Load, Unload, GetTexture, IsTextureLoaded: the base has no texture");
+	SelectionParams selectionParams;
+	selectionParams._parent = 5;
+	selectionParams._radius = 3;
+	selectionParams._sigma = 2.5f;
+	Selection withParams(scene, 77, selectionParams);
+	check(withParams._id == 77 && withParams._objectFlags == 3 && (withParams._flags & 4) && withParams.isClassId(10) && withParams._params._parent == 5
+		&& withParams._params._radius == 3 && withParams._params._sigma == 2.5f, "CSelection::CSelection (124580): the flags 3, the id and the parameters");
 	VisibleObject *asVisible = &selection;
 	check(asVisible->load() == 0 && asVisible->getTexture() == nullptr && asVisible->getFullSizeF().x == 0.0f,
 		"CSelection: Load, GetTexture and GetFullSize answer through the CVisibleObject slots (no texture made)");

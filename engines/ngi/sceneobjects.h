@@ -62,25 +62,27 @@ struct SelectionParams {
 /** Android CSelection: XML SELECTION: a blurred, colored copy of a picture (a glow) */
 class Selection : public VisibleObject {
 public:
-	Selection();
 	/** CSelection::CSelection (124508) */
 	explicit Selection(Scene *scene);
-	Selection(Scene *arg2, int arg3, uint32 *arg4);
-	~Selection() override {}
+	/** CSelection::CSelection (124580): the id and the parameters */
+	Selection(Scene *scene, int id, const SelectionParams &params);
+	/** CSelection::~CSelection (1244C8): the texture goes first */
+	~Selection() override;
 	/** CSelection::GetTexture (1243CA) */
 	Texture *getTexture() const override { return _texture; }
 	/** CSelection::GetFullSize (1243CE): the texture, scaled */
 	Vector2 getFullSizeF() const override;
-	using VisibleObject::removeThis;
-	int removeThis(int arg2, int arg3); // 124402
+	/** CSelection::RemoveThis (124402) */
+	void removeThis() override;
 	uint load() override; // 124418
 	void setParam(const SelectionParams &params); // 12444E
 	void setRadius(int arg2); // 124476
 	void setSigma(float arg2); // 12447C
 	void setColor(); // 124482
 	uint unload() override; // 1244B8
-	void blurTexture(); // 124810
-	void recreateTexture(); // 12486E
+	/** CSelection::BlurTexture (124810), RecreateTexture (12486E) */
+	void blurTexture();
+	void recreateTexture();
 	/** CSelection::Init (124904) */
 	void init(const XmlNode &node) override;
 	void update(uint32 elapsed); // 1249E0

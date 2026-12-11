@@ -1091,6 +1091,22 @@ void Scene::removePicture(PictureObject *obj) {
 	}
 }
 
+// CScene::RemoveSelection (122D88)
+void Scene::removeSelection(Selection *obj) {
+	for (uint i = 0; i < _selections.size(); i++) {
+		if (_selections[i] == obj) {
+			_selections.remove_at(i);
+			break;
+		}
+	}
+	for (uint i = 0; i < _renderables.size(); i++) {
+		if (_renderables[i] == obj) {
+			_renderables.remove_at(i);
+			break;
+		}
+	}
+}
+
 // CScene::AddPicture (122F5C): the copy is renumbered, the list order is D145
 void Scene::addPicture(PictureObject *picture) {
 	if (g_ngi->_gameVersion >= 201509)

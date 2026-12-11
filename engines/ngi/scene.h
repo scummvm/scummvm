@@ -375,6 +375,8 @@ class Scene : public Background {
 	VisibleObject *findGridObject(int objectId, int copyId);
 	PictureObject *getPictureObjectByName(const Common::String &name, int keyCode);
 	void removePicture(PictureObject *obj);
+	/** CScene::RemoveSelection (122D88): out of the map and the render list, the object stays */
+	void removeSelection(Selection *obj);
 	void addPicture(PictureObject *picture);
 	void preloadMovements(GameVar *var);
 

@@ -40,10 +40,6 @@ static void stub(const char *name) {
 	warning("STUB/untested: %s", name);
 }
 
-Selection::Selection() {
-	stub("Selection::Selection");
-}
-
 // CSelection::CSelection (124508): the color is zero, the intensity 1
 Selection::Selection(Scene *scene) : VisibleObject(scene) {
 	_classIds.push_back(10);
@@ -53,8 +49,20 @@ Selection::Selection(Scene *scene) : VisibleObject(scene) {
 	_params._color.a = 0.0f;
 }
 
-Selection::Selection(Scene *arg2, int arg3, uint32 *arg4) {
-	stub("Selection::Selection");
+// CSelection::CSelection (124580): the flags 3 (visible), the id and the parameters
+Selection::Selection(Scene *scene, int id, const SelectionParams &params) : VisibleObject(scene) {
+	_classIds.push_back(10);
+	_objectFlags = 3;
+	_flags |= 4;
+	_id = id;
+	_params = params;
+}
+
+// CSelection::~CSelection (1244C8)
+Selection::~Selection() {
+	unload();
+	if (_texture && !_texture->isCached())
+		delete _texture;
 }
 
 // CSelection::GetFullSize (1243CE)
@@ -70,9 +78,11 @@ Vector2 Selection::getFullSizeF() const {
 	return size;
 }
 
-int Selection::removeThis(int arg2, int arg3) {
-	stub("Selection::removeThis");
-	return 0;
+// CSelection::RemoveThis (124402)
+void Selection::removeThis() {
+	if (_scene)
+		_scene->removeSelection(this);
+	delete this;
 }
 
 // CSelection::Load (124418): only the size of the texture that RecreateTexture made
@@ -101,19 +111,39 @@ void Selection::setColor() {
 
 // CSelection::Unload (1244B8)
 uint Selection::unload() {
-	if (!_texture) {
-		warning("STUB/untested: CSelection::Unload without the texture of RecreateTexture");
-		return 0;
-	}
-	return _texture->unloadTexture();
+	return _texture ? _texture->unloadTexture() : 0;
 }
 
+// CSelection::BlurTexture (124810): the Gauss kernel and the blur are on the GPU there
 void Selection::blurTexture() {
-	stub("Selection::blurTexture");
+	warning("STUB/untested: CSelection::BlurTexture: PP_BlurTexture (radius %d, sigma %g)", _params._radius, _params._sigma);
 }
 
+// CSelection::RecreateTexture (12486E): the source on a bigger texture, then the blur
 void Selection::recreateTexture() {
-	stub("Selection::recreateTexture");
+	unload();
+	if (_texture && !_texture->isCached())
+		delete _texture;
+	_texture = nullptr;
+	_source = _scene ? _scene->findVisibleObject(_params._parent, 0) : nullptr;
+	if (_source) {
+		Texture *source = _source->getTexture();
+		bool loadedHere = false;
+		if (!source) {
+			_source->load();
+			source = _source->getTexture();
+			loadedHere = source != nullptr;
+		}
+		if (source) {
+			const Dims size = source->getDimensions();
+			_texture = new Texture();
+			_texture->setDimensions(Dims(2 * _params._radius + size.x, 2 * _params._radius + size.y));
+			warning("STUB/untested: CSelection::RecreateTexture: PP_RecreateTexture does not copy the source pixels");
+		}
+		if (loadedHere || !source)
+			_source->unload();
+	}
+	blurTexture();
 }
 
 // CSelection::Init (124904)
@@ -132,8 +162,6 @@ void Selection::update(uint32 elapsed) {
 	if (!_source)
 		return;
 	const Vector2 center = _source->getCenterF();
-	// the original SetCenter takes the size of the selection texture, which is not made yet
-	warning("STUB/untested: CSelection::Update centers without the selection texture");
 	setCenterF(center.x, center.y);
 	_z = _source->_z + 1.0f;
 	_rotation = _source->_rotation;
