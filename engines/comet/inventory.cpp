@@ -37,14 +37,17 @@ void Inventory::clear() {
 }
 
 int16 Inventory::getStatus(int itemIndex) {
+	assert(itemIndex >= 0 && itemIndex < kItemCount);
 	return _itemStatus[itemIndex];
 }
 
 void Inventory::setStatus(int itemIndex, int16 status) {
+	assert(itemIndex >= 0 && itemIndex < kItemCount);
 	_itemStatus[itemIndex] = status;
 }
 
 int16 *Inventory::getStatusPtr(int itemIndex) {
+	assert(itemIndex >= 0 && itemIndex < kItemCount);
 	return &_itemStatus[itemIndex];
 }
 
@@ -53,7 +56,8 @@ int Inventory::getSelectedItem() {
 }
 
 void Inventory::selectItem(int itemIndex) {
-	_currentItem = itemIndex;
+	// May come from a saved game; -1 is no item
+	_currentItem = itemIndex >= 0 && itemIndex < kItemCount ? itemIndex : -1;
 }
 
 void Inventory::requestGetItem(int itemIndex) {

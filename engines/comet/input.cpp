@@ -70,7 +70,8 @@ void Input::blockInput(int flagIndex) {
 		_vm->_actors->getActor(0)->stopWalking();
 	} else {
 		static const int kFlagsMap[5] = {0, 1, 8, 2, 4};
-		_blockedInput |= kFlagsMap[flagIndex];
+		if (flagIndex > 0 && flagIndex < ARRAYSIZE(kFlagsMap))
+			_blockedInput |= kFlagsMap[flagIndex];
 	}
 }
 

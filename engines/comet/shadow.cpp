@@ -535,7 +535,7 @@ void CometEngine::updateScreen() {
 }
 
 void CometEngine::setMouseCursor(int cursorNum) {
-	setMouseCursorSprite(cursorNum < 0 ? 0 : _mouseCursors[cursorNum]);
+	setMouseCursorSprite(cursorNum < 0 || cursorNum >= ARRAYSIZE(_mouseCursors) ? 0 : _mouseCursors[cursorNum]);
 }
 
 void CometEngine::setMouseCursorSprite(const AnimationCel *cursorSprite) {
