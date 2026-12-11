@@ -35,6 +35,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/mobile/help.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
@@ -86,8 +87,8 @@ void Sc01Controller::onShow() {
 	if (controllerRunsSceneLogic()) {
 		g_ngi->_help->setChapter(1);
 		g_ngi->_chapterManager->setActiveChapter(1);
-		// the byte +13 of the CBaseSettings of CGame (+112) is cleared when it is set
-		warning("STUB/untested: CSc01Controller::OnShow: the byte +13 of CBaseSettings is not ported (the settings are not ported)");
+		if (g_ngi->settings()._firstRun)
+			g_ngi->settings()._firstRun = false;
 		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
 			g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);
 			g_ngi->_taskManager->activateTask("FIND_BOOT_SC4");
