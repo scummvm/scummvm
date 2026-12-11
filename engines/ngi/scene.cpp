@@ -910,7 +910,11 @@ void Scene::addGameObject(Selection *selection) {
 // CScene::AddGameObject (123398) for a CMessageQueue: the key of the map is id | amount << 16
 void Scene::addGameObject(MessageQueue *queue) {
 	queue->_sceneKey = static_cast<uint16>(queue->_queueId) | (static_cast<uint>(getObjectsAmount(queue->_queueId)) << 16);
-	_messageQueues.push_back(queue);
+	// _M_insert_unique: a key that is taken is not entered, the queue stays owned (unreachable)
+	if (findMessageQueue(queue->_sceneKey))
+		_unmappedQueues.push_back(queue);
+	else
+		_messageQueues.push_back(queue);
 }
 
 // CScene::AddGameObject (123398) for a CEntrance (map +268); the lookups stay by the plain id
