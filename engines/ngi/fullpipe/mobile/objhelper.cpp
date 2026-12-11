@@ -31,6 +31,7 @@
 #include "ngi/messages.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
@@ -234,9 +235,8 @@ void ObjHelperManager::init(const char *path) {
 }
 
 // CObjHelperManager::GetSavePath (160F48): the path of the saves (CPathManager) and "objhelper.sav"
-Common::String ObjHelperManager::getSavePath() const {
-	warnOnce("CObjHelperManager::GetSavePath: CPathManager is not ported, only the file name is given");
-	return "objhelper.sav";
+Common::String ObjHelperManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/objhelper.sav";
 }
 
 // CObjHelperManager::GetXmlData (1609F0): OBJHELPER with objHelperCount (CXmlSerializer)

@@ -131,7 +131,7 @@ void Settings::setXmlData(const XmlNode &node) {
 
 	// the profile has the index of the child node, as in the original
 	for (uint i = 0; i < node.childCount(); i++) {
-		if (node[i].name() == "PLAYER" && i < _players.size())
+		if (node[i].name() == "PLAYER")
 			_players[i]->setXmlData(node[i]);
 	}
 
@@ -167,7 +167,7 @@ Common::String Settings::getCurSavePath(bool temp) {
 
 // CSettings::GetPlayerSavePath (19E590)
 Common::String Settings::getPlayerSavePath(int index) {
-	if (index >= 0 && index < static_cast<int>(_players.size()) && !static_cast<Player *>(_players[index])->_time.empty())
+	if (index < static_cast<int>(_players.size()) && !static_cast<Player *>(_players[index])->_time.empty())
 		return PathManager::projectPathInMyDoc(static_cast<Player *>(_players[index])->_time, "");
 
 	return Common::String();
