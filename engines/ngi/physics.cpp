@@ -451,7 +451,7 @@ void PhysicalObject::setRotatable(bool rotatable) {
 }
 
 int PhysicalObject::getRotatable() const {
-	return (_params._physFlags & 4) ? -1 : 0;
+	return (_params._physFlags & 4) ? 1 : 0;
 }
 
 Common::Array<Vector2> PhysicalObject::getVertexsAt(int index) {
