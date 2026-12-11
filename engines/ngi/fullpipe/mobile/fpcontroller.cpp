@@ -74,11 +74,6 @@ static int findId(const Common::String &name) {
 	return id;
 }
 
-static bool boolArg(const Command *cmd, const char *name) {
-	const Common::String value = cmd->_args.getValOrDefault(name);
-	return value == "1" || value.equalsIgnoreCase("true");
-}
-
 // CFPController::ExecCmdLogic (149500)
 void FPController::execCmdLogic(Command *cmd, MessageQueue *queue) {
 	g_ngi->setState(cmd->getParamString("title", ""), cmd->getParamInt("state", 0));
@@ -113,30 +108,28 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	} else if (type == "SET_SCROLL") {
 		execCmdScroll(cmd);
 	} else if (type == "SET_EXIT_STATE") {
-		const int id = findId(cmd->_args.getValOrDefault("picId"));
-		if (id)
-			g_ngi->_exitManager->setExitState(id, atoi(cmd->_args.getValOrDefault("state").c_str()));
+		g_ngi->_exitManager->setExitState(findId(cmd->getParamString("picId", "")), cmd->getParamInt("state", 0));
 	} else if (type == "EXIT_ROTATE") {
-		g_ngi->_exitManager->rotateArrow(findId(cmd->_args.getValOrDefault("picId")), cmd->_args.getValOrDefault("where"));
+		g_ngi->_exitManager->rotateArrow(findId(cmd->getParamString("picId", "")), cmd->getParamString("where", ""));
 	} else if (type == "EXIT_RESET_INTERSECT") {
-		g_ngi->_exitManager->resetExitIntersect(findId(cmd->_args.getValOrDefault("picId")), boolArg(cmd, "intersect"));
+		g_ngi->_exitManager->resetExitIntersect(findId(cmd->getParamString("picId", "")), cmd->getParamBool("intersect", false));
 	} else if (type == "TASK_ACTIVATE") {
-		const Common::String taskId = cmd->_args.getValOrDefault("taskId");
-		if (g_ngi->_taskManager && !(boolArg(cmd, "check_closed") && g_ngi->_taskManager->isTaskClosed(taskId)))
+		const bool checkClosed = cmd->getParamBool("check_closed", false);
+		const Common::String taskId = cmd->getParamString("taskId", "");
+		if (!(checkClosed && g_ngi->_taskManager->isTaskClosed(taskId)))
 			g_ngi->_taskManager->activateTask(taskId);
 	} else if (type == "TASK_DEACTIVATE") {
-		if (g_ngi->_taskManager)
-			g_ngi->_taskManager->deactivateTask(cmd->_args.getValOrDefault("taskId"));
+		g_ngi->_taskManager->deactivateTask(cmd->getParamString("taskId", ""));
 	} else if (type == "ADD_ACHIEVEMENT_ACTIVITY") {
 		// CAchievementsManager::AddActivatingCounter
-		g_ngi->_achievementsManager->addActivatingCounter(cmd->_args.getValOrDefault("achievementId"), atoi(cmd->_args.getValOrDefault("procent").c_str()),
-			cmd->_args.getValOrDefault("item", "UNDEF"));
+		g_ngi->_achievementsManager->addActivatingCounter(cmd->getParamString("achievementId", ""), cmd->getParamInt("procent", 0),
+			cmd->getParamString("item", "UNDEF"));
 	} else if (type == "GO_MCTL") {
 		execCmdMctl(cmd, queue);
 	} else if (type == "MOUSE") {
 		execCmdMouse(cmd, queue);
 	} else if (type == "CATALOG") {
-		const Common::String persId = cmd->_args.getValOrDefault("persId");
+		const Common::String persId = cmd->getParamString("persId", "");
 		CatalogManager *catalog = g_ngi->_catalogManager.get();
 		CatalogItem *item = catalog->findElement(persId);
 		if (item && g_ngi->_notebook->_page != Notebook::kPageCatalog) {
@@ -147,7 +140,7 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 			catalog->showPage(persId);
 		}
 	} else if (type == "ENABLE_CHARACTER") {
-		if (CatalogItem *item = g_ngi->_catalogManager->findElement(cmd->_args.getValOrDefault("persId")))
+		if (CatalogItem *item = g_ngi->_catalogManager->findElement(cmd->getParamString("persId", "")))
 			item->unlock();
 	} else if (type == "SET_CENTER") {
 		// CFPController::ExecCmdCenter (148E4C)

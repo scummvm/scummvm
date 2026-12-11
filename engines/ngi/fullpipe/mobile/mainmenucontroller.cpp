@@ -239,8 +239,14 @@ void MainMenuController::onUpdate(uint32 elapsed) {
 
 // CMainMenu::OnRender (19ABCC)
 void MainMenuController::onRender(Common::Point scroll) {
-	if (_debugSequence.size() == 3)
-		warnOnce("CMainMenu::OnRender: CFontController::GetFont(dbg.xml) and CFont::Print are not ported (the text of the debug purchases is not drawn)");
+	if (_debugSequence.size() == 3) {
+		XmlColor green;
+		green.r = 0.0f;
+		green.b = 0.0f;
+		// "The purchases will be cancelled after the restart of the application"
+		g_ngi->getFont("dbg.xml")->print(g_ngi->_backgroundSurface, "\xCF\xEE\xF1\xEB\xE5 \xEF\xE5\xF0\xE5\xE7\xE0\xEF\xF3\xF1\xEA\xE0 \xEF\xF0\xE8\xEB\xEE\xE6\xE5\xED\xE8\xFF \xEF\xEE\xEA\xF3\xEF\xEA\xE8 \xE1\xF3\xE4\xF3\xF2 \xEE\xF2\xEC\xE5\xED\xE5\xED\xFB",
+			100.0f, 200.0f, 200.0f, 0.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop, green, 0.0f);
+	}
 }
 
 // CMainMenu::OnMessage (19C16C)
