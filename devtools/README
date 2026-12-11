@@ -61,6 +61,13 @@ create_encodings (phcoder)
    used by ScummVM.
 
 
+create_gk3 (M0Rf30)
+----------
+    Creates gk3.dat, which contains the shader and the actor, location,
+    score and timeblock tables that the original Gabriel Knight 3
+    executable hardcoded.
+
+
 create_hugo (Strangerke)
 -----------
     Creates hugo.dat file which contains all kinds of static data contained
