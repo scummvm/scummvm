@@ -47,14 +47,12 @@ private:
 	bool Cmd_ToggleWalkBoxes(int argc, const char **argv);
 	bool Cmd_ToggleZones(int argc, const char **argv);
 	bool Cmd_ShowActorNum(int argc, const char **argv);
-	bool Cmd_DumpResource(int argc, const char **argv);
 	bool Cmd_Module(int argc, const char **argv);
 	bool Cmd_Scene(int argc, const char **argv);
 	bool Cmd_Var(int argc, const char **argv);
 	bool Cmd_TestBeamRoom(int argc, const char **argv);
 	bool Cmd_TestPuzzle(int argc, const char **argv);
 	bool Cmd_PuzzleCheat(int argc, const char **argv);
-	bool Cmd_ViewCursor(int argc, const char **argv);
 	bool Cmd_GiveItem(int argc, const char **argv);
 	bool Cmd_TakeItem(int argc, const char **argv);
 	bool Cmd_Voice(int argc, const char **argv);

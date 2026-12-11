@@ -20,12 +20,10 @@
  */
 
 #include "comet/console.h"
-#include "comet/animationmgr.h"
 #include "comet/comet.h"
 #include "comet/comet_gui.h"
-#include "comet/input.h"
 #include "comet/resourcemgr.h"
-#include "comet/screen.h"
+#include "comet/resource.h"
 #include "comet/talktext.h"
 
 #include "gui/debugger.h"
@@ -44,14 +42,12 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("walkBoxes", WRAP_METHOD(CometConsole, Cmd_ToggleWalkBoxes));
 	registerCmd("zones", WRAP_METHOD(CometConsole, Cmd_ToggleZones));
 	registerCmd("showActorNum", WRAP_METHOD(CometConsole, Cmd_ShowActorNum));
-	registerCmd("dumpResource", WRAP_METHOD(CometConsole, Cmd_DumpResource));
 	registerCmd("module", WRAP_METHOD(CometConsole, Cmd_Module));
 	registerCmd("scene", WRAP_METHOD(CometConsole, Cmd_Scene));
 	registerCmd("var", WRAP_METHOD(CometConsole, Cmd_Var));
 	registerCmd("testBeamRoom", WRAP_METHOD(CometConsole, Cmd_TestBeamRoom));
 	registerCmd("testPuzzle", WRAP_METHOD(CometConsole, Cmd_TestPuzzle));
 	registerCmd("puzzleCheat", WRAP_METHOD(CometConsole, Cmd_PuzzleCheat));
-	registerCmd("viewCursor", WRAP_METHOD(CometConsole, Cmd_ViewCursor));
 	registerCmd("giveItem", WRAP_METHOD(CometConsole, Cmd_GiveItem));
 	registerCmd("takeItem", WRAP_METHOD(CometConsole, Cmd_TakeItem));
 	registerCmd("voice", WRAP_METHOD(CometConsole, Cmd_Voice));
@@ -88,33 +84,6 @@ bool CometConsole::Cmd_ToggleWalkBoxes(int argc, const char **argv) {
 bool CometConsole::Cmd_ShowActorNum(int argc, const char **argv) {
 	debugPrintf("Enabling Display of Actor Number...\n");
 	debugShowActorNum = true;
-	return true;
-}
-
-bool CometConsole::Cmd_DumpResource(int argc, const char **argv) {
-	if (argc != 3) {
-		debugPrintf("Usage: dumpResource <Pak Name> <Resource Number>\n");
-		return true;
-	}
-
-	Common::String pakName = Common::String(argv[1]);
-	pakName += ".pak";
-
-	uint32 resourceNum = atoi(argv[2]);
-
-	uint32 size = 0;
-	byte *buf = _vm->_res->loadRawFromPak(pakName.c_str(), resourceNum, &size);
-
-	Common::String outFileName;
-	outFileName = outFileName.format("%s-%03d.dump", argv[1], resourceNum);
-	Common::DumpFile *outFile = new Common::DumpFile();
-	outFile->open(Common::Path(outFileName));
-	outFile->write(buf, size);
-	outFile->flush();
-	outFile->close();
-	delete outFile;
-
-	free(buf);
 	return true;
 }
 
@@ -246,54 +215,6 @@ bool CometConsole::Cmd_TestPuzzle(int argc, const char **argv) {
 bool CometConsole::Cmd_PuzzleCheat(int argc, const char **argv) {
 	debugPrintf("Enabling Block Puzzle Cheating...\n");
 	debugPuzzleCheat = true;
-	return true;
-}
-
-bool CometConsole::Cmd_ViewCursor(int argc, const char **argv) {
-	if (argc != 2) {
-		debugPrintf("Usage: viewCursor <Resource Number>\n");
-		return true;
-	}
-
-	uint32 resourceNum = atoi(argv[1]);
-
-	_vm->_screen->setFullPalette(_vm->_gamePalette);
-	AnimationResource *anim;
-	AnimationCel *currCel;
-	bool done = false;
-	uint celIndex = 0;
-	anim = _vm->_animationMan->loadAnimationResource("RES.PAK", resourceNum);
-	while (!done && !_vm->shouldQuit()) {
-		int16 x, y;
-		_vm->_input->handleEvents();
-		switch (_vm->_input->getKeyCode()) {
-		case Common::KEYCODE_UP:
-			if (celIndex + 1 >= anim->getCelCount())
-				celIndex = 0;
-			else
-				celIndex++;
-			break;
-		case Common::KEYCODE_DOWN:
-			if (celIndex == 0)
-				celIndex = anim->getCelCount() - 1;
-			else
-				celIndex--;
-			break;
-		case Common::KEYCODE_ESCAPE:
-			done = true;
-			break;
-		default:
-			break;
-		}
-		currCel = anim->getCel(celIndex);
-		x = _vm->_input->getMouseX() + 20;
-		y = _vm->_input->getMouseY() + 20;
-		_vm->_screen->clear();
-		_vm->_screen->drawAnimationCelSprite(*currCel, x, y, 0);
-		_vm->_screen->update();
-	}
-	delete anim;
-
 	return true;
 }
 
