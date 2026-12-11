@@ -31,6 +31,12 @@ namespace MM {
 namespace MM2 {
 namespace Maps {
 
+void MovementServices::finishPartyTurn(byte *resident) {
+	playMovementSound();
+	refreshMapBoundary();
+	resident[Data::kViewRefreshMode] = 1;
+}
+
 static const uint16 kTerrainImageTables[] = {Data::kTerrainImageIds, 0x167c, 0x16ac, 0x1662, 0x1694, 0x16ac, 0x1694};
 static const byte kMapTypes[] = {0, 3, 1, 6, 4, 5, 2};
 static const byte kFirstMaps[] = {0, 5, 17, 33, 41, 45, 55};

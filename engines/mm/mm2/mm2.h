@@ -151,9 +151,7 @@ public:
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 
-	bool shouldQuit() const override {
-		return Engine::shouldQuit() || _menuLoadInterrupt;
-	}
+	bool shouldQuit() const override;
 
 	void noteInputConsumed(const Common::Event &event);
 	DisplayPages *getScreen() const { return _viewScreen.get(); }

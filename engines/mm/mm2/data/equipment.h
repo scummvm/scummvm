@@ -34,9 +34,7 @@ ItemUseResult activateItem(byte *state, byte *member, bool backpack, uint slot, 
 static const uint kItemRecordSize = 20;
 static const uint kItemRecordsOffset = 0x6960;
 
-inline uint16 itemRecordOffset(byte item) {
-	return kItemRecordsOffset + item * kItemRecordSize;
-}
+uint16 itemRecordOffset(byte item);
 
 enum ItemField {
 	kItemClassRestrictions = 0x0d,

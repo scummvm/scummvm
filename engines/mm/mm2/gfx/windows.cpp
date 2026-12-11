@@ -28,6 +28,19 @@ namespace MM {
 namespace MM2 {
 namespace Gfx {
 
+void Windows::setScreenSize(int16 width, int16 height) {
+	_screenWidth = width;
+	_screenHeight = height;
+}
+
+void Windows::drawCharacterFrame() {
+	drawBorderWithChars(1, 2, 3, 4, 5, 5, 0x0b, 0x0b);
+}
+
+void Windows::drawStandardDialogBorder() {
+	drawBorderWithChars(0x10, 0x11, 0x12, 0x13, 0x0e, 0x0f, 0x14, 0x15);
+}
+
 void Windows::reset() {
 	memset(_graphicsWindows, 0, sizeof(_graphicsWindows));
 	memset(_textWindows, 0, sizeof(_textWindows));

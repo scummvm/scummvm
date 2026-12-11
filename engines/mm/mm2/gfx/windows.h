@@ -84,10 +84,7 @@ public:
 	explicit Windows(GraphicsDriver &driver) : _driver(driver) { reset(); }
 
 	void reset();
-	void setScreenSize(int16 width, int16 height) {
-		_screenWidth = width;
-		_screenHeight = height;
-	}
+	void setScreenSize(int16 width, int16 height);
 	void setCachedFile(int16 index, const byte *data);
 
 	void clampPixelToScreen(int16 &x, int16 &y) const;
@@ -131,8 +128,8 @@ public:
 	void drawVerticalBorder(byte top, byte bottom, byte column);
 	void drawBorderWithChars(byte topLeft, byte topRight, byte bottomLeft, byte bottomRight,
 		byte topFill, byte bottomFill, byte leftFill, byte rightFill);
-	void drawCharacterFrame() { drawBorderWithChars(1, 2, 3, 4, 5, 5, 0x0b, 0x0b); }
-	void drawStandardDialogBorder() { drawBorderWithChars(0x10, 0x11, 0x12, 0x13, 0x0e, 0x0f, 0x14, 0x15); }
+	void drawCharacterFrame();
+	void drawStandardDialogBorder();
 	void clearTextCells(byte left, byte top, byte right, byte bottom, uint16 baseGraphicsWindow);
 	void writePaddedNumber(uint16 value, uint16 width, uint16 padCharacter) {
 		writePaddedDecimal(value, width, padCharacter);

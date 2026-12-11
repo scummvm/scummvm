@@ -584,7 +584,6 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
-		WRITE_LE_UINT16(resident + Data::kRequestedDisk, script[cursor] == 1 ? 1 : 2);
 		if ((script[cursor] >= 1 && script[cursor] <= 8) || script[cursor] == 0x64 || script[cursor] == 0x7e || script[cursor] == 0x7f || script[cursor] == 0x80 ||
 				(script[cursor] >= 0x81 && script[cursor] <= 0x83) ||
 				(script[cursor] >= 0xc9 && script[cursor] <= 0xcf) || script[cursor] == 0xe2 || script[cursor] == 0xfd) {

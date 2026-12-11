@@ -102,7 +102,6 @@ enum ResidentField {
 	kDirtyRegions = 0x430,
 	kRosterDiskReady = 0x432,
 	kPendingTreasure = 0x434,
-	kRequestedDisk = 0x43a,
 	kTownSpecialtyFlags = 0x4a4,
 	kEncounterMonsterCount = 0x508,
 	kEncounterSucceeded = 0x509,

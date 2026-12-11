@@ -28,6 +28,14 @@
 namespace MM {
 namespace MM2 {
 
+KeybindingModeScope::KeybindingModeScope(KeybindingMode mode) : _previous(MetaEngine::getKeybindingMode()) {
+	MetaEngine::setKeybindingMode(mode);
+}
+
+KeybindingModeScope::~KeybindingModeScope() {
+	MetaEngine::setKeybindingMode(_previous);
+}
+
 struct KeybindingRecord {
 	KeybindingAction _action;
 	const char *_id;

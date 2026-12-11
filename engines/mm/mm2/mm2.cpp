@@ -48,6 +48,10 @@
 namespace MM {
 namespace MM2 {
 
+bool MM2Engine::shouldQuit() const {
+	return Engine::shouldQuit() || _menuLoadInterrupt;
+}
+
 MM2Engine *g_engine = nullptr;
 
 MM2Engine::MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc) :

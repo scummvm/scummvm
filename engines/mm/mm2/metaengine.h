@@ -108,12 +108,8 @@ class KeybindingModeScope {
 private:
 	KeybindingMode _previous;
 public:
-	KeybindingModeScope(KeybindingMode mode) : _previous(MetaEngine::getKeybindingMode()) {
-		MetaEngine::setKeybindingMode(mode);
-	}
-	~KeybindingModeScope() {
-		MetaEngine::setKeybindingMode(_previous);
-	}
+	KeybindingModeScope(KeybindingMode mode);
+	~KeybindingModeScope();
 };
 
 } // namespace MM2
