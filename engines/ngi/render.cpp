@@ -170,7 +170,7 @@ class BlendPrimitives : public Graphics::Primitives {
 public:
 	BlendPrimitives(Graphics::ManagedSurface &surface, float red, float green, float blue, float alpha) : _surface(surface),
 		_red(static_cast<int>(red * 255.0f)), _green(static_cast<int>(green * 255.0f)), _blue(static_cast<int>(blue * 255.0f)),
-		_rest(CLIP<int>(static_cast<int>(255.0f * (1.0f - alpha) + 0.5f), 0, 255)) {}
+		_rest(CLIP<int>(static_cast<int>(255.0f * (1.0f - alpha)), 0, 255)) {}
 
 	void drawPoint(int x, int y, uint32, void *) override {
 		if (x < 0 || y < 0 || x >= _surface.w || y >= _surface.h)
