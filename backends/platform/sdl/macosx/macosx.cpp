@@ -139,6 +139,11 @@ void OSystem_MacOSX::initBackend() {
 		ConfMan.flushToDisk();
 	}
 
+	// Bring the application to the front, except for the headless dummy driver
+	const char *videoDriver = SDL_GetCurrentVideoDriver();
+	if (!videoDriver || strcmp(videoDriver, "dummy") != 0)
+		activateApplicationMacOSX();
+
 	// Invoke parent implementation of this method
 	OSystem_POSIX::initBackend();
 }

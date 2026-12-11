@@ -29,9 +29,15 @@
 #include <Foundation/NSBundle.h>
 #include <Foundation/NSDictionary.h>
 #include <Foundation/NSPathUtilities.h>
+#include <AppKit/NSApplication.h>
 #include <AvailabilityMacros.h>
 #include <CoreFoundation/CFString.h>
 #include <CoreFoundation/CFBundle.h>
+
+void activateApplicationMacOSX() {
+	// Needed when started from a shell while another application is frontmost
+	[NSApp activateIgnoringOtherApps:YES];
+}
 
 Common::String getDesktopPathMacOSX() {
 	// The recommended method is to use NSFileManager.
