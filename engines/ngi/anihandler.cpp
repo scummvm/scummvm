@@ -803,21 +803,14 @@ Vector2 AniHandler::getNumCyclesF(Movement *mov, float x, float y, int *mult, in
 
 // CAniHandler::CreateCommand (1A8410)
 Command *AniHandler::createCommand(Movement *mov, bool mirror, int aniId, float stepX, float stepY, int stopFrame) {
-	Command *command = new Command();
-	command->_cmd = kCmdStartSliding;
-	command->_wait = 1;
-	command->_excFlags = 2;
+	Command *command = new Command(kCmdStartSliding, true);
 	command->setParamInt("aniId", aniId);
 	command->setParamInt("moveId", mov->_id);
-	command->_args["cycled"] = "0";
-	command->_args["mirror"] = mirror ? "1" : "0";
+	command->setParamBool("cycled", false);
+	command->setParamBool("mirror", mirror);
 	command->setParamFloat("stepX", stepX);
 	command->setParamFloat("stepY", stepY);
 	command->setParamInt("stopFrame", stopFrame);
-	command->_parentId = aniId;
-	command->_messageNum = mov->_id;
-	command->_mirror = mirror;
-	command->_z = stopFrame;
 	return command;
 }
 
@@ -988,7 +981,6 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 		const MGMSubItem &sub = _items[itemIdx].transitions[startIdx + movePrevIdx * staticsCount];
 		Command *command = createCommand(sub.movement, false, ani->_id, stepX, stepY, -1);
 		command->setParamInt("copy", copy);
-		command->_parId = mq->_id;
 		mq->addCommandToEnd(command);
 		startIdx = sub.staticsIndex;
 	}
@@ -996,7 +988,6 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 	for (int i = 0; i < cycles; i++) {
 		Command *command = createCommand(mov, false, ani->_id, stepX, stepY, i == cycles - 1 ? stopFrame : -1);
 		command->setParamInt("copy", copy);
-		command->_parId = mq->_id;
 		mq->addCommandToEnd(command);
 	}
 
@@ -1004,30 +995,19 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 		const MGMSubItem &sub = _items[itemIdx].transitions[moveNextIdx + endIdx * staticsCount];
 		Command *command = createCommand(sub.movement, false, ani->_id, stepX, stepY, -1);
 		command->setParamInt("copy", copy);
-		command->_parId = mq->_id;
 		mq->addCommandToEnd(command);
 		moveNextIdx = sub.staticsIndex;
 	}
 
-	// the final SHOW: x, y, z only when set, the mirror stays
-	Command *show = new Command();
-	show->_cmd = kCmdShow;
-	show->_excFlags = 2;
+	Command *show = new Command(kCmdShow);
 	show->setParamInt("aniId", ani->_id);
 	show->setParamInt("copy", copy);
-	show->_x = -1;
-	show->_y = -1;
-	show->_z = -1;
-	show->_auxParam = -1;
 	if (mkQueue->x1 != -1.0f)
 		show->setParamFloat("x", mkQueue->x1);
 	if (mkQueue->y1 != -1.0f)
 		show->setParamFloat("y", mkQueue->y1);
-	if ((float)mkQueue->destZ != -1.0f)
-		show->setParamFloat("z", (float)mkQueue->destZ);
-	show->_parentId = ani->_id;
-	show->_messageNum = -1;
-	show->_parId = mq->_id;
+	if (static_cast<float>(mkQueue->destZ) != -1.0f)
+		show->setParamFloat("z", static_cast<float>(mkQueue->destZ));
 	mq->addCommandToEnd(show);
 
 	return mq;
