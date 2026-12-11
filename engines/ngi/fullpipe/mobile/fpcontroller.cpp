@@ -1006,7 +1006,7 @@ void FPController::setFollowHero(bool follow) {
 	_follow = follow ? hero() : nullptr;
 }
 
-// CFPController::OnMouseLKeyUp (14F08C); the item_*_fail_used analytics events are not ported
+// CFPController::OnMouseLKeyUp (14F08C); the item_*_fail_used analytics events are not ported (D43)
 bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 	CursorController *cursor = g_ngi->_inputController;
 	InteractionController *interactions = getGameLoaderInteractionController();
@@ -1018,7 +1018,7 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 			if (fabsf(_touchStartCameraX - _scene->_x) > 5.0f && !_interactObject) {
 				if (g_ngi->gameWidth() < _scene->_dims.x) {
 					_swiped = true;
-					// CTutorialManager::FinishTutorial("EXTRA_TUTORIAL_USE_SWIPE") is not ported
+					g_ngi->_tutorialManager->finishTutorial("EXTRA_TUTORIAL_USE_SWIPE");
 					float px = 0;
 					float py = 0;
 					calcFinPoint(px, py);
@@ -1044,7 +1044,7 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 				if (checkBorders(x, y) != 0) {
 					handled = moveBorders(x, y);
 				} else if (fabsf(x - _lastTargetX) > 30.0f || fabsf(y - _lastTargetY) > 30.0f) {
-					handled = mctlStartMove((int)x, (int)y, false, 0, false) != nullptr;
+					handled = mctlStartMove(x, y, false, 0, false) != nullptr;
 				}
 			}
 			debugC(1, kDebugInfo, "INFO t %u TAP %d,%d: interaction under the cursor %s, the interaction that runs %d, handled %d", g_system->getMillis(), (int)x, (int)y,
