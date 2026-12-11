@@ -25,6 +25,8 @@
 #include "ngi/ngi.h"
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
+#include "ngi/messages.h"
+#include "ngi/render.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
 
@@ -542,28 +544,34 @@ Motion8Controller::Motion8Controller(Scene *scene, const XmlNode &node) : _scene
 	}
 }
 
-MessageQueue *Motion8Controller::update(uint32 arg2) {
-	stub("Motion8Controller::update");
-	return nullptr;
+// CMotion8Controller::Update (11047C)
+void Motion8Controller::update(uint32 elapsed) {
+	if (_grid)
+		_grid->update(elapsed);
 }
 
-Motion8Grid *Motion8Controller::clearQueue() {
-	stub("Motion8Controller::clearQueue");
-	return nullptr;
+// CMotion8Controller::ClearQueue (11048A)
+void Motion8Controller::clearQueue() {
+	if (_grid)
+		_grid->clearQueue();
 }
 
-Motion8Grid *Motion8Controller::getCursorType(float arg2, float arg3) {
-	stub("Motion8Controller::getCursorType");
-	return nullptr;
+// CMotion8Controller::GetCursorType (110498)
+int Motion8Controller::getCursorType(float x, float y) {
+	return _grid ? _grid->getCursorType(x, y) : 0;
 }
 
-void Motion8Controller::renderDbg(uint32 arg2, uint32 arg3) {
-	stub("Motion8Controller::renderDbg");
+// CMotion8Controller::RenderDbg (1106E4)
+void Motion8Controller::renderDbg() {
+	if (_grid)
+		_grid->renderDbg();
 }
 
-int Motion8Controller::calcPath(float arg2, float arg3, int arg4, float arg5) {
-	stub("Motion8Controller::calcPath");
-	return 0;
+// CMotion8Controller::CalcPath (1115AE)
+int Motion8Controller::calcPath(float startX, float startY, float endX, float endY) {
+	if (!_grid)
+		return 2;
+	return _grid->calcPath(startX, startY, endX, endY);
 }
 
 // CMotion8Grid::CMotion8Grid (110CD8)
@@ -623,51 +631,200 @@ Motion8Grid::Motion8Grid(Scene *scene, const XmlNode &node) : _scene(scene) {
 		debugC(1, kDebugXML, "CMotion8Grid init failed");
 }
 
-MessageQueue *Motion8Grid::update(uint32 arg2) {
-	stub("Motion8Grid::update");
+// CMotion8Grid::~CMotion8Grid (11071E)
+Motion8Grid::~Motion8Grid() {
+	delete _queue;
+}
+
+// CMotion8Grid::Update (1102FE)
+void Motion8Grid::update(uint32 elapsed) {
+	if (_queue)
+		_queue->update(elapsed);
+}
+
+// CMotion8Grid::GetCell (11030C)
+Motion8Cell *Motion8Grid::getCell(int x, int y) {
+	if (x < 0 || y < 0)
+		return nullptr;
+	if (_width > x && static_cast<int>(_cells.size()) / _width > y)
+		return &_cells[y * _width + x];
 	return nullptr;
 }
 
-int Motion8Grid::getCell(uint32 arg2, uint32 arg3) {
-	stub("Motion8Grid::getCell");
-	return 0;
+// CMotion8Grid::GetCellCenter (110354)
+Vector2 Motion8Grid::getCellCenter(int x, int y) const {
+	Vector2 center;
+	center.x = 0.0f;
+	center.y = 0.0f;
+	if (x >= 0 && y >= 0 && _width > x && static_cast<int>(_cells.size()) / _width > y) {
+		center.x = _startX + (static_cast<float>(x) + 0.5f) * _sizeX;
+		center.y = _startY + (static_cast<float>(y) + 0.5f) * _sizeY;
+	}
+	return center;
 }
 
-void Motion8Grid::getCellCenter(int arg2, uint32 arg3, int arg4) {
-	stub("Motion8Grid::getCellCenter");
+// CMotion8Grid::GetCell8State (1103C8)
+int Motion8Grid::getCell8State(int x, int y) {
+	Motion8Cell *cell = getCell(x, y);
+	return cell ? cell->_pass : 0;
 }
 
-int Motion8Grid::getCell8State(uint32 arg2, uint32 arg3) {
-	stub("Motion8Grid::getCell8State");
-	return 0;
+// CMotion8Grid::CheckCell (1103D6)
+void Motion8Grid::checkCell(int x, int y, int dx, int dy, int dir, Common::List<Path8Item> &search) {
+	Motion8Cell *cell = getCell(x + dx, y + dy);
+	if (cell && !cell->_flag && cell->_pass == 2) {
+		cell->_flag = true;
+		cell->_field0 = x;
+		cell->_field1 = y;
+		cell->_field2 = dir;
+		search.push_back(Path8Item(x + dx, y + dy, dir));
+	}
 }
 
-void Motion8Grid::checkCell(int arg2, int arg3, int arg4, int arg5, int arg6, int arg7) {
-	stub("Motion8Grid::checkCell");
+// CMotion8Grid::ClearQueue (110426)
+void Motion8Grid::clearQueue() {
+	if (_queue) {
+		delete _queue;
+		_queue = nullptr;
+	}
 }
 
-int Motion8Grid::clearQueue() {
-	stub("Motion8Grid::clearQueue");
-	return 0;
+// CMotion8Grid::GetCursorType (11043C)
+int Motion8Grid::getCursorType(float x, float y) {
+	return 8 * (getCell8State(static_cast<int>((x - _startX) / _sizeX), static_cast<int>((y - _startY) / _sizeY)) == 2);
 }
 
-int Motion8Grid::getCursorType(float arg2, float arg3) {
-	stub("Motion8Grid::getCursorType");
-	return 0;
-}
-
+// CMotion8Grid::RenderDbg (1104A8)
 void Motion8Grid::renderDbg() {
-	stub("Motion8Grid::renderDbg");
+	Render &render = g_ngi->_render;
+	for (uint i = 0; i < _cells.size(); i++) {
+		float red = 0.176471f;
+		float green = 0.470588f;
+		float blue = 0.254902f;
+		float alpha = 0.392157f;
+		if (_cells[i]._pass == 1) {
+			alpha = 0.0784314f;
+		} else if (_cells[i]._pass == 0) {
+			red = 0.568627f;
+			green = 0.0784314f;
+			blue = 0.156863f;
+		}
+		const float x = static_cast<float>(static_cast<int>(i) % _width) * _sizeX + _startX;
+		const float y = static_cast<float>(static_cast<int>(i) / _width) * _sizeY + _startY;
+		render.drawQuad(red, green, blue, alpha, x, y, _sizeX, _sizeY, 0.0f, false);
+		render.drawEmptyQuad(0.0f, 0.0f, 0.0f, 1.0f, x, y, _sizeX, _sizeY, 0.0f, 1.0f);
+	}
+	for (uint i = 1; i < _path.size(); i++) {
+		render.drawLine(1.0f, 1.0f, 1.0f, 1.0f,
+			_startX + (static_cast<float>(_path[i - 1]._x) + 0.5f) * _sizeX, _startY + (static_cast<float>(_path[i - 1]._y) + 0.5f) * _sizeY,
+			_startX + (static_cast<float>(_path[i]._x) + 0.5f) * _sizeX, _startY + (static_cast<float>(_path[i]._y) + 0.5f) * _sizeY, 1.0f);
+	}
 }
 
+// CMotion8Grid::CreateQueue (11097C)
 MessageQueue *Motion8Grid::createQueue() {
-	stub("Motion8Grid::createQueue");
-	return nullptr;
+	MessageQueue *queue = new MessageQueue(_scene, false, 1);
+	int dir = -1;
+	int i = 0;
+	while (i < static_cast<int>(_path.size()) - 1) {
+		Vector2 center = getCellCenter(_path[i]._x, _path[i]._y);
+		const Move8Item &first = _moveItems.getVal(_path[i]._dir);
+		const float x = center.x - first._halfWidth;
+		const float y = center.y - first._height;
+
+		Command *show = new Command(kCmdShow, false);
+		show->setParamString("ani", _hero);
+		show->setParamString("static", _moveItems.getVal(_path[0]._dir)._static);
+		show->setParamFloat("x", x);
+		show->setParamFloat("y", y);
+		show->setParamFloat("z", -1.0f);
+		queue->addCommandToEnd(show);
+
+		dir = _path[i]._dir;
+		while (i + 1 < static_cast<int>(_path.size()) - 1 && dir == _path[i + 1]._dir)
+			i++;
+		i++;
+
+		center = getCellCenter(_path[i]._x, _path[i]._y);
+		const Move8Item &last = _moveItems.getVal(_path[i - 1]._dir);
+		const float endX = center.x - last._halfWidth;
+		const float endY = center.y - last._height;
+
+		const Move8Item &run = _moveItems.getVal(dir);
+		Command *slide = new Command(kCmdStartSliding, true);
+		slide->setParamString("ani", _hero);
+		slide->setParamString("mov", run._id);
+		slide->setParamBool("cycled", true);
+		slide->setParamFloat("stepX", run._stepX);
+		slide->setParamFloat("stepY", run._stepY);
+		slide->setParamFloat("endX", endX);
+		slide->setParamFloat("endY", endY);
+		queue->addCommandToEnd(slide);
+	}
+	queue->run(4);
+	return queue;
 }
 
-int Motion8Grid::calcPath(float arg2, float arg3, int arg4, float arg5) {
-	stub("Motion8Grid::calcPath");
+// CMotion8Grid::CalcPath (1112C0): a search by width, the path goes back by the cells
+int Motion8Grid::calcPath(int startX, int startY, int endX, int endY) {
+	int result = 2;
+	if (getCell8State(startX, startY) != 2)
+		return result;
+	result = 3;
+	if (getCell8State(endX, endY) == 0)
+		return result;
+
+	for (uint i = 0; i < _cells.size(); i++) {
+		_cells[i]._flag = false;
+		_cells[i]._field0 = -1;
+		_cells[i]._field1 = -1;
+		_cells[i]._field2 = -1;
+	}
+	_path.clear();
+
+	Common::List<Path8Item> search;
+	Common::List<Path8Item> back;
+	search.push_back(Path8Item(startX, startY, 5));
+	getCell(startX, startY)->_flag = true;
+	Path8Item current;
+	for (;;) {
+		if (search.empty())
+			return 1;
+		current = search.front();
+		search.pop_front();
+		if (current._x == endX && current._y == endY)
+			break;
+		checkCell(current._x, current._y, 0, -1, 8, search);
+		checkCell(current._x, current._y, 1, 0, 6, search);
+		checkCell(current._x, current._y, 0, 1, 2, search);
+		checkCell(current._x, current._y, -1, 0, 4, search);
+		checkCell(current._x, current._y, -1, -1, 7, search);
+		checkCell(current._x, current._y, 1, -1, 9, search);
+		checkCell(current._x, current._y, 1, 1, 3, search);
+		checkCell(current._x, current._y, -1, 1, 1, search);
+	}
+
+	for (;;) {
+		back.push_back(current);
+		if (current._x == startX && current._y == startY)
+			break;
+		const Motion8Cell *cell = getCell(current._x, current._y);
+		current = Path8Item(cell->_field0, cell->_field1, cell->_field2);
+	}
+	while (!back.empty()) {
+		_path.push_back(back.back());
+		back.pop_back();
+	}
+
+	delete _queue;
+	_queue = createQueue();
 	return 0;
+}
+
+// CMotion8Grid::CalcPath (11152C)
+int Motion8Grid::calcPath(float startX, float startY, float endX, float endY) {
+	return calcPath(static_cast<int>((startX - _startX) / _sizeX), static_cast<int>((startY - _startY) / _sizeY),
+		static_cast<int>((endX - _startX) / _sizeX), static_cast<int>((endY - _startY) / _sizeY));
 }
 
 } // End of namespace NGI

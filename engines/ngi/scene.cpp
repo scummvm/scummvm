@@ -1601,9 +1601,10 @@ void Scene::renderDebug() {
 		}
 	}
 
+	if (_motion8Controller)
+		_motion8Controller->renderDbg();
 	if (_zController)
 		_zController->renderDebug();
-	// CMotion8Controller::RenderDbg (the grid) has no counterpart yet
 }
 
 // CScene::Init (sum at +356): the objects that LoadPictures, LoadAnis and LoadRoamings go through
@@ -2907,6 +2908,8 @@ bool Scene::update(int counterdiff) {
 				_physListener->update(counterdiff);
 			if (_guiManager)
 				changed |= _guiManager->update(counterdiff);
+			if (_motion8Controller)
+				_motion8Controller->update(counterdiff);
 			if (_zController)
 				_zController->update();
 			if (_controller)
@@ -2937,6 +2940,8 @@ int Scene::getCursorType(float x, float y) {
 	const int interactionType = getGameLoaderInteractionController()->getCursorType();
 	if (type < interactionType)
 		type = interactionType;
+	if (_motion8Controller)
+		type = _motion8Controller->getCursorType(x, y);
 	if (_guiManager) {
 		const int guiType = _guiManager->getCursorType(x, y, _x, _y);
 		if (guiType != -1)

@@ -24,6 +24,7 @@
 
 #include "common/array.h"
 #include "common/hashmap.h"
+#include "common/list.h"
 #include "common/ptr.h"
 #include "common/str.h"
 
@@ -225,9 +226,11 @@ public:
 
 /** CMotion8Cell: a CELL of the grid (20 bytes) */
 struct Motion8Cell {
+	/** +0, +4, +8: the cell before on the path and the direction of the step into this one */
 	int _field0 = -1;
 	int _field1 = -1;
 	int _field2 = -1;
+	/** +12: the search has been here */
 	bool _flag = false;
 	int _pass = 2;
 };
@@ -244,6 +247,16 @@ struct Move8Item {
 	float _stepY = 0.0f;
 };
 
+/** CPath8Item: a step of the path of the grid, the cell and the direction (12 bytes) */
+struct Path8Item {
+	int _x = 0;
+	int _y = 0;
+	int _dir = 0;
+
+	Path8Item() {}
+	Path8Item(int x, int y, int dir) : _x(x), _y(y), _dir(dir) {}
+};
+
 /** Android CMotion8Grid: XML MOTIONCONTROLLER > GRID */
 class Motion8Grid {
 	friend struct LoadDump;
@@ -252,17 +265,29 @@ class Motion8Grid {
 public:
 	/** CMotion8Grid::CMotion8Grid(CScene *, CXmlNode &) (110CD8) */
 	Motion8Grid(Scene *scene, const XmlNode &node);
-	virtual ~Motion8Grid() {}
-	MessageQueue *update(uint32 arg2); // 1102FE
-	int getCell(uint32 arg2, uint32 arg3); // 11030C
-	void getCellCenter(int arg2, uint32 arg3, int arg4); // 110354
-	int getCell8State(uint32 arg2, uint32 arg3); // 1103C8
-	void checkCell(int arg2, int arg3, int arg4, int arg5, int arg6, int arg7); // 1103D6
-	int clearQueue(); // 110426
-	int getCursorType(float arg2, float arg3); // 11043C
-	void renderDbg(); // 1104A8
-	MessageQueue *createQueue(); // 11097C
-	int calcPath(float arg2, float arg3, int arg4, float arg5); // 11152C
+	virtual ~Motion8Grid();
+	/** CMotion8Grid::Update (1102FE) */
+	void update(uint32 elapsed);
+	/** CMotion8Grid::GetCell (11030C): nullptr outside of the grid */
+	Motion8Cell *getCell(int x, int y);
+	/** CMotion8Grid::GetCellCenter (110354): (0, 0) outside of the grid */
+	Vector2 getCellCenter(int x, int y) const;
+	/** CMotion8Grid::GetCell8State (1103C8) */
+	int getCell8State(int x, int y);
+	/** CMotion8Grid::CheckCell (1103D6): the cell next to (x, y) joins the search */
+	void checkCell(int x, int y, int dx, int dy, int dir, Common::List<Path8Item> &search);
+	/** CMotion8Grid::ClearQueue (110426) */
+	void clearQueue();
+	/** CMotion8Grid::GetCursorType (11043C) */
+	int getCursorType(float x, float y);
+	/** CMotion8Grid::RenderDbg (1104A8) */
+	void renderDbg();
+	/** CMotion8Grid::CreateQueue (11097C) */
+	MessageQueue *createQueue();
+	/** CMotion8Grid::CalcPath (1112C0): 0 found, 1 no way, 2 start blocked, 3 end outside */
+	int calcPath(int startX, int startY, int endX, int endY);
+	/** CMotion8Grid::CalcPath (11152C): the points in the scene */
+	int calcPath(float startX, float startY, float endX, float endY);
 
 private:
 	float _sizeX; // +0
@@ -271,8 +296,10 @@ private:
 	float _startY; // +12
 	int _width; // +16
 	Common::Array<Motion8Cell> _cells; // +20
+	Common::Array<Path8Item> _path; // +32
 	Common::String _hero; // +44
 	Common::HashMap<int, Move8Item> _moveItems; // +48, the std::map by "dir"
+	MessageQueue *_queue = nullptr; // +72
 	Scene *_scene; // +76
 };
 
@@ -285,11 +312,14 @@ public:
 	/** CMotion8Controller::CMotion8Controller(CScene *, CXmlNode &) (11121C) */
 	Motion8Controller(Scene *scene, const XmlNode &node);
 	virtual ~Motion8Controller() {}
-	MessageQueue *update(uint32 arg2); // 11047C
-	Motion8Grid *clearQueue(); // 11048A
-	Motion8Grid *getCursorType(float arg2, float arg3); // 110498
-	void renderDbg(uint32 arg2, uint32 arg3); // 1106E4
-	int calcPath(float arg2, float arg3, int arg4, float arg5); // 1115AE
+	/** CMotion8Controller::Update (11047C), ClearQueue (11048A), GetCursorType (110498) */
+	void update(uint32 elapsed);
+	void clearQueue();
+	int getCursorType(float x, float y);
+	/** CMotion8Controller::RenderDbg (1106E4) */
+	void renderDbg();
+	/** CMotion8Controller::CalcPath (1115AE): 2 without a grid */
+	int calcPath(float startX, float startY, float endX, float endY);
 
 private:
 	Scene *_scene; // +0
