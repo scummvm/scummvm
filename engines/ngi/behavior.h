@@ -39,7 +39,7 @@ struct BehaviorMove {
 	int _delay = 0;
 	uint32 _percent = 0;
 	int _flags = 0;
-	int16 _movementId = 0;
+	int _movementId = 0;
 	/** +8: the queue; the move of a copy has the key of its queue, copy << 16 | queue (F48D4) */
 	int _queueId = 0;
 	bool _mirror = false;

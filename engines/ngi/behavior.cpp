@@ -117,8 +117,8 @@ BehaviorAni::BehaviorAni(Scene *scene, const XmlNode &node) {
 		if (child.name() != "BHVR_MOVE")
 			continue;
 		BehaviorMove move;
-		move._staticId = static_cast<int16>(ids.find(child.attrStr("static", "")));
-		move._movementId = static_cast<int16>(ids.find(child.attrStr("id", "")));
+		move._staticId = ids.find(child.attrStr("static", ""));
+		move._movementId = ids.find(child.attrStr("id", ""));
 		move._queueId = ids.find(child.attrStr("queue", ""));
 		move._delay = child.attrInt("delay", 0);
 		move._percent = child.attrInt("percent", 0);
@@ -223,8 +223,8 @@ void BehaviorAni::setXmlData(const XmlNode &node) {
 			continue;
 		}
 		BehaviorMove &move = _items[0]._moves[i];
-		move._staticId = static_cast<int16>(ids.find(child.attrStr("static", "")));
-		move._movementId = static_cast<int16>(ids.find(child.attrStr("id", "")));
+		move._staticId = ids.find(child.attrStr("static", ""));
+		move._movementId = ids.find(child.attrStr("id", ""));
 		move._queueId = ids.find(child.attrStr("queue", ""));
 		move._delay = child.attrInt("delay", 0);
 		move._percent = child.attrInt("percent", 0);
@@ -615,8 +615,8 @@ void BehaviorAni::getXmlData(Common::String &text) const {
 		return;
 	for (const BehaviorMove &move : _items[0]._moves) {
 		xmlOpenNodeWithAttr(text, "BHVR_MOVE");
-		xmlSerializeString(text, "static", ids.findName(static_cast<uint16>(move._staticId)));
-		xmlSerializeString(text, "id", ids.findName(static_cast<uint16>(move._movementId)));
+		xmlSerializeString(text, "static", ids.findName(move._staticId));
+		xmlSerializeString(text, "id", ids.findName(move._movementId));
 		xmlSerializeString(text, "queue", ids.findName(move._queueId));
 		xmlSerializeInt(text, "delay", move._delay);
 		xmlSerializeInt(text, "percent", move._percent);
