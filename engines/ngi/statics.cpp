@@ -1013,7 +1013,7 @@ uint AniObject::unload() {
 }
 
 // CAniObject::IsTextureLoaded (F14D2)
-bool AniObject::isTextureLoaded() {
+bool AniObject::isTextureLoaded() const {
 	if (currMovement())
 		return currMovement()->isTextureLoaded();
 	return currStatics() && currStatics()->isTextureLoaded();

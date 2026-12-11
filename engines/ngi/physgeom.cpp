@@ -157,25 +157,12 @@ static float truncated(float value) {
 void VisForPhys::recalcVisible() {
 	const GeomRegion region = _geom->getRegion();
 	bool loadedHere = false;
-	bool loaded;
-	if (_visObj->_objtype == kObjTypeStaticANIObject)
-		loaded = static_cast<AniObject *>(_visObj)->isTextureLoaded();
-	else
-		loaded = static_cast<PictureObject *>(_visObj)->isTextureLoaded();
-	if (!loaded) {
-		if (_visObj->_objtype == kObjTypeStaticANIObject)
-			static_cast<AniObject *>(_visObj)->load();
-		else
-			static_cast<PictureObject *>(_visObj)->load();
+	if (!_visObj->isTextureLoaded()) {
+		_visObj->load();
 		loadedHere = true;
 	}
 
-	Vector2 fullSize;
-	if (_visObj->_objtype == kObjTypeStaticANIObject) {
-		fullSize = static_cast<AniObject *>(_visObj)->getFullSize();
-	} else {
-		fullSize = static_cast<PictureObject *>(_visObj)->getFullSizeF();
-	}
+	const Vector2 fullSize = _visObj->getFullSizeF();
 	const Vector2 size = region.getSize();
 	const float scaleX = size.x / fullSize.x;
 	const float scaleY = size.y / fullSize.y;
@@ -198,12 +185,8 @@ void VisForPhys::recalcVisible() {
 		_visObj->_scaleY = scaleY;
 	}
 
-	if (loadedHere) {
-		if (_visObj->_objtype == kObjTypeStaticANIObject)
-			static_cast<AniObject *>(_visObj)->unload();
-		else
-			static_cast<PictureObject *>(_visObj)->unload();
-	}
+	if (loadedHere)
+		_visObj->unload();
 }
 
 // CVisForPhys::SetVisibleObj (114AA8): the object is copied into the scene of the physics object

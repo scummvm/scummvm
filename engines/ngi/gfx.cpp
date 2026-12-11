@@ -273,16 +273,23 @@ void PictureObject::renderScrolled(float scrollX, float scrollY) {
 	_picture->blitTo(g_ngi->_backgroundSurface, pos, getRenderParams());
 }
 
+// CVisibleObject::RenderAtPos (1270B8): the texture at the position, scale, window, rotation
+void VisibleObject::renderAtPos(int x, int y, bool unscaled) {
+	Texture *texture = getTexture();
+	if (!texture)
+		return;
+	texture->loadIfNeeded();
+	RenderParams params = getRenderParams();
+	if (unscaled) {
+		params.scaleX = 1.0f;
+		params.scaleY = 1.0f;
+	}
+	texture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), params);
+}
+
 void PictureObject::renderAtPos(int x, int y, bool unscaled) {
 	if (g_ngi->_gameVersion >= 201509) {
-		// CVisibleObject::RenderAtPos: texture at the position with the object's scale, window, rotation
-		_picture->loadIfNeeded();
-		RenderParams params = getRenderParams();
-		if (unscaled) {
-			params.scaleX = 1.0f;
-			params.scaleY = 1.0f;
-		}
-		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(x, y), params);
+		VisibleObject::renderAtPos(x, y, unscaled);
 		return;
 	}
 	if (x == -1)

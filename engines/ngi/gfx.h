@@ -370,6 +370,14 @@ class VisibleObject : public GameObject {
 	bool hitTextureRect(float x, float y) const;
 	/** CVisibleObject::Hit (1277B6): the hit region, else the rectangle of the texture */
 	virtual bool visibleHit(float x, float y);
+	/** CVisibleObject::Load (FF5C4), Unload (FF5C8): the size loaded / freed, 0 for the base */
+	virtual uint load() { return 0; }
+	virtual uint unload() { return 0; }
+	/** CVisibleObject::GetTexture (FF5CC), IsTextureLoaded (FF5D0): none for the base */
+	virtual Texture *getTexture() const { return nullptr; }
+	virtual bool isTextureLoaded() const { return false; }
+	/** CVisibleObject::RenderAtPos (1270B8) for >= 201509: the texture at the position */
+	void renderAtPos(int x, int y, bool unscaled = false);
 
 	bool getPicAniInfo(PicAniInfo &info);
 	bool setPicAniInfo(const PicAniInfo &info);
@@ -395,11 +403,12 @@ public:
 	virtual bool load(MfcArchive &file, bool bigPicture);
 	bool load(MfcArchive &file) override { assert(0); return false; } // Disable base class
 	/** CPictureObject::Load / Unload (Android): the result is the size loaded / freed */
-	uint load();
-	uint unload();
+	uint load() override;
+	uint unload() override;
+	Texture *getTexture() const override { return _picture; }
 	/** CPictureObject::SetTexture (119E46): the old texture is unloaded first when unloadOld is set */
 	void setTexture(Texture *texture, bool unloadOld);
-	bool isTextureLoaded() const;
+	bool isTextureLoaded() const override;
 
 	Dims getFullSize() const { return _picture->getDimensions(); }
 	/** CPictureObject::GetFullSize (119BF0): scaled, zero without a texture */

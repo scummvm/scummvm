@@ -393,7 +393,7 @@ public:
 	bool isCycled() const;
 	bool isReverse() const;
 	/** CAniObject::GetTexture (F146A): the texture of the current movement or statics */
-	Texture *getTexture() const;
+	Texture *getTexture() const override;
 	/** CAniObject::Copy (F2960) */
 	AniObject *copy() override;
 	/** CAniObject::RemoveThis (EEB54): the scene forgets the object, then it goes */
@@ -438,10 +438,10 @@ public:
 	uint loadMovement(int movementId);
 	uint unloadMovement(int movementId);
 	/** CAniObject::Load and Unload (Android): all statics, the current movement if not preloaded */
-	uint load();
-	uint unload();
+	uint load() override;
+	uint unload() override;
 	/** CAniObject::IsTextureLoaded */
-	bool isTextureLoaded();
+	bool isTextureLoaded() const override;
 	/** CAniObject::PushToPreload: copies the movements the scene lacks into it, preloads them */
 	void pushToPreload(Scene *scene);
 	void preloadMovements(MovTable *mt);

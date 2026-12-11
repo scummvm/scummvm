@@ -68,17 +68,17 @@ public:
 	Selection(Scene *arg2, int arg3, uint32 *arg4);
 	~Selection() override {}
 	/** CSelection::GetTexture (1243CA) */
-	Texture *getTexture() const { return _texture; }
+	Texture *getTexture() const override { return _texture; }
 	/** CSelection::GetFullSize (1243CE): the texture, scaled */
-	Vector2 getFullSize() const;
+	Vector2 getFullSizeF() const override;
 	using VisibleObject::removeThis;
 	int removeThis(int arg2, int arg3); // 124402
-	uint loadTexture(); // 124418
+	uint load() override; // 124418
 	void setParam(const SelectionParams &params); // 12444E
 	void setRadius(int arg2); // 124476
 	void setSigma(float arg2); // 12447C
 	void setColor(); // 124482
-	uint unloadTexture(); // 1244B8
+	uint unload() override; // 1244B8
 	void blurTexture(); // 124810
 	void recreateTexture(); // 12486E
 	/** CSelection::Init (124904) */

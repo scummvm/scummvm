@@ -3154,6 +3154,14 @@ static void checkVisibleObject() {
 		"CAniObject::CAniObject: the class ids 1, 2 and 4");
 	check(selection.isClassId(1) && selection.isClassId(2) && selection.isClassId(10),
 		"CSelection::CSelection: the class ids 1, 2 and 10");
+	// the virtuals of CVisibleObject: Load, Unload, GetTexture, IsTextureLoaded, GetFullSize
+	check(visible.load() == 0 && visible.unload() == 0 && visible.getTexture() == nullptr && !visible.isTextureLoaded() && visible.getFullSizeF().x == 0.0f,
+		"CVisibleObject::Load, Unload, GetTexture, IsTextureLoaded: the base has no texture");
+	VisibleObject *asVisible = &selection;
+	check(asVisible->load() == 0 && asVisible->getTexture() == nullptr && asVisible->getFullSizeF().x == 0.0f,
+		"CSelection: Load, GetTexture and GetFullSize answer through the CVisibleObject slots (no texture made)");
+	asVisible = &picture;
+	check(asVisible->getTexture() == picture._picture && !asVisible->isTextureLoaded() == !picture.isTextureLoaded(), "CPictureObject::GetTexture is the picture");
 	ani._id = 4321;
 	AniObject *aniCopy = ani.copy();
 	check(aniCopy && aniCopy != &ani && aniCopy->_id == 4321 && aniCopy->isClassId(4) && !aniCopy->isCycled() && !aniCopy->isReverse()

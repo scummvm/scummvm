@@ -1654,7 +1654,7 @@ uint Scene::loadPictures() {
 				callWaitScreen(getLoadingPercent());
 		}
 		for (Selection *selection : _selections) {
-			size += selection->loadTexture();
+			size += selection->load();
 			if (_waitscreen)
 				callWaitScreen(getLoadingPercent());
 		}
@@ -1675,7 +1675,7 @@ uint Scene::unloadPictures() {
 			callWaitScreen(0);
 	}
 	for (Selection *selection : _selections) {
-		size += selection->unloadTexture();
+		size += selection->unload();
 		if (_waitscreen)
 			callWaitScreen(0);
 	}

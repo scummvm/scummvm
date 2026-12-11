@@ -58,7 +58,7 @@ Selection::Selection(Scene *arg2, int arg3, uint32 *arg4) {
 }
 
 // CSelection::GetFullSize (1243CE)
-Vector2 Selection::getFullSize() const {
+Vector2 Selection::getFullSizeF() const {
 	Vector2 size;
 	size.x = 0.0f;
 	size.y = 0.0f;
@@ -76,7 +76,7 @@ int Selection::removeThis(int arg2, int arg3) {
 }
 
 // CSelection::Load (124418): only the size of the texture that RecreateTexture made
-uint Selection::loadTexture() {
+uint Selection::load() {
 	return _texture ? _texture->getSizeInMemory() : 0;
 }
 
@@ -100,7 +100,7 @@ void Selection::setColor() {
 }
 
 // CSelection::Unload (1244B8)
-uint Selection::unloadTexture() {
+uint Selection::unload() {
 	if (!_texture) {
 		warning("STUB/untested: CSelection::Unload without the texture of RecreateTexture");
 		return 0;

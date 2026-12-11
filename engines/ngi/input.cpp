@@ -94,10 +94,7 @@ void CursorController::setCursorMode(bool enabled) {
 // CCursorController::Render (F5330)
 void CursorController::render() {
 	if (_object && _objectVisible) {
-		if (_object->_objtype == kObjTypePictureObject)
-			static_cast<PictureObject *>(_object)->renderAtPos(_screenX + _objectOffsetX, _screenY + _objectOffsetY);
-		else
-			warning("STUB/untested: CCursorController::Render of an object that is not a picture");
+		_object->renderAtPos(_screenX + _objectOffsetX, _screenY + _objectOffsetY);
 	}
 	if (_pointerShown) {
 		for (Cursor *cursor : _cursorsArray) {
@@ -144,28 +141,17 @@ void Cursor::init() {
 
 // CCursor::Render (F52FC)
 void Cursor::render(float x, float y) {
-	if (_object->_objtype == kObjTypePictureObject)
-		static_cast<PictureObject *>(_object)->renderAtPos(x - _offsetX, y - _offsetY);
-	else
-		warning("STUB/untested: CCursor::Render of an object that is not a picture");
+	_object->renderAtPos(x - _offsetX, y - _offsetY);
 }
 
 // CCursor::Load (F5498)
 uint Cursor::load() {
-	if (_object && _object->_objtype == kObjTypePictureObject)
-		return static_cast<PictureObject *>(_object)->load();
-	if (_object && _object->_objtype == kObjTypeStaticANIObject)
-		return static_cast<AniObject *>(_object)->load();
-	return 0;
+	return _object ? _object->load() : 0;
 }
 
 // CCursor::Unload (F54A8)
 uint Cursor::unload() {
-	if (_object && _object->_objtype == kObjTypePictureObject)
-		return static_cast<PictureObject *>(_object)->unload();
-	if (_object && _object->_objtype == kObjTypeStaticANIObject)
-		return static_cast<AniObject *>(_object)->unload();
-	return 0;
+	return _object ? _object->unload() : 0;
 }
 
 // CCursor::Update (F54B8)
