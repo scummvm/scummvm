@@ -197,11 +197,8 @@ void Sc11Controller::tryHitMan() {
 	if (hero()->getCenterF().x > 345.0f) {
 		if (hero()->getCenterF().x < 355.0f) {
 			hero()->setStatic(ST_MAN_RIGHT, false);
-			MessageQueue *queue = _scene->findMessageQueue(QU_SC11_MANFALL);
-			if (queue) {
-				MessageQueue *copy = new MessageQueue(queue, 0, 0);
-				_scene->runQueueObject(copy, hero(), 4);
-			}
+			MessageQueue *queue = copyQueue(_scene, QU_SC11_MANFALL);
+			_scene->runQueueObject(queue, hero(), 4);
 		}
 	}
 }
