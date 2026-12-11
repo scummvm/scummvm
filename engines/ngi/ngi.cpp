@@ -963,6 +963,9 @@ void NGIEngine::deleteModalObject() {
 
 // CGame::OnStartQueue (FCD3C); +4 (the game is serializable) is taken as set
 void NGIEngine::onStartQueue(uint32 queueId, uint32 sceneId) {
+	if (!_serializable)
+		return;
+
 	// CGObject::SaveXml, not the CGame one
 	if (!_snapshotTaken && _gameVersion >= 201509)
 		GObject::saveXml(true);
