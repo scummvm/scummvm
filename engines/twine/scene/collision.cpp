@@ -20,7 +20,10 @@
  */
 
 #include "twine/scene/collision.h"
+#include "twine/scene/dart.h"
+#include "common/endian.h"
 #include "common/util.h"
+#include "twine/audio/sound.h"
 #include "twine/debugger/debug_state.h"
 #include "twine/renderer/renderer.h"
 #include "twine/resources/resources.h"
@@ -85,9 +88,10 @@ void Collision::reajustPos(IVec3 &processActor, ShapeType brickShape) const {
 		return;
 	}
 
-	const int32 xw = (_collision.x * SIZE_BRICK_XZ) - DEMI_BRICK_XZ; // upper left corner of the brick
+	const int offset = _engine->isLBA2() ? 0 : DEMI_BRICK_XZ;
+	const int32 xw = (_collision.x * SIZE_BRICK_XZ) - offset; // upper left corner of the brick
 	const int32 yw = _collision.y * SIZE_BRICK_Y;
-	const int32 zw = (_collision.z * SIZE_BRICK_XZ) - DEMI_BRICK_XZ;
+	const int32 zw = (_collision.z * SIZE_BRICK_XZ) - offset;
 
 	// double-side stairs
 	switch (brickShape) {
@@ -217,7 +221,7 @@ void Collision::handlePushing(IVec3 &processActor, const IVec3 &minsTest, const 
 	}
 }
 
-bool Collision::checkValidObjPos(int32 actorIdx) {
+bool Collision::checkValidObjPos(int32 actorIdx, int32 ownerIdx) {
 	const ActorStruct *ptrobj = _engine->_scene->getActor(actorIdx);
 
 	const IVec3 m0 = ptrobj->posObj() + ptrobj->_boundingBox.mins;
@@ -252,7 +256,8 @@ bool Collision::checkValidObjPos(int32 actorIdx) {
 
 	for (int32 n = 0; n < _engine->_scene->_nbObjets; ++n) {
 		const ActorStruct *ptrobjt = _engine->_scene->getActor(n);
-		if (n != actorIdx && ptrobjt->_body != -1 && !ptrobj->_flags.bIsInvisible && ptrobjt->_carryBy != actorIdx) {
+		const bool invisible = _engine->isLBA2() ? ptrobjt->_flags.bIsInvisible : ptrobj->_flags.bIsInvisible;
+		if (n != actorIdx && n != ownerIdx && ptrobjt->_body != -1 && !invisible && ptrobjt->_carryBy != actorIdx) {
 			const IVec3 &t0 = ptrobjt->posObj() + ptrobjt->_boundingBox.mins;
 			const IVec3 &t1 = ptrobjt->posObj() + ptrobjt->_boundingBox.maxs;
 			if (m0.x < t1.x && m1.x > t0.x && m0.y < t1.y && m1.y > t0.y && m0.z < t1.z && m1.z > t0.z) {
@@ -331,6 +336,24 @@ int32 Collision::checkObjCol(int32 actorIdx) {
 					_engine->_actor->hitObj(actorIdx, a, ptrobj->_hitForce, ptrobj->_beta + LBAAngles::ANGLE_180);
 					ptrobj->_workFlags.bIsHitting = 0;
 				}
+			}
+		}
+	}
+	if (_engine->isLBA2() && ptrobj->_workFlags.bIsDoingSuperHit) {
+		const IVec3 extent(ptrobj->SizeSHit, ptrobj->SizeSHit, ptrobj->SizeSHit);
+		mins = ptrobj->_superHitPosition - extent;
+		maxs = ptrobj->_superHitPosition + extent;
+		for (int32 a = 0; a < _engine->_scene->_nbObjets; ++a) {
+			const ActorStruct *target = _engine->_scene->getActor(a);
+			if (a == actorIdx || target->_body == -1 || target->_flags.bIsInvisible || target->_carryBy == actorIdx) {
+				continue;
+			}
+			const IVec3 targetMins = target->posObj() + target->_boundingBox.mins;
+			const IVec3 targetMaxs = target->posObj() + target->_boundingBox.maxs;
+			if (mins.x < targetMaxs.x && maxs.x > targetMins.x && mins.y < targetMaxs.y && maxs.y > targetMins.y && mins.z < targetMaxs.z && maxs.z > targetMins.z) {
+				_engine->_actor->hitObj(actorIdx, a, ptrobj->_hitForce, ptrobj->_beta + LBAAngles::ANGLE_180);
+				ptrobj->_workFlags.bIsDoingSuperHit = 0;
+				ptrobj->_workFlags.bWAIT_SUPER_HIT = 1;
 			}
 		}
 	}
@@ -443,23 +466,67 @@ void Collision::receptionObj(int actorIdx) {
 }
 
 int32 Collision::extraCheckObjCol(ExtraListStruct *extra, int32 actorIdx) {
-	const BoundingBox *bbox = _engine->_resources->_spriteBoundingBox.bbox(extra->sprite);
+	const BodyData *body = (extra->type & ExtraType::DART_PROJECTILE) ? _engine->_dart->model() : nullptr;
+	const BoundingBox *bbox = nullptr;
+	BoundingBox modelBox;
+	if (extra->sprite == kExtraModelSprite) {
+		body = _engine->_resources->getObjectModel(extra->body);
+		if (body) {
+			modelBox = body->bbox;
+			const int32 halfWidth = ((modelBox.maxs.x - modelBox.mins.x) + (modelBox.maxs.z - modelBox.mins.z)) / 4;
+			modelBox.mins.x = modelBox.mins.z = -halfWidth;
+			modelBox.maxs.x = modelBox.maxs.z = halfWidth;
+			bbox = &modelBox;
+		}
+	} else {
+		bbox = body ? &body->bbox : _engine->_resources->getSpriteBounds(extra->sprite).bbox(extra->sprite);
+	}
+	if (!bbox) {
+		return -1;
+	}
 	const IVec3 mins = bbox->mins + extra->pos;
 	const IVec3 maxs = bbox->maxs + extra->pos;
 
 	for (int32 a = 0; a < _engine->_scene->_nbObjets; a++) {
 		const ActorStruct *actorTest = _engine->_scene->getActor(a);
 
-		if (a != actorIdx && actorTest->_body != -1) {
+		if ((a != actorIdx || (extra->type & ExtraType::HIT_OWNER)) && actorTest->_body != -1) {
+			if (_engine->isLBA2() && actorTest->_flags.bIsInvisible) {
+				continue;
+			}
 			const IVec3 minsTest = actorTest->posObj() + actorTest->_boundingBox.mins;
 			const IVec3 maxsTest = actorTest->posObj() + actorTest->_boundingBox.maxs;
 
 			if (mins.x < maxsTest.x && maxs.x > minsTest.x && mins.y < maxsTest.y && maxs.y > minsTest.y && mins.z < maxsTest.z && maxs.z > minsTest.z) {
-				if (extra->strengthOfHit != 0) {
+				if (a == actorIdx && (extra->type & ExtraType::WAIT_CLEAR_OWNER)) {
+					continue;
+				}
+				if (extra->strengthOfHit != 0 && (!_engine->isLBA2() || (actorIdx >= 0 && actorIdx < _engine->_scene->_nbObjets))) {
+					if (_engine->isLBA2() && actorIdx >= 0 && (extra->type & ExtraType::REFLECTABLE) &&
+						(extra->type & ExtraType::FLY) && actorTest->_workFlags.bOK_RENVOIE) {
+						const int32 bearing = _engine->_movements->getAngle(actorTest->posObj(), extra->pos);
+						const int32 angle = ClampAngle(actorTest->_beta - bearing + LBAAngles::ANGLE_90);
+						if (angle <= LBAAngles::ANGLE_180) {
+							extra->destPos.x = -extra->destPos.x;
+							extra->destPos.y = 10;
+							extra->destPos.z = -extra->destPos.z;
+							extra->angle = 2;
+							extra->lastPos = extra->pos;
+							extra->spawnTime = _engine->timerRef;
+							extra->payload.actorIdx = a;
+							extra->strengthOfHit = extra->reflectedStrength;
+							extra->type &= ~ExtraType::SCRIPTED_IMPACT;
+							debugC(3, kDebugCollision, "Actor %d reflected projectile from actor %d", a, actorIdx);
+							return -1;
+						}
+					}
 					_engine->_actor->hitObj(actorIdx, a, extra->strengthOfHit, -1);
 				}
 
 				return a;
+			}
+			if (a == actorIdx) {
+				extra->type &= ~ExtraType::WAIT_CLEAR_OWNER;
 			}
 		}
 	}
@@ -493,14 +560,15 @@ bool Collision::fullWorldColBrick(int32 x, int32 y, int32 z, const IVec3 &oldPos
 
 int32 Collision::extraCheckExtraCol(ExtraListStruct *extra, int32 extraIdx) const {
 	int32 index = extra->sprite;
-	const BoundingBox *bbox = _engine->_resources->_spriteBoundingBox.bbox(index);
+	const BoundingBox *bbox = _engine->_resources->getSpriteBounds(index).bbox(index);
 	const IVec3 mins = bbox->mins + extra->pos;
 	const IVec3 maxs = bbox->maxs + extra->pos;
 
 	for (int32 i = 0; i < EXTRA_MAX_ENTRIES; i++) {
 		const ExtraListStruct *extraTest = &_engine->_extra->_extraList[i];
 		if (i != extraIdx && extraTest->sprite != -1) {
-			const BoundingBox *testbbox = _engine->_resources->_spriteBoundingBox.bbox(++index);
+			++index;
+			const BoundingBox *testbbox = _engine->_resources->getSpriteBounds(index).bbox(index);
 			const IVec3 minsTest = testbbox->mins + extraTest->pos;
 			const IVec3 maxsTest = testbbox->maxs + extraTest->pos;
 
@@ -518,7 +586,181 @@ int32 Collision::extraCheckExtraCol(ExtraListStruct *extra, int32 extraIdx) cons
 
 void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 	debugC(3, kDebugLevels::kDebugCollision, "Collision::doImpact(%i, %i, %i, %i, %i)", num, x, y, z, owner);
-	// TODO: Implement me
+	if (!_engine->isLBA2()) {
+		return;
+	}
+
+	const uint8 *blob = _engine->_resources->_impactPtr;
+	const uint32 blobSize = _engine->_resources->_impactSize;
+	if (!blob || blobSize < 4) {
+		return;
+	}
+
+	const uint32 firstOff = READ_LE_UINT32(blob);
+	const uint32 numImpacts = firstOff / 4;
+	if ((uint32)num >= numImpacts) {
+		return;
+	}
+
+	const uint32 off = READ_LE_UINT32(blob + num * 4);
+	if (off >= blobSize) {
+		return;
+	}
+
+	int32 beta = 0;
+	// classic: owner != 255 - use actor facing
+	if (owner != 255 && owner >= 0 && owner < NUM_MAX_ACTORS) {
+		beta = _engine->_scene->getActor(owner)->_beta;
+	}
+
+	const uint8 *ptr = blob + off;
+	const uint8 *end = blob + blobSize;
+	enum {
+		IMP_END = 0,
+		IMP_SAMPLE = 2,
+		IMP_FLOW = 3,
+		IMP_THROW = 4,
+		IMP_THROW_POF = 5,
+		IMP_THROW_OBJ = 6,
+		IMP_SPRITE = 7,
+		IMP_FLOW_SPRITE = 8,
+		IMP_FLOW_OBJ = 9,
+		IMP_FLOW_POF = 10
+	};
+
+	while (ptr < end) {
+		const uint8 command = *ptr++;
+		if (command == IMP_END) {
+			break;
+		}
+		switch (command) {
+		case IMP_SAMPLE: {
+			if (ptr + 7 > end) {
+				return;
+			}
+			const int16 sample = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 freq = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 decal = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const uint8 volume = *ptr++;
+			_engine->_sound->_parmSampleDecalage = decal;
+			_engine->_sound->_parmSampleVolume = volume;
+			_engine->_sound->mixSample3D(sample, (uint16)freq, 1, IVec3(x, y, z), owner);
+			break;
+		}
+		case IMP_FLOW:
+			if (ptr >= end) {
+				return;
+			}
+			_engine->_extra->createPixelFlow(IVec3(x, y, z), beta, *ptr++);
+			break;
+		case IMP_THROW: {
+			if (ptr + 11 > end) {
+				return;
+			}
+			const int16 sprite = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 alpha = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			int16 throwBeta = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 speed = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 poids = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const uint8 force = *ptr++;
+			throwBeta = (throwBeta + beta) & (LBAAngles::ANGLE_360 - 1);
+			_engine->_extra->throwExtra(owner, x, y, z, sprite, alpha, throwBeta, speed, poids, force);
+			break;
+		}
+		case IMP_THROW_POF: {
+			if (ptr + 14 > end) {
+				return;
+			}
+			const int16 pof = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 alpha = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			int16 throwBeta = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 speed = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int16 poids = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int32 scale = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			throwBeta = (throwBeta + beta) & (LBAAngles::ANGLE_360 - 1);
+			// classic reads the same S32 twice for scale_deb/scale_fin, duree/rot/timeout = 0
+			_engine->_extra->initExtraPof(x, y, z, pof, alpha, throwBeta, speed, poids, scale, scale, 0, 0, 0);
+			break;
+		}
+		case IMP_THROW_OBJ: {
+			if (ptr + 13 > end) {
+				return;
+			}
+			const int16 model = READ_LE_INT16(ptr);
+			const int16 alpha = READ_LE_INT16(ptr + 2);
+			const int32 throwBeta = beta + READ_LE_INT16(ptr + 4);
+			const int16 speed = READ_LE_INT16(ptr + 6);
+			const int16 weight = READ_LE_INT16(ptr + 8);
+			const int16 rotation = READ_LE_INT16(ptr + 10);
+			_engine->_extra->throwExtraModel(owner, IVec3(x, y, z), model, alpha, throwBeta, speed, rotation, weight, ptr[12]);
+			ptr += 13;
+			break;
+		}
+		case IMP_SPRITE: {
+			if (ptr + 14 > end) {
+				return;
+			}
+			_engine->_extra->initExtraAnimSprite(owner, IVec3(x, y, z), READ_LE_INT16(ptr), READ_LE_INT16(ptr + 2),
+				READ_LE_INT32(ptr + 4), READ_LE_INT32(ptr + 8), ptr[12] != 0, ptr[13]);
+			ptr += 14;
+			break;
+		}
+		case IMP_FLOW_SPRITE: {
+			if (ptr + 15 > end) {
+				return;
+			}
+			_engine->_extra->createExtraParticleFlow(ExtraFlowType::Sprite, owner, IVec3(x, y, z), 0, ptr[0],
+				READ_LE_INT16(ptr + 1), READ_LE_INT16(ptr + 3), READ_LE_INT32(ptr + 9), ptr[13], READ_LE_INT32(ptr + 5), ptr[14]);
+			ptr += 15;
+			break;
+		}
+		case IMP_FLOW_OBJ: {
+			if (ptr + 4 > end) {
+				return;
+			}
+			_engine->_extra->createExtraParticleFlow(ExtraFlowType::Model, owner, IVec3(x, y, z), beta, ptr[0],
+				READ_LE_INT16(ptr + 1), 0, 0, 0, 0, ptr[3]);
+			ptr += 4;
+			break;
+		}
+		case IMP_FLOW_POF: {
+			if (ptr + 17 > end) {
+				return;
+			}
+			const uint8 flowIdx = *ptr++;
+			const int16 pof = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			const int32 scaleDeb = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			const int32 scaleFin = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			const int32 tempo = (int32)READ_LE_INT32(ptr);
+			ptr += 4;
+			const int16 speedRot = (int16)READ_LE_INT16(ptr);
+			ptr += 2;
+			_engine->_extra->createExtraParticleFlow(ExtraFlowType::Pof, owner, IVec3(x, y, z), beta, flowIdx,
+				pof, speedRot, scaleDeb, scaleFin, tempo, 0);
+			break;
+		}
+		default:
+			warning("DoImpact: unknown command %u in impact %i", command, num);
+			return;
+		}
+	}
 }
 
 } // namespace TwinE

@@ -85,6 +85,19 @@ enum TwinEActionType {
 	HolomapDown,
 	HolomapNext,
 	HolomapPrev,
+	HolomapZoom,
+	UIAttract,
+	SelectMagicBall,
+	SelectDarts,
+	SelectBlowpipe,
+	SelectConch,
+	SelectGlove,
+	SelectLaser,
+	SelectSabre,
+	ReleasePenguin,
+	CastProtection,
+	CastLightning,
+	Dodge,
 
 	Max
 };
@@ -129,6 +142,7 @@ public:
 	 * @sa isPressed()
 	 */
 	bool isActionActive(TwinEActionType actionType, bool onlyFirstTime = true) const;
+	bool hasAnyAction() const;
 
 	void resetLastHoveredMousePosition();
 	bool isMouseHovering(const Common::Rect &rect, bool onlyIfMoved = true);

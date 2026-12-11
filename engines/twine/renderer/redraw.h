@@ -50,7 +50,8 @@ enum class OverlayType {
 
 enum class OverlayPosType {
 	koNormal = 0,
-	koFollowActor = 1
+	koFollowActor = 1,
+	koActorCountdown = 2
 };
 
 /** Overlay list structure */
@@ -61,11 +62,11 @@ struct OverlayListStruct {
 	OverlayType type = OverlayType::koSprite;
 	int16 info = 0; // text = actor | total coins
 	OverlayPosType move = OverlayPosType::koNormal;
-	int16 timerEnd = 0; // life time in ticks - see toSeconds()
+	int32 timerEnd = 0; // life time in ticks - see toSeconds()
 };
 
 struct DrawListStruct {
-	int16 z = 0; // depth sorting value
+	int32 z = 0; // depth sorting value
 	uint32 type = 0;
 	// NumObj was also used with mask of type and numObj - we are
 	// not masking the value in numObj, but store the type in type
@@ -90,6 +91,7 @@ struct DrawListStruct {
 #define NUM_OBJ_MASK (TYPE_OBJ_FIRST - 1)
 
 class TwinEEngine;
+class BodyData;
 class Redraw {
 private:
 	TwinEEngine *_engine;
@@ -101,7 +103,9 @@ private:
 		DrawActorSprites = (4 << TYPE_OBJ_SHIFT), // TYPE_OBJ_SPRITE
 		DrawZoneDec = (5 << TYPE_OBJ_SHIFT),
 		DrawExtras = (6 << TYPE_OBJ_SHIFT), // TYPE_EXTRA
-		DrawPrimitive = (7 << TYPE_OBJ_SHIFT)
+		DrawPrimitive = (7 << TYPE_OBJ_SHIFT),
+		DrawDart = (8 << TYPE_OBJ_SHIFT),
+		DrawFlow = (9 << TYPE_OBJ_SHIFT)
 	};
 
 	Common::Rect _currentRedrawList[300];
@@ -130,14 +134,16 @@ private:
 	void updateOverlayTypePosition(int16 x1, int16 y1, int16 x2, int16 y2);
 
 	void processDrawListShadows(const DrawListStruct& drawCmd);
-	void processDrawListActors(const DrawListStruct& drawCmd, bool bgRedraw);
+	void processDrawListActors(const DrawListStruct& drawCmd, bool bgRedraw, int32 speakingActor);
 	void processDrawListActorSprites(const DrawListStruct& drawCmd, bool bgRedraw);
 	void processDrawListExtras(const DrawListStruct& drawCmd);
+	void drawDart(const IVec3 &position, int alpha, int beta);
+	void drawExtraModel(const IVec3 &position, int alpha, int beta, const BodyData &body);
 
 	int32 fillActorDrawingList(DrawListStruct *drawList, bool bgRedraw);
 	int32 fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos);
 	void correctZLevels(DrawListStruct *drawList, int32 drawListPos);
-	void processDrawList(DrawListStruct *drawList, int32 drawListPos, bool bgRedraw);
+	void processDrawList(DrawListStruct *drawList, int32 drawListPos, bool bgRedraw, int32 speakingActor);
 	void renderOverlays();
 	void renderText();
 
@@ -192,7 +198,7 @@ public:
 	 * This is responsible for the entire game screen redraw
 	 * @param bgRedraw true if we want to redraw background grid, false if we want to update certain screen areas
 	 */
-	void drawScene(bool bgRedraw);
+	void drawScene(bool bgRedraw, bool rainFalls = false, int32 speakingActor = -1);
 
 	/** Draw dialogue sprite image */
 	void drawBubble(int32 actorIdx);

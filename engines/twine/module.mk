@@ -9,6 +9,7 @@ MODULE_OBJS := \
 	\
 	menu/interface.o \
 	menu/menu.o \
+	menu/credits.o \
 	menu/menuoptions.o \
 	\
 	parser/anim.o \
@@ -21,6 +22,8 @@ MODULE_OBJS := \
 	parser/sprite.o \
 	parser/text.o \
 	\
+	renderer/renderer_indexed.o \
+	renderer/renderer_software.o \
 	renderer/redraw.o \
 	renderer/renderer.o \
 	renderer/screens.o \
@@ -30,12 +33,14 @@ MODULE_OBJS := \
 	scene/buggy.o \
 	scene/collision.o \
 	scene/dart.o \
+	scene/exterior.o \
 	scene/extra.o \
 	scene/gamestate.o \
 	scene/grid.o \
 	scene/movements.o \
 	scene/rain.o \
 	scene/scene.o \
+	scene/savelba2.o \
 	scene/wagon.o \
 	\
 	script/script_life.o \
@@ -48,6 +53,7 @@ MODULE_OBJS := \
 	resources/hqr.o \
 	resources/lzss.o \
 	resources/resources.o \
+	resources/texture_animation.o \
 	\
 	movies.o \
 	holomap_v1.o \
@@ -62,6 +68,18 @@ MODULE_OBJS := \
 ifdef USE_IMGUI
 MODULE_OBJS += \
 	debugger/debugtools.o
+endif
+
+ifdef USE_OPENGL_GAME
+MODULE_OBJS += renderer/renderer_gl.o
+endif
+
+ifdef USE_OPENGL_SHADERS
+MODULE_OBJS += renderer/renderer_gl2.o
+endif
+
+ifdef USE_TINYGL
+MODULE_OBJS += renderer/renderer_tinygl.o
 endif
 
 # This module can be built as a plugin

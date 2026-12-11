@@ -42,44 +42,31 @@ void LzssReadStream::decodeLZSS(Common::ReadStream *in, uint32 mode, uint32 data
 		return;
 	}
 
-	uint8 *dst = _outLzssBufData;
-	int32 remainingBytes = (int32)dataSize;
-
-	do {
-		uint8 b = in->readByte();
-		for (int32 d = 0; d < 8; d++) {
-			if (in->eos() || in->err()) {
-				_err = dataSize > 0;
-				return;
-			}
-			int32 length;
-			if (!(b & (1 << d))) {
-				const uint16 offset = in->readUint16LE();
-				length = (offset & 0x0F) + (mode + 1);
-				const uint8 *ptr = dst - (offset >> 4) - 1;
-				if (remainingBytes < length) {
+	uint32 written = 0;
+	while (written < dataSize) {
+		const byte flags = in->readByte();
+		for (uint32 bit = 0; bit < 8 && written < dataSize; ++bit) {
+			if (flags & (1 << bit)) {
+				byte literal;
+				if (in->read(&literal, 1) != 1) {
 					_err = true;
 					return;
 				}
-				remainingBytes -= length;
-				for (int32 i = 0; i < length; i++) {
-					*dst++ = *ptr++;
-				}
+				_outLzssBufData[written++] = literal;
 			} else {
-				length = 1;
-				if (remainingBytes < length) {
+				const uint16 token = in->readUint16LE();
+				const uint32 length = (token & 0x0F) + mode + 1;
+				const uint32 distance = (token >> 4) + 1;
+				if (in->eos() || in->err() || distance > written || length > dataSize - written) {
 					_err = true;
 					return;
 				}
-				remainingBytes -= length;
-				*dst++ = in->readByte();
-			}
-			dataSize -= length;
-			if (dataSize <= 0) {
-				return;
+				for (uint32 i = 0; i < length; ++i, ++written) {
+					_outLzssBufData[written] = _outLzssBufData[written - distance];
+				}
 			}
 		}
-	} while (dataSize);
+	}
 }
 
 bool LzssReadStream::eos() const {
@@ -99,11 +86,17 @@ uint32 LzssReadStream::read(void *buf, uint32 dataSize) {
 }
 
 bool LzssReadStream::seek(int64 offset, int whence) {
-	if (whence == SEEK_SET) {
-		_pos = offset;
-	} else if (whence == SEEK_CUR) {
-		_pos += offset;
+	if (whence == SEEK_CUR) {
+		offset += _pos;
+	} else if (whence == SEEK_END) {
+		offset += _size;
+	} else if (whence != SEEK_SET) {
+		return false;
 	}
+	if (offset < 0 || offset > _size) {
+		return false;
+	}
+	_pos = offset;
 	return true;
 }
 

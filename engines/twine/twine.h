@@ -114,6 +114,13 @@ struct ConfigFile {
 	int32 PolygonDetails = 2;
 	/** Scenery Zoom */
 	bool SceZoom = false;
+
+	// LBA2 options (Classic hierarchical Options / Advanced)
+	bool ReverseStereo = false;
+	bool AllCameras = true;
+	bool VideoFullScreen = true;
+	bool FollowCamera = false;
+	bool DisplayFullScreen = true;
 };
 
 class Actor;
@@ -219,14 +226,16 @@ private:
 	Common::Language _gameLang;
 
 	void processBookOfBu();
+	void processSlate();
 	void processBonusList();
-	void processInventoryAction();
+	void processInventoryAction(bool showMenu = true);
+	bool useLba2InventoryItem(int32 item);
 	void processOptionsMenu();
 
 	void initConfigurations();
 	/** Initialize all needed stuffs at first time running engine */
 	void initAll();
-	void introduction();
+	void introduction(bool firstLba2Game);
 	void processActorSamplePosition(int32 actorIdx);
 	/** Allocate video memory, both front and back buffers */
 	void allocVideoMemory(int32 w, int32 h);
@@ -240,6 +249,9 @@ public:
 	TwinEEngine(OSystem *system, Common::Language language, uint32 flagsTwineGameType, Common::Platform platform, TwineGameType gameType);
 	~TwinEEngine() override;
 
+	/** The LBA2 session can resume in memory or from its autosave after attract mode. */
+	bool _canResumeGame = false;
+
 	Common::Error run() override;
 	bool hasFeature(EngineFeature f) const override;
 
@@ -247,24 +259,31 @@ public:
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 
 	int32 toSeconds(int x) const;
+	int32 timerTick() const { return isLBA2() ? (1000 / DEFAULT_HZ) : 1; }
 	void wipeSaveSlot(int slot);
 	SaveStateList getSaveSlots() const;
-	void autoSave();
+	bool autoSave();
 
 	void pushMouseCursorVisible();
 	void popMouseCursorVisible();
+	void configureControls();
 
 	bool isCDROM() const { return true; /* TODO */}
 	bool isLBA1() const { return _gameType == TwineGameType::GType_LBA; }
 	bool isLBA2() const { return _gameType == TwineGameType::GType_LBA2; }
 	bool isLBASlideShow() const { return _gameType == TwineGameType::GType_LBASHOW; }
 	bool isPreview() const { return (_gameFlags & TwinE::TF_PREVIEW) != 0; }
+	bool isLBA2Demo1996() const { return (_gameFlags & TwinE::TF_LBA2_DEMO_1996) != 0; }
+	bool isLBA2Demo1997() const { return isLBA2() && isDemo() && !isLBA2Demo1996(); }
+	bool loadLba2DemoCheckpoint(int32 checkpoint);
 	bool isMod() const { return (_gameFlags & TwinE::TF_MOD) != 0; }
 	bool isDotEmuEnhanced() const { return (_gameFlags & TwinE::TF_DOTEMU_ENHANCED) != 0; }
 	bool isLba1Classic() const { return (_gameFlags & TwinE::TF_LBA1_CLASSIC) != 0; }
+	bool isLba2Classic() const { return (_gameFlags & TwinE::TF_LBA2_CLASSIC) != 0; }
 	bool isDemo() const { return (_gameFlags & ADGF_DEMO) != 0; };
 	bool isAndroid() const { return _platform == Common::Platform::kPlatformAndroid; };
 	const char *getGameId() const;
@@ -324,6 +343,8 @@ public:
 	uint32 _gameFlags = 0u;
 	Common::Platform _platform;
 	bool _flagRain = false;
+	bool _lba2Attract = false;
+	int32 _lba2DemoCheckpoint = 0;
 
 	/** Disable screen recenter */
 	bool _cameraZone = false;

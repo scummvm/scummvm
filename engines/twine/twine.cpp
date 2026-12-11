@@ -23,6 +23,8 @@
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/error.h"
+#include "common/memstream.h"
+#include "common/ptr.h"
 #include "common/savefile.h"
 #include "common/scummsys.h"
 #include "common/str.h"
@@ -30,6 +32,7 @@
 #include "common/system.h"
 #include "common/text-to-speech.h"
 #include "common/textconsole.h"
+#include "engines/dialogs.h"
 #include "engines/metaengine.h"
 #include "engines/util.h"
 #include "graphics/cursorman.h"
@@ -77,6 +80,10 @@
 #ifdef USE_IMGUI
 #include "twine/debugger/debugtools.h"
 #endif
+#ifdef ENABLE_EVENTRECORDER
+#include "gui/EventRecorder.h"
+#endif
+
 namespace TwinE {
 
 ScopedCursor::ScopedCursor(TwinEEngine *engine) : _engine(engine) {
@@ -165,6 +172,10 @@ TwinEEngine::TwinEEngine(OSystem *system, Common::Language language, uint32 flag
 	if (isLBA2()) {
 		SearchMan.addSubDirectoryMatching(gameDataDir, "video");
 		SearchMan.addSubDirectoryMatching(gameDataDir, "music");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/vox");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/video");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/music");
 	}
 
 	if (isLba1Classic()) {
@@ -178,6 +189,27 @@ TwinEEngine::TwinEEngine(OSystem *system, Common::Language language, uint32 flag
 		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/de_voice");
 		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/en_voice");
 		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/fr_voice");
+	}
+
+	if (isLba2Classic()) {
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/vox");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/video");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "common/music");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/images");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/de_voice");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/en_voice");
+		SearchMan.addSubDirectoryMatching(gameDataDir, "commonclassic/voices/fr_voice");
+		// GOG layouts often set path to Common/; CommonClassic sits beside it.
+		const Common::FSNode parentDir = gameDataDir.getParent();
+		if (parentDir.exists()) {
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/images");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/voices/de_voice");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/voices/en_voice");
+			SearchMan.addSubDirectoryMatching(parentDir, "commonclassic/voices/fr_voice");
+		}
 	}
 
 	if (isDotEmuEnhanced()) {
@@ -293,6 +325,19 @@ void TwinEEngine::popMouseCursorVisible() {
 	}
 }
 
+void TwinEEngine::configureControls() {
+	GUI::ConfigDialog dialog(GUI::ConfigDialog::InitialTab::Keymaps);
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.setRecordModalDialog(true);
+#endif
+	runDialog(dialog);
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.setRecordModalDialog(false);
+#endif
+	_input->resetActionStates();
+	_input->resetLastHoveredMousePosition();
+}
+
 Common::Error TwinEEngine::run() {
 #ifdef USE_IMGUI
 	ImGuiCallbacks callbacks;
@@ -330,10 +375,11 @@ Common::Error TwinEEngine::run() {
 		playSlideShow(this);
 		return Common::kNoError;
 	}
-	_renderer->init(w, h);
+	_renderer->init();
 	_grid->init(w, h);
 	initAll();
-	introduction();
+	const bool firstLba2Game = isLBA2Demo1996() || (isLBA2() && !isDemo() && getSaveSlots().empty());
+	introduction(firstLba2Game);
 	_sound->stopSamples();
 	saveFrontBuffer();
 
@@ -367,6 +413,9 @@ Common::Error TwinEEngine::run() {
 			_scene->_flagChgCube = ScenePositionType::kScene;
 			_state = EngineState::GameLoop;
 		}
+	}
+	if (firstLba2Game && _state == EngineState::Menu && !shouldQuit() && _menuOptions->newGameMenu()) {
+		_state = EngineState::GameLoop;
 	}
 
 	bool quitGame = false;
@@ -458,7 +507,28 @@ void TwinEEngine::wipeSaveSlot(int slot) {
 	saveFileMan->removeSavefile(saveFile);
 }
 
-bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) { return _scene->isGameRunning() && _scene->_sceneHero->_genBody != BodyType::btNone; }
+bool TwinEEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	if (!_scene->isGameRunning() || _scene->_sceneHero->_genBody == BodyType::btNone) {
+		return false;
+	}
+	if (isLBA1()) {
+		return true;
+	}
+	const ActorStruct &hero = *_scene->_sceneHero;
+	return !isLBA2Demo1996() && !_lba2Attract && hero._lifePoint > 0 && hero._body != -1 && !hero._flags.bIsInvisible &&
+		_scene->_numCube != Exterior::kPhantomCube && _gameState->hasGameFlag(157) <= 0;
+}
+
+bool TwinEEngine::loadLba2DemoCheckpoint(int32 checkpoint) {
+	const Common::String name = Common::String::format("demo%d.lba", checkpoint);
+	Common::File save;
+	if ((!save.open(Common::Path(name)) && !save.open(Common::Path("save").appendComponent(name))) || !_gameState->loadGame(&save)) {
+		warning("Unable to load LBA2 demo checkpoint %s", name.c_str());
+		return false;
+	}
+	_lba2DemoCheckpoint = checkpoint;
+	return true;
+}
 
 Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	debug("load game stream");
@@ -469,6 +539,26 @@ Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	return Common::Error(Common::kNoError);
 }
 
+Common::Error TwinEEngine::saveGameState(int slot, const Common::String &desc, bool isAutosave) {
+	if (isLBA1()) {
+		return Engine::saveGameState(slot, desc, isAutosave);
+	}
+
+	Common::MemoryWriteStreamDynamic data(DisposeAfterUse::YES);
+	const Common::Error result = saveGameStream(&data, isAutosave);
+	if (result.getCode() != Common::kNoError) {
+		return result;
+	}
+	// Leave the native LBA payload at the beginning of the file.
+	Common::ScopedPtr<Common::OutSaveFile> file(getSaveFileManager()->openForSaving(getSaveStateName(slot), false));
+	if (!file || file->write(data.getData(), data.size()) != data.size()) {
+		return Common::kWritingFailed;
+	}
+	getMetaEngine()->appendExtendedSave(file.get(), getTotalPlayTime(), desc, isAutosave);
+	file->finalize();
+	return file->err() ? Common::kWritingFailed : Common::kNoError;
+}
+
 Common::Error TwinEEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
 	if (!_gameState->saveGame(stream)) {
 		return Common::Error(Common::kWritingFailed);
@@ -476,10 +566,13 @@ Common::Error TwinEEngine::saveGameStream(Common::WriteStream *stream, bool isAu
 	return Common::Error(Common::kNoError);
 }
 
-void TwinEEngine::autoSave() {
+bool TwinEEngine::autoSave() {
+	if (isLBA2() && !canSaveGameStateCurrently()) {
+		return false;
+	}
 	Common::U32String originalSceneName(_gameState->_sceneName, Common::kDos850);
 	const Common::String sceneName = originalSceneName.encode(Common::kUtf8);
-	saveGameState(getAutosaveSlot(), sceneName, true);
+	return saveGameState(getAutosaveSlot(), sceneName, true).getCode() == Common::kNoError;
 }
 
 void TwinEEngine::allocVideoMemory(int32 w, int32 h) {
@@ -525,7 +618,7 @@ void TwinEEngine::initConfigurations() {
 	_cfgfile._languageId = getLanguageTypeIndex(lng);
 	ConfMan.registerDefault("audio_language", ListLanguage[_cfgfile._languageId].voice);
 
-	_cfgfile.FlagDisplayText = ConfGetBoolOrDefault("displaytext", true); // TODO: use subtitles
+	_cfgfile.FlagDisplayText = isLBA2() ? ConfGetBoolOrDefault("subtitles", ConfGetBoolOrDefault("displaytext", true)) : ConfGetBoolOrDefault("displaytext", true);
 	const Common::String midiType = ConfGetOrDefault("miditype", "auto");
 	if (midiType == "None") {
 		_cfgfile.MidiType = MIDIFILE_NONE;
@@ -566,6 +659,11 @@ void TwinEEngine::initConfigurations() {
 	_cfgfile.ShadowMode = ConfGetIntOrDefault("shadow", 2);
 	_cfgfile.SceZoom = ConfGetBoolOrDefault("scezoom", false);
 	_cfgfile.PolygonDetails = ConfGetIntOrDefault("polygondetails", 2);
+	_cfgfile.ReverseStereo = ConfGetBoolOrDefault("reversestereo", false);
+	_cfgfile.AllCameras = ConfGetBoolOrDefault("allcameras", true);
+	_cfgfile.VideoFullScreen = ConfGetBoolOrDefault("videofullscreen", true);
+	_cfgfile.FollowCamera = ConfGetBoolOrDefault("followcamera", false);
+	_cfgfile.DisplayFullScreen = ConfGetBoolOrDefault("fullscreen", ConfGetBoolOrDefault("displayfullscreen", true));
 
 	Common::TextToSpeechManager *ttsMan = g_system->getTextToSpeechManager();
 	if (ttsMan != nullptr)
@@ -611,14 +709,15 @@ void TwinEEngine::clearScreenMinMax(Common::Rect &rect) {
 	rect.bottom = -0x7D00;
 }
 
-void TwinEEngine::introduction() {
+void TwinEEngine::introduction(bool firstLba2Game) {
 	_input->enableKeyMap(cutsceneKeyMapId);
 	// Display company logo
 	bool abort = false;
 
-	if (isLBA2()) {
-		// abort |= _screens->loadImageDelay(_resources->activisionLogo(), 7);
-		abort |= _screens->loadImageDelay(_resources->eaLogo(), 7);
+	if (isLBA2() && !isLba2Classic()) {
+		if (HQR::numEntries(Resources::HQR_SCREEN_FILE) > 75) {
+			abort |= _screens->loadImageDelay(_resources->eaLogo(), 7);
+		}
 	}
 
 	if (isLba1Classic()) {
@@ -629,11 +728,21 @@ void TwinEEngine::introduction() {
 		if (!abort) {
 			abort |= _screens->loadBitmapDelay("TLBA1C_640_480_256.bmp", 3);
 		}
+	} else if (isLba2Classic()) {
+		abort |= _screens->loadBitmapDelay("Logo2Point21_640_480_256.bmp", 3);
+		if (!abort) {
+			abort |= _screens->adelineLogo();
+		}
+		if (!abort) {
+			abort |= _screens->loadBitmapDelay("TLBA2C_640_480_256.bmp", 3);
+		}
 	} else {
 		if (isDotEmuEnhanced()) {
 			abort |= _screens->loadBitmapDelay("splash_1.png", 3);
 		}
-		abort |= _screens->adelineLogo();
+		if (!firstLba2Game) {
+			abort |= _screens->adelineLogo();
+		}
 
 		if (isLBA1()) {
 			// verify game version screens
@@ -660,8 +769,6 @@ void TwinEEngine::introduction() {
 
 	if (isLBA1()) {
 		_movie->playMovie(FLA_DRAGON3);
-	} else {
-		_movie->playMovie("INTRO");
 	}
 }
 
@@ -740,6 +847,10 @@ void TwinEEngine::restoreTimer() {
 }
 
 void TwinEEngine::processActorSamplePosition(int32 actorIdx) {
+	if (isLBA2()) {
+		_sound->updateActorSamples(actorIdx);
+		return;
+	}
 	const ActorStruct *actor = _scene->getActor(actorIdx);
 	const int32 channelIdx = _sound->getActorChannel(actorIdx);
 	_sound->setChannelPosition(channelIdx, actor->posObj());
@@ -765,6 +876,59 @@ void TwinEEngine::processBookOfBu() {
 	_screens->_flagFade = true;
 }
 
+void TwinEEngine::processSlate() {
+	const TwineResource slate(Resources::HQR_SCREEN_FILE, 6);
+	Graphics::ManagedSurface background(originalWidth(), originalHeight(), Graphics::PixelFormat::createFormatCLUT8());
+	const int32 pictureSize = background.w * background.h;
+	if (HQR::entrySize(slate) != pictureSize || HQR::getEntry((uint8 *)background.getPixels(), slate) != pictureSize) {
+		return;
+	}
+	Graphics::Palette palette{0};
+	if (!_screens->loadLba2Palette(0, palette)) {
+		return;
+	}
+	_sound->stopSamples();
+	ScopedKeyMap scopedKeyMap(this, uiKeyMapId);
+	const Common::Point origin((width() - background.w) / 2, (height() - background.h) / 2);
+	const Common::Rect planArea(78, 61, 558, 422);
+	auto drawSlate = [&]() {
+		_frontVideoBuffer.fillRect(_frontVideoBuffer.getBounds(), COLOR_BLACK);
+		_frontVideoBuffer.blitFrom(background, background.getBounds(), origin);
+		if (_gameState->_slateCount) {
+			const int plan = _gameState->_slatePlans[_gameState->_slateSelected];
+			const TwineResource image(Resources::HQR_SCREEN_FILE, 2 * plan);
+			if (plan >= 0 && HQR::entrySize(image) == pictureSize && HQR::getEntry((uint8 *)_imageBuffer.getPixels(), image) == pictureSize) {
+				_frontVideoBuffer.transBlitFrom(_imageBuffer, planArea, origin + Common::Point(planArea.left, planArea.top), 0);
+			}
+		}
+		if (_gameState->_slateSelected > 0) {
+			_grid->drawSprite(origin.x + 78, origin.y + 436, _resources->_spriteData[164]);
+		}
+		if (_gameState->_slateSelected + 1 < _gameState->_slateCount) {
+			_grid->drawSprite(origin.x + 495, origin.y + 436, _resources->_spriteData[165]);
+		}
+	};
+
+	_screens->fadeToBlack(_screens->_ptrPal);
+	drawSlate();
+	_screens->fadeToPal(palette);
+	while (!shouldQuit()) {
+		FrameMarker frame(this);
+		readKeys();
+		if (_input->toggleAbortAction() || _input->toggleActionIfActive(TwinEActionType::UIEnter)) {
+			break;
+		}
+		const int direction = int(_input->toggleActionIfActive(TwinEActionType::UIRight)) - int(_input->toggleActionIfActive(TwinEActionType::UILeft));
+		const int page = _gameState->_slateSelected + direction;
+		if (direction && page >= 0 && page < _gameState->_slateCount) {
+			_gameState->_slateSelected = page;
+			drawSlate();
+		}
+	}
+	_screens->fadeToBlack(palette);
+	_screens->_flagFade = true;
+}
+
 void TwinEEngine::processBonusList() {
 	_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
 	_text->bigWinDial();
@@ -777,12 +941,143 @@ void TwinEEngine::processBonusList() {
 	_text->initSceneTextBank();
 }
 
-void TwinEEngine::processInventoryAction() {
+bool TwinEEngine::useLba2InventoryItem(int32 item) {
+	ActorStruct &hero = *_scene->_sceneHero;
+	switch (item) {
+	case kiProtoPack: {
+		const HeroBehaviourType pack = !isLBA2Demo1996() && _gameState->_tabInv[kiProtoPack].idObj3D == 1 ?
+			HeroBehaviourType::kJetPack : HeroBehaviourType::kProtoPack;
+		_actor->setBehaviour(_actor->_heroBehaviour == pack ? HeroBehaviourType::kNormal : pack);
+		return true;
+	}
+	case LBA2_FLAG_CONQUE:
+		_actor->setBehaviour(_actor->_heroBehaviour == HeroBehaviourType::kConch ? HeroBehaviourType::kNormal : HeroBehaviourType::kConch);
+		return true;
+	case LBA2_FLAG_VISIONNEUSE: {
+		for (int32 i = 0; i < 48 && !shouldQuit(); ++i) {
+			if (_gameState->hasGameFlag(235 + i / 16) & (1 << (i % 16))) {
+				const Common::String movie = _resources->getMovieName(i);
+				if (!movie.empty() && !movie.hasPrefix("intro")) {
+					_movie->playMovie(movie.c_str());
+				}
+			}
+		}
+		if (!_scene->isOutsideScene()) {
+			_grid->initGrid(_scene->_numCube);
+		}
+		_extra->_pixelFlows.clear();
+		_screens->choicePalette();
+		_redraw->_firstTime = true;
+		return true;
+	}
+	case LBA2_FLAG_ANNEAU_FOUDRE:
+		if (_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
+			_actor->setBehaviour(HeroBehaviourType::kNormal);
+		}
+		_actor->initBody(_gameState->hasItem(kiTunic) ? BodyType::btTunic : BodyType::btNormal, OWN_ACTOR_SCENE_INDEX);
+		_animations->initAnim(AnimationTypes::kLightning, AnimType::kAnimationAllThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+		return true;
+	case LBA2_FLAG_PROTECTION:
+		_extra->toggleProtection();
+		return true;
+	case LBA2_FLAG_MAYOR_NOTE: {
+		const int32 speaking = _scene->_talkingActor;
+		_scene->_talkingActor = OWN_ACTOR_SCENE_INDEX;
+		_redraw->addOverlay((OverlayType)(INCRUST_YCLIP | (int)OverlayType::koInventory), item, 0, 0, 0, OverlayPosType::koNormal, 3);
+		_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
+		_text->drawTextProgressive((TextId)800, true, true, OWN_ACTOR_SCENE_INDEX);
+		_text->initSceneTextBank();
+		_scene->_talkingActor = speaking;
+		return true;
+	}
+	case kiPenguin: {
+		const int32 index = _scene->_mecaPenguinIdx;
+		if (index < 0 || !_gameState->hasItem(kiPenguin)) {
+			return true;
+		}
+		ActorStruct &penguin = *_scene->getActor(index);
+		if (penguin._body != -1) {
+			return true;
+		}
+		const IVec2 offset = _renderer->rotate(0, 700, hero._beta);
+		penguin._posObj = hero.posObj() + IVec3(offset.x, 1, offset.y);
+		penguin._beta = hero._beta;
+		if (!_collision->checkValidObjPos(index, OWN_ACTOR_SCENE_INDEX)) {
+			if (!_sound->isSamplePlaying(11)) {
+				_sound->mixSample3D(11, 0x1000, 1, penguin.posObj(), index);
+			}
+			return true;
+		}
+		penguin._genBody = BodyType::btNone;
+		_actor->initBody(BodyType::btNormal, index);
+		penguin.setLife(getMaxLife());
+		penguin._workFlags.bIsDead = 0;
+		penguin._workFlags.bIsFalling = 0;
+		penguin._carryBy = OWN_ACTOR_SCENE_INDEX;
+		penguin._objCol = -1;
+		penguin.setCollision(ShapeType::kNone);
+		_movements->clearRealAngle(&penguin);
+		_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, index);
+		penguin._delayInMillis = timerRef + toSeconds(5);
+		_redraw->addOverlay(OverlayType::koNumber, 5, 0, 0, 158, (OverlayPosType)((index << 8) | (int)OverlayPosType::koActorCountdown), 1);
+		_gameState->setGameFlag(kiPenguin, _gameState->hasGameFlag(kiPenguin) - 1);
+		return true;
+	}
+	case kiMagicBall:
+	case kiDart:
+	case LBA2_FLAG_GANT:
+	case LBA2_FLAG_SARBACANE:
+	case LBA2_FLAG_PISTOLASER:
+	case LBA2_FLAG_SABRE: {
+		const bool changedWeapon = _gameState->_lba2Weapon != item;
+		_gameState->_lba2Weapon = item;
+		if (_actor->_heroBehaviour > HeroBehaviourType::kDiscrete) {
+			_actor->setBehaviour(HeroBehaviourType::kNormal);
+		}
+		BodyType body = BodyType::btNormal;
+		if (_gameState->hasItem(kiTunic)) {
+			body = BodyType::btTunic;
+			if (_gameState->_tabInv[kiTunic].idObj3D != 0) {
+				body = item == LBA2_FLAG_SARBACANE ? BodyType::btMageBlowtube : BodyType::btMage;
+			} else if (item == LBA2_FLAG_GANT) {
+				body = BodyType::btGlove;
+			} else if (item == LBA2_FLAG_SARBACANE) {
+				body = _gameState->_tabInv[item].idObj3D == 0 ? BodyType::btBlowTube : BodyType::btSarbatron;
+			} else if (item == LBA2_FLAG_PISTOLASER) {
+				body = BodyType::btLaserPistole;
+			} else if (item == LBA2_FLAG_SABRE) {
+				body = BodyType::btSabre;
+			}
+		}
+		_actor->initBody(body, OWN_ACTOR_SCENE_INDEX);
+		if (item == LBA2_FLAG_SABRE && changedWeapon && hero._body != -1) {
+			_animations->initAnim(AnimationTypes::kSabreUnknown, AnimType::kAnimationThen, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+		}
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+void TwinEEngine::processInventoryAction(bool showMenu) {
 	saveTimer(false);
 	testRestoreModeSVGA(true) ;
-	_menu->inventory();
+	if (showMenu) {
+		_menu->inventory();
+	}
 
+	if (isLBA2() && useLba2InventoryItem(_loopInventoryItem)) {
+		restoreTimer();
+		_redraw->drawScene(true);
+		return;
+	}
 	switch (_loopInventoryItem) {
+	case GAMEFLAG_ARDOISE:
+		if (isLBA2()) {
+			processSlate();
+		}
+		break;
 	case kiHolomap:
 		_holomap->holoMap();
 		_screens->_flagFade = true;
@@ -805,6 +1100,9 @@ void TwinEEngine::processInventoryAction() {
 		}
 		break;
 	case kiBookOfBu: {
+		if (isLBA2()) {
+			break;
+		}
 		processBookOfBu();
 		break;
 	}
@@ -852,6 +1150,9 @@ void TwinEEngine::processInventoryAction() {
 		break;
 	}
 	case kiBonusList: {
+		if (isLBA2()) {
+			break;
+		}
 		restoreTimer();
 		_redraw->drawScene(true);
 		saveTimer(false);
@@ -859,6 +1160,9 @@ void TwinEEngine::processInventoryAction() {
 		break;
 	}
 	case kiCloverLeaf:
+		if (isLBA2()) {
+			break;
+		}
 		if (_scene->_sceneHero->_lifePoint < getMaxLife()) {
 			if (_gameState->_inventoryNumLeafs > 0) {
 				_scene->_sceneHero->setLife(getMaxLife());
@@ -900,12 +1204,39 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	readKeys();
 
+	if (_lba2Attract && _input->hasAnyAction()) {
+		_input->resetActionStates();
+		_sceneLoopState = SceneLoopState::ReturnToMenu;
+		return false;
+	}
+
 	if (!_queuedFlaMovie.empty()) {
 		_movie->playMovie(_queuedFlaMovie.c_str());
 		_queuedFlaMovie.clear();
 	}
 
 	if (_scene->_newCube > -1) {
+		if (isLBA2Demo1997() && _scene->_flagChgCube == ScenePositionType::kZone) {
+			const int32 current = _scene->_numCube;
+			const int32 next = _scene->_newCube;
+			const bool checkpointExit = (current == 183 || current == 184) ? (next < 183 || next > 184) :
+				(current == 125 || next < 42 || next > 50);
+			if (checkpointExit) {
+				const int32 checkpoint = _lba2DemoCheckpoint + 1;
+				_menuOptions->showLba2DemoLogo();
+				if (checkpoint >= 3) {
+					getSaveFileManager()->removeSavefile(getSaveStateName(getAutosaveSlot()));
+					_scene->stopRunningGame();
+					_sceneLoopState = SceneLoopState::Finished;
+					_canResumeGame = false;
+					return true;
+				}
+				if (!loadLba2DemoCheckpoint(checkpoint)) {
+					_sceneLoopState = SceneLoopState::ReturnToMenu;
+					return false;
+				}
+			}
+		}
 		if (!isMod() && isDemo() && isLBA1()) {
 			// the demo only has these scenes
 			if (_scene->_newCube != LBA1SceneId::Citadel_Island_Prison && _scene->_newCube != LBA1SceneId::Citadel_Island_outside_the_citadel && _scene->_newCube != LBA1SceneId::Citadel_Island_near_the_tavern) {
@@ -913,13 +1244,23 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 				return true;
 			}
 		}
+		if (_lba2Attract) {
+			_rnd.setSeed(_scene->_newCube);
+		}
 		_scene->changeCube();
 	}
 
 	_movements->update();
-
 	if (isLBA2()) {
+		_music->checkNextMusic();
+	}
+
+	const bool rainFalls = isLBA2() && _scene->isOutsideScene() && ((_scene->_island == 0 && _gameState->getChapter() < 2) || _flagRain);
+	if (rainFalls) {
 		_rain->GereRain();
+		_sound->startRainSample();
+	} else if (isLBA2() && !isLBA2Demo1996()) {
+		_sound->stopSample(Samples::Lba2Rain);
 	}
 
 	_debugState->update();
@@ -938,10 +1279,25 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			return true;
 		}
 	} else if (!_screens->_flagFade) {
-		// Process give up menu - Press ESC
-		if (_input->toggleAbortAction() && _scene->_sceneHero->_lifePoint > 0 && _scene->_sceneHero->_body != -1 && !_scene->_sceneHero->_flags.bIsInvisible) {
+		// ESC / Menus: LBA1 opens the give-up dialog; LBA2 returns to the main menu
+		// (BuildGameMainMenu / MainGameMenu in GAMEMENU.CPP).
+		const bool abort = _input->toggleAbortAction();
+		if (abort && isLBA2() && _scene->skipCinema()) {
+			return false;
+		}
+		if (abort && (isLBA2() || (_scene->_sceneHero->_lifePoint > 0 && _scene->_sceneHero->_body != -1 && !_scene->_sceneHero->_flags.bIsInvisible))) {
 			saveTimer(false);
-			testRestoreModeSVGA(true) ;
+			testRestoreModeSVGA(true);
+			if (isLBA2()) {
+				if (canSaveGameStateCurrently()) {
+					autoSave();
+				}
+				_sound->pauseSamples();
+				_canResumeGame = true;
+				_sceneLoopState = SceneLoopState::ReturnToMenu;
+				restoreTimer();
+				return false;
+			}
 			const int giveUp = _menu->quitMenu();
 			if (giveUp == kQuitEngine) {
 				return false;
@@ -962,18 +1318,59 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 		// inventory menu
 		_loopInventoryItem = -1;
-		if (_input->isActionActive(TwinEActionType::InventoryMenu) && _scene->_sceneHero->_body != -1 && _scene->_sceneHero->_move == ControlMode::kManual) {
+		const ActorStruct &hero = *_scene->_sceneHero;
+		const HeroBehaviourType behaviour = _actor->_heroBehaviour;
+		// ListComportement's CF_INVENTORY entries in LBA2.
+		const bool inventoryBehaviour = behaviour <= HeroBehaviourType::kProtoPack ||
+			behaviour == HeroBehaviourType::kConch || behaviour == HeroBehaviourType::kJetPack;
+		if (_input->isActionActive(TwinEActionType::InventoryMenu) && hero._body != -1 && hero._move == ControlMode::kManual &&
+		    (isLBA1() || (inventoryBehaviour && !hero._workFlags.bSKATING))) {
 			processInventoryAction();
 		}
+		if (isLBA2() && !isLBA2Demo1996() && inventoryBehaviour && hero._body != -1 && hero._move == ControlMode::kManual &&
+			!hero._workFlags.bSKATING && !_gameState->inventoryDisabled()) {
+			static const struct {
+				TwinEActionType action;
+				int32 item;
+			} shortcuts[] = {
+				{TwinEActionType::SelectMagicBall, kiMagicBall}, {TwinEActionType::SelectDarts, kiDart},
+				{TwinEActionType::SelectBlowpipe, LBA2_FLAG_SARBACANE}, {TwinEActionType::SelectConch, LBA2_FLAG_CONQUE},
+				{TwinEActionType::SelectGlove, LBA2_FLAG_GANT}, {TwinEActionType::SelectLaser, LBA2_FLAG_PISTOLASER},
+				{TwinEActionType::SelectSabre, LBA2_FLAG_SABRE}, {TwinEActionType::ReleasePenguin, kiPenguin},
+				{TwinEActionType::CastProtection, LBA2_FLAG_PROTECTION}, {TwinEActionType::CastLightning, LBA2_FLAG_ANNEAU_FOUDRE}
+			};
+			for (const auto &shortcut : shortcuts) {
+				if (!_input->toggleActionIfActive(shortcut.action) || !_gameState->hasItem((InventoryItems)shortcut.item)) {
+					continue;
+				}
+				if ((shortcut.item == LBA2_FLAG_PISTOLASER && _gameState->_tabInv[shortcut.item].idObj3D != 2) ||
+					(shortcut.item == LBA2_FLAG_PROTECTION && _gameState->_magicPoint <= 0) ||
+					(shortcut.item == LBA2_FLAG_ANNEAU_FOUDRE && _gameState->_magicPoint < _gameState->_magicLevelIdx * 20)) {
+					continue;
+				}
+				_loopInventoryItem = shortcut.item;
+				processInventoryAction(false);
+			}
+		}
 
-		if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourNormal)) {
-			_actor->setBehaviour(HeroBehaviourType::kNormal);
-		} else if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourAthletic)) {
-			_actor->setBehaviour(HeroBehaviourType::kAthletic);
-		} else if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourAggressive)) {
-			_actor->setBehaviour(HeroBehaviourType::kAggressive);
-		} else if (_input->toggleActionIfActive(TwinEActionType::ChangeBehaviourDiscreet)) {
-			_actor->setBehaviour(HeroBehaviourType::kDiscrete);
+		const HeroBehaviourType currentBehaviour = _actor->_heroBehaviour;
+		const bool basicBehaviour = currentBehaviour <= HeroBehaviourType::kProtoPack ||
+			currentBehaviour == HeroBehaviourType::kConch || currentBehaviour == HeroBehaviourType::kJetPack;
+		if (isLBA1() || (basicBehaviour && hero._body != -1 && !hero._workFlags.bSKATING && hero._move == ControlMode::kManual)) {
+			const TwinEActionType actions[] = {
+				TwinEActionType::ChangeBehaviourNormal, TwinEActionType::ChangeBehaviourAthletic,
+				TwinEActionType::ChangeBehaviourAggressive, TwinEActionType::ChangeBehaviourDiscreet
+			};
+			for (uint i = 0; i < ARRAYSIZE(actions); ++i) {
+				if (_input->toggleActionIfActive(actions[i])) {
+					_actor->setBehaviour((HeroBehaviourType)i);
+					if (isLBA2()) {
+						_redraw->addOverlay(OverlayType::koSysText, i, 10, height() - 41 - _scene->_cinemaHeight,
+							COLOR_WHITE, OverlayPosType::koNormal, 1);
+					}
+					break;
+				}
+			}
 		}
 
 		// Process behaviour menu
@@ -1002,16 +1399,11 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 		// use Proto-Pack
 		if (_input->toggleActionIfActive(TwinEActionType::UseProtoPack) && _gameState->hasItem(InventoryItems::kiProtoPack)) {
-			if (_gameState->hasItem(InventoryItems::kiBookOfBu)) {
-				_scene->_sceneHero->_genBody = BodyType::btNormal;
+			if (isLBA2()) {
+				useLba2InventoryItem(kiProtoPack);
 			} else {
-				_scene->_sceneHero->_genBody = BodyType::btTunic;
-			}
-
-			if (_actor->_heroBehaviour == HeroBehaviourType::kProtoPack) {
-				_actor->setBehaviour(HeroBehaviourType::kNormal);
-			} else {
-				_actor->setBehaviour(HeroBehaviourType::kProtoPack);
+				_scene->_sceneHero->_genBody = _gameState->hasItem(InventoryItems::kiBookOfBu) ? BodyType::btNormal : BodyType::btTunic;
+				_actor->setBehaviour(_actor->_heroBehaviour == HeroBehaviourType::kProtoPack ? HeroBehaviourType::kNormal : HeroBehaviourType::kProtoPack);
 			}
 		}
 
@@ -1022,7 +1414,10 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		// Draw holomap
-		if (_input->toggleActionIfActive(TwinEActionType::OpenHolomap) && _gameState->hasItem(InventoryItems::kiHolomap) && !_gameState->inventoryDisabled()) {
+		const bool canOpenHolomap = isLBA1() ? (_gameState->hasItem(kiHolomap) && !_gameState->inventoryDisabled()) :
+			(!_scene->_cinemaMode && hero._body != -1 && _gameState->hasGameFlag(kiHolomap) == 1 &&
+			 (hero._move == ControlMode::kManual || hero._move == ControlMode::kBuggyManual));
+		if (_input->toggleActionIfActive(TwinEActionType::OpenHolomap) && canOpenHolomap) {
 			testRestoreModeSVGA(true);
 			saveTimer(false);
 			_holomap->holoMap();
@@ -1084,6 +1479,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	}
 
 	_extra->gereExtras();
+	if (isLBA2()) {
+		_extra->updatePixelFlows();
+	}
 
 	for (int32 a = 0; a < _scene->_nbObjets; a++) {
 		ActorStruct *actor = _scene->getActor(a);
@@ -1129,9 +1527,15 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		_animations->doAnim(a);
+		if (isLBA2() && IS_HERO(a)) {
+			_dart->CheckDartCol(actor);
+		}
 
 		if (actor->_flags.bCheckZone) {
 			_scene->checkZoneSce(a);
+		}
+		if (isLBA2() && IS_HERO(a)) {
+			_scene->checkBuggyZoneGiver();
 		}
 
 		if (actor->_offsetLife != -1) {
@@ -1155,21 +1559,48 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		if (actor->_flags.bCanDrown) {
-			const uint8 brickSound = _grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
+			const uint8 brickSound = isLBA2() ? _grid->lba2FloorCode(*actor, actor->posObj()) :
+				_grid->worldCodeBrick(actor->_posObj.x, actor->_posObj.y - 1, actor->_posObj.z);
 			actor->_brickSound = brickSound;
-
-			if (brickSound == WATER_BRICK) {
+			const int code = brickSound >> 4;
+			const bool lava = code == kLba2Lava || code == kLba2AnimatedLava;
+			const bool gas = code == kLba2Gas || code == kLba2AnimatedGas;
+			if (isLBA2()) {
+				actor->_flags.bHasZBufferInWater = _scene->isOutsideScene() && code == kLba2ShallowWater && actor->_posObj.y < -10;
+				if (code == kLba2Electric && actor->_carryBy == -1 &&
+				    (!IS_HERO(a) || (!actor->isJumpAnimationActive(true) && actor->_genAnim != AnimationTypes::kBigHit && actor->_genAnim != AnimationTypes::kHit2))) {
+					if (!isLBA2Demo1996()) {
+						const uint16 pitch = 0x1000 + getRandomNumber(2000) - 1000;
+						_sound->mixSample3D(Samples::Lba2Death, pitch, 1, actor->posObj(), a);
+					}
+					_actor->hitObj(a, a, 1, actor->_beta);
+				}
+			}
+			if (isLBA2() ? (code == kLba2Water || code == kLba2AnimatedWater || lava || gas) : brickSound == WATER_BRICK) {
 				if (IS_HERO(a)) {
-					// we are dying if we aren't using the protopack to fly over water
-					if (_actor->_heroBehaviour != HeroBehaviourType::kProtoPack || actor->_genAnim != AnimationTypes::kForward) {
+					const HeroBehaviourType behaviour = _actor->_heroBehaviour;
+					const bool flightPack = behaviour == HeroBehaviourType::kProtoPack || (isLBA2() && behaviour == HeroBehaviourType::kJetPack);
+					if (!flightPack || actor->_genAnim != AnimationTypes::kForward) {
 						if (!_actor->_cropBottomScreen) {
-							_animations->initAnim(AnimationTypes::kDrawn, AnimType::kAnimationSet, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+							AnimationTypes death = AnimationTypes::kDrawn;
+							if (isLBA2() && lava) {
+								_actor->initBody(BodyType::btBodyFire, a);
+								death = AnimationTypes::kBurning;
+							} else if (isLBA2() && gas) {
+								death = AnimationTypes::kGasDeath;
+							}
+							_animations->initAnim(death, AnimType::kAnimationSet, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
 						}
-						const IVec3 &projPos = _renderer->projectPoint(actor->posObj() - _grid->_worldCube);
 						actor->_move = ControlMode::kNoMove;
 						actor->setLife(-1);
-						_actor->_cropBottomScreen = projPos.y;
 						actor->_flags.bNoShadow = 1;
+						if (isLBA2() && _scene->isOutsideScene()) {
+							// Exterior water clips the hero against the terrain depth buffer.
+							_actor->_cropBottomScreen = 1;
+							actor->_flags.bHasZBufferInWater = true;
+						} else {
+							_actor->_cropBottomScreen = _renderer->projectPoint(actor->posObj() - _grid->_worldCube).y;
+						}
 					}
 				} else {
 					const uint16 pitchBend = 0x1000 + getRandomNumber(2000) - (2000 / 2);
@@ -1178,6 +1609,8 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 						if (!actor->_bonusParameter.givenNothing) {
 							_actor->giveExtraBonus(a);
 						}
+					}
+					if (isLBA2() || actor->_bonusParameter.cloverleaf || actor->_bonusParameter.kashes || actor->_bonusParameter.key || actor->_bonusParameter.lifepoints || actor->_bonusParameter.magicpoints) {
 						actor->setLife(0);
 					}
 				}
@@ -1188,14 +1621,10 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			if (IS_HERO(a)) {
 				if (actor->_workFlags.bAnimEnded) {
 					if (_gameState->_inventoryNumLeafs > 0) { // use clover leaf automaticaly
-						_scene->_sceneHero->_posObj = _scene->_sceneStart;
-
-						_scene->_newCube = _scene->_numCube;
+						_scene->prepareCloverRespawn();
 						_gameState->setMaxMagicPoints();
 
 						_grid->centerOnActor(_scene->_sceneHero);
-
-						_scene->_flagChgCube = ScenePositionType::kReborn;
 
 						_scene->_sceneHero->setLife(getMaxLife());
 						_redraw->_firstTime = true;
@@ -1220,11 +1649,15 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 						autoSave();
 						_gameState->processGameoverAnimation();
+						_canResumeGame = false;
 						_sceneLoopState = SceneLoopState::ReturnToMenu;
 						return false;
 					}
 				}
 			} else {
+				if (isLBA2()) {
+					_sound->stopActorLoop(a);
+				}
 				_actor->checkCarrier(a);
 				actor->_workFlags.bIsDead = 1;
 				actor->_body = -1;
@@ -1239,14 +1672,13 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	_grid->centerScreenOnActor();
 
-	_redraw->drawScene(_redraw->_firstTime);
-
-	if (isLBA2()) {
-		_rain->AffRain();
+	if (isLBA2() && _scene->isOutsideScene() && !isLBA2Demo1996() && _grid->exterior().animateTerrain(timerRef)) {
+		_redraw->_firstTime = true;
 	}
+	_redraw->drawScene(_redraw->_firstTime, rainFalls);
 
 	// workaround to fix hero redraw after drowning
-	if (_actor->_cropBottomScreen && _redraw->_firstTime) {
+	if (!_scene->isOutsideScene() && _actor->_cropBottomScreen && _redraw->_firstTime) {
 		_scene->_sceneHero->_flags.bIsInvisible = 1;
 		_redraw->drawScene(true);
 		_scene->_sceneHero->_flags.bIsInvisible = 0;
@@ -1267,7 +1699,7 @@ bool TwinEEngine::mainLoop() {
 		if (runGameEngine()) {
 			return true;
 		}
-		timerRef++;
+		timerRef += timerTick();
 		if (shouldQuit()) {
 			break;
 		}

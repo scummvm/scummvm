@@ -23,9 +23,11 @@
 #include "audio/mixer.h"
 #include "backends/audiocd/audiocd.h"
 #include "backends/keymapper/keymapper.h"
+#include "common/array.h"
 #include "common/config-manager.h"
 #include "common/events.h"
 #include "common/keyboard.h"
+#include "common/savefile.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 #include "common/system.h"
@@ -47,6 +49,7 @@
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
+#include "twine/scene/savelba2.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/text.h"
@@ -85,24 +88,6 @@ enum MenuButtonTypesEnum {
 
 namespace _priv {
 
-static MenuSettings createMainMenu(bool lba1) {
-	MenuSettings settings;
-	if (lba1) {
-		settings.setButtonsBoxHeight(200);
-		settings.addButton(TextId::kNewGame);
-		settings.addButton(TextId::kContinueGame);
-		settings.addButton(TextId::kOptions);
-		settings.addButton(TextId::kQuit);
-	} else {
-		settings.setButtonsBoxHeight(335);
-		settings.addButton(TextId::toContinueGame);
-		settings.addButton(TextId::toNewGame);
-		settings.addButton(TextId::toOptions);
-		settings.addButton(TextId::toQuit);
-	}
-	return settings;
-}
-
 static MenuSettings createLba1ClassicNewGame() {
 	MenuSettings settings;
 	settings.addButton(TextId::kReturnMenu);
@@ -128,20 +113,10 @@ static MenuSettings createGiveUpSaveMenu() {
 	return settings;
 }
 
-static MenuSettings createLanguageMenu(bool lba1) {
+static MenuSettings createLanguageMenu() {
 	MenuSettings settings;
 	settings.addButton(TextId::kReturnMenu);
 	settings.addButton(TextId::kCustomVoicesEnglish, MenuButtonTypes::kVoice);
-	return settings;
-}
-
-static MenuSettings createOptionsMenu(bool lba1) {
-	MenuSettings settings;
-	settings.addButton(TextId::kReturnMenu);
-	settings.addButton(TextId::kVolumeSettings);
-	settings.addButton(TextId::kSaveManage);
-	settings.addButton(TextId::kCustomLanguageOption);
-	settings.addButton(TextId::kAdvanced);
 	return settings;
 }
 
@@ -165,17 +140,144 @@ static MenuSettings createSaveManageMenu() {
 	return settings;
 }
 
-static MenuSettings createVolumeMenu() {
-	MenuSettings settings;
-	settings.addButton(TextId::kReturnMenu);
-	settings.addButton(TextId::kMusicVolume, MenuButtonTypes::kMusicVolume);
-	settings.addButton(TextId::kSoundVolume, MenuButtonTypes::kSoundVolume);
-	settings.addButton(TextId::kCDVolume, MenuButtonTypes::kCDVolume);
-	settings.addButton(TextId::kSpeechVolume, MenuButtonTypes::kSpeechVolume);
-	return settings;
+} // namespace _priv
+
+void Menu::buildMainMenu() {
+	_mainMenuState.reset();
+	if (_engine->isLBA1()) {
+		_mainMenuState.setButtonsBoxHeight(200);
+		_mainMenuState.addButton(TextId::kNewGame);
+		_mainMenuState.addButton(TextId::kContinueGame);
+		_mainMenuState.addButton(TextId::kOptions);
+		_mainMenuState.addButton(TextId::kQuit);
+		return;
+	}
+
+	// LBA2 BuildGameMainMenu: Resume if CURRENTSAVE exists; Load if any other save exists;
+	// Save if the session is still running and SavingEnable would be true.
+	const SaveStateList &saves = _engine->getSaveSlots();
+	const int autosaveSlot = _engine->getAutosaveSlot();
+	bool hasAutosave = false;
+	bool hasPlayerSaves = false;
+	for (uint i = 0; i < saves.size(); ++i) {
+		if (saves[i].getSaveSlot() == autosaveSlot) {
+			hasAutosave = true;
+		} else {
+			hasPlayerSaves = true;
+		}
+	}
+	const bool showResume = _engine->_canResumeGame || hasAutosave;
+	const bool canSave = !_engine->isDemo() && _engine->_canResumeGame && _engine->canSaveGameStateCurrently();
+	// Original only raises the box when the Resume row is present.
+	_mainMenuState.setButtonsBoxHeight(showResume ? 335 : 275);
+	if (showResume) {
+		_mainMenuState.addButton(TextId::toContinueGame);
+	}
+	_mainMenuState.addButton(TextId::toNewGame);
+	if (hasPlayerSaves) {
+		_mainMenuState.addButton(TextId::toLoadGame);
+	}
+	if (canSave) {
+		_mainMenuState.addButton(TextId::toSauver);
+	}
+	_mainMenuState.addButton(TextId::toOptions);
+	_mainMenuState.addButton(TextId::toQuit);
 }
 
-} // namespace _priv
+void Menu::buildOptionsMenu(bool returnToGame) {
+	_optionsMenuState.reset();
+	if (_engine->isLBA1()) {
+		_optionsMenuState.addButton(returnToGame ? TextId::kReturnGame : TextId::kReturnMenu);
+		_optionsMenuState.addButton(TextId::kVolumeSettings);
+		_optionsMenuState.addButton(TextId::kSaveManage);
+		_optionsMenuState.addButton(TextId::kCustomLanguageOption);
+		_optionsMenuState.addButton(TextId::kAdvanced);
+		return;
+	}
+
+	_optionsMenuState.setButtonsBoxHeight(260);
+	_optionsMenuState.addButton(returnToGame ? TextId::kReturnGame : TextId::kReturnMenu);
+	if (_engine->isLba2Classic()) {
+		// Classic hierarchical Options: Return, Sound, Language, Controls, Advanced
+		_optionsMenuState.addButton(TextId::toSoundVolume);
+		_optionsMenuState.addButton(TextId::kCustomChooseLanguage);
+		_optionsMenuState.addButton(TextId::kCustomControls);
+		_optionsMenuState.addButton(TextId::kCustomAdvancedOptions);
+		return;
+	}
+
+	// 1997 GameOptionMenu
+	_optionsMenuState.addButton(TextId::toSoundVolume);
+	_optionsMenuState.addButton(TextId::toReverseStereoOff);
+	_optionsMenuState.addButton(TextId::toDetailLevel, MenuButtonTypes::kPolygonDetails);
+	_optionsMenuState.addButton(TextId::toMovieCameraOn);
+	_optionsMenuState.addButton(TextId::toKeyboardConfig);
+	_optionsMenuState.addButton(TextId::toVideoSmall);
+	_optionsMenuState.addButton(TextId::toDisplayTextOff);
+	syncLba2OptionLabels();
+}
+
+void Menu::buildLba2AdvancedOptionsMenu() {
+	_advOptionsMenuState.reset();
+	_advOptionsMenuState.setButtonsBoxHeight(260);
+	_advOptionsMenuState.addButton(TextId::kReturnMenu);
+	_advOptionsMenuState.addButton(TextId::toReverseStereoOff);
+	_advOptionsMenuState.addButton(TextId::toDetailLevel, MenuButtonTypes::kPolygonDetails);
+	_advOptionsMenuState.addButton(TextId::toMovieCameraOn);
+	_advOptionsMenuState.addButton(TextId::kCustomAutoCameraCentering);
+	_advOptionsMenuState.addButton(TextId::toVideoFull);
+	_advOptionsMenuState.addButton(TextId::kCustomFullscreenDisplayOn);
+	_advOptionsMenuState.addButton(TextId::toDisplayTextOn);
+	syncLba2AdvancedLabels();
+}
+
+void Menu::buildLba2ControlsMenu() {
+	_controlsMenuState.reset();
+	_controlsMenuState.setButtonsBoxHeight(260);
+	_controlsMenuState.addButton(TextId::kReturnMenu);
+	_controlsMenuState.addButton(TextId::kCustomKeyboardControls);
+	_controlsMenuState.addButton(TextId::kCustomGamepadControls);
+}
+
+void Menu::buildVolumeMenu() {
+	_volumeMenuState.reset();
+	_volumeMenuState.setButtonsBoxHeight(240);
+	_volumeMenuState.addButton(TextId::kReturnMenu);
+	if (_engine->isLBA1()) {
+		_volumeMenuState.addButton(TextId::kMusicVolume, MenuButtonTypes::kMusicVolume);
+		_volumeMenuState.addButton(TextId::kSoundVolume, MenuButtonTypes::kSoundVolume);
+		_volumeMenuState.addButton(TextId::kCDVolume, MenuButtonTypes::kCDVolume);
+		_volumeMenuState.addButton(TextId::kSpeechVolume, MenuButtonTypes::kSpeechVolume);
+		return;
+	}
+
+	_volumeMenuState.addButton(TextId::toSamplesVolume, MenuButtonTypes::kSoundVolume);
+	_volumeMenuState.addButton(TextId::toVoiceVolume, MenuButtonTypes::kSpeechVolume);
+	_volumeMenuState.addButton(TextId::toMusicVolumeLba2, MenuButtonTypes::kMusicVolume);
+	_volumeMenuState.addButton(TextId::toCDVolumeLba2, MenuButtonTypes::kCDVolume);
+}
+
+void Menu::syncLba2OptionLabels() {
+	if (!_engine->isLBA2() || _engine->isLba2Classic() || _optionsMenuState.getButtonCount() < 8) {
+		return;
+	}
+	_optionsMenuState.setButtonTextId(2, _engine->_cfgfile.ReverseStereo ? TextId::toReverseStereoOn : TextId::toReverseStereoOff);
+	_optionsMenuState.setButtonTextId(4, _engine->_cfgfile.AllCameras ? TextId::toMovieCameraOn : TextId::toMovieCameraOff);
+	_optionsMenuState.setButtonTextId(6, _engine->_cfgfile.VideoFullScreen ? TextId::toVideoFull : TextId::toVideoSmall);
+	_optionsMenuState.setButtonTextId(7, _engine->_cfgfile.FlagDisplayText ? TextId::toDisplayTextOn : TextId::toDisplayTextOff);
+}
+
+void Menu::syncLba2AdvancedLabels() {
+	if (!_engine->isLba2Classic() || _advOptionsMenuState.getButtonCount() < 8) {
+		return;
+	}
+	_advOptionsMenuState.setButtonTextId(1, _engine->_cfgfile.ReverseStereo ? TextId::toReverseStereoOn : TextId::toReverseStereoOff);
+	_advOptionsMenuState.setButtonTextId(3, _engine->_cfgfile.AllCameras ? TextId::toMovieCameraOn : TextId::toMovieCameraOff);
+	_advOptionsMenuState.setButtonTextId(4, _engine->_cfgfile.FollowCamera ? TextId::kCustomAutoCameraCentering : TextId::kCustomClassicCamera);
+	_advOptionsMenuState.setButtonTextId(5, _engine->_cfgfile.VideoFullScreen ? TextId::toVideoFull : TextId::toVideoSmall);
+	_advOptionsMenuState.setButtonTextId(6, _engine->_cfgfile.DisplayFullScreen ? TextId::kCustomFullscreenDisplayOn : TextId::kCustomFullscreenDisplayOff);
+	_advOptionsMenuState.setButtonTextId(7, _engine->_cfgfile.FlagDisplayText ? TextId::toDisplayTextOn : TextId::toDisplayTextOff);
+}
 
 const char *MenuSettings::getButtonText(Text *text, int buttonIndex) {
 	if (_buttonTexts[buttonIndex].empty()) {
@@ -195,18 +297,24 @@ const char *MenuSettings::getButtonText(Text *text, int buttonIndex) {
 Menu::Menu(TwinEEngine *engine) {
 	_engine = engine;
 
-	_optionsMenuState = _priv::createOptionsMenu(engine->isLBA1());
-	_languageMenuState = _priv::createLanguageMenu(engine->isLBA1());
+	_languageMenuState = _priv::createLanguageMenu();
 	_giveUpMenuWithSaveState = _priv::createGiveUpSaveMenu();
-	_volumeMenuState = _priv::createVolumeMenu();
 	_saveManageMenuState = _priv::createSaveManageMenu();
 	_giveUpMenuState = _priv::createGiveUpMenu();
-	_mainMenuState = _priv::createMainMenu(engine->isLBA1());
 	_newGameMenuState = _priv::createLba1ClassicNewGame();
-	_advOptionsMenuState = _priv::createAdvancedOptionsMenu();
+	if (_engine->isLBA1()) {
+		_advOptionsMenuState = _priv::createAdvancedOptionsMenu();
+	} else if (_engine->isLba2Classic()) {
+		buildLba2AdvancedOptionsMenu();
+		buildLba2ControlsMenu();
+	}
+	// Defer buildMainMenu() until run(): querying save slots during TwinEEngine
+	// construction happens before DebugControl/resources are ready.
+	buildOptionsMenu(false);
+	buildVolumeMenu();
 
 	Common::fill(&_behaviourAnimState[0], &_behaviourAnimState[4], 0);
-	Common::fill(&_itemAngle[0], &_itemAngle[NUM_INVENTORY_ITEMS], 0);
+	Common::fill(&_itemAngle[0], &_itemAngle[MAX_INVENTORY_LBA2], 0);
 }
 
 Menu::~Menu() {
@@ -280,6 +388,10 @@ void Menu::processPlasmaEffect(const Common::Rect &rect, int32 color) {
 }
 
 void Menu::drawRectBorders(const Common::Rect &rect, int32 colorLeftTop, int32 colorRightBottom) { // DrawCadre
+	if (_engine->isLBA2() && colorLeftTop == COLOR_79 && colorRightBottom == COLOR_73) {
+		colorLeftTop = COLOR_CADRE_UP_LBA2;
+		colorRightBottom = COLOR_CADRE_DOWN_LBA2;
+	}
 	_engine->_interface->drawLine(rect.left, rect.top, rect.right, rect.top, colorLeftTop);                   // top line
 	_engine->_interface->drawLine(rect.left, rect.top + 1, rect.left, rect.bottom, colorLeftTop);             // left line
 	_engine->_interface->drawLine(rect.right, rect.top + 1, rect.right, rect.bottom, colorRightBottom);       // right line
@@ -287,7 +399,7 @@ void Menu::drawRectBorders(const Common::Rect &rect, int32 colorLeftTop, int32 c
 }
 
 void Menu::drawRectBorders(int32 left, int32 top, int32 right, int32 bottom, int32 colorLeftTop, int32 colorRightBottom) { // DrawCadre
-	drawRectBorders(Common::Rect(left, top, right, bottom), colorLeftTop, colorLeftTop);
+	drawRectBorders(Common::Rect(left, top, right, bottom), colorLeftTop, colorRightBottom);
 }
 
 void Menu::drawButtonGfx(const MenuSettings *menuSettings, const Common::Rect &rect, int32 buttonId, const char *dialText, bool hover) {
@@ -321,7 +433,7 @@ void Menu::drawButtonGfx(const MenuSettings *menuSettings, const Common::Rect &r
 			if (!(_engine->getRandomNumber() % 5)) {
 				_plasmaEffectPtr[(_engine->getRandomNumber() % PLASMA_WIDTH * 10) + 20 * PLASMA_WIDTH] = 255;
 			}
-			_engine->_interface->box(Common::Rect(newWidth, rect.top, rect.right, rect.bottom), COLOR_SELECT_MENU);
+			_engine->_interface->box(Common::Rect(newWidth, rect.top, rect.right, rect.bottom), _engine->isLBA2() ? COLOR_SELECT_MENU_LBA2 : COLOR_SELECT_MENU);
 		} else {
 			processPlasmaEffect(rect, COLOR_64);
 			if (!(_engine->getRandomNumber() % 5)) {
@@ -359,7 +471,7 @@ int16 Menu::drawButtons(MenuSettings *menuSettings, bool hover) {
 	int16 mouseActiveButton = -1;
 
 	for (int16 i = 0; i < maxButton; ++i) {
-		if (menuSettings == &_advOptionsMenuState) {
+		if (menuSettings == &_advOptionsMenuState && _engine->isLBA1()) {
 			int16 id = menuSettings->getButtonState(i);
 			switch (id) {
 			case MenuButtonTypes::kAggressiveMode:
@@ -451,10 +563,34 @@ int16 Menu::drawButtons(MenuSettings *menuSettings, bool hover) {
 }
 
 void Menu::menuDemo() {
-	// TODO: lba2 only show the credits only in the main menu and you could force it by pressing shift+c
 	if (_engine->isLBA2()) {
-		_engine->_music->playCdTrack(2);
-		_engine->_menuOptions->showCredits();
+		if (_engine->isDemo()) {
+			if (_engine->isLBA2Demo1997()) {
+				_engine->_menuOptions->showLba2Slideshow();
+				_engine->_screens->loadMenuImage(false);
+			}
+			return;
+		}
+		const bool resumeGame = _engine->_canResumeGame;
+		// The reel replaces the active scene. Resume from its autosave afterwards.
+		if (resumeGame && _engine->_scene->isGameRunning() && !_engine->autoSave()) {
+			return;
+		}
+		_engine->_gameState->initEngineVars();
+		_engine->_scene->_newCube = 193;
+		_engine->_scene->_flagChgCube = ScenePositionType::kScene;
+		_engine->_lba2Attract = true;
+		_engine->timerRef = 0;
+		_engine->_input->resetActionStates();
+		const bool finished = _engine->mainLoop();
+		_engine->_sound->stopSamples();
+		_engine->_scene->stopRunningGame();
+		if (finished && _engine->_menuOptions->showLba2Slideshow()) {
+			_engine->_menuOptions->showCredits();
+		}
+		_engine->_canResumeGame = resumeGame;
+		_engine->_lba2Attract = false;
+		_engine->_input->enableKeyMap(uiKeyMapId);
 		_engine->_screens->loadMenuImage(false);
 		return;
 	}
@@ -478,6 +614,39 @@ void Menu::menuDemo() {
 	_engine->_screens->loadMenuImage(false);
 }
 
+void Menu::drawSavePreview() {
+	if (!_engine->isLBA2()) {
+		return;
+	}
+
+	Common::Array<byte> thumb(kSaveThumbnailSize);
+	{
+		Common::ScopedPtr<Common::InSaveFile> file(_engine->getSaveFileManager()->openForLoading(
+			_engine->getSaveStateName(_engine->getAutosaveSlot())));
+		if (!file || !loadLba2SaveThumbnail(*file, thumb.data())) {
+			return;
+		}
+	}
+
+	// SAVE_THUMB_X / 10 + UI_VCENTER_OFS
+	const int32 x = _engine->width() / 2 - kSaveThumbnailWidth / 2;
+	const int32 y = 10 + MAX(0, (_engine->height() - 480) / 2);
+	const Common::Rect imageRect(x, y, x + kSaveThumbnailWidth - 1, y + kSaveThumbnailHeight - 1);
+	const Common::Rect cadreRect(x - 1, y - 1, x + kSaveThumbnailWidth, y + kSaveThumbnailHeight);
+
+	_engine->_interface->unsetClip();
+	_engine->_interface->box(imageRect, COLOR_BLACK);
+	for (int row = 0; row < kSaveThumbnailHeight; ++row) {
+		memcpy(_engine->_frontVideoBuffer.getBasePtr(x, y + row), thumb.data() + row * kSaveThumbnailWidth, kSaveThumbnailWidth);
+	}
+	drawRectBorders(cadreRect);
+	// Keep the paused scene in work intact so resume does not keep the preview
+	if (!_engine->_scene->isGameRunning()) {
+		_engine->copyBlock(cadreRect);
+	}
+	_engine->copyBlockPhys(cadreRect);
+}
+
 int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 	int16 currentButton = menuSettings->getActiveButton();
 	bool buttonsNeedRedraw = true;
@@ -491,6 +660,9 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 		_engine->restoreFrontBuffer();
 	} else {
 		_engine->_screens->loadMenuImage(false);
+	}
+	if (menuSettings == &_mainMenuState) {
+		drawSavePreview();
 	}
 	uint32 startMillis = _engine->_system->getMillis();
 	do {
@@ -590,6 +762,26 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			default:
 				break;
 			}
+		} else if (_engine->isLBA2() && menuSettings == (_engine->isLba2Classic() ? &_advOptionsMenuState : &_optionsMenuState)) {
+			if (id == MenuButtonTypes::kPolygonDetails) {
+				const bool drewHorizon = _engine->_cfgfile.PolygonDetails > 0;
+				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft)) {
+					_engine->_cfgfile.PolygonDetails--;
+					if (_engine->_cfgfile.PolygonDetails < 0) {
+						_engine->_cfgfile.PolygonDetails = 2;
+					}
+					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
+					startMillis = loopMillis;
+				} else if (_engine->_input->toggleActionIfActive(TwinEActionType::UIRight)) {
+					_engine->_cfgfile.PolygonDetails++;
+					_engine->_cfgfile.PolygonDetails %= 3;
+					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
+					startMillis = loopMillis;
+				}
+				if (_engine->_scene->isOutsideScene() && drewHorizon != (_engine->_cfgfile.PolygonDetails > 0)) {
+					_engine->_redraw->_firstTime = true;
+				}
+			}
 		} else if (menuSettings == &_volumeMenuState) {
 			Audio::Mixer *mixer = _engine->_system->getMixer();
 			switch (id) {
@@ -673,20 +865,23 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			return kQuitEngine;
 		}
 		if (_engine->_input->toggleActionIfActive(TwinEActionType::UIAbort)) {
+			// LBA2 MainGameMenu: ESC while a session is paused resumes play (case 1000 -> 70).
+			if (menuSettings == &_mainMenuState && _engine->isLBA2() && _engine->_canResumeGame) {
+				return (int32)TextId::toContinueGame;
+			}
 			for (int i = 0; i < menuSettings->getButtonCount(); ++i) {
 				const TextId textId = menuSettings->getButtonTextId(i);
-				if (textId == TextId::kReturnMenu || textId == TextId::kReturnGame || textId == TextId::kContinue) {
+				if (textId == TextId::kReturnMenu || textId == TextId::kReturnGame || textId == TextId::kContinue || textId == TextId::toContinueGame) {
 					return (int32)textId;
 				}
 			}
 			startMillis = loopMillis;
 		}
 		if (menuSettings == &_mainMenuState) {
-			uint32 idleTime = 60 * 3 + 53 * 1000;
-			if (_engine->isDemo()) {
-				idleTime = 60 * 1000;
-			}
-			if (loopMillis - startMillis > idleTime) {
+			const uint32 idleTime = _engine->isLBA2() ? _engine->toSeconds(60) :
+				(_engine->isDemo() ? 60000 : 53180);
+			const bool attract = _engine->isLBA2() && _engine->_input->toggleActionIfActive(TwinEActionType::UIAttract);
+			if (attract || loopMillis - startMillis > idleTime) {
 				return kDemoMenu;
 			}
 		}
@@ -697,19 +892,77 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 
 int32 Menu::advoptionsMenu() {
 	_engine->restoreFrontBuffer();
+	if (_engine->isLba2Classic()) {
+		buildLba2AdvancedOptionsMenu();
+	}
 
 	ScopedCursor scoped(_engine);
 	for (;;) {
-		switch (doGameMenu(&_advOptionsMenuState)) {
-		case (int32)TextId::kReturnMenu: {
+		if (_engine->isLba2Classic()) {
+			syncLba2AdvancedLabels();
+		}
+		const int32 selected = doGameMenu(&_advOptionsMenuState);
+		if (selected == kQuitEngine) {
+			return kQuitEngine;
+		}
+		if (selected == (int32)TextId::kReturnMenu || selected == (int32)TextId::kReturnGame) {
 			return 0;
 		}
-		case kQuitEngine:
-			return kQuitEngine;
+		if (_engine->isLba2Classic()) {
+			if (selected == (int32)TextId::toReverseStereoOff || selected == (int32)TextId::toReverseStereoOn) {
+				_engine->_cfgfile.ReverseStereo = !_engine->_cfgfile.ReverseStereo;
+				ConfMan.setBool("reversestereo", _engine->_cfgfile.ReverseStereo);
+			} else if (selected == (int32)TextId::toMovieCameraOff || selected == (int32)TextId::toMovieCameraOn) {
+				_engine->_cfgfile.AllCameras = !_engine->_cfgfile.AllCameras;
+				ConfMan.setBool("allcameras", _engine->_cfgfile.AllCameras);
+			} else if (selected == (int32)TextId::kCustomAutoCameraCentering || selected == (int32)TextId::kCustomClassicCamera) {
+				_engine->_cfgfile.FollowCamera = !_engine->_cfgfile.FollowCamera;
+				ConfMan.setBool("followcamera", _engine->_cfgfile.FollowCamera);
+			} else if (selected == (int32)TextId::toVideoSmall || selected == (int32)TextId::toVideoFull) {
+				_engine->_cfgfile.VideoFullScreen = !_engine->_cfgfile.VideoFullScreen;
+				ConfMan.setBool("videofullscreen", _engine->_cfgfile.VideoFullScreen);
+			} else if (selected == (int32)TextId::kCustomFullscreenDisplayOn || selected == (int32)TextId::kCustomFullscreenDisplayOff) {
+				_engine->_cfgfile.DisplayFullScreen = !_engine->_cfgfile.DisplayFullScreen;
+				ConfMan.setBool("fullscreen", _engine->_cfgfile.DisplayFullScreen);
+				_engine->_system->beginGFXTransaction();
+				_engine->_system->setFeatureState(OSystem::kFeatureFullscreenMode, _engine->_cfgfile.DisplayFullScreen);
+				_engine->_system->endGFXTransaction();
+			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
+				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
+				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
+			}
+			// Detail level is adjusted with left/right on the row.
+			continue;
+		}
+		switch (selected) {
 		case (int32)TextId::kBehaviourAggressiveManual:
 		case (int32)TextId::kDetailsPolygonsHigh:
 		case (int32)TextId::kDetailsShadowHigh:
 		case (int32)TextId::kSceneryZoomOn:
+		default:
+			warning("Unknown menu button handled");
+			break;
+		}
+	}
+
+	return 0;
+}
+
+int32 Menu::controlsMenu() {
+	_engine->restoreFrontBuffer();
+	buildLba2ControlsMenu();
+
+	ScopedCursor scoped(_engine);
+	for (;;) {
+		switch (doGameMenu(&_controlsMenuState)) {
+		case (int32)TextId::kReturnMenu:
+			return 0;
+		case kQuitEngine:
+			return kQuitEngine;
+		case (int32)TextId::kCustomKeyboardControls:
+		case (int32)TextId::kCustomGamepadControls:
+			_engine->configureControls();
+			break;
 		default:
 			warning("Unknown menu button handled");
 			break;
@@ -746,6 +999,7 @@ int32 Menu::savemanageMenu() {
 
 int32 Menu::volumeOptions() {
 	_engine->restoreFrontBuffer();
+	buildVolumeMenu();
 
 	if (_engine->isLBA1()) {
 		if (_engine->isCDROM()) {
@@ -766,6 +1020,11 @@ int32 Menu::volumeOptions() {
 		case (int32)TextId::kSoundVolume:
 		case (int32)TextId::kCDVolume:
 		case (int32)TextId::kSpeechVolume:
+		case (int32)TextId::toSamplesVolume:
+		case (int32)TextId::toVoiceVolume:
+		case (int32)TextId::toMusicVolumeLba2:
+		case (int32)TextId::toCDVolumeLba2:
+			break;
 		default:
 			warning("Unknown menu button handled");
 			break;
@@ -797,11 +1056,11 @@ int32 Menu::languageMenu() {
 
 void Menu::inGameOptionsMenu() {
 	_engine->_text->initDial(TextBankId::Options_and_menus);
-	_optionsMenuState.setButtonTextId(0, TextId::kReturnGame);
+	buildOptionsMenu(true);
 	_engine->saveFrontBuffer();
 	optionsMenu();
 	_engine->_text->initSceneTextBank();
-	_optionsMenuState.setButtonTextId(0, TextId::kReturnMenu);
+	buildOptionsMenu(false);
 }
 
 int32 Menu::optionsMenu() {
@@ -819,11 +1078,49 @@ int32 Menu::optionsMenu() {
 
 	ScopedCursor scoped(_engine);
 	for (;;) {
-		switch (doGameMenu(&_optionsMenuState)) {
-		case (int32)TextId::kReturnGame:
-		case (int32)TextId::kReturnMenu: {
+		if (_engine->isLBA2() && !_engine->isLba2Classic()) {
+			syncLba2OptionLabels();
+		}
+		const int32 selected = doGameMenu(&_optionsMenuState);
+		if (selected == kQuitEngine) {
+			return kQuitEngine;
+		}
+		if (selected == (int32)TextId::kReturnGame || selected == (int32)TextId::kReturnMenu) {
 			return 0;
 		}
+		if (_engine->isLba2Classic()) {
+			if (selected == (int32)TextId::toSoundVolume) {
+				checkMenuQuit(volumeOptions());
+			} else if (selected == (int32)TextId::kCustomChooseLanguage) {
+				checkMenuQuit(languageMenu());
+			} else if (selected == (int32)TextId::kCustomControls) {
+				checkMenuQuit(controlsMenu());
+			} else if (selected == (int32)TextId::kCustomAdvancedOptions) {
+				checkMenuQuit(advoptionsMenu());
+			}
+			continue;
+		}
+		if (_engine->isLBA2()) {
+			if (selected == (int32)TextId::toSoundVolume) {
+				checkMenuQuit(volumeOptions());
+			} else if (selected == (int32)TextId::toReverseStereoOff || selected == (int32)TextId::toReverseStereoOn) {
+				_engine->_cfgfile.ReverseStereo = !_engine->_cfgfile.ReverseStereo;
+				ConfMan.setBool("reversestereo", _engine->_cfgfile.ReverseStereo);
+			} else if (selected == (int32)TextId::toMovieCameraOff || selected == (int32)TextId::toMovieCameraOn) {
+				_engine->_cfgfile.AllCameras = !_engine->_cfgfile.AllCameras;
+				ConfMan.setBool("allcameras", _engine->_cfgfile.AllCameras);
+			} else if (selected == (int32)TextId::toVideoSmall || selected == (int32)TextId::toVideoFull) {
+				_engine->_cfgfile.VideoFullScreen = !_engine->_cfgfile.VideoFullScreen;
+				ConfMan.setBool("videofullscreen", _engine->_cfgfile.VideoFullScreen);
+			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
+				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
+				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
+			} else if (selected == (int32)TextId::toKeyboardConfig) {
+				_engine->configureControls();
+			}
+			continue;
+		}
+		switch (selected) {
 		case (int32)TextId::kVolumeSettings: {
 			checkMenuQuit(volumeOptions()) break;
 		}
@@ -836,8 +1133,6 @@ int32 Menu::optionsMenu() {
 		case (int32)TextId::kAdvanced: {
 			checkMenuQuit(advoptionsMenu()) break;
 		}
-		case kQuitEngine:
-			return kQuitEngine;
 		default:
 			break;
 		}
@@ -910,6 +1205,9 @@ bool Menu::init() {
 
 	CursorMan.pushCursor(cursorArrow, 11, 16, 1, 1, 3);
 	CursorMan.pushCursorPalette(cursorPalette, 0, 2);
+	if (_engine->isLBA2()) {
+		return true;
+	}
 	return HQR::getEntry(_plasmaEffectPtr, Resources::HQR_RESS_FILE, RESSHQR_PLASMAEFFECT) > 0;
 }
 
@@ -917,7 +1215,9 @@ EngineState Menu::run() {
 	FrameMarker frame(_engine);
 	_engine->_text->initDial(TextBankId::Options_and_menus);
 
-	_engine->_sound->stopSamples();
+	if (!_engine->_canResumeGame) {
+		_engine->_sound->stopSamples();
+	}
 	if (_engine->isLBA1()) {
 		if (_engine->isCDROM()) {
 			_engine->_music->playCdTrack(9); // LBA's Theme
@@ -925,13 +1225,19 @@ EngineState Menu::run() {
 			_engine->_music->playMidiFile(9); // LBA's Theme
 		}
 	} else {
-		_engine->_music->playMusic(6); // LBA2's Theme
+		_engine->_music->playMusic(6, true); // LBA2's Theme
 	}
+
+	buildMainMenu();
+	buildOptionsMenu(false);
 
 	ScopedCursor scoped(_engine);
 	switch (doGameMenu(&_mainMenuState)) {
 	case (int32)TextId::toNewGame:
 	case (int32)TextId::kNewGame: {
+		if (_engine->_canResumeGame) {
+			_engine->_gameState->giveUp();
+		}
 		if (_engine->isLba1Classic()) {
 			if (newGameClassicMenu()) {
 				return EngineState::GameLoop;
@@ -945,9 +1251,38 @@ EngineState Menu::run() {
 	}
 	case (int32)TextId::toContinueGame:
 	case (int32)TextId::kContinueGame: {
+		// LBA2 Resume: continue the paused session, otherwise load the autosave (current.lba).
+		if (_engine->isLBA2() && _engine->_canResumeGame && _engine->_scene->isGameRunning()) {
+			_engine->_canResumeGame = false;
+			_engine->_sceneLoopState = SceneLoopState::Continue;
+			_engine->_sound->resumeSamples();
+			return EngineState::GameLoop;
+		}
+		if (_engine->isLBA2()) {
+			const int autoSlot = _engine->getAutosaveSlot();
+			Common::Error state = _engine->loadGameState(autoSlot);
+			if (state.getCode() == Common::kNoError) {
+				_engine->_canResumeGame = false;
+				return EngineState::LoadedGame;
+			}
+			warning("Failed to load LBA2 autosave slot %i", autoSlot);
+			break;
+		}
 		if (_engine->_menuOptions->continueGameMenu()) {
+			_engine->_canResumeGame = false;
 			return EngineState::LoadedGame;
 		}
+		break;
+	}
+	case (int32)TextId::toLoadGame: {
+		if (_engine->_menuOptions->continueGameMenu()) {
+			_engine->_canResumeGame = false;
+			return EngineState::LoadedGame;
+		}
+		break;
+	}
+	case (int32)TextId::toSauver: {
+		_engine->_menuOptions->saveGameMenu();
 		break;
 	}
 	case (int32)TextId::toOptions:
@@ -963,6 +1298,7 @@ EngineState Menu::run() {
 	case (int32)TextId::toQuit:
 	case kQuitEngine:
 		debug("quit the game");
+		_engine->_canResumeGame = false;
 		return EngineState::QuitGame;
 	}
 	return EngineState::Menu;
@@ -1084,6 +1420,35 @@ void Menu::drawInfoMenu(int16 left, int16 top, int16 width) {
 	filledRect.grow(-1);
 	_engine->_interface->box(filledRect, COLOR_BLACK);
 
+	if (_engine->isLBA2()) {
+		const GameState &state = *_engine->_gameState;
+		const int32 barLeft = left + 25;
+		const int32 barRight = left + 325;
+		_engine->_grid->drawSprite(left + 9, top + 13, _engine->_resources->_spriteData[4]);
+		_engine->_grid->drawSprite(left + 9, top + 36, _engine->_resources->_spriteData[5]);
+		const int32 life = boundRuleThree(barLeft, barRight, _engine->getMaxLife(), _engine->_scene->_sceneHero->_lifePoint);
+		_engine->_interface->box(Common::Rect(barLeft, top + 10, life, top + 25), 74);
+		drawRectBorders(barLeft, top + 10, barRight, top + 25);
+		if (state._magicLevelIdx > 0) {
+			const int32 magic = boundRuleThree(barLeft, barRight, 80, state._magicPoint);
+			const int32 level = boundRuleThree(barLeft, barRight, 4, state._magicLevelIdx);
+			_engine->_interface->box(Common::Rect(barLeft, top + 35, magic, top + 50), 200);
+			drawRectBorders(barLeft, top + 35, level, top + 50);
+		}
+		const bool zeelich = _engine->_scene->_planet >= 2;
+		const int coin = zeelich ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES;
+		drawSpriteAndString(left + 340, top, _engine->_resources->_spriteData[coin],
+			Common::String::format("%d", zeelich ? state._zlitosPieces : state._goldPieces), 155);
+		drawSpriteAndString(left + 340, top + 40, _engine->_resources->_spriteData[6],
+			Common::String::format("%d", state._nbLittleKeys), 155);
+		for (int i = 0; i < MAX(state._inventoryNumLeafsBox, state._inventoryNumLeafs); ++i) {
+			const int32 x = boundRuleThree(barLeft, barRight, 10, i);
+			_engine->_grid->drawSprite(x, top + 58, _engine->_resources->_spriteData[i < state._inventoryNumLeafs ? 1 : 0]);
+		}
+		_engine->copyBlockPhys(rect);
+		return;
+	}
+
 	const int32 boxLeft = left + 9;
 	const int32 boxRight = left + 325;
 	const int32 barPadding = 25;
@@ -1156,7 +1521,7 @@ void Menu::drawBehaviour(int32 left, int32 top, HeroBehaviourType behaviour, int
 		const int32 titleBoxTop = boxRect.bottom + titleOffset;
 		const int32 titleBoxBottom = titleBoxTop + titleHeight;
 
-		_engine->_interface->box(boxRect, COLOR_BRIGHT_BLUE2);
+		_engine->_interface->box(boxRect, _engine->isLBA2() ? COLOR_SELECT_MENU_LBA2 : COLOR_BRIGHT_BLUE2);
 
 		// behaviour menu title
 		const Common::Rect titleRect(titleBoxLeft, titleBoxTop, titleBoxRight, titleBoxBottom);
@@ -1195,7 +1560,7 @@ void Menu::drawBehaviourMenu(int32 left, int32 top, int32 angle) {
 
 	Common::Rect boxRect(titleRect);
 	boxRect.grow(-1);
-	_engine->_interface->shadeBox(boxRect, 2);
+	_engine->_interface->shadeBox(boxRect, _engine->isLBA2() ? 8 : 2);
 
 	prepareAndDrawBehaviour(left, top, angle, HeroBehaviourType::kNormal);
 	prepareAndDrawBehaviour(left, top, angle, HeroBehaviourType::kAthletic);
@@ -1220,7 +1585,8 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 	_engine->_actor->_heroAnimIdx[(byte)HeroBehaviourType::kAggressive] = _engine->_actor->_heroAnimIdxAGGRESSIVE;
 	_engine->_actor->_heroAnimIdx[(byte)HeroBehaviourType::kDiscrete] = _engine->_actor->_heroAnimIdxDISCRETE;
 
-	_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, LBAAngles::ANGLE_17, &_moveMenu);
+	const int32 rotDuration = _engine->isLBA2() ? _engine->toSeconds(1) : LBAAngles::ANGLE_17;
+	_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, rotDuration, &_moveMenu);
 
 	_engine->saveFrontBuffer();
 
@@ -1235,7 +1601,8 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 		_engine->_text->getMenuText(_engine->_actor->getTextIdForBehaviour(), text, sizeof(text));
 		_engine->_redraw->setRenderText(text);
 	} else {
-		const int32 left = _engine->width() / 2 - 220;
+		const bool lba2 = _engine->isLBA2();
+		const int32 left = _engine->width() / 2 - (lba2 ? 225 : 220);
 		const int32 top = _engine->height() / 2 - 140;
 		drawBehaviourMenu(left, top, _engine->_scene->_sceneHero->_beta);
 
@@ -1248,11 +1615,26 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 
 		ScopedCursor scopedCursor(_engine);
 		ScopedKeyMap scopedKeyMap(_engine, uiKeyMapId);
-		while (_engine->_input->isActionActive(TwinEActionType::BehaviourMenu) || _engine->_input->isQuickBehaviourActionActive()) {
-			FrameMarker frame(_engine, 50);
+		bool stayOpen = false;
+		while (lba2 || _engine->_input->isActionActive(TwinEActionType::BehaviourMenu) || _engine->_input->isQuickBehaviourActionActive()) {
+			FrameMarker frame(_engine, lba2 ? 66 : 50);
 			_engine->readKeys();
 			if (_engine->shouldQuit()) {
 				break;
+			}
+			if (lba2) {
+				const bool held = _engine->_input->isActionActive(TwinEActionType::BehaviourMenu);
+				if (stayOpen) {
+					if (held || _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) || _engine->_input->toggleAbortAction()) {
+						_engine->_input->toggleActionIfActive(TwinEActionType::BehaviourMenu);
+						break;
+					}
+				} else if (!held && !_engine->_input->isQuickBehaviourActionActive()) {
+					stayOpen = behaviourMenu && _engine->timerRef - tmpTime < 40;
+					if (!stayOpen) {
+						break;
+					}
+				}
 			}
 
 			if (isBehaviourHovered(left, top, HeroBehaviourType::kNormal)) {
@@ -1283,7 +1665,7 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 			if (tmpHeroBehaviour != _engine->_actor->_heroBehaviour) {
 				drawBehaviour(left, top, tmpHeroBehaviour, _engine->_scene->_sceneHero->_beta, true);
 				tmpHeroBehaviour = _engine->_actor->_heroBehaviour;
-				_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, LBAAngles::ANGLE_17, &_moveMenu);
+				_engine->_movements->initRealAngle(_engine->_scene->_sceneHero->_beta, _engine->_scene->_sceneHero->_beta - LBAAngles::ANGLE_90, rotDuration, &_moveMenu);
 				const int tmpAnimIdx = _engine->_actor->_heroAnimIdx[(byte)_engine->_actor->_heroBehaviour];
 				_engine->_animations->setAnimObjet(_behaviourAnimState[(byte)_engine->_actor->_heroBehaviour], _engine->_resources->_animData[tmpAnimIdx], *_behaviourEntity, &_behaviourAnimData[(byte)_engine->_actor->_heroBehaviour]);
 			}
@@ -1291,7 +1673,7 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 			drawBehaviour(left, top, _engine->_actor->_heroBehaviour, -1, true);
 
 			// increase the timer to play the animations
-			_engine->timerRef++;
+			_engine->timerRef += _engine->timerTick();
 			debugC(3, kDebugLevels::kDebugTimers, "Behaviour time: %i", _engine->timerRef);
 		}
 
@@ -1306,6 +1688,23 @@ void Menu::processBehaviourMenu(bool behaviourMenu) {
 }
 
 Common::Rect Menu::calcItemRect(int32 left, int32 top, int32 item, int32 *centerX, int32 *centerY) const {
+	if (!_engine->isLBA1()) {
+		constexpr int32 invNbObjY = 5;
+		constexpr int32 invInter = 8;
+		constexpr int32 invSizeX = 79;
+		constexpr int32 invSizeY = 73;
+		const int32 x0 = left + invInter + (invSizeX + invInter) * (item / invNbObjY);
+		const int32 y0 = top + invInter + (invSizeY + invInter) * (item % invNbObjY);
+		const int32 x1 = x0 + invSizeX;
+		const int32 y1 = y0 + invSizeY;
+		if (centerX) {
+			*centerX = (x0 + x1) / 2;
+		}
+		if (centerY) {
+			*centerY = (y0 + y1) / 2;
+		}
+		return Common::Rect(x0, y0, x1, y1);
+	}
 	const int32 itemWidth = SIZE_INV_OBJ_X;
 	const int32 itemHeight = SIZE_INV_OBJ_Y;
 	const int32 itemPadding = 11;
@@ -1329,15 +1728,49 @@ void Menu::drawOneInventory(int32 left, int32 top, int32 item) {
 
 	_engine->_interface->box(rect, color);
 
-	if (item < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)item) && (!_engine->_gameState->inventoryDisabled() || item == InventoryItems::kiCloverLeaf)) {
-		_itemAngle[item] += LBAAngles::ANGLE_2;
-		_engine->_interface->setClip(rect);
-		_engine->_renderer->draw3dObject(itemX, itemY, _engine->_resources->_inventoryTable[item], _itemAngle[item], 15000);
-		_engine->_interface->unsetClip();
-		if (item == InventoryItems::kGasItem) {
-			_engine->_text->setFontColor(COLOR_WHITE);
-			const Common::String &inventoryNumGas = Common::String::format("%d", _engine->_gameState->_inventoryNumGas);
-			_engine->_text->drawText(rect.left + 3, rect.bottom - 32, inventoryNumGas.c_str());
+	if (_engine->isLBA1()) {
+		if (item < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)item) && (!_engine->_gameState->inventoryDisabled() || item == InventoryItems::kiCloverLeaf)) {
+			_itemAngle[item] += LBAAngles::ANGLE_2;
+			_engine->_interface->setClip(rect);
+			_engine->_renderer->draw3dObject(itemX, itemY, _engine->_resources->_inventoryTable[item], _itemAngle[item], 15000);
+			_engine->_interface->unsetClip();
+			if (item == InventoryItems::kGasItem) {
+				_engine->_text->setFontColor(COLOR_WHITE);
+				const Common::String &inventoryNumGas = Common::String::format("%d", _engine->_gameState->_inventoryNumGas);
+				_engine->_text->drawText(rect.left + 3, rect.bottom - 32, inventoryNumGas.c_str());
+			}
+		}
+	} else if (item >= 0 && item < MAX_BOX_INVENTORY_LBA2) {
+		const uint8 numinv = _engine->_gameState->_tabIndir[item];
+		if (numinv != FLAG_DONT_USE_LBA2 && numinv < MAX_INVENTORY_LBA2 && _engine->_gameState->hasGameFlag(numinv) != 0) {
+			_itemAngle[numinv] += LBAAngles::ANGLE_2;
+			_engine->_interface->setClip(rect);
+			const BodyData *body = _engine->_resources->getInventoryModel(numinv);
+			if (body != nullptr && body->getNumVertices() > 0) {
+				_engine->_resources->animateBodyTexture();
+				_engine->_renderer->draw3dObject(itemX, itemY, *body, _itemAngle[numinv], 15000);
+			}
+			const Lba2InventoryObj &invObj = _engine->_gameState->_tabInv[numinv];
+			if (invObj.flagInv & FLAG_INV_FEWER) {
+				_engine->_text->setFontColor(COLOR_WHITE);
+				const Common::String qty = Common::String::format("%d", _engine->_gameState->hasGameFlag(numinv));
+				const int32 xt = rect.right - _engine->_text->sizeFont(qty.c_str()) - 2;
+				_engine->_text->drawText(xt, rect.bottom - 31, qty.c_str());
+			}
+			if (invObj.flagInv & FLAG_INV_VALUE) {
+				const int32 startx = rect.width() >> 4;
+				const int32 starty = rect.height() >> 4;
+				const int32 x0 = rect.left + startx;
+				const int32 x1 = rect.right - startx;
+				const int32 y0 = rect.bottom - starty * 2;
+				const int32 y1 = rect.bottom - starty;
+				const int32 valX = ruleThree32(x0, x1, INV_MAX_VALUE_LBA2, invObj.ptMagie);
+				if (valX > x0 + 1) {
+					_engine->_interface->box(Common::Rect(x0 + 1, y0 + 1, valX, y1 - 1), COLOR_73);
+				}
+				drawRectBorders(Common::Rect(x0, y0, x1, y1), COLOR_WHITE, COLOR_WHITE);
+			}
+			_engine->_interface->unsetClip();
 		}
 	}
 
@@ -1345,6 +1778,18 @@ void Menu::drawOneInventory(int32 left, int32 top, int32 item) {
 }
 
 void Menu::drawListInventory(int32 left, int32 top) {
+	if (!_engine->isLBA1()) {
+		constexpr int32 w = 623;
+		constexpr int32 h = 413;
+		const Common::Rect rect(left, top, left + w, top + h);
+		_engine->_interface->shadeBox(rect, 4);
+		drawRectBorders(rect);
+		for (int32 item = 0; item < MAX_BOX_INVENTORY_LBA2; item++) {
+			drawOneInventory(left, top, item);
+		}
+		_engine->_interface->unsetClip();
+		return;
+	}
 	constexpr int w = (SIZE_INV_OBJ_X + 10) * 7 + 10;
 	constexpr int h = (SIZE_INV_OBJ_Y + 10) * 4 + 10;
 	const Common::Rect rect(left, top, left + w, top + h);
@@ -1364,22 +1809,35 @@ void Menu::inventory() {
 
 	_engine->_renderer->setLightVector(LBAAngles::ANGLE_315, LBAAngles::ANGLE_334, LBAAngles::ANGLE_0);
 
-	_inventorySelectedColor = COLOR_SELECT_MENU;
-
-	if (_engine->_gameState->_inventoryNumLeafs > 0) {
-		_engine->_gameState->giveItem(InventoryItems::kiCloverLeaf);
-	} else {
-		_engine->_gameState->removeItem(InventoryItems::kiCloverLeaf);
+	const bool lba1 = _engine->isLBA1();
+	const int32 numBoxes = lba1 ? NUM_INVENTORY_ITEMS : MAX_BOX_INVENTORY_LBA2;
+	const int32 numRows = lba1 ? 4 : 5;
+	_inventorySelectedColor = lba1 ? COLOR_SELECT_MENU : COLOR_SELECT_MENU_LBA2;
+	if (_inventorySelectedItem < 0 || _inventorySelectedItem >= numBoxes) {
+		_inventorySelectedItem = 0;
 	}
 
-	const int32 left = _engine->width() / 2 - 303;
-	const int32 top = _engine->height() / 2 - 230;
+	if (lba1) {
+		if (_engine->_gameState->_inventoryNumLeafs > 0) {
+			_engine->_gameState->giveItem(InventoryItems::kiCloverLeaf);
+		} else {
+			_engine->_gameState->removeItem(InventoryItems::kiCloverLeaf);
+		}
+	} else {
+		_engine->_gameState->initTabIndir();
+	}
+
+	const int32 left = lba1 ? (_engine->width() / 2 - 303) : MAX<int32>(8, (_engine->width() - 640) / 2 + 8);
+	const int32 top = lba1 ? (_engine->height() / 2 - 230) : MAX<int32>(8, (_engine->height() - 480) / 2 + 8);
+	const Common::Rect lba2NameRect(left, top + 421, left + 623, top + 463);
 	drawListInventory(left, top);
 
 	_engine->_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
 
-	_engine->_text->setFontCrossColor(COLOR_BRIGHT_BLUE);
-	_engine->_text->initDialWindow();
+	if (lba1) {
+		_engine->_text->setFontCrossColor(COLOR_BRIGHT_BLUE);
+		_engine->_text->initDialWindow();
+	}
 
 	ProgressiveTextState dialstate = ProgressiveTextState::ContinueRunning;
 	bool updateItemText = true;
@@ -1395,7 +1853,7 @@ void Menu::inventory() {
 			break;
 		}
 
-		for (int32 item = 0; item < NUM_INVENTORY_ITEMS; item++) {
+		for (int32 item = 0; item < numBoxes; item++) {
 			const Common::Rect &rect = calcItemRect(left, top, item);
 			if (_engine->_input->isMouseHovering(rect)) {
 				_inventorySelectedItem = item;
@@ -1412,7 +1870,7 @@ void Menu::inventory() {
 
 		if (cursorDown) {
 			_inventorySelectedItem++;
-			if (_inventorySelectedItem >= NUM_INVENTORY_ITEMS) {
+			if (_inventorySelectedItem >= numBoxes) {
 				_inventorySelectedItem = 0;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
@@ -1420,42 +1878,62 @@ void Menu::inventory() {
 		} else if (cursorUp) {
 			_inventorySelectedItem--;
 			if (_inventorySelectedItem < 0) {
-				_inventorySelectedItem = NUM_INVENTORY_ITEMS - 1;
+				_inventorySelectedItem = numBoxes - 1;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
 			updateItemText = true;
 		} else if (cursorLeft) {
-			_inventorySelectedItem -= 4;
+			_inventorySelectedItem -= numRows;
 			if (_inventorySelectedItem < 0) {
-				_inventorySelectedItem += NUM_INVENTORY_ITEMS;
+				_inventorySelectedItem += numBoxes;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
 			updateItemText = true;
 		} else if (cursorRight) {
-			_inventorySelectedItem += 4;
-			if (_inventorySelectedItem >= NUM_INVENTORY_ITEMS) {
-				_inventorySelectedItem -= NUM_INVENTORY_ITEMS;
+			_inventorySelectedItem += numRows;
+			if (_inventorySelectedItem >= numBoxes) {
+				_inventorySelectedItem -= numBoxes;
 			}
 			drawOneInventory(left, top, prevSelectedItem);
 			updateItemText = true;
 		}
 
 		if (updateItemText) {
-			_engine->_text->secondInitDialWindow();
-			if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
-				_engine->_text->initInventoryText((InventoryItems)_inventorySelectedItem);
+			if (lba1) {
+				_engine->_text->secondInitDialWindow();
+				if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
+					_engine->_text->initInventoryText((InventoryItems)_inventorySelectedItem);
+				} else {
+					_engine->_text->initInventoryText(InventoryItems::MaxInventoryItems);
+				}
 			} else {
-				_engine->_text->initInventoryText(InventoryItems::MaxInventoryItems);
+				_engine->blitWorkToFront(lba2NameRect);
+				_engine->_interface->shadeBox(lba2NameRect, 4);
+				drawRectBorders(lba2NameRect);
+				const uint8 numinv = (_inventorySelectedItem >= 0 && _inventorySelectedItem < MAX_BOX_INVENTORY_LBA2) ? _engine->_gameState->_tabIndir[_inventorySelectedItem] : FLAG_DONT_USE_LBA2;
+				if (numinv != FLAG_DONT_USE_LBA2 && numinv < MAX_INVENTORY_LBA2 && _engine->_gameState->hasGameFlag(numinv) != 0) {
+					const int16 obj3D = _engine->_gameState->getInventoryObj3D(numinv);
+					const TextEntry *entry = (obj3D >= 0) ? _engine->_resources->getText(TextBankId::Inventory_Intro_and_Holomap, (TextId)(100 + obj3D)) : nullptr;
+					if (entry != nullptr) {
+						const int32 dx = _engine->_text->sizeFont(entry->string.c_str());
+						const int32 tx = lba2NameRect.left + (lba2NameRect.width() - dx) / 2;
+						const int32 ty = lba2NameRect.top + 2;
+						_engine->_text->setFontColor(COLOR_BLACK);
+						_engine->_text->drawText(tx + 2, ty + 4, entry->string.c_str());
+						_engine->_text->setFontColor(12 * 16 + 12); // LBA2 Twinsen dialogue color
+						_engine->_text->drawText(tx, ty, entry->string.c_str());
+					}
+				}
 			}
 			dialstate = ProgressiveTextState::End;
 			updateItemText = false;
 		}
 
-		if (dialstate != ProgressiveTextState::NextPage) {
+		if (lba1 && dialstate != ProgressiveTextState::NextPage) {
 			dialstate = _engine->_text->nextDialChar();
 		}
 
-		if (_engine->_input->toggleActionIfActive(TwinEActionType::UINextPage)) {
+		if (lba1 && _engine->_input->toggleActionIfActive(TwinEActionType::UINextPage)) {
 			// restart the item description to appear from the beginning
 			if (dialstate == ProgressiveTextState::End) {
 				updateItemText = true;
@@ -1468,11 +1946,21 @@ void Menu::inventory() {
 
 		drawOneInventory(left, top, _inventorySelectedItem);
 
-		if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
-			_engine->_loopInventoryItem = _inventorySelectedItem;
-			_inventorySelectedColor = COLOR_91;
-			drawOneInventory(left, top, _inventorySelectedItem);
-			break;
+		if (lba1) {
+			if (_inventorySelectedItem < NUM_INVENTORY_ITEMS && _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && _engine->_gameState->hasItem((InventoryItems)_inventorySelectedItem) && !_engine->_gameState->inventoryDisabled()) {
+				_engine->_loopInventoryItem = _inventorySelectedItem;
+				_inventorySelectedColor = COLOR_91;
+				drawOneInventory(left, top, _inventorySelectedItem);
+				break;
+			}
+		} else {
+			const uint8 numinv = (_inventorySelectedItem >= 0 && _inventorySelectedItem < MAX_BOX_INVENTORY_LBA2) ? _engine->_gameState->_tabIndir[_inventorySelectedItem] : FLAG_DONT_USE_LBA2;
+			if (_engine->_input->toggleActionIfActive(TwinEActionType::UIEnter) && numinv < MAX_INVENTORY_LBA2 && _engine->_gameState->hasGameFlag(numinv) > 0 && !(_engine->_gameState->_tabInv[numinv].flagInv & FLAG_INV_UNUSABLE)) {
+				_engine->_loopInventoryItem = numinv;
+				_inventorySelectedColor = 72;
+				drawOneInventory(left, top, _inventorySelectedItem);
+				break;
+			}
 		}
 	}
 

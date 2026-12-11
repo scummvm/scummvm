@@ -46,6 +46,7 @@ private:
 	bool enterText(TextId textIdx, char *textTargetBuf, size_t bufSize);
 	void drawSelectableCharacters();
 	void drawInputText(int32 centerx, int32 top, int32 type, const char *text);
+	void showLba2Credits(bool ending);
 	void drawSelectableCharacter(int32 x, int32 y);
 	int chooseSave(TextId textIdx, bool showEmptySlots = false);
 
@@ -53,6 +54,8 @@ public:
 	MenuOptions(TwinEEngine *engine) : _engine(engine) {}
 
 	void showEndSequence();
+	bool showLba2Slideshow();
+	void showLba2DemoLogo();
 	void showCredits();
 	bool flagCredits = false;
 

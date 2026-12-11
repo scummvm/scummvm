@@ -26,19 +26,8 @@
 #include "common/rect.h"
 #include "common/scummsys.h"
 #include "twine/parser/bodytypes.h"
+#include "twine/renderer/renderer_interface.h"
 #include "twine/twine.h"
-
-#define POLYGONTYPE_FLAT 0
-#define POLYGONTYPE_TELE 1
-// horizontal color adjustment with changing pattern over the polygon
-#define POLYGONTYPE_COPPER 2
-#define POLYGONTYPE_BOPPER 3
-#define POLYGONTYPE_MARBLE 4
-#define POLYGONTYPE_TRANS 5
-#define POLYGONTYPE_TRAME 6
-#define POLYGONTYPE_GOURAUD 7
-#define POLYGONTYPE_DITHER 8
-#define POLYGONTYPE_OUTLINE 9
 
 #define MAT_TRISTE 0
 #define MAT_PIERRE 1
@@ -58,22 +47,10 @@
 namespace TwinE {
 
 class BodyData;
+class RendererInterface;
 class TwinEEngine;
 
-struct ComputedVertex {
-	int16 intensity = 0;
-	int16 x = 0;
-	int16 y = 0;
-};
-
 bool isPolygonVisible(const ComputedVertex *vertices);
-
-struct CmdRenderPolygon {
-	uint8 renderType = 0;
-	uint8 numVertices = 0;
-	int16 colorIndex = 0; // intensity
-	// followed by Vertex array
-};
 
 struct IMatrix3x3 {
 	IVec3 row1;
@@ -100,9 +77,10 @@ inline IMatrix3x3 operator*(const IMatrix3x3 &matrix, const IVec3 &vec) {
 class Renderer {
 private:
 	TwinEEngine *_engine;
+	RendererInterface *_rasterizer = nullptr;
 
 	struct RenderCommand {
-		int16 depth = 0;
+		int32 depth = 0;
 		int16 renderType = 0;
 		/**
 		 * Pointer to the command data
@@ -128,6 +106,8 @@ private:
 		int16 y1 = 0;
 		int16 x2 = 0;
 		int16 y2 = 0;
+		uint16 z1 = 0;
+		uint16 z2 = 0;
 	};
 
 	/**
@@ -141,22 +121,20 @@ private:
 		int16 radius = 0;
 		int16 x = 0;
 		int16 y = 0;
-		int16 z = 0;
 	};
 
 	struct ModelData {
 		I16Vec3 computedPoints[800]; // List_Anim_Point
-		I16Vec3 flattenPoints[800];
-		int16 normalTable[500]{0};
+		IVec3 flattenPoints[800];
+		int16 normalTable[1200]{0};
 	};
 
 	// this is a member var, because 10k on the stack is not supported by every platform
 	ModelData _modelData;
 
 	// AnimNuage
-	void animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &renderPos, Common::Rect &modelRect);
-	bool computeSphere(int32 x, int32 y, int32 radius, int &vtop, int &vbottom);
-	bool renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect); // RenderObjetIso
+	void animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &renderPos, Common::Rect &modelRect, bool staticModel);
+	bool renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface &rasterizer, int32 fogShade);
 	IVec3 longInverseRot(int32 x, int32 y, int32 z);
 	inline IVec3 getCameraAnglePositions(const IVec3 &vec) {
 		return longInverseRot(vec.x, vec.y, vec.z);
@@ -175,6 +153,7 @@ private:
 	IVec3 _projectionCenter{320, 200, 0}; // XCentre, YCentre, IsoScale
 
 	int32 _kFactor = 128;
+	int32 _nearClip = 0;
 	int32 _lFactorX = 1024;
 	int32 _lFactorY = 840;
 
@@ -183,60 +162,27 @@ private:
 	IVec3 _normalLight; // NormalXLight, NormalYLight, NormalZLight
 	IVec3 _cameraRot; // CameraXr, CameraYr, CameraZr
 
-	RenderCommand _renderCmds[1000];
+	RenderCommand _renderCmds[1200];
 	/**
 	 * @brief Raw buffer for holding the render commands. This is a type followed by the command data
 	 * that is needed to render the primitive.
 	 */
-	uint8 _renderCoordinatesBuffer[10000]{0};
-	ComputedVertex _clippedPolygonVertices1[128];
-	ComputedVertex _clippedPolygonVertices2[128];
-
-	int16* _tabVerticG = nullptr;
-	int16* _tabVerticD = nullptr;
-	int16* _tabCoulG = nullptr;
-	int16* _tabCoulD = nullptr;
-	int16* _taby0 = nullptr;
-	int16* _taby1 = nullptr;
-	int16* _tabx0 = nullptr; // also _tabCoulG
-	int16* _tabx1 = nullptr; // also _tabCoulD
+	uint8 _renderCoordinatesBuffer[65536]{0};
 
 	bool _typeProj = TYPE_3D;
 
-	void svgaPolyCopper(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyBopper(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyTriste(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyTele(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyTrans(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyTrame(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyGouraud(int16 vtop, int16 vbottom) const;
-	void svgaPolyDith(int16 vtop, int16 vbottom) const;
-	void svgaPolyMarbre(int16 vtop, int16 vbottom, uint16 color) const;
-	void svgaPolyTriche(int16 vtop, int16 vbottom, uint16 color) const;
-	bool computePoly(int16 polyRenderType, const ComputedVertex *vertices, int32 numVertices, int16 &vtop, int16 &vbottom);
-
 	const RenderCommand *depthSortRenderCommands(int32 numOfPrimitives);
-	uint8 *preparePolygons(const Common::Array<BodyPolygon>& polygons, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData);
+	uint8 *preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData, bool canUseBodyTex, const byte *fogClut, int32 fogShade);
 	uint8 *prepareSpheres(const Common::Array<BodySphere>& spheres, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData);
 	uint8 *prepareLines(const Common::Array<BodyLine>& lines, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData);
 
 	void flipMatrix();
 
-	void fillTextPolyNoClip(int32 top, int32 bottom, const uint8 *holomapImage, uint32 holomapImageSize);
-	void fillHolomapTriangle(int16 *pDest, int32 x1, int32 y1, int32 x2, int32 y2);
-	void fillHolomapTriangles(const ComputedVertex &vertex1, const ComputedVertex &vertex2, const ComputedVertex &texCoord1, const ComputedVertex &texCoord2, int32 &top, int32 &bottom);
-
-	// ClipGauche, ClipDroite, ClipHaut, ClipBas
-	int16 leftClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices);
-	int16 rightClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices);
-	int16 topClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices);
-	int16 bottomClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices);
-	int32 computePolyMinMax(int16 polyRenderType, ComputedVertex **offTabPoly, int32 numVertices, int16 &vtop, int16 &vbottom);
 public:
 	Renderer(TwinEEngine *engine);
 	~Renderer();
 
-	void init(int32 w, int32 h);
+	void init();
 
 	void setCameraRotation(int32 x, int32 y, int32 z);
 
@@ -252,9 +198,13 @@ public:
 	IVec3 longWorldRot(int32 x, int32 y, int32 z);
 
 	IVec3 worldRotatePoint(const IVec3& vec);
+	IVec3 modelPointInWorld(int32 index);
+	IVec3 projectScenePoint(const IVec3 &position);
 
-	void fillVertices(int16 vtop, int16 vbottom, uint8 renderType, uint16 color);
-	void renderPolygons(const CmdRenderPolygon &polygon, ComputedVertex *vertices);
+	void renderPolygons(const CmdRenderPolygon &polygon, const ComputedVertex *vertices);
+	bool drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color);
+	void drawBox(const Common::Rect &rect, uint8 color, const Common::Rect &clip);
+	void shadeBox(const Common::Rect &rect, int32 colorAdj);
 
 	inline IVec3 projectPoint(const IVec3& pos) { // ProjettePoint
 		return projectPoint(pos.x, pos.y, pos.z);
@@ -273,10 +223,10 @@ public:
 		return setAngleCamera(rot.x, rot.y, rot.z);
 	}
 
-	void setProjection(int32 x, int32 y, int32 depthOffset, int32 scaleX, int32 scaleY);
+	void setProjection(int32 x, int32 y, int32 depthOffset, int32 scaleX, int32 scaleY, int32 nearClip = 0);
 	void setIsoProjection(int32 x, int32 y, int32 scale);
 
-	bool affObjetIso(int32 x, int32 y, int32 z, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect);
+	bool affObjetIso(int32 x, int32 y, int32 z, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas = nullptr, const byte *fogClut = nullptr, RendererInterface *rasterizer = nullptr, int32 fogShade = -1, bool staticModel = false);
 
 	inline bool renderIsoModel(const IVec3 &pos, int32 angleX, int32 angleY, int32 angleZ, const BodyData &bodyData, Common::Rect &modelRect) {
 		return affObjetIso(pos.x, pos.y, pos.z, angleX, angleY, angleZ, bodyData, modelRect);
@@ -296,7 +246,9 @@ public:
 	 */
 	void draw3dObject(int32 x, int32 y, const BodyData &bodyData, int32 angle, int32 cameraZoom);
 
-	void asmTexturedTriangleNoClip(const ComputedVertex vertexCoordinates[3], const ComputedVertex textureCoordinates[3], const uint8 *holomapImage, uint32 holomapImageSize);
+	void beginHolomap(const uint8 *holomapImage, uint32 holomapImageSize);
+	void drawHolomapTriangle(const ComputedVertex *vertices, const ComputedVertex *texCoords);
+	void endHolomap();
 
 	inline IVec3 getCameraPosition() const {
 		return _cameraPos;

@@ -21,6 +21,7 @@
 
 #include "twine/menu/menuoptions.h"
 #include "common/error.h"
+#include "common/file.h"
 #include "common/keyboard.h"
 #include "common/str-array.h"
 #include "common/system.h"
@@ -34,6 +35,7 @@
 #include "twine/menu/interface.h"
 #include "twine/menu/menu.h"
 #include "twine/renderer/screens.h"
+#include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/scene.h"
 #include "twine/text.h"
@@ -84,12 +86,12 @@ void MenuOptions::newGame() {
 			_engine->_movie->playMovie(FLA_INTROD);
 		}
 
-		_engine->_text->normalWinDial();
-	} else {
+	} else if (!_engine->isDemo()) {
 		_engine->_movie->playMovie(ACF_INTRO);
 	}
 	_engine->_screens->clearScreen();
 
+	_engine->_text->normalWinDial();
 	_engine->_text->_flagMessageShade = true;
 	_engine->_text->_renderTextTriangle = false;
 
@@ -97,8 +99,13 @@ void MenuOptions::newGame() {
 	_engine->setPalette(_engine->_screens->_ptrPal);
 }
 
-// TODO: dotemu has credits_<lang>.txt files
 void MenuOptions::showCredits() {
+	if (_engine->isLBA2()) {
+		if (!_engine->isDemo()) {
+			showLba2Credits(!_engine->_lba2Attract);
+		}
+		return;
+	}
 	const int32 tmpShadowMode = _engine->_cfgfile.ShadowMode;
 	_engine->_cfgfile.ShadowMode = 0;
 	_engine->_gameState->initEngineVars();
@@ -119,10 +126,79 @@ void MenuOptions::showCredits() {
 }
 
 void MenuOptions::showEndSequence() {
-	_engine->_movie->playMovie(FLA_THEEND);
+	if (_engine->isLBA1()) {
+		_engine->_movie->playMovie(FLA_THEEND);
+	} else if (!_engine->isDemo()) {
+		_engine->_sound->stopSamples();
+		_engine->_scene->stopRunningGame();
+		_engine->_movie->playMovie("BABY");
+	} else if (_engine->isLBA2Demo1997()) {
+		showLba2Slideshow();
+	} else {
+		return;
+	}
 
 	_engine->_screens->clearScreen();
 	_engine->setPalette(_engine->_screens->_ptrPal);
+}
+
+bool MenuOptions::showLba2Slideshow() {
+	const char *archive = "scrshot.hqr";
+	if (!Common::File::exists(archive)) {
+		return true;
+	}
+	const int32 entries = HQR::numEntries(archive);
+	const bool bubble = _engine->_text->_showDialogueBubble;
+	_engine->_text->_showDialogueBubble = false;
+	_engine->_text->initDial(TextBankId::Inventory_Intro_and_Holomap);
+	_engine->_text->setFontCrossColor(12);
+	_engine->_text->normalWinDial();
+	_engine->_sound->stopSamples();
+	ScopedKeyMap keymap(_engine, cutsceneKeyMapId);
+	bool finished = true;
+	Graphics::ManagedSurface &image = _engine->_imageBuffer;
+	for (int32 i = 0; i < entries / 2 && !_engine->shouldQuit(); ++i) {
+		const TwineResource picture(archive, i * 2);
+		Graphics::Palette palette{0};
+		const int32 size = image.w * image.h;
+		if (HQR::entrySize(picture) != size ||
+			!HQR::getPaletteEntry(palette, archive, i * 2 + 1) || palette.size() != NUMOFCOLORS ||
+			HQR::getEntry((byte *)image.getPixels(), picture) != size) {
+			break;
+		}
+		palette.set(12, 255, 255, 255);
+		_engine->_screens->clearScreen();
+		_engine->_frontVideoBuffer.blitFrom(image, Common::Point((_engine->width() - image.w) / 2, (_engine->height() - image.h) / 2));
+		_engine->_screens->fadeToPal(palette);
+		if (_engine->_text->drawTextProgressive((TextId)(900 + i), false, false) || _engine->delaySkip(_engine->toSeconds(4))) {
+			finished = false;
+		}
+		_engine->_screens->fadeToBlack(palette);
+		if (!finished) {
+			break;
+		}
+	}
+	_engine->_text->_showDialogueBubble = bubble;
+	_engine->_text->initDial(TextBankId::Options_and_menus);
+	_engine->setPalette(_engine->_screens->_ptrPal);
+	return finished && !_engine->shouldQuit();
+}
+
+void MenuOptions::showLba2DemoLogo() {
+	_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
+	_engine->_sound->stopSamples();
+	_engine->_screens->clearScreen();
+	const char *title = "      Demo  Version      ";
+	const int32 width = _engine->_text->sizeFont(title);
+	const int32 left = (_engine->width() - width) / 2;
+	const int32 top = _engine->height() / 2 - 25;
+	_engine->_menu->drawRectBorders(Common::Rect(left - 50, top, left + width + 50, top + 50));
+	_engine->_text->setFontColor(COLOR_WHITE);
+	_engine->_text->drawText(left, top + 7, title);
+	_engine->_screens->fadeToPal(_engine->_screens->_ptrPal);
+	_engine->delaySkip(_engine->toSeconds(2));
+	_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
+	_engine->_screens->clearScreen();
 }
 
 void MenuOptions::drawSelectableCharacter(int32 x, int32 y) {
@@ -342,8 +418,14 @@ bool MenuOptions::enterText(TextId textIdx, char *textTargetBuf, size_t bufSize)
 bool MenuOptions::newGameMenu() {
 	_engine->restoreFrontBuffer();
 	_saveGameName[0] = '\0';
-	if (!enterText(TextId::kEnterYourName, _saveGameName, sizeof(_saveGameName))) {
+	if (_engine->isLBA1() && !enterText(TextId::kEnterYourName, _saveGameName, sizeof(_saveGameName))) {
 		return false;
+	}
+	if (_engine->isLBA2Demo1997()) {
+		_engine->setTotalPlayTime(0);
+		_engine->_music->stopMusic();
+		_engine->_sound->stopSamples();
+		return _engine->loadLba2DemoCheckpoint(0);
 	}
 	_engine->_gameState->initEngineVars();
 	newGame();

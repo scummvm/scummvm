@@ -20,6 +20,8 @@
  */
 
 #include "twine/shared.h"
+#include "twine/renderer/shadeangletab.h"
+#include <math.h>
 
 namespace TwinE {
 
@@ -44,6 +46,10 @@ int32 LBAAngles::ANGLE_11_25;
 int32 LBAAngles::ANGLE_2;
 int32 LBAAngles::ANGLE_1;
 int32 LBAAngles::ANGLE_0;
+const int16 *LBAAngles::sinTab = kSinTabLba1;
+
+static int16 s_sinTabLba2[4096];
+static bool s_sinTabLba2Init = false;
 
 void LBAAngles::init(int factor) {
 	ANGLE_360 = 1024 * factor;
@@ -67,6 +73,22 @@ void LBAAngles::init(int factor) {
 	ANGLE_2 = 8 * factor;
 	ANGLE_1 = 5 * factor;
 	ANGLE_0 = 0 * factor;
+
+	if (factor == 4) {
+		if (!s_sinTabLba2Init) {
+			for (int i = 0; i < 4096; ++i) {
+				s_sinTabLba2[i] = (int16)round(16384.0 * sin((double)i * 2.0 * M_PI / 4096.0));
+			}
+			s_sinTabLba2[0] = 0;
+			s_sinTabLba2[1024] = 16384;
+			s_sinTabLba2[2048] = 0;
+			s_sinTabLba2[3072] = -16384;
+			s_sinTabLba2Init = true;
+		}
+		sinTab = s_sinTabLba2;
+	} else {
+		sinTab = kSinTabLba1;
+	}
 }
 
 void LBAAngles::lba1() {

@@ -48,7 +48,7 @@ private:
 	void copyKeyFrameToState(const KeyFrame *keyframe, BodyData &bodyData, int32 numBones) const;
 	void copyStateToKeyFrame(KeyFrame *keyframe, const BodyData &bodyData) const;
 
-	bool doSetInterAnimObjet(int32 keyframeIdx, const AnimData &animData, BodyData &bodyData, AnimTimerDataStruct *animTimerDataPt, bool global);
+	bool doSetInterAnimObjet(int32 keyframeIdx, const AnimData &animData, BodyData &bodyData, AnimTimerDataStruct *animTimerDataPt, bool global, int32 now = -1);
 
 	int _animKeyframeBufIdx = 0;
 	KeyFrame _animKeyframeBuf[32];
@@ -89,8 +89,8 @@ public:
 		return doSetInterAnimObjet(keyframeIdx, animData, bodyData, animTimerDataPtr, true);
 	}
 
-	bool setInterAnimObjet2(int32 keyframeIdx, const AnimData &animData, BodyData &bodyData, AnimTimerDataStruct *animTimerDataPtr) {
-		return doSetInterAnimObjet(keyframeIdx, animData, bodyData, animTimerDataPtr, false);
+	bool setInterAnimObjet2(int32 keyframeIdx, const AnimData &animData, BodyData &bodyData, AnimTimerDataStruct *animTimerDataPtr, int32 now = -1) {
+		return doSetInterAnimObjet(keyframeIdx, animData, bodyData, animTimerDataPtr, false, now);
 	}
 
 	/**
@@ -117,10 +117,11 @@ public:
 	bool initAnim(AnimationTypes newAnim, AnimType animType, AnimationTypes animExtra, int32 actorIdx); // InitAnim
 
 	/**
-	 * Process acotr animation actions
+	 * Process actor animation actions
 	 * @param actorIdx Actor index
+	 * @param animationRestarted Whether the animation just looped or was replaced
 	 */
-	void processAnimActions(int32 actorIdx);
+	void processAnimActions(int32 actorIdx, bool animationRestarted = false);
 
 	/**
 	 * Process main loop actor animations

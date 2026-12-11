@@ -20,6 +20,7 @@
  */
 
 #include "twine/parser/sprite.h"
+#include "common/endian.h"
 #include "common/stream.h"
 #include "twine/shared.h"
 
@@ -112,6 +113,30 @@ bool SpriteData::loadSprite(Common::SeekableReadStream &stream, uint32 offset) {
 		return false;
 	}
 	++_sprites;
+	return true;
+}
+
+bool SpriteData::loadRawFromBuffer(const byte *buffer, uint32 size) {
+	reset();
+	if (!buffer || size < 4) {
+		return false;
+	}
+	const uint32 offset = READ_LE_UINT32(buffer);
+	if (offset > size - 4) {
+		return false;
+	}
+	const byte *sprite = buffer + offset;
+	const uint32 width = sprite[0];
+	const uint32 height = sprite[1];
+	if (!width || !height || width * height > size - offset - 4) {
+		return false;
+	}
+
+	_offsetX[0] = (int8)sprite[2];
+	_offsetY[0] = (int8)sprite[3];
+	_surfaces[0].create(width, height, Graphics::PixelFormat::createFormatCLUT8());
+	_surfaces[0].copyRectToSurface(sprite + 4, width, 0, 0, width, height);
+	_sprites = 1;
 	return true;
 }
 

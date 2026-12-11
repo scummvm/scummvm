@@ -74,6 +74,17 @@ private:
 	const ScriptLifeFunction* _functionMap;
 	size_t _functionMapSize;
 
+protected:
+	enum class ReturnType {
+		RET_S8 = 0,
+		RET_S16 = 1,
+		RET_STRING = 2,
+		RET_U8 = 4
+	};
+
+	static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &ctx);
+	static int32 processLifeOperators(TwinEEngine *engine, LifeScriptContext &ctx, ReturnType valueType);
+
 public:
 	static int32 lEMPTY(TwinEEngine *engine, LifeScriptContext &ctx);
 	static int32 lEND(TwinEEngine *engine, LifeScriptContext &ctx);

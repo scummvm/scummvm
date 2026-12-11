@@ -26,6 +26,7 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 #include "common/system.h"
+#include "common/file.h"
 #include "common/text-to-speech.h"
 #include "common/util.h"
 #include "twine/audio/sound.h"
@@ -33,14 +34,19 @@
 #include "twine/menu/interface.h"
 #include "twine/menu/menu.h"
 #include "twine/parser/text.h"
+#include "twine/renderer/redraw.h"
 #include "twine/renderer/renderer.h"
 #include "twine/renderer/screens.h"
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
+#include "twine/scene/animations.h"
 #include "twine/scene/gamestate.h"
+#include "twine/scene/grid.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/twine.h"
+
+#include <utility>
 
 namespace TwinE {
 
@@ -86,6 +92,21 @@ void Text::initVoxBank(TextBankId bankIdx) {
 	_currentOggBaseFile = Common::String::format("%s%s_", ListLanguage[0].id, ListFileText[(int)bankIdx]);
 
 	const int voice = ConfMan.getInt("audio_language");
+	if (_engine->isLBA2()) {
+		int first = -1;
+		for (int i = 0; i < 3; ++i) {
+			if (Common::File::exists(Common::Path(Common::String::format("%sgam" VOX_EXT, ListLanguage[i].id)))) {
+				if (first == -1 || ListLanguage[i].voice == voice) {
+					first = i;
+				}
+			}
+		}
+		if (first != -1) {
+			_currentVoxBankFile = Common::String::format("%s%s" VOX_EXT, ListLanguage[first].id, ListFileText[(int)bankIdx]);
+			_currentOggBaseFile = Common::String::format("%s%s_", ListLanguage[first].id, ListFileText[(int)bankIdx]);
+		}
+		return;
+	}
 	const int32 length = ARRAYSIZE(ListLanguage);
 	for (int32 i = 0; i < length; i++) {
 		if (ListLanguage[i].voice == voice) {
@@ -128,9 +149,9 @@ bool Text::playVox(const TextEntry *text) {
 	if (text == nullptr) {
 		return false;
 	}
-	if (_hasHiddenVox && !_engine->_sound->isSamplePlaying(text->index)) {
-		_engine->_sound->playVoxSample(text);
-		return true;
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	if (_hasHiddenVox && !_engine->_sound->isSamplePlaying(sample)) {
+		return _engine->_sound->playVoxSample(text);
 	}
 
 	return false;
@@ -140,7 +161,8 @@ bool Text::playVoxSimple(const TextEntry *text) {
 	if (text == nullptr) {
 		return false;
 	}
-	if (_engine->_sound->isSamplePlaying(text->index)) {
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	if (_engine->_sound->isSamplePlaying(sample)) {
 		return true;
 	}
 	return playVox(text);
@@ -154,11 +176,12 @@ bool Text::stopVox(const TextEntry *text) {
 	if (text == nullptr) {
 		return false;
 	}
-	if (!_engine->_sound->isSamplePlaying(text->index)) {
+	const int sample = _engine->isLBA2() ? (int)Samples::Lba2Speech : text->index;
+	_hasHiddenVox = false;
+	if (!_engine->_sound->isSamplePlaying(sample)) {
 		return false;
 	}
-	_hasHiddenVox = false;
-	_engine->_sound->stopSample(text->index);
+	_engine->_sound->stopSample(sample);
 	return true;
 }
 
@@ -429,6 +452,20 @@ bool Text::getText(TextId index) {
 }
 
 void Text::renderContinueReadingTriangle() { // AffFleche
+	if (_engine->isLBA2()) {
+		// classic: DrawAngles(..., ARROW_ID) - AffGraph(x1-27, y1-27, SPRITES.HQR sprite 6)
+		const int32 left = _dialTextBox.right - 27;
+		const int32 top = _dialTextBox.bottom - 27;
+		const int32 right = _dialTextBox.right - 2;
+		const int32 bottom = _dialTextBox.bottom - 2;
+		const SpriteData &fleche = _engine->_resources->_lba2Fleche[SPRITEHQR_LBA2_FLECHE_ID - SPRITEHQR_LBA2_FLECHE_SG];
+		if (fleche.sprites()) {
+			_engine->_grid->drawSprite(left, top, fleche);
+			_engine->copyBlockPhys(left, top, right, bottom);
+		}
+		return;
+	}
+
 	const int32 border = 3;
 	const int32 size = 21;
 	const int16 color = 136;
@@ -743,20 +780,143 @@ void Text::fadeInRemainingChars() {
 	--_nbChar;
 }
 
-bool Text::displayText(TextId index, bool showText, bool playVox, bool loop) {
+namespace {
+
+class SpeakingActor {
+	TwinEEngine &_engine;
+	const int32 _actorIdx;
+	const Common::Rect _captionArea;
+	const AnimData *_animation = nullptr;
+	BodyData *_body = nullptr;
+	Common::Array<BoneFrame> _savedPose;
+	Graphics::ManagedSurface _sceneBackground;
+	Graphics::ManagedSurface _caption;
+	AnimTimerDataStruct _timer;
+	uint32 _start = 0;
+	uint _frame = 0;
+
+public:
+	SpeakingActor(TwinEEngine &engine, int32 actorIdx, int32 captionTop)
+		: _engine(engine), _actorIdx(actorIdx), _captionArea(0, captionTop, engine.width(), engine.height()) {
+		if (!engine.isLBA2() || actorIdx < 0 || actorIdx >= engine._scene->_nbObjets || !engine._scene->isGameRunning()) {
+			return;
+		}
+		const ActorStruct &actor = *engine._scene->getActor(actorIdx);
+		if (actor._flags.bSprite3D || actor._flags.bIsInvisible || actor._flags.bIsBackgrounded ||
+		    actor._body < 0 || !actor._entityDataPtr) {
+			return;
+		}
+		BodyData &body = actor._entityDataPtr->getBody(actor._body);
+		if (!body.isAnimated()) {
+			return;
+		}
+		int32 anim = actor._entityDataPtr->getAnimIndex(actor._animDial);
+		if (anim < 0) {
+			anim = actor._entityDataPtr->getAnimIndex(AnimationTypes::kStanding);
+		}
+		if (anim < 0 || anim >= NUM_ANIMS || !engine._resources->_animData[anim].getNbFramesAnim()) {
+			return;
+		}
+
+		if (engine._renderer->projectScenePoint(actor.posObj()).y >= captionTop) {
+			return;
+		}
+
+		_body = &body;
+		_animation = &engine._resources->_animData[anim];
+		for (uint i = 0; i < body.getNumBones(); ++i) {
+			_savedPose.push_back(*body.getBoneState(i));
+		}
+		_sceneBackground.copyFrom(engine._workVideoBuffer);
+		if (!_captionArea.isEmpty()) {
+			_caption.create(_captionArea.width(), _captionArea.height(), engine._frontVideoBuffer.format);
+		}
+		_timer.ptr = _animation->getKeyframe(0);
+		_start = engine._system->getMillis();
+		debugC(3, kDebugAnimation, "Dialogue actor %d using animation %d", actorIdx, anim);
+	}
+
+	~SpeakingActor() {
+		if (_body) {
+			for (uint i = 0; i < _savedPose.size(); ++i) {
+				*_body->getBoneState(i) = _savedPose[i];
+			}
+		}
+	}
+
+	void draw() {
+		if (!_body) {
+			return;
+		}
+		const int32 now = _engine._system->getMillis() - _start;
+		if (_engine._animations->setInterAnimObjet2(_frame, *_animation, *_body, &_timer, now)) {
+			_timer.time = now;
+			if (++_frame == _animation->getNbFramesAnim()) {
+				_frame = MIN<uint>(_animation->getLoopFrame(), _frame - 1);
+			}
+		}
+
+		if (!_caption.empty()) {
+			_caption.blitFrom(_engine._frontVideoBuffer.rawSurface(), _captionArea, Common::Point());
+		}
+		// Redraw the actors against the grid while retaining the dialogue page.
+		Graphics::ManagedSurface dialogueBackground(std::move(_engine._workVideoBuffer));
+		_engine._workVideoBuffer = std::move(_sceneBackground);
+		_engine._redraw->drawScene(false, false, _actorIdx);
+		_sceneBackground = std::move(_engine._workVideoBuffer);
+		_engine._workVideoBuffer = std::move(dialogueBackground);
+		if (_engine._text->_showDialogueBubble) {
+			_engine._redraw->drawBubble(_actorIdx);
+		}
+		if (!_caption.empty()) {
+			_engine._frontVideoBuffer.blitFrom(_caption.rawSurface(), Common::Point(0, _captionArea.top));
+		}
+	}
+};
+
+} // namespace
+
+bool Text::displayText(TextId index, bool showText, bool playVox, bool loop, int32 actorIdx) {
 	debug(3, "displayText(index = %i, showText = %s, playVox = %s)",
 		  (int)index, showText ? "true" : "false", playVox ? "true" : "false");
 	if (playVox) {
 		const TextEntry *textEntry = _engine->_resources->getText(_currentBankIdx, index);
-		// get right VOX entry index
-		initVoxToPlay(textEntry);
+		const bool speaking = initVoxToPlay(textEntry);
+		if (_engine->isLBA2() && !speaking) {
+			showText = true;
+		}
 	}
 
 	bool aborted = false;
 
-	// if we don't display text, than still plays vox file
 	if (showText) {
 		commonOpenDial(index);
+		if (!_flagRunningDial) {
+			return false;
+		}
+	}
+
+	const bool actorDialogue = _engine->isLBA2() && actorIdx >= 0;
+	if (actorDialogue) {
+		for (OverlayListStruct &overlay : _engine->_redraw->overlayList) {
+			if (overlay.type == OverlayType::koSysText || overlay.type == OverlayType::koText) {
+				overlay.num = -1;
+			}
+		}
+		_engine->setPalette(_engine->_screens->_ptrPal);
+		_engine->_redraw->drawScene(_engine->_redraw->_firstTime, false);
+		if (_showDialogueBubble && actorIdx < _engine->_scene->_nbObjets) {
+			_engine->_redraw->drawBubble(actorIdx);
+		}
+	}
+
+	SpeakingActor speaker(*_engine, actorIdx, showText ? _dialTextBox.top : _engine->height());
+	if (actorDialogue) {
+		_engine->saveFrontBuffer();
+	}
+
+	// if we don't display text, than still plays vox file
+	if (showText) {
 		initDialWindow();
 
 		ScopedKeyMap uiKeyMap(_engine, uiKeyMapId);
@@ -769,6 +929,7 @@ bool Text::displayText(TextId index, bool showText, bool playVox, bool loop) {
 			} else {
 				fadeInRemainingChars();
 			}
+			speaker.draw();
 
 			if (!loop) {
 				if (textState == ProgressiveTextState::End) {
@@ -805,6 +966,7 @@ bool Text::displayText(TextId index, bool showText, bool playVox, bool loop) {
 	while (playVox && playVoxSimple(_currDialTextEntry)) {
 		FrameMarker frame(_engine);
 		_engine->readKeys();
+		speaker.draw();
 		if (_engine->shouldQuit() || _engine->_input->toggleAbortAction()) {
 			stopVox(_currDialTextEntry);
 			aborted = true;
@@ -819,11 +981,13 @@ bool Text::displayText(TextId index, bool showText, bool playVox, bool loop) {
 	return aborted;
 }
 
-bool Text::drawTextProgressive(TextId index, bool playVox, bool loop) { // Dial
+bool Text::drawTextProgressive(TextId index, bool playVox, bool loop, int32 actorIdx) { // Dial
 	_engine->_interface->memoClip();
 	_engine->_interface->unsetClip();
-	_engine->saveFrontBuffer();
-	const bool aborted = displayText(index, _engine->_cfgfile.FlagDisplayText, playVox, loop);
+	if (!_engine->isLBA2() || actorIdx < 0) {
+		_engine->saveFrontBuffer();
+	}
+	const bool aborted = displayText(index, _engine->_cfgfile.FlagDisplayText, playVox, loop, actorIdx);
 	_engine->_interface->restoreClip();
 	return aborted;
 }
@@ -863,8 +1027,8 @@ bool Text::getMenuText(TextId index, char *text, uint32 textSize) {
 	return true;
 }
 
-void Text::drawAskQuestion(TextId index) {
-	displayText(index, true, true, true);
+void Text::drawAskQuestion(TextId index, int32 actorIdx) {
+	displayText(index, true, true, true, actorIdx);
 }
 
 void Text::drawHolomapLocation(TextId index) {

@@ -20,14 +20,31 @@
  */
 
 #include "twine/renderer/renderer.h"
+#include "common/config-manager.h"
+#include "common/system.h"
 #include "common/util.h"
+#include "graphics/renderer.h"
+#ifdef USE_TINYGL
+#include "twine/renderer/renderer_tinygl.h"
+#endif
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+#include "graphics/opengl/context.h"
+#endif
+#ifdef USE_OPENGL_GAME
+#include "twine/renderer/renderer_gl.h"
+#endif
+#ifdef USE_OPENGL_SHADERS
+#include "twine/renderer/renderer_gl2.h"
+#endif
 #include "twine/menu/interface.h"
+#include "twine/renderer/renderer_software.h"
 #include "twine/renderer/redraw.h"
-#include "twine/renderer/shadeangletab.h"
+#include "twine/renderer/screens.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
+#include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/twine.h"
 
@@ -36,37 +53,92 @@ namespace TwinE {
 #define RENDERTYPE_DRAWLINE 0
 #define RENDERTYPE_DRAWPOLYGON 1
 #define RENDERTYPE_DRAWSPHERE 2
+#define RENDERTYPE_DRAWTEXTUREDPOLYGON 3
 
 Renderer::Renderer(TwinEEngine *engine) : _engine(engine) {
 }
 
 Renderer::~Renderer() {
-	free(_tabVerticG);
-	free(_tabVerticD);
-	free(_tabCoulG);
-	free(_tabCoulD);
-	free(_taby0);
-	free(_taby1);
+	delete _rasterizer;
 }
 
-void Renderer::init(int32 w, int32 h) {
-	size_t size = _engine->height() * sizeof(int16);
+void Renderer::init() {
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+	if (ConfMan.getBool("twine_opengl")) {
+		if (g_system->getOpenGLType() == OpenGL::kContextNone &&
+		    g_system->hasFeature(OSystem::kFeatureOpenGLForGame)) {
+			g_system->beginGFXTransaction();
+			if (g_system->setGraphicsMode("opengl")) {
+				g_system->initSize(_engine->width(), _engine->height(), &_engine->_frontVideoBuffer.format);
+			}
+			g_system->endGFXTransaction();
+		}
 
-	_tabVerticG = (int16 *)malloc(size);
-	memset(_tabVerticG, 0, size);
-	_tabVerticD = (int16 *)malloc(size);
-	memset(_tabVerticD, 0, size);
-	_tabCoulG = (int16 *)malloc(size);
-	memset(_tabCoulG, 0, size);
-	_tabCoulD = (int16 *)malloc(size);
-	memset(_tabCoulD, 0, size);
-	_taby0 = (int16 *)malloc(size);
-	memset(_taby0, 0, size);
-	_taby1 = (int16 *)malloc(size);
-	memset(_taby1, 0, size);
+		Graphics::RendererType desiredRendererType = Graphics::Renderer::parseTypeCode(ConfMan.get("renderer"));
+		Graphics::RendererType matchingRendererType = Graphics::Renderer::getBestMatchingAvailableType(desiredRendererType,
+#if defined(USE_OPENGL_GAME)
+			Graphics::kRendererTypeOpenGL |
+#endif
+#if defined(USE_OPENGL_SHADERS)
+			Graphics::kRendererTypeOpenGLShaders |
+#endif
+			0);
 
-	_tabx0 = _tabCoulG;
-	_tabx1 = _tabCoulD;
+#if defined(USE_OPENGL_SHADERS)
+		if (matchingRendererType == Graphics::kRendererTypeOpenGLShaders &&
+		    OpenGLShaderRenderer::isAvailable()) {
+			debug("TwinE: using OpenGL shader renderer");
+			_rasterizer = new OpenGLShaderRenderer(_engine->_frontVideoBuffer);
+			return;
+		}
+#endif
+#if defined(USE_OPENGL_GAME)
+		if (OpenGLRenderer::isAvailable()) {
+			debug("TwinE: using OpenGL renderer");
+			_rasterizer = new OpenGLRenderer(_engine->_frontVideoBuffer);
+			return;
+		}
+#endif
+		warning("TwinE: OpenGL renderer unavailable (need desktop OpenGL with FBO, or shaders)");
+	}
+#endif
+#ifdef USE_TINYGL
+	if (ConfMan.getBool("twine_tinygl")) {
+		debug("TwinE: using TinyGL renderer");
+		_rasterizer = new TinyGLRenderer(_engine->_frontVideoBuffer);
+		return;
+	}
+#endif
+	debug("TwinE: using Software renderer");
+	_rasterizer = new SoftwareRenderer(_engine->_frontVideoBuffer);
+}
+
+void Renderer::renderPolygons(const CmdRenderPolygon &polygon, const ComputedVertex *vertices) {
+	_rasterizer->begin(_engine->_interface->_clip);
+	_rasterizer->drawPolygon(polygon, vertices, _engine->_cfgfile.PolygonDetails);
+	_rasterizer->end();
+}
+
+bool Renderer::drawLine(int32 x0, int32 y0, int32 x1, int32 y1, uint8 color) {
+	_rasterizer->begin(_engine->_interface->_clip);
+	const bool drawn = _rasterizer->drawLine(x0, y0, x1, y1, color);
+	_rasterizer->end();
+	return drawn;
+}
+
+void Renderer::drawBox(const Common::Rect &rect, uint8 color, const Common::Rect &clip) {
+	if (!rect.isValidRect()) {
+		return;
+	}
+	_rasterizer->begin(clip);
+	_rasterizer->drawBox(rect, color);
+	_rasterizer->end();
+}
+
+void Renderer::shadeBox(const Common::Rect &rect, int32 colorAdj) {
+	_rasterizer->begin(_engine->rect());
+	_rasterizer->shadeBox(rect, colorAdj);
+	_rasterizer->end();
 }
 
 void Renderer::projIso(IVec3 &pos, int32 x, int32 y, int32 z) {
@@ -82,7 +154,7 @@ IVec3 Renderer::projectPoint(int32 cX, int32 cY, int32 cZ) { // ProjettePoint
 		return pos;
 	}
 
-	if (_cameraRot.z - cZ < 0) {
+	if (_cameraRot.z - cZ < _nearClip) {
 		pos.x = 0;
 		pos.y = 0;
 		pos.z = 0;
@@ -104,11 +176,20 @@ IVec3 Renderer::projectPoint(int32 cX, int32 cY, int32 cZ) { // ProjettePoint
 	return pos;
 }
 
-void Renderer::setProjection(int32 x, int32 y, int32 kfact, int32 lfactx, int32 lfacty) {
+IVec3 Renderer::projectScenePoint(const IVec3 &position) {
+	if (_engine->_scene->isOutsideScene()) {
+		const IVec3 rotated = longWorldRot(position.x, position.y, position.z);
+		return projectPoint(rotated);
+	}
+	return projectPoint(position - _engine->_grid->_worldCube);
+}
+
+void Renderer::setProjection(int32 x, int32 y, int32 kfact, int32 lfactx, int32 lfacty, int32 nearClip) {
 	_projectionCenter.x = x;
 	_projectionCenter.y = y;
 
 	_kFactor = kfact;
+	_nearClip = nearClip;
 	_lFactorX = lfactx;
 	_lFactorY = lfacty;
 
@@ -122,6 +203,7 @@ void Renderer::setPosCamera(int32 x, int32 y, int32 z) {
 }
 
 void Renderer::setIsoProjection(int32 x, int32 y, int32 scale) {
+	_nearClip = 0;
 	_projectionCenter.x = x;
 	_projectionCenter.y = y;
 	_projectionCenter.z = scale; // not used - IsoScale is always 512
@@ -145,12 +227,12 @@ IVec3 Renderer::setInverseAngleCamera(int32 alpha, int32 beta, int32 gamma) {
 IVec3 Renderer::setAngleCamera(int32 alpha, int32 beta, int32 gamma) {
 	const int32 cAlpha = ClampAngle(alpha);
 	const int32 cAlpha2 = ClampAngle(alpha + LBAAngles::ANGLE_90);
-	const int32 nSin = sinTab[cAlpha];
-	const int32 nCos = sinTab[cAlpha2];
+	const int32 nSin = LBAAngles::sinTab[cAlpha];
+	const int32 nCos = LBAAngles::sinTab[cAlpha2];
 	const int32 cGamma = ClampAngle(gamma);
 	const int32 cGamma2 = ClampAngle(gamma + LBAAngles::ANGLE_90);
-	int32 nSin2 = sinTab[cGamma];
-	int32 nCos2 = sinTab[cGamma2];
+	int32 nSin2 = LBAAngles::sinTab[cGamma];
+	int32 nCos2 = LBAAngles::sinTab[cGamma2];
 
 	_matrixWorld.row1.x = nCos2;
 	_matrixWorld.row1.y = -nSin2;
@@ -161,8 +243,8 @@ IVec3 Renderer::setAngleCamera(int32 alpha, int32 beta, int32 gamma) {
 
 	const int32 cBeta = ClampAngle(beta);
 	const int32 cBeta2 = ClampAngle(beta + LBAAngles::ANGLE_90);
-	nSin2 = sinTab[cBeta];
-	nCos2 = sinTab[cBeta2];
+	nSin2 = LBAAngles::sinTab[cBeta];
+	nCos2 = LBAAngles::sinTab[cBeta2];
 
 	int32 h = _matrixWorld.row1.x;
 	_matrixWorld.row1.x = (nCos2 * h) >> 14;
@@ -202,6 +284,12 @@ IVec3 Renderer::longInverseRot(int32 x, int32 y, int32 z) {
 	return IVec3((int32)vx, (int32)vy, (int32)vz);
 }
 
+IVec3 Renderer::modelPointInWorld(int32 index) {
+	assert(index >= 0 && index < ARRAYSIZE(_modelData.computedPoints));
+	const I16Vec3 &point = _modelData.computedPoints[index];
+	return longInverseRot(point.x, point.y, point.z);
+}
+
 IVec3 Renderer::rot(const IMatrix3x3 &matrix, int32 x, int32 y, int32 z) {
 	const int32 vx = (matrix.row1.x * x + matrix.row1.y * y + matrix.row1.z * z) >> 14;
 	const int32 vy = (matrix.row2.x * x + matrix.row2.y * y + matrix.row2.z * z) >> 14;
@@ -222,8 +310,8 @@ void Renderer::setFollowCamera(int32 targetX, int32 targetY, int32 targetZ, int3
 
 IVec2 Renderer::rotate(int32 side, int32 forward, int32 angle) const {
 	if (angle) {
-		const int32 nSin = sinTab[ClampAngle(angle)];
-		const int32 nCos = sinTab[ClampAngle((angle + LBAAngles::ANGLE_90))];
+		const int32 nSin = LBAAngles::sinTab[ClampAngle(angle)];
+		const int32 nCos = LBAAngles::sinTab[ClampAngle((angle + LBAAngles::ANGLE_90))];
 
 		const int32 x0 = ((side * nCos) + (forward * nSin)) >> 14;
 		const int32 y0 = ((forward * nCos) - (side * nSin)) >> 14;
@@ -239,8 +327,8 @@ void Renderer::rotMatIndex2(IMatrix3x3 *pDest, const IMatrix3x3 *pSrc, const IVe
 	const int32 lGamma = angleVec.z;
 
 	if (lAlpha) {
-		int32 nSin = sinTab[ClampAngle(lAlpha)];
-		int32 nCos = sinTab[ClampAngle(lAlpha + LBAAngles::ANGLE_90)];
+		int32 nSin = LBAAngles::sinTab[ClampAngle(lAlpha)];
+		int32 nCos = LBAAngles::sinTab[ClampAngle(lAlpha + LBAAngles::ANGLE_90)];
 
 		pDest->row1.x = pSrc->row1.x;
 		pDest->row2.x = pSrc->row2.x;
@@ -256,8 +344,8 @@ void Renderer::rotMatIndex2(IMatrix3x3 *pDest, const IMatrix3x3 *pSrc, const IVe
 	}
 
 	if (lGamma) {
-		int32 nSin = sinTab[ClampAngle(lGamma)];
-		int32 nCos = sinTab[ClampAngle(lGamma + LBAAngles::ANGLE_90)];
+		int32 nSin = LBAAngles::sinTab[ClampAngle(lGamma)];
+		int32 nCos = LBAAngles::sinTab[ClampAngle(lGamma + LBAAngles::ANGLE_90)];
 
 		tmp.row1.z = pSrc->row1.z;
 		tmp.row2.z = pSrc->row2.z;
@@ -274,8 +362,8 @@ void Renderer::rotMatIndex2(IMatrix3x3 *pDest, const IMatrix3x3 *pSrc, const IVe
 	}
 
 	if (lBeta) {
-		int32 nSin = sinTab[ClampAngle(lBeta)];
-		int32 nCos = sinTab[ClampAngle(lBeta + LBAAngles::ANGLE_90)];
+		int32 nSin = LBAAngles::sinTab[ClampAngle(lBeta)];
+		int32 nCos = LBAAngles::sinTab[ClampAngle(lBeta + LBAAngles::ANGLE_90)];
 
 		if (pSrc == pDest) {
 			tmp.row1.x = pSrc->row1.x;
@@ -397,1002 +485,146 @@ void Renderer::setLightVector(int32 angleX, int32 angleY, int32 angleZ) {
 	_normalLight = rot(rotationMatrix, 0, 0, normalUnit - 5);
 }
 
-int16 Renderer::leftClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->x < clip.left) ? 2 : 0;
-
-		if (p0->x < clip.left) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->x >= p0->x) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dxClip = clip.left - p0->x;
-
-			pTabPolyClip->y = (int16)(p0->y + ((dxClip * dy) / dx));
-			pTabPolyClip->x = (int16)clip.left;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dxClip) / dx));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int16 Renderer::rightClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->x > clip.right) ? 2 : 0;
-
-		if (p0->x > clip.right) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->x >= p0->x) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dxClip = clip.right - p0->x;
-
-			pTabPolyClip->y = (int16)(p0->y + ((dxClip * dy) / dx));
-			pTabPolyClip->x = (int16)clip.right;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dxClip) / dx));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int16 Renderer::topClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->y < clip.top) ? 2 : 0;
-
-		if (p0->y < clip.top) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->y >= p0->y) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dyClip = clip.top - p0->y;
-
-			pTabPolyClip->x = (int16)(p0->x + ((dyClip * dx) / dy));
-			pTabPolyClip->y = (int16)clip.top;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dyClip) / dy));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int16 Renderer::bottomClip(int16 polyRenderType, ComputedVertex** offTabPoly, int32 numVertices) {
-	const Common::Rect &clip = _engine->_interface->_clip;
-	ComputedVertex *pTabPolyClip = offTabPoly[1];
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	int16 newNbPoints = 0;
-
-	// invert the pointers to continue on the clipped vertices in the next method
-	offTabPoly[0] = pTabPolyClip;
-	offTabPoly[1] = pTabPoly;
-
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		const ComputedVertex *p0 = pTabPoly;
-		const ComputedVertex *p1 = p0 + 1;
-
-		// clipFlag :
-		// 0x00 : none clipped
-		// 0x01 : point 0 clipped
-		// 0x02 : point 1 clipped
-		// 0x03 : both clipped
-		uint8 clipFlag = (p1->y > clip.bottom) ? 2 : 0;
-
-		if (p0->y > clip.bottom) {
-			if (clipFlag) {
-				continue; // both clipped, skip point 0
-			}
-			clipFlag |= 1;
-		} else {
-			// point 0 not clipped, store it
-			*pTabPolyClip++ = *pTabPoly;
-			++newNbPoints;
-		}
-
-		if (clipFlag) {
-			// point 0 or 1 is clipped, apply clipping
-			if (p1->y >= p0->y) {
-				p0 = p1;
-				p1 = pTabPoly;
-			}
-
-			const int32 dx = p1->x - p0->x;
-			const int32 dy = p1->y - p0->y;
-			const int32 dyClip = clip.bottom - p0->y;
-
-			pTabPolyClip->x = (int16)(p0->x + ((dyClip * dx) / dy));
-			pTabPolyClip->y = (int16)clip.bottom;
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pTabPolyClip->intensity = (int16)(p0->intensity + (((p1->intensity - p0->intensity) * dyClip) / dy));
-			}
-
-			++pTabPolyClip;
-			++newNbPoints;
-		}
-	}
-
-	// copy first vertex to the end
-	*pTabPolyClip = *offTabPoly[0];
-	return newNbPoints;
-}
-
-int32 Renderer::computePolyMinMax(int16 polyRenderType, ComputedVertex **offTabPoly, int32 numVertices, int16 &ymin, int16 &ymax) {
-	int16 xmin = SCENE_SIZE_MAX;
-	int16 xmax = SCENE_SIZE_MIN;
-
-	ymin = SCENE_SIZE_MAX;
-	ymax = SCENE_SIZE_MIN;
-
-	ComputedVertex* pTabPoly = offTabPoly[0];
-	for (int32 i = 0; i < numVertices; i++) {
-		if (pTabPoly[i].x < xmin) {
-			xmin = pTabPoly[i].x;
-		}
-		if (pTabPoly[i].x > xmax) {
-			xmax = pTabPoly[i].x;
-		}
-		if (pTabPoly[i].y < ymin) {
-			ymin = pTabPoly[i].y;
-		}
-		if (pTabPoly[i].y > ymax) {
-			ymax = pTabPoly[i].y;
-		}
-	}
-
-	const Common::Rect &clip = _engine->_interface->_clip;
-	// no vertices
-	if (ymin > ymax || xmax < clip.left || xmin > clip.right || ymax < clip.top || ymin > clip.bottom) {
-		debug(10, "Clipped %i:%i:%i:%i, clip rect(%i:%i:%i:%i)", xmin, ymin, xmax, ymax, clip.left, clip.top, clip.right, clip.bottom);
-		return 0;
-	}
-
-	pTabPoly[numVertices] = *offTabPoly[0];
-
-	bool hasBeenClipped = false;
-
-	int32 clippedNumVertices = numVertices;
-	if (xmin < clip.left) {
-		clippedNumVertices = leftClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (xmax > clip.right) {
-		clippedNumVertices = rightClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (ymin < clip.top) {
-		clippedNumVertices = topClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (ymax > clip.bottom) {
-		clippedNumVertices = bottomClip(polyRenderType, offTabPoly, clippedNumVertices);
-		if (!clippedNumVertices) {
-			return 0;
-		}
-
-		hasBeenClipped = true;
-	}
-
-	if (hasBeenClipped) {
-		// search the new Ymin or Ymax
-		ymin = 32767;
-		ymax = -32768;
-
-		for (int32 n = 0; n < clippedNumVertices; ++n) {
-			if (offTabPoly[0][n].y < ymin) {
-				ymin = offTabPoly[0][n].y;
-			}
-
-			if (offTabPoly[0][n].y > ymax) {
-				ymax = offTabPoly[0][n].y;
-			}
-		}
-
-		if (ymin >= ymax) {
-			return 0; // No valid polygon after clipping
-		}
-	}
-
-	return clippedNumVertices;
-}
-
-bool Renderer::computePoly(int16 polyRenderType, const ComputedVertex *vertices, int32 numVertices, int16 &vtop, int16 &vbottom) {
-	assert(numVertices < ARRAYSIZE(_clippedPolygonVertices1));
-	for (int i = 0; i < numVertices; ++i) {
-		_clippedPolygonVertices1[i] = vertices[i];
-	}
-
-	ComputedVertex *offTabPoly[] = {_clippedPolygonVertices1, _clippedPolygonVertices2};
-
-	numVertices = computePolyMinMax(polyRenderType, offTabPoly, numVertices, vtop, vbottom);
-	if (numVertices == 0) {
-		return false;
-	}
-
-	ComputedVertex *pTabPoly = offTabPoly[0];
-	ComputedVertex *p0;
-	ComputedVertex *p1;
-	int16 *pVertic = nullptr;
-	int16 *pCoul;
-	int32 incY = -1;
-	int32 dx, dy, x, y, dc;
-	int32 step, reminder;
-
-	// Drawing lines between vertices
-	for (; numVertices > 0; --numVertices, pTabPoly++) {
-		pCoul = nullptr;
-		p0 = pTabPoly;
-		p1 = p0 + 1;
-
-		dy = p1->y - p0->y;
-		if (dy == 0) {
-			// forget same Y points
-			continue;
-		} else if (dy > 0) {
-			// Y therefore goes down left buffer
-			if (p0->x <= p1->x) {
-				incY = 1;
-			} else {
-				p0 = p1;
-				p1 = pTabPoly;
-				incY = -1;
-			}
-
-			pVertic = &_tabVerticG[p0->y];
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pCoul = &_tabCoulG[p0->y];
-			}
-		} else if (dy < 0) {
-			dy = -dy;
-
-			if (p0->x <= p1->x) {
-				p0 = p1;
-				p1 = pTabPoly;
-				incY = 1;
-			} else {
-				incY = -1;
-			}
-
-			pVertic = &_tabVerticD[p0->y];
-
-			if (polyRenderType >= POLYGONTYPE_GOURAUD) {
-				pCoul = &_tabCoulD[p0->y];
-			}
-		}
-
-		dx = (p1->x - p0->x) << 16;
-
-		step = dx / dy;
-		reminder = ((dx % dy) >> 1) + 0x7FFF;
-
-		dx = step >> 16; // recovery part high division (entire)
-		step &= 0xFFFF;  // preserves lower part (mantissa)
-		x = p0->x;
-
-		for (y = dy; y >= 0; --y) {
-			*pVertic = (int16)x;
-			pVertic += incY;
-			x += dx;
-			reminder += step;
-			if (reminder & 0xFFFF0000) {
-				x += reminder >> 16;
-				reminder &= 0xFFFF;
-			}
-		}
-
-		if (pCoul) {
-			dc = (p1->intensity - p0->intensity) << 8;
-			step = dc / dy;
-			reminder = ((((dc % dy) >> 1) + 0x7F) & 0xFF) | (p0->intensity << 8);
-
-			for (y = dy; y >= 0; --y) {
-				*pCoul = (int16)reminder;
-				pCoul += incY;
-				reminder += step;
-			}
-		}
-	}
-
-	return true;
-}
-
-void Renderer::svgaPolyCopper(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int32 sens = 1;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		color += sens;
-		if (!(color & 0xF)) {
-			sens = -sens;
-			if (sens < 0) {
-				color += sens;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyBopper(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int32 sens = 1;
-	int32 line = 2;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		line--;
-		if (!line) {
-			line = 2;
-			color += sens;
-			if (!(color & 0xF)) {
-				sens = -sens;
-				if (sens < 0) {
-					color += sens;
-				}
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyTriste(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-#define ROL8(x,b) (byte)(((x) << (b)) | ((x) >> (8 - (b))))
-#define ROL16(x, b) (((x) << (b)) | ((x) >> (16 - (b))))
-
-void Renderer::svgaPolyTele(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	int16 acc = 17371;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	uint16 col;
-
-	color &= 0xFF;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-		col = xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			col = ((col + acc) & 0xFF03) + (uint16)color;
-			acc = ROL16(acc, 2) + 1;
-
-			*pDest++ = (byte)col;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyTrans(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-
-	color &= 0xF0;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		for (; xMin <= xMax; xMin++) {
-			*pDest = (byte)color | (*pDest & 0x0F);
-			pDest++;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-// Used e.g for the legs of the horse or the ears of most characters
-void Renderer::svgaPolyTrame(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, vtop);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int32 pair = 0;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		xMax = ((xMax - xMin) + 1) / 2;
-		if (xMax > 0) {
-			pair ^= 1; // paire/impair
-			if ((xMin & 1) ^ pair) {
-				pDest++;
-			}
-
-			for (; xMax > 0; xMax--) {
-				*pDest = (byte)color;
-				pDest += 2;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyGouraud(int16 vtop, int16 Ymax) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	int16 start, end, step;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int16 *pCoulG = &_tabCoulG[y];
-	int16 *pCoulD = &_tabCoulD[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		start = *pCoulG++;
-		end = *pCoulD++;
-		pDest = pDestLine + xMin;
-
-		xMax -= xMin;
-
-		if (xMax == 0) {
-			*pDest = (byte)((end + start) >> 9);
-		} else if (xMax <= 2) {
-			pDest[xMax--] = (byte)(end >> 8);
-			if (xMax) {
-				pDest[xMax--] = (byte)((end + start) >> 9);
-			}
-			*pDest = (byte)(start >> 8);
-		} else {
-			step = (end - start) / xMax;
-
-			for (; xMax >= 0; xMax--) {
-				*pDest++ = (byte)(start >> 8);
-				start += step;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-// used for the most of the heads of the characters and the horse body
-void Renderer::svgaPolyDith(int16 vtop, int16 Ymax) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	int16 start, end, step, delta, impair;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int16 *pCoulG = &_tabCoulG[y];
-	int16 *pCoulD = &_tabCoulD[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		start = *pCoulG++;
-		end = *pCoulD++;
-		pDest = pDestLine + xMin;
-
-		xMax -= xMin;
-		delta = end - start;
-
-		if (xMax == 0) {
-			// rcr ax,1
-			*pDest = (byte)(((int32)end + start) >> 9);
-		} else if (xMax <= 2) {
-			step = start;
-
-			if (xMax == 2) // if( !(xMax & 1) )
-			{
-				delta = (delta >> 1) | (delta & 0x8000); // sar ax,1
-				step &= 0xFF;
-				step = start + ROL8(step, 1);
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-			}
-
-			step = start + (step & 0xFF);
-			*pDest++ = (byte)(step >> 8);
-
-			start += delta;
-			step &= 0xFF;
-			step = start + ROL8(step, 1);
-			*pDest = (byte)(step >> 8);
-		} else {
-			delta /= xMax;
-			step = start;
-			impair = xMax & 1;
-			xMax = (xMax + 1) >> 1;
-
-			if (!impair) {
-				step &= 0xFF;
-				step = start + ROL8(step, xMax & 7);
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-			}
-
-			for (; xMax > 0; xMax--) {
-				step &= 0xFF;
-				step += start;
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-				step &= 0xFF;
-				step = start + ROL8(step, xMax & 7);
-				*pDest++ = (byte)(step >> 8);
-				start += delta;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyMarbre(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-
-	// color contains 2 colors: 0xFF start, 0xFF00 end
-	uint16 start = (color & 0xFF) << 8;
-	uint16 end = color & 0xFF00;
-	uint16 delta = end - start + 1; // delta intensity
-	int32 step, dc;
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		dc = xMax - xMin;
-		if (dc == 0) {
-			// just one
-			*pDest++ = (byte)(end >> 8);
-		} else if (dc > 0) {
-			step = delta / (dc + 1);
-			color = start;
-
-			for (; xMin <= xMax; xMin++) {
-				*pDest++ = (byte)(color >> 8);
-				color += step;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::svgaPolyTriche(int16 vtop, int16 Ymax, uint16 color) const {
-	const int screenWidth = _engine->width();
-	int16 xMin, xMax;
-	int16 y = vtop;
-	byte *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, y);
-	byte *pDest;
-	int16 *pVerticG = &_tabVerticG[y];
-	int16 *pVerticD = &_tabVerticD[y];
-	int16 *pCoulG = &_tabCoulG[y];
-
-	for (; y <= Ymax; y++) {
-		xMin = *pVerticG++;
-		xMax = *pVerticD++;
-		pDest = pDestLine + xMin;
-
-		color = (*pCoulG++) >> 8;
-		for (; xMin <= xMax; xMin++) {
-			*pDest++ = (byte)color;
-		}
-
-		pDestLine += screenWidth;
-	}
-}
-
-void Renderer::renderPolygons(const CmdRenderPolygon &polygon, ComputedVertex *vertices) {
-	int16 vtop, vbottom;
-	uint8 renderType = polygon.renderType;
-	if (computePoly(renderType, vertices, polygon.numVertices, vtop, vbottom)) {
-		fillVertices(vtop, vbottom, renderType, polygon.colorIndex);
-	}
-}
-
-void Renderer::fillVertices(int16 vtop, int16 vbottom, uint8 renderType, uint16 color) {
-	switch (renderType) {
-	case POLYGONTYPE_FLAT:
-		svgaPolyTriste(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_TELE:
-		if (_engine->_cfgfile.PolygonDetails == 0) {
-			svgaPolyTriste(vtop, vbottom, color);
-		} else {
-			svgaPolyTele(vtop, vbottom, color);
-		}
-		break;
-	case POLYGONTYPE_COPPER:
-		svgaPolyCopper(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_BOPPER:
-		svgaPolyBopper(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_TRANS:
-		svgaPolyTrans(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_TRAME: // raster
-		svgaPolyTrame(vtop, vbottom, color);
-		break;
-	case POLYGONTYPE_GOURAUD:
-		if (_engine->_cfgfile.PolygonDetails == 0) {
-			svgaPolyTriche(vtop, vbottom, color);
-		} else {
-			svgaPolyGouraud(vtop, vbottom);
-		}
-		break;
-	case POLYGONTYPE_DITHER:
-		if (_engine->_cfgfile.PolygonDetails == 0) {
-			svgaPolyTriche(vtop, vbottom, color);
-		} else if (_engine->_cfgfile.PolygonDetails == 1) {
-			svgaPolyGouraud(vtop, vbottom);
-		} else {
-			svgaPolyDith(vtop, vbottom);
-		}
-		break;
-	case POLYGONTYPE_MARBLE:
-		svgaPolyMarbre(vtop, vbottom, color);
-		break;
-	default:
-		warning("RENDER WARNING: Unsupported render type %d", renderType);
-		break;
-	}
-}
-
-bool Renderer::computeSphere(int32 x, int32 y, int32 radius, int &vtop, int &vbottom) {
-	if (radius <= 0) {
-		return false;
-	}
-	int16 left = (int16)(x - radius);
-	int16 right = (int16)(x + radius);
-	int16 bottom = (int16)(y + radius);
-	int16 top = (int16)(y - radius);
-	const Common::Rect &clip = _engine->_interface->_clip;
-	int16 cleft = clip.left;
-	int16 cright = clip.right;
-	int16 ctop = clip.top;
-	int16 cbottom = clip.bottom;
-
-	if (left <= cright && right >= cleft && bottom <= cbottom && top >= ctop) {
-		if (left < cleft) {
-			left = cleft;
-		}
-		if (bottom > cbottom) {
-			bottom = cbottom;
-		}
-		if (right > cright) {
-			right = cright;
-		}
-		if (top < ctop) {
-			top = ctop;
-		}
-
-		int32 r = 0;
-		int32 acc = -radius;
-
-		while (r <= radius) {
-			int32 x1 = x - radius;
-			if (x1 < cleft) {
-				x1 = cleft;
-			}
-
-			int32 x2 = x + radius;
-			if (x2 > cright) {
-				x2 = cright;
-			}
-
-			int32 ny = y - r;
-			if ((ny >= ctop) && (ny <= cbottom)) {
-				_tabVerticG[ny] = (int16)x1;
-				_tabVerticD[ny] = (int16)x2;
-			}
-
-			ny = y + r;
-			if ((ny >= ctop) && (ny <= cbottom)) {
-				_tabVerticG[ny] = (int16)x1;
-				_tabVerticD[ny] = (int16)x2;
-			}
-
-			if (acc < 0) {
-				acc += r;
-				if (acc >= 0) {
-					x1 = x - r;
-					if (x1 < cleft) {
-						x1 = cleft;
-					}
-
-					x2 = x + r;
-					if (x2 > cright) {
-						x2 = cright;
-					}
-
-					ny = y - radius;
-					if ((ny >= ctop) && (ny <= cbottom)) {
-						_tabVerticG[ny] = (int16)x1;
-						_tabVerticD[ny] = (int16)x2;
-					}
-
-					ny = y + radius;
-					if ((ny >= ctop) && (ny <= cbottom)) {
-						_tabVerticG[ny] = (int16)x1;
-						_tabVerticD[ny] = (int16)x2;
-					}
-
-					--radius;
-					acc -= radius;
-				}
-			}
-
-			++r;
-		}
-
-		vtop = top;
-		vbottom = bottom;
-
-		return true;
-	}
-
-	return false;
-}
-
 uint8 *Renderer::prepareSpheres(const Common::Array<BodySphere> &spheres, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
 	for (const BodySphere &sphere : spheres) {
+		const IVec3 &center = modelData->flattenPoints[sphere.vertex];
+		if (_nearClip && center.x == -32768) {
+			continue;
+		}
 		CmdRenderSphere *cmd = (CmdRenderSphere *)(void*)renderBufferPtr;
 		cmd->color = sphere.color;
 		cmd->polyRenderType = sphere.fillType;
 		cmd->radius = sphere.radius;
-		const int16 centerIndex = sphere.vertex;
-		cmd->x = modelData->flattenPoints[centerIndex].x;
-		cmd->y = modelData->flattenPoints[centerIndex].y;
-		cmd->z = modelData->flattenPoints[centerIndex].z;
+		cmd->x = center.x;
+		cmd->y = center.y;
 
-		(*renderCmds)->depth = modelData->flattenPoints[centerIndex].z;
+		(*renderCmds)->depth = center.z;
 		(*renderCmds)->renderType = RENDERTYPE_DRAWSPHERE;
 		(*renderCmds)->dataPtr = renderBufferPtr;
 		(*renderCmds)++;
+		++numOfPrimitives;
 
 		renderBufferPtr += sizeof(CmdRenderSphere);
 	}
-	numOfPrimitives += spheres.size();
 	return renderBufferPtr;
 }
 
 uint8 *Renderer::prepareLines(const Common::Array<BodyLine> &lines, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
 	for (const BodyLine &line : lines) {
-		CmdRenderLine *cmd = (CmdRenderLine *)(void*)renderBufferPtr;
-		cmd->colorIndex = line.color;
 		const int32 point1Index = line.vertex1;
 		const int32 point2Index = line.vertex2;
+		if (_nearClip && (modelData->flattenPoints[point1Index].x == -32768 || modelData->flattenPoints[point2Index].x == -32768)) {
+			continue;
+		}
+		CmdRenderLine *cmd = (CmdRenderLine *)(void*)renderBufferPtr;
+		cmd->colorIndex = line.color;
 		cmd->x1 = modelData->flattenPoints[point1Index].x;
 		cmd->y1 = modelData->flattenPoints[point1Index].y;
 		cmd->x2 = modelData->flattenPoints[point2Index].x;
 		cmd->y2 = modelData->flattenPoints[point2Index].y;
+		cmd->z1 = CLIP<int32>(modelData->flattenPoints[point1Index].z, 0, 65535);
+		cmd->z2 = CLIP<int32>(modelData->flattenPoints[point2Index].z, 0, 65535);
 		(*renderCmds)->depth = MAX(modelData->flattenPoints[point1Index].z, modelData->flattenPoints[point2Index].z);
 		(*renderCmds)->renderType = RENDERTYPE_DRAWLINE;
 		(*renderCmds)->dataPtr = renderBufferPtr;
 		(*renderCmds)++;
+		++numOfPrimitives;
 
 		renderBufferPtr += sizeof(CmdRenderLine);
 	}
-	numOfPrimitives += lines.size();
 	return renderBufferPtr;
 }
 
-uint8 *Renderer::preparePolygons(const Common::Array<BodyPolygon> &polygons, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData) {
+uint8 *Renderer::preparePolygons(const BodyData &bodyData, int32 &numOfPrimitives, RenderCommand **renderCmds, uint8 *renderBufferPtr, ModelData *modelData, bool canUseBodyTex, const byte *fogClut, int32 fogShade) {
+	const Common::Array<BodyPolygon> &polygons = bodyData.getPolygons();
+	const Common::Array<uint32> &textures = bodyData.getTextures();
+	const bool retailLba2 = _engine->isLBA2() && !bodyData.isEarlyLBA2();
+	const byte *solidClut = fogClut ? fogClut + 256 * fogShade : nullptr;
+
 	for (const BodyPolygon &polygon : polygons) {
 		const uint8 materialType = polygon.materialType;
-		const uint8 numVertices = polygon.indices.size();
+		uint8 numVertices = polygon.indices.size();
 		assert(numVertices <= 16);
+		if (_nearClip) {
+			// Skip polys with any near-/range-clipped vertex. Truncating to a prefix
+			// (old behavior) left textured roof/bridge quads as wrong triangles.
+			bool clipped = false;
+			for (uint8 n = 0; n < numVertices; ++n) {
+				if (modelData->flattenPoints[polygon.indices[n]].x == -32768) {
+					clipped = true;
+					break;
+				}
+			}
+			if (clipped) {
+				continue;
+			}
+		}
 
-		int16 zMax = -32000;
+		const uint8 baseType = polygon.polyType & 0xFF;
+		const bool isEnv = (polygon.polyType & 0x4000) != 0;
+		const bool isTextured = canUseBodyTex && !isEnv && baseType >= 8;
+
+		int32 zMax = -32000;
+
+		if (isTextured) {
+			CmdRenderTexturedPolygon *destTex = (CmdRenderTexturedPolygon *)(void *)renderBufferPtr;
+			renderBufferPtr += sizeof(CmdRenderTexturedPolygon);
+			ComputedVertex *const vertices = (ComputedVertex *)(void *)renderBufferPtr;
+			renderBufferPtr += numVertices * sizeof(ComputedVertex);
+
+			const uint8 sub = baseType & 3;
+			destTex->renderType = (sub == 0) ? kTexturedSolid : ((sub == 1) ? kTexturedFlat : kTexturedGouraud);
+			destTex->chromaKey = (baseType & 4) != 0 ? 1 : 0;
+			destTex->numVertices = numVertices;
+
+			const uint32 texInfo = polygon.textureHandle < textures.size() ? textures[polygon.textureHandle] : 0xFFFF0000u;
+			destTex->texOffset = (uint16)(texInfo & 0xFFFF);
+			destTex->repMask = (uint16)((texInfo >> 16) & 0xFFFF);
+
+			const uint16 flatIdx = polygon.normals.empty() ? 0 : polygon.normals[0];
+			const int16 flatVal = flatIdx < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[flatIdx] : 0;
+			destTex->flatIntensity = CLIP<int16>(flatVal, 0, 15);
+			if (solidClut && destTex->renderType == kTexturedSolid) {
+				destTex->renderType = kTexturedFlat;
+				destTex->flatIntensity = _engine->_screens->_exteriorPaletteLevel;
+			}
+
+			for (int16 idx = 0; idx < numVertices; ++idx) {
+				const uint16 vertexIndex = polygon.indices[idx];
+				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
+				ComputedVertex &v = vertices[idx];
+				v.x = point->x;
+				v.y = point->y;
+				v.depth = CLIP<int32>(point->z, 0, 65535);
+				if (idx < 4) {
+					v.u = polygon.uv[idx][0];
+					v.v = polygon.uv[idx][1];
+				} else {
+					v.u = 0;
+					v.v = 0;
+				}
+				if (destTex->renderType == kTexturedGouraud) {
+					const uint16 shadeEntry = idx < (int16)polygon.normals.size() ? polygon.normals[idx] : 0;
+					const int16 normalVal = shadeEntry < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[shadeEntry] : 0;
+					v.intensity = CLIP<int16>(normalVal, 0, 15);
+				} else {
+					v.intensity = destTex->flatIntensity;
+				}
+				zMax = MAX(zMax, point->z);
+			}
+
+			if (!isPolygonVisible(vertices)) {
+				renderBufferPtr = (uint8 *)destTex;
+				continue;
+			}
+
+			numOfPrimitives++;
+			(*renderCmds)->depth = zMax;
+			(*renderCmds)->renderType = RENDERTYPE_DRAWTEXTUREDPOLYGON;
+			(*renderCmds)->dataPtr = (uint8 *)destTex;
+			(*renderCmds)++;
+			continue;
+		}
 
 		CmdRenderPolygon *destinationPolygon = (CmdRenderPolygon *)(void*)renderBufferPtr;
 		destinationPolygon->numVertices = numVertices;
@@ -1411,13 +643,15 @@ uint8 *Renderer::preparePolygons(const Common::Array<BodyPolygon> &polygons, int
 
 			for (int16 idx = 0; idx < numVertices; ++idx) {
 				const uint16 shadeEntry = polygon.normals[idx];
-				const int16 shadeValue = polygon.intensity + modelData->normalTable[shadeEntry];
+				const int16 normalVal = shadeEntry < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[shadeEntry] : 0;
+				const int16 shadeValue = retailLba2 ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
 				const uint16 vertexIndex = polygon.indices[idx];
-				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
+				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 
 				vertex->intensity = shadeValue;
 				vertex->x = point->x;
 				vertex->y = point->y;
+				vertex->depth = CLIP<int32>(point->z, 0, 65535);
 				zMax = MAX(zMax, point->z);
 				++vertex;
 			}
@@ -1426,22 +660,27 @@ uint8 *Renderer::preparePolygons(const Common::Array<BodyPolygon> &polygons, int
 				// only 1 shade value is used
 				destinationPolygon->renderType = materialType - MAT_FLAT;
 				const uint16 normalIndex = polygon.normals[0];
-				const int16 shadeValue = polygon.intensity + modelData->normalTable[normalIndex];
+				const int16 normalVal = normalIndex < ARRAYSIZE(modelData->normalTable) ? modelData->normalTable[normalIndex] : 0;
+				const int16 shadeValue = retailLba2 ? CLIP<int16>(polygon.intensity + normalVal, 0, 255) : (polygon.intensity + normalVal);
 				destinationPolygon->colorIndex = shadeValue;
 			} else {
 				// no shade is used
 				destinationPolygon->renderType = materialType;
 				destinationPolygon->colorIndex = polygon.intensity;
 			}
+			if (solidClut) {
+				destinationPolygon->colorIndex = solidClut[(byte)destinationPolygon->colorIndex];
+			}
 
 			for (int16 idx = 0; idx < numVertices; ++idx) {
 				const uint16 vertexIndex = polygon.indices[idx];
-				const I16Vec3 *point = &modelData->flattenPoints[vertexIndex];
+				const IVec3 *point = &modelData->flattenPoints[vertexIndex];
 
 				vertex->intensity = destinationPolygon->colorIndex;
 				vertex->x = point->x;
 				vertex->y = point->y;
-				zMax = MAX<int16>(zMax, point->z);
+				vertex->depth = CLIP<int32>(point->z, 0, 65535);
+				zMax = MAX(zMax, point->z);
 				++vertex;
 			}
 		}
@@ -1467,10 +706,13 @@ const Renderer::RenderCommand *Renderer::depthSortRenderCommands(int32 numOfPrim
 	return _renderCmds;
 }
 
-bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect) {
+bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderCmds, ModelData *modelData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface &rasterizer, int32 fogShade) {
+	const uint32 atlasSize = fogClut ? (textureAtlas ? 65536 : 0) : _engine->_resources->_bodyTextureAtlasSize;
+	const byte *atlas = fogClut ? textureAtlas : _engine->_resources->_bodyTextureAtlas;
+	const bool canUseBodyTex = _engine->isLBA2() && atlas && atlasSize >= 65536;
 	int32 numOfPrimitives = 0;
 	uint8 *renderBufferPtr = _renderCoordinatesBuffer;
-	renderBufferPtr = preparePolygons(bodyData.getPolygons(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
+	renderBufferPtr = preparePolygons(bodyData, numOfPrimitives, renderCmds, renderBufferPtr, modelData, canUseBodyTex, fogClut, fogShade);
 	renderBufferPtr = prepareLines(bodyData.getLines(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 	prepareSpheres(bodyData.getSpheres(), numOfPrimitives, renderCmds, renderBufferPtr, modelData);
 
@@ -1479,6 +721,16 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 	}
 	const RenderCommand *cmds = depthSortRenderCommands(numOfPrimitives);
 
+	if (canUseBodyTex) {
+		const byte *clut = fogClut ? fogClut : _engine->_screens->getClutGouraud();
+		const uintptr offset = reinterpret_cast<uintptr>(fogClut) - reinterpret_cast<uintptr>(_engine->_screens->_exteriorFogClut);
+		const uint32 page = offset < sizeof(_engine->_screens->_exteriorFogClut) ? 1 + offset / (16 * 256) : 0;
+		const uint32 atlasGeneration = fogClut ? 0 : _engine->_resources->getBodyTextureGeneration();
+		rasterizer.setBodyTexture(atlas, atlasSize, atlasGeneration, clut, sizeof(_engine->_screens->_clutGouraud), (_engine->_screens->getClutGeneration() << 5) | page);
+	}
+
+	rasterizer.begin(_engine->_interface->_clip);
+	const int details = _engine->_cfgfile.PolygonDetails;
 	int32 primitiveCounter = numOfPrimitives;
 
 	do {
@@ -1492,13 +744,20 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 			const int32 y1 = lineCoords->y1;
 			const int32 x2 = lineCoords->x2;
 			const int32 y2 = lineCoords->y2;
-			_engine->_interface->drawLine(x1, y1, x2, y2, lineCoords->colorIndex);
+			rasterizer.setPrimitiveDepth(lineCoords->z1, lineCoords->z2);
+			rasterizer.drawLine(x1, y1, x2, y2, lineCoords->colorIndex);
 			break;
 		}
 		case RENDERTYPE_DRAWPOLYGON: {
 			const CmdRenderPolygon *header = (const CmdRenderPolygon *)(const void*)pointer;
-			ComputedVertex *vertices = (ComputedVertex *)(void*)(pointer + sizeof(CmdRenderPolygon));
-			renderPolygons(*header, vertices);
+			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderPolygon));
+			rasterizer.drawPolygon(*header, vertices, details);
+			break;
+		}
+		case RENDERTYPE_DRAWTEXTUREDPOLYGON: {
+			const CmdRenderTexturedPolygon *header = (const CmdRenderTexturedPolygon *)(const void *)pointer;
+			const ComputedVertex *vertices = (const ComputedVertex *)(const void *)(pointer + sizeof(CmdRenderTexturedPolygon));
+			rasterizer.drawTexturedPolygon(*header, vertices);
 			break;
 		}
 		case RENDERTYPE_DRAWSPHERE: {
@@ -1509,8 +768,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 				// * sqrt(sx+sy) / 512 (isometric scale)
 				radius = (radius * 34) / ISO_SCALE;
 			} else {
-				int32 delta = _kFactor + sphere->z;
-				if (delta == 0) {
+				const int32 delta = _kFactor + cmds->depth;
+				if (delta <= 0) {
 					break;
 				}
 				radius = (sphere->radius * _lFactorX) / delta;
@@ -1532,11 +791,8 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 				modelRect.top = sphere->y - radius;
 			}
 
-			int vtop = -1;
-			int vbottom = -1;
-			if (computeSphere(sphere->x, sphere->y, radius, vtop, vbottom)) {
-				fillVertices(vtop, vbottom, sphere->polyRenderType, sphere->color);
-			}
+			rasterizer.setPrimitiveDepth(cmds->depth, cmds->depth);
+			rasterizer.drawSphere(sphere->x, sphere->y, radius, sphere->polyRenderType, sphere->color, details);
 			break;
 		}
 		default:
@@ -1545,23 +801,31 @@ bool Renderer::renderObjectIso(const BodyData &bodyData, RenderCommand **renderC
 
 		cmds++;
 	} while (--primitiveCounter);
+	rasterizer.end();
 	return true;
 }
 
-void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &poswr, Common::Rect &modelRect) {
+void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderCommand *renderCmds, const IVec3 &angleVec, const IVec3 &poswr, Common::Rect &modelRect, bool staticModel) {
 	const int32 numVertices = bodyData.getNumVertices();
-	const int32 numBones = bodyData.getNumBones();
+	const int32 numBones = staticModel ? 0 : bodyData.getNumBones();
 
 	const Common::Array<BodyVertex> &vertices = bodyData.getVertices();
 
 	IMatrix3x3 *modelMatrix = &_matricesTable[0];
 
-	const BodyBone &firstBone = bodyData.getBone(0);
-	processRotatedElement(modelMatrix, vertices, angleVec.x, angleVec.y, angleVec.z, firstBone, modelData);
+	if (staticModel) {
+		IMatrix3x3 rotation;
+		rotMatIndex2(&rotation, &_matrixWorld, IVec3(0, angleVec.y, angleVec.z));
+		rotMatIndex2(modelMatrix, &rotation, IVec3(angleVec.x, 0, 0));
+		rotList(vertices, 0, numVertices, modelData->computedPoints, modelMatrix, IVec3());
+	} else {
+		const BodyBone &firstBone = bodyData.getBone(0);
+		processRotatedElement(modelMatrix, vertices, angleVec.x, angleVec.y, angleVec.z, firstBone, modelData);
+	}
 
 	int32 numOfPrimitives = 0;
 
-	if (numBones - 1 != 0) {
+	if (numBones > 1) {
 		numOfPrimitives = numBones - 1;
 		int boneIdx = 1;
 		modelMatrix = &_matricesTable[boneIdx];
@@ -1586,7 +850,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	numOfPrimitives = numVertices;
 
 	const I16Vec3 *pointPtr = &modelData->computedPoints[0];
-	I16Vec3 *pointPtrDest = &modelData->flattenPoints[0];
+	IVec3 *pointPtrDest = &modelData->flattenPoints[0];
 
 	if (_typeProj == TYPE_ISO) {
 		do {
@@ -1618,14 +882,32 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	} else {
 		do {
 			int32 coZ = _kFactor - (pointPtr->z + poswr.z);
+			if (_nearClip && coZ < _nearClip) {
+				pointPtrDest->x = -32768;
+				pointPtrDest->y = -32768;
+				pointPtrDest->z = 0;
+				++pointPtrDest;
+				++pointPtr;
+				continue;
+			}
 			if (coZ <= 0) {
 				coZ = 0x7FFFFFFF;
 			}
 
 			int32 coX = (((pointPtr->x + poswr.x) * _lFactorX) / coZ) + _projectionCenter.x;
-			if (coX > 0xFFFF) {
-				coX = 0x7FFF;
+			int32 coY = _projectionCenter.y - (((pointPtr->y + poswr.y) * _lFactorY) / coZ);
+			// Without a poly clipper, out-of-range projections become screen-spanning spikes
+			// (int16 cast of values past ±32767 wraps). Mark them like near-clipped verts.
+			if (_nearClip && (coX < -32767 || coX > 32767 || coY < -32767 || coY > 32767)) {
+				pointPtrDest->x = -32768;
+				pointPtrDest->y = -32768;
+				pointPtrDest->z = 0;
+				++pointPtrDest;
+				++pointPtr;
+				continue;
 			}
+			coX = CLIP<int32>(coX, -32767, 32767);
+			coY = CLIP<int32>(coY, -32767, 32767);
 			pointPtrDest->x = (int16)coX;
 			if (pointPtrDest->x < modelRect.left) {
 				modelRect.left = pointPtrDest->x;
@@ -1634,10 +916,6 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 				modelRect.right = pointPtrDest->x;
 			}
 
-			int32 coY = _projectionCenter.y - (((pointPtr->y + poswr.y) * _lFactorY) / coZ);
-			if (coY > 0xFFFF) {
-				coY = 0x7FFF;
-			}
 			pointPtrDest->y = (int16)coY;
 			if (pointPtrDest->y < modelRect.top) {
 				modelRect.top = pointPtrDest->y;
@@ -1649,7 +927,7 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 			if (coZ > 0xFFFF) {
 				coZ = 0x7FFF;
 			}
-			pointPtrDest->z = (int16)coZ;
+			pointPtrDest->z = _nearClip ? coZ : (int16)coZ;
 
 			pointPtr++;
 			pointPtrDest++;
@@ -1660,50 +938,79 @@ void Renderer::animModel(ModelData *modelData, const BodyData &bodyData, RenderC
 	int32 numNormals = (int32)bodyData.getNormals().size();
 
 	if (numNormals) { // process normal data
-		uint16 *currentShadeDestination = (uint16 *)modelData->normalTable;
-		IMatrix3x3 *lightMatrix = &_matricesTable[0];
+		if (_engine->isLBA2() && !bodyData.isEarlyLBA2()) {
+			const Common::Array<BodyNormal> &allNormals = bodyData.getNormals();
+			uint32 vIdx = 0;
+			uint32 fIdx = bodyData.getNumVertexNormals();
+			for (int32 boneIdx = 0; boneIdx < MAX<int32>(numBones, 1); ++boneIdx) {
+				const IMatrix3x3 *lightMatrix = &_matricesTable[boneIdx];
+				const int64 lx = (int64)lightMatrix->row1.x * _normalLight.x + (int64)lightMatrix->row2.x * _normalLight.y + (int64)lightMatrix->row3.x * _normalLight.z;
+				const int64 ly = (int64)lightMatrix->row1.y * _normalLight.x + (int64)lightMatrix->row2.y * _normalLight.y + (int64)lightMatrix->row3.y * _normalLight.z;
+				const int64 lz = (int64)lightMatrix->row1.z * _normalLight.x + (int64)lightMatrix->row2.z * _normalLight.y + (int64)lightMatrix->row3.z * _normalLight.z;
 
-		numOfPrimitives = numBones;
-
-		int16 shadeIndex = 0;
-		int16 boneIdx = 0;
-		do { // for each element
-			numNormals = bodyData.getBone(boneIdx).numNormals;
-
-			if (numNormals) {
-				const IMatrix3x3 matrix = *lightMatrix * _normalLight;
-
-				for (int32 i = 0; i < numNormals; ++i) { // for each normal
-					const BodyNormal &normalPtr = bodyData.getNormal(shadeIndex);
-
-					const int32 x = (int32)normalPtr.x;
-					const int32 y = (int32)normalPtr.y;
-					const int32 z = (int32)normalPtr.z;
-
-					int32 intensity = 0;
-					intensity += matrix.row1.x * x + matrix.row1.y * y + matrix.row1.z * z;
-					intensity += matrix.row2.x * x + matrix.row2.y * y + matrix.row2.z * z;
-					intensity += matrix.row3.x * x + matrix.row3.y * y + matrix.row3.z * z;
-
-					if (intensity > 0) {
-						intensity >>= 14;
-						intensity /= normalPtr.prenormalizedRange;
-					} else {
-						intensity = 0;
+				const int32 vertexNormals = staticModel ? fIdx : bodyData.getBone(boneIdx).numVertices;
+				const int32 faceNormals = staticModel ? numNormals - fIdx : bodyData.getBone(boneIdx).numNormals;
+				for (int32 i = 0; i < vertexNormals && vIdx < bodyData.getNumVertexNormals(); ++i, ++vIdx) {
+					if (vIdx < allNormals.size() && vIdx < ARRAYSIZE(modelData->normalTable)) {
+						const BodyNormal &n = allNormals[vIdx];
+						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
+						modelData->normalTable[vIdx] = dot > 0 ? (int16)CLIP<int32>((int32)((dot + (1LL << 29)) >> 30), 0, 15) : 0;
 					}
-
-					*currentShadeDestination++ = (uint16)intensity;
-					++shadeIndex;
-				};
+				}
+				for (int32 i = 0; i < faceNormals; ++i, ++fIdx) {
+					if (fIdx < allNormals.size() && fIdx < ARRAYSIZE(modelData->normalTable)) {
+						const BodyNormal &n = allNormals[fIdx];
+						const int64 dot = lx * n.x + ly * n.y + lz * n.z;
+						modelData->normalTable[fIdx] = dot > 0 ? (int16)CLIP<int32>((int32)((dot + (1LL << 29)) >> 30), 0, 15) : 0;
+					}
+				}
 			}
+		} else if (!staticModel) {
+			uint16 *currentShadeDestination = (uint16 *)modelData->normalTable;
+			IMatrix3x3 *lightMatrix = &_matricesTable[0];
 
-			++boneIdx;
-			++lightMatrix;
-		} while (--numOfPrimitives);
+			numOfPrimitives = numBones;
+
+			int16 shadeIndex = 0;
+			int16 boneIdx = 0;
+			do { // for each element
+				numNormals = bodyData.getBone(boneIdx).numNormals;
+
+				if (numNormals) {
+					const IMatrix3x3 matrix = *lightMatrix * _normalLight;
+
+					for (int32 i = 0; i < numNormals; ++i) { // for each normal
+						const BodyNormal &normalPtr = bodyData.getNormal(shadeIndex);
+
+						const int32 x = (int32)normalPtr.x;
+						const int32 y = (int32)normalPtr.y;
+						const int32 z = (int32)normalPtr.z;
+
+						int32 intensity = 0;
+						intensity += matrix.row1.x * x + matrix.row1.y * y + matrix.row1.z * z;
+						intensity += matrix.row2.x * x + matrix.row2.y * y + matrix.row2.z * z;
+						intensity += matrix.row3.x * x + matrix.row3.y * y + matrix.row3.z * z;
+
+						if (intensity > 0) {
+							intensity >>= 14;
+							intensity /= normalPtr.prenormalizedRange;
+						} else {
+							intensity = 0;
+						}
+
+						*currentShadeDestination++ = (uint16)intensity;
+						++shadeIndex;
+					};
+				}
+
+				++boneIdx;
+				++lightMatrix;
+			} while (--numOfPrimitives);
+		}
 	}
 }
 
-bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, int32 gamma, const BodyData &bodyData, Common::Rect &modelRect) {
+bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, int32 gamma, const BodyData &bodyData, Common::Rect &modelRect, const byte *textureAtlas, const byte *fogClut, RendererInterface *rasterizer, int32 fogShade, bool staticModel) {
 	IVec3 renderAngle;
 	renderAngle.x = alpha;
 	renderAngle.y = beta;
@@ -1724,23 +1031,21 @@ bool Renderer::affObjetIso(int32 x, int32 y, int32 z, int32 alpha, int32 beta, i
 		poswr.z = z;
 	}
 
-	if (!bodyData.isAnimated()) {
-#if 0
-		// TODO: fill modeldata.flattenedpoints
-		// not used in original source release
-		int32 numOfPrimitives = 0;
-		RenderCommand* renderCmds = _renderCmds;
-		return renderModelElements(numOfPrimitives, bodyData, &renderCmds, &_modelData, modelRect);
-#else
+	if (_engine->isLBA2()) {
+		if (!bodyData.getNumVertices() || bodyData.getNumVertices() > ARRAYSIZE(_modelData.computedPoints)) {
+			return false;
+		}
+		staticModel |= !bodyData.getNumBones();
+	} else if (!bodyData.isAnimated()) {
 		error("Unsupported unanimated model render for model index %i!", bodyData.hqrIndex());
-#endif
 	}
 	// restart at the beginning of the renderTable
 	RenderCommand *renderCmds = _renderCmds;
-	if (bodyData.isAnimated()) {
-		animModel(&_modelData, bodyData, renderCmds, renderAngle, poswr, modelRect);
+	animModel(&_modelData, bodyData, renderCmds, renderAngle, poswr, modelRect, staticModel);
+	if (fogShade < 0) {
+		fogShade = _engine->_screens->_exteriorPaletteLevel;
 	}
-	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect)) {
+	if (!renderObjectIso(bodyData, &renderCmds, &_modelData, modelRect, textureAtlas, fogClut, rasterizer ? *rasterizer : *_rasterizer, fogShade)) {
 		modelRect.right = -1;
 		modelRect.bottom = -1;
 		modelRect.left = -1;
@@ -1765,7 +1070,8 @@ void Renderer::drawObj3D(const Common::Rect &rect, int32 y, int32 angle, const B
 	if (angle == -1) {
 		angle = move.getRealAngle(_engine->timerRef);
 		if (move.timeValue == 0) {
-			_engine->_movements->initRealAngle(angle, angle - LBAAngles::ANGLE_90, LBAAngles::ANGLE_17, &move);
+			const int32 rotDuration = _engine->isLBA2() ? _engine->toSeconds(1) : LBAAngles::ANGLE_17;
+			_engine->_movements->initRealAngle(angle, angle - LBAAngles::ANGLE_90, rotDuration, &move);
 		}
 	}
 	affObjetIso(0, y, 0, LBAAngles::ANGLE_0, angle, LBAAngles::ANGLE_0, bodyData, dummy);
@@ -1773,142 +1079,22 @@ void Renderer::drawObj3D(const Common::Rect &rect, int32 y, int32 angle, const B
 
 void Renderer::draw3dObject(int32 x, int32 y, const BodyData &bodyData, int32 angle, int32 cameraZoom) {
 	setProjection(x, y, 128, 200, 200);
-	setFollowCamera(0, 0, 0, 60, 0, 0, cameraZoom);
+	setFollowCamera(0, 0, 0, _engine->isLBA1() ? 60 : 240, 0, 0, cameraZoom);
 
 	Common::Rect dummy;
 	affObjetIso(0, 0, 0, LBAAngles::ANGLE_0, angle, LBAAngles::ANGLE_0, bodyData, dummy);
 }
 
-void Renderer::fillHolomapTriangle(int16 *pDest, int32 x0, int32 y0, int32 x1, int32 y1) {
-	uint32 dx, step, reminder;
-	if (y0 > y1) {
-		SWAP(x0, x1);
-		SWAP(y0, y1);
-	}
-
-	y1 -= y0;
-	pDest += y0;
-
-	if (x0 <= x1) {
-		dx = (x1 - x0) << 16;
-
-		step = dx / y1;
-		reminder = ((dx % y1) >> 1) + 0x7FFF;
-
-		x1 = step >> 16;
-		step &= 0xFFFF;
-
-		for (; y1 >= 0; --y1) {
-			*pDest++ = (int16)x0;
-			x0 += x1;
-			if (reminder & 0xFFFF0000) {
-				x0 += reminder >> 16;
-				reminder &= 0xFFFF;
-			}
-			reminder += step;
-		}
-	} else {
-		dx = (x0 - x1) << 16;
-
-		step = dx / y1;
-		reminder = ((dx % y1) >> 1) + 0x7FFF;
-
-		x1 = step >> 16;
-		step &= 0xFFFF;
-
-		for (; y1 >= 0; --y1) {
-			*pDest++ = (int16)x0;
-			x0 -= x1;
-			if (reminder & 0xFFFF0000) {
-				x0 += reminder >> 16;
-				reminder &= 0xFFFF;
-			}
-			reminder -= step;
-		}
-	}
+void Renderer::beginHolomap(const uint8 *holomapImage, uint32 holomapImageSize) {
+	_rasterizer->beginHolomap(holomapImage, holomapImageSize);
 }
 
-void Renderer::fillHolomapTriangles(const ComputedVertex &vertex0, const ComputedVertex &vertex1, const ComputedVertex &texCoord0, const ComputedVertex &texCoord1, int32 &lymin, int32 &lymax) {
-	const int32 y0 = vertex0.y;
-	const int32 y1 = vertex1.y;
-
-	if (y0 < y1) {
-		if (y0 < lymin) {
-			lymin = y0;
-		}
-		if (y1 > lymax) {
-			lymax = y1;
-		}
-		fillHolomapTriangle(_tabVerticG, vertex0.x, y0, vertex1.x, y1);
-		fillHolomapTriangle(_tabx0, (int32)(uint16)texCoord0.x, y0, (int32)(uint16)texCoord1.x, y1);
-		fillHolomapTriangle(_taby0, (int32)(uint16)texCoord0.y, y0, (int32)(uint16)texCoord1.y, y1);
-	} else if (y0 > y1) {
-		if (y0 > lymax) {
-			lymax = y0;
-		}
-		if (y1 < lymin) {
-			lymin = y1;
-		}
-		fillHolomapTriangle(_tabVerticD, vertex0.x, y0, vertex1.x, y1);
-		fillHolomapTriangle(_tabx1, (int32)(uint16)texCoord0.x, y0, (int32)(uint16)texCoord1.x, y1);
-		fillHolomapTriangle(_taby1, (int32)(uint16)texCoord0.y, y0, (int32)(uint16)texCoord1.y, y1);
-	}
+void Renderer::drawHolomapTriangle(const ComputedVertex *vertices, const ComputedVertex *texCoords) {
+	_rasterizer->drawHolomapTriangle(vertices, texCoords);
 }
 
-void Renderer::asmTexturedTriangleNoClip(const ComputedVertex vertexCoordinates[3], const ComputedVertex textureCoordinates[3], const uint8 *holomapImage, uint32 holomapImageSize) {
-	int32 lymin = 32000;
-	int32 lymax = -32000;
-	fillHolomapTriangles(vertexCoordinates[0], vertexCoordinates[1], textureCoordinates[0], textureCoordinates[1], lymin, lymax);
-	fillHolomapTriangles(vertexCoordinates[1], vertexCoordinates[2], textureCoordinates[1], textureCoordinates[2], lymin, lymax);
-	fillHolomapTriangles(vertexCoordinates[2], vertexCoordinates[0], textureCoordinates[2], textureCoordinates[0], lymin, lymax);
-	fillTextPolyNoClip(lymin, lymax, holomapImage, holomapImageSize);
-}
-
-void Renderer::fillTextPolyNoClip(int32 yMin, int32 yMax, const uint8 *holomapImage, uint32 holomapImageSize) {
-	if (yMin < 0 || yMin >= _engine->_frontVideoBuffer.h) {
-		return;
-	}
-	const int screenWidth = _engine->width();
-	uint8 *pDestLine = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(0, yMin);
-
-	const int16 *pVerticG = &_tabVerticG[yMin];
-	const int16 *pVerticD = &_tabVerticD[yMin];
-	const uint16 *pU0 = (const uint16 *)&_tabx0[yMin];
-	const uint16 *pV0 = (const uint16 *)&_taby0[yMin];
-	const uint16 *pU1 = (const uint16 *)&_tabx1[yMin];
-	const uint16 *pV1 = (const uint16 *)&_taby1[yMin];
-
-	yMax -= yMin;
-
-	for (; yMax >= 0; yMax--) {
-		int16 xMin = *pVerticG++;
-		int16 xMax = *pVerticD++;
-		xMax -= xMin;
-
-		uint32 u0, v0;
-		int32 u, v;
-		u = u0 = *pU0++;
-		v = v0 = *pV0++;
-		uint32 u1 = *pU1++;
-		uint32 v1 = *pV1++;
-
-		if (xMax > 0) {
-			byte *pDest = pDestLine + xMin;
-
-			int32 ustep = ((int32)u1 - (int32)u0 + 1) / xMax;
-			int32 vstep = ((int32)v1 - (int32)v0 + 1) / xMax;
-
-			for (; xMax > 0; xMax--) {
-				uint32 idx = ((u >> 8) & 0xFF) | (v & 0xFF00); // u0&0xFF00=column*256, v0&0xFF00 = line*256
-				*pDest++ = holomapImage[idx];
-
-				u += ustep;
-				v += vstep;
-			}
-		}
-
-		pDestLine += screenWidth;
-	}
+void Renderer::endHolomap() {
+	_rasterizer->endHolomap();
 }
 
 } // namespace TwinE

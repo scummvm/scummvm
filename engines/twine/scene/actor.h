@@ -89,7 +89,7 @@ struct DynamicFlagsStruct {
 	uint32 bIsSpriteMoving : 1;          // 0x0040 AUTO_STOP_DOOR - door is opening or closing (wait to reach the destination position)
 	uint32 bIsRotationByAnim : 1;        // 0x0080 ANIM_MASTER_ROT - actor rotation is managed by its animation not by the engine
 	uint32 bIsFalling : 1;               // 0x0100 FALLING - is falling on scene
-	uint32 bIsTargetable : 1;            // 0x0200 IS_TARGETABLE (lba1) OK_SUPER_HIT (lba2)
+	uint32 bIsTargetable : 1;            // 0x0200 IS_TARGETABLE (lba1)
 	uint32 bIsBlinking : 1;              // 0x0400 IS_BLINKING (lba1) FRAME_SHIELD (lba2)
 	uint32 bWasWalkingBeforeFalling : 1; // 0x0800 DRAW_SHADOW (lba2) - bWasWalkingBeforeFalling in lba1
 	uint32 bANIM_MASTER_GRAVITY : 1;     // 0x1000 ANIM_MASTER_GRAVITY (lba2)
@@ -104,6 +104,7 @@ struct DynamicFlagsStruct {
 	uint32 bMANUAL_INTER_FRAME : 1;      // MANUAL_INTER_FRAME  (1<<21) // (lba2) Manually performs the ObjectSetInterFrame()
 	uint32 bWAIT_COORD : 1;              // WAIT_COORD          (1<<22) // (lba2) waiting to have been displayed to pass the coordinates from one point to an extra
 	uint32 bCHECK_FALLING : 1;           // CHECK_FALLING       (1<<23) // (lba2) forces object to test FALLING during a frame
+	uint32 bIsDoingSuperHit : 1;         // OK_SUPER_HIT (LBA2 save bit 9)
 };
 
 /**
@@ -142,8 +143,8 @@ private:
 
 public:
 	ActorStruct(int maxLife = 0) : _lifePoint(maxLife), _maxLife(maxLife) {}
-	StaticFlagsStruct _flags;
-	DynamicFlagsStruct _workFlags;
+	StaticFlagsStruct _flags{};
+	DynamicFlagsStruct _workFlags{};
 
 	EntityData _entityData;
 	inline ShapeType brickShape() const { return _col; }
@@ -160,10 +161,11 @@ public:
 
 	bool isAttackWeaponAnimationActive() const;
 	bool isAttackAnimationActive() const;
-	bool isJumpAnimationActive() const;
+	bool isJumpAnimationActive(bool lba2 = false) const;
 
 	const IVec3 &posObj() const;
 
+	int32 _file3dIndex = -1; // LBA2 IndexFile3D
 	int32 _body = -1; // costumeIndex - index into bodyTable
 	BodyType _genBody = BodyType::btNormal;
 	BodyType _saveGenBody = BodyType::btNormal; // lba2
@@ -178,9 +180,9 @@ public:
 
 	// T_ANIM_3DS - Coord.A3DS
 	struct A3DSAnim {
-		int32 Num;
-		int32 Deb;
-		int32 Fin;
+		int32 Num = 0;
+		int32 Deb = 0;
+		int32 Fin = 0;
 	} A3DS;
 
 	int32 _hitForce = 0;
@@ -188,6 +190,12 @@ public:
 	BonusParameter _bonusParameter;
 	int32 _beta = 0; // facing angle of actor. Minumum is 0 (SW). Going counter clock wise
 	int32 _srot = 40; // speed of rotation
+	int32 _manualTurnSpeed = 0;
+	int32 _manualTurnFraction = 500;
+	uint32 _manualTurnTime = 0;
+	int32 _spriteMoveSpeed = 0;
+	int32 _spriteMoveFraction = 500;
+	uint32 _spriteMoveTime = 0;
 	ControlMode _move = ControlMode::kNoMove; // Move
 	int32 _delayInMillis = 0; // Info
 	int32 _cropLeft = 0;      // Info
@@ -210,6 +218,10 @@ public:
 
 	int32 _offsetLife = 0;
 	int32 _saveOffsetLife = 0; // lba2
+	byte _exeSwitchFunction = 0; // lba2
+	int32 _exeSwitchValue = 0; // lba2
+	int32 _exeSwitchType = 0;  // lba2
+	AnimationTypes _animDial = AnimationTypes::kTalk; // lba2
 	uint8 *_lifeScript = nullptr;
 	int32 _lifeScriptSize = 0;
 
@@ -238,7 +250,20 @@ public:
 	int32 SampleAlways = 0; // lba2
 	uint8 SampleVolume = 0; // lba2
 	// SizeSHit contains the number of the brick under the wagon - hack
-	int16 SizeSHit; // lba2 - always square
+	int16 SizeSHit = 0; // lba2 - always square
+	IVec3 _superHitPosition;
+	int16 _pendingProjectile = -1;
+	struct WagonMovement {
+		int32 speed = 0;
+		int32 remainder = 0;
+		int32 lastTime = 0;
+		int32 angle = 0;
+		int32 end = 0;
+		int32 frontAxle = 0;
+		int32 rearAxle = 0;
+	} _wagon;
+	int16 _railZone = -1;
+	int32 _anim3dsStartTime = 0; // lba2
 
 	// T_OBJ_3D Obj; // lba2
 	// T_GROUP_INFO CurrentFrame[30]; // lba2
@@ -286,6 +311,9 @@ private:
 	 */
 	int32 searchBody(BodyType bodyIdx, int32 actorIdx, ActorBoundingBox &actorBoundingBox);
 
+	EntityData _heroEntityBuggy;
+	EntityData _heroEntityConch;
+	EntityData _heroEntityJetpack;
 	void loadBehaviourEntity(ActorStruct *actor, EntityData &entityData, int16 &bodyAnimIndex, int32 index);
 
 	void copyInterAnim(const BodyData &src, BodyData &dest);
@@ -341,6 +369,7 @@ public:
 	 * @param actorIdx 3D actor index
 	 */
 	void initBody(BodyType bodyIdx, int16 actorIdx);
+	void initBodyBoundingBox(ActorStruct &actor);
 
 	/**
 	 * Initialize actors

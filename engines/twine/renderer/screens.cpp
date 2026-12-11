@@ -21,6 +21,7 @@
 
 #include "twine/renderer/screens.h"
 #include "common/file.h"
+#include "common/ptr.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "common/util.h"
@@ -32,31 +33,52 @@
 #include "image/image_decoder.h"
 #include "image/png.h"
 #include "twine/audio/music.h"
+#include "twine/audio/sound.h"
+#include "twine/input.h"
+#include "twine/renderer/redraw.h"
 #include "twine/resources/hqr.h"
 #include "twine/resources/resources.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
+#include "twine/text.h"
 #include "twine/twine.h"
 
 namespace TwinE {
 
-int32 Screens::mapLba2Palette(int32 palIndex) {
-	// LBA2 palette indices:
-	// 0 = PtrPalNormal (main palette from ress.hqr index 0)
-	// 1 = PtrPalCurrent (current island palette - already in _ptrPal after ChoicePalette)
-	// 2 = PtrPalEclair (lightning palette from ress.hqr index 10)
-	// 3 = PtrPalBlack (black palette from ress.hqr index 9)
-	static const int32 palettes[] {
+bool Screens::loadLba2Palette(int32 palIndex, Graphics::Palette &palette) const {
+	static const int32 retailPalettes[] {
 		RESSHQR_MAINPAL,
-		-1, // current palette (special case: use _ptrPal as-is)
+		-1, // Current island palette
 		RESSHQR_ECLAIRPAL,
 		RESSHQR_BLACKPAL
 	};
-	if (palIndex < 0 || palIndex >= ARRAYSIZE(palettes)) {
-		return -1;
+	if (palIndex < 0 || palIndex >= ARRAYSIZE(retailPalettes)) {
+		return false;
 	}
-	return palettes[palIndex];
+	if (_engine->isLBA2Demo1996()) {
+		static const int32 demoPalettes[] {0, 9, RESSHQR_ECLAIRPAL, 27};
+		const int32 entry = demoPalettes[palIndex];
+		if (palIndex < 2) {
+			// The normal and storm palettes precede their color lookup tables.
+			Common::ScopedPtr<Common::SeekableReadStream> stream(HQR::makeReadStream(Resources::HQR_RESS_FILE, entry));
+			byte colors[NUMOFCOLORS * 3];
+			if (!stream || stream->read(colors, sizeof(colors)) != sizeof(colors)) {
+				return false;
+			}
+			palette = Graphics::Palette(colors, NUMOFCOLORS);
+			return true;
+		}
+		return HQR::getPaletteEntry(palette, Resources::HQR_RESS_FILE, entry);
+	}
+	if (palIndex == 1) {
+		if (_scenePalette.size() != NUMOFCOLORS) {
+			return false;
+		}
+		palette = _scenePalette;
+		return true;
+	}
+	return HQR::getPaletteEntry(palette, Resources::HQR_RESS_FILE, retailPalettes[palIndex]);
 }
 
 // LBA2 XPL header structure
@@ -68,10 +90,14 @@ void Screens::choicePalette() {
 		return;
 	}
 
+	const bool earlyDemo = _engine->isLBA2Demo1996();
+	const bool outside = _engine->_scene->isOutsideScene();
 	int32 xplIndex;
 	// Interior scenes or Citadel after storm (chapter >= 2) use the interior palette
-	const bool tempeteFinie = _engine->_gameState->hasGameFlag(253) >= 2;
-	if (_engine->_scene->_island == 0 && tempeteFinie) {
+	const bool tempeteFinie = _engine->_gameState->hasGameFlag(253) >= 2 && !_engine->_flagRain;
+	if (earlyDemo) {
+		xplIndex = outside && !_engine->_gameState->hasGameFlag(kLba2DemoStormClearedFlag) ? 9 : 0;
+	} else if (!outside || (_engine->_scene->_island == 0 && tempeteFinie)) {
 		xplIndex = RESS_XPL00;
 	} else {
 		xplIndex = RESS_XPL0 + _engine->_scene->_island;
@@ -79,14 +105,17 @@ void Screens::choicePalette() {
 
 	uint8 *xplData = nullptr;
 	const int32 xplSize = HQR::getAllocEntry(&xplData, Resources::HQR_RESS_FILE, xplIndex);
-	if (xplSize == 0 || xplData == nullptr) {
+	const int32 paletteSize = NUMOFCOLORS * 3;
+	if (xplSize < (earlyDemo ? paletteSize + (int32)sizeof(_exteriorFogClut) + 36 : 44) || xplData == nullptr) {
 		warning("Failed to load XPL palette data for index %i", xplIndex);
+		free(xplData);
 		return;
 	}
 
-	// XPL header: field at offset 4 is OffsetPalette
-	const int32 offsetPalette = READ_LE_INT32(xplData + 4);
-	if (offsetPalette + 768 > xplSize) {
+	// XPL header: offset 4 is OffsetPalette, offset 12 is OffsetFog (16 x 256 Gouraud/fog CLUT)
+	const int32 offsetPalette = earlyDemo ? 0 : READ_LE_INT32(xplData + 4);
+	const int32 offsetFog = earlyDemo ? paletteSize : READ_LE_INT32(xplData + 12);
+	if (offsetPalette < 0 || offsetPalette > xplSize - paletteSize) {
 		warning("XPL palette offset out of bounds");
 		free(xplData);
 		return;
@@ -94,15 +123,38 @@ void Screens::choicePalette() {
 
 	// Load palette from XPL data
 	const uint8 *palData = xplData + offsetPalette;
-	_ptrPal = Graphics::Palette(palData, NUMOFCOLORS);
+	_scenePalette = Graphics::Palette(palData, NUMOFCOLORS);
+	_ptrPal = _scenePalette;
+	_translucencyTable.clear();
+	const int32 offsetTranslucency = earlyDemo ? -1 : READ_LE_INT32(xplData + 16);
+	const int32 translucencySize = NUMOFCOLORS * NUMOFCOLORS;
+	if (offsetTranslucency >= 44 && offsetTranslucency <= xplSize - translucencySize) {
+		_translucencyTable.resize(translucencySize);
+		memcpy(_translucencyTable.data(), xplData + offsetTranslucency, translucencySize);
+	}
+
+	if (offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_clutGouraud)) {
+		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));
+		_hasClutGouraud = true;
+		++_clutGeneration;
+	}
+	if (outside && offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_exteriorFogClut)) {
+		memcpy(_exteriorFogClut, xplData + offsetFog, sizeof(_exteriorFogClut));
+		const uint8 *lighting = earlyDemo ? xplData + offsetFog + sizeof(_exteriorFogClut) : xplData;
+		_exteriorPaletteLevel = CLIP<int32>(READ_LE_INT32(lighting + (earlyDemo ? 12 : 24)), 0, 15);
+		_exteriorFogColor = READ_LE_INT32(lighting + (earlyDemo ? 4 : 32));
+	}
 
 	free(xplData);
 }
 
 bool Screens::adelineLogo() {
-	_engine->_music->playMidiFile(31);
+	if (_engine->isLBA2()) {
+		_engine->_music->playMusic(24, true);
+	} else {
+		_engine->_music->playMidiFile(31);
+	}
 
-	// TODO: whiteFade and fadeWhiteToPal
 	return loadImageDelay(_engine->_resources->adelineLogo(), 7);
 }
 
@@ -123,17 +175,22 @@ void Screens::loadCustomPalette(const TwineResource &resource) {
 
 void Screens::loadImage(TwineImage image, bool fadeIn) {
 	Graphics::ManagedSurface& src = _engine->_imageBuffer;
-	if (HQR::getEntry((uint8 *)src.getPixels(), image.image) == 0) {
+	if (HQR::entrySize(image.image) <= 0 || HQR::getEntry((uint8 *)src.getPixels(), image.image) == 0) {
 		warning("Failed to load image with index %i", image.image.index);
+		_palettePcx = _ptrPal;
 		return;
 	}
 	debugC(1, TwinE::kDebugResources, "Load image: %i", image.image.index);
 	Graphics::ManagedSurface& target = _engine->_frontVideoBuffer;
 	target.blitFrom(src, src.getBounds(), target.getBounds());
 	const Graphics::Palette *pal = &_ptrPal;
-	if (image.palette.index != -1) {
-		loadCustomPalette(image.palette);
+	if (image.palette.index != -1 && HQR::getPaletteEntry(_palettePcx, image.palette) && _palettePcx.size() == NUMOFCOLORS) {
 		pal = &_palettePcx;
+	} else {
+		if (image.palette.index != -1 && _palettePcx.size() != NUMOFCOLORS) {
+			warning("Unexpected palette size %s:%i", image.palette.hqr, image.palette.index);
+		}
+		_palettePcx = _ptrPal;
 	}
 	if (fadeIn) {
 		fadeToPal(*pal);
@@ -150,6 +207,85 @@ bool Screens::loadImageDelay(TwineImage image, int32 seconds) {
 	}
 	fadeToBlack(_palettePcx);
 	return false;
+}
+
+void Screens::playPcx(uint8 index, uint8 effect, int32 actorIdx, TextId textId) {
+	constexpr uint8 fade = 0;
+	constexpr uint8 verticalShade = 1;
+	if (effect != fade && effect != verticalShade) {
+		warning("Unknown PCX effect %u", effect);
+		return;
+	}
+
+	const TwineImage resource(Resources::HQR_SCREEN_FILE, index * 2, index * 2 + 1);
+	Graphics::ManagedSurface &image = _engine->_imageBuffer;
+	const int32 imageSize = image.w * image.h;
+	Graphics::Palette palette{0};
+	if (HQR::entrySize(resource.image) != imageSize ||
+		!HQR::getPaletteEntry(palette, resource.palette) || palette.size() != NUMOFCOLORS ||
+		HQR::getEntry((uint8 *)image.getPixels(), resource.image) != imageSize) {
+		warning("Failed to load PCX image and palette %u", index);
+		return;
+	}
+
+	_engine->saveTimer(false);
+	_engine->testRestoreModeSVGA(true);
+	if (!_flagFade) {
+		fadeToBlack(_flagPalettePcx ? _palettePcx : _ptrPal);
+	}
+	_engine->_sound->stopSamples();
+	clearScreen();
+
+	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	const Common::Point origin((target.w - image.w) / 2, (target.h - image.h) / 2);
+	if (effect == fade) {
+		target.blitFrom(image.rawSurface(), image.getBounds(), origin);
+		fadeToPal(palette);
+	} else {
+		_engine->setPalette(palette);
+		_flagBlackPal = false;
+		for (int y = 0; y < image.h && !_engine->shouldQuit(); y += 6) {
+			FrameMarker frame(_engine, 66);
+			_engine->readKeys();
+			const int next = MIN<int>(y + 5, image.h);
+			target.blitFrom(image.rawSurface(), Common::Rect(0, y, image.w, next), Common::Point(origin.x, origin.y + y));
+			if (next < image.h) {
+				target.blitFrom(image.rawSurface(), Common::Rect(0, next, image.w, next + 1),
+					Common::Rect(origin.x, origin.y + next, origin.x + image.w, origin.y + image.h));
+			}
+		}
+	}
+
+	if (!_engine->shouldQuit() && actorIdx >= 0) {
+		const int32 previousActor = _engine->_scene->_talkingActor;
+		const bool displayText = _engine->_cfgfile.FlagDisplayText;
+		_engine->_scene->_talkingActor = actorIdx;
+		_engine->_cfgfile.FlagDisplayText = true;
+		_engine->_text->setFontCrossColor(_engine->_scene->getActor(actorIdx)->_talkColor);
+		_engine->_text->drawTextProgressive(textId);
+		_engine->_cfgfile.FlagDisplayText = displayText;
+		_engine->_scene->_talkingActor = previousActor;
+	} else if (!_engine->shouldQuit()) {
+		ScopedKeyMap scopedKeyMap(_engine, uiKeyMapId);
+		do {
+			FrameMarker frame(_engine, 66);
+			_engine->readKeys();
+		} while (_engine->_input->hasAnyAction() && !_engine->shouldQuit());
+		while (!_engine->_input->hasAnyAction() && !_engine->shouldQuit()) {
+			FrameMarker frame(_engine, 66);
+			_engine->readKeys();
+		}
+		_engine->_input->resetActionStates();
+	}
+
+	if (!_engine->shouldQuit()) {
+		fadeToBlack(palette);
+	}
+	_engine->restoreTimer();
+	if (!_engine->shouldQuit()) {
+		_flagFade = _flagPalettePcx;
+		_engine->_redraw->drawScene(true);
+	}
 }
 
 template<class ImageDecoder>
@@ -307,6 +443,7 @@ void Screens::fadePalToPal(const Graphics::Palette &ptrpal, const Graphics::Pale
 		_engine->setPalette(workpal);
 		_engine->_frontVideoBuffer.update();
 	}
+	_engine->setPalette(ptrpal2);
 }
 
 void Screens::fadeToRed(const Graphics::Palette &ptrpal) {

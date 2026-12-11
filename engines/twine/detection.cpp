@@ -419,16 +419,24 @@ static const ADGameDescription twineGameDescriptions[] = {
 	// Little Big Adventure 2 - Original European Version (EN, FR, DE, IT, ES)
 	// LBA2.EXE
 	// 4 Sep 2004 at 18:44
+	TWINE_DETECTION_ENTRY("lba2", "CD Original European Version", AD_ENTRY2s("LBA2.EXE", "ba915d65b3c7a743a87804f73f29675b", 616448, "text.hqr", "42f97a4e56da8eec0ad8919d5375ce40", 442979), Common::kPlatformDOS, ADGF_UNSTABLE),
 	TWINE_DETECTION_ENTRY("lba2", "CD Original European Version", AD_ENTRY1s("LBA2.EXE", "ba915d65b3c7a743a87804f73f29675b", 616448), Common::kPlatformDOS, ADGF_UNSTABLE),
 	TWINE_DETECTION_ENTRY("lba2", "CD Original European Version", AD_ENTRY1s("text.hqr", "dafcec7d9f1b2ab4a12d478786eb0f61", 443010), Common::kPlatformDOS, ADGF_UNSTABLE),
 
+	// Twinsen's Little Big Adventure 2 Classic (GOG)
+	// TLBA2C.exe
+	TWINE_DETECTION_ENTRY("lba2", "GOG.com Classic Version", AD_ENTRY1s("TLBA2C.exe", "92b1954b059b77a3e88f6c1c340af77e", 4763648), Common::kPlatformWindows, ADGF_UNSTABLE | TwinE::TF_LBA2_CLASSIC),
+	// Common/TEXT.HQR when the game path points at the Common folder
+	TWINE_DETECTION_ENTRY("lba2", "GOG.com Classic Version", AD_ENTRY1s("text.hqr", "ccedb72f0cc31fe76a987fb2c98d47df", 442979), Common::kPlatformWindows, ADGF_UNSTABLE | TwinE::TF_LBA2_CLASSIC),
+	TWINE_DETECTION_ENTRY("lba2", "GOG.com Classic Version", AD_ENTRY1s("text.hqr", "42f97a4e56da8eec0ad8919d5375ce40", 442979), Common::kPlatformWindows, ADGF_UNSTABLE | TwinE::TF_LBA2_CLASSIC),
+
 	// Little Big Adventure 2 - Demo 1996
 	// Do 05 Sep 1996 12:13:28 CEST
-	TWINE_DETECTION_ENTRY("lba2", "Demo Version", AD_ENTRY1s("text.hqr", "227c6da541e310531dd3f86763360dda", 29826), Common::kPlatformDOS, ADGF_UNSUPPORTED | ADGF_DEMO),
+	TWINE_DETECTION_ENTRY("lba2", "Demo Version", AD_ENTRY1s("text.hqr", "227c6da541e310531dd3f86763360dda", 29826), Common::kPlatformDOS, ADGF_UNSTABLE | ADGF_DEMO | TwinE::TF_LBA2_DEMO_1996),
 
 	// Little Big Adventure 2 - Playable Demo 1997
 	// June 2nd, 1997
-	TWINE_DETECTION_ENTRY("lba2", "Playable Demo Version", AD_ENTRY1s("text.hqr", "63bfc42fb50a041f953db923b9397d00", 231241), Common::kPlatformDOS, ADGF_UNSUPPORTED | ADGF_DEMO),
+	TWINE_DETECTION_ENTRY("lba2", "Playable Demo Version", AD_ENTRY1s("text.hqr", "63bfc42fb50a041f953db923b9397d00", 231241), Common::kPlatformDOS, ADGF_UNSTABLE | ADGF_DEMO),
 
 	AD_TABLE_END_MARKER
 };
@@ -436,7 +444,16 @@ static const ADGameDescription twineGameDescriptions[] = {
 class TwinEMetaEngineDetection : public AdvancedMetaEngineDetection<ADGameDescription> {
 public:
 	TwinEMetaEngineDetection() : AdvancedMetaEngineDetection(twineGameDescriptions, twineGames) {
+		static const char *const directoryGlobs[] = { "common", nullptr };
+		_maxScanDepth = 2;
+		_directoryGlobs = directoryGlobs;
 		_guiOptions = GUIO11(GAMEOPTION_WALL_COLLISION, GAMEOPTION_DISABLE_SAVE_MENU,  GAMEOPTION_DEBUG, GAMEOPTION_SOUND, GAMEOPTION_VOICES, GAMEOPTION_TEXT, GAMEOPTION_MOVIES, GAMEOPTION_MOUSE, GAMEOPTION_USA_VERSION, GAMEOPTION_HIGH_RESOLUTION, GAMEOPTION_TEXT_TO_SPEECH);
+#ifdef USE_TINYGL
+		_guiOptions += GAMEOPTION_TINYGL;
+#endif
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+		_guiOptions += GAMEOPTION_OPENGL;
+#endif
 	}
 
 	const char *getName() const override {

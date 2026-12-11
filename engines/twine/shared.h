@@ -35,6 +35,34 @@
 #define MAX_HOLO_POS_2 334 /* lba2 */
 
 #define NUM_INVENTORY_ITEMS 28
+#define MAX_INVENTORY_LBA2 40
+#define MAX_BOX_INVENTORY_LBA2 35
+#define FLAG_DONT_USE_LBA2 255
+#define INV_MAX_VALUE_LBA2 100
+
+#define FLAG_INV_USED     1
+#define FLAG_INV_FEWER    2
+#define FLAG_INV_VALUE    4
+#define FLAG_INV_AUTO_USE 8
+#define FLAG_INV_UNUSABLE 16
+
+#define LBA2_FLAG_BALLE_MAGIQUE 1
+#define LBA2_FLAG_MONEY         8
+#define LBA2_FLAG_PISTOLASER    9
+#define LBA2_FLAG_SABRE         10
+#define LBA2_FLAG_GANT          11
+#define LBA2_FLAG_MECA_PINGOUIN 14
+#define LBA2_FLAG_ANNEAU_FOUDRE 19
+#define LBA2_FLAG_CONQUE        22 // Horn of the Blue Triton / FLAG_CONQUE
+#define LBA2_FLAG_SARBACANE     23
+#define LBA2_FLAG_VISIONNEUSE   24
+#define LBA2_FLAG_MAYOR_NOTE    38
+#define LBA2_FLAG_PROTECTION    39
+#define LBA2_FLAG_CLOVER        251
+/** CarryBy bit: actor is standing on an exterior decor */
+#define CARRY_BY_DECORS 1024
+constexpr int kLba2DemoStormClearedFlag = 67;
+constexpr int kLba2DemoTickMillis = 20;
 /**
  * This gameflag indicates that the inventory items are taken from Twinson because he went to jail
  */
@@ -285,7 +313,7 @@ enum class ControlMode {
 	kWagon = 8,       // MOVE_WAGON
 	kCircle = 9,      // MOVE_CIRCLE Beta = Tangent lines to circles
 	kCircle2 = 10,    // MOVE_CIRCLE2 Beta = Facing the flag
-	kSameXYBeta = 11, // MOVE_SAME_XZ_BETA
+	kSameXZBeta = 11, // MOVE_SAME_XZ_BETA
 	kBuggy = 12,      // MOVE_BUGGY
 	kBuggyManual = 13 // MOVE_BUGGY_MANUAL
 };
@@ -317,7 +345,26 @@ enum class AnimationTypes {
 	kHit2 = 22,         // GEN_ANIM_CHOC2
 	kSabreAttack = 23,  // GEN_ANIM_SABRE
 	kSabreUnknown = 24, // GEN_ANIM_DEGAINE
+	kJumpLeft = 25,     // GEN_ANIM_SAUTE_GAUCHE (LBA2)
+	kJumpRight = 26,    // GEN_ANIM_SAUTE_DROIT (LBA2)
 	kPush = 27,         // GEN_ANIM_POUSSE
+	kTalk = 28,         // GEN_ANIM_PARLE (LBA2)
+	kThrowDart = 29,    // GEN_ANIM_DART (LBA2)
+	kClimbDown = 30,    // GEN_ANIM_DESCEND (LBA2)
+	kStartClimbDown = 31, // GEN_ANIM_ECHDESC (LBA2)
+	kJetpackLand = 32, // GEN_ANIM_ARRIMAGE (LBA2)
+	kBlowpipe = 35,    // GEN_ANIM_SARBACANE (LBA2)
+	kGloveRight = 36,   // GEN_ANIM_GANT_DROIT (LBA2)
+	kGloveLeft = 37,    // GEN_ANIM_GANT_GAUCHE (LBA2)
+	kLaser = 38,       // GEN_ANIM_PISTOLASER (LBA2)
+	kLightning = 39,   // GEN_ANIM_FOUDRE (LBA2)
+	kDodgeRight = 40,  // GEN_ANIM_ESQUIVE_DROITE (LBA2)
+	kDodgeLeft = 41,   // GEN_ANIM_ESQUIVE_GAUCHE (LBA2)
+	kDodgeForward = 42, // GEN_ANIM_ESQUIVE_AVANT (LBA2)
+	kDodgeBackward = 43, // GEN_ANIM_ESQUIVE_ARRIERE (LBA2)
+	kBurning = 44,      // GEN_ANIM_FEU (LBA2)
+	kBlowtron = 45,     // GEN_ANIM_SARBATRON (LBA2)
+	kGasDeath = 46,     // GEN_ANIM_GAZ (LBA2)
 	kCarStarting = 303,
 	kCarDriving = 304,
 	kCarDrivingBackwards = 305,
@@ -357,18 +404,19 @@ enum class HeroBehaviourType {
 	kAggressive = 2, // C_AGRESSIF
 	kDiscrete = 3,   // C_DISCRET
 	kProtoPack = 4,  // C_PROTOPACK
+	kConch = 6,      // C_CONQUE
+	kJetPack = 8,    // C_JETPACK
 #if 0
 	kDOUBLE = 5,          // C_DOUBLE Twinsen + Zoé
-	kCONQUE = 6,          // C_CONQUE Conque
 	kSCAPH_INT_NORM = 7,  // C_SCAPH_INT_NORM Scaphandre Interieur Normal
-	kJETPACK = 8,         // C_JETPACK SuperJetPack
 	kSCAPH_INT_SPOR = 9,  // C_SCAPH_INT_SPOR Scaphandre Interieur Sportif
 	kSCAPH_EXT_NORM = 10, // C_SCAPH_EXT_NORM Scaphandre Exterieur Normal
 	kSCAPH_EXT_SPOR = 11, // C_SCAPH_EXT_SPOR Scaphandre Exterieur Sportif
-	kBUGGY = 12,          // C_BUGGY Conduite du buggy
+#endif
+	kBUGGY = 12           // C_BUGGY Conduite du buggy
+#if 0
 	kSKELETON = 13,       // C_SKELETON Squelette Electrique
 #endif
-	kMax
 };
 
 // lba2
@@ -427,6 +475,21 @@ enum class ZoneType {
 	kHit = 8,
 	kRail = 9,
 	kFunFrockFix = 50
+};
+
+enum Lba2GameCode {
+	kLba2Water = 1,
+	kLba2Electric = 2,
+	kLba2ConveyorWest = 3,
+	kLba2ConveyorEast = 4,
+	kLba2ConveyorNorth = 5,
+	kLba2ConveyorSouth = 6,
+	kLba2Lava = 9,
+	kLba2Gas = 11,
+	kLba2ShallowWater = 12,
+	kLba2AnimatedLava = 13,
+	kLba2AnimatedGas = 14,
+	kLba2AnimatedWater = 15
 };
 
 #define SCENE_CEILING_GRID_FADE_1 (-1)
@@ -641,9 +704,35 @@ enum class TextId : int16 {
 	kCustomVoicesEnglish = -8,
 	kCustomVoicesFrench = -9,
 	kCustomVoicesGerman = -10,
+	// LBA2 Classic / community menu labels (not in TEXT.HQR)
+	kCustomChooseLanguage = -11,
+	kCustomControls = -12,
+	kCustomAdvancedOptions = -13,
+	kCustomKeyboardControls = -14,
+	kCustomGamepadControls = -15,
+	kCustomAutoCameraCentering = -16,
+	kCustomClassicCamera = -17,
+	kCustomFullscreenDisplayOn = -18,
+	kCustomFullscreenDisplayOff = -19,
 
-	// ------ lba2
+	// ------ lba2 (TEXT.HQR sys bank)
 
+	toSoundVolume = 11,
+	toReverseStereoOff = 12,
+	toReverseStereoOn = 13,
+	toKeyboardConfig = 14,
+	toDisplayTextOff = 16,
+	toDisplayTextOn = 17,
+	toSamplesVolume = 19,
+	toVoiceVolume = 20,
+	toMusicVolumeLba2 = 21,
+	toCDVolumeLba2 = 22,
+	toMasterVolume = 23,
+	toVideoSmall = 27,
+	toVideoFull = 28,
+	toDetailLevel = 45,
+	toMovieCameraOff = 46,
+	toMovieCameraOn = 47,
 	toContinueGame = 70,
 	toNewGame = 71,
 	toLoadGame = 72,
@@ -724,6 +813,7 @@ struct LBAAngles {
 	static int32 ANGLE_2;
 	static int32 ANGLE_1;
 	static int32 ANGLE_0;
+	static const int16 *sinTab;
 
 	static void init(int factor);
 
@@ -750,7 +840,7 @@ inline int32 NormalizeAngle(int32 angle) {
  * @return The value as it is used at runtime
  */
 inline constexpr int32 ToAngle(int32 angle) {
-	// TODO: lba2 handling of factor 4
+	// Game data and runtime angles use the same units for each game.
 	return angle;
 }
 
@@ -795,10 +885,12 @@ inline constexpr T bits(T value, uint8 offset, uint8 bits) {
 #define COLOR_63 63          // brown bright
 #define COLOR_64 64          // blue dark
 #define COLOR_SELECT_MENU 68 // blue
-// TODO #define COLOR_SELECT_MENU 166 // blue lba2
+#define COLOR_SELECT_MENU_LBA2 166 // blue lba2
 #define COLOR_73 73 // blue
 #define COLOR_75 75
 #define COLOR_79 79 // blue bright
+#define COLOR_CADRE_UP_LBA2 ((10 * 16) + 15)   // 175 COUL_UP_BLUE
+#define COLOR_CADRE_DOWN_LBA2 ((10 * 16) + 9) // 169 COUL_DOWN_BLUE
 #define COLOR_80 80
 #define COLOR_91 91
 #define COLOR_BRIGHT_BLUE2 69

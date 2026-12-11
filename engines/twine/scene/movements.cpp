@@ -20,13 +20,16 @@
  */
 
 #include "twine/scene/movements.h"
+#include "twine/scene/buggy.h"
+#include "twine/scene/wagon.h"
 #include "common/textconsole.h"
 #include "twine/input.h"
 #include "twine/renderer/renderer.h"
-#include "twine/renderer/shadeangletab.h"
+#include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
 #include "twine/scene/collision.h"
+#include "twine/scene/extra.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/scene.h"
@@ -38,6 +41,9 @@ namespace TwinE {
 Movements::Movements(TwinEEngine *engine) : _engine(engine) {}
 
 IVec3 Movements::getShadow(const IVec3 &pos) { // GetShadow
+	if (_engine->_scene->isOutsideScene()) {
+		return IVec3(pos.x, _engine->_grid->exterior().altitude(pos.x, pos.z, pos.y >= 0 ? 0 : -1), pos.z);
+	}
 	IVec3 shadowCoord;
 	const uint8 *ptr = _engine->_grid->getBlockBufferGround(pos, shadowCoord.y);
 	shadowCoord.x = pos.x;
@@ -104,7 +110,7 @@ int32 Movements::getAngle(int32 x0, int32 z0, int32 x1, int32 z1) {
 
 	int32 startAngle = LBAAngles::ANGLE_0;
 	//	stopAngle  = LBAAngles::ANGLE_90;
-	const int16 *shadeAngleTab3(&sinTab[LBAAngles::ANGLE_135]);
+	const int16 *shadeAngleTab3(&LBAAngles::sinTab[LBAAngles::ANGLE_135]);
 	while (shadeAngleTab3[startAngle] > destAngle) {
 		startAngle++;
 	}
@@ -153,7 +159,7 @@ int32 Movements::getAngle(int32 x0, int32 z0, int32 x1, int32 z1) {
 
 	while (start < (end - 1)) {
 		int32 angle = (start + end) >> 1;
-		diff = tmp - sinTab[angle];
+		diff = tmp - LBAAngles::sinTab[angle];
 		if (diff > 0) {
 			end = angle;
 		} else {
@@ -164,7 +170,7 @@ int32 Movements::getAngle(int32 x0, int32 z0, int32 x1, int32 z1) {
 		}
 	}
 	if (diff) {
-		if (tmp <= ((sinTab[start] + sinTab[end]) >> 1)) {
+		if (tmp <= ((LBAAngles::sinTab[start] + LBAAngles::sinTab[end]) >> 1)) {
 			start = end;
 		}
 	}
@@ -188,6 +194,12 @@ void Movements::initRealAngleConst(int32 start, int32 end, int32 duration, RealV
 
 	movePtr->startValue = cstart;
 	movePtr->endValue = cend;
+	movePtr->memoTicks = _engine->timerRef;
+	if (_engine->isLBA2Demo1996()) {
+		const int32 ticks = ABS(NormalizeAngle(cstart - cend)) * duration / LBAAngles::ANGLE_90;
+		movePtr->timeValue = CLIP<int32>(ticks * kLba2DemoTickMillis, 0, 32767);
+		return;
+	}
 
 	const int16 numOfStep = (cstart - cend) * 64;
 	int32 t = ABS(numOfStep);
@@ -197,7 +209,6 @@ void Movements::initRealAngleConst(int32 start, int32 end, int32 duration, RealV
 	t /= 256;
 
 	movePtr->timeValue = (int16)t;
-	movePtr->memoTicks = _engine->timerRef;
 }
 
 void Movements::ChangedCursorKeys::update(TwinEEngine *engine) {
@@ -249,9 +260,25 @@ void Movements::processBehaviourExecution(int actorIdx) {
 	case HeroBehaviourType::kNormal:
 		_actionNormal = true;
 		break;
-	case HeroBehaviourType::kAthletic:
-		_engine->_animations->initAnim(AnimationTypes::kJump, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
+	case HeroBehaviourType::kAthletic: {
+		AnimationTypes jump = AnimationTypes::kJump;
+		if (_engine->isLBA2()) {
+			const ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+			if (actor->isJumpAnimationActive(true) || _engine->_scene->_flagClimbing) {
+				break;
+			}
+			_lastJoyFlag = false;
+			if (actor->_genAnim == AnimationTypes::kForward) {
+				if (actor->_workFlags.bLEFT_JUMP) {
+					jump = AnimationTypes::kJumpLeft;
+				} else if (actor->_workFlags.bRIGHT_JUMP) {
+					jump = AnimationTypes::kJumpRight;
+				}
+			}
+		}
+		_engine->_animations->initAnim(jump, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
 		break;
+	}
 	case HeroBehaviourType::kAggressive:
 		if (_engine->_actor->_combatAuto) {
 			ActorStruct *actor = _engine->_scene->getActor(actorIdx);
@@ -287,13 +314,76 @@ void Movements::processBehaviourExecution(int actorIdx) {
 		_engine->_animations->initAnim(AnimationTypes::kHide, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 		break;
 	case HeroBehaviourType::kProtoPack:
-	case HeroBehaviourType::kMax:
+	case HeroBehaviourType::kConch:
+	case HeroBehaviourType::kJetPack:
+	case HeroBehaviourType::kBUGGY:
 		break;
 	}
 }
 
 bool Movements::processAttackExecution(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2()) {
+		AnimationTypes animation = AnimationTypes::kAnimNone;
+		AnimType mode = AnimType::kAnimationThen;
+		switch (_engine->_gameState->_lba2Weapon) {
+		case LBA2_FLAG_CONQUE:
+			animation = AnimationTypes::kThrowBall;
+			mode = AnimType::kAnimationTypeRepeat;
+			break;
+		case LBA2_FLAG_SARBACANE:
+			animation = _engine->_gameState->_tabInv[LBA2_FLAG_SARBACANE].idObj3D == 0 ? AnimationTypes::kBlowpipe : AnimationTypes::kBlowtron;
+			mode = AnimType::kAnimationTypeRepeat;
+			break;
+		case LBA2_FLAG_PISTOLASER:
+			animation = AnimationTypes::kLaser;
+			break;
+		case LBA2_FLAG_SABRE:
+			animation = AnimationTypes::kSabreAttack;
+			break;
+		default:
+			break;
+		}
+		if (animation != AnimationTypes::kAnimNone) {
+			_engine->_animations->initAnim(animation, mode, AnimationTypes::kStanding, actorIdx);
+			if (!actor->_workFlags.bIsRotationByAnim) {
+				applyManualTurn(actor);
+			}
+			return true;
+		}
+	}
+	if (_engine->isLBA2() && _engine->_gameState->_lba2Weapon == LBA2_FLAG_GANT) {
+		const ExtraListStruct *nearest = nullptr;
+		int32 distance = 32768;
+		for (const ExtraListStruct &extra : _engine->_extra->_extraList) {
+			if (extra.sprite == -1 || !(extra.type & ExtraType::REFLECTABLE)) {
+				continue;
+			}
+			const int32 range = getDistance2D(actor->posObj(), extra.pos);
+			if (range < distance) {
+				nearest = &extra;
+				distance = range;
+			}
+		}
+		AnimationTypes animation = AnimationTypes::kGloveRight;
+		if (nearest && ClampAngle(actor->_beta - getAngle(actor->posObj(), nearest->pos)) <= LBAAngles::ANGLE_180) {
+			animation = AnimationTypes::kGloveLeft;
+		}
+		_engine->_animations->initAnim(animation, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
+		if (!actor->_workFlags.bIsRotationByAnim) {
+			applyManualTurn(actor);
+		}
+		return true;
+	}
+	if (_engine->isLBA2() && _engine->_gameState->_lba2Weapon == kiDart) {
+		if (!_engine->_gameState->hasItem(kiDart)) {
+			return false;
+		}
+		_engine->_animations->initAnim(AnimationTypes::kThrowDart, AnimType::kAnimationThen, AnimationTypes::kStanding, actorIdx);
+		_lastJoyFlag = true;
+		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+		return true;
+	}
 	if (!_engine->_gameState->_weapon) {
 		// Use Magic Ball
 		if (_engine->_gameState->hasItem(InventoryItems::kiMagicBall)) {
@@ -324,7 +414,7 @@ void Movements::processManualMovementExecution(int actorIdx) {
 	if (actor->isAttackAnimationActive()) {
 		return;
 	}
-	if (actor->isJumpAnimationActive()) {
+	if (actor->isJumpAnimationActive(_engine->isLBA2())) {
 		return;
 	}
 	if (actor->isAttackWeaponAnimationActive()) {
@@ -347,7 +437,9 @@ void Movements::processManualMovementExecution(int actorIdx) {
 			}
 			_lastJoyFlag = true;
 		} else if (_engine->_input->isActionActive(TwinEActionType::MoveBackward)) {
-			_engine->_animations->initAnim(AnimationTypes::kBackward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+			if (!_engine->isLBA2() || !_engine->_scene->_flagClimbing) {
+				_engine->_animations->initAnim(AnimationTypes::kBackward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+			}
 			_lastJoyFlag = true;
 		}
 
@@ -356,7 +448,7 @@ void Movements::processManualMovementExecution(int actorIdx) {
 				_engine->_animations->initAnim(AnimationTypes::kTurnLeft, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 			} else {
 				if (!actor->_workFlags.bIsRotationByAnim) {
-					actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+					applyManualTurn(actor);
 				}
 			}
 			_lastJoyFlag = true;
@@ -365,7 +457,7 @@ void Movements::processManualMovementExecution(int actorIdx) {
 				_engine->_animations->initAnim(AnimationTypes::kTurnRight, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
 			} else {
 				if (!actor->_workFlags.bIsRotationByAnim) {
-					actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+					applyManualTurn(actor);
 				}
 			}
 			_lastJoyFlag = true;
@@ -375,6 +467,10 @@ void Movements::processManualMovementExecution(int actorIdx) {
 
 void Movements::processManualRotationExecution(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2()) {
+		manualRealAngle(actor);
+		return;
+	}
 	if (!_engine->_actor->_combatAuto && actor->isAttackAnimationActive()) {
 		// it is allowed to rotate in auto aggressive mode - but not in manual mode.
 		return;
@@ -396,6 +492,62 @@ void Movements::processManualRotationExecution(int actorIdx) {
 
 void Movements::processManualAction(int actorIdx) {
 	if (IS_HERO(actorIdx)) {
+		if (_engine->isLBA2()) {
+			ActorStruct &hero = *_engine->_scene->_sceneHero;
+			const bool jetpack = _engine->_actor->_heroBehaviour == HeroBehaviourType::kJetPack;
+			hero._workFlags.bFLY_JETPACK = jetpack;
+			if (jetpack) {
+				const bool forward = _engine->_input->isActionActive(TwinEActionType::MoveForward);
+				hero._workFlags.bCHECK_FALLING = !forward;
+				const int32 floor = getShadow(hero.posObj()).y;
+				const int32 height = hero.posObj().y - floor;
+				const bool blocked = hero.brickShape() != ShapeType::kNone;
+				if (forward && hero._genAnim == AnimationTypes::kForward && hero._frame > 3 && !blocked) {
+					if (height > 543 + SIZE_BRICK_Y / 2) {
+						_engine->_animations->initAnim(AnimationTypes::kJetpackLand, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, actorIdx);
+					} else if (height > 543 - SIZE_BRICK_Y / 2) {
+						hero._posObj.y = floor + 543;
+					}
+				} else if (forward && hero._genAnim == AnimationTypes::kJetpackLand && (height < 543 || blocked)) {
+					if (!blocked) {
+						hero._posObj.y = floor + 543;
+					}
+					_engine->_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, actorIdx);
+					if (hero._anim >= 0) {
+						BodyData &body = hero._entityDataPtr->getBody(hero._body);
+						const AnimData &animation = _engine->_resources->_animData[hero._anim];
+						if (animation.getNbFramesAnim() > 3) {
+							hero._frame = 3;
+							_engine->_animations->setAnimObjet(3, animation, body, &body._animTimerData);
+						}
+					}
+				} else if (!forward) {
+					if (hero._genAnim == AnimationTypes::kJetpackLand) {
+						_engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+					}
+				}
+				if (hero._genAnim == AnimationTypes::kJetpackLand) {
+					return;
+				}
+			}
+			if (_engine->_input->isActionActive(TwinEActionType::Dodge) && !_engine->_scene->_flagClimbing &&
+				!hero.isJumpAnimationActive(true) && hero._flagAnim != AnimType::kAnimationAllThen) {
+				AnimationTypes dodge = AnimationTypes::kAnimNone;
+				if (_engine->_input->isActionActive(TwinEActionType::MoveForward)) {
+					dodge = AnimationTypes::kDodgeForward;
+				} else if (_engine->_input->isActionActive(TwinEActionType::MoveBackward)) {
+					dodge = AnimationTypes::kDodgeBackward;
+				} else if (hero._genAnim == AnimationTypes::kStanding && _engine->_input->isActionActive(TwinEActionType::TurnLeft)) {
+					dodge = AnimationTypes::kDodgeLeft;
+				} else if (hero._genAnim == AnimationTypes::kStanding && _engine->_input->isActionActive(TwinEActionType::TurnRight)) {
+					dodge = AnimationTypes::kDodgeRight;
+				}
+				if (dodge != AnimationTypes::kAnimNone) {
+					_engine->_animations->initAnim(dodge, AnimType::kAnimationAllThen, AnimationTypes::kStanding, actorIdx);
+					return;
+				}
+			}
+		}
 		_actionNormal = false;
 		if (_engine->_input->isHeroActionActive()) {
 			processBehaviourExecution(actorIdx);
@@ -455,9 +607,31 @@ void Movements::processTrackAction(int actorIdx) {
 
 void Movements::processSameXZAction(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
+	if (_engine->isLBA2() && (actor->_followedActor < 0 || actor->_followedActor >= _engine->_scene->_nbObjets)) {
+		return;
+	}
 	const ActorStruct *followedActor = _engine->_scene->getActor(actor->_followedActor);
 	actor->_posObj.x = followedActor->_posObj.x;
 	actor->_posObj.z = followedActor->_posObj.z;
+	if (_engine->isLBA2() && actor->_move == ControlMode::kSameXZBeta) {
+		actor->_beta = followedActor->_beta;
+		clearRealAngle(actor);
+	}
+}
+
+void Movements::initLba2ControlMode(ActorStruct &actor) {
+	if (actor._move == ControlMode::kSameXZ || actor._move == ControlMode::kSameXZBeta) {
+		if (actor._carryBy != -1 && !(actor._carryBy & CARRY_BY_DECORS)) {
+			actor._carryBy = -1;
+		}
+	} else if (actor._move == ControlMode::kCircle || actor._move == ControlMode::kCircle2) {
+		if (actor._followedActor >= 0 && actor._followedActor < _engine->_scene->_sceneNumTracks) {
+			const IVec3 &center = _engine->_scene->_sceneTracks[actor._followedActor];
+			actor._delayInMillis = actor._cropLeft = getDistance2D(center, actor.posObj());
+			actor._cropTop = getAngle(center, actor.posObj());
+			actor._cropRight = _engine->timerRef;
+		}
+	}
 }
 
 void Movements::manualRealAngle(ActorStruct *actor) {
@@ -468,7 +642,54 @@ void Movements::manualRealAngle(ActorStruct *actor) {
 		tempAngle = -LBAAngles::ANGLE_90;
 	}
 
-	initRealAngleConst(actor->_beta, actor->_beta + tempAngle, actor->_srot, &actor->realAngle);
+	if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
+		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
+		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
+		actor->_manualTurnTime = _engine->timerRef;
+		actor->_manualTurnSpeed = tempAngle;
+		if (actor->isJumpAnimationActive(true) || actor->_workFlags.bIsRotationByAnim) {
+			actor->_manualTurnFraction = 500;
+		}
+	} else {
+		initRealAngleConst(actor->_beta, actor->_beta + tempAngle, actor->_srot, &actor->realAngle);
+	}
+}
+
+void Movements::applyManualTurn(ActorStruct *actor) {
+	if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
+		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
+		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
+		actor->_manualTurnTime = _engine->timerRef;
+		actor->_beta = ClampAngle(actor->_beta + actor->_manualTurnFraction / 1000);
+		actor->_manualTurnFraction %= 1000;
+	} else {
+		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
+	}
+}
+
+void Movements::setControlMode(ActorStruct &actor, ControlMode mode) {
+	if (_engine->isLBA2() && mode != actor._move) {
+		const bool wasDriving = actor._move == ControlMode::kBuggy || actor._move == ControlMode::kBuggyManual;
+		const bool driving = mode == ControlMode::kBuggy || mode == ControlMode::kBuggyManual;
+		if (&actor == _engine->_scene->_sceneHero) {
+			if (wasDriving && !driving) {
+				_engine->_buggy->leaveBuggy(HeroBehaviourType::kNormal);
+			} else if (!wasDriving && driving) {
+				_engine->_buggy->takeBuggy();
+			}
+		}
+		if (wasDriving || actor._move == ControlMode::kManual || actor._move == ControlMode::kWagon) {
+			clearRealAngle(&actor);
+		}
+		if (driving || wasDriving || mode == ControlMode::kWagon || actor._move == ControlMode::kWagon) {
+			actor._workFlags.bMANUAL_INTER_FRAME = mode == ControlMode::kBuggyManual || mode == ControlMode::kWagon;
+		}
+		if (mode == ControlMode::kWagon) {
+			actor._railZone = -1;
+			actor._cropTop = 1;
+		}
+	}
+	actor._move = mode;
 }
 
 void Movements::doDir(int32 actorIdx) {
@@ -484,7 +705,8 @@ void Movements::doDir(int32 actorIdx) {
 		}
 		return;
 	}
-	if (!actor->_flags.bSprite3D && actor->_move != ControlMode::kManual) {
+	if (!actor->_flags.bSprite3D && actor->_move != ControlMode::kManual &&
+		actor->_move != ControlMode::kBuggyManual && actor->_move != ControlMode::kWagon) {
 		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
 	}
 
@@ -496,14 +718,53 @@ void Movements::doDir(int32 actorIdx) {
 		processFollowAction(actorIdx);
 		break;
 	case ControlMode::kRandom:
-		processRandomAction(actorIdx);
+		if (_engine->isLBA1()) {
+			processRandomAction(actorIdx);
+		} else if (actorIdx == _engine->_scene->_mecaPenguinIdx) {
+			_engine->_animations->initAnim(AnimationTypes::kForward, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, actorIdx);
+			if (!actor->_workFlags.bANIM_MASTER_GRAVITY && (actor->brickCausesDamage() ||
+				actor->_objCol != -1 || _engine->timerRef >= actor->_delayInMillis || actor->_lifePoint <= 0)) {
+				actor->setLife(0);
+				actor->_body = -1;
+				actor->_objCol = -1;
+				actor->_workFlags.bIsDead = 1;
+				_engine->_collision->doImpact(0, actor->_posObj.x, actor->_posObj.y, actor->_posObj.z, OWN_ACTOR_SCENE_INDEX);
+				const int32 strength = _engine->_extra->lba2MagicStrength();
+				for (int32 i = 0; i < _engine->_scene->_nbObjets; ++i) {
+					const ActorStruct &target = *_engine->_scene->getActor(i);
+					if (target._body != -1 && getDistance3D(actor->posObj(), target.posObj()) < 2000) {
+						const int32 damage = strength > target._armor ? target._armor + (strength - target._armor) * 3 : strength;
+						_engine->_actor->hitObj(OWN_ACTOR_SCENE_INDEX, i, damage, actor->_beta);
+					}
+				}
+			}
+		}
 		break;
 	case ControlMode::kTrack:
 		processTrackAction(actorIdx);
 		break;
 	case ControlMode::kSameXZ:
-		// TODO: see lSET_DIRMODE and lSET_DIRMODE_OBJ opcodes
 		processSameXZAction(actorIdx);
+		break;
+	case ControlMode::kSameXZBeta:
+		if (_engine->isLBA2()) {
+			processSameXZAction(actorIdx);
+		}
+		break;
+	case ControlMode::kCircle:
+	case ControlMode::kCircle2:
+		if (_engine->isLBA2() && actor->_srot && actor->_followedActor >= 0 &&
+			actor->_followedActor < _engine->_scene->_sceneNumTracks) {
+			const IVec3 &center = _engine->_scene->_sceneTracks[actor->_followedActor];
+			if (!actor->_cropRight) {
+				actor->_cropRight = _engine->timerRef;
+			}
+			const int32 angle = ((int64)(_engine->timerRef - actor->_cropRight) * 320) / actor->_srot + actor->_cropTop;
+			const IVec2 offset = _engine->_renderer->rotate(0, actor->_cropLeft, angle);
+			actor->_posObj.x = center.x + offset.x;
+			actor->_posObj.z = center.z + offset.y;
+			actor->_beta = ClampAngle(angle + (actor->_move == ControlMode::kCircle ? LBAAngles::ANGLE_90 : LBAAngles::ANGLE_180));
+		}
 		break;
 	/**
 	 * The Actor's Track Script is stopped. Track Script execution may be started with Life Script of
@@ -511,6 +772,15 @@ void Movements::doDir(int32 actorIdx) {
 	 * will literally not move, but rather that it's Track Script (also called Move Script) is
 	 * initially stopped. The Actor may move if it is assigned a moving animation.
 	 */
+	case ControlMode::kWagon:
+		_engine->_wagon->updateDirection(*actor);
+		break;
+	case ControlMode::kBuggyManual:
+		_engine->_buggy->moveBuggy(actor);
+		break;
+	case ControlMode::kBuggy:
+		_engine->_buggy->ListBuggy[0].LastTimer = _engine->timerRef;
+		break;
 	case ControlMode::kNoMove:
 	case ControlMode::kFollow2:     // unused
 	case ControlMode::kTrackAttack: // unused

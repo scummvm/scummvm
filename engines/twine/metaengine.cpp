@@ -22,6 +22,9 @@
 #include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "base/plugins.h"
+#include "common/config-manager.h"
+#include "common/ptr.h"
+#include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
 #include "engines/advancedDetector.h"
@@ -32,6 +35,7 @@
 #include "twine/detection.h"
 #include "twine/input.h"
 #include "twine/renderer/screens.h"
+#include "twine/scene/savelba2.h"
 #include "twine/twine.h"
 
 namespace TwinE {
@@ -150,6 +154,32 @@ static const ADExtraGuiOptionsMap twineOptionsList[] = {
 		}
 	},
 #endif
+#ifdef USE_TINYGL
+	{
+		GAMEOPTION_TINYGL,
+		{
+			_s("Use TinyGL renderer"),
+			_s("Use TinyGL to draw 3D models and the holomap"),
+			"twine_tinygl",
+			false,
+			0,
+			0
+		}
+	},
+#endif
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+	{
+		GAMEOPTION_OPENGL,
+		{
+			_s("Use OpenGL renderer"),
+			_s("Use OpenGL to draw 3D models and the holomap"),
+			"twine_opengl",
+			false,
+			0,
+			0
+		}
+	},
+#endif
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 
@@ -187,8 +217,25 @@ public:
 		return TwinE::achievementDescriptionList;
 	}
 
+	SaveStateDescriptor querySaveMetaInfos(const char *target, int slot) const override;
 	void getSavegameThumbnail(Graphics::Surface &thumb) override;
 };
+
+SaveStateDescriptor TwinEMetaEngine::querySaveMetaInfos(const char *target, int slot) const {
+	SaveStateDescriptor desc = AdvancedMetaEngine::querySaveMetaInfos(target, slot);
+	if (desc.getSaveSlot() >= 0 || ConfMan.get("gameid", target) != "lba2") {
+		return desc;
+	}
+
+	Common::ScopedPtr<Common::InSaveFile> file(g_system->getSavefileManager()->openForLoading(getSavegameFile(slot, target)));
+	Common::String name;
+	int32 cube;
+	bool compressed;
+	if (file && readLba2SaveHeader(*file, name, cube, compressed)) {
+		desc = SaveStateDescriptor(this, slot, name);
+	}
+	return desc;
+}
 
 void TwinEMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 	TwinEEngine *engine = (TwinEEngine *)g_engine;
@@ -392,18 +439,25 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("JOY_BACK");
 		gameKeyMap->addAction(act);
 
-		// TODO: lba2 has shortcuts for the inventory items
-		// J: Protopack/Jetpack
-		// P: Mecha-Penguin
-		// H: Holomap
-		// X: Dodges
-		// 1: Magic Ball
-		// 2: Darts
-		// 3: Blowpipe/Blowtron
-		// 4: Conch Shell
-		// 5: Glove
-		// 6: Laser Gun
-		// 7: Saber
+		if (ConfMan.get("gameid", target) == "lba2") {
+			const auto addShortcut = [&](const char *id, const U32String &label, TwinEActionType action, const char *key) {
+				Action *shortcut = new Action(id, label);
+				shortcut->setCustomEngineActionEvent(action);
+				shortcut->addDefaultInputMapping(key);
+				gameKeyMap->addAction(shortcut);
+			};
+			addShortcut("SELECTMAGICBALL", _("Select magic ball"), TwinEActionType::SelectMagicBall, "1");
+			addShortcut("SELECTDARTS", _("Select darts"), TwinEActionType::SelectDarts, "2");
+			addShortcut("SELECTBLOWPIPE", _("Select blowpipe"), TwinEActionType::SelectBlowpipe, "3");
+			addShortcut("SELECTCONCH", _("Select conch"), TwinEActionType::SelectConch, "4");
+			addShortcut("SELECTGLOVE", _("Select glove"), TwinEActionType::SelectGlove, "5");
+			addShortcut("SELECTLASER", _("Select laser pistol"), TwinEActionType::SelectLaser, "6");
+			addShortcut("SELECTSABRE", _("Select sabre"), TwinEActionType::SelectSabre, "7");
+			addShortcut("RELEASEPENGUIN", _("Release meca penguin"), TwinEActionType::ReleasePenguin, "n");
+			addShortcut("CASTPROTECTION", _("Toggle protection spell"), TwinEActionType::CastProtection, "c");
+			addShortcut("CASTLIGHTNING", _("Cast lightning spell"), TwinEActionType::CastLightning, "f");
+			addShortcut("DODGE", _("Dodge"), TwinEActionType::Dodge, "x");
+		}
 
 		array[0] = gameKeyMap;
 	}
@@ -426,6 +480,13 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("JOY_BACK");
 		act->addDefaultInputMapping("JOY_B");
 		uiKeyMap->addAction(act);
+
+		if (ConfMan.get("gameid", target).equalsIgnoreCase("lba2")) {
+			act = new Action("ATTRACT", _("Play demo"));
+			act->setCustomEngineActionEvent(TwinEActionType::UIAttract);
+			act->addDefaultInputMapping("S+d");
+			uiKeyMap->addAction(act);
+		}
 
 		act = new Action("UP", _("Up"));
 		act->setCustomEngineActionEvent(TwinEActionType::UIUp);
@@ -485,6 +546,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 	}
 
 	{
+		const bool lba2 = ConfMan.get("gameid", target) == "lba2";
 		Keymap *holomapKeyMap = new Keymap(Keymap::kKeymapTypeGame, holomapKeyMapId, "Little Big Adventure Holomap");
 
 		act = new Action("ABORT", _("Abort"));
@@ -496,7 +558,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("UP", _("Up"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapUp);
-		act->addDefaultInputMapping("C+UP");
+		act->addDefaultInputMapping(lba2 ? "UP" : "C+UP");
 		act->addDefaultInputMapping("KP8");
 		act->addDefaultInputMapping("MOUSE_WHEEL_UP");
 		act->addDefaultInputMapping("JOY_UP");
@@ -504,7 +566,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("DOWN", _("Down"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapDown);
-		act->addDefaultInputMapping("C+DOWN");
+		act->addDefaultInputMapping(lba2 ? "DOWN" : "C+DOWN");
 		act->addDefaultInputMapping("KP2");
 		act->addDefaultInputMapping("MOUSE_WHEEL_DOWN");
 		act->addDefaultInputMapping("JOY_DOWN");
@@ -512,27 +574,36 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("RIGHT", _("Right"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapRight);
-		act->addDefaultInputMapping("C+RIGHT");
+		act->addDefaultInputMapping(lba2 ? "RIGHT" : "C+RIGHT");
 		act->addDefaultInputMapping("KP6");
 		act->addDefaultInputMapping("JOY_RIGHT");
 		holomapKeyMap->addAction(act);
 
 		act = new Action("LEFT", _("Left"));
 		act->setCustomEngineActionEvent(TwinEActionType::HolomapLeft);
-		act->addDefaultInputMapping("C+LEFT");
+		act->addDefaultInputMapping(lba2 ? "LEFT" : "C+LEFT");
 		act->addDefaultInputMapping("KP4");
 		act->addDefaultInputMapping("JOY_LEFT");
 		holomapKeyMap->addAction(act);
 
-		act = new Action("PREV", _("Previous location"));
-		act->setCustomEngineActionEvent(TwinEActionType::HolomapPrev);
-		act->addDefaultInputMapping("LEFT");
-		holomapKeyMap->addAction(act);
+		if (lba2) {
+			act = new Action("ZOOM", _("Zoom"));
+			act->setCustomEngineActionEvent(TwinEActionType::HolomapZoom);
+			act->addDefaultInputMapping("RETURN");
+			act->addDefaultInputMapping("SPACE");
+			act->addDefaultInputMapping("JOY_A");
+			holomapKeyMap->addAction(act);
+		} else {
+			act = new Action("PREV", _("Previous location"));
+			act->setCustomEngineActionEvent(TwinEActionType::HolomapPrev);
+			act->addDefaultInputMapping("LEFT");
+			holomapKeyMap->addAction(act);
 
-		act = new Action("NEXT", _("Next location"));
-		act->setCustomEngineActionEvent(TwinEActionType::HolomapNext);
-		act->addDefaultInputMapping("RIGHT");
-		holomapKeyMap->addAction(act);
+			act = new Action("NEXT", _("Next location"));
+			act->setCustomEngineActionEvent(TwinEActionType::HolomapNext);
+			act->addDefaultInputMapping("RIGHT");
+			holomapKeyMap->addAction(act);
+		}
 
 		array[3] = holomapKeyMap;
 	}

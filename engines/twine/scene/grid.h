@@ -27,6 +27,7 @@
 #include "common/scummsys.h"
 #include "twine/parser/blocklibrary.h"
 #include "twine/parser/sprite.h"
+#include "twine/scene/exterior.h"
 #include "twine/shared.h"
 
 namespace Graphics {
@@ -90,7 +91,22 @@ struct BrickEntry { // T_COLONB
 
 #define MAX_BRICKS 150
 
+struct Lba2BkgHeader {
+	uint16 griStart = 0;
+	uint16 grmStart = 0;
+	uint16 bllStart = 0;
+	uint16 brkStart = 0;
+	uint16 maxBrk = 0;
+	uint16 forbidenBrick = 0;
+};
+
+struct Lba2TabAllCube {
+	uint8 type = 0;
+	uint8 num = 0;
+};
+
 class TwinEEngine;
+struct ZoneStruct;
 
 class Grid {
 private:
@@ -151,13 +167,24 @@ private:
 	void copyMask(int32 index, int32 x, int32 y, const Graphics::ManagedSurface &buffer);
 
 	/** Table with all loaded bricks */
-	uint8 *_bufferBrick[NUM_BRICKS]{nullptr};
+	Common::Array<uint8 *> _bufferBrick;
 	/** Table with all loaded bricks masks */
-	uint8 *_brickMaskTable[NUM_BRICKS]{nullptr};
+	Common::Array<uint8 *> _brickMaskTable;
 	/** Table with all loaded bricks sizes */
-	uint32 _brickSizeTable[NUM_BRICKS]{0};
+	Common::Array<uint32> _brickSizeTable;
 	/** Table with all loaded bricks usage */
-	uint8 _brickUsageTable[NUM_BRICKS]{0};
+	Common::Array<uint8> _brickUsageTable;
+
+	Lba2BkgHeader _bkgHeader;
+	Exterior _exterior;
+	bool _bkgHeaderLoaded = false;
+	Common::Array<Lba2TabAllCube> _tabAllCube;
+	uint8 _currentMyGrm = 0;
+
+	void resizeBrickTables(uint32 count);
+	bool initLba2BkgHeader();
+	bool incrustGrm(const ZoneStruct *zone);
+	void desIncrustGrm(const ZoneStruct *zone);
 
 	/** Current grid pointer */
 	int32 _currentGridSize = 0;
@@ -180,6 +207,7 @@ private:
 	const IVec3 &updateCollisionCoordinates(int32 x, int32 y, int32 z);
 
 	BlockEntry getBlockEntry(int32 xmap, int32 ymap, int32 zmap) const;
+	ShapeType getBrickShape(int32 x, int32 y, int32 z) const;
 
 	bool shouldCheckWaterCol(int32 actorIdx) const;
 public:
@@ -188,10 +216,14 @@ public:
 
 	void init(int32 w, int32 h);
 
+	int32 getBlockIndex(int32 x, int32 y, int32 z) const;
+
 	/**
 	 * search down until either ground is found or lower border of the cube is reached
 	 */
 	const uint8 *getBlockBufferGround(const IVec3 &pos, int32 &ground);
+	const Exterior &exterior() const { return _exterior; }
+	Exterior &exterior() { return _exterior; }
 
 	/** New grid camera x, y and z coordinates */
 	IVec3 _startCube; // StartXCube, StartYCube, StartZCube
@@ -200,6 +232,12 @@ public:
 	IVec3 _worldCube; // WorldXCube WorldYCube
 
 	int32 _addBetaCam = 0;
+	IVec3 _exteriorOffset;
+	IVec3 _exteriorAngles{300, 0, 0};
+	int32 _exteriorDistance = 10500;
+	bool _exteriorCameraForced = false;
+
+	void setExteriorView();
 
 	/** Flag to know if the engine is using celling grids */
 	int16 _zoneGrm = 0;
@@ -220,7 +258,7 @@ public:
 	 * @param y actor.y coordinate
 	 * @param z actor.z coordinate
 	 */
-	void drawOverBrick3(int32 x, int32 y, int32 z);
+	void drawOverBrick3(int32 x, int32 y, int32 z, int32 ymax, bool cage = false);
 
 	/**
 	 * Get sprite width and height sizes
@@ -233,7 +271,7 @@ public:
 
 	/** recenter screen on followed actor automatically */
 	void centerScreenOnActor();
-	void centerOnActor(const ActorStruct* actor);
+	void centerOnActor(const ActorStruct *actor, bool resetExteriorCamera = true);
 
 	/**
 	 * Draw brick sprite in the screen
@@ -278,6 +316,7 @@ public:
 	 * @param index grid index number
 	 */
 	bool initGrid(int32 index);
+	bool isExteriorCube(int32 index);
 
 	/**
 	 * Initialize celling grid (background scenearios)
@@ -293,6 +332,7 @@ public:
 	ShapeType worldColBrickFull(int32 x, int32 y, int32 z, int32 y2, int32 actorIdx);
 
 	uint8 worldCodeBrick(int32 x, int32 y, int32 z);
+	uint8 lba2FloorCode(const ActorStruct &actor, const IVec3 &position);
 
 	inline ShapeType worldColBrick(const IVec3 &pos) {
 		return worldColBrick(pos.x, pos.y, pos.z);

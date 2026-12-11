@@ -34,6 +34,7 @@
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/buggy.h"
+#include "twine/scene/extra.h"
 #include "twine/scene/movements.h"
 #include "twine/scene/wagon.h"
 #include "twine/script/script_move_v2.h"
@@ -83,7 +84,7 @@ static const ScriptLifeFunction function_map[] = {
 	{"KILL_OBJ", ScriptLife::lKILL_OBJ},
 	{"SUICIDE", ScriptLife::lSUICIDE},
 	{"USE_ONE_LITTLE_KEY", ScriptLife::lUSE_ONE_LITTLE_KEY},
-	{"GIVE_GOLD_PIECES", ScriptLife::lGIVE_GOLD_PIECES},
+	{"GIVE_GOLD_PIECES", ScriptLifeV2::lGIVE_GOLD_PIECES},
 	{"END_LIFE", ScriptLife::lEND_LIFE},
 	{"STOP_L_TRACK", ScriptLife::lSTOP_L_TRACK},
 	{"RESTORE_L_TRACK", ScriptLife::lRESTORE_L_TRACK},
@@ -179,7 +180,7 @@ static const ScriptLifeFunction function_map[] = {
 	{"SET_RAIL", ScriptLifeV2::lSET_RAIL},
 	{"INVERSE_BETA", ScriptLifeV2::lINVERSE_BETA},
 	{"NO_BODY", ScriptLifeV2::lNO_BODY},
-	{"GIVE_GOLD_PIECES", ScriptLife::lGIVE_GOLD_PIECES},
+	{"ADD_GOLD_PIECES", ScriptLifeV2::lADD_GOLD_PIECES},
 	{"STOP_L_TRACK_OBJ", ScriptLifeV2::lSTOP_L_TRACK_OBJ},
 	{"RESTORE_L_TRACK_OBJ", ScriptLifeV2::lRESTORE_L_TRACK_OBJ},
 	{"SAVE_COMPORTEMENT_OBJ", ScriptLifeV2::lSAVE_COMPORTEMENT_OBJ},
@@ -201,55 +202,52 @@ static const ScriptLifeFunction function_map[] = {
 };
 
 int32 ScriptLifeV2::lPALETTE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const int32 palIndex = engine->_screens->mapLba2Palette(ctx.stream.readByte());
+	const int32 palIndex = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::PALETTE(%i)", palIndex);
+	if (!engine->_screens->loadLba2Palette(palIndex, engine->_screens->_ptrPal)) {
+		return 0;
+	}
 	engine->saveTimer(false);
-	if (palIndex == -1) {
-		// Index 1 = current palette (already in _ptrPal from ChoicePalette)
-		engine->setPalette(engine->_screens->_ptrPal);
-	} else {
-		HQR::getPaletteEntry(engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, palIndex);
+	{
+		// Demo scripts can switch to the lightning palette and back in one tick.
+		FrameMarker frame(engine, engine->isLBA2Demo1996() ? 1000 / kLba2DemoTickMillis : 0);
 		engine->setPalette(engine->_screens->_ptrPal);
 	}
+	engine->_screens->_flagBlackPal = palIndex == 3;
 	engine->restoreTimer();
 	return 0;
 }
 
 int32 ScriptLifeV2::lFADE_TO_PAL(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const int32 rawIndex = ctx.stream.readByte();
-	const int32 palIndex = engine->_screens->mapLba2Palette(rawIndex);
+	const int32 palIndex = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::FADE_TO_PAL(%i)", palIndex);
-	engine->saveTimer(false);
-	if (rawIndex == 3) {
-		// Black palette requested - fade to black
-		engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
-		HQR::getPaletteEntry(engine->_screens->_ptrPal, Resources::HQR_RESS_FILE, palIndex);
-		engine->_screens->_flagFade = true;
-	} else if (palIndex == -1) {
-		// Index 1 = current palette (already in _ptrPal)
-		engine->_screens->fadeToPal(engine->_screens->_ptrPal);
-	} else {
-		// Cross-fade from current to target palette
-		Graphics::Palette targetPal{0};
-		HQR::getPaletteEntry(targetPal, Resources::HQR_RESS_FILE, palIndex);
-		engine->_screens->fadePalToPal(engine->_screens->_ptrPal, targetPal);
-		engine->_screens->_ptrPal = targetPal;
+	Graphics::Palette targetPal{0};
+	if (!engine->_screens->loadLba2Palette(palIndex, targetPal)) {
+		return 0;
 	}
+	engine->saveTimer(false);
+	if (!engine->isLBA2Demo1996() && palIndex == 3) {
+		engine->_screens->fadeToBlack(engine->_screens->_ptrPal);
+	} else if (!engine->isLBA2Demo1996() && engine->_screens->_flagBlackPal) {
+		engine->_screens->fadeToPal(targetPal);
+	} else {
+		engine->_screens->fadePalToPal(engine->_screens->_ptrPal, targetPal);
+	}
+	engine->_screens->_ptrPal = targetPal;
+	engine->_screens->_flagBlackPal = palIndex == 3;
 	engine->restoreTimer();
 	return 0;
 }
 
 int32 ScriptLifeV2::lPLAY_MUSIC(TwinEEngine *engine, LifeScriptContext &ctx) {
-	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPLAY_MUSIC()");
-	const int32 val = lPLAY_CD_TRACK(engine, ctx);
-	if (engine->isLBA2()) {
-		engine->_scene->_cubeJingle = 255;
-		engine->_music->_nextMusic = -1;
-		if (engine->_gameState->hasGameFlag(157) > 0) {
-			engine->_music->_stopLastMusic = false;
-		}
+	const uint8 track = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPLAY_MUSIC(%u)", track);
+	engine->_music->playMusic(track, true);
+	engine->_scene->_cubeJingle = 255;
+	if (engine->_gameState->hasGameFlag(157) > 0) {
+		engine->_music->_stopLastMusic = false;
 	}
-	return val;
+	return 0;
 }
 
 int32 ScriptLifeV2::lTRACK_TO_VAR_GAME(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -481,7 +479,7 @@ int32 ScriptLifeV2::lADD_MESSAGE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx
 		engine->_text->setFontCrossColor(engine->_scene->getActor(actorIdx)->_talkColor);
 		engine->_scene->_talkingActor = (int16)actorIdx;
 		engine->setPalette(engine->_screens->_ptrPal);
-		engine->_text->drawTextProgressive(textIdx);
+		engine->_text->drawTextProgressive(textIdx, true, true, actorIdx);
 		engine->_redraw->drawScene(true);
 		engine->restoreTimer();
 	}
@@ -500,7 +498,7 @@ int32 ScriptLifeV2::lADD_MESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->_text->setFontCrossColor(ctx.actor->_talkColor);
 	engine->_scene->_talkingActor = (int16)ctx.actorIdx;
 	engine->setPalette(engine->_screens->_ptrPal);
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, ctx.actorIdx);
 	engine->_redraw->drawScene(true);
 	engine->restoreTimer();
 	return 0;
@@ -531,19 +529,7 @@ int32 ScriptLifeV2::lNO_CHOC(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLifeV2::lCINEMA_MODE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lCINEMA_MODE(%i)", (int)num);
-	if (num != engine->_scene->_cinemaMode) {
-		engine->_scene->_cinemaMode = num;
-		if (!num) {
-			engine->_redraw->_firstTime = true;
-			// TODO: DureeCycleCinema = BoundRegleTrois( 1, 500, 39, ClipWindowYMin ) ;
-		} else {
-			// TODO: DureeCycleCinema = BoundRegleTrois( 1, 500, 39, 39-ClipWindowYMin ) ;
-			engine->_gameState->setGameFlag(GAMEFLAG_ESC, 0);
-		}
-		// TODO: DebCycleCinema = ClipWindowYMin ;
-		// TODO: LastYCinema = ClipWindowYMin ;
-		// TODO: TimerCinema = TimerRefHR ;
-	}
+	engine->_scene->setCinemaMode(num);
 	return 0;
 }
 
@@ -568,10 +554,8 @@ int32 ScriptLifeV2::lRAIN(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lRAIN(%i)", (int)num);
 	int32 n = engine->_redraw->addOverlay(OverlayType::koRain, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
 	if (n != -1) {
-		// Rain n/10s
-		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + engine->toSeconds(num / 10);
+		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + num * 100;
 		engine->_flagRain = true;
-		engine->_sound->startRainSample();
 	}
 	return 0;
 }
@@ -609,7 +593,6 @@ int32 ScriptLifeV2::lSET_CAMERA(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
-	engine->saveTimer(false);
 	int strIdx = 0;
 	char movie[64];
 	do {
@@ -624,20 +607,7 @@ int32 ScriptLifeV2::lPLAY_ACF(TwinEEngine *engine, LifeScriptContext &ctx) {
 	} while (true);
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPLAY_ACF(%s)", movie);
 
-	if (!engine->_screens->_flagFade) {
-		// TODO: FadeToBlackAndSamples( PtrPal ) ;
-	}
-	engine->_screens->_flagFade = true;
-
-	engine->_movie->playMovie(movie);
-	// Restore scene palette after movie
-	engine->_screens->choicePalette();
-	engine->setPalette(engine->_screens->_ptrPal);
-	engine->_screens->_flagFade = true;
-	engine->restoreTimer();
-	engine->_redraw->_firstTime = true;
-
-	return -1;
+	return engine->_scene->playAcf(movie) ? 1 : 0;
 }
 
 int32 ScriptLifeV2::lSHADOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -656,8 +626,7 @@ int32 ScriptLifeV2::lECLAIR(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lECLAIR(%i)", (int)num);
 	int32 n = engine->_redraw->addOverlay(OverlayType::koFlash, 0, 0, 0, 0, OverlayPosType::koNormal, 1);
 	if (n != -1) {
-		// Eclair n/10s
-		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + engine->toSeconds(num / 10);
+		engine->_redraw->overlayList[n].timerEnd = engine->timerRef + num * 100;
 	}
 	return 0;
 }
@@ -673,9 +642,11 @@ int32 ScriptLifeV2::lMEMO_ARDOISE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint8 num = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lMEMO_ARDOISE(%i)", (int)num);
 	if (engine->_gameState->hasGameFlag(GAMEFLAG_ARDOISE)) {
-		// TODO: implement me
+		engine->_gameState->memoSlate(num);
+		engine->_redraw->addOverlay((OverlayType)((int)OverlayType::koInventory | INCRUST_YCLIP),
+			GAMEFLAG_ARDOISE, 0, 0, 0, OverlayPosType::koNormal, 3);
 	}
-	return -1;
+	return 0;
 }
 
 int32 ScriptLifeV2::lSET_CHANGE_CUBE(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -704,13 +675,13 @@ int32 ScriptLifeV2::lMESSAGE_ZOE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	engine->_scene->_talkingActor = OWN_ACTOR_SCENE_INDEX;
 	ActorStruct *hero = engine->_scene->getActor(OWN_ACTOR_SCENE_INDEX);
 	int32 oldColor = hero->_talkColor;
-	hero->_talkColor = 1; // COUL_ZOE
+	hero->_talkColor = 4; // COUL_ZOE
 
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	engine->_text->setFontCrossColor(hero->_talkColor);
 	engine->setPalette(engine->_screens->_ptrPal);
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, OWN_ACTOR_SCENE_INDEX);
 	engine->_redraw->drawScene(true);
 	engine->restoreTimer();
 
@@ -806,7 +777,8 @@ int32 ScriptLifeV2::lSET_ARMOR_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) 
 	const uint8 num = ctx.stream.readByte();
 	const int8 armor = ctx.stream.readSByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ARMOR_OBJ(%i, %i)", (int)num, (int)armor);
-	if (ActorStruct *actor = engine->_scene->getActor(num)) {
+	ActorStruct *actor = engine->_scene->getActor(num);
+	if (actor->_lifePoint > 0) {
 		actor->_armor = (int32)armor;
 	}
 	return 0;
@@ -829,36 +801,71 @@ int32 ScriptLifeV2::lSTATE_INVENTORY(TwinEEngine *engine, LifeScriptContext &ctx
 	const uint8 num = ctx.stream.readByte(); // num vargame
 	const uint8 idObj3D = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSTATE_INVENTORY(%i, %i)", (int)num, (int)idObj3D);
-	// TODO: TabInv[num].IdObj3D = idObj3D;
-	return -1;
+	engine->_gameState->setInventoryState(num, idObj3D);
+	return 0;
 }
 
 int32 ScriptLifeV2::lAND_IF(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lAND_IF(");
+	const ReturnType valueType = processLifeConditions(engine, ctx);
+	if (!processLifeOperators(engine, ctx, valueType)) {
+		const int16 offset = ctx.stream.readSint16LE();
+		debugC(3, kDebugLevels::kDebugScriptsLife, ", %i)", offset);
+		ctx.stream.seek(offset);
+	} else {
+		ctx.stream.skip(2);
+		debugC(3, kDebugLevels::kDebugScriptsLife, ")");
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSWITCH(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSWITCH(");
+	ctx.actor->_exeSwitchFunction = ctx.stream.peekByte();
+	const ReturnType valueType = processLifeConditions(engine, ctx);
+	ctx.actor->_exeSwitchValue = (int16)engine->_scene->_currentScriptValue;
+	ctx.actor->_exeSwitchType = (int32)valueType;
+	debugC(3, kDebugLevels::kDebugScriptsLife, ")[%i])", ctx.actor->_exeSwitchValue);
+	return 0;
 }
 
 int32 ScriptLifeV2::lOR_CASE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	engine->_scene->_currentScriptValue = ctx.actor->_exeSwitchValue;
+	const ReturnType valueType = (ReturnType)ctx.actor->_exeSwitchType;
+	const int16 offset = ctx.stream.readSint16LE();
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lOR_CASE(");
+	if (processLifeOperators(engine, ctx, valueType)) {
+		ctx.stream.seek(offset);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lCASE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	engine->_scene->_currentScriptValue = ctx.actor->_exeSwitchValue;
+	const ReturnType valueType = (ReturnType)ctx.actor->_exeSwitchType;
+	const int16 offset = ctx.stream.readSint16LE();
+	debugCN(3, kDebugLevels::kDebugScriptsLife, "LIFE::lCASE(");
+	if (!processLifeOperators(engine, ctx, valueType)) {
+		ctx.stream.seek(offset);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lDEFAULT(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lDEFAULT()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lBREAK(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const int16 offset = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lBREAK(%i)", (int)offset);
+	ctx.stream.seek(offset);
+	return 0;
 }
 
 int32 ScriptLifeV2::lEND_SWITCH(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lEND_SWITCH()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lSET_HIT_ZONE(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -904,16 +911,14 @@ int32 ScriptLifeV2::lSAMPLE_RND(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLifeV2::lSAMPLE_ALWAYS(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint16 sampleIdx = ctx.stream.readUint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSAMPLE_ALWAYS(%i)", (int)sampleIdx);
-	if (!engine->_sound->isSamplePlaying(sampleIdx)) {
-		engine->_sound->mixSample3D(sampleIdx, 0x1000, 1, ctx.actor->posObj(), ctx.actorIdx);
-	}
+	engine->_sound->startActorLoop(ctx.actorIdx, sampleIdx);
 	return 0;
 }
 
 int32 ScriptLifeV2::lSAMPLE_STOP(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const uint16 sampleIdx = ctx.stream.readUint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSAMPLE_STOP(%i)", (int)sampleIdx);
-	engine->_sound->stopSample(sampleIdx);
+	engine->_sound->stopActorSample(ctx.actorIdx, sampleIdx);
 	return 0;
 }
 
@@ -952,14 +957,39 @@ int32 ScriptLifeV2::lSET_FLAG_GAME(TwinEEngine *engine, LifeScriptContext &ctx) 
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_FLAG_GAME(%i, %i)", (int)num, (int)val);
 	engine->_gameState->setGameFlag(num, val);
 
-	if (num == GAMEFLAG_MONEY) {
-		if (engine->_scene->_planet >= 2) {
-			engine->_gameState->setKashes(val);
-		} else {
-			engine->_gameState->setZlitos(val);
+	return 0;
+}
+
+int32 ScriptLifeV2::lGIVE_GOLD_PIECES(TwinEEngine *engine, LifeScriptContext &ctx) {
+	const int16 amount = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::GIVE_GOLD_PIECES(%i)", amount);
+	const bool zlitos = engine->_scene->_planet >= 2;
+	int16 &money = zlitos ? engine->_gameState->_zlitosPieces : engine->_gameState->_goldPieces;
+	const int16 previous = money;
+	money = MAX<int32>(0, money - amount);
+
+	const auto clippedSprite = (OverlayType)((int)OverlayType::koSprite | INCRUST_YCLIP);
+	const auto clippedCounter = (OverlayType)((int)OverlayType::koNumberRange | INCRUST_YCLIP);
+	engine->_redraw->addOverlay(clippedSprite, zlitos ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES, 12, 15, 0, OverlayPosType::koNormal, 3);
+	for (OverlayListStruct &overlay : engine->_redraw->overlayList) {
+		if (overlay.num != -1 && overlay.type == clippedCounter) {
+			overlay.num = -1;
+			break;
 		}
 	}
+	engine->_redraw->addOverlay(clippedCounter, previous, 32, 20, money, OverlayPosType::koNormal, 3);
+	return 0;
+}
 
+int32 ScriptLifeV2::lADD_GOLD_PIECES(TwinEEngine *engine, LifeScriptContext &ctx) {
+	const int16 amount = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ADD_GOLD_PIECES(%i)", amount);
+	const bool zlitos = engine->_scene->_planet >= 2;
+	int16 &money = zlitos ? engine->_gameState->_zlitosPieces : engine->_gameState->_goldPieces;
+	money = MIN<int32>(999, money + amount);
+	engine->_sound->mixSample3D(Samples::Lba2ItemFound, 0x1000, 1, ctx.actor->posObj(), ctx.actorIdx);
+	const auto clippedSprite = (OverlayType)((int)OverlayType::koSprite | INCRUST_YCLIP);
+	engine->_redraw->addOverlay(clippedSprite, zlitos ? SPRITEHQR_LBA2_ZLITOS : SPRITEHQR_LBA2_KASHES, 10, 30, 0, OverlayPosType::koNormal, 2);
 	return 0;
 }
 
@@ -974,13 +1004,6 @@ int32 ScriptLifeV2::lADD_VAR_GAME(TwinEEngine *engine, LifeScriptContext &ctx) {
 		currentVal = 32767;
 	}
 
-	if (num == GAMEFLAG_MONEY) {
-		if (engine->_scene->_planet >= 2) {
-			engine->_gameState->setKashes(currentVal);
-		} else {
-			engine->_gameState->setZlitos(currentVal);
-		}
-	}
 	engine->_gameState->setGameFlag(num, currentVal);
 	return 0;
 }
@@ -996,13 +1019,6 @@ int32 ScriptLifeV2::lSUB_VAR_GAME(TwinEEngine *engine, LifeScriptContext &ctx) {
 		currentVal = -32768;
 	}
 
-	if (num == GAMEFLAG_MONEY) {
-		if (engine->_scene->_planet >= 2) {
-			engine->_gameState->setKashes(currentVal);
-		} else {
-			engine->_gameState->setZlitos(currentVal);
-		}
-	}
 	engine->_gameState->setGameFlag(num, currentVal);
 	return 0;
 }
@@ -1050,23 +1066,13 @@ int32 ScriptLifeV2::lINVERSE_BETA(TwinEEngine *engine, LifeScriptContext &ctx) {
 	ctx.actor->_beta = ClampAngle(ctx.actor->_beta + LBAAngles::ANGLE_180);
 
 	if (ctx.actor->_move == ControlMode::kWagon) {
-#if 0 // TODO:
-		ctx.actor->Info1 = 1; // reinit speed wagon
-
-		// to be clean
-		APtObj = ctx.actor;
-#endif
-
-		// SizeSHit contains the number of the brick under the wagon hack
-		// test front axle position
-		engine->_wagon->AdjustEssieuWagonAvant(ctx.actor->SizeSHit);
-		// test rear axle position
-		engine->_wagon->AdjustEssieuWagonArriere(ctx.actor->SizeSHit);
+		ctx.actor->_cropTop = 1;
+		engine->_wagon->updateAxles(*ctx.actor);
 	}
 
 	// To tell an object that it is no longer being carried by me
 	engine->_actor->checkCarrier(ctx.actorIdx);
-	return -1;
+	return 0;
 }
 
 int32 ScriptLifeV2::lNO_BODY(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1076,31 +1082,61 @@ int32 ScriptLifeV2::lNO_BODY(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lSTOP_L_TRACK_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSTOP_L_TRACK_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		cleanTrack(otherActor);
+		otherActor->_memoLabelTrack = otherActor->_offsetLabelTrack;
+		otherActor->_offsetTrack = -1;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lRESTORE_L_TRACK_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lRESTORE_L_TRACK_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		cleanTrack(otherActor);
+		otherActor->_offsetTrack = otherActor->_memoLabelTrack;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSAVE_COMPORTEMENT_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSAVE_COMPORTEMENT_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		otherActor->_saveOffsetLife = otherActor->_offsetLife;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lRESTORE_COMPORTEMENT_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lRESTORE_COMPORTEMENT_OBJ(%i)", (int)num);
+	ActorStruct *otherActor = engine->_scene->getActor(num);
+	if (otherActor->_lifePoint > 0) {
+		otherActor->_offsetLife = otherActor->_saveOffsetLife;
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSPY(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSPY()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lDEBUG(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lDEBUG()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lDEBUG_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lDEBUG_OBJ()");
+	return 0;
 }
 
 int32 ScriptLifeV2::lPOPCORN(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1110,19 +1146,41 @@ int32 ScriptLifeV2::lPOPCORN(TwinEEngine *engine, LifeScriptContext &ctx) {
 }
 
 int32 ScriptLifeV2::lFLOW_POINT(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 pointIdx = ctx.stream.readByte();
+	const uint8 flowIdx = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lFLOW_POINT(%i, %i)", (int)pointIdx, (int)flowIdx);
+	if (pointIdx < engine->_scene->_sceneNumTracks) {
+		engine->_extra->createPixelFlow(engine->_scene->_sceneTracks[pointIdx], 0, flowIdx);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lFLOW_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 actorIdx = ctx.stream.readByte();
+	const uint8 flowIdx = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lFLOW_OBJ(%i, %i)", (int)actorIdx, (int)flowIdx);
+	const ActorStruct &actor = *engine->_scene->getActor(actorIdx);
+	if (actor._lifePoint > 0) {
+		const int32 z = engine->getRandomNumber(256) - 128;
+		const int32 y = engine->getRandomNumber(128);
+		const int32 x = engine->getRandomNumber(256) - 128;
+		engine->_extra->createPixelFlow(actor.posObj() + IVec3(x, y, z), actor._beta, flowIdx);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lSET_ANIM_DIAL(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	ctx.actor->_animDial = (AnimationTypes)ctx.stream.readUint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lSET_ANIM_DIAL(%i)", (int)ctx.actor->_animDial);
+	return 0;
 }
 
 int32 ScriptLifeV2::lPCX(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	const uint8 effect = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPCX(%i, %i)", (int)num, (int)effect);
+	engine->_screens->playPcx(num, effect);
+	return 0;
 }
 
 int32 ScriptLifeV2::lEND_MESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
@@ -1138,19 +1196,46 @@ int32 ScriptLifeV2::lEND_MESSAGE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx
 }
 
 int32 ScriptLifeV2::lPARM_SAMPLE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	engine->_sound->_parmSampleDecalage = ctx.stream.readSint16LE();
+	engine->_sound->_parmSampleVolume = ctx.stream.readByte();
+	engine->_sound->_parmSampleFrequence = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPARM_SAMPLE(%i, %i, %i)",
+		   engine->_sound->_parmSampleDecalage, engine->_sound->_parmSampleVolume, engine->_sound->_parmSampleFrequence);
+	return 0;
 }
 
 int32 ScriptLifeV2::lNEW_SAMPLE(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const int16 sampleIdx = ctx.stream.readSint16LE();
+	engine->_sound->_parmSampleDecalage = ctx.stream.readSint16LE();
+	engine->_sound->_parmSampleVolume = ctx.stream.readByte();
+	engine->_sound->_parmSampleFrequence = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lNEW_SAMPLE(%i, %i, %i, %i)",
+		   (int)sampleIdx, engine->_sound->_parmSampleDecalage, engine->_sound->_parmSampleVolume, engine->_sound->_parmSampleFrequence);
+	engine->_sound->mixSample3D(sampleIdx, 0x1000, 1, ctx.actor->posObj(), ctx.actorIdx);
+	return 0;
 }
 
 int32 ScriptLifeV2::lPOS_OBJ_AROUND(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 actorIdx = ctx.stream.readByte();
+	const uint8 srcActorIdx = ctx.stream.readByte();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPOS_OBJ_AROUND(%i, %i)", (int)actorIdx, (int)srcActorIdx);
+	if (engine->_scene->getActor(actorIdx)->_lifePoint > 0) {
+		engine->_actor->posObjectAroundAnother(srcActorIdx, actorIdx);
+	}
+	return 0;
 }
 
 int32 ScriptLifeV2::lPCX_MESS_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
-	return -1;
+	const uint8 num = ctx.stream.readByte();
+	const uint8 effect = ctx.stream.readByte();
+	const uint8 actorIdx = ctx.stream.readByte();
+	const int16 msgIdx = ctx.stream.readSint16LE();
+	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lPCX_MESS_OBJ(%i, %i, %i, %i)",
+		   (int)num, (int)effect, (int)actorIdx, (int)msgIdx);
+	if (actorIdx < engine->_scene->_nbObjets && engine->_scene->getActor(actorIdx)->_lifePoint > 0) {
+		engine->_screens->playPcx(num, effect, actorIdx, (TextId)msgIdx);
+	}
+	return 0;
 }
 
 ScriptLifeV2::ScriptLifeV2(TwinEEngine *engine) : ScriptLife(engine, function_map, ARRAYSIZE(function_map)) {

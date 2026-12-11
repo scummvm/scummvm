@@ -106,17 +106,10 @@ enum LifeScriptConditions {
 	kcANGLE_OBJ = 45 /*<! meansure the angle between two actors */
 };
 
-enum class ReturnType {
-	RET_S8 = 0,
-	RET_S16 = 1,
-	RET_STRING = 2,
-	RET_U8 = 4
-};
-
 /**
  * Returns @c 1 Condition value size (1 byte), @c 2 Condition value size (2 bytes)
  */
-static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &ctx) { // DoFuncLife
+ScriptLife::ReturnType ScriptLife::processLifeConditions(TwinEEngine *engine, LifeScriptContext &ctx) { // DoFuncLife
 	ReturnType conditionValueSize = engine->isLBA1() ? ReturnType::RET_U8 : ReturnType::RET_S8;
 	int32 conditionOpcode = ctx.stream.readByte();
 	switch (conditionOpcode) {
@@ -247,11 +240,17 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	}
 	case kcANIM:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "anim(");
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		engine->_scene->_currentScriptValue = (int16)ctx.actor->_genAnim;
 		break;
 	case kcANIM_OBJ: {
 		int32 actorIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "anim_obj(%i", actorIdx);
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		engine->_scene->_currentScriptValue = (int16)engine->_scene->getActor(actorIdx)->_genAnim;
 		break;
 	}
@@ -263,6 +262,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcL_TRACK_OBJ: {
 		int32 actorIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "track_obj(%i", actorIdx);
+		conditionValueSize = ReturnType::RET_U8;
 		engine->_scene->_currentScriptValue = engine->_scene->getActor(actorIdx)->_labelTrack;
 		break;
 	}
@@ -285,11 +285,14 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	}
 	case kcACTION:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "action(");
-		engine->_scene->_currentScriptValue = engine->_movements->actionNormal() ? 1 : 0;
+		engine->_scene->_currentScriptValue = engine->_movements->actionNormal();
 		break;
 	case kcFLAG_GAME: {
 		int32 flagIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "flag_game(%i", flagIdx);
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		if (!engine->_gameState->inventoryDisabled() ||
 			(engine->_gameState->inventoryDisabled() && flagIdx >= MaxInventoryItems)) {
 			engine->_scene->_currentScriptValue = engine->_gameState->hasGameFlag(flagIdx);
@@ -313,6 +316,9 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcLIFE_POINT_OBJ: {
 		int32 actorIdx = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "life_point_obj(%i", actorIdx);
+		if (engine->isLBA2()) {
+			conditionValueSize = ReturnType::RET_S16;
+		}
 		engine->_scene->_currentScriptValue = engine->_scene->getActor(actorIdx)->_lifePoint;
 		break;
 	}
@@ -323,7 +329,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	case kcNUM_GOLD_PIECES:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "num_gold_pieces(");
 		conditionValueSize = ReturnType::RET_S16;
-		if (engine->_scene->_planet > 2) {
+		if (engine->_scene->_planet >= 2) {
 			engine->_scene->_currentScriptValue = engine->_gameState->_zlitosPieces;
 		} else {
 			engine->_scene->_currentScriptValue = engine->_gameState->_goldPieces;
@@ -346,25 +352,26 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 		engine->_scene->_currentScriptValue = engine->_gameState->_magicPoint;
 		break;
 	case kcUSE_INVENTORY: {
-		int32 item = ctx.stream.readByte();
+		const uint8 item = ctx.stream.readByte();
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "use_inventory(%i", item);
 
-		if (engine->_gameState->inventoryDisabled()) {
-			engine->_scene->_currentScriptValue = 0;
-		} else {
-			if (item == engine->_loopInventoryItem) {
-				engine->_scene->_currentScriptValue = 1;
-			} else {
-				if (engine->_gameState->_inventoryFlags[item] == 1 && engine->_gameState->hasItem((InventoryItems)item)) {
-					engine->_scene->_currentScriptValue = 1;
-				} else {
-					engine->_scene->_currentScriptValue = 0;
+		bool used = false;
+		if (engine->isLBA2()) {
+			if (item < MAX_INVENTORY_LBA2) {
+				Lba2InventoryObj &obj = engine->_gameState->_tabInv[item];
+				used = item == engine->_loopInventoryItem ||
+					((obj.flagInv & FLAG_INV_USED) && engine->_gameState->hasGameFlag(item) > 0);
+				if (used && (obj.flagInv & FLAG_INV_AUTO_USE)) {
+					obj.flagInv |= FLAG_INV_USED;
 				}
 			}
-
-			if (engine->_scene->_currentScriptValue == 1) {
-				engine->_redraw->addOverlay(OverlayType::koInventoryItem, item, 0, 0, 0, OverlayPosType::koNormal, 3);
-			}
+		} else if (item < NUM_INVENTORY_ITEMS && !engine->_gameState->inventoryDisabled()) {
+			used = item == engine->_loopInventoryItem ||
+				(engine->_gameState->_inventoryFlags[item] == 1 && engine->_gameState->hasItem((InventoryItems)item));
+		}
+		engine->_scene->_currentScriptValue = used;
+		if (used) {
+			engine->_redraw->addOverlay(OverlayType::koInventoryItem, item, 0, 0, 0, OverlayPosType::koNormal, 3);
 		}
 		break;
 	}
@@ -416,7 +423,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 	}
 	case kcDEMO:
 		debugCN(3, kDebugLevels::kDebugScriptsLife, "isdemo(");
-		engine->_scene->_currentScriptValue = engine->isDemo() ? 1 : 0; // TODO: slide demo is 2
+		engine->_scene->_currentScriptValue = engine->_lba2Attract ? 2 : (engine->isDemo() ? 1 : 0);
 		break;
 	case kcOBJECT_DISPLAYED: {
 		int32 actorIdx = ctx.stream.readByte();
@@ -571,7 +578,7 @@ static ReturnType processLifeConditions(TwinEEngine *engine, LifeScriptContext &
 /**
  * Returns @c -1 Need implementation, @c 0 Condition false, @c 1 Condition true
  */
-static int32 processLifeOperators(TwinEEngine *engine, LifeScriptContext &ctx, ReturnType valueType) { // DoTest
+int32 ScriptLife::processLifeOperators(TwinEEngine *engine, LifeScriptContext &ctx, ReturnType valueType) { // DoTest
 	const int32 operatorCode = ctx.stream.readByte();
 
 	int32 conditionValue;
@@ -844,7 +851,7 @@ int32 ScriptLife::lBODY_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
  * @note Opcode @c 0x13
  */
 int32 ScriptLife::lANIM(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const AnimationTypes animIdx = (AnimationTypes)ctx.stream.readByte();
+	const AnimationTypes animIdx = (AnimationTypes)(engine->isLBA2() ? ctx.stream.readUint16LE() : ctx.stream.readByte());
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ANIM(%i)", (int)animIdx);
 	engine->_animations->initAnim(animIdx, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, ctx.actorIdx);
 	return 0;
@@ -856,7 +863,7 @@ int32 ScriptLife::lANIM(TwinEEngine *engine, LifeScriptContext &ctx) {
  */
 int32 ScriptLife::lANIM_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 otherActorIdx = ctx.stream.readByte();
-	const AnimationTypes otherAnimIdx = (AnimationTypes)ctx.stream.readByte();
+	const AnimationTypes otherAnimIdx = (AnimationTypes)(engine->isLBA2() ? ctx.stream.readUint16LE() : ctx.stream.readByte());
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ANIM_OBJ(%i, %i)", (int)otherActorIdx, (int)otherAnimIdx);
 	engine->_animations->initAnim(otherAnimIdx, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, otherActorIdx);
 	return 0;
@@ -926,11 +933,11 @@ int32 ScriptLife::lMESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
 
 	// if we are in sporty mode, we might have triggered a jump with the special action binding
 	// see https://bugs.scummvm.org/ticket/13676 for more details.
-	if (ctx.actor->isJumpAnimationActive()) {
+	if (engine->isLBA1() && ctx.actor->isJumpAnimationActive()) {
 		engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, OWN_ACTOR_SCENE_INDEX);
 	}
 
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, ctx.actorIdx);
 	if (engine->isLBA1()) {
 		if (engine->_scene->_numCube == LBA1SceneId::Principal_Island_Library && engine->_scene->_talkingActor == 8 && textIdx == TextId::kStarWarsFanBoy) {
 			engine->unlockAchievement("LBA_ACH_008");
@@ -947,6 +954,10 @@ int32 ScriptLife::lMESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
  */
 int32 ScriptLife::lFALLABLE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 flag = ctx.stream.readByte();
+	if (engine->isLBA2() && flag == 2 && ctx.actor->_workFlags.bIsFalling) {
+		ctx.actor->_workFlags.bIsFalling = false;
+		engine->_animations->initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kNoAnim, ctx.actorIdx);
+	}
 	ctx.actor->_flags.bObjFallable = flag & 1;
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::FALLABLE(%i)", (int)flag);
 	return 0;
@@ -959,9 +970,14 @@ int32 ScriptLife::lFALLABLE(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lSET_DIRMODE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 controlMode = ctx.stream.readByte();
 
-	ctx.actor->_move = (ControlMode)controlMode;
-	if (ctx.actor->_move == ControlMode::kFollow) {
+	engine->_movements->setControlMode(*ctx.actor, (ControlMode)controlMode);
+	const ControlMode mode = ctx.actor->_move;
+	if (mode == ControlMode::kFollow || (engine->isLBA2() && (mode == ControlMode::kSameXZ ||
+		mode == ControlMode::kSameXZBeta || mode == ControlMode::kCircle || mode == ControlMode::kCircle2))) {
 		ctx.actor->_followedActor = ctx.stream.readByte();
+		if (engine->isLBA2()) {
+			engine->_movements->initLba2ControlMode(*ctx.actor);
+		}
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE(%i, %i)", (int)controlMode, (int)ctx.actor->_followedActor);
 	} else {
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE(%i)", (int)controlMode);
@@ -979,10 +995,15 @@ int32 ScriptLife::lSET_DIRMODE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) 
 	const int32 controlMode = ctx.stream.readByte();
 
 	ActorStruct *otherActor = engine->_scene->getActor(otherActorIdx);
-	otherActor->_move = (ControlMode)controlMode;
-	// TODO: should ControlMode::kSameXZ be taken into account, too - see processSameXZAction
-	if (otherActor->_move == ControlMode::kFollow || ctx.actor->_move == ControlMode::kFollow2) {
+	engine->_movements->setControlMode(*otherActor, (ControlMode)controlMode);
+	const ControlMode mode = otherActor->_move;
+	if (mode == ControlMode::kFollow || (engine->isLBA1() && ctx.actor->_move == ControlMode::kFollow2) ||
+		(engine->isLBA2() && (mode == ControlMode::kSameXZ || mode == ControlMode::kSameXZBeta ||
+		mode == ControlMode::kCircle || mode == ControlMode::kCircle2))) {
 		otherActor->_followedActor = ctx.stream.readByte();
+		if (engine->isLBA2()) {
+			engine->_movements->initLba2ControlMode(*otherActor);
+		}
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE_OBJ(%i, %i, %i)", (int)otherActorIdx, (int)controlMode, (int)otherActor->_followedActor);
 	} else {
 		debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_DIRMODE_OBJ(%i, %i)", (int)otherActorIdx, (int)controlMode);
@@ -1194,14 +1215,18 @@ int32 ScriptLife::lMESSAGE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const TextId textIdx = (TextId)ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::MESSAGE_OBJ(%i, %i)", (int)otherActorIdx, (int)textIdx);
 
+	const ActorStruct *speaker = engine->_scene->getActor(otherActorIdx);
+	if (engine->isLBA2() && speaker->_lifePoint <= 0) {
+		return 0;
+	}
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	if (engine->_text->_showDialogueBubble) {
 		engine->_redraw->drawBubble(otherActorIdx);
 	}
-	engine->_text->setFontCrossColor(engine->_scene->getActor(otherActorIdx)->_talkColor);
+	engine->_text->setFontCrossColor(speaker->_talkColor);
 	engine->_scene->_talkingActor = otherActorIdx;
-	engine->_text->drawTextProgressive(textIdx);
+	engine->_text->drawTextProgressive(textIdx, true, true, otherActorIdx);
 	engine->restoreTimer();
 	engine->_redraw->drawScene(true);
 
@@ -1555,8 +1580,12 @@ int32 ScriptLife::lINC_CLOVER_BOX(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lSET_USED_INVENTORY(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 item = ctx.stream.readByte();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::SET_USED_INVENTORY(%i)", (int)item);
-	// Only up to keypad. lbawin and dotemu are doing this, too
-	if (item < InventoryItems::kKeypad) {
+	if (engine->isLBA2()) {
+		if (item < MAX_INVENTORY_LBA2) {
+			engine->_gameState->_tabInv[item].flagInv |= FLAG_INV_USED;
+		}
+	} else if (item < InventoryItems::kKeypad) {
+		// Only up to keypad. lbawin and dotemu are doing this, too
 		engine->_gameState->_inventoryFlags[item] = 1;
 	}
 	return 0;
@@ -1581,13 +1610,17 @@ int32 ScriptLife::lASK_CHOICE(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const TextId choiceIdx = (TextId)ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ASK_CHOICE(%i)", (int)choiceIdx);
 
+	if (engine->_lba2Attract) {
+		engine->_gameState->_gameNbChoices = 0;
+		return 0;
+	}
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	if (engine->_text->_showDialogueBubble) {
 		engine->_redraw->drawBubble(ctx.actorIdx);
 	}
 	engine->_text->setFontCrossColor(ctx.actor->_talkColor);
-	engine->_gameState->gameAskChoice(choiceIdx);
+	engine->_gameState->gameAskChoice(choiceIdx, ctx.actorIdx);
 	engine->_gameState->_gameNbChoices = 0;
 	engine->restoreTimer();
 	engine->_redraw->drawScene(true);
@@ -1879,13 +1912,17 @@ int32 ScriptLife::lASK_CHOICE_OBJ(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const TextId choiceIdx = (TextId)ctx.stream.readSint16LE();
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ASK_CHOICE_OBJ(%i, %i)", (int)otherActorIdx, (int)choiceIdx);
 
+	if (engine->_lba2Attract || (engine->isLBA2() && engine->_scene->getActor(otherActorIdx)->_lifePoint <= 0)) {
+		engine->_gameState->_gameNbChoices = 0;
+		return 0;
+	}
 	engine->saveTimer(false);
 	engine->testRestoreModeSVGA(true);
 	if (engine->_text->_showDialogueBubble) {
 		engine->_redraw->drawBubble(otherActorIdx);
 	}
 	engine->_text->setFontCrossColor(engine->_scene->getActor(otherActorIdx)->_talkColor);
-	engine->_gameState->gameAskChoice(choiceIdx);
+	engine->_gameState->gameAskChoice(choiceIdx, otherActorIdx);
 	engine->_gameState->_gameNbChoices = 0;
 	engine->restoreTimer();
 	engine->_redraw->drawScene(true);
@@ -1957,7 +1994,7 @@ int32 ScriptLife::lMESSAGE_SENDELL(TwinEEngine *engine, LifeScriptContext &ctx) 
  * @note Opcode @c 0x5F
  */
 int32 ScriptLife::lANIM_SET(TwinEEngine *engine, LifeScriptContext &ctx) {
-	const AnimationTypes animIdx = (AnimationTypes)ctx.stream.readByte();
+	const AnimationTypes animIdx = (AnimationTypes)(engine->isLBA2() ? ctx.stream.readUint16LE() : ctx.stream.readByte());
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::ANIM_SET(%i)", (int)animIdx);
 
 	ctx.actor->_genAnim = AnimationTypes::kAnimNone;
@@ -1996,10 +2033,12 @@ int32 ScriptLife::lGAME_OVER(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lTHE_END(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::THE_END()");
 	engine->_sceneLoopState = SceneLoopState::Finished;
+	if (engine->isLBA2()) {
+		return 1;
+	}
 	engine->_gameState->setLeafs(0);
 	engine->_scene->_sceneHero->setLife(engine->getMaxLife());
 	engine->_gameState->setMagicPoints(80);
-	// TODO: lba2 has a different ending
 	engine->_scene->_numCube = LBA1SceneId::Polar_Island_Final_Battle;
 	engine->_actor->_heroBehaviour = engine->_actor->_previousHeroBehaviour;
 	engine->_scene->_sceneStart.x = -1;
