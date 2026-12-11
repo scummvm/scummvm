@@ -46,30 +46,24 @@ const float kScrollDistance = 100.0f;
 
 } // End of anonymous namespace
 
-// CArcadeInterface::CArcadeInterface
+// CArcadeInterface::CArcadeInterface (147168)
 ArcadeInterface::ArcadeInterface() {
-	uint32 commonId;
-	if (g_ngi->_gameProject->_objectIds.findId("SC_COMMON", commonId)) {
-		if (Scene *common = g_ngi->findScene(static_cast<int16>(commonId))) {
-			_passive = common->findPictureObjectById(kPicPassive, 0);
-			_full = common->findPictureObjectById(kPicActive, 0);
-			_passive->load();
-			_full->load();
-		}
+	if (Scene *common = g_ngi->findScene(SC_COMMON)) {
+		_passive = static_cast<PictureObject *>(common->findVisibleObject(kPicPassive, 0));
+		_full = static_cast<PictureObject *>(common->findVisibleObject(kPicActive, 0));
+		_passive->load();
+		_full->load();
 	}
 
 	// the elements of the inventory scene
-	_skipButton = getElement("BTN_SKIP_ARCADE");
-	_skipProgress = static_cast<GuiProgressBar *>(getElement("PRG_SKIP_ARCADE"));
-	_skipBackground = getElement("BGR_SKIP_ARCADE");
-	_skipHighlight = getElement("HLT_SKIP_ARCADE");
+	if (Scene *inventory = g_ngi->_inventory) {
+		_skipButton = inventory->_guiManager->getElement("BTN_SKIP_ARCADE");
+		_skipProgress = static_cast<GuiProgressBar *>(inventory->_guiManager->getElement("PRG_SKIP_ARCADE"));
+		_skipBackground = inventory->_guiManager->getElement("BGR_SKIP_ARCADE");
+		_skipHighlight = inventory->_guiManager->getElement("HLT_SKIP_ARCADE");
+	}
 
 	loadLimits();
-}
-
-GuiElement *ArcadeInterface::getElement(const char *id) const {
-	Scene *scene = g_ngi->_inventory;
-	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
 }
 
 // CArcadeInterface::CArcadeInterface (147168): the skip.xml part
