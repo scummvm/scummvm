@@ -95,8 +95,8 @@ bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, GameObject
 			finished = true;
 	}
 	// CVisibleObject::SetPos (slot 20) with x, y, z
-	object->setPositionF(newX, newY);
 	object->_z = newZ;
+	object->setPositionF(newX, newY);
 	return !finished;
 }
 

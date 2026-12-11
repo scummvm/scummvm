@@ -3060,6 +3060,14 @@ static void checkMoveToInfo() {
 	check(object->getPositionF().x == 58 && object->_z == 11.0f, "CMoveToInfo::Update: three more steps in the loop, the item that ran out still moved");
 	delete info;
 
+	// MovePolar (112588): from 180 degrees the radius 50 grows by 10 in a step about the center 50,50
+	object->setPositionF(100.0f, 50.0f);
+	MoveToInfo *polarMove = new MoveToInfo(125, 0.0f, 0.0f, 50.0f, 50.0f);
+	polarMove->addItem("crtRo", 0.5f, 0.0f, 90.0f, 80.0f, 0.0f);
+	check(polarMove->verifyItems(object) && polarMove->update(125, object) && ABS(object->getPositionF().x - 110.0f) < 0.001f && ABS(object->getPositionF().y - 50.0f) < 0.001f,
+		"CMoveToInfo::MovePolar: the radius grows along the angle of the position about the center");
+	delete polarMove;
+
 	// acceleration only: CalcTime (1127DC) finds the time, the velocity then comes out as zero
 	MoveToInfo *accel = new MoveToInfo(125, 0.0f, 0.0f, 0.0f, 0.0f);
 	object->_scaleX = 1.0f;
