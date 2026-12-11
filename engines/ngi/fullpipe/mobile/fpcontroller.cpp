@@ -327,9 +327,8 @@ void FPController::onStartQueue(uint32 queueId, uint32 sceneId) {
 	}
 }
 
-// CFPController::OnShow, the camera part and the resets; not ported: flurry, hints
+// CFPController::OnShow (14D70C)
 void FPController::onShow() {
-	g_ngi->_aniHandler->_scene = _scene; // CFPController::OnShow (14D70C)
 	// CMap::Update: the scene and the entrance it was entered through appear on the map
 	if (g_ngi->_map)
 		g_ngi->_map->update(_scene->_sceneId, _scene->_currentEntranceId);
@@ -343,6 +342,7 @@ void FPController::onShow() {
 			_scene->_y = marginY();
 		}
 	}
+	g_ngi->_aniHandler->_scene = _scene;
 	if (_scene->_motionController)
 		_scene->_motionController->attachObject(hero());
 	_targetX = 0;
