@@ -240,12 +240,12 @@ float FPController::cursorY() const {
 
 // CRender +24 as the scroll functions read it: only a scene wider than the game area scrolls
 float FPController::marginX() const {
-	return _scene->_dims.x > g_ngi->gameWidth() ? static_cast<float>(g_ngi->_wideOfs) : 0.0f;
+	return _scene->_dims.x > g_ngi->gameWidth() ? g_ngi->_render._offsetX : 0.0f;
 }
 
-// CRender +28: this engine has no bars above and below the picture (D15)
+// CRender +28
 float FPController::marginY() const {
-	return 0.0f;
+	return _scene->_dims.x > g_ngi->gameWidth() ? g_ngi->_render._offsetY : 0.0f;
 }
 
 bool FPController::isScrollXScene() const {
@@ -253,7 +253,7 @@ bool FPController::isScrollXScene() const {
 }
 
 bool FPController::isScrollYScene() const {
-	return _scene->_dims.y > g_ngi->_backgroundSurface.h;
+	return _scene->_dims.y > g_ngi->_render._height;
 }
 
 // CFPController::OnHide (14A488); the Flurry events are not ported (D43)
@@ -450,7 +450,7 @@ void FPController::execCmdScroll(Command *cmd) {
 		const float maxX = static_cast<float>(static_cast<uint>(_scene->_dims.x - viewWidth)) - marginX();
 		if (pos.x > maxX)
 			pos.x = maxX;
-		const float maxY = static_cast<float>(static_cast<uint>(_scene->_dims.y - g_ngi->_backgroundSurface.h)) - marginY();
+		const float maxY = static_cast<float>(static_cast<uint>(_scene->_dims.y - g_ngi->_render._height)) - marginY();
 		if (pos.y > maxY)
 			pos.y = maxY;
 	}
@@ -496,7 +496,7 @@ void FPController::limitScroll() {
 		_scene->_x = maxX;
 		_targetX = 0;
 	}
-	const float maxY = static_cast<float>(static_cast<uint>(_scene->_dims.y - g_ngi->_backgroundSurface.h)) - marginTop;
+	const float maxY = static_cast<float>(static_cast<uint>(_scene->_dims.y - g_ngi->_render._height)) - marginTop;
 	if (_scene->_y > maxY) {
 		_scene->_y = maxY;
 		_targetY = 0;
@@ -861,7 +861,7 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 	float y = 0;
 	float px = 0;
 	const int viewWidth = g_ngi->gameWidth();
-	const int viewHeight = g_ngi->_backgroundSurface.h;
+	const int viewHeight = g_ngi->_render._height;
 	auto nearestPoint = [&](float nx, float ny) {
 		return controller->getNearestWalkPoint(nx, ny);
 	};

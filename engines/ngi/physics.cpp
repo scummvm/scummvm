@@ -879,7 +879,7 @@ void PhysListener::createGround(float x0, float y0, float x1, float y1) {
 // the visible part of the game screen, centered over the scene
 Vector4 PhysListener::getWorldRegion() const {
 	const float width = static_cast<float>(g_ngi->gameWidth());
-	const float height = static_cast<float>(g_ngi->_backgroundSurface.h);
+	const float height = static_cast<float>(g_ngi->_render._height);
 	const float marginX = (static_cast<float>(_scene->_dims.x) - width) * 0.5f;
 	const float marginY = (static_cast<float>(_scene->_dims.y) - height) * 0.5f;
 	Vector4 region;
