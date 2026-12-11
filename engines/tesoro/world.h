@@ -84,7 +84,7 @@ public:
 
 	/** Saves the state of a game in progress (the level Jim is in, Jim, visited levels with their objects, the interface). */
 	void saveGame(Common::WriteStream &stream);
-	Level *loadGame(Common::ReadStream &stream);
+	Level *loadGame(Common::SeekableReadStream &stream);
 	/** A load asked by a click on the save screen runs at the start of the next frame. */
 	void runPendingLoad();
 

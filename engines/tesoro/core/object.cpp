@@ -64,30 +64,20 @@ AnimPlayer *Object::initClickable() {
 	return &player;
 }
 
-void Object::saveState(Common::WriteStream &stream) const {
+void Object::syncState(Common::Serializer &s) {
 	if (_flags & kHasAnimation)
-		_anim.saveState(stream);
-
-	if (_hasStateBlob) {
-		stream.writeUint16LE(_stateSize);
-		stream.write(_stateBlob.data(), MIN<uint>(_stateSize, _stateBlob.size()));
-	}
-}
-
-void Object::loadState(Common::ReadStream &stream) {
-	if (_flags & kHasAnimation)
-		_anim.loadState(stream);
+		_anim.syncState(s);
 
 	if (_hasStateBlob) {
 		byte raw[2] = { (byte)_stateSize, (byte)(_stateSize >> 8) };
-		stream.read(raw, 2);
+		s.syncBytes(raw, 2);
 		_stateSize = READ_LE_UINT16(raw);
 
-		if (_stateSize > _stateBlob.size()) {
+		if (s.isLoading() && _stateSize > _stateBlob.size()) {
 			warning("Object: saved state of %u bytes is larger than the object's %u", _stateSize, _stateBlob.size());
 			_stateBlob.resize(_stateSize);
 		}
-		stream.read(_stateBlob.data(), _stateSize);
+		s.syncBytes(_stateBlob.data(), MIN<uint>(_stateSize, _stateBlob.size()));
 	}
 }
 

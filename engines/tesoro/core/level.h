@@ -29,6 +29,7 @@
 #include "tesoro/core/camera.h"
 #include "tesoro/core/object.h"
 #include "tesoro/core/room.h"
+#include "tesoro/core/saveserializer.h"
 
 namespace Tesoro {
 
@@ -100,10 +101,9 @@ public:
 
 	/**
 	 * The save-game form of the level's objects: in list order except skip (Jim): per object its name key, flags and state,
-	 * then an empty key. loadRecords() finds each object by its key and stops at the empty key
+	 * then an empty key. Loading finds each object by its key and stops at the empty key; false if it cannot.
 	 */
-	void saveRecords(Common::WriteStream &stream, const Object *skip) const;
-	bool loadRecords(Common::ReadStream &stream);
+	bool syncRecords(SaveSerializer &s, const Object *skip);
 
 	/**
 	 * Runs the camera towards each room's focus

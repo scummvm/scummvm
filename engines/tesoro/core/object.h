@@ -127,8 +127,8 @@ public:
 	/** Per-frame step of the second pass. Same results as update(). */
 	virtual int update2() { return 0; }
 
-	virtual void saveState(Common::WriteStream &stream) const;
-	virtual void loadState(Common::ReadStream &stream);
+	/** Saves or loads what a saved game keeps of the object, apart from its flags. */
+	virtual void syncState(Common::Serializer &s);
 
 	/** Ticks the animation and works out the hit rectangle and the area the object moved through. */
 	virtual void updateBounds(int32 now);
