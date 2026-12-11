@@ -649,8 +649,6 @@ bool liftButtonSort(const AniObject *a, const AniObject *b) {
 Lift::Lift() {
 	Scene *view = g_ngi->findScene(SC_LIFT);
 	if (view) {
-		if (!view->_controller)
-			createSceneController(SC_LIFT);
 		_controller = static_cast<LiftController *>(view->_controller.get());
 	}
 }

@@ -163,13 +163,14 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 
 // the camera is the scene position (CScene +40/+44), widescreen margin as in CRender +24
 
-// CGame::AssignController; made at first use of the scene (the original: all at the start)
+// CGame::AssignController: the controller of the scene
 FPController &sceneController(Scene &scene) {
 	return static_cast<FPController &>(ensureSceneController(scene));
 }
 
 ISceneController &ensureSceneController(Scene &scene) {
-	if (!scene._controller)
+	// from 201509 CSplashScreenController::CreateControllers made all of them (1A6B8C)
+	if (!scene._controller && g_ngi->_gameVersion < 201509)
 		createSceneController(scene._sceneId); // registers itself in the scene
 	return *scene._controller;
 }

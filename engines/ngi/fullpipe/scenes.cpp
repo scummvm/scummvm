@@ -560,8 +560,8 @@ void NGIEngine::sceneAutoScrolling() {
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	testmode_update(elapsed);
 
-	// the controller is updated by Scene::update; it is made here at the first use of the scene
-	if (_currentScene)
+	// before 201509 the controller is made here at the first use of the scene
+	if (_currentScene && _gameVersion < 201509)
 		ensureSceneController(*_currentScene);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
@@ -651,10 +651,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->_currentEntranceId = entrance._id;
 		if (_gameVersion >= 201509)
 			addSceneInLoadList(scene);
-		ISceneController &controller = ensureSceneController(*scene);
 		if (_gameVersion >= 201509) {
 			scene->onShow();
 		} else {
+			ISceneController &controller = ensureSceneController(*scene);
 			scene->_shown = true;
 			controller.onShow();
 			if (scene->_behaviorController)
