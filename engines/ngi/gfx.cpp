@@ -255,6 +255,8 @@ void PictureObject::render(Common::Point scroll) {
 
 // CVisibleObject::Render with a fractional scroll (CGuiProgressBar::Render)
 void PictureObject::renderScrolled(float scrollX, float scrollY) {
+	if (!_picture)
+		return;
 	_picture->loadIfNeeded();
 	const Common::Point pos(static_cast<int>(ceilf(_x - scrollX - 0.5f)), static_cast<int>(ceilf(_y - scrollY - 0.5f)));
 	_picture->blitTo(g_ngi->_backgroundSurface, pos, getRenderParams());

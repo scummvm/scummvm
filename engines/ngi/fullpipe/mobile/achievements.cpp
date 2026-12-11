@@ -185,8 +185,8 @@ void Achievement::onRender(float x, float y) {
 		x = part * _banner->getSizeF().x;
 		y = 0;
 	}
-	_banner->render(Common::Point((int)x, (int)y));
-	_icon->render(Common::Point((int)x, (int)y));
+	_banner->renderScrolled(x, y);
+	_icon->renderScrolled(x, y);
 	if (_font)
 		_font->print(g_ngi->_backgroundSurface, _name, _textLeft - x, _textTop - y, _textRight - _textLeft, _textBottom - _textTop, BitmapFont::kAlignCenter,
 			BitmapFont::kVerticalCenter, XmlColor(), 0);
@@ -228,14 +228,16 @@ void Achievement::onShow() {
 	_timer = 0;
 	delete _banner;
 	_banner = new PictureObject(picture);
-	const float wide = (float)g_ngi->_wideOfs; // CRender +24, the widescreen offset
+	const float wide = g_ngi->_render._offsetX; // CRender +24
 	const int visible = g_ngi->_achievementsManager->getNumVisibleAchievements();
 	const float bannerY = (float)(visible - 1) * _banner->getSizeF().y + 60.0f;
-	_banner->setPos(-g_ngi->_wideOfs, (int)bannerY);
+	_banner->setPositionF(-wide, bannerY);
+	_banner->load();
 	_icon->_scaleX = 0.5f;
 	_icon->_scaleY = 0.5f;
 	const float bannerHeight = _banner->getSizeF().y;
-	_icon->setPos((int)(15.0f - wide), (int)(bannerY + (bannerHeight - _icon->getSizeF().y) * 0.5f));
+	_icon->setPositionF(15.0f - wide, bannerY + (bannerHeight - _icon->getSizeF().y) * 0.5f);
+	_icon->load();
 	_textLeft = (15.0f - wide) + _icon->getSizeF().x - 6.0f;
 	_textRight = (_banner->getSizeF().x - wide) - 5.0f;
 	_textTop = bannerY + 20.0f;
