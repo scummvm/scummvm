@@ -254,7 +254,7 @@ bool PictureObject::isTextureLoaded() const {
 void PictureObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
 		_picture->loadIfNeeded();
-		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, getRenderParams());
+		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, getRenderParams((_flags & 8) != 0));
 		return;
 	}
 
@@ -270,7 +270,7 @@ void PictureObject::renderScrolled(float scrollX, float scrollY) {
 		return;
 	_picture->loadIfNeeded();
 	const Common::Point pos(static_cast<int>(ceilf(_x - scrollX - 0.5f)), static_cast<int>(ceilf(_y - scrollY - 0.5f)));
-	_picture->blitTo(g_ngi->_backgroundSurface, pos, getRenderParams());
+	_picture->blitTo(g_ngi->_backgroundSurface, pos, getRenderParams((_flags & 8) != 0));
 }
 
 // CVisibleObject::RenderAtPos (1270B8): the texture at the position, scale, window, rotation
@@ -279,7 +279,7 @@ void VisibleObject::renderAtPos(int x, int y, bool unscaled) {
 	if (!texture)
 		return;
 	texture->loadIfNeeded();
-	RenderParams params = getRenderParams();
+	RenderParams params = getRenderParams((_flags & 8) != 0);
 	if (unscaled) {
 		params.scaleX = 1.0f;
 		params.scaleY = 1.0f;
