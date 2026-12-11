@@ -180,6 +180,11 @@ ISceneController &ensureSceneController(Scene &scene) {
 FPController::FPController(int sceneId) : ISceneController(sceneId) {
 	if (_scene)
 		_scene->setObjectBuilder(new FPObjectBuilder(_scene));
+	_font = g_ngi->getFont("dbg.xml");
+	if (_scene) {
+		_scene->_x = 0;
+		_scene->_y = 0;
+	}
 }
 
 // CFPController::InitMctl (149570): the controller has no motion controller of its own here (D142)

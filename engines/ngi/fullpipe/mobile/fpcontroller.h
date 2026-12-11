@@ -30,6 +30,7 @@
 namespace NGI {
 
 class AniObject;
+class BitmapFont;
 
 /** CFPController: base of the scene controllers; offsets in the comments are the original's */
 class FPController : public ISceneController {
@@ -191,6 +192,7 @@ protected:
 	MessageQueue *_interactionQueue = nullptr;
 	VisibleObject *_interactObject = nullptr; // +88: the object of the interaction under the cursor
 	Common::HashMap<uint, int> _cursorTypes; // +96: object id -> cursor type of the CURSORS of the scene
+	const BitmapFont *_font = nullptr; // +144: "dbg.xml", never read
 	bool _hasLeftBorder = false; // +120: swipe target points of the borders (key -1 left, 1 right)
 	bool _hasRightBorder = false;
 	float _leftBorderX = 0;
