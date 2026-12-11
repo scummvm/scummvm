@@ -24,6 +24,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/objects.h"
+#include "ngi/render.h"
 #include "ngi/gfx.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
@@ -113,12 +114,11 @@ void ZController::update() {
 		_items[last].object->_z = _items[last - 1].object->_z + 5;
 }
 
+// CZController::RenderDbg (12AD18)
 void ZController::renderDebug() const {
-	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
-	const uint32 white = target.format.RGBToColor(255, 255, 255);
 	for (const Item &item : _items) {
-		const int x = static_cast<int>(item.object->getPositionF().x);
-		target.fillRect(Common::Rect(x, item.startY, x + static_cast<int>(item.object->getSizeF().x), item.startY + 5), white);
+		const Vector2 size = item.object->getSizeF();
+		g_ngi->_render.drawQuad(0.0f, 1.0f, 0.0f, 1.0f, item.object->getPositionF().x, item.startY, size.x, 5.0f, 0.0f, false);
 	}
 }
 

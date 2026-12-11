@@ -228,8 +228,13 @@ Vector2 HitregionObject::getCenter() const {
 	return center;
 }
 
-void HitregionObject::renderDbg(float arg2, float arg3) {
-	stub("HitregionObject::renderDbg");
+// CHitregionObject::RenderDbg (104E1C): the region in green, its object in red
+void HitregionObject::renderDbg(float scrollX, float scrollY) {
+	const Vector2 pos = calcPos();
+	const Vector2 size = calcSize();
+	const Vector2 ownerSize = _owner->getSizeF();
+	g_ngi->_render.drawEmptyQuad(0.0f, 1.0f, 0.0f, 1.0f, pos.x - scrollX, pos.y - scrollY, size.x, size.y, 0.0f, 1.0f);
+	g_ngi->_render.drawEmptyQuad(1.0f, 0.0f, 0.0f, 1.0f, _owner->_x - scrollX, _owner->_y - scrollY, ownerSize.x, ownerSize.y, 0.0f, 1.0f);
 }
 
 // CHitregionObject::Init (104EDC)

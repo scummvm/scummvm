@@ -1570,36 +1570,25 @@ void Scene::render(bool clear) {
 	drawContent(-1, priority, false);
 }
 
-// CScene::RenderDbg, CVisibleObject::RenderDbg (red quad outline),
-// CHitregionObject::RenderDbg (green region outline), CZController::RenderDbg
-void Scene::renderDebug() {
-	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
-	const uint32 red = target.format.RGBToColor(255, 0, 0);
-	const uint32 green = target.format.RGBToColor(0, 255, 0);
-	const Common::Point scroll(_x, _y);
-
-	Common::Array<GameObject *> objects;
-	for (PictureObject *picture : _pictureObjects)
-		objects.push_back(picture);
-	for (AniObject *ani : _renderableAnis)
-		objects.push_back(ani);
-	for (AniObject *ani : getRoamingAnis())
-		objects.push_back(ani);
-	for (GameObject *object : objects) {
-		if (!(object->_flags & 4))
-			continue;
-		Common::Rect bounds = object->getBounds();
-		bounds.translate(-scroll.x, -scroll.y);
-		target.frameRect(bounds, red);
-		if (object->_hitregion && object->_hitregion->_rect) {
-			const Vector2 pos = object->_hitregion->calcPos();
-			const Vector2 size = object->_hitregion->calcSize();
-			Common::Rect region(static_cast<int>(pos.x), static_cast<int>(pos.y), static_cast<int>(pos.x + size.x), static_cast<int>(pos.y + size.y));
-			region.translate(-scroll.x, -scroll.y);
-			target.frameRect(region, green);
-		}
+// CVisibleObject::RenderDbg (1271A4), CGridObject::RenderDbg (FF6B8)
+static void renderObjectDbg(GameObject *object, float scrollX, float scrollY) {
+	Render &render = g_ngi->_render;
+	const Vector2 size = object->getSizeF();
+	if (object->isClassId(5)) {
+		render.drawQuad(1.0f, 1.0f, 1.0f, 0.3f, object->_x - scrollX, object->_y - scrollY, size.x, size.y, 0.0f, false);
+	} else if (object->_hitregion) {
+		object->_hitregion->renderDbg(scrollX, scrollY);
+	} else {
+		render.drawEmptyQuad(1.0f, 0.0f, 0.0f, 1.0f, object->_x - scrollX, object->_y - scrollY, size.x, size.y, 0.0f, 1.0f);
 	}
+}
 
+// CScene::RenderDbg (11FB4A)
+void Scene::renderDebug() {
+	for (GameObject *object : _renderables) {
+		if (object->_flags & 4)
+			renderObjectDbg(object, static_cast<float>(_x), static_cast<float>(_y));
+	}
 	if (_motion8Controller)
 		_motion8Controller->renderDbg();
 	if (_zController)
