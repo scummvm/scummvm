@@ -20,7 +20,6 @@
  */
 
 #include "common/events.h"
-#include "common/file.h"
 #include "common/system.h"
 #include "common/textconsole.h"
 #include "graphics/surface.h"
@@ -34,19 +33,13 @@ namespace Tesoro {
 
 void VideoPlayer::playVideo(int number) {
 	// The movies are plain AVI files (Indeo 5) in the disc's bin folder, next to the game files.
-	Common::File *file = new Common::File();
 	const Common::String name = Common::String::format("bin/data%02d.bin", number);
-	if (!file->open(Common::Path(name, '/'))) {
-		warning("Tesoro: the movie %s is not there", name.c_str());
-		delete file;
-		return;
-	}
-
 	Video::AVIDecoder decoder;
-	if (!decoder.loadStream(file)) {
+	if (!decoder.loadFile(Common::Path(name, '/'))) {
 		warning("Tesoro: the movie %s cannot be played", name.c_str());
 		return;
 	}
+	decoder.setOutputPixelFormat(_engine._screen->format);
 	decoder.start();
 
 	// It plays until it ends or the menu key (Escape by default) is let go.
@@ -60,15 +53,13 @@ void VideoPlayer::playVideo(int number) {
 		}
 		if (decoder.needsUpdate()) {
 			if (const Graphics::Surface *frame = decoder.decodeNextFrame()) {
-				Graphics::Surface *converted = frame->convertTo(_engine._screen->format);
 				_engine._screen->clear();
-				_engine._screen->copyRectToSurface(*converted, (640 - converted->w) / 2, (480 - converted->h) / 2, Common::Rect(converted->w, converted->h));
-				converted->free();
-				delete converted;
+				_engine._screen->blitFrom(*frame, Common::Point((640 - frame->w) / 2, (480 - frame->h) / 2));
 				_engine._screen->update();
 			}
 		}
-		g_system->delayMillis(10);
+		// Short enough to stay responsive, and never zero: the sound can outlast the last frame.
+		g_system->delayMillis(CLIP<uint32>(decoder.getTimeToNextFrame(), 1, 10));
 	}
 	decoder.stop();
 
