@@ -38,6 +38,7 @@
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc18controller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 
 namespace NGI {
@@ -465,18 +466,20 @@ void Sc18Controller::doShowManJumpto() {
 	_smooth = true;
 }
 
-// CSc18Controller::UpdateNumRides (17E850)
+// CSc18Controller::UpdateNumRides (17E850). "Дядя_катался" has no states in objstates.xml, so the
+// count stays 0: both calls go by state title, as in the original
 void Sc18Controller::updateNumRides() {
 	debugC(1, kDebugInfo, "INFO t %u SC18 num rides", g_system->getMillis());
-	int rides = atoi(g_ngi->getState(sO_DudeSwinged).c_str());
+	StateManager &states = *g_ngi->_stateManager;
+	int rides = atoi(states.getState(sO_DudeSwinged).c_str());
 	rides++;
 	if (rides > 1) {
-		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsRiding));
+		states.setState(sO_Girl, states.getStateValue(sO_Girl, sO_IsRiding));
 		_girlRides++;
 		_riderKind = 1;
 		rides = 0;
 	}
-	g_ngi->setState(sO_DudeSwinged, rides);
+	states.setState(sO_DudeSwinged, Common::String::format("%d", rides));
 }
 
 // CSc18Controller::OnBoardClick (17E978)
