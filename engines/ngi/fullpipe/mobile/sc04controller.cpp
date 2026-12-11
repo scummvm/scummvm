@@ -517,7 +517,7 @@ void Sc04Controller::doStartArcade() {
 	// CFPController::FlurryArcadeStart (analytics): not ported
 	startKozawka(true);
 
-	const uint32 delay = (uint32)(_clockDelayK * 83.0);
+	const uint32 delay = static_cast<uint32>(_clockDelayK * 83.0f);
 	setLoopDelay(_clock, MV_CLK_GO, delay);
 	_scene->runQueue(QU_SC4_GOCLOCK, 4);
 	setLoopDelay(_lamps, MV_SC4_LAMPS_TORED, delay);
