@@ -759,6 +759,65 @@ Movement *AniObject::getMovement(int itemId) {
 	return nullptr;
 }
 
+// CAniObject::FindMovement (EF142)
+Movement *AniObject::findMovement(uint index) const {
+	return index < _movements.size() ? _movements[index] : nullptr;
+}
+
+// CAniObject::FindStatic (EF16C)
+Statics *AniObject::findStatic(uint index) const {
+	return index < _staticsList.size() ? _staticsList[index] : nullptr;
+}
+
+// CAniObject::GetCurCommand (F0D1E)
+Command *AniObject::getCurCommand() const {
+	const Movement *movement = currMovement();
+	if (!movement || movement->_curFrame < 0 || static_cast<uint>(movement->_curFrame) >= movement->_phases.size())
+		return nullptr;
+	return movement->_phases[movement->_curFrame]->getCommand();
+}
+
+// CAniObject::SetCycled (F104E)
+void AniObject::setCycled(bool cycled) {
+	if (_kind == 1 && currMovement())
+		currMovement()->_cycled = cycled;
+}
+
+// CAniObject::IsCycled (F1072)
+bool AniObject::isCycled() const {
+	return _kind == 1 && currMovement() && currMovement()->_cycled;
+}
+
+// CAniObject::IsReverse (F1098)
+bool AniObject::isReverse() const {
+	return _kind == 1 && currMovement() && currMovement()->_reverse;
+}
+
+// CAniObject::GetTexture (F146A)
+Texture *AniObject::getTexture() const {
+	if (_kind == 0) {
+		Statics *statics = currStatics();
+		return statics ? statics->getTexture() : nullptr;
+	}
+	if (_kind == 1) {
+		Movement *movement = currMovement();
+		return movement ? movement->getTexture() : nullptr;
+	}
+	return nullptr;
+}
+
+// CAniObject::Copy (F2960)
+AniObject *AniObject::copy() {
+	return new AniObject(this);
+}
+
+// CAniObject::RemoveThis (EEB54)
+void AniObject::removeThis() {
+	if (_scene)
+		_scene->removeAni(this);
+	delete this;
+}
+
 int AniObject::getMovementIdById(int itemId) const {
 	for (uint i = 0; i < _movements.size(); i++) {
 		Movement *mov = _movements[i];
@@ -3121,6 +3180,13 @@ bool Movement::isTextureLoaded() const {
 	if (g_ngi->_gameVersion >= 201509)
 		return _curFrame >= 0 && static_cast<uint>(_curFrame) < _phases.size() && _phases[_curFrame]->isTextureLoaded();
 	return _curPhase && _curPhase->isTextureLoaded();
+}
+
+// CMovement::GetTexture (EED6C)
+Texture *Movement::getTexture() const {
+	if (_curFrame >= 0 && static_cast<uint>(_curFrame) < _phases.size())
+		return _phases[_curFrame]->getTexture();
+	return nullptr;
 }
 
 void Movement::removeFirstPhase() {

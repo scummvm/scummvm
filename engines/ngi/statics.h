@@ -294,6 +294,8 @@ public:
 	uint unload();
 	/** CMovement::IsTextureLoaded: the texture of the current phase is there */
 	bool isTextureLoaded() const;
+	/** CMovement::GetTexture (EED6C): the texture of frame +88, none outside */
+	Texture *getTexture() const;
 
 	void draw(bool flipFlag, int angle);
 };
@@ -379,6 +381,23 @@ public:
 	/** the maps of the original: the statics of +164, the movement of +168 while the kind is 1 */
 	Statics *currStatics() const;
 	Movement *currMovement() const;
+	/** CAniObject::GetMovement (F0C58): the running movement (a getter of the current one) */
+	Movement *getMovement() const { return currMovement(); }
+	/** CAniObject::FindMovement (EF142), FindStatic (EF16C): the n-th entry, none past the end */
+	Movement *findMovement(uint index) const;
+	Statics *findStatic(uint index) const;
+	/** CAniObject::GetCurCommand (F0D1E): the command of the phase of the running movement */
+	Command *getCurCommand() const;
+	/** CAniObject::SetCycled (F104E), IsCycled (F1072), IsReverse (F1098): of the running movement */
+	void setCycled(bool cycled);
+	bool isCycled() const;
+	bool isReverse() const;
+	/** CAniObject::GetTexture (F146A): the texture of the current movement or statics */
+	Texture *getTexture() const;
+	/** CAniObject::Copy (F2960) */
+	AniObject *copy() override;
+	/** CAniObject::RemoveThis (EEB54): the scene forgets the object, then it goes */
+	void removeThis() override;
 	/** +164 = the id of the statics (0 for none); the kind stays */
 	void setCurStatics(Statics *statics);
 	/** the kind becomes 1 and +168 the id; null: the kind becomes 0, +168 stays */

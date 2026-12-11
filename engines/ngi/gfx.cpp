@@ -159,6 +159,11 @@ PictureObject::PictureObject(PictureObject *src) : VisibleObject(src) {
 	_objtype = kObjTypePictureObject;
 }
 
+// CPictureObject::Copy (119C8C)
+PictureObject *PictureObject::copy() {
+	return new PictureObject(this);
+}
+
 // CPictureObject::RemoveThis (119C24)
 void PictureObject::removeThis() {
 	if (_scene)

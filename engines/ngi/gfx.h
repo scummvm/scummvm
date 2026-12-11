@@ -386,6 +386,8 @@ public:
 
 	/** CPictureObject::RemoveThis (119C24) */
 	void removeThis() override;
+	/** CPictureObject::Copy (119C8C) */
+	PictureObject *copy() override;
 
 	/** CPictureObject::Init (11A0E4) */
 	void init(const XmlNode &node) override;

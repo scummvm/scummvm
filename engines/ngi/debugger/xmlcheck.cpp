@@ -3151,6 +3151,15 @@ static void checkVisibleObject() {
 		"CAniObject::CAniObject: the class ids 1, 2 and 4");
 	check(selection.isClassId(1) && selection.isClassId(2) && selection.isClassId(10),
 		"CSelection::CSelection: the class ids 1, 2 and 10");
+	ani._id = 4321;
+	AniObject *aniCopy = ani.copy();
+	check(aniCopy && aniCopy != &ani && aniCopy->_id == 4321 && aniCopy->isClassId(4) && !aniCopy->isCycled() && !aniCopy->isReverse()
+		&& aniCopy->getCurCommand() == nullptr && aniCopy->getTexture() == nullptr && aniCopy->findMovement(0) == nullptr && aniCopy->findStatic(0) == nullptr,
+		"CAniObject::Copy (F2960), IsCycled, IsReverse, GetCurCommand, GetTexture, FindMovement, FindStatic: a copy of an object without a state answers none");
+	delete aniCopy;
+	PictureObject *pictureCopy = picture.copy();
+	check(pictureCopy && pictureCopy != &picture && pictureCopy->isClassId(3), "CPictureObject::Copy (119C8C): a new picture");
+	delete pictureCopy;
 	Movement movement(scene, 0);
 	check(movement.isClassId(1) && !movement.isClassId(2), "CMovement::CMovement: a CGameObject only (no CVisibleObject class id)");
 	MessageQueue queue(scene, true, 1);
