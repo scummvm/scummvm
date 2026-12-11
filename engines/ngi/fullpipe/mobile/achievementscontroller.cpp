@@ -116,7 +116,7 @@ void AchievementsController::onShow() {
 	_curPage = 0;
 	repopulatePages(true);
 	GuiManager *gui = _scene->_guiManager.get();
-	const float wide = static_cast<float>(g_ngi->_wideOfs);
+	const float wide = g_ngi->_render._offsetX;
 	gui->getElement("BTN_SC_ACHIEVEMENTS_LEFT")->setPos(25.0f - wide * 0.5f, 270);
 	gui->getElement("BTN_SC_ACHIEVEMENTS_RIGHT")->setPos(wide * 0.5f + 725.0f, 270);
 	gui->getElement("BTN_SC_ACHIEVEMENTS_MENU")->setPos(-wide * 0.5f, 500);

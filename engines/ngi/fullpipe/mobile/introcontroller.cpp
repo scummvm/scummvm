@@ -76,7 +76,7 @@ void ScIntroController::onShow() {
 
 	// the skip buttons at the right edge of the screen (CRender +8, +24, +36)
 	GuiElement *button = skipButton(SC_INTRO1, "BTN_SC_INTRO_SKIP_1");
-	const float x = static_cast<float>(g_ngi->_wideOfs + g_ngi->gameWidth()) - button->getSize().x;
+	const float x = (g_ngi->_render._marginX + g_ngi->_render._offsetX) + static_cast<float>(g_ngi->gameWidth()) - button->getSize().x;
 	button->setPos(x, button->getXY().y);
 	skipButton(SC_INTRO2, "BTN_SC_INTRO_SKIP_2")->setPos(x, button->getXY().y);
 }

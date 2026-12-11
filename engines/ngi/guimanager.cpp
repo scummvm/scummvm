@@ -50,7 +50,7 @@ static int sourceSceneId(const Scene &scene, const XmlNode &node) {
 
 // fitTo of CGuiElement (101C44), CGuiPicture (102220), CGuiButton (102470): +8+24 and +12+28
 static void applyFitTo(const XmlNode &node, float &x, float &y) {
-	const float marginX = static_cast<float>(g_ngi->_wideOfs);
+	const float marginX = g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	const float marginY = g_ngi->_render._marginY + g_ngi->_render._offsetY;
 	Common::StringTokenizer fitTo(node.attrStr("fitTo", ""), " ");
 	while (!fitTo.empty()) {

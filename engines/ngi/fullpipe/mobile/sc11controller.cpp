@@ -64,9 +64,9 @@ const double kLoseAngle = 1.8325957145940441;
 // the rotation of an object that hangs straight down (the float 1.5707964f of the code)
 const float kRotationDown = 1.5707964f;
 
-// CRender +8 + +24: the widescreen margin (+8 is 0 here)
+// CRender +8 + +24: the widescreen margin
 float renderMargin() {
-	return (float)g_ngi->_wideOfs;
+	return g_ngi->_render._marginX + g_ngi->_render._offsetX;
 }
 
 } // End of anonymous namespace

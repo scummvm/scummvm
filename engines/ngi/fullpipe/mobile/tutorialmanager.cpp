@@ -71,9 +71,9 @@ bool Tutorial::init(const XmlNode &node) {
 			// "fitTo" moves the arrow by the margin of the wide screen (CRender +8 + +24)
 			const Common::String fitTo = child.attrStr("fitTo", "");
 			if (fitTo == "left")
-				arrow.x -= g_ngi->_wideOfs;
+				arrow.x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
 			if (fitTo == "right")
-				arrow.x += g_ngi->_wideOfs;
+				arrow.x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
 			if (child.checkAttr("obj"))
 				arrow.objectId = g_ngi->_gameProject->_objectIds.find(child.attrStr("obj", ""));
 			if (child.checkAttr("scene"))

@@ -1029,9 +1029,9 @@ void Inventory::init() {
 	_areaX = root.attrFloat("x", 0.0f);
 	_areaY = root.attrFloat("y", 0.0f);
 	Common::StringTokenizer fitTo(root.attrStr("fitTo", ""), " ");
-	// CRender +8 + +24 and +12 + +28: the margins of the screen (the vertical one is 0)
-	const float marginX = g_ngi->_wideOfs;
-	const float marginY = 0;
+	// CRender +8 + +24 and +12 + +28: the margins of the screen
+	const float marginX = g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	const float marginY = g_ngi->_render._marginY + g_ngi->_render._offsetY;
 	while (!fitTo.empty()) {
 		const Common::String side = fitTo.nextToken();
 		if (side == "left")

@@ -209,7 +209,7 @@ void Sc29Controller::checkTutorial() {
 
 // CSc29Controller::UpdateButtons (18CEE8)
 void Sc29Controller::updateButtons(uint32 elapsed) {
-	const float margin = 0.0f + (float)g_ngi->_wideOfs;
+	const float margin = g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	if (_arcadeIsOn && g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
 		if (_arrowDown->isVisible()) {
 			const float x = _arrowDown->_pos.x;
