@@ -99,7 +99,11 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int static
 	do {
 		subidx = startidx + endidx * _items[idx].statics.size();
 
-		point = _items[idx].transitions[subidx].movement->getMovementSize(0, -1);
+		// CAniHandler::MakeQueue (1A8548) calls CMovement::GetMovementSize and does not use the result
+		if (g_ngi->_gameVersion >= 201509)
+			moveSize(_items[idx].transitions[subidx].movement, 0, -1);
+		else
+			point = _items[idx].transitions[subidx].movement->getMovementSize(0, -1);
 
 #if 0
 		if (pointArr) {
