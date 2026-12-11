@@ -332,7 +332,7 @@ bool Notebook::isAllTasksClosed() const {
 // and differs by more than 10 degrees from the one before when they lean the same way
 void Notebook::checkAngles() {
 	if (_tasks.size() < _angles.size())
-		_angles.resize(_tasks.size());
+		_angles.clear();
 
 	while (_angles.size() < _tasks.size()) {
 		float angle;
