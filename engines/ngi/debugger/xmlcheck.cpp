@@ -3153,6 +3153,9 @@ static void checkVisibleObject() {
 		"CSelection::CSelection: the class ids 1, 2 and 10");
 	Movement movement(scene, 0);
 	check(movement.isClassId(1) && !movement.isClassId(2), "CMovement::CMovement: a CGameObject only (no CVisibleObject class id)");
+	Entrance entrance(scene);
+	check(entrance.isClassId(1) && entrance.isClassId(7) && entrance._sceneId == scene->_sceneId && entrance._title == "empty",
+		"CEntrance::CEntrance: a CGameObject with the class id 7");
 }
 
 // D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors

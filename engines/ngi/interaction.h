@@ -28,6 +28,7 @@
 #include "ngi/utils.h"
 #include "ngi/vector2.h"
 
+#include "ngi/gfx.h"
 #include "ngi/gobject.h"
 
 namespace NGI {
@@ -232,27 +233,20 @@ public:
 	void getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result);
 };
 
-struct Entrance : public GObject {
+/** CEntrance: a CGameObject (class id 7) with the queue (+40) and the hero (+44) */
+struct Entrance : public GameObject {
 	int32 _sceneId;
-	int32 _id;
 	int32 _queueId;
 	int32 _heroId;
-	/** the CGameObject fields of the XML entrance (CEntrance, class id 7) */
-	Scene *_scene;
-	/** the copy number of CScene::AddGameObject (high word of +12); entrances are found by _id */
-	int _copyId = 0;
-	int _flags;
-	Common::String _title;
-	bool _locale;
 
 	Entrance();
 	Entrance(int32 sceneId, int32 id, int32 queueId, int32 heroId);
 	/** CEntrance::CEntrance: CGameObject::CGameObject(scene) */
 	explicit Entrance(Scene *scene);
-	/** CEntrance::Init (120034): the game object fields, queue, hero */
-	void init(const XmlNode &node);
+	/** CEntrance::Init (120034): CGameObject::Init, queue, hero */
+	void init(const XmlNode &node) override;
 
-	bool load(MfcArchive &file);
+	bool load(MfcArchive &file) override;
 };
 
 } // End of namespace NGI
