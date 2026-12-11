@@ -1245,6 +1245,8 @@ void OSystem_Android::pushEvent(int type, int arg1, int arg2, int arg3,
 	case JE_GAMEPAD:
 		switch (arg1) {
 		case AKEY_EVENT_ACTION_DOWN:
+			if (arg5 > 0)
+				return;
 			ev0.type = Common::EVENT_JOYBUTTON_DOWN;
 			break;
 		case AKEY_EVENT_ACTION_UP:
@@ -1401,6 +1403,8 @@ void OSystem_Android::pushEvent(int type, int arg1, int arg2, int arg3,
 			break;
 
 		case AKEY_EVENT_ACTION_DOWN:
+			if (arg5 > 0)
+				return;
 			ev0.type = Common::EVENT_JOYBUTTON_DOWN;
 			break;
 
