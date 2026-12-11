@@ -399,8 +399,7 @@ bool BehaviorAni::tryStartMove(uint item, const BehaviorMove &move, Scene *scene
 	AniObject *ani = _items[item]._ani;
 	if (!move.isEnabled() || move._timer < (uint32)move._delay)
 		return false;
-	const int curStatics = ani->currStatics() ? ani->currStatics()->_staticsId : 0;
-	if (curStatics != move._staticId || move._mirror != ((ani->_flags & 8) != 0))
+	if (ani->getStaticsId() != move._staticId || move._mirror != ((ani->_flags & 8) != 0))
 		return false;
 	if (!move._percent || g_ngi->_rnd.getRandomNumber(99) > move._percent)
 		return false;
