@@ -2866,6 +2866,7 @@ void checkRoamingList() {
 	check(scene->findAniObjectById(vent, 4) && scene->_aniObjects.size() == owned && scene->_roamingObjects.size() == count - ventCopies,
 		"CScene::SetXmlData: the owner branch makes the copies again; AddRoamingObject finds them visible, so the roaming map stays without them");
 	check(!scene->findRoamingObject(scene->findAniObjectById(vent, 1)->getKey()), "CScene::AddRoamingObject: nothing for an object that the scene owns");
+	check(!scene->findAniObjectById(vent, -1) && scene->findAniObjectByCopy(vent), "CScene::FindAniObject: copy -1 is no wildcard");
 }
 
 // 13f-3: a controller that logs OnShow and OnHide, and a queue that logs its interrupts
