@@ -453,9 +453,35 @@ void TaskManager::stopTimer() {
 	_timer = -1;
 }
 
-// CTaskManager::GetSystemTimeInMSeconds (wall clock there)
-uint32 TaskManager::getSystemTimeMs() const {
-	return g_system->getMillis();
+// PP_i64GetSecsFromDate (EBE30): the seconds since year 0 of the date, leap years as the original
+static int64 secsFromDate(int year, int month, int day, int hour, int minute, int second) {
+	int monthDays[11] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30 };
+	int64 centuries = 0;
+	int64 leapCenturies = 0;
+	if (year <= 1600) {
+		if ((year & 3) == 0)
+			monthDays[1] = 29;
+	} else {
+		centuries = (year - 1600) / 100;
+		leapCenturies = centuries >> 2;
+		if (year % 100 != 0) {
+			if ((year & 3) == 0)
+				monthDays[1] = 29;
+		} else if (year % 400 == 0) {
+			monthDays[1] = 29;
+		}
+	}
+	int64 secs = 86400 * (year / 4 + 365LL * year - centuries + leapCenturies);
+	for (int i = 0; i < month - 1; i++)
+		secs += 86400LL * monthDays[i];
+	return 60LL * minute + secs + 86400LL * day + 3600LL * hour + second;
+}
+
+// CTaskManager::GetSystemTimeInMSeconds (159400): PP_GetSystemTime (E8720) is local time, hour + 2
+int64 TaskManager::getSystemTimeMs() const {
+	TimeDate date;
+	g_system->getTimeAndDate(date, true);
+	return 1000 * secsFromDate(date.tm_year + 1900, date.tm_mon + 1, date.tm_mday, date.tm_hour + 2, date.tm_min, date.tm_sec);
 }
 
 void TaskManager::onUpdate(uint32 elapsed) {

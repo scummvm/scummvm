@@ -186,7 +186,7 @@ private:
 	int _upgrade = 0;
 	int _bonuses = 5;
 
-	uint32 getSystemTimeMs() const;
+	int64 getSystemTimeMs() const;
 };
 
 } // End of namespace NGI
