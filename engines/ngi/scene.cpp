@@ -1561,12 +1561,7 @@ Common::Point Scene::getPixelScroll() const {
 void Scene::renderShown(VisibleObject *object) {
 	if (!(object->_flags & 4))
 		return;
-	if (object->_objtype == kObjTypePictureObject)
-		static_cast<PictureObject *>(object)->render(getPixelScroll());
-	else if (object->_objtype == kObjTypeStaticANIObject)
-		static_cast<AniObject *>(object)->render(getPixelScroll());
-	else if (!object->isClassId(5))
-		warnOnce("STUB/untested: CVisibleObject::Render of a CSelection");
+	object->render(getPixelScroll());
 }
 
 void Scene::render(bool clear) {

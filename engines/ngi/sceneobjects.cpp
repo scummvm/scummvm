@@ -308,9 +308,9 @@ struct CompositionMember {
 };
 
 // CVisComposition::Render (1263C0): at the position minus the scroll
-void VisComposition::render(float scrollX, float scrollY) {
+void VisComposition::render(Common::Point scroll) {
 	const Vector2 position = getPositionF();
-	renderAtPos(position.x - scrollX, position.y - scrollY, _z);
+	renderAtPos(position.x - scroll.x, position.y - scroll.y, _z);
 }
 
 // CVisComposition::RenderAtPos (1263F8), vtable slot 35: the members at their offsets

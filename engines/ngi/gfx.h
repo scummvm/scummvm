@@ -376,6 +376,8 @@ class VisibleObject : public GameObject {
 	/** CVisibleObject::GetTexture (FF5CC), IsTextureLoaded (FF5D0): none for the base */
 	virtual Texture *getTexture() const { return nullptr; }
 	virtual bool isTextureLoaded() const { return false; }
+	/** CVisibleObject::Render (126FCC), slot 28, for >= 201509: the texture minus the scroll */
+	virtual void render(Common::Point scroll = Common::Point());
 	/** CVisibleObject::RenderAtPos (1270B8) for >= 201509: the texture at the position */
 	void renderAtPos(int x, int y, bool unscaled = false);
 
@@ -413,7 +415,7 @@ public:
 	Dims getFullSize() const { return _picture->getDimensions(); }
 	/** CPictureObject::GetFullSize (119BF0): scaled, zero without a texture */
 	Vector2 getFullSizeF() const override;
-	void render(Common::Point scroll = Common::Point());
+	void render(Common::Point scroll = Common::Point()) override;
 	/** CVisibleObject::RenderAtPos (1270B8): unscaled is the scale 1, not the scale of the object */
 	void renderAtPos(int x, int y, bool unscaled = false);
 	void renderScrolled(float scrollX, float scrollY);

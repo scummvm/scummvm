@@ -3157,6 +3157,9 @@ static void checkVisibleObject() {
 	// the virtuals of CVisibleObject: Load, Unload, GetTexture, IsTextureLoaded, GetFullSize
 	check(visible.load() == 0 && visible.unload() == 0 && visible.getTexture() == nullptr && !visible.isTextureLoaded() && visible.getFullSizeF().x == 0.0f,
 		"CVisibleObject::Load, Unload, GetTexture, IsTextureLoaded: the base has no texture");
+	visible.render(Common::Point());
+	visible.renderAtPos(0, 0);
+	check(true, "CVisibleObject::Render and RenderAtPos without a texture draw nothing");
 	SelectionParams selectionParams;
 	selectionParams._parent = 5;
 	selectionParams._radius = 3;

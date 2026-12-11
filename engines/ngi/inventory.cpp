@@ -1328,10 +1328,7 @@ void Inventory::render(bool clear) {
 	for (VisibleObject *object : _renderables) {
 		if (!(object->_flags & 4))
 			continue;
-		if (object->_objtype == kObjTypePictureObject)
-			static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
-		else
-			static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
+		object->render(Common::Point(_x, _y));
 	}
 	renderBottom();
 	if (_controller)

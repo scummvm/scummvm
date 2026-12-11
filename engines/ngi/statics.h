@@ -475,7 +475,7 @@ public:
 	bool updateAnimation(int counterdiff);
 
 	Statics *addReverseStatics(Statics *ani);
-	void render(Common::Point scroll = Common::Point());
+	void render(Common::Point scroll = Common::Point()) override;
 	void draw2();
 
 	/** ownership of returned object is transferred to caller */

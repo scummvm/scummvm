@@ -128,7 +128,7 @@ public:
 	VisComposition();
 	~VisComposition() override;
 	/** CVisComposition::Render (1263C0), vtable slot 28 */
-	void render(float scrollX, float scrollY);
+	void render(Common::Point scroll) override;
 	/** CVisComposition::RenderAtPos (1263F8), slot 35 */
 	void renderAtPos(float x, float y, float z);
 	/** CVisComposition::Hit (1264E0), slot 26 */

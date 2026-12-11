@@ -251,10 +251,18 @@ bool PictureObject::isTextureLoaded() const {
 	return _picture && _picture->isTextureLoaded();
 }
 
+// CVisibleObject::Render (126FCC)
+void VisibleObject::render(Common::Point scroll) {
+	Texture *texture = getTexture();
+	if (!texture)
+		return;
+	texture->loadIfNeeded();
+	texture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, getRenderParams((_flags & 8) != 0));
+}
+
 void PictureObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
-		_picture->loadIfNeeded();
-		_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(_x, _y) - scroll, getRenderParams((_flags & 8) != 0));
+		VisibleObject::render(scroll);
 		return;
 	}
 
