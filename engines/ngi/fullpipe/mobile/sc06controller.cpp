@@ -335,7 +335,7 @@ void Sc06Controller::manNextFunc(uint32 elapsed) {
 void Sc06Controller::onUTrubaClick() {
 	if (!canInterruptManQueue())
 		return;
-	if (_interactObjectId == PIC_SC6_LADDER)
+	if (_interactObject && _interactObject->getKey() == PIC_SC6_LADDER)
 		return;
 	if (getGameLoaderInteractionController()->_enabled) {
 		if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC6_LADDER, -1))

@@ -849,14 +849,14 @@ bool Sc18Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
 		Interact *interact = findInteractionUnderCursor();
-		if (interact && canInterruptManQueue() && _interactObjectId != interact->_objectId) {
+		if (interact && canInterruptManQueue() && _interactObject != interact->getObject()) {
 			const Common::String &name = interact->_actionName;
 			bool turnedDown = false;
 			if (name == "INT_295" || name == "INT_102")
 				turnedDown = g_ngi->_exitManager->getExitDestAngle(PIC_SC18_LADDER1) == 180.0f;
 			if (turnedDown) {
 				runInteractionWithMouse("INT_108", x, y);
-				_interactObjectId = interact->_objectId;
+				_interactObject = interact->getObject();
 				handled = true;
 			} else {
 				bool turnedUp = false;
@@ -864,7 +864,7 @@ bool Sc18Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 					turnedUp = g_ngi->_exitManager->getExitDestAngle(PIC_SC18_LADDER1) == 0.0f;
 				if (turnedUp) {
 					runInteractionWithMouse("INT_103", x, y);
-					_interactObjectId = interact->_objectId;
+					_interactObject = interact->getObject();
 					handled = true;
 				}
 			}

@@ -184,7 +184,7 @@ protected:
 	/** +20: walk queue, +24: interaction queue; the hero holds one (_gameVersion >= 201509) */
 	MessageQueue *_walkQueue = nullptr;
 	MessageQueue *_interactionQueue = nullptr;
-	int _interactObjectId = 0; // +88: the object of the interaction under the cursor
+	GameObject *_interactObject = nullptr; // +88: the object of the interaction under the cursor
 	Common::HashMap<uint, int> _cursorTypes; // +96: object id -> cursor type of the CURSORS of the scene
 	bool _hasLeftBorder = false; // +120: swipe target points of the borders (key -1 left, 1 right)
 	bool _hasRightBorder = false;

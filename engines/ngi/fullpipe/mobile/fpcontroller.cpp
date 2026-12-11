@@ -331,7 +331,7 @@ void FPController::onShow() {
 	resetSwipeParams();
 	_lastTargetX = _lastTargetY = 0;
 	_failedTargetX = _failedTargetY = 0;
-	_interactObjectId = 0;
+	_interactObject = nullptr;
 	_swipeDirection = 0;
 	g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
 
@@ -743,7 +743,7 @@ void FPController::checkQueues() {
 		_interactionQueue = nullptr;
 		_lastTargetX = 0;
 		_lastTargetY = 0;
-		_interactObjectId = 0;
+		_interactObject = nullptr;
 		_swipeDirection = 0;
 		// the item that INTERACT_PRESTART kept in the state 1 shows again (+204)
 		if (_interactItemId) {
@@ -768,7 +768,7 @@ void FPController::interruptManQueue() {
 		if (_interactionQueue && _interactionQueue != hero()->getMessageQueue()) {
 			_interactionQueue->interrupt(false);
 			_interactionQueue = nullptr;
-			_interactObjectId = 0;
+			_interactObject = nullptr;
 		}
 	}
 }
@@ -930,10 +930,9 @@ bool FPController::tryStartInteractMan() {
 	if (!interact)
 		return false;
 	GameObject *object = interact->getObject();
-	if ((object ? object->_id : 0) != _interactObjectId)
+	if (object != _interactObject)
 		interact->run(_scene);
-	object = interact->getObject();
-	_interactObjectId = object ? object->_id : 0;
+	_interactObject = interact->getObject();
 	_swipeDirection = _swipeDirection == -1 ? -2 : 2;
 	_swipeWalking = true;
 	return true;
@@ -996,7 +995,7 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 		if (id == 100 || _follow != hero() || _smooth || cursor->getObject()) {
 			handled = false;
 		} else {
-			if (fabsf(_touchStartCameraX - _scene->_x) > 5.0f && !_interactObjectId) {
+			if (fabsf(_touchStartCameraX - _scene->_x) > 5.0f && !_interactObject) {
 				if (g_ngi->gameWidth() < _scene->_dims.x) {
 					_swiped = true;
 					// CTutorialManager::FinishTutorial("EXTRA_TUTORIAL_USE_SWIPE") is not ported
@@ -1021,7 +1020,7 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!_swiped && !handled && controller && controller->_isEnabled) {
 		if (!cursor->getObject()) {
 			Interact *underCursor = interactions->findInteractionUnderCursor();
-			if (!underCursor && !_interactObjectId) {
+			if (!underCursor && !_interactObject) {
 				if (checkBorders(x, y) != 0) {
 					handled = moveBorders(x, y);
 				} else if (fabsf(x - _lastTargetX) > 30.0f || fabsf(y - _lastTargetY) > 30.0f) {
@@ -1029,12 +1028,12 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 				}
 			}
 			debugC(1, kDebugInfo, "INFO t %u TAP %d,%d: interaction under the cursor %s, the interaction that runs %d, handled %d", g_system->getMillis(), (int)x, (int)y,
-				underCursor ? underCursor->_actionName.c_str() : "none", _interactObjectId, handled);
+				underCursor ? underCursor->_actionName.c_str() : "none", _interactObject != nullptr, handled);
 		}
 	}
 
 	GameObject *interactHit = cursor->getInteractHitObject();
-	if ((interactHit ? interactHit->_id : 0) == _interactObjectId)
+	if (interactHit == _interactObject)
 		handled = true;
 
 	if (GameObject *hit = cursor->getHitObject()) {
@@ -1072,7 +1071,7 @@ void FPController::onMessage(const Common::String &message, const Common::String
 			if (interactionQueue && interactionQueue->_curIndex != -1) {
 				interactionQueue->interrupt(false);
 				_interactionQueue = nullptr;
-				_interactObjectId = 0;
+				_interactObject = nullptr;
 			}
 		}
 		g_ngi->lift().onResetDest(queue);
@@ -1172,7 +1171,7 @@ void FPController::onInteractStarted(const Common::String &interactionId, Messag
 		_interactionQueue->interrupt(false);
 	_interactionQueue = queue;
 	GameObject *object = interact->getObject();
-	_interactObjectId = object ? object->_id : 0;
+	_interactObject = object;
 	g_ngi->_noActionLogger->_time = 0;
 	debugC(1, kDebugInfo, "INFO t %u INTERACTION %s started: the hero goes to %g,%g (statics %d), queue %d", g_system->getMillis(), interactionId.c_str(), heroPos.x, heroPos.y,
 		interact->_heroStaticId, queue->_id);
@@ -1255,10 +1254,9 @@ void FPController::runInteractionWithMouse(const Common::String &interactionId, 
 	if (!interact)
 		return;
 	GameObject *object = interact->getObject();
-	const int objectId = object ? object->_id : 0;
-	if (objectId == _interactObjectId)
+	if (object == _interactObject)
 		return;
-	_interactObjectId = objectId;
+	_interactObject = object;
 	if (hero()->_queue)
 		hero()->_queue->stop(false);
 	hero()->stopMovement();
@@ -1395,7 +1393,7 @@ bool FPController::isNeedReact(float x, float y) {
 	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
 		return false;
 	GameObject *hit = _scene->getVisObjVHitInteract(x, y);
-	if (_interactObjectId == (hit ? hit->_id : 0))
+	if (_interactObject == hit)
 		return false;
 	if (!getGameLoaderInteractionController()->findInteraction(x, y) && getCursorType(x, y) != 1)
 		return false;

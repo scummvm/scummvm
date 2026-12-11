@@ -570,7 +570,7 @@ bool Sc23Controller::isNeedReact(float x, float y) {
 	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
 		return FPController::isNeedReact(x, y);
 	GameObject *hit = _scene->getVisObjVHitInteract(x, y);
-	if (_interactObjectId == (hit ? hit->_id : 0))
+	if (_interactObject == hit)
 		return FPController::isNeedReact(x, y);
 	Interact *interact = getGameLoaderInteractionController()->findInteraction(x, y);
 	if (!interact)

@@ -74,7 +74,7 @@ void Sc01Controller::onUTrubaClick() {
 		return;
 	if (!canInterruptManQueue())
 		return;
-	if (_interactObjectId == 0 || _interactObjectId != PIC_SC1_LADDER) {
+	if (!_interactObject || _interactObject->getKey() != PIC_SC1_LADDER) {
 		if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC1_LADDER, -1))
 			interact->run(_scene);
 	}

@@ -74,7 +74,7 @@ bool Sc02Controller::isInventoryEnabled() {
 void Sc02Controller::onClickLadder() {
 	if (!canInterruptManQueue())
 		return;
-	if (_interactObjectId == 0 || _interactObjectId != PIC_SC2_DTRUBA) {
+	if (!_interactObject || _interactObject->getKey() != PIC_SC2_DTRUBA) {
 		if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC2_DTRUBA, -1))
 			interact->run(_scene);
 	}

@@ -177,7 +177,7 @@ bool Sc03Controller::hasEggBootOrEaten() const {
 void Sc03Controller::onUTrubaClick() {
 	if (!canInterruptManQueue())
 		return;
-	if (_interactObjectId == PIC_SC3_LADDER)
+	if (_interactObject && _interactObject->getKey() == PIC_SC3_LADDER)
 		return;
 	if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC3_LADDER, -1))
 		interact->run(_scene);
