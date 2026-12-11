@@ -369,7 +369,7 @@ class Scene : public Background {
 	/** CScene::GetVisObjsVHitInteract (122A9C): hit objects without flag 8, lowest z first */
 	void getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x, float y);
 	/** CScene::GetVisObjVHitInteract (11FE6C): the first of them */
-	GameObject *getVisObjVHitInteract(float x, float y);
+	GameObject *getVisObjVHitInteract(int x, int y);
 	/** CScene::GetVisObjVHit (11FDE0) */
 	GameObject *getVisObjVHit(float x, float y);
 	/** CScene::FindAniObject (11F8A8): the hit object of the lowest z, no flag test */

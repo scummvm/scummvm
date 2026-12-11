@@ -2826,7 +2826,7 @@ GameObject *Scene::getVisObjVHit(float x, float y) {
 }
 
 // CScene::GetVisObjVHitInteract (11FE6C): the first from the end of the +176 list
-GameObject *Scene::getVisObjVHitInteract(float x, float y) {
+GameObject *Scene::getVisObjVHitInteract(int x, int y) {
 	for (uint i = _renderables.size(); i > 0; i--) {
 		if (visObjVHitInteract(_renderables[i - 1], x, y))
 			return _renderables[i - 1];
