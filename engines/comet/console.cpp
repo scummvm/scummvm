@@ -268,7 +268,7 @@ bool CometConsole::Cmd_ViewCursor(int argc, const char **argv) {
 		_vm->_input->handleEvents();
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_UP:
-			if (celIndex >= anim->getCelCount())
+			if (celIndex + 1 >= anim->getCelCount())
 				celIndex = 0;
 			else
 				celIndex++;

@@ -2113,7 +2113,11 @@ int GuiPuzzle::runPuzzle() {
 	if (_fingerBackground)
 		_fingerBackground->free();
 	delete _fingerBackground;
+	_fingerBackground = nullptr;
 	delete _puzzleSprite;
+	_puzzleSprite = nullptr;
+	// The finger cursor was part of the sprite, a later cursor may get the same address
+	_vm->_currCursorSprite = nullptr;
 
 	return puzzleStatus == 2 ? 2 : 0;
 }

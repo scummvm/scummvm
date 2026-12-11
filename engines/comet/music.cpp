@@ -260,7 +260,7 @@ void MusicPlayer::setupChannelFrequency(int channelIdx, int cl, int dx,int bp) {
 	uint8 blockNumber;
 	if (!(bp & 0x8000))
 		writeOPL(0xB0 + channelIdx, 0);
-	di = globTable[cl & 0xF];
+	di = globTable[MIN(cl & 0xF, 11)];
 	if(bp & 0x80) {
 		// exit(1);
 	}
@@ -436,7 +436,7 @@ void MusicPlayer::applyDirectFrequency(int index, int param1, int param2, int pa
 }
 
 void MusicPlayer::configChannel(uint8 value, uint8* data) {
-	if (smallData2[value] != 0xFF) {
+	if (value < 22 && smallData2[value] != 0xFF) {
 		writeOPL(0xC0 + smallData2[value], data[2]);
 	}
 	writeOPL(0x60 + value, data[4]); // Attack Rate  Decay Rate

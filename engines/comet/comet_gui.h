@@ -197,7 +197,7 @@ protected:
 
 class GuiPuzzle : public GuiPage {
 public:
-	GuiPuzzle(CometEngine *vm) : GuiPage(vm) {};
+	GuiPuzzle(CometEngine *vm) : GuiPage(vm), _puzzleSprite(nullptr), _fingerBackground(nullptr) {};
 	int run();
 	void draw();
 	// The board rules, without any drawing; tiles are indexed [column][row], columns and rows 1..4 are the visible ones
