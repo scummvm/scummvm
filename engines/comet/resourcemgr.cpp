@@ -206,20 +206,29 @@ ResourceManager::ResourceManager() {
 ResourceManager::~ResourceManager() {
 }
 
+// An entry of a bundle that is already in memory: a table of offsets, the last entry ends with the bundle
+static const byte *findRawEntry(const byte *rawData, uint32 rawDataSize, int maxCount, int index, uint32 &dataSize) {
+	if (index < 0 || index > maxCount || (uint32)(index + (index < maxCount ? 2 : 1)) * 4 > rawDataSize)
+		error("findRawEntry() No entry %d", index);
+	const uint32 offset = READ_LE_UINT32(rawData + index * 4);
+	const uint32 nextOffset = index < maxCount ? READ_LE_UINT32(rawData + index * 4 + 4) : rawDataSize;
+	if (offset > nextOffset || nextOffset > rawDataSize)
+		error("findRawEntry() Invalid offset of entry %d", index);
+	dataSize = nextOffset - offset;
+	return rawData + offset;
+}
+
 byte *ResourceManager::loadRawFromRaw(const byte *rawData, uint32 rawDataSize, int maxCount, int index) {
-	uint32 offset = READ_LE_UINT32(rawData + index * 4);
-	uint32 nextOffset = index < maxCount ? READ_LE_UINT32(rawData + index * 4 + 4) : rawDataSize;
-	uint32 dataSize = nextOffset - offset;
+	uint32 dataSize;
+	const byte *entry = findRawEntry(rawData, rawDataSize, maxCount, index, dataSize);
 	byte *data = (byte*)malloc(dataSize);
-	memcpy(data, rawData + offset, dataSize);
+	memcpy(data, entry, dataSize);
 	return data;
 }
 
 void ResourceManager::loadFromRaw(BaseResource *resource, const byte *rawData, uint32 rawDataSize, int maxCount, int index) {
-	uint32 offset = READ_LE_UINT32(rawData + index * 4);
-	uint32 nextOffset = index < maxCount ? READ_LE_UINT32(rawData + index * 4 + 4) : rawDataSize;
-	uint32 dataSize = nextOffset - offset;
-	const byte *data = rawData + offset;
+	uint32 dataSize;
+	const byte *data = findRawEntry(rawData, rawDataSize, maxCount, index, dataSize);
 	Common::MemoryReadStream stream(data, dataSize, DisposeAfterUse::NO);
 	resource->load(stream);
 }
