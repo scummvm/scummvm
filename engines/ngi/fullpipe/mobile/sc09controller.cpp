@@ -151,7 +151,7 @@ bool Sc09Controller::onMouseMove(uint32 id, float x, float y) {
 		return FPController::onMouseMove(id, x, y);
 	if (_dragIndex != -1) {
 		AniObject *ani = _hangers[_dragIndex].ani;
-		if (ani->currMovement() || movementId(ani) != MV_VSN_CYCLE2) {
+		if (ani->currMovement() || ani->_lastMovementId != MV_VSN_CYCLE2) {
 			ani->setStatic(ST_VSN_NORMAL, false);
 			ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 		}

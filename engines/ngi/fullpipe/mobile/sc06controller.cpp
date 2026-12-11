@@ -122,9 +122,9 @@ bool Sc06Controller::moveLiquid() {
 
 	// CVisibleObject::GetY, CPictureObject::GetFullSize, CVisibleObject::GetSize
 	const float top = _liquid->getPositionF().y;
-	const float height = (float)_liquid->getFullSize().y * _liquid->_scaleY;
+	const float height = _liquid->getFullSize().y;
 	const float bottom = top + fraction * height;
-	const float surfaceHeight = ((float)_liquidCopy->getFullSize().y * _liquidCopy->_scaleY) * (_liquidCopy->_windowBottom - _liquidCopy->_windowTop);
+	const float surfaceHeight = _liquidCopy->getSizeF().y;
 	_liquidCopy->setPositionF(_liquidCopy->getPositionF().x, bottom - surfaceHeight);
 
 	if (fraction >= 1.0f) {
