@@ -95,8 +95,12 @@ uint8 smallTable[] = { 0x10, 8, 4, 2, 1 };
 MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 
 	_opl = OPL::Config::create();
-	if (!_opl || !_opl->init())
-		error("Failed to create OPL");
+	if (_opl && !_opl->init()) {
+		delete _opl;
+		_opl = nullptr;
+	}
+	if (!_opl)
+		warning("Could not create an OPL emulator, playing without music");
 	memset(_levelRegs, 0, sizeof(_levelRegs));
 	memset(_connectionRegs, 0, sizeof(_connectionRegs));
 	_rhythmReg = 0;
@@ -129,12 +133,14 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
 
 	// The song advances once per timer interrupt of the original
 	const int tickRate = (kTimerClockHz + kTimerDivisor / 2) / kTimerDivisor;
-	_opl->start(new Common::Functor0Mem<void, MusicPlayer>(this, &MusicPlayer::onTimer), tickRate);
+	if (_opl)
+		_opl->start(new Common::Functor0Mem<void, MusicPlayer>(this, &MusicPlayer::onTimer), tickRate);
 }
 
 MusicPlayer::~MusicPlayer() {
 	// Not under _mutex: the callback takes it while the chip's own lock may be held
-	_opl->stop();
+	if (_opl)
+		_opl->stop();
 	delete _opl;
 	free(_musicData);
 }
@@ -158,7 +164,7 @@ void MusicPlayer::setVolume(int volume) {
 		_attenuation = MIN(63, (int)(20.0 * log10(256.0 / volume) / 0.75 + 0.5));
 
 	for (int slot = 0; slot < ARRAYSIZE(_levelRegs); slot++)
-		if (slot % 8 < 6)
+		if (slot % 8 < 6 && _opl)
 			_opl->writeReg(0x40 + slot, scaledLevel(slot));
 }
 
@@ -235,7 +241,8 @@ void MusicPlayer::writeOPL(byte reg, byte val) {
 	} else if (reg == 0xBD) {
 		_rhythmReg = val;
 	}
-	_opl->writeReg(reg, val);
+	if (_opl)
+		_opl->writeReg(reg, val);
 }
 
 void MusicPlayer::createDefaultChannel(int index) {
