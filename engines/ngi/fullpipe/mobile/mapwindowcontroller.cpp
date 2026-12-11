@@ -350,15 +350,18 @@ void MapWindowController::setScroll(float x, float y) {
 	if (g_ngi->_render._widescreen)
 		return;
 
-	const float margin = g_ngi->_wideOfs;
-	if (_scene->_x < margin)
-		_scene->_x = margin;
-	if (_scene->_y < 0.0f)
-		_scene->_y = 0.0f;
-	if (_scene->_x > (float)(_scene->_dims.x - g_ngi->gameWidth()) - margin)
-		_scene->_x = (float)(_scene->_dims.x - g_ngi->gameWidth()) - margin;
-	if (_scene->_y > (float)(_scene->_dims.y - g_ngi->_backgroundSurface.h))
-		_scene->_y = (float)(_scene->_dims.y - g_ngi->_backgroundSurface.h);
+	const Render &render = g_ngi->_render;
+	if (_scene->_x < render._offsetX)
+		_scene->_x = render._offsetX;
+	if (_scene->_y < render._offsetY)
+		_scene->_y = render._offsetY;
+	// the sizes are converted as unsigned, as the original does
+	const float maxX = static_cast<float>(static_cast<uint32>(_scene->_dims.x - render._width)) - render._offsetX;
+	if (_scene->_x > maxX)
+		_scene->_x = maxX;
+	const float maxY = static_cast<float>(static_cast<uint32>(_scene->_dims.y - render._height)) - render._offsetY;
+	if (_scene->_y > maxY)
+		_scene->_y = maxY;
 }
 
 // CMapWindow::CheckTutorial (1570D4)
