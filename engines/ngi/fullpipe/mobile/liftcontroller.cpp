@@ -81,13 +81,15 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 	}
 
 	for (uint i = 0; i < buttons.size(); ++i) {
+		// each button is a CAniObject::Copy of the one before it
 		AniObject *big = new AniObject(original);
+		original = big;
 		_scene->addAni(big, false);
 		big->_flags |= 4; // CVisibleObject +8 |= 1: visible
 		const float x = background->_x + 52.0f + (i & 1) * 65.0f;
 		const float y = background->_y + 64.0f + (i >> 1) * 85.0f;
 		big->setCenterF(x, y);
-		big->setStatic(buttons[i]->currStatics()->_staticsId - 30, false);
+		big->setStatic(buttons[i]->getStaticsId() - 30, false);
 		if (i + 1 == buttons.size() && buttons[i]->getPositionF().x > buttons[0]->getPositionF().x)
 			big->setCenterF((background->_x + 52.0f) + 65.0f, y);
 
