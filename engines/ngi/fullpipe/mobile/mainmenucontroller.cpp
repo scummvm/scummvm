@@ -75,22 +75,22 @@ GuiElement *guiElement(Scene *scene, const char *id) {
 GameObject *findVisibleObjectAt(Scene *scene, float x, float y) {
 	GameObject *found = nullptr;
 	for (PictureObject *picture : scene->_pictureObjects) {
-		if ((picture->_flags & 4) && picture->hit((int)x, (int)y) && (!found || picture->_z < found->_z))
+		if ((picture->_flags & 4) && picture->visibleHit(x, y) && (!found || picture->_z < found->_z))
 			found = picture;
 	}
 	for (GameObject *object : scene->_roamingObjects) {
 		if (object->_objtype != kObjTypePictureObject)
 			continue;
 		PictureObject *picture = static_cast<PictureObject *>(object);
-		if ((picture->_flags & 4) && picture->hit((int)x, (int)y) && (!found || picture->_z < found->_z))
+		if ((picture->_flags & 4) && picture->visibleHit(x, y) && (!found || picture->_z < found->_z))
 			found = picture;
 	}
 	for (AniObject *ani : scene->_renderableAnis) {
-		if ((ani->_flags & 4) && ani->hit((int)x, (int)y) && (!found || ani->_z < found->_z))
+		if ((ani->_flags & 4) && ani->visibleHit(x, y) && (!found || ani->_z < found->_z))
 			found = ani;
 	}
 	for (AniObject *ani : scene->getRoamingAnis()) {
-		if ((ani->_flags & 4) && ani->hit((int)x, (int)y) && (!found || ani->_z < found->_z))
+		if ((ani->_flags & 4) && ani->visibleHit(x, y) && (!found || ani->_z < found->_z))
 			found = ani;
 	}
 	return found;

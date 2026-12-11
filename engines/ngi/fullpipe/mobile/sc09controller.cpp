@@ -472,7 +472,7 @@ void Sc09Controller::countBallFlight(uint32 elapsed) {
 			bool explode = false;
 			if (_gulperPresent || x <= 1600.0f) {
 				for (uint i = 0; i < count; i++) {
-					if (_hangers[i].ani->hit((int)x, (int)y)) {
+					if (_hangers[i].ani->visibleHit(x, y)) {
 						const int frame = _hangers[i].ani->getCurFrame();
 						if (frame > 13 && frame <= 26) {
 							explode = true;
@@ -690,7 +690,7 @@ int Sc09Controller::getCursorType(float x, float y) {
 		return 4;
 	}
 	if (hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT) {
-		if (_spitter->hit((int)cursor->_hotSceneX, (int)cursor->_hotSceneY))
+		if (_spitter->visibleHit(cursor->_hotSceneX, cursor->_hotSceneY))
 			return 1;
 	}
 	return FPController::getCursorType(x, y);
@@ -832,7 +832,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	}
 	if (!done) {
 		if (hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT) {
-			if (_spitter->hit((int)x, (int)y))
+			if (_spitter->visibleHit(x, y))
 				doShoot();
 		}
 		if (canInterruptManQueue()) {

@@ -201,7 +201,7 @@ void Achievement::onMouseLKeyUp(float x, float y) {
 	const float sceneY = scene->_y;
 	if (_bannerState == kBannerDisappearing)
 		return;
-	if (_banner->hit((int)(x - sceneX), (int)(y - sceneY))) {
+	if (_banner->visibleHit(x - sceneX, y - sceneY)) {
 		if (_bannerState == kBannerAppearing)
 			_timer = static_cast<float>(0.6 - _timer);
 		else

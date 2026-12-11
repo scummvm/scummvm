@@ -335,8 +335,10 @@ class GameObject : public GObject {
 	/** CVisibleObject::IsOnScreenEntirely (127682) / IsOnScreen (12755E) */
 	bool isOnScreenEntirely(const Scene *scene) const;
 	bool isOnScreen(const Scene *scene) const;
-	/** the quad of the texture as drawn (CVisibleObject::GetRect without the rotation) */
+	/** the quad of the texture as drawn, in whole numbers and without the rotation */
 	Common::Rect getBounds() const;
+	/** CVisibleObject::GetRect (127458): the box of the rotated quad, floats */
+	Vector4 getRect() const;
 	/** CVisibleObject::Hit (1277B6) of an object without a hit region */
 	bool hitTextureRect(float x, float y) const;
 	/** CVisibleObject::Hit (1277B6): the hit region, else the rectangle of the texture */

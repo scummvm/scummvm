@@ -185,7 +185,7 @@ void Sc08Controller::checkTutorial() {
 }
 
 // CSc08Controller::UpdateButtons (16EDC4): the up button slides in from the right while the arcade
-// runs (0.15 px per ms), out when it is over or skipped; GuiElement positions are integers here
+// runs (0.15 px per ms), out when it is over or skipped
 void Sc08Controller::updateButtons(uint32 elapsed) {
 	if (!_arrowUp)
 		return;

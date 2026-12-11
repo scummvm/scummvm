@@ -106,7 +106,7 @@ bool MoveToInfo::movePolar(float step, Item *radius, Item *angle, GameObject *ob
 	const float x = position.x;
 	const float y = position.y;
 	float length = vectorLength(x, y, _centerX, _centerY);
-	float phi = static_cast<float>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0 / kPi);
+	float phi = static_cast<float>(static_cast<double>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0f) / kPi);
 	if (_centerY < y)
 		phi = (180.0f - phi) + 180.0f;
 	bool finished = false;
@@ -216,7 +216,7 @@ void MoveToInfo::setStartParams(GameObject *object) {
 		phi = 0.0f;
 	} else {
 		length = vectorLength(x, y, _centerX, _centerY);
-		phi = static_cast<float>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0 / kPi);
+		phi = static_cast<float>(static_cast<double>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0f) / kPi);
 	}
 	setStartParam("crtRo", length);
 	setStartParam("crtPhi", phi);

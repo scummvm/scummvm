@@ -840,7 +840,7 @@ bool Sc29Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyUp(id, x, y);
 	if (!controllerRunsSceneLogic())
 		return result;
-	if (!result && !_manIsRiding && !_arcadeIsOn && _porter->hit((int)x, (int)y))
+	if (!result && !_manIsRiding && !_arcadeIsOn && _porter->visibleHit(x, y))
 		onClickPorter();
 	return result;
 }

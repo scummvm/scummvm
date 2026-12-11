@@ -726,7 +726,7 @@ bool Sc14Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 	bool handled = false;
 	if (_arcadeRunning) {
-		if (_manCanKick && hero()->hit((int)x, (int)y) && !hero()->currMovement())
+		if (_manCanKick && hero()->visibleHit(x, y) && !hero()->currMovement())
 			startDragging();
 	} else {
 		handled = g_ngi->lift().onButtonDown(x, y);

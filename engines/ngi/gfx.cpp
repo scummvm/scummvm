@@ -709,6 +709,37 @@ static void visibleScreenPart(const Scene *scene, float &left, float &top, float
 	bottom = (float)g_ngi->_backgroundSurface.h + (float)scene->_y;
 }
 
+// CVisibleObject::GetRect (127458), CRender::CalcRotatePoints (11CE28, 11CFD0)
+Vector4 GameObject::getRect() const {
+	if (g_ngi->_gameVersion < 201509) {
+		const Common::Rect bounds = getBounds();
+		return Vector4{ (float)bounds.left, (float)bounds.top, (float)bounds.right, (float)bounds.bottom };
+	}
+	const Vector2 size = getFullSizeF();
+	const Vector2 position = getPositionF();
+	const float left = position.x - size.x * _windowLeft;
+	const float top = position.y - size.y * _windowTop;
+	const float right = position.x + size.x * _windowRight;
+	const float bottom = position.y + size.y * _windowBottom;
+	Common::Array<Vector2> points;
+	points.push_back(Vector2{ left, bottom });
+	points.push_back(Vector2{ left, top });
+	points.push_back(Vector2{ right, bottom });
+	points.push_back(Vector2{ right, top });
+	Common::Array<Vector2> turned;
+	g_ngi->_render.calcRotatePoints(points, turned, position.x, position.y, size.x, size.y, position.x + size.x * (_windowLeft + _windowRight) * 0.5f,
+		position.y + size.y * (_windowTop + _windowBottom) * 0.5f, _rotation);
+
+	Vector4 rect{ turned[0].x, turned[0].y, turned[0].x, turned[0].y };
+	for (uint i = 1; i < turned.size(); i++) {
+		rect.x = MIN(rect.x, turned[i].x);
+		rect.y = MIN(rect.y, turned[i].y);
+		rect.z = MAX(rect.z, turned[i].x);
+		rect.w = MAX(rect.w, turned[i].y);
+	}
+	return rect;
+}
+
 // CVisibleObject::IsOnScreenEntirely (127682)
 bool GameObject::isOnScreenEntirely(const Scene *scene) const {
 	float left;
@@ -716,14 +747,14 @@ bool GameObject::isOnScreenEntirely(const Scene *scene) const {
 	float right;
 	float bottom;
 	visibleScreenPart(scene, left, top, right, bottom);
-	const Common::Rect rect = getBounds();
-	if ((float)rect.left <= left || (float)rect.left >= right)
+	const Vector4 rect = getRect();
+	if (rect.x <= left || rect.x >= right)
 		return false;
-	if ((float)rect.top <= top || (float)rect.top >= bottom)
+	if (rect.y <= top || rect.y >= bottom)
 		return false;
-	if ((float)rect.right <= left || (float)rect.right >= right)
+	if (rect.z <= left || rect.z >= right)
 		return false;
-	return (float)rect.bottom > top && (float)rect.bottom < bottom;
+	return rect.w > top && rect.w < bottom;
 }
 
 // CVisibleObject::IsOnScreen (12755E): the rects overlap (the vertical test first)
@@ -733,11 +764,11 @@ bool GameObject::isOnScreen(const Scene *scene) const {
 	float right;
 	float bottom;
 	visibleScreenPart(scene, left, top, right, bottom);
-	const Common::Rect rect = getBounds();
-	const bool vertical = (top <= (float)rect.top && bottom >= (float)rect.top) || (top >= (float)rect.top && top <= (float)rect.bottom);
+	const Vector4 rect = getRect();
+	const bool vertical = (top <= rect.y && bottom >= rect.y) || (top >= rect.y && top <= rect.w);
 	if (!vertical)
 		return false;
-	return (left <= (float)rect.left && right >= (float)rect.left) || (left >= (float)rect.left && left <= (float)rect.right);
+	return (left <= rect.x && right >= rect.x) || (left >= rect.x && left <= rect.z);
 }
 
 void GameObject::setCenter(Common::Point center) {

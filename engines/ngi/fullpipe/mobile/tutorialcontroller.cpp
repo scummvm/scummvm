@@ -770,7 +770,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 		Scene *map = g_ngi->getSceneInStack(1);
 		PictureObject *picture = map->findPictureObjectById(PIC_MAP_S03, 0);
 		MapWindowController *controller = static_cast<MapWindowController *>(map->_controller.get());
-		if (!picture || !picture->hit((int)(x + map->_x), (int)(y + map->_y))) {
+		if (!picture || !picture->visibleHit(x + map->_x, y + map->_y)) {
 			controller->setHitObject(nullptr);
 		} else if (action == 2) {
 			controller->setHitObject(picture);
