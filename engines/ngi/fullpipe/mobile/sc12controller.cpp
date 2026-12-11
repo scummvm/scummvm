@@ -31,6 +31,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc12controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -66,7 +67,7 @@ void Sc12Controller::onShow() {
 	if (!controllerRunsSceneLogic())
 		return;
 
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_12"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_12"));
 	_flyPending = g_ngi->getStateId(sO_Fly_12) != 0;
 	if (_flyPending)
 		_flyTimer = scaledRandom(49800) + 49800;

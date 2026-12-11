@@ -29,6 +29,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -76,6 +77,39 @@ void FlyPack::init(GameVar *var) {
 
 			++idx;
 			sub = sub->_nextVarObj;
+		}
+	}
+}
+
+// CFlyPack::Init (1508A8): FLIES of the scene in data.xml
+void FlyPack::init(const XmlNode &scene) {
+	_idleRegion.reset();
+	_idlePoints.clear();
+	_flies.clear();
+
+	if (!scene.checkChild("FLIES"))
+		return;
+	const XmlNode &flies = scene.child("FLIES");
+
+	if (flies.checkChild("FlyIdleRegion")) {
+		const XmlNode &region = flies.child("FlyIdleRegion");
+		_idleRegion.reset(new ReactPolygonal());
+		for (uint i = 0; i < region.childCount(); i++) {
+			if (region[i].name() == "POINT")
+				_idleRegion->_points.push_back(Vector2{ region[i].attrFloat("x", 0.0f), region[i].attrFloat("y", 0.0f) });
+		}
+		_idleRegion->create();
+	}
+
+	if (flies.checkChild("FlyPoints")) {
+		const XmlNode &path = flies.child("FlyPoints");
+		for (uint i = 0; i < path.childCount(); i++) {
+			if (path[i].name() != "POINT")
+				continue;
+			FloaterArray1 point;
+			point.val1 = static_cast<int>(path[i].attrFloat("x", 0.0f));
+			point.targetX = static_cast<int>(path[i].attrFloat("y", 0.0f));
+			_idlePoints.push_back(point);
 		}
 	}
 }

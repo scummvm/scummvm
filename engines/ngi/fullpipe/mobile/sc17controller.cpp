@@ -33,6 +33,7 @@
 #include "ngi/fullpipe/mobile/sc17controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -173,7 +174,7 @@ void Sc17Controller::onShow() {
 	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 	_handAsks = !withCoin;
 
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_17"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_17"));
 	_flyState = atoi(g_ngi->getState(sO_Fly_17).c_str());
 	bool flyPending = false;
 	if (_flyState <= 0) {

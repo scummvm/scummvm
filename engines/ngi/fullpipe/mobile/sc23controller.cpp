@@ -39,6 +39,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc23controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -390,7 +391,7 @@ void Sc23Controller::onShow() {
 	_calendarState = 0;
 	_kiss = _scene->findAniObjectById(ANI_GIRAFFE_TOP, 0);
 	_giraffee = _scene->findAniObjectById(ANI_GIRAFFEE, 0);
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_23"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_23"));
 
 	if (g_ngi->getState(sO_UpperHatch_23) == sO_Opened) {
 		_scene->findPictureObjectById(PIC_SC23_BOXOPEN, 0)->_flags |= 4;

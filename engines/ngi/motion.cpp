@@ -26,6 +26,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
 #include "ngi/xmlnode.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -535,44 +536,60 @@ bool MctlLadder::fillData(AniObject *ani, LmctlAni *movement) {
 	movement->movementIds = nullptr;
 	movement->staticIds = nullptr;
 
-	GameVar *v;
-	if (g_ngi->_gameVersion >= 201509) // CMctlLadder::FillData: as MctlGraph::fillData
-		v = g_ngi->_gameProject->_walkData.getSubVarByName(g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(ani->_id)));
-	else
-		v = g_ngi->getGameLoaderGameVar()->getSubVarByName(ani->getName());
-
-	if (!v)
-		return false;
-
-	GameVar *l = v->getSubVarByName("Test_Ladder");
-
-	if (!l)
-		return false;
+	// CMctlLadder::FillData (1ACDAC) reads data.xml, the Windows games their GameVar
+	const bool xml = g_ngi->_gameVersion >= 201509;
+	const XmlNode *node = nullptr;
+	GameVar *l = nullptr;
+	if (xml) {
+		const XmlNode &root = g_ngi->_stateManager->getRootData(g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(ani->_id)).c_str());
+		if (!root.checkChild("Test_Ladder"))
+			return false;
+		node = &root.child("Test_Ladder");
+	} else {
+		GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName(ani->getName());
+		l = var ? var->getSubVarByName("Test_Ladder") : nullptr;
+		if (!l)
+			return false;
+	}
 
 	movement->staticIdCount = 6;
 	movement->movementIds = new MctlLadderMovementVars;
 	movement->staticIds = new int[movement->staticIdCount];
 
-	v = l->getSubVarByName("Up");
+	const XmlNode *direction = nullptr;
+	GameVar *v = nullptr;
+	auto moveId = [&](const char *name) { return xml ? direction->attrInt(name, 0) : v->getSubVarAsInt(name); };
 
-	if (!v)
-		return false;
+	if (xml) {
+		if (!node->checkChild("Up"))
+			return false;
+		direction = &node->child("Up");
+	} else {
+		v = l->getSubVarByName("Up");
+		if (!v)
+			return false;
+	}
 
-	movement->movementIds->upStartId = v->getSubVarAsInt("Start");
-	movement->movementIds->upGoId = v->getSubVarAsInt("Go");
-	movement->movementIds->upStopId = v->getSubVarAsInt("Stop");
+	movement->movementIds->upStartId = moveId("Start");
+	movement->movementIds->upGoId = moveId("Go");
+	movement->movementIds->upStopId = moveId("Stop");
 
 	movement->staticIds[0] = ani->getMovement(movement->movementIds->upStartId)->_prevStatic->_staticsId;
 	movement->staticIds[2] = ani->getMovement(movement->movementIds->upGoId)->_prevStatic->_staticsId;
 
-	v = l->getSubVarByName("Down");
+	if (xml) {
+		if (!node->checkChild("Down"))
+			return false;
+		direction = &node->child("Down");
+	} else {
+		v = l->getSubVarByName("Down");
+		if (!v)
+			return false;
+	}
 
-	if (!v)
-		return false;
-
-	movement->movementIds->downStartId = v->getSubVarAsInt("Start");
-	movement->movementIds->downGoId = v->getSubVarAsInt("Go");
-	movement->movementIds->downStopId = v->getSubVarAsInt("Stop");
+	movement->movementIds->downStartId = moveId("Start");
+	movement->movementIds->downGoId = moveId("Go");
+	movement->movementIds->downStopId = moveId("Stop");
 
 	movement->staticIds[1] = ani->getMovement(movement->movementIds->downStartId)->_prevStatic->_staticsId;
 	movement->staticIds[3] = ani->getMovement(movement->movementIds->downGoId)->_prevStatic->_staticsId;
@@ -2193,35 +2210,49 @@ bool MctlGraph::fillData(AniObject *obj, GmctlAni &item) {
 	item._ani = obj;
 	item._objectId = obj->_id;
 
+	// CMctlGraph::FillData (1AAB34) reads data.xml, the Windows games their GameVar
 	const ObjectIdList *ids = nullptr;
-	GameVar *walkData;
+	const XmlNode *walkNode = nullptr;
+	GameVar *walkData = nullptr;
 	if (g_ngi->_gameVersion >= 201509) {
 		ids = &g_ngi->_gameProject->_objectIds;
-		walkData = g_ngi->_gameProject->_walkData.getSubVarByName(ids->findName(static_cast<uint16>(obj->_id)));
+		const XmlNode &root = g_ngi->_stateManager->getRootData(ids->findName(static_cast<uint16>(obj->_id)).c_str());
+		if (!root.checkChild("Test_walk"))
+			return false;
+		walkNode = &root.child("Test_walk");
 	} else {
 		GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName(obj->_title);
 		walkData = var ? var->getSubVarByName("Test_walk") : nullptr;
+		if (!walkData)
+			return false;
 	}
-	if (!walkData)
-		return false;
 
 	static const char *const directions[] = { "Right", "Left", "Up", "Down" };
 	static const char *const walk[] = { "Start", "Go", "Stop" };
 	static const char *const turn[] = { "TurnR", "TurnL", "TurnU", "TurnD" };
 	static const char *const turnS[] = { "TurnSR", "TurnSL", "TurnSU", "TurnSD" };
 	for (uint dir = 0; dir < ARRAYSIZE(directions); ++dir) {
-		GameVar *var = walkData->getSubVarByName(directions[dir]);
-		if (!var)
-			return false;
+		const XmlNode *node = nullptr;
+		GameVar *var = nullptr;
+		if (walkNode) {
+			if (!walkNode->checkChild(directions[dir]))
+				return false;
+			node = &walkNode->child(directions[dir]);
+		} else {
+			var = walkData->getSubVarByName(directions[dir]);
+			if (!var)
+				return false;
+		}
+		auto moveId = [&](const char *name) { return node ? node->attrInt(name, 0) : var->getSubVarAsInt(name); };
 
 		MctlAniSub &data = item._directions[dir];
 		for (uint i = 0; i < ARRAYSIZE(walk); ++i) {
-			if (!data._walk[i].setMovement(obj, var->getSubVarAsInt(walk[i]), ids))
+			if (!data._walk[i].setMovement(obj, moveId(walk[i]), ids))
 				return false;
 		}
 		for (uint i = 0; i < ARRAYSIZE(turn); ++i) {
-			if (!data._turn[i].setMovement(obj, var->getSubVarAsInt(turn[i]), ids) ||
-					!data._turnS[i].setMovement(obj, var->getSubVarAsInt(turnS[i]), ids))
+			if (!data._turn[i].setMovement(obj, moveId(turn[i]), ids) ||
+					!data._turnS[i].setMovement(obj, moveId(turnS[i]), ids))
 				return false;
 		}
 		Movement *start = data._walk[0]._movement;

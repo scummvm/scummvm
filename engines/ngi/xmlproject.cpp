@@ -123,65 +123,7 @@ Common::String ObjectIdList::findName(uint32 id) const {
 
 namespace {
 
-class XMLWalkParser : public Common::XMLParser {
-public:
-	explicit XMLWalkParser(GameVar &walkData) : _walkData(walkData) {}
-
-private:
-	GameVar &_walkData;
-	GameVar *_object = nullptr;
-	GameVar *_ladder = nullptr;
-
-	CUSTOM_XML_PARSER(XMLWalkParser) {
-		XML_KEY(DATA)
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_DATA(ParserNode *) { return true; }
-
-	bool handleUnknownKey(ParserNode *node) override {
-		const ParserNode *parent = getParentNode(node);
-		if (!parent)
-			return false;
-		node->layout = parent->layout;
-		node->ignore = parent->ignore;
-		if (node->ignore || node->depth == 1)
-			return true;
-
-		if (node->depth == 2 && (node->name == "Test_walk" || node->name == "Test_Ladder")) {
-			// One variable per object: ANI_MAN has Test_Ladder (CMctlLadder) and then Test_walk (CMctlGraph)
-			GameVar *object = _walkData.getSubVarByName(parent->name);
-			if (!object)
-				object = _walkData.addSubVarAsInt(parent->name, 0);
-			if (!object)
-				return false;
-			if (node->name == "Test_Ladder") {
-				_ladder = object->addSubVarAsInt("Test_Ladder", 0);
-				return _ladder != nullptr;
-			}
-			_object = object;
-			return true;
-		}
-		if (node->depth == 3 && parent->name == "Test_Ladder") {
-			GameVar *direction = _ladder->addSubVarAsInt(node->name, 0); // Up / Down
-			if (!direction)
-				return false;
-			for (const auto &attr : node->values)
-				direction->setSubVarAsInt(attr._key, atoi(attr._value.c_str()));
-		}
-		if (node->depth == 3 && parent->name == "Test_walk") {
-			GameVar *direction = _object->addSubVarAsInt(node->name, 0);
-			if (!direction)
-				return false;
-			for (const auto &attr : node->values)
-				direction->setSubVarAsInt(attr._key, atoi(attr._value.c_str()));
-		}
-		node->ignore = true;
-		return true;
-	}
-};
-
-// data.xml: per-scene data (flies, cursors, scroll borders), in the Windows variable layout
+// data.xml before 201509: flies, cursors and scroll borders in the Windows variable layout
 class XMLSceneDataParser : public Common::XMLParser {
 public:
 	explicit XMLSceneDataParser(GameVar &root) : _root(root) {}
@@ -191,8 +133,6 @@ private:
 	GameVar *_scene = nullptr;
 	GameVar *_group = nullptr;
 	Common::String _section;
-	/** the node ANI_MAN: the movement lists that CUtils::SetManSpeed speeds up */
-	bool _isMan = false;
 
 	CUSTOM_XML_PARSER(XMLSceneDataParser) {
 		XML_KEY(DATA)
@@ -225,8 +165,7 @@ private:
 			return true;
 
 		if (node->depth == 1) {
-			_isMan = node->name == "ANI_MAN";
-			if (!_isMan && !node->name.hasPrefix("SC_")) {
+			if (!node->name.hasPrefix("SC_")) {
 				node->ignore = true;
 				return true;
 			}
@@ -235,17 +174,10 @@ private:
 		}
 		if (node->depth == 2) {
 			_section = node->name;
-			if (_isMan)
-				node->ignore = _section != "SpeedUp" && _section != "SpeedUpDouble" && _section != "SpeedUpHalf";
-			else
-				node->ignore = _section != "FLIES" && _section != "CURSORS" && _section != "BORDER";
+			node->ignore = _section != "FLIES" && _section != "CURSORS" && _section != "BORDER";
 			return true;
 		}
 		if (node->depth == 3) {
-			if (_isMan) {
-				addVar(*findOrAddVar(*_scene, _section), node->name, atoi(node->values.getValOrDefault("id").c_str()));
-				return true;
-			}
 			if (_section == "FLIES") {
 				const bool region = node->name == "FlyIdleRegion";
 				if (!region && node->name != "FlyPoints") {
@@ -381,22 +313,19 @@ static void createInventory() {
 }
 
 // CUtils::SetManSpeed (14FD94): the hero is the ANI_MAN of SC_COMMON
-static void setManSpeed(GameVar *gameVar, float speed) {
+static void setManSpeed(float speed) {
 	Scene *common = g_ngi->findScene(SC_COMMON);
 	AniObject *hero = common ? common->findAniObjectById(ANI_MAN, 0) : nullptr;
-	GameVar *data = gameVar->getSubVarByName("ANI_MAN");
-	if (!hero || !data)
+	if (!hero)
 		return;
+	const XmlNode &data = g_ngi->_stateManager->getRootData("ANI_MAN");
 	static const char *const lists[] = { "SpeedUp", "SpeedUpDouble", "SpeedUpHalf" };
 	for (int i = 0; i < 3; i++) {
-		const GameVar *list = data->getSubVarByName(lists[i]);
-		if (!list)
-			continue;
-		for (const GameVar *item = list->_subVars; item; item = item->_nextVarObj) {
-			Movement *movement = hero->getMovement(item->_value.intValue);
-			if (!movement)
-				continue;
-			movement->_loopDelay = i == 0 ? (int)(83.0f / speed) : (i == 1 ? 20 : 41);
+		const XmlNode &list = data.child(lists[i]);
+		for (uint j = 0; j < list.childCount(); j++) {
+			Movement *movement = hero->getMovement(list[j].attrInt("id", 0));
+			if (movement)
+				movement->_loopDelay = i == 0 ? static_cast<int>(83.0f / speed) : (i == 1 ? 20 : 41);
 		}
 	}
 }
@@ -584,13 +513,6 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	if (xml2015)
 		createSceneControllers(splash);
 
-	// CStateManager::InitData (19F814): data.xml
-	if (project._startSceneId == SC_INTRO1) {
-		XMLWalkParser walkParser(project._walkData);
-		if (!walkParser.loadFile("data/data.xml") || !walkParser.parse())
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe walking movements");
-	}
-
 	_gameVar = new GameVar();
 	GameVar *states = _gameVar->addSubVarAsInt("OBJSTATES", 0);
 	if (!xml2015) {
@@ -600,13 +522,13 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
 		g_ngi->setState(sO_EggCracker, g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
 	}
-	XMLSceneDataParser sceneDataParser(*_gameVar);
-	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
-	if (!xml2015)
+	if (!xml2015) {
+		// from 201509 on the readers of data.xml take the nodes of CStateManager::GetRootData
+		XMLSceneDataParser sceneDataParser(*_gameVar);
+		if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
 		g_ngi->lift_resetButtons(); // CStateManager::SetStartStates does it from 201509 on
 
-	if (!xml2015) {
 		// before 201509 the inventory is made, initialised and given its controller here
 		if (project._createInventory) {
 			createInventory();
@@ -683,7 +605,7 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	g_ngi->_preloadManager->loadFonts(); // CPreloadManager::LoadFonts
 	if (splash)
 		splash->incPercent(5);
-	setManSpeed(_gameVar, 4.0f); // CUtils::SetManSpeed
+	setManSpeed(4.0f); // CUtils::SetManSpeed
 	return Common::kNoError;
 }
 

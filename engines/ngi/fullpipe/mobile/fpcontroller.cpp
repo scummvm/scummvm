@@ -60,6 +60,7 @@
 #include "ngi/inventory.h"
 #include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -418,25 +419,21 @@ void FPController::resetSwipeParams() {
 	_touchX = _touchY = -1;
 }
 
-// CFPController::InitBorders: the points of the BORDER of the scene in data.xml
+// CFPController::InitBorders (14F804): the points of the BORDER of the scene in data.xml
 void FPController::initBorders() {
 	_hasLeftBorder = _hasRightBorder = false;
-	GameVar *scenes = g_ngi->getGameLoaderGameVar();
-	GameVar *sceneVar = scenes ? scenes->getSubVarByName(g_ngi->gameIdToStr(_scene->_sceneId)) : nullptr;
-	GameVar *border = sceneVar ? sceneVar->getSubVarByName("BORDER") : nullptr;
-	if (!border)
-		return;
-	for (GameVar *item = border->_subVars; item; item = item->_nextVarObj) {
-		const int x = item->getSubVarAsInt("x");
-		const int y = item->getSubVarAsInt("y");
-		if (item->_varName == "LeftBorder") {
+	const XmlNode &border = g_ngi->_stateManager->getRootData(g_ngi->gameIdToStr(_scene->_sceneId).c_str()).child("BORDER");
+	for (uint i = 0; i < border.childCount(); i++) {
+		const XmlNode &item = border[i];
+		// the original map keeps the first of a side
+		if (item.name() == "LeftBorder" && !_hasLeftBorder) {
 			_hasLeftBorder = true;
-			_leftBorderX = x;
-			_leftBorderY = y;
-		} else if (item->_varName == "RightBorder") {
+			_leftBorderX = item.attrFloat("x", 0.0f);
+			_leftBorderY = item.attrFloat("y", 0.0f);
+		} else if (item.name() == "RightBorder" && !_hasRightBorder) {
 			_hasRightBorder = true;
-			_rightBorderX = x;
-			_rightBorderY = y;
+			_rightBorderX = item.attrFloat("x", 0.0f);
+			_rightBorderY = item.attrFloat("y", 0.0f);
 		}
 	}
 }
@@ -1382,15 +1379,14 @@ int FPController::getCursorType(float x, float y) {
 
 // CFPController::FillCursorData (14F64C)
 void FPController::fillCursorData() {
-	GameVar *scenes = g_ngi->getGameLoaderGameVar();
-	GameVar *sceneVar = scenes ? scenes->getSubVarByName(g_ngi->gameIdToStr(_scene->_sceneId)) : nullptr;
-	GameVar *cursors = sceneVar ? sceneVar->getSubVarByName("CURSORS") : nullptr;
-	if (!cursors)
-		return;
-	for (GameVar *item = cursors->_subVars; item; item = item->_nextVarObj) {
-		uint32 id;
-		if (g_ngi->_gameProject->_objectIds.findId(item->_varName, id))
-			_cursorTypes[id] = item->_value.intValue;
+	const XmlNode &cursors = g_ngi->_stateManager->getRootData(g_ngi->gameIdToStr(_scene->_sceneId).c_str()).child("CURSORS");
+	for (uint i = 0; i < cursors.childCount(); i++) {
+		const XmlNode &item = cursors[i];
+		if (item.name() != "CURSOR")
+			continue;
+		const uint32 id = g_ngi->_gameProject->_objectIds.find(item.attrStr("id", ""));
+		if (!_cursorTypes.contains(id))
+			_cursorTypes[id] = item.attrInt("type", 0);
 	}
 }
 

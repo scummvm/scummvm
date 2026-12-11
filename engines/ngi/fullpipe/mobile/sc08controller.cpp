@@ -44,6 +44,7 @@
 #include "ngi/fullpipe/mobile/sc08controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -530,7 +531,7 @@ void Sc08Controller::onShow() {
 		_stairsVisible = true;
 	}
 
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_8"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_8"));
 	_flyPack->addFly(_scene, 100, 100, 0, 0);
 	if (g_ngi->getState(sO_TummyTrampie) == sO_IsSleeping)
 		_scene->_behaviorController->disableAllMusic();

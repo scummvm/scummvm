@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc28controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -314,7 +315,7 @@ void Sc28Controller::onShow() {
 		door->moveToStaticChain(ST_LFT28_CLOSED);
 		_scene->findPictureObjectById(PIC_SC28_DARK0, 0)->_flags |= 4;
 	}
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_28"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_28"));
 }
 
 // CSc28Controller::OnHide (18C358)

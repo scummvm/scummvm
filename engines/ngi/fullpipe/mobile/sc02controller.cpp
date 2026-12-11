@@ -41,6 +41,7 @@
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -104,7 +105,7 @@ void Sc02Controller::onShow() {
 			_boxOpen = true;
 			_boxDelay = scaledRandom(8300) + 12450;
 		}
-		_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_2"));
+		_flyPack->init(g_ngi->_stateManager->getRootData("SC_2"));
 	}
 	_eggInteracting = false;
 	_tutorial = "TUTORIAL_DO_EGG";

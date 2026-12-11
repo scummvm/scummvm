@@ -30,6 +30,7 @@ namespace NGI {
 class AniObject;
 class Scene;
 class ReactPolygonal;
+class XmlNode;
 
 struct FloaterArray1 {
 	int val1;
@@ -66,6 +67,8 @@ public:
 	uint16 _flyCounter = 0; // Android: copy id of the next fly
 
 	void init(GameVar *var);
+	/** CFlyPack::Init (1508A8): the data.xml node of the scene */
+	void init(const XmlNode &scene);
 	void addFly(Scene *sc, int x, int y, int priority, int flags);
 	// Windows: one logic tick (elapsed 1). Android (CFlyPack::OnUpdate): elapsed milliseconds.
 	void onUpdate(uint32 elapsed = 1);

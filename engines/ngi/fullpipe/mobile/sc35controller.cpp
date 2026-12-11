@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc35controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -174,7 +175,7 @@ void Sc35Controller::onShow() {
 	}
 	g_ngi->lift().enableButton(sO_Level6, projectId("ST_LBN_6N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC35_ENTERLIFT, QU_SC35_EXITLIFT);
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_35"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_35"));
 }
 
 // CSc35Controller::OnHide (1942A4)
