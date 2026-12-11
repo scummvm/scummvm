@@ -168,6 +168,14 @@ Common::Error CometEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	if (stream->err() || stream->eos() || version < SAVEGAME_VERSION_MIN || version > SAVEGAME_VERSION)
 		return Common::kReadingFailed;
 
+	// The header is at the end, so a cut-off file is rejected before the running game is touched
+	const int64 dataPos = stream->pos();
+	ExtendedSavegameHeader header;
+	const bool hasHeader = MetaEngine::readSavegameHeader(stream, &header);
+	stream->seek(dataPos);
+	if (!hasHeader)
+		return Common::kReadingFailed;
+
 	_animationMan->purgeAnimationSlots();
 
 	// close a choice menu or speech of the game being left
@@ -194,51 +202,6 @@ Common::Error CometEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	finishLoadedState();
 
 	return complete ? Common::kNoError : Common::kReadingFailed;
-}
-
-bool CometEngine::savegame(const char *filename, const char *description, bool isAutosave) {
-
-	Common::OutSaveFile *out;
-	if (!(out = g_system->getSavefileManager()->openForSaving(filename))) {
-		warning("Can't create file '%s', game not saved", filename);
-		return false;
-	}
-
-	bool written = saveGameStream(out, isAutosave).getCode() == Common::kNoError;
-	if (written) {
-		// This finalizes the file
-		getMetaEngine()->appendExtendedSave(out, getTotalPlayTime(), description, isAutosave);
-		written = !out->err();
-	}
-	delete out;
-
-	if (!written)
-		warning("Error writing '%s', game not saved", filename);
-	return written;
-}
-
-bool CometEngine::loadgame(const char *filename) {
-
-	Common::InSaveFile *in;
-	if (!(in = g_system->getSavefileManager()->openForLoading(filename))) {
-		warning("Can't open file '%s', game not loaded", filename);
-		return false;
-	}
-
-	// The header is at the end, so a cut-off file is rejected before the running game is touched
-	ExtendedSavegameHeader header;
-	bool loaded = MetaEngine::readSavegameHeader(in, &header);
-	if (loaded) {
-		in->seek(0);
-		loaded = loadGameStream(in).getCode() == Common::kNoError;
-	}
-	delete in;
-
-	if (loaded)
-		setTotalPlayTime(header.playtime);
-	else
-		warning("Error loading savegame '%s'", filename);
-	return loaded;
 }
 
 // Everything needed after loading a loaded state, basically restoring the scene, scripts, background, sprites and palette
@@ -387,31 +350,6 @@ void CometEngine::restartGame() {
 	_screen->clear();
 	_screen->update();
 	finishLoadedState();
-}
-
-Common::Error CometEngine::loadGameState(int slot) {
-	const char *fileName = getSavegameFilename(slot);
-	return loadgame(fileName) ? Common::kNoError : Common::kReadingFailed;
-}
-
-Common::Error CometEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
-	const char *fileName = getSavegameFilename(slot);
-	return savegame(fileName, description.c_str(), isAutosave) ? Common::kNoError : Common::kWritingFailed;
-}
-
-const char *CometEngine::getSavegameFilename(int num) {
-	static Common::String filename;
-	filename = getSavegameFilename(_targetName, num);
-	return filename.c_str();
-}
-
-Common::String CometEngine::getSavegameFilename(const Common::String &target, int num) {
-	assert(num >= 0 && num <= 999);
-
-	Common::String extension;
-	extension = Common::String::format("%03d", num);
-
-	return target + "." + extension;
 }
 
 } // End of namespace Comet

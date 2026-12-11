@@ -2522,16 +2522,15 @@ int GuiSaveLoadMenu::run() {
 	if (saveLoadMenuStatus == 1) {
 		if (_asSaveMenu) {
 			debugC(kDebugSaveLoad, "Save: %d", selectedItem);
-			_savegames[selectedItem].filename = Common::String::format("%s.%03d", _vm->getTargetName().c_str(), selectedItem);
 			// Saving from this screen ends a zoom
 			_vm->_screen->resetZoom();
-			if (!_vm->savegame(_savegames[selectedItem].filename.c_str(), _savegames[selectedItem].description.c_str()))
+			if (_vm->saveGameState(selectedItem, _savegames[selectedItem].description).getCode() != Common::kNoError)
 				showMessage(_vm->_textReader->getString(0, 8), true);
 			else if (!_vm->isFloppy()) // The floppy says nothing after saving
 				showMessage(_vm->_textReader->getString(0, 19));
 		} else {
 			debugC(kDebugSaveLoad, "Load: %d", selectedItem);
-			if (!_vm->loadgame(_savegames[selectedItem].filename.c_str())) {
+			if (_vm->loadGameState(selectedItem).getCode() != Common::kNoError) {
 				// The floppy has no message for a load that fails
 				if (!_vm->isFloppy())
 					showMessage(_vm->_textReader->getString(0, 1), true);
@@ -2591,14 +2590,12 @@ void GuiSaveLoadMenu::loadSavegamesList() {
 	// Row n is file number n: an empty row is a file that does not exist
 	for (int i = 0; i < 10; i++) {
 		_savegames[i].description.clear();
-		_savegames[i].filename.clear();
 	}
 	const SaveStateList saves = _vm->getMetaEngine()->listSaves(_vm->getTargetName().c_str());
 	for (const SaveStateDescriptor &save : saves) {
 		const int slot = save.getSaveSlot();
 		if (slot < 10) {
 			_savegames[slot].description = save.getDescription();
-			_savegames[slot].filename = CometEngine::getSavegameFilename(_vm->getTargetName(), slot);
 		}
 	}
 }

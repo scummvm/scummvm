@@ -349,22 +349,16 @@ public:
 	bool _inGameMenuDialog = false;
 	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
-	Common::Error loadGameState(int slot) override;
-	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 	// The last slot, so that it is not one of the rows of the game's own save screens
 	static const int kAutosaveSlot = 999;
 	int getAutosaveSlot() const override { return kAutosaveSlot; }
-	bool savegame(const char *filename, const char *description, bool isAutosave = false);
 	void createSaveThumbnail(Graphics::Surface &thumb);
-	bool loadgame(const char *filename);
 	void restartGame();
 	bool importOriginalSave(Common::SeekableReadStream &in);
 	void finishLoadedState();
 	void runLoadScreenRequest();
-	const char *getSavegameFilename(int num);
-	static Common::String getSavegameFilename(const Common::String &target, int num);
 
 	void syncAsPoint(Common::Serializer &s, Common::Point &point);
 	void syncAsRect(Common::Serializer &s, Common::Rect &rect);
