@@ -352,22 +352,20 @@ void FPController::onShow() {
 		_scene->_motionController->attachObject(hero());
 	_targetX = 0;
 	_targetY = 0;
-	_smooth = false;
-	_touching = false;
-	_dragged = false;
-	resetSwipeParams();
-	_lastTargetX = _lastTargetY = 0;
-	_failedTargetX = _failedTargetY = 0;
-	_interactObject = nullptr;
-	_swipeDirection = 0;
-	g_ngi->_sceneRect.moveTo(_scene->getPixelScroll().x, _scene->getPixelScroll().y);
-
 	// the interactions are on again, the helper pictures of the bar are hidden
 	getGameLoaderInteractionController()->_enabled = true;
 	if (_scene->_motionController)
 		_scene->_motionController->activate();
 	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ACTIONS")->hide();
 	g_ngi->_inventory->_guiManager->getElement("PIC_INV_HELPER_ZONES")->hide();
+	_smooth = false;
+	_touching = false;
+	_dragged = false;
+	resetSwipeParams();
+	_swipeDirection = 0;
+	_lastTargetX = _lastTargetY = 0;
+	_failedTargetX = _failedTargetY = 0;
+	_interactObject = nullptr;
 
 	enableArcadeButton(g_ngi->debugger().isCheater());
 
