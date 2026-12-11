@@ -37,7 +37,6 @@ struct WalkingBearder;
 
 int defaultUpdateCursor();
 class BaseModalObject;
-void sceneController_initInventory();
 class Chapter;
 
 int sceneIntro_updateCursor();

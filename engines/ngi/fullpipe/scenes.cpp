@@ -618,8 +618,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			_currSoundList1[_currSoundListCount++] = common->_soundList.get();
 
 		if (usesXMLProject()) {
-			// CGame::DoSetScene: every scene of the stack is hidden (CScene::OnHide), bottom first
+			// CGame::DoSetScene: the inventory and every scene of the stack are hidden, bottom first
 			scene->resetCurrLoadingObj();
+			if (_gameVersion >= 201509 && _inventory)
+				_inventory->onHide();
 			for (uint i = 0; i < _sceneStack.size(); i++)
 				_sceneStack[i]->onHide();
 			if (_preloadManager) {
@@ -663,7 +665,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			scene->_motionController->activate();
 		}
 		if (isAndroidFullPipe())
-			sceneController_initInventory();
+			_inventoryScene = _inventory;
 		_floaters->deleteAllFlies();
 		// the OnShow of every controller but the intro's ends with CTaskManager::VisitScene
 		if (_taskManager && scene->_sceneId != SC_INTRO1 && scene->_sceneId != SC_INTRO2)

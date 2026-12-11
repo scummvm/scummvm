@@ -63,17 +63,6 @@
 
 namespace NGI {
 
-// CInventoryController, inventory.xml
-void sceneController_initInventory() {
-	g_ngi->_inventoryScene = g_ngi->_inventory;
-	if (g_ngi->_inventory) {
-		if (!g_ngi->_inventory->_controller)
-			createSceneController(0); // CInventoryController
-		g_ngi->_inventory->_controller->onShow();
-		g_ngi->_inventory->recalcItemPos();
-	}
-}
-
 
 // CIDList::FindId: 0 for an unknown name
 static int findId(const Common::String &name) {

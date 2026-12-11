@@ -121,7 +121,7 @@ void InventoryController::onRenderTop(Common::Point scroll) {
 		static_cast<TutorialController *>(g_ngi->getCurrentScene()->_controller.get())->onRenderAfterInventory();
 	if (!_helperPicture)
 		_helperPicture = _scene->findPictureObjectById(PIC_SC_TUTORIAL_MARKER, 0);
-	if (_helperVisible && _helperPicture)
+	if (_helperVisible)
 		_helperPicture->render(Common::Point());
 }
 
@@ -234,8 +234,7 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 		return;
 	}
 	if (id == "PIC_INV_HELPER_ACTIONS" || id == "PIC_INV_HELPER_BUBBLE") {
-		if (g_ngi->_objHelperManager)
-			g_ngi->_objHelperManager->showObjHelperActionMessage();
+		g_ngi->_objHelperManager->showObjHelperActionMessage();
 		return;
 	}
 	if (id == "PIC_INV_TASK" || id == "PIC_INV_TASK_PRESSED") {
@@ -251,25 +250,14 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 		current = g_ngi->getCurrentScene();
 		if (current->_sceneId == SC_NOTEBOOK)
 			g_ngi->popScene();
-		else if (g_ngi->_taskManager)
+		else
 			g_ngi->_taskManager->showActiveTaskDialog(false);
 
 		// PIC_INV_TASK while the notebook is closed, PIC_INV_TASK_PRESSED while it is open
 		const bool pressed = id == "PIC_INV_TASK";
-		if (_scene->_guiManager) {
-			if (GuiElement *task = _scene->_guiManager->getElement("PIC_INV_TASK")) {
-				if (!pressed)
-					task->show();
-				else
-					task->hide();
-			}
-			if (GuiElement *taskPressed = _scene->_guiManager->getElement("PIC_INV_TASK_PRESSED")) {
-				if (pressed)
-					taskPressed->show();
-				else
-					taskPressed->hide();
-			}
-		}
+		GuiManager &gui = *g_ngi->_inventory->_guiManager;
+		gui.getElement("PIC_INV_TASK")->setVisible(!pressed);
+		gui.getElement("PIC_INV_TASK_PRESSED")->setVisible(pressed);
 	}
 	// the skip buttons belong to the controller of the current scene (CScene::OnGuiEvent)
 	if (id == "BTN_SKIP") {
