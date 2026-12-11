@@ -290,7 +290,7 @@ void TalkText::actorTalk(int actorIndex, int talkTextIndex, int color) {
 	_talkActorIndex = actorIndex;
 	_talkTextIndex = talkTextIndex;
 	if (_vm->isFloppy() || _talkieMode == 0 || _talkieMode == 1) {
-		_vm->_textReader->loadString(_textTableIndex + 3, _talkTextIndex, _actorTalkText);
+		_vm->_textReader->loadString(_textTableIndex + 3, _talkTextIndex, _actorTalkText, sizeof(_actorTalkText));
 		setText(_actorTalkText);
 	}
 	if (!_vm->isFloppy() && (_talkieMode == 2 || _talkieMode == 1))

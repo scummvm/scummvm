@@ -36,7 +36,7 @@ void GenericResource::internalLoad(Common::MemoryReadStream &stream) {
 
 // TextResource
 
-TextResource::TextResource() : _data(NULL), _stringCount(0), _stringOffsets(NULL) {
+TextResource::TextResource() : _data(NULL), _stringCount(0), _textSize(0), _stringOffsets(NULL) {
 }
 
 TextResource::~TextResource() {
@@ -51,6 +51,8 @@ void TextResource::free() {
 void TextResource::internalLoad(Common::MemoryReadStream &stream) {
 	uint32 firstOffs = stream.readUint32LE();
 	uint32 size = stream.size();
+	if (firstOffs < 4 || firstOffs > size)
+		error("TextResource::internalLoad() Invalid text table");
 	_stringCount = firstOffs / 4;
 	_stringOffsets = new uint32[_stringCount + 1];
 	_stringOffsets[0] = 0;
@@ -58,23 +60,52 @@ void TextResource::internalLoad(Common::MemoryReadStream &stream) {
 		_stringOffsets[i] = stream.readUint32LE() - firstOffs;
 	_stringOffsets[_stringCount] = size - firstOffs;
 	size -= firstOffs; // size of text data
-	_data = new byte[size];
+	_textSize = size;
+	// One byte more: loadString() copies up to the '*' that follows a string, also for the last one
+	_data = new byte[size + 1];
 	stream.read(_data, size);
 	// decrypt the text data
 	for (uint i = 0; i < size; i++)
 		_data[i] = _data[i] - 0x54 * (i + 1);
+	_data[size] = '*';
+}
+
+bool TextResource::hasString(uint stringIndex) const {
+	return stringIndex < _stringCount && _stringOffsets[stringIndex] < _textSize;
 }
 
 byte *TextResource::getString(uint stringIndex) {
 	//	We add 1 to the offset since that's where the actual text starts.
 	//	The leftover byte at the beginning is the '*'-character, which
 	//	serves as string terminator for the preceeding string.
+	// Some tables end in garbage offsets (one of the German ones does)
+	if (!hasString(stringIndex)) {
+		warning("TextResource::getString() No string %u", stringIndex);
+		static byte emptyText[] = { '*', 0 };
+		return emptyText;
+	}
 	return _data + _stringOffsets[stringIndex] + 1;
 }
 
-void TextResource::loadString(uint stringIndex, byte *buffer) {
-	int stringLen = _stringOffsets[stringIndex + 1] - _stringOffsets[stringIndex];
-	memcpy(buffer, getString(stringIndex), stringLen);
+void TextResource::loadString(uint stringIndex, byte *buffer, uint bufferSize) {
+	assert(bufferSize >= 2);
+	const byte *text = getString(stringIndex);
+	uint32 length = 0;
+	bool cut = true;
+	if (hasString(stringIndex)) {
+		const uint32 start = _stringOffsets[stringIndex], end = _stringOffsets[stringIndex + 1];
+		cut = end <= start || end > _textSize;
+		length = (cut ? _textSize : end) - start;
+		if (length > bufferSize - 2) {
+			length = bufferSize - 2;
+			cut = true;
+		}
+	}
+	memcpy(buffer, text, length);
+	if (cut) {
+		buffer[length] = 0;
+		buffer[length + 1] = '*';
+	}
 }
 
 // FontResource

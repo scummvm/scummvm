@@ -119,7 +119,7 @@ public:
 	void setTextFilename(const char *filename);
 	TextResource *loadTextResource(uint tableIndex);
 	byte *getString(uint tableIndex, uint stringIndex);
-	void loadString(uint tableIndex, uint stringIndex, byte *buffer);
+	void loadString(uint tableIndex, uint stringIndex, byte *buffer, uint bufferSize);
 protected:
 	CometEngine *_vm;
 	Common::String _textFilename;

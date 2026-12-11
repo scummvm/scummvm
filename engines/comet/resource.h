@@ -56,12 +56,14 @@ public:
 	~TextResource();
 
 	byte *getString(uint stringIndex);
-	void loadString(uint stringIndex, byte *buffer);
+	void loadString(uint stringIndex, byte *buffer, uint bufferSize);
 	uint count() const { return _stringCount; }
 protected:
 	byte *_data;
 	uint _stringCount;
+	uint32 _textSize;
 	uint32 *_stringOffsets;
+	bool hasString(uint stringIndex) const;
 	void free();
 	void internalLoad(Common::MemoryReadStream &stream);
 };

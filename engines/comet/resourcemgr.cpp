@@ -235,8 +235,8 @@ byte *TextReader::getString(uint tableIndex, uint stringIndex) {
 	return getCachedTextResource(tableIndex)->getString(stringIndex);
 }
 
-void TextReader::loadString(uint tableIndex, uint stringIndex, byte *buffer) {
-	getCachedTextResource(tableIndex)->loadString(stringIndex, buffer);
+void TextReader::loadString(uint tableIndex, uint stringIndex, byte *buffer, uint bufferSize) {
+	getCachedTextResource(tableIndex)->loadString(stringIndex, buffer, bufferSize);
 }
 
 TextResource *TextReader::getCachedTextResource(uint tableIndex) {
