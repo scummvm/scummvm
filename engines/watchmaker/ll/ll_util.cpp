@@ -426,7 +426,7 @@ void UpdateRoomVisibility(WGame &game) {
 bool SetBndLevel(WGame &game, const char *roomname, int32 lev) {
 	t3dBODY *t  = nullptr;
 	if (roomname && (roomname[0] != '\0')) {
-		_vm->_roomManager->getRoomIfLoaded(roomname);
+		t = _vm->_roomManager->getRoomIfLoaded(roomname);
 	} else t = t3dCurRoom;
 
 	if (!t) {
