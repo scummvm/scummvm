@@ -41,6 +41,13 @@ static Vector2 moveSize(Movement *mov, int idx, int dynidx) {
 	return size;
 }
 
+// the phases of a movement; the Windows ones count through the dynamic movement
+static int phaseCount(Movement *mov) {
+	if (g_ngi->_gameVersion < 201509 && mov->_currMovement)
+		return mov->_currMovement->_phases.size();
+	return mov->_phases.size();
+}
+
 void AniHandler::detachAllObjects() {
 	_items.clear();
 }
@@ -596,7 +603,7 @@ int AniHandler::seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool
 
 			int stidx = getStaticIndex(idx, mov->_nextStatic);
 			int recalc = seekWay(idx, stidx, st2idx, allowReverse, linkedOnly);
-			int sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
+			int sz = phaseCount(mov);
 			debugC(1, kDebugPathfinding, "AniHandler::seekWay, want idx: %d, off: %d (%d + %d), sz: %d", idx, stidx + st2idx * _items[idx].statics.size(), stidx, st2idx, item.transitions.size());
 
 			int newsz = sz + item.transitions[stidx + st2idx * _items[idx].statics.size()].frameCount;
@@ -636,7 +643,7 @@ int AniHandler::seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool
 				item.transitions[subIdx].staticsIndex = stidx;
 				item.transitions[subIdx].movementCount = recalc + 1;
 
-				int sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
+				int sz = phaseCount(mov);
 
 				item.transitions[subIdx].frameCount = sz + item.transitions[stidx + st2idx * _items[idx].statics.size()].frameCount;
 
@@ -755,8 +762,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 Vector2 AniHandler::getNumCyclesF(Movement *mov, float x, float y, int *mult, int *len, bool flag, bool mirror) {
 	const Vector2 size = mov->getCenterMovementSizeF(0, -1);
 	const bool vertical = fabsf(size.y) > fabsf(size.x);
-	// the phases of the original have no end statics
-	const int phases = (int)(mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size()) - 1;
+	const int phases = phaseCount(mov);
 
 	int cycles = 0;
 	if (vertical) {
@@ -772,9 +778,12 @@ Vector2 AniHandler::getNumCyclesF(Movement *mov, float x, float y, int *mult, in
 	if (flag) {
 		int i = 0;
 		for (;; ++i) {
+			// i >= phases ends the loop anyway; the original reads the size of a frame past the end first
+			if (i >= phases)
+				break;
 			const Vector2 part = mov->getCenterMovementSizeF(0, i);
 			const float reached = vertical ? fabsf(part.y) + fabsf((float)cycles * size.y) : fabsf(part.x) + fabsf((float)cycles * size.x);
-			if (reached >= (vertical ? fabsf(y) : fabsf(x)) || i >= phases)
+			if (reached >= (vertical ? fabsf(y) : fabsf(x)))
 				break;
 		}
 		*len = i - 1;
@@ -867,11 +876,8 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 
 	debugC(4, kDebugPathfinding, "CAniHandler::MakeRunQueue-: Src=(%d,%d),Dest=(%d,%d)", (int)mkQueue->x2, (int)mkQueue->y2, (int)mkQueue->x1, (int)mkQueue->y1);
 
-	if (!ani->currMovement() && !ani->currStatics())
-		return nullptr;
-
 	if (!(mkQueue->flags & 1))
-		mkQueue->staticsId1 = ani->currMovement() ? ani->currMovement()->_nextStatic->_id : ani->getStaticsId();
+		mkQueue->staticsId1 = ani->currMovement() ? ani->currMovement()->_nextStaticId : ani->getStaticsId();
 
 	if ((mkQueue->flags & 0x30) != 0x30) {
 		Vector2 center = ani->getCenterF();
