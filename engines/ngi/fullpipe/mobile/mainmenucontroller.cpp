@@ -49,18 +49,6 @@ namespace NGI {
 
 namespace {
 
-// CSettings::GetIsFull: the settings are not ported, the game counts as the full version
-bool settingsIsFull() {
-	warnOnce("CSettings::GetIsFull: the settings are not ported (the game counts as the full version)");
-	return true;
-}
-
-// CSettings::IsChapterUnlocked
-bool settingsIsChapterUnlocked(int chapter) {
-	warnOnce("CSettings::IsChapterUnlocked: the settings are not ported (no chapter is locked)");
-	return true;
-}
-
 // CGame::SetScene(sceneId, entranceId)
 void setScene(int sceneId, int entranceId) {
 	g_ngi->_gameLoader->preloadScene(sceneId, entranceId);
@@ -203,7 +191,7 @@ void MainMenuController::enableDebugMenu() {
 // CMainMenu::InitButtons (19BD58)
 void MainMenuController::initButtons() {
 	GuiElement *button = nullptr;
-	if (settingsIsFull() || settingsIsChapterUnlocked(9)) {
+	if (g_ngi->settings().getIsFull() || g_ngi->settings().isChapterUnlocked(9)) {
 		if ((button = guiElement(_scene, "BTN_MNU_CONTINUE")))
 			button->setPos(197, 147);
 		if ((button = guiElement(_scene, "BTN_MNU_RESTART")))
@@ -381,8 +369,10 @@ bool MainMenuController::onMouseLKeyUp(uint32 id, float x, float y) {
 		_debugSequence.push_back(GD_MNU_DEBUG1);
 	}
 
-	if (_debugSequence.size() == 3)
-		warnOnce("CSettings::SetDebugPurchase and PreSave: the settings are not ported");
+	if (_debugSequence.size() == 3) {
+		g_ngi->settings().setDebugPurchase(true);
+		g_ngi->settings().preSave();
+	}
 	return true;
 }
 
