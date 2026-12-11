@@ -162,8 +162,6 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 		_map->cleanXml();
 	if (_stateManager)
 		_stateManager->cleanXml(); // SetStartStates
-	if (_exitManager)
-		_exitManager->cleanXml();
 	if (_taskManager)
 		_taskManager->cleanXml();
 	if (_tutorialManager)
@@ -185,6 +183,10 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 		}
 		removeSceneInStack(0);
 	}
+
+	// the original runs this before RemoveCopies and then uses the freed arrows (D820)
+	if (_exitManager)
+		_exitManager->cleanXml();
 
 	// CBaseSettings::Load (ED27A)
 	cleanXml(false);
