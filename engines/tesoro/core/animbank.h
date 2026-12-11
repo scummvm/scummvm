@@ -24,6 +24,7 @@
 
 #include "common/array.h"
 #include "common/ptr.h"
+#include "common/serializer.h"
 #include "common/stream.h"
 
 #include "tesoro/core/animimage.h"
@@ -126,15 +127,10 @@ public:
 	/** Puts the play head on a step without touching anything else. */
 	void setCurrent(uint16 step) { _current = step; }
 
-	/**
-	 * Save-game form: the first and last step (16 bits each), then only the low byte of the step being
-	 * played and of the play flags. Loading leaves the other bytes of those two as they were.
-	 */
-	/** Bytes saveState writes: first and last (2 each), the low byte of the current step and of the flags. */
+	/** Bytes syncState covers: first and last step (2 each), the low byte of the current step and of the flags. */
 	static const uint kSavedStateSize = 6;
 
-	void saveState(Common::WriteStream &stream) const;
-	void loadState(Common::ReadStream &stream);
+	void syncState(Common::Serializer &s);
 
 	/** Forgets the movement computed by advance(). */
 	void clearMovement() { _movementX = _movementY = 0; }

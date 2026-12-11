@@ -300,19 +300,15 @@ void AnimPlayer::advance(int32 now) {
 	}
 }
 
-void AnimPlayer::saveState(Common::WriteStream &stream) const {
-	stream.writeUint16LE(_first);
-	stream.writeUint16LE(_last);
-	stream.writeByte((byte)_current);
-	stream.writeByte((byte)_flags);
-}
-
-void AnimPlayer::loadState(Common::ReadStream &stream) {
+void AnimPlayer::syncState(Common::Serializer &s) {
 	// Only the low byte of the current step and of the flags is saved; the rest stays as it is.
-	_first = stream.readUint16LE();
-	_last = stream.readUint16LE();
-	_current = (_current & 0xff00) | stream.readByte();
-	_flags = (_flags & ~0xffu) | stream.readByte();
+	byte current = (byte)_current, flags = (byte)_flags;
+	s.syncAsUint16LE(_first);
+	s.syncAsUint16LE(_last);
+	s.syncAsByte(current);
+	s.syncAsByte(flags);
+	_current = (_current & 0xff00) | current;
+	_flags = (_flags & ~0xffu) | flags;
 }
 
 void AnimPlayer::pause(int32 now) {

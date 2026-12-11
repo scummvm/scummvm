@@ -20,6 +20,8 @@
  */
 
 #include "common/config-manager.h"
+#include "common/endian.h"
+#include "common/ptr.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/textconsole.h"
@@ -319,57 +321,65 @@ Level *World::startGame() {
 }
 
 void World::saveGame(Common::WriteStream &stream) {
+	SaveSerializer s(nullptr, &stream);
 	Jim *player = jim();
 	Level *where = jimLevel();
 	// The file starts with the small picture of the scene.
 	Common::Array<uint16> picture(Cursor::kThumbWidth * Cursor::kThumbHeight, 0);
 	if (_thumbnail.size() == picture.size())
 		picture = _thumbnail;
-	stream.write(&picture[0], picture.size() * 2);
-	stream.writeSint32LE(where ? where->index() : -1);
-	player->saveState(stream);
+	s.syncPicture(&picture[0], picture.size());
+	int32 slot = where ? where->index() : -1;
+	s.syncAsSint32LE(slot);
+	player->syncState(s);
 
 	uint32 count = 0;
 	for (int i = 0; i < kLevelCount; ++i)
 		count += _levels[i] ? 1 : 0;
-	stream.writeUint32LE(count);
+	s.syncAsUint32LE(count);
 	for (int i = 0; i < kLevelCount; ++i) {
 		if (!_levels[i])
 			continue;
-		stream.writeUint32LE((uint32)i);
-		_levels[i]->saveState(stream);
-		_levels[i]->saveRecords(stream, player);
+		uint32 index = (uint32)i;
+		s.syncAsUint32LE(index);
+		_levels[i]->syncState(s);
+		_levels[i]->syncRecords(s, player);
 	}
 	if (_interface)
-		_interface->saveRecords(stream, player);
+		_interface->syncRecords(s, player);
 }
 
-Level *World::loadGame(Common::ReadStream &stream) {
+Level *World::loadGame(Common::SeekableReadStream &stream) {
+	SaveSerializer s(&stream, nullptr);
 	Jim *player = jim();
 	Common::Array<uint16> picture(Cursor::kThumbWidth * Cursor::kThumbHeight);
-	if (stream.read(&picture[0], picture.size() * 2) != picture.size() * 2)
+	s.syncPicture(&picture[0], picture.size());
+	if (s.pastEnd() || s.err())
 		return nullptr;
 	setSlotPicture(&picture[0]);
-	const int32 slot = stream.readSint32LE();
-	player->loadState(stream);
+	int32 slot = -1;
+	s.syncAsSint32LE(slot);
+	player->syncState(s);
 
-	const uint32 count = stream.readUint32LE();
-	for (uint32 n = 0; n < count && !stream.eos(); ++n) {
-		const uint32 index = stream.readUint32LE();
+	uint32 count = 0;
+	s.syncAsUint32LE(count);
+	for (uint32 n = 0; n < count && !s.pastEnd(); ++n) {
+		uint32 index = 0;
+		s.syncAsUint32LE(index);
 		Level *visited = index < (uint32)kLevelCount ? level((int)index) : nullptr;
 		if (!visited) {
 			warning("Tesoro: the saved game names level %u, which does not exist", index);
 			return nullptr;
 		}
-		visited->loadState(stream);
-		if (!visited->loadRecords(stream))
+		visited->syncState(s);
+		if (!visited->syncRecords(s, player))
 			return nullptr;
 	}
-	if (_interface && !_interface->loadRecords(stream))
+	if (_interface && !_interface->syncRecords(s, player))
 		return nullptr;
 
 	Level *where = level(slot);
-	if (!where || where->roomCount() == 0 || stream.eos())
+	if (!where || where->roomCount() == 0 || s.pastEnd())
 		return nullptr;
 	player->enterLevel(where, &where->room(0), player->x(), player->y());
 	player->setFacing(player->facing());
@@ -399,26 +409,26 @@ void World::setSlotPicture(const uint16 *pixels) {
 	if (!player.bank() || player.bank()->stepCount() == 0 || !player.bank()->step(0).hasImage())
 		return;
 	byte *target = player.bank()->mutableImage((uint)player.bank()->step(0).imageIndex).pixelData();
-	const uint32 bytes = Cursor::kThumbWidth * Cursor::kThumbHeight * 2;
 	if (!target) {
 		warning("Tesoro: the save screen's picture is not loaded");
 		return;
 	}
-	if (pixels)
-		memcpy(target, pixels, bytes);
-	else
-		memset(target, 0, bytes);
+	// Image pixels are little endian.
+	for (uint i = 0; i < Cursor::kThumbWidth * Cursor::kThumbHeight; ++i)
+		WRITE_LE_UINT16(target + 2 * i, pixels ? pixels[i] : 0);
 }
 
 void World::showSlotPicture(int slot) {
 	Common::Array<uint16> pixels(Cursor::kThumbWidth * Cursor::kThumbHeight);
-	Common::InSaveFile *file = slot >= 0 ? _engine.getSaveFileManager()->openForLoading(_engine.getSaveStateName(slot)) : nullptr;
-	if (file && file->read(&pixels[0], pixels.size() * 2) == pixels.size() * 2) {
-		delete file;
-		setSlotPicture(&pixels[0]);
-		return;
+	Common::ScopedPtr<Common::InSaveFile> file(slot >= 0 ? _engine.getSaveFileManager()->openForLoading(_engine.getSaveStateName(slot)) : nullptr);
+	if (file) {
+		SaveSerializer s(file.get(), nullptr);
+		s.syncPicture(&pixels[0], pixels.size());
+		if (!s.pastEnd() && !s.err()) {
+			setSlotPicture(&pixels[0]);
+			return;
+		}
 	}
-	delete file;
 	setSlotPicture(nullptr);
 }
 

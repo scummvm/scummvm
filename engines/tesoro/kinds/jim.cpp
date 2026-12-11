@@ -326,24 +326,23 @@ void Jim::draw(const Camera &camera, Display &display) {
 	_speaker.drawJim();
 }
 
-void Jim::saveState(Common::WriteStream &stream) const {
-	stream.writeSint32LE(_x);
-	stream.writeSint32LE(_y);
-	stream.writeSint32LE(_facing);
-	stream.writeByte(_anim.selectedBank());
-	stream.writeUint32LE(_world.progressBytes());
-	stream.writeUint32LE(_flags);
-}
-
-void Jim::loadState(Common::ReadStream &stream) {
-	_walking = false;
-	_world.removeFromMainList(this);
-	_x = stream.readSint32LE();
-	_y = stream.readSint32LE();
-	_facing = stream.readSint32LE();
-	_anim.setSelectedBank(stream.readByte());
-	_world.setProgressBytes(stream.readUint32LE());
-	_flags = stream.readUint32LE();
+void Jim::syncState(Common::Serializer &s) {
+	if (s.isLoading()) {
+		_walking = false;
+		_world.removeFromMainList(this);
+	}
+	s.syncAsSint32LE(_x);
+	s.syncAsSint32LE(_y);
+	s.syncAsSint32LE(_facing);
+	byte bank = _anim.selectedBank();
+	s.syncAsByte(bank);
+	uint32 progress = _world.progressBytes();
+	s.syncAsUint32LE(progress);
+	s.syncAsUint32LE(_flags);
+	if (s.isLoading()) {
+		_anim.setSelectedBank(bank);
+		_world.setProgressBytes(progress);
+	}
 }
 
 int Jim::useItem(int item) { return item == 37 ? _world.useItemOnInterface() : 0; }

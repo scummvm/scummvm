@@ -401,22 +401,32 @@ Object *Level::findObject(uint64 key) {
 	return nullptr;
 }
 
-void Level::saveRecords(Common::WriteStream &stream, const Object *skip) const {
-	for (uint i = 0; i < _objects.size(); ++i) {
-		const Object *object = _objects[i];
-		if (object == skip)
-			continue;
-		stream.writeUint64LE(object->nameKey());
-		stream.writeUint32LE(object->flags());
-		object->saveState(stream);
-	}
-	stream.writeUint64LE(0);
+static void syncRecord(Common::Serializer &s, Object &object) {
+	uint32 flags = object.flags();
+	s.syncAsUint32LE(flags);
+	object.setFlags(flags);
+	object.syncState(s);
 }
 
-bool Level::loadRecords(Common::ReadStream &stream) {
+bool Level::syncRecords(SaveSerializer &s, const Object *skip) {
+	uint64 key = 0;
+	if (s.isSaving()) {
+		for (uint i = 0; i < _objects.size(); ++i) {
+			Object *object = _objects[i];
+			if (object == skip)
+				continue;
+			key = object->nameKey();
+			s.syncAsUint64LE(key);
+			syncRecord(s, *object);
+		}
+		key = 0;
+		s.syncAsUint64LE(key);
+		return true;
+	}
+
 	for (;;) {
-		const uint64 key = stream.readUint64LE();
-		if (stream.eos())
+		s.syncAsUint64LE(key);
+		if (s.pastEnd())
 			return false;
 		if (key == 0)
 			return true;
@@ -426,8 +436,7 @@ bool Level::loadRecords(Common::ReadStream &stream) {
 			warning("Level: the saved game names an object this level does not have");
 			return false;
 		}
-		object->setFlags(stream.readUint32LE());
-		object->loadState(stream);
+		syncRecord(s, *object);
 	}
 }
 
