@@ -409,7 +409,7 @@ void MapWindowController::onShow() {
 		const float positionY = current->_y;
 		const Vector2 size = current->getSizeF();
 		const float scrollX = (positionX + size.x * 0.5f) - (float)(g_ngi->gameWidth() >> 1);
-		const float scrollY = (positionY + size.y * 0.5f) - (float)(g_ngi->_backgroundSurface.h >> 1);
+		const float scrollY = (positionY + size.y * 0.5f) - (float)(g_ngi->_render._height >> 1);
 		setScroll(scrollX, scrollY);
 
 		// PIC_MAP_I02 and PIC_MAP_I01 (1 pixel higher) mark the scene below, SetPos keeps their z
@@ -459,10 +459,12 @@ void MapWindowController::onUpdate(uint32 elapsed) {
 			_touchX = _touchX - x;
 		if (y < 0.0f)
 			_touchY = previousTouchY - y;
-		if (x > (float)(_scene->_dims.x - g_ngi->gameWidth()))
-			_touchX = ((_touchX + (float)_scene->_dims.x) - (float)g_ngi->gameWidth()) - x;
-		if (y > (float)(_scene->_dims.y - g_ngi->_backgroundSurface.h))
-			_touchY = ((_touchY + (float)_scene->_dims.y) - (float)g_ngi->_backgroundSurface.h) - y;
+		// the sizes are converted as unsigned, as the original does
+		const Render &render = g_ngi->_render;
+		if (x > static_cast<float>(static_cast<uint32>(_scene->_dims.x - render._width)))
+			_touchX = ((_touchX + static_cast<float>(_scene->_dims.x)) - static_cast<float>(static_cast<uint32>(render._width))) - x;
+		if (y > static_cast<float>(static_cast<uint32>(_scene->_dims.y - render._height)))
+			_touchY = ((_touchY + static_cast<float>(_scene->_dims.y)) - static_cast<float>(static_cast<uint32>(render._height))) - y;
 		setScroll(x, y);
 	}
 
