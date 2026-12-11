@@ -70,14 +70,6 @@ inline uint32 pacingNextRetraceMillis(uint32 now, uint32 base) {
 	return base + (uint32)((k * 1000000 + kRetraceMilliHz - 1) / kRetraceMilliHz);
 }
 
-// Output samples until the next song tick: the music ticks once per timer interrupt. 'carry' keeps the left-over
-// part of a sample between calls.
-inline uint32 pacingMusicTickSamples(uint32 outputRate, uint32 &carry) {
-	const uint64 total = (uint64)outputRate * kTimerDivisor + carry;
-	carry = (uint32)(total % kTimerClockHz);
-	return (uint32)(total / kTimerClockHz);
-}
-
 } // End of namespace Comet
 
 #endif
