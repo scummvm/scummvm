@@ -98,7 +98,7 @@ public:
 	/** CObjHelperManager::GetSavePath (160F48, vtable slot 6): the file of the saved state */
 	Common::String getSavePath(bool temp);
 	/** CObjHelperManager::GetXmlData (1609F0, slot 7) */
-	void getXmlData();
+	void getXmlData(Common::String &text);
 	/** CObjHelperManager::SetXmlData (160E20, slot 8): "objHelperCount" */
 	void setXmlData(const XmlNode &node);
 	/** GetXmlData and SetXmlData for the savegames */

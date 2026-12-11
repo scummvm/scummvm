@@ -35,6 +35,7 @@
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
@@ -240,8 +241,11 @@ Common::String ObjHelperManager::getSavePath(bool temp) {
 }
 
 // CObjHelperManager::GetXmlData (1609F0): OBJHELPER with objHelperCount (CXmlSerializer)
-void ObjHelperManager::getXmlData() {
-	warnOnce("CObjHelperManager::GetXmlData: the XML serializer of CGObject::SaveXml is not ported, objhelper.sav is not written");
+void ObjHelperManager::getXmlData(Common::String &text) {
+	xmlCreateHeader(text);
+	xmlOpenNodeWithAttr(text, "OBJHELPER");
+	xmlSerializeU32(text, "objHelperCount", _count);
+	xmlCloseNodeWithAttr(text);
 }
 
 // CObjHelperManager::SetXmlData (160E20)
