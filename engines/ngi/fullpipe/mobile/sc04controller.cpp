@@ -690,7 +690,7 @@ void Sc04Controller::onClickPlank() {
 	if (manCanJump()) {
 		doManJump();
 	} else if (heroOnLadder()) {
-		g_ngi->playSound(SND_4_033, 0);
+		g_ngi->_soundManager.play(SND_4_033, 0, -1.0f, -1.0f, 0);
 	} else if (!_arcade) {
 		_scene->runQueue(QU_PNK_CLICK, 4);
 	}
@@ -1392,12 +1392,13 @@ void Sc04Controller::onUpdate(uint32 elapsed) {
 		FPController::onUpdate(elapsed);
 		return;
 	}
+	SoundManager &sounds = g_ngi->_soundManager;
 	if (_arcade) {
-		if (!isSoundPlayed(SND_MUS_SC04_START) && !isSoundPlayed(SND_MUS_SC04_LOOP) && !isSoundPlayed(SND_MUS_SC04_STOP1) && !isSoundPlayed(SND_MUS_SC04_STOP2)) {
+		if (!sounds.isPlayed(SND_MUS_SC04_START, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP1, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP2, 0)) {
 			if (!_musicStopped)
-				g_ngi->playSound(SND_MUS_SC04_LOOP, 1);
+				sounds.playInScene(_scene->_sceneId, SND_MUS_SC04_LOOP, 1, -1.0f, -1.0f, 0);
 		}
-	} else if (!isSoundPlayed(SND_MUS_SC04_STOP2) && !isSoundPlayed(SND_MUS_SC04_LOOP)) {
+	} else if (!sounds.isPlayed(SND_MUS_SC04_STOP2, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0)) {
 		_scene->_behaviorController->enableAllMusic();
 	}
 	FPController::onUpdate(elapsed);
