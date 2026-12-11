@@ -617,6 +617,10 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 		return Common::kNoError;
 	}
 
+	// CStateManager::InitData (19F814): data.xml, before the objects are read
+	g_ngi->_stateManager.reset(new StateManager);
+	if (!g_ngi->_stateManager->initData("data/data.xml"))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
 	Common::Error result = onShow();
 	if (result.getCode() != Common::kNoError)
 		return result;
@@ -628,12 +632,8 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	if (splash)
 		splash->incPercent(5);
 	// CStateManager::Init (objstates.xml), SetStartStates, SetActivity; GameVar stays the save store
-	g_ngi->_stateManager.reset(new StateManager);
 	if (!g_ngi->_stateManager->init("data/objstates.xml"))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
-	// CStateManager::InitData (19F814): data.xml
-	if (!g_ngi->_stateManager->initData("data/data.xml"))
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
 	if (splash)
 		splash->incPercent(5);
 	g_ngi->_stateManager->setStartStates();
