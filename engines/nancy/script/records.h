@@ -76,6 +76,10 @@ public:
 	// Before Nancy26, records of the same z draw in the order they were made
 	void setScriptZ(double z, const SceneContext &context, uint32 recordOrder = 0);
 
+	// Draws something that isn't a record at a script z, in a stream that is the
+	// given steps in front
+	static void placeAmongRecords(RenderObject &object, double z, int32 zOffset);
+
 	// The z order of a script z in a stream that is the given steps in front
 	static uint16 getScriptZOrder(double z, int32 zOffset);
 	static uint16 getBackgroundZOrder(int32 zOffset);

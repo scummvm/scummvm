@@ -272,18 +272,22 @@ void RecordGraphic::setScriptZ(double z, const SceneContext &context, uint32 rec
 		g_nancy->_graphics->reorderObject(this);
 	}
 
-	setLayer(getScriptLayer(context.getZOffset()));
+	placeAmongRecords(*this, z, context.getZOffset());
+	setViewTransform(context.getViewTransform());
+}
+
+void RecordGraphic::placeAmongRecords(RenderObject &object, double z, int32 zOffset) {
+	object.setLayer(getScriptLayer(zOffset));
 	// The games sort the records by their z as a double. Dossier2 scene 3500 puts
 	// the fish at 1e-10, under the floor at 1e-5. Nancy26 gives each record a z
 	// order of its own from that sort, by its rank, so it doesn't need this.
 	if (hasStreamLayers()) {
-		setExactZ(z);
+		object.setExactZ(z);
 	} else if (g_nancy->getGameType() < kGameTypeNancy26) {
-		setExactZ(z + context.getZOffset());
+		object.setExactZ(z + zOffset);
 	}
 
-	setZOrder(getScriptZOrder(z, context.getZOffset()));
-	setViewTransform(context.getViewTransform());
+	object.setZOrder(getScriptZOrder(z, zOffset));
 }
 
 Common::Rect getTransformedDest(const ScriptRect &dest, const ScriptMatrix &transform, int width, int height) {

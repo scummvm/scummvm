@@ -89,6 +89,11 @@ public:
 	void setOwner(const void *owner) { _owner = owner; }
 	const void *getOwner() const { return _owner; }
 
+	// Nancy19: a panel made by a scene goes where its records go, in the
+	// viewport and scaled along with the game, e.g. the password box of
+	// Nancy21 scene 4899. Set before the panel is placed.
+	void setInViewport() { _isInViewport = true; setNativeResolution(false); }
+
 	bool hasControl(const Common::String &name) const;
 
 	// Nancy19: a panel that doesn't capture clicks only takes the mouse over its controls
@@ -167,6 +172,7 @@ private:
 	bool _savesState = true;
 	bool _capturesClicks = true;
 	const void *_owner = nullptr;
+	bool _isInViewport = false;
 	ObjectFactory *_objectFactory = nullptr;
 	const INVD::Item *_newItem = nullptr;	// the item whose button is being made
 

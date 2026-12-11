@@ -24,6 +24,9 @@
 #include "engines/nancy/input.h"
 #include "engines/nancy/util.h"
 
+#include "engines/nancy/state/scene.h"
+#include "engines/nancy/ui/viewport.h"
+
 #include "common/algorithm.h"
 #include "common/memstream.h"
 #include "common/system.h"
@@ -126,6 +129,11 @@ void Panel::readBackground(Common::SeekableReadStream &stream) {
 void Panel::place() {
 	Common::Rect screenPosition = _background->_bounds;
 	_background->_bounds.moveTo(0, 0);
+
+	if (_isInViewport) {
+		const Common::Rect &viewport = NancySceneState.getViewport().getScreenPositionRaw();
+		screenPosition.translate(viewport.left, viewport.top);
+	}
 
 	moveTo(screenPosition);
 	_drawSurface.create(screenPosition.width(), screenPosition.height(), g_nancy->_graphics->getTransparentPixelFormat());
@@ -934,7 +942,8 @@ Control *Panel::getControlAt(const Common::Point &pos) const {
 
 bool Panel::handleInput(NancyInput &input, bool canHover, bool &isOverControl) {
 	isOverControl = false;
-	Common::Point pos(input.screenMousePos.x - _screenPosition.left, input.screenMousePos.y - _screenPosition.top + _scrollOffset);
+	const Common::Point mousePos = isNativeResolution() ? input.screenMousePos : input.mousePos;
+	Common::Point pos(mousePos.x - _screenPosition.left, mousePos.y - _screenPosition.top + _scrollOffset);
 
 	// A control that got pressed keeps the mouse until it is released
 	if (_capture) {
@@ -953,7 +962,7 @@ bool Panel::handleInput(NancyInput &input, bool canHover, bool &isOverControl) {
 
 	// The panel can be larger than its background, to hold controls that reach past it;
 	// the mouse is only over the panel when it is over the background or one of those
-	bool isInside = canHover && isVisible() && _screenPosition.contains(input.screenMousePos);
+	bool isInside = canHover && isVisible() && _screenPosition.contains(mousePos);
 	Control *hovered = (isInside && _enabled) ? getControlAt(pos) : nullptr;
 	if (isInside && !hovered) {
 		Common::Point unscrolledPos(pos.x, pos.y - _scrollOffset);
