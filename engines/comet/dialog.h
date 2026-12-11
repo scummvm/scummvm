@@ -52,6 +52,8 @@ public:
 protected:
 
 	CometEngine *_vm;
+	// Its own copy of the text table: the item texts point into it
+	TextResource *_textResource;
 
 	int _selectedItemIndex, _selectedItemIndex2;
 	int _introTextIndex, _textX, _textY;

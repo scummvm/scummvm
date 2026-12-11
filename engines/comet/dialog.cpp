@@ -23,12 +23,13 @@
 #include "comet/actor.h"
 #include "comet/comet.h"
 #include "comet/input.h"
+#include "comet/resource.h"
 #include "comet/screen.h"
 #include "comet/talktext.h"
 
 namespace Comet {
 
-Dialog::Dialog(CometEngine *vm) : _vm(vm) {
+Dialog::Dialog(CometEngine *vm) : _vm(vm), _textResource(nullptr) {
 	_introTextIndex = 0;
 	_textX = 0;
 	_textY = 0;
@@ -40,6 +41,7 @@ Dialog::Dialog(CometEngine *vm) : _vm(vm) {
 }
 
 Dialog::~Dialog() {
+	delete _textResource;
 }
 
 void Dialog::start(Script *script) {
@@ -64,14 +66,19 @@ void Dialog::start(Script *script) {
 		y = 3;
 
 	dialogItemCount = script->readByte();
+	if (dialogItemCount == 0)
+		error("Dialog::start() Choice without items");
 
 	_items.clear();
 	_items.reserve(dialogItemCount);
 
+	delete _textResource;
+	_textResource = _vm->_textReader->loadTextResource(_vm->_talkText->getTextTableIndex() + 3);
+
 	for (int index = 0; index < dialogItemCount; index++) {
 		DialogItem dialogItem;
 		dialogItem.index = script->readInt16();
-		dialogItem.text = _vm->_textReader->getString(_vm->_talkText->getTextTableIndex() + 3, dialogItem.index);
+		dialogItem.text = _textResource->getString(dialogItem.index);
 		dialogItem.scriptIp = script->ip;
 		script->ip += 2;
 		if (_vm->_talkText->getTalkieMode() == 0 || _vm->_talkText->getTalkieMode() == 1) {
