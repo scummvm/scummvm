@@ -1495,14 +1495,19 @@ void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 // Inventory::render uses this one from another file
 template void Scene::sortRenderables<GameObject>(Common::Array<GameObject *> &list, uint startIndex);
 
+// the centre of a pixel decides, as in GL: a camera at 132.99997 is at the pixel 133
+Common::Point Scene::getPixelScroll() const {
+	return Common::Point(static_cast<int>(floorf(_x + 0.5f)), static_cast<int>(floorf(_y + 0.5f)));
+}
+
 // the shown test and CVisibleObject::Render (vfn28) of CScene::Render
 void Scene::renderShown(GameObject *object) {
 	if (!(object->_flags & 4))
 		return;
 	if (object->_objtype == kObjTypePictureObject)
-		static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
+		static_cast<PictureObject *>(object)->render(getPixelScroll());
 	else if (object->_objtype == kObjTypeStaticANIObject)
-		static_cast<AniObject *>(object)->render(Common::Point(_x, _y));
+		static_cast<AniObject *>(object)->render(getPixelScroll());
 	else
 		warnOnce("STUB/untested: CVisibleObject::Render of a CSelection");
 }
@@ -1522,7 +1527,7 @@ void Scene::render(bool clear) {
 
 		// CScene::Render (11FA78): bottom layer, z >= 0, OnRender, GUI, physics, z < 0, top layer
 		if (_controller)
-			_controller->onRenderBottom(Common::Point(_x, _y));
+			_controller->onRenderBottom(getPixelScroll());
 		uint split = 0;
 		while (split < _renderables.size() && !(_renderables[split]->_z < 0))
 			split++;
@@ -1532,7 +1537,7 @@ void Scene::render(bool clear) {
 		for (uint i = split; i < _renderables.size(); i++)
 			renderShown(_renderables[i]);
 		if (_controller)
-			_controller->onRenderTop(Common::Point(_x, _y));
+			_controller->onRenderTop(getPixelScroll());
 		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
 			renderDebug();
 		return;
@@ -2670,7 +2675,7 @@ void Scene::cleanXml() {
 
 void Scene::renderMiddleLayer() {
 	if (_controller)
-		_controller->onRender(Common::Point(_x, _y));
+		_controller->onRender(getPixelScroll());
 	if (_guiManager)
 		_guiManager->render(g_ngi->_backgroundSurface, Vector2{ _x, _y });
 	if (_physListener)

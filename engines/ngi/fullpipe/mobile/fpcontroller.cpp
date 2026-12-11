@@ -353,7 +353,7 @@ void FPController::onShow() {
 	_failedTargetX = _failedTargetY = 0;
 	_interactObject = nullptr;
 	_swipeDirection = 0;
-	g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
+	g_ngi->_sceneRect.moveTo(_scene->getPixelScroll().x, _scene->getPixelScroll().y);
 
 	// the interactions are on again, the helper pictures of the bar are hidden
 	getGameLoaderInteractionController()->_enabled = true;
@@ -464,7 +464,7 @@ void FPController::execCmdScroll(Command *cmd) {
 		_scene->_x = pos.x;
 		_scene->_y = pos.y;
 		if (_scene == g_ngi->_currentScene)
-			g_ngi->_sceneRect.moveTo(static_cast<int>(pos.x), static_cast<int>(pos.y));
+			g_ngi->_sceneRect.moveTo(_scene->getPixelScroll().x, _scene->getPixelScroll().y);
 	}
 
 	cmd->setParamFloat("x", pos.x);
@@ -617,12 +617,9 @@ bool FPController::touchScroll() {
 		return true;
 	}
 
-	float limit = _scene->_dims.x;
-	float lowest = 0;
-	if (g_ngi->gameWidth() < _scene->_dims.x) {
-		lowest = g_ngi->_wideOfs + 0.0f;
-		limit -= g_ngi->_wideOfs;
-	}
+	const float margin = marginX(); // CRender +24, a float as in LimitScroll
+	const float lowest = margin + 0.0f;
+	const float limit = static_cast<float>(_scene->_dims.x) - margin;
 	if (limit < _scene->_x + g_ngi->gameWidth()) {
 		float step = (fabsf(_scene->_x - limit + g_ngi->gameWidth()) * 5.0f) / 102.0f;
 		if (step < 0.5f)
@@ -719,8 +716,8 @@ void FPController::onUpdate(uint32 elapsed) {
 		_swiped = false;
 	if (g_ngi->_sceneStack.size() == 1)
 		_elapsed += elapsed;
-	const int oldX = _scene->_x;
-	const int oldY = _scene->_y;
+	const float oldX = _scene->_x;
+	const float oldY = _scene->_y;
 	while (_elapsed > 10) {
 		_elapsed -= 10;
 		updateScroll(); // virtual: the scene controllers replace it
@@ -741,8 +738,8 @@ void FPController::onUpdate(uint32 elapsed) {
 	if (_react && (_react->_flags & 4) && !_react->currMovement())
 		_react->_flags &= ~4;
 	if (_scene->_x != oldX || _scene->_y != oldY) {
-		debugC(2, kDebugSceneLogic, "camera %d -> %g (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
-		g_ngi->_sceneRect.moveTo(_scene->_x, _scene->_y);
+		debugC(2, kDebugSceneLogic, "camera %g -> %g (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
+		g_ngi->_sceneRect.moveTo(_scene->getPixelScroll().x, _scene->getPixelScroll().y);
 	}
 }
 

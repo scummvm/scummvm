@@ -275,6 +275,8 @@ class Scene : public Background {
 	void renderDebug();
 	void drawContent(int minPri, int maxPri, bool drawBG);
 	void updateScrolling();
+	/** the camera in whole pixels, as the rasterizer places the float CScene +40, +44 (D800) */
+	Common::Point getPixelScroll() const;
 	void updateScrolling2();
 
 	/** Returns true if the scene may need redrawing. */
