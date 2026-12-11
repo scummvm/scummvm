@@ -254,6 +254,7 @@ public:
 	int getCount();
 protected:
 	byte *_scriptData;
+	uint32 _scriptSize;
 	void free();
 	void internalLoad(Common::MemoryReadStream &stream);
 };

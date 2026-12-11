@@ -569,7 +569,7 @@ Audio::SeekableAudioStream *SoundResource::makeAudioStream() {
 
 // ScriptResource
 
-ScriptResource::ScriptResource() : _scriptData(NULL) {
+ScriptResource::ScriptResource() : _scriptData(NULL), _scriptSize(0) {
 }
 
 ScriptResource::~ScriptResource() {
@@ -577,11 +577,16 @@ ScriptResource::~ScriptResource() {
 }
 
 byte *ScriptResource::getScript(int index) {
-	return _scriptData + READ_LE_UINT16(_scriptData + index * 2);
+	if (index < 0 || (uint32)(index + 1) * 2 > _scriptSize)
+		error("ScriptResource::getScript() No script %d", index);
+	const uint16 offset = READ_LE_UINT16(_scriptData + index * 2);
+	if (offset > _scriptSize)
+		error("ScriptResource::getScript() Invalid offset of script %d", index);
+	return _scriptData + offset;
 }
 
 int ScriptResource::getCount() {
-	return READ_LE_UINT16(_scriptData) / 2;
+	return _scriptSize >= 2 ? READ_LE_UINT16(_scriptData) / 2 : 0;
 }
 
 void ScriptResource::free() {
@@ -589,8 +594,9 @@ void ScriptResource::free() {
 }
 
 void ScriptResource::internalLoad(Common::MemoryReadStream &stream) {
-	_scriptData = new byte[stream.size()];
-	stream.read(_scriptData, stream.size());
+	_scriptSize = stream.size();
+	_scriptData = new byte[_scriptSize];
+	stream.read(_scriptData, _scriptSize);
 }
 
 } // End of namespace Comet
