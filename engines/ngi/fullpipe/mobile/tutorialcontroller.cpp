@@ -735,7 +735,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 	} else if (id == "EXTRA_TUTORIAL_SEE_HELP") {
 		// finger down on a foil of the notebook (the scene over the game) finishes
 		Notebook *notebook = static_cast<Notebook *>(g_ngi->getSceneInStack(1)->_controller.get());
-		if (notebook->isFoilHit(Common::Point((int)x, (int)y))) {
+		if (notebook->isFoilHit(x, y)) {
 			if (action == 2)
 				finish();
 			pass = true;

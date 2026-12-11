@@ -58,7 +58,7 @@ enum {
 	kSndHintShown = 23540,  // 0x5BF4
 	kSndBlocked = 23264,    // 0x5AE0, a blocked hint was touched
 	kSndBookmark = 28080,   // 0x6DB0
-	kHintX = 479,
+	kHintX = 477,
 	kHintY = 182,
 	kHintStep = 110,
 	kHintWidth = 230,
@@ -97,19 +97,29 @@ int roundHalfAway(float value) {
 
 } // End of anonymous namespace
 
-Foil::Foil(int x, int y, int width, int height) : _x(x), _y(y) {
-	_columns = roundHalfAway(width / (float)kPiece);
-	_rows = roundHalfAway(height / (float)kPiece);
-	for (int i = 0; i < _columns * _rows; i++) {
+// CFoil::CFoil (1512A8)
+Foil::Foil(float x, float y, float width, float height) : _x(x), _y(y) {
+	_columns = static_cast<float>(roundHalfAway(width / 18.0f));
+	_rows = static_cast<float>(roundHalfAway(height / 18.0f));
+	Scene *scene = g_ngi->findScene(SC_NOTEBOOK);
+	_piece = scene ? scene->findPictureObjectById(kPicFoil, 0) : nullptr;
+	const Vector2 size = _piece ? _piece->getFullSizeF() : Vector2();
+	_halfWidth = size.x * 0.5f;
+	_halfHeight = size.y * 0.5f;
+	_back = scene ? scene->findPictureObjectById(kPicFoilBack, 0) : nullptr;
+	for (int i = 0; static_cast<float>(i) < _columns * _rows; i++) {
 		_covered.push_back(true);
-		_angles.push_back(g_ngi->_rnd.getRandomNumber(180)); // CFoil: a random angle up to pi
+		_angles.push_back(static_cast<float>((static_cast<float>(g_ngi->_rnd.getRandomNumber(0x7FFFFFFF)) * 4.656613e-10f) * M_PI));
 	}
-	// the piece picture is centered on its cell
-	_area = Common::Rect(x - kPiece / 2, y - kPiece / 2, x + _columns * kPiece + 1, y + _rows * kPiece + 1);
+	_left = x - _halfWidth;
+	_top = y - _halfHeight;
+	_right = x + _columns * 18.0f;
+	_bottom = y + _rows * 18.0f;
 }
 
-bool Foil::hit(Common::Point pos) const {
-	return pos.x >= _area.left && pos.x < _area.right && pos.y >= _area.top && pos.y < _area.bottom;
+// CFoil::Hit (150B8A)
+bool Foil::hit(float x, float y) const {
+	return x >= _left && x <= _right && y >= _top && y <= _bottom;
 }
 
 void Foil::refresh(bool covered) {
@@ -117,29 +127,30 @@ void Foil::refresh(bool covered) {
 		_covered[i] = covered;
 }
 
-void Foil::onMouseLKeyDown(Common::Point pos) {
-	if (hit(pos))
+// CFoil::OnMouseLKeyDown (150B4A)
+void Foil::onMouseLKeyDown(float x, float y) {
+	if (x >= _left && x <= _right && y >= _top && y <= _bottom)
 		_scratching = true;
 }
 
-void Foil::onMouseMove(Common::Point pos) {
+// CFoil::OnMouseMove (150FB8)
+void Foil::onMouseMove(float x, float y) {
 	if (_scratching)
-		cleanPoint(pos.x - _x, pos.y - _y);
+		cleanPoint(x - _x, y - _y);
 }
 
-// CFoil::CleanPoint: the pieces around the pointer (closer than 1.2 pieces) come off
-void Foil::cleanPoint(int x, int y) {
-	const float cx = roundHalfAway(x / (float)kPiece);
-	const float cy = roundHalfAway(y / (float)kPiece);
-	for (int i = 0; i < _columns; i++) {
-		for (int j = 0; j < _rows; j++) {
-			if (sqrtf((cx - i) * (cx - i) + (cy - j) * (cy - j)) >= 1.2f)
+// CFoil::CleanPoint (150DF8): the pieces closer than 1.2 pieces to the pointer come off
+void Foil::cleanPoint(float x, float y) {
+	const float cx = static_cast<float>(roundHalfAway(x / 18.0f));
+	const float cy = static_cast<float>(roundHalfAway(y / 18.0f));
+	for (int i = 0; static_cast<float>(i) < _columns; i++) {
+		for (int j = 0; static_cast<float>(j) < _rows; j++) {
+			if (!(sqrtf((cx - i) * (cx - i) + (cy - j) * (cy - j)) < 1.2f))
 				continue;
-			const uint index = i + j * _columns;
+			const uint index = static_cast<uint>(i + j * _columns);
 			if (_covered[index]) {
-				Sound *sound = g_ngi->findSound(kSndFoil);
-				if (sound && !sound->isPlaying())
-					g_ngi->playSound(kSndFoil, 0);
+				if (!g_ngi->_soundManager.isPlayed(kSndFoil, 0))
+					g_ngi->_soundManager.play(kSndFoil, 0, -1.0f, -1.0f, 0);
 			}
 			_covered[index] = false;
 		}
@@ -153,14 +164,14 @@ float Foil::getCleanPercent() const {
 	return clean / (float)_covered.size();
 }
 
-// CFoil::NextPoint(): a zigzag over the columns
+// CFoil::NextPoint (150FE6): a zigzag over the columns
 void Foil::nextPoint() {
-	_row += (_column & 1) ? -1 : 1;
-	if (_rows <= _row || _row < 0) {
-		_column++;
-		_row = (_column & 1) ? _rows - 1 : 0;
+	_row += (static_cast<int>(_column) & 1) ? -1.0f : 1.0f;
+	if (_rows <= _row || _row < 0.0f) {
+		_column += 1.0f;
+		_row = (static_cast<int>(_column) & 1) ? _rows - 1.0f : 0.0f;
 	}
-	cleanPoint(kPiece * _column, kPiece * _row);
+	cleanPoint(18.0f * _column, 18.0f * _row);
 }
 
 bool Foil::nextPoint(uint32 elapsed) {
@@ -376,7 +387,7 @@ void Notebook::updateHints() {
 		Foil *foil = new Foil(kHintX, i * kHintStep + kHintY, kHintWidth, kHintHeight);
 		foil->refresh(!task->isHintShowing(i));
 		_foils.push_back(foil);
-		_foilHints.push_back(i);
+		_foilHints.push_back(task->getHintText(i));
 	}
 }
 
@@ -433,14 +444,14 @@ bool Notebook::checkAutoFoil() const {
 	return false;
 }
 
-bool Notebook::isFoilHit(Common::Point pos) const {
+bool Notebook::isFoilHit(float x, float y) const {
 	const Task *task = currentTask();
 	if (!task || _page == kPageCatalog)
 		return false;
 	if (g_ngi->_taskManager->getTime() != -1 && task->_state != Task::kStateClosed)
 		return false;
 	for (uint i = 0; i < _foils.size(); i++) {
-		if (_foils[i]->hit(pos) && !task->isHintShowing(i) && !task->isHintBlocked(i))
+		if (_foils[i]->hit(x, y) && !task->isHintShowing(i) && !task->isHintBlocked(i))
 			return true;
 	}
 	return false;
@@ -653,8 +664,7 @@ void Notebook::checkTutorial() {
 			if (!stopped)
 				return;
 		}
-		const Sound *sound = g_ngi->findSound(SND_CMN_082);
-		if (sound && sound->isPlaying())
+		if (g_ngi->_soundManager.isPlayed(SND_CMN_082, 0))
 			return;
 		_tutorialId = "EXTRA_TUTORIAL_SEE_EXTRA_HELP";
 	} else {
@@ -756,7 +766,6 @@ void Notebook::onMessage(const Common::String &name, const Common::String &param
 }
 
 bool Notebook::onMouseLKeyDown(uint32 id, float x, float y) {
-	const Common::Point pos(x, y);
 	_pressed = true;
 	const Task *task = currentTask();
 	if (!task || _page == kPageCatalog)
@@ -764,8 +773,8 @@ bool Notebook::onMouseLKeyDown(uint32 id, float x, float y) {
 	if (g_ngi->_taskManager->getTime() != -1 && task->_state != Task::kStateClosed)
 		return true;
 	for (uint i = 0; i < _foils.size(); i++) {
-		if (_foils[i]->hit(pos) && !task->isHintShowing(i) && !task->isHintBlocked(i)) {
-			_foils[i]->onMouseLKeyDown(pos);
+		if (_foils[i]->hit(x, y) && !task->isHintShowing(i) && !task->isHintBlocked(i)) {
+			_foils[i]->onMouseLKeyDown(x, y);
 			return true;
 		}
 	}
@@ -773,14 +782,13 @@ bool Notebook::onMouseLKeyDown(uint32 id, float x, float y) {
 }
 
 bool Notebook::onMouseMove(uint32 id, float x, float y) {
-	const Common::Point pos(x, y);
 	const Task *task = currentTask();
 	if (!task || _page == kPageCatalog)
 		return false;
 	for (uint i = 0; i < _foils.size(); i++) {
-		if (!_foils[i]->hit(pos) || task->isHintBlocked(i))
+		if (!_foils[i]->hit(x, y) || task->isHintBlocked(i))
 			continue;
-		_foils[i]->onMouseMove(pos);
+		_foils[i]->onMouseMove(x, y);
 		if (_pressed && (g_ngi->_taskManager->getTime() == -1 || task->_state == Task::kStateClosed) &&
 				_foils[i]->isEnd() && !task->isHintShowing(i))
 			showHint(i);
@@ -841,8 +849,8 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 		for (uint i = 0; task && i < _foils.size(); i++) {
 			// the link of a hint that was scratched free
 			if (_foils[i]->isEnd() && task->isHintShowing(i))
-				task->getHintText(_foilHints[i])->onMouseUp(x, y);
-			if (_foils[i]->hit(pos) && !task->isHintShowing(i)) {
+				_foilHints[i]->onMouseUp(x, y);
+			if (_foils[i]->hit(pos.x, pos.y) && !task->isHintShowing(i)) {
 				_foils[i]->onMouseLKeyUp();
 				if (task->isHintBlocked(i)) {
 					play(kSndBlocked);
@@ -1056,7 +1064,7 @@ void Notebook::renderTaskPage() const {
 	if (task->_state != Task::kStateClosed) {
 		for (uint i = 0; i < notebook._foils.size(); i++) {
 			text(*_font, Common::Rect(438, 200 + 110 * i - 15, 478, 200 + 110 * i + 15), Common::String::format("%d", i + 1));
-			task->getHintText(notebook._foilHints[i])->print(479.0f, i * 110.0f + 180.0f, 221.0f, 90.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
+			notebook._foilHints[i]->print(479.0f, i * 110.0f + 180.0f, 221.0f, 90.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
 		}
 	}
 }
@@ -1070,15 +1078,16 @@ void Notebook::renderFoils() const {
 		return;
 
 	const bool cheater = g_ngi->debugger().isCheater();
-	const Dims piece = size(kPicFoil);
 	for (uint i = 0; i < notebook._foils.size(); i++) {
 		const Foil &foil = *notebook._foils[i];
-		blit(kPicFoilBack, foil._area.left + 4, foil._area.top + 4);
+		blit(foil._back->_id, foil._left + 4.0f, foil._top + 4.0f);
 		for (int column = 0; !cheater && column < foil._columns; column++) {
 			for (int row = 0; row < foil._rows; row++) {
-				const int index = column + row * foil._columns;
-				if (foil._covered[index])
-					blit(kPicFoil, foil._x + column * Foil::kPiece - piece.x / 2, foil._y + row * Foil::kPiece - piece.y / 2, foil._angles[index]);
+				const int index = static_cast<int>(column + row * foil._columns);
+				if (foil._covered[index]) {
+					blit(foil._piece->_id, column * Foil::kPiece + foil._x - foil._halfWidth, row * Foil::kPiece + foil._y - foil._halfHeight,
+						static_cast<int>(foil._angles[index] * 180.0f / M_PI));
+				}
 			}
 		}
 	}
@@ -1086,8 +1095,8 @@ void Notebook::renderFoils() const {
 		const Foil &foil = *notebook._foils[i];
 		if (!foil.isStart())
 			continue;
-		const int centerX = (foil._area.left + foil._area.right) / 2;
-		const int centerY = (foil._area.top + foil._area.bottom) / 2;
+		const int centerX = static_cast<int>((foil._left + foil._right) * 0.5f);
+		const int centerY = static_cast<int>((foil._top + foil._bottom) * 0.5f);
 		int picture = kPicBlocked;
 		if (!task->isHintBlocked(i))
 			picture = notebook._pulse <= 499 ? kPicScratchAlpha : kPicScratchText; // flashes

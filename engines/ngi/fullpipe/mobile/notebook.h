@@ -32,6 +32,9 @@
 
 namespace NGI {
 
+class HyperText;
+class PictureObject;
+
 class GuiElement;
 class Task;
 
@@ -41,15 +44,15 @@ class Foil {
 public:
 	static const int kPiece = 18;
 
-	// x and y are the origin of the first piece, the size is rounded to whole pieces
-	Foil(int x, int y, int width, int height);
+	// CFoil::CFoil (1512A8): x, y is the first piece, the size is rounded to whole pieces
+	Foil(float x, float y, float width, float height);
 
-	bool hit(Common::Point pos) const;
+	bool hit(float x, float y) const;
 	void refresh(bool covered);
 
-	void onMouseLKeyDown(Common::Point pos);
+	void onMouseLKeyDown(float x, float y);
 	void onMouseLKeyUp() { _scratching = false; }
-	void onMouseMove(Common::Point pos);
+	void onMouseMove(float x, float y);
 
 	float getCleanPercent() const;
 	bool isStart() const { return getCleanPercent() == 0.0f; }
@@ -59,21 +62,28 @@ public:
 	// CFoil::NextPoint(uint): the zigzag; false when nothing is left
 	bool nextPoint(uint32 elapsed);
 
-	int _x;
-	int _y;
-	int _columns;
-	int _rows;
-	Common::Rect _area;
+	PictureObject *_piece = nullptr; // +0
+	PictureObject *_back = nullptr; // +4
+	float _halfWidth = 0.0f; // +8: half of the piece picture
+	float _halfHeight = 0.0f;
+	float _x; // +48
+	float _y;
+	float _columns;
+	float _rows;
+	float _left; // +64: the area that Hit reads
+	float _top;
+	float _right;
+	float _bottom;
 	Common::Array<bool> _covered;
-	Common::Array<int> _angles; // degrees
+	Common::Array<float> _angles; // radians
 
 private:
-	void cleanPoint(int x, int y);
+	void cleanPoint(float x, float y);
 	void nextPoint();
 
 	bool _scratching = false;
-	int _column = 0;
-	int _row = -1;
+	float _column = 0.0f;
+	float _row = -1.0f;
 	int _timer = -410;
 };
 
@@ -127,7 +137,7 @@ public:
 	void setAutoFoil();
 	bool checkAutoFoil() const;
 	bool isTimerShowing() const;
-	bool isFoilHit(Common::Point pos) const;
+	bool isFoilHit(float x, float y) const;
 	/** CNotebookController::IsBookMarksHit */
 	bool isBookMarksHit(Common::Point pos) const;
 	void clearHints();
@@ -142,7 +152,7 @@ public:
 	int _page = kPageTask;
 	Common::Array<float> _angles; // tilt of the stamp of every closed task, degrees
 	Common::Array<Foil *> _foils; // one per enabled hint
-	Common::Array<int> _foilHints; // the hint index of every foil
+	Common::Array<HyperText *> _foilHints; // TASK_HINT: the text under every foil
 	int _pulse = 0;       // 0 .. 999 ms
 	int _pulseStep = 0;   // flashing of the first hint in steps of a second
 	int _blinkTimer = -1; // flashing of the timer (CNotebookController +100)

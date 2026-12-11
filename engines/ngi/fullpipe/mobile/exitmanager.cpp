@@ -66,7 +66,7 @@ int Exit::getSceneId() const {
 }
 
 bool Exit::hitPicture(float x, float y) const {
-	return _picture->hit(x, y);
+	return _picture->visibleHit(x, y);
 }
 
 // CExit::GetVisId (143ECE)
@@ -315,11 +315,11 @@ void Exit::onMouseLKeyDown(float x, float y) {
 		return;
 	if (_state == 3)
 		stopRotate();
-	if (_picture->hit(x, y)) {
+	if (_picture->visibleHit(x, y)) {
 		g_ngi->_soundManager.play(SND_CMN_080, 0, -1.0f, -1.0f, 0);
 		setState(2);
 	}
-	if (_arrow->hit(x, y) && _type == 1) {
+	if (_arrow->visibleHit(x, y) && _type == 1) {
 		_hint = g_ngi->_textContainer->getText("STR_HINTS_NEWLEVEL");
 		_hintTime = 0;
 	}
@@ -335,7 +335,7 @@ void Exit::onMouseLKeyUp(float x, float y) {
 void Exit::onMouseMove(float x, float y) {
 	if (_state == 0)
 		return;
-	if (_picture->hit(x, y)) {
+	if (_picture->visibleHit(x, y)) {
 		setState(2);
 	} else if (_state == 2) {
 		setState(1);

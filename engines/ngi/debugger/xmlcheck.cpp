@@ -3951,7 +3951,7 @@ void XmlCheck::checkTasks() {
 		notebook->sortTasks();
 		check(notebook->_tasks.size() == 2 * listed, "CNotebookController::SortTasks: pushes onto the list, it does not clear it first");
 		notebook->_bookmarks.push_back(Common::Rect(1, 2, 3, 4));
-		notebook->_foilHints.push_back(1);
+		notebook->_foilHints.push_back(nullptr);
 		notebook->_tutorialId = "OTHER";
 		notebook->cleanXml();
 		check(notebook->_tasks.empty() && notebook->_bookmarks.empty() && notebook->_foilHints.empty() && notebook->_tutorialId == "TUTORIAL_USE_TASK",
