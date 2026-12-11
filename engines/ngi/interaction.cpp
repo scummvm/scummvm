@@ -694,15 +694,15 @@ bool Interact::isOverlapping(AniObject *subj, GameObject *obj) {
 	return false;
 }
 
-Entrance::Entrance() : _sceneId(0), _id(0), _queueId(0), _heroId(0), _scene(nullptr), _serializable(true), _flags(0), _title("empty"), _locale(false) {
+Entrance::Entrance() : _sceneId(0), _id(0), _queueId(0), _heroId(0), _scene(nullptr), _flags(0), _title("empty"), _locale(false) {
 }
 
 Entrance::Entrance(int32 sceneId, int32 id, int32 queueId, int32 heroId)
-	: _sceneId(sceneId), _id(id), _queueId(queueId), _heroId(heroId), _scene(nullptr), _serializable(true), _flags(0), _title("empty"), _locale(false) {
+	: _sceneId(sceneId), _id(id), _queueId(queueId), _heroId(heroId), _scene(nullptr), _flags(0), _title("empty"), _locale(false) {
 }
 
 Entrance::Entrance(Scene *scene)
-	: _sceneId(scene->_sceneId), _id(0), _queueId(0), _heroId(0), _scene(scene), _serializable(true), _flags(0), _title("empty"), _locale(false) {
+	: _sceneId(scene->_sceneId), _id(0), _queueId(0), _heroId(0), _scene(scene), _flags(0), _title("empty"), _locale(false) {
 }
 
 // CEntrance::Init (120034)

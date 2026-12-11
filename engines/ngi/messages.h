@@ -23,6 +23,7 @@
 #define NGI_MESSAGEQUEUE_H
 
 #include "ngi/utils.h"
+#include "ngi/gobject.h"
 #include "ngi/inventory.h"
 #include "ngi/gfx.h"
 #include "ngi/sound.h"
@@ -229,7 +230,7 @@ class ObjstateCommand : public Command {
 	ObjstateCommand *createClone() override;
 };
 
-class MessageQueue : public CObject {
+class MessageQueue : public GObject {
   public:
 	int _id;
 	int _flags;
@@ -256,7 +257,6 @@ class MessageQueue : public CObject {
 	/** +56: the current command, -1 when not running; the commands stay in the queue */
 	int _curIndex = -1;
 	/** CGObject +4, XML "serializable", and CGameObject +36, XML "locale" */
-	bool _serializable = true;
 	bool _locale = false;
 
   private:

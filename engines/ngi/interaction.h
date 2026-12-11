@@ -226,7 +226,7 @@ public:
 	void getAllRunnableInteractions(Scene *scene, Common::Array<Interact *> &result);
 };
 
-struct Entrance {
+struct Entrance : public GObject {
 	int32 _sceneId;
 	int32 _id;
 	int32 _queueId;
@@ -235,7 +235,6 @@ struct Entrance {
 	Scene *_scene;
 	/** the copy number of CScene::AddGameObject (high word of +12); entrances are found by _id */
 	int _copyId = 0;
-	bool _serializable;
 	int _flags;
 	Common::String _title;
 	bool _locale;

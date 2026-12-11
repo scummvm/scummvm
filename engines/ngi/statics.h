@@ -23,6 +23,7 @@
 #define NGI_STATICS_H
 
 #include "ngi/gfx.h"
+#include "ngi/gobject.h"
 
 namespace NGI {
 
@@ -128,7 +129,7 @@ class Phase : public StaticPhase {
 	int getDynFlags() { return _flags; }
 };
 
-class Statics : public Phase {
+class Statics : public Phase, public GObject {
  public:
  	int16 _staticsId;
 	Common::String _staticsName;
@@ -136,7 +137,6 @@ class Statics : public Phase {
 	/** the CGameObject part of CStatics: +20, +84 (the animation), +4, +8, +36 */
 	Scene *_scene = nullptr;
 	int _aniId = 0;
-	bool _serializable = true;
 	int _objectFlags = 0;
 	bool _locale = false;
 
