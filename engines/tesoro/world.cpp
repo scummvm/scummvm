@@ -586,9 +586,9 @@ void World::removeFromMainList(Object *object) {
 	_main.remove(object);
 }
 
-uint32 World::playVoice(uint32 archiveOffset) {
+uint32 World::playSound(uint32 archiveOffset, Audio::Mixer::SoundType type) {
 	_engine.archive().seekEntry(archiveOffset);
-	return _sound.play(archiveStream(), archiveOffset);
+	return _sound.play(archiveStream(), archiveOffset, type);
 }
 
 bool World::voiceActive(uint32 id) { return _sound.active(id); }
@@ -618,7 +618,25 @@ bool World::skipPressed() {
 	return ((_engine.menuKeyState() | _engine.pointer().buttonState(PointerState::kRight)) & PointerState::kReleased) != 0;
 }
 
-bool World::subtitlesOn() { return _subtitles; }
+bool World::subtitlesOn() { return ConfMan.getBool("subtitles"); }
+
+bool World::toggleSubtitles() {
+	const bool on = !subtitlesOn();
+	ConfMan.setBool("subtitles", on);
+	// With the subtitles off the speech has to be heard.
+	if (!on)
+		ConfMan.setBool("speech_mute", false);
+	ConfMan.flushToDisk();
+	_engine.syncSoundSettings();
+	return on;
+}
+
+void World::showSubtitleSetting() {
+	if (Object *texts = interfaceObject("TEXTOS")) {
+		const int8 page = (int8)subtitleFrame();
+		texts->animation().selectBank(0, (uint16)page, page, false, false, now());
+	}
+}
 
 
 void World::previousSlot() {

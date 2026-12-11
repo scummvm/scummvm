@@ -47,6 +47,7 @@ TesoroEngine *g_engine;
 TesoroEngine::TesoroEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engine(syst),
 		_gameDescription(gameDesc), _clock(syst->getMillis()), _randomSource("Tesoro"), _world(*this), _video(*this) {
 	g_engine = this;
+	ConfMan.registerDefault("subtitles", true);
 }
 
 TesoroEngine::~TesoroEngine() {
@@ -64,6 +65,11 @@ uint32 TesoroEngine::getFeatures() const {
 
 Common::String TesoroEngine::getGameId() const {
 	return _gameDescription->gameId;
+}
+
+void TesoroEngine::syncSoundSettings() {
+	Engine::syncSoundSettings();
+	_world.showSubtitleSetting();
 }
 
 Common::Error TesoroEngine::run() {

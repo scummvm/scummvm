@@ -34,7 +34,7 @@ SoundDevice::SoundDevice(Audio::Mixer *mixer) : _mixer(mixer) {
 	}
 }
 
-uint32 SoundDevice::play(Common::SeekableReadStream &dat, uint32 archiveOffset) {
+uint32 SoundDevice::play(Common::SeekableReadStream &dat, uint32 archiveOffset, Audio::Mixer::SoundType type) {
 	if (_count >= kRecords) {
 		warning("SoundDevice: all %d voices are busy", (int)kRecords);
 		return 0;
@@ -54,7 +54,7 @@ uint32 SoundDevice::play(Common::SeekableReadStream &dat, uint32 archiveOffset) 
 		stream = Audio::makeWAVStream(dat.readStream(size), DisposeAfterUse::YES);
 	}
 	if (stream)
-		_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_handles[slot], stream);
+		_mixer->playStream(type, &_handles[slot], stream);
 	_loaded[slot] = stream != nullptr;
 
 	_ids[slot] = ++_lastId;

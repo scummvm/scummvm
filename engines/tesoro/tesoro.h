@@ -135,6 +135,8 @@ public:
 	/** The scene taken for the save list; see World::sceneThumbnail. */
 	const Graphics::Surface &sceneThumbnail() const { return _world.sceneThumbnail(); }
 
+	void syncSoundSettings() override;
+
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 
