@@ -232,7 +232,7 @@ void Scripts::playSound(const char *name) {
 	file += ".WAV";
 	const uint32 offset = _w.engine().archive().findEntry(file.c_str());
 	if (offset)
-		_w.playVoice(offset);
+		_w.playSound(offset, Audio::Mixer::kSFXSoundType);
 	else
 		warning("Tesoro: the sound %s is not in the archive", file.c_str());
 }

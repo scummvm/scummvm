@@ -126,11 +126,10 @@ public:
 	void jimUpdate();
 	int jimPhase() { return _jimPhase; }
 	/** The story progress as four bytes (phase, step, the subtitle setting and an extra one), as the original keeps them together in a save. */
-	uint32 progressBytes() { return _jimPhase | (uint32)_jimStep << 8 | (uint32)(_subtitles ? 1 : 0) << 16 | (uint32)_jimExtra << 24; }
+	uint32 progressBytes() { return _jimPhase | (uint32)_jimStep << 8 | (uint32)subtitleFrame() << 16 | (uint32)_jimExtra << 24; }
 	void setProgressBytes(uint32 bytes) {
 		_jimPhase = (byte)bytes;
 		_jimStep = (byte)(bytes >> 8);
-		_subtitles = ((bytes >> 16) & 0xff) != 0;
 		_jimExtra = (byte)(bytes >> 24);
 	}
 	int jimStep() { return _jimStep; }
@@ -200,7 +199,8 @@ public:
 	void menuOpened() { refreshSaves(); _slotChoice = 0; setSlotPicture(nullptr); }
 	void walkJimToPointer(int32 mouseX, int32 mouseY);
 
-	uint32 playVoice(uint32 archiveOffset);
+	uint32 playSound(uint32 archiveOffset, Audio::Mixer::SoundType type);
+	uint32 playVoice(uint32 archiveOffset) { return playSound(archiveOffset, Audio::Mixer::kSpeechSoundType); }
 	bool voiceActive(uint32 id);
 	void stopVoice(uint32 id);
 
@@ -209,9 +209,10 @@ public:
 	void nextSlot();
 	void loadSlot();
 	void saveSlot();
-	int subtitleFrame() { return _subtitles ? 1 : 0; }
+	int subtitleFrame() { return subtitlesOn() ? 1 : 0; }
+	void showSubtitleSetting();
 	void closeSaveLoadMenu();
-	bool toggleSubtitles() { _subtitles = !_subtitles; return _subtitles; }
+	bool toggleSubtitles();
 	int selectedSlot() { return _slotChoice; }
 	Common::String slotTime();
 	void drawMenuText(const char *text, uint32 colour, int32 x, int32 y, int32 width);
@@ -272,7 +273,6 @@ private:
 	Cursor *_cursor = nullptr;
 	Level *_interface = nullptr;
 	Object *_actionStrip = nullptr;
-	bool _subtitles = true;
 	Graphics::Surface _sceneThumb;		// the same scene in ScummVM's thumbnail format
 	Common::Array<uint16> _thumbnail;	// the scene taken when the save screen opened
 	int _pendingLoadSlot = -1;			// a load asked by a click, run at the start of the next frame

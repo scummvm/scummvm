@@ -112,10 +112,7 @@ void Cursor::openSaveLoadMenu() {
 	const bool savable = _world->levelIndex() < 0x17 && place == Cursor::kGame;
 	if (Object *save = _world->interfaceObject("SALVAR"))
 		save->setActive(savable);
-	if (Object *texts = _world->interfaceObject("TEXTOS")) {
-		const int8 page = (int8)_world->subtitleFrame();
-		texts->animation().selectBank(0, (uint16)page, page, false, false, _world->now());
-	}
+	_world->showSubtitleSetting();
 
 	_world->jimResumeFacing();
 	setLabel(nullptr, 0);

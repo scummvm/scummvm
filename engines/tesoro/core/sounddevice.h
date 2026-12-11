@@ -45,7 +45,7 @@ public:
 	/**
 	 * Returns the id of the new sound, 0 when all three records are busy.
 	 */
-	uint32 play(Common::SeekableReadStream &dat, uint32 archiveOffset);
+	uint32 play(Common::SeekableReadStream &dat, uint32 archiveOffset, Audio::Mixer::SoundType type);
 
 	/** The sound with this id is in the active list. */
 	bool active(uint32 id) const;
