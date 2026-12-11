@@ -47,6 +47,8 @@ Input::Input(CometEngine *vm)
 	_keyDirection(0), _arrowDirection(0), _scriptKeybFlag(0),
 	_mouseWalking(false), _mouseCursorDirection(0), _leftButton(false), _rightButton(false),
 	_fastMode(0) {
+	_blockedInput = 0;
+	_keyAscii = 0;
 }
 
 Input::~Input() {

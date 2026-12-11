@@ -33,6 +33,8 @@ Screen::Screen(CometEngine *vm) : _vm(vm) {
 	_palFlag = false;
 	_fadeType = kFadeNone;
 	_transitionEffect = false;
+	_fadeStep = 0;
+	_currFontColor = 0;
 	_zoomFactor = 0;
 	_zoomX = 160;
 	_zoomY = 100;
