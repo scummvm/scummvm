@@ -1491,24 +1491,32 @@ bool Texture::isPointInside(int x, int y) {
 	return false;
 }
 
-// CTexture::Hit (11B480), GetColor (11B456, 11B528)
+// CTexture::GetColor (11B456)
+uint32 Texture::getColor(uint x, uint y) const {
+	if (!_hitFlag || x >= static_cast<uint>(_width) || y >= static_cast<uint>(_height) || !_bitmap || !_bitmap->_surface)
+		return 0;
+	const Graphics::ManagedSurface &surface = *_bitmap->_surface;
+	const uint32 color = surface.getPixel(x, y);
+	if (surface.hasTransparentColor() && color == surface.getTransparentColor())
+		return 0;
+	uint8 a;
+	uint8 r;
+	uint8 g;
+	uint8 b;
+	surface.format.colorToARGB(color, a, r, g, b);
+	return (static_cast<uint32>(a) << 24) | (static_cast<uint32>(r) << 16) | (static_cast<uint32>(g) << 8) | b;
+}
+
+// CTexture::GetColor (11B528)
+uint32 Texture::getColor(float x, float y) const {
+	return getColor(static_cast<uint>(static_cast<int>(x + (x < 0.0f ? -0.5f : 0.5f))), static_cast<uint>(static_cast<int>(y + (y < 0.0f ? -0.5f : 0.5f))));
+}
+
+// CTexture::Hit (11B480)
 bool Texture::hitAlpha(float x, float y, uint minAlpha) const {
 	if (!_hitFlag)
 		return false;
-	const int pixelX = static_cast<int>(x + (x < 0.0f ? -0.5f : 0.5f));
-	const int pixelY = static_cast<int>(y + (y < 0.0f ? -0.5f : 0.5f));
-	uint alpha = 0;
-	if (pixelX >= 0 && pixelY >= 0 && pixelX < _width && pixelY < _height && _bitmap && _bitmap->_surface) {
-		const Graphics::ManagedSurface &surface = *_bitmap->_surface;
-		const uint32 color = surface.getPixel(pixelX, pixelY);
-		if (surface.hasTransparentColor() && color == surface.getTransparentColor())
-			alpha = 0;
-		else if (!surface.format.aBits())
-			alpha = 255;
-		else
-			alpha = ((color >> surface.format.aShift) & surface.format.aMax()) * 255 / surface.format.aMax();
-	}
-	return alpha >= minAlpha;
+	return (getColor(x, y) >> 24) >= minAlpha;
 }
 
 bool Texture::hit(int x, int y, int minAlpha) {

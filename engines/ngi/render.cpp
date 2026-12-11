@@ -369,8 +369,9 @@ void Render::drawLine(float red, float green, float blue, float alpha, float x1,
 	points.push_back(Vector2{ x2, y2 });
 	Common::Array<Vector2> level;
 	calcRotatePoints(points, level, x1, y1, x2 - x1, y2 - y1, -angle);
-	const float dx = level[1].x - level[0].x;
-	const float dy = level[1].y - level[0].y;
+	// Vector2Length (125F00) of the points before the turn
+	const float dx = x2 - x1;
+	const float dy = y2 - y1;
 	drawQuad(red, green, blue, alpha, level[0].x, level[0].y - lineWidth * 0.5f, sqrtf(dx * dx + dy * dy), lineWidth, angle, true);
 }
 

@@ -153,6 +153,10 @@ public:
 	/** CTexture::Hit (11B480): the alpha at the rounded point is minAlpha or more */
 	bool hitAlpha(float x, float y, uint minAlpha) const;
 	int getColor(int x, int y);
+	/** CTexture::GetColor (11B456): the pixel as ARGB, 0 outside or without the hit flag */
+	uint32 getColor(uint x, uint y) const;
+	/** CTexture::GetColor (11B528): the point rounded away from 0 */
+	uint32 getColor(float x, float y) const;
 	int getPixelAtPosEx(int x, int y);
 
 	const Bitmap *getConvertedBitmap() const { return _convertedBitmap.get(); }
