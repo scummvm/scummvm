@@ -103,9 +103,7 @@ void HintManager::setXmlData(const XmlNode &node) {
 		auto it = _hints.find(sceneId);
 		if (it == _hints.end())
 			continue;
-		const uint num = node[i].attrInt("num", 0);
-		if (num < it->second.size())
-			it->second[num]._shown = node[i].attrInt("show", 0) != 0;
+		it->second[node[i].attrInt("num", 0)]._shown = node[i].attrInt("show", 0) != 0;
 	}
 }
 
