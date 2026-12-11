@@ -942,7 +942,7 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 	MotionController *motion = _scene->_motionController.get();
 	if (!motion->_isEnabled)
 		return;
-	if (_scene->_motionController->getNumChildren() == 0 || !_scene->_motionController->getChild(0)->checkPoint((int)x, (int)y))
+	if (_scene->_motionController->getNumChildren() == 0 || !_scene->_motionController->getChild(0)->checkPoint(x, y))
 		return;
 
 	if (_ladder->getCurrentStep(man) != 0) {
@@ -997,7 +997,7 @@ bool Sc04Controller::testLadderReady() {
 // CSc04Controller::DoWalkLadder (1672C8): hero walks on the ladder to the point
 void Sc04Controller::doWalkLadder(float x, float y) {
 	_cameraLocked = true;
-	MessageQueue *queue = _ladder->startMove(hero(), (int)(x + _ladder->_entryOffsetX), (int)(y + _ladder->_entryOffsetY), 0, 0, false);
+	MessageQueue *queue = _ladder->startMove(hero(), x + _ladder->_entryOffsetX, y + _ladder->_entryOffsetY, 0, 0, false);
 	if (_kozawInBottle) {
 		_kozawInBottle = false;
 		if (queue)

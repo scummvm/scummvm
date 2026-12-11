@@ -558,7 +558,7 @@ void TutorialController::addContinueBtnIfNeed(float x, float y, int action) {
 			return;
 		// finger up on the motion graph of the scene below: the man was sent there
 		if (tutorial->_id == "TUTORIAL_MOVE_MAN" && action == 3 && g_ngi->_sceneStack.size() == 2) {
-			if (sceneBelow()->_motionController->checkPoint((int)x, (int)y))
+			if (sceneBelow()->_motionController->checkPoint(x, y))
 				finish();
 		}
 	} else if (!tutorial) {
@@ -682,7 +682,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 	} else if (id == "TUTORIAL_MOVE_MAN") {
 		// no interaction under the finger and the point is on the motion graph of the scene below
 		if (g_ngi->_sceneStack.size() >= 2 && !getGameLoaderInteractionController()->findInteractionUnderCursor())
-			pass = sceneBelow()->_motionController->checkPoint((int)x, (int)y);
+			pass = sceneBelow()->_motionController->checkPoint(x, y);
 	} else if (id == "TUTORIAL_USE_TRANSITION") {
 		// (the exits of a scene that was not visited are not made yet, see ExitManager::init)
 		Exit *exit = g_ngi->_exitManager->find(PIC_SC1_RTRUBA);

@@ -820,7 +820,7 @@ MessageQueue *FPController::mctlStartMove(float x, float y, bool fuzzy, int stat
 			_failedTargetY = y;
 			return nullptr;
 		}
-		MessageQueue *queue = controller->startMove(hero(), (int)x, (int)y, fuzzy, staticsId, mirror);
+		MessageQueue *queue = controller->startMove(hero(), x, y, fuzzy, staticsId, mirror);
 		if (queue) {
 			_lastTargetX = x;
 			_lastTargetY = y;
@@ -840,8 +840,8 @@ bool FPController::trySwipeMan(float x, float y, bool nearest) {
 			if (mctlStartMove(x, y, false, 0, false))
 				return true;
 			if (nearest) {
-				const Common::Point point = _scene->_motionController->getNearestWalkPoint((int)x, (int)y);
-				if (point.x != -1 && point.y != -1)
+				const Vector2 point = _scene->_motionController->getNearestWalkPoint(x, y);
+				if (point.x != -1.0f && point.y != -1.0f)
 					return mctlStartMove(point.x, point.y, false, 0, false) != nullptr;
 			}
 		}
@@ -858,20 +858,19 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 	const int viewWidth = g_ngi->gameWidth();
 	const int viewHeight = g_ngi->_backgroundSurface.h;
 	auto nearestPoint = [&](float nx, float ny) {
-		const Common::Point point = controller->getNearestWalkPoint((int)nx, (int)ny);
-		return point;
+		return controller->getNearestWalkPoint(nx, ny);
 	};
 
 	if (_scene->_x >= 0.0f) {
 		if (_scene->_dims.x >= _scene->_x + viewWidth) {
 			// the scene is not at its right end: the middle of the screen
-			const Common::Point point = nearestPoint(_scene->_x + viewWidth * 0.5f, _scene->_y + viewHeight * 0.5f);
+			const Vector2 point = nearestPoint(_scene->_x + viewWidth * 0.5f, _scene->_y + viewHeight * 0.5f);
 			px = point.x;
 			y = point.y;
 			_swipeDirection = 0;
 		} else {
 			if (!_hasRightBorder) {
-				const Common::Point point = nearestPoint(_scene->_dims.x, _scene->_y + viewHeight * 0.5f);
+				const Vector2 point = nearestPoint(_scene->_dims.x, _scene->_y + viewHeight * 0.5f);
 				px = point.x;
 				y = point.y;
 			} else {
@@ -883,7 +882,7 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 		}
 	} else {
 		if (!_hasLeftBorder) {
-			const Common::Point point = nearestPoint(0, _scene->_y + viewHeight * 0.5f);
+			const Vector2 point = nearestPoint(0, _scene->_y + viewHeight * 0.5f);
 			px = point.x;
 			y = point.y;
 		} else {
@@ -893,7 +892,7 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 		}
 		_swipeDirection = -1;
 	}
-	const Common::Point point = nearestPoint(px, y);
+	const Vector2 point = nearestPoint(px, y);
 	outX = point.x;
 	outY = point.y;
 }

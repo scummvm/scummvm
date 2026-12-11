@@ -322,7 +322,7 @@ void LoadDump::dumpMotionController(const MotionController *controller, const ch
 			dumpReact(link->_movGraphReact, (more + "\t").c_str());
 		}
 	} else if (const MctlLadder *ladder = dynamic_cast<const MctlLadder *>(controller)) {
-		line(Common::String::format("%sLADDER xyz %d,%d,%d step %d,%d entry %d,%d anis %u", indent, ladder->_x, ladder->_y, ladder->_z, ladder->_stepX, ladder->_stepY, ladder->_entryOffsetX,
+		line(Common::String::format("%sLADDER xyz %g,%g,%d step %g,%g entry %g,%g anis %u", indent, ladder->_x, ladder->_y, ladder->_z, ladder->_stepX, ladder->_stepY, ladder->_entryOffsetX,
 			ladder->_entryOffsetY, ladder->_ladmovements.size()));
 	} else if (controller) {
 		line(Common::String(indent) + "OTHER controller");
