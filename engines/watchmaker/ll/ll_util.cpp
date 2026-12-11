@@ -200,14 +200,13 @@ int32 WhatObj(WGame &game, int32 mx, int32 my, uint8 op) {
  *                  getRoomFromStr
  * --------------------------------------------------*/
 int16 getRoomFromStr(Init &init, const Common::String &s) {
-	auto end = s.findLastOf(".-");
-	if (end == s.npos) {
-		end = s.size() - 1;
-	}
 	auto start = s.findLastOf("\\/");
-	if (start == s.npos) {
-		start = 0;
+	start = (start == s.npos) ? 0 : start + 1;
+	auto end = s.findFirstOf(".-", start);
+	if (end == s.npos) {
+		end = s.size();
 	}
+
 	Common::String str = s.substr(start, end - start);
 
 	for (int a = 0; a < MAX_ROOMS; a++)
