@@ -592,11 +592,6 @@ static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &
 	return true;
 }
 
-Common::Point GameObject::getSize() const {
-	const Vector2 size = getSizeF();
-	return Common::Point(static_cast<int>(size.x), static_cast<int>(size.y));
-}
-
 Vector2 GameObject::getFullSizeF() const {
 	Vector2 size;
 	size.x = 0.0f;
@@ -664,13 +659,20 @@ bool GameObject::hitTextureRect(float x, float y) const {
 	return u >= 0.0f && v >= 0.0f && u < size.x && v < size.y;
 }
 
-Common::Point GameObject::getPosition() const {
+// CVisibleObject::GetX / GetY
+Vector2 GameObject::getPositionF() const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
-	if (!textureQuad(this, topLeft, size, anchor))
-		return Common::Point(_x, _y);
-	return topLeft;
+	Vector2 position;
+	if (g_ngi->_gameVersion >= 201509 || !textureQuad(this, topLeft, size, anchor)) {
+		position.x = _x;
+		position.y = _y;
+	} else {
+		position.x = topLeft.x;
+		position.y = topLeft.y;
+	}
+	return position;
 }
 
 void GameObject::setTopLeft(Common::Point topLeft) {
@@ -684,11 +686,6 @@ void GameObject::setTopLeft(Common::Point topLeft) {
 }
 
 // CVisibleObject::SetPos(vector3) (EEACC)
-void GameObject::setPosition(Common::Point pos) {
-	setTopLeft(pos);
-}
-
-// the float form of CVisibleObject::SetPos(vector3) (EEACC)
 void GameObject::setPositionF(float x, float y) {
 	setTopLeftF(x, y);
 }

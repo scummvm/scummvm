@@ -36,7 +36,7 @@ WaitScreenController::WaitScreenController(int sceneId) : ISceneController(scene
 void WaitScreenController::onShow() {
 	_bar = _scene->findAniObjectById(ANI_PBAR, 0);
 	_bar->startMovement(MV_PBAR_RUN, 0, -1);
-	_bar->setPosition(Common::Point(337, 456));
+	_bar->setPositionF(337.0f, 456.0f);
 	_bar->_flags |= 4;
 	const Movement *movement = _bar->getMovement(MV_PBAR_RUN);
 	_lastFrame = (int)movement->_phases.size() - 1;

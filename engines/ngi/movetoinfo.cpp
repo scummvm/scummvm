@@ -75,7 +75,7 @@ float MoveToInfo::processItem(Item &item, float step) {
 
 // CMoveToInfo::MoveCartesian (1124C2)
 bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, GameObject *object) {
-	const Common::Point position = object->getPosition();
+	const Vector2 position = object->getPositionF();
 	float newX = position.x;
 	float newY = position.y;
 	float newZ = object->_z;
@@ -102,7 +102,7 @@ bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, GameObject
 
 // CMoveToInfo::MovePolar (112588)
 bool MoveToInfo::movePolar(float step, Item *radius, Item *angle, GameObject *object) {
-	const Common::Point position = object->getPosition();
+	const Vector2 position = object->getPositionF();
 	const float x = position.x;
 	const float y = position.y;
 	float length = vectorLength(x, y, _centerX, _centerY);
@@ -199,7 +199,7 @@ void MoveToInfo::setStartParam(const char *name, float value) {
 
 // CMoveToInfo::SetStartParams (112BF0)
 void MoveToInfo::setStartParams(GameObject *object) {
-	const Common::Point position = object->getPosition();
+	const Vector2 position = object->getPositionF();
 	setStartParam("crtX", position.x);
 	setStartParam("crtY", position.y);
 	setStartParam("crtZ", object->_z);

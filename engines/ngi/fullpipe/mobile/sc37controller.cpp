@@ -132,7 +132,7 @@ void Sc37Controller::onShow() {
 	for (int g = 0; g < 3; g++) {
 		Sc37Guard guard;
 		guard.ani = _scene->findAniObjectById(ANI_GUARD_37, g);
-		const int x = guard.ani->getPosition().x;
+		const int x = static_cast<int>(guard.ani->getPositionF().x);
 		guard.low = x - 40;
 		guard.high = x + 40;
 		guard.ringCount = 3;

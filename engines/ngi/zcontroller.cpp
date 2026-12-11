@@ -76,7 +76,7 @@ ZController::ZController(Scene *scene, const XmlNode &node) : _scene(scene) {
 		if (!item.changeY && startY == 0.0f) {
 			// the bottom edge, with the textures loaded for the size
 			loadVisible(item.object);
-			item.startY = item.object->pivotY() + item.object->getSize().y;
+			item.startY = item.object->getPositionF().y + item.object->getSizeF().y;
 			unloadVisible(item.object);
 		}
 		_items.push_back(item);
@@ -86,7 +86,7 @@ ZController::ZController(Scene *scene, const XmlNode &node) : _scene(scene) {
 void ZController::update() {
 	for (Item &item : _items) {
 		if (item.changeY)
-			item.startY = item.object->pivotY() + item.object->getSize().y;
+			item.startY = item.object->getPositionF().y + item.object->getSizeF().y;
 	}
 
 	// bubble sort: the lower the bottom edge, the earlier the item
@@ -117,8 +117,8 @@ void ZController::renderDebug() const {
 	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
 	const uint32 white = target.format.RGBToColor(255, 255, 255);
 	for (const Item &item : _items) {
-		const int x = item.object->pivotX();
-		target.fillRect(Common::Rect(x, item.startY, x + item.object->getSize().x, item.startY + 5), white);
+		const int x = static_cast<int>(item.object->getPositionF().x);
+		target.fillRect(Common::Rect(x, item.startY, x + static_cast<int>(item.object->getSizeF().x), item.startY + 5), white);
 	}
 }
 

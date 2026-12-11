@@ -49,7 +49,7 @@ void CreditsController::layoutPictures() {
 		if (i != 0) {
 			const PictureObject *previous = _pictures[i - 1];
 			x = previous->_x;
-			y = previous->_y + (float)previous->getSize().y;
+			y = previous->_y + previous->getSizeF().y;
 		} else {
 			x = _x;
 			y = _y;
@@ -81,11 +81,11 @@ void CreditsController::onShow() {
 
 	float height = 0.0f;
 	for (PictureObject *picture : _pictures)
-		height += (float)picture->getSize().y;
+		height += picture->getSizeF().y;
 	_y = 459.0f;
 	_target = 600.0f - height;
 	_speed = -0.1f;
-	_x = 416.0f - (float)_pictures[0]->getSize().x * 0.5f;
+	_x = 416.0f - _pictures[0]->getSizeF().x * 0.5f;
 	layoutPictures();
 
 	findPicture(_scene, PIC_SC_TITLES_BGR_DN)->_flags |= 4;
@@ -125,7 +125,7 @@ void CreditsController::onUpdate(uint32 elapsed) {
 	}
 	_y += (float)elapsed * _speed;
 	const PictureObject *last = _pictures.back();
-	if (last->_y + (float)last->getSize().y < 459.0f)
+	if (last->_y + last->getSizeF().y < 459.0f)
 		queueMainMenu();
 }
 
@@ -181,7 +181,7 @@ void CreditsController::queueMainMenu() {
 	if (_speed <= 0.0f) {
 		command->_args["type"] = "MOVE_FR_DN";
 		const PictureObject *last = _pictures.back();
-		command->_args["anchor"] = Common::String::format("%f", last->_y + (float)last->getSize().y);
+		command->_args["anchor"] = Common::String::format("%f", last->_y + last->getSizeF().y);
 		command->_args["fast"] = fabsf(_speed) == 1.0f ? "1" : "0";
 	} else {
 		command->_args["type"] = "MOVE_FR_UP";

@@ -270,7 +270,7 @@ void Sc05Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC5_BGRSOUNDOFF") {
 		g_ngi->stopAllSoundInstances(SND_5_026);
 	} else if (message == "MSG_SC5_MOVEOTMOROZ") {
-		_wacko->setPosition(Common::Point(217, 360));
+		_wacko->setPositionF(217.0f, 360.0f);
 		_wacko->_z = 20;
 	} else {
 		FPController::onMessage(message, param, queue);

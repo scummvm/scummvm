@@ -483,13 +483,13 @@ void checkZController(Scene &scene) {
 		return;
 	const Common::Array<ZController::Item> &items = scene._zController->getItems();
 	PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
-	check(items[0].object == ladder && items[0].changeZ && !items[0].changeY && items[0].startY == ladder->pivotY() + ladder->getSize().y && items[0].startY > ladder->pivotY(),
+	check(items[0].object == ladder && items[0].changeZ && !items[0].changeY && items[0].startY == ladder->getPositionF().y + ladder->getSizeF().y && items[0].startY > ladder->getPositionF().y,
 		"ZITEM: no startY and no changeY: the bottom edge of the object at the constructor");
 	check(items[1].object == scene.findAniObjectById(idOf("ANI_EGGBREAKER"), 0) && items[1].changeY && !items[1].changeZ && items[1].startY == 300.5f, "ZITEM: startY as a float, changeY keeps it for Update");
 	check(items[2].object == scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0) && items[2].startY == 50.5f && !items[2].changeZ && !items[2].changeY, "ZITEM: startY of 50.5 is kept as a float");
 	Scene *other = g_ngi->findScene(idOf("SC_2"));
 	check(other && items[3].object == other->findVisibleObject(idOf("PIC_SC2_HOLE"), 0) && items[3].object != nullptr && items[3].changeZ, "ZITEM: IdScene finds the object in the other scene");
-	check(ladder->getSize().y > 0 && !ladder->_picture->isTextureLoaded(), "ZITEM: the texture of the size is unloaded again");
+	check(ladder->getSizeF().y > 0 && !ladder->_picture->isTextureLoaded(), "ZITEM: the texture of the size is unloaded again");
 	scene._zController->update();
 	const Common::Array<ZController::Item> &sorted = scene._zController->getItems();
 	check(sorted[0].startY >= sorted[1].startY && sorted[1].startY >= sorted[2].startY && sorted[2].startY >= sorted[3].startY, "ZCONTROLLER::update sorts the items by the bottom edge, lowest first");
@@ -3049,15 +3049,15 @@ static void checkMoveToInfo() {
 	info->addItem("rot", 0.5f, 0.0f, 90.0f, 180.0f, 0.0f);
 	info->addItem("crtY", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 	check(info->verifyItems(object), "CMoveToInfo::VerifyItems: true while an item is left, the item without a way (all zero) is dropped");
-	check(info->update(0, object) && object->getPosition().x == 10 && object->getPosition().y == 20, "CMoveToInfo::Update: no time, no move");
+	check(info->update(0, object) && object->getPositionF().x == 10 && object->getPositionF().y == 20, "CMoveToInfo::Update: no time, no move");
 	check(info->update(100, object), "CMoveToInfo::Update: under one step nothing runs");
-	check(object->getPosition().x == 10, "CMoveToInfo::Update: the time collects (100 of 125 ms)");
+	check(object->getPositionF().x == 10, "CMoveToInfo::Update: the time collects (100 of 125 ms)");
 	check(info->update(25, object), "CMoveToInfo::Update: one step, no item has run out");
 	// the first crtX stays: 12 per step; crtZ 2, sclX 0.25, rot 22.5 degrees
-	check(object->getPosition().x == 22 && object->getPosition().y == 20 && object->_z == 5.0f, "CMoveToInfo::MoveCartesian: x by the velocity of the first item, y kept, z by its item (SetPos with x, y, z)");
+	check(object->getPositionF().x == 22 && object->getPositionF().y == 20 && object->_z == 5.0f, "CMoveToInfo::MoveCartesian: x by the velocity of the first item, y kept, z by its item (SetPos with x, y, z)");
 	check(ABS(object->_scaleX - 1.25f) < 0.0001f && ABS(object->_rotation - 22.5f * 3.1415927f / 180.0f) < 0.0001f, "CMoveToInfo::Scale and Rotate: the scale grows, the rotation takes degrees as radians");
 	check(!info->update(375, object), "CMoveToInfo::Update: false when an item has run out (time <= 0)");
-	check(object->getPosition().x == 58 && object->_z == 11.0f, "CMoveToInfo::Update: three more steps in the loop, the item that ran out still moved");
+	check(object->getPositionF().x == 58 && object->_z == 11.0f, "CMoveToInfo::Update: three more steps in the loop, the item that ran out still moved");
 	delete info;
 
 	// acceleration only: CalcTime (1127DC) finds the time, the velocity then comes out as zero

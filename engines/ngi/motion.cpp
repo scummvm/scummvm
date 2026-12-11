@@ -309,7 +309,7 @@ MessageQueue *MctlCompound::startMove(AniObject *ani, int sourceX, int sourceY, 
 	if (g_ngi->_gameVersion >= 201509) {
 		// no walk to the target after the connection; the XML loader gives a point no queue
 		warning("STUB/untested: CMctlCompound::StartMove to another controller");
-		const Common::Point pos = ani->getPosition();
+		const Common::Point pos(static_cast<int>(ani->getPositionF().x), static_cast<int>(ani->getPositionF().y));
 		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, idx, sourceX, sourceY, sourceIdx, &dist);
 		if (!point)
 			return nullptr;
@@ -417,7 +417,7 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuz
 	if (android) {
 		// the walk ends at the connection point
 		warning("STUB/untested: CMctlCompound::MakeQueue to another controller");
-		const Common::Point pos = subj->getPosition();
+		const Common::Point pos(static_cast<int>(subj->getPositionF().x), static_cast<int>(subj->getPositionF().y));
 		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, match1, xpos, ypos, match2, &dist);
 		if (!point)
 			return nullptr;
@@ -713,7 +713,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyM
 		}
 
 		// CMctlLadder::MakeQueue reads +40, +44 (top left), not the center
-		const Common::Point topLeft = revised ? ani->getPosition() : Common::Point(ani->pivotX(), ani->pivotY());
+		const Common::Point topLeft = revised ? Common::Point(static_cast<int>(ani->getPositionF().x), static_cast<int>(ani->getPositionF().y)) : Common::Point(ani->pivotX(), ani->pivotY());
 		int ox = topLeft.x;
 		int oy = topLeft.y;
 
@@ -800,7 +800,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyM
 
 	if (!direction) {
 		// +40, +44
-		const Common::Point topLeft = revised ? ani->getPosition() : Common::Point(ani->pivotX(), ani->pivotY());
+		const Common::Point topLeft = revised ? Common::Point(static_cast<int>(ani->getPositionF().x), static_cast<int>(ani->getPositionF().y)) : Common::Point(ani->pivotX(), ani->pivotY());
 		int nx = topLeft.x;
 		int ny = topLeft.y;
 

@@ -121,7 +121,7 @@ void Sc25Controller::tryPutBoard() {
 	const int staticsId = hero()->getStaticsId();
 	if (staticsId == ST_MAN_STANDLADDER || staticsId == ST_MAN_LADDERDOWN_R) {
 		hero()->setStatic(ST_MAN_STANDLADDER, false);
-		hero()->setPosition(Common::Point(281, 481));
+		hero()->setPositionF(281.0f, 481.0f);
 		_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_PUTBOARD), hero(), 2);
 		_onBoard = true;
 		_idleReady = false;
@@ -437,7 +437,7 @@ void Sc25Controller::onShow() {
 	else
 		_water->_flags &= ~4;
 
-	if (hero()->getPosition().x > 700) {
+	if (hero()->getPositionF().x > 700.0f) {
 		const Common::String state = g_ngi->getState(sO_Board_25);
 		if (state != sO_FarAway) {
 			if (state == sO_Nearby || state == sO_WithDudeOnRight)

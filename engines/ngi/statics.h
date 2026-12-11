@@ -365,7 +365,6 @@ public:
 	/** setPos with the fraction kept from 201509 */
 	void setPosF(float x, float y);
 	void setOldAniPos(float x, float y, float z);
-	void setPosition(Common::Point pos) override;
 	void setPositionF(float x, float y) override;
 	Statics *getStatic(int id);
 	/** the maps of the original: the statics of +164, the movement of +168 while the kind is 1 */

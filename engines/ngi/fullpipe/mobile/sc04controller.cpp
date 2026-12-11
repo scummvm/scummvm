@@ -312,7 +312,7 @@ void Sc04Controller::recalcSpring(uint32 elapsed) {
 		}
 	}
 
-	const Common::Point sizeBefore = _spring->getSize();
+	const Vector2 sizeBefore = _spring->getSizeF();
 	if (_springPos != 0) {
 		if (!_spring->currMovement())
 			_spring->startMovement(MV_SPR_LOWER, 0, -1);
@@ -325,8 +325,8 @@ void Sc04Controller::recalcSpring(uint32 elapsed) {
 	}
 
 	if (_springPos != previous) {
-		const Common::Point sizeAfter = _spring->getSize();
-		moveSpringAttachments(sizeBefore.y - previous - (sizeAfter.y - _springPos));
+		const Vector2 sizeAfter = _spring->getSizeF();
+		moveSpringAttachments(static_cast<int>(sizeBefore.y) - previous - (static_cast<int>(sizeAfter.y) - _springPos));
 	}
 }
 
@@ -341,7 +341,7 @@ void Sc04Controller::doUpdateBottlePosition() {
 	const Vector2 spring = _spring->getCenterF();
 	const float springY = spring.y;
 	const Vector2 hand = _hand->getCenterF();
-	const Common::Point size = _hand->getSize();
+	const Vector2 size = _hand->getSizeF();
 	const float y = (hand.y + (float)(size.y * 0.5)) + 108.0f;
 	moveSpringAttachments((int)(float)(y - springY));
 	_spring->setCenterF(spring.x, y);
@@ -367,7 +367,7 @@ void Sc04Controller::doShowCoin() {
 	AniObject *coin = _scene->findAniObjectById(ANI_SC4_COIN, 0);
 	if (coin) {
 		coin->_flags |= 4;
-		coin->setPosition(Common::Point(1379, 460));
+		coin->setPositionF(1379.0f, 460.0f);
 		coin->_z = 40;
 	}
 }
@@ -432,7 +432,7 @@ void Sc04Controller::doManFall() {
 			}
 		}
 		if (show) {
-			const float y = (float)_bottle->getPosition().y - 304.0f;
+			const float y = _bottle->getPositionF().y - 304.0f;
 			show->setParamFloat("y", y);
 		}
 		_scene->runQueueObject(queue, hero(), 4);
@@ -573,7 +573,7 @@ void Sc04Controller::doUpdateBottlePositionDown() {
 	}
 
 	if (_bottle->getCenterF().y >= 226.0f) {
-		const int bottleY = _bottle->getPosition().y;
+		const int bottleY = static_cast<int>(_bottle->getPositionF().y);
 		moveSpringAttachments(226 - bottleY);
 		_spring->stopMovementToPrev(true);
 		const Vector2 center = _spring->getCenterF();
@@ -757,7 +757,7 @@ MessageQueue *Sc04Controller::makeJumpHit(AniObject *kozaw, double factor) {
 	queueInfo.ani = kozaw;
 	queueInfo.staticsId2 = ST_KZW_JUMPOUT;
 	queueInfo.x1 = 525;
-	const float height = 344.0 - (float)(94.0 - (float)((float)_bottle->getPosition().y - 226.0f)) * factor;
+	const float height = 344.0 - (float)(94.0 - (float)(_bottle->getPositionF().y - 226.0f)) * factor;
 	queueInfo.cycleCount = 1;
 	queueInfo.flags = 78;
 	queueInfo.y1 = (int)height;
@@ -770,7 +770,7 @@ MessageQueue *Sc04Controller::makeJumpHit(AniObject *kozaw, double factor) {
 	queueInfo.staticsId1 = ST_KZW_JUMPOUT;
 	queueInfo.staticsId2 = ST_KZW_SIT;
 	queueInfo.x2 = 525;
-	const float landing = 344.0 - (float)(94.0 - (float)((float)_bottle->getPosition().y - 226.0f)) * factor;
+	const float landing = 344.0 - (float)(94.0 - (float)(_bottle->getPositionF().y - 226.0f)) * factor;
 	queueInfo.y2 = (int)landing;
 	queueInfo.destZ = 10;
 	queueInfo.y1 = 486;
@@ -804,7 +804,7 @@ MessageQueue *Sc04Controller::makeJumpTo(AniObject *kozaw) {
 	queueInfo.cycleCount = 1;
 	// original: 4 * lrand48() / -2147483647 + 397 (the product wraps, see scaledRandom)
 	queueInfo.x1 = -scaledRandom(4) + 397;
-	const float bottleY = (float)_bottle->getPosition().y;
+	const float bottleY = _bottle->getPositionF().y;
 	queueInfo.y1 = (int)(((bottleY - 226.0f) + 325.0f) - (float)scaledRandom(4));
 	queueInfo.destZ = kozaw->_z;
 	queueInfo.flags = 78;
@@ -1124,7 +1124,7 @@ void Sc04Controller::doDropBottle() {
 		_waitingKozaws.push_back(kozaw);
 	}
 	_hand->setStatic(ST_HND_EMPTY, false);
-	_hand->setPosition(Common::Point(429, 21));
+	_hand->setPositionF(429.0f, 21.0f);
 	_hand->_z = 15;
 }
 
@@ -1236,14 +1236,14 @@ void Sc04Controller::onShowSceneState() {
 		_spring->setPositionF(center.x, 437.0f);
 		_bottleObjects.clear();
 		PictureObject *bottle = _scene->findPictureObjectById(PIC_SC4_BOTTLE, 0);
-		bottle->setPosition(Common::Point(bottle->getPosition().x, 226));
+		bottle->setPositionF(bottle->getPositionF().x, 226.0f);
 		_bottleObjects.push_back(bottle);
 		PictureObject *mask = _scene->findPictureObjectById(PIC_SC4_MASK, 0);
-		mask->setPosition(Common::Point(mask->getPosition().x, 235));
+		mask->setPositionF(mask->getPositionF().x, 235.0f);
 		_bottleObjects.push_back(mask);
 		if (kozaw) {
 			kozaw->setStatic(ST_KZW_EMPTY, false);
-			kozaw->setPosition(Common::Point(0, 0));
+			kozaw->setPositionF(0.0f, 0.0f);
 			kozaw->_flags &= ~4;
 			_waitingKozaws.push_back(kozaw);
 			AniObject *last = kozaw;
@@ -1252,7 +1252,7 @@ void Sc04Controller::onShowSceneState() {
 				last = copy;
 				_scene->addAni(copy, true);
 				copy->setStatic(ST_KZW_EMPTY, false);
-				copy->setPosition(Common::Point(0, 0));
+				copy->setPositionF(0.0f, 0.0f);
 				copy->_flags &= ~4;
 				_waitingKozaws.push_back(copy);
 			}
@@ -1430,11 +1430,11 @@ void Sc04Controller::onUpdate(uint32 elapsed) {
 		if (_blinkTimer > 174) {
 			_blinkTimer = 0;
 			_blinkToggle = !_blinkToggle;
-			const Common::Point position = _arrow->getPosition();
+			const Vector2 position = _arrow->getPositionF();
 			if (_blinkToggle)
-				_arrow->setPosition(Common::Point(position.x - 1, position.y + 2));
+				_arrow->setPositionF(position.x - 1.0f, position.y + 2.0f);
 			else
-				_arrow->setPosition(Common::Point(position.x + 1, position.y - 2));
+				_arrow->setPositionF(position.x + 1.0f, position.y - 2.0f);
 		}
 	}
 }
@@ -1681,8 +1681,8 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 	}
 	if (message == "SC04_MOVE_KOZAW") {
 		if (_walkingKozaw) {
-			const Common::Point position = _walkingKozaw->getPosition();
-			_walkingKozaw->setPosition(Common::Point(position.x - 40, position.y - 50));
+			const Vector2 position = _walkingKozaw->getPositionF();
+			_walkingKozaw->setPositionF(position.x - 40.0f, position.y - 50.0f);
 		}
 		return;
 	}

@@ -121,11 +121,11 @@ bool Sc06Controller::moveLiquid() {
 	_liquidCopy->_windowBottom = 0.05f;
 
 	// CVisibleObject::GetY, CPictureObject::GetFullSize, CVisibleObject::GetSize
-	const float top = (float)_liquid->getPosition().y;
+	const float top = _liquid->getPositionF().y;
 	const float height = (float)_liquid->getFullSize().y * _liquid->_scaleY;
 	const float bottom = top + fraction * height;
 	const float surfaceHeight = ((float)_liquidCopy->getFullSize().y * _liquidCopy->_scaleY) * (_liquidCopy->_windowBottom - _liquidCopy->_windowTop);
-	_liquidCopy->setPosition(Common::Point(_liquidCopy->getPosition().x, (int)(bottom - surfaceHeight)));
+	_liquidCopy->setPositionF(_liquidCopy->getPositionF().x, bottom - surfaceHeight);
 
 	if (fraction >= 1.0f) {
 		_liquid->_flags &= ~4;
@@ -166,10 +166,8 @@ void Sc06Controller::doShootBall() {
 	_flyingBall = _ballInHands;
 	_ballInHands = nullptr;
 	_flyingBall->_flags |= 4;
-	const Common::Point position = hero()->getPosition();
-	const float x = (float)position.x - 60.0f;
-	const float y = (float)position.y - 60.0f;
-	_flyingBall->setOldAniPos((int)x, (int)y, 27);
+	const Vector2 position = hero()->getPositionF();
+	_flyingBall->setOldAniPos(position.x - 60.0f, position.y - 60.0f, 27);
 }
 
 // CSc06Controller::StartDragMan (16B064): the hero swings his arm back
@@ -756,7 +754,7 @@ void Sc06Controller::onShow() {
 	_powerArrow->_rotation = 3.5779249668f;
 	_powerArrow->_scaleX = _aimScale;
 	_powerArrow->_scaleY = 1.0f;
-	_powerArrow->setPosition(Common::Point(980, 390));
+	_powerArrow->setPositionF(980.0f, 390.0f);
 	const Vector2 arrowCenter = _powerArrow->getCenterF();
 	_arrowX = arrowCenter.x;
 	_arrowY = arrowCenter.y;
@@ -796,7 +794,7 @@ void Sc06Controller::onShow() {
 	g_ngi->lift().initLift(_scene, hero(), QU_SC6_ENTERLIFT, QU_SC6_EXITLIFT);
 	doUpdatePath();
 	_scene->findAniObjectById(ANI_MAMASHA, 0)->setStatic(ST_MOM_SITS, false);
-	_scene->findAniObjectById(ANI_MAMASHA, 0)->setPosition(Common::Point(660, 378));
+	_scene->findAniObjectById(ANI_MAMASHA, 0)->setPositionF(660.0f, 378.0f);
 	_scene->_behaviorController->getAniQueue(ANI_MAMASHA, QU_MOM_LOOKEMPTY)->setEnabled(true);
 	_scene->_behaviorController->getAniQueue(ANI_MAMASHA, QU_MOM_OPENEYE)->setEnabled(true);
 	unlockCatalogItem("ANI_MAMASHA");

@@ -935,7 +935,7 @@ Vector2 Interact::getHeroPos() {
 	hero->setCenterF(base.x + _heroOffsetX, base.y + _heroOffsetY);
 	const Vector2 result = hero->getCenterF();
 	debugC(2, kDebugInfo, "INFO t %u GetHeroPos %s: the object %d at %g,%g (statics %d), the hero at %d,%d size %d,%d, offset %d,%d, hero center %g,%g", g_system->getMillis(),
-		_actionName.c_str(), _objectId, base.x, base.y, _objectStaticId, hero->getPosition().x, hero->getPosition().y, hero->getSize().x, hero->getSize().y, _heroOffsetX, _heroOffsetY,
+		_actionName.c_str(), _objectId, base.x, base.y, _objectStaticId, static_cast<int>(hero->getPositionF().x), static_cast<int>(hero->getPositionF().y), static_cast<int>(hero->getSizeF().x), static_cast<int>(hero->getSizeF().y), _heroOffsetX, _heroOffsetY,
 		result.x, result.y);
 	hero->setStatic(heroStatics, heroMirror);
 	hero->setCenterF(heroCenter.x, heroCenter.y);

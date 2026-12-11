@@ -275,7 +275,7 @@ void TutorialController::start() {
 		return;
 	}
 	_man = _scene->findAniObjectById(ANI_SC_TUTORIAL_BEARDED, 0);
-	_man->setPosition(Common::Point(tutorial->_beardedX, tutorial->_beardedY));
+	_man->setPositionF(tutorial->_beardedX, tutorial->_beardedY);
 	_man->_flags |= 4;
 	Movement *fall = _man->getMovement(MOV_SC_TUTORIAL_BEARDED_FALL);
 	fall->_phases[0]->_delayMs = tutorial->_isArcade ? 1000 : 0;
@@ -370,7 +370,7 @@ void TutorialController::checkArrowPos() {
 		const TutorialArrow &arrow = tutorial->getArrowData(i);
 		if (arrow.shown && arrow.sceneId == scene->_sceneId) {
 			GameObject *object = scene->findVisibleObject(arrow.objectId, 0);
-			_arrows[i]->setPosition(Common::Point((object->getPosition().x - scene->_x) + arrow.offsetX, (object->getPosition().y - scene->_y) + arrow.offsetY));
+			_arrows[i]->setPositionF((object->getPositionF().x - scene->_x) + arrow.offsetX, (object->getPositionF().y - scene->_y) + arrow.offsetY);
 		}
 	}
 }
@@ -442,9 +442,9 @@ void TutorialController::loadLayout() {
 		_state = 2;
 		return;
 	}
-	const Common::Point manPos = _man->getPosition();
-	const Common::Point manSize = _man->getSize();
-	const Common::Point cloudSize = _cloud->getSize();
+	const Vector2 manPos = _man->getPositionF();
+	const Vector2 manSize = _man->getSizeF();
+	const Vector2 cloudSize = _cloud->getSizeF();
 	float cloudY = manPos.y + manSize.y;
 	if (tutorial->_view <= 3)
 		cloudY -= cloudSize.y;
@@ -475,7 +475,7 @@ void TutorialController::loadLayout() {
 		break;
 	}
 	if (pictureId) {
-		const Common::Point size = _scene->findPictureObjectById(pictureId, 0)->getSize();
+		const Vector2 size = _scene->findPictureObjectById(pictureId, 0)->getSizeF();
 		buttonWidth = size.x;
 		buttonHeight = size.y;
 	}
@@ -528,7 +528,7 @@ void TutorialController::loadLayout() {
 			}
 		}
 		if (ani) {
-			ani->setPosition(Common::Point(arrow.x, arrow.y));
+			ani->setPositionF(arrow.x, arrow.y);
 			ani->_rotation = Math::deg2rad((float)arrow.angle);
 			ani->startMovement(MV_SC_TUTORIAL_ARROW, 0, -1, false, true);
 			_arrows.push_back(ani);

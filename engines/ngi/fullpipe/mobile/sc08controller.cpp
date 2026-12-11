@@ -86,8 +86,8 @@ void Sc08Controller::vmyatsControlFunc(uint32 elapsed) {
 	while (_vmyatsTimer > 25) {
 		_vmyatsTimer -= 25;
 		// CAniObject::GetCurFrame(_vmyats) and CVisibleObject::GetSize(_vmyats): the results are not used
-		const float top = hero()->getPosition().y;
-		int bottom = (int)(top + (float)hero()->getSize().y);
+		const float top = hero()->getPositionF().y;
+		int bottom = (int)(top + hero()->getSizeF().y);
 		if (hero()->getStaticsId() == ST_MAN8_FLYDOWN)
 			bottom = (int)((float)bottom - 25.0f);
 		const int depth = (bottom - 697) / 10 + 2;
@@ -135,8 +135,8 @@ void Sc08Controller::resumeFlight() {
 void Sc08Controller::doManDryg() {
 	const Vector2 center = hero()->getCenterF();
 	float centerY = center.y;
-	const Common::Point size = hero()->getSize();
-	if (!((697.0f - (centerY + (float)size.y * 0.5f)) < 150.0f)) {
+	const Vector2 size = hero()->getSizeF();
+	if (!((697.0f - (centerY + size.y * 0.5f)) < 150.0f)) {
 		const int state = hero()->getStaticsId();
 		if (state == ST_MAN8_FLYUP)
 			hero()->startMovement(MV_MAN8_DRYGUP, 0, -1);
@@ -696,7 +696,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 			hero()->_flags |= 8; // SetStatic(ST_MAN_RIGHT, mirror 1)
 			hero()->setCenterF(663.0f, 436.0f);
 			PictureObject *ladder = _scene->findPictureObjectById(PIC_SC8_LADDER_D, 0);
-			ladder->setPosition(Common::Point(327, 110));
+			ladder->setPositionF(327.0f, 110.0f);
 			ladder->_flags |= 4;
 			g_ngi->setState(sO_WarmUp, sO_Fast);
 			_upsellShown = false;

@@ -610,7 +610,7 @@ void Sc23MiniController::onShow() {
 	if (!controllerRunsSceneLogic())
 		return;
 
-	const Common::Point origin = _scene->findPictureObjectById(PIC_23M_BGR, 0)->getPosition();
+	const Vector2 origin = _scene->findPictureObjectById(PIC_23M_BGR, 0)->getPositionF();
 	AniObject *button = _scene->findAniObjectById(ANI_23M_BUTTON, 0);
 	AniObject *wheel = _scene->findAniObjectById(ANI_23M_CALENDWHEEL, 0);
 	float buttonX = origin.x;

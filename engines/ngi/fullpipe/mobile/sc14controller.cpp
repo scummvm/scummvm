@@ -332,10 +332,10 @@ bool Sc14Controller::onLButtonUp() {
 
 	hero()->setCurFrame(11);
 	_kickFrame = hero()->getCurFrame();
-	debugC(1, kDebugInfo, "INFO t %u SC14 let go: ball %s, hero x %d, ball x %d", g_system->getMillis(), _flyingBall ? "flies" : "none", (int)_manX, _flyingBall ? _flyingBall->getPosition().x : 0);
+	debugC(1, kDebugInfo, "INFO t %u SC14 let go: ball %s, hero x %d, ball x %d", g_system->getMillis(), _flyingBall ? "flies" : "none", (int)_manX, _flyingBall ? static_cast<int>(_flyingBall->getPositionF().x) : 0);
 	// analytics total_moves_ANI_GRANDMA: not ported
 	stopDragging();
-	if (_flyingBall && (float)(_manX - (float)_flyingBall->getPosition().x) < _kickMaxDx) {
+	if (_flyingBall && (float)(_manX - _flyingBall->getPositionF().x) < _kickMaxDx) {
 		// analytics first_move_ANI_GRANDMA = 1: not ported
 		hero()->stopMovement();
 		hero()->moveToStaticChain(ST_MAN14_KICK);

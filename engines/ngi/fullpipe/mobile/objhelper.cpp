@@ -275,13 +275,13 @@ bool ObjHelperManager::isHitObjHelper(Scene *scene, float x, float y) const {
 	if (!(_helperAni->_flags & 4))
 		return false;
 	// CVisibleObject::GetX / GetY (vtable 96, 100): top left of the texture
-	const Common::Point position = _helperAni->getPosition();
-	const Common::Point size = _helperAni->getSize();
-	const float centerX = static_cast<float>(position.x) + static_cast<float>(size.x) * 0.5f;
-	const float bottom = static_cast<float>(position.y) + static_cast<float>(size.y);
-	const float centerY = bottom - static_cast<float>(size.x) * 0.5f;
+	const Vector2 position = _helperAni->getPositionF();
+	const Vector2 size = _helperAni->getSizeF();
+	const float centerX = position.x + size.x * 0.5f;
+	const float bottom = position.y + size.y;
+	const float centerY = bottom - size.x * 0.5f;
 	const float distance = sqrtf((x - centerX) * (x - centerX) + (y - centerY) * (y - centerY));
-	return distance < static_cast<float>(size.x) * 0.5f;
+	return distance < size.x * 0.5f;
 }
 
 // CObjHelperManager::ShowObjHelperCount (160CD8): no caller in the Android build
@@ -362,7 +362,7 @@ void ObjHelperManager::showObjHelper(Scene *scene) {
 		addAniCopy(scene, _helperAni);
 		const int type = _helperType;
 		if (type == 0) {
-			_helperAni->setPosition(Common::Point(static_cast<int>(helper.getX()), static_cast<int>(helper.getY())));
+			_helperAni->setPositionF(helper.getX(), helper.getY());
 			scene->runQueueWithAni(side == 0 ? QU_OBJHELPER_STARTBEARDED_UPDOWN : QU_OBJHELPER_STARTBEARDED_UPDOWN_MIRROR, _helperAni, 3);
 			_helperAni->_flags |= 4;
 			return;
@@ -393,7 +393,7 @@ void ObjHelperManager::showObjHelper(Scene *scene) {
 			side = newSide;
 		const float x3 = helper.getX();
 		helper.getOffset(offsetX, offsetY);
-		_helperAni->setPosition(Common::Point(static_cast<int>(x3), static_cast<int>(offsetY)));
+		_helperAni->setPositionF(x3, offsetY);
 		scene->runQueueWithAni(QU_OBJHELPER_STARTBEARDED + side, _helperAni, 3);
 		_helperAni->_flags |= 4;
 	}

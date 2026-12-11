@@ -56,8 +56,8 @@ void Sc28Controller::doStartWork1() {
 	hero()->_flags &= ~4;
 	AniObject *worker = _scene->findAniObjectById(ANI_MAN_28, 0);
 	worker->setStatic(ST_MAN28_RIGHT, false);
-	const Common::Point heroPos = hero()->getPosition();
-	worker->setOldAniPos(heroPos.x + 50, heroPos.y + 50, worker->_z);
+	const Vector2 heroPos = hero()->getPositionF();
+	worker->setOldAniPos(heroPos.x + 50.0f, heroPos.y + 50.0f, worker->_z);
 	worker->_z = hero()->_z;
 	worker->_flags |= 4;
 	if (!_scene->isQueueStarted(QU_SC28_LIFT1_WORK))

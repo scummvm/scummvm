@@ -300,7 +300,7 @@ void Sc13Controller::onMessage(const Common::String &message, const Common::Stri
 		doCloseFast();
 	} else if (message == "MSG_SC14_MOVEHANDLE") {
 		AniObject *handle = _scene->findAniObjectById(ANI_HANDLE_L, 0);
-		handle->setPosition(Common::Point(199, 471));
+		handle->setPositionF(199.0f, 471.0f);
 		handle->_z = 7;
 	} else if (message == "MSG_SC13_START_SOUND") {
 		if (isState(sO_Bridge, sO_Convoluted))

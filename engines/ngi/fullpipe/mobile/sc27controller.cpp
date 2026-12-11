@@ -760,7 +760,7 @@ void Sc27Controller::onShow() {
 	_powerArrow->_rotation = 0;
 	_powerArrow->_scaleX = _arrowScale;
 	_powerArrow->_scaleY = 1.0f;
-	_powerArrow->setPosition(Common::Point(220, 450)); // SetPos(220, 450, z): the z stays
+	_powerArrow->setPositionF(220.0f, 450.0f); // SetPos(220, 450, z): the z stays
 	const Vector2 arrowCenter = _powerArrow->getCenterF();
 	_arrowCenterX = arrowCenter.x;
 	_arrowCenterY = arrowCenter.y;

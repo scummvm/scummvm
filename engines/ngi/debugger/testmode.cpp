@@ -85,7 +85,7 @@ float g_moveTestRotation = 0.0f;
 Common::String moveTestState(const AniObject *ani) {
 	if (g_moveTestScaled)
 		return Common::String::format("tlf %g,%g st %d m %d fl %02x", ani->topLeftXF(), ani->topLeftYF(), ani->currStatics() ? ani->currStatics()->_staticsId : 0, ani->currMovement() ? ani->currMovement()->_id : 0, ani->_flags);
-	const Common::Point topLeft = ani->getPosition();
+	const Common::Point topLeft(static_cast<int>(ani->getPositionF().x), static_cast<int>(ani->getPositionF().y));
 	const Common::Point center = ani->getCenter();
 	const Common::Rect bounds = ani->getBounds();
 	const int staticsId = ani->currStatics() ? ani->currStatics()->_staticsId : 0;
@@ -98,7 +98,7 @@ Common::String moveTestFrame(const AniObject *ani) {
 		const Dims size = ani->currMovement() && ani->currMovement()->_curPhase ? ani->currMovement()->_curPhase->getDimensions() : Dims();
 		return Common::String::format("%d:%g,%g,%d,%d", ani->currMovement() ? ani->currMovement()->_curFrame : -1, ani->topLeftXF(), ani->topLeftYF(), size.x, size.y);
 	}
-	const Common::Point topLeft = ani->getPosition();
+	const Common::Point topLeft(static_cast<int>(ani->getPositionF().x), static_cast<int>(ani->getPositionF().y));
 	return Common::String::format("%d:%d,%d/%d,%d", ani->currMovement() ? ani->currMovement()->_curFrame : -1, topLeft.x, topLeft.y, ani->pivotX(), ani->pivotY());
 }
 
@@ -282,7 +282,7 @@ void moveTestObject(AniObject *ani) {
 			ani->startMovement(movementId, 0, -1, false, false, false, -1, true);
 			if (ani->currMovement())
 				moveTestNext(ani);
-			ani->setPosition(Common::Point(57, 61));
+			ani->setPositionF(57.0f, 61.0f);
 			debugC(1, kDebugInfo, "MT %s mov %d setposition running oldani %d %s", title.c_str(), movementId, oldAniFlag, moveTestState(ani).c_str());
 			ani->stopMovement(true);
 			ani->_oldAni = oldAni;
@@ -302,7 +302,7 @@ void moveTestObject(AniObject *ani) {
 			for (int oldAniFlag = 0; oldAniFlag < 2; oldAniFlag++) {
 				moveTestReset(ani, from, initMirror != 0);
 				ani->_oldAni = oldAniFlag != 0;
-				ani->setPosition(Common::Point(57, 61));
+				ani->setPositionF(57.0f, 61.0f);
 				debugC(1, kDebugInfo, "MT %s setposition standing %d init %d oldani %d %s", title.c_str(), from->_staticsId, initMirror, oldAniFlag, moveTestState(ani).c_str());
 				ani->_oldAni = oldAni;
 			}
@@ -762,7 +762,7 @@ void testmode_update(uint32 elapsed) {
 			continue;
 		const Common::String line = ani->currMovement() ? Common::String::format("movement %s", name(ani->currMovement()->_id).c_str()) :
 			ani->currStatics() ? Common::String::format("statics %s", name(ani->currStatics()->_staticsId).c_str()) : Common::String("none");
-		const Common::Point topLeft = ani->getPosition();
+		const Common::Point topLeft(static_cast<int>(ani->getPositionF().x), static_cast<int>(ani->getPositionF().y));
 		const int frame = ani->currMovement() ? ani->currMovement()->_curFrame : -1;
 		const Common::String state = Common::String::format("%s flags %02x z %g at %d,%d topleft %d,%d frame %d", line.c_str(), ani->_flags, ani->_z, ani->pivotX(), ani->pivotY(),
 			topLeft.x, topLeft.y, frame);

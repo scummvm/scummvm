@@ -307,11 +307,10 @@ class GameObject : public GObject {
 	}
 	Vector2 getWindowStart() const { return Vector2{ _windowLeft, _windowTop }; }
 	Vector2 getWindowEnd() const { return Vector2{ _windowRight, _windowBottom }; }
-	/** the texture's top left, +40/+44 of CVisibleObject (_x, _y are a pivot) */
-	Common::Point getPosition() const;
+	/** CVisibleObject::GetX / GetY (+40, +44): the top left of the texture */
+	Vector2 getPositionF() const;
 	virtual void setTopLeft(Common::Point topLeft);
 	/** CVisibleObject::SetPos (11F648): the virtual SetPos (slot 20), the z stays */
-	virtual void setPosition(Common::Point pos);
 	virtual void setPositionF(float x, float y);
 	/** CVisibleObject::MoveTo (127BC0) owns the info, Update (127AFE) runs it, StopMoveTo (126D0E) */
 	void moveTo(MoveToInfo *info);
@@ -323,8 +322,7 @@ class GameObject : public GObject {
 	virtual void onHide();
 	/** CVisibleObject::GetFullSize (1263B8, slot 21): the scaled size of the texture, here none */
 	virtual Vector2 getFullSizeF() const;
-	/** CVisibleObject::GetSize: the size of the drawn part of the texture, scale not applied */
-	Common::Point getSize() const;
+	/** CVisibleObject::GetSize (126E3C): the drawn part of the texture, scale not applied */
 	Vector2 getSizeF() const;
 	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */
 	Common::Point getCenter() const;

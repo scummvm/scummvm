@@ -42,10 +42,10 @@ Sc07Controller::~Sc07Controller() {
 
 // CSc07Controller::DoShowBox (16E2EC)
 void Sc07Controller::doShowBox() {
-	_box->setPosition(Common::Point(493, 473));
+	_box->setPositionF(493.0f, 473.0f);
 	_box->_z = 25;
 	AniObject *sitter = _scene->findAniObjectById(ANI_CORNERSITTER, 0);
-	sitter->setPosition(Common::Point(621, 418));
+	sitter->setPositionF(621.0f, 418.0f);
 	sitter->_z = 20;
 	_box->_flags |= 4;
 }

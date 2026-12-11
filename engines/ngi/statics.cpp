@@ -469,7 +469,7 @@ void AniObject::setPosF(float x, float y) {
 
 // COldAniObject::SetPos (161924): a standing object is set into its statics again
 void AniObject::setOldAniPos(float x, float y, float z) {
-	const Common::Point topLeft = getPosition();
+	const Vector2 topLeft = getPositionF();
 	_z = z;
 	if (g_ngi->_gameVersion >= 201509 ? (_x == x && _y == y) : (topLeft.x == x && topLeft.y == y))
 		return;
@@ -490,13 +490,6 @@ void AniObject::setOldAniPos(float x, float y, float z) {
 }
 
 // slot 20 of an OLDANI is COldAniObject::SetPos, of an ANI CVisibleObject::SetPos
-void AniObject::setPosition(Common::Point pos) {
-	if (_oldAni)
-		setOldAniPos(pos.x, pos.y, _z);
-	else
-		setTopLeft(pos);
-}
-
 void AniObject::setPositionF(float x, float y) {
 	if (_oldAni)
 		setOldAniPos(x, y, _z);
@@ -2303,7 +2296,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	_stepArray.clear();
 
 	debugC(1, kDebugAnimation, "movement start: t %u ani %d copy %d movement %d pos %g,%g topleft %d,%d flags %x mirror %d frame %d", g_system->getMillis(), _id, _copyId, movementId, _x, _y,
-		getPosition().x, getPosition().y, _flags, mirror, currMovement()->_curFrame);
+		static_cast<int>(getPositionF().x), static_cast<int>(getPositionF().y), _flags, mirror, currMovement()->_curFrame);
 
 	Command *newex = new Command(_id, kCmdMessage, kMsgAniMovementStarted, 0, 0, movementId, 1, 0, 0, 0);
 

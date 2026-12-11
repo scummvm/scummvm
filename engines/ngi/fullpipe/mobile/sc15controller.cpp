@@ -68,23 +68,23 @@ void Sc15Controller::onShow() {
 	AniObject *grandma = _scene->findAniObjectById(ANI_GRANDMA_ASS, 0);
 	if (isState(sO_Grandma, sO_In_15)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(97, 399));
+		grandma->setPositionF(97.0f, 399.0f);
 		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_In_15_1)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(86, 399));
+		grandma->setPositionF(86.0f, 399.0f);
 		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_In_15_2)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(71, 399));
+		grandma->setPositionF(71.0f, 399.0f);
 		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_In_15_3)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(49, 399));
+		grandma->setPositionF(49.0f, 399.0f);
 		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_WithoutBoot)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(97, 399));
+		grandma->setPositionF(97.0f, 399.0f);
 		grandma->setStatic(ST_GMS_BOOTLESS2, false);
 		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else {
