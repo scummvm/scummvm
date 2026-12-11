@@ -113,6 +113,10 @@ ScriptInterpreter::~ScriptInterpreter() {
 
 void ScriptInterpreter::syncScripts(Common::Serializer &s) {
 	s.syncAsByte(_scriptCount);
+	if (_scriptCount > kMaxScriptCount) {
+		warning("ScriptInterpreter::syncScripts() Invalid script count %d", _scriptCount);
+		_scriptCount = kMaxScriptCount;
+	}
 	for (int i = 0; i < _scriptCount; ++i) {
 		Script *script = _scripts[i];
 		script->sync(s);
@@ -257,7 +261,7 @@ void ScriptInterpreter::loadScript(const char *filename, int index) {
 }
 
 void ScriptInterpreter::initializeScript() {
-	_scriptCount = _scriptResource->getCount();
+	_scriptCount = MIN(_scriptResource->getCount(), kMaxScriptCount);
 	for (int scriptNumber = 0; scriptNumber < _scriptCount; scriptNumber++)
 		initScript(scriptNumber);
 	_scripts[0]->status = 0;
@@ -275,6 +279,7 @@ void ScriptInterpreter::initializeScriptAfterLoadGame() {
 }
 
 void ScriptInterpreter::initScript(int scriptNumber) {
+	assert(scriptNumber >= 0 && scriptNumber < kMaxScriptCount);
 	Script *script = _scripts[scriptNumber];
 	script->code = _scriptResource->getScript(scriptNumber);
 	script->ip = 0;
@@ -285,6 +290,11 @@ void ScriptInterpreter::initScript(int scriptNumber) {
 }
 
 void ScriptInterpreter::processScriptSynchronize(Script *script) {
+	if (script->scriptNumber < 0 || script->scriptNumber >= kMaxScriptCount) {
+		_yield = true;
+		return;
+	}
+
 	Script *otherScript = _scripts[script->scriptNumber];
 	if ((otherScript->status & kScriptSynchronize) && otherScript->scriptNumber == _curScriptNumber) {
 		otherScript->status &= ~kScriptSynchronize;
@@ -404,14 +414,15 @@ void ScriptInterpreter::runAllScripts() {
 }
 
 int16 *ScriptInterpreter::getVarPointer(int varIndex) {
-	if (varIndex < 1000) {
-		assert(_vm->_systemVars[varIndex]);
+	// initSystemVars() sets up these
+	const int kSystemVarCount = 35;
+	if (varIndex >= 0 && varIndex < kSystemVarCount)
 		return _vm->_systemVars[varIndex];
-	} else if (varIndex < 2000) {
+	if (varIndex >= 1000 && varIndex < 1000 + ARRAYSIZE(_vm->_scriptVars))
 		return &_vm->_scriptVars[varIndex - 1000];
-	} else {
+	if (varIndex >= 2000 && varIndex < 2000 + Inventory::kItemCount)
 		return _vm->_inventory.getStatusPtr(varIndex - 2000);
-	}
+	error("ScriptInterpreter::getVarPointer() Invalid variable %d", varIndex);
 }
 
 bool ScriptInterpreter::evalBoolOp(int value1, int value2, int boolOp) {
@@ -612,12 +623,15 @@ void ScriptInterpreter::o1_startScript(Script *script) {
 
 void ScriptInterpreter::o1_stopScript(Script *script) {
 	ARG_BYTE(scriptNumber);
-	_scripts[scriptNumber]->status |= kScriptPaused;
+	if (scriptNumber < kMaxScriptCount)
+		_scripts[scriptNumber]->status |= kScriptPaused;
 }
 
 void ScriptInterpreter::o1_startMultipleScripts(Script *script) {
 	int scriptNumber;
 	while ((scriptNumber = script->readByte()) != 255) {
+		if (scriptNumber >= kMaxScriptCount)
+			continue;
 		initScript(scriptNumber);
 		_scripts[scriptNumber]->status &= ~kScriptPaused;
 	}
