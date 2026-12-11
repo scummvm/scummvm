@@ -358,9 +358,10 @@ void ConvoRecord::run(double sceneTime, double elapsedTime) {
 
 		const uint numFrames = _xsheet.getNumFrames();
 		if (_isVideo && numFrames > 0 && !_isLineSkipped) {
-			// The frames keep up with the sound, and go on one at a time after it
+			// The frames keep up with the sound, and go on one at a time after it.
+			// From Nancy20 on, they keep up with the time.
 			uint frame = _xsheet.getFrame() + 1;
-			if (isSoundPlaying) {
+			if (isSoundPlaying || g_nancy->getGameType() >= kGameTypeNancy20) {
 				frame = (uint)MAX(0.0, (sceneTime - _lineStartTime) * _xsheet.getFramesPerSecond());
 			}
 

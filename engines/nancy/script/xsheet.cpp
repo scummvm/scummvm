@@ -69,6 +69,18 @@ bool XSheet::load(const Common::String &name) {
 		tree.graphic.setVisible(false);
 		tree.graphic.registerGraphics();
 
+		// From Nancy20 on, a part without a frame number shows the frame of its
+		// movie with the number of the XSheet's frame, so it stops along with the
+		// rest: the head of Leela in Nancy21 scene 1200 has twice the frames
+		if (g_nancy->getGameType() >= kGameTypeNancy20) {
+			const int32 lastMovieFrame = MAX<int32>(0, tree.player.getFrameCount() - 1);
+			for (uint frame = 0; frame < tree.frames.size(); ++frame) {
+				if (tree.frames[frame] == kFreeRunning) {
+					tree.frames[frame] = MIN<int32>(frame, lastMovieFrame);
+				}
+			}
+		}
+
 		showMovieFrame(tree, (tree.frames.empty() || isTreeFreeRunning(tree)) ? 0 : tree.frames[0]);
 	}
 
