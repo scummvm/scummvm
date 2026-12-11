@@ -476,6 +476,8 @@ public:
 	Math::Vector3d directionToVector(float pitch, float heading, bool useTable);
 	void updateCamera();
 	virtual void onRotate(float xoffset, float yoffset, float zoffset) {}
+	// A turn or a look up or down from its key
+	virtual void afterTurn() {}
 
 	// Camera options
 	Common::Point _crossairPosition;

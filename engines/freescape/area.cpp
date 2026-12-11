@@ -614,9 +614,10 @@ float rayToSegmentDistance(const Math::Ray &ray, const Math::Vector3d &a, const 
 	return (ray.getOrigin() + direction * along - (a + segment * t)).getMagnitude();
 }
 
-Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent, float lineTolerance, bool flatTolerance) {
+Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent, float lineTolerance, bool pickAsDrawn) {
 	float distance = 1.0;
 	float size = 16.0 * 8192.0; // TODO: check if this is the max size
+	int drawn = -2;
 	Math::AABB boundingBox(ray.getOrigin(), ray.getOrigin());
 	Object *collided = nullptr;
 	for (auto &obj : _drawableObjects) {
@@ -638,7 +639,7 @@ Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTran
 				float along;
 				float apart = rayToSegmentDistance(ray, Math::Vector3d(ends[0], ends[1], ends[2]), Math::Vector3d(ends[3], ends[4], ends[5]), along);
 				collidedDistance = apart <= along * lineTolerance ? along / raySize : 1.0f;
-			} else if (flatTolerance && lineTolerance > 0) {
+			} else if (pickAsDrawn && lineTolerance > 0) {
 				// Seen edge on, a flat object is as thin as a line, and it is hit within half a pixel too
 				Math::Vector3d min = gobj->_boundingBox.getMin();
 				Math::Vector3d max = gobj->_boundingBox.getMax();
@@ -658,6 +659,19 @@ Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTran
 
 			if (collidedDistance == 0.0 && signbit(collidedDistance))
 				continue;
+
+			if (pickAsDrawn) {
+				// What was drawn last is on top in the picture the original picks from (Castle Master Lb607)
+				int order = int(_sortedObjects.size()) - 1;
+				while (order >= 0 && _sortedObjects[order] != obj)
+					order--;
+				if (order > drawn || (order == drawn && collidedDistance < distance)) {
+					collided = obj;
+					drawn = order;
+					distance = collidedDistance;
+				}
+				continue;
+			}
 
 			if (collidedDistance < distance || (ABS(collidedDistance - distance) <= 0.05 && gobj->getSize().length() < size)) {
 				collided = obj;

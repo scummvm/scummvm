@@ -234,6 +234,8 @@ void FreescapeEngine::traverseEntrance(uint16 entranceID) {
 	_gfx->_scale = _currentArea->_scale;
 }
 
+CellObject toCellObject(Object *obj, int scale);
+
 void FreescapeEngine::activate() {
 	// Castle Master interaction following the original Z80 code (Lb464 in
 	// castlemaster2-annotated.asm). activate() is only called by Castle Master.
@@ -252,63 +254,28 @@ void FreescapeEngine::activate() {
 	if (interacted) {
 		GeometricObject *gobj = (GeometricObject *)interacted;
 		int scale = _currentArea->getScale();
-		// Z80 (line 10216-10222): rejects objects with any raw dimension > scale * 5.
-		// ScummVM sizes are in raw * 32 / scale units, so the equivalent
-		// threshold is: scale * 5 * 32 / scale = 160.
-		int maxSize = 160;
-		Math::Vector3d objOrigin = gobj->getOrigin();
-		Math::Vector3d objSize = gobj->getSize();
-
-		debugC(1, kFreescapeDebugMove, "Activate: found object %d (type %d) at (%.0f,%.0f,%.0f) size (%.0f,%.0f,%.0f) scale %d",
-			gobj->getObjectID(), (int)gobj->getType(),
-			objOrigin.x(), objOrigin.y(), objOrigin.z(),
-			objSize.x(), objSize.y(), objSize.z(), scale);
-
-		// Reject objects where any dimension > room_scale * 5
+		// In the original's units, as it adds them up
+		CellObject cell = toCellObject(gobj, scale);
+		int16 position[3];
+		positionToCells(position);
 		bool tooLarge = false;
-		for (int i = 0; i < 3; i++) {
-			if ((int)objSize.getValue(i) > maxSize) {
-				tooLarge = true;
-				break;
-			}
+		uint16 distance = 0;
+		for (int axis = 0; axis < 3; axis++) {
+			tooLarge = tooLarge || cell.size[axis] > scale * 5;
+			distance += ABS(cell.origin[axis] * 64 + cell.size[axis] * 32 - position[axis]);
 		}
+		if (scale >= 2)
+			distance /= scale;
+		debugC(1, kFreescapeDebugMove, "Activate: object %d at (%d,%d,%d) size (%d,%d,%d), distance %d%s", gobj->getObjectID(),
+			   cell.origin[0], cell.origin[1], cell.origin[2], cell.size[0], cell.size[1], cell.size[2], distance, tooLarge ? ", too large" : "");
 
-		if (tooLarge) {
-			debugC(1, kFreescapeDebugMove, "Activate: object %d too large (maxSize %d), skipping", gobj->getObjectID(), maxSize);
-		} else {
-			// Manhattan distance to object center, matching the Z80 code at
-			// Lb486 (castlemaster2-annotated.asm lines 10215-10281).
-			//
-			// Z80 works in *64 space: center = raw_pos*64 + raw_size*32,
-			// player = raw*64+32.
-			// ScummVM stores positions as raw*32/scale (after load8bitObject
-			// multiplies by 32 and load8bitArea divides by scale).
-			// So ScummVM center = origin + size/2, and the Z80 distance
-			// (after its /scale normalization) maps to:
-			//   dist_z80_normalized = dist_scummvm * 2 * scale / scale
-			//                       = dist_scummvm * 2
-			// Threshold in Z80 (post-normalization) = 300, so in ScummVM = 150.
-			int manhattanDist = 0;
-			for (int i = 0; i < 3; i++) {
-				float objCenter = objOrigin.getValue(i) + objSize.getValue(i) / 2.0f;
-				float playerPos = _position.getValue(i);
-				int diff = (int)ABS(objCenter - playerPos);
-				debugC(1, kFreescapeDebugMove, "Activate: axis %d: objCenter=%.1f playerPos=%.1f |diff|=%d",
-					i, objCenter, playerPos, diff);
-				manhattanDist += diff;
-			}
-
-			debugC(1, kFreescapeDebugMove, "Activate: object %d manhattanDist=%d (threshold 150)",
-				gobj->getObjectID(), manhattanDist);
-
-			if (manhattanDist >= 150) {
-				clearTemporalMessages();
-				insertTemporaryMessage(_outOfReachMessage, _countdown - 2);
-			} else {
-				debugC(1, kFreescapeDebugMove, "Activate: interacting with object %d", gobj->getObjectID());
-				executeObjectConditions(gobj, false, false, true);
-			}
-		}
+		if (tooLarge)
+			return;
+		if (int16(distance - 300) >= 0) {
+			clearTemporalMessages();
+			insertTemporaryMessage(_outOfReachMessage, _countdown - 2);
+		} else
+			executeObjectConditions(gobj, false, false, true);
 	} else {
 		debugC(1, kFreescapeDebugMove, "Activate: no object found under pointer");
 		if (!_outOfReachMessage.empty()) {

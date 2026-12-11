@@ -143,6 +143,7 @@ public:
 	void drawDroppingGate(Graphics::Surface *surface);
 	void pressedKey(const int keycode) override;
 	void releasedKey(const int keycode) override;
+	void afterTurn() override;
 	void checkSensors() override;
 	void updateTimeVariables() override;
 	void drawBackground() override;

@@ -655,6 +655,9 @@ void CastleEngine::gotoArea(uint16 areaID, int entranceID) {
 		// The original checks for a fall when it enters an area (Lc143)
 		if (_cellMovement)
 			_cellMovement->_drop = true;
+		// and shows only the global objects of its structure (Lc81c)
+		if (_cellMovement && !isDOS())
+			_currentArea->resetStructure();
 	}
 
 	// The original's movement places the player where its entrances say
@@ -922,40 +925,30 @@ void CastleEngine::endGame() {
 	_endGameKeyPressed = false;
 }
 
+// The original (L9fa1) turns to its yaw 36 one way, leveling the view, 10 degrees a frame, then backs away
+// 512 units a frame to the edge of the map
 void CastleEngine::executeEscapeCameraSequence() {
-	// Escape camera animation from CM2 disassembly (L9fa1_escape_castle_sequence):
-	// 1. Rotate player to face yaw=180 (away from castle), pitch=0 (level)
-	// 2. Walk backward (increase Z) until leaving the map
-
-	// Step 1: Rotate toward yaw=180, pitch=0
-	float yawStep = (_yaw < 180.0f) ? 10.0f : -10.0f;
-	float pitchStep = (_pitch < 180.0f) ? -10.0f : 10.0f;
-
-	while (ABS(_yaw - 180.0f) > 5.0f || (ABS(_pitch) > 5.0f && ABS(_pitch - 360.0f) > 5.0f)) {
-		if (ABS(_yaw - 180.0f) > 5.0f)
-			_yaw += yawStep;
-		if (ABS(_pitch) > 5.0f && ABS(_pitch - 360.0f) > 5.0f)
-			_pitch += pitchStep;
-
-		if (_yaw < 0) _yaw += 360.0f;
-		if (_yaw >= 360.0f) _yaw -= 360.0f;
-		if (_pitch < 0) _pitch += 360.0f;
-		if (_pitch >= 360.0f) _pitch -= 360.0f;
-
-		_cameraFront = directionToVector(_yaw, _pitch, false);
+	float left = fmod(_yaw - 270.0f + 720.0f, 360.0f);
+	float sign = -1.0f;
+	if (left > 180.0f) {
+		left = 360.0f - left;
+		sign = 1.0f;
+	}
+	while (left > 0.0f || _pitch != 0.0f) {
+		float step = MIN(10.0f, left);
+		left -= step;
+		_yaw = fmod(_yaw + sign * step + 360.0f, 360.0f);
+		_pitch -= CLIP(_pitch, -10.0f, 10.0f);
+		updateCamera();
 		drawFrame();
 		_gfx->flipBuffer();
 		g_system->updateScreen();
 		g_system->delayMillis(40);
 	}
 
-	_yaw = 180.0f;
-	_pitch = 0.0f;
-	_cameraFront = directionToVector(_yaw, _pitch, false);
-
-	// Step 2: Move backward (increase Z) until out of bounds
-	for (int i = 0; i < 40; i++) {
-		_position.setValue(2, _position.z() + 256.0f);
+	float unit = 2.0f * _currentArea->getScale();
+	while (_position.z() * unit + 512.0f < 16384.0f) {
+		_position.setValue(2, _position.z() + 512.0f / unit);
 		drawFrame();
 		_gfx->flipBuffer();
 		g_system->updateScreen();
@@ -1033,8 +1026,15 @@ void CastleEngine::pressedKey(const int keycode) {
 	} else if (keycode == kActionFaceForward) {
 		_pitch = 0;
 		updateCamera();
+		afterTurn();
 	} else if (keycode == kActionActivate)
 		activate();
+}
+
+// The original runs the movement conditions after these keys as after a step (Lb18c)
+void CastleEngine::afterTurn() {
+	if (_cellMovement && !_smoothMovement && !isDOS())
+		executeMovementConditions();
 }
 
 void CastleEngine::releasedKey(const int keycode) {

@@ -987,18 +987,23 @@ void FreescapeEngine::processInput() {
 				break;
 			case kActionRotateUp:
 				rotate(0, _angleRotations[_angleRotationIndex], 0);
+				afterTurn();
 				break;
 			case kActionRotateDown:
 				rotate(0, -_angleRotations[_angleRotationIndex], 0);
+				afterTurn();
 				break;
 			case kActionRotateLeft:
 				rotate(-_angleRotations[_angleRotationIndex], 0, 0);
+				afterTurn();
 				break;
 			case kActionRotateRight:
 				rotate(_angleRotations[_angleRotationIndex], 0, 0);
+				afterTurn();
 				break;
 			case kActionTurnBack:
 				rotate(180, 0, 0);
+				afterTurn();
 				break;
 			case kActionToggleClipMode:
 				_noClipMode = !_noClipMode;
