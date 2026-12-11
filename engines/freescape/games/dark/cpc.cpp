@@ -36,6 +36,10 @@ void DarkEngine::initCPC() {
 	_soundIndexAreaChange = 28;      // 0x6802: deferred via (1FF2h), area transition portal
 	_soundIndexDestroyECD = 27;      // ECD destruction
 	_soundIndexRestoreECD = 8;       // 0x7A77: deferred via (1FF2h), encounter/objective
+
+	// The player moves as in the ZX Spectrum release, with its steps
+	_playerSteps.push_back(250);
+	_cellMovement = new DarkCellMovement(false);
 }
 
 extern byte kCPCPaletteTitleData[4][3];

@@ -343,9 +343,11 @@ void DarkEngine::initGameState() {
 
 	_angleRotationIndex = 0;
 	_playerStepIndex = 6;
-	if (isSpectrum()) { // 15 degrees and 250
+	if (isSpectrum() || isCPC() || isC64()) { // 15 degrees and 250
 		_angleRotationIndex = 2;
 		_playerStepIndex = 7;
+	}
+	if (isSpectrum()) {
 		_zxTicks = 0;
 		_timeLimitSteps = 0;
 		_timeLimitPhase = 2;
@@ -823,10 +825,10 @@ void DarkEngine::updateTimeVariables() {
 		updateTimeVariablesZX();
 		return;
 	}
-	// The DOS release checks the objects that appeared, then drops the player if one vanished (0x51C6, 0x5EBD)
+	// The objects that appeared are checked, then the DOS release drops the player if one vanished (0x51C6, 0x5EBD)
 	if (_cellMovement && _cellMovement->_settle)
 		settleOnCells();
-	if (_cellMovement && _cellMovement->_drop)
+	if (_cellMovement && _cellMovement->_drop && isDOS())
 		dropOnCells();
 	// This function only executes "on collision" room/global conditions
 	int seconds, minutes, hours;

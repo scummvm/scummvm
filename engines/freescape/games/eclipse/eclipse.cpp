@@ -106,9 +106,10 @@ EclipseEngine::EclipseEngine(OSystem *syst, const ADGameDescription *gd) : Frees
 	_angleRotations.push_back(5);
 	_angleRotations.push_back(10);
 	_angleRotations.push_back(15);
-	if (_cellMovement && !_smoothMovement && isSpectrum()) {
-		// The original's heart, step sizes ($6ACF) and turns ($6AD4)
-		_maxShield = 60;
+	if (_cellMovement && !_smoothMovement && !isDOS()) {
+		// The original's step sizes ($6ACF) and turns ($6AD4), the same on CPC and C64, and the ZX heart
+		if (isSpectrum())
+			_maxShield = 60;
 		_playerSteps[0] = 25;
 		_playerSteps[1] = 50;
 		_playerSteps[2] = 100;
@@ -454,10 +455,10 @@ void EclipseEngine::gotoArea(uint16 areaID, int entranceID) {
 	_currentAreaMessages.push_back(_currentArea->_name);
 
 	if (entranceID > 0) {
-		// The original enters every area standing (DOS 0x8E09), the ZX release with the default step ($A143)
+		// The original enters every area standing (DOS 0x8E09), the 8-bit releases with the default step ($A143)
 		if (isSpectrum() || _cellMovement)
 			_playerHeightNumber = 1;
-		if (isSpectrum())
+		if (isSpectrum() || isCPC() || isC64())
 			_playerStepIndex = 2;
 		if (_cellMovement)
 			_cellMovement->_drop = true;

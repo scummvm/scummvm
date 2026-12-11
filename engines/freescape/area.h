@@ -89,6 +89,7 @@ public:
 	void resetArea();
 	void resetAreaGroups();
 	bool isOutside();
+	bool hasSyntheticFloor() const { return _hasSyntheticFloor; }
 	bool hasDrawableObjects() const { return !_drawableObjects.empty(); }
 	bool hasActiveGroups();
 

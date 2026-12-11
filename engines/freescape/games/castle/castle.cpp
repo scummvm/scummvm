@@ -78,12 +78,12 @@ CastleEngine::CastleEngine(OSystem *syst, const ADGameDescription *gd) : Freesca
 	_playerStepIndex = 2;
 
 	_angleRotations.push_back(5);
-	if (_cellMovement && !_smoothMovement && isSpectrum()) {
-		// The original's speeds ($D281) and turn ($D287)
+	if (_cellMovement && !_smoothMovement && !isDOS()) {
+		// The original's speeds ($D281) and turn ($D287), the same on CPC; the C64 data turns 15 degrees
 		_playerSteps[0] = 30;
 		_playerSteps[1] = 60;
 		_playerSteps[2] = 240;
-		_angleRotations[0] = 10;
+		_angleRotations[0] = isC64() ? 15 : 10;
 	} else if (_cellMovement && !_smoothMovement) {
 		// The DOS release's running speed and turn, from its data
 		_playerSteps[2] = 200;
@@ -657,7 +657,9 @@ void CastleEngine::gotoArea(uint16 areaID, int entranceID) {
 			_cellMovement->_drop = true;
 	}
 
-	_position = _currentArea->separateFromWall(_position);
+	// The original's movement places the player where its entrances say
+	if (!_cellMovement)
+		_position = _currentArea->separateFromWall(_position);
 	_lastPosition = _position;
 
 	if (_currentArea->_skyColor > 0 && _currentArea->_skyColor != 255) {

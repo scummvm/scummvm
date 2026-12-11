@@ -51,6 +51,9 @@ void EclipseEngine::initC64() {
 	_soundIndexForceEndGame = 5;
 	_soundIndexCrushed = 5;
 	_soundIndexMissionComplete = -1;
+
+	// The player moves as in the ZX Spectrum release, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(isEclipse2(), false);
 }
 
 extern byte kC64Palette[16][3];

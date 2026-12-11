@@ -59,6 +59,9 @@ void CastleEngine::initCPC() {
 	_soundIndexMenu = 3;             // SFX_MENU_SELECT
 	_soundIndexStart = 7;            // SFX_GAME_START
 	_soundIndexAreaChange = 7;       // SFX_GAME_START (same as ZX)
+
+	// The player moves as in the ZX Spectrum release, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(true, false);
 }
 
 

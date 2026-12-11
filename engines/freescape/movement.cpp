@@ -867,6 +867,9 @@ void FreescapeEngine::prepareCellMovement() {
 	ObjectArray objects;
 	for (auto &it : *_currentArea->getObjectsByID()) {
 		Object *obj = it._value;
+		// The floor the other movement stands on (Area::addFloor()) is not the original's, whose ground is at 0
+		if (_currentArea->hasSyntheticFloor() && obj->getObjectID() == 0)
+			continue;
 		bool sensor = obj->getType() == kSensorType;
 		if ((obj->isGeometric() || sensor) && !obj->isInvisible() && !obj->isDestroyed())
 			objects.push_back(obj);
@@ -948,9 +951,10 @@ bool FreescapeEngine::riseOnCells(bool runConditions) {
 		raised = _cellMovement->move(position, target);
 		positionFromCells(position);
 	} else if (_playerHeightNumber < _playerHeightMaxNumber) {
-		// Standing up moves like flying: in Dark Side ZX towards where the last move ended, otherwise straight up
+		// Standing up moves like flying: in Dark Side towards where the last move ended (not in DOS), otherwise
+		// straight up
 		int16 height = position[1];
-		const int16 *above = isDark() && isSpectrum() ? _cellMovement->_target : position;
+		const int16 *above = isDark() && !isDOS() ? _cellMovement->_target : position;
 		int16 target[3] = {above[0], height, above[2]};
 		target[1] += scale * 64;
 		_cellMovement->_flying = true;
