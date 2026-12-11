@@ -51,9 +51,9 @@ protected:
 	int readBits(int count);
 	void putByte(byte value);
 	void flush();
-	void recreateTree(HufNode *&currentTree, byte &len, int16 *fpos, int *flens, int16 fmax);
+	void recreateTree(HufNode *&currentTree, const HufNode *treeEnd, byte &len, int16 *fpos, int *flens, int16 fmax);
 	int decodeSFValue(HufNode *currentTree);
-	int createTree(HufNode *currentTree);
+	int createTree(HufNode *currentTree, int treeSize);
 };
 
 #endif

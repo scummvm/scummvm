@@ -20,6 +20,7 @@
  */
 
 #include "common/textconsole.h"
+#include "common/util.h"
 
 #include "comet/unpack.h"
 
@@ -61,16 +62,17 @@ void DecompressImplode::flush() {
 	_bufferPos = 0;
 }
 
-void DecompressImplode::recreateTree(HufNode *&currentTree, byte &len, short *fpos, int *flens, short fmax) {
+void DecompressImplode::recreateTree(HufNode *&currentTree, const HufNode *treeEnd, byte &len, short *fpos, int *flens, short fmax) {
 	HufNode *curplace = currentTree;
-	if (len == 17)
+	// Codes are at most 16 bits long
+	if (len >= 16 || currentTree >= treeEnd)
 		error("DecompressImplode::recreateTree() Invalid huffman tree");
 	currentTree++;
 	len++;
 	while (1) {
 		if (fpos[len] >= fmax) {
 			curplace->b0 = 0x8000;
-			recreateTree(currentTree, len, fpos, flens, fmax);
+			recreateTree(currentTree, treeEnd, len, fpos, flens, fmax);
 			break;
 		}
 		if (flens[fpos[len]] == len) {
@@ -83,7 +85,7 @@ void DecompressImplode::recreateTree(HufNode *&currentTree, byte &len, short *fp
 		if (fpos[len] >= fmax) {
 			curplace->b1 = 0x8000;
 			curplace->jump = currentTree;
-			recreateTree(currentTree, len, fpos, flens, fmax);
+			recreateTree(currentTree, treeEnd, len, fpos, flens, fmax);
 			break;
 		}
 		if (flens[fpos[len]] == len) {
@@ -112,7 +114,7 @@ int DecompressImplode::decodeSFValue(HufNode *currentTree) {
 	return -1;
 }
 
-int DecompressImplode::createTree(HufNode *currentTree) {
+int DecompressImplode::createTree(HufNode *currentTree, int treeSize) {
 	byte len = 0;
 	short fpos[17] = {0,};
 	int lengths[256];
@@ -122,10 +124,12 @@ int DecompressImplode::createTree(HufNode *currentTree) {
 		int a = readByte();
 		int bitValues = ((a >> 4) & 0x0F) + 1;
 		int bitLength = (a & 0x0F) + 1;
+		if (lengthsCount + bitValues > treeSize)
+			error("DecompressImplode::createTree() Invalid huffman tree");
 		while (bitValues--)
 			lengths[lengthsCount++] = bitLength;
 	}
-	recreateTree(currentTree, len, fpos, lengths, lengthsCount);
+	recreateTree(currentTree, currentTree + treeSize, len, fpos, lengths, lengthsCount);
 	return 0;
 }
 
@@ -139,9 +143,9 @@ int DecompressImplode::decompress(Common::ReadStream *source, int flags, int siz
 	_source = source;
 	_dest = dest;
 	if (flags & 4)
-		createTree(_literalTree);
-	createTree(_lengthTree);
-	createTree(_distanceTree);
+		createTree(_literalTree, ARRAYSIZE(_literalTree));
+	createTree(_lengthTree, ARRAYSIZE(_lengthTree));
+	createTree(_distanceTree, ARRAYSIZE(_distanceTree));
 	while (_bytesWritten < size) {
 		if (readBit()) {
 			putByte(flags & 4 ? decodeSFValue(_literalTree) : readBits(8));
@@ -151,7 +155,7 @@ int DecompressImplode::decompress(Common::ReadStream *source, int flags, int siz
 			int len = decodeSFValue(_lengthTree);
 			if (len == 63)
 				len += readBits(8);
-			len += minMatchLen;
+			len = MIN(len + minMatchLen, size - _bytesWritten);
 			while (len--)
 				putByte(_buffer[(_bufferPos - distance) & 0x7FFF]);
 		}
