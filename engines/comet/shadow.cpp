@@ -895,11 +895,15 @@ void CometEngine::playSample(int sampleIndex, int loopCount) {
 			_res->loadFromPak(_soundResource, "SMP.PAK", sampleIndex);
 			_currSoundResourceIndex = sampleIndex;
 		}
-		if (ConfMan.getInt("sfx_volume") / 17 == 0)
+		// Level 0 of the game's own sound setting is off
+		if (_mixer->getVolumeForSoundType(Audio::Mixer::kSFXSoundType) < kVolumeConversionFactor)
+			return;
+		Audio::SeekableAudioStream *stream = _soundResource->makeAudioStream();
+		if (!stream)
 			return;
 		_mixer->playStream(Audio::Mixer::kSFXSoundType, &_sampleHandle, loopCount > 1
-			? makeLoopingAudioStream(_soundResource->makeAudioStream(), loopCount)
-			: _soundResource->makeAudioStream());
+			? makeLoopingAudioStream(stream, loopCount)
+			: stream);
 	}
 }
 

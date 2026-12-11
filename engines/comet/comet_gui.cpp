@@ -1015,7 +1015,6 @@ void GuiOptionsMenu::applyFloppyKeys(FloppyOptions &o, int bits, const bool lang
 }
 
 int GuiOptionsMenu::runFloppy() {
-	const int kVolumeConversionFactor = 17;
 	FloppyOptions o;
 	o.row = _optionsMenuSelectedItem;
 	o.music = ConfMan.getInt("music_volume") / kVolumeConversionFactor;
@@ -1248,7 +1247,6 @@ int GuiOptionsMenu::run() {
 	if (_vm->isFloppy())
 		return runFloppy();
 
-	const int kVolumeConversionFactor = 17;
 
 	int optionsMenuStatus = 0;
 	int currMusicVolumeDiv, textSpeed;

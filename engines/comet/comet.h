@@ -78,6 +78,9 @@ class TextResource;
 class FontResource;
 class SystemMouseCursor;
 
+// The game's sound levels are 0 to 15, ScummVM's volumes 0 to 255
+static const int kVolumeConversionFactor = 17;
+
 enum {
 	kDirectionUp		= 3,
 	kDirectionLeft		= 2,
