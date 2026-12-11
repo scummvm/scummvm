@@ -59,31 +59,6 @@ GuiElement *guiElement(Scene *scene, const char *id) {
 	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
 }
 
-// CScene::FindVisibleObject (11FE44), CScene::GetVisObjVHit (11FDE0)
-VisibleObject *findVisibleObjectAt(Scene *scene, float x, float y) {
-	VisibleObject *found = nullptr;
-	for (PictureObject *picture : scene->_pictureObjects) {
-		if ((picture->_flags & 4) && picture->visibleHit(x, y) && (!found || picture->_z < found->_z))
-			found = picture;
-	}
-	for (VisibleObject *object : scene->_roamingObjects) {
-		if (object->_objtype != kObjTypePictureObject)
-			continue;
-		PictureObject *picture = static_cast<PictureObject *>(object);
-		if ((picture->_flags & 4) && picture->visibleHit(x, y) && (!found || picture->_z < found->_z))
-			found = picture;
-	}
-	for (AniObject *ani : scene->_renderableAnis) {
-		if ((ani->_flags & 4) && ani->visibleHit(x, y) && (!found || ani->_z < found->_z))
-			found = ani;
-	}
-	for (AniObject *ani : scene->getRoamingAnis()) {
-		if ((ani->_flags & 4) && ani->visibleHit(x, y) && (!found || ani->_z < found->_z))
-			found = ani;
-	}
-	return found;
-}
-
 // CGame::PushScene of a dialog; the caller sets the mode first (+40 of CConfirmationDlg)
 void pushDialog(int sceneId, int mode) {
 	if (sceneId == SC_CONFIRMATION) {
@@ -356,7 +331,8 @@ bool MainMenuController::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CMainMenu::OnMouseLKeyUp (19C7C0)
 bool MainMenuController::onMouseLKeyUp(uint32 id, float x, float y) {
-	VisibleObject *object = findVisibleObjectAt(_scene, x, y);
+	// CScene::FindVisibleObject (11FE44) cuts the point to ints
+	VisibleObject *object = _scene->getVisObjVHit(static_cast<int>(x), static_cast<int>(y));
 	if (!object || (uint)(object->_id - GD_MNU_DEBUG1) > 2) {
 		_debugSequence.clear();
 		return true;
