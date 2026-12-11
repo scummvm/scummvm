@@ -94,7 +94,7 @@ class Interact : public CObject {
 	/** CInteract::GetObject: the object, looked up in its scene (FindVis) */
 	GameObject *getObject() const;
 	/** CInteract::GetObjectId (105A6E): the copy and the id of the object */
-	int getObjectId() const { return (_copy << 16) | (uint16)_objectId; }
+	int getObjectId() const { return (_copy << 16) | _objectId; }
 	/** CInteract::GetObjectOriginal (105A7A) and GetSceneId (105A7E) */
 	int getObjectOriginal() const { return _objectId; }
 	int getSceneId() const { return _sceneId; }
