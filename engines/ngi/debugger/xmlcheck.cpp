@@ -4592,6 +4592,16 @@ static void checkRender() {
 	g_ngi->_render.adjustCursor();
 }
 
+// CSplashScreenController::CreateControllers (1A6B8C): every scene has its controller
+void checkSceneControllers() {
+	uint missing = 0;
+	for (const SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+		if (tag._scene && !tag._scene->_controller)
+			missing++;
+	}
+	check(missing == 0, "CreateControllers: every scene of the project has a controller");
+}
+
 void runXmlCheck(const Common::String &what) {
 	g_failed = 0;
 	checkDocument();
@@ -4599,6 +4609,7 @@ void runXmlCheck(const Common::String &what) {
 	checkFinalFlic();
 	checkMoviePlayer();
 	checkWaitScreen();
+	checkSceneControllers();
 	XmlCheck::checkSplashScreen();
 	XmlCheck::checkSc04Settings();
 	XmlCheck::checkScene04Settings();
