@@ -88,7 +88,7 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 		const float y = background->_y + 64.0f + (i >> 1) * 85.0f;
 		big->setCenterF(x, y);
 		big->setStatic(buttons[i]->currStatics()->_staticsId - 30, false);
-		if (i + 1 == buttons.size() && buttons[i]->pivotX() > buttons[0]->pivotX())
+		if (i + 1 == buttons.size() && buttons[i]->getPositionF().x > buttons[0]->getPositionF().x)
 			big->setCenterF((background->_x + 52.0f) + 65.0f, y);
 
 		Button button;

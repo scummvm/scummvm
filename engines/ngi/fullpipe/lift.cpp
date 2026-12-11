@@ -641,9 +641,11 @@ void NGIEngine::lift_setButtonStatics(Scene *sc, int buttonId) {
 
 namespace {
 
-// LiftButtonSort: by the position (y, then x)
+// LiftButtonSort (15393C): by the top left (GetY, then GetX)
 bool liftButtonSort(const AniObject *a, const AniObject *b) {
-	return a->pivotY() == b->pivotY() ? a->pivotX() < b->pivotX() : a->pivotY() < b->pivotY();
+	const Vector2 first = a->getPositionF();
+	const Vector2 second = b->getPositionF();
+	return first.y == second.y ? first.x < second.x : first.y < second.y;
 }
 
 } // End of anonymous namespace

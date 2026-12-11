@@ -168,7 +168,13 @@ void FlyPack::onUpdate(uint32 elapsed) {
 
 				a2.x += newX;
 				a2.y += newY;
-				a2.ani->setPos(newX + a2.ani->pivotX(), newY + a2.ani->pivotY());
+				if (android) {
+					// CVisibleObject::GetCenter, SetCenter
+					const Vector2 center = a2.ani->getCenterF();
+					a2.ani->setCenterF(center.x + (float)newX, center.y + (float)newY);
+				} else {
+					a2.ani->setPos(newX + a2.ani->pivotX(), newY + a2.ani->pivotY());
+				}
 
 				if (a2.x == a2.targetX && a2.y == a2.targetY) {
 					a2.speed = 0.0;
