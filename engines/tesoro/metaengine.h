@@ -45,6 +45,9 @@ public:
 
 	/** The save list shows the scene, not the save screen that is up when the file is written. */
 	void getSavegameThumbnail(Graphics::Surface &thumb) override;
+
+	/** First unused slot other than the autosave one, or -1 if all are taken. */
+	int findFreeSaveSlot(const char *target) { return findEmptySaveSlot(target); }
 };
 
 #endif // TESORO_METAENGINE_H

@@ -21,6 +21,7 @@
 
 #include "common/config-manager.h"
 #include "common/savefile.h"
+#include "common/system.h"
 #include "common/textconsole.h"
 #include "common/translation.h"
 #include "graphics/managed_surface.h"
@@ -47,6 +48,7 @@
 #include "tesoro/kinds/storyprop.h"
 #include "tesoro/kinds/walkfloor.h"
 #include "tesoro/kinds/wanderingsprite.h"
+#include "tesoro/metaengine.h"
 #include "tesoro/scripts.h"
 #include "tesoro/tesoro.h"
 #include "tesoro/world.h"
@@ -645,15 +647,27 @@ void World::loadSlot() {
 
 void World::saveSlot() {
 	SaveStateList saves = listSlots(_engine);
-	int slot = 0;
-	if (_slotChoice >= 1 && _slotChoice <= (int)saves.size()) {
+	int slot = -1;
+	if (_slotChoice >= 1 && _slotChoice <= (int)saves.size() && !saves[_slotChoice - 1].getWriteProtectedFlag()) {
 		slot = saves[_slotChoice - 1].getSaveSlot();
 	} else {
-		for (uint i = 0; i < saves.size(); ++i)
-			slot = MAX(slot, saves[i].getSaveSlot() + 1);
-		_slotChoice = (int)saves.size() + 1;
+		TesoroMetaEngine *metaEngine = static_cast<TesoroMetaEngine *>(_engine.getMetaEngine());
+		slot = metaEngine->findFreeSaveSlot(ConfMan.getActiveDomainName().c_str());
 	}
-	_engine.saveGameState(slot, Common::U32String::format(_("Partida %d"), slot + 1).encode(), false);
+	if (slot < 0) {
+		g_system->displayMessageOnOSD(_("No free save slots"));
+		return;
+	}
+	if (_engine.saveGameState(slot, Common::U32String::format(_("Partida %d"), slot).encode(), false).getCode() != Common::kNoError) {
+		g_system->displayMessageOnOSD(_("Failed to save game"));
+		return;
+	}
+
+	saves = listSlots(_engine);
+	for (uint i = 0; i < saves.size(); ++i) {
+		if (saves[i].getSaveSlot() == slot)
+			_slotChoice = (int)i + 1;
+	}
 	showSlotPicture(slot);
 }
 
