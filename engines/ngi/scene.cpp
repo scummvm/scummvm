@@ -60,6 +60,13 @@
 
 namespace NGI {
 
+// from 201509 the ids are unsigned (PIC ids go up to 63314), _id holds their low word
+static bool isSameId(int id, int wanted) {
+	if (g_ngi->_gameVersion >= 201509)
+		return static_cast<uint16>(id) == static_cast<uint16>(wanted);
+	return id == wanted;
+}
+
 // CGame::FindScene (FD030): the scenes 0, 1 and 2 are the inventory, the wait screen and the splash
 Scene *NGIEngine::findScene(int sceneId) {
 	if (_gameVersion >= 201509) {
@@ -674,7 +681,7 @@ void Scene::init() {
 }
 
 AniObject *Scene::getAniMan() {
-	AniObject *aniMan = findAniObjectById(ANI_MAN, -1);
+	AniObject *aniMan = findAniObjectByCopy(ANI_MAN);
 
 	removeAni(aniMan);
 
@@ -682,13 +689,28 @@ AniObject *Scene::getAniMan() {
 }
 
 // CScene::FindAniObject (121F54): the own animations, then the roaming map
-AniObject *Scene::findAniObjectById(int obj, int a3) {
+AniObject *Scene::findAniObjectById(int obj, int copyId) {
+	if (copyId == -1 && g_ngi->_gameVersion < 201509)
+		return findAniObjectByCopy(obj);
 	for (AniObject *ani : _aniObjects) {
-		if (ani->_id == obj && (a3 == -1 || ani->_copyId == a3))
+		if (isSameId(ani->_id, obj) && ani->_copyId == copyId)
 			return ani;
 	}
 	for (GameObject *object : _roamingObjects) {
-		if (object->_objtype == kObjTypeStaticANIObject && object->_id == obj && (a3 == -1 || object->_copyId == a3))
+		if (object->_objtype == kObjTypeStaticANIObject && isSameId(object->_id, obj) && object->_copyId == copyId)
+			return static_cast<AniObject *>(object);
+	}
+	return nullptr;
+}
+
+// the Windows lookup of the engine code: copy -1 is the first of any copy
+AniObject *Scene::findAniObjectByCopy(int obj, int copyId) {
+	for (AniObject *ani : _aniObjects) {
+		if (isSameId(ani->_id, obj) && (copyId == -1 || ani->_copyId == copyId))
+			return ani;
+	}
+	for (GameObject *object : _roamingObjects) {
+		if (object->_objtype == kObjTypeStaticANIObject && isSameId(object->_id, obj) && (copyId == -1 || object->_copyId == copyId))
 			return static_cast<AniObject *>(object);
 	}
 	return nullptr;
@@ -919,13 +941,6 @@ PictureObject *Scene::getNextPictureObject(const PictureObject *picture) const {
 		}
 	}
 	return found ? next : nullptr;
-}
-
-// from 201509 the ids are unsigned (PIC ids go up to 63314), _id holds their low word
-static bool isSameId(int id, int wanted) {
-	if (g_ngi->_gameVersion >= 201509)
-		return static_cast<uint16>(id) == static_cast<uint16>(wanted);
-	return id == wanted;
 }
 
 PictureObject *Scene::findPictureObjectById(int objId, int flags) {

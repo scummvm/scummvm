@@ -40,11 +40,11 @@ void scene13_whirlgigCallback(int *phase) {
 }
 
 void scene13_initScene(Scene *sc) {
-	g_vars->scene13_whirlgig = sc->findAniObjectById(ANI_WHIRLGIG_13, -1);
-	g_vars->scene13_guard = sc->findAniObjectById(ANI_STOROZH, -1);
-	g_vars->scene13_handleR = sc->findAniObjectById(ANI_HANDLE_R, -1);
-	g_vars->scene13_handleL = sc->findAniObjectById(ANI_HANDLE_L, -1);
-	g_vars->scene13_bridge = sc->findAniObjectById(ANI_BRIDGE, -1);
+	g_vars->scene13_whirlgig = sc->findAniObjectByCopy(ANI_WHIRLGIG_13);
+	g_vars->scene13_guard = sc->findAniObjectByCopy(ANI_STOROZH);
+	g_vars->scene13_handleR = sc->findAniObjectByCopy(ANI_HANDLE_R);
+	g_vars->scene13_handleL = sc->findAniObjectByCopy(ANI_HANDLE_L);
+	g_vars->scene13_bridge = sc->findAniObjectByCopy(ANI_BRIDGE);
 	g_vars->scene13_guardDirection = true;
 
 	MovGraphLink *lnk = getSc2MctlCompoundBySceneId(sc->_sceneId)->getGraphLink(sO_Bridge);

@@ -1567,7 +1567,7 @@ void MainMenu::updateSoundVolume(Sound &snd) {
 	if (!snd._objectId)
 		return;
 
-	AniObject *ani = g_ngi->_currentScene->findAniObjectById(snd._objectId, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(snd._objectId);
 	if (!ani)
 		return;
 

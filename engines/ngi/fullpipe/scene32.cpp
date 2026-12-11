@@ -42,12 +42,12 @@ void scene32_initScene(Scene *sc) {
 	g_vars->scene32_cactusCounter = -1;
 	g_vars->scene32_dudeOnLadder = false;
 	g_vars->scene32_cactusIsGrowing = false;
-	g_vars->scene32_flag = sc->findAniObjectById(ANI_FLAG, -1);
-	g_vars->scene32_cactus = sc->findAniObjectById(ANI_CACTUS, -1);
-	g_vars->scene32_massOrange = sc->findAniObjectById(ANI_TESTO_ORANGE, -1);
-	g_vars->scene32_massBlue = sc->findAniObjectById(ANI_TESTO_BLUE, -1);
-	g_vars->scene32_massGreen = sc->findAniObjectById(ANI_TESTO_GREEN, -1);
-	g_vars->scene32_button = sc->findAniObjectById(ANI_BUTTON_32, -1);
+	g_vars->scene32_flag = sc->findAniObjectByCopy(ANI_FLAG);
+	g_vars->scene32_cactus = sc->findAniObjectByCopy(ANI_CACTUS);
+	g_vars->scene32_massOrange = sc->findAniObjectByCopy(ANI_TESTO_ORANGE);
+	g_vars->scene32_massBlue = sc->findAniObjectByCopy(ANI_TESTO_BLUE);
+	g_vars->scene32_massGreen = sc->findAniObjectByCopy(ANI_TESTO_GREEN);
+	g_vars->scene32_button = sc->findAniObjectByCopy(ANI_BUTTON_32);
 
 	g_vars->scene32_massOrange->startMovement(MV_TSTO_FLOW, 0, -1);
 	g_vars->scene32_massOrange->currMovement()->setCurFrame(15);
@@ -59,7 +59,7 @@ void scene32_initScene(Scene *sc) {
 	AniObject *ani;
 
 	if (g_ngi->getStateId(sO_ClockHandle) == g_ngi->getStateValue(sO_ClockHandle, sO_In_32_Lies)) {
-		ani = sc->findAniObjectById(ANI_INV_HANDLE, -1);
+		ani = sc->findAniObjectByCopy(ANI_INV_HANDLE);
 		if (ani) {
 			g_ngi->_currentScene = sc;
 
@@ -67,7 +67,7 @@ void scene32_initScene(Scene *sc) {
 		}
 	} else {
 		if (g_ngi->getStateId(sO_ClockHandle) == g_ngi->getStateValue(sO_ClockHandle, sO_In_32_Sticks)) {
-			ani = sc->findAniObjectById(ANI_INV_HANDLE, -1);
+			ani = sc->findAniObjectByCopy(ANI_INV_HANDLE);
 
 			g_ngi->_currentScene = sc;
 
@@ -204,7 +204,7 @@ void sceneHandler32_trySit(Command *cmd) {
 
 void sceneHandler32_buttonPush() {
 	if (g_ngi->getStateId(sO_ClockHandle) == g_ngi->getStateValue(sO_ClockHandle, sO_In_32_Sticks)) {
-		AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_INV_HANDLE, -1);
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_INV_HANDLE);
 		if (ani)
 			ani->setStatic(ST_HDL_PLUGGED);
 

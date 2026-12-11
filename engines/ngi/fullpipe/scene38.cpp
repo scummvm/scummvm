@@ -51,9 +51,9 @@ void scene38_setBottleState(Scene *sc) {
 }
 
 void scene38_initScene(Scene *sc) {
-	g_vars->scene38_boss = sc->findAniObjectById(ANI_GLAVAR, -1);
-	g_vars->scene38_tally = sc->findAniObjectById(ANI_DYLDA, -1);
-	g_vars->scene38_shorty = sc->findAniObjectById(ANI_MALYSH, -1);
+	g_vars->scene38_boss = sc->findAniObjectByCopy(ANI_GLAVAR);
+	g_vars->scene38_tally = sc->findAniObjectByCopy(ANI_DYLDA);
+	g_vars->scene38_shorty = sc->findAniObjectByCopy(ANI_MALYSH);
 	g_vars->scene38_domino0 = sc->findAniObjectById(ANI_DOMINO38, 0);
 	g_vars->scene38_dominos = sc->findAniObjectById(ANI_DOMINOS, 0);
 	g_vars->scene38_domino1 = sc->findAniObjectById(ANI_DOMINO38, 1);

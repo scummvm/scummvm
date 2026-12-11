@@ -185,7 +185,7 @@ void AniHandler::resetData(int objId) {
 	_items[idx].movements.clear();
 	_items[idx].visitedMovements.clear();
 
-	AniObject *obj = g_ngi->_currentScene->findAniObjectById(objId, -1);
+	AniObject *obj = g_ngi->_currentScene->findAniObjectByCopy(objId);
 
 	if (!obj)
 		return;

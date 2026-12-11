@@ -37,8 +37,8 @@
 namespace NGI {
 
 void scene35_initScene(Scene *sc) {
-	g_vars->scene35_hose = sc->findAniObjectById(ANI_HOSE, -1);
-	g_vars->scene35_bellyInflater = sc->findAniObjectById(ANI_PUZODUV, -1);
+	g_vars->scene35_hose = sc->findAniObjectByCopy(ANI_HOSE);
+	g_vars->scene35_bellyInflater = sc->findAniObjectByCopy(ANI_PUZODUV);
 	g_vars->scene35_flowCounter = 0;
 	g_vars->scene35_fliesCounter = 0;
 
@@ -119,7 +119,7 @@ void sceneHandler35_startFlow() {
 }
 
 void sceneHandler35_genFlies() {
-	AniObject *fly = g_ngi->_currentScene->findAniObjectById(ANI_FLY, -1);
+	AniObject *fly = g_ngi->_currentScene->findAniObjectByCopy(ANI_FLY);
 
 	int xoff = 0;
 	if ((!fly || !(fly->_flags & 4)) && !(g_ngi->_rnd.getRandomNumber(32767) % 30)) {

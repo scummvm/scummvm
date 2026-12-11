@@ -44,15 +44,15 @@ struct WalkingBearder {
 };
 
 void scene29_initScene(Scene *sc) {
-	g_vars->scene29_porter = sc->findAniObjectById(ANI_PORTER, -1);
-	g_vars->scene29_shooter1 = sc->findAniObjectById(ANI_SHOOTER1, -1);
-	g_vars->scene29_shooter2 = sc->findAniObjectById(ANI_SHOOTER2, -1);
-	g_vars->scene29_ass = sc->findAniObjectById(ANI_ASS, -1);
+	g_vars->scene29_porter = sc->findAniObjectByCopy(ANI_PORTER);
+	g_vars->scene29_shooter1 = sc->findAniObjectByCopy(ANI_SHOOTER1);
+	g_vars->scene29_shooter2 = sc->findAniObjectByCopy(ANI_SHOOTER2);
+	g_vars->scene29_ass = sc->findAniObjectByCopy(ANI_ASS);
 
 	g_vars->scene29_greenBalls.clear();
 	g_vars->scene29_flyingGreenBalls.clear();
 
-	AniObject *ani = sc->findAniObjectById(ANI_SHELL_GREEN, -1);
+	AniObject *ani = sc->findAniObjectByCopy(ANI_SHELL_GREEN);
 	g_vars->scene29_greenBalls.push_back(ani);
 
 	for (int i = 0; i < 2; i++) {
@@ -66,7 +66,7 @@ void scene29_initScene(Scene *sc) {
 	g_vars->scene29_redBalls.clear();
 	g_vars->scene29_flyingRedBalls.clear();
 
-	ani = sc->findAniObjectById(ANI_SHELL_RED, -1);
+	ani = sc->findAniObjectByCopy(ANI_SHELL_RED);
 
 	g_vars->scene29_redBalls.push_back(ani);
 
@@ -80,7 +80,7 @@ void scene29_initScene(Scene *sc) {
 
 	g_vars->scene29_bearders.clear();
 
-	ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1));
+	ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectByCopy(ANI_BEARDED_CMN));
 
 	ani->setCurStatics(ani->getStatic(ST_BRDCMN_EMPTY));
 

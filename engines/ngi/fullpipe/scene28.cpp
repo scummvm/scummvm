@@ -59,7 +59,7 @@ int scene28_updateCursor() {
 }
 
 void sceneHandler28_lift1ShowAfter() {
-	AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_MAN_28, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_MAN_28);
 
 	g_ngi->_aniMan->setCurStatics(g_ngi->_aniMan->getStatic(ST_MAN_SIT|0x4000));
 	g_ngi->_aniMan->setPos(ani->pivotX() + 7, ani->pivotY());
@@ -188,7 +188,7 @@ void sceneHandler28_startWork1() {
 
 	g_ngi->_aniMan->hide();
 
-	AniObject *man = g_ngi->_currentScene->findAniObjectById(ANI_MAN_28, -1);
+	AniObject *man = g_ngi->_currentScene->findAniObjectByCopy(ANI_MAN_28);
 
 	man->setCurStatics(man->getStatic(ST_MAN28_RIGHT));
 	man->setPos(g_ngi->_aniMan->pivotX(), g_ngi->_aniMan->pivotY());
@@ -235,7 +235,7 @@ void sceneHandler28_lift6Start() {
 
 	g_ngi->_behaviorManager->enableAllQueuesForAni(g_ngi->_aniMan, 0);
 
-	AniObject *woman = g_ngi->_currentScene->findAniObjectById(ANI_TIOTIA, -1);
+	AniObject *woman = g_ngi->_currentScene->findAniObjectByCopy(ANI_TIOTIA);
 
 	if (woman && (woman->_flags & 4))
 		runQueue(QU_SC28_LIFT6_START2, 1);

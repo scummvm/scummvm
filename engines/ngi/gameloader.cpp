@@ -246,7 +246,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 	if (mq1) {
 		MessageQueue *mq = new MessageQueue(mq1, 0, 0);
 
-		AniObject *stobj = g_ngi->_currentScene->findAniObjectById(_heroId, -1);
+		AniObject *stobj = g_ngi->_currentScene->findAniObjectByCopy(_heroId);
 		if (stobj) {
 			stobj->_flags &= 0x100;
 
@@ -267,7 +267,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 			return false;
 		}
 	} else {
-		AniObject *stobj = g_ngi->_currentScene->findAniObjectById(_heroId, -1);
+		AniObject *stobj = g_ngi->_currentScene->findAniObjectByCopy(_heroId);
 		if (stobj)
 			stobj->_flags &= 0xfeff;
 	}
@@ -280,7 +280,7 @@ bool preloadCallback(PreloadItem &pre, int flag) {
 		if (flag == 50)
 			g_ngi->_aniMan->preloadMovements(g_ngi->_movTable.get());
 
-		AniObject *pbar = g_ngi->_loaderScene->findAniObjectById(ANI_PBAR, -1);
+		AniObject *pbar = g_ngi->_loaderScene->findAniObjectByCopy(ANI_PBAR);
 
 		if (pbar) {
 			int sz;
@@ -345,7 +345,7 @@ bool preloadCallback(PreloadItem &pre, int flag) {
 			g_ngi->_loaderScene = g_ngi->findScene(SC_LDR);
 		}
 
-		AniObject *pbar = g_ngi->_loaderScene->findAniObjectById(ANI_PBAR, -1);
+		AniObject *pbar = g_ngi->_loaderScene->findAniObjectByCopy(ANI_PBAR);
 
 		if (pbar) {
 			pbar->show1(ST_EGTR_SLIMSORROW, ST_MAN_GOU, MV_PBAR_RUN, 0);

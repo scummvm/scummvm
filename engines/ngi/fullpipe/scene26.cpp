@@ -36,10 +36,10 @@
 namespace NGI {
 
 void scene26_initScene(Scene *sc) {
-	g_vars->scene26_chhi = sc->findAniObjectById(ANI_CHHI, -1);
-	g_vars->scene26_drop = sc->findAniObjectById(ANI_DROP_26, -1);
+	g_vars->scene26_chhi = sc->findAniObjectByCopy(ANI_CHHI);
+	g_vars->scene26_drop = sc->findAniObjectByCopy(ANI_DROP_26);
 	g_vars->scene26_sockPic = sc->findPictureObjectById(PIC_SC26_SOCK, 0);
-	g_vars->scene26_sock = sc->findAniObjectById(ANI_SOCK_26, -1);
+	g_vars->scene26_sock = sc->findAniObjectByCopy(ANI_SOCK_26);
 
 	if (g_ngi->getStateId(sO_Hatch_26) == g_ngi->getStateValue(sO_Hatch_26, sO_WithSock)) {
 		g_ngi->setState(sO_Hatch_26, g_ngi->getStateValue(sO_Hatch_26, sO_Closed));
@@ -311,15 +311,14 @@ int sceneHandler26(Command *cmd) {
 		sceneHandler26_showVent();
 		break;
 
-	case MSG_SC26_CLICKVENT:
-		{
-			AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_VENT, cmd->_param);
+	case MSG_SC26_CLICKVENT: {
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_VENT, cmd->_param);
 
-			if (ani && ani->_id == ANI_VENT) {
-				sceneHandler26_clickVent(ani, cmd);
-			}
+		if (ani && ani->_id == ANI_VENT) {
+			sceneHandler26_clickVent(ani, cmd);
 		}
-		break;
+	}
+	break;
 
 	case MSG_SC26_HIDEVENT:
 		sceneHandler26_hideVent();

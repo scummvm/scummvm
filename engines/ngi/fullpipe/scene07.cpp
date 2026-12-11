@@ -36,7 +36,7 @@ namespace NGI {
 void scene07_initScene(Scene *sc) {
 	g_vars->scene07_lukeAnim = nullptr;
 	g_vars->scene07_lukePercent = 0;
-	g_vars->scene07_plusMinus = sc->findAniObjectById(ANI_PLUSMINUS, -1);
+	g_vars->scene07_plusMinus = sc->findAniObjectByCopy(ANI_PLUSMINUS);
 
 	if (g_ngi->getStateId(sO_Guard_1) == g_ngi->getStateValue(sO_Guard_1, sO_Off))
 		g_vars->scene07_plusMinus->setCurStatics(g_vars->scene07_plusMinus->getStatic(ST_PMS_MINUS));
@@ -48,14 +48,14 @@ void scene07_initScene(Scene *sc) {
 
 		g_ngi->_currentScene = sc;
 
-		sc->findAniObjectById(ANI_CORNERSITTER, -1)->setStatic(ST_CST_HANDLELESS);
+		sc->findAniObjectByCopy(ANI_CORNERSITTER)->setStatic(ST_CST_HANDLELESS);
 
 		g_ngi->_currentScene = oldsc;
 	}
 }
 
 void sceneHandler07_openLuke() {
-	AniObject *luke = g_ngi->_currentScene->findAniObjectById(ANI_LUKE, -1);
+	AniObject *luke = g_ngi->_currentScene->findAniObjectByCopy(ANI_LUKE);
 
 	luke->setStatic(ST_LUK_OPEN);
 	luke->show1(-1, -1, -1, 0);
@@ -63,7 +63,7 @@ void sceneHandler07_openLuke() {
 	if (g_vars->scene07_lukeAnim) {
 		g_vars->scene07_lukeAnim->_percent = g_vars->scene07_lukePercent;
 	} else {
-		AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_CORNERSITTER, -1);
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_CORNERSITTER);
 
 		g_vars->scene07_lukeAnim = g_ngi->_behaviorManager->getAniQueue(ani, ST_CST_HANDLELESS, QU_CST_CLOSELUKE);
 
@@ -72,10 +72,10 @@ void sceneHandler07_openLuke() {
 }
 
 void sceneHandler07_closeLuke() {
-	g_ngi->_currentScene->findAniObjectById(ANI_LUKE, -1)->setStatic(ST_LUK_CLOSED);
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_LUKE)->setStatic(ST_LUK_CLOSED);
 
 	if (!g_vars->scene07_lukeAnim) {
-		AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_CORNERSITTER, -1);
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_CORNERSITTER);
 
 		g_vars->scene07_lukeAnim = g_ngi->_behaviorManager->getAniQueue(ani, ST_CST_HANDLELESS, QU_CST_CLOSELUKE);
 	}
@@ -83,20 +83,20 @@ void sceneHandler07_closeLuke() {
 	g_vars->scene07_lukePercent = g_vars->scene07_lukeAnim->_percent;
 	g_vars->scene07_lukeAnim->_percent = 0;
 
-	AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_HOOLIGAN, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_HOOLIGAN);
 
 	ani->setStatic(ST_HGN_LUKE);
 	ani->show1(-1, -1, -1, 0);
 }
 
 void sceneHandler07_hideLuke() {
-	g_ngi->_currentScene->findAniObjectById(ANI_LUKE, -1)->hide();
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_LUKE)->hide();
 
-	Movement *mov = g_ngi->_currentScene->findAniObjectById(ANI_CORNERSITTER, -1)->currMovement();
+	Movement *mov = g_ngi->_currentScene->findAniObjectByCopy(ANI_CORNERSITTER)->currMovement();
 
 	if (mov) {
 		if (mov->_id == MV_CST_CLOSELUKE) {
-			AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_HOOLIGAN, -1);
+			AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_HOOLIGAN);
 
 			ani->setStatic(ST_HGN_LOOK);
 			ani->_flags &= 0xFFFB;
@@ -105,14 +105,14 @@ void sceneHandler07_hideLuke() {
 }
 
 void sceneHandler07_showBox() {
-	AniObject *box = g_ngi->_currentScene->findAniObjectById(ANI_SC7_BOX, -1);
+	AniObject *box = g_ngi->_currentScene->findAniObjectByCopy(ANI_SC7_BOX);
 
 	box->show1(492, 474, MV_SC7_BOX_default, 0);
 	box->_z = 25;
 }
 
 void sceneHandler07_hideBox() {
-	g_ngi->_currentScene->findAniObjectById(ANI_SC7_BOX, -1)->hide();
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_SC7_BOX)->hide();
 }
 
 int sceneHandler07(Command *ex) {

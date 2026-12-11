@@ -38,7 +38,7 @@ namespace NGI {
 void scene21_initScene(Scene *sc) {
 	Scene *oldsc = g_ngi->_currentScene;
 
-	g_vars->scene21_giraffeBottom = sc->findAniObjectById(ANI_GIRAFFE_BOTTOM, -1);
+	g_vars->scene21_giraffeBottom = sc->findAniObjectByCopy(ANI_GIRAFFE_BOTTOM);
 	g_ngi->_currentScene = sc;
 
 	if (g_ngi->getStateId(sO_LowerPipe_21) == g_ngi->getStateValue(sO_LowerPipe_21, sO_IsOpened)) {

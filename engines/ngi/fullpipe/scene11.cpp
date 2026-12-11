@@ -93,12 +93,12 @@ void scene11_setupMusic() {
 }
 
 void scene11_initScene(Scene *sc) {
-	g_vars->scene11_swingie = sc->findAniObjectById(ANI_SWINGER, -1);
-	g_vars->scene11_boots = sc->findAniObjectById(ANI_BOOTS_11, -1);
+	g_vars->scene11_swingie = sc->findAniObjectByCopy(ANI_SWINGER);
+	g_vars->scene11_boots = sc->findAniObjectByCopy(ANI_BOOTS_11);
 	g_vars->scene11_aniHandler.detachAllObjects();
-	g_vars->scene11_dudeOnSwing = sc->findAniObjectById(ANI_MAN11, -1);
+	g_vars->scene11_dudeOnSwing = sc->findAniObjectByCopy(ANI_MAN11);
 	g_vars->scene11_dudeOnSwing->_callback2 = scene11_dudeSwingCallback;
-	g_vars->scene11_dudeOnSwing = sc->findAniObjectById(ANI_KACHELI, -1);
+	g_vars->scene11_dudeOnSwing = sc->findAniObjectByCopy(ANI_KACHELI);
 	g_vars->scene11_dudeOnSwing->_callback2 = scene11_dudeSwingCallback;
 	g_vars->scene11_hint = sc->findPictureObjectById(PIC_SC11_HINT, 0);
 	g_vars->scene11_hint->_flags &= 0xFFFB;
@@ -241,7 +241,7 @@ void sceneHandler11_manToSwing() {
 	g_vars->scene11_swingInertia = 0.01; //1.9849218;
 
 	g_vars->scene11_dudeOnSwing->_flags &= 0xFFFB;
-	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_MAN11, -1);
+	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectByCopy(ANI_MAN11);
 	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_MAN11_EMPTY));
 	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(690, 215, MV_MAN11_SWING_0, 0);
@@ -285,7 +285,7 @@ void sceneHandler11_putBoot() {
 }
 
 void sceneHandler11_showSwing() {
-	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_KACHELI, -1);
+	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectByCopy(ANI_KACHELI);
 	g_vars->scene11_dudeOnSwing->setCurStatics(g_vars->scene11_dudeOnSwing->getStatic(ST_KCH_0));
 	g_vars->scene11_dudeOnSwing->setCurMovement(nullptr);
 	g_vars->scene11_dudeOnSwing->show1(691, 371, MV_KCH_START, 0);
@@ -305,9 +305,9 @@ void sceneHandler11_jumpFromSwing() {
 	g_vars->scene11_swingSpeed = 0.0;
 	g_vars->scene11_swingAngle = 0.0;
 
-	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_MAN11, -1);
+	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectByCopy(ANI_MAN11);
 	g_vars->scene11_dudeOnSwing->_flags &= 0xFFFB;
-	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_KACHELI, -1);
+	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectByCopy(ANI_KACHELI);
 	g_vars->scene11_dudeOnSwing->setStatic(ST_KCH_STATIC);
 	g_vars->scene11_dudeOnSwing->setPos(691, 371);
 	g_vars->scene11_dudeOnSwing->_z = 20;
@@ -383,7 +383,7 @@ void sceneHandler11_emptySwing() {
 
 	g_vars->scene11_dudeOnSwing->stopMovement();
 	g_vars->scene11_dudeOnSwing->hide();
-	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectById(ANI_KACHELI, -1);
+	g_vars->scene11_dudeOnSwing = g_ngi->_currentScene->findAniObjectByCopy(ANI_KACHELI);
 	g_vars->scene11_dudeOnSwing->show1(-1, -1, -1, 0);
 	g_vars->scene11_dudeOnSwing->setStatic(ST_KCH_EMPTY);
 	g_vars->scene11_dudeOnSwing->startMovement(MV_KCH_MOVE2, 0, -1);

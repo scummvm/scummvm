@@ -45,9 +45,9 @@ void scene25_showBoardOnRightClose() {
 }
 
 void scene25_initScene(Scene *sc, int entranceId) {
-	g_vars->scene25_water = sc->findAniObjectById(ANI_WATER25, -1);
-	g_vars->scene25_board = sc->findAniObjectById(ANI_BOARD25, -1);
-	g_vars->scene25_drop = sc->findAniObjectById(ANI_DROP_25, -1);
+	g_vars->scene25_water = sc->findAniObjectByCopy(ANI_WATER25);
+	g_vars->scene25_board = sc->findAniObjectByCopy(ANI_BOARD25);
+	g_vars->scene25_drop = sc->findAniObjectByCopy(ANI_DROP_25);
 	g_vars->scene25_water->setAlpha(0xa0);
 	g_vars->scene25_drop->setAlpha(0xa0);
 	g_vars->scene25_dudeIsOnBoard = false;
@@ -135,7 +135,7 @@ void sceneHandler25_doStartBeardeds() {
 	g_vars->scene25_bearders.clear();
 	g_vars->scene25_beardersCounter = 0;
 
-	AniObject *bearded = g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, -1);
+	AniObject *bearded = g_ngi->findScene(SC_COMMON)->findAniObjectByCopy(ANI_BEARDED_CMN);
 
 	for (int i = 0; i < 3; i++) {
 		AniObject *ani = new AniObject(bearded);

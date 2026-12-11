@@ -38,7 +38,7 @@ namespace NGI {
 void scene15_initScene(Scene *sc) {
 	g_vars->scene15_chantingCountdown = 0;
 
-	AniObject *grandma = sc->findAniObjectById(ANI_GRANDMA_ASS, -1);
+	AniObject *grandma = sc->findAniObjectByCopy(ANI_GRANDMA_ASS);
 
 	Scene *oldsc = g_ngi->_currentScene;
 	g_ngi->_currentScene = sc;
@@ -71,7 +71,7 @@ void scene15_initScene(Scene *sc) {
 		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsOpened));
 	}
 
-	g_vars->scene15_plusminus = sc->findAniObjectById(ANI_PLUSMINUS, -1);
+	g_vars->scene15_plusminus = sc->findAniObjectByCopy(ANI_PLUSMINUS);
 
 	if (g_ngi->getStateId(sO_Guard_2) == g_ngi->getStateValue(sO_Guard_2, sO_Off))
 		g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_MINUS));
@@ -79,7 +79,7 @@ void scene15_initScene(Scene *sc) {
 		g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_PLUS));
 
 	g_vars->scene15_ladder = sc->findPictureObjectById(PIC_SC15_LADDER, 0);
-	g_vars->scene15_boot = sc->findAniObjectById(ANI_BOOT_15, -1);
+	g_vars->scene15_boot = sc->findAniObjectByCopy(ANI_BOOT_15);
 
 	if (g_ngi->getStateId(sO_Boot_15) != g_ngi->getStateValue(sO_Boot_15, sO_IsPresent))
 		g_vars->scene15_boot->_flags &= 0xFFFB;

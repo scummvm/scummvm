@@ -48,16 +48,16 @@ struct Bat {
 
 void scene27_initScene(Scene *sc) {
 	g_vars->scene27_hitZone = sc->findPictureObjectById(PIC_SC27_HITZONE2, 0);
-	g_vars->scene27_driver = sc->findAniObjectById(ANI_VODILLA, -1);
-	g_vars->scene27_maid = sc->findAniObjectById(ANI_MAID, -1);
-	g_vars->scene27_batHandler = sc->findAniObjectById(ANI_BITAHANDLER, -1);
+	g_vars->scene27_driver = sc->findAniObjectByCopy(ANI_VODILLA);
+	g_vars->scene27_maid = sc->findAniObjectByCopy(ANI_MAID);
+	g_vars->scene27_batHandler = sc->findAniObjectByCopy(ANI_BITAHANDLER);
 
 	g_vars->scene27_balls.clear();
 	g_vars->scene27_bats.clear();
 	g_vars->scene27_var07.clear();
 
 	g_vars->scene27_driverHasVent = true;
-	g_vars->scene27_bat = sc->findAniObjectById(ANI_BITA, -1);
+	g_vars->scene27_bat = sc->findAniObjectByCopy(ANI_BITA);
 
 	for (int i = 0; i < 4; i++) {
 		AniObject *newbat = new AniObject(g_vars->scene27_bat);

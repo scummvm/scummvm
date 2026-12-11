@@ -82,7 +82,7 @@ void FlyPack::init(GameVar *var) {
 
 void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
 	const bool android = g_ngi->_gameVersion >= 201509; // millisecond timers, see CFlyPack::OnUpdate
-	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_FLY, -1));
+	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectByCopy(ANI_FLY));
 	if (android)
 		ani->_copyId = ++_flyCounter;
 

@@ -44,9 +44,9 @@ void scene05_initScene(Scene *sc) {
 	inv->recalcItemPos();
 #endif
 
-	g_vars->scene05_handle = sc->findAniObjectById(ANI_HANDLE, -1);
-	g_vars->scene05_wacko = sc->findAniObjectById(ANI_OTMOROZ, -1);
-	g_vars->scene05_bigHatch = sc->findAniObjectById(ANI_BIGLUK, -1);
+	g_vars->scene05_handle = sc->findAniObjectByCopy(ANI_HANDLE);
+	g_vars->scene05_wacko = sc->findAniObjectByCopy(ANI_OTMOROZ);
+	g_vars->scene05_bigHatch = sc->findAniObjectByCopy(ANI_BIGLUK);
 
 
 	g_vars->scene05_wackoTicker = 0;
@@ -168,11 +168,11 @@ void sceneHandler05_genFlies() {
 }
 
 void sceneHandler05_showHandle() {
-	g_ngi->_currentScene->findAniObjectById(ANI_HANDLE, -1)->show1(-1, -1, -1, 0);
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_HANDLE)->show1(-1, -1, -1, 0);
 }
 
 void sceneHandler05_openLuke() {
-	AniObject *hatch = g_ngi->_currentScene->findAniObjectById(ANI_BIGLUK, -1);
+	AniObject *hatch = g_ngi->_currentScene->findAniObjectByCopy(ANI_BIGLUK);
 
 	hatch->setStatic(ST_BLK_CLOSED);
 	hatch->startMovement(MV_BLK_OPEN, 0, -1);
@@ -182,11 +182,11 @@ void sceneHandler05_openLuke() {
 }
 
 void sceneHandler05_hideHandle() {
-	g_ngi->_currentScene->findAniObjectById(ANI_HANDLE, -1)->hide();
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_HANDLE)->hide();
 }
 
 void sceneHandler05_closeLuke() {
-	AniObject *hatch = g_ngi->_currentScene->findAniObjectById(ANI_BIGLUK, -1);
+	AniObject *hatch = g_ngi->_currentScene->findAniObjectByCopy(ANI_BIGLUK);
 
 	hatch->setStatic(ST_BLK_OPEN);
 	hatch->startMovement(MV_BLK_CLOSE, 0, -1);
@@ -197,7 +197,7 @@ void sceneHandler05_closeLuke() {
 void sceneHandler05_testHatch(Command *inex) {
 	Command *ex;
 
-	if (g_ngi->_currentScene->findAniObjectById(ANI_BIGLUK, -1)->currStatics()->_staticsId == ST_BLK_CLOSED) {
+	if (g_ngi->_currentScene->findAniObjectByCopy(ANI_BIGLUK)->currStatics()->_staticsId == ST_BLK_CLOSED) {
 		ex = new Command(SC_5, kCmdMessage, kMsgPreloadScene, 0, 0, 0, 1, 0, 0, 0);
 		ex->_param = TrubaLeft;
 		ex->_excFlags |= 2;
@@ -206,7 +206,7 @@ void sceneHandler05_testHatch(Command *inex) {
 		return;
 	}
 
-	AniObject *wacko = g_ngi->_currentScene->findAniObjectById(ANI_OTMOROZ, -1);
+	AniObject *wacko = g_ngi->_currentScene->findAniObjectByCopy(ANI_OTMOROZ);
 
 	if (wacko->currMovement())
 		wacko->setStatic(wacko->currMovement()->_nextStatic->_staticsId);

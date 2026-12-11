@@ -40,7 +40,7 @@ void scene17_initScene(Scene *sc) {
 	g_vars->scene17_sugarIsShown = false;
 	g_vars->scene17_sceneOldEdgeX = 0;
 	g_vars->scene17_flyCountdown = 0;
-	g_vars->scene17_hand = sc->findAniObjectById(ANI_HAND17, -1);
+	g_vars->scene17_hand = sc->findAniObjectByCopy(ANI_HAND17);
 }
 
 void scene17_restoreState() {
@@ -89,8 +89,8 @@ int scene17_updateCursor() {
 }
 
 void sceneHandler17_drop() {
-	AniObject *mug = g_ngi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
-	AniObject *jet = g_ngi->_currentScene->findAniObjectById(ANI_JET_17, -1);
+	AniObject *mug = g_ngi->_currentScene->findAniObjectByCopy(ANI_MUG_17);
+	AniObject *jet = g_ngi->_currentScene->findAniObjectByCopy(ANI_JET_17);
 
 	if (mug && mug->_flags & 4) {
 		mug->setStatic(ST_MUG17_EMPTY);
@@ -102,9 +102,9 @@ void sceneHandler17_drop() {
 }
 
 void sceneHandler17_fillBottle() {
-	AniObject *bottle = g_ngi->_currentScene->findAniObjectById(ANI_INV_BOTTLE, -1);
-	AniObject *mug = g_ngi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
-	AniObject *boot = g_ngi->_currentScene->findAniObjectById(ANI_BOOT_17, -1);
+	AniObject *bottle = g_ngi->_currentScene->findAniObjectByCopy(ANI_INV_BOTTLE);
+	AniObject *mug = g_ngi->_currentScene->findAniObjectByCopy(ANI_MUG_17);
+	AniObject *boot = g_ngi->_currentScene->findAniObjectByCopy(ANI_BOOT_17);
 
 	if (bottle && (bottle->_flags & 4))
 		runQueue(QU_SC17_FILLBOTTLE, 1);
@@ -130,7 +130,7 @@ void sceneHandler17_showBottle() {
 }
 
 void sceneHandler17_hideSugar() {
-	AniObject *sugar = g_ngi->_currentScene->findAniObjectById(ANI_INV_SUGAR, -1);
+	AniObject *sugar = g_ngi->_currentScene->findAniObjectByCopy(ANI_INV_SUGAR);
 
 	if (sugar)
 		sugar->hide();
@@ -143,7 +143,7 @@ void sceneHandler17_showSugar() {
 }
 
 void sceneHandler17_moonshineFill() {
-	AniObject *moonshiner = g_ngi->_currentScene->findAniObjectById(ANI_SAMOGONSHCHIK, -1);
+	AniObject *moonshiner = g_ngi->_currentScene->findAniObjectByCopy(ANI_SAMOGONSHCHIK);
 
 	if (!(moonshiner->_flags & 0x80)) {
 		moonshiner->setStatic(ST_SMG_SIT);

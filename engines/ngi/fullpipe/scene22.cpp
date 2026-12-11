@@ -36,12 +36,12 @@
 namespace NGI {
 
 void scene22_initScene(Scene *sc) {
-	g_vars->scene22_bag = sc->findAniObjectById(ANI_MESHOK, -1);
+	g_vars->scene22_bag = sc->findAniObjectByCopy(ANI_MESHOK);
 
 	Scene *oldsc = g_ngi->_currentScene;
 	g_ngi->_currentScene = sc;
 
-	g_vars->scene22_giraffeMiddle = sc->findAniObjectById(ANI_GIRAFFE_MIDDLE, -1);
+	g_vars->scene22_giraffeMiddle = sc->findAniObjectByCopy(ANI_GIRAFFE_MIDDLE);
 	g_vars->scene22_dudeIsOnStool = false;
 	g_vars->scene22_interactionIsDisabled = false;
 	g_vars->scene22_craneIsOut = true;
@@ -104,7 +104,7 @@ void sceneHandler22_showStool() {
 }
 
 void sceneHandler22_hideStool() {
-	g_ngi->_currentScene->findAniObjectById(ANI_TABURETTE, -1)->hide();
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_TABURETTE)->hide();
 }
 
 void sceneHandler22_onHandleDown() {
@@ -178,7 +178,7 @@ void sceneHandler22_stoolLogic(Command *cmd) {
 		}
 
 		if (cmd->_param == ANI_INV_BOX) {
-			ani = g_ngi->_currentScene->findAniObjectById(ANI_TABURETTE, -1);
+			ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_TABURETTE);
 			if (!ani || !(ani->_flags & 4)) {
 				if (abs(841 - g_ngi->_aniMan->pivotX()) <= 1) {
 					if (abs(449 - g_ngi->_aniMan->pivotY()) <= 1) {
@@ -214,7 +214,7 @@ void sceneHandler22_stoolLogic(Command *cmd) {
 				return;
 			}
 
-			ani = g_ngi->_currentScene->findAniObjectById(ANI_TABURETTE, -1);
+			ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_TABURETTE);
 			if (ani && (ani->_flags & 4)) {
 				int x = g_ngi->_aniMan->pivotX();
 				int y = g_ngi->_aniMan->pivotY();

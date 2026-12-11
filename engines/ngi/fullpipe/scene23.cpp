@@ -69,8 +69,8 @@ void scene23_initScene(Scene *sc) {
 	g_vars->scene23_topReached = false;
 	g_vars->scene23_isOnStool = false;
 	g_vars->scene23_someVar = 0;
-	g_vars->scene23_giraffeTop = sc->findAniObjectById(ANI_GIRAFFE_TOP, -1);
-	g_vars->scene23_giraffee = sc->findAniObjectById(ANI_GIRAFFEE, -1);
+	g_vars->scene23_giraffeTop = sc->findAniObjectByCopy(ANI_GIRAFFE_TOP);
+	g_vars->scene23_giraffee = sc->findAniObjectByCopy(ANI_GIRAFFEE);
 
 	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_23"));
 
@@ -94,7 +94,7 @@ void scene23_initScene(Scene *sc) {
 		g_vars->scene23_calend2->show1(-1, -1, -1, 0);
 		g_vars->scene23_calend3->show1(-1, -1, -1, 0);
 
-		sc->findAniObjectById(ANI_LUK23_U, -1)->setStatic(ST_LUK23U_OPEN);
+		sc->findAniObjectByCopy(ANI_LUK23_U)->setStatic(ST_LUK23U_OPEN);
 	} else {
 		sc->findPictureObjectById(PIC_SC23_BOXOPEN, 0)->_flags &= 0xFFFB;
 		sc->findPictureObjectById(PIC_SC23_BOXCLOSED, 0)->_flags |= 4;
@@ -109,7 +109,7 @@ void scene23_initScene(Scene *sc) {
 		g_vars->scene23_calend2->hide();
 		g_vars->scene23_calend3->hide();
 
-		sc->findAniObjectById(ANI_LUK23_U, -1)->setStatic(ST_LUK23U_CLOSED);
+		sc->findAniObjectByCopy(ANI_LUK23_U)->setStatic(ST_LUK23U_CLOSED);
 
 		g_ngi->_floaters->addFly(sc, 600, 90, 0, 0);
 	}
@@ -132,18 +132,18 @@ void scene23_initScene(Scene *sc) {
 				g_vars->scene23_calend1->setCurStatics(g_vars->scene23_calend1->getStatic(ST_CND_5));
 		}
 
-		sc->findAniObjectById(ANI_LUK23_D, -1)->setStatic(ST_LUK23_OPEN);
+		sc->findAniObjectByCopy(ANI_LUK23_D)->setStatic(ST_LUK23_OPEN);
 
 		if (g_ngi->getStateId(sO_Lever_23) == g_ngi->getStateValue(sO_Lever_23, sO_Taken))
-			sc->findAniObjectById(ANI_INV_LEVERHANDLE, -1)->hide();
+			sc->findAniObjectByCopy(ANI_INV_LEVERHANDLE)->hide();
 
-		sc->findAniObjectById(ANI_HANDLE23, -1)->hide();
+		sc->findAniObjectByCopy(ANI_HANDLE23)->hide();
 	} else {
 		g_vars->scene23_giraffeTop->hide();
 
-		sc->findAniObjectById(ANI_LUK23_D, -1)->setStatic(ST_LUK23_WHANDLE2);
+		sc->findAniObjectByCopy(ANI_LUK23_D)->setStatic(ST_LUK23_WHANDLE2);
 
-		sc->findAniObjectById(ANI_INV_LEVERHANDLE, -1)->hide();
+		sc->findAniObjectByCopy(ANI_INV_LEVERHANDLE)->hide();
 	}
 
 	g_ngi->_currentScene = oldsc;
@@ -179,7 +179,7 @@ void sceneHandler23_showStool() {
 }
 
 void sceneHandler23_hideStool() {
-	g_ngi->_currentScene->findAniObjectById(ANI_TABURETTE, -1)->hide();
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_TABURETTE)->hide();
 }
 
 void sceneHandler23_startKiss() {

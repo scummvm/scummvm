@@ -1967,7 +1967,7 @@ void Shadows::init() {
 	AniObject *st;
 	Movement *mov;
 
-	if (scene && (st = scene->findAniObjectById(_staticAniObjectId, -1)) != nullptr
+	if (scene && (st = scene->findAniObjectByCopy(_staticAniObjectId)) != nullptr
 		&& ((mov = st->getMovement(_movementId)) != nullptr))
 		fillData(mov);
 }

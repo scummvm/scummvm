@@ -262,7 +262,7 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 	_liftX = ex->_x;
 	_liftY = ex->_y;
 
-	_lift = sc->findAniObjectById(ANI_LIFT, -1);
+	_lift = sc->findAniObjectByCopy(ANI_LIFT);
 
 	Common::Array<AniObject *> &anis = sc->_aniObjects;
 

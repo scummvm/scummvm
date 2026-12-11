@@ -181,7 +181,7 @@ void Inventory2::removeItem2(Scene *sceneObj, int itemId, int x, int y, int prio
 			Scene *sc = g_ngi->findScene(_sceneId);
 
 			if (sc) {
-				AniObject *ani = new AniObject(sc->findAniObjectById(itemId, -1));
+				AniObject *ani = new AniObject(sc->findAniObjectByCopy(itemId));
 
 				sceneObj->addStaticAni(ani, 1);
 

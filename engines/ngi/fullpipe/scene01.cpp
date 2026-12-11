@@ -69,7 +69,7 @@ void scene01_initObjects(Scene *sc, int entrance, bool eggUncracked) {
 	}
 
 	if (entrance != TrubaLeft) {
-		AniObject *bootAnim = sc->findAniObjectById(ANI_BOOT_1, -1);
+		AniObject *bootAnim = sc->findAniObjectByCopy(ANI_BOOT_1);
 		if (bootAnim)
 			bootAnim->_flags &= ~0x04;
 	}

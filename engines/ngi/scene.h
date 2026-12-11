@@ -285,7 +285,9 @@ class Scene : public Background {
 	bool updateObjects(int counterdiff);
 
 	AniObject *getAniMan();
-	AniObject *findAniObjectById(int obj, int a3);
+	AniObject *findAniObjectById(int obj, int copyId);
+	/** copy -1: any copy (not in CScene::FindAniObject) */
+	AniObject *findAniObjectByCopy(int obj, int copyId = -1);
 	AniObject *getStaticANIObject1ByName(const Common::String &name, int a3);
 	MessageQueue *findMessageQueue(int messageId);
 	// CScene::RunQueue (1225A4): false without such a queue; interruptState 4 keeps the queue's own;

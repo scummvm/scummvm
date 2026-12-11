@@ -32,7 +32,7 @@
 namespace NGI {
 
 void sceneIntro_initMan(Scene &scene) {
-	g_vars->sceneIntro_aniin1man = scene.findAniObjectById(ANI_IN1MAN, -1);
+	g_vars->sceneIntro_aniin1man = scene.findAniObjectByCopy(ANI_IN1MAN);
 	g_vars->sceneIntro_needSleep = true;
 	g_vars->sceneIntro_needGetup = false;
 	g_vars->sceneIntro_playing = true;

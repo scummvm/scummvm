@@ -45,9 +45,9 @@ void scene08_initScene(Scene *sc) {
 	g_vars->scene08_inAir = false;
 	g_vars->scene08_flyingUp = false;
 	g_vars->scene08_onBelly = false;
-	g_vars->scene08_batuta = sc->findAniObjectById(ANI_BATUTA, -1);
-	g_vars->scene08_vmyats = sc->findAniObjectById(ANI_VMYATS, -1);
-	g_vars->scene08_clock = sc->findAniObjectById(ANI_CLOCK_8, -1);
+	g_vars->scene08_batuta = sc->findAniObjectByCopy(ANI_BATUTA);
+	g_vars->scene08_vmyats = sc->findAniObjectByCopy(ANI_VMYATS);
+	g_vars->scene08_clock = sc->findAniObjectByCopy(ANI_CLOCK_8);
 	g_vars->scene08_stairsOffset = -37;
 	g_vars->scene08_snoringCountdown = -1;
 
@@ -235,7 +235,7 @@ void sceneHandler08_startArcade() {
 	g_vars->scene08_vmyats->_z = 29;
 	g_vars->scene08_vmyats->_callback2 = sceneHandler08_pushCallback;
 
-	g_ngi->_aniMan = g_ngi->_currentScene->findAniObjectById(ANI_MAN, -1);
+	g_ngi->_aniMan = g_ngi->_currentScene->findAniObjectByCopy(ANI_MAN);
 
 	g_vars->scene08_manOffsetY = 15;
 

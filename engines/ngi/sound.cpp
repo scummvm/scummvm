@@ -315,7 +315,7 @@ void Sound::setPanAndVolumeByStaticAni() {
 	if (!_objectId || g_ngi->_gameVersion >= 201509)
 		return;
 
-	AniObject *ani = g_ngi->_currentScene->findAniObjectById(_objectId, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(_objectId);
 	if (!ani)
 		return;
 
@@ -872,7 +872,7 @@ void global_messageHandler_handleSound(Command *cmd) {
 
 		snd->updateVolume();
 
-		if (snd->_objectId && g_ngi->_currentScene->findAniObjectById(snd->_objectId, -1))
+		if (snd->_objectId && g_ngi->_currentScene->findAniObjectByCopy(snd->_objectId))
 			snd->setPanAndVolumeByStaticAni();
 		else
 			snd->attenuate(g_ngi->_sfxVolume, 0);

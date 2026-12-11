@@ -93,8 +93,8 @@ void scene03_initScene(Scene *sc) {
 	inv->recalcItemPos();
 #endif
 
-	g_vars->scene03_eggeater = sc->findAniObjectById(ANI_EGGEATER, -1);
-	g_vars->scene03_domino = sc->findAniObjectById(ANI_DOMINO_3, -1);
+	g_vars->scene03_eggeater = sc->findAniObjectByCopy(ANI_EGGEATER);
+	g_vars->scene03_domino = sc->findAniObjectByCopy(ANI_DOMINO_3);
 
 	g_vars->swallowedEgg1 = scene03_eggVariable(sO_Egg1);
 	g_vars->swallowedEgg2 = scene03_eggVariable(sO_Egg2);

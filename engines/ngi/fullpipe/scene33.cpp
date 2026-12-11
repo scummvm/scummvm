@@ -38,8 +38,8 @@ namespace NGI {
 const int ventsInit[9] = { 0, 0, 1, 0, 0, 1, 0, 0, 1 };
 
 void scene33_initScene(Scene *sc) {
-	g_vars->scene33_mug = sc->findAniObjectById(ANI_MUG_33, -1);
-	g_vars->scene33_jettie = sc->findAniObjectById(ANI_JETTIE_FLOW, -1);
+	g_vars->scene33_mug = sc->findAniObjectByCopy(ANI_MUG_33);
+	g_vars->scene33_jettie = sc->findAniObjectByCopy(ANI_JETTIE_FLOW);
 	g_vars->scene33_cube = nullptr;
 	g_vars->scene33_cubeX = -1;
 	g_vars->scene33_handleIsDown = false;
@@ -246,7 +246,7 @@ int sceneHandler33(Command *cmd) {
 		break;
 
 	case MSG_SC33_UPDATEKUBIK:
-		g_vars->scene33_cube = g_ngi->_currentScene->findAniObjectById(ANI_KUBIK, -1);
+		g_vars->scene33_cube = g_ngi->_currentScene->findAniObjectByCopy(ANI_KUBIK);
 
 		if (g_vars->scene33_cube)
 			g_vars->scene33_cubeX = g_vars->scene33_cube->pivotX();
