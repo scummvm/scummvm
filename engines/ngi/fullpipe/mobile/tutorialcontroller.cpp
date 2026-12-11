@@ -339,7 +339,7 @@ void TutorialController::onHide() {
 		if (tutorial->_id == "TUTORIAL_USE_MAP")
 			g_ngi->_tutorialManager->finishTutorial("EXTRA_TUTORIAL_USE_MAP");
 	}
-	// CAniObject::UnloadMovements of the man: the textures are loaded for good here
+	_man->unloadMovements();
 	g_ngi->_tutorialManager->finishActiveTutorial();
 	resetExitManagerActivity();
 	resetInventoryItemsActivity();

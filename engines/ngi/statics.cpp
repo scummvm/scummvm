@@ -992,8 +992,9 @@ Statics *AniObject::addReverseStatics(Statics *st) {
 
 void AniObject::render(Common::Point scroll) {
 	if (g_ngi->_gameVersion >= 201509) {
-		const Phase *phase = currMovement() ? currMovement()->_curPhase : currStatics();
+		Phase *phase = currMovement() ? currMovement()->_curPhase : currStatics();
 		if (phase && (_flags & 4)) {
+			phase->getTexture()->loadIfNeeded();
 			phase->getTexture()->blitTo(g_ngi->_backgroundSurface, topLeft() - scroll, getRenderParams((_flags & 8) != 0));
 		}
 		return;
