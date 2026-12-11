@@ -44,14 +44,25 @@ const XmlNode *NGIEngine::getTextNode(const Common::String &id) {
 	return _textContainer->getTextNode(id);
 }
 
-const BitmapFont *NGIEngine::getFont(const Common::String &name) {
+// CFontController::GetFont (FC030): reads the font file, the pages come with loadFonts
+BitmapFont *NGIEngine::getFont(const Common::String &name) {
 	if (!_fonts.contains(name)) {
 		Common::SharedPtr<BitmapFont> font(new BitmapFont());
-		if (!font->load(Common::Path(Common::String("data/res_") + getResourceLocale()).join("Fonts").join(name)))
-			font.reset();
+		font->create(Common::Path(Common::String("data/res_") + getResourceLocale()).join("Fonts").join(name));
 		_fonts[name] = font;
+		_fontList.push_back(font.get()); // CFontController::AddFont (FB6E4)
+		if (_gameVersion < 201509) // no CPreloadManager::LoadFonts there
+			font->loadPages();
 	}
 	return _fonts[name].get();
+}
+
+// CFontController::Load (FAB48): the pages of the fonts asked for so far
+uint NGIEngine::loadFonts() {
+	uint size = 0;
+	for (BitmapFont *font : _fontList)
+		font->loadPages(&size);
+	return size;
 }
 
 namespace {
@@ -187,6 +198,10 @@ Common::Array<Common::String> splitBy(const Common::String &text, char separator
 	return parts;
 }
 
+static int roundAwayFromZero(float value) {
+	return (int)(value + (value < 0.0f ? -0.5f : 0.5f));
+}
+
 // CFont::Load (FAA08): the page of the cache; it stays loaded, the glyphs are blitted from it
 Texture *loadPage(const Common::Path &path) {
 	Texture *page = createTexture(path);
@@ -280,11 +295,14 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 }
 
 // CFont::Load (FAA08): a unit per page, per glyph, and per page unloaded
-bool BitmapFont::loadPages() {
+bool BitmapFont::loadPages(uint *size) {
+	const bool first = _pages.empty(); // CharRect::Load (F939E) counts a glyph once
+	_pages.clear();
 	for (uint i = 0; i < _pagePaths.size(); i++) {
 		Texture *page = loadPage(_pagePaths[i]);
 		if (page->getDimensions().x == 0) {
 			warning("Missing bitmap font page");
+			clearGlyphs();
 			return false;
 		}
 		_pages.push_back(page);
@@ -300,14 +318,18 @@ bool BitmapFont::loadPages() {
 		const Glyph &g = _glyphs[id];
 		if (g.page < 0 || static_cast<uint>(g.page) >= _pages.size()) {
 			warning("Unknown bitmap font page");
+			clearGlyphs();
 			return false;
 		}
-		const Dims size = _pages[g.page]->getDimensions();
+		const Dims dims = _pages[g.page]->getDimensions();
 		const GlyphRect &r = g.source;
-		if (r.left < 0 || r.top < 0 || r.w < 0 || r.h < 0 || r.left > size.x - r.w || r.top > size.y - r.h) {
+		if (r.left < 0 || r.top < 0 || r.w < 0 || r.h < 0 || r.left > dims.x - r.w || r.top > dims.y - r.h) {
 			warning("Glyph outside bitmap font page");
+			clearGlyphs();
 			return false;
 		}
+		if (size && first) // CTexture::GetSizeInMemory of the glyph
+			*size += 4 * roundAwayFromZero(r.w) * roundAwayFromZero(r.h);
 		g_ngi->incrementLoadingPercent(1);
 	}
 
@@ -316,10 +338,24 @@ bool BitmapFont::loadPages() {
 	return true;
 }
 
+void BitmapFont::clearGlyphs() {
+	_glyphs.clear();
+	_pages.clear();
+}
+
+// CFont::CFont (FB720)
+bool BitmapFont::create(const Common::Path &path) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
+	if (!document || !init(*document, path)) {
+		warning("Could not read bitmap font %s", path.toString().c_str());
+		return false;
+	}
+	return true;
+}
+
 bool BitmapFont::load(const Common::Path &path) {
 	BitmapFont font;
-	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
-	if (!document || !font.init(*document, path) || !font.loadPages() || font._glyphs.empty()) {
+	if (!font.create(path) || !font.loadPages() || font._glyphs.empty()) {
 		warning("Could not load bitmap font %s", path.toString().c_str());
 		return false;
 	}
@@ -431,10 +467,6 @@ Vector2 BitmapFont::getWrappedTextSize(const Common::String &text, float width, 
 			size.x = lineWidth;
 	}
 	return size;
-}
-
-static int roundAwayFromZero(float value) {
-	return (int)(value + (value < 0.0f ? -0.5f : 0.5f));
 }
 
 // CFont::PrintRotate (FA358), PrintCharRotate (F9880), CRender::DrawFontQuadRotate (11E16C):

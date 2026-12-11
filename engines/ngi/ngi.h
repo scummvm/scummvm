@@ -213,7 +213,8 @@ public:
 	/** CTextContainer::GetTextNode (1255D8): the TEXT node of the id, none for an unknown id */
 	const XmlNode *getTextNode(const Common::String &id);
 	/** CFontController::GetFont: the font file of res_<locale>/Fonts, loaded once; null on failure */
-	const BitmapFont *getFont(const Common::String &name);
+	BitmapFont *getFont(const Common::String &name);
+	uint loadFonts();
 	Common::Platform getPlatform() const;
 	const char *getGameId() const;
 	int getGameGID() const;
@@ -582,6 +583,7 @@ public:
 
 	Common::SharedPtr<TextContainer> _textContainer;
 	Common::HashMap<Common::String, Common::SharedPtr<BitmapFont> > _fonts;
+	Common::Array<BitmapFont *> _fontList; // CFontController: the order of GetFont
 
 public:
 

@@ -71,6 +71,10 @@ public:
 	enum VerticalAlign { kVerticalCenter = 2, kVerticalTop = 4, kVerticalBottom = 5 };
 
 	bool load(const Common::Path &path);
+	/** CFont::CFont (FB720): reads the file, no textures */
+	bool create(const Common::Path &path);
+	/** CFont::Load (FAA08): the page textures; adds the bytes of the glyphs loaded first now */
+	bool loadPages(uint *size = nullptr);
 	void drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const;
 	/** CFont::Print with the vertical alignment; color and z as the original (white, 0) */
 	void print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, const XmlColor &color = XmlColor(), float z = 0) const;
@@ -131,7 +135,7 @@ private:
 		int page = 0;
 	};
 	bool init(const XmlNode &document, const Common::Path &path);
-	bool loadPages();
+	void clearGlyphs();
 	const Glyph &glyph(uint32 chr) const;
 	Vector2 getSize(byte chr) const;
 	Vector2 printChar(Graphics::ManagedSurface &target, const XmlColor &color, float x, float y, float z, byte chr, float kerning) const;

@@ -172,6 +172,13 @@ bool Foil::nextPoint(uint32 elapsed) {
 // CNotebookController::CNotebookController: the controller is also the notebook of the engine
 Notebook::Notebook(int sceneId) : ISceneController(sceneId) {
 	g_ngi->_notebook = this;
+	g_ngi->getFont("dlg.xml"); // +40
+	_headingFont = g_ngi->getFont("task_dlg_29.fnt");
+	_font = g_ngi->getFont("task_dlg_25.fnt");
+	g_ngi->getFont("task_dlg_24.fnt"); // +52
+	g_ngi->getFont("task_dlg_19.fnt"); // +64
+	_bookmarkFont = g_ngi->getFont("task_dlg_17.fnt");
+	_bookmarkLabelFont = g_ngi->getFont("task_dlg_16.fnt");
 }
 
 Notebook::~Notebook() {
@@ -567,14 +574,11 @@ void Notebook::activateGuiMenuBuy(bool buy) {
 }
 
 void Notebook::onShow() {
-	// the texts and the fonts (CFontController::GetFont, CTextContainer)
+	// the texts (CTextContainer)
 	_russian = g_ngi->getResourceLocale() == Common::String("ru");
 	const Common::Path directory(Common::String("data/res_") + g_ngi->getResourceLocale());
-	const Common::Path fonts = directory.join("Fonts");
-	if (!_texts.load(directory) || !_headingFont.load(fonts.join("task_dlg_29.fnt")) || !_font.load(fonts.join("task_dlg_25.fnt")))
-		warning("Could not load the texts or fonts of the notebook");
-	if (!_bookmarkFont.load(fonts.join("task_dlg_17.fnt")) || !_bookmarkLabelFont.load(fonts.join("task_dlg_16.fnt")))
-		warning("Could not load the fonts of the bookmarks of the notebook");
+	if (!_texts.load(directory))
+		warning("Could not load the texts of the notebook");
 
 	static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollOut();
 	_current = -1;
@@ -984,7 +988,7 @@ void Notebook::renderBookmarks() const {
 	const Dims check = size(kPicCheck);
 	const bool german = g_ngi->getResourceLocale() == Common::String("de");
 	const bool russian = _russian;
-	const BitmapFont &labelFont = german ? _bookmarkLabelFont : _bookmarkFont;
+	const BitmapFont &labelFont = german ? *_bookmarkLabelFont : *_bookmarkFont;
 	for (int i = 0; i < count; i++) {
 		const float x = kBookmarkX;
 		const float y = kBookmarkY + kBookmarkStep * i;
@@ -1005,7 +1009,7 @@ void Notebook::renderBookmarks() const {
 		float numberWidth;
 		float numberHeight;
 		const Common::String number = Common::String::format("%d", i + 1);
-		_bookmarkFont.getTextSize(number, numberWidth, numberHeight);
+		_bookmarkFont->getTextSize(number, numberWidth, numberHeight);
 		const float numberX = (checkX + check.x * 0.5f) - numberHeight * 0.5f - (russian ? 4 : 0);
 		const float numberY = (checkY + check.y * 0.5f) + numberWidth * 0.5f;
 		float labelWidth;
@@ -1013,7 +1017,7 @@ void Notebook::renderBookmarks() const {
 		labelFont.getTextSize(label, labelWidth, labelHeight);
 		const float labelY = (numberY + labelGap) + labelWidth;
 		const float quarterTurn = -1.5707964f;
-		_bookmarkFont.printRotate(g_ngi->_backgroundSurface, number, numberX, numberY, quarterTurn);
+		_bookmarkFont->printRotate(g_ngi->_backgroundSurface, number, numberX, numberY, quarterTurn);
 		labelFont.printRotate(g_ngi->_backgroundSurface, label, x + 12.0f, labelY, quarterTurn);
 		if (_tasks[i]->_state == Task::kStateClosed)
 			blit(kPicCheck, (int)checkX, (int)checkY);
@@ -1026,14 +1030,14 @@ void Notebook::renderTaskPage() const {
 	const Notebook &notebook = *this;
 	const Task *task = notebook.currentTask();
 	if (!task) {
-		text(_font, Common::Rect(130, 210, 380, 360), _texts.getText("STR_TASK_CONTROLLER_NO_TASK"));
+		text(*_font, Common::Rect(130, 210, 380, 360), _texts.getText("STR_TASK_CONTROLLER_NO_TASK"));
 		return;
 	}
 
 	// Headings: the task, and the hints while the task is open
-	text(_headingFont, Common::Rect(177, 121, 327, 151), _texts.getText("STR_TASK_CONTROLLER_QUESTION"));
+	text(*_headingFont, Common::Rect(177, 121, 327, 151), _texts.getText("STR_TASK_CONTROLLER_QUESTION"));
 	if (task->_state != Task::kStateClosed && g_ngi->_tutorialManager->isTutorialCompleted())
-		text(_headingFont, Common::Rect(507, 121, 657, 151), _texts.getText("STR_TASK_CONTROLLER_HINT"));
+		text(*_headingFont, Common::Rect(507, 121, 657, 151), _texts.getText("STR_TASK_CONTROLLER_HINT"));
 
 	task->getText()->print(130.0f, 240.0f, 250.0f, 120.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
 	if (task->_state == Task::kStateClosed) {
@@ -1046,12 +1050,12 @@ void Notebook::renderTaskPage() const {
 		const int time = g_ngi->_taskManager->getTime();
 		const Common::String clock = Common::String::format("%02d : %02d", time / 60000, (time - 60000 * (time / 60000)) / 1000);
 		const int top = 490 - (_russian ? 5 : 0);
-		text(_russian ? _headingFont : _font, Common::Rect(455, top, 680, top + 74), clock);
+		text(_russian ? *_headingFont : *_font, Common::Rect(455, top, 680, top + 74), clock);
 	}
 
 	if (task->_state != Task::kStateClosed) {
 		for (uint i = 0; i < notebook._foils.size(); i++) {
-			text(_font, Common::Rect(438, 200 + 110 * i - 15, 478, 200 + 110 * i + 15), Common::String::format("%d", i + 1));
+			text(*_font, Common::Rect(438, 200 + 110 * i - 15, 478, 200 + 110 * i + 15), Common::String::format("%d", i + 1));
 			task->getHintText(notebook._foilHints[i])->print(479.0f, i * 110.0f + 180.0f, 221.0f, 90.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter);
 		}
 	}

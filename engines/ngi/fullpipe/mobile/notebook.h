@@ -192,10 +192,10 @@ private:
 	void renderFoils() const;
 
 	TextContainer _texts;
-	BitmapFont _headingFont; // task_dlg_29.fnt
-	BitmapFont _font; // task_dlg_25.fnt
-	BitmapFont _bookmarkFont; // task_dlg_17.fnt (+56): the bookmark numbers
-	BitmapFont _bookmarkLabelFont; // task_dlg_16.fnt (+60): the bookmark label in the German build
+	const BitmapFont *_headingFont = nullptr; // task_dlg_29.fnt
+	const BitmapFont *_font = nullptr; // task_dlg_25.fnt
+	const BitmapFont *_bookmarkFont = nullptr; // task_dlg_17.fnt (+56): the bookmark numbers
+	const BitmapFont *_bookmarkLabelFont = nullptr; // task_dlg_16.fnt (+60): the German bookmark label
 	bool _russian = false;
 };
 

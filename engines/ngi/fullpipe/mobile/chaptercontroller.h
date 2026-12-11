@@ -56,9 +56,9 @@ private:
 	/** CChapterController::TrySkip: everything is shown and the fade out starts */
 	void trySkip();
 
-	BitmapFont _fontFinal; // +12: task_dlg_25.fnt
-	BitmapFont _fontText; // +16: task_dlg_30.fnt
-	BitmapFont _fontTitleRu; // +20: task_dlg_38.fnt
+	const BitmapFont *_fontFinal; // +12: task_dlg_25.fnt
+	const BitmapFont *_fontText; // +16: task_dlg_30.fnt
+	const BitmapFont *_fontTitleRu; // +20: task_dlg_38.fnt
 	Chapter *_chapter = nullptr; // +24
 	Common::String _title; // +28: the shown part of the title
 	Common::String _fullTitle; // +32
