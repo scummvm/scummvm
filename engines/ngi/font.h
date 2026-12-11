@@ -100,7 +100,7 @@ public:
 
 	// not in the original (CFont has no line height); the interface of Graphics::Font asks for one
 	int getFontHeight() const override { return _size; }
-	int getMaxCharWidth() const override { return _maxWidth; }
+	int getMaxCharWidth() const override;
 	int getCharWidth(uint32 chr) const override;
 	// CFont::GetSize: the outline makes the width fractional
 	float getCharAdvance(uint32 chr) const;
@@ -161,7 +161,7 @@ private:
 	float _strokeHeight = 0.3f; // +124
 	float _outline = 0;
 	float _extraLineSpacing = 0; // +128 (info add_spacing)
-	int _maxWidth = 0;
+	bool _noScale = false; // +132, read by PrintCharRotate
 };
 
 } // End of namespace NGI

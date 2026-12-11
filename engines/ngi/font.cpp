@@ -221,6 +221,7 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 		_strokeThickness = info.attrInt("srokeThickness", 2);
 		_strokeColor = info.attrColor("srokeColor", 0, 0, 0, 1);
 		_strokeHeight = info.attrFloat("srokeHeight", 0.3f);
+		_noScale = info.attrBool("noScale", false);
 		_outline = info.attrFloat("outline", 0.0f);
 		_extraLineSpacing = info.attrFloat("add_spacing", 0.0f);
 		const Common::Array<Common::String> spacing = splitBy(info.attrStr("spacing", "0,0"), ',');
@@ -256,7 +257,6 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 			if (g.advance == 0.0f)
 				g.advance = g.source.w;
 			g.page = static_cast<int>(node.attrFloat("page", 0.0f));
-			_maxWidth = MAX(_maxWidth, getCharWidth(id));
 		}
 
 		// std::map insert: the first amount of a pair stays
@@ -289,7 +289,6 @@ bool BitmapFont::init(const XmlNode &document, const Common::Path &path) {
 		g.source.w = node.attrFloat("tw", 0.0f);
 		g.source.h = node.attrFloat("th", 0.0f);
 		g.advance = g.source.w;
-		_maxWidth = MAX(_maxWidth, getCharWidth(id));
 	}
 	return true;
 }
@@ -370,6 +369,13 @@ const BitmapFont::Glyph &BitmapFont::glyph(uint32 chr) const {
 float BitmapFont::getCharAdvance(uint32 chr) const {
 	const Glyph &g = glyph(chr);
 	return g.advance + g.offset.x + 2 * _outline + _spacing.x;
+}
+
+int BitmapFont::getMaxCharWidth() const {
+	int width = 0;
+	for (const auto &entry : _glyphs)
+		width = MAX(width, getCharWidth(entry._key));
+	return width;
 }
 
 int BitmapFont::getCharWidth(uint32 chr) const {
