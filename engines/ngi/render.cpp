@@ -422,15 +422,15 @@ void Render::drawEmptyQuad(float red, float green, float blue, float alpha, floa
 	}
 }
 
-// CRender::CalcRotatePoints (11CE28): rotates the points (the corners if empty) about the pivot
-void Render::calcRotatePoints(Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float pivotX, float pivotY, float angle) {
+// CRender::CalcRotatePoints (11CE28): rotates the points about the pivot (the window if empty)
+void Render::calcRotatePoints(Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float pivotX, float pivotY, float angle, const Vector4 &window) {
 	const float cosine = cosf(angle);
 	const float sine = sinf(angle);
 	if (points.empty()) {
-		points.push_back(Vector2{ x, y + height });
-		points.push_back(Vector2{ x, y });
-		points.push_back(Vector2{ x + width, y + height });
-		points.push_back(Vector2{ x + width, y });
+		points.push_back(Vector2{ x - width * window.x, y + height * window.w });
+		points.push_back(Vector2{ x - width * window.x, y - height * window.y });
+		points.push_back(Vector2{ x + width * window.z, y + height * window.w });
+		points.push_back(Vector2{ x + width * window.z, y - height * window.y });
 	}
 	for (const Vector2 &point : points) {
 		const float dx = point.x - pivotX;
@@ -439,10 +439,12 @@ void Render::calcRotatePoints(Common::Array<Vector2> &points, Common::Array<Vect
 	}
 }
 
-// CRender::CalcRotatePoints (11CFD0): about the middle of the rectangle
-void Render::calcRotatePoints(const Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float angle) {
+// CRender::CalcRotatePoints (11CFD0): about the middle of the window
+void Render::calcRotatePoints(const Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float angle, const Vector4 &window) {
 	Common::Array<Vector2> copy(points);
-	calcRotatePoints(copy, result, x, y, width, height, x + width * 0.5f, y + height * 0.5f, angle);
+	const float pivotX = x + (width * (window.x + window.z)) * 0.5f;
+	const float pivotY = y + (height * (window.y + window.w)) * 0.5f;
+	calcRotatePoints(copy, result, x, y, width, height, pivotX, pivotY, angle, window);
 }
 
 } // End of namespace NGI

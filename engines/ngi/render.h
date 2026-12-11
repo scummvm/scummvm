@@ -62,8 +62,8 @@ public:
 	void drawLine(float red, float green, float blue, float alpha, float x1, float y1, float x2, float y2, float lineWidth);
 	void drawCircle(float red, float green, float blue, float alpha, float x, float y, float radius, bool outline);
 	void drawEmptyQuad(float red, float green, float blue, float alpha, float x, float y, float width, float height, float angle, float lineWidth);
-	void calcRotatePoints(Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float pivotX, float pivotY, float angle);
-	void calcRotatePoints(const Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float angle);
+	void calcRotatePoints(Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float pivotX, float pivotY, float angle, const Vector4 &window = Vector4{ 0.0f, 0.0f, 1.0f, 1.0f });
+	void calcRotatePoints(const Common::Array<Vector2> &points, Common::Array<Vector2> &result, float x, float y, float width, float height, float angle, const Vector4 &window = Vector4{ 0.0f, 0.0f, 1.0f, 1.0f });
 
 	float _marginX = 0.0f;       // +8
 	float _marginY = 0.0f;       // +12

@@ -700,13 +700,15 @@ Common::Point GameObject::getCenter() const {
 		static_cast<int>(size.y * _scaleY * (_windowTop + (_windowBottom - _windowTop) * 0.5f)));
 }
 
-// visible part of the scene in scene coordinates (CRender +8, +12 = 0, +24 = wide offset, +28 = 0)
+// visible part of the scene in scene coordinates (CRender +8, +12, +24, +28, +36, +40)
 static void visibleScreenPart(const Scene *scene, float &left, float &top, float &right, float &bottom) {
-	const float renderOffsetX = (float)g_ngi->_wideOfs;
-	left = (float)scene->_x - renderOffsetX;
-	top = (float)scene->_y;
-	right = renderOffsetX + ((float)g_ngi->gameWidth() + (float)scene->_x);
-	bottom = (float)g_ngi->_backgroundSurface.h + (float)scene->_y;
+	const Render &render = g_ngi->_render;
+	const float marginX = render._marginX + render._offsetX;
+	const float marginY = render._marginY + render._offsetY;
+	left = (float)scene->_x - marginX;
+	top = (float)scene->_y - marginY;
+	right = marginX + ((float)static_cast<uint>(render._width) + (float)scene->_x);
+	bottom = marginY + ((float)static_cast<uint>(render._height) + (float)scene->_y);
 }
 
 // CVisibleObject::GetRect (127458), CRender::CalcRotatePoints (11CE28, 11CFD0)
@@ -717,18 +719,9 @@ Vector4 GameObject::getRect() const {
 	}
 	const Vector2 size = getFullSizeF();
 	const Vector2 position = getPositionF();
-	const float left = position.x - size.x * _windowLeft;
-	const float top = position.y - size.y * _windowTop;
-	const float right = position.x + size.x * _windowRight;
-	const float bottom = position.y + size.y * _windowBottom;
-	Common::Array<Vector2> points;
-	points.push_back(Vector2{ left, bottom });
-	points.push_back(Vector2{ left, top });
-	points.push_back(Vector2{ right, bottom });
-	points.push_back(Vector2{ right, top });
 	Common::Array<Vector2> turned;
-	g_ngi->_render.calcRotatePoints(points, turned, position.x, position.y, size.x, size.y, position.x + size.x * (_windowLeft + _windowRight) * 0.5f,
-		position.y + size.y * (_windowTop + _windowBottom) * 0.5f, _rotation);
+	g_ngi->_render.calcRotatePoints(Common::Array<Vector2>(), turned, position.x, position.y, size.x, size.y, _rotation,
+		Vector4{ _windowLeft, _windowTop, _windowRight, _windowBottom });
 
 	Vector4 rect{ turned[0].x, turned[0].y, turned[0].x, turned[0].y };
 	for (uint i = 1; i < turned.size(); i++) {
