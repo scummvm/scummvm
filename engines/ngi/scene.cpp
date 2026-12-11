@@ -1061,8 +1061,10 @@ void Scene::removePicture(PictureObject *obj) {
 	}
 }
 
-// CScene::AddPicture (122F5C): the picture belongs to the scene
+// CScene::AddPicture (122F5C): the copy is renumbered, the list order is D145
 void Scene::addPicture(PictureObject *picture) {
+	if (g_ngi->_gameVersion >= 201509)
+		picture->_copyId = static_cast<int16>(getObjectsAmount(picture->_id));
 	picture->_scene = this;
 	Background::addPicture(picture);
 }

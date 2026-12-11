@@ -79,6 +79,9 @@ class Interact : public CObject {
 	uint _runnableTime = 0;
 	/** +104: Run started it and its queue has not ended */
 	bool _running = false;
+	/** +68: the scene of the constructor; +52: the object found in it by getObject, kept */
+	Scene *_scene = nullptr;
+	GameObject *_object = nullptr;
 
  public:
 	Interact();
@@ -91,8 +94,8 @@ class Interact : public CObject {
 	/** CInteract::CanRun (105E48), _gameVersion >= 201509: the item is the cursor controller's */
 	bool canRun();
 	bool isOverlapping(AniObject *subj, GameObject *obj);
-	/** CInteract::GetObject: the object, looked up in its scene (FindVis) */
-	GameObject *getObject() const;
+	/** CInteract::GetObject (105A84): the object, looked up in its scene (FindVis) */
+	GameObject *getObject();
 	/** CInteract::GetObjectId (105A6E): the copy and the id of the object */
 	int getObjectId() const { return (_copy << 16) | _objectId; }
 	/** CInteract::GetObjectOriginal (105A7A) and GetSceneId (105A7E) */
@@ -114,7 +117,7 @@ class Interact : public CObject {
 	void getXmlData(Common::String &text) const;
 	void setXmlData(const XmlNode &node);
 	/** CInteract::CanBeRunnedNow: active, object visible, needed static; checkItem: inventory item */
-	bool canBeRunNow(bool checkItem = false) const;
+	bool canBeRunNow(bool checkItem = false);
 };
 
 /** The interactions of one object (key = object id and copy), in XML order */

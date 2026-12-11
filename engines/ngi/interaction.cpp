@@ -540,6 +540,7 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 	_heroStaticId = 0;
 	_weight = 0;
 	_sceneId = scene->_sceneId;
+	_scene = scene;
 	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 	if (*node.attrStr("hero", "")) {
 		_heroId = ids.find(node.attrStr("hero", ""));
@@ -729,14 +730,21 @@ bool Entrance::load(MfcArchive &file) {
 	return true;
 }
 
-GameObject *Interact::getObject() const {
+// CInteract::GetObject (105A84)
+GameObject *Interact::getObject() {
+	if (g_ngi->_gameVersion >= 201509) {
+		if (!_object)
+			_object = _scene->findVisibleObject(_objectId, _copy);
+		return _object;
+	}
+
 	Scene *scene = g_ngi->findLoadedScene(_sceneId);
 	if (!scene)
 		return nullptr;
 	return scene->findVisibleObject(_objectId, _copy);
 }
 
-bool Interact::canBeRunNow(bool checkItem) const {
+bool Interact::canBeRunNow(bool checkItem) {
 	if (_activity < 0.9999f)
 		return false;
 
