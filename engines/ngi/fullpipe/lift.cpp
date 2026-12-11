@@ -773,26 +773,26 @@ void Lift::onResetDest(MessageQueue *queue) {
 
 // CLift::GetCursorType (153EA0): over the areas GD_SCn_LIFT (23116 ... 23125)
 bool Lift::getCursorType(float x, float y) {
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	return hit && hit->_id >= 23116 && hit->_id <= 23125;
 }
 
 // CLift::OnButtonDown (153EC4): over a lift button of the scene
 bool Lift::onButtonDown(float x, float y) {
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	return hit && hit->_id == ANI_LIFTBUTTON;
 }
 
 // CLift::OnButtonUp(x, y) (155954): the door of the lift (982) and the areas GD_SCn_LIFT
 bool Lift::onButtonUp(float x, float y) {
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit || (hit->_id != ANI_LIFT && (hit->_id < 23116 || hit->_id > 23125)))
 		return false;
 	return onButtonUp(hit);
 }
 
 // CLift::OnButtonUp(ani)
-bool Lift::onButtonUp(GameObject *) {
+bool Lift::onButtonUp(VisibleObject *) {
 	if (!_controller || !_controller->canInterruptManQueue())
 		return false;
 	if (!getGameLoaderInteractionController()->_enabled)

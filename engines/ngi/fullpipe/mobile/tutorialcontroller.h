@@ -63,7 +63,7 @@ public:
 
 	/** CTutorialController::OnRenderAfterInventory */
 	void onRenderAfterInventory();
-	void setTransmitCoord(float x, float y, GameObject *object);
+	void setTransmitCoord(float x, float y, VisibleObject *object);
 	void transmitCoord();
 	void finish();
 	void start();
@@ -101,7 +101,7 @@ private:
 	int _step = 0; // +76: the number of the tutorials that were shown
 	float _transmitX = -1; // +80: where the touch goes on to the scene below
 	float _transmitY = -1; // +84
-	GameObject *_transmitObject = nullptr; // +88
+	VisibleObject *_transmitObject = nullptr; // +88
 };
 
 } // End of namespace NGI

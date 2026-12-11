@@ -281,7 +281,7 @@ void Sc09Controller::testGrit() {
 bool Sc09Controller::canSwipeMan(float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::canSwipeMan(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (_dragIndex < 0) {
 		if (hit)
 			return (uint16)hit->_id != ANI_VISUNCHIK;
@@ -771,7 +771,7 @@ bool Sc09Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 	_dragIndex = -1;
 	if (!getGameLoaderInteractionController()->_enabled)
 		return FPController::onMouseLKeyDown(id, x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	bool grabbed = false;
 	for (uint i = 0; i < _hangers.size(); i++) {
 		Visunchik &hanger = _hangers[i];
@@ -801,7 +801,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	_touching = false;
 	_dragged = false;
 	const int oldDragIndex = _dragIndex;
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	bool handled = false;
 	if (hit) {
 		if ((uint16)hit->_id == ANI_VISUNCHIK) {

@@ -114,7 +114,7 @@ class ChapterManager;
 class StateManager;
 class Notebook;
 class GameProject;
-class GameObject;
+class VisibleObject;
 class GlobalMessageQueueList;
 struct MessageHandler;
 class MessageQueue;
@@ -459,7 +459,7 @@ public:
 	int _minCursorId;
 	int _maxCursorId;
 	Common::Array<int> _objectIdCursors;
-	GameObject *_objectAtCursor;
+	VisibleObject *_objectAtCursor;
 	int _objectIdAtCursor;
 
 	void setCursor(int id);

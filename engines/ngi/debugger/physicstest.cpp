@@ -388,7 +388,7 @@ void runProgrammatic() {
 
 	if (!visibleId.empty()) {
 		check(scene._pictureObjects.size() == pictures + 1, "VISOBJ made a copy of the picture in the scene");
-		GameObject *copy = ball->_geoms[0]->getVisObj() ? ball->_geoms[0]->getVisObj()->_visObj : nullptr;
+		VisibleObject *copy = ball->_geoms[0]->getVisObj() ? ball->_geoms[0]->getVisObj()->_visObj : nullptr;
 		if (copy) {
 			const Vector2 center = copy->getCenterF();
 			Vector2 pos = ball->getPos();

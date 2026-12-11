@@ -146,7 +146,7 @@ void LiftController::onUpdate(uint32 elapsed) {
 
 // CLiftController::OnMouseLKeyUp: an enabled big button is lit, a tap anywhere else closes the view
 bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
-	GameObject *object = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *object = g_ngi->_inputController->getInteractHitObject();
 	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
 	if (hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_staticsId, true)) {
 		_selected = hit;
@@ -160,7 +160,7 @@ bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CLiftController::GetCursorType (153EE4): the hand over an enabled big button
 int LiftController::getCursorType(float x, float y) {
-	GameObject *object = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *object = g_ngi->_inputController->getInteractHitObject();
 	if (!object || object->_objtype != kObjTypeStaticANIObject || object->_id != kAniLiftButtonBig)
 		return 0;
 	return isStaticsNormal(static_cast<AniObject *>(object)->getStaticsId(), true);

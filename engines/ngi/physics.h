@@ -149,7 +149,6 @@ public:
 	explicit PhysicalObject(Scene *scene); // 117B30
 	explicit PhysicalObject(PhysicalObject *source); // 117C60
 	~PhysicalObject() override; // 116F08
-	using GameObject::setPos;
 
 	void init(const XmlNode &node) override; // 117E88
 	int processMessage(Command *command) override; // 116DC4
@@ -366,7 +365,7 @@ public:
 	void setZ(float z); // 114132
 	void setRotate(); // 114830
 	void recalcVisible(); // 114928
-	void setVisibleObj(GameObject *object, bool dontScale); // 114AA8
+	void setVisibleObj(VisibleObject *object, bool dontScale); // 114AA8
 	void onRender(float scrollX, float scrollY); // 114D40
 
 	int _dx = 0; // +0
@@ -379,7 +378,7 @@ public:
 	float _blue = 0.0f; // +40
 	float _alpha = 0.0f; // +44
 	int _thickness = 0; // +48
-	GameObject *_visObj = nullptr; // +52
+	VisibleObject *_visObj = nullptr; // +52
 	Geom *_geom; // +56
 
 private:

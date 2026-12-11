@@ -112,9 +112,7 @@ PictureObject::PictureObject() {
 }
 
 // CPictureObject::CPictureObject (119E64)
-PictureObject::PictureObject(Scene *scene) : GameObject(scene) {
-	// class ids of CVisibleObject (12795C) and CPictureObject
-	_classIds.push_back(2);
+PictureObject::PictureObject(Scene *scene) : VisibleObject(scene) {
 	_classIds.push_back(3);
 	_ox2 = 0;
 	_oy2 = 0;
@@ -124,7 +122,7 @@ PictureObject::PictureObject(Scene *scene) : GameObject(scene) {
 
 // CPictureObject::Init (11A0E4)
 void PictureObject::init(const XmlNode &node) {
-	initVisible(node);
+	VisibleObject::init(node);
 	_picture = createTexture(PathManager::makePicturePath(_scene->_sceneId, _id, _locale));
 }
 
@@ -136,7 +134,7 @@ GridObject::GridObject(Scene *scene) : PictureObject(scene) {
 
 // CGridObject::Init (FF798): the texture only has the size, the hit rectangle is the whole grid
 void GridObject::init(const XmlNode &node) {
-	initVisible(node);
+	VisibleObject::init(node);
 	const int width = node.attrInt("width", 0);
 	const int height = node.attrInt("height", 0);
 	_picture = new Texture();
@@ -152,7 +150,7 @@ bool GridObject::visibleHit(float x, float y) {
 }
 
 // CPictureObject::CPictureObject (119C3C): the texture of the path of the source
-PictureObject::PictureObject(PictureObject *src) : GameObject(src) {
+PictureObject::PictureObject(PictureObject *src) : VisibleObject(src) {
 	_picture = src->_picture && src->_picture->isCached() ? createTexture(src->_picture->getFileName()) : src->_picture;
 	_ownsTexture = false;
 	_ox2 = _x;
@@ -178,7 +176,7 @@ PictureObject::~PictureObject() {
 
 bool PictureObject::load(MfcArchive &file, bool bigPicture) {
 	debugC(5, kDebugLoading, "PictureObject::load()");
-	GameObject::load(file);
+	VisibleObject::load(file);
 
 	if (bigPicture)
 		_picture = new BigPicture();
@@ -190,7 +188,7 @@ bool PictureObject::load(MfcArchive &file, bool bigPicture) {
 	int count = file.readUint16LE();
 
 	if (count > 0) {
-		_pictureObject2List.push_back(GameObject());
+		_pictureObject2List.push_back(VisibleObject());
 		_pictureObject2List.back().load(file);
 	}
 
@@ -350,9 +348,6 @@ GameObject::GameObject() {
 	_copyId = 0;
 	_flags = 0;
 	_id = 0;
-	_x = 0;
-	_y = 0;
-	_z = 0;
 	_field_20 = 0;
 	_objectFlags = 0;
 }
@@ -361,9 +356,6 @@ GameObject::GameObject(Scene *scene) {
 	_copyId = 0;
 	_flags = 0;
 	_id = 0;
-	_x = 0;
-	_y = 0;
-	_z = 0;
 	_field_20 = 0;
 	_objectFlags = 0;
 	_scene = scene;
@@ -380,16 +372,26 @@ GameObject::GameObject(GameObject *src) : GObject(src) {
 
 	_title = src->_title;
 
-	_x = src->_x;
-	_y = src->_y;
-	_z = src->_z;
 	_field_20 = 1;
 	_classIds = src->_classIds;
 	_objectFlags = src->_objectFlags;
 	_scene = src->_scene;
 	_locale = src->_locale;
+}
 
-	// CVisibleObject::CVisibleObject(const CVisibleObject &) copies the drawing state
+VisibleObject::VisibleObject() {
+}
+
+VisibleObject::VisibleObject(Scene *scene) : GameObject(scene) {
+	_classIds.push_back(2);
+}
+
+// CVisibleObject::CVisibleObject (127A28)
+VisibleObject::VisibleObject(VisibleObject *src) : GameObject(src) {
+	_x = src->_x;
+	_y = src->_y;
+	_z = src->_z;
+
 	_rotation = src->_rotation;
 	_scaleX = src->_scaleX;
 	_scaleY = src->_scaleY;
@@ -417,7 +419,7 @@ void GameObject::init(const XmlNode &node) {
 }
 
 // CVisibleObject::Init (127218)
-void GameObject::initVisible(const XmlNode &node) {
+void VisibleObject::init(const XmlNode &node) {
 	GameObject::init(node);
 	float x = node.attrFloat("x", 0.0f);
 	float y = node.attrFloat("y", 0.0f);
@@ -470,7 +472,7 @@ void GameObject::setXmlData(const XmlNode &node) {
 }
 
 // CVisibleObject::SetXmlData (126B48)
-void GameObject::setXmlDataVisible(const XmlNode &node) {
+void VisibleObject::setXmlData(const XmlNode &node) {
 	GameObject::setXmlData(node);
 	_x = node.attrFloat("x", _x);
 	_y = node.attrFloat("y", _y);
@@ -498,7 +500,7 @@ void GameObject::getXmlData(Common::String &text) {
 }
 
 // CVisibleObject::GetXmlData (126EC0)
-void GameObject::getXmlDataVisible(Common::String &text) {
+void VisibleObject::getXmlData(Common::String &text) {
 	GameObject::getXmlData(text);
 	xmlSerializeFloat(text, "x", _x);
 	xmlSerializeFloat(text, "y", _y);
@@ -522,6 +524,11 @@ GameObject *GameObject::copy() {
 	return new GameObject(this);
 }
 
+// CVisibleObject::Copy (FF65E)
+VisibleObject *VisibleObject::copy() {
+	return new VisibleObject(this);
+}
+
 // CGameObject::IsClassId (105844)
 bool GameObject::isClassId(int id) const {
 	for (uint i = 0; i < _classIds.size(); i++) {
@@ -532,12 +539,15 @@ bool GameObject::isClassId(int id) const {
 }
 
 GameObject::~GameObject() {
+}
+
+VisibleObject::~VisibleObject() {
 	stopMoveTo();
 	delete _hitregion;
 }
 
 // CVisibleObject::MoveTo (127BC0)
-void GameObject::moveTo(MoveToInfo *info) {
+void VisibleObject::moveTo(MoveToInfo *info) {
 	if (info->verifyItems(this)) {
 		_moveTo.push_back(info);
 		_objectFlags |= 6;
@@ -547,7 +557,7 @@ void GameObject::moveTo(MoveToInfo *info) {
 }
 
 // CVisibleObject::Update (127AFE)
-void GameObject::updateMoveTo(uint elapsed) {
+void VisibleObject::updateMoveTo(uint elapsed) {
 	if (!(_objectFlags & 4))
 		return;
 	if (_moveTo.empty()) {
@@ -559,20 +569,20 @@ void GameObject::updateMoveTo(uint elapsed) {
 }
 
 // CVisibleObject::StopMoveTo (126D0E)
-void GameObject::stopMoveTo() {
+void VisibleObject::stopMoveTo() {
 	for (uint i = 0; i < _moveTo.size(); i++)
 		delete _moveTo[i];
 	_moveTo.clear();
 }
 
 // CVisibleObject::OnHide (126B1A)
-void GameObject::onHide() {
+void VisibleObject::onHide() {
 	stopMoveTo();
 }
 
 // Top left and size of the texture of a picture or the current animation phase, as in
 // PictureObject::render and AniObject::render; false when there is nothing to draw
-static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &size, Common::Point &anchor) {
+static bool textureQuad(const VisibleObject *object, Common::Point &topLeft, Dims &size, Common::Point &anchor) {
 	anchor = Common::Point();
 	if (object->_objtype == kObjTypePictureObject) {
 		const PictureObject *picture = static_cast<const PictureObject *>(object);
@@ -594,7 +604,7 @@ static bool textureQuad(const GameObject *object, Common::Point &topLeft, Dims &
 	return true;
 }
 
-Vector2 GameObject::getFullSizeF() const {
+Vector2 VisibleObject::getFullSizeF() const {
 	Vector2 size;
 	size.x = 0.0f;
 	size.y = 0.0f;
@@ -602,7 +612,7 @@ Vector2 GameObject::getFullSizeF() const {
 }
 
 // CVisibleObject::GetSize (126E3C) in floats
-Vector2 GameObject::getSizeF() const {
+Vector2 VisibleObject::getSizeF() const {
 	if (g_ngi->_gameVersion >= 201509) {
 		Vector2 size = getFullSizeF();
 		size.x *= _windowRight - _windowLeft;
@@ -623,7 +633,7 @@ Vector2 GameObject::getSizeF() const {
 	return result;
 }
 
-Common::Rect GameObject::getBounds() const {
+Common::Rect VisibleObject::getBounds() const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
@@ -633,14 +643,14 @@ Common::Rect GameObject::getBounds() const {
 }
 
 // CVisibleObject::Hit (1277B6)
-bool GameObject::visibleHit(float x, float y) {
+bool VisibleObject::visibleHit(float x, float y) {
 	if (_hitregion)
 		return _hitregion->hit(x, y);
 	return hitTextureRect(x, y);
 }
 
 // CVisibleObject::Hit (1277B6) without a hit region: the rectangle of the texture, no alpha test
-bool GameObject::hitTextureRect(float x, float y) const {
+bool VisibleObject::hitTextureRect(float x, float y) const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
@@ -662,7 +672,7 @@ bool GameObject::hitTextureRect(float x, float y) const {
 }
 
 // CVisibleObject::GetX / GetY
-Vector2 GameObject::getPositionF() const {
+Vector2 VisibleObject::getPositionF() const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
@@ -677,7 +687,7 @@ Vector2 GameObject::getPositionF() const {
 	return position;
 }
 
-void GameObject::setTopLeft(Common::Point topLeft) {
+void VisibleObject::setTopLeft(Common::Point topLeft) {
 	Common::Point current;
 	Common::Point anchor;
 	Dims size;
@@ -688,11 +698,11 @@ void GameObject::setTopLeft(Common::Point topLeft) {
 }
 
 // CVisibleObject::SetPos(vector3) (EEACC)
-void GameObject::setPositionF(float x, float y) {
+void VisibleObject::setPositionF(float x, float y) {
 	setTopLeftF(x, y);
 }
 
-Common::Point GameObject::getCenter() const {
+Common::Point VisibleObject::getCenter() const {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
@@ -714,7 +724,7 @@ static void visibleScreenPart(const Scene *scene, float &left, float &top, float
 }
 
 // CVisibleObject::GetRect (127458), CRender::CalcRotatePoints (11CE28, 11CFD0)
-Vector4 GameObject::getRect() const {
+Vector4 VisibleObject::getRect() const {
 	if (g_ngi->_gameVersion < 201509) {
 		const Common::Rect bounds = getBounds();
 		return Vector4{ (float)bounds.left, (float)bounds.top, (float)bounds.right, (float)bounds.bottom };
@@ -736,7 +746,7 @@ Vector4 GameObject::getRect() const {
 }
 
 // CVisibleObject::IsOnScreenEntirely (127682)
-bool GameObject::isOnScreenEntirely(const Scene *scene) const {
+bool VisibleObject::isOnScreenEntirely(const Scene *scene) const {
 	float left;
 	float top;
 	float right;
@@ -753,7 +763,7 @@ bool GameObject::isOnScreenEntirely(const Scene *scene) const {
 }
 
 // CVisibleObject::IsOnScreen (12755E): the rects overlap (the vertical test first)
-bool GameObject::isOnScreen(const Scene *scene) const {
+bool VisibleObject::isOnScreen(const Scene *scene) const {
 	float left;
 	float top;
 	float right;
@@ -766,7 +776,7 @@ bool GameObject::isOnScreen(const Scene *scene) const {
 	return (left <= rect.x && right >= rect.x) || (left >= rect.x && left <= rect.z);
 }
 
-void GameObject::setCenter(Common::Point center) {
+void VisibleObject::setCenter(Common::Point center) {
 	Common::Point topLeft;
 	Common::Point anchor;
 	Dims size;
@@ -780,7 +790,7 @@ void GameObject::setCenter(Common::Point center) {
 }
 
 // CVisibleObject::GetCenter (126D3C)
-Vector2 GameObject::getCenterF() const {
+Vector2 VisibleObject::getCenterF() const {
 	Vector2 center;
 	if (g_ngi->_gameVersion < 201509) {
 		const Common::Point point = getCenter();
@@ -795,7 +805,7 @@ Vector2 GameObject::getCenterF() const {
 }
 
 // CVisibleObject::SetCenter (126DBC)
-void GameObject::setCenterF(float x, float y) {
+void VisibleObject::setCenterF(float x, float y) {
 	if (g_ngi->_gameVersion < 201509) {
 		setCenter(Common::Point(static_cast<int>(x), static_cast<int>(y)));
 		return;
@@ -804,12 +814,12 @@ void GameObject::setCenterF(float x, float y) {
 	setTopLeftF(x - (_windowLeft + (_windowRight - _windowLeft) * 0.5f) * size.x, y - (_windowTop + (_windowBottom - _windowTop) * 0.5f) * size.y);
 }
 
-void GameObject::setTopLeftF(float x, float y) {
+void VisibleObject::setTopLeftF(float x, float y) {
 	_x = x;
 	_y = y;
 }
 
-RenderParams GameObject::getRenderParams(bool mirror) const {
+RenderParams VisibleObject::getRenderParams(bool mirror) const {
 	RenderParams params;
 	params.mirror = mirror;
 	params.rotation = _rotation;
@@ -823,12 +833,11 @@ RenderParams GameObject::getRenderParams(bool mirror) const {
 }
 
 Common::String GameObject::toXML() {
-	return Common::String::format("id=\"%s\" name=\"%s\" x=%g y=%g priority=%g f8=%d",
-		g_ngi->gameIdToStr(_id).c_str(), transCyrillic(_title), _x, _y, _z, _objectFlags);
+	return Common::String::format("id=\"%s\" name=\"%s\" f8=%d", g_ngi->gameIdToStr(_id).c_str(), transCyrillic(_title), _objectFlags);
 }
 
-bool GameObject::load(MfcArchive &file) {
-	debugC(5, kDebugLoading, "GameObject::load()");
+// the Windows archive: the id and the title
+void GameObject::loadHead(MfcArchive &file) {
 	_copyId = 0;
 	_flags = 0;
 	_field_20 = 0;
@@ -836,18 +845,31 @@ bool GameObject::load(MfcArchive &file) {
 	_id = file.readSint16LE();
 
 	_title = file.readPascalString();
-	_x = file.readSint32LE();
-	_y = file.readSint32LE();
-	_z = file.readUint16LE();
+}
 
+void GameObject::loadFlags(MfcArchive &file) {
 	if (g_ngi->_gameProjectVersion >= 11) {
 		_objectFlags = file.readUint32LE();
 	}
+}
+
+Common::String VisibleObject::toXML() {
+	return Common::String::format("id=\"%s\" name=\"%s\" x=%g y=%g priority=%g f8=%d",
+		g_ngi->gameIdToStr(_id).c_str(), transCyrillic(_title), _x, _y, _z, _objectFlags);
+}
+
+bool VisibleObject::load(MfcArchive &file) {
+	debugC(5, kDebugLoading, "GameObject::load()");
+	loadHead(file);
+	_x = file.readSint32LE();
+	_y = file.readSint32LE();
+	_z = file.readUint16LE();
+	loadFlags(file);
 
 	return true;
 }
 
-void GameObject::setPos(int x, int y) {
+void VisibleObject::setPos(int x, int y) {
 	_x = x;
 	_y = y;
 }
@@ -888,7 +910,7 @@ void GameObject::assignCopyId(Common::Array<PictureObject *> *lst) {
 	free(buf);
 }
 
-bool GameObject::getPicAniInfo(PicAniInfo &info) {
+bool VisibleObject::getPicAniInfo(PicAniInfo &info) {
 	if (_objtype == kObjTypePictureObject) {
 		info.type = 2;
 		info.objectId = _id;
@@ -937,7 +959,7 @@ bool GameObject::getPicAniInfo(PicAniInfo &info) {
 	return false;
 }
 
-bool GameObject::setPicAniInfo(const PicAniInfo &picAniInfo) {
+bool VisibleObject::setPicAniInfo(const PicAniInfo &picAniInfo) {
 	if (!(picAniInfo.type & 3)) {
 		warning("AniObject::setPicAniInfo(): Wrong type: %d", picAniInfo.type);
 

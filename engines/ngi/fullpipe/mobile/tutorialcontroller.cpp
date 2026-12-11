@@ -131,7 +131,7 @@ void TutorialController::unloadLayout() {
 }
 
 // CTutorialController::SetTransmitCoord (1A2F00)
-void TutorialController::setTransmitCoord(float x, float y, GameObject *object) {
+void TutorialController::setTransmitCoord(float x, float y, VisibleObject *object) {
 	_transmitX = x;
 	_transmitY = y;
 	_transmitObject = object;
@@ -169,7 +169,7 @@ bool TutorialController::mouseActionsZone(float x, float y, int action, const Co
 // CTutorialController::MouseActions (1A39D0): touch on the object below; finger up finishes
 bool TutorialController::mouseActions(float x, float y, int action, uint pictureId) {
 	Scene *scene = g_ngi->getSceneInStack(0);
-	GameObject *object = scene->findVisibleObject(pictureId, 0);
+	VisibleObject *object = scene->findVisibleObject(pictureId, 0);
 	if (!object)
 		return false;
 	const bool hit = object->_objtype == kObjTypePictureObject ? static_cast<PictureObject *>(object)->hit(x + scene->_x, y + scene->_y) :
@@ -369,7 +369,7 @@ void TutorialController::checkArrowPos() {
 	for (uint i = 0; i < _arrows.size(); i++) {
 		const TutorialArrow &arrow = tutorial->getArrowData(i);
 		if (arrow.shown && arrow.sceneId == scene->_sceneId) {
-			GameObject *object = scene->findVisibleObject(arrow.objectId, 0);
+			VisibleObject *object = scene->findVisibleObject(arrow.objectId, 0);
 			_arrows[i]->setPositionF((object->getPositionF().x - scene->_x) + arrow.offsetX, (object->getPositionF().y - scene->_y) + arrow.offsetY);
 		}
 	}
@@ -724,7 +724,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 			pass = true;
 		}
 	} else if (id == "EXTRA_TUTORIAL_SEE_LIFT") {
-		GameObject *lift = g_ngi->getSceneInStack(0)->findVisibleObject(GD_SC38_LIFT, 0);
+		VisibleObject *lift = g_ngi->getSceneInStack(0)->findVisibleObject(GD_SC38_LIFT, 0);
 		if (lift && static_cast<PictureObject *>(lift)->hit(x, y)) {
 			if (action == 3) {
 				finish();

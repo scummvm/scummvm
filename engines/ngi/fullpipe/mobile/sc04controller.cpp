@@ -267,7 +267,7 @@ void Sc04Controller::setJumpSteps(Movement *movement, int from, int to, const Ve
 // CSc04Controller::MoveSpringAttachments (164B94): the objects on the spring move by delta
 void Sc04Controller::moveSpringAttachments(int delta) {
 	for (uint i = 0; i < _bottleObjects.size(); i++) {
-		GameObject *object = _bottleObjects[i];
+		VisibleObject *object = _bottleObjects[i];
 		const Vector2 center = object->getCenterF();
 		object->setCenterF(center.x, center.y + (float)delta);
 	}

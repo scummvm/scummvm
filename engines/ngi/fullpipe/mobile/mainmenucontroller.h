@@ -29,7 +29,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 
 /** CMainMenu: the scene SC_MAINMENU; field offsets as in the original */
 class MainMenuController : public FPGuiController {

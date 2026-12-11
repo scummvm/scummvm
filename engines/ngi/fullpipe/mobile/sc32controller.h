@@ -63,7 +63,7 @@ public:
 	void doShowHandle();
 	void doStartCactus();
 	bool onTryStandup();
-	void tryLeaveLadder(float x, float y, GameObject *hit);
+	void tryLeaveLadder(float x, float y, VisibleObject *hit);
 
 private:
 	AniObject *_cactus = nullptr; // +216: ANI_CACTUS

@@ -2869,7 +2869,7 @@ void checkRoamingList() {
 	for (const AniObject *ani : scene->_aniObjects)
 		left += ani->_copyId != 0;
 	bool roamingVent = false;
-	for (const GameObject *object : scene->_roamingObjects)
+	for (const VisibleObject *object : scene->_roamingObjects)
 		roamingVent |= object->_id == vent;
 	check(left == 0 && !roamingVent && scene->_aniObjects.size() == owned - ventCopies && scene->_roamingObjects.size() == count - ventCopies,
 		"CScene::RemoveCopies: the own copies and their roaming entries (the first entry with the id) are gone");
@@ -3100,7 +3100,7 @@ static void checkMoveToInfo() {
 // CGameObject: GetXmlData (EF2E4), IsClassId (105844), Copy (F2694)
 static void checkGameObject() {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	GameObject object(static_cast<Scene *>(nullptr));
+	VisibleObject object(static_cast<Scene *>(nullptr));
 	object._id = ids.find("ANI_PLANK");
 	object._copyId = 3;
 	object._objectFlags = 4;
@@ -3111,11 +3111,48 @@ static void checkGameObject() {
 		"CGameObject::GetXmlData: id (the name), copy and the flags word with the visible bit");
 	check(object.isClassId(1) && !object.isClassId(4) && !object.isClassId(0), "CGameObject::IsClassId: the constructor pushes class 1");
 	object._classIds.push_back(4);
-	GameObject *copy = object.copy();
+	VisibleObject *copy = object.copy();
 	check(copy && copy != &object && copy->isClassId(4) && copy->isClassId(1) && copy->_id == object._id && copy->_title == "empty",
 		"CGameObject::Copy: a new object with the id, the title and the class ids of the source");
 	check(copy->processMessage(nullptr) == 0 && copy->hitTestBounds(Vector4()) == 0 && copy->hitTestBounds(Vector3()) == 0, "CGameObject::ProcessMessage, HitTestBounds: 0");
 	copy->removeThis();
+}
+
+// CVisibleObject (12795C, 127A28, FF65E): between CGameObject and the visible objects
+static void checkVisibleObject() {
+	VisibleObject visible(static_cast<Scene *>(nullptr));
+	check(visible.isClassId(1) && visible.isClassId(2) && !visible.isClassId(3) && !visible.isClassId(4),
+		"CVisibleObject::CVisibleObject: the class ids 1 and 2");
+	visible._x = 12.0f;
+	visible._y = 34.0f;
+	visible._z = 5.0f;
+	visible._rotation = 0.5f;
+	visible._scaleX = 2.0f;
+	visible._scaleY = 3.0f;
+	visible.setWindow(0.25f, 0.5f, 0.75f, 1.0f);
+	visible._hitAlpha = 77;
+	VisibleObject *copy = visible.copy();
+	check(copy && copy != &visible && copy->_x == 12.0f && copy->_y == 34.0f && copy->_z == 5.0f && copy->_rotation == 0.5f
+		&& copy->_scaleX == 2.0f && copy->_scaleY == 3.0f && copy->_windowLeft == 0.25f && copy->_windowBottom == 1.0f && copy->_hitAlpha == 77,
+		"CVisibleObject::Copy: the position, the rotation, the scale, the window and the hit alpha of the source");
+	delete copy;
+
+	Scene *scene = g_ngi->findScene(SC_6);
+	if (!scene) {
+		check(false, "CVisibleObject: scene 6 exists");
+		return;
+	}
+	PictureObject picture(scene);
+	AniObject ani(scene);
+	Selection selection(scene);
+	check(picture.isClassId(1) && picture.isClassId(2) && picture.isClassId(3) && !picture.isClassId(4),
+		"CPictureObject::CPictureObject: the class ids 1, 2 and 3");
+	check(ani.isClassId(1) && ani.isClassId(2) && ani.isClassId(4) && !ani.isClassId(3),
+		"CAniObject::CAniObject: the class ids 1, 2 and 4");
+	check(selection.isClassId(1) && selection.isClassId(2) && selection.isClassId(10),
+		"CSelection::CSelection: the class ids 1, 2 and 10");
+	Movement movement(scene, 0);
+	check(movement.isClassId(1) && !movement.isClassId(2), "CMovement::CMovement: a CGameObject only (no CVisibleObject class id)");
 }
 
 // D14 13f-2: SetupRoamingObjects (1221D0), the roaming loads, the copy constructors
@@ -3199,7 +3236,7 @@ void XmlCheck::checkSetupRoaming() {
 
 	// ADDPIC with x y z: the picture of the scene 8 (y 511)
 	const int idArcade = ids.find("PIC_SC8_ARCADENOW");
-	GameObject *arcade = scene8->findVisibleObject(idArcade, 0);
+	VisibleObject *arcade = scene8->findVisibleObject(idArcade, 0);
 	if (arcade) {
 		arcade->setTopLeftF(5.0f, 6.0f);
 		arcade->_z = 9.0f;
@@ -4372,7 +4409,7 @@ void XmlCheck::checkQueueCommands() {
 	// SET_FLAGS: the whole flags word, the scene, the object by "vis" and "copy"
 	{
 		Scene *scene6 = g_ngi->findScene(SC_6);
-		GameObject *handle = scene6 ? scene6->findVisibleObject(ids.find("ANI_HANDLE_R"), 0) : nullptr;
+		VisibleObject *handle = scene6 ? scene6->findVisibleObject(ids.find("ANI_HANDLE_R"), 0) : nullptr;
 		if (handle) {
 			const int savedFlags = handle->_objectFlags;
 			const int16 savedVisible = handle->_flags;
@@ -4644,6 +4681,7 @@ void runXmlCheck(const Common::String &what) {
 	checkRoamingList();
 	checkMoveToInfo();
 	checkGameObject();
+	checkVisibleObject();
 	XmlCheck::checkSetupRoaming();
 	XmlCheck::checkRoamingParams();
 	checkBehaviorSounds();

@@ -47,7 +47,7 @@ Common::String Map::getSavePath(bool temp) {
 void Map::cleanXml() {
 	for (uint i = 0; i < _items.size(); i++) {
 		Scene *scene = g_ngi->findScene(SC_MAP);
-		GameObject *picture = scene ? scene->findVisibleObject(_items[i].id, 0) : nullptr;
+		VisibleObject *picture = scene ? scene->findVisibleObject(_items[i].id, 0) : nullptr;
 		if (picture)
 			picture->_flags &= ~4;
 	}

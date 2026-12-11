@@ -202,7 +202,7 @@ bool Sc34Controller::onMouseDown(float x, float y) {
 	const Vector2 center = hero()->getCenterF();
 	const float heroX = center.x;
 	const float heroY = center.y;
-	GameObject *under = _scene->findAniObjectAt(x, y);
+	VisibleObject *under = _scene->findAniObjectAt(x, y);
 	MessageQueue *queue;
 	if (under && under->_id == ANI_VENT_34) {
 		if (fabsf(heroX - 887.0f) > 3.0f || fabsf(heroY - 369.0f) > 3.0f) {

@@ -43,7 +43,7 @@ namespace {
 PictureObject *findVis(int id) {
 	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
 		if (tag._scene) {
-			if (GameObject *object = tag._scene->findVisibleObject(id, 0))
+			if (VisibleObject *object = tag._scene->findVisibleObject(id, 0))
 				return static_cast<PictureObject *>(object);
 		}
 	}

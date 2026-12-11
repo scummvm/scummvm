@@ -72,13 +72,13 @@ GuiElement *guiElement(Scene *scene, const char *id) {
 }
 
 // CScene::FindVisibleObject (11FE44), CScene::GetVisObjVHit (11FDE0)
-GameObject *findVisibleObjectAt(Scene *scene, float x, float y) {
-	GameObject *found = nullptr;
+VisibleObject *findVisibleObjectAt(Scene *scene, float x, float y) {
+	VisibleObject *found = nullptr;
 	for (PictureObject *picture : scene->_pictureObjects) {
 		if ((picture->_flags & 4) && picture->visibleHit(x, y) && (!found || picture->_z < found->_z))
 			found = picture;
 	}
-	for (GameObject *object : scene->_roamingObjects) {
+	for (VisibleObject *object : scene->_roamingObjects) {
 		if (object->_objtype != kObjTypePictureObject)
 			continue;
 		PictureObject *picture = static_cast<PictureObject *>(object);
@@ -368,7 +368,7 @@ bool MainMenuController::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CMainMenu::OnMouseLKeyUp (19C7C0)
 bool MainMenuController::onMouseLKeyUp(uint32 id, float x, float y) {
-	GameObject *object = findVisibleObjectAt(_scene, x, y);
+	VisibleObject *object = findVisibleObjectAt(_scene, x, y);
 	if (!object || (uint)(object->_id - GD_MNU_DEBUG1) > 2) {
 		_debugSequence.clear();
 		return true;

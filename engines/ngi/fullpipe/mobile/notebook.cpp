@@ -799,7 +799,7 @@ bool Notebook::onMouseMove(uint32 id, float x, float y) {
 
 bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 	const Common::Point pos(x, y);
-	const GameObject *hit = g_ngi->_inputController->getHitObject();
+	const VisibleObject *hit = g_ngi->_inputController->getHitObject();
 	if (hit && hit->_id == ANI_MARK_CATALOG && !hit->_copyId) {
 		play(kSndBookmark);
 		onGuiEvent("BTN_MARK_CATALOG", "unpress");

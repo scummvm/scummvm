@@ -523,7 +523,7 @@ bool Sc25Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		return handled;
 
 	CursorController *cursor = g_ngi->_inputController;
-	GameObject *hit = cursor->getInteractHitObject();
+	VisibleObject *hit = cursor->getInteractHitObject();
 	if (_waterPresent) {
 		if (hit && hero() != hit && !hero()->_queue) {
 			switch (hit->_id) {

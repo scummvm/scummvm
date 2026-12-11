@@ -59,7 +59,7 @@ void addAniCopy(Scene *scene, AniObject *ani) {
 }
 
 // CScene::FindVisibleObjectAllCopy (1235B0): pictures, selections, animations with the id
-void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<GameObject *> &result) {
+void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<VisibleObject *> &result) {
 	for (PictureObject *picture : scene->_pictureObjects) {
 		if (picture->_id == objectId)
 			result.push_back(picture);
@@ -73,7 +73,7 @@ void findVisibleObjectAllCopy(Scene *scene, int objectId, Common::Array<GameObje
 			result.push_back(ani);
 	}
 	// the roaming map is walked last (the ones the scene owns are listed already)
-	for (GameObject *object : scene->_roamingObjects) {
+	for (VisibleObject *object : scene->_roamingObjects) {
 		if (object->_id == objectId && Common::find(result.begin(), result.end(), object) == result.end())
 			result.push_back(object);
 	}
@@ -491,12 +491,12 @@ void ObjHelperHint::initAniObjs(Scene *scene) {
 	for (Interact *interaction : interactions) {
 		if (!checkHintable(interaction))
 			continue;
-		GameObject *object = interaction->getObject();
+		VisibleObject *object = interaction->getObject();
 		if (!object)
 			continue;
-		Common::Array<GameObject *> targets;
+		Common::Array<VisibleObject *> targets;
 		findVisibleObjectAllCopy(scene, object->_id, targets);
-		for (GameObject *target : targets) {
+		for (VisibleObject *target : targets) {
 			// ordered by object address; one already in the map keeps its glow (the original loses it)
 			uint pos = 0;
 			while (pos < _aniObjs.size() && reinterpret_cast<uintptr>(_aniObjs[pos].object) < reinterpret_cast<uintptr>(target))

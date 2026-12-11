@@ -195,8 +195,8 @@ void FPController::onSceneInit() {
 	initBorders();
 	copyCommonQueues();
 	if (_scene->_sceneId != SC_INV) {
-		const Common::Array<GameObject *> objects = _scene->_renderables;
-		for (GameObject *object : objects)
+		const Common::Array<VisibleObject *> objects = _scene->_renderables;
+		for (VisibleObject *object : objects)
 			object->_hitAlpha = 0;
 	}
 	Scene *common = g_ngi->findScene(SC_COMMON);
@@ -273,8 +273,8 @@ void FPController::onHide() {
 		g_ngi->_chapterManager->loadXml(true);
 		g_ngi->_catalogManager->loadXml(true);
 	}
-	const Common::Array<GameObject *> objects = _scene->_renderables;
-	for (GameObject *object : objects) {
+	const Common::Array<VisibleObject *> objects = _scene->_renderables;
+	for (VisibleObject *object : objects) {
 		if (!object->isClassId(4))
 			continue;
 		AniObject *ani = static_cast<AniObject *>(object);
@@ -380,7 +380,7 @@ void FPController::onShow() {
 
 // CFPController::EnableArcadeButton (149088): the visible bit is +8 bit 0 and _flags 4 (D85)
 void FPController::enableArcadeButton(bool enable) {
-	GameObject *button = _scene->findVisibleObject(PIC_SC8_ARCADENOW, 0);
+	VisibleObject *button = _scene->findVisibleObject(PIC_SC8_ARCADENOW, 0);
 	if (!button)
 		return;
 	if (enable) {
@@ -944,7 +944,7 @@ bool FPController::tryStartInteractMan() {
 	Interact *interact = getGameLoaderInteractionController()->findInteraction(x, center.y);
 	if (!interact)
 		return false;
-	GameObject *object = interact->getObject();
+	VisibleObject *object = interact->getObject();
 	if (object != _interactObject)
 		interact->run(_scene);
 	_interactObject = interact->getObject();
@@ -1047,11 +1047,11 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 		}
 	}
 
-	GameObject *interactHit = cursor->getInteractHitObject();
+	VisibleObject *interactHit = cursor->getInteractHitObject();
 	if (interactHit == _interactObject)
 		handled = true;
 
-	if (GameObject *hit = cursor->getHitObject()) {
+	if (VisibleObject *hit = cursor->getHitObject()) {
 		if (interactions->isAnyInteraction(_scene, (uint16)hit->_id) && !interactions->findInteractionUnderCursor()) {
 			debugC(1, kDebugInfo, "INFO t %u INTERACTION refused: item %d at %d,%d, the object %d has interactions but none runs with it (statistics of the original not ported)",
 				g_system->getMillis(), cursor->getObjectId(), (int)x, (int)y, hit->_id);
@@ -1200,7 +1200,7 @@ void FPController::onInteractStarted(const Common::String &interactionId, Messag
 	if (_interactionQueue)
 		_interactionQueue->interrupt(false);
 	_interactionQueue = queue;
-	GameObject *object = interact->getObject();
+	VisibleObject *object = interact->getObject();
 	_interactObject = object;
 	g_ngi->_noActionLogger->_time = 0;
 	debugC(1, kDebugInfo, "INFO t %u INTERACTION %s started: the hero goes to %g,%g (statics %d), queue %d", g_system->getMillis(), interactionId.c_str(), heroPos.x, heroPos.y,
@@ -1254,7 +1254,7 @@ bool FPController::updateCmdMctl() {
 // CFPController::ExecCmdMouse (14B3C0)
 void FPController::execCmdMouse(Command *cmd, MessageQueue *queue) {
 	CursorController *cursor = g_ngi->_inputController;
-	GameObject *oldObject = cursor->getObject();
+	VisibleObject *oldObject = cursor->getObject();
 	const float oldX = cursor->_hotSceneX;
 	const float oldY = cursor->_hotSceneY;
 	const float oldScrollX = _scene->_x;
@@ -1283,7 +1283,7 @@ void FPController::runInteractionWithMouse(const Common::String &interactionId, 
 	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(interactionId);
 	if (!interact)
 		return;
-	GameObject *object = interact->getObject();
+	VisibleObject *object = interact->getObject();
 	if (object == _interactObject)
 		return;
 	_interactObject = object;
@@ -1377,7 +1377,7 @@ int FPController::getCursorType(float x, float y) {
 	int type = -1;
 	if (g_ngi->_objHelperManager && g_ngi->_objHelperManager->isHitObjHelper(_scene, x, y))
 		type = 116;
-	const GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	const VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	const uint id = hit ? (uint16)hit->_id : 0;
 	if (_cursorTypes.contains(id))
 		type = _cursorTypes[id];
@@ -1421,7 +1421,7 @@ bool FPController::onMouseMove(uint32 id, float x, float y) {
 bool FPController::isNeedReact(float x, float y) {
 	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
 		return false;
-	GameObject *hit = _scene->getVisObjVHitInteract(x, y);
+	VisibleObject *hit = _scene->getVisObjVHitInteract(x, y);
 	if (_interactObject == hit)
 		return false;
 	if (!getGameLoaderInteractionController()->findInteraction(x, y) && getCursorType(x, y) != 1)

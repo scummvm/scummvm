@@ -205,7 +205,7 @@ bool Sc32Controller::onTryStandup() {
 }
 
 // CSc32Controller::TryLeaveLadder (190EB0)
-void Sc32Controller::tryLeaveLadder(float x, float y, GameObject *hit) {
+void Sc32Controller::tryLeaveLadder(float x, float y, VisibleObject *hit) {
 	MessageQueue *queue = copyQueue(_scene, QU_SC32_FROMLADDER);
 	queue->setIntState(2);
 	if (hit && hit->_id != PIC_SC32_LADDER)
@@ -296,7 +296,7 @@ int Sc32Controller::getCursorType(float x, float y) {
 		if (movementId == MV_MAN32_POUR || movementId == MV_MAN32_SPIN)
 			return 119;
 	}
-	GameObject *hit = cursor->getInteractHitObject();
+	VisibleObject *hit = cursor->getInteractHitObject();
 	if (hit && (uint16)hit->_id == ANI_INV_HANDLE)
 		return 1;
 	return FPController::getCursorType(x, y);
@@ -332,7 +332,7 @@ bool Sc32Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		return true;
 	if (controllerRunsSceneLogic()) {
 		bool result = false;
-		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+		VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 		if (_onLadder && !hero()->currMovement() && !hero()->_queue)
 			tryLeaveLadder(x, y, hit);
 		if (_sitting && !hero()->currMovement() && !_cactusStarted)

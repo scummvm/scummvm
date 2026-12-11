@@ -859,7 +859,7 @@ bool Sc06Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	bool result;
 	bool onBall = false;
 	_touching = false;
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit) {
 		if (_currentBall == hit) {
 			onBall = true;

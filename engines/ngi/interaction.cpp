@@ -35,11 +35,11 @@
 
 namespace NGI {
 
-int handleObjectInteraction(AniObject *subject, GameObject *object, int invId) {
+int handleObjectInteraction(AniObject *subject, VisibleObject *object, int invId) {
 	return getGameLoaderInteractionController()->handleInteraction(subject, object, invId);
 }
 
-bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId) {
+bool canInteractAny(VisibleObject *obj1, VisibleObject *obj2, int invId) {
 	int sceneId = 0;
 
 	if (g_ngi->_currentScene)
@@ -181,12 +181,12 @@ void InteractionController::sortInteractions(int sceneId) {
 	Common::sort(_interactions.begin(), _interactions.end(), InteractionController::compareInteractions);
 }
 
-bool InteractionController::handleInteraction(AniObject *subj, GameObject *obj, int invId) {
+bool InteractionController::handleInteraction(AniObject *subj, VisibleObject *obj, int invId) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// original: FindInteraction(objects) in the stacked scene, then TryStartInteract (GO_MCTL walk)
 		if (!obj)
 			return false;
-		Common::Array<GameObject *> objects;
+		Common::Array<VisibleObject *> objects;
 		objects.push_back(obj);
 		Interact *interact = findInteraction(objects);
 		return interact && tryStartInteract(g_ngi->getSceneInStack(0), interact);
@@ -616,7 +616,7 @@ bool Interact::load(MfcArchive &file) {
 	return true;
 }
 
-bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
+bool Interact::canRun(VisibleObject *obj1, VisibleObject *obj2, int invId) {
 	if (_activity < 0.9999f)
 		return false;
 
@@ -676,7 +676,7 @@ bool Interact::canRun(GameObject *obj1, GameObject *obj2, int invId) {
 	return true;
 }
 
-bool Interact::isOverlapping(AniObject *subj, GameObject *obj) {
+bool Interact::isOverlapping(AniObject *subj, VisibleObject *obj) {
 	if (abs(_heroOffsetX + obj->pivotX() - subj->pivotX()) <= 1
 		&& abs(obj->pivotY() + _heroOffsetY - subj->pivotY()) <= 1) {
 		if (!_heroStaticId || (subj->currStatics() != nullptr && subj->currStatics()->_staticsId == _heroStaticId)) {
@@ -729,7 +729,7 @@ bool Entrance::load(MfcArchive &file) {
 }
 
 // CInteract::GetObject (105A84)
-GameObject *Interact::getObject() {
+VisibleObject *Interact::getObject() {
 	if (g_ngi->_gameVersion >= 201509) {
 		if (!_object)
 			_object = _scene->findVisibleObject(_objectId, _copy);
@@ -746,7 +746,7 @@ bool Interact::canBeRunNow(bool checkItem) {
 	if (_activity < 0.9999f)
 		return false;
 
-	GameObject *object = getObject();
+	VisibleObject *object = getObject();
 	if (!object || !(object->_flags & 4))
 		return false;
 
@@ -761,13 +761,13 @@ bool Interact::canBeRunNow(bool checkItem) {
 }
 
 // the CScene +176 list in 201509, the objects of the scene by kind before
-static Common::Array<GameObject *> sceneObjects(Scene *scene) {
+static Common::Array<VisibleObject *> sceneObjects(Scene *scene) {
 	if (g_ngi->_gameVersion >= 201509)
 		return scene->_renderables;
-	Common::Array<GameObject *> objects;
+	Common::Array<VisibleObject *> objects;
 	for (PictureObject *picture : scene->_pictureObjects)
 		objects.push_back(picture);
-	for (GameObject *object : scene->_roamingObjects) {
+	for (VisibleObject *object : scene->_roamingObjects) {
 		if (object->_objtype == kObjTypePictureObject)
 			objects.push_back(object);
 	}
@@ -784,8 +784,8 @@ void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Arr
 	if (!findSceneInteractions(scene->_sceneId))
 		return;
 
-	Common::Array<GameObject *> objects = sceneObjects(scene);
-	for (GameObject *object : objects) {
+	Common::Array<VisibleObject *> objects = sceneObjects(scene);
+	for (VisibleObject *object : objects) {
 		// visible and not blocked (flag 4 of the object flags)
 		if (!(object->_flags & 4) || (object->_objectFlags & 4))
 			continue;
@@ -867,7 +867,7 @@ bool Interact::canRun() {
 	if (_activity < 0.9999f)
 		return false;
 
-	GameObject *object = getObject();
+	VisibleObject *object = getObject();
 	if (!object)
 		return false;
 	if (!(object->_flags & 4)) // CVisibleObject +8, bit 1: the object is shown
@@ -914,7 +914,7 @@ Vector2 Interact::getHeroPos() {
 	const int heroStatics = hero->getStaticsId();
 	const bool heroMirror = (hero->_flags & 8) != 0;
 
-	GameObject *object = getObject();
+	VisibleObject *object = getObject();
 	Vector2 base;
 	base.x = 0.0f;
 	base.y = 0.0f;
@@ -955,7 +955,7 @@ void Interact::run(Scene *scene) {
 
 	scene->message("INTERACT_PRESTART", _actionName, _messageQueue);
 
-	GameObject *object = getObject();
+	VisibleObject *object = getObject();
 	AniObject *ani = object && object->_objtype == kObjTypeStaticANIObject ? static_cast<AniObject *>(object) : nullptr;
 	// the object must be in the interaction's statics (flag 1: already), else movements lead there
 	if (_objectStaticId != 0 && !(_flags & 1) && ani) {
@@ -1099,12 +1099,12 @@ bool InteractionController::isAnyInteraction(Scene *scene, int objectKey) {
 }
 
 // CInteractionController::FindInteraction(objects) (106CD0)
-Interact *InteractionController::findInteraction(const Common::Array<GameObject *> &objects) {
+Interact *InteractionController::findInteraction(const Common::Array<VisibleObject *> &objects) {
 	Scene *scene = g_ngi->getSceneInStack(0);
 	if (!findSceneInteractions(scene->_sceneId))
 		return nullptr;
 
-	for (GameObject *object : objects) {
+	for (VisibleObject *object : objects) {
 		if (!(object->_flags & 4))
 			continue;
 		ObjectInteractions *entry = findObjectInteractions(scene->_sceneId, (uint16)object->_id | (object->_copyId << 16));
@@ -1130,7 +1130,7 @@ Interact *InteractionController::findInteraction(const Common::Array<GameObject 
 // CInteractionController::FindInteraction(x, y) (1072AC)
 Interact *InteractionController::findInteraction(float x, float y) {
 	Scene *scene = g_ngi->getSceneInStack(0);
-	Common::Array<GameObject *> objects;
+	Common::Array<VisibleObject *> objects;
 	scene->getVisObjsVHitInteract(objects, x, y);
 	return findInteraction(objects);
 }
@@ -1167,8 +1167,8 @@ Interact *InteractionController::findImportantInteraction(Scene *scene) {
 		return nullptr;
 	Interact *result = nullptr;
 	float importance = 0.0f;
-	Common::Array<GameObject *> objects = sceneObjects(scene);
-	for (GameObject *object : objects) {
+	Common::Array<VisibleObject *> objects = sceneObjects(scene);
+	for (VisibleObject *object : objects) {
 		// shown and hit when on the screen (IsOnScreen, vtable slot 32) and not blocked (flag 4 of +8)
 		if (!(object->_flags & 4) || !object->isOnScreen(scene) || (object->_objectFlags & 4))
 			continue;
@@ -1195,8 +1195,8 @@ void InteractionController::getAllImportantInteractions(Scene *scene, Common::Ar
 	result.clear();
 	if (!findSceneInteractions(scene->_sceneId))
 		return;
-	Common::Array<GameObject *> objects = sceneObjects(scene);
-	for (GameObject *object : objects) {
+	Common::Array<VisibleObject *> objects = sceneObjects(scene);
+	for (VisibleObject *object : objects) {
 		if (!(object->_flags & 4) || !object->isOnScreen(scene) || (object->_objectFlags & 4))
 			continue;
 		ObjectInteractions *entry = findObjectInteractions(scene->_sceneId, (uint16)object->_id | (object->_copyId << 16));

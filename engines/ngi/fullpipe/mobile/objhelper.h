@@ -36,7 +36,7 @@ class Serializer;
 namespace NGI {
 
 class AniObject;
-class GameObject;
+class VisibleObject;
 class Interact;
 class Scene;
 
@@ -187,7 +187,7 @@ private:
 
 	/** one glow copy and the object it is shown on */
 	struct HintAni {
-		GameObject *object;
+		VisibleObject *object;
 		AniObject *ani;
 	};
 

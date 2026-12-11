@@ -28,7 +28,7 @@
 namespace NGI {
 
 class AniObject;
-class GameObject;
+class VisibleObject;
 class LiftController;
 class MessageQueue;
 class Scene;
@@ -52,7 +52,7 @@ public:
 	bool onButtonDown(float x, float y);
 	bool onButtonDownBig() { return false; }
 	/** CLift::OnButtonUp(ani): a tap on the lift door or area opens the big buttons view */
-	bool onButtonUp(GameObject *object);
+	bool onButtonUp(VisibleObject *object);
 	bool onButtonUp(float x, float y);
 	bool onButtonUpBig(AniObject *button);
 	void switchToBigView();

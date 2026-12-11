@@ -98,6 +98,10 @@ void StepArray::insertPoints(const PointList &points) {
 }
 
 AniObject::AniObject() {
+	initAni();
+}
+
+void AniObject::initAni() {
 	_shadowsOn = 1;
 	_encodedRotation = 0;
 	_field_34 = 1;
@@ -120,11 +124,9 @@ AniObject::AniObject() {
 	_objtype = kObjTypeStaticANIObject;
 }
 
-AniObject::AniObject(Scene *scene) : AniObject() {
-	_scene = scene;
-	_title = "empty";
-	// CGameObject and CAniObject class ids (+24)
-	_classIds.push_back(1);
+AniObject::AniObject(Scene *scene) : VisibleObject(scene) {
+	initAni();
+	// CAniObject class id (+24)
 	_classIds.push_back(4);
 	_sceneId = scene->_sceneId;
 }
@@ -153,7 +155,7 @@ static bool insertMovement(Common::Array<Movement *> &list, Movement *item) {
 
 // CAniObject::Init (F29FC)
 void AniObject::init(const XmlNode &node) {
-	initVisible(node);
+	VisibleObject::init(node);
 	for (uint i = 0; i < node.childCount(); i++) {
 		const Common::String &name = node[i].name();
 		if (name == "STATICS") {
@@ -197,7 +199,7 @@ void AniObject::init(const XmlNode &node) {
 // CAniObject::SetXmlData (F2CC8), COldAniObject::SetXmlData (161DD0)
 void AniObject::setXmlData(const XmlNode &node) {
 	stopMovementToPrev(true);
-	setXmlDataVisible(node);
+	VisibleObject::setXmlData(node);
 	setCurStatics(nullptr); // +164 = 0
 	const Common::String name = node.attrStr("static", "");
 	const bool mirror = (_flags & 8) != 0;
@@ -252,7 +254,7 @@ void AniObject::getXmlData(Common::String &text) {
 		xmlSerializeVector4(text, "partial", partial);
 		xmlSerializeInt(text, "mirror", (_flags & 8) ? 1 : 0);
 	} else {
-		getXmlDataVisible(text);
+		VisibleObject::getXmlData(text);
 	}
 	xmlSerializeString(text, "static", g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_staticsId)));
 	if (_oldAni)
@@ -273,7 +275,7 @@ AniObject::~AniObject() {
 }
 
 // CAniObject::CAniObject (F2818)
-AniObject::AniObject(AniObject *src) : GameObject(src) {
+AniObject::AniObject(AniObject *src) : VisibleObject(src) {
 	_shadowsOn = src->_shadowsOn;
 	_encodedRotation = src->_encodedRotation;
 	_field_34 = 1;
@@ -321,9 +323,9 @@ AniObject::AniObject(AniObject *src) : GameObject(src) {
 bool AniObject::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "AniObject::load()");
 
-	GameObject::load(file);
+	VisibleObject::load(file);
 
-	debugC(6, kDebugXML, "%% <OLDANI %s>", GameObject::toXML().c_str());
+	debugC(6, kDebugXML, "%% <OLDANI %s>", VisibleObject::toXML().c_str());
 
 	int count = file.readUint16LE();
 
@@ -433,14 +435,14 @@ void AniObject::setTopLeft(Common::Point topLeft) {
 	if (g_ngi->_gameVersion >= 201509)
 		storeTopLeft(topLeft.x, topLeft.y);
 	else
-		GameObject::setTopLeft(topLeft);
+		VisibleObject::setTopLeft(topLeft);
 }
 
 void AniObject::setTopLeftF(float x, float y) {
 	if (g_ngi->_gameVersion >= 201509)
 		storeTopLeft(x, y);
 	else
-		GameObject::setTopLeftF(x, y);
+		VisibleObject::setTopLeftF(x, y);
 }
 
 void AniObject::setPos(int x, int y) {
@@ -2558,6 +2560,9 @@ Movement::Movement(Movement *src, AniObject *ani) {
 }
 
 Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : GameObject(src) {
+	_x = src->_x;
+	_y = src->_y;
+	_z = src->_z;
 	_mirrorPrev = src->_mirrorPrev;
 	_mirrorNext = src->_mirrorNext;
 	_lastFrameSpecialFlag = 0;
@@ -2681,13 +2686,22 @@ void Movement::copyAndroid(Movement *src, AniObject *ani) {
 	updateCurrDynamicPhase();
 }
 
+Common::String Movement::toXML() {
+	return Common::String::format("id=\"%s\" name=\"%s\" x=%g y=%g priority=%g f8=%d",
+		g_ngi->gameIdToStr(_id).c_str(), transCyrillic(_title), _x, _y, _z, _objectFlags);
+}
+
 bool Movement::load(MfcArchive &file) {
 	warning("STUB: Movement::load");
 	return true;
 }
 
 bool Movement::load(MfcArchive &file, AniObject *ani) {
-	GameObject::load(file);
+	loadHead(file);
+	_x = file.readSint32LE();
+	_y = file.readSint32LE();
+	_z = file.readUint16LE();
+	loadFlags(file);
 
 	int dynCount = file.readUint16LE();
 
@@ -2736,7 +2750,7 @@ bool Movement::load(MfcArchive &file, AniObject *ani) {
 		}
 
 		debugC(6, kDebugXML, "%% <MOVEMENT %s staticsId=\"%s\" mX=%d my=%d staticsId2=\"%s\" m2x=%d m2y=%d>",
-			GameObject::toXML().c_str(), g_ngi->gameIdToStr(staticsid).c_str(), _prevStepX, _prevStepY, g_ngi->gameIdToStr(staticsid2).c_str(), _nextStepX, _nextStepY);
+			toXML().c_str(), g_ngi->gameIdToStr(staticsid).c_str(), _prevStepX, _prevStepY, g_ngi->gameIdToStr(staticsid2).c_str(), _nextStepX, _nextStepY);
 
 		for (int i = 0; i < dynCount; i++)
 			debugC(6, kDebugXML, "%% <PHASE %s />", _phases[i]->toXML().c_str());

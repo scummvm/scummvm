@@ -562,7 +562,7 @@ void sceneHandler04_doDropBottle() {
 		AniObject *koz = g_vars->scene04_kozyawkiAni.front();
 		g_vars->scene04_kozyawkiAni.pop_front();
 
-		for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
+		for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
 			if (*it == koz) {
 				g_vars->scene04_bottleObjList.erase(it);
 				break;
@@ -642,7 +642,7 @@ void sceneHandler04_lowerPlank() {
 }
 
 void sceneHandler04_manFromBottle() {
-	for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
+	for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
 		if (*it == g_ngi->_aniMan) {
 			g_vars->scene04_bottleObjList.erase(it);
 			g_vars->scene04_bottleWeight -= 9;
@@ -1060,13 +1060,13 @@ void sceneHandler04_walkKozyawka() {
 }
 
 void sceneHandler04_bottleUpdateObjects(int off) {
-	for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it) {
+	for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it) {
 		if ((*it)->_objtype == kObjTypeStaticANIObject) {
 			AniObject *st = static_cast<AniObject *>(*it);
 
 			st->setPos(st->pivotX(), off + st->pivotY());
 		} else {
-			GameObject *obj = *it;
+			VisibleObject *obj = *it;
 
 			obj->setPos(obj->pivotX(), off + obj->pivotY());
 		}
@@ -1406,7 +1406,7 @@ void sceneHandler04_takeKozyawka() {
 
 			g_vars->scene04_kozyawkiObjList.push_back(koz);
 
-			for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
+			for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
 				if (*it == koz) {
 					g_vars->scene04_bottleObjList.erase(it);
 					break;

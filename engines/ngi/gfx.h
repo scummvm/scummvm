@@ -235,9 +235,6 @@ class GameObject : public GObject {
 	/** CGameObject +12: CIDList ids go up to 65535; the Windows archives keep their sign */
 	int _id;
 	Common::String _title;
-	float _x;
-	float _y;
-	float _z;
 	int _field_20;
 	/** CGameObject +20 (the XML objects): the scene that made the object */
 	Scene *_scene = nullptr;
@@ -245,6 +242,50 @@ class GameObject : public GObject {
 	bool _locale = false;
 	/** CGameObject +24: the class ids, tested by IsClassId */
 	Common::Array<int> _classIds;
+
+  public:
+	GameObject();
+	/** CGameObject::CGameObject (F0484) */
+	explicit GameObject(Scene *scene);
+	/** CGameObject::CGameObject (F2604) */
+	GameObject(GameObject *src);
+	~GameObject() override;
+
+	/** CGObject::Init (FE930), CGameObject::Init (EF26C) */
+	virtual void init(const XmlNode &node);
+	/** CGameObject::SetXmlData (EEB3C): the flags */
+	void setXmlData(const XmlNode &node) override;
+	/** CGameObject::GetXmlData (EF2E4): id, copy, flags */
+	void getXmlData(Common::String &text) override;
+	/** CGameObject::Copy (F2694), slot 11 */
+	virtual GameObject *copy();
+	/** CGameObject::IsClassId (105844) */
+	bool isClassId(int id) const;
+	/** CGameObject::ProcessMessage (EEAA4), HitTestBounds (EEAA8, EEAB6), RemoveThis (EEABE) */
+	virtual int processMessage(Command *command) { return 0; }
+	virtual int hitTestBounds(const Vector4 &rect) { return 0; }
+	virtual int hitTestBounds(const Vector3 &point) { return 0; }
+	virtual void removeThis() { delete this; }
+
+	virtual Common::String toXML();
+	/** the Windows archive: the id and the title, then the position (VisibleObject), then the flags */
+	void loadHead(MfcArchive &file);
+	void loadFlags(MfcArchive &file);
+	void assignCopyId(Common::Array<AniObject *> *lst);
+	void assignCopyId(Common::Array<PictureObject *> *lst);
+	/** CVisibleObject +12: the key of the scene maps, id | copy << 16 */
+	uint getKey() const { return static_cast<uint16>(_id) | (static_cast<uint>(static_cast<uint16>(_copyId)) << 16); }
+	void setFlags(int16 flags) { _flags = flags; }
+	void clearFlags() { _flags = 0; }
+	Common::String getName() { return _title; }
+};
+
+/** CVisibleObject: a game object with a position, a texture window and a hit region */
+class VisibleObject : public GameObject {
+  public:
+	float _x = 0.0f;
+	float _y = 0.0f;
+	float _z = 0.0f;
 
 	// Android CVisibleObject drawing state (CTexture::Render parameters), see RenderParams
 	float _rotation = 0.0f; // radians; XML rot, MoveToRotate, CExit::SetAngle
@@ -260,47 +301,29 @@ class GameObject : public GObject {
 	Common::Array<MoveToInfo *> _moveTo; // +68 of CVisibleObject, the running MOVETO commands
 
   public:
-	GameObject();
-	/** CGameObject::CGameObject (F0484) */
-	explicit GameObject(Scene *scene);
-	GameObject(GameObject *src);
-	~GameObject() override;
+	VisibleObject();
+	/** CVisibleObject::CVisibleObject (12795C) */
+	explicit VisibleObject(Scene *scene);
+	/** CVisibleObject::CVisibleObject (127A28) */
+	VisibleObject(VisibleObject *src);
+	~VisibleObject() override;
 
-	/** CGObject::Init (FE930), CGameObject::Init (EF26C) */
-	virtual void init(const XmlNode &node);
 	/** CVisibleObject::Init (127218) */
-	void initVisible(const XmlNode &node);
-	/** CGameObject::SetXmlData (EEB3C): the flags */
-	void setXmlData(const XmlNode &node) override;
-	/** CGameObject::GetXmlData (EF2E4): id, copy, flags */
-	void getXmlData(Common::String &text) override;
-	/** CVisibleObject::GetXmlData (126EC0) */
-	void getXmlDataVisible(Common::String &text);
-	/** CGameObject::Copy (F2694), slot 11 */
-	virtual GameObject *copy();
-	/** CGameObject::IsClassId (105844) */
-	bool isClassId(int id) const;
-	/** CGameObject::ProcessMessage (EEAA4), HitTestBounds (EEAA8, EEAB6), RemoveThis (EEABE) */
-	virtual int processMessage(Command *command) { return 0; }
-	virtual int hitTestBounds(const Vector4 &rect) { return 0; }
-	virtual int hitTestBounds(const Vector3 &point) { return 0; }
-	virtual void removeThis() { delete this; }
+	void init(const XmlNode &node) override;
+	/** CVisibleObject::Copy (FF65E) */
+	VisibleObject *copy() override;
 	/** CVisibleObject::SetXmlData (126B48), the slot of the pictures, animations and selections */
-	void setXmlDataVisible(const XmlNode &node);
+	void setXmlData(const XmlNode &node) override;
+	/** CVisibleObject::GetXmlData (126EC0) */
+	void getXmlData(Common::String &text) override;
 
-	virtual Common::String toXML();
+	Common::String toXML() override;
+	/** the Windows archive: id, title, x, y, z, flags */
 	bool load(MfcArchive &file) override;
 	virtual void setPos(int x, int y); // CVisibleObject::SetPos (vtable slot 80)
 	/** the position as the Windows code reads it (an AniObject answers with its pivot) */
 	virtual int pivotX() const { return static_cast<int>(_x); }
 	virtual int pivotY() const { return static_cast<int>(_y); }
-	void assignCopyId(Common::Array<AniObject *> *lst);
-	void assignCopyId(Common::Array<PictureObject *> *lst);
-	/** CVisibleObject +12: the key of the scene maps, id | copy << 16 */
-	uint getKey() const { return static_cast<uint16>(_id) | (static_cast<uint>(static_cast<uint16>(_copyId)) << 16); }
-	void setFlags(int16 flags) { _flags = flags; }
-	void clearFlags() { _flags = 0; }
-	Common::String getName() { return _title; }
 	/** The Android drawing parameters of this object. */
 	RenderParams getRenderParams(bool mirror = false) const;
 	void setWindow(float left, float top, float right, float bottom) {
@@ -352,7 +375,7 @@ class GameObject : public GObject {
 	bool setPicAniInfo(const PicAniInfo &info);
 };
 
-class PictureObject : public GameObject {
+class PictureObject : public VisibleObject {
 public:
 	PictureObject();
 	/** CPictureObject::CPictureObject (119E64) */
@@ -366,9 +389,6 @@ public:
 
 	/** CPictureObject::Init (11A0E4) */
 	void init(const XmlNode &node) override;
-	/** CVisibleObject::GetXmlData (126EC0) and SetXmlData (126B48) */
-	void getXmlData(Common::String &text) override { getXmlDataVisible(text); }
-	void setXmlData(const XmlNode &node) override { setXmlDataVisible(node); }
 
 	virtual bool load(MfcArchive &file, bool bigPicture);
 	bool load(MfcArchive &file) override { assert(0); return false; } // Disable base class
@@ -396,7 +416,7 @@ public:
 
 private:
 	bool _ownsTexture = true;
-	Common::Array<GameObject> _pictureObject2List;
+	Common::Array<VisibleObject> _pictureObject2List;
 	int _ox2;
 	int _oy2;
 };
@@ -432,7 +452,7 @@ public:
 	bool load(MfcArchive &file) override;
 	void addPicture(PictureObject *pct);
 	// CScene::AddPicture / AddAni keep the object in the render order list (Scene)
-	virtual void renderableAdded(GameObject *object) {}
+	virtual void renderableAdded(VisibleObject *object) {}
 
 	BigPicture *getBigPicture(int x, int y) { return _bigPictureArray[y * _bigPictureXDim + x]; }
 };

@@ -34,14 +34,14 @@
 namespace NGI {
 
 // CVisibleObject::Load and Unload (vtable slots 18 and 19)
-static void loadVisible(GameObject *object) {
+static void loadVisible(VisibleObject *object) {
 	if (PictureObject *picture = dynamic_cast<PictureObject *>(object))
 		picture->load();
 	else if (AniObject *ani = dynamic_cast<AniObject *>(object))
 		ani->load();
 }
 
-static void unloadVisible(GameObject *object) {
+static void unloadVisible(VisibleObject *object) {
 	if (PictureObject *picture = dynamic_cast<PictureObject *>(object))
 		picture->unload();
 	else if (AniObject *ani = dynamic_cast<AniObject *>(object))

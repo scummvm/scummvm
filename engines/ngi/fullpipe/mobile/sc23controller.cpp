@@ -510,7 +510,7 @@ bool Sc23Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic() || handled)
 		return handled;
 
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit && hit->_id == ANI_CALENDWHEEL)
 		onWheelClick(static_cast<AniObject *>(hit));
 	checkOnCalendar();
@@ -570,7 +570,7 @@ bool Sc23Controller::isNeedReact(float x, float y) {
 
 	if (g_ngi->_inputController->getObject() || !canInterruptManQueue())
 		return FPController::isNeedReact(x, y);
-	GameObject *hit = _scene->getVisObjVHitInteract(x, y);
+	VisibleObject *hit = _scene->getVisObjVHitInteract(x, y);
 	if (_interactObject == hit)
 		return FPController::isNeedReact(x, y);
 	Interact *interact = getGameLoaderInteractionController()->findInteraction(x, y);
@@ -743,7 +743,7 @@ void Sc23MiniController::onGuiEvent(const Common::String &id, const Common::Stri
 int Sc23MiniController::getCursorType(float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::getCursorType(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit)
 		return hit->_id == ANI_23M_BUTTON;
 	return 0;
@@ -754,7 +754,7 @@ bool Sc23MiniController::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::onMouseLKeyUp(id, x, y);
 
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit) {
 		if (hit->_id == ANI_23M_BUTTON) {
 			g_ngi->_soundManager.play(SND_CMN_080, 0, -1.0f, -1.0f, 0);

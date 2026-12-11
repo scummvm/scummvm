@@ -32,14 +32,14 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 class MessageQueue;
 class AniObject;
 class Scene;
 class XmlNode;
 
-int handleObjectInteraction(AniObject *subject, GameObject *object, int invId);
-bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
+int handleObjectInteraction(AniObject *subject, VisibleObject *object, int invId);
+bool canInteractAny(VisibleObject *obj1, VisibleObject *obj2, int invId);
 
 
 class Interact : public CObject {
@@ -84,7 +84,7 @@ class Interact : public CObject {
 	bool _running = false;
 	/** +68: the scene of the constructor; +52: the object found in it by getObject, kept */
 	Scene *_scene = nullptr;
-	GameObject *_object = nullptr;
+	VisibleObject *_object = nullptr;
 
  public:
 	Interact();
@@ -93,12 +93,12 @@ class Interact : public CObject {
 	~Interact() override;
 
 	bool load(MfcArchive &file) override;
-	bool canRun(GameObject *obj1, GameObject *obj2, int invId);
+	bool canRun(VisibleObject *obj1, VisibleObject *obj2, int invId);
 	/** CInteract::CanRun (105E48), _gameVersion >= 201509: the item is the cursor controller's */
 	bool canRun();
-	bool isOverlapping(AniObject *subj, GameObject *obj);
+	bool isOverlapping(AniObject *subj, VisibleObject *obj);
 	/** CInteract::GetObject (105A84): the object, looked up in its scene (FindVis) */
-	GameObject *getObject();
+	VisibleObject *getObject();
 	/** CInteract::GetObjectId (105A6E): the copy and the id of the object */
 	int getObjectId() const { return (_copy << 16) | _objectId; }
 	/** CInteract::GetObjectOriginal (105A7A) and GetSceneId (105A7E) */
@@ -139,7 +139,7 @@ class InteractionController : public GObject {
 	friend struct LoadDump;
 	friend struct XmlCheck;
 	friend void checkOnShow();
-	friend bool canInteractAny(GameObject *obj1, GameObject *obj2, int invId);
+	friend bool canInteractAny(VisibleObject *obj1, VisibleObject *obj2, int invId);
 
 public:
 	typedef ObList<Interact> InteractionList;
@@ -181,7 +181,7 @@ public:
 	void setXmlData(const XmlNode &node) override;
 
 	/** _gameVersion >= 201509: FindInteraction(objects) plus TryStartInteract; not in the original */
-	bool handleInteraction(AniObject *subj, GameObject *obj, int invId);
+	bool handleInteraction(AniObject *subj, VisibleObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
 	/** CInteractionController::FindInteraction(name, 0, 0): the first interaction with that name */
@@ -193,7 +193,7 @@ public:
 	/** CInteractionController::IsAnyInteraction (106C48): the object has an active interaction */
 	bool isAnyInteraction(Scene *scene, int objectKey);
 	/** CInteractionController::FindInteraction(objects) (106CD0): lowest z first, first that runs */
-	Interact *findInteraction(const Common::Array<GameObject *> &objects);
+	Interact *findInteraction(const Common::Array<VisibleObject *> &objects);
 	/** CInteractionController::FindInteraction(x, y) (1072AC): the objects at the point */
 	Interact *findInteraction(float x, float y);
 	/** CInteractionController::FindInteractionUnderCursor (106D94) and GetCursorType (106DBA) */

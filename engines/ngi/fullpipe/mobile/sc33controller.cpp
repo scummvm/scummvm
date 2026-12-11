@@ -226,7 +226,7 @@ void Sc33Controller::onHide() {
 int Sc33Controller::getCursorType(float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::getCursorType(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit && ((uint16)hit->_id == ANI_VENT_33 || hit == _mug))
 		return 1;
 	return FPController::getCursorType(x, y);
@@ -264,7 +264,7 @@ bool Sc33Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		return FPController::onMouseLKeyUp(id, x, y);
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
-		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+		VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 		if (hit) {
 			if ((uint16)hit->_id == ANI_VENT_33) {
 				onClickVent(static_cast<AniObject *>(hit));

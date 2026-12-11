@@ -491,7 +491,7 @@ int global_messageHandler3(Command *cmd) {
 		return 1;
 	case kCmdObjectInteraction:
 		if (g_ngi->_currentScene) {
-			GameObject *obj;
+			VisibleObject *obj;
 			if (cmd->_z)
 				obj = g_ngi->_currentScene->findAniObjectByCopy(cmd->_x, cmd->_y);
 			else

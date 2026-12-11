@@ -344,7 +344,7 @@ void NGIEngine::winArcade() {
 }
 
 void NGIEngine::updateCursorCommon() {
-	GameObject *ani = _currentScene->findAniObjectAtPos(_mouseVirtX, _mouseVirtY);
+	VisibleObject *ani = _currentScene->findAniObjectAtPos(_mouseVirtX, _mouseVirtY);
 
 	PictureObject *pic = _currentScene->findPictureObjectAtPos(_mouseVirtX, _mouseVirtY);
 	if (!ani || (pic && pic->_z < ani->_z))
@@ -507,7 +507,7 @@ void CursorController::onMouseMove(float x, float y) {
 }
 
 // hot spot of the cursor object: half its size plus the offset, halved again (F5718, F5B1C)
-static Vector2 hotSpotF(const GameObject *object, float offsetX, float offsetY) {
+static Vector2 hotSpotF(const VisibleObject *object, float offsetX, float offsetY) {
 	const Vector2 size = object->getSizeF();
 	Vector2 hot;
 	hot.x = (size.x * 0.5f + offsetX) * 0.5f;
@@ -574,7 +574,7 @@ void CursorController::setCursorPos(float x, float y) {
 }
 
 // CCursorController::SetObject (F57F4)
-void CursorController::setObject(GameObject *object, float offsetX, float offsetY) {
+void CursorController::setObject(VisibleObject *object, float offsetX, float offsetY) {
 	_object = object;
 	_objectOffsetX = offsetX;
 	_objectOffsetY = offsetY;
@@ -586,7 +586,7 @@ int CursorController::getObjectId() const {
 }
 
 // CCursorController::GetObjectPos (F55AA)
-Vector2 CursorController::getObjectPos(const GameObject &object) const {
+Vector2 CursorController::getObjectPos(const VisibleObject &object) const {
 	Vector2 pos;
 	pos.x = _screenX + _objectOffsetX;
 	pos.y = _screenY + _objectOffsetY;
@@ -618,10 +618,10 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 	}
 
 	if (scene && !(g_ngi->_gameVersion >= 201509 && g_ngi->_sceneSetting)) {
-		Common::Array<GameObject *> hit;
+		Common::Array<VisibleObject *> hit;
 		if (g_ngi->_gameVersion >= 201509) {
 			// CScene +176 in its list order, CVisibleObject::Hit(x, y, 256)
-			for (GameObject *object : scene->_renderables) {
+			for (VisibleObject *object : scene->_renderables) {
 				if (!(object->_flags & 4))
 					continue;
 				if (object->visibleHit(_hotSceneX, _hotSceneY))
@@ -633,7 +633,7 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 				if ((picture->_flags & 4) && (picture->_objectFlags & 2) && picture->hit(_hotSceneX, _hotSceneY))
 					hit.push_back(picture);
 			}
-			for (GameObject *object : scene->_roamingObjects) {
+			for (VisibleObject *object : scene->_roamingObjects) {
 				if (object->_objtype != kObjTypePictureObject)
 					continue;
 				PictureObject *picture = static_cast<PictureObject *>(object);
@@ -644,7 +644,7 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 				if ((ani->_flags & 4) && (ani->_objectFlags & 2) && ani->hit(_hotSceneX, _hotSceneY))
 					hit.push_back(ani);
 			}
-			for (GameObject *object : scene->_roamingObjects) {
+			for (VisibleObject *object : scene->_roamingObjects) {
 				if (object->_objtype != kObjTypeStaticANIObject)
 					continue;
 				AniObject *ani = static_cast<AniObject *>(object);
@@ -653,7 +653,7 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 			}
 		}
 		// std::multiset with zCompare: ascending z, equal ones in insertion order
-		for (GameObject *object : hit) {
+		for (VisibleObject *object : hit) {
 			uint position = _hitObjects.size();
 			while (position > 0 && _hitObjects[position - 1]->_z > object->_z)
 				position--;
@@ -664,19 +664,19 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 	_hotSceneY = savedY;
 }
 
-const Common::Array<GameObject *> &CursorController::getHitObjects(Scene *scene) {
+const Common::Array<VisibleObject *> &CursorController::getHitObjects(Scene *scene) {
 	repopulateHitObjects(scene);
 	return _hitObjects;
 }
 
-GameObject *CursorController::getHitObject() {
+VisibleObject *CursorController::getHitObject() {
 	repopulateHitObjects(nullptr);
 	return _hitObjects.empty() ? nullptr : _hitObjects.front();
 }
 
-GameObject *CursorController::getInteractHitObject() {
+VisibleObject *CursorController::getInteractHitObject() {
 	repopulateHitObjects(nullptr);
-	for (GameObject *object : _hitObjects) {
+	for (VisibleObject *object : _hitObjects) {
 		if (!(object->_objectFlags & 8))
 			return object;
 	}
@@ -684,18 +684,18 @@ GameObject *CursorController::getInteractHitObject() {
 }
 
 int CursorController::getHitObjectId() {
-	GameObject *object = getHitObject();
+	VisibleObject *object = getHitObject();
 	return object ? object->getKey() : 0;
 }
 
 int CursorController::getInteractHitObjectId() {
-	GameObject *object = getInteractHitObject();
+	VisibleObject *object = getInteractHitObject();
 	return object ? object->getKey() : 0;
 }
 
-bool CursorController::isObjectHit(const GameObject *object) {
+bool CursorController::isObjectHit(const VisibleObject *object) {
 	repopulateHitObjects(nullptr);
-	for (const GameObject *hit : _hitObjects) {
+	for (const VisibleObject *hit : _hitObjects) {
 		if (hit == object)
 			return true;
 	}
@@ -705,7 +705,7 @@ bool CursorController::isObjectHit(const GameObject *object) {
 // CCursorController::IsObjectHit (F5EA4): CGameObject +12 is id | copy << 16
 bool CursorController::isObjectHit(int objectId) {
 	repopulateHitObjects(nullptr);
-	for (const GameObject *hit : _hitObjects) {
+	for (const VisibleObject *hit : _hitObjects) {
 		if (static_cast<uint>(objectId) == (static_cast<uint16>(hit->_id) | (static_cast<uint>(static_cast<uint16>(hit->_copyId)) << 16)))
 			return true;
 	}
@@ -714,7 +714,7 @@ bool CursorController::isObjectHit(int objectId) {
 
 bool CursorController::isObjectCopyHit(int objectId) {
 	repopulateHitObjects(nullptr);
-	for (const GameObject *hit : _hitObjects) {
+	for (const VisibleObject *hit : _hitObjects) {
 		if (static_cast<uint16>(hit->_id) == objectId)
 			return true;
 	}

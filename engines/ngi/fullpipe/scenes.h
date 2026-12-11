@@ -267,7 +267,7 @@ public:
 	Common::Point scene04_jumpRotateKozyawki[20];
 
 	Common::List<AniObject *> scene04_kozyawkiObjList;
-	Common::List<GameObject *> scene04_bottleObjList;
+	Common::List<VisibleObject *> scene04_bottleObjList;
 	Common::List<AniObject *> scene04_kozyawkiAni;
 
 	MctlLadder *scene04_ladder;

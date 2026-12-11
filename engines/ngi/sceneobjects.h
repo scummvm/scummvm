@@ -60,7 +60,7 @@ struct SelectionParams {
 };
 
 /** Android CSelection: XML SELECTION: a blurred, colored copy of a picture (a glow) */
-class Selection : public GameObject {
+class Selection : public VisibleObject {
 public:
 	Selection();
 	/** CSelection::CSelection (124508) */
@@ -71,7 +71,7 @@ public:
 	Texture *getTexture() const { return _texture; }
 	/** CSelection::GetFullSize (1243CE): the texture, scaled */
 	Vector2 getFullSize() const;
-	using GameObject::removeThis;
+	using VisibleObject::removeThis;
 	int removeThis(int arg2, int arg3); // 124402
 	uint loadTexture(); // 124418
 	void setParam(const SelectionParams &params); // 12444E
@@ -83,13 +83,10 @@ public:
 	void recreateTexture(); // 12486E
 	/** CSelection::Init (124904) */
 	void init(const XmlNode &node) override;
-	/** CSelection::GetXmlData (1249D0) and SetXmlData (1249D8) are CVisibleObject's */
-	void getXmlData(Common::String &text) override;
-	void setXmlData(const XmlNode &node) override;
 	void update(uint32 elapsed); // 1249E0
 
 	Texture *_texture = nullptr; // +112: made by RecreateTexture
-	GameObject *_source = nullptr; // +116: the object it glows around
+	VisibleObject *_source = nullptr; // +116: the object it glows around
 	SelectionParams _params; // +120: the parent id, the color, radius, intensity, sigma
 };
 
@@ -97,7 +94,7 @@ public:
 class HitregionObject : public GObject {
 public:
 	/** CHitregionObject::CHitregionObject (104C44) */
-	explicit HitregionObject(GameObject *owner);
+	explicit HitregionObject(VisibleObject *owner);
 	/** CHitregionObject::CHitregionObject (104C78) */
 	explicit HitregionObject(HitregionObject *src);
 	~HitregionObject() override {}
@@ -112,7 +109,7 @@ public:
 	/** CHitregionObject::Init (104EDC): CGObject::Init, the four margins and the type */
 	void init(const XmlNode &node);
 
-	GameObject *_owner = nullptr; // +8
+	VisibleObject *_owner = nullptr; // +8
 	float _left = 0; // +12
 	float _top = 0; // +16
 	float _right = 0; // +20
@@ -121,7 +118,7 @@ public:
 };
 
 /** Android CVisComposition: several visible objects moved together */
-class VisComposition : public GameObject {
+class VisComposition : public VisibleObject {
 public:
 	VisComposition();
 	~VisComposition() override {}
@@ -134,7 +131,7 @@ public:
 	void sortRenderables(); // 12693C
 	int checkId(int arg2); // 1269B8
 	void add(int arg2, int arg3, int arg4); // 126A60
-	void add(GameObject *arg2); // 126AC4
+	void add(VisibleObject *arg2); // 126AC4
 };
 
 /** Android CMoveAniObject: XML MOVEANI */

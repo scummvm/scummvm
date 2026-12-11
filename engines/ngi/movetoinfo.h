@@ -27,7 +27,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 
 /** CMoveToInfo (11246C): one MOVETO of an object, an item per animated value */
 class MoveToInfo {
@@ -45,22 +45,22 @@ public:
 	MoveToInfo(uint step, float offsetX, float offsetY, float centerX, float centerY);
 
 	void addItem(const Common::String &name, float time, float start, float end, float velocity, float acceleration);
-	bool verifyItems(GameObject *object);
-	bool update(uint elapsed, GameObject *object);
+	bool verifyItems(VisibleObject *object);
+	bool update(uint elapsed, VisibleObject *object);
 
 	float _offsetX; // +8, nothing reads it
 	float _offsetY; // +12
 
 private:
 	static float processItem(Item &item, float step);
-	bool moveCartesian(float step, Item *x, Item *y, Item *z, GameObject *object);
-	bool movePolar(float step, Item *radius, Item *angle, GameObject *object);
-	bool scale(float step, Item *scaleX, Item *scaleY, GameObject *object);
-	bool rotate(float step, Item *rotation, GameObject *object);
+	bool moveCartesian(float step, Item *x, Item *y, Item *z, VisibleObject *object);
+	bool movePolar(float step, Item *radius, Item *angle, VisibleObject *object);
+	bool scale(float step, Item *scaleX, Item *scaleY, VisibleObject *object);
+	bool rotate(float step, Item *rotation, VisibleObject *object);
 	static float calcTime(float acceleration, float velocity, float start, float end);
 	static bool calculateParams(Item &item);
 	void setStartParam(const char *name, float value);
-	void setStartParams(GameObject *object);
+	void setStartParams(VisibleObject *object);
 	Item *findItem(const char *name);
 
 	typedef Common::HashMap<Common::String, Item> ItemMap;

@@ -224,14 +224,12 @@ void scene18_initScene1(Scene *sc) {
 		g_vars->scene18_swingers[i]->ix += newx;
 		g_vars->scene18_swingers[i]->iy += newy;
 
-		GameObject *go;
+		Movement *mov = g_vars->scene18_swingers[i]->ani->currMovement();
 
-		if (g_vars->scene18_swingers[i]->ani->currMovement())
-			go = g_vars->scene18_swingers[i]->ani->currMovement();
+		if (mov)
+			mov->setPos(newx + mov->pivotX(), newy + mov->pivotY());
 		else
-			go = g_vars->scene18_swingers[i]->ani;
-
-		go->setPos(newx + go->pivotX(), newy + go->pivotY());
+			g_vars->scene18_swingers[i]->ani->setPos(newx + g_vars->scene18_swingers[i]->ani->pivotX(), newy + g_vars->scene18_swingers[i]->ani->pivotY());
 	}
 
 	if (g_vars->scene18_bridgeIsConvoluted && g_vars->scene18_whirlgigMovMum != -1) {

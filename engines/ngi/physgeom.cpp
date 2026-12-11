@@ -88,7 +88,7 @@ VisForPhys::VisForPhys(const XmlNode &node, Geom *geom) {
 	_thickness = node.attrInt("thickness", 0);
 
 	Scene *scene = _geom->getPhysObj()->_scene;
-	GameObject *object = scene->findVisibleObject(findObjectId(node.attrStr("id", "")), 0);
+	VisibleObject *object = scene->findVisibleObject(findObjectId(node.attrStr("id", "")), 0);
 	setVisibleObj(object, _dontScale);
 }
 
@@ -207,7 +207,7 @@ void VisForPhys::recalcVisible() {
 }
 
 // CVisForPhys::SetVisibleObj (114AA8): the object is copied into the scene of the physics object
-void VisForPhys::setVisibleObj(GameObject *object, bool dontScale) {
+void VisForPhys::setVisibleObj(VisibleObject *object, bool dontScale) {
 	removeVisObj();
 	_dontScale = dontScale;
 	if (!object)

@@ -30,7 +30,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 class MctlLadder;
 class Movement;
 class PictureObject;
@@ -183,7 +183,7 @@ private:
 	int _springPos = 0; // +700: the phase of the spring
 	int _springMax = 13; // +704: the last phase
 	bool _musicStopped = false; // +708: MSG_STOP_MUS was handled, the loop must not start again
-	Common::Array<GameObject *> _bottleObjects; // +712: objects that move with the spring
+	Common::Array<VisibleObject *> _bottleObjects; // +712: objects that move with the spring
 	float _kozawDelayK = 1.0f; // +724: sc_4_settings.xml KOZAWKA frameDelayK
 	float _kozawStartDelay = 0.0f; // +728: KOZAWKA startDelay (seconds)
 	float _clockDelayK = 1.0f; // +732: CLOCK frameDelayK

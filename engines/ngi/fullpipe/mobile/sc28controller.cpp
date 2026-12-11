@@ -337,7 +337,7 @@ void Sc28Controller::onHide() {
 int Sc28Controller::getCursorType(float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::getCursorType(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (hit) {
 		const uint16 id = hit->_id;
 		if (id == ANI_LIFT || id == ANI_LIFT_28)
@@ -410,7 +410,7 @@ bool Sc28Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		enableSound(SND_MUS_5, true);
 		_lift6Inside = false;
 	}
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit)
 		return FPController::onMouseLKeyUp(id, x, y);
 	if ((uint16)hit->_id != ANI_LIFT && (uint16)hit->_id != ANI_LIFT_28)

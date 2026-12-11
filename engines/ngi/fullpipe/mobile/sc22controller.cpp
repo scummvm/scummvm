@@ -364,7 +364,7 @@ bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		return FPController::onMouseLKeyUp(id, x, y);
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
-		GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+		VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 		if (hit && hit->_id == ANI_HANDLE_L) {
 			onClickHandle(false);
 			return true;

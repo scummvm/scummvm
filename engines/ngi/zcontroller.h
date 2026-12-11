@@ -27,7 +27,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 class Scene;
 class XmlNode;
 
@@ -37,7 +37,7 @@ class ZController {
 
 public:
 	struct Item {
-		GameObject *object;
+		VisibleObject *object;
 		float startY;   // the bottom edge, recomputed every update when changeY
 		bool changeZ;   // the object gets its z from the order
 		bool changeY;   // the bottom edge follows the object

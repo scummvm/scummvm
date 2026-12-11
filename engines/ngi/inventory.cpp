@@ -1325,7 +1325,7 @@ void Inventory::render(bool clear) {
 	sortRenderablesPersistent();
 	if (_controller)
 		_controller->onRenderBottom(Common::Point(_x, _y));
-	for (GameObject *object : _renderables) {
+	for (VisibleObject *object : _renderables) {
 		if (!(object->_flags & 4))
 			continue;
 		if (object->_objtype == kObjTypePictureObject)

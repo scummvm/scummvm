@@ -545,7 +545,7 @@ void MapWindowController::onMessage(const Common::String &message, const Common:
 
 // CMapWindow::GetCursorType (1578A8): the hand over the picture of a scene that can be entered
 int MapWindowController::getCursorType(float x, float y) {
-	GameObject *hit = g_ngi->_inputController->getHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getHitObject();
 	if (hit && getSceneId(hit->_id) != 0 && !g_ngi->_map->isDontEnter(hit->_id))
 		return 1;
 	return -1;
@@ -601,7 +601,7 @@ bool MapWindowController::onTouchesUp(uint32 id, float x, float y) {
 
 	CursorController *cursor = g_ngi->_inputController;
 	if (ABS(_touchX - cursor->_hotScreenX) < 6.0f && ABS(_touchY - cursor->_hotScreenY) < 6.0f) {
-		GameObject *hit = cursor->getHitObject();
+		VisibleObject *hit = cursor->getHitObject();
 		if (hit && !g_ngi->_map->isDontEnter(hit->_id)) {
 			const int sceneId = getSceneId(hit->_id);
 			const int entranceId = getEntrId(hit->_id);

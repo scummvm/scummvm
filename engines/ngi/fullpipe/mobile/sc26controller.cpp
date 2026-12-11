@@ -254,7 +254,7 @@ void Sc26Controller::onShow() {
 int Sc26Controller::getCursorType(float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::getCursorType(x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit)
 		return FPController::getCursorType(x, y);
 	if ((uint16)hit->_id == ANI_VENT)
@@ -273,7 +273,7 @@ void Sc26Controller::onUpdate(uint32 elapsed) {
 bool Sc26Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!controllerRunsSceneLogic())
 		return FPController::onMouseLKeyUp(id, x, y);
-	GameObject *hit = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit || (uint16)hit->_id != ANI_VENT)
 		return FPController::onMouseLKeyUp(id, x, y);
 	onClickVent(static_cast<AniObject *>(hit));

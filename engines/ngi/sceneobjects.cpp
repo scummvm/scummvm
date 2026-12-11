@@ -45,7 +45,7 @@ Selection::Selection() {
 }
 
 // CSelection::CSelection (124508): the color is zero, the intensity 1
-Selection::Selection(Scene *scene) : GameObject(scene) {
+Selection::Selection(Scene *scene) : VisibleObject(scene) {
 	_classIds.push_back(10);
 	_params._color.r = 0.0f;
 	_params._color.g = 0.0f;
@@ -118,20 +118,12 @@ void Selection::recreateTexture() {
 
 // CSelection::Init (124904)
 void Selection::init(const XmlNode &node) {
-	initVisible(node);
+	VisibleObject::init(node);
 	_params._parent = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("parent", "")));
 	_params._color = node.attrColor("color", 0.0f, 0.0f, 0.0f, 0.0f);
 	_params._radius = node.attrInt("radius", 5);
 	_params._sigma = node.attrFloat("sigma", 50.0f);
 	_params._intensity = node.attrFloat("intensity", 1.0f);
-}
-
-void Selection::getXmlData(Common::String &text) {
-	getXmlDataVisible(text);
-}
-
-void Selection::setXmlData(const XmlNode &node) {
-	setXmlDataVisible(node);
 }
 
 // CSelection::Update (1249E0): follows the object it glows around
@@ -154,7 +146,7 @@ void Selection::update(uint32 elapsed) {
 }
 
 // CHitregionObject::CHitregionObject (104C44)
-HitregionObject::HitregionObject(GameObject *owner) : _owner(owner) {
+HitregionObject::HitregionObject(VisibleObject *owner) : _owner(owner) {
 }
 
 // CHitregionObject::CHitregionObject (104C78)
@@ -292,7 +284,7 @@ void VisComposition::add(int arg2, int arg3, int arg4) {
 	stub("VisComposition::add");
 }
 
-void VisComposition::add(GameObject *arg2) {
+void VisComposition::add(VisibleObject *arg2) {
 	stub("VisComposition::add");
 }
 

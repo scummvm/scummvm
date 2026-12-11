@@ -160,6 +160,17 @@ class AniObject;
 
 class Movement : public GameObject {
   public:
+	/** the position of the Windows CGameObject (D821); the Android CMovement has none */
+	float _x = 0.0f;
+	float _y = 0.0f;
+	float _z = 0.0f;
+	Common::String toXML() override;
+	void setPos(int x, int y) {
+		_x = x;
+		_y = y;
+	}
+	int pivotX() const { return static_cast<int>(_x); }
+	int pivotY() const { return static_cast<int>(_y); }
 	Common::Point _somePoint;
 	int _lastFrameSpecialFlag;
 	int _flipFlag;
@@ -289,7 +300,7 @@ public:
 	void draw(bool flipFlag, int angle);
 };
 
-class AniObject : public GameObject {
+class AniObject : public VisibleObject {
  public:
 	/** CAniObject +160: 1 while a movement (+168) is the state, 0 while the statics (+164) is */
 	int _kind = 0;
@@ -499,11 +510,12 @@ public:
 	bool hit(int x, int y);
 
 private:
+	void initAni();
 	/** the stored position, see pivotX; the Movement keeps a copy of the pivot for the Windows code */
 	void storeTopLeft(float x, float y);
 
-	using GameObject::_x;
-	using GameObject::_y;
+	using VisibleObject::_x;
+	using VisibleObject::_y;
 };
 
 } // End of namespace NGI

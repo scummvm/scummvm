@@ -28,7 +28,7 @@
 namespace NGI {
 
 class Texture;
-class GameObject;
+class VisibleObject;
 class Scene;
 class XmlNode;
 
@@ -61,7 +61,7 @@ public:
 	bool update(uint32 elapsed);
 
 	int _type = 0; // +0
-	GameObject *_object = nullptr; // +4: the picture
+	VisibleObject *_object = nullptr; // +4: the picture
 	float _offsetX = 0; // +8
 	float _offsetY = 0; // +12
 	int _frame = -1; // +16: the frame of the movement, -1 without one
@@ -95,7 +95,7 @@ public:
 	float _hotSceneX = 0; // +72: the scene position of the hot spot: where the hit tests are made
 	float _hotSceneY = 0; // +76
 	bool _objectVisible = true; // +84: the object is drawn
-	GameObject *_object = nullptr; // +88: the object that the cursor holds (an inventory item)
+	VisibleObject *_object = nullptr; // +88: the object that the cursor holds (an inventory item)
 	float _objectOffsetX = 0; // +92
 	float _objectOffsetY = 0; // +96
 	float _scaleX = 1.0f; // +120: CRender scale and offset of the screen (AdjustCursor)
@@ -104,7 +104,7 @@ public:
 	float _offsetY = 0; // +132
 	/** +36 */
 	CursorsArray _cursorsArray;
-	Common::Array<GameObject *> _hitObjects; // +12: objects under the cursor, lowest z first
+	Common::Array<VisibleObject *> _hitObjects; // +12: objects under the cursor, lowest z first
 	int _cursorType = 0; // +80
 	bool _pointerShown = true; // +116
 	Common::String _text; // +100: the text on the cursor
@@ -152,23 +152,23 @@ public:
 	void setCursorPos(float x, float y);
 	void addCursorPos(float x, float y) { setCursorPos(_screenX + x, _screenY + y); }
 	/** CCursorController::SetObject (F57F4) */
-	void setObject(GameObject *object, float offsetX, float offsetY);
-	GameObject *getObject() const { return _object; }
+	void setObject(VisibleObject *object, float offsetX, float offsetY);
+	VisibleObject *getObject() const { return _object; }
 	/** CCursorController::GetObjectId (F55CA): the id of the object in the cursor, 0 without one */
 	int getObjectId() const;
 	/** CCursorController::GetObjectPos (F55AA): the position of the object relative to the cursor */
-	Vector2 getObjectPos(const GameObject &object) const;
+	Vector2 getObjectPos(const VisibleObject &object) const;
 	/** CCursorController::AdjustCursor (F56FA) */
 	void adjustCursor(float offsetX, float offsetY, float scaleX, float scaleY);
 	/** CCursorController::RepopulateHitObjects (F5B1C): objects hit at the hot spot, lowest z first */
 	void repopulateHitObjects(Scene *scene);
-	const Common::Array<GameObject *> &getHitObjects(Scene *scene = nullptr);
-	GameObject *getHitObject();
+	const Common::Array<VisibleObject *> &getHitObjects(Scene *scene = nullptr);
+	VisibleObject *getHitObject();
 	/** CCursorController::GetInteractHitObject (F5DFA): the first hit object without flag 8 */
-	GameObject *getInteractHitObject();
+	VisibleObject *getInteractHitObject();
 	int getHitObjectId();
 	int getInteractHitObjectId();
-	bool isObjectHit(const GameObject *object);
+	bool isObjectHit(const VisibleObject *object);
 	bool isObjectHit(int objectId);
 	/** CCursorController::IsObjectCopyHit (F5ED6): any copy of the object */
 	bool isObjectCopyHit(int objectId);

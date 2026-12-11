@@ -719,7 +719,7 @@ AniObject *Scene::findAniObjectById(int obj, int copyId) {
 		if (isSameId(ani->_id, obj) && ani->_copyId == copyId)
 			return ani;
 	}
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->_objtype == kObjTypeStaticANIObject && isSameId(object->_id, obj) && object->_copyId == copyId)
 			return static_cast<AniObject *>(object);
 	}
@@ -732,7 +732,7 @@ AniObject *Scene::findAniObjectByCopy(int obj, int copyId) {
 		if (isSameId(ani->_id, obj) && (copyId == -1 || ani->_copyId == copyId))
 			return ani;
 	}
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->_objtype == kObjTypeStaticANIObject && isSameId(object->_id, obj) && (copyId == -1 || object->_copyId == copyId))
 			return static_cast<AniObject *>(object);
 	}
@@ -771,19 +771,19 @@ void Scene::removeAni(AniObject *obj) {
 		_behaviorController->removeAni(obj->getKey());
 }
 
-static bool lessByKey(const GameObject *a, const GameObject *b);
+static bool lessByKey(const VisibleObject *a, const VisibleObject *b);
 
 // CScene::RemoveCopies (124344): own pictures, then animations with a copy number, and the first
 // roaming entry with their id; the roaming parameters stay (D123)
 void Scene::removeCopies() {
 	if (g_ngi->_gameVersion >= 201509) {
-		Common::Array<GameObject *> copies;
+		Common::Array<VisibleObject *> copies;
 		for (PictureObject *picture : _pictureObjects) {
 			if (picture->_copyId != 0)
 				copies.push_back(picture);
 		}
 		Common::sort(copies.begin(), copies.end(), lessByKey);
-		for (GameObject *picture : copies) {
+		for (VisibleObject *picture : copies) {
 			removeRoamingObjectAnyCopies(static_cast<uint16>(picture->_id));
 			picture->removeThis();
 		}
@@ -793,7 +793,7 @@ void Scene::removeCopies() {
 				copies.push_back(ani);
 		}
 		Common::sort(copies.begin(), copies.end(), lessByKey);
-		for (GameObject *ani : copies) {
+		for (VisibleObject *ani : copies) {
 			removeRoamingObjectAnyCopies(static_cast<uint16>(ani->_id));
 			removeAni(static_cast<AniObject *>(ani));
 			delete ani;
@@ -976,7 +976,7 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 			return _pictureObjects[i];
 	}
 	// CScene::FindPictureObject (121FFE): then the roaming map
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->_objtype == kObjTypePictureObject && isSameId(object->_id, objId) && object->_copyId == flags)
 			return static_cast<PictureObject *>(object);
 	}
@@ -985,7 +985,7 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 }
 
 // CScene::FindVisibleObject (122128): pictures, selections, animations, then the roaming map
-GameObject *Scene::findVisibleObject(int objectId, int copyId) {
+VisibleObject *Scene::findVisibleObject(int objectId, int copyId) {
 	if (g_ngi->_gameVersion >= 201509) {
 		for (PictureObject *picture : _pictureObjects) {
 			if (isSameId(picture->_id, objectId) && picture->_copyId == copyId)
@@ -999,7 +999,7 @@ GameObject *Scene::findVisibleObject(int objectId, int copyId) {
 			if (isSameId(ani->_id, objectId) && ani->_copyId == copyId)
 				return ani;
 		}
-		for (GameObject *object : _roamingObjects) {
+		for (VisibleObject *object : _roamingObjects) {
 			if (isSameId(object->_id, objectId) && object->_copyId == copyId)
 				return object;
 		}
@@ -1015,7 +1015,7 @@ GameObject *Scene::findVisibleObject(int objectId, int copyId) {
 }
 
 // CScene::FindVisibleObjectAnyCopy (11F7EC): pictures, selections, animations, the other objects
-GameObject *Scene::findVisibleObjectAnyCopy(int objectId) {
+VisibleObject *Scene::findVisibleObjectAnyCopy(int objectId) {
 	for (PictureObject *picture : _pictureObjects) {
 		if (isSameId(picture->_id, objectId))
 			return picture;
@@ -1028,7 +1028,7 @@ GameObject *Scene::findVisibleObjectAnyCopy(int objectId) {
 		if (isSameId(ani->_id, objectId))
 			return ani;
 	}
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (isSameId(object->_id, objectId))
 			return object;
 	}
@@ -1398,7 +1398,7 @@ void Scene::initObjectCursors(const char *varname) {
 	int minId = 0xffff;
 
 	for (GameVar *sub = cursorsVar->_subVars; sub; sub = sub->_nextVarObj) {
-		GameObject *obj = getPictureObjectByName(sub->_varName, -1);
+		VisibleObject *obj = getPictureObjectByName(sub->_varName, -1);
 
 		if (obj || (obj = getStaticANIObject1ByName(sub->_varName, -1)) != nullptr) {
 			if (obj->_id < minId)
@@ -1414,7 +1414,7 @@ void Scene::initObjectCursors(const char *varname) {
 	g_ngi->_objectIdCursors.resize(maxId - minId + 1);
 
 	for (GameVar *sub = cursorsVar->_subVars; sub; sub = sub->_nextVarObj) {
-		GameObject *obj = getPictureObjectByName(sub->_varName, -1);
+		VisibleObject *obj = getPictureObjectByName(sub->_varName, -1);
 
 		if (!obj)
 			obj = getStaticANIObject1ByName(sub->_varName, -1);
@@ -1429,25 +1429,25 @@ void Scene::initObjectCursors(const char *varname) {
 // CScene::RepopulateRenderables (123688)
 void Scene::repopulateRenderables() {
 	struct ByKey {
-		static uint key(const GameObject *object) {
+		static uint key(const VisibleObject *object) {
 			return ((uint)(uint16)object->_copyId << 16) | (uint16)object->_id;
 		}
-		static bool less(const GameObject *a, const GameObject *b) {
+		static bool less(const VisibleObject *a, const VisibleObject *b) {
 			return key(a) < key(b);
 		}
 	};
 
-	Common::Array<GameObject *> pictures;
+	Common::Array<VisibleObject *> pictures;
 	for (PictureObject *picture : _pictureObjects)
 		pictures.push_back(picture);
 	Common::sort(pictures.begin(), pictures.end(), ByKey::less);
 
-	Common::Array<GameObject *> selections;
+	Common::Array<VisibleObject *> selections;
 	for (Selection *selection : _selections)
 		selections.push_back(selection);
 	Common::sort(selections.begin(), selections.end(), ByKey::less);
 
-	Common::Array<GameObject *> anis;
+	Common::Array<VisibleObject *> anis;
 	for (AniObject *ani : _aniObjects)
 		anis.push_back(ani);
 	Common::sort(anis.begin(), anis.end(), ByKey::less);
@@ -1474,7 +1474,7 @@ void Scene::sortRenderablesPersistent() {
 }
 
 // CScene::AddPicture (122F5C), CScene::AddAni (122E60): the object goes to the end of the list
-void Scene::renderableAdded(GameObject *object) {
+void Scene::renderableAdded(VisibleObject *object) {
 	if (g_ngi->_gameVersion >= 201509)
 		_renderables.push_back(object);
 }
@@ -1498,7 +1498,7 @@ void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 }
 
 // Inventory::render uses this one from another file
-template void Scene::sortRenderables<GameObject>(Common::Array<GameObject *> &list, uint startIndex);
+template void Scene::sortRenderables<VisibleObject>(Common::Array<VisibleObject *> &list, uint startIndex);
 
 // the centre of a pixel decides, as in GL: a camera at 132.99997 is at the pixel 133
 Common::Point Scene::getPixelScroll() const {
@@ -1506,7 +1506,7 @@ Common::Point Scene::getPixelScroll() const {
 }
 
 // the shown test and CVisibleObject::Render (vfn28) of CScene::Render
-void Scene::renderShown(GameObject *object) {
+void Scene::renderShown(VisibleObject *object) {
 	if (!(object->_flags & 4))
 		return;
 	if (object->_objtype == kObjTypePictureObject)
@@ -1571,7 +1571,7 @@ void Scene::render(bool clear) {
 }
 
 // CVisibleObject::RenderDbg (1271A4), CGridObject::RenderDbg (FF6B8)
-static void renderObjectDbg(GameObject *object, float scrollX, float scrollY) {
+static void renderObjectDbg(VisibleObject *object, float scrollX, float scrollY) {
 	Render &render = g_ngi->_render;
 	const Vector2 size = object->getSizeF();
 	if (object->isClassId(5)) {
@@ -1585,7 +1585,7 @@ static void renderObjectDbg(GameObject *object, float scrollX, float scrollY) {
 
 // CScene::RenderDbg (11FB4A)
 void Scene::renderDebug() {
-	for (GameObject *object : _renderables) {
+	for (VisibleObject *object : _renderables) {
 		if (object->_flags & 4)
 			renderObjectDbg(object, static_cast<float>(_x), static_cast<float>(_y));
 	}
@@ -1669,7 +1669,7 @@ uint Scene::unloadAnis() {
 }
 
 // the object is not owned by a scene below the top of the stack (CScene::LoadRoamings, "all" 0)
-static bool roamingIsFree(const GameObject *object) {
+static bool roamingIsFree(const VisibleObject *object) {
 	for (uint i = 0; i + 1 < g_ngi->_sceneStack.size(); i++) {
 		if (g_ngi->_sceneStack[i] == object->_scene)
 			return false;
@@ -1680,7 +1680,7 @@ static bool roamingIsFree(const GameObject *object) {
 // CScene::LoadRoamings (12107C): every entry of the roaming map, pictures and animations
 uint Scene::loadRoamings(bool all) {
 	uint size = 0;
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		debugC(4, kDebugLoading, "TryLoadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 		if (all || roamingIsFree(object)) {
 			if (object->_objtype == kObjTypePictureObject)
@@ -1698,7 +1698,7 @@ uint Scene::loadRoamings(bool all) {
 // CScene::UnloadRoamings (1211B4)
 uint Scene::unloadRoamings(bool all) {
 	uint size = 0;
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (all || roamingIsFree(object)) {
 			if (object->_objtype == kObjTypePictureObject)
 				size += static_cast<PictureObject *>(object)->unload();
@@ -1729,7 +1729,7 @@ void Scene::addRoamingObjects() {
 		}
 		const int id = static_cast<int>(ids.find(node.attrStr("id", "")));
 		const int copy = node.attrInt("copy", 0);
-		GameObject *object = nullptr;
+		VisibleObject *object = nullptr;
 		if (picture) {
 			PictureObject *found = source->findPictureObjectById(id, copy);
 			if (!found) {
@@ -1764,7 +1764,7 @@ void Scene::addRoamingObjects() {
 }
 
 // CVisibleObject +8: the visible bit 0 is the visible bit 4 of _flags (D62)
-static void setObjectFlags(GameObject *object, int flags) {
+static void setObjectFlags(VisibleObject *object, int flags) {
 	object->_objectFlags = flags;
 	if (flags & 1)
 		object->_flags |= 4;
@@ -1772,12 +1772,12 @@ static void setObjectFlags(GameObject *object, int flags) {
 		object->_flags &= ~4;
 }
 
-static int currentObjectFlags(const GameObject *object) {
+static int currentObjectFlags(const VisibleObject *object) {
 	return (object->_objectFlags & ~1) | ((object->_flags & 4) ? 1 : 0);
 }
 
 // CVisibleObject::SetPos (11F648): a z below -1000 keeps the z, then the virtual SetPos
-static void setVisiblePos(GameObject *object, float x, float y, float z) {
+static void setVisiblePos(VisibleObject *object, float x, float y, float z) {
 	object->_z = z < -1000.0f ? object->_z : z;
 	object->setPositionF(x, y);
 }
@@ -1796,7 +1796,7 @@ void Scene::setupRoamingObjects() {
 
 		const int id = static_cast<int>(ids.find(node.attrStr("id", "")));
 		const int copy = node.attrInt("copy", 0);
-		GameObject *object = findVisibleObject(id, copy);
+		VisibleObject *object = findVisibleObject(id, copy);
 		if (!object) {
 			warning("Scene::setupRoamingObjects: %s %d copy %d of the scene %d is not found", node.name().c_str(), id, copy, _sceneId);
 			continue;
@@ -1833,15 +1833,15 @@ void Scene::setupRoamingObjects() {
 // the roaming animations in key order that the scene does not own (the self-sourced ones: D163)
 Common::Array<AniObject *> Scene::getRoamingAnis() const {
 	Common::Array<AniObject *> anis;
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->_objtype == kObjTypeStaticANIObject && Common::find(_aniObjects.begin(), _aniObjects.end(), static_cast<AniObject *>(object)) == _aniObjects.end())
 			anis.push_back(static_cast<AniObject *>(object));
 	}
 	return anis;
 }
 
-GameObject *Scene::findRoamingObject(uint key) const {
-	for (GameObject *object : _roamingObjects) {
+VisibleObject *Scene::findRoamingObject(uint key) const {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->getKey() == key)
 			return object;
 	}
@@ -1849,7 +1849,7 @@ GameObject *Scene::findRoamingObject(uint key) const {
 }
 
 // _Rb_tree::_M_insert_unique into the map +156 (AddRoamingObjects 12300C, sub_123D0C)
-void Scene::insertRoamingObject(GameObject *object) {
+void Scene::insertRoamingObject(VisibleObject *object) {
 	const uint key = object->getKey();
 	uint pos = 0;
 	for (; pos < _roamingObjects.size(); pos++) {
@@ -1863,7 +1863,7 @@ void Scene::insertRoamingObject(GameObject *object) {
 }
 
 // CScene::AddRoamingObject (123DF0, 123D0C)
-void Scene::addRoamingObject(GameObject *object, bool load) {
+void Scene::addRoamingObject(VisibleObject *object, bool load) {
 	if (findVisibleObject(object->_id, object->_copyId))
 		return;
 	debugC(4, kDebugLoading, "AddRoamingObject, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
@@ -1936,7 +1936,7 @@ void Scene::onShow() {
 		selection->onShow();
 	for (AniObject *ani : _aniObjects)
 		ani->onShow();
-	for (GameObject *object : _roamingObjects)
+	for (VisibleObject *object : _roamingObjects)
 		object->onShow();
 	if (_controller)
 		_controller->onShow();
@@ -1957,7 +1957,7 @@ void Scene::loadSnapshots() {
 void Scene::onHide() {
 	// probe of D14 13f: how often CScene::OnHide takes the rollback branch (+5 set, 121C12)
 	uint roamingAnis = 0;
-	for (const GameObject *object : _roamingObjects)
+	for (const VisibleObject *object : _roamingObjects)
 		roamingAnis += object->_objtype == kObjTypeStaticANIObject;
 	debugC(1, kDebugInfo, "INFO ONHIDE scene %d snapshot %d roamingAnis %u roamingPictures %u", _sceneId, _snapshotTaken, roamingAnis, _roamingObjects.size() - roamingAnis);
 	if (g_ngi->_gameVersion < 201509) {
@@ -1997,7 +1997,7 @@ void Scene::onHide() {
 		loadSnapshots();
 		return;
 	}
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		object->onHide();
 		if (object->isClassId(4))
 			addRoamingObjectParam(static_cast<AniObject *>(object));
@@ -2447,7 +2447,7 @@ void Scene::addRoamingObjectParam(AniObject *ani) {
 // CScene::UpdateRoamingsParams (121D7E)
 void Scene::updateRoamingsParams() {
 	clearRoamingParams();
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->isClassId(4))
 			addRoamingObjectParam(static_cast<AniObject *>(object));
 	}
@@ -2472,7 +2472,7 @@ void Scene::loadXml(bool temp) {
 		_controller->loadXml(temp);
 }
 
-static bool keyLess(const GameObject *a, const GameObject *b) {
+static bool keyLess(const VisibleObject *a, const VisibleObject *b) {
 	return a->getKey() < b->getKey();
 }
 
@@ -2513,7 +2513,7 @@ void Scene::getXmlData(Common::String &text) {
 	getXmlDataOf(text, "SELECTION", _selections);
 	getXmlDataOf(text, "ANI", _aniObjects);
 
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (!object->_serializable)
 			continue;
 		if (object->isClassId(4)) {
@@ -2563,7 +2563,7 @@ void Scene::setXmlData(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		const XmlNode &child = node[i];
 		const Common::String &name = child.name();
-		GameObject *object = nullptr;
+		VisibleObject *object = nullptr;
 
 		if (name == "PICTURE") {
 			object = findPictureObjectById(static_cast<int>(ids.find(child.attrStr("id", ""))), child.attrInt("copy", 0));
@@ -2585,7 +2585,7 @@ void Scene::setXmlData(const XmlNode &node) {
 				object->setXmlData(child);
 			} else if (Scene *owner = g_ngi->findScene(static_cast<int>(ids.find(child.attrStr("scene", ""))))) {
 				// the owner scene makes the copy and this scene takes it into its roaming map
-				GameObject *roamer = owner->findVisibleObject(id, copy);
+				VisibleObject *roamer = owner->findVisibleObject(id, copy);
 				if (!roamer) {
 					AniObject *base = owner->findAniObjectById(id, 0);
 					if (!base) {
@@ -2622,7 +2622,7 @@ void Scene::setXmlData(const XmlNode &node) {
 			object = findPictureObjectById(id, copy);
 			if (!object) {
 				if (Scene *owner = g_ngi->findScene(static_cast<int>(ids.find(child.attrStr("scene", ""))))) {
-					GameObject *roamer = owner->findVisibleObject(id, copy);
+					VisibleObject *roamer = owner->findVisibleObject(id, copy);
 					if (!roamer) {
 						PictureObject *base = owner->findPictureObjectById(id, 0);
 						if (!base) {
@@ -2750,7 +2750,7 @@ void Scene::updateScrolling2() {
 	}
 }
 
-GameObject *Scene::findGameObjectAtPos(int x, int y) {
+VisibleObject *Scene::findGameObjectAtPos(int x, int y) {
 	PictureObject *picture = findPictureObjectAtPos(x, y);
 	AniObject *actor = findAniObjectAtPos(x, y);
 	if (actor && (!picture || actor->_z < picture->_z))
@@ -2777,7 +2777,7 @@ PictureObject *Scene::findPictureObjectAtPos(int x, int y) {
 	PictureObject *res = nullptr;
 
 	Common::Array<PictureObject *> pictures(_pictureObjects);
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->_objtype == kObjTypePictureObject)
 			pictures.push_back(static_cast<PictureObject *>(object));
 	}
@@ -2797,7 +2797,7 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 	int res = 0;
 
 	Common::Array<PictureObject *> pictures(_pictureObjects);
-	for (GameObject *object : _roamingObjects) {
+	for (VisibleObject *object : _roamingObjects) {
 		if (object->_objtype == kObjTypePictureObject)
 			pictures.push_back(static_cast<PictureObject *>(object));
 	}
@@ -2815,15 +2815,15 @@ int Scene::getPictureObjectIdAtPos(int x, int y) {
 }
 
 // CVisibleObject::VHit (11F680) of the shown object, and not flag 8
-static bool visObjVHitInteract(GameObject *object, float x, float y) {
+static bool visObjVHitInteract(VisibleObject *object, float x, float y) {
 	return (object->_flags & 4) && object->visibleHit(x, y) && !(object->_objectFlags & 8);
 }
 
 // CScene::GetVisObjsVHitInteract (122A9C): the +176 list from its end into a set ordered by z
-void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x, float y) {
+void Scene::getVisObjsVHitInteract(Common::Array<VisibleObject *> &result, float x, float y) {
 	result.clear();
 	for (uint i = _renderables.size(); i > 0; i--) {
-		GameObject *object = _renderables[i - 1];
+		VisibleObject *object = _renderables[i - 1];
 		if (!visObjVHitInteract(object, x, y))
 			continue;
 		// std::multiset with zCompare: ascending z, equal ones in insertion order
@@ -2835,7 +2835,7 @@ void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x,
 }
 
 // CScene::GetVisObjVHit (11FDE0): the first visible one from the end of the +176 list
-GameObject *Scene::getVisObjVHit(float x, float y) {
+VisibleObject *Scene::getVisObjVHit(float x, float y) {
 	for (uint i = _renderables.size(); i > 0; i--) {
 		if ((_renderables[i - 1]->_flags & 4) && _renderables[i - 1]->visibleHit(x, y))
 			return _renderables[i - 1];
@@ -2844,7 +2844,7 @@ GameObject *Scene::getVisObjVHit(float x, float y) {
 }
 
 // CScene::GetVisObjVHitInteract (11FE6C): the first from the end of the +176 list
-GameObject *Scene::getVisObjVHitInteract(int x, int y) {
+VisibleObject *Scene::getVisObjVHitInteract(int x, int y) {
 	for (uint i = _renderables.size(); i > 0; i--) {
 		if (visObjVHitInteract(_renderables[i - 1], x, y))
 			return _renderables[i - 1];
@@ -2882,7 +2882,7 @@ bool Scene::update(int counterdiff) {
 			}
 			// the roaming map after the animations; an own copy is updated once (D163)
 			for (uint i = 0; i < _roamingObjects.size(); i++) {
-				GameObject *object = _roamingObjects[i];
+				VisibleObject *object = _roamingObjects[i];
 				if (!(object->_objectFlags & 2))
 					continue;
 				if (object->_objtype == kObjTypePictureObject)
@@ -2915,7 +2915,7 @@ bool Scene::update(int counterdiff) {
 // CScene::GetCursorType (120C94)
 int Scene::getCursorType(float x, float y) {
 	if (g_ngi->_gameVersion >= 201509) {
-		GameObject *object = _printTextOnCursor ? getVisObjVHit((int)x, (int)y) : nullptr;
+		VisibleObject *object = _printTextOnCursor ? getVisObjVHit((int)x, (int)y) : nullptr;
 		if (object)
 			g_ngi->_inputController->setText(object->_title, _textOnCursorOfsX, _textOnCursorOfsY, _cursorFont);
 		else
@@ -2950,14 +2950,14 @@ bool Scene::isCursorObjectRender(float x, float y) {
 }
 
 // the original keeps its objects in maps keyed by id | copy << 16
-static bool lessByKey(const GameObject *a, const GameObject *b) {
+static bool lessByKey(const VisibleObject *a, const VisibleObject *b) {
 	return ((uint16)a->_id | ((uint)a->_copyId << 16)) < ((uint16)b->_id | ((uint)b->_copyId << 16));
 }
 
 // CScene::RepopulateRenderables (123688): pictures, selections, animations, roaming objects
-void Scene::getRenderables(Common::Array<GameObject *> &result) const {
+void Scene::getRenderables(Common::Array<VisibleObject *> &result) const {
 	result.clear();
-	Common::Array<GameObject *> group;
+	Common::Array<VisibleObject *> group;
 	for (PictureObject *picture : _pictureObjects)
 		group.push_back(picture);
 	Common::sort(group.begin(), group.end(), lessByKey);
@@ -2976,15 +2976,15 @@ void Scene::getRenderables(Common::Array<GameObject *> &result) const {
 }
 
 // CScene::FindAniObject (11F8A8): no flag test, only the hit; of equal z the first wins
-GameObject *Scene::findAniObjectAt(float x, float y) {
+VisibleObject *Scene::findAniObjectAt(float x, float y) {
 	float lowestZ = 1000.0f;
-	GameObject *found = nullptr;
-	Common::Array<GameObject *> group;
+	VisibleObject *found = nullptr;
+	Common::Array<VisibleObject *> group;
 	for (AniObject *ani : _aniObjects)
 		group.push_back(ani);
 	Common::sort(group.begin(), group.end(), lessByKey);
 	group.push_back(_roamingObjects);
-	for (GameObject *object : group) {
+	for (VisibleObject *object : group) {
 		if (object->visibleHit(x, y) && lowestZ > object->_z) {
 			lowestZ = object->_z;
 			found = object;

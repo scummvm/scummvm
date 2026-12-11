@@ -463,7 +463,7 @@ AniHandler &sharedAniHandler(AniHandler &own) {
 }
 
 // the walk and ladder tables key on CGameObject +12 (id and copy) from 201509
-static int tableKey(const GameObject *obj) {
+static int tableKey(const VisibleObject *obj) {
 	return g_ngi->_gameVersion >= 201509 ? static_cast<int>(obj->getKey()) : obj->_id;
 }
 

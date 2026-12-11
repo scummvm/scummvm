@@ -1024,13 +1024,13 @@ void MessageQueue::executeCmdPause(Command *cmd) {
 }
 
 // The object of a MOVETO command: "obj" (a name) else "objId", with the copy "copy"
-static GameObject *moveToObject(Scene *scene, const Command *cmd) {
+static VisibleObject *moveToObject(Scene *scene, const Command *cmd) {
 	if (!scene)
 		return nullptr;
 	uint32 id = 0;
 	g_ngi->_gameProject->_objectIds.findId(cmd->_args.getValOrDefault("obj"), id);
 	const int copy = cmd->getParamInt("copy", 0);
-	GameObject *object = scene->findVisibleObject(id, copy);
+	VisibleObject *object = scene->findVisibleObject(id, copy);
 	if (!object)
 		object = scene->findVisibleObject(cmd->getParamInt("objId", 0), copy);
 	return object;
@@ -1038,7 +1038,7 @@ static GameObject *moveToObject(Scene *scene, const Command *cmd) {
 
 // CMessageQueue::ExecuteCmdMoveTo (10E84C): the original crashes on a missing object
 void MessageQueue::executeCmdMoveTo(Command *cmd) {
-	GameObject *object = moveToObject(_scene, cmd);
+	VisibleObject *object = moveToObject(_scene, cmd);
 	if (!object) {
 		warning("Can't find VisibleObject for CMD_MOVETO");
 		return;
@@ -1065,7 +1065,7 @@ void MessageQueue::executeCmdMoveTo(Command *cmd) {
 
 // CMessageQueue::UpdateCmdMoveTo (10FAF0): waits while the object is moving
 void MessageQueue::updateCmdMoveTo(Command *cmd) {
-	GameObject *object = moveToObject(_scene, cmd);
+	VisibleObject *object = moveToObject(_scene, cmd);
 	if (!object || !(object->_objectFlags & 4))
 		nextCommand();
 }
@@ -1230,7 +1230,7 @@ void MessageQueue::executeCmdSetFlags(Command *cmd) {
 	Scene *scene = commandScene(_scene, cmd);
 	if (!scene)
 		return;
-	GameObject *object = scene->findVisibleObject(findId(cmd->getParamString("vis", "")), cmd->getParamInt("copy", 0));
+	VisibleObject *object = scene->findVisibleObject(findId(cmd->getParamString("vis", "")), cmd->getParamInt("copy", 0));
 	if (!object)
 		return;
 	// bit 0 of the original flags is the visible bit 4 of _flags (D85)
@@ -1301,10 +1301,10 @@ void MessageQueue::executeCmdPopScene(Command *) {
 }
 
 // The object of ExecuteCmdShow: "ani" or "aniId", else "pic" or "objId"
-static GameObject *showObject(Scene *scene, const Command *cmd, bool byAni) {
+static VisibleObject *showObject(Scene *scene, const Command *cmd, bool byAni) {
 	const int copy = cmd->getParamInt("copy", 0);
 	const Common::String ani = cmd->getParamString("ani", "");
-	GameObject *object = nullptr;
+	VisibleObject *object = nullptr;
 	if (byAni) {
 		uint32 id = findId(ani);
 		object = scene->findVisibleObject(id, copy);
@@ -1327,7 +1327,7 @@ static GameObject *showObject(Scene *scene, const Command *cmd, bool byAni) {
 void MessageQueue::executeCmdShow(Command *cmd) {
 	Scene *scene = commandScene(_scene, cmd);
 	const bool byAni = !cmd->getParamString("ani", "").empty() || cmd->getParamInt("aniId", 0) != 0;
-	GameObject *object = scene ? showObject(scene, cmd, byAni) : nullptr;
+	VisibleObject *object = scene ? showObject(scene, cmd, byAni) : nullptr;
 	if (!object) {
 		warning("Can't find the object of CMD_SHOW");
 		return;
@@ -1374,7 +1374,7 @@ void MessageQueue::executeCmdHide(Command *cmd) {
 		return;
 	const int copy = cmd->getParamInt("copy", 0);
 	uint32 id = findId(cmd->getParamString("vis", ""));
-	GameObject *object = scene->findVisibleObject(id, copy);
+	VisibleObject *object = scene->findVisibleObject(id, copy);
 	if (!object) {
 		if (cmd->getParamInt("objId", 0) == 0 ||
 				(id = cmd->getParamInt("objId", 0), (object = _scene->findVisibleObject(id, copy)) == nullptr)) {

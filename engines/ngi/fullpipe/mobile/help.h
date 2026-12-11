@@ -36,7 +36,7 @@ class Serializer;
 namespace NGI {
 
 class AniObject;
-class GameObject;
+class VisibleObject;
 class Interact;
 class Scene;
 class XmlNode;
@@ -69,7 +69,7 @@ public:
 	Scene *_scene = nullptr; // +0: SC_HELP
 	bool _enabled = true; // +4
 	uint32 _chapter = 0; // +8: "enableChapter"
-	GameObject *_object = nullptr; // +12: the picture
+	VisibleObject *_object = nullptr; // +12: the picture
 
 private:
 	Common::Array<Interact *> _interactions; // +16
