@@ -36,6 +36,8 @@
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/liftcontroller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/xmlnode.h"
 #include "ngi/guimanager.h"
 #include "ngi/interaction.h"
 
@@ -955,24 +957,27 @@ void Lift::onGo() {
 		const int button = _controller->getStaticsNormal(_selected->_staticsId, false);
 		if (!button)
 			return;
-		// PASSAGES of data.xml: the XML loader keeps them as preload items (D580)
-		for (const PreloadItem &passage : g_ngi->_gameLoader->_preloadItems) {
-			if (passage.preloadId2 != button || passage.preloadId1 != sceneId)
+		const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+		const XmlNode &passages = g_ngi->_stateManager->getRootData("PASSAGES");
+		for (uint16 i = 0; i < passages.childCount(); i++) {
+			const XmlNode &passage = passages[i];
+			if (static_cast<int>(ids.find(passage.attrStr("srcHint", ""))) != button ||
+					static_cast<int>(ids.find(passage.attrStr("srcScene", ""))) != sceneId)
 				continue;
 			MessageQueue *queue = new MessageQueue(_scene, true, 1);
 			Command *ride = new Command(kCmdStartMovement, true);
 			ride->setParamInt("aniId", ANI_MAN);
-			ride->setParamInt("moveId", passage.param != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP);
+			ride->setParamInt("moveId", ids.find(passage.attrStr("destHint", "")) != LiftDown ? MV_MAN_LIFTDOWN : MV_MAN_LIFTUP);
 			queue->addCommandToEnd(ride);
 			Command *scene = new Command(kCmdSetScene);
-			scene->setParamString("scene", g_ngi->_gameProject->_objectIds.findName(passage.sceneId));
-			scene->setParamString("entr", g_ngi->_gameProject->_objectIds.findName(passage.param));
+			scene->setParamString("scene", passage.attrStr("destScene", ""));
+			scene->setParamString("entr", passage.attrStr("destHint", ""));
 			queue->addCommandToEnd(scene);
 			Command *achievement = new Command(kCmdUser);
 			achievement->setParamString("type", "ADD_ACHIEVEMENT_ACTIVITY");
 			achievement->setParamString("achievementId", "ACHIEVEMENT_LIFT");
 			achievement->setParamInt("procent", 12);
-			achievement->setParamString("item", g_ngi->_gameProject->_objectIds.findName(passage.sceneId));
+			achievement->setParamString("item", passage.attrStr("destScene", ""));
 			queue->addCommandToEnd(achievement);
 			_scene->runQueue(queue, 2, false);
 			_hero->setQueue(queue);

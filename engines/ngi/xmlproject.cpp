@@ -181,51 +181,6 @@ private:
 	}
 };
 
-// data.xml PASSAGES (CLift::OnGo): kept as preload items of the Windows game
-class XMLPassageParser : public Common::XMLParser {
-public:
-	XMLPassageParser(PreloadItems &items, const ObjectIdList &ids) : _items(items), _ids(ids) {}
-
-private:
-	PreloadItems &_items;
-	const ObjectIdList &_ids;
-
-	CUSTOM_XML_PARSER(XMLPassageParser) {
-		XML_KEY(DATA)
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_DATA(ParserNode *) { return true; }
-
-	bool handleUnknownKey(ParserNode *node) override {
-		const ParserNode *parent = getParentNode(node);
-		node->layout = _XMLkeys;
-		if (!parent)
-			return false;
-		if (node->name == "PASSAGE" && parent->name == "PASSAGES") {
-			uint32 source = 0;
-			uint32 button = 0;
-			uint32 destination = 0;
-			uint32 hint = 0;
-			if (_ids.findId(node->values.getValOrDefault("srcScene"), source) && _ids.findId(node->values.getValOrDefault("srcHint"), button) &&
-					_ids.findId(node->values.getValOrDefault("destScene"), destination) && _ids.findId(node->values.getValOrDefault("destHint"), hint)) {
-				PreloadItem item;
-				item.preloadId1 = source;
-				item.preloadId2 = button;
-				item.sceneId = destination;
-				item.param = hint;
-				_items.push_back(item);
-			} else {
-				warning("Unknown id in PASSAGE %s -> %s", node->values.getValOrDefault("srcScene").c_str(), node->values.getValOrDefault("destScene").c_str());
-			}
-			return true;
-		}
-		// everything but the PASSAGES of data.xml is read by XMLSceneDataParser
-		node->ignore = node->name != "PASSAGES";
-		return true;
-	}
-};
-
 // data.xml: per-scene data (flies, cursors, scroll borders), in the Windows variable layout
 class XMLSceneDataParser : public Common::XMLParser {
 public:
@@ -646,13 +601,8 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	XMLSceneDataParser sceneDataParser(*_gameVar);
 	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
-	if (xml2015) {
-		XMLPassageParser passageParser(_preloadItems, project._objectIds);
-		if (!passageParser.loadFile("data/data.xml") || !passageParser.parse())
-			return Common::Error(Common::kNoGameDataFoundError, "Could not read the lift passages");
-	} else {
+	if (!xml2015)
 		g_ngi->lift_resetButtons(); // CStateManager::SetStartStates does it from 201509 on
-	}
 
 	if (!xml2015) {
 		// before 201509 the inventory is made, initialised and given its controller here
@@ -681,6 +631,9 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 	g_ngi->_stateManager.reset(new StateManager);
 	if (!g_ngi->_stateManager->init("data/objstates.xml"))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
+	// CStateManager::InitData (19F814): data.xml
+	if (!g_ngi->_stateManager->initData("data/data.xml"))
+		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
 	if (splash)
 		splash->incPercent(5);
 	g_ngi->_stateManager->setStartStates();
