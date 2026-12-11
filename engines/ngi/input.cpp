@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/font.h"
 
 #include "ngi/objects.h"
 #include "ngi/input.h"
@@ -98,12 +99,22 @@ void CursorController::render() {
 		else
 			warning("STUB/untested: CCursorController::Render of an object that is not a picture");
 	}
-	if (!_pointerShown)
-		return;
-	for (Cursor *cursor : _cursorsArray) {
-		if (cursor->_type == _cursorType && cursor->_object)
-			cursor->render(_screenX, _screenY);
+	if (_pointerShown) {
+		for (Cursor *cursor : _cursorsArray) {
+			if (cursor->_type == _cursorType && cursor->_object)
+				cursor->render(_screenX, _screenY);
+		}
 	}
+	if (!_text.empty())
+		_textFont->printAligned(g_ngi->_backgroundSurface, _text, _screenX + _textOfsX, _screenY + _textOfsY, BitmapFont::kAlignCenter, 100.0f);
+}
+
+// CCursorController::SetText (F5622)
+void CursorController::setText(const Common::String &text, float ofsX, float ofsY, const BitmapFont *font) {
+	_text = text;
+	_textOfsX = ofsX;
+	_textOfsY = ofsY;
+	_textFont = font;
 }
 
 // CCursor::CCursor (F5150)

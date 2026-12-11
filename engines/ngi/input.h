@@ -106,6 +106,10 @@ public:
 	Common::Array<GameObject *> _hitObjects; // +12: objects under the cursor, lowest z first
 	int _cursorType = 0; // +80
 	bool _pointerShown = true; // +116
+	Common::String _text; // +100: the text on the cursor
+	float _textOfsX = 0; // +104
+	float _textOfsY = 0; // +108
+	const class BitmapFont *_textFont = nullptr; // +112
 
  public:
 	CursorController();
@@ -116,8 +120,10 @@ public:
 	void setCursorMode(bool mode);
 
 	void render(int x, int y);
-	/** CCursorController::Render: the held object and the pointer picture, no cursor text */
+	/** CCursorController::Render: the held object, the pointer picture and the cursor text */
 	void render();
+	/** CCursorController::SetText (F5622) */
+	void setText(const Common::String &text, float ofsX, float ofsY, const class BitmapFont *font);
 	/** CCursorController::Create (F5F88): a CURSOR child makes a CCursor */
 	void create(const XmlNode &node);
 	/** CCursorController::Init (F556C) */

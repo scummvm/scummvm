@@ -2816,6 +2816,15 @@ void Scene::getVisObjsVHitInteract(Common::Array<GameObject *> &result, float x,
 	}
 }
 
+// CScene::GetVisObjVHit (11FDE0): the first visible one from the end of the +176 list
+GameObject *Scene::getVisObjVHit(float x, float y) {
+	for (uint i = _renderables.size(); i > 0; i--) {
+		if ((_renderables[i - 1]->_flags & 4) && _renderables[i - 1]->visibleHit(x, y))
+			return _renderables[i - 1];
+	}
+	return nullptr;
+}
+
 // CScene::GetVisObjVHitInteract (11FE6C): the first from the end of the +176 list
 GameObject *Scene::getVisObjVHitInteract(float x, float y) {
 	for (uint i = _renderables.size(); i > 0; i--) {
@@ -2883,7 +2892,16 @@ bool Scene::update(int counterdiff) {
 }
 
 // CScene::GetCursorType (120C94); the object name next to the cursor is not shown
+// CScene::GetCursorType (120C94)
 int Scene::getCursorType(float x, float y) {
+	if (g_ngi->_gameVersion >= 201509) {
+		GameObject *object = _printTextOnCursor ? getVisObjVHit((int)x, (int)y) : nullptr;
+		if (object)
+			g_ngi->_inputController->setText(object->_title, _textOnCursorOfsX, _textOnCursorOfsY, _cursorFont);
+		else
+			g_ngi->_inputController->setText(Common::String(), 0.0f, -20.0f, g_ngi->getFont("dlg.xml"));
+	}
+
 	int type = 0;
 	if (_controller && _controller->getCursorType(x, y) > 0)
 		type = _controller->getCursorType(x, y);
