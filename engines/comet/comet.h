@@ -145,9 +145,6 @@ protected:
 class CometEngine : public Engine {
 protected:
 	Common::Error run() override;
-	void shutdown();
-
-	bool initGame();
 
 public:
 	CometEngine(OSystem *syst, const CometGameDescription *gameDesc);
@@ -171,12 +168,9 @@ public:
 	// First letter of a language's text file in this version
 	char textFileLetter(Common::Language language) const;
 
-	const char *getGameFile(int fileType);
-
 	const CometGameDescription *_gameDescription;
 
 private:
-	bool detectGame();
 
 //protected:
 // Everything is public during the transition phase to more object-oriented design
@@ -282,8 +276,6 @@ public:
 	void useCurrentInventoryItem();
 	void checkCurrentInventoryItem();
 
-	void stopText();
-
 	void setModuleAndScene(int moduleNumber, int sceneNumber);
 	void updateWalkToDirection(int walkDirection);
 	void updateGame();
@@ -296,23 +288,13 @@ public:
 	void enqueueSceneDecorationForDrawing();
 	void enqueueActorForDrawing(int y, int actorIndex);
 	void updateHeroLife();
-	void handleActorCollision(int actorIndex, Actor *actor, Common::Rect &obstacleRect);
-	void actorMoveAroundObstacle(int actorIndex, Actor *actor, Common::Rect &obstacleRect);
 	void resetVars();
 
 	void drawSpriteQueue();
 	void drawActor(int actorIndex);
 
-	void updateTextDialog();
-	void updateText();
-	void updateTalkAnims();
-	void updatePortraitAnimation(Actor *actor);
-	void updateActorAnimation(Actor *actor);
-	void actorUpdateWalking(Actor *actor, int actorIndex, bool skipCollision, Common::Rect &obstacleRect);
-	bool updateActorPosition(int actorIndex, Common::Rect &obstacleRect);
 	void freeAnimationsAndSceneDecoration();
 
-	int getPortraitTalkAnimNumber();
 	AnimationFrame *getAnimationFrame(int animationSlot, int animIndex, int animFrameIndex);
 
 	void updateScreen();
@@ -328,14 +310,9 @@ public:
 	void beep();
 	void exitGame();
 	int _beepCount;
-	void setText(byte *text);
-	void resetTextValues();
-	void drawDialogTextBubbles();
-	void showTextBubble(int index, byte *text, int textDuration);
 
 	// Scene
 	void initSceneBackground(bool loadingGame = false);
-	void initSceneDecorationBlockingRects();
 	void loadSceneBackground();
 	void loadSceneDecoration();
 	void drawSceneDecoration();
@@ -347,32 +324,7 @@ public:
 
 	void drawLineOfSight();
 
-	void moveActorAroundBounds(int index, Actor *actor);
-
-	void blockInput(int flagIndex);
-	void unblockInput();
-
-	int mouseCalcCursorDirection(int fromX, int fromY, int toX, int toY);
-
-	// Marche
-	bool isAnimationSlotUsed(int16 animationSlot);
-	void clearAnimationSlotByIndex(int16 animationSlot);
 	AnimationResource *getGlobalAnimationResource(int16 animationType);
-	void unloadActorSprite(Actor *actor);
-
-	// Actor
-	void actorInit(int itemIndex, int16 animationSlot);
-	void actorSetDirection(Actor *actor, int direction);
-	void actorSetDirectionAdd(Actor *actor, int directionAdd);
-	void actorSetAnimNumber(Actor *actor, int index);
-	void actorStopWalking(Actor *actor);
-	void actorCalcDirection(Actor *actor);
-	void actorGetNextWalkDestXY(Actor *actor, int &x, int &y);
-	void actorSetPosition(int index, int x, int y);
-	void actorUpdateLife(Actor *actor, int flag);
-	void actorSaveWalkDestXY(Actor *actor);
-	bool actorStartWalking(int actorIndex, int x, int y);
-	Actor *getActor(int index);
 
 	// Misc
 	int comparePointXY(int x, int y, int x2, int y2);
@@ -454,15 +406,12 @@ public:
 public:
 	// Misc
 	int calcDirection(int fromX, int fromY, int toX, int toY);
-	void drawSceneExits();
 
 protected:
 
 private:
 	CometConsole *_console;
 };
-
-void plotProc(int x, int y, int color, void *data = NULL);
 
 } // End of namespace Comet
 

@@ -75,7 +75,6 @@ public:
 	FontResource();
 	~FontResource();
 
-	void setColor(byte color);
 	void drawText(int x, int y, byte *destBuffer, const byte *text, byte color);
 	int getTextWidth(const byte *text);
 private:
