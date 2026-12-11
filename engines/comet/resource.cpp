@@ -333,8 +333,7 @@ void AnimationElement::draw(CometSurface *destSurface, AnimationResource *animat
 // AnimationCel
 
 AnimationCel::~AnimationCel() {
-	if (_dataSize > 0)
-		delete[] _data;
+	delete[] _data;
 }
 
 void AnimationCel::loadFromStream(Common::SeekableReadStream &stream) {
@@ -409,10 +408,13 @@ AnimationCommand *AnimationResource::getElementCommand(int elementIndex, int com
 void AnimationResource::free() {
 	for (Common::Array<AnimationElement*>::iterator iter = _elements.begin(); iter != _elements.end(); ++iter)
 		delete (*iter);
+	_elements.clear();
 	for (Common::Array<AnimationCel*>::iterator iter = _cels.begin(); iter != _cels.end(); ++iter)
 		delete (*iter);
+	_cels.clear();
 	for (Common::Array<AnimationFrameList*>::iterator iter = _anims.begin(); iter != _anims.end(); ++iter)
 		delete (*iter);
+	_anims.clear();
 }
 
 void AnimationResource::internalLoad(Common::MemoryReadStream &stream) {
