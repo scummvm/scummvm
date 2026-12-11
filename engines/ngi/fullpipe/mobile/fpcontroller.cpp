@@ -37,6 +37,7 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/scene.h"
+#include "ngi/fullpipe/mobile/platformservices.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
@@ -1074,8 +1075,7 @@ void FPController::onMessage(const Common::String &message, const Common::String
 	} else if (message == "MSG_SET_SAVING") {
 		setSaving(true);
 	} else if (message == "MSG_RESETDEST") {
-		// the hero's walk queue was interrupted: forget it, the following interaction queue stops
-		if (g_ngi->_gameVersion >= 201509 && queue && queue == _walkQueue) {
+		if (queue == _walkQueue) {
 			if (queue == hero()->getMessageQueue())
 				hero()->setQueue(nullptr);
 			MessageQueue *interactionQueue = _interactionQueue;
@@ -1111,6 +1111,22 @@ void FPController::onMessage(const Common::String &message, const Common::String
 			g_ngi->settings().setIsFull(true);
 			g_ngi->findScene(SC_MAINMENU)->message(message, param, nullptr);
 		}
+	} else if (message == "MSG_SHOW_UPSELL") {
+		const int chapter = atoi(param.c_str());
+		if (!g_ngi->settings().getIsFull() && !g_ngi->settings().isChapterUnlocked(chapter)) {
+			g_ngi->pushScene(SC_UPSELL);
+			_upsellShown = true;
+		}
+	} else if (message == "MSG_CLOSEUPSELL") {
+		if (_upsellShown) {
+			_scene->stopAllQueues();
+			hero()->stopMovementToPrev(false);
+			onCloseUpsell();
+		}
+		_upsellShown = false;
+	} else if (message == "MSG_GAMECENTER_TRY") {
+		if (!platformQuery("PP_GC_IsAuthorized") && !g_ngi->settings().isGCCanceled())
+			platformQuery("PP_GC_Authenticate");
 	}
 }
 

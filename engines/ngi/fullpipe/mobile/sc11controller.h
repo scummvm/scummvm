@@ -56,7 +56,7 @@ public:
 	/** The right button (BTN_ARROW_JUMP or right mouse): jump off the swing, or the arcade is lost */
 	void onRButtonDown();
 	/** The upsell dialog was closed (CFPController has no virtual of this name) */
-	void onCloseUpsell();
+	void onCloseUpsell() override;
 
 	/** The old SwingNextFunc2 (no caller in the original) */
 	void swingNextFunc(AniObject *ani);

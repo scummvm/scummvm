@@ -59,7 +59,7 @@ public:
 	void tryKubik();
 	void onPushButton();
 	void onTrySit(MessageQueue *queue);
-	void onCloseUpsell();
+	void onCloseUpsell() override;
 	void doShowHandle();
 	void doStartCactus();
 	bool onTryStandup();

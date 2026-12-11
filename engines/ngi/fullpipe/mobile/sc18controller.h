@@ -48,7 +48,7 @@ public:
 	void defaultScroll() override;
 	bool canSwipeMan(float x, float y) override;
 	/** vtable slot 72 (288) */
-	virtual void onCloseUpsell();
+	void onCloseUpsell() override;
 
 	void setCloseUpsell();
 	void saveState();

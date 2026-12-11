@@ -76,6 +76,8 @@ public:
 	/** CFPController::SkipArcade clears +213; the controllers of the arcade scenes override it */
 	virtual void skipArcade() { _skipArcade = false; }
 	virtual bool canSwipeMan(float x, float y) { return true; }
+	/** CFPController::OnCloseUpsell (slot 72): empty here */
+	virtual void onCloseUpsell() {}
 	/** CFPController::IsNeedReact (slot 73): tap on something that reacts, ANI_REACT shines there */
 	virtual bool isNeedReact(float x, float y);
 	/** CFPController::CheckTutorial (slot 70): empty here, scenes with a tutorial override it */
@@ -213,6 +215,7 @@ protected:
 	bool _field149 = true; // +149
 	bool _swiped = false; // +212: a swipe was made, the tap is not handled
 	bool _skipArcade = false; // +213
+	bool _upsellShown = false; // +214: the upsell scene was pushed (MSG_SHOW_UPSELL)
 };
 
 /** lrand48() of the Android code: 0 .. 0x7FFFFFFF */
