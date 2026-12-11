@@ -103,10 +103,12 @@ private:
 };
 
 class SoundList : public CObject {
-	Common::Array<Common::ScopedPtr<Sound>> _soundItems;
+	Common::Array<Sound *> _soundItems;
 	Common::ScopedPtr<NGIArchive> _libHandle;
+	bool _ownsSounds = false; // archives: the list owns them, XML: the sound manager
 
  public:
+	~SoundList() override;
 	virtual bool load(MfcArchive &file, const Common::Path &fname);
 	bool load(MfcArchive &file) override { assert(0); return false; } // Disable base class
 	bool loadFile(const Common::Path &fname, const Common::Path &libname);

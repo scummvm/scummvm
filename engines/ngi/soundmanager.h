@@ -28,9 +28,10 @@ namespace NGI {
 
 class Sound;
 
-/** CSoundManager (NGIEngine::_soundManager): the sounds by id, owned by the scene lists */
+/** CSoundManager (NGIEngine::_soundManager): the sounds of XML projects by id, owned by it */
 class SoundManager {
 public:
+	~SoundManager();
 	/** false: the id is known already, the sound was deleted */
 	bool addSound(Sound *sound);
 	void removeSound(Sound *sound);

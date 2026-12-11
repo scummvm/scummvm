@@ -748,6 +748,7 @@ Common::Error NGIEngine::run() {
 		_aniMan = _aniMan2 = nullptr;
 		_currentScene = nullptr;
 		_gameProject = nullptr;
+		_soundManager.stopAll();
 		_gameLoader.reset();
 	} else {
 		delete _modalObject;

@@ -40,6 +40,13 @@
 
 namespace NGI {
 
+SoundList::~SoundList() {
+	if (_ownsSounds) {
+		for (Sound *sound : _soundItems)
+			delete sound;
+	}
+}
+
 bool SoundList::load(MfcArchive &file, const Common::Path &fname) {
 	debugC(5, kDebugLoading, "SoundList::load()");
 
@@ -52,8 +59,9 @@ bool SoundList::load(MfcArchive &file, const Common::Path &fname) {
 		_libHandle.reset();
 	}
 
+	_ownsSounds = true;
 	for (uint i = 0; i < count; i++) {
-		_soundItems[i].reset(new Sound());
+		_soundItems[i] = new Sound();
 		_soundItems[i]->load(file, _libHandle.get());
 	}
 
@@ -74,7 +82,7 @@ bool SoundList::loadFile(const Common::Path &fname, const Common::Path &libname)
 Sound *SoundList::getSound(int id) {
 	for (uint i = 0; i < _soundItems.size(); ++i) {
 		if (_soundItems[i]->getId() == id)
-			return _soundItems[i].get();
+			return _soundItems[i];
 	}
 	return nullptr;
 }
@@ -95,11 +103,11 @@ Sound::Sound(const XmlNode &node, int sceneId) : Sound() {
 // CScene::Init SOUND (123748): CSoundManager::AddSound takes the sound
 void SoundList::addSound(Sound *sound) {
 	if (g_ngi->_soundManager.addSound(sound))
-		_soundItems.emplace_back(sound);
+		_soundItems.push_back(sound);
 }
 
 void SoundList::stopByCreator(int objectId) {
-	for (const auto &sound : _soundItems) {
+	for (Sound *sound : _soundItems) {
 		if (sound->_objectId == objectId)
 			sound->stop();
 	}
@@ -110,6 +118,15 @@ Sound::~Sound() {
 		g_ngi->_soundManager.removeSound(this);
 	unload();
 	delete _handle;
+}
+
+// CSoundManager::~CSoundManager (125488)
+SoundManager::~SoundManager() {
+	while (!_sounds.empty()) {
+		Sound *sound = _sounds.back();
+		_sounds.pop_back();
+		delete sound;
+	}
 }
 
 // CSoundManager::AddSound (1215B0): a map by id, a second sound of the id is deleted

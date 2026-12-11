@@ -27,7 +27,6 @@
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/font.h"
 #include "ngi/scene.h"
-#include "ngi/sound.h"
 #include "ngi/xmlnode.h"
 
 namespace NGI {
@@ -88,11 +87,7 @@ void ChapterController::onShow() {
 	const int textTime = (int)(_fullText.size() + _fullTitle.size()) * _charDelay;
 	g_ngi->_fader.startFade(_fadeIn, MAX(soundTime, textTime), _fadeOut);
 	debugC(2, kDebugSceneLogic, "ChapterController::onShow: %s, hold %d ms", _chapter->_id.c_str(), MAX(soundTime, textTime));
-	// CSoundManager::Play(0x5AE8)
-	if (_scene->_soundList) {
-		if (Sound *sound = _scene->_soundList->getSound(SND_CHAPTER_DLG))
-			sound->play(0);
-	}
+	g_ngi->_soundManager.play(SND_CHAPTER_DLG, 0, -1.0f, -1.0f, 0);
 }
 
 // CChapterController::OnUpdate
