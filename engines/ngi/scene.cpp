@@ -1730,10 +1730,7 @@ uint Scene::loadRoamings(bool all) {
 	for (VisibleObject *object : _roamingObjects) {
 		debugC(4, kDebugLoading, "TryLoadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 		if (all || roamingIsFree(object)) {
-			if (object->_objtype == kObjTypePictureObject)
-				size += static_cast<PictureObject *>(object)->load();
-			else
-				size += static_cast<AniObject *>(object)->load();
+			size += object->load();
 			debugC(4, kDebugLoading, "LoadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 			if (_waitscreen && all)
 				callWaitScreen(getLoadingPercent());
@@ -1747,10 +1744,7 @@ uint Scene::unloadRoamings(bool all) {
 	uint size = 0;
 	for (VisibleObject *object : _roamingObjects) {
 		if (all || roamingIsFree(object)) {
-			if (object->_objtype == kObjTypePictureObject)
-				size += static_cast<PictureObject *>(object)->unload();
-			else
-				size += static_cast<AniObject *>(object)->unload();
+			size += object->unload();
 			debugC(4, kDebugLoading, "UnloadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 			if (_waitscreen)
 				callWaitScreen(0);
