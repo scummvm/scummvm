@@ -187,7 +187,7 @@ void LoadDump::dumpPhase(const Phase *phase, int index, const Movement *movement
 
 void LoadDump::dumpStatics(const Statics *statics) {
 	line(Common::String::format("\tSTATICS %s name %s xy %d,%d some %d,%d delay %d relative %d sound %u loop %d flags %d rect %s tex %s picture %s",
-		idName(statics->_staticsId).c_str(), quoted(statics->_staticsName).c_str(), statics->_x, statics->_y, statics->_someX, statics->_someY, statics->_delayMs, statics->_delayRelative,
+		idName(statics->_id).c_str(), quoted(statics->_title).c_str(), statics->_x, statics->_y, statics->_someX, statics->_someY, statics->_delayMs, statics->_delayRelative,
 		(uint)statics->_soundId, statics->_loopSound, statics->_flags, rectText(statics->_rect).c_str(), textureText(*statics->getTexture()).c_str(), textureText(statics->_picture).c_str()));
 }
 
@@ -196,7 +196,7 @@ void LoadDump::dumpMovement(const Movement *movement) {
 		movement->_flags, movement->_objectFlags, fl(movement->_x).c_str(), fl(movement->_y).c_str(), fl(movement->_z).c_str(), fl(0.0f).c_str(), 128,
 		0));
 	line(Common::String::format("\t\tlink prev %s next %s mirrorPrev %d mirrorNext %d dxt %d cycled %d reverse %d prevStep %d,%d nextStep %d,%d link %d loopDelay %d some %d,%d phases %u",
-		movement->_prevStatic ? idName(movement->_prevStatic->_staticsId).c_str() : "-", movement->_nextStatic ? idName(movement->_nextStatic->_staticsId).c_str() : "-",
+		movement->_prevStatic ? idName(movement->_prevStatic->_id).c_str() : "-", movement->_nextStatic ? idName(movement->_nextStatic->_id).c_str() : "-",
 		movement->_mirrorPrev, movement->_mirrorNext, movement->_dxt, movement->_cycled, movement->_reverse, movement->_prevStepX, movement->_prevStepY, movement->_nextStepX,
 		movement->_nextStepY, movement->_link, movement->_loopDelay, movement->_somePoint.x, movement->_somePoint.y, movement->_phases.size()));
 	Common::String offsets;
@@ -210,7 +210,7 @@ void LoadDump::dumpMovement(const Movement *movement) {
 void LoadDump::dumpAni(AniObject *ani) {
 	line(Common::String::format("ANI %s copy %d cnum %u tl %s,%s pivot %s,%s oldAni %d scene %d statics %s movement %s lastMovement %s", idName(ani->_id).c_str(), ani->_copyId, ani->_cnum,
 		fl(ani->topLeftXF()).c_str(), fl(ani->topLeftYF()).c_str(), fl(ani->pivotXF()).c_str(), fl(ani->pivotYF()).c_str(), ani->_oldAni, ani->_sceneId,
-		ani->currStatics() ? idName(ani->currStatics()->_staticsId).c_str() : "-", ani->currMovement() ? idName(ani->currMovement()->_id).c_str() : "-", idName(ani->_lastMovementId).c_str()));
+		ani->currStatics() ? idName(ani->currStatics()->_id).c_str() : "-", ani->currMovement() ? idName(ani->currMovement()->_id).c_str() : "-", idName(ani->_lastMovementId).c_str()));
 	dumpObject(*ani);
 	for (const Statics *statics : ani->_staticsList)
 		dumpStatics(statics);
@@ -605,7 +605,7 @@ static Common::String entryAniText(const char *kind, const AniObject &ani) {
 	return Common::String::format("%s %s copy %d scene %d class %s tl %s,%s pivot %s,%s z %s flags %d objflags %d statics %s mirror %d movement %s frame %d", kind,
 		LoadDump::idName(ani._id).c_str(), ani._copyId, ani._sceneId, ani._oldAni ? "OLDANI" : "ANI", LoadDump::fl(ani.topLeftXF()).c_str(), LoadDump::fl(ani.topLeftYF()).c_str(),
 		LoadDump::fl(ani.pivotXF()).c_str(), LoadDump::fl(ani.pivotYF()).c_str(), LoadDump::fl(ani._z).c_str(), ani._flags, ani._objectFlags,
-		ani.currStatics() ? LoadDump::idName(ani.currStatics()->_staticsId).c_str() : "-", (ani._flags & 8) != 0, ani.currMovement() ? LoadDump::idName(ani.currMovement()->_id).c_str() : "-",
+		ani.currStatics() ? LoadDump::idName(ani.currStatics()->_id).c_str() : "-", (ani._flags & 8) != 0, ani.currMovement() ? LoadDump::idName(ani.currMovement()->_id).c_str() : "-",
 		ani.currMovement() ? ani.currMovement()->_curFrame : -1);
 }
 

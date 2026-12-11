@@ -654,7 +654,7 @@ MessageQueue *Sc04Controller::doManJump() {
 	AniObject *man = hero();
 	if (man->currMovement() && man->currMovement()->_id != MV_MAN_LOOKLADDER)
 		return nullptr;
-	const int statics = man->currStatics() ? man->currStatics()->_staticsId : 0;
+	const int statics = man->currStatics() ? man->currStatics()->_id : 0;
 	if (statics != ST_MAN_STANDLADDER && statics != ST_MAN_LADDERDOWN)
 		return nullptr;
 
@@ -955,7 +955,7 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 		}
 	} else {
 		MessageQueue *queue = new MessageQueue(_scene, true, 1);
-		if (man->currStatics() && man->currStatics()->_staticsId == ST_MAN_LADDERDOWN)
+		if (man->currStatics() && man->currStatics()->_id == ST_MAN_LADDERDOWN)
 			queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_LOOKLADDERRV, man->_copyId));
 		queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_STARTLADDERD, man->_copyId));
 		queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_FROMLADDER, man->_copyId));

@@ -108,7 +108,7 @@ void sceneHandler17_fillBottle() {
 
 	if (bottle && (bottle->_flags & 4))
 		runQueue(QU_SC17_FILLBOTTLE, 1);
-	else if (mug && (mug->_flags & 4) && mug->currStatics()->_staticsId == ST_MUG17_EMPTY)
+	else if (mug && (mug->_flags & 4) && mug->currStatics()->_id == ST_MUG17_EMPTY)
 		runQueue(QU_SC17_FILLMUG, 1);
 	else if (boot && (boot->_flags & 4))
 		runQueue(QU_SC17_FILLBOOT, 1);

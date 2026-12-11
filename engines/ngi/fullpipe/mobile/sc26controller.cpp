@@ -64,9 +64,9 @@ void Sc26Controller::doHideVent() {
 void Sc26Controller::doShowVent() {
 	if (!_activeVent)
 		return;
-	if (_activeVent->currStatics()->_staticsId == ST_VNT26_UP2)
+	if (_activeVent->currStatics()->_id == ST_VNT26_UP2)
 		_activeVent->setStatic(ST_VNT26_RIGHT2, false);
-	else if (_activeVent->currStatics()->_staticsId == ST_VNT26_RIGHT2)
+	else if (_activeVent->currStatics()->_id == ST_VNT26_RIGHT2)
 		_activeVent->setStatic(ST_VNT26_UP2, false);
 	else
 		return;

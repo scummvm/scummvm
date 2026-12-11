@@ -60,7 +60,7 @@ void scene31_initScene(Scene *sc) {
 }
 
 void sceneHandler31_testCactus(Command *cmd) {
-	if ((g_vars->scene31_cactus->_flags & 4) && g_vars->scene31_cactus->currStatics()->_staticsId == ST_CTS31_GROWN2) {
+	if ((g_vars->scene31_cactus->_flags & 4) && g_vars->scene31_cactus->currStatics()->_id == ST_CTS31_GROWN2) {
 		MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
 		if (mq) {
@@ -89,7 +89,7 @@ int sceneHandler31(Command *cmd) {
 		break;
 
 	case MSG_SC31_PULL:
-		if ( g_vars->scene31_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS)
+		if (g_vars->scene31_plusMinus->currStatics()->_id == ST_PMS_MINUS)
 			g_vars->scene31_plusMinus->setCurStatics(g_vars->scene31_plusMinus->getStatic(ST_PMS_PLUS));
 		else
 			g_vars->scene31_plusMinus->setCurStatics(g_vars->scene31_plusMinus->getStatic(ST_PMS_MINUS));

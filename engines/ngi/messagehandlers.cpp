@@ -215,7 +215,7 @@ int global_messageHandler1(Command *cmd) {
 				g_ngi->_cursorId = PIC_CSR_ITN;
 				if (!g_ngi->_currSelectedInventoryItemId && !g_ngi->_aniMan->currMovement() &&
 					!(g_ngi->_aniMan->_flags & 0x100) && g_ngi->_aniMan->isIdle()) {
-					int st = g_ngi->_aniMan->currStatics()->_staticsId;
+					int st = g_ngi->_aniMan->currStatics()->_id;
 					Command *newex = nullptr;
 
 					if (st == ST_MAN_RIGHT) {

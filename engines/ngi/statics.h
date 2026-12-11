@@ -129,16 +129,14 @@ class Phase : public StaticPhase {
 	int getDynFlags() { return _flags; }
 };
 
-class Statics : public Phase, public GObject {
+/** CStatics: a CGameObject (the id +12, the title +16, the scene +20) with the CPhase at +40 */
+class Statics : public GameObject, public Phase {
  public:
- 	int16 _staticsId;
-	Common::String _staticsName;
 	Texture _picture;
-	/** the CGameObject part of CStatics: +20, +84 (the animation), +4, +8, +36 */
-	Scene *_scene = nullptr;
+	/** CStatics +84: the animation */
 	int _aniId = 0;
-	int _objectFlags = 0;
-	bool _locale = false;
+	/** the flags of the phase, not the runtime flags of the CGameObject */
+	using Phase::_flags;
 
   public:
 	Statics();
@@ -146,7 +144,7 @@ class Statics : public Phase, public GObject {
 	Statics(Scene *scene, int aniId);
 	Statics(Statics *src, bool reverse);
 	/** CStatics::Init (EF69C); the offset is kept negated in _someX, _someY */
-	void init(const XmlNode &node);
+	void init(const XmlNode &node) override;
 
 	bool load(MfcArchive &file) override;
 	void init() override;

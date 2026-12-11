@@ -74,7 +74,7 @@ bool Sc32Controller::canSwipeMan(float x, float y) {
 bool Sc32Controller::isCactusEnabled() const {
 	if (_cactusStarted)
 		return false;
-	return !_cactus->currMovement() && _cactus->currStatics()->_staticsId == ST_CTS_EMPTY && _cactusCounter <= 0x801;
+	return !_cactus->currMovement() && _cactus->currStatics()->_id == ST_CTS_EMPTY && _cactusCounter <= 0x801;
 }
 
 // CSc32Controller::OnSpin (190750): the spin repeats while the cactus is not grown
@@ -86,7 +86,7 @@ void Sc32Controller::onSpin(MessageQueue *queue) {
 			queue->removeCommand(queue->getCurCommandNum() + 1, true);
 	}
 	Command *next = queue->getCommandByIndex(queue->getCurCommandNum() + 1);
-	const bool growing = _cactus->currMovement() ? _cactus->currMovement()->_id == MV_CTS_DEFAULT : _cactus->currStatics()->_staticsId == ST_CTS_GROWUP;
+	const bool growing = _cactus->currMovement() ? _cactus->currMovement()->_id == MV_CTS_DEFAULT : _cactus->currStatics()->_id == ST_CTS_GROWUP;
 	if (_cactus->currMovement() && !growing)
 		return;
 	if (growing) {
@@ -100,7 +100,7 @@ void Sc32Controller::onSpin(MessageQueue *queue) {
 			g_ngi->_taskManager->activateTask("USE_CACTUS_SC32");
 		else
 			g_ngi->_taskManager->activateTask("GET_MUG_FULL_SC33");
-	} else if (_cactus->currStatics()->_staticsId == ST_CTS_EMPTY && _cactusCounter < 0) {
+	} else if (_cactus->currStatics()->_id == ST_CTS_EMPTY && _cactusCounter < 0) {
 		for (int i = 0; i < 2; i++)
 			queue->addCommand(queue->getCurCommandNum() + 1, new Command(next));
 		_scene->runQueue(QU_KDK_DRIZZLE, 4);
@@ -174,7 +174,7 @@ void Sc32Controller::doShowHandle() {
 
 // CSc32Controller::DoStartCactus (190C68)
 void Sc32Controller::doStartCactus() {
-	if (hero()->currStatics()->_staticsId != ST_MAN32_SIT || !_sitting) {
+	if (hero()->currStatics()->_id != ST_MAN32_SIT || !_sitting) {
 		g_ngi->_taskManager->activateTask("USE_DEVICE_SC32");
 		if (!_scene->runQueue(QU_CTS_GROW, 2))
 			warning("sc32::DoStartCactus: m_scene->RunQueue() returned false!");

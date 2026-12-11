@@ -256,7 +256,7 @@ void sceneHandler34_animateAction(Command *cmd) {
 
 	} else if (ox == 916) {
 		if (oy == 286) {
-			int id = g_vars->scene34_vent->currStatics()->_staticsId;
+			int id = g_vars->scene34_vent->currStatics()->_id;
 			if (id == ST_VNT34_UP2) {
 				g_ngi->_aniMan->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
 			} else if (id == ST_VNT34_RIGHT3) {
@@ -269,9 +269,9 @@ void sceneHandler34_animateAction(Command *cmd) {
 }
 
 void sceneHandler34_showVent() {
-	if (g_vars->scene34_vent->currStatics()->_staticsId == ST_VNT34_UP2)
+	if (g_vars->scene34_vent->currStatics()->_id == ST_VNT34_UP2)
 		g_vars->scene34_vent->setStatic(ST_VNT34_RIGHT3);
-	else if (g_vars->scene34_vent->currStatics()->_staticsId == ST_VNT34_RIGHT3)
+	else if (g_vars->scene34_vent->currStatics()->_id == ST_VNT34_RIGHT3)
 		g_vars->scene34_vent->setStatic(ST_VNT34_UP2);
 
 	g_vars->scene34_vent->show1(-1, -1, -1, 0);

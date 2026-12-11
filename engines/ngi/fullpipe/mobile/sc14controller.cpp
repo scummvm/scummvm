@@ -780,7 +780,7 @@ bool Sc14Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 					if (x < center.x + 40.0f) {
 						AniObject *ball = _scene->findAniObjectById(_pink->_id, 0);
 						if (ball->currStatics())
-							ball->setStatic(ball->currStatics()->_staticsId, false);
+							ball->setStatic(ball->currStatics()->_id, false);
 						center = _pink->getCenterF();
 						ball->setCenterF(center.x, center.y);
 						if (runInteraction(_scene, _pink->_id))

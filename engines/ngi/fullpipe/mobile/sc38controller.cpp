@@ -79,10 +79,10 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 		}
 		_bossChatter._counter += elapsed;
 		if (_bossChatter._counter > kIdleTime) {
-			const int state = _boss->currStatics()->_staticsId;
+			const int state = _boss->currStatics()->_id;
 			if (state == ST_GLV_SLEEP2) {
 				_bossChatter._counter = 0;
-			} else if ((_domino0->_flags & 4) && _domino0->currStatics()->_staticsId == ST_DMN38_6) {
+			} else if ((_domino0->_flags & 4) && _domino0->currStatics()->_id == ST_DMN38_6) {
 				if (state == ST_GLV_HAMMER) {
 					_scene->runQueueWithAni(QU_GLV_TAKEDOMINO, _boss, 2);
 					_bossChatter._counter = 0;
@@ -90,23 +90,23 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 					_scene->runQueueWithAni(QU_GLV_TAKEDOMINO_NOHMR, _boss, 2);
 					_bossChatter._counter = 0;
 				}
-			} else if ((_bottle->_flags & 4) && _bottle->currStatics()->_staticsId == ST_BTL38_FULL && state == ST_GLV_NOHAMMER) {
+			} else if ((_bottle->_flags & 4) && _bottle->currStatics()->_id == ST_BTL38_FULL && state == ST_GLV_NOHAMMER) {
 				_scene->runQueueObject(copyQueue(_scene, QU_GLV_DRINKBOTTLE), _boss, 2);
 				_bossChatter._counter = 0;
 			} else {
 				int queueId = 0;
-				if (random31() <= kChance && _boss->currStatics()->_staticsId == ST_GLV_HAMMER) {
+				if (random31() <= kChance && _boss->currStatics()->_id == ST_GLV_HAMMER) {
 					queueId = QU_GLV_HMRKICK;
 				} else if (random31() > kChance) {
 					if (random31() <= kChance) {
-						const int current = _boss->currStatics()->_staticsId;
+						const int current = _boss->currStatics()->_id;
 						if (current == ST_GLV_HAMMER)
 							queueId = QU_GLV_DRINK;
 						else if (current == ST_GLV_NOHAMMER)
 							queueId = QU_GLV_DRINK_NOHMR;
 					}
 				} else {
-					const int current = _boss->currStatics()->_staticsId;
+					const int current = _boss->currStatics()->_id;
 					if (current == ST_GLV_HAMMER)
 						queueId = QU_GLV_PROPOSE;
 					else if (current == ST_GLV_NOHAMMER)
@@ -127,7 +127,7 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 		if (_tallyChatter._counter > kIdleTime) {
 			int queueId = 0;
 			if (random31() <= kChance) {
-				const int current = _domino1->currStatics()->_staticsId;
+				const int current = _domino1->currStatics()->_id;
 				if (current == ST_DMN38_NORM3)
 					queueId = QU_DLD_TAKE1;
 				else if (current == ST_DMN38_NORM4)
@@ -153,14 +153,14 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 		if (_shortyChatter._counter > kIdleTime) {
 			int queueId = 0;
 			if (random31() > kChance) {
-				if (random31() <= kChance && _shorty->currStatics()->_staticsId == ST_MLS_LEFT2) {
+				if (random31() <= kChance && _shorty->currStatics()->_id == ST_MLS_LEFT2) {
 					queueId = QU_MLS_BLINK;
-				} else if (_boss->currStatics()->_staticsId != ST_GLV_SLEEP2 && _bossChatter._counter > 2490 && random31() <= 0x3FFFFFFE &&
-						_shorty->currStatics()->_staticsId == ST_MLS_LEFT2) {
+				} else if (_boss->currStatics()->_id != ST_GLV_SLEEP2 && _bossChatter._counter > 2490 && random31() <= 0x3FFFFFFE &&
+						_shorty->currStatics()->_id == ST_MLS_LEFT2) {
 					queueId = QU_MLS_HAND;
 				}
 			} else {
-				const int current = _shorty->currStatics()->_staticsId;
+				const int current = _shorty->currStatics()->_id;
 				if (current == ST_MLS_RIGHT2)
 					queueId = QU_MLS_TURNL;
 				else if (current == ST_MLS_LEFT2)
@@ -177,14 +177,14 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 // CSc38Controller::OnHmrKick (195DE0)
 void Sc38Controller::onHmrKick() {
 	if (!_shorty->currMovement() && (_shorty->_flags & 4)) {
-		if (_shortyChatter._counter > 1 && _shorty->currStatics()->_staticsId == ST_MLS_LEFT2 && random31() <= 214748363) {
+		if (_shortyChatter._counter > 1 && _shorty->currStatics()->_id == ST_MLS_LEFT2 && random31() <= 214748363) {
 			_scene->runQueue(QU_MLS_TURNR);
 			_shortyChatter._counter = 0;
 		}
 	}
 	const Vector2 center = _domino1->getCenterF();
 	_domino1->setCenterF(center.x, center.y - 2.0f);
-	const int state = _dominos->currStatics()->_staticsId;
+	const int state = _dominos->currStatics()->_id;
 	if (state == ST_DMS_3)
 		_dominos->startMovement(MV_DMS_THREE, 0, -1);
 	else if (state == ST_DMS_4)
@@ -200,7 +200,7 @@ void Sc38Controller::onPostHmrKick() {
 // CSc38Controller::OnDrink (195F00)
 void Sc38Controller::onDrink() {
 	if (!_shorty->currMovement() && (_shorty->_flags & 4)) {
-		if (_shortyChatter._counter > 0 && _shorty->currStatics()->_staticsId == ST_MLS_LEFT2 && random31() <= 214748363) {
+		if (_shortyChatter._counter > 0 && _shorty->currStatics()->_id == ST_MLS_LEFT2 && random31() <= 214748363) {
 			_scene->runQueue(QU_MLS_TURNR);
 			_shortyChatter._counter = 0;
 		}
@@ -221,7 +221,7 @@ void Sc38Controller::onPropose() {
 void Sc38Controller::onHand() {
 	if (!_boss->currMovement() && (_boss->_flags & 4)) {
 		if (_bossChatter._counter > 0 && random31() != 0x7FFFFFFF) {
-			const int state = _boss->currStatics()->_staticsId;
+			const int state = _boss->currStatics()->_id;
 			if (state == ST_GLV_HAMMER)
 				_scene->runQueue(QU_GLV_TOSMALL);
 			else if (state == ST_GLV_NOHAMMER)
@@ -235,7 +235,7 @@ void Sc38Controller::onHand() {
 void Sc38Controller::onTryTakeBottle() {
 	MessageQueue *queue = _boss->getMessageQueue();
 	if (!queue || queue->canInterrupt()) {
-		if (_boss->currStatics()->_staticsId == ST_GLV_NOHAMMER) {
+		if (_boss->currStatics()->_id == ST_GLV_NOHAMMER) {
 			_boss->setStatic(ST_GLV_NOHAMMER, false);
 			_boss->startMovement(MV_GLV_LOOKMAN, 0, -1);
 		} else {
@@ -278,7 +278,7 @@ void Sc38Controller::testBottle() {
 // CSc38Controller::OnHide (196278)
 void Sc38Controller::onHide() {
 	_bossWaits = false;
-	if (_dominos && (_dominos->_flags & 4) && _dominos->currStatics()->_staticsId == ST_DMS_4)
+	if (_dominos && (_dominos->_flags & 4) && _dominos->currStatics()->_id == ST_DMS_4)
 		_dominos->setStatic(ST_DMS_3, false);
 	if (_tutorial != "UNDEF") {
 		g_ngi->_tutorialManager->finishTutorial(_tutorial);

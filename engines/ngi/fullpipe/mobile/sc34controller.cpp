@@ -86,9 +86,9 @@ void Sc34Controller::doHideStool() {
 
 // CSc34Controller::OnShowVent (192854)
 void Sc34Controller::onShowVent() {
-	if (_vent->currStatics()->_staticsId == ST_VNT34_UP2)
+	if (_vent->currStatics()->_id == ST_VNT34_UP2)
 		_vent->setStatic(ST_VNT34_RIGHT3, false);
-	else if (_vent->currStatics()->_staticsId == ST_VNT34_RIGHT3)
+	else if (_vent->currStatics()->_id == ST_VNT34_RIGHT3)
 		_vent->setStatic(ST_VNT34_UP2, false);
 	_vent->_flags |= 4;
 }
@@ -208,9 +208,9 @@ bool Sc34Controller::onMouseDown(float x, float y) {
 		if (fabsf(heroX - 887.0f) > 3.0f || fabsf(heroY - 369.0f) > 3.0f) {
 			if (fabsf(heroX - 917.0f) <= 3.0f) {
 				if (fabsf(heroY - 285.0f) <= 3.0f) {
-					if (_vent->currStatics()->_staticsId == ST_VNT34_UP2)
+					if (_vent->currStatics()->_id == ST_VNT34_UP2)
 						hero()->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
-					else if (_vent->currStatics()->_staticsId == ST_VNT34_RIGHT3)
+					else if (_vent->currStatics()->_id == ST_VNT34_RIGHT3)
 						hero()->startMovement(MV_MAN34_TURNVENT_L, 0, -1);
 				} else if (fabsf(heroY - 344.0f) <= 3.0f) {
 					hero()->startMovement(MV_MAN34_TRY, 0, -1);

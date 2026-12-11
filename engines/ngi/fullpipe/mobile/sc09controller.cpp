@@ -263,7 +263,7 @@ void Sc09Controller::checkTutorial() {
 
 // CSc09Controller::TestGrit (1714CC)
 void Sc09Controller::testGrit() {
-	if (!_grit->currStatics() || _grit->currStatics()->_staticsId != ST_GRT9_GRIT)
+	if (!_grit->currStatics() || _grit->currStatics()->_id != ST_GRT9_GRIT)
 		return;
 	const InventoryItem *coin = g_ngi->_inventory->getItemByName("ANI_INV_COIN");
 	bool bootEgg = false;
@@ -724,7 +724,7 @@ void Sc09Controller::onUpdate(uint32 elapsed) {
 		return;
 	}
 	FPController::onUpdate(elapsed);
-	if (!hero()->currMovement() && hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT)
+	if (!hero()->currMovement() && hero()->currStatics() && hero()->currStatics()->_id == ST_MAN9_SHOOT)
 		_shootIdle += elapsed;
 	if ((uint32)_shootIdle > 9999) {
 		doStopShoot();
@@ -832,7 +832,7 @@ bool Sc09Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 		}
 	}
 	if (!done) {
-		if (hero()->currStatics() && hero()->currStatics()->_staticsId == ST_MAN9_SHOOT) {
+		if (hero()->currStatics() && hero()->currStatics()->_id == ST_MAN9_SHOOT) {
 			if (_spitter->visibleHit(x, y))
 				doShoot();
 		}

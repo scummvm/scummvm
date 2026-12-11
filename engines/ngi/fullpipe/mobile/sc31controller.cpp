@@ -45,7 +45,7 @@ Sc31Controller::~Sc31Controller() {
 
 // CSc31Controller::DoTestCactus (18FEBC)
 void Sc31Controller::doTestCactus(MessageQueue *queue) {
-	if ((_cactus->_flags & 4) && _cactus->currStatics()->_staticsId == ST_CTS31_GROWN2 && queue)
+	if ((_cactus->_flags & 4) && _cactus->currStatics()->_id == ST_CTS31_GROWN2 && queue)
 		queue->stop(false);
 }
 
@@ -125,7 +125,7 @@ void Sc31Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_SC31_PULL") {
-		_plusMinus->setStatic(_plusMinus->currStatics()->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
+		_plusMinus->setStatic(_plusMinus->currStatics()->_id == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SC15_STOPCHANTING") {
 		g_ngi->stopAllSoundInstances(SND_31_001);
 		_chantTimer = 120;

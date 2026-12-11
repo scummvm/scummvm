@@ -165,22 +165,22 @@ void sceneHandler25_enterTruba() {
 
 	g_ngi->_aniMan->getPicAniInfo(info);
 	g_ngi->_aniMan->resetQueue();
-	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_staticsId);
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_id);
 
 	int x = g_ngi->_aniMan->pivotX();
 	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_ngi->_aniMan->currStatics()->_staticsId;
+	int id = g_ngi->_aniMan->currStatics()->_id;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 634 && y == 502) {
 		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_MANTOTRUBA;
-	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 632 && y == 502) {
-		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+	} else if (id == (ST_MAN25_ONBOARD | 0x4000) && x == 632 && y == 502) {
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD | 0x4000);
 
 		qid = QU_SC25_MANTOTRUBA_R;
 	}
@@ -200,22 +200,22 @@ void sceneHandler25_toLadder() {
 
 	g_ngi->_aniMan->getPicAniInfo(info);
 	g_ngi->_aniMan->resetQueue();
-	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_staticsId);
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_id);
 
 	int x = g_ngi->_aniMan->pivotX();
 	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_ngi->_aniMan->currStatics()->_staticsId;
+	int id = g_ngi->_aniMan->currStatics()->_id;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 307 && y == 502) {
 		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_BACKTOLADDER;
-	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 192 && y == 502) {
-		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+	} else if (id == (ST_MAN25_ONBOARD | 0x4000) && x == 192 && y == 502) {
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD | 0x4000);
 
 		qid = QU_SC25_BOARDTOLADDER;
 	}
@@ -262,14 +262,14 @@ void sceneHandler25_animateBearders() {
 
 void sceneHandler25_sneeze() {
 	if (g_ngi->_rnd.getRandomNumber(32767) % 10) {
-		if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN25_ONBOARD) {
+		if (g_ngi->_aniMan->currStatics()->_id == ST_MAN25_ONBOARD) {
 			g_ngi->_aniMan->startMovement(MV_MAN25_ONBOARD, 0, -1);
-		} else if (g_ngi->_aniMan->currStatics()->_staticsId == (ST_MAN25_ONBOARD|0x4000)) {
+		} else if (g_ngi->_aniMan->currStatics()->_id == (ST_MAN25_ONBOARD | 0x4000)) {
 			g_ngi->_aniMan->startMovement(rMV_MAN25_ONBOARD, 0, -1);
 		}
-	} else if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN25_ONBOARD) {
+	} else if (g_ngi->_aniMan->currStatics()->_id == ST_MAN25_ONBOARD) {
 		g_ngi->_aniMan->startMovement(MV_MAN25_CHIH, 0, -1);
-	} else if (g_ngi->_aniMan->currStatics()->_staticsId == (ST_MAN25_ONBOARD|0x4000)) {
+	} else if (g_ngi->_aniMan->currStatics()->_id == (ST_MAN25_ONBOARD | 0x4000)) {
 		g_ngi->_aniMan->startMovement(rMV_MAN25_CHIH, 0, -1);
 	}
 }
@@ -279,22 +279,22 @@ void sceneHandler25_rowShovel() {
 
 	g_ngi->_aniMan->getPicAniInfo(info);
 	g_ngi->_aniMan->resetQueue();
-	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_staticsId);
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_id);
 
 	int x = g_ngi->_aniMan->pivotX();
 	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_ngi->_aniMan->currStatics()->_staticsId;
+	int id = g_ngi->_aniMan->currStatics()->_id;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 370 && y == 502) {
 		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_ROWTOTRUBA;
-	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 632 && y == 502) {
-		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+	} else if (id == (ST_MAN25_ONBOARD | 0x4000) && x == 632 && y == 502) {
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD | 0x4000);
 
 		qid = QU_SC25_ROWTOLADDER;
 
@@ -313,22 +313,22 @@ void sceneHandler25_rowHand() {
 
 	g_ngi->_aniMan->getPicAniInfo(info);
 	g_ngi->_aniMan->resetQueue();
-	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_staticsId);
+	g_ngi->_aniMan->setStatic(g_ngi->_aniMan->currStatics()->_id);
 
 	int x = g_ngi->_aniMan->pivotX();
 	int y = g_ngi->_aniMan->pivotY();
 
 	g_ngi->_aniMan->setPicAniInfo(info);
 
-	int id = g_ngi->_aniMan->currStatics()->_staticsId;
+	int id = g_ngi->_aniMan->currStatics()->_id;
 	int qid = 0;
 
 	if (id == ST_MAN25_ONBOARD && x == 370 && y == 502) {
 		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_TRYROWHAND;
-	} else if (id == (ST_MAN25_ONBOARD|0x4000) && x == 632 && y == 502) {
-		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD|0x4000);
+	} else if (id == (ST_MAN25_ONBOARD | 0x4000) && x == 632 && y == 502) {
+		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD | 0x4000);
 
 		qid = QU_SC25_TRYROWHAND_R;
 	}
@@ -340,8 +340,8 @@ void sceneHandler25_rowHand() {
 }
 
 void sceneHandler25_putBoard() {
-	if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_STANDLADDER
-		|| g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_LADDERDOWN_R) {
+	if (g_ngi->_aniMan->currStatics()->_id == ST_MAN_STANDLADDER
+		|| g_ngi->_aniMan->currStatics()->_id == ST_MAN_LADDERDOWN_R) {
 		g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
 		g_ngi->_aniMan->setPos(281, 481);
 
@@ -354,8 +354,8 @@ void sceneHandler25_putBoard() {
 }
 
 void sceneHandler25_tryWater() {
-	if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_STANDLADDER
-		|| g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_LADDERDOWN_R) {
+	if (g_ngi->_aniMan->currStatics()->_id == ST_MAN_STANDLADDER
+		|| g_ngi->_aniMan->currStatics()->_id == ST_MAN_LADDERDOWN_R) {
 		g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
 
 		runQueue(QU_SC25_TRYWATER, 1);
@@ -377,7 +377,7 @@ void sceneHandler25_tryRow(int obj) {
 	int qid = 0;
 
 	if (x == 788 && y == 468) {
-		if (g_vars->scene25_board->currStatics()->_staticsId == ST_BRD25_RIGHT2) {
+		if (g_vars->scene25_board->currStatics()->_id == ST_BRD25_RIGHT2) {
 			if (obj == ANI_INV_BROOM) {
 				g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
@@ -408,7 +408,7 @@ void sceneHandler25_tryRow(int obj) {
 
 				g_ngi->playSound(SND_25_028, 0);
 			}
-		} else if (g_vars->scene25_board->currStatics()->_staticsId == (ST_BRD25_RIGHT2 | 0x4000) && !obj) {
+		} else if (g_vars->scene25_board->currStatics()->_id == (ST_BRD25_RIGHT2 | 0x4000) && !obj) {
 			g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 			runQueue(QU_SC25_TRUBATOBOARD, 1);
@@ -419,8 +419,8 @@ void sceneHandler25_tryRow(int obj) {
 }
 
 void sceneHandler25_ladderUp() {
-	if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_STANDLADDER
-		|| g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_LADDERDOWN_R) {
+	if (g_ngi->_aniMan->currStatics()->_id == ST_MAN_STANDLADDER
+		|| g_ngi->_aniMan->currStatics()->_id == ST_MAN_LADDERDOWN_R) {
 		g_ngi->_aniMan->setStatic(ST_MAN_STANDLADDER);
 
 		runQueue(QU_SC25_LADDERUP, 1);
@@ -428,8 +428,8 @@ void sceneHandler25_ladderUp() {
 }
 
 void sceneHandler25_backToPipe() {
-	if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_staticsId == (ST_MAN_RIGHT|0x4000)) {
-		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT|0x4000);
+	if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == (ST_MAN_RIGHT | 0x4000)) {
+		g_ngi->_aniMan->setStatic(ST_MAN_RIGHT | 0x4000);
 
 		runQueue(QU_SC25_BACKTOTRUBA, 1);
 	}
@@ -503,7 +503,7 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 		int movId = ani->currMovement()->_id;
 		int idx = ani->currMovement()->_curFrame;
 
-		ani->setStatic(ani->currMovement()->_prevStatic->_staticsId);
+		ani->setStatic(ani->currMovement()->_prevStatic->_id);
 		ani->setPos(newx, newy);
 
 		ani->startMovement(movId, mq->_listId, -1);
@@ -513,7 +513,7 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 		if (!lastEx)
 			error("sceneHandler25_walkOnLadder(): Incorrect state. Please report this to sev");
 
-		ani->setStatic(ani->getMovement(lastEx->_messageNum)->_prevStatic->_staticsId);
+		ani->setStatic(ani->getMovement(lastEx->_messageNum)->_prevStatic->_id);
 		ani->setPos(newx, newy);
 		ani->restartMessageQueue(mq);
 	}
@@ -523,7 +523,7 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 
 bool sceneHandler25_isOnLadder(Command *cmd) {
 	if ((g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id == MV_MAN_GOLADDERDOWN)
-		|| g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_GOLADDERD) {
+		|| g_ngi->_aniMan->currStatics()->_id == ST_MAN_GOLADDERD) {
 		Interact *inter = getGameLoaderInteractionController()->findInteraction(PIC_SC25_LADDERDOWN, ANI_MAN, cmd->_param);
 
 		if (!inter)
@@ -628,7 +628,7 @@ int sceneHandler25(Command *cmd) {
 
 		if (g_vars->scene25_board->_flags & 4) {
 			if (!g_vars->scene25_board->currMovement()) {
-				if (g_vars->scene25_board->currStatics()->_staticsId & 0x4000)
+				if (g_vars->scene25_board->currStatics()->_id & 0x4000)
 					g_vars->scene25_board->startMovement(rMV_BRD25_RIGHT, 0, -1);
 				else
 					g_vars->scene25_board->startMovement(MV_BRD25_RIGHT, 0, -1);

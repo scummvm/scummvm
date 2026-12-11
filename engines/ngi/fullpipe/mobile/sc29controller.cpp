@@ -137,13 +137,13 @@ void Sc29Controller::tryShoot() {
 		return;
 	if (!(_manX < 1310.0f))
 		return;
-	if (random31() > 0x3FFFFFFF && !_shooter1->currMovement() && _shooter1->currStatics()->_staticsId == ST_STR1_RIGHT) {
+	if (random31() > 0x3FFFFFFF && !_shooter1->currMovement() && _shooter1->currStatics()->_id == ST_STR1_RIGHT) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 shooter 1 shoots, hero at %d", g_system->getMillis(), (int)_manX);
 		_shooter1->startMovement(MV_STR1_SHOOT, 0, -1);
 		_shootCountdown = 0;
 		return;
 	}
-	if (!_shooter2->currMovement() && _shooter2->currStatics()->_staticsId == ST_STR2_RIGHT && (_shooter2->_flags & 4)) {
+	if (!_shooter2->currMovement() && _shooter2->currStatics()->_id == ST_STR2_RIGHT && (_shooter2->_flags & 4)) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 shooter 2 shoots, hero at %d", g_system->getMillis(), (int)_manX);
 		_shooter2->startMovement(MV_STR2_SHOOT, 0, -1);
 		_shootCountdown = 0;
@@ -152,7 +152,7 @@ void Sc29Controller::tryShoot() {
 
 // CSc29Controller::HitAssGreen (18CC1C)
 void Sc29Controller::hitAssGreen() {
-	if (_ass->currStatics()->_staticsId == ST_ASS_NORM) {
+	if (_ass->currStatics()->_id == ST_ASS_NORM) {
 		_ass->setStatic(ST_ASS_NORM, false);
 		_ass->startMovement(MV_ASS_HITGREEN, 0, -1);
 	}
@@ -160,7 +160,7 @@ void Sc29Controller::hitAssGreen() {
 
 // CSc29Controller::HitAssRed (18CC60)
 void Sc29Controller::hitAssRed() {
-	if (_ass->currStatics()->_staticsId == ST_ASS_NORM) {
+	if (_ass->currStatics()->_id == ST_ASS_NORM) {
 		_ass->setStatic(ST_ASS_NORM, false);
 		_ass->startMovement(MV_ASS_HITRED, 0, -1);
 	}
@@ -288,7 +288,7 @@ void Sc29Controller::doJumpfromR() {
 // CSc29Controller::UpdateManRideRight (18D374)
 void Sc29Controller::updateManRideRight() {
 	AniObject *man = hero();
-	if (man->currStatics()->_staticsId == ST_MAN29_RUNR) {
+	if (man->currStatics()->_id == ST_MAN29_RUNR) {
 		if (_manX <= 1436.0f) {
 			_shootDelay = (int)(_shootDelayMin + ((_shootDelayMax - _shootDelayMin) * (1310.0f - _manX)) / 959.0f);
 			if (!_manIsHit && !man->getMessageQueue()) {
@@ -348,7 +348,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 		const Vector2 center = ani->getCenterF();
 		float x = center.x;
 		const float y = center.y;
-		if (!ani->currMovement() && ani->currStatics()->_staticsId == ST_BRDCMN_RIGHT) {
+		if (!ani->currMovement() && ani->currStatics()->_id == ST_BRDCMN_RIGHT) {
 			x = x - (float)elapsed * 0.092f;
 			if ((x - _manX) < 100.0f || !_arcadeIsOn) {
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT1), 0, 0);
@@ -359,7 +359,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 				_bearders[i]._counter = 0;
 			}
 		}
-		if (!_bearders[i]._ani->currMovement() && _bearders[i]._ani->currStatics()->_staticsId == ST_BRDCMN_GOR)
+		if (!_bearders[i]._ani->currMovement() && _bearders[i]._ani->currStatics()->_id == ST_BRDCMN_GOR)
 			_bearders[i]._ani->startMovement(MV_BRDCMN_GOR, 0, -1);
 		ani = _bearders[i]._ani;
 		if (ani->currMovement() && ani->_lastMovementId == MV_BRDCMN_GOR) {
@@ -411,7 +411,7 @@ void Sc29Controller::doJumptoL() {
 
 // CSc29Controller::TryEscapeShooters (18DAC0)
 void Sc29Controller::tryEscapeShooters() {
-	if (!_shooter1->currMovement() && !_shooter2->currMovement() && _shooter1->currStatics()->_staticsId == ST_STR1_RIGHT) {
+	if (!_shooter1->currMovement() && !_shooter2->currMovement() && _shooter1->currStatics()->_id == ST_STR1_RIGHT) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 the hero escapes the shooters", g_system->getMillis());
 		_shootCountdown = 0;
 		_shooter1->setStatic(ST_STR1_STAND, false);

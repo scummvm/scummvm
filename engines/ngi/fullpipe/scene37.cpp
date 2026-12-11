@@ -170,7 +170,7 @@ void sceneHandler37_updateRing(int ringNum) {
 	for (int i = 0; i < g_vars->scene37_rings[ringNum]->numSubRings; i++) {
 		ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[ringNum]->subRings[i]);
 
-		if ((ani->currMovement() && ani->currMovement()->_id != MV_RNG_CLOSE) || ani->currStatics()->_staticsId != ST_RNG_CLOSED2) {
+		if ((ani->currMovement() && ani->currMovement()->_id != MV_RNG_CLOSE) || ani->currStatics()->_id != ST_RNG_CLOSED2) {
 			ani->setStatic(ST_RNG_OPEN);
 			ani->startMovement(MV_RNG_CLOSE, 0, -1);
 		} else {
@@ -185,13 +185,13 @@ void sceneHandler37_updateRing(int ringNum) {
 		for (int j = 0; j < g_vars->scene37_rings[i]->numSubRings; j++) {
 			ani = g_ngi->_currentScene->findAniObjectById(ANI_RING, g_vars->scene37_rings[i]->subRings[j]);
 
-			debugC(2, kDebugSceneLogic, "ring[%d][%d]: mov: %d st: %d", i, j, (ani->currMovement() ? ani->currMovement()->_id : 0), ani->currStatics()->_staticsId);
+			debugC(2, kDebugSceneLogic, "ring[%d][%d]: mov: %d st: %d", i, j, (ani->currMovement() ? ani->currMovement()->_id : 0), ani->currStatics()->_id);
 
 			if (ani->currMovement()) {
 				if (ani->currMovement()->_id == MV_RNG_CLOSE)
 					g_vars->scene37_pipeIsOpen = false;
 			} else {
-				if (ani->currStatics()->_staticsId == ST_RNG_CLOSED2)
+				if (ani->currStatics()->_id == ST_RNG_CLOSED2)
 					g_vars->scene37_pipeIsOpen = false;
 			}
 		}

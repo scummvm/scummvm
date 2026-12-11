@@ -944,7 +944,7 @@ bool VisibleObject::getPicAniInfo(PicAniInfo &info) {
 		info.priority = ani->_z;
 
 		if (ani->currStatics())
-			info.staticsId = ani->currStatics()->_staticsId;
+			info.staticsId = ani->currStatics()->_id;
 
 		if (ani->currMovement()) {
 			info.movementId = ani->currMovement()->_id;

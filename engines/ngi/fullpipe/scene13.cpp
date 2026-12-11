@@ -105,7 +105,7 @@ void sceneHandler13_openBridge() {
 }
 
 void sceneHandler13_testClose() {
-	int id = g_vars->scene13_handleL->currStatics()->_staticsId;
+	int id = g_vars->scene13_handleL->currStatics()->_id;
 
 	if (id == ST_HDLL_UP)
 		runQueue(QU_SC13_CLOSEFAIL, 1);
@@ -114,7 +114,7 @@ void sceneHandler13_testClose() {
 }
 
 void sceneHandler13_testOpen() {
-	switch (g_vars->scene13_handleR->currStatics()->_staticsId) {
+	switch (g_vars->scene13_handleR->currStatics()->_id) {
 	case ST_HDLR_DOWN:
 		runQueue(QU_SC13_OPENFAIL, 1);
 		break;

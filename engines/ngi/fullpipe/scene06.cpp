@@ -53,7 +53,7 @@ int scene06_updateCursor() {
 			return PIC_CSR_ARCADE2_D;
 		}
 		if (g_ngi->_aniMan == g_ngi->_objectAtCursor) {
-			if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN6_BALL && g_ngi->_cursorId == PIC_CSR_DEFAULT) {
+			if (g_ngi->_aniMan->currStatics()->_id == ST_MAN6_BALL && g_ngi->_cursorId == PIC_CSR_DEFAULT) {
 				g_ngi->_cursorId = PIC_CSR_ITN;
 
 				return PIC_CSR_ITN;
@@ -256,7 +256,7 @@ void sceneHandler06_buttonPush() {
 	if (g_vars->scene06_invHandle)
 		if (g_vars->scene06_invHandle->_flags & 4)
 			if (g_vars->scene06_invHandle->currStatics())
-				if (g_vars->scene06_invHandle->currStatics()->_staticsId == ST_HDL_PLUGGED)
+				if (g_vars->scene06_invHandle->currStatics()->_id == ST_HDL_PLUGGED)
 					runQueue(QU_SC6_FALLHANDLE, 1);
 }
 
@@ -308,11 +308,11 @@ void sceneHandler06_startAiming() {
 }
 
 void sceneHandler06_takeBall() {
-	if (g_vars->scene06_currentBall && !g_vars->scene06_currentBall->currMovement() && g_vars->scene06_currentBall->currStatics()->_staticsId == ST_NBL_NORM) {
+	if (g_vars->scene06_currentBall && !g_vars->scene06_currentBall->currMovement() && g_vars->scene06_currentBall->currStatics()->_id == ST_NBL_NORM) {
 		if (abs(1158 - g_ngi->_aniMan->pivotX()) > 1
 			|| abs(452 - g_ngi->_aniMan->pivotY()) > 1
 			|| g_ngi->_aniMan->currMovement()
-			|| g_ngi->_aniMan->currStatics()->_staticsId != (0x4000 | ST_MAN_RIGHT)) {
+			|| g_ngi->_aniMan->currStatics()->_id != (0x4000 | ST_MAN_RIGHT)) {
 			MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 1158, 452, 1, (0x4000 | ST_MAN_RIGHT));
 
 			if (mq) {
@@ -653,7 +653,7 @@ int sceneHandler06(Command *ex) {
 						sceneHandler06_takeBall();
 
 					ex->_cmd = kCmdNone;
-				} else if (g_vars->scene06_ballInHands && g_ngi->_aniMan == st && !g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN6_BALL) {
+				} else if (g_vars->scene06_ballInHands && g_ngi->_aniMan == st && !g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == ST_MAN6_BALL) {
 					g_vars->scene06_sceneClickX = ex->_sceneClickX;
 					g_vars->scene06_sceneClickY = ex->_sceneClickY;
 

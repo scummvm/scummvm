@@ -200,7 +200,7 @@ void sceneHandler27_clickBat(Command *cmd) {
 #endif
 
 	if (ABS(bx - g_ngi->_aniMan->pivotX()) > 1 || ABS(by - g_ngi->_aniMan->pivotY()) > 1
-		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
+		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, bx, by, 1, ST_MAN_RIGHT);
 
 		if (mq) {
@@ -303,7 +303,7 @@ bool sceneHandler27_batFallLogic(uint batn) {
 	if (y >= bat->currX)
 		return false;
 
-	if (bat->currX - y > 15.0 || bat->ani->currStatics()->_staticsId == ST_BTA_FALL) {
+	if (bat->currX - y > 15.0 || bat->ani->currStatics()->_id == ST_BTA_FALL) {
 		bat->ani->_z = 2020;
 
 		g_vars->scene27_var07.push_back(bat);
@@ -406,12 +406,12 @@ void sceneHandler27_batSetColors(int batn) {
 	Bat *bat = g_vars->scene27_bats[batn];
 
 	if (g_vars->scene27_hitZone->hit((int)bat->currX, (int)bat->currY) ) {
-		if (bat->ani->currStatics()->_staticsId == ST_BTA_NORM) {
+		if (bat->ani->currStatics()->_id == ST_BTA_NORM) {
 			if (!bat->ani->currMovement())
 				bat->ani->setCurStatics(bat->ani->getStatic(ST_BTA_HILITE));
 		}
 	} else {
-		if (bat->ani->currStatics()->_staticsId == ST_BTA_HILITE) {
+		if (bat->ani->currStatics()->_id == ST_BTA_HILITE) {
 			if (!bat->ani->currMovement())
 				bat->ani->setCurStatics(bat->ani->getStatic(ST_BTA_NORM));
 		}
@@ -453,7 +453,7 @@ void sceneHandler27_batLogic() {
 
 		int mv;
 
-		switch (g_vars->scene27_batHandler->currStatics()->_staticsId) {
+		switch (g_vars->scene27_batHandler->currStatics()->_id) {
 		case ST_BTH_5:
 			mv = MV_BTH_5_4;
 			break;
@@ -508,7 +508,7 @@ void sceneHandler27_calcWinArcade() {
 		int numHilite = 0;
 
 		for (uint i = 0; i < g_vars->scene27_bats.size(); i++) {
-			if (g_vars->scene27_bats[i]->ani->currStatics()->_staticsId == ST_BTA_HILITE)
+			if (g_vars->scene27_bats[i]->ani->currStatics()->_id == ST_BTA_HILITE)
 				numHilite++;
 		}
 
@@ -684,7 +684,7 @@ int sceneHandler27(Command *cmd) {
 		if (g_vars->scene27_wipeIsNeeded) {
 			sceneHandler27_wipeDo();
 
-			if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_RIGHT)
+			if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == ST_MAN_RIGHT)
 				g_ngi->_aniMan->startMovement(MV_MAN27_FLOW, 0, -1);
 		}
 

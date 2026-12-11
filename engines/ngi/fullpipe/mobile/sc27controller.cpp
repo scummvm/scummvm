@@ -214,11 +214,11 @@ bool Sc27Controller::testHit(int index) {
 	const bool hit = _hitZone->hit((int)_bets[index]._x, (int)_bets[index]._y);
 	AniObject *ani = _bets[index]._ani;
 	if (hit) {
-		if (ani->currStatics()->_staticsId == ST_BTA_NORM && !ani->currMovement()) {
+		if (ani->currStatics()->_id == ST_BTA_NORM && !ani->currMovement()) {
 			ani->setStatic(ST_BTA_HILITE, false);
 			g_ngi->arcadeInterface().incCounter();
 		}
-	} else if (ani->currStatics()->_staticsId == ST_BTA_HILITE && !ani->currMovement()) {
+	} else if (ani->currStatics()->_id == ST_BTA_HILITE && !ani->currMovement()) {
 		ani->setStatic(ST_BTA_NORM, false);
 		g_ngi->arcadeInterface().decCounter();
 	}
@@ -448,7 +448,7 @@ void Sc27Controller::prepareNextBet(int highlighted) {
 	PictureObject *pipe = _scene->findPictureObjectById(PIC_SC27_LTRUBA, 0);
 	pipe->_z = 987;
 
-	const uint rack = _batHandler->currStatics()->_staticsId - ST_BTH_5;
+	const uint rack = _batHandler->currStatics()->_id - ST_BTH_5;
 	if (rack <= 8 && kRackMovements[rack] != 0) {
 		const int movementId = kRackMovements[rack];
 		MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
@@ -495,7 +495,7 @@ void Sc27Controller::onStopAll() {
 		if (!_buttonPushed) {
 			int highlighted = 0;
 			for (uint i = 0; i < _bets.size(); ++i)
-				highlighted += _bets[i]._ani->currStatics()->_staticsId == ST_BTA_HILITE;
+				highlighted += _bets[i]._ani->currStatics()->_id == ST_BTA_HILITE;
 			if (highlighted >= _numBetsToWin) {
 				if (g_ngi->getState(sO_Driver) == sO_WithSteering) {
 					doWin();
@@ -539,7 +539,7 @@ void Sc27Controller::onBetClick(MessageQueue *queue) {
 		} else if (hero()->currMovement()) {
 			mirror = false;
 		} else {
-			mirror = hero()->currStatics()->_staticsId == ST_MAN_RIGHT;
+			mirror = hero()->currStatics()->_id == ST_MAN_RIGHT;
 			if (mirror) {
 				doTakeBet(queue);
 				return;
@@ -613,7 +613,7 @@ bool Sc27Controller::testFall(int index) {
 		return false;
 
 	AniObject *ani = _bets[index]._ani;
-	if (x - edge > 15.0 || ani->currStatics()->_staticsId == ST_BTA_FALL) {
+	if (x - edge > 15.0 || ani->currStatics()->_id == ST_BTA_FALL) {
 		ani->_z = 946;
 		_fallenBets.push_back(_bets[index]);
 		_bets.remove_at(index);
@@ -849,7 +849,7 @@ void Sc27Controller::onUpdate(uint32 elapsed) {
 	if (_wiping) {
 		doWipe();
 		if (!hero()->currMovement()) {
-			if (hero()->currStatics()->_staticsId == ST_MAN_RIGHT)
+			if (hero()->currStatics()->_id == ST_MAN_RIGHT)
 				hero()->startMovement(MV_MAN27_FLOW, 0, -1);
 		}
 	}

@@ -73,9 +73,9 @@ void Sc33Controller::turnVent(AniObject *vent) {
 				_scene->runQueueObject(_scene->findMessageQueue(QU_SC33_MUGFALL), _mug, 2);
 		}
 	}
-	if (vent->currStatics()->_staticsId == ST_VNT33_DOWN)
+	if (vent->currStatics()->_id == ST_VNT33_DOWN)
 		vent->startMovement(MV_VNT33_TURNR, 0, -1);
-	else if (vent->currStatics()->_staticsId == ST_VNT33_RIGHT)
+	else if (vent->currStatics()->_id == ST_VNT33_RIGHT)
 		vent->startMovement(MV_VNT33_TURND, 0, -1);
 	_ventOpen[vent->_copyId] = !_ventOpen[vent->_copyId];
 }
@@ -134,10 +134,10 @@ void Sc33Controller::onPour() {
 	builder.setMessageQueue(queue);
 	int movementId = MV_JTI33_FLOW;
 	if (_mug->_flags & 4) {
-		if (_mug->currStatics()->_staticsId == ST_MUG33_EMPTY) {
+		if (_mug->currStatics()->_id == ST_MUG33_EMPTY) {
 			if (!isState(sO_Mug, sO_In_33_OnTap) && !isState(sO_Mug, sO_In_33_OnFloor))
 				movementId = MV_JTI33_POUR;
-		} else if (_mug->currStatics()->_staticsId == ST_MUG33_FULL) {
+		} else if (_mug->currStatics()->_id == ST_MUG33_FULL) {
 			movementId = MV_JTI33_POURFULL;
 		}
 	}
@@ -246,10 +246,10 @@ void Sc33Controller::onUpdate(uint32 elapsed) {
 		testKubikVents();
 	if (_tryInteract) {
 		if (!hero()->getMessageQueue() && !hero()->currMovement() && !_jettie->getMessageQueue() && !_jettie->currMovement()) {
-			if (_mug->currStatics()->_staticsId == ST_MUG33_EMPTY) {
+			if (_mug->currStatics()->_id == ST_MUG33_EMPTY) {
 				Interact *interact = getGameLoaderInteractionController()->findInteractionByName("INT_362");
 				getGameLoaderInteractionController()->tryStartInteract(_scene, interact);
-			} else if (_mug->currStatics()->_staticsId == ST_MUG33_FULL) {
+			} else if (_mug->currStatics()->_id == ST_MUG33_FULL) {
 				Interact *interact = getGameLoaderInteractionController()->findInteractionByName("INT_222");
 				getGameLoaderInteractionController()->tryStartInteract(_scene, interact);
 			}

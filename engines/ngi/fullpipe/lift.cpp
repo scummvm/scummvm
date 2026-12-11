@@ -267,7 +267,7 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 		AniObject *ani = anis[i];
 
 		if (ani->_id == ANI_LIFTBUTTON)
-			ani->setCurStatics(ani->getStatic(lift_getButtonIdP(ani->currStatics()->_staticsId)));
+			ani->setCurStatics(ani->getStatic(lift_getButtonIdP(ani->currStatics()->_id)));
 	}
 
 	GameVar *var = lift_buttonStates();
@@ -277,7 +277,7 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 				AniObject *ani = anis[i];
 
 				if (ani->_id == ANI_LIFTBUTTON) {
-					int id = lift_getButtonIdN(ani->currStatics()->_staticsId);
+					int id = lift_getButtonIdN(ani->currStatics()->_id);
 
 					if (id == var->_value.intValue)
 						ani->setCurStatics(ani->getStatic(id));
@@ -379,7 +379,7 @@ void NGIEngine::lift_closedoorSeq() {
 			_lift->startMovement(MV_LFT_CLOSE, 0, -1);
 		}
 	} else {
-		if (_lift->currStatics()->_staticsId == ST_LFT_CLOSED) {
+		if (_lift->currStatics()->_id == ST_LFT_CLOSED) {
 			_lift->setStatic(ST_LFT_CLOSED);
 		} else {
 			_lift->startMovement(MV_LFT_CLOSE, 0, -1);
@@ -404,7 +404,7 @@ void NGIEngine::lift_walkAndGo() {
 	MessageQueue *mq;
 	Command *ex;
 
-	if (abs(_liftX - _aniMan->pivotX()) > 1 || abs(_liftY - _aniMan->pivotY()) > 1 || _aniMan->currMovement() || _aniMan->currStatics()->_staticsId != ST_MAN_UP) {
+	if (abs(_liftX - _aniMan->pivotX()) > 1 || abs(_liftY - _aniMan->pivotY()) > 1 || _aniMan->currMovement() || _aniMan->currStatics()->_id != ST_MAN_UP) {
 		mq = getCurrSceneSc2MotionController()->startMove(_aniMan, _liftX, _liftY, 1, ST_MAN_UP);
 
 		if (mq) {
@@ -465,7 +465,7 @@ void NGIEngine::lift_openLift() {
 			_lift->setStatic(ST_LFT_CLOSED);
 			_lift->startMovement(MV_LFT_OPEN, 0, -1);
 		}
-	} else if (_lift->currStatics()->_staticsId == ST_LFT_OPEN_NEW) {
+	} else if (_lift->currStatics()->_id == ST_LFT_OPEN_NEW) {
 		_lift->setStatic(ST_LFT_OPEN_NEW);
 	} else {
 		_lift->startMovement(MV_LFT_OPEN, 0, -1);
@@ -488,7 +488,7 @@ void NGIEngine::lift_goAnimation() {
 
 	if (_lastLiftButton) {
 		int parentId = _currentScene->_sceneId;
-		int buttonId = lift_getButtonIdN(_lastLiftButton->currStatics()->_staticsId);
+		int buttonId = lift_getButtonIdN(_lastLiftButton->currStatics()->_id);
 
 		if (!buttonId)
 			return;
@@ -531,7 +531,7 @@ void NGIEngine::lift_goAnimation() {
 	lift_exitSeq(nullptr);
 
 	if (_lastLiftButton) {
-		_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(lift_getButtonIdN(_lastLiftButton->currStatics()->_staticsId)));
+		_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(lift_getButtonIdN(_lastLiftButton->currStatics()->_id)));
 		_lastLiftButton = nullptr;
 	}
 }
@@ -541,14 +541,14 @@ void NGIEngine::lift_animateButton(AniObject *button) {
 	if (isAndroidFullPipe())
 		return;
 
-	int butId = lift_getButtonIdP(button->currStatics()->_staticsId);
+	int butId = lift_getButtonIdP(button->currStatics()->_id);
 
-	if (butId && butId != button->currStatics()->_staticsId) {
+	if (butId && butId != button->currStatics()->_id) {
 		if (button == _lastLiftButton) {
 			playSound(SND_CMN_032, 0);
 		} else {
 			if (_lastLiftButton) {
-				int id = lift_getButtonIdN(_lastLiftButton->currStatics()->_staticsId);
+				int id = lift_getButtonIdN(_lastLiftButton->currStatics()->_id);
 
 				if (id)
 					_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(id));
@@ -565,7 +565,7 @@ void NGIEngine::lift_animateButton(AniObject *button) {
 				ex->_z = 1;
 				ex->postMessage();
 
-				int id = lift_getButtonIdH(_lastLiftButton->currStatics()->_staticsId);
+				int id = lift_getButtonIdH(_lastLiftButton->currStatics()->_id);
 
 				if (id) {
 					_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(id));
@@ -594,7 +594,7 @@ void NGIEngine::lift_hoverButton(Command *cmd) {
 
 	if (_lastLiftButton) {
 		if (!(cmd->_param & 2) || _liftX != cmd->_x || _liftY != cmd->_y) {
-			_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(lift_getButtonIdN(_lastLiftButton->currStatics()->_staticsId)));
+			_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(lift_getButtonIdN(_lastLiftButton->currStatics()->_id)));
 			_lastLiftButton = nullptr;
 		}
 	}
@@ -624,7 +624,7 @@ void NGIEngine::lift_setButtonStatics(Scene *sc, int buttonId) {
 		AniObject *ani = anis[i];
 
 		if (ani->_id == ANI_LIFTBUTTON) {
-			int id = lift_getButtonIdN(ani->currStatics()->_staticsId);
+			int id = lift_getButtonIdN(ani->currStatics()->_id);
 
 			if (id == buttonId)
 				ani->setCurStatics(ani->getStatic(id));

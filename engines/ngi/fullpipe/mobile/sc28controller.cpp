@@ -216,7 +216,7 @@ void Sc28Controller::onClickLift(uint lift) {
 	}
 	const Vector2 center = hero()->getCenterF();
 	if (fabsf(x - center.x) > 20.0f || fabsf(y - hero()->getCenterF().y) > 20.0f ||
-			hero()->currMovement() || staticsId != hero()->currStatics()->_staticsId) {
+			hero()->currMovement() || staticsId != hero()->currStatics()->_id) {
 		if (!_scene->isQueueStarted(QU_SC28_WMN_START) && !_scene->isQueueStarted(QU_WMN_SHOWBEFORE) &&
 				!_scene->isQueueStarted(QU_SC28_ENTERWMN) && !_scene->isQueueStarted(QU_SC28_WORKINSIDE) &&
 				!_scene->isQueueStarted(QU_SC28_WMN_END) && !_scene->isQueueStarted(QU_SC28_LIFT1_END) &&
@@ -232,7 +232,7 @@ void Sc28Controller::onClickLift(uint lift) {
 	switch (lift) {
 	case 0: {
 		AniObject *door = _scene->findAniObjectById(ANI_LIFT_28, 0);
-		if (_timer == -1 && door->currStatics()->_staticsId == ST_LFT28_CLOSED && !door->currMovement())
+		if (_timer == -1 && door->currStatics()->_id == ST_LFT28_CLOSED && !door->currMovement())
 			doEnterLift0();
 		break;
 	}
@@ -311,7 +311,7 @@ void Sc28Controller::onShow() {
 	_secondGroup = false;
 	_lift6Inside = false;
 	AniObject *door = _scene->findAniObjectById(ANI_LIFT_28, 0);
-	if (door->currStatics()->_staticsId == ST_LFT28_OPEN) {
+	if (door->currStatics()->_id == ST_LFT28_OPEN) {
 		door->moveToStaticChain(ST_LFT28_CLOSED);
 		_scene->findPictureObjectById(PIC_SC28_DARK0, 0)->_flags |= 4;
 	}

@@ -726,7 +726,7 @@ bool BehaviorController::update(uint32 elapsed) {
 			continue;
 		}
 
-		if (beh._ani->currStatics()->_staticsId == beh._staticsId) {
+		if (beh._ani->currStatics()->_id == beh._staticsId) {
 			beh._counter++;
 			if (beh._counter >= beh._counterMax) {
 				if (beh._subIndex >= 0 && !(beh._flags & 1) && beh._ani->_messageQueueId <= 0) {
@@ -735,7 +735,7 @@ bool BehaviorController::update(uint32 elapsed) {
 				}
 			}
 		} else {
-			beh._staticsId = beh._ani->currStatics()->_staticsId;
+			beh._staticsId = beh._ani->currStatics()->_id;
 			beh._counter = 0;
 			beh._subIndex = -1;
 
@@ -999,7 +999,7 @@ BehaviorAnim::BehaviorAnim(GameVar *var, Scene *sc, AniObject *ani, int *minDela
 
 	Statics *st = ani->getStaticsByName(var->_varName);
 	if (st)
-		_staticsId = st->_staticsId;
+		_staticsId = st->_id;
 
 	int movesCount = var->getSubVarsCount();
 	if (movesCount) {

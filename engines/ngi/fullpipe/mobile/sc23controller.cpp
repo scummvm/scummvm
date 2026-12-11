@@ -91,7 +91,7 @@ void Sc23Controller::doCalendarExit() {
 // the statics a wheel is in, or ends in
 int Sc23Controller::wheelStage(const AniObject *wheel) const {
 	if (wheel->currMovement())
-		return wheel->currMovement()->_nextStatic->_staticsId;
+		return wheel->currMovement()->_nextStatic->_id;
 	return wheel->getStaticsId();
 }
 
@@ -693,7 +693,7 @@ void Sc23MiniController::tryStartNextMove(AniObject *wheel) {
 	for (uint i = 0; i < ids.size(); i++) {
 		Movement *movement = wheel->getMovement(ids[i]);
 		staticsId = wheel->getStaticsId();
-		if (movement->_prevStatic->_staticsId == staticsId) {
+		if (movement->_prevStatic->_id == staticsId) {
 			wheel->startMovement(movement->_id, 0, -1);
 			return;
 		}

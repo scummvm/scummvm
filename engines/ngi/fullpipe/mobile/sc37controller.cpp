@@ -41,7 +41,7 @@ namespace {
 bool ringClosed(const AniObject *ring) {
 	if (ring->currMovement())
 		return ring->getLastMovementId() == MV_RNG_CLOSE;
-	return ring->currStatics()->_staticsId == ST_RNG_CLOSED2;
+	return ring->currStatics()->_id == ST_RNG_CLOSED2;
 }
 
 } // End of anonymous namespace
@@ -150,7 +150,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_1, sO_On);
 		_plusMinus1->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->currStatics()->_staticsId != staticsId)
+		if (ring->currStatics()->_id != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	_plusMinus2 = _scene->findAniObjectById(ANI_PLUSMINUS, 5);
@@ -159,7 +159,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_2, sO_On);
 		_plusMinus2->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->currStatics()->_staticsId != staticsId)
+		if (ring->currStatics()->_id != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	_plusMinus3 = _scene->findAniObjectById(ANI_PLUSMINUS, 6);
@@ -168,7 +168,7 @@ void Sc37Controller::onShow() {
 		const bool on = isState(sO_Guard_3, sO_On);
 		_plusMinus3->setStatic(on ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 		const int staticsId = on ? ST_RNG_OPEN : ST_RNG_CLOSED2;
-		if (ring->currStatics()->_staticsId != staticsId)
+		if (ring->currStatics()->_id != staticsId)
 			ring->moveToStaticChain(staticsId);
 	}
 	unlockCatalogItem("ANI_GUARD_37");

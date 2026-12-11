@@ -392,7 +392,7 @@ void checkSelections(Scene &scene) {
 
 void checkAnis(Scene &scene) {
 	AniObject *boy = scene.findAniObjectById(idOf("ANI_BOY"), 0);
-	check(boy != nullptr && boy->_staticsList.size() == 2 && boy->currStatics() && boy->currStatics()->_staticsId == idOf("ST_BOY_EMPTY"), "MOVEANI: the statics are loaded, static= is the initial one");
+	check(boy != nullptr && boy->_staticsList.size() == 2 && boy->currStatics() && boy->currStatics()->_id == idOf("ST_BOY_EMPTY"), "MOVEANI: the statics are loaded, static= is the initial one");
 	AniObject *girl = scene.findAniObjectById(idOf("ANI_GIRL"), 0);
 	check(girl != nullptr && girl->_staticsList.size() == 1 && girl->_movements.empty() && girl->_lastMovementId == 0, "MOVELINEANI: loaded as an animation, no movement");
 
@@ -400,8 +400,8 @@ void checkAnis(Scene &scene) {
 	check(egg != nullptr && egg->_oldAni, "OLDANI: found");
 	if (!egg)
 		return;
-	check(egg->_staticsList.size() == 2 && static_cast<uint16>(egg->_staticsList[0]->_staticsId) < static_cast<uint16>(egg->_staticsList[1]->_staticsId), "OLDANI: the statics are sorted by id, the second statics of an id is dropped");
-	check(egg->_staticsList[0]->_staticsName == "empty" || egg->_staticsList[1]->_staticsName == "empty", "STATICS: the title default");
+	check(egg->_staticsList.size() == 2 && static_cast<uint16>(egg->_staticsList[0]->_id) < static_cast<uint16>(egg->_staticsList[1]->_id), "OLDANI: the statics are sorted by id, the second statics of an id is dropped");
+	check(egg->_staticsList[0]->_title == "empty" || egg->_staticsList[1]->_title == "empty", "STATICS: the title default");
 	Statics *lower = egg->getStatic(idOf("ST_EGBR_HEADLOWER"));
 	check(lower && lower->_delayRelative == 0 && lower->_objectFlags == 5 && lower->_someX == 59, "STATICS: delayRelative is not read, flags are, the offset is kept negated (-59.5 gives 59)");
 	check(egg->currStatics() == egg->_staticsList[0], "OLDANI: without static= the statics with the lowest id is the initial one");
@@ -1050,7 +1050,7 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	Texture *statics = lower->getTexture();
 	statics->_loadCount = 0;
 	Statics statics2(lower, false);
-	check(statics2.getTexture() == statics && statics->_loadCount == 0 && statics2._staticsId == lower->_staticsId, "STATICS: the copy has the texture of its source, an unloaded one keeps its count");
+	check(statics2.getTexture() == statics && statics->_loadCount == 0 && statics2._id == lower->_id, "STATICS: the copy has the texture of its source, an unloaded one keeps its count");
 	texture->_loadCount = 0;
 
 	// CPhase::IsTextureLoaded EEAE0, CPictureObject 119BE6: the pointer is set, the pixels may be gone
@@ -3156,6 +3156,13 @@ static void checkVisibleObject() {
 	MessageQueue queue(scene, true, 1);
 	check(queue.isClassId(1) && queue.isClassId(6) && queue._scene == scene && queue._title == "empty" && queue._id == 0,
 		"CMessageQueue::CMessageQueue: a CGameObject with the class id 6, the scene and the title empty");
+	Statics statics(scene, 77);
+	statics._id = 0x1234;
+	statics._title = "ST_TEST";
+	Statics mirrored(&statics, true);
+	check(statics.isClassId(1) && statics._scene == scene && statics._aniId == 77 && mirrored._id == (0x1234 ^ 0x4000) && mirrored._scene == scene
+		&& mirrored._title.contains("ST_TEST") && mirrored._aniId == 0,
+		"CStatics::CStatics: a CGameObject (the id, the title and the scene are its own), the mirror flips the id and keeps the scene");
 	Entrance entrance(scene);
 	check(entrance.isClassId(1) && entrance.isClassId(7) && entrance._sceneId == scene->_sceneId && entrance._title == "empty",
 		"CEntrance::CEntrance: a CGameObject with the class id 7");
@@ -3180,8 +3187,8 @@ void XmlCheck::checkSetupRoaming() {
 	const int upId = static_cast<int16>(ids.find("ST_HDLR_UP"));
 	int otherId = 0;
 	for (const Statics *item : handle->_staticsList) {
-		if (item->_staticsId != upId)
-			otherId = item->_staticsId;
+		if (item->_id != upId)
+			otherId = item->_id;
 	}
 
 	// ANI_HANDLE_R of scene 6: x 1433 y 417 z 30 static ST_HDLR_UP flags 3, SetPos then SetStatic
@@ -3191,14 +3198,14 @@ void XmlCheck::checkSetupRoaming() {
 	handle->_objectFlags = 0;
 	handle->_flags &= ~4;
 	scene->setupRoamingObjects();
-	check(handle->_z == 30.0f && handle->_objectFlags == 3 && (handle->_flags & 4) && handle->currStatics() && handle->currStatics()->_staticsId == upId
+	check(handle->_z == 30.0f && handle->_objectFlags == 3 && (handle->_flags & 4) && handle->currStatics() && handle->currStatics()->_id == upId
 		&& handle->pivotXF() == 1433.0f && handle->pivotYF() == 417.0f, "CScene::SetupRoamingObjects: flags, z, the pivot of x y and the static of the node");
 
 	// the same node again: the object stays where it is
 	const float tlx = handle->topLeftXF();
 	const float tly = handle->topLeftYF();
 	scene->setupRoamingObjects();
-	check(handle->topLeftXF() == tlx && handle->topLeftYF() == tly && handle->currStatics()->_staticsId == upId, "CScene::SetupRoamingObjects: a second call leaves the object where it is");
+	check(handle->topLeftXF() == tlx && handle->topLeftYF() == tly && handle->currStatics()->_id == upId, "CScene::SetupRoamingObjects: a second call leaves the object where it is");
 
 	// ANI_EGGIE has no attribute: SetPos of the current values keeps a fraction
 	const int idEggie = static_cast<int16>(ids.find("ANI_EGGIE"));
@@ -3222,7 +3229,7 @@ void XmlCheck::checkSetupRoaming() {
 	scene->insertRoamingParam(handle->getKey(), param);
 	scene->setupRoamingObjects();
 	const Vector2 center = handle->getCenterF();
-	check(handle->_z == 77.0f && handle->_objectFlags == 3 && ABS(center.x - 400.5f) < 0.01f && ABS(center.y - 300.25f) < 0.01f && handle->currStatics()->_staticsId == upId,
+	check(handle->_z == 77.0f && handle->_objectFlags == 3 && ABS(center.x - 400.5f) < 0.01f && ABS(center.y - 300.25f) < 0.01f && handle->currStatics()->_id == upId,
 		"CScene::SetupRoamingObjects: the parameter wins over the node: flags, centre, z, static");
 	handle->_flags |= 8;
 	scene->setupRoamingObjects();
@@ -3388,7 +3395,7 @@ void checkCleanXml() {
 				pictures.push_back(PictureState{ picture, picture->_x, picture->_y, picture->_z, (picture->_flags & 4) != 0, picture->_objectFlags & ~1, picture->_rotation });
 		} else if (design[i].name() == "OLDANI" || design[i].name() == "ANI") {
 			if (AniObject *ani = scene->findAniObjectById(id, design[i].attrInt("copy", 0)))
-				anis.push_back(AniState{ ani, ani->topLeftXF(), ani->topLeftYF(), ani->currStatics()->_staticsId, (ani->_flags & 8) != 0 });
+				anis.push_back(AniState{ ani, ani->topLeftXF(), ani->topLeftYF(), ani->currStatics()->_id, (ani->_flags & 8) != 0 });
 		}
 	}
 
@@ -3405,7 +3412,7 @@ void checkCleanXml() {
 	for (const AniState &state : anis) {
 		AniObject *ani = state.object;
 		if (ani->_staticsList.size() > 1)
-			ani->setStatic(ani->_staticsList.back()->_staticsId, true);
+			ani->setStatic(ani->_staticsList.back()->_id, true);
 		ani->setTopLeftF(ani->topLeftXF() + 15.0f, ani->topLeftYF());
 		ani->_characterSent = true;
 	}
@@ -3427,7 +3434,7 @@ void checkCleanXml() {
 	bool sameAnis = true;
 	for (const AniState &state : anis) {
 		const AniObject *ani = state.object;
-		sameAnis = sameAnis && ani->topLeftXF() == state.x && ani->topLeftYF() == state.y && ani->currStatics()->_staticsId == state.staticId && ((ani->_flags & 8) != 0) == state.mirror
+		sameAnis = sameAnis && ani->topLeftXF() == state.x && ani->topLeftYF() == state.y && ani->currStatics()->_id == state.staticId && ((ani->_flags & 8) != 0) == state.mirror
 			&& !ani->_characterSent;
 	}
 	check(anis.size() > 5 && sameAnis, "CScene::CleanXml: the animations stand in the static of the design (SetStatic of the original), OLDANI isUnlock is gone");
@@ -4518,7 +4525,7 @@ void XmlCheck::checkQueueCommands() {
 			handle->getPicAniInfo(savedInfo);
 			const Common::String aniName = ids.findName(handle->_id);
 			const Common::String moveName = ids.findName(movement->_id);
-			const Common::String staticName = ids.findName(handle->currStatics()->_staticsId);
+			const Common::String staticName = ids.findName(handle->currStatics()->_id);
 			handle->stopMovement();
 			handle->_flags &= ~4;
 			handle->_objectFlags &= ~1;
@@ -4533,7 +4540,7 @@ void XmlCheck::checkQueueCommands() {
 				MessageQueue queue(scene6, false, 1);
 				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SHOW\" ani=\"%s\" z=\"-5000\" mirror=\"true\" static=\"%s\"/>", aniName.c_str(), staticName.c_str()).c_str()));
 				queue.run(1);
-				check(handle->_z == 17.0f && (handle->_flags & 8) && handle->currStatics()->_staticsId == handle->getStaticsId(),
+				check(handle->_z == 17.0f && (handle->_flags & 8) && handle->currStatics()->_id == handle->getStaticsId(),
 					"CMessageQueue::ExecuteCmdShow: z below -1000 keeps the old z, the mirror and the statics are set");
 			}
 			{
@@ -4552,7 +4559,7 @@ void XmlCheck::checkQueueCommands() {
 				byId->setParamInt("moveId", movement->_id);
 				queue.addCommandToEnd(byId);
 				queue.run(1);
-				check((handle->_flags & 4) && handle->currStatics() && handle->currStatics()->_staticsId == movement->_prevStaticId,
+				check((handle->_flags & 4) && handle->currStatics() && handle->currStatics()->_id == movement->_prevStaticId,
 					"CMessageQueue::ExecuteCmdShow: the object by aniId, the statics of the movement");
 			}
 			{
@@ -4569,7 +4576,7 @@ void XmlCheck::checkQueueCommands() {
 				MessageQueue queue(scene6, false, 1);
 				queue.addCommandToEnd(queueCommand(Common::String::format("<?xml version=\"1.0\"?><COMMAND cmd=\"SET_STATIC\" ani=\"%s\" stat=\"%s\" mirror=\"0\"/>", aniName.c_str(), staticName.c_str()).c_str()));
 				queue.run(1);
-				check(handle->currStatics() && handle->currStatics()->_staticsId == handle->getStaticsId() && !(handle->_flags & 8), "CMessageQueue::ExecuteCmdStatic (10E514): SetStatic with the mirror of the command");
+				check(handle->currStatics() && handle->currStatics()->_id == handle->getStaticsId() && !(handle->_flags & 8), "CMessageQueue::ExecuteCmdStatic (10E514): SetStatic with the mirror of the command");
 			}
 			handle->setPicAniInfo(savedInfo);
 		} else {

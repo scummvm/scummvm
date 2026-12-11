@@ -147,7 +147,7 @@ int sceneHandler15(Command *cmd) {
 		break;
 
 	case MSG_SC15_PULL:
-		if (g_vars->scene15_plusminus->currStatics()->_staticsId == ST_PMS_MINUS) {
+		if (g_vars->scene15_plusminus->currStatics()->_id == ST_PMS_MINUS) {
 			g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_PLUS));
 		} else {
 			g_vars->scene15_plusminus->setCurStatics(g_vars->scene15_plusminus->getStatic(ST_PMS_MINUS));

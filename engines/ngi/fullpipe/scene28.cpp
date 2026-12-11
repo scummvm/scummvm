@@ -261,7 +261,7 @@ void sceneHandler28_clickLift(int numLift) {
 
 	if (abs(x - g_ngi->_aniMan->pivotX()) > 1 || abs(472 - g_ngi->_aniMan->pivotY()) > 1
 		|| g_ngi->_aniMan->currMovement()
-		|| g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_UP) {
+		|| g_ngi->_aniMan->currStatics()->_id != ST_MAN_UP) {
 		debugC(2, kDebugSceneLogic, "scene28: clickLift: overwrite");
 
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, 472, 1, ST_MAN_UP);

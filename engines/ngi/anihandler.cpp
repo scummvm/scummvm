@@ -64,12 +64,12 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int static
 
 	if (!staticsId) {
 		if (ani->currMovement()) {
-			stid = ani->currMovement()->_nextStatic->_staticsId;
+			stid = ani->currMovement()->_nextStatic->_id;
 		} else {
 			if (!ani->currStatics())
 				return nullptr;
 
-			stid = ani->currStatics()->_staticsId;
+			stid = ani->currStatics()->_id;
 		}
 	}
 
@@ -200,7 +200,7 @@ void AniHandler::resetData(int objId) {
 	if (g_ngi->_gameVersion >= 201509) {
 		// CAniObject keeps both in a std::map<id, ...> and CAniHandler::ResetData walks them in id order;
 		// seekWay keeps the first of two equal chains, so the order decides which movements are used
-		Common::sort(staticsList.begin(), staticsList.end(), [](Statics *a, Statics *b) { return (uint16)a->_staticsId < (uint16)b->_staticsId; });
+		Common::sort(staticsList.begin(), staticsList.end(), [](Statics *a, Statics *b) { return (uint16)a->_id < (uint16)b->_id; });
 		Common::sort(movements.begin(), movements.end(), [](Movement *a, Movement *b) { return (uint16)a->_id < (uint16)b->_id; });
 	}
 
@@ -243,9 +243,9 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 
 	if (!(mkQueue->flags & 1)) {
 		if (mov)
-			mkQueue->staticsId1 = mov->_nextStatic->_staticsId;
+			mkQueue->staticsId1 = mov->_nextStatic->_id;
 		else
-			mkQueue->staticsId1 = mkQueue->ani->currStatics()->_staticsId;
+			mkQueue->staticsId1 = mkQueue->ani->currStatics()->_id;
 	}
 
 	Common::Point point;
@@ -280,8 +280,8 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 		return nullptr;
 	}
 	int subIdx = getStaticIndex(itemIdx, mkQueue->staticsId1);
-	int st2idx = getStaticIndex(itemIdx, mov->_prevStatic->_staticsId);
-	int st1idx = getStaticIndex(itemIdx, mov->_nextStatic->_staticsId);
+	int st2idx = getStaticIndex(itemIdx, mov->_prevStatic->_id);
+	int st1idx = getStaticIndex(itemIdx, mov->_nextStatic->_id);
 	int subOffset = getStaticIndex(itemIdx, mkQueue->staticsId2);
 
 	debugC(3, kDebugPathfinding, "AniHandler::genMovement. (1) movements sz: %d visitedMovements sz: %d", _items[itemIdx].movements.size(), _items[itemIdx].visitedMovements.size());
@@ -482,7 +482,7 @@ void AniHandler::putObjectToStatic(AniObject *ani, int staticsId) {
 	}
 
 	if (ani->currStatics()) {
-		const Vector2 size = getTransitionSize(ani->_id, ani->currStatics()->_staticsId, staticsId);
+		const Vector2 size = getTransitionSize(ani->_id, ani->currStatics()->_id, staticsId);
 
 		ani->setPos(ani->pivotX() + static_cast<int>(size.x), ani->pivotY() + static_cast<int>(size.y));
 
@@ -539,7 +539,7 @@ int AniHandler::getStaticIndex(int idx, int16 id) {
 		return -1;
 
 	for (uint i = 0; i < _items[idx].statics.size(); i++) {
-		if (_items[idx].statics[i]->_staticsId == id)
+		if (_items[idx].statics[i]->_id == id)
 			return i;
 	}
 
@@ -871,7 +871,7 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 		return nullptr;
 
 	if (!(mkQueue->flags & 1))
-		mkQueue->staticsId1 = ani->currMovement() ? ani->currMovement()->_nextStatic->_staticsId : ani->getStaticsId();
+		mkQueue->staticsId1 = ani->currMovement() ? ani->currMovement()->_nextStatic->_id : ani->getStaticsId();
 
 	if ((mkQueue->flags & 0x30) != 0x30) {
 		Vector2 center = ani->getCenterF();
@@ -898,8 +898,8 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 		return nullptr;
 	}
 	int startIdx = getStaticIndex(itemIdx, mkQueue->staticsId1);
-	const int movePrevIdx = getStaticIndex(itemIdx, mov->_prevStatic->_staticsId);
-	int moveNextIdx = getStaticIndex(itemIdx, mov->_nextStatic->_staticsId);
+	const int movePrevIdx = getStaticIndex(itemIdx, mov->_prevStatic->_id);
+	int moveNextIdx = getStaticIndex(itemIdx, mov->_nextStatic->_id);
 	const int endIdx = getStaticIndex(itemIdx, mkQueue->staticsId2);
 
 	clearVisitsList(itemIdx);

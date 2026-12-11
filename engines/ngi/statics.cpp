@@ -134,9 +134,9 @@ AniObject::AniObject(Scene *scene) : VisibleObject(scene) {
 // std::map<unsigned int, CStatics *>::insert: ascending by id, the first of equal ids stays
 static bool insertStatics(Common::Array<Statics *> &list, Statics *item) {
 	uint index = 0;
-	while (index < list.size() && static_cast<uint16>(list[index]->_staticsId) < static_cast<uint16>(item->_staticsId))
+	while (index < list.size() && static_cast<uint16>(list[index]->_id) < static_cast<uint16>(item->_id))
 		index++;
-	if (index < list.size() && list[index]->_staticsId == item->_staticsId)
+	if (index < list.size() && list[index]->_id == item->_id)
 		return false;
 	list.insert_at(index, item);
 	return true;
@@ -187,7 +187,7 @@ void AniObject::init(const XmlNode &node) {
 	if (node.checkAttr("static"))
 		setStatic(static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("static", ""))), mirror);
 	else
-		setStatic(_staticsList[0]->_staticsId, mirror);
+		setStatic(_staticsList[0]->_id, mirror);
 	if (node.checkAttr("movement") || _movements.empty())
 		_lastMovementId = g_ngi->_gameProject->_objectIds.find(node.attrStr("movement", ""));
 	else
@@ -207,7 +207,7 @@ void AniObject::setXmlData(const XmlNode &node) {
 	if (!name.empty())
 		setStatic(static_cast<int16>(g_ngi->_gameProject->_objectIds.find(name.c_str())), mirror);
 	else
-		setStatic(_staticsList[0]->_staticsId, mirror);
+		setStatic(_staticsList[0]->_id, mirror);
 
 	if (_oldAni)
 		_characterSent = node.attrBool("isUnlock", false);
@@ -704,7 +704,7 @@ bool AniObject::isIdle() {
 
 Statics *AniObject::getStatic(int itemId) {
 	for (uint i = 0; i < _staticsList.size(); i++)
-		if (_staticsList[i]->_staticsId == itemId)
+		if (_staticsList[i]->_id == itemId)
 			return _staticsList[i];
 
 	return nullptr;
@@ -714,7 +714,7 @@ Statics *AniObject::currStatics() const {
 	if (!_staticsId)
 		return nullptr;
 	for (uint i = 0; i < _staticsList.size(); i++)
-		if (_staticsList[i]->_staticsId == _staticsId)
+		if (_staticsList[i]->_id == _staticsId)
 			return _staticsList[i];
 
 	return nullptr;
@@ -731,7 +731,7 @@ Movement *AniObject::currMovement() const {
 }
 
 void AniObject::setCurStatics(Statics *statics) {
-	_staticsId = statics ? statics->_staticsId : 0;
+	_staticsId = statics ? statics->_id : 0;
 }
 
 void AniObject::setCurMovement(Movement *movement) {
@@ -745,7 +745,7 @@ void AniObject::setCurMovement(Movement *movement) {
 
 Statics *AniObject::getStaticsByName(const Common::String &name) {
 	for (uint i = 0; i < _staticsList.size(); i++)
-		if (_staticsList[i]->_staticsName == name)
+		if (_staticsList[i]->_title == name)
 			return _staticsList[i];
 
 	return nullptr;
@@ -813,7 +813,7 @@ bool AniObject::getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly) {
 	if (currMovement())
 		ongoing = currMovement()->_currMovement != nullptr;
 	else
-		ongoing = currStatics()->_staticsId & 0x4000;
+		ongoing = currStatics()->_id & 0x4000;
 
 	if (currMovement()) {
 		const Common::Point point = currMovement()->getCurrDynamicPhaseXY();
@@ -975,7 +975,7 @@ void AniObject::pushToPreload(Scene *scene) {
 
 Statics *AniObject::addReverseStatics(Statics *st) {
 	assert(st);
-	Statics *res = getStatic(st->_staticsId ^ 0x4000);
+	Statics *res = getStatic(st->_id ^ 0x4000);
 
 	if (!res) {
 		res = new Statics(st, true);
@@ -1512,7 +1512,7 @@ void AniObject::stopMovementAndroid(bool keepSounds) {
 	_targetFrame = -1;
 
 	debugC(1, kDebugAnimation, "movement stop: t %u ani %d copy %d movement %d pos %g,%g topleft %g,%g flags %x statics %d", g_system->getMillis(), _id, _copyId, oid, _x, _y, _x, _y,
-		_flags, currStatics()->_staticsId);
+		_flags, currStatics()->_id);
 
 	if (keepSounds)
 		return;
@@ -1667,7 +1667,7 @@ void AniObject::setStatic(int objId, bool mirror, bool useMirror) {
 		Statics *statics = getStatic(objId);
 		if (statics) {
 			const bool newMirror = useMirror ? mirror : (_flags & 8) != 0;
-			if (statics->_staticsId != _staticsId || newMirror != ((_flags & 8) != 0)) {
+			if (statics->_id != _staticsId || newMirror != ((_flags & 8) != 0)) {
 				const float x = _x;
 				const float y = _y;
 				const Dims oldSize = currStatics() ? currStatics()->getDimensions() : Dims();
@@ -1779,8 +1779,8 @@ Common::Array<Movement *> AniObject::findMovementsBeginStatic(int excludedMoveme
 		}
 		if (seen)
 			continue;
-		const int start = movement->_prevStatic->_staticsId;
-		const int end = movement->_nextStatic->_staticsId;
+		const int start = movement->_prevStatic->_id;
+		const int end = movement->_nextStatic->_id;
 		if (ignoreLink) {
 			if (start == toStaticsId) {
 				if (end == fromStaticsId) {
@@ -1804,7 +1804,7 @@ Common::Array<Movement *> AniObject::findMovementsBeginStatic(int excludedMoveme
 	}
 
 	for (Movement *candidate : candidates) {
-		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, toStaticsId, visited, ignoreLink);
+		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_id, toStaticsId, visited, ignoreLink);
 		if (path.empty())
 			break;
 		result.push_back(candidate);
@@ -1826,8 +1826,8 @@ bool AniObject::findLinkedChain(int fromStaticsId, int toStaticsId, Common::Arra
 		for (Movement *movement : sorted) {
 			if (pass == 0 && !movement->_link)
 				continue;
-			const int start = movement->_prevStatic->_staticsId;
-			const int end = movement->_nextStatic->_staticsId;
+			const int start = movement->_prevStatic->_id;
+			const int end = movement->_nextStatic->_id;
 			if (end == toStaticsId) {
 				if (start == fromStaticsId) {
 					chain.push_back(movement);
@@ -1838,7 +1838,7 @@ bool AniObject::findLinkedChain(int fromStaticsId, int toStaticsId, Common::Arra
 			}
 		}
 		for (Movement *candidate : candidates) {
-			Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, toStaticsId, candidates, false);
+			Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_id, toStaticsId, candidates, false);
 			if (!path.empty()) {
 				chain.push_back(candidate);
 				for (Movement *step : path)
@@ -1901,8 +1901,8 @@ void AniObject::moveToStaticChain(int staticsId) {
 	// backwards: the movements that end at the current statics, played in reverse
 	candidates.clear();
 	for (Movement *movement : sorted) {
-		const int start = movement->_prevStatic->_staticsId;
-		const int end = movement->_nextStatic->_staticsId;
+		const int start = movement->_prevStatic->_id;
+		const int end = movement->_nextStatic->_id;
 		if (end != current)
 			continue;
 		if (start == staticsId) {
@@ -1913,7 +1913,7 @@ void AniObject::moveToStaticChain(int staticsId) {
 			candidates.push_back(movement);
 	}
 	for (Movement *candidate : candidates) {
-		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_staticsId, staticsId, candidates, true);
+		Common::Array<Movement *> path = findMovementsBeginStatic(candidate->_id, candidate->_nextStatic->_id, staticsId, candidates, true);
 		if (!path.empty()) {
 			chain.push_back(candidate);
 			for (Movement *step : path)
@@ -2055,8 +2055,8 @@ bool AniObject::startSliding(int movementId, bool cycled, int stopFrame, bool mi
 		return false;
 
 	const bool startMirror = mov->_mirrorPrev != mirror;
-	if (_staticsId != mov->_prevStatic->_staticsId || ((_flags & 8) != 0) != startMirror)
-		setStatic(mov->_prevStatic->_staticsId, startMirror);
+	if (_staticsId != mov->_prevStatic->_id || ((_flags & 8) != 0) != startMirror)
+		setStatic(mov->_prevStatic->_id, startMirror);
 	_flags = (_flags & ~8) | (mirror ? 8 : 0);
 
 	const Vector2 oldSize = getSizeF();
@@ -2085,8 +2085,8 @@ bool AniObject::startMovementAndroid(int movementId, int stopFrame, bool mirror,
 
 	Statics *start = reverse ? mov->_nextStatic : mov->_prevStatic;
 	const bool startMirror = (reverse ? mov->_mirrorNext : mov->_mirrorPrev) != mirror;
-	if ((_staticsId != start->_staticsId || ((_flags & 8) != 0) != startMirror) && startFrame == -1)
-		setStatic(start->_staticsId, startMirror);
+	if ((_staticsId != start->_id || ((_flags & 8) != 0) != startMirror) && startFrame == -1)
+		setStatic(start->_id, startMirror);
 	_flags = (_flags & ~8) | (mirror ? 8 : 0);
 
 	// the size of the statics, before the first phase is set
@@ -2168,7 +2168,7 @@ void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, c
 	point = currMovement()->getCurrDynamicPhaseXY();
 	setPos(point.x + newx, point.y + newy);
 
-	if ((currMovement()->_nextStatic->_staticsId >> 8) & 0x40)
+	if ((currMovement()->_nextStatic->_id >> 8) & 0x40)
 		_flags |= 8;
 	else
 		_flags &= 0xFFF7;
@@ -2281,7 +2281,7 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	newx += point.x;
 	setPos(mirror ? -newx : newx, point.y + newy);
 
-	if (mirror || (currMovement()->_nextStatic->_staticsId & 0x4000))
+	if (mirror || (currMovement()->_nextStatic->_id & 0x4000))
 		_flags |= 8;
 	else
 		_flags &= 0xFFF7;
@@ -2335,23 +2335,19 @@ Common::Point *AniObject::calcStepLen(Common::Point *p) {
 }
 
 Statics::Statics() {
-	_staticsId = 0;
 	_data = nullptr;
 }
 
-Statics::Statics(Scene *scene, int aniId) : Statics() {
-	_scene = scene;
+// CStatics::CStatics (F0500)
+Statics::Statics(Scene *scene, int aniId) : GameObject(scene) {
+	_data = nullptr;
 	_aniId = aniId;
 }
 
 // CStatics::Init (EF69C)
 void Statics::init(const XmlNode &node) {
-	_serializable = node.attrBool("serializable", true); // CGObject::Init
-	_staticsId = static_cast<int16>(g_ngi->_gameProject->_objectIds.find(node.attrStr("id", ""))); // CGameObject::Init
-	_objectFlags = node.attrInt("flags", 0);
-	_staticsName = node.attrStr("title", "empty");
-	_locale = node.attrBool("locale", false);
-	const Common::Path path = PathManager::makeStaticsPath(_scene->_sceneId, _aniId, _staticsId, _locale);
+	GameObject::init(node);
+	const Common::Path path = PathManager::makeStaticsPath(_scene->_sceneId, _aniId, _id, _locale);
 	if (g_ngi->_gameVersion >= 201509)
 		_texture = createTexture(path);
 	else
@@ -2361,19 +2357,14 @@ void Statics::init(const XmlNode &node) {
 	_someY = -static_cast<int>(node.attrFloat("y", 0.0f));
 }
 
-Statics::Statics(Statics *src, bool reverse) : Phase(src, reverse) {
-	// CStatics::CStatics (F26B4): the CGameObject part is copied, the animation id is not
-	_scene = src->_scene;
-	_objectFlags = src->_objectFlags;
-	_locale = src->_locale;
-	_serializable = src->_serializable;
-	_staticsId = src->_staticsId;
+// CStatics::CStatics (F26B4): the CGameObject part is copied, the animation id is not
+Statics::Statics(Statics *src, bool reverse) : GameObject(src), Phase(src, reverse) {
 
 	if (reverse) {
-		_staticsId ^= 0x4000;
-		_staticsName = sO_MirroredTo + src->_staticsName;
+		_id ^= 0x4000;
+		_title = sO_MirroredTo + src->_title;
 	} else {
-		_staticsName = src->_staticsName;
+		_title = src->_title;
 	}
 
 	_memfilename = src->_memfilename;
@@ -2384,11 +2375,11 @@ bool Statics::load(MfcArchive &file) {
 
 	Phase::load(file);
 
-	_staticsId = file.readUint16LE();
+	_id = file.readUint16LE();
 
-	_staticsName = file.readPascalString();
+	_title = file.readPascalString();
 	debugC(6, kDebugXML, "%% <STATICS id=\"%s\" name=\"%s\" %s />",
-		g_ngi->gameIdToStr(_staticsId).c_str(), transCyrillic(_staticsName), Phase::toXML().c_str());
+		g_ngi->gameIdToStr(_id).c_str(), transCyrillic(_title), Phase::toXML().c_str());
 
 	_picture.load(file);
 
@@ -2398,7 +2389,7 @@ bool Statics::load(MfcArchive &file) {
 void Statics::init() {
 	Texture::init();
 
-	if (_staticsId & 0x4000) {
+	if (_id & 0x4000) {
 		_bitmap.reset(_bitmap->reverseImage());
 	}
 }
@@ -2410,7 +2401,7 @@ Common::Point Statics::getSomeXY() const {
 Common::Point Statics::getCenter() const {
 	Common::Rect rect(_rect);
 
-	if (_staticsId & 0x4000) {
+	if (_id & 0x4000) {
 		const Dims dims = getDimensions();
 		rect.moveTo(dims.x - _rect.right, _rect.top);
 	}
@@ -2642,8 +2633,8 @@ Movement::Movement(Movement *src, int *oldIdxs, int newSize, AniObject *ani) : G
 			_framePosOffsets[i].y = src->_framePosOffsets[i].y;
 		}
 
-		_prevStatic = ani->getStatic(src->_prevStatic->_staticsId);
-		_nextStatic = ani->getStatic(src->_nextStatic->_staticsId);
+		_prevStatic = ani->getStatic(src->_prevStatic->_id);
+		_nextStatic = ani->getStatic(src->_nextStatic->_id);
 
 		_phases.push_back(_nextStatic);
 
@@ -2768,7 +2759,7 @@ bool Movement::load(MfcArchive &file, AniObject *ani) {
 	}
 
 	if (_prevStatic && _nextStatic) {
-		if ((_prevStatic->_staticsId ^ _nextStatic->_staticsId) & 0x4000)
+		if ((_prevStatic->_id ^ _nextStatic->_id) & 0x4000)
 			_flipFlag = 1;
 	}
 
@@ -3099,11 +3090,11 @@ uint Movement::load() {
 		mov = mov->_currMovement;
 
 	for (uint i = 0; i < mov->_phases.size(); i++) {
-		if (mov->_phases[i] != mov->_nextStatic || !(mov->_nextStatic->_staticsId & 0x4000))
+		if (mov->_phases[i] != mov->_nextStatic || !(mov->_nextStatic->_id & 0x4000))
 			mov->_phases[i]->getPixelData();
 	}
 
-	if (!(mov->_prevStatic->_staticsId & 0x4000))
+	if (!(mov->_prevStatic->_id & 0x4000))
 		mov->_prevStatic->getPixelData();
 	return 0;
 }

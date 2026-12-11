@@ -259,7 +259,7 @@ void sceneHandler11_manToSwing() {
 
 void sceneHandler11_putABoot() {
 	if (g_vars->scene11_boots->_flags & 4) {
-		if (g_vars->scene11_boots->currStatics()->_staticsId == ST_BTS11_ONE)
+		if (g_vars->scene11_boots->currStatics()->_id == ST_BTS11_ONE)
 			runQueueByIdWithAni(nullptr, QU_SC11_PUTBOOT2, 1);
 	} else {
 		runQueueByIdWithAni(nullptr, QU_SC11_PUTBOOT1, 1);
@@ -268,7 +268,7 @@ void sceneHandler11_putABoot() {
 
 void sceneHandler11_putBoot() {
 	if (abs(353 - g_ngi->_aniMan->pivotX()) > 1 || abs(498 - g_ngi->_aniMan->pivotY()) > 1
-		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
+		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 353, 498, 1, ST_MAN_RIGHT);
 
 		if (mq) {
@@ -718,7 +718,7 @@ int sceneHandler11(Command *cmd) {
 
 			if (!g_vars->scene11_arcadeIsOn && g_vars->scene11_swingIsSwinging) {
 				if (!g_vars->scene11_swingie->currMovement()) {
-					if ((g_vars->scene11_boots->_flags & 4) && g_vars->scene11_boots->currStatics()->_staticsId == ST_BTS11_2)
+					if ((g_vars->scene11_boots->_flags & 4) && g_vars->scene11_boots->currStatics()->_id == ST_BTS11_2)
 						sceneHandler11_doSwingerJumpdown();
 					else
 						g_vars->scene11_swingie->startMovement(MV_SWR_SWING, 0, -1);

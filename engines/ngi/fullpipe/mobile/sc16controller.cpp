@@ -172,14 +172,14 @@ bool Sc16Controller::checkMug() {
 		return false;
 	if (_boy && _boy->currMovement() && _boy->getLastMovementId() == MV_BOY_DRINK)
 		return false;
-	return (!_girl || !_girl->currMovement() || _girl->getLastMovementId() != MV_GRL_DRINK) && _mug->currStatics()->_staticsId == ST_MUG_FULL;
+	return (!_girl || !_girl->currMovement() || _girl->getLastMovementId() != MV_GRL_DRINK) && _mug->currStatics()->_id == ST_MUG_FULL;
 }
 
 // CSc16Controller::DoMug (17C018)
 void Sc16Controller::doMug() {
 	if (!checkMug())
 		return;
-	if (_mug->currStatics()->_staticsId == ST_MUG_FULL) {
+	if (_mug->currStatics()->_id == ST_MUG_FULL) {
 		if (_boy) {
 			_scene->stopAllQueues();
 			_boy->moveToStaticChain(ST_BOY_STAND);
@@ -219,7 +219,7 @@ void Sc16Controller::onMugClick() {
 		return;
 	const Vector2 center = hero()->getCenterF();
 	if (fabsf(310.0f - center.x) < 3.0f && fabsf(449.0f - center.y) < 3.0f && !hero()->currMovement() &&
-			hero()->currStatics()->_staticsId == ST_MAN_RIGHT) {
+			hero()->currStatics()->_id == ST_MAN_RIGHT) {
 		doMug();
 		return;
 	}
@@ -355,7 +355,7 @@ int Sc16Controller::getCursorType(float x, float y) {
 		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_SC16_TUMBA) && !g_ngi->_inputController->getObject())
 		return 1;
-	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->currStatics()->_staticsId == ST_MUG_FULL)
+	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->currStatics()->_id == ST_MUG_FULL)
 		return 118;
 	return FPController::getCursorType(x, y);
 }

@@ -135,7 +135,7 @@ void sceneHandler32_spin(Command *cmd) {
 	Command *newex;
 
 	if ((g_vars->scene32_cactus->currMovement() && g_vars->scene32_cactus->currMovement()->_id == MV_CTS_DEFAULT)
-		|| g_vars->scene32_cactus->currStatics()->_staticsId == ST_CTS_GROWUP) {
+		|| g_vars->scene32_cactus->currStatics()->_id == ST_CTS_GROWUP) {
 		for (int i = 0; i < 12; i++) {
 			newex = ex->createClone();
 			newex->_excFlags |= 2;
@@ -151,7 +151,7 @@ void sceneHandler32_spin(Command *cmd) {
 		return;
 	}
 
-	if (g_vars->scene32_cactus->currStatics()->_staticsId == ST_CTS_EMPTY && g_vars->scene32_cactusCounter < 0) {
+	if (g_vars->scene32_cactus->currStatics()->_id == ST_CTS_EMPTY && g_vars->scene32_cactusCounter < 0) {
 		for (int i = 0; i < 2; i++) {
 			newex = ex->createClone();
 			newex->_excFlags |= 2;
@@ -185,7 +185,7 @@ void sceneHandler32_trySit(Command *cmd) {
 	Command *ex = mq->getCommandByIndex(0);
 
 	if (g_vars->scene32_cactusIsGrowing || g_vars->scene32_cactus->currMovement()
-		|| g_vars->scene32_cactus->currStatics()->_staticsId != ST_CTS_EMPTY
+		|| g_vars->scene32_cactus->currStatics()->_id != ST_CTS_EMPTY
 		|| (g_vars->scene32_cactusCounter >= 0 && g_vars->scene32_cactusCounter <= 20)) {
 		ex->_cmd = kCmdNone;
 		ex->_excFlags |= 1;
@@ -221,7 +221,7 @@ void sceneHandler32_installHandle() {
 }
 
 void sceneHandler32_animateCactus() {
-	if (g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN32_SIT)
+	if (g_ngi->_aniMan->currStatics()->_id != ST_MAN32_SIT)
 		runQueue(QU_CTS_GROW, 1);
 	else
 		runQueue(QU_CTS_GROWMAN, 1);
@@ -369,16 +369,16 @@ int sceneHandler32(Command *cmd) {
 
 		if (!g_vars->scene32_flag->currMovement()) {
 			if (g_vars->scene32_flagIsWaving) {
-				if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_RIGHT)
+				if (g_vars->scene32_flag->currStatics()->_id == ST_FLG_RIGHT)
 					g_vars->scene32_flag->startMovement(MV_FLG_CYCLER, 0, -1);
-				else if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_LEFT)
+				else if (g_vars->scene32_flag->currStatics()->_id == ST_FLG_LEFT)
 					g_vars->scene32_flag->startMovement(MV_FLG_CYCLEL, 0, -1);
 			}
 
 			if (g_vars->scene32_flagNeedsStopping && !g_vars->scene32_flagIsWaving) {
-				if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_RIGHT)
+				if (g_vars->scene32_flag->currStatics()->_id == ST_FLG_RIGHT)
 					g_vars->scene32_flag->startMovement(MV_FLG_STOPR, 0, -1);
-				else if (g_vars->scene32_flag->currStatics()->_staticsId == ST_FLG_LEFT)
+				else if (g_vars->scene32_flag->currStatics()->_id == ST_FLG_LEFT)
 					g_vars->scene32_flag->startMovement(MV_FLG_STOPL, 0, -1);
 
 				g_vars->scene32_flagNeedsStopping = false;

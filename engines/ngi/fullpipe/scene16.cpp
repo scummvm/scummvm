@@ -112,7 +112,7 @@ int scene16_updateCursor() {
 		if (g_ngi->_cursorId == PIC_CSR_DEFAULT)
 			g_ngi->_cursorId = PIC_CSR_ITN;
 	} else {
-		if (g_ngi->_objectIdAtCursor == ANI_MUG && g_ngi->_cursorId == PIC_CSR_ITN && g_vars->scene16_mug->currStatics()->_staticsId == ST_MUG_FULL)
+		if (g_ngi->_objectIdAtCursor == ANI_MUG && g_ngi->_cursorId == PIC_CSR_ITN && g_vars->scene16_mug->currStatics()->_id == ST_MUG_FULL)
 			g_ngi->_cursorId = PIC_CSR_ITN_GREEN;
 	}
 
@@ -246,7 +246,7 @@ void sceneHandler16_drink() {
 		if (!g_vars->scene16_jettie->currMovement()) {
 			if (!g_vars->scene16_walkingBoy || !g_vars->scene16_walkingBoy->currMovement() || g_vars->scene16_walkingBoy->currMovement()->_id != MV_BOY_DRINK) {
 				if (!g_vars->scene16_walkingGirl || !g_vars->scene16_walkingGirl->currMovement() || g_vars->scene16_walkingGirl->currMovement()->_id != MV_GRL_DRINK) {
-					if (g_vars->scene16_mug->currStatics()->_staticsId == ST_MUG_FULL) {
+					if (g_vars->scene16_mug->currStatics()->_id == ST_MUG_FULL) {
 						MessageQueue *mq;
 						Command *ex;
 
@@ -297,7 +297,7 @@ void sceneHandler16_drink() {
 
 void sceneHandler16_onMugClick() {
 	if (abs(310 - g_ngi->_aniMan->pivotX()) >= 1 || abs(449 - g_ngi->_aniMan->pivotY()) >= 1
-		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_RIGHT) {
+		|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_RIGHT) {
 		MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 310, 449, 1, ST_MAN_RIGHT);
 
 		if (mq) {

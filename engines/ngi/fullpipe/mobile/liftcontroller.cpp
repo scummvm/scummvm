@@ -148,10 +148,10 @@ void LiftController::onUpdate(uint32 elapsed) {
 bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
 	VisibleObject *object = g_ngi->_inputController->getInteractHitObject();
 	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
-	if (hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_staticsId, true)) {
+	if (hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_id, true)) {
 		_selected = hit;
 		g_ngi->playSound(SND_CMN_032, 0); // CSoundManager::Play(0xDBD)
-		_selected->setStatic(getStaticsHilite(_selected->currStatics()->_staticsId, true));
+		_selected->setStatic(getStaticsHilite(_selected->currStatics()->_id, true));
 	} else {
 		g_ngi->popScene();
 	}

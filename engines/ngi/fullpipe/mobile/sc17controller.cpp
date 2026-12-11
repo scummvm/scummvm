@@ -131,7 +131,7 @@ void Sc17Controller::doFillBottle() {
 	AniObject *boot = _scene->findAniObjectById(ANI_BOOT_17, 0);
 	if (bottle && (bottle->_flags & 4)) {
 		_scene->runQueue(QU_SC17_FILLBOTTLE, 2);
-	} else if (mug && (mug->_flags & 4) && mug->currStatics()->_staticsId == ST_MUG17_EMPTY) {
+	} else if (mug && (mug->_flags & 4) && mug->currStatics()->_id == ST_MUG17_EMPTY) {
 		_scene->runQueue(QU_SC17_FILLMUG, 2);
 		g_ngi->_taskManager->activateTask("GET_SUGAR_SC19");
 	} else if (boot && (boot->_flags & 4)) {

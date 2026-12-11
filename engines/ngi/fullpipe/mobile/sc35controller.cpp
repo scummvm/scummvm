@@ -110,7 +110,7 @@ void Sc35Controller::startFlagRight() {
 void Sc35Controller::testHose() {
 	if (!isState(sO_Tap_35, sO_TurnedOn))
 		return;
-	if ((_hose->_flags & 4) && _hose->currStatics()->_staticsId == ST_HZE_NORM) {
+	if ((_hose->_flags & 4) && _hose->currStatics()->_id == ST_HZE_NORM) {
 		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 		_scene->_behaviorController->getAniQueue(_bellows->getKey(), QU_PDV_SML_BLINK)->setEnabled(false);
 		_scene->_behaviorController->getAniQueue(_bellows->getKey(), QU_PDV_SML_TRY)->setEnabled(false);
@@ -165,11 +165,11 @@ void Sc35Controller::onShow() {
 	_flowTimer = 0;
 	_flyTimer = 0;
 	MovGraphLink *link = _scene->_motionController->getGraphLink(sO_CloseThing);
-	if (_bellows->currStatics()->_staticsId == ST_PDV_LARGE)
+	if (_bellows->currStatics()->_id == ST_PDV_LARGE)
 		link->_flags |= 0x20000000;
 	else
 		link->_flags &= ~0x20000000;
-	if (g_ngi->getStateValue(sO_Tap_35, sO_TurnedOn) != 0 && (_hose->_flags & 4) && _hose->currStatics()->_staticsId == ST_HZE_NORM) {
+	if (g_ngi->getStateValue(sO_Tap_35, sO_TurnedOn) != 0 && (_hose->_flags & 4) && _hose->currStatics()->_id == ST_HZE_NORM) {
 		g_ngi->playSound(SND_35_012, 1);
 		testHose();
 	}
@@ -201,13 +201,13 @@ void Sc35Controller::onUpdate(uint32 elapsed) {
 		return;
 	if (!_flag->currMovement()) {
 		if (_flagStarts) {
-			const int staticsId = _flag->currStatics()->_staticsId;
+			const int staticsId = _flag->currStatics()->_id;
 			if (staticsId == ST_FLG_RIGHT)
 				_flag->startMovement(MV_FLG_CYCLER, 0, -1);
 			else if (staticsId == ST_FLG_LEFT)
 				_flag->startMovement(MV_FLG_CYCLEL, 0, -1);
 		} else if (_flagStops) {
-			const int staticsId = _flag->currStatics()->_staticsId;
+			const int staticsId = _flag->currStatics()->_id;
 			if (staticsId == ST_FLG_RIGHT)
 				_flag->startMovement(MV_FLG_STOPR, 0, -1);
 			else if (staticsId == ST_FLG_LEFT)
@@ -277,7 +277,7 @@ void Sc35Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC35_TASK_ACT_COIN") {
 		if (!isState(sO_Tap_35, sO_TurnedOn))
 			return;
-		if ((_hose->_flags & 4) && _hose->currStatics()->_staticsId == ST_HZE_NORM)
+		if ((_hose->_flags & 4) && _hose->currStatics()->_id == ST_HZE_NORM)
 			return;
 		g_ngi->_taskManager->activateTask("GET_COIN_SC35");
 	} else if (message == "MSG_BREAK_GRIT") {

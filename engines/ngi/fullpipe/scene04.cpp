@@ -509,7 +509,7 @@ void sceneHandler04_jumpOnLadder() {
 	if (g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id != MV_MAN_LOOKLADDER)
 		return;
 
-	if (g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_STANDLADDER && g_ngi->_aniMan->currStatics()->_staticsId != ST_MAN_LADDERDOWN)
+	if (g_ngi->_aniMan->currStatics()->_id != ST_MAN_STANDLADDER && g_ngi->_aniMan->currStatics()->_id != ST_MAN_LADDERDOWN)
 		return;
 
 	g_ngi->_aniMan->setStatic(ST_MAN_LADDERDOWN);
@@ -1270,7 +1270,7 @@ void sceneHandler04_leaveLadder(Command *ex) {
 					MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 					Command *ex1;
 
-					if (g_ngi->_aniMan->currStatics()->_staticsId == ST_MAN_LADDERDOWN) {
+					if (g_ngi->_aniMan->currStatics()->_id == ST_MAN_LADDERDOWN) {
 						ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_LOOKLADDERRV, 0, 0, 0, 1, 0, 0, 0);
 						ex1->_param = g_ngi->_aniMan->_copyId;
 						ex1->_excFlags |= 2;
@@ -1423,7 +1423,7 @@ void sceneHandler04_testPlank(Command *ex) {
 	if (!mq)
 		return;
 
-	if (g_vars->scene04_plank->currMovement() || !g_vars->scene04_plank->currStatics() || g_vars->scene04_plank->currStatics()->_staticsId != ST_PNK_WEIGHTLEFT) {
+	if (g_vars->scene04_plank->currMovement() || !g_vars->scene04_plank->currStatics() || g_vars->scene04_plank->currStatics()->_id != ST_PNK_WEIGHTLEFT) {
 		mq->getCommandByIndex(0)->_messageNum = MV_KZW_TOHOLERV;
 	} else {
 		mq->getCommandByIndex(0)->_messageNum = MV_KZW_WALKPLANK;

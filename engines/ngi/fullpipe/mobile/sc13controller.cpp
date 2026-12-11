@@ -107,7 +107,7 @@ void Sc13Controller::doUneatGum() {
 
 // CSc13Controller::TestOpening (177BAC)
 void Sc13Controller::testOpening() {
-	switch (_handleR->currStatics()->_staticsId) {
+	switch (_handleR->currStatics()->_id) {
 	case ST_HDLR_DOWN:
 		_scene->runQueue(QU_SC13_OPENFAIL);
 		break;
@@ -142,7 +142,7 @@ void Sc13Controller::doCloseBridge() {
 
 // CSc13Controller::TestClosing (177CB8)
 void Sc13Controller::testClosing() {
-	const int staticsId = _handleL->currStatics()->_staticsId;
+	const int staticsId = _handleL->currStatics()->_id;
 	if (staticsId == ST_HDLL_UP)
 		_scene->runQueue(QU_SC13_CLOSEFAIL, 2);
 	else if (staticsId == ST_HDLL_FIRECAN || staticsId == ST_HDLL_HAMMER)

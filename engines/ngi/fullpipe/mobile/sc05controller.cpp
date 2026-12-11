@@ -81,7 +81,7 @@ void Sc05Controller::hideHandle() {
 void Sc05Controller::makeManFlight() {
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_SWING_SC11");
 	MessageQueue *queue;
-	if (_hatch->currStatics()->_staticsId == ST_BLK_OPEN) {
+	if (_hatch->currStatics()->_id == ST_BLK_OPEN) {
 		queue = copyQueue(_scene, QU_SC5_MANFLY);
 	} else {
 		if (!g_ngi->_taskManager->isTaskClosed("GET_VANTUZ_SC11"))
@@ -120,17 +120,17 @@ void Sc05Controller::doOtmFeedback() {
 	int movementId;
 	if (isState(sO_WeirdWacko, sO_InGlasses)) {
 		staticsId = ST_OTM_GLS_LEFT;
-		movementId = _handle->currStatics()->_staticsId == ST_HDL_DOWN ? MV_OTM_HANDLEUP : MV_OTM_HANDLEDOWN;
+		movementId = _handle->currStatics()->_id == ST_HDL_DOWN ? MV_OTM_HANDLEUP : MV_OTM_HANDLEDOWN;
 	} else if (isState(sO_WeirdWacko, sO_WithDrawer)) {
 		staticsId = ST_OTM_BOX_LEFT;
-		movementId = _handle->currStatics()->_staticsId == ST_HDL_DOWN ? MV_OTM_BOXHANDLEUP : MV_OTM_BOXHANDLEDOWN;
+		movementId = _handle->currStatics()->_id == ST_HDL_DOWN ? MV_OTM_BOXHANDLEUP : MV_OTM_BOXHANDLEDOWN;
 	} else {
 		return;
 	}
 	if (_wacko->currMovement())
 		_wacko->stopMovement();
 	MessageQueue *queue = new MessageQueue(_scene, true, 1); // CMessageQueue(scene, 1, 1)
-	if (staticsId == _wacko->currStatics()->_staticsId) {
+	if (staticsId == _wacko->currStatics()->_id) {
 		queue->addCommandToEnd(movementCommand(_wacko->_id, movementId));
 	} else {
 		queue->addCommandToEnd(moveToStaticCommand(_wacko->_id, _wacko->_copyId, staticsId));
@@ -203,14 +203,14 @@ void Sc05Controller::onKeyUp(uint32 key) {
 
 // CSc05Controller::DoTestLuke (16A504): the hero leaves for the pipe; the frozen man goes with him
 void Sc05Controller::doTestLuke(MessageQueue *queue) {
-	if (_scene->findAniObjectById(ANI_BIGLUK, 0)->currStatics()->_staticsId == ST_BLK_CLOSED) {
+	if (_scene->findAniObjectById(ANI_BIGLUK, 0)->currStatics()->_id == ST_BLK_CLOSED) {
 		Command *command = setSceneCommand(SC_4, TrubaRight, "SC_4", "TrubaRight");
 		_scene->execCmd(command, 1);
 		delete command;
 		return;
 	}
 	if (_wacko->currMovement()) {
-		const int nextStatic = _wacko->currMovement()->_nextStatic->_staticsId;
+		const int nextStatic = _wacko->currMovement()->_nextStatic->_id;
 		_wacko->stopMovement();
 		_wacko->moveToStaticChain(nextStatic);
 	}
@@ -228,7 +228,7 @@ void Sc05Controller::doTestLuke(MessageQueue *queue) {
 		delete command;
 		return;
 	}
-	if (_wacko->currStatics()->_staticsId != staticsId) {
+	if (_wacko->currStatics()->_id != staticsId) {
 		_wacko->stopMovement();
 		_wacko->moveToStaticChain(staticsId);
 	}

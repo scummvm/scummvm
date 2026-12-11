@@ -274,7 +274,7 @@ void FlyPack::onUpdate(uint32 elapsed) {
 			a2.idleTicks -= android ? elapsed : 1;
 		}
 
-		if (!a2.ani->currMovement() && a2.ani->currStatics()->_staticsId == ST_FLY_FLY) {
+		if (!a2.ani->currMovement() && a2.ani->currStatics()->_id == ST_FLY_FLY) {
 			if (!a2.val15) {
 				g_ngi->playSound(SND_CMN_060, 1);
 
