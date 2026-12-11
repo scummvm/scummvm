@@ -615,47 +615,23 @@ PhysListener::~PhysListener() {
 }
 
 void PhysListener::BeginContact(b2Contact *contact) {
-	b2Fixture *fixtureA = contact->GetFixtureA();
-	b2Fixture *fixtureB = contact->GetFixtureB();
-	PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
-	PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
-	if (objectA) {
-		CollisionInfo info;
-		info._other = objectB;
-		info._otherGeom = static_cast<Geom *>(fixtureB->GetUserData());
-		info._contact = contact;
-		objectA->beginContact(info);
-	}
-	if (objectB) {
-		CollisionInfo info;
-		info._other = objectA;
-		info._otherGeom = static_cast<Geom *>(fixtureA->GetUserData());
-		info._contact = contact;
-		objectB->beginContact(info);
-	}
+	PhysicalObject *objectA = static_cast<PhysicalObject *>(contact->GetFixtureA()->GetBody()->GetUserData());
+	PhysicalObject *objectB = static_cast<PhysicalObject *>(contact->GetFixtureB()->GetBody()->GetUserData());
+	if (objectA)
+		objectA->beginContact();
+	if (objectB)
+		objectB->beginContact();
 	if (_scene->_controller)
 		_scene->_controller->beginContact(contact);
 }
 
 void PhysListener::EndContact(b2Contact *contact) {
-	b2Fixture *fixtureA = contact->GetFixtureA();
-	b2Fixture *fixtureB = contact->GetFixtureB();
-	PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
-	PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
-	if (objectA) {
-		CollisionInfo info;
-		info._other = objectB;
-		info._otherGeom = static_cast<Geom *>(fixtureB->GetUserData());
-		info._contact = contact;
-		objectA->endContact(info);
-	}
-	if (objectB) {
-		CollisionInfo info;
-		info._other = objectA;
-		info._otherGeom = static_cast<Geom *>(fixtureA->GetUserData());
-		info._contact = contact;
-		objectB->endContact(info);
-	}
+	PhysicalObject *objectA = static_cast<PhysicalObject *>(contact->GetFixtureA()->GetBody()->GetUserData());
+	PhysicalObject *objectB = static_cast<PhysicalObject *>(contact->GetFixtureB()->GetBody()->GetUserData());
+	if (objectA)
+		objectA->endContact();
+	if (objectB)
+		objectB->endContact();
 	if (_scene->_controller)
 		_scene->_controller->endContact(contact);
 }
@@ -666,20 +642,10 @@ void PhysListener::PostSolve(b2Contact *contact, const b2ContactImpulse *impulse
 	for (int i = 0; i < contact->GetManifold()->pointCount; i++) {
 		PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
 		PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
-		if (objectA) {
-			CollisionInfo info;
-			info._other = objectB;
-			info._impulse = impulse;
-			info._contact = contact;
-			objectA->postSolve(info);
-		}
-		if (objectB) {
-			CollisionInfo info;
-			info._other = objectA;
-			info._impulse = impulse;
-			info._contact = contact;
-			objectB->postSolve(info);
-		}
+		if (objectA)
+			objectA->postSolve();
+		if (objectB)
+			objectB->postSolve();
 	}
 	if (_scene->_controller)
 		_scene->_controller->postSolve(contact, impulse);
@@ -718,14 +684,14 @@ void PhysListener::PreSolve(b2Contact *contact, const b2Manifold *oldManifold) {
 			info._other = objectB;
 			info._point = point;
 			info._contact = contact;
-			objectA->preSolve(info);
+			objectA->onCollide(info);
 		}
 		if (objectB) {
 			CollisionInfo info;
 			info._other = objectA;
 			info._point = point;
 			info._contact = contact;
-			objectB->preSolve(info);
+			objectB->onCollide(info);
 		}
 	}
 	if (_scene->_controller)
@@ -884,7 +850,7 @@ void PhysListener::onMouseMove(uint32 id, float x, float y) {
 
 void PhysListener::fixtureDestroyed(b2Fixture *fixture) {
 	if (fixture->GetUserData() && _scene->_controller)
-		_scene->_controller->geomDestroyed(static_cast<Geom *>(fixture->GetUserData()));
+		_scene->_controller->geomDestroyed();
 }
 
 void PhysListener::setScale(const Vector2 &scale) {
