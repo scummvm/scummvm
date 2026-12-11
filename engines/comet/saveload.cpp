@@ -351,8 +351,8 @@ bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 		slot->anim = 0;
 	}
 	// scripts: count at 0x14, 22-byte records at 0x322 (start and instruction pointer as offsets inside the scene's script record)
-	_script->_scriptCount = W(0x14);
-	for (int i = 0; i < _script->_scriptCount && i < kMaxScriptCount; i++) {
+	_script->_scriptCount = CLIP<int>(W(0x14), 0, kMaxScriptCount);
+	for (int i = 0; i < _script->_scriptCount; i++) {
 		const byte *r = st + 0x322 + i * 0x16;
 		Script *script = _script->_scripts[i];
 		script->ip = READ_LE_UINT16(r + 4) - READ_LE_UINT16(r + 0);
@@ -365,7 +365,8 @@ bool CometEngine::importOriginalSave(Common::SeekableReadStream &in) {
 		script->zoneX2 = (int16)READ_LE_UINT16(r + 0x12);
 		script->zoneY2 = (int16)READ_LE_UINT16(r + 0x14);
 	}
-	_scene->loadOriginalTables(st + 0x2A2, W(0x0E), st + 0x756, st[0x754], st + 0x5B0);
+	// the exit table has room for 16 rows
+	_scene->loadOriginalTables(st + 0x2A2, CLIP<int>(W(0x0E), 0, 16), st + 0x756, st[0x754], st + 0x5B0);
 	for (int i = 0; i < 256; i++) {
 		_inventory.setStatus(i, W(0xB3C + i * 2));
 		_scriptVars[i] = W(0xD3C + i * 2);

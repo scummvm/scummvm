@@ -246,7 +246,8 @@ void CometSurface::drawAnimationCelSprite(AnimationCel &cel, int16 x, int16 y, b
 		return;
 
 	byte *screenDestPtr = (byte*)getBasePtr(x, y);
-	byte lineBuffer[320];
+	// The widest a cel can be
+	byte lineBuffer[255 * 16];
 
 	while (height--) {
 
@@ -254,14 +255,15 @@ void CometSurface::drawAnimationCelSprite(AnimationCel &cel, int16 x, int16 y, b
 
 		// Decompress the current pixel row
 		byte chunks = *frameData++;
-		byte *lineBufferPtr = lineBuffer;
+		int linePos = 0;
 		while (chunks--) {
 			byte skip = frameData[0];
 			int count = frameData[1] * 4 + frameData[2];
 			frameData += 3;
-			lineBufferPtr += skip;
-			memcpy(lineBufferPtr, frameData, count);
-			lineBufferPtr += count;
+			linePos += skip;
+			if (linePos < (int)sizeof(lineBuffer))
+				memcpy(lineBuffer + linePos, frameData, MIN<int>(count, sizeof(lineBuffer) - linePos));
+			linePos += count;
 			frameData += count;
 		}
 		frameData++;
@@ -687,7 +689,7 @@ void CometSurface::drawFilledPolygon(Common::Array<Common::Point> &poly, byte fi
 }
 
 void CometSurface::drawPolygon(Common::Array<Common::Point> &poly, byte color) {
-	for (uint i = 0; i < poly.size() - 1; ++i)
+	for (uint i = 0; i + 1 < poly.size(); ++i)
 		drawLine(poly[i].x, poly[i].y, poly[i + 1].x, poly[i + 1].y, color);
 }
 
@@ -1202,13 +1204,15 @@ Graphics::Surface *decompressAnimationCel(const byte *celData, int width, int he
 	for (int y = 0; y < height; ++y) {
 		byte *row = (byte*)surface->getBasePtr(0, y);
 		byte chunks = *src++;
+		int x = 0;
 		while (chunks--) {
 			byte skip = src[0];
 			int count = src[1] * 4 + src[2];
 			src += 3;
-			row += skip;
-			memcpy(row, src, count);
-			row += count;
+			x += skip;
+			if (x < width)
+				memcpy(row + x, src, MIN(count, width - x));
+			x += count;
 			src += count;
 		}
 		src++;
