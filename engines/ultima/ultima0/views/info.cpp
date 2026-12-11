@@ -92,7 +92,7 @@ void Info::draw() {
 
 void Info::leave() {
 	const auto &player = g_engine->_player;
-	replaceView(player._level == 0 ? "WorldMap" : "DungeonMap");
+	replaceView(player._level == 0 ? "WorldMap" : "Dungeon");
 }
 
 bool Info::msgAction(const ActionMessage &msg) {
