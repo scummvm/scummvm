@@ -530,7 +530,7 @@ void Sc08Controller::onShow() {
 		_stairsVisible = true;
 	}
 
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_8"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_8"), _scene);
 	_flyPack->addFly(_scene, 100, 100, 0, 0);
 	if (g_ngi->getState(sO_TummyTrampie) == sO_IsSleeping)
 		_scene->_behaviorController->disableAllMusic();

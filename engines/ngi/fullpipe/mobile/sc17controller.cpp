@@ -174,7 +174,7 @@ void Sc17Controller::onShow() {
 	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 	_handAsks = !withCoin;
 
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_17"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_17"), _scene);
 	_flyState = atoi(g_ngi->getState(sO_Fly_17).c_str());
 	bool flyPending = false;
 	if (_flyState <= 0) {

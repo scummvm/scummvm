@@ -315,7 +315,7 @@ void Sc28Controller::onShow() {
 		door->moveToStaticChain(ST_LFT28_CLOSED);
 		_scene->findPictureObjectById(PIC_SC28_DARK0, 0)->_flags |= 4;
 	}
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_28"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_28"), _scene);
 }
 
 // CSc28Controller::OnHide (18C358)

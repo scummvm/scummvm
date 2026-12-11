@@ -67,7 +67,7 @@ void Sc12Controller::onShow() {
 	if (!controllerRunsSceneLogic())
 		return;
 
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_12"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_12"), _scene);
 	_flyPending = g_ngi->getStateId(sO_Fly_12) != 0;
 	if (_flyPending)
 		_flyTimer = scaledRandom(49800) + 49800;

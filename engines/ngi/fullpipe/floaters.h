@@ -25,6 +25,8 @@
 #include "common/array.h"
 #include "common/ptr.h"
 
+#include "ngi/region.h"
+
 namespace NGI {
 
 class AniObject;
@@ -33,20 +35,20 @@ class ReactPolygonal;
 class XmlNode;
 
 struct FloaterArray1 {
-	int val1;
-	int targetX;
+	float val1;
+	float targetX;
 
 	FloaterArray1() { val1 = 0; targetX = 0; }
 };
 
 struct GutlFly {
 	AniObject *ani;
-	int targetX;
-	int targetY;
-	int x;
-	int y;
-	int exitX;
-	int exitY;
+	float targetX;
+	float targetY;
+	float x;
+	float y;
+	float exitX;
+	float exitY;
 	int val8;
 	double speed;
 	double maxSpeed;
@@ -61,18 +63,25 @@ struct GutlFly {
 
 class FlyPack {
 public:
-	Common::ScopedPtr<ReactPolygonal> _idleRegion;
+	Common::ScopedPtr<ReactPolygonal> _idleRegion; // Windows
+	Common::ScopedPtr<Region> _region; // CFlyPack +4
 	Common::Array<FloaterArray1> _idlePoints;
 	Common::Array<GutlFly> _flies;
 	uint16 _flyCounter = 0; // Android: copy id of the next fly
+	Scene *_scene = nullptr; // CFlyPack +32
 
 	void init(GameVar *var);
 	/** CFlyPack::Init (1508A8): the data.xml node of the scene */
-	void init(const XmlNode &scene);
+	void init(const XmlNode &node, Scene *scene);
 	void addFly(Scene *sc, int x, int y, int priority, int flags);
 	// Windows: one logic tick (elapsed 1). Android (CFlyPack::OnUpdate): elapsed milliseconds.
 	void onUpdate(uint32 elapsed = 1);
 	void deleteAllFlies();
+
+private:
+	void addFlyAndroid(int x, int y, int priority, int flags);
+	void onUpdateAndroid(uint32 elapsed);
+	void deleteAllFliesAndroid();
 };
 
 } // End of namespace NGI

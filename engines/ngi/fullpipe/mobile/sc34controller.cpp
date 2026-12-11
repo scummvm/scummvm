@@ -298,7 +298,7 @@ void Sc34Controller::onShow() {
 	_onBoard = false;
 	_onCactus = false;
 	_flyTimer = scaledRandom(41500) + 41500;
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_34"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_34"), _scene);
 	g_ngi->lift().enableButton(sO_Level7, projectId("ST_LBN_7N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC34_ENTERLIFT, QU_SC34_EXITLIFT);
 	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(false);

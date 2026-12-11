@@ -105,7 +105,7 @@ void Sc02Controller::onShow() {
 			_boxOpen = true;
 			_boxDelay = scaledRandom(8300) + 12450;
 		}
-		_flyPack->init(g_ngi->_stateManager->getRootData("SC_2"));
+		_flyPack->init(g_ngi->_stateManager->getRootData("SC_2"), _scene);
 	}
 	_eggInteracting = false;
 	_tutorial = "TUTORIAL_DO_EGG";

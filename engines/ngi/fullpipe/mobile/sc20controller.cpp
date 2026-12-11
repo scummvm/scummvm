@@ -127,7 +127,7 @@ void Sc20Controller::onShow() {
 	if (isState(sO_Grandma, sO_AtPipeWithStool))
 		_stool->_flags |= 4;
 	updateLockable();
-	_flyPack->init(g_ngi->_stateManager->getRootData("SC_20"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_20"), _scene);
 	for (int i = 0; i < 3; i++) {
 		const uint32 randomX = random31();
 		const int y = scaledRandom(50) + 175;
