@@ -200,8 +200,8 @@ void Screen::updateZoomEffect(int zoomFactor, int zoomX, int zoomY) {
 }
 
 void Screen::syncZoom(Common::Serializer &s) {
-	s.syncAsUint16LE(_zoomX);
-	s.syncAsUint16LE(_zoomY);
+	s.syncAsSint16LE(_zoomX);
+	s.syncAsSint16LE(_zoomY);
 }
 
 void Screen::dissolvePhase(byte *display, const byte *work, int phase) {

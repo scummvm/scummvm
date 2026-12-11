@@ -86,7 +86,7 @@ void CometEngine::syncPaletteInfo(Common::Serializer &s) {
 
 void CometEngine::sync(Common::Serializer &s) {
 	s.syncAsUint32LE(_gameLoopCounter);
-	s.syncAsUint16LE(_backgroundFileIndex);
+	s.syncAsSint16LE(_backgroundFileIndex);
 	syncModuleSceneInfo(s);
 	_actors->sync(s);
 	_animationMan->sync(s);

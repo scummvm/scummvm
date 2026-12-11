@@ -30,21 +30,21 @@ namespace Comet {
 // SceneExitItem
 
 void SceneExitItem::sync(Common::Serializer &s) {
-	s.syncAsUint16LE(directionIndex);
-	s.syncAsUint16LE(moduleNumber);
-	s.syncAsUint16LE(sceneNumber);
-	s.syncAsUint16LE(x1);
-	s.syncAsUint16LE(x2);
+	s.syncAsSint16LE(directionIndex);
+	s.syncAsSint16LE(moduleNumber);
+	s.syncAsSint16LE(sceneNumber);
+	s.syncAsSint16LE(x1);
+	s.syncAsSint16LE(x2);
 }
 
 // SceneItem
 
 void SceneItem::sync(Common::Serializer &s) {
-	s.syncAsUint16LE(itemIndex);
+	s.syncAsSint16LE(itemIndex);
 	s.syncAsByte(active);
 	s.syncAsByte(paramType);
-	s.syncAsUint16LE(x);
-	s.syncAsUint16LE(y);
+	s.syncAsSint16LE(x);
+	s.syncAsSint16LE(y);
 }
 
 // Scene
