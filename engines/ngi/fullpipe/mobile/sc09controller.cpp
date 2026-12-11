@@ -44,6 +44,7 @@
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc09controller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
@@ -268,8 +269,8 @@ void Sc09Controller::testGrit() {
 	bool bootEgg = false;
 	if (coin && coin->_counter == 0) {
 		if (g_ngi->getState(sO_CoinSlot_1) == sO_Empty) {
-			bootEgg = (_eggs[0] && _eggs[0]->_value.intValue == ANI_INV_EGGBOOT) || (_eggs[1] && _eggs[1]->_value.intValue == ANI_INV_EGGBOOT)
-				|| (_eggs[2] && _eggs[2]->_value.intValue == ANI_INV_EGGBOOT);
+			bootEgg = (_eggs[0] && _eggs[0]->_value == ANI_INV_EGGBOOT) || (_eggs[1] && _eggs[1]->_value == ANI_INV_EGGBOOT)
+				|| (_eggs[2] && _eggs[2]->_value == ANI_INV_EGGBOOT);
 		}
 	}
 	if (bootEgg)
@@ -641,11 +642,11 @@ void Sc09Controller::onShow() {
 	}
 
 	g_ngi->setState(sO_RightStairs_9, sO_IsClosed);
-	GameVar *objectStates = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES");
-	GameVar *eggs = objectStates ? objectStates->getSubVarByName(sO_GulpedEggs) : nullptr;
-	_eggs[0] = eggs ? eggs->getSubVarByName(sO_Egg1) : nullptr;
-	_eggs[1] = eggs ? eggs->getSubVarByName(sO_Egg2) : nullptr;
-	_eggs[2] = eggs ? eggs->getSubVarByName(sO_Egg3) : nullptr;
+	StateManager &states = *g_ngi->_stateManager;
+	const ObjState *eggs = states.getObjStatePtr(sO_GulpedEggs);
+	_eggs[0] = states.getLogicStatePtr(eggs, sO_Egg1);
+	_eggs[1] = states.getLogicStatePtr(eggs, sO_Egg2);
+	_eggs[2] = states.getLogicStatePtr(eggs, sO_Egg3);
 	g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, 0);
 	g_ngi->lift().enableButton(sO_Level1, projectId("ST_LBN_1N"));
 	_shootIdle = 0;

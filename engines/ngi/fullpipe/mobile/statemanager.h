@@ -115,10 +115,8 @@ public:
 	/** CStateManager::SetXmlData (19F5E8): the node OBJSTATES that GetXmlData wrote */
 	void setXmlData(const XmlNode &node) override;
 
-	// DEVIATION D-statemanager-2: saves keep the object states in the GameVar OBJSTATES (Windows
-	// format), not states.sav; they are written to it before a save and taken from it after a load
+	// saves made before the STAT section kept the object states in the GameVar OBJSTATES
 	void syncFromGameVar(GameVar *states);
-	void syncToGameVar(GameVar *states) const;
 
 private:
 	typedef Common::HashMap<Common::String, Common::Array<IntData *> > IntDataMap;

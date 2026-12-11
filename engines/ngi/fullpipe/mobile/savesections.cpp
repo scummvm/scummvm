@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/inventory.h"
+#include "ngi/savefiles.h"
 #include "ngi/saveext.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -49,6 +50,7 @@ namespace NGI {
 // The sections of the extension block, in the order of CSettings::Save (19F138)
 enum {
 	kSectionGame = MKTAG('G', 'A', 'M', 'E'),
+	kSectionStates = MKTAG('S', 'T', 'A', 'T'),
 	kSectionSettings = MKTAG('S', 'E', 'T', 'T'),
 	kSectionInventory = MKTAG('I', 'N', 'V', 'T'),
 	kSectionInventoryController = MKTAG('I', 'C', 'T', 'L'),
@@ -132,6 +134,17 @@ void NGIEngine::writeSaveSections(SaveExtension &extension) {
 		extension.add(kSectionSettings, stream);
 	}
 
+	if (_stateManager) {
+		// CSettings::Save (19F138): CStateManager::SaveXml(0), the section is states.sav
+		_stateManager->saveXml(false);
+		Common::String text;
+		if (saveFiles().read(_stateManager->getSavePath(false), text)) {
+			Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+			stream.writeString(text);
+			extension.add(kSectionStates, stream);
+		}
+	}
+
 	// the order of CSettings::Save; the achievements are the ones of the ScummVM (AchMan)
 	for (uint i = 0; i < ARRAYSIZE(kManagerSections); i++) {
 		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
@@ -191,8 +204,15 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 	if (settingsSection && settingsSection->data.size() == 1)
 		settings().setIsCompleted(settingsSection->data[0] != 0);
 
-	if (_stateManager && objectStates)
+	// CSettings::Load: CStateManager::LoadXml(0) of states.sav, no SetActivity behind it
+	const SaveExtension::Section *states = extension ? extension->find(kSectionStates) : nullptr;
+	if (_stateManager && states) {
+		const char *text = reinterpret_cast<const char *>(states->data.data());
+		saveFiles().write(_stateManager->getSavePath(false), Common::String(text, states->data.size()));
+		_stateManager->loadXml(false);
+	} else if (_stateManager && objectStates) {
 		_stateManager->syncFromGameVar(objectStates);
+	}
 
 	// the achievements of the ScummVM stand in for achievements.sav
 	if (_achievementsManager)

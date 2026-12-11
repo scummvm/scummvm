@@ -41,14 +41,8 @@
 
 namespace NGI {
 
-// the egg states: Windows keeps them under the object, Android under ENUMSTATES (GetLogicStatePtr)
 static GameVar *scene03_eggVariable(const char *name) {
-	GameVar *v = g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
-
-	if (g_ngi->isAndroidFullPipe())
-		v = v->getSubVarByName("ENUMSTATES");
-
-	return v->getSubVarByName(name);
+	return g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs)->getSubVarByName(name);
 }
 
 // Android: hint over the scene with the eggs still needed (CSc03Controller +244 time, +248 text)

@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc03controller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
@@ -56,21 +57,21 @@ void Sc03Controller::cleanXml() {
 	resetEggs();
 }
 
-// CStateManager::GetObjStatePtr("Проглоченные яйца") and the three eggs' logic states (ENUMSTATES)
+// CStateManager::GetObjStatePtr("Проглоченные яйца") and the three eggs' logic states
 void Sc03Controller::findEggStates() {
-	GameVar *object = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
-	GameVar *states = object->getSubVarByName("ENUMSTATES");
-	_egg1 = states->getSubVarByName(sO_Egg1);
-	_egg2 = states->getSubVarByName(sO_Egg2);
-	_egg3 = states->getSubVarByName(sO_Egg3);
+	StateManager &states = *g_ngi->_stateManager;
+	const ObjState *eggs = states.getObjStatePtr(sO_GulpedEggs);
+	_egg1 = states.getLogicStatePtr(eggs, sO_Egg1);
+	_egg2 = states.getLogicStatePtr(eggs, sO_Egg2);
+	_egg3 = states.getLogicStatePtr(eggs, sO_Egg3);
 }
 
 // CSc03Controller::ResetEggs (163C40)
 void Sc03Controller::resetEggs() {
 	findEggStates();
-	_egg1->_value.intValue = 0;
-	_egg2->_value.intValue = 0;
-	_egg3->_value.intValue = 0;
+	_egg1->_value = 0;
+	_egg2->_value = 0;
+	_egg3->_value = 0;
 }
 
 // CSc03Controller::OnSceneInit (16427C): the font of the hint
@@ -169,7 +170,7 @@ bool Sc03Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 }
 
 bool Sc03Controller::hasEggBootOrEaten() const {
-	return g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter > 0 || (_egg1 && _egg1->_value.intValue != 0);
+	return g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter > 0 || (_egg1 && _egg1->_value != 0);
 }
 
 // CSc03Controller::OnUTrubaClick (163704): hero goes to the ladder unless already on his way
@@ -184,18 +185,18 @@ void Sc03Controller::onUTrubaClick() {
 
 // CSc03Controller::GetFirstEaten (163768)
 int Sc03Controller::getFirstEaten() const {
-	return _egg1->_value.intValue;
+	return _egg1->_value;
 }
 
 // CSc03Controller::RemoveFirstEaten (163770): eggs move up; the apple egg stays behind the boot egg
 int Sc03Controller::removeFirstEaten() {
-	_egg1->_value.intValue = _egg2->_value.intValue;
-	_egg2->_value.intValue = _egg3->_value.intValue;
-	_egg3->_value.intValue = 0;
-	const int second = _egg2->_value.intValue;
-	if (second == ANI_INV_EGGBOOT && _egg1->_value.intValue == ANI_INV_EGGAPL) {
-		_egg1->_value.intValue = ANI_INV_EGGBOOT;
-		_egg2->_value.intValue = ANI_INV_EGGAPL;
+	_egg1->_value = _egg2->_value;
+	_egg2->_value = _egg3->_value;
+	_egg3->_value = 0;
+	const int second = _egg2->_value;
+	if (second == ANI_INV_EGGBOOT && _egg1->_value == ANI_INV_EGGAPL) {
+		_egg1->_value = ANI_INV_EGGBOOT;
+		_egg2->_value = ANI_INV_EGGAPL;
 	}
 	return second;
 }
@@ -246,7 +247,7 @@ void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 		if (firstEaten == ANI_INV_EGGGLS)
 			g_ngi->setState(sO_Hint_2_03, 0);
 	}
-	if (_egg1->_value.intValue == ANI_INV_EGGAPL && !_egg2->_value.intValue && !_egg3->_value.intValue && state) {
+	if (_egg1->_value == ANI_INV_EGGAPL && !_egg2->_value && !_egg3->_value && state) {
 		const int value = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
 		if (state->_objtype == kObjTypeObjstateCommand)
 			static_cast<ObjstateCommand *>(state)->_value = value;
@@ -268,24 +269,24 @@ void Sc03Controller::onTakeCoin() {
 void Sc03Controller::addLastEaten(const Common::String &item) {
 	uint32 id = 0;
 	g_ngi->_gameProject->_objectIds.findId(item, id);
-	if (!_egg1->_value.intValue) {
-		_egg1->_value.intValue = id;
+	if (!_egg1->_value) {
+		_egg1->_value = id;
 		_hintTime = 0;
 		_hintText = g_ngi->_textContainer->getText("STR_SC3_GIVE_ONE_EGG");
 		warnOnce("CFlurryEventManager::Event 1st_egg_complete (the analytics events are not ported)");
-	} else if (!_egg2->_value.intValue) {
-		_egg2->_value.intValue = id;
+	} else if (!_egg2->_value) {
+		_egg2->_value = id;
 		_hintTime = 0;
 		_hintText = g_ngi->_textContainer->getText("STR_SC3_GIVE_TWO_EGG");
 		warnOnce("CFlurryEventManager::Event 2nd_egg_complete (the analytics events are not ported)");
-	} else if (!_egg3->_value.intValue) {
-		_egg3->_value.intValue = id;
+	} else if (!_egg3->_value) {
+		_egg3->_value = id;
 		warnOnce("CFlurryEventManager::Event 3rd_egg_complete (the analytics events are not ported)");
 		g_ngi->setState(sO_EggGulperGaveCoin, sO_Yes);
 		updateBehavior();
 	}
-	debugC(1, kDebugInfo, "INFO SC3 egg %s eaten: eggs %d %d %d, hint time %d", item.c_str(), _egg1->_value.intValue, _egg2->_value.intValue,
-		_egg3->_value.intValue, _hintTime);
+	debugC(1, kDebugInfo, "INFO SC3 egg %s eaten: eggs %d %d %d, hint time %d", item.c_str(), _egg1->_value, _egg2->_value,
+		_egg3->_value, _hintTime);
 }
 
 // CSc03Controller::OnInvDrop (1641F8): an egg that left the inventory (the egg eater swallowed it)

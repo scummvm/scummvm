@@ -193,12 +193,7 @@ int NGIEngine::lift_getButtonIdN(int objid) {
 
 // the states of the object "Кнопки лифта": one per floor, the value is the statics of the button
 static GameVar *lift_buttonStates() {
-	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
-
-	if (var && g_ngi->isAndroidFullPipe())
-		var = var->getSubVarByName("ENUMSTATES");
-
-	return var;
+	return g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
 }
 
 // the Windows scene code names the normal statics (ST_LBN_2N ...), Android counts from 23070
@@ -660,7 +655,12 @@ Lift::Lift() {
 	}
 }
 
-// CLift::InitLift
+// the object "lift buttons" (CStateManager::GetObjStatePtr)
+static ObjState *liftStates() {
+	return g_ngi->_stateManager->getObjStatePtr(sO_LiftButtons);
+}
+
+// CLift::InitLift (154DA4)
 void Lift::initLift(Scene *scene, AniObject *hero, int enterQueueId, int exitQueueId) {
 	_scene = scene;
 	_selected = nullptr;
@@ -683,19 +683,18 @@ void Lift::initLift(Scene *scene, AniObject *hero, int enterQueueId, int exitQue
 	_buttons.clear();
 	for (int copy = 1; AniObject *button = scene->findAniObjectById(ANI_LIFTBUTTON, copy); ++copy) {
 		button->setStatic(_controller->getStaticsPushed(button->_staticsId, false), false);
-		_buttons[button->_staticsId] = button;
+		if (!_buttons.contains(button->_staticsId))
+			_buttons[button->_staticsId] = button;
 	}
 
 	// the state of "lift buttons" per floor: its value is the button's statics when enabled
-	GameVar *states = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES");
-	states = states ? states->getSubVarByName(sO_LiftButtons) : nullptr;
-	states = states ? states->getSubVarByName("ENUMSTATES") : nullptr;
+	const ObjState *states = liftStates();
 	if (!states)
 		return;
-	for (GameVar *state = states->_subVars; state; state = state->_nextVarObj) {
+	for (uint i = 0; i < states->_states.size(); i++) {
 		for (int copy = 1; AniObject *button = scene->findAniObjectById(ANI_LIFTBUTTON, copy); ++copy) {
-			if (_controller->getStaticsNormal(button->_staticsId, false) == state->_value.intValue)
-				button->setStatic(state->_value.intValue, false);
+			if (_controller->getStaticsNormal(button->_staticsId, false) == states->_states[i]->_value)
+				button->setStatic(states->_states[i]->_value, false);
 		}
 	}
 }
@@ -728,35 +727,42 @@ void Lift::enableButton(Scene *scene, int staticsId) {
 	}
 }
 
-// the state of "lift buttons" with its name (CStateManager::GetObjStatePtr)
-static GameVar *liftStates() {
-	GameVar *states = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES");
-	states = states ? states->getSubVarByName(sO_LiftButtons) : nullptr;
-	return states ? states->getSubVarByName("ENUMSTATES") : nullptr;
-}
-
-// CLift::EnableButton(name, state)
+// CLift::EnableButton(name, state) (153DB0)
 void Lift::enableButton(const Common::String &name, int state) {
-	if (GameVar *states = liftStates())
-		states->setSubVarAsInt(name, state);
+	ObjState *states = liftStates();
+	if (!states)
+		return;
+	for (uint i = 0; i < states->_states.size(); i++) {
+		if (states->_states[i]->_name == name) {
+			states->_states[i]->_value = state;
+			return;
+		}
+	}
 }
 
-// CLift::IsButtonEnabled
+// CLift::IsButtonEnabled (153E20)
 bool Lift::isButtonEnabled(const Common::String &name) {
-	GameVar *states = liftStates();
-	GameVar *state = states ? states->getSubVarByName(name) : nullptr;
-	return state && _controller->isStaticsNormal(state->_value.intValue, false);
+	const ObjState *states = liftStates();
+	if (!states)
+		return false;
+	for (uint i = 0; i < states->_states.size(); i++) {
+		if (states->_states[i]->_name == name)
+			return _controller->isStaticsNormal(states->_states[i]->_value, false);
+	}
+	return false;
 }
 
-// CLift::ResetButtons: the floors 0 ... 9 have the pushed statics 23098, 23071, 23074 ... 23095
+// CLift::ResetButtons (153BB8): the floors 0 ... 9 get the pushed statics 23098, 23071 ... 23095
 void Lift::resetButtons() {
 	static const char *const floors[10] = { sO_Level0, sO_Level1, sO_Level2, sO_Level3, sO_Level4, sO_Level5, sO_Level6, sO_Level7, sO_Level8, sO_Level9 };
 
-	GameVar *states = liftStates();
+	ObjState *states = liftStates();
 	if (!states)
 		return;
-	for (int floor = 0; floor < 10; ++floor)
-		states->setSubVarAsInt(floors[floor], 23070 + 3 * (floor == 0 ? 9 : floor - 1) + 1);
+	for (int floor = 0; floor < 10; ++floor) {
+		states->_states[floor]->_name = floors[floor];
+		states->_states[floor]->_value = 23070 + 3 * (floor == 0 ? 9 : floor - 1) + 1;
+	}
 }
 
 // CLift::OnResetDest (153AF8): the walk to the lift was interrupted, the button comes up

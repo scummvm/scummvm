@@ -50,6 +50,8 @@
 #include "ngi/zcontroller.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/lift.h"
+#include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/achievementcontroller.h"
 #include "ngi/fullpipe/mobile/achievements.h"
@@ -72,6 +74,7 @@
 #include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
@@ -3262,6 +3265,45 @@ void XmlCheck::checkSetupRoaming() {
 	}
 }
 
+// CStateManager is the only store: states.sav round trip and the GameVar of a save of before
+static void checkStateStore() {
+	if (!g_ngi->_stateManager) {
+		check(false, "CStateManager: there is one");
+		return;
+	}
+	StateManager &states = *g_ngi->_stateManager;
+	LogicState *egg = states.getLogicStatePtr(states.getObjStatePtr(sO_GulpedEggs), sO_Egg1);
+	LogicState *button = states.getLogicStatePtr(states.getObjStatePtr(sO_LiftButtons), sO_Level3);
+	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES");
+	check(var && !var->getSubVarByName(sO_GulpedEggs) && !var->getSubVarByName(sO_EggGulper), "CStateManager: no copy of the states in the GameVar");
+
+	states.saveXml(false);
+	Common::String before;
+	g_ngi->saveFiles().read(states.getSavePath(false), before);
+
+	states.setState(sO_EggGulper, 4);
+	egg->_value = 1564;
+	g_ngi->lift().enableButton(sO_Level3, 23076);
+	states.saveXml(false);
+	states.cleanXml();
+	check(states.getStateId(sO_EggGulper) == 1 && button->_value == 23077, "CStateManager::CleanXml: the start states, the buttons pushed");
+	states.loadXml(false);
+	check(states.getStateId(sO_EggGulper) == 4 && egg->_value == 1564 && button->_value == 23076,
+		"CStateManager: states.sav keeps the object states and the logic states");
+
+	GameVar *saved = new GameVar();
+	saved->addSubVarAsInt(sO_EggGulper, 8);
+	saved->addSubVarAsInt(sO_GulpedEggs, 0)->addSubVarAsInt("ENUMSTATES", 0)->addSubVarAsInt(sO_Egg1, 1570);
+	states.syncFromGameVar(saved);
+	check(states.getStateId(sO_EggGulper) == 8 && egg->_value == 1570, "a save of before: the states are taken from the GameVar");
+	delete saved;
+
+	g_ngi->saveFiles().write(states.getSavePath(false), before);
+	states.loadXml(false);
+	states.setActivity();
+	g_ngi->saveFiles().clear();
+}
+
 void checkCleanXml() {
 	Scene *scene = g_ngi->findScene(SC_4);
 	check(scene && scene->_xmlDocument && scene->_xmlDocument->child("SCENE").name() == "SCENE" && g_ngi->_inventory->_xmlDocument, "CScene +76: the scene keeps its document");
@@ -4578,6 +4620,7 @@ void runXmlCheck(const Common::String &what) {
 	checkGObject();
 	checkBaseSettings();
 	checkSettings();
+	checkStateStore();
 	checkOnShow();
 	checkCleanXml();
 	checkRoamingList();

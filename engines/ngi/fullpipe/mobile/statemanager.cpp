@@ -460,19 +460,7 @@ void StateManager::setXmlData(const XmlNode &node) {
 	}
 }
 
-// DEVIATION D-statemanager-2: see the header
-void StateManager::syncToGameVar(GameVar *states) const {
-	if (!states)
-		return;
-	for (uint i = 0; i < _objStates.size(); i++) {
-		const ObjState *objState = _objStates[i];
-		// one GameVar per title: it belongs to the first object with it (found by GetStateId)
-		if (getObjStatePtr(objState->_title) == objState)
-			states->setSubVarAsInt(objState->_title, objState->_curState);
-	}
-}
-
-// DEVIATION D-statemanager-2: see the header
+// a savegame of before: the states are in the GameVar
 void StateManager::syncFromGameVar(GameVar *states) {
 	if (!states)
 		return;

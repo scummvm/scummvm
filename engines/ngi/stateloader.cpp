@@ -171,7 +171,7 @@ bool GameLoader::readSavegame(const char *fname) {
 		_sc2array[i]._isLoaded = false;
 	}
 
-	// XML projects: the objects are in CStateManager (the GameVar is its mirror), the rest in sections
+	// XML projects: CStateManager and the other managers are saved in sections
 	if (xmlProject)
 		return g_ngi->readSaveSections(hasExtension ? &extension : nullptr, v);
 

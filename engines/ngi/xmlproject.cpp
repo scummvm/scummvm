@@ -593,11 +593,13 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 
 	_gameVar = new GameVar();
 	GameVar *states = _gameVar->addSubVarAsInt("OBJSTATES", 0);
-	XMLObjectStateParser stateParser(*states);
-	if (!stateParser.loadFile("data/objstates.xml") || !stateParser.parse())
-		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
-	if (!xml2015)
+	if (!xml2015) {
+		// from 201509 on CStateManager holds the object states, OBJSTATES keeps SAVEGAME only
+		XMLObjectStateParser stateParser(*states);
+		if (!stateParser.loadFile("data/objstates.xml") || !stateParser.parse())
+			return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
 		g_ngi->setState(sO_EggCracker, g_ngi->getStateValue(sO_EggCracker, sO_DidNotCrackEgg));
+	}
 	XMLSceneDataParser sceneDataParser(*_gameVar);
 	if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
@@ -631,7 +633,7 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the interactions");
 	if (splash)
 		splash->incPercent(5);
-	// CStateManager::Init (objstates.xml), SetStartStates, SetActivity; GameVar stays the save store
+	// CStateManager::Init (objstates.xml), SetStartStates, SetActivity
 	if (!g_ngi->_stateManager->init("data/objstates.xml"))
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the object states");
 	if (splash)
