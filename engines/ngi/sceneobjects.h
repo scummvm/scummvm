@@ -119,21 +119,31 @@ public:
 	bool _rect = false; // +28, XML type "rect"
 };
 
-/** Android CVisComposition: several visible objects moved together */
+/** Android CVisComposition: objects moved together (+112 the objects, +124 their offsets) */
 class VisComposition : public VisibleObject {
 public:
+	Common::Array<VisibleObject *> _objects;
+	Common::Array<Vector2> _offsets;
+
 	VisComposition();
-	~VisComposition() override {}
-	void render(float arg2, uint32 arg3); // 1263C0
-	int renderAtPos(float arg2, float arg3, float arg4); // 1263F8
-	int hit(int arg2, int arg3, int arg4); // 1264E0
-	void remove(); // 1265D8
-	VisComposition *getSizeCompos(int arg2); // 12664C
-	VisComposition *getPosCompos(int arg2); // 12681C
-	void sortRenderables(); // 12693C
-	int checkId(int arg2); // 1269B8
-	void add(int arg2, int arg3, int arg4); // 126A60
-	void add(VisibleObject *arg2); // 126AC4
+	~VisComposition() override;
+	/** CVisComposition::Render (1263C0), vtable slot 28 */
+	void render(float scrollX, float scrollY);
+	/** CVisComposition::RenderAtPos (1263F8), slot 35 */
+	void renderAtPos(float x, float y, float z);
+	/** CVisComposition::Hit (1264E0), slot 26 */
+	bool visibleHit(float x, float y) override;
+	/** CVisComposition::Remove (1265D8) */
+	void remove(VisibleObject *object);
+	/** CVisComposition::GetSizeCompos (12664C), GetPosCompos (12681C) */
+	Vector2 getSizeCompos();
+	Vector2 getPosCompos();
+	/** CVisComposition::SortRenderables (12693C), CheckId (1269B8) */
+	void sortRenderables();
+	bool checkId(int id) const;
+	/** CVisComposition::Add (126A60, 126AC4) */
+	void add(VisibleObject *object, float offsetX, float offsetY);
+	void add(VisibleObject *object);
 };
 
 /** Android CMoveAniObject: XML MOVEANI */

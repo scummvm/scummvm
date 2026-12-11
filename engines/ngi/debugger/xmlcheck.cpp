@@ -3190,6 +3190,32 @@ static void checkVisibleObject() {
 	check(statics.isClassId(1) && statics._scene == scene && statics._aniId == 77 && mirrored._id == (0x1234 ^ 0x4000) && mirrored._scene == scene
 		&& mirrored._title.contains("ST_TEST") && mirrored._aniId == 0,
 		"CStatics::CStatics: a CGameObject (the id, the title and the scene are its own), the mirror flips the id and keeps the scene");
+	VisComposition composition;
+	composition._x = 100.0f;
+	composition._y = 200.0f;
+	PictureObject partA(scene);
+	partA._id = 7;
+	partA._x = 110.0f;
+	partA._y = 230.0f;
+	partA._z = 5.0f;
+	PictureObject partB(scene);
+	partB._id = 9;
+	partB._x = 130.0f;
+	partB._y = 210.0f;
+	partB._z = 8.0f;
+	composition.add(&partA);
+	composition.add(&partB);
+	check(composition._objects.size() == 2 && composition._objects[0] == &partB && composition._offsets[0].x == 30.0f && composition._offsets[1].y == 30.0f
+		&& composition.checkId(9) && !composition.checkId(8), "CVisComposition::Add (126AC4, 126A60), SortRenderables, CheckId: the offset is the position minus the own one, the highest z first");
+	Vector2 compositionPos = composition.getPosCompos();
+	Vector2 compositionSize = composition.getSizeCompos();
+	check(compositionPos.x == 110.0f && compositionPos.y == 210.0f && compositionSize.x == 20.0f && compositionSize.y == 20.0f && partA._x == 110.0f && partA._y == 230.0f && partA._z == 5.0f
+		&& partA._scaleX == 1.0f, "CVisComposition::GetPosCompos (12681C), GetSizeCompos (12664C): the box of the members, the members are put back");
+	composition._scaleX = 2.0f;
+	compositionPos = composition.getPosCompos();
+	check(compositionPos.x == 120.0f && compositionPos.y == 220.0f && partB._x == 130.0f && partB._scaleX == 1.0f, "CVisComposition::GetPosCompos: the offsets are scaled by the composition");
+	composition.remove(&partB);
+	check(composition._objects.size() == 1 && composition._objects[0] == &partA && composition._offsets.size() == 1, "CVisComposition::Remove (1265D8)");
 	Entrance entrance(scene);
 	check(entrance.isClassId(1) && entrance.isClassId(7) && entrance._sceneId == scene->_sceneId && entrance._title == "empty",
 		"CEntrance::CEntrance: a CGameObject with the class id 7");

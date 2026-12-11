@@ -267,53 +267,172 @@ void HitregionObject::init(const XmlNode &node) {
 	_rect = Common::String(node.attrStr("type", "")) == "rect";
 }
 
+// nothing in the original makes a CVisComposition (no constructor, no caller)
 VisComposition::VisComposition() {
-	stub("VisComposition::VisComposition");
+	stub("CVisComposition (never made by the original, the methods are not played)");
 }
 
-void VisComposition::render(float arg2, uint32 arg3) {
-	stub("VisComposition::render");
+// CVisComposition::~CVisComposition (126490): the two vectors go, then CVisibleObject
+VisComposition::~VisComposition() {
 }
 
-int VisComposition::renderAtPos(float arg2, float arg3, float arg4) {
-	stub("VisComposition::renderAtPos");
-	return 0;
+// a member scaled and placed for the frame of the composition (Hit, GetSizeCompos, GetPosCompos)
+struct CompositionMember {
+	VisibleObject *_object;
+	float _scaleX;
+	float _scaleY;
+	float _x;
+	float _y;
+	float _z;
+
+	CompositionMember(const VisComposition &composition, uint index) : _object(composition._objects[index]) {
+		_scaleX = _object->_scaleX;
+		_scaleY = _object->_scaleY;
+		_x = _object->_x;
+		_y = _object->_y;
+		_z = _object->_z;
+		_object->_scaleX = _scaleX * composition._scaleX;
+		_object->_scaleY = _scaleY * composition._scaleY;
+		// CVisibleObject::SetPos (EEACC) with z -1001
+		const Vector2 position = composition.getPositionF();
+		_object->_x = position.x + composition._offsets[index].x * composition._scaleX;
+		_object->_y = position.y + composition._offsets[index].y * composition._scaleY;
+		_object->_z = -1001.0f;
+	}
+
+	// the virtual SetPos (slot 20) with the old x, y, z
+	void restorePos() {
+		_object->setTopLeftF(_x, _y);
+		_object->_z = _z;
+	}
+};
+
+// CVisComposition::Render (1263C0): at the position minus the scroll
+void VisComposition::render(float scrollX, float scrollY) {
+	const Vector2 position = getPositionF();
+	renderAtPos(position.x - scrollX, position.y - scrollY, _z);
 }
 
-int VisComposition::hit(int arg2, int arg3, int arg4) {
-	stub("VisComposition::hit");
-	return 0;
+// CVisComposition::RenderAtPos (1263F8), vtable slot 35: the members at their offsets
+void VisComposition::renderAtPos(float x, float y, float z) {
+	for (uint i = 0; i < _objects.size(); i++) {
+		VisibleObject *object = _objects[i];
+		const float scaleX = object->_scaleX;
+		const float scaleY = object->_scaleY;
+		object->_scaleX = scaleX * _scaleX;
+		object->_scaleY = scaleY * _scaleY;
+		object->renderAtPos(static_cast<int>(x + _offsets[i].x * _scaleX), static_cast<int>(y + _offsets[i].y * _scaleY), false);
+		object->_scaleX = scaleX;
+		object->_scaleY = scaleY;
+	}
 }
 
-void VisComposition::remove() {
-	stub("VisComposition::remove");
+// CVisComposition::Hit (1264E0), vtable slot 26: the first member that is hit
+bool VisComposition::visibleHit(float x, float y) {
+	for (uint i = 0; i < _objects.size(); i++) {
+		CompositionMember member(*this, i);
+		const bool hit = member._object->visibleHit(x, y);
+		member._object->_scaleX = member._scaleX;
+		member._object->_scaleY = member._scaleY;
+		member.restorePos();
+		if (hit)
+			return true;
+	}
+	return false;
 }
 
-VisComposition *VisComposition::getSizeCompos(int arg2) {
-	stub("VisComposition::getSizeCompos");
-	return nullptr;
+// CVisComposition::Remove (1265D8): the member and its offset go, the order of the others stays
+void VisComposition::remove(VisibleObject *object) {
+	for (uint i = 0; i < _objects.size(); i++) {
+		if (_objects[i] == object) {
+			_objects.remove_at(i);
+			_offsets.remove_at(i);
+			break;
+		}
+	}
 }
 
-VisComposition *VisComposition::getPosCompos(int arg2) {
-	stub("VisComposition::getPosCompos");
-	return nullptr;
+// CVisComposition::GetSizeCompos (12664C): the size of the box of the members
+Vector2 VisComposition::getSizeCompos() {
+	float minX = 0.0f;
+	float minY = 0.0f;
+	float maxX = 0.0f;
+	float maxY = 0.0f;
+	for (uint i = 0; i < _objects.size(); i++) {
+		CompositionMember member(*this, i);
+		VisibleObject *object = member._object;
+		const Vector2 position = object->getPositionF();
+		if (i == 0 || minX > position.x)
+			minX = position.x;
+		if (i == 0 || minY > position.y)
+			minY = position.y;
+		const Vector2 size = object->getSizeF();
+		if (i == 0 || maxX < position.x + size.x)
+			maxX = position.x + size.x;
+		if (i == 0 || maxY < position.y + size.y)
+			maxY = position.y + size.y;
+		object->_scaleX = member._scaleX;
+		object->_scaleY = member._scaleY;
+		member.restorePos();
+	}
+	return Vector2{ maxX - minX, maxY - minY };
 }
 
+// CVisComposition::GetPosCompos (12681C): the top left of the box of the members
+Vector2 VisComposition::getPosCompos() {
+	float minX = 0.0f;
+	float minY = 0.0f;
+	for (uint i = 0; i < _objects.size(); i++) {
+		CompositionMember member(*this, i);
+		VisibleObject *object = member._object;
+		const Vector2 position = object->getPositionF();
+		if (i == 0 || minX > position.x)
+			minX = position.x;
+		if (i == 0 || minY > position.y)
+			minY = position.y;
+		object->_scaleX = member._scaleX;
+		object->_scaleY = member._scaleY;
+		member.restorePos();
+	}
+	return Vector2{ minX, minY };
+}
+
+// CVisComposition::SortRenderables (12693C): bubble sort, the highest z first
 void VisComposition::sortRenderables() {
-	stub("VisComposition::sortRenderables");
+	bool swapped;
+	do {
+		swapped = false;
+		for (uint i = 1; i < _objects.size(); i++) {
+			if (_objects[i - 1]->_z < _objects[i]->_z) {
+				SWAP(_objects[i - 1], _objects[i]);
+				SWAP(_offsets[i - 1], _offsets[i]);
+				swapped = true;
+			}
+		}
+	} while (swapped);
 }
 
-int VisComposition::checkId(int arg2) {
-	stub("VisComposition::checkId");
-	return 0;
+// CVisComposition::CheckId (1269B8)
+bool VisComposition::checkId(int id) const {
+	for (const VisibleObject *object : _objects) {
+		if (static_cast<uint16>(object->_id) == id)
+			return true;
+	}
+	return false;
 }
 
-void VisComposition::add(int arg2, int arg3, int arg4) {
-	stub("VisComposition::add");
+// CVisComposition::Add (126A60)
+void VisComposition::add(VisibleObject *object, float offsetX, float offsetY) {
+	_objects.push_back(object);
+	_offsets.push_back(Vector2{ offsetX, offsetY });
+	sortRenderables();
 }
 
-void VisComposition::add(VisibleObject *arg2) {
-	stub("VisComposition::add");
+// CVisComposition::Add (126AC4): the offset is the position of the object minus the own one
+void VisComposition::add(VisibleObject *object) {
+	const Vector2 position = object->getPositionF();
+	const Vector2 own = getPositionF();
+	add(object, position.x - own.x, position.y - own.y);
 }
 
 MoveAniObject::MoveAniObject() {
