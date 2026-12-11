@@ -540,7 +540,7 @@ void FPController::defaultScroll() {
 	const bool free = _scene->_motionController && _scene->_motionController->_isEnabled && !g_ngi->_inputController->getObject();
 	bool edge = false;
 	const int viewWidth = g_ngi->gameWidth();
-	const int viewHeight = g_ngi->_backgroundSurface.h;
+	const int viewHeight = g_ngi->_render._height;
 
 	const int border = checkBorders(cx, cy);
 	if (border == 1) {
