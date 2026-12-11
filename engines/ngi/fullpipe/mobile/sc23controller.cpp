@@ -144,8 +144,8 @@ void Sc23Controller::doStartKiss() {
 	_kiss->stopQueue();
 	_kiss->stopMovement(false);
 	_kiss->moveToStaticChain(ST_GRFU_UP);
-	g_ngi->stopAllSoundInstances(SND_MUS_SC04_LOOP);
-	g_ngi->playSound(SND_MUS_SC04_STOP2, 0);
+	g_ngi->_soundManager.stop(SND_MUS_SC04_LOOP);
+	g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_STOP2, 0, -1.0f, -1.0f, 0);
 	_scene->runQueue(QU_SC23_STARTKISS, 4, false);
 	g_ngi->_taskManager->deactivateTask("USE_CALENDAR_SC23");
 }

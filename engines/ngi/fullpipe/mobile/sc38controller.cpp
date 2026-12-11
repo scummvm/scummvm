@@ -91,7 +91,7 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 					_bossChatter._counter = 0;
 				}
 			} else if ((_bottle->_flags & 4) && _bottle->currStatics()->_staticsId == ST_BTL38_FULL && state == ST_GLV_NOHAMMER) {
-				_scene->runQueueWithAni(QU_GLV_DRINKBOTTLE, _boss, 2);
+				_scene->runQueueObject(copyQueue(_scene, QU_GLV_DRINKBOTTLE), _boss, 2);
 				_bossChatter._counter = 0;
 			} else {
 				int queueId = 0;
@@ -113,7 +113,7 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 						queueId = QU_GLV_PROPOSE_NOHMR;
 				}
 				if (repeatsAllowed(_bossChatter, queueId)) {
-					_scene->runQueue(queueId);
+					_scene->runQueue(copyQueue(_scene, queueId), 4);
 					_bossChatter._counter = 0;
 				}
 			}
@@ -140,7 +140,7 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 				queueId = QU_DLD_ICK;
 			}
 			if (repeatsAllowed(_tallyChatter, queueId)) {
-				_scene->runQueue(queueId);
+				_scene->runQueue(copyQueue(_scene, queueId), 4);
 				_tallyChatter._counter = 0;
 			}
 		}
@@ -167,7 +167,7 @@ void Sc38Controller::countBehavior(uint32 elapsed) {
 					queueId = QU_MLS_TURNR;
 			}
 			if (repeatsAllowed(_shortyChatter, queueId)) {
-				_scene->runQueue(queueId);
+				_scene->runQueue(copyQueue(_scene, queueId), 4);
 				_shortyChatter._counter = 0;
 			}
 		}

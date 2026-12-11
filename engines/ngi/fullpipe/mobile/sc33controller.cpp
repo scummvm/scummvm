@@ -70,7 +70,7 @@ void Sc33Controller::turnVent(AniObject *vent) {
 	if (vent->_copyId == 2) {
 		if (isState(sO_Mug, sO_In_33_OnTap)) {
 			if (_scene->findMessageQueue(QU_SC33_MUGFALL))
-				_scene->runQueueWithAni(QU_SC33_MUGFALL, _mug, 2);
+				_scene->runQueueObject(_scene->findMessageQueue(QU_SC33_MUGFALL), _mug, 2);
 		}
 	}
 	if (vent->currStatics()->_staticsId == ST_VNT33_DOWN)

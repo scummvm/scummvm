@@ -122,7 +122,7 @@ void Sc25Controller::tryPutBoard() {
 	if (staticsId == ST_MAN_STANDLADDER || staticsId == ST_MAN_LADDERDOWN_R) {
 		hero()->setStatic(ST_MAN_STANDLADDER, false);
 		hero()->setPosition(Common::Point(281, 481));
-		_scene->runQueueWithAni(QU_SC25_PUTBOARD, hero(), 2);
+		_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_PUTBOARD), hero(), 2);
 		_onBoard = true;
 		_idleReady = false;
 		_boardSelectable = false;
@@ -139,12 +139,12 @@ void Sc25Controller::tryRowHand() {
 
 	if (isNear(center.x, 371) && isNear(center.y, 502)) {
 		hero()->setStatic(ST_MAN25_ONBOARD, false);
-		_scene->runQueueWithAni(QU_SC25_TRYROWHAND, hero(), 2);
+		_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYROWHAND), hero(), 2);
 		_idleReady = false;
 	} else if (hero()->_flags & 8) {
 		if (isNear(center.x, 633) && isNear(center.y, 502)) {
 			hero()->setStatic(ST_MAN25_ONBOARD, true);
-			_scene->runQueueWithAni(QU_SC25_TRYROWHAND_R, hero(), 2);
+			_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYROWHAND_R), hero(), 2);
 			_idleReady = false;
 		}
 	}
@@ -155,7 +155,7 @@ void Sc25Controller::tryWater() {
 	const int staticsId = hero()->getStaticsId();
 	if (staticsId == ST_MAN_STANDLADDER || staticsId == ST_MAN_LADDERDOWN_R) {
 		hero()->setStatic(ST_MAN_STANDLADDER, false);
-		_scene->runQueueWithAni(QU_SC25_TRYWATER, hero(), 2);
+		_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYWATER), hero(), 2);
 	}
 }
 
@@ -179,7 +179,7 @@ void Sc25Controller::showBoardLClose() {
 void Sc25Controller::tryBackToTruba() {
 	if (!hero()->currMovement() && hero()->getStaticsId() == ST_MAN_RIGHT && (hero()->_flags & 8)) {
 		hero()->setStatic(ST_MAN_RIGHT, false);
-		_scene->runQueueWithAni(QU_SC25_BACKTOTRUBA, hero(), 2);
+		_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_BACKTOTRUBA), hero(), 2);
 	}
 }
 
@@ -243,14 +243,14 @@ void Sc25Controller::tryRow() {
 	if (hero()->_flags & 8) {
 		if (isNear(center.x, 633) && isNear(center.y, 502)) {
 			hero()->setStatic(ST_MAN25_ONBOARD, true);
-			if (!_scene->runQueueWithAni(QU_SC25_ROWTOLADDER, hero(), 2))
+			if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_ROWTOLADDER), hero(), 2))
 				warning("sc25::TryRow: m_scene->RunQueue() returned false!");
 			_idleReady = false;
-			g_ngi->playSound(SND_25_030, 0);
+			g_ngi->_soundManager.play(SND_25_030, 0, -1.0f, -1.0f, 0);
 		}
 	} else if (isNear(center.x, 371) && isNear(center.y, 502)) {
 		hero()->setStatic(ST_MAN25_ONBOARD, (hero()->_flags & 8) != 0);
-		if (!_scene->runQueueWithAni(QU_SC25_ROWTOTRUBA, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_ROWTOTRUBA), hero(), 2))
 			warning("sc25::TryRow: m_scene->RunQueue() returned false!");
 		_idleReady = false;
 	}
@@ -266,7 +266,7 @@ void Sc25Controller::tryBoardToTruba() {
 
 	if (isNear(center.x, 635) && isNear(center.y, 502)) {
 		hero()->setStatic(ST_MAN25_ONBOARD, false);
-		if (!_scene->runQueueWithAni(QU_SC25_MANTOTRUBA, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_MANTOTRUBA), hero(), 2))
 			warning("sc25::TryBoardToTruba: m_scene->RunQueue() returned false!");
 	} else {
 		if (!(hero()->_flags & 8))
@@ -276,7 +276,7 @@ void Sc25Controller::tryBoardToTruba() {
 		if (center.y - 502.0f > 3.0f)
 			return;
 		hero()->setStatic(ST_MAN25_ONBOARD, true);
-		if (!_scene->runQueueWithAni(QU_SC25_MANTOTRUBA_R, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_MANTOTRUBA_R), hero(), 2))
 			warning("sc25::TryBoardToTruba: m_scene->RunQueue() returned false!");
 	}
 	_idleReady = false;
@@ -297,7 +297,7 @@ void Sc25Controller::tryGetBoard(int itemId) {
 	if (_board->_flags & 8) {
 		if (itemId == 0) {
 			hero()->setStatic(ST_MAN_RIGHT, true);
-			if (!_scene->runQueueWithAni(QU_SC25_TRUBATOBOARD, hero(), 2))
+			if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRUBATOBOARD), hero(), 2))
 				warning("sc25::TryGetBoard: m_scene->RunQueue() returned false!");
 			_onBoard = true;
 		}
@@ -307,25 +307,25 @@ void Sc25Controller::tryGetBoard(int itemId) {
 	switch (itemId) {
 	case PIC_INV_BROOM:
 		hero()->setStatic(ST_MAN_RIGHT, true);
-		if (!_scene->runQueueWithAni(QU_SC25_TRYBROOM, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYBROOM), hero(), 2))
 			warning("sc25::TryGetBoard: m_scene->RunQueue() returned false!");
-		g_ngi->playSound(SND_25_028, 0);
+		g_ngi->_soundManager.play(SND_25_028, 0, -1.0f, -1.0f, 0);
 		break;
 	case PIC_INV_LOPAT:
 		hero()->setStatic(ST_MAN_RIGHT, true);
-		if (!_scene->runQueueWithAni(QU_SC25_TRYSPADE, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYSPADE), hero(), 2))
 			warning("sc25::TryGetBoard: m_scene->RunQueue() returned false!");
-		g_ngi->playSound(SND_25_028, 0);
+		g_ngi->_soundManager.play(SND_25_028, 0, -1.0f, -1.0f, 0);
 		break;
 	case PIC_INV_SWAB:
 		hero()->setStatic(ST_MAN_RIGHT, true);
-		if (!_scene->runQueueWithAni(QU_SC25_TRYSWAB, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYSWAB), hero(), 2))
 			warning("sc25::TryGetBoard: m_scene->RunQueue() returned false!");
 		break;
 	case 0:
 		hero()->setStatic(ST_MAN_RIGHT, true);
-		_scene->runQueueWithAni(QU_SC25_TRYHAND, hero(), 2);
-		g_ngi->playSound(SND_25_028, 0);
+		_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_TRYHAND), hero(), 2);
+		g_ngi->_soundManager.play(SND_25_028, 0, -1.0f, -1.0f, 0);
 		break;
 	default:
 		break;
@@ -337,7 +337,7 @@ void Sc25Controller::tryLadderUp() {
 	const int staticsId = hero()->getStaticsId();
 	if (staticsId == ST_MAN_STANDLADDER || staticsId == ST_MAN_LADDERDOWN_R) {
 		hero()->setStatic(ST_MAN_STANDLADDER, false);
-		if (!_scene->runQueueWithAni(QU_SC25_LADDERUP, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_LADDERUP), hero(), 2))
 			warning("sc25::TryLadderUp: m_scene->RunQueue() returned false!");
 	}
 }
@@ -372,7 +372,7 @@ void Sc25Controller::tryBoardToLadder() {
 
 	if ((hero()->_flags & 8) && isNear(center.x, 191) && center.y - 502.0f <= 3.0f) {
 		hero()->setStatic(ST_MAN25_ONBOARD, true);
-		if (!_scene->runQueueWithAni(QU_SC25_BOARDTOLADDER, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_BOARDTOLADDER), hero(), 2))
 			warning("sc25::TryBoardToLadder: m_scene->RunQueue() returned false!");
 	} else {
 		if (!isNear(center.x, 371))
@@ -380,7 +380,7 @@ void Sc25Controller::tryBoardToLadder() {
 		if (!isNear(center.y, 502))
 			return;
 		hero()->setStatic(ST_MAN25_ONBOARD, false);
-		if (!_scene->runQueueWithAni(QU_SC25_BACKTOLADDER, hero(), 2))
+		if (!_scene->runQueueObject(_scene->findMessageQueue(QU_SC25_BACKTOLADDER), hero(), 2))
 			warning("sc25::TryBoardToLadder: m_scene->RunQueue() returned false!");
 	}
 	_onBoard = false;
