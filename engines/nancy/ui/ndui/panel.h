@@ -84,6 +84,11 @@ public:
 	// Whether saved games keep what was done to the panel and its controls
 	void setSavesState(bool savesState) { _savesState = savesState; }
 
+	// Nancy19: the scene whose script made the panel, which takes it down along
+	// with itself
+	void setOwner(const void *owner) { _owner = owner; }
+	const void *getOwner() const { return _owner; }
+
 	bool hasControl(const Common::String &name) const;
 
 	// Nancy19: a panel that doesn't capture clicks only takes the mouse over its controls
@@ -161,6 +166,7 @@ private:
 	bool _isPlaced = false;
 	bool _savesState = true;
 	bool _capturesClicks = true;
+	const void *_owner = nullptr;
 	ObjectFactory *_objectFactory = nullptr;
 	const INVD::Item *_newItem = nullptr;	// the item whose button is being made
 

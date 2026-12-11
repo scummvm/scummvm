@@ -101,12 +101,24 @@ Panel *Manager::addPanel(byte kind) {
 	return panel;
 }
 
-void Manager::clearPanels() {
-	for (Panel *panel : _panels) {
-		delete panel;
+// Only the panels of the scene that goes: Nancy21 scene 4899 adds the box for
+// its password, and the UI stays once it is left
+void Manager::removePanels(const void *owner) {
+	bool hasRemoved = false;
+	for (uint i = 0; i < _panels.size(); ) {
+		if (_panels[i]->getOwner() == owner) {
+			delete _panels[i];
+			_panels.remove_at(i);
+			hasRemoved = true;
+		} else {
+			++i;
+		}
 	}
 
-	_panels.clear();
+	if (!hasRemoved) {
+		return;
+	}
+
 	_hoveredControl = nullptr;
 	_hoveredTooltip = nullptr;
 	_tooltipControl = nullptr;

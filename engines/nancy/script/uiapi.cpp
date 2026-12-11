@@ -739,6 +739,7 @@ static int newPanel(lua_State *L, byte kind) {
 	// The panels have to go before the scripts they call into do
 	SceneContext *context = LuaState::getContext(L);
 	if (context) {
+		panel->setOwner(context);
 		context->setMakesUI();
 	}
 

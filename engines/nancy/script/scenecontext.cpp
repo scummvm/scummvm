@@ -90,7 +90,7 @@ SceneContext::~SceneContext() {
 
 	UI::NDUI::Manager *ui = _makesUI ? NancySceneState.getNDUI() : nullptr;
 	if (ui) {
-		ui->clearPanels();
+		ui->removePanels(this);
 	}
 
 	for (Record *record : _records) {
@@ -176,7 +176,8 @@ bool SceneContext::load() {
 		return false;
 	}
 
-	if (_makesUI) {
+	// Other scenes can add panels of their own
+	if (_makesUI && _streamName.equalsIgnoreCase(State::SceneStreamManager::getUIStreamName())) {
 		NancySceneState.onScriptedUILoaded();
 	}
 
