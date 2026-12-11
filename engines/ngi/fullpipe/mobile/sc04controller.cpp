@@ -209,13 +209,12 @@ void Sc04Controller::startKozawka(bool first) {
 		queue->setObjectCopyAll(kozaw->_copyId);
 		if (!first) {
 			Command *pause = queue->getCommandByIndex(0);
-			pause->_messageNum = (int)(_kozawStartDelay * 1000);
-			pause->_args["delay"] = Common::String::format("%d", pause->_messageNum);
+			pause->setParamInt("delay", static_cast<int>(static_cast<double>(_kozawStartDelay) * 1000.0));
 		}
 		_scene->runQueueObject(queue, _walkingKozaw, 3);
 	}
 
-	const uint32 delay = (uint32)(_kozawDelayK * 83.0);
+	const uint32 delay = static_cast<uint32>(_kozawDelayK * 83.0f);
 	setLoopDelay(_walkingKozaw, MV_KZW_TOPLANK, delay);
 	setLoopDelay(_walkingKozaw, MV_KZW_WALKPLANK, delay);
 	setLoopDelay(_walkingKozaw, MV_KZW_TOHOLERV, delay);
