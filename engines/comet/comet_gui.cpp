@@ -21,6 +21,7 @@
 
 #include "common/config-manager.h"
 #include "common/file.h"
+#include "backends/keymapper/keymap.h"
 #include "backends/keymapper/keymapper.h"
 #include "engines/metaengine.h"
 #include "graphics/cursorman.h"
@@ -2401,11 +2402,12 @@ void GuiPuzzle::playTileSound() {
 
 // GuiSaveLoadMenu
 
-// Off while the player can type a save name
-static void enableKeymapper(bool enable) {
+// Off while the player can type a save name, so that the letters arrive as letters
+static void enableGameKeymap(bool enable) {
 	Common::Keymapper *keymapper = g_system->getEventManager()->getKeymapper();
-	if (keymapper)
-		keymapper->setEnabled(enable);
+	Common::Keymap *keymap = keymapper ? keymapper->getKeymap("comet-default") : nullptr;
+	if (keymap)
+		keymap->setEnabled(enable);
 }
 
 int GuiSaveLoadMenu::run() {
@@ -2438,7 +2440,7 @@ int GuiSaveLoadMenu::run() {
 	_vm->_input->waitForKeys();
 
 	if (_asSaveMenu)
-		enableKeymapper(false);
+		enableGameKeymap(false);
 
 	while (saveLoadMenuStatus == 0 && !_vm->shouldQuit()) {
 		int mouseSelectedItem;
@@ -2515,7 +2517,7 @@ int GuiSaveLoadMenu::run() {
 
 	}
 
-	enableKeymapper(true);
+	enableGameKeymap(true);
 
 	if (saveLoadMenuStatus == 1) {
 		if (_asSaveMenu) {
