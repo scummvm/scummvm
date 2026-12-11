@@ -161,6 +161,12 @@ byte *NarResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 		firstOffset = fd.readUint32LE();
 	} while (firstOffset == 0 && !fd.eos());
 
+	// A missing line is silent
+	if (index < 0 || (uint32)index >= firstOffset / 4) {
+		warning("NarResourceLoader::load() No entry %d in %s", index, filename);
+		return NULL;
+	}
+
 	fd.seek(index * 4);
 	offset = fd.readUint32LE();
 
@@ -174,6 +180,11 @@ byte *NarResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 
 		if (nextOffset == 0)
 			nextOffset = fd.size();
+
+		if (nextOffset <= offset || nextOffset > (uint32)fd.size()) {
+			warning("NarResourceLoader::load() Invalid offset of entry %d in %s", index, filename);
+			return NULL;
+		}
 
 		dataSize = nextOffset - offset - 1;
 		data = (byte*)malloc(dataSize);
