@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-10 01:40+0000\n"
+"POT-Creation-Date: 2026-12-11 06:10+0000\n"
 "PO-Revision-Date: 2020-09-26 21:13+0000\n"
 "Last-Translator: Eugene Sandulenko <sev@scummvm.org>\n"
 "Language-Team: Galician <https://translations.scummvm.org/projects/scummvm/"
@@ -90,7 +90,7 @@ msgstr "Pechar"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:210 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:215 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr ""
@@ -4186,7 +4186,7 @@ msgstr "Botón secundario"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:184 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:189 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:126 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4244,12 +4244,12 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
-#: engines/metaengine.cpp:449
+#: engines/metaengine.cpp:453
 #, fuzzy
 msgid "Autosave on"
 msgstr "Autogardado:"
 
-#: engines/metaengine.cpp:449
+#: engines/metaengine.cpp:453
 #, fuzzy
 msgid "Autosave off"
 msgstr "Autogardado:"
@@ -4508,7 +4508,7 @@ msgid "Display keyboard"
 msgstr "Mostrar teclado"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:197
+#: engines/ngi/metaengine.cpp:202
 #, fuzzy
 msgid "Toggle mute"
 msgstr "Activar/desactivar captura de rato"
@@ -6403,7 +6403,7 @@ msgstr ""
 #: engines/igor/metaengine.cpp:80 engines/illusions/metaengine.cpp:89
 #: engines/lab/metaengine.cpp:149 engines/lure/metaengine.cpp:168
 #: engines/made/metaengine.cpp:136 engines/mads/metaengine.cpp:264
-#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:159
+#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:164
 #: engines/petka/metaengine.cpp:113 engines/prince/metaengine.cpp:227
 #: engines/private/metaengine.cpp:138 engines/queen/metaengine.cpp:146
 #: engines/sherlock/metaengine.cpp:313 engines/stark/metaengine.cpp:184
@@ -6619,7 +6619,7 @@ msgid "Climb"
 msgstr ""
 
 #: engines/access/metaengine.cpp:381 engines/bbvs/metaengine.cpp:142
-#: engines/freescape/games/castle/castle.cpp:577
+#: engines/freescape/games/castle/castle.cpp:590
 #: engines/petka/metaengine.cpp:137 engines/scumm/help.cpp:225
 #: engines/tsage/metaengine.cpp:201
 msgid "Walk"
@@ -7337,7 +7337,7 @@ msgstr ""
 #: engines/alcachofa/metaengine.cpp:98 engines/cine/metaengine.cpp:347
 #: engines/freescape/games/3dck/ui.cpp:34
 #: engines/freescape/games/3dck/zx.cpp:51
-#: engines/freescape/games/castle/castle.cpp:594
+#: engines/freescape/games/castle/castle.cpp:607
 #, fuzzy
 #| msgid "Active"
 msgid "Activate"
@@ -7815,10 +7815,10 @@ msgstr "Activar/desactivar captura de rato"
 #: engines/cge/metaengine.cpp:221 engines/cge2/metaengine.cpp:235
 #: engines/dgds/metaengine.cpp:79 engines/dm/metaengine.cpp:120
 #: engines/drascula/metaengine.cpp:285 engines/efh/metaengine.cpp:272
-#: engines/freescape/games/castle/castle.cpp:539
+#: engines/freescape/games/castle/castle.cpp:552
 #: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
-#: engines/freescape/games/eclipse/eclipse.cpp:337
+#: engines/freescape/games/eclipse/eclipse.cpp:368
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
 #: engines/lure/metaengine.cpp:191 engines/made/metaengine.cpp:196
 #: engines/mads/metaengine.cpp:295 engines/mohawk/myst.cpp:583
@@ -7847,10 +7847,10 @@ msgstr "Gardar partida:"
 #: engines/cge/metaengine.cpp:227 engines/cge2/metaengine.cpp:241
 #: engines/dgds/metaengine.cpp:78 engines/drascula/metaengine.cpp:260
 #: engines/efh/metaengine.cpp:279 engines/efh/metaengine.cpp:613
-#: engines/freescape/games/castle/castle.cpp:544
+#: engines/freescape/games/castle/castle.cpp:557
 #: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
-#: engines/freescape/games/eclipse/eclipse.cpp:342
+#: engines/freescape/games/eclipse/eclipse.cpp:373
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
 #: engines/mohawk/myst_stacks/menu.cpp:283
 #: engines/mohawk/riven_stacks/aspit.cpp:349 engines/pegasus/pegasus.cpp:2831
@@ -7898,10 +7898,10 @@ msgstr ""
 #: engines/bladerunner/metaengine.cpp:375 engines/cruise/metaengine.cpp:229
 #: engines/darkseed/metaengine.cpp:60 engines/dragons/metaengine.cpp:223
 #: engines/efh/metaengine.cpp:373 engines/efh/metaengine.cpp:619
-#: engines/freescape/games/castle/castle.cpp:552
+#: engines/freescape/games/castle/castle.cpp:565
 #: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
-#: engines/freescape/games/eclipse/eclipse.cpp:347
+#: engines/freescape/games/eclipse/eclipse.cpp:378
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
 #: engines/saga/metaengine.cpp:437 engines/sherlock/metaengine.cpp:359
 #: engines/sherlock/metaengine.cpp:618 engines/sherlock/metaengine.cpp:852
@@ -8454,20 +8454,20 @@ msgid "Strafe right"
 msgstr "Esvarar á dereita"
 
 #: engines/colony/metaengine.cpp:138 engines/freescape/games/3dck/zx.cpp:49
-#: engines/freescape/games/castle/castle.cpp:562
+#: engines/freescape/games/castle/castle.cpp:575
 #: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
-#: engines/freescape/games/eclipse/eclipse.cpp:360
+#: engines/freescape/games/eclipse/eclipse.cpp:391
 #, fuzzy
 #| msgid "Slide Left"
 msgid "Rotate left"
 msgstr "Esvarar á esquerda"
 
 #: engines/colony/metaengine.cpp:143 engines/freescape/games/3dck/zx.cpp:50
-#: engines/freescape/games/castle/castle.cpp:567
+#: engines/freescape/games/castle/castle.cpp:580
 #: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
-#: engines/freescape/games/eclipse/eclipse.cpp:365
+#: engines/freescape/games/eclipse/eclipse.cpp:396
 #, fuzzy
 #| msgid "Slide Right"
 msgid "Rotate right"
@@ -8479,8 +8479,8 @@ msgid "Look behind"
 msgstr "Reducir"
 
 #: engines/colony/metaengine.cpp:163
-#: engines/freescape/games/castle/castle.cpp:589
-#: engines/freescape/games/eclipse/eclipse.cpp:403
+#: engines/freescape/games/castle/castle.cpp:602
+#: engines/freescape/games/eclipse/eclipse.cpp:434
 #, fuzzy
 #| msgid "Move Forward"
 msgid "Face forward"
@@ -8564,7 +8564,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:217
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:222
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 #, fuzzy
@@ -9031,7 +9031,7 @@ msgstr "Emprega son de CD no canto do do xogo, de ser o caso."
 msgid "Skip intro / Exit map or inventory"
 msgstr ""
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:240
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:245
 #, fuzzy
 #| msgid "Open"
 msgid "Open map"
@@ -9456,7 +9456,7 @@ msgstr ""
 
 #. I18N: Run is a movement type
 #. I18N: Action in In Cold Blood
-#: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:572
+#: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:585
 #: engines/grim/grim.cpp:524 engines/grim/grim.cpp:619
 #: engines/hpl1/metaengine.cpp:82 engines/icb/icb.cpp:131
 #: engines/icb/icb.cpp:197 engines/ultima/ultima8/metaengine.cpp:56
@@ -9751,36 +9751,36 @@ msgstr ""
 msgid "Restart"
 msgstr "Restaurar xogo:"
 
-#: engines/freescape/games/castle/castle.cpp:529
+#: engines/freescape/games/castle/castle.cpp:542
 #, fuzzy
 msgid "Select prince"
 msgstr "Seleccionar tema"
 
-#: engines/freescape/games/castle/castle.cpp:534
+#: engines/freescape/games/castle/castle.cpp:547
 #, fuzzy
 msgid "Select princess"
 msgstr "Seleccionar tema"
 
-#: engines/freescape/games/castle/castle.cpp:557
+#: engines/freescape/games/castle/castle.cpp:570
 #, fuzzy
 #| msgid "Special sound effects volume"
 msgid "Toggle music/sound effects"
 msgstr "Volume dos efectos de son"
 
-#: engines/freescape/games/castle/castle.cpp:557
+#: engines/freescape/games/castle/castle.cpp:570
 #: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
-#: engines/freescape/games/eclipse/eclipse.cpp:355
+#: engines/freescape/games/eclipse/eclipse.cpp:386
 #: engines/hugo/metaengine.cpp:154
 #, fuzzy
 msgid "Toggle sound"
 msgstr "Activar/desactivar captura de rato"
 
-#: engines/freescape/games/castle/castle.cpp:583
+#: engines/freescape/games/castle/castle.cpp:596
 msgid "Crawl"
 msgstr ""
 
-#: engines/freescape/games/castle/castle.cpp:600
+#: engines/freescape/games/castle/castle.cpp:613
 msgid "Run (hold)"
 msgstr ""
 
@@ -9855,36 +9855,36 @@ msgid "Collect drilling rig"
 msgstr ""
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/eclipse/eclipse.cpp:371
+#: engines/freescape/games/eclipse/eclipse.cpp:402
 #, fuzzy
 #| msgid "Fast mode"
 msgid "Change angle"
 msgstr "Modo Rápido"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/eclipse/eclipse.cpp:377
+#: engines/freescape/games/eclipse/eclipse.cpp:408
 #, fuzzy
 msgid "Change step size"
 msgstr "Aumentar/reducir factor de escala"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:383
+#: engines/freescape/games/eclipse/eclipse.cpp:414
 msgid "Sprint (hold)"
 msgstr ""
 
-#: engines/freescape/games/eclipse/eclipse.cpp:391
+#: engines/freescape/games/eclipse/eclipse.cpp:422
 #, fuzzy
 msgid "Toggle height"
 msgstr "Activar/desactivar captura de rato"
 
 #. I18N: Action of hero party in Might & Magic 1
-#: engines/freescape/games/eclipse/eclipse.cpp:397
+#: engines/freescape/games/eclipse/eclipse.cpp:428
 #: engines/kyra/engine/lol.cpp:519 engines/mm/mm1/metaengine.cpp:147
 #: engines/ultima/nuvie/metaengine.cpp:195
 #: engines/ultima/nuvie/metaengine.cpp:200
 msgid "Rest"
 msgstr "Parar"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:408
+#: engines/freescape/games/eclipse/eclipse.cpp:439
 #, fuzzy
 #| msgid "Fly straight"
 msgid "Toggle flashlight"
@@ -11348,7 +11348,7 @@ msgid "Add additional content that is not enabled the original implementation."
 msgstr ""
 
 #: engines/hypno/metaengine.cpp:129 engines/lab/metaengine.cpp:154
-#: engines/ngi/metaengine.cpp:161 engines/voyeur/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:166 engines/voyeur/metaengine.cpp:188
 #, fuzzy
 msgid "Intro keymappings"
 msgstr "~O~pcións..."
@@ -11972,7 +11972,7 @@ msgstr ""
 msgid "Exit keymappings"
 msgstr "~O~pcións..."
 
-#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:160
+#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:165
 #: engines/sherlock/metaengine.cpp:339 engines/sherlock/metaengine.cpp:782
 #, fuzzy
 msgid "Map keymappings"
@@ -13239,7 +13239,7 @@ msgstr "~O~pcións..."
 msgid "Pause menu keymappings"
 msgstr "~O~pcións..."
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:171
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:176
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13282,59 +13282,59 @@ msgstr "Crea un novo ficheiro de gardado"
 msgid "Not implemented"
 msgstr "ID de xogo non compatible"
 
-#: engines/ngi/metaengine.cpp:80
+#: engines/ngi/metaengine.cpp:85
 #, fuzzy
 msgid "Widescreen mode"
 msgstr "Pantalla completa"
 
-#: engines/ngi/metaengine.cpp:81
+#: engines/ngi/metaengine.cpp:86
 msgid ""
 "Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 "
 "game area"
 msgstr ""
 
-#: engines/ngi/metaengine.cpp:162
+#: engines/ngi/metaengine.cpp:167
 #, fuzzy
 msgid "Credits keymappings"
 msgstr "~O~pcións..."
 
 #. I18N: Keymap for various dialogs such as save game dialog.
-#: engines/ngi/metaengine.cpp:164
+#: engines/ngi/metaengine.cpp:169
 #, fuzzy
 msgid "Dialog keymappings"
 msgstr "~O~pcións..."
 
-#: engines/ngi/metaengine.cpp:177
+#: engines/ngi/metaengine.cpp:182
 #, fuzzy
 #| msgid "Select a Theme"
 msgid "Deselect item"
 msgstr "Seleccionar tema"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:191
+#: engines/ngi/metaengine.cpp:196
 #, fuzzy
 msgid "Stop sounds"
 msgstr "Activar/desactivar captura de rato"
 
-#: engines/ngi/metaengine.cpp:203 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:208 engines/teenagent/metaengine.cpp:226
 #, fuzzy
 #| msgid "Toggle Inventory/IQ Points display"
 msgid "Toggle inventory"
 msgstr "Activar/Desactivar inventario/puntos CI"
 
-#: engines/ngi/metaengine.cpp:225
+#: engines/ngi/metaengine.cpp:230
 #, fuzzy
 msgid "Skip credits"
 msgstr "Mostrar cursor do rato"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:232
+#: engines/ngi/metaengine.cpp:237
 #, fuzzy
 #| msgid "Close"
 msgid "Close dialog"
 msgstr "Pechar"
 
-#: engines/ngi/metaengine.cpp:246
+#: engines/ngi/metaengine.cpp:251
 #, fuzzy
 #| msgid "Close"
 msgid "Close map"
