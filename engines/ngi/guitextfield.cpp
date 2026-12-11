@@ -36,31 +36,6 @@ enum {
 	kKeyDelete = 67 // AKEYCODE_DEL
 };
 
-// CRender::DrawQuad: a flat quad of the colour, here blended into the pixels of the target
-void drawQuad(Graphics::ManagedSurface &target, const XmlColor &color, float x, float y, float width, float height) {
-	static bool warned = false;
-	if (!warned) {
-		warning("STUB/untested: CRender::DrawQuad of the cursor of CGuiTextField is a blend into the pixels");
-		warned = true;
-	}
-
-	const int wide = &target == &g_ngi->_backgroundSurface ? g_ngi->_wideOfs : 0;
-	const Common::Rect area = Common::Rect(target.w, target.h).findIntersectingRect(Common::Rect(
-		static_cast<int>(ceilf(x - 0.5f)) + wide, static_cast<int>(ceilf(y - 0.5f)),
-		static_cast<int>(ceilf(x + width - 0.5f)) + wide, static_cast<int>(ceilf(y + height - 0.5f))));
-
-	for (int py = area.top; py < area.bottom; py++) {
-		for (int px = area.left; px < area.right; px++) {
-			byte a, r, g, b;
-			target.format.colorToARGB(target.getPixel(px, py), a, r, g, b);
-			r = static_cast<byte>(r * (1.0f - color.a) + color.r * 255.0f * color.a);
-			g = static_cast<byte>(g * (1.0f - color.a) + color.g * 255.0f * color.a);
-			b = static_cast<byte>(b * (1.0f - color.a) + color.b * 255.0f * color.a);
-			target.setPixel(px, py, target.format.ARGBToColor(a, r, g, b));
-		}
-	}
-}
-
 } // End of anonymous namespace
 
 // CGuiTextField::CGuiTextField (103840)
@@ -297,9 +272,9 @@ void GuiTextField::render(Graphics::ManagedSurface &target, const Vector2 &scrol
 		const float y = scrollY + _cursorY;
 
 		if (keyState != 0)
-			drawQuad(target, _cursorColor, x, y + _cursorHeight, _cursorWidth - static_cast<float>(_spacing), 1.0f);
+			g_ngi->_render.drawQuad(_cursorColor.r, _cursorColor.g, _cursorColor.b, _cursorColor.a, x, y + _cursorHeight, _cursorWidth - static_cast<float>(_spacing), 1.0f, 0.0f, false);
 		else
-			drawQuad(target, _cursorColor, x - 1.0f, y, 1.0f, _cursorHeight);
+			g_ngi->_render.drawQuad(_cursorColor.r, _cursorColor.g, _cursorColor.b, _cursorColor.a, x - 1.0f, y, 1.0f, _cursorHeight, 0.0f, false);
 	}
 
 	float x = _pos.x;

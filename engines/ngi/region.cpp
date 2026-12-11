@@ -94,9 +94,15 @@ void Region::moveRegionTo(float x, float y) {
 	recalcBox();
 }
 
-// CRegion::OnRender: the debug drawing needs CRender::DrawLine, which is not ported
+// CRegion::OnRender (162160): the outline in white
 void Region::onRender(float scrollX, float scrollY) const {
-	warning("STUB/untested: CRegion::OnRender: CRender::DrawLine is not ported");
+	if (_points.empty())
+		return;
+	Render &render = g_ngi->_render;
+	for (uint i = 0; i + 1 < _points.size(); i++)
+		render.drawLine(1.0f, 1.0f, 1.0f, 1.0f, _points[i].x - scrollX, _points[i].y - scrollY, _points[i + 1].x - scrollX, _points[i + 1].y - scrollY, 1.0f);
+	const Vector2 &last = _points.back();
+	render.drawLine(1.0f, 1.0f, 1.0f, 1.0f, _points[0].x - scrollX, _points[0].y - scrollY, last.x - scrollX, last.y - scrollY, 1.0f);
 }
 
 // CRegion::AddPoint
