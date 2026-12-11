@@ -208,7 +208,9 @@ public:
 	MessageQueueBuilder &messageQueueBuilder();
 	/** CSingleton<CDebugger>::GetInst (FC990): created when first needed */
 	Debugger &debugger();
-	/** CTextContainer::GetText: the string of the game language (empty when there is none) */
+	/** CTextContainer::Load of the game language */
+	void loadTexts();
+	/** CTextContainer::GetText: the string of the game language (the id when there is none) */
 	Common::String getText(const Common::String &id);
 	/** CTextContainer::GetTextNode (1255D8): the TEXT node of the id, none for an unknown id */
 	const XmlNode *getTextNode(const Common::String &id);

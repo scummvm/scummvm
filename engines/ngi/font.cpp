@@ -30,17 +30,24 @@
 
 namespace NGI {
 
+// CSingleton<CTextContainer>::GetInst and CTextContainer::Load (CGame::Create)
+void NGIEngine::loadTexts() {
+	if (_textContainer)
+		return;
+	_textContainer.reset(new TextContainer());
+	if (!_textContainer->load(Common::Path(Common::String("data/res_") + getResourceLocale())))
+		warning("Could not load the texts of the game");
+}
+
+// CTextContainer::GetText (125834)
 Common::String NGIEngine::getText(const Common::String &id) {
-	if (!_textContainer) {
-		_textContainer.reset(new TextContainer());
-		if (!_textContainer->load(Common::Path(Common::String("data/res_") + getResourceLocale())))
-			warning("Could not load the texts of the game");
-	}
+	loadTexts(); // loaded by CGame::Create from 201509 on, else at first use
 	return _textContainer->getText(id);
 }
 
+// CTextContainer::GetTextNode (1255D8)
 const XmlNode *NGIEngine::getTextNode(const Common::String &id) {
-	getText(id);
+	loadTexts();
 	return _textContainer->getTextNode(id);
 }
 

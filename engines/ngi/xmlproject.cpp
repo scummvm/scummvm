@@ -479,6 +479,8 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, int &widt
 	if (!project._document)
 		return Common::Error(Common::kNoGameDataFoundError, "Could not read the Full Pipe project");
 	project.initFromDocument(project._document->child("PROJECT"));
+	if (g_ngi->_gameVersion >= 201509)
+		g_ngi->loadTexts(); // CGame::Create (FDD50)
 	width = project._width;
 	height = project._height;
 	return Common::kNoError;

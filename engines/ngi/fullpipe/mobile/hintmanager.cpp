@@ -33,18 +33,6 @@
 
 namespace NGI {
 
-namespace {
-
-// CIDList::FindId: 0 for an unknown name
-int findId(const char *name) {
-	uint32 id = 0;
-	if (name[0])
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
-}
-
-} // End of anonymous namespace
-
 // CHintManager::CHintManager
 HintManager::HintManager() {
 }
@@ -76,7 +64,7 @@ void HintManager::init(const char *path) {
 		info._font = g_ngi->getFont(root[i].attrStr("font", "impact_20.fnt"));
 		info._shown = false;
 		info._hideCondition = false;
-		const uint32 sceneId = findId(root[i].attrStr("scene", ""));
+		const uint32 sceneId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("scene", ""));
 		_hints[sceneId].push_back(info);
 	}
 	debugC(1, kDebugXML, "Loaded the hints of %u scenes from %s", (uint)_hints.size(), path);
@@ -99,7 +87,7 @@ void HintManager::setXmlData(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() != "HINT")
 			continue;
-		const uint32 sceneId = findId(node[i].attrStr("scene", ""));
+		const uint32 sceneId = g_ngi->_gameProject->_objectIds.find(node[i].attrStr("scene", ""));
 		auto it = _hints.find(sceneId);
 		if (it == _hints.end())
 			continue;
