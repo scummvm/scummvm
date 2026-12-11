@@ -149,13 +149,27 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	} else if (type == "ENABLE_CHARACTER") {
 		if (CatalogItem *item = g_ngi->_catalogManager->findElement(cmd->_args.getValOrDefault("persId")))
 			item->unlock();
-	} else if (type == "SET_CENTER" || type == "TUTORIAL_ACTIVATE" || type == "SHOW_CHAPTER_DIALOG" ||
-			type == "HINT_ENABLE" || type == "SHOW_REVIEW") {
-		// handled by CFPController::ExecuteUserCmd, waiting for their subsystems
-		static Common::HashMap<Common::String, bool> reported;
-		if (!reported.contains(type)) {
-			reported[type] = true;
-			warning("STUB/untested: Android user command %s is not implemented yet", type.c_str());
+	} else if (type == "SET_CENTER") {
+		// CFPController::ExecCmdCenter (148E4C)
+		if (GameObject *object = _scene->findVisibleObject(cmd->getParamInt("aniId", 0), cmd->getParamInt("copy", 0))) {
+			const Vector2 center = object->getCenterF();
+			const float x = cmd->getParamFloat("x", center.x);
+			const float y = cmd->getParamFloat("y", center.y);
+			object->setCenterF(x, y);
+		}
+	} else if (type == "TUTORIAL_ACTIVATE") {
+		g_ngi->_tutorialManager->activateTutorial(cmd->getParamString("tutorialId", ""));
+	} else if (type == "SHOW_CHAPTER_DIALOG") {
+		g_ngi->_chapterManager->showChapterDialog(cmd->getParamString("chapterId", ""), cmd->getParamBool("isStart", false));
+	} else if (type == "HINT_ENABLE") {
+		if (Task *task = g_ngi->_taskManager->findTask(cmd->getParamString("taskId", "")))
+			task->enableHint(cmd->getParamInt("index", 0), cmd->getParamBool("enabled", false));
+	} else if (type == "SHOW_REVIEW") {
+		// the review dialog (scene 0x2717) is not ported (D862)
+		static bool reported = false;
+		if (!reported) {
+			reported = true;
+			warning("STUB/untested: Android user command SHOW_REVIEW (the review dialog) is not implemented");
 		}
 	} else {
 		debugC(1, kDebugEvents, "Android user command %s is ignored (not handled by CFPController)", type.c_str());
