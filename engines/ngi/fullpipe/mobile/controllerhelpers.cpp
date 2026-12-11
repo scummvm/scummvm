@@ -140,17 +140,16 @@ void hideAction(Scene *scene, int objectId, int copyId) {
 	} while (ani);
 }
 
+// CFPController::CreateMouseCommand (148FB4)
 Command *createMouseCommand(Scene *scene, float x, float y, int objectId) {
-	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = "MOUSE";
-	command->_args["type"] = "MOUSE";
-	command->_args["key"] = "100";
-	command->_args["obj"] = Common::String::format("%d", objectId);
-	command->_args["x"] = Common::String::format("%f", x - scene->_x);
-	command->_args["y"] = Common::String::format("%f", y - scene->_y);
-	command->_args["scroll_x"] = Common::String::format("%f", (float)scene->_x);
-	command->_args["scroll_y"] = Common::String::format("%f", (float)scene->_y);
-	command->_excFlags |= 2;
+	Command *command = new Command(kCmdUser);
+	command->setParamString("type", "MOUSE");
+	command->setParamInt("key", 100);
+	command->setParamInt("obj", objectId);
+	command->setParamFloat("x", x - scene->_x);
+	command->setParamFloat("y", y - scene->_y);
+	command->setParamFloat("scroll_x", static_cast<float>(scene->_x));
+	command->setParamFloat("scroll_y", static_cast<float>(scene->_y));
 	return command;
 }
 
