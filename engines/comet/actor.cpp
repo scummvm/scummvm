@@ -680,7 +680,8 @@ void Actors::resetHealth() {
 }
 
 Actor *Actors::getActor(uint index) {
-	assert(_actors[index]);
+	if (index >= ARRAYSIZE(_actors))
+		error("Actors::getActor() Invalid actor %d", (int)index);
 	return _actors[index];
 }
 

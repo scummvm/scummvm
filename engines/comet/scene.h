@@ -90,6 +90,7 @@ protected:
 	byte _boundsMap[320];
 	Common::Array<ScriptZone> _scriptZones;
 	void initBoundsMap();
+	byte boundsAt(int x) const { return _boundsMap[CLIP<int>(x, 0, ARRAYSIZE(_boundsMap) - 1)]; }
 	uint16 findSceneItemAt(const Common::Rect &rect);
 	SceneItem *getSceneItem(int itemIndex);
 	void syncExits(Common::Serializer &s);

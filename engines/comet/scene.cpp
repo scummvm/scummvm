@@ -149,7 +149,7 @@ void Scene::getExitRect(int index, int &x1, int &y1, int &x2, int &y2) {
 	x1 = exitItem->x1;
 	x2 = exitItem->x2;
 
-	y1 = _boundsMap[x1];
+	y1 = boundsAt(x1);
 
 	if (x1 == x2) {
 		y2 = 199;
@@ -157,7 +157,7 @@ void Scene::getExitRect(int index, int &x1, int &y1, int &x2, int &y2) {
 		y1 = 199;
 		y2 = 199;
 	} else {
-		y2 = _boundsMap[x2];
+		y2 = boundsAt(x2);
 	}
 
 	if (y1 > y2)
@@ -177,7 +177,8 @@ void Scene::findExitRect(int sceneNumber, int moduleNumber, int direction, int &
 
 	for (uint exitIndex = 0; exitIndex < _exits.size(); exitIndex++) {
 		SceneExitItem *exitItem = &_exits[exitIndex];
-		if (exitItem->sceneNumber == sceneNumber && exitItem->moduleNumber == moduleNumber) {
+		if (exitItem->sceneNumber == sceneNumber && exitItem->moduleNumber == moduleNumber &&
+			exitItem->directionIndex >= 0 && exitItem->directionIndex < ARRAYSIZE(kInvertedDirections)) {
 			outDirection = kInvertedDirections[exitItem->directionIndex];
 			if (direction == outDirection) {
 				getExitRect(exitIndex, x1, y1, x2, y2);
@@ -267,11 +268,11 @@ void Scene::filterWalkDestXY(int &x, int &y, int deltaX, int deltaY) {
 		checkCollisionWithExits(tempRect, 4))
 		return;
 
-	if (y - deltaY <= _boundsMap[x - deltaX])
-		y = _boundsMap[x - deltaX] + deltaY + 2;
+	if (y - deltaY <= boundsAt(x - deltaX))
+		y = boundsAt(x - deltaX) + deltaY + 2;
 
-	if (y - deltaY <= _boundsMap[x + deltaX])
-		y = _boundsMap[x + deltaX] + deltaY + 2;
+	if (y - deltaY <= boundsAt(x + deltaX))
+		y = boundsAt(x + deltaX) + deltaY + 2;
 
 	if (y > 199)
 		y = 199;
@@ -285,11 +286,11 @@ void Scene::superFilterWalkDestXY(int &x, int &y, int deltaX, int deltaY) {
 	if (x + deltaX > 319)
 		x = 319 - deltaX - 1;
 
-	if (y - deltaY <= _boundsMap[x - deltaX])
-		y = _boundsMap[x - deltaX] + deltaY + 2;
+	if (y - deltaY <= boundsAt(x - deltaX))
+		y = boundsAt(x - deltaX) + deltaY + 2;
 
-	if (y - deltaY <= _boundsMap[x + deltaX])
-		y = _boundsMap[x + deltaX] + deltaY + 2;
+	if (y - deltaY <= boundsAt(x + deltaX))
+		y = boundsAt(x + deltaX) + deltaY + 2;
 
 	if (y > 199)
 		y = 199;
@@ -471,8 +472,9 @@ void Scene::initBoundsMap() {
 
 	int x1, y1, x2, y2, errorX, errorY = 0;
 	byte *boundsMapPtr = _boundsMap;
+	const byte *boundsMapEnd = _boundsMap + ARRAYSIZE(_boundsMap);
 
-	for (uint i = 0; i < _bounds.size() - 1; i++) {
+	for (uint i = 0; i + 1 < _bounds.size(); i++) {
 		x1 = _bounds[i].x;
 		y1 = _bounds[i].y;
 		x2 = _bounds[i + 1].x;
@@ -489,7 +491,8 @@ void Scene::initBoundsMap() {
 			if (x2 > y2) {
 				errorX = x2 >> 1;
 				for (int j = 0; j < x2; j++) {
-					*boundsMapPtr++ = errorY;
+					if (boundsMapPtr < boundsMapEnd)
+						*boundsMapPtr++ = errorY;
 					errorX += y2;
 					if (errorX >= x2) {
 						errorX -= x2;
@@ -503,7 +506,8 @@ void Scene::initBoundsMap() {
 					errorX += x2;
 					if (errorX >= y2) {
 						errorX -= y2;
-						*boundsMapPtr++ = errorY;
+						if (boundsMapPtr < boundsMapEnd)
+							*boundsMapPtr++ = errorY;
 					}
 				}
 			}
@@ -513,7 +517,8 @@ void Scene::initBoundsMap() {
 		}
 	}
 
-	*boundsMapPtr++ = errorY;
+	if (boundsMapPtr < boundsMapEnd)
+		*boundsMapPtr++ = errorY;
 
 }
 

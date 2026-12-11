@@ -98,6 +98,8 @@ int AnimationManager::getAnimationResource(int16 animationType, int16 fileIndex)
 		if (animationSlot == -1) {
 			purgeUnusedAnimationSlots();
 			animationSlot = findFreeAnimationSlot();
+			if (animationSlot == -1)
+				error("AnimationManager::getAnimationResource() No free animation slot");
 		}
 	}
 	_animationSlots[animationSlot].animationType = animationType;
