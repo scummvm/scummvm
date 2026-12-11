@@ -26,6 +26,8 @@
 #include "common/stream.h"
 #include "common/endian.h"
 
+namespace Comet {
+
 struct HufNode {
 	unsigned short b0;
 	unsigned short b1;
@@ -55,5 +57,7 @@ protected:
 	int decodeSFValue(HufNode *currentTree);
 	int createTree(HufNode *currentTree, int treeSize);
 };
+
+} // End of namespace Comet
 
 #endif
