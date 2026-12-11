@@ -82,8 +82,9 @@ static void addKeyAction(Common::Keymap *keymap, const char *id, const Common::U
 Common::KeymapArray CometMetaEngine::initKeymaps(const char *target) const {
 	using namespace Common;
 
-	// The floppy does not use the mouse
-	const bool floppy = ConfMan.get("extra", target) == "Floppy";
+	// The floppy and the demos, which run on the floppy's code, do not use the mouse
+	const Common::String version = ConfMan.get("extra", target);
+	const bool floppy = version == "Floppy" || version.hasSuffix("Demo");
 	const bool museum = ConfMan.get("gameid", target) == "musee";
 
 	Keymap *keymap = new Keymap(Keymap::kKeymapTypeGame, "comet-default", _("Default keymappings"));
