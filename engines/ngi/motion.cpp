@@ -1023,18 +1023,19 @@ NavDatum::NavDatum() {
 	field_3C = 0;
 }
 
+// ClearPathList (1AE342)
 void NavDatum::clearPathList() {
-	if (!candidatePaths)
-		return;
+	if (candidatePaths) {
+		for (uint i = 0; i < candidatePaths->size(); i++) {
+			(*candidatePaths)[i]->path->_steps.clear();
+			delete (*candidatePaths)[i]->path;
+		}
 
-	for (uint i = 0; i < candidatePaths->size(); i++) {
-		(*candidatePaths)[i]->path->_steps.clear();
-		delete (*candidatePaths)[i]->path;
+		delete candidatePaths;
 	}
 
-	delete candidatePaths;
-
 	candidatePaths = nullptr;
+	candidatePathCount = 0;
 }
 
 GrPathDesc *getPreferredPath(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter) {
