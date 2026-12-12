@@ -40,7 +40,9 @@ static const uint32 kDefaultDisabledColor = 0xC8808080;
 // How wide a line of text that doesn't get wrapped can be laid out
 static const int kSingleLineWidth = 1024;
 
-// Lays out text, with its markup, in the font and color of an element
+// Lays out text, with its markup, in the font and color of an element. The
+// games draw it with DrawText, which keeps the spaces a line starts with: the
+// ingredients in the orders of Nancy21's snack bar (scene 4210) are indented.
 class ElementText : public Misc::HypertextParser {
 public:
 	enum Alignment {
@@ -48,6 +50,10 @@ public:
 		kAlignRight		= 1,
 		kAlignCenter	= 2
 	};
+
+	ElementText() {
+		_keepsLeadingSpaces = true;
+	}
 
 	const Graphics::ManagedSurface &render(const Common::String &text, int width, int height, uint fontID, byte r, byte g, byte b, int32 alignment, ControlState state) {
 		_fullSurface.create(width, height, g_nancy->_graphics->getTransparentPixelFormat());

@@ -459,7 +459,7 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 				line.deleteLastChar();
 			}
 
-			while (line.firstChar() == ' ') {
+			while (!_keepsLeadingSpaces && line.firstChar() == ' ') {
 				line.deleteChar(0);
 			}
 

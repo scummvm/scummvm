@@ -105,6 +105,10 @@ protected:
 	// right of the bounds.
 	bool _keepsWordsWhole = false;
 
+	// Keeps the spaces at the start of the text and after a newline, which indent
+	// a line. Spaces where the line gets wrapped are dropped either way.
+	bool _keepsLeadingSpaces = false;
+
 private:
 	// Color IDs are font color IDs, or this for the color given to setDefaultTextRGB()
 	static const int kDefaultRGB = -1;
