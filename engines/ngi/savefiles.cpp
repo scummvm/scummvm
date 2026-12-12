@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "common/array.h"
 
 #include "ngi/savefiles.h"
@@ -53,6 +54,18 @@ void SaveFiles::deleteDirectory(const Common::String &path) {
 	}
 	for (uint i = 0; i < removed.size(); i++)
 		_files.erase(removed[i]);
+}
+
+Common::Array<Common::String> SaveFiles::list(const Common::String &directory) const {
+	Common::Array<Common::String> paths;
+	const Common::String prefix = directory + "/";
+
+	for (Common::HashMap<Common::String, Common::String>::const_iterator file = _files.begin(); file != _files.end(); ++file) {
+		if (file->_key.hasPrefix(prefix))
+			paths.push_back(file->_key);
+	}
+	Common::sort(paths.begin(), paths.end());
+	return paths;
 }
 
 } // End of namespace NGI

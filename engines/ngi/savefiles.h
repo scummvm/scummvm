@@ -22,6 +22,7 @@
 #ifndef NGI_SAVEFILES_H
 #define NGI_SAVEFILES_H
 
+#include "common/array.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 #include "common/str.h"
@@ -40,6 +41,8 @@ public:
 	void write(const Common::String &path, const Common::String &text);
 	/** PP_DeleteDirectory: the files below the path */
 	void deleteDirectory(const Common::String &path);
+	/** The paths of the files below the directory, sorted */
+	Common::Array<Common::String> list(const Common::String &directory) const;
 	/** The number of files */
 	uint size() const { return _files.size(); }
 	void clear() { _files.clear(); }
