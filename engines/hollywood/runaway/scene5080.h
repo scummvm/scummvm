@@ -49,7 +49,7 @@ private:
 
 	RunawayAnimation _ambientAnimations[5];
 	RunawayAnimation _signAnimation, _curtainAnimation, _antsAnimation;
-	Common::Array<byte> _parallax, _shedRoof;
+	Common::Array<byte> _parallax;
 	uint _ambientFrames[5] = {};
 	uint32 _ambientTime = 0;
 	byte _curtainStep = 0;

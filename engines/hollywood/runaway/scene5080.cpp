@@ -89,7 +89,6 @@ const char *Scene5080::actionCaptionVariant(byte id, bool look, byte item) const
 bool Scene5080::loadCustomResources() {
 	Graphics::ManagedSurface scratch(1, 1, _screen.format);
 	if (!_archive.readVariableChunk(6, _parallax) || !applyRunawayPatch(_parallax, scratch) ||
-		!_archive.readVariableChunk(21, _shedRoof) || !applyRunawayPatch(_shedRoof, scratch) ||
 		!_ambientAnimations[0].load(_archive, 18, 769) ||
 		!_ambientAnimations[1].load(_archive, 17, 672) ||
 		!_ambientAnimations[2].load(_archive, 16, 455) ||
@@ -98,7 +97,7 @@ bool Scene5080::loadCustomResources() {
 		!_signAnimation.load(_archive, 15, 24) ||
 		!_curtainAnimation.load(_archive, 9, 47) ||
 		!loadForeground(0, 11) || !loadForeground(1, 12) ||
-		!loadForeground(2, 13) || !loadForeground(3, 14)) {
+		!loadForeground(2, 13) || !loadForeground(3, 14) || !loadForeground(4, 21, true)) {
 		return false;
 	}
 	for (uint i = 0; i < ARRAYSIZE(_ambientAnimations); ++i) {
@@ -362,7 +361,8 @@ void Scene5080::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 		_ambientAnimations[i].draw(viewport, _ambientFrames[i], _camera.x, -_camera.y);
 	}
 	if (!_desert.antsDistracted) {
-		applyRunawayPatch(_shedRoof, viewport, -_camera.y, -_camera.x);
+		// Restore the roof from the current background, including the peanut butter.
+		drawForeground(viewport, 4);
 	}
 	_signAnimation.draw(viewport, _signFrame, _camera.x, -_camera.y);
 	_curtainAnimation.draw(viewport, _curtainStep <= 46 ? _curtainStep : 92 - _curtainStep, _camera.x, -_camera.y);
