@@ -157,6 +157,12 @@ private:
 	int _offsetY = 0; // +72: "offsetY"
 };
 
+/** ObjHelperHintItem: one OBJ of objhints.xml */
+struct ObjHelperHintItem {
+	int objectId; // +0: "id"
+	int command; // +4: "cmd", the command type of the Android build
+};
+
 /** CObjHelperHint (CSingleton), objhints.xml: glow (ANI_REACT) on objects that give items */
 class ObjHelperHint : public GObject {
 public:
@@ -179,12 +185,6 @@ public:
 	void checkObjHelperHint(Scene *scene);
 
 private:
-	/** ObjHelperHintItem: one OBJ of objhints.xml */
-	struct Item {
-		int objectId; // +0: "id"
-		int command; // +4: "cmd", the command type of the Android build
-	};
-
 	/** one glow copy and the object it is shown on */
 	struct HintAni {
 		VisibleObject *object;
@@ -193,7 +193,7 @@ private:
 
 	AniObject *_template = nullptr; // +8: ANI_REACT of SC_COMMON
 	Common::Array<HintAni> _aniObjs; // +12: std::map<CVisibleObject *, CAniObject *>, the size is +32
-	Common::Array<Item> _items; // +36: std::vector<ObjHelperHintItem>
+	Common::Array<ObjHelperHintItem> _items; // +36: std::vector<ObjHelperHintItem>
 };
 
 } // End of namespace NGI

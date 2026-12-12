@@ -467,7 +467,7 @@ void ObjHelperHint::init(const char *path) {
 	for (uint i = 0; i < root.childCount(); i++) {
 		const Common::String name = root[i].name();
 		if (name == "OBJ") {
-			Item item;
+			ObjHelperHintItem item;
 			item.objectId = g_ngi->_gameProject->_objectIds.find(root[i].attrStr("id", ""));
 			item.command = root[i].attrInt("cmd", 14);
 			_items.push_back(item);
@@ -478,7 +478,7 @@ void ObjHelperHint::init(const char *path) {
 
 // CObjHelperHint::CheckHintable (1603D4)
 bool ObjHelperHint::checkHintable(Interact *interaction) {
-	for (const Item &item : _items) {
+	for (const ObjHelperHintItem &item : _items) {
 		if (interaction->_objectId == item.objectId) {
 			const int kind = commandKind(item.command);
 			if (interaction->_messageQueue && interaction->_messageQueue->isCommand(kind, false))
