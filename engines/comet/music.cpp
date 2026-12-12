@@ -21,7 +21,6 @@
 
 #include "common/config-manager.h"
 #include "common/endian.h"
-#include "common/file.h"
 #include "common/func.h"
 #include "common/textconsole.h"
 

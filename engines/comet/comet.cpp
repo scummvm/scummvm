@@ -20,20 +20,15 @@
  */
 
 #include "common/scummsys.h"
-#include "common/debug-channels.h"
 #include "common/random.h"
-#include "common/keyboard.h"
 #include "common/config-manager.h"
 
 #include "engines/util.h"
 
-#include "base/plugins.h"
 
 #include "graphics/cursorman.h"
 
 #include "audio/mididrv.h"
-#include "audio/audiostream.h"
-#include "audio/mixer.h"
 
 #include "comet/comet.h"
 #include "comet/pacing.h"

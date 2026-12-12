@@ -21,8 +21,6 @@
 
 #include "comet/console.h"
 #include "comet/comet.h"
-#include "comet/comet_gui.h"
-#include "comet/resourcemgr.h"
 #include "comet/resource.h"
 #include "comet/talktext.h"
 

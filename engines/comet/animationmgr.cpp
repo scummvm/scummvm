@@ -19,11 +19,8 @@
  *
  */
 
-#include "graphics/primitives.h"
-
 #include "comet/comet.h"
 #include "comet/actor.h"
-#include "comet/screen.h"
 #include "comet/resource.h"
 #include "comet/animationmgr.h"
 

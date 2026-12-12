@@ -23,7 +23,6 @@
 #include "comet/actor.h"
 #include "comet/comet.h"
 #include "comet/input.h"
-#include "comet/resource.h"
 #include "comet/screen.h"
 #include "comet/talktext.h"
 

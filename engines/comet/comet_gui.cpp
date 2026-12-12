@@ -23,7 +23,6 @@
 #include "common/file.h"
 #include "backends/keymapper/keymap.h"
 #include "backends/keymapper/keymapper.h"
-#include "engines/metaengine.h"
 #include "graphics/cursorman.h"
 
 #include "comet/comet.h"
@@ -32,7 +31,6 @@
 #include "comet/input.h"
 #include "comet/music.h"
 #include "comet/resource.h"
-#include "comet/resourcemgr.h"
 #include "comet/screen.h"
 #include "comet/console.h"
 #include "comet/talktext.h"

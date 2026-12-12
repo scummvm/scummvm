@@ -19,21 +19,15 @@
  *
  */
 
-#include "common/events.h"
-#include "common/keyboard.h"
 #include "common/file.h"
 #include "common/savefile.h"
-#include "common/config-manager.h"
 
-#include "base/plugins.h"
-#include "base/version.h"
 
 #include "graphics/paletteman.h"
 #include "graphics/scaler.h"
 #include "graphics/surface.h"
 #include "graphics/thumbnail.h"
 
-#include "audio/mixer.h"
 
 #include "engines/metaengine.h"
 

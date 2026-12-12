@@ -20,10 +20,8 @@
  */
 
 #include "comet/comet.h"
-#include "comet/music.h"
 #include "comet/scene.h"
 #include "comet/screen.h"
-#include "comet/dialog.h"
 
 namespace Comet {
 

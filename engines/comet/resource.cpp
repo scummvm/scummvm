@@ -22,7 +22,6 @@
 #include "comet/resource.h"
 #include "comet/graphics.h"
 #include "comet/screen.h"
-#include "common/file.h"
 #include "common/stream.h"
 #include "audio/decoders/raw.h"
 #include "audio/decoders/voc.h"
