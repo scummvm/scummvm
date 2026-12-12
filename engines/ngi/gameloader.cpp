@@ -277,7 +277,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 	return true;
 }
 
-bool preloadCallback(PreloadItem &pre, int flag) {
+bool preloadCallback(WinPreloadItem &pre, int flag) {
 	if (flag) {
 		if (flag == 50)
 			g_ngi->_aniMan->preloadMovements(g_ngi->_movTable.get());
@@ -375,7 +375,7 @@ bool preloadCallback(PreloadItem &pre, int flag) {
 	return true;
 }
 
-void GameLoader::addPreloadItem(const PreloadItem &item) {
+void GameLoader::addPreloadItem(const WinPreloadItem &item) {
 	_preloadItems.push_back(item);
 }
 
@@ -682,7 +682,7 @@ bool PreloadItems::load(MfcArchive &file) {
 
 	resize(count);
 	for (int i = 0; i < count; i++) {
-		PreloadItem &t = (*this)[i];
+		WinPreloadItem &t = (*this)[i];
 		t.preloadId1 = file.readUint32LE();
 		t.preloadId2 = file.readUint32LE();
 		t.sceneId = file.readUint32LE();

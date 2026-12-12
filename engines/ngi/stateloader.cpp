@@ -182,7 +182,7 @@ bool GameLoader::readSavegame(Common::SeekableReadStream &stream) {
 
 	getGameLoaderInventory()->recalcItemPos();
 
-	PreloadItem preloadItem;
+	WinPreloadItem preloadItem;
 
 	v = _gameVar->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 

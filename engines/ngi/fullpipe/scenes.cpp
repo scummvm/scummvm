@@ -1279,7 +1279,7 @@ void NGIEngine::updateMapPiece(int mapId, int update) {
 	}
 }
 
-void NGIEngine::updateMap(PreloadItem *pre) {
+void NGIEngine::updateMap(WinPreloadItem *pre) {
 	switch (pre->sceneId) {
 	case SC_1:
 		updateMapPiece(PIC_MAP_S01, 1);

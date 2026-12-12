@@ -124,7 +124,7 @@ class PictureObject;
 class SceneTag;
 class SplashScreen;
 class WaitScreen;
-struct PreloadItem;
+struct WinPreloadItem;
 class Scene;
 class Sound;
 class SoundList;
@@ -391,7 +391,7 @@ public:
 	void deleteModalObject();
 
 	void initMap();
-	void updateMap(PreloadItem *pre);
+	void updateMap(WinPreloadItem *pre);
 	void updateMapPiece(int mapId, int update);
 	void drawFrame(byte brightness);
 	/** CGame::Render (FC56C) */

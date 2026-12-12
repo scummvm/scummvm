@@ -496,7 +496,7 @@ void NGIEngine::lift_goAnimation() {
 		int numItems = _gameLoader->_preloadItems.size();
 
 		for (int i = 0; i < numItems; i++) {
-			PreloadItem &pre = _gameLoader->_preloadItems[i];
+			WinPreloadItem &pre = _gameLoader->_preloadItems[i];
 
 			if (pre.preloadId2 == buttonId && pre.preloadId1 == _currentScene->_sceneId) {
 				MessageQueue *mq = new MessageQueue(_globalMessageQueueList->compact());

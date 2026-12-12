@@ -552,7 +552,7 @@ bool MapWindow::init2(int counterdiff) {
 		_highlightedPic = hpic;
 
 		if (hpic) {
-			PreloadItem pitem;
+			WinPreloadItem pitem;
 
 			pitem.preloadId1 = g_ngi->_currentScene->_sceneId;
 			pitem.sceneId = getSceneId(hpic->_id);
@@ -589,7 +589,7 @@ bool MapWindow::init2(int counterdiff) {
 
 int MapWindow::getSceneId(int picId) {
 	for (uint i = 0; i < g_ngi->_gameLoader->_preloadItems.size(); i++) {
-		PreloadItem &pitem = g_ngi->_gameLoader->_preloadItems[i];
+		WinPreloadItem &pitem = g_ngi->_gameLoader->_preloadItems[i];
 
 		if (pitem.preloadId1 == SC_MAP && pitem.preloadId2 == picId) {
 			return pitem.sceneId;
@@ -724,7 +724,7 @@ void MapWindow::clickButton(PictureObject *pic) {
 		return;
 	}
 
-	PreloadItem *pitem = nullptr;
+	WinPreloadItem *pitem = nullptr;
 
 	for (uint i = 0; i < g_ngi->_gameLoader->_preloadItems.size(); i++)
 		if (g_ngi->_gameLoader->_preloadItems[i].preloadId2 == SC_MAP) {
@@ -733,14 +733,14 @@ void MapWindow::clickButton(PictureObject *pic) {
 		}
 
 	if (!pitem) {
-		PreloadItem preload;
+		WinPreloadItem preload;
 
 		preload.preloadId2 = SC_MAP;
 		g_ngi->_gameLoader->addPreloadItem(preload);
 		pitem = &g_ngi->_gameLoader->_preloadItems[g_ngi->_gameLoader->_preloadItems.size() - 1];
 	}
 
-	PreloadItem *pitem2 = nullptr;
+	WinPreloadItem *pitem2 = nullptr;
 
 	for (uint i = 0; i < g_ngi->_gameLoader->_preloadItems.size(); i++)
 		if (g_ngi->_gameLoader->_preloadItems[i].preloadId1 == SC_MAP &&
@@ -1005,7 +1005,7 @@ bool MapWindow::isSceneEnabled(int sceneId) {
 	return false;
 }
 
-bool MapWindow::checkScenePass(PreloadItem *item) {
+bool MapWindow::checkScenePass(WinPreloadItem *item) {
 	bool res = true;
 
 	switch (item->preloadId1) {

@@ -152,7 +152,7 @@ class MapWindow : public BaseModalObject {
 private:
 	PictureObject *getScenePicture(int sceneId);
 	PictureObject *getSceneHPicture(PictureObject *obj);
-	bool checkScenePass(PreloadItem *item);
+	bool checkScenePass(WinPreloadItem *item);
 	bool isSceneEnabled(int sceneId);
 
 	int getSceneId(int picId);
