@@ -113,6 +113,7 @@ Vector2 MctlCompound::getNearestWalkPoint(float x, float y) {
 	best.y = -1.0f;
 	float bestDistance = 0.0f;
 	for (MctlItem *item : _motionControllers) {
+		// crash guard (D1030): the original calls the controller without a test
 		if (!item->_motionControllerObj)
 			continue;
 		const Vector2 point = item->_motionControllerObj->getNearestWalkPoint(x, y);
@@ -1248,6 +1249,7 @@ Vector2 MovGraph::getNearestWalkPoint(float px, float py) {
 
 		const float distance = (px - nx) * (px - nx) + (py - ny) * (py - ny);
 		if ((bestX == -1.0f && bestY == -1.0f) || distance < best) {
+			// crash guard (D1030): the original calls HitTest of the link's react without a test
 			if (lnk->_movGraphReact && lnk->_movGraphReact->hitTest(nx, ny)) {
 				bestX = nx;
 				bestY = ny;
@@ -3598,10 +3600,7 @@ MovGraphLink::MovGraphLink(const XmlNode &node, MovGraph *graph) : MovGraphLink(
 
 		if (child.name() == "MOVE" || child.name() == "STAT") {
 			const bool move = child.name() == "MOVE";
-			uint32 id;
-			// the original keeps the 0 that CIDList::FindId gives (D86, design 3.7)
-			if (!ids.findId(child.attrStr("id", ""), id))
-				error("Unknown ID on motion graph link: %s", child.attrStr("id", ""));
+			const uint32 id = ids.find(child.attrStr("id", ""));
 			(move ? _movementIds : _staticsIds).push_back(id);
 			(move ? _movementMirrors : _staticsMirrors).push_back(child.attrBool("mirror", false));
 		} else if (child.name() == "GRAPH_SRC") {
