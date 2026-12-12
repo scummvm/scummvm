@@ -36,13 +36,17 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
+#include "ngi/fullpipe/mobile/help.h"
+#include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
 #include "ngi/fullpipe/mobile/platformservices.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/map.h"
 #include "ngi/fullpipe/mobile/notebook.h"
+#include "ngi/fullpipe/mobile/objhelper.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
 namespace NGI {
@@ -94,7 +98,7 @@ void MainMenuController::checkTutorial() {
 		_tutorial = "UNDEF";
 }
 
-// CMainMenu::RestartGame (19B4F8); the settings are not ported
+// CMainMenu::RestartGame (19B4F8)
 void MainMenuController::restartGame() {
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() != ArcadeInterface::kHidden)
@@ -118,7 +122,8 @@ void MainMenuController::restartGame() {
 		g_ngi->removeSceneInStack(0);
 	}
 
-	setSaving(true); // CBaseSettings::SetSaving(1) when the saving flag (CSettings +28) is 0
+	if (!g_ngi->settings().getSaving())
+		setSaving(true);
 	g_ngi->cleanXml(false);
 	if (g_ngi->_stateManager)
 		g_ngi->_stateManager->cleanXml(); // SetStartStates
@@ -136,17 +141,22 @@ void MainMenuController::restartGame() {
 		g_ngi->_catalogManager->cleanXml();
 	if (g_ngi->_map)
 		g_ngi->_map->cleanXml();
-	warnOnce("CHelp::CleanXml and CHintManager::CleanXml: not hooked here (ported separately)");
-	warnOnce("CTremble::CleanXml: not ported");
+	if (g_ngi->_help)
+		g_ngi->_help->cleanXml();
+	if (g_ngi->_hintManager)
+		g_ngi->_hintManager->cleanXml();
+	if (g_ngi->_tremble)
+		g_ngi->_tremble->cleanXml();
 	// CFlurryEventManager::CleanXml: the analytics are not ported
-	g_ngi->arcadeInterface().cleanProgress();
+	g_ngi->arcadeInterface().cleanProgress(); // CArcadeInterface::CleanXml (146A2C)
 
 	g_ngi->addScenesInLoadList();
+	g_ngi->settings().save(); // CSettings::Save with all scenes in the list
 	g_ngi->_loadList.clear(); // CGame::ClearLoadList (FCF8A)
-	setScene(SC_INTRO1, 0);
-	// the two CSettings::Save calls of the original (all scenes, none) are one autosave here
 	g_ngi->settings().save();
-	warnOnce("CObjHelperManager::SetObjHelperCount(0): not hooked here (ported separately)");
+	setScene(SC_INTRO1, 0);
+	if (g_ngi->_objHelperManager)
+		g_ngi->_objHelperManager->setObjHelperCount(0);
 	if (g_ngi->_inventory && g_ngi->_inventory->_guiManager)
 		g_ngi->_inventory->_guiManager->deselectAll();
 	g_ngi->settings().setIsCompleted(false);
@@ -155,7 +165,7 @@ void MainMenuController::restartGame() {
 // CMainMenu::EnableDebugMenu (19BCC4)
 void MainMenuController::enableDebugMenu() {
 	GuiElement *button = guiElement(_scene, "BTN_MNU_DEBUG");
-	if (!button)
+	if (!button) // crash guard (D1552): the original calls the element unchecked
 		return;
 	if (g_ngi->_gameLoader->_interactionController->_enabled)
 		button->showAndActivate();
