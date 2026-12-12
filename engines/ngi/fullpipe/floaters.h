@@ -35,10 +35,10 @@ class ReactPolygonal;
 class XmlNode;
 
 struct FloaterArray1 {
-	float val1;
-	float targetX;
+	float x;
+	float y;
 
-	FloaterArray1() { val1 = 0; targetX = 0; }
+	FloaterArray1() { x = 0; y = 0; }
 };
 
 struct GutlFly {

@@ -73,8 +73,8 @@ void FlyPack::init(GameVar *var) {
 		while (sub) {
 			FloaterArray1 &f = _idlePoints[idx];
 
-			f.val1 = sub->_subVars->_value.intValue;
-			f.targetX = sub->_subVars->_nextVarObj->_value.intValue;
+			f.x = sub->_subVars->_value.intValue;
+			f.y = sub->_subVars->_nextVarObj->_value.intValue;
 
 			++idx;
 			sub = sub->_nextVarObj;
@@ -108,8 +108,8 @@ void FlyPack::init(const XmlNode &node, Scene *scene) {
 			if (path[i].name() != "POINT")
 				continue;
 			FloaterArray1 point;
-			point.val1 = path[i].attrFloat("x", 0.0f);
-			point.targetX = path[i].attrFloat("y", 0.0f);
+			point.x = path[i].attrFloat("x", 0.0f);
+			point.y = path[i].attrFloat("y", 0.0f);
 			_idlePoints.push_back(point);
 		}
 	}
@@ -275,8 +275,8 @@ void FlyPack::onUpdate(uint32 elapsed) {
 					if (a2.flags & 2) {
 						int idx1 = g_ngi->_rnd.getRandomNumber(_idlePoints.size() - 1);
 
-						a2.targetX = _idlePoints[idx1].val1;
-						a2.targetY = _idlePoints[idx1].targetX;
+						a2.targetX = _idlePoints[idx1].x;
+						a2.targetY = _idlePoints[idx1].y;
 					} else {
 						if (!_idleRegion)
 							error("FlyPack::onUpdate(): empty fliers region");
@@ -338,8 +338,8 @@ void FlyPack::onUpdateAndroid(uint32 elapsed) {
 					// the int product wraps as shipped: the index is 0 or 1
 					const uint idx = ((uint32)(random31() * (uint32)_idlePoints.size())) >> 31;
 					if (idx < _idlePoints.size()) { // the original reads past the vector otherwise
-						fly.targetX = _idlePoints[idx].val1;
-						fly.targetY = _idlePoints[idx].targetX;
+						fly.targetX = _idlePoints[idx].x;
+						fly.targetY = _idlePoints[idx].y;
 					}
 				} else if (_region) {
 					// the original writes the box and the destination to the log here (CLogger level 4)
