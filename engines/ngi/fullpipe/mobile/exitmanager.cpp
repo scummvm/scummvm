@@ -39,13 +39,21 @@ namespace NGI {
 
 namespace {
 
-// FindVis (F7BB4): the first scene that has the object
+bool sceneTagLess(const SceneTag *a, const SceneTag *b) {
+	return static_cast<uint16>(a->_sceneId) < static_cast<uint16>(b->_sceneId);
+}
+
+// FindVis (F7BB4): the first scene that has the object, in the order of the scene map (by id)
 PictureObject *findVis(int id) {
+	Common::Array<SceneTag *> tags;
 	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
-		if (tag._scene) {
-			if (VisibleObject *object = tag._scene->findVisibleObject(id, 0))
-				return static_cast<PictureObject *>(object);
-		}
+		if (tag._scene)
+			tags.push_back(&tag);
+	}
+	Common::sort(tags.begin(), tags.end(), sceneTagLess);
+	for (SceneTag *tag : tags) {
+		if (VisibleObject *object = tag->_scene->findVisibleObject(id, 0))
+			return static_cast<PictureObject *>(object);
 	}
 	return nullptr;
 }
