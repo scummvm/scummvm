@@ -32,7 +32,7 @@
 namespace Comet {
 
 TalkText::TalkText(CometEngine *vm)
-	: _vm(vm), _textActive(false),	_textBubbleActive(false), _talkieSpeechPlaying(false), _talkAnimIndex(-1), _portraitTalkCounter(0), _portraitTalkAnimNumber(0), _voiceStartTime(0) {
+	: _vm(vm), _textActive(false),	_textBubbleActive(false), _talkieSpeechPlaying(false), _talkAnimIndex(-1), _portraitTalkCounter(0), _portraitTalkAnimNumber(0) {
 
 	_talkieMode = _vm->isFloppy() ? 0 : 1;
 	_currentText = _textNextPos = nullptr;
@@ -117,7 +117,7 @@ void TalkText::updateTalkAnims() {
 	// In the voice modes the portrait's mouth closes while the voice is silent
 	Actor *portraitActor = _vm->_actors->getActor(kActorPortrait);
 	if (_talkieMode != 0 && _talkieSpeechPlaying && portraitActor->_life != 0 && portraitActor->_animationSlot >= 0) {
-		if (isVoiceSilent(_vm->_soundResource->getData(), _vm->_soundResource->getSize(), _vm->_system->getMillis() - _voiceStartTime))
+		if (isVoiceSilent(_vm->_soundResource->getData(), _vm->_soundResource->getSize(), _vm->_mixer->getSoundElapsedTime(_vm->_sampleHandle)))
 			portraitActor->setAnimationIndex(0);
 	}
 }
@@ -265,7 +265,6 @@ void TalkText::playVoice(int voiceIndex) {
 		stopVoice();
 		_textActive = true;
 		_talkieSpeechPlaying = true;
-		_voiceStartTime = _vm->_system->getMillis();
 		// The sample that was loaded before is replaced
 		_vm->_currSoundResourceIndex = -1;
 		_vm->_res->loadFromNar(_vm->_soundResource, _narFilename.c_str(), voiceIndex);

@@ -80,7 +80,6 @@ protected:
 	Common::String _narFilename;
 	uint _textTableIndex;
 	bool _talkieSpeechPlaying;
-	uint32 _voiceStartTime;
 };
 
 } // End of namespace Comet
