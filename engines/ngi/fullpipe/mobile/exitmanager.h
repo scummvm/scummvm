@@ -41,8 +41,15 @@ class AniObject;
 class PictureObject;
 class Scene;
 
-/** CExit, the arrow over a picture that leads into another scene (exits.xml EXIT); states:
-    0 hidden, 1 shown, 2 pressed, 3 turning to a new angle (0.4 degree per ms) */
+/** CExitState of CExit::SetState (143F40) and CExitManager::SetExitState (144590) */
+enum ExitState {
+	kExitHidden = 0,
+	kExitShown = 1,
+	kExitPressed = 2,
+	kExitRotating = 3 // turning to a new angle (0.4 degree per ms)
+};
+
+/** CExit, the arrow over a picture that leads into another scene (exits.xml EXIT) */
 class Exit {
 public:
 	Exit();

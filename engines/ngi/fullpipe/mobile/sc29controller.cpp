@@ -911,7 +911,7 @@ void Sc29Controller::onMessage(const Common::String &message, const Common::Stri
 		_hitQueue = nullptr;
 	} else if (message == "MSG_SC29_ENDARCADE") {
 		g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
-		g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, 1);
+		g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, kExitShown);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}

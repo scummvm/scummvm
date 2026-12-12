@@ -221,7 +221,7 @@ void Sc01Controller::onMessage(const Common::String &message, const Common::Stri
 		for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
 			Exit *exit = g_ngi->_exitManager->getExitNum(i);
 			if (exit->getSceneId() == _scene->_sceneId)
-				exit->setState(0);
+				exit->setState(kExitHidden);
 		}
 		g_ngi->_inventory->_guiManager->getElement("BTN_SKIP")->showAndActivate();
 		return;

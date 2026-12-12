@@ -108,7 +108,7 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	} else if (type == "SET_SCROLL") {
 		execCmdScroll(cmd);
 	} else if (type == "SET_EXIT_STATE") {
-		g_ngi->_exitManager->setExitState(findId(cmd->getParamString("picId", "")), cmd->getParamInt("state", 0));
+		g_ngi->_exitManager->setExitState(findId(cmd->getParamString("picId", "")), cmd->getParamInt("state", kExitHidden));
 	} else if (type == "EXIT_ROTATE") {
 		g_ngi->_exitManager->rotateArrow(findId(cmd->getParamString("picId", "")), cmd->getParamString("where", ""));
 	} else if (type == "EXIT_RESET_INTERSECT") {
@@ -1441,7 +1441,7 @@ bool FPController::isNeedReact(float x, float y) {
 
 // CFPController::OnMouseLKeyUpTop
 bool FPController::onMouseLKeyUpTop(uint32 id, float x, float y) {
-	if (g_ngi->_exitManager->getState() != 2 && !_dragged && isNeedReact(x, y)) {
+	if (g_ngi->_exitManager->getState() != kExitPressed && !_dragged && isNeedReact(x, y)) {
 		if (_react) {
 			_react->moveToStaticChain(ST_REACT);
 			_react->setCenterF(x, y);

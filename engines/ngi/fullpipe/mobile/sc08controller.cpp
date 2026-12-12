@@ -538,7 +538,7 @@ void Sc08Controller::onShow() {
 	_scene->_behaviorController->enableAllQueuesForAni(ANI_BATUTA, 1);
 	_scrollY = false;
 	const int entranceId = _scene->_currentEntranceId;
-	if (g_ngi->_exitManager->getExitState(PIC_SC8_LADDERD) != 3 && entranceId == TrubaRight)
+	if (g_ngi->_exitManager->getExitState(PIC_SC8_LADDERD) != kExitRotating && entranceId == TrubaRight)
 		g_ngi->_exitManager->setExitAngle(PIC_SC8_LADDERD, 180.0f);
 	_vmyats->_flags &= ~4;
 	_upsellShown = false;

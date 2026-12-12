@@ -106,7 +106,7 @@ void Exit::createAndAddInScene() {
 bool Exit::init(const XmlNode &node) {
 	_picture = findVis(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")));
 	_angle = node.attrFloat("angle", 0.0f);
-	const int state = node.attrInt("state", 1);
+	const int state = node.attrInt("state", kExitShown);
 	_type = node.attrInt("type", 0);
 	_offsetX = node.attrFloat("offsetX", 0.0f);
 	_offsetY = node.attrFloat("offsetY", 0.0f);
@@ -134,7 +134,7 @@ bool Exit::init(const XmlNode &node) {
 void Exit::loadParam(const XmlNode &node) {
 	_picture = findVis(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")));
 	_angle = node.attrFloat("angle", 0.0f);
-	const int state = node.attrInt("state", 1);
+	const int state = node.attrInt("state", kExitShown);
 	_offsetX = node.attrFloat("offsetX", 0.0f);
 	_offsetY = node.attrFloat("offsetY", 0.0f);
 	_type = node.attrInt("type", 0);
@@ -555,7 +555,7 @@ void ExitManager::setXmlData(const XmlNode &node) {
 		if (node[i].name() != "EXIT")
 			continue;
 		const int id = g_ngi->_gameProject->_objectIds.find(node[i].attrStr("vis_dst", ""));
-		setExitState(id, node[i].attrInt("curState", 1));
+		setExitState(id, node[i].attrInt("curState", kExitShown));
 		setExitAngle(id, node[i].attrFloat("angle", 0.0f));
 		resetExitIntersect(id, node[i].attrBool("intersect", false));
 		const XmlVector2 offset = node[i].attrVector2("offset", 0, 0);
