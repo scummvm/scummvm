@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.8.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-11 06:10+0000\n"
+"POT-Creation-Date: 2026-12-12 00:31+0000\n"
 "PO-Revision-Date: 2026-10-10 14:55+0000\n"
 "Last-Translator: НеСкажу НеСкажувич Нескажувов <j4rik.228@yandex.ru>\n"
 "Language-Team: Russian <https://translations.scummvm.org/projects/scummvm/"
@@ -8038,7 +8038,7 @@ msgstr "Переключить приватность для улик"
 #: engines/freescape/games/castle/castle.cpp:552
 #: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
-#: engines/freescape/games/eclipse/eclipse.cpp:368
+#: engines/freescape/games/eclipse/eclipse.cpp:369
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
 #: engines/lure/metaengine.cpp:191 engines/made/metaengine.cpp:196
 #: engines/mads/metaengine.cpp:295 engines/mohawk/myst.cpp:583
@@ -8069,7 +8069,7 @@ msgstr "Сохранить игру"
 #: engines/freescape/games/castle/castle.cpp:557
 #: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
-#: engines/freescape/games/eclipse/eclipse.cpp:373
+#: engines/freescape/games/eclipse/eclipse.cpp:374
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
 #: engines/mohawk/myst_stacks/menu.cpp:283
 #: engines/mohawk/riven_stacks/aspit.cpp:349 engines/pegasus/pegasus.cpp:2831
@@ -8119,7 +8119,7 @@ msgstr "База улик"
 #: engines/freescape/games/castle/castle.cpp:565
 #: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
-#: engines/freescape/games/eclipse/eclipse.cpp:378
+#: engines/freescape/games/eclipse/eclipse.cpp:379
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
 #: engines/saga/metaengine.cpp:437 engines/sherlock/metaengine.cpp:359
 #: engines/sherlock/metaengine.cpp:618 engines/sherlock/metaengine.cpp:852
@@ -8611,7 +8611,7 @@ msgstr "Стрейф вправо"
 #: engines/freescape/games/castle/castle.cpp:575
 #: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
-#: engines/freescape/games/eclipse/eclipse.cpp:391
+#: engines/freescape/games/eclipse/eclipse.cpp:392
 msgid "Rotate left"
 msgstr "Вращение влево"
 
@@ -8619,7 +8619,7 @@ msgstr "Вращение влево"
 #: engines/freescape/games/castle/castle.cpp:580
 #: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
-#: engines/freescape/games/eclipse/eclipse.cpp:396
+#: engines/freescape/games/eclipse/eclipse.cpp:397
 msgid "Rotate right"
 msgstr "Вращение вправо"
 
@@ -8629,7 +8629,7 @@ msgstr "Смотреть назад"
 
 #: engines/colony/metaengine.cpp:163
 #: engines/freescape/games/castle/castle.cpp:602
-#: engines/freescape/games/eclipse/eclipse.cpp:434
+#: engines/freescape/games/eclipse/eclipse.cpp:435
 msgid "Face forward"
 msgstr "Лицом вперёд"
 
@@ -9790,7 +9790,7 @@ msgstr "Переключить звуковые эффекты"
 #: engines/freescape/games/castle/castle.cpp:570
 #: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
-#: engines/freescape/games/eclipse/eclipse.cpp:386
+#: engines/freescape/games/eclipse/eclipse.cpp:387
 #: engines/hugo/metaengine.cpp:154
 msgid "Toggle sound"
 msgstr "Переключить звук"
@@ -9863,32 +9863,32 @@ msgid "Collect drilling rig"
 msgstr "Подобрать установку бурения"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/eclipse/eclipse.cpp:402
+#: engines/freescape/games/eclipse/eclipse.cpp:403
 msgid "Change angle"
 msgstr "Изменить угол"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/eclipse/eclipse.cpp:408
+#: engines/freescape/games/eclipse/eclipse.cpp:409
 msgid "Change step size"
 msgstr "Изменить размер шага"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:414
+#: engines/freescape/games/eclipse/eclipse.cpp:415
 msgid "Sprint (hold)"
 msgstr "Спринт (удерживайте)"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:422
+#: engines/freescape/games/eclipse/eclipse.cpp:423
 msgid "Toggle height"
 msgstr "Переключить высоту"
 
 #. I18N: Action of hero party in Might & Magic 1
-#: engines/freescape/games/eclipse/eclipse.cpp:428
+#: engines/freescape/games/eclipse/eclipse.cpp:429
 #: engines/kyra/engine/lol.cpp:519 engines/mm/mm1/metaengine.cpp:147
 #: engines/ultima/nuvie/metaengine.cpp:195
 #: engines/ultima/nuvie/metaengine.cpp:200
 msgid "Rest"
 msgstr "Отдохнуть"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:439
+#: engines/freescape/games/eclipse/eclipse.cpp:440
 msgid "Toggle flashlight"
 msgstr "Переключить фонарик"
 

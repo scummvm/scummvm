@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-11 06:10+0000\n"
+"POT-Creation-Date: 2026-12-12 00:31+0000\n"
 "PO-Revision-Date: 2026-08-03 18:22+0000\n"
 "Last-Translator: VAN-Gluon <van.gluonp@gmail.com>\n"
 "Language-Team: Japanese <https://translations.scummvm.org/projects/scummvm/"
@@ -7931,7 +7931,7 @@ msgstr "手がかり表示の切替"
 #: engines/freescape/games/castle/castle.cpp:552
 #: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
-#: engines/freescape/games/eclipse/eclipse.cpp:368
+#: engines/freescape/games/eclipse/eclipse.cpp:369
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
 #: engines/lure/metaengine.cpp:191 engines/made/metaengine.cpp:196
 #: engines/mads/metaengine.cpp:295 engines/mohawk/myst.cpp:583
@@ -7962,7 +7962,7 @@ msgstr "ゲームをセーブ"
 #: engines/freescape/games/castle/castle.cpp:557
 #: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
-#: engines/freescape/games/eclipse/eclipse.cpp:373
+#: engines/freescape/games/eclipse/eclipse.cpp:374
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
 #: engines/mohawk/myst_stacks/menu.cpp:283
 #: engines/mohawk/riven_stacks/aspit.cpp:349 engines/pegasus/pegasus.cpp:2831
@@ -8012,7 +8012,7 @@ msgstr "手がかりデータベース"
 #: engines/freescape/games/castle/castle.cpp:565
 #: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
-#: engines/freescape/games/eclipse/eclipse.cpp:378
+#: engines/freescape/games/eclipse/eclipse.cpp:379
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
 #: engines/saga/metaengine.cpp:437 engines/sherlock/metaengine.cpp:359
 #: engines/sherlock/metaengine.cpp:618 engines/sherlock/metaengine.cpp:852
@@ -8554,7 +8554,7 @@ msgstr "右ステップ"
 #: engines/freescape/games/castle/castle.cpp:575
 #: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
-#: engines/freescape/games/eclipse/eclipse.cpp:391
+#: engines/freescape/games/eclipse/eclipse.cpp:392
 #, fuzzy
 #| msgid "Rotate Left"
 msgid "Rotate left"
@@ -8564,7 +8564,7 @@ msgstr "左回転"
 #: engines/freescape/games/castle/castle.cpp:580
 #: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
-#: engines/freescape/games/eclipse/eclipse.cpp:396
+#: engines/freescape/games/eclipse/eclipse.cpp:397
 #, fuzzy
 #| msgid "Rotate Right"
 msgid "Rotate right"
@@ -8578,7 +8578,7 @@ msgstr "下を見る"
 
 #: engines/colony/metaengine.cpp:163
 #: engines/freescape/games/castle/castle.cpp:602
-#: engines/freescape/games/eclipse/eclipse.cpp:434
+#: engines/freescape/games/eclipse/eclipse.cpp:435
 #, fuzzy
 #| msgid "Move Forward"
 msgid "Face forward"
@@ -9925,7 +9925,7 @@ msgstr "SEの切替"
 #: engines/freescape/games/castle/castle.cpp:570
 #: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
-#: engines/freescape/games/eclipse/eclipse.cpp:386
+#: engines/freescape/games/eclipse/eclipse.cpp:387
 #: engines/hugo/metaengine.cpp:154
 #, fuzzy
 #| msgid "Toggle mute"
@@ -10020,38 +10020,38 @@ msgid "Collect drilling rig"
 msgstr "掘削リグを収集"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/eclipse/eclipse.cpp:402
+#: engines/freescape/games/eclipse/eclipse.cpp:403
 #, fuzzy
 #| msgid "Change mode"
 msgid "Change angle"
 msgstr "モード変更"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/eclipse/eclipse.cpp:408
+#: engines/freescape/games/eclipse/eclipse.cpp:409
 #, fuzzy
 #| msgid "Change font size"
 msgid "Change step size"
 msgstr "フォントサイズの変更"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:414
+#: engines/freescape/games/eclipse/eclipse.cpp:415
 msgid "Sprint (hold)"
 msgstr ""
 
-#: engines/freescape/games/eclipse/eclipse.cpp:422
+#: engines/freescape/games/eclipse/eclipse.cpp:423
 #, fuzzy
 #| msgid "Toggle mute"
 msgid "Toggle height"
 msgstr "消音の切替"
 
 #. I18N: Action of hero party in Might & Magic 1
-#: engines/freescape/games/eclipse/eclipse.cpp:428
+#: engines/freescape/games/eclipse/eclipse.cpp:429
 #: engines/kyra/engine/lol.cpp:519 engines/mm/mm1/metaengine.cpp:147
 #: engines/ultima/nuvie/metaengine.cpp:195
 #: engines/ultima/nuvie/metaengine.cpp:200
 msgid "Rest"
 msgstr "休む"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:439
+#: engines/freescape/games/eclipse/eclipse.cpp:440
 #, fuzzy
 #| msgid "Flashlight"
 msgid "Toggle flashlight"
