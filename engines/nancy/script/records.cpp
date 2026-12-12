@@ -2363,9 +2363,18 @@ void AnimOverlayRecord::updateEndTime() {
 	_endTime = getContext().getTime() + (_isHeld ? 0.0 : getNumSteps() * (1.0 - _progress) / _framesPerSecond);
 }
 
+// Nancy19 and Dossier1 start over from the first frame. Nancy20 goes on from
+// the frame it shows, which the scripts can set before it runs: the photo
+// counter of Nancy21's cell phone camera, a paused AnimOverlay per digit.
 void AnimOverlayRecord::runOnce() {
 	_numLoopsDone = 0;
-	beginLoop();
+	if (g_nancy->getGameType() < kGameTypeNancy20) {
+		beginLoop();
+		return;
+	}
+
+	updateProgress();
+	updateEndTime();
 }
 
 void AnimOverlayRecord::run(double sceneTime, double elapsedTime) {
