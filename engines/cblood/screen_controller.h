@@ -64,8 +64,12 @@ public:
 	void delay(uint32 milliseconds);
 	void lockMouse(bool lock);
 	void purgeKeys();
+	uint keyAction() const { return _keyAction; }
+	void clearKey() { _keyAction = 0; }
 	void enableKeymap(const char *id, bool enabled);
 private:
+	void latchKey(const Common::Event &event);
+	uint _keyAction = 0;
 	void activate(Screen &screen);
 	void tickFrame();
 	CBloodEngine &_engine;

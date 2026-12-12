@@ -19,6 +19,8 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/input.h"
+#include "backends/keymapper/action.h"
 #include "backends/keymapper/keymapper.h"
 #include "backends/keymapper/keymap.h"
 #include "cblood/ring_timing.h"
@@ -46,7 +48,42 @@ uint32 ScreenController::millis() const { return _system.getMillis(); }
 uint32 ScreenController::playTime() const { return _engine.getTotalPlayTime(); }
 void ScreenController::delay(uint32 milliseconds) { _system.delayMillis(milliseconds); }
 void ScreenController::lockMouse(bool lock) { _system.lockMouse(lock); }
-void ScreenController::purgeKeys() { _events.purgeKeyboardEvents(); }
+void ScreenController::purgeKeys() {
+	_events.purgeKeyboardEvents();
+	clearKey();
+}
+
+void ScreenController::latchKey(const Common::Event &event) {
+	switch (event.type) {
+	case Common::EVENT_FOCUS_LOST:
+	case Common::EVENT_KEYUP:
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
+		clearKey();
+		break;
+	case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
+		_keyAction = event.customType;
+		break;
+	case Common::EVENT_KEYDOWN:
+		if (event.kbdRepeat) break;
+		// A key pressed before its screen opens arrives without an action.
+		_keyAction = event.kbd.keycode == Common::KEYCODE_ESCAPE ? kFlightExit : kFlightPause;
+		for (const char *id : {"cblood-flight", "cblood-map"}) {
+			Common::Keymap *map = _events.getKeymapper()->getKeymap(id);
+			if (!map || map->isEnabled()) continue;
+			Common::Keymap::ActionArray actions;
+			map->getMappedActions(event, actions);
+			for (const auto *action : actions) {
+				if (action->event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
+					_keyAction = action->event.customType;
+					return;
+				}
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
 void ScreenController::enableKeymap(const char *id, bool enabled) {
 	Common::Keymap *keymap = _events.getKeymapper()->getKeymap(id);
 	if (keymap) keymap->setEnabled(enabled);
@@ -76,6 +113,7 @@ void ScreenController::handleInput() {
 void ScreenController::pollInput() {
 	Common::Event event;
 	while (_events.pollEvent(event)) {
+		latchKey(event);
 		_panel.handleEvent(event);
 		if (_active) _active->handleEvent(event);
 	}

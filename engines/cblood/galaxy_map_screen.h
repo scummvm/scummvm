@@ -31,7 +31,6 @@ public:
 	using Screen::Screen;
 	bool open() override;
 	void close() override;
-	void handleEvent(const Common::Event &event) override;
 	void handleInput() override;
 	void render() override;
 	bool ownsFrames() const { return _foreground; }
@@ -46,7 +45,6 @@ private:
 	Common::Array<byte> _resource;
 	MapDraw _draw = kBackground;
 	uint _value = 0, _stripOffset = 0, _stripColumns = 0;
-	uint _keyAction = 0;
 	bool _foreground = false;
 	bool _keyboardReadout = false;
 	uint16 _pointerX = 0, _pointerY = 0;

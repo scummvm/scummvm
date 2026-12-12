@@ -50,7 +50,6 @@ bool GalaxyMapScreen::open() {
 	_panel.handRows = 38;
 	_panel.cursorYClamp = 188;
 	_host.waitForDraw();
-	_keyAction = 0;
 	_keyboardReadout = false;
 	_countdown = 4;
 	_nextUpdate = _host.millis();
@@ -63,7 +62,6 @@ bool GalaxyMapScreen::open() {
 
 void GalaxyMapScreen::close() {
 	_foreground = false;
-	_keyAction = 0;
 	_host.enableKeymap("cblood-map", false);
 	_panel.handRows = _panel.cursorYClamp = 109;
 	_renderer.splitPalette = false;
@@ -181,14 +179,6 @@ void GalaxyMapScreen::change(const GalaxyMap::Selection &selection) {
 	queue(kReadout);
 }
 
-void GalaxyMapScreen::handleEvent(const Common::Event &event) {
-	if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
-	    event.customType >= kMapUp && event.customType <= kMapRight)
-		_keyAction = event.customType;
-	else if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END)
-		_keyAction = 0;
-}
-
 void GalaxyMapScreen::requestTravel() {
 	if (!_state.mapPlanet || _state.mapPlanet == _state.currentPlanet) {
 		while (_host.hasPendingDraw() && !_host.shouldQuit()) sync();
@@ -248,7 +238,7 @@ void GalaxyMapScreen::handleInput() {
 		sync();
 	}
 	if (_countdown < 0) {
-		const GalaxyMap::Selection selection = GalaxyMap::keyboard(_state.mapPlanet, _keyAction, _state.handMotion.gate);
+		const GalaxyMap::Selection selection = GalaxyMap::keyboard(_state.mapPlanet, _host.keyAction(), _state.handMotion.gate);
 		if (selection.axis != GalaxyMap::kNoReadout) {
 			change(selection);
 			_keyboardReadout = true;

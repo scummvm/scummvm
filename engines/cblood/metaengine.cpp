@@ -96,6 +96,29 @@ Common::KeymapArray CBloodMetaEngine::initKeymaps(const char *target) const {
 	}
 	KeymapArray maps = Keymap::arrayOf(mouse);
 	maps.push_back(map);
+	Keymap *flight = new Keymap(Keymap::kKeymapTypeGame, "cblood-flight", _("OORXX flight"));
+	flight->setEnabled(false);
+	action = new Action(kStandardActionLeftClick, _("Left click"));
+	action->setLeftClickEvent();
+	action->addDefaultInputMapping("MOUSE_LEFT");
+	action->addDefaultInputMapping("JOY_A");
+	flight->addAction(action);
+	action = new Action(kStandardActionRightClick, _("Right click"));
+	action->setRightClickEvent();
+	action->addDefaultInputMapping("MOUSE_RIGHT");
+	action->addDefaultInputMapping("JOY_B");
+	flight->addAction(action);
+	action = new Action("FLIGHT_EXIT", _("End flight"));
+	action->setCustomEngineActionEvent(CBlood::kFlightExit);
+	action->addDefaultInputMapping("ESCAPE");
+	flight->addAction(action);
+	action = new Action("FLIGHT_PAUSE", _("Pause flight"));
+	action->setCustomEngineActionEvent(CBlood::kFlightPause);
+	action->addDefaultInputMapping("p");
+	action->addDefaultInputMapping("SPACE");
+	action->addDefaultInputMapping("RETURN");
+	flight->addAction(action);
+	maps.push_back(flight);
 	return maps;
 }
 
