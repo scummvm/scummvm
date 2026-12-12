@@ -277,7 +277,8 @@ class GameObject : public GObject {
 	uint getKey() const { return static_cast<uint16>(_id) | (static_cast<uint>(static_cast<uint16>(_copyId)) << 16); }
 	void setFlags(int16 flags) { _flags = flags; }
 	void clearFlags() { _flags = 0; }
-	Common::String getName() { return _title; }
+	/** CGameObject::GetName (149164): the name of the id from 201509, else the title of the archive */
+	Common::String getName();
 };
 
 /** CVisibleObject: a game object with a position, a texture window and a hit region */

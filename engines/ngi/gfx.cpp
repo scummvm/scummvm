@@ -453,6 +453,13 @@ void GameObject::init(const XmlNode &node) {
 	_locale = node.attrBool("locale", false);
 }
 
+// CGameObject::GetName (149164)
+Common::String GameObject::getName() {
+	if (g_ngi->_gameVersion >= 201509)
+		return g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_id));
+	return _title;
+}
+
 // CVisibleObject::Init (127218)
 void VisibleObject::init(const XmlNode &node) {
 	GameObject::init(node);
