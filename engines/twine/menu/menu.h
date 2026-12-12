@@ -166,6 +166,7 @@ private:
 	void buildVolumeMenu();
 	void buildLba2AdvancedOptionsMenu();
 	void buildLba2ControlsMenu();
+	void handleLba2Option(TextId selected);
 	void syncLba2OptionLabels();
 	void syncLba2AdvancedLabels();
 

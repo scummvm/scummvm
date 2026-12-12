@@ -48,9 +48,11 @@ private:
 	void drawInputText(int32 centerx, int32 top, int32 type, const char *text);
 	void showLba2Credits(bool ending);
 	void drawSelectableCharacter(int32 x, int32 y);
-	int chooseSave(TextId textIdx, bool showEmptySlots = false);
+	int chooseSave(TextId textIdx);
 
 public:
+	static constexpr int kNumMenuSaveSlots = 6;
+
 	MenuOptions(TwinEEngine *engine) : _engine(engine) {}
 
 	void showEndSequence();
