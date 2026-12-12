@@ -168,8 +168,8 @@ public:
 	int getBonuses() const { return _bonuses; }
 	void setBonuses(int bonuses) { _bonuses = bonuses; }
 
-	int getUpgrade() const { return _upgrade; }
-	void setUpgrade(int upgrade);
+	HintUpgrade getUpgrade() const { return _upgrade; }
+	void setUpgrade(HintUpgrade upgrade);
 
 	void visitScene(int sceneId);
 	bool isSceneVisited(int sceneId) const;
@@ -191,7 +191,7 @@ private:
 	int _timer = -1;
 	int _curTime = 2700000; // 45 minutes
 	int64 _waitTime = -1;
-	int _upgrade = 0; // HintUpgrade
+	HintUpgrade _upgrade = kHintUpgradeNone;
 	int _bonuses = 5;
 
 	int64 getSystemTimeMs() const;

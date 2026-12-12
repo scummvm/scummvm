@@ -431,13 +431,13 @@ void TaskManager::startTimer() {
 		_curTime = 1000;
 	} else {
 		switch (_upgrade) {
-		case 0:
+		case kHintUpgradeNone:
 			_curTime = 2700000; // 45 minutes
 			break;
-		case 1:
+		case kHintUpgradeLevel1:
 			_curTime = 900000; // 15 minutes
 			break;
-		case 2:
+		case kHintUpgradeLevel2:
 			_curTime = 300000; // 5 minutes
 			break;
 		default:
@@ -512,8 +512,8 @@ void TaskManager::onShow() {
 }
 
 // Upgrade 3 is not stored
-void TaskManager::setUpgrade(int upgrade) {
-	if (upgrade != 3)
+void TaskManager::setUpgrade(HintUpgrade upgrade) {
+	if (upgrade != kHintUpgradeNotStored)
 		_upgrade = upgrade;
 }
 
@@ -594,7 +594,7 @@ void TaskManager::setXmlData(const XmlNode &node) {
 	_bonuses = node.attrInt("bonuses", 5);
 	_curTime = node.attrInt("curTime", 2700000);
 	_waitTime = node.attrInt64("waitTime", -1);
-	_upgrade = node.attrInt("upgrade", kHintUpgradeNone);
+	_upgrade = static_cast<HintUpgrade>(node.attrInt("upgrade", kHintUpgradeNone));
 	for (uint i = 0; i < node.childCount(); i++) {
 		const XmlNode &child = node[i];
 		if (child.name() == "TASK") {
@@ -612,7 +612,9 @@ void TaskManager::syncGame(Common::Serializer &s) {
 	s.syncAsSint32LE(_timer);
 	s.syncAsSint32LE(_bonuses);
 	s.syncAsSint32LE(_curTime);
-	s.syncAsSint32LE(_upgrade);
+	int32 upgrade = _upgrade;
+	s.syncAsSint32LE(upgrade);
+	_upgrade = static_cast<HintUpgrade>(upgrade);
 	int32 waitLow = (int32)(_waitTime & 0xffffffff), waitHigh = (int32)(_waitTime >> 32);
 	s.syncAsSint32LE(waitLow);
 	s.syncAsSint32LE(waitHigh);

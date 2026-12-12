@@ -516,7 +516,7 @@ bool Notebook::isDialogShowing() const {
 
 // CNotebookController::ResetBuyCount (15A5D2)
 void Notebook::resetBuyCount() {
-	g_ngi->_taskManager->setUpgrade(0);
+	g_ngi->_taskManager->setUpgrade(kHintUpgradeNone);
 }
 
 // CNotebookController::OnBuyButtonPressed (159BB8): PP_storeBeginPurchase of the product
@@ -542,7 +542,7 @@ void Notebook::applyPurchase() {
 	}
 	// (the events buy_hints_N and usd_spent go to the analytics, D43)
 
-	g_ngi->_taskManager->setUpgrade(_purchaseNum);
+	g_ngi->_taskManager->setUpgrade(static_cast<HintUpgrade>(_purchaseNum));
 	g_ngi->_taskManager->stopTimer();
 	blockHints();
 	onMessage("TIMER_STOPPED", Common::String(), nullptr);
@@ -659,14 +659,14 @@ void Notebook::activateGuiMenuBuy(bool buy) {
 			guiElement(button)->hide();
 		}
 	}
-	const int upgrade = g_ngi->_taskManager->getUpgrade();
-	if (upgrade == 1) {
+	const HintUpgrade upgrade = g_ngi->_taskManager->getUpgrade();
+	if (upgrade == kHintUpgradeLevel1) {
 		guiElement("BTN_MENU_BAY_1")->deactivate();
 		guiElement("BTN_MENU_BAY_1")->hide();
 		guiElement("BTN_MENU_BAY_2")->setPos(460, 190);
 		guiElement("BTN_MENU_BAY_3")->setPos(460, 295);
 	}
-	if (upgrade == 2) {
+	if (upgrade == kHintUpgradeLevel2) {
 		guiElement("BTN_MENU_BAY_1")->deactivate();
 		guiElement("BTN_MENU_BAY_1")->hide();
 		guiElement("BTN_MENU_BAY_2")->deactivate();
