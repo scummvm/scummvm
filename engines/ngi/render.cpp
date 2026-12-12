@@ -32,9 +32,6 @@ namespace NGI {
 
 // CRender::Init (11ED88); the window size comes from the platform
 void Render::init(int width, int height, int windowWidth, int windowHeight, bool fullscreen, bool trueFullscreen, int adjust) {
-	_marginX = _marginY = 0.0f;
-	_scaleX = _scaleY = 1.0f;
-	_offsetX = _offsetY = 0.0f;
 	_widescreen = false;
 	_width = width;
 	_height = height;
@@ -43,7 +40,6 @@ void Render::init(int width, int height, int windowWidth, int windowHeight, bool
 	_fullscreen = fullscreen;
 	_trueFullscreen = trueFullscreen;
 	_adjust = adjust;
-	_filter = 1;
 	adjustSize();
 }
 
@@ -159,10 +155,16 @@ void Render::adjustSize() {
 	adjustCursor();
 }
 
-// CRender::AdjustCursor (11C4F4): the mouse comes in surface pixels, so only the offsets are left
+// CRender::AdjustCursor (11C4F4); the offsets are whole surface pixels (D1651)
 void Render::adjustCursor() {
+	float scale = 1.0f;
+	if (!_trueFullscreen) {
+		const float scaleX = _windowWidth != 0 ? static_cast<float>(_width) / static_cast<float>(_viewWidth) : 1.0f;
+		const float scaleY = _windowHeight != 0 ? static_cast<float>(_height) / static_cast<float>(_viewHeight) : 1.0f;
+		scale = scaleX < scaleY ? scaleY : scaleX;
+	}
 	if (g_ngi->_inputController)
-		g_ngi->_inputController->adjustCursor(-static_cast<int>(floorf(_offsetX + 0.5f)), -static_cast<int>(floorf(_offsetY + 0.5f)), 1.0f, 1.0f);
+		g_ngi->_inputController->adjustCursor(-floorf(_offsetX + 0.5f), -floorf(_offsetY + 0.5f), scale, scale);
 }
 
 // CRender::AddRenderableObject (11BD30)
