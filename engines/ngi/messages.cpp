@@ -609,11 +609,13 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) : GameObj
 	_flag1 = 0;
 }
 
+// CMessageQueue::~CMessageQueue (10C6CC)
 MessageQueue::~MessageQueue() {
 	for (Common::List<Command *>::iterator it = _commands.begin(); it != _commands.end(); ++it) {
 		Command *ex = *it;
 
-		if (ex && ex->_excFlags & 2)
+		// the 2015 queue owns every command, the Windows one only those with the flag
+		if (ex && (g_ngi->_gameVersion >= 201509 || (ex->_excFlags & 2)))
 			delete ex;
 	}
 
