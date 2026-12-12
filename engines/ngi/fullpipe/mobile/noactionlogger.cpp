@@ -20,6 +20,8 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/scene.h"
+#include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/noactionlogger.h"
@@ -50,7 +52,7 @@ void NoActionLogger::onUpdate(uint32 elapsed) {
 		if (g_ngi->_taskManager->getBonuses() > 0) {
 			if (g_ngi->_tutorialManager->isTutorialCompleted()) {
 				if (!g_ngi->settings().getIsFull()) {
-					if (g_ngi->_notebook->checkAutoFoil())
+					if (static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->checkAutoFoil())
 						showHintOffer();
 				}
 			}

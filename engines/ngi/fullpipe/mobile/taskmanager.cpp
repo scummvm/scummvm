@@ -557,7 +557,7 @@ int TaskManager::getHintUsedNumItem(int chapter, const Common::String &itemFind,
 
 // CTaskManager::ShowActiveTaskDialog
 void TaskManager::showActiveTaskDialog(bool tutorial) {
-	g_ngi->_notebook->setTutorial(tutorial);
+	static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->setTutorial(tutorial);
 	g_ngi->pushScene(SC_NOTEBOOK);
 }
 
@@ -604,7 +604,7 @@ void TaskManager::setXmlData(const XmlNode &node) {
 				visitScene(g_ngi->_gameProject->_objectIds.find(child[j].attrStr("sceneId", "")));
 		}
 	}
-	g_ngi->_notebook->sortTasks();
+	static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->sortTasks();
 }
 
 // the part of the ScummVM savegame
@@ -626,8 +626,8 @@ void TaskManager::syncGame(Common::Serializer &s) {
 		s.syncAsSint32LE(sceneId);
 
 	// CTaskManager::SetXmlData (15FC00) ends with CNotebookController::SortTasks
-	if (s.isLoading() && g_ngi->_notebook)
-		g_ngi->_notebook->sortTasks();
+	if (s.isLoading())
+		static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->sortTasks();
 }
 
 } // End of namespace NGI

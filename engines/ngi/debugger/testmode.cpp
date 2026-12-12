@@ -501,7 +501,7 @@ void runSetup() {
 			g_ngi->_taskManager->setBonuses(atoi(value.c_str()));
 		} else if (key == "purchase") {
 			// purchase=N: product N (1 ... 3) is bought, the notebook applies it at its next update
-			g_ngi->_notebook->onPurchaseCompleted(g_ngi->settings().getAdditionalUnlockId(atoi(value.c_str())), false);
+			static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->onPurchaseCompleted(g_ngi->settings().getAdditionalUnlockId(atoi(value.c_str())), false);
 		} else if (key == "achievements") {
 			// achievements=N[,all]: the first N achievements are reached, the list is pushed (,all: all)
 			const int comma = value.findFirstOf(',');

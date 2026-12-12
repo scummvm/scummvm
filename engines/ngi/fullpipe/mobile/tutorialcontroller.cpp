@@ -192,8 +192,9 @@ void TutorialController::setNotebookItemsActivity() {
 		if (scene->_sceneId == SC_NOTEBOOK) {
 			if (AniObject *mark = scene->findAniObjectById(ANI_MARK_CATALOG, 0))
 				mark->_flags &= ~4;
-			g_ngi->_notebook->showGiveButtonHint(false);
-			g_ngi->_notebook->clearHints();
+			Notebook *notebook = static_cast<Notebook *>(scene->_controller.get());
+			notebook->showGiveButtonHint(false);
+			notebook->clearHints();
 		}
 	}
 }

@@ -190,7 +190,6 @@ bool Foil::nextPoint(uint32 elapsed) {
 
 // CNotebookController::CNotebookController: the controller is also the notebook of the engine
 Notebook::Notebook(int sceneId) : ISceneController(sceneId) {
-	g_ngi->_notebook = this;
 	g_ngi->getFont("dlg.xml"); // +40
 	_headingFont = g_ngi->getFont("task_dlg_29.fnt");
 	_font = g_ngi->getFont("task_dlg_25.fnt");
@@ -207,8 +206,6 @@ Notebook::~Notebook() {
 	clearHints();
 	if (g_ngi->_catalogManager)
 		g_ngi->_catalogManager->clear();
-	if (g_ngi->_notebook == this)
-		g_ngi->_notebook = nullptr;
 }
 
 // CNotebookController::OnSceneInit (15BCB8)

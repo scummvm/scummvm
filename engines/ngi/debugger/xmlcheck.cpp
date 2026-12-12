@@ -4075,7 +4075,7 @@ void XmlCheck::checkTasks() {
 	check(!test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a file that does not parse answers false");
 
 	// CTaskManager::SetXmlData (15FC00) sorts the notebook list, Init (15FD64) does not
-	Notebook *notebook = g_ngi->_notebook;
+	Notebook *notebook = static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get());
 	TaskManager &manager = *g_ngi->_taskManager;
 	Task *boot = manager.findTask("FIND_BOOT_SC4");
 	Task *coin = manager.findTask("FIND_COIN_SC3");

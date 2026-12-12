@@ -129,11 +129,12 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 	} else if (type == "MOUSE") {
 		execCmdMouse(cmd, queue);
 	} else if (type == "CATALOG") {
+		Notebook *notebook = static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get());
 		const Common::String persId = cmd->getParamString("persId", "");
 		CatalogManager *catalog = g_ngi->_catalogManager.get();
 		CatalogItem *item = catalog->findElement(persId);
-		if (item && g_ngi->_notebook->_page != Notebook::kPageCatalog) {
-			g_ngi->_notebook->updateBuyPage(Notebook::kPageCatalog);
+		if (item && notebook->_page != Notebook::kPageCatalog) {
+			notebook->updateBuyPage(Notebook::kPageCatalog);
 			item->unlock();
 			catalog->setOpenedByCommand(true);
 			catalog->sortItem();

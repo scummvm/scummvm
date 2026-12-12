@@ -371,8 +371,6 @@ public:
 	Common::ScopedPtr<AchievementsManager> _achievementsManager;
 	/** CSingleton<CCatalogManager>: the characters of catalog.xml (Android) */
 	Common::ScopedPtr<CatalogManager> _catalogManager;
-	/** CNotebookController, owned by its scene (SC_NOTEBOOK) */
-	Notebook *_notebook = nullptr;
 	/** CGame +112, made when first asked for (Android) */
 	Common::ScopedPtr<Settings> _settings;
 	Settings &settings();
