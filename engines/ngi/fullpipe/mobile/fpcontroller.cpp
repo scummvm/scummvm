@@ -1467,15 +1467,13 @@ void FPController::onRenderTop(Common::Point scroll) {
 	g_ngi->_exitManager->onRender(scroll.x, scroll.y);
 	g_ngi->_achievementsManager->onRender(scroll.x, scroll.y);
 
-	// two DrawQuad calls: [0, -scroll] and [sceneWidth - scroll, scroll], shifted by the margin
-	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
 	const float scrollX = scroll.x;
-	const int ofs = g_ngi->_wideOfs;
+	Render &render = g_ngi->_render;
 	if (scrollX < 0.0f)
-		target.fillRect(Common::Rect(ofs, 0, ofs + static_cast<int>(-scrollX), target.h), 0);
+		render.drawQuad(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, -scrollX, static_cast<float>(render._height), 0.0f, false);
 	const int sceneWidth = _scene->_dims.x; // CScene::GetSceneDims
-	if (static_cast<float>(sceneWidth - g_ngi->gameWidth()) < scrollX)
-		target.fillRect(Common::Rect(ofs + sceneWidth - static_cast<int>(scrollX), 0, ofs + sceneWidth, target.h), 0);
+	if (static_cast<float>(static_cast<uint>(sceneWidth - render._width)) < scrollX)
+		render.drawQuad(0.0f, 0.0f, 0.0f, 1.0f, static_cast<float>(sceneWidth) - scrollX, 0.0f, scrollX, static_cast<float>(render._height), 0.0f, false);
 
 	if (g_ngi->_tremble)
 		g_ngi->_tremble->postRender();
