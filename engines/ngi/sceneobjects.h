@@ -149,7 +149,6 @@ public:
 /** Android CMoveAniObject: XML MOVEANI */
 class MoveAniObject : public AniObject {
 public:
-	MoveAniObject();
 	/** CMoveAniObject::CMoveAniObject (1116B8) */
 	MoveAniObject(MoveAniObject *src, uint32 id);
 	/** CMoveAniObject::CMoveAniObject (112148) */
@@ -170,67 +169,111 @@ public:
 	/** CMoveAniObject::Update (112438) */
 	bool update(int counterdiff) override;
 
-private:
-	void initFields();
-
+protected:
 	int _minY = 0;             // +176
 	int _maxX = 0;             // +180
 	int _maxY = 0;             // +184
 	int _minX = 0;             // +188
 	int _stepTime = 21;        // +192
+	double _speed = 0.0;       // +200
 	double _velocityX = 0.0;   // +208, pixels per second
 	double _velocityY = 0.0;   // +216
 	int _anchor = -1;          // +224: 1..9 for the picture grid, else the center
 	double _restX = 0.0;       // +232
 	double _restY = 0.0;       // +240
 	int _stepTimer = 0;        // +248
+
+private:
+	void initFields();
 };
 
 /** Android CMoveLineAniObject: XML MOVELINEANI */
 class MoveLineAniObject : public MoveAniObject {
 public:
-	MoveLineAniObject();
+	/** CMoveLineAniObject::CMoveLineAniObject (111F80) */
+	MoveLineAniObject(MoveLineAniObject *src, uint32 id);
 	/** CMoveLineAniObject::CMoveLineAniObject (1121F8) */
 	explicit MoveLineAniObject(Scene *scene);
 	~MoveLineAniObject() override {}
-	void changeTraekt(); // 1115D8
-	int changeLine(int arg2, int arg3, int arg4, int arg5, char arg6); // 111B40
-	void move(uint32 elapsed) override; // 111D28
+	/** CMoveLineAniObject::ChangeTraekt (1115D8), vtable slot 42: runs the line backwards */
+	virtual void changeTraekt();
+	/** CMoveLineAniObject::ChangeLine (111B40), vtable slot 41 */
+	virtual void changeLine(Vector2 start, Vector2 end, bool atStart);
+	/** CMoveLineAniObject::Move (111D28) */
+	void move(uint32 elapsed) override;
 	/** CMoveLineAniObject::Init (1123FC): CMoveAniObject::Init */
 	void init(const XmlNode &node) override;
+
+private:
+	double _directionX = 0.0;  // +256
+	double _directionY = 0.0;  // +264
+	Vector2 _start = Vector2(); // +272
+	Vector2 _end = Vector2();   // +280
 };
 
 /** Android CMoveCircleAniObject */
 class MoveCircleAniObject : public MoveAniObject {
 public:
-	MoveCircleAniObject();
-	MoveCircleAniObject(Scene *arg2);
-	MoveCircleAniObject(AniObject *arg2, uint32 arg3);
+	/** CMoveCircleAniObject::CMoveCircleAniObject (1120B4) */
+	MoveCircleAniObject(MoveCircleAniObject *src, uint32 id);
+	/** CMoveCircleAniObject::CMoveCircleAniObject (1122A8) */
+	explicit MoveCircleAniObject(Scene *scene);
+	/** CMoveCircleAniObject::CMoveCircleAniObject (112398) */
+	MoveCircleAniObject(AniObject *src, uint32 id);
 	~MoveCircleAniObject() override {}
-	void move(uint32 elapsed) override; // 111E18
-	int getRadius(); // 112020
-	float setCenterCircle(int arg2, int arg3); // 112026
-	void getCenterCircle(int arg2); // 112096
-	void setAngle(float arg2); // 1120A8
-	int getAngle(); // 1120AE
-	void setStop(char arg2); // 112138
-	int isStopped(); // 11213E
-	void init(const XmlNode &node) override; // 112404
+	/** CMoveCircleAniObject::Move (111E18) */
+	void move(uint32 elapsed) override;
+	/** CMoveCircleAniObject::GetRadius (112020) */
+	float getRadius() const;
+	/** CMoveCircleAniObject::SetCenterCircle (112026): the radius is the distance to the center */
+	float setCenterCircle(Vector2 center);
+	/** CMoveCircleAniObject::GetCenterCircle (112096) */
+	Vector2 getCenterCircle() const;
+	/** CMoveCircleAniObject::SetAngle (1120A8), GetAngle (1120AE) */
+	void setAngle(float angle);
+	float getAngle() const;
+	/** CMoveCircleAniObject::SetStop (112138), IsStopped (11213E) */
+	void setStop(bool stop);
+	bool isStopped() const;
+	/** CMoveCircleAniObject::Init (112404) */
+	void init(const XmlNode &node) override;
+
+private:
+	float _radius = 0.0f;      // +252
+	float _angle = 0.0f;       // +256
+	Vector2 _center = Vector2(); // +260
+	bool _stopped = false;     // +268
 };
 
-/** Android CBezierSpline */
+/** Android CBezierSpline: a cubic curve in count + 1 points; no vtable, nothing calls it */
 class BezierSpline {
 public:
-	BezierSpline();
-	virtual ~BezierSpline() {}
-	BezierSpline *calculateBezierPoint(float *arg2, float arg3); // F4E30
-	void getDrawPoints(); // F4F1C
-	void getPointFirst(int *arg2); // F4F20
-	void getControlPoint1(int arg2); // F4F2A
-	void getControlPoint2(int arg2); // F4F34
-	void getPointLast(int arg2); // F4F3E
-	void calcDrawPoints(); // F500C
-	void renderDbg(); // F5070
+	/** CBezierSpline::CBezierSpline (F4DCE) */
+	BezierSpline(Vector2 first, Vector2 control1, Vector2 control2, Vector2 last, int count);
+	/** CBezierSpline::SetParams (F4E02) */
+	void setParams(Vector2 first, Vector2 control1, Vector2 control2, Vector2 last, int count);
+	/** CBezierSpline::CalculateBezierPoint (F4E30) */
+	Vector2 calculateBezierPoint(float t) const;
+	/** CBezierSpline::GetDrawPoints (F4F1C) */
+	const Common::Array<Vector2> &getDrawPoints() const { return _drawPoints; }
+	/** CBezierSpline::GetPointFirst (F4F20), GetControlPoint1 (F4F2A) */
+	Vector2 getPointFirst() const;
+	Vector2 getControlPoint1() const;
+	/** CBezierSpline::GetControlPoint2 (F4F34), GetPointLast (F4F3E) */
+	Vector2 getControlPoint2() const;
+	Vector2 getPointLast() const;
+	/** CBezierSpline::CalcDrawPoints (F500C) */
+	void calcDrawPoints();
+	/** CBezierSpline::RenderDbg (F5070) */
+	void renderDbg();
+
+private:
+	Vector2 _first;    // +0
+	Vector2 _control1; // +8
+	Vector2 _control2; // +16
+	Vector2 _last;     // +24
+	int _count;        // +32
+	Common::Array<Vector2> _drawPoints; // +36
 };
 
 /** CMotion8Cell: a CELL of the grid (20 bytes) */

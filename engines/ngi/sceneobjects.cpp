@@ -436,10 +436,6 @@ void VisComposition::add(VisibleObject *object) {
 	add(object, position.x - own.x, position.y - own.y);
 }
 
-MoveAniObject::MoveAniObject() {
-	stub("MoveAniObject::MoveAniObject");
-}
-
 // CMoveAniObject::CMoveAniObject (1116B8)
 MoveAniObject::MoveAniObject(MoveAniObject *src, uint32 id) : AniObject(src) {
 	warning("STUB/untested: CMoveAniObject::CMoveAniObject(CMoveAniObject *)");
@@ -452,10 +448,12 @@ MoveAniObject::MoveAniObject(MoveAniObject *src, uint32 id) : AniObject(src) {
 	_restX = src->_restX;
 	_restY = src->_restY;
 	_stepTime = src->_stepTime;
+	_speed = src->_speed;
 	_stepTimer = src->_stepTimer;
 	_anchor = src->_anchor;
 	if (id)
 		_id = id;
+	_title = "CMoveAniObject";
 }
 
 // CMoveAniObject::CMoveAniObject (112148)
@@ -469,6 +467,7 @@ MoveAniObject::MoveAniObject(Scene *scene) : AniObject(scene) {
 MoveAniObject::MoveAniObject(AniObject *src, uint32 id) : AniObject(src) {
 	warning("STUB/untested: CMoveAniObject::CMoveAniObject(CAniObject *)");
 	initFields();
+	_title = "CMoveAniObject";
 	if (id)
 		_id = id;
 }
@@ -561,123 +560,259 @@ bool MoveAniObject::update(int counterdiff) {
 	return changed;
 }
 
-MoveLineAniObject::MoveLineAniObject() {
-	stub("MoveLineAniObject::MoveLineAniObject");
+// CMoveLineAniObject::CMoveLineAniObject (111F80)
+MoveLineAniObject::MoveLineAniObject(MoveLineAniObject *src, uint32 id) : MoveAniObject(src, id) {
+	warning("STUB/untested: CMoveLineAniObject::CMoveLineAniObject(CMoveLineAniObject *)");
+	_start = getXY();
+	_end = getXY();
+	_directionX = 0.0;
+	_directionY = 0.0;
+	_title = "CMoveLineAniObject";
 }
 
 // CMoveLineAniObject::CMoveLineAniObject (1121F8)
 MoveLineAniObject::MoveLineAniObject(Scene *scene) : MoveAniObject(scene) {
-	stub("MoveLineAniObject::MoveLineAniObject");
+	warning("STUB/untested: CMoveLineAniObject::CMoveLineAniObject");
+	_start = getXY();
+	_end = getXY();
+	_speed = 100.0;
+	_directionX = 0.0;
+	_directionY = 0.0;
+	_title = "CMoveLineAniObject";
 }
 
+// CMoveLineAniObject::ChangeTraekt (1115D8): the same line the other way round
 void MoveLineAniObject::changeTraekt() {
-	stub("MoveLineAniObject::changeTraekt");
+	changeLine(_end, _start, true);
 }
 
-int MoveLineAniObject::changeLine(int arg2, int arg3, int arg4, int arg5, char arg6) {
-	stub("MoveLineAniObject::changeLine");
-	return 0;
+// CMoveLineAniObject::ChangeLine (111B40)
+void MoveLineAniObject::changeLine(Vector2 start, Vector2 end, bool atStart) {
+	warning("STUB/untested: CMoveLineAniObject::ChangeLine");
+	_start = start;
+	_end = end;
+	if (atStart) {
+		setXY(static_cast<double>(_start.x), static_cast<double>(_start.y), true);
+	} else {
+		const float dy = _end.y - _start.y;
+		const float dx = _end.x - _start.x;
+		float numerator;
+		float denominator;
+		if (fabsf(dy) < fabsf(dx)) {
+			numerator = topLeftXF() - _start.x;
+			denominator = dx;
+		} else {
+			numerator = topLeftYF() - _start.y;
+			denominator = dy;
+		}
+		const float fraction = numerator / denominator;
+		const float stepX = dx * fraction;
+		const float stepY = dy * fraction;
+		setXY(static_cast<double>(_start.x + stepX), static_cast<double>(_start.y + stepY), true);
+	}
+	const double angle = static_cast<double>(atan2f(_end.y - _start.y, _end.x - _start.x));
+	_directionX = cos(angle);
+	_directionY = sin(angle);
 }
 
+// CMoveLineAniObject::Move (111D28)
 void MoveLineAniObject::move(uint32 elapsed) {
-	stub("MoveLineAniObject::move");
+	if (_speed == 0.0)
+		return;
+	_velocityX = _speed * _directionX;
+	_velocityY = _speed * _directionY;
+	MoveAniObject::move(elapsed);
+	const Vector2 position = getXY();
+	const float dx = position.x - _start.x;
+	const float dy = position.y - _start.y;
+	if (fabsf(dx) + fabsf(dy) > 20.0f) {
+		const float dotX = (position.x - _end.x) * dx;
+		const float dotY = (position.y - _end.y) * dy;
+		if (dotX + dotY > 0.0f)
+			changeTraekt();
+	}
 }
 
 // CMoveLineAniObject::Init (1123FC)
 void MoveLineAniObject::init(const XmlNode &node) {
-	stub("MoveLineAniObject::init");
 	MoveAniObject::init(node);
 }
 
-MoveCircleAniObject::MoveCircleAniObject() {
-	stub("MoveCircleAniObject::MoveCircleAniObject");
+// CMoveCircleAniObject::CMoveCircleAniObject (1120B4)
+MoveCircleAniObject::MoveCircleAniObject(MoveCircleAniObject *src, uint32 id) : MoveAniObject(src, id) {
+	warning("STUB/untested: CMoveCircleAniObject::CMoveCircleAniObject(CMoveCircleAniObject *)");
+	_radius = src->getRadius();
+	_angle = src->getAngle();
+	_center = src->getCenterF();
+	_title = "CMoveCircleAniObject";
+	_stopped = false;
 }
 
-MoveCircleAniObject::MoveCircleAniObject(Scene *arg2) {
-	stub("MoveCircleAniObject::MoveCircleAniObject");
+// CMoveCircleAniObject::CMoveCircleAniObject (1122A8): radius, angle and stop are set by Init
+MoveCircleAniObject::MoveCircleAniObject(Scene *scene) : MoveAniObject(scene) {
+	warning("STUB/untested: CMoveCircleAniObject::CMoveCircleAniObject");
+	_center.x = 0.0f;
+	_center.y = 0.0f;
 }
 
-MoveCircleAniObject::MoveCircleAniObject(AniObject *arg2, uint32 arg3) {
-	stub("MoveCircleAniObject::MoveCircleAniObject");
+// CMoveCircleAniObject::CMoveCircleAniObject (112398)
+MoveCircleAniObject::MoveCircleAniObject(AniObject *src, uint32 id) : MoveAniObject(src, id) {
+	warning("STUB/untested: CMoveCircleAniObject::CMoveCircleAniObject(CAniObject *)");
+	_center.x = 0.0f;
+	_center.y = 0.0f;
+	_radius = 1.0f;
+	_angle = 0.0f;
+	_title = "CMoveCircleAniObject";
+	_stopped = false;
 }
 
+// CMoveCircleAniObject::Move (111E18)
 void MoveCircleAniObject::move(uint32 elapsed) {
-	stub("MoveCircleAniObject::move");
+	if (_stopped)
+		return;
+	if (_speed == 0.0) {
+		const double x = static_cast<double>(getXY().x) + static_cast<double>(elapsed) * _velocityX / 1000.0;
+		const double y = static_cast<double>(getXY().y) + static_cast<double>(elapsed) * _velocityY / 1000.0;
+		setXY(x, y, false);
+		return;
+	}
+	if (_radius == 0.0f || elapsed == 0)
+		return;
+	const float seconds = static_cast<float>(elapsed) / 1000.0f;
+	const float step = static_cast<float>(_speed) * seconds;
+	_angle = step + _angle;
+	const float cosine = cosf(_angle);
+	const float sine = sinf(_angle);
+	const float x = _radius * cosine + _center.x;
+	const float y = _radius * sine + _center.y;
+	setXY(static_cast<double>(x), static_cast<double>(y), true);
 }
 
-int MoveCircleAniObject::getRadius() {
-	stub("MoveCircleAniObject::getRadius");
-	return 0;
+// CMoveCircleAniObject::GetRadius (112020)
+float MoveCircleAniObject::getRadius() const {
+	return _radius;
 }
 
-float MoveCircleAniObject::setCenterCircle(int arg2, int arg3) {
-	stub("MoveCircleAniObject::setCenterCircle");
-	return 0.0f;
+// CMoveCircleAniObject::SetCenterCircle (112026)
+float MoveCircleAniObject::setCenterCircle(Vector2 center) {
+	_center = center;
+	const double dx = static_cast<double>(topLeftXF() - _center.x);
+	const double dy = static_cast<double>(topLeftYF() - _center.y);
+	_radius = static_cast<float>(sqrt(dx * dx + dy * dy));
+	return _radius;
 }
 
-void MoveCircleAniObject::getCenterCircle(int arg2) {
-	stub("MoveCircleAniObject::getCenterCircle");
+// CMoveCircleAniObject::GetCenterCircle (112096)
+Vector2 MoveCircleAniObject::getCenterCircle() const {
+	return _center;
 }
 
-void MoveCircleAniObject::setAngle(float arg2) {
-	stub("MoveCircleAniObject::setAngle");
+// CMoveCircleAniObject::SetAngle (1120A8)
+void MoveCircleAniObject::setAngle(float angle) {
+	_angle = angle;
 }
 
-int MoveCircleAniObject::getAngle() {
-	stub("MoveCircleAniObject::getAngle");
-	return 0;
+// CMoveCircleAniObject::GetAngle (1120AE)
+float MoveCircleAniObject::getAngle() const {
+	return _angle;
 }
 
-void MoveCircleAniObject::setStop(char arg2) {
-	stub("MoveCircleAniObject::setStop");
+// CMoveCircleAniObject::SetStop (112138)
+void MoveCircleAniObject::setStop(bool stop) {
+	_stopped = stop;
 }
 
-int MoveCircleAniObject::isStopped() {
-	stub("MoveCircleAniObject::isStopped");
-	return 0;
+// CMoveCircleAniObject::IsStopped (11213E)
+bool MoveCircleAniObject::isStopped() const {
+	return _stopped;
 }
 
 // CMoveCircleAniObject::Init (112404): no builder makes the class
 void MoveCircleAniObject::init(const XmlNode &node) {
-	stub("MoveCircleAniObject::init");
+	warning("STUB/untested: CMoveCircleAniObject::Init");
 	MoveAniObject::init(node);
+	_radius = 1.0f;
+	_angle = 0.0f;
+	_center.x = 0.0f;
+	_center.y = 0.0f;
+	_title = "CMoveCircleAniObject";
+	_stopped = false;
 }
 
-BezierSpline::BezierSpline() {
-	stub("BezierSpline::BezierSpline");
+// CBezierSpline::CBezierSpline (F4DCE)
+BezierSpline::BezierSpline(Vector2 first, Vector2 control1, Vector2 control2, Vector2 last, int count)
+	: _first(first), _control1(control1), _control2(control2), _last(last), _count(count) {
 }
 
-BezierSpline *BezierSpline::calculateBezierPoint(float *arg2, float arg3) {
-	stub("BezierSpline::calculateBezierPoint");
-	return nullptr;
+// CBezierSpline::SetParams (F4E02)
+void BezierSpline::setParams(Vector2 first, Vector2 control1, Vector2 control2, Vector2 last, int count) {
+	_first = first;
+	_control1 = control1;
+	_control2 = control2;
+	_last = last;
+	_count = count;
 }
 
-void BezierSpline::getDrawPoints() {
-	stub("BezierSpline::getDrawPoints");
+// CBezierSpline::CalculateBezierPoint (F4E30): float steps, one operation per statement
+Vector2 BezierSpline::calculateBezierPoint(float t) const {
+	const float u = 1.0f - t;
+	const float tt = t * t;
+	const float uu = u * u;
+	const float uuu = uu * u;
+	const float ttt = tt * t;
+	const float uut = uu * 3.0f * t;
+	const float utt = u * 3.0f * tt;
+
+	float y = uuu * _first.y;
+	y += uut * _control1.y;
+	y += utt * _control2.y;
+	y += ttt * _last.y;
+	float x = uuu * _first.x;
+	x += uut * _control1.x;
+	x += utt * _control2.x;
+	x += ttt * _last.x;
+	Vector2 result;
+	result.x = x;
+	result.y = y;
+	return result;
 }
 
-void BezierSpline::getPointFirst(int *arg2) {
-	stub("BezierSpline::getPointFirst");
+// CBezierSpline::GetPointFirst (F4F20)
+Vector2 BezierSpline::getPointFirst() const {
+	return _first;
 }
 
-void BezierSpline::getControlPoint1(int arg2) {
-	stub("BezierSpline::getControlPoint1");
+// CBezierSpline::GetControlPoint1 (F4F2A)
+Vector2 BezierSpline::getControlPoint1() const {
+	return _control1;
 }
 
-void BezierSpline::getControlPoint2(int arg2) {
-	stub("BezierSpline::getControlPoint2");
+// CBezierSpline::GetControlPoint2 (F4F34)
+Vector2 BezierSpline::getControlPoint2() const {
+	return _control2;
 }
 
-void BezierSpline::getPointLast(int arg2) {
-	stub("BezierSpline::getPointLast");
+// CBezierSpline::GetPointLast (F4F3E)
+Vector2 BezierSpline::getPointLast() const {
+	return _last;
 }
 
+// CBezierSpline::CalcDrawPoints (F500C)
 void BezierSpline::calcDrawPoints() {
-	stub("BezierSpline::calcDrawPoints");
+	warning("STUB/untested: CBezierSpline::CalcDrawPoints");
+	_drawPoints.clear();
+	for (int i = 0; i <= _count; i++)
+		_drawPoints.push_back(calculateBezierPoint(static_cast<float>(i) / static_cast<float>(_count)));
 }
 
+// CBezierSpline::RenderDbg (F5070)
 void BezierSpline::renderDbg() {
-	stub("BezierSpline::renderDbg");
+	warning("STUB/untested: CBezierSpline::RenderDbg");
+	calcDrawPoints();
+	for (uint i = 1; i < _drawPoints.size(); i++)
+		g_ngi->_render.drawLine(0.0f, 0.0f, 0.0f, 1.0f, _drawPoints[i - 1].x, _drawPoints[i - 1].y, _drawPoints[i].x, _drawPoints[i].y, 1.0f);
+	g_ngi->_render.drawLine(0.0f, 1.0f, 0.0f, 1.0f, _first.x, _first.y, _control1.x, _control1.y, 1.0f);
+	g_ngi->_render.drawLine(0.0f, 1.0f, 0.0f, 1.0f, _last.x, _last.y, _control2.x, _control2.y, 1.0f);
 }
 
 // CMotion8Controller::CMotion8Controller (11121C)
