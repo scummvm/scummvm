@@ -2060,4 +2060,10 @@ namespace NGI {
 #define ST_23M_CND_8 23101
 #define ST_23M_CND_9 23102
 
+// Android: names of obj.h that the ported controllers use
+#define PIC_FB_ICON1 28107
+#define PIC_FB_ICON2 28108
+#define PIC_FB_ICON3 28109
+#define PIC_FRIENDS_NO 28121
+
 #endif /* NGI_CONSTANTS_H */

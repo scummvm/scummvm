@@ -44,6 +44,7 @@
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
+#include "ngi/fullpipe/mobile/fbfriendsdlg.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
@@ -526,6 +527,21 @@ void runSetup() {
 				warning("TESTMODE: achievement %u (%s) %s", index, achievement->_id.c_str(), how.empty() ? "not reached" : how.c_str());
 				static_cast<AchievementController *>(g_ngi->findScene(SC_ACHIEVEMENT)->_controller.get())->setAchievement(achievement);
 				g_ngi->pushScene(SC_ACHIEVEMENT);
+			}
+		} else if (key == "dialog") {
+			// dialog=review|upsell|friends[,confirm]: the dialog scene is pushed; `confirm` is the friends
+			// dialog after an invitation (its confirmation text comes after 2 s)
+			const int comma = value.findFirstOf(',');
+			const Common::String name = comma == (int)Common::String::npos ? value : value.substr(0, comma);
+			const bool confirm = comma != (int)Common::String::npos && value.substr(comma + 1) == "confirm";
+			warning("TESTMODE: dialog %s", value.c_str());
+			if (name == "review") {
+				g_ngi->pushScene(SC_REVIEW);
+			} else if (name == "upsell") {
+				g_ngi->pushScene(SC_UPSELL);
+			} else if (name == "friends") {
+				FBFriendsDlgController::_confirmUnlock = confirm;
+				g_ngi->pushScene(SC_FB_FRIENDS);
 			}
 		} else if (key == "restart") {
 			// restart=1: CMainMenu::RestartGame, the new game of the menu

@@ -70,6 +70,7 @@
 #include "ngi/fullpipe/mobile/debugcontroller.h"
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/notebook.h"
+#include "ngi/fullpipe/mobile/fbfriendsdlg.h"
 #include "ngi/fullpipe/mobile/querydlg.h"
 #include "ngi/fullpipe/mobile/reviewdlg.h"
 #include "ngi/fullpipe/mobile/savegamedlg.h"
@@ -248,6 +249,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_UPSELL:
 		new UpsellController(sceneId);
+		break;
+	case SC_FB_FRIENDS:
+		new FBFriendsDlgController(sceneId);
 		break;
 	case SC_CONFIRMATION:
 		new ConfirmationDlg(sceneId);

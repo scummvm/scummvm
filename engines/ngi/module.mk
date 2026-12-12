@@ -117,10 +117,12 @@ MODULE_OBJS = \
 	fullpipe/mobile/creditscontroller.o \
 	fullpipe/mobile/debugcontroller.o \
 	fullpipe/mobile/exitmanager.o \
+	fullpipe/mobile/fbfriendsdlg.o \
 	fullpipe/mobile/finalflic.o \
 	fullpipe/mobile/fpcontroller.o \
 	fullpipe/mobile/fpguicontroller.o \
 	fullpipe/mobile/fpobjectbuilder.o \
+	fullpipe/mobile/friend.o \
 	fullpipe/mobile/help.o \
 	fullpipe/mobile/helpwindow.o \
 	fullpipe/mobile/highlight.o \
