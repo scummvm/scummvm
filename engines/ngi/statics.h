@@ -247,8 +247,6 @@ public:
 	Dims getPhaseSize(int phaseIndex) const;
 
 	Common::Point getMovementSize(int idx, int dynidx);
-	// 2015 (CMovement::GetMovementSize): displacement of the sprite center, used to plan walks
-	Common::Point getCenterMovementSize(int idx, int dynidx);
 	/** CMovement::GetMovementSize (EFEC2) in floats */
 	Vector2 getCenterMovementSizeF(int idx, int dynidx);
 	/** the end statics is the last phase of the Windows layout */
@@ -429,10 +427,6 @@ public:
 	bool setQueue(MessageQueue *msg);
 	void restartMessageQueue(MessageQueue *msg);
 	MessageQueue *getMessageQueue();
-	/** CFPController::CanInterruptManQueue */
-	bool canInterruptQueue();
-	/** CFPController::InterruptManQueue (the part of the hero's queue) */
-	void interruptQueue();
 	bool trySetMessageQueue(int msgNum, int qId);
 	void startMQIfIdle(int qId, int flag);
 

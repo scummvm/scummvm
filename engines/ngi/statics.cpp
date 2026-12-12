@@ -614,22 +614,6 @@ MessageQueue *AniObject::getMessageQueue() {
 	return g_ngi->_globalMessageQueueList->getMessageQueueById(_messageQueueId);
 }
 
-// CFPController::CanInterruptManQueue (14A0F8)
-bool AniObject::canInterruptQueue() {
-	MessageQueue *queue = getMessageQueue();
-	return !queue || queue->canInterrupt() || queue->_interruptState == 3;
-}
-
-// CFPController::InterruptManQueue: CMessageQueue::Stop, then SetQueue(nullptr)
-void AniObject::interruptQueue() {
-	MessageQueue *queue = getMessageQueue();
-	if (queue) {
-		queue->interrupt(false);
-		_queue = nullptr;
-		_messageQueueId = 0;
-	}
-}
-
 bool AniObject::trySetMessageQueue(int msgNum, int qId) {
 	if (g_ngi->_gameVersion >= 201509) {
 		warning("STUB/untested: SET_ANI_QUEUE (AniObject::trySetMessageQueue) is a command of the Windows scene code: the queue would wait for a tick counter that the Android build does not have");
@@ -1271,11 +1255,10 @@ void AniObject::updateEnableCharacter() {
 		return;
 
 	_characterSent = true;
-	Command command(0, kCmdUser, 0, 0, 0, 0, 0, 0, 0, 0);
-	command._messageName = "ENABLE_CHARACTER";
-	command._args["type"] = "ENABLE_CHARACTER";
-	command._args["persId"] = g_ngi->_gameProject->_objectIds.findName(_id);
-	debugC(1, kDebugInfo, "INFO ENABLE_CHARACTER %s (%d)", command._args["persId"].c_str(), _id);
+	Command command(kCmdUser);
+	command.setParamString("type", "ENABLE_CHARACTER");
+	command.setParamString("persId", g_ngi->_gameProject->_objectIds.findName(_id));
+	debugC(1, kDebugInfo, "INFO ENABLE_CHARACTER %s (%d)", command.getParamString("persId", "").c_str(), _id);
 	g_ngi->getCurrentScene()->execCmd(&command, 1);
 }
 
@@ -2842,11 +2825,6 @@ Common::Point Movement::getCurrDynamicPhaseXY() const {
 	if (_mirrorNext && _curPhase == _nextStatic)
 		return Common::Point(_curPhase->getDimensions().x - _curPhase->_someX, _curPhase->_someY);
 	return Common::Point(_curPhase->_someX, _curPhase->_someY);
-}
-
-Common::Point Movement::getCenterMovementSize(int idx, int dynidx) {
-	const Vector2 size = getCenterMovementSizeF(idx, dynidx);
-	return Common::Point((int)roundf(size.x), (int)roundf(size.y));
 }
 
 // CMovement::GetMovementSize (EFEC2); idx 0: from the previous statics, 1: from the current phase
