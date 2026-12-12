@@ -312,6 +312,7 @@ _indeo45=auto
 _hmi_audio=auto
 _hnm=auto
 _jyv1=auto
+_mpeg4=auto
 _msmpeg4=auto
 _qdm2=auto
 _fmtowns_pc98_audio=auto
@@ -366,6 +367,7 @@ add_component theoradec "libtheoradec" "_theoradec" "USE_THEORADEC"
 add_component midi "MIDI synthesis" "_midi" "USE_MIDI"
 add_component mpc "MPC" "_libmpcdec" "USE_MPCDEC"
 add_component mpeg2 "mpeg2" "_mpeg2" "USE_MPEG2"
+add_component mpeg4 "MPEG-4 Part 2 Simple Profile" "_mpeg4" "USE_MPEG4"
 add_component msmpeg4 "Microsoft MPEG-4 v3" "_msmpeg4" "USE_MSMPEG4"
 add_component qdm2 "QDM2" "_qdm2" "USE_QDM2"
 add_component sid_audio "SID audio" "_sid_audio" "USE_SID_AUDIO"
@@ -1069,6 +1071,7 @@ Optional Features:
                            integration
   --disable-cloud          don't build cloud support
   --disable-system-dialogs don't build support for system dialogs
+  --enable-mpeg4           build the MPEG-4 Part 2 Simple Profile decoder [auto]
   --enable-vkeybd          build virtual keyboard support
   --enable-dlc             build scummvm dlc downloading support
   --enable-scummvmdlc      build scummvm dlc downloading support using ScummVM
@@ -1355,6 +1358,8 @@ for ac_option in $@; do
 	--disable-nasm)               _nasm=no               ;;
 	--enable-mpeg2)               _mpeg2=yes             ;;
 	--disable-mpeg2)              _mpeg2=no              ;;
+	--enable-mpeg4)               _mpeg4=yes; _component_mpeg4_enabled=yes ;;
+	--disable-mpeg4)              _mpeg4=no;  _component_mpeg4_enabled=no  ;;
 	--enable-mikmod)              _libmikmod=yes         ;;
 	--disable-mikmod)             _libmikmod=no          ;;
 	--enable-openmpt)             _libopenmpt=yes        ;;
