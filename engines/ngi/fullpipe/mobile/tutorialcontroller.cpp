@@ -34,6 +34,7 @@
 #include "ngi/messages.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/behavior.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
@@ -67,6 +68,13 @@ Scene *sceneBelow() {
 
 // CTutorialController::CTutorialController
 TutorialController::TutorialController(int sceneId) : ISceneController(sceneId) {
+}
+
+// CTutorialController::GetXmlData (1A2968)
+void TutorialController::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "SC_TUTORIAL");
+	xmlSerializeInt(text, "step", _step);
+	xmlCloseNodeWithAttr(text);
 }
 
 // CTutorialController::SetXmlData (1A2950) and CleanXml (1A28E0)

@@ -57,7 +57,8 @@ public:
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	bool isInventoryEnabled() override;
 	bool isInventoryRendered() override { return true; }
-	/** CTutorialController::SetXmlData and CleanXml: the saved step */
+	/** CTutorialController::GetXmlData (1A2968), SetXmlData and CleanXml: the saved step */
+	void getXmlData(Common::String &text) override;
 	void setXmlData(const XmlNode &node) override;
 	void cleanXml() override;
 
