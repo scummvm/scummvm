@@ -178,7 +178,7 @@ void LoadDump::dumpPhase(const Phase *phase, int index, const Movement *movement
 		shared = " prev-statics";
 	else if (phase == movement->_nextStatic)
 		shared = " next-statics";
-	line(Common::String::format("\t\tPHASE %d xy %d,%d some %d,%d delay %d relative %d sound %u loop %d flags %d rect %s tex %s delayTicks %d msg %d%s", index, phase->_x, phase->_y, phase->_someX,
+	line(Common::String::format("\t\tPHASE %d xy %s,%s some %d,%d delay %d relative %d sound %u loop %d flags %d rect %s tex %s delayTicks %d msg %d%s", index, num(phase->getX()).c_str(), num(phase->getY()).c_str(), phase->_someX,
 		phase->_someY, phase->_delayMs, phase->_delayRelative, (uint)phase->_soundId, phase->_loopSound, phase->_flags, rectText(phase->_rect).c_str(), textureText(*phase->getTexture()).c_str(), phase->_delay,
 		phase->_messageNum, shared));
 	if (phase->_command)

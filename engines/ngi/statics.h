@@ -100,6 +100,9 @@ protected:
 
 class Phase : public StaticPhase {
  public:
+	/** CPhase +4, +8 (x, y): floats from 201509; the archives keep ints in the texture (_x, _y) */
+	float _offsetX = 0.0f;
+	float _offsetY = 0.0f;
 	int _someX;
 	int _someY;
 	// XML phases can add both milliseconds and multiples of the movement's loop delay.
@@ -127,6 +130,9 @@ class Phase : public StaticPhase {
 	Common::String toXML() override;
 
 	int getDynFlags() { return _flags; }
+	/** the x and y of the phase for the running version */
+	float getX() const;
+	float getY() const;
 };
 
 /** CStatics: a CGameObject (the id +12, the title +16, the scene +20) with the CPhase at +40 */

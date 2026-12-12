@@ -420,7 +420,7 @@ void checkAnis(Scene &scene) {
 	if (sigh->_phases.size() != 3)
 		return;
 	const Phase *second = sigh->_phases[1];
-	check(second->_soundId == idOf("SND_1_002") && second->_loopSound && second->_delayMs == 2 && second->_delayRelative == 1 && second->_flags == 3 && second->_x == 4 && second->_y == -6, "PHASE: sound, cycled, delay, flags, x y");
+	check(second->_soundId == idOf("SND_1_002") && second->_loopSound && second->_delayMs == 2 && second->_delayRelative == 1 && second->_flags == 3 && second->getX() == 4.0f && second->getY() == -6.0f, "PHASE: sound, cycled, delay, flags, x y");
 	check(second->_command && second->_command->_cmd == kCmdUser && second->_command->getParamString("type", "") == "SET_LOGIC" && second->_command->getParamInt("state", 0) == 7, "PHASE: the COMMAND child");
 	check(!sigh->_phases[2]->_loopSound && sigh->_phases[2]->_soundId == 0, "PHASE: cycled without a sound is not read");
 	check(sigh->_phases[2]->getTexture()->getFileName().toString('/').hasSuffix(".003.png"), "PHASE: the index of the file is the index among the children (a foreign child counts)");
@@ -1048,7 +1048,7 @@ void XmlCheck::checkPhaseTextures(Scene &scene) {
 	check(loaded == 1 && texture->_loadCount == (pixels ? 0 : 1), "PHASE: Load and Unload are the ones of the texture (a texture without pixels is not unloaded)");
 	texture->_loadCount = 1;
 	Phase copy(phase, false);
-	check(copy.getTexture() == texture && texture->_loadCount == 2 && copy._x == phase->_x && copy._y == phase->_y && copy._flags == phase->_flags && copy._delayMs == phase->_delayMs && copy._someX == phase->_someX &&
+	check(copy.getTexture() == texture && texture->_loadCount == 2 && copy.getX() == phase->getX() && copy.getY() == phase->getY() && copy._flags == phase->_flags && copy._delayMs == phase->_delayMs && copy._someX == phase->_someX &&
 		copy._command && copy._command.get() != phase->_command.get(), "PHASE: the copy has the texture of the path of its source and the fields of EF3B4");
 	Texture *statics = lower->getTexture();
 	statics->_loadCount = 0;

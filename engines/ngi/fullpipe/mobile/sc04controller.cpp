@@ -259,8 +259,8 @@ void Sc04Controller::setJumpSteps(Movement *movement, int from, int to, const Ve
 		const float y = scale * path[i].y;
 		const float x = path[i].x * 1.25;
 		Phase *phase = movement->_phases[i];
-		phase->_x = (int)x;
-		phase->_y = (int)y;
+		phase->_offsetX = x;
+		phase->_offsetY = y;
 	}
 }
 
@@ -733,7 +733,7 @@ MessageQueue *Sc04Controller::makeJumpNone(AniObject *kozaw, double factor) {
 	queueInfo.staticsId2 = ST_KZW_SIT;
 	queueInfo.movementId = MV_KZW_JUMP;
 	queueInfo.cycleCount = 1;
-	queueInfo.x1 = (int)(float)(723.0 - factor * 185.0);
+	queueInfo.x1 = static_cast<float>(723.0 - factor * 185.0);
 	queueInfo.y1 = 486;
 	queueInfo.destZ = 10;
 	queueInfo.flags = 78;
@@ -760,7 +760,7 @@ MessageQueue *Sc04Controller::makeJumpHit(AniObject *kozaw, double factor) {
 	const float height = 344.0 - (float)(94.0 - (float)(_bottle->getPositionF().y - 226.0f)) * factor;
 	queueInfo.cycleCount = 1;
 	queueInfo.flags = 78;
-	queueInfo.y1 = (int)height;
+	queueInfo.y1 = height;
 	queueInfo.destZ = 10;
 	queueInfo.movementId = MV_KZW_JUMPHIT;
 	MessageQueue *jump = g_ngi->_aniHandler->makeRunQueue(&queueInfo);
@@ -771,7 +771,7 @@ MessageQueue *Sc04Controller::makeJumpHit(AniObject *kozaw, double factor) {
 	queueInfo.staticsId2 = ST_KZW_SIT;
 	queueInfo.x2 = 525;
 	const float landing = 344.0 - (float)(94.0 - (float)(_bottle->getPositionF().y - 226.0f)) * factor;
-	queueInfo.y2 = (int)landing;
+	queueInfo.y2 = landing;
 	queueInfo.destZ = 10;
 	queueInfo.y1 = 486;
 	queueInfo.cycleCount = 1;
@@ -805,7 +805,7 @@ MessageQueue *Sc04Controller::makeJumpTo(AniObject *kozaw) {
 	// original: 4 * lrand48() / -2147483647 + 397 (the product wraps, see scaledRandom)
 	queueInfo.x1 = -scaledRandom(4) + 397;
 	const float bottleY = _bottle->getPositionF().y;
-	queueInfo.y1 = (int)(((bottleY - 226.0f) + 325.0f) - (float)scaledRandom(4));
+	queueInfo.y1 = ((bottleY - 226.0f) + 325.0f) - (float)scaledRandom(4);
 	queueInfo.destZ = kozaw->_z;
 	queueInfo.flags = 78;
 	queueInfo.movementId = MV_KZW_JUMPROTATE;
@@ -825,7 +825,7 @@ MessageQueue *Sc04Controller::makeJumpOver(AniObject *kozaw, double factor) {
 	MakeQueueStruct queueInfo;
 	queueInfo.ani = kozaw;
 	queueInfo.staticsId2 = ST_KZW_SIT;
-	queueInfo.x1 = (int)(float)(250.0 - factor * 100.0);
+	queueInfo.x1 = static_cast<float>(250.0 - factor * 100.0);
 	queueInfo.y1 = 455;
 	queueInfo.destZ = 10;
 	queueInfo.cycleCount = 1;
@@ -1209,13 +1209,13 @@ void Sc04Controller::onShowSceneState() {
 	if (kozaw) {
 		Movement *jump = kozaw->getMovement(MV_KZW_JUMP);
 		for (uint i = 0; jump && i < jump->_phases.size() && i < 20; i++) {
-			_jumpPath[i].x = jump->_phases[i]->_x;
-			_jumpPath[i].y = jump->_phases[i]->_y;
+			_jumpPath[i].x = jump->_phases[i]->getX();
+			_jumpPath[i].y = jump->_phases[i]->getY();
 		}
 		Movement *rotate = kozaw->getMovement(MV_KZW_JUMPROTATE);
 		for (uint i = 0; rotate && i < rotate->_phases.size() && i < 20; i++) {
-			_jumpRotatePath[i].x = rotate->_phases[i]->_x;
-			_jumpRotatePath[i].y = rotate->_phases[i]->_y;
+			_jumpRotatePath[i].x = rotate->_phases[i]->getX();
+			_jumpRotatePath[i].y = rotate->_phases[i]->getY();
 		}
 	}
 	// the copies of the kozawka go

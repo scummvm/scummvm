@@ -2410,12 +2410,16 @@ void Statics::init(const XmlNode &node) {
 	else
 		createTexture(*this, path);
 	// the offset of the texture is kept as the anchor of the Windows code
-	_someX = -static_cast<int>(node.attrFloat("x", 0.0f));
-	_someY = -static_cast<int>(node.attrFloat("y", 0.0f));
+	_offsetX = node.attrFloat("x", 0.0f);
+	_offsetY = node.attrFloat("y", 0.0f);
+	_someX = -static_cast<int>(_offsetX);
+	_someY = -static_cast<int>(_offsetY);
 }
 
 // CStatics::CStatics (F26B4): the CGameObject part is copied, the animation id is not
 Statics::Statics(Statics *src, bool reverse) : GameObject(src), Phase(src, reverse) {
+	_offsetX = src->_offsetX;
+	_offsetY = src->_offsetY;
 
 	if (reverse) {
 		_id ^= 0x4000;
@@ -2529,7 +2533,7 @@ void Movement::init(const XmlNode &node) {
 			continue;
 		Phase *phase = new Phase(node[i], _scene->_sceneId, _aniId, _id, i, _dxt, _locale);
 		_phases.push_back(phase);
-		_framePosOffsets.push_back(Common::Point(phase->_x, phase->_y));
+		_framePosOffsets.push_back(Common::Point(static_cast<int>(phase->getX()), static_cast<int>(phase->getY())));
 	}
 	_cycled = false;
 	_mirror = false;
@@ -2959,8 +2963,8 @@ void Movement::getStepToFrame(int frame, float &dx, float &dy) const {
 		return;
 
 	for (int i = 0; i <= frame; i++) {
-		dx += _phases[i]->_x;
-		dy += _phases[i]->_y;
+		dx += _phases[i]->getX();
+		dy += _phases[i]->getY();
 	}
 
 	const Dims first = _phases[0]->getDimensions();
@@ -3412,15 +3416,15 @@ void Movement::setFrame(float &x, float &y, int frame, bool load, bool mirror, f
 	if (_curFrame >= frame) {
 		if (hasTexture) {
 			_phases[_curFrame]->setCurrent(_aniId, loadTexture, silent);
-			stepX += _phases[_curFrame]->_x * scaleX;
-			stepY += scaleY * _phases[_curFrame]->_y;
+			stepX += _phases[_curFrame]->getX() * scaleX;
+			stepY += scaleY * _phases[_curFrame]->getY();
 			stepX = -stepX;
 			stepY = -stepY;
 		}
 	} else {
 		_phases[frame]->setCurrent(_aniId, loadTexture, silent);
-		stepX += _phases[frame]->_x * scaleX;
-		stepY += scaleY * _phases[frame]->_y;
+		stepX += _phases[frame]->getX() * scaleX;
+		stepY += scaleY * _phases[frame]->getY();
 	}
 
 	_curFrame = frame;
@@ -3723,8 +3727,13 @@ Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int in
 	else
 		createTexture(*this, path);
 	_flags = node.attrInt("flags", 0);
-	_x = static_cast<int>(node.attrFloat("x", 0.0f));
-	_y = static_cast<int>(node.attrFloat("y", 0.0f));
+	if (g_ngi->_gameVersion >= 201509) {
+		_offsetX = node.attrFloat("x", 0.0f);
+		_offsetY = node.attrFloat("y", 0.0f);
+	} else {
+		_x = static_cast<int>(node.attrFloat("x", 0.0f));
+		_y = static_cast<int>(node.attrFloat("y", 0.0f));
+	}
 	_soundId = 0;
 	const Common::String sound = node.attrStr("sound", "");
 	if (!sound.empty()) {
@@ -3747,8 +3756,8 @@ Phase::Phase(Phase *src, bool reverse) {
 	if (!reverse && g_ngi->_gameVersion >= 201509) {
 		// CPhase::CPhase(CPhase *) (EF3B4): the texture of the path of the source
 		_texture = createTexture(src->getTexture()->getFileName());
-		_x = src->_x;
-		_y = src->_y;
+		_offsetX = src->_offsetX;
+		_offsetY = src->_offsetY;
 		_someX = src->_someX;
 		_someY = src->_someY;
 		_rect = src->_rect;
@@ -3843,8 +3852,16 @@ Vector2 Phase::setCurrent(int objectId, bool load, bool silent) {
 			g_ngi->playSound(_soundId, _loopSound, objectId);
 		}
 	}
-	const Vector2 offset = {(float)_x, (float)_y};
+	const Vector2 offset = {getX(), getY()};
 	return offset;
+}
+
+float Phase::getX() const {
+	return g_ngi->_gameVersion >= 201509 ? _offsetX : static_cast<float>(_x);
+}
+
+float Phase::getY() const {
+	return g_ngi->_gameVersion >= 201509 ? _offsetY : static_cast<float>(_y);
 }
 
 // CPhase::ExecCmd (EF7D0)
