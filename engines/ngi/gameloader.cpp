@@ -206,6 +206,17 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 		}
 	}
 
+	if (g_ngi->_gameVersion >= 201509) {
+		// CGame::DoSetScene (FE430) takes the entrance id as it is, CScene::Entrance (1225FA) looks it up
+		// in the scene and does nothing when it is not there
+		if (!g_ngi->doSetScene(Entrance(sceneId, entranceId, 0, 0)))
+			return false;
+		debugC(1, kDebugSceneLogic, "Entered scene %d through entrance %d", sceneId, entranceId);
+		scene->entrance();
+		_preloadEntranceId = 0;
+		return true;
+	}
+
 	// XML projects may name a start scene without specifying an entrance.
 	const Entrance defaultEntrance = {sceneId, 0, 0, 0};
 	const Entrance *entrance = xmlEntrances && !entranceId ? &defaultEntrance : nullptr;
@@ -231,11 +242,8 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 
 	g_ngi->_currentScene = scene;
 	if (xmlEntrances) {
-		if (g_ngi->_gameVersion >= 201509) {
-			scene->entrance();
-		} else if (entrance->_queueId && !scene->runQueue(entrance->_queueId, 2, true)) {
+		if (entrance->_queueId && !scene->runQueue(entrance->_queueId, 2, true))
 			return false;
-		}
 		debugC(1, kDebugSceneLogic, "Entered scene %d through entrance %d, queue %d", sceneId, entranceId, entrance->_queueId);
 		return true;
 	}
