@@ -788,7 +788,7 @@ private:
 	void enterColonyFromBattle(int mapNum, int xloc, int yloc);
 	void battleCommand(int xnew, int ynew);
 	void battleShoot();
-	void battleProjCommand(int xcheck, int ycheck);
+	void battleProjCommand(int xcheck, int ycheck, bool &playerHitThisTick);
 	void renderBattle();
 	void draw3DBattlePrism(const PrismPartDef &def, int worldX, int worldY, uint8 ang, int zShift = 0);
 	void battleBackdrop();
