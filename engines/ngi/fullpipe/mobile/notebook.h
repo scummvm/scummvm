@@ -49,6 +49,8 @@ public:
 
 	bool hit(float x, float y) const;
 	void refresh(bool covered);
+	// CFoil::Render (150C84)
+	void render() const;
 
 	void onMouseLKeyDown(float x, float y);
 	void onMouseLKeyUp() { _scratching = false; }
@@ -115,6 +117,10 @@ public:
 
 	/** CNotebookController::OnPurchaseCompleted (159B2C): ApplyPurchase takes it on the next update */
 	void onPurchaseCompleted(const Common::String &productId, bool showInfo);
+	/** CNotebookController::ResetBuyCount (15A5D2) */
+	void resetBuyCount();
+	/** CNotebookController::IsDialogShowing (159B56): the notebook scene is in the scene stack */
+	bool isDialogShowing() const;
 	/** CNotebookController::SetTutorial */
 	void setTutorial(bool tutorial) { _tutorial = tutorial; }
 	/** CNotebookController::CheckTutorial */
@@ -173,7 +179,7 @@ public:
 private:
 	/** +12: the next tutorial of the notebook, "UNDEF" when there is none */
 	Common::String _tutorialId = "TUTORIAL_USE_TASK";
-	/** +192, +196: the purchase to apply (-1: none), true to skip the buy dialog */
+	/** +192, +196: the purchase to apply (-1: none); no info dialog when the flag is set */
 	int _purchaseNum = -1;
 	bool _showPurchaseInfo = false;
 	/** +112 (SetTutorial) */
@@ -185,28 +191,34 @@ private:
 
 	void removeFoil(uint32 elapsed);
 	void clearBookmarks();
+	// helpers of the original's CGuiManager::GetElement calls
 	void setElementVisible(const char *id, bool visible);
 	GuiElement *guiElement(const char *id) const;
 	void setCatalogMark(int staticId);
 	void activateGuiMenuBuy(bool buy);
-	void updateBonusCount();
-	void setBonusVisible(bool visible);
-	void play(int soundId);
 
-	// CNotebookController::OnRender / OnRenderTop and what they call
-	void blit(int id, int x, int y, int angle = 0) const;
-	Dims size(int id) const;
-	void text(const BitmapFont &font, const Common::Rect &bounds, const Common::String &string) const;
+	/** CNotebookController::OnBuyButtonPressed (159BB8) */
+	void onBuyButtonPressed(int num);
+	/** CNotebookController::UpdateGiveHintButton (15C1CC) */
+	void updateGiveHintButton();
+	/** CNotebookController::ApplyPurchase (15D400) */
+	void applyPurchase();
 	void renderBookmarks() const;
-	void renderTaskPage() const;
-	void renderFoils() const;
+	// CNotebookController::OnRenderMenuTask 15B100, OnRenderMenuBuy 159BEC
+	// OnRenderTopMenuTask 15B848, OnRenderTopMenuBuy 158FCE
+	void onRenderMenuTask() const;
+	void onRenderMenuBuy() const;
+	void onRenderTopMenuTask() const;
+	void onRenderTopMenuBuy() const {}
 
-	TextContainer _texts;
-	const BitmapFont *_headingFont = nullptr; // task_dlg_29.fnt
-	const BitmapFont *_font = nullptr; // task_dlg_25.fnt
+	/** +72, +76: the headings of the task page (STR_TASK_CONTROLLER_QUESTION, _HINT) */
+	Common::String _question;
+	Common::String _hintHeading;
+	const BitmapFont *_headingFont = nullptr; // task_dlg_29.fnt (+44)
+	const BitmapFont *_font = nullptr; // task_dlg_25.fnt (+48)
+	const BitmapFont *_buyFont = nullptr; // task_dlg_24.fnt (+52)
 	const BitmapFont *_bookmarkFont = nullptr; // task_dlg_17.fnt (+56): the bookmark numbers
 	const BitmapFont *_bookmarkLabelFont = nullptr; // task_dlg_16.fnt (+60): the German bookmark label
-	bool _russian = false;
 };
 
 } // End of namespace NGI
