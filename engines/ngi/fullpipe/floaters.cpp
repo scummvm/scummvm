@@ -309,10 +309,10 @@ void FlyPack::onUpdate(uint32 elapsed) {
 		}
 
 		if (!a2.ani->currMovement() && a2.ani->currStatics()->_id == ST_FLY_FLY) {
-			if (!a2.val15) {
+			if (!a2.soundPlayed) {
 				g_ngi->playSound(SND_CMN_060, 1);
 
-				a2.val15 = 1;
+				a2.soundPlayed = 1;
 			}
 
 			a2.ani->startMovement(MV_FLY_FLY, 0, -1);
@@ -427,9 +427,9 @@ void FlyPack::onUpdateAndroid(uint32 elapsed) {
 
 		GutlFly &now = _flies[i];
 		if (!now.ani->currMovement() && now.ani->currStatics()->_id == ST_FLY_FLY) {
-			if (!now.val15) {
+			if (!now.soundPlayed) {
 				g_ngi->playSound(SND_CMN_060, 1);
-				now.val15 = 1;
+				now.soundPlayed = 1;
 			}
 
 			now.ani->startMovement(MV_FLY_FLY, 0, -1);

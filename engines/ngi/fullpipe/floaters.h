@@ -54,11 +54,11 @@ struct GutlFly {
 	double maxSpeed;
 	int idleTicks; // Windows: ticks, Android: milliseconds
 	int countdown;
-	int val15;
+	int soundPlayed;
 	int flags;
 
 	GutlFly() : ani(nullptr), targetX(0), targetY(0), x(0), y(0), exitX(0), exitY(0), val8(0),
-		speed(0.0), maxSpeed(0.0), idleTicks(0), countdown(0), val15(0), flags(0) {}
+		speed(0.0), maxSpeed(0.0), idleTicks(0), countdown(0), soundPlayed(0), flags(0) {}
 };
 
 class FlyPack {
