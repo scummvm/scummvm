@@ -111,8 +111,9 @@ class Scene : public Background {
 	void removeRoamingObjectAnyCopies(uint id);
 	uint loadMovement(int aniId, int movementId);
 	uint unloadMovement(int aniId, int movementId);
-	uint loadAdditional();
-	uint unloadAdditional();
+	/** CScene::LoadAdditonal (11F484) and UnloadAdditonal (11F496), vtable slots 54 and 55 */
+	virtual uint loadAdditional();
+	virtual uint unloadAdditional();
 	Common::Array<Entrance> _entrances;
 	int16 _heroId = 0;
 	/** CScene +388: the hero, found at Init (own animations, then the roaming map) */

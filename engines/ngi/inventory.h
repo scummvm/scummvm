@@ -167,6 +167,10 @@ public:
 	void setXmlData(const XmlNode &node);
 	/** CInventoryItem::CleanXml (1080B2): no counter */
 	void cleanXml() { _counter = 0; }
+	/** CInventoryItem::Load (1080B8) and Unload (1080D8): the pictures */
+	using CObject::load;
+	uint load();
+	uint unload();
 	/** CInventoryItem::OnUpdate: the queue and the growing of the picture when an item is added */
 	void onUpdate(uint32 elapsed);
 
@@ -258,6 +262,9 @@ public:
 	void renderBottom();
 	void renderTop();
 	void renderAssembly();
+	/** CInventory::LoadAdditonal (10BC7C) and UnloadAdditonal (10BCB2): the pictures of the items */
+	uint loadAdditional() override;
+	uint unloadAdditional() override;
 	void onShow() override { Scene::onShow(); }
 	void onHide() override;
 	void onStartQueue();

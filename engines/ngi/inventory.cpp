@@ -601,6 +601,26 @@ InventoryItem::~InventoryItem() {
 	delete _picturePlate;
 }
 
+// CInventoryItem::Load (1080B8): the original does not test +20
+uint InventoryItem::load() {
+	uint size = 0;
+	if (_picture)
+		size += _picture->load();
+	if (_pictureSelected)
+		size += _pictureSelected->load();
+	return size;
+}
+
+// CInventoryItem::Unload (1080D8)
+uint InventoryItem::unload() {
+	uint size = 0;
+	if (_picture)
+		size += _picture->unload();
+	if (_pictureSelected)
+		size += _pictureSelected->unload();
+	return size;
+}
+
 // CInventoryItem::Init (109DD0)
 void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, const XmlColor &counterColor, const BitmapFont *textFont, const XmlColor &textColor,
 		float scaleSpeed, float maxScale, float minScale, bool autoCombine, const XmlVector2 &cursorOfs, PictureObject *itemPicture) {
@@ -1139,6 +1159,22 @@ void Inventory::cleanXml() {
 	for (uint i = 0; i < _items.size(); i++)
 		_items[i]->cleanXml();
 	_visibleItems.clear();
+}
+
+// CInventory::LoadAdditonal (10BC7C): the original calls CScene::UnloadAdditonal first
+uint Inventory::loadAdditional() {
+	uint size = Scene::unloadAdditional();
+	for (uint i = 0; i < _items.size(); i++)
+		size += _items[i]->load();
+	return size;
+}
+
+// CInventory::UnloadAdditonal (10BCB2)
+uint Inventory::unloadAdditional() {
+	uint size = Scene::unloadAdditional();
+	for (uint i = 0; i < _items.size(); i++)
+		size += _items[i]->unload();
+	return size;
 }
 
 // CInventory::GetXmlData (108304), SetXmlData, CInventoryItem::GetXmlData: id, counter, delay
