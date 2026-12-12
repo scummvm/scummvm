@@ -1184,7 +1184,7 @@ void Inventory::syncGame(Common::Serializer &s) {
 				continue;
 			item->_counter = counter;
 			item->_presentDelay = presentDelay;
-			item->_state = 0;
+			item->_state = kInvStateNormal;
 			if (!assemblies) {
 				if (item->_counter > 0)
 					addVisibleItem(item);

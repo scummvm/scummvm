@@ -386,7 +386,7 @@ void Sc22Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC22_HANDLEDOWN") {
 		onHandleDown();
 	} else if (message == "MSG_SHOW_INV_STOOL") {
-		g_ngi->_inventory->getItemByName("ANI_INV_STOOL")->setState(0);
+		g_ngi->_inventory->getItemByName("ANI_INV_STOOL")->setState(kInvStateNormal);
 	} else if (message == "MSG_SC22_ONSTOOL") {
 		_onStool = true;
 		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);

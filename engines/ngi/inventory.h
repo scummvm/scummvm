@@ -54,6 +54,12 @@ struct InventoryPoolItem {
 
 typedef Common::Array<InventoryPoolItem> InventoryPoolItems;
 
+/** InvState of CInventoryItem::SetState (108CC0) and CInventory::SetItemsState (109302) */
+enum InvState {
+	kInvStateNormal = 0,
+	kInvStateSelected = 1 // the selected picture is drawn
+};
+
 class InventoryData : public CObject {
  protected:
 	int16 _sceneId;
@@ -218,7 +224,7 @@ public:
 	XmlColor _textColor; // +140
 	bool _autoCombine = false; // +156
 	bool _addNext = true; // +157
-	int _state = 0; // +160: 1 draws the selected picture (CInventory::SetItemsState)
+	int _state = 0; // +160: InvState
 	int _presentDelay = 0; // +164: grows while the item is in the inventory
 };
 
