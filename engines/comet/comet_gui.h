@@ -71,7 +71,6 @@ class GuiJournal : public GuiPage {
 public:
 	GuiJournal(CometEngine *vm) : GuiPage(vm) {}
 	int run() override;
-	void draw() override;
 	// How far the arrow keys move the pointer: Right with the pointer on the left page jumps it to the right page, Left with it on the right page back (0 otherwise)
 	static int arrowPointerShift(bool nextPage, int mouseX, int mouseY);
 protected:
@@ -114,7 +113,6 @@ class GuiTownMap : public GuiPage {
 public:
 	GuiTownMap(CometEngine *vm) : GuiPage(vm) {}
 	int run() override;
-	void draw() override;
 	// The map's rules without any drawing
 	// Where the cursor starts: the pointer position of the place the player is in (location = scene % 30; the original reads past the 23 pointer
 	// positions into the place rectangles for 23 to 29)
@@ -161,7 +159,6 @@ class GuiOptionsMenu : public GuiPage {
 public:
 	GuiOptionsMenu(CometEngine *vm) : GuiPage(vm), _driveLetter(2), _shownDrive(2), _optionsMenuSelectedItem(0) {}
 	int run() override;
-	void draw() override;
 	// The floppy's options screen: six rows (0 music, 1 sample volume, 2 text speed, 3 game speed, 4 drive letter, 5 language), values as shown
 	struct FloppyOptions {
 		int row, music, sample, textPosition, speed, drive, language;
@@ -199,7 +196,6 @@ class GuiPuzzle : public GuiPage {
 public:
 	GuiPuzzle(CometEngine *vm) : GuiPage(vm), _puzzleSprite(nullptr), _fingerBackground(nullptr) {}
 	int run() override;
-	void draw() override;
 	// The board rules, without any drawing; tiles are indexed [column][row], columns and rows 1..4 are the visible ones
 	static void slideColumnTiles(uint16 tiles[6][6], int column, int direction);
 	static void slideRowTiles(uint16 tiles[6][6], int row, int direction);
@@ -261,7 +257,6 @@ class GuiSaveLoadMenu : public GuiPage {
 public:
 	GuiSaveLoadMenu(CometEngine *vm) : GuiPage(vm), _asSaveMenu(false), _titleMode(false) {}
 	int run() override;
-	void draw() override;
 	void setAsSaveMenu(bool value) { _asSaveMenu = value; }
 	void setTitleMode(bool value) { _titleMode = value; }
 protected:

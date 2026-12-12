@@ -254,7 +254,6 @@ void TalkText::setTextTableIndex(uint tableIndex) {
 
 void TalkText::setVoiceFileIndex(int narFileIndex) {
 	if (!_vm->isFloppy()) {
-		_currNarFileIndex = narFileIndex;
 		if (_vm->getGameID() == GID_MUSEUM)
 			narFileIndex = 6; // Lovecraft museum uses only this NAR file
 		_narFilename = Common::String::format("D%02d.NAR", narFileIndex);

@@ -108,15 +108,6 @@ int AnimationManager::getAnimationResource(int16 animationType, int16 fileIndex)
 	return animationSlot;
 }
 
-void AnimationManager::refreshAnimationSlots() {
-	for (uint slotIndex = 0; slotIndex < kAnimationSlotCount; slotIndex++)
-		if (_animationSlots[slotIndex].anim && _animationSlots[slotIndex].animationType == 0) {
-			delete _animationSlots[slotIndex].anim;
-			_animationSlots[slotIndex].anim = NULL;
-		}
-	restoreAnimationSlots();
-}
-
 void AnimationManager::restoreAnimationSlots() {
 	for (uint slotIndex = 0; slotIndex < kAnimationSlotCount; slotIndex++) {
 		if (_animationSlots[slotIndex].fileIndex < 0) {

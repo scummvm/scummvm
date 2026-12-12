@@ -105,10 +105,8 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm), _channelTable(channelTableM
 	memset(_connectionRegs, 0, sizeof(_connectionRegs));
 	_rhythmReg = 0;
 	_attenuation = 0;
-	_ended = false;
 	_playing = false;
 
-	_currentMusic = -1;
 	_musicData = NULL;
 
 	_musicVolume = 0x7F;
@@ -117,7 +115,6 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm), _channelTable(channelTableM
 	_currentMusicPtr2 = NULL;
 	_currentMusicPtr3 = NULL;
 	_generalVolume = 0;
-	_musicTimer = 0;
 	_regBDConf = 0xC0;
 
 	initTables();
@@ -647,7 +644,6 @@ void MusicPlayer::playMusic(int musicNumber) {
 	byte *musicPtr = _vm->_res->loadRawFromPak("MUS.PAK", musicNumber);
 
 	Common::StackLock slock(_mutex);
-	_currentMusic = musicNumber;
 	fadeMusic(0,0,0x40);
 	loadMusic((char*)musicPtr);
 	// All channels point into the new song now

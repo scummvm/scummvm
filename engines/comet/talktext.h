@@ -62,7 +62,6 @@ public:
 	int getTextMaxTextWidth() const { return _textMaxTextWidth; }
 	int getTextMaxTextHeight() const { return _textMaxTextHeight; }
 	bool isActive() const { return _textActive; }
-	bool isBubbleActive() const { return _textBubbleActive; }
 	bool isSpeechPlaying() const { return _talkieSpeechPlaying; }
 	uint getTextTableIndex() const { return _textTableIndex; }
 	static bool isVoiceSilent(const byte *data, int32 size, uint32 elapsedMs);
@@ -78,7 +77,6 @@ protected:
 	byte _talkTextColor;
 	byte _actorTalkText[1000]; // Buffer size is taken from the original
 	int _talkActorIndex, _talkAnimIndex, _talkAnimPlayFrameIndex, _talkAnimFrameIndex, _talkTextIndex;
-	int _currNarFileIndex;
 	Common::String _narFilename;
 	uint _textTableIndex;
 	bool _talkieSpeechPlaying;

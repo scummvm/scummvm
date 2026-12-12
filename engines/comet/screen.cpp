@@ -429,10 +429,6 @@ void Screen::drawAnimationElement(AnimationResource *animation, int16 elementInd
 	animation->drawElement(this, elementIndex, x, y, parentFlags);
 }
 
-void Screen::drawAnimationCommand(AnimationResource *animation, AnimationCommand *cmd, int16 x, int16 y, byte parentFlags) {
-	cmd->draw(this, animation, x, y, parentFlags);
-}
-
 int Screen::drawAnimation(AnimationResource *animation, AnimationFrameList *frameList, int frameIndex, int interpolationStep, int x, int y, int frameCount) {
 
 	AnimationFrame *frame = frameList->getFrame(frameIndex);

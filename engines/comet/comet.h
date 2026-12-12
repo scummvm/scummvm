@@ -135,7 +135,6 @@ public:
 	bool isGetRequested() const { return _get; }
 	bool isTalkRequested() const { return _talk; }
 	void clearLookRequested() { _look = false; }
-	void clearGetRequested() { _get = false; }
 	void clearTalkRequested() { _talk = false; }
 	void requestLook() { _look = true; }
 	void requestGet() { _get = true; }
@@ -258,7 +257,7 @@ public:
 
 	bool rectCompare(const Common::Rect &rect1, const Common::Rect &rect2);
 
-	int findRect(const GuiRectangle *rects, int x, int y, int count, int defaultId);
+	static int findRect(const GuiRectangle *rects, int x, int y, int count, int defaultId);
 	void warpMouseToRect(const GuiRectangle &rect);
 	void warpMouseTo(int x, int y);
 
@@ -381,7 +380,6 @@ protected:
 	// Scene
 	void loadSceneBackground();
 	void loadSceneDecoration();
-	void drawSceneDecoration();
 	int handleLeftRightSceneExitCollision(int newModuleNumber, int newSceneNumber);
 
 	void handleSceneChange(int sceneNumber, int moduleNumber);

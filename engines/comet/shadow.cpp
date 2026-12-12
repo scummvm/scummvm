@@ -93,11 +93,6 @@ void CometEngine::loadSceneDecoration() {
 	_sceneDecorationSprite = _animationMan->loadAnimationResource(_scenePakName.c_str(), _backgroundFileIndex + 1);
 }
 
-void CometEngine::drawSceneDecoration() {
-	if (_sceneDecorationSprite->getElementCount() > 0)
-		_screen->drawAnimationElement(_sceneDecorationSprite, 0, 0, 0);
-}
-
 // Graphics
 
 void CometEngine::initAndLoadGlobalData() {

@@ -202,14 +202,6 @@ static const GuiRectangle inventorySlotRects[] = {
 	{ 93,  74, 232,  85,  1}
 };
 
-static int rectIdAt(const GuiRectangle *rects, int count, int x, int y, int defaultId) {
-	for (int i = 0; i < count; i++) {
-		if (x >= rects[i].x && x <= rects[i].x2 && y >= rects[i].y && y <= rects[i].y2)
-			return rects[i].id;
-	}
-	return defaultId;
-}
-
 bool GuiInventory::canStepSelection(bool down, int selected, int first, int itemCount) {
 	return down ? (selected - first + 1 < kMaxItemsOnScreen && selected + 1 < itemCount) : selected > first;
 }
@@ -219,7 +211,7 @@ bool GuiInventory::arrowPointer(bool down, int selected, int first, int itemCoun
 	newY = y;
 	if (!canStepSelection(down, selected, first, itemCount))
 		return false;
-	const int row = rectIdAt(inventorySlotRects, MIN<int>(itemCount - first, kMaxItemsOnScreen) + 2, x, y, kIANone);
+	const int row = CometEngine::findRect(inventorySlotRects, x, y, MIN<int>(itemCount - first, kMaxItemsOnScreen) + 2, kIANone);
 	if (row < 0 || first + row != selected)
 		return false;
 	// Both keys use the distance between the rows after the one the pointer is on, so the pointer jumps from the last slot on the page
@@ -468,7 +460,7 @@ static const GuiRectangle commandBarRects[] = {
 bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int &newX, int &newY) {
 	newX = x;
 	newY = y;
-	if (rectIdAt(commandBarRects, 7, x, y, kCBANone) != selected)
+	if (CometEngine::findRect(commandBarRects, x, y, 7, kCBANone) != selected)
 		return false;
 	// The pointer keeps its place on the verb: it moves by the distance between the two verbs, and so jumps across the bar when the selection wraps
 	newX = x + commandBarRects[moveSelection(selected, direction)].x - commandBarRects[selected].x;
@@ -607,7 +599,7 @@ static const GuiRectangle mainMenuRects[] = {
 bool GuiMainMenu::arrowPointer(int selected, bool down, int x, int y, int &newX, int &newY) {
 	newX = x;
 	newY = y;
-	if (rectIdAt(mainMenuRects, 4, x, y, -1) != selected)
+	if (CometEngine::findRect(mainMenuRects, x, y, 4, -1) != selected)
 		return false;
 	// The pointer keeps its place on the entry; the wrap from the last entry to the first (and back) moves it across the whole menu
 	const int next = down ? (selected + 1) % 4 : (selected + 3) % 4;
@@ -1319,9 +1311,6 @@ int GuiOptionsMenu::run() {
 	return optionsMenuStatus == 1 ? 1 : 0;
 }
 
-void GuiOptionsMenu::draw() {
-}
-
 void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int digiVolumeDiv, int textSpeed,
 	int gameSpeed, int language, uint animFrameCounter, const GuiRectangle *guiRectangles) {
 
@@ -1609,9 +1598,6 @@ int GuiTownMap::run() {
 	return 1;
 }
 
-void GuiTownMap::draw() {
-}
-
 // GuiJournal
 
 int GuiJournal::run() {
@@ -1658,9 +1644,6 @@ int GuiJournal::handleEarlyDemoBook() {
 	}
 
 	return 0;
-}
-
-void GuiJournal::draw() {
 }
 
 static const int kBAPrevPage = 0;
@@ -2019,9 +2002,6 @@ int GuiPuzzle::run() {
 	return runPuzzle();
 }
 
-void GuiPuzzle::draw() {
-}
-
 int GuiPuzzle::runPuzzle() {
 	static const uint16 puzzleCheatInitialTiles[6][6] = {
 		{0, 0, 0, 0, 0, 0},
@@ -2202,7 +2182,7 @@ void GuiPuzzle::floppyFrameStep(const uint16 tiles[6][6], int &row, int &column,
 int GuiPuzzle::cdPuzzleSelectAtPointer(int mouseX, int mouseY, int &pointerX, int &pointerY, int &row, int &column) {
 	pointerX = CLIP(mouseX, 103, 231);
 	pointerY = CLIP(mouseY, 44, 171);
-	const int hit = rectIdAt(puzzleTileRects, 21, pointerX, pointerY, -1);
+	const int hit = CometEngine::findRect(puzzleTileRects, pointerX, pointerY, 21, -1);
 	if (hit >= 0 && hit < 20) {
 		column = puzzleRectToColRow[hit].col;
 		row = puzzleRectToColRow[hit].row;
@@ -2569,9 +2549,6 @@ void GuiSaveLoadMenu::showMessage(const byte *text, bool waitForKey) {
 		_vm->_system->updateScreen();
 		_vm->_system->delayMillis(10);
 	}
-}
-
-void GuiSaveLoadMenu::draw() {
 }
 
 void GuiSaveLoadMenu::drawSaveLoadMenu(int selectedItem) {

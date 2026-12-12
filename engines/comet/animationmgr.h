@@ -54,7 +54,6 @@ public:
 	void purgeUnusedAnimationSlots();
 	void purgeAnimationSlots();
 	int getAnimationResource(int16 animationType, int16 fileIndex);
-	void refreshAnimationSlots();
 	void restoreAnimationSlots();
 	AnimationSlot *getAnimationSlot(uint index) { return &_animationSlots[index]; }
 	AnimationResource *getAnimation(uint index) { return _animationSlots[index].anim; }

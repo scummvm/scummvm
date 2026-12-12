@@ -35,7 +35,6 @@ Input::Input(CometEngine *vm)
 	_mouseWalking(false), _mouseCursorDirection(0), _leftButton(false), _rightButton(false),
 	_fastMode(0) {
 	_blockedInput = 0;
-	_keyAscii = 0;
 }
 
 Input::~Input() {
@@ -189,7 +188,6 @@ void Input::handleEvent(Common::Event &event) {
 			break;
 		}
 		_keyCode = event.kbd.keycode;
-		_keyAscii = event.kbd.ascii;
 		if (!keepsLastKey)
 			_lastKey = event.kbd.keycode;
 		break;

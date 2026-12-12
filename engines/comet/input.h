@@ -74,7 +74,6 @@ protected:
 	Common::KeyCode _lastKey;
 	bool _spaceDown;
 	bool _returnDispatched, _returnLatched;
-	char _keyAscii;
 	int _keyDirection;
 	int _mouseX, _mouseY;
 	bool _leftButton, _rightButton;
