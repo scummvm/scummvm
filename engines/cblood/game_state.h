@@ -24,6 +24,7 @@
 #include "common/random.h"
 #include "cblood/startup.h"
 #include "cblood/hand_motion.h"
+#include "cblood/native_save.h"
 namespace CBlood {
 struct GameState {
 	GameState();
@@ -33,6 +34,11 @@ struct GameState {
 	bool disintegrateAlien();
 	bool resolvePlanet();
 	void setProtectionFailure(bool enabled);
+	bool prepareNativeSave(byte *workspace, const byte *selected, const byte *clock, uint16 elapsed);
+	bool restoreNativeClock(uint32 playTime);
+	NativeSave::LoadResult restoreNativeSave(const byte *workspace, uint32 readCount,
+		bool readFailed, byte *selected, byte *icons, uint iconSize);
+	byte nativeSaveState[NativeSave::kRuntimeSize] = {};
 	bool protectionFailure;
 	uint16 forceHandTremor;
 	HandMotion handMotion;

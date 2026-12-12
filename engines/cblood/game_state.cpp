@@ -19,6 +19,7 @@
  *
  */
 #include "cblood/game_state.h"
+#include "cblood/native_clock.h"
 #include "cblood/planet.h"
 #include "common/str.h"
 namespace CBlood {
@@ -38,13 +39,64 @@ void GameState::setProtectionFailure(bool enabled) {
 	protectionFailure = enabled;
 	forceHandTremor = enabled ? 1 : 0;
 	bloodDeadline = enabled ? 0 : 12000;
-	// Simulate scan failure without reading protected sectors.
-	// TODO: Start the failed-scan countdown at 7; decrement on planet generation, redirect clicks to destruction when its high word is negative
-	// TODO: Reject loads with negative diskScanCheck after planet restore, before restoring the remaining 940 bytes
-	// TODO: For nonzero diskScanCheck, skip the first save and retry setup. Preserve the native close/error/retry path
-	// TODO: Save deadline/forced tremor, but not diskScanCheck
-	// TODO: Set and later clear forceHandTremor during the ending. Neither gameplay effect depends on protectionFailure
 }
+bool GameState::restoreNativeClock(uint32 playTime) {
+	uint32 elapsedMillis;
+	if (!NativeClock::decodeTime(nativeSaveState + NativeSave::kClockOffset + 3, elapsedMillis))
+		return false;
+	gameStartMillis = playTime - elapsedMillis;
+	return true;
+}
+
+bool GameState::prepareNativeSave(byte *workspace, const byte *selected, const byte *clock, uint16 elapsed) {
+	if (dialogue.size() < 0x1830) return false;
+	WRITE_BE_UINT16(nativeSaveState, disintegrationCredit);
+	WRITE_BE_UINT16(nativeSaveState + 0x08, elapsed);
+	WRITE_BE_UINT16(nativeSaveState + 0x0a, bloodDeadline);
+	WRITE_BE_UINT16(nativeSaveState + 0x0c, forceHandTremor);
+	WRITE_BE_UINT16(nativeSaveState + 0x9a, destroyedCount);
+	WRITE_BE_UINT16(nativeSaveState + 0x9c, currentPlanet);
+	WRITE_BE_UINT16(nativeSaveState + 0x9e, alienOffset);
+	WRITE_BE_UINT16(nativeSaveState + 0xa0, alienState);
+	WRITE_BE_UINT16(nativeSaveState + 0xa2, carriedAlienOffset);
+	memcpy(nativeSaveState + 0xa4, alienPlanets, sizeof(alienPlanets));
+	memcpy(nativeSaveState + 0x1a4, destroyedCoords, sizeof(destroyedCoords));
+	WRITE_BE_UINT16(nativeSaveState + 0x2a4, destroyWriteOffset);
+	WRITE_BE_UINT16(nativeSaveState + 0x2a6, oorxxVisitScan);
+	WRITE_BE_UINT16(nativeSaveState + 0x2a8, oorxxVisitOffset);
+	memcpy(nativeSaveState + 0x2aa, visitedPlanets, sizeof(visitedPlanets));
+	WRITE_BE_UINT16(nativeSaveState + 0x3aa, alienRewrite);
+	NativeSave::prepare(workspace, selected, &dialogue[0x1730], nativeSaveState, clock);
+	return true;
+}
+
+NativeSave::LoadResult GameState::restoreNativeSave(const byte *workspace, uint32 readCount,
+		bool readFailed, byte *selected, byte *icons, uint iconSize) {
+	if (dialogue.size() < 0x1830 || (icons && iconSize < 0x101 + 110 * 38 + 1))
+		return NativeSave::kInvalidRead;
+	NativeSave::LoadResult result = NativeSave::restore(workspace, readCount, readFailed,
+		selected, &dialogue[0x1730], nativeSaveState);
+	if (result != NativeSave::kLoaded) return result;
+	disintegrationCredit = READ_BE_UINT16(nativeSaveState);
+	bloodDeadline = READ_BE_UINT16(nativeSaveState + 0x0a);
+	forceHandTremor = READ_BE_UINT16(nativeSaveState + 0x0c);
+	destroyedCount = READ_BE_UINT16(nativeSaveState + 0x9a);
+	currentPlanet = READ_BE_UINT16(nativeSaveState + 0x9c);
+	alienOffset = READ_BE_UINT16(nativeSaveState + 0x9e);
+	alienState = READ_BE_UINT16(nativeSaveState + 0xa0);
+	carriedAlienOffset = READ_BE_UINT16(nativeSaveState + 0xa2);
+	memcpy(alienPlanets, nativeSaveState + 0xa4, sizeof(alienPlanets));
+	memcpy(destroyedCoords, nativeSaveState + 0x1a4, sizeof(destroyedCoords));
+	destroyWriteOffset = READ_BE_UINT16(nativeSaveState + 0x2a4);
+	oorxxVisitScan = READ_BE_UINT16(nativeSaveState + 0x2a6);
+	oorxxVisitOffset = READ_BE_UINT16(nativeSaveState + 0x2a8);
+	memcpy(visitedPlanets, nativeSaveState + 0x2aa, sizeof(visitedPlanets));
+	alienRewrite = READ_BE_UINT16(nativeSaveState + 0x3aa);
+	if (icons)
+		for (uint i = 0; i < 111; ++i) icons[0x101 + i * 38] = nativeSaveState[0x1a + i];
+	return result;
+}
+
 bool GameState::disintegrateAlien() {
 	bloodDeadline = uint16(bloodDeadline + disintegrationCredit);
 	if (int16(carriedAlienOffset) < 0) return false;
