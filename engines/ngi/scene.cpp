@@ -2365,8 +2365,9 @@ void Scene::createMotion8Controller(const XmlNode &node) {
 	_motion8Controller.reset(new Motion8Controller(this, node));
 }
 
-// CFPController::InitMctl (149570): CMctlCompound(node, scene)
+// CFPController::InitMctl (149570): CMctlCompound(node, scene), the old controller goes first
 void Scene::createMctl(const XmlNode &node) {
+	_motionController.reset();
 	_motionController.reset(new MctlCompound(node, this));
 }
 
