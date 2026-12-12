@@ -84,6 +84,7 @@ private:
 	// Ctrl+F toggles this many times the normal game speed, for playtesting.
 	static const int kFastModeSpeed = 4;
 	void setButton(PointerState::Button button, bool down);
+	bool saveScreenAllowed();
 
 	/** One frame: events, then drawing. False when the game should end. */
 	bool runFrame();
@@ -124,13 +125,8 @@ public:
 		    (f == kSupportsReturnToLauncher);
 	};
 
-	// The original saves only in the first 23 levels (the lab and the closing scenes cannot be saved), and not on the board game's level.
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override {
-		return _inMenu || !_world.jimLevel() || _world.jimLevelIndex() < 23;
-	}
-	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override {
-		return !_inMenu && _world.jimLevel() && _world.jimLevelIndex() < 23 && _world.place() == Cursor::kGame;
-	}
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	/** The scene taken for the save list; see World::sceneThumbnail. */
 	const Graphics::Surface &sceneThumbnail() const { return _world.sceneThumbnail(); }

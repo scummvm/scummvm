@@ -31,6 +31,7 @@ public:
 	explicit VideoPlayer(TesoroEngine &engine) : _engine(engine) {}
 
 	void playVideo(int number);
+	bool isPlaying() const { return _playing; }
 
 private:
 	/** Handles events for the given time without freezing the window. */
@@ -39,6 +40,7 @@ private:
 	void releaseInput();
 
 	TesoroEngine &_engine;
+	bool _playing = false;
 };
 
 } // End of namespace Tesoro
