@@ -594,7 +594,7 @@ void TaskManager::setXmlData(const XmlNode &node) {
 	_bonuses = node.attrInt("bonuses", 5);
 	_curTime = node.attrInt("curTime", 2700000);
 	_waitTime = node.attrInt64("waitTime", -1);
-	_upgrade = node.attrInt("upgrade", 0);
+	_upgrade = node.attrInt("upgrade", kHintUpgradeNone);
 	for (uint i = 0; i < node.childCount(); i++) {
 		const XmlNode &child = node[i];
 		if (child.name() == "TASK") {
