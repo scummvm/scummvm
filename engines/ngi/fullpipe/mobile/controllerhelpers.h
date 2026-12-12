@@ -26,6 +26,7 @@ namespace NGI {
 
 class AniObject;
 class Command;
+class GuiElement;
 class Interact;
 class MessageQueue;
 class Scene;
@@ -63,6 +64,9 @@ int projectId(const char *name);
 void doSetScene();
 /** CRender::DrawQuad: a black quad over the whole screen, the wide margins too */
 void dimScreen(float opacity);
+
+/** CGuiManager::GetElement (1469C6) of the scene; null when missing (crash guard, D1601) */
+GuiElement *sceneGuiElement(Scene *scene, const char *id);
 
 /** CBehaviorController::EnableSound (F3696) of the behavior controller of the current scene */
 void enableSound(int soundId, bool enable);

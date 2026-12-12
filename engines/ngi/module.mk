@@ -188,6 +188,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/tremble.o \
 	fullpipe/mobile/tutorialcontroller.o \
 	fullpipe/mobile/tutorialmanager.o \
+	fullpipe/mobile/upsell.o \
 	fullpipe/mobile/waitscreen.o \
 	fullpipe/scene01.o \
 	fullpipe/scene02.o \

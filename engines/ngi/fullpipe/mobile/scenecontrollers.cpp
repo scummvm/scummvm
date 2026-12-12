@@ -80,6 +80,7 @@
 #include "ngi/fullpipe/mobile/mapwindowcontroller.h"
 #include "ngi/fullpipe/mobile/tutorialcontroller.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/upsell.h"
 #include "ngi/fullpipe/mobile/waitscreen.h"
 #include "ngi/inventory.h"
 
@@ -244,6 +245,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_REVIEW:
 		new ReviewDlgController(sceneId);
+		break;
+	case SC_UPSELL:
+		new UpsellController(sceneId);
 		break;
 	case SC_CONFIRMATION:
 		new ConfirmationDlg(sceneId);

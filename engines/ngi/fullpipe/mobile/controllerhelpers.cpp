@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/behavior.h"
 #include "ngi/gameloader.h"
+#include "ngi/guimanager.h"
 #include "ngi/interaction.h"
 #include "ngi/messages.h"
 #include "ngi/scene.h"
@@ -192,6 +193,11 @@ void setSaving(bool allowed) {
 // CCatalogManager::UnlockItem
 void unlockCatalogItem(const char *item) {
 	g_ngi->_catalogManager->unlockItem(item);
+}
+
+// CGuiManager::GetElement (1469C6)
+GuiElement *sceneGuiElement(Scene *scene, const char *id) {
+	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
 }
 
 // CBehaviorController::EnableSound (F3696) of the scene of the caller: the current scene
