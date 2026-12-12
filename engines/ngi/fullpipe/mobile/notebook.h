@@ -138,8 +138,8 @@ public:
 	bool checkAutoFoil() const;
 	bool isTimerShowing() const;
 	bool isFoilHit(float x, float y) const;
-	/** CNotebookController::IsBookMarksHit */
-	bool isBookMarksHit(Common::Point pos) const;
+	/** CNotebookController::IsBookMarksHit (158FD4) */
+	bool isBookMarksHit(float x, float y) const;
 	void clearHints();
 
 	void updateBookMarks();
@@ -157,7 +157,7 @@ public:
 	int _pulseStep = 0;   // flashing of the first hint in steps of a second
 	int _blinkTimer = -1; // flashing of the timer (CNotebookController +100)
 	int _blinkStep = 0;
-	Common::Array<Common::Rect> _bookmarks; // hit areas of the bookmarks (60, 117 + 45 * i)
+	Common::Array<PictureObject *> _bookmarks; // +128: copies of the bookmark pictures, the scene owns them
 
 	/** +16 ... +36 (OnSceneInit); the renderers still look the pictures up by id */
 	PictureObject *_picCheck = nullptr;
@@ -184,11 +184,11 @@ private:
 	int _pulseWait = 0;
 
 	void removeFoil(uint32 elapsed);
+	void clearBookmarks();
 	void setElementVisible(const char *id, bool visible);
 	GuiElement *guiElement(const char *id) const;
 	void setCatalogMark(int staticId);
 	void activateGuiMenuBuy(bool buy);
-	void setBonusesVisible(bool visible);
 	void updateBonusCount();
 	void setBonusVisible(bool visible);
 	void play(int soundId);

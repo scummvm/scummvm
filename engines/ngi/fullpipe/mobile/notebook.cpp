@@ -237,14 +237,6 @@ void Notebook::setCatalogMark(int staticId) {
 		mark->setStatic(staticId, false);
 }
 
-// TEXT_BONUS and TEXT_BONUS_COUNT of the notebook scene; the count is the bonuses left
-void Notebook::setBonusesVisible(bool visible) {
-	setElementVisible("TEXT_BONUS", visible);
-	setElementVisible("TEXT_BONUS_COUNT", visible);
-	if (visible)
-		updateBonusCount();
-}
-
 void Notebook::updateBonusCount() {
 	if (!_scene || !_scene->_guiManager)
 		return;
@@ -263,7 +255,7 @@ bool Notebook::isTimerShowing() const {
 // CNotebookController::CleanXml (1590C8); the +192 (the purchase) is not ported
 void Notebook::cleanXml() {
 	_tasks.clear();
-	_bookmarks.clear(); // ClearBookmarks (15905C)
+	clearBookmarks();
 	clearHints();
 	_tutorialId = "TUTORIAL_USE_TASK";
 	_purchaseNum = -1;
@@ -501,17 +493,60 @@ void Notebook::showGiveButtonHint(bool timerShowing) {
 	}
 }
 
-// CNotebookController::UpdateBookMarks: the left tabs (drawn by the dialog) and the buttons
-void Notebook::updateBookMarks() {
-	// The tabs (PIC_INV_BOOKMARK_L / _ACT) are at x 60 and y 117 + 45 * i
+// CNotebookController::ClearBookmarks (15905C)
+void Notebook::clearBookmarks() {
+	for (PictureObject *bookmark : _bookmarks) {
+		if (_scene)
+			_scene->removePicture(bookmark);
+		delete bookmark;
+	}
 	_bookmarks.clear();
+}
+
+// CNotebookController::UpdateBookMarks (15CE70)
+void Notebook::updateBookMarks() {
+	clearBookmarks();
 	if (_scene) {
-		const PictureObject *normal = _scene->findPictureObjectById(kPicBookmark, 0);
-		const PictureObject *active = _scene->findPictureObjectById(kPicBookmarkActive, 0);
-		for (uint i = 0; normal && active && i < _tasks.size(); i++) {
-			const PictureObject *bookmark = ((int)i == _current && _page == kPageTask) ? active : normal;
-			const Dims size = bookmark->getFullSize();
-			_bookmarks.push_back(Common::Rect(kBookmarkX, kBookmarkY + kBookmarkStep * i, kBookmarkX + size.x, kBookmarkY + kBookmarkStep * i + size.y));
+		PictureObject *normal = _scene->findPictureObjectById(kPicBookmark, 0);
+		PictureObject *green = _scene->findPictureObjectById(kPicBookmarkGreen, 0);
+		PictureObject *active = _scene->findPictureObjectById(kPicBookmarkActive, 0);
+		if (_page == kPageBuy || _page == kPageCatalog) {
+			green = normal;
+			active = normal;
+		}
+		bool alternate = false;
+		for (uint i = 0; normal && green && active && i < _tasks.size(); i++) {
+			PictureObject *source;
+			if (_current == (int)i) {
+				source = active;
+			} else if (alternate) {
+				source = green;
+				alternate = false;
+			} else {
+				source = normal;
+				alternate = true;
+			}
+			PictureObject *bookmark = new PictureObject(source);
+			_scene->addPicture(bookmark);
+			_bookmarks.push_back(bookmark);
+		}
+		for (uint i = 0; i < _bookmarks.size(); i++) {
+			_bookmarks[i]->_x = kBookmarkX;
+			_bookmarks[i]->_y = kBookmarkY + kBookmarkStep * static_cast<float>(i);
+			_bookmarks[i]->_flags |= 4; // +8 |= 1
+		}
+		// the open bookmark is in front, the others lie behind it one step per bookmark
+		if (_current >= 0 && _current < (int)_bookmarks.size()) {
+			float z = 0.0f;
+			for (uint i = _current; i < _bookmarks.size(); i++) {
+				_bookmarks[i]->_z = z;
+				z += 1.0f;
+			}
+			z = 1.0f;
+			for (int i = _current - 1; i >= 0; i--) {
+				_bookmarks[i]->_z = z;
+				z += 1.0f;
+			}
 		}
 	}
 
@@ -521,14 +556,16 @@ void Notebook::updateBookMarks() {
 	if (!_tasks.empty() && _page != kPageBuy && _page != kPageCatalog && _current != -1) {
 		g_ngi->_catalogManager->hide();
 		const bool showBonuses = g_ngi->_taskManager->getBonuses() > 0 && task && task->_state <= Task::kStateSeen && g_ngi->_tutorialManager->isTutorialCompleted();
-		setBonusesVisible(showBonuses);
+		_textBonus->setVisible(showBonuses);
+		_textBonusCount->setVisible(showBonuses);
 		guiElement("BTN_TASK_PREV")->activate();
 		guiElement("BTN_TASK_PREV")->show();
 		guiElement("BTN_TASK_NEXT")->activate();
 		guiElement("BTN_TASK_NEXT")->show();
 	} else {
 		setElementVisible("GIVE_HINT", false);
-		setBonusesVisible(false);
+		_textBonus->hide();
+		_textBonusCount->hide();
 		if (!g_ngi->_catalogManager->isPageShown()) {
 			guiElement("BTN_TASK_PREV")->deactivate();
 			guiElement("BTN_TASK_PREV")->hide();
@@ -672,10 +709,10 @@ void Notebook::checkTutorial() {
 		checkTutorial();
 }
 
-// CNotebookController::IsBookMarksHit (158FD4): hit test on the bookmark pictures
-bool Notebook::isBookMarksHit(Common::Point pos) const {
-	for (const Common::Rect &bookmark : _bookmarks) {
-		if (bookmark.contains(pos))
+// CNotebookController::IsBookMarksHit (158FD4)
+bool Notebook::isBookMarksHit(float x, float y) const {
+	for (PictureObject *bookmark : _bookmarks) {
+		if (bookmark->visibleHit(x, y))
 			return true;
 	}
 	return false;
@@ -796,7 +833,6 @@ bool Notebook::onMouseMove(uint32 id, float x, float y) {
 }
 
 bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
-	const Common::Point pos(x, y);
 	const VisibleObject *hit = g_ngi->_inputController->getHitObject();
 	if (hit && hit->_id == ANI_MARK_CATALOG && !hit->_copyId) {
 		play(kSndBookmark);
@@ -808,10 +844,10 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 	bool onBook = false;
 	if (_scene) {
 		PictureObject *book = _scene->findPictureObjectById(kPicBook, 0);
-		onBook = book && book->isPointInside(pos.x, pos.y);
+		onBook = book && book->visibleHit(x, y);
 	}
-	for (uint i = 0; i < _bookmarks.size(); i++)
-		onBook |= _bookmarks[i].contains(pos);
+	if (!onBook)
+		onBook = isBookMarksHit(x, y);
 	if (!onBook) {
 		g_ngi->_catalogManager->hide();
 		updateBuyPage(kPageTask);
@@ -821,7 +857,7 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 	}
 
 	for (uint i = 0; i < _bookmarks.size(); i++) {
-		if (!_bookmarks[i].contains(pos))
+		if (!_bookmarks[i]->visibleHit(x, y))
 			continue;
 		g_ngi->_catalogManager->hide();
 		updateBuyPage(kPageTask);
@@ -848,7 +884,7 @@ bool Notebook::onMouseLKeyUp(uint32 id, float x, float y) {
 			// the link of a hint that was scratched free
 			if (_foils[i]->isEnd() && task->isHintShowing(i))
 				_foilHints[i]->onMouseUp(x, y);
-			if (_foils[i]->hit(pos.x, pos.y) && !task->isHintShowing(i)) {
+			if (_foils[i]->hit(x, y) && !task->isHintShowing(i)) {
 				_foils[i]->onMouseLKeyUp();
 				if (task->isHintBlocked(i)) {
 					play(kSndBlocked);
@@ -966,38 +1002,13 @@ void Notebook::text(const BitmapFont &font, const Common::Rect &bounds, const Co
 
 // CNotebookController::RenderBookMarks (159DC4): task numbers, "Task" label, check marks
 void Notebook::renderBookmarks() const {
-	const int count = (int)_tasks.size();
-	const bool plain = _page == kPageBuy || _page == kPageCatalog; // pages without an open tab
-
-	// the pictures of the bookmarks: the tabs that are not open alternate between the two pictures
-	int pictures[64];
-	int depth[64];
-	if (count > 64)
-		return;
-	bool alternate = false;
-	for (int i = 0; i < count; i++) {
-		if (i == _current) {
-			pictures[i] = plain ? kPicBookmark : kPicBookmarkActive;
-		} else {
-			pictures[i] = (alternate && !plain) ? (int)kPicBookmarkGreen : (int)kPicBookmark;
-			alternate = !alternate;
-		}
-		depth[i] = _current == -1 ? 0 : (i >= _current ? i - _current : _current - i);
-	}
-	for (int z = count; z >= 0; z--) { // the scene draws the greater z first
-		for (int i = 0; i < count; i++) {
-			if (depth[i] == z)
-				blit(pictures[i], kBookmarkX, kBookmarkY + kBookmarkStep * i);
-		}
-	}
-
-	const Dims check = size(kPicCheck);
+	const int count = (int)_bookmarks.size();
 	const bool german = g_ngi->getResourceLocale() == Common::String("de");
 	const bool russian = _russian;
 	const BitmapFont &labelFont = german ? *_bookmarkLabelFont : *_bookmarkFont;
 	for (int i = 0; i < count; i++) {
-		const float x = kBookmarkX;
-		const float y = kBookmarkY + kBookmarkStep * i;
+		const float x = _bookmarks[i]->_x;
+		const float y = _bookmarks[i]->_y;
 		Common::String label;
 		float offset;
 		if ((_current == -1 && i == count - 1) || _current == i) {
@@ -1016,6 +1027,7 @@ void Notebook::renderBookmarks() const {
 		float numberHeight;
 		const Common::String number = Common::String::format("%d", i + 1);
 		_bookmarkFont->getTextSize(number, numberWidth, numberHeight);
+		const Vector2 check = _picCheck->getSizeF();
 		const float numberX = (checkX + check.x * 0.5f) - numberHeight * 0.5f - (russian ? 4 : 0);
 		const float numberY = (checkY + check.y * 0.5f) + numberWidth * 0.5f;
 		float labelWidth;
@@ -1026,10 +1038,9 @@ void Notebook::renderBookmarks() const {
 		_bookmarkFont->printRotate(g_ngi->_backgroundSurface, number, numberX, numberY, quarterTurn);
 		labelFont.printRotate(g_ngi->_backgroundSurface, label, x + 12.0f, labelY, quarterTurn);
 		if (_tasks[i]->_state == Task::kStateClosed)
-			blit(kPicCheck, (int)checkX, (int)checkY);
+			_picCheck->renderAtPos(static_cast<int>(checkX), static_cast<int>(checkY));
 	}
 }
-
 
 // CNotebookController::OnRenderMenuTask
 void Notebook::renderTaskPage() const {

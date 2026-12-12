@@ -697,7 +697,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 	} else if (id == "TUTORIAL_SEE_COMPLETE_TASK") {
 		// the bookmarks of the notebook, the scene over the one of the game
 		ISceneController *notebook = g_ngi->getSceneInStack(1)->_controller.get();
-		if (notebook && static_cast<Notebook *>(notebook)->isBookMarksHit(Common::Point((int)x, (int)y))) {
+		if (notebook && static_cast<Notebook *>(notebook)->isBookMarksHit(x, y)) {
 			if (action == 3)
 				finish();
 			pass = true;
