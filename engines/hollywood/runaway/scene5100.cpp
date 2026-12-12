@@ -498,72 +498,58 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 	case 520: // Confirm Stud's return after abandoning the distraction.
 		say(13, 1);
 		break;
-	case 400: { // Arrive with Lula and the concealed walkie-talkie.
+	case 400: // Arrive with Lula and the concealed walkie-talkie.
 		_desert.visited[6] = 1;
 		_desert.insideBarn = 1;
 		_desert.guard = 0;
 		_hangarIntroduction = true;
-		_hangarLulaPose = 12;
 		_position = Common::Point(253, 418);
 		_walkPath.reset(_position);
 		_facing = 4;
 		_camera = Common::Point(0, 0);
-		byte brian[13];
-		for (uint i = 0; i < ARRAYSIZE(brian); ++i) {
-			brian[i] = MIN<uint>(i, 11);
-		}
-		beginRoomAnimationRange(action, 16, 79, 0, 12);
-		setRoomAnimationOverlay(15, 16, brian, ARRAYSIZE(brian));
-		return kBackgroundChanged;
-	}
-	case 1400: // Coach Lula through her first encounter, or repeat the challenge.
 		if (!_desert.lulaDistractedGuard) {
 			say(94, 0, false, 1);
 			say(95, 0, false, 2);
-			say(81);
+			holdRoomAnimation(405, 15, 16, 0);
 		} else {
 			say(95, 5, false, 2);
 			say(94, 5, false, 1);
 			say(95, 6, false, 2);
-			say(94, 6, false, 1);
+			holdRoomAnimation(440, 15, 16, 0);
 		}
-		holdRoomAnimation(410, 15, 16, 11);
+		return kBackgroundChanged;
+	case 1405: // Brian coaches Lula over the radio.
+	case 1425:
+		say(81, action == 1425);
+		_hangarRadioStart = _now;
+		holdRoomAnimation(action == 1405 ? 410 : 430, 15, 16, 0);
 		break;
-	case 1410: { // Lula lowers her hand from the earpiece.
-		byte brian[13];
-		memset(brian, 11, sizeof(brian));
-		_hangarLulaPose = 0;
-		beginRoomAnimationRange(420, 16, 79, 12, 0);
+	case 1410: // Lula lowers her hand after each of Brian's instructions.
+	case 1430: {
+		const byte brian[12] = {};
+		beginRoomAnimationRange(action == 1410 ? 420 : 435, 16, 79, 11, 0);
 		setRoomAnimationOverlay(15, 16, brian, ARRAYSIZE(brian));
 		break;
 	}
 	case 1420: // Compliment Stud's shooting and suggest a challenge.
-		if (_desert.lulaDistractedGuard) {
-			deferDesertAction(450);
-		} else {
-			say(95, 1, false, 2);
-			say(94, 1, false, 1);
-			say(81, 1);
-			holdRoomAnimation(430, 15, 16, 11);
-		}
+		say(95, 1, false, 2);
+		say(94, 1, false, 1);
+		holdRoomAnimation(425, 15, 16, 0);
 		break;
-	case 1430: // Convince Stud to leave his post for the competition.
+	case 1435: // Convince Stud to leave his post for the competition.
 		say(95, 2, false, 2);
 		say(94, 2, false, 1);
 		say(95, 3, false, 2);
-		say(94, 3, false, 1);
-		holdRoomAnimation(440, 15, 16, 11);
+		holdRoomAnimation(440, 15, 16, 0);
 		break;
-	case 1440: // Put away the walkie-talkie as Lula leads Stud away.
-		deferDesertAction(450);
-		break;
-	case 450: { // Put away the radio as Lula walks out of the hangar view.
+	case 1440: { // Put away the radio as Lula walks off during Stud's reply.
+		say(94, _desert.lulaDistractedGuard ? 6 : 3, false, 1);
 		byte brian[60];
 		for (uint i = 0; i < ARRAYSIZE(brian); ++i) {
 			brian[i] = MIN<uint>(12 + i, 15);
 		}
-		_hangarLulaPose = 79;
-		beginRoomAnimationRange(action, 16, 79, 19, 78);
+		beginRoomAnimationRange(450, 16, 79, 19, 78, true, 60);
+		_actionParallel = true;
 		setRoomAnimationOverlay(15, 16, brian, ARRAYSIZE(brian));
 		break;
 	}
@@ -835,15 +821,24 @@ void Scene5100::drawRoomComposite(Graphics::ManagedSurface &viewport) {
 	if (_desert.footrest < 2 && (!drawingRoomAnimation() || _roomAction != 327)) {
 		_footrestAnimation.draw(viewport, _desert.footrest ? 26 : 0, _camera.x, -_camera.y);
 	}
-	if (_hangarIntroduction && _hangarLulaPose < 79 &&
-			(!drawingRoomAnimation() || (_roomAction != 400 && _roomAction != 420))) {
-		static const byte mouth[] = {18, 13, 14, 15, 16, 17};
-		_lulaAnimation.draw(viewport, speaker() == 2 ? mouth[speechFrame() % ARRAYSIZE(mouth)] : _hangarLulaPose, _camera.x, -_camera.y);
-	}
 }
 
 void Scene5100::drawRoomAnimation(Graphics::ManagedSurface &viewport) {
-	const bool lula = _roomAction == 400 || _roomAction == 420 || _roomAction == 450;
+	if (_hangarIntroduction && _actionHoldSpeech) {
+		static const byte mouth[] = {18, 13, 14, 15, 16, 17};
+		const bool coaching = _roomAction == 410 || _roomAction == 430;
+		// After Lula speaks, she keeps her closed-mouth pose for Stud's reply.
+		uint lulaFrame = _roomAction == 405 ? 0 : mouth[0];
+		if (coaching)
+			lulaFrame = MIN<uint32>(12, (_now - _hangarRadioStart) / 80);
+		else if (speaker() == 2)
+			lulaFrame = mouth[speechFrame() % ARRAYSIZE(mouth)];
+		_actionAnimation.draw(viewport, coaching ? speechFrame() : 0, _camera.x, -_camera.y);
+		drawRoomComposite(viewport);
+		_lulaAnimation.draw(viewport, lulaFrame, _camera.x, -_camera.y);
+		return;
+	}
+	const bool lula = _roomAction == 420 || _roomAction == 435 || _roomAction == 450;
 	const bool stud = _roomAction == 468 || _roomAction == 488;
 	if (lula || stud) {
 		// Brian's radio/peeking overlay belongs behind the other characters.

@@ -81,7 +81,7 @@ private:
 	uint _hangarShotElapsed = 0;
 	bool _hangarThrowing = false;
 	bool _hangarIntroduction = false;
-	byte _hangarLulaPose = 0;
+	uint32 _hangarRadioStart = 0;
 };
 
 } // End of namespace Runaway
