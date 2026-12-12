@@ -205,6 +205,30 @@
 		ADGF_TESTING,
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
+	// Dutch three-CD release. The interface uses English until the original captions are available.
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("RESOURCE.000", "561611dddd286d8d6c14b3b6d9aaf209", 110900644,
+			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::NL_NLD,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
+	// The same Dutch release, read directly from the InstallShield cabinets.
+	{
+		"runaway",
+		"CD",
+		AD_ENTRY3s("data1.hdr", "6c28b1cc7f06d8ee32a25187d25b4ba9", 14366,
+			"data2.ps", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
+			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
+		Common::NL_NLD,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
 	// French CD release.
 	{
 		"runaway",
