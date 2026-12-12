@@ -47,6 +47,8 @@ public:
 	void onKeyUp(uint32 key) override;
 	int getCursorType(float x, float y) override { return 6; }
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
+	/** CChapterController::CleanXml (147474): the chapter is forgotten */
+	void cleanXml() override;
 
 private:
 	friend struct XmlCheck;

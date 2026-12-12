@@ -38,6 +38,11 @@ ChapterController::ChapterController(int sceneId) : ISceneController(sceneId) {
 	_fontTitleRu = g_ngi->getFont("task_dlg_38.fnt");
 }
 
+// CChapterController::CleanXml (147474)
+void ChapterController::cleanXml() {
+	_chapter = nullptr;
+}
+
 // CChapterController::ShowDialog
 void ChapterController::showDialog(Chapter *chapter, bool isStart) {
 	_chapter = chapter;
