@@ -516,6 +516,8 @@ Scene::Scene() : Background(this), _sceneId(0), _field_BC(0) {}
 Scene::Scene(int sceneId, XmlNode *document) : Background(this), _sceneId(sceneId), _field_BC(0) {
 	_id = sceneId;
 	_xmlDocument.reset(document);
+	// +264 is not set here, Init makes it 0
+	_queueCounter = 0;
 }
 
 // CScene::OnGuiEvent (11F72A)
