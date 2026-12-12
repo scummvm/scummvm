@@ -81,6 +81,7 @@ private:
 	uint _panElapsed = 0;
 	byte _studState = 0xff;
 	bool _waitForStudSway = false;
+	bool _jarConversation = false;
 	byte _hangarShot = 0xff, _hangarShotCount = 0, _hangarShotFrame = 88;
 	uint _hangarShotElapsed = 0;
 	bool _hangarThrowing = false;

@@ -279,11 +279,15 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		say(11);
 		deferDesertAction(406);
 		break;
-	case 406: // Collect the jar and attract Stud's attention.
+	case 406: // Reach for the peanut butter jar.
 		if (_desert.guard == 2) {
 			_studStep = 240;
 			_waitForStudSway = true;
 		}
+		beginActorAnimation(action, 76, 11, 8);
+		break;
+	case 1406: // Collect the jar and attract Stud's attention.
+		_jarConversation = true;
 		pickUp(19, 11, 1);
 		_desert.peanutButter = 2;
 		say(12, 0, false, kStudJarReply);
@@ -300,8 +304,20 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		say(12, 2, false, kStud);
 		say(11, 4);
 		say(12, 3, false, kStud);
+		walkTo(_position, 1, true);
+		deferDesertAction(436);
+		break;
+	case 436: // Brian looks at the broken rocking chair while Stud talks about it.
 		say(12, 4, false, kStud);
+		walkTo(_position, 7, true);
+		deferDesertAction(446);
+		break;
+	case 446: // Face Stud again for Brian's reply.
 		say(11, 5);
+		deferDesertAction(456);
+		break;
+	case 456:
+		_jarConversation = false;
 		_inventory.desert().antTrickKnown = 1;
 		break;
 	case 307: { // Look at the motorcycle.
@@ -744,7 +760,7 @@ void Scene5100::updateStud(uint32 delta) {
 	}
 	if (_desert.guard == 1 || _hangarIntroduction || _roomAction == 468 || _roomAction == 478 ||
 			_roomAction == 488 || _hospitalExit.scene || _inventoryOpen || isStudSpeaker(speaker()) ||
-			!_hangarSpeech.subtitle().empty()) {
+			(_jarConversation && !_waitForStudSway) || !_hangarSpeech.subtitle().empty()) {
 		return;
 	}
 	_studElapsed += delta;
