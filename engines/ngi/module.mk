@@ -137,6 +137,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/objhelper.o \
 	fullpipe/mobile/platformservices.o \
 	fullpipe/mobile/querydlg.o \
+	fullpipe/mobile/savegamedlg.o \
 	fullpipe/mobile/savesections.o \
 	fullpipe/mobile/sc01controller.o \
 	fullpipe/mobile/sc02controller.o \

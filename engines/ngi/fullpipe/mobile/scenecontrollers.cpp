@@ -71,6 +71,7 @@
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/querydlg.h"
+#include "ngi/fullpipe/mobile/savegamedlg.h"
 #include "ngi/fullpipe/mobile/introcontroller.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
 #include "ngi/fullpipe/mobile/liftcontroller.h"
@@ -233,6 +234,9 @@ void createSceneController(int sceneId) {
 	case SC_FINAL3:
 	case SC_FINAL4:
 		new ScFinalController(sceneId);
+		break;
+	case SC_SAVELOAD:
+		new SaveGameDlgController(sceneId);
 		break;
 	case SC_YESNO:
 		new QueryDlgController(sceneId);

@@ -62,6 +62,9 @@ struct XmlColor {
 // PP_Split (EBF98) at a space: every part, the empty ones too
 Common::Array<Common::String> splitBySpace(const Common::String &text);
 
+// PP_Split (EBF98) at a separator: an empty text has no part, else every part, the empty ones too
+Common::Array<Common::String> ppSplit(const Common::String &text, char separator);
+
 /** CXmlNode (rapidxml node): original names and defaults (missing attribute: default) */
 class XmlNode {
 public:

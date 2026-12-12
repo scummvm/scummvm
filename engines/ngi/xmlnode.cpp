@@ -60,6 +60,12 @@ Common::Array<Common::String> splitBySpace(const Common::String &text) {
 	return splitBy(text, ' ');
 }
 
+Common::Array<Common::String> ppSplit(const Common::String &text, char separator) {
+	if (text.empty())
+		return Common::Array<Common::String>();
+	return splitBy(text, separator);
+}
+
 XmlNode::~XmlNode() {
 	for (uint i = 0; i < _children.size(); i++)
 		delete _children[i];
