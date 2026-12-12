@@ -944,7 +944,6 @@ void GuiMainMenu::drawMainMenu(int selectedItem) {
 
 // GuiOptionsMenu
 
-int GuiOptionsMenu::_driveLetter = 2;
 
 int GuiOptionsMenu::textSpeedOfPosition(int position) {
 	return 2 - position;

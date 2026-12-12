@@ -31,21 +31,20 @@
 
 namespace Comet {
 
-// FIXEM: Remove globals
-unsigned char channelTableMelodic[] = {
+namespace {
+
+const unsigned char channelTableMelodic[] = {
 	0x00, 0x03, 0x01, 0x04, 0x02, 0x05, 0x08, 0x0B, 0x09, 0x0C, 0x0A, 0x0D,
 	0x10, 0x13, 0x11, 0x14, 0x12, 0x15, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
 };
 
-unsigned char channelTableRythme[] = {
+const unsigned char channelTableRythme[] = {
 	0x00, 0x03, 0x01, 0x04, 0x02, 0x05, 0x08, 0x0B, 0x09, 0x0C, 0x0A,
 	0x0D, 0x10, 0x13, 0x14, 0xFF, 0x12, 0xFF, 0x15, 0xFF, 0x11, 0xFF
 };
 
-unsigned char* channelTable;
-
 // global table is 300 entry long
-uint16 globTableEntry[300] = {
+const uint16 globTableEntry[300] = {
 	0x157, 0x158, 0x159, 0x15A, 0x15A, 0x15B, 0x15C, 0x15D, 0x15E, 0x15F, 0x15F, 0x160, 0x161, 0x162, 0x163,
 	0x164, 0x164, 0x165, 0x166, 0x167, 0x168, 0x168, 0x169, 0x16A, 0x16B, 0x16C, 0x16D, 0x16D, 0x16E, 0x16F,
 	0x170, 0x171, 0x172, 0x173, 0x174, 0x174, 0x175, 0x176, 0x177, 0x178, 0x179, 0x17A, 0x17B, 0x17B, 0x17C,
@@ -68,7 +67,7 @@ uint16 globTableEntry[300] = {
 	0x29A, 0x29C, 0x29D, 0x29F, 0x2A0, 0x2A2, 0x2A3, 0x2A5, 0x2A7, 0x2A8, 0x2AA, 0x2AB, 0x2AD, 0x2AF, 0x2B0,
 };
 
-uint16* globTable[13] =  {
+const uint16 *const globTable[13] =  {
 	&globTableEntry[0],
 	&globTableEntry[25],
 	&globTableEntry[50],
@@ -83,16 +82,18 @@ uint16* globTable[13] =  {
 	&globTableEntry[275],
 };
 
-unsigned char smallData2[] = {
+const unsigned char smallData2[] = {
 	0, 1, 2, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
 	3, 4, 5, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
 	6, 7, 8, 0xFF, 0xFF, 0xFF,
 };
 
-uint8 smallTable[] = { 0x10, 8, 4, 2, 1 };
+const uint8 smallTable[] = { 0x10, 8, 4, 2, 1 };
+
+} // End of anonymous namespace
 
 
-MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm) {
+MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm), _channelTable(channelTableMelodic) {
 
 	_opl = OPL::Config::create();
 	if (_opl && !_opl->init()) {
@@ -260,7 +261,7 @@ void MusicPlayer::resetChannelFrequency(int channelIdx) {
 }
 
 void MusicPlayer::setupChannelFrequency(int channelIdx, int cl, int dx,int bp) {
-	uint16 *di;
+	const uint16 *di;
 	uint16 frequency;
 	uint8 frequencyLow;
 	uint8 frequencyHigh;
@@ -312,12 +313,12 @@ int MusicPlayer::musicStart() {
 int MusicPlayer::musicLoad(void *ptr) {
 	uint8 flag1;
 	uint8* musicPtr = (uint8*)ptr;
-	channelTable = channelTableMelodic;
+	_channelTable = channelTableMelodic;
 	flag1 = musicPtr[0x3C] & 0xC0;
 	_musicParam1 = musicPtr[0x3D];
 	if (!_musicParam1) {
 		flag1 |= 0x20;
-		channelTable = channelTableRythme;
+		_channelTable = channelTableRythme;
 	}
 	_regBDConf = flag1;
 	for (int i = 0; i < 11; i++) {
@@ -487,8 +488,8 @@ void MusicPlayer::applyMusicCommandToOPL(ChannelTable2Element *element2, Channel
 		element->var7 = 0x9C;
 	}
 
-	operator1 = channelTable[element2->index * 2];
-	operator2 = channelTable[(element2->index * 2) + 1];
+	operator1 = _channelTable[element2->index * 2];
+	operator2 = _channelTable[(element2->index * 2) + 1];
 
 	if (operator1 == 0xFF && operator2 == 0xFF) // do we have an operator ?
 		return;

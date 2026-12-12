@@ -159,7 +159,7 @@ protected:
 
 class GuiOptionsMenu : public GuiPage {
 public:
-	GuiOptionsMenu(CometEngine *vm) : GuiPage(vm), _optionsMenuSelectedItem(0), _shownDrive(2) {};
+	GuiOptionsMenu(CometEngine *vm) : GuiPage(vm), _driveLetter(2), _shownDrive(2), _optionsMenuSelectedItem(0) {};
 	int run();
 	void draw();
 	// The floppy's options screen: six rows (0 music, 1 sample volume, 2 text speed, 3 game speed, 4 drive letter, 5 language), values as shown
@@ -188,7 +188,7 @@ public:
 		const bool languageAvailable[5], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld);
 protected:
 	int runFloppy();
-	static int _driveLetter;
+	int _driveLetter;
 	int _shownDrive;
 	int _optionsMenuSelectedItem;
 	void drawOptionsMenu(int selectedItem, int musicVolumeDiv, int digiVolumeDiv, int textSpeed,

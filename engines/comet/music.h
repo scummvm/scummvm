@@ -59,15 +59,6 @@ struct ChannelTableElement {
 	uint16 var8;
 };
 
-// FIXEM: Remove globals
-extern unsigned char channelTableMelodic[];
-extern unsigned char channelTableRythme[];
-extern unsigned char* channelTable;
-extern uint16 globTableEntry[300];
-extern uint16* globTable[13];
-extern unsigned char smallData2[];
-extern uint8 smallTable[];
-
 class MusicPlayer {
 public:
 	MusicPlayer(CometEngine *vm);
@@ -109,6 +100,8 @@ protected:
 	int _fadeParam[3];
 	int _musicTimer;
 	unsigned char _regBDConf;
+	// Which operator each channel plays on: melodic or rhythm layout, set by the song
+	const unsigned char *_channelTable;
 
 	ChannelTableElement _channelDataTable[11];
 	ChannelTable2Element _channelTable2[11], _channelTable3[11];
