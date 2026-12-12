@@ -185,6 +185,7 @@ protected:
 	virtual void runExitSideEffectsAfterLoop() {}
 	virtual void updateActor(uint elapsed, int scrollDirection, bool inventoryOpen);
 	virtual void findWalkPath(Common::Point target);
+	virtual void adjustWalkWaypoint(Common::Point from, RunawayWalkWaypoint &waypoint) const {}
 	virtual int sceneViewportYOffset() const;
 
 	virtual uint sceneResourceNumber() const { return (_room % 1000) / 10; }

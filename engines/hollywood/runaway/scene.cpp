@@ -432,19 +432,19 @@ void RunawayRoomScene::walkTo(Common::Point target, byte facing, bool scripted, 
 		findWalkPath(target);
 	}
 	_arrivalFacing = facing;
-	Common::Array<float> scales;
 	const Common::Point position = _position;
-	scales.push_back(actorWalkScale());
+	const float startScale = actorWalkScale();
 	// Sample each waypoint with the room's perspective calculation.
-	for (uint i = 0; i < _walkPath.points().size(); ++i) {
-		_position = _walkPath.points()[i];
-		scales.push_back(actorWalkScale());
+	for (RunawayWalkWaypoint &waypoint : _walkPath.waypoints()) {
+		adjustWalkWaypoint(_position, waypoint);
+		_position = waypoint.position;
+		waypoint.scale = actorWalkScale();
 	}
 	_position = position;
-	_walkPath.start(_facing, facing, scales, _game == kRunawayMuseumDemo, stop);
+	_walkPath.start(_facing, facing, startScale, _game == kRunawayMuseumDemo, stop);
 	const byte cursor = actionCursor(_pendingHotspot);
 	if (!stop && !_pendingItem && cursor >= 4 && cursor <= 7 &&
-			_walkPath.isSingleStep() && _walkPath.points()[0] == target) {
+			_walkPath.isSingleStep() && _walkPath.waypoints()[0].position == target) {
 		// WORKAROUND: The original can turn Brian back toward an exit's
 		// exact approach pixel for a single movement cel. He is close enough.
 		debugC(1, kDebugPath, "Runaway room %u: already at exit %u, keeping (%d,%d)",

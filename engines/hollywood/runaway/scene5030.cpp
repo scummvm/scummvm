@@ -318,11 +318,9 @@ void Scene5030::walkTo(Common::Point target, bool scripted) {
 }
 
 void Scene5030::startWalk(byte facing) {
-	Common::Array<float> scales;
-	scales.push_back(RunawayActor::perspectiveHeight(_position) / 455);
-	for (uint i = 0; i < _walkPath.points().size(); ++i)
-		scales.push_back(RunawayActor::perspectiveHeight(_walkPath.points()[i]) / 455);
-	_walkPath.start(_facing, facing, scales);
+	for (RunawayWalkWaypoint &waypoint : _walkPath.waypoints())
+		waypoint.scale = RunawayActor::perspectiveHeight(waypoint.position) / 455;
+	_walkPath.start(_facing, facing, RunawayActor::perspectiveHeight(_position) / 455);
 	if (!_walkPath.active())
 		arrive();
 }

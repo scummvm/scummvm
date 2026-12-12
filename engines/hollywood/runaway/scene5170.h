@@ -41,6 +41,8 @@ private:
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	void handleAnimationFrameHook() override;
 	float actorHeight() const override;
+	bool adjustCustomWalkTargetToFloorMask(Common::Point &target) const override;
+	void adjustWalkWaypoint(Common::Point from, RunawayWalkWaypoint &waypoint) const override;
 	void setupActorDepth(RunawayActor::RenderParams &params) const override;
 	ActionResult dispatchCustomSceneAction(uint16 action) override;
 	void runCustomEntrySequence() override;
@@ -52,8 +54,7 @@ private:
 
 	RunawayAnimation _ambientAnimations[4];
 	RunawayCarlaAnimation _carla;
-	byte _doorFrame = 0;
-	bool _doorMoving = false;
+	byte _doorFrame = 0, _doorTargetFrame = 0;
 	uint32 _doorTick = 0;
 };
 

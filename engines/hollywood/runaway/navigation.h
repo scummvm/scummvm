@@ -29,20 +29,30 @@ namespace Hollywood {
 
 byte runawayFacingTo(Common::Point position, Common::Point target);
 
+struct RunawayWalkWaypoint {
+	Common::Point position;
+	float scale = 1.0f;
+	byte fromZone, toZone;
+	byte facing = 0xff;
+	int8 stride = -1;
+
+	explicit RunawayWalkWaypoint(Common::Point p, byte from = 0, byte to = 0) : position(p), fromZone(from), toZone(to) {}
+};
+
 class RunawayWalkMap {
 public:
 	static const uint kRouteDataSize = 21 * 21 * (20 * 4 + 19);
 	RunawayWalkMap(int width, int height, const Common::Array<byte> &mask, const Common::Array<byte> &maps,
 			const Common::Array<byte> *routes = nullptr) :
 		_width(width), _height(height), _mask(mask), _maps(maps), _routes(routes) {}
-	void findPath(Common::Point start, Common::Point target, Common::Array<Common::Point> &path) const;
+	void findPath(Common::Point start, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const;
 	bool projectToFloor(Common::Point &target) const;
 
 private:
 	bool walkable(int x, int y) const;
 	bool clearPath(Common::Point start, Common::Point end) const;
 	byte nearestZone(Common::Point position) const;
-	bool findZonePath(Common::Point start, Common::Point target, Common::Array<Common::Point> &path) const;
+	bool findZonePath(Common::Point start, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const;
 	int _width, _height;
 	const Common::Array<byte> &_mask, &_maps;
 	const Common::Array<byte> *_routes;
@@ -56,29 +66,29 @@ public:
 	void clear();
 	void findPath(const RunawayWalkMap &map, Common::Point target);
 	void setTarget(Common::Point target);
-	const Common::Array<Common::Point> &points() const { return _points; }
-	// Perspective scales at the starting position and each waypoint.
-	void start(byte facing, byte arrivalFacing, const Common::Array<float> &scales, bool museum = false, bool stop = true);
+	Common::Array<RunawayWalkWaypoint> &waypoints() { return _waypoints; }
+	void start(byte facing, byte arrivalFacing, float startScale, bool museum = false, bool stop = true);
 	// Advance the original 60 ms cels and return the number of foot contacts.
 	uint advance(uint elapsed, Common::Point &position, byte &facing);
 	bool active() const { return _index < _steps.size(); }
 	bool isSingleStep() const;
 	byte frame() const { return _frame; }
+	byte zone() const { return _zone; }
 	uint timeToNextFrame() const { return kFrameDuration - _elapsed; }
 
 private:
 	struct Step {
 		Common::Point position;
-		byte facing, frame;
+		byte facing, frame, zone = 0;
 		Step(Common::Point p, byte direction, byte cel) : position(p), facing(direction), frame(cel) {}
 	};
 	void appendFrame(Step &step, byte frame);
 	void appendTurn(Step &step, byte facing);
 	Common::Point _position;
-	Common::Array<Common::Point> _points;
+	Common::Array<RunawayWalkWaypoint> _waypoints;
 	Common::Array<Step> _steps;
 	uint _index = 0, _elapsed = 0;
-	byte _frame = 0;
+	byte _frame = 0, _zone = 0;
 	bool _footContact = false;
 };
 

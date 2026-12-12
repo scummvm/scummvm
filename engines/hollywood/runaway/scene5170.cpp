@@ -106,27 +106,26 @@ void Scene5170::resumeAmbientAudio(bool entering) {
 }
 
 bool Scene5170::applyCustomBackgroundPatches() {
-	_doorFrame = doorClosed() ? 0 : 24;
+	_doorFrame = _doorTargetFrame = doorClosed() ? 0 : 24;
 	return (_desert.vacuum != 2 || applyPatch(7)) && (!_desert.glassesTaken || applyPatch(8)) &&
 		(_desert.lipstickShelf != 2 || applyPatch(9)) && (_desert.lipstickShelf != 3 || applyPatch(10));
 }
 
 void Scene5170::advanceCustomGameplayLoop(uint32 delta) {
 	_carla.update(_now, false, _random);
-	while (_doorMoving && _now - _doorTick >= 80) {
+	while (_doorFrame != _doorTargetFrame && _now - _doorTick >= 80) {
 		_doorTick += 80;
-		const bool opening = doorClosed();
+		const bool opening = _doorFrame < _doorTargetFrame;
 		_doorFrame += opening ? 1 : -1;
 		if (_doorFrame == (opening ? 5 : 11)) {
 			_audio.playEffect(opening ? 65 : 64, 100, 1);
 		}
-		_doorMoving = _doorFrame != (opening ? 24 : 0);
 	}
 }
 
 void Scene5170::handleAnimationFrameHook() {
 	if (_roomAction == 308 && _actionStep == (doorClosed() ? 10 : 15)) {
-		_doorMoving = true;
+		_doorTargetFrame = doorClosed() ? 24 : 0;
 		_doorTick = _actionStarted;
 		_audio.playEffect(doorClosed() ? 63 : 62);
 	}
@@ -158,7 +157,35 @@ float Scene5170::actorHeight() const {
 	return _position.y * 0.536585391f + 165.243896f;
 }
 
+bool Scene5170::adjustCustomWalkTargetToFloorMask(Common::Point &target) const {
+	// Only the pocket interaction takes Brian down the steps.
+	target.x = CLIP<int>(target.x, 338, 727);
+	return false;
+}
+
+void Scene5170::adjustWalkWaypoint(Common::Point from, RunawayWalkWaypoint &waypoint) const {
+	// Brian keeps the same facing across the treads and risers. A zero stride
+	// takes him to the next waypoint in one cel, before any stopping frames.
+	const byte zone = waypoint.fromZone, next = waypoint.toZone;
+	if (zone >= 4 && zone <= 9 && next == zone - 1) {
+		waypoint.facing = 7;
+	} else if ((zone >= 3 && zone <= 8 && next == zone + 1) || (zone == 9 && next == 2)) {
+		waypoint.facing = 3;
+		waypoint.stride = 0;
+	} else if (zone == 3 && next == 3) {
+		waypoint.facing = from.x < waypoint.position.x ? 2 : 7;
+		waypoint.stride = 0;
+	}
+}
+
 void Scene5170::setupActorDepth(RunawayActor::RenderParams &params) const {
+	byte zone = _walkPath.zone();
+	if (!zone && Common::Rect(_background.w, _background.h).contains(_position))
+		zone = _originalMaps[_mask[_position.y * _background.w + _position.x]];
+	// Each pair of walk zones puts another step in front of Brian's feet.
+	params.depthY[1] = zone == 3 || zone == 4 ? 599 : 0;
+	params.depthY[2] = zone >= 3 && zone <= 6 ? 599 : 0;
+	params.depthY[3] = zone >= 3 && zone <= 8 ? 599 : 0;
 	params.depthY[4] = 599;
 }
 
@@ -237,7 +264,7 @@ RunawayRoomScene::ActionResult Scene5170::dispatchCustomSceneAction(uint16 actio
 		}
 		break;
 	case 1308: // Finish opening or closing the bus door.
-		if (_doorMoving) {
+		if (_doorFrame != _doorTargetFrame) {
 			deferDesertAction(1308);
 			break;
 		}
@@ -247,22 +274,34 @@ RunawayRoomScene::ActionResult Scene5170::dispatchCustomSceneAction(uint16 actio
 		_desert.busDoor = doorClosed() ? 2 : 1;
 		return kBackgroundChanged;
 	case 309: // Look in the pocket.
+		walkTo(Common::Point(339, 512), 5, false, true);
+		deferDesertAction(1309);
+		break;
+	case 1309:
 		say(8);
-		walkTo(Common::Point(339, 512), 3, true);
 		break;
 	case 310: // Search the pocket for the refrigerator key.
 		if (_desert.keyTaken) {
 			say(9, 2);
 		} else {
 			say(9);
-			_desert.keyTaken = 1;
-			if (_desert.fridgeSeen) {
-				pickUp(26, 9, 0xff, false, 1);
-			} else {
-				pickUp(26, 18, _random.getRandomNumber(2), true);
-			}
-			walkTo(Common::Point(340, 511), 3, true);
+			deferDesertAction(1310);
 		}
+		break;
+	case 1310:
+		_desert.keyTaken = 1;
+		if (_desert.fridgeSeen) {
+			pickUp(26, 9, 0xff, false, 1);
+		} else {
+			pickUp(26, 18, _random.getRandomNumber(2), true);
+		}
+		deferDesertAction(1410);
+		break;
+	case 1410: // Closing the inventory cuts back to Brian in the aisle.
+		_position = Common::Point(340, 511);
+		_walkPath.reset(_position);
+		_facing = 3;
+		_actor.setFrame(_facing, 0);
 		break;
 	case 312: // Take the sunglasses.
 		say(11);
@@ -366,9 +405,10 @@ void Scene5170::drawCustomBackgroundComposite(Graphics::ManagedSurface &viewport
 }
 
 void Scene5170::drawCustomForegroundComposite(Graphics::ManagedSurface &viewport) {
-	// Brian's assembly and turning animations already include the crank.
+	// Brian's animation includes the crank. Once he lets go, the handle is
+	// in its final position even while the door is still moving.
 	if (!drawingRoomAnimation()) {
-		const uint frame = _desert.crank == 2 ? (doorClosed() ? 1 : 2) : 0;
+		const uint frame = _desert.crank == 2 ? (_doorTargetFrame == 0 ? 1 : 2) : 0;
 		_ambientAnimations[3].draw(viewport, frame, _camera.x, -_camera.y);
 	}
 }

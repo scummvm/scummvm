@@ -113,7 +113,7 @@ byte RunawayWalkMap::nearestZone(Common::Point position) const {
 	return zone;
 }
 
-bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, Common::Array<Common::Point> &path) const {
+bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const {
 	if (_routes->size() != kRouteDataSize)
 		return false;
 	byte zone = nearestZone(position);
@@ -150,17 +150,17 @@ bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, 
 			return false;
 		debugC(2, kDebugPath, "Runaway boundary %u: zone %u -> %u at (%d,%d)",
 			step, zone, nextZone, next.x, next.y);
-		path.push_back(next);
+		path.push_back(RunawayWalkWaypoint(next, zone, nextZone));
 		position = next;
 		zone = nextZone;
 	}
 	if (zone != targetZone)
 		return false;
-	path.push_back(target);
+	path.push_back(RunawayWalkWaypoint(target, zone, zone));
 	return true;
 }
 
-void RunawayWalkMap::findPath(Common::Point position, Common::Point target, Common::Array<Common::Point> &path) const {
+void RunawayWalkMap::findPath(Common::Point position, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const {
 	path.clear();
 	if (_mask.size() != (uint)(_width * _height) || _maps.size() < 256)
 		return;
@@ -210,7 +210,7 @@ void RunawayWalkMap::findPath(Common::Point position, Common::Point target, Comm
 		while (next < i && !clearPath(previous, reverse[next]))
 			++next;
 		previous = reverse[next];
-		path.push_back(previous);
+		path.push_back(RunawayWalkWaypoint(previous));
 		i = next - 1;
 	}
 	debugC(1, kDebugPath, "Runaway floor search: walk to %d,%d, reachable %d,%d, %u waypoints",
@@ -225,21 +225,21 @@ void RunawayWalkPath::reset(Common::Point position, byte frame) {
 }
 
 void RunawayWalkPath::clear() {
-	_points.clear();
+	_waypoints.clear();
 	_steps.clear();
-	_index = _elapsed = _frame = 0;
+	_index = _elapsed = _frame = _zone = 0;
 	_footContact = false;
 }
 
 void RunawayWalkPath::findPath(const RunawayWalkMap &map, Common::Point target) {
-	map.findPath(_position, target, _points);
-	if (_points.empty())
-		_points.push_back(_position);
+	map.findPath(_position, target, _waypoints);
+	if (_waypoints.empty())
+		_waypoints.push_back(RunawayWalkWaypoint(_position));
 }
 
 void RunawayWalkPath::setTarget(Common::Point target) {
-	_points.clear();
-	_points.push_back(target);
+	_waypoints.clear();
+	_waypoints.push_back(RunawayWalkWaypoint(target));
 }
 
 void RunawayWalkPath::appendFrame(Step &step, byte frame) {
@@ -256,22 +256,24 @@ void RunawayWalkPath::appendTurn(Step &step, byte facing) {
 	}
 }
 
-void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array<float> &scales, bool museum, bool stop) {
+void RunawayWalkPath::start(byte facing, byte arrivalFacing, float startScale, bool museum, bool stop) {
 	assert(facing < 8 && (arrivalFacing < 8 || arrivalFacing == 0xff));
-	assert(scales.size() == _points.size() + 1);
 	_steps.clear();
 	_index = _elapsed = 0;
 	Step step(_position, facing, _frame);
 	debugC(2, kDebugPath, "Runaway walk: from (%d,%d), facing %u, frame %u, arrival facing %u, stop %u, %u waypoints",
-		_position.x, _position.y, facing, _frame, arrivalFacing, stop, _points.size());
+		_position.x, _position.y, facing, _frame, arrivalFacing, stop, _waypoints.size());
 	// Native strides per animation cel, clockwise from north (full game 0x40eac0).
 	static const byte strides[] = {8, 11, 19, 11, 8, 11, 19, 11};
-	for (uint i = 0; i < _points.size(); ++i) {
-		const Common::Point from = step.position, target = _points[i];
-		const bool last = i + 1 == _points.size();
+	for (uint i = 0; i < _waypoints.size(); ++i) {
+		const RunawayWalkWaypoint &waypoint = _waypoints[i];
+		const Common::Point from = step.position, target = waypoint.position;
+		const float fromScale = i ? _waypoints[i - 1].scale : startScale;
+		const bool last = i + 1 == _waypoints.size();
+		step.zone = waypoint.fromZone;
 		const float dx = target.x - from.x, dy = target.y - from.y;
 		debugC(2, kDebugPath, "Runaway waypoint %u: (%d,%d) -> (%d,%d), scale %.3f -> %.3f",
-			i, from.x, from.y, target.x, target.y, scales[i], scales[i + 1]);
+			i, from.x, from.y, target.x, target.y, fromScale, waypoint.scale);
 		if (from == target) {
 			if (!last)
 				continue;
@@ -287,7 +289,9 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 		}
 		// Keep the native 10/50-degree walking sectors fixed for each segment.
 		byte direction = step.facing;
-		if (ABS(dy) < ABS(dx) * 0.176327f)
+		if (waypoint.facing != 0xff)
+			direction = waypoint.facing;
+		else if (ABS(dy) < ABS(dx) * 0.176327f)
 			direction = dx > 0 ? 2 : 6;
 		else if (ABS(dy) > ABS(dx) * 1.191754f)
 			direction = dy > 0 ? 4 : 0;
@@ -318,8 +322,9 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 		// The museum demo (0x433930) measures diagonal walks along X.
 		const float distance = direction == 0 || direction == 4 ? ABS(dy) :
 			museum || direction == 2 || direction == 6 ? ABS(dx) : sqrtf(dx * dx + dy * dy);
-		const float scale = MAX<float>(1.0f / 455, (scales[i] + scales[i + 1]) / 2);
-		const float count = distance / (strides[direction] * scale);
+		const float scale = MAX<float>(1.0f / 455, (fromScale + waypoint.scale) / 2);
+		const byte stride = waypoint.stride < 0 ? strides[direction] : waypoint.stride;
+		const float count = stride ? distance / (stride * scale) : 0;
 		int frames = (int)count;
 		if (count - frames > 0.5f)
 			++frames;
@@ -335,7 +340,7 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 		// The native builder always appends the destination, even at zero.
 		frames = MAX(1, frames);
 		debugC(2, kDebugPath, "Runaway segment %u: facing %u, distance %.3f, stride %u, requested frames %.3f, movement frames %d",
-			i, direction, distance, strides[direction], count, frames);
+			i, direction, distance, stride, count, frames);
 		for (int j = 1; j <= frames; ++j) {
 			step.position = Common::Point(from.x + (int)(dx * j / frames), from.y + (int)(dy * j / frames));
 			appendFrame(step, 1 + step.frame % 12);
@@ -359,7 +364,7 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, const Common::Array
 }
 
 bool RunawayWalkPath::isSingleStep() const {
-	if (_points.size() != 1)
+	if (_waypoints.size() != 1)
 		return false;
 	Common::Point position = _position;
 	uint movements = 0;
@@ -394,6 +399,7 @@ uint RunawayWalkPath::advance(uint elapsed, Common::Point &position, byte &facin
 		position = _position = step.position;
 		facing = step.facing;
 		_frame = step.frame;
+		_zone = step.zone;
 	}
 	return footsteps;
 }
