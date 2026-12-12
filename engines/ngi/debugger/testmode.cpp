@@ -23,6 +23,7 @@
 #include "common/debug-channels.h"
 #include "common/hash-str.h"
 
+#include "common/compression/deflate.h"
 #include "common/config-manager.h"
 #include "common/fs.h"
 #include "common/str-enc.h"
@@ -391,6 +392,16 @@ Common::String &itemAtName() { // function-local static: no global destructor
 	return name;
 }
 uint32 g_setupTime = 0;
+// saveload=MS: MS ms after the setup the game is saved, Dude is moved away and the save is loaded
+int g_saveLoadAt = -1;
+uint32 g_saveLoadTime = 0;
+int g_saveLoadPhase = 0;
+// saveloadfile=PATH: nothing is saved, the file is loaded (a save of an older build)
+Common::String &saveLoadFile() { // function-local static: no global destructor
+	static Common::String path;
+	return path;
+}
+uint32 g_saveLoadFrames = 0;
 int g_visitScene = 0; // visitscene=N: the visit timer only runs while scene N is shown
 struct LadderStep {
 	int step;
@@ -539,6 +550,10 @@ void runSetup() {
 			const int colon = value.findFirstOf(':');
 			if (colon != (int)Common::String::npos)
 				itemAtName() = value.substr(colon + 1);
+		} else if (key == "saveloadfile") {
+			saveLoadFile() = value;
+		} else if (key == "saveload") {
+			g_saveLoadAt = atoi(value.c_str());
 		} else if (key == "visitscene") {
 			g_visitScene = atoi(value.c_str());
 		} else if (key == "visitdelay") {
@@ -685,6 +700,96 @@ void testmode_getInfo(TestInfo &info) {
 	info.quad = hero->getBounds();
 }
 
+// saveload=MS: the hero and the pictures have to come back, the animations are only logged
+// (a plain ANI is written by its top left and read as a pivot: F2BC4, F2CC8)
+Common::String saveLoadState(const char *what) {
+	const Scene *scene = g_ngi->_currentScene;
+	Common::String hero = "no hero";
+
+	if (g_ngi->_aniMan) {
+		const AniObject *ani = g_ngi->_aniMan;
+		hero = Common::String::format("%d,%d z %g visible %d statics %d", ani->getCenter().x, ani->getCenter().y, ani->_z, (ani->_flags & 4) != 0,
+			ani->currStatics() ? ani->currStatics()->_id : -1);
+	}
+	uint32 hash = 0;
+	uint count = 0;
+	for (const AniObject *ani : scene->_aniObjects) {
+		if (ani->currMovement())
+			continue;
+		const Common::String line = Common::String::format("%d/%d %d,%d %02x %d", ani->_id, ani->_copyId, ani->pivotX(), ani->pivotY(),
+			ani->_flags, ani->currStatics() ? ani->currStatics()->_id : -1);
+		debugC(1, kDebugInfo, "SAVELOADOBJ %s ANI %s", what, line.c_str());
+	}
+	for (const PictureObject *picture : scene->_pictureObjects) {
+		const Common::String line = Common::String::format("%d/%d %d,%d %02x", picture->_id, picture->_copyId, picture->pivotX(), picture->pivotY(),
+			picture->_flags);
+		debugC(1, kDebugInfo, "SAVELOADOBJ %s PIC %s", what, line.c_str());
+		hash = hash * 31 + Common::hashit(line.c_str());
+		count++;
+	}
+	return Common::String::format("scene %d hero %s objects %u hash %08x", scene ? scene->_sceneId : 0, hero.c_str(), count, hash);
+}
+
+Common::String &saveLoadSaved() {
+	static Common::String state;
+	return state;
+}
+
+void updateSaveLoad(uint32 elapsed) {
+	if (!g_setupDone || g_saveLoadAt < 0 || !g_ngi->_currentScene)
+		return;
+
+	switch (g_saveLoadPhase) {
+	case 0:
+		g_saveLoadTime += elapsed;
+		// the hero has to stand: a moving one is saved at the place he came from
+		if (g_saveLoadTime < static_cast<uint32>(g_saveLoadAt) || (g_ngi->_aniMan && g_ngi->_aniMan->currMovement()))
+			return;
+		saveLoadSaved() = saveLoadState("saved");
+		debugC(1, kDebugInfo, "INFO t %u SAVELOAD saved %s", g_system->getMillis(), saveLoadSaved().c_str());
+		if (saveLoadFile().empty() && g_ngi->saveGameState(9, "saveload", false).getCode() != Common::kNoError)
+			warning("TESTMODE: the save failed");
+		g_saveLoadPhase = 1;
+		g_saveLoadFrames = 0;
+		break;
+	case 1:
+		// the shot of the saved scene comes first, then the hero goes away
+		if (++g_saveLoadFrames == 60 && g_ngi->_aniMan)
+			g_ngi->_aniMan->setPos(150, 150);
+		if (g_saveLoadFrames < 70)
+			return;
+		warning("TESTMODE: load the save");
+		{
+			// the Event Recorder only serves the saves that existed at the recording
+			const Common::FSNode file = saveLoadFile().empty() ? Common::FSNode(ConfMan.getPath("savepath")).getChild(g_ngi->getSaveStateName(9)) :
+				Common::FSNode(Common::Path(saveLoadFile()));
+			Common::ScopedPtr<Common::SeekableReadStream> stream(Common::wrapCompressedReadStream(file.createReadStream()));
+
+			g_ngi->deleteModalObject();
+			if (!stream)
+				warning("TESTMODE: cannot read %s", file.getPath().toString().c_str());
+			else if (!g_ngi->_gameLoader->readSavegame(*stream))
+				warning("TESTMODE: the load failed");
+		}
+		g_saveLoadPhase = 2;
+		g_saveLoadFrames = 0;
+		break;
+	case 2:
+		// the scene is entered again and the entrance queue is over
+		if (g_ngi->_gameLoader->_preloadSceneId || ++g_saveLoadFrames < 120)
+			return;
+		{
+			const Common::String state = saveLoadState("loaded");
+			debugC(1, kDebugInfo, "INFO t %u SAVELOAD loaded %s", g_system->getMillis(), state.c_str());
+			debugC(1, kDebugInfo, "INFO t %u SAVELOAD %s", g_system->getMillis(), state == saveLoadSaved() ? "same" : "differs");
+		}
+		g_saveLoadPhase = 3;
+		break;
+	default:
+		break;
+	}
+}
+
 void testmode_update(uint32 elapsed) {
 	g_frame++;
 	g_elapsed = elapsed;
@@ -773,6 +878,8 @@ void testmode_update(uint32 elapsed) {
 			debugC(1, kDebugInfo, "INFO t %u WATCH %s %s", g_system->getMillis(), watched()[i].c_str(), state.c_str());
 		}
 	}
+
+	updateSaveLoad(elapsed);
 
 	if (g_setupDone && g_itemAt >= 0) {
 		g_setupTime += elapsed;

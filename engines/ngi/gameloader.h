@@ -112,6 +112,8 @@ class GameLoader : public CObject {
 	PicAniInfoList savePicAniInfos(Scene *sc, int flag1, int flag2);
 
 	bool readSavegame(const char *fname);
+	/** The savegame from a stream (the test mode: the Event Recorder serves recorded saves only) */
+	bool readSavegame(Common::SeekableReadStream &stream);
 	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false);
 
 	void addVar(GameVar *var, GameVar *subvar);
