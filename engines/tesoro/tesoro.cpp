@@ -86,6 +86,11 @@ Common::Error TesoroEngine::run() {
 	if (!_world.loadGameData())
 		return Common::kReadingFailed;
 
+	// The music is on the disc's audio tracks, ripped or in the drive.
+	if (!existExtractedCDAudioFiles() && !isDataAndCDAudioReadFromSameCD())
+		warnMissingExtractedCDAudio();
+	g_system->getAudioCDManager()->open();
+
 	// Set the engine's debugger console
 	setDebugger(new Console());
 

@@ -208,6 +208,7 @@ bool World::loadGameData() {
 
 void World::updateSound() {
 	_sound.update();
+	_music.update();
 }
 
 Level *World::loadLevelFile(const char *name, int mode, int index) {
