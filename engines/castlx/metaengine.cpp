@@ -24,6 +24,7 @@
 #include "castlx/metaengine.h"
 #include "castlx/detection.h"
 #include "castlx/castlx.h"
+#include "graphics/scaler.h"
 
 namespace Castlx {
 
@@ -60,6 +61,18 @@ Common::Error CastlxMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 bool CastlxMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return checkExtendedSaves(f) ||
 		(f == kSupportsLoadingDuringStartup);
+}
+
+/**
+ * @brief A savegame made from the Options menu shows the room as it was before the menu opened
+ */
+void CastlxMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
+	if (Castlx::g_engine && Castlx::g_engine->_menuScreenCopy.getPixels()) {
+		const Graphics::Surface &screen = Castlx::g_engine->_menuScreenCopy;
+		createThumbnail(&thumb, (const uint8 *)screen.getPixels(), screen.w, screen.h, Castlx::g_engine->_menuPaletteCopy);
+	} else {
+		MetaEngine::getSavegameThumbnail(thumb);
+	}
 }
 
 #if PLUGIN_ENABLED_DYNAMIC(CASTLX)

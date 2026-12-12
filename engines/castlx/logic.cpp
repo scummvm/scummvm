@@ -971,6 +971,10 @@ void CastlxEngine::eraseMenuMoveGuides() {
  * The original uses a single save file, CASTLX.BKP: the ScummVM save and load dialogs replace it
  */
 void CastlxEngine::handleOptionsMenu() {
+	// Kept for the thumbnail of a savegame made from this menu, which shows the room without the menu
+	_menuScreenCopy.copyFrom(*_surfaceV);
+	memcpy(_menuPaletteCopy, _currentPalette, 768);
+
 	for (;;) {
 		stopMusic();
 		_blendingCol1[0] = 200;
@@ -1026,6 +1030,7 @@ void CastlxEngine::handleOptionsMenu() {
 			cleanEvents();
 			int room = _pendingRoom;
 			_pendingRoom = -1;
+			_menuScreenCopy.free();
 			goRoom(room);
 			return;
 		}
@@ -1039,6 +1044,7 @@ void CastlxEngine::handleOptionsMenu() {
 			eraseAllMessages();
 		}
 
+		_menuScreenCopy.free();
 		if (choice == 3) {
 			cleanEvents();
 			restartGame();

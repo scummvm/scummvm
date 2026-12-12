@@ -1111,6 +1111,11 @@ public:
 		Common::Serializer s(stream, nullptr);
 		return syncGame(s);
 	}
+	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
+
+	// The screen as it was when the Options menu opened, for the savegame thumbnail
+	Graphics::Surface _menuScreenCopy;
+	byte _menuPaletteCopy[768];
 };
 
 extern CastlxEngine *g_engine;

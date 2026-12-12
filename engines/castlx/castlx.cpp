@@ -187,6 +187,7 @@ CastlxEngine::~CastlxEngine() {
 	delete _screen;
 	delete[] _gstPtr;
 	delete _sound;
+	_menuScreenCopy.free();
 	delete[] _song0;
 	delete[] _song1;
 	delete[] _backgroundImgPtr;
@@ -1737,6 +1738,25 @@ Common::Error CastlxEngine::run() {
 /**
  * @brief Same content as the original CASTLX.BKP: script variables, inventory, trash bin, then the game flags
  */
+/**
+ * @brief Save with the room number in front of the description, for debugging purposes.
+ * ScummVM can't prefill the description of its save dialog, so the room number is added in front of it,
+ * and replaced when an existing savegame is overwritten. The autosave slot is left alone:
+ * ScummVM checks its description before overwriting it.
+ */
+Common::Error CastlxEngine::saveGameState(int slot, const Common::String &desc, bool isAutosave) {
+	if (isAutosave || slot == getAutosaveSlot())
+		return Engine::saveGameState(slot, desc, isAutosave);
+
+	Common::String saveName = desc;
+	if (saveName.hasPrefix("Room ")) {
+		const char *separator = strstr(saveName.c_str(), ": ");
+		if (separator)
+			saveName = Common::String(separator + 2);
+	}
+	return Engine::saveGameState(slot, Common::String::format("Room %2d: %s", _defineArray[0]._value, saveName.c_str()), isAutosave);
+}
+
 Common::Error CastlxEngine::syncGame(Common::Serializer &s) {
 	if (!s.syncVersion(kSavegameVersion))
 		return Common::kUnknownError;
