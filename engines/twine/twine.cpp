@@ -535,6 +535,14 @@ bool TwinEEngine::loadLba2DemoCheckpoint(int32 checkpoint) {
 	return true;
 }
 
+Common::Error TwinEEngine::loadGameState(int slot) {
+	// Engine::loadGameState autosaves before opening the requested file.
+	_loadingAutosave = slot == getAutosaveSlot();
+	const Common::Error result = Engine::loadGameState(slot);
+	_loadingAutosave = false;
+	return result;
+}
+
 Common::Error TwinEEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	debug("load game stream");
 	if (!_gameState->loadGame(stream)) {
@@ -623,7 +631,7 @@ void TwinEEngine::initConfigurations() {
 	_cfgfile._languageId = getLanguageTypeIndex(lng);
 	ConfMan.registerDefault("audio_language", ListLanguage[_cfgfile._languageId].voice);
 
-	_cfgfile.FlagDisplayText = isLBA2() ? ConfGetBoolOrDefault("subtitles", ConfGetBoolOrDefault("displaytext", true)) : ConfGetBoolOrDefault("displaytext", true);
+	_cfgfile.FlagDisplayText = ConfMan.getBool("subtitles");
 	const Common::String midiType = ConfGetOrDefault("miditype", "auto");
 	if (midiType == "None") {
 		_cfgfile.MidiType = MIDIFILE_NONE;

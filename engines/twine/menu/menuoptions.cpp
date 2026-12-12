@@ -434,48 +434,40 @@ bool MenuOptions::newGameMenu() {
 	return true;
 }
 
-int MenuOptions::chooseSave(TextId textIdx, bool showEmptySlots) {
+int MenuOptions::chooseSave(TextId textIdx) {
 	const SaveStateList &savegames = _engine->getSaveSlots();
-	if (savegames.empty() && !showEmptySlots) {
-		return -1;
-	}
-
-	_engine->_text->initDial(TextBankId::Options_and_menus);
+	const bool saving = textIdx == TextId::kCreateSaveGame;
+	const int autosaveSlot = _engine->getAutosaveSlot();
 
 	MenuSettings saveFiles;
 	saveFiles.addButton(TextId::kReturnMenu);
 
-	const int maxButtons = _engine->getMetaEngine()->getMaximumSaveSlot() + 1;
-	uint savesIndex = 0;
-	for (int i = 1; i < maxButtons; ++i) {
-		if (savesIndex < savegames.size()) {
-			const SaveStateDescriptor &savegame = savegames[savesIndex];
-			if (savegame.getSaveSlot() == i - 1) {
-				// manually creating a savegame should not overwrite the autosave slot
-				if (textIdx != TextId::kCreateSaveGame || i > 1) {
-					saveFiles.addButton(savegame.getDescription().c_str(), i);
-				}
-				++savesIndex;
-			} else if (showEmptySlots) {
-				saveFiles.addButton("EMPTY", i);
-			}
-		} else if (showEmptySlots) {
-			saveFiles.addButton("EMPTY", i);
+	const int lastSlot = MIN(kNumMenuSaveSlots - 1, _engine->getMetaEngine()->getMaximumSaveSlot());
+	uint index = 0;
+	for (int slot = 0; slot <= lastSlot; ++slot) {
+		const SaveStateDescriptor *save = nullptr;
+		if (index < savegames.size() && savegames[index].getSaveSlot() == slot) {
+			save = &savegames[index++];
+		}
+		if (slot == autosaveSlot && textIdx != TextId::kContinueGame) {
+			continue;
+		}
+		if (save) {
+			saveFiles.addButton(save->getDescription().c_str(), slot);
+		} else if (saving) {
+			saveFiles.addButton("EMPTY", slot);
 		}
 	}
 
-	const int32 id = _engine->_menu->doGameMenu(&saveFiles);
-	switch (id) {
-	case kQuitEngine:
-	case (int32)TextId::kReturnMenu:
+	if (saveFiles.getButtonCount() == 1) {
 		return -1;
-	default:
-		const int slot = saveFiles.getButtonState(id) - 1;
-		debug("Selected savegame slot %d", slot);
-		return slot;
 	}
-
-	return -1;
+	_engine->_text->initDial(TextBankId::Options_and_menus);
+	const int32 id = _engine->_menu->doGameMenu(&saveFiles);
+	if (id == kQuitEngine || id == (int32)TextId::kReturnMenu) {
+		return -1;
+	}
+	return saveFiles.getButtonState(id);
 }
 
 bool MenuOptions::continueGameMenu() {
@@ -509,13 +501,15 @@ bool MenuOptions::saveGameMenu() {
 		return false;
 	}
 	_engine->restoreFrontBuffer();
-	const int slot = chooseSave(TextId::kCreateSaveGame, true);
+	const int slot = chooseSave(TextId::kCreateSaveGame);
 	if (slot >= 0) {
 		char buf[30];
 		strncpy(buf, _engine->_gameState->_sceneName, sizeof(buf));
 		buf[sizeof(buf) - 1] = '\0';
 		_engine->restoreFrontBuffer();
-		enterText(TextId::kEnterYourNewName, buf, sizeof(buf));
+		if (!enterText(TextId::kEnterYourNewName, buf, sizeof(buf))) {
+			return false;
+		}
 		// may not be empty
 		if (buf[0] == '\0') {
 			Common::strlcpy(buf, _engine->_gameState->_sceneName, sizeof(buf));

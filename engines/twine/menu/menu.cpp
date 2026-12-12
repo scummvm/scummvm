@@ -153,20 +153,9 @@ void Menu::buildMainMenu() {
 		return;
 	}
 
-	// LBA2 BuildGameMainMenu: Resume if CURRENTSAVE exists; Load if any other save exists;
-	// Save if the session is still running and SavingEnable would be true.
 	const SaveStateList &saves = _engine->getSaveSlots();
-	const int autosaveSlot = _engine->getAutosaveSlot();
-	bool hasAutosave = false;
-	bool hasPlayerSaves = false;
-	for (uint i = 0; i < saves.size(); ++i) {
-		if (saves[i].getSaveSlot() == autosaveSlot) {
-			hasAutosave = true;
-		} else {
-			hasPlayerSaves = true;
-		}
-	}
-	const bool showResume = _engine->_canResumeGame || hasAutosave;
+	const bool hasSaves = !saves.empty() && saves.front().getSaveSlot() < MenuOptions::kNumMenuSaveSlots;
+	const bool showResume = _engine->_canResumeGame || (hasSaves && saves.front().getSaveSlot() == _engine->getAutosaveSlot());
 	const bool canSave = !_engine->isDemo() && _engine->_canResumeGame && _engine->canSaveGameStateCurrently();
 	// Original only raises the box when the Resume row is present.
 	_mainMenuState.setButtonsBoxHeight(showResume ? 335 : 275);
@@ -174,7 +163,7 @@ void Menu::buildMainMenu() {
 		_mainMenuState.addButton(TextId::toContinueGame);
 	}
 	_mainMenuState.addButton(TextId::toNewGame);
-	if (hasPlayerSaves) {
+	if (hasSaves) {
 		_mainMenuState.addButton(TextId::toLoadGame);
 	}
 	if (canSave) {
@@ -890,6 +879,50 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 	return (int32)menuSettings->getActiveButtonTextId();
 }
 
+void Menu::handleLba2Option(TextId selected) {
+	ConfigFile &cfg = _engine->_cfgfile;
+	switch (selected) {
+	case TextId::toReverseStereoOff:
+	case TextId::toReverseStereoOn:
+		cfg.ReverseStereo = !cfg.ReverseStereo;
+		ConfMan.setBool("reversestereo", cfg.ReverseStereo);
+		break;
+	case TextId::toMovieCameraOff:
+	case TextId::toMovieCameraOn:
+		cfg.AllCameras = !cfg.AllCameras;
+		ConfMan.setBool("allcameras", cfg.AllCameras);
+		break;
+	case TextId::kCustomAutoCameraCentering:
+	case TextId::kCustomClassicCamera:
+		cfg.FollowCamera = !cfg.FollowCamera;
+		ConfMan.setBool("followcamera", cfg.FollowCamera);
+		break;
+	case TextId::toVideoSmall:
+	case TextId::toVideoFull:
+		cfg.VideoFullScreen = !cfg.VideoFullScreen;
+		ConfMan.setBool("videofullscreen", cfg.VideoFullScreen);
+		break;
+	case TextId::kCustomFullscreenDisplayOn:
+	case TextId::kCustomFullscreenDisplayOff:
+		cfg.DisplayFullScreen = !cfg.DisplayFullScreen;
+		ConfMan.setBool("fullscreen", cfg.DisplayFullScreen);
+		_engine->_system->beginGFXTransaction();
+		_engine->_system->setFeatureState(OSystem::kFeatureFullscreenMode, cfg.DisplayFullScreen);
+		_engine->_system->endGFXTransaction();
+		break;
+	case TextId::toDisplayTextOff:
+	case TextId::toDisplayTextOn:
+		cfg.FlagDisplayText = !cfg.FlagDisplayText;
+		ConfMan.setBool("subtitles", cfg.FlagDisplayText);
+		break;
+	case TextId::toKeyboardConfig:
+		_engine->configureControls();
+		break;
+	default:
+		break;
+	}
+}
+
 int32 Menu::advoptionsMenu() {
 	_engine->restoreFrontBuffer();
 	if (_engine->isLba2Classic()) {
@@ -909,28 +942,7 @@ int32 Menu::advoptionsMenu() {
 			return 0;
 		}
 		if (_engine->isLba2Classic()) {
-			if (selected == (int32)TextId::toReverseStereoOff || selected == (int32)TextId::toReverseStereoOn) {
-				_engine->_cfgfile.ReverseStereo = !_engine->_cfgfile.ReverseStereo;
-				ConfMan.setBool("reversestereo", _engine->_cfgfile.ReverseStereo);
-			} else if (selected == (int32)TextId::toMovieCameraOff || selected == (int32)TextId::toMovieCameraOn) {
-				_engine->_cfgfile.AllCameras = !_engine->_cfgfile.AllCameras;
-				ConfMan.setBool("allcameras", _engine->_cfgfile.AllCameras);
-			} else if (selected == (int32)TextId::kCustomAutoCameraCentering || selected == (int32)TextId::kCustomClassicCamera) {
-				_engine->_cfgfile.FollowCamera = !_engine->_cfgfile.FollowCamera;
-				ConfMan.setBool("followcamera", _engine->_cfgfile.FollowCamera);
-			} else if (selected == (int32)TextId::toVideoSmall || selected == (int32)TextId::toVideoFull) {
-				_engine->_cfgfile.VideoFullScreen = !_engine->_cfgfile.VideoFullScreen;
-				ConfMan.setBool("videofullscreen", _engine->_cfgfile.VideoFullScreen);
-			} else if (selected == (int32)TextId::kCustomFullscreenDisplayOn || selected == (int32)TextId::kCustomFullscreenDisplayOff) {
-				_engine->_cfgfile.DisplayFullScreen = !_engine->_cfgfile.DisplayFullScreen;
-				ConfMan.setBool("fullscreen", _engine->_cfgfile.DisplayFullScreen);
-				_engine->_system->beginGFXTransaction();
-				_engine->_system->setFeatureState(OSystem::kFeatureFullscreenMode, _engine->_cfgfile.DisplayFullScreen);
-				_engine->_system->endGFXTransaction();
-			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
-				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
-				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
-			}
+			handleLba2Option((TextId)selected);
 			// Detail level is adjusted with left/right on the row.
 			continue;
 		}
@@ -1103,20 +1115,8 @@ int32 Menu::optionsMenu() {
 		if (_engine->isLBA2()) {
 			if (selected == (int32)TextId::toSoundVolume) {
 				checkMenuQuit(volumeOptions());
-			} else if (selected == (int32)TextId::toReverseStereoOff || selected == (int32)TextId::toReverseStereoOn) {
-				_engine->_cfgfile.ReverseStereo = !_engine->_cfgfile.ReverseStereo;
-				ConfMan.setBool("reversestereo", _engine->_cfgfile.ReverseStereo);
-			} else if (selected == (int32)TextId::toMovieCameraOff || selected == (int32)TextId::toMovieCameraOn) {
-				_engine->_cfgfile.AllCameras = !_engine->_cfgfile.AllCameras;
-				ConfMan.setBool("allcameras", _engine->_cfgfile.AllCameras);
-			} else if (selected == (int32)TextId::toVideoSmall || selected == (int32)TextId::toVideoFull) {
-				_engine->_cfgfile.VideoFullScreen = !_engine->_cfgfile.VideoFullScreen;
-				ConfMan.setBool("videofullscreen", _engine->_cfgfile.VideoFullScreen);
-			} else if (selected == (int32)TextId::toDisplayTextOff || selected == (int32)TextId::toDisplayTextOn) {
-				_engine->_cfgfile.FlagDisplayText = !_engine->_cfgfile.FlagDisplayText;
-				ConfMan.setBool("displaytext", _engine->_cfgfile.FlagDisplayText);
-			} else if (selected == (int32)TextId::toKeyboardConfig) {
-				_engine->configureControls();
+			} else {
+				handleLba2Option((TextId)selected);
 			}
 			continue;
 		}

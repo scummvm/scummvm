@@ -1260,11 +1260,15 @@ void Scene::checkZoneSce(int32 actorIdx) {
 							break;
 						}
 						foundExteriorCamera = true;
-						_engine->_cameraZone = true;
 						const int flags = zone->infoData.generic.info7;
-						if ((flags & ZONE_OBLIGATOIRE) || (!(flags & ZONE_ACTIVE) && _engine->_cfgfile.AllCameras)) {
+						if (!(flags & ZONE_OBLIGATOIRE) && !_engine->_cfgfile.AllCameras) {
+							break;
+						}
+						if ((flags & ZONE_OBLIGATOIRE) || !(flags & ZONE_ACTIVE)) {
 							setZoneCamera(*zone);
 							zone->infoData.generic.info7 |= ZONE_ACTIVE;
+						} else {
+							_engine->_cameraZone = true;
 						}
 						break;
 					}

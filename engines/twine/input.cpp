@@ -73,6 +73,7 @@ bool Input::toggleActionIfActive(TwinEActionType actionType) {
 }
 
 void Input::resetActionStates() {
+	_cameraDrag = Common::Point();
 	for (int i = 0; i < TwinEActionType::Max; ++i) {
 		_actionStates[i] = false;
 	}
@@ -127,6 +128,8 @@ void Input::enableKeyMap(const char *id) {
 			keymap->setEnabled(keymapId == id);
 		}
 	}
+	// The disabled keymap will no longer receive release events.
+	resetActionStates();
 	_currentKeyMap = id;
 	debugC(1, TwinE::kDebugInput, "enable keymap %s", id);
 }
