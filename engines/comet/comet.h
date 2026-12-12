@@ -145,9 +145,6 @@ protected:
 };
 
 class CometEngine : public Engine {
-protected:
-	Common::Error run() override;
-
 public:
 	CometEngine(OSystem *syst, const CometGameDescription *gameDesc);
 	~CometEngine() override;
@@ -160,8 +157,6 @@ public:
 
 	Common::Language getLanguage() const { return _language; }
 	void setLanguage(Common::Language language);
-	// The letter of a language's text file (T French, E English, S Spanish, D German, I Italian)
-	static char languageLetter(Common::Language language);
 	const Common::String& getTargetName() const { return _targetName; }
 	bool isFloppy() const { return getFeatures() & GF_FLOPPY; }
 	// The playable demo is the floppy game with its own start, banner and no saved games
@@ -170,42 +165,25 @@ public:
 	// First letter of a language's text file in this version
 	char textFileLetter(Common::Language language) const;
 
-	const CometGameDescription *_gameDescription;
-
-private:
-
-//protected:
-// Everything is public during the transition phase to more object-oriented design
-public:
 	Common::RandomSource *_rnd;
 
 	Screen *_screen;
 	Dialog *_dialog;
-	ScriptInterpreter *_script;
 	Scene *_scene;
 	AnimationManager *_animationMan;
 	ResourceManager *_res;
 	Input *_input;
-
-	ScreenResource *_sceneBackgroundResource;
 	TalkText *_talkText;
 
-	byte *_tempScreen;
-
 	TextReader *_textReader;
-	Common::Language _language;
 	TextResource *_globalStrings, *_inventoryItemNames;
 
 	Gui *_gui;
-	AnimationCel *_mouseCursors[7];
 
 	int16 _animationType;
 
 	Actors *_actors;
 
-	int _itemX, _itemY, _itemDirection;
-
-	int _paletteStatus;
 	byte _paletteBrightness, _paletteRedness;
 	bool _clearScreenRequest;
 
@@ -213,26 +191,16 @@ public:
 
 	// 0..15, as on the options screen
 	int _gameSpeed;
-	// When the next game tick or cut-scene frame is due, and the start of the retrace clock (milliseconds)
-	uint32 _nextTickMillis;
-	uint32 _retraceBase;
 
 	bool _loadgameRequested;
-
-	int16 _startupModuleNumber, _startupSceneNumber;
 	int16 _moduleNumber, _sceneNumber;
-	int16 _currentModuleNumber, _currentSceneNumber;
-	int16 _prevModuleNumber, _prevSceneNumber;
 
-	AnimationResource *_bubbleSprite, *_heroSprite, *_inventoryItemSprites, *_cursorSprite, *_iconSprite;
-	AnimationResource *_sceneDecorationSprite;
+	AnimationResource *_inventoryItemSprites, *_iconSprite;
 	const byte *_currCursorSprite;
-	SystemMouseCursor *_systemMouseCursor;
 
-	byte *_screenPalette, *_backupPalette;
+	byte *_screenPalette;
 
-	byte *_gamePalette, *_flashbakPal;
-	byte *_introPalette1, *_introPalette2;
+	byte *_gamePalette;
 
 	int _gameLoopCounter;
 	bool _endIntroLoop;
@@ -248,80 +216,34 @@ public:
 	// Audio
 	MusicPlayer *_music;
 
-	// Sprite array
-	Common::Array<SpriteDraw> _spriteDrawQueue;
-
 	// Filenames
-	Common::String _animPakName, _scenePakName, _scriptFileName;
+	Common::String _animPakName;
 
 	Audio::SoundHandle _sampleHandle;
 	SoundResource *_soundResource;
 	int _currSoundResourceIndex;
 
-	void initAndLoadGlobalData();
-	void loadGlobalTextData();
-	void initData();
-
-	bool isKeyInputEnabled();
-	void handleKeyInput();
 	void syncUpdate(bool screenUpdate = true);
-	bool isTickDue(uint32 millis);
-	void presentAndSleep(uint32 dueMillis);
-	void waitForCutsceneFrame();
-
-	void drawTextIllsmouth();
-	// Script variable 1000 of the demo: 0 while the slide show runs, 1 while playing
-	bool isDemoPlaying() const { return _scriptVars[0] != 0; }
-	void drawDemoBanner();
 
 	void useCurrentInventoryItem();
-	void checkCurrentInventoryItem();
-
-	void setModuleAndScene(int moduleNumber, int sceneNumber);
-	void updateWalkToDirection(int walkDirection);
-	void updateGame();
-	void updateModuleNumber();
-	void updateSceneNumber();
-	void getItemInSight();
-	void lookAtItemInSight(bool showText);
-	void buildSpriteDrawQueue();
-	void addToSpriteDrawQueue(int y, int actorIndex, int insertIndex);
-	void enqueueSceneDecorationForDrawing();
 	void enqueueActorForDrawing(int y, int actorIndex);
-	void updateHeroLife();
-	void resetVars();
-
-	void drawSpriteQueue();
-	void drawActor(int actorIndex);
-
-	void freeAnimationsAndSceneDecoration();
 
 	AnimationFrame *getAnimationFrame(int animationSlot, int animIndex, int animFrameIndex);
-
-	void updateScreen();
 
 	// cursorSprite = NULL uses the engine's system cursor
 	void setMouseCursor(int cursorNum);
 	void setMouseCursorSprite(const AnimationCel *cursorSprite);
-	void updateMouseCursor();
 
 	int16 randomValue(int maxValue);
 
 	void drawBubble(int x1, int y1, int x2, int y2);
 	void beep();
 	void exitGame();
-	int _beepCount;
 
 	// Scene
 	void initSceneBackground(bool loadingGame = false);
-	void loadSceneBackground();
-	void loadSceneDecoration();
-	void drawSceneDecoration();
 
 	int handleSceneExitCollision(int sceneExitIndex);
-	int handleLeftRightSceneExitCollision(int newModuleNumber, int newSceneNumber);
-
-	void handleSceneChange(int sceneNumber, int moduleNumber);
 
 	void drawLineOfSight();
 
@@ -333,7 +255,6 @@ public:
 	// Script
 	int16 *_systemVars[256];
 	int16 _scriptVars[256];
-	void loadAndRunScript(bool loadingGame = false);
 
 	bool rectCompare(const Common::Rect &rect1, const Common::Rect &rect2);
 
@@ -345,7 +266,6 @@ public:
 	bool isPlayerInZone(int x1, int y1, int x2, int y2);
 
 	// Save/load
-
 	// Saving and loading are blocked inside a screen or wait with a loop of its own, where the original cannot open its menu.
 	bool _saveBlocked = false;
 	// Set while the game's own menu shows the ScummVM save or load dialog
@@ -358,18 +278,9 @@ public:
 	static const int kAutosaveSlot = 999;
 	int getAutosaveSlot() const override { return kAutosaveSlot; }
 	void createSaveThumbnail(Graphics::Surface &thumb);
-	void restartGame();
-	bool importOriginalSave(Common::SeekableReadStream &in);
-	void finishLoadedState();
-	void runLoadScreenRequest();
 
 	void syncAsPoint(Common::Serializer &s, Common::Point &point);
 	void syncAsRect(Common::Serializer &s, Common::Rect &rect);
-
-	void syncScriptVars(Common::Serializer &s);
-	void syncModuleSceneInfo(Common::Serializer &s);
-	void syncPaletteInfo(Common::Serializer &s);
-	void sync(Common::Serializer &s);
 
 	int handleMap();
 
@@ -378,14 +289,117 @@ public:
 
 	void playCutscene(int fileIndex, int frameListIndex, int backgroundIndex, int loopCount, int soundFramesCount, byte *soundFramesData);
 
-	// Beams
-	Common::Array<Beam> _beams;
-
 	// Unused in Comet CD
 	//byte _beamColor;
 	//int _beamColorIncr;
 
 	void addBeam(int x1, int y1, int x2, int y2);
+	void delayMillis(int ms);
+
+	// Misc
+	int calcDirection(int fromX, int fromY, int toX, int toY);
+
+protected:
+	Common::Error run() override;
+	// The letter of a language's text file (T French, E English, S Spanish, D German, I Italian)
+	static char languageLetter(Common::Language language);
+
+	const CometGameDescription *_gameDescription;
+	ScriptInterpreter *_script;
+
+	ScreenResource *_sceneBackgroundResource;
+
+	byte *_tempScreen;
+	Common::Language _language;
+	AnimationCel *_mouseCursors[7];
+
+	int _itemX, _itemY, _itemDirection;
+
+	int _paletteStatus;
+
+	// When the next game tick or cut-scene frame is due, and the start of the retrace clock (milliseconds)
+	uint32 _nextTickMillis;
+	uint32 _retraceBase;
+
+	int16 _startupModuleNumber, _startupSceneNumber;
+	int16 _currentModuleNumber, _currentSceneNumber;
+	int16 _prevModuleNumber, _prevSceneNumber;
+
+	AnimationResource *_bubbleSprite, *_heroSprite, *_cursorSprite;
+	AnimationResource *_sceneDecorationSprite;
+	SystemMouseCursor *_systemMouseCursor;
+
+	byte *_backupPalette;
+
+	byte *_flashbakPal;
+	byte *_introPalette1, *_introPalette2;
+
+	// Sprite array
+	Common::Array<SpriteDraw> _spriteDrawQueue;
+
+	// Filenames
+	Common::String _scenePakName, _scriptFileName;
+
+	void initAndLoadGlobalData();
+	void loadGlobalTextData();
+	void initData();
+
+	bool isKeyInputEnabled();
+	void handleKeyInput();
+	bool isTickDue(uint32 millis);
+	void presentAndSleep(uint32 dueMillis);
+	void waitForCutsceneFrame();
+
+	void drawTextIllsmouth();
+	// Script variable 1000 of the demo: 0 while the slide show runs, 1 while playing
+	bool isDemoPlaying() const { return _scriptVars[0] != 0; }
+	void drawDemoBanner();
+	void checkCurrentInventoryItem();
+
+	void setModuleAndScene(int moduleNumber, int sceneNumber);
+	void updateWalkToDirection(int walkDirection);
+	void updateGame();
+	void updateModuleNumber();
+	void updateSceneNumber();
+	void getItemInSight();
+	void lookAtItemInSight(bool showText);
+	void buildSpriteDrawQueue();
+	void addToSpriteDrawQueue(int y, int actorIndex, int insertIndex);
+	void enqueueSceneDecorationForDrawing();
+	void updateHeroLife();
+	void resetVars();
+
+	void drawSpriteQueue();
+	void drawActor(int actorIndex);
+
+	void freeAnimationsAndSceneDecoration();
+
+	void updateScreen();
+	void updateMouseCursor();
+	int _beepCount;
+
+	// Scene
+	void loadSceneBackground();
+	void loadSceneDecoration();
+	void drawSceneDecoration();
+	int handleLeftRightSceneExitCollision(int newModuleNumber, int newSceneNumber);
+
+	void handleSceneChange(int sceneNumber, int moduleNumber);
+
+	// Script
+	void loadAndRunScript(bool loadingGame = false);
+	void restartGame();
+	bool importOriginalSave(Common::SeekableReadStream &in);
+	void finishLoadedState();
+	void runLoadScreenRequest();
+
+	void syncScriptVars(Common::Serializer &s);
+	void syncModuleSceneInfo(Common::Serializer &s);
+	void syncPaletteInfo(Common::Serializer &s);
+	void sync(Common::Serializer &s);
+
+	// Beams
+	Common::Array<Beam> _beams;
 	void drawBeam(int x1, int y1, int x2, int y2);
 	void drawBeams();
 
@@ -395,11 +409,6 @@ public:
 	void cometMainLoop();
 	void museumMainLoop();
 	void checkPauseGame();
-	void delayMillis(int ms);
-
-public:
-	// Misc
-	int calcDirection(int fromX, int fromY, int toX, int toY);
 };
 
 } // End of namespace Comet

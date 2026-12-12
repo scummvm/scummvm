@@ -41,14 +41,11 @@ public:
 	void setAnimationIndex(int index);
 	void stopWalking();
 	void setPosition(int x, int y);
-	void updateLife(int lifeDelta);
 	bool startWalking(int x, int y);
 	bool startWalkToX(int x);
 	bool startWalkToY(int y);
 	bool startWalkToXY(int x, int y);
-	void updateWalkToDirection(int direction);
 	void updateMovement();
-	void updateAnimation();
 	void updateActorAnimation();
 	void loadSprite(int animationSlot);
 	void unloadSprite();
@@ -65,21 +62,6 @@ public:
 	void draw();
 	void updateHealth();
 	void sync(Common::Serializer &s);
-protected:
-	void saveWalkDestXY();
-	void updateDirection();
-	void getNextWalkDestXY(int &x, int &y);
-	bool updatePosition(Common::Rect &obstacleRect);
-	void updateWalking(bool skipCollision, Common::Rect &obstacleRect);
-	void handleCollision(Common::Rect &obstacleRect);
-	void moveAroundObstacle(Common::Rect &obstacleRect);
-	void moveAroundSceneBounds();
-	void updatePortraitAnimation();
-	uint16 checkCollision(Common::Rect &testRect, Common::Rect &obstacleRect);
-	uint16 updateCollision(uint16 collisionType);
-public://protected:
-	CometEngine *_vm;
-	int _itemIndex;
 	int16 _x, _y;
 	int16 _directionAdd, _direction;
 	byte _flag2;
@@ -95,7 +77,6 @@ public://protected:
 	int16 _savedWalkDestX, _savedWalkDestY;
 	int16 _clipX1, _clipY1, _clipX2, _clipY2;
 	bool _visible;
-public:
 	int16 _animationSlot;
 	byte _textColor;
 	int16 _life;
@@ -104,6 +85,25 @@ public:
 	int16 _animPlayFrameIndex;
 	int16 _animFrameIndex;
 	int16 _textX, _textY;
+
+protected:
+	void updateLife(int lifeDelta);
+	void updateWalkToDirection(int direction);
+	void updateAnimation();
+	void saveWalkDestXY();
+	void updateDirection();
+	void getNextWalkDestXY(int &x, int &y);
+	bool updatePosition(Common::Rect &obstacleRect);
+	void updateWalking(bool skipCollision, Common::Rect &obstacleRect);
+	void handleCollision(Common::Rect &obstacleRect);
+	void moveAroundObstacle(Common::Rect &obstacleRect);
+	void moveAroundSceneBounds();
+	void updatePortraitAnimation();
+	uint16 checkCollision(Common::Rect &testRect, Common::Rect &obstacleRect);
+	uint16 updateCollision(uint16 collisionType);
+
+	CometEngine *_vm;
+	int _itemIndex;
 };
 
 const uint kActorsCount = 11;

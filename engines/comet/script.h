@@ -73,16 +73,21 @@ public:
 	ScriptInterpreter(CometEngine *vm);
 	~ScriptInterpreter();
 	void syncScripts(Common::Serializer &s);
+	int _scriptCount;
+	Script *_scripts[kMaxScriptCount];
+
+	void loadScript(const char *filename, int index);
+	void initializeScript();
+	void initializeScriptAfterLoadGame();
+	void runAllScripts();
+	int16 *getVarPointer(int varIndex);
+
+	Actor *getActor(int index);
 
 protected:
 	CometEngine *_vm;
 
-//protected:
-// Everything is public during the transition phase to more object-oriented design
-public:
 	ScriptResource *_scriptResource;
-	int _scriptCount;
-	Script *_scripts[kMaxScriptCount];
 	int _curScriptNumber;
 	bool _yield;
 
@@ -90,18 +95,10 @@ public:
 	Common::Array<Common::String> _opcodeNames;
 
 	void setupOpcodes();
-
-	void loadScript(const char *filename, int index);
-	void initializeScript();
-	void initializeScriptAfterLoadGame();
 	void initScript(int scriptNumber);
 	void runScript(int scriptNumber);
-	void runAllScripts();
-	int16 *getVarPointer(int varIndex);
 
 	bool evalBoolOp(int value1, int value2, int boolOp);
-
-	Actor *getActor(int index);
 
 	void processScriptSynchronize(Script *script);
 	void processScriptSleep(Script *script);
@@ -113,7 +110,6 @@ public:
 	bool isHeroInZone(Script *script);
 
 	// Script functions
-
 	void o1_nop(Script *script);
 	void o1_actorSetDirection(Script *script);
 	void o1_break(Script *script);
