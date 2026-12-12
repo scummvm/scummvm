@@ -110,10 +110,10 @@ void SceneStream::processRecords() {
 	_actionManager.processActionRecords();
 }
 
-void SceneStream::onSave() {
+void SceneStream::onSave(const Common::String &saveName) {
 #ifdef ENABLE_NANCY_V4
 	if (_scriptScene) {
-		_scriptScene->onSave();
+		_scriptScene->onSave(saveName);
 	}
 #endif
 }
@@ -1016,7 +1016,7 @@ void SceneStreamManager::store() {
 				continue;
 			}
 
-			stream->onSave();
+			stream->onSave(g_nancy->getSaveName());
 			saved.name = stream->getName();
 			saved.lifetime = stream->getFlags().lifetime;
 			saved.capturesInput = stream->getFlags().capturesInput;

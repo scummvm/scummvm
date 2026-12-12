@@ -103,7 +103,7 @@ public:
 	void handleInput(NancyInput &input);
 
 	// Nancy19: the scripts of the scene store what they keep in a saved game
-	void onSave();
+	void onSave(const Common::String &saveName);
 	void onPause(bool isPaused) { _actionManager.onPause(isPaused); }
 
 	// Nancy19: hands a message to the scene. Returns false when it isn't for it.

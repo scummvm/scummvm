@@ -1170,6 +1170,20 @@ OverrideRecord::~OverrideRecord() {
 	delete _canvas;
 }
 
+// OnSave(this, saveName), with nil for no name. Nancy21's ScriptingShortcuts_SC
+// writes down the puzzle scene being saved, so that loading it doesn't count
+// the puzzle twice.
+void OverrideRecord::onSave(const Common::String &saveName) {
+	lua_State *L = getLua();
+	if (saveName.empty()) {
+		lua_pushnil(L);
+	} else {
+		lua_pushstring(L, saveName.c_str());
+	}
+
+	callFunction("OnSave", 1);
+}
+
 bool OverrideRecord::setMessagingName(const Common::String &name, bool takeOver) {
 	if (name.equalsIgnoreCase(_messagingName) && !name.empty()) {
 		return true;

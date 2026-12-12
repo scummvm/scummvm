@@ -371,11 +371,11 @@ void SceneContext::end() {
 	// game is saved. The cryptograms of Nancy20 scene 5298 keep their letters
 	// that way. Before Nancy20, a function of the scene can do it instead.
 	if (g_nancy->getGameType() < kGameTypeNancy20) {
-		onSave();
+		onSave(Common::String());
 	} else {
 		const Common::Array<Record *> records = _records;
 		for (Record *record : records) {
-			record->onSave();
+			record->onSave(Common::String());
 		}
 	}
 
@@ -385,7 +385,7 @@ void SceneContext::end() {
 }
 
 // A scene that has a function for it runs that in place of its records
-void SceneContext::onSave() {
+void SceneContext::onSave(const Common::String &saveName) {
 	if (callSceneFunction("OnSave", 0)) {
 		return;
 	}
@@ -393,7 +393,7 @@ void SceneContext::onSave() {
 	// A record can make others, or take some down, while it stores its state
 	const Common::Array<Record *> records = _records;
 	for (Record *record : records) {
-		record->onSave();
+		record->onSave(saveName);
 	}
 }
 

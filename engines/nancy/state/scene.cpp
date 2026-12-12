@@ -1748,7 +1748,7 @@ void Scene::synchronize(Common::Serializer &ser) {
 
 #ifdef ENABLE_NANCY_V4
 	if (ser.isSaving() && _scriptScene) {
-		_scriptScene->onSave();
+		_scriptScene->onSave(g_nancy->getSaveName());
 	}
 #endif
 

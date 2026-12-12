@@ -257,7 +257,7 @@ public:
 
 	void updateGraphics() override;
 	void registerGraphics() override;
-	void onSave() override { callFunction("OnSave"); }
+	void onSave(const Common::String &saveName) override;
 	void onDie() override { callFunction("OnDie"); }
 	bool hasMessagingName(const Common::String &name) override;
 

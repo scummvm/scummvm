@@ -72,8 +72,8 @@ public:
 	void run(double elapsedTime);
 	void handleInput(NancyInput &input);
 
-	// Tells the records that the game is about to be saved
-	void onSave();
+	// Tells the records that the game is about to be saved under the given name
+	void onSave(const Common::String &saveName);
 
 	// Tells the records that the scene is being left, while the game goes on.
 	// They use it to undo what they did to the rest of the game, the UI for one.

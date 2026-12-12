@@ -124,10 +124,14 @@ public:
 	Common::Error loadGameState(int slot) override;
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
 	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	void secondChance();
+
+	// The name of the game being saved, which Nancy19 and later hand to the scripts
+	const Common::String &getSaveName() const { return _saveName; }
 
 	const char *getCopyrightString() const;
 	uint32 getGameFlags() const;
@@ -257,6 +261,8 @@ private:
 	uint _playerCharacter = 0;
 	Common::String _playerCharacterTree;
 	Common::String _playerCharacterDesigns[kMaxPlayerCharacters];
+
+	Common::String _saveName;
 
 	const byte _datFileMajorVersion;
 	const byte _datFileMinorVersion;

@@ -154,9 +154,10 @@ public:
 	void hold();
 	void release();
 
-	// The game is about to be saved, which is when the records that keep
-	// something across scenes store it
-	virtual void onSave() {}
+	// The game is about to be saved under the given name, which is when the
+	// records that keep something across scenes store it. The name is empty
+	// when the scene is left.
+	virtual void onSave(const Common::String &saveName) {}
 
 	// The scene of the record is being taken down
 	virtual void onDie() {}
