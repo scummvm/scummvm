@@ -545,10 +545,8 @@ void Notebook::updateBookMarks() {
 
 // CNotebookController::UpdateBuyPage (15D308)
 void Notebook::updateBuyPage(int page) {
-	if (page == kPageBuy) {
-		warnOnce("CNotebookController::ActivateGuiMenuBuy: the hint shop is not ported");
-		return;
-	}
+	if (page == kPageBuy)
+		warnOnce("STUB/untested: CNotebookController::UpdateBuyPage: the buttons of the hint shop only show the Not implemented box");
 	if (page == kPageCatalog)
 		g_ngi->_catalogManager->setOpenedByCommand(false);
 	_page = page;
