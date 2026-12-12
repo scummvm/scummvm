@@ -525,10 +525,8 @@ void CometEngine::setMouseCursor(int cursorNum) {
 }
 
 void CometEngine::setMouseCursorSprite(const AnimationCel *cursorSprite) {
-	if (isFloppy()) {
-		warning("setMouseCursorSprite() called in floppy version");
+	if (isFloppy())
 		return;
-	}
 	if (!cursorSprite) {
 		_systemMouseCursor->setCursor(&_currCursorSprite);
 	} else {
