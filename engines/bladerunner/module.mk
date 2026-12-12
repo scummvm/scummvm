@@ -22,7 +22,6 @@ MODULE_OBJS = \
 	crimes_database.o \
 	debugger.o \
 	decompress_lcw.o \
-	decompress_lzo.o \
 	dialogue_menu.o \
 	framelimiter.o \
 	fog.o \
