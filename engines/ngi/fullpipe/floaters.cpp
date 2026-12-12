@@ -354,7 +354,7 @@ void FlyPack::onUpdateAndroid(uint32 elapsed) {
 					if (_region->ptInRegion(px, py)) {
 						const float dx = fly.targetX - px;
 						const float dy = fly.targetY - py;
-						const double dst = sqrt((double)dx * (double)dx + (double)(dy * dy));
+						const double dst = sqrt((double)(dx * dx + dy * dy));
 
 						taken = dst < 300.0 || !_region->ptInRegion(fly.x, fly.y);
 					}
