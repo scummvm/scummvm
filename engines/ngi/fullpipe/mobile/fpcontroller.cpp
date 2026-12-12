@@ -301,7 +301,7 @@ void FPController::onHide() {
 	_react->_flags &= ~4;
 	if (_interactItemId) {
 		if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
-			item->setState(0);
+			item->setState(kInvStateNormal);
 		_interactItemId = 0;
 	}
 	g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
@@ -770,7 +770,7 @@ void FPController::checkQueues() {
 		// the item that INTERACT_PRESTART kept in the state 1 shows again (+204)
 		if (_interactItemId) {
 			if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
-				item->setState(0);
+				item->setState(kInvStateNormal);
 			_interactItemId = 0;
 		}
 	}
@@ -1109,7 +1109,7 @@ void FPController::onMessage(const Common::String &message, const Common::String
 	} else if (message == "CHEATER_ENABLED" || message == "CHEATER_DISABLED") {
 		enableArcadeButton(g_ngi->debugger().isCheater());
 	} else if (message == "REFRESH_INVENTORY") {
-		g_ngi->_inventory->setItemsState(0);
+		g_ngi->_inventory->setItemsState(kInvStateNormal);
 	} else if (message == "PURCHASE_COMPLETED") {
 		if (param != g_ngi->settings().getUnlockId()) {
 			Scene *notebook = g_ngi->findScene(SC_NOTEBOOK);
@@ -1142,7 +1142,7 @@ void FPController::onItemInCursor(const Common::String &itemId) {
 	InventoryItem *item = g_ngi->_inventory->getItemByName(itemId);
 	if (!item)
 		return;
-	item->setState(1);
+	item->setState(kInvStateSelected);
 	g_ngi->_inventory->renewVisibleItem(item);
 	_itemInCursorId = (uint16)item->_picture->_id;
 }
@@ -1152,7 +1152,7 @@ void FPController::onItemFromCursor(const Common::String &itemId) {
 	InventoryItem *item = g_ngi->_inventory->getItemByName(itemId);
 	if (_itemInCursorId != _interactItemId) {
 		if (item)
-			item->setState(0);
+			item->setState(kInvStateNormal);
 		_itemInCursorId = _interactItemId;
 	}
 }
@@ -1165,7 +1165,7 @@ void FPController::onInteractPrestart() {
 	InventoryItem *item = g_ngi->_inventory->getItem(id);
 	if (!item)
 		return;
-	item->setState(1);
+	item->setState(kInvStateSelected);
 	g_ngi->_inventory->renewVisibleItem(item);
 	_interactItemId = id;
 }
@@ -1174,7 +1174,7 @@ void FPController::onInteractPrestart() {
 void FPController::onInteractEnded(const Common::String &interactionId, MessageQueue *queue) {
 	if (_interactItemId) {
 		if (InventoryItem *item = g_ngi->_inventory->getItem(_interactItemId))
-			item->setState(0);
+			item->setState(kInvStateNormal);
 		_interactItemId = 0;
 	}
 }

@@ -121,7 +121,7 @@ void LiftController::onHide() {
 	_buttons.clear();
 	_selected = nullptr;
 	_time = 0;
-	g_ngi->_inventory->setItemsState(0);
+	g_ngi->_inventory->setItemsState(kInvStateNormal);
 	if (g_ngi->getSceneInStack(0)->_sceneId == SC_3)
 		g_ngi->_hintManager->hideHint(g_ngi->getSceneInStack(0));
 }

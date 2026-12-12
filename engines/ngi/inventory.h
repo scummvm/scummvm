@@ -181,7 +181,7 @@ public:
 	void onMouseMove(uint32 id, float x, float y);
 	void setCounter(int counter);
 	void addCounter(int delta);
-	void setState(int state) { _state = state; }
+	void setState(InvState state) { _state = state; }
 	void render(float scrollX, float scrollY, bool printCounter);
 	void renderName();
 	uint getNumAssemblies() const { return _isPartOf.size(); }
@@ -224,7 +224,7 @@ public:
 	XmlColor _textColor; // +140
 	bool _autoCombine = false; // +156
 	bool _addNext = true; // +157
-	int _state = 0; // +160: InvState
+	InvState _state = kInvStateNormal; // +160: InvState
 	int _presentDelay = 0; // +164: grows while the item is in the inventory
 };
 
@@ -281,7 +281,7 @@ public:
 	int getNumVisibleItems() const;
 	int getNumRealItems() const;
 	bool isVisibleItem(InventoryItem *item) const;
-	void setItemsState(int state);
+	void setItemsState(InvState state);
 	void next();
 	void prev();
 	bool setItemVisible(InventoryItem *item, bool flag);

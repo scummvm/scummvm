@@ -658,14 +658,14 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 	_minScale = minScale;
 	_autoCombine = node.attrBool("auto_combine", autoCombine);
 	_addNext = node.attrBool("add_next", true);
-	_state = 0;
+	_state = kInvStateNormal;
 }
 
 // CInventoryItem::SetXmlData (1080F8)
 void InventoryItem::setXmlData(const XmlNode &node) {
 	_counter = node.attrInt("counter", 0);
 	_presentDelay = node.attrInt("presentDelay", 0);
-	_state = 0;
+	_state = kInvStateNormal;
 }
 
 // CInventoryItem::GetXmlData (108130)
@@ -763,7 +763,7 @@ void InventoryItem::getSize(float &width, float &height) const {
 bool InventoryItem::hit(float x, float y) const {
 	if (_picturePlate)
 		return _picturePlate->visibleHit(x, y);
-	if (_state == 1 && _pictureSelected)
+	if (_state == kInvStateSelected && _pictureSelected)
 		return _pictureSelected->visibleHit(x, y);
 	if (_picture)
 		return _picture->visibleHit(x, y);
@@ -804,7 +804,7 @@ void InventoryItem::onMouseMove(uint32 id, float x, float y) {
 // CInventoryItem::Render (108AA0)
 void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 	PictureObject *drawn = nullptr;
-	if (_state == 1 && _pictureSelected)
+	if (_state == kInvStateSelected && _pictureSelected)
 		drawn = _pictureSelected;
 	else
 		drawn = _picture;
@@ -825,7 +825,7 @@ void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 		drawn->renderAtPos((pos.x + _offsetX) - scrollX, (pos.y + _offsetY) - scrollY);
 	}
 	if (_counterFont && printCounter) {
-		if (_counter > 1 && _state != 1) {
+		if (_counter > 1 && _state != kInvStateSelected) {
 			const Common::String text = Common::String::format("%d", _counter);
 			const Vector2 pos = getPos();
 			float width;
@@ -1575,7 +1575,7 @@ bool Inventory::isVisibleItem(InventoryItem *item) const {
 }
 
 // CInventory::SetItemsState (109302)
-void Inventory::setItemsState(int state) {
+void Inventory::setItemsState(InvState state) {
 	for (uint i = 0; i < _items.size(); i++)
 		_items[i]->setState(state);
 }
@@ -1674,7 +1674,7 @@ void Inventory::renewVisibleItem(InventoryItem *item) {
 		}
 	}
 	for (uint i = 0; i < _visibleItems.size(); i++) {
-		if (_visibleItems[i]->_state == 1 && _visibleItems[i] != item) {
+		if (_visibleItems[i]->_state == kInvStateSelected && _visibleItems[i] != item) {
 			InventoryItem *moved = _visibleItems[i];
 			_visibleItems.push_back(moved);
 			_visibleItems.remove_at(i);
