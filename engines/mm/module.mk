@@ -57,7 +57,7 @@ MODULE_OBJS += \
 	mm1/game/view_base.o \
 	mm1/game/wheel_spin.o \
 	mm1/gfx/dta.o \
-	mm1/gfx/palette.o \
+	mm1/gfx/gfx.o \
 	mm1/gfx/screen_decoder.o \
 	mm1/gfx/symbols.o \
 	mm1/utils/mouse.o \
