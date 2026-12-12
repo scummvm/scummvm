@@ -632,8 +632,56 @@ void PlanetScreen::teleportUpcomAlien() {
 				return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
 			}, &_state.planetRandom)) error("CBlood: invalid UPCOM teleport visual stream");
 	sweepUpcomChamber();
+	if (bits[0x7c] & 0x80) {
+		_flightStage = kFlightBoundary;
+		beginTorkaEnding();
+		return;
+	}
 	_panel.updateButtons(0x1e);
 	_flightStage = kFlightBoundary;
+	_host.requestCockpitFromContact();
+}
+
+void PlanetScreen::beginTorkaEnding() {
+	_host.queueDraw(kUpcomChamberClear);
+	_panel.cursorYClamp = 40;
+	_state.carriedAlienOffset = 0;
+	_panel.updateButtons(0x3ff);
+	_state.carriedAlienOffset = 0xffff;
+	WRITE_BE_UINT16(&_state.dialogue[0x182e], 0xffff);
+	showTorkaEnding();
+}
+
+void PlanetScreen::showTorkaEnding() {
+	byte tail[2];
+	if (_upcomVisualFile.empty() ||
+			!_resources.readResourceChecked(0x363e8 + _upcomVisualFile.size(), tail, sizeof(tail)) ||
+			!UpcomVisual::selectEnding(&_upcomVisualFile[0], _upcomVisualFile.size(), tail, sizeof(tail),
+					_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual) ||
+			!UpcomVisual::initializeCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual))
+		error("CBlood: invalid ending visual resource");
+	memcpy(_upcomAlternatePalette, _upcomVisual.palette, sizeof(_upcomVisual.palette));
+	for (uint i = 0; i < 8; ++i)
+		_renderer.palettes[2][i] = _upcomPrimaryPalette[i] = READ_BE_UINT16(_upcomVisualChunk + i * 2);
+	_renderer.splitPalette = false;
+	_renderer.setPalette(_renderer.palettes[2]);
+	if (!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
+			_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
+				return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
+			}, &_state.planetRandom)) error("CBlood: invalid ending visual stream");
+	_panel.cursorYClamp = 109;
+	_state.handMotion.gate = 0;
+	_state.bloodDeadline = 0;
+	_state.forceHandTremor = 0xffff;
+	_panel.requestClockRefresh();
+	_panel.pollGameClock();
+	for (int i = 0; i < 4 && !_host.shouldQuit(); ++i) {
+		_panel.updateButtons(0x3fc);
+		_panel.updateButtons(0);
+	}
+	_state.bloodDeadline = 0xffff;
+	_state.forceHandTremor = 0;
+	debug(1, "cblood: Torka ending completed");
 	_host.requestCockpitFromContact();
 }
 

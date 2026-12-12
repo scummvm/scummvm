@@ -121,6 +121,14 @@ bool Resources::bytesAt(uint32 address, uint32 size, const byte **ptr) const {
 	return false;
 }
 
+bool Resources::readResourceChecked(uint32 address, byte *data, uint size) const {
+	Common::StackLock lock(_dataMutex);
+	const byte *ptr = nullptr;
+	if (!bytesAt(address, size, &ptr)) return false;
+	memcpy(data, ptr, size);
+	return true;
+}
+
 uint8 Resources::readU8(uint32 address) const {
 	Common::StackLock lock(_dataMutex);
 	const byte *ptr = nullptr;

@@ -97,6 +97,8 @@ private:
 	uint16 _upcomPrimaryPalette[16] = {};
 	byte _upcomAlternatePalette[32] = {};
 	void applyUpcomPalettes();
+	void beginTorkaEnding();
+	void showTorkaEnding();
 	Common::Array<byte> _upcomIconFile;
 	byte _upcomIconWork[0x2000] = {};
 	UpcomVocabulary::Script _upcomScript = {};

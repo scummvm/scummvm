@@ -44,6 +44,7 @@ public:
 	int16 readS16(uint32 address) const;
 	uint32 readU32(uint32 address) const;
 	void readResource(uint32 address, byte *data, uint size) const;
+	bool readResourceChecked(uint32 address, byte *data, uint size) const;
 	Common::Array<byte> bloodM;
 	byte flags[1920], digitGlyphs[122];
 private:
