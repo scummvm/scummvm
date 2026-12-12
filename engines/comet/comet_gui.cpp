@@ -2426,13 +2426,16 @@ int GuiSaveLoadMenu::run() {
 
 	loadSavegamesList();
 
-	// Title mode without any save: the original loads its start state directly
-	if (_titleMode && !_asSaveMenu) {
+	// A load screen without any save says so; from the title screen the original then loads its start state directly
+	if (!_asSaveMenu) {
 		bool any = false;
 		for (int i = 0; i < 10; i++)
 			any = any || _savegames[i].description.size() > 0;
-		if (!any)
-			return 3;
+		if (!any) {
+			_vm->_input->waitForKeys();
+			showMessage(_vm->_textReader->getString(0, 7), true);
+			return _titleMode ? 3 : 0;
+		}
 	}
 
 	_vm->_input->waitForKeys();
