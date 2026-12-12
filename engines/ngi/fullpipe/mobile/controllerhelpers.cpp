@@ -129,12 +129,14 @@ MessageQueue *copyQueue(Scene *scene, int queueId) {
 	return copy;
 }
 
+// CFPController::HideAction (1490B0): the visible bit is _objectFlags 1 and _flags 4 (D85)
 void hideAction(Scene *scene, int objectId, int copyId) {
 	AniObject *ani;
 	do {
 		ani = scene->findAniObjectById(objectId, copyId);
 		if (ani) {
 			ani->stopMovement();
+			ani->_objectFlags &= ~1;
 			ani->_flags &= ~4;
 		}
 		copyId++;
