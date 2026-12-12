@@ -1477,6 +1477,27 @@ static int parseEventFlagNumber(const char *arg) {
 	return label;
 }
 
+// A flag given by its number or its name, or -1 for none
+static int findEventFlag(const char *arg) {
+	if (Common::isDigit(arg[0])) {
+		return parseEventFlagNumber(arg);
+	}
+
+	// From Nancy12 on, the flags of the game are the ones of the EVNT chunk,
+	// numbered from 2000
+	auto *eventFlags = GetEngineData(EVNT);
+	const int baseLabel = g_nancy->getGameType() >= kGameTypeNancy3 ? 1000 : 0;
+	const uint firstLabel = eventFlags ? (uint)EVNT::kFirstEventFlag : (uint)baseLabel;
+	const uint numFlags = eventFlags ? eventFlags->eventFlagNames.size() : g_nancy->getStaticData().numEventFlags;
+	for (uint i = 0; i < numFlags; ++i) {
+		if (g_nancy->getEventFlagName(firstLabel + i).equalsIgnoreCase(arg)) {
+			return firstLabel + i;
+		}
+	}
+
+	return -1;
+}
+
 bool NancyConsole::Cmd_getEventFlags(int argc, const char **argv) {
 	if (g_nancy->getState() != NancyState::kScene) {
 		debugPrintf("Not in the kScene state\n");
@@ -1502,7 +1523,7 @@ bool NancyConsole::Cmd_getEventFlags(int argc, const char **argv) {
 		}
 	} else {
 		for (int i = 1; i < argc; ++i) {
-			int label = parseEventFlagNumber(argv[i]);
+			int label = findEventFlag(argv[i]);
 			if (label < 0) {
 				debugPrintf("\nInvalid flag %s", argv[i]);
 				continue;
@@ -1527,27 +1548,8 @@ bool NancyConsole::Cmd_setEventFlags(int argc, const char **argv) {
 		return true;
 	}
 
-	// Event flags are addressed by label (numbered from 1000 in Nancy3 and later)
-	int baseLabel = g_nancy->getGameType() >= kGameTypeNancy3 ? 1000 : 0;
-	auto *eventFlags = GetEngineData(EVNT);
-
 	for (int i = 1; i < argc; i += 2) {
-		int label = -1;
-		if (Common::isDigit(argv[i][0])) {
-			label = parseEventFlagNumber(argv[i]);
-		} else {
-			// By name. From Nancy12 on, the flags of the game are the ones of the
-			// EVNT chunk, numbered from 2000.
-			const uint firstLabel = eventFlags ? (uint)EVNT::kFirstEventFlag : (uint)baseLabel;
-			const uint numFlags = eventFlags ? eventFlags->eventFlagNames.size() : g_nancy->getStaticData().numEventFlags;
-			for (uint j = 0; j < numFlags; ++j) {
-				if (g_nancy->getEventFlagName(firstLabel + j).equalsIgnoreCase(argv[i])) {
-					label = firstLabel + j;
-					break;
-				}
-			}
-		}
-
+		const int label = findEventFlag(argv[i]);
 		if (label < 0) {
 			debugPrintf("Invalid flag %s\n", argv[i]);
 			continue;
