@@ -67,7 +67,8 @@ struct MakeQueueStruct {
 	int staticsId1;
 	int staticsId2;
 	int movementId;
-	int cycleCount;
+	/** +16: a float in the original, read as an int */
+	float cycleCount;
 	float x1;
 	float y1;
 	int destZ;

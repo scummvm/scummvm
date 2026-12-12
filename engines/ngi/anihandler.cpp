@@ -318,7 +318,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	int len = -1;
 
 	if (mkQueue->flags & 0x40) {
-		mult = mkQueue->cycleCount;
+		mult = static_cast<int>(mkQueue->cycleCount);
 		len = -1;
 		n2x *= mult;
 		n2y *= mult;
@@ -931,7 +931,7 @@ MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
 	float cyclesX;
 	float cyclesY;
 	if (mkQueue->flags & 0x40) {
-		cycles = mkQueue->cycleCount;
+		cycles = static_cast<int>(mkQueue->cycleCount);
 		stopFrame = -1;
 		cyclesX = size.x * (float)cycles;
 		cyclesY = size.y * (float)cycles;
