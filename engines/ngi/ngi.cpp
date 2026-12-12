@@ -1040,8 +1040,10 @@ void NGIEngine::drawFrame(byte brightness) {
 
 Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool redraw) {
 	const bool timedUpdates = _gameVersion >= 201509;
-	_mouseVirtX = _mouseScreenPos.x + _sceneRect.left;
-	_mouseVirtY = _mouseScreenPos.y + _sceneRect.top;
+	if (!timedUpdates) {
+		_mouseVirtX = _mouseScreenPos.x + _sceneRect.left;
+		_mouseVirtY = _mouseScreenPos.y + _sceneRect.top;
+	}
 
 	// CGame::Update (FE5C4): every call draws and presents first, then UpdateContent runs;
 	// redraw is false for the extra updates of --debugflags=fast: they draw only when the update asks

@@ -476,8 +476,6 @@ void FPController::execCmdScroll(Command *cmd) {
 	} else {
 		_scene->_x = pos.x;
 		_scene->_y = pos.y;
-		if (_scene == g_ngi->_currentScene)
-			g_ngi->_sceneRect.moveTo(_scene->getPixelScroll().x, _scene->getPixelScroll().y);
 	}
 
 	cmd->setParamFloat("x", pos.x);
@@ -750,10 +748,8 @@ void FPController::onUpdate(uint32 elapsed) {
 	// the pointer reaction hides when its movement is over
 	if (_react && (_react->_flags & 4) && !_react->currMovement())
 		_react->_flags &= ~4;
-	if (_scene->_x != oldX || _scene->_y != oldY) {
+	if (_scene->_x != oldX || _scene->_y != oldY)
 		debugC(2, kDebugSceneLogic, "camera %g -> %g (target %g, follow %d)", oldX, _scene->_x, _targetX, _follow != nullptr);
-		g_ngi->_sceneRect.moveTo(_scene->getPixelScroll().x, _scene->getPixelScroll().y);
-	}
 }
 
 // CFPController::CanInterruptManQueue (1490E0)

@@ -538,7 +538,8 @@ void runSetup() {
 				warning("TESTMODE: camera %d, %d", x, y);
 				g_ngi->_currentScene->_x = x;
 				g_ngi->_currentScene->_y = y;
-				g_ngi->_sceneRect.moveTo(x, y);
+				if (g_ngi->_gameVersion < 201509)
+					g_ngi->_sceneRect.moveTo(x, y);
 			}
 		} else if (key == "ladder") {
 			LadderStep ladder;
@@ -965,7 +966,8 @@ void testmode_update(uint32 elapsed) {
 		const int margin = scene._dims.x > g_ngi->gameWidth() ? g_ngi->_wideOfs : 0;
 		scene._x = CLIP(spot->cameraX, margin, MAX(margin, scene._dims.x - g_ngi->gameWidth() - margin));
 		scene._y = 0;
-		g_ngi->_sceneRect.moveTo(scene._x, scene._y);
+		if (g_ngi->_gameVersion < 201509)
+			g_ngi->_sceneRect.moveTo(scene._x, scene._y);
 		// a test run does not wait for the demo scroll of scene 4
 		if (spot->sceneId == SC_4)
 			g_ngi->setState(SC4_DEMO_SCROLL_STATE, g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE));
