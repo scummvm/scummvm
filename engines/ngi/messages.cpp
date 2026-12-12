@@ -839,7 +839,14 @@ void MessageQueue::removeCommand(uint idx, bool doFree) {
 	_commands.erase(it);
 }
 
-void MessageQueue::mergeQueue(MessageQueue *mq) { // Original belongs to AniHandler
+// CAniHandler::MergeQueue (1A8EC8): from 201509 copies of the commands, the source is destroyed
+void MessageQueue::mergeQueue(MessageQueue *mq) {
+	if (g_ngi->_gameVersion >= 201509) {
+		for (Common::List<Command *>::iterator it = mq->_commands.begin(); it != mq->_commands.end(); ++it)
+			_commands.push_back(new Command(*it));
+		delete mq;
+		return;
+	}
 	while (mq->_commands.size()) {
 		_commands.push_back(mq->_commands.front());
 		mq->_commands.pop_front();

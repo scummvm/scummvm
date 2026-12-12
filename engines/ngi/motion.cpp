@@ -802,10 +802,8 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyM
 			const int oldStatics = ani->getStaticsId();
 			ani->setStatic(_ladmovements[pos]->staticIds[0], false);
 			MessageQueue *next = makeQueue(ani, normx, normy, fuzzyMatch, staticsId, mirror);
-			if (next) {
+			if (next)
 				mq->mergeQueue(next);
-				delete next;
-			}
 			ani->setStatic(oldStatics, false);
 			ani->setCenterF(center.x, center.y);
 			return mq;
@@ -1639,7 +1637,8 @@ MessageQueue *MovGraph::makeWholeQueue(AniObject *ani, GrPathDesc *movarr, int s
 			if (newmq) {
 				mq->mergeQueue(newmq);
 
-				delete newmq;
+				if (g_ngi->_gameVersion < 201509)
+					delete newmq;
 			}
 		} else {
 			mq = newmq;
@@ -2443,14 +2442,22 @@ MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 				 || mctlMQ.items[i + 1].x == -1
 				 || mctlMQ.items[i + 1].y == -1) {
 
-				Command *ex = new Command(_aniData[mctlMQ.objectIndex]._objectId, kCmdStartMovement, mg2i->_movementId, 0, 0, 0, 1, 0, 0, 0);
+				Command *ex;
+				if (g_ngi->_gameVersion >= 201509) {
+					ex = new Command(kCmdStartMovement, true);
+					ex->setParamInt("aniId", _aniData[mctlMQ.objectIndex]._objectId);
+					ex->setParamInt("moveId", mg2i->_movementId);
+					ex->setParamBool("mirror", mg2i->_mirror);
+					ex->setParamInt("copy", static_cast<uint16>(_aniData[mctlMQ.objectIndex]._ani->_copyId));
+				} else {
+					ex = new Command(_aniData[mctlMQ.objectIndex]._objectId, kCmdStartMovement, mg2i->_movementId, 0, 0, 0, 1, 0, 0, 0);
 
-				ex->_excFlags |= 2;
-				ex->_mirror = mg2i->_mirror;
-				ex->_param = _aniData[mctlMQ.objectIndex]._ani->_copyId;
-				ex->_wait = 1;
-				ex->_z = -1;
-				ex->setMovementParams(_aniData[mctlMQ.objectIndex]._objectId, mg2i->_movementId, ex->_param, false, mg2i->_mirror, false, -1, -1);
+					ex->_excFlags |= 2;
+					ex->_mirror = mg2i->_mirror;
+					ex->_param = _aniData[mctlMQ.objectIndex]._ani->_copyId;
+					ex->_wait = 1;
+					ex->_z = -1;
+				}
 				mq->addCommandToEnd(ex);
 
 				curX += mg2i->_deltaX;
@@ -2473,8 +2480,15 @@ MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 				mkQueue.flags = 0x7f;
 				mkQueue.movementId = mg2i->_movementId;
 
-				Common::ScopedPtr<MessageQueue> mq2(_aniHandler.makeRunQueue(&mkQueue));
-				mq->mergeQueue(mq2.get());
+				MessageQueue *mq2 = _aniHandler.makeRunQueue(&mkQueue);
+				if (!mq2) {
+					warning("STUB/untested: CMctlGraph::MakeWholeQueue: MakeRunQueue gave no queue (the original crashes)");
+					delete mq;
+					return nullptr;
+				}
+				mq->mergeQueue(mq2);
+				if (g_ngi->_gameVersion < 201509)
+					delete mq2;
 
 				curX = mctlMQ.items[i + 1].x;
 				curY = mctlMQ.items[i + 1].y;
@@ -2531,7 +2545,8 @@ MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 
 			mq->mergeQueue(mq2);
 
-			delete mq2;
+			if (g_ngi->_gameVersion < 201509)
+				delete mq2;
 
 			curX = movinfo.destPos.x;
 			curY = movinfo.destPos.y;
@@ -2773,14 +2788,21 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 				return nullptr;
 			}
 
-			Command *ex = new Command(picAniInfo.objectId, kCmdStartMovement, _aniData[idx]._directions[idxsub]._turnS[idxwalk]._movementId, 0, 0, 0, 1, 0, 0, 0);
+			Command *ex;
+			if (revised) {
+				const MG2I &turn = _aniData[idx]._directions[idxsub]._turnS[idxwalk];
+				ex = new Command(kCmdStartMovement, true);
+				ex->setParamInt("aniId", obj->_id);
+				ex->setParamInt("moveId", turn._movementId);
+				ex->setParamBool("mirror", turn._mirror);
+				ex->setParamInt("copy", static_cast<uint16>(obj->_copyId));
+			} else {
+				ex = new Command(picAniInfo.objectId, kCmdStartMovement, _aniData[idx]._directions[idxsub]._turnS[idxwalk]._movementId, 0, 0, 0, 1, 0, 0, 0);
 
-			ex->_wait = 1;
-			ex->_param = picAniInfo.copyId;
-			ex->_excFlags |= 2;
-			if (revised)
-				ex->_mirror = _aniData[idx]._directions[idxsub]._turnS[idxwalk]._mirror;
-			ex->setMovementParams(picAniInfo.objectId, ex->_messageNum, picAniInfo.copyId, false, ex->_mirror, false, -1, -1);
+				ex->_wait = 1;
+				ex->_param = picAniInfo.copyId;
+				ex->_excFlags |= 2;
+			}
 
 			mq->addCommandToEnd(ex);
 		} else if (!revised) {

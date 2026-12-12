@@ -284,6 +284,7 @@ class MessageQueue : public GameObject {
 	Command *getCommandByIndex(uint idx);
 	void removeCommand(uint idx, bool doFree);
 
+	/** the commands of mq go to the end; from 201509 they are copied and mq is deleted */
 	void mergeQueue(MessageQueue *mq);
 
 	void setObjectCopy(int key1, int key2);
