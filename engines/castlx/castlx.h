@@ -1112,6 +1112,7 @@ public:
 		return syncGame(s);
 	}
 	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
+	void pauseEngineIntern(bool pause) override;
 
 	// The screen as it was when the Options menu opened, for the savegame thumbnail
 	Graphics::Surface _menuScreenCopy;

@@ -1739,6 +1739,23 @@ Common::Error CastlxEngine::run() {
  * @brief Same content as the original CASTLX.BKP: script variables, inventory, trash bin, then the game flags
  */
 /**
+ * @brief While a ScummVM dialog is open, the engine misses the key and button releases: the key that
+ * opened the save or load dialog from the Options menu would stay pressed, and cleanEvents would wait
+ * for its release forever. So the input state is cleared when the game resumes.
+ */
+void CastlxEngine::pauseEngineIntern(bool pause) {
+	Engine::pauseEngineIntern(pause);
+	if (pause)
+		return;
+
+	memset(_keyPressed, 0, sizeof(_keyPressed));
+	memset(_keyReleasePending, 0, sizeof(_keyReleasePending));
+	_mouseButtonStatus = 0;
+	_buttonReleasePending = 0;
+	_keycode = 0;
+}
+
+/**
  * @brief Save with the room number in front of the description, for debugging purposes.
  * ScummVM can't prefill the description of its save dialog, so the room number is added in front of it,
  * and replaced when an existing savegame is overwritten. The autosave slot is left alone:
