@@ -1496,8 +1496,8 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 
 	if (message == "MSG_STOP_MUS") {
 		_musicStopped = true;
-		g_ngi->stopAllSoundInstances(SND_MUS_SC04_LOOP);
-		g_ngi->playSound(SND_MUS_SC04_STOP2, 0);
+		g_ngi->_soundManager.stop(SND_MUS_SC04_LOOP);
+		g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_STOP2, 0, -1.0f, -1.0f, 0);
 		_lamps->_flags &= ~4;
 		return;
 	}
@@ -1629,9 +1629,9 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		if (_kozawHeadRaised) {
 			putKozawToBottle(_lastKozaw, _bottle);
 			_kozawHeadRaised = false;
-			g_ngi->playSound(SND_4_010, 0);
+			g_ngi->_soundManager.play(SND_4_010, 0, -1.0f, -1.0f, 0);
 		} else {
-			g_ngi->playSound(SND_4_012, 0);
+			g_ngi->_soundManager.play(SND_4_012, 0, -1.0f, -1.0f, 0);
 		}
 		return;
 	}
@@ -1648,10 +1648,10 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		Task *task = g_ngi->_taskManager->findTask("FIND_EXIT_HAND_SC17");
 		if (task)
 			task->enableHint(2, false);
-		if (isSoundPlayed(SND_MUS_SC04_LOOP) || isSoundPlayed(SND_MUS_SC04_START)) {
-			g_ngi->stopAllSoundInstances(SND_MUS_SC04_LOOP);
-			g_ngi->stopAllSoundInstances(SND_MUS_SC04_START);
-			g_ngi->playSound(SND_MUS_SC04_STOP2, 0);
+		if (g_ngi->_soundManager.isPlayed(SND_MUS_SC04_LOOP, 0) || g_ngi->_soundManager.isPlayed(SND_MUS_SC04_START, 0)) {
+			g_ngi->_soundManager.stop(SND_MUS_SC04_LOOP);
+			g_ngi->_soundManager.stop(SND_MUS_SC04_START);
+			g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_STOP2, 0, -1.0f, -1.0f, 0);
 		}
 		return;
 	}
