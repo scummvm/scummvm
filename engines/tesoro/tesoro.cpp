@@ -357,6 +357,22 @@ void TesoroEngine::pauseEngineIntern(bool pause) {
 		_clock.resume(_system->getMillis());
 }
 
+// The original's save screen doesnt open while the pointer is switched off, on the board or in a movie.
+bool TesoroEngine::saveScreenAllowed() {
+	if (_video.isPlaying() || (_cursor && !(_cursor->flags() & Object::kActive)))
+		return false;
+	return _world.place() != Cursor::kBoard;
+}
+
+bool TesoroEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	return saveScreenAllowed();
+}
+
+// Only the first 23 levels can be saved: the maze and the closing scenes can only load.
+bool TesoroEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	return saveScreenAllowed() && !_inMenu && _world.jimLevel() && _world.jimLevelIndex() < 23;
+}
+
 Common::Error TesoroEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
 	// Saved from ScummVM's own dialog, the original's save screen never took the scene's picture.
 	if (_world.interfaceCameraX() >= 0)

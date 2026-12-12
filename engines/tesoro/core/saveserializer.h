@@ -31,6 +31,8 @@ class SaveSerializer : public Common::Serializer {
 public:
 	SaveSerializer(Common::SeekableReadStream *in, Common::WriteStream *out) : Common::Serializer(in, out) {}
 
+	static const Version kVersion = 1;
+
 	/** Loading has tried to read past the end of the file. */
 	bool pastEnd() const { return _loadStream && _loadStream->eos(); }
 

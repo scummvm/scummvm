@@ -41,6 +41,7 @@ void VideoPlayer::playVideo(int number) {
 	}
 	decoder.setOutputPixelFormat(_engine._screen->format);
 	decoder.start();
+	_playing = true;
 
 	// It plays until it ends or the menu key (Escape by default) is let go.
 	bool skipped = false;
@@ -62,6 +63,7 @@ void VideoPlayer::playVideo(int number) {
 		g_system->delayMillis(CLIP<uint32>(decoder.getTimeToNextFrame(), 1, 10));
 	}
 	decoder.stop();
+	_playing = false;
 
 	releaseInput();
 }

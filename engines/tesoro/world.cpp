@@ -324,7 +324,8 @@ void World::saveGame(Common::WriteStream &stream) {
 	SaveSerializer s(nullptr, &stream);
 	Jim *player = jim();
 	Level *where = jimLevel();
-	// The file starts with the small picture of the scene.
+	s.syncVersion(SaveSerializer::kVersion);
+	// Then the small picture of the scene.
 	Common::Array<uint16> picture(Cursor::kThumbWidth * Cursor::kThumbHeight, 0);
 	if (_thumbnail.size() == picture.size())
 		picture = _thumbnail;
@@ -333,9 +334,10 @@ void World::saveGame(Common::WriteStream &stream) {
 	s.syncAsSint32LE(slot);
 	player->syncState(s);
 
+	// Every level is saved, as in the original, so loading also resets the ones not visited yet.
 	uint32 count = 0;
 	for (int i = 0; i < kLevelCount; ++i)
-		count += _levels[i] ? 1 : 0;
+		count += level(i) ? 1 : 0;
 	s.syncAsUint32LE(count);
 	for (int i = 0; i < kLevelCount; ++i) {
 		if (!_levels[i])
@@ -353,6 +355,8 @@ Level *World::loadGame(Common::SeekableReadStream &stream) {
 	SaveSerializer s(&stream, nullptr);
 	Jim *player = jim();
 	Common::Array<uint16> picture(Cursor::kThumbWidth * Cursor::kThumbHeight);
+	if (!s.syncVersion(SaveSerializer::kVersion))
+		return nullptr;
 	s.syncPicture(&picture[0], picture.size());
 	if (s.pastEnd() || s.err())
 		return nullptr;
@@ -423,8 +427,9 @@ void World::showSlotPicture(int slot) {
 	Common::ScopedPtr<Common::InSaveFile> file(slot >= 0 ? _engine.getSaveFileManager()->openForLoading(_engine.getSaveStateName(slot)) : nullptr);
 	if (file) {
 		SaveSerializer s(file.get(), nullptr);
+		const bool known = s.syncVersion(SaveSerializer::kVersion);
 		s.syncPicture(&pixels[0], pixels.size());
-		if (!s.pastEnd() && !s.err()) {
+		if (known && !s.pastEnd() && !s.err()) {
 			setSlotPicture(&pixels[0]);
 			return;
 		}
