@@ -237,6 +237,9 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 	using namespace Common;
 	Action *act;
 
+	const String &gameId = ConfMan.get("gameid", target);
+	const bool lba1 = gameId.equalsIgnoreCase("lba");
+	const bool lba2 = gameId.equalsIgnoreCase("lba2");
 	KeymapArray array(4);
 
 	{
@@ -253,7 +256,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("DEBUGGRIDCAMERAPRESSDOWN", _("Debug grid camera down"));
 		act->setCustomEngineActionEvent(TwinEActionType::DebugGridCameraPressDown);
-		act->addDefaultInputMapping("x");
+		if (lba1)
+			act->addDefaultInputMapping("x");
 		gameKeyMap->addAction(act);
 
 		act = new Action("DEBUGGRIDCAMERAPRESSLEFT", _("Debug grid camera left"));
@@ -264,47 +268,52 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("DEBUGGRIDCAMERAPRESSRIGHT", _("Debug grid camera right"));
 		act->setCustomEngineActionEvent(TwinEActionType::DebugGridCameraPressRight);
-		act->addDefaultInputMapping("c");
+		if (lba1)
+			act->addDefaultInputMapping("c");
 		gameKeyMap->addAction(act);
 
 		act = new Action("CHANGETONORMALBEHAVIOUR", _("Normal behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::ChangeBehaviourNormal);
-		act->addDefaultInputMapping("1");
+		act->addDefaultInputMapping(lba2 ? "F5" : "1");
 		gameKeyMap->addAction(act);
 
 		act = new Action("CHANGETOATHLETICBEHAVIOUR", _("Athletic behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::ChangeBehaviourAthletic);
-		act->addDefaultInputMapping("2");
+		act->addDefaultInputMapping(lba2 ? "F6" : "2");
 		gameKeyMap->addAction(act);
 
 		act = new Action("CHANGETOAGGRESSIVEBEHAVIOUR", _("Aggressive behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::ChangeBehaviourAggressive);
-		act->addDefaultInputMapping("3");
+		act->addDefaultInputMapping(lba2 ? "F7" : "3");
 		gameKeyMap->addAction(act);
 
 		act = new Action("CHANGETODISCREETBEHAVIOUR", _("Discreet behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::ChangeBehaviourDiscreet);
-		act->addDefaultInputMapping("4");
+		act->addDefaultInputMapping(lba2 ? "F8" : "4");
 		gameKeyMap->addAction(act);
 
 		act = new Action("NORMALBEHAVIOUR", _("Normal behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::QuickBehaviourNormal);
-		act->addDefaultInputMapping("F1");
+		if (lba1)
+			act->addDefaultInputMapping("F1");
 		gameKeyMap->addAction(act);
 
 		act = new Action("ATHLETICBEHAVIOUR", _("Athletic behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::QuickBehaviourAthletic);
-		act->addDefaultInputMapping("F2");
+		if (lba1)
+			act->addDefaultInputMapping("F2");
 		gameKeyMap->addAction(act);
 
 		act = new Action("AGGRESSIVEBEHAVIOUR", _("Aggressive behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::QuickBehaviourAggressive);
-		act->addDefaultInputMapping("F3");
+		if (lba1)
+			act->addDefaultInputMapping("F3");
 		gameKeyMap->addAction(act);
 
 		act = new Action("DISCREETBEHAVIOUR", _("Discreet behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::QuickBehaviourDiscreet);
-		act->addDefaultInputMapping("F4");
+		if (lba1)
+			act->addDefaultInputMapping("F4");
 		gameKeyMap->addAction(act);
 
 		act = new Action("BEHAVIOURACTION", _("Behavior action"));
@@ -321,13 +330,19 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		gameKeyMap->addAction(act);
 
 		act = new Action("MENU", _("Global Main Menu"));
-		act->addDefaultInputMapping("F5");
+		if (lba1)
+			act->addDefaultInputMapping("F5");
 		act->setEvent(EVENT_MAINMENU);
 		gameKeyMap->addAction(act);
 
 		act = new Action("OPTIONSMENU", _("Options menu"));
 		act->setCustomEngineActionEvent(TwinEActionType::OptionsMenu);
-		act->addDefaultInputMapping("F6");
+		if (lba2) {
+			act->addDefaultInputMapping("F4");
+			act->addDefaultInputMapping("o");
+		} else {
+			act->addDefaultInputMapping("F6");
+		}
 		gameKeyMap->addAction(act);
 
 		act = new Action("CENTER", _("Center"));
@@ -413,7 +428,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("JOY_BACK");
 		gameKeyMap->addAction(act);
 
-		if (ConfMan.get("gameid", target) == "lba2") {
+		if (lba2) {
 			const auto addShortcut = [&](const char *id, const U32String &label, TwinEActionType action, const char *key) {
 				Action *shortcut = new Action(id, label);
 				shortcut->setCustomEngineActionEvent(action);
@@ -455,7 +470,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("JOY_B");
 		uiKeyMap->addAction(act);
 
-		if (ConfMan.get("gameid", target).equalsIgnoreCase("lba2")) {
+		if (lba2) {
 			act = new Action("ATTRACT", _("Play demo"));
 			act->setCustomEngineActionEvent(TwinEActionType::UIAttract);
 			act->addDefaultInputMapping("S+d");
@@ -520,7 +535,6 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 	}
 
 	{
-		const bool lba2 = ConfMan.get("gameid", target) == "lba2";
 		Keymap *holomapKeyMap = new Keymap(Keymap::kKeymapTypeGame, holomapKeyMapId, "Little Big Adventure Holomap");
 
 		act = new Action("ABORT", _("Abort"));
