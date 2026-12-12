@@ -64,7 +64,7 @@ void Sc15Controller::onShow() {
 		return;
 
 	_chantTimer = 0;
-	g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, 0);
+	g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, kExitHidden);
 	AniObject *grandma = _scene->findAniObjectById(ANI_GRANDMA_ASS, 0);
 	if (isState(sO_Grandma, sO_In_15)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
@@ -90,7 +90,7 @@ void Sc15Controller::onShow() {
 	} else {
 		grandma->_flags &= ~4;
 		g_ngi->setState(sO_LeftPipe_15, sO_IsOpened);
-		g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, 1);
+		g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, kExitShown);
 	}
 	if (isState(sO_CoinSlot_1, sO_IsFull)) {
 		AniObject *coin = g_ngi->findScene(SC_15)->findAniObjectById(ANI_SC4_COIN, 0);

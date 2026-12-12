@@ -106,7 +106,7 @@ void Exit::createAndAddInScene() {
 bool Exit::init(const XmlNode &node) {
 	_picture = findVis(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")));
 	_angle = node.attrFloat("angle", 0.0f);
-	const int state = node.attrInt("state", kExitShown);
+	const ExitState state = static_cast<ExitState>(node.attrInt("state", kExitShown));
 	_type = node.attrInt("type", 0);
 	_offsetX = node.attrFloat("offsetX", 0.0f);
 	_offsetY = node.attrFloat("offsetY", 0.0f);
@@ -134,7 +134,7 @@ bool Exit::init(const XmlNode &node) {
 void Exit::loadParam(const XmlNode &node) {
 	_picture = findVis(g_ngi->_gameProject->_objectIds.find(node.attrStr("vis_dst", "")));
 	_angle = node.attrFloat("angle", 0.0f);
-	const int state = node.attrInt("state", kExitShown);
+	const ExitState state = static_cast<ExitState>(node.attrInt("state", kExitShown));
 	_offsetX = node.attrFloat("offsetX", 0.0f);
 	_offsetY = node.attrFloat("offsetY", 0.0f);
 	_type = node.attrInt("type", 0);
@@ -167,27 +167,27 @@ void Exit::onHide() {
 
 // CExit::OnShow (143F6C)
 void Exit::onShow() {
-	if (_state == 1) {
+	if (_state == kExitShown) {
 		_arrow->_flags |= 4;
 		if (_type == 0)
 			_arrow->startMovement(MOV_ARROW_UP, 0, -1, false, true);
 		else if (_type == 1)
 			_arrow->startMovement(MOV_ARROW_CHAPTER, 0, -1, false, true);
-	} else if (_state == 2) {
-		setState(1);
+	} else if (_state == kExitPressed) {
+		setState(kExitShown);
 		_pressed->_flags &= ~4;
 	}
 }
 
 // CExit::SetState (143F40)
-void Exit::setState(int state) {
+void Exit::setState(ExitState state) {
 	_state = state;
-	if (state == 1) {
+	if (state == kExitShown) {
 		onShow();
-	} else if (state == 2) {
+	} else if (state == kExitPressed) {
 		onHide();
 		initPicPressed();
-	} else if (state == 0) {
+	} else if (state == kExitHidden) {
 		onHide();
 	}
 }
@@ -216,7 +216,7 @@ void Exit::initPicPressed() {
 // CExit::StopRotate (14401C)
 void Exit::stopRotate() {
 	setAngle(_newAngle);
-	setState(1);
+	setState(kExitShown);
 	_newAngle = 0;
 	_turnAngle = 0;
 }
@@ -250,7 +250,7 @@ void Exit::deleteArrow() {
 
 // CExit::OnUpdate (144038)
 void Exit::onUpdate(uint32 elapsed, float heroZ) {
-	if (_state == 3) {
+	if (_state == kExitRotating) {
 		bool up;
 		float angle;
 		if (_newAngle <= _turnAngle) {
@@ -284,7 +284,7 @@ void Exit::onUpdate(uint32 elapsed, float heroZ) {
 		_releaseTime += elapsed;
 		if (_releaseTime > 82) {
 			_releaseTime = -1;
-			setState(1);
+			setState(kExitShown);
 			_pressed->_flags &= ~4;
 		}
 	}
@@ -311,13 +311,13 @@ void Exit::onRender(float scrollX, float scrollY) {
 
 // CExit::OnMouseLKeyDown (144150)
 void Exit::onMouseLKeyDown(float x, float y) {
-	if (_state == 0)
+	if (_state == kExitHidden)
 		return;
-	if (_state == 3)
+	if (_state == kExitRotating)
 		stopRotate();
 	if (_picture->visibleHit(x, y)) {
 		g_ngi->_soundManager.play(SND_CMN_080, 0, -1.0f, -1.0f, 0);
-		setState(2);
+		setState(kExitPressed);
 	}
 	if (_arrow->visibleHit(x, y) && _type == 1) {
 		_hint = g_ngi->_textContainer->getText("STR_HINTS_NEWLEVEL");
@@ -327,18 +327,18 @@ void Exit::onMouseLKeyDown(float x, float y) {
 
 // CExit::OnMouseLKeyUp (143E28)
 void Exit::onMouseLKeyUp(float x, float y) {
-	if (_state == 2)
+	if (_state == kExitPressed)
 		_releaseTime = 0;
 }
 
 // CExit::OnMouseMove (143FE0)
 void Exit::onMouseMove(float x, float y) {
-	if (_state == 0)
+	if (_state == kExitHidden)
 		return;
 	if (_picture->visibleHit(x, y)) {
-		setState(2);
-	} else if (_state == 2) {
-		setState(1);
+		setState(kExitPressed);
+	} else if (_state == kExitPressed) {
+		setState(kExitShown);
 		_pressed->_flags &= ~4;
 	}
 }
@@ -400,12 +400,12 @@ void ExitManager::onUpdate(uint32 elapsed, float heroZ) {
 }
 
 // CExitManager::GetState (1443B0): 2 when an exit is pressed
-int ExitManager::getState() const {
+ExitState ExitManager::getState() const {
 	for (uint i = 0; i < _sceneExits.size(); i++) {
-		if (_sceneExits[i]->getState() == 2)
-			return 2;
+		if (_sceneExits[i]->getState() == kExitPressed)
+			return kExitPressed;
 	}
-	return 0;
+	return kExitHidden;
 }
 
 // CExitManager::OnRender (1443D6)
@@ -446,10 +446,10 @@ Exit *ExitManager::find(uint pictureId) const {
 }
 
 // CExitManager::GetExitState (14453A)
-int ExitManager::getExitState(uint pictureId) const {
+ExitState ExitManager::getExitState(uint pictureId) const {
 	if (Exit *exit = find(pictureId))
 		return exit->getState();
-	return 0;
+	return kExitHidden;
 }
 
 // CExitManager::GetExitAngle (14454C)
@@ -473,7 +473,7 @@ void ExitManager::resetExitIntersect(uint pictureId, bool intersect) {
 }
 
 // CExitManager::SetExitState (144590)
-void ExitManager::setExitState(uint pictureId, int state) {
+void ExitManager::setExitState(uint pictureId, ExitState state) {
 	if (Exit *exit = find(pictureId))
 		exit->setState(state);
 }
@@ -513,7 +513,7 @@ void ExitManager::rotateArrow(uint pictureId, const Common::String &where) {
 	}
 	if (angle != exit->getAngle()) {
 		exit->setNewAngle(angle);
-		exit->setState(3);
+		exit->setState(kExitRotating);
 	}
 }
 
@@ -555,7 +555,7 @@ void ExitManager::setXmlData(const XmlNode &node) {
 		if (node[i].name() != "EXIT")
 			continue;
 		const int id = g_ngi->_gameProject->_objectIds.find(node[i].attrStr("vis_dst", ""));
-		setExitState(id, node[i].attrInt("curState", kExitShown));
+		setExitState(id, static_cast<ExitState>(node[i].attrInt("curState", kExitShown)));
 		setExitAngle(id, node[i].attrFloat("angle", 0.0f));
 		resetExitIntersect(id, node[i].attrBool("intersect", false));
 		const XmlVector2 offset = node[i].attrVector2("offset", 0, 0);
@@ -564,7 +564,7 @@ void ExitManager::setXmlData(const XmlNode &node) {
 }
 
 void ExitManager::applySaved(uint pictureId, const SavedExit &saved) {
-	setExitState(pictureId, saved.state);
+	setExitState(pictureId, static_cast<ExitState>(saved.state));
 	setExitAngle(pictureId, saved.angle);
 	resetExitIntersect(pictureId, saved.intersect);
 	setExitOffset(pictureId, saved.offsetX, saved.offsetY);

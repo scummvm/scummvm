@@ -1349,7 +1349,7 @@ void Sc04Controller::onHide() {
 		activateTasks();
 	if (_scene->isQueueStarted(QU_HND_TAKEBOTTLE) && !isState(sO_Jar_4, sO_UpsideDown)) {
 		activateTasks();
-		g_ngi->_exitManager->setExitState(PIC_SC4_DOWNTRUBA, 0);
+		g_ngi->_exitManager->setExitState(PIC_SC4_DOWNTRUBA, kExitHidden);
 	}
 }
 

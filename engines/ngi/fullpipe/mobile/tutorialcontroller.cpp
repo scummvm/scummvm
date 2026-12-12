@@ -218,12 +218,12 @@ void TutorialController::setExitManagerActivity() {
 	for (uint i = 0; i < exits.getNumExits(); i++) {
 		const int sceneId = exits.getExitNum(i)->getSceneId();
 		if (sceneId == SC_1 || sceneId == SC_2 || sceneId == SC_3)
-			exits.getExitNum(i)->setState(0);
+			exits.getExitNum(i)->setState(kExitHidden);
 	}
 	if (tutorial->_id == "TUTORIAL_USE_TRANSITION")
-		exits.setExitState(PIC_SC1_RTRUBA, 1);
+		exits.setExitState(PIC_SC1_RTRUBA, kExitShown);
 	else if (tutorial->_id == "TUTORIAL_USE_LADDER")
-		exits.setExitState(PIC_SC3_LADDER, 1);
+		exits.setExitState(PIC_SC3_LADDER, kExitShown);
 }
 
 // CTutorialController::ResetExitManagerActivity (1A4140)
@@ -234,7 +234,7 @@ void TutorialController::resetExitManagerActivity() {
 	for (uint i = 0; i < exits.getNumExits(); i++) {
 		const int sceneId = exits.getExitNum(i)->getSceneId();
 		if (sceneId == SC_1 || sceneId == SC_2 || sceneId == SC_3)
-			exits.getExitNum(i)->setState(1);
+			exits.getExitNum(i)->setState(kExitShown);
 	}
 }
 
@@ -255,7 +255,7 @@ void TutorialController::setInventoryItemsActivity() {
 			inventoryButton("PIC_INV_TASK")->deactivate();
 		}
 	}
-	g_ngi->_exitManager->setExitState(PIC_SC1_RTRUBA, 0);
+	g_ngi->_exitManager->setExitState(PIC_SC1_RTRUBA, kExitHidden);
 }
 
 // CTutorialController::ResetInventoryItemsActivity (1A45FC)

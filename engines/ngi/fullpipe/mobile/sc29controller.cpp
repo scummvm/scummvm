@@ -571,7 +571,7 @@ void Sc29Controller::doWinArcadeNow() {
 	}
 	_manSpeed = _manSpeed * 4.0f;
 	g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
-	g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, 1);
+	g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, kExitShown);
 }
 
 // CSc29Controller::SkipArcade (18E700): the skip button of the arcade interface

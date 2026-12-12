@@ -69,11 +69,11 @@ public:
 	void onMouseLKeyUp(float x, float y);
 	void onMouseMove(float x, float y);
 	int getSceneId() const;
-	int getState() const { return _state; }
-	void setState(int state);
+	ExitState getState() const { return _state; }
+	void setState(ExitState state);
 	void setAngle(float angle);
 	float getAngle() const { return _angle; }
-	float getDestAngle() const { return _state == 3 ? _newAngle : _angle; }
+	float getDestAngle() const { return _state == kExitRotating ? _newAngle : _angle; }
 	void setNewAngle(float angle);
 	void removeFromScene();
 	void deleteArrow();
@@ -101,7 +101,7 @@ private:
 	float _angle = 0; // +32
 	float _newAngle = 0; // +36
 	float _turnAngle = 0; // +40: the angle while it turns
-	int _state = 0; // +44
+	ExitState _state = kExitHidden; // +44
 	bool _intersect = false; // +48
 	bool _fixedZ = false; // +49: "z" is given
 	int _arrowCopyId = 0; // +52
@@ -123,18 +123,18 @@ public:
 	/** CExitManager::Init (144DBC): the EXIT nodes of exits.xml, over the scenes that exist */
 	void init(const char *path);
 	void onUpdate(uint32 elapsed, float heroZ);
-	int getState() const;
+	ExitState getState() const;
 	void onRender(float scrollX, float scrollY);
 	void onMouseLKeyDown(float x, float y);
 	void onMouseLKeyUp(float x, float y);
 	void onMouseMove(float x, float y);
 	void clear();
 	Exit *find(uint pictureId) const;
-	int getExitState(uint pictureId) const;
+	ExitState getExitState(uint pictureId) const;
 	float getExitAngle(uint pictureId) const;
 	float getExitDestAngle(uint pictureId) const;
 	void resetExitIntersect(uint pictureId, bool intersect);
-	void setExitState(uint pictureId, int state);
+	void setExitState(uint pictureId, ExitState state);
 	void setExitAngle(uint pictureId, float angle);
 	void setExitOffset(uint pictureId, float x, float y);
 	void setFixedZ(uint pictureId, bool fixedZ);

@@ -139,7 +139,7 @@ void Sc01Controller::onGuiEvent(const Common::String &id, const Common::String &
 	for (uint i = 0; i < g_ngi->_exitManager->getNumExits(); i++) {
 		Exit *exit = g_ngi->_exitManager->getExitNum(i);
 		if (exit->getSceneId() == SC_1 || exit->getSceneId() == SC_3)
-			exit->setState(1);
+			exit->setState(kExitShown);
 	}
 }
 

@@ -411,7 +411,7 @@ void Sc09Controller::doWinArcade() {
 		doStopShoot();
 		_gulper->setStatic(ST_GLT_SIT, false);
 		_gulper->startMovement(MV_GLT_FLYAWAY, 0, -1);
-		g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, 1);
+		g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, kExitShown);
 		g_ngi->setState(sO_Jug, sO_Unblocked);
 		g_ngi->setState(sO_RightStairs_9, sO_IsOpened);
 		_gulperPresent = false;
@@ -647,7 +647,7 @@ void Sc09Controller::onShow() {
 	_eggs[0] = states.getLogicStatePtr(eggs, sO_Egg1);
 	_eggs[1] = states.getLogicStatePtr(eggs, sO_Egg2);
 	_eggs[2] = states.getLogicStatePtr(eggs, sO_Egg3);
-	g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, 0);
+	g_ngi->_exitManager->setExitState(PIC_SC9_URTRUBA, kExitHidden);
 	g_ngi->lift().enableButton(sO_Level1, projectId("ST_LBN_1N"));
 	_shootIdle = 0;
 	g_ngi->_exitManager->setExitAngle(PIC_SC9_LADDER_R, 0.0f);
