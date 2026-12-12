@@ -174,7 +174,7 @@ void FlyPack::addFlyAndroid(int x, int y, int priority, int flags) {
 	ani->_flags |= 4;
 	ani->_z = priority;
 
-	_scene->addStaticAni(ani, 1);
+	_scene->addAni(ani, true);
 
 	ani->startMovement(MV_FLY_FLY, 0, -1);
 
