@@ -95,17 +95,17 @@ protected:
 
 class AnimationCelMouseCursor : public BaseMouseCursor {
 public:
-	AnimationCelMouseCursor(const AnimationCel *cel) : _cel(cel) {};
+	AnimationCelMouseCursor(const AnimationCel *cel) : _cel(cel) {}
 protected:
 	const AnimationCel *_cel;
-	virtual Graphics::Surface *createCursorSurface();
-	virtual const byte *getCursorData();
+	Graphics::Surface *createCursorSurface() override;
+	const byte *getCursorData() override;
 };
 
 class SystemMouseCursor : public BaseMouseCursor {
 protected:
-	virtual Graphics::Surface *createCursorSurface();
-	virtual const byte *getCursorData();
+	Graphics::Surface *createCursorSurface() override;
+	const byte *getCursorData() override;
 };
 
 Graphics::Surface *decompressAnimationCel(const byte *celData, int width, int height);

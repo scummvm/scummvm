@@ -58,21 +58,21 @@ class PakResourceLoader : public ResourceLoader {
 public:
 	PakResourceLoader();
 	~PakResourceLoader();
-	byte *load(const char *filename, int index, uint32 &dataSize);
+	byte *load(const char *filename, int index, uint32 &dataSize) override;
 };
 
 class CC4ResourceLoader : public ResourceLoader {
 public:
 	CC4ResourceLoader();
 	~CC4ResourceLoader();
-	byte *load(const char *filename, int index, uint32 &dataSize);
+	byte *load(const char *filename, int index, uint32 &dataSize) override;
 };
 
 class NarResourceLoader : public ResourceLoader {
 public:
 	NarResourceLoader();
 	~NarResourceLoader();
-	byte *load(const char *filename, int index, uint32 &dataSize);
+	byte *load(const char *filename, int index, uint32 &dataSize) override;
 };
 
 class ResourceManager {
