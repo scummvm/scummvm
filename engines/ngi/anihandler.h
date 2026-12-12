@@ -125,6 +125,8 @@ public:
 	MessageQueue *makeRunQueueAndroid(MakeQueueStruct *mkQueue);
 	MessageQueue *newQueue();
 	MessageQueue *makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **pointArr);
+	/** CAniHandler::MakeQueue (1A8548), run by makeQueue from 201509; pointArr: a step per phase */
+	MessageQueue *makeQueueAndroid(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, const Vector2 *pointArr);
 	int getFramesCount(int idx, int subIdx, int subOffset, int flag);
 	int getNumMovements(int objectId, int idx1, int idx2);
 };

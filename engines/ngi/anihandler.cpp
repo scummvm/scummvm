@@ -59,8 +59,11 @@ MessageQueue *AniHandler::newQueue() {
 	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 }
 
-MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *, Common::Point **) {
+MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **) {
 	debugC(4, kDebugPathfinding, "AniHandler::makeQueue(*%d, %d, id, res, point)", ani->_id, staticsIndex);
+
+	if (g_ngi->_gameVersion >= 201509)
+		return makeQueueAndroid(ani, staticsIndex, staticsId, resStatId, nullptr);
 
 	int idx = getIndex(ani->_id);
 
@@ -106,11 +109,7 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int static
 	do {
 		subidx = startidx + endidx * _items[idx].statics.size();
 
-		// CAniHandler::MakeQueue (1A8548) calls CMovement::GetMovementSize and does not use the result
-		if (g_ngi->_gameVersion >= 201509)
-			moveSize(_items[idx].transitions[subidx].movement, 0, -1);
-		else
-			point = _items[idx].transitions[subidx].movement->getMovementSize(0, -1);
+		point = _items[idx].transitions[subidx].movement->getMovementSize(0, -1);
 
 #if 0
 		if (pointArr) {
@@ -156,6 +155,59 @@ MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int static
 		i += step;
 #endif
 	} while (startidx != endidx);
+
+	return mq;
+}
+
+// CAniHandler::MakeQueue (1A8548)
+MessageQueue *AniHandler::makeQueueAndroid(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, const Vector2 *pointArr) {
+	const int idx = getIndex(ani->_id);
+	if (idx == -1)
+		return nullptr;
+
+	int startStatic = staticsId;
+	if (startStatic == 0)
+		startStatic = ani->currMovement() ? ani->currMovement()->_nextStaticId : ani->getStaticsId();
+	if (startStatic == staticsIndex)
+		return newQueue();
+
+	int startIdx = getStaticIndex(idx, startStatic);
+	const int endIdx = getStaticIndex(idx, staticsIndex);
+	const uint staticsCount = _items[idx].statics.size();
+	uint subIdx = startIdx + endIdx * staticsCount;
+
+	if (!_items[idx].transitions[subIdx].movement) {
+		clearVisitsList(idx);
+		seekWay(idx, startIdx, endIdx, false, true);
+	}
+	if (!_items[idx].transitions[subIdx].movement)
+		return nullptr;
+
+	MessageQueue *mq = newQueue();
+	uint step = 0;
+	do {
+		subIdx = startIdx + endIdx * staticsCount;
+		const MGMSubItem &sub = _items[idx].transitions[subIdx];
+
+		// the result is not used, the call moves the movement (Start, SetCurFrame, Stop)
+		moveSize(sub.movement, 0, -1);
+
+		Command *command = new Command(kCmdStartMovement, true);
+		command->setParamInt("aniId", ani->_id);
+		if (pointArr) {
+			command->setParamFloat("stepX", pointArr[step].x);
+			// (unsigned)float: a negative value saturates to 0 on ARM
+			command->setParamInt("stepY", pointArr[step].y > 0.0f ? static_cast<int>(pointArr[step].y) : 0);
+		}
+		command->setParamInt("moveId", sub.movement->_id);
+		command->setParamInt("copy", static_cast<uint16>(ani->_copyId));
+		mq->addCommandToEnd(command);
+
+		if (resStatId)
+			*resStatId = sub.movement->_id;
+		startIdx = sub.staticsIndex;
+		step += sub.movement->_phases.size();
+	} while (startIdx != endIdx);
 
 	return mq;
 }
