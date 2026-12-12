@@ -648,7 +648,7 @@ void XmlCheck::checkGui(Scene &scene) {
 	if (!scene._guiManager)
 		return;
 	GuiManager &gui = *scene._guiManager;
-	const float wide = static_cast<float>(g_ngi->_wideOfs);
+	const float wide = g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	const PictureObject *ladder = scene.findPictureObjectById(idOf("PIC_SC1_LADDER"), 0);
 	const PictureObject *tube = scene.findPictureObjectById(idOf("PIC_SC1_RTRUBA"), 0);
 	const BitmapFont *font = g_ngi->getFont("dlg.xml");
@@ -2017,7 +2017,7 @@ void XmlCheck::checkAchievementsController() {
 	screen->onShow();
 	check(screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "OnShow: nothing is reached, no page, the current page is -1");
 	check(!left->isVisible() && !left->isActive() && !right->isVisible() && !right->isActive(), "CheckButtons: without pages both arrows are off");
-	const float wide = static_cast<float>(g_ngi->_wideOfs);
+	const float wide = g_ngi->_render._offsetX;
 	check(sameVec(left->_pos, 25.0f - wide * 0.5f, 270) && sameVec(right->_pos, wide * 0.5f + 725.0f, 270)
 		&& sameVec(menu->_pos, -wide * 0.5f, 500) && sameVec(showAll->_pos, wide * 0.5f + 630.0f, 30)
 		&& sameVec(showReached->_pos, showAll->_pos.x, showAll->_pos.y), "OnShow: the buttons stand at the margins of the screen");
