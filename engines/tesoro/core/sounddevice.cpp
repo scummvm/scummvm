@@ -94,10 +94,20 @@ void SoundDevice::update() {
 	}
 }
 
-void CdAudio::playTrack(uint8 track) {
+CdAudio::~CdAudio() {
 	g_system->getAudioCDManager()->stop();
+}
+
+void CdAudio::playTrack(uint8 track) {
+	AudioCDManager *cd = g_system->getAudioCDManager();
+	cd->stop();
 	_track = track;
-	g_system->getAudioCDManager()->play(track, -1, 0, 0);
+	// The game counts the data track, ScummVM's numbering does not.
+	cd->play(track - 1, -1, 0, 0);
+}
+
+void CdAudio::update() {
+	g_system->getAudioCDManager()->update();
 }
 
 } // End of namespace Tesoro

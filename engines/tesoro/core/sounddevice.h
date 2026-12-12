@@ -67,7 +67,11 @@ private:
 
 class CdAudio {
 public:
+	~CdAudio();
+
 	void playTrack(uint8 track);
+	/** Once a frame: some drives need it to loop. */
+	void update();
 	int track() const { return _track; }
 
 private:
