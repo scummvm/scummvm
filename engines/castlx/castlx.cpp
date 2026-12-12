@@ -622,9 +622,9 @@ void CastlxEngine::opLOADIMG() {
 	loadImgToSurface(_backgroundImgPtr, _surfaceF);
 }
 
-void CastlxEngine::opEXIT(byte **buffer) { warning("STUB - opEXIT"); }
+void CastlxEngine::opEXIT(byte **buffer) { warning("STUB - opEXIT - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opTEMPO(byte **buffer) { warning("STUB - opTEMPO"); }
+void CastlxEngine::opTEMPO(byte **buffer) { warning("STUB - opTEMPO - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief opCode : Remove palette from/to
@@ -756,15 +756,15 @@ void CastlxEngine::opJUMP(byte **buffer) {
 		warning("Label not found %s (found %s)", targetLabel.c_str(), _label._keyword.c_str());
 }
 
-void CastlxEngine::opCALL(byte **buffer) { warning("opCALL"); }
+void CastlxEngine::opCALL(byte **buffer) { warning("STUB - opCALL - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opRETURN(byte **buffer) { warning("opRETURN"); }
+void CastlxEngine::opRETURN(byte **buffer) { warning("STUB - opRETURN - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opUNCALL(byte **buffer) { warning("opUNCALL"); }
+void CastlxEngine::opUNCALL(byte **buffer) { warning("STUB - opUNCALL - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opKEY(byte **buffer) { warning("opKEY"); }
+void CastlxEngine::opKEY(byte **buffer) { warning("STUB - opKEY - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opRESO(byte **buffer) { warning("opRESO"); }
+void CastlxEngine::opRESO(byte **buffer) { warning("STUB - opRESO - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: set timer
@@ -793,18 +793,18 @@ void CastlxEngine::opWAIT(byte **buffer) {
 	skipEndOfLine(buffer);
 }
 
-void CastlxEngine::opTIMEPLAY(byte **buffer) { warning("opTIMEPLAY"); }
+void CastlxEngine::opTIMEPLAY(byte **buffer) { warning("STUB - opTIMEPLAY - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opPLAYFLI(byte **buffer) { warning("opPLAYFLI"); }
+void CastlxEngine::opPLAYFLI(byte **buffer) { warning("STUB - opPLAYFLI - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opPLAYFLX(byte **buffer) { warning("opPLAYFLX"); }
+void CastlxEngine::opPLAYFLX(byte **buffer) { warning("STUB - opPLAYFLX - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opCLIPPLAY(byte **buffer) { warning("opCLIPPLAY"); }
+void CastlxEngine::opCLIPPLAY(byte **buffer) { warning("STUB - opCLIPPLAY - Not used in the scripts of Castl'X"); }
 
 // The original draws its software cursor here. ScummVM uses a system cursor.
 void CastlxEngine::opAFFMOUSEV(byte **buffer) { debugC(9, kDebugScript, "opAFFMOUSEV"); }
 
-void CastlxEngine::opAFFMOUSEF(byte **buffer) { warning("opAFFMOUSEF"); }
+void CastlxEngine::opAFFMOUSEF(byte **buffer) { warning("STUB - opAFFMOUSEF - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: wait for retrace
@@ -816,15 +816,15 @@ void CastlxEngine::opVBL(byte **buffer) {
 
 void CastlxEngine::opDummy(byte **buffer) { warning("Unexpected call to opDummy"); }
 
-void CastlxEngine::opOPENFLI(byte **buffer) { warning("opOPENFLI"); }
+void CastlxEngine::opOPENFLI(byte **buffer) { warning("STUB - opOPENFLI - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opOPENFLX(byte **buffer) { warning("opOPENFLX"); }
+void CastlxEngine::opOPENFLX(byte **buffer) { warning("STUB - opOPENFLX - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opENDPLAY(byte **buffer) { warning("opENDPLAY"); }
+void CastlxEngine::opENDPLAY(byte **buffer) { warning("STUB - opENDPLAY - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opSETMOUSE(byte **buffer) { warning("opSETMOUSE"); }
+void CastlxEngine::opSETMOUSE(byte **buffer) { warning("STUB - opSETMOUSE - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opCLIPMOUSE(byte **buffer) { warning("opCLIPMOUSE"); }
+void CastlxEngine::opCLIPMOUSE(byte **buffer) { warning("STUB - opCLIPMOUSE - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: Load GST file
@@ -915,7 +915,7 @@ void CastlxEngine::opRAZSPR(int index) {
 	debugC(5, kDebugScript, "opRAZSPR %d", index);
 }
 
-void CastlxEngine::opPALNOIR(byte **buffer) { warning("opPALNOIR"); }
+void CastlxEngine::opPALNOIR(byte **buffer) { warning("STUB - opPALNOIR - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: Load partial palette
@@ -970,13 +970,13 @@ void CastlxEngine::opLOADPALETTE(int index) {
 	delete[] palette;
 }
 
-void CastlxEngine::opSETPLAY(byte **buffer) { warning("opSETPLAY"); }
+void CastlxEngine::opSETPLAY(byte **buffer) { warning("STUB - opSETPLAY - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opCLOSEPLAY(byte **buffer) { warning("opCLOSEPLAY"); }
+void CastlxEngine::opCLOSEPLAY(byte **buffer) { warning("STUB - opCLOSEPLAY - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opPALETTE(byte **buffer) { warning("opPALETTE"); }
+void CastlxEngine::opPALETTE(byte **buffer) { warning("STUB - opPALETTE - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opSETCOLORPLAY(byte **buffer) { warning("opSETCOLORPLAY"); }
+void CastlxEngine::opSETCOLORPLAY(byte **buffer) { warning("STUB - opSETCOLORPLAY - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: switch between back and front screen buffer
@@ -986,11 +986,11 @@ void CastlxEngine::opSWITCH(byte **buffer) {
 	switchSurfaceBuffers();
 }
 
-void CastlxEngine::opMODEPLAY(byte **buffer) { warning("opMODEPLAY"); }
+void CastlxEngine::opMODEPLAY(byte **buffer) { warning("STUB - opMODEPLAY - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opINCRUSTIMGV(byte **buffer) { warning("opINCRUSTIMGV"); }
+void CastlxEngine::opINCRUSTIMGV(byte **buffer) { warning("STUB - opINCRUSTIMGV - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opINCRUSTIMGF(byte **buffer) { warning("opINCRUSTIMGF"); }
+void CastlxEngine::opINCRUSTIMGF(byte **buffer) { warning("STUB - opINCRUSTIMGF - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: Copy a rectangle from surfaceV to surfaceF
@@ -1080,6 +1080,14 @@ void CastlxEngine::opCOPYFB(int16 y, int16 x, int16 height, int16 width) {
 	opCopySurface(_surfaceF, _surfaceB);
 }
 
+void CastlxEngine::opCOPYBV(int16 y, int16 x, int16 height, int16 width) {
+	setCopyRect(y, x, height, width);
+	if (!height)
+		return;
+
+	opCopySurface(_surfaceB, _surfaceV);
+}
+
 /**
  * @brief Opcode: Copy a rectangle from surfaceB to surfaceV
  * @param buffer Script parameters: Y X HEIGHT WIDTH, in 320x400 coordinates
@@ -1162,7 +1170,7 @@ void CastlxEngine::opAFFSPRITEF(int ax, int bx, int cx, int dx) {
 	setSpriteCtrlAndBlitOnSurfaceF(ax, bx, cx, dx);
 }
 
-void CastlxEngine::opMODESPRITE(byte **buffer) { warning("opMODESPRITE"); }
+void CastlxEngine::opMODESPRITE(byte **buffer) { warning("STUB - opMODESPRITE - Not used in the scripts of Castl'X"); }
 
 /**
  * @brief Opcode: Clear a rectangle of _surfaceV (Y X HEIGHT WIDTH)
@@ -1180,9 +1188,9 @@ void CastlxEngine::opCLEARF(byte **buffer) {
 	fillRect(_surfaceF, _opCopyY, _opCopyX, _opCopyHeight, _opCopyWidth, 0);
 }
 
-void CastlxEngine::opOTEPAL(byte **buffer) { warning("opOTEPAL"); }
+void CastlxEngine::opOTEPAL(byte **buffer) { warning("STUB - opOTEPAL - Not used in the scripts of Castl'X"); }
 
-void CastlxEngine::opMETPAL(byte **buffer) { warning("opMETPAL"); }
+void CastlxEngine::opMETPAL(byte **buffer) { warning("STUB - opMETPAL - Not used in the scripts of Castl'X"); }
 
 void CastlxEngine::opREADMOUSE(byte **buffer) {
 	debugC(5,kDebugScript, "opREADMOUSE");

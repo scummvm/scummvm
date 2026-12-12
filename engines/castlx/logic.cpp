@@ -789,61 +789,74 @@ void CastlxEngine::displayMouseText(DisplMessage *message) {
 	waitRetrace();
 	eraseAllMessages();
 
+	int16 savedX, savedY;
+	bool moved;
 	do {
+		moved = false;
+		do {
+			waitRetrace();
+		} while (_mouseButtonStatus && !shouldQuit());
+
+		savedX = _mousePosX;
+		savedY = _mousePosY;
+
 		waitRetrace();
-	} while (_mouseButtonStatus && !shouldQuit());
-
-	int16 savedX = _mousePosX;
-	int16 savedY = _mousePosY;
-
-	waitRetrace();
-	_blitOpaqueOnce = 1;
-	drawPanelV(_actionMenuY + 34, _actionMenuX, 86, 260);
-	waitRetrace();
-	displayActionString();
-
-	for (int i = 0; i < 6; ++i) {
 		_blitOpaqueOnce = 1;
-		setSpriteCtrlAndBlitOnSurfaceV(kActionIconIds[_actionMenuMode][i], 2, _actionMenuX + 14 + 40 * i, _actionMenuY + 45);
-	}
-
-	if (_messageType >= 0)
-		drawFrameV(_actionMenuY + 41, _actionMenuX + 40 * _messageType + 10, 72, 39);
-
-	opCOPYVB(0, 0, 400, 320);
-
-	setMouseMinMax(_actionMenuX + 34, _actionMenuY + 42, 506, 68);
-	int16 mouseX = (_messageType < 0) ? 320 : (_messageType * 40 + 60) * 2;
-	setMousePosition(mouseX + _actionMenuX - 30, (_actionMenuY + 77) >> 1);
-	cleanEvents();
-
-	for (;;) {
+		drawPanelV(_actionMenuY + 34, _actionMenuX, 86, 260);
 		waitRetrace();
-		if (shouldQuit())
-			return;
+		displayActionString();
 
-		int hovered;
-		int clicked = getNewMessageType(hovered);
-		if (hovered != _messageType) {
-			_messageType = hovered;
-			displayActionString();
+		for (int i = 0; i < 6; ++i) {
+			_blitOpaqueOnce = 1;
+			setSpriteCtrlAndBlitOnSurfaceV(kActionIconIds[_actionMenuMode][i], 2, _actionMenuX + 14 + 40 * i, _actionMenuY + 45);
 		}
 
-		if (clicked) {
-			_messageType = clicked - 1;
-			break;
-		}
+		if (_messageType >= 0)
+			drawFrameV(_actionMenuY + 41, _actionMenuX + 40 * _messageType + 10, 72, 39);
 
-		if (_actionMenuMode == 0 && (_keyPressed[0x48] || _keyPressed[0x50])) {
-			// TODO: the arrows move the menu up and down
-			continue;
-		}
+		opCOPYVB(0, 0, 400, 320);
 
-		if ((_mouseButtonStatus & 2) || _keyPressed[0x39]) {
-			_messageType = -1;
-			break;
+		setMouseMinMax(_actionMenuX + 34, _actionMenuY + 42, 506, 68);
+		int16 mouseX = (_messageType < 0) ? 320 : (_messageType * 40 + 60) * 2;
+		setMousePosition(mouseX + _actionMenuX - 30, (_actionMenuY + 77) >> 1);
+		cleanEvents();
+
+		for (;;) {
+			waitRetrace();
+			if (shouldQuit())
+				return;
+
+			int hovered;
+			int clicked = getNewMessageType(hovered);
+			if (hovered != _messageType) {
+				_messageType = hovered;
+				displayActionString();
+			}
+
+			if (clicked) {
+				_messageType = clicked - 1;
+				break;
+			}
+
+			if (_keyPressed[0x48] || _keyPressed[0x50]) {
+				// Up/Down: the menu can be moved, except while an object is selected
+				if (_actionMenuMode != 0)
+					continue;
+				moveActionMenu();
+				_messageType = -1;
+				_mousePosX = savedX;
+				_mousePosY = savedY;
+				setMousePosition(savedX * 2, savedY >> 1);
+				moved = true;
+				break;
+			}
+
+			if ((_mouseButtonStatus & 2) || _keyPressed[0x39]) {
+				_messageType = -1;
+				break;
+			}
 		}
-	}
+	} while (moved && !shouldQuit());
 
 	setMouseMinMax(0, 0, 629, 399);
 	if (_actionMenuMode == 0 && (_kitchenDrawerOpen || _messageType != 4)) {
@@ -890,6 +903,67 @@ void CastlxEngine::displayMouseText(DisplMessage *message) {
 		_int8Counter3 = counter;
 		_messageType = -1;
 	}
+}
+
+/**
+ * @brief Up/Down arrows in the action menu: the menu is erased and a frame shows where it will go.
+ * The arrows move the frame one line at a time (the mouse is ignored) until both are released.
+ */
+void CastlxEngine::moveActionMenu() {
+	do {
+		waitRetrace();
+		opREADMOUSE(nullptr);
+	} while (_mouseButtonStatus && !shouldQuit());
+
+	setMouseMinMax(0, 90, 629, 249);
+	waitRetrace();
+	opCOPYFB(_actionMenuY + 10, 4, 16, 312);
+	opCOPYFV(_actionMenuY + 10, 4, 16, 312);
+	waitRetrace();
+	opCOPYFB(_actionMenuY + 34, _actionMenuX, 86, 260);
+	opCOPYFV(_actionMenuY + 34, _actionMenuX, 86, 260);
+	setMousePosition(160, (_actionMenuY + 34 + 43) >> 1);
+
+	do {
+		// The mouse is ignored: only the arrows move the frame
+		int16 x = _mousePosX;
+		int16 y = _mousePosY;
+		waitRetrace();
+		opREADMOUSE(nullptr);
+		_mousePosX = x;
+		_mousePosY = y;
+
+		if (_keyPressed[0x48]) {
+			--_mousePosY;
+			if (_mousePosY < 90)
+				_mousePosY = 90;
+		}
+		if (_keyPressed[0x50]) {
+			++_mousePosY;
+			if (_mousePosY > 324)
+				_mousePosY = 324;
+		}
+
+		eraseMenuMoveGuides();
+		_actionMenuY = _mousePosY - 34 - 43;
+		drawHorLine(_surfaceV, _actionMenuY + 34, _actionMenuX + 1, 258, 0xFF);
+		drawHorLine(_surfaceV, _actionMenuY + 119, _actionMenuX + 1, 258, 0xFF);
+		drawVertLine(_surfaceV, _actionMenuY + 35, _actionMenuX, 84, 0xFF);
+		drawVertLine(_surfaceV, _actionMenuY + 35, _actionMenuX + 259, 84, 0xFF);
+	} while ((_keyPressed[0x48] || _keyPressed[0x50]) && !shouldQuit());
+
+	cleanEvents();
+	eraseMenuMoveGuides();
+}
+
+/**
+ * @brief Remove the frame of moveActionMenu, from the copy of the screen in B
+ */
+void CastlxEngine::eraseMenuMoveGuides() {
+	opCOPYBV(_actionMenuY + 34, 30, 1, 260);
+	opCOPYBV(_actionMenuY + 119, 30, 1, 260);
+	opCOPYBV(_actionMenuY + 34, 30, 86, 4);
+	opCOPYBV(_actionMenuY + 34, 286, 86, 4);
 }
 
 /**

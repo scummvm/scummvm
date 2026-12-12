@@ -918,6 +918,8 @@ private:
 	void displayActionString();
 	void closeActionMenu();
 	void setMouseMinMax(int16 minX, int16 minY, int16 width, int16 height);
+	void moveActionMenu();
+	void eraseMenuMoveGuides();
 	void fillRect(Graphics::Surface *surface, int16 y, int16 x, int16 height, int16 width, byte color);
 	void blendRect(Graphics::Surface *surface, int16 y, int16 x, int16 height, int16 width);
 	void drawHorLine(Graphics::Surface *surface, int16 y, int16 x, int16 length, byte color);
@@ -998,6 +1000,7 @@ private:
 	void opCOPYVB(int16 y, int16 x, int16 height, int16 width);
 	void opCOPYFB(byte **buffer);
 	void opCOPYFB(int16 y, int16 x, int16 height, int16 width);
+	void opCOPYBV(int16 y, int16 x, int16 height, int16 width);
 	void opCOPYBV(byte **buffer);
 	void opCOPYBF(byte **buffer);
 	void opCOPYBF(int16 y, int16 x, int16 height, int16 width);
