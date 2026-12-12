@@ -2160,6 +2160,19 @@ void Scene::onStopQueue() {
 	_snapshotTaken = false;
 }
 
+// CScene::Entrance (1225FA)
+void Scene::entrance() {
+	if (!_currentEntranceId)
+		return;
+
+	for (const Entrance &entry : _entrances) {
+		if (entry._id == _currentEntranceId) {
+			runQueue(entry._queueId, 2, true);
+			return;
+		}
+	}
+}
+
 bool Scene::isEntranceQueue(uint32 queueId) const {
 	for (const Entrance &entrance : _entrances) {
 		if ((uint32)entrance._queueId == queueId)

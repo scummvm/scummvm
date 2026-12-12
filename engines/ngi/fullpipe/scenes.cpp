@@ -648,7 +648,9 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->setupRoamingObjects();
 		if (_gameVersion >= 201509)
 			_render.setSrcRect(scene->_dims.x, scene->_dims.y, scene->_align, scene->_drawOffset);
-		scene->_currentEntranceId = entrance._id;
+		// CGame::DoSetScene (FE430): a scene entered by entrance 0 keeps the entrance its file gave it
+		if (_gameVersion < 201509 || entrance._id)
+			scene->_currentEntranceId = entrance._id;
 		if (_gameVersion >= 201509)
 			addSceneInLoadList(scene);
 		if (_gameVersion >= 201509) {
