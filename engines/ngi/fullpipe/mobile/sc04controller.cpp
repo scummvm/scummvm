@@ -813,6 +813,7 @@ MessageQueue *Sc04Controller::makeJumpTo(AniObject *kozaw) {
 	if (queue) {
 		queue->removeCommand(queue->getCount() - 1, true);
 		queue->addCommandToEnd(movementCommand(ANI_KOZAWKA, MV_KZW_STANDUP, kozaw->_copyId));
+		queue->addCommandToEnd(movementCommand(ANI_KOZAWKA, MV_KZW_GOR, kozaw->_copyId));
 		queue->addCommandToEnd(movementCommand(ANI_KOZAWKA, MV_KZW_RAISEHEAD, kozaw->_copyId));
 		_kozawHeadRaised = true;
 	}
