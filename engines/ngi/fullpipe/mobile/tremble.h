@@ -75,6 +75,8 @@ public:
 	void onUpdate(uint32 elapsed, bool idle);
 	/** CFPController::OnHide: forgets the items of the scene that is left */
 	void onHide();
+	/** CTremble::CleanXml (1A1D10): the items are dropped from the map, not freed */
+	void cleanXml();
 	/** CFPController::OnRenderBottom / OnRenderTop */
 	void preRender();
 	void postRender();
@@ -87,6 +89,7 @@ public:
 
 private:
 	Common::Array<TrembleItem *> _items; // +128, a std::map by object address, here by creation order
+	Common::Array<TrembleItem *> _forgotten; // what CleanXml dropped (leaked by the original), freed at the end
 	int _current = -1;
 	Common::Array<Interact *> _interactions;
 

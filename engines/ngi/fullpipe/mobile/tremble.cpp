@@ -99,6 +99,10 @@ Tremble::~Tremble() {
 		item->detach();
 		delete item;
 	}
+	for (TrembleItem *item : _forgotten) {
+		item->detach();
+		delete item;
+	}
 }
 
 // CTremble::CTremble (1A25B4): the tremble.xml part
@@ -281,6 +285,15 @@ void Tremble::onHide() {
 		delete item;
 	_items.clear();
 	_current = -1;
+	_interactions.clear();
+}
+
+// CTremble::CleanXml (1A1D10): the map is emptied without freeing the items, +8 is cleared
+void Tremble::cleanXml() {
+	for (TrembleItem *item : _items)
+		_forgotten.push_back(item);
+	_items.clear();
+	_current = -1; // the original keeps the iterator (+152) of the freed nodes
 	_interactions.clear();
 }
 
