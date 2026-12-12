@@ -1275,8 +1275,7 @@ void Sc04Controller::onShowSceneState() {
 		_bottleObjects.clear();
 		_waitingKozaws.clear();
 		_spring->startMovement(MV_SPR_LOWER, 0, -1);
-		if (_spring->currMovement())
-			_spring->setCurFrame(8);
+		_spring->setCurFrame(8);
 		_spring->setCenterF(433.0f, 238.0f);
 	}
 
@@ -1311,7 +1310,7 @@ void Sc04Controller::onShowSceneState() {
 	g_ngi->stopAllSoundInstances(SND_MUS_SC04_STOP1);
 	g_ngi->stopAllSoundInstances(SND_MUS_SC04_STOP2);
 	g_ngi->_exitManager->setExitAngle(PIC_SC4_LADDER, 0.0f);
-	_closeUpSell = false;
+	_upsellShown = false;
 	_demoScroll = false;
 }
 
@@ -1503,15 +1502,15 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		return;
 	}
 	if (message == "MSG_CLOSEUPSELL") {
-		if (_closeUpSell) {
+		if (_upsellShown) {
 			_scene->stopAllQueues();
 			hero()->stopMovementToPrev(false);
 		}
-		_closeUpSell = false;
+		_upsellShown = false;
 		return;
 	}
 	if (message == "MSG_COMPLTEUPSELL") {
-		_closeUpSell = false;
+		_upsellShown = false;
 		return;
 	}
 	if (message == "MSG_SC4_NEXT_LAMP") {

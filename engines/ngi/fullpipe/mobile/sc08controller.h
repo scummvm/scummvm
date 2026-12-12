@@ -79,7 +79,6 @@ public:
 
 private:
 	/** +214: the upsell scene was pushed (MSG_SC8_GETHIMUP), MSG_CLOSEUPSELL puts the man back */
-	bool _upsellShown = false;
 	/** +216: the next tutorial of the scene */
 	Common::String _tutorial;
 	float _gravity = 0; // +220: "g" of the MAN node of sc_8_settings.xml

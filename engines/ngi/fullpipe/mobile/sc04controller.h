@@ -131,7 +131,6 @@ private:
 	bool &heroOnLadder() { return _arcadeRunning; }
 
 	/** +214 (CFPController): upsell closeup is shown (MSG_CLOSEUPSELL stops the scene queues) */
-	bool _closeUpSell = false;
 	/** +216: the next tutorial of the scene */
 	Common::String _tutorial;
 	int _jumpStep = 0; // +220: ladder step of the hero's jump (DoManJump), never read
