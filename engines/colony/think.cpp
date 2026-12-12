@@ -26,6 +26,7 @@
  */
 
 #include "common/debug.h"
+#include "common/system.h"
 
 #include "colony/colony.h"
 #include "colony/sound.h"
@@ -559,7 +560,17 @@ void ColonyEngine::snoopThink(int num) {
 
 		if (collide == kMeNum) {
 			respawnObject(num, kRobSnoop);
+			invertViewport();
 			_sound->play(Sound::kSlug);
+			if (_sound->isPlaying()) {
+				const uint32 start = _system->getMillis();
+				while (!shouldQuit() && _sound->isPlaying() && _system->getMillis() - start < 250) {
+					_system->updateScreen();
+					_system->delayMillis(10);
+				}
+			} else {
+				_system->delayMillis(80);
+			}
 			debugC(1, kColonyDebugCombat,
 				"snoopHitPlayer: snoop=%d cell=(%d,%d) delta=[-%d,-%d,-%d]",
 				num, oldX, oldY,
