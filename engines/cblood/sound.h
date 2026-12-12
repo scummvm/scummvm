@@ -35,6 +35,12 @@ public:
 	bool setupTitleMusic();
 	bool loadSpeech();
 	void startSpeech(uint32 phrase);
+	void startFlightCollision();
+	void setFlightCrash();
+	void resetFlightPsg();
+	void setFlightIdle();
+	void writeFlightPsg(const byte *pairs);
+	bool startAlienWord(byte token, byte timerData);
 	void stopTitleMusic();
 	bool isPlaying();
 	bool introMarkerReached();

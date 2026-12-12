@@ -75,6 +75,11 @@ bool Resources::hasSpeech() const {
 	Common::StackLock lock(_dataMutex);
 	return !_speech.empty();
 }
+bool Resources::hasSpeechRange(uint32 address, uint32 size) const {
+	Common::StackLock lock(_dataMutex);
+	return address >= 0x4b400 && address - 0x4b400 <= _speech.size() &&
+		size <= _speech.size() - (address - 0x4b400);
+}
 bool Resources::decodeBloodH(const Common::Array<byte> &encoded) {
 	static const byte key1[] = {
 		0x49, 0x4e, 0x53, 0x45, 0x52, 0x54, 0x82, 0x44, 0x49, 0x53, 0x4b, 0x87,

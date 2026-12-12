@@ -38,6 +38,7 @@ public:
 	bool loadMusic();
 	bool loadSpeech();
 	bool hasSpeech() const;
+	bool hasSpeechRange(uint32 address, uint32 size) const;
 	uint8 readU8(uint32 address) const;
 	uint16 readU16(uint32 address) const;
 	int16 readS16(uint32 address) const;

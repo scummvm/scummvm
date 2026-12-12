@@ -21,17 +21,34 @@
 #include "cblood/sound.h"
 #include "cblood/resources.h"
 #include "audio/audiostream.h"
+#ifndef ATARI
+#include "audio/softsynth/ym2149.h"
+#endif
 #include "common/array.h"
 #include "common/mutex.h"
 
 namespace CBlood {
+#ifndef ATARI
+class FlightYm : public Audio::YM2149Emu {
+public:
+	int getRate() const override { return 44100; }
+	using Audio::YM2149Emu::generateSamples;
+};
+#endif
+
 class CBloodMusicStream : public Audio::AudioStream {
 public:
 	explicit CBloodMusicStream(Resources &resources);
-	~CBloodMusicStream() override {}
+	~CBloodMusicStream() override;
 
 	void startTitleMusic();
 	void startSpeech(uint32 phrase);
+	void startFlightCollision();
+	void setFlightCrash();
+	void resetFlightPsg();
+	bool setFlightIdle();
+	void writeFlightPsg(const byte *pairs);
+	bool startAlienWord(byte token, byte timerData);
 	bool isPlaying();
 	void stop();
 	bool introMarkerReached();
@@ -39,7 +56,13 @@ public:
 	int readBuffer(int16 *buffer, const int numSamples) override;
 	bool isStereo() const override { return false; }
 	int getRate() const override { return kSampleRate; }
-	bool endOfData() const override { return !_enabled; }
+	bool endOfData() const override {
+		Common::StackLock lock(_markerMutex);
+#ifndef ATARI
+		if (_ym) return false;
+#endif
+		return !_enabled;
+	}
 	bool endOfStream() const override { return false; }
 
 private:
@@ -51,6 +74,7 @@ private:
 
 	void writePsg(uint8 reg, uint8 value);
 	void writeInitSequence(uint32 address);
+	void startStream(uint32 phrase);
 	void timerStep();
 	double timerFrequency() const;
 	int16 currentSample() const;
@@ -58,13 +82,16 @@ private:
 	const Resources &_resources;
 	uint32 _controlPtr;
 	uint32 _controlStart, _segmentTable;
-	Common::Mutex _markerMutex;
+	mutable Common::Mutex _markerMutex;
 	bool _introMarker;
 	uint32 _activePtr;
 	uint32 _endPtr;
 	bool _byteModeForward;
 	bool _loop;
 	bool _enabled;
+	bool _syllableMode;
+	uint16 _syllableWords[4];
+	uint32 _syllableStarts[2];
 
 	struct DelayFrame {
 		int count;
@@ -77,6 +104,9 @@ private:
 	uint8 _timerControl;
 	double _samplesUntilTimerStep;
 	uint8 _regs[16];
+#ifndef ATARI
+	FlightYm *_ym;
+#endif
 };
 
 static const double kYmVolume[16] = {
@@ -89,13 +119,28 @@ static const double kYmVolume[16] = {
 CBloodMusicStream::CBloodMusicStream(Resources &resources)
 	: _resources(resources), _controlPtr(kControlStreamStart), _controlStart(kControlStreamStart),
 	  _segmentTable(kSegmentTableBase), _introMarker(false), _activePtr(0), _endPtr(0), _byteModeForward(true),
-	  _loop(true), _enabled(false), _oneShotDelay(-1), _timerData(0x6e),
-	  _timerControl(1), _samplesUntilTimerStep(0.0) {
+	  _loop(true), _enabled(false), _syllableMode(false), _oneShotDelay(-1), _timerData(0x6e),
+	  _timerControl(1), _samplesUntilTimerStep(0.0)
+#ifndef ATARI
+	  , _ym(nullptr)
+#endif
+	  {
 	memset(_regs, 0, sizeof(_regs));
+}
+
+CBloodMusicStream::~CBloodMusicStream() {
+#ifndef ATARI
+	delete _ym;
+#endif
 }
 
 void CBloodMusicStream::startTitleMusic() {
 	Common::StackLock lock(_markerMutex);
+#ifndef ATARI
+	delete _ym;
+	_ym = nullptr;
+#endif
+	_syllableMode = false;
 	_introMarker = false;
 	_controlStart = kControlStreamStart;
 	_segmentTable = kSegmentTableBase;
@@ -121,6 +166,51 @@ void CBloodMusicStream::stop() {
 
 void CBloodMusicStream::startSpeech(uint32 phrase) {
 	Common::StackLock lock(_markerMutex);
+	startStream(phrase);
+	writeInitSequence(kInitSequence);
+}
+
+void CBloodMusicStream::startFlightCollision() {
+	Common::StackLock lock(_markerMutex);
+	writeInitSequence(0x1bc44);
+	startStream(0x1cfba);
+}
+
+void CBloodMusicStream::setFlightCrash() {
+	Common::StackLock lock(_markerMutex);
+	writeInitSequence(0x1bc44);
+}
+
+void CBloodMusicStream::resetFlightPsg() {
+	Common::StackLock lock(_markerMutex);
+	writeInitSequence(kInitSequence);
+}
+
+bool CBloodMusicStream::setFlightIdle() {
+	Common::StackLock lock(_markerMutex);
+	bool started = false;
+#ifndef ATARI
+	if (!_ym) {
+		_ym = new FlightYm();
+		started = true;
+		if (!_ym->init())
+			error("CBlood: unable to initialize YM2149");
+		for (int reg = 0; reg < 14; ++reg)
+			_ym->writeReg(reg, _regs[reg]);
+	}
+#endif
+	writeInitSequence(0x1bc20);
+	return started;
+}
+
+void CBloodMusicStream::writeFlightPsg(const byte *pairs) {
+	Common::StackLock lock(_markerMutex);
+	for (int i = 0; i < 10; i += 2)
+		writePsg(pairs[i], pairs[i + 1]);
+}
+
+void CBloodMusicStream::startStream(uint32 phrase) {
+	_syllableMode = false;
 	_controlStart = _controlPtr = phrase;
 	_segmentTable = 0x1cf1a;
 	_activePtr = _endPtr = 0;
@@ -131,19 +221,50 @@ void CBloodMusicStream::startSpeech(uint32 phrase) {
 	_oneShotDelay = -1;
 	_timerData = _resources.readU8(0x1d1ec);
 	_timerControl = 1;
+	_samplesUntilTimerStep = (double)kSampleRate / timerFrequency();
+}
+
+bool CBloodMusicStream::startAlienWord(byte token, byte timerData) {
+	if (token < 2) return false;
+	const uint syllable = token - 2;
+	const uint index = syllable >> 2;
+	const uint32 first = 0x4b400 + index * 1437;
+	const uint32 second = 0x4b400 + ((~index) & 31) * 1437;
+	if (!_resources.hasSpeechRange(first, 1024) || !_resources.hasSpeechRange(second, 1024)) return false;
+	Common::StackLock lock(_markerMutex);
+	_syllableMode = true;
+	_syllableWords[0] = 0x8000 | (timerData < 32 ? 50 : timerData);
+	_syllableWords[1] = 0xff70 | (syllable & 1);
+	_syllableWords[2] = 0xff68 | ((syllable >> 1) & 1);
+	_syllableWords[3] = 0;
+	_syllableStarts[0] = first;
+	_syllableStarts[1] = second;
+	_controlStart = _controlPtr = 0x1cfe2;
+	_segmentTable = 0x1cf1a;
+	_activePtr = _endPtr = 0;
+	_byteModeForward = true;
+	_loop = false;
+	_enabled = true;
+	_delayStack.clear();
+	_oneShotDelay = -1;
+	_timerData = _resources.readU8(0x1d1ec);
+	_timerControl = 1;
 	writeInitSequence(kInitSequence);
 	_samplesUntilTimerStep = (double)kSampleRate / timerFrequency();
+	return true;
 }
 
 int CBloodMusicStream::readBuffer(int16 *buffer, const int numSamples) {
 	Common::StackLock lock(_markerMutex);
 	for (int i = 0; i < numSamples; ++i) {
-		if (!_enabled) {
-			buffer[i] = 0;
+#ifndef ATARI
+		if (_ym)
+			_ym->generateSamples(&buffer[i], 1);
+		else
+#endif
+			buffer[i] = _enabled ? currentSample() : 0;
+		if (!_enabled)
 			continue;
-		}
-
-		buffer[i] = currentSample();
 		_samplesUntilTimerStep -= 1.0;
 		while (_samplesUntilTimerStep <= 0.0 && _enabled) {
 			timerStep();
@@ -167,6 +288,10 @@ bool CBloodMusicStream::isPlaying() {
 
 void CBloodMusicStream::writePsg(uint8 reg, uint8 value) {
 	_regs[reg & 0x0f] = value;
+#ifndef ATARI
+	if (_ym && (reg & 0x0f) < 14)
+		_ym->writeReg(reg & 0x0f, value);
+#endif
 }
 
 void CBloodMusicStream::writeInitSequence(uint32 address) {
@@ -200,7 +325,8 @@ void CBloodMusicStream::timerStep() {
 		return;
 	}
 
-	const uint16 raw = _resources.readU16(_controlPtr);
+	const uint16 raw = _syllableMode && _controlPtr >= 0x1cfe2 && _controlPtr < 0x1cfea
+		? _syllableWords[(_controlPtr - 0x1cfe2) / 2] : _resources.readU16(_controlPtr);
 	const int16 signedWord = (int16)raw;
 	_controlPtr += 2;
 
@@ -212,8 +338,9 @@ void CBloodMusicStream::timerStep() {
 
 		const int16 tableOffset = (int16)(raw & 0xfffe);
 		const uint32 entry = _segmentTable - tableOffset;
-		const uint32 first = _resources.readU32(entry);
-		const uint32 second = _resources.readU32(entry + 4);
+		const bool syllableEntry = _syllableMode && (entry == 0x1cfaa || entry == 0x1cfb2);
+		const uint32 first = syllableEntry ? _syllableStarts[(entry - 0x1cfaa) / 8] : _resources.readU32(entry);
+		const uint32 second = syllableEntry ? first + 1024 : _resources.readU32(entry + 4);
 		if (raw & 1) {
 			_activePtr = second;
 			_endPtr = first;
@@ -296,6 +423,46 @@ void Sound::startSpeech(uint32 phrase) {
 	_stream->startSpeech(phrase);
 	_mixer.playStream(Audio::Mixer::kSpeechSoundType, &_handle, _stream.get(), -1,
 		Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO);
+}
+
+void Sound::startFlightCollision() {
+	_mixer.stopHandle(_handle);
+	_stream->startFlightCollision();
+	_mixer.playStream(Audio::Mixer::kSpeechSoundType, &_handle, _stream.get(), -1,
+		Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO);
+}
+
+void Sound::setFlightCrash() {
+	_stream->setFlightCrash();
+}
+
+void Sound::resetFlightPsg() {
+	_stream->resetFlightPsg();
+}
+
+void Sound::setFlightIdle() {
+	const bool started = _stream->setFlightIdle();
+	if (started)
+		_mixer.stopHandle(_handle);
+	if (started || !_mixer.isSoundHandleActive(_handle))
+		_mixer.playStream(Audio::Mixer::kSpeechSoundType, &_handle, _stream.get(), -1,
+			Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO);
+}
+
+void Sound::writeFlightPsg(const byte *pairs) {
+	_stream->writeFlightPsg(pairs);
+}
+
+bool Sound::startAlienWord(byte token, byte timerData) {
+	if (token < 2) return false;
+	const uint index = (token - 2) >> 2;
+	if (!_resources.hasSpeechRange(0x4b400 + index * 1437, 1024) ||
+		!_resources.hasSpeechRange(0x4b400 + ((~index) & 31) * 1437, 1024)) return false;
+	_mixer.stopHandle(_handle);
+	if (!_stream->startAlienWord(token, timerData)) return false;
+	_mixer.playStream(Audio::Mixer::kSpeechSoundType, &_handle, _stream.get(), -1,
+		Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO);
+	return true;
 }
 
 void Sound::stopTitleMusic() {
