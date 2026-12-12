@@ -507,8 +507,7 @@ int32 ScriptLifeV2::lADD_MESSAGE(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLifeV2::lCAMERA_CENTER(TwinEEngine *engine, LifeScriptContext &ctx) {
 	const int32 angle = ClampAngle(ToAngle(ctx.stream.readByte() * 1024));
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::lCAMERA_CENTER(%i)", (int)angle);
-	engine->_grid->_addBetaCam = angle;
-	engine->_grid->centerOnActor(engine->_scene->getActor(2));
+	engine->_grid->centerOnActor(engine->_scene->getActor(engine->_scene->_numObjFollow), true, angle);
 	engine->_redraw->_firstTime = true;
 	return 0;
 }

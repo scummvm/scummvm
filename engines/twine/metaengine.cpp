@@ -21,6 +21,7 @@
 
 #include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
+#include "backends/keymapper/standard-actions.h"
 #include "base/plugins.h"
 #include "common/config-manager.h"
 #include "common/ptr.h"
@@ -222,17 +223,6 @@ void TwinEMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 	::createThumbnail(&thumb, (const uint8 *)screenSurface.getPixels(), screenSurface.w, screenSurface.h, pal->data());
 }
 
-//
-// unused:
-// JOY_LEFT_TRIGGER
-// JOY_RIGHT_TRIGGER
-// JOY_RIGHT_SHOULDER
-//
-// JOY_RIGHT_STICK_X
-// JOY_RIGHT_STICK_Y
-// JOY_LEFT_STICK_X
-// JOY_LEFT_STICK_Y
-//
 Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 	using namespace Common;
 	Action *act;
@@ -251,7 +241,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 
 		act = new Action("DEBUGGRIDCAMERAPRESSUP", _("Debug grid camera up"));
 		act->setCustomEngineActionEvent(TwinEActionType::DebugGridCameraPressUp);
-		act->addDefaultInputMapping("s");
+		if (lba1)
+			act->addDefaultInputMapping("s");
 		gameKeyMap->addAction(act);
 
 		act = new Action("DEBUGGRIDCAMERAPRESSDOWN", _("Debug grid camera down"));
@@ -263,7 +254,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act = new Action("DEBUGGRIDCAMERAPRESSLEFT", _("Debug grid camera left"));
 		act->setCustomEngineActionEvent(TwinEActionType::DebugGridCameraPressLeft);
 		act->addDefaultInputMapping("y");
-		act->addDefaultInputMapping("z");
+		if (lba1)
+			act->addDefaultInputMapping("z");
 		gameKeyMap->addAction(act);
 
 		act = new Action("DEBUGGRIDCAMERAPRESSRIGHT", _("Debug grid camera right"));
@@ -319,14 +311,16 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act = new Action("BEHAVIOURACTION", _("Behavior action"));
 		act->setCustomEngineActionEvent(TwinEActionType::ExecuteBehaviourAction);
 		act->addDefaultInputMapping("SPACE");
-		act->addDefaultInputMapping("JOY_A");
+		if (lba2)
+			act->addDefaultInputMapping("KP5");
+		act->addDefaultInputMapping(lba2 ? "JOY_X" : "JOY_A");
 		gameKeyMap->addAction(act);
 
 		act = new Action("CHANGEBEHAVIOUR", _("Change behavior"));
 		act->setCustomEngineActionEvent(TwinEActionType::BehaviourMenu);
-		act->addDefaultInputMapping("LCTRL");
-		act->addDefaultInputMapping("RCTRL");
-		act->addDefaultInputMapping("JOY_X");
+		act->addDefaultInputMapping(lba2 ? "LSHIFT" : "LCTRL");
+		act->addDefaultInputMapping(lba2 ? "RSHIFT" : "RCTRL");
+		act->addDefaultInputMapping(lba2 ? "JOY_LEFT_SHOULDER" : "JOY_X");
 		gameKeyMap->addAction(act);
 
 		act = new Action("MENU", _("Global Main Menu"));
@@ -350,6 +344,10 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("RETURN");
 		act->addDefaultInputMapping("KP_ENTER");
 		act->addDefaultInputMapping("JOY_RIGHT_STICK");
+		if (lba2) {
+			act->addDefaultInputMapping("MOUSE_MIDDLE");
+			act->addDefaultInputMapping("JOY_LEFT_STICK");
+		}
 		gameKeyMap->addAction(act);
 
 		act = new Action("USESELECTEDOBJECT", _("Use selected object"));
@@ -362,7 +360,7 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->setCustomEngineActionEvent(TwinEActionType::ThrowMagicBall);
 		act->addDefaultInputMapping("LALT");
 		act->addDefaultInputMapping("RALT");
-		act->addDefaultInputMapping("JOY_LEFT_STICK");
+		act->addDefaultInputMapping(lba2 ? "JOY_RIGHT_SHOULDER" : "JOY_LEFT_STICK");
 		gameKeyMap->addAction(act);
 
 		act = new Action("MOVEFORWARD", _("Move forward"));
@@ -370,6 +368,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("UP");
 		act->addDefaultInputMapping("KP8");
 		act->addDefaultInputMapping("JOY_UP");
+		if (lba2)
+			act->addDefaultInputMapping("JOY_LEFT_STICK_Y-");
 		gameKeyMap->addAction(act);
 
 		act = new Action("MOVEBACKWARD", _("Move backwards"));
@@ -377,6 +377,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("DOWN");
 		act->addDefaultInputMapping("KP2");
 		act->addDefaultInputMapping("JOY_DOWN");
+		if (lba2)
+			act->addDefaultInputMapping("JOY_LEFT_STICK_Y+");
 		gameKeyMap->addAction(act);
 
 		act = new Action("TURNRIGHT", _("Turn right"));
@@ -384,6 +386,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("RIGHT");
 		act->addDefaultInputMapping("KP6");
 		act->addDefaultInputMapping("JOY_RIGHT");
+		if (lba2)
+			act->addDefaultInputMapping("JOY_LEFT_STICK_X+");
 		gameKeyMap->addAction(act);
 
 		act = new Action("TURNLEFT", _("Turn left"));
@@ -391,6 +395,8 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("LEFT");
 		act->addDefaultInputMapping("KP4");
 		act->addDefaultInputMapping("JOY_LEFT");
+		if (lba2)
+			act->addDefaultInputMapping("JOY_LEFT_STICK_X-");
 		gameKeyMap->addAction(act);
 
 		act = new Action("USEPROTOPACK", _("Use Protopack"));
@@ -401,12 +407,18 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act = new Action("OPENHOLOMAP", _("Open Holomap"));
 		act->setCustomEngineActionEvent(TwinEActionType::OpenHolomap);
 		act->addDefaultInputMapping("h");
+		if (lba2) {
+			act->addDefaultInputMapping("TAB");
+			act->addDefaultInputMapping("JOY_BACK");
+		}
 		gameKeyMap->addAction(act);
 
 		act = new Action("INVENTORY", _("Inventory"));
 		act->setCustomEngineActionEvent(TwinEActionType::InventoryMenu);
-		act->addDefaultInputMapping("LSHIFT");
-		act->addDefaultInputMapping("RSHIFT");
+		if (!lba2) {
+			act->addDefaultInputMapping("LSHIFT");
+			act->addDefaultInputMapping("RSHIFT");
+		}
 		act->addDefaultInputMapping("JOY_Y");
 		act->addDefaultInputMapping("i");
 		gameKeyMap->addAction(act);
@@ -414,7 +426,12 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act = new Action("SPECIALACTION", _("Special action"));
 		act->setCustomEngineActionEvent(TwinEActionType::SpecialAction);
 		act->addDefaultInputMapping("w");
-		act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
+		if (lba2) {
+			act->addDefaultInputMapping("z");
+			act->addDefaultInputMapping("END");
+		} else {
+			act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
+		}
 		gameKeyMap->addAction(act);
 
 		act = new Action("SCENERYZOOM", _("Scenery zoom"));
@@ -424,17 +441,36 @@ Common::KeymapArray TwinEMetaEngine::initKeymaps(const char *target) const {
 		act = new Action("ESCAPE", _("Escape"));
 		act->setCustomEngineActionEvent(TwinEActionType::Escape);
 		act->addDefaultInputMapping("ESCAPE");
+		if (lba2)
+			act->addDefaultInputMapping("F10");
 		act->addDefaultInputMapping("JOY_B");
-		act->addDefaultInputMapping("JOY_BACK");
+		if (!lba2)
+			act->addDefaultInputMapping("JOY_BACK");
 		gameKeyMap->addAction(act);
 
 		if (lba2) {
-			const auto addShortcut = [&](const char *id, const U32String &label, TwinEActionType action, const char *key) {
+			const auto addShortcut = [&](const char *id, const U32String &label, TwinEActionType action, const char *key) -> Action * {
 				Action *shortcut = new Action(id, label);
 				shortcut->setCustomEngineActionEvent(action);
 				shortcut->addDefaultInputMapping(key);
 				gameKeyMap->addAction(shortcut);
+				return shortcut;
 			};
+			addShortcut("CAMERATURN", _("Rotate camera"), TwinEActionType::CameraTurn, "BACKSPACE");
+			addShortcut("CAMERALEFT", _("Rotate camera left"), TwinEActionType::CameraLeft, "LEFTBRACKET")->addDefaultInputMapping("JOY_RIGHT_STICK_X-");
+			addShortcut("CAMERARIGHT", _("Rotate camera right"), TwinEActionType::CameraRight, "RIGHTBRACKET")->addDefaultInputMapping("JOY_RIGHT_STICK_X+");
+			act = addShortcut("CAMERAUP", _("Raise camera"), TwinEActionType::CameraUp, "KP_PLUS");
+			act->addDefaultInputMapping("PAGEUP");
+			act->addDefaultInputMapping("JOY_RIGHT_STICK_Y-");
+			act = addShortcut("CAMERADOWN", _("Lower camera"), TwinEActionType::CameraDown, "KP_MINUS");
+			act->addDefaultInputMapping("PAGEDOWN");
+			act->addDefaultInputMapping("JOY_RIGHT_STICK_Y+");
+			addShortcut("CAMERAZOOMIN", _("Zoom in"), TwinEActionType::CameraZoomIn, "KP_DIVIDE")->addDefaultInputMapping("MOUSE_WHEEL_UP");
+			addShortcut("CAMERAZOOMOUT", _("Zoom out"), TwinEActionType::CameraZoomOut, "KP_MULTIPLY")->addDefaultInputMapping("MOUSE_WHEEL_DOWN");
+			addShortcut("CAMERADRAG", _("Drag camera"), TwinEActionType::CameraDrag, "MOUSE_RIGHT");
+			addShortcut("CONTROLS", _("Configure controls"), TwinEActionType::ConfigureControls, "F1");
+			addShortcut(kStandardActionSave, _("Save game"), TwinEActionType::SaveGame, "F2")->addDefaultInputMapping("s");
+			addShortcut(kStandardActionLoad, _("Load game"), TwinEActionType::LoadGame, "F3")->addDefaultInputMapping("l");
 			addShortcut("SELECTMAGICBALL", _("Select magic ball"), TwinEActionType::SelectMagicBall, "1");
 			addShortcut("SELECTDARTS", _("Select darts"), TwinEActionType::SelectDarts, "2");
 			addShortcut("SELECTBLOWPIPE", _("Select blowpipe"), TwinEActionType::SelectBlowpipe, "3");

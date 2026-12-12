@@ -98,6 +98,17 @@ enum TwinEActionType {
 	CastProtection,
 	CastLightning,
 	Dodge,
+	ConfigureControls,
+	SaveGame,
+	LoadGame,
+	CameraTurn,
+	CameraLeft,
+	CameraRight,
+	CameraUp,
+	CameraDown,
+	CameraZoomIn,
+	CameraZoomOut,
+	CameraDrag,
 
 	Max
 };
@@ -122,6 +133,7 @@ private:
 
 	uint8 _actionStates[TwinEActionType::Max]{false};
 	Common::Point _lastMousePos;
+	Common::Point _cameraDrag;
 public:
 	Input(TwinEEngine *engine);
 
@@ -166,6 +178,7 @@ public:
 	 * @param mouseData structure that contains mouse position info
 	 */
 	Common::Point getMousePositions() const;
+	Common::Point cameraDrag() const { return _cameraDrag; }
 
 	/**
 	 * @brief Updates the internal action states

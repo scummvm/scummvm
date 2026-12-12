@@ -1326,6 +1326,19 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			_redraw->drawScene(true);
 		}
 
+		if (isLBA2()) {
+			if (_input->toggleActionIfActive(TwinEActionType::ConfigureControls)) {
+				configureControls();
+			} else if (_input->toggleActionIfActive(TwinEActionType::SaveGame) && !isDemo()) {
+				saveGameDialog();
+				_input->resetActionStates();
+			} else if (_input->toggleActionIfActive(TwinEActionType::LoadGame)) {
+				loadGameDialog();
+				_input->resetActionStates();
+				return false;
+			}
+		}
+
 		if (_input->toggleActionIfActive(TwinEActionType::OptionsMenu)) {
 			processOptionsMenu();
 		}
@@ -1422,7 +1435,7 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 
 		// Recenter Screen
-		if (_input->toggleActionIfActive(TwinEActionType::RecenterScreenOnTwinsen) && !_cameraZone) {
+		if (_input->toggleActionIfActive(TwinEActionType::RecenterScreenOnTwinsen) && !_cameraZone && !_scene->_cinemaMode) {
 			const ActorStruct *currentlyFollowedActor = _scene->getActor(_scene->_numObjFollow);
 			_grid->centerOnActor(currentlyFollowedActor);
 		}
