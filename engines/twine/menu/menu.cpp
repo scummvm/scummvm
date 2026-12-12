@@ -1841,6 +1841,8 @@ void Menu::inventory() {
 
 	ProgressiveTextState dialstate = ProgressiveTextState::ContinueRunning;
 	bool updateItemText = true;
+	if (!lba1)
+		_engine->_input->toggleActionIfActive(TwinEActionType::InventoryMenu);
 
 	ScopedCursor scopedCursor(_engine);
 	ScopedKeyMap scopedKeyMap(_engine, uiKeyMapId);
@@ -1850,6 +1852,10 @@ void Menu::inventory() {
 		int32 prevSelectedItem = _inventorySelectedItem;
 
 		if (_engine->_input->toggleAbortAction() || _engine->shouldQuit()) {
+			break;
+		}
+
+		if (!lba1 && _engine->_input->toggleActionIfActive(TwinEActionType::InventoryMenu)) {
 			break;
 		}
 

@@ -164,6 +164,7 @@ void GameState::initEngineVars() {
 	debug(2, "Init engine variables");
 	_engine->_interface->unsetClip();
 
+	_engine->_grid->_wideExteriorView = false;
 	_engine->_scene->_alphaLight = LBAAngles::ANGLE_315;
 	_engine->_scene->_betaLight = LBAAngles::ANGLE_334;
 	init3DGame();

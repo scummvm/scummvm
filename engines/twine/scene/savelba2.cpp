@@ -947,7 +947,8 @@ bool GameState::restoreLba2Scene() {
 			_engine->_flagRain = true;
 		}
 	}
-	_engine->_grid->_addBetaCam = saved.camera[4];
+	_engine->_grid->_wideExteriorView = saved.cameraView == 1;
+	_engine->_grid->_addBetaCam = ClampAngle(saved.camera[4]);
 	_engine->_grid->_exteriorDistance = saved.camera[0];
 	_engine->_grid->_exteriorAngles = IVec3(saved.camera[1], saved.camera[2], saved.camera[3]);
 	_engine->_grid->_exteriorOffset = IVec3(saved.camera[5], saved.camera[6], saved.camera[7]);
@@ -1202,6 +1203,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 		WRITE_LE_UINT16(record + 10, (int)overlay.move);
 		WRITE_LE_UINT32(record + 12, overlay.timerEnd);
 	}
+	saved.cameraView = _engine->_grid->_wideExteriorView;
 	saved.camera[0] = _engine->_grid->_exteriorDistance;
 	saved.camera[1] = _engine->_grid->_exteriorAngles.x;
 	saved.camera[2] = _engine->_grid->_exteriorAngles.y;

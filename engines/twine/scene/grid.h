@@ -210,6 +210,9 @@ private:
 	ShapeType getBrickShape(int32 x, int32 y, int32 z) const;
 
 	bool shouldCheckWaterCol(int32 actorIdx) const;
+	void aimExteriorCamera(const ActorStruct *actor, int32 betaOffset);
+	void resetExteriorView();
+	void updateExteriorCamera(const ActorStruct *actor);
 public:
 	Grid(TwinEEngine *engine);
 	~Grid();
@@ -231,6 +234,7 @@ public:
 	/** Current grid camera x, y and z coordinates */
 	IVec3 _worldCube; // WorldXCube WorldYCube
 
+	bool _wideExteriorView = false;
 	int32 _addBetaCam = 0;
 	IVec3 _exteriorOffset;
 	IVec3 _exteriorAngles{300, 0, 0};
@@ -271,7 +275,7 @@ public:
 
 	/** recenter screen on followed actor automatically */
 	void centerScreenOnActor();
-	void centerOnActor(const ActorStruct *actor, bool resetExteriorCamera = true);
+	void centerOnActor(const ActorStruct *actor, bool resetExteriorCamera = true, int32 betaOffset = 0);
 
 	/**
 	 * Draw brick sprite in the screen

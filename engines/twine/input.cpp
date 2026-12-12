@@ -142,9 +142,14 @@ void Input::processCustomEngineEventEnd(const Common::Event &event) {
 }
 
 void Input::readKeys() {
+	_cameraDrag = Common::Point();
 	Common::Event event;
 	while (g_system->getEventManager()->pollEvent(event)) {
 		switch (event.type) {
+		case Common::EVENT_MOUSEMOVE:
+			if (_engine->_cfgfile.Mouse && isActionActive(TwinEActionType::CameraDrag))
+				_cameraDrag += event.relMouse;
+			break;
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
 			processCustomEngineEventEnd(event);
 			break;

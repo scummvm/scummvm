@@ -23,6 +23,7 @@
 #include "common/memstream.h"
 #include "common/textconsole.h"
 #include "twine/debugger/debug_state.h"
+#include "twine/input.h"
 #include "twine/menu/interface.h"
 #include "twine/parser/blocklibrary.h"
 #include "twine/renderer/redraw.h"
@@ -1006,21 +1007,39 @@ uint8 Grid::lba2FloorCode(const ActorStruct &actor, const IVec3 &position) {
 	return worldCodeBrick(position.x, position.y - 1, position.z);
 }
 
-void Grid::centerOnActor(const ActorStruct *actor, bool resetExteriorCamera) {
+void Grid::resetExteriorView() {
+	_exteriorAngles.x = _wideExteriorView ? 530 : 300;
+	_exteriorAngles.z = 0;
+	_exteriorDistance = _wideExteriorView ? 17000 : 10500;
+}
+
+void Grid::aimExteriorCamera(const ActorStruct *actor, int32 betaOffset) {
+	_addBetaCam = ClampAngle(betaOffset);
+	const int32 beta = ClampAngle(actor->_beta + _addBetaCam);
+	const IVec2 ahead = _engine->_renderer->rotate(0, 2500, beta);
+	const IVec3 offset = actor->posObj() + IVec3(ahead.x, 0, ahead.y);
+	const int32 angle = ClampAngle(LBAAngles::ANGLE_180 - beta);
+	if (_exteriorAngles.y != angle || _exteriorOffset.x != offset.x || _exteriorOffset.y != offset.y || _exteriorOffset.z != offset.z) {
+		_engine->_redraw->_firstTime = true;
+	}
+	_exteriorOffset = offset;
+	_startCube = IVec3(offset.x / SIZE_BRICK_XZ, offset.y / SIZE_BRICK_Y, offset.z / SIZE_BRICK_XZ);
+	_exteriorAngles.y = angle;
+	_exteriorCameraForced = false;
+}
+
+void Grid::centerOnActor(const ActorStruct *actor, bool resetExteriorCamera, int32 betaOffset) {
 	if (_engine->_scene->isOutsideScene()) {
 		if (resetExteriorCamera) {
-			const IVec2 ahead = _engine->_renderer->rotate(0, 2500, actor->_beta);
-			_exteriorOffset = actor->posObj() + IVec3(ahead.x, 0, ahead.y);
-			_startCube = IVec3(_exteriorOffset.x / SIZE_BRICK_XZ, _exteriorOffset.y / SIZE_BRICK_Y, _exteriorOffset.z / SIZE_BRICK_XZ);
-			_exteriorAngles = IVec3(300, ClampAngle(LBAAngles::ANGLE_180 - actor->_beta), 0);
-			_exteriorDistance = 10500;
+			resetExteriorView();
+			aimExteriorCamera(actor, betaOffset);
 		} else {
 			// CameraCenter(0) repositions the camera without resetting its angles or distance.
 			const IVec3 &pos = actor->posObj();
 			_startCube = IVec3(pos.x / SIZE_BRICK_XZ, (pos.y + SIZE_BRICK_Y) / SIZE_BRICK_Y, pos.z / SIZE_BRICK_XZ);
 			_exteriorOffset = IVec3(_startCube.x * SIZE_BRICK_XZ, _startCube.y * SIZE_BRICK_Y, _startCube.z * SIZE_BRICK_XZ);
+			_exteriorCameraForced = false;
 		}
-		_exteriorCameraForced = false;
 		setExteriorView();
 		_engine->_redraw->_firstTime = true;
 		return;
@@ -1038,6 +1057,41 @@ void Grid::setExteriorView() {
 	_engine->_renderer->setLightVector(_engine->_scene->_alphaLight, _engine->_scene->_betaLight, LBAAngles::ANGLE_0);
 }
 
+void Grid::updateExteriorCamera(const ActorStruct *actor) {
+	Input &input = *_engine->_input;
+	const bool turn = input.toggleActionIfActive(TwinEActionType::CameraTurn);
+	if (!_engine->_cfgfile.FollowCamera) {
+		const bool wide = input.toggleActionIfActive(TwinEActionType::CameraUp);
+		const bool close = input.toggleActionIfActive(TwinEActionType::CameraDown);
+		const int32 pan = input.toggleActionIfActive(TwinEActionType::CameraRight) - input.toggleActionIfActive(TwinEActionType::CameraLeft);
+		if (turn || pan || (wide && !_wideExteriorView) || (close && _wideExteriorView)) {
+			if (wide || close)
+				_wideExteriorView = wide;
+			resetExteriorView();
+			aimExteriorCamera(actor, _addBetaCam + (turn + pan) * LBAAngles::ANGLE_90);
+			_engine->_redraw->_firstTime = true;
+		}
+		return;
+	}
+
+	if (_exteriorCameraForced) {
+		resetExteriorView();
+		_engine->_redraw->_firstTime = true;
+	}
+	const Common::Point drag = input.cameraDrag();
+	const int32 pan = input.isActionActive(TwinEActionType::CameraRight) - input.isActionActive(TwinEActionType::CameraLeft);
+	const int32 tilt = input.isActionActive(TwinEActionType::CameraUp) - input.isActionActive(TwinEActionType::CameraDown);
+	const int32 zoom = input.isActionActive(TwinEActionType::CameraZoomOut) - input.isActionActive(TwinEActionType::CameraZoomIn);
+	const int32 alpha = CLIP(_exteriorAngles.x + tilt * 5 + drag.y, 150, 600);
+	const int32 distance = CLIP(_exteriorDistance + zoom * 200, 7000, 20000);
+	if (alpha != _exteriorAngles.x || distance != _exteriorDistance) {
+		_exteriorAngles.x = alpha;
+		_exteriorDistance = distance;
+		_engine->_redraw->_firstTime = true;
+	}
+	aimExteriorCamera(actor, _addBetaCam + (turn ? LBAAngles::ANGLE_90 : 0) + pan * 30 - drag.x);
+}
+
 void Grid::centerScreenOnActor() {
 	if (_engine->_cameraZone) {
 		return;
@@ -1048,6 +1102,9 @@ void Grid::centerScreenOnActor() {
 
 	ActorStruct *actor = _engine->_scene->getActor(_engine->_scene->_numObjFollow);
 	if (_engine->_scene->isOutsideScene()) {
+		if (!_engine->_scene->_cinemaMode) {
+			updateExteriorCamera(actor);
+		}
 		if (_engine->_redraw->_firstTime) {
 			return;
 		}
@@ -1062,9 +1119,7 @@ void Grid::centerScreenOnActor() {
 			_exteriorOffset = IVec3(_startCube.x * SIZE_BRICK_XZ, _startCube.y * SIZE_BRICK_Y, _startCube.z * SIZE_BRICK_XZ);
 			if (_exteriorCameraForced) {
 				_exteriorCameraForced = false;
-				_exteriorAngles.x = 300;
-				_exteriorAngles.z = 0;
-				_exteriorDistance = 10500;
+				resetExteriorView();
 			}
 			_engine->_redraw->_firstTime = true;
 		}
