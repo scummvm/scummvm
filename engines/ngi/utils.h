@@ -99,6 +99,7 @@ enum ObjType {
 	kObjTypeMovGraphLink,
 	kObjTypeMovGraphNode,
 	kObjTypeMctlCompound,
+	kObjTypeMctlLadder,
 	kObjTypeObjstateCommand,
 	kObjTypePictureObject,
 	kObjTypeStaticANIObject,

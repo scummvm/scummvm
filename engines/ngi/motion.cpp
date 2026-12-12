@@ -469,12 +469,25 @@ static int tableKey(const VisibleObject *obj) {
 }
 
 MctlLadder::MctlLadder() {
+	_objtype = kObjTypeMctlLadder;
 	_stepX = 0;
 	_x = 0;
 	_stepY = 0;
 	_y = 0;
 	_z = 0;
 
+	_entryOffsetX = 0;
+	_entryOffsetY = 0;
+}
+
+// CMctlLadder::CMctlLadder (1ACCDC): the base keeps the scene, the type +16 is 3
+MctlLadder::MctlLadder(Scene *scene) : MotionController(scene) {
+	_objtype = kObjTypeMctlLadder;
+	_x = 0;
+	_y = 0;
+	_z = 0;
+	_stepX = 0;
+	_stepY = 0;
 	_entryOffsetX = 0;
 	_entryOffsetY = 0;
 }

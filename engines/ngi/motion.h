@@ -190,6 +190,8 @@ public:
 
 public:
 	MctlLadder();
+	/** CMctlLadder::CMctlLadder (1ACCDC), with the scene */
+	explicit MctlLadder(Scene *scene);
 	~MctlLadder() override;
 	int getCurrentStep(AniObject *man);
 
