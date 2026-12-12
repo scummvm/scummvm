@@ -22,10 +22,11 @@
 #ifndef COMET_GRAPHICS_H
 #define COMET_GRAPHICS_H
 
-#include "comet/resource.h"
 #include "common/array.h"
 #include "common/rect.h"
 #include "graphics/surface.h"
+
+#include "comet/resource.h"
 
 namespace Comet {
 

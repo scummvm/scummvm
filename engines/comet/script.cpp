@@ -19,10 +19,10 @@
  *
  */
 
-#include "comet/comet.h"
-#include "comet/console.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
+#include "comet/comet.h"
+#include "comet/console.h"
 #include "comet/dialog.h"
 #include "comet/input.h"
 #include "comet/resource.h"

@@ -19,13 +19,13 @@
  *
  */
 
-#include "comet/input.h"
-#include "comet/comet.h"
-#include "comet/actor.h"
-#include "comet/dialog.h"
-#include "comet/talktext.h"
-
 #include "graphics/cursorman.h"
+
+#include "comet/actor.h"
+#include "comet/comet.h"
+#include "comet/dialog.h"
+#include "comet/input.h"
+#include "comet/talktext.h"
 
 namespace Comet {
 

@@ -19,10 +19,10 @@
  *
  */
 
-#include "comet/comet.h"
 #include "comet/actor.h"
-#include "comet/resource.h"
 #include "comet/animationmgr.h"
+#include "comet/comet.h"
+#include "comet/resource.h"
 
 namespace Comet {
 

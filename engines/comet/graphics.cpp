@@ -19,10 +19,11 @@
  *
  */
 
-#include "comet/graphics.h"
 #include "graphics/cursorman.h"
-#include "graphics/surface.h"
 #include "graphics/primitives.h"
+#include "graphics/surface.h"
+
+#include "comet/graphics.h"
 
 namespace Comet {
 

@@ -20,18 +20,17 @@
  */
 
 #include "audio/audiostream.h"
+#include "audio/softsynth/pcspk.h"
 #include "graphics/cursorman.h"
 
-#include "audio/softsynth/pcspk.h"
-
-#include "comet/comet.h"
-#include "comet/pacing.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
+#include "comet/comet.h"
 #include "comet/comet_gui.h"
 #include "comet/dialog.h"
 #include "comet/input.h"
 #include "comet/music.h"
+#include "comet/pacing.h"
 #include "comet/resource.h"
 #include "comet/scene.h"
 #include "comet/screen.h"

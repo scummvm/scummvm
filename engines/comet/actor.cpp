@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/util.h"
+
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
 #include "comet/comet.h"
@@ -27,7 +29,6 @@
 #include "comet/scene.h"
 #include "comet/screen.h"
 #include "comet/talktext.h"
-#include "common/util.h"
 
 namespace Comet {
 

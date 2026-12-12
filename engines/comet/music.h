@@ -22,8 +22,8 @@
 #ifndef COMET_MUSIC_H
 #define COMET_MUSIC_H
 
-#include "common/mutex.h"
 #include "audio/fmopl.h"
+#include "common/mutex.h"
 
 #include "comet/comet.h"
 

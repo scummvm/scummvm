@@ -19,12 +19,13 @@
  *
  */
 
+#include "graphics/blit.h"
+#include "graphics/paletteman.h"
+#include "graphics/surface.h"
+
 #include "comet/comet.h"
 #include "comet/input.h"
 #include "comet/screen.h"
-#include "graphics/surface.h"
-#include "graphics/blit.h"
-#include "graphics/paletteman.h"
 
 namespace Comet {
 

@@ -21,13 +21,13 @@
 
 #include "common/config-manager.h"
 
-#include "comet/talktext.h"
 #include "comet/actor.h"
 #include "comet/animationmgr.h"
 #include "comet/comet.h"
 #include "comet/dialog.h"
 #include "comet/input.h"
 #include "comet/screen.h"
+#include "comet/talktext.h"
 
 namespace Comet {
 

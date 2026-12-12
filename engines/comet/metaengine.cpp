@@ -19,13 +19,12 @@
  *
  */
 
-#include "common/system.h"
-#include "common/config-manager.h"
-#include "common/translation.h"
-
 #include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "backends/keymapper/standard-actions.h"
+#include "common/config-manager.h"
+#include "common/system.h"
+#include "common/translation.h"
 
 #include "comet/comet.h"
 #include "comet/metaengine.h"

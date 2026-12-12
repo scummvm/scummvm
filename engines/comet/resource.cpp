@@ -19,12 +19,13 @@
  *
  */
 
-#include "comet/resource.h"
-#include "comet/graphics.h"
-#include "comet/screen.h"
-#include "common/stream.h"
 #include "audio/decoders/raw.h"
 #include "audio/decoders/voc.h"
+#include "common/stream.h"
+
+#include "comet/graphics.h"
+#include "comet/resource.h"
+#include "comet/screen.h"
 
 namespace Comet {
 

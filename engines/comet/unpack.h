@@ -22,9 +22,9 @@
 #ifndef COMET_UNPACK_H
 #define COMET_UNPACK_H
 
-#include "common/util.h"
-#include "common/stream.h"
 #include "common/endian.h"
+#include "common/stream.h"
+#include "common/util.h"
 
 namespace Comet {
 

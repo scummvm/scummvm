@@ -22,20 +22,18 @@
 #ifndef COMET_RESOURCE_H
 #define COMET_RESOURCE_H
 
-#include "common/scummsys.h"
-#include "common/endian.h"
-#include "common/memstream.h"
-#include "common/system.h"
-#include "common/hash-str.h"
-
-#include "common/array.h"
-
 #include "audio/audiostream.h"
 #include "audio/mixer.h"
+#include "common/array.h"
+#include "common/endian.h"
+#include "common/hash-str.h"
+#include "common/memstream.h"
+#include "common/rect.h"
+#include "common/scummsys.h"
+#include "common/system.h"
+#include "common/util.h"
 
 #include "comet/resourcemgr.h"
-#include "common/rect.h"
-#include "common/util.h"
 
 namespace Comet {
 

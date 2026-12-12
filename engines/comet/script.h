@@ -22,9 +22,10 @@
 #ifndef COMET_SCRIPT_H
 #define COMET_SCRIPT_H
 
-#include "comet/comet.h"
 #include "common/func.h"
 #include "common/serializer.h"
+
+#include "comet/comet.h"
 
 namespace Comet {
 

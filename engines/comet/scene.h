@@ -22,9 +22,10 @@
 #ifndef COMET_SCENE_H
 #define COMET_SCENE_H
 
+#include "common/serializer.h"
+
 #include "comet/comet.h"
 #include "comet/resource.h"
-#include "common/serializer.h"
 
 namespace Comet {
 

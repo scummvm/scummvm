@@ -19,26 +19,22 @@
  *
  */
 
-#include "common/scummsys.h"
-#include "common/random.h"
+#include "audio/mididrv.h"
 #include "common/config-manager.h"
-
+#include "common/random.h"
+#include "common/scummsys.h"
 #include "engines/util.h"
-
-
 #include "graphics/cursorman.h"
 
-#include "audio/mididrv.h"
-
-#include "comet/comet.h"
-#include "comet/pacing.h"
 #include "comet/actor.h"
+#include "comet/animationmgr.h"
+#include "comet/comet.h"
+#include "comet/comet_gui.h"
 #include "comet/console.h"
+#include "comet/dialog.h"
 #include "comet/input.h"
 #include "comet/music.h"
-#include "comet/animationmgr.h"
-#include "comet/comet_gui.h"
-#include "comet/dialog.h"
+#include "comet/pacing.h"
 #include "comet/resource.h"
 #include "comet/resourcemgr.h"
 #include "comet/scene.h"

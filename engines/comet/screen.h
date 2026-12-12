@@ -22,13 +22,14 @@
 #ifndef COMET_SCREEN_H
 #define COMET_SCREEN_H
 
+#include "common/array.h"
+#include "common/scummsys.h"
+#include "common/serializer.h"
+#include "common/util.h"
+
 #include "comet/comet.h"
 #include "comet/graphics.h"
 #include "comet/resource.h"
-#include "common/scummsys.h"
-#include "common/array.h"
-#include "common/util.h"
-#include "common/serializer.h"
 
 namespace Comet {
 
