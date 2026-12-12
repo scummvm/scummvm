@@ -25,6 +25,7 @@
 #include "graphics/surface.h"
 #include "graphics/palette.h"
 #include "graphics/paletteman.h"
+#include "graphics/blit.h"
 #include "graphics/primitives.h"
 
 namespace Comet {
@@ -71,10 +72,15 @@ void Screen::copyFromScreenResource(ScreenResource *screenResource) {
 	memcpy(getPixels(), screenResource->getScreen(), 64000);
 }
 
+// The system's screen may have padding at the end of each row, so it is copied row by row
+static void copyDisplayedScreenTo(OSystem *system, byte *dest, int destPitch) {
+	Graphics::Surface *screen = system->lockScreen();
+	Graphics::copyBlit(dest, (const byte *)screen->getPixels(), destPitch, screen->pitch, 320, 200, 1);
+	system->unlockScreen();
+}
+
 void Screen::copyFromDisplayedScreen() {
-	Graphics::Surface *screen = _vm->_system->lockScreen();
-	memcpy(getPixels(), screen->getPixels(), 320 * 200);
-	_vm->_system->unlockScreen();
+	copyDisplayedScreenTo(_vm->_system, (byte *)getPixels(), pitch);
 }
 
 void Screen::copyFromScreen(byte *source) {
@@ -214,9 +220,7 @@ void Screen::screenTransitionEffect() {
 
 	byte *vgaScreen = new byte[64000];
 
-	Graphics::Surface *screen = _vm->_system->lockScreen();
-	memcpy(vgaScreen, screen->getPixels(), 320 * 200);
-	_vm->_system->unlockScreen();
+	copyDisplayedScreenTo(_vm->_system, vgaScreen, 320);
 
 	for (int i = 0; i < 7; i++) {
 		// Two retraces before each phase
@@ -238,9 +242,7 @@ void Screen::screenScrollEffect(byte *newScreen, int scrollDirection) {
 
 	const int kScrollStripWidth = 40;
 
-	Graphics::Surface *screen = _vm->_system->lockScreen();
-	memcpy(getPixels(), screen->getPixels(), 320 * 200);
-	_vm->_system->unlockScreen();
+	copyDisplayedScreenTo(_vm->_system, (byte *)getPixels(), pitch);
 
 	int copyOfs = 0;
 
