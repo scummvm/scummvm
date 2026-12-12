@@ -1045,12 +1045,10 @@ Statics *AniObject::addReverseStatics(Statics *st) {
 }
 
 void AniObject::render(Common::Point scroll) {
+	// no CAniObject::Render in the original: CVisibleObject::Render with GetTexture (F146A)
 	if (g_ngi->_gameVersion >= 201509) {
-		Phase *phase = currMovement() ? currMovement()->_curPhase : currStatics();
-		if (phase && (_flags & 4)) {
-			phase->getTexture()->loadIfNeeded();
-			phase->getTexture()->blitTo(g_ngi->_backgroundSurface, topLeft() - scroll, getRenderParams((_flags & 8) != 0));
-		}
+		if (_flags & 4)
+			VisibleObject::render(scroll);
 		return;
 	}
 
