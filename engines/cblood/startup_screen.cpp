@@ -202,6 +202,7 @@ bool StartupScreen::initPlanets() {
 	_planet.initData();
 	_panel.initData();
 	_state.localSeed = (uint32(_resources.readU16(0x1a8ea)) << 16) | _resources.readU16(0x1a8ec);
+	bool revealed = false;
 	do {
 		_state.gameStartMillis = _host.playTime();
 		_panel.resetClock();
@@ -213,13 +214,16 @@ bool StartupScreen::initPlanets() {
 		}
 		if (_host.shouldQuit()) return false;
 		debug(1, "cblood: startup clock reset completed in %u ms", _host.millis() - clockResetStart);
-		_panel.revealFrame = 0;
-		int sampled;
-		do {
-			sampled = _panel.revealFrame;
-			_host.queueDraw(kOorxx);
-		} while (sampled <= 57 && !_host.shouldQuit());
-		if (_host.shouldQuit()) return false;
+		if (!revealed) {
+			_panel.revealFrame = 0;
+			int sampled;
+			do {
+				sampled = _panel.revealFrame;
+				_host.queueDraw(kOorxx);
+			} while (sampled <= 57 && !_host.shouldQuit());
+			if (_host.shouldQuit()) return false;
+			revealed = true;
+		}
 	} while (!_state.initCoordinates());
 	debug(1, "cblood: initial reveal publication complete, counter=%u", _panel.revealFrame);
 	_state.currentPlanet = READ_BE_UINT16(_state.alienPlanets + _state.alienOffset);
