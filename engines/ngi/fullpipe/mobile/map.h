@@ -34,16 +34,16 @@ class Serializer;
 
 namespace NGI {
 
+/** MapItem (12 bytes) */
+struct MapItem {
+	int id = 0; // +0: the picture of the scene SC_MAP
+	int state = 0; // +4: 1 = shown
+	bool dontEnter = false; // +8
+};
+
 /** CMap: the state of the map pictures (visited scenes, pipes, forbidden scenes) */
 class Map : public GObject {
 public:
-	/** MapItem (12 bytes) */
-	struct Item {
-		int id = 0; // +0: the picture of the scene SC_MAP
-		int state = 0; // +4: 1 = shown
-		bool dontEnter = false; // +8
-	};
-
 	Map();
 
 	/** CMap::GetSavePath (155F54): map.sav */
@@ -75,7 +75,7 @@ public:
 	void setFirstEnterToSc13(int value) { _firstEnterToSc13 = value; }
 
 private:
-	Common::Array<Item> _items; // +8, +12
+	Common::Array<MapItem> _items; // +8, +12
 	int _firstEnterToSc13 = 0; // +20
 };
 

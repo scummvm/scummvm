@@ -60,7 +60,7 @@ void Map::getXmlData(Common::String &text) {
 	xmlOpenNodeWithAttr(text, "MAPOBJECTS");
 	xmlSerializeInt(text, "first_enter_sc13", _firstEnterToSc13);
 	xmlStartChildren(text);
-	for (const Item &item : _items) {
+	for (const MapItem &item : _items) {
 		xmlOpenNodeWithAttr(text, "MAPOBJECT");
 		xmlSerializeU32(text, "id", item.id);
 		xmlSerializeU32(text, "curState", item.state);
@@ -81,7 +81,7 @@ void Map::setXmlData(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
 		const Common::String name = node[i].name();
 		if (name == "MAPOBJECT") {
-			Item item;
+			MapItem item;
 			item.id = node[i].attrInt("id", 0);
 			item.state = node[i].attrInt("curState", 0);
 			item.dontEnter = node[i].attrBool("dont_enter", false);
@@ -153,7 +153,7 @@ int Map::getMapItem(uint id) const {
 void Map::setObjState(uint id, uint state) {
 	const int index = getMapItem(id);
 	if (index == -1) {
-		Item item;
+		MapItem item;
 		item.id = id;
 		item.state = state;
 		item.dontEnter = false;
