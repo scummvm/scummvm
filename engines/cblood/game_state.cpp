@@ -24,8 +24,9 @@
 namespace CBlood {
 GameState::GameState() : protectionFailure(false), forceHandTremor(0),
 	language(Startup::kNoLanguage), planetRandom("cblood-planets"),
-	destroyedCount(0), destroyWriteOffset(0), oorxxVisitScan(0),
-	currentPlanet(0), alienOffset(0), alienState(0), bloodDeadline(12000),
+	destroyedCount(0), destroyWriteOffset(0), oorxxVisitScan(0xffff), oorxxVisitOffset(0),
+	carriedAlienOffset(0xffff), upcomRace(0),
+	currentPlanet(0), alienOffset(0), alienState(0), bloodDeadline(12000), disintegrationCredit(0),
 	localSeed(0), gameStartMillis(0) {
 	memset(destroyedCoords, 0, sizeof(destroyedCoords));
 	memset(alienPlanets, 0, sizeof(alienPlanets));
@@ -42,9 +43,19 @@ void GameState::setProtectionFailure(bool enabled) {
 	// TODO: Reject loads with negative diskScanCheck after planet restore, before restoring the remaining 940 bytes
 	// TODO: For nonzero diskScanCheck, skip the first save and retry setup. Preserve the native close/error/retry path
 	// TODO: Save deadline/forced tremor, but not diskScanCheck
-	// TODO: Add qualifying disintegration credit to bloodDeadline
 	// TODO: Set and later clear forceHandTremor during the ending. Neither gameplay effect depends on protectionFailure
 }
+bool GameState::disintegrateAlien() {
+	bloodDeadline = uint16(bloodDeadline + disintegrationCredit);
+	if (int16(carriedAlienOffset) < 0) return false;
+	const uint bit = 100 + (carriedAlienOffset >> 2) * 5;
+	const uint index = 0x1730 + bit / 8;
+	if (index >= dialogue.size()) error("CBlood: invalid disintegration target");
+	carriedAlienOffset = 0xffff;
+	dialogue[index] &= ~byte(1u << (bit & 7));
+	return true;
+}
+
 bool GameState::initCoordinates() {
 	return Planet::initCoordinates(alienPlanets, alienOffset,
 		[this]() { return planetRandom.getRandomNumber(0xffffff); });

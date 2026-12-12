@@ -30,6 +30,7 @@ struct GameState {
 	uint16 gameClock(uint32 playTime) const;
 	bool initCoordinates();
 	bool destroyPlanet();
+	bool disintegrateAlien();
 	bool resolvePlanet();
 	void setProtectionFailure(bool enabled);
 	bool protectionFailure;
@@ -43,8 +44,9 @@ struct GameState {
 	byte visitedPlanets[256] = {};
 	uint16 mapPlanet = 0, alienRewrite = 0xffff;
 	uint16 destroyedCount, destroyWriteOffset;
-	uint16 oorxxVisitScan;
-	uint16 currentPlanet, alienOffset, alienState, bloodDeadline;
+	uint16 oorxxVisitScan, oorxxVisitOffset;
+	uint16 carriedAlienOffset, upcomRace;
+	uint16 currentPlanet, alienOffset, alienState, bloodDeadline, disintegrationCredit;
 	uint32 localSeed, gameStartMillis;
 };
 } // namespace CBlood
