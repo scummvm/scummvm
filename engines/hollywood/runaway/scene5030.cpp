@@ -52,7 +52,7 @@ const SceneHotspot kHotspots[] = {
 	{942, 407, 0, {true, true}, {942, 385}},
 	{1215, 542, 7, {true, true}, {1169, 479}},
 	{406, 383, 7, {true, false}, {371, 336}},
-	{1062, 473, 7, {false, false}, {1100, 450}},
+	{1062, 473, 1, {false, false}, {1100, 450}},
 	{1019, 405, 0, {true, true}, {1019, 375}},
 	{1215, 542, 7, {true, true}, {1271, 477}},
 	{1215, 542, 7, {true, true}, {1100, 427}},
@@ -941,7 +941,6 @@ void Scene5030::startAction(Action action) {
 		beginHeadMovement(kLookAtHelmet);
 		break;
 	case kLookAtHelmet:
-		_facing = 4;
 		waitForSpeech(37, 6, kStirHelmet);
 		break;
 	case kStirHelmet:
