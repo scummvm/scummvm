@@ -2721,8 +2721,11 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 		// CMctlGraph::MakeQueue: GetDirByTurn, then the facing of the object
 		// +168, also when the object stands
 		idxsub = getDirByTurn(idx, obj->currMovement() ? obj->currMovement()->_id : obj->getLastMovementId(), objMirror);
-		if (idxsub == -1)
-			idxsub = objMirror ? 1 : 0;
+		if (idxsub == -1) {
+			idxsub = getDirByPoint(idx, obj);
+			if (idxsub == -1)
+				idxsub = objMirror ? 1 : 0;
+		}
 	} else if (idxsub == -1) {
 		debugC(1, kDebugPathfinding, "WWW 4");
 		idxsub = getDirByPoint(idx, obj);
@@ -2784,7 +2787,8 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 	}
 
 	// CMctlGraph::MakeQueue: already there within one pixel
-	const bool near = revised ? (abs(startX - xpos) <= 1 && abs(startY - ypos) <= 1) : (startX == xpos && startY == ypos);
+	// 2015: the target is the float of the caller
+	const bool near = revised ? (fabsf(static_cast<float>(startX) - x) <= 1.0f && fabsf(static_cast<float>(startY) - y) <= 1.0f) : (startX == xpos && startY == ypos);
 	if (near) {
 		MessageQueue *mq = newWalkQueue();
 
