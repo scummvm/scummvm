@@ -429,7 +429,7 @@ void LoadDump::dumpScene(Scene &scene, const Common::String &tag) {
 	}
 
 	if (g_ngi->_preloadManager) {
-		for (const PreloadEntry &entry : g_ngi->_preloadManager->_items) {
+		for (const PreloadItem &entry : g_ngi->_preloadManager->_items) {
 			if (static_cast<int>(entry.sceneId) == scene._sceneId)
 				line(Common::String::format("PRELOAD scene %u ani %s movement %s", entry.sceneId, idName(entry.aniId).c_str(), idName(entry.movementId).c_str()));
 		}

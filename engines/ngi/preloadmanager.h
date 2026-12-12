@@ -32,8 +32,8 @@ class BitmapFont;
 class Scene;
 class XmlNode;
 
-/** A movement kept in memory for a scene (PreloadItem: scene, animation, movement) */
-struct PreloadEntry {
+/** A movement kept in memory for a scene: scene, animation, movement */
+struct PreloadItem {
 	uint sceneId;
 	uint aniId;
 	uint movementId;
@@ -83,8 +83,8 @@ public:
 	void render(Graphics::ManagedSurface &target, const BitmapFont &font) const;
 
 private:
-	Common::Array<PreloadEntry> _items; // +8, the PRELOAD lists of all the scenes
-	Common::Array<PreloadEntry> _loaded; // +20, the items that are in memory
+	Common::Array<PreloadItem> _items; // +8, the PRELOAD lists of all the scenes
+	Common::Array<PreloadItem> _loaded; // +20, the items that are in memory
 	float _fonts = 0; // +32
 	float _pictures = 0; // +36
 	float _anis = 0; // +40
