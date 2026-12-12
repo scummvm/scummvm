@@ -467,8 +467,8 @@ public:
 	Palette _palette;
 	/** list items are owned */
 	Common::Array<BigPicture *> _bigPictureArray;
-	uint _bigPictureXDim;
-	uint _bigPictureYDim;
+	uint _bigPictureXDim = 0;
+	uint _bigPictureYDim = 0;
 
 public:
 	/** CScene is its own CGameObject +20 scene (CScene::CScene 12137C) */
