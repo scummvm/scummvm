@@ -42,6 +42,11 @@ class XmlNode;
 int handleObjectInteraction(AniObject *subject, VisibleObject *object, int invId);
 bool canInteractAny(VisibleObject *obj1, VisibleObject *obj2, int invId);
 
+/** InteractType, +16 of CInteract (Run 106468): 1 with a hero (ScummVM tests _heroId) */
+enum InteractType {
+	kInteractObject = 0, // only the object runs the queue
+	kInteractHero = 1 // the hero (+28) runs it too
+};
 
 class Interact : public CObject {
  public:
