@@ -484,7 +484,13 @@ Vector2 BitmapFont::getWrappedTextSize(const Common::String &text, float width, 
 
 // CFont::PrintRotate (FA358), PrintCharRotate (F9880), CRender::DrawFontQuadRotate (11E16C):
 // glyph quad corners turned about the text start (CalcRotatePoints), plain 2D rotation + pivot
-void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const {
+Vector2 BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle, const XmlColor &color, float z) const {
+	static bool warned = false;
+	if (!warned && (color.r != 1.0f || color.g != 1.0f || color.b != 1.0f || color.a != 1.0f || _stroke)) {
+		warning("STUB/untested: CFont::PrintCharRotate: the colour and the stroke line (CFont +100) are not applied");
+		warned = true;
+	}
+	(void)z;
 	const float cosine = cosf(angle);
 	const float sine = sinf(angle);
 	const Common::Point wide = &target == &g_ngi->_backgroundSurface ? Common::Point(g_ngi->_wideOfs, 0) : Common::Point();
@@ -558,6 +564,10 @@ void BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::Str
 		}
 		advance += getCharAdvance((byte)text[i]) + kerning;
 	}
+	Vector2 size;
+	size.x = advance;
+	size.y = 0;
+	return size;
 }
 
 // CFont::Print (F9E40): the line without alignment, every character

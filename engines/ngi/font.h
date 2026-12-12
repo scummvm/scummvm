@@ -86,8 +86,8 @@ public:
 	bool isChar(char chr) const;
 	/** CFont::PrintAlignedSpacing (FA24C): one line with the spacing after every character */
 	Vector2 printAlignedSpacing(Graphics::ManagedSurface &target, const Common::String &line, float x, float y, int align, float width, float spacing, const XmlColor &color = XmlColor(), float z = 0) const;
-	/** CFont::PrintRotate: one line, turned by the angle (radians) about (x, y) */
-	void printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle) const;
+	/** CFont::PrintRotate (FA358): one line turned about (x, y), the angle in radians */
+	Vector2 printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle, const XmlColor &color = XmlColor(), float z = 0) const;
 	/** CFont::Print (F9E40): one line from (x, y), no alignment */
 	Vector2 print(Graphics::ManagedSurface &target, const Common::String &line, const XmlColor &color, float x, float y, float z) const;
 	/** CFont::PrintAligned: one line, x is its left, right or center */
