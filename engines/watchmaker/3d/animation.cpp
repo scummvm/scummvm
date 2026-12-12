@@ -358,7 +358,7 @@ void FixupAnim(t3dMESH *mesh, uint8 pos, const char *room) {
 		if (pos) {
 			if (room && (room[0] != '\0')) {
 				t3dBODY *roomPtr = _vm->_roomManager->getRoomIfLoaded(room);
-				if (room) {
+				if (roomPtr) {
 					t3dCurRoom = roomPtr;
 				}
 			}
