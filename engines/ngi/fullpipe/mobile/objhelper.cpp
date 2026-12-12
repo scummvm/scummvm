@@ -501,9 +501,9 @@ void ObjHelperHint::initAniObjs(Scene *scene) {
 		Common::Array<VisibleObject *> targets;
 		findVisibleObjectAllCopy(scene, object->_id, targets);
 		for (VisibleObject *target : targets) {
-			// ordered by object address; one already in the map keeps its glow (the original loses it)
+			// the original orders by object address (D890: creation number); one already in the map keeps its glow
 			uint pos = 0;
-			while (pos < _aniObjs.size() && reinterpret_cast<uintptr>(_aniObjs[pos].object) < reinterpret_cast<uintptr>(target))
+			while (pos < _aniObjs.size() && _aniObjs[pos].object->_serial < target->_serial)
 				pos++;
 			if (pos < _aniObjs.size() && _aniObjs[pos].object == target)
 				continue;
