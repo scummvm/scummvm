@@ -393,6 +393,37 @@ void checkSelections(Scene &scene) {
 	check(plain._params._radius == 5 && plain._params._sigma == 50.0f && plain._params._intensity == 1.0f && plain._params._color.r == 0 && plain._params._color.a == 0 && plain._title == "empty", "SELECTION: the defaults");
 }
 
+// CMoveLineAniObject (111B40, 111D28), CMoveCircleAniObject (112026), CBezierSpline (F4E30)
+void checkMoveObjects(Scene &scene) {
+	MoveLineAniObject *girl = static_cast<MoveLineAniObject *>(scene.findAniObjectById(idOf("ANI_GIRL"), 0));
+	if (girl) {
+		girl->changeLine({ 400.0f, 300.0f }, { 800.0f, 300.0f }, true);
+		Vector2 position = girl->getXY();
+		check(fabsf(position.x - 400.0f) <= 1.5f && fabsf(position.y - 300.0f) <= 1.5f, "MOVELINEANI: ChangeLine puts the object on the start");
+		girl->move(1000);
+		position = girl->getXY();
+		check(fabsf(position.x - 500.0f) <= 2.0f && fabsf(position.y - 300.0f) <= 1.5f, "MOVELINEANI: Move goes along the line (speed 100 per second)");
+		girl->move(5000);
+		position = girl->getXY();
+		check(fabsf(position.x - 800.0f) <= 2.0f && fabsf(position.y - 300.0f) <= 1.5f, "MOVELINEANI: past the end ChangeTraekt starts the line again from the other end");
+	}
+
+	Common::ScopedPtr<MoveCircleAniObject> circle(new MoveCircleAniObject(&scene));
+	circle->setCenterCircle({ 3.0f, 4.0f });
+	check(circle->getRadius() == 5.0f && circle->getCenterCircle().x == 3.0f && circle->getCenterCircle().y == 4.0f, "MOVECIRCLEANI: SetCenterCircle takes the distance of the position as radius");
+	circle->setAngle(1.5f);
+	circle->setStop(true);
+	check(circle->getAngle() == 1.5f && circle->isStopped(), "MOVECIRCLEANI: angle and stop");
+
+	BezierSpline spline({ 0.0f, 0.0f }, { 0.0f, 100.0f }, { 100.0f, 100.0f }, { 100.0f, 0.0f }, 4);
+	const Vector2 middle = spline.calculateBezierPoint(0.5f);
+	const Vector2 last = spline.calculateBezierPoint(1.0f);
+	check(middle.x == 50.0f && middle.y == 75.0f && last.x == 100.0f && last.y == 0.0f, "BEZIERSPLINE: CalculateBezierPoint");
+	spline.calcDrawPoints();
+	check(spline.getDrawPoints().size() == 5 && spline.getDrawPoints()[4].x == 100.0f && spline.getPointLast().x == 100.0f && spline.getControlPoint1().y == 100.0f,
+		"BEZIERSPLINE: CalcDrawPoints makes count + 1 points");
+}
+
 void checkAnis(Scene &scene) {
 	AniObject *boy = scene.findAniObjectById(idOf("ANI_BOY"), 0);
 	check(boy != nullptr && boy->_staticsList.size() == 2 && boy->currStatics() && boy->currStatics()->_id == idOf("ST_BOY_EMPTY"), "MOVEANI: the statics are loaded, static= is the initial one");
@@ -606,6 +637,7 @@ void checkSceneFile(const Common::String &path) {
 	checkPictures(scene);
 	checkSelections(scene);
 	checkAnis(scene);
+	checkMoveObjects(scene);
 	checkSounds(scene);
 	checkMotion(scene);
 	checkZController(scene);
