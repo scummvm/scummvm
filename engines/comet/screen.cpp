@@ -40,10 +40,12 @@ Screen::Screen(CometEngine *vm) : _vm(vm) {
 	_zoomY = 100;
 
 	_currFontResource = new FontResource();
+	_zoomedSurface.create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
 
 }
 
 Screen::~Screen() {
+	_zoomedSurface.free();
 	delete _currFontResource;
 }
 
@@ -178,25 +180,22 @@ void Screen::screenZoomEffect4x(Graphics::Surface *destSurface, Graphics::Surfac
 }
 
 void Screen::updateZoomEffect(int zoomFactor, int zoomX, int zoomY) {
-	Graphics::Surface *destSurface = new Graphics::Surface();
-	destSurface->create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
 	switch (zoomFactor) {
 	case 1:
-		screenZoomEffect2x(destSurface, this, zoomX, zoomY);
+		screenZoomEffect2x(&_zoomedSurface, this, zoomX, zoomY);
 		break;
 	case 2:
-		screenZoomEffect3x(destSurface, this, zoomX, zoomY);
+		screenZoomEffect3x(&_zoomedSurface, this, zoomX, zoomY);
 		break;
 	case 3:
-		screenZoomEffect4x(destSurface, this, zoomX, zoomY);
+		screenZoomEffect4x(&_zoomedSurface, this, zoomX, zoomY);
 		break;
 	default:
+		_zoomedSurface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 		break;
 	}
-	_vm->_system->copyRectToScreen(destSurface->getPixels(), 320, 0, 0, 320, 200);
+	_vm->_system->copyRectToScreen(_zoomedSurface.getPixels(), 320, 0, 0, 320, 200);
 	_vm->_system->updateScreen();
-	destSurface->free();
-	delete destSurface;
 }
 
 void Screen::syncZoom(Common::Serializer &s) {

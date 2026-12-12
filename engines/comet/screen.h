@@ -104,6 +104,7 @@ protected:
 	int _fadeStep;
 	FontResource *_currFontResource;
 	byte _currFontColor;
+	Graphics::Surface _zoomedSurface;
 public:
 	bool _palFlag;
 	int _zoomFactor, _zoomX, _zoomY;
