@@ -195,8 +195,9 @@ FPController::FPController(int sceneId) : ISceneController(sceneId) {
 	}
 }
 
-// CFPController::InitMctl (149570): the controller has no motion controller of its own here (D142)
+// CFPController::InitMctl (149570): the motion controller is the one of the scene (D142)
 void FPController::initMctl(const XmlNode &node) {
+	_scene->_motionController.reset();
 	if (node.name() == "MCTL_COMPOUND")
 		_scene->createMctl(node);
 }
@@ -434,19 +435,20 @@ void FPController::resetSwipeParams() {
 
 // CFPController::InitBorders (14F804): the points of the BORDER of the scene in data.xml
 void FPController::initBorders() {
-	_hasLeftBorder = _hasRightBorder = false;
+	_borders.clear();
 	const XmlNode &border = g_ngi->_stateManager->getRootData(g_ngi->gameIdToStr(_scene->_sceneId).c_str()).child("BORDER");
 	for (uint i = 0; i < border.childCount(); i++) {
 		const XmlNode &item = border[i];
-		// the original map keeps the first of a side
-		if (item.name() == "LeftBorder" && !_hasLeftBorder) {
-			_hasLeftBorder = true;
-			_leftBorderX = item.attrFloat("x", 0.0f);
-			_leftBorderY = item.attrFloat("y", 0.0f);
-		} else if (item.name() == "RightBorder" && !_hasRightBorder) {
-			_hasRightBorder = true;
-			_rightBorderX = item.attrFloat("x", 0.0f);
-			_rightBorderY = item.attrFloat("y", 0.0f);
+		// the map keeps the first of a side
+		if (item.name() == "LeftBorder" && !_borders.contains(kSideLeft)) {
+			Vector2 &point = _borders[kSideLeft];
+			point.x = item.attrFloat("x", 0.0f);
+			point.y = item.attrFloat("y", 0.0f);
+		}
+		if (item.name() == "RightBorder" && !_borders.contains(kSideRight)) {
+			Vector2 &point = _borders[kSideRight];
+			point.x = item.attrFloat("x", 0.0f);
+			point.y = item.attrFloat("y", 0.0f);
 		}
 	}
 }
@@ -880,25 +882,27 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 			y = point.y;
 			_swipeDirection = 0;
 		} else {
-			if (!_hasRightBorder) {
+			if (!_borders.contains(kSideRight)) {
 				const Vector2 point = nearestPoint(_scene->_dims.x, _scene->_y + viewHeight * 0.5f);
 				px = point.x;
 				y = point.y;
 			} else {
-				x = _rightBorderX;
-				y = _rightBorderY;
+				const Vector2 &border = _borders[kSideRight];
+				x = border.x;
+				y = border.y;
 				px = x - 1.0f;
 			}
 			_swipeDirection = 1;
 		}
 	} else {
-		if (!_hasLeftBorder) {
+		if (!_borders.contains(kSideLeft)) {
 			const Vector2 point = nearestPoint(0, _scene->_y + viewHeight * 0.5f);
 			px = point.x;
 			y = point.y;
 		} else {
-			x = _leftBorderX;
-			y = _leftBorderY;
+			const Vector2 &border = _borders[kSideLeft];
+			x = border.x;
+			y = border.y;
 			px = x + 1.0f;
 		}
 		_swipeDirection = -1;
@@ -908,7 +912,7 @@ void FPController::calcFinPoint(float &outX, float &outY) {
 	outY = point.y;
 }
 
-// CFPController::MoveBorders
+// CFPController::MoveBorders (14ED64): operator[], a missing side becomes (0, 0)
 bool FPController::moveBorders(float x, float y) {
 	if (!_follow)
 		return false;
@@ -916,19 +920,20 @@ bool FPController::moveBorders(float x, float y) {
 	_heroCenterX = center.x;
 	_heroCenterY = center.y;
 	MotionController *controller = _scene->_motionController.get();
+	// crash guard (D1031): the original reads the controller without a test
 	const bool active = controller && controller->_isEnabled && !g_ngi->_inputController->getObject();
 	if (x <= _heroCenterX) {
-		if (_leftBorderX < x || _leftBorderX < _heroCenterX) {
+		if (_borders[kSideLeft].x < x || _borders[kSideLeft].x < _heroCenterX) {
 			if (y > 60.0f && active)
-				return mctlStartMove(_leftBorderX, _leftBorderY, false, 0, false) != nullptr;
+				return mctlStartMove(_borders[kSideLeft].x, _borders[kSideLeft].y, false, 0, false) != nullptr;
 		}
 		return false;
 	}
-	if (!(_rightBorderX > x) && !(_rightBorderX > _heroCenterX))
+	if (!(_borders[kSideRight].x > x) && !(_borders[kSideRight].x > _heroCenterX))
 		return false;
 	if (!active)
 		return false;
-	return mctlStartMove(_rightBorderX, _rightBorderY, false, 0, false) != nullptr;
+	return mctlStartMove(_borders[kSideRight].x, _borders[kSideRight].y, false, 0, false) != nullptr;
 }
 
 // CFPController::TryStartInteractMan (SwipeState)

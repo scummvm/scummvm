@@ -26,11 +26,18 @@
 #include "common/hashmap.h"
 
 #include "ngi/scenecontroller.h"
+#include "ngi/vector2.h"
 
 namespace NGI {
 
 class AniObject;
 class BitmapFont;
+
+/** the key of the border map of CFPController */
+enum SideMove : uint32 {
+	kSideLeft = 0xFFFFFFFF,
+	kSideRight = 1
+};
 
 /** CFPController: base of the scene controllers; offsets in the comments are the original's */
 class FPController : public ISceneController {
@@ -193,12 +200,7 @@ protected:
 	VisibleObject *_interactObject = nullptr; // +88: the object of the interaction under the cursor
 	Common::HashMap<uint, int> _cursorTypes; // +96: object id -> cursor type of the CURSORS of the scene
 	const BitmapFont *_font = nullptr; // +144: "dbg.xml", never read
-	bool _hasLeftBorder = false; // +120: swipe target points of the borders (key -1 left, 1 right)
-	bool _hasRightBorder = false;
-	float _leftBorderX = 0;
-	float _leftBorderY = 0;
-	float _rightBorderX = 0;
-	float _rightBorderY = 0;
+	Common::HashMap<uint32, Vector2> _borders; // +120: swipe target points of the borders, key SideMove
 	bool _touching = false; // +150: the button is down
 	bool _dragged = false; // +151: the camera was moved while the button was down
 	float _touchOffsetX = -1; // +152, +156: the touch relative to the camera
