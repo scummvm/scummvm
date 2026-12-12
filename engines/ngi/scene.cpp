@@ -3049,6 +3049,24 @@ VisibleObject *Scene::findAniObjectAt(float x, float y) {
 	return found;
 }
 
+// CScene::FindPictureObject (11F94C): as FindAniObject, over the pictures
+VisibleObject *Scene::findPictureObjectAt(float x, float y) {
+	float lowestZ = 1000.0f;
+	VisibleObject *found = nullptr;
+	Common::Array<VisibleObject *> group;
+	for (PictureObject *picture : _pictureObjects)
+		group.push_back(picture);
+	Common::sort(group.begin(), group.end(), lessByKey);
+	group.push_back(_roamingObjects);
+	for (VisibleObject *object : group) {
+		if (object->visibleHit(x, y) && lowestZ > object->_z) {
+			lowestZ = object->_z;
+			found = object;
+		}
+	}
+	return found;
+}
+
 // CScene::IsAnyoneMoves (11FD24)
 bool Scene::isAnyoneMoves() const {
 	for (const AniObject *ani : _aniObjects) {

@@ -390,6 +390,8 @@ class Scene : public Background {
 	VisibleObject *getVisObjVHit(float x, float y);
 	/** CScene::FindAniObject (11F8A8): the hit object of the lowest z, no flag test */
 	VisibleObject *findAniObjectAt(float x, float y);
+	/** CScene::FindPictureObject (11F94C): the hit object of the lowest z, no flag test */
+	VisibleObject *findPictureObjectAt(float x, float y);
 	AniObject *findAniObjectAtPos(int x, int y);
 	PictureObject *findPictureObjectAtPos(int x, int y);
 	int getPictureObjectIdAtPos(int x, int y);
