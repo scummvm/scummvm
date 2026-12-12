@@ -57,8 +57,16 @@ byte *PakResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 	if (!fd.open(filename))
 		error("PakResourceLoader::load() Could not open %s", filename);
 
+	// The offset table starts after one dword and ends where the first entry begins
+	fd.seek(4);
+	const uint32 firstOffset = fd.readUint32LE();
+	if (index < 0 || firstOffset < 8 || firstOffset > (uint32)fd.size() || (uint32)index >= (firstOffset - 4) / 4)
+		error("PakResourceLoader::load() No entry %d in %s", index, filename);
+
 	fd.seek((index + 1) * 4);
 	offset = fd.readUint32LE();
+	if (offset < firstOffset || offset >= (uint32)fd.size())
+		error("PakResourceLoader::load() Invalid offset of entry %d in %s", index, filename);
 	fd.seek(offset);
 
 	// The first dword of an entry is the size of an optional extension block that comes before the
@@ -77,6 +85,8 @@ byte *PakResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 	switch (pakEntry.compressionType) {
 	case 0:
 	{
+		if (pakEntry.discSize > (uint32)(fd.size() - fd.pos()))
+			error("PakResourceLoader::load('%s', %d) Entry is longer than the file", filename, index);
 		dataSize = pakEntry.discSize;
 		data = (byte*)malloc(dataSize);
 		fd.read(data, dataSize);
