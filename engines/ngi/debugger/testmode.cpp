@@ -47,6 +47,7 @@
 #include "ngi/fullpipe/mobile/fbfriendsdlg.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/fpobjectbuilder.h"
+#include "ngi/fullpipe/mobile/friend.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/fullpipe/mobile/notebook.h"
@@ -438,6 +439,30 @@ Common::String toGameEncoding(const Common::String &utf8) {
 	return Common::U32String(utf8, Common::kUtf8).encode(Common::kWindows1251);
 }
 
+// dialog=friends,fake: two friends for CSettings::m_friends, made through GetXmlData and SetXmlData
+void addFakeFriends() {
+	Common::Array<Friend *> &friends = settingsFriends();
+	if (!friends.empty())
+		return;
+
+	const char *names[] = { "Anna", "Boris" };
+	for (int i = 0; i < 2; i++) {
+		Friend original(names[i], Common::String::format("id%d", i + 1), Common::String::format("http://example.invalid/%d.png", i + 1));
+		Common::String text = "<?xml version=\"1.0\"?>";
+		original.getXmlData(text);
+		XmlNode *document = parseXmlDocument(text, "friend");
+		Friend *person = new Friend();
+		if (document)
+			person->setXmlData((*document)["FB_FRIEND"]);
+		delete document;
+		warning("TESTMODE: friend %s %s %s chapter %d: xml %s", person->getName().c_str(), person->getId().c_str(), person->getUrl().c_str(),
+			person->getUnlockedChapter(), person->getName() == original.getName() && person->getUrl() == original.getUrl() ? "ok" : "differs");
+		if (i == 1)
+			person->setUnlockedChapter(3); // chapter unlocked already: not shown
+		friends.push_back(person);
+	}
+}
+
 void runSetup() {
 	if (!ConfMan.hasKey("start_movie") || !g_ngi->_currentScene)
 		return;
@@ -529,17 +554,22 @@ void runSetup() {
 				g_ngi->pushScene(SC_ACHIEVEMENT);
 			}
 		} else if (key == "dialog") {
-			// dialog=review|upsell|friends[,confirm]: the dialog scene is pushed; `confirm` is the friends
-			// dialog after an invitation (its confirmation text comes after 2 s)
+			// dialog=review|upsell|friends[,confirm|fake|purchase]: pushes the dialog scene
+			// (confirm: friends after an invitation, fake: two friends, purchase: the store answers)
 			const int comma = value.findFirstOf(',');
 			const Common::String name = comma == (int)Common::String::npos ? value : value.substr(0, comma);
-			const bool confirm = comma != (int)Common::String::npos && value.substr(comma + 1) == "confirm";
+			const Common::String option = comma == (int)Common::String::npos ? Common::String() : value.substr(comma + 1);
+			const bool confirm = option == "confirm";
 			warning("TESTMODE: dialog %s", value.c_str());
 			if (name == "review") {
 				g_ngi->pushScene(SC_REVIEW);
 			} else if (name == "upsell") {
 				g_ngi->pushScene(SC_UPSELL);
+				if (option == "purchase") // the store answers: CUpsellController::OnMessage
+					g_ngi->findScene(SC_UPSELL)->message("PURCHASE_COMPLETED", g_ngi->settings().getUnlockId(), nullptr);
 			} else if (name == "friends") {
+				if (option == "fake")
+					addFakeFriends();
 				FBFriendsDlgController::_confirmUnlock = confirm;
 				g_ngi->pushScene(SC_FB_FRIENDS);
 			}
