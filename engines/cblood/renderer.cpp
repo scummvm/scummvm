@@ -38,11 +38,11 @@ void Renderer::present() {
 	byte pixels[64000];
 	decodeScreen(shownImage == 1 ? creature : screen, pixels);
 	for (int y = 0; y < 200; ++y)
-		_borderRows[y] = splitPalette && y >= 18 && y < 144 ? 16 : 0;
+		_borderRows[y] = splitPalette && y >= splitFirstRow && y < splitEndRow ? 16 : 0;
 	if (rasterActive)
 		presentRaster(pixels);
 	else if (splitPalette)
-		for (int i = 18 * 320; i < 144 * 320; ++i) pixels[i] |= 16;
+		for (int i = splitFirstRow * 320; i < splitEndRow * 320; ++i) pixels[i] |= 16;
 	if (showBorder) {
 		byte *output = _borderPixels;
 		for (int y = 0; y < kOutputHeight; ++y) {
@@ -142,10 +142,17 @@ void Renderer::decodeScreen(const byte *src, byte *dst) const {
 }
 
 void Renderer::setPlanetPalette(const byte *colors) {
+	setAlternatePalette(colors + 32, 18, 144);
+}
+
+void Renderer::setAlternatePalette(const byte *colors, int firstRow, int endRow) {
+	if (firstRow < 0 || endRow < firstRow || endRow > 200) error("CBlood: invalid split palette range");
+	splitFirstRow = firstRow;
+	splitEndRow = endRow;
 	static const byte levels[8] = {0, 0x22, 0x44, 0x66, 0x88, 0xaa, 0xcc, 0xee};
 	byte rgb[48];
 	for (int i = 0; i < 16; ++i) {
-		uint16 color = READ_BE_UINT16(colors + 32 + i * 2);
+		uint16 color = READ_BE_UINT16(colors + i * 2);
 		rgb[i * 3] = levels[(color >> 8) & 7];
 		rgb[i * 3 + 1] = levels[(color >> 4) & 7];
 		rgb[i * 3 + 2] = levels[color & 7];

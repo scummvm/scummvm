@@ -45,6 +45,7 @@ public:
 	void present();
 	void setPalette(const uint16 *colors);
 	void setPlanetPalette(const byte *colors);
+	void setAlternatePalette(const byte *colors, int firstRow, int endRow);
 	void clearRasterPalette();
 	void presentRaster(byte *pixels);
 	void decodeScreen(const byte *src, byte *dst) const;
@@ -52,6 +53,7 @@ public:
 	uint16 palettes[4][16], currentPalette[16];
 	int shownImage;
 	bool splitPalette;
+	int splitFirstRow = 18, splitEndRow = 144;
 	bool rasterActive;
 	uint16 rasterRows[200][16];
 private:
