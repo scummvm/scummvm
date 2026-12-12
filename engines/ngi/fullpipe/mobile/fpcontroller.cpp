@@ -144,7 +144,7 @@ void FPController::executeUserCmd(Command *cmd, MessageQueue *queue) {
 			item->unlock();
 	} else if (type == "SET_CENTER") {
 		// CFPController::ExecCmdCenter (148E4C)
-		if (GameObject *object = _scene->findVisibleObject(cmd->getParamInt("aniId", 0), cmd->getParamInt("copy", 0))) {
+		if (VisibleObject *object = _scene->findVisibleObject(cmd->getParamInt("aniId", 0), cmd->getParamInt("copy", 0))) {
 			const Vector2 center = object->getCenterF();
 			const float x = cmd->getParamFloat("x", center.x);
 			const float y = cmd->getParamFloat("y", center.y);

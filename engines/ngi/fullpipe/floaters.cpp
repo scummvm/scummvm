@@ -426,7 +426,7 @@ void FlyPack::onUpdateAndroid(uint32 elapsed) {
 		}
 
 		GutlFly &now = _flies[i];
-		if (!now.ani->currMovement() && now.ani->currStatics()->_staticsId == ST_FLY_FLY) {
+		if (!now.ani->currMovement() && now.ani->currStatics()->_id == ST_FLY_FLY) {
 			if (!now.val15) {
 				g_ngi->playSound(SND_CMN_060, 1);
 				now.val15 = 1;
