@@ -181,6 +181,18 @@ void NGIEngine::pushScene(int sceneId) {
 		_sceneSetting = false;
 }
 
+// CScene::OnResetRender (11F784): the controller's slot 24 (the original has no null test)
+void Scene::onResetRender() {
+	if (_controller)
+		_controller->onResetRender();
+}
+
+// CScene::OnLostDevice (11F790): the controller's slot 23 (the original has no null test)
+void Scene::onLostDevice() {
+	if (_controller)
+		_controller->onLostDevice();
+}
+
 // CScene::Suspend (11FF76)
 void Scene::suspend() {
 	if (_controller)
@@ -2165,6 +2177,13 @@ void Scene::onStopQueue() {
 	_snapshotTaken = false;
 }
 
+// CScene::SetCurrentEntranceId (11F6E0)
+void Scene::setCurrentEntranceId(uint id) {
+	if (id == 0)
+		id = _defaultEntranceId;
+	_currentEntranceId = id;
+}
+
 // CScene::Entrance (1225FA)
 void Scene::entrance() {
 	if (!_currentEntranceId)
@@ -2389,8 +2408,12 @@ void Scene::initFromDocument() {
 	GameObject::init(node);
 	_sceneId = _id;
 	_sceneName = node.attrStr("title", "empty");
-	if (node.checkAttr("entrance"))
-		_currentEntranceId = ids.find(node.attrStr("entrance", ""));
+	if (node.checkAttr("entrance")) {
+		if (g_ngi->_gameVersion >= 201509)
+			_defaultEntranceId = ids.find(node.attrStr("entrance", ""));
+		else
+			_currentEntranceId = ids.find(node.attrStr("entrance", ""));
+	}
 	_x = node.attrFloat("scrollX", 0.0f);
 	_y = node.attrFloat("scrollY", 0.0f);
 	_putPrev = node.attrBool("putPrev", false);

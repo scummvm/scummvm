@@ -169,10 +169,17 @@ class Scene : public Background {
 	float _textOnCursorOfsY = 0.0f;
 	/** CScene +392 (GetCurrentEntranceId): the entrance the scene was shown through, 0 if none */
 	int _currentEntranceId = 0;
+	/** CScene +304 (>= 201509): the "entrance" attribute of SCENE, taken by SetCurrentEntranceId(0) */
+	int _defaultEntranceId = 0;
+	/** CScene::SetCurrentEntranceId (11F6E0) */
+	void setCurrentEntranceId(uint id);
 	/** CScene +308 (IsSoundPaused): PopScene does not resume the sounds of a scene with this set */
 	bool _soundPaused = false;
 	bool isSoundPaused() const { return _soundPaused; }
 	void setSoundPause(bool paused) { _soundPaused = paused; }
+	/** CScene::OnResetRender (11F784) and OnLostDevice (11F790): the controller's slots */
+	void onResetRender();
+	void onLostDevice();
 	/** CScene::Suspend (11FF76), Resume (120E84) */
 	void suspend();
 	void resume();

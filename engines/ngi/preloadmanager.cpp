@@ -229,8 +229,7 @@ void PreloadManager::loadAll() {
 		_anis += scene->loadAnis();
 		_roamings += scene->loadRoamings(true);
 		_additional += scene->loadAdditional();
-		if (scene->_controller)
-			scene->_controller->onResetRender();
+		scene->onResetRender();
 	}
 	g_ngi->_inputController->load();
 	loadInventory();
@@ -251,8 +250,7 @@ void PreloadManager::unloadAll() {
 		_anis -= scene->unloadAnis();
 		_roamings -= scene->unloadRoamings(true);
 		_additional -= scene->unloadAdditional();
-		if (scene->_controller)
-			scene->_controller->onLostDevice();
+		scene->onLostDevice();
 	}
 	g_ngi->_inputController->unload();
 	unloadInventory();
