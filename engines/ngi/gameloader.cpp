@@ -585,22 +585,24 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 	return res;
 }
 
+// CGame::UpdateContent (FCB24); the result (redraw) is ours, the analytics update is D43
 bool GameLoader::updateContent(int counterdiff) {
-	// CGame::UpdateContent (FCB24) starts with CSoundManager::Update
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201509) {
 		g_ngi->_soundManager.update();
-	if (g_ngi->_currentScene) {
-		if (g_ngi->_gameVersion >= 201509)
+		bool changed = false;
+		Scene *scene = g_ngi->getCurrentScene();
+		if (scene) {
 			_inputController->update(counterdiff);
-		// CGame::UpdateContent: the scene on top of the stack
-		bool changed = (g_ngi->_gameVersion >= 201509 ? g_ngi->getCurrentScene() : g_ngi->_currentScene)->update(counterdiff);
-		if (g_ngi->_gameVersion >= 201509) {
-			// the inventory is updated when it is enabled
-			if (g_ngi->isInventoryEnabled())
-				changed |= g_ngi->_inventory->update(counterdiff);
-			g_ngi->debugger().update(counterdiff);
-			return changed;
+			changed = scene->update(counterdiff);
 		}
+		if (g_ngi->isInventoryEnabled())
+			changed |= g_ngi->_inventory->update(counterdiff);
+		g_ngi->debugger().update(counterdiff);
+		return changed;
+	}
+
+	if (g_ngi->_currentScene) {
+		g_ngi->_currentScene->update(counterdiff);
 
 		_exCommand._cmd = kCmdMessage;
 		_updateCounter++;
