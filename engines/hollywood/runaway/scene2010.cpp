@@ -19,13 +19,13 @@
  *
  */
 
-#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/str-enc.h"
 #include "common/util.h"
 #include "hollywood/resource.h"
 #include "hollywood/runaway/presentation.h"
 #include "hollywood/runaway/scene2010.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -203,7 +203,7 @@ void RunawayOpening::enter(Step step, uint32 now) {
 		}
 		break;
 	case kStayAway:
-		if (Common::File::exists("DATAVC00.000"))
+		if (RunawayVideo::usesGogLayout())
 			_failed = !_video.seekToFrame(2566);
 		speak(1, 2);
 		break;
@@ -217,7 +217,7 @@ void RunawayOpening::enter(Step step, uint32 now) {
 		startMovie(nullptr, 2638, 2653);
 		break;
 	case kHospital:
-		if (Common::File::exists("DATAVC00.000"))
+		if (RunawayVideo::usesGogLayout())
 			_failed = !_video.seekToFrame(2655);
 		speak(1, 4);
 		break;

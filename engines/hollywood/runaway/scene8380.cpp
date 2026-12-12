@@ -19,10 +19,10 @@
  *
  */
 
-#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene8380.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -110,7 +110,7 @@ bool Scene8380::loadCustomResources() {
 			return false;
 		}
 	}
-	_gog = Common::File::exists("DATAVC00.000");
+	_gog = RunawayVideo::usesGogLayout();
 	return _sushi.load(_archive, 4, 173) && _antenna.load(_archive, 5, 97) &&
 		_monitor.load(_archive, 25, 953) && loadForeground(0, 6) && loadForeground(1, 7);
 }

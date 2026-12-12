@@ -19,9 +19,9 @@
  *
  */
 
-#include "common/file.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene7040.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -226,7 +226,7 @@ void Scene7040::handleAnimationFrameHook() {
 
 void Scene7040::startCryptFilm() {
 	_filmCommands.clear();
-	const bool gog = Common::File::exists("DATAVC00.000");
+	const bool gog = RunawayVideo::usesGogLayout();
 	for (uint i = 0; i < ARRAYSIZE(kCryptVisit); ++i) {
 		S::Command command = kCryptVisit[i];
 		if (gog && command.operation == S::kTalk) {

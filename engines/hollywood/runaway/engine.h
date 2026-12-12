@@ -43,6 +43,7 @@ namespace Hollywood {
 
 class RunawayMenu;
 class RunawayInventory;
+class RunawayIOSResources;
 class RunawayScene;
 class RunawayUI;
 
@@ -64,7 +65,7 @@ public:
 		kPauseMenu
 	};
 
-	RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game);
+	RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game, bool ios);
 	~RunawayEngine() override;
 
 	Common::Error run() override;
@@ -82,6 +83,7 @@ public:
 
 	static Common::Array<Common::Keymap *> initKeymaps();
 	static void registerDefaultSettings();
+	static const RunawayIOSResources *getIOSResources();
 
 private:
 	RunawayScene *createScene(uint16 entryScene);
@@ -104,6 +106,7 @@ private:
 	const RunawayGameType _game;
 	const bool _museum;
 	const bool _restoredContent;
+	Common::ScopedPtr<RunawayIOSResources> _ios;
 	RunawayStrings _strings;
 	RunawayAudio _audio;
 	RunawaySaveState _state;

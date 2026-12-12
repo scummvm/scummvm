@@ -63,6 +63,15 @@ public:
 		_directoryGlobs = directoryGlobs;
 	}
 
+	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
+		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+		if (adGame.desc->platform == Common::kPlatformIOS) {
+			for (Common::Language language : kRunawayIOSLanguages)
+				game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(language));
+		}
+		return game;
+	}
+
 	ADDetectedGame fallbackDetect(const FileMap &allFiles, const Common::FSList &fslist,
 			ADDetectedGameExtraInfo **extra) const override {
 		ADDetectedGame game = detectGameFilebased(allFiles, monstersFileBasedFallback);

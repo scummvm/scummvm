@@ -19,9 +19,9 @@
  *
  */
 
-#include "common/file.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene8420.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 
@@ -393,7 +393,7 @@ void Scene8420::finishCustomFilm() {
 
 void Scene8420::startConfession() {
 	typedef RunawaySequence S;
-	const bool gog = Common::File::exists("DATAVC00.000");
+	const bool gog = RunawayVideo::usesGogLayout();
 	_filmCommands.clear();
 	_filmCommands.push_back(S::Command(S::kOpen, 8));
 	_filmCommands.push_back(S::Command(S::kStill, 0, gog));

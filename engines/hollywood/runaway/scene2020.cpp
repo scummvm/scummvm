@@ -19,11 +19,11 @@
  *
  */
 
-#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene2020.h"
 #include "hollywood/runaway/strings.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -783,7 +783,7 @@ void Scene2020::startHospitalFilm(HospitalFilm film) {
 	_roomAction = 0;
 	_actionFrames.clear();
 	_caption.clear();
-	if (Common::File::exists("DATAVC00.000")) {
+	if (RunawayVideo::usesGogLayout()) {
 		adaptGogFilm(commands);
 		commands = _gogFilmCommands.data();
 	}

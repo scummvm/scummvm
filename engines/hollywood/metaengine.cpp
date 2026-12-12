@@ -22,6 +22,7 @@
 #include "base/plugins.h"
 #include "backends/keymapper/keymap.h"
 #include "common/config-manager.h"
+#include "common/translation.h"
 #include "engines/advancedDetector.h"
 #include "graphics/thumbnail.h"
 
@@ -59,7 +60,23 @@ Common::Error HollywoodMetaEngine::createInstance(OSystem *syst, Engine **engine
 	if (_isRunaway) {
 		const RunawayGameType game = (desc->flags & GF_RUNAWAY_MUSEUM_DEMO) ? kRunawayMuseumDemo :
 			(desc->flags & ADGF_DEMO) ? kRunawayCabinDemo : kRunawayFullGame;
-		*engine = new RunawayEngine(syst, desc->language, game);
+		const bool ios = desc->platform == Common::kPlatformIOS;
+		Common::Language language = desc->language;
+		if (ios) {
+#if defined(USE_MPEG4) && defined(USE_MAD)
+			const Common::Language selected = Common::parseLanguage(ConfMan.get("language"));
+			language = Common::EN_ANY;
+			for (Common::Language supported : kRunawayIOSLanguages) {
+				if (selected == supported) {
+					language = selected;
+					break;
+				}
+			}
+#else
+			return Common::Error(Common::kUnsupportedGameidError, _s("Runaway for iOS requires MPEG-4 video and MP3 audio support."));
+#endif
+		}
+		*engine = new RunawayEngine(syst, language, game, ios);
 	} else
 		*engine = new HollywoodEngine(syst, desc);
 	return Common::kNoError;

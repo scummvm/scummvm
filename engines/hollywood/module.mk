@@ -156,6 +156,7 @@ MODULE_OBJS = \
 	runaway/inventory.o \
 	runaway/inventory_animation.o \
 	runaway/inventory_town.o \
+	runaway/ios.o \
 	runaway/menu.o \
 	runaway/museum.o \
 	runaway/navigation.o \

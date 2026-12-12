@@ -177,10 +177,9 @@ bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
 		}
 	}
 	// French circumflex vowels and ligatures occupy the same slots in the
-	// demo (0x46f1e0) and DVD (0x5a6210). Italian and Dutch share these glyphs.
-	// The 181-glyph fonts also occur in other languages, so size is not sufficient.
+	// demo (0x46f1e0), DVD (0x5a6210) and iOS fonts. Italian and Dutch share these glyphs.
 	_frenchGlyphs = _glyphs.size() == 156 || (_glyphs.size() == 161 && language == Common::NL_NLD) ||
-		(_glyphs.size() == 181 && (language == Common::FR_FRA || language == Common::IT_ITA));
+		((_glyphs.size() == 161 || _glyphs.size() == 181) && (language == Common::FR_FRA || language == Common::IT_ITA));
 	if (_frenchGlyphs) {
 		for (uint i = 0; i < ARRAYSIZE(_glyphMap); ++i) {
 			if (_glyphMap[i] == 149)

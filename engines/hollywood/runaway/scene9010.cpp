@@ -19,10 +19,10 @@
  *
  */
 
-#include "common/file.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene9010.h"
 #include "hollywood/runaway/strings.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -64,7 +64,7 @@ Scene9010::Scene9010(RunawayAudio &audio, RunawayInventory &, const RunawayStrin
 
 bool Scene9010::load(uint16 entryScene) {
 	_entryScene = entryScene;
-	_gog = Common::File::exists("DATAVC00.000");
+	_gog = RunawayVideo::usesGogLayout();
 	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
 	ChunkArchive archive;
 	return archive.open(Common::Path("RESOURCE.I01")) &&

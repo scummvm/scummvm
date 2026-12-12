@@ -19,10 +19,10 @@
  *
  */
 
-#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 
@@ -213,7 +213,7 @@ bool RunawayRoomScene::updateMuseumInventory() {
 void RunawayRoomScene::startMuseumFilm(MuseumFilm film) {
 	typedef RunawaySequence S;
 	const bool demo = _game == kRunawayMuseumDemo;
-	const bool gog = !demo && Common::File::exists("DATAVC00.000");
+	const bool gog = !demo && RunawayVideo::usesGogLayout();
 	_museumFilm = film;
 	_filmCommands.clear();
 	const uint stage = film == kArrivalFilm || film == kCliveFilm ? 401 : sceneTextNumber();

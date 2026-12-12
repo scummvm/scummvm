@@ -23,9 +23,11 @@
 #include "common/file.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
+#include "hollywood/runaway/engine.h"
 #include "hollywood/runaway/video.h"
 #include "video/avi_decoder.h"
 #include "video/bink_decoder.h"
+#include "video/qt_decoder.h"
 
 namespace Hollywood {
 
@@ -120,6 +122,10 @@ const FilmOverlay kFilmOverlays[] = {
 
 } // End of anonymous namespace
 
+bool RunawayVideo::usesGogLayout() {
+	return RunawayEngine::getIOSResources() || Common::File::exists("DATAVC00.000");
+}
+
 bool RunawayVideo::load(const char *name) {
 	close();
 	Common::File file;
@@ -132,7 +138,8 @@ bool RunawayVideo::load(const char *name) {
 	if (file.read(_data.data(), _data.size()) != _data.size())
 		return false;
 	const uint32 tag = READ_BE_UINT32(_data.data());
-	if (tag != MKTAG('R', 'I', 'F', 'F') && (tag >> 8) != MKTAG(0, 'B', 'I', 'K')) {
+	const bool isMP4 = READ_BE_UINT32(_data.data() + 4) == MKTAG('f', 't', 'y', 'p');
+	if (!isMP4 && tag != MKTAG('R', 'I', 'F', 'F') && (tag >> 8) != MKTAG(0, 'B', 'I', 'K')) {
 		Common::File codebook;
 		byte entry[2048];
 		bool found = false;
@@ -180,7 +187,9 @@ bool RunawayVideo::load(const char *name) {
 		if (!found)
 			return false;
 	}
-	if ((READ_BE_UINT32(_data.data()) >> 8) == MKTAG(0, 'B', 'I', 'K')) {
+	if (isMP4) {
+		_decoder.reset(new Video::QuickTimeDecoder());
+	} else if ((READ_BE_UINT32(_data.data()) >> 8) == MKTAG(0, 'B', 'I', 'K')) {
 #ifdef USE_BINK
 		_decoder.reset(new Video::BinkDecoder());
 #else
@@ -269,7 +278,7 @@ bool RunawayVideo::seekToFrame(uint frame) {
 	// Keep Bink's decoded reference frames for forward seeks. The GOG movies
 	// have only an initial keyframe, so seeking would decode them from scratch.
 	if (_decoder->getCurFrame() != (int)frame &&
-			(_decoder->getCurFrame() > (int)frame || READ_BE_UINT32(_data.data()) == MKTAG('R', 'I', 'F', 'F'))) {
+			(_decoder->getCurFrame() > (int)frame || !isBink())) {
 		_frame = _decodedFrame = nullptr;
 		if (!_decoder->seekToFrame(frame))
 			return false;
@@ -321,7 +330,11 @@ RunawayVideo::FrameStatus RunawayVideo::prepareFrame(uint frame, uint maxFrames)
 	if (!maxFrames) {
 		return kFramePending;
 	}
-	if (_decoder->getCurFrame() > (int)frame) {
+	const int currentFrame = _decoder->getCurFrame();
+	// The iOS movies have a keyframe at least every twelve frames.
+	if ((currentFrame > (int)frame || (int)frame - currentFrame > 12) && RunawayEngine::getIOSResources())
+		return seekToFrame(frame) ? kFrameReady : kFrameError;
+	if (currentFrame > (int)frame) {
 		_frame = _decodedFrame = nullptr;
 		// Seeking directly to the target can decode the whole movie without yielding.
 		if (!_decoder->seekToFrame(0)) {

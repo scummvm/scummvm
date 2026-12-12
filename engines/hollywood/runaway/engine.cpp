@@ -39,6 +39,7 @@
 #include "hollywood/runaway/console.h"
 #include "hollywood/runaway/engine.h"
 #include "hollywood/runaway/intro.h"
+#include "hollywood/runaway/ios.h"
 #include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/presentation.h"
 #include "hollywood/runaway/saveload.h"
@@ -51,9 +52,10 @@
 
 namespace Hollywood {
 
-RunawayEngine::RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game) :
+RunawayEngine::RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game, bool ios) :
 	Engine(syst), _language(language), _game(game), _museum(game == kRunawayMuseumDemo),
-	_restoredContent(ConfMan.getBool("restored_content")), _strings(language), _audio(_mixer) {
+	_restoredContent(ConfMan.getBool("restored_content")), _ios(ios ? new RunawayIOSResources() : nullptr),
+	_strings(language), _audio(_mixer) {
 	_state.game = game;
 	_state.scene = _museum ? 4010 : game == kRunawayFullGame ? 2020 : 5030;
 	_audio.setMuseum(_museum);
@@ -61,6 +63,10 @@ RunawayEngine::RunawayEngine(OSystem *syst, Common::Language language, RunawayGa
 }
 
 RunawayEngine::~RunawayEngine() {}
+
+const RunawayIOSResources *RunawayEngine::getIOSResources() {
+	return g_engine ? static_cast<RunawayEngine *>(g_engine)->_ios.get() : nullptr;
+}
 
 void RunawayEngine::registerDefaultSettings() {
 	ConfMan.registerDefault("runaway_antialias", true);
@@ -268,6 +274,15 @@ bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
 }
 
 void RunawayEngine::initializePath(const Common::FSNode &gamePath) {
+	if (_ios) {
+		const Common::FSNode root = gamePath.getName().equalsIgnoreCase("Resource") ? gamePath.getParent() : gamePath;
+		Engine::initializePath(root);
+		SearchMan.addSubDirectoryMatching(root, "Resource");
+		SearchMan.addSubDirectoryMatching(root, "Datav");
+		const char *language = _language == Common::EN_ANY ? "uk" : Common::getLanguageCode(_language);
+		SearchMan.addSubDirectoryMatching(root, Common::String::format("Resource/%s", language), 1);
+		return;
+	}
 	Engine::initializePath(gamePath);
 	SearchMan.addSubDirectoryMatching(gamePath, "Resource");
 	SearchMan.addSubDirectoryMatching(gamePath, "Dataa");
@@ -305,7 +320,8 @@ Common::Error RunawayEngine::playIntro(RunawayMenu &menu, byte chapter, RunawayI
 	_inPresentation = true;
 	_loadedGame = false;
 	RunawayIntro intro(_mixer, _strings.codePage());
-	if (!intro.load(_game == kRunawayFullGame, chapter, mode, _language)) {
+	// The iOS edition shares the English title and publisher movies across languages.
+	if (!intro.load(_game == kRunawayFullGame, chapter, mode, _ios ? Common::EN_ANY : _language)) {
 		_inPresentation = false;
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway opening resources");
 	}
@@ -410,6 +426,8 @@ Common::Error RunawayEngine::selectChapter(RunawayMenu &menu) {
 }
 
 Common::Error RunawayEngine::run() {
+	if (_ios && !_ios->loadSpeechMap())
+		return Common::Error(Common::kReadingFailed, _s("Cannot load the Runaway iOS speech cues."));
 	if (!_strings.load()) {
 		return Common::Error(Common::kReadingFailed, "Cannot load Runaway text. Please use the matching hollywood.dat file.");
 	}

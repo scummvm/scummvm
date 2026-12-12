@@ -19,11 +19,11 @@
  *
  */
 
-#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene6350.h"
 #include "hollywood/runaway/strings.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -147,7 +147,7 @@ RunawayRoomScene::ActionResult Scene6350::dispatchCustomSceneAction(uint16 actio
 void Scene6350::startTownFilm(byte film) {
 	typedef RunawaySequence S;
 	_townFilm = film;
-	const bool gog = Common::File::exists("DATAVC00.000");
+	const bool gog = RunawayVideo::usesGogLayout();
 	_townFilmCommands.clear();
 	// GOG moved the animated portraits out of the main films, changing the
 	// frame numbers after each conversation. Keep both releases' cue points.

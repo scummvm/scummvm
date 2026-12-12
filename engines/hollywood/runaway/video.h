@@ -30,11 +30,12 @@
 
 namespace Hollywood {
 
-// Silent AVI/Bink clips are advanced by the engine clock so menu pauses also
+// Silent movie clips are advanced by the engine clock so menu pauses also
 // freeze frame callbacks and the separately stored room sound effects.
 class RunawayVideo {
 public:
 	enum FrameStatus { kFrameError, kFramePending, kFrameReady };
+	static bool usesGogLayout();
 	bool load(const char *name);
 	void close();
 	bool decodeToFrame(uint frame);

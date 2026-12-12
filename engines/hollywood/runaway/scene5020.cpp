@@ -19,9 +19,9 @@
  *
  */
 
-#include "common/file.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene5020.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -233,7 +233,7 @@ void Scene5020::startRescueFilm() {
 	for (uint i = 0; i < ARRAYSIZE(escape); ++i) {
 		_filmCommands.push_back(escape[i]);
 	}
-	if (Common::File::exists("DATAVC00.000")) {
+	if (RunawayVideo::usesGogLayout()) {
 		// GOG removes the CD portrait frames and keeps three separate stills
 		// inside the movie. The remaining action retains its original timing.
 		for (uint i = 0; i < _filmCommands.size(); ++i) {

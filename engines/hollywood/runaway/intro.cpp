@@ -21,13 +21,13 @@
 
 #include "common/debug.h"
 #include "common/endian.h"
-#include "common/file.h"
 #include "common/util.h"
 
 #include "hollywood/debug.h"
 #include "hollywood/resource.h"
 #include "hollywood/runaway/intro.h"
 #include "hollywood/runaway/presentation.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -67,7 +67,7 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 	const bool publisherLogo = language == Common::FR_FRA ||
 		(_fullGame && (language == Common::CS_CZE || language == Common::HU_HUN ||
 			language == Common::NL_NLD || language == Common::PL_POL ||
-			(language == Common::EN_ANY && Common::File::exists("DATAVC00.000"))));
+			(language == Common::EN_ANY && RunawayVideo::usesGogLayout())));
 	if (publisherLogo && !_publisher.load("DATAVA01.001"))
 		return false;
 	ChunkArchive archive;

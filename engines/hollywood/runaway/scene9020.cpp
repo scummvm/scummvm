@@ -19,11 +19,11 @@
  *
  */
 
-#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene9020.h"
 #include "hollywood/runaway/strings.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -174,7 +174,7 @@ void Scene9020::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 }
 
 void Scene9020::startGangstersFilm() {
-	if (!Common::File::exists("DATAVC00.000")) {
+	if (!RunawayVideo::usesGogLayout()) {
 		_sequence.start(kGangstersSequence, _text, _now, 'I');
 		return;
 	}

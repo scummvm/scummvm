@@ -19,10 +19,10 @@
  *
  */
 
-#include "common/file.h"
 #include "common/util.h"
 #include "hollywood/runaway/scene8220.h"
 #include "hollywood/runaway/scene_registry.h"
+#include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 namespace {
@@ -420,7 +420,7 @@ RunawayRoomScene::ActionResult Scene8220::dispatchCustomSceneAction(uint16 actio
 	case 1414: { // Show Sushi, Saturn and Rutger watching Brian leave.
 		typedef RunawaySequence S;
 		static const byte colors[] = {30, 31, 35};
-		const bool gog = Common::File::exists("DATAVC00.000");
+		const bool gog = RunawayVideo::usesGogLayout();
 		_filmCommands.clear();
 		_filmCommands.push_back({S::kOpen, 9});
 		_filmCommands.push_back({S::kPlay, 0, 45});
