@@ -322,7 +322,8 @@ void VisComposition::renderAtPos(float x, float y, float z) {
 		const float scaleY = object->_scaleY;
 		object->_scaleX = scaleX * _scaleX;
 		object->_scaleY = scaleY * _scaleY;
-		object->renderAtPos(static_cast<int>(x + _offsets[i].x * _scaleX), static_cast<int>(y + _offsets[i].y * _scaleY), false);
+		// the float position as CRender::DrawTexQuad takes it; z only orders the GPU draw
+		object->renderAtPos(static_cast<int>(ceilf(x + _offsets[i].x * _scaleX - 0.5f)), static_cast<int>(ceilf(y + _offsets[i].y * _scaleY - 0.5f)), false);
 		object->_scaleX = scaleX;
 		object->_scaleY = scaleY;
 	}
