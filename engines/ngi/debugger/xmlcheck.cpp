@@ -3220,8 +3220,9 @@ static void checkVisibleObject() {
 	check(compositionPos.x == 110.0f && compositionPos.y == 210.0f && compositionSize.x == 20.0f && compositionSize.y == 20.0f && partA._x == 110.0f && partA._y == 230.0f && partA._z == 5.0f
 		&& partA._scaleX == 1.0f, "CVisComposition::GetPosCompos (12681C), GetSizeCompos (12664C): the box of the members, the members are put back");
 	composition._scaleX = 2.0f;
+	composition._scaleY = 3.0f;
 	compositionPos = composition.getPosCompos();
-	check(compositionPos.x == 120.0f && compositionPos.y == 220.0f && partB._x == 130.0f && partB._scaleX == 1.0f, "CVisComposition::GetPosCompos: the offsets are scaled by the composition");
+	check(compositionPos.x == 120.0f && compositionPos.y == 230.0f && partB._x == 130.0f && partB._scaleX == 1.0f, "CVisComposition::GetPosCompos: the offsets are scaled by the composition");
 	composition.remove(&partB);
 	check(composition._objects.size() == 1 && composition._objects[0] == &partA && composition._offsets.size() == 1, "CVisComposition::Remove (1265D8)");
 	Entrance entrance(scene);
