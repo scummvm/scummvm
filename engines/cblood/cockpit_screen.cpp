@@ -68,6 +68,13 @@ void CockpitScreen::handleInput() {
 		disintegrateAlien();
 		return;
 	}
+	const uint32 save = 0x187fe;
+	if ((_panel.buttonMask & 4) && x >= _resources.readU8(save) &&
+	    x <= _resources.readU8(save + 1) && y >= _resources.readU8(save + 2) &&
+	    y <= _resources.readU8(save + 3)) {
+		_host.saveLoad();
+		return;
+	}
 	if ((_panel.buttonMask & 8) && x >= _resources.readU8(rectangle) &&
 	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
 	    y <= _resources.readU8(rectangle + 3)) {

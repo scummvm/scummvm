@@ -41,6 +41,9 @@ public:
 	void enterFromMap() { _fromMap = true; }
 	void enterHyperspace(bool fromMap) { _travelQueued = true; _fromMap = fromMap; }
 	void enterReactivation() { _reactivationQueued = true; }
+	bool writeSave(Common::WriteStream &stream);
+	bool readSavedState(Common::SeekableReadStream &stream);
+	bool finishLoadedGame();
 	bool open() override;
 	void close() override;
 	void handleInput() override;
@@ -99,6 +102,7 @@ private:
 	void applyUpcomPalettes();
 	void beginTorkaEnding();
 	void showTorkaEnding();
+	bool checkLoadVisual(const byte *workspace);
 	Common::Array<byte> _upcomIconFile;
 	byte _upcomIconWork[0x2000] = {};
 	UpcomVocabulary::Script _upcomScript = {};

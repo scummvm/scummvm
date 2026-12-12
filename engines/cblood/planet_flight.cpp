@@ -642,6 +642,40 @@ void PlanetScreen::teleportUpcomAlien() {
 	_host.requestCockpitFromContact();
 }
 
+bool PlanetScreen::finishLoadedGame() {
+	Planet::formatDigits(_panel.digits, byte(_state.currentPlanet));
+	Planet::formatDigits(_panel.digits + 6, byte(_state.currentPlanet >> 8) & 127);
+	_host.queueDraw(kDigits);
+	_planetState[24] &= 0x7f;
+	WRITE_BE_UINT16(_planetState + 26, _state.currentPlanet);
+	if (_state.resolvePlanet()) _planetState[24] |= 0x80;
+	_host.queueDraw(kUpcomChamberClear);
+	_host.queueDraw(kLoadRestore);
+	_panel.revealFrame = 0;
+	_host.restartReveal();
+	const bool carried = int16(_state.carriedAlienOffset) >= 0;
+	if (!carried && !READ_BE_UINT16(&_state.dialogue[0x182e])) return true;
+	if (!carried) {
+		beginTorkaEnding();
+		return true;
+	}
+	_panel.cursorYClamp = 0x3c;
+	if (!UpcomVisual::select(&_upcomVisualFile[0], _upcomVisualFile.size(),
+		int16(_state.carriedAlienOffset), _upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual) ||
+		_upcomVisual.negative) {
+		_panel.cursorYClamp = 0x6d;
+		return false;
+	}
+	applyUpcomPalettes();
+	bool success = UpcomVisual::prepareCarried(_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual,
+		_renderer.palettes[2]) && UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
+		_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
+			return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
+		}, &_state.planetRandom);
+	_panel.cursorYClamp = 0x6d;
+	return success;
+}
+
 void PlanetScreen::beginTorkaEnding() {
 	_host.queueDraw(kUpcomChamberClear);
 	_panel.cursorYClamp = 40;

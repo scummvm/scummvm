@@ -56,6 +56,13 @@ public:
 	void requestHyperspace(bool fromMap) { _planet.enterHyperspace(fromMap); _nextScreen = &_planet; }
 	void requestReactivation() { _planet.enterReactivation(); _nextScreen = &_planet; }
 	bool hasPendingDraw() const { return _pending != kNoJob; }
+	bool canSave() const { return _active == &_cockpit && !_nextScreen; }
+	bool canLoad() const { return canSave(); }
+	bool writeSave(Common::WriteStream &stream) { return _planet.writeSave(stream); }
+	bool readSave(Common::SeekableReadStream &stream) { return _planet.readSavedState(stream); }
+	bool finishLoad() { return _planet.finishLoadedGame(); }
+	void restartReveal() { _cockpit.restartReveal(); }
+	void saveLoad();
 	void drawHandFrame();
 	void requestCockpit() { _nextScreen = &_cockpit; }
 	void requestCockpitFromContact() { _cockpit.resumeFromContact(); _nextScreen = &_cockpit; }

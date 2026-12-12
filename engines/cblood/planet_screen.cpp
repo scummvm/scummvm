@@ -19,7 +19,9 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/native_clock.h"
 #include "common/debug.h"
+#include "common/stream.h"
 #include "common/system.h"
 
 namespace CBlood {
@@ -74,6 +76,64 @@ void PlanetScreen::setPlanet(uint16 coordinate) {
 	WRITE_BE_UINT16(_planetState, coordinate);
 	_planetState[24] &= 0x7f;
 	WRITE_BE_UINT16(_planetState + 26, coordinate);
+}
+bool PlanetScreen::writeSave(Common::WriteStream &stream) {
+	byte workspace[NativeSave::kFileSize] = {};
+	byte clock[NativeSave::kClockSize];
+	memcpy(clock, _state.nativeSaveState + NativeSave::kClockOffset, sizeof(clock));
+	NativeClock::encodeTime(_host.playTime() - _state.gameStartMillis, clock + 3);
+	if (!_state.prepareNativeSave(workspace, _planetState + 24, clock, _panel.elapsedClock())) return false;
+	return stream.write(workspace, sizeof(workspace)) == sizeof(workspace) && !stream.err();
+}
+bool PlanetScreen::checkLoadVisual(const byte *workspace) {
+	const uint16 carried = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0xa2);
+	const bool ending = int16(carried) < 0;
+	if (ending && !READ_BE_UINT16(workspace + NativeSave::kPackedOffset + 0xfe)) return true;
+	if (!ending && (carried > 252 || (carried & 3))) return false;
+
+	Common::Array<byte> file;
+	if (_upcomVisualFile.empty() && (!_resources.loadFile("BLOOD_P", file, _host) || file.empty()))
+		return false;
+	const Common::Array<byte> &visual = file.empty() ? _upcomVisualFile : file;
+
+	// Validate the command stream without drawing over the current game or advancing its RNG.
+	Common::Array<byte> chunk(_upcomVisualChunk, sizeof(_upcomVisualChunk));
+	memcpy(&chunk[0], workspace, NativeSave::kFileSize);
+	UpcomVisual::Transfer transfer = {};
+	if (ending) {
+		byte tail[2];
+		if (!_resources.readResourceChecked(0x363e8 + visual.size(), tail, sizeof(tail)) ||
+				!UpcomVisual::selectEnding(&visual[0], visual.size(), tail, sizeof(tail), &chunk[0], chunk.size(), transfer) ||
+				!UpcomVisual::initializeCommands(&chunk[0], chunk.size(), transfer)) return false;
+	} else {
+		uint16 palette[16];
+		if (!UpcomVisual::select(&visual[0], visual.size(), carried, &chunk[0], chunk.size(), transfer) ||
+				!UpcomVisual::prepareCarried(&chunk[0], chunk.size(), transfer, palette)) return false;
+	}
+	Common::Array<byte> screen(_renderer.screen, sizeof(_renderer.screen));
+	Common::RandomSource random = _state.planetRandom;
+	if (!UpcomVisual::runCommands(&chunk[0], chunk.size(), &screen[0], screen.size(), [](void *source) -> uint32 {
+			return static_cast<Common::RandomSource *>(source)->getRandomNumber(0xffffff);
+		}, &random)) return false;
+	if (!file.empty()) _upcomVisualFile.swap(file);
+	return true;
+}
+
+bool PlanetScreen::readSavedState(Common::SeekableReadStream &stream) {
+	byte workspace[NativeSave::kFileSize];
+	if (stream.read(workspace, sizeof(workspace)) != sizeof(workspace) || stream.err()) return false;
+	uint32 milliseconds;
+	if (!NativeClock::decodeTime(workspace + NativeSave::kRuntimeOffset + NativeSave::kClockOffset + 3,
+		milliseconds)) return false;
+	const uint16 rewrite = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0x3aa);
+	if (int16(rewrite) >= 0 && (rewrite > 252 || (rewrite & 3))) return false;
+	if (!checkLoadVisual(workspace)) return false;
+	byte *icons = _upcomIconsReady ? _upcomIconWork : nullptr;
+	if (_state.restoreNativeSave(workspace, sizeof(workspace), false, _planetState + 24,
+		icons, sizeof(_upcomIconWork)) != NativeSave::kLoaded) return false;
+	memcpy(_upcomVisualChunk, workspace, sizeof(workspace));
+	_panel.restoreClockReply();
+	return true;
 }
 bool PlanetScreen::open() {
 	if (_reactivationQueued) {

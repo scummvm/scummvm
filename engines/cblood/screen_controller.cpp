@@ -43,6 +43,15 @@ ScreenController::~ScreenController() {
 	if (_active) _active->close();
 	_system.lockMouse(false);
 }
+void ScreenController::saveLoad() {
+	_panel.updateButtons(4);
+	if (!NativeSave::isSave(_panel.elapsedClock())) {
+		_engine.loadGameDialog();
+		return;
+	}
+	_panel.pollGameClock();
+	_engine.saveGameDialog();
+}
 bool ScreenController::shouldQuit() const { return _engine.shouldQuit(); }
 uint32 ScreenController::millis() const { return _system.getMillis(); }
 uint32 ScreenController::playTime() const { return _engine.getTotalPlayTime(); }

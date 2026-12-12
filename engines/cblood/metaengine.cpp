@@ -61,6 +61,9 @@ public:
 	const char *getName() const override {
 		return "cblood";
 	}
+	bool hasFeature(MetaEngineFeature f) const override {
+		return f != kSupportsLoadingDuringStartup && MetaEngine::hasFeature(f);
+	}
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const override {
 		*engine = new CBlood::CBloodEngine(syst, desc);

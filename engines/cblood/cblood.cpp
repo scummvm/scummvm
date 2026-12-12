@@ -29,7 +29,28 @@ CBloodEngine::CBloodEngine(OSystem *syst, const ADGameDescription *desc)
 	_screens(new ScreenController(*this, *syst, *_eventMan, _state, _resources, _renderer, _sound)) {}
 CBloodEngine::~CBloodEngine() {}
 bool CBloodEngine::hasFeature(EngineFeature f) const {
-	return f == kSupportsReturnToLauncher;
+	return f == kSupportsReturnToLauncher || f == kSupportsSavingDuringRuntime ||
+		f == kSupportsLoadingDuringRuntime;
+}
+bool CBloodEngine::canSaveGameStateCurrently(Common::U32String *) {
+	return _screens->canSave();
+}
+Common::Error CBloodEngine::saveGameStream(Common::WriteStream *stream, bool) {
+	if (!canSaveGameStateCurrently() || !_screens->writeSave(*stream)) return Common::kWritingFailed;
+	return Common::kNoError;
+}
+bool CBloodEngine::canLoadGameStateCurrently(Common::U32String *) {
+	return _screens->canLoad();
+}
+Common::Error CBloodEngine::loadGameStream(Common::SeekableReadStream *stream) {
+	if (!canLoadGameStateCurrently() || !_screens->readSave(*stream)) return Common::kReadingFailed;
+	return Common::kNoError;
+}
+Common::Error CBloodEngine::loadGameState(int slot) {
+	Common::Error result = Engine::loadGameState(slot);
+	if (result.getCode() != Common::kNoError) return result;
+	if (!_state.restoreNativeClock(getTotalPlayTime()) || !_screens->finishLoad()) return Common::kReadingFailed;
+	return Common::kNoError;
 }
 Common::Error CBloodEngine::run() {
 	ConfMan.registerDefault("simulate_protection_failure", false);
