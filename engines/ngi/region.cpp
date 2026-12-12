@@ -121,7 +121,7 @@ void Region::createEllipticRgn(float left, float top, float right, float bottom)
 	const float centerY = top + (bottom - top) * 0.5f;
 	const float radiusY = (bottom - top) / (right - left) * radiusX;
 	for (int angle = 0; angle != 380; angle += 20) {
-		const double radians = (double)angle * 3.14159265358979 / 180.0;
+		const float radians = (float)((double)angle * 3.14159265358979) / 180.0f;
 		Vector2 point;
 		point.x = radiusX * cosf(radians) + centerX;
 		point.y = radiusY * sinf(radians) + centerY;
