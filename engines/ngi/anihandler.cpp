@@ -196,7 +196,17 @@ void AniHandler::resetData(int objId) {
 	_items[idx].movements.clear();
 	_items[idx].visitedMovements.clear();
 
-	AniObject *obj = g_ngi->_currentScene->findAniObjectByCopy(objId);
+	AniObject *obj;
+	if (g_ngi->_gameVersion >= 201509) {
+		// FindAni (F7A08) in the scene of the handler (+8), copy 0
+		if (!_scene) {
+			warning("STUB/untested: CAniHandler::ResetData: the handler has no scene yet (the original reads it unchecked)");
+			return;
+		}
+		obj = _scene->findAniObjectById(objId, 0);
+	} else {
+		obj = g_ngi->_currentScene->findAniObjectByCopy(objId);
+	}
 
 	if (!obj)
 		return;
