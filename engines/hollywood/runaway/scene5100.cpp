@@ -831,7 +831,10 @@ void Scene5100::handleAnimationFrameHook() {
 	static const AnimationFootstep studSteps[] = {
 		{19, 512}, {30, 500}, {37, 400}, {44, 300}, {51, 200}
 	};
-	if (_roomAction == 328 && _actionStep == 21) {
+	if (_roomAction == 327 && _actionStep == 58) {
+		// The crowbar hits just before the footrest starts to wobble.
+		_audio.playEffectAt(50, Common::Point(195, 200));
+	} else if (_roomAction == 328 && _actionStep == 21) {
 		_audio.playEffect(39, 80);
 	}
 	if (_roomAction == 450) {
