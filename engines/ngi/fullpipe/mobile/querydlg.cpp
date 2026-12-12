@@ -65,19 +65,30 @@ bool QueryDlgController::init(int pictureId) {
 	return true;
 }
 
+// the visible bit of CVisibleObject +8 is bit 4 of _flags here (D62, D85)
+static void setVisible(PictureObject *object, bool visible) {
+	if (visible) {
+		object->_objectFlags |= 1;
+		object->_flags |= 4;
+	} else {
+		object->_objectFlags &= ~1;
+		object->_flags &= ~4;
+	}
+}
+
 // CQueryDlg::OnHide (19A6F8)
 void QueryDlgController::onHide() {
-	_bgr->_objectFlags &= ~1;
-	_cancel->_objectFlags &= ~1;
-	_ok->_objectFlags &= ~1;
+	setVisible(_bgr, false);
+	setVisible(_cancel, false);
+	setVisible(_ok, false);
 }
 
 // CQueryDlg::OnRender (19A714)
 void QueryDlgController::onRender(Common::Point scroll) {
 	_bgr->render(Common::Point());
-	if (_ok->_objectFlags & 1)
+	if (_ok->_flags & 4)
 		_ok->render(Common::Point());
-	if (_cancel->_objectFlags & 1)
+	if (_cancel->_flags & 4)
 		_cancel->render(Common::Point());
 }
 
@@ -87,15 +98,8 @@ void QueryDlgController::onUpdate(uint32 elapsed) {
 	const float x = cursor->_hotSceneX;
 	const float y = cursor->_hotSceneY;
 
-	if (_ok->visibleHit(x, y))
-		_ok->_objectFlags |= 1;
-	else
-		_ok->_objectFlags &= ~1;
-
-	if (_cancel->visibleHit(x, y))
-		_cancel->_objectFlags |= 1;
-	else
-		_cancel->_objectFlags &= ~1;
+	setVisible(_ok, _ok->visibleHit(x, y));
+	setVisible(_cancel, _cancel->visibleHit(x, y));
 
 	if (_result != -1) {
 		g_ngi->popScene();
