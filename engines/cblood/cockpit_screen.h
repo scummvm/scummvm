@@ -29,6 +29,7 @@ public:
 	void handleInput() override;
 	void resumeFromContact() { _fromContact = true; }
 private:
+	void disintegrateAlien();
 	bool _hasReturned = false;
 	bool _revealActive = false;
 	bool _fromContact = false;

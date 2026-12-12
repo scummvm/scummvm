@@ -36,6 +36,16 @@ bool CockpitScreen::open() {
 	return !_host.shouldQuit();
 }
 
+void CockpitScreen::disintegrateAlien() {
+	if (_state.disintegrateAlien()) {
+		_sound.startSpeech(0x1d002);
+		_host.queueDraw(kDisintegrPalette);
+		_host.queueDraw(kUpcomChamberClear);
+	}
+	_panel.updateButtons(0x1c);
+	debug(1, "cblood: alien disintegration completed");
+}
+
 void CockpitScreen::handleInput() {
 	if (_revealActive) {
 		_host.waitForDraw();
@@ -51,6 +61,13 @@ void CockpitScreen::handleInput() {
 	_panel.pointerButtonLatch = 0;
 	uint x = ((_panel.cursorX + 4) >> 1) & 255, y = _panel.cursorY & 255;
 	uint32 rectangle = 0x18806;
+	const uint32 disintegrate = 0x187f6;
+	if ((_panel.buttonMask & 2) && x >= _resources.readU8(disintegrate) &&
+	    x <= _resources.readU8(disintegrate + 1) && y >= _resources.readU8(disintegrate + 2) &&
+	    y <= _resources.readU8(disintegrate + 3)) {
+		disintegrateAlien();
+		return;
+	}
 	if ((_panel.buttonMask & 8) && x >= _resources.readU8(rectangle) &&
 	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
 	    y <= _resources.readU8(rectangle + 3)) {
