@@ -48,6 +48,8 @@ public:
 	void onUpdate(uint32 elapsed) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	int getCursorType(float x, float y) override;
+	/** CLiftController::IsNeedReact (153934) */
+	bool isNeedReact(float x, float y) override { return false; }
 	bool isInventoryRendered() override { return true; }
 
 private:
