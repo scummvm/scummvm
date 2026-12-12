@@ -526,15 +526,21 @@ void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
 		_controller->onGuiEvent(id, event);
 }
 
+// CScene::~CScene (1217DC): the controller, physics, behavior, GUI and motion8 controllers go first
 Scene::~Scene() {
-	if (_guiManager)
-		_guiManager->unload();
-
-	// _faObjlist is not used
-
+	_destroying = true;
+	// the pointer is null while the controller dies, the queues it frees look for it
+	delete _controller.release();
 	// CPhysListener::~CPhysListener: its objects and their pictures go first
 	_physListener.reset();
-	_destroying = true;
+	_behaviorController.reset();
+	if (_guiManager)
+		_guiManager->unload();
+	_guiManager.reset();
+	_motion8Controller.reset();
+	_objectBuilder.reset();
+
+	// _faObjlist is not used
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		delete _messageQueues[i];
 
@@ -874,10 +880,7 @@ void Scene::addStaticAni(AniObject *obj, bool addList2) {
 
 // CScene::AddGameObject (123398): the copy id is the number of visible objects with the id
 void Scene::addPhysicalObject(PhysicalObject *object) {
-	int amount = 0;
-	while (findVisibleObject(object->_id, amount))
-		amount++;
-	object->_copyId = amount;
+	object->_copyId = getObjectsAmount(object->_id);
 	_physListener->addObject(object);
 }
 
@@ -2889,9 +2892,9 @@ void Scene::getVisObjsVHitInteract(Common::Array<VisibleObject *> &result, float
 }
 
 // CScene::GetVisObjVHit (11FDE0): the first visible one from the end of the +176 list
-VisibleObject *Scene::getVisObjVHit(float x, float y) {
+VisibleObject *Scene::getVisObjVHit(int x, int y) {
 	for (uint i = _renderables.size(); i > 0; i--) {
-		if ((_renderables[i - 1]->_flags & 4) && _renderables[i - 1]->visibleHit(x, y))
+		if ((_renderables[i - 1]->_flags & 4) && _renderables[i - 1]->visibleHit(static_cast<float>(x), static_cast<float>(y)))
 			return _renderables[i - 1];
 	}
 	return nullptr;

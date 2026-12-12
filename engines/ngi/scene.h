@@ -386,8 +386,8 @@ class Scene : public Background {
 	void getVisObjsVHitInteract(Common::Array<VisibleObject *> &result, float x, float y);
 	/** CScene::GetVisObjVHitInteract (11FE6C): the first of them */
 	VisibleObject *getVisObjVHitInteract(int x, int y);
-	/** CScene::GetVisObjVHit (11FDE0) */
-	VisibleObject *getVisObjVHit(float x, float y);
+	/** CScene::GetVisObjVHit (11FDE0): int points; the hit mask a4 is read by no Hit */
+	VisibleObject *getVisObjVHit(int x, int y);
 	/** CScene::FindAniObject (11F8A8): the hit object of the lowest z, no flag test */
 	VisibleObject *findAniObjectAt(float x, float y);
 	/** CScene::FindPictureObject (11F94C): the hit object of the lowest z, no flag test */
