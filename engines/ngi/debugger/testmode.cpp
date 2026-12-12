@@ -48,6 +48,8 @@
 #include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 #include "ngi/fullpipe/mobile/mainmenucontroller.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
+#include "ngi/fullpipe/mobile/notebook.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/debugger/testmode.h"
 
@@ -494,6 +496,12 @@ void runSetup() {
 				g_ngi->_chapterManager->setActiveChapter(task->_enableChapter);
 				g_ngi->_taskManager->activateTask(task);
 			}
+		} else if (key == "bonuses") {
+			// bonuses=N: the hints that are left (the timer of the hints starts when they are used up)
+			g_ngi->_taskManager->setBonuses(atoi(value.c_str()));
+		} else if (key == "purchase") {
+			// purchase=N: product N (1 ... 3) is bought, the notebook applies it at its next update
+			g_ngi->_notebook->onPurchaseCompleted(g_ngi->settings().getAdditionalUnlockId(atoi(value.c_str())), false);
 		} else if (key == "achievements") {
 			// achievements=N[,all]: the first N achievements are reached, the list is pushed (,all: all)
 			const int comma = value.findFirstOf(',');
