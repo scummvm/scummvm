@@ -37,8 +37,8 @@ const CometGameDescription gameDescriptions[] = {
 		{
 			"comet",
 			"Floppy",
-			{{"r00.cc4", 0, "b3a8616c12b87f8cddccd389e02d8a55", AD_NO_SIZE},
-			 {  "e.cc4", 0, "5a5eeea3a5112a32009a3ec9c540554a", AD_NO_SIZE},
+			{{"r00.cc4", 0, "76662a13cda2936578939c10d55fbf6b", 32495},
+			 {  "e.cc4", 0, "89ab9fc277cc5a5e46181edf8a70d82a", 120797},
 			 AD_LISTEND},
 			Common::EN_ANY,
 			Common::kPlatformDOS,
