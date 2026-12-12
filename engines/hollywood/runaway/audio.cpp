@@ -70,11 +70,24 @@ uint32 RunawayAudio::play(const char *archive, uint16 cue, uint tableCount, bool
 		return 0;
 	}
 	file->seek(cue * 4);
-	const uint32 start = file->readUint32LE();
+	uint32 start = file->readUint32LE();
 	uint32 size;
 	if (pairedTables) {
 		file->seek((tableCount + cue) * 4);
 		size = file->readUint32LE();
+		const uint16 readyCue = 248;
+		if ((cue == readyCue || cue == readyCue + 1) && !strcmp(archive, "DATAACA0.000")) {
+			// The English dub puts "Ready..." and "No need to put any more gunpowder on it."
+			// in one recording. The following cue contains only 14 ms of silence.
+			const uint32 combinedSize = 50231;
+			file->seek((tableCount + readyCue) * 4);
+			if (file->readUint32LE() == combinedSize && file->readUint32LE() == 228) {
+				const uint32 readySize = 12800; // 800 ms, in the pause after "Ready...".
+				file->seek(readyCue * 4);
+				start = file->readUint32LE() + (cue == readyCue ? 0 : readySize);
+				size = cue == readyCue ? readySize : combinedSize - readySize;
+			}
+		}
 	} else {
 		const uint32 end = file->readUint32LE();
 		size = end > start ? end - start : 0;
