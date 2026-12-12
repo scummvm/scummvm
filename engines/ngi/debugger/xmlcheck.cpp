@@ -3207,6 +3207,10 @@ static void checkVisibleObject() {
 	partB._x = 130.0f;
 	partB._y = 210.0f;
 	partB._z = 8.0f;
+	partA._scaleX = 1.0f;
+	partA._scaleY = 1.0f;
+	partB._scaleX = 1.0f;
+	partB._scaleY = 1.0f;
 	composition.add(&partA);
 	composition.add(&partB);
 	check(composition._objects.size() == 2 && composition._objects[0] == &partB && composition._offsets[0].x == 30.0f && composition._offsets[1].y == 30.0f

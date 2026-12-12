@@ -410,8 +410,15 @@ GameObject::GameObject(GameObject *src) : GObject(src) {
 VisibleObject::VisibleObject() {
 }
 
+// CVisibleObject::CVisibleObject (12795C): scale and window are zero until Init
 VisibleObject::VisibleObject(Scene *scene) : GameObject(scene) {
 	_classIds.push_back(2);
+	_scaleX = 0.0f;
+	_scaleY = 0.0f;
+	_windowLeft = 0.0f;
+	_windowTop = 0.0f;
+	_windowRight = 0.0f;
+	_windowBottom = 0.0f;
 }
 
 // CVisibleObject::CVisibleObject (127A28)
