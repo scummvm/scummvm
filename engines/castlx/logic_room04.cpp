@@ -435,6 +435,9 @@ void CastlxEngine::cellarGhostMission(bool fromAura) {
 	waitForClick();
 	displayInfoMessage(&_r04InfoGhost_3, 190, 200);
 	waitForClick();
+	// Deviation: the original leaves the three messages queued. The refresh below copies the page holding
+	// them over the clean one, so erasing them later restored broken pieces instead of the room
+	eraseAllMessages();
 	drawRoomSprite(6);
 	drawRoomSprite(7);
 	if (_flags[kFlagCleanEngravedText])

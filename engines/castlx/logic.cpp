@@ -1200,14 +1200,6 @@ void CastlxEngine::initRoomCommon(bool fadeIn) {
 }
 
 
-
-
-
-
-
-
-
-
 /**
  * @brief The palette fades to red and grey, then the game restarts
  */
@@ -1439,14 +1431,6 @@ int CastlxEngine::countTrashBinObjects() const {
 	}
 	return count;
 }
-
-
-
-
-
-
-
-
 
 
 void CastlxEngine::initHardcodedLogic() {
