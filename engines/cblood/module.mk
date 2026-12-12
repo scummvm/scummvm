@@ -15,6 +15,7 @@ MODULE_OBJS := \
 	planet_hyperspace.o \
 	planet_destruction.o \
 	planet_geophoto.o \
+	planet_flight.o \
 	startup_screen.o
 
 MODULE_DIRS += \

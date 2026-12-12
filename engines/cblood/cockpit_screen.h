@@ -27,9 +27,11 @@ public:
 	using Screen::Screen;
 	bool open() override;
 	void handleInput() override;
+	void resumeFromContact() { _fromContact = true; }
 private:
 	bool _hasReturned = false;
 	bool _revealActive = false;
+	bool _fromContact = false;
 };
 } // namespace CBlood
 #endif

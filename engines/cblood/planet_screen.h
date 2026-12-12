@@ -24,6 +24,13 @@
 #include "cblood/planet.h"
 #include "cblood/destruction.h"
 #include "cblood/geophoto.h"
+#include "cblood/flight_loop.h"
+#include "cblood/flight_scenery.h"
+#include "cblood/upcom_visual.h"
+#include "cblood/upcom_vocabulary.h"
+#include "cblood/upcom_presenter.h"
+#include "cblood/upcom_session.h"
+#include "cblood/upcom_panel.h"
 namespace CBlood {
 class PlanetScreen : public Screen {
 public:
@@ -33,14 +40,112 @@ public:
 	void setPlanet(uint16 coordinate);
 	void enterFromMap() { _fromMap = true; }
 	void enterHyperspace(bool fromMap) { _travelQueued = true; _fromMap = fromMap; }
+	void enterReactivation() { _reactivationQueued = true; }
 	bool open() override;
 	void close() override;
 	void handleInput() override;
+	void handleEvent(const Common::Event &event) override;
 	bool paletteFrame();
 	void update(uint32 now) override;
 	void render() override;
+	void backupFlightBackground();
+	void tickFlightFeedback();
+	void tickFlightInput();
+	void restoreFlightBackground();
+	void restoreUpcomEntry();
+	void drawUpcomGlyph(bool first);
+	void drawUpcomReplyRow(bool initial);
+	void drawUpcomSentence(bool cursor);
+	void restoreUpcomReply();
+	void drawUpcomScroll();
+	void drawUpcomMarker();
+	void drawUpcomOption();
+	void drawUpcomChamber(bool band);
+	void drawUpcomMouth(bool initial);
+	void drawUpcomDictionary();
 private:
 	bool _travelQueued = false;
+	bool _reactivationQueued = false;
+	enum FlightStage { kNoFlight, kLandingSpeech, kReactivationSpeech, kDescentWait, kDescent, kDescentPacket, kPilotFlight, kPilotFrameEnd, kCollisionSound, kCrashNoise,
+		kSceneryApproach, kSceneryWipe, kSceneryComplete, kContactRejected, kContactLanding, kTeleportSpeech,
+		kUpcomEntrySpeech, kUpcomEntryReply, kUpcomOwner, kFlightBoundary };
+	void startFlight(bool reactivation = false);
+	void finishFlight();
+	void updateFlight(uint32 now);
+	void showFlightFrame(bool steer);
+	void sendFlightPacket();
+	void beginScenery(uint32 now);
+	void beginSceneryWipe(uint32 now);
+	void flightEvent(const Common::Event &event);
+	void beginContact();
+	void teleportAlienDown();
+	void leaveContact(bool refreshAlien = true);
+	void restoreContact(bool refreshAlien);
+	FlightModel _flight = {};
+	FlightStage _flightStage = kNoFlight;
+	bool _flightQueued = false;
+	bool _flightFatal = false;
+	bool _flightFeedbackPending = false;
+	int _flightFeedbackFrames = -1;
+	bool _sceneryReady = false, _sceneryResume = false;
+	int _sceneryRow = 0;
+	byte _scenerySpans[40] = {}, _scenerySpan[6] = {}, _sceneryRows[0x3300] = {};
+	byte _sceneryWorkspace[0x720] = {}, _sceneryThresholds[26] = {};
+	Common::Array<byte> _upcomVisualFile;
+	byte _upcomVisualChunk[0x4800] = {};
+	UpcomVisual::Transfer _upcomVisual = {};
+	uint16 _upcomPrimaryPalette[16] = {};
+	byte _upcomAlternatePalette[32] = {};
+	void applyUpcomPalettes();
+	Common::Array<byte> _upcomIconFile;
+	byte _upcomIconWork[0x2000] = {};
+	UpcomVocabulary::Script _upcomScript = {};
+	bool _upcomIconsReady = false;
+	byte _upcomGlyphSymbol = 0, _upcomGlyphSlot = 0;
+	bool _upcomMouthFrameA = false;
+	byte _upcomMouthPhase = 0;
+	byte _upcomLastText = 0, _upcomPreviewText[13] = {};
+	bool _upcomOwnerWaitingMouth = false, _upcomOwnerFrameA = false, _upcomDispatching = false;
+	void queueUpcomMouth(bool frameA);
+	void updateUpcomOwner(uint16 &frameWait);
+	void updateUpcomEntry();
+	void startUpcomPanel();
+	void animateUpcomStrips();
+	void queueUpcomGlyph(byte symbol, byte slot);
+	enum { kUpcomHandled = -3 };
+	int dispatchUpcomInput(uint16 &x, uint16 &y);
+	void scrollUpcomDictionary(bool forward);
+	void startUpcomReply();
+	bool advanceUpcomReply();
+	void submitUpcom(bool resume);
+	bool advanceUpcomSubmission();
+	UpcomPresenter::State _upcomPresenter;
+	UpcomSession _upcomSession;
+	enum UpcomSubmitStage { kUpcomSubmitIdle, kUpcomCleanupRow, kUpcomCleanupCursor, kUpcomPresent, kUpcomTail, kUpcomTailBusy, kUpcomTailRestore, kUpcomSubmitDone };
+	UpcomSubmitStage _upcomSubmitStage = kUpcomSubmitIdle;
+	bool _upcomTeleportEnabled = true;
+	byte _upcomCursorSaved[168] = {};
+	int32 _upcomCursorDestination = -1;
+	uint16 _upcomQueuedCursor = 0;
+	uint16 _upcomDictionaryBase = 0, _upcomDictionaryPhase = 0, _upcomScrollPhase = 0;
+	uint32 _upcomScrollOffset = 0;
+	bool _upcomScrollForward = false;
+	int32 _upcomMarkerDestination = -1;
+	uint16 _upcomMarkerShift = 0;
+	byte _upcomMarkerInitial[130] = {};
+	byte _upcomActions[90] = {};
+	UpcomPanel::ChamberBand _upcomChamberBand;
+	void sweepUpcomChamber();
+	void teleportUpcomAlien();
+	byte _flightButtons = 0;
+	int _flightMousePendingX = 0, _flightMousePendingY = 0;
+	uint32 _flightPacketAt = 0;
+	int _flightMouseX = 110, _flightMouseY = 56, _flightMouseFraction = 0;
+	uint32 _flightNextFrame = 0;
+	uint32 _crashStart = 0;
+	uint _crashFrame = 0;
+	byte _flightBackup[28120];
+	byte _flightBackupTail[152] = {};
 	bool runHyperspace();
 	void travelCountdown(uint phase);
 	void revealArrival();

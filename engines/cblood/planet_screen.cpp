@@ -32,20 +32,42 @@ PlanetScreen::PlanetScreen(ScreenController &host, GameState &state, Resources &
 	memset(_packedPlanet, 0, sizeof(_packedPlanet));
 }
 void PlanetScreen::initData() {
+	_resources.readResource(0x16ab8, _state.nativeSaveState, sizeof(_state.nativeSaveState));
 	_raster = {_resources.readU16(0x1a2dc), _resources.readU16(0x1a2de), _resources.readU16(0x1a2e0), _resources.readU16(0x1a2e2)};
 	_state.oorxxVisitScan = _resources.readU16(0x16d5e);
+	_state.oorxxVisitOffset = _resources.readU16(0x16d60);
+	_state.carriedAlienOffset = _resources.readU16(0x16b5a);
 	_resources.readResource(0x1d242, _rasterColors, sizeof(_rasterColors));
 	_state.destroyedCount = _resources.readU16(0x16b52);
 	_state.destroyWriteOffset = _resources.readU16(0x16d5c);
 	_resources.readResource(0x16c5c, _state.destroyedCoords, sizeof(_state.destroyedCoords));
 	_resources.readResource(0x16d62, _state.visitedPlanets, sizeof(_state.visitedPlanets));
+	_resources.readResource(0x18846, _upcomActions, sizeof(_upcomActions));
+	_upcomDictionaryPhase = _resources.readU16(0x19008);
+	_upcomDictionaryBase = _resources.readU16(0x1900a);
+	_upcomMarkerShift = _resources.readU16(0x19540);
+	_upcomSession.cursor = _resources.readU16(0x18fe6);
+	_upcomMouthPhase = _resources.readU8(0x18f41);
+	_upcomLastText = _resources.readU8(0x18f7f);
+	for (uint i = 0; i < 16; ++i) _upcomPrimaryPalette[i] = _resources.readU16(0x18062 + i * 2);
+	_resources.readResource(0x18082, _upcomAlternatePalette, sizeof(_upcomAlternatePalette));
 	_resources.readResource(0x1ac36, _planetState, sizeof(_planetState));
+	if (_state.protectionFailure) WRITE_BE_UINT32(_planetState + 20, 7);
 	_resources.readResource(0x180a2, _planetColors, sizeof(_planetColors));
 	_resources.readResource(0x1db46, _depthPoints, sizeof(_depthPoints));
 	_resources.readResource(0x19df0, _depthState, sizeof(_depthState));
 	_resources.readResource(0x1b832, _scan.colors, sizeof(_scan.colors));
 	_resources.readResource(0x1b852, _scan.masks, sizeof(_scan.masks));
 	_scan.colorStep = _resources.readU16(0x1b830);
+	byte flight[62], records[256], masks[124], terrain[70], psg[12], variations[64];
+	_resources.readResource(0x1c2c0, flight, sizeof(flight));
+	_resources.readResource(0x1c2fe, records, sizeof(records));
+	_resources.readResource(0x1c206, masks, sizeof(masks));
+	_resources.readResource(0x1c72e, terrain, sizeof(terrain));
+	_resources.readResource(0x17a7a, psg, sizeof(psg));
+	_resources.readResource(0x1c6ee, variations, sizeof(variations));
+	_flight.configure(flight, records, masks, terrain, psg, variations,
+		_resources.readU16(0x1c6ec), _resources.readU16(0x1c9c6), _resources.readU8(0x17a78));
 }
 void PlanetScreen::setPlanet(uint16 coordinate) {
 	_state.mapPlanet = coordinate;
@@ -54,6 +76,11 @@ void PlanetScreen::setPlanet(uint16 coordinate) {
 	WRITE_BE_UINT16(_planetState + 26, coordinate);
 }
 bool PlanetScreen::open() {
+	if (_reactivationQueued) {
+		_reactivationQueued = false;
+		startFlight(true);
+		return !_host.shouldQuit();
+	}
 	if (_travelQueued) {
 		_travelQueued = false;
 		return runHyperspace();
@@ -113,6 +140,10 @@ bool PlanetScreen::open() {
 	return !_host.shouldQuit();
 }
 void PlanetScreen::update(uint32 now) {
+	if (_flightStage != kNoFlight) {
+		updateFlight(now);
+		return;
+	}
 	if (_scanActive) {
 		updateGeophoto(now);
 		return;
@@ -134,14 +165,20 @@ void PlanetScreen::update(uint32 now) {
 		debug(1, "cblood: planet render %u queued, next phase=%u", _planetFrames, _planetState[31]);
 		if (_panel.pointerButtonLatch & 2) {
 			_panel.pointerButtonLatch &= ~2;
-			if (_panel.cursorX <= 170) {
+			if (int16(READ_BE_UINT16(_planetState + 20)) < 0) {
+				_planetActive = false;
+				_destroyQueued = true;
+			} else if (_panel.cursorX <= 170) {
 				_planetActive = false;
 				finishPlanetView();
 			} else {
 				const uint x = ((_panel.cursorX + 4) >> 1) & 255;
 				const uint y = _panel.cursorY & 255;
 				const uint32 control = 0x18826;
-				if ((_panel.buttonMask & 0x80) && x >= _resources.readU8(control) &&
+				if ((_panel.buttonMask & 0x40) && scanHit(0x1881e)) {
+					_planetActive = false;
+					_flightQueued = true;
+				} else if ((_panel.buttonMask & 0x80) && x >= _resources.readU8(control) &&
 				    x <= _resources.readU8(control + 1) && y >= _resources.readU8(control + 2) &&
 				    y <= _resources.readU8(control + 3)) {
 					_planetActive = false;
@@ -150,7 +187,7 @@ void PlanetScreen::update(uint32 now) {
 					_planetActive = false;
 					_scanQueued = true;
 				} else {
-					warning("cblood: this planet action is not implemented");
+					_panel.pointerButtonLatch = 0;
 				}
 			}
 		}

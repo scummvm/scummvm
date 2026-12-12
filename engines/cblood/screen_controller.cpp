@@ -124,6 +124,7 @@ void ScreenController::pumpFrames() {
 	pollInput();
 	uint32 now = millis();
 	while (!shouldQuit() && int32(now - _nextFrame) >= 0) {
+		if (_active == &_planet) _planet.tickFlightInput();
 		if (_active) _active->update(_nextFrame);
 		_nextFrame += 20;
 		tickFrame();
@@ -148,9 +149,9 @@ void ScreenController::queueDraw(DrawJob job, int button) {
 	_pending = job;
 }
 
-void ScreenController::showRing(bool planetEntry) {
+void ScreenController::showRing(bool planetEntry, bool reactivation) {
 	const uint32 start = millis();
-	const RingTiming *timings = planetEntry ? kPlanetRings : kSelectorRings;
+	const RingTiming *timings = reactivation ? kReactivationRings : (planetEntry ? kPlanetRings : kSelectorRings);
 	int step = 0;
 	auto waitUntil = [this, start](uint32 cycles) {
 		const uint32 deadline = ringMillis(cycles);
@@ -170,7 +171,7 @@ void ScreenController::showRing(bool planetEntry) {
 		++step;
 		radius += increment;
 	}
-	debug(1, "cblood: %s ring completed in %u ms", planetEntry ? "planet" : "selector", millis() - start);
+	debug(1, "cblood: %s ring completed in %u ms", reactivation ? "reactivation" : (planetEntry ? "planet" : "selector"), millis() - start);
 }
 
 void ScreenController::waitForDraw() {
@@ -183,6 +184,32 @@ void ScreenController::executeDraw() {
 		_planet.render();
 	} else if (job == kMap) {
 		_map.render();
+	} else if (job == kFlightBackup) {
+		_planet.backupFlightBackground();
+	} else if (job == kFlightRestore) {
+		_planet.restoreFlightBackground();
+	} else if (job == kUpcomEntryRestore) {
+		_planet.restoreUpcomEntry();
+	} else if (job == kUpcomGlyphStart || job == kUpcomGlyphEnd) {
+		_planet.drawUpcomGlyph(job == kUpcomGlyphStart);
+	} else if (job == kUpcomReplyRow || job == kUpcomInitialReplyRow) {
+		_planet.drawUpcomReplyRow(job == kUpcomInitialReplyRow);
+	} else if (job == kUpcomSentenceRow || job == kUpcomSentenceCursor) {
+		_planet.drawUpcomSentence(job == kUpcomSentenceCursor);
+	} else if (job == kUpcomReplyRestore) {
+		_planet.restoreUpcomReply();
+	} else if (job == kUpcomScroll) {
+		_planet.drawUpcomScroll();
+	} else if (job == kUpcomMarker) {
+		_planet.drawUpcomMarker();
+	} else if (job == kUpcomOption) {
+		_planet.drawUpcomOption();
+	} else if (job == kUpcomChamberClear || job == kUpcomChamberBand) {
+		_planet.drawUpcomChamber(job == kUpcomChamberBand);
+	} else if (job == kUpcomMouth || job == kUpcomInitialMouth) {
+		_planet.drawUpcomMouth(job == kUpcomInitialMouth);
+	} else if (job == kUpcomDictionary) {
+		_planet.drawUpcomDictionary();
 	} else {
 		_panel.draw(job, _pendingButton);
 		if (job == kOorxx) ++_panel.revealFrame;
@@ -190,6 +217,7 @@ void ScreenController::executeDraw() {
 }
 void ScreenController::tickFrame() {
 	if (_map.ownsFrames()) return;
+	if (_active == &_planet) _planet.tickFlightFeedback();
 	if (!_planet.paletteFrame()) _panel.tickClock();
 	if (_startup.introActive()) {
 		_startup.tickFrame();

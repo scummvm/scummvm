@@ -25,12 +25,28 @@
 namespace CBlood {
 
 void PlanetScreen::close() {
+	if (_flightStage != kNoFlight) {
+		_host.enableKeymap("cblood-flight", false);
+		_host.enableKeymap("cblood", true);
+		_panel.handActive = true;
+		_panel.handCountersEnabled = true;
+		_panel.cursorYClamp = 109;
+	}
+	_flightStage = kNoFlight;
+	_flightFeedbackPending = false;
+	_flightFeedbackFrames = -1;
+	_flightQueued = false;
 	_scanActive = _scanQueued = _scanExit = false;
 	_planetActive = _destroyQueued = _emptyView = _paletteActive = false;
 	if (_renderer.rasterActive) _renderer.clearRasterPalette();
 }
 
 void PlanetScreen::handleInput() {
+	if (_flightQueued) {
+		_flightQueued = false;
+		startFlight();
+	}
+	if (_flightStage != kNoFlight) return;
 	if (_scanQueued) {
 		_scanQueued = false;
 		startGeophoto();

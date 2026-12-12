@@ -49,14 +49,16 @@ public:
 	void executeDraw();
 	void waitForDraw();
 	void publishPlanet() { _pending = kPlanet; }
-	void showRing(bool planetEntry);
+	void showRing(bool planetEntry, bool reactivation = false);
 	void showPlanet();
 	void requestMap() { _nextScreen = &_map; }
 	void requestMapPlanet() { _planet.enterFromMap(); _nextScreen = &_planet; }
 	void requestHyperspace(bool fromMap) { _planet.enterHyperspace(fromMap); _nextScreen = &_planet; }
+	void requestReactivation() { _planet.enterReactivation(); _nextScreen = &_planet; }
 	bool hasPendingDraw() const { return _pending != kNoJob; }
 	void drawHandFrame();
 	void requestCockpit() { _nextScreen = &_cockpit; }
+	void requestCockpitFromContact() { _cockpit.resumeFromContact(); _nextScreen = &_cockpit; }
 	bool serviceLoading() override;
 	bool shouldQuit() const;
 	uint32 millis() const;

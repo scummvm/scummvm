@@ -24,7 +24,8 @@
 
 namespace CBlood {
 bool CockpitScreen::open() {
-	_host.queueDraw(kRestore);
+	if (!_fromContact) _host.queueDraw(kRestore);
+	_fromContact = false;
 	_renderer.splitPalette = false;
 	if (_hasReturned) _panel.pollGameClock();
 	_hasReturned = true;
@@ -68,6 +69,13 @@ void CockpitScreen::handleInput() {
 	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
 	    y <= _resources.readU8(rectangle + 3)) {
 		_host.requestHyperspace(false);
+		return;
+	}
+	rectangle = 0x18836;
+	if ((_panel.buttonMask & 0x200) && x >= _resources.readU8(rectangle) &&
+	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
+	    y <= _resources.readU8(rectangle + 3)) {
+		_host.requestReactivation();
 		return;
 	}
 	_panel.pollGameClock();
