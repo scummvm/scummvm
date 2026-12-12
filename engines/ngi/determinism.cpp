@@ -32,6 +32,7 @@
 
 namespace NGI {
 
+static const uint32 kSeed = 0x4E4749;
 static uint32 g_updates = 0;
 static uint32 g_freezeAfter = 0;
 // shot=N,M: screenshots after the N-th update (noRandom); shotms=N,M: N ms after the loop starts
@@ -60,8 +61,12 @@ bool determinismActive() {
 	return DebugMan.isDebugChannelEnabled(kDebugNoRandom);
 }
 
+void determinismSeed() {
+	g_ngi->_rnd.setSeed(kSeed);
+}
+
 void determinismStart() {
-	g_ngi->_rnd.setSeed(0x4E4749);
+	determinismSeed();
 	g_ngi->_mouseScreenPos = Common::Point(400, 300);
 	g_updates = 0;
 	g_freezeAfter = 0;

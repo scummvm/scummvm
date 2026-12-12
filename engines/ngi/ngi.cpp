@@ -546,6 +546,8 @@ Common::Error NGIEngine::startXmlGame() {
 }
 
 Common::Error NGIEngine::run() {
+	if (determinismActive())
+		determinismSeed();
 	// CGame::Destroy (FD124) clears +100 when the game ends
 	struct RunningFlag {
 		bool &_flag;
