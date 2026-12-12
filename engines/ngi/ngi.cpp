@@ -746,6 +746,8 @@ Common::Error NGIEngine::run() {
 	frameTimesEnd();
 
 	if (usesXMLProject()) {
+		if (_gameVersion >= 201509)
+			destroyGame();
 		deleteModalObject();
 		clearMessages();
 		clearGlobalMessageQueueList();
@@ -949,6 +951,51 @@ void NGIEngine::freeGameLoader() {
 	_currentScene = nullptr;
 	_scene2 = nullptr;
 	_loaderScene = nullptr;
+}
+
+// CGame::OnHide (FC16C); +112 is the settings, +8 of them the current profile
+void NGIEngine::onHide() {
+	if (_settings && _settings->_player != -1) {
+		for (uint i = 0; i < _sceneStack.size(); i++)
+			_sceneStack[i]->onHide();
+	}
+	_sceneStack.clear();
+}
+
+// CGame::Destroy (FD124); fader, render and sounds are members here and go with the engine
+void NGIEngine::destroyGame() {
+	_gameRunning = false;
+	onHide();
+	if (_preloadManager)
+		_preloadManager->unloadAll();
+	_moviePlayer.reset();
+	if (_gameProject) {
+		// the scenes of the list +56, last one first; the map +32 only forgets them
+		for (SceneTagList::iterator tag = _gameProject->_sceneTagList->end(); tag != _gameProject->_sceneTagList->begin();) {
+			--tag;
+			delete tag->_scene;
+			tag->_scene = nullptr;
+		}
+	}
+	delete _inventory;
+	_inventory = nullptr;
+	_waitScreen.reset();
+	_splashScreen.reset();
+	_dialogController.reset();
+	_textContainer.reset();
+	_debugger.reset();
+	_preloadManager.reset();
+	_fontList.clear();
+	_fonts.clear();
+	if (_gameLoader) {
+		delete _gameLoader->_interactionController;
+		_gameLoader->_interactionController = nullptr;
+		delete _gameLoader->_inputController;
+		_gameLoader->_inputController = nullptr;
+	}
+	_physRegistrator.reset();
+	_physMaterials.reset();
+	_messageQueueBuilder.reset();
 }
 
 void NGIEngine::cleanup() {

@@ -399,6 +399,10 @@ public:
 
 	void freeGameLoader();
 	void cleanup();
+	/** CGame::OnHide (FC16C): the scenes of the stack are hidden and the stack is emptied */
+	void onHide();
+	/** CGame::Destroy (FD124): the exit of the 2015 game */
+	void destroyGame();
 
 	bool _gameContinue;
 	bool _needRestart;
