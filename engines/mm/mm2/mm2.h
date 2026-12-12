@@ -138,6 +138,7 @@ private:
 
 
 protected:
+	void initializePath(const Common::FSNode &gamePath) override;
 	Common::Error run() override;
 
 public:

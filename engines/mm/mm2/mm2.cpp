@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/archive.h"
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/events.h"
@@ -329,6 +330,10 @@ bool MM2Engine::initializeWindows() {
 Gfx::Windows &MM2Engine::windows() {
 	_displayDriver->setTarget(&getScreen()->activeSurface());
 	return *_windows;
+}
+
+void MM2Engine::initializePath(const Common::FSNode &gamePath) {
+	SearchMan.addDirectory(gamePath);
 }
 
 Common::Error MM2Engine::run() {
