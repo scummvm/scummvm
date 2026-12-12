@@ -49,7 +49,7 @@ public:
 	int listenerPosition() const { return _listenerX; }
 	uint32 playSpeech(uint16 sample, bool global = false);
 	void setSpeechVolume(byte volume);
-	void playBackgroundSpeech(uint16 sample, byte channel);
+	uint32 playBackgroundSpeech(uint16 sample, byte channel, const Common::Point *position = nullptr);
 	void playEffect(uint16 cue, byte volume = 100, byte channel = 0, bool loop = false);
 	void playEffectAt(uint16 cue, Common::Point position, byte volume = 100, byte channel = 0, bool loop = false);
 	void playFootstep(byte surface, byte variant, byte volume = 100, int x = -1);

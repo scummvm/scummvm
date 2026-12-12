@@ -29,6 +29,14 @@
 namespace Hollywood {
 namespace {
 
+enum Speaker { kStud = 1, kLula, kStudJarReply };
+const uint kStudSwayStart = 161;
+const uint kStudSwayEnd = 251;
+
+bool isStudSpeaker(byte person) {
+	return person == kStud || person == kStudJarReply;
+}
+
 const byte kStudFrames[] = {
 	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
 	16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
@@ -122,8 +130,8 @@ namespace Runaway {
 Scene5100::Scene5100(RunawayAudio &audio, RunawayInventory &inventory, const RunawayStrings &strings, RunawayGameType game) :
 	RunawayRoomScene(audio, inventory, strings, game),
 	_hangarSpeech(audio, _random) {
-	_speechColors[1] = 26; // Stud.
-	_speechColors[2] = 28; // Lula.
+	_speechColors[kStud] = _speechColors[kStudJarReply] = 26;
+	_speechColors[kLula] = 28;
 }
 
 byte Scene5100::actionCursor(byte id) const {
@@ -272,9 +280,13 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		deferDesertAction(406);
 		break;
 	case 406: // Collect the jar and attract Stud's attention.
+		if (_desert.guard == 2) {
+			_studStep = 240;
+			_waitForStudSway = true;
+		}
 		pickUp(19, 11, 1);
 		_desert.peanutButter = 2;
-		say(12, 0, false, 1);
+		say(12, 0, false, kStudJarReply);
 		deferDesertAction(416);
 		return kBackgroundChanged;
 	case 416: // Approach Stud to ask about the jar.
@@ -283,12 +295,12 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 426: // Learn about the ants from Stud.
 		say(11, 2);
-		say(12, 1, false, 1);
+		say(12, 1, false, kStudJarReply);
 		say(11, 3);
-		say(12, 2, false, 1);
+		say(12, 2, false, kStud);
 		say(11, 4);
-		say(12, 3, false, 1);
-		say(12, 4, false, 1);
+		say(12, 3, false, kStud);
+		say(12, 4, false, kStud);
 		say(11, 5);
 		_inventory.desert().antTrickKnown = 1;
 		break;
@@ -395,7 +407,7 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 	case 548: // Wait for the current can to land before reaching for the beer.
 		if (_hangarThrowing) {
 			_hangarThrowing = false;
-			beginRoomAnimationRange(558, 8, 89, _hangarShotFrame, kCanThrows[_hangarShot][1], false);
+			beginRoomAnimationRange(558, 8, 89, _hangarShotFrame, kCanThrows[_hangarShot][1], false, 60);
 		} else {
 			deferDesertAction(568);
 		}
@@ -429,31 +441,36 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		return kBackgroundChanged;
 	case 458: // Hide while waiting for the sleeping pill to work.
 		say(9, 4);
-		beginRoomAnimationRange(action, 10, 29, 0, 18);
+		deferDesertAction(459);
+		break;
+	case 459: // Stud is already drinking as Brian peeks around the corner.
+		_studStep = 129;
+		_studElapsed = 0;
+		beginRoomAnimationRange(458, 10, 29, 0, 18, true, 60);
 		break;
 	case 1458: { // Watch Stud finish the spiked beer.
-		const uint count = 249 - 129 + 1;
-		byte brian[count];
-		memset(brian, 18, sizeof(brian));
+		const uint count = 250 - _studStep;
+		const Common::Array<byte> brian(count, 18);
 		_panElapsed = 0;
-		beginRoomAnimation(468, 9, 151, kStudFrames + 129, count);
-		setRoomAnimationOverlay(10, 29, brian, ARRAYSIZE(brian));
+		beginRoomAnimation(468, 9, 151, kStudFrames + _studStep, count);
+		setRoomAnimationOverlay(10, 29, brian.data(), count);
 		break;
 	}
 	case 1468: // Stud notices that the beer has made him dizzy.
-		say(12, 6, false, 1);
+		say(12, 6, false, kStud);
 		holdRoomAnimation(478, 10, 29, 18);
 		break;
 	case 1478: { // Let the sleeping pill take effect.
-		byte brian[111];
+		byte brian[112];
 		memset(brian, 18, sizeof(brian));
 		_desert.guard = 2;
-		beginRoomAnimationRange(488, 12, 126, 0, 110);
+		beginRoomAnimationRange(488, 12, 126, 0, 110, true, 60);
+		_actionFrames.insert_at(0, 0);
 		setRoomAnimationOverlay(10, 29, brian, ARRAYSIZE(brian));
 		return kBackgroundChanged;
 	}
 	case 1488: // Emerge from the hiding place.
-		beginRoomAnimationRange(498, 10, 29, 19, 28);
+		beginRoomAnimationRange(498, 10, 29, 18, 28, true, 60);
 		break;
 	case 1498: // Approach the now harmless guard.
 		walkTo(Common::Point(656, 600), 7);
@@ -461,7 +478,8 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 508: // Hear Stud's threats and decide to open the hangar.
 		say(9, 5);
-		say(12, 5, false, 1);
+		_waitForStudSway = true;
+		say(12, 5, false, kStud);
 		say(9, 6);
 		say(9, 7);
 		deferDesertAction(518);
@@ -564,12 +582,17 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 			deferDesertAction(490);
 		} else {
 			say(95, 4, false, 2);
-			beginRoomAnimationRange(470, 8, 89, 0, 19, false);
+			deferDesertAction(470);
 		}
 		break;
 	case 1470: // Stud responds with a throw of his own.
 		say(94, 4, false, 1);
-		beginRoomAnimationRange(480, 8, 89, 21, 40, false);
+		deferDesertAction(480);
+		break;
+	case 470:
+	case 480:
+		chooseCanThrow();
+		beginRoomAnimationRange(action, 8, 89, _hangarShotFrame, kCanThrows[_hangarShot][1], false, 60);
 		break;
 	case 1480: // Finish the demonstration before returning control to Brian.
 		deferDesertAction(490);
@@ -577,10 +600,10 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 	case 490: // Give Brian five throws to spike the unattended beer.
 		_hangarIntroduction = false;
 		_desert.lulaDistractedGuard = 1;
-		_hangarShot = _hangarShotCount = _hangarShotFrame = 0;
-		_hangarShotElapsed = 0;
-		_hangarThrowing = true;
+		_hangarShotCount = 0;
+		_hangarThrowing = false;
 		say(14);
+		startHangarSpeech(95, 10);
 		break;
 	case 600: // Notice the guard after reaching the corner on the first visit.
 		say(0);
@@ -688,6 +711,17 @@ void Scene5100::walkHangar(Common::Point target, byte facing) {
 	walkTo(target, facing, false, true);
 }
 
+bool Scene5100::prepareSpeech(byte person) {
+	if (_desert.guard == 2 && isStudSpeaker(person)) {
+		if (_waitForStudSway && _studStep != kStudSwayEnd)
+			return false;
+		_waitForStudSway = false;
+		_studStep = kStudSwayStart;
+		_studElapsed = 0;
+	}
+	return true;
+}
+
 uint Scene5100::studFrame() const {
 	if (_roomAction == 468 && drawingRoomAnimation()) {
 		return _actionFrames[_actionStep];
@@ -705,11 +739,11 @@ uint Scene5100::studFrame() const {
 void Scene5100::updateStud(uint32 delta) {
 	if (_studState != _desert.guard) {
 		_studState = _desert.guard;
-		_studStep = _desert.guard == 2 ? 161 : 0;
+		_studStep = _desert.guard == 2 ? kStudSwayStart : 0;
 		_studElapsed = 0;
 	}
 	if (_desert.guard == 1 || _hangarIntroduction || _roomAction == 468 || _roomAction == 478 ||
-			_roomAction == 488 || _hospitalExit.scene || _inventoryOpen || speaker() == 1 ||
+			_roomAction == 488 || _hospitalExit.scene || _inventoryOpen || isStudSpeaker(speaker()) ||
 			!_hangarSpeech.subtitle().empty()) {
 		return;
 	}
@@ -717,8 +751,11 @@ void Scene5100::updateStud(uint32 delta) {
 	while (_studElapsed >= 80) {
 		_studElapsed -= 80;
 		if (_desert.guard == 2) {
-			if (++_studStep > 251) {
-				_studStep = 161;
+			// Finish the current sway before Stud raises his head to reply.
+			if (_preparingSpeech && _studStep == kStudSwayEnd)
+				return;
+			if (++_studStep > kStudSwayEnd) {
+				_studStep = kStudSwayStart;
 				if (!speaking() && !_roomAction) {
 					startHangarSpeech(93, _random.getRandomNumber(5));
 					return;
@@ -726,10 +763,7 @@ void Scene5100::updateStud(uint32 delta) {
 			}
 		} else {
 			_studStep = (_studStep + 1) % ARRAYSIZE(kStudFrames);
-			for (uint i = 0; i < ARRAYSIZE(kStudSounds); ++i) {
-				if (_studStep == kStudSounds[i].step)
-					_audio.playEffectAt(kStudSounds[i].cue, Common::Point(kStudSounds[i].x, 200), kStudSounds[i].volume);
-			}
+			playStudSound(_studStep);
 			// Native 0x48f440 gives Stud a chance to speak after drinking or throwing.
 			if ((_studStep == 129 || _studStep == 259) && !speaking() && !_roomAction && !_random.getRandomBit()) {
 				startHangarSpeech(_studStep == 129 ? 91 : 92, _random.getRandomNumber(2));
@@ -739,17 +773,39 @@ void Scene5100::updateStud(uint32 delta) {
 	}
 }
 
+void Scene5100::playStudSound(uint step) {
+	for (uint i = 0; i < ARRAYSIZE(kStudSounds); ++i) {
+		if (step == kStudSounds[i].step)
+			_audio.playEffectAt(kStudSounds[i].cue, Common::Point(kStudSounds[i].x, 200), kStudSounds[i].volume);
+	}
+}
+
+void Scene5100::chooseCanThrow() {
+	const byte previous = _hangarShot;
+	do {
+		_hangarShot = _random.getRandomNumber(ARRAYSIZE(kCanThrows) - 1);
+	} while (_hangarShot == previous);
+	_hangarShotFrame = kCanThrows[_hangarShot][0];
+}
+
 void Scene5100::startHangarSpeech(uint16 cue, byte variation) {
 	_hangarCue = _text.stageCue(cue, variation);
 	_hangarLine = 0;
 	if (_hangarCue.valid()) {
-		showHangarSpeechLine();
+		showHangarSpeechLine(_speechColors[cue == 95 ? kLula : kStud]);
 	}
 }
 
-void Scene5100::showHangarSpeechLine() {
-	_hangarSpeech.start(Common::U32String(_text.largeTextRecord(_hangarCue.textRecordId + _hangarLine), _strings.codePage()),
-		_hangarCue.voiceSampleId + _hangarLine, false, _now, _speechColors[1]);
+void Scene5100::showHangarSpeechLine(byte color) {
+	const Common::U32String text(_text.largeTextRecord(_hangarCue.textRecordId + _hangarLine), _strings.codePage());
+	const uint16 sample = _hangarCue.voiceSampleId + _hangarLine;
+	if (_desert.guard == 1) {
+		// Lula and Stud call from offscreen while Brian can still be speaking.
+		const Common::Point position(_hangarShotCount ? _audio.listenerPosition() - 1500 : 0, 200);
+		_hangarSpeech.startBackground(text, sample, _now, color, 2, position);
+	} else {
+		_hangarSpeech.start(text, sample, false, _now, color);
+	}
 }
 
 void Scene5100::handleAnimationFrameHook() {
@@ -779,15 +835,7 @@ void Scene5100::handleAnimationFrameHook() {
 		}
 	}
 	if (_roomAction == 468) {
-		if (_actionStep == 37) {
-			_audio.playEffect(47, 90);
-		}
-		if (_actionStep == 79) {
-			_audio.playEffect(42, 85);
-		}
-		if (_actionStep == 100) {
-			_audio.playEffect(45);
-		}
+		playStudSound(_studStep + _actionStep);
 	}
 	if (_roomAction == 488 && _actionStep == 27) {
 		_audio.playEffect(48, 75);
@@ -797,11 +845,13 @@ void Scene5100::handleAnimationFrameHook() {
 void Scene5100::drawRoomComposite(Graphics::ManagedSurface &viewport) {
 	const uint frame = studFrame();
 	const bool guardAnimation = drawingRoomAnimation() && (_roomAction == 460 || _roomAction == 468 || _roomAction == 488);
-	const bool studSpeaking = speaker() == 1 || (_desert.guard != 1 && !_hangarSpeech.subtitle().empty());
-	const byte studMouth = speaker() == 1 ? speechFrame() : _hangarSpeech.frame(_now);
+	const bool studLine = isStudSpeaker(speaker());
+	const bool studSpeaking = studLine || (_desert.guard != 1 && !_hangarSpeech.subtitle().empty());
+	const byte studMouth = studLine ? speechFrame() : _hangarSpeech.frame(_now);
 	if (!guardAnimation) {
 		if (_desert.guard == 2) {
-			const uint pose = studSpeaking ? 118 + studMouth % 6 : frame;
+			const uint mouth = speaker() == kStudJarReply ? 111 : 118;
+			const uint pose = studSpeaking ? mouth + studMouth % 6 : frame;
 			_drowsyStudAnimation.draw(viewport, pose, _camera.x, -_camera.y);
 		} else if (!_desert.guard) {
 			uint pose = _hangarIntroduction ? 92 : frame;
@@ -864,7 +914,7 @@ void Scene5100::advanceCustomGameplayLoop(uint32 delta) {
 	}
 	if (!_hangarSpeech.subtitle().empty() && _hangarSpeech.finished(_now)) {
 		if (++_hangarLine < MAX<uint>(1, _hangarCue.continuationCount)) {
-			showHangarSpeechLine();
+			showHangarSpeechLine(_hangarSpeech.subtitleColor());
 		} else {
 			stopAmbientSpeech();
 		}
@@ -881,22 +931,25 @@ void Scene5100::advanceCustomGameplayLoop(uint32 delta) {
 			_maps[256 + i] = canHotspot;
 		}
 	}
-	if (_desert.guard != 1 || _hangarIntroduction || _roomAction || _hospitalExit.scene || speaking() || _inventoryOpen || _headMovement.active()) {
-		return;
-	}
-	if (!_hangarSpeech.subtitle().empty()) {
+	if (_desert.guard != 1 || _hangarIntroduction || _hospitalExit.scene || _inventoryOpen) {
 		return;
 	}
 	if (!_hangarThrowing) {
-		_hangarShot = (_hangarShot + 1 + _random.getRandomNumber(2)) % ARRAYSIZE(kCanThrows);
-		_hangarShotFrame = kCanThrows[_hangarShot][0];
+		if (_roomAction || _headMovement.active() || !_hangarSpeech.subtitle().empty())
+			return;
+		chooseCanThrow();
+		_hangarShotElapsed = 0;
 		_hangarThrowing = true;
+		return;
 	}
 	_hangarShotElapsed += delta;
-	while (_hangarShotElapsed >= 80) {
-		_hangarShotElapsed -= 80;
+	while (_hangarShotElapsed >= 40) {
+		_hangarShotElapsed -= 40;
 		if (++_hangarShotFrame > kCanThrows[_hangarShot][1]) {
 			_hangarThrowing = false;
+			// A throw already in the air can land while Brian is spiking the beer or leaving.
+			if (_roomAction)
+				return;
 			if (++_hangarShotCount == 5) {
 				execute(500);
 				return;

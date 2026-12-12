@@ -25,20 +25,38 @@
 namespace Hollywood {
 
 void RunawaySpeech::start(const Common::U32String &text, uint16 sample, bool global, uint32 now, byte color, uint minimumDuration) {
+	if (_backgroundChannel >= 0)
+		stop();
+	const uint32 duration = sample ? _audio.playSpeech(sample, global) : 0;
+	setLine(text, sample, now, color, duration, minimumDuration);
+}
+
+void RunawaySpeech::startBackground(const Common::U32String &text, uint16 sample, uint32 now, byte color, byte channel, const Common::Point &position) {
+	if (!_subtitle.empty())
+		stop();
+	_backgroundChannel = channel;
+	const uint32 duration = sample ? _audio.playBackgroundSpeech(sample, channel, &position) : 0;
+	setLine(text, sample, now, color, duration, 1000);
+}
+
+void RunawaySpeech::setLine(const Common::U32String &text, uint16 sample, uint32 now, byte color, uint32 duration, uint minimumDuration) {
 	_subtitle = text;
 	_color = color;
-	const uint32 duration = sample ? _audio.playSpeech(sample, global) : 0;
 	_deadline = now + (duration ? MAX<uint>(minimumDuration, duration + 150) : MAX<uint>(3000, _subtitle.size() * 55));
 	if (_mode != kNoLipSync)
 		_lipSync.start(_subtitle, now, duration, _random, _mode == kRecordedLipSync ? sample : 0, _mode == kRandomLipSync);
 }
 
 void RunawaySpeech::stop() {
-	_audio.stopSpeech();
+	if (_backgroundChannel < 0)
+		_audio.stopSpeech();
+	else
+		_audio.stopEffect(_backgroundChannel);
 	reset();
 }
 
 void RunawaySpeech::reset() {
+	_backgroundChannel = -1;
 	_subtitle.clear();
 	_lipSync.stop();
 }

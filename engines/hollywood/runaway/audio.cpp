@@ -194,12 +194,12 @@ uint32 RunawayAudio::playSpeech(uint16 sample, bool global) {
 		Audio::Mixer::kSpeechSoundType, _speech, Audio::Mixer::kMaxChannelVolume, false, 16000, &position);
 }
 
-void RunawayAudio::playBackgroundSpeech(uint16 sample, byte channel) {
+uint32 RunawayAudio::playBackgroundSpeech(uint16 sample, byte channel, const Common::Point *position) {
 	assert(channel < ARRAYSIZE(_effects));
 	_effectVolumeBase[channel] = kSpeechVolumeBase;
 	const Common::String archive = Common::String::format("DATAACA%u.000", _chapter);
-	play(archive.c_str(), sample, 6000, true, Audio::FLAG_UNSIGNED,
-		Audio::Mixer::kSpeechSoundType, _effects[channel], Audio::Mixer::kMaxChannelVolume, false, 16000);
+	return play(archive.c_str(), sample, 6000, true, Audio::FLAG_UNSIGNED,
+		Audio::Mixer::kSpeechSoundType, _effects[channel], Audio::Mixer::kMaxChannelVolume, false, 16000, position);
 }
 
 void RunawayAudio::setSpeechVolume(byte volume) {

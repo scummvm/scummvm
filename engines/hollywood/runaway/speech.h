@@ -34,6 +34,7 @@ public:
 	RunawaySpeech(RunawayAudio &audio, Common::RandomSource &random, LipSync mode = kRecordedLipSync) :
 		_audio(audio), _random(random), _mode(mode) {}
 	void start(const Common::U32String &text, uint16 sample, bool global, uint32 now, byte color = 11, uint minimumDuration = 1000);
+	void startBackground(const Common::U32String &text, uint16 sample, uint32 now, byte color, byte channel, const Common::Point &position);
 	void stop();
 	// Scene preparation must not stop audio belonging to the active scene.
 	void reset();
@@ -44,12 +45,14 @@ public:
 	uint frameDuration() const { return _lipSync.frameDuration(); }
 
 private:
+	void setLine(const Common::U32String &text, uint16 sample, uint32 now, byte color, uint32 duration, uint minimumDuration);
 	RunawayAudio &_audio;
 	Common::RandomSource &_random;
 	const LipSync _mode;
 	RunawayLipSync _lipSync;
 	Common::U32String _subtitle;
 	byte _color = 11; // Brian's white speech in the original font palette.
+	int _backgroundChannel = -1;
 	uint32 _deadline = 0;
 };
 

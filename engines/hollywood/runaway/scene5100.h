@@ -50,10 +50,13 @@ private:
 	bool applyCustomBackgroundPatches() override;
 	void applyCustomHotspotState() override;
 	void walkHangar(Common::Point target, byte facing);
+	bool prepareSpeech(byte person) override;
 	uint studFrame() const;
 	void updateStud(uint32 delta);
+	void playStudSound(uint step);
+	void chooseCanThrow();
 	void startHangarSpeech(uint16 cue, byte variation);
-	void showHangarSpeechLine();
+	void showHangarSpeechLine(byte color);
 	void handleAnimationFrameHook() override;
 	void drawRoomComposite(Graphics::ManagedSurface &viewport);
 	void drawRoomAnimation(Graphics::ManagedSurface &viewport) override;
@@ -77,7 +80,8 @@ private:
 	uint _studStep = 0, _studElapsed = 0;
 	uint _panElapsed = 0;
 	byte _studState = 0xff;
-	byte _hangarShot = 0, _hangarShotCount = 0, _hangarShotFrame = 88;
+	bool _waitForStudSway = false;
+	byte _hangarShot = 0xff, _hangarShotCount = 0, _hangarShotFrame = 88;
 	uint _hangarShotElapsed = 0;
 	bool _hangarThrowing = false;
 	bool _hangarIntroduction = false;
