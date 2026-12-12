@@ -308,7 +308,7 @@ AniObject::AniObject(AniObject *src) : VisibleObject(src) {
 	for (uint i = 0; i < src->_movements.size(); i++) {
 		Movement *newmov;
 
-		if (src->_movements[i]->_currMovement) {
+		if (g_ngi->_gameVersion < 201509 && src->_movements[i]->_currMovement) {
 			// This is weird code. Logically it should be
 			newmov = new Movement(getMovement(src->getMovementIdById(src->_movements[i]->_id)), this);
 			newmov->_id = src->_movements[i]->_id;
