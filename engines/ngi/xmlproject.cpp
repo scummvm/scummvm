@@ -67,30 +67,48 @@
 
 namespace NGI {
 
+// CIDList::Load (105230): every "#define" of the text, not only at a line start
 bool ObjectIdList::load(const Common::Path &path) {
 	Common::File file;
 	if (!file.open(path))
 		return false;
 
-	while (!file.eos() && !file.err()) {
-		const Common::String line = file.readLine();
-		if (!line.hasPrefix("#define"))
-			continue;
+	const uint size = file.size();
+	Common::Array<char> data(size + 1);
+	if (size && file.read(data.data(), size) != size)
+		return false;
+	data[size] = 0;
 
-		const char *name = line.c_str() + 7;
-		while (*name == ' ' || *name == '\t')
-			++name;
-		const char *value = name;
-		while (*value && *value != ' ' && *value != '\t')
-			++value;
-		if (name == value || !*value)
+	uint pos = 0;
+	while (pos < size) {
+		if (pos + 7 > size || memcmp(&data[pos], "#define", 7) != 0) {
+			pos++;
 			continue;
+		}
 
-		const Common::String symbol(name, value);
+		uint nameStart = pos + 7;
+		while (data[nameStart] == ' ' || data[nameStart] == '\t')
+			nameStart++;
+		uint nameEnd = nameStart;
+		while (nameEnd < size && data[nameEnd] != ' ' && data[nameEnd] != '\t')
+			nameEnd++;
+		if (nameEnd >= size) // the original reads past the buffer
+			break;
+
+		uint valueStart = nameEnd + 1;
+		while (data[valueStart] == ' ' || data[valueStart] == '\t')
+			valueStart++;
+		uint valueEnd = valueStart;
+		while (valueEnd < size && data[valueEnd] != ' ' && data[valueEnd] != '\t' && data[valueEnd] != '\n' && data[valueEnd] != '\r')
+			valueEnd++;
+		pos = valueEnd + 1;
+
+		const Common::String symbol(&data[nameStart], &data[nameEnd]);
+		const Common::String value(&data[valueStart], &data[valueEnd]);
 		if (!_ids.contains(symbol))
-			_ids[symbol] = strtoul(value, nullptr, 10);
+			_ids[symbol] = static_cast<uint32>(static_cast<int>(strtol(value.c_str(), nullptr, 10)));
 	}
-	return !file.err();
+	return true;
 }
 
 bool ObjectIdList::findId(const Common::String &symbol, uint32 &id) const {
