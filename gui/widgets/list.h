@@ -84,6 +84,7 @@ protected:
 	bool			_wasAnimating;
 	bool			_isMouseDown;
 	bool			_isDragging;
+	bool			_editDragging;
 	int				_dragStartY;
 	int				_dragLastY;
 
@@ -206,6 +207,8 @@ protected:
 
 	Common::Rect getEditRect() const override;
 	int getCaretOffset() const override;
+	int getEditTextX(int x) const;
+	void updateEditCaret(int editX);
 
 	void copyListData(const Common::U32StringArray &list);
 
