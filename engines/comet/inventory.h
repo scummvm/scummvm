@@ -51,6 +51,6 @@ protected:
 	int _itemIndex;
 };
 
-}
+} // End of namespace Comet
 
 #endif

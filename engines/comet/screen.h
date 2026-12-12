@@ -110,6 +110,6 @@ public:
 	int _zoomFactor, _zoomX, _zoomY;
 };
 
-}
+} // End of namespace Comet
 
 #endif

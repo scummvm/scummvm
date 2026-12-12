@@ -126,6 +126,6 @@ protected:
 
 };
 
-} // End of namespace Gob
+} // End of namespace Comet
 
 #endif // COMET_MUSIC_H

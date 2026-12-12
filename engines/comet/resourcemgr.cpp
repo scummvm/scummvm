@@ -284,4 +284,4 @@ TextResource *TextReader::getCachedTextResource(uint tableIndex) {
 	return _cachedTextResource;
 }
 
-} // End of namespace Prisoner
+} // End of namespace Comet

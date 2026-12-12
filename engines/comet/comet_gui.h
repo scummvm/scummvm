@@ -298,6 +298,6 @@ protected:
 	GuiSaveLoadMenu *_guiSaveLoadMenu;
 };
 
-}
+} // End of namespace Comet
 
 #endif
