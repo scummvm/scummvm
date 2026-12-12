@@ -71,6 +71,7 @@
 #include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/notebook.h"
 #include "ngi/fullpipe/mobile/querydlg.h"
+#include "ngi/fullpipe/mobile/reviewdlg.h"
 #include "ngi/fullpipe/mobile/savegamedlg.h"
 #include "ngi/fullpipe/mobile/introcontroller.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -240,6 +241,9 @@ void createSceneController(int sceneId) {
 		break;
 	case SC_YESNO:
 		new QueryDlgController(sceneId);
+		break;
+	case SC_REVIEW:
+		new ReviewDlgController(sceneId);
 		break;
 	case SC_CONFIRMATION:
 		new ConfirmationDlg(sceneId);
