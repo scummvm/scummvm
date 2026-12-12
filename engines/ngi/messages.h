@@ -91,8 +91,8 @@ enum CommandKind {
 
 /** Messages of kCmdMessage (_messageNum) that the engine handles itself, not the scene MSG_* ids */
 enum MessageKind {
-	kMsgAniMovementStarted = 23,  // posted by AniObject::startMovement / startSliding
-	kMsgAniMovementEnded = 24,    // posted by AniObject::stopMovement
+	kMsgAniMovementStarted = 23,  // Windows only: posted by AniObject::startMovement / startSliding
+	kMsgAniMovementEnded = 24,    // Windows only: posted by AniObject::stopMovement
 	kMsgSetAniCallback = 25,
 	kMsgClearPhaseMessage = 26,
 	kMsgSetAniZ = 28,
