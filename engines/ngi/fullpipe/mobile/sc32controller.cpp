@@ -52,7 +52,7 @@ Sc32Controller::Sc32Controller(int sceneId) : FPController(sceneId) {
 Sc32Controller::~Sc32Controller() {
 }
 
-// CSc32Controller::CleanXml (1903E8); SetXmlData, GetXmlData and GetSavePath are not ported
+// CSc32Controller::CleanXml (1903E8)
 void Sc32Controller::cleanXml() {
 	_sitting = false;
 	_onLadder = false;
