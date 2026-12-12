@@ -543,6 +543,7 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 	_scene = scene;
 	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 	if (*node.attrStr("hero", "")) {
+		_type = kInteractHero;
 		_heroId = ids.find(node.attrStr("hero", ""));
 		// the scenes exist: CGame::OnShow made them before CGame::LoadInteractions
 		const int heroSceneId = ids.find(node.attrStr("heroScene", ""));
@@ -903,7 +904,7 @@ bool Interact::canRun() {
 // CInteract::GetHeroPos (105A9E)
 Vector2 Interact::getHeroPos() {
 	AniObject *hero = getHero();
-	if (!_heroId || !hero)
+	if (_type != kInteractHero || !hero)
 		return Vector2();
 
 	hero->stopMovement();
@@ -990,7 +991,7 @@ void Interact::run(Scene *scene) {
 			for (uint i = 0; i < _messageQueue->getCount(); i++)
 				queue->addCommandToEnd(_messageQueue->getCommandByIndex(i)->createClone());
 			ani->setQueue(queue);
-			if (_heroId) {
+			if (_type == kInteractHero) {
 				if (AniObject *hero = getHero())
 					hero->setQueue(queue);
 				queue->run(2);
@@ -1012,7 +1013,7 @@ void Interact::run(Scene *scene) {
 			ani->stopMovement();
 		ani->setQueue(_messageQueue);
 	}
-	if (_heroId) {
+	if (_type == kInteractHero) {
 		if (AniObject *hero = getHero())
 			hero->setQueue(_messageQueue);
 	} else {
@@ -1148,7 +1149,7 @@ bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 	if (!_enabled)
 		return false;
 	debugC(1, kDebugInfo, "INFO t %u TryStartInteract %s in the scene %d", g_system->getMillis(), interact->_actionName.c_str(), scene->_sceneId);
-	if (interact->_heroId) {
+	if (interact->_type == kInteractHero) {
 		// the hero is part of the interaction: the queues of the scene must let him go
 		if (!scene->canInterruptQueues())
 			return false;
