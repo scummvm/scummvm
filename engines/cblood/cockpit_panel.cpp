@@ -19,6 +19,7 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/native_clock.h"
 #include "common/debug.h"
 #include "common/system.h"
 
@@ -32,6 +33,9 @@ CockpitPanel::CockpitPanel(ScreenController &host, GameState &state, Resources &
 	resetClock();
 }
 void CockpitPanel::initData() {
+	frameWait = _resources.readU16(0x174be);
+	_disintegrBase = _resources.readU16(0x17f72);
+	_disintegrPhase = _resources.readU16(0x17f74);
 	HandMotion &motion = _state.handMotion;
 	motion.gate = _resources.readU16(0x174aa);
 	motion.delayX = _resources.readU16(0x174ac);
@@ -47,9 +51,19 @@ void CockpitPanel::initData() {
 void CockpitPanel::resetClock() {
 	shownClock = clockReply = 0;
 	clockReplyReady = false;
+	clockRefreshPending = false;
 	clockPollTicks = -1;
 }
+void CockpitPanel::restoreClockReply() {
+	clockReply = READ_BE_UINT16(_state.nativeSaveState + 8);
+	clockReplyReady = (_state.nativeSaveState[7] & 1) != 0;
+	if (clockReplyReady) clockRefreshPending = true;
+}
 void CockpitPanel::tickClock() {
+	if (handCountersEnabled) {
+		--frameWait;
+		--upcomReplyCounter;
+	}
 	if (clockPollTicks >= 0) --clockPollTicks;
 }
 void CockpitPanel::pollGameClock() {
@@ -58,10 +72,16 @@ void CockpitPanel::pollGameClock() {
 	// Consume the previous clock reply, not the result of the new request.
 	uint16 elapsed = clockReply;
 	bool ready = clockReplyReady;
-	clockReply = _state.gameClock(_host.playTime());
+	byte *clockState = _state.nativeSaveState + 4;
+	clockState[3] &= 0xfe;
+	byte packet[6] = {};
+	NativeClock::encodeTime(_host.playTime() - _state.gameStartMillis, packet + 3);
+	NativeClock::decodeReply(packet, clockState);
+	clockReply = READ_BE_UINT16(clockState + 4);
 	clockReplyReady = true;
-	if (!ready) return;
-	if (elapsed == shownClock) return;
+	if (!ready && !clockRefreshPending) return;
+	if (elapsed == shownClock && !clockRefreshPending) return;
+	clockRefreshPending = false;
 	shownClock = elapsed;
 	_state.handMotion.refresh(elapsed, _state.bloodDeadline, _state.forceHandTremor);
 	Planet::formatClock(clockDigits, elapsed);
@@ -70,7 +90,8 @@ void CockpitPanel::pollGameClock() {
 }
 
 void CockpitPanel::updateButtons(uint16 requested) {
-	requested &= ~0x202; // No carried alien or completed visit during startup.
+	if (int16(_state.carriedAlienOffset) < 0) requested &= ~0x002;
+	if (int16(_state.oorxxVisitScan) < 0) requested &= ~0x200;
 	uint16 previous = buttonMask;
 	buttonMask = requested;
 	Startup::buttons(previous, requested, [this](int button, bool covered) {
@@ -79,7 +100,7 @@ void CockpitPanel::updateButtons(uint16 requested) {
 }
 
 void CockpitPanel::handleEvent(const Common::Event &event) {
-	if (!handActive) return;
+	if (!handActive || (handFlags & 0x80)) return;
 	byte buttons = pointerButton;
 	int dx = 0, dy = 0;
 	switch (event.type) {
@@ -103,31 +124,68 @@ void CockpitPanel::handleEvent(const Common::Event &event) {
 	Startup::moveHand(cursorX, cursorY, cursorYClamp, pointerButton, pointerButtonLatch, dx, dy, buttons);
 }
 void CockpitPanel::restoreHand() {
-	Startup::restoreHand(_renderer.screen, savedHand, oldHandDest, oldHandHeight);
+	_fixedHand = handFlags == 0xc0;
+	Startup::restoreHand(_renderer.screen, savedHand, oldHandDest, _fixedHand ? 31 : oldHandHeight);
 }
 void CockpitPanel::updateHand() {
-	int y = cursorY + (pointerButton ? 6 : 0);
-	if (y > cursorYClamp) cursorY = y = cursorYClamp;
+	if (_fixedHand) {
+		_handHeight = 31;
+	} else {
+		int y = cursorY + (pointerButton ? 6 : 0);
+		if (y > cursorYClamp) cursorY = y = cursorYClamp;
+		oldHandHeight = MIN(y, handRows);
+		oldHandDest = (200 - y) * 160 + (cursorX & ~15) / 2;
+		_handHeight = oldHandHeight;
+		_handShift = cursorX & 15;
+	}
 	int top = 0x400;
+	handFlags &= 0xbf;
 	if (pointerButton) {
+		handFlags |= 0x40;
 		handAnimation += 0x60;
 		top -= (handAnimation & 0x300) + 0x100;
 	}
-	oldHandHeight = MIN(y, handRows);
-	oldHandDest = (200 - y) * 160 + (cursorX & ~15) / 2;
 	_handTop = top;
-	const int rows = oldHandHeight <= 15 ? oldHandHeight + 1 : oldHandHeight + 2;
+	const int rows = _handHeight <= 15 ? _handHeight + 1 : _handHeight + 2;
 	for (int row = 0; row < rows; ++row)
 		memcpy(savedHand + row * 24, _renderer.screen + oldHandDest + row * 160, 24);
 }
 void CockpitPanel::drawHand() {
 	byte scratch[2664];
 	Startup::mergeHand(_renderer.screen, scratch, &_resources.bloodM[0], oldHandDest,
-		oldHandHeight, cursorX & 15, _handTop);
+		_handHeight, _handShift, _handTop);
 	_state.handMotion.tick(cursorX, cursorY, cursorYClamp);
 }
+void CockpitPanel::queueFlightStrip(uint16 offset, uint16 columns, uint frame) {
+	_host.waitForDraw();
+	_stripOffset = offset;
+	_stripColumns = columns;
+	_stripFrame = frame;
+	_host.queueDraw(kFlightStrip);
+}
+void CockpitPanel::stepDisintegrPalette() {
+	const uint16 base = _disintegrBase;
+	_disintegrPhase += 2;
+	uint16 phase = _disintegrPhase & 0x0e;
+	if (!phase) _disintegrBase += 2;
+	for (int index = 1; index <= 7; ++index) {
+		const uint16 color = _resources.readU16(uint32(0x17f76 + int16(base) + int16(phase)));
+		if (int16(color) < 0) {
+			_disintegrBase = _disintegrPhase = 0;
+			_renderer.setPalette(_renderer.palettes[2]);
+			return;
+		}
+		_renderer.palettes[2][index] = color;
+		phase = (phase + 2) & 0x0e;
+	}
+	_renderer.setPalette(_renderer.palettes[2]);
+	_host.queueDraw(kDisintegrPalette);
+}
+
 void CockpitPanel::draw(DrawJob job, int button) {
-	if (job == kCover || job == kReveal) {
+	if (job == kDisintegrPalette) {
+		stepDisintegrPalette();
+	} else if (job == kCover || job == kReveal) {
 		uint32 descriptor = 0x17dfe + button * 8;
 		int destination = _resources.readU16(descriptor + 2);
 		if (job == kCover) {
@@ -142,11 +200,19 @@ void CockpitPanel::draw(DrawJob job, int button) {
 		memcpy(_renderer.backup + 0x960, _renderer.screen + 0x960, 21600);
 	} else if (job == kRestore) {
 		memcpy(_renderer.screen + 0x960, _renderer.backup + 0x960, 21600);
+	} else if (job == kLoadRestore) {
+		for (uint row = 0; row < 58; ++row)
+			memcpy(_renderer.screen + 0x24a8 + row * 160, &_resources.bloodM[0x1582 + row * 16], 16);
 	} else if (job == kFlags) {
 		Startup::drawFlags(_renderer.screen, _resources.flags);
 	} else if (job == kOorxx) {
 		uint16 frame = revealFrame;
 		Startup::revealOorxx(_renderer.screen, &_resources.bloodM[0x10a0], frame);
+	} else if (job == kFlightStrip) {
+		for (uint row = 0; row < 5; ++row)
+			for (uint column = 0; column < _stripColumns; ++column)
+				_resources.readResource(0x18174 + _stripFrame * 40 + row * 8,
+					_renderer.screen + _stripOffset + row * 160 + column * 8, 8);
 	} else if (job == kDigits) {
 		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, digits);
 		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, digits + 6);

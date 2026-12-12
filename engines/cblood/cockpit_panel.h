@@ -29,17 +29,27 @@ public:
 	void resetClock();
 	void tickClock();
 	void pollGameClock();
+	void requestClockRefresh() { clockRefreshPending = true; }
+	void restoreClockReply();
+	uint16 elapsedClock() const { return clockReply; }
+	uint16 displayedClock() const { return shownClock; }
 	void handleEvent(const Common::Event &event);
 	void updateButtons(uint16 requested);
 	void restoreHand();
 	void updateHand();
 	void drawHand();
 	void draw(DrawJob job, int button);
+	void stepDisintegrPalette();
+	void queueFlightStrip(uint16 offset, uint16 columns, uint frame);
 	bool handActive;
+	bool handCountersEnabled = true;
 	uint16 buttonMask;
 	int cursorX, cursorY, cursorYClamp;
 	int handRows = 109;
 	byte pointerButton, pointerButtonLatch;
+	byte handFlags = 0;
+	uint16 upcomReplyCounter = 0;
+	uint16 frameWait = 0;
 	uint16 revealFrame;
 	byte digits[36];
 private:
@@ -48,12 +58,18 @@ private:
 	Resources &_resources;
 	Renderer &_renderer;
 	uint16 handAnimation;
+	uint16 _disintegrBase = 0, _disintegrPhase = 0;
 	int oldHandHeight, oldHandDest, _handTop;
+	int _handHeight = 0, _handShift = 0;
+	bool _fixedHand = false;
 	int _mouseYFraction = 0;
 	byte savedHand[2664], clockDigits[10];
 	uint16 shownClock, clockReply;
 	bool clockReplyReady;
+	bool clockRefreshPending = false;
 	int clockPollTicks;
+	uint16 _stripOffset = 0, _stripColumns = 0;
+	uint _stripFrame = 0;
 };
 } // namespace CBlood
 #endif

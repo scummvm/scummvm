@@ -28,7 +28,7 @@ class Resources;
 class Renderer;
 class CockpitPanel;
 class Sound;
-enum DrawJob { kNoJob, kCover, kReveal, kBackup, kRestore, kFlags, kOorxx, kDigits, kPlanet, kMap };
+enum DrawJob { kNoJob, kCover, kReveal, kBackup, kRestore, kFlags, kOorxx, kDigits, kPlanet, kMap, kFlightStrip, kFlightRestore, kUpcomGlyphStart, kUpcomGlyphEnd, kUpcomReplyRow, kUpcomInitialReplyRow, kUpcomSentenceRow, kUpcomSentenceCursor, kUpcomReplyRestore, kUpcomScroll, kUpcomMarker, kUpcomOption, kUpcomChamberClear, kUpcomChamberBand, kUpcomMouth, kUpcomInitialMouth, kUpcomDictionary, kFlightBackup, kUpcomEntryRestore, kDisintegrPalette, kLoadRestore };
 class Screen {
 public:
 	Screen(ScreenController &host, GameState &state, Resources &resources,
