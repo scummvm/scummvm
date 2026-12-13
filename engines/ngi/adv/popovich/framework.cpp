@@ -707,10 +707,12 @@ void scene_preloadMovements(int sceneId) {
 
 namespace {
 
-// updateScreen (408FC0): the frame callback of the scene; dbgFilter_draw (406290) is not ported
+// updateScreen (408FC0): the frame callback of the scene, then the overlay of the debug filter
 int updateScreenCallback() {
 	if (g_sceneFrameCallback)
 		g_sceneFrameCallback();
+
+	dbgFilter_draw(&g_dbgFilter);
 
 	return 1;
 }
@@ -722,6 +724,7 @@ bool load(int boot) {
 	NGIEngine *e = g_ngi;
 
 	loadVolumeFromRegistry();
+	debugFont_load();
 	initSound();
 	initTiming();
 
@@ -1333,6 +1336,7 @@ void menu_makeBackdrop(Scene *scene, const DibImage *picture) {
 // ---- Debug object filter (406070 to 406420), cheat ILTER ----
 
 DbgFilter g_dbgFilter;
+FontInfo g_debugFont;
 
 // dbgFilter_messageHandler (406070)
 int dbgFilter_messageHandler(Command *cmd) {
@@ -1479,6 +1483,39 @@ int dbgFilter_getBackgroundSounds(const DbgFilter *filter) {
 void dbgFilter_selectObject(DbgFilter *filter, AniObject *ani) {
 	filter->_selectedId = ani ? static_cast<uint16>(ani->_id) : 0;
 	dbgFilter_updateName(filter);
+}
+
+// initVideo (409E30): FONT01.EFT with the colour 0xFF0000 is the font of the debug texts (47E7E8)
+void debugFont_load() {
+	const byte *file = loadFileRaw(Common::Path("FONT01.EFT"));
+
+	// guard: the original does not test the file
+	if (!file)
+		return;
+
+	ngiGetFntInfo(file, &g_debugFont);
+	g_debugFont._color = 0xFF0000;
+}
+
+// dbgFilter_draw (406290): a grey box with three lines of text (windows-1251)
+void dbgFilter_draw(const DbgFilter *filter) {
+	if (!filter->_enabled)
+		return;
+
+	// guard: no font file
+	if (!g_debugFont._file)
+		return;
+
+	vrtRectangle(0xE6E6E6, 50, 500, 220, 540);
+	vrtPutText(&g_debugFont, "---- \xe7\xe2\xf3\xea\xee\xe2\xee\xe9 \xf4\xe8\xeb\xfc\xf2\xf0 ----", 55, 505);
+	vrtPutText(&g_debugFont, Common::String::format("\xee\xe1\xfa\xe5\xea\xf2: %s", filter->_name).c_str(), 55, 515);
+
+	const char *state = "\xef\xf0\xee\xe8\xe3\xf0\xfb\xe2\xe0\xfe\xf2\xf1\xff";
+
+	if (!filter->_backgroundSounds)
+		state = "\xed\xe5 \xef\xf0\xee\xe8\xe3\xf0\xfb\xe2\xe0\xfe\xf2\xf1\xff";
+
+	vrtPutText(&g_debugFont, Common::String::format("\xf4\xee\xed\xee\xe2\xfb\xe5: %s", state).c_str(), 55, 525);
 }
 
 // ---- Saves (403A30, 403AE0) ----

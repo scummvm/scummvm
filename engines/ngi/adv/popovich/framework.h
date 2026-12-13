@@ -253,6 +253,8 @@ void ngiGetFntInfo(const byte *file, FontInfo *info);
 int ngiGetTextWidth(const FontInfo *info, const char *text);
 // vrtPutText (Ngi32 10006DF0): the glyphs are drawn into the screen surface at (x, y)
 void vrtPutText(const FontInfo *info, const char *text, int x, int y);
+// vrtRectangle (Ngi32 100059B0): the rectangle with both corners inside, colour 0x00RRGGBB
+void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2);
 
 // ---- E2: dialogs (440230); the classes are DialogController and DialogPart of the engine
 // 440230: the translucent box (alpha 127) under the text and its lines, the last one ends at y2
@@ -826,6 +828,11 @@ struct DbgFilter {
 };
 
 extern DbgFilter g_dbgFilter;
+// the font of the debug texts (47E7E8): FONT01.EFT in red
+extern FontInfo g_debugFont;
+void debugFont_load();
+// dbgFilter_draw (406290)
+void dbgFilter_draw(const DbgFilter *filter);
 int dbgFilter_messageHandler(Command *cmd);
 void dbgFilter_setEnabled(DbgFilter *filter, bool enabled);
 void dbgFilter_selectNext(DbgFilter *filter);

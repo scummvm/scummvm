@@ -94,6 +94,18 @@ void vrtPutText(const FontInfo *info, const char *text, int x, int y) {
 		g_ngi->presentRect(first, y, MIN(x, right + 1) - first, info->_height);
 }
 
+// vrtRectangle (Ngi32 100059B0): both corners are inside, the colour is 0x00RRGGBB
+void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2) {
+	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+	const Common::Rect area = Common::Rect(x1, y1, x2 + 1, y2 + 1).findIntersectingRect(Common::Rect(0, 0, surface.w, surface.h));
+
+	if (area.isEmpty())
+		return;
+
+	surface.fillRect(area, surface.format.RGBToColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF));
+	g_ngi->presentRect(area.left, area.top, area.width(), area.height());
+}
+
 } // End of namespace Popovich
 
 } // End of namespace NGI
