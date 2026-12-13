@@ -471,6 +471,7 @@ public:
 
 	void onSkip() override;
 	bool skipSpeech() override;
+	void onDie() override;
 	void stopIfPlaying();
 
 	// The channel the sound of the record plays on, while it does
@@ -497,6 +498,9 @@ private:
 
 	// The names of the sounds at the index, a name or a table of them
 	void readNames(lua_State *L, int index);
+
+	// Takes down what the sound says, unless another caption has replaced it
+	void clearCaption();
 
 #ifdef ENABLE_NANCY_V5
 	// Nancy26 has the UI show what a sound says through messages to "CC": its

@@ -2820,13 +2820,7 @@ void SoundRecord::run(double sceneTime, double elapsedTime) {
 	const bool hasPlayedThrough = _endTime <= sceneTime && !(_isLooping && g_nancy->getGameType() >= kGameTypeNancyDossier2);
 
 	if (hasPlayedThrough || _wasPreempted) {
-		// The caption goes with the sound, unless another one has replaced it
-		UI::NDUI::Manager *ui = NancySceneState.getNDUI();
-		if (!_caption.empty() && ui && ui->getCaption() == _caption) {
-			ui->setCaption(Common::String());
-		}
-
-		_caption.clear();
+		clearCaption();
 #ifdef ENABLE_NANCY_V5
 		if (_hasSentCaption) {
 			sendCaption(false);
@@ -2838,11 +2832,28 @@ void SoundRecord::run(double sceneTime, double elapsedTime) {
 }
 
 bool SoundRecord::prepareReset() {
+	clearCaption();
 	_endTime = 0.0;
 	_wasPreempted = false;
 	_isPlaying = false;
 	pickVariation();
 	return true;
+}
+
+// The caption also goes when the record is reset, or taken down with its scene,
+// even if the record isn't active anymore: the ring of a call from Nancy21's cell
+// phone stops when the call starts
+void SoundRecord::onDie() {
+	clearCaption();
+}
+
+void SoundRecord::clearCaption() {
+	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
+	if (!_caption.empty() && ui && ui->getCaption() == _caption) {
+		ui->setCaption(Common::String());
+	}
+
+	_caption.clear();
 }
 
 // Scripts hand a record other sounds, or move it to another channel, and then
