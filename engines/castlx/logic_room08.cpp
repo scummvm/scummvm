@@ -88,7 +88,8 @@ void CastlxEngine::hlLibrary() {
 	// Lamp: the new bulb, then Maeva's voice, then the necklace makes her appear
 	if (!_flags[kFlagChangeBulb]) {
 		_msgPosY = _msgPosX = 0;
-		addHotSpotLook(21, 21, 152, 220, &_r08LookLamp);
+		// Original bug fixed: description swapped
+		addHotSpotLook(21, 21, 152, 220, &_r08LookLamp_2);
 		_msgPosY = _msgPosX = 0;
 		addHotSpotUseObjectOn(21, 21, 152, 220, &_r08UseOnLamp, &_inventory[0x19]);
 		_flags[kFlagChangeBulb] |= _r08UseOnLamp._shownCount;
@@ -96,7 +97,8 @@ void CastlxEngine::hlLibrary() {
 			_flags[kCounterHearMaevaVoice1] = 1;
 	} else {
 		_msgPosY = _msgPosX = 0;
-		addHotSpotLook(21, 21, 152, 220, &_r08LookLamp_2);
+		// Original bug fixed: description swapped
+		addHotSpotLook(21, 21, 152, 220, &_r08LookLamp);
 	}
 
 	_msgPosY = _msgPosX = 0;
