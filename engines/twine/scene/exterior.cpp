@@ -324,12 +324,11 @@ static int clipPlaneDepth(const PlaneVertex *vertices, int count, PlaneVertex *c
 	return size;
 }
 
-void Exterior::drawSkySea(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky) {
+void Exterior::drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky) {
 	if (_skySeaTexture.empty() || (!sky && terrain.seaTiles == 0) || terrain.farClip <= near) {
 		return;
 	}
 	Renderer &renderer = *engine->_renderer;
-	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	const int32 cameraZ = renderer.getCameraRotation().z;
 	const int32 tile = kWorldSize / kSeaPolyCote;
 	const int32 uvMax = 128 * 256 - 1;
@@ -410,7 +409,15 @@ void Exterior::drawSkySea(TwinEEngine *engine, const Terrain &terrain, const IVe
 }
 
 void Exterior::drawTerrain(TwinEEngine *engine) {
-	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
+	// Keep the integer depth plate for collision, rain and actor visibility.
+	// A full terrain redraw replaces the scene and never needs its old pixels.
+	RendererInterface *renderer = engine->_renderer->rasterizer();
+	renderer->beginScene(engine->_workVideoBuffer, true);
+	renderer->endGrid();
+	Graphics::ManagedSurface plate;
+	if (renderer->inScene())
+		plate.create(engine->width(), engine->height(), Graphics::PixelFormat::createFormatCLUT8());
+	Graphics::ManagedSurface &target = renderer->inScene() ? plate : engine->_frontVideoBuffer;
 	target.fillRect(target.getBounds(), engine->_screens->_exteriorFogColor);
 	_depthBuffer.resize(target.w * target.h);
 	Common::fill(_depthBuffer.begin(), _depthBuffer.end(), INT32_MAX);
@@ -430,24 +437,26 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 				}
 				const Terrain &neighbor = _terrain[z + 1][x + 1];
 				const IVec3 origin(x * kWorldSize, 0, z * kWorldSize);
-				drawTerrainTile(engine, neighbor, origin, near);
-				drawSkySea(engine, neighbor, origin, near, false);
-				drawDecors(engine, neighbor, origin);
+				drawTerrainTile(engine, target, neighbor, origin, near);
+				drawSkySea(engine, target, neighbor, origin, near, false);
+				drawDecors(engine, target, neighbor, origin);
 			}
 		}
 	}
-	drawTerrainTile(engine, current, IVec3(), near);
-	drawSkySea(engine, current, IVec3(), near, false);
-	drawSkySea(engine, current, IVec3(), near, true);
-	drawDecors(engine, current, IVec3());
-	target.addDirtyRect(target.getBounds());
+	drawTerrainTile(engine, target, current, IVec3(), near);
+	drawSkySea(engine, target, current, IVec3(), near, false);
+	drawSkySea(engine, target, current, IVec3(), near, true);
+	drawDecors(engine, target, current, IVec3());
+	if (renderer->inScene())
+		engine->blitToFront(plate.rawSurface(), plate.getBounds(), plate.getBounds());
+	else
+		target.addDirtyRect(target.getBounds());
 }
 
-void Exterior::drawTerrainTile(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin, int32 near) {
+void Exterior::drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near) {
 	if (terrain.ground.empty()) {
 		return;
 	}
-	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	Common::Array<IVec3> projected;
 	projected.resize(kVertices * kVertices);
 	for (int z = 0; z < kVertices; ++z) {
@@ -579,17 +588,26 @@ void Exterior::recover(TwinEEngine *engine, const Common::Rect &clip, const IVec
 	const int64 factor = (1ULL << 32) / farClip();
 	const int64 delta = (foot - head) * factor / (clip.bottom - clip.top + 1);
 	int64 z = head * factor;
-	Graphics::ManagedSurface &front = engine->_frontVideoBuffer;
+	RendererInterface *rasterizer = renderer.rasterizer();
+	const bool gpu = rasterizer->inScene();
+	const int width = engine->width();
 	for (int y = clip.top; y <= clip.bottom; ++y, z += delta) {
-		const byte *background = (const byte *)engine->_workVideoBuffer.getBasePtr(0, y);
-		byte *row = (byte *)front.getBasePtr(0, y);
-		for (int x = clip.left; x <= clip.right; ++x) {
-			// Like ZBufBoxOverWrite2, recover the static surface on each scanline.
-			if ((depthAt(x, y, front.w) * factor >> 16) < (z >> 16)) {
-				row[x] = background[x];
+		int start = -1;
+		for (int x = clip.left; x <= clip.right + 1; ++x) {
+			if (x <= clip.right && (depthAt(x, y, width) * factor >> 16) < (z >> 16)) {
+				if (start < 0)
+					start = x;
+			} else if (start >= 0) {
+				if (gpu)
+					rasterizer->queueBackgroundSpan(start, x, y);
+				else
+					memcpy(engine->_frontVideoBuffer.getBasePtr(start, y), engine->_workVideoBuffer.getBasePtr(start, y), x - start);
+				start = -1;
 			}
 		}
 	}
+	if (gpu)
+		rasterizer->endBrickMasks();
 }
 
 const uint32 *Exterior::groundCell(int32 x, int32 z) const {
@@ -780,7 +798,7 @@ void Exterior::checkCarryByDecor(const TwinEEngine *engine, ActorStruct &actor, 
 	}
 }
 
-void Exterior::drawDecors(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin) {
+void Exterior::drawDecors(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin) {
 	struct VisibleDecor {
 		const Decor *decor;
 		int32 depth;
@@ -797,7 +815,7 @@ void Exterior::drawDecors(TwinEEngine *engine, const Terrain &terrain, const IVe
 		}
 	}
 	Common::sort(visible.begin(), visible.end(), [](const VisibleDecor &a, const VisibleDecor &b) { return a.depth > b.depth; });
-	SoftwareRenderer rasterizer(engine->_frontVideoBuffer, _depthBuffer.data());
+	SoftwareRenderer rasterizer(target, _depthBuffer.data());
 	for (const VisibleDecor &item : visible) {
 		const Decor &decor = *item.decor;
 		const BodyData &body = _decorModels[decor.model];
@@ -814,7 +832,7 @@ void Exterior::drawDecors(TwinEEngine *engine, const Terrain &terrain, const IVe
 }
 
 bool Exterior::drawDepthActor(TwinEEngine *engine, const IVec3 &pos, int32 beta, const BodyData &body, Common::Rect &bounds) {
-	SoftwareRenderer rasterizer(engine->_frontVideoBuffer, _depthBuffer.data(), false);
+	SoftwareRenderer rasterizer(engine->frontBuffer(), _depthBuffer.data(), false);
 	return engine->_renderer->affObjetIso(pos.x, pos.y, pos.z, 0, beta, 0, body, bounds, nullptr, nullptr, &rasterizer);
 }
 
