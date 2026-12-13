@@ -544,8 +544,8 @@ void InteractionController_loadXml(GameVar *node, InteractionController *control
 		interact->_cursorObjectId = static_cast<int16>(varInt(child, "nInvId"));
 		interact->_objectStaticId = static_cast<int16>(varInt(child, "nObjStaticsId"));
 		interact->_heroStaticId = static_cast<int16>(varInt(child, "nHeroStaticsId"));
-		interact->_objectState2 = varInt(child, "dwHeroStateMask");
-		interact->_objectState1 = varInt(child, "dwObjStateMask");
+		interact->_objectState1 = varInt(child, "dwHeroStateMask");
+		interact->_objectState2 = varInt(child, "dwObjStateMask");
 		interact->_heroOffsetX = varInt(child, "ptOfs.x");
 		interact->_heroOffsetY = varInt(child, "ptOfs.y");
 		interact->_sceneId = varInt(child, "nSceneTag");
