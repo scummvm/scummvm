@@ -39,6 +39,7 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/hintmanager.h"
+#include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc08controller.h"
@@ -708,10 +709,7 @@ void Sc08Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC8_GETHIMUP") {
 		_manSpeed = 0;
 		_flyingUp = true;
-		// CSettings::GetIsFull and IsChapterUnlocked(1) are not ported (full version, no upsell scene)
-		warnOnce("CSc08Controller::OnMessage MSG_SC8_GETHIMUP: CSettings::GetIsFull / IsChapterUnlocked (the upsell scene is not pushed)");
-		const bool isFull = true;
-		if (!isFull) {
+		if (!g_ngi->settings().getIsFull() && !g_ngi->settings().isChapterUnlocked(1)) {
 			g_ngi->pushScene(SC_UPSELL);
 			_upsellShown = true;
 		}
