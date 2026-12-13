@@ -312,8 +312,7 @@ bool IntroModal::handleMessage(Command *cmd) {
 // credits_playOutro (42D020): the credits are the parent of the video
 void credits_playOutro(BaseModalObject *credits) {
 	g_ngi->_backgroundSurface.clear(0);
-	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getPixels(), g_ngi->_backgroundSurface.pitch, 0, 0,
-			g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+	g_ngi->presentRect(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 	g_ngi->_system->updateScreen();
 
 	playVideo(credits, "outro.avi");

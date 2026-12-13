@@ -40,6 +40,7 @@
 #include "ngi/movieplayer.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/adv/fullpipe/lift.h"
+#include "ngi/ngi32.h"
 #include "ngi/adv/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/adv/fullpipe/mobile/fpcontroller.h"
 #include "ngi/adv/fullpipe/mobile/inventorycontroller.h"
@@ -486,6 +487,26 @@ void NGIEngine::presentRect(int x, int y, int width, int height) {
 	if (area.isEmpty())
 		return;
 
+	// vrtFlush565To888 (Ngi32 100031D0): the missing low bits stay 0
+	if (usesScreen16() && hostFormat.bytesPerPixel == 4 && hostFormat.rBits() == 8 && hostFormat.gBits() == 8 && hostFormat.bBits() == 8) {
+		Graphics::Surface converted;
+
+		converted.create(area.width(), area.height(), hostFormat);
+
+		for (int row = 0; row < area.height(); row++) {
+			const uint16 *src = reinterpret_cast<const uint16 *>(_backgroundSurface.getBasePtr(area.left, area.top + row));
+			uint32 *dest = reinterpret_cast<uint32 *>(converted.getBasePtr(0, row));
+
+			for (int column = 0; column < area.width(); column++)
+				dest[column] = hostFormat.RGBToColor((src[column] & 0xF800) >> 8, (src[column] & 0x7E0) >> 3, (src[column] & 0x1F) << 3);
+		}
+
+		_system->copyRectToScreen(converted.getPixels(), converted.pitch, area.left, area.top, area.width(), area.height());
+		converted.free();
+
+		return;
+	}
+
 	Graphics::Surface part = _backgroundSurface.rawSurface().getSubArea(area);
 	Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> converted(part.convertTo(hostFormat));
 
@@ -499,7 +520,13 @@ Common::Error NGIEngine::initScreen(int width, int height) {
 	Graphics::PixelFormat format = _system->getScreenFormat();
 	if (format.isCLUT8())
 		return Common::kUnsupportedColorMode;
+	// the virtual screen of Ngi32 is 32 bit (popovich) or 16 bit (pilot7) whatever the host has
 	format = _game->screenFormat(format);
+	// ngiTuneDirectDraw 0x100D of pilot7 (Ngi32 10001A80): 16 bit virtual screen, 800x600
+	if (usesScreen16()) {
+		format = Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
+		vrtBind16();
+	}
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
 	if (_gameVersion >= 202104 && usesXMLProject()) {
 		// the texture sizes of the project are needed (CRender::Init is part of CGame::Create)

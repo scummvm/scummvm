@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/ngi32.h"
 #include "ngi/aw/pilot7/pilot7.h"
 #include "ngi/aw/pilot7/framework.h"
 
@@ -48,23 +49,20 @@ void SplitScene::render(bool clear) {
 	if (clear)
 		g_ngi->_backgroundSurface.clear(0);
 
-	const bool savedActive = g_ngi->_drawClipActive;
-	const Common::Point savedOrigin = g_ngi->_drawOrigin;
-	const Common::Rect savedClip = g_ngi->_drawClip;
+	int saved[4];
 
-	g_ngi->_drawClipActive = true;
+	vrtGetClipRect(saved);
 
-	g_ngi->_drawOrigin = Common::Point(_viewports._dest1[0] - _viewports._src1[0], _viewports._dest1[1] - _viewports._src1[1]);
-	g_ngi->_drawClip = Common::Rect(_viewports._src1[0], _viewports._src1[1], _viewports._src1[2], _viewports._src1[3]);
+	vrtSetOrigin(_viewports._dest1[0] - _viewports._src1[0], _viewports._dest1[1] - _viewports._src1[1]);
+	vrtSetClipRect(_viewports._src1[0], _viewports._src1[1], _viewports._src1[2], _viewports._src1[3]);
 	Scene::render(false);
 
-	g_ngi->_drawOrigin = Common::Point(_viewports._dest2[0] - _viewports._src2[0], _viewports._dest2[1] - _viewports._src2[1]);
-	g_ngi->_drawClip = Common::Rect(_viewports._src2[0], _viewports._src2[1], _viewports._src2[2], _viewports._src2[3]);
+	vrtSetOrigin(_viewports._dest2[0] - _viewports._src2[0], _viewports._dest2[1] - _viewports._src2[1]);
+	vrtSetClipRect(_viewports._src2[0], _viewports._src2[1], _viewports._src2[2], _viewports._src2[3]);
 	Scene::render(false);
 
-	g_ngi->_drawClipActive = savedActive;
-	g_ngi->_drawOrigin = savedOrigin;
-	g_ngi->_drawClip = savedClip;
+	vrtSetOrigin(0, 0);
+	vrtSetClipRect(saved[0], saved[1], saved[2], saved[3]);
 
 	// guard: a scene without the divider picture
 	if (_divider)

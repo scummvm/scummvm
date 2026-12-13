@@ -207,6 +207,8 @@ public:
 	bool usesEngine2004() const { return _gameVersion >= 200408 && _gameVersion < 201501; }
 	// The 2005 Windows engine (popovich, later XML games): the Windows path with the 200502 changes
 	bool usesEngine2005() const { return _gameVersion >= 200502 && _gameVersion < 201501; }
+	// The 16 bit virtual screen of Ngi32 (ngiTuneDirectDraw 0x1004 as pilot7 starts it), RGB565
+	bool usesScreen16() const { return _gameVersion == 200408; }
 	// Full Pipe scene logic only (fullpipe/*.cpp); common code compares _gameVersion instead
 	bool isAndroidFullPipe() const;
 	uint32 getFeatures() const;
@@ -285,10 +287,6 @@ public:
 	bool _mainMenu_debugEnabled;
 
 	Common::Rect _sceneRect;
-	/** vrtSetOrigin and vrtSetClipRect of SplitScene (200408), the clip is before the origin */
-	bool _drawClipActive = false;
-	Common::Point _drawOrigin;
-	Common::Rect _drawClip;
 	int _sceneWidth;
 	int _sceneHeight;
 	Scene *_currentScene;

@@ -59,6 +59,8 @@ struct Bitmap {
 	Graphics::ManagedSurface *_mask;
 	/** 200502: the run length stream of a CB 80 08 picture, as the file has it */
 	Common::Array<byte> _argbRle;
+	/** 200408: the pixels of the DIB as the file has them (RB, CB 00 00, CB 05 65) */
+	Common::SharedPtr<Common::Array<byte> > _dib;
 
 	Bitmap();
 	Bitmap(const Bitmap &src);
@@ -69,6 +71,9 @@ struct Bitmap {
 	/** 200502: the 32 bit types CB 80 08 (run length), CB 88 88 and CB 08 88 (rows from the bottom) */
 	void decodeArgb(const byte *pixels);
 	void putDib(int x, int y, const Palette &palette, byte alpha);
+	/** 200408: vrtPutDib of the 16 bit virtual screen */
+	void putDib16(int x, int y, const Palette &palette, byte alpha);
+	void setDib(const byte *pixels, int size);
 	void putDibRB(byte *pixels, const Palette &palette);
 	void putDibCB(byte *pixels, const Palette &palette);
 

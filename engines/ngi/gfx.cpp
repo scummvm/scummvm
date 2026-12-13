@@ -1547,6 +1547,9 @@ void Texture::getDibInfo() {
 	delete s;
 
 	_bitmap->decode(_data, _paletteData.size ? _paletteData : *g_ngi->_globalPalette);
+
+	if (g_ngi->usesScreen16())
+		_bitmap->setDib(_data, off - 32);
 }
 
 const Bitmap *Texture::getPixelData() {
@@ -1793,6 +1796,7 @@ Bitmap::Bitmap(const Bitmap &src) {
 	_height = src._height;
 	_flipping = src._flipping;
 	_argbRle = src._argbRle;
+	_dib = src._dib;
 	_surface = nullptr;
 	_mask = nullptr;
 	if (src._surface) {
@@ -1857,8 +1861,63 @@ void Bitmap::decode(byte *pixels, const Palette &palette) {
 		putDibCB(pixels, palette);
 }
 
+// the DIB for vrtPutDib16: the bytes before the 32 byte header
+void Bitmap::setDib(const byte *pixels, int size) {
+	_dib.reset(new Common::Array<byte>());
+	_dib->resize(size);
+	memcpy(_dib->data(), pixels, size);
+}
+
+// putDib (430CC0) and vrtPutDib of the 16 bit virtual screen (Ngi32 10006340)
+void Bitmap::putDib16(int x, int y, const Palette &palette, byte alpha) {
+	if (!_dib || !_width || !_height || (_flipping & Graphics::FLIP_V))
+		return;
+
+	// Texture_render (439040): the palette of the picture or the scene, for the pictures that use it
+	if (palette.size && (_type == MKTAG('R', 'B', 0, 0) || _type == MKTAG('C', 'B', 0, 0)))
+		ngiSetPalettePointer(palette.pal);
+
+	Dib16 dib;
+
+	dib._x = x - g_ngi->_sceneRect.left;
+	dib._y = y - g_ngi->_sceneRect.top;
+	dib._width = _width;
+	dib._height = _height;
+	dib._data = _dib->data();
+	dib._size = _dib->size();
+	dib._type = _type;
+	dib._flags = _flags;
+
+	Common::Array<byte> mirrored;
+
+	// Bitmap_reverseImage (431440)
+	if (_flipping & Graphics::FLIP_H) {
+		static bool warned = false;
+
+		if (!warned) {
+			warning("STUB/untested: Ngi32 16 bit mirrored DIB");
+			warned = true;
+		}
+
+		ngiReverseDib(dib, dib._size, mirrored);
+
+		dib._data = mirrored.data();
+		dib._size = mirrored.size();
+	}
+
+	const Common::Rect area = vrtPutDib16(g_ngi->_backgroundSurface, dib, alpha != 0xFF, alpha);
+
+	if (!area.isEmpty())
+		g_ngi->presentRect(area.left, area.top, area.width(), area.height());
+}
+
 void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 	debugC(7, kDebugDrawing, "Bitmap::putDib(%d, %d)", x, y);
+
+	if (g_ngi->usesScreen16()) {
+		putDib16(x, y, palette, alpha);
+		return;
+	}
 
 	int x1 = x - g_ngi->_sceneRect.left;
 	int y1 = y - g_ngi->_sceneRect.top;
@@ -1872,16 +1931,7 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 
 	Common::Rect sub(0, 0, _width, _height);
 	sub.translate(x, y);
-	if (!g_ngi->_drawClipActive)
-		sub.clip(g_ngi->_sceneRect);
-
-	// vrtSetClipRect of SplitScene: the clip is in the position before the origin is added
-	if (g_ngi->_drawClipActive) {
-		Common::Rect clip = g_ngi->_drawClip;
-		clip.translate(g_ngi->_sceneRect.left, g_ngi->_sceneRect.top);
-		sub.clip(clip);
-	}
-
+	sub.clip(g_ngi->_sceneRect);
 	sub.translate(-x, -y);
 
 	if (sub.isEmpty())
@@ -1892,24 +1942,6 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 
 	if (y1 < 0)
 		y1 = 0;
-
-	// vrtSetOrigin of SplitScene
-	if (g_ngi->_drawClipActive) {
-		x1 = x + sub.left - g_ngi->_sceneRect.left + g_ngi->_drawOrigin.x;
-		y1 = y + sub.top - g_ngi->_sceneRect.top + g_ngi->_drawOrigin.y;
-
-		Common::Rect target(x1, y1, x1 + sub.width(), y1 + sub.height());
-		target.clip(Common::Rect(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h));
-
-		if (target.isEmpty())
-			return;
-
-		sub.translate(target.left - x1, target.top - y1);
-		sub.setWidth(target.width());
-		sub.setHeight(target.height());
-		x1 = target.left;
-		y1 = target.top;
-	}
 
 	// vrtPutDib of Ngi32 (200502): the 32 bit pictures with the arithmetic of the DLL
 	if (g_ngi->_game->usesVrtPutDib() && vrtPutDib(g_ngi->_backgroundSurface, *this, sub, x1, y1, alpha)) {
@@ -2327,8 +2359,15 @@ void NGIEngine::sceneFade(Scene *sc, bool direction) {
 		int ticks = g_ngi->_system->getMillis();
 		sc->render();
 
-		drawAlphaRectangle(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h, direction ? dim : 255 - dim);
-		g_ngi->presentRect(0, 0, 800, 600);
+		// a black rectangle in blend mode 1 over the scene (vrtRectangle 10005980)
+		if (usesScreen16()) {
+			const Common::Rect area = vrtRectangle16(g_ngi->_backgroundSurface, 0, 0, 0, 800, 600, true, direction ? 255 - dim : dim);
+
+			g_ngi->presentRect(area.left, area.top, area.width(), area.height());
+		} else {
+			drawAlphaRectangle(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h, direction ? dim : 255 - dim);
+			g_ngi->presentRect(0, 0, 800, 600);
+		}
 
 		g_ngi->_system->updateScreen();
 		ticks = g_ngi->_system->getMillis() - ticks;
