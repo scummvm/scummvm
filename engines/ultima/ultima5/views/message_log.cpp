@@ -87,11 +87,11 @@ void MessageLog::setPrompting(bool prompting) {
 	}
 }
 
-void MessageLog::prompt() {
+void MessageLog::prompt(bool blankAfter) {
 	if (_x == 0 && _prompting)
 		printChar(GLYPH_PROMPT);
 
-	_commandDone = true;
+	_commandDone = blankAfter;
 }
 
 void MessageLog::backspace(int count) {

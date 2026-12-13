@@ -383,7 +383,7 @@ void Game::draw() {
 	drawStatus();
 	drawWind();
 
-	_messages.setPrompting(!_interaction);
+	_messages.setPrompting(!_interaction || _interaction->prompts());
 	_messages.setHidden(_interaction && _interaction->hidesLog());
 	_messages.setBlackout(_interaction ? _interaction->blackout() : nullptr);
 

@@ -142,6 +142,10 @@ public:
 		return _logic.won() ? Music::TRACK_THEME : Music::TRACK_ENGGMNT;
 	}
 
+	bool prompts() const override {
+		return _state == STATE_COMMAND;
+	}
+
 	bool keypress(const KeypressMessage &msg) override;
 	void draw(View &view) override;
 };

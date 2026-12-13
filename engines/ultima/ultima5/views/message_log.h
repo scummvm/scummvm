@@ -119,9 +119,10 @@ public:
 
 	/**
 	 * Starts a command, with the arrow of the prompt printed where its line is started. A blank
-	 * line follows the output of the command, once it is over
+	 * line follows the output of the command, once it is over, unless that is
+	 * left to the one that is running it
 	 */
-	void prompt();
+	void prompt(bool blankAfter = true);
 
 	/**
 	 * Moves the cursor along the line it is on

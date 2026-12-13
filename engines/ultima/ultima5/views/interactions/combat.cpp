@@ -401,6 +401,7 @@ bool Combat::keypress(const KeypressMessage &msg) {
 		return false;
 	}
 
+	_log.prompt(false);
 	return handle(_logic.command(key), key);
 }
 

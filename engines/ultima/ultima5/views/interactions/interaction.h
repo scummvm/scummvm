@@ -99,6 +99,13 @@ public:
 	}
 
 	/**
+	 * Returns true if the interaction is waiting for a command, which has the arrow of the prompt shown
+	 */
+	virtual bool prompts() const {
+		return false;
+	}
+
+	/**
 	 * Returns true if the interaction is the one that raises and lowers the moongates, and goes at the pace of the animation
 	 */
 	virtual bool controlsMoongates() const {
