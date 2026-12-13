@@ -47,6 +47,7 @@
 #include "ultima/ultima5/views/interactions/yell.h"
 #include "ultima/ultima5/views/interactions/leave_location.h"
 #include "ultima/ultima5/views/interactions/look.h"
+#include "ultima/ultima5/views/interactions/moongate.h"
 #include "ultima/ultima5/views/interactions/new_order.h"
 #include "ultima/ultima5/views/interactions/ready.h"
 #include "ultima/ultima5/views/interactions/talk.h"
@@ -107,7 +108,6 @@ constexpr byte COLOR_YELLOW = 14;
 constexpr byte COLOR_LIGHT_GRAY = 7;
 constexpr byte CGA_WHITE = 3;
 constexpr byte TILE_MOONGATE = 0xDC;
-constexpr int MOONGATE_SHRINE_MINUTES = 10;
 constexpr byte TILE_SHRINE = 0x19;
 constexpr byte TILE_CODEX = 0x11;
 constexpr byte TILE_CARPET = 0x14;
@@ -309,7 +309,7 @@ void Game::timeout() {
 
 		_G(tileset).animate();
 
-		if (_G(savegame)._mapId < FIRST_DUNGEON_MAP)
+		if (_G(savegame)._mapId < FIRST_DUNGEON_MAP && !(_interaction && _interaction->controlsMoongates()))
 			WorldLogic::updateMoongates();
 
 		if (!_interaction || !_interaction->animate()) {
@@ -336,7 +336,7 @@ void Game::timeout() {
 	}
 
 	if (_interaction) {
-		if (!slow)
+		if (!slow && !_interaction->controlsMoongates())
 			return;
 
 		const int result = _interaction->tick();
@@ -782,15 +782,8 @@ void Game::endTurn() {
 
 		// A moongate takes the party to where the stone of the moons' phases lies, or at midnight to a shrine
 		if (ground == TILE_MOONGATE) {
-			_G(world).setTile(sg._mapX, sg._mapY, Data::TILE_GRASS);
-			_G(visibility).invalidate();
-
-			if (sg._hour == 0 && sg._minute < MOONGATE_SHRINE_MINUTES) {
-				startInteraction(new Interactions::Shrine(_messages, false, false));
-				return;
-			}
-
-			WorldLogic::jumpToMoonstone(sg, WorldLogic::gateMoonstone(sg));
+			startInteraction(new Interactions::Moongate(_messages));
+			return;
 		}
 
 		// Trolls under a bridge may be there to be sneaked past

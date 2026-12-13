@@ -99,6 +99,13 @@ public:
 	}
 
 	/**
+	 * Returns true if the interaction is the one that raises and lowers the moongates, and goes at the pace of the animation
+	 */
+	virtual bool controlsMoongates() const {
+		return false;
+	}
+
+	/**
 	 * Returns true if the interaction fills the screen, with no room for the window of the log
 	 */
 	virtual bool hidesLog() const {

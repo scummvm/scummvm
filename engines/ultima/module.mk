@@ -401,6 +401,7 @@ MODULE_OBJS += \
 	ultima5/views/interactions/endgame.o \
 	ultima5/views/interactions/gem_view.o \
 	ultima5/views/interactions/leave_location.o \
+	ultima5/views/interactions/moongate.o \
 	ultima5/views/interactions/look.o \
 	ultima5/views/interactions/new_order.o \
 	ultima5/views/interactions/object_command.o \
