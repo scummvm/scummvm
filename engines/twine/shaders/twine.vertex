@@ -1,10 +1,13 @@
 uniform vec2 uViewport;
+
 in vec2 aPos;
 in float aValue;
 in vec2 aTexCoord;
+
 out vec2 vScreenPos;
 out float vValue;
 out vec2 vTexCoord;
+
 void main() {
 	vScreenPos = aPos;
 	vValue = aValue;
