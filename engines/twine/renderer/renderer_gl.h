@@ -26,10 +26,6 @@
 #include "graphics/opengl/system_headers.h"
 #include "twine/renderer/renderer_gl_scene.h"
 
-namespace OpenGL {
-class Shader;
-}
-
 namespace TwinE {
 
 class OpenGLRenderer : public GLSceneRenderer {
@@ -38,7 +34,7 @@ public:
 	~OpenGLRenderer() override;
 
 	static bool isAvailable();
-	bool init(const byte *palette = nullptr);
+	bool init();
 
 private:
 	void uploadSurface(GLuint texture, const Graphics::ManagedSurface &surface) override;
@@ -61,15 +57,6 @@ private:
 	void bindFramebuffer();
 	void restoreFramebuffer() const;
 
-#ifdef USE_OPENGL_SHADERS
-	bool initPaletteShader(const byte *palette);
-	void bindBackground(const Common::Rect &area);
-	void drawTranslucent(GLuint texture, const Vertex *vertices, const Common::Rect &area, const byte *table, uint32 generation) override;
-	OpenGL::Shader *_paletteShader = nullptr;
-	const byte *_palette = nullptr;
-	GLuint _paletteTexture = 0;
-	GLuint _backgroundTexture = 0;
-#endif
 	bool _useExtFramebuffer = false;
 	GLuint _framebuffer = 0;
 	GLuint _holomapTexture = 0;
