@@ -778,7 +778,10 @@ void CastlxEngine::opIF(byte **buffer) {
 	*buffer = curPtr;
 }
 
-void CastlxEngine::opLabel(byte **buffer) { warning("opLabel"); }
+void CastlxEngine::opLabel(byte **buffer) {
+	// No needed implementation, it's just a label
+	debugC(5, kDebugScript, "opLabel");
+}
 
 /**
  * @brief Opcode: Jump to Label
@@ -854,7 +857,7 @@ void CastlxEngine::opVBL(byte **buffer) {
 	waitRetrace();
 }
 
-void CastlxEngine::opDummy(byte **buffer) { warning("Unexpected call to opDummy"); }
+void CastlxEngine::opDummy(byte **buffer) { error("Unexpected call to opDummy"); }
 
 void CastlxEngine::opOPENFLI(byte **buffer) { warning("STUB - opOPENFLI - Not used in the scripts of Castl'X"); }
 
