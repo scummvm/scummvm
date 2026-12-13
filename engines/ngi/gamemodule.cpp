@@ -26,6 +26,7 @@
 #include "ngi/scene.h"
 #include "ngi/adv/fullpipe/module.h"
 #include "ngi/aw/pilot7/module.h"
+#include "ngi/adv/popovich/module.h"
 
 namespace NGI {
 
@@ -53,6 +54,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 	switch (vm->getGameGID()) {
 	case GID_PILOT7:
 		return Pilot7::createModule(vm);
+
+	case GID_POPOVICH:
+		return Popovich::createModule(vm);
 
 	default:
 		return Fullpipe::createModule(vm);

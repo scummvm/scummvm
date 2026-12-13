@@ -154,6 +154,7 @@ MODULE_OBJS = \
 	adv/popovich/inventory.o \
 	adv/popovich/loader.o \
 	adv/popovich/menus.o \
+	adv/popovich/module.o \
 	adv/popovich/movement.o \
 	adv/popovich/music.o \
 	adv/popovich/picture.o \

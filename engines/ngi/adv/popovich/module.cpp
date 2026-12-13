@@ -1,0 +1,109 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ngi/ngi.h"
+#include "ngi/adv/popovich/framework.h"
+#include "ngi/adv/popovich/module.h"
+
+namespace NGI {
+
+namespace Popovich {
+
+bool Module::doSetScene(const Entrance &entrance) {
+	return Popovich::doSetScene(entrance);
+}
+
+bool Module::canSaveGameState() {
+	return canSaveGame();
+}
+
+Common::Error Module::loadGameState(int slot) {
+	while (_vm->_modalObject)
+		_vm->deleteModalObject();
+
+	if (Popovich::loadGame(slot))
+		return Common::kNoError;
+
+	return Common::kReadingFailed;
+}
+
+Common::Error Module::saveGameState(int slot, const Common::String &description, bool isAutosave) {
+	if (Popovich::saveGame(slot, description))
+		return Common::kNoError;
+
+	return Common::kWritingFailed;
+}
+
+bool Module::loadGameData(int scene) {
+	return Popovich::load(scene);
+}
+
+void Module::restartGame() {
+	Popovich::restartGame();
+}
+
+void Module::restartFromLoop() {
+	Popovich::restartGame();
+}
+
+void Module::freeGameLoader() {
+	Popovich::GameLoader_freeMem();
+}
+
+void Module::storeSettings() {
+	Popovich::storeVolumeToRegistry();
+}
+
+bool Module::updateEvents() {
+	return Popovich::updateEvents();
+}
+
+bool Module::updateDue(uint32 elapsed) {
+	return Popovich::updateDue(elapsed);
+}
+
+uint32 Module::frameMs() {
+	return Popovich::g_frameMs;
+}
+
+void Module::updateCursorCommon() {
+	Popovich::updateCursorCommon();
+}
+
+void Module::closeModalObject() {
+	Popovich::modalClosed();
+}
+
+void Module::messageQueueCallback1(MessageQueue *queue, int par) {
+	Popovich::messageQueueCallback1(par);
+}
+
+Scene *Module::createScene(int sceneId) {
+	return Popovich::createSceneObject(sceneId);
+}
+
+GameModule *createModule(NGIEngine *vm) {
+	return new Module(vm);
+}
+
+} // End of namespace Popovich
+
+} // End of namespace NGI
