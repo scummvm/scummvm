@@ -57,8 +57,6 @@ void Sc22Controller::cleanXml() {
 
 // CSc22Controller::CanSwipeMan (1813AC)
 bool Sc22Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	return !_busy;
 }
 
@@ -247,20 +245,16 @@ void Sc22Controller::onClickHandle(bool fromQueue) {
 // CSc22Controller::OnShow (181FD0)
 void Sc22Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
-		if (region)
-			region->_bottom = 30.0f;
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("REPAIR_DEVICE_SC22");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	HitregionObject *region = _scene->findAniObjectById(ANI_HANDLE_L, 0)->_hitregion;
+	if (region)
+		region->_bottom = 30.0f;
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("REPAIR_DEVICE_SC22");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_sack = _scene->findAniObjectById(ANI_MESHOK, 0);
 	_giraffe = _scene->findAniObjectById(ANI_GIRAFFE_MIDDLE, 0);
@@ -312,15 +306,11 @@ void Sc22Controller::onShow() {
 // CSc22Controller::OnHide (182498)
 void Sc22Controller::onHide() {
 	FPController::onHide();
-	if (!controllerRunsSceneLogic())
-		return;
 	setSaving(true);
 }
 
 // CSc22Controller::GetCursorType (1824B0)
 int Sc22Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (!cursor->isObjectHit(ANI_HANDLE_L))
 		return FPController::getCursorType(x, y);
@@ -360,8 +350,6 @@ bool Sc22Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CSc22Controller::OnMouseLKeyUp (182624)
 bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
 		VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
@@ -377,10 +365,6 @@ bool Sc22Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc22Controller::OnMessage (182688)
 void Sc22Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC22_CLICKSTOOL" || message == "MSG_SC22_CLICKHANDLE") {
 		onClickHandle(true);
 	} else if (message == "MSG_SC22_HANDLEDOWN") {

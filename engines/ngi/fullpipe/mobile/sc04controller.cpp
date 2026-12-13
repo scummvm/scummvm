@@ -150,8 +150,7 @@ void Sc04Controller::checkTutorial() {
 			changed = false;
 	} else if (_tutorial == "EXTRA_TUTORIAL_USE_DEVICES") {
 		// CFlurryEventManager::Event("show_hint_tools_use") is the analytics of the original: not ported
-		// +580: arcade runs; not started here yet, the Windows handler keeps it (scene04_soundPlaying)
-		if (controllerRunsSceneLogic() ? _arcade : g_vars->scene04_soundPlaying)
+		if (_arcade)
 			_tutorial = "ARCADE_TUTORIAL_04";
 		else
 			changed = false;
@@ -1317,10 +1316,6 @@ void Sc04Controller::onShowSceneState() {
 // CSc04Controller::OnHide (168678): arcade interface goes, ball and hand hidden, kozawkas gone,
 // tasks activated if the arcade ran
 void Sc04Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	// CFPController::FlurryArcadeClean (analytics): not ported
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().scrollOut();
@@ -1355,8 +1350,6 @@ void Sc04Controller::onHide() {
 // CSc04Controller::OnKeyUp (168A10): cheats W (arcade starts and is won), Q (arcade skipped)
 void Sc04Controller::onKeyUp(uint32 key) {
 	FPController::onKeyUp(key);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (key == 87) {
 		if (_clockCanGo && !_handIsDown) {
 			doStartArcade();
@@ -1369,8 +1362,6 @@ void Sc04Controller::onKeyUp(uint32 key) {
 
 // CSc04Controller::GetCursorType (168A54): open lower pipe arrow (2), plank (105), domino (1)
 int Sc04Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->isObjectHit(PIC_SC4_DOWNTRUBA) && isState(sO_LowerPipe, sO_IsOpened))
 		return 2;
@@ -1387,10 +1378,6 @@ int Sc04Controller::getCursorType(float x, float y) {
 // CSc04Controller::OnUpdate (168C10): arcade music, spring, speaker, falls, jump out of the jar,
 // arcade start, balls, ladder arrow
 void Sc04Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	SoundManager &sounds = g_ngi->_soundManager;
 	if (_arcade) {
 		if (!sounds.isPlayed(SND_MUS_SC04_START, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP1, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP2, 0)) {
@@ -1489,10 +1476,6 @@ bool Sc04Controller::onMouseLKeyUpController(uint32 id, float x, float y) {
 
 // CSc04Controller::OnMessage (169094): the scene messages by name, the rest to CFPController
 void Sc04Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 
 	if (message == "MSG_STOP_MUS") {
 		_musicStopped = true;
@@ -1749,14 +1732,12 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc04Controller::OnShow: after CFPController::OnShow the camera margins and offsets
 void Sc04Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic())
-		onShowScene();
+	onShowScene();
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (controllerRunsSceneLogic())
-		onShowSceneState();
+	onShowSceneState();
 }
 
 // CSc04Controller::OnRender: CFPController::OnRender, then the arcade interface over the scene
@@ -1767,71 +1748,41 @@ void Sc04Controller::onRender(Common::Point scroll) {
 
 // CSc04Controller::CanSwipeMan: not while the camera is held
 bool Sc04Controller::canSwipeMan(float, float) {
-	if (controllerRunsSceneLogic())
-		return !_cameraLocked;
-	return !g_vars->scene04_cameraLocked;
+	return !_cameraLocked;
 }
 
 // CSc04Controller::UpdateScroll: camera held at x 380 while the arcade runs or the hand moves;
 // follows the hero again when no ladder, arcade or demo scroll is active
 void Sc04Controller::updateScroll() {
-	if (controllerRunsSceneLogic()) {
-		if (!heroOnLadder() && !_arcade)
-			_cameraLocked = false;
-		const bool moves = _hand && (_hand->_flags & 4) && _hand->currMovement();
-		if (moves)
-			_cameraLocked = true;
-		if (_cameraLocked) {
-			_smooth = true;
-			if (moves || (_arcade && g_ngi->_aniMan)) {
-				setFollowHero(false);
-				if (fabsf(_scene->_x - 380.0f) > 3.0f)
-					setScrollTarget(380.0f - _scene->_x);
-			}
-		} else if (!_demoScroll) {
-			if (!_follow)
-				setFollowHero(true);
-			_smooth = false;
-		}
-		FPController::updateScroll();
-		return;
-	}
-	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
-		g_vars->scene04_cameraLocked = false;
-
-	const bool handMoves = g_vars->scene04_hand && (g_vars->scene04_hand->_flags & 4) && g_vars->scene04_hand->currMovement();
-	if (handMoves)
-		g_vars->scene04_cameraLocked = true;
-
-	if (g_vars->scene04_cameraLocked) {
-		if (handMoves || (g_vars->scene04_soundPlaying && g_ngi->_aniMan)) {
+	if (!heroOnLadder() && !_arcade)
+		_cameraLocked = false;
+	const bool moves = _hand && (_hand->_flags & 4) && _hand->currMovement();
+	if (moves)
+		_cameraLocked = true;
+	if (_cameraLocked) {
+		_smooth = true;
+		if (moves || (_arcade && g_ngi->_aniMan)) {
 			setFollowHero(false);
 			if (fabsf(_scene->_x - 380.0f) > 3.0f)
 				setScrollTarget(380.0f - _scene->_x);
 		}
-	} else if (!g_vars->scene04_demoScroll) {
-		setFollowHero(true);
+	} else if (!_demoScroll) {
+		if (!_follow)
+			setFollowHero(true);
+		_smooth = false;
 	}
 	FPController::updateScroll();
 }
 
 // CSc04Controller::OnMouseLKeyUp: base first, then ladder, plank, hero on the ladder. Not ported:
-// jump from the bottle (+654), exit 0x59E at 180 degrees (Windows scene04_click does them)
+// jump from the bottle (+654), exit 0x59E at 180 degrees
 bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (controllerRunsSceneLogic())
-		return onMouseLKeyUpController(id, x, y);
-	if (FPController::onMouseLKeyUp(id, x, y))
-		return true;
-	return scene04_click(Common::Point(x - _scene->_x, y - _scene->_y));
+	return onMouseLKeyUpController(id, x, y);
 }
 
-// CSc04Controller::SkipArcade (skip button): the Windows handler logic (scene04_skipArcade)
+// CSc04Controller::SkipArcade (skip button)
 void Sc04Controller::skipArcade() {
-	if (controllerRunsSceneLogic()) {
-		skipArcadeController();
-		return;
-	}
-	scene04_skipArcade();
+	skipArcadeController();
 }
 
 } // End of namespace NGI

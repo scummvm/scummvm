@@ -53,8 +53,6 @@ void Sc38Controller::cleanXml() {
 
 // CSc38Controller::CanSwipeMan (195924): not while the boss puts the domino down or the hero does
 bool Sc38Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	return (!_boss->currMovement() || _boss->currMovement()->_id != MV_GLV_PUTDOMINO) && (!hero()->currMovement() || hero()->currMovement()->_id != MV_MAN38_PUTDOMIN);
 }
 
@@ -295,11 +293,6 @@ void Sc38Controller::onShow() {
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
-	if (!controllerRunsSceneLogic()) {
-		if (_tutorial != "UNDEF")
-			_tutorialTime = 0;
-		return;
-	}
 
 	_boss = _scene->findAniObjectById(ANI_GLAVAR, 0);
 	_tally = _scene->findAniObjectById(ANI_DYLDA, 0);
@@ -334,8 +327,6 @@ void Sc38Controller::onShow() {
 
 // CSc38Controller::GetCursorType (196578): the lift
 int Sc38Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
 	return FPController::getCursorType(x, y);
@@ -346,31 +337,26 @@ void Sc38Controller::onUpdate(uint32 elapsed) {
 	if (_tutorialTime != -1.0f)
 		_tutorialTime += (float)elapsed / 1000.0f;
 	FPController::onUpdate(elapsed);
-	if (controllerRunsSceneLogic())
-		countBehavior(elapsed);
+	countBehavior(elapsed);
 }
 
 // CSc38Controller::OnMouseLKeyDown (196618) / OnMouseLKeyUp (196634)
 bool Sc38Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyDown(id, x, y);
-	if (!result && controllerRunsSceneLogic())
+	if (!result)
 		return g_ngi->lift().onButtonDown(x, y);
 	return result;
 }
 
 bool Sc38Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyUp(id, x, y);
-	if (!result && controllerRunsSceneLogic())
+	if (!result)
 		return g_ngi->lift().onButtonUp(x, y);
 	return result;
 }
 
 // CSc38Controller::OnMessage (196650)
 void Sc38Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC38_HMRKICK") {
 		onHmrKick();
 	} else if (message == "MSG_SC38_POSTHMRKICK") {

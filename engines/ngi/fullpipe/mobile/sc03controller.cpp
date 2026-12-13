@@ -81,11 +81,10 @@ void Sc03Controller::onSceneInit() {
 }
 
 // CSc03Controller::OnShow (164300): after the base: tasks visited, margins and offsets, objects and
-// swallowed-egg states found, lift set up (the Windows-derived code does it in scene03_initScene)
+// swallowed-egg states found, lift set up
 void Sc03Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic())
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
@@ -95,8 +94,6 @@ void Sc03Controller::onShow() {
 	_hintTime = -1;
 	_hintText.clear();
 	findEggStates();
-	if (!controllerRunsSceneLogic())
-		return;
 	g_ngi->lift().enableButton(sO_Level2, 23073);
 	g_ngi->lift().initLift(_scene, hero(), QU_SC3_ENTERLIFT, QU_SC3_EXITLIFT);
 }
@@ -109,8 +106,6 @@ bool Sc03Controller::isInventoryEnabled() {
 // CSc03Controller::OnUpdate (164764): hint timer runs while the tutorials are over, up to 4 s
 void Sc03Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_hintTime != -1 && g_ngi->_tutorialManager->isTutorialCompleted()) {
 		const uint32 time = elapsed + _hintTime;
 		if (time <= 3999)
@@ -120,28 +115,21 @@ void Sc03Controller::onUpdate(uint32 elapsed) {
 	}
 }
 
-// CSc03Controller::OnRender (16479C): a text cloud at a fixed place (the hint is kept in
-// scene03_showEatenHint while the Windows-derived code runs the scene)
+// CSc03Controller::OnRender (16479C): a text cloud at a fixed place
 void Sc03Controller::onRender(Common::Point scroll) {
 	FPController::onRender(scroll);
-	const bool own = controllerRunsSceneLogic();
-	const int time = own ? _hintTime : g_vars->scene03_hintTimer;
-	const BitmapFont *font = own ? _font : g_vars->scene03_hintFont;
-	const Common::String &text = own ? _hintText : g_vars->scene03_hintText;
-	if (time <= 0 || !font)
+	if (_hintTime <= 0 || !_font)
 		return;
 
 	if (PictureObject *cloud = _scene->findPictureObjectById(PIC_SC3_CLOUD_1, 0))
 		cloud->_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(500, 200));
-	font->drawCentered(g_ngi->_backgroundSurface, Common::Rect(520, 215, 520 + 113, 215 + 71), text);
+	_font->drawCentered(g_ngi->_backgroundSurface, Common::Rect(520, 215, 520 + 113, 215 + 71), _hintText);
 }
 
 // CSc03Controller::GetCursorType (164474): the lift buttons have their own cursor
 int Sc03Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	return FPController::getCursorType(x, y);
 }
 
@@ -215,7 +203,7 @@ void Sc03Controller::doTestFat(MessageQueue *queue) {
 	if (getFirstEaten()) {
 		first->_cmd = kCmdStartMovement;
 		second->_cmd = kCmdStartMovement;
-		// the original passes 1 to CInventory::RemoveItem (the Windows-derived code passes -1)
+		// the original passes 1 to CInventory::RemoveItem
 		g_ngi->_inventory->removeItem("ANI_INV_COIN", 1);
 	} else {
 		first->_cmd = kCmdNone;
@@ -292,12 +280,8 @@ void Sc03Controller::onInvDrop(const Common::String &item) {
 		addLastEaten(item);
 }
 
-// CSc03Controller::OnMessage (164590): all but the last two messages are sceneHandler03 logic
+// CSc03Controller::OnMessage (164590): the scene messages
 void Sc03Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC3_UTRUBACLICK") {
 		onUTrubaClick();
 	} else if (message == "MSG_SC3_TESTFAT") {

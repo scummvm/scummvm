@@ -548,7 +548,6 @@ Common::Error GameLoader::createControllers(SplashScreenController *splash) {
 		XMLSceneDataParser sceneDataParser(*_gameVar);
 		if (!sceneDataParser.loadFile("data/data.xml") || !sceneDataParser.parse())
 			return Common::Error(Common::kNoGameDataFoundError, "Could not read the scene data");
-		g_ngi->lift_resetButtons(); // CStateManager::SetStartStates does it from 201501 on
 
 		// before 201501 the inventory is made, initialised and given its controller here
 		if (project._createInventory) {

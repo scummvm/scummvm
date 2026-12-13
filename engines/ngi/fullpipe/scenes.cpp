@@ -48,10 +48,6 @@
 
 namespace NGI {
 
-Vars::~Vars() {
-	delete scene03_hintFont;
-}
-
 Vars::Vars() {
 	sceneIntro_aniin1man = nullptr;
 	sceneIntro_needSleep = true;
@@ -72,8 +68,6 @@ Vars::Vars() {
 	scene02_boxOpen = false;
 
 	scene03_eggeater = nullptr;
-	scene03_hintTimer = -1;
-	scene03_hintFont = nullptr;
 	scene03_domino = nullptr;
 
 	scene04_bottle = nullptr;
@@ -119,14 +113,9 @@ Vars::Vars() {
 	scene04_springOffset = 0;
 	scene04_lastKozyawka = nullptr;
 	scene04_springDelay = 0;
-	scene04_tickTime = 0;
 	scene04_kozawDelayK = 1.0f;
 	scene04_kozawStartDelay = 0.0f;
 	scene04_clockDelayK = 1.0f;
-	scene04_musicStopped = false;
-	scene04_ballFromRight = false;
-	scene04_ballSlow = false;
-	scene04_lamps = nullptr;
 	scene04_bottleY = 0;
 	scene04_ladderOffset = 0;
 
@@ -595,7 +584,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->_commonQueueScene = common == scene ? nullptr : common;
 		_aniMan = scene->_hero;
 		// CFPController::OnSceneInit (14F9C8): the hero is the ANI_MAN of SC_COMMON, a "hero" is optional
-		if (!_aniMan && !scene->_heroId && usesXMLProject() && common)
+		if (!_aniMan && !scene->_heroId && common)
 			_aniMan = common->findAniObjectById(ANI_MAN, 0);
 		_aniMan2 = _aniMan;
 		if (scene->_heroId && !_aniMan)
@@ -617,25 +606,21 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (scene->_commonQueueScene && common->_soundList)
 			_currSoundList1[_currSoundListCount++] = common->_soundList.get();
 
-		if (usesXMLProject()) {
-			// CGame::DoSetScene: the inventory and every scene of the stack are hidden, bottom first
-			scene->resetCurrLoadingObj();
-			if (_gameVersion >= 201501 && _inventory)
-				_inventory->onHide();
-			for (uint i = 0; i < _sceneStack.size(); i++)
-				_sceneStack[i]->onHide();
-			if (_preloadManager) {
-				// the wait screen shows while textures of the left scenes are freed and the new scene's loaded
-				if (_waitScreen) {
-					_preloadManager->loadScene(1);
-					_waitScreen->onShow();
-				}
-				_preloadManager->setScene(scene->_sceneId);
-				if (_waitScreen)
-					_preloadManager->unloadScene(1);
+		// CGame::DoSetScene: the inventory and every scene of the stack are hidden, bottom first
+		scene->resetCurrLoadingObj();
+		if (_gameVersion >= 201501 && _inventory)
+			_inventory->onHide();
+		for (uint i = 0; i < _sceneStack.size(); i++)
+			_sceneStack[i]->onHide();
+		if (_preloadManager) {
+			// the wait screen shows while textures of the left scenes are freed and the new scene's loaded
+			if (_waitScreen) {
+				_preloadManager->loadScene(1);
+				_waitScreen->onShow();
 			}
-		} else if (_currentScene && _currentScene->_guiManager) {
-			_currentScene->_guiManager->onHide();
+			_preloadManager->setScene(scene->_sceneId);
+			if (_waitScreen)
+				_preloadManager->unloadScene(1);
 		}
 		_currentScene = scene;
 		// CGame::DoSetScene: the stack holds the scene only

@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc13Controller (guard, bridge, whirligig, gum); sceneHandler13 runs the scene until wired */
+/** CSc13Controller (guard, bridge, whirligig, gum) */
 class Sc13Controller : public FPController {
 public:
 	explicit Sc13Controller(int sceneId);
 	~Sc13Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;

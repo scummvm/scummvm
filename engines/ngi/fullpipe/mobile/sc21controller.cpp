@@ -65,27 +65,23 @@ int Sc21Controller::trySwitchUp() {
 // CSc21Controller::OnShow (180E40)
 void Sc21Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(5);
-		g_ngi->_chapterManager->setActiveChapter(6);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_6", true);
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		AniObject *hammer = _scene->findAniObjectById(ANI_HAMMER38, 0);
-		bool hammerShown = false;
-		if (isState(sO_Bridge, sO_Convoluted))
-			hammerShown = g_ngi->_inventory->getItemByName("ANI_INV_HAMMER")->_counter == 0;
-		if (hammerShown)
-			hammer->_flags |= 4;
-		else
-			hammer->_flags &= ~4;
-	}
+	g_ngi->_help->setChapter(5);
+	g_ngi->_chapterManager->setActiveChapter(6);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_6", true);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	AniObject *hammer = _scene->findAniObjectById(ANI_HAMMER38, 0);
+	bool hammerShown = false;
+	if (isState(sO_Bridge, sO_Convoluted))
+		hammerShown = g_ngi->_inventory->getItemByName("ANI_INV_HAMMER")->_counter == 0;
+	if (hammerShown)
+		hammer->_flags |= 4;
+	else
+		hammer->_flags &= ~4;
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_giraffe = _scene->findAniObjectById(ANI_GIRAFFE_BOTTOM, 0);
 	PictureObject *pipe = _scene->findPictureObjectById(PIC_SC21_DTRUBA, 0);
@@ -121,8 +117,6 @@ void Sc21Controller::onShow() {
 
 // CSc21Controller::GetCursorType (181198): the open lower pipe
 int Sc21Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (!g_ngi->_inputController->isObjectHit(PIC_SC21_DTRUBA))
 		return FPController::getCursorType(x, y);
 	if (isState(sO_LowerPipe_21, sO_IsOpened))
@@ -133,18 +127,12 @@ int Sc21Controller::getCursorType(float x, float y) {
 // CSc21Controller::OnUpdate (181254)
 void Sc21Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_swinging)
 		moveTheAss(elapsed);
 }
 
 // CSc21Controller::OnMessage (181274)
 void Sc21Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC21_UPDATEASS") {
 		if (!isState(sO_LowerPipe_21, sO_IsOpened))
 			return;

@@ -78,17 +78,13 @@ void Sc30Controller::onLeaveScene() {
 // CSc30Controller::OnShow (18F93C)
 void Sc30Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("USE_POTS_SC30");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("USE_POTS_SC30");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_leg = _scene->findAniObjectById(ANI_LEG, 0);
 	if (isState(sO_Leg, sO_ShowsHeel)) {
@@ -113,8 +109,6 @@ void Sc30Controller::onShow() {
 int Sc30Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC30_LTRUBA))
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -141,10 +135,6 @@ bool Sc30Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc30Controller::OnMessage (18FD00)
 void Sc30Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC30_UPDATEPATH") {
 		doUpdatePath();
 	} else if (message == "MSG_SC30_LEAVESCENE") {

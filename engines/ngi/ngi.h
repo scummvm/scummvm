@@ -562,7 +562,6 @@ public:
 	int lift_getButtonIdH(int objid);
 	int lift_getButtonIdN(int objid);
 	void lift_setButton(const char *name, int state);
-	void lift_resetButtons();
 	/** Android: opens the panel with the buttons of the lift of the scene (CLift::SwitchToBigView) */
 	/** CSingleton<CLift>::GetInst (Android; the Windows game has the lift_ functions) */
 	class Lift &lift();

@@ -39,7 +39,6 @@ public:
 
 	void cleanXml() override;
 	void checkTutorial() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onSceneInit() override;

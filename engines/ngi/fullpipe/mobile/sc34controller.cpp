@@ -65,8 +65,6 @@ void Sc34Controller::cleanXml() {
 
 // CSc34Controller::CanSwipeMan (19255E)
 bool Sc34Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	if (_onCactus)
 		return false;
 	return !_onBoard;
@@ -255,21 +253,17 @@ bool Sc34Controller::onBoardMouseDown(float x, float y) {
 // CSc34Controller::OnShow (193180)
 void Sc34Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(10);
-		g_ngi->_chapterManager->setActiveChapter(10);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("USE_VENT_SC34");
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_10", true);
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_help->setChapter(10);
+	g_ngi->_chapterManager->setActiveChapter(10);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("USE_VENT_SC34");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_10", true);
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_cactus = _scene->findAniObjectById(ANI_CACTUS_34, 0);
 	_vent = _scene->findAniObjectById(ANI_VENT_34, 0);
@@ -309,8 +303,7 @@ void Sc34Controller::onShow() {
 
 // CSc34Controller::OnHide (193568)
 void Sc34Controller::onHide() {
-	if (controllerRunsSceneLogic())
-		_flyPack->deleteAllFlies();
+	_flyPack->deleteAllFlies();
 	FPController::onHide();
 }
 
@@ -318,8 +311,6 @@ void Sc34Controller::onHide() {
 int Sc34Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->isObjectHit(ANI_STOOL_34) && g_ngi->_inventory->getItem(ANI_INV_BOX))
 		return 102;
@@ -332,10 +323,6 @@ int Sc34Controller::getCursorType(float x, float y) {
 
 // CSc34Controller::OnUpdate (193620)
 void Sc34Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	const int timer = _flyTimer;
 	_flyTimer = timer - (int)elapsed;
@@ -355,29 +342,23 @@ bool Sc34Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 bool Sc34Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
-	if (controllerRunsSceneLogic()) {
-		bool handled;
-		if (_climbed) {
-			handled = onMouseDown(x, y);
-		} else if (_onBoard) {
-			handled = onBoardMouseDown(x, y);
-		} else if (_onCactus) {
-			handled = onCactusMouseDown(x, y);
-		} else {
-			handled = false;
-		}
-		if (handled)
-			return true;
+	bool handled;
+	if (_climbed) {
+		handled = onMouseDown(x, y);
+	} else if (_onBoard) {
+		handled = onBoardMouseDown(x, y);
+	} else if (_onCactus) {
+		handled = onCactusMouseDown(x, y);
+	} else {
+		handled = false;
 	}
+	if (handled)
+		return true;
 	return g_ngi->lift().onButtonUp(x, y);
 }
 
 // CSc34Controller::OnMessage (1936D0)
 void Sc34Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC34_CLIMB") {
 		onClimb();
 	} else if (message == "MSG_SC34_UNCLIMB") {

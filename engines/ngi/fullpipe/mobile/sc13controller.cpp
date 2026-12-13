@@ -214,24 +214,20 @@ void Sc13Controller::doStartWhirlgig() {
 // CSc13Controller::OnShow (177FD0)
 void Sc13Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(4);
-		g_ngi->_chapterManager->setActiveChapter(4);
-		AniObject *handleL = _scene->findAniObjectById(ANI_HANDLE_L, 0);
-		if (handleL && handleL->_hitregion)
-			handleL->_hitregion->_top = -27;
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("OPEN_BRIDGE_SC13");
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_4", true);
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_help->setChapter(4);
+	g_ngi->_chapterManager->setActiveChapter(4);
+	AniObject *handleL = _scene->findAniObjectById(ANI_HANDLE_L, 0);
+	if (handleL && handleL->_hitregion)
+		handleL->_hitregion->_top = -27;
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("OPEN_BRIDGE_SC13");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_4", true);
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_whirligig = _scene->findAniObjectById(ANI_WHIRLGIG_13, 0);
 	_guard = _scene->findAniObjectById(ANI_STOROZH, 0);
@@ -279,10 +275,6 @@ bool Sc13Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc13Controller::OnMessage (1782CC)
 void Sc13Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC13_SHOWGUM") {
 		doShowGum();
 	} else if (message == "MSG_SC13_UPDATEBRIDGE") {
@@ -324,8 +316,6 @@ void Sc13Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc13Controller::UpdateScroll (178520): the guard turns to the side the hero is on
 void Sc13Controller::updateScroll() {
 	FPController::updateScroll();
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_heroLeft && hero()->getCenterF().x < 1022.0f) {
 		_scene->runQueue(QU_STR_RTOL);
 		_heroLeft = false;
@@ -340,8 +330,6 @@ void Sc13Controller::updateScroll() {
 // CSc13Controller::OnUpdate (17859C): INT_095 works only while the hero is right of the bridge
 void Sc13Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	bool heroRight = false;
 	if (isState(sO_Bridge, sO_Convoluted))
 		heroRight = hero()->getCenterF().x >= 1022.0f;

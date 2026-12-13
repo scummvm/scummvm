@@ -92,8 +92,6 @@ public:
 	virtual bool isNeedReact(float x, float y);
 	/** CFPController::CheckTutorial (slot 70): empty here, scenes with a tutorial override it */
 	virtual void checkTutorial() {}
-	/** While false the ported controller methods only call the base (sceneHandlerNN runs it, D02) */
-	virtual bool controllerRunsSceneLogic() const { return false; }
 	/** CGObject::CleanXml (slot 5): resets the state; CScene::CleanXml calls it */
 	void cleanXml() override {}
 	/** CFPController::GetCursorType (14EAC0) */

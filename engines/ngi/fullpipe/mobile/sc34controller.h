@@ -29,7 +29,7 @@
 
 namespace NGI {
 
-/** CSc34Controller (cactus, vent, board, lift); sceneHandler34 runs the scene until wired */
+/** CSc34Controller (cactus, vent, board, lift) */
 class XmlNode;
 
 class Sc34Controller : public FPController {
@@ -43,7 +43,6 @@ public:
 
 	void cleanXml() override;
 	bool canSwipeMan(float x, float y) override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

@@ -70,8 +70,6 @@ void Sc01Controller::createLadder() {
 
 // CSc01Controller::OnUTrubaClick (162574): runs the ladder interaction (PIC_SC1_LADDER)
 void Sc01Controller::onUTrubaClick() {
-	if (!controllerRunsSceneLogic())
-		return;
 	if (!canInterruptManQueue())
 		return;
 	if (!_interactObject || _interactObject->getKey() != PIC_SC1_LADDER) {
@@ -80,43 +78,39 @@ void Sc01Controller::onUTrubaClick() {
 	}
 }
 
-// CSc01Controller::OnShow (1627F8): also done by scene01_initScene until D02
+// CSc01Controller::OnShow (1627F8)
 void Sc01Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(1);
-		g_ngi->_chapterManager->setActiveChapter(1);
-		if (g_ngi->settings()._firstRun)
-			g_ngi->settings()._firstRun = false;
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);
-			g_ngi->_taskManager->activateTask("FIND_BOOT_SC4");
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_help->setChapter(1);
+	g_ngi->_chapterManager->setActiveChapter(1);
+	if (g_ngi->settings()._firstRun)
+		g_ngi->settings()._firstRun = false;
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_1", true);
+		g_ngi->_taskManager->activateTask("FIND_BOOT_SC4");
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
 	_field232 = false;
-	if (controllerRunsSceneLogic()) {
-		_osk = _scene->findPictureObjectById(PIC_SC1_OSK, 0);
-		_osk->_flags &= ~4;
-		_osk2 = _scene->findPictureObjectById(PIC_SC1_OSK2, 0);
-		_osk2->_flags &= ~4;
-		if (PictureObject *heap = _scene->findPictureObjectById(PIC_SC1_KUCHKA, 0)) {
-			if (g_ngi->getState(sO_EggCracker) == sO_DidNotCrackEgg)
-				heap->_flags &= ~4;
-			else
-				heap->_flags |= 4;
-		}
-		if (_scene->_currentEntranceId != TrubaLeft) {
-			if (AniObject *boot = _scene->findAniObjectById(ANI_BOOT_1, 0))
-				boot->_flags &= ~4;
-		}
-		// Android button statics, numbered from 23070
-		g_ngi->lift().enableButton(sO_Level2, 23073);
+	_osk = _scene->findPictureObjectById(PIC_SC1_OSK, 0);
+	_osk->_flags &= ~4;
+	_osk2 = _scene->findPictureObjectById(PIC_SC1_OSK2, 0);
+	_osk2->_flags &= ~4;
+	if (PictureObject *heap = _scene->findPictureObjectById(PIC_SC1_KUCHKA, 0)) {
+		if (g_ngi->getState(sO_EggCracker) == sO_DidNotCrackEgg)
+			heap->_flags &= ~4;
+		else
+			heap->_flags |= 4;
 	}
+	if (_scene->_currentEntranceId != TrubaLeft) {
+		if (AniObject *boot = _scene->findAniObjectById(ANI_BOOT_1, 0))
+			boot->_flags &= ~4;
+	}
+	// Android button statics, numbered from 23070
+	g_ngi->lift().enableButton(sO_Level2, 23073);
 
 	if (const Tutorial *active = g_ngi->_tutorialManager->findActiveTutorial()) {
 		if (_scene->_currentEntranceId == 0 && active->_id == "TUTORIAL_LAST")
@@ -192,16 +186,12 @@ int Sc01Controller::getCursorType(float x, float y) {
 // CSc01Controller::OnMessage (162BC0): the rest is CFPController's
 void Sc01Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message == "MSG_SC1_SHOWOSK") {
-		if (!controllerRunsSceneLogic())
-			return FPController::onMessage(message, param, queue);
 		_osk->_flags |= 4;
 		_osk->_z = 20;
 		_osk2->_z = 21;
 		return;
 	}
 	if (message == "MSG_SC1_SHOWOSK2") {
-		if (!controllerRunsSceneLogic())
-			return FPController::onMessage(message, param, queue);
 		_osk2->_flags |= 4;
 		_osk2->_z = 20;
 		_osk->_z = 21;

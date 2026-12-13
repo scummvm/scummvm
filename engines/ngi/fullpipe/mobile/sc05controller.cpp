@@ -142,17 +142,13 @@ void Sc05Controller::doOtmFeedback() {
 // CSc05Controller::OnShow (16A29C)
 void Sc05Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("FIND_GLASS_SC5");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("FIND_GLASS_SC5");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_handle = _scene->findAniObjectById(ANI_HANDLE, 0);
 	_wacko = _scene->findAniObjectById(ANI_OTMOROZ, 0);
@@ -179,10 +175,6 @@ void Sc05Controller::onShow() {
 
 // CSc05Controller::OnHide (16A4A4)
 void Sc05Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	_wacko->stopMovementToPrev(false);
 	_handle->stopMovementToPrev(false);
 	_handle->_flags |= 4;
@@ -240,10 +232,6 @@ void Sc05Controller::doTestLuke(MessageQueue *queue) {
 
 // CSc05Controller::OnMessage (16A8D0)
 void Sc05Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC5_HANDLEUP") {
 		_handle->moveToStaticChain(ST_HDL_UP);
 		closeLuke();
@@ -279,10 +267,6 @@ void Sc05Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc05Controller::OnUpdate (16AB8C)
 void Sc05Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_pushTime != 0) {
 		if (g_system->getMillis() - _pushTime > 62 &&

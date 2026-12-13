@@ -76,8 +76,6 @@ void Sc29Controller::cleanXml() {
 
 // CSc29Controller::CanSwipeMan (18C9E2): not while the hero rides, nor while the arcade runs
 bool Sc29Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	if (_manIsRiding)
 		return false;
 	return !_arcadeIsOn;
@@ -576,10 +574,6 @@ void Sc29Controller::doWinArcadeNow() {
 
 // CSc29Controller::SkipArcade (18E700): the skip button of the arcade interface
 void Sc29Controller::skipArcade() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::skipArcade();
-		return;
-	}
 	g_ngi->arcadeInterface().scrollOut();
 	doWinArcadeNow();
 	// CFPController::FlurryArcadeSkip (the analytics event) is not ported
@@ -693,17 +687,13 @@ void Sc29Controller::readSettingsXml() {
 // CSc29Controller::OnShow (18EDDC)
 void Sc29Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_manSpeed = 0.024f;
 	_shootDelayMin = 2075.0f;
@@ -764,20 +754,16 @@ void Sc29Controller::onShow() {
 
 // CSc29Controller::OnHide (18F0C8)
 void Sc29Controller::onHide() {
-	if (controllerRunsSceneLogic()) {
-		setSaving(true);
-		// the analytics event of a lost arcade is not ported
-		removeCopies();
-		g_ngi->_hintManager->hideHint(_scene);
-	}
+	setSaving(true);
+	// the analytics event of a lost arcade is not ported
+	removeCopies();
+	g_ngi->_hintManager->hideHint(_scene);
 	FPController::onHide();
 }
 
 // CSc29Controller::OnKeyUp (18F234): cheat keys, W wins the arcade, Q skips it
 void Sc29Controller::onKeyUp(uint32 key) {
 	FPController::onKeyUp(key);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (key == 87) {
 		if (_reachedFarRight)
 			doWinArcadeNow();
@@ -788,8 +774,6 @@ void Sc29Controller::onKeyUp(uint32 key) {
 
 // CSc29Controller::GetCursorType (18F264)
 int Sc29Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_PORTER))
 		return 1;
 	if (g_ngi->_inputController->isObjectHit(PIC_SC29_LTRUBA))
@@ -799,10 +783,6 @@ int Sc29Controller::getCursorType(float x, float y) {
 
 // CSc29Controller::OnUpdate (18F2A4)
 void Sc29Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	// with a dialog over the scene and the hit queue running, the hero gives the position
 	if (g_ngi->_sceneStack.size() > 1) {
@@ -838,8 +818,6 @@ bool Sc29Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 // CSc29Controller::OnMouseLKeyUp (18F394)
 bool Sc29Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyUp(id, x, y);
-	if (!controllerRunsSceneLogic())
-		return result;
 	if (!result && !_manIsRiding && !_arcadeIsOn && _porter->visibleHit(x, y))
 		onClickPorter();
 	return result;
@@ -852,10 +830,6 @@ bool Sc29Controller::onMouseRKeyUp(uint32 id, float x, float y) {
 
 // CSc29Controller::OnMessage (18F3E8): the first message is tested alone, also goes to the base
 void Sc29Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC29_ENABLEPORTER") {
 		_reachedFarRight = true;
 		_rideBackEnabled = false;
@@ -920,8 +894,6 @@ void Sc29Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc29Controller::OnGuiEvent (18F6CC): the arrow buttons jump and bend while the arcade runs
 void Sc29Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
 	FPController::onGuiEvent(id, event);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (event == "press") {
 		if (id == "BTN_ARROW_UP") {
 			if (_arcadeIsOn)
@@ -935,10 +907,6 @@ void Sc29Controller::onGuiEvent(const Common::String &id, const Common::String &
 
 // CSc29Controller::UpdateScroll (18F770)
 void Sc29Controller::updateScroll() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::updateScroll();
-		return;
-	}
 	if (_arcadeIsOn) {
 		const float cameraX = (float)_scene->_x;
 		const float right = cameraX + (float)g_ngi->gameWidth(); // CRender +36

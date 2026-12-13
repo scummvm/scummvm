@@ -39,7 +39,6 @@ public:
 	explicit Sc28Controller(int sceneId);
 	~Sc28Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onSceneInit() override;
 	void onShow() override;
 	void onHide() override;

@@ -36,10 +36,8 @@
 
 namespace NGI {
 
-// Android timers are ms, 83 per Windows tick (8300 * rand + 12450, 41500 * rand + 83000)
 static int scene02_randomDelay(int rangeTicks, int baseTicks) {
-	const int scale = g_ngi->isAndroidFullPipe() ? 83 : 1;
-	return rangeTicks * scale * g_ngi->_rnd.getRandomNumber(32767) / 32767 + baseTicks * scale;
+	return rangeTicks * g_ngi->_rnd.getRandomNumber(32767) / 32767 + baseTicks;
 }
 
 void scene02_initScene(Scene *sc) {
@@ -104,8 +102,7 @@ int sceneHandler02(Command *ex) {
 		break;
 
 	case kMsgUpdate:
-		// Android: CFPController scrolls, Scene::update drives behaviors and audio.
-		if (g_ngi->_aniMan2 && !g_ngi->isAndroidFullPipe()) {
+		if (g_ngi->_aniMan2) {
 			if (g_ngi->_aniMan2->pivotX() < g_ngi->_sceneRect.left + 200)
 				g_ngi->_currentScene->_x = g_ngi->_aniMan2->pivotX() - g_ngi->_sceneRect.left - 300;
 
@@ -117,7 +114,7 @@ int sceneHandler02(Command *ex) {
 
 		if (g_vars->scene02_boxOpen) {
 			if (g_vars->scene02_boxDelay >= 1) {
-				g_vars->scene02_boxDelay -= g_ngi->isAndroidFullPipe() ? ex->_param : 1;
+				g_vars->scene02_boxDelay -= 1;
 			} else if (g_ngi->_floaters->_flies.size() >= 1) {
 				if (g_ngi->_floaters->_flies[0].y == -50) {
 					g_ngi->_floaters->deleteAllFlies();
@@ -132,12 +129,10 @@ int sceneHandler02(Command *ex) {
 			}
 		}
 
-		g_ngi->_floaters->onUpdate(g_ngi->isAndroidFullPipe() ? ex->_param : 1);
-		if (!g_ngi->isAndroidFullPipe()) {
-			g_ngi->_behaviorManager->update();
+		g_ngi->_floaters->onUpdate(1);
+		g_ngi->_behaviorManager->update();
 
-			g_ngi->startSceneTrack();
-		}
+		g_ngi->startSceneTrack();
 		break;
 
 	default:

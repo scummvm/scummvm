@@ -29,13 +29,12 @@
 
 namespace NGI {
 
-/** CSc35Controller (lift, hose, flag, flies); sceneHandler35 runs the scene until wired */
+/** CSc35Controller (lift, hose, flag, flies) */
 class Sc35Controller : public FPController {
 public:
 	explicit Sc35Controller(int sceneId);
 	~Sc35Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

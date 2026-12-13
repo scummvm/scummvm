@@ -26,7 +26,7 @@
 
 namespace NGI {
 
-/** CSc22Controller (sack, stool, handle); sceneHandler22 runs the scene until wired */
+/** CSc22Controller (sack, stool, handle) */
 class Sc22Controller : public FPController {
 public:
 	explicit Sc22Controller(int sceneId);
@@ -34,7 +34,6 @@ public:
 
 	void cleanXml() override;
 	bool canSwipeMan(float x, float y) override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

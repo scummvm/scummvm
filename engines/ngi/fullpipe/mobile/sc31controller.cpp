@@ -52,19 +52,15 @@ void Sc31Controller::doTestCactus(MessageQueue *queue) {
 // CSc31Controller::OnShow (18FEE4)
 void Sc31Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(8);
-		g_ngi->_chapterManager->setActiveChapter(9);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_9", true);
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_help->setChapter(8);
+	g_ngi->_chapterManager->setActiveChapter(9);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_9", true);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_chantTimer = 0;
 	_cactus = _scene->findAniObjectById(ANI_CACTUS_31, 0);
@@ -86,8 +82,6 @@ void Sc31Controller::onShow() {
 
 // CSc31Controller::GetCursorType (1900F4)
 int Sc31Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (!g_ngi->_inputController->isObjectHit(PIC_SC31_DTRUBA))
 		return FPController::getCursorType(x, y);
 	if (!(_cactus->_flags & 4))
@@ -98,8 +92,6 @@ int Sc31Controller::getCursorType(float x, float y) {
 // CSc31Controller::OnUpdate (190158)
 void Sc31Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_chantTimer > 0) {
 		_chantTimer--;
 		if (_chantTimer == 0)
@@ -109,24 +101,20 @@ void Sc31Controller::onUpdate(uint32 elapsed) {
 
 // CSc31Controller::OnMouseLKeyUp (190190)
 bool Sc31Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (controllerRunsSceneLogic() && (_cactus->_flags & 4) && _cactus->currMovement())
+	if ((_cactus->_flags & 4) && _cactus->currMovement())
 		return false;
 	return FPController::onMouseLKeyUp(id, x, y);
 }
 
 // CSc31Controller::OnMouseLKeyDown (1901B0)
 bool Sc31Controller::onMouseLKeyDown(uint32 id, float x, float y) {
-	if (controllerRunsSceneLogic() && (_cactus->_flags & 4) && _cactus->currMovement())
+	if ((_cactus->_flags & 4) && _cactus->currMovement())
 		return false;
 	return FPController::onMouseLKeyDown(id, x, y);
 }
 
 // CSc31Controller::OnMessage (1901D0)
 void Sc31Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC31_PULL") {
 		_plusMinus->setStatic(_plusMinus->currStatics()->_id == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SC15_STOPCHANTING") {

@@ -55,17 +55,13 @@ void Sc12Controller::startFly() {
 // CSc12Controller::OnShow (17757C)
 void Sc12Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("GET_BOOT_SC12");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("GET_BOOT_SC12");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_flyPack->init(g_ngi->_stateManager->getRootData("SC_12"), _scene);
 	_flyPending = g_ngi->getStateId(sO_Fly_12) != 0;
@@ -81,10 +77,6 @@ void Sc12Controller::onShow() {
 
 // CSc12Controller::OnMessage (17777C)
 void Sc12Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC12_CHANGE_SLONIK") {
 		g_ngi->setState(sO_Elephantine, sO_IsSleeping);
 		getGameLoaderInteractionController()->setActive("INT_052", SC_12, ANI_SLONIK, 0.0f, 0.0f);
@@ -96,10 +88,6 @@ void Sc12Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc12Controller::OnHide (177880)
 void Sc12Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	if (isState(sO_Elephantine, sO_WithJug))
 		g_ngi->setState(sO_Elephantine, sO_IsSleeping);
 	_flyPack->deleteAllFlies();
@@ -108,8 +96,6 @@ void Sc12Controller::onHide() {
 
 // CSc12Controller::GetCursorType (177934): the sleeping elephant girl takes an item
 int Sc12Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (!g_ngi->_inputController->isObjectHit(_elephant))
 		return FPController::getCursorType(x, y);
 	bool takes = false;
@@ -127,10 +113,6 @@ bool Sc12Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc12Controller::OnUpdate (1779E0)
 void Sc12Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_flyPending) {
 		const int time = _flyTimer;

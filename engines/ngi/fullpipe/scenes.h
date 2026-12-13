@@ -25,7 +25,6 @@
 namespace NGI {
 
 struct Bat;
-class BitmapFont;
 struct BehaviorMove;
 struct Hanger;
 class AniHandler;
@@ -63,10 +62,6 @@ void scene03_initScene(Scene *sc);
 int sceneHandler03(Command *cmd);
 
 int scene04_updateCursor();
-/** CSc04Controller::OnMouseLKeyUp: click on the ladder, the plank or the hero on the ladder */
-bool scene04_click(Common::Point pos);
-/** CSc04Controller::SkipArcade */
-void scene04_skipArcade();
 void scene04_initScene(Scene *sc);
 void scene04_readSettingsXml();
 int sceneHandler04(Command *cmd);
@@ -227,7 +222,6 @@ int sceneHandlerDbgMenu(Command *cmd);
 class Vars {
 public:
 	Vars();
-	~Vars();
 
 	GameVar *swallowedEgg1;
 	GameVar *swallowedEgg2;
@@ -248,10 +242,6 @@ public:
 	bool scene02_boxOpen;
 
 	AniObject *scene03_eggeater;
-	// Android: hint over the scene with the eggs still wanted (CSc03Controller +244 time, +248 text)
-	Common::String scene03_hintText;
-	int scene03_hintTimer;
-	BitmapFont *scene03_hintFont;
 	AniObject *scene03_domino;
 
 	PictureObject *scene04_bottle;
@@ -276,15 +266,6 @@ public:
 	bool scene04_coinPut;
 	bool scene04_soundPlaying;
 	bool scene04_dudeOnLadder;
-	bool scene04_cameraLocked; // CSc04Controller +581: camera held at x 380 (arcade or hand)
-	bool scene04_demoScroll; // +764: the camera shows the scene when it is entered the first time
-	bool scene04_hintPending; // +741: show the three arcade icons when the hero climbs the ladder
-	bool scene04_kozawInBottle; // +740: a kozawka was put into the bottle
-	bool scene04_ladderActed; // +757: the hero jumped or the hand started, no more ladder arrow
-	PictureObject *scene04_ladderArrow; // +744: PIC_SC_4_ARROW_1, hero idle on the ladder
-	int scene04_ladderTimer; // +748: milliseconds since the hero stopped on the ladder, -1 stopped
-	int scene04_blinkTimer; // +752: the arrow wiggles every 174 ms, -1 stopped
-	bool scene04_blinkToggle; // +756
 
 	int scene04_dynamicPhaseIndex;
 	int scene04_sceneClickX;
@@ -319,11 +300,6 @@ public:
 	float scene04_kozawDelayK; // sc_4_settings.xml: KOZAWKA frameDelayK, startDelay, CLOCK frameDelayK
 	float scene04_kozawStartDelay;
 	float scene04_clockDelayK;
-	bool scene04_musicStopped; // MSG_STOP_MUS: the stop jingle plays, the loop must not restart
-	bool scene04_ballFromRight; // the next big ball comes from the right
-	bool scene04_ballSlow;
-	AniObject *scene04_lamps;
-	uint32 scene04_tickTime; // Android: milliseconds not yet used by a Windows tick (83 ms)
 	int scene04_musicStage;
 
 

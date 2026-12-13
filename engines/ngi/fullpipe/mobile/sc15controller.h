@@ -28,13 +28,12 @@ namespace NGI {
 
 class PictureObject;
 
-/** CSc15Controller (lift, grandma, chanting); sceneHandler15 runs the scene until wired */
+/** CSc15Controller (lift, grandma, chanting) */
 class Sc15Controller : public FPController {
 public:
 	explicit Sc15Controller(int sceneId);
 	~Sc15Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

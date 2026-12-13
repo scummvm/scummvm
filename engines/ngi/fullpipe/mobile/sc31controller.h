@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc31Controller (cactus, pull switch); sceneHandler31 runs the scene until wired */
+/** CSc31Controller (cactus, pull switch) */
 class Sc31Controller : public FPController {
 public:
 	explicit Sc31Controller(int sceneId);
 	~Sc31Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

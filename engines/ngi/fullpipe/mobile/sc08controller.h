@@ -33,7 +33,7 @@ namespace NGI {
 
 class GuiElement;
 
-/** CSc08Controller (the conductor's baton scene), runs only when controllerRunsSceneLogic() */
+/** CSc08Controller (the conductor's baton scene) */
 class Sc08Controller : public FPController {
 public:
 	explicit Sc08Controller(int sceneId);
@@ -44,7 +44,6 @@ public:
 	void cleanXml() override;
 	void skipArcade() override;
 	void checkTutorial() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onKeyUp(uint32 key) override;

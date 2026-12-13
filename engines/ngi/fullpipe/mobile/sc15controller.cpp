@@ -50,18 +50,14 @@ Sc15Controller::~Sc15Controller() {
 // CSc15Controller::OnShow (17AFA4)
 void Sc15Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_chapterManager->setActiveChapter(5);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_5", true);
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_chapterManager->setActiveChapter(5);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_5", true);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_offsetY = 300;
 	_marginY = 200;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_chantTimer = 0;
 	g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, kExitHidden);
@@ -114,8 +110,7 @@ void Sc15Controller::onShow() {
 
 // CSc15Controller::OnHide (17B678)
 void Sc15Controller::onHide() {
-	if (controllerRunsSceneLogic())
-		_walkQueue = nullptr;
+	_walkQueue = nullptr;
 	FPController::onHide();
 }
 
@@ -123,8 +118,6 @@ void Sc15Controller::onHide() {
 int Sc15Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC15_LTRUBA))
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -133,8 +126,6 @@ int Sc15Controller::getCursorType(float x, float y) {
 // CSc15Controller::OnUpdate (17B6F4)
 void Sc15Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_chantTimer > 0) {
 		_chantTimer--;
 		if (_chantTimer == 0)
@@ -158,10 +149,6 @@ bool Sc15Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc15Controller::OnMessage (17B764)
 void Sc15Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC15_PULL") {
 		_plusMinus->setStatic(_plusMinus->currStatics()->_id == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SC15_LADDERTOBACK") {

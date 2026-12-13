@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc30Controller (lift, leg, pots); sceneHandler30 runs the scene until wired */
+/** CSc30Controller (lift, leg, pots) */
 class Sc30Controller : public FPController {
 public:
 	explicit Sc30Controller(int sceneId);
 	~Sc30Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

@@ -43,18 +43,7 @@
 
 namespace NGI {
 
-// Button statics: 23070 (scene) or 23040 (big view) + 3 * n: normal, pushed (+1), hilite (+2)
-static const int kLiftButtonBase = 23070;
-static const int kLiftButtonCount = 10;
-
-static bool lift_isAndroidButton(int objid) {
-	return objid >= kLiftButtonBase && objid < kLiftButtonBase + 3 * kLiftButtonCount;
-}
-
 int NGIEngine::lift_getButtonIdP(int objid) {
-	if (isAndroidFullPipe())
-		return lift_isAndroidButton(objid) ? objid + 1 : 0;
-
 	switch (objid) {
 	case ST_LBN_0N:
 		return ST_LBN_0P;
@@ -92,9 +81,6 @@ int NGIEngine::lift_getButtonIdP(int objid) {
 }
 
 int NGIEngine::lift_getButtonIdH(int objid) {
-	if (isAndroidFullPipe())
-		return lift_isAndroidButton(objid) ? objid + 1 : 0;
-
 	switch (objid) {
 	case ST_LBN_0P:
 		return ST_LBN_0H;
@@ -132,9 +118,6 @@ int NGIEngine::lift_getButtonIdH(int objid) {
 }
 
 int NGIEngine::lift_getButtonIdN(int objid) {
-	if (isAndroidFullPipe())
-		return lift_isAndroidButton(objid) ? kLiftButtonBase + (objid - kLiftButtonBase) / 3 * 3 : 0;
-
 	switch (objid) {
 	case ST_LBN_0H:
 	case ST_LBN_0N:
@@ -196,18 +179,6 @@ static GameVar *lift_buttonStates() {
 	return g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
 }
 
-// the Windows scene code names the normal statics (ST_LBN_2N ...), Android counts from 23070
-static int lift_androidButton(int windowsStaticsId) {
-	static const int normal[10] = { ST_LBN_0N, ST_LBN_1N, ST_LBN_2N, ST_LBN_3N, ST_LBN_4N, ST_LBN_5N, ST_LBN_6N, ST_LBN_7N, ST_LBN_8N, ST_LBN_9N };
-
-	for (int floor = 0; floor < 10; ++floor) {
-		if (normal[floor] == windowsStaticsId)
-			return kLiftButtonBase + 3 * (floor == 0 ? 9 : floor - 1);
-	}
-
-	return windowsStaticsId;
-}
-
 // CSingleton<CLift>::GetInst
 Lift &NGIEngine::lift() {
 	if (!_liftManager)
@@ -216,30 +187,13 @@ Lift &NGIEngine::lift() {
 }
 
 void NGIEngine::lift_setButton(const char *name, int state) {
-	// the scene code of the Windows game passes the normal statics of the button of the floor
-	if (isAndroidFullPipe()) {
-		lift().enableButton(name, lift_androidButton(state));
-		return;
-	}
-
 	GameVar *var = lift_buttonStates();
 
 	if (var)
 		var->setSubVarAsInt(name, state);
 }
 
-// CLift::ResetButtons (CStateManager::SetStartStates): every button starts pushed
-void NGIEngine::lift_resetButtons() {
-	if (isAndroidFullPipe())
-		lift().resetButtons();
-}
-
 void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
-	if (isAndroidFullPipe()) {
-		lift().initLift(sc, _aniMan, enterSeq, exitSeq);
-		return;
-	}
-
 	_lastLiftButton = nullptr;
 
 	_liftEnterMQ = sc->findMessageQueue(enterSeq);
@@ -289,10 +243,6 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 }
 
 void NGIEngine::lift_exitSeq(Command *cmd) {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	if (cmd) {
 		MessageQueue *mq = _globalMessageQueueList->getMessageQueueById(cmd->_parId);
 
@@ -356,10 +306,6 @@ void NGIEngine::lift_exitSeq(Command *cmd) {
 }
 
 void NGIEngine::lift_closedoorSeq() {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	if (_lift->currMovement()) {
 		if (_lift->currMovement()->_id == MV_LFT_CLOSE) {
 			_lift->setQueue(nullptr);
@@ -397,10 +343,6 @@ void NGIEngine::lift_closedoorSeq() {
 }
 
 void NGIEngine::lift_walkAndGo() {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	MessageQueue *mq;
 	Command *ex;
 
@@ -444,10 +386,6 @@ void NGIEngine::lift_walkAndGo() {
 }
 
 void NGIEngine::lift_openLift() {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	if (_lift->currMovement()) {
 		if (_lift->currMovement()->_id == MV_LFT_OPEN) {
 			_lift->setQueue(nullptr);
@@ -473,19 +411,11 @@ void NGIEngine::lift_openLift() {
 }
 
 void NGIEngine::lift_clickButton() {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	if (_lastLiftButton)
 		lift_walkAndGo();
 }
 
 void NGIEngine::lift_goAnimation() {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	if (_lastLiftButton) {
 		int parentId = _currentScene->_sceneId;
 		int buttonId = lift_getButtonIdN(_lastLiftButton->currStatics()->_id);
@@ -537,10 +467,6 @@ void NGIEngine::lift_goAnimation() {
 }
 
 void NGIEngine::lift_animateButton(AniObject *button) {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	int butId = lift_getButtonIdP(button->currStatics()->_id);
 
 	if (butId && butId != button->currStatics()->_id) {
@@ -578,20 +504,12 @@ void NGIEngine::lift_animateButton(AniObject *button) {
 }
 
 void NGIEngine::lift_startExitQueue() {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	MessageQueue *mq = new MessageQueue(_liftExitMQ, 0, 0);
 
 	mq->run(nullptr);
 }
 
 void NGIEngine::lift_hoverButton(Command *cmd) {
-	// Android: CFPController::OnMessage (CLift) gets the lift messages, the scene handlers too
-	if (isAndroidFullPipe())
-		return;
-
 	if (_lastLiftButton) {
 		if (!(cmd->_param & 2) || _liftX != cmd->_x || _liftY != cmd->_y) {
 			_lastLiftButton->setCurStatics(_lastLiftButton->getStatic(lift_getButtonIdN(_lastLiftButton->currStatics()->_id)));
@@ -601,9 +519,6 @@ void NGIEngine::lift_hoverButton(Command *cmd) {
 }
 
 bool NGIEngine::lift_checkButton(const char *varName) {
-	if (isAndroidFullPipe())
-		return lift().isButtonEnabled(varName);
-
 	GameVar *var = lift_buttonStates();
 
 	if (var)
@@ -613,11 +528,6 @@ bool NGIEngine::lift_checkButton(const char *varName) {
 }
 
 void NGIEngine::lift_setButtonStatics(Scene *sc, int buttonId) {
-	if (isAndroidFullPipe()) {
-		lift().enableButton(sc, buttonId);
-		return;
-	}
-
 	Common::Array<AniObject *> &anis = sc->_aniObjects;
 
 	for (uint i = 0; i < anis.size(); i++) {

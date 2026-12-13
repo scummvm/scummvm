@@ -99,15 +99,11 @@ void Sc20Controller::updateLockable() {
 // CSc20Controller::OnShow (1807C0)
 void Sc20Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_grandma = _scene->findAniObjectById(ANI_GRANDMA_20, 0);
 	_stool = _scene->findAniObjectById(ANI_STOOL_20, 0);
@@ -139,16 +135,13 @@ void Sc20Controller::onShow() {
 
 // CSc20Controller::OnHide (180C54)
 void Sc20Controller::onHide() {
-	if (controllerRunsSceneLogic())
-		_flyPack->deleteAllFlies();
+	_flyPack->deleteAllFlies();
 	FPController::onHide();
 }
 
 // CSc20Controller::OnUpdate (180C6A)
 void Sc20Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	const int time = _flyTimer;
 	_flyTimer = time - elapsed;
 	if (_flyTimer <= 0)
@@ -158,10 +151,6 @@ void Sc20Controller::onUpdate(uint32 elapsed) {
 
 // CSc20Controller::OnMessage (180C94)
 void Sc20Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC20_UPDATELOCKABLE")
 		updateLockable();
 	else

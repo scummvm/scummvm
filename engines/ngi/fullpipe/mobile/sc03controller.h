@@ -32,12 +32,11 @@ class Command;
 struct LogicState;
 class MessageQueue;
 
-/** CSc03Controller: the egg eater; runs the scene logic, see docs/android-sc03-switch-notes.md */
+/** CSc03Controller: the egg eater */
 class Sc03Controller : public FPController {
 public:
 	explicit Sc03Controller(int sceneId);
 
-	bool controllerRunsSceneLogic() const override { return true; }
 
 	void cleanXml() override;
 	void checkTutorial() override;

@@ -40,17 +40,13 @@ Sc36Controller::~Sc36Controller() {
 // CSc36Controller::OnShow (194834)
 void Sc36Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("USE_ROTOHRUST_SC36");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("USE_ROTOHRUST_SC36");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_rotohrust = _scene->findAniObjectById(ANI_ROTOHRUST, 0);
 	_scissors = _scene->findAniObjectById(ANI_SCISSORS_36, 0);
@@ -58,8 +54,6 @@ void Sc36Controller::onShow() {
 
 // CSc36Controller::GetCursorType (1948CC): the open rotohrust shows the hand
 int Sc36Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_ROTOHRUST) && _rotohrust->currStatics()->_id == ST_RHT_OPEN)
 		return 3;
 	g_ngi->_inputController->isObjectHit(PIC_SC36_MASK); // result unused, as in the original

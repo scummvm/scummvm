@@ -108,15 +108,11 @@ void Sc10Controller::onSceneInit() {
 // CSc10Controller::OnShow (173D20)
 void Sc10Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_gum = _scene->findAniObjectById(ANI_GUM, 0);
 	_pack = _scene->findAniObjectById(ANI_PACHKA, 0);
@@ -142,8 +138,6 @@ void Sc10Controller::onShow() {
 int Sc10Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if ((g_ngi->_inputController->isObjectHit(_gum) || g_ngi->_inputController->isObjectHit(_pack)) && _gumEnabled)
 		return !canTakeGum() + 118;
 	return FPController::getCursorType(x, y);
@@ -165,10 +159,6 @@ bool Sc10Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc10Controller::OnMessage (173FAC)
 void Sc10Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC10_CLICKGUM") {
 		onClickGum();
 	} else if (message == "MSG_SC10_HIDEGUM") {
@@ -187,8 +177,6 @@ void Sc10Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc10Controller::OnUpdate (174084)
 void Sc10Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	_highlight->update(elapsed, canTakeGum() ? (_gum->_flags & 4) != 0 : false);
 }
 

@@ -29,13 +29,12 @@
 
 namespace NGI {
 
-/** CSc12Controller (the elephant girl and the fly); sceneHandler12 runs the scene until wired */
+/** CSc12Controller (the elephant girl and the fly) */
 class Sc12Controller : public FPController {
 public:
 	explicit Sc12Controller(int sceneId);
 	~Sc12Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

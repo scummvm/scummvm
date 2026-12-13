@@ -45,7 +45,6 @@ public:
 	void checkTutorial() override;
 	void onRemoveCopies() override;
 	void onSceneInit() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onKeyUp(uint32 key) override;

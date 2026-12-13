@@ -51,21 +51,17 @@ Sc24Controller::~Sc24Controller() {
 // CSc24Controller::OnShow (184800)
 void Sc24Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(7);
-		g_ngi->_chapterManager->setActiveChapter(7);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_7", true);
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_help->setChapter(7);
+	g_ngi->_chapterManager->setActiveChapter(7);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_7", true);
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_water = _scene->findAniObjectById(ANI_WATER24, 0);
 	_jet = _scene->findAniObjectById(ANI_JET24, 0);
@@ -122,8 +118,6 @@ int Sc24Controller::getCursorType(float x, float y) {
 // CSc24Controller::OnUpdate (184D18)
 void Sc24Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_poolFilled && !_water->currMovement()) {
 		if (_waterLowers)
 			_water->startMovement(MV_WTR24_FLOWLOWER, 0, -1);
@@ -136,10 +130,6 @@ void Sc24Controller::onUpdate(uint32 elapsed) {
 
 // CSc24Controller::OnMessage (184DAC)
 void Sc24Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC24_START_SOUND") {
 		if (isState(sO_Pool, sO_Overflowed))
 			g_ngi->playSound(SND_24_007, 1);

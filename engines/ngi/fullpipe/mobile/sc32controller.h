@@ -29,7 +29,7 @@
 
 namespace NGI {
 
-/** CSc32Controller (lift, cactus, ladder); sceneHandler32 runs the scene until wired */
+/** CSc32Controller (lift, cactus, ladder) */
 class XmlNode;
 
 class Sc32Controller : public FPController {
@@ -42,7 +42,6 @@ public:
 	~Sc32Controller() override;
 
 	void onSceneInit() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

@@ -41,8 +41,6 @@ public:
 	explicit Sc04Controller(int sceneId);
 	~Sc04Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
-	// the methods that scene04.cpp implements (they work on g_vars->scene04_*)
 	void onShow() override;
 	void onRender(Common::Point scroll) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
@@ -60,7 +58,7 @@ public:
 	void onUpdate(uint32 elapsed) override;
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 
-	/** CSc04Controller::OnShow before / behind the margins (when controllerRunsSceneLogic()) */
+	/** CSc04Controller::OnShow before / behind the margins */
 	void onShowScene();
 	void onShowSceneState();
 	/** CSc04Controller::SkipArcade on the members (scene04.cpp skipArcade works on g_vars) */

@@ -81,32 +81,27 @@ void Sc02Controller::onClickLadder() {
 	}
 }
 
-// CSc02Controller::OnShow (1631A0): visit the scene, camera, Guv, ladder, box, flies, then the
-// egg tutorial. The logic of scene02_initScene waits for controllerRunsSceneLogic();
-// VisitScene is unguarded (it adds the scene once)
+// CSc02Controller::OnShow (1631A0): visit the scene, camera, Guv, ladder, box, flies, egg tutorial
 void Sc02Controller::onShow() {
 	FPController::onShow();
-	const bool sceneLogic = controllerRunsSceneLogic();
 	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
 	_offsetY = 300;
 	_guvTheDrawer = _scene->findAniObjectById(ANI_DADAYASHIK, 0);
-	if (sceneLogic) {
-		if (g_ngi->getState(sO_GuvTheDrawer) == sO_IsSleeping)
-			_guvTheDrawer->setStatic(ST_DYAS_LIES, false); // the original passes mirror 0 (163238: R2 = 0)
-		_scene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags |= 4;
-		_boxDelay = 0;
-		AniObject *box = _scene->findAniObjectById(ANI_SC2_BOX, 0);
-		if (box && (box->_flags & 4)) {
-			_boxOpen = false;
-		} else {
-			_boxOpen = true;
-			_boxDelay = scaledRandom(8300) + 12450;
-		}
-		_flyPack->init(g_ngi->_stateManager->getRootData("SC_2"), _scene);
+	if (g_ngi->getState(sO_GuvTheDrawer) == sO_IsSleeping)
+		_guvTheDrawer->setStatic(ST_DYAS_LIES, false); // the original passes mirror 0 (163238: R2 = 0)
+	_scene->findPictureObjectById(PIC_SC2_LADDER, 0)->_flags |= 4;
+	_boxDelay = 0;
+	AniObject *box = _scene->findAniObjectById(ANI_SC2_BOX, 0);
+	if (box && (box->_flags & 4)) {
+		_boxOpen = false;
+	} else {
+		_boxOpen = true;
+		_boxDelay = scaledRandom(8300) + 12450;
 	}
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_2"), _scene);
 	_eggInteracting = false;
 	_tutorial = "TUTORIAL_DO_EGG";
 	g_ngi->_tutorialManager->findTutorial("TUTORIAL_USE_LADDER")->setState(4);
@@ -127,10 +122,6 @@ int Sc02Controller::getCursorType(float x, float y) {
 
 // CSc02Controller::OnUpdate (163388): the box lets a fly out, takes it back later; the flies move
 void Sc02Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_boxOpen) {
 		if (_boxDelay > 0) {
@@ -157,14 +148,10 @@ void Sc02Controller::onUpdate(uint32 elapsed) {
 }
 
 // CSc02Controller::OnMessage (163450): ladder, man put up (MSG_SC2_PUTMANUP: z 0), grit
-// (INT_277_1), egg end; ladder and man are also in sceneHandler02 (guarded the same way)
+// (INT_277_1), egg end
 void Sc02Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message == "MSG_SC2_END_INTER") {
 		_eggInteracting = false;
-		return;
-	}
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
 		return;
 	}
 	if (message == "MSG_SC2_HIDELADDER") {

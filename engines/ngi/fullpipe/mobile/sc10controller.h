@@ -31,14 +31,13 @@ namespace NGI {
 
 class PictureObject;
 
-/** CSc10Controller (lift, gum of the blower); sceneHandler10 runs the scene until wired */
+/** CSc10Controller (lift, gum of the blower) */
 class Sc10Controller : public FPController {
 public:
 	explicit Sc10Controller(int sceneId);
 	~Sc10Controller() override;
 
 	void onSceneInit() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	bool onMouseLKeyDown(uint32 id, float x, float y) override;

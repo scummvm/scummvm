@@ -280,15 +280,11 @@ void Sc16Controller::onSceneInit() {
 // CSc16Controller::OnShow (17C4BC)
 void Sc16Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_children.clear();
 	_boy = nullptr;
@@ -337,10 +333,6 @@ void Sc16Controller::onShow() {
 
 // CSc16Controller::OnHide (17C858)
 void Sc16Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	if (_boy) {
 		_boy->stopMovement();
 		_boy->_flags &= ~4;
@@ -357,8 +349,6 @@ void Sc16Controller::onHide() {
 
 // CSc16Controller::GetCursorType (17C8B4): the tumba takes an item, the full mug can be taken
 int Sc16Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_SC16_TUMBA) && !g_ngi->_inputController->getObject())
 		return 1;
 	if (g_ngi->_inputController->isObjectHit(ANI_MUG) && _mug->currStatics()->_id == ST_MUG_FULL)
@@ -368,10 +358,6 @@ int Sc16Controller::getCursorType(float x, float y) {
 
 // CSc16Controller::OnUpdate (17C90C)
 void Sc16Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	if (_childrenMode) {
 		if (_countChildren) {
@@ -395,10 +381,6 @@ void Sc16Controller::onUpdate(uint32 elapsed) {
 
 // CSc16Controller::OnMessage (17C9A0)
 void Sc16Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC16_HIDEWIRE") {
 		doHideWire();
 	} else if (message == "MSG_SC16_SHOWWIRE") {

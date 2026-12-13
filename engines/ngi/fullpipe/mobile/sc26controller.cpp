@@ -232,20 +232,16 @@ bool Sc26Controller::onClickVent(AniObject *vent) {
 // CSc26Controller::OnShow (187E10)
 void Sc26Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		_chi = _scene->findAniObjectById(ANI_CHHI, 0);
-		_drop = _scene->findAniObjectById(ANI_DROP_26, 0);
-		_sockPicture = _scene->findPictureObjectById(PIC_SC26_SOCK, 0);
-		_sock = _scene->findAniObjectById(ANI_SOCK_26, 0);
-		_vent = _scene->findAniObjectById(ANI_VENT, 0);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	_chi = _scene->findAniObjectById(ANI_CHHI, 0);
+	_drop = _scene->findAniObjectById(ANI_DROP_26, 0);
+	_sockPicture = _scene->findPictureObjectById(PIC_SC26_SOCK, 0);
+	_sock = _scene->findAniObjectById(ANI_SOCK_26, 0);
+	_vent = _scene->findAniObjectById(ANI_VENT, 0);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	setAniState();
 	if (isState(sO_Valve1_26, sO_Opened))
@@ -255,8 +251,6 @@ void Sc26Controller::onShow() {
 
 // CSc26Controller::GetCursorType (187F24)
 int Sc26Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit)
 		return FPController::getCursorType(x, y);
@@ -274,8 +268,6 @@ void Sc26Controller::onUpdate(uint32 elapsed) {
 
 // CSc26Controller::OnMouseLKeyUp (187F6C)
 bool Sc26Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 	VisibleObject *hit = g_ngi->_inputController->getInteractHitObject();
 	if (!hit || (uint16)hit->_id != ANI_VENT)
 		return FPController::onMouseLKeyUp(id, x, y);
@@ -285,10 +277,6 @@ bool Sc26Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc26Controller::OnMessage (187FB0)
 void Sc26Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC26_CLICKVENT") {
 		const int fullId = atoi(param.c_str());
 		_vent = _scene->findAniObjectById(fullId & 0xFFFF, fullId >> 16);

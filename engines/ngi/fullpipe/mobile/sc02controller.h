@@ -30,14 +30,11 @@
 
 namespace NGI {
 
-/** CSc02Controller: tutorials, VisitScene, margins and helpers are active; the rest waits for
-    controllerRunsSceneLogic() (docs/android-sc02-switch-notes.md) */
+/** CSc02Controller: tutorials, VisitScene, margins and helpers */
 class Sc02Controller : public FPController {
 public:
 	explicit Sc02Controller(int sceneId);
 	void cleanXml() override;
-	/** The scene logic is this controller's (D02): scenes.cpp does not hook sceneHandler0N */
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

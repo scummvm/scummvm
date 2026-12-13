@@ -30,14 +30,13 @@
 
 namespace NGI {
 
-/** CSc16Controller (children, mug, bearded man); sceneHandler16 runs the scene until wired */
+/** CSc16Controller (children, mug, bearded man) */
 class Sc16Controller : public FPController {
 public:
 	explicit Sc16Controller(int sceneId);
 	~Sc16Controller() override;
 
 	void onSceneInit() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

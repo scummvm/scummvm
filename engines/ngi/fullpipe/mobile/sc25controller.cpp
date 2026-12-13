@@ -409,15 +409,11 @@ void Sc25Controller::doStartBeardeds() {
 // CSc25Controller::OnShow (185F08)
 void Sc25Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_water = _scene->findAniObjectById(ANI_WATER25, 0);
 	_board = _scene->findAniObjectById(ANI_BOARD25, 0);
@@ -479,7 +475,7 @@ void Sc25Controller::onHide() {
 
 // CSc25Controller::GetCursorType (1862D8)
 int Sc25Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic() || !_waterPresent)
+	if (!_waterPresent)
 		return FPController::getCursorType(x, y);
 
 	CursorController *cursor = g_ngi->_inputController;
@@ -499,8 +495,6 @@ int Sc25Controller::getCursorType(float x, float y) {
 // CSc25Controller::OnUpdate (186374)
 void Sc25Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 
 	if (_beardedsActive) {
 		_beardedTimer += elapsed;
@@ -519,7 +513,7 @@ void Sc25Controller::onUpdate(uint32 elapsed) {
 // CSc25Controller::OnMouseLKeyUp (186448)
 bool Sc25Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool handled = FPController::onMouseLKeyUp(id, x, y);
-	if (!controllerRunsSceneLogic() || handled)
+	if (handled)
 		return handled;
 
 	CursorController *cursor = g_ngi->_inputController;
@@ -576,10 +570,6 @@ void Sc25Controller::onRender(Common::Point scroll) {
 
 // CSc25Controller::OnMessage (1865EC)
 void Sc25Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 
 	if (message == "MSG_SC25_ENTERTRUBA") {
 		tryBoardToTruba();
@@ -618,10 +608,6 @@ void Sc25Controller::onMessage(const Common::String &message, const Common::Stri
 
 // CSc25Controller::UpdateScroll (1868BC)
 void Sc25Controller::updateScroll() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::updateScroll();
-		return;
-	}
 
 	bool started = true;
 	Interact *interact = getGameLoaderInteractionController()->findInteractionByName("INT_144");
