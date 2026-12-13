@@ -366,6 +366,9 @@ void Sc06Controller::doTakeBall() {
 void Sc06Controller::onBallClick() {
 	if (!_currentBall || _currentBall->currMovement() || _currentBall->getStaticsId() != ST_NBL_NORM)
 		return;
+	// 201611: Mumsy has left, the ball is not taken
+	if (g_ngi->_gameVersion >= 201611 && isState(sO_BigMumsy, sO_IsGone))
+		return;
 
 	const Vector2 center = hero()->getCenterF();
 	if ((fabsf(1158.0f - center.x) <= 2.0f && fabsf(452.0f - center.y) <= 2.0f && !hero()->currMovement() && hero()->getStaticsId() == ST_MAN_RIGHT &&
@@ -900,6 +903,8 @@ int Sc06Controller::getCursorType(float x, float y) {
 	} else if (!g_ngi->_inputController->isObjectHit(_currentBall)) {
 		return FPController::getCursorType(x, y);
 	}
+	if (g_ngi->_gameVersion >= 201611 && isState(sO_BigMumsy, sO_IsGone))
+		return FPController::getCursorType(x, y);
 	return 1;
 }
 
