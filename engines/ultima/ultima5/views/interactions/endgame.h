@@ -55,6 +55,8 @@ private:
 		byte _tile = 0;
 		byte _x = 0;
 		byte _y = 0;
+		byte _frame = 0;
+		byte _animation = 0;
 	};
 
 	State _state = STATE_GREETED;

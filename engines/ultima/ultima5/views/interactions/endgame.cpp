@@ -21,6 +21,7 @@
 
 #include "ultima/ultima5/views/interactions/endgame.h"
 #include "common/file.h"
+#include "ultima/ultima5/logic/actor_animation.h"
 #include "ultima/ultima5/ultima5.h"
 
 namespace Ultima {
@@ -255,7 +256,27 @@ bool Endgame::animate() {
 	if (_state == STATE_GATE)
 		gateFrame();
 
-	return false;
+	// Those who stand about shift their feet and look around
+	if (_state != STATE_SLIDES && _state != STATE_CERTIFICATE) {
+		for (int i = 0; i < 32; ++i) {
+			Sprite &sprite = _sprites[i];
+
+			if (sprite._tile == 0)
+				continue;
+
+			Data::ActorRecord actor;
+			actor._tile = sprite._tile;
+			actor._animTile = (sprite._frame & 0xFC) == (sprite._tile & 0xFC) ? sprite._frame : sprite._tile;
+			actor._unk6 = sprite._animation;
+
+			ActorAnimation::step(actor);
+
+			sprite._frame = actor._animTile;
+			sprite._animation = actor._unk6;
+		}
+	}
+
+	return true;
 }
 
 bool Endgame::keypress(const KeypressMessage &msg) {
@@ -424,7 +445,7 @@ void Endgame::draw(View &view) {
 	for (int i = 0; i < 32; ++i) {
 		if (_sprites[i]._tile != 0)
 			_G(tileset).drawTile(s, VIEW_X + _sprites[i]._x * Gfx::TILE_SIZE, VIEW_Y + _sprites[i]._y * Gfx::TILE_SIZE,
-				ACTOR_TILE_BASE + _sprites[i]._tile);
+				ACTOR_TILE_BASE + ((_sprites[i]._frame & 0xFC) == (_sprites[i]._tile & 0xFC) ? _sprites[i]._frame : _sprites[i]._tile));
 	}
 }
 
