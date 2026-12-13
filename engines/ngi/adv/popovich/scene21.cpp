@@ -36,7 +36,7 @@ int sceneHandler21(Command *cmd) {
 	return 0;
 }
 
-int scene21_cursorCallback(int *cursor, int objectId, int arg3) {
+int scene21_cursorCallback(int *cursor, int objectId, CObject *arg3) {
 	return 0;
 }
 

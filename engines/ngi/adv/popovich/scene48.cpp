@@ -36,7 +36,7 @@ int sceneHandler48(Command *cmd) {
 	return 0;
 }
 
-int scene48_saveCursor(int *cursor, int objectId, int arg3) {
+int scene48_saveCursor(int *cursor, int objectId, CObject *arg3) {
 	return 0;
 }
 

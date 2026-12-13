@@ -32,6 +32,15 @@ void scene12_initScene(Scene *sc) {
 	warning("STUB/untested: scene12_initScene");
 }
 
+void scene12_update() {
+	static bool reported = false;
+
+	if (!reported) {
+		reported = true;
+		warning("STUB/untested: scene12_update");
+	}
+}
+
 int sceneHandler12(Command *cmd) {
 	return 0;
 }

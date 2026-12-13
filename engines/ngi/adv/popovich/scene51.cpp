@@ -36,7 +36,7 @@ int scene51_handler(Command *cmd) {
 	return 0;
 }
 
-int scene51_updateCursor(int *cursor, int objectId, int arg3) {
+int scene51_updateCursor(int *cursor, int objectId, CObject *arg3) {
 	return 0;
 }
 

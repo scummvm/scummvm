@@ -32,6 +32,7 @@
 
 namespace NGI {
 
+class CObject;
 class Scene;
 class Command;
 struct Entrance;
@@ -46,11 +47,12 @@ int sceneHandler11(Command *cmd); // 0x40AE80
 // SC_12
 void scene12_initScene(Scene *sc); // 0x40C010
 int sceneHandler12(Command *cmd); // 0x40BF20
+void scene12_update(); // 0x40BF10: scene12_poleUpdate (40BE30), then the code at 40BD90
 
 // SC_13
 void scene13_initScene(Scene *sc); // 0x40CB80
 int sceneHandler13(Command *cmd); // 0x40CA30
-int scene13_cursorCallback(int *cursor, int objectId, int arg3); // 0x40C9D0
+int scene13_cursorCallback(int *cursor, int objectId, CObject *arg3); // 0x40C9D0
 void scene13_update(); // 0x40C9F0
 
 // SC_14
@@ -76,7 +78,7 @@ void scene17_update(); // 0x40E6A0
 // SC_21
 void scene21_initScene(Scene *sc, const Entrance &entrance); // 0x40F440
 int sceneHandler21(Command *cmd); // 0x40F370
-int scene21_cursorCallback(int *cursor, int objectId, int arg3); // 0x40F310
+int scene21_cursorCallback(int *cursor, int objectId, CObject *arg3); // 0x40F310
 void scene21_flickerLights(); // 0x40F360
 
 // SC_22
@@ -87,7 +89,7 @@ void scene22_flickerLights(); // 0x410390
 // SC_23
 void scene23_initScene(Scene *sc); // 0x410DC0
 int sceneHandler23(Command *cmd); // 0x410BF0
-int scene23_updateCursor(int *cursor, int objectId, int arg3); // 0x410B80
+int scene23_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x410B80
 void scene23_update(); // 0x410BB0
 
 // SC_25
@@ -101,7 +103,7 @@ void scene25_update(); // 0x412320
 // SC_31
 void scene31_initScene(Scene *sc); // 0x413CD0
 int scene31_handler(Command *cmd); // 0x4134B0
-int scene31_updateCursor(int *cursor, int objectId, int arg3); // 0x413240
+int scene31_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x413240
 void scene31_updateScreen(); // 0x4134A0
 
 // SC_32
@@ -111,12 +113,12 @@ int scene32_handler(Command *cmd); // 0x4140F0
 // SC_33
 void scene33_initScene(Scene *sc); // 0x414770
 int scene33_handler(Command *cmd); // 0x4145D0
-int scene33_updateCursor(int *cursor, int objectId, int arg3); // 0x4145A0
+int scene33_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x4145A0
 
 // SC_34
 void scene34_initScene(Scene *sc); // 0x4152A0
 int scene34_handler(Command *cmd); // 0x4150B0
-int scene34_updateCursor(int *cursor, int objectId, int arg3); // 0x415080
+int scene34_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x415080
 
 // SC_35
 void scene35_initScene(Scene *sc); // 0x415700
@@ -138,7 +140,7 @@ void scene37_update(); // 0x416140
 // ---- S4 ----
 
 // Shared by the scenes 43, 44, 45 and 47 (0x4182E0)
-int keg_updateCursor(int *cursor, int objectId, int arg3);
+int keg_updateCursor(int *cursor, int objectId, CObject *arg3);
 
 // SC_41
 void scene41_initScene(Scene *sc, const Entrance &entrance); // 0x417830
@@ -164,7 +166,7 @@ int scene45_handler(Command *cmd); // 0x419440
 // SC_46
 void scene46_initScene(Scene *sc); // 0x41A890
 int scene46_handler(Command *cmd); // 0x41A540
-int scene46_updateCursor(int *cursor, int objectId, int arg3); // 0x41A4D0
+int scene46_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x41A4D0
 void scene46_updateArrows(); // 0x41A530
 
 // SC_47
@@ -178,12 +180,12 @@ void scene47_update(); // 0x41B590
 // SC_48
 void scene48_initScene(Scene *sc); // 0x41CA00
 int sceneHandler48(Command *cmd); // 0x41C880
-int scene48_saveCursor(int *cursor, int objectId, int arg3); // 0x41C870
+int scene48_saveCursor(int *cursor, int objectId, CObject *arg3); // 0x41C870
 
 // SC_51
 void scene51_initScene(Scene *sc); // 0x41D400
 int scene51_handler(Command *cmd); // 0x41D150
-int scene51_updateCursor(int *cursor, int objectId, int arg3); // 0x41D0F0
+int scene51_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x41D0F0
 void scene51_flickerLights(); // 0x41D120
 
 // SC_52
@@ -218,17 +220,17 @@ int sceneHandler64(Command *cmd); // 0x41FA00
 // SC_65
 void scene65_initScene(Scene *sc, const Entrance &entrance); // 0x4204F0
 int scene65_handler(Command *cmd); // 0x420340
-int scene65_updateCursor(int *cursor, int objectId, int arg3); // 0x420320
+int scene65_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x420320
 
 // SC_67
 void scene67_initScene(Scene *sc); // 0x421000
 int scene67_handler(Command *cmd); // 0x420DF0
-int scene67_updateCursor(int *cursor, int objectId, int arg3); // 0x420DC0
+int scene67_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x420DC0
 
 // SC_68
 void scene68_initScene(Scene *sc); // 0x4226D0
 int scene68_handleMessage(Command *cmd); // 0x422400
-int scene68_updateCursor(int *cursor, int objectId, int arg3); // 0x4222A0
+int scene68_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x4222A0
 void scene68_tick(); // 0x4222D0
 
 // ---- end S6 ----
