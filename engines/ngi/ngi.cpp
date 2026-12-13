@@ -934,6 +934,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		_mouseVirtY = _mouseScreenPos.y + _sceneRect.top;
 	}
 
+	_game->updateScrollSpeed();
+
 	// CGame::Update (FE5C4): every call draws and presents first, then UpdateContent runs;
 	// redraw is false for the extra updates of --debugflags=fast: they draw only when the update asks
 	bool drawn = false;

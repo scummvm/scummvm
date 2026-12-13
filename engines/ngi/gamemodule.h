@@ -95,6 +95,7 @@ public:
 	virtual bool handleSoundMessage(Command *cmd) { return false; }
 	/** The scene of the id, null when there is none (the project of the game) */
 	virtual Scene *findScene(int sceneId);
+	virtual void updateScrollSpeed() {}
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */

@@ -151,6 +151,11 @@ Scene *Module::findScene(int sceneId) {
 	return Popovich::findScene(sceneId);
 }
 
+// the scroll step of the engine is the global 47B568
+void Module::updateScrollSpeed() {
+	_vm->_scrollSpeed = g_scrollSpeed;
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

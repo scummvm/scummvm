@@ -60,6 +60,7 @@ public:
 	CursorController *createInputController() override;
 	bool savesSeveralTrees() override { return true; }
 	Scene *findScene(int sceneId) override;
+	void updateScrollSpeed() override;
 	int (*messageHandler3())(Command *cmd) override;
 	bool handleUnk3Message(Command *cmd) override;
 	bool handleSoundMessage(Command *cmd) override;
