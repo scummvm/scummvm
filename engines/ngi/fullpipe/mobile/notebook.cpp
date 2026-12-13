@@ -785,8 +785,11 @@ void Notebook::onHide() {
 	updateBuyPage(kPageTask);
 	setCatalogMark(ST_MARK_CATALOG);
 	// the notebook button of the inventory is released: PIC_INV_TASK shows, PIC_INV_TASK_PRESSED hides
-	g_ngi->_inventory->_guiManager->getElement("PIC_INV_TASK")->show();
-	g_ngi->_inventory->_guiManager->getElement("PIC_INV_TASK_PRESSED")->hide();
+	// iOS 1.5 has no PIC_INV_TASK_PRESSED (DR602)
+	if (g_ngi->_gameVersion >= 201509) {
+		g_ngi->_inventory->_guiManager->getElement("PIC_INV_TASK")->show();
+		g_ngi->_inventory->_guiManager->getElement("PIC_INV_TASK_PRESSED")->hide();
+	}
 	_autoFoil = false;
 	_autoFoilHint = -1;
 }
