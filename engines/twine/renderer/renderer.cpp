@@ -119,6 +119,20 @@ void Renderer::init() {
 #endif
 #if defined(USE_OPENGL_GAME)
 		if (OpenGLRenderer::isAvailable()) {
+#ifdef USE_OPENGL_SHADERS
+			if (direct && OpenGLContext.shadersSupported && OpenGLContext.isGLVersionOrHigher(2, 0)) {
+				initGraphics3d(_engine->width(), _engine->height());
+				Common::ScopedPtr<OpenGLRenderer> directRenderer(new OpenGLRenderer(_engine->_frontVideoBuffer));
+				if (OpenGLRenderer::isAvailable() && directRenderer->init(_engine->_gamePalette)) {
+					debug("TwinE: using OpenGL renderer (direct presentation: 1)");
+					_engine->_directPresentation = true;
+					_rasterizer = directRenderer.release();
+					return;
+				}
+				directRenderer.reset();
+				restore2D();
+			}
+#endif
 			Common::ScopedPtr<OpenGLRenderer> renderer(new OpenGLRenderer(_engine->_frontVideoBuffer));
 			if (renderer->init()) {
 				debug("TwinE: using OpenGL renderer");
