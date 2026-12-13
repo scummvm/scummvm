@@ -521,6 +521,16 @@ void runSetup() {
 		} else if (key == "showstate") {
 			// showstate=Object: logs the number of its state
 			warning("TESTMODE: state of %s is %d", value.c_str(), g_ngi->getStateId(toGameEncoding(value)));
+		} else if (key == "status") {
+			// status=1: the story state as the notebook and the inventory hold it
+			Common::String tasks;
+			for (uint i = 0; i < g_ngi->_taskManager->getNumTasks(); i++) {
+				const Task *task = g_ngi->_taskManager->getTask(i);
+				if (task->getState() != Task::kStateInactive)
+					tasks += Common::String::format(" %s:%d", task->_id.c_str(), task->getState());
+			}
+			debugC(1, kDebugInfo, "INFO t %u STATUS chapter %d bonuses %d items %d tasks%s", g_system->getMillis(), g_ngi->_chapterManager->getActiveChapter(),
+				g_ngi->_taskManager->getBonuses(), g_ngi->_inventory->getNumRealItems(), tasks.c_str());
 		} else if (key == "item") {
 			warning("TESTMODE: item %s", value.c_str());
 			g_ngi->_inventory->addItem(value, 1);
