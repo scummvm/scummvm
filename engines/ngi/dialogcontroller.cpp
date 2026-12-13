@@ -28,6 +28,7 @@
 #include "ngi/font.h"
 #include "ngi/gfx.h"
 #include "ngi/messages.h"
+#include "ngi/ngi32.h"
 #include "ngi/objects.h"
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/popovich/sound.h"
@@ -337,7 +338,7 @@ void DialogPart::loadState(GameVar *var) {
 DialogController::DialogController() : _current(nullptr), _params(&_defaultParams) {
 	// CDialogController_ctorDefault (200502 437350)
 	if (g_ngi->usesEngine2005())
-		_fontInfo = new Popovich::FontInfo();
+		_fontInfo = new FontInfo();
 }
 
 // CDialogController_ctorFromVar (200502 437410)
@@ -350,12 +351,12 @@ DialogController::DialogController(GameVar *var) : _current(nullptr), _params(&_
 	if (name)
 		_fontName = name;
 
-	_fontInfo = new Popovich::FontInfo();
+	_fontInfo = new FontInfo();
 
 	byte *font = Popovich::loadFileRaw(Common::Path(_fontName));
 
 	if (font)
-		Popovich::ngiGetFntInfo(font, _fontInfo);
+		ngiGetFntInfo(font, _fontInfo);
 
 	_fontInfo->_color = 0;
 }
@@ -733,7 +734,7 @@ void DialogController::wrapText() {
 		if (space)
 			*space = 0;
 
-		if (Popovich::ngiGetTextWidth(_fontInfo, measure) <= kWrapWidth) {
+		if (ngiGetTextWidth(_fontInfo, measure) <= kWrapWidth) {
 			cursor = space;
 		} else {
 			_lines.push_back(lineStart);

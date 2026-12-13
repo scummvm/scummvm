@@ -39,6 +39,7 @@
 #include "ngi/interaction.h"
 #include "ngi/modal.h"
 #include "ngi/motion.h"
+#include "ngi/ngi32.h"
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 
@@ -100,11 +101,6 @@ PictureObject *PictureObject_ctorFromBitmap(Bitmap *bitmap);
 // Texture_toRle (42AE70), Texture_toRaw (42AEA0)
 void Texture_toRle(Texture *texture);
 void Texture_toRaw(Texture *texture);
-
-// ngi32.cpp: the pictures of Ngi32.dll (raw pixels in memory order, the bottom row first)
-bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Common::Rect &src, int x, int y, byte alpha);
-void ngiDibRleTo8888(const byte *rle, int size, int width, int height, uint32 *pixels);
-void ngiDib8888ToRle(const uint32 *pixels, int width, int height, Common::Array<byte> &rle);
 
 // gridobject.cpp: GridObject (0x44), the grid of cells of a scene (GRIDOBJECT of the scene XML)
 class GridObject : public VisibleObject {
@@ -233,29 +229,6 @@ GameVar *GameVar_createInt(const char *name, int value);
 GameVar *GameVar_ctorCopy(const GameVar *src, bool copyChildren, bool copySiblings);
 // 439CD0: the var tree of an archive file, null without the file
 GameVar *var_loadArchive(const Common::Path &path);
-
-// The font reader of Ngi32.dll (eft.cpp): FONTnn.EFT files, see the header comment there
-struct FontInfo {
-	/** [0] height of a glyph row set, header +4 */
-	int _height = 0;
-	/** [1] spacing added to every glyph advance, header +8 */
-	int _spacing = 0;
-	/** [2] colour 0x00RRGGBB, ngiGetFntInfo sets 0xFFFF */
-	uint32 _color = 0xFFFF;
-	/** [3] the file */
-	const byte *_file = nullptr;
-	/** [4] header +12 */
-	int _field4 = 0;
-};
-
-// ngiGetFntInfo (Ngi32 10001010F0): the file stays owned by the caller
-void ngiGetFntInfo(const byte *file, FontInfo *info);
-// ngiGetTextWidth (Ngi32 10006F20)
-int ngiGetTextWidth(const FontInfo *info, const char *text);
-// vrtPutText (Ngi32 10006DF0): the glyphs are drawn into the screen surface at (x, y)
-void vrtPutText(const FontInfo *info, const char *text, int x, int y);
-// vrtRectangle (Ngi32 100059B0): the rectangle with both corners inside, colour 0x00RRGGBB
-void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2);
 
 // ---- E2: dialogs (440230); the classes are DialogController and DialogPart of the engine
 // 440230: the translucent box (alpha 127) under the text and its lines, the last one ends at y2

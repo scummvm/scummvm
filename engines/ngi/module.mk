@@ -29,6 +29,7 @@ MODULE_OBJS = \
 	movetoinfo.o \
 	movieplayer.o \
 	ngi.o \
+	ngi32.o \
 	ngiarchive.o \
 	objectbuilder.o \
 	pathmanager.o \
@@ -144,7 +145,6 @@ MODULE_OBJS = \
 	adv/popovich/companions.o \
 	adv/popovich/cursor.o \
 	adv/popovich/dialog.o \
-	adv/popovich/eft.o \
 	adv/popovich/framework.o \
 	adv/popovich/gamevar.o \
 	adv/popovich/grid.o \
@@ -158,7 +158,6 @@ MODULE_OBJS = \
 	adv/popovich/movement.o \
 	adv/popovich/messagequeue.o \
 	adv/popovich/music.o \
-	adv/popovich/ngi32.o \
 	adv/popovich/perftest.o \
 	adv/popovich/overrides.o \
 	adv/popovich/picture.o \

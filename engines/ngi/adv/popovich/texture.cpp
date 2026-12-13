@@ -215,7 +215,7 @@ void Bitmap::decodeArgb(const byte *pixels) {
 	if (_type == MKTAG('C', 'B', 0x80, 0x08)) {
 		_argbRle.resize(_dataSize);
 		memcpy(_argbRle.data(), pixels, _dataSize);
-		Popovich::ngiDibRleTo8888(pixels, _dataSize, _width, _height, memory.data());
+		ngiDibRleTo8888(pixels, _dataSize, _width, _height, memory.data());
 	} else {
 		memcpy(memory.data(), pixels, 4 * _width * _height);
 	}
@@ -236,7 +236,7 @@ void Texture::toRle() {
 	for (int y = 0; y < _bitmap->_height; y++)
 		memcpy(memory.data() + _bitmap->_width * (_bitmap->_height - 1 - y), _bitmap->_surface->getBasePtr(0, y), 4 * _bitmap->_width);
 
-	Popovich::ngiDib8888ToRle(memory.data(), _bitmap->_width, _bitmap->_height, _bitmap->_argbRle);
+	ngiDib8888ToRle(memory.data(), _bitmap->_width, _bitmap->_height, _bitmap->_argbRle);
 	_bitmap->_type = MKTAG('C', 'B', 0x80, 0x08);
 	_bitmap->_dataSize = _bitmap->_argbRle.size();
 }

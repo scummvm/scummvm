@@ -38,10 +38,10 @@ class GameVar;
 class Movement;
 class PictureObject;
 class Scene;
+struct FontInfo;
 
 namespace Popovich {
 class PSound;
-struct FontInfo;
 }
 
 /** DialogControllerParams: how the dialog text is shown (project default or per scene) */
@@ -261,7 +261,7 @@ private:
 	/** 200502 +52: the ani that says it */
 	int _currentAniId = 0;
 	/** 200502 +56: the record of ngiGetFntInfo, owned (Android: the font of the params) */
-	Popovich::FontInfo *_fontInfo = nullptr;
+	FontInfo *_fontInfo = nullptr;
 	/** 200502 +76 sFontName */
 	Common::String _fontName;
 	/** 200502 +80: the wrapped lines, they point into _currentItem */
