@@ -125,7 +125,10 @@ public:
 static bool usesWindowsSaveNames(const char *target) {
 	if (!target || !ConfMan.hasKey("gameid", target) || ConfMan.get("gameid", target) != "fullpipe")
 		return false;
-	return !ConfMan.hasKey("platform", target) || Common::parsePlatform(ConfMan.get("platform", target)) != Common::kPlatformAndroid;
+	if (!ConfMan.hasKey("platform", target))
+		return true;
+	const Common::Platform platform = Common::parsePlatform(ConfMan.get("platform", target));
+	return platform != Common::kPlatformAndroid && platform != Common::kPlatformIOS;
 }
 
 Common::String NGIMetaEngine::getSavegameFile(int saveGameIdx, const char *target) const {
@@ -171,7 +174,8 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	Common::Action *act;
 
 	// the Android build takes all keys itself (CDebugger reads words): map only the pointer
-	const bool androidKeys = parsePlatform(ConfMan.get("platform", target)) == kPlatformAndroid;
+	const Platform platform = parsePlatform(ConfMan.get("platform", target));
+	const bool androidKeys = platform == kPlatformAndroid || platform == kPlatformIOS;
 
 	act = new Action(kStandardActionLeftClick, _("Move / Interact"));
 	act->setLeftClickEvent();
