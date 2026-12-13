@@ -53,6 +53,7 @@ class SkyMetaEngine : public MetaEngine {
 	int getMaximumSaveSlot() const override;
 	bool removeSaveState(const char *target, int slot) const override;
 	SaveStateDescriptor querySaveMetaInfos(const char *target, int slot) const override;
+	void getSavegameThumbnail(Graphics::Surface &thumb) override;
 
 	Common::KeymapArray initKeymaps(const char *target) const override;
 	Common::String getSavegameFile(int saveGameIdx, const char *target) const override {
@@ -68,7 +69,10 @@ bool SkyMetaEngine::hasFeature(MetaEngineFeature f) const {
 		(f == kSupportsListSaves) ||
 		(f == kSupportsLoadingDuringStartup) ||
 		(f == kSupportsDeleteSave) ||
-		(f == kSavesSupportMetaInfo);
+		(f == kSavesSupportMetaInfo) ||
+		(f == kSavesSupportThumbnail) ||
+		(f == kSavesSupportCreationDate) ||
+		(f == kSavesSupportPlayTime);
 }
 
 bool Sky::SkyEngine::hasFeature(EngineFeature f) const {
@@ -314,8 +318,14 @@ SaveStateDescriptor SkyMetaEngine::querySaveMetaInfos(const char *target, int sl
 		Common::sprintf_s(fName,"SKY-VM.%03d", slot);
 		Common::InSaveFile *in = saveFileMan->openForLoading(fName);
 		if (in) {
-			delete in;
 			SaveStateDescriptor descriptor(this, slot, tmpSavename);
+			ExtendedSavegameHeader header;
+			if (readSavegameHeader(in, &header, false)) {
+				parseSavegameHeader(&header, &descriptor);
+				descriptor.setThumbnail(header.thumbnail);
+				descriptor.setDescription(tmpSavename);
+			}
+			delete in;
 			return descriptor;
 		}
 	}
@@ -330,6 +340,15 @@ SaveStateDescriptor SkyMetaEngine::querySaveMetaInfos(const char *target, int sl
 		emptySave.setWriteProtectedFlag(false);
 	}
 	return emptySave;
+}
+
+void SkyMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
+	Sky::SkyEngine *engine = static_cast<Sky::SkyEngine *>(g_engine);
+	if (engine && engine->getControl()->_panelThumbnail.getPixels()) {
+		thumb.copyFrom(engine->getControl()->_panelThumbnail);
+	} else {
+		MetaEngine::getSavegameThumbnail(thumb);
+	}
 }
 
 #if PLUGIN_ENABLED_DYNAMIC(SKY)
