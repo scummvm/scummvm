@@ -62,6 +62,8 @@ public:
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	/** CFPController::OnKeyUp (14A930): keys 0 map, 4 main menu, 68 debug scene */
 	void onKeyUp(uint32 key) override;
+	/** CFPController::SaveGameData (10836C, 202104): the task manager and the settings are saved */
+	void saveGameData();
 	/** CFPController::EnableArcadeButton (149088): PIC_SC8_ARCADENOW, the cheater sees it */
 	void enableArcadeButton(bool enable);
 	/** CFPController::OnRender (14B704): CheckInvItem */
@@ -212,6 +214,9 @@ protected:
 	float _touchStartCameraX = -1; // +176, +180
 	float _touchStartCameraY = -1;
 	float _swipeThreshold = 310; // +184
+	// +152, +156: scaled by the screen DPI from 202104, else 5 and 50
+	float _touchSlop = 5.0f;
+	float _swipeMinDistance = 50.0f;
 	bool _smooth = false; // +188: a SET_SCROLL command with scroll=1 is moving the camera
 	bool _swipeWalking = false; // +189: the hero walks to the end of the scene
 	int _swipeDirection = 0; // +192: -1 left, 1 right, 0 none

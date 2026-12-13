@@ -37,6 +37,11 @@ bool platformQuery(const char *name) {
 	return false;
 }
 
+int platformScreenDpi() {
+	warnOnce("PP_GetSystemMetrics(3): the screen DPI of the Android application is not available, 132 is used");
+	return 132;
+}
+
 void showNotImplemented(const char *feature) {
 	warning("STUB: %s is not implemented (platform service of the Android application)", feature);
 

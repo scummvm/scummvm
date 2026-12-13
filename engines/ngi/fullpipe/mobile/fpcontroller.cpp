@@ -193,6 +193,12 @@ FPController::FPController(int sceneId) : ISceneController(sceneId) {
 		_scene->_x = 0;
 		_scene->_y = 0;
 	}
+	if (g_ngi->_gameVersion >= 202104) {
+		// the swipe thresholds scale with the screen DPI
+		const float dpi = static_cast<float>(platformScreenDpi());
+		_touchSlop = (dpi * 10.0f) / 132.0f;
+		_swipeMinDistance = (dpi * 70.0f) / 132.0f;
+	}
 }
 
 // CFPController::InitMctl (149570): the motion controller is the one of the scene (D142)
@@ -312,11 +318,23 @@ void FPController::onHide() {
 // CFPController::Suspend (14D430): the saves, the reminders of the bottom scene, the hint timer
 void FPController::suspend() {
 	Settings &settings = *g_ngi->_settings;
-	if (settings.getSaving())
+	if (g_ngi->_gameVersion >= 202104)
+		saveGameData();
+	else if (settings.getSaving())
 		settings.save();
 	if (_scene == g_ngi->_sceneStack[0] && settings.getSendNotif())
 		warning("STUB/untested: PP_createNotification STR_NOTIFY_DAY1 (86400 s), STR_NOTIFY_DAY2 (259200 s)");
 	g_ngi->_taskManager->onSuspend();
+}
+
+// CFPController::SaveGameData (10836C): the task manager is saved on its own before the settings
+void FPController::saveGameData() {
+	Settings &settings = *g_ngi->_settings;
+	if (!settings.getSaving())
+		return;
+	g_ngi->_taskManager->saveXml(true);
+	g_ngi->_taskManager->saveXml(false);
+	settings.save();
 }
 
 // CFPController::Resume (14A130): the game resumes into the main menu after the tutorial
@@ -388,6 +406,9 @@ void FPController::onShow() {
 	_itemInCursorId = 0;
 	_interactItemId = 0;
 	_skipArcade = false;
+	// 202104: the game is saved when a scene shows after the first interaction
+	if (g_ngi->_gameVersion >= 202104 && getGameLoaderInteractionController()->_interacted)
+		saveGameData();
 }
 
 // CFPController::EnableArcadeButton (149088): the visible bit is +8 bit 0 and _flags 4 (D85)
@@ -985,7 +1006,7 @@ void FPController::testSwipe() {
 			_swipeWalking = false;
 	}
 	if (!_swipeWalking && _touching) {
-		if (fabsf(_touchX - cursorX()) > 5.0f || fabsf(_touchStartCameraX - _scene->_x) > 5.0f)
+		if (fabsf(_touchX - cursorX()) > _touchSlop || fabsf(_touchStartCameraX - _scene->_x) > _touchSlop)
 			tryStartInteractMan();
 	}
 }
@@ -1022,14 +1043,14 @@ bool FPController::onMouseLKeyUp(uint32 id, float x, float y) {
 		if (id == 100 || _follow != hero() || _smooth || cursor->getObject()) {
 			handled = false;
 		} else {
-			if (fabsf(_touchStartCameraX - _scene->_x) > 5.0f && !_interactObject) {
+			if (fabsf(_touchStartCameraX - _scene->_x) > _touchSlop && !_interactObject) {
 				if (g_ngi->gameWidth() < _scene->_dims.x) {
 					_swiped = true;
 					g_ngi->_tutorialManager->finishTutorial("EXTRA_TUTORIAL_USE_SWIPE");
 					float px = 0;
 					float py = 0;
 					calcFinPoint(px, py);
-					if (fabsf(px - _lastTargetX) > 50.0f)
+					if (fabsf(px - _lastTargetX) > _swipeMinDistance)
 						_swipeWalking = trySwipeMan(px, py, true);
 				}
 			}
@@ -1467,13 +1488,16 @@ void FPController::onRenderTop(Common::Point scroll) {
 	g_ngi->_exitManager->onRender(scroll.x, scroll.y);
 	g_ngi->_achievementsManager->onRender(scroll.x, scroll.y);
 
-	const float scrollX = scroll.x;
-	Render &render = g_ngi->_render;
-	if (scrollX < 0.0f)
-		render.drawQuad(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, -scrollX, static_cast<float>(render._height), 0.0f, false);
-	const int sceneWidth = _scene->_dims.x; // CScene::GetSceneDims
-	if (static_cast<float>(static_cast<uint>(sceneWidth - render._width)) < scrollX)
-		render.drawQuad(0.0f, 0.0f, 0.0f, 1.0f, static_cast<float>(sceneWidth) - scrollX, 0.0f, scrollX, static_cast<float>(render._height), 0.0f, false);
+	// 202104: the bars beside the scene are gone, widescreenBgr.png shows there
+	if (g_ngi->_gameVersion < 202104) {
+		const float scrollX = scroll.x;
+		Render &render = g_ngi->_render;
+		if (scrollX < 0.0f)
+			render.drawQuad(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, -scrollX, static_cast<float>(render._height), 0.0f, false);
+		const int sceneWidth = _scene->_dims.x; // CScene::GetSceneDims
+		if (static_cast<float>(static_cast<uint>(sceneWidth - render._width)) < scrollX)
+			render.drawQuad(0.0f, 0.0f, 0.0f, 1.0f, static_cast<float>(sceneWidth) - scrollX, 0.0f, scrollX, static_cast<float>(render._height), 0.0f, false);
+	}
 
 	if (g_ngi->_tremble)
 		g_ngi->_tremble->postRender();
