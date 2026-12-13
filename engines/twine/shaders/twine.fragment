@@ -3,8 +3,8 @@ uniform vec2 uViewport;
 uniform vec4 uParams;
 uniform vec4 uSphere;
 uniform vec4 uTexParams;
-uniform sampler2D uTex;
-uniform sampler2D uClut;
+uniform mediump sampler2D uTex;
+uniform mediump sampler2D uClut;
 
 in vec2 vScreenPos;
 in float vValue;
@@ -71,8 +71,9 @@ void main() {
 	} else if (uMode == 9) {
 		float tu = floor(mod(vTexCoord.x, uParams.z + 1.0));
 		float tv = floor(mod(vTexCoord.y, uParams.w + 1.0));
-		float lin = mod(uParams.y * 256.0 + uParams.x + tv * 256.0 + tu, 65536.0);
-		vec2 atlasUV = vec2((mod(lin, 256.0) + 0.5) / 256.0, (floor(lin / 256.0) + 0.5) / 256.0);
+		float column = uParams.x + tu;
+		float row = uParams.y + tv + floor(column / 256.0);
+		vec2 atlasUV = (mod(vec2(column, row), 256.0) + 0.5) / 256.0;
 		float texel = floor(texture(uTex, atlasUV).r * 255.0 + 0.5);
 		if (uTexParams.y > 0.5 && texel < 0.5) {
 			discard;
