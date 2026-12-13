@@ -797,11 +797,11 @@ int MovGraph::messageHandler(Command *cmd) {
 
 		double sq = (ani->pivotY() - node->_y) * (ani->pivotY() - node->_y) + (ani->pivotX() - node->_x) * (ani->pivotX() - node->_x);
 		int off = (static_cast<int>(node->_z) >> 16) & 0xFF;
-		double off2 = ((static_cast<int>(link->_graphDst->_z) >> 8) & 0xff) - off;
+		double off2 = ((static_cast<int>(link->_graphDst->_z) >> 16) & 0xff) - off;
 
 		top = off + (int)(sqrt(sq) * off2 / link->_length);
 	} else {
-		top = (static_cast<int>(gr->findNearestNode(ani->pivotX(), ani->pivotY())->_z) >> 8) & 0xff;
+		top = (static_cast<int>(gr->findNearestNode(ani->pivotX(), ani->pivotY())->_z) >> 16) & 0xff;
 	}
 
 	if (ani->currMovement()) {
