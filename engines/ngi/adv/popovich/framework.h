@@ -29,6 +29,7 @@
 #include "common/hash-str.h"
 #include "common/path.h"
 #include "common/rect.h"
+#include "common/savefile.h"
 #include "common/str.h"
 
 #include "ngi/anihandler.h"
@@ -844,6 +845,50 @@ void dbgFilter_updateName(DbgFilter *filter);
 bool dbgFilter_isEnabled(const DbgFilter *filter);
 int dbgFilter_getBackgroundSounds(const DbgFilter *filter);
 void dbgFilter_selectObject(DbgFilter *filter, AniObject *ani);
+
+// The benchmark of the authors (407260 to 408450), cheat PERF: a modal object of 0x40 bytes
+// that draws 14 cases of pictures and animations of the scene SC_TEST, 100 frames each, 3 passes
+struct PerfCase {
+	/** +0: the pictures, +40 their positions */
+	Texture *_objects[10];
+	Common::Point _positions[10];
+	/** +120: how many objects are drawn, 0 clears the screen, -1 draws nothing */
+	int _count;
+	/** +124 */
+	char _name[260];
+	/** +384: the frames of the case */
+	int _frames;
+};
+
+class PerfTest : public BaseModalObject {
+public:
+	// perfTest_ctor (407420)
+	PerfTest();
+	// perfTest_dtor (408450)
+	~PerfTest() override;
+
+	// slot 5: the original has none
+	bool pollEvent() override { return false; }
+	// slot 6 (454A10) returns 0
+	bool handleMessage(Command *cmd) override { return false; }
+	// perfTest_step (407260)
+	bool init(int counterdiff) override;
+	// perfTest_draw (407360)
+	void update() override;
+	void saveload() override {}
+
+private:
+	void logText(const Common::String &text);
+
+	Scene *_scene = nullptr; // +8
+	Common::OutSaveFile *_log = nullptr; // +12
+	Common::Array<PerfCase> _cases; // +16
+	int _current = 0; // +36
+	int _frames = 0; // +40
+	int _passes = 2; // +44
+	int64 _start = 0; // +48
+	int64 _end = 0; // +56
+};
 
 // Alesha (40FD60, 40FE00), shared by the scenes
 void alesha_alignToMovementEnd(int staticsId);

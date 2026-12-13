@@ -302,9 +302,7 @@ void savetemp_write(Command *cmd) {
 		g_ngi->_gameLoader->writeSavegame(g_ngi->_currentScene, savetempName().c_str(), "");
 }
 
-// cheat_typeKey (401600): the nine words, STUFF FASTER OHWAIT HELP GUBED KIL ILTER PERF DESTUFF.
-// Q7 (open): which words are shipped. The list is cheatWords below; ILTER, PERF and the F keys are
-// development tools of the authors, cut them (and the cases) when the user decides so.
+// cheat_typeKey (401600): the nine words, STUFF FASTER OHWAIT HELP GUBED KIL ILTER PERF DESTUFF
 void cheat_typeKey(char key) {
 	// 47A1A4: nine words of eight bytes
 	static const char *const kCheatWords[] = {
@@ -391,9 +389,13 @@ void cheat_typeKey(char key) {
 	case 6: // ILTER
 		dbgFilter_setEnabled(&g_dbgFilter, !dbgFilter_isEnabled(&g_dbgFilter));
 		break;
-	case 7: // PERF: the benchmark object (perfTest_ctor 407420) is not ported
-		warning("STUB/untested: cheat PERF (perfTest, the benchmark of the authors)");
+	case 7: { // PERF: the benchmark of the authors becomes the modal object on top
+		PerfTest *perf = new PerfTest();
+
+		perf->_parentObj = g_ngi->_modalObject;
+		g_ngi->_modalObject = perf;
 		break;
+	}
 	case 8: // DESTUFF: the items of STUFF go
 		for (uint i = 0; i < inventory->getItemsPoolCount(); i++) {
 			const int id = inventory->getInventoryPoolItemIdAtIndex(i);

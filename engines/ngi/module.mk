@@ -159,6 +159,7 @@ MODULE_OBJS = \
 	adv/popovich/messagequeue.o \
 	adv/popovich/music.o \
 	adv/popovich/ngi32.o \
+	adv/popovich/perftest.o \
 	adv/popovich/overrides.o \
 	adv/popovich/picture.o \
 	adv/popovich/scale.o \
