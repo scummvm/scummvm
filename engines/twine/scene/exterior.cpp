@@ -463,7 +463,7 @@ void Exterior::drawTerrainTile(TwinEEngine *engine, const Terrain &terrain, cons
 			const uint32 *ground = &terrain.ground[(z * kCells + x) * 2];
 			const int corner = z * kVertices + x;
 			const int diagonal = (ground[0] >> 16) & 1;
-			const int corners[2][2][3] = {
+			static const int corners[2][2][3] = {
 				{{0, kVertices, kVertices + 1}, {kVertices + 1, 1, 0}},
 				{{1, 0, kVertices}, {kVertices, kVertices + 1, 1}}
 			};
@@ -506,23 +506,47 @@ void Exterior::drawTerrainTile(TwinEEngine *engine, const Terrain &terrain, cons
 				const int y0 = MAX(0, MIN(p[0].y, MIN(p[1].y, p[2].y)));
 				const int x1 = MIN(target.w - 1, MAX(p[0].x, MAX(p[1].x, p[2].x)));
 				const int y1 = MIN(target.h - 1, MAX(p[0].y, MAX(p[1].y, p[2].y)));
+				if (x0 > x1 || y0 > y1)
+					continue;
 				const int flat = ((light[0] + light[1] + light[2]) * 21845) >> 24;
 				const int bank = ((flags & 15) << 4) + 11;
 				for (int py = y0; py <= y1; ++py) {
 					byte *row = (byte *)target.getBasePtr(0, py);
 					int32 *depthRow = &_depthBuffer[py * target.w];
-					for (int px = x0; px <= x1; ++px) {
-						const int w0 = terrainEdge(p[1], p[2], px, py);
-						const int w1 = terrainEdge(p[2], p[0], px, py);
-						const int w2 = area - w0 - w1;
-						if (w0 < 0 || w1 < 0 || w2 < 0) {
+					// Each edge weight is affine in x. Clip the scanline to the
+					// three inclusive half-planes before interpolating attributes.
+					int left = x0, right = x1;
+					for (int edge = 0; edge < 3 && left <= right; ++edge) {
+						const IVec3 &a = p[edge];
+						const IVec3 &b = p[(edge + 1) % 3];
+						const int dy = b.y - a.y;
+						const int64 weight = terrainEdge(a, b, dy < 0 ? right : left, py);
+						if (weight >= 0)
 							continue;
+						if (dy == 0) {
+							right = left - 1;
+						} else {
+							const int64 skip = (-weight + ABS(dy) - 1) / ABS(dy);
+							if (skip > right - left)
+								right = left - 1;
+							else if (dy < 0)
+								right -= skip;
+							else
+								left += skip;
 						}
+					}
+					if (left > right)
+						continue;
+					int w0 = terrainEdge(p[1], p[2], left, py);
+					int w1 = terrainEdge(p[2], p[0], left, py);
+					for (int px = left; px <= right; ++px, w0 += p[2].y - p[1].y, w1 += p[0].y - p[2].y) {
+						const int w2 = area - w0 - w1;
 						const int32 depth = (int64(w0) * p[0].z + int64(w1) * p[1].z + int64(w2) * p[2].z) / area;
 						if (depth > depthRow[px]) {
 							continue;
 						}
-						const int gouraud = ((int64(w0) * light[0] + int64(w1) * light[1] + int64(w2) * light[2]) / area) >> 8;
+						const int gouraud = (polyType > 1 || texType == 3)
+							? ((int64(w0) * light[0] + int64(w1) * light[1] + int64(w2) * light[2]) / area) >> 8 : 0;
 						if (polyType != 0) {
 							const int color = polyType == 1 ? bank + flat : bank;
 							row[px] = clut[(polyType == 1 ? basePalette : gouraud) * 256 + (color & 255)];
