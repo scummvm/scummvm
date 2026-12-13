@@ -88,9 +88,12 @@ void Renderer::init() {
 #if defined(USE_OPENGL_SHADERS)
 		if (matchingRendererType == Graphics::kRendererTypeOpenGLShaders &&
 		    OpenGLShaderRenderer::isAvailable()) {
-			debug("TwinE: using OpenGL shader renderer");
-			_rasterizer = new OpenGLShaderRenderer(_engine->_frontVideoBuffer);
-			return;
+			Common::ScopedPtr<OpenGLShaderRenderer> renderer(new OpenGLShaderRenderer(_engine->_frontVideoBuffer));
+			if (renderer->init()) {
+				debug("TwinE: using OpenGL shader renderer");
+				_rasterizer = renderer.release();
+				return;
+			}
 		}
 #endif
 #if defined(USE_OPENGL_GAME)

@@ -55,75 +55,41 @@ void configureTexture(GLuint texture, GLenum wrapMode) {
 OpenGLShaderRenderer::OpenGLShaderRenderer(Graphics::ManagedSurface &target) : IndexedGLRenderer(target) {}
 
 OpenGLShaderRenderer::~OpenGLShaderRenderer() {
-	destroyResources();
+	delete _shader;
+	if (OpenGLContext.type == OpenGL::kContextNone) {
+		return;
+	}
+	if (_vbo) {
+		OpenGL::Shader::freeBuffer(_vbo);
+	}
+	if (_framebuffer) {
+		glDeleteFramebuffers(1, &_framebuffer);
+	}
+	const GLuint textures[] = {_colorTexture, _bgTexture, _teleTexture, _holomapTexture, _bodyAtlasTexture, _bodyClutTexture};
+	glDeleteTextures(ARRAYSIZE(textures), textures);
 }
 
 bool OpenGLShaderRenderer::isAvailable() {
 	return OpenGLContext.enginesShadersSupported && OpenGLContext.framebufferObjectSupported;
 }
 
-void OpenGLShaderRenderer::destroyResources() {
-	if (OpenGLContext.type != OpenGL::kContextNone) {
-		delete _shader;
-		if (_vbo) {
-			OpenGL::Shader::freeBuffer(_vbo);
-		}
-		if (_framebuffer) {
-			glDeleteFramebuffers(1, &_framebuffer);
-		}
-		if (_colorTexture) {
-			glDeleteTextures(1, &_colorTexture);
-		}
-		if (_bgTexture) {
-			glDeleteTextures(1, &_bgTexture);
-		}
-		if (_teleTexture) {
-			glDeleteTextures(1, &_teleTexture);
-		}
-		if (_holomapTexture) {
-			glDeleteTextures(1, &_holomapTexture);
-		}
-		if (_bodyAtlasTexture) {
-			glDeleteTextures(1, &_bodyAtlasTexture);
-		}
-		if (_bodyClutTexture) {
-			glDeleteTextures(1, &_bodyClutTexture);
-		}
-	} else {
-		delete _shader;
-	}
-	_shader = nullptr;
-	_vbo = 0;
-	_framebuffer = 0;
-	_colorTexture = 0;
-	_bgTexture = 0;
-	_teleTexture = 0;
-	_holomapTexture = 0;
-	_bodyAtlasTexture = 0;
-	_bodyClutTexture = 0;
-	_uploadedBodyAtlas = nullptr;
-	_uploadedBodyClutGen = 0;
-	_hasBodyClut = false;
-	_initialized = false;
-}
-
-bool OpenGLShaderRenderer::ensureResources() {
-	if (_initialized) {
-		return true;
-	}
-	if (_initFailed) {
+bool OpenGLShaderRenderer::init() {
+	if (MAX(_target.w, _target.h) > OpenGLContext.maxTextureSize) {
 		return false;
 	}
 
 	_shader = new OpenGL::Shader();
 	if (!_shader->loadFromFiles("twine", "twine", kShaderAttributes)) {
 		warning("TwinE: failed to compile OpenGL shader: %s", _shader->getError().c_str());
-		delete _shader;
-		_shader = nullptr;
-		_initFailed = true;
 		return false;
 	}
 
+	saveState();
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
+	if (OpenGLContext.type == OpenGL::kContextGL && OpenGLContext.isGLVersionOrHigher(2, 1)) {
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+	}
+#endif
 	_vbo = OpenGL::Shader::createBuffer(GL_ARRAY_BUFFER, 0, nullptr, GL_STREAM_DRAW);
 	_shader->enableVertexAttribute("aPos", _vbo, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, x));
 	_shader->enableVertexAttribute("aValue", _vbo, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, value));
@@ -138,8 +104,7 @@ bool OpenGLShaderRenderer::ensureResources() {
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _colorTexture, 0);
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
 		warning("TwinE: OpenGL framebuffer incomplete");
-		_initFailed = true;
-		destroyResources();
+		restoreState();
 		return false;
 	}
 
@@ -174,15 +139,18 @@ bool OpenGLShaderRenderer::ensureResources() {
 	configureTexture(_bodyClutTexture, GL_CLAMP_TO_EDGE);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
-	_initialized = true;
+	restoreState();
 	return true;
 }
 
 void OpenGLShaderRenderer::saveState() {
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
 	if (OpenGLContext.isGLVersionOrHigher(3, 0)) {
 		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &_prevDrawFramebuffer);
 		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &_prevReadFramebuffer);
-	} else {
+	} else
+#endif
+	{
 		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &_prevDrawFramebuffer);
 	}
 	glGetIntegerv(GL_VIEWPORT, _prevViewport);
@@ -195,29 +163,34 @@ void OpenGLShaderRenderer::saveState() {
 	_prevDither = glIsEnabled(GL_DITHER);
 	glGetBooleanv(GL_COLOR_WRITEMASK, _prevColorMask);
 	glGetFloatv(GL_COLOR_CLEAR_VALUE, _prevClearColor);
-	glGetIntegerv(GL_CURRENT_PROGRAM, &_prevProgram);
 	glGetIntegerv(GL_ACTIVE_TEXTURE, &_prevActiveTexture);
+	glActiveTexture(GL_TEXTURE1);
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &_prevTexture2DUnit1);
 	glActiveTexture(GL_TEXTURE0);
 	glGetIntegerv(GL_TEXTURE_BINDING_2D, &_prevTexture2D);
 	glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &_prevArrayBuffer);
 	glGetIntegerv(GL_PACK_ALIGNMENT, &_prevPackAlignment);
 	glGetIntegerv(GL_UNPACK_ALIGNMENT, &_prevUnpackAlignment);
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
 	if (OpenGLContext.type == OpenGL::kContextGL) {
 		glGetIntegerv(GL_PACK_ROW_LENGTH, &_prevPackRowLength);
 		glGetIntegerv(GL_UNPACK_ROW_LENGTH, &_prevUnpackRowLength);
-		glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &_prevPackBuffer);
-		glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &_prevUnpackBuffer);
+		if (OpenGLContext.isGLVersionOrHigher(2, 1)) {
+			glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &_prevPackBuffer);
+			glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &_prevUnpackBuffer);
+		}
 	}
+#endif
 }
 
-void OpenGLShaderRenderer::restoreState() {
-	_shader->unbind();
-	glUseProgram(_prevProgram);
-
+void OpenGLShaderRenderer::restoreState() const {
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
 	if (OpenGLContext.isGLVersionOrHigher(3, 0)) {
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _prevDrawFramebuffer);
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, _prevReadFramebuffer);
-	} else {
+	} else
+#endif
+	{
 		glBindFramebuffer(GL_FRAMEBUFFER, _prevDrawFramebuffer);
 	}
 
@@ -256,31 +229,29 @@ void OpenGLShaderRenderer::restoreState() {
 
 	glColorMask(_prevColorMask[0], _prevColorMask[1], _prevColorMask[2], _prevColorMask[3]);
 	glClearColor(_prevClearColor[0], _prevClearColor[1], _prevClearColor[2], _prevClearColor[3]);
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, _prevTexture2DUnit1);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, _prevTexture2D);
 	glActiveTexture(_prevActiveTexture);
 	glBindBuffer(GL_ARRAY_BUFFER, _prevArrayBuffer);
 	glPixelStorei(GL_PACK_ALIGNMENT, _prevPackAlignment);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, _prevUnpackAlignment);
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
 	if (OpenGLContext.type == OpenGL::kContextGL) {
 		glPixelStorei(GL_PACK_ROW_LENGTH, _prevPackRowLength);
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, _prevUnpackRowLength);
-		glBindBuffer(GL_PIXEL_PACK_BUFFER, _prevPackBuffer);
-		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _prevUnpackBuffer);
+		if (OpenGLContext.isGLVersionOrHigher(2, 1)) {
+			glBindBuffer(GL_PIXEL_PACK_BUFFER, _prevPackBuffer);
+			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _prevUnpackBuffer);
+		}
 	}
+#endif
 }
 
 bool OpenGLShaderRenderer::beginDraw(const Common::Rect &clip) {
 	OpenGL::Pipeline::disable();
-	if (!isAvailable() || _target.w > OpenGLContext.maxTextureSize || _target.h > OpenGLContext.maxTextureSize) {
-		return false;
-	}
-
 	saveState();
-	if (!ensureResources()) {
-		restoreState();
-		return false;
-	}
 
 	_clip = clip;
 	glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
@@ -291,14 +262,18 @@ bool OpenGLShaderRenderer::beginDraw(const Common::Rect &clip) {
 	glDisable(GL_CULL_FACE);
 	glDisable(GL_DITHER);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+	glLineWidth(1.0f);
+#if !USE_FORCED_GLES2 || defined(USE_GLAD)
 	if (OpenGLContext.type == OpenGL::kContextGL) {
-		glLineWidth(1.0f);
 		glPointSize(1.0f);
 		glPixelStorei(GL_PACK_ROW_LENGTH, 0);
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-		glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+		if (OpenGLContext.isGLVersionOrHigher(2, 1)) {
+			glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+			glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+		}
 	}
+#endif
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
@@ -510,6 +485,7 @@ void OpenGLShaderRenderer::readback(const Common::Rect &bounds) {
 }
 
 void OpenGLShaderRenderer::endDraw() {
+	_shader->unbind();
 	restoreState();
 }
 
