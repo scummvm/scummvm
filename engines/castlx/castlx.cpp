@@ -124,6 +124,7 @@ CastlxEngine::CastlxEngine(OSystem *syst, const ADGameDescription *gameDesc) : E
 	_soundDisabled = 0;
 	_songIndex = 0;
 	_musicActive = 0;
+	_musicCheckCounter = 200;
 	_musicStopped = 0xFF;
 	_roomFileNumber = 0;
 	_displayMessageRect = 0;
@@ -407,6 +408,24 @@ void CastlxEngine::updateTimers() {
 	_int8Counter3 += ticks;
 	_int8SlowCounter2 += (_tickCount + ticks) / 3 - _tickCount / 3;
 	_tickCount += ticks;
+
+	// Every 200 ticks, the original asks the driver whether the song is still playing (0xFFFF: every channel stopped)
+	// and would then restart it.
+	// Original bug fixed: the test is followed by an unconditional jump, so the restart is never reached and the
+	// music plays only once
+	if (!ticks || !_soundDevice || !_musicActive || _musicStopped)
+		return;
+
+	if (ticks < _musicCheckCounter) {
+		_musicCheckCounter -= ticks;
+		return;
+	}
+
+	_musicCheckCounter = 200;
+	if (_sound->control(0, 0x10, 0) == 0xFFFF) {
+		_sound->control(0, 0x40, 0);
+		_sound->control(0, 0x80, 0x2800);
+	}
 }
 
 /**

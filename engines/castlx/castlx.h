@@ -328,6 +328,7 @@ private:
 	int16 _songIndex;               // Song file being played: 0 = SONG0.OUT, 1 = SONG1.OUT
 	byte _musicActive;              // The timer interrupt runs the sound driver
 	byte _musicStopped;
+	uint16 _musicCheckCounter;      // Ticks before the next "is the song still playing" check
 	int16 _roomFileNumber;          // Number used in Ixx.IMG and Sxx.SPR
 	byte _soundDevice;             // Returned by the driver init: 0 = PC speaker, 1 = AdLib, 2 = MPU-401
 	byte _displayMessageRect;
