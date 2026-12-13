@@ -35,11 +35,15 @@ namespace NGI {
 class CObject;
 class Scene;
 class Command;
+class ModalVideoPlayer;
 struct Entrance;
 
 namespace Popovich {
 
 // ---- S1 ----
+// The video of a scene (scene11.cpp): the modal is set by the caller, the video plays at once
+void scene_playVideo(ModalVideoPlayer *player, const char *name);
+
 // SC_11
 void scene11_initScene(Scene *sc); // 0x40B1D0
 int sceneHandler11(Command *cmd); // 0x40AE80
