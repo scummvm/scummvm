@@ -338,7 +338,7 @@ void credits_openMenu();
 // The modal stack (47612C is _modalObject, previous is _parentObj); updateScreen (401660)
 void modalOpen(BaseModalObject *modal);
 bool modalActive();
-void modalStep(int counterdiff);
+void modalClosed();
 
 // The saves, mapped onto the ScummVM slots (0 to 6 of the dialogs, 10 of the finished game)
 bool saveGame(int slot, const Common::String &description);

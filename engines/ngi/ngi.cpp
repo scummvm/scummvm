@@ -1107,11 +1107,14 @@ void NGIEngine::deleteModalObject() {
 	if (!_modalObject)
 		return;
 
+	if (getGameGID() == GID_PILOT7) {
+		Pilot7::modalClosed();
+
+		return;
+	}
+
 	_modalObject->saveload();
 	BaseModalObject *tmp = _modalObject->_parentObj;
-
-	if (tmp && getGameGID() == GID_PILOT7)
-		tmp->resume(_modalObject);
 
 	delete _modalObject;
 

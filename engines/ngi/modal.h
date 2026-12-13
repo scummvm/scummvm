@@ -60,9 +60,6 @@ class BaseModalObject {
 
 	virtual void saveload() = 0;
 
-	/** pilot7 modal stack: the modal under the closed one is resumed before it is deleted */
-	virtual void resume(BaseModalObject *closed) {}
-
 	/** The scene of a dialog that is a scene of the original (CGame::PushScene), else null */
 	virtual const Scene *getScene() const { return nullptr; }
 };

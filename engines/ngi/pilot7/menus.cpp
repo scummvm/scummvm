@@ -93,18 +93,9 @@ bool modalActive() {
 	return g_ngi->_modalObject != nullptr;
 }
 
-// updateScreen (401660) with a modal on top: init, update, modal_onClose when over
-void modalStep(int counterdiff) {
+// updateScreen (401660), the modal on top is over: onClose, pop, tell the modal below, delete
+void modalClosed() {
 	BaseModalObject *modal = g_ngi->_modalObject;
-
-	if (!modal)
-		return;
-
-	if (modal->init(counterdiff)) {
-		// init may have replaced the modal (the credits make the menu): the one on top is drawn
-		g_ngi->_modalObject->update();
-		return;
-	}
 
 	modal_onClose(modal);
 
