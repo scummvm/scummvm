@@ -30,7 +30,8 @@ namespace NGI {
 
 enum NGIGameId {
 	GID_FULLPIPE = 1,
-	GID_MDREAM
+	GID_MDREAM,
+	GID_PILOT7
 };
 
 /** Engine lines released in parallel: the YYYYMM version only orders builds within one. */

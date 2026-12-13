@@ -131,6 +131,13 @@ namespace NGI {
 	0, version, line \
 }
 
+// The same with a second file and a game id
+#define NGI_GAME2_GID(id, file, md5, size, file2, md52, size2, lang, gid, version, line) { \
+	{ id, nullptr, AD_ENTRY2s(file, md5, size, file2, md52, size2), \
+	  lang, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
+	gid, version, line \
+}
+
 static const NGIGameDescription gameDescriptions[] = {
 
 	// Twigger. No .gam file; both languages are on one CD
@@ -557,14 +564,14 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Братья Пилоты. Олимпиада
 	// 2004/08. Pipe Studio
-	NGI_GAME2("pilot7", "pilot7.gam", "b57cdb0f4aa94167af58b0cadedd558d", 28778,
+	NGI_GAME2_GID("pilot7", "pilot7.gam", "b57cdb0f4aa94167af58b0cadedd558d", 28778,
 			  "0302.nl", "179c8729b86db5cc96a4fb485106accf", 6511417,
-			  Common::RU_RUS, 200408, kLineClassic),
+			  Common::RU_RUS, GID_PILOT7, 200408, kLineClassic),
 
 	// Estonian
-	NGI_GAME2("pilot7", "pilot7.gam", "b57cdb0f4aa94167af58b0cadedd558d", 28778,
+	NGI_GAME2_GID("pilot7", "pilot7.gam", "b57cdb0f4aa94167af58b0cadedd558d", 28778,
 			  "0302.nl", "a59fb20eb7fc5c29f15ec34817b31bc3", 6521369,
-			  Common::ET_EST, 200408, kLineClassic),
+			  Common::ET_EST, GID_PILOT7, 200408, kLineClassic),
 
 	// 3 богатыря. Алеша Попович и Тугарин Змей
 	// 2005/02. Pipe Studio
