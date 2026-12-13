@@ -364,7 +364,8 @@ void CastlxEngine::hlHall() {
 		addHotSpotUseObjectOn(14, 8, 27, 188, &_r02UseOnUrn, &_inventory[4]);
 		_msgPosY = _msgPosX = 0;
 		addHotSpotUseObjectOn(14, 8, 27, 188, &_r02UseOnUrn, &_inventory[0x17]);
-		// The original passes a wrong pointer instead of _inventory[2] here, so this hotspot never triggers
+		_msgPosY = _msgPosX = 0;
+		addHotSpotUseObjectOn(14, 8, 27, 188, &_r02UseOnUrn, &_inventory[2]);
 		_msgPosY = _msgPosX = 0;
 		addHotSpotUseObjectOn(14, 8, 27, 188, &_r02UseOnUrn, &_inventory[0x21]);
 		return;
