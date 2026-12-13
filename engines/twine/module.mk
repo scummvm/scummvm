@@ -70,6 +70,10 @@ MODULE_OBJS += \
 	debugger/debugtools.o
 endif
 
+ifdef USE_OPENGL
+MODULE_OBJS += renderer/renderer_gl_scene.o
+endif
+
 ifdef USE_OPENGL_GAME
 MODULE_OBJS += renderer/renderer_gl.o
 endif

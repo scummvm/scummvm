@@ -1,0 +1,188 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "twine/renderer/renderer_gl_scene.h"
+#include "common/algorithm.h"
+
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
+
+#include "graphics/managed_surface.h"
+#include "graphics/opengl/context.h"
+
+namespace TwinE {
+
+GLSceneRenderer::GLSceneRenderer(Graphics::ManagedSurface &target, bool gpuMaterials) : IndexedGLRenderer(target) {
+	_gpuMaterials = gpuMaterials;
+}
+
+GLSceneRenderer::~GLSceneRenderer() {
+	if (OpenGLContext.type != OpenGL::kContextNone) {
+		glDeleteTextures(1, &_workTexture);
+		glDeleteTextures(1, &_spriteTexture);
+		glDeleteTextures(1, &_imageTexture);
+		glDeleteTextures(1, &_zoomTexture);
+		glDeleteTextures(1, &_translucencyTexture);
+	}
+}
+
+static GLuint createSceneTexture(int w, int h, GLenum format = GL_RGBA) {
+	GLuint texture;
+	glGenTextures(1, &texture);
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, format, GL_UNSIGNED_BYTE, nullptr);
+	return texture;
+}
+
+void GLSceneRenderer::bindTranslucencyTable(const byte *table, uint32 generation) {
+	const bool upload = !_translucencyTexture || _translucencyGeneration != generation;
+	if (!_translucencyTexture)
+		_translucencyTexture = createSceneTexture(256, 256, GL_ALPHA);
+	glBindTexture(GL_TEXTURE_2D, _translucencyTexture);
+	if (upload) {
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 256, GL_ALPHA, GL_UNSIGNED_BYTE, table);
+		_translucencyGeneration = generation;
+	}
+}
+
+void GLSceneRenderer::initSceneTextures(int w, int h) {
+	_textureWidth = w;
+	_textureHeight = h;
+	_workTexture = createSceneTexture(w, h);
+	_spriteTexture = createSceneTexture(kAtlasSize, kAtlasSize);
+}
+
+void GLSceneRenderer::beginScene(Graphics::ManagedSurface &work, bool clear) {
+	if (_scene && !clear)
+		return;
+	_work = &work;
+	_scene = true;
+	beginDraw(_target.getBounds());
+	if (clear) {
+		// Keep the FBO bound while the grid submits bricks in painter order.
+		_sprites.clear();
+		_atlasX = _atlasY = _rowHeight = 0;
+		glClearColor(0, 0, 0, 1);
+		glClear(GL_COLOR_BUFFER_BIT);
+		_dirty = _target.getBounds();
+		_buildingGrid = true;
+		_spans.resize(0);
+		return;
+	}
+
+	uploadSurface(_workTexture, work);
+	uploadSurface(_colorTexture, _target);
+	endDraw();
+}
+
+void GLSceneRenderer::flushGrid() {
+	if (!_spans.empty()) {
+		drawTexture(_spriteTexture, _spans.data(), _spans.size(), true);
+		_spans.resize(0);
+	}
+}
+
+void GLSceneRenderer::endGrid() {
+	if (_buildingGrid) {
+		flushGrid();
+		endDraw();
+		_buildingGrid = false;
+	}
+}
+
+void GLSceneRenderer::saveBackground(const Common::Rect &rect) {
+	Common::Rect area(rect);
+	area.clip(_target.getBounds());
+	if (area.isEmpty())
+		return;
+	beginDraw(area);
+	glBindTexture(GL_TEXTURE_2D, _workTexture);
+	const int bottom = _target.h - area.bottom;
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, area.left, bottom, area.left, bottom, area.width(), area.height());
+	endDraw();
+}
+
+static void appendQuad(Common::Array<IndexedGLRenderer::Vertex> &vertices, const Common::Rect &rect, float u0, float v0, float u1, float v1) {
+	const float l = rect.left, t = rect.top, r = rect.right, b = rect.bottom;
+	vertices.push_back({l, t, 0, u0, v0});
+	vertices.push_back({r, t, 0, u1, v0});
+	vertices.push_back({r, b, 0, u1, v1});
+	vertices.push_back({l, t, 0, u0, v0});
+	vertices.push_back({r, b, 0, u1, v1});
+	vertices.push_back({l, b, 0, u0, v1});
+}
+
+void GLSceneRenderer::restoreBackground(const Common::Rect &rect, const byte *mask, int x, int y) {
+	Common::Rect area(rect);
+	area.clip(_target.getBounds());
+	if (area.isEmpty())
+		return;
+	const float u = 1.0f / _textureWidth;
+	const float v = 1.0f / _textureHeight;
+	auto span = [&](const Common::Rect &r) {
+		appendQuad(_maskSpans, r, r.left * u, (_target.h - r.top) * v, r.right * u, (_target.h - r.bottom) * v);
+	};
+	if (mask) {
+		const int end = MIN<int>(area.bottom, y + mask[1]);
+		mask += 4;
+		for (; y < end; ++y) {
+			const int runs = *mask++;
+			int left = x;
+			for (int i = 0; i < runs; ++i) {
+				const int right = left + *mask++;
+				if ((i & 1) && right > left && y >= area.top && left < area.right && right > area.left)
+					span(Common::Rect(MAX<int>(left, area.left), y, MIN<int>(right, area.right), y + 1));
+				left = right;
+			}
+		}
+	} else {
+		span(area);
+	}
+	extendDirty(area);
+	if (!mask || _maskSpans.size() >= 4096)
+		endBrickMasks();
+}
+
+void GLSceneRenderer::queueBackgroundSpan(int left, int right, int y) {
+	const Common::Rect area(left, y, right, y + 1);
+	const float u = 1.0f / _textureWidth;
+	const float v = 1.0f / _textureHeight;
+	appendQuad(_maskSpans, area, left * u, (_target.h - y) * v, right * u, (_target.h - y - 1) * v);
+	extendDirty(area);
+	if (_maskSpans.size() >= 4096)
+		endBrickMasks();
+}
+
+void GLSceneRenderer::endBrickMasks() {
+	if (!_maskSpans.empty()) {
+		beginDraw(_target.getBounds());
+		drawTexture(_workTexture, _maskSpans.data(), _maskSpans.size(), false);
+		endDraw();
+		_maskSpans.resize(0);
+	}
+}
+
+} // namespace TwinE
+
+#endif
