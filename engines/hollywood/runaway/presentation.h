@@ -24,10 +24,12 @@
 
 #include "common/random.h"
 #include "common/language.h"
+#include "common/ptr.h"
 #include "common/str-enc.h"
 #include "common/ustr.h"
 #include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/graphics.h"
+#include "hollywood/runaway/ios.h"
 #include "hollywood/runaway/speech.h"
 #include "hollywood/scene_text_store.h"
 
@@ -68,13 +70,15 @@ private:
 
 class RunawayCredits {
 public:
-	bool load();
-	void start(uint32 now) { _started = _now = now; }
-	void update(uint32 now) { _now = now; }
+	bool load(bool inMenu);
+	void start(uint32 now, RunawayAudio &audio, bool restoredContent);
+	void update(uint32 now, RunawayAudio &audio);
 	bool finished() const;
-	void draw(Graphics::ManagedSurface &screen) const;
+	void draw(Graphics::ManagedSurface &screen);
 
 private:
+	bool _inMenu = false, _themePending = false, _themePlaying = false;
+	Common::ScopedPtr<RunawayIOSCredits> _ios;
 	Graphics::ManagedSurface _roll, _card;
 	uint32 _started = 0, _now = 0;
 };

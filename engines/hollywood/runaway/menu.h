@@ -46,7 +46,7 @@ public:
 
 	RunawayMenu(Audio::Mixer *mixer, const RunawayStrings &strings) : _strings(strings), _audio(mixer) {}
 	~RunawayMenu();
-	bool load(RunawayGameType game, bool multilingual);
+	bool load(RunawayGameType game, bool multilingual, bool restoredContent);
 	Common::Language nextLanguage(bool forward) const;
 	void refreshLanguage();
 	void open(const Graphics::ManagedSurface &screen, const Settings &settings, bool canSave = false, bool canLoad = true,
@@ -106,6 +106,7 @@ private:
 	const RunawayStrings &_strings;
 	RunawayAudio _audio;
 	bool _museum = false, _fullGame = false, _multilingual = false, _inventoryOpen = false;
+	bool _restoredContent = false;
 	RunawayFont _font, _captionFont;
 	Graphics::ManagedSurface _background, _returnButton, _inventoryButton, _inventoryReturnButton, _logo, _cursor, _thumbnail;
 	Graphics::ManagedSurface _chapters[7][2], _optionsButton;

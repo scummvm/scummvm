@@ -103,9 +103,16 @@ void dimRunawayViewport(Graphics::ManagedSurface &screen, uint brightness, uint 
 	}
 }
 
-bool RunawayCredits::load() {
-	if (!_roll.empty())
+bool RunawayCredits::load(bool inMenu) {
+	if (_ios || !_roll.empty())
 		return true;
+	_inMenu = inMenu;
+	if (RunawayEngine::getIOSResources()) {
+		_ios.reset(new RunawayIOSCredits());
+		if (_ios->load(inMenu))
+			return true;
+		_ios.reset();
+	}
 	Common::Array<byte> data;
 	if (!readRunawayGlobalChunk(152, data) || data.size() % 800 ||
 			data.size() < 800 * 600 || data.size() > 800 * 20000 ||
@@ -117,13 +124,42 @@ bool RunawayCredits::load() {
 	return true;
 }
 
+void RunawayCredits::start(uint32 now, RunawayAudio &audio, bool restoredContent) {
+	_started = now;
+	_themePending = restoredContent || RunawayEngine::getIOSResources();
+	_themePlaying = false;
+	if (_inMenu && !_themePending)
+		audio.playMenuMusic();
+	update(now, audio);
+}
+
+void RunawayCredits::update(uint32 now, RunawayAudio &audio) {
+	_now = now;
+	if (_themePlaying && finished()) {
+		audio.stopMusic();
+		_themePlaying = false;
+	} else if (_themePending && !audio.musicPlaying() && !finished()) {
+		// In the finale the flight montage can still be playing its own music.
+		_themePending = false;
+		_themePlaying = audio.playCreditsMusic();
+		if (!_themePlaying && _inMenu)
+			audio.playMenuMusic();
+	}
+}
+
 bool RunawayCredits::finished() const {
+	if (_ios)
+		return _ios->finished(_now - _started);
 	return _now - _started >= (uint)(_roll.h - 600) * 10 + 4000 + (_card.empty() ? 500 : 61500);
 }
 
-void RunawayCredits::draw(Graphics::ManagedSurface &screen) const {
+void RunawayCredits::draw(Graphics::ManagedSurface &screen) {
 	screen.clear();
 	const uint elapsed = _now - _started;
+	if (_ios) {
+		_ios->draw(screen, elapsed);
+		return;
+	}
 	const uint scrollTime = (_roll.h - 600) * 10;
 	if (elapsed < scrollTime + 4500 || _card.empty()) {
 		const uint first = MIN<uint>(_roll.h - 600, elapsed / 10);

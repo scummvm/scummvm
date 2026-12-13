@@ -19,12 +19,19 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/endian.h"
+#include "common/file.h"
+#include "common/fs.h"
 #include "common/util.h"
+#include "image/bmp.h"
+#include "image/cgbi.h"
+#include "image/png.h"
 
 #include "hollywood/debug.h"
 #include "hollywood/resource.h"
+#include "hollywood/runaway/engine.h"
 #include "hollywood/runaway/intro.h"
 #include "hollywood/runaway/presentation.h"
 #include "hollywood/runaway/video.h"
@@ -52,7 +59,41 @@ const uint kStoryHoldDuration = 40000;
 
 } // End of anonymous namespace
 
-bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language language) {
+void RunawayIntro::loadSplash(bool ios) {
+	Common::File file;
+	Common::ScopedPtr<Image::ImageDecoder> decoder;
+	if (ios) {
+		if (!file.open("SplashScreen_Landscape_1136x640.png"))
+			return;
+		// App bundles may contain either Apple's optimized PNG or an unpacked standard PNG.
+		file.seek(12);
+		if (file.readUint32BE() == MKTAG('C', 'g', 'B', 'I'))
+			decoder.reset(new Image::CgBIDecoder());
+		else
+			decoder.reset(new Image::PNGDecoder());
+	} else {
+		if (!file.open("Setup.bmp")) {
+			// A target can also point directly at the installed Resource subdirectory.
+			const Common::FSNode gamePath(ConfMan.getPath("path"));
+			Common::FSDirectory parent(gamePath.getParent());
+			if (!gamePath.getName().equalsIgnoreCase("Resource") || !file.open("Setup.bmp", parent))
+				return;
+		}
+		decoder.reset(new Image::BitmapDecoder());
+	}
+	file.seek(0);
+	if (!decoder->loadStream(file))
+		return;
+	const Graphics::Surface &image = *decoder->getSurface();
+	if (image.w != (ios ? 1136 : 520) || image.h != (ios ? 640 : 428))
+		return;
+	const int w = MIN<int>(kRunawayScreenWidth, image.w * kRunawayViewportHeight / image.h);
+	const int h = MIN<int>(kRunawayViewportHeight, image.h * kRunawayScreenWidth / image.w);
+	_splash.create(w, h, _screen.format);
+	_splash.blitFrom(image, Common::Rect(image.w, image.h), Common::Rect(w, h), &decoder->getPalette());
+}
+
+bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language language, bool restoredContent) {
 	_fullGame = fullGame;
 	_chapter = chapter;
 	_mode = mode;
@@ -62,6 +103,9 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 	if (chapter || mode == kOpeningOnly) {
 		return _opening.load(chapter, titleMovie);
 	}
+	const bool ios = RunawayEngine::getIOSResources() != nullptr;
+	if (fullGame && (ios || restoredContent))
+		loadSplash(ios);
 	// A01 is a publisher logo in these releases, but a story-opening title
 	// in Spanish and Italian. German deliberately skips its copy.
 	const bool publisherLogo = language == Common::FR_FRA ||
@@ -109,8 +153,16 @@ bool RunawayIntro::load(bool fullGame, byte chapter, Mode mode, Common::Language
 void RunawayIntro::start(uint32 now) {
 	if (_chapter || _mode == kOpeningOnly) {
 		startStory(now);
-		return;
+	} else if (!_splash.empty()) {
+		_phase = kSplash;
+		_phaseStarted = now;
+	} else {
+		startPublisher(now);
 	}
+}
+
+void RunawayIntro::startPublisher(uint32 now) {
+	_splash.free();
 	if (!_publisherCard.empty()) {
 		_phase = kPublisherCard;
 		_phaseStarted = now;
@@ -152,6 +204,10 @@ void RunawayIntro::startStory(uint32 now) {
 }
 
 void RunawayIntro::skip(uint32 now) {
+	if (_phase == kSplash) {
+		startPublisher(now);
+		return;
+	}
 	if (_phase == kPublisherCard || _phase == kPublisher || _phase == kPublisherFade || _phase == kPublisherAudio) {
 		_publisher.close();
 		startLogo(now);
@@ -166,7 +222,9 @@ void RunawayIntro::skip(uint32 now) {
 }
 
 void RunawayIntro::skipSpeech(uint32 now) {
-	if (_phase == kOpening) {
+	if (_phase == kSplash) {
+		startPublisher(now);
+	} else if (_phase == kOpening) {
 		_opening.skipSpeech(now);
 	}
 }
@@ -177,6 +235,10 @@ void RunawayIntro::update(uint32 now) {
 	for (;;) {
 		const uint32 elapsed = now - _phaseStarted;
 		switch (_phase) {
+		case kSplash:
+			if (elapsed >= kLogoHoldDuration)
+				startPublisher(now);
+			return;
 		case kPublisherCard: {
 			const uint fadeStart = kPublisherCardFadeDuration + kPublisherCardHoldDuration;
 			if (elapsed >= fadeStart + kPublisherCardFadeDuration) {
@@ -282,7 +344,10 @@ void RunawayIntro::draw() {
 	_screen.fillRect(Common::Rect(_screen.w, _screen.h), 0);
 	if (!_brightness)
 		return;
-	if (_phase == kPublisherCard) {
+	if (_phase == kSplash) {
+		_screen.copyRectToSurface(_splash, (_screen.w - _splash.w) / 2, (_screen.h - _splash.h) / 2,
+			Common::Rect(_splash.w, _splash.h));
+	} else if (_phase == kPublisherCard) {
 		applyRunawayPatch(_publisherCard, _screen, kRunawayViewportTop);
 	} else if (_phase == kPublisher || _phase == kPublisherFade) {
 		// The publisher movie is centered at its native size.

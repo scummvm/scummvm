@@ -320,7 +320,7 @@ Common::Error RunawayEngine::playIntro(RunawayMenu &menu, byte chapter, RunawayI
 	_loadedGame = false;
 	RunawayIntro intro(_mixer, _strings.codePage());
 	// The iOS edition shares the English title and publisher movies across languages.
-	if (!intro.load(_game == kRunawayFullGame, chapter, mode, _ios ? Common::EN_ANY : _language)) {
+	if (!intro.load(_game == kRunawayFullGame, chapter, mode, _ios ? Common::EN_ANY : _language, _restoredContent)) {
 		_inPresentation = false;
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway opening resources");
 	}
@@ -466,7 +466,7 @@ Common::Error RunawayEngine::run() {
 	setDebugger(new RunawayConsole(this));
 	syncSoundSettings();
 	RunawayMenu menu(_mixer, _strings);
-	if (!menu.load(_game, _ios.get() != nullptr))
+	if (!menu.load(_game, _ios.get() != nullptr, _restoredContent))
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway menu");
 	_ui.reset(new RunawayUI(_mixer, *_inventory, _strings));
 	if (!_scene->load(_state.scene) || !_ui->load(_game, _state.chapter()))

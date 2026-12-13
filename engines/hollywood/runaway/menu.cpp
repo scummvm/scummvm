@@ -118,11 +118,12 @@ bool RunawayMenu::Settings::operator==(const Settings &other) const {
 
 RunawayMenu::~RunawayMenu() { close(); }
 
-bool RunawayMenu::load(RunawayGameType game, bool multilingual) {
+bool RunawayMenu::load(RunawayGameType game, bool multilingual, bool restoredContent) {
 	const bool museum = game == kRunawayMuseumDemo;
 	_museum = museum;
 	_fullGame = game == kRunawayFullGame;
 	_multilingual = multilingual;
+	_restoredContent = _fullGame && restoredContent;
 	_audio.setMuseum(museum);
 	Graphics::ManagedSurface cursors;
 	Common::Array<byte> animation;
@@ -426,7 +427,7 @@ void RunawayMenu::tick(uint32 now) {
 	}
 	_now = now;
 	if (_page == kCredits) {
-		_credits.update(now);
+		_credits.update(now, _audio);
 		if (_credits.finished())
 			cancel();
 	}
@@ -566,10 +567,9 @@ RunawayMenu::Command RunawayMenu::click(bool right) {
 	case kLanguageBack: return kPreviousLanguage;
 	case kLanguageForward: return kNextLanguage;
 	case kShowCredits:
-		if (_credits.load()) {
+		if (_credits.load(true)) {
 			_page = kCredits;
-			_credits.start(_now);
-			_audio.playMenuMusic();
+			_credits.start(_now, _audio, _restoredContent);
 			CursorMan.showMouse(false);
 		} else
 			_notice = text(RunawayStrings::kCreditsFailed);

@@ -150,12 +150,16 @@ uint32 RunawayAudio::playMusic(uint16 cue, bool loop, bool fullVolume) {
 		if (_musicCue == cue && musicPlaying())
 			return 0;
 	}
+	return playChapterMusic(_museum ? 4 : _chapter, cue, loop, fullVolume);
+}
+
+uint32 RunawayAudio::playChapterMusic(byte chapter, uint16 cue, bool loop, bool fullVolume) {
 	_musicCue = cue;
 	_musicVolumeBase = fullVolume ? kSpeechVolumeBase : kMusicVolumeBase;
 	_musicLooping = loop;
 	_nextMusic = 0;
 	// Retail/cabin PCM is 16 kHz; the old museum demo uses 22.05 kHz music.
-	const Common::String archive = Common::String::format("RESOURCE.M%02u", _museum ? 4 : _chapter);
+	const Common::String archive = Common::String::format("RESOURCE.M%02u", chapter);
 	return play(archive.c_str(), cue, 100, false, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN | Audio::FLAG_STEREO,
 		Audio::Mixer::kMusicSoundType, _music, mixerVolume(100, _musicVolumeBase), loop, _museum ? 22050 : 16000);
 }
@@ -329,6 +333,14 @@ void RunawayAudio::playMenuMusic() {
 	_musicVolumeBase = kMusicVolumeBase;
 	play("RESOURCE.002", 1, 100, false, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN | Audio::FLAG_STEREO,
 		Audio::Mixer::kMusicSoundType, _music, mixerVolume(100, _musicVolumeBase), true, 16000);
+}
+
+bool RunawayAudio::playCreditsMusic() {
+	// The iOS credits select the theme from chapter one, even during the finale.
+	if (playChapterMusic(1, 17, false, false))
+		return true;
+	stopMusic();
+	return false;
 }
 
 void RunawayAudio::playDemoSlideshowMusic() {

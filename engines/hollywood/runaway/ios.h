@@ -25,6 +25,7 @@
 #include "common/array.h"
 #include "common/language.h"
 #include "common/ustr.h"
+#include "graphics/managed_surface.h"
 
 namespace Common {
 class FSDirectory;
@@ -37,6 +38,26 @@ class SeekableAudioStream;
 }
 
 namespace Hollywood {
+
+class RunawayIOSCredits {
+public:
+	bool load(bool inMenu);
+	void draw(Graphics::ManagedSurface &screen, uint32 elapsed);
+	bool finished(uint32 elapsed) const;
+
+private:
+	enum { kWidth = 800, kHeight = 576, kStripHeight = 16, kStripCount = 622 };
+	enum { kTick = 21, kDuration = (kHeight + kStripCount * kStripHeight) / 2 * kTick };
+	bool loadStrip(uint index, int height, Graphics::ManagedSurface &image) const;
+
+	Common::Array<byte> _strips;
+	Graphics::ManagedSurface _background, _top, _bottom;
+	struct Strip {
+		int index = -1;
+		Graphics::ManagedSurface image;
+	};
+	Strip _visible[kHeight / kStripHeight + 1];
+};
 
 class RunawayIOSResources {
 public:

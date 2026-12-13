@@ -56,6 +56,7 @@ public:
 	void playPointer();
 	void playInventoryIdle();
 	void playMenuMusic();
+	bool playCreditsMusic();
 	void playDemoSlideshowMusic();
 	void stopMusic();
 	void pauseMusic(bool paused);
@@ -76,6 +77,7 @@ private:
 		kFootstepVolumeBase = 2400
 	};
 	byte mixerVolume(byte volume, int base, int attenuation = 0) const;
+	uint32 playChapterMusic(byte chapter, uint16 cue, bool loop, bool fullVolume);
 	void playEffect(uint16 cue, byte volume, byte channel, bool loop, const Common::Point *position);
 	uint32 play(const char *archive, uint16 cue, uint tableCount, bool pairedTables,
 		byte flags, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop, uint rate,

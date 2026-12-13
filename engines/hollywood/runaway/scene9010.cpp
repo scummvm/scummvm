@@ -70,7 +70,7 @@ bool Scene9010::load(uint16 entryScene) {
 	return archive.open(Common::Path("RESOURCE.I01")) &&
 		loadRunawaySurface(archive, 0, 2048, 900, _background) &&
 		_car.load(archive, 1, 136) && archive.readVariableChunk(2, _parallax) &&
-		_text.loadStage("RESOURCE.003", "Runaway Berkeley farewell", 801) && _credits.load();
+		_text.loadStage("RESOURCE.003", "Runaway Berkeley farewell", 801) && _credits.load(false);
 }
 
 void Scene9010::start(uint32 now) {
@@ -127,7 +127,7 @@ void Scene9010::enter(Step step) {
 		_sequence.start(_commands.data(), _text, _now, 'I');
 		break;
 	case kCredits: // The original rolls the credits before Brian's epilogue.
-		_credits.start(_now);
+		_credits.start(_now, _audio, _restoredContent);
 		break;
 	case kMusicTail: // Let the montage's music finish before the epilogue.
 		break;
@@ -204,7 +204,7 @@ void Scene9010::update(uint32 now, int scrollDirection, bool inventoryOpen) {
 		break;
 	}
 	case kCredits:
-		_credits.update(now);
+		_credits.update(now, _audio);
 		if (_credits.finished()) {
 			enter(kMusicTail);
 		}

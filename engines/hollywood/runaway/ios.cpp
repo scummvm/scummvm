@@ -27,7 +27,9 @@
 #include "common/debug.h"
 #include "common/file.h"
 #include "common/fs.h"
+#include "common/memstream.h"
 #include "common/stream.h"
+#include "image/png.h"
 #include "hollywood/debug.h"
 #include "hollywood/runaway/detection.h"
 #include "hollywood/runaway/graphics.h"
@@ -36,6 +38,68 @@
 #include "hollywood/scene_text_store.h"
 
 namespace Hollywood {
+
+static bool readCreditsImage(Common::SeekableReadStream &file, uint count, uint index,
+		int width, int height, Graphics::ManagedSurface &image) {
+	Common::Array<byte> data;
+	if (!readRunawayIndexedChunk(file, 4, count, index, data))
+		return false;
+	Common::MemoryReadStream stream(data.data(), data.size());
+	Image::PNGDecoder png;
+	if (!png.loadStream(stream) || png.getSurface()->w != width || png.getSurface()->h != height)
+		return false;
+	image.copyFrom(*png.getSurface());
+	return true;
+}
+
+bool RunawayIOSCredits::loadStrip(uint index, int height, Graphics::ManagedSurface &image) const {
+	Common::MemoryReadStream stream(_strips.data(), _strips.size());
+	return readCreditsImage(stream, kStripCount + 4, index, kWidth, height, image);
+}
+
+bool RunawayIOSCredits::load(bool inMenu) {
+	const uint menuChunks = 16;
+	Common::File file;
+	if (!file.open("RESOURCE.MNU") || file.readUint32LE() != menuChunks * 4 ||
+			!readRunawayIndexedChunk(file, 4, menuChunks, 10, _strips) || _strips.size() < 4 ||
+			READ_LE_UINT32(_strips.data()) != (kStripCount + 4) * 4)
+		return false;
+	if (inMenu) {
+		if (!readCreditsImage(file, menuChunks, 0, kRunawayScreenWidth, kHeight, _background))
+			return false;
+		_background.convertToInPlace(Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+	}
+	// Each backdrop has its own pair of overlays that fade the scrolling text at the edges.
+	const uint edge = kStripCount + (inMenu ? 0 : 2);
+	return loadStrip(edge, 32, _bottom) && loadStrip(edge + 1, 32, _top);
+}
+
+bool RunawayIOSCredits::finished(uint32 elapsed) const {
+	return elapsed >= kDuration;
+}
+
+void RunawayIOSCredits::draw(Graphics::ManagedSurface &screen, uint32 elapsed) {
+	const int top = (screen.h - kHeight) / 2;
+	Graphics::ManagedSurface viewport(screen, Common::Rect(0, top, screen.w, top + kHeight));
+	const int x = (viewport.w - kWidth) / 2;
+	if (!_background.empty())
+		viewport.copyRectToSurface(_background, 0, 0, Common::Rect(_background.w, _background.h));
+
+	// The iOS timer moves the strips up two pixels per tick, starting below the viewport.
+	const int scroll = MIN<uint32>(elapsed, kDuration) / kTick * 2;
+	for (int i = MAX(0, (scroll - kHeight) / kStripHeight); i < kStripCount && i * kStripHeight < scroll; ++i) {
+		Strip &strip = _visible[i % ARRAYSIZE(_visible)];
+		if (strip.index != i) {
+			strip.index = i;
+			strip.image.free();
+			loadStrip(i, kStripHeight, strip.image);
+		}
+		if (!strip.image.empty())
+			viewport.blitFrom(strip.image, Common::Point(x, kHeight + i * kStripHeight - scroll));
+	}
+	viewport.blitFrom(_top, Common::Point(x, 0));
+	viewport.blitFrom(_bottom, Common::Point(x, kHeight - _bottom.h));
+}
 
 void RunawayIOSResources::initializePath(const Common::FSNode &root) {
 	_resources = Common::FSDirectory(root).getSubDirectory("Resource", 2);
