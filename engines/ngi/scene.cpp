@@ -725,8 +725,13 @@ void Scene::init() {
 
 	g_ngi->_sceneRect.moveTo(0, 0);
 
-	for (uint i = 0; i < _pictureObjects.size(); i++)
-		_pictureObjects[i]->clearFlags();
+	for (uint i = 0; i < _pictureObjects.size(); i++) {
+		// Scene_init (42DAC0): the slot of a picture is PictureObject_resetHome in the 2005 builds
+		if (g_ngi->usesEngine2005())
+			_pictureObjects[i]->resetHome();
+		else
+			_pictureObjects[i]->clearFlags();
+	}
 
 	for (uint i = 0; i < _aniObjects.size(); i++)
 		_aniObjects[i]->clearFlags();
