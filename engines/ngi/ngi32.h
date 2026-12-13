@@ -65,6 +65,43 @@ void vrtPutText(const FontInfo *info, const char *text, int x, int y);
 /** vrtRectangle: both corners are inside, colour 0x00RRGGBB; alpha < 255 is blend mode 1 */
 void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2, byte alpha = 0xFF);
 
+// The 16 bit virtual screen (ngiTuneDirectDraw 0x1004, 800x600, RGB565), docs/pilot7-ngi32.md
+
+/** The DIB of the DLL: x, y, width, height, data, type, flags (+ the size of the data) */
+struct Dib16 {
+	int _x = 0;
+	int _y = 0;
+	int _width = 0;
+	int _height = 0;
+	/** [4] the pixels as the file has them */
+	const byte *_data = nullptr;
+	/** the bytes at _data, nothing is read beyond them (crash guard) */
+	int _size = 0;
+	/** [5] RB, CB 00 00 or CB 05 65 */
+	uint32 _type = 0;
+	/** [7] bit 24 is the colour key */
+	uint32 _flags = 0;
+};
+
+/** ngiSetPalettePointer (10001270): 256 dwords of 565 colours, the table is copied */
+void ngiSetPalettePointer(const uint32 *palette);
+/** vrtBind (10004D00) of the 16 bit screen: origin 0, 0 and the clip rectangle 0, 0, 799, 599 */
+void vrtBind16();
+/** vrtSetOrigin (10004E90) */
+void vrtSetOrigin(int x, int y);
+/** vrtSetClipRect (10004ED0): inclusive corners, relative to the origin, cut to the screen */
+void vrtSetClipRect(int left, int top, int right, int bottom);
+/** vrtGetClipRect (10004F40): left, top, right, bottom relative to the origin */
+void vrtGetClipRect(int *rect);
+/** vrtPutDib (10006340), 16 bit: blend mode 1 if blendMode; returns the changed rectangle */
+Common::Rect vrtPutDib16(Graphics::ManagedSurface &surface, const Dib16 &dib, bool blendMode, byte alpha);
+/** Bitmap_reverseImage (431440): the mirrored pixels of a DIB, empty for other types */
+void ngiReverseDib(const Dib16 &dib, int size, Common::Array<byte> &mirrored);
+/** vrtRectangle (10005980), 16 bit: colour 0x00RRGGBB, inclusive corners; returns the area */
+Common::Rect vrtRectangle16(Graphics::ManagedSurface &surface, uint32 color, int x1, int y1, int x2, int y2, bool blendMode, byte alpha);
+/** vrtPutText (10006CE0), 16 bit: no clip; returns the changed rectangle */
+Common::Rect vrtPutText16(Graphics::ManagedSurface &surface, const FontInfo *info, const char *text, int x, int y);
+
 } // End of namespace NGI
 
 #endif
