@@ -85,7 +85,8 @@ void CastlxEngine::initRoom00() {
 
 void CastlxEngine::hlInit() {
 	int room = _defineArray[0]._value;
-	warning("hlInit %d", room);
+	debugC(5, kDebugScript, "hlInit %2d", room);
+
 	switch (room) {
 	case 0:
 		initRoom00();
