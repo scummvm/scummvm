@@ -439,10 +439,63 @@ void Combat::draw(View &view) {
 	if (_shotFlying && _shotStep < _shot._steps.size())
 		drawShot(s);
 
-	if (_state == STATE_AIM) {
-		const int px = VIEW_X + _logic.aimX() * Gfx::TILE_SIZE;
-		const int py = VIEW_Y + _logic.aimY() * Gfx::TILE_SIZE;
-		s.frameRect(Common::Rect(px, py, px + Gfx::TILE_SIZE, py + Gfx::TILE_SIZE), COLOR_AIM);
+	if (_flash && _state != STATE_DONE)
+		drawFocus(s);
+}
+
+// Goes at the pace of the animation, and changes at every step
+int Combat::tick() {
+	_flash = !_flash;
+	return TICK_REDRAW;
+}
+
+// Whoever is to act has a thick box about them, and what is aimed at has crosshairs, which both flash
+void Combat::drawFocus(Graphics::ManagedSurface &s) const {
+	const CombatLogic::Entity &e = _logic.entity(_logic.current());
+	const bool player = (e._flags & CombatLogic::FLAG_PLAYER) != 0;
+	const bool charmed = (e._flags & CombatLogic::FLAG_CHARMED) != 0;
+
+	// Those that are told what to do by the player are the ones shown
+	if ((e._flags & CombatLogic::FLAG_DEAD) == 0 && (player ? charmed : !charmed))
+		return;
+
+	const int x = VIEW_X + e._x * Gfx::TILE_SIZE;
+	const int y = VIEW_Y + e._y * Gfx::TILE_SIZE;
+
+	for (int i = 0; i < 2; ++i) {
+		for (int j = 0; j < Gfx::TILE_SIZE; j += Gfx::TILE_SIZE - 2) {
+			s.hLine(x, y + i + j, x + Gfx::TILE_SIZE - 1, COLOR_AIM);
+			s.vLine(x + i + j, y, y + Gfx::TILE_SIZE - 1, COLOR_AIM);
+		}
+	}
+
+	if (_state != STATE_AIM)
+		return;
+
+	const int cx = VIEW_X + _logic.aimX() * Gfx::TILE_SIZE;
+	const int cy = VIEW_Y + _logic.aimY() * Gfx::TILE_SIZE;
+
+	// Each line goes on from where the last one ended, as the pen of the original does
+	int penX = 0;
+	int penY = 0;
+	auto line = [&](int x1, int y1, int x2, int y2, byte color) {
+		s.drawLine(x1, y1, x2, y2, color);
+		penX = x2;
+		penY = y2;
+	};
+	auto pen = [&](int x2, int y2, byte color) {
+		line(penX, penY, x2, y2, color);
+	};
+
+	for (int i = 0; i < 2; ++i) {
+		for (int j = 0; j < 2; ++j) {
+			line(j * 11 + cx + 2, i * 3 + cy + 6, j * 3 + cx + 6, i * 3 + cy + 6, COLOR_AIM);
+			pen(j * 3 + cx + 6, i * 11 + cy + 2, COLOR_AIM);
+			line(j * 11 + cx + 2, i * 5 + cy + 5, j * 5 + cx + 5, i * 5 + cy + 5, COLOR_BLACK);
+			pen(j * 5 + cx + 5, i * 11 + cy + 2, COLOR_BLACK);
+			line(j * 11 + cx + 2, cy + i + 7, j * 3 + cx + 6, cy + i + 7, COLOR_BLACK);
+			line(cx + j + 7, i * 3 + cy + 6, cx + j + 7, i * 11 + cy + 2, COLOR_BLACK);
+		}
 	}
 }
 

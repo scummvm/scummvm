@@ -336,7 +336,7 @@ void Game::timeout() {
 	}
 
 	if (_interaction) {
-		if (!slow && !_interaction->controlsMoongates())
+		if (!slow && !_interaction->ticksQuickly())
 			return;
 
 		const int result = _interaction->tick();

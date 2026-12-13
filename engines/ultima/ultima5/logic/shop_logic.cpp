@@ -876,7 +876,6 @@ void ShopLogic::healerService() {
 
 	if (_need != NEED_RESURRECT && sg._mapId == FREE_MAP) {
 		_log.print("Receive now the Light!\"");
-		g_engine->sound().healerLight();
 		healerPay('F');
 		return;
 	}
@@ -923,6 +922,11 @@ void ShopLogic::healerPay(int answer) {
 
 	if (!refused) {
 		Data::Character &who = sg._party[_target];
+
+		// The view goes red, and then through other colors as the light goes on
+		static const Ultima5Engine::FlashStep LIGHT[3] = { { 4, 1875 }, { 11, 3334 }, { 4, 1500 } };
+		g_engine->sound().healerLight();
+		g_engine->flashSteps(LIGHT, 3);
 
 		switch (_need) {
 		case NEED_CURE:

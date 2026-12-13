@@ -50,6 +50,8 @@ private:
 
 	CombatLogic _logic;
 	State _state = STATE_COMMAND;
+	bool _flash = false;
+	void drawFocus(Graphics::ManagedSurface &s) const;
 	Common::ScopedPtr<Interaction> _sub;
 	int _subKey = 0;
 	AttackLogic::Fight _fight;
@@ -126,6 +128,11 @@ public:
 	}
 
 	bool animate() override;
+	int tick() override;
+
+	bool ticksQuickly() const override {
+		return true;
+	}
 	void drawShot(Graphics::ManagedSurface &s) const;
 
 	bool takesTime() const override {

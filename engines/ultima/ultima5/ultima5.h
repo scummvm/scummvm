@@ -22,6 +22,7 @@
 #ifndef ULTIMA5_H
 #define ULTIMA5_H
 
+#include "common/array.h"
 #include "common/scummsys.h"
 #include "common/system.h"
 #include "common/error.h"
@@ -80,12 +81,19 @@ public:
 	// Which of the renderers is in use
 	Data::RenderMode _renderMode = Data::RENDER_EGA;
 
+public:
+	// What the colors of the view are changed by, and for how long
+	struct FlashStep {
+		byte _color;
+		int _ms;
+	};
+
 private:
 	Common::ScopedPtr<Music> _music;
 	Common::ScopedPtr<Sound> _sound;
 	bool _shakeRequested = false;
-	byte _flashColor = 0;
-	uint32 _flashUntil = 0;
+	Common::Array<FlashStep> _flashSteps;
+	uint32 _flashStart = 0;
 
 public:
 	/**
@@ -110,15 +118,32 @@ public:
 	 * @param color		What the colors are changed by, which is white to turn them over
 	 */
 	void flash(byte color, int ms) {
-		_flashColor = color;
-		_flashUntil = g_system->getMillis() + ms;
+		FlashStep step = { color, ms };
+		flashSteps(&step, 1);
+	}
+
+	/**
+	 * Has the colors of the view of the map changed by one thing after another
+	 */
+	void flashSteps(const FlashStep *steps, int count) {
+		_flashSteps.assign(steps, steps + count);
+		_flashStart = g_system->getMillis();
 	}
 
 	/**
 	 * Gives what the colors of the view of the map are being changed by, or nothing
 	 */
 	byte flashColor() const {
-		return g_system->getMillis() < _flashUntil ? _flashColor : 0;
+		uint32 elapsed = g_system->getMillis() - _flashStart;
+
+		for (uint i = 0; i < _flashSteps.size(); ++i) {
+			if (elapsed < (uint32)_flashSteps[i]._ms)
+				return _flashSteps[i]._color;
+
+			elapsed -= _flashSteps[i]._ms;
+		}
+
+		return 0;
 	}
 
 	/**

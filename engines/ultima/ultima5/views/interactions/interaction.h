@@ -106,6 +106,13 @@ public:
 	}
 
 	/**
+	 * Returns true if the interaction is to be ticked at the pace of the animation, and not a third of it
+	 */
+	virtual bool ticksQuickly() const {
+		return controlsMoongates();
+	}
+
+	/**
 	 * Returns true if the interaction is the one that raises and lowers the moongates, and goes at the pace of the animation
 	 */
 	virtual bool controlsMoongates() const {
