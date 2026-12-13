@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene4050.h"
 #include "hollywood/runaway/strings.h"
 
@@ -578,6 +579,7 @@ void Scene4050::finishCustomAnimation(uint16 action) {
 		_inventory.remove(7);
 		pickUp(8, 22, 1);
 		_museum.restoration = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.006");
 		break;
 	case 328: // Ask Susan to say her name.
 		say(24);
@@ -629,6 +631,7 @@ void Scene4050::finishCustomAnimation(uint16 action) {
 		return;
 	case 456: // Finish installing the ruby and approach Susan.
 		_inventory.remove(12);
+		AchMan.setAchievement("com.bulkypix.runaway.009");
 		say(30, 1);
 		walkTo(Common::Point(464, 544), 3, true);
 		beginRoomAnimation(452, 23, 95, nullptr, 0, false);

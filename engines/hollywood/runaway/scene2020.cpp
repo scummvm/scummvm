@@ -21,6 +21,7 @@
 
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene2020.h"
 #include "hollywood/runaway/strings.h"
 #include "hollywood/runaway/video.h"
@@ -442,9 +443,7 @@ RunawayRoomScene::ActionResult Scene2020::dispatchCustomSceneAction(uint16 actio
 		}
 		_hospital.window = MIN<int>(2, _hospital.window + 1);
 		if (_skippingExit) {
-			_transition.scene = kHospitalStoreroom;
-			_transition.position = Common::Point(419, 546);
-			_transition.facing = 3;
+			enterStoreroom();
 		} else {
 			beginRoomAnimation(action, 4, 42);
 		}
@@ -790,6 +789,13 @@ void Scene2020::startHospitalFilm(HospitalFilm film) {
 	_sequence.start(commands, _text, _now);
 }
 
+void Scene2020::enterStoreroom() {
+	_transition.scene = kHospitalStoreroom;
+	_transition.position = Common::Point(419, 546);
+	_transition.facing = 3;
+	AchMan.setAchievement("com.bulkypix.runaway.001");
+}
+
 void Scene2020::finishCustomFilm() {
 	switch (_hospitalFilm) {
 	case kGinaStoryFilm:
@@ -797,12 +803,11 @@ void Scene2020::finishCustomFilm() {
 		say(0);
 		break;
 	case kLedgeFilm:
-		_transition.scene = kHospitalStoreroom;
-		_transition.position = Common::Point(419, 546);
-		_transition.facing = 3;
+		enterStoreroom();
 		break;
 	case kDecoyFilm:
 		_hospital.decoy = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.003");
 		_inventory.remove(7);
 		_inventory.remove(14);
 		_inventory.remove(17);
@@ -819,6 +824,7 @@ void Scene2020::finishCustomFilm() {
 		break;
 	case kEscapeFilm:
 		_chapterComplete = true;
+		AchMan.setAchievement("com.bulkypix.runaway.005");
 		_audio.stopMusic();
 		return;
 	}
@@ -841,6 +847,7 @@ void Scene2020::finishCustomAnimation(uint16 action) {
 		break;
 	case 339: // Finish replacing Gina's chart.
 		_hospital.chartReplaced = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.002");
 		_inventory.remove(16);
 		pickUp(6, 35);
 		break;

@@ -21,6 +21,7 @@
 
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/presentation.h"
 #include "hollywood/runaway/scene8090.h"
 
@@ -456,6 +457,7 @@ RunawayRoomScene::ActionResult Scene8090::dispatchCustomSceneAction(uint16 actio
 		deferAction(423);
 		break;
 	case 423: // Wait for the player to give Oscar the rifle in restored content.
+		AchMan.setAchievement("com.bulkypix.runaway.031");
 		if (_restoredContent) {
 			_finale.oscarNeedsRifle = 1;
 		} else {

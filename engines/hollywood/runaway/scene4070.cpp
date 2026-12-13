@@ -21,6 +21,7 @@
 
 #include "common/scummsys.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene4070.h"
 
 namespace Hollywood {
@@ -247,6 +248,7 @@ void Scene4070::handleCustomDialogueChoice(byte effect) {
 void Scene4070::runCustomDialogueIntro() {
 	pickUp(13, 50);
 	_inventory.museum().businessCardExamined = 1;
+	AchMan.setAchievement("com.bulkypix.runaway.007");
 	say(80, 4);
 }
 

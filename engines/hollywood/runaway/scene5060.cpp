@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene5060.h"
 
 namespace Hollywood {
@@ -169,6 +170,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 491: // Move to the rescue briefing.
 		_audio.stopMusic();
+		AchMan.setAchievement("com.bulkypix.runaway.020");
 		leaveDesertRoom(5130);
 		break;
 	case 302: // Go to the desert overview.
@@ -384,6 +386,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 1449: // Approach Lula after she catches the ball.
 		_inventory.remove(15);
+		AchMan.setAchievement("com.bulkypix.runaway.015");
 		say(18, 6, false, 2);
 		walkTo(Common::Point(349, 442), 7);
 		deferDesertAction(459);
@@ -417,6 +420,7 @@ RunawayRoomScene::ActionResult Scene5060::dispatchCustomSceneAction(uint16 actio
 		break;
 	case 1320: // Finish replacing Mariola's sunglasses.
 		_desert.mariolaHelped = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.017");
 		_inventory.remove(20);
 		_inventory.desert().glasses = 2;
 		pickUp(20, 16, 2);

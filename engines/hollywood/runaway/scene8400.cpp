@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene8400.h"
 #include "hollywood/runaway/strings.h"
 
@@ -505,6 +506,7 @@ RunawayRoomScene::ActionResult Scene8400::dispatchCustomSceneAction(uint16 actio
 		deferAction(441);
 		break;
 	case 441: // Restore the outdoor music and leave the occupied trailer.
+		AchMan.setAchievement("com.bulkypix.runaway.030");
 		_audio.playMusic(12 + _random.getRandomNumber(4), false);
 		leaveRoom(8350);
 		break;

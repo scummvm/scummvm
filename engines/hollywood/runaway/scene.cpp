@@ -24,6 +24,7 @@
 #include "common/str-enc.h"
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/debug.h"
 #include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/saveload.h"
@@ -1051,8 +1052,10 @@ void RunawayRoomScene::update(uint32 now, int scrollDirection, bool inventoryOpe
 			sayInventory(line);
 		} else if (line.cue) {
 			say(line.cue, line.variation, true);
-			if (line.cue == 68 && line.variation == 3)
+			if (line.cue == 68 && line.variation == 3) {
 				_hospital.medicineRead = 1;
+				AchMan.setAchievement("com.bulkypix.runaway.004");
+			}
 		}
 		return;
 	}

@@ -21,6 +21,7 @@
 
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene4100.h"
 #include "hollywood/runaway/strings.h"
 
@@ -422,6 +423,7 @@ void Scene4100::finishCustomAnimation(uint16 action) {
 		_inventory.museum().batteryInLadle = 0;
 		_inventory.museum().frozenBattery = 1;
 		pickUp(6, 23, 3, false, 2);
+		AchMan.setAchievement("com.bulkypix.runaway.010");
 		break;
 	case 308: // Try identifying Brian to the voice lock.
 		startComputerConversation();
@@ -450,6 +452,7 @@ void Scene4100::finishCustomAnimation(uint16 action) {
 		beginRoomAnimationRange(415, 24, 28, 0, 4);
 		break;
 	case 415: { // Clive enters the laboratory.
+		AchMan.setAchievement("com.bulkypix.runaway.012");
 		RunawayAnimation door;
 		if (!door.load(_archive, 21, 13)) {
 			error("Cannot load Runaway security door animation");

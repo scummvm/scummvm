@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene6226.h"
 #include "hollywood/runaway/strings.h"
 
@@ -143,6 +144,7 @@ RunawayRoomScene::ActionResult Scene6226::dispatchCustomSceneAction(uint16 actio
 		_inventory.remove(21);
 		_town.wrenchThrown = 2;
 		_town.wrenchFound = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.021");
 		say(23, 2);
 		break;
 	case 308: // Refuse to throw an unsuitable item from the balcony.

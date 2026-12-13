@@ -23,6 +23,7 @@
 #include "common/str-enc.h"
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene5100.h"
 #include "hollywood/runaway/strings.h"
 
@@ -508,6 +509,7 @@ RunawayRoomScene::ActionResult Scene5100::dispatchCustomSceneAction(uint16 actio
 		_audio.playEffect(49);
 		_desert.barnDoor = 2;
 		_inventory.desert().helicopterReady = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.016");
 		reviewDesertPlan(3);
 		return kBackgroundChanged;
 	case 340: // Abandon the distraction and return to cover outside.

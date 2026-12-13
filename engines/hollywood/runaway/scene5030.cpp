@@ -24,6 +24,7 @@
 #include "common/str-enc.h"
 #include "common/util.h"
 
+#include "engines/achievements.h"
 #include "hollywood/debug.h"
 #include "hollywood/runaway/navigation.h"
 #include "hollywood/runaway/scene5030.h"
@@ -984,6 +985,7 @@ void Scene5030::finishAction() {
 		_video.close();
 		_audio.stopEffect();
 		_windowClean = true;
+		AchMan.setAchievement("com.bulkypix.runaway.013");
 		_inventory.soilCloth();
 		if (!loadRoomGraphics())
 			error("Cannot load Runaway sunlit room resources");
@@ -1012,6 +1014,7 @@ void Scene5030::finishAction() {
 		if (completed == kPryHatch)
 			sayCue(34, 1);
 	} else if (completed == kEscape) {
+		AchMan.setAchievement("com.bulkypix.runaway.014");
 		if (_game == kRunawayFullGame || _strings.language() == Common::FR_FRA) {
 			_transition.scene = 5021;
 			_transition.position = Common::Point(618, 386);

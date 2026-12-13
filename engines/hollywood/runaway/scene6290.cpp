@@ -23,6 +23,7 @@
 #include "common/system.h"
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene6290.h"
 #include "hollywood/runaway/strings.h"
 
@@ -823,6 +824,7 @@ RunawayRoomScene::ActionResult Scene6290::dispatchCustomSceneAction(uint16 actio
 	}
 	case 463: // Follow Joshua into the crater after the light disappears.
 		_town.joshuaGone = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.023");
 		_audio.playMusic(30);
 		say(30, 24);
 		leaveTownRoom(6280);

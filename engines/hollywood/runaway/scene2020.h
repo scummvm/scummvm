@@ -50,6 +50,7 @@ private:
 	void advanceCustomGameplayLoop(uint32 delta) override;
 	void adaptGogFilm(const RunawaySequence::Command *commands);
 	void startHospitalFilm(HospitalFilm film);
+	void enterStoreroom();
 	void finishCustomFilm() override;
 	void finishCustomAnimation(uint16 action) override;
 	void handleAnimationFrameHook() override;

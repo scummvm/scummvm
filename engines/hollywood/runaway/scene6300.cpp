@@ -21,6 +21,7 @@
 
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene6300.h"
 #include "hollywood/runaway/strings.h"
 
@@ -592,6 +593,7 @@ RunawayRoomScene::ActionResult Scene6300::dispatchCustomSceneAction(uint16 actio
 		_town.catapult = _town.catapult == 2 ? 3 : 1;
 		if (_town.catapult == 3) {
 			say(10, 9);
+			AchMan.setAchievement("com.bulkypix.runaway.024");
 		} else if (!_town.kevinAway) {
 			_kevinTalking = true;
 			say(10, 2, false, 1);

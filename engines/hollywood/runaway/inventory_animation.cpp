@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/audio.h"
 #include "hollywood/runaway/inventory.h"
 
@@ -219,13 +220,17 @@ RunawayInventory::Reply RunawayInventory::updateHandling(uint32 now, RunawayAudi
 			if (audio.effectPlaying(step.d) && elapsed < step.b)
 				return Reply(0);
 			break;
-		case kHandlingCombine:
+		case kHandlingCombine: {
+			const byte previousVolume = _town.tube50;
 			applyCombination(_handlingFirst, _handlingSecond, _handlingTown);
+			if (_town.tube50 != previousVolume && _town.tube50 == 4) // Measured 40 cc in the large tube.
+				AchMan.setAchievement("com.bulkypix.runaway.022");
 			// Native 0x411320 updates the icons without the pickup portrait.
 			_newItem = 0;
 			for (uint i = 0; i < step.a; ++i)
 				audio.playEffect(1, 100, audio.effectPlaying() ? 1 : 0);
 			break;
+		}
 		case kHandlingRemove:
 		case kHandlingAdd:
 			if (step.operation == kHandlingAdd)

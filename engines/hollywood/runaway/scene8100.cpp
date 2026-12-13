@@ -21,6 +21,7 @@
 
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/presentation.h"
 #include "hollywood/runaway/scene8100.h"
 #include "hollywood/runaway/video.h"
@@ -452,6 +453,7 @@ void Scene8100::finishCustomFilm() {
 	if (_seanceFilm) {
 		_seanceFilm = false;
 		_finale.seanceComplete = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.029");
 		_finale.gangsters = 1;
 		_audio.stopMusic();
 		deferAction(440);

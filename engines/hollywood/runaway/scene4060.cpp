@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene4060.h"
 #include "hollywood/runaway/strings.h"
 
@@ -659,6 +660,7 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 	case 322: // Collect the cup of coffee.
 		_museum.coffeeMachine = 2;
 		pickUp(15, 12, 2);
+		AchMan.setAchievement("com.bulkypix.runaway.011");
 		break;
 	case 450: // Lift the receiver after the introductory line.
 		if (!applyPatch(15)) {
@@ -686,6 +688,7 @@ void Scene4060::finishCustomAnimation(uint16 action) {
 		break;
 	case 338: // Show the fingerprints on the keypad.
 		_museum.keypad = 3;
+		AchMan.setAchievement("com.bulkypix.runaway.008");
 		leaveMuseumRoom(4142, Common::Point(382, 529));
 		break;
 	}

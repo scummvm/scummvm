@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene5170.h"
 
 namespace Hollywood {
@@ -302,6 +303,7 @@ RunawayRoomScene::ActionResult Scene5170::dispatchCustomSceneAction(uint16 actio
 		_walkPath.reset(_position);
 		_facing = 3;
 		_actor.setFrame(_facing, 0);
+		AchMan.setAchievement("com.bulkypix.runaway.018");
 		break;
 	case 312: // Take the sunglasses.
 		say(11);

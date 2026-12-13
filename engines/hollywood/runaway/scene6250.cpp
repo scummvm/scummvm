@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene6250.h"
 
 namespace Hollywood {
@@ -201,6 +202,7 @@ RunawayRoomScene::ActionResult Scene6250::dispatchCustomSceneAction(uint16 actio
 		_safeAnimating = false;
 		_town.safeOpened = 1;
 		pickUp(17, 9, 9);
+		AchMan.setAchievement("com.bulkypix.runaway.025");
 		_audio.playMusicEffect(39);
 		holdRoomAnimation(408, 10, 112, 64);
 		break;

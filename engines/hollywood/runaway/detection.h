@@ -22,7 +22,10 @@
 #ifndef HOLLYWOOD_RUNAWAY_DETECTION_H
 #define HOLLYWOOD_RUNAWAY_DETECTION_H
 
+#include "common/gui_options.h"
 #include "common/language.h"
+
+#define GAMEOPTION_ACHIEVEMENT_NOTIFICATIONS GUIO_GAMEOPTIONS3
 
 namespace Hollywood {
 

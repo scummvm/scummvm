@@ -30,8 +30,9 @@
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
-#include "engines/util.h"
+#include "engines/achievements.h"
 #include "engines/metaengine.h"
+#include "engines/util.h"
 #include "graphics/cursorman.h"
 
 #include "hollywood/hotspots.h"
@@ -431,6 +432,7 @@ Common::Error RunawayEngine::run() {
 	if (!_strings.load()) {
 		return Common::Error(Common::kReadingFailed, "Cannot load Runaway text. Please use the matching hollywood.dat file.");
 	}
+	AchMan.setActiveDomain(getMetaEngine()->getAchievementsInfo(_targetName));
 	_inventory.reset(new RunawayInventory(_strings, _game));
 	const bool hasBootParam = ConfMan.hasKey("boot_param");
 	const int bootParam = hasBootParam ? ConfMan.getInt("boot_param") : 0;

@@ -21,6 +21,7 @@
 
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene5080.h"
 
 namespace Hollywood {
@@ -272,6 +273,7 @@ RunawayRoomScene::ActionResult Scene5080::dispatchCustomSceneAction(uint16 actio
 	case 466: // Expose the dynamite and replace the shed map.
 		_desert.antsDistracted = 1;
 		_desert.dynamite = 1;
+		AchMan.setAchievement("com.bulkypix.runaway.019");
 		items.helmet = 4;
 		_audio.stopEffect();
 		deferDesertAction(476);

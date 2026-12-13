@@ -20,6 +20,7 @@
  */
 
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene7040.h"
 #include "hollywood/runaway/video.h"
 
@@ -395,6 +396,7 @@ RunawayRoomScene::ActionResult Scene7040::dispatchCustomSceneAction(uint16 actio
 			deferAction(420);
 		} else {
 			_bottleFilm = true;
+			AchMan.setAchievement("com.bulkypix.runaway.027");
 			_sequence.start(kExamineBottle, _text, _now, 'G');
 		}
 		break;

@@ -21,6 +21,7 @@
 
 #include "common/file.h"
 #include "common/util.h"
+#include "engines/achievements.h"
 #include "hollywood/runaway/scene7020.h"
 
 namespace Hollywood {
@@ -418,6 +419,7 @@ void Scene7020::finishCustomFilm() {
 	}
 	_hopi.ginaFound = 1;
 	_arrivalStage = 0;
+	AchMan.setAchievement("com.bulkypix.runaway.026");
 	enterLevel(0, Common::Point(1132, 659), 7);
 	resumeAmbientAudio(false);
 	_ginaPose = kTalking;
@@ -665,6 +667,7 @@ RunawayRoomScene::ActionResult Scene7020::dispatchCustomSceneAction(uint16 actio
 		deferAction(437);
 		break;
 	case 437: // Help Gina leave the village.
+		AchMan.setAchievement("com.bulkypix.runaway.028");
 		_sequence.start(Common::File::exists("DATAVG04.000") ? kDepartureGog : kDeparture, _text, _now, 'G');
 		break;
 	case 490: // Continue along the current doorway route.
