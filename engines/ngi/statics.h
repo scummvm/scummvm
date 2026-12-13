@@ -69,7 +69,9 @@ class StaticPhase : protected Texture {
 	using Texture::_y;
 	// the archive projects: the phase is the texture, these work on its own pixels and palette
 	using Texture::getAlpha;
+	using Texture::drawOverlay;
 	using Texture::getConvertedBitmap;
+	using Texture::getOverlayAlpha;
 	using Texture::getPaletteData;
 	using Texture::getPixelData;
 	using Texture::hit;

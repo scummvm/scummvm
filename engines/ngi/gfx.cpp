@@ -1590,6 +1590,10 @@ void Texture::render(int x, int y, int style, int angle) {
 		pal = g_ngi->_globalPalette;
 	}
 
+	// Texture_render (439040) of pilot7 knows the style 1 only
+	if (style == 2 && g_ngi->usesScreen16())
+		style = 0;
+
 	switch (style) {
 	case 1: {
 		//flip
@@ -1613,6 +1617,22 @@ void Texture::render(int x, int y, int style, int angle) {
 			_bitmap->putDib(x1, y1, *pal, _alpha);
 		}
 	}
+
+	if (g_ngi->usesScreen16() && _overlayAlpha)
+		drawOverlay(x1, y1, false);
+}
+
+// Texture_render (439040): the second picture, made when first drawn, in blend mode 1
+void Texture::drawOverlay(int x, int y, bool mirrored) {
+	if (!_convertedBitmap)
+		_convertedBitmap.reset(getPixelData()->convertTo16Bit565(_overlayColor));
+
+	if (!_convertedBitmap)
+		return;
+
+	Common::ScopedPtr<Bitmap> reversed(_convertedBitmap->reverseImage(mirrored));
+
+	reversed->putDib16(x, y, _paletteData, _overlayAlpha & 0xFF, true);
 }
 
 // the angle is never set: Windows only, AniObject::_encodedRotation stays 0
@@ -1868,8 +1888,210 @@ void Bitmap::setDib(const byte *pixels, int size) {
 	memcpy(_dib->data(), pixels, size);
 }
 
+namespace {
+
+// color_rgb32ToRgb565 (430A30)
+uint32 colorRgb32ToRgb565(uint32 color) {
+	return ((color & 0xF8) | (((color & 0xFC00) | ((color >> 3) & 0x1F0000)) >> 2)) >> 3;
+}
+
+// pictureLL_decompressRle (430D30): the RB stream as rows of bytes, gaps get the key
+bool decompressRle(const Bitmap &bitmap, const byte *data, int size, Common::Array<byte> &rows, int stride) {
+	if (bitmap._type != static_cast<int>(MKTAG('R', 'B', 0, 0))) {
+		warning("Not RLE format");
+		return false;
+	}
+
+	const int height = bitmap._height;
+	const byte key = bitmap._flags & 0xFF;
+
+	rows.resize(stride * 4 * ((height + 3) / 4));
+
+	int pos = 0;
+	int col = 0;
+	int row = 0;
+
+	// the stores are cut to the buffer and the reads to the stream (crash guard)
+	auto fill = [&](int start, int count, byte color) {
+		for (int i = 0; i < count; i++) {
+			if (start + i >= 0 && start + i < static_cast<int>(rows.size()))
+				rows[start + i] = color;
+		}
+	};
+
+	auto next = [&]() -> int {
+		if (pos >= size)
+			return -1;
+
+		return data[pos++];
+	};
+
+	for (;;) {
+		const int count = next();
+
+		if (count < 0)
+			break;
+
+		if (count) {
+			const int color = next();
+
+			if (color < 0)
+				break;
+
+			fill(row * stride + col, count, color);
+			col += count;
+			continue;
+		}
+
+		const int command = next();
+
+		if (command < 0 || command == 1)
+			break;
+
+		if (command == 0) {
+			if (col < stride)
+				fill(row * stride + col, stride - col, key);
+
+			col = 0;
+			row++;
+		} else if (command == 2) {
+			const int dx = next();
+			const int dy = next();
+
+			if (dx < 0 || dy < 0)
+				break;
+
+			if (dy) {
+				int offset = row * stride;
+
+				row += dy;
+
+				for (int i = 0; i < dy; i++) {
+					if (col < stride)
+						fill(offset + col, stride - col, key);
+
+					col = 0;
+					offset += stride;
+				}
+			}
+
+			if (dx) {
+				fill(row * stride + col, dx, key);
+				col += dx;
+			}
+		} else {
+			for (int i = 0; i < command; i++) {
+				const int color = next();
+
+				if (color < 0)
+					break;
+
+				fill(row * stride + col, 1, color);
+				col++;
+			}
+
+			if (pos & 1)
+				pos++;
+		}
+	}
+
+	if (row < height) {
+		int offset = row * stride;
+
+		do {
+			if (col < stride)
+				fill(offset + col, stride - col, key);
+
+			col = 0;
+			row++;
+			offset += stride;
+		} while (row < height);
+	}
+
+	return true;
+}
+
+} // End of anonymous namespace
+
+// Bitmap_getPixelAt (438E40): the picture as 8 bit rows of the stride 4 * ((w + 3) / 4)
+uint32 Bitmap::getPixelAt(int x, int y) const {
+	const int stride = 4 * ((_width + 3) / 4);
+
+	if (_type & 0x43420000) {
+		const int offset = x + y * stride;
+
+		return offset >= 0 && offset < static_cast<int>(_dib->size()) ? ngiGetPalettePointer()[(*_dib)[offset]] : 0;
+	}
+
+	if (_type & 0x43420565)
+		return 0;
+
+	const int offset = 2 * (x + y * stride);
+
+	return offset >= 0 && offset + 1 < static_cast<int>(_dib->size()) ? READ_LE_UINT16(_dib->data() + offset) : 0;
+}
+
+// Bitmap_convertTo16Bit565 (438EA0): color where the pixel is not the key, 0 elsewhere
+Bitmap *Bitmap::convertTo16Bit565(uint32 color) const {
+	if (!_dib)
+		return nullptr;
+
+	const Bitmap *source = this;
+	Bitmap decoded;
+
+	// the test is a mask: every RB and CB picture goes through the decompression
+	if (_type & 0x52420000) {
+		const int stride = 4 * ((_width + 3) / 4);
+
+		decoded._width = _width;
+		decoded._height = _height;
+		decoded._type = MKTAG('C', 'B', 0, 0);
+		decoded._flags = (_flags & 0xFF) | 0x1000000;
+		decoded._dib.reset(new Common::Array<byte>());
+
+		if (!decompressRle(*this, _dib->data(), _dib->size(), *decoded._dib, stride))
+			return nullptr;
+
+		source = &decoded;
+	}
+
+	uint32 key;
+
+	if (source->_type & 0x43420000)
+		key = source->_dib->empty() ? 0 : ngiGetPalettePointer()[(*source->_dib)[0]] & 0xFFFF;
+	else if (source->_type & 0x43420565)
+		key = 0;
+	else
+		return nullptr;
+
+	// rows are padded to 4 bytes
+	const int stride = 4 * ((_width + 1) / 2);
+
+	uint32 pixel565 = colorRgb32ToRgb565(color);
+
+	if (!pixel565)
+		pixel565 = 0x821;
+
+	Bitmap *result = new Bitmap();
+
+	result->_width = _width;
+	result->_height = _height;
+	result->_type = MKTAG('C', 'B', 5, 0x65);
+	result->_flags = 0x1000000;
+	result->_dataSize = stride * _height;
+	result->_dib.reset(new Common::Array<byte>());
+	result->_dib->resize(stride * _height);
+
+	for (int y = 0; y < _height; y++) {
+		for (int x = 0; x < _width; x++)
+			WRITE_LE_UINT16(result->_dib->data() + y * stride + 2 * x, source->getPixelAt(x, y) != key ? pixel565 : 0);
+	}
+
+	return result;
+}
+
 // putDib (430CC0) and vrtPutDib of the 16 bit virtual screen (Ngi32 10006340)
-void Bitmap::putDib16(int x, int y, const Palette &palette, byte alpha) {
+void Bitmap::putDib16(int x, int y, const Palette &palette, byte alpha, bool blend) const {
 	if (!_dib || !_width || !_height || (_flipping & Graphics::FLIP_V))
 		return;
 
@@ -1905,7 +2127,7 @@ void Bitmap::putDib16(int x, int y, const Palette &palette, byte alpha) {
 		dib._size = mirrored.size();
 	}
 
-	const Common::Rect area = vrtPutDib16(g_ngi->_backgroundSurface, dib, alpha != 0xFF, alpha);
+	const Common::Rect area = vrtPutDib16(g_ngi->_backgroundSurface, dib, blend, alpha);
 
 	if (!area.isEmpty())
 		g_ngi->presentRect(area.left, area.top, area.width(), area.height());
@@ -1915,7 +2137,7 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 	debugC(7, kDebugDrawing, "Bitmap::putDib(%d, %d)", x, y);
 
 	if (g_ngi->usesScreen16()) {
-		putDib16(x, y, palette, alpha);
+		putDib16(x, y, palette, alpha, alpha != 0xFF);
 		return;
 	}
 
@@ -2222,6 +2444,10 @@ Bitmap *Bitmap::flipVertical() const {
 }
 
 void Bitmap::drawShaded(int type, int x, int y, const Palette &palette, int alpha) {
+	// Bitmap_drawShaded (431060) of pilot7 returns without drawing
+	if (g_ngi->usesScreen16())
+		return;
+
 	// Bitmap_drawShaded (431060) of the 2004 engine draws nothing for the flipped shadow (type 1)
 	if (type == 1 && g_ngi->usesEngine2004())
 		return;
@@ -2234,6 +2460,10 @@ void Bitmap::drawShaded(int type, int x, int y, const Palette &palette, int alph
 
 // the angle is never set: Windows only, AniObject::_encodedRotation stays 0
 void Bitmap::drawRotated(int x, int y, int, const Palette &palette, int alpha) {
+	// Bitmap_drawRotated (431090) of pilot7 is empty
+	if (g_ngi->usesScreen16())
+		return;
+
 	putDib(x, y, palette, alpha);
 }
 

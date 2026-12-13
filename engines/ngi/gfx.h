@@ -62,6 +62,9 @@ struct Bitmap {
 	/** 200408: the pixels of the DIB as the file has them (RB, CB 00 00, CB 05 65) */
 	Common::SharedPtr<Common::Array<byte> > _dib;
 
+	/** Bitmap_getPixelAt (438E40) of the 8 bit rows of CB 00 00 (through the palette of Ngi32) */
+	uint32 getPixelAt(int x, int y) const;
+
 	Bitmap();
 	Bitmap(const Bitmap &src);
 	~Bitmap();
@@ -72,7 +75,9 @@ struct Bitmap {
 	void decodeArgb(const byte *pixels);
 	void putDib(int x, int y, const Palette &palette, byte alpha);
 	/** 200408: vrtPutDib of the 16 bit virtual screen */
-	void putDib16(int x, int y, const Palette &palette, byte alpha);
+	void putDib16(int x, int y, const Palette &palette, byte alpha, bool blend) const;
+	/** Bitmap_convertTo16Bit565 (438EA0): color 0x00RRGGBB where the pixel is not the key */
+	Bitmap *convertTo16Bit565(uint32 color) const;
 	void setDib(const byte *pixels, int size);
 	void putDibRB(byte *pixels, const Palette &palette);
 	void putDibCB(byte *pixels, const Palette &palette);
@@ -190,6 +195,10 @@ public:
 	Bitmap *getScaledBitmap(double factor, int mode, bool rebuild);
 
 	const Bitmap *getConvertedBitmap() const { return _convertedBitmap.get(); }
+	/** Texture +44 (200408): the alpha of the second picture, 0 = none */
+	int getOverlayAlpha() const { return _overlayAlpha; }
+	/** Texture_render (439040), Movement_draw (434DC0), 200408: the second picture in blend mode 1 */
+	void drawOverlay(int x, int y, bool mirrored);
 	const Palette &getPaletteData() const { return _paletteData; }
 	void setPaletteData(const Palette &pal);
 
@@ -203,7 +212,10 @@ public:
 	int _x, _y;
 
 protected:
-	Common::Rect _rect;
+	/** Texture +40: the color (0x00RRGGBB) and +44 the alpha of the second picture (200408) */
+	uint32 _overlayColor = 0;
+	int _overlayAlpha = 0;
+	/** Texture +56 */
 	Common::ScopedPtr<Bitmap> _convertedBitmap;
 	int _field_44;
 	int _width;

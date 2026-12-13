@@ -962,7 +962,11 @@ void Movement::draw(bool flipFlag, int angle) {
 		bmp->putDib(x, y, _curPhase->getPaletteData(), _curPhase->getAlpha());
 	}
 
-	if (_curPhase->_rect.top) {
+	if (g_ngi->usesScreen16()) {
+		// Movement_draw (434DC0): the second picture of the phase
+		if (_curPhase->getOverlayAlpha())
+			_curPhase->drawOverlay(x, y, _currMovement != nullptr);
+	} else if (_curPhase->_rect.top) {
 		if (!_curPhase->getConvertedBitmap()) {
 			//v12 = Picture_getPixelData(v5);
 			//v13 = Bitmap_convertTo16Bit565(v12, (unsigned int *)&_curPhase->rect);
