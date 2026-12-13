@@ -1123,9 +1123,14 @@ void CastlxEngine::waitForInput() {
 	}
 }
 
+/**
+ * @brief cleanEvents, waits for a click or a key, then erases all the messages
+ */
 void CastlxEngine::waitForClick() {
 	cleanEvents();
 	waitForInput();
+	// The original has no return here and falls through into eraseAllMessages
+	eraseAllMessages();
 }
 
 /**
