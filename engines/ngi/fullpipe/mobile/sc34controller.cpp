@@ -450,6 +450,11 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 			frame = 7;
 		}
 		grit->setCurFrame(frame, true);
+	} else if (g_ngi->_gameVersion >= 201611 && message == "MSG_SHOW_INV_STOOL") {
+		// 1.0.4 1A2B38
+		InventoryItem *stool = g_ngi->_inventory->getItem(ANI_INV_STOOL);
+		if (stool) // crash guard: the original does not test
+			stool->setState(kInvStateNormal);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}
