@@ -54,7 +54,7 @@ public:
 		 */
 		kUsV10,
 		/**
-		 * v1.0EU, v1.0BR Demo, v1.1EU, v1.1FR_2002,
+		 * v1.0EU, v1.0BR Demo, v1.0GE_2002, v1.1EU, v1.1FR_2002,
 		 * v1.0IT and v1.0JP.
 		 *
 		 * @remarks

@@ -538,6 +538,9 @@ protected:
 	Common::Error run() override;
 
 private:
+	/** v2.0 Macintosh StuffIt installer containing the game executable and font resources. */
+	static constexpr const char *kMacV20InstallerName = "Zoombini Installer";
+
 	/** Decode a practice boot parameter into a page type and difficulty level. */
 	static bool parsePracticeBootParam(int32 bootParam, ZoombiniPageType &pageType, uint16 &level);
 	/** Add one existing filesystem node and its bounded descendants to the search path. */

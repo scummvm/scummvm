@@ -909,7 +909,7 @@ static const MohawkGameDescription gameDescriptions[] = {
 			AD_ENTRY4s("ENGLISH/ZOOMBINI.MHK", "0672f65c40dd065840c896e41c13f980", 24460496,
 					   "FRENCH/ZOOMBINI.MHK", "8231e58525143ccf6e8b747df34b139f", 22784576,
 					   "GERMAN/ZOOMBINI.MHK", "6ae0bdf791266b1fe3d4fabbf44c3faa", 24195192,
-					   "ZOOMBINI.EXE", "d1ac90a9b21d93186c2ec37d1dae8e51", 934416),
+					   "ZOOMBINI._EX", "d1ac90a9b21d93186c2ec37d1dae8e51", 934416),
 			Common::UNK_LANG,
 			Common::kPlatformWindows,
 			ADGF_NO_FLAGS,
@@ -936,6 +936,26 @@ static const MohawkGameDescription gameDescriptions[] = {
 			Common::kPlatformMacintosh,
 			ADGF_TESTING,
 			GUIO1(GUIO_NOASPECT)
+		},
+		GType_ZOOMBINI,
+		GF_ZMB_10_EU,
+		0
+	},
+
+	// Die logische Reise der Zobinis
+	// German Windows, v1.0 Europe (Mindscape reissue)
+	// Build Date: 1996-03-17 UTC
+	{
+		{
+			"zoombini",
+			"v1.0GE_2002",
+			AD_ENTRY3s("GERMAN/ZOOMBINI.MHK", "6ae0bdf791266b1fe3d4fabbf44c3faa", 24195192,
+					   "GERMAN/TEXTSTR.MHK", "3f5d4e26c2c70a5625c8c34e98f6e45d", 12347,
+					   "data1.cab", "6a2d51c8b7cd51ac4b1810e7bcdd182a", 553714),
+			Common::DE_DEU,
+			Common::kPlatformWindows,
+			ADGF_NO_FLAGS,
+			GUIO2(GUIO_NOASPECT, GUIO_NOLANG)
 		},
 		GType_ZOOMBINI,
 		GF_ZMB_10_EU,
@@ -1238,7 +1258,7 @@ static const MohawkGameDescription gameDescriptions[] = {
 			"zoombini",
 			"v2.0US",
 			AD_ENTRY2s("DATA/zoombini.mhk", "506b1122ffa740e2566cf0b583d24478", 23722200,
-					   "INSTALL/HD/Zoombinis I V2", "d:ad8f99fa9972c937bcb6139c014c4daa", 682084),
+					   "Zoombini Installer", "d:9026422f22f4bc64f3173dce23af34c7", 6480382),
 			Common::EN_USA,
 			Common::kPlatformMacintosh,
 			ADGF_TESTING,

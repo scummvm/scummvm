@@ -27,6 +27,7 @@
 #include "backends/keymapper/standard-actions.h"
 
 #include "common/archive.h"
+#include "common/compression/stuffit.h"
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/error.h"
@@ -886,6 +887,12 @@ void MohawkEngine_Zoombini::initSearchPaths() {
 		if (parent.getPath().equals(candidate.getPath()))
 			break;
 		candidate = parent;
+	}
+
+	if (_relInfo.getPlatform() == Common::kPlatformMacintosh && _relInfo.isFamily(ZmbReleaseInfo::Family::kTlcV20)) {
+		Common::Archive *installer = Common::createStuffItArchive(Common::Path(kMacV20InstallerName), true);
+		if (installer)
+			SearchMan.add(kMacV20InstallerName, installer);
 	}
 }
 

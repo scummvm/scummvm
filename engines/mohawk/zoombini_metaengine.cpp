@@ -244,7 +244,7 @@ bool Mohawk::ZmbReleaseInfo::isExtraFamily(const Common::String &extra, Family f
 		return extra.hasPrefix("v1.0US") || extra.hasPrefix("v1.0ES") || extra.hasPrefix("v1.0PT");
 	case Family::kEuropeV1x:
 		return extra.hasPrefix("v1.0EU") || extra.hasPrefix("v1.1EU") ||
-			   extra.hasPrefix("v1.0BR Demo") || extra.hasPrefix("v1.1FR_2002") ||
+			   extra.hasPrefix("v1.0BR Demo") || extra.hasPrefix("v1.0GE_2002") || extra.hasPrefix("v1.1FR_2002") ||
 			   extra.hasPrefix("v1.0IT") || extra.hasPrefix("v1.0JP");
 	case Family::kUsV11:
 		return extra.hasPrefix("v1.1US") || extra.hasPrefix("v1.11KR");
