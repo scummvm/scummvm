@@ -23,6 +23,7 @@
 #include "common/config-manager.h"
 #include "common/file.h"
 #include "common/system.h"
+#include "ultima/ultima5/gfx/pixel_order.h"
 #include "ultima/ultima5/views/keys.h"
 #include "ultima/ultima5/ultima5.h"
 
@@ -232,38 +233,6 @@ struct OriginBuilder {
 	}
 };
 
-// The shift registers that give the order of the pixels, by how many bits they have
-static const uint16 REVEAL_MASKS[15] = {
-	3, 6, 0xC, 0x14, 0x30, 0x60, 0xB8, 0x110, 0x240, 0x500, 0xCA0, 0x1B00, 0x3500, 0x6000, 0xB400
-};
-
-// Gives the pixels of a picture in a shuffled order, by a shift register that goes through all the numbers but nought
-static void shuffledOrder(Common::Array<uint32> &order, int total) {
-	int bits = 2;
-	uint32 maxState = 3;
-
-	while ((int)maxState < total) {
-		++bits;
-		maxState = (1 << bits) - 1;
-	}
-
-	const uint16 mask = REVEAL_MASKS[bits - 2];
-	uint16 state = 1;
-
-	order.clear();
-	for (uint32 guard = 0; (int)order.size() < total && guard <= maxState; ++guard) {
-		const int index = state - 1;
-		const bool carry = (state & 1) != 0;
-
-		state >>= 1;
-		if (carry)
-			state ^= mask;
-
-		if (index < total)
-			order.push_back(index);
-	}
-}
-
 bool Title::loadStartup() {
 	Common::File f;
 
@@ -418,7 +387,7 @@ void Title::startProduction(uint32 now) {
 }
 
 void Title::startLogo(uint32 now) {
-	shuffledOrder(_revealOrder, LOGO_WIDTH * LOGO_HEIGHT);
+	Gfx::shuffledPixelOrder(_revealOrder, LOGO_WIDTH * LOGO_HEIGHT);
 	_shown.clear();
 	_shown.resize(LOGO_WIDTH * LOGO_HEIGHT);
 	_revealed = 0;

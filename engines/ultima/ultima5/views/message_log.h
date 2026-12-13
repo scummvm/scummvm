@@ -48,12 +48,26 @@ private:
 
 	void scroll();
 
+	// The pixels of the screen that are blacked out, if the whole of it is being faded
+	const byte *_blackout = nullptr;
+
 protected:
 	void timeout() override;
 
 public:
 	MessageLog(Graphics::Views::UIElement *parent);
 	~MessageLog() override {}
+
+	/**
+	 * Has the window show what is left of it as the screen fades to black
+	 * @param mask		A byte for each pixel of the screen, which is set for those that are black, or nothing
+	 */
+	void setBlackout(const byte *mask) {
+		if (mask != _blackout || mask)
+			redraw();
+
+		_blackout = mask;
+	}
 
 	/**
 	 * Empties the window

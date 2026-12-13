@@ -28,6 +28,8 @@ namespace Ultima {
 namespace Ultima5 {
 namespace Views {
 
+constexpr int SCREEN_WIDTH = 320;
+
 constexpr int FRAMES_PER_CURSOR_STEP = 3;
 constexpr byte GLYPH_CURSOR = 5;
 constexpr int CURSOR_FRAME_COUNT = 4;
@@ -124,6 +126,17 @@ void MessageLog::draw() {
 	}
 
 	s.writeChar(Common::Point(_x, _y), GLYPH_CURSOR + _cursorFrame);
+
+	if (_blackout) {
+		const Common::Rect bounds = getBounds();
+
+		for (int y = 0; y < s.h; ++y) {
+			for (int x = 0; x < s.w; ++x) {
+				if (_blackout[(bounds.top + y) * SCREEN_WIDTH + bounds.left + x])
+					*(byte *)s.getBasePtr(x, y) = 0;
+			}
+		}
+	}
 }
 
 void MessageLog::timeout() {

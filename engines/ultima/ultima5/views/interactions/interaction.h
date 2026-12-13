@@ -99,6 +99,13 @@ public:
 	}
 
 	/**
+	 * Gives the pixels of the screen that are blacked out, for the whole of it a byte for each, or nothing
+	 */
+	virtual const byte *blackout() const {
+		return nullptr;
+	}
+
+	/**
 	 * Draws over the game view
 	 */
 	virtual void draw(View &) {}

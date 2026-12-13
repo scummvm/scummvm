@@ -348,6 +348,7 @@ MODULE_OBJS += \
 	ultima5/gfx/charset.o \
 	ultima5/gfx/image_file.o \
 	ultima5/gfx/story_text.o \
+	ultima5/gfx/pixel_order.o \
 	ultima5/gfx/tile_animation.o \
 	ultima5/gfx/tileset.o \
 	ultima5/logic/actor_animation.o \

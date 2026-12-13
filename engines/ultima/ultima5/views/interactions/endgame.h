@@ -45,6 +45,7 @@ private:
 		STATE_BOX_AGAIN,
 		STATE_STORY,
 		STATE_GATE,
+		STATE_FADE,
 		STATE_REFUSED,
 		STATE_SLIDES,
 		STATE_CERTIFICATE
@@ -72,6 +73,14 @@ private:
 		GATE_MEMBERS,
 		GATE_SHRINK
 	};
+
+	// The room fades away to black, a scatter of pixels at a time, before the slides
+	Common::Array<uint32> _fadeOrder;
+	Common::Array<byte> _blackout;
+	uint _faded = 0;
+
+	void startFade();
+	void fadeFrame();
 
 	GatePhase _gatePhase = GATE_GROW;
 	int _gateHeight = 0;
@@ -114,6 +123,10 @@ public:
 
 	bool keypress(const KeypressMessage &msg) override;
 	bool animate() override;
+
+	const byte *blackout() const override {
+		return _state == STATE_FADE ? &_blackout[0] : nullptr;
+	}
 	void draw(View &view) override;
 };
 

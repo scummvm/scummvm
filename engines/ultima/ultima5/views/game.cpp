@@ -383,6 +383,8 @@ void Game::draw() {
 	drawStatus();
 	drawWind();
 
+	_messages.setBlackout(_interaction ? _interaction->blackout() : nullptr);
+
 	if (_interaction)
 		_interaction->draw(*this);
 

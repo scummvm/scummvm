@@ -21,6 +21,7 @@
 
 #include "ultima/ultima5/views/interactions/endgame.h"
 #include "common/file.h"
+#include "ultima/ultima5/gfx/pixel_order.h"
 #include "ultima/ultima5/logic/actor_animation.h"
 #include "ultima/ultima5/ultima5.h"
 
@@ -46,6 +47,7 @@ constexpr int GATE_X = 5;
 constexpr int GATE_Y = 4;
 constexpr int GATE_FULL = 16;
 constexpr int GATE_HOLD_FRAMES = 4;
+constexpr int FADE_FRAMES = 30;
 constexpr int SCREEN_WIDTH = 320;
 constexpr int SCREEN_HEIGHT = 200;
 constexpr int TEXT_COLUMNS = 40;
@@ -243,21 +245,43 @@ void Endgame::gateFrame() {
 			for (int i = 0; i < 32; ++i)
 				_sprites[i] = Sprite();
 
-			_certificate = EndgameLogic::certificate();
-			_slide = 0;
-			_state = loadSlides() ? STATE_SLIDES : STATE_CERTIFICATE;
-			cue();
+			startFade();
 		}
 		break;
+	}
+}
+
+void Endgame::startFade() {
+	Gfx::shuffledPixelOrder(_fadeOrder, SCREEN_WIDTH * SCREEN_HEIGHT);
+	_blackout.clear();
+	_blackout.resize(SCREEN_WIDTH * SCREEN_HEIGHT);
+	_faded = 0;
+	_state = STATE_FADE;
+}
+
+// Turns more of the pixels of the screen black, until it all is, and then the slides are shown
+void Endgame::fadeFrame() {
+	const uint target = MIN<uint>(_fadeOrder.size(), _faded + _fadeOrder.size() / FADE_FRAMES + 1);
+
+	for (; _faded < target; ++_faded)
+		_blackout[_fadeOrder[_faded]] = 1;
+
+	if (_faded >= _fadeOrder.size()) {
+		_certificate = EndgameLogic::certificate();
+		_slide = 0;
+		_state = loadSlides() ? STATE_SLIDES : STATE_CERTIFICATE;
+		cue();
 	}
 }
 
 bool Endgame::animate() {
 	if (_state == STATE_GATE)
 		gateFrame();
+	else if (_state == STATE_FADE)
+		fadeFrame();
 
 	// Those who stand about shift their feet and look around
-	if (_state != STATE_SLIDES && _state != STATE_CERTIFICATE) {
+	if (_state != STATE_SLIDES && _state != STATE_CERTIFICATE && _state != STATE_FADE) {
 		for (int i = 0; i < 32; ++i) {
 			Sprite &sprite = _sprites[i];
 
@@ -310,6 +334,7 @@ bool Endgame::keypress(const KeypressMessage &msg) {
 		return false;
 
 	case STATE_GATE:
+	case STATE_FADE:
 		return false;
 
 	case STATE_SLIDES:
@@ -446,6 +471,19 @@ void Endgame::draw(View &view) {
 		if (_sprites[i]._tile != 0)
 			_G(tileset).drawTile(s, VIEW_X + _sprites[i]._x * Gfx::TILE_SIZE, VIEW_Y + _sprites[i]._y * Gfx::TILE_SIZE,
 				ACTOR_TILE_BASE + ((_sprites[i]._frame & 0xFC) == (_sprites[i]._tile & 0xFC) ? _sprites[i]._frame : _sprites[i]._tile));
+	}
+
+	if (_state == STATE_FADE) {
+		for (int y = 0; y < SCREEN_HEIGHT; ++y) {
+			byte *row = (byte *)s.getBasePtr(0, y);
+
+			for (int x = 0; x < SCREEN_WIDTH; ++x) {
+				if (_blackout[y * SCREEN_WIDTH + x])
+					row[x] = 0;
+			}
+		}
+
+		s.markAllDirty();
 	}
 }
 
