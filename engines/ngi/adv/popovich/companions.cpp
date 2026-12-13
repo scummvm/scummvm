@@ -419,7 +419,7 @@ bool tihon_isScrollObject() {
 	if (!g_ngi->_currentScene)
 		return false;
 
-	DialogController *dialog = g_ngi->_currentScene->_popovichDialogs;
+	DialogController *dialog = g_ngi->_currentScene->_dialogs;
 
 	if (dialog && dialog->isTalking(0))
 		return dialog->isObjectTalking(ANI_TIHON);
@@ -614,7 +614,7 @@ bool Horse::runQueueCopy(int queueId, int flags) {
 bool Horse::handleMessage(Command *cmd) {
 	if (cmd->_cmd == kCmdMessage && (cmd->_messageNum == kMsgLButtonDown || cmd->_messageNum == kMsgKeyDown)) {
 		if (g_ngi->_currentScene) {
-			DialogController *dialog = g_ngi->_currentScene->_popovichDialogs;
+			DialogController *dialog = g_ngi->_currentScene->_dialogs;
 
 			if (dialog)
 				dialog->stopTalk(0);
@@ -653,7 +653,7 @@ void Horse::update() {
 
 	_picture->render();
 	_ani->render();
-	g_ngi->_currentScene->_popovichDialogs->render();
+	g_ngi->_currentScene->_dialogs->render();
 }
 
 // horse_getAppearFadeIds (4050F0): appear and fade movement of the row of a talk movement
@@ -694,10 +694,10 @@ bool Horse::startTalk(int direction, uint talkId, int16 pictureId) {
 	DialogPart *part = nullptr;
 
 	if (g_ngi->_currentScene) {
-		DialogController *dialog = g_ngi->_currentScene->_popovichDialogs;
+		DialogController *dialog = g_ngi->_currentScene->_dialogs;
 
-		for (uint i = 0; dialog && i < dialog->_parts.size() && !part; i++) {
-			DialogPart *item = dialog->_parts[i];
+		for (uint i = 0; dialog && i < dialog->getPartList().size() && !part; i++) {
+			DialogPart *item = dialog->getPartList()[i];
 
 			if (talkId == static_cast<uint>(item->_id))
 				part = item;

@@ -33,7 +33,7 @@ void MessageQueue::wrapDialogRun() {
 	Popovich::PopScene *scene = static_cast<Popovich::PopScene *>(g_ngi->_currentScene);
 
 	// guard: the original reads the dialog controller of the scene without a test
-	if (!scene || !scene->_popovichDialogs)
+	if (!scene || !scene->_dialogs)
 		return;
 
 	Common::Array<uint16> aniIds;
@@ -42,7 +42,7 @@ void MessageQueue::wrapDialogRun() {
 		if ((*it)->_cmd != 11)
 			continue;
 
-		const uint16 aniId = scene->_popovichDialogs->getPartAniId(static_cast<uint16>((*it)->_messageNum));
+		const uint16 aniId = scene->_dialogs->getPartAniId(static_cast<uint16>((*it)->_messageNum));
 		bool found = false;
 
 		for (uint i = 0; i < aniIds.size(); i++) {

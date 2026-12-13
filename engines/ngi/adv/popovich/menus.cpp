@@ -569,8 +569,8 @@ void OptionsDlg::onClose() {
 	settings_setShowSubtitles(_subtitles->_selected == 0);
 
 	// guard: the scene may have no dialogs
-	if (g_ngi->_currentScene && g_ngi->_currentScene->_popovichDialogs)
-		g_ngi->_currentScene->_popovichDialogs->_showText = settings_getShowSubtitles();
+	if (g_ngi->_currentScene && g_ngi->_currentScene->_dialogs)
+		g_ngi->_currentScene->_dialogs->setRender(settings_getShowSubtitles());
 
 	storeVolumeToRegistry();
 }

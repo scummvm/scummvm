@@ -212,7 +212,7 @@ int global_messageHandler3(Command *cmd) {
 	case kCmdMessage:
 		switch (cmd->_messageNum) {
 		case kMsgLButtonDown: {
-			if (scene && scene->_popovichDialogs && scene->_popovichDialogs->isTalking(1))
+			if (scene && scene->_dialogs && scene->_dialogs->isTalking(1))
 				return started;
 
 			InteractionController *interaction = g_ngi->_gameLoader->_interactionController;
@@ -330,8 +330,8 @@ int global_messageHandler3(Command *cmd) {
 				object = static_cast<PopScene *>(scene)->getGridObjectById(cmd->_x);
 
 			if (object) {
-				if (cmd->_z == 1 && scene->_popovichDialogs)
-					scene->_popovichDialogs->stopTalk(object->_id);
+				if (cmd->_z == 1 && scene->_dialogs)
+					scene->_dialogs->stopTalk(object->_id);
 
 				AniObject *subject = scene->findAniObjectByCopy(cmd->_parentId, cmd->_param);
 

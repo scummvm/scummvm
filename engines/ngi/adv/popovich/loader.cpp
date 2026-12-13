@@ -343,7 +343,7 @@ bool GameLoader_loadScene(GameLoader *loader, int sceneId) {
 
 	record._scene = tag->_scene;
 
-	DialogController *dialogs = tag->_scene->_popovichDialogs;
+	DialogController *dialogs = tag->_scene->_dialogs;
 
 	if (dialogs && loaderState()._dialogVars.contains(record._sceneId) && loaderState()._dialogVars[record._sceneId])
 		dialogs->loadState(loaderState()._dialogVars[record._sceneId]);
@@ -582,7 +582,7 @@ bool GameLoader_saveScenePicAniInfos(GameLoader *loader, int sceneId) {
 
 	record._picAniInfos = loader->savePicAniInfos(tag->_scene, 0, 128);
 
-	DialogController *dialogs = tag->_scene->_popovichDialogs;
+	DialogController *dialogs = tag->_scene->_dialogs;
 
 	if (dialogs) {
 		delete loaderState()._dialogVars[record._sceneId];

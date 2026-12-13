@@ -801,8 +801,8 @@ int global_messageHandler4(Command *cmd) {
 
 	case kCmdUnused11:
 		// the 2005 build: the dialog part _messageNum says, _parId is the queue that waits
-		if (g_ngi->usesEngine2005() && scene && scene->_popovichDialogs)
-			scene->_popovichDialogs->say(cmd->_messageNum, cmd->_parId);
+		if (g_ngi->usesEngine2005() && scene && scene->_dialogs)
+			scene->_dialogs->say(cmd->_messageNum, cmd->_parId);
 		break;
 	case kCmdUnused12:
 		break;

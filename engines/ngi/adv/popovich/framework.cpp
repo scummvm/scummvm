@@ -468,7 +468,7 @@ int game_messageHandler(Command *cmd) {
 				break;
 			case kVkSpace:
 				if (e->_currentScene) {
-					DialogController *dialog = e->_currentScene->_popovichDialogs;
+					DialogController *dialog = e->_currentScene->_dialogs;
 
 					if (dialog)
 						dialog->stopTalk(0);
@@ -667,11 +667,11 @@ void scene_preloadMovements(int sceneId) {
 	}
 
 	Scene *scene = g_ngi->findSceneEnsureLoaded(sceneId);
-	DialogController *dialog = scene ? scene->_popovichDialogs : nullptr;
+	DialogController *dialog = scene ? scene->_dialogs : nullptr;
 
 	if (dialog) {
-		for (uint i = 0; i < dialog->_parts.size(); i++) {
-			DialogPart *part = dialog->_parts[i];
+		for (uint i = 0; i < dialog->getPartList().size(); i++) {
+			DialogPart *part = dialog->getPartList()[i];
 			AniObject *ani = nullptr;
 
 			if (part->_aniId == ANI_ALESHA)
@@ -920,10 +920,10 @@ bool doSetScene(const Entrance &entrance) {
 	scene_preloadMovements(entrance._sceneId);
 
 	// guard: the original writes into the dialog controller of the scene without a test
-	DialogController *dialog = scene->_popovichDialogs;
+	DialogController *dialog = scene->_dialogs;
 
 	if (dialog)
-		dialog->_showText = settings_getShowSubtitles();
+		dialog->setRender(settings_getShowSubtitles());
 
 	if (!scene->_pictureObjects.empty()) {
 		const Common::Point size = scene->_pictureObjects.front()->getFullSize();

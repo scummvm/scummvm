@@ -33,6 +33,7 @@
 
 #include "ngi/anihandler.h"
 #include "ngi/behavior.h"
+#include "ngi/dialogcontroller.h"
 #include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/modal.h"
@@ -248,95 +249,9 @@ int ngiGetTextWidth(const FontInfo *info, const char *text);
 // vrtPutText (Ngi32 10006DF0): the glyphs are drawn into the screen surface at (x, y)
 void vrtPutText(const FontInfo *info, const char *text, int x, int y);
 
-// ---- E2: dialogs (436D60 to 438510, 440230)
-// A line of a dialog part, a (CString, int) pair of the original
-struct DialogItem {
-	Common::String _text; // +0
-	int _soundId = 0; // +4
-};
-
-// CDialogPart (0x40 bytes, 436E80 and 436EF0): the lines of one speech and who says them
-class DialogPart {
-public:
-	DialogPart();
-	// CDialogPart_ctorFromVar (436EF0): dwFlags, nAniId, nId, nMoveId, a child per line
-	explicit DialogPart(GameVar *var);
-
-	// CDialogPart_getNextItem (4371D0): a new copy of the next line, the caller deletes it
-	DialogItem *getNextItem();
-	// CDialogPart_getRandomIndex (4372D0)
-	int getRandomIndex();
-	// CDialogPart_getRandomAniMovement (437310): null without movements
-	Movement *getRandomAniMovement();
-	// CDialogPart_saveState (437140), loadState (437190): the last line, for the flags 2 and 4
-	bool saveState(GameVar *var);
-	void loadState(GameVar *var);
-
-	int _id = 0; // +4 nId
-	int _flags = 0; // +8 dwFlags: 1 not blocking, 2 cycled, 4 once, 8 special
-	int _aniId = 0; // +12 nAniId
-	int _movementId = 0; // +16 nMoveId
-	Common::Array<Movement *> _movements; // +20 the movements that are started at random while it talks, not owned
-	Common::Array<DialogItem> _items; // +40
-	int _lastIndex = -1; // +60
-};
-
-// The record of the talk queue of the controller (20 bytes)
-struct DialogQueueEntry {
-	int _queueId = 0; // +0 the message queue that waits for the talk
-	AniObject *_ani = nullptr; // +4
-	DialogPart *_part = nullptr; // +8
-	int _counter = 0; // +12
-	PSound *_sound = nullptr; // +16
-};
-
-// CDialogController (0x68 bytes, 437350 and 437410); it is the member +208 of the Scene
-class DialogController {
-public:
-	DialogController();
-	// CDialogController_ctorFromVar (437410): a part per child and the font of sFontName
-	explicit DialogController(GameVar *var);
-	~DialogController();
-
-	// CDialogController_saveState (437650) and loadState (4376B0): the DIALOGPART_STATE nodes
-	void saveState(GameVar *var);
-	void loadState(GameVar *var);
-	// CDialogController_isTalking (437710): 0 asks for any speech, else for one that is not special
-	bool isTalking(int mode);
-	// CDialogController_isObjectTalking (437760), isFirstSpeechBlocking (4377A0), isPartSpecial
-	bool isObjectTalking(int aniId);
-	bool isFirstSpeechBlocking();
-	bool isPartSpecial(const DialogPart *part);
-	// CDialogController_getPart (437830), getPartAniId (437860)
-	DialogPart *getPart(int partId);
-	int getPartAniId(int partId);
-	// CDialogController_wrapText (437890): the lines of the current text, 766 pixels wide
-	void wrapText();
-	// CDialogController_say (437AC0), startItem (437B50): queueId is the message queue that waits
-	int say(int partId, int queueId);
-	int startItem(DialogPart *part, int queueId, bool newItem);
-	// CDialogController_stopTalk (438110), removeEntry (4381E0)
-	int stopTalk(int aniId);
-	int removeEntry(int index);
-	// CDialogController_update (4382E0), render (438440), resetEntry (438490)
-	void update();
-	void render();
-	static int resetEntry(DialogQueueEntry *entry);
-
-	Common::Array<DialogPart *> _parts; // +0 (CPtrList), owned
-	Common::Array<DialogQueueEntry> _queue; // +28
-	DialogItem *_current = nullptr; // +48 the line that is shown, owned
-	int _currentAniId = 0; // +52 the ani that says it
-	FontInfo _fontInfo; // +56 the record of ngiGetFntInfo (the height of a line is the first)
-	Common::String _fontName; // +76 sFontName
-	Common::Array<char *> _lines; // +80 the wrapped lines, they point into _current
-	int _showText = 0; // +100 the subtitles are on
-};
-
+// ---- E2: dialogs (440230); the classes are DialogController and DialogPart of the engine
 // 440230: the translucent box (alpha 127) under the text and its lines, the last one ends at y2
 void dialog_drawTextBox(const FontInfo *fontInfo, char **lines, int count, int x1, int bottom, int x2, int color, int textDx, int pad);
-// The dialogs of a scene are Scene::_popovichDialogs (+208); the scene deletes them
-void Scene_freeDialogController(Scene *scene);
 
 // ---- E2: message handlers (43ABC0, 443420, 440400); 43A330, 43ACA0 are in messagehandlers.cpp
 int global_messageHandler3(Command *cmd);

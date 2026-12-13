@@ -219,7 +219,7 @@ bool scene65_isGlassesClickOnAlesha() {
 		return false;
 
 	// guard: the scene may have no dialog controller
-	if (scene->_popovichDialogs && scene->_popovichDialogs->isTalking(0))
+	if (scene->_dialogs && scene->_dialogs->isTalking(0))
 		return false;
 
 	return g_alesha->_messageQueueId <= 0;

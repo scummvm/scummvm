@@ -83,7 +83,7 @@ void Behavior::updateStaticAniBehavior(AniObject &ani, int delay, const Behavior
 
 // BehaviorController_update (452C50): BANI_DONTMOVEWHENTALKING holds the animation back
 bool Behavior::holdsStaticAni(const BehaviorAni &beh) {
-	return (beh._flags & 2) && g_ngi->_currentScene && g_ngi->_currentScene->_popovichDialogs && g_ngi->_currentScene->_popovichDialogs->isTalking(1);
+	return (beh._flags & 2) && g_ngi->_currentScene && g_ngi->_currentScene->_dialogs && g_ngi->_currentScene->_dialogs->isTalking(1);
 }
 
 BehaviorMove *Behavior::getAniQueue(AniObject *ani, int id1, int id2) {

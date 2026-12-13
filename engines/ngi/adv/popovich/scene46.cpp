@@ -330,7 +330,7 @@ void scene46_tihonComment() {
 	if (!g_tihonComment)
 		return;
 
-	if (g_ngi->_currentScene->_popovichDialogs->isTalking(0))
+	if (g_ngi->_currentScene->_dialogs->isTalking(0))
 		return;
 
 	if (!(g_tihonAni->_flags & 4) || (g_tihonAni->_flags & 0x80) || !g_tihonAni->isIdle())

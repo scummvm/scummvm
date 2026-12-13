@@ -37,11 +37,9 @@ class MessageQueue;
 class Interact;
 class GameProject;
 class BehaviorController;
+class DialogController;
 class DialogPart;
 class MctlCompound;
-namespace Popovich {
-class DialogController;
-}
 class PhysListener;
 class PhysicalObject;
 class Selection;
@@ -230,7 +228,7 @@ class Scene : public Background {
 	uint getCurTalkId() const;
 	DialogPart *findDialogPart(uint partId) const;
 	/** CScene +208 (200502): the dialogs of the scene, owned, null without them */
-	Popovich::DialogController *_popovichDialogs = nullptr;
+	DialogController *_dialogs = nullptr;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
 	// CScene +212: the XML queues, owned. From >= 201501 they run in place and Update polls them;
 	// the queues of SC_COMMON are copied in by CFPController::OnSceneInit (shared before 201501)

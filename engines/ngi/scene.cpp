@@ -554,6 +554,8 @@ void Scene::onGuiEvent(const Common::String &id, const Common::String &event) {
 // CScene::~CScene (1217DC): the controller, physics, behavior, GUI and motion8 controllers go first
 Scene::~Scene() {
 	_destroying = true;
+	delete _dialogs;
+	_dialogs = nullptr;
 	// the pointer is null while the controller dies, the queues it frees look for it
 	delete _controller.release();
 	// CPhysListener::~CPhysListener: its objects and their pictures go first

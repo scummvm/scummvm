@@ -70,8 +70,8 @@ GridObject *PopScene::getGridObjectById(int16 id) const {
 bool PopScene::update(int counterdiff) {
 	bool changed = Scene::update(counterdiff);
 
-	if (_popovichDialogs)
-		_popovichDialogs->update();
+	if (_dialogs)
+		_dialogs->update();
 
 	return changed;
 }
@@ -82,8 +82,8 @@ void PopScene::draw() {
 
 	drawObjects();
 
-	if (_popovichDialogs)
-		_popovichDialogs->render();
+	if (_dialogs)
+		_dialogs->render();
 }
 
 void PopScene::render(bool clear) {

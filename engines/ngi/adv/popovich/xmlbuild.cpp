@@ -479,7 +479,7 @@ void Scene_createFromXml(GameLoader *loader, GameVar *node) {
 		} else if (isNamed(child, "MCTLCOMPOUND")) {
 			compound = MctlCompound_createFromXml(child);
 		} else if (isNamed(child, "DIALOGS")) {
-			scene->_popovichDialogs = new DialogController(child);
+			scene->_dialogs = new DialogController(child);
 		}
 	}
 
@@ -488,8 +488,8 @@ void Scene_createFromXml(GameLoader *loader, GameVar *node) {
 
 	SoundList_loadFromVar(scene->_sounds, scene->_sceneId, node);
 
-	if (!scene->_popovichDialogs)
-		scene->_popovichDialogs = new DialogController();
+	if (!scene->_dialogs)
+		scene->_dialogs = new DialogController();
 
 	// the record of the scene in the loader and the tag of the project
 	Sc2 *record = GameLoader_getSceneTag(loader, scene->_sceneId);
