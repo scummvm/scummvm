@@ -69,8 +69,11 @@ void Sc31Controller::onShow() {
 	_chantTimer = 0;
 	_cactus = _scene->findAniObjectById(ANI_CACTUS_31, 0);
 	if (!isState(sO_Cactus, sO_HasGrown)) {
-		_cactus->_flags &= ~4;
-		hero()->_flags &= ~4;
+		// 202104: only entering from below hides them (a loaded game has entrance 0)
+		if (g_ngi->_gameVersion < 202104 || _scene->_currentEntranceId == QU_SC31_ENTER_DOWN) {
+			_cactus->_flags &= ~4;
+			hero()->_flags &= ~4;
+		}
 	} else {
 		_cactus->moveToStaticChain(ST_CTS31_GROWN2);
 		_cactus->_z = 22;
