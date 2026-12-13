@@ -34,6 +34,7 @@ public:
 	~OpenGLRenderer() override;
 
 	static bool isAvailable();
+	bool init();
 
 private:
 	bool beginDraw(const Common::Rect &clip) override;
@@ -45,15 +46,12 @@ private:
 	void setHolomapTexture(const byte *rgba) override;
 	void setBodyTextureData(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 
-	bool ensureResources();
-	void destroyResources();
-	void saveState();
-	void restoreState();
 	void createEffectTextures();
 	void clearBodyTileCache();
 	GLuint getBodyTileTexture(uint16 texOffset, uint16 repMask, uint8 lightRow);
 	void applyClipScissor(const Common::Rect &rect) const;
-	GLenum wrapClamp() const;
+	void bindFramebuffer();
+	void restoreFramebuffer() const;
 
 	GLuint _framebuffer = 0;
 	GLuint _colorTexture = 0;
@@ -63,30 +61,8 @@ private:
 	GLuint _bayerTexture = 0;
 	byte _trameMaskEven[128]{};
 	byte _trameMaskOdd[128]{};
-	bool _initialized = false;
-	bool _initFailed = false;
-
 	GLint _prevDrawFramebuffer = 0;
 	GLint _prevReadFramebuffer = 0;
-	GLint _prevViewport[4] = {0, 0, 0, 0};
-	GLint _prevScissorBox[4] = {0, 0, 0, 0};
-	GLboolean _prevScissorTest = GL_FALSE;
-	GLboolean _prevBlend = GL_FALSE;
-	GLboolean _prevDepthTest = GL_FALSE;
-	GLboolean _prevStencilTest = GL_FALSE;
-	GLboolean _prevCullFace = GL_FALSE;
-	GLboolean _prevDither = GL_FALSE;
-	GLboolean _prevTexture2D = GL_FALSE;
-	GLboolean _prevAlphaTest = GL_FALSE;
-	GLboolean _prevPolygonStipple = GL_FALSE;
-	GLboolean _prevColorMask[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
-	GLfloat _prevClearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	GLint _prevMatrixMode = GL_MODELVIEW;
-	GLfloat _prevProjection[16] = {};
-	GLfloat _prevModelview[16] = {};
-	GLint _prevTextureBinding = 0;
-	GLint _prevPackAlignment = 4;
-	GLint _prevUnpackAlignment = 4;
 
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;
