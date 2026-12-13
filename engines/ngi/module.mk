@@ -156,6 +156,7 @@ MODULE_OBJS = \
 	adv/popovich/menus.o \
 	adv/popovich/module.o \
 	adv/popovich/movement.o \
+	adv/popovich/messagequeue.o \
 	adv/popovich/music.o \
 	adv/popovich/overrides.o \
 	adv/popovich/picture.o \

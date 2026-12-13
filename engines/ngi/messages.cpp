@@ -845,6 +845,8 @@ void MessageQueue::next() {
 		if (!(_objectFlags & 4) && (_objectFlags & 1)) {
 			messageQueueCallback1(16);
 		}
+		if (g_ngi->usesEngine2005())
+			wrapDialogRun();
 		Command *ex = _commands.front();
 
 		_commands.pop_front();
