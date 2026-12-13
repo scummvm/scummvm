@@ -34,10 +34,48 @@ namespace Interactions {
  */
 class Look : public Interaction {
 private:
+	enum State {
+		STATE_DIRECTION,
+		STATE_SIGN,
+		STATE_COIN,
+		STATE_WISH,
+		STATE_FOUNTAIN,
+		STATE_SKY
+	};
+
+	// A planet that is shown in the sky, and which of the party's marks are on it
+	struct Planet {
+		int _x = 0;
+		int _y = 0;
+		bool _marked = false;
+	};
+
+	State _state = STATE_DIRECTION;
 	DirectionChooser _chooser;
+	PartyMemberChooser _member;
+	LineInput _wish;
 	Common::Array<byte> _sign;
 	uint _signPos = 0;
 	bool _waiting = false;
+	int _x = 0;
+	int _y = 0;
+	Common::Array<Common::Point> _stars;
+	Common::Array<Planet> _planets;
+
+	/**
+	 * Has the well be asked about, and the coin dropped in it
+	 */
+	void askWell();
+
+	/**
+	 * Says what comes of a wish that was made at the well
+	 */
+	void wished(const Common::String &wish);
+
+	/**
+	 * Has the sky be looked at through a window, which does harm if it is by day
+	 */
+	void lookAtSky();
 
 	/**
 	 * Finds what is written on the sign at a place on the map
@@ -61,6 +99,7 @@ public:
 	Look(MessageLog &log) : Interaction(log) {}
 
 	bool keypress(const KeypressMessage &msg) override;
+	void draw(View &view) override;
 };
 
 } // namespace Interactions

@@ -21,6 +21,8 @@
 
 #include "ultima/ultima5/views/interactions/look.h"
 #include "common/file.h"
+#include "ultima/ultima5/logic/object_items.h"
+#include "ultima/ultima5/logic/party_logic.h"
 #include "ultima/ultima5/ultima5.h"
 
 namespace Ultima {
@@ -200,7 +202,252 @@ void Look::printPoster() {
 	_log.printChar('\n');
 }
 
+// Where in the sky the planets are, by the date, for each of them, and which of the dates have them
+static const byte SKY_START[8] = { 0x12, 0x02, 0x08, 0x0F, 0x0B, 0x06, 0x04, 0x02 };
+static const byte SKY_ROW[8] = { 0x12, 0x11, 0x0F, 0x0D, 0x0B, 0x08, 0x05, 0x01 };
+static const byte SKY_STEPS[8 * 22] = {
+	0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+	0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+	0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00,
+	0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x01,
+	0x00, 0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00,
+	0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01,
+	0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01,
+	0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01,
+	0x01, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00,
+	0x01, 0x01, 0x00, 0x01, 0x00, 0x01, 0x01, 0x00,
+	0x01, 0x00, 0x01, 0x01, 0x00, 0x01, 0x00, 0x01,
+	0x01, 0x01, 0x00, 0x01, 0x01, 0x01, 0x00, 0x01,
+	0x01, 0x01, 0x01, 0x01, 0x00, 0x01, 0x01, 0x01,
+	0x00, 0x01, 0x01, 0x01, 0x00, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x00, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x00, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+	0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01
+};
+
+constexpr byte TILE_WINDOW = 0x59;
+constexpr byte TILE_WELL = 0xA1;
+constexpr byte TILE_FOUNTAIN = 0xD8;
+constexpr int VIEW_LEFT = 8;
+constexpr int VIEW_TOP = 8;
+constexpr int VIEW_PIXELS = 176;
+constexpr int WINDOW_COLUMN = 5;
+constexpr int WINDOW_ROW = 10;
+constexpr int STAR_COUNT = 80;
+constexpr int PLANET_COUNT = 8;
+constexpr int PLANET_STEPS = 22;
+constexpr int WISH_LENGTH = 12;
+constexpr int SUN_FIRST_HOUR = 6;
+constexpr int SUN_LAST_HOUR = 17;
+constexpr byte COLOR_STAR = 9;
+constexpr byte COLOR_MARK = 4;
+constexpr int WELL_MAP_A = 0x16;
+constexpr int WELL_MAP_B = 0x1F;
+
+void Look::askWell() {
+	_log.print("a well.\n\nDrop a coin?");
+	_state = STATE_COIN;
+}
+
+void Look::wished(const Common::String &wish) {
+	static const char *const HORSES[6] = { "corvette", "ferrari", "lamborghini", "lotus", "porsche", "horse" };
+	const Data::Savegame &sg = _G(savegame);
+
+	if (wish.empty()) {
+		_log.print("Nothing\n");
+		return;
+	}
+
+	Common::String lower(wish);
+	lower.toLowercase();
+
+	bool horse = false;
+	for (int i = 0; i < 6; ++i)
+		horse |= lower.contains(HORSES[i]);
+
+	if (!horse) {
+		_log.print("\nNo effect...\n");
+	} else if (sg._mapId != WELL_MAP_A && sg._mapId != WELL_MAP_B) {
+		_log.print("\nNo effect...\n");
+	} else {
+		_log.print("\nPoof!\n");
+		g_engine->sound().noise(10, 3000, 2000);
+		ObjectItems::summonHorse(sg._mapX + 1, sg._mapY, sg._mapLevel);
+	}
+}
+
+void Look::lookAtSky() {
+	Data::Savegame &sg = _G(savegame);
+
+	if (sg._hour >= SUN_FIRST_HOUR && sg._hour <= SUN_LAST_HOUR) {
+		_log.print("the sun!\n");
+
+		int who = sg._activeChar;
+		if (who >= sg._partySize)
+			who = 0;
+
+		g_engine->sound().noise(10, 0x640, 2000);
+		PartyLogic::hurtMember(who, 1);
+		return;
+	}
+
+	_stars.clear();
+	for (int i = 0; i < STAR_COUNT; ++i) {
+		const int x = _G(gameRandom).range(9, 0xB6);
+		_stars.push_back(Common::Point(x, _G(gameRandom).range(9, 0xAC)));
+	}
+
+	_planets.clear();
+	for (int i = 0; i < PLANET_COUNT; ++i) {
+		int year = sg._year % 100;
+		int month = sg._month;
+		int day = sg._day;
+		int step = SKY_START[i];
+
+		// Back through the days to the one the planets were first at, a step at a time
+		while (year > 0x27 || (year == 0x27 && month > 4) || (year == 0x27 && month == 4 && day > 5)) {
+			if (--day == 0) {
+				day = 0x1C;
+				--month;
+			}
+
+			if (month == 0) {
+				month = 0xD;
+				--year;
+			}
+
+			do {
+				if (--step < 0)
+					step = PLANET_STEPS - 1;
+			} while (SKY_STEPS[i * PLANET_STEPS + step] == 0);
+		}
+
+		Planet planet;
+		planet._x = step + 1;
+		planet._y = SKY_ROW[i];
+
+		for (int j = 0; j < 3; ++j)
+			planet._marked |= sg._unk0322[j] == i + 1;
+
+		_planets.push_back(planet);
+	}
+
+	_log.print("the night sky! ");
+	_state = STATE_SKY;
+}
+
+void Look::draw(View &view) {
+	if (_state == STATE_FOUNTAIN) {
+		_member.draw(view);
+		return;
+	}
+
+	if (_state != STATE_SKY)
+		return;
+
+	auto s = view.getSurface();
+	s.fillRect(Common::Rect(VIEW_LEFT, VIEW_TOP, VIEW_LEFT + VIEW_PIXELS, VIEW_TOP + VIEW_PIXELS), COLOR_BLACK);
+	_G(tileset).drawTile(s, VIEW_LEFT + WINDOW_COLUMN * Gfx::TILE_SIZE, VIEW_TOP + WINDOW_ROW * Gfx::TILE_SIZE, TILE_WINDOW);
+
+	for (uint i = 0; i < _stars.size(); ++i)
+		s.hLine(_stars[i].x, _stars[i].y, _stars[i].x, COLOR_STAR);
+
+	for (uint i = 0; i < _planets.size(); ++i) {
+		const int x = _planets[i]._x * 8;
+		const int y = _planets[i]._y * 8;
+
+		s.hLine(x + 6, y + 8, x + 6, COLOR_WHITE);
+		for (int j = 0; j < 3; ++j) {
+			for (int k = 0; k < 3; ++k) {
+				if (x + k <= 0xB0)
+					s.hLine(x + k + 7, y + j + 7, x + k + 7, COLOR_WHITE);
+			}
+		}
+
+		if (x <= 0xAD)
+			s.hLine(x + 10, y + 8, x + 10, COLOR_WHITE);
+
+		if (!_planets[i]._marked)
+			continue;
+
+		// Marked by the party, the planet is under a red bar
+		const int bx = (_planets[i]._x - 1) * 8;
+		if (bx > 2) {
+			s.vLine(bx + 5, y + 10, y + 12, COLOR_MARK);
+			s.vLine(bx + 6, y + 10, y + 12, COLOR_MARK);
+			s.vLine(bx + 7, y + 8, y + 12, COLOR_MARK);
+		}
+
+		static const byte LIMIT[5] = { 0xAF, 0xAE, 0xAD, 0xAC, 0xAB };
+		static const byte TOP[5] = { 8, 6, 6, 5, 5 };
+		static const byte BOTTOM[5] = { 12, 10, 10, 8, 7 };
+
+		for (int j = 0; j < 5; ++j) {
+			if (bx <= LIMIT[j])
+				s.vLine(bx + 8 + j, y + TOP[j], y + BOTTOM[j], COLOR_MARK);
+		}
+	}
+}
+
 bool Look::keypress(const KeypressMessage &msg) {
+	if (_state == STATE_COIN) {
+		Data::Savegame &sg = _G(savegame);
+		const int key = toupper(msg.ascii);
+
+		if (key == 'N') {
+			_log.print("No\n");
+			return true;
+		}
+
+		if (key != 'Y')
+			return false;
+
+		_log.print("Yes\n");
+		if (sg._gold == 0)
+			return true;
+
+		_log.print("\nThy wish?\n");
+		--sg._gold;
+		_wish.clear();
+		_state = STATE_WISH;
+		return false;
+	}
+
+	if (_state == STATE_WISH) {
+		if (!_wish.handleKey(msg, _log, WISH_LENGTH))
+			return false;
+
+		_log.print("\n");
+		wished(_wish.text());
+		return true;
+	}
+
+	if (_state == STATE_FOUNTAIN) {
+		switch (_member.handleKey(msg)) {
+		case PartyMemberChooser::PENDING:
+			return false;
+		case PartyMemberChooser::CANCELLED:
+			_log.print("None!\n");
+			return true;
+		default:
+			break;
+		}
+
+		const byte status = _G(savegame)._party[_member.index()]._status;
+		_log.print(status == Data::STATUS_DEAD || status == Data::STATUS_SLEEP ? "Incapacitated!\n\n" : "Refreshing...\n");
+		return true;
+	}
+
+	if (_state == STATE_SKY) {
+		_log.print("\n");
+		return true;
+	}
+
 	if (_waiting) {
 		_waiting = false;
 		return printSign();
@@ -262,6 +509,23 @@ bool Look::keypress(const KeypressMessage &msg) {
 			--x;
 
 		tile = g_engine->getMapTile(x, y);
+	}
+
+	if (tile == TILE_WINDOW) {
+		lookAtSky();
+		return _state != STATE_SKY;
+	}
+
+	if (tile == TILE_WELL) {
+		askWell();
+		return false;
+	}
+
+	if ((tile & 0xFC) == TILE_FOUNTAIN) {
+		_log.print("a gurgling fountain!\n\nWho will drink?\n");
+		_member.reset();
+		_state = STATE_FOUNTAIN;
+		return false;
 	}
 
 	const Common::String name = _G(lookNames).tileName(tile);

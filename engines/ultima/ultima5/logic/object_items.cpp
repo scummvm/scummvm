@@ -108,6 +108,7 @@ constexpr byte SHIP_LAST = 0x27;
 constexpr int CANNON_RANGE = 4;
 constexpr int SHIP_RANGE = 3;
 constexpr int SHOT_DAMAGE = 0x14;
+constexpr byte TILE_HORSE = 0x10;
 constexpr int SHOT_KARMA_COST = 5;
 constexpr byte WRECK_FIRST = 0xEC;
 constexpr int WINDOW_MARGIN = 5;
@@ -271,6 +272,13 @@ int ObjectItems::pickSlot() {
 	}
 
 	return 0;
+}
+
+void ObjectItems::summonHorse(int x, int y, int level) {
+	const int slot = pickSlot();
+
+	if (slot != 0)
+		place(slot, TILE_HORSE, x, y, level, 0);
 }
 
 void ObjectItems::place(int slot, int tile, int x, int y, int z, int amount) {

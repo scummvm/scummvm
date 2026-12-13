@@ -101,6 +101,11 @@ private:
 
 public:
 	/**
+	 * Has a horse appear at a place, when wished for at a well
+	 */
+	static void summonHorse(int x, int y, int level);
+
+	/**
 	 * @param combat	The fight that it's done in, if it is
 	 */
 	ObjectItems(Views::MessageLog &log, Kind kind, CombatLogic *combat = nullptr);
