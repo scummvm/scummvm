@@ -28,35 +28,10 @@ namespace Popovich {
 
 // dialog_drawTextBox (440230): vrtRectangle with the alpha blend mode 1, alpha 127, then the lines
 void dialog_drawTextBox(const FontInfo *fontInfo, char **lines, int count, int x1, int bottom, int x2, int color, int textDx, int pad) {
-	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
 	const int height = fontInfo->_height;
 	int y = bottom - height * (count - 1);
 
-	// vrtRectangle (Ngi32 100059B0): the corners are inside, clip 0, 0, 799, 599
-	const int left = MAX(x1, 0);
-	const int right = MIN(x2, surface.w - 1);
-	const int top = MAX(y, 0);
-	const int low = MIN(count * height + y + 2 * pad, surface.h - 1);
-
-	if (x1 <= surface.w - 1 && x2 >= 0 && y <= surface.h - 1 && count * height + y + 2 * pad >= 0 && right - left + 1 > 0) {
-		const int alpha = 127;
-
-		for (int py = top; py <= low; py++) {
-			for (int px = left; px <= right; px++) {
-				byte a, r, g, b;
-
-				surface.format.colorToARGB(surface.getPixel(px, py), a, r, g, b);
-
-				// sub_10003E10: (picture * (255 - alpha) + colour * alpha) >> 8 of each channel
-				r = (r * (255 - alpha) + ((color >> 16) & 0xFF) * alpha) >> 8;
-				g = (g * (255 - alpha) + ((color >> 8) & 0xFF) * alpha) >> 8;
-				b = (b * (255 - alpha) + (color & 0xFF) * alpha) >> 8;
-				surface.setPixel(px, py, surface.format.ARGBToColor(a, r, g, b));
-			}
-		}
-
-		g_ngi->presentRect(left, top, right - left + 1, low - top + 1);
-	}
+	vrtRectangle(color, x1, y, x2, count * height + y + 2 * pad, 127);
 
 	for (int i = 0; i < count; i++) {
 		vrtPutText(fontInfo, lines[i], textDx + x1, y + pad);

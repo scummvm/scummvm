@@ -381,15 +381,32 @@ void vrtPutText(const FontInfo *info, const char *text, int x, int y) {
 		g_ngi->presentRect(first, y, MIN(x, right + 1) - first, info->_height);
 }
 
-// vrtRectangle (Ngi32 100059B0): both corners are inside, the colour is 0x00RRGGBB
-void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2) {
+// vrtRectangle (Ngi32 100059B0): mode 0 fills, mode 1 blends with sub_10003E10
+void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2, byte alpha) {
 	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
 	const Common::Rect area = Common::Rect(x1, y1, x2 + 1, y2 + 1).findIntersectingRect(Common::Rect(0, 0, surface.w, surface.h));
 
 	if (area.isEmpty())
 		return;
 
-	surface.fillRect(area, surface.format.RGBToColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF));
+	if (alpha == 0xFF) {
+		surface.fillRect(area, surface.format.RGBToColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF));
+	} else {
+		for (int y = area.top; y < area.bottom; y++) {
+			for (int x = area.left; x < area.right; x++) {
+				byte a, r, g, b;
+
+				surface.format.colorToARGB(surface.getPixel(x, y), a, r, g, b);
+
+				// (screen * (255 - alpha) + colour * alpha) >> 8 of each channel
+				r = (r * (255 - alpha) + ((color >> 16) & 0xFF) * alpha) >> 8;
+				g = (g * (255 - alpha) + ((color >> 8) & 0xFF) * alpha) >> 8;
+				b = (b * (255 - alpha) + (color & 0xFF) * alpha) >> 8;
+				surface.setPixel(x, y, surface.format.ARGBToColor(a, r, g, b));
+			}
+		}
+	}
+
 	g_ngi->presentRect(area.left, area.top, area.width(), area.height());
 }
 
