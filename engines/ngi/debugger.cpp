@@ -111,6 +111,15 @@ void Debugger::onChar(char ch) {
 	}
 }
 
+// CDebugger::SwitchCheater (B39E8): the 201509 OnChar has the same code inline
+void Debugger::switchCheater() {
+	_cheater = !_cheater;
+	debugC(1, kDebugInfo, "INFO t %u CDEBUGGER cheater %s", g_system->getMillis(), _cheater ? "on" : "off");
+	Scene *scene = g_ngi->getCurrentScene();
+	if (scene)
+		scene->message(_cheater ? "CHEATER_ENABLED" : "CHEATER_DISABLED", Common::String(), nullptr);
+}
+
 // CDebugger::Update (F655C)
 void Debugger::update(uint32 elapsed) {
 	if (elapsed != 0)

@@ -42,6 +42,8 @@ public:
 	void onKeyDown(uint32 key);
 	void onKeyUp(uint32 key);
 	void onChar(char ch);
+	/** CDebugger::SwitchCheater (B39E8, 202104): the cheater mode toggles, the scene is told */
+	void switchCheater();
 	/** CDebugger::Update (F655C): the frame rate list, the key of the wait mode */
 	void update(uint32 elapsed);
 	/** CDebugger::Render (F6024) is a return, the graph is not drawn */
