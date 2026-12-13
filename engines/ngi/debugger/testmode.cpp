@@ -35,6 +35,7 @@
 #include "ngi/gfx.h"
 #include "ngi/inventory.h"
 #include "ngi/messages.h"
+#include "ngi/savefiles.h"
 #include "ngi/motion.h"
 #include "ngi/objects.h"
 #include "ngi/scene.h"
@@ -44,6 +45,12 @@
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/mobile/achievementscontroller.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
+#include "ngi/fullpipe/mobile/map.h"
+#include "ngi/fullpipe/mobile/exitmanager.h"
+#include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/fullpipe/mobile/hintmanager.h"
+#include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/fbfriendsdlg.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/fpobjectbuilder.h"
@@ -400,6 +407,8 @@ uint32 g_setupTime = 0;
 int g_saveLoadAt = -1;
 uint32 g_saveLoadTime = 0;
 int g_saveLoadPhase = 0;
+bool g_saveLoadMutate = false; // savemutate=1: the managers are cleaned between the save and the load
+bool g_saveLoadFilesToo = false; // savefiles=1: also compare the files that the loaded game writes
 // saveloadfile=PATH: nothing is saved, the file is loaded (a save of an older build)
 Common::String &saveLoadFile() { // function-local static: no global destructor
 	static Common::String path;
@@ -607,6 +616,10 @@ void runSetup() {
 				itemAtName() = value.substr(colon + 1);
 		} else if (key == "saveloadfile") {
 			saveLoadFile() = value;
+		} else if (key == "savemutate") {
+			g_saveLoadMutate = atoi(value.c_str()) != 0;
+		} else if (key == "savefiles") {
+			g_saveLoadFilesToo = atoi(value.c_str()) != 0;
 		} else if (key == "saveload") {
 			g_saveLoadAt = atoi(value.c_str());
 		} else if (key == "visitscene") {
@@ -785,6 +798,106 @@ Common::String saveLoadState(const char *what) {
 	return Common::String::format("scene %d hero %s objects %u hash %08x", scene ? scene->_sceneId : 0, hero.c_str(), count, hash);
 }
 
+// the files of the save: the loaded game has to write the same text again
+Common::HashMap<Common::String, Common::String> &saveLoadFiles() {
+	static Common::HashMap<Common::String, Common::String> files;
+	return files;
+}
+
+void splitLines(const Common::String &text, Common::StringArray &lines) {
+	uint start = 0;
+
+	for (uint i = 0; i <= text.size(); i++) {
+		if (i == text.size() || text[i] == '\n') {
+			lines.push_back(text.substr(start, i - start));
+			start = i + 1;
+		}
+	}
+}
+
+// the timers that run on between the two saves and the animations that move
+Common::String saveLoadNormalise(const Common::String &line) {
+	static const char *const kTimes[] = {"activityDelay=\"", "presentDelay=\"", "time_code=\"", "waitTime=\"", "timeStart=\""};
+	Common::String result = line;
+
+	// Dude stays in the compare (his place, static and mirror come back with the load)
+	if (result.contains("<ANI ") || ((result.contains("<ADDANI ") || result.contains("<ROAMING_PARAMS ")) && !result.contains("ANI_MAN\"") && !result.contains("id=\"322\"")))
+		return Common::String();
+	for (const char *time : kTimes) {
+		const int pos = result.find(time);
+		if (pos != (int)Common::String::npos) {
+			const uint start = pos + strlen(time);
+			const uint end = result.find('"', start);
+			result = result.substr(0, start) + (end == (uint)Common::String::npos ? Common::String() : result.substr(end));
+		}
+	}
+	return result;
+}
+
+void saveLoadCompareFiles() {
+	SaveFiles &files = g_ngi->saveFiles();
+	uint same = 0;
+	uint differs = 0;
+
+	// the same save path as the first save, into another slot
+	if (g_ngi->saveGameState(8, "saveload2", false).getCode() != Common::kNoError)
+		warning("TESTMODE: the second save failed");
+	Common::Array<Common::String> paths;
+	for (Common::HashMap<Common::String, Common::String>::const_iterator file = saveLoadFiles().begin(); file != saveLoadFiles().end(); ++file)
+		paths.push_back(file->_key);
+	Common::sort(paths.begin(), paths.end());
+	for (const Common::String &path : paths) {
+		Common::String after;
+		const Common::String &before = saveLoadFiles()[path];
+
+		if (!files.read(path, after)) {
+			debugC(1, kDebugInfo, "SAVELOAD file %s missing after the load", path.c_str());
+			differs++;
+		} else if (after == before) {
+			same++;
+		} else {
+			// every line that differs (at most 12 per file)
+			Common::StringArray linesBefore;
+			Common::StringArray linesAfter;
+			splitLines(before, linesBefore);
+			splitLines(after, linesAfter);
+			for (uint i = 0; i < linesBefore.size(); i++)
+				linesBefore[i] = saveLoadNormalise(linesBefore[i]);
+			for (uint i = 0; i < linesAfter.size(); i++)
+				linesAfter[i] = saveLoadNormalise(linesAfter[i]);
+			if (path.hasSuffix("game.sav")) {
+				// the load list is longer after a load (the save trims it): only the scene to enter counts
+				const Common::String lastBefore = linesBefore.size() > 1 ? linesBefore[linesBefore.size() - 2] : Common::String();
+				const Common::String lastAfter = linesAfter.size() > 1 ? linesAfter[linesAfter.size() - 2] : Common::String();
+				linesBefore.clear();
+				linesAfter.clear();
+				linesBefore.push_back(lastBefore);
+				linesAfter.push_back(lastAfter);
+			}
+			uint shown = 0;
+			bool equal = linesBefore.size() == linesAfter.size();
+			for (uint i = 0; equal && i < linesBefore.size(); i++)
+				equal = linesBefore[i] == linesAfter[i];
+			if (equal) {
+				same++;
+				continue;
+			}
+			if (linesBefore.size() != linesAfter.size())
+				debugC(1, kDebugInfo, "SAVELOAD file %s differs: %u lines saved, %u lines loaded, last loaded lines [%s] [%s]", path.c_str(), (uint)linesBefore.size(),
+					(uint)linesAfter.size(), linesAfter.size() > 2 ? linesAfter[linesAfter.size() - 3].c_str() : "", linesAfter.size() > 1 ? linesAfter[linesAfter.size() - 2].c_str() : "");
+			for (uint i = 0; i < linesBefore.size() && i < linesAfter.size() && shown < 12; i++) {
+				if (linesBefore[i] != linesAfter[i]) {
+					debugC(1, kDebugInfo, "SAVELOAD file %s line %u: saved [%s] loaded [%s]", path.c_str(), i, linesBefore[i].substr(0, 240).c_str(),
+						linesAfter[i].substr(0, 240).c_str());
+					shown++;
+				}
+			}
+			differs++;
+		}
+	}
+	debugC(1, kDebugInfo, "SAVELOAD files same %u differs %u", same, differs);
+}
+
 Common::String &saveLoadSaved() {
 	static Common::String state;
 	return state;
@@ -804,6 +917,15 @@ void updateSaveLoad(uint32 elapsed) {
 		debugC(1, kDebugInfo, "INFO t %u SAVELOAD saved %s", g_system->getMillis(), saveLoadSaved().c_str());
 		if (saveLoadFile().empty() && g_ngi->saveGameState(9, "saveload", false).getCode() != Common::kNoError)
 			warning("TESTMODE: the save failed");
+		saveLoadFiles().clear();
+		{
+			const Common::Array<Common::String> paths = g_ngi->saveFiles().listAll();
+			for (const Common::String &path : paths) {
+				Common::String text;
+				g_ngi->saveFiles().read(path, text);
+				saveLoadFiles().setVal(path, text);
+			}
+		}
 		g_saveLoadPhase = 1;
 		g_saveLoadFrames = 0;
 		break;
@@ -811,6 +933,24 @@ void updateSaveLoad(uint32 elapsed) {
 		// the shot of the saved scene comes first, then the hero goes away
 		if (++g_saveLoadFrames == 60 && g_ngi->_aniMan)
 			g_ngi->_aniMan->setPos(150, 150);
+		// savemutate=1: the managers go back to the start, the load must bring everything back
+		if (g_saveLoadFrames == 60 && g_saveLoadMutate) {
+			g_ngi->_stateManager->cleanXml();
+			g_ngi->_exitManager->cleanXml();
+			g_ngi->_taskManager->cleanXml();
+			g_ngi->_tutorialManager->cleanXml();
+			g_ngi->_achievementsManager->cleanXml();
+			g_ngi->_chapterManager->cleanXml();
+			g_ngi->_catalogManager->cleanXml();
+			g_ngi->_map->cleanXml();
+			g_ngi->_hintManager->cleanXml();
+			g_ngi->_inventory->cleanXml();
+			g_ngi->_taskManager->setBonuses(0);
+			Common::String tasks;
+			g_ngi->_taskManager->getXmlData(tasks);
+			debugC(1, kDebugInfo, "SAVELOAD mutated: chapter %d bonuses %d, task file %u bytes, last task %s", g_ngi->_chapterManager->getActiveChapter(),
+				g_ngi->_taskManager->getBonuses(), (uint)tasks.size(), g_ngi->_taskManager->getLastActiveTask().c_str());
+		}
 		if (g_saveLoadFrames < 70)
 			return;
 		warning("TESTMODE: load the save");
@@ -837,6 +977,8 @@ void updateSaveLoad(uint32 elapsed) {
 			const Common::String state = saveLoadState("loaded");
 			debugC(1, kDebugInfo, "INFO t %u SAVELOAD loaded %s", g_system->getMillis(), state.c_str());
 			debugC(1, kDebugInfo, "INFO t %u SAVELOAD %s", g_system->getMillis(), state == saveLoadSaved() ? "same" : "differs");
+			if (g_saveLoadFilesToo)
+				saveLoadCompareFiles();
 		}
 		g_saveLoadPhase = 3;
 		break;

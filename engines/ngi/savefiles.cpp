@@ -68,4 +68,13 @@ Common::Array<Common::String> SaveFiles::list(const Common::String &directory) c
 	return paths;
 }
 
+Common::Array<Common::String> SaveFiles::listAll() const {
+	Common::Array<Common::String> paths;
+
+	for (Common::HashMap<Common::String, Common::String>::const_iterator file = _files.begin(); file != _files.end(); ++file)
+		paths.push_back(file->_key);
+	Common::sort(paths.begin(), paths.end());
+	return paths;
+}
+
 } // End of namespace NGI

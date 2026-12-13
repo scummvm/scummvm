@@ -43,6 +43,8 @@ public:
 	void deleteDirectory(const Common::String &path);
 	/** The paths of the files below the directory, sorted */
 	Common::Array<Common::String> list(const Common::String &directory) const;
+	/** The paths of all files, sorted (the test mode compares the files of a save) */
+	Common::Array<Common::String> listAll() const;
 	/** The number of files */
 	uint size() const { return _files.size(); }
 	void clear() { _files.clear(); }
