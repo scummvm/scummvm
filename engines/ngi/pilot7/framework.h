@@ -213,16 +213,6 @@ Scene *createSceneObjectByClass(int sceneId);
 
 // ---- F2 ----
 
-// Attributes of the nodes of the var tree (GameVar +20 attributes, +16 children), 44CCE0 to 44CED0:
-// GameVar_getAttr, AsInt/Float/String, getChildByAttrInt, setAttrAsInt, addAttr; no null test
-GameVar *varGetAttr(GameVar *var, const char *name);
-int varGetAttrAsInt(GameVar *var, const char *name);
-double varGetAttrAsFloat(GameVar *var, const char *name);
-const char *varGetAttrAsString(GameVar *var, const char *name);
-GameVar *varGetChildByAttrInt(GameVar *var, const char *name, int value);
-bool varSetAttrAsInt(GameVar *var, const char *name, int value);
-bool varAddAttr(GameVar *var, GameVar *attr);
-
 // profile (0x4762A8): the scores of the 20 scenes; `this` is the first argument
 struct ProfileEntry {
 	int room;
@@ -327,9 +317,6 @@ void InfoPanel_setTimerText(InfoPanel *p, int player, int value);
 void InfoPanel_setProgress(InfoPanel *p, int player, int percent);
 int InfoPanel_update(InfoPanel *p);
 int InfoPanel_handleMessage(InfoPanel *p, Command *cmd);
-
-// provided by other lanes (E: findSceneEnsureLoaded 0x446900)
-Scene *findSceneEnsureLoaded(int sceneId);
 
 GameVar *project_getSceneVar(int sceneId);
 

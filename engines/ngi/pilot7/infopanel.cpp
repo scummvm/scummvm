@@ -272,12 +272,12 @@ int InfoPanel_loadSettings(InfoPanel *p, GameVar *node) {
 	GameVar *var = node->getSubVarByName("INFOPANEL");
 
 	if (var) {
-		p->twoPlayers = varGetAttrAsInt(var, "bTwoPlayers");
-		p->timer = varGetAttrAsInt(var, "bTimer");
-		p->hideScore = varGetAttrAsInt(var, "bHideScore");
+		p->twoPlayers = GameVar_getAttrAsInt(var, "bTwoPlayers");
+		p->timer = GameVar_getAttrAsInt(var, "bTimer");
+		p->hideScore = GameVar_getAttrAsInt(var, "bHideScore");
 
-		if (varGetAttrAsInt(var, "nIdAmmoIcon")) {
-			PictureObject *pic = p->scene->findPictureObjectById((int16)varGetAttrAsInt(var, "nIdAmmoIcon"), 0);
+		if (GameVar_getAttrAsInt(var, "nIdAmmoIcon")) {
+			PictureObject *pic = p->scene->findPictureObjectById((int16)GameVar_getAttrAsInt(var, "nIdAmmoIcon"), 0);
 
 			if (pic)
 				p->ammoIcon = pic->_picture;
@@ -285,8 +285,8 @@ int InfoPanel_loadSettings(InfoPanel *p, GameVar *node) {
 				p->ammoIcon = p->scene->findPictureObjectById(3368, 0)->_picture;
 
 			p->ammoIcon2 = nullptr;
-			p->ammoIconOfs[0] = varGetAttrAsInt(var, "nAmmoIconX");
-			p->ammoIconOfs[1] = varGetAttrAsInt(var, "nAmmoIconY");
+			p->ammoIconOfs[0] = GameVar_getAttrAsInt(var, "nAmmoIconX");
+			p->ammoIconOfs[1] = GameVar_getAttrAsInt(var, "nAmmoIconY");
 		} else {
 			p->ammoIcon = p->scene->findPictureObjectById(3368, 0)->_picture;
 			p->ammoIcon2 = p->scene->findPictureObjectById(3369, 0)->_picture;
@@ -294,15 +294,15 @@ int InfoPanel_loadSettings(InfoPanel *p, GameVar *node) {
 			p->ammoIconOfs[1] = 0;
 		}
 
-		if (varGetAttrAsInt(var, "nIdAmmoBgr"))
-			p->ammoBgr = p->scene->findPictureObjectById((int16)varGetAttrAsInt(var, "nIdAmmoBgr"), 0)->_picture;
+		if (GameVar_getAttrAsInt(var, "nIdAmmoBgr"))
+			p->ammoBgr = p->scene->findPictureObjectById((int16)GameVar_getAttrAsInt(var, "nIdAmmoBgr"), 0)->_picture;
 		else
 			p->ammoBgr = nullptr;
 
-		if (varGetAttrAsInt(var, "nIdProgressBar1")) {
+		if (GameVar_getAttrAsInt(var, "nIdProgressBar1")) {
 			p->progress = 1;
 
-			Movement *mov = p->scene->findAniObjectById(3392, -1)->getMovement((int16)varGetAttrAsInt(var, "nIdProgressBar1"));
+			Movement *mov = p->scene->findAniObjectById(3392, -1)->getMovement((int16)GameVar_getAttrAsInt(var, "nIdProgressBar1"));
 			Movement *src = mov->_currMovement ? mov->_currMovement : mov;
 
 			p->progressCount = src->_phases.size() + 1;
@@ -316,7 +316,7 @@ int InfoPanel_loadSettings(InfoPanel *p, GameVar *node) {
 					p->progressTable[0][n - i] = mov->getPhase(i);
 			}
 
-			mov = p->scene->findAniObjectById(3396, -1)->getMovement((int16)varGetAttrAsInt(var, "nIdProgressBar2"));
+			mov = p->scene->findAniObjectById(3396, -1)->getMovement((int16)GameVar_getAttrAsInt(var, "nIdProgressBar2"));
 
 			if (n + 1 < 24) {
 				p->progressTable[1][n + 1] = mov->_prevStatic;
@@ -331,10 +331,10 @@ int InfoPanel_loadSettings(InfoPanel *p, GameVar *node) {
 			p->progress = 0;
 		}
 
-		if (varGetAttrAsInt(var, "nIdHelpIcon")) {
-			p->helpIcon = p->scene->findPictureObjectById((int16)varGetAttrAsInt(var, "nIdHelpIcon"), 0)->_picture;
-			p->helpIconX = varGetAttrAsInt(var, "nHelpIconX");
-			p->helpIconY = varGetAttrAsInt(var, "nHelpIconY");
+		if (GameVar_getAttrAsInt(var, "nIdHelpIcon")) {
+			p->helpIcon = p->scene->findPictureObjectById((int16)GameVar_getAttrAsInt(var, "nIdHelpIcon"), 0)->_picture;
+			p->helpIconX = GameVar_getAttrAsInt(var, "nHelpIconX");
+			p->helpIconY = GameVar_getAttrAsInt(var, "nHelpIconY");
 			p->helpCount = 3;
 			p->helpAlpha = 6;
 			p->helpState = 3;

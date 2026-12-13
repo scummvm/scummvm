@@ -39,113 +39,6 @@ namespace Pilot7 {
 static Profile g_profileObject;
 Profile *g_profile = &g_profileObject;
 
-// GameVar_getAttr (44CCE0)
-GameVar *varGetAttr(GameVar *var, const char *name) {
-	if (!var)
-		return nullptr;
-
-	for (GameVar *attr = var->_firstChild; attr; attr = attr->_nextVarObj) {
-		if (!scumm_stricmp(attr->_varName.c_str(), name))
-			return attr;
-	}
-
-	return nullptr;
-}
-
-// GameVar_getAttrAsInt (44CD20)
-int varGetAttrAsInt(GameVar *var, const char *name) {
-	GameVar *attr = varGetAttr(var, name);
-
-	if (!attr || attr->_varType)
-		return 0;
-
-	return attr->_value.intValue;
-}
-
-// GameVar_getAttrAsFloat (44CD40)
-double varGetAttrAsFloat(GameVar *var, const char *name) {
-	GameVar *attr = varGetAttr(var, name);
-
-	if (!attr || attr->_varType != 1)
-		return 0.0;
-
-	return attr->_value.floatValue;
-}
-
-// GameVar_getAttrAsString (44CD70)
-const char *varGetAttrAsString(GameVar *var, const char *name) {
-	GameVar *attr = varGetAttr(var, name);
-
-	if (!attr || attr->_varType != 2)
-		return nullptr;
-
-	return attr->_value.stringValue;
-}
-
-// GameVar_getChildByAttrInt (44CAA0)
-GameVar *varGetChildByAttrInt(GameVar *var, const char *name, int value) {
-	if (!var)
-		return nullptr;
-
-	for (GameVar *child = var->_subVars; child; child = child->_nextVarObj) {
-		GameVar *attr = varGetAttr(child, name);
-
-		if (attr && attr->_value.intValue == value)
-			return child;
-	}
-
-	return nullptr;
-}
-
-// GameVar_addAttr (44CD90)
-bool varAddAttr(GameVar *var, GameVar *attr) {
-	if (!var)
-		return false;
-
-	GameVar *last = var->_firstChild;
-
-	if (last) {
-		while (last->_nextVarObj)
-			last = last->_nextVarObj;
-
-		last->_nextVarObj = attr;
-		attr->_prevVarObj = last;
-	} else {
-		var->_firstChild = attr;
-	}
-
-	attr->_parentVarObj = var;
-
-	return true;
-}
-
-// GameVar_setAttrAsInt (44CDD0)
-bool varSetAttrAsInt(GameVar *var, const char *name, int value) {
-	if (!var)
-		return false;
-
-	GameVar *attr = varGetAttr(var, name);
-
-	if (attr) {
-		if (attr->_varType)
-			return false;
-
-		attr->_value.intValue = value;
-		return true;
-	}
-
-	attr = new GameVar();
-	attr->_varType = 0;
-	attr->_value.intValue = value;
-	attr->_varName = name;
-
-	if (varAddAttr(var, attr))
-		return true;
-
-	delete attr;
-	return false;
-}
-
 // the index of the entry of a room or scene: the first of the 20 whose field matches
 static int entryIndex(const Profile *p, int id, bool scene) {
 	for (int i = 0; i < 20; i++) {
@@ -179,26 +72,26 @@ int profile_addScore(Profile *p, int player, int value) {
 		return 0;
 
 	int score = 0;
-	const int type = varGetAttrAsInt(p->sceneNode, "type");
+	const int type = GameVar_getAttrAsInt(p->sceneNode, "type");
 
 	switch (type) {
 	case 1:
 	case 4:
 	case 5:
-		score = varGetAttrAsInt(p->sceneNode, Common::String::format("nScore%02i", value).c_str());
+		score = GameVar_getAttrAsInt(p->sceneNode, Common::String::format("nScore%02i", value).c_str());
 		break;
 	case 2:
-		if (varGetAttrAsInt(p->sceneNode, "nScoreOnFinish")) {
-			score = varGetAttrAsInt(p->sceneNode, "nScoreOnFinish");
+		if (GameVar_getAttrAsInt(p->sceneNode, "nScoreOnFinish")) {
+			score = GameVar_getAttrAsInt(p->sceneNode, "nScoreOnFinish");
 		} else {
-			const int bestTime = varGetAttrAsInt(p->sceneNode, "nBestTime");
-			const int bestScore = varGetAttrAsInt(p->sceneNode, "nBestScore");
+			const int bestTime = GameVar_getAttrAsInt(p->sceneNode, "nBestTime");
+			const int bestScore = GameVar_getAttrAsInt(p->sceneNode, "nBestScore");
 
-			score = (int64)((double)bestScore - (double)(value - bestTime) * varGetAttrAsFloat(p->sceneNode, "fPenalty"));
+			score = (int64)((double)bestScore - (double)(value - bestTime) * GameVar_getAttrAsFloat(p->sceneNode, "fPenalty"));
 		}
 		break;
 	case 3:
-		score = varGetAttrAsInt(p->sceneNode, "nScore");
+		score = GameVar_getAttrAsInt(p->sceneNode, "nScore");
 		break;
 	default:
 		break;
@@ -229,7 +122,7 @@ int profile_addBonus(Profile *p, int player) {
 	if (p->cur < 0)
 		return 0;
 
-	p->entries[p->cur].score[player] += varGetAttrAsInt(p->sceneNode, "nBonusScore");
+	p->entries[p->cur].score[player] += GameVar_getAttrAsInt(p->sceneNode, "nBonusScore");
 
 	InfoPanel_refresh(g_infoPanel);
 
@@ -275,11 +168,11 @@ int profile_enterScene(Profile *p, int id) {
 
 	ProfileEntry &entry = p->entries[p->cur];
 
-	p->roomNode = varGetChildByAttrInt(p->scoring, "id", entry.room);
+	p->roomNode = GameVar_getChildByAttrInt(p->scoring, "id", entry.room);
 	if (!p->roomNode)
 		return 0;
 
-	p->sceneNode = varGetChildByAttrInt(p->roomNode, "id", entry.scene);
+	p->sceneNode = GameVar_getChildByAttrInt(p->roomNode, "id", entry.scene);
 	if (!p->sceneNode)
 		return 0;
 
@@ -287,21 +180,21 @@ int profile_enterScene(Profile *p, int id) {
 	p->playerFlag[1] = 0;
 
 	for (int i = 0; i < 2; i++)
-		entry.ammo[i] = varGetAttrAsInt(p->sceneNode, "nAmmo");
+		entry.ammo[i] = GameVar_getAttrAsInt(p->sceneNode, "nAmmo");
 
 	entry.flags = 0;
 
-	if (varGetAttrAsString(p->sceneNode, "flags")) {
-		if (strstr(varGetAttrAsString(p->sceneNode, "flags"), "SCRCTL_DONTRESETPLAYER1"))
+	if (GameVar_getAttrAsString(p->sceneNode, "flags")) {
+		if (strstr(GameVar_getAttrAsString(p->sceneNode, "flags"), "SCRCTL_DONTRESETPLAYER1"))
 			entry.flags |= 1;
 
-		if (strstr(varGetAttrAsString(p->sceneNode, "flags"), "SCRCTL_LINKTOPLAYER0"))
+		if (strstr(GameVar_getAttrAsString(p->sceneNode, "flags"), "SCRCTL_LINKTOPLAYER0"))
 			entry.flags |= 2;
 
-		if (strstr(varGetAttrAsString(p->sceneNode, "flags"), "SCRCTL_FORCERESETPLAYER1"))
+		if (strstr(GameVar_getAttrAsString(p->sceneNode, "flags"), "SCRCTL_FORCERESETPLAYER1"))
 			entry.flags |= 4;
 
-		if (strstr(varGetAttrAsString(p->sceneNode, "flags"), "SCRCTL_UNBREAKABLE"))
+		if (strstr(GameVar_getAttrAsString(p->sceneNode, "flags"), "SCRCTL_UNBREAKABLE"))
 			entry.flags |= 8;
 	}
 
@@ -344,8 +237,8 @@ int profile_init(Profile *p, GameVar *project) {
 	while (node) {
 		if (node->_varName == "SCR_SCENE") {
 			if (idx < 20) {
-				p->entries[idx].room = varGetAttrAsInt(node->_parentVarObj, "id");
-				p->entries[idx].scene = varGetAttrAsInt(node, "id");
+				p->entries[idx].room = GameVar_getAttrAsInt(node->_parentVarObj, "id");
+				p->entries[idx].scene = GameVar_getAttrAsInt(node, "id");
 				idx++;
 			}
 		}
@@ -367,7 +260,7 @@ int profile_init(Profile *p, GameVar *project) {
 
 // profile_enterRoom (42E440)
 int profile_enterRoom(Profile *p, int roomId) {
-	p->roomNode = varGetChildByAttrInt(p->scoring, "id", roomId);
+	p->roomNode = GameVar_getChildByAttrInt(p->scoring, "id", roomId);
 	p->sceneNode = nullptr;
 	p->playerFlag[0] = 0;
 	p->playerFlag[1] = 0;
@@ -382,7 +275,7 @@ int profile_enterRoom(Profile *p, int roomId) {
 		}
 	}
 
-	Scene *scene = findSceneEnsureLoaded(roomId);
+	Scene *scene = g_ngi->findSceneEnsureLoaded(roomId);
 
 	for (int i = 0; i < 2; i++)
 		profile_showRoomScores(p, scene, i);
@@ -542,12 +435,12 @@ int profile_relink(Profile *p, GameVar *project) {
 	if (!p->scoring)
 		return 0;
 
-	p->roomNode = varGetChildByAttrInt(p->scoring, "id", p->entries[p->cur].room);
+	p->roomNode = GameVar_getChildByAttrInt(p->scoring, "id", p->entries[p->cur].room);
 
 	if (!p->roomNode)
 		return 0;
 
-	p->sceneNode = varGetChildByAttrInt(p->roomNode, "id", p->entries[p->cur].scene);
+	p->sceneNode = GameVar_getChildByAttrInt(p->roomNode, "id", p->entries[p->cur].scene);
 
 	return p->sceneNode != nullptr;
 }
@@ -565,10 +458,10 @@ int profile_getRoomOf(Profile *p, int id) {
 // profile_getCurrentId (42EC50)
 int profile_getCurrentId(Profile *p) {
 	if (p->sceneNode)
-		return varGetAttrAsInt(p->sceneNode, "id");
+		return GameVar_getAttrAsInt(p->sceneNode, "id");
 
 	if (p->roomNode)
-		return varGetAttrAsInt(p->roomNode, "id");
+		return GameVar_getAttrAsInt(p->roomNode, "id");
 
 	return 0;
 }
@@ -609,12 +502,12 @@ void profile_setRoomBest(Profile *p, int player, int value) {
 
 // profile_getRoomState (42EDB0)
 int profile_getRoomState(Profile *p, int id) {
-	return varGetAttrAsInt(varGetChildByAttrInt(p->scoring, "id", id), "state");
+	return GameVar_getAttrAsInt(GameVar_getChildByAttrInt(p->scoring, "id", id), "state");
 }
 
 // profile_setRoomState (42EDE0)
 int profile_setRoomState(Profile *p, int id, int state) {
-	return varSetAttrAsInt(varGetChildByAttrInt(p->scoring, "id", id), "state", state);
+	return GameVar_setAttrAsInt(GameVar_getChildByAttrInt(p->scoring, "id", id), "state", state);
 }
 
 // profile_getRoomTotal (42EE10)
@@ -651,7 +544,7 @@ int profile_abandonScene(Profile *p) {
 	if (scene == room)
 		return 0;
 
-	const int type = varGetAttrAsInt(p->sceneNode, "type");
+	const int type = GameVar_getAttrAsInt(p->sceneNode, "type");
 
 	for (int i = 0; i < 2; i++) {
 		if (!(p->entries[p->cur].flags & 8) && (i != 1 || (type != 1 && type != 4 && type != 5)))
