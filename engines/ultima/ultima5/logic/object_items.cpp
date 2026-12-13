@@ -814,7 +814,7 @@ void ObjectItems::get() {
 	case TILE_SCONCE_A:
 	case TILE_SCONCE_B:
 		setTileAt(_x, _y, TILE_FLOOR);
-		sg._unk0301 = SCONCE_LIGHT;
+		sg._torchTurns = SCONCE_LIGHT;
 		_log.print("Borrowed!\n");
 		g_engine->sound().alert();
 		break;
@@ -1294,8 +1294,8 @@ void ObjectItems::searchHidden(int x, int y) {
 		}
 
 		const byte bit = 1 << (i & 7);
-		if ((sg._unk02B6[i >> 3] & bit) == 0 && (i < KEY_ITEM_ENTRY || i > KEY_ITEM_LAST_ENTRY)) {
-			sg._unk02B6[i >> 3] |= bit;
+		if ((sg._hiddenTaken[i >> 3] & bit) == 0 && (i < KEY_ITEM_ENTRY || i > KEY_ITEM_LAST_ENTRY)) {
+			sg._hiddenTaken[i >> 3] |= bit;
 			found = true;
 			break;
 		}

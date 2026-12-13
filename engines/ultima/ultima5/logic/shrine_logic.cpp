@@ -192,7 +192,7 @@ ShrineLogic::Spoken ShrineLogic::speak(const char *typed, Views::MessageLog &log
 
 			if (tx == Data::DUNGEON_ENTRANCE_X[Data::SHRINE_COUNT * 4 + word] &&
 					ty == Data::DUNGEON_ENTRANCE_Y[Data::SHRINE_COUNT * 4 + word]) {
-				sg._unk032A[word] ^= 0x80;
+				sg._dungeonSealed[word] ^= 0x80;
 				_G(world).setTile(tx, ty, tile ^ Data::SHRINE_GATE_TILES[word] ^ SEALED_TILE);
 				_G(visibility).invalidate();
 			}
@@ -222,7 +222,7 @@ bool ShrineLogic::callShadowlord(const char *typed, Views::MessageLog &log) {
 			break;
 	}
 
-	if (which == 3 || sg._mapY < 2 || sg._unk0322[which] == 0xFF) {
+	if (which == 3 || sg._mapY < 2 || sg._shadowlordPlaces[which] == 0xFF) {
 		log.print("\nNo effect!\n");
 		return false;
 	}
@@ -234,7 +234,7 @@ bool ShrineLogic::callShadowlord(const char *typed, Views::MessageLog &log) {
 		}
 	}
 
-	sg._unk0325 = which;
+	sg._shadowlordSummoned = which;
 
 	// The shadowlord takes a free object, and one of the people of the place
 	int slot = -1;
@@ -290,7 +290,7 @@ bool ShrineLogic::callShadowlord(const char *typed, Views::MessageLog &log) {
 }
 
 void ShrineLogic::restore(int shrine, int x, int y) {
-	save()._unk0332[shrine] &= 0x7F;
+	save()._shrineRuined[shrine] &= 0x7F;
 	_G(world).setTile(x, y, SHRINE_TILE);
 	_G(visibility).invalidate();
 }

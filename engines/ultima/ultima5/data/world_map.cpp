@@ -90,7 +90,7 @@ void WorldMap::applyQuestState(const Savegame &sg) {
 		bool sealDungeons = true;
 		for (int i = 0; i < 8; ++i) {
 			if (DUNGEON_CHUNKS[i] == chunk) {
-				sealDungeons = sg._unk032A[i] == 0;
+				sealDungeons = sg._dungeonSealed[i] == 0;
 				break;
 			}
 		}
@@ -99,7 +99,7 @@ void WorldMap::applyQuestState(const Savegame &sg) {
 		bool ruinShrines = false;
 		for (int i = 0; i < 8; ++i) {
 			if (SHRINE_CHUNKS[i] == chunk) {
-				ruinShrines = sg._unk0332[i] > 0x7F;
+				ruinShrines = sg._shrineRuined[i] > 0x7F;
 				break;
 			}
 		}

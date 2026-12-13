@@ -321,7 +321,7 @@ void TitleDemo::apply(const Event &event) {
 		break;
 
 	case EVENT_ACTOR:
-		_actors[event._v0]._unk6 = 0;
+		_actors[event._v0]._animState = 0;
 		_actors[event._v0]._tile = _actors[event._v0]._animTile = event._v1;
 		_actors[event._v0]._x = event._v2;
 		_actors[event._v0]._y = event._v3;
@@ -334,7 +334,7 @@ void TitleDemo::apply(const Event &event) {
 		if (actor._x < MAP_STRIDE && actor._y < ROWS)
 			_map[actor._y][actor._x] = _copy[actor._y][actor._x];
 
-		actor._tile = actor._animTile = actor._unk6 = 0;
+		actor._tile = actor._animTile = actor._animState = 0;
 		break;
 	}
 
@@ -360,7 +360,7 @@ void TitleDemo::apply(const Event &event) {
 
 	case EVENT_CLEAR_ACTORS:
 		for (int i = 0; i < ACTOR_COUNT; ++i)
-			_actors[i]._tile = _actors[i]._animTile = _actors[i]._unk6 = 0;
+			_actors[i]._tile = _actors[i]._animTile = _actors[i]._animState = 0;
 		break;
 
 	case EVENT_HIDE_CELL:

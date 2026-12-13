@@ -39,7 +39,7 @@ void PartyLogic::igniteTorch() {
 	}
 
 	--sg._torches;
-	sg._unk0301 = TORCH_DURATION;
+	sg._torchTurns = TORCH_DURATION;
 }
 
 void PartyLogic::swapMembers(int first, int second) {

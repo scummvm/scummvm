@@ -99,11 +99,11 @@ void NpcMovement::setWalkIndex(int npc, int index) {
 }
 
 int NpcMovement::stuckCount(int npc) const {
-	return READ_LE_INT16(&_sg._unk101C[npc * 2]);
+	return READ_LE_INT16(&_sg._npcStuckCounts[npc * 2]);
 }
 
 void NpcMovement::setStuckCount(int npc, int count) {
-	WRITE_LE_INT16(&_sg._unk101C[npc * 2], count);
+	WRITE_LE_INT16(&_sg._npcStuckCounts[npc * 2], count);
 }
 
 byte &NpcMovement::walkData(int npc, int index) {
@@ -514,12 +514,12 @@ void NpcMovement::approachOrFlee(int npc, int slot) {
 	if (distance(party._x, party._y, state._x, state._y) == 1 && kind > 3) {
 		if (kind == FOLLOWS_NEAR || kind == FOLLOWS) {
 			if (state._dialog != 0) {
-				_sg._unk1018 = ASK_TO_TALK;
-				_sg._unk1019 = npc;
+				_sg._npcRequest = ASK_TO_TALK;
+				_sg._npcRequester = npc;
 			}
 		} else {
-			_sg._unk1018 = ASK_TO_ATTACK;
-			_sg._unk1019 = npc;
+			_sg._npcRequest = ASK_TO_ATTACK;
+			_sg._npcRequester = npc;
 		}
 
 		return;
@@ -662,8 +662,8 @@ void NpcMovement::turn() {
 	WorldLogic::syncPartyObject(_sg);
 	moveHorses();
 
-	_sg._unk1018 = 0;
-	_sg._unk1019 = 0;
+	_sg._npcRequest = 0;
+	_sg._npcRequester = 0;
 
 	for (int npc = 1; npc < MAX_PERSON; ++npc) {
 		if (_sg._npcTypes[npc] == 0)

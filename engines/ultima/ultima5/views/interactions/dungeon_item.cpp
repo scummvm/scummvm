@@ -107,7 +107,7 @@ void DungeonItem::proceed() {
 	}
 
 	// Looking and searching need light, and a place to look
-	if (sg._unk0300 == 0 && sg._unk0301 == 0) {
+	if (sg._lightSpellTurns == 0 && sg._torchTurns == 0) {
 		_log.print(_kind == KIND_LOOK ? "You see:\ndarkness.\n" : "\nYou find:\ndarkness.\n");
 		return;
 	}

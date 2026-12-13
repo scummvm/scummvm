@@ -94,7 +94,7 @@ int CaptureLogic::shrineToTake() {
 	const Data::Savegame &sg = save();
 
 	for (int i = 0; i < SHRINE_COUNT; ++i) {
-		if (sg._unk0332[i] == 0)
+		if (sg._shrineRuined[i] == 0)
 			return i;
 	}
 
@@ -124,7 +124,7 @@ bool CaptureLogic::isMantra(const Common::String &answer, int shrine) {
 void CaptureLogic::takeShrine(int shrine) {
 	Data::Savegame &sg = save();
 
-	sg._unk0332[shrine] = SHRINE_TAKEN;
+	sg._shrineRuined[shrine] = SHRINE_TAKEN;
 	sg._karma = sg._karma > KARMA_LOSS ? sg._karma - KARMA_LOSS : 0;
 }
 

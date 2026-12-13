@@ -329,7 +329,7 @@ void Look::lookAtSky() {
 		planet._y = SKY_ROW[i];
 
 		for (int j = 0; j < 3; ++j)
-			planet._marked |= sg._unk0322[j] == i + 1;
+			planet._marked |= sg._shadowlordPlaces[j] == i + 1;
 
 		_planets.push_back(planet);
 	}

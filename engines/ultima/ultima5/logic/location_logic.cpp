@@ -78,7 +78,7 @@ constexpr int CHANGE_ODDS = 7;
 constexpr int SHADOWLORD_PLACES = 3;
 
 static void changeGround(Data::LocationMap &map, const Data::Savegame &sg) {
-	if (sg._unk03B2 == NO_CHANGES_FLAG)
+	if (sg._shadowlordHere == NO_CHANGES_FLAG)
 		return;
 
 	GameRandom random;
@@ -138,10 +138,10 @@ bool LocationLogic::arrive() {
 	Data::Savegame &sg = _G(savegame);
 
 	// The shadowlords are in three of the locations each day, and spoil the ground there
-	sg._unk03B2 = NO_CHANGES_FLAG;
+	sg._shadowlordHere = NO_CHANGES_FLAG;
 	for (int i = 0; i < SHADOWLORD_PLACES; ++i) {
-		if (sg._unk0322[i] == sg._mapId) {
-			sg._unk03B2 = i;
+		if (sg._shadowlordPlaces[i] == sg._mapId) {
+			sg._shadowlordHere = i;
 			break;
 		}
 	}

@@ -129,7 +129,7 @@ void DeathLogic::finish() {
 	while (sg._hour != REVIVE_HOUR)
 		TimeLogic::advance(sg, REVIVE_MINUTES);
 
-	sg._unk0300 = sg._unk0301 = 0;
+	sg._lightSpellTurns = sg._torchTurns = 0;
 
 	if (sg._food == 0)
 		sg._food = MINIMUM_FOOD;

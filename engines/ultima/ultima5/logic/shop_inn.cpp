@@ -526,7 +526,7 @@ void ShopLogic::innLeaveAnswer(int answer) {
 			--sg._activeChar;
 
 		sg._party[who]._mapId = sg._mapId;
-		sg._party[who]._unk17 = 0;
+		sg._party[who]._innMonths = 0;
 
 		const Data::Character left = sg._party[who];
 		for (int i = who; i < ROSTER_SIZE - 1; ++i)
@@ -598,7 +598,7 @@ void ShopLogic::innCheckOut() {
 	Data::Savegame &sg = _G(savegame);
 
 	if (_guest != 0) {
-		int days = sg._party[_guest]._unk17;
+		int days = sg._party[_guest]._innMonths;
 		if (days == 0)
 			days = 1;
 

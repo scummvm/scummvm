@@ -63,15 +63,15 @@ void ActorAnimation::step(Data::ActorRecord &actor) {
 	if (actor._tile == 0)
 		return;
 
-	int pause = actor._unk6 & 0xF;
-	int pos = actor._unk6 >> 4;
+	int pause = actor._animState & 0xF;
+	int pos = actor._animState >> 4;
 	const int type = actor._tile & 0xFC;
 
 	if (pause == PAUSE_FROZEN)
 		return;
 
 	if (pause != 0) {
-		actor._unk6 = (actor._unk6 & 0xF0) + pause - 1;
+		actor._animState = (actor._animState & 0xF0) + pause - 1;
 		return;
 	}
 
@@ -140,7 +140,7 @@ void ActorAnimation::step(Data::ActorRecord &actor) {
 			break;
 		}
 
-		actor._unk6 = (byte)(pos * 0x10 + pause);
+		actor._animState = (byte)(pos * 0x10 + pause);
 	}
 }
 

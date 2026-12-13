@@ -180,7 +180,7 @@ int ShopLogic::discounted(int price) const {
 void ShopLogic::stealGold() {
 	Data::Savegame &sg = _G(savegame);
 
-	if (sg._unk03B2 == 0) {
+	if (sg._shadowlordHere == 0) {
 		const int amount = _G(gameRandom).range(1, STEAL_MAX);
 		sg._gold = sg._gold > amount ? sg._gold - amount : 0;
 	}

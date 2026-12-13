@@ -116,7 +116,7 @@ void NpcLogic::initialize(Data::Savegame &sg) {
 
 			WRITE_LE_UINT16(&sg._npcTalk[i * 2], NO_TALK);
 			sg._npcMovement[i * MOVEMENT_RECORD_SIZE] = 0;
-			sg._unk101C[i] = 0;
+			sg._npcStuckCounts[i] = 0;
 		}
 
 		sg.setNpcState(i, state);

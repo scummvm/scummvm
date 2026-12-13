@@ -898,7 +898,7 @@ void TalkLogic::stealSomething() {
 void TalkLogic::finish() {
 	printWord();
 
-	if (_steal && _G(savegame)._unk03B2 == 0)
+	if (_steal && _G(savegame)._shadowlordHere == 0)
 		stealSomething();
 
 	_phase = PHASE_DONE;

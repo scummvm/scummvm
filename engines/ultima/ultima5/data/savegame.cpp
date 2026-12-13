@@ -40,14 +40,14 @@ void Character::synchronize(Common::Serializer &s) {
 	s.syncAsSint16LE(_maxHp);
 	s.syncAsSint16LE(_exp);
 	s.syncAsByte(_level);
-	s.syncAsByte(_unk17);
-	s.syncAsByte(_unk18);
+	s.syncAsByte(_innMonths);
+	s.syncAsByte(_defence);
 	s.syncBytes(_equipment, sizeof(_equipment));
 	s.syncAsByte(_mapId);
 }
 
 void Savegame::synchronize(Common::Serializer &s) {
-	s.syncAsUint16LE(_unk0000);
+	s.syncAsUint16LE(_unused0000);
 
 	for (int i = 0; i < PARTY_MAX; ++i)
 		_party[i].synchronize(s);
@@ -82,10 +82,10 @@ void Savegame::synchronize(Common::Serializer &s) {
 	s.syncBytes(_reagents, 8);
 	s.syncBytes(_harvestDays, 3);
 	s.syncAsByte(_partySize);
-	s.syncBytes(_unk02B6, 24);
+	s.syncBytes(_hiddenTaken, 24);
 	s.syncAsUint16LE(_year);
-	s.syncAsSint16LE(_unk02D0);
-	s.syncAsSint16LE(_unk02D2);
+	s.syncAsSint16LE(_scratchX);
+	s.syncAsSint16LE(_scratchY);
 	s.syncAsByte(_icon);
 	s.syncAsByte(_activeChar);
 	s.syncAsByte(_partyTile);
@@ -94,21 +94,21 @@ void Savegame::synchronize(Common::Serializer &s) {
 	s.syncAsByte(_hour);
 	s.syncAsByte(_hourCopy);
 	s.syncAsByte(_minute);
-	s.syncAsByte(_unk02DC);
+	s.syncAsByte(_combatRounds);
 	s.syncAsByte(_windTicks);
-	s.syncAsByte(_unk02DE);
+	s.syncAsByte(_clockStrikes);
 	s.syncAsByte(_trammelPhase);
 	s.syncAsByte(_feluccaPhase);
 	s.syncAsByte(_moongateHeight);
 	s.syncAsByte(_karma);
-	s.syncAsByte(_unk02E3);
-	s.syncAsByte(_unk02E4);
+	s.syncAsByte(_unused02E3);
+	s.syncAsByte(_unused02E4);
 	s.syncAsByte(_turnCount);
-	s.syncAsByte(_unk02E6);
-	s.syncAsByte(_unk02E7);
+	s.syncAsByte(_restCooldown);
+	s.syncAsByte(_lastRestMonth);
 	s.syncAsByte(_protection);
-	s.syncAsByte(_unk02E9);
-	s.syncAsByte(_unk02EA);
+	s.syncAsByte(_spellCircle);
+	s.syncAsByte(_spellAttack);
 	s.syncAsByte(_animate);
 	s.syncAsByte(_windDirection);
 	s.syncAsByte(_mapId);
@@ -122,28 +122,28 @@ void Savegame::synchronize(Common::Serializer &s) {
 	s.syncAsByte(_chunkX);
 	s.syncAsByte(_chunkY);
 	s.syncAsByte(_attackerWeapon);
-	s.syncAsByte(_unk02F8);
+	s.syncAsByte(_combatCurrent);
 	s.syncAsByte(_focusShown);
 	s.syncAsByte(_combatExitDirection);
 	s.syncAsByte(_combatFlags);
-	s.syncAsByte(_unk02FC);
+	s.syncAsByte(_combatTurnFlags);
 	s.syncAsByte(_battleWon);
 	s.syncAsByte(_updateMap);
 	s.syncAsByte(_light);
-	s.syncAsByte(_unk0300);
-	s.syncAsByte(_unk0301);
-	s.syncBytes(_unk0302, 32);
-	s.syncBytes(_unk0322, 3);
-	s.syncAsByte(_unk0325);
+	s.syncAsByte(_lightSpellTurns);
+	s.syncAsByte(_torchTurns);
+	s.syncBytes(_combatLastTarget, 32);
+	s.syncBytes(_shadowlordPlaces, 3);
+	s.syncAsByte(_shadowlordSummoned);
 	s.syncAsUint16LE(_shrineActive);
 	s.syncAsUint16LE(_shrineDone);
-	s.syncBytes(_unk032A, 8);
-	s.syncBytes(_unk0332, 8);
-	s.syncBytes(_unk033A, 14);
-	s.syncBytes(_spellCounts, 32);
-	s.syncBytes(_unk0368, 32);
-	s.syncBytes(_unk0388, 32);
-	s.syncAsByte(_unk03A8);
+	s.syncBytes(_dungeonSealed, 8);
+	s.syncBytes(_shrineRuined, 8);
+	s.syncBytes(_roomsCleared, 14);
+	s.syncBytes(_bridgeX, 32);
+	s.syncBytes(_bridgeY, 32);
+	s.syncBytes(_bridgeTile, 32);
+	s.syncAsByte(_bridgeCount);
 	s.syncAsByte(_doorOpen);
 	s.syncAsByte(_doorX);
 	s.syncAsByte(_doorY);
@@ -153,26 +153,26 @@ void Savegame::synchronize(Common::Serializer &s) {
 	s.syncAsByte(_sailHeading);
 	s.syncAsByte(_sailBreak);
 	s.syncAsByte(_drunkTurns);
-	s.syncAsByte(_unk03B2);
-	s.syncAsByte(_unk03B3);
+	s.syncAsByte(_shadowlordHere);
+	s.syncAsByte(_fewerEncounters);
 	s.syncBytes(_mapData, 512);
 	s.syncBytes(_npcKilled, 128);
 	s.syncBytes(_npcMet, 128);
 	s.syncBytes(_objects, 256);
-	s.syncAsUint16LE(_unk07B4);
-	s.syncAsUint16LE(_unk07B6);
+	s.syncAsUint16LE(_unused07B4);
+	s.syncAsUint16LE(_unused07B6);
 	s.syncBytes(_npcSchedules, 512);
 	s.syncBytes(_npcStates, 512);
 	s.syncBytes(_npcMovement, 1024);
 	s.syncBytes(_npcTalk, 64);
 	s.syncBytes(_npcTypes, 32);
-	s.syncAsByte(_unk1018);
-	s.syncAsByte(_unk1019);
-	s.syncAsUint16LE(_unk101A);
-	s.syncBytes(_unk101C, 64);
-	s.syncAsByte(_unk105C);
-	s.syncAsByte(_unk105D);
-	s.syncAsByte(_unk105E);
+	s.syncAsByte(_npcRequest);
+	s.syncAsByte(_npcRequester);
+	s.syncAsUint16LE(_unused101A);
+	s.syncBytes(_npcStuckCounts, 64);
+	s.syncAsByte(_dungeonHeading);
+	s.syncAsByte(_dungeonFacing);
+	s.syncAsByte(_dungeonGraphics);
 	s.syncAsByte(_shipOrder);
 }
 
@@ -187,7 +187,7 @@ ActorRecord Savegame::getActor(int idx) const {
 	actor._y = p[3];
 	actor._z = p[4];
 	actor._hull = p[5];
-	actor._unk6 = p[6];
+	actor._animState = p[6];
 	actor._skiffs = p[7];
 	return actor;
 }
@@ -202,7 +202,7 @@ void Savegame::setActor(int idx, const ActorRecord &actor) {
 	p[3] = actor._y;
 	p[4] = actor._z;
 	p[5] = actor._hull;
-	p[6] = actor._unk6;
+	p[6] = actor._animState;
 	p[7] = actor._skiffs;
 }
 

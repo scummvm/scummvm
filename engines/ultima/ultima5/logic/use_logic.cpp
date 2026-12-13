@@ -243,7 +243,7 @@ UseLogic::Need UseLogic::scroll(int which) {
 
 	switch (which) {
 	case 0:
-		sg._unk0300 = LIGHT_SPELL_TURNS;
+		sg._lightSpellTurns = LIGHT_SPELL_TURNS;
 		_log.print("Light!\n");
 		TimeLogic::advance(sg, 0);
 		break;

@@ -391,11 +391,11 @@ SpellLogic::Need SpellLogic::cast(int caster, int spell) {
 
 	switch (spell) {
 	case SPELL_LIGHT:
-		sg._unk0300 = LIGHT_TURNS;
+		sg._lightSpellTurns = LIGHT_TURNS;
 		break;
 
 	case SPELL_LONG_LIGHT:
-		sg._unk0300 = LONG_LIGHT_TURNS;
+		sg._lightSpellTurns = LONG_LIGHT_TURNS;
 		break;
 
 	case SPELL_GRAVITY:

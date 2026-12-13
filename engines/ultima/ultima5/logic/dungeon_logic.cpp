@@ -104,7 +104,7 @@ bool DungeonLogic::enter(const char *kind) {
 	}
 
 	if (location == DOOM_LOCATION) {
-		if ((sg._unk0322[0] & sg._unk0322[1] & sg._unk0322[2]) < 0x80) {
+		if ((sg._shadowlordPlaces[0] & sg._shadowlordPlaces[1] & sg._shadowlordPlaces[2]) < 0x80) {
 			// The way in is guarded until the three places that change are fixed
 			_log.print("\nAttacked at entrance!\n");
 			return false;
@@ -410,7 +410,7 @@ void DungeonLogic::markRoomCleared(int room) {
 		--dungeon;
 
 	const int bit = room + dungeon * 0x10;
-	sg._unk033A[bit / 8] |= 1 << (bit & 7);
+	sg._roomsCleared[bit / 8] |= 1 << (bit & 7);
 }
 
 bool DungeonLogic::roomCleared(int room) {
@@ -420,7 +420,7 @@ bool DungeonLogic::roomCleared(int room) {
 		--dungeon;
 
 	const int bit = dungeon * 0x10 + room;
-	return (sg._unk033A[bit / 8] & (1 << (bit & 7))) != 0;
+	return (sg._roomsCleared[bit / 8] & (1 << (bit & 7))) != 0;
 }
 
 void DungeonLogic::hideClearedRooms() {
@@ -487,7 +487,7 @@ void DungeonLogic::spawnMonster() {
 
 	monster._tile = monster._animTile = kind;
 	monster._skiffs = 0;
-	monster._unk6 = Data::WANDERER_MODE[kind];
+	monster._animState = Data::WANDERER_MODE[kind];
 	monster._hull = Data::WANDERER_KIND[kind];
 	monster._z = sg._mapLevel;
 	sg.setActor(1, monster);

@@ -842,9 +842,9 @@ void Game::endTurn() {
 		PartyLogic(_messages).turnUpkeep();
 
 		// Someone who has come up to the party speaks to it or sets upon it
-		if (sg._unk1019 != 0) {
-			Interactions::Confront *confront = new Interactions::Confront(_messages, sg._unk1019,
-				sg._unk1018 == ASK_TO_ATTACK ? Interactions::Confront::KIND_ATTACK : Interactions::Confront::KIND_TALK);
+		if (sg._npcRequester != 0) {
+			Interactions::Confront *confront = new Interactions::Confront(_messages, sg._npcRequester,
+				sg._npcRequest == ASK_TO_ATTACK ? Interactions::Confront::KIND_ATTACK : Interactions::Confront::KIND_TALK);
 			Interactions::Interaction *next = confront;
 
 			if (confront->done()) {

@@ -519,7 +519,7 @@ void CombatLogic::wakeUp(int idx) {
 			else
 				_actors[e._actor]._animTile = _actors[e._actor]._tile;
 		} else {
-			_actors[e._actor]._unk6 = 0;
+			_actors[e._actor]._animState = 0;
 		}
 
 		e._flags &= ~FLAG_ASLEEP;
@@ -544,7 +544,7 @@ void CombatLogic::fallAsleep(int idx) {
 	} else {
 		e._flags |= FLAG_ASLEEP;
 		_outcome = OUTCOME_SLEPT;
-		_actors[e._actor]._unk6 = 0xFF;
+		_actors[e._actor]._animState = 0xFF;
 	}
 }
 
@@ -1138,7 +1138,7 @@ int CombatLogic::blowDamage(int attacker, int target) {
 	if (_entities[target]._flags & FLAG_MONSTER)
 		defence = ENEMY_STATS[_entities[target]._entity]._def;
 	else
-		defence = save()._party[_entities[target]._entity]._unk18;
+		defence = save()._party[_entities[target]._entity]._defence;
 
 	if (defence != 0)
 		damage -= rnd(1, defence);
@@ -1734,11 +1734,11 @@ int CombatLogic::monsterAttack(int idx) {
 
 	if (distance(idx, target) <= ENEMY_RANGE[kind]) {
 		if (kind == ENEMY_MIMIC)
-			_actors[actor]._unk6 = 0x20;
+			_actors[actor]._animState = 0x20;
 
 		if (distance(idx, target) == 1) {
 			if (kind == ENEMY_SEA_SERPENT)
-				_actors[actor]._unk6 = 0x20;
+				_actors[actor]._animState = 0x20;
 
 			_interferer[target] = idx;
 			g_engine->sound().sweep(0x2EE, 400, 5, 0x96);
@@ -1815,7 +1815,7 @@ void CombatLogic::monsterTurn() {
 				wakeUp(_current);
 		} else {
 			if (e._entity == ENEMY_SEA_SERPENT)
-				_actors[actor]._unk6 = 0;
+				_actors[actor]._animState = 0;
 
 			if (e._flags & FLAG_FLEEING) {
 				if ((e._flags & FLAG_PLAYER) == 0 && rnd(0, 3) == 3)
@@ -2067,8 +2067,8 @@ CombatLogic::State CombatLogic::advance() {
 					_special = _spell = false;
 					_outcome = 0;
 
-					if (++sg._unk02DC == 10) {
-						sg._unk02DC = 0;
+					if (++sg._combatRounds == 10) {
+						sg._combatRounds = 0;
 						TimeLogic::advance(sg, 1);
 					}
 
@@ -3358,14 +3358,14 @@ CombatLogic::CampResult CombatLogic::camp(int guard, int hours, byte origin, boo
 
 	CampResult result = CAMP_NO_EFFECT;
 
-	if (sg._unk02E6 < 1 && hours > CAMP_REST_HOURS) {
+	if (sg._restCooldown < 1 && hours > CAMP_REST_HOURS) {
 		say("Party rested!\n");
 		result = CAMP_RESTED;
 
 		for (int member = 0; member < sg._partySize; ++member) {
 			Character &c = sg._party[member];
 
-			if (poisoned[member] == 0 && sg._unk02E6 < 1 && hours > CAMP_REST_HOURS && c._status != STATUS_DEAD && member != guard) {
+			if (poisoned[member] == 0 && sg._restCooldown < 1 && hours > CAMP_REST_HOURS && c._status != STATUS_DEAD && member != guard) {
 				c._hp += rnd(1, CAMP_HEAL_MAX);
 				if (c._hp > c._maxHp)
 					c._hp = c._maxHp;
@@ -3383,11 +3383,11 @@ CombatLogic::CampResult CombatLogic::camp(int guard, int hours, byte origin, boo
 		}
 
 		if ((_flags & 0x82) == 0 && rnd(0, 99) <= CAMP_APPARITION_ODDS) {
-			sg._unk02E7 = sg._month;
+			sg._lastRestMonth = sg._month;
 			apparition = true;
 		}
 
-		sg._unk02E6 = CAMP_REST_DELAY;
+		sg._restCooldown = CAMP_REST_DELAY;
 	} else {
 		say("No effect...\n");
 	}

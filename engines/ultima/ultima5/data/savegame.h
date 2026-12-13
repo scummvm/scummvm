@@ -64,8 +64,8 @@ struct Character {
 	int16 _maxHp = 0;
 	int16 _exp = 0;
 	byte _level = 0;
-	byte _unk17 = 0;
-	byte _unk18 = 0;
+	byte _innMonths = 0; // Months left at an inn
+	byte _defence = 0; // Defence, which nothing sets
 	byte _equipment[6] = {};
 	byte _mapId = 0;
 
@@ -85,7 +85,7 @@ struct ActorRecord {
 	byte _y = 0;
 	byte _z = 0;
 	byte _hull = 0;
-	byte _unk6 = 0;
+	byte _animState = 0; // Where in the animation or behavior it is
 	byte _skiffs = 0;
 };
 
@@ -131,7 +131,7 @@ struct NpcState {
  * and init.gam files
  */
 struct Savegame {
-	uint16 _unk0000 = 0;
+	uint16 _unused0000 = 0; // Not used
 	Character _party[PARTY_MAX];
 	int16 _food = 0; // Food
 	int16 _gold = 0; // Gold
@@ -163,10 +163,10 @@ struct Savegame {
 	byte _reagents[0x8] = {}; // Reagents
 	byte _harvestDays[0x3] = {}; // Day each of the reagent patches was last harvested
 	byte _partySize = 0; // Party members
-	byte _unk02B6[0x18] = {};
+	byte _hiddenTaken[0x18] = {}; // Bits for the hidden things already found
 	uint16 _year = 0; // Year
-	int16 _unk02D0 = 0;
-	int16 _unk02D2 = 0;
+	int16 _scratchX = 0; // Scratch value, not meaningful when saved
+	int16 _scratchY = 0; // Scratch value, not meaningful when saved
 	byte _icon = 0; // Icon
 	byte _activeChar = 0; // Active character
 	byte _partyTile = 0; // Party tile
@@ -175,21 +175,21 @@ struct Savegame {
 	byte _hour = 0; // Hour
 	byte _hourCopy = 0;
 	byte _minute = 0; // Minute
-	byte _unk02DC = 0;
+	byte _combatRounds = 0; // Rounds of a fight, a minute going by every ten
 	byte _windTicks = 0;
-	byte _unk02DE = 0;
+	byte _clockStrikes = 0; // Strikes of the clock for the hour
 	byte _trammelPhase = 0; // Phase of Trammel
 	byte _feluccaPhase = 0; // Phase of Felucca
 	byte _moongateHeight = 0; // Height of the moongate in pixels
 	byte _karma = 0; // Karma
-	byte _unk02E3 = 0;
-	byte _unk02E4 = 0;
+	byte _unused02E3 = 0; // Not used
+	byte _unused02E4 = 0; // Not used
 	byte _turnCount = 0; // Turn count
-	byte _unk02E6 = 0;
-	byte _unk02E7 = 0;
+	byte _restCooldown = 0; // Hours until resting heals again
+	byte _lastRestMonth = 0; // Month of the last rest, which nothing reads
 	byte _protection = 0; // Turns left of the protection spell
-	byte _unk02E9 = 0;
-	byte _unk02EA = 0;
+	byte _spellCircle = 0; // Circle of the spell being cast, for the chance to hit
+	byte _spellAttack = 0; // Set while the attack is a spell
 	byte _animate = 0; // Animation flag
 	byte _windDirection = 0; // Wind direction
 	byte _mapId = 0; // Map the party is in
@@ -203,28 +203,28 @@ struct Savegame {
 	byte _chunkX = 0;
 	byte _chunkY = 0;
 	byte _attackerWeapon = 0;
-	byte _unk02F8 = 0;
+	byte _combatCurrent = 0; // Whose turn it is in a fight
 	byte _focusShown = 0;
 	byte _combatExitDirection = 0;
 	byte _combatFlags = 0;
-	byte _unk02FC = 0;
+	byte _combatTurnFlags = 0; // What came of the turn in a fight
 	byte _battleWon = 0;
 	byte _updateMap = 0;
 	byte _light = 0; // Light intensity
-	byte _unk0300 = 0;
-	byte _unk0301 = 0;
-	byte _unk0302[0x20] = {};
-	byte _unk0322[0x3] = {};
-	byte _unk0325 = 0;
+	byte _lightSpellTurns = 0; // Turns left of the light spell
+	byte _torchTurns = 0; // Turns left of the torch
+	byte _combatLastTarget[0x20] = {}; // The enemy each fighter last attacked, in a fight
+	byte _shadowlordPlaces[0x3] = {}; // Where each shadowlord is, or 255 if gone
+	byte _shadowlordSummoned = 0; // Which shadowlord was called at a shrine
 	uint16 _shrineActive = 0; // Shrine quests in progress
 	uint16 _shrineDone = 0; // Shrine quests completed
-	byte _unk032A[0x8] = {};
-	byte _unk0332[0x8] = {};
-	byte _unk033A[0xE] = {};
-	byte _spellCounts[0x20] = {};
-	byte _unk0368[0x20] = {};
-	byte _unk0388[0x20] = {};
-	byte _unk03A8 = 0;
+	byte _dungeonSealed[0x8] = {}; // Dungeon entrances sealed by the shrines, by 0x80
+	byte _shrineRuined[0x8] = {}; // Shrines that are in ruins, by 0x80
+	byte _roomsCleared[0xE] = {}; // Bits for the dungeon rooms cleared
+	byte _bridgeX[0x20] = {}; // Drawbridges of a town, x
+	byte _bridgeY[0x20] = {}; // Drawbridges of a town, y
+	byte _bridgeTile[0x20] = {}; // Drawbridges of a town, tile
+	byte _bridgeCount = 0; // Drawbridges of the town
 	byte _doorOpen = 0; // Open door
 	byte _doorX = 0;
 	byte _doorY = 0;
@@ -234,26 +234,26 @@ struct Savegame {
 	byte _sailHeading = 0;
 	byte _sailBreak = 0;
 	byte _drunkTurns = 0;
-	byte _unk03B2 = 0;
-	byte _unk03B3 = 0;
+	byte _shadowlordHere = 0; // Which shadowlord is in this place, or 255
+	byte _fewerEncounters = 0; // Set to make fewer monsters meet the party, until the month ends
 	byte _mapData[0x200] = {};
 	byte _npcKilled[0x80] = {}; // NPC killed flags, 32 bits per settlement
 	byte _npcMet[0x80] = {}; // NPC met flags, 32 bits per settlement
 	byte _objects[0x100] = {}; // The 32 objects on the map
-	uint16 _unk07B4 = 0;
-	uint16 _unk07B6 = 0;
+	uint16 _unused07B4 = 0; // Not used
+	uint16 _unused07B6 = 0; // Not used
 	byte _npcSchedules[0x200] = {};
 	byte _npcStates[0x200] = {};
 	byte _npcMovement[0x400] = {};
 	byte _npcTalk[0x40] = {};
 	byte _npcTypes[0x20] = {};
-	byte _unk1018 = 0;
-	byte _unk1019 = 0;
-	uint16 _unk101A = 0;
-	byte _unk101C[0x40] = {};
-	byte _unk105C = 0;
-	byte _unk105D = 0;
-	byte _unk105E = 0;
+	byte _npcRequest = 0; // What someone beside the party asks, to attack or to talk
+	byte _npcRequester = 0; // Who it is that asks
+	uint16 _unused101A = 0; // Not used
+	byte _npcStuckCounts[0x40] = {}; // Turns each person has been stuck on their walk
+	byte _dungeonHeading = 0; // Last way gone in a dungeon, or 4 for up a level
+	byte _dungeonFacing = 0; // Which way the party faces in a dungeon
+	byte _dungeonGraphics = 0; // Which graphics the dungeon is shown with
 	byte _shipOrder = 0;
 
 	/**

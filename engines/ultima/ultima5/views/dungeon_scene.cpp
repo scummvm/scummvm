@@ -127,12 +127,12 @@ void DungeonScene::drawMonster(int depth) {
 	}
 
 	if (sg._icon == 'T')
-		monster._unk6 = Data::WANDERER_MODE[monster._tile & 7];
+		monster._animState = Data::WANDERER_MODE[monster._tile & 7];
 
 	const bool upside = monster._skiffs == 0xFF;
-	const int side = monster._unk6 & 0x90;
-	const int mode = monster._unk6 & 0x60;
-	int frame = monster._unk6 & 0xF;
+	const int side = monster._animState & 0x90;
+	const int mode = monster._animState & 0x60;
+	int frame = monster._animState & 0xF;
 	int left, right;
 
 	if (sg._icon == 'T') {
@@ -162,7 +162,7 @@ void DungeonScene::drawMonster(int depth) {
 	_monster.draw(*_surface, left * 3 + depth - 1, Data::VIEW_MONSTER_X[depth], y, upside ? Gfx::IMAGE_VFLIP : 0);
 	_monster.draw(*_surface, right * 3 + depth - 1, CENTRE_X, y, (upside ? Gfx::IMAGE_VFLIP : 0) | Gfx::IMAGE_HFLIP);
 
-	monster._unk6 = mode + side + frame;
+	monster._animState = mode + side + frame;
 	sg.setActor(1, monster);
 }
 
@@ -353,7 +353,7 @@ void DungeonScene::draw(View &view) {
 	s.fillRect(Common::Rect(WINDOW_LEFT, WINDOW_TOP, WINDOW_RIGHT + 1, WINDOW_BOTTOM + 1), COLOR_BLACK_PEN);
 
 	// With no light there's nothing to be seen
-	if (sg._unk0300 == 0 && sg._unk0301 == 0)
+	if (sg._lightSpellTurns == 0 && sg._torchTurns == 0)
 		return;
 
 	const int facing = DungeonLogic::facing();

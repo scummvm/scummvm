@@ -63,13 +63,13 @@ void TimeLogic::advance(Data::Savegame &sg, int minutes) {
 		sg._hourCopy = sg._hour;
 		if (sg._icon != ICON_TIME_STOPPED) {
 			sg._minute += minutes;
-			decreaseByte(sg._unk0301, minutes);
-			decreaseByte(sg._unk0300, minutes);
+			decreaseByte(sg._torchTurns, minutes);
+			decreaseByte(sg._lightSpellTurns, minutes);
 		}
 
 		if (sg._minute >= MINUTES_PER_HOUR) {
 			sg._minute -= MINUTES_PER_HOUR;
-			decreaseByte(sg._unk02E6, 1);
+			decreaseByte(sg._restCooldown, 1);
 			++sg._hour;
 
 			if (sg._hour >= HOURS_PER_DAY) {
@@ -77,7 +77,7 @@ void TimeLogic::advance(Data::Savegame &sg, int minutes) {
 
 				// Each day, the three places that change are picked again, unless they are fixed
 				for (int i = 0; i < 3; ++i) {
-					if (sg._unk0322[i] >= FIXED_PLACE_FLAG)
+					if (sg._shadowlordPlaces[i] >= FIXED_PLACE_FLAG)
 						continue;
 
 					byte place;
@@ -86,12 +86,12 @@ void TimeLogic::advance(Data::Savegame &sg, int minutes) {
 						if (sg._mapId == place)
 							place = 0;
 						for (int j = 0; j < 3; ++j) {
-							if (sg._unk0322[j] == place)
+							if (sg._shadowlordPlaces[j] == place)
 								place = 0;
 						}
 					} while (place == 0);
 
-					sg._unk0322[i] = place;
+					sg._shadowlordPlaces[i] = place;
 				}
 
 				++sg._day;
@@ -99,11 +99,11 @@ void TimeLogic::advance(Data::Savegame &sg, int minutes) {
 					memset(sg._harvestDays, 0, sizeof(sg._harvestDays));
 					sg._skullKeysDay = 0;
 					sg._day = 1;
-					sg._unk03B3 = 0;
+					sg._fewerEncounters = 0;
 
 					for (int i = 0; i < Data::PARTY_MAX; ++i) {
-						if (sg._party[i]._unk17 < PARTY_COUNTER_MAX)
-							++sg._party[i]._unk17;
+						if (sg._party[i]._innMonths < PARTY_COUNTER_MAX)
+							++sg._party[i]._innMonths;
 					}
 
 					++sg._month;
@@ -120,7 +120,7 @@ void TimeLogic::advance(Data::Savegame &sg, int minutes) {
 
 	// The hour on a 12 hour clock
 	if (sg._hour != sg._hourCopy)
-		sg._unk02DE = sg._hour == 0 ? 12 : (sg._hour > 12 ? sg._hour - 12 : sg._hour);
+		sg._clockStrikes = sg._hour == 0 ? 12 : (sg._hour > 12 ? sg._hour - 12 : sg._hour);
 }
 
 void TimeLogic::updateLight(Data::Savegame &sg) {
@@ -138,9 +138,9 @@ void TimeLogic::updateLight(Data::Savegame &sg) {
 		sg._light = LIGHT_MAX;
 	}
 
-	if (sg._unk0300 != 0 && sg._light < LIGHT_FROM_TORCH)
+	if (sg._lightSpellTurns != 0 && sg._light < LIGHT_FROM_TORCH)
 		sg._light = LIGHT_FROM_TORCH;
-	if (sg._unk0301 != 0 && sg._light < LIGHT_FROM_SPELL)
+	if (sg._torchTurns != 0 && sg._light < LIGHT_FROM_SPELL)
 		sg._light = LIGHT_FROM_SPELL;
 }
 

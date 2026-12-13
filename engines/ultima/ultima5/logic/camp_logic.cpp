@@ -130,7 +130,7 @@ bool CampLogic::sleepInBed(Views::MessageLog &log, int hours) {
 	for (int i = 0; i < BED_WARM_UP_TURNS; ++i) {
 		NpcMovement(sg, _G(location), _G(gameRandom)).turn();
 
-		if (sg._unk1018 == ASK_TO_ATTACK)
+		if (sg._npcRequest == ASK_TO_ATTACK)
 			return false;
 	}
 

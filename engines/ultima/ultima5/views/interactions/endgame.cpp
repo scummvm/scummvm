@@ -291,12 +291,12 @@ bool Endgame::animate() {
 			Data::ActorRecord actor;
 			actor._tile = sprite._tile;
 			actor._animTile = (sprite._frame & 0xFC) == (sprite._tile & 0xFC) ? sprite._frame : sprite._tile;
-			actor._unk6 = sprite._animation;
+			actor._animState = sprite._animation;
 
 			ActorAnimation::step(actor);
 
 			sprite._frame = actor._animTile;
-			sprite._animation = actor._unk6;
+			sprite._animation = actor._animState;
 		}
 	}
 
