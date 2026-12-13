@@ -204,26 +204,26 @@ void TurtleMenu::tick(uint32 now) {
 
 Common::U32String TurtleMenu::text(RunawayStrings::TextId id) const {
 	switch (id) {
-	case RunawayStrings::kPlay: return Common::U32String("PLAY");
-	case RunawayStrings::kLoad: return Common::U32String("LOAD");
-	case RunawayStrings::kSave: return Common::U32String("SAVE");
-	case RunawayStrings::kDelete: return Common::U32String("ERASE");
-	case RunawayStrings::kDeleteKey: return Common::U32String("E");
-	case RunawayStrings::kQuitKey: return Common::U32String("X");
-	case RunawayStrings::kConfirmQuit: return Common::U32String("ARE YOU SURE?");
-	case RunawayStrings::kYes: return Common::U32String("YES");
-	case RunawayStrings::kNo: return Common::U32String("NO");
-	case RunawayStrings::kNewSave: return Common::U32String("NEW SAVED GAME");
-	case RunawayStrings::kNoSaves: return Common::U32String("NO GAMES HAVE BEEN SAVED");
-	case RunawayStrings::kEnterSaveName: return Common::U32String("ENTER DESCRIPTION:");
-	case RunawayStrings::kGameSaved: return Common::U32String("GAME SAVED");
-	case RunawayStrings::kSettingsSaved: return Common::U32String("CURRENT CONFIGURATION SAVED");
-	case RunawayStrings::kDefaultsRestored: return Common::U32String("DEFAULT CONFIGURATION RESTORED");
-	case RunawayStrings::kNoFreeSlots: return Common::U32String("YOU MAY NOT SAVE ANY MORE GAMES.");
-	case RunawayStrings::kSaveFailed: return Common::U32String("COULD NOT SAVE THE GAME");
-	case RunawayStrings::kLoadFailed: return Common::U32String("COULD NOT LOAD THE GAME");
-	case RunawayStrings::kDeleteFailed: return Common::U32String("COULD NOT ERASE THE GAME");
-	case RunawayStrings::kCreditsFailed: return Common::U32String("COULD NOT LOAD THE PRESENTATION");
+	case RunawayStrings::kPlay: return _strings.translate("PLAY");
+	case RunawayStrings::kLoad: return _strings.translate("LOAD");
+	case RunawayStrings::kSave: return _strings.translate("SAVE");
+	case RunawayStrings::kDelete: return _strings.translate("ERASE");
+	case RunawayStrings::kDeleteKey: return _strings.translate("E");
+	case RunawayStrings::kQuitKey: return _strings.translate("X");
+	case RunawayStrings::kConfirmQuit: return _strings.translate("ARE YOU SURE?");
+	case RunawayStrings::kYes: return _strings.translate("YES");
+	case RunawayStrings::kNo: return _strings.translate("NO");
+	case RunawayStrings::kNewSave: return _strings.translate("NEW SAVED GAME");
+	case RunawayStrings::kNoSaves: return _strings.translate("NO GAMES HAVE BEEN SAVED");
+	case RunawayStrings::kEnterSaveName: return _strings.translate("ENTER DESCRIPTION:");
+	case RunawayStrings::kGameSaved: return _strings.translate("GAME SAVED");
+	case RunawayStrings::kSettingsSaved: return _strings.translate("CURRENT CONFIGURATION SAVED");
+	case RunawayStrings::kDefaultsRestored: return _strings.translate("DEFAULT CONFIGURATION RESTORED");
+	case RunawayStrings::kNoFreeSlots: return _strings.translate("YOU MAY NOT SAVE ANY MORE GAMES.");
+	case RunawayStrings::kSaveFailed: return _strings.translate("COULD NOT SAVE THE GAME");
+	case RunawayStrings::kLoadFailed: return _strings.translate("COULD NOT LOAD THE GAME");
+	case RunawayStrings::kDeleteFailed: return _strings.translate("COULD NOT ERASE THE GAME");
+	case RunawayStrings::kCreditsFailed: return _strings.translate("COULD NOT LOAD THE PRESENTATION");
 	default: return Common::U32String();
 	}
 }
@@ -233,36 +233,36 @@ Common::U32String TurtleMenu::caption() const {
 		return _notice;
 	if (_page == kName)
 		return text(RunawayStrings::kEnterSaveName);
-	if (_dragging == kVolume) return Common::U32String("MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME");
-	if (_dragging == kBrightness) return Common::U32String("MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE BRIGHTNESS");
-	if (_confirmation == kConfirmExit) return Common::U32String("CLOSE RUNAWAY");
-	if (_confirmation == kConfirmDelete) return Common::U32String("ERASE GAME");
-	if (_confirmation == kConfirmOverwrite) return Common::U32String("OVERWRITE THIS GAME");
-	if (_confirmation == kConfirmDefaults) return Common::U32String("RESTORE DEFAULT CONFIGURATION");
-	if (_confirmation == kConfirmSettings) return Common::U32String("SAVE CURRENT CONFIGURATION");
+	if (_dragging == kVolume) return _strings.translate("MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME");
+	if (_dragging == kBrightness) return _strings.translate("MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE BRIGHTNESS");
+	if (_confirmation == kConfirmExit) return _strings.translate("CLOSE RUNAWAY");
+	if (_confirmation == kConfirmDelete) return _strings.translate("ERASE GAME");
+	if (_confirmation == kConfirmOverwrite) return _strings.translate("OVERWRITE THIS GAME");
+	if (_confirmation == kConfirmDefaults) return _strings.translate("RESTORE DEFAULT CONFIGURATION");
+	if (_confirmation == kConfirmSettings) return _strings.translate("SAVE CURRENT CONFIGURATION");
 	switch (controlAt(_mouse)) {
-	case kPlay: return Common::U32String("CONTINUE PLAYING");
-	case kOpenInventory: return Common::U32String("INVENTORY");
-	case kLoad: return Common::U32String("LOAD A GAME YOU HAVE SAVED");
-	case kSave: return Common::U32String("SAVE CURRENT GAME OF RUNAWAY");
-	case kDelete: return Common::U32String("ERASE A GAME YOU HAVE SAVED");
-	case kExit: return Common::U32String("CLOSE RUNAWAY");
-	case kMusicOn: return Common::U32String("TURN MUSIC ON");
-	case kMusicOff: return Common::U32String("TURN MUSIC OFF");
-	case kSubtitlesOn: return Common::U32String("TURN SUBTITLES ON");
-	case kSubtitlesOff: return Common::U32String("TURN SUBTITLES OFF");
-	case kAntialiasOn: return Common::U32String("TURN BRIAN ANTIALIAS ON (FAST COMPUTERS)");
-	case kAntialiasOff: return Common::U32String("TURN BRIAN ANTIALIAS OFF (SLOW COMPUTERS)");
-	case kShowCredits: return Common::U32String("SHOW CREDITS");
-	case kRecap: return Common::U32String("PREVIOUSLY ON RUNAWAY");
-	case kBrightness: return Common::U32String("ADJUST BRIGHTNESS TO PLAY RUNAWAY");
-	case kVolume: return Common::U32String("ADJUST AUDIO VOLUME");
-	case kStoreSettings: return Common::U32String("SAVE CURRENT CONFIGURATION");
-	case kDefaults: return Common::U32String("RESTORE DEFAULT CONFIGURATION");
+	case kPlay: return _strings.translate("CONTINUE PLAYING");
+	case kOpenInventory: return _strings.translate("INVENTORY");
+	case kLoad: return _strings.translate("LOAD A GAME YOU HAVE SAVED");
+	case kSave: return _strings.translate("SAVE CURRENT GAME OF RUNAWAY");
+	case kDelete: return _strings.translate("ERASE A GAME YOU HAVE SAVED");
+	case kExit: return _strings.translate("CLOSE RUNAWAY");
+	case kMusicOn: return _strings.translate("TURN MUSIC ON");
+	case kMusicOff: return _strings.translate("TURN MUSIC OFF");
+	case kSubtitlesOn: return _strings.translate("TURN SUBTITLES ON");
+	case kSubtitlesOff: return _strings.translate("TURN SUBTITLES OFF");
+	case kAntialiasOn: return _strings.translate("TURN BRIAN ANTIALIAS ON (FAST COMPUTERS)");
+	case kAntialiasOff: return _strings.translate("TURN BRIAN ANTIALIAS OFF (SLOW COMPUTERS)");
+	case kShowCredits: return _strings.translate("SHOW CREDITS");
+	case kRecap: return _strings.translate("PREVIOUSLY ON RUNAWAY");
+	case kBrightness: return _strings.translate("ADJUST BRIGHTNESS TO PLAY RUNAWAY");
+	case kVolume: return _strings.translate("ADJUST AUDIO VOLUME");
+	case kStoreSettings: return _strings.translate("SAVE CURRENT CONFIGURATION");
+	case kDefaults: return _strings.translate("RESTORE DEFAULT CONFIGURATION");
 	default: break;
 	}
 	if (_page == kSaves)
-		return Common::U32String(_browseMode == kBrowseLoad ? "CHOOSE GAME TO LOAD" : _browseMode == kBrowseDelete ? "CHOOSE GAME TO ERASE" : "SELECT A SAVE SLOT");
+		return _strings.translate(_browseMode == kBrowseLoad ? "CHOOSE GAME TO LOAD" : _browseMode == kBrowseDelete ? "CHOOSE GAME TO ERASE" : "SELECT A SAVE SLOT");
 	return Common::U32String();
 }
 
@@ -323,10 +323,10 @@ void TurtleMenu::draw(Graphics::ManagedSurface &screen) {
 		drawSprite(screen, b.bank + (toggle ? on : enabled && frame > 0), frame, b.x - 34, b.y - 10);
 		if (on)
 			drawSprite(screen, 277, 0, b.x - 10 - 2 * frame, b.y - 10);
-		Common::U32String label(b.label);
+		Common::String label(b.label);
 		if (toggle)
-			label += on ? U" ON" : U" OFF";
-		_font.drawMenuString(screen.surfacePtr(), label, b.x - 20, kRunawayViewportTop + b.y - 3 + (frame + 1) / 2,
+			label += on ? " ON" : " OFF";
+		_font.drawMenuString(screen.surfacePtr(), _strings.translate(label.c_str()), b.x - 20, kRunawayViewportTop + b.y - 3 + (frame + 1) / 2,
 			b.width + 40, enabled ? 0xffff : 0x9cd3, Graphics::kTextAlignCenter);
 	}
 	if (_page == kOptions) {

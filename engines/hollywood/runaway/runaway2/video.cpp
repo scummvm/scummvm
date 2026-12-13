@@ -35,6 +35,30 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+#ifdef USE_BINK
+namespace {
+
+// The Windows demos use one-based frame numbers for the opening and its sound cues.
+struct DemoMovieTiming {
+	uint16 introFrames;
+	uint16 introLogoFrames;
+	uint16 cueFrames[12];
+};
+
+const DemoMovieTiming &movieTiming(Common::Language language) {
+	static const DemoMovieTiming english = {1539, 170, {19, 145, 235, 393, 540, 623, 783, 961, 1076, 1204, 1301, 1464}};
+	static const DemoMovieTiming french = {1458, 170, {19, 145, 240, 384, 548, 630, 785, 932, 1075, 1214, 1276, 1392}};
+	static const DemoMovieTiming german = {1600, 264, {4, 120, 248, 443, 589, 677, 823, 987, 1123, 1284, 1392, 1534}};
+	switch (language) {
+	case Common::FR_FRA: return french;
+	case Common::DE_DEU: return german;
+	default: return english;
+	}
+}
+
+} // End of anonymous namespace
+#endif
+
 bool RunawayEngine::playMovie(uint index) {
 #ifdef USE_BINK
 	const Common::String name = index == 2 ? "DATAVI02.001" : Common::String::format("DATAVB%02u.001", index);
@@ -52,10 +76,11 @@ bool RunawayEngine::playMovie(uint index) {
 	Video::BinkDecoder decoder;
 	if (!decoder.loadStream(new Common::ConcatReadStream(parts)) || !decoder.setOutputPixelFormat(_screen.format))
 		return false;
+	const DemoMovieTiming &timing = movieTiming(_strings.language());
 	switch (index) {
-	case 0: decoder.setEndFrame(1538); break;
+	case 0: decoder.setEndFrame(timing.introFrames - 1); break;
 	case 1: decoder.setEndFrame(911); break;
-	case 2: decoder.setEndFrame(169); break;
+	case 2: decoder.setEndFrame(timing.introLogoFrames - 1); break;
 	case 14: decoder.setEndFrame(1172); break;
 	case 19: decoder.setEndFrame(385); break;
 	case 24: decoder.setEndFrame(382); break;
@@ -85,9 +110,8 @@ bool RunawayEngine::playMovie(uint index) {
 			const Graphics::Surface *frame = decoder.decodeNextFrame();
 			const int number = decoder.getCurFrame() + 1;
 			if (index == 0) {
-				static const uint16 cueFrames[] = {19, 145, 235, 393, 540, 623, 783, 961, 1076, 1204, 1301, 1464};
-				for (uint i = 0; i < ARRAYSIZE(cueFrames); ++i) {
-					if (number == cueFrames[i])
+				for (uint i = 0; i < ARRAYSIZE(timing.cueFrames); ++i) {
+					if (number == timing.cueFrames[i])
 						_audio.playEffect(150 + i);
 				}
 			}
@@ -143,8 +167,12 @@ bool RunawayEngine::playCredits() {
 	Common::Array<byte> data;
 	Graphics::ManagedSurface roll;
 	RoomGraphic portraits;
-	if (!file.open("RESOURCE.000") || !readRunawayIndexedChunk(file, 24, 312, 149, data) ||
-			!decodeRunawaySurface(data, 400, 8510, roll) || !readRunawayIndexedChunk(file, 24, 312, 150, data) ||
+	if (!file.open("RESOURCE.000") || !readRunawayIndexedChunk(file, 24, 312, 149, data))
+		return false;
+	const uint rollWidth = 400;
+	const uint rollHeight = data.size() / (rollWidth * 2);
+	if (rollHeight < kRunawayViewportHeight || rollHeight > INT16_MAX || !decodeRunawaySurface(data, rollWidth, rollHeight, roll) ||
+			!readRunawayIndexedChunk(file, 24, 312, 150, data) ||
 			!portraits.loadPackedAnimation(Common::move(data)) || portraits.frameCount() != 66)
 		return false;
 	// The pictures alternate at these musical cues, measured in milliseconds

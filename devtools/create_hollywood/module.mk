@@ -12,6 +12,7 @@ hollywood.dat: devtools/create_translations devtools/create_hollywood
 		$(srcdir)/dists/engine-data/hollywood.dat \
 		--po $(wildcard $(srcdir)/engines/hollywood/monsters/po/*.po) \
 		--runaway-po $(wildcard $(srcdir)/engines/hollywood/runaway/runaway1/po/*.po) \
+		--runaway2-po $(wildcard $(srcdir)/engines/hollywood/runaway/runaway2/po/*.po) \
 		--runaway-compiler devtools/create_hollywood/create_hollywood$(EXEEXT) \
 		--compiler devtools/create_translations/create_translations$(EXEEXT)
 

@@ -32,8 +32,8 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-RunawayEngine::RunawayEngine(OSystem *system) : RunawayMenuEngine(system, "runaway2"), _random("runaway2"), _audio(_mixer),
-		_menu(_mixer, _audio, _buttons, _random) {
+RunawayEngine::RunawayEngine(OSystem *system, Common::Language language) : RunawayMenuEngine(system, "runaway2"),
+		_strings(language), _random("runaway2"), _audio(_mixer), _menu(_mixer, _strings, _audio, _buttons, _random) {
 	give(kPhone);
 	give(kWallet);
 }
@@ -73,6 +73,8 @@ Common::Error RunawayEngine::run() {
 	if (_system->getScreenFormat() != format)
 		return Common::kUnsupportedColorMode;
 	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, format);
+	if (!_strings.loadTurtleDemo())
+		return Common::Error(Common::kReadingFailed, "Cannot load Runaway 2 text. Please use the matching hollywood.dat file.");
 	if (!_audio.load() || !loadUI())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 interface or dialogue");
 	_antialias = ConfMan.getBool("runaway_antialias");

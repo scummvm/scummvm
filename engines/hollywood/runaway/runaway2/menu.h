@@ -44,8 +44,8 @@ private:
 
 class TurtleMenu : public RunawayMenu {
 public:
-	TurtleMenu(Audio::Mixer *mixer, RunawayAudio &audio, MenuButtons &buttons, Common::RandomSource &random) :
-		RunawayMenu(mixer), _demoAudio(audio), _buttons(buttons), _random(random) {}
+	TurtleMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawayAudio &audio, MenuButtons &buttons, Common::RandomSource &random) :
+		RunawayMenu(mixer, strings), _demoAudio(audio), _buttons(buttons), _random(random) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &captionFont);
 	void draw(Graphics::ManagedSurface &screen) override;
 	Command update(Common::Point mouse) override;

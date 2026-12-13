@@ -84,7 +84,7 @@ Common::Error HollywoodMetaEngine::createInstance(OSystem *syst, Engine **engine
 	if (!strcmp(desc->gameId, "runaway2")) {
 #if defined(USE_BINK) && defined(USE_MAD)
 		_game = kRunaway2;
-		*engine = new Runaway2::RunawayEngine(syst);
+		*engine = new Runaway2::RunawayEngine(syst, desc->language);
 		return Common::kNoError;
 #else
 		return Common::Error(Common::kUnsupportedGameidError, _s("Runaway 2 requires Bink video and MP3 audio support."));

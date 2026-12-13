@@ -40,7 +40,7 @@ namespace Runaway2 {
 
 class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
 public:
-	explicit RunawayEngine(OSystem *system);
+	RunawayEngine(OSystem *system, Common::Language language);
 	Common::Error run() override;
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 	void initializePath(const Common::FSNode &path) override;
@@ -174,6 +174,7 @@ private:
 	Common::Array<uint> _choices;
 	Common::Array<Common::Array<Common::U32String> > _choiceLines;
 	Common::Array<Common::Rect> _choiceRects;
+	RunawayStrings _strings;
 	Common::RandomSource _random;
 	RunawayAudio _audio;
 	RunawayActor _actor;

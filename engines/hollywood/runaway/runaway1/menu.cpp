@@ -127,7 +127,7 @@ bool RunawayMenu::load(RunawayGameType game, bool multilingual, bool restoredCon
 	_audio.setMuseum(museum);
 	Graphics::ManagedSurface cursors;
 	Common::Array<byte> animation;
-	if (!_font.load(true, museum, _strings->language()) || !_captionFont.load(false, museum, _strings->language()))
+	if (!_font.load(true, museum, _strings.language()) || !_captionFont.load(false, museum, _strings.language()))
 		return false;
 	if (museum) {
 		if (!loadRunawaySurface(Common::Path("panopc2.fnd"), 1024, 600, _background) ||
@@ -262,9 +262,9 @@ Common::U32String RunawayMenu::caption() const {
 	if (!_notice.empty())
 		return _notice;
 	if (_dragging == kVolume)
-		return _strings->menuHelp("dragVolume");
+		return _strings.menuHelp("dragVolume");
 	if (_confirmation == kConfirmDelete)
-		return _strings->menuHelp("confirmDelete");
+		return _strings.menuHelp("confirmDelete");
 	Control control = controlAt(_mouse);
 	if (_confirmation == kConfirmExit)
 		control = kExit;
@@ -298,7 +298,7 @@ Common::U32String RunawayMenu::caption() const {
 	}
 	if (!help && _page == kSaves)
 		help = _browseMode == kBrowseLoad ? "chooseLoad" : _browseMode == kBrowseDelete ? "chooseDelete" : "save";
-	return help ? _strings->menuHelp(help) : Common::U32String();
+	return help ? _strings.menuHelp(help) : Common::U32String();
 }
 
 Common::U32String RunawayMenu::confirmation() const {
@@ -347,13 +347,13 @@ void RunawayMenu::drawSaveArrow(Graphics::ManagedSurface &screen, bool previous)
 
 Common::Language RunawayMenu::nextLanguage(bool forward) const {
 	const int count = ARRAYSIZE(kRunawayIOSLanguages);
-	const int index = runawayIOSLanguageIndex(_strings->language());
+	const int index = runawayIOSLanguageIndex(_strings.language());
 	return kRunawayIOSLanguages[(index + (forward ? 1 : count - 1)) % count].language;
 }
 
 void RunawayMenu::refreshLanguage() {
-	_font.setLanguage(_strings->language());
-	_captionFont.setLanguage(_strings->language());
+	_font.setLanguage(_strings.language());
+	_captionFont.setLanguage(_strings.language());
 	_notice.clear();
 }
 
@@ -933,7 +933,7 @@ void RunawayMenu::draw(Graphics::ManagedSurface &screen) {
 		drawToggle(screen, RunawayStrings::kScrolling, 245, _settings.fastScrolling, kScrollFast, kScrollSlow);
 		if (!_museum) {
 			if (_multilingual) {
-				const RunawayIOSLanguage &language = kRunawayIOSLanguages[runawayIOSLanguageIndex(_strings->language())];
+				const RunawayIOSLanguage &language = kRunawayIOSLanguages[runawayIOSLanguageIndex(_strings.language())];
 				const bool enabled = _confirmation == kNoConfirmation && _dragging == kNoControl;
 				_font.drawMenuString(screen.surfacePtr(), Common::U32String(language.label), 415, 287, 300, enabled ? kNormal : kDisabled);
 				const Common::Rect back = languageArrow(false), forward = languageArrow(true);

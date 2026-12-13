@@ -461,12 +461,17 @@ void RunawayEngine::drawActor() {
 Common::U32String RunawayEngine::hotspotName(byte id) const {
 	if (_room->id == kOutside) {
 		if (id == 8 && flag(kSawBleach))
-			return Common::U32String("BLEACH");
-		if (id == 6 && flag(kCutHead))
-			return Common::U32String("BEHEADED MOOSE");
+			id = 17;
+		else if (id == 6 && flag(kCutHead))
+			id = 16;
 	}
 	const Hotspot *spot = hotspot(id);
-	return spot ? Common::U32String(spot->name) : Common::U32String();
+	if (!spot)
+		return Common::U32String();
+	if (_strings.language() == Common::EN_ANY)
+		return Common::U32String(spot->name);
+	const Common::U32String name = _strings.hotspotName(_room->id, id);
+	return name.empty() ? _strings.translate(spot->name) : name;
 }
 
 void RunawayEngine::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) {

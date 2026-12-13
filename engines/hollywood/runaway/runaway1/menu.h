@@ -44,7 +44,7 @@ public:
 	enum Command { kNone, kResume, kInventory, kSettingsChanged, kSaveSettings, kRestoreDefaults, kQuit,
 		kBrowseLoad, kBrowseSave, kBrowseDelete, kLoadGame, kSaveGame, kDeleteGame, kStartChapter, kPreviousLanguage, kNextLanguage, kCreditsMovie, kPreviously };
 
-	RunawayMenu(Audio::Mixer *mixer, const RunawayStrings &strings) : _strings(&strings), _audio(mixer) {}
+	RunawayMenu(Audio::Mixer *mixer, const RunawayStrings &strings) : _strings(strings), _audio(mixer) {}
 	virtual ~RunawayMenu();
 	bool load(RunawayGameType game, bool multilingual, bool restoredContent);
 	Common::Language nextLanguage(bool forward) const;
@@ -70,11 +70,10 @@ public:
 	Common::String saveDescription() const;
 	bool enteringName() const { return _page == kName; }
 	virtual void draw(Graphics::ManagedSurface &screen);
-	virtual Common::U32String text(RunawayStrings::TextId id) const { return _strings->menuText(id, _fullGame); }
+	virtual Common::U32String text(RunawayStrings::TextId id) const { return _strings.menuText(id, _fullGame); }
 	const Settings &settings() const { return _settings; }
 
 protected:
-	explicit RunawayMenu(Audio::Mixer *mixer) : _strings(nullptr), _audio(mixer) {}
 	enum Page { kOptions, kSaves, kName, kCredits, kChapters };
 	enum Confirmation { kNoConfirmation, kConfirmExit, kConfirmDelete, kConfirmOverwrite, kConfirmSettings, kConfirmDefaults };
 	enum Control { kNoControl, kPlay, kExit, kLoad, kSave, kDelete, kOpenInventory,
@@ -111,7 +110,7 @@ protected:
 	void drawToggle(Graphics::ManagedSurface &screen, RunawayStrings::TextId id, int y,
 		bool selected, Control on, Control off, bool enabled = true);
 
-	const RunawayStrings *_strings;
+	const RunawayStrings &_strings;
 	RunawayAudio _audio;
 	bool _museum = false, _fullGame = false, _multilingual = false, _inventoryOpen = false;
 	bool _restoredContent = false;

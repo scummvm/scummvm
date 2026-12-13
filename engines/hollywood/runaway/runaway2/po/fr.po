@@ -1,0 +1,552 @@
+# Runaway 2: The Dream of the Turtle demo - interface and object names.
+# Original Windows release labels and ScummVM interface messages.
+# This file is distributed under the same license as the ScummVM package.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: Runaway 2 demo\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# Pause menu.
+
+msgid "ADJUST AUDIO VOLUME"
+msgstr "AJUSTER LE VOLUME SONORE"
+
+msgid "ADJUST BRIGHTNESS TO PLAY RUNAWAY"
+msgstr "AJUSTER LA LUMINOSITÉ DU JEU"
+
+msgid "ARE YOU SURE?"
+msgstr "CONFIRMER ?"
+
+msgid "CHOOSE GAME TO ERASE"
+msgstr "CHOISISSEZ LA PARTIE À EFFACER"
+
+msgid "CHOOSE GAME TO LOAD"
+msgstr "CHOISISSEZ LA PARTIE À CHARGER"
+
+msgid "CLOSE RUNAWAY"
+msgstr "QUITTER RUNAWAY 2"
+
+msgid "CONTINUE PLAYING"
+msgstr "CONTINUER LA PARTIE"
+
+msgid "COULD NOT ERASE THE GAME"
+msgstr "IMPOSSIBLE D'EFFACER LA SAUVEGARDE"
+
+msgid "COULD NOT LOAD THE GAME"
+msgstr "IMPOSSIBLE DE CHARGER LA PARTIE"
+
+msgid "COULD NOT LOAD THE PRESENTATION"
+msgstr "IMPOSSIBLE DE CHARGER LA PRÉSENTATION"
+
+msgid "COULD NOT SAVE THE GAME"
+msgstr "IMPOSSIBLE DE SAUVEGARDER LA PARTIE"
+
+msgid "CURRENT CONFIGURATION SAVED"
+msgstr "CONFIGURATION ACTUELLE SAUVEGARDÉE"
+
+msgid "DEFAULT CONFIGURATION RESTORED"
+msgstr "CONFIGURATION PAR DÉFAUT RÉTABLIE"
+
+#. Keyboard shortcut for erasing a save.
+msgid "E"
+msgstr "E"
+
+msgid "ENTER DESCRIPTION:"
+msgstr "ENTREZ UNE DESCRIPTION"
+
+msgid "ERASE"
+msgstr "EFFACER"
+
+msgid "ERASE A GAME YOU HAVE SAVED"
+msgstr "EFFACER UNE SAUVEGARDE"
+
+msgid "ERASE GAME"
+msgstr "EFFACER LA PARTIE"
+
+msgid "EXIT"
+msgstr "QUITTER"
+
+msgid "GAME SAVED"
+msgstr "PARTIE SAUVEGARDÉE"
+
+msgid "INVENTORY"
+msgstr "INVENTAIRE"
+
+msgid "LOAD"
+msgstr "CHARGER"
+
+msgid "LOAD A GAME YOU HAVE SAVED"
+msgstr "CHARGEZ UNE PARTIE SAUVEGARDÉE"
+
+msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE BRIGHTNESS"
+msgstr "DÉPLACER LA SOURIS LATÉRALEMENT POUR AJUSTER LA LUMINOSITÉ"
+
+msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME"
+msgstr "DÉPLACER LA SOURIS LATÉRALEMENT POUR AJUSTER LE VOLUME"
+
+msgid "NEW SAVED GAME"
+msgstr "NOUVELLE SAUVEGARDE"
+
+msgid "NO"
+msgstr "NON"
+
+msgid "NO GAMES HAVE BEEN SAVED"
+msgstr "AUCUNE PARTIE SAUVEGARDÉE"
+
+msgid "OVERWRITE THIS GAME"
+msgstr "ÉCRASER CETTE SAUVEGARDE"
+
+msgid "PLAY"
+msgstr "JOUER"
+
+msgid "PREVIOUSLY ON RUNAWAY"
+msgstr "RÉSUMÉ DE RUNAWAY 1"
+
+msgid "RESTORE DEFAULT CONFIGURATION"
+msgstr "RÉTABLIR LA CONFIGURATION PAR DÉFAUT"
+
+msgid "SAVE"
+msgstr "SAUVEGARDER"
+
+msgid "SAVE CURRENT CONFIGURATION"
+msgstr "SAUVEGARDER LA CONFIGURATION ACTUELLE"
+
+msgid "SAVE CURRENT GAME OF RUNAWAY"
+msgstr "SAUVEGARDER VOTRE PARTIE DE RUNAWAY 2"
+
+msgid "SELECT A SAVE SLOT"
+msgstr "CHOISISSEZ UN EMPLACEMENT DE SAUVEGARDE"
+
+msgid "SHOW CREDITS"
+msgstr "VOIR LE GÉNÉRIQUE"
+
+msgid "TURN BRIAN ANTIALIAS OFF (SLOW COMPUTERS)"
+msgstr "DÉSACTIVER LE LISSAGE (ORDINATEURS LENTS)"
+
+msgid "TURN BRIAN ANTIALIAS ON (FAST COMPUTERS)"
+msgstr "ACTIVER LE LISSAGE (ORDINATEURS PUISSANTS)"
+
+msgid "TURN MUSIC OFF"
+msgstr "DÉSACTIVER LA MUSIQUE"
+
+msgid "TURN MUSIC ON"
+msgstr "ACTIVER LA MUSIQUE"
+
+msgid "TURN SUBTITLES OFF"
+msgstr "DÉSACTIVER L'AFFICHAGE DES SOUS-TITRES"
+
+msgid "TURN SUBTITLES ON"
+msgstr "ACTIVER L'AFFICHAGE DES SOUS-TITRES"
+
+#. Keyboard shortcut for exiting the game.
+msgid "X"
+msgstr "Q"
+
+msgid "YES"
+msgstr "OUI"
+
+msgid "YOU MAY NOT SAVE ANY MORE GAMES."
+msgstr "IMPOSSIBLE DE CRÉER UNE SAUVEGARDE SUPPLÉMENTAIRE."
+
+msgid "antialiasing Brian OFF"
+msgstr "lissage de Brian désactivé"
+
+msgid "antialiasing Brian ON"
+msgstr "lissage de Brian activé"
+
+msgid "brightness"
+msgstr "luminosité"
+
+msgid "credits"
+msgstr "générique"
+
+msgid "default configuration"
+msgstr "configuration par défaut"
+
+msgid "high quality audio OFF"
+msgstr "audio haute-qualité désactivé"
+
+msgid "high quality audio ON"
+msgstr "audio haute-qualité activé"
+
+msgid "high quality video OFF"
+msgstr "vidéos haute-qualité désactivées"
+
+msgid "high quality video ON"
+msgstr "vidéos haute-qualité activées"
+
+msgid "music OFF"
+msgstr "musique désactivée"
+
+msgid "music ON"
+msgstr "musique activée"
+
+msgid "previously"
+msgstr "runaway 1"
+
+msgid "save configuration"
+msgstr "sauver configuration"
+
+msgid "subtitles OFF"
+msgstr "sous-titres désactivés"
+
+msgid "subtitles ON"
+msgstr "sous-titres activés"
+
+msgid "volume"
+msgstr "volume"
+
+# Inventory and actions. In item combinations, # is the selected item and @ is the target.
+
+msgid "BEAR CLAW"
+msgstr "PATTE D'OURS"
+
+msgid "BEAR-STYLE FISHING DEVICE"
+msgstr "TRUC PERMETTANT DE PÊCHER COMME UN OURS"
+
+msgid "BLEACH"
+msgstr "EAU DE JAVEL"
+
+msgid "BOTTLE"
+msgstr "FLACON"
+
+msgid "CARVE NAME INTO BENCH USING KNIFE"
+msgstr "GRAVER NOM SUR LE BANC AVEC COUTEAU"
+
+msgid "CELL PHONE"
+msgstr "TÉLÉPHONE PORTABLE"
+
+msgid "CHAINSAW"
+msgstr "TRONÇONNEUSE"
+
+msgid "CLIMB ONTO TREE TRUNK"
+msgstr "MONTER SUR LE TRONC"
+
+msgid "CUT MOOSE HEAD WITH #"
+msgstr "DÉCAPITER ÉLAN AVEC #"
+
+msgid "FISH WITH #"
+msgstr "PÊCHER AVEC #"
+
+msgid "GET #"
+msgstr "PRENDRE #"
+
+msgid "GIVE # TO @"
+msgstr "DONNER # À @"
+
+msgid "GIVE # TO WAZOWSKI"
+msgstr "DONNER # À WAZOWSKI"
+
+msgid "GO DOWNHILL"
+msgstr "ALLER VERS BAS DE LA COLLINE"
+
+msgid "GO INTO THE SHELTER"
+msgstr "ENTRER DANS LE REFUGE"
+
+msgid "GO TO #"
+msgstr "ALLER VERS #"
+
+msgid "GO TO THE #"
+msgstr "ALLER VERS #"
+
+msgid "GO TOWARDS #"
+msgstr "ALLER VERS #"
+
+msgid "HIT @ WITH #"
+msgstr "FRAPPER @ AVEC #"
+
+msgid "HOCKEY STICK"
+msgstr "CROSSE DE HOCKEY"
+
+msgid "KEEP # IN THE @"
+msgstr "RANGER # DANS @"
+
+msgid "KNIFE"
+msgstr "COUTEAU"
+
+msgid "LEAVE THE SHELTER"
+msgstr "SORTIR DU REFUGE"
+
+msgid "LOOK AT #"
+msgstr "REGARDER #"
+
+msgid "MAKE A HOLE IN THE ICE"
+msgstr "FAIRE UN TROU DANS LA GLACE"
+
+msgid "MAKE ANOTHER HOLE IN THE ICE"
+msgstr "FAIRE UN AUTRE TROU DANS LA GLACE"
+
+msgid "MAKE THE TRADE AGAIN"
+msgstr "FAIRE L'ÉCHANGE À NOUVEAU"
+
+msgid "MOOSE ANTLERS"
+msgstr "RAMURE D'ÉLAN"
+
+msgid "MOOSE HEAD"
+msgstr "TÊTE D'ÉLAN"
+
+msgid "MOVE #"
+msgstr "DÉPLACER #"
+
+msgid "OIL CAN"
+msgstr "BURETTE D'HUILE"
+
+msgid "OPTIONS"
+msgstr "OPTIONS"
+
+msgid "PIECE OF FIREWOOD"
+msgstr "BÛCHE"
+
+msgid "PLAY HOCKEY"
+msgstr "JOUER AU HOCKEY"
+
+msgid "POUR # INTO THE @"
+msgstr "VERSER # DANS @"
+
+msgid "POUR OIL INTO THE @"
+msgstr "VERSER HUILE DANS @"
+
+msgid "PUT # IN THE @"
+msgstr "RECAPITER L'ÉLAN DÉCAPITÉ"
+
+msgid "PUT # IN THE BACKPACK"
+msgstr "RANGER # DANS SAC À DOS"
+
+msgid "PUT THE MOOSE HEAD IN THE BACKPACK"
+msgstr "RANGER TÊTE D'ÉLAN DANS SAC À DOS"
+
+msgid "PUT YOUR HAND IN THE HOLE"
+msgstr "METTRE LA MAIN DANS LE TROU"
+
+msgid "SALMON"
+msgstr "SAUMON"
+
+msgid "SCARE AWAY THE BEAR"
+msgstr "FAIRE FUIR L'OURS"
+
+msgid "SIT ON THE #"
+msgstr "S'ASSEOIR SUR #"
+
+msgid "STOKE THE FIRE"
+msgstr "RAVIVER LE FEU"
+
+msgid "TAKE @ WITH THE #"
+msgstr "PRENDRE @ AVEC #"
+
+msgid "TAKE BOTTLES FROM THE KITCHEN CABINET"
+msgstr "PRENDRE BOUTEILLES DANS LE BUFFET"
+
+msgid "TALK TO #"
+msgstr "PARLER À #"
+
+msgid "THROW # AT THE @"
+msgstr "LANCER # SUR @"
+
+msgid "TRADE BOTTLES"
+msgstr "ÉCHANGER LES FLACONS"
+
+msgid "TURN ON PICK-UP TRUCK"
+msgstr "DÉMARRER LE PICK-UP"
+
+msgid "USE #"
+msgstr "UTILISER #"
+
+msgid "USE # WITH @"
+msgstr "UTILISER # AVEC @"
+
+msgid "WALLET"
+msgstr "PORTEFEUILLE"
+
+# Hotspots by scene and object number.
+
+msgctxt "hotspot.2030.3"
+msgid "MOUNTAINSIDE"
+msgstr "PLATEAU"
+
+msgctxt "hotspot.2030.4"
+msgid "TREE TRUNK"
+msgstr "TRONC D'ARBRE"
+
+msgctxt "hotspot.2030.5"
+msgid "BEAR"
+msgstr "OURS"
+
+msgctxt "hotspot.2030.6"
+msgid "HOLE"
+msgstr "TROU"
+
+msgctxt "hotspot.2030.7"
+msgid "BEAR CLAW"
+msgstr "PATTE D'OURS"
+
+msgctxt "hotspot.2030.8"
+msgid "FROZEN RIVER"
+msgstr "RIVIÈRE GELÉE"
+
+msgctxt "hotspot.2060.1"
+msgid "DOOR"
+msgstr "PORTE"
+
+msgctxt "hotspot.2060.2"
+msgid "FIREPLACE"
+msgstr "CHEMINÉE"
+
+msgctxt "hotspot.2060.3"
+msgid "OIL CAN"
+msgstr "BURETTE D'HUILE"
+
+msgctxt "hotspot.2060.4"
+msgid "HOCKEY STICK"
+msgstr "CROSSE DE HOCKEY"
+
+msgctxt "hotspot.2060.5"
+msgid "FIREWOOD"
+msgstr "BOIS"
+
+msgctxt "hotspot.2060.6"
+msgid "KNIFE"
+msgstr "COUTEAU"
+
+msgctxt "hotspot.2060.7"
+msgid "JOSHUA"
+msgstr "JOSHUA"
+
+msgctxt "hotspot.2060.8"
+msgid "FRYING PAN"
+msgstr "POÊLE À FRIRE"
+
+msgctxt "hotspot.2060.9"
+msgid "BUCKET"
+msgstr "SEAU"
+
+msgctxt "hotspot.2060.10"
+msgid "BOOKS"
+msgstr "LIVRES"
+
+msgctxt "hotspot.2060.11"
+msgid "CANTEEN"
+msgstr "GOURDE"
+
+msgctxt "hotspot.2060.12"
+msgid "BUNK BED"
+msgstr "LITS SUPERPOSÉS"
+
+msgctxt "hotspot.2060.13"
+msgid "CANDLE"
+msgstr "BOUGIE"
+
+msgctxt "hotspot.2060.14"
+msgid "CUP"
+msgstr "TASSE"
+
+msgctxt "hotspot.2060.15"
+msgid "BOTTLE"
+msgstr "BOUTEILLE"
+
+msgctxt "hotspot.2060.16"
+msgid "TABLE"
+msgstr "TABLE"
+
+msgctxt "hotspot.2060.17"
+msgid "KITCHEN CABINET"
+msgstr "BUFFET"
+
+msgctxt "hotspot.2060.19"
+msgid "TUNIC"
+msgstr "TUNIQUE"
+
+msgctxt "hotspot.2070.1"
+msgid "SHELTER DOOR"
+msgstr "PORTE DU REFUGE"
+
+msgctxt "hotspot.2070.3"
+msgid "DOOR"
+msgstr "PORTE"
+
+msgctxt "hotspot.2070.4"
+msgid "PATH"
+msgstr "CHEMIN"
+
+msgctxt "hotspot.2070.6"
+msgid "MOOSE"
+msgstr "ÉLAN"
+
+msgctxt "hotspot.2070.7"
+msgid "ROLLED WIRE"
+msgstr "CÂBLE ENROULÉ"
+
+msgctxt "hotspot.2070.8"
+msgid "BOTTLE"
+msgstr "BOUTEILLE"
+
+msgctxt "hotspot.2070.9"
+msgid "CHAINSAW"
+msgstr "TRONÇONNEUSE"
+
+msgctxt "hotspot.2070.10"
+msgid "PICK-UP TRUCK"
+msgstr "PICK-UP"
+
+msgctxt "hotspot.2070.11"
+msgid "FIREWOOD"
+msgstr "BOIS"
+
+msgctxt "hotspot.2070.12"
+msgid "BENCH"
+msgstr "BANC"
+
+msgctxt "hotspot.2070.13"
+msgid "TREES IN THE BACKGROUND"
+msgstr "ARBRES AU LOIN"
+
+msgctxt "hotspot.2070.14"
+msgid "WINCH"
+msgstr "TREUIL"
+
+msgctxt "hotspot.2070.16"
+msgid "BEHEADED MOOSE"
+msgstr "ÉLAN DÉCAPITÉ"
+
+msgctxt "hotspot.2070.17"
+msgid "BLEACH"
+msgstr "EAU DE JAVEL"
+
+msgctxt "hotspot.2080.1"
+msgid "DOWNHILL"
+msgstr "PIED DE LA COLLINE"
+
+msgctxt "hotspot.2080.2"
+msgid "BOTTLE"
+msgstr "FLACON"
+
+msgctxt "hotspot.2080.3"
+msgid "SHELTER"
+msgstr "REFUGE"
+
+msgctxt "hotspot.2080.5"
+msgid "BACKPACK"
+msgstr "SAC À DOS"
+
+msgctxt "hotspot.2080.6"
+msgid "SURVEILLANCE KIT"
+msgstr "ÉQUIPEMENT D'OBSERVATION"
+
+msgctxt "hotspot.2080.7"
+msgid "WAZOWSKI"
+msgstr "WAZOWSKI"
+
+msgctxt "hotspot.2080.8"
+msgid "BEAR CLAWS"
+msgstr "PATTES D'OURS"
+
+msgctxt "hotspot.2080.9"
+msgid "BOTTLE"
+msgstr "FLACON"
+
+msgctxt "hotspot.2080.10"
+msgid "MOOSE HEAD"
+msgstr "TÊTE D'ÉLAN"

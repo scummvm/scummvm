@@ -84,7 +84,7 @@ Common::CodePage RunawayStrings::codePage(Common::Language language) {
 bool RunawayStrings::load() {
 	_text.clear();
 	Common::ScopedPtr<Common::Archive> archive(Common::makeZipArchive("hollywood.dat"));
-	if (!archive || !loadCatalog(*archive, "en")) {
+	if (!archive || !loadCatalog(*archive, "runaway", "en")) {
 		return false;
 	}
 	const char *language = nullptr;
@@ -113,7 +113,7 @@ bool RunawayStrings::load() {
 	default:
 		break;
 	}
-	if (language && !loadCatalog(*archive, language)) {
+	if (language && !loadCatalog(*archive, "runaway", language)) {
 		return false;
 	}
 	for (uint i = 0; i < ARRAYSIZE(kTextKeys); ++i) {
@@ -124,8 +124,16 @@ bool RunawayStrings::load() {
 	return true;
 }
 
-bool RunawayStrings::loadCatalog(const Common::Archive &archive, const char *language) {
-	const Common::Path path(Common::String::format("runaway/%s.dat", language));
+bool RunawayStrings::loadTurtleDemo() {
+	_text.clear();
+	if (_language == Common::EN_ANY)
+		return true;
+	Common::ScopedPtr<Common::Archive> archive(Common::makeZipArchive("hollywood.dat"));
+	return archive && loadCatalog(*archive, "runaway2", Common::getLanguageCode(_language));
+}
+
+bool RunawayStrings::loadCatalog(const Common::Archive &archive, const char *game, const char *language) {
+	const Common::Path path(Common::String::format("%s/%s.dat", game, language));
 	Common::ScopedPtr<Common::SeekableReadStream> stream(archive.createReadStreamForMember(path));
 	if (!stream || stream->readUint32BE() != MKTAG('R', 'W', 'T', 'X') || stream->readUint16LE() != 2) {
 		return false;
@@ -153,6 +161,11 @@ bool RunawayStrings::loadCatalog(const Common::Archive &archive, const char *lan
 Common::U32String RunawayStrings::lookup(const Common::String &key) const {
 	Common::HashMap<Common::String, Common::U32String>::const_iterator entry = _text.find(key);
 	return entry != _text.end() ? entry->_value : Common::U32String();
+}
+
+Common::U32String RunawayStrings::translate(const char *original) const {
+	const Common::U32String translation = lookup(original);
+	return translation.empty() ? Common::U32String(original) : translation;
 }
 
 Common::U32String RunawayStrings::text(TextId id) const {

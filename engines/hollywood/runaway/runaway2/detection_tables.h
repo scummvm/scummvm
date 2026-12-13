@@ -33,5 +33,27 @@
 		ADGF_DEMO | ADGF_UNSTABLE,
 		GUIO1(GUIO_NOMIDI)
 	},
+	{
+		"runaway2",
+		"Demo",
+		AD_ENTRY3s("RESOURCE.000", "6223af1375d775f4a12d7266cadd3023", 102604599,
+			"RESOURCE.003", "c70df1ae1cdab1e47e434cd24d603426", 1207714,
+			"RESOURCE.W06", "5aa3a3d837257968a8134f1760dd0a5c", 22196815),
+		Common::FR_FRA,
+		Common::kPlatformWindows,
+		ADGF_DEMO | ADGF_UNSTABLE,
+		GUIO1(GUIO_NOMIDI)
+	},
+	{
+		"runaway2",
+		"Demo",
+		AD_ENTRY3s("RESOURCE.000", "321045e4d555b620027d5c0adcdd7f62", 98490169,
+			"RESOURCE.003", "c70df1ae1cdab1e47e434cd24d603426", 1207714,
+			"RESOURCE.W06", "5aa3a3d837257968a8134f1760dd0a5c", 22196815),
+		Common::DE_DEU,
+		Common::kPlatformWindows,
+		ADGF_DEMO | ADGF_UNSTABLE,
+		GUIO1(GUIO_NOMIDI)
+	},
 
 #endif

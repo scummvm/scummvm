@@ -304,19 +304,20 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 
 Common::U32String RunawayEngine::caption(byte id) const {
 	switch (MenuButtons::at(_mouse)) {
-	case 0: return Common::U32String(_inventory ? "CONTINUE PLAYING" : "INVENTORY");
-	case 1: return Common::U32String("OPTIONS");
+	case 0: return _strings.translate(_inventory ? "CONTINUE PLAYING" : "INVENTORY");
+	case 1: return _strings.translate("OPTIONS");
 	}
 	if (_inventory) {
 		if (!id)
-			return Common::U32String(itemName(_selected));
+			return _strings.translate(itemName(_selected));
+		const Common::U32String target = _strings.translate(itemName(id));
 		if (_selected && _selected != id)
-			return Common::U32String(Common::String::format("USE %s WITH %s", itemName(_selected), itemName(id)));
-		return Common::U32String(itemName(id));
+			return RunawayStrings::formatActionCaption(_strings.translate("USE # WITH @"), _strings.translate(itemName(_selected)), target);
+		return target;
 	}
 	const Hotspot *spot = hotspot(id);
 	if (!spot)
-		return Common::U32String(itemName(_selected));
+		return _strings.translate(itemName(_selected));
 	const Common::U32String name = hotspotName(id);
 	if (_selected) {
 		const ItemAction *item = itemAction(id);
@@ -327,13 +328,13 @@ Common::U32String RunawayEngine::caption(byte id) const {
 			pattern = "CUT MOOSE HEAD WITH #";
 		if (_room->id == kLookout && _selected == kBottle && id == 9 && flag(kSwitchedBottles))
 			pattern = "MAKE THE TRADE AGAIN";
-		return RunawayStrings::formatActionCaption(Common::U32String(pattern), Common::U32String(itemName(_selected)), name);
+		return RunawayStrings::formatActionCaption(_strings.translate(pattern), _strings.translate(itemName(_selected)), name);
 	}
 	const bool use = spot->usingSecondary(_alternate);
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
 	if (!pattern)
 		pattern = spot->secondaryVerb == 4 ? "GO TO #" : spot->secondaryVerb == 3 ? "TALK TO #" : "GET #";
-	return RunawayStrings::formatActionCaption(Common::U32String(pattern), name, name);
+	return RunawayStrings::formatActionCaption(_strings.translate(pattern), name, name);
 }
 
 void MenuButtons::draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible) {
