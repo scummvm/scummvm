@@ -156,6 +156,11 @@ void Module::updateScrollSpeed() {
 	_vm->_scrollSpeed = g_scrollSpeed;
 }
 
+// the virtual screen of Ngi32 is 32 bit (ngiTuneDirectDraw 10001A80) whatever the host has
+Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
+	return Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

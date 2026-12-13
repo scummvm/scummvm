@@ -1626,7 +1626,7 @@ void Texture::displayPicture() {
 		return;
 
 	g_ngi->_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), 0);
-	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getBasePtr(0, 0), g_ngi->_backgroundSurface.pitch, 0, 0, 800, 600);
+	g_ngi->presentRect(0, 0, 800, 600);
 
 	render(0, 0, 0, 0);
 
@@ -1913,7 +1913,7 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 		g_ngi->_backgroundSurface.maskBlitFrom(*_surface, *_mask, sub, Common::Point(x1, y1), _flipping, false, alpha);
 	else
 		g_ngi->_backgroundSurface.simpleBlitFrom(*_surface, sub, Common::Point(x1, y1), _flipping, g_ngi->usesEngine2005() && _type != MKTAG('C', 'B', 0x08, 0x88) && _surface->format.aBits() > 0, alpha);
-	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getBasePtr(x1, y1), g_ngi->_backgroundSurface.pitch, x1, y1, sub.width(), sub.height());
+	g_ngi->presentRect(x1, y1, sub.width(), sub.height());
 }
 
 void Bitmap::putDibRB(byte *pixels, const Palette &palette) {
@@ -2320,7 +2320,7 @@ void NGIEngine::sceneFade(Scene *sc, bool direction) {
 		sc->render();
 
 		drawAlphaRectangle(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h, direction ? dim : 255 - dim);
-		g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getBasePtr(0, 0), g_ngi->_backgroundSurface.pitch, 0, 0, 800, 600);
+		g_ngi->presentRect(0, 0, 800, 600);
 
 		g_ngi->_system->updateScreen();
 		ticks = g_ngi->_system->getMillis() - ticks;

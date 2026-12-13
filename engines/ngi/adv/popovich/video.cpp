@@ -32,7 +32,7 @@ namespace Popovich {
 void video_clearScreen() {
 	g_ngi->_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), g_ngi->_backgroundSurface.format.RGBToColor(0, 0, 0));
 
-	g_system->copyRectToScreen(g_ngi->_backgroundSurface.getBasePtr(0, 0), g_ngi->_backgroundSurface.pitch, 0, 0, 800, 600);
+	g_ngi->presentRect(0, 0, 800, 600);
 	g_system->updateScreen();
 }
 

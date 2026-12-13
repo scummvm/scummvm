@@ -487,6 +487,8 @@ public:
 	int (*_updateCursorCallback)();
 
 	void drawAlphaRectangle(int x1, int y1, int x2, int y2, int alpha);
+	/** copyRectToScreen of the virtual screen, converted to the host format (popovich: 32 bit) */
+	void presentRect(int x, int y, int width, int height);
 	void sceneFade(Scene *sc, bool direction);
 
 	int _cursorId;

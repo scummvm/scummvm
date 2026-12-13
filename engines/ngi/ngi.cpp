@@ -473,13 +473,33 @@ void NGIEngine::initRender(int width, int height) {
 	_wideOfs = static_cast<int>(floorf(_render._offsetX + 0.5f));
 }
 
+void NGIEngine::presentRect(int x, int y, int width, int height) {
+	const Graphics::PixelFormat hostFormat = _system->getScreenFormat();
+
+	if (_backgroundSurface.format == hostFormat) {
+		_system->copyRectToScreen(_backgroundSurface.getBasePtr(x, y), _backgroundSurface.pitch, x, y, width, height);
+		return;
+	}
+
+	const Common::Rect area = Common::Rect(x, y, x + width, y + height).findIntersectingRect(_backgroundSurface.getBounds());
+
+	if (area.isEmpty())
+		return;
+
+	Graphics::Surface part = _backgroundSurface.rawSurface().getSubArea(area);
+	Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> converted(part.convertTo(hostFormat));
+
+	_system->copyRectToScreen(converted->getPixels(), converted->pitch, area.left, area.top, area.width(), area.height());
+}
+
 // The 800x600 area stays in the middle, the margins show more scenery (up to 159 pixels beyond it)
 Common::Error NGIEngine::initScreen(int width, int height) {
 	initRender(width, height);
 	initGraphics(width + 2 * _wideOfs, height, nullptr);
-	const Graphics::PixelFormat format = _system->getScreenFormat();
+	Graphics::PixelFormat format = _system->getScreenFormat();
 	if (format.isCLUT8())
 		return Common::kUnsupportedColorMode;
+	format = _game->screenFormat(format);
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
 	if (_gameVersion >= 202104 && usesXMLProject()) {
 		// the texture sizes of the project are needed (CRender::Init is part of CGame::Create)
@@ -617,7 +637,7 @@ Common::Error NGIEngine::run() {
 		_currentScene->render();
 		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
 			_currentScene->renderDebug();
-		_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, height);
+		presentRect(0, 0, _backgroundSurface.w, height);
 		_system->updateScreen();
 		debugC(1, kDebugDrawing, "Presented first Full Pipe frame for scene %d", _currentScene->_sceneId);
 		// the launcher (or -x) loads a save when the game stands: the main screen is shown first
@@ -924,7 +944,7 @@ void NGIEngine::drawFrame(byte brightness) {
 	_frameBrightness = brightness;
 	_render.renderScene();
 	frameTimesMark(kFramePartDraw);
-	_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
+	presentRect(0, 0, _backgroundSurface.w, _backgroundSurface.h);
 }
 
 Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool redraw) {
@@ -1001,7 +1021,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			_render.drawWidescreenOfs();
 			if (usesXMLProject() && _inputController)
 				_inputController->render();
-			_system->copyRectToScreen(_backgroundSurface.getPixels(), _backgroundSurface.pitch, 0, 0, _backgroundSurface.w, _backgroundSurface.h);
+			presentRect(0, 0, _backgroundSurface.w, _backgroundSurface.h);
 		}
 	} else if (drawn) {
 		// drawn at the start of the call

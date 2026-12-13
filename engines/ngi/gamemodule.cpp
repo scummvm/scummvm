@@ -66,6 +66,10 @@ Scene *GameModule::findScene(int sceneId) {
 	return _vm->_gameProject->findScene(sceneId);
 }
 
+Graphics::PixelFormat GameModule::screenFormat(const Graphics::PixelFormat &host) {
+	return host;
+}
+
 InteractionController *GameModule::createInteractionController() {
 	return new InteractionController();
 }

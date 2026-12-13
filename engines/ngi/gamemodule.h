@@ -23,6 +23,7 @@
 #define NGI_GAMEMODULE_H
 
 #include "common/error.h"
+#include "graphics/pixelformat.h"
 #include "common/str.h"
 
 namespace NGI {
@@ -96,6 +97,8 @@ public:
 	/** The scene of the id, null when there is none (the project of the game) */
 	virtual Scene *findScene(int sceneId);
 	virtual void updateScrollSpeed() {}
+	/** The format of the virtual screen (the format of the host is the default) */
+	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */
