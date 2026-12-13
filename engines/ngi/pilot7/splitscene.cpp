@@ -21,10 +21,55 @@
 
 #include "ngi/ngi.h"
 #include "ngi/pilot7/pilot7.h"
+#include "ngi/pilot7/framework.h"
 
 namespace NGI {
 
 namespace Pilot7 {
+
+// SplitScene_ctorFromArchive (43F510), the load is the one of Scene
+SplitScene::SplitScene() : Scene(), _divider(nullptr) {
+	memset(&_viewports, 0, sizeof(_viewports));
+}
+
+// SplitScene_setViewports (43F680)
+bool SplitScene::setViewports(const SplitViewports &viewports) {
+	_viewports = viewports;
+
+	PictureObject *divider = findPictureObjectById(static_cast<uint16>(_viewports._dividerId), 0);
+
+	_divider = divider ? divider->getTexture() : nullptr;
+
+	return true;
+}
+
+// SplitScene_render (43F550)
+void SplitScene::render(bool clear) {
+	if (clear)
+		g_ngi->_backgroundSurface.clear(0);
+
+	const bool savedActive = g_ngi->_drawClipActive;
+	const Common::Point savedOrigin = g_ngi->_drawOrigin;
+	const Common::Rect savedClip = g_ngi->_drawClip;
+
+	g_ngi->_drawClipActive = true;
+
+	g_ngi->_drawOrigin = Common::Point(_viewports._dest1[0] - _viewports._src1[0], _viewports._dest1[1] - _viewports._src1[1]);
+	g_ngi->_drawClip = Common::Rect(_viewports._src1[0], _viewports._src1[1], _viewports._src1[2], _viewports._src1[3]);
+	Scene::render(false);
+
+	g_ngi->_drawOrigin = Common::Point(_viewports._dest2[0] - _viewports._src2[0], _viewports._dest2[1] - _viewports._src2[1]);
+	g_ngi->_drawClip = Common::Rect(_viewports._src2[0], _viewports._src2[1], _viewports._src2[2], _viewports._src2[3]);
+	Scene::render(false);
+
+	g_ngi->_drawClipActive = savedActive;
+	g_ngi->_drawOrigin = savedOrigin;
+	g_ngi->_drawClip = savedClip;
+
+	// guard: a scene without the divider picture
+	if (_divider)
+		_divider->render(_viewports._dest1[2] + 1, _viewports._dest1[1], 0, 0);
+}
 
 } // End of namespace Pilot7
 

@@ -52,6 +52,9 @@
 #include "ngi/xmlwriter.h"
 #include "backends/keymapper/keymapper.h"
 
+#include "ngi/detection.h"
+#include "ngi/pilot7/framework.h"
+
 #include "ngi/fullpipe/constants.h"
 
 #include "common/algorithm.h"
@@ -519,7 +522,12 @@ void SceneTag::loadScene() {
 	Common::ScopedPtr<Common::SeekableReadStream> file(arch->createReadStreamForMember(fname));
 
 	delete _scene;
-	_scene = new Scene();
+
+	// createSceneObjectByClass (405EB0): pilot7 makes the scene by its id
+	if (g_ngi->getGameGID() == GID_PILOT7)
+		_scene = Pilot7::createSceneObjectByClass(_sceneId);
+	else
+		_scene = new Scene();
 
 	MfcArchive archive(file.get());
 
