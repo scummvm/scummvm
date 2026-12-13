@@ -79,7 +79,7 @@ void Rain::ClearImpactRain() {
 	}
 }
 
-static int drawRainLine(Graphics::ManagedSurface &target, const Exterior &exterior, IVec3 a, IVec3 b, byte color, Common::Rect &dirty) {
+static int drawRainLine(Graphics::ManagedSurface &target, const Exterior &exterior, IVec3 a, IVec3 b, byte color, Common::Rect &dirty, Common::Array<ComputedVertex> *points) {
 	const auto clip = [](IVec3 &from, const IVec3 &to, int32 IVec3::*axis, int max) {
 		const int32 bound = CLIP<int32>(from.*axis, 0, max);
 		const int64 dist = int64(bound) - from.*axis;
@@ -115,7 +115,15 @@ static int drawRainLine(Graphics::ManagedSurface &target, const Exterior &exteri
 		const int32 z = a.z + (steps ? int64(b.z - a.z) * i / steps : 0);
 		const int64 diff = ((exterior.depthAt(a.x, a.y, target.w) * factor) >> 16) - ((z * factor) >> 16) + 100;
 		if (diff >= 0) {
-			*(byte *)target.getBasePtr(a.x, a.y) = color;
+			if (points) {
+				ComputedVertex point;
+				point.x = a.x;
+				point.y = a.y;
+				point.intensity = color;
+				points->push_back(point);
+			} else {
+				*(byte *)target.getBasePtr(a.x, a.y) = color;
+			}
 			flags |= 1;
 			if (diff < 200) {
 				flags |= 2;
@@ -152,6 +160,9 @@ void Rain::AffRain() {
 	const int32 clipZFar = exterior.farClip();
 	const int32 startZFog = exterior.fogStart();
 	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	Common::Array<ComputedVertex> points;
+	Common::Array<ComputedVertex> *batch = renderer->inScene() ? &points : nullptr;
 	Common::Rect dirty;
 
 	for (int32 i = 0; i < MAX_RAIN; i++) {
@@ -179,8 +190,8 @@ void Rain::AffRain() {
 			int32 x1 = x + xp;
 
 			// Draw splashes against the same depth plate as the drops.
-			drawRainLine(target, exterior, IVec3(x, y, z), IVec3(x0, y - yp, z), c, dirty);
-			drawRainLine(target, exterior, IVec3(x, y, z), IVec3(x1, y - yp, z), c, dirty);
+			drawRainLine(target, exterior, IVec3(x, y, z), IVec3(x0, y - yp, z), c, dirty, batch);
+			drawRainLine(target, exterior, IVec3(x, y, z), IVec3(x1, y - yp, z), c, dirty, batch);
 
 			if (dt && !yp) {
 				InitOneRain(&TabRain[i]);
@@ -206,7 +217,7 @@ void Rain::AffRain() {
 
 			int32 c = boundRuleThree(16 * 3 + 10, 16 * 3 + 3, clipZFar - startZFog, depth);
 
-			const int flags = drawRainLine(target, exterior, proj1, proj2, c, dirty);
+			const int flags = drawRainLine(target, exterior, proj1, proj2, c, dirty, batch);
 			if ((flags & 3) == 3) {
 				// Splash
 				TabRain[i].XRain = ((xp & 0xFFFF) | (c << 16));
@@ -216,6 +227,8 @@ void Rain::AffRain() {
 			}
 		}
 	}
+	if (batch)
+		renderer->drawPoints(points, dirty);
 	if (!dirty.isEmpty()) {
 		_engine->_redraw->addRedrawArea(dirty.left, dirty.top, dirty.right - 1, dirty.bottom - 1);
 	}
