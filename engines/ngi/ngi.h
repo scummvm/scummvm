@@ -365,7 +365,7 @@ public:
 	Common::ScopedPtr<MessageQueueBuilder> _messageQueueBuilder;
 	Common::ScopedPtr<Debugger> _debugger;
 	Common::ScopedPtr<ChapterManager> _chapterManager;
-	/** CSingleton<CStateManager>: objstates.xml (201509 and later), null in older builds */
+	/** CSingleton<CStateManager>: objstates.xml (201501 and later), null in older builds */
 	Common::ScopedPtr<StateManager> _stateManager;
 	/** CSingleton<CAchievementsManager>: the achievements and their banners (achievements.xml) */
 	Common::ScopedPtr<AchievementsManager> _achievementsManager;
@@ -602,7 +602,7 @@ public:
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave = false) override;
 	Common::String getSaveStateName(int slot) const override;
 
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject() || _gameVersion >= 201509; }
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override { return !usesXMLProject() || _gameVersion >= 201501; }
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 
 	// the extension block of a savegame of an XML project (fullpipe/mobile/savesections.cpp)

@@ -47,7 +47,7 @@ bool canInteractAny(VisibleObject *obj1, VisibleObject *obj2, int invId) {
 
 	InteractionController *intC = getGameLoaderInteractionController();
 
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// no counterpart in the original: the interactions of the object are looked up by key like
 		// FindInteraction does, CanRun decides (D56, goes away with D02)
 		if (!obj2)
@@ -94,7 +94,7 @@ void InteractionController::addInteract(const XmlNode &node, Scene *scene) {
 // CInteractionController::AddInteract(CInteract *) (107988)
 void InteractionController::addInteract(Interact *interaction) {
 	_interactions.push_back(interaction);
-	if (g_ngi->_gameVersion < 201509)
+	if (g_ngi->_gameVersion < 201501)
 		return;
 
 	uint sceneIndex = 0;
@@ -170,7 +170,7 @@ bool InteractionController::compareInteractions(const Interact *i1, const Intera
 
 // CInteractionController::OnStartQueue (105C18)
 void InteractionController::onStartQueue() {
-	if (!_snapshotTaken && g_ngi->_gameVersion >= 201509)
+	if (!_snapshotTaken && g_ngi->_gameVersion >= 201501)
 		saveXml(true);
 	_snapshotTaken = true;
 }
@@ -182,7 +182,7 @@ void InteractionController::sortInteractions(int sceneId) {
 }
 
 bool InteractionController::handleInteraction(AniObject *subj, VisibleObject *obj, int invId) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// original: FindInteraction(objects) in the stacked scene, then TryStartInteract (GO_MCTL walk)
 		if (!obj)
 			return false;
@@ -585,7 +585,7 @@ Interact::Interact(Scene *scene, const XmlNode &node, int cursor) {
 
 Interact::~Interact() {
 	// the queue of an Android interaction belongs to its scene (CScene::AddInteractionQueue)
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return;
 
 	if (_messageQueue) {
@@ -728,7 +728,7 @@ bool Entrance::load(MfcArchive &file) {
 
 // CInteract::GetObject (105A84)
 VisibleObject *Interact::getObject() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		if (!_object)
 			_object = _scene->findVisibleObject(_objectId, _copy);
 		return _object;
@@ -760,7 +760,7 @@ bool Interact::canBeRunNow(bool checkItem) {
 
 // the CScene +176 list in 201509, the objects of the scene by kind before
 static Common::Array<VisibleObject *> sceneObjects(Scene *scene) {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return scene->_renderables;
 	Common::Array<VisibleObject *> objects;
 	for (PictureObject *picture : scene->_pictureObjects)
@@ -801,7 +801,7 @@ void InteractionController::getAllRunnableInteractions(Scene *scene, Common::Arr
 
 // CInteractionController::FindInteraction(name, 0, 0) (106F58): scene, object, vector order
 Interact *InteractionController::findInteractionByName(const Common::String &name) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		for (const SceneInteractions &scene : _scenes) {
 			for (const ObjectInteractions &object : scene._objects) {
 				for (Interact *interaction : object._interacts) {
@@ -822,7 +822,7 @@ Interact *InteractionController::findInteractionByName(const Common::String &nam
 
 // the first interaction of the name; the scene and the object key narrow the maps
 Interact *InteractionController::findNamedInteraction(const Common::String &name, int sceneId, int objectKey) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		for (const SceneInteractions &scene : _scenes) {
 			if (sceneId && scene._sceneId != sceneId)
 				continue;

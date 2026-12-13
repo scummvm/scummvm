@@ -203,7 +203,7 @@ bool GameLoader::readSavegame(Common::SeekableReadStream &stream) {
 
 		clearGlobalMessageQueueList1();
 		// CSettings::Load: StopAllQueues of the scene of the stack
-		if (g_ngi->_gameVersion >= 201509 && g_ngi->_currentScene)
+		if (g_ngi->_gameVersion >= 201501 && g_ngi->_currentScene)
 			g_ngi->_currentScene->stopAllQueues();
 
 		if (g_ngi->_currentScene)

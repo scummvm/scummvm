@@ -100,7 +100,7 @@ protected:
 
 class Phase : public StaticPhase {
  public:
-	/** CPhase +4, +8 (x, y): floats from 201509; the archives keep ints in the texture (_x, _y) */
+	/** CPhase +4, +8 (x, y): floats from 201501; the archives keep ints in the texture (_x, _y) */
 	float _offsetX = 0.0f;
 	float _offsetY = 0.0f;
 	int _someX;
@@ -190,12 +190,12 @@ class Movement : public GameObject {
 	bool _reverse = false;
 	/** CMovement +63: false holds the frame, the phase timer stands (SetCurFrame) */
 	bool _timerRuns = true;
-	/** CMovement +80, +84 (>= 201509): the slide, for the phases with the flag 1 (x) or 2 (y) */
+	/** CMovement +80, +84 (>= 201501): the slide, for the phases with the flag 1 (x) or 2 (y) */
 	float _slideX = 0.0f;
 	float _slideY = 0.0f;
-	/** CMovement +92 (>= 201509): the last frame of the run, -1 before Start */
+	/** CMovement +92 (>= 201501): the last frame of the run, -1 before Start */
 	int _stopFrame = -1;
-	/** CMovement +116 (>= 201509): the mirror of the run, set by Start and Slide */
+	/** CMovement +116 (>= 201501): the mirror of the run, set by Start and Slide */
 	bool _mirror = false;
 	/** CMovement +40, +44: nIdPrev, nIdNext, resolved by CAniObject::Init */
 	int _prevStaticId = -1;
@@ -323,15 +323,15 @@ class AniObject : public VisibleObject {
 	Common::Array<Statics *> _staticsList;
 	StepArray _stepArray;
 	int16 _field_96;
-	/** the Windows queue id; 0 for _gameVersion >= 201509 (see _queue) */
+	/** the Windows queue id; 0 for _gameVersion >= 201501 (see _queue) */
 	int _messageQueueId;
-	/** CVisibleObject +104 (>= 201509): the queue that moves the object, owned by its scene */
+	/** CVisibleObject +104 (>= 201501): the queue that moves the object, owned by its scene */
 	MessageQueue *_queue = nullptr;
 	int _messageNum;
 	int _animExFlag;
 	/** CAniObject +168: the id of the movement started last, kept when it stops */
 	int _lastMovementId = 0;
-	/** CAniObject +172: the time of the current phase (>= 201509) */
+	/** CAniObject +172: the time of the current phase (>= 201501) */
 	int _movementTime = 0;
 	int _counter;
 	int _targetFrame;
@@ -355,7 +355,7 @@ public:
 	/** CAniObject::GetXmlData (F2BC4); COldAniObject::GetXmlData 161A54 adds isUnlock */
 	void getXmlData(Common::String &text) override;
 
-	/** the Windows view of the position, the pivot (_x/_y hold the top left from 201509) */
+	/** the Windows view of the position, the pivot (_x/_y hold the top left from 201501) */
 	int pivotX() const override;
 	int pivotY() const override;
 	/** the pivot with the fraction of the stored top left */
@@ -377,7 +377,7 @@ public:
 	bool load(MfcArchive &file) override;
 
 	void setPos(int x, int y) override;
-	/** setPos with the fraction kept from 201509 */
+	/** setPos with the fraction kept from 201501 */
 	void setPosF(float x, float y);
 	void setOldAniPos(float x, float y, float z);
 	void setPositionF(float x, float y) override;
@@ -460,7 +460,7 @@ public:
 	bool startMovementAndroid(int movementId, int stopFrame, bool mirror, bool cycled, bool reverse, int startFrame, bool silent);
 	bool startAnimEx(int movid, int parId, int flag1, int flag2);
 	void startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled = false);
-	/** CAniObject::StartSliding (F0E3C), >= 201509: one slide vector for the whole movement */
+	/** CAniObject::StartSliding (F0E3C), >= 201501: one slide vector for the whole movement */
 	bool startSliding(int movementId, bool cycled, int stopFrame, bool mirror, float stepX, float stepY);
 
 	void hide();

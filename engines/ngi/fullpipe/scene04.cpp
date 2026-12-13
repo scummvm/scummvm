@@ -971,7 +971,7 @@ void sceneHandler04_shootKozyawka() {
 				const int pivotY = g_vars->scene04_walkingKozyawka->pivotY();
 				g_vars->scene04_walkingKozyawka->setCurMovement(nullptr);
 				g_vars->scene04_walkingKozyawka->setCurStatics(g_vars->scene04_walkingKozyawka->getStatic(ST_KZW_RIGHT));
-				if (g_ngi->_gameVersion >= 201509)
+				if (g_ngi->_gameVersion >= 201501)
 					g_vars->scene04_walkingKozyawka->setPos(pivotX, pivotY);
 
 				MessageQueue *mq;

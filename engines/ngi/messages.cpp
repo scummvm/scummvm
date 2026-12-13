@@ -234,7 +234,7 @@ float Command::getParamFloat(const char *name, float defaultValue) const {
 // CCommand::SetParamFloat (10F494)
 void Command::setParamFloat(const char *name, float value) {
 	_args[name] = Common::String::format("%f", value);
-	if (g_ngi->_gameVersion >= 201509) // the Windows handlers read the fields
+	if (g_ngi->_gameVersion >= 201501) // the Windows handlers read the fields
 		return;
 	if (!strcmp(name, "x"))
 		_x = (int)value;
@@ -255,7 +255,7 @@ int Command::getParamInt(const char *name, int defaultValue) const {
 // CCommand::SetParamInt (10F384)
 void Command::setParamInt(const char *name, int value) {
 	_args[name] = Common::String::format("%d", value);
-	if (g_ngi->_gameVersion >= 201509) // the Windows handlers read the fields
+	if (g_ngi->_gameVersion >= 201501) // the Windows handlers read the fields
 		return;
 	if (!strcmp(name, "x"))
 		_x = value;
@@ -324,7 +324,7 @@ void Command::setParamBool(const char *name, bool value) {
 
 // CMessageQueueBuilder::AddCmdStartMove (EDBC0)
 void Command::setMovementParams(int aniId, int moveId, int copy, bool cycled, bool mirror, bool reverse, int stopFrame, int startFrame) {
-	if (g_ngi->_gameVersion < 201509) // the Windows handlers read the fields
+	if (g_ngi->_gameVersion < 201501) // the Windows handlers read the fields
 		return;
 	setParamInt("aniId", aniId);
 	setParamInt("copy", copy);
@@ -338,7 +338,7 @@ void Command::setMovementParams(int aniId, int moveId, int copy, bool cycled, bo
 
 // CMessageQueueBuilder::AddCmdStatic (EEA04): the statics by name
 void Command::setStaticParams(int aniId, int staticId, int copy) {
-	if (g_ngi->_gameVersion < 201509)
+	if (g_ngi->_gameVersion < 201501)
 		return;
 	setParamInt("aniId", aniId);
 	setParamString("stat", g_ngi->_gameProject->_objectIds.findName(staticId));
@@ -347,7 +347,7 @@ void Command::setStaticParams(int aniId, int staticId, int copy) {
 
 // CMessageQueueBuilder::AddCmdHide (EDB00)
 void Command::setHideParams(int objectId, int copy) {
-	if (g_ngi->_gameVersion < 201509)
+	if (g_ngi->_gameVersion < 201501)
 		return;
 	setParamInt("objId", objectId);
 	setParamInt("copy", copy);
@@ -365,7 +365,7 @@ bool Command::handleMessage() {
 	const int cnt = dispatch();
 
 	// the queues of the Android build poll their commands, they are not told that one is done
-	if (g_ngi->_gameVersion < 201509 && (_cmd == kCmdMessage || (_excFlags & 1))) {
+	if (g_ngi->_gameVersion < 201501 && (_cmd == kCmdMessage || (_excFlags & 1))) {
 		if (_parId) {
 			MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(_parId);
 			if (mq)
@@ -505,7 +505,7 @@ MessageQueue::MessageQueue() {
 	_field_14 = nullptr;
 	_parId = 0;
 	_id = 0;
-	_listId = g_ngi->_gameVersion >= 201509 ? newQueueId() : 0;
+	_listId = g_ngi->_gameVersion >= 201501 ? newQueueId() : 0;
 	_isFinished = 0;
 	_objectFlags = 0;
 	_counter = 0;
@@ -519,7 +519,7 @@ MessageQueue::MessageQueue(int dataId) {
 	_id = static_cast<int16>(dataId); // the Windows ids are words
 	_listId = g_ngi->_globalMessageQueueList->compact();
 	// a one-run queue made by the code: the scene deletes it after it stops
-	_deleteAfter = g_ngi->_gameVersion >= 201509;
+	_deleteAfter = g_ngi->_gameVersion >= 201501;
 	_isFinished = 0;
 	_objectFlags = 0;
 	_counter = 0;
@@ -580,7 +580,7 @@ MessageQueue::MessageQueue(MessageQueue *src, int parId, int field_38) : GameObj
 	}
 	_field_14 = src->_field_14;
 
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// state 0, index -1; the queue id (+12) and the flags (+8) are not copied
 		_parId = 0;
 		_listId = newQueueId();
@@ -615,7 +615,7 @@ MessageQueue::~MessageQueue() {
 		Command *ex = *it;
 
 		// the 2015 queue owns every command, the Windows one only those with the flag
-		if (ex && (g_ngi->_gameVersion >= 201509 || (ex->_excFlags & 2)))
+		if (ex && (g_ngi->_gameVersion >= 201501 || (ex->_excFlags & 2)))
 			delete ex;
 	}
 
@@ -627,7 +627,7 @@ MessageQueue::~MessageQueue() {
 	}
 
 	// CScene::RemoveQueue
-	if (_scene && g_ngi->_gameVersion >= 201509)
+	if (_scene && g_ngi->_gameVersion >= 201501)
 		_scene->forgetQueue(this);
 
 	finish();
@@ -660,7 +660,7 @@ bool MessageQueue::load(MfcArchive &file) {
 
 // CMessageQueue::Stop (10C838): a2 is "silent", CGame::OnStopQueue is not called
 void MessageQueue::stop(bool silent) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		const int index = _curIndex;
 		_state = 0;
 		if (index != -1) {
@@ -700,7 +700,7 @@ void MessageQueue::setObjectCopyAll(int copyId) {
 }
 
 bool MessageQueue::canInterrupt() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CMessageQueue::CanInterrupt (10C7A0)
 		if (_interruptState == 0)
 			return true;
@@ -716,7 +716,7 @@ bool MessageQueue::canInterrupt() {
 }
 
 bool MessageQueue::run(AniObject *ani) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CScene::RunQueueWithAni / RunQueue: a queue without a scene takes the scene of the animation
 		Scene *scene = _scene;
 		if (!scene && ani) {
@@ -748,12 +748,12 @@ bool MessageQueue::run(AniObject *ani) {
 }
 
 void MessageQueue::update() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// the Android queues poll their commands (update(elapsed))
 		static bool reported = false;
 		if (!reported) {
 			reported = true;
-			warning("STUB/untested: MessageQueue::update() is the event of the Windows queues and does nothing for _gameVersion >= 201509");
+			warning("STUB/untested: MessageQueue::update() is the event of the Windows queues and does nothing for _gameVersion >= 201501");
 		}
 		return;
 	}
@@ -841,9 +841,9 @@ void MessageQueue::removeCommand(uint idx, bool doFree) {
 	_commands.erase(it);
 }
 
-// CAniHandler::MergeQueue (1A8EC8): from 201509 copies of the commands, the source is destroyed
+// CAniHandler::MergeQueue (1A8EC8): from 201501 copies of the commands, the source is destroyed
 void MessageQueue::mergeQueue(MessageQueue *mq) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		for (Common::List<Command *>::iterator it = mq->_commands.begin(); it != mq->_commands.end(); ++it)
 			_commands.push_back(new Command(*it));
 		delete mq;
@@ -856,7 +856,7 @@ void MessageQueue::mergeQueue(MessageQueue *mq) {
 }
 
 void MessageQueue::next() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		nextCommand();
 		return;
 	}
@@ -933,7 +933,7 @@ void MessageQueue::run(int interruptState) {
 // CMessageQueue::Execute (10F59C): the queue polls (Update), the executors do not report back
 void MessageQueue::execute(Command *cmd) {
 	MessageQueue *outer = s_executingQueue;
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		// the Windows scene code finds the queue of a command by this number (getMessageQueueById)
 		cmd->_parId = _listId;
 		s_executingQueue = this;
@@ -1855,7 +1855,7 @@ int MessageQueue::activateExCommandsByKind(int kind) {
 }
 
 MessageQueue *GlobalMessageQueueList::getMessageQueueById(int id) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// the queues belong to their scenes (CScene +212 / +236), ids are never reused
 		if (id <= 0 || !g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
 			return nullptr;
@@ -1903,7 +1903,7 @@ void GlobalMessageQueueList::disableQueueById(int id) {
 }
 
 int GlobalMessageQueueList::compact() {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return newQueueId();
 
 	Common::Array<bool> useList(size() + 2);
@@ -1958,7 +1958,7 @@ void clearGlobalMessageQueueList1() {
 	clearMessages();
 
 	// 201509: queues stay with their scenes (CGame::DoSetScene); stopAllQueues stops them
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return;
 
 	g_ngi->_globalMessageQueueList->clear();
@@ -2166,7 +2166,7 @@ void updateGlobalMessageQueue(int id, int objid) {
 }
 
 bool runQueue(int queueId, int flags) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CScene::RunQueue(scene, id, 4, 0): own interrupt state, not the Windows flags
 		return g_ngi->_currentScene && g_ngi->_currentScene->runQueue(queueId, 4);
 	}
@@ -2189,7 +2189,7 @@ bool runQueue(int queueId, int flags) {
 }
 
 bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CScene::RunQueueByIdWithAni (12263E): kBehaviorQueue (8) is interrupt state 3
 		Scene *where = scene ? scene : g_ngi->_currentScene;
 		return where && where->runQueueWithAni(queueId, obj, flags == kBehaviorQueue ? 3 : 4);

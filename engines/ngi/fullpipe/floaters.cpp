@@ -127,7 +127,7 @@ static double doubleFromWords(uint32 hi, uint32 lo) {
 }
 
 void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		addFlyAndroid(x, y, priority, flags);
 		return;
 	}
@@ -202,7 +202,7 @@ void FlyPack::addFlyAndroid(int x, int y, int priority, int flags) {
 }
 
 void FlyPack::onUpdate(uint32 elapsed) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		onUpdateAndroid(elapsed);
 		return;
 	}
@@ -438,7 +438,7 @@ void FlyPack::onUpdateAndroid(uint32 elapsed) {
 }
 
 void FlyPack::deleteAllFlies() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		deleteAllFliesAndroid();
 		return;
 	}

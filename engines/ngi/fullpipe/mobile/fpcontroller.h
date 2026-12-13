@@ -196,7 +196,7 @@ protected:
 	float _lastTargetY = 0; // +76
 	float _failedTargetX = 0; // +80: where the hero could not be sent
 	float _failedTargetY = 0; // +84
-	/** +20: walk queue, +24: interaction queue; the hero holds one (_gameVersion >= 201509) */
+	/** +20: walk queue, +24: interaction queue; the hero holds one (_gameVersion >= 201501) */
 	MessageQueue *_walkQueue = nullptr;
 	MessageQueue *_interactionQueue = nullptr;
 	VisibleObject *_interactObject = nullptr; // +88: the object of the interaction under the cursor

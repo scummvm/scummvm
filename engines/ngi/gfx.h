@@ -277,7 +277,7 @@ class GameObject : public GObject {
 	uint getKey() const { return static_cast<uint16>(_id) | (static_cast<uint>(static_cast<uint16>(_copyId)) << 16); }
 	void setFlags(int16 flags) { _flags = flags; }
 	void clearFlags() { _flags = 0; }
-	/** CGameObject::GetName (149164): the name of the id from 201509, else the title of the archive */
+	/** CGameObject::GetName (149164): the name of the id from 201501, else the title of the archive */
 	Common::String getName();
 };
 
@@ -355,7 +355,7 @@ class VisibleObject : public GameObject {
 	/** CVisibleObject::GetCenter / SetCenter: the center of the texture window */
 	Common::Point getCenter() const;
 	void setCenter(Common::Point center);
-	/** CVisibleObject::GetCenter (126D3C), SetCenter (126DBC) in floats (>= 201509) */
+	/** CVisibleObject::GetCenter (126D3C), SetCenter (126DBC) in floats (>= 201501) */
 	Vector2 getCenterF() const;
 	void setCenterF(float x, float y);
 	/** writes +40, +44 as they are */
@@ -379,7 +379,7 @@ class VisibleObject : public GameObject {
 	/** CVisibleObject::GetTexture (FF5CC), IsTextureLoaded (FF5D0): none for the base */
 	virtual Texture *getTexture() const { return nullptr; }
 	virtual bool isTextureLoaded() const { return false; }
-	/** CVisibleObject::Render (126FCC), slot 28, for >= 201509: the texture minus the scroll */
+	/** CVisibleObject::Render (126FCC), slot 28, for >= 201501: the texture minus the scroll */
 	virtual void render(Common::Point scroll = Common::Point());
 	/** CVisibleObject::RenderAtPos (1270B8) for >= 201509: the texture at the position */
 	void renderAtPos(int x, int y, bool unscaled = false);

@@ -68,7 +68,7 @@ class Interact : public CObject {
 	Common::String _actionName;
 	float _activity = 1.0f; // CInteract act: below 0.9999 the interaction cannot run
 
-	// CInteract fields at _gameVersion >= 201509; _messageQueue (+24) belongs to the scene
+	// CInteract fields at _gameVersion >= 201501; _messageQueue (+24) belongs to the scene
 	/** +12: child DESCRIPTION of the XML node */
 	Common::String _description;
 	/** +20: cursor type (attribute "cursor", else the controller's) */
@@ -101,7 +101,7 @@ class Interact : public CObject {
 
 	bool load(MfcArchive &file) override;
 	bool canRun(VisibleObject *obj1, VisibleObject *obj2, int invId);
-	/** CInteract::CanRun (105E48), _gameVersion >= 201509: the item is the cursor controller's */
+	/** CInteract::CanRun (105E48), _gameVersion >= 201501: the item is the cursor controller's */
 	bool canRun();
 	bool isOverlapping(AniObject *subj, VisibleObject *obj);
 	/** CInteract::GetObject (105A84): the object, looked up in its scene (FindVis) */
@@ -157,7 +157,7 @@ public:
  private:
 	InteractionList _interactions;
 	static bool compareInteractions(const Interact *i1, const Interact *i2);
-	/** CInteractionController +8 (_gameVersion >= 201509): map<scene, map<object key, vector>> */
+	/** CInteractionController +8 (_gameVersion >= 201501): map<scene, map<object key, vector>> */
 	Common::Array<SceneInteractions> _scenes;
 	SceneInteractions *findSceneInteractions(int sceneId);
 	ObjectInteractions *findObjectInteractions(int sceneId, int objectKey);

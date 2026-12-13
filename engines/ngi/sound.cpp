@@ -337,7 +337,7 @@ void Sound::updateVolume() {
 
 void Sound::setPanAndVolumeByStaticAni() {
 	// the 2015 build does not pan by the position of the animation
-	if (!_objectId || g_ngi->_gameVersion >= 201509)
+	if (!_objectId || g_ngi->_gameVersion >= 201501)
 		return;
 
 	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(_objectId);
@@ -450,7 +450,7 @@ void Sound::attenuateByFlag(int flags) {
 
 // CSound::Play (125338)
 void Sound::play(int loop, int creator, float volume, float pan, int sceneId) {
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		playWave(loop, sceneId);
 		return;
 	}
@@ -558,7 +558,7 @@ bool Sound::isPaused(int sceneId) const {
 
 // CSound::Pause (124C30), CSound::Resume (124D10)
 void Sound::pause(bool paused) {
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		g_ngi->_mixer->pauseHandle(*_handle, paused);
 		return;
 	}
@@ -600,7 +600,7 @@ void Sound::stop() {
 	for (const Audio::SoundHandle &handle : _sources)
 		g_ngi->_mixer->stopHandle(handle);
 	_sources.clear();
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		unloadSample();
 		_hasSource = false;
 		_sceneId = 0;
@@ -816,7 +816,7 @@ void NGIEngine::setMusicSetting(int volume) {
 void NGIEngine::syncSoundSettings() {
 	Engine::syncSoundSettings();
 
-	if (_gameVersion >= 201509) {
+	if (_gameVersion >= 201501) {
 		// the gain of every sound carries the volume (CSound::Attenuate), the mixer takes it at full
 		_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType, Audio::Mixer::kMaxMixerVolume);
 		_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, Audio::Mixer::kMaxMixerVolume);
@@ -892,7 +892,7 @@ void global_messageHandler_handleSound(Command *cmd) {
 		return;
 
 	if (cmd->_z & 1) {
-		if (g_ngi->_gameVersion >= 201509) {
+		if (g_ngi->_gameVersion >= 201501) {
 			snd->play(cmd->_param);
 			return;
 		}

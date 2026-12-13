@@ -170,7 +170,7 @@ class Scene : public Background {
 	float _textOnCursorOfsY = 0.0f;
 	/** CScene +392 (GetCurrentEntranceId): the entrance the scene was shown through, 0 if none */
 	int _currentEntranceId = 0;
-	/** CScene +304 (>= 201509): the "entrance" attribute of SCENE, taken by SetCurrentEntranceId(0) */
+	/** CScene +304 (>= 201501): the "entrance" attribute of SCENE, taken by SetCurrentEntranceId(0) */
 	int _defaultEntranceId = 0;
 	/** CScene::SetCurrentEntranceId (11F6E0) */
 	void setCurrentEntranceId(uint id);
@@ -227,11 +227,11 @@ class Scene : public Background {
 	uint getCurTalkId() const;
 	DialogPart *findDialogPart(uint partId) const;
 	void onGuiEvent(const Common::String &id, const Common::String &event);
-	// CScene +212: the XML queues, owned. From >= 201509 they run in place and Update polls them;
-	// the queues of SC_COMMON are copied in by CFPController::OnSceneInit (shared before 201509)
+	// CScene +212: the XML queues, owned. From >= 201501 they run in place and Update polls them;
+	// the queues of SC_COMMON are copied in by CFPController::OnSceneInit (shared before 201501)
 	Common::Array<MessageQueue *> _messageQueues;
 	Scene *_commonQueueScene = nullptr;
-	/** Queues made by the code (CScene::AddQueue), owned, polled like _messageQueues (>= 201509) */
+	/** Queues made by the code (CScene::AddQueue), owned, polled like _messageQueues (>= 201501) */
 	Common::Array<MessageQueue *> _madeQueues;
 	/** Made queues whose key was taken: the original's map did not take them, they are never polled */
 	Common::Array<MessageQueue *> _unmappedQueues;
@@ -249,7 +249,7 @@ class Scene : public Background {
 	MessageQueue *nextQueueByKey(bool first, uint &key) const;
 	bool isEnteredQueue(const MessageQueue *queue) const;
 	void insertQueue(MessageQueue *queue, uint key);
-	/** CScene +236 (>= 201509): the interaction queues (AddInteractionQueue), owned, polled too */
+	/** CScene +236 (>= 201501): the interaction queues (AddInteractionQueue), owned, polled too */
 	Common::Array<MessageQueue *> _interactionQueues;
 	/** CScene +260: key of the next interaction queue (AddInteractionQueue), 0 after CScene::Init */
 	uint _interactionQueueCounter = 0;

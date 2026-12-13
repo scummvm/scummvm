@@ -608,7 +608,7 @@ void runSetup() {
 				warning("TESTMODE: camera %d, %d", x, y);
 				g_ngi->_currentScene->_x = x;
 				g_ngi->_currentScene->_y = y;
-				if (g_ngi->_gameVersion < 201509)
+				if (g_ngi->_gameVersion < 201501)
 					g_ngi->_sceneRect.moveTo(x, y);
 			}
 		} else if (key == "ladder") {
@@ -735,7 +735,7 @@ void testmode_getInfo(TestInfo &info) {
 	info.mouse = g_ngi->_mouseScreenPos;
 	info.mouseInScene = info.mouse + info.camera;
 
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// the queues belong to the scene: the ones that run (the made ones have no name)
 		for (const MessageQueue *queue : scene->_messageQueues) {
 			if (queue->_state != 0)
@@ -1151,7 +1151,7 @@ void testmode_update(uint32 elapsed) {
 		g_setupDone = true;
 		runSetup();
 		// an earlier scene leaves Dude in the shared animation handler, a direct boot has to do it
-		if (g_ngi->_gameVersion >= 201509 && g_ngi->_aniHandler)
+		if (g_ngi->_gameVersion >= 201501 && g_ngi->_aniHandler)
 			g_ngi->_aniHandler->attachObject(hero->_id);
 	}
 	if (!g_spot)
@@ -1169,7 +1169,7 @@ void testmode_update(uint32 elapsed) {
 		const int margin = scene._dims.x > g_ngi->gameWidth() ? g_ngi->_wideOfs : 0;
 		scene._x = CLIP(spot->cameraX, margin, MAX(margin, scene._dims.x - g_ngi->gameWidth() - margin));
 		scene._y = 0;
-		if (g_ngi->_gameVersion < 201509)
+		if (g_ngi->_gameVersion < 201501)
 			g_ngi->_sceneRect.moveTo(scene._x, scene._y);
 		// a test run does not wait for the demo scroll of scene 4
 		if (spot->sceneId == SC_4)

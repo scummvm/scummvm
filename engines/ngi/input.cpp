@@ -603,9 +603,9 @@ void CursorController::repopulateHitObjects(Scene *scene) {
 		scene = g_ngi->getCurrentScene();
 	}
 
-	if (scene && !(g_ngi->_gameVersion >= 201509 && g_ngi->_sceneSetting)) {
+	if (scene && !(g_ngi->_gameVersion >= 201501 && g_ngi->_sceneSetting)) {
 		Common::Array<VisibleObject *> hit;
-		if (g_ngi->_gameVersion >= 201509) {
+		if (g_ngi->_gameVersion >= 201501) {
 			// CScene +176 in its list order, CVisibleObject::Hit(x, y, 256)
 			for (VisibleObject *object : scene->_renderables) {
 				if (!(object->_flags & 4))

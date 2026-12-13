@@ -246,7 +246,7 @@ void PictureObject::setTexture(Texture *texture, bool unloadOld) {
 
 // CPictureObject::IsTextureLoaded (119BE6): the texture pointer is set, not the pixels
 bool PictureObject::isTextureLoaded() const {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return _picture != nullptr;
 	return _picture && _picture->isTextureLoaded();
 }
@@ -261,7 +261,7 @@ void VisibleObject::render(Common::Point scroll) {
 }
 
 void PictureObject::render(Common::Point scroll) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		VisibleObject::render(scroll);
 		return;
 	}
@@ -296,7 +296,7 @@ void VisibleObject::renderAtPos(int x, int y, bool unscaled) {
 }
 
 void PictureObject::renderAtPos(int x, int y, bool unscaled) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		VisibleObject::renderAtPos(x, y, unscaled);
 		return;
 	}
@@ -349,7 +349,7 @@ bool PictureObject::isPointInside(int x, int y) {
 }
 
 bool PictureObject::hit(int x, int y) {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return visibleHit(x, y);
 	if (_hitregion && _hitregion->_rect)
 		return _hitregion->hit(x, y);
@@ -393,9 +393,9 @@ GameObject::GameObject(Scene *scene) {
 
 GameObject::GameObject(GameObject *src) : GObject(src) {
 	// CGameObject::CGameObject (F2604): the next free copy number of the scene that made the source
-	_copyId = g_ngi->_gameVersion >= 201509 && src->_scene ? src->_scene->getObjectsAmount(src->_id) : 1;
+	_copyId = g_ngi->_gameVersion >= 201501 && src->_scene ? src->_scene->getObjectsAmount(src->_id) : 1;
 	// the flags (+8, visible bit) and the mirror byte (+64) of the source are copied (F2604, 127A28)
-	_flags = g_ngi->_gameVersion >= 201509 ? src->_flags & (4 | 8) : 0;
+	_flags = g_ngi->_gameVersion >= 201501 ? src->_flags & (4 | 8) : 0;
 	_id = src->_id;
 
 	_title = src->_title;
@@ -455,7 +455,7 @@ void GameObject::init(const XmlNode &node) {
 
 // CGameObject::GetName (149164)
 Common::String GameObject::getName() {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_id));
 	return _title;
 }
@@ -661,7 +661,7 @@ Vector2 VisibleObject::getFullSizeF() const {
 
 // CVisibleObject::GetSize (126E3C) in floats
 Vector2 VisibleObject::getSizeF() const {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		Vector2 size = getFullSizeF();
 		size.x *= _windowRight - _windowLeft;
 		size.y *= _windowBottom - _windowTop;
@@ -704,7 +704,7 @@ bool VisibleObject::hitTextureRect(float x, float y) const {
 	Dims size;
 	if (!textureQuad(this, topLeft, size, anchor))
 		return false;
-	const bool floats = g_ngi->_gameVersion >= 201509;
+	const bool floats = g_ngi->_gameVersion >= 201501;
 	const float left = floats ? _x : topLeft.x;
 	const float top = floats ? _y : topLeft.y;
 	// CRender::CalcRotatePoints (11CFD0): the point is turned back about the middle of the window
@@ -725,7 +725,7 @@ Vector2 VisibleObject::getPositionF() const {
 	Common::Point anchor;
 	Dims size;
 	Vector2 position;
-	if (g_ngi->_gameVersion >= 201509 || !textureQuad(this, topLeft, size, anchor)) {
+	if (g_ngi->_gameVersion >= 201501 || !textureQuad(this, topLeft, size, anchor)) {
 		position.x = _x;
 		position.y = _y;
 	} else {
@@ -773,7 +773,7 @@ static void visibleScreenPart(const Scene *scene, float &left, float &top, float
 
 // CVisibleObject::GetRect (127458), CRender::CalcRotatePoints (11CE28, 11CFD0)
 Vector4 VisibleObject::getRect() const {
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		const Common::Rect bounds = getBounds();
 		return Vector4{ (float)bounds.left, (float)bounds.top, (float)bounds.right, (float)bounds.bottom };
 	}
@@ -840,7 +840,7 @@ void VisibleObject::setCenter(Common::Point center) {
 // CVisibleObject::GetCenter (126D3C)
 Vector2 VisibleObject::getCenterF() const {
 	Vector2 center;
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		const Common::Point point = getCenter();
 		center.x = point.x;
 		center.y = point.y;
@@ -854,7 +854,7 @@ Vector2 VisibleObject::getCenterF() const {
 
 // CVisibleObject::SetCenter (126DBC)
 void VisibleObject::setCenterF(float x, float y) {
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		setCenter(Common::Point(static_cast<int>(x), static_cast<int>(y)));
 		return;
 	}

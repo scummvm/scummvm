@@ -193,7 +193,7 @@ class Command : public Message {
 	void setObjectCopy(int copyId);
 	bool handleMessage();
 	/** CMessageQueue::Execute: the handlers get the command, a scene message goes to its controller
-	    by name (ExecuteCmdMsg); the queue polls it, the command is not deleted (>= 201509) */
+	    by name (ExecuteCmdMsg); the queue polls it, the command is not deleted (>= 201501) */
 	int dispatch();
 	void sendMessage();
 	void postMessage();
@@ -249,7 +249,7 @@ class MessageQueue : public GameObject {
 	bool _deleteAfter = false;
 	/** +64: the interrupt state (CanInterrupt, SetIntState); -1 until the first Run of an XML queue */
 	int _interruptState = 0;
-	/** +52: 0 stopped, 1 running (in Next), 2 waiting for the command, 3 paused (>= 201509) */
+	/** +52: 0 stopped, 1 running (in Next), 2 waiting for the command, 3 paused (>= 201501) */
 	int _state = 0;
 	/** +56: the current command, -1 when not running; the commands stay in the queue */
 	int _curIndex = -1;
@@ -284,18 +284,18 @@ class MessageQueue : public GameObject {
 	Command *getCommandByIndex(uint idx);
 	void removeCommand(uint idx, bool doFree);
 
-	/** the commands of mq go to the end; from 201509 they are copied and mq is deleted */
+	/** the commands of mq go to the end; from 201501 they are copied and mq is deleted */
 	void mergeQueue(MessageQueue *mq);
 
 	void setObjectCopy(int key1, int key2);
 
-	/** `ani` will own `this` if `run` returns true; from _gameVersion >= 201509 the scene owns the
+	/** `ani` will own `this` if `run` returns true; from _gameVersion >= 201501 the scene owns the
 	    queue (Scene::runQueueObject) and polls it in CScene::Update */
 	bool run(AniObject *ani);
 	void update();
 	void next();
 
-	/** The Android queue (>= 201509): Run (10F6F4) starts at the first command, Next (10F690) runs
+	/** The Android queue (>= 201501): Run (10F6F4) starts at the first command, Next (10F690) runs
 	    them (Execute 10F59C) up to one that waits, Update (10FD44) polls it (UpdateCmd*) */
 	void run(int interruptState);
 	/** CMessageQueue::Next (10F690) */

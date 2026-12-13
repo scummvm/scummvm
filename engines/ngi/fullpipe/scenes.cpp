@@ -560,8 +560,8 @@ void NGIEngine::sceneAutoScrolling() {
 void NGIEngine::updateSceneLogic(uint32 elapsed) {
 	testmode_update(elapsed);
 
-	// before 201509 the controller is made here at the first use of the scene
-	if (_currentScene && _gameVersion < 201509)
+	// before 201501 the controller is made here at the first use of the scene
+	if (_currentScene && _gameVersion < 201501)
 		ensureSceneController(*_currentScene);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
@@ -603,7 +603,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 
 		clearGlobalMessageQueueList1();
 		removeMessageHandler(2, -1);
-		if (_gameVersion >= 201509) {
+		if (_gameVersion >= 201501) {
 			// CGame::DoSetScene (FE430): CSoundManager::StopAllSoundsByFlag over all sounds
 			_soundManager.stopAllSoundsByFlag(Sound::kSpeech);
 			_soundManager.stopAllSoundsByFlag(Sound::kEffect);
@@ -620,7 +620,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (usesXMLProject()) {
 			// CGame::DoSetScene: the inventory and every scene of the stack are hidden, bottom first
 			scene->resetCurrLoadingObj();
-			if (_gameVersion >= 201509 && _inventory)
+			if (_gameVersion >= 201501 && _inventory)
 				_inventory->onHide();
 			for (uint i = 0; i < _sceneStack.size(); i++)
 				_sceneStack[i]->onHide();
@@ -643,19 +643,19 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		_sceneStack.push_back(scene);
 		dialogController().onSetScene(scene->_sceneId);
 		// the pending scene ends here (+92), what OnShow sets stays for the next pass
-		if (_gameVersion >= 201509)
+		if (_gameVersion >= 201501)
 			_gameLoader->_preloadSceneId = 0;
 		scene->setupRoamingObjects();
-		if (_gameVersion >= 201509)
+		if (_gameVersion >= 201501)
 			_render.setSrcRect(scene->_dims.x, scene->_dims.y, scene->_align, scene->_drawOffset);
 		// CGame::DoSetScene (FE430): a scene entered by entrance 0 keeps the entrance its file gave it
-		if (_gameVersion < 201509)
+		if (_gameVersion < 201501)
 			scene->_currentEntranceId = entrance._id;
 		else if (entrance._id)
 			scene->setCurrentEntranceId(entrance._id);
-		if (_gameVersion >= 201509)
+		if (_gameVersion >= 201501)
 			addSceneInLoadList(scene);
-		if (_gameVersion >= 201509) {
+		if (_gameVersion >= 201501) {
 			scene->onShow();
 		} else {
 			ISceneController &controller = ensureSceneController(*scene);

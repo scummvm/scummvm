@@ -32,7 +32,7 @@ namespace NGI {
 
 // CMovement::GetMovementSize (2015): center to center, floats
 static Vector2 moveSize(Movement *mov, int idx, int dynidx) {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return mov->getCenterMovementSizeF(idx, dynidx);
 	const Common::Point point = mov->getMovementSize(idx, dynidx);
 	Vector2 size;
@@ -43,7 +43,7 @@ static Vector2 moveSize(Movement *mov, int idx, int dynidx) {
 
 // the phases of a movement; the Windows ones count through the dynamic movement
 static int phaseCount(Movement *mov) {
-	if (g_ngi->_gameVersion < 201509 && mov->_currMovement)
+	if (g_ngi->_gameVersion < 201501 && mov->_currMovement)
 		return mov->_currMovement->_phases.size();
 	return mov->_phases.size();
 }
@@ -54,7 +54,7 @@ void AniHandler::detachAllObjects() {
 
 // CMctrlMessageQueue(scene, 1, 1) in 201509, the Windows queue gets a global id
 MessageQueue *AniHandler::newQueue() {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return new MctrlMessageQueue(_scene, true, 1);
 	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 }
@@ -62,7 +62,7 @@ MessageQueue *AniHandler::newQueue() {
 MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **) {
 	debugC(4, kDebugPathfinding, "AniHandler::makeQueue(*%d, %d, id, res, point)", ani->_id, staticsIndex);
 
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return makeQueueAndroid(ani, staticsIndex, staticsId, resStatId, nullptr);
 
 	int idx = getIndex(ani->_id);
@@ -249,7 +249,7 @@ void AniHandler::resetData(int objId) {
 	_items[idx].visitedMovements.clear();
 
 	AniObject *obj;
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// FindAni (F7A08) in the scene of the handler (+8), copy 0
 		if (!_scene) {
 			warning("STUB/untested: CAniHandler::ResetData: the handler has no scene yet (the original reads it unchecked)");
@@ -266,7 +266,7 @@ void AniHandler::resetData(int objId) {
 	debugC(1, kDebugPathfinding, "WWW rebuild. idx: %d, size: %d", idx, obj->_staticsList.size() * obj->_staticsList.size());
 	Common::Array<Statics *> staticsList(obj->_staticsList);
 	Common::Array<Movement *> movements(obj->_movements);
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CAniObject keeps both in a std::map<id, ...> and CAniHandler::ResetData walks them in id order;
 		// seekWay keeps the first of two equal chains, so the order decides which movements are used
 		Common::sort(staticsList.begin(), staticsList.end(), [](Statics *a, Statics *b) { return (uint16)a->_id < (uint16)b->_id; });
@@ -302,7 +302,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	if (!mkQueue->ani)
 		return nullptr;
 
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return makeRunQueueAndroid(mkQueue);
 
 	Movement *mov = mkQueue->ani->currMovement();

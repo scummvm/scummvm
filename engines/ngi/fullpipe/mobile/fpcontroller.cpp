@@ -178,8 +178,8 @@ FPController &sceneController(Scene &scene) {
 }
 
 ISceneController &ensureSceneController(Scene &scene) {
-	// from 201509 CSplashScreenController::CreateControllers made all of them (1A6B8C)
-	if (!scene._controller && g_ngi->_gameVersion < 201509)
+	// from 201501 CSplashScreenController::CreateControllers made all of them (1A6B8C)
+	if (!scene._controller && g_ngi->_gameVersion < 201501)
 		createSceneController(scene._sceneId); // registers itself in the scene
 	return *scene._controller;
 }
@@ -836,7 +836,7 @@ MessageQueue *FPController::mctlStartMove(float x, float y, bool fuzzy, int stat
 	checkQueues();
 	MotionController *controller = _scene->_motionController.get();
 	if (controller && (fuzzy || controller->_isEnabled) && canInterruptManQueue()) {
-		if (g_ngi->_gameVersion >= 201509) {
+		if (g_ngi->_gameVersion >= 201501) {
 			// MakeQueue (slot 72), the hero's queue stops, the walk runs with the hero as owner (state 0)
 			MessageQueue *queue = controller->makeQueue(hero(), x, y, fuzzy, staticsId, mirror);
 			if (queue) {

@@ -41,7 +41,7 @@ void NGIEngine::loadTexts() {
 
 // CTextContainer::GetText (125834)
 Common::String NGIEngine::getText(const Common::String &id) {
-	loadTexts(); // loaded by CGame::Create from 201509 on, else at first use
+	loadTexts(); // loaded by CGame::Create from 201501 on, else at first use
 	return _textContainer->getText(id);
 }
 
@@ -58,7 +58,7 @@ BitmapFont *NGIEngine::getFont(const Common::String &name) {
 		font->create(Common::Path(Common::String("data/res_") + getResourceLocale()).join("Fonts").join(name));
 		_fonts[name] = font;
 		_fontList.push_back(font.get()); // CFontController::AddFont (FB6E4)
-		if (_gameVersion < 201509) // no CPreloadManager::LoadFonts there
+		if (_gameVersion < 201501) // no CPreloadManager::LoadFonts there
 			font->loadPages();
 	}
 	return _fonts[name].get();

@@ -39,7 +39,7 @@ Inventory2 *getGameLoaderInventory() {
 }
 
 static MotionController *getMotionControllerBySceneId(int16 sceneId) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		Scene *scene = g_ngi->findScene(sceneId);
 		return scene ? scene->_motionController.get() : nullptr;
 	}
@@ -79,7 +79,7 @@ GameLoader::GameLoader() {
 	_inputController = new CursorController();
 
 	// the queues of the 2015 build run their commands themselves (CMessageQueue::Execute), no handlers
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		addMessageHandlerByIndex(global_messageHandler2, 0, 0);
 		insertMessageHandler(global_messageHandler3, 0, 128);
 		insertMessageHandler(global_messageHandler4, 0, 1);
@@ -206,7 +206,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 		}
 	}
 
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CGame::DoSetScene (FE430) takes the entrance id as it is, CScene::Entrance (1225FA) looks it up
 		// in the scene and does nothing when it is not there
 		if (!g_ngi->doSetScene(Entrance(sceneId, entranceId, 0, 0)))
@@ -392,7 +392,7 @@ bool GameLoader::preloadScene(int sceneId, int entranceId) {
 
 	// XML entrances identify their destination directly. The frame loop commits
 	// the pending change once the current dialog has closed.
-	if (g_ngi->_gameVersion >= 201509 || _preloadSceneId != sceneId || _preloadEntranceId != entranceId) {
+	if (g_ngi->_gameVersion >= 201501 || _preloadSceneId != sceneId || _preloadEntranceId != entranceId) {
 		_preloadSceneId = sceneId;
 		_preloadEntranceId = entranceId;
 		return true;
@@ -595,7 +595,7 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 
 // CGame::UpdateContent (FCB24); the result (redraw) is ours, the analytics update is D43
 bool GameLoader::updateContent(int counterdiff) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		g_ngi->_soundManager.update();
 		bool changed = false;
 		Scene *scene = g_ngi->getCurrentScene();

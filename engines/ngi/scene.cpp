@@ -60,16 +60,16 @@
 
 namespace NGI {
 
-// from 201509 the ids are unsigned (PIC ids go up to 63314), _id holds their low word
+// from 201501 the ids are unsigned (PIC ids go up to 63314), _id holds their low word
 static bool isSameId(int id, int wanted) {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		return static_cast<uint16>(id) == static_cast<uint16>(wanted);
 	return id == wanted;
 }
 
 // CGame::FindScene (FD030): the scenes 0, 1 and 2 are the inventory, the wait screen and the splash
 Scene *NGIEngine::findScene(int sceneId) {
-	if (_gameVersion >= 201509) {
+	if (_gameVersion >= 201501) {
 		switch (sceneId) {
 		case 0:
 			return _inventory;
@@ -145,7 +145,7 @@ bool NGIEngine::isInventoryEnabled() {
 // CGame::PushScene (FE1D0): the scene goes on the stack, the sounds below pause
 void NGIEngine::pushScene(int sceneId) {
 	// nothing is pushed while a scene is pending (CGame +92)
-	if (_gameVersion >= 201509 && _gameLoader && _gameLoader->_preloadSceneId) {
+	if (_gameVersion >= 201501 && _gameLoader && _gameLoader->_preloadSceneId) {
 		warning("CGame::PushScene ");
 		return;
 	}
@@ -157,7 +157,7 @@ void NGIEngine::pushScene(int sceneId) {
 	debugC(1, kDebugInfo, "INFO t %u scene %d is pushed", g_system->getMillis(), sceneId);
 	if (!usesXMLProject() && _sceneStack.empty() && _currentScene)
 		_sceneStack.push_back(_currentScene);
-	if (_gameVersion >= 201509 && !scene->_putPrev)
+	if (_gameVersion >= 201501 && !scene->_putPrev)
 		_sceneSetting = true;
 	if (_preloadManager) {
 		// CScene::ResetCurrLoadingObj, CPreloadManager::PushScene: the textures load before the push
@@ -174,10 +174,10 @@ void NGIEngine::pushScene(int sceneId) {
 	Common::Keymapper *mapper = _system->getEventManager()->getKeymapper();
 	mapper->setGameKeymapState("ngi-default", false);
 	mapper->setGameKeymapState("dialog", true);
-	if (_gameVersion >= 201509)
+	if (_gameVersion >= 201501)
 		_render.setSrcRect(scene->_dims.x, scene->_dims.y, scene->_align, scene->_drawOffset);
 	scene->onShow();
-	if (_gameVersion >= 201509)
+	if (_gameVersion >= 201501)
 		_sceneSetting = false;
 }
 
@@ -225,7 +225,7 @@ void NGIEngine::popScene() {
 	_soundManager.stopInScene(scene->_sceneId);
 	_sceneStack.pop_back();
 	// CGame::OnMouseMove (FC920) with the cursor (the scene position goes in as the screen one)
-	if (_gameVersion < 201509 || (!moviePlayer().isPlaying() && !_sceneSetting)) {
+	if (_gameVersion < 201501 || (!moviePlayer().isPlaying() && !_sceneSetting)) {
 		getCurrentScene()->onMouseMove(0, _inputController->_hotSceneX, _inputController->_hotSceneY);
 		if (isInventoryEnabled())
 			_inventory->onMouseMove(0, _inputController->_hotSceneX, _inputController->_hotSceneY);
@@ -233,7 +233,7 @@ void NGIEngine::popScene() {
 	getCurrentScene()->resetCurrLoadingObj();
 	if (!getCurrentScene()->isSoundPaused())
 		_soundManager.resumeInScene(getCurrentScene()->_sceneId);
-	if (_gameVersion >= 201509) {
+	if (_gameVersion >= 201501) {
 		const Scene *top = getCurrentScene();
 		_render.setSrcRect(top->_dims.x, top->_dims.y, top->_align, top->_drawOffset);
 	}
@@ -571,7 +571,7 @@ Scene::~Scene() {
 
 	// an animation of another scene put in here (ANI_REACT, CFPController::OnSceneInit) is not ours
 	for (uint i = 0; i < _aniObjects.size(); i++) {
-		if (g_ngi->_gameVersion < 201509 || _aniObjects[i]->_sceneId == _sceneId || _aniObjects[i]->_copyId)
+		if (g_ngi->_gameVersion < 201501 || _aniObjects[i]->_sceneId == _sceneId || _aniObjects[i]->_copyId)
 			delete _aniObjects[i];
 	}
 
@@ -736,7 +736,7 @@ AniObject *Scene::getAniMan() {
 
 // CScene::FindAniObject (121F54): the own animations, then the roaming map
 AniObject *Scene::findAniObjectById(int obj, int copyId) {
-	if (copyId == -1 && g_ngi->_gameVersion < 201509)
+	if (copyId == -1 && g_ngi->_gameVersion < 201501)
 		return findAniObjectByCopy(obj);
 	for (AniObject *ani : _aniObjects) {
 		if (isSameId(ani->_id, obj) && ani->_copyId == copyId)
@@ -799,7 +799,7 @@ static bool lessByKey(const VisibleObject *a, const VisibleObject *b);
 // CScene::RemoveCopies (124344): own pictures, then animations with a copy number, and the first
 // roaming entry with their id; the roaming parameters stay (D123)
 void Scene::removeCopies() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		Common::Array<VisibleObject *> copies;
 		for (PictureObject *picture : _pictureObjects) {
 			if (picture->_copyId != 0)
@@ -998,7 +998,7 @@ PictureObject *Scene::getNextPictureObject(const PictureObject *picture) const {
 }
 
 PictureObject *Scene::findPictureObjectById(int objId, int flags) {
-	for (uint i = g_ngi->_gameVersion >= 201509 ? 0 : 1; i < _pictureObjects.size(); i++) {
+	for (uint i = g_ngi->_gameVersion >= 201501 ? 0 : 1; i < _pictureObjects.size(); i++) {
 		if (isSameId(_pictureObjects[i]->_id, objId) && _pictureObjects[i]->_copyId == flags)
 			return _pictureObjects[i];
 	}
@@ -1013,7 +1013,7 @@ PictureObject *Scene::findPictureObjectById(int objId, int flags) {
 
 // CScene::FindVisibleObject (122128): pictures, selections, animations, then the roaming map
 VisibleObject *Scene::findVisibleObject(int objectId, int copyId) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		for (PictureObject *picture : _pictureObjects) {
 			if (isSameId(picture->_id, objectId) && picture->_copyId == copyId)
 				return picture;
@@ -1126,7 +1126,7 @@ void Scene::removeSelection(Selection *obj) {
 
 // CScene::AddPicture (122F5C): the copy is renumbered, the list order is D145
 void Scene::addPicture(PictureObject *picture) {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		picture->_copyId = static_cast<int16>(getObjectsAmount(picture->_id));
 	picture->_scene = this;
 	Background::addPicture(picture);
@@ -1136,7 +1136,7 @@ MessageQueue *Scene::findMessageQueue(int messageId) {
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		if (_messageQueues[i]->_sceneKey == (uint)messageId)
 			return _messageQueues[i];
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		for (uint i = 0; i < _madeQueues.size(); i++)
 			if (_madeQueues[i]->_sceneKey == (uint)messageId)
 				return _madeQueues[i];
@@ -1145,15 +1145,15 @@ MessageQueue *Scene::findMessageQueue(int messageId) {
 				return entry._queue;
 	}
 
-	// from >= 201509 CFPController::OnSceneInit has copied the queues of SC_COMMON into the scene
-	if (g_ngi->_gameVersion >= 201509)
+	// from >= 201501 CFPController::OnSceneInit has copied the queues of SC_COMMON into the scene
+	if (g_ngi->_gameVersion >= 201501)
 		return nullptr;
 	return _commonQueueScene ? _commonQueueScene->findMessageQueue(messageId) : nullptr;
 }
 
 // CScene::RunQueue (1225A4)
 bool Scene::runQueue(int queueId, int interruptState, bool setHero) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		MessageQueue *queue = findMessageQueue(queueId);
 		if (!queue)
 			return false;
@@ -1167,7 +1167,7 @@ bool Scene::runQueue(int queueId, int interruptState, bool setHero) {
 
 // CScene::RunQueue (12287E)
 bool Scene::runQueue(MessageQueue *queue, int interruptState, bool setHero) {
-	if (g_ngi->_gameVersion < 201509)
+	if (g_ngi->_gameVersion < 201501)
 		return runQueueObject(queue, nullptr, interruptState);
 	addQueue(queue);
 	queue->run(interruptState);
@@ -1179,7 +1179,7 @@ bool Scene::runQueue(MessageQueue *queue, int interruptState, bool setHero) {
 // CScene::AddQueue (12285A): the counter is the key, a queue added again is entered once more
 void Scene::addQueue(MessageQueue *queue) {
 	queue->_scene = this;
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		if (!isEnteredQueue(queue))
 			_madeQueues.push_back(queue);
 		return;
@@ -1244,7 +1244,7 @@ MessageQueue *Scene::nextQueueByKey(bool first, uint &key) const {
 
 // CScene::RunQueue(queue, state, 0) (12287E) / RunQueueWithAni (1228AE): SetQueue, AddQueue, Run
 bool Scene::runQueueObject(MessageQueue *queue, AniObject *ani, int interruptState) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CScene::RunQueueWithAni (1228AE)
 		ani->setQueue(queue);
 		return runQueue(queue, interruptState);
@@ -1271,7 +1271,7 @@ void Scene::execCmd(Command *cmd, int interruptState) {
 
 // CScene::StopAllQueues (120C40)
 void Scene::stopAllQueues() {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		uint key = 0;
 		for (bool first = true; MessageQueue *queue = nextQueueByKey(first, key); first = false)
 			queue->stop(false);
@@ -1295,7 +1295,7 @@ bool Scene::runQueueWithAni(int queueId, AniObject *ani, int interruptState) {
 	MessageQueue *queue = findMessageQueue(queueId);
 	if (!queue)
 		return false;
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		ani->setQueue(queue);
 		queue->run(interruptState);
 		return true;
@@ -1544,7 +1544,7 @@ void Scene::sortRenderablesPersistent() {
 
 // CScene::AddPicture (122F5C), CScene::AddAni (122E60): the object goes to the end of the list
 void Scene::renderableAdded(VisibleObject *object) {
-	if (g_ngi->_gameVersion >= 201509)
+	if (g_ngi->_gameVersion >= 201501)
 		_renderables.push_back(object);
 }
 
@@ -1552,7 +1552,7 @@ template<typename T>
 void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 	// The XML loader saves the declaration order across pictures and animations.
 	// Binary scenes retain their current list order at equal priority.
-	const bool xml = g_ngi->_gameVersion >= 201509;
+	const bool xml = g_ngi->_gameVersion >= 201501;
 	for (uint i = startIndex + 1; i < list.size(); ++i) {
 		T *object = list[i];
 		uint j = i;
@@ -1585,7 +1585,7 @@ void Scene::render(bool clear) {
 	debugC(6, kDebugDrawing, ">>>>> Scene::render()");
 	if (clear)
 		g_ngi->_backgroundSurface.clear(0);
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		static bool warned = false;
 		if (!warned && _renderables.size() < _pictureObjects.size() + _aniObjects.size() + _roamingObjects.size()) {
 			warned = true;
@@ -1972,7 +1972,7 @@ uint Scene::unloadAdditional() {
 // CScene::OnShow (12129C)
 void Scene::onShow() {
 	_shown = true;
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		if (_physListener)
 			_physListener->onShow();
 		if (_controller)
@@ -2016,7 +2016,7 @@ void Scene::onHide() {
 	for (const VisibleObject *object : _roamingObjects)
 		roamingAnis += object->_objtype == kObjTypeStaticANIObject;
 	debugC(1, kDebugInfo, "INFO ONHIDE scene %d snapshot %d roamingAnis %u roamingPictures %u", _sceneId, _snapshotTaken, roamingAnis, _roamingObjects.size() - roamingAnis);
-	if (g_ngi->_gameVersion < 201509) {
+	if (g_ngi->_gameVersion < 201501) {
 		if (_controller)
 			_controller->onHide();
 		if (_physListener)
@@ -2088,7 +2088,7 @@ bool Scene::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (!_controller || !_controller->onMouseLKeyUpTop(id, sceneX, sceneY)) {
 		if (!_guiManager || !_guiManager->onMouseLKeyUp(id, sceneX, sceneY, _x, _y)) {
 			if (!_controller || !_controller->onMouseLKeyUp(id, sceneX, sceneY)) {
-				if (g_ngi->_gameVersion >= 201509) {
+				if (g_ngi->_gameVersion >= 201501) {
 					InteractionController *interactions = getGameLoaderInteractionController();
 					if (Interact *interact = interactions->findInteraction(sceneX, sceneY)) {
 						debugC(1, kDebugInfo, "INFO t %u INTERACTION %s at %d,%d starts (object %d)", g_system->getMillis(), interact->_actionName.c_str(), (int)sceneX, (int)sceneY,
@@ -2157,10 +2157,10 @@ void Scene::onStartQueue(uint32 queueId, uint32 sceneId) {
 	if (_sceneId == (int)sceneId) {
 		if (_behaviorController)
 			_behaviorController->onStartQueue();
-		if (_serializable || g_ngi->_gameVersion < 201509)
+		if (_serializable || g_ngi->_gameVersion < 201501)
 			_runningQueueId = queueId;
 	}
-	if (!_snapshotTaken && g_ngi->_gameVersion >= 201509) {
+	if (!_snapshotTaken && g_ngi->_gameVersion >= 201501) {
 		updateRoamingsParams();
 		saveXml(true);
 	}
@@ -2213,7 +2213,7 @@ void Scene::message(const Common::String &nameRef, const Common::String &paramRe
 	const Common::String param(paramRef);
 	if (_controller)
 		_controller->onMessage(name, param, queue);
-	if (name == "INTERACT_ENDED" && g_ngi->_gameVersion >= 201509) {
+	if (name == "INTERACT_ENDED" && g_ngi->_gameVersion >= 201501) {
 		if (Interact *interact = getGameLoaderInteractionController()->findInteractionByName(param))
 			interact->_running = false;
 	}
@@ -2409,7 +2409,7 @@ void Scene::initFromDocument() {
 	_sceneId = _id;
 	_sceneName = node.attrStr("title", "empty");
 	if (node.checkAttr("entrance")) {
-		if (g_ngi->_gameVersion >= 201509)
+		if (g_ngi->_gameVersion >= 201501)
 			_defaultEntranceId = ids.find(node.attrStr("entrance", ""));
 		else
 			_currentEntranceId = ids.find(node.attrStr("entrance", ""));
@@ -2941,7 +2941,7 @@ bool Scene::update(int counterdiff) {
 	debugC(6, kDebugDrawing, "Scene::update(%d)", counterdiff);
 
 	bool changed = false;
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		// CScene::Update (120A3E): behaviors, queues check their current command, then objects move
 		if (_shown) {
 			if (_behaviorController)
@@ -2997,7 +2997,7 @@ bool Scene::update(int counterdiff) {
 // CScene::GetCursorType (120C94); the object name next to the cursor is not shown
 // CScene::GetCursorType (120C94)
 int Scene::getCursorType(float x, float y) {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		VisibleObject *object = _printTextOnCursor ? getVisObjVHit((int)x, (int)y) : nullptr;
 		if (object)
 			g_ngi->_inputController->setText(object->_title, _textOnCursorOfsX, _textOnCursorOfsY, _cursorFont);
@@ -3105,7 +3105,7 @@ bool Scene::isAnyoneMoves() const {
 
 // CScene::IsQueuesProcessed (11FB98): a queue that is not stopped (interaction queues first)
 bool Scene::isQueuesProcessed(bool ignoreInterruptState3) const {
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		for (uint i = 0; i < _interactionQueues.size(); i++) {
 			const MessageQueue *queue = _interactionQueues[i];
 			if (queue->_state != 0 && (!ignoreInterruptState3 || queue->_interruptState != 3))
@@ -3175,7 +3175,7 @@ bool Scene::tryInterruptQueues() {
 		if (_interactionQueues[i]->_state != 0)
 			_interactionQueues[i]->tryInterrupt();
 	}
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		uint key = 0;
 		for (bool first = true; MessageQueue *queue = nextQueueByKey(first, key); first = false) {
 			if (queue->_state != 0)

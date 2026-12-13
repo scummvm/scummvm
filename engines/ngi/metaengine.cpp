@@ -54,7 +54,7 @@ Common::Language NGIEngine::getLanguage() const {
 
 bool NGIEngine::isAndroidFullPipe() const {
 	// the scenes of the 2015 revision differ (see ngi.h)
-	return getGameGID() == GID_FULLPIPE && _gameVersion >= 201509;
+	return getGameGID() == GID_FULLPIPE && _gameVersion >= 201501;
 }
 
 Common::Platform NGIEngine::getPlatform() const {

@@ -805,7 +805,7 @@ bool Lift::onButtonUp(VisibleObject *) {
 void Lift::switchToBigView() {
 	g_ngi->_inventory->takeFromCursor(0.0f, 0.0f);
 	g_ngi->pushScene(SC_LIFT);
-	if (g_ngi->_gameVersion >= 201509) {
+	if (g_ngi->_gameVersion >= 201501) {
 		const Scene *bottom = g_ngi->_sceneStack[0];
 		g_ngi->_render.setSrcRect(bottom->_dims.x, bottom->_dims.y, bottom->_align, bottom->_drawOffset);
 	}
