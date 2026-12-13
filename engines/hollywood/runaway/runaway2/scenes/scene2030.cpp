@@ -128,7 +128,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.effect(53);
 			vm.animate(35, 48, 145);
 			vm.say(19, 2);
+			vm.showItem(kSalmon);
 			vm.say(19, 3);
+			vm.hideItem();
 			vm.say(50);
 			vm.goTo(2063);
 		}
@@ -139,10 +141,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(29, 1);
 		vm.animate(26, 0, 47);
 		vm.effect(54);
-		vm.animate(26, 48, 97);
-		vm.give(kClaw);
-		vm.setFlag(kTookClaw);
+		vm.animate(26, 48, 84);
+		vm.changeFlag(kTookClaw);
+		vm.showItem(kClaw);
 		vm.say(29, 2);
+		vm.hideItem();
+		vm.animate(26, 85, 97);
 		break;
 	default:
 		return false;
@@ -157,6 +161,76 @@ const Room kScene2030 = {
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
 	nullptr, 0, performAction
 };
+
+void RunawayEngine::advanceBear() {
+	const uint frame = _npcFrame;
+	const int x = _position.x;
+	switch (frame) {
+	case 0: case 175: _audio.playAmbientEffect(19); break;
+	case 16: case 27: case 32: case 37: case 45: case 47: case 56:
+		_audio.playAmbientEffect(56 + randomVariant(4));
+		break;
+	case 258: case 352:
+		_splashFrame = 1;
+		_audio.playAmbientEffect(53);
+		break;
+	case 317: _audio.playAmbientEffect(18); break;
+	case 385: _audio.playAmbientEffect(142); break;
+	case 410: _audio.playAmbientEffect(143 + randomVariant(2)); break;
+	default: break;
+	}
+
+	switch (frame) {
+	case 61: {
+		if (x < 750) {
+			_npcFrame = 126;
+			break;
+		}
+		const uint choice = randomVariant(100);
+		if (choice < 45)
+			_npcFrame = randomVariant(100) < 60 ? 62 : 85;
+		else if (choice < 60)
+			_npcFrame = choice < 54 ? 244 : 338;
+		break;
+	}
+	case 74:
+		if (x < 750 || !randomVariant(4))
+			++_npcFrame;
+		break;
+	case 84: case 124: case 223: case 243: case 382:
+		_npcFrame = 61;
+		break;
+	case 104: _npcDirection = 1; ++_npcFrame; break;
+	case 105:
+		if (x < 750 || !randomVariant(4)) {
+			_npcDirection = 1;
+			++_npcFrame;
+		}
+		break;
+	case 109:
+		if (x < 750 || !randomVariant(5)) {
+			_npcDirection = 1;
+			++_npcFrame;
+		} else if (!randomVariant(4)) {
+			_npcDirection = -1;
+			--_npcFrame;
+		}
+		break;
+	case 106: case 107: case 108:
+		_npcFrame += _npcDirection;
+		break;
+	case 146: case 456:
+		_npcFrame = x < 700 ? 147 : x < 751 ? 428 : 235;
+		break;
+	case 168: case 487:
+		_npcFrame = x < 680 ? 169 : x < 751 ? 457 : 224;
+		break;
+	case 195: _npcFrame = 384; break;
+	case 421: _npcFrame = x < 751 ? 384 : 196; break;
+	case 337: _npcFrame = 61; break;
+	default: ++_npcFrame; break;
+	}
+}
 
 } // End of namespace Runaway2
 } // End of namespace Hollywood

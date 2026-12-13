@@ -25,10 +25,9 @@
 #include "common/array.h"
 #include "common/language.h"
 #include "common/ptr.h"
-#include "engines/engine.h"
+#include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/runaway1/audio.h"
 #include "hollywood/runaway/runaway1/scenes/intro.h"
-#include "hollywood/runaway/runaway1/menu.h"
 #include "hollywood/runaway/runaway1/saveload.h"
 
 namespace Common {
@@ -49,22 +48,10 @@ class RunawayUI;
 
 // Runaway shares the archive and text formats with Hollywood Monsters, but
 // has its own RGB565 renderer, scene state and audio formats.
-class RunawayEngine : public Engine {
+class RunawayEngine : public RunawayMenuEngine {
 	friend class RunawayConsole;
 
 public:
-	enum RunawayAction {
-		kScrollLeft,
-		kScrollRight,
-		kScrollStart,
-		kScrollEnd,
-		kCancelAction,
-		kSkip,
-		kToggleInventory,
-		kCycleAction,
-		kPauseMenu
-	};
-
 	RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game, bool ios);
 	~RunawayEngine() override;
 
@@ -76,7 +63,7 @@ public:
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
-	bool copySaveThumbnail(Graphics::Surface &thumbnail);
+	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
 	Graphics::HotspotRenderer *createHotspotRenderer() override;
 	bool hideCursorForHotspots() const override { return false; }
@@ -93,14 +80,14 @@ private:
 	Common::Error playIntro(RunawayMenu &menu, byte chapter = 0, RunawayIntro::Mode mode = RunawayIntro::kCompleteIntro);
 	Common::Error startChapter(RunawayMenu &menu, byte chapter, bool continuing = false);
 	Common::Error selectChapter(RunawayMenu &menu);
-	byte unlockedChapter() const;
+	byte unlockedChapter() const override;
+	RunawayMenu::Settings readSettings() const override;
+	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) override;
 	void unlockChapter(byte chapter);
 	Common::Error playEnding(RunawayMenu &menu);
-	int pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters = 0);
-	RunawayMenu::Settings readSettings() const;
-	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults = false);
-	bool changeLanguage(Common::Language language);
-	void present(const Graphics::ManagedSurface &screen);
+	bool changeLanguage(Common::Language language) override;
+	bool menuInventoryOpen() const override;
+	void toggleMenuInventory() override;
 	void updateSoundListener();
 	Common::Point updateUI(uint32 now);
 	Common::Language _language;
@@ -115,7 +102,7 @@ private:
 	Common::ScopedPtr<RunawayScene> _scene;
 	Common::ScopedPtr<RunawayUI> _ui;
 	RunawayPresentation::MouseState _presentationMouse;
-	bool _inPresentation = false, _gameStarted = false, _loadedGame = false;
+	bool _inPresentation = false, _gameStarted = false;
 	bool _pendingDoorClose = false;
 	bool _pendingExitClick = false;
 };

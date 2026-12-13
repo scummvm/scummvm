@@ -153,6 +153,22 @@ bool RunawayCredits::finished() const {
 	return _now - _started >= (uint)(_roll.h - 600) * 10 + 4000 + (_card.empty() ? 500 : 61500);
 }
 
+void RunawayCredits::drawRoll(Graphics::ManagedSurface &screen, const Graphics::ManagedSurface &roll, uint first) {
+	screen.copyRectToSurface(roll, 312, kRunawayViewportTop, Common::Rect(0, first, 400, first + 600));
+	// Native 0x42c8d0 fades thirty rows at each end of the scrolling strip.
+	for (uint y = 0; y < 600; ++y) {
+		const uint level = MIN<uint>(30, MIN(y, 599 - y));
+		if (level == 30)
+			continue;
+		uint16 *pixels = (uint16 *)screen.getBasePtr(312, kRunawayViewportTop + y);
+		for (uint x = 0; x < 400; ++x) {
+			const uint16 p = pixels[x];
+			pixels[x] = (((p >> 11) * level / 30) << 11) |
+				((((p >> 5) & 63) * level / 30) << 5) | ((p & 31) * level / 30);
+		}
+	}
+}
+
 void RunawayCredits::draw(Graphics::ManagedSurface &screen) {
 	screen.clear();
 	const uint elapsed = _now - _started;
@@ -162,20 +178,7 @@ void RunawayCredits::draw(Graphics::ManagedSurface &screen) {
 	}
 	const uint scrollTime = (_roll.h - 600) * 10;
 	if (elapsed < scrollTime + 4500 || _card.empty()) {
-		const uint first = MIN<uint>(_roll.h - 600, elapsed / 10);
-		screen.copyRectToSurface(_roll, 312, kRunawayViewportTop, Common::Rect(0, first, 400, first + 600));
-		// Native 0x42c8d0 fades thirty rows at each end of the scrolling strip.
-		for (uint y = 0; y < 600; ++y) {
-			const uint level = MIN<uint>(30, MIN(y, 599 - y));
-			if (level == 30)
-				continue;
-			uint16 *pixels = (uint16 *)screen.getBasePtr(312, kRunawayViewportTop + y);
-			for (uint x = 0; x < 400; ++x) {
-				const uint16 p = pixels[x];
-				pixels[x] = (((p >> 11) * level / 30) << 11) |
-					((((p >> 5) & 63) * level / 30) << 5) | ((p & 31) * level / 30);
-			}
-		}
+		drawRoll(screen, _roll, MIN<uint>(_roll.h - 600, elapsed / 10));
 		if (elapsed > scrollTime + 4000)
 			dimRunawayViewport(screen, 1000 - MIN<uint>(1000, (elapsed - scrollTime - 4000) * 2));
 	} else {

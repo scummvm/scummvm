@@ -27,11 +27,9 @@
 
 namespace Hollywood {
 namespace Runaway2 {
-namespace {
+static const int kButtonLeft[] = {300, 624};
 
-const int kButtonLeft[] = {300, 624};
-
-int buttonAt(Common::Point mouse) {
+int MenuButtons::at(Common::Point mouse) {
 	for (uint i = 0; i < ARRAYSIZE(kButtonLeft); ++i) {
 		if (Common::Rect(kButtonLeft[i], 0, kButtonLeft[i] + 100, kRunawayViewportTop).contains(mouse))
 			return i;
@@ -39,12 +37,12 @@ int buttonAt(Common::Point mouse) {
 	return -1;
 }
 
-} // End of anonymous namespace
 
 const char *RunawayEngine::itemName(byte id) const {
 	switch (id) {
 	case kPhone: return "CELL PHONE";
 	case kWallet: return "WALLET";
+	case kSalmon: return "SALMON";
 	case kClaw: return "BEAR CLAW";
 	case kStick: return flag(kClawOnStick) ? "BEAR-STYLE FISHING DEVICE" : "HOCKEY STICK";
 	case kChainsaw: return "CHAINSAW";
@@ -63,6 +61,8 @@ uint RunawayEngine::itemFrame(byte id) const {
 	if (id == kStick && flag(kClawOnStick))
 		return 21;
 	if (id == kMooseHead) {
+		if (!has(kAntlers))
+			return kMooseHead - 1;
 		const byte frames[] = {22, 25, 23, 26};
 		return frames[flag(kHeadCut) + 2 * flag(kHeadBleached)];
 	}
@@ -92,24 +92,33 @@ void RunawayEngine::combine(Item first, Item second) {
 	_selected = 0;
 	if ((first == kStick && second == kClaw) || (first == kClaw && second == kStick)) {
 		sayGlobal(120);
-		sayGlobal(120, 1);
+		effect(54);
 		take(kClaw);
-		setFlag(kClawOnStick);
+		changeFlag(kClawOnStick);
+		showItem(kStick);
+		sayGlobal(120, 1);
+		hideItem(false);
 	} else if ((first == kKnife && second == kMooseHead) || (first == kMooseHead && second == kKnife)) {
 		if (flag(kHeadCut)) {
 			sayGlobal(134, 2);
 		} else {
 			sayGlobal(134);
-			setFlag(kHeadCut);
+			effect(139);
+			changeFlag(kHeadCut);
+			showItem(kMooseHead);
 			sayGlobal(134, 1);
+			hideItem(false);
 		}
 	} else if ((first == kBleach && second == kMooseHead) || (first == kMooseHead && second == kBleach)) {
 		if (flag(kHeadBleached)) {
 			sayGlobal(127, 2);
 		} else {
 			sayGlobal(127);
-			setFlag(kHeadBleached);
+			effect(137);
+			changeFlag(kHeadBleached);
+			showItem(kMooseHead);
 			sayGlobal(127, 1);
+			hideItem(false);
 		}
 	} else {
 		sayGlobal(1, randomVariant(3));
@@ -219,11 +228,13 @@ void RunawayEngine::chooseTopic(uint index) {
 }
 
 void RunawayEngine::click(Common::Point mouse, bool alternate) {
+	_idleBody.interact(_roomTime);
+	_portraitRest = _roomTime;
 	if (_speechIndex >= 0) {
 		advanceSpeech();
 		return;
 	}
-	if (!_commands.empty() || _animation || _pendingAction)
+	if (!_commands.empty() || _animation || _pendingAction || _zoomDirection || _portraitIdleStart)
 		return;
 	if (_dialogue) {
 		for (uint i = 0; !alternate && i < _choiceRects.size(); ++i) {
@@ -243,13 +254,13 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		return;
 	}
 	if (mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight) {
-		switch (buttonAt(mouse)) {
+		switch (MenuButtons::at(mouse)) {
 		case 0:
 			_inventory = !_inventory;
 			_alternate = false;
 			break;
 		case 1:
-			openMainMenuDialog();
+			_menuRequested = true;
 			break;
 		}
 		return;
@@ -260,7 +271,9 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		} else if (_selected && _selected != id) {
 			combine((Item)_selected, (Item)id);
 		} else if (_alternate) {
+			showItem((Item)id);
 			sayGlobal(99 + id);
+			hideItem(false);
 			_alternate = false;
 		} else {
 			_selected = _selected == id ? 0 : id;
@@ -290,7 +303,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 }
 
 Common::U32String RunawayEngine::caption(byte id) const {
-	switch (buttonAt(_mouse)) {
+	switch (MenuButtons::at(_mouse)) {
 	case 0: return Common::U32String(_inventory ? "CONTINUE PLAYING" : "INVENTORY");
 	case 1: return Common::U32String("OPTIONS");
 	}
@@ -323,13 +336,11 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	return RunawayStrings::formatActionCaption(Common::U32String(pattern), name, name);
 }
 
-void RunawayEngine::drawButtons() {
-	const uint32 now = _system->getMillis();
+void MenuButtons::draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible) {
 	const uint steps = MIN<uint>(32, (now - _buttonTick) / 20);
 	_buttonTick += (now - _buttonTick) / 20 * 20;
-	const bool visible = _mouse.y < kRunawayViewportTop && _commands.empty() && _speechIndex < 0 && !_animation && !_dialogue;
-	const int hovered = buttonAt(_mouse);
-	for (uint i = 0; i < ARRAYSIZE(_buttons); ++i) {
+	const int hovered = MenuButtons::at(mouse);
+	for (uint i = 0; i < ARRAYSIZE(_buttonFrame); ++i) {
 		byte &frame = _buttonFrame[i];
 		for (uint j = 0; j < steps; ++j) {
 			if (visible && hovered == (int)i) {
@@ -344,16 +355,98 @@ void RunawayEngine::drawButtons() {
 			}
 		}
 		const int x = (frame % 8) * 84, y = (frame / 8) * 84;
-		_screen.copyRectToSurface(_buttons[i], kButtonLeft[i] + 8, 0, Common::Rect(x, y, x + 84, y + 84));
+		screen.copyRectToSurface(_images[i], kButtonLeft[i] + 8, 0, Common::Rect(x, y, x + 84, y + 84));
 	}
 }
 
+void RunawayEngine::updateInventory() {
+	if (!_inventory) {
+		_portraitTick = _portraitRest = _roomTime;
+		_portraitIdleStart = _portraitBlink = _portraitFrame = _portraitPose = _portraitDirection = 0;
+		return;
+	}
+	if (_zoomDirection) {
+		const int steps = (_roomTime - _zoomTick) / 40;
+		_zoomTick += steps * 40;
+		_zoomStep = CLIP(_zoomStep + _zoomDirection * steps, 0, 6);
+		if (_zoomDirection < 0 && !_zoomStep) {
+			_shownItem = _portraitPose = 0;
+			_inventory = !_closeAfterZoom;
+			_zoomDirection = 0;
+		} else if (_zoomDirection > 0 && _zoomStep == 6) {
+			_zoomDirection = 0;
+		}
+	}
+	if (_roomTime - _portraitTick < 60)
+		return;
+	_portraitTick = _roomTime;
+	if (_portraitIdleStart) {
+		const uint frame = (_roomTime - _portraitIdleStart) / 60;
+		if (_portraitIdleBank == 186 && (frame == 3 || frame == 6))
+			_audio.playInventorySound(3 + randomVariant(3));
+		if (frame >= _portraitIdle.frameCount()) {
+			_portraitIdleStart = 0;
+			_portraitRest = _roomTime;
+		}
+		return;
+	}
+	if (_speechIndex >= 0 || _shownItem || !_commands.empty()) {
+		_portraitRest = _roomTime;
+		_portraitFrame = _portraitDirection = 0;
+		if (_portraitPose > 3)
+			_portraitPose = 0;
+	} else if (_portraitDirection) {
+		const int first = _portraitPose == 4 ? 99 : 107;
+		_portraitFrame += _portraitDirection;
+		if (_portraitFrame < first) {
+			_portraitPose = _portraitFrame = _portraitDirection = 0;
+		} else if (_portraitFrame == first + 5) {
+			_portraitDirection = 0;
+		}
+	} else if (!_portraitPose && _roomTime - _portraitRest >= 31000 && _mouse.y >= kRunawayViewportTop) {
+		const uint bank = 186 + 2 * randomVariant(3);
+		Common::File file;
+		if (bank != _portraitIdleBank && (!file.open("RESOURCE.000") || !_portraitIdle.loadInterface(file, bank))) {
+			_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 inventory animation");
+			return;
+		}
+		_portraitIdleBank = bank;
+		_portraitIdleStart = _roomTime;
+	} else if (_portraitPose >= 4) {
+		if (!randomVariant(50))
+			_portraitDirection = -1;
+	} else if (!_portraitPose && !randomVariant(200)) {
+		_portraitPose = 4 + randomVariant(2);
+		_portraitFrame = _portraitPose == 4 ? 99 : 107;
+		_portraitDirection = 1;
+	}
+	if (!_portraitDirection)
+		updateRunawayBlink(_roomTime, _portraitBlink, _random, 50, 180);
+}
+
 void RunawayEngine::drawInterface() {
-	drawButtons();
+	_buttons.draw(_screen, _mouse, _system->getMillis(), _mouse.y < kRunawayViewportTop && _commands.empty() && _speechIndex < 0 && !_animation && !_dialogue);
 	if (_inventory) {
+		const Common::Point origin(0, kRunawayViewportTop);
+		if (_portraitIdleStart) {
+			_portraitIdle.draw(_screen, origin, MIN<uint>(_portraitIdle.frameCount() - 1, (_roomTime - _portraitIdleStart) / 60));
+		} else {
+			static const byte eyes[] = {65, 76, 87, 98, 106, 114};
+			const uint frame = _portraitPose >= 4 ? _portraitFrame : 55 + _portraitPose * 11 +
+				(_speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
+			_portrait.draw(_screen, origin, frame);
+			if (!_portraitDirection)
+				_portrait.draw(_screen, origin, eyes[_portraitPose] - (_portraitBlink != 0));
+		}
 		for (uint i = 0; i < _items.size(); ++i) {
 			const Common::Rect rect = itemRect(i);
-			_icons.draw(_screen, Common::Point(rect.left, rect.top), itemFrame(_items[i]));
+			if (_shownItem && _shownItem == _items[i]) {
+				const Common::Point pos(rect.left + (172 - rect.left) * _zoomStep / 6,
+					rect.top + (kRunawayViewportTop + 106 - rect.top) * _zoomStep / 6);
+				_itemZoom.draw(_screen, pos, itemFrame(_shownItem) * 7 + 6 - _zoomStep);
+			} else if (!_shownItem) {
+				_icons.draw(_screen, Common::Point(rect.left, rect.top), itemFrame(_items[i]));
+			}
 		}
 	}
 	if (_dialogue) {

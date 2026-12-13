@@ -31,6 +31,8 @@ namespace Hollywood {
 class RunawayActor;
 class RunawayAudio;
 
+void updateRunawayBlink(uint32 now, uint32 &until, Common::RandomSource &random, uint chance, uint duration);
+
 // The room actor, inventory portrait and other speakers share the original
 // text-derived mouth shapes (0..5), with a closed-eye set at 6..11.
 class RunawayLipSync {
@@ -49,9 +51,10 @@ private:
 
 class RunawayIdleHead {
 public:
+	enum Layout { kRetail, kMuseum, kTurtleDemo };
 	void reset(uint32 now);
 	void pause(uint32 elapsed);
-	void update(uint32 now, bool enabled, Common::RandomSource &random, bool museum = false);
+	void update(uint32 now, bool enabled, Common::RandomSource &random, Layout layout = kRetail);
 	byte frame() const { return _frame; }
 	bool centered() const { return _step == 6 && _target == 6; }
 

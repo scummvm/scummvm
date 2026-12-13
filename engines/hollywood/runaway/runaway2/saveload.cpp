@@ -26,11 +26,19 @@ namespace Hollywood {
 namespace Runaway2 {
 
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
-	return _room && !_inMovie && !_dialogue && !_animation && _commands.empty() && _speechIndex < 0 && !_walk.active() && !_pendingAction && !_done;
+	return _room && !_inMovie && !_dialogue && !_animation && !_shownItem && _commands.empty() && _speechIndex < 0 && !_walk.active() && !_pendingAction && !_done;
 }
 
 bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
 	return _room && !_inMovie && !_done;
+}
+
+bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
+	if (!_room)
+		return false;
+	drawRoom();
+	createRunawayThumbnail(_screen, thumbnail);
+	return true;
 }
 
 Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
@@ -95,6 +103,8 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	}
 	_commands.clear();
 	memcpy(_flags, flags, sizeof(_flags));
+	if (_room->id == kRiver)
+		_npcFrame = flag(kMadeHole) ? 61 : 0;
 	_returnWait = returnWait;
 	_items = Common::move(items);
 	_position = position;
@@ -103,6 +113,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	_inventory = inventory != 0;
 	_selected = selected;
 	_walk.reset(_position);
+	_loadedGame = _inMenu;
 	return Common::kNoError;
 }
 

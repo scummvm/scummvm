@@ -91,18 +91,18 @@ byte RunawayAudio::mouth(uint32 elapsed) const {
 	return i < _mouth.size() && _mouth[i] <= 8 ? _mouth[i] : 0;
 }
 
-void RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop) {
+uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop) {
 	channel.stop();
 	Common::ScopedPtr<Common::File> file(new Common::File);
 	if (!file->open(Common::Path(archive)))
-		return;
+		return 0;
 	const uint32 count = file->readUint32LE();
 	if (index >= count || 4 + (uint64)count * 9 > (uint64)file->size() || !file->seek(4 + index * 9))
-		return;
+		return 0;
 	const uint32 offset = file->readUint32LE(), size = file->readUint32LE();
 	const byte compressed = file->readByte();
 	if (!size || offset < 4 + count * 9 || (uint64)offset + size > (uint64)file->size() || compressed > 1)
-		return;
+		return 0;
 	Audio::SeekableAudioStream *sound = nullptr;
 	Common::SeekableReadStream *stream = new Common::SeekableSubReadStream(file.release(), offset, (uint64)offset + size, DisposeAfterUse::YES);
 	if (compressed) {
@@ -114,8 +114,15 @@ void RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType
 	} else {
 		sound = Audio::makeWAVStream(stream, DisposeAfterUse::YES);
 	}
-	if (sound)
-		channel.play(_mixer, type, loop ? Audio::makeLoopingAudioStream(sound, 0) : sound, volume);
+	if (!sound)
+		return 0;
+	const uint32 duration = sound->getLength().msecs();
+	channel.play(_mixer, type, loop ? Audio::makeLoopingAudioStream(sound, 0) : sound, volume);
+	return duration;
+}
+
+uint32 RunawayAudio::playMenuSample(uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop) {
+	return play("RESOURCE.S00", index, type, channel, volume, loop);
 }
 
 void RunawayAudio::playMusic(uint index) {
@@ -126,7 +133,12 @@ void RunawayAudio::playEffect(uint index) {
 	play("RESOURCE.S04", index, Audio::Mixer::kSFXSoundType, _effect, 128);
 }
 
+void RunawayAudio::playAmbientEffect(uint index) {
+	play("RESOURCE.S04", index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
+}
+
 void RunawayAudio::roomSound(uint room) {
+	_ambientEffect.stop();
 	_ambience.stop();
 	_music.stop();
 	if (room == kShelter) {

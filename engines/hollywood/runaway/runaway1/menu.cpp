@@ -113,7 +113,7 @@ void drawSavePanel(Graphics::ManagedSurface &screen, const Graphics::ManagedSurf
 bool RunawayMenu::Settings::operator==(const Settings &other) const {
 	return music == other.music && subtitles == other.subtitles && antialias == other.antialias &&
 		fastScrolling == other.fastScrolling && pointerSound == other.pointerSound &&
-		volume == other.volume;
+		volume == other.volume && brightness == other.brightness;
 }
 
 RunawayMenu::~RunawayMenu() { close(); }
@@ -127,7 +127,7 @@ bool RunawayMenu::load(RunawayGameType game, bool multilingual, bool restoredCon
 	_audio.setMuseum(museum);
 	Graphics::ManagedSurface cursors;
 	Common::Array<byte> animation;
-	if (!_font.load(true, museum, _strings.language()) || !_captionFont.load(false, museum, _strings.language()))
+	if (!_font.load(true, museum, _strings->language()) || !_captionFont.load(false, museum, _strings->language()))
 		return false;
 	if (museum) {
 		if (!loadRunawaySurface(Common::Path("panopc2.fnd"), 1024, 600, _background) ||
@@ -217,13 +217,13 @@ void RunawayMenu::captureThumbnail(const Graphics::ManagedSurface &screen) {
 }
 
 void RunawayMenu::close() {
+	release();
 	_audio.stopMusic();
 	_audio.stopEffect();
 	if (_cursorPushed) {
 		CursorMan.popCursor();
 		_cursorPushed = false;
 	}
-	_dragging = kNoControl;
 }
 
 Common::Rect RunawayMenu::labelRect(RunawayStrings::TextId id, int center, int y) const {
@@ -262,9 +262,9 @@ Common::U32String RunawayMenu::caption() const {
 	if (!_notice.empty())
 		return _notice;
 	if (_dragging == kVolume)
-		return _strings.menuHelp("dragVolume");
+		return _strings->menuHelp("dragVolume");
 	if (_confirmation == kConfirmDelete)
-		return _strings.menuHelp("confirmDelete");
+		return _strings->menuHelp("confirmDelete");
 	Control control = controlAt(_mouse);
 	if (_confirmation == kConfirmExit)
 		control = kExit;
@@ -298,7 +298,7 @@ Common::U32String RunawayMenu::caption() const {
 	}
 	if (!help && _page == kSaves)
 		help = _browseMode == kBrowseLoad ? "chooseLoad" : _browseMode == kBrowseDelete ? "chooseDelete" : "save";
-	return help ? _strings.menuHelp(help) : Common::U32String();
+	return help ? _strings->menuHelp(help) : Common::U32String();
 }
 
 Common::U32String RunawayMenu::confirmation() const {
@@ -336,15 +336,24 @@ int RunawayMenu::saveAt(Common::Point mouse) const {
 	return -1;
 }
 
+Common::Rect RunawayMenu::saveArrowRect(bool previous) const {
+	return previous ? Common::Rect(332, 345, 370, 379) : Common::Rect(332, 384, 370, 418);
+}
+
+void RunawayMenu::drawSaveArrow(Graphics::ManagedSurface &screen, bool previous) {
+	const uint16 color = controlAt(_mouse) == (previous ? kPrevious : kNext) ? kHighlight : kNormal;
+	_captionFont.drawChar(screen.surfacePtr(), previous ? 0xa4 : 0xf0, 340, previous ? 355 : 385, color);
+}
+
 Common::Language RunawayMenu::nextLanguage(bool forward) const {
 	const int count = ARRAYSIZE(kRunawayIOSLanguages);
-	const int index = runawayIOSLanguageIndex(_strings.language());
+	const int index = runawayIOSLanguageIndex(_strings->language());
 	return kRunawayIOSLanguages[(index + (forward ? 1 : count - 1)) % count].language;
 }
 
 void RunawayMenu::refreshLanguage() {
-	_font.setLanguage(_strings.language());
-	_captionFont.setLanguage(_strings.language());
+	_font.setLanguage(_strings->language());
+	_captionFont.setLanguage(_strings->language());
 	_notice.clear();
 }
 
@@ -363,9 +372,9 @@ RunawayMenu::Control RunawayMenu::controlAt(Common::Point mouse) const {
 	if (_canSave && inventoryRect().contains(mouse))
 		return kOpenInventory;
 	if (_page == kSaves) {
-		if (Common::Rect(332, 345, 370, 379).contains(mouse) && _firstSave > 0)
+		if (saveArrowRect(true).contains(mouse) && _firstSave > 0)
 			return kPrevious;
-		if (Common::Rect(332, 384, 370, 418).contains(mouse) && _firstSave + 12 < (int)_saves.size())
+		if (saveArrowRect(false).contains(mouse) && _firstSave + 12 < (int)_saves.size())
 			return kNext;
 		return kNoControl;
 	}
@@ -712,8 +721,8 @@ RunawayMenu::Command RunawayMenu::key(const Common::KeyState &keyState) {
 			switch (keyState.keycode) {
 			case Common::KEYCODE_LEFT: --next; break;
 			case Common::KEYCODE_RIGHT: ++next; break;
-			case Common::KEYCODE_UP: next -= 3; break;
-			case Common::KEYCODE_DOWN: next += 3; break;
+			case Common::KEYCODE_UP: next -= saveColumns(); break;
+			case Common::KEYCODE_DOWN: next += saveColumns(); break;
 			case Common::KEYCODE_PAGEUP: next -= 12; break;
 			case Common::KEYCODE_PAGEDOWN: next += 12; break;
 			case Common::KEYCODE_HOME: next = 0; break;
@@ -830,22 +839,31 @@ void RunawayMenu::drawSaves(Graphics::ManagedSurface &screen) {
 		drawLabel(screen, RunawayStrings::kSave, 690, 518, true, kAcceptName);
 		return;
 	}
+	drawSaveGrid(screen);
+}
+
+void RunawayMenu::drawSaveGrid(Graphics::ManagedSurface &screen) {
 	for (uint i = 0; i < 12 && _firstSave + i < _saves.size(); ++i) {
 		const SaveStateDescriptor &entry = _saves[_firstSave + i];
 		const Common::Rect rect = saveRect(i);
 		const bool selected = (_confirmation != kNoConfirmation || _page == kName) ?
 			entry.getSaveSlot() == _selectedSlot : _focusedSave == (int)(_firstSave + i);
+		drawSaveFrame(screen, rect, selected);
 		if (entry.getSaveSlot() == _newSlot)
 			drawThumbnail(screen, _thumbnail, rect, !selected);
 		else if (entry.getThumbnail())
 			drawThumbnail(screen, *entry.getThumbnail(), rect, !selected);
-		_captionFont.drawMenuString(screen.surfacePtr(), Common::U32String::format("%u", _firstSave + i + 1),
-			rect.left, rect.top + 116, rect.width(), selected ? kHighlight : kNormal, Graphics::kTextAlignCenter);
+		drawSaveNumber(screen, rect, _firstSave + i + 1, selected);
 	}
 	if (_firstSave > 0)
-		_captionFont.drawChar(screen.surfacePtr(), 0xa4, 340, 355, controlAt(_mouse) == kPrevious ? kHighlight : kNormal);
+		drawSaveArrow(screen, true);
 	if (_firstSave + 12 < (int)_saves.size())
-		_captionFont.drawChar(screen.surfacePtr(), 0xf0, 340, 385, controlAt(_mouse) == kNext ? kHighlight : kNormal);
+		drawSaveArrow(screen, false);
+}
+
+void RunawayMenu::drawSaveNumber(Graphics::ManagedSurface &screen, const Common::Rect &rect, uint number, bool selected) {
+	_captionFont.drawMenuString(screen.surfacePtr(), Common::U32String::format("%u", number),
+		rect.left, rect.top + 116, rect.width(), selected ? kHighlight : kNormal, Graphics::kTextAlignCenter);
 }
 
 Common::Rect RunawayMenu::chapterRect(uint chapter) const {
@@ -915,7 +933,7 @@ void RunawayMenu::draw(Graphics::ManagedSurface &screen) {
 		drawToggle(screen, RunawayStrings::kScrolling, 245, _settings.fastScrolling, kScrollFast, kScrollSlow);
 		if (!_museum) {
 			if (_multilingual) {
-				const RunawayIOSLanguage &language = kRunawayIOSLanguages[runawayIOSLanguageIndex(_strings.language())];
+				const RunawayIOSLanguage &language = kRunawayIOSLanguages[runawayIOSLanguageIndex(_strings->language())];
 				const bool enabled = _confirmation == kNoConfirmation && _dragging == kNoControl;
 				_font.drawMenuString(screen.surfacePtr(), Common::U32String(language.label), 415, 287, 300, enabled ? kNormal : kDisabled);
 				const Common::Rect back = languageArrow(false), forward = languageArrow(true);
@@ -952,6 +970,12 @@ void RunawayMenu::draw(Graphics::ManagedSurface &screen) {
 		const Graphics::ManagedSurface &button = _inventoryOpen ? _inventoryReturnButton : _inventoryButton;
 		screen.copyRectToSurface(button, 312, 0, Common::Rect(_inventoryFrame * 100, 0, (_inventoryFrame + 1) * 100, 74));
 	}
+	drawFooter(screen);
+	if (_logo.w)
+		screen.copyRectToSurface(_logo, 976, 720, Common::Rect(48, 48));
+}
+
+void RunawayMenu::drawFooter(Graphics::ManagedSurface &screen) {
 	const bool highlightCaption = !_notice.empty() || _dragging == kVolume ||
 		(_page == kSaves && _confirmation == kNoConfirmation && controlAt(_mouse) != kPlay && controlAt(_mouse) != kOpenInventory);
 	_captionFont.drawMenuString(screen.surfacePtr(), caption(), 0, 684, 1024,
@@ -970,8 +994,6 @@ void RunawayMenu::draw(Graphics::ManagedSurface &screen) {
 				drawShortcut(screen, _captionFont, answer, rect.left, rect.top, answer[0]);
 		}
 	}
-	if (_logo.w)
-		screen.copyRectToSurface(_logo, 976, 720, Common::Rect(48, 48));
 }
 
 } // End of namespace Hollywood

@@ -43,16 +43,19 @@ public:
 	void stopSpeech() { _speech.stop(); }
 	void playMusic(uint index);
 	void playEffect(uint index);
+	void playInventorySound(uint index) { playMenuSample(index, Audio::Mixer::kSFXSoundType, _effect, 160); }
+	void playAmbientEffect(uint index);
+	uint32 playMenuSample(uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
 	void roomSound(uint room);
 	void stopEffect() { _effect.stop(); }
 
 private:
-	void play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
+	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
 	Audio::Mixer *_mixer;
 	Common::File _text, _lipSync;
 	Common::Array<uint32> _ids;
 	Common::Array<byte> _mouth;
-	SoundChannel _speech, _music, _effect, _ambience;
+	SoundChannel _speech, _music, _effect, _ambience, _ambientEffect;
 };
 
 } // End of namespace Runaway2

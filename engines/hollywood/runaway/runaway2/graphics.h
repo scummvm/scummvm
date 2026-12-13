@@ -32,14 +32,18 @@ namespace Runaway2 {
 // Still overlays have a single span bank with 16-bit run lengths.
 class RoomGraphic {
 public:
-	enum Format { kAnimation, kPatch, kMask };
+	enum Format { kAnimation, kPatch, kMask, kPackedAnimation };
 	bool load(ChunkArchive &archive, uint chunk, Format format);
+	bool loadInterface(Common::File &file, uint chunk);
 	bool loadAnimation(const Common::Array<byte> &descriptors, Common::Array<byte> pixels);
+	bool loadPackedAnimation(Common::Array<byte> data);
+	Common::Rect bounds(uint frame) const;
 	uint frameCount() const { return _offsets.size(); }
 	void draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame = 0,
 			const Graphics::ManagedSurface *background = nullptr) const;
 
 private:
+	bool readFrames(const byte *descriptors, uint frames, uint start);
 	bool validate() const;
 	Common::Array<byte> _data;
 	Common::Array<uint32> _offsets;

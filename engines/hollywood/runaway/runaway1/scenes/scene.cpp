@@ -1208,7 +1208,7 @@ void RunawayRoomScene::updateActor(uint elapsed, int scrollDirection, bool inven
 	// Dialogue can pause a queued walk, including one scheduled on arrival.
 	const bool walking = _walkPath.active() && (!speaking() || canWalkDuringSpeech()) && !_headMovement.active();
 	const bool idle = !walking && !busy() && shouldDrawActor();
-	_idleHead.update(_now, idle && !_idleBody.active(), _random, _game == kRunawayMuseumDemo);
+	_idleHead.update(_now, idle && !_idleBody.active(), _random, _game == kRunawayMuseumDemo ? RunawayIdleHead::kMuseum : RunawayIdleHead::kRetail);
 	const bool bodyIdle = _idleBody.update(_now, idle && _game != kRunawayMuseumDemo,
 		_idleHead.centered(), _facing, _actor, _random);
 	const int headFrame = _headMovement.active() ? _headMovement.frame() : walking ? -1 :

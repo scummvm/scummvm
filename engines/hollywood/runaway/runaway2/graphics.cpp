@@ -46,7 +46,7 @@ bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array
 		96, 53, 148, 189, 139, 190, 190, 95, 97, 54, 149, 140, 98, 55, 150, 141,
 		116, 40, 99, 56, 151, 190, 142, 190, 190, 100, 57, 152, 108, 190, 190, 143,
 	};
-	if (metrics.size() != 191 * 7 || !load(Common::move(pixels), metrics, 4, Common::EN_ANY))
+	if (metrics.size() != 191 * 7 || !load(Common::move(pixels), metrics, 4, Common::EN_ANY, 30))
 		return false;
 	memcpy(_glyphMap, glyphs, sizeof(_glyphMap));
 	_windowsGlyphs = true;
@@ -81,6 +81,8 @@ bool RunawayActor::loadTurtleDemo(bool interior) {
 	_headFrames = 38;
 	_headHeight = 176;
 	_wideIndices = true;
+	_loadedModel = base;
+	_idleChunk = -1;
 	_facing = _frame = _headFrame = -1;
 	_palette.resize(palette.size() / 2);
 	_litPalette.resize(_palette.size());
@@ -93,19 +95,24 @@ bool RunawayActor::loadTurtleDemo(bool interior) {
 	return setFrame(1, 0);
 }
 
-bool RunawayActor::loadTurtleDemoReach(bool interior, byte facing, uint action) {
+bool RunawayActor::loadTurtleDemoAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank) {
 	// Each of six directions has seven action banks after the head sprites.
 	static const byte directions[] = {0, 1, 0, 2, 3, 4, 0, 5};
-	if (facing >= ARRAYSIZE(directions) || action < 4 || action > 6)
+	static const byte frames[] = {41, 19, 36, 11, 12, 12, 17};
+	if (!_wideIndices || facing >= ARRAYSIZE(directions) || !action || action > ARRAYSIZE(frames))
 		return false;
-	const uint chunk = (interior ? 303 : 101) + 17 + 2 * (directions[facing] * 7 + action - 1);
+	const uint chunk = _loadedModel + 17 + 2 * (directions[facing] * 7 + action - 1);
 	Common::File file;
 	if (!file.open("RESOURCE.SP2") || file.readUint32LE() != 406 * 4 ||
-			!readRunawayIndexedChunk(file, 4, 406, chunk, _actionDescriptors) || _actionDescriptors.size() != 100 * 32 ||
-			!readRunawayIndexedChunk(file, 4, 406, chunk + 1, _actionBank))
+			!readRunawayIndexedChunk(file, 4, 406, chunk, descriptors) || descriptors.size() != 100 * 32 ||
+			!readRunawayIndexedChunk(file, 4, 406, chunk + 1, bank))
 		return false;
-	_actionDescriptors.resize((action == 4 ? 11 : 12) * 32);
+	descriptors.resize(frames[action - 1] * 32);
 	return true;
+}
+
+bool RunawayActor::loadTurtleDemoReach(byte facing, uint action) {
+	return loadTurtleDemoAction(facing, action, _actionDescriptors, _actionBank);
 }
 
 namespace Runaway2 {
@@ -118,6 +125,8 @@ bool RoomGraphic::load(ChunkArchive &archive, uint chunk, Format format) {
 				!archive.readVariableChunk(chunk + 1, _data))
 			return false;
 		return loadAnimation(descriptors, Common::move(_data));
+	} else if (format == kPackedAnimation) {
+		return archive.readVariableChunk(chunk, descriptors) && loadPackedAnimation(Common::move(descriptors));
 	} else {
 		if (!archive.readVariableChunk(chunk, _data) || _data.size() < 2)
 			return false;
@@ -129,6 +138,12 @@ bool RoomGraphic::load(ChunkArchive &archive, uint chunk, Format format) {
 	return validate();
 }
 
+bool RoomGraphic::loadInterface(Common::File &file, uint chunk) {
+	Common::Array<byte> descriptors, pixels;
+	return readRunawayIndexedChunk(file, 24, 312, chunk, descriptors) &&
+		readRunawayIndexedChunk(file, 24, 312, chunk + 1, pixels) && loadAnimation(descriptors, Common::move(pixels));
+}
+
 bool RoomGraphic::loadAnimation(const Common::Array<byte> &descriptors, Common::Array<byte> pixels) {
 	_format = kAnimation;
 	_data = Common::move(pixels);
@@ -137,11 +152,30 @@ bool RoomGraphic::loadAnimation(const Common::Array<byte> &descriptors, Common::
 	const uint frames = READ_LE_UINT16(descriptors.data());
 	if (!frames || descriptors.size() != 2 + 14 * frames)
 		return false;
+	return readFrames(descriptors.data() + 2, frames, 0);
+}
+
+bool RoomGraphic::loadPackedAnimation(Common::Array<byte> data) {
+	if (data.size() < 2)
+		return false;
+	const uint frames = READ_LE_UINT16(data.data());
+	const uint start = 2 + 14 * frames;
+	if (!frames || start > data.size())
+		return false;
+	_format = kAnimation;
+	_data = Common::move(data);
+	return readFrames(_data.data() + 2, frames, start);
+}
+
+bool RoomGraphic::readFrames(const byte *descriptors, uint frames, uint start) {
 	_offsets.resize(frames);
 	_runs.resize(frames);
 	for (uint i = 0; i < frames; ++i) {
-		const byte *entry = &descriptors[2 + 14 * i];
-		_offsets[i] = READ_LE_UINT32(entry);
+		const byte *entry = descriptors + 14 * i;
+		const uint32 offset = READ_LE_UINT32(entry);
+		if (offset > _data.size() - start)
+			return false;
+		_offsets[i] = start + offset;
 		_runs[i] = READ_LE_UINT16(entry + 12);
 	}
 	return validate();
@@ -171,6 +205,23 @@ bool RoomGraphic::validate() const {
 	return true;
 }
 
+Common::Rect RoomGraphic::bounds(uint frame) const {
+	assert(_format == kAnimation && frame < frameCount());
+	Common::Rect rect;
+	uint at = _offsets[frame];
+	for (uint i = 0; i < _runs[frame]; ++i) {
+		const byte *span = &_data[at];
+		const int x = READ_LE_UINT16(span), y = READ_LE_UINT16(span + 2);
+		const Common::Rect run(x, y, x + span[5], y + 1);
+		if (i == 0)
+			rect = run;
+		else
+			rect.extend(run);
+		at += 6 + span[5] * (2 + span[4]);
+	}
+	return rect;
+}
+
 void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background) const {
 	if (frame >= frameCount() || (_format == kMask && !background))
 		return;
@@ -198,15 +249,7 @@ void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, 
 		uint16 *out = (uint16 *)surface.getBasePtr(x + first, y);
 		for (int k = first; k < last; ++k, ++out) {
 			const uint16 color = src ? src[k] : READ_LE_UINT16(pixels + k * stride);
-			if (alpha) {
-				const uint a = pixels[k * stride + stride - 1], b = 255 - a;
-				const uint r = ((color >> 11) * a + (*out >> 11) * b) / 255;
-				const uint g = (((color >> 5) & 63) * a + ((*out >> 5) & 63) * b) / 255;
-				const uint blue = ((color & 31) * a + (*out & 31) * b) / 255;
-				*out = (r << 11) | (g << 5) | blue;
-			} else {
-				*out = color;
-			}
+			*out = alpha ? blendRunaway565(color, *out, pixels[k * stride + stride - 1]) : color;
 		}
 	}
 }

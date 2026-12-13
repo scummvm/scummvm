@@ -120,10 +120,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(53);
 		vm.approach(350, 495, 1);
 		vm.reach(5, 4);
-		vm.give(kBottle);
 		vm.changeFlag(kTookBottle);
+		vm.showItem(kBottle, 3);
 		vm.say(53, 1);
 		vm.say(53, 2);
+		vm.hideItem();
 		break;
 	case 306:
 		vm.say(6);
@@ -215,20 +216,20 @@ bool performAction(RunawayEngine &vm, uint action) {
 
 void RunawayEngine::sendWazowskiFishing() {
 	_returnWait = (30 + randomVariant(15)) * 1000;
-	setFlag(kWazowskiAway);
 	animate(47, 0, 0);
+	changeFlag(kWazowskiAway);
+	animate(47, 1, 23, true);
 	say(23, 11);
-	animate(47, 1, 23);
+	animate(47, 24, 69, true);
 	reply(23, 12);
-	animate(47, 24, 69);
+	animate(47, 70, 197, true);
 	reply(23, 13);
-	animate(47, 70, 197);
-	setFlag(kKnowsBearScent);
+	changeFlag(kKnowsBearScent);
 	if (flag(kSwitchedBottles)) {
 		say(29, 1);
 		movie(19);
 		say(29);
-		setFlag(kBearGone);
+		changeFlag(kBearGone);
 	}
 }
 
@@ -237,6 +238,76 @@ const Room kScene2080 = {
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
+
+void RunawayEngine::wazowskiCues(uint first, uint last) {
+	static const uint16 footsteps[] = {3, 11, 148, 154, 160, 165, 173, 180, 187, 194,
+		203, 210, 217, 224, 231, 238, 245, 250, 278, 284, 290, 295};
+	for (uint frame : footsteps) {
+		if (first <= frame && frame <= last)
+			_audio.playAmbientEffect(8 + randomVariant(4));
+	}
+	if (first <= 28 && last >= 28)
+		_audio.playAmbientEffect(117);
+	// The separate equipment animations continue after Wazowski leaves the screen.
+	if ((first <= 1 && last >= 1) || (first <= 216 && last >= 216)) {
+		_overlay = first <= 1 ? 49 : 50;
+		_overlayFrame = 0;
+	}
+}
+
+void RunawayEngine::advanceWazowski() {
+	const uint frame = _npcFrame;
+	if (!_overlay && (frame == 61 || frame == 127 || frame == 142 || frame == 157 || frame == 230)) {
+		_overlay = frame == 61 ? 40 : frame == 127 ? 41 : frame == 142 ? 42 : frame == 157 ? 43 : 44;
+		_overlayFrame = 0;
+	}
+	if (frame == 30 || frame == 38 || frame == 66 || frame == 125 || frame == 163 || frame == 168 || frame == 235 || frame == 240)
+		_audio.playAmbientEffect(8 + randomVariant(4));
+	if (frame == 78)
+		_audio.playAmbientEffect(108 + randomVariant(3));
+	switch (frame) {
+	case 0: {
+		const uint choice = randomVariant(100);
+		_npcFrame = choice < 50 ? 1 : choice < 70 ? 20 : choice < 80 ? 39 : choice < 90 ? 58 : choice < 95 ? 127 : 141;
+		_npcDirection = 1;
+		if (_npcFrame >= 127)
+			_npcHold = 5 + randomVariant(_npcFrame == 127 ? 50 : 60);
+		break;
+	}
+	case 19: case 38: case 57: case 126: case 247:
+		_npcFrame = 0;
+		break;
+	case 127: case 141:
+		_npcFrame = _npcDirection < 0 ? 0 : frame + 1;
+		break;
+	case 140: case 150:
+		if (_npcHold) {
+			--_npcHold;
+		} else {
+			_npcDirection = -1;
+			--_npcFrame;
+		}
+		break;
+	case 170:
+		if (!_npcTalking) {
+			_npcFrame = 229;
+		} else if (_speechIndex < 0 || !_npcSpeaking) {
+			if (_npcHold)
+				--_npcHold;
+			else if (!randomVariant(25))
+				_npcHold = 1;
+			else if (!randomVariant(160))
+				_npcFrame = randomVariant(2) ? 190 : 206;
+		}
+		break;
+	case 205: case 228:
+		_npcFrame = 170;
+		break;
+	default:
+		_npcFrame += _npcDirection;
+		break;
+	}
+}
 
 } // End of namespace Runaway2
 } // End of namespace Hollywood

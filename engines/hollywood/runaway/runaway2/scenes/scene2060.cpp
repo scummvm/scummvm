@@ -116,25 +116,28 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(6);
 		vm.approach(551, 448, 1);
 		vm.reach(6, 4);
-		vm.give(kOilCan);
 		vm.changeFlag(kTookOil);
+		vm.showItem(kOilCan);
 		vm.say(6, 1);
+		vm.hideItem();
 		break;
 	case 310:
 		vm.say(10, vm.has(kFirewood) ? 2 : 0);
 		if (!vm.has(kFirewood)) {
 			vm.approach(863, 504, 1);
 			vm.reach(4, 5);
+			vm.showItem(kFirewood);
 			vm.say(10, 1);
+			vm.hideItem();
 		}
-		vm.give(kFirewood);
 		break;
 	case 312:
 		vm.say(12);
 		vm.reach(5, 5);
-		vm.give(kKnife);
 		vm.changeFlag(kTookKnife);
+		vm.showItem(kKnife);
 		vm.say(12, 1);
+		vm.hideItem();
 		break;
 	case 314: {
 		const uint variant = vm.flag(kMetJoshua) ? 2 + vm.randomVariant(4) : 2;
@@ -165,9 +168,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kSawStick))
 			vm.say(64);
 		vm.reach(5, 0);
-		vm.give(kStick);
 		vm.changeFlag(kTookStick);
+		vm.showItem(kStick);
 		vm.say(65);
+		vm.hideItem();
 		break;
 	default:
 		return false;
@@ -182,6 +186,65 @@ const Room kScene2060 = {
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
+
+void RunawayEngine::advanceJoshua() {
+	if (_entry == 2062) {
+		// Joshua eats the fish on the floor, then runs out of the shelter.
+		if (_npcFrame == 0) {
+			if (randomVariant(100) < 80)
+				_npcFrame = 1;
+		} else if (_npcFrame == 17) {
+			const uint choice = randomVariant(100);
+			if (choice < 40)
+				_npcFrame = 76;
+			else if (choice < 90)
+				_npcFrame = 26;
+		} else if (_npcFrame == 93 || _npcFrame == 30) {
+			_npcFrame = _npcFrame == 93 ? 17 : 0;
+		} else {
+			++_npcFrame;
+		}
+		return;
+	}
+	switch (_npcFrame) {
+	case 0: {
+		const uint choice = randomVariant(100);
+		_npcFrame = choice < 35 ? 1 : choice < 40 ? 21 : choice < 50 ? 35 : 0;
+		break;
+	}
+	case 18: case 31: case 52: case 81:
+		_npcFrame = 0;
+		break;
+	case 26:
+		if (!randomVariant(10))
+			++_npcFrame;
+		break;
+	case 43:
+		_npcFrame = randomVariant(3) ? 39 : 47;
+		_audio.playAmbientEffect(120);
+		break;
+	case 63:
+		if (!_npcTalking)
+			_npcFrame = 73;
+		break;
+	default:
+		++_npcFrame;
+		break;
+	}
+}
+
+void RunawayEngine::drawShelterEnding() {
+	const uint bank = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	if (!_endingCloseup) {
+		drawGraphic(18, bank == 18 ? frame : _npcFrame);
+		drawGraphic(16, bank == 16 ? frame : 194 + _roomTime / 60 % 19);
+	} else {
+		const byte mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+		drawGraphic(24, bank == 24 ? frame : _npcSpeaking ? 3 + mouth : 3);
+		drawGraphic(22, bank == 24 ? frame - 8 : !_npcSpeaking ? mouth : 0);
+	}
+}
 
 } // End of namespace Runaway2
 } // End of namespace Hollywood

@@ -27,13 +27,13 @@
 #include "engines/util.h"
 #include "graphics/cursorman.h"
 #include "hollywood/debug.h"
-#include "hollywood/runaway/runaway1/engine.h"
 #include "hollywood/runaway/runaway2/engine.h"
 
 namespace Hollywood {
 namespace Runaway2 {
 
-RunawayEngine::RunawayEngine(OSystem *system) : Engine(system), _random("runaway2"), _audio(_mixer) {
+RunawayEngine::RunawayEngine(OSystem *system) : RunawayMenuEngine(system, "runaway2"), _random("runaway2"), _audio(_mixer),
+		_menu(_mixer, _audio, _buttons, _random) {
 	give(kPhone);
 	give(kWallet);
 }
@@ -61,13 +61,8 @@ bool RunawayEngine::loadUI() {
 			!readRunawayIndexedChunk(file, 24, 312, 114, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
 			!readRunawayIndexedChunk(file, 24, 312, 143, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;
-	if (!readRunawayIndexedChunk(file, 24, 312, 192, metrics) || !readRunawayIndexedChunk(file, 24, 312, 193, pixels) ||
-			!_icons.loadAnimation(metrics, Common::move(pixels)))
+	if (!_icons.loadInterface(file, 192) || !_portrait.loadInterface(file, 184) || !_buttons.load(file))
 		return false;
-	for (uint i = 0; i < ARRAYSIZE(_buttons); ++i) {
-		if (!readRunawayIndexedChunk(file, 24, 312, 120 + i, pixels) || !decodeRunawaySurface(pixels, 672, 336, _buttons[i]))
-			return false;
-	}
 	_cursor.create(60, 60, _screen.format);
 	return true;
 }
@@ -80,6 +75,8 @@ Common::Error RunawayEngine::run() {
 	_screen.create(kRunawayScreenWidth, kRunawayScreenHeight, format);
 	if (!_audio.load() || !loadUI())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 interface or dialogue");
+	_antialias = ConfMan.getBool("runaway_antialias");
+	setBrightness(readSettings().brightness);
 	syncSoundSettings();
 	const int slot = ConfMan.hasKey("save_slot") ? ConfMan.getInt("save_slot") : -1;
 	if (slot >= 0) {
@@ -105,46 +102,46 @@ Common::Error RunawayEngine::run() {
 				break;
 			case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
 			case Common::EVENT_CUSTOM_ENGINE_ACTION_END:
-				if (event.customType == Hollywood::RunawayEngine::kScrollLeft) {
+				if (event.customType == kScrollLeft) {
 					_scrollLeft = event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
 					break;
 				}
-				if (event.customType == Hollywood::RunawayEngine::kScrollRight) {
+				if (event.customType == kScrollRight) {
 					_scrollRight = event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
 					break;
 				}
 				if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END)
 					break;
 				switch (event.customType) {
-				case Hollywood::RunawayEngine::kSkip:
+				case kSkip:
 					if (_speechIndex >= 0)
 						advanceSpeech();
 					break;
-				case Hollywood::RunawayEngine::kCycleAction:
+				case kCycleAction:
 					click(_mouse, true);
 					break;
-				case Hollywood::RunawayEngine::kToggleInventory:
+				case kToggleInventory:
 					if (canSaveGameStateCurrently()) {
 						_inventory = !_inventory;
 						_alternate = false;
 					}
 					break;
-				case Hollywood::RunawayEngine::kPauseMenu:
-					openMainMenuDialog();
+				case kPauseMenu:
+					_menuRequested = true;
 					break;
-				case Hollywood::RunawayEngine::kCancelAction:
+				case kCancelAction:
 					if (_speechIndex >= 0)
 						advanceSpeech();
-					else if (_inventory || _selected) {
+					else if ((_inventory || _selected) && !_shownItem) {
 						_inventory = false;
 						_selected = 0;
 					} else if (!_dialogue)
-						openMainMenuDialog();
+						_menuRequested = true;
 					break;
-				case Hollywood::RunawayEngine::kScrollStart:
-				case Hollywood::RunawayEngine::kScrollEnd: {
+				case kScrollStart:
+				case kScrollEnd: {
 					if (canSaveGameStateCurrently() && !_inventory)
-						_camera.x = event.customType == Hollywood::RunawayEngine::kScrollStart ? _room->cameraLimits.left : _room->cameraLimits.right;
+						_camera.x = event.customType == kScrollStart ? _room->cameraLimits.left : _room->cameraLimits.right;
 					break;
 				}
 				}
@@ -153,6 +150,8 @@ Common::Error RunawayEngine::run() {
 				break;
 			}
 		}
+		if (_menuRequested)
+			showPauseMenu();
 		update(_system->getMillis());
 		if (!_done && _error.getCode() == Common::kNoError) {
 			draw();
@@ -175,8 +174,8 @@ void RunawayEngine::approach(int x, int y, byte facing) {
 	_commands.push({kWalk, facing, x, y});
 }
 
-void RunawayEngine::animate(uint chunk, uint first, uint last) {
-	_commands.push({kAnimate, chunk, (int)first, (int)last});
+void RunawayEngine::animate(uint chunk, uint first, uint last, bool withSpeech) {
+	_commands.push({withSpeech ? kAnimateWithSpeech : kAnimate, chunk, (int)first, (int)last});
 }
 
 void RunawayEngine::reach(uint action, uint trim) {
@@ -220,6 +219,14 @@ void RunawayEngine::give(Item item) {
 		_items.push_back(item);
 }
 
+void RunawayEngine::showItem(Item item, uint pose, byte closeup) {
+	_commands.push({kShowItem, (uint)item, (int)pose, closeup ? closeup : item});
+}
+
+void RunawayEngine::hideItem(bool closeInventory) {
+	_commands.push({kHideItem, (uint)closeInventory});
+}
+
 void RunawayEngine::take(Item item) {
 	for (uint i = 0; i < _items.size(); ++i) {
 		if (_items[i] == item) {
@@ -251,6 +258,8 @@ void RunawayEngine::advanceSpeech() {
 
 void RunawayEngine::nextCommand() {
 	while (!_commands.empty() && _speechIndex < 0 && !_done && !shouldQuit()) {
+		if (_commands.front().type == kReply && !turnToSpeak())
+			return;
 		const Command cmd = _commands.pop();
 		switch (cmd.type) {
 		case kSay:
@@ -279,6 +288,36 @@ void RunawayEngine::nextCommand() {
 			if (_walk.active())
 				return;
 			break;
+		case kPosition:
+			_position = Common::Point(cmd.x, cmd.y);
+			_facing = cmd.value;
+			_walk.reset(_position);
+			updateCamera();
+			break;
+		case kShowItem: {
+			Common::File file;
+			if (!_itemZoom.frameCount() && (!file.open("RESOURCE.000") || !_itemZoom.loadInterface(file, 196))) {
+				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 inventory close-up");
+				return;
+			}
+			give((Item)cmd.value);
+			_shownItem = cmd.y;
+			_inventory = true;
+			_portraitFrame = _portraitDirection = 0;
+			_portraitIdleStart = _portraitBlink = 0;
+			_portraitPose = cmd.x;
+			_zoomTick = _roomTime;
+			_zoomDirection = 1;
+			_zoomStep = 0;
+			_audio.playInventorySound(2);
+			return;
+		}
+		case kHideItem:
+			_closeAfterZoom = cmd.value != 0;
+			_zoomTick = _roomTime;
+			_zoomDirection = -1;
+			return;
+		case kAnimateWithSpeech:
 		case kAnimate:
 			_heldAnimation = 0;
 			if (!_graphics[cmd.value].frameCount() && !_graphics[cmd.value].load(_archive, cmd.value, RoomGraphic::kAnimation)) {
@@ -286,13 +325,19 @@ void RunawayEngine::nextCommand() {
 				return;
 			}
 			_animation = cmd.value;
+			if (_entry == 2062 && _animation == 22)
+				_endingCloseup = true;
 			_animationFrame = cmd.x;
 			_animationLast = MIN<uint>(cmd.y, _graphics[_animation].frameCount() - 1);
+			if (_room->id == kLookout && _animation == 47)
+				wazowskiCues(_animationFrame, _animationFrame);
 			_animationTick = _system->getMillis();
+			if (cmd.type == kAnimateWithSpeech)
+				break;
 			return;
 		case kReach:
 			_heldAnimation = 0;
-			if (!_actor.loadTurtleDemoReach(_outfit, _facing, cmd.value)) {
+			if (!_actor.loadTurtleDemoReach(_facing, cmd.value)) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 actor animation");
 				return;
 			}
@@ -324,10 +369,58 @@ void RunawayEngine::nextCommand() {
 	}
 }
 
+bool RunawayEngine::turnToSpeak() {
+	if (_entry == 2062 || (_room->id != kShelter && _room->id != kLookout) ||
+			(_room->id == kLookout && (flag(kWazowskiAway) || _animation == 47 || _heldAnimation == 47)))
+		return true;
+	const bool shelter = _room->id == kShelter;
+	const uint pose = shelter ? 63 : 170;
+	if (!_npcTalking) {
+		_npcTalking = true;
+		_npcDirection = 1;
+		_npcFrame = shelter ? 55 : 151;
+	}
+	return _npcFrame == pose;
+}
+
+void RunawayEngine::updateRoomAnimations(uint elapsed) {
+	_roomAnimTick += elapsed;
+	while (_roomAnimTick >= 60) {
+		_roomAnimTick -= 60;
+		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
+			_npcTalking = false;
+		switch (_room->id) {
+		case kShelter: advanceJoshua(); break;
+		case kLookout:
+			if (!flag(kWazowskiAway) && _animation != 47 && _heldAnimation != 47)
+				advanceWazowski();
+			if (_overlay && ++_overlayFrame >= _graphics[_overlay].frameCount())
+				_overlay = 0;
+			break;
+		case kRiver:
+			if (_riverFrame || !randomVariant(10)) {
+				if (_riverFrame == 75 && randomVariant(10))
+					_riverFrame = 61;
+				else
+					_riverFrame = (_riverFrame + 1) % 136;
+			}
+			if (_splashFrame)
+				_splashFrame = (_splashFrame + 1) % 16;
+			if (flag(kMadeHole) && !flag(kBearGone))
+				advanceBear();
+			break;
+		default: break;
+		}
+	}
+}
+
 void RunawayEngine::update(uint32 now) {
 	const uint elapsed = MIN<uint32>(now - _lastTick, 250);
 	_lastTick = now;
 	_roomTime += elapsed;
+	if (!_inventory)
+		updateRoomAnimations(elapsed);
+	updateInventory();
 	if (_speechIndex >= 0 && !_audio.speaking() && (int32)(now - _speechEnd) >= 0)
 		advanceSpeech();
 	if (_walk.active()) {
@@ -342,6 +435,8 @@ void RunawayEngine::update(uint32 now) {
 	if (_animation && now - _animationTick >= 60) {
 		const uint frames = (now - _animationTick) / 60;
 		_animationTick += frames * 60;
+		if (_room->id == kLookout && _animation == 47)
+			wazowskiCues(_animationFrame + 1, MIN(_animationLast, _animationFrame + frames));
 		_animationFrame += frames;
 		if (_animationFrame > _animationLast) {
 			_heldAnimation = _animation != kReachAnimation ? _animation : 0;
@@ -349,16 +444,18 @@ void RunawayEngine::update(uint32 now) {
 			_animation = 0;
 		}
 	}
-	if (!_walk.active() && !_animation && _speechIndex < 0 && !_dialogue)
+	if (!_walk.active() && !_animation && !_zoomDirection && _speechIndex < 0 && !_dialogue)
 		nextCommand();
 	if (_commands.empty() && _speechIndex < 0 && !_animation)
 		_heldAnimation = 0;
 	if (canSaveGameStateCurrently() && !_inventory) {
 		if (_room->id == kLookout && flag(kWazowskiAway) && !flag(kBearGone)) {
 			if (elapsed >= _returnWait) {
-				setFlag(kWazowskiAway, 0);
+				_npcFrame = 0;
+				_npcTalking = false;
+				animate(47, 198, 297, true);
 				reply(23, 14 + randomVariant(3));
-				animate(47, 198, 298);
+				setFlag(kWazowskiAway, 0);
 			} else {
 				_returnWait -= elapsed;
 			}
@@ -368,6 +465,9 @@ void RunawayEngine::update(uint32 now) {
 			direction = _mouse.x < 24 ? -1 : _mouse.x >= kRunawayScreenWidth - 24 ? 1 : 0;
 		_camera.x = CLIP<int>(_camera.x + direction * MAX<int>(1, elapsed / 2), _room->cameraLimits.left, _room->cameraLimits.right);
 	}
+	const bool idle = canSaveGameStateCurrently() && !_inventory;
+	_idleHead.update(_roomTime, idle && !_idleBody.active(), _random, RunawayIdleHead::kTurtleDemo);
+	_bodyIdle = _idleBody.update(_roomTime, idle, _idleHead.centered(), _facing, _actor, _random);
 	const byte hovered = hotspotAt(_mouse);
 	if (hovered != _hovered)
 		_alternate = false;

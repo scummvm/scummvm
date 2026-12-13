@@ -35,6 +35,7 @@ namespace Hollywood {
 
 class ChunkArchive;
 
+void createRunawayThumbnail(const Graphics::ManagedSurface &screen, Graphics::Surface &thumbnail);
 bool decodeRunawaySurface(const Common::Array<byte> &pixels, int width, int height, Graphics::ManagedSurface &surface);
 bool readRunawayFile(const Common::Path &path, Common::Array<byte> &data);
 bool readRunawayIndexedChunk(Common::SeekableReadStream &file, uint headerSize, uint count, uint chunk, Common::Array<byte> &data);
@@ -50,6 +51,13 @@ bool loadRunawayWalkMap(ChunkArchive &archive, int width, int height, Common::Ar
 	Common::Array<byte> &routes, uint maskChunk = 1, uint routeChunk = 3);
 byte findRunawayLight(Common::Point position, int width, const Common::Array<byte> &mask, const Common::Array<byte> &maps);
 bool applyRunawayPatch(const Common::Array<byte> &patch, Graphics::ManagedSurface &surface, int yOffset = 0, int xOffset = 0);
+
+inline uint16 blendRunaway565(uint16 source, uint16 destination, uint alpha) {
+	const uint red = ((source >> 11) * alpha + (destination >> 11) * (255 - alpha)) / 255;
+	const uint green = (((source >> 5) & 63) * alpha + ((destination >> 5) & 63) * (255 - alpha)) / 255;
+	const uint blue = ((source & 31) * alpha + (destination & 31) * (255 - alpha)) / 255;
+	return (red << 11) | (green << 5) | blue;
+}
 
 enum {
 	kRunawayScreenWidth = 1024,
@@ -93,7 +101,8 @@ public:
 	};
 	bool load(Model model = kCabin);
 	bool loadTurtleDemo(bool interior);
-	bool loadTurtleDemoReach(bool interior, byte facing, uint action);
+	bool loadTurtleDemoReach(byte facing, uint action);
+	bool usesTurtleDemoBanks() const { return _wideIndices; }
 	bool loadChapter(byte chapter, bool alternate);
 	bool setFrame(uint facing, uint frame, int headFrame = -1);
 	bool loadAction(uint chunk, uint frames);
@@ -115,6 +124,7 @@ private:
 	bool _museum = false;
 	bool decodeBodyFrame(const Common::Array<byte> &bank, const byte *descriptor, uint end);
 	bool decodeFrame(const Common::Array<byte> &bank, const byte *descriptor, uint end, bool head);
+	bool loadTurtleDemoAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank);
 	bool loadActionBank(uint chunk, uint frames, Common::Array<byte> &descriptors, Common::Array<byte> &bank);
 	bool setBankFrame(uint frame, const Common::Array<byte> &descriptors, const Common::Array<byte> &bank);
 	Common::Array<byte> _descriptors, _headDescriptors;

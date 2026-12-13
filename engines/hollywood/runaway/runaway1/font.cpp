@@ -149,10 +149,11 @@ bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
 	return load(Common::move(pixels), metrics, 2, language);
 }
 
-bool RunawayFont::load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language) {
+bool RunawayFont::load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language, uint maxWidth) {
 	const uint stride = offsetBytes + 3;
 	if ((offsetBytes != 2 && offsetBytes != 4) || metrics.empty() || metrics.size() % stride || metrics.size() / stride > 255)
 		return false;
+	_maxCharWidth = 28;
 	_pixels = Common::move(pixels);
 	_glyphs.resize(metrics.size() / stride);
 	for (uint i = 0; i < _glyphs.size(); ++i) {
@@ -162,7 +163,8 @@ bool RunawayFont::load(Common::Array<byte> pixels, const Common::Array<byte> &me
 		glyph.top = data[offsetBytes];
 		glyph.height = data[offsetBytes + 1];
 		glyph.width = data[offsetBytes + 2];
-		if (glyph.width > 28 || glyph.top + glyph.height > 28 || glyph.offset > _pixels.size() ||
+		_maxCharWidth = MAX(_maxCharWidth, glyph.width);
+		if (glyph.width > maxWidth || glyph.top + glyph.height > 28 || glyph.offset > _pixels.size() ||
 				glyph.width * glyph.height > _pixels.size() - glyph.offset)
 			return false;
 	}

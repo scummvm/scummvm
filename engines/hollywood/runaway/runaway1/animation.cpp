@@ -79,6 +79,15 @@ byte speechMouth(uint32 c, uint32 next, byte previous) {
 
 } // End of anonymous namespace
 
+void updateRunawayBlink(uint32 now, uint32 &until, Common::RandomSource &random, uint chance, uint duration) {
+	if (until) {
+		if ((int32)(until - now) <= 0)
+			until = 0;
+	} else if (!random.getRandomNumber(chance - 1)) {
+		until = now + duration;
+	}
+}
+
 bool RunawayLipSync::loadRecording(uint16 sample) {
 	const uint headerSize = 6000 * 6;
 	Common::File file;
@@ -161,7 +170,7 @@ void RunawayIdleHead::pause(uint32 elapsed) {
 	_blinkTick += elapsed;
 }
 
-void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &random, bool museum) {
+void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &random, Layout layout) {
 	if (!enabled || !_active) {
 		reset(now);
 		_active = enabled;
@@ -169,7 +178,9 @@ void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &ran
 	}
 	// Retail 0x434c50 turns every 60 ms; 0x412f60 restores the 150 ms
 	// blink clock after speech. The museum demo uses rand() % 400.
-	static const byte frames[] = {24, 23, 22, 21, 20, 19, 0, 12, 13, 14, 15, 16, 17};
+	static const byte originalFrames[] = {24, 23, 22, 21, 20, 19, 0, 12, 13, 14, 15, 16, 17};
+	static const byte turtleFrames[] = {22, 21, 20, 19, 18, 17, 0, 10, 11, 12, 13, 14, 15};
+	const byte *frames = layout == kTurtleDemo ? turtleFrames : originalFrames;
 	const uint blinkInterval = 150;
 	while (now - _turnTick >= 60 || now - _blinkTick >= blinkInterval) {
 		if (now - _turnTick >= 60 && (int32)((_turnTick + 60) - (_blinkTick + blinkInterval)) <= 0) {
@@ -178,7 +189,7 @@ void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &ran
 				_step += _target > _step ? 1 : -1;
 				_frame = frames[_step];
 			} else if (!_blink) {
-				const uint choice = random.getRandomNumber(museum ? 399 : 499);
+				const uint choice = random.getRandomNumber(layout == kMuseum ? 399 : 499);
 				if (_step == 6) {
 					if (choice < 4)
 						_target = choice < 2 ? 0 : 12;
@@ -193,7 +204,7 @@ void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &ran
 				_frame = frames[_step];
 			} else if (_step == _target && random.getRandomNumber(14) == 0) {
 				_blink = true;
-				_frame = frames[_step] + (_step == 6 ? 6 : 1);
+				_frame = frames[_step] + (_step == 6 ? (layout == kTurtleDemo ? 9 : 6) : 1);
 			}
 		}
 	}
@@ -301,6 +312,18 @@ bool RunawayIdleBody::start(Kind kind, uint32 now, byte facing, RunawayActor &ac
 	_step = 0;
 	_returning = false;
 	_frames.clear();
+	// The sequel stores complete gestures, including the return to rest.
+	if (actor.usesTurtleDemoBanks()) {
+		const uint count = kind == kScratch ? 39 : kind == kShrug ? 19 : 36;
+		for (uint i = 0; i < count; ++i) {
+			_frames.push_back(i);
+			if (kind == kThink && i == 21)
+				_frames.push_back(i);
+		}
+		if (kind == kShrug)
+			_lastInteraction = now;
+		return true;
+	}
 	// Retail 0x435dd0: scratch twice, shrug, or hold the thinking pose.
 	if (kind == kScratch) {
 		for (uint i = 0; i < 16; ++i)

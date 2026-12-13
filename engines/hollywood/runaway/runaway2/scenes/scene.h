@@ -28,7 +28,7 @@ namespace Hollywood {
 namespace Runaway2 {
 
 enum SceneId { kRiver = 2030, kShelter = 2060, kOutside = 2070, kLookout = 2080 };
-enum Item { kPhone = 1, kWallet = 2, kClaw = 4, kStick, kChainsaw, kMooseHead = 8, kAntlers,
+enum Item { kPhone = 1, kWallet, kSalmon, kClaw, kStick, kChainsaw, kMooseHead = 8, kAntlers,
 	kBottle = 14, kKnife, kOilCan, kFirewood = 18, kBleach = 20 };
 enum Flag {
 	kMetJoshua, kMetWazowski, kNeedDisguise, kCutHead, kHeadCut, kHeadBleached,

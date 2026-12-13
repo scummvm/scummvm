@@ -37,7 +37,7 @@ public:
 	void setLanguage(Common::Language language);
 	static uint16 getColor(byte index);
 	int getFontHeight() const override { return 28; }
-	int getMaxCharWidth() const override { return 28; }
+	int getMaxCharWidth() const override { return _maxCharWidth; }
 	int getCharWidth(uint32 chr) const override;
 	int getKerningOffset(uint32 left, uint32 right) const override;
 	void drawChar(Graphics::Surface *dst, uint32 chr, int x, int y, uint32 color) const override;
@@ -45,7 +45,7 @@ public:
 		uint16 color, Graphics::TextAlign align = Graphics::kTextAlignLeft) const;
 
 private:
-	bool load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language);
+	bool load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language, uint maxWidth = 28);
 	struct Glyph {
 		uint32 offset;
 		byte top, height, width;
@@ -54,7 +54,7 @@ private:
 	Common::Array<Glyph> _glyphs;
 	Common::Array<int8> _kerning;
 	byte _glyphMap[256];
-	byte _missingGlyph = 255;
+	byte _missingGlyph = 255, _maxCharWidth = 28;
 	bool _frenchGlyphs = false, _windowsGlyphs = false;
 	Common::Array<byte> _pixels;
 	Common::U32String _characters;

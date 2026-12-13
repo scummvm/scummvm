@@ -81,23 +81,45 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 331:
 		if (!vm.flag(kNeedDisguise) || vm.flag(kCutHead)) {
-			vm.say(31, vm.flag(kCutHead) ? 2 : 0);
+			vm.say(31, vm.flag(kCutHead) ? 5 + vm.randomVariant(2) : 0);
 			break;
 		}
 		vm.say(31, 1);
-		vm.approach(1588, 503, 7);
-		vm.give(kMooseHead);
-		vm.give(kAntlers);
+		vm.approach(1600, 465, 5);
+		vm.animate(48, 0, 9);
+		vm.effect(4 + vm.randomVariant(4));
+		vm.animate(48, 10, 21);
+		vm.effect(4 + vm.randomVariant(4));
+		vm.animate(48, 22, 28);
+		vm.effect(4 + vm.randomVariant(4));
+		vm.animate(48, 29, 64);
+		vm.say(31, 2);
+		vm.animate(48, 75, 105);
+		vm.effect(105);
+		vm.animate(48, 106, 174);
+		vm.changeFlag(kCutHead);
+		vm.showItem(kMooseHead);
 		vm.say(31, 3);
+		vm.hideItem(false);
+		vm.effect(130);
+		vm.showItem(kAntlers, 0, kMooseHead);
 		vm.say(31, 4);
-		vm.setFlag(kCutHead);
+		vm.hideItem();
+		vm.setPosition(1600, 506, 5);
+		vm.animate(49, 0, 22);
+		vm.effect(8 + vm.randomVariant(4));
+		vm.animate(49, 23, 42);
+		vm.setPosition(1552, 506, 4);
 		break;
 	case 352:
 		vm.say(52);
 		vm.reach(4, 5);
-		vm.give(kChainsaw);
 		vm.changeFlag(kTookSaw);
+		vm.showItem(kChainsaw);
 		vm.say(52, 1);
+		vm.effect(132);
+		vm.say(52, 2);
+		vm.hideItem();
 		break;
 	case 353:
 		vm.say(53, vm.flag(kSawBleach) ? 1 : 0);
@@ -108,9 +130,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(53);
 		vm.approach(579, 533, 1);
 		vm.reach(6, 3);
-		vm.give(kBleach);
 		vm.changeFlag(kTookBleach);
+		vm.showItem(kBleach);
 		vm.say(54);
+		vm.hideItem();
 		break;
 	default:
 		return false;

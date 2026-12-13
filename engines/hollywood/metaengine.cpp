@@ -145,7 +145,7 @@ void HollywoodMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 		getMonstersSavegameThumbnail(thumb);
 		return;
 	}
-	if (g_engine && _game == kRunaway && static_cast<RunawayEngine *>(g_engine)->copySaveThumbnail(thumb)) {
+	if (g_engine && (_game == kRunaway || _game == kRunaway2) && static_cast<RunawayMenuEngine *>(g_engine)->copySaveThumbnail(thumb)) {
 		return;
 	}
 

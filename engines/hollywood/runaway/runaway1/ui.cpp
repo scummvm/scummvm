@@ -22,6 +22,7 @@
 #include "common/util.h"
 #include "graphics/cursorman.h"
 #include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/runaway1/animation.h"
 #include "hollywood/runaway/runaway1/ui.h"
 #include "hollywood/runaway/runaway1/saveload.h"
 
@@ -411,11 +412,8 @@ void RunawayUI::updatePortrait(uint32 now) {
 		_idleStarted = now;
 		_idleStep = 0;
 		_blinkUntil = 0;
-	} else if (_blinkUntil) {
-		if ((int32)(_blinkUntil - now) <= 0)
-			_blinkUntil = 0;
-	} else if (_random.getRandomNumber(_museum ? 29 : 49) == 0) {
-		_blinkUntil = now + (_museum ? ARRAYSIZE(kMuseumBlinkFrames) * 60 : 180);
+	} else {
+		updateRunawayBlink(now, _blinkUntil, _random, _museum ? 30 : 50, _museum ? ARRAYSIZE(kMuseumBlinkFrames) * 60 : 180);
 	}
 }
 

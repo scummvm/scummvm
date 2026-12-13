@@ -246,10 +246,12 @@ MODULE_OBJS = \
 	runaway/runaway1/scenes/town.o \
 	runaway/runaway1/ui.o \
 	runaway/runaway1/video.o \
+	runaway/menu.o \
 	runaway/video.o \
 	runaway/runaway2/audio.o \
 	runaway/runaway2/engine.o \
 	runaway/runaway2/graphics.o \
+	runaway/runaway2/menu.o \
 	runaway/runaway2/ui.o \
 	runaway/runaway2/video.o \
 	runaway/runaway2/saveload.o \

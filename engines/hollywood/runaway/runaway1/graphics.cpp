@@ -31,6 +31,15 @@
 
 namespace Hollywood {
 
+void createRunawayThumbnail(const Graphics::ManagedSurface &screen, Graphics::Surface &thumbnail) {
+	thumbnail.create(160, 100, screen.format);
+	for (int y = 0; y < thumbnail.h; ++y) {
+		uint16 *out = (uint16 *)thumbnail.getBasePtr(0, y);
+		for (int x = 0; x < thumbnail.w; ++x)
+			out[x] = *(const uint16 *)screen.getBasePtr(x * screen.w / thumbnail.w, kRunawayViewportTop + y * 600 / thumbnail.h);
+	}
+}
+
 bool decodeRunawaySurface(const Common::Array<byte> &pixels, int width, int height, Graphics::ManagedSurface &surface) {
 	if (width <= 0 || height <= 0 || pixels.size() != (uint64)width * height * 2)
 		return false;
@@ -419,7 +428,19 @@ bool RunawayActor::setActionFrame(uint frame) {
 }
 
 bool RunawayActor::loadIdle(byte facing, byte action) {
-	if (_museum || _loadedModel < 0 || facing >= kFacings || action < 1 || action > 3)
+	if (facing >= kFacings || action < 1 || action > 3)
+		return false;
+	if (_wideIndices) {
+		const int key = facing * 3 + action;
+		if (_idleChunk == key)
+			return true;
+		_idleChunk = -1;
+		if (!loadTurtleDemoAction(facing, action, _idleDescriptors, _idleBank))
+			return false;
+		_idleChunk = key;
+		return true;
+	}
+	if (_museum || _loadedModel < 0)
 		return false;
 	// Retail 0x40ef90 selects six directions, two variants and three outfits.
 	// East/west stops share the southeast/southwest standing poses.
@@ -512,13 +533,6 @@ bool RunawayActor::decodeFrame(const Common::Array<byte> &bank, const byte *desc
 	return cursor == end;
 }
 
-static uint16 blend565(uint16 source, uint16 destination, uint alpha) {
-	const uint red = ((source >> 11) * alpha + (destination >> 11) * (255 - alpha)) / 255;
-	const uint green = (((source >> 5) & 63) * alpha + ((destination >> 5) & 63) * (255 - alpha)) / 255;
-	const uint blue = ((source & 31) * alpha + (destination & 31) * (255 - alpha)) / 255;
-	return (red << 11) | (green << 5) | blue;
-}
-
 float RunawayActor::perspectiveHeight(Common::Point position) {
 	// Native scene callback 0x438970, also used to set footstep volume.
 	if (position.x > 1079 && position.y < 542)
@@ -609,9 +623,9 @@ void RunawayActor::draw(Graphics::ManagedSurface &surface, const RenderParams &p
 				shadow /= count;
 			}
 			if (shadow)
-				*out = blend565(0, *out, shadow / 2);
+				*out = blendRunaway565(0, *out, shadow / 2);
 			if (opacity)
-				*out = blend565(color, *out, opacity);
+				*out = blendRunaway565(color, *out, opacity);
 		}
 	}
 }

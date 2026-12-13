@@ -24,8 +24,10 @@
 
 #include "common/queue.h"
 #include "common/random.h"
-#include "engines/engine.h"
+#include "hollywood/runaway/menu.h"
+#include "hollywood/runaway/runaway2/menu.h"
 #include "hollywood/hotspots.h"
+#include "hollywood/runaway/runaway1/animation.h"
 #include "hollywood/runaway/runaway1/font.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/navigation.h"
@@ -36,10 +38,11 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-class RunawayEngine : public Engine, private HotspotSource {
+class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
 public:
 	explicit RunawayEngine(OSystem *system);
 	Common::Error run() override;
+	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 	void initializePath(const Common::FSNode &path) override;
 	bool hasFeature(EngineFeature feature) const override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
@@ -54,7 +57,8 @@ public:
 	void reply(uint row, uint variant = 0);
 	void sayGlobal(uint row, uint variant = 0);
 	void approach(int x, int y, byte facing);
-	void animate(uint chunk, uint first, uint last);
+	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
+	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
 	void effect(uint sample);
 	void changeFlag(Flag id);
@@ -63,6 +67,8 @@ public:
 	void movie(uint number);
 	void converse(uint variant = 0);
 	void give(Item item);
+	void showItem(Item item, uint pose = 0, byte closeup = 0);
+	void hideItem(bool closeInventory = true);
 	void take(Item item);
 	bool has(Item item) const;
 	byte flag(Flag id) const { return _flags[id]; }
@@ -70,7 +76,8 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
-	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kReach, kEffect, kSetFlag, kRoomSound, kFinish };
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kSetFlag,
+		kShowItem, kHideItem, kPosition, kRoomSound, kFinish };
 	enum { kReachAnimation = 0xff };
 	struct Command {
 		CommandType type;
@@ -93,6 +100,14 @@ private:
 	uint itemFrame(byte id) const;
 	byte inventoryAt(Common::Point mouse) const;
 	void update(uint32 now);
+	void updateRoomAnimations(uint elapsed);
+	void updateInventory();
+	void advanceJoshua();
+	void advanceWazowski();
+	void wazowskiCues(uint first, uint last);
+	void advanceBear();
+	bool turnToSpeak();
+	void drawShelterEnding();
 	void nextCommand();
 	bool startLine();
 	void advanceSpeech();
@@ -101,7 +116,17 @@ private:
 	void drawRoom();
 	void drawActor();
 	void drawInterface();
-	void drawButtons();
+	void showPauseMenu();
+	void setBrightness(int value);
+	bool menuInventoryOpen() const override { return _inventory; }
+	void toggleMenuInventory() override { _inventory = !_inventory; _alternate = false; }
+	bool playMenuPresentation(RunawayMenu::Command command) override;
+	bool playCredits();
+	bool playPreviously();
+	bool skipPresentation();
+	RunawayMenu::Settings readSettings() const override;
+	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) override;
+	void present(const Graphics::ManagedSurface &screen) override;
 	void drawSubtitle(byte color);
 	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0);
 	byte hotspotAt(Common::Point mouse) const override;
@@ -120,7 +145,16 @@ private:
 	byte _facing = 1, _selected = 0, _hovered = 0;
 	bool _scrollLeft = false, _scrollRight = false;
 	bool _alternate = false, _inventory = false, _done = false;
-	bool _inMovie = false;
+	byte _shownItem = 0, _portraitFrame = 0, _portraitPose = 0;
+	int _portraitDirection = 0, _zoomDirection = 0, _zoomStep = 0;
+	bool _closeAfterZoom = false;
+	uint32 _portraitTick = 0, _portraitRest = 0, _portraitBlink = 0, _portraitIdleStart = 0, _zoomTick = 0;
+	uint _portraitIdleBank = 0;
+	bool _inMovie = false, _inMenu = false, _menuRequested = false;
+	int _brightness = 50;
+	bool _antialias = true;
+	Graphics::ManagedSurface _display;
+	Common::Array<uint16> _gamma;
 	Common::Array<byte> _items;
 	byte _flags[kFlagCount] = {};
 	RunawayWalkPath _walk;
@@ -143,17 +177,23 @@ private:
 	Common::RandomSource _random;
 	RunawayAudio _audio;
 	RunawayActor _actor;
+	RunawayIdleHead _idleHead;
+	RunawayIdleBody _idleBody;
+	bool _bodyIdle = false;
+	uint _roomAnimTick = 0, _npcFrame = 0, _npcHold = 0;
+	uint _overlay = 0, _overlayFrame = 0, _riverFrame = 0, _splashFrame = 0;
+	int _npcDirection = 1;
+	bool _npcTalking = false;
+	bool _endingCloseup = false;
 	int _outfit = -1, _cursorTile = -1;
 	RunawayFont _font;
 	Graphics::ManagedSurface _screen, _background, _cursors, _cursor, _bag;
-	Graphics::ManagedSurface _buttons[2];
-	byte _buttonFrame[2] = {};
-	int8 _buttonDirection[2] = {1, 1};
-	uint32 _buttonTick = 0;
+	MenuButtons _buttons;
+	TurtleMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes;
 	ChunkArchive _archive;
 	Common::Array<RoomGraphic> _graphics;
-	RoomGraphic _icons;
+	RoomGraphic _icons, _portrait, _portraitIdle, _itemZoom;
 };
 
 } // End of namespace Runaway2
