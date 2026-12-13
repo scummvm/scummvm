@@ -1123,6 +1123,11 @@ void AniObject::render(Common::Point scroll) {
 			angle = _encodedRotation ^ 0x4000;
 	}
 
+	if (g_ngi->usesEngine2005()) {
+		renderScaled(angle);
+		return;
+	}
+
 	if (!currMovement() || (_flags & 0x20)) {
 		const Common::Point point = currStatics()->getSomeXY();
 		currStatics()->_x = _x - point.x;
@@ -2330,6 +2335,13 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 	int newx = _x;
 	int newy = _y;
 	Common::Point point;
+
+	// AniObject_startMovement (434B00): the position through the vtable slot 9, AniObject_getPos
+	if (g_ngi->usesEngine2005()) {
+		point = getPos();
+		newx = point.x;
+		newy = point.y;
+	}
 
 	// a reverse movement starts from its next statics
 	reverse = (_flags & 0x40) != 0;
