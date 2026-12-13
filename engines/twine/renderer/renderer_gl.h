@@ -87,7 +87,6 @@ private:
 	GLint _prevTextureBinding = 0;
 	GLint _prevPackAlignment = 4;
 	GLint _prevUnpackAlignment = 4;
-	GLint _prevProgram = 0;
 
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;
