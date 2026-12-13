@@ -36,6 +36,7 @@ Console::Console() : GUI::Debugger() {
 	registerCmd("teleport", WRAP_METHOD(Console, cmdTeleport));
 	registerCmd("location", WRAP_METHOD(Console, cmdLocation));
 	registerCmd("combat", WRAP_METHOD(Console, cmdCombat));
+	registerCmd("endgame", WRAP_METHOD(Console, cmdEndgame));
 }
 
 Console::~Console() {
@@ -170,6 +171,75 @@ bool Console::cmdCombat(int argc, const char **argv) {
 		return true;
 	}
 
+	return false;
+}
+
+bool Console::cmdEndgame(int argc, const char **argv) {
+	Data::Savegame &sg = _G(savegame);
+
+	if (!sg.hasActiveGame()) {
+		debugPrintf("Create a character first\n");
+		return true;
+	}
+
+	if (argc > 1 && !scumm_stricmp(argv[1], "help")) {
+		debugPrintf("endgame [dead]  - Fills the party out to six, gives it the sandalwood box and the quest items, and\n"
+			"brings it to Lord British. With dead, two of the party are dead, to be brought back to life\n");
+		return true;
+	}
+
+	// Others to go with the Avatar, up to a full party
+	static const struct {
+		const char *_name;
+		byte _gender;
+		char _class;
+	} COMPANIONS[5] = {
+		{ "Iolo", Data::GENDER_MALE, 'B' },
+		{ "Shamino", Data::GENDER_MALE, 'R' },
+		{ "Dupre", Data::GENDER_MALE, 'F' },
+		{ "Jaana", Data::GENDER_FEMALE, 'M' },
+		{ "Gwenno", Data::GENDER_FEMALE, 'F' }
+	};
+
+	for (int i = sg._partySize; i < 6; ++i) {
+		Data::Character &c = sg._party[i];
+		const auto &companion = COMPANIONS[i - 1];
+
+		c = Data::Character();
+		Common::strlcpy(c._name, companion._name, sizeof(c._name));
+		c._gender = companion._gender;
+		c._class = companion._class;
+		c._status = Data::STATUS_GOOD;
+		c._str = c._dex = c._int = c._mag = 30;
+		c._level = 8;
+		c._hp = c._maxHp = 240;
+		c._exp = 800;
+	}
+
+	sg._partySize = MAX<int>(sg._partySize, 6);
+
+	for (int i = 0; i < sg._partySize; ++i) {
+		sg._party[i]._status = Data::STATUS_GOOD;
+		sg._party[i]._hp = sg._party[i]._maxHp;
+	}
+
+	if (argc > 1 && !scumm_stricmp(argv[1], "dead")) {
+		sg._party[1]._status = Data::STATUS_DEAD;
+		sg._party[3]._status = Data::STATUS_DEAD;
+	}
+
+	// What was needed to get here
+	sg._sandalwoodBox = 1;
+	sg._amulet = sg._crown = sg._sceptre = 1;
+
+	g_engine->replaceView("Game", true);
+	Views::Game *game = dynamic_cast<Views::Game *>(g_engine->findView("Game"));
+	if (!game) {
+		debugPrintf("Could not start the endgame\n");
+		return true;
+	}
+
+	game->startEndgame();
 	return false;
 }
 

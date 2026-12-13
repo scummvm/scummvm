@@ -191,6 +191,11 @@ public:
 	 */
 	bool startCombat(int kind, int map, bool lone);
 
+	/**
+	 * Starts the meeting with Lord British that ends the game
+	 */
+	void startEndgame();
+
 	void draw() override;
 	void timeout() override;
 	bool msgKeypress(const KeypressMessage &msg) override;

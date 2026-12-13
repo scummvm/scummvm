@@ -39,6 +39,7 @@
 #include "ultima/ultima5/data/shrine_data.h"
 #include "ultima/ultima5/views/interactions/death.h"
 #include "ultima/ultima5/views/interactions/dungeon_item.h"
+#include "ultima/ultima5/views/interactions/endgame.h"
 #include "ultima/ultima5/views/interactions/gem_view.h"
 #include "ultima/ultima5/views/interactions/object_command.h"
 #include "ultima/ultima5/views/interactions/shrine.h"
@@ -694,6 +695,10 @@ void Game::startFight(int object) {
 	} else {
 		startInteraction(combat);
 	}
+}
+
+void Game::startEndgame() {
+	startInteraction(new Interactions::Endgame(_messages));
 }
 
 bool Game::startCombat(int kind, int map, bool lone) {
