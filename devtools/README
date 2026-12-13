@@ -182,8 +182,9 @@ extract_hollywood_translation.py
     Extracts the Hollywood Monsters English fan translation v1.0.0 by
     Nikos Daskos (ShinjiGR) into editable PO text and image overlays.
 
-    Rebuild dists/engine-data/hollywood.dat (ZIP) from
-    engines/hollywood/{monsters,runaway}/po/*.po and the extracted image assets:
+    The hollywood.dat target packs the extracted image assets and the PO files
+    in engines/hollywood/monsters/po/ and engines/hollywood/runaway/runaway1/po/
+    into dists/engine-data/hollywood.dat (ZIP).
 
       make hollywood.dat
 

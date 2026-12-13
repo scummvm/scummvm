@@ -3896,7 +3896,7 @@ msgid "Pause"
 msgstr ""
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/engine.cpp:909 engines/igor/metaengine.cpp:98
+#: engines/hollywood/runaway/runaway1/engine.cpp:909 engines/igor/metaengine.cpp:98
 #: engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -3922,7 +3922,7 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/engine.cpp:931
+#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:931
 #: engines/sky/metaengine.cpp:121 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr ""
@@ -6137,7 +6137,7 @@ msgstr ""
 #: engines/dragons/metaengine.cpp:147 engines/drascula/metaengine.cpp:218
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
-#: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/engine.cpp:920
+#: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/runaway1/engine.cpp:920
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
 #: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
@@ -9919,32 +9919,32 @@ msgstr ""
 msgid "Pan voices and footsteps according to their positions on screen"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:877
+#: engines/hollywood/runaway/runaway1/engine.cpp:877
 msgid "Perform action"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:883
-#: engines/hollywood/runaway/engine.cpp:926
+#: engines/hollywood/runaway/runaway1/engine.cpp:883
+#: engines/hollywood/runaway/runaway1/engine.cpp:926
 msgid "Next action / Cancel"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:889 engines/sherlock/metaengine.cpp:578
+#: engines/hollywood/runaway/runaway1/engine.cpp:889 engines/sherlock/metaengine.cpp:578
 msgid "Scroll left"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:894 engines/sherlock/metaengine.cpp:584
+#: engines/hollywood/runaway/runaway1/engine.cpp:894 engines/sherlock/metaengine.cpp:584
 msgid "Scroll right"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:899
+#: engines/hollywood/runaway/runaway1/engine.cpp:899
 msgid "Scroll to the left edge"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:904
+#: engines/hollywood/runaway/runaway1/engine.cpp:904
 msgid "Scroll to the right edge"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:915
+#: engines/hollywood/runaway/runaway1/engine.cpp:915
 msgid "Skip cutscene / Cancel action / Menu"
 msgstr ""
 

@@ -29,8 +29,8 @@
 
 #include "hollywood/monsters/hollywood.h"
 #include "hollywood/monsters/metaengine.h"
-#include "hollywood/runaway/detection.h"
-#include "hollywood/runaway/engine.h"
+#include "hollywood/runaway/runaway1/detection.h"
+#include "hollywood/runaway/runaway1/engine.h"
 
 namespace Hollywood {
 

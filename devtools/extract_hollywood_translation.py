@@ -418,7 +418,7 @@ def main():
     pack.add_argument("output", type=Path, help="Output hollywood.dat (replaced if it exists)")
     pack.add_argument("--po", type=Path, nargs="+", help="PO files to compile instead of SOURCE/*.po")
     pack.add_argument("--runaway-po", type=Path, nargs="+",
-                      default=sorted((Path(__file__).resolve().parent.parent / "engines/hollywood/runaway/po").glob("*.po")),
+                      default=sorted((Path(__file__).resolve().parent.parent / "engines/hollywood/runaway/runaway1/po").glob("*.po")),
                       help="Runaway interface PO files to include")
     pack.add_argument("--runaway-compiler", type=Path,
                       default=Path(__file__).resolve().parent / "create_hollywood/create_hollywood")
