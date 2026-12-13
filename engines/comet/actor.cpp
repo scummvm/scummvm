@@ -253,7 +253,7 @@ void Actor::handleCollision(Common::Rect &obstacleRect) {
 	if (_collisionType == kCollisionBounds || _collisionType == kCollisionBoundsOff) {
 		moveAroundSceneBounds();
 	} else if (_collisionType == kCollisionActor && _value6 == 6 && _collisionIndex == 0) {
-		// NOTE Never called in Comet CD since value6 is never 6 there, maybe used in Eternam so it's kept for now
+		// NOTE Never called in Comet CD since value6 is never 6 there, but it's also there in the original
 		_value6 = 0;
 		stopWalking();
 		if (_flag2 == 1)
@@ -378,13 +378,15 @@ void Actor::updateAnimation() {
 		setAnimationIndex(_direction + _directionAdd - 1);
 	} else {
 		if (_animPlayFrameIndex == -1) {
-			// NOTE: See note below, but here we bail out.
+			// Same case as in draw()
 			if (_animIndex >= (int)_vm->_animationMan->getAnimation(_animationSlot)->getFrameListCount())
 				return;
-			// NOTE: After watching the ritual the players' frame number is out-of-bounds.
-			//	I don't know yet why this happens, but setting it to 0 at least avoids a crash.
-			if (_animFrameIndex >= (int)_vm->_animationMan->getAnimation(_animationSlot)->getFrameList(_animIndex)->getFrameCount())
+			// A script can change the sprite without restarting the animation (the ritual does), leaving
+			// the frame past the end of the new list. The original reads beyond it and then wraps to 0.
+			if (_animFrameIndex >= (int)_vm->_animationMan->getAnimation(_animationSlot)->getFrameList(_animIndex)->getFrameCount()) {
 				_animFrameIndex = 0;
+				return;
+			}
 			AnimationFrame *frame = _vm->getAnimationFrame(_animationSlot, _animIndex, _animFrameIndex);
 			uint16 maxInterpolationStep = frame->getMaxInterpolationStep();
 			uint16 drawMode = frame->getDrawMode();
@@ -511,7 +513,8 @@ void Actor::draw() {
 
 	AnimationResource *animation = _vm->_animationMan->getAnimation(_animationSlot);
 
-	// NOTE: Yet another workaround for a crash (see updateActorAnimation).
+	// A script can leave an animation number that the new sprite does not have (picking up the old
+	// man's statue ends on animation 28, then loads the normal sprite). The original has no check.
 	if (_animIndex >= (int)animation->getFrameListCount()) {
 		_animIndex = 0;
 		_animFrameIndex = 0;
@@ -675,7 +678,7 @@ uint16 Actors::checkCollisionWithActors(uint selfActorIndex, Common::Rect &testR
 }
 
 void Actors::resetHealth() {
-	// NOTE Don't reset the main actor's life (index 0)
+	// Remove every actor but the hero (index 0); life 0 means unused
 	for (uint actorIndex = 1; actorIndex < ARRAYSIZE(_actors); ++actorIndex)
 		_actors[actorIndex]->_life = 0;
 }
@@ -698,7 +701,7 @@ AnimationResource *CometEngine::getGlobalAnimationResource(int16 animationType) 
 		return _heroSprite;
 	case 2:
 		return _sceneDecorationSprite;
-	//case 3: // NOTE unused/returns NULL var (maybe used in Eternam?)
+	// The original also has a case 3, but nothing ever fills its buffer
 	default:
 		warning("CometEngine::getGlobalAnimationResource() Invalid animationType (%d)", animationType);
 		return NULL;
