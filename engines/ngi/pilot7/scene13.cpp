@@ -435,7 +435,7 @@ void ballFromKarb(int firstMovement, int secondMovement, int firstBall, int seco
 	if (karbMovement == firstMovement) {
 		x = nBallShtokarbX2;
 		ballMovement = firstBall;
-		ballDestX = (nKarbServeX2 - nKarbServeX1) / 10 + nKarbServeX1;
+		ballDestX = nKarbServeX1 + (nKarbServeX2 - nKarbServeX1) / 20;
 	} else if (karbMovement == secondMovement) {
 		x = nBallShtokarbX1;
 		ballMovement = secondBall;
