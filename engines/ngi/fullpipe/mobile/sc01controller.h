@@ -71,6 +71,7 @@ protected:
 private:
 	/** CFindQueue(QU_SC1_ENTER)->+56 != -1: the queue of the entrance runs */
 	bool isEntranceQueueRunning() const;
+	void fixBreakerTarget(const Common::String &interactionId, MessageQueue *queue);
 };
 
 

@@ -233,7 +233,32 @@ void Sc01Controller::onMessage(const Common::String &message, const Common::Stri
 		g_ngi->_taskManager->deactivateTask("GET_OBJECT_SC1");
 		return;
 	}
+	if (message == "INTERACT_STARTED") {
+		FPController::onMessage(message, param, queue);
+		fixBreakerTarget(param, queue);
+		return;
+	}
 	FPController::onMessage(message, param, queue);
+}
+
+// Fixes bug in the original: a lowered breaker puts the target off the graph, use the raised pose
+void Sc01Controller::fixBreakerTarget(const Common::String &interactionId, MessageQueue *queue) {
+	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(interactionId);
+	if (!interact || !queue || !interact->_heroId || interact->_type != kInteractHero || interact->_objectId != ANI_EGGBREAKER || interact->_objectStaticId)
+		return;
+
+	interact->_objectStaticId = ST_EGBR_HEADRAISED;
+	const Vector2 heroPos = interact->getHeroPos();
+	interact->_objectStaticId = 0;
+
+	for (uint i = static_cast<uint>(MAX(queue->getCurCommandNum(), 0)); i < queue->getCount(); i++) {
+		Command *goMctl = queue->getCommandByIndex(i);
+		if (goMctl->_args.getValOrDefault("type") == "GO_MCTL") {
+			goMctl->setParamFloat("x", heroPos.x);
+			goMctl->setParamFloat("y", heroPos.y);
+			break;
+		}
+	}
 }
 
 // CSc01Controller::OnKeyUp (162DC0)
