@@ -228,6 +228,8 @@ int scene61_handler(Command *cmd); // 0x41EAB0
 // SC_62
 void scene62_initScene(Scene *sc); // 0x41F260
 int scene62_handler(Command *cmd); // 0x41F150
+void scene62_combineForms(); // 0x41F080, also called by scene 61
+extern int g_lastForm; // 0x47F99C (word), reset by scene 61
 
 // ---- end S5 ----
 
