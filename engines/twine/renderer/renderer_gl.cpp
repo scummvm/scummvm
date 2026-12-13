@@ -25,10 +25,6 @@
 
 #include "backends/graphics/opengl/pipelines/pipeline.h"
 #include "common/algorithm.h"
-#ifdef USE_OPENGL_SHADERS
-#include "common/system.h"
-#include "graphics/opengl/shader.h"
-#endif
 #include "common/textconsole.h"
 #include "graphics/managed_surface.h"
 #include "graphics/opengl/context.h"
@@ -51,17 +47,10 @@ void configureTexture(GLuint texture, GLenum wrapMode) {
 OpenGLRenderer::OpenGLRenderer(Graphics::ManagedSurface &target) : GLSceneRenderer(target, false) {}
 
 OpenGLRenderer::~OpenGLRenderer() {
-#ifdef USE_OPENGL_SHADERS
-	delete _paletteShader;
-#endif
 	if (OpenGLContext.type != OpenGL::kContextGL) {
 		return;
 	}
 	clearBodyTileCache();
-#ifdef USE_OPENGL_SHADERS
-	glDeleteTextures(1, &_backgroundTexture);
-	glDeleteTextures(1, &_paletteTexture);
-#endif
 	if (_framebuffer) {
 #ifdef USE_GLAD
 		if (_useExtFramebuffer) {
@@ -192,84 +181,7 @@ void OpenGLRenderer::createEffectTextures() {
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, kHolomapTextureSize, kHolomapTextureSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 }
 
-#ifdef USE_OPENGL_SHADERS
-// Keep compatibility-profile rasterization. Only resolve indexed colors and
-// destination-dependent effects in a fragment program when GLSL is available.
-bool OpenGLRenderer::initPaletteShader(const byte *palette) {
-	static const char *const attributes[] = {nullptr};
-	static const char vertex[] =
-		"void main() { gl_Position = ftransform(); gl_TexCoord[0] = gl_MultiTexCoord0; }";
-	static const char fragment[] = R"(
-		uniform sampler2D page, lookup, sprite;
-		uniform int mode, color;
-		uniform vec2 size;
-		void main() {
-			vec4 p = texture2D(page, gl_FragCoord.xy / size);
-			float idx = floor(p.r * 255.0 + 0.5);
-			if (p.b > 0.15)
-				idx = min(255.0, idx + floor((p.g * 255.0 + 0.5) / 16.0));
-			float low = mod(idx, 16.0);
-			if (mode == 0) {
-				gl_FragColor = texture2D(lookup, vec2((idx + 0.5) / 256.0, 0.5));
-			} else if (mode == 3) {
-				vec4 src = texture2D(sprite, gl_TexCoord[0].xy);
-				if (src.a < 0.5)
-					discard;
-				vec2 uv = (vec2(idx, floor(src.r * 255.0 + 0.5)) + 0.5) / 256.0;
-				gl_FragColor = vec4(texture2D(lookup, uv).a, 0.0, 0.0, 1.0);
-			} else {
-				idx = mode == 1 ? float(color) + low : idx - min(low, float(color));
-				gl_FragColor = vec4(idx / 255.0, 0.0, 0.0, 1.0);
-			}
-		})";
-	_paletteShader = new OpenGL::Shader();
-	if (!_paletteShader->loadFromStrings("TwinE palette", vertex, fragment, attributes))
-		return false;
-	_paletteShader->use();
-	_paletteShader->setUniform("page", 0u);
-	_paletteShader->setUniform("lookup", 1u);
-	_paletteShader->setUniform("sprite", 2u);
-	_paletteShader->setUniform("size", Math::Vector2d(_textureWidth, _textureHeight));
-	_paletteShader->unbind();
-	_palette = palette;
-	_gpuMaterials = true;
-	glGenTextures(1, &_paletteTexture);
-	configureTexture(_paletteTexture, GL_CLAMP_TO_EDGE);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 256, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
-	return true;
-}
-
-void OpenGLRenderer::bindBackground(const Common::Rect &area) {
-	if (!_backgroundTexture) {
-		glGenTextures(1, &_backgroundTexture);
-		configureTexture(_backgroundTexture, GL_CLAMP_TO_EDGE);
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _textureWidth, _textureHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-	}
-	glBindTexture(GL_TEXTURE_2D, _backgroundTexture);
-	const int bottom = _target.h - area.bottom;
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, area.left, bottom, area.left, bottom, area.width(), area.height());
-	_paletteShader->use();
-}
-
-void OpenGLRenderer::drawTranslucent(GLuint texture, const Vertex *vertices, const Common::Rect &area, const byte *table, uint32 generation) {
-	bindBackground(area);
-	_paletteShader->setUniform("mode", 3u);
-	glActiveTexture(GL_TEXTURE1);
-	bindTranslucencyTable(table, generation);
-	glActiveTexture(GL_TEXTURE2);
-	glBindTexture(GL_TEXTURE_2D, texture);
-	glActiveTexture(GL_TEXTURE0);
-	glBegin(GL_TRIANGLES);
-	for (int i = 0; i < 6; ++i) {
-		glTexCoord2f(vertices[i].u, vertices[i].v);
-		glVertex2f(vertices[i].x, vertices[i].y);
-	}
-	glEnd();
-	_paletteShader->unbind();
-}
-#endif
-
-bool OpenGLRenderer::init(const byte *palette) {
+bool OpenGLRenderer::init() {
 	const int w = OpenGLContext.NPOTSupported ? _target.w : Common::nextHigher2<int>(_target.w);
 	const int h = OpenGLContext.NPOTSupported ? _target.h : Common::nextHigher2<int>(_target.h);
 	if (MAX(w, h) > OpenGLContext.maxTextureSize) {
@@ -307,12 +219,6 @@ bool OpenGLRenderer::init(const byte *palette) {
 	} else {
 		warning("TwinE: OpenGL framebuffer incomplete");
 	}
-#ifdef USE_OPENGL_SHADERS
-	if (complete && palette && !initPaletteShader(palette)) {
-		glPopAttrib();
-		return false;
-	}
-#endif
 	glPopAttrib();
 	return complete;
 }
@@ -428,11 +334,7 @@ void OpenGLRenderer::syncBuffers(bool workOnly) {
 	if (!_scene)
 		return;
 	beginDraw(_target.getBounds());
-	if (!workOnly && _gpuMaterials) {
-		readback(_target.getBounds());
-		_target.addDirtyRect(_target.getBounds());
-		_dirty = Common::Rect();
-	} else if (!workOnly) {
+	if (!workOnly) {
 		flush();
 	}
 	// Only explicit CPU consumers need the work page, never presentation.
@@ -451,27 +353,6 @@ void OpenGLRenderer::syncBuffers(bool workOnly) {
 }
 
 bool OpenGLRenderer::presentScene() {
-#ifdef USE_OPENGL_SHADERS
-	if (_palette) {
-		beginDraw(_target.getBounds());
-		if (!_scene)
-			uploadSurface(_colorTexture, _target);
-		restoreFramebuffer();
-		glActiveTexture(GL_TEXTURE1);
-		glBindTexture(GL_TEXTURE_2D, _paletteTexture);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGB, GL_UNSIGNED_BYTE, _palette);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, _colorTexture);
-		_paletteShader->use();
-		_paletteShader->setUniform("mode", 0u);
-		glRecti(0, 0, _target.w, _target.h);
-		_paletteShader->unbind();
-		endDraw();
-		g_system->presentBuffer();
-		_dirty = Common::Rect();
-		return true;
-	}
-#endif
 	if (_scene && !_dirty.isEmpty()) {
 		beginDraw(_target.getBounds());
 		flush();
@@ -483,19 +364,6 @@ bool OpenGLRenderer::presentScene() {
 void OpenGLRenderer::drawPrimitive(Primitive mode, const Vertex *vertices, int count, const DrawParams &params) {
 	static const GLenum modes[] = {GL_LINES, GL_POINTS, GL_TRIANGLES};
 	const GLenum glMode = modes[mode];
-#ifdef USE_OPENGL_SHADERS
-	if (_scene && _gpuMaterials && (params.mode == kMatTrans || params.mode == kMatShadeBox)) {
-		bindBackground(params.bounds);
-		_paletteShader->setUniform("mode", params.mode == kMatTrans ? 1u : 2u);
-		_paletteShader->setUniform("color", (unsigned int)(params.color & (params.mode == kMatTrans ? 0xf0 : 0x0f)));
-		glBegin(glMode);
-		for (int i = 0; i < count; ++i)
-			glVertex2f(vertices[i].x, vertices[i].y);
-		glEnd();
-		_paletteShader->unbind();
-		return;
-	}
-#endif
 
 	switch (params.mode) {
 	case kMatFlat:
