@@ -24,6 +24,7 @@
 #ifdef USE_OPENGL_SHADERS
 
 #include "backends/graphics/opengl/pipelines/pipeline.h"
+#include "common/system.h"
 #include "common/textconsole.h"
 #include "graphics/managed_surface.h"
 #include "graphics/opengl/context.h"
@@ -52,7 +53,7 @@ void configureTexture(GLuint texture, GLenum wrapMode) {
 
 } // namespace
 
-OpenGLShaderRenderer::OpenGLShaderRenderer(Graphics::ManagedSurface &target) : IndexedGLRenderer(target) {}
+OpenGLShaderRenderer::OpenGLShaderRenderer(Graphics::ManagedSurface &target, const byte *palette) : GLSceneRenderer(target, true), _palette(palette) {}
 
 OpenGLShaderRenderer::~OpenGLShaderRenderer() {
 	delete _shader;
@@ -65,7 +66,7 @@ OpenGLShaderRenderer::~OpenGLShaderRenderer() {
 	if (_framebuffer) {
 		glDeleteFramebuffers(1, &_framebuffer);
 	}
-	const GLuint textures[] = {_colorTexture, _bgTexture, _teleTexture, _holomapTexture, _bodyAtlasTexture, _bodyClutTexture};
+	const GLuint textures[] = {_colorTexture, _indexTexture, _paletteTexture, _bgTexture, _teleTexture, _holomapTexture, _bodyAtlasTexture, _bodyClutTexture};
 	glDeleteTextures(ARRAYSIZE(textures), textures);
 }
 
@@ -95,6 +96,7 @@ bool OpenGLShaderRenderer::init() {
 	_shader->enableVertexAttribute("aValue", _vbo, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, value));
 	_shader->enableVertexAttribute("aTexCoord", _vbo, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, u));
 
+	initSceneTextures(_target.w, _target.h);
 	glGenTextures(1, &_colorTexture);
 	configureTexture(_colorTexture, GL_CLAMP_TO_EDGE);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, _target.w, _target.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
@@ -107,6 +109,10 @@ bool OpenGLShaderRenderer::init() {
 		restoreState();
 		return false;
 	}
+
+	glGenTextures(1, &_paletteTexture);
+	configureTexture(_paletteTexture, GL_CLAMP_TO_EDGE);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 256, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
 
 	glGenTextures(1, &_bgTexture);
 	configureTexture(_bgTexture, GL_CLAMP_TO_EDGE);
@@ -139,6 +145,13 @@ bool OpenGLShaderRenderer::init() {
 	configureTexture(_bodyClutTexture, GL_CLAMP_TO_EDGE);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
+	OpenGL::Pipeline::disable();
+	_shader->use(true);
+	_shader->setUniform("uViewport", Math::Vector2d((float)_target.w, (float)_target.h));
+	_shader->setUniform("uTex", 0u);
+	_shader->setUniform("uClut", 1u);
+	_shader->setUniform("uBackground", 2u);
+	_shader->unbind();
 	restoreState();
 	return true;
 }
@@ -280,12 +293,8 @@ bool OpenGLShaderRenderer::beginDraw(const Common::Rect &clip) {
 	glEnable(GL_SCISSOR_TEST);
 	applyScissor(_clip);
 	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
-
-	_shader->use(true);
-	_shader->setUniform("uViewport", Math::Vector2d((float)_target.w, (float)_target.h));
-	_shader->setUniform("uTex", 0u);
-	_shader->setUniform("uClut", 1u);
+	if (!_scene)
+		glClear(GL_COLOR_BUFFER_BIT);
 
 	if (_pendingBodyAtlas && _pendingBodyAtlasSize >= 65536 &&
 	    (_pendingBodyAtlas != _uploadedBodyAtlas || _pendingBodyAtlasGen != _uploadedBodyAtlasGen)) {
@@ -321,21 +330,13 @@ void OpenGLShaderRenderer::applyScissor(const Common::Rect &rect) const {
 }
 
 void OpenGLShaderRenderer::uploadBackground(const Common::Rect &bounds) {
-	const int w = bounds.width();
-	const int h = bounds.height();
-	_bgPixels.resize(w * h * 4);
-	for (int row = 0; row < h; ++row) {
-		const byte *src = (const byte *)_target.getBasePtr(bounds.left, bounds.top + row);
-		byte *dst = _bgPixels.data() + row * w * 4;
-		for (int col = 0; col < w; ++col, dst += 4) {
-			dst[0] = src[col];
-			dst[1] = 0;
-			dst[2] = 0;
-			dst[3] = 255;
-		}
+	if (_scene) {
+		glBindTexture(GL_TEXTURE_2D, _bgTexture);
+		const int bottom = _target.h - bounds.bottom;
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, bounds.left, bottom, bounds.left, bottom, bounds.width(), bounds.height());
+		return;
 	}
-	glBindTexture(GL_TEXTURE_2D, _bgTexture);
-	glTexSubImage2D(GL_TEXTURE_2D, 0, bounds.left, bounds.top, w, h, GL_RGBA, GL_UNSIGNED_BYTE, _bgPixels.data());
+	uploadIndices(_target, bounds);
 }
 
 void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
@@ -410,6 +411,8 @@ void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
 		break;
 	}
 
+	if (_scene && (params.mode == kMatTrans || params.mode == kMatShadeBox))
+		uTexParams = Math::Vector4d(0, 0, 0, 1);
 	_shader->setUniform("uMode", shaderMode);
 	_shader->setUniform("uParams", uParams);
 	_shader->setUniform("uSphere", uSphere);
@@ -481,6 +484,123 @@ void OpenGLShaderRenderer::drawSpherePrimitive(const DrawParams &params) {
 	uploadAndDraw(kTriangles, quad, 6, true);
 }
 
+void OpenGLShaderRenderer::uploadIndices(const Graphics::ManagedSurface &surface, const Common::Rect &area) {
+	assert(surface.format.isCLUT8());
+	if (!_indexTexture) {
+		glGenTextures(1, &_indexTexture);
+		configureTexture(_indexTexture, GL_CLAMP_TO_EDGE);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, surface.w, surface.h, 0, GL_ALPHA, GL_UNSIGNED_BYTE, nullptr);
+	}
+	glBindTexture(GL_TEXTURE_2D, _indexTexture);
+	const void *pixels = surface.getBasePtr(area.left, area.top);
+	if (surface.pitch != area.width()) {
+		_pixels.resize(area.width() * area.height());
+		for (int y = 0; y < area.height(); ++y)
+			memcpy(_pixels.data() + y * area.width(), surface.getBasePtr(area.left, area.top + y), area.width());
+		pixels = _pixels.data();
+	}
+	glTexSubImage2D(GL_TEXTURE_2D, 0, area.left, area.top, area.width(), area.height(), GL_ALPHA, GL_UNSIGNED_BYTE, pixels);
+}
+
+void OpenGLShaderRenderer::drawScreenQuad(bool flip) {
+	const float w = _target.w, h = _target.h;
+	const float top = flip ? 1.0f : 0.0f;
+	const float bottom = 1.0f - top;
+	const Vertex quad[] = {
+		{0, 0, 0, 0, top}, {w, 0, 0, 1, top}, {w, h, 0, 1, bottom},
+		{0, 0, 0, 0, top}, {w, h, 0, 1, bottom}, {0, h, 0, 0, bottom}
+	};
+	_shader->setUniform("uSphere", Math::Vector4d(0, 0, 0, 0));
+	uploadAndDraw(kTriangles, quad, ARRAYSIZE(quad));
+}
+
+void OpenGLShaderRenderer::uploadSurface(GLuint texture, const Graphics::ManagedSurface &surface) {
+	uploadIndices(surface, surface.getBounds());
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+	_shader->setUniform("uMode", 12u);
+	drawScreenQuad(false);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _colorTexture, 0);
+}
+
+void OpenGLShaderRenderer::drawTranslucent(GLuint texture, const Vertex *vertices, const Common::Rect &area, const byte *table, uint32 generation) {
+	glActiveTexture(GL_TEXTURE2);
+	GLint previous;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+	uploadBackground(area);
+	glActiveTexture(GL_TEXTURE1);
+	bindTranslucencyTable(table, generation);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, texture);
+	_shader->setUniform("uMode", 14u);
+	_shader->setUniform("uSphere", Math::Vector4d(0, 0, 0, 0));
+	uploadAndDraw(kTriangles, vertices, 6, true);
+	glActiveTexture(GL_TEXTURE2);
+	glBindTexture(GL_TEXTURE_2D, previous);
+	glActiveTexture(GL_TEXTURE0);
+}
+
+void OpenGLShaderRenderer::drawTexture(GLuint texture, const Vertex *vertices, int count, bool masked) {
+	glBindTexture(GL_TEXTURE_2D, texture);
+	_shader->setUniform("uMode", masked ? 10u : 8u);
+	_shader->setUniform("uSphere", Math::Vector4d(0, 0, 0, 0));
+	uploadAndDraw(kTriangles, vertices, count, masked);
+}
+
+bool OpenGLShaderRenderer::presentScene() {
+	if (!_palette) {
+		// The event recorder captures the 2D screen via OSystem::lockScreen().
+		if (_scene && !_dirty.isEmpty()) {
+			beginDraw(_target.getBounds());
+			readback(_dirty);
+			_target.addDirtyRect(_dirty);
+			_dirty = Common::Rect();
+			endDraw();
+		}
+		return false;
+	}
+	beginDraw(_target.getBounds());
+	glBindFramebuffer(GL_FRAMEBUFFER, _prevDrawFramebuffer);
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, _paletteTexture);
+	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGB, GL_UNSIGNED_BYTE, _palette);
+	glActiveTexture(GL_TEXTURE0);
+	if (_scene)
+		glBindTexture(GL_TEXTURE_2D, _colorTexture);
+	else
+		uploadIndices(_target, _target.getBounds());
+	_shader->setUniform("uMode", _scene ? 11u : 13u);
+	drawScreenQuad(_scene);
+	endDraw();
+	g_system->presentBuffer();
+	_dirty = Common::Rect();
+	return true;
+}
+
+void OpenGLShaderRenderer::syncBuffers(bool workOnly) {
+	if (!_scene)
+		return;
+	const Common::Rect full = _target.getBounds();
+	beginDraw(full);
+	if (!workOnly) {
+		readback(full);
+		_target.addDirtyRect(full);
+		_dirty = Common::Rect();
+	}
+	_pixels.resize(full.width() * full.height() * 4);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _workTexture, 0);
+	glReadPixels(0, 0, full.width(), full.height(), GL_RGBA, GL_UNSIGNED_BYTE, _pixels.data());
+	for (int y = 0; y < full.height(); ++y) {
+		byte *dst = (byte *)_work->getBasePtr(0, y);
+		const byte *src = _pixels.data() + (full.height() - y - 1) * full.width() * 4;
+		for (int x = 0; x < full.width(); ++x)
+			dst[x] = src[4 * x];
+	}
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _colorTexture, 0);
+	endDraw();
+	if (!workOnly)
+		_scene = false;
+}
+
 void OpenGLShaderRenderer::readback(const Common::Rect &bounds) {
 	const int pitch = bounds.width() * 4;
 	_pixels.resize(pitch * bounds.height());
@@ -488,9 +608,12 @@ void OpenGLShaderRenderer::readback(const Common::Rect &bounds) {
 	for (int y = bounds.top; y < bounds.bottom; ++y) {
 		copyIndexedRow(_pixels.data() + (bounds.bottom - 1 - y) * pitch, bounds.left, y, bounds.width());
 	}
-	applyScissor(bounds);
-	glClear(GL_COLOR_BUFFER_BIT);
-	applyScissor(_clip);
+
+	if (!_scene) {
+		applyScissor(bounds);
+		glClear(GL_COLOR_BUFFER_BIT);
+		applyScissor(_clip);
+	}
 }
 
 void OpenGLShaderRenderer::endDraw() {
