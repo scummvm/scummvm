@@ -115,6 +115,9 @@ public:
 	Common::String getSaveStateName(int slot) const override {
 		return Common::String::format("SKY-VM.%03d", slot);
 	}
+	Control *getControl() {
+		return _skyControl;
+	}
 
 	static void *fetchItem(uint32 num);
 	static void *_itemList[300];

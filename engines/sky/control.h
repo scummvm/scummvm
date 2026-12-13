@@ -27,6 +27,7 @@
 #include "common/scummsys.h"
 #include "common/str-array.h"
 #include "graphics/font.h"
+#include "graphics/surface.h"
 
 class OSystem;
 namespace Common {
@@ -211,6 +212,7 @@ public:
 
 	void loadDescriptions(Common::StringArray &list);
 	void saveDescriptions(const Common::StringArray &list);
+	Graphics::Surface _panelThumbnail;
 
 private:
 	int displayMessage(MSVC_PRINTF const char *message, ...) GCC_PRINTF(2, 3);

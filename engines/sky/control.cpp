@@ -29,10 +29,12 @@
 #include "common/system.h"
 #include "common/savefile.h"
 #include "common/textconsole.h"
+#include "engines/metaengine.h"
 
 #include "gui/message.h"
 #include "graphics/font.h"
 #include "graphics/fonts/ttf.h"
+#include "graphics/thumbnail.h"
 #include "image/cgbi.h"
 #include "sky/compact.h"
 #include "sky/control.h"
@@ -273,6 +275,7 @@ void Control::removePanel() {
 		free(_textSprite);
 		_textSprite = NULL;
 	}
+	_panelThumbnail.free();
 }
 
 Common::Array<Hint> Control::buildHints() {
@@ -1237,6 +1240,7 @@ void Control::initHelpPanel() {
 }
 
 void Control::initPanel() {
+	Graphics::createThumbnail(_panelThumbnail);
 	_screenBuf = (uint8 *)malloc(GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT);
 	memset(_screenBuf, 0, GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT);
 
@@ -2180,6 +2184,7 @@ uint16 Control::saveGameToFile(bool fromControlPanel, const char *filename, bool
 	uint32 fSize = prepareSaveData(saveData);
 
 	uint32 writeRes = outf->write(saveData, fSize);
+	g_engine->getMetaEngine()->appendExtendedSave(outf, g_engine->getTotalPlayTime(), "", isAutosave);
 	outf->finalize();
 	if (outf->err())
 		writeRes = 0;
@@ -2462,6 +2467,12 @@ uint16 Control::restoreGameFromFile(bool autoSave) {
 
 	uint16 res = parseSaveData(saveData);
 	SkyEngine::_systemVars->pastIntro = true;
+	if (res == GAME_RESTORED) {
+		ExtendedSavegameHeader header;
+		if (MetaEngine::readSavegameHeader(inf, &header)) {
+			g_engine->setTotalPlayTime(header.playtime);
+		}
+	}
 	delete inf;
 	free(saveData);
 	return res;
