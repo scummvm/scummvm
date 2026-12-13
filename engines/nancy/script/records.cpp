@@ -3222,6 +3222,8 @@ bool TextRecord::setField(const Common::String &key) {
 		applyDest();
 	} else if (key == "text") {
 		setText(luaL_checkstring(L, 3));
+	} else if (key == "useAutotext") {
+		_usesAutotext = lua_toboolean(L, 3) != 0;
 	} else if (key == "yOffset") {
 		_yOffset = -luaL_checknumber(L, 3);
 		_isDirty = true;
