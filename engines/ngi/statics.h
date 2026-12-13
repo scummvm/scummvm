@@ -60,6 +60,10 @@ class StaticPhase : protected Texture {
 
   public:
 	StaticPhase();
+	/** StaticPhase_ctor (431DF0, 200502): the picture is the library file */
+	explicit StaticPhase(const Common::Path &name);
+	/** StaticPhase_setCommand (4320C0, 200502): the old command goes */
+	void setCommand(Command *command);
 
 	using Texture::_x;
 	using Texture::_y;
@@ -119,6 +123,16 @@ class Phase : public StaticPhase {
 
   public:
 	Phase();
+	/** Phase_ctor (432180, 200502) */
+	explicit Phase(const Common::Path &name);
+	/** Phase_init (432620, 200502): the picture, then the rect and the point from its size */
+	void init() override;
+	/** Phase_getRect (432640) and Phase_getDefXY (432660): the picture is loaded first (200502) */
+	const Common::Rect &getRect();
+	Common::Point getDefXY();
+	/** Phase_setDefaultRectBottomThird (432100), Phase_setDefXY (432150) */
+	void setDefaultRect();
+	void setDefaultXY();
 	/** CPhase::CPhase (EF508): the PHASE node of a movement */
 	Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale);
 	Phase(Phase *src, bool reverse);
@@ -146,6 +160,8 @@ class Statics : public GameObject, public Phase {
 
   public:
 	Statics();
+	/** Statics_ctor (432770, 200502) */
+	explicit Statics(const Common::Path &name);
 	/** CStatics::CStatics (F0500) */
 	Statics(Scene *scene, int aniId);
 	Statics(Statics *src, bool reverse);
@@ -302,6 +318,8 @@ public:
 	Texture *getTexture() const;
 
 	void draw(bool flipFlag, int angle);
+	/** Movement_draw (433C20, 200502): scale is the factor of AniObject +152, mode of +160 */
+	void draw(bool flipFlag, int angle, double scale, int mode);
 };
 
 class AniObject : public VisibleObject {
@@ -447,6 +465,20 @@ public:
 	void preloadMovements(MovTable *mt);
 
 	void setTargetFrame(int val) { _targetFrame = val; }
+	/** AniObject_getPos (436D20), getPosX (436D40), getPosY (436D50): the movement's position while
+	 * a movement is set (200502) */
+	Common::Point getPos() const;
+	int getPosX() const;
+	int getPosY() const;
+	/** AniObject_getMovementByIndex (4360C0): 1 based, none outside */
+	Movement *getMovementByIndex(int index) const;
+	/** AniObject_stopMovementClearAnimEx (4353D0) */
+	void stopMovementClearAnimEx();
+	/** AniObject_render (435910, 200502): the animation as it is drawn, scaled by _scale */
+	void renderScaled(int angle);
+	/** 200502: +152 (double, 1.0) the factor and +160 (2) the mode of bitmap_scale */
+	double _scale = 1.0;
+	int _scaleMode = 2;
 	void adjustSomeXY();
 	/** CAniObject::StopMovementToPrev (F10F4) */
 	void stopMovementToPrev(bool keepSounds);

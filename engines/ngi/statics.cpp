@@ -284,6 +284,8 @@ AniObject::~AniObject() {
 
 // CAniObject::CAniObject (F2818)
 AniObject::AniObject(AniObject *src) : VisibleObject(src) {
+	_scale = src->_scale;
+	_scaleMode = src->_scaleMode;
 	_shadowsOn = src->_shadowsOn;
 	_encodedRotation = src->_encodedRotation;
 	_field_34 = 1;
@@ -930,6 +932,11 @@ bool AniObject::getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly) {
 void Movement::draw(bool flipFlag, int angle) {
 	debugC(3, kDebugDrawing, "Movement::draw(%d, %d)", flipFlag, angle);
 
+	if (g_ngi->usesEngine2005()) {
+		draw(flipFlag, angle, 1.0, 2);
+		return;
+	}
+
 	Common::Point point = getCurrDynamicPhaseXY();
 
 	int x = _x - point.x;
@@ -1360,12 +1367,20 @@ bool AniObject::updateAnimation(int counterdiff) {
 				setPos(currMovement()->_x, currMovement()->_y);
 				_counter = _initialCounter;
 
+				// AniObject_update (4355E0, 200502): the phase after setNext, the sound knows its animation
+				if (g_ngi->usesEngine2005())
+					dyn = currMovement()->_curPhase;
+
 				if (dyn->_delay == dyn->_countdown) {
 					ex = dyn->getCommand();
 					if (ex) {
 						if (ex->_cmd == kCmdSound) {
 							newex = ex->createClone();
 							newex->_excFlags |= 2;
+							if (g_ngi->usesEngine2005()) {
+								newex->_sceneClickX = _id;
+								newex->_sceneClickY = _copyId;
+							}
 							newex->sendMessage();
 						}
 					}
@@ -2242,6 +2257,11 @@ void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, c
 					Command *newEx = ex->createClone();
 
 					newEx->_excFlags |= 2u;
+					// AniObject_startSliding (434E50, 200502): the sound knows its animation
+					if (g_ngi->usesEngine2005()) {
+						newEx->_sceneClickX = _id;
+						newEx->_sceneClickY = _copyId;
+					}
 					newEx->sendMessage();
 				}
 			}
@@ -2354,7 +2374,14 @@ bool AniObject::startMovement(int movementId, int messageQueueId, int dynPhaseId
 				if (ex->_cmd == kCmdSound) {
 					Command *newex = ex->createClone();
 					newex->_excFlags |= 2;
-					newex->sendMessage();
+					// AniObject_startMovement (434B00, 200502): the sound knows its animation, no queue
+					if (g_ngi->usesEngine2005()) {
+						newex->_sceneClickX = _id;
+						newex->_sceneClickY = _copyId;
+						newex->handleMessage();
+					} else {
+						newex->sendMessage();
+					}
 				}
 			}
 		}
@@ -2474,7 +2501,7 @@ bool Statics::load(MfcArchive &file) {
 }
 
 void Statics::init() {
-	Texture::init();
+	Phase::init();
 
 	if (_id & 0x4000) {
 		_bitmap.reset(_bitmap->reverseImage());
@@ -2482,10 +2509,16 @@ void Statics::init() {
 }
 
 Common::Point Statics::getSomeXY() const {
+	if (g_ngi->usesEngine2005())
+		return const_cast<Statics *>(this)->getDefXY();
+
 	return Common::Point(_someX, _someY);
 }
 
 Common::Point Statics::getCenter() const {
+	if (g_ngi->usesEngine2005())
+		const_cast<Statics *>(this)->getRect();
+
 	Common::Rect rect(_rect);
 
 	if (_id & 0x4000) {
@@ -2865,6 +2898,9 @@ bool Movement::load(MfcArchive &file, AniObject *ani) {
 }
 
 Common::Point Movement::getCurrDynamicPhaseXY() const {
+	if (g_ngi->usesEngine2005())
+		return _curPhase->getDefXY();
+
 	if (_mirrorNext && _curPhase == _nextStatic)
 		return Common::Point(_curPhase->getDimensions().x - _curPhase->_someX, _curPhase->_someY);
 	return Common::Point(_curPhase->_someX, _curPhase->_someY);
@@ -3135,6 +3171,11 @@ int Movement::countPhasesWithFlag(int maxidx, int flag) {
 
 void Movement::setCurFrame(int index) {
 	debugC(7, kDebugAnimation, "Movement::setCurFrame(%d)", index);
+
+	// Movement_setFrame (433BD0)
+	if (_curFrame == index && g_ngi->usesEngine2005())
+		updateCurrDynamicPhase();
+
 	while (_curFrame < index)
 		setNext(nullptr, nullptr);
 
@@ -3719,6 +3760,9 @@ bool Movement::isSlidingEnd(float x, float y, float endX, float endY) const {
 }
 
 Common::Point Movement::getCenter() const {
+	if (g_ngi->usesEngine2005())
+		_curPhase->getRect();
+
 	Common::Rect rect(_curPhase->_rect);
 
 	if (_currMovement) {
