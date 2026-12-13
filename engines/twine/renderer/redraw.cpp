@@ -701,13 +701,14 @@ void Redraw::processDrawListExtras(const DrawListStruct &drawCmd) {
 
 		if (scale == 65536 && !translucency) {
 			_engine->_grid->drawSprite(left, top, spritePtr);
-		} else {
+		} else if (!_engine->_renderer->rasterizer()->inScene() ||
+		           !_engine->_renderer->rasterizer()->drawScaledSprite(spritePtr.surface(), renderRect, translucency, _engine->_screens->getClutGeneration())) {
 			const Graphics::Surface &source = spritePtr.surface();
 			Common::Rect clipped = renderRect;
 			clipped.clip(_engine->rect());
 			for (int32 y = clipped.top; y < clipped.bottom; ++y) {
 				const byte *src = (const byte *)source.getBasePtr(0, (y - top) * dy / height);
-				byte *dst = (byte *)_engine->_frontVideoBuffer.getBasePtr(clipped.left, y);
+				byte *dst = (byte *)_engine->frontBuffer().getBasePtr(clipped.left, y);
 				for (int32 x = clipped.left; x < clipped.right; ++x, ++dst) {
 					const byte color = src[(x - left) * dx / width];
 					if (color) {
@@ -1174,6 +1175,7 @@ void Redraw::drawScene(bool flagflip, bool rainFalls, int32 speakingActor) { // 
 	_engine->_interface->unsetClip();
 
 	if (!flagflip) {
+		_engine->_renderer->rasterizer()->beginScene(_engine->_workVideoBuffer, false);
 		clsBoxes();
 	} else {
 		_engine->saveTimer(false);
