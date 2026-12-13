@@ -41,6 +41,8 @@ AchievementsController::~AchievementsController() {
 
 // CAchievementsController::IsAchievementVisible (196B64)
 bool AchievementsController::isAchievementVisible(const Achievement *achievement, bool reachedOnly) const {
+	if (g_ngi->_gameVersion >= 202104)
+		return !reachedOnly || achievement->_state == Achievement::kReached;
 	if ((reachedOnly && achievement->_state != Achievement::kReached)
 			|| (achievement->getParentAchievement() && achievement->_state == Achievement::kNotReached))
 		return false;
@@ -61,7 +63,7 @@ void AchievementsController::repopulatePages(bool reachedOnly) {
 	cleanPages();
 	const Common::Array<Achievement *> &achievements = g_ngi->_achievementsManager->_achievements;
 	int last = -1;
-	if (reachedOnly) {
+	if (reachedOnly || g_ngi->_gameVersion >= 202104) {
 		last = static_cast<int>(achievements.size()) - 1;
 	} else {
 		for (uint i = 0; i < achievements.size(); i++) {
