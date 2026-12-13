@@ -105,39 +105,39 @@ int EndgameLogic::memberTile(char cls) {
 	}
 }
 
+static void addLine(Common::Array<EndgameLogic::Line> &lines, const Common::String &text, bool runes = false, bool inverse = false) {
+	EndgameLogic::Line line;
+	line._text = text;
+	line._runes = runes;
+	line._inverse = inverse;
+	lines.push_back(line);
+}
+
 Common::Array<EndgameLogic::Line> EndgameLogic::certificate() {
 	const Data::Savegame &sg = _G(savegame);
 	Common::Array<Line> lines;
 
-	auto add = [&](const Common::String &text, bool runes = false, bool inverse = false) {
-		Line line;
-		line._text = text;
-		line._runes = runes;
-		line._inverse = inverse;
-		lines.push_back(line);
-	};
-
-	add("Be it known that on", false, true);
-	add("the " + ordinal(sg._day) + " Day of", false, true);
-	add("the " + ordinal(sg._month) + " Month", false, true);
-	add("of the Year", false, true);
-	add(cardinal(sg._year / 100) + " Hundred", false, true);
-	add(cardinal(sg._year % 100), false, true);
-	add("", false, true);
-	add(Common::String(sg._party[0]._name) + " the Avatar", false, true);
-	add("", false, true);
-	add("saved the life", false, true);
-	add("of our sovereign", false, true);
-	add("Lord British, thereby", false, true);
-	add("saving our people", false, true);
-	add("and our land.", false, true);
-	add("", false, true);
-	add("[E@QUE_@OF@[E@AVATAR", true, true);
-	add("IS@FOREVER", true, true);
-	add("", false, true);
-	add("", false, true);
-	add("", false, true);
-	add("Report now, thy Quest compleat in");
+	addLine(lines, "Be it known that on", false, true);
+	addLine(lines, "the " + ordinal(sg._day) + " Day of", false, true);
+	addLine(lines, "the " + ordinal(sg._month) + " Month", false, true);
+	addLine(lines, "of the Year", false, true);
+	addLine(lines, cardinal(sg._year / 100) + " Hundred", false, true);
+	addLine(lines, cardinal(sg._year % 100), false, true);
+	addLine(lines, "", false, true);
+	addLine(lines, Common::String(sg._party[0]._name) + " the Avatar", false, true);
+	addLine(lines, "", false, true);
+	addLine(lines, "saved the life", false, true);
+	addLine(lines, "of our sovereign", false, true);
+	addLine(lines, "Lord British, thereby", false, true);
+	addLine(lines, "saving our people", false, true);
+	addLine(lines, "and our land.", false, true);
+	addLine(lines, "", false, true);
+	addLine(lines, "[E@QUE_@OF@[E@AVATAR", true, true);
+	addLine(lines, "IS@FOREVER", true, true);
+	addLine(lines, "", false, true);
+	addLine(lines, "", false, true);
+	addLine(lines, "", false, true);
+	addLine(lines, "Report now, thy Quest compleat in");
 
 	// How long it took
 	int years = sg._year - START_YEAR;
@@ -170,8 +170,8 @@ Common::Array<EndgameLogic::Line> EndgameLogic::certificate() {
 	if (days != 0)
 		took += Common::String::format("%d day%s", days, days > 1 ? "s" : "");
 
-	add(took);
-	add("to Lord British at Origin Systems!");
+	addLine(lines, took);
+	addLine(lines, "to Lord British at Origin Systems!");
 	return lines;
 }
 

@@ -24,10 +24,10 @@
 namespace Ultima {
 namespace Ultima5 {
 
-constexpr int LINE_MAX = 64;
+constexpr int ULTIMA_LINE_MAX = 64;
 
 void WordWrapPrinter::printString(const char *s, int width) {
-	char line[LINE_MAX];
+	char line[ULTIMA_LINE_MAX];
 	int pos = 0;
 	bool breakFirst = false;
 	bool finished = false;
@@ -47,7 +47,7 @@ void WordWrapPrinter::printString(const char *s, int width) {
 		breakFirst = false;
 		const int remaining = width - column();
 
-		for (; s[pos] != '\n' && s[pos] != '\r' && s[pos] != '\0' && length <= remaining && length < LINE_MAX - 1;
+		for (; s[pos] != '\n' && s[pos] != '\r' && s[pos] != '\0' && length <= remaining && length < ULTIMA_LINE_MAX - 1;
 				++pos, ++length)
 			line[length] = s[pos];
 
