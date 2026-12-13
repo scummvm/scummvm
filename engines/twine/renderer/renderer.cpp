@@ -21,6 +21,7 @@
 
 #include "twine/renderer/renderer.h"
 #include "common/config-manager.h"
+#include "common/ptr.h"
 #include "common/system.h"
 #include "common/util.h"
 #include "graphics/renderer.h"
@@ -94,12 +95,15 @@ void Renderer::init() {
 #endif
 #if defined(USE_OPENGL_GAME)
 		if (OpenGLRenderer::isAvailable()) {
-			debug("TwinE: using OpenGL renderer");
-			_rasterizer = new OpenGLRenderer(_engine->_frontVideoBuffer);
-			return;
+			Common::ScopedPtr<OpenGLRenderer> renderer(new OpenGLRenderer(_engine->_frontVideoBuffer));
+			if (renderer->init()) {
+				debug("TwinE: using OpenGL renderer");
+				_rasterizer = renderer.release();
+				return;
+			}
 		}
 #endif
-		warning("TwinE: OpenGL renderer unavailable (need desktop OpenGL with FBO, or shaders)");
+		warning("TwinE: OpenGL renderer unavailable");
 	}
 #endif
 #ifdef USE_TINYGL
