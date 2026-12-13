@@ -334,6 +334,10 @@ enum {
 	MSG_CK07_2556 = 2556,
 	MSG_CK07_2559 = 2559,
 	MSG_CK07_2560 = 2560,
+	MSG_CK07_3680 = 3680,
+	SC_CK_327 = 327,
+	SC_MAP_3518 = 3518,
+	SC_TITLE_3578 = 3578,
 	SND_CK01_2065 = 2065,
 	SND_CK01_3697 = 3697,
 	SND_CK01_3698 = 3698,
@@ -1635,6 +1639,13 @@ int sceneHandlerCloak07(Command *cmd) {
 
 	case MSG_CK07_2495:
 		g_ngi->_gameLoader->preloadScene(g_ngi->_currentScene->_sceneId, g_cloak07.exitKey);
+		break;
+
+	case MSG_CK07_3680:
+		if (profile_isFinished(g_profile))
+			g_ngi->_gameLoader->preloadScene(SC_CK_327, SC_MAP_3518);
+		else
+			g_ngi->_gameLoader->preloadScene(SC_CK_327, SC_TITLE_3578);
 		break;
 
 	case MSG_CK_3515:
