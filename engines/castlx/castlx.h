@@ -938,6 +938,7 @@ private:
 	void playSoundEffect(int id);
 	void showDefaultActionMessage();
 	void handleOptionsMenu();
+	int getOptionsMenuClick();
 	void restartGame();
 	void screenMelt();
 	void goRoom(int id);

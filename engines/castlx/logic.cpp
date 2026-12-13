@@ -970,6 +970,29 @@ void CastlxEngine::eraseMenuMoveGuides() {
  * @brief Options menu: 1 loads a game, 2 saves the game, 3 starts a new game.
  * The original uses a single save file, CASTLX.BKP: the ScummVM save and load dialogs replace it
  */
+/**
+ * @brief Improvement: the Options menu lines can be clicked, for platforms without a keyboard
+ * @return 1 to 3 for the line under the mouse, 0 when the click is elsewhere
+ */
+int CastlxEngine::getOptionsMenuClick() {
+	const DisplMessage *lines[3] = { &_txtOptionLoad, &_txtOptionSave, &_txtOptionNewGame };
+	for (int i = 0; i < 5; ++i) {
+		const DisplayStringQueue &entry = _displayStringList[i];
+		if (!entry._id)
+			continue;
+
+		for (int choice = 0; choice < 3; ++choice) {
+			if (entry._headerPtr != lines[choice])
+				continue;
+
+			if (_mousePosX >= entry._rectX && _mousePosX < entry._rectX + entry._rectWidth
+			 && _mousePosY >= entry._rectY && _mousePosY < entry._rectY + entry._rectHeight)
+				return choice + 1;
+		}
+	}
+	return 0;
+}
+
 void CastlxEngine::handleOptionsMenu() {
 	// Kept for the thumbnail of a savegame made from this menu, which shows the room without the menu
 	_menuScreenCopy.copyFrom(*_surfaceV);
@@ -1009,6 +1032,8 @@ void CastlxEngine::handleOptionsMenu() {
 				choice = 2;
 			else if (_keyPressed[0x04] || _keyPressed[0x51])
 				choice = 3;
+			else if (_mouseButtonStatus & 1)
+				choice = getOptionsMenuClick();
 			if (choice || _keycode || _mouseButtonStatus || _int8Counter3 > endTime)
 				break;
 		}
