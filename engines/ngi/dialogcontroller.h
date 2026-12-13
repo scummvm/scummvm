@@ -32,9 +32,17 @@
 
 namespace NGI {
 
+class AniObject;
 class BitmapFont;
+class GameVar;
+class Movement;
 class PictureObject;
 class Scene;
+
+namespace Popovich {
+class PSound;
+struct FontInfo;
+}
 
 /** DialogControllerParams: how the dialog text is shown (project default or per scene) */
 class DialogControllerParams {
@@ -82,6 +90,8 @@ class DialogPart {
 public:
 	/** CDialogPart::CDialogPart (F700C) */
 	explicit DialogPart(const XmlNode &node);
+	/** CDialogPart_ctorFromVar (200502 436EF0): dwFlags, nAniId, nId, nMoveId, a child per line */
+	explicit DialogPart(GameVar *var);
 	/** CDialogPart::~CDialogPart (F65C4) */
 	~DialogPart();
 
@@ -89,8 +99,16 @@ public:
 	DialogItem *getCurItem() const;
 	/** CDialogPart::ResetCurItem (F661A) */
 	void resetCurItem() { _curItem = -1; }
-	/** CDialogPart::GetNextItem (F6624): sequence 0 random, 1 cycled, 2 up to the last, 3 once */
+	/** CDialogPart::GetNextItem (F6624): sequence 0 random, 1 cycled, 2 up to the last, 3 once;
+	 * 200502 (4371D0): the flags of dwFlags choose, the line stays in the part */
 	DialogItem *getNextItem();
+	/** CDialogPart_getRandomIndex (200502 4372D0): not the last line again */
+	int getRandomIndex();
+	/** CDialogPart_getRandomAniMovement (200502 437310): null without movements */
+	Movement *getRandomAniMovement();
+	/** CDialogPart_saveState (200502 437140) and loadState (437190): the last line, cycled or once */
+	bool saveState(GameVar *var);
+	void loadState(GameVar *var);
 	/** CDialogPart::GetAllItems (F66E8) */
 	Common::Array<DialogItem *> &getAllItems() { return _items; }
 
@@ -99,14 +117,29 @@ public:
 	int _copyId; // +8
 	uint _movementId; // +12
 	uint _sceneId; // +16: the scene of the last StartItem
+	/** 200502 +8 dwFlags: 1 not blocking, 2 cycled, 4 once, 8 special (Android: _sequence) */
+	int _flags;
+	/** 200502 +20: the movements that are started at random while the part talks, not owned */
+	Common::Array<Movement *> _movements;
 
 private:
-	Common::Array<DialogItem *> _items; // +20
+	Common::Array<DialogItem *> _items; // +20 (200502 +40)
 	int _sequence; // +32
-	int _curItem; // +36
+	int _curItem; // +36 (200502 +60, the last line)
 };
 
-/** CDialogController (CSingleton): the speech of the scenes, started by the TALK command */
+/** 200502: the record of the talk queue of the controller (20 bytes) */
+struct DialogQueueEntry {
+	int _queueId = 0; // +0: the message queue that waits for the talk
+	AniObject *_ani = nullptr; // +4
+	DialogPart *_part = nullptr; // +8
+	int _counter = 0; // +12
+	Popovich::PSound *_sound = nullptr; // +16
+};
+
+/** CDialogController: the speech, started by the TALK command. Android: one for the project
+ * (CSingleton, g_ngi->dialogController()). 200502 (usesEngine2005, 0x68 bytes): one per scene
+ * (Scene::_dialogs) with a talk queue and a text box, its members are marked 200502 */
 class DialogController {
 	friend struct XmlCheck;
 	friend struct LoadDump;
@@ -114,6 +147,8 @@ class DialogController {
 public:
 	/** CDialogController::CDialogController (F731C) */
 	DialogController();
+	/** CDialogController_ctorFromVar (200502 437410): a part per child and the font of sFontName */
+	explicit DialogController(GameVar *var);
 	/** CDialogController::~CDialogController (F7280) */
 	~DialogController();
 
@@ -126,9 +161,9 @@ public:
 	/** CDialogController::OnSetScene (F73F6): the parameters of the scene, else the defaults */
 	void onSetScene(uint sceneId);
 
-	/** CDialogController::GetPart (F7458) */
 	/** D6516: the texts of the dialog items in the language of the game */
 	void relocalize();
+	/** CDialogController::GetPart (F7458); 200502 (437830): the last part when no id matches */
 	DialogPart *getPart(uint partId) const;
 	/** CDialogController::GetAllParts (F6942) */
 	const Common::HashMap<uint, DialogPart *> &getAllParts() const { return _parts; }
@@ -169,10 +204,29 @@ public:
 	void onMouseRKeyDown(uint id);
 	void onMouseLKeyUp(uint id);
 	void onMouseRKeyUp(uint id);
-	/** CDialogController::Update (F6F56) */
-	void update(uint elapsed);
-	/** CDialogController::Render (F68B0) */
-	void render(float offsetX, float offsetY);
+	/** CDialogController::Update (F6F56); 200502 (4382E0): no argument */
+	void update(uint elapsed = 0);
+	/** CDialogController::Render (F68B0); 200502 (438440): no arguments */
+	void render(float offsetX = 0.0f, float offsetY = 0.0f);
+
+	/** 200502: the ordered parts, as the loader and the horse look through them */
+	const Common::Array<DialogPart *> &getPartList() const { return _partList; }
+	/** 200502 CDialogController_saveState (437650), loadState (4376B0): the DIALOGPART_STATE nodes */
+	void saveState(GameVar *var);
+	void loadState(GameVar *var);
+	/** 200502 CDialogController_isTalking (437710): 0 any speech, else one that is not special */
+	bool isTalking(int mode) const;
+	/** 200502 CDialogController_isObjectTalking (437760), isFirstSpeechBlocking (4377A0),
+	 * isPartSpecial (4377E0) */
+	bool isObjectTalking(int aniId) const;
+	bool isFirstSpeechBlocking() const;
+	bool isPartSpecial(const DialogPart *part) const;
+	/** 200502 CDialogController_getPartAniId (437860) */
+	int getPartAniId(int partId) const;
+	/** 200502 CDialogController_say (437AC0): queueId is the message queue that waits for the talk */
+	int say(int partId, int queueId);
+	/** 200502 CDialogController_stopTalk (438110): 0 stops the first speech */
+	int stopTalk(int aniId);
 
 private:
 	/** CDialogController::StartItem (F6D90) */
@@ -180,11 +234,39 @@ private:
 	/** CDialogController::Stop (F6E6C): the movement and the sound of the part */
 	void stopPart(DialogPart *part);
 
+	/** 200502 CDialogController_wrapText (437890): the lines of the current text, 766 pixels wide */
+	void wrapText();
+	/** 200502 CDialogController_startItem (437B50) */
+	int startItem(DialogPart *part, int queueId, bool newItem);
+	/** 200502 CDialogController_removeEntry (4381E0) */
+	int removeEntry(int index);
+	/** 200502 CDialogController_resetEntry (438490) */
+	static int resetEntry(DialogQueueEntry *entry);
+	/** 200502 CDialogController_update (4382E0) and render (438440) */
+	void update2005();
+	void render2005();
+
 	DialogPart *_current; // +8
 	Common::HashMap<uint, DialogPart *> _parts; // +12
 	DialogControllerParams *_params; // +36: the defaults or the entry of the current scene
 	DialogControllerParams _defaultParams; // +40
 	Common::HashMap<uint, DialogControllerParams> _sceneParams; // +100
+
+	/** 200502 +0 (CPtrList): the parts in the order of the file, owned (Android: _parts) */
+	Common::Array<DialogPart *> _partList;
+	/** 200502 +28: the talk queue */
+	Common::Array<DialogQueueEntry> _queue;
+	/** 200502 +48: the line that is shown, a copy that is owned; the Android build has _current */
+	DialogItem *_currentItem = nullptr;
+	/** 200502 +52: the ani that says it */
+	int _currentAniId = 0;
+	/** 200502 +56: the record of ngiGetFntInfo, owned (Android: the font of the params) */
+	Popovich::FontInfo *_fontInfo = nullptr;
+	/** 200502 +76 sFontName */
+	Common::String _fontName;
+	/** 200502 +80: the wrapped lines, they point into _currentItem */
+	Common::Array<char *> _lines;
+	// 200502 +100, the subtitles switch of the options, is _defaultParams._render
 };
 
 } // End of namespace NGI

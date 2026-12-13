@@ -27,7 +27,10 @@
 #include "ngi/dialogcontroller.h"
 #include "ngi/font.h"
 #include "ngi/gfx.h"
+#include "ngi/messages.h"
 #include "ngi/objects.h"
+#include "ngi/adv/popovich/framework.h"
+#include "ngi/adv/popovich/sound.h"
 #include "ngi/scene.h"
 #include "ngi/soundmanager.h"
 #include "ngi/statics.h"
@@ -36,6 +39,37 @@ namespace NGI {
 
 // AKEYCODE_F2: the key that skips the line
 static const uint kKeySkip = 132;
+
+namespace {
+
+// 200502 dwFlags of a part
+enum {
+	kFlagBlocking = 1,
+	kFlagCycled = 2,
+	kFlagOnce = 4,
+	kFlagSpecial = 8,
+	kHiddenFlag = 0x80,
+	kTalkQueueId = 500,
+	kWrapWidth = 766,
+	kTalkCounter = 10
+};
+
+// AniObject_getPos (200502 436D20): the position of the running movement, else the own one
+Common::Point getAniPos(AniObject *ani) {
+	Movement *movement = ani->currMovement();
+
+	if (movement)
+		return Common::Point(movement->pivotX(), movement->pivotY());
+
+	return Common::Point(ani->pivotX(), ani->pivotY());
+}
+
+// the double of the original: rand() * n / 32768
+int randomBelow(int n) {
+	return static_cast<int>(static_cast<double>(g_ngi->_rnd.getRandomNumber(32767)) * static_cast<double>(n) * 0.00003051850947599719);
+}
+
+} // End of anonymous namespace
 
 // DialogControllerParams::DialogControllerParams (F66EC)
 DialogControllerParams::DialogControllerParams() {
@@ -162,6 +196,7 @@ DialogPart::DialogPart(const XmlNode &node) {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 
 	_sceneId = 0;
+	_flags = 0;
 	_aniId = ids.find(node.attrStr("ani", ""));
 	_copyId = node.attrInt("copy", 0);
 	_movementId = ids.find(node.attrStr("mov", ""));
@@ -177,6 +212,30 @@ DialogPart::DialogPart(const XmlNode &node) {
 		item->_soundId = ids.find(child.attrStr("snd", ""));
 		_items.push_back(item);
 	}
+}
+
+// CDialogPart_ctorFromVar (200502 436EF0)
+DialogPart::DialogPart(GameVar *var) {
+	_flags = Popovich::GameVar_getAttrInt(var, "dwFlags");
+	_aniId = Popovich::GameVar_getAttrInt(var, "nAniId");
+	_id = Popovich::GameVar_getAttrInt(var, "nId");
+	_movementId = Popovich::GameVar_getAttrInt(var, "nMoveId");
+	_copyId = 0;
+	_sceneId = 0;
+	_sequence = 0;
+
+	for (GameVar *child = var->_subVars; child; child = child->_nextVarObj) {
+		DialogItem *item = new DialogItem();
+		const char *text = Popovich::GameVar_getAttrString(child, "csText");
+
+		if (text && *text)
+			item->_text = text;
+
+		item->_soundId = Popovich::GameVar_getAttrInt(child, "nSoundId");
+		_items.push_back(item);
+	}
+
+	_curItem = -1;
 }
 
 // CDialogPart::~CDialogPart (F65C4)
@@ -197,6 +256,23 @@ DialogItem *DialogPart::getNextItem() {
 	const int count = static_cast<int>(_items.size());
 	if (count == 0)
 		return nullptr;
+
+	if (g_ngi->usesEngine2005()) {
+		// CDialogPart_getNextItem (4371D0): the original hands out a copy of the line
+		if (count == 1) {
+			_curItem = 0;
+		} else if (!(_flags & kFlagCycled) && !(_flags & kFlagOnce)) {
+			_curItem = getRandomIndex();
+		} else if (_curItem == -1) {
+			_curItem = 0;
+		} else if (_curItem != count - 1) {
+			_curItem++;
+		} else if (_flags & kFlagCycled) {
+			_curItem = 0;
+		}
+
+		return _curItem == -1 ? nullptr : _items[_curItem];
+	}
 
 	switch (_sequence) {
 	case 0:
@@ -221,14 +297,79 @@ DialogItem *DialogPart::getNextItem() {
 	}
 }
 
+// CDialogPart_getRandomIndex (200502 4372D0)
+int DialogPart::getRandomIndex() {
+	int result;
+
+	do {
+		result = randomBelow(_items.size());
+	} while (result == _curItem);
+
+	return result;
+}
+
+// CDialogPart_getRandomAniMovement (200502 437310)
+Movement *DialogPart::getRandomAniMovement() {
+	if (!_movements.size())
+		return nullptr;
+
+	return _movements[randomBelow(_movements.size())];
+}
+
+// CDialogPart_saveState (200502 437140)
+bool DialogPart::saveState(GameVar *var) {
+	if (((_flags & kFlagCycled) || (_flags & kFlagOnce)) && _items.size() > 1) {
+		Popovich::GameVar_setAttrInt(var, "nDpId", _id);
+		Popovich::GameVar_setAttrInt(var, "nLastIndex", _curItem);
+		return true;
+	}
+
+	return false;
+}
+
+// CDialogPart_loadState (200502 437190)
+void DialogPart::loadState(GameVar *var) {
+	if (((_flags & kFlagCycled) || (_flags & kFlagOnce)) && _items.size() > 1 && var)
+		_curItem = Popovich::GameVar_getAttrInt(var, "nLastIndex");
+}
+
 // CDialogController::CDialogController (F731C)
 DialogController::DialogController() : _current(nullptr), _params(&_defaultParams) {
+	// CDialogController_ctorDefault (200502 437350)
+	if (g_ngi->usesEngine2005())
+		_fontInfo = new Popovich::FontInfo();
+}
+
+// CDialogController_ctorFromVar (200502 437410)
+DialogController::DialogController(GameVar *var) : _current(nullptr), _params(&_defaultParams) {
+	for (GameVar *child = var->_subVars; child; child = child->_nextVarObj)
+		_partList.push_back(new DialogPart(child));
+
+	const char *name = Popovich::GameVar_getAttrString(var, "sFontName");
+
+	if (name)
+		_fontName = name;
+
+	_fontInfo = new Popovich::FontInfo();
+
+	byte *font = Popovich::loadFileRaw(Common::Path(_fontName));
+
+	if (font)
+		Popovich::ngiGetFntInfo(font, _fontInfo);
+
+	_fontInfo->_color = 0;
 }
 
 // CDialogController::~CDialogController (F7280)
 DialogController::~DialogController() {
 	for (Common::HashMap<uint, DialogPart *>::iterator it = _parts.begin(); it != _parts.end(); ++it)
 		delete it->_value;
+
+	for (uint i = 0; i < _partList.size(); i++)
+		delete _partList[i];
+
+	delete _currentItem;
+	delete _fontInfo;
 }
 
 // CDialogController::Init (F6B1C)
@@ -266,6 +407,20 @@ void DialogController::onSetScene(uint sceneId) {
 
 // CDialogController::GetPart (F7458)
 DialogPart *DialogController::getPart(uint partId) const {
+	if (g_ngi->usesEngine2005()) {
+		// CDialogController_getPart (437830): the loop ends on the last part when no id matches
+		DialogPart *result = nullptr;
+
+		for (uint i = 0; i < _partList.size(); i++) {
+			result = _partList[i];
+
+			if (result->_id == partId)
+				break;
+		}
+
+		return result;
+	}
+
 	Common::HashMap<uint, DialogPart *>::const_iterator it = _parts.find(partId);
 	return it == _parts.end() ? nullptr : it->_value;
 }
@@ -444,6 +599,11 @@ void DialogController::onMouseRKeyUp(uint) {
 
 // CDialogController::Update (F6F56)
 void DialogController::update(uint) {
+	if (g_ngi->usesEngine2005()) {
+		update2005();
+		return;
+	}
+
 	if (!_current)
 		return;
 	const DialogItem *item = _current->getCurItem();
@@ -454,6 +614,11 @@ void DialogController::update(uint) {
 
 // CDialogController::Render (F68B0): the offset is not used, the strip is drawn at 0, 0
 void DialogController::render(float, float) {
+	if (g_ngi->usesEngine2005()) {
+		render2005();
+		return;
+	}
+
 	if (!_params->_render || !_defaultParams._render || !_current)
 		return;
 	// the original reads the text of a null item
@@ -467,6 +632,408 @@ void DialogController::render(float, float) {
 			bgr->render(Common::Point(0, 0));
 	}
 	_params->print(item->_text);
+}
+
+// CDialogController_saveState (200502 437650)
+void DialogController::saveState(GameVar *var) {
+	for (uint i = 0; i < _partList.size(); i++) {
+		GameVar *state = Popovich::GameVar_createInt("DIALOGPART_STATE", 0);
+
+		if (_partList[i]->saveState(state))
+			Popovich::GameVar_addSubVar(var, state);
+		else
+			delete state;
+	}
+}
+
+// CDialogController_loadState (200502 4376B0); guard: no node
+void DialogController::loadState(GameVar *var) {
+	if (!_partList.size() || !var || !var->_subVars)
+		return;
+
+	for (uint i = 0; i < _partList.size(); i++) {
+		GameVar *state = var->_subVars;
+
+		while (state && _partList[i]->_id != static_cast<uint>(Popovich::GameVar_getAttrInt(state, "nDpId")))
+			state = state->_nextVarObj;
+
+		_partList[i]->loadState(state);
+	}
+}
+
+// CDialogController_isTalking (200502 437710)
+bool DialogController::isTalking(int mode) const {
+	if (!mode)
+		return _queue.size() != 0;
+
+	for (uint i = 0; i < _queue.size(); i++) {
+		if (!(_queue[i]._part->_flags & kFlagSpecial))
+			return true;
+	}
+
+	return false;
+}
+
+// CDialogController_isObjectTalking (200502 437760)
+bool DialogController::isObjectTalking(int aniId) const {
+	for (uint i = 0; i < _queue.size(); i++) {
+		if (_queue[i]._ani && aniId == static_cast<int16>(_queue[i]._ani->_id))
+			return true;
+	}
+
+	return false;
+}
+
+// CDialogController_isFirstSpeechBlocking (200502 4377A0)
+bool DialogController::isFirstSpeechBlocking() const {
+	if (!isTalking(0))
+		return false;
+
+	return !(_queue[0]._part->_flags & kFlagBlocking);
+}
+
+// CDialogController_isPartSpecial (200502 4377E0)
+bool DialogController::isPartSpecial(const DialogPart *part) const {
+	if (!isTalking(0))
+		return false;
+
+	if (!part)
+		part = _queue[0]._part;
+
+	return (part->_flags & kFlagSpecial) != 0;
+}
+
+// CDialogController_getPartAniId (200502 437860)
+int DialogController::getPartAniId(int partId) const {
+	DialogPart *part = getPart(partId);
+
+	return part ? static_cast<int16>(part->_aniId) : 0;
+}
+
+// CDialogController_wrapText (200502 437890): the lines are cut into the buffer of the text
+void DialogController::wrapText() {
+	if (!_currentItem)
+		return;
+
+	const int length = _currentItem->_text.size();
+
+	if (!length)
+		return;
+
+	char *buffer = _currentItem->_text.begin();
+	char *lineStart = buffer;
+	char *cursor = buffer;
+	char *measure = buffer;
+
+	buffer[length] = 0;
+
+	while (true) {
+		char *space = strchr(cursor + 1, ' ');
+
+		if (space)
+			*space = 0;
+
+		if (Popovich::ngiGetTextWidth(_fontInfo, measure) <= kWrapWidth) {
+			cursor = space;
+		} else {
+			_lines.push_back(lineStart);
+
+			if (cursor == lineStart) {
+				if (!space)
+					break;
+
+				*space = 0;
+				lineStart = space + 1;
+				cursor = space + 1;
+			} else {
+				*cursor = 0;
+				lineStart = ++cursor;
+			}
+		}
+
+		if (!space)
+			break;
+
+		measure = lineStart;
+		*space = ' ';
+	}
+
+	if (*lineStart)
+		_lines.push_back(lineStart);
+}
+
+// CDialogController_say (200502 437AC0)
+int DialogController::say(int partId, int queueId) {
+	DialogPart *part = getPart(partId);
+
+	if (!part)
+		return 0;
+
+	if (_currentItem) {
+		if (!isPartSpecial(nullptr))
+			return startItem(part, queueId, false);
+
+		delete _currentItem;
+		_lines.clear();
+	}
+
+	// the original hands out a copy of the line; guard: a part without lines gives none
+	const DialogItem *item = part->getNextItem();
+
+	_currentItem = item ? new DialogItem(*item) : nullptr;
+
+	return startItem(part, queueId, true);
+}
+
+// CDialogController_startItem (200502 437B50); guard: no current line
+int DialogController::startItem(DialogPart *part, int queueId, bool newItem) {
+	int result = 0;
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(part->_aniId, -1);
+	DialogQueueEntry entry;
+	Popovich::PSound *sound = nullptr;
+
+	entry._queueId = queueId;
+
+	if (newItem) {
+		if (_currentItem)
+			sound = Popovich::sound_findById(_currentItem->_soundId);
+	} else {
+		const DialogItem *next = part->getNextItem();
+
+		if (next)
+			sound = Popovich::sound_findById(next->_soundId);
+	}
+
+	if (sound)
+		entry._sound = sound;
+
+	entry._counter = kTalkCounter;
+	entry._part = part;
+
+	if (ani) {
+		ani->_flags &= ~kHiddenFlag;
+
+		Movement *random = part->getRandomAniMovement();
+		int movementId;
+
+		if (random)
+			movementId = random->_id;
+		else
+			movementId = part->_movementId;
+
+		const int currentStatics = ani->currStatics() ? ani->currStatics()->_id : 0;
+		int startStatics;
+
+		if (random) {
+			startStatics = random->_prevStatic ? random->_prevStatic->_id : 0;
+		} else {
+			Movement *movement = ani->getMovement(movementId);
+
+			if (movement) {
+				startStatics = movement->_prevStatic ? movement->_prevStatic->_id : 0;
+			} else {
+				startStatics = 0;
+				movementId = 0;
+			}
+		}
+
+		if (currentStatics && startStatics) {
+			if (currentStatics != startStatics) {
+				const Common::Point pos = getAniPos(ani);
+
+				ani->setStatic(startStatics);
+				ani->setPos(pos.x, pos.y);
+			}
+
+			if (random)
+				result = ani->startMovement(random->_id, kTalkQueueId, -1);
+			else
+				result = ani->startAnimEx(part->_movementId, kTalkQueueId, -1, -1);
+
+			entry._ani = ani;
+
+			if (sound) {
+				Command *cmd = new Command(0, kCmdSound, sound->_id, 0, 0, 0, 1, 0, 0, 0);
+
+				cmd->_z = 5;
+				cmd->_sceneClickX = ani->_id;
+				cmd->_sceneClickY = ani->_copyId;
+				cmd->_excFlags |= 2;
+				cmd->_param = 0;
+				cmd->postMessage();
+			}
+
+			if (newItem) {
+				_currentAniId = ani->_id;
+				wrapText();
+			}
+		}
+	} else {
+		entry._ani = nullptr;
+
+		if (sound) {
+			Command *cmd = new Command(0, kCmdSound, sound->_id, 0, 0, 0, 1, 0, 0, 0);
+
+			cmd->_sceneClickX = 0;
+			cmd->_z = 5;
+			cmd->_excFlags |= 2;
+			cmd->_param = 0;
+			cmd->postMessage();
+		}
+
+		if (newItem) {
+			_currentAniId = 0;
+			wrapText();
+		}
+	}
+
+	if (isPartSpecial(part))
+		_queue.push_back(entry);
+	else
+		_queue.insert_at(0, entry);
+
+	return result;
+}
+
+// CDialogController_stopTalk (200502 438110)
+int DialogController::stopTalk(int aniId) {
+	int result = 0;
+
+	if (!isFirstSpeechBlocking())
+		return 0;
+
+	if (!aniId) {
+		if (!isPartSpecial(nullptr))
+			return removeEntry(0);
+
+		return 0;
+	}
+
+	for (int i = 0; i < static_cast<int>(_queue.size()); i++) {
+		const DialogQueueEntry entry = _queue[i];
+
+		if (!entry._ani || aniId == static_cast<int16>(entry._ani->_id))
+			result = removeEntry(i);
+	}
+
+	return result;
+}
+
+// CDialogController_removeEntry (200502 4381E0)
+int DialogController::removeEntry(int index) {
+	DialogQueueEntry entry = _queue[index];
+
+	resetEntry(&entry);
+
+	// guard: the index of the last line is tested before the sound is looked up
+	if (const DialogItem *item = entry._part->getCurItem()) {
+		Popovich::PSound *sound = Popovich::sound_findById(item->_soundId);
+
+		if (sound)
+			sound->stop();
+	}
+
+	int aniId = 0;
+
+	if (entry._ani) {
+		aniId = static_cast<int16>(entry._ani->_id);
+		entry._ani->_flags &= ~kHiddenFlag;
+	}
+
+	_queue.remove_at(index);
+
+	if (_currentItem && aniId == _currentAniId) {
+		delete _currentItem;
+		_currentItem = nullptr;
+		_currentAniId = 0;
+		_lines.clear();
+	}
+
+	MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(entry._queueId);
+
+	if (queue)
+		queue->update();
+
+	return 1;
+}
+
+// CDialogController_update (200502 4382E0)
+void DialogController::update2005() {
+	if (!isTalking(0))
+		return;
+
+	for (int i = 0; i < static_cast<int>(_queue.size()); i++) {
+		DialogQueueEntry entry = _queue[i];
+
+		if (!entry._sound)
+			continue;
+
+		if (entry._sound->getStatus()) {
+			if (entry._ani && !entry._ani->currMovement()) {
+				Movement *random = entry._part->getRandomAniMovement();
+
+				if (random)
+					entry._ani->startMovement(random->_id, kTalkQueueId, -1);
+			}
+
+			continue;
+		}
+
+		if (entry._counter == kTalkCounter) {
+			if (!isPartSpecial(entry._part)) {
+				MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(entry._queueId);
+
+				if (queue) {
+					uint index = 0;
+
+					if (queue->getCount() > 0) {
+						while (queue->getCommandByIndex(index)->_cmd != 11) {
+							if (++index >= queue->getCount())
+								break;
+						}
+
+						if (index < queue->getCount()) {
+							resetEntry(&entry);
+							entry._counter--;
+							_queue[i] = entry;
+							continue;
+						}
+					}
+				}
+			}
+		} else if (entry._counter) {
+			entry._counter--;
+			_queue[i] = entry;
+			continue;
+		}
+
+		removeEntry(i);
+	}
+}
+
+// CDialogController_render (200502 438440)
+void DialogController::render2005() {
+	if (!_defaultParams._render || !_fontInfo->_file || !_currentItem || !_lines.size())
+		return;
+
+	Popovich::dialog_drawTextBox(_fontInfo, _lines.data(), _lines.size(), 10, 550, 790, 0xFFFFFF, 7, 3);
+}
+
+// CDialogController_resetEntry (200502 438490); guard: the movement of the part may be missing
+int DialogController::resetEntry(DialogQueueEntry *entry) {
+	if (entry && entry->_ani) {
+		AniObject *ani = entry->_ani;
+		Movement *movement = ani->getMovement(entry->_part->_movementId);
+
+		if (movement && movement->_prevStatic)
+			ani->setStatic(movement->_prevStatic->_id);
+
+		ani->_animExFlag = 0;
+		ani->stopMovement();
+		ani->_flags |= kHiddenFlag;
+	}
+
+	return 0;
 }
 
 } // End of namespace NGI
