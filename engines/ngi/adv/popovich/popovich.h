@@ -33,6 +33,7 @@
 namespace NGI {
 
 class CObject;
+class GameObject;
 class Scene;
 class Command;
 class ModalVideoPlayer;
@@ -147,6 +148,7 @@ void scene37_update(); // 0x416140
 int keg_updateCursor(int *cursor, int objectId, CObject *arg3);
 
 // SC_41
+void GameObject_setName(GameObject *object, const Common::String &name); // 0x4176A0
 void scene41_initScene(Scene *sc, const Entrance &entrance); // 0x417830
 int scene41_handler(Command *cmd); // 0x417760
 
