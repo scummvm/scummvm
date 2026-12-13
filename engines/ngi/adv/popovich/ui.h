@@ -202,6 +202,9 @@ public:
 	Common::Rect _rect;
 	float _scrollX = 0.0f;
 	float _scrollY = 0.0f;
+	/** guard: the picker button deletes the menu while a widget loop of the menu runs */
+	int _depth = 0;
+	bool _deleteLater = false;
 
 	Menu();
 	~Menu() override;
@@ -211,6 +214,23 @@ public:
 	void onChildClosed(BaseModalObject *child) override;
 
 	int close();
+
+private:
+	bool handleMenuMessage(Command *cmd);
+};
+
+// dbgMenu (425BC0): the scene picker of the authors, SC_DBGMENU, reached by the cheat GUBED
+class DbgMenu : public UiScreen {
+public:
+	/** +40: the rect of the scene and +56 its scroll, restored when the picker closes */
+	Common::Rect _rect;
+	float _scrollX = 0.0f;
+	float _scrollY = 0.0f;
+
+	DbgMenu();
+	~DbgMenu() override;
+
+	bool handleMessage(Command *cmd) override;
 };
 
 class ExitDlg : public UiScreen {

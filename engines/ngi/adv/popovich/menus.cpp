@@ -42,7 +42,8 @@ namespace Popovich {
 
 enum {
 	kCursorHand = 312,
-	kSceneMenu = 10002
+	kSceneMenu = 10002,
+	kSceneDbgMenu = 10001
 };
 
 static int windowMouseX() {
@@ -158,15 +159,37 @@ int Menu::close() {
 
 // menu_handleMessage (423CC0)
 bool Menu::handleMessage(Command *cmd) {
+	_depth++;
+
+	const bool result = handleMenuMessage(cmd);
+
+	if (--_depth == 0 && _deleteLater)
+		delete this;
+
+	return result;
+}
+
+bool Menu::handleMenuMessage(Command *cmd) {
 	UiScreen::handleMessage(cmd);
 
 	if (cmd->_cmd != kCmdMessage)
 		return false;
 
 	switch (cmd->_messageNum) {
-	case 10051:
-		warning("STUB/untested: the debug scene picker (dbgMenu 425BC0) is development only and not ported");
-		return false;
+	case 10051: {
+		DbgMenu *picker = new DbgMenu();
+
+		picker->_parentObj = _parentObj;
+		picker->_rect = _rect;
+		picker->_scrollX = _scrollX;
+		picker->_scrollY = _scrollY;
+		g_ngi->_modalObject = picker;
+
+		// the original deletes the menu here, also while the loop of its widgets runs: guard
+		_deleteLater = true;
+
+		return true;
+		}
 	case 10052:
 		openModal(new SaveDlg(), this);
 		return false;
@@ -195,6 +218,7 @@ bool Menu::handleMessage(Command *cmd) {
 		} else {
 			cheat_typeKey(cmd->_param);
 			_widgets[0]->setEnabled(g_debugMenu);
+
 		}
 
 		return false;
@@ -204,6 +228,76 @@ bool Menu::handleMessage(Command *cmd) {
 	default:
 		return false;
 	}
+}
+
+// dbgMenu_ctor (425BC0): the 38 buttons of SC_DBGMENU and the slider of the detail level
+DbgMenu::DbgMenu() {
+	_rect = g_ngi->_sceneRect;
+
+	if (g_ngi->_currentScene) {
+		_scrollX = g_ngi->_currentScene->_x;
+		_scrollY = g_ngi->_currentScene->_y;
+	}
+
+	_scene = GameLoader_getOrLoadScene(g_ngi->_gameLoader.get(), kSceneDbgMenu);
+
+	for (int id = 10003; id <= 10040; id++)
+		addWidget(button(_scene, id, id));
+
+	UiSlider *slider = new UiSlider(_scene, 560, 660, 74, 10048, 10048, 10049, 2);
+
+	if (settings_getDetailLevel() == 1)
+		slider->setValue(0.0);
+	else if (settings_getDetailLevel() == 2)
+		slider->setValue(1.0);
+
+	addWidget(slider);
+}
+
+// dbgMenu_dtor (426910)
+DbgMenu::~DbgMenu() {
+	g_ngi->_sceneRect = _rect;
+
+	Scene *current = g_ngi->_currentScene;
+
+	if (current) {
+		current->_x = _scrollX;
+		current->_y = _scrollY;
+
+		CursorController_setScene(inputController(g_ngi->_gameLoader.get()), current->_sceneId);
+	}
+}
+
+// dbgMenu_handleMessage (4269C0): a button picks the scene, the slider the detail level
+bool DbgMenu::handleMessage(Command *cmd) {
+	UiScreen::handleMessage(cmd);
+
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	switch (cmd->_messageNum) {
+	case kMsgLButtonDown:
+	case kMsgLButtonUp:
+	case kMsgMouseMove:
+	case kMsgKeyDown:
+	case kMsgKeyUp:
+	case kMsgRButtonDown2004:
+	case 108:
+		return false;
+	case 10048:
+		settings_setDetailLevel(cmd->_param == 1000 ? 2 : 1);
+		return false;
+	default:
+		break;
+	}
+
+	if (g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == kSceneMenu)
+		g_ngi->_currentScene = nullptr;
+
+	GameLoader_preloadScene(g_ngi->_gameLoader.get(), kSceneDbgMenu, cmd->_messageNum);
+	_result = cmd->_messageNum;
+
+	return false;
 }
 
 // menu_onChildClosed (423FE0)
