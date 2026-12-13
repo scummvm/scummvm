@@ -186,6 +186,14 @@ void Sc17Controller::onShow() {
 	g_ngi->setState(sO_Fly_17, _flyState - 1);
 }
 
+// CSc17Controller::DoTestHand (1.0.4 18A630)
+void Sc17Controller::doTestHand() {
+	if (g_ngi->getState(sO_UsherHand) == sO_WithCoin)
+		return;
+	if (!_hand->currMovement() && _hand->getStaticsId() == ST_HND17_EMPTY)
+		_hand->setOldAniPos(734, 426, _hand->_z);
+}
+
 // CSc17Controller::OnHide (17D2F8)
 void Sc17Controller::onHide() {
 	_flyPack->deleteAllFlies();
@@ -214,6 +222,8 @@ void Sc17Controller::onUpdate(uint32 elapsed) {
 		FPController::onUpdate(elapsed);
 		return;
 	}
+	if (g_ngi->_gameVersion >= 201611)
+		doTestHand();
 	_heroX = (int)hero()->getCenterF().x;
 	FPController::onUpdate(elapsed);
 	if (_sugarShown)

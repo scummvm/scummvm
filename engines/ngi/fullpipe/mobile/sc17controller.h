@@ -49,6 +49,7 @@ public:
 	void doHideSugar();
 	void doShowBottle();
 	void doTakeSugar();
+	void doTestHand();
 	void doTestTruba();
 	void doDrop();
 	void startFly();
