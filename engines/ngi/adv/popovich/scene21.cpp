@@ -343,7 +343,7 @@ void putBasket() {
 		return;
 
 	MctlCompound *compound = getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId);
-	MessageQueue *queue = MctlCompound_makeQueue(compound, g_alesha, 558, 513, 1, ST_AL_E);
+	MessageQueue *queue = MctlCompound_startMove(compound, g_alesha, 558, 513, 1, ST_AL_E);
 
 	if (!queue)
 		return;
