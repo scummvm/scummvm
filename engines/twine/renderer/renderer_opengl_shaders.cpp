@@ -439,7 +439,7 @@ void OpenGLShaderRenderer::drawPrimitive(Primitive mode, const Vertex *vertices,
 }
 
 void OpenGLShaderRenderer::drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) {
-	_scratchVerts.clear();
+	_scratchVerts.resize(0);
 	_scratchVerts.reserve(count * 6);
 	for (int i = 0; i < count; ++i) {
 		const Trapezoid &t = traps[i];

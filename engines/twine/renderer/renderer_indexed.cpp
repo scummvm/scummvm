@@ -93,7 +93,7 @@ static bool pointInTriangle(const IndexedGLRenderer::Vertex &p, const IndexedGLR
 }
 
 static void triangulatePolygon(const ComputedVertex *vertices, int count, bool smooth, byte flatColor, Common::Array<IndexedGLRenderer::Vertex> &out) {
-	out.clear();
+	out.resize(0);
 	if (count < 3) {
 		return;
 	}
@@ -212,7 +212,7 @@ struct SlabEdge {
 } // namespace
 
 static void decomposeTrapezoids(const ComputedVertex *vertices, int count, Common::Array<IndexedGLRenderer::Trapezoid> &out) {
-	out.clear();
+	out.resize(0);
 	if (count < 3) {
 		return;
 	}
@@ -240,7 +240,7 @@ static void decomposeTrapezoids(const ComputedVertex *vertices, int count, Commo
 		const float y0 = (float)uniqueY[s];
 		const float y1 = (float)uniqueY[s + 1];
 		const float ym = 0.5f * (y0 + y1);
-		crossings.clear();
+		crossings.resize(0);
 
 		for (int i = 0; i < count; ++i) {
 			const ComputedVertex &a = vertices[i];
@@ -443,7 +443,7 @@ void IndexedGLRenderer::drawPolygon(const CmdRenderPolygon &polygon, const Compu
 			if (mode == kMatMarble) {
 				drawMarbleTrapezoids(_scratchTraps.data(), (int)_scratchTraps.size(), params);
 			} else {
-				_scratchVerts.clear();
+				_scratchVerts.resize(0);
 				_scratchVerts.reserve(_scratchTraps.size() * 6);
 				for (const Trapezoid &t : _scratchTraps) {
 					const float c0 = (float)(byte)t.cL0;
@@ -715,7 +715,7 @@ void IndexedGLRenderer::drawTexturedPolygon(const CmdRenderTexturedPolygon &poly
 	}
 	extendDirty(bounds);
 
-	_scratchVerts.clear();
+	_scratchVerts.resize(0);
 	_scratchVerts.reserve((polygon.numVertices - 2) * 3);
 	const uint8 triIndices[3] = {0, 1, 2};
 	for (uint8 i = 1; i + 1 < polygon.numVertices; ++i) {
