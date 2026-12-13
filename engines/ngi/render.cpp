@@ -23,6 +23,7 @@
 #include "graphics/primitives.h"
 
 #include "ngi/ngi.h"
+#include "ngi/gfx.h"
 #include "ngi/input.h"
 #include "ngi/movieplayer.h"
 #include "ngi/render.h"
@@ -352,6 +353,41 @@ void Render::drawWidescreenOfs() {
 		drawQuad(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, _offsetY * -2.0f, static_cast<float>(_width), _offsetY + _offsetY, 0.0f, false);
 		drawQuad(0.0f, 0.0f, 0.0f, 1.0f, 0.0f, static_cast<float>(_height), static_cast<float>(_width), _offsetY + _offsetY, 0.0f, false);
 	}
+}
+
+// CRender::Init (DF0E0): the texture is made through the path manager and loaded
+void Render::loadWidescreenBgr() {
+	_widescreenBgr = g_ngi->_renderResources->createTexture(Common::Path("data/widescreenBgr.png"));
+	_widescreenBgr->loadTexture();
+}
+
+// CRender::DrawWidescreenBgr (DB5D8): DrawTexQuad of the texture from -offset, 1.05 times the view
+void Render::drawWidescreenBgr() {
+	if (!_widescreenBgr)
+		return;
+	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
+	if (_widescreenCache.empty() || _widescreenCache.w != target.w || _widescreenCache.h != target.h) {
+		const Dims size = _widescreenBgr->getDimensions();
+		if (size.x <= 0 || size.y <= 0)
+			return;
+		const double factor = static_cast<double>(static_cast<float>(static_cast<float>(_viewWidth) / _scaleX + _offsetX)) * 1.05 / static_cast<double>(size.x);
+		// DrawTexQuad: the origin and the size times the scale, then to the window
+		const float pixelsX = static_cast<float>(_windowWidth) / static_cast<float>(_width);
+		const float pixelsY = static_cast<float>(_windowHeight) / static_cast<float>(_height);
+		const float x = (-_offsetX + _offsetX) * _scaleX * pixelsX;
+		const float y = (-_offsetY + _offsetY) * _scaleY * pixelsY;
+		const float width = static_cast<float>(factor * static_cast<float>(size.x)) * _scaleX * pixelsX;
+		const float height = static_cast<float>(factor * static_cast<float>(size.y)) * _scaleY * pixelsY;
+
+		_widescreenCache.create(target.w, target.h, target.format);
+		_widescreenCache.clear();
+		RenderParams params;
+		params.scaleX = width / static_cast<float>(size.x);
+		params.scaleY = height / static_cast<float>(size.y);
+		_widescreenBgr->loadIfNeeded();
+		_widescreenBgr->blitTo(_widescreenCache, Common::Point(static_cast<int>(floorf(x + 0.5f)), static_cast<int>(floorf(y + 0.5f))), params);
+	}
+	target.blitFrom(_widescreenCache);
 }
 
 // CRender::DrawLine (11E3C0): a width other than 1 is a turned quad

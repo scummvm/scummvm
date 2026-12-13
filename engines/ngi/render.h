@@ -27,10 +27,13 @@
 #include "common/list.h"
 #include "common/rect.h"
 #include "common/str.h"
+#include "graphics/managed_surface.h"
 
 #include "ngi/vector2.h"
 
 namespace NGI {
+
+class Texture;
 
 // an object of CRender's list: CGame, CCursorController, CDebugger
 class RenderableObject {
@@ -59,6 +62,10 @@ public:
 
 	void drawQuad(float red, float green, float blue, float alpha, float x, float y, float width, float height, float angle, bool raw);
 	void drawWidescreenOfs();
+	/** CRender::Init (DF0E0, 202104): widescreenBgr.png, loaded for good */
+	void loadWidescreenBgr();
+	/** CRender::DrawWidescreenBgr (DB5D8, 202104): behind the scenes, CGame::Render calls it first */
+	void drawWidescreenBgr();
 	void drawLine(float red, float green, float blue, float alpha, float x1, float y1, float x2, float y2, float lineWidth);
 	void drawCircle(float red, float green, float blue, float alpha, float x, float y, float radius, bool outline);
 	void drawEmptyQuad(float red, float green, float blue, float alpha, float x, float y, float width, float height, float angle, float lineWidth);
@@ -87,9 +94,11 @@ public:
 	int _sceneState = 0;         // +88, 1 in the scene, 2 ended
 	Common::List<RenderableObject *> _renderables; // +96
 	bool _focus = true;          // +93
+	Texture *_widescreenBgr = nullptr; // +156 (202104), owned by the render resources
 	bool _active = true;         // +95
 
 private:
+	Graphics::ManagedSurface _widescreenCache; // the texture drawn at its size, made at the first use
 	void fillPolygon(const Common::Array<Vector2> &points, float red, float green, float blue, float alpha);
 	void strokeLine(float x1, float y1, float x2, float y2, float red, float green, float blue, float alpha);
 };

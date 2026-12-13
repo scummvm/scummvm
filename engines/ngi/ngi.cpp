@@ -497,6 +497,12 @@ Common::Error NGIEngine::initScreen(int width, int height) {
 	if (format.isCLUT8())
 		return Common::kUnsupportedColorMode;
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
+	if (_gameVersion >= 202104 && usesXMLProject()) {
+		// the texture sizes of the project are needed (CRender::Init is part of CGame::Create)
+		if (!_gameProject && _gameLoader)
+			_gameProject = _gameLoader->_gameProject.get();
+		_render.loadWidescreenBgr();
+	}
 	_isSaveAllowed = false;
 	return Common::kNoError;
 }
@@ -1060,6 +1066,8 @@ void NGIEngine::onStopQueue() {
 
 // CGame::Render (FC56C): scene stack or scene, inventory, dialog text, wide bars
 void NGIEngine::renderObject() {
+	if (_gameVersion >= 202104)
+		_render.drawWidescreenBgr();
 	if (_sceneStack.size() > 1) {
 		renderSceneStack();
 		if (_frameBrightness < 255)
