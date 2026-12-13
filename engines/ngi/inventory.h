@@ -50,6 +50,8 @@ struct InventoryPoolItem {
 	int field_C;
 	int obj;
 	int flags;
+	/** popovich +24: the fourth picture, drawn at the cursor while hovered (0 without one) */
+	int16 pictureObjectExtra = 0;
 };
 
 typedef Common::Array<InventoryPoolItem> InventoryPoolItems;
@@ -69,6 +71,8 @@ class InventoryData : public CObject {
 	InventoryData() { _sceneId = 0; }
 
 	bool load(MfcArchive &file) override;
+	/** the 2005 build reads the scene of the inventory from the XML */
+	void setSceneId(int16 sceneId) { _sceneId = sceneId; }
 
 	int getInventoryPoolItemIndexById(int itemId);
 	uint getItemsPoolCount() { return _itemsPool.size(); }
@@ -78,6 +82,8 @@ class InventoryData : public CObject {
 struct InventoryEntry {
 	int16 itemId;
 	int16 count;
+	/** popovich +4: a dword that the scene code keeps with the item */
+	int extra = 0;
 
 	InventoryEntry() { itemId = count = 0; }
 	InventoryEntry(int id, int cnt) : itemId(id), count(cnt) {}
@@ -89,6 +95,8 @@ struct InventoryIcon {
 	PictureObject *pictureObjectNormal;
 	PictureObject *pictureObjectHover;
 	PictureObject *pictureObjectSelected;
+	/** popovich +16: the fourth picture of the pool item */
+	PictureObject *pictureObjectExtra;
 	int x1;
 	int y1;
 	int x2;
@@ -150,6 +158,20 @@ class Inventory2 : public InventoryData {
 	void render();
 
 	void removeAllItems();
+
+	// The 2005 build (popovich/inventory.cpp)
+	/** Inventory_getItemAt (441800): null for a negative index */
+	InventoryEntry *getItemAt(int idx);
+	/** Inventory_setItemExtra (442680), getItemExtra (4426B0) */
+	bool setItemExtra(int itemId, int extra);
+	int getItemExtra(int itemId);
+	/** Inventory_setItemCursorPicture (441690): the picture must be in the scene of the inventory */
+	bool setItemCursorPicture(int itemId, int pictureId);
+	/** Inventory_onMouseMove (4423A0): the panel slides by the mouse, the id of the icon under it */
+	int onMouseMove(const Common::Point &point);
+	/** Inventory_recalcItemPos (441A90) and Inventory_render (441E90) */
+	void recalcItemPos2005();
+	void render2005();
 };
 
 /** CInventoryItem: an item of the inventory bar (egg, coin, ...); pictures are in scene SC_INV */

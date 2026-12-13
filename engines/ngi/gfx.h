@@ -63,6 +63,8 @@ struct Bitmap {
 
 	void load(Common::ReadStream *s);
 	void decode(byte *pixels, const Palette &palette);
+	/** 200502: the 32 bit types CB 80 08 (run length), CB 88 88 and CB 08 88 (rows from the bottom) */
+	void decodeArgb(const byte *pixels);
 	void putDib(int x, int y, const Palette &palette, byte alpha);
 	void putDibRB(byte *pixels, const Palette &palette);
 	void putDibCB(byte *pixels, const Palette &palette);
@@ -111,6 +113,10 @@ class Texture : public MemoryObject {
 
 public:
 	Texture();
+	/** Texture_ctor (42A320, 200502): the library file `name`, read when first used */
+	Texture(const Common::Path &name, bool archive);
+	/** Texture_ctorFromBitmap (42A270, 200502): a texture around a made bitmap, owned */
+	explicit Texture(Bitmap *bitmap);
 	~Texture() override;
 
 	void freePicture();
@@ -160,6 +166,13 @@ public:
 	/** CTexture::GetColor (11B528): the point rounded away from 0 */
 	uint32 getColor(float x, float y) const;
 	int getPixelAtPosEx(int x, int y);
+	/** Texture_isPixelOpaqueAtPos (42AD70, 200502): inside the picture and the alpha is not 0 */
+	bool isPixelOpaqueAtPos(int x, int y);
+	/** Texture_renderAt (42B010, 200502): drawn without a color key at x, y (-1 keeps the own) */
+	void renderAt(int x, int y);
+	/** AniObject_render (435910), Movement_draw (433C20), 200502: the picture scaled by factor,
+	 * kept while the factor is within 0.05 unless rebuild */
+	Bitmap *getScaledBitmap(double factor, int mode, bool rebuild);
 
 	const Bitmap *getConvertedBitmap() const { return _convertedBitmap.get(); }
 	const Palette &getPaletteData() const { return _paletteData; }
@@ -187,6 +200,9 @@ protected:
 	bool _fileMissing = false; // the file of an XML texture is not there: it is not asked for again
 	int _hasMirroredBitmap;
 	Common::ScopedPtr<MemoryObject2> _memoryObject2;
+	/** 200502: the scaled copy of the picture (+60) and its factor (+64, 1.0 at the start) */
+	Common::ScopedPtr<Bitmap> _scaledBitmap;
+	double _scaledFactor = 1.0;
 	int _alpha;
 	Palette _paletteData;
 
@@ -218,6 +234,10 @@ private:
 class BigPicture : public Texture {
   public:
 	BigPicture() {}
+	/** BigPicture_ctor (42AFA0, 200502) */
+	explicit BigPicture(const Common::Path &name) : Texture(name, false) {}
+	/** a picture around a made bitmap, owned */
+	explicit BigPicture(Bitmap *bitmap) : Texture(bitmap) {}
 	~BigPicture() override {}
 
 	bool load(MfcArchive &file) override;
@@ -400,6 +420,10 @@ public:
 	~PictureObject();
 
 	PictureObject(PictureObject *src);
+	/** PictureObject_ctor (42BA50, 200502): the picture is the library file `name` */
+	PictureObject(const Common::Path &name, bool archive);
+	/** PictureObject_ctorFromBitmap (42BB10, 200502): the picture is made from the bitmap, owned */
+	explicit PictureObject(Bitmap *bitmap);
 
 	/** CPictureObject::RemoveThis (119C24) */
 	void removeThis() override;
@@ -431,6 +455,9 @@ public:
 	bool isPointInside(int x, int y);
 	bool hit(int x, int y);
 	void setOXY2();
+	/** PictureObject_resetHome (42BD20) and setHome (42BD30), 200502: the position kept in +40, +44 */
+	void resetHome();
+	void setHome(int x, int y);
 
 	Texture *_picture;
 
@@ -486,6 +513,12 @@ public:
 	virtual void renderableAdded(VisibleObject *object) {}
 
 	BigPicture *getBigPicture(int x, int y) { return _bigPictureArray[y * _bigPictureXDim + x]; }
+	/** Background_setBigPictureGrid (42F5B0), setBigPicture (42F680), getGridSize (42F6E0), 200502 */
+	void setBigPictureGrid(uint xdim, uint ydim);
+	bool setBigPicture(BigPicture *picture, uint x, uint y);
+	Dims getGridSize() const { return Dims(_bigPictureXDim, _bigPictureYDim); }
+	/** Background_adoptGrid (42C120), 200502: takes the grid and the palette of the other one */
+	void adoptGrid(Background *other);
 };
 
 struct ShadowsItem {

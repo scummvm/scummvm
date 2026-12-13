@@ -102,7 +102,11 @@ public:
 
 	void detachAllObjects();
 	void attachObject(int objId);
+	/** AniHandler_attachObject (popovich 43FD20): the object itself, not an id in the current scene */
+	void attachObject(AniObject *ani);
 	void resetData(int objId);
+	/** AniHandler_resetData (popovich 43FB60): the lists come from the object itself */
+	void resetData(int idx, AniObject *ani);
 	int getIndex(int objId);
 	/** CAniHandler::IsObjectAttached */
 	bool isObjectAttached(int objId) { return getIndex(objId) >= 0; }

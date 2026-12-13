@@ -157,6 +157,8 @@ class MemoryObject : CObject {
 
  public:
 	MemoryObject();
+	/** MemoryObject_ctor (429EA0, 200502): the name only, the data is read when asked for */
+	explicit MemoryObject(const Common::Path &name);
 	~MemoryObject() override;
 
 	bool load(MfcArchive &file) override;
@@ -169,6 +171,8 @@ class MemoryObject : CObject {
 	int getDataSize() const { return _dataSize; }
 
 	bool testFlags();
+	/** MemoryObject_setFlag1 (42A160, 200502): bit 0 of the flags */
+	void setFlag1(bool on);
 
 	void freeData();
 };

@@ -52,7 +52,7 @@ enum CommandKind {
 	kCmdStartAnimEx = 8,
 	kCmdUnused9 = 9,              // no-op in the original
 	kCmdShow2 = 10,
-	kCmdUnused11 = 11,            // no-op
+	kCmdUnused11 = 11,            // no-op; the dialog say of the 2005 build
 	kCmdUnused12 = 12,            // no-op
 	kCmdMessage = 17,             // Android MESSAGE, _messageNum selects the message
 	kCmdPostQueueHead = 23,       // 200408: posts the first command of the queue of the ani
@@ -290,6 +290,9 @@ class MessageQueue : public GameObject {
 	void mergeQueue(MessageQueue *mq);
 
 	void setObjectCopy(int key1, int key2);
+
+	/** MessageQueue_next (430A40, 200502): the dialog animations get the flag 0x80 around say */
+	void wrapDialogRun();
 
 	/** `ani` will own `this` if `run` returns true; from _gameVersion >= 201501 the scene owns the
 	    queue (Scene::runQueueObject) and polls it in CScene::Update */
