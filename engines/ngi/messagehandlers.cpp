@@ -741,7 +741,8 @@ int global_messageHandler4(Command *cmd) {
 		if (g_ngi->usesEngine2005() ? cmd->_z != -1 : cmd->_z >= 0)
 			ani->_z = cmd->_z;
 
-		ani->show1(cmd->_x, cmd->_y, cmd->_messageNum, cmd->_parId);
+		// the 2005 build does not tie the object to the queue when the command does not wait (43A92D)
+		ani->show1(cmd->_x, cmd->_y, cmd->_messageNum, g_ngi->usesEngine2005() && (cmd->_excFlags & 1) ? 0 : cmd->_parId);
 		break;
 
 	case kCmdShow2:
