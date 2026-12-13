@@ -2301,8 +2301,9 @@ bool MctlGraph::fillData(AniObject *obj, GmctlAni &item) {
 void MctlGraph::attachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlGraph::attachObject(*%d)", obj->_id);
 
-	// CMctlGraph::AttachObject (1ABE24): FillData and push_back, the base class is not called
-	if (g_ngi->_gameVersion >= 201509) {
+	// CMctlGraph::AttachObject (1ABE24): FillData and push_back, the base class is not called;
+	// 201611 (1BD648) calls the base class and reuses the entry of an object that is attached already
+	if (g_ngi->_gameVersion >= 201509 && g_ngi->_gameVersion < 201611) {
 		_aniData.push_back(GmctlAni());
 		if (!fillData(obj, _aniData.back()))
 			_aniData.pop_back();
