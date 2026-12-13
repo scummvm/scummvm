@@ -40,8 +40,7 @@
 
 namespace Comet {
 
-const uint SAVEGAME_VERSION = 5;     // < 1000 is dev version until in official SVN
-const uint SAVEGAME_VERSION_MIN = 3; // Minimum supported savegame version
+const uint SAVEGAME_VERSION = 5;const uint SAVEGAME_VERSION_MIN = 3; // Minimum supported savegame version
 
 void CometEngine::syncAsPoint(Common::Serializer &s, Common::Point &point) {
 	s.syncAsUint16LE(point.x);

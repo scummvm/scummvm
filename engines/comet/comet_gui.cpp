@@ -460,7 +460,7 @@ static const GuiRectangle commandBarRects[] = {
 bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int &newX, int &newY) {
 	newX = x;
 	newY = y;
-	if (CometEngine::findRect(commandBarRects, x, y, 7, kCBANone) != selected)
+	if (CometEngine::findRect(commandBarRects, x, y, ARRAYSIZE(commandBarRects), kCBANone) != selected)
 		return false;
 	// The pointer keeps its place on the verb: it moves by the distance between the two verbs, and so jumps across the bar when the selection wraps
 	newX = x + commandBarRects[moveSelection(selected, direction)].x - commandBarRects[selected].x;
@@ -468,8 +468,6 @@ bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int 
 }
 
 int GuiCommandBar::handleCommandBar() {
-	const int commandBarItemCount = 6; // Intentionally doesn't match actual count!
-
 	// The Lovecraft Museum that comes with the CD version needs some special handling
 	const bool isMuseum = _vm->getGameID() == GID_MUSEUM;
 
@@ -486,7 +484,7 @@ int GuiCommandBar::handleCommandBar() {
 		int mouseSelectedItem, commandBarAction = kCBANone, warpX = 0, warpY = 0;
 		bool doWarpMouse = false;
 
-		mouseSelectedItem = _vm->findRect(commandBarRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), commandBarItemCount + 1, kCBANone);
+		mouseSelectedItem = _vm->findRect(commandBarRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), ARRAYSIZE(commandBarRects), kCBANone);
 
 		if (isMuseum && (mouseSelectedItem != kCBAVerbLook && mouseSelectedItem != kCBAMenu))
 			mouseSelectedItem = kCBANone;

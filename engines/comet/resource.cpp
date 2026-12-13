@@ -223,7 +223,7 @@ void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animat
 	}
 
 	// Inside a scaled draw, nested elements and bitmaps get no inherited mirror flags. The original gives them a leftover
-	// value from the last unscaled draw instead, which the engine has no equivalent of
+	// value from the last unscaled draw instead. No scaled frame of the game has either, so it cannot show
 	if (scaled)
 		parentFlags = 0;
 

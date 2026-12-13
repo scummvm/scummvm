@@ -396,8 +396,6 @@ void ScriptInterpreter::runScript(int scriptNumber) {
 
 	while (!_yield) {
 		byte opcode = script->readByte();
-		// DEBUG: So that o1_nop can print the opcode
-		//	This will be removed again once all opcodes are implemented.
 		script->debugOpcode = opcode;
 		if (opcode >= _opcodes.size())
 			error("CometEngine::runScript() Invalid opcode %d", opcode);
@@ -456,7 +454,7 @@ Actor *ScriptInterpreter::getActor(int index) {
 // Script functions
 
 void ScriptInterpreter::o1_nop(Script *script) {
-	debugC(kDebugScript, "Unimplemented opcode %02X", script->debugOpcode);
+	debugC(kDebugScript, "Unused opcode %02X", script->debugOpcode);
 }
 
 void ScriptInterpreter::o1_actorSetDirection(Script *script) {
