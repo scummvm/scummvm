@@ -59,8 +59,8 @@ private:
 			return false;
 		}
 
-		Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
-		target.blitFrom(*src);
+		const Common::Rect image(src->w, src->h);
+		_engine->blitToFront(*src, image, image);
 
 		if (decoder.hasPalette()) {
 			setPalette(decoder.getPalette().data(), decoder.getPalette().size());

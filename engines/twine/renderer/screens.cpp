@@ -20,6 +20,7 @@
  */
 
 #include "twine/renderer/screens.h"
+#include "twine/renderer/renderer.h"
 #include "common/file.h"
 #include "common/ptr.h"
 #include "common/str.h"
@@ -126,6 +127,7 @@ void Screens::choicePalette() {
 	_scenePalette = Graphics::Palette(palData, NUMOFCOLORS);
 	_ptrPal = _scenePalette;
 	_translucencyTable.clear();
+	++_clutGeneration;
 	const int32 offsetTranslucency = earlyDemo ? -1 : READ_LE_INT32(xplData + 16);
 	const int32 translucencySize = NUMOFCOLORS * NUMOFCOLORS;
 	if (offsetTranslucency >= 44 && offsetTranslucency <= xplSize - translucencySize) {
@@ -136,7 +138,6 @@ void Screens::choicePalette() {
 	if (offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_clutGouraud)) {
 		memcpy(_clutGouraud, xplData + offsetFog, sizeof(_clutGouraud));
 		_hasClutGouraud = true;
-		++_clutGeneration;
 	}
 	if (outside && offsetFog >= 0 && offsetFog <= xplSize - (int32)sizeof(_exteriorFogClut)) {
 		memcpy(_exteriorFogClut, xplData + offsetFog, sizeof(_exteriorFogClut));
@@ -160,7 +161,7 @@ bool Screens::adelineLogo() {
 
 void Screens::loadMenuImage(bool fadeIn) {
 	loadImage(_engine->_resources->menuBackground(), fadeIn);
-	_engine->_workVideoBuffer.blitFrom(_engine->_frontVideoBuffer);
+	_engine->saveFrontBuffer();
 }
 
 void Screens::loadCustomPalette(const TwineResource &resource) {
@@ -181,8 +182,7 @@ void Screens::loadImage(TwineImage image, bool fadeIn) {
 		return;
 	}
 	debugC(1, TwinE::kDebugResources, "Load image: %i", image.image.index);
-	Graphics::ManagedSurface& target = _engine->_frontVideoBuffer;
-	target.blitFrom(src, src.getBounds(), target.getBounds());
+	_engine->blitToFront(src.rawSurface(), src.getBounds(), _engine->_frontVideoBuffer.getBounds());
 	const Graphics::Palette *pal = &_ptrPal;
 	if (image.palette.index != -1 && HQR::getPaletteEntry(_palettePcx, image.palette) && _palettePcx.size() == NUMOFCOLORS) {
 		pal = &_palettePcx;
@@ -236,10 +236,10 @@ void Screens::playPcx(uint8 index, uint8 effect, int32 actorIdx, TextId textId) 
 	_engine->_sound->stopSamples();
 	clearScreen();
 
-	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	const Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
 	const Common::Point origin((target.w - image.w) / 2, (target.h - image.h) / 2);
 	if (effect == fade) {
-		target.blitFrom(image.rawSurface(), image.getBounds(), origin);
+		_engine->blitToFront(image.rawSurface(), image.getBounds(), Common::Rect(origin.x, origin.y, origin.x + image.w, origin.y + image.h));
 		fadeToPal(palette);
 	} else {
 		_engine->setPalette(palette);
@@ -248,9 +248,10 @@ void Screens::playPcx(uint8 index, uint8 effect, int32 actorIdx, TextId textId) 
 			FrameMarker frame(_engine, 66);
 			_engine->readKeys();
 			const int next = MIN<int>(y + 5, image.h);
-			target.blitFrom(image.rawSurface(), Common::Rect(0, y, image.w, next), Common::Point(origin.x, origin.y + y));
+			_engine->blitToFront(image.rawSurface(), Common::Rect(0, y, image.w, next),
+				Common::Rect(origin.x, origin.y + y, origin.x + image.w, origin.y + next));
 			if (next < image.h) {
-				target.blitFrom(image.rawSurface(), Common::Rect(0, next, image.w, next + 1),
+				_engine->blitToFront(image.rawSurface(), Common::Rect(0, next, image.w, next + 1),
 					Common::Rect(origin.x, origin.y + next, origin.x + image.w, origin.y + image.h));
 			}
 		}
@@ -305,18 +306,21 @@ static bool loadImageDelayViaDecoder(TwinEEngine *engine, const Common::Path &fi
 		warning("Failed to decode %s", fileName.toString().c_str());
 		return false;
 	}
-	Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
+	const Graphics::ManagedSurface &target = engine->_frontVideoBuffer;
 	Common::Rect rect(src->w, src->h);
 	if (!decoder.hasPalette()) {
 		uint8 pal[Graphics::PALETTE_SIZE];
-		engine->_frontVideoBuffer.getPalette(pal, 0, 256);
+		if (engine->_directPresentation)
+			memcpy(pal, engine->_gamePalette, sizeof(pal));
+		else
+			engine->_frontVideoBuffer.getPalette(pal, 0, 256);
 		Graphics::Surface *source = decoder.getSurface()->convertTo(target.format, nullptr, 0, pal, 256);
-		target.blitFrom(*source, rect, target.getBounds());
+		engine->blitToFront(*source, rect, target.getBounds());
 		source->free();
 		delete source;
 	} else {
 		engine->setPalette(0, decoder.getPalette().size(), decoder.getPalette().data());
-		target.blitFrom(*src, rect, target.getBounds());
+		engine->blitToFront(*src, rect, target.getBounds());
 	}
 	if (engine->delaySkip(1000 * seconds)) {
 		return true;
@@ -465,7 +469,10 @@ void Screens::copyScreen(const Graphics::ManagedSurface &source, Graphics::Manag
 }
 
 void Screens::clearScreen() {
-	_engine->_frontVideoBuffer.clear(0);
+	if (_engine->_renderer && _engine->_renderer->rasterizer() && _engine->_renderer->rasterizer()->inScene())
+		_engine->_renderer->rasterizer()->drawSpans({_engine->_frontVideoBuffer.getBounds()}, 0);
+	else
+		_engine->_frontVideoBuffer.clear(0);
 }
 
 } // namespace TwinE

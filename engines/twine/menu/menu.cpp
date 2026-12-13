@@ -384,7 +384,7 @@ void Menu::processPlasmaEffect(const Common::Rect &rect, int32 color) {
 		}
 	}
 	const Common::Rect prect(0, 0, PLASMA_WIDTH, PLASMA_HEIGHT);
-	_engine->_frontVideoBuffer.blitFrom(_engine->_imageBuffer, prect, rect);
+	_engine->blitToFront(_engine->_imageBuffer.rawSurface(), prect, rect);
 }
 
 void Menu::drawRectBorders(const Common::Rect &rect, int32 colorLeftTop, int32 colorRightBottom) { // DrawCadre
@@ -636,9 +636,9 @@ void Menu::drawSavePreview() {
 
 	_engine->_interface->unsetClip();
 	_engine->_interface->box(imageRect, COLOR_BLACK);
-	for (int row = 0; row < kSaveThumbnailHeight; ++row) {
-		memcpy(_engine->_frontVideoBuffer.getBasePtr(x, y + row), thumb.data() + row * kSaveThumbnailWidth, kSaveThumbnailWidth);
-	}
+	Graphics::Surface preview;
+	preview.init(kSaveThumbnailWidth, kSaveThumbnailHeight, kSaveThumbnailWidth, thumb.data(), Graphics::PixelFormat::createFormatCLUT8());
+	_engine->blitToFront(preview, Common::Rect(preview.w, preview.h), Common::Rect(x, y, x + preview.w, y + preview.h));
 	drawRectBorders(cadreRect);
 	// Keep the paused scene in work intact so resume does not keep the preview
 	if (!_engine->_scene->isGameRunning()) {

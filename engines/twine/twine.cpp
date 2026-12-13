@@ -897,15 +897,24 @@ void TwinEEngine::processSlate() {
 	const Common::Point origin((width() - background.w) / 2, (height() - background.h) / 2);
 	const Common::Rect planArea(78, 61, 558, 422);
 	auto drawSlate = [&]() {
-		_frontVideoBuffer.fillRect(_frontVideoBuffer.getBounds(), COLOR_BLACK);
-		_frontVideoBuffer.blitFrom(background, background.getBounds(), origin);
+		_screens->clearScreen();
+		const Graphics::ManagedSurface *page = &background;
 		if (_gameState->_slateCount) {
 			const int plan = _gameState->_slatePlans[_gameState->_slateSelected];
 			const TwineResource image(Resources::HQR_SCREEN_FILE, 2 * plan);
 			if (plan >= 0 && HQR::entrySize(image) == pictureSize && HQR::getEntry((uint8 *)_imageBuffer.getPixels(), image) == pictureSize) {
-				_frontVideoBuffer.transBlitFrom(_imageBuffer, planArea, origin + Common::Point(planArea.left, planArea.top), 0);
+				for (int y = 0; y < background.h; ++y) {
+					const byte *src = (const byte *)background.getBasePtr(0, y);
+					byte *dst = (byte *)_imageBuffer.getBasePtr(0, y);
+					for (int x = 0; x < background.w; ++x) {
+						if (!planArea.contains(x, y) || !dst[x])
+							dst[x] = src[x];
+					}
+				}
+				page = &_imageBuffer;
 			}
 		}
+		blitToFront(page->rawSurface(), background.getBounds(), Common::Rect(origin.x, origin.y, origin.x + background.w, origin.y + background.h));
 		if (_gameState->_slateSelected > 0) {
 			_grid->drawSprite(origin.x + 78, origin.y + 436, _resources->_spriteData[164]);
 		}

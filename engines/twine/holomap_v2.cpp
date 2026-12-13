@@ -376,7 +376,7 @@ bool HolomapV2::showIslandMap(int island, const BodyData &arrow, const BodyData 
 	const int zoom = projection->readSint32LE();
 	const int lightAlpha = projection->readSint32LE();
 	const int lightBeta = projection->readSint32LE();
-	Graphics::ManagedSurface &screen = _engine->_frontVideoBuffer;
+	const Graphics::ManagedSurface &screen = _engine->_frontVideoBuffer;
 	const Common::Point origin((screen.w - width) / 2, (screen.h - height) / 2);
 	const Common::Rect image(origin.x, origin.y, origin.x + width, origin.y + height);
 	Renderer &renderer = *_engine->_renderer;
@@ -448,8 +448,8 @@ bool HolomapV2::showIslandMap(int island, const BodyData &arrow, const BodyData 
 		const int dy = (int)input.toggleActionIfActive(TwinEActionType::HolomapDown) -
 			(int)input.toggleActionIfActive(TwinEActionType::HolomapUp);
 
-		screen.fillRect(screen.getBounds(), COLOR_BLACK);
-		screen.blitFrom(background, origin);
+		_engine->_screens->clearScreen();
+		_engine->blitToFront(background.rawSurface(), background.getBounds(), image);
 		const int32 animation = LBAAngles::sinTab[ClampAngle(_engine->timerRef * 2)];
 		Common::Array<HolomapMarker> markers;
 		int next = selected;
@@ -614,7 +614,7 @@ void HolomapV2::holoMap() {
 				}
 			}
 
-			_engine->_frontVideoBuffer.fillRect(screen, COLOR_BLACK);
+			_engine->_screens->clearScreen();
 			selected = drawGlobeMarkers(planet, island, alpha, beta, zoom, globeArrow, globeSmallArrow, globeHero);
 			if (selected != previous) {
 				previous = selected;

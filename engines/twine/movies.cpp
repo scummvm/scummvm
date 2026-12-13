@@ -266,7 +266,7 @@ void Movies::drawNextFrameFla() {
 		case kCopy:
 		case kFliCopy: {
 			const Common::Rect rect(0, 0, 80, 200);
-			byte *ptr = (byte *)_engine->_frontVideoBuffer.getPixels();
+			byte *ptr = (byte *)_engine->frontBuffer().getPixels();
 			for (int y = rect.top; y < rect.bottom; ++y) {
 				for (int x = rect.left; x < rect.right; ++x) {
 					*ptr++ = stream.readByte();
@@ -313,9 +313,8 @@ void Movies::prepareGIF(int index) {
 	}
 	const Graphics::Surface *surface = decoder.getSurface();
 	_engine->setPalette(0, decoder.getPalette().size(), decoder.getPalette().data());
-	Graphics::ManagedSurface& target = _engine->_frontVideoBuffer;
 	const Common::Rect surfaceBounds(0, 0, surface->w, surface->h);
-	target.blitFrom(*surface, surfaceBounds, target.getBounds());
+	_engine->blitToFront(*surface, surfaceBounds, _engine->_frontVideoBuffer.getBounds());
 	debugC(1, TwinE::kDebugMovies, "Show gif with id %i from %s", index, Resources::HQR_FLAGIF_FILE);
 	delete stream;
 	_engine->delaySkip(5000);
@@ -451,7 +450,7 @@ bool Movies::playMovie(const char *name, bool *skipped) { // PlayAnimFla
 			}
 			drawNextFrameFla();
 			scaleFla2x();
-			_engine->_frontVideoBuffer.blitFrom(_engine->_imageBuffer, _engine->_imageBuffer.getBounds(), _engine->_frontVideoBuffer.getBounds());
+			_engine->blitToFront(_engine->_imageBuffer.rawSurface(), _engine->_imageBuffer.getBounds(), _engine->_frontVideoBuffer.getBounds());
 
 			// Only blit to screen if isn't a fade
 			if (_fadeOut == -1) {
@@ -514,7 +513,7 @@ bool Movies::playSmkMovie(const char *name, int index, bool *skipped) {
 	debugC(1, kDebugMovies, "Playing Smacker movie '%s' (%u frames)", name, decoder.getFrameCount());
 	_engine->_screens->setBlackPal();
 	_engine->_screens->clearScreen();
-	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	const Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
 	const int movieWidth = decoder.getWidth();
 	const int movieHeight = decoder.getHeight();
 	const double scale = MIN((double)target.w / movieWidth, (double)target.h / movieHeight);
@@ -577,7 +576,7 @@ bool Movies::playSmkMovie(const char *name, int index, bool *skipped) {
 				}
 
 				const Common::Rect frameBounds(frameSurf->w, frameSurf->h);
-				target.blitFrom(*frameSurf, frameBounds, movieRect);
+				_engine->blitToFront(*frameSurf, frameBounds, movieRect);
 			}
 		}
 	}
