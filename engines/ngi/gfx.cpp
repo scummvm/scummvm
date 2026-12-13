@@ -1711,7 +1711,15 @@ int Texture::getPixelAtPosEx(int x, int y) {
 	if (x < 0 || y < 0)
 		return 0;
 
-	// no caller: AniObject::getPixelAtPos is only called with hitOnly
+	// Texture_getPixelAtPosEx (439240, 200408; 43EE80, 200311): the 16 bit pixel of the column x
+	if (g_ngi->_gameVersion < 201501) {
+		if (x < (g_ngi->_pictureScale + _width - 1) / g_ngi->_pictureScale &&
+				y < (g_ngi->_pictureScale + _height - 1) / g_ngi->_pictureScale &&
+				_memoryObject2 != nullptr && _memoryObject2->_rows != nullptr)
+			return READ_LE_UINT16(_memoryObject2->_rows[x] + 2 * y);
+
+		return 0;
+	}
 
 	// TODO: It looks like this doesn't really work.
 	if (x < (g_ngi->_pictureScale + _width - 1) / g_ngi->_pictureScale &&
