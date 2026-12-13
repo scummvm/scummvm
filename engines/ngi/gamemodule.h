@@ -28,6 +28,7 @@
 namespace NGI {
 
 class BehaviorController;
+class Command;
 class CursorController;
 class GameLoader;
 class InteractionController;
@@ -87,6 +88,11 @@ public:
 	virtual CursorController *createInputController();
 	/** The archive of a savegame counts the class and the object separately (several trees) */
 	virtual bool savesSeveralTrees() { return false; }
+	/** The global message handler 3 (the handler of the game replaces the common one) */
+	virtual int (*messageHandler3())(Command *cmd);
+	/** The messages of the global handler 4 that the game handles itself; true: handled */
+	virtual bool handleUnk3Message(Command *cmd) { return false; }
+	virtual bool handleSoundMessage(Command *cmd) { return false; }
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */

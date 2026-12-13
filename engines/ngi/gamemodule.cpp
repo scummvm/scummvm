@@ -58,6 +58,10 @@ CursorController *GameModule::createInputController() {
 	return new CursorController();
 }
 
+int (*GameModule::messageHandler3())(Command *cmd) {
+	return global_messageHandler3;
+}
+
 InteractionController *GameModule::createInteractionController() {
 	return new InteractionController();
 }

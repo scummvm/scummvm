@@ -81,7 +81,7 @@ GameLoader::GameLoader() {
 	// the queues of the 2015 build run their commands themselves (CMessageQueue::Execute), no handlers
 	if (g_ngi->_gameVersion < 201501) {
 		addMessageHandlerByIndex(global_messageHandler2, 0, 0);
-		insertMessageHandler(global_messageHandler3, 0, 128);
+		insertMessageHandler(g_ngi->_game->messageHandler3(), 0, 128);
 		insertMessageHandler(global_messageHandler4, 0, 1);
 	}
 

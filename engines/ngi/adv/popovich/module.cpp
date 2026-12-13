@@ -132,6 +132,21 @@ CursorController *Module::createInputController() {
 	return new InputController();
 }
 
+int (*Module::messageHandler3())(Command *cmd) {
+	return Popovich::global_messageHandler3;
+}
+
+// the 2005 build has Unk3_sub_4477A0 (440400)
+bool Module::handleUnk3Message(Command *cmd) {
+	Popovich::Unk3_sub_4477A0(static_cast<uint16>(cmd->_parentId), cmd->_z);
+	return true;
+}
+
+bool Module::handleSoundMessage(Command *cmd) {
+	Popovich::global_messageHandler4_sound(cmd);
+	return true;
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }
