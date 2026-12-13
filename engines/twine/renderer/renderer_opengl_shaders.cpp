@@ -23,6 +23,7 @@
 
 #ifdef USE_OPENGL_SHADERS
 
+#include "backends/graphics/opengl/pipelines/pipeline.h"
 #include "common/textconsole.h"
 #include "graphics/managed_surface.h"
 #include "graphics/opengl/context.h"
@@ -270,6 +271,7 @@ void OpenGLShaderRenderer::restoreState() {
 }
 
 bool OpenGLShaderRenderer::beginDraw(const Common::Rect &clip) {
+	OpenGL::Pipeline::disable();
 	if (!isAvailable() || _target.w > OpenGLContext.maxTextureSize || _target.h > OpenGLContext.maxTextureSize) {
 		return false;
 	}

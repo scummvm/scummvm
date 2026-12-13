@@ -23,6 +23,7 @@
 
 #ifdef USE_OPENGL_GAME
 
+#include "backends/graphics/opengl/pipelines/pipeline.h"
 #include "common/textconsole.h"
 #include "graphics/managed_surface.h"
 #include "graphics/opengl/context.h"
@@ -248,15 +249,9 @@ void OpenGLRenderer::saveState() {
 	glGetIntegerv(GL_TEXTURE_BINDING_2D, &_prevTextureBinding);
 	glGetIntegerv(GL_PACK_ALIGNMENT, &_prevPackAlignment);
 	glGetIntegerv(GL_UNPACK_ALIGNMENT, &_prevUnpackAlignment);
-	if (OpenGLContext.shadersSupported) {
-		glGetIntegerv(GL_CURRENT_PROGRAM, &_prevProgram);
-	}
 }
 
 void OpenGLRenderer::restoreState() {
-	if (OpenGLContext.shadersSupported) {
-		glUseProgram(_prevProgram);
-	}
 
 	if (OpenGLContext.isGLVersionOrHigher(3, 0)) {
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _prevDrawFramebuffer);
@@ -331,6 +326,7 @@ void OpenGLRenderer::applyClipScissor(const Common::Rect &rect) const {
 }
 
 bool OpenGLRenderer::beginDraw(const Common::Rect &clip) {
+	OpenGL::Pipeline::disable();
 	if (!isAvailable()) {
 		return false;
 	}
@@ -342,9 +338,6 @@ bool OpenGLRenderer::beginDraw(const Common::Rect &clip) {
 	}
 
 	_clip = clip;
-	if (OpenGLContext.shadersSupported) {
-		glUseProgram(0);
-	}
 	glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
 	glViewport(0, 0, _target.w, _target.h);
 	glDisable(GL_DEPTH_TEST);
