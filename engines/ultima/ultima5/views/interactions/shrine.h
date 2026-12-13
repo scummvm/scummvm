@@ -37,6 +37,7 @@ namespace Interactions {
 class Shrine : public Interaction {
 private:
 	enum State {
+		STATE_ENTER,
 		STATE_VIRTUE,
 		STATE_MANTRA,
 		STATE_OFFER,
@@ -64,6 +65,8 @@ private:
 	int _mantras = 0;
 	bool _focused = true;
 	bool _kneeling = false;
+	int _walk = 0;
+	int _row = -1;
 	int _reading = 0;
 	int _answer = -1;
 	Common::String _typed;
@@ -93,6 +96,7 @@ public:
 	}
 
 	bool keypress(const KeypressMessage &msg) override;
+	int tick() override;
 	void draw(View &view) override;
 };
 

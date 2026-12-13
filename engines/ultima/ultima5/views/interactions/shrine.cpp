@@ -42,8 +42,10 @@ constexpr int ACTOR_TILE_BASE = 0x100;
 constexpr int AVATAR_TILE = 0x1C;
 constexpr int KNEELING_TILE = 0x6C;
 constexpr int AVATAR_COLUMN = 5;
-constexpr int SHRINE_AVATAR_ROW = 6;
-constexpr int CODEX_AVATAR_ROW = 3;
+constexpr int ENTRY_ROW = 10;
+constexpr int ENTRY_PAUSES = 4;
+constexpr int SHRINE_STEPS = 4;
+constexpr int CODEX_STEPS = 7;
 constexpr int MAX_TYPED = 12;
 constexpr int MANTRA_COUNT = 3;
 constexpr int VISIT_MINUTES = 16;
@@ -87,25 +89,47 @@ Shrine::Shrine(MessageLog &log, bool codex, bool stones) : Interaction(log), _co
 
 	_shrine = ShrineLogic::shrineAt(sg._mapX, sg._mapY);
 
-	if (!codex) {
-		print(TEXT_APPROACH);
+	print(codex ? TEXT_CODEX_APPROACH : TEXT_APPROACH);
+	_state = STATE_ENTER;
+	g_engine->sound().footstep();
+}
+
+// The party comes in at a step at a time, after a pause with what was said
+int Shrine::tick() {
+	if (_state != STATE_ENTER)
+		return TICK_NONE;
+
+	const int steps = _codex ? CODEX_STEPS : SHRINE_STEPS;
+	const int last = ENTRY_PAUSES + 1 + steps;
+
+	if (_walk == ENTRY_PAUSES - 1) {
+		_row = ENTRY_ROW;
+	} else if (_walk == ENTRY_PAUSES && _codex) {
+		// Those who were left behind are in urns
+		const int urns = ShrineLogic::urnCount();
+		if (urns > 0) {
+			_log.print("\n\nThou dost see\n");
+			_log.print(urns == 1 ? "an urn marked:\n\n" : "urns marked:\n\n");
+			_log.print(ShrineLogic::urnNames());
+		}
+	} else if (_walk > ENTRY_PAUSES && _walk < last) {
+		--_row;
+	}
+
+	if (_walk++ < last) {
+		g_engine->sound().footstep();
+		return TICK_REDRAW;
+	}
+
+	if (_codex) {
+		wait(STEP_CODEX_OPEN);
+	} else {
 		_kneeling = true;
 		print(TEXT_KNEEL);
 		askVirtue();
-		return;
 	}
 
-	print(TEXT_CODEX_APPROACH);
-
-	// Those who were left behind are in urns
-	const int urns = ShrineLogic::urnCount();
-	if (urns > 0) {
-		_log.print("\n\nThou dost see\n");
-		_log.print(urns == 1 ? "an urn marked:\n\n" : "urns marked:\n\n");
-		_log.print(ShrineLogic::urnNames());
-	}
-
-	wait(STEP_CODEX_OPEN);
+	return TICK_REDRAW;
 }
 
 void Shrine::askVirtue() {
@@ -277,6 +301,9 @@ bool Shrine::waitKey() {
 
 bool Shrine::keypress(const KeypressMessage &msg) {
 	switch (_state) {
+	case STATE_ENTER:
+		return false;
+
 	case STATE_VIRTUE:
 		if (!lineKey(msg))
 			return false;
@@ -359,9 +386,9 @@ void Shrine::draw(View &view) {
 			_G(tileset).drawTile(s, VIEW_X + x * Gfx::TILE_SIZE, VIEW_Y + y * Gfx::TILE_SIZE, _map[y * MAP_STRIDE + x]);
 	}
 
-	const int row = _codex ? CODEX_AVATAR_ROW : SHRINE_AVATAR_ROW;
-	_G(tileset).drawTile(s, VIEW_X + AVATAR_COLUMN * Gfx::TILE_SIZE, VIEW_Y + row * Gfx::TILE_SIZE,
-		ACTOR_TILE_BASE + (_kneeling ? KNEELING_TILE : AVATAR_TILE));
+	if (_row >= 0)
+		_G(tileset).drawTile(s, VIEW_X + AVATAR_COLUMN * Gfx::TILE_SIZE, VIEW_Y + _row * Gfx::TILE_SIZE,
+			ACTOR_TILE_BASE + (_kneeling ? KNEELING_TILE : AVATAR_TILE));
 }
 
 } // namespace Interactions
