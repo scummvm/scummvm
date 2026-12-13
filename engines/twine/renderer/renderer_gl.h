@@ -53,6 +53,7 @@ private:
 	void bindFramebuffer();
 	void restoreFramebuffer() const;
 
+	bool _useExtFramebuffer = false;
 	GLuint _framebuffer = 0;
 	GLuint _colorTexture = 0;
 	GLuint _holomapTexture = 0;
