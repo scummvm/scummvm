@@ -453,6 +453,31 @@ void Exterior::drawTerrain(TwinEEngine *engine) {
 		target.addDirtyRect(target.getBounds());
 }
 
+// Keep the remainder so stepping across a span gives the same integer
+// result as dividing the barycentric numerator at every pixel.
+struct TerrainInterpolator {
+	uint32 value;
+	uint32 remainder;
+
+	TerrainInterpolator(int64 numerator, int32 area) {
+		value = numerator / area;
+		int32 r = numerator % area;
+		// A negative gradient needs floor division and a positive remainder.
+		if (r < 0) {
+			--value;
+			r += area;
+		}
+		remainder = r;
+	}
+
+	void advance(const TerrainInterpolator &step, uint32 area) {
+		remainder += step.remainder;
+		const bool carry = remainder >= area;
+		remainder -= carry ? area : 0;
+		value += step.value + carry;
+	}
+};
+
 void Exterior::drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near) {
 	if (terrain.ground.empty()) {
 		return;
@@ -519,6 +544,15 @@ void Exterior::drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &ta
 					continue;
 				const int flat = ((light[0] + light[1] + light[2]) * 21845) >> 24;
 				const int bank = ((flags & 15) << 4) + 11;
+				const int dy0 = p[2].y - p[1].y;
+				const int dy1 = p[0].y - p[2].y;
+				const auto gradient = [=](int32 a, int32 b, int32 c) {
+					return TerrainInterpolator(int64(dy0) * (a - c) + int64(dy1) * (b - c), area);
+				};
+				const TerrainInterpolator dz = gradient(p[0].z, p[1].z, p[2].z);
+				const TerrainInterpolator dl = gradient(light[0], light[1], light[2]);
+				const TerrainInterpolator du = gradient(u[0], u[1], u[2]);
+				const TerrainInterpolator dv = gradient(v[0], v[1], v[2]);
 				for (int py = y0; py <= y1; ++py) {
 					byte *row = (byte *)target.getBasePtr(0, py);
 					int32 *depthRow = &_depthBuffer[py * target.w];
@@ -546,23 +580,30 @@ void Exterior::drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &ta
 					}
 					if (left > right)
 						continue;
-					int w0 = terrainEdge(p[1], p[2], left, py);
-					int w1 = terrainEdge(p[2], p[0], left, py);
-					for (int px = left; px <= right; ++px, w0 += p[2].y - p[1].y, w1 += p[0].y - p[2].y) {
-						const int w2 = area - w0 - w1;
-						const int32 depth = (int64(w0) * p[0].z + int64(w1) * p[1].z + int64(w2) * p[2].z) / area;
+					const int64 w0 = terrainEdge(p[1], p[2], left, py);
+					const int64 w1 = terrainEdge(p[2], p[0], left, py);
+					const int64 w2 = area - w0 - w1;
+					const auto interpolate = [=](int32 a, int32 b, int32 c) {
+						return TerrainInterpolator(w0 * a + w1 * b + w2 * c, area);
+					};
+					TerrainInterpolator zPos = interpolate(p[0].z, p[1].z, p[2].z);
+					TerrainInterpolator shade = interpolate(light[0], light[1], light[2]);
+					TerrainInterpolator tu = interpolate(u[0], u[1], u[2]);
+					TerrainInterpolator tv = interpolate(v[0], v[1], v[2]);
+					for (int px = left; px <= right; ++px, zPos.advance(dz, area), shade.advance(dl, area),
+					     tu.advance(du, area), tv.advance(dv, area)) {
+						const int32 depth = zPos.value;
 						if (depth > depthRow[px]) {
 							continue;
 						}
-						const int gouraud = (polyType > 1 || texType == 3)
-							? ((int64(w0) * light[0] + int64(w1) * light[1] + int64(w2) * light[2]) / area) >> 8 : 0;
+						const int gouraud = shade.value >> 8;
 						if (polyType != 0) {
 							const int color = polyType == 1 ? bank + flat : bank;
 							row[px] = clut[(polyType == 1 ? basePalette : gouraud) * 256 + (color & 255)];
 						}
 						if (uv) {
-							const int tx = ((int64(w0) * u[0] + int64(w1) * u[1] + int64(w2) * u[2]) / area) >> 8;
-							const int ty = ((int64(w0) * v[0] + int64(w1) * v[1] + int64(w2) * v[2]) / area) >> 8;
+							const int tx = tu.value >> 8;
+							const int ty = tv.value >> 8;
 							const byte texel = _groundTexture[ty * 256 + tx];
 							if (texel != 0 || polyType == 0) {
 								const int level = texType == 1 ? basePalette : (texType == 2 ? flat : gouraud);
