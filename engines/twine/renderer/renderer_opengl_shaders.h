@@ -23,7 +23,7 @@
 #define TWINE_RENDERER_RENDERER_OPENGL_SHADERS_H
 
 #include "graphics/opengl/system_headers.h"
-#include "twine/renderer/renderer_indexed.h"
+#include "twine/renderer/renderer_gl_scene.h"
 
 namespace OpenGL {
 class Shader;
@@ -31,15 +31,22 @@ class Shader;
 
 namespace TwinE {
 
-class OpenGLShaderRenderer : public IndexedGLRenderer {
+class OpenGLShaderRenderer : public GLSceneRenderer {
 public:
-	explicit OpenGLShaderRenderer(Graphics::ManagedSurface &target);
+	OpenGLShaderRenderer(Graphics::ManagedSurface &target, const byte *palette);
 	~OpenGLShaderRenderer() override;
 
 	static bool isAvailable();
 	bool init();
 
 private:
+	bool presentScene() override;
+	void syncBuffers(bool workOnly) override;
+	void uploadIndices(const Graphics::ManagedSurface &surface, const Common::Rect &area);
+	void drawScreenQuad(bool flip);
+	void uploadSurface(GLuint texture, const Graphics::ManagedSurface &surface) override;
+	void drawTranslucent(GLuint texture, const Vertex *vertices, const Common::Rect &area, const byte *table, uint32 generation) override;
+	void drawTexture(GLuint texture, const Vertex *vertices, int count, bool masked) override;
 	bool beginDraw(const Common::Rect &clip) override;
 	void drawPrimitive(Primitive mode, const Vertex *vertices, int count, const DrawParams &params) override;
 	void drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) override;
@@ -59,7 +66,9 @@ private:
 	OpenGL::Shader *_shader = nullptr;
 	GLuint _vbo = 0;
 	GLuint _framebuffer = 0;
-	GLuint _colorTexture = 0;
+	const byte *_palette;
+	GLuint _paletteTexture = 0;
+	GLuint _indexTexture = 0;
 	GLuint _bgTexture = 0;
 	GLuint _teleTexture = 0;
 	GLuint _holomapTexture = 0;
@@ -101,7 +110,6 @@ private:
 
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;
-	Common::Array<byte> _bgPixels;
 	Common::Array<Vertex> _scratchVerts;
 };
 

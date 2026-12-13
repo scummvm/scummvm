@@ -5,6 +5,7 @@ uniform vec4 uSphere;
 uniform vec4 uTexParams;
 uniform mediump sampler2D uTex;
 uniform mediump sampler2D uClut;
+uniform mediump sampler2D uBackground;
 
 in vec2 vScreenPos;
 in float vValue;
@@ -58,16 +59,18 @@ void main() {
 	} else if (uMode == 5) {
 		coverage *= mod(mod(fragPos.x, 2.0) + mod(fragPos.y, 2.0) - mod(uParams.z, 2.0), 2.0);
 		idx = uParams.x;
-	} else if (uMode == 6) {
+	} else if (uMode == 6 || uMode == 7) {
 		vec2 bgUV = (fragPos + 0.5) / uViewport;
-		float dstIdx = floor(texture(uTex, bgUV).r * 255.0 + 0.5);
-		idx = uParams.x + mod(dstIdx, 16.0);
-	} else if (uMode == 7) {
-		vec2 bgUV = (fragPos + 0.5) / uViewport;
-		float dstIdx = floor(texture(uTex, bgUV).r * 255.0 + 0.5);
-		float bank = floor(dstIdx / 16.0) * 16.0;
-		float low = max(0.0, (dstIdx - bank) - uParams.x);
-		idx = bank + low;
+		// Copied FBO indices live in red, top-down CLUT8 uploads in alpha.
+		if (uTexParams.w > 0.5)
+			bgUV.y = 1.0 - bgUV.y;
+		vec4 bg = texture(uTex, bgUV);
+		float dstIdx = floor((uTexParams.w > 0.5 ? bg.r : bg.a) * 255.0 + 0.5);
+		float low = mod(dstIdx, 16.0);
+		if (uMode == 6)
+			idx = uParams.x + low;
+		else
+			idx = dstIdx - low + max(0.0, low - uParams.x);
 	} else if (uMode == 9) {
 		float tu = floor(mod(vTexCoord.x, uParams.z + 1.0));
 		float tv = floor(mod(vTexCoord.y, uParams.w + 1.0));
@@ -82,6 +85,23 @@ void main() {
 		} else {
 			idx = texel;
 		}
+	} else if (uMode == 14) {
+		vec4 sprite = texture(uTex, vTexCoord);
+		vec2 bgUV = (fragPos + 0.5) / uViewport;
+		float bg = texture(uBackground, vec2(bgUV.x, 1.0 - bgUV.y)).r;
+		vec2 lookup = (floor(vec2(bg, sprite.r) * 255.0 + 0.5) + 0.5) / 256.0;
+		outColor = vec4(texture(uClut, lookup).a, 0.0, 0.0, sprite.a);
+		return;
+	} else if (uMode == 10) {
+		outColor = texture(uTex, vTexCoord);
+		return;
+	} else if (uMode == 12) {
+		idx = floor(texture(uTex, vTexCoord).a * 255.0 + 0.5);
+	} else if (uMode == 11 || uMode == 13) {
+		vec4 pixel = texture(uTex, vTexCoord);
+		float index = floor((uMode == 11 ? pixel.r : pixel.a) * 255.0 + 0.5);
+		outColor = texture(uClut, vec2((index + 0.5) / 256.0, 0.5));
+		return;
 	} else {
 		idx = floor(texture(uTex, vTexCoord).r * 255.0 + 0.5);
 	}

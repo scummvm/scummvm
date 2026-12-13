@@ -24,6 +24,7 @@
 #include "common/ptr.h"
 #include "common/system.h"
 #include "common/util.h"
+#include "engines/util.h"
 #include "graphics/renderer.h"
 #ifdef USE_TINYGL
 #include "twine/renderer/renderer_tinygl.h"
@@ -48,6 +49,9 @@
 #include "twine/scene/scene.h"
 #include "twine/shared.h"
 #include "twine/twine.h"
+#ifdef ENABLE_EVENTRECORDER
+#include "gui/EventRecorder.h"
+#endif
 
 namespace TwinE {
 
@@ -85,13 +89,31 @@ void Renderer::init() {
 		}
 
 #if defined(USE_OPENGL_SHADERS)
+		bool direct = g_system->hasFeature(OSystem::kFeatureOpenGLForGame);
+#ifdef ENABLE_EVENTRECORDER
+		direct = direct && g_eventRec.getRecordMode() == GUI::EventRecorder::kPassthrough;
+#endif
+		auto restore2D = [this]() {
+			g_system->beginGFXTransaction();
+			g_system->setGraphicsMode("opengl");
+			g_system->initSize(_engine->width(), _engine->height(), &_engine->_frontVideoBuffer.format);
+			g_system->endGFXTransaction();
+		};
 		if (matchingRendererType == Graphics::kRendererTypeOpenGLShaders &&
 		    OpenGLShaderRenderer::isAvailable()) {
-			Common::ScopedPtr<OpenGLShaderRenderer> renderer(new OpenGLShaderRenderer(_engine->_frontVideoBuffer));
+			if (direct)
+				initGraphics3d(_engine->width(), _engine->height());
+			Common::ScopedPtr<OpenGLShaderRenderer> renderer(new OpenGLShaderRenderer(_engine->_frontVideoBuffer,
+				direct ? _engine->_gamePalette : nullptr));
 			if (renderer->init()) {
-				debug("TwinE: using OpenGL shader renderer");
+				debug("TwinE: using OpenGL shader renderer (direct presentation: %d)", direct);
+				_engine->_directPresentation = direct;
 				_rasterizer = renderer.release();
 				return;
+			}
+			if (direct) {
+				renderer.reset();
+				restore2D();
 			}
 		}
 #endif
