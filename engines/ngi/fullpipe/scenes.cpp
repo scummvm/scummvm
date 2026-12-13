@@ -664,7 +664,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			if (scene->_behaviorController)
 				scene->_behaviorController->onShow(*scene);
 		}
-		if (_aniMan && scene->_motionController) {
+		// CFPController::OnShow attaches the hero and activates (CGame::DoSetScene FE430 does not)
+		if (_gameVersion < 201501 && _aniMan && scene->_motionController) {
 			scene->_motionController->attachObject(_aniMan);
 			scene->_motionController->activate();
 		}
