@@ -38,17 +38,33 @@ void CastlxEngine::initRoom00() {
 	displayInfoMessage(&_r00InfoAgeQuestion, 92, 250);
 	_displayMessageRect = 0;
 
+	// Improvement: the "(O) Oui" and "(N) Non" answers can be clicked, for platforms without a keyboard.
+	// They are on the 6th text line of the box (10 pixels per line), Oui in its left half, Non in the right one
+	Common::Rect yesArea, noArea;
+	for (int i = 0; i < 5; ++i) {
+		const DisplayStringQueue &entry = _displayStringList[i];
+		if (!entry._id || entry._headerPtr != &_r00InfoAgeQuestion)
+			continue;
+
+		int16 top = entry._rectY + 47;
+		int16 middle = entry._rectX + entry._rectWidth / 2;
+		yesArea = Common::Rect(entry._rectX, top, middle, top + 16);
+		noArea = Common::Rect(middle, top, entry._rectX + entry._rectWidth, top + 16);
+	}
+
 	// Keycodes: 0x18 = O, 0x15 = Y (addition), 0x31 = N
 	for (;;) {
 		waitRetrace();
 		if (shouldQuit())
 			return;
-		if (_keyPressed[0x18] || _keyPressed[0x15]) {
+		bool clickYes = (_mouseButtonStatus & 1) && yesArea.contains(_mousePosX, _mousePosY);
+		bool clickNo = (_mouseButtonStatus & 1) && noArea.contains(_mousePosX, _mousePosY);
+		if (_keyPressed[0x18] || _keyPressed[0x15] || clickYes) {
 			cleanEvents();
 			eraseAllMessages();
 			return;
 		}
-		if (_keyPressed[0x31])
+		if (_keyPressed[0x31] || clickNo)
 			break;
 	}
 
