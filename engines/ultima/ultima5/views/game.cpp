@@ -383,6 +383,7 @@ void Game::draw() {
 	drawStatus();
 	drawWind();
 
+	_messages.setPrompting(!_interaction);
 	_messages.setHidden(_interaction && _interaction->hidesLog());
 	_messages.setBlackout(_interaction ? _interaction->blackout() : nullptr);
 
@@ -1470,6 +1471,8 @@ bool Game::msgKeypress(const KeypressMessage &msg) {
 
 		return true;
 	}
+
+	_messages.prompt();
 
 	if (msg.keycode == Common::KEYCODE_s && (msg.flags & Common::KBD_CTRL)) {
 		g_engine->sound().toggle();

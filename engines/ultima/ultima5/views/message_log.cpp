@@ -32,6 +32,7 @@ constexpr int SCREEN_WIDTH = 320;
 
 constexpr int FRAMES_PER_CURSOR_STEP = 3;
 constexpr byte GLYPH_CURSOR = 5;
+constexpr char GLYPH_PROMPT = 2;
 constexpr int CURSOR_FRAME_COUNT = 4;
 
 MessageLog::MessageLog(Graphics::Views::UIElement *parent) : Shared::UIElement("MessageLog", parent) {
@@ -71,6 +72,11 @@ void MessageLog::printChar(char ch) {
 		scroll();
 
 	redraw();
+}
+
+void MessageLog::prompt() {
+	if (_x == 0 && _prompting)
+		printChar(GLYPH_PROMPT);
 }
 
 void MessageLog::backspace(int count) {
@@ -128,7 +134,24 @@ void MessageLog::draw() {
 		}
 	}
 
-	s.writeChar(Common::Point(_x, _y), GLYPH_CURSOR + _cursorFrame);
+	// The arrow of the prompt is a blue outline, with a white arrow in it
+	for (int y = 0; y < LOG_ROWS; ++y) {
+		const bool idle = _prompting && y == _y && _x == 0;
+
+		if (_cells[y][0] != GLYPH_PROMPT && !idle)
+			continue;
+
+		s.fillRect(Common::Rect(0, y * 8, 8, y * 8 + 8), COLOR_BLACK);
+		s.setColor(COLOR_BLUE, COLOR_BLACK);
+		s.writeChar(Common::Point(0, y), GLYPH_PROMPT);
+		s.drawLine(0, y * 8, 5, y * 8 + 3, COLOR_WHITE);
+		s.drawLine(5, y * 8 + 4, 0, y * 8 + 7, COLOR_WHITE);
+		s.setColor(COLOR_WHITE, COLOR_BLACK);
+	}
+
+	// Waiting for a command, the cursor is after the arrow
+	const int cursorX = (_prompting && _x == 0) ? 1 : _x;
+	s.writeChar(Common::Point(cursorX, _y), GLYPH_CURSOR + _cursorFrame);
 
 	if (_blackout) {
 		const Common::Rect bounds = getBounds();

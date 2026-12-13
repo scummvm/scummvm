@@ -51,6 +51,7 @@ private:
 	// The pixels of the screen that are blacked out, if the whole of it is being faded
 	const byte *_blackout = nullptr;
 	bool _hidden = false;
+	bool _prompting = false;
 
 protected:
 	void timeout() override;
@@ -109,6 +110,21 @@ public:
 	void setRunes(bool runes) {
 		_runeMode = runes;
 	}
+
+	/**
+	 * Sets whether the window is waiting for a command, which has the arrow of the prompt shown at the start of the line
+	 */
+	void setPrompting(bool prompting) {
+		if (prompting != _prompting)
+			redraw();
+
+		_prompting = prompting;
+	}
+
+	/**
+	 * Prints the arrow of the prompt, where a line for a command is started
+	 */
+	void prompt();
 
 	/**
 	 * Moves the cursor along the line it is on
