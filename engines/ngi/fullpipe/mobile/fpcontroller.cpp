@@ -436,7 +436,7 @@ void FPController::resetSwipeParams() {
 // CFPController::InitBorders (14F804): the points of the BORDER of the scene in data.xml
 void FPController::initBorders() {
 	_borders.clear();
-	const XmlNode &border = g_ngi->_stateManager->getRootData(g_ngi->gameIdToStr(_scene->_sceneId).c_str()).child("BORDER");
+	const XmlNode &border = g_ngi->_stateManager->getRootData(g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_scene->_sceneId)).c_str()).child("BORDER");
 	for (uint i = 0; i < border.childCount(); i++) {
 		const XmlNode &item = border[i];
 		// the map keeps the first of a side
@@ -1405,7 +1405,7 @@ int FPController::getCursorType(float x, float y) {
 
 // CFPController::FillCursorData (14F64C)
 void FPController::fillCursorData() {
-	const XmlNode &cursors = g_ngi->_stateManager->getRootData(g_ngi->gameIdToStr(_scene->_sceneId).c_str()).child("CURSORS");
+	const XmlNode &cursors = g_ngi->_stateManager->getRootData(g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_scene->_sceneId)).c_str()).child("CURSORS");
 	for (uint i = 0; i < cursors.childCount(); i++) {
 		const XmlNode &item = cursors[i];
 		if (item.name() != "CURSOR")
