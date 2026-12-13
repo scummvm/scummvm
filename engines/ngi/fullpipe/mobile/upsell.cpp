@@ -59,7 +59,12 @@ void UpsellController::onShow() {
 		button->activate();
 	}
 	_close = false;
-	platformQuery("PP_FB_GetFriendsInstalled");
+	if (g_ngi->_gameVersion >= 202104) {
+		if (button) // crash guard (D2901)
+			button->hideAndDeactivate();
+	} else {
+		platformQuery("PP_FB_GetFriendsInstalled");
+	}
 }
 
 // CUpsellController::OnMessage (19D4B8)
