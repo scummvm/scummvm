@@ -451,7 +451,7 @@ static const NGIGameDescription gameDescriptions[] = {
 		{
 			"fullpipe",
 			nullptr,
-			AD_ENTRY2s("Full-Pipe-v1-0-0.apk", "71f99c6d83f68169695aa30f055d2bab", 48598381,
+			AD_ENTRY2s("com.absolutist.fullpipe.apk", "71f99c6d83f68169695aa30f055d2bab", 48598381,
 					   "main.7.com.absolutist.fullpipepremium.obb", "e5570f4162cd1bbbe457eadc5875bcf2", 162825463),
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
@@ -459,6 +459,36 @@ static const NGIGameDescription gameDescriptions[] = {
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201509, kLineMobile
+	},
+
+	// Full Pipe Android version, 1.0.0 build 8
+	{
+		{
+			"fullpipe",
+			nullptr,
+			AD_ENTRY2s("com.absolutist.fullpipe.apk", "2cbc931146cc64b3645d23496c53853d", 48568331,
+					   "main.8.com.absolutist.fullpipepremium.obb", "bcf5076bd5c3f8c1cf3fc0516104d3fd", 162853071),
+			Common::UNK_LANG,
+			Common::kPlatformAndroid,
+			ADGF_UNSTABLE,
+			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
+		},
+		GID_FULLPIPE, 201509, kLineMobile
+	},
+
+	// Full Pipe Android version, 1.0.3
+	{
+		{
+			"fullpipe",
+			nullptr,
+			AD_ENTRY2s("com.absolutist.fullpipe.apk", "e70f5203387488c9b82a1c218a1f271a", 51048301,
+					   "main.17.com.absolutist.fullpipepremium.obb", "fd31a13a0a3196dd6b676c7cc49976f8", 164850531),
+			Common::UNK_LANG,
+			Common::kPlatformAndroid,
+			ADGF_UNSTABLE,
+			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
+		},
+		GID_FULLPIPE, 201611, kLineMobile
 	},
 
 	// Братья Пилоты. Обратная сторона Земли
