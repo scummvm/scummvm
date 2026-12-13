@@ -41,6 +41,7 @@
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/tremble.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 #include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
@@ -223,7 +224,9 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 		_chapterManager->cleanXml();
 	if (_catalogManager)
 		_catalogManager->cleanXml();
-	warnOnce("CTremble::CleanXml and CFlurryEventManager::CleanXml are not ported");
+	if (_tremble)
+		_tremble->cleanXml();
+	// CFlurryEventManager::CleanXml (F811A) has nothing to clean: the analytics are not ported (D43)
 	arcadeInterface().cleanProgress();
 
 	if (_sceneStack.size() > 1) {
