@@ -634,7 +634,7 @@ extern Scene *g_inventoryScene; // 47D1B8
 extern Scene *g_loadingScene; // 47D1BC: SC_LDR 10000
 extern int g_scrollSpeed; // 47B568: 4, 6 after doSetScene (read by Scene_updateScrolling, scenes 46 and 48)
 extern MotionController *g_sceneMctl; // 47EF0C: set by scene22_initScene, used by alesha_makeWalkQueue
-extern bool g_autosaveArmed; // 47AA84: armed by message 111
+extern bool g_autosaveArmed; // 47AA84: 1 at start, cleared by 110, set by 111
 extern bool g_frameThrottle; // 47AA14: cheat FASTER
 extern bool g_debugMenu; // 47D1F8: cheat GUBED, read by the main menu
 // The callbacks of the scene that doSetScene set (47D1CC, 47D1D0, 47EC80)
