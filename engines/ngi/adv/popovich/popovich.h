@@ -97,7 +97,7 @@ int scene23_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x410B80
 void scene23_update(); // 0x410BB0
 
 // SC_25
-void scene25_initScene(Scene *sc); // 0x4124E0
+void scene25_initScene(Scene *sc, const Entrance &entrance); // 0x4124E0
 int scene25_handler(Command *cmd); // 0x412330
 void scene25_update(); // 0x412320
 

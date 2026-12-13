@@ -871,7 +871,7 @@ const SceneCase kSceneCases[] = {
 	{ 503, "SC_22", scene22_initScene, nullptr, sceneHandler22, nullptr, scene22_flickerLights, true },
 	{ 565, "SC_23", scene23_initScene, nullptr, sceneHandler23, scene23_updateCursor, scene23_update, true },
 	{ 613, "SC_24", nullptr, nullptr, returnFalse, nullptr, nullptr, true },
-	{ 630, "SC_25", scene25_initScene, nullptr, scene25_handler, nullptr, scene25_update, true },
+	{ 630, "SC_25", nullptr, scene25_initScene, scene25_handler, nullptr, scene25_update, true },
 	{ 696, "SC_31", scene31_initScene, nullptr, scene31_handler, scene31_updateCursor, scene31_updateScreen, true },
 	{ 818, "SC_32", scene32_initScene, nullptr, scene32_handler, nullptr, nullptr, true },
 	{ 846, "SC_35", scene35_initScene, nullptr, scene35_handler, nullptr, scene35_update, true },
