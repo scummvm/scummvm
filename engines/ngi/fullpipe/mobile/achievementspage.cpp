@@ -77,7 +77,7 @@ void AchievementsPage::onShow() {
 			drawable._textLeft = (x + drawable._icon->getSizeF().x) + 10.0f;
 			drawable._textTop = y;
 			drawable._textRight = x + 290.0f;
-			drawable._textBottom = y + 95.0f;
+			drawable._textBottom = g_ngi->_gameVersion >= 202104 ? (y + 95.0f) - 25.0f : y + 95.0f;
 		}
 	}
 }
