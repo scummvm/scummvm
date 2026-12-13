@@ -662,8 +662,10 @@ void Sc14Controller::onShow() {
 		_scene->_behaviorController->disableAllMusic();
 		enableSound(SND_MUS_19, true);
 	}
-	// CMovement::GetMovementSize(0, -1) of MV_MAN14_DECLINE/KICK/KICKAIR: result unused, not called
-	warnOnce("CSc14Controller::OnShow: CMovement::GetMovementSize of the movements of the hero (the result is not used) is not called");
+	// CMovement::GetMovementSize (EFEC2) of the three movements of the hero, the result is unused
+	hero()->getMovement(MV_MAN14_DECLINE)->getCenterMovementSizeF(0, -1);
+	hero()->getMovement(MV_MAN14_KICK)->getCenterMovementSizeF(0, -1);
+	hero()->getMovement(MV_MAN14_KICKAIR)->getCenterMovementSizeF(0, -1);
 }
 
 // CSc14Controller::OnKeyUp (17A6C0): W wins the arcade, Q skips it
