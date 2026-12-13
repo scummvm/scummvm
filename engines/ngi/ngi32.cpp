@@ -31,6 +31,8 @@ namespace NGI {
 
 namespace {
 
+bool g_warnedOpaqueFills = false;
+
 // the surface of the decoded pictures: 0xAARRGGBB
 const Graphics::PixelFormat kPictureFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
 
@@ -90,7 +92,14 @@ bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Co
 		return false;
 
 	const bool blendMode = alpha != 0xFF;
+	// 200601 on: sub_100040D0 copies a fill of alpha 255 (200502 blends it with >> 8)
+	const bool opaqueFills = g_ngi->_gameVersion >= 200601;
 	const Graphics::ManagedSurface &picture = *bitmap._surface;
+
+	if (opaqueFills && !g_warnedOpaqueFills) {
+		warning("STUB/untested: Ngi32 200601 RLE fills");
+		g_warnedOpaqueFills = true;
+	}
 
 	if (bitmap._type == MKTAG('C', 'B', 0x80, 0x08)) {
 		const byte *data = bitmap._argbRle.data();
@@ -124,8 +133,12 @@ bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Co
 				if (visible) {
 					const uint pixelAlpha = blendMode ? ((pixel >> 24) * alpha) >> 8 : pixel >> 24;
 
-					for (int i = from; i < to; i++)
-						screen.blend(x + i - src.left, y + pictureY - src.top, pixel, pixelAlpha);
+					for (int i = from; i < to; i++) {
+						if (opaqueFills && pixelAlpha == 0xFF)
+							screen.copy(x + i - src.left, y + pictureY - src.top, pixel);
+						else
+							screen.blend(x + i - src.left, y + pictureY - src.top, pixel, pixelAlpha);
+					}
 				}
 
 				column += count;
