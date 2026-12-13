@@ -65,6 +65,7 @@ public:
 	int _msg;
 
 	UiButton(Scene *scene, int msg, int picId);
+	~UiButton() override;
 
 	void onLeftDown() override;
 	void updateHover() override;
@@ -76,6 +77,7 @@ public:
 	PictureObject *_pic;
 
 	UiImage(Scene *scene, int picId);
+	~UiImage() override;
 
 	void draw() override;
 };
@@ -94,6 +96,7 @@ public:
 	int _steps;
 
 	UiSlider(Scene *scene, int xLeft, int xRight, int y, int msg, int thumbId, int hoverId, int steps);
+	~UiSlider() override;
 
 	void onLeftDown() override;
 	void onLeftUp() override;

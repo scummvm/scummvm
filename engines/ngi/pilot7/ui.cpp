@@ -71,6 +71,11 @@ UiButton::UiButton(Scene *scene, int msg, int picId) {
 	_msg = msg;
 }
 
+// uiButton_dtor (429690): the picture is hidden
+UiButton::~UiButton() {
+	_pic->setFlags(0);
+}
+
 // uiButton_updateHover (429750)
 void UiButton::updateHover() {
 	if (!isEnabled() || !_pic->hit(mouseX(), mouseY())) {
@@ -105,6 +110,11 @@ UiImage::UiImage(Scene *scene, int picId) {
 	_pic->setFlags(4);
 }
 
+// uiImage_dtor (429DC0)
+UiImage::~UiImage() {
+	_pic->setFlags(0);
+}
+
 void UiImage::draw() {
 	if (_pic->_flags & 4)
 		_pic->render();
@@ -126,6 +136,12 @@ UiSlider::UiSlider(Scene *scene, int xLeft, int xRight, int y, int msg, int thum
 	_dragging = 0;
 
 	apply();
+}
+
+// uiSlider_dtor (429880)
+UiSlider::~UiSlider() {
+	_hoverThumb->setFlags(0);
+	_thumb->setFlags(0);
 }
 
 // uiSlider_onMouseDown (4299B0)
