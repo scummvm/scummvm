@@ -1548,8 +1548,11 @@ void OverlayRecord::readTable(int tableIndex) {
 	Common::String treeName;
 	readField(L, tableIndex, "tree", treeName);
 
+	// A missing camera picture leaves the overlay empty until the script picks
+	// one: the credits of Nancy21 (scene s6410) start with a name that isn't one
 	Common::Rect defaultDest;
-	if (!loadCachedImage(imageName, treeName, _cachedImage, _image, &defaultDest)) {
+	if (!loadCachedImage(imageName, treeName, _cachedImage, _image, &defaultDest) &&
+			!treeName.equalsIgnoreCase(kPictureTreeName)) {
 		luaL_error(L, "Could not load overlay %s", imageName.c_str());
 	}
 
