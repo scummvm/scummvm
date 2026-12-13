@@ -305,7 +305,7 @@ static CObject *createObject(int objectId) {
 	case kGameVar:
 		return new GameVar();
 	case kMctlCompound:
-		return new MctlCompound();
+		return g_ngi->_game->createMctlCompound();
 	case kMovGraph:
 		return new MovGraph();
 	case kMovGraphLink:

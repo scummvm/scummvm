@@ -51,6 +51,8 @@ public:
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
 	BehaviorController *createBehaviorController() override;
+	InteractionController *createInteractionController() override;
+	MctlCompound *createMctlCompound() override;
 };
 
 GameModule *createModule(NGIEngine *vm);

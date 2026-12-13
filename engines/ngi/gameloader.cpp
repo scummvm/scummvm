@@ -75,7 +75,7 @@ InteractionController *getGameLoaderInteractionController() {
 }
 
 GameLoader::GameLoader() {
-	_interactionController = new InteractionController();
+	_interactionController = g_ngi->_game->createInteractionController();
 	_inputController = new CursorController();
 
 	// the queues of the 2015 build run their commands themselves (CMessageQueue::Execute), no handlers

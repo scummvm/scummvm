@@ -185,7 +185,7 @@ public:
 	/** +32: the FILE names of the project node (quest files) */
 	Common::Array<Common::String> _files;
 
-	void sortInteractions(int sceneId);
+	virtual void sortInteractions(int sceneId);
 	/** the list of the Windows games, for the popovich code */
 	InteractionList &interactions() { return _interactions; }
 
@@ -198,7 +198,7 @@ public:
 	void setXmlData(const XmlNode &node) override;
 
 	/** _gameVersion >= 201509: FindInteraction(objects) plus TryStartInteract; not in the original */
-	bool handleInteraction(AniObject *subj, VisibleObject *obj, int invId);
+	virtual bool handleInteraction(AniObject *subj, VisibleObject *obj, int invId);
 
 	Interact *findInteraction(int obId, int obId2, int obId3);
 	/** CInteractionController::FindInteraction(name, 0, 0): the first interaction with that name */

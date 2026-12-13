@@ -105,6 +105,14 @@ BehaviorController *Module::createBehaviorController() {
 	return new Behavior();
 }
 
+InteractionController *Module::createInteractionController() {
+	return new Interactions();
+}
+
+MctlCompound *Module::createMctlCompound() {
+	return new Motion();
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

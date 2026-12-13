@@ -3971,7 +3971,8 @@ void ReactElliptic::create() {
 }
 
 bool MovGraphReact::hitTest(float x, float y) {
-	if (g_ngi->_gameVersion >= 201501)
+	// CReactPolygonal::HitTest (4547E0) of popovich: PtInRegion
+	if (g_ngi->_gameVersion >= 201501 || g_ngi->usesEngine2005())
 		return _region.ptInRegion(x, y); // CMovGraphReact::HitTest (1B04AE)
 	if (_points.size() < 3) {
 		return false;

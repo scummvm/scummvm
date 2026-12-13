@@ -23,6 +23,8 @@
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
 #include "ngi/behavior.h"
+#include "ngi/interaction.h"
+#include "ngi/motion.h"
 #include "ngi/scene.h"
 #include "ngi/adv/fullpipe/module.h"
 #include "ngi/aw/pilot7/module.h"
@@ -44,6 +46,14 @@ uint32 GameModule::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpd
 
 BehaviorController *GameModule::createBehaviorController() {
 	return new BehaviorController();
+}
+
+InteractionController *GameModule::createInteractionController() {
+	return new InteractionController();
+}
+
+MctlCompound *GameModule::createMctlCompound() {
+	return new MctlCompound();
 }
 
 Scene *GameModule::createScene(int sceneId) {

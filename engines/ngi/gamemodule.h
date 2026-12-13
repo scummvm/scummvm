@@ -28,6 +28,8 @@
 namespace NGI {
 
 class BehaviorController;
+class InteractionController;
+class MctlCompound;
 class MessageQueue;
 class NGIEngine;
 class Scene;
@@ -78,6 +80,8 @@ public:
 	virtual void messageQueueCallback1(MessageQueue *queue, int par) = 0;
 	/** The behaviors of the animations */
 	virtual BehaviorController *createBehaviorController();
+	virtual InteractionController *createInteractionController();
+	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys that end a video, the cursor */
 	virtual bool videoEndsOnKey() { return false; }
 	virtual bool videoHidesCursor() { return false; }

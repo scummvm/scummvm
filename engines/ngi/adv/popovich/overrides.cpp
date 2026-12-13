@@ -54,6 +54,22 @@ BehaviorMove *Behavior::getAniQueue(AniObject *ani, int id1, int id2) {
 	return BehaviorController_getAniQueue(this, ani, id1, id2);
 }
 
+void Interactions::sortInteractions(int sceneId) {
+	InteractionController_sortInteractions(this, sceneId);
+}
+
+bool Interactions::handleInteraction(AniObject *subj, VisibleObject *obj, int invId) {
+	return InteractionController_handleInteraction(this, subj, obj, invId) != 0;
+}
+
+MessageQueue *Motion::startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	return MctlCompound_startMove(this, subj, x, y, fuzzyMatch, staticsId);
+}
+
+MessageQueue *Motion::makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	return MctlCompound_makeQueue(this, subj, x, y, fuzzyMatch, staticsId);
+}
+
 } // End of namespace Popovich
 
 } // End of namespace NGI

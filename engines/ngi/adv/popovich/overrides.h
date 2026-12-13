@@ -23,6 +23,8 @@
 #define NGI_POPOVICH_OVERRIDES_H
 
 #include "ngi/behavior.h"
+#include "ngi/interaction.h"
+#include "ngi/motion.h"
 
 namespace NGI {
 
@@ -39,6 +41,18 @@ public:
 	void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh) override;
 	bool holdsStaticAni(const BehaviorAni &beh) override;
 	BehaviorMove *getAniQueue(AniObject *ani, int id1, int id2) override;
+};
+
+class Interactions : public InteractionController {
+public:
+	void sortInteractions(int sceneId) override;
+	bool handleInteraction(AniObject *subj, VisibleObject *obj, int invId) override;
+};
+
+class Motion : public MctlCompound {
+public:
+	MessageQueue *startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
 };
 
 } // End of namespace Popovich
