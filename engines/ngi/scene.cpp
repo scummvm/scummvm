@@ -3370,7 +3370,8 @@ void Scene::drawContent(int minPri, int maxPri, bool drawBg) {
 	}
 
 
-	for (uint i = 1; i < _pictureObjects.size(); i++) {
+	// Scene_drawContent (42C590): the 2005 build draws from the head of the list
+	for (uint i = g_ngi->usesEngine2005() ? 0 : 1; i < _pictureObjects.size(); i++) {
 		PictureObject *obj = _pictureObjects[i];
 
 		if (obj->_z < minPri || obj->_z >= maxPri)
