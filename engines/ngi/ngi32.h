@@ -85,6 +85,8 @@ struct Dib16 {
 
 /** ngiSetPalettePointer (10001270): 256 dwords of 565 colours, the table is copied */
 void ngiSetPalettePointer(const uint32 *palette);
+/** ngiGetPalettePointer (10001280): the 256 dwords that ngiSetPalettePointer set */
+const uint32 *ngiGetPalettePointer();
 /** vrtBind (10004D00) of the 16 bit screen: origin 0, 0 and the clip rectangle 0, 0, 799, 599 */
 void vrtBind16();
 /** vrtSetOrigin (10004E90) */

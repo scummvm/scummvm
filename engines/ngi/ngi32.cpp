@@ -563,6 +563,11 @@ void ngiSetPalettePointer(const uint32 *palette) {
 	memcpy(g_screen16._palette, palette, sizeof(g_screen16._palette));
 }
 
+// ngiGetPalettePointer (10001280)
+const uint32 *ngiGetPalettePointer() {
+	return g_screen16._palette;
+}
+
 // vrtBind (10004D00): the clip rectangle is the screen, the origin 0, 0
 void vrtBind16() {
 	g_screen16._originX = g_screen16._originY = 0;
