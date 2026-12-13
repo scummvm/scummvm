@@ -26,26 +26,36 @@ namespace NGI {
 
 namespace Popovich {
 
-// dialog_drawTextBox (440230): a translucent white box (alpha 127), then the lines
+// dialog_drawTextBox (440230): vrtRectangle with the alpha blend mode 1, alpha 127, then the lines
 void dialog_drawTextBox(const FontInfo *fontInfo, char **lines, int count, int x1, int bottom, int x2, int color, int textDx, int pad) {
 	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
 	const int height = fontInfo->_height;
 	int y = bottom - height * (count - 1);
-	const Common::Rect box(x1, y, x2, count * height + y + 2 * pad);
-	const Common::Rect area = box.findIntersectingRect(Common::Rect(0, 0, surface.w, surface.h));
 
-	for (int py = area.top; py < area.bottom; py++) {
-		for (int px = area.left; px < area.right; px++) {
-			byte r, g, b;
+	// vrtRectangle (Ngi32 100059B0): the corners are inside, clip 0, 0, 799, 599
+	const int left = MAX(x1, 0);
+	const int right = MIN(x2, surface.w - 1);
+	const int top = MAX(y, 0);
+	const int low = MIN(count * height + y + 2 * pad, surface.h - 1);
 
-			surface.format.colorToRGB(surface.getPixel(px, py), r, g, b);
+	if (x1 <= surface.w - 1 && x2 >= 0 && y <= surface.h - 1 && count * height + y + 2 * pad >= 0 && right - left + 1 > 0) {
+		const int alpha = 127;
 
-			// (255 - alpha) of the picture and alpha of the colour with the alpha 127
-			r = (r * 128 + ((color >> 16) & 0xFF) * 127) / 255;
-			g = (g * 128 + ((color >> 8) & 0xFF) * 127) / 255;
-			b = (b * 128 + (color & 0xFF) * 127) / 255;
-			surface.setPixel(px, py, surface.format.RGBToColor(r, g, b));
+		for (int py = top; py <= low; py++) {
+			for (int px = left; px <= right; px++) {
+				byte a, r, g, b;
+
+				surface.format.colorToARGB(surface.getPixel(px, py), a, r, g, b);
+
+				// sub_10003E10: (picture * (255 - alpha) + colour * alpha) >> 8 of each channel
+				r = (r * (255 - alpha) + ((color >> 16) & 0xFF) * alpha) >> 8;
+				g = (g * (255 - alpha) + ((color >> 8) & 0xFF) * alpha) >> 8;
+				b = (b * (255 - alpha) + (color & 0xFF) * alpha) >> 8;
+				surface.setPixel(px, py, surface.format.ARGBToColor(a, r, g, b));
+			}
 		}
+
+		g_ngi->presentRect(left, top, right - left + 1, low - top + 1);
 	}
 
 	for (int i = 0; i < count; i++) {
