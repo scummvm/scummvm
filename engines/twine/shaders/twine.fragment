@@ -1,4 +1,3 @@
-OUTPUT
 uniform int uMode;
 uniform vec2 uViewport;
 uniform vec4 uParams;
@@ -6,9 +5,13 @@ uniform vec4 uSphere;
 uniform vec4 uTexParams;
 uniform sampler2D uTex;
 uniform sampler2D uClut;
+
 in vec2 vScreenPos;
 in float vValue;
 in vec2 vTexCoord;
+
+OUTPUT
+
 void main() {
 	vec2 fragPos = floor(vScreenPos);
 	float val = vValue;
