@@ -98,8 +98,10 @@ void Sc26Controller::updatePool() {
 			g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
 	}
 
-	// the states are compared as strings, like the original does
-	if (isState(sO_Valve2_26, sO_Opened) && g_ngi->getState(sO_Pool).compareTo(sO_Full) >= 0) {
+	// 201509 compares the state names as strings (1.0.4 195670: the state numbers)
+	const bool byNumber = g_ngi->_gameVersion >= 201611;
+	if (isState(sO_Valve2_26, sO_Opened) && (byNumber ? g_ngi->getStateId(sO_Pool) >= g_ngi->getStateValue(sO_Pool, sO_Full)
+			: g_ngi->getState(sO_Pool).compareTo(sO_Full) >= 0)) {
 		g_ngi->setState(sO_Pool, sO_HalfFull);
 		Task *task = g_ngi->_taskManager->findTask("HALF_RELEASE_POOL_SC26");
 		if (task && (task->_state == 1 || task->_state == 2)) {
@@ -108,7 +110,8 @@ void Sc26Controller::updatePool() {
 		}
 	}
 
-	if (isState(sO_Valve3_26, sO_Opened) && g_ngi->getState(sO_Pool).compareTo(sO_HalfFull) >= 0) {
+	if (isState(sO_Valve3_26, sO_Opened) && (byNumber ? g_ngi->getStateId(sO_Pool) >= g_ngi->getStateValue(sO_Pool, sO_HalfFull)
+			: g_ngi->getState(sO_Pool).compareTo(sO_HalfFull) >= 0)) {
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_POOL_3", 35, "UNDEF");
 		g_ngi->setState(sO_Pool, sO_Empty);
 		g_ngi->_taskManager->deactivateTask("FULL_RELEASE_POOL_SC24");
