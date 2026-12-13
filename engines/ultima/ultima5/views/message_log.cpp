@@ -74,9 +74,24 @@ void MessageLog::printChar(char ch) {
 	redraw();
 }
 
+void MessageLog::setPrompting(bool prompting) {
+	if (prompting != _prompting)
+		redraw();
+
+	_prompting = prompting;
+
+	// The line the command was on is ended, as the next prompt is on a new one
+	if (prompting && _commandDone) {
+		_commandDone = false;
+		printChar('\n');
+	}
+}
+
 void MessageLog::prompt() {
 	if (_x == 0 && _prompting)
 		printChar(GLYPH_PROMPT);
+
+	_commandDone = true;
 }
 
 void MessageLog::backspace(int count) {

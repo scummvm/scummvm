@@ -52,6 +52,7 @@ private:
 	const byte *_blackout = nullptr;
 	bool _hidden = false;
 	bool _prompting = false;
+	bool _commandDone = false;
 
 protected:
 	void timeout() override;
@@ -114,15 +115,11 @@ public:
 	/**
 	 * Sets whether the window is waiting for a command, which has the arrow of the prompt shown at the start of the line
 	 */
-	void setPrompting(bool prompting) {
-		if (prompting != _prompting)
-			redraw();
-
-		_prompting = prompting;
-	}
+	void setPrompting(bool prompting);
 
 	/**
-	 * Prints the arrow of the prompt, where a line for a command is started
+	 * Starts a command, with the arrow of the prompt printed where its line is started. A blank
+	 * line follows the output of the command, once it is over
 	 */
 	void prompt();
 

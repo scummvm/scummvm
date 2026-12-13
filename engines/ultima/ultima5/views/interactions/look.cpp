@@ -132,7 +132,6 @@ bool Look::printSign() {
 		_log.setRunes(true);
 		put(SIGN_LAWS);
 		_log.setRunes(false);
-		_log.printChar('\n');
 		return true;
 	}
 
@@ -162,7 +161,6 @@ bool Look::printSign() {
 	if (_log.column() != 0)
 		_log.printChar('\n');
 
-	_log.printChar('\n');
 	return true;
 }
 
@@ -199,7 +197,6 @@ void Look::printPoster() {
 	_log.setRunes(true);
 	put("g\ndeeeeeeeeeeeeeef\n");
 	_log.setRunes(false);
-	_log.printChar('\n');
 }
 
 // Where in the sky the planets are, by the date, for each of them, and which of the dates have them
