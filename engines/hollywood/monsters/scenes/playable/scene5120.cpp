@@ -49,6 +49,7 @@ const uint kScene5120TongsPickupDescriptorCount = 10;
 const uint kScene5120PillboxFillDescriptorCount = 0x0c;
 const uint kScene5120ProjectorInstallDescriptorCount = 0x0c;
 const uint kScene5120ProjectorDescriptorCount = 0x31;
+const uint kScene5120WerewolfWalkResumeFrame = 18;
 const uint kScene5120ProjectorSpeechDescriptorCount = 5;
 const uint kScene5120TransformationDescriptorCount = 0x14;
 const byte kScene5120BottleSceneItem = 5;
@@ -83,12 +84,6 @@ const byte kScene5120PillboxFillFrameMap[] = {
 	5, 6, 7, 8, 9, 10, 11
 };
 
-const byte kScene5120ProjectorSecondFrameMap[] = {
-	18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
-	28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
-	38, 39, 40, 41, 42, 43, 44, 45, 46, 47
-};
-
 const byte kScene5120MainProjectionFrameMap[] = {
 	0, 10, 11, 12, 13, 5, 6, 7, 7, 7, 7, 7, 8, 9,
 	1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 9, 8, 7, 6, 5,
@@ -112,7 +107,6 @@ Scene5120::Scene5120(HollywoodEngine *vm) :
 		_sideLoopTrack(RealtimeAnimationTracks::kInvalidTrack),
 		_toggleTrack(RealtimeAnimationTracks::kInvalidTrack),
 		_randomDetailTrack(RealtimeAnimationTracks::kInvalidTrack),
-		_projectorSpeechActive(false),
 		_roomTransformationActive(false),
 		_transformationOverlayStarted(false),
 		_transformationPaletteDelta(0) {
@@ -147,12 +141,6 @@ void Scene5120::drawCustomComposite(bool drawActiveActor, byte activeFacing, byt
 	const bool actionReplacesActor = actionVisible &&
 		_actionOverlayPlayer._stratum == kSceneAnimationActorReplacement;
 
-	if (_projectorSpeechActive) {
-		copyBaseFramebufferToSceneFramebuffer();
-		drawResourceSpriteLayer(_sceneLayers.layer(kScene5120ProjectorSpeechLayer));
-		return;
-	}
-
 	if (_roomTransformationActive) {
 		copyBaseFramebufferToSceneFramebuffer();
 		drawActiveAndSecondaryActorFrames(drawActiveActor, activeFacing, activeCel, activeWorldX, activeWorldY,
@@ -174,9 +162,10 @@ void Scene5120::drawCustomComposite(bool drawActiveActor, byte activeFacing, byt
 		drawStaticForegroundLayers(actorDrawOrderMode);
 	if (foregroundActorMode)
 		drawTransformedRoomLayers();
+	drawResourceSpriteLayer(_sceneLayers.layer(kScene5120ElevatorLayer));
+	drawLayerStack(kSceneAnimationInFrontOfActors);
 	if (actionVisible && !actionBehindActors && !actionReplacesActor)
 		drawActionOverlayLayer();
-	drawResourceSpriteLayer(_sceneLayers.layer(kScene5120ElevatorLayer));
 }
 
 void Scene5120::runCustomEntrySequence() {
@@ -624,20 +613,17 @@ void Scene5120::runFilmProjectorSequence() {
 		return;
 	}
 	runElevatorDoorClip(true);
-	runActorReplacement(ActionOverlaySpec(17, kScene5120ProjectorDescriptorCount,
-		kScene5120ActionFrameMillis));
+	// The Werewolf stops at frame 17, which is also his first speaking pose.
+	ActionOverlaySpec werewolfWalk(17, kScene5120ProjectorDescriptorCount, kScene5120ActionFrameMillis);
+	runSceneOverlay(werewolfWalk.endAt(kScene5120WerewolfWalkResumeFrame));
 	_soundBank0.stop();
 
-	_projectorSpeechActive = true;
 	_sceneLayers.showLayerAtFrame(kScene5120ProjectorSpeechLayer, 0);
 	beginPrimarySpeechLineWithAnimationGroup(26, 1, 0x10b, 0x0047,
 		0x17, 0x33, 0x2c, kScene5120ProjectorSpeechGroup);
-	_projectorSpeechActive = false;
 	_sceneLayers.setLayerVisible(kScene5120ProjectorSpeechLayer, false);
 
-	runActorReplacement(ActionOverlaySpec(17, kScene5120ProjectorDescriptorCount,
-		kScene5120ProjectorSecondFrameMap, ARRAYSIZE(kScene5120ProjectorSecondFrameMap),
-		kScene5120ActionFrameMillis));
+	runSceneOverlay(werewolfWalk.frameRange(kScene5120WerewolfWalkResumeFrame, 48));
 	if (!runRoomTransformationSequence())
 		return;
 
@@ -682,7 +668,7 @@ void Scene5120::initializeTransformedRoomLayers() {
 		kSceneAnimationScenePlaced, 8, kScene5120ElevatorDescriptorCount,
 		nullptr, 0, false);
 	_sceneLayers.configureLayer(kScene5120ProjectorSpeechLayer,
-		kSceneAnimationScenePlaced, 16, kScene5120ProjectorSpeechDescriptorCount,
+		kSceneAnimationInFrontOfActors, 16, kScene5120ProjectorSpeechDescriptorCount,
 		nullptr, 0, false);
 	_sideLoopTrack = _realtimeAnimationTracks.addPingPong(kScene5120SideLoopLayer, kScene5120SideLoopFrameMillis,
 		0, 3, false);
@@ -715,7 +701,6 @@ void Scene5120::resetTransformedRoomLayers() {
 	_sceneLayers.setLayerFrame(kScene5120TransformationLayer, 0);
 	_sceneLayers.resetLayer(kScene5120ProjectorSpeechLayer, 0);
 	_sceneLayers.setLayerVisible(kScene5120ProjectorSpeechLayer, false);
-	_projectorSpeechActive = false;
 	_roomTransformationActive = false;
 	_transformationOverlayStarted = false;
 	_transformationPaletteDelta = 0;

@@ -86,7 +86,6 @@ private:
 	uint _sideLoopTrack;
 	uint _toggleTrack;
 	uint _randomDetailTrack;
-	bool _projectorSpeechActive;
 	bool _roomTransformationActive;
 	bool _transformationOverlayStarted;
 	int _transformationPaletteDelta;
