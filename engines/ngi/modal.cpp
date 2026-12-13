@@ -391,6 +391,10 @@ static bool checkSkipVideo(const Common::Event &event) {
 	case Common::EVENT_QUIT:
 	case Common::EVENT_RETURN_TO_LAUNCHER:
 		return true;
+	case Common::EVENT_KEYDOWN:
+		// ModalVideoPlayer_handleMessage (42D980): Enter, ESC and space end the video
+		return g_ngi->getGameGID() == GID_PILOT7 && (event.kbd.keycode == Common::KEYCODE_RETURN ||
+				event.kbd.keycode == Common::KEYCODE_ESCAPE || event.kbd.keycode == Common::KEYCODE_SPACE);
 	default:
 		return false;
 	}
