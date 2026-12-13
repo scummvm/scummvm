@@ -91,7 +91,7 @@ public:
 	Achievement *getParentAchievement() const;
 	Achievement *getChildAchievement() const;
 	bool isAnyChildReached() const;
-	/** CAchievement::FBPublish (145678): not ported */
+	/** CAchievement::FBPublish (145678): PP_FB_achievementsPublish, "Not implemented" */
 	void fbPublish(int arg2, int arg3, const char *arg4);
 
 	int _curActivatingCounter; // +0, "curActivatingCounter"
