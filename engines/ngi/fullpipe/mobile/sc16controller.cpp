@@ -224,8 +224,14 @@ void Sc16Controller::onMugClick() {
 		return;
 	}
 	MessageQueue *queue = mctlStartMove(310, 449, true, ST_MAN_RIGHT, false);
-	if (!queue)
+	if (!queue) {
+		// Fixes bug in the original: a walk shorter than a step gives no queue, the tap was lost
+		const Vector2 now = hero()->getCenterF();
+		if (fabsf(310.0f - now.x) < 15.0f && fabsf(449.0f - now.y) < 15.0f && !hero()->currMovement() &&
+				hero()->currStatics()->_id == ST_MAN_RIGHT)
+			doMug();
 		return;
+	}
 	if (queue->getCount() != 0)
 		queue->addCommandToEnd(messageCommand("MSG_SC16_MUGCLICK"));
 	else
