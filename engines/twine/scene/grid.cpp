@@ -96,6 +96,11 @@ void Grid::copyMask(int32 index, int32 x, int32 y, const Graphics::ManagedSurfac
 		return;
 	}
 
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	if (renderer->inScene()) {
+		renderer->restoreBackground(Common::Rect(clip.left, clip.top, clip.right + 1, clip.bottom + 1), ptr, left, top);
+		return;
+	}
 	ptr += 4;
 	const int32 firstRow = MAX<int32>(top, clip.top);
 	const int32 lastRow = MIN<int32>(bottom, clip.bottom);
@@ -153,6 +158,7 @@ void Grid::drawOverBrick(int32 x, int32 y, int32 z) {
 			}
 		}
 	}
+	_engine->_renderer->rasterizer()->endBrickMasks();
 }
 
 void Grid::drawOverBrick3(int32 x, int32 y, int32 z, int32 ymax, bool cage) {
@@ -176,6 +182,7 @@ void Grid::drawOverBrick3(int32 x, int32 y, int32 z, int32 ymax, bool cage) {
 			}
 		}
 	}
+	_engine->_renderer->rasterizer()->endBrickMasks();
 }
 
 void Grid::processGridMask(const uint8 *buffer, uint8 *ptr) {
@@ -665,7 +672,11 @@ bool Grid::drawSprite(int32 posX, int32 posY, const SpriteData &ptr, int spriteI
 	}
 
 	const Common::Point pos(left, top);
-	_engine->_frontVideoBuffer.transBlitFrom(ptr.surface(spriteIndex), pos);
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	if (renderer->inScene())
+		renderer->drawSprite(left, top, ptr.surface(spriteIndex));
+	else
+		_engine->_frontVideoBuffer.transBlitFrom(ptr.surface(spriteIndex), pos);
 	return true;
 }
 
@@ -674,6 +685,11 @@ bool Grid::drawGraph(int32 posX, int32 posY, const uint8 *pGraph, bool isSprite)
 		return false;
 	}
 	const Common::Rect &clip = _engine->_interface->_clip;
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	if (renderer->inScene()) {
+		renderer->drawGraph(posX + pGraph[2], posY + pGraph[3], pGraph, clip);
+		return true;
+	}
 	TwineScreen &frontVideoBuffer = _engine->_frontVideoBuffer;
 	return TwinE::drawGraph(posX, posY, pGraph, isSprite, frontVideoBuffer, clip);
 }
@@ -793,7 +809,10 @@ void Grid::redrawGrid() { // AffGrille
 		return;
 	}
 
-	_engine->_screens->clearScreen();
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	renderer->beginScene(_engine->_workVideoBuffer, true);
+	if (!renderer->inScene())
+		_engine->_screens->clearScreen();
 
 	for (int32 z = 0; z < SIZE_CUBE_Z; z++) {
 		for (int32 x = 0; x < SIZE_CUBE_X; x++) {
@@ -805,6 +824,7 @@ void Grid::redrawGrid() { // AffGrille
 			}
 		}
 	}
+	renderer->endGrid();
 }
 
 BlockEntry Grid::getBlockEntry(int32 xmap, int32 ymap, int32 zmap) const {
