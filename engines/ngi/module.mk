@@ -167,6 +167,7 @@ MODULE_OBJS = \
 	adv/popovich/video.o \
 	adv/popovich/wave.o \
 	adv/popovich/xmlbuild.o \
+	adv/popovich/xmlreader.o \
 	adv/popovich/scene11.o \
 	adv/popovich/scene12.o \
 	adv/popovich/scene13.o \
