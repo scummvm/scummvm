@@ -20,11 +20,25 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/adv/popovich/framework.h"
+#include "ngi/messages.h"
+#include "ngi/scene.h"
+#include "ngi/adv/popovich/popovich.h"
 
 namespace NGI {
 
 namespace Popovich {
+
+void scene67_initScene(Scene *sc) {
+	warning("STUB/untested: scene67_initScene");
+}
+
+int scene67_handler(Command *cmd) {
+	return 0;
+}
+
+int scene67_updateCursor(int *cursor, int objectId, int arg3) {
+	return 0;
+}
 
 } // End of namespace Popovich
 
