@@ -106,6 +106,10 @@ GameVar *subVar(GameVar *var, const char *name) {
 	return var ? var->getSubVarByName(name) : nullptr;
 }
 
+GameVar *getAttr(GameVar *var, const char *name) {
+	return var ? var->getAttr(name) : nullptr;
+}
+
 int getAttrAsInt(GameVar *var, const char *name) {
 	return var ? var->getAttrAsInt(name) : 0;
 }
@@ -152,6 +156,15 @@ bool contains(const Common::Array<Movement *> &list, Movement *movement) {
 	}
 
 	return false;
+}
+
+// 411ED0 and 411EE0: the handler of the scenes without one, the enter callback
+int returnFalse(Command *cmd) {
+	return 0;
+}
+
+bool returnTrue(Scene *scene, GameVar *var) {
+	return true;
 }
 
 } // End of anonymous namespace
@@ -688,6 +701,398 @@ void scene_preloadMovements(int sceneId) {
 	// guard: the scene may have no sounds
 	if (scene && static_cast<PopScene *>(scene)->_sounds)
 		SoundList_updateVolume(static_cast<PopScene *>(scene)->_sounds);
+}
+
+// ---- Start, new game, end (401FE0, 402260, 402370) ----
+
+namespace {
+
+// updateScreen (408FC0): the frame callback of the scene; dbgFilter_draw (406290) is not ported
+int updateScreenCallback() {
+	if (g_sceneFrameCallback)
+		g_sceneFrameCallback();
+
+	return 1;
+}
+
+} // End of anonymous namespace
+
+// loadGam (401FE0) and the start of WinMain; boot: --boot-param scene, -1 for a save
+bool load(int boot) {
+	NGIEngine *e = g_ngi;
+
+	loadVolumeFromRegistry();
+	initSound();
+	initTiming();
+
+	e->_gameLoader.reset(e->_game->createGameLoader());
+
+	if (!GameLoader_loadXml(e->_gameLoader.get(), e->getGameFile()))
+		return false;
+
+	gameVars_resetTopValues();
+	addMessageHandlerByIndex(game_messageHandler, 0, 4);
+	e->_inventory2 = getGameLoaderInventory();
+	e->_inventory2->recalcItemPos();
+
+	e->_gameLoader->_preloadCallback = Popovich::preloadCallback;
+	e->_updateScreenCallback = updateScreenCallback;
+
+	GameLoader_addGlobalAni(e->_gameLoader.get(), SC_COMMON, ANI_ALESHA, 1);
+	GameLoader_addGlobalAni(e->_gameLoader.get(), SC_COMMON, ANI_TIHON, 1);
+	GameLoader_addGlobalAni(e->_gameLoader.get(), SC_COMMON, ANI_HORSE, 1);
+
+	Scene *common = e->findScene(SC_COMMON);
+
+	g_alesha = common->findAniObjectByCopy(ANI_ALESHA, -1);
+	g_tihonAni = common->findAniObjectByCopy(ANI_TIHON, -1);
+
+	g_tihon = new Tihon();
+	tihon_ctor(g_tihon);
+	g_hintButton = new HintButton();
+	hintButton_ctor(g_hintButton);
+
+	CursorController_setCursorCallback(inputController(e->_gameLoader.get()), game_cursorCallback);
+	e->getGameLoaderInputController()->setCursorMode(false);
+	preload_init();
+
+	if (boot == -1)
+		return true;
+
+	// --boot-param=N starts in the scene N with the entrance N (a debugging aid of the engine)
+	const int scene = boot > 0 ? boot : (e->_flgPlayIntro ? SC_MAINMENU : SC_11);
+	const int entrance = boot > 0 ? boot : (e->_flgPlayIntro ? SC_MAINMENU : QU_SC11_BEGIN);
+
+	e->_gameLoader->loadScene(scene);
+	e->_gameLoader->setScene(scene, entrance);
+
+	return true;
+}
+
+// game_newGame (402260): the state of a new game, then SC_11 at the start
+bool game_newGame() {
+	NGIEngine *e = g_ngi;
+	GameLoader *loader = e->_gameLoader.get();
+
+	clearGlobalMessageQueueList();
+	clearMessages();
+	gameVars_resetTopValues();
+
+	if (e->_currentScene) {
+		GameLoader_detachGlobalAnis(loader);
+		loader->unloadScene(e->_currentScene->_sceneId);
+		e->_currentScene = nullptr;
+	}
+
+	loader->restoreDefPicAniInfos();
+	GameLoader_freeSc2Extra(loader);
+	getGameLoaderInventory()->removeAllItems();
+	getGameLoaderInventory()->recalcItemPos();
+	loader->loadScene(SC_11);
+	loader->setScene(SC_11, QU_SC11_BEGIN);
+
+	return e->_currentScene != nullptr;
+}
+
+bool restartGame() {
+	return game_newGame();
+}
+
+// game_free (402370): the engine deletes the modal object before
+void GameLoader_freeMem() {
+	NGIEngine *e = g_ngi;
+
+	e->setCursor(0);
+
+	// the loader's own state is freed before its destructor (443F90)
+	if (e->_gameLoader)
+		GameLoader_dtor_(e->_gameLoader.get());
+
+	e->_gameLoader.reset();
+
+	if (g_tihon) {
+		tihon_dtor(g_tihon);
+		delete g_tihon;
+		g_tihon = nullptr;
+	}
+
+	delete g_horse;
+	g_horse = nullptr;
+
+	delete g_preload;
+	g_preload = nullptr;
+
+	if (g_hintButton) {
+		hintButton_dtor(g_hintButton);
+		delete g_hintButton;
+		g_hintButton = nullptr;
+	}
+
+	e->_currentScene = nullptr;
+}
+
+// 4013F0: the factory of the scenes; Scene_ctorFromArchive (42CE00) is the loader's
+Scene *createSceneObject(int sceneId) {
+	return new PopScene();
+}
+
+// the cursor is updated by CursorController, which calls game_cursorCallback
+void updateCursorCommon() {
+}
+
+// ---- doSetScene (402690) ----
+
+namespace {
+
+// A case of doSetScene: the functions of the scene, initScene takes the entrance for four scenes
+// the scene functions of credits_create (422C50) and intro_playIntro1 (423440) take no arguments
+void creditsInit(Scene *scene) {
+	credits_create();
+}
+
+void introInit(Scene *scene) {
+	intro_playIntro1();
+}
+
+struct SceneCase {
+	int _id;
+	const char *_name;
+	void (*_initScene)(Scene *scene);
+	void (*_initSceneEntrance)(Scene *scene, const Entrance &entrance);
+	int (*_handler)(Command *cmd);
+	int (*_cursor)(int *cursor, int objectId, CObject *arg3);
+	void (*_frame)();
+	bool _enter; // the enter callback 411EE0 is set
+};
+
+const SceneCase kSceneCases[] = {
+	{ 313, "SC_37", scene37_initScene, nullptr, scene37_handler, nullptr, scene37_update, true },
+	{ 383, "SC_21", nullptr, scene21_initScene, sceneHandler21, scene21_cursorCallback, scene21_flickerLights, true },
+	{ 503, "SC_22", scene22_initScene, nullptr, sceneHandler22, nullptr, scene22_flickerLights, true },
+	{ 565, "SC_23", scene23_initScene, nullptr, sceneHandler23, scene23_updateCursor, scene23_update, true },
+	{ 613, "SC_24", nullptr, nullptr, returnFalse, nullptr, nullptr, true },
+	{ 630, "SC_25", scene25_initScene, nullptr, scene25_handler, nullptr, scene25_update, true },
+	{ 696, "SC_31", scene31_initScene, nullptr, scene31_handler, scene31_updateCursor, scene31_updateScreen, true },
+	{ 818, "SC_32", scene32_initScene, nullptr, scene32_handler, nullptr, nullptr, true },
+	{ 846, "SC_35", scene35_initScene, nullptr, scene35_handler, nullptr, scene35_update, true },
+	{ 915, "SC_33", scene33_initScene, nullptr, scene33_handler, scene33_updateCursor, nullptr, true },
+	{ 941, "SC_34", scene34_initScene, nullptr, scene34_handler, scene34_updateCursor, nullptr, true },
+	{ 1244, "SC_36", scene36_initScene, nullptr, scene36_handler, nullptr, scene36_flickerLight, true },
+	{ 1292, "SC_51", scene51_initScene, nullptr, scene51_handler, scene51_updateCursor, scene51_flickerLights, true },
+	{ 1299, "SC_52", scene52_initScene, nullptr, scene52_handler, nullptr, scene52_flickerLights, true },
+	{ 1379, "SC_53", scene53_initScene, nullptr, scene53_handler, nullptr, scene53_flickerLights, true },
+	{ 1456, "SC_61", nullptr, scene61_initScene, scene61_handler, nullptr, nullptr, false },
+	{ 1489, "SC_62", scene62_initScene, nullptr, scene62_handler, nullptr, nullptr, false },
+	{ 1586, "SC_63", scene63_initScene, nullptr, scene63_handler, nullptr, nullptr, false },
+	{ 1607, "SC_64", scene64_initScene, nullptr, sceneHandler64, nullptr, nullptr, false },
+	{ 1662, "SC_65", nullptr, scene65_initScene, scene65_handler, scene65_updateCursor, nullptr, false },
+	{ 2463, "SC_CREDITS", creditsInit, nullptr, returnFalse, nullptr, nullptr, false },
+	{ 5093, "SC_41", nullptr, scene41_initScene, scene41_handler, nullptr, nullptr, true },
+	{ 5125, "SC_15", scene15_initScene, nullptr, sceneHandler15, nullptr, nullptr, true },
+	{ 5181, "SC_16", scene16_initScene, nullptr, sceneHandler16, nullptr, nullptr, true },
+	{ 5183, "SC_12", scene12_initScene, nullptr, sceneHandler12, nullptr, scene12_update, true },
+	{ 5260, "SC_17", scene17_initScene, nullptr, sceneHandler17, nullptr, scene17_update, true },
+	{ 5292, "SC_45", scene45_initScene, nullptr, scene45_handler, keg_updateCursor, nullptr, true },
+	{ 5293, "SC_46", scene46_initScene, nullptr, scene46_handler, scene46_updateCursor, scene46_updateArrows, true },
+	{ 5299, "SC_13", scene13_initScene, nullptr, sceneHandler13, scene13_cursorCallback, scene13_update, true },
+	{ 5381, "SC_42", scene42_initScene, nullptr, scene42_handler, nullptr, nullptr, true },
+	{ 5457, "SC_43", scene43_initScene, nullptr, scene43_handler, keg_updateCursor, nullptr, true },
+	{ 5496, "SC_44", scene44_initScene, nullptr, scene44_handler, keg_updateCursor, scene44_fadeBearSmoke, true },
+	{ 5517, "SC_47", scene47_initScene, nullptr, sceneHandler47, keg_updateCursor, scene47_update, true },
+	{ 5815, "SC_48", scene48_initScene, nullptr, sceneHandler48, scene48_saveCursor, nullptr, true },
+	{ 5882, "SC_68", scene68_initScene, nullptr, scene68_handleMessage, scene68_updateCursor, scene68_tick, false },
+	{ 5913, "SC_67", scene67_initScene, nullptr, scene67_handler, scene67_updateCursor, nullptr, false },
+	{ 6087, "SC_11", scene11_initScene, nullptr, sceneHandler11, nullptr, nullptr, true },
+	{ 6699, "SC_14", scene14_initScene, nullptr, sceneHandler14, nullptr, nullptr, true },
+	{ 10002, "SC_MAINMENU", introInit, nullptr, intro_messageHandler, uiScreen_initRuntimeStruct, nullptr, false }
+};
+
+} // End of anonymous namespace
+
+// doSetScene (402690); 301 (SC_TEST, the test scene of the authors) has no case here
+bool doSetScene(const Entrance &entrance) {
+	NGIEngine *e = g_ngi;
+	Scene *scene = e->findScene(entrance._sceneId);
+
+	if (!scene)
+		return false;
+
+	scene_preloadMovements(entrance._sceneId);
+
+	// guard: the original writes into the dialog controller of the scene without a test
+	DialogController *dialog = scene->_popovichDialogs;
+
+	if (dialog)
+		dialog->_showText = settings_getShowSubtitles();
+
+	if (!scene->_pictureObjects.empty()) {
+		const Common::Point size = scene->_pictureObjects.front()->getFullSize();
+
+		e->_sceneWidth = size.x;
+		e->_sceneHeight = size.y;
+	}
+
+	e->_sceneRect.top = 0;
+	e->_sceneRect.left = 0;
+	e->_sceneRect.right = 799;
+	e->_sceneRect.bottom = 599;
+
+	scene->_x = 0;
+	scene->_y = 0;
+
+	g_scrollSpeed = 6;
+	e->_gameLoader->loadScene(SC_INV);
+	getGameLoaderInventory()->recalcItemPos();
+
+	g_inventoryScene = getGameLoaderInventory()->getScene();
+	e->_inventoryScene = g_inventoryScene;
+
+	Scene *previous = e->_currentScene;
+
+	e->_currentScene = scene;
+
+	if (g_alesha) {
+		g_heroAni = g_alesha;
+		e->_gameLoader->_heroId = g_alesha->_id;
+		CursorController_setScene(inputController(e->_gameLoader.get()), scene->_sceneId);
+
+		MctlCompound *compound = getSc2MctlCompoundBySceneId(entrance._sceneId);
+
+		// guard: the original calls the controller without a test
+		if (compound) {
+			compound->initMctlGraph();
+			compound->attachObject(g_alesha);
+			compound->activate();
+		}
+
+		getGameLoaderInteractionController()->enable();
+		setInputDisabled(false);
+	} else {
+		g_heroAni = nullptr;
+	}
+
+	e->_currentScene = previous;
+
+	scene_showPictures(scene, true);
+	scene_setDetailLevel(scene, settings_getDetailLevel());
+
+	for (uint i = 0; i < scene->_aniObjects.size(); i++)
+		scene->_aniObjects[i]->setFlags(scene->_aniObjects[i]->_flags & 0xFE7F);
+
+	// guard: the original sets the scale of Alesha and Tihon and the flags of Tihon without a test
+	if (g_alesha)
+		g_alesha->_scale = 1.0;
+
+	if (g_tihonAni) {
+		g_tihonAni->_scale = 1.0;
+		g_tihonAni->_objectFlags |= 0x100;
+	}
+
+	removeMessageHandler(2, -1);
+	g_sceneFrameCallback = nullptr;
+
+	// 47D1D8 (the var of the scene) is always 0 here: common_returnFalse
+	GameVar *sceneVar = nullptr;
+
+	GameVar *musicVar = subVar(GameLoader_getUserDataVar(), "MUSIC");
+
+	music_load(musicVar ? musicVar->getChildByAttrInt("nIdScene", scene->_sceneId) : nullptr);
+
+	for (uint i = 0; i < ARRAYSIZE(kSceneCases); i++) {
+		const SceneCase &item = kSceneCases[i];
+
+		if (item._id != entrance._sceneId)
+			continue;
+
+		if (item._initScene)
+			item._initScene(scene);
+		else if (item._initSceneEntrance)
+			item._initSceneEntrance(scene, entrance);
+
+		scene->initObjectCursors(item._name);
+		addMessageHandler(item._handler, 2);
+		g_sceneCursorCallback = item._cursor;
+
+		if (item._enter)
+			g_sceneEnterCallback = returnTrue;
+
+		g_sceneFrameCallback = item._frame;
+		break;
+	}
+
+	if (getAttr(sceneVar, "fps"))
+		setFrameRate(getAttrAsInt(sceneVar, "fps"));
+
+	if (g_sceneEnterCallback)
+		g_sceneEnterCallback(scene, sceneVar);
+
+	dbgFilter_setScene(&g_dbgFilter, scene);
+
+	return true;
+}
+
+// preloadCallback (403870): the loading screen; percent 0 starts it, 50 is the middle, 100 the end
+bool preloadCallback(WinPreloadItem &pre, int percent) {
+	NGIEngine *e = g_ngi;
+
+	if (percent) {
+		if (e->_currentScene && g_loadingScene != e->_currentScene && e->_currentScene->_sceneId != pre.preloadId1) {
+			e->_gameLoader->unloadScene(e->_currentScene->_sceneId);
+			e->_currentScene = nullptr;
+		}
+
+		if (percent == 50)
+			preload_unloadUnused();
+
+		// guard: the loading scene is made by the call with 0
+		if (!g_loadingScene)
+			return true;
+
+		AniObject *progress = g_loadingScene ? g_loadingScene->findAniObjectByCopy(ANI_LDR_PROGRESS, -1) : nullptr;
+
+		if (progress && progress->currMovement()) {
+			Movement *mov = progress->currMovement();
+			const uint frames = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
+
+			mov->setCurFrame(percent * (frames - 1) / 100);
+		}
+
+		e->_currentScene = g_loadingScene;
+		g_loadingScene->render();
+		e->_system->updateScreen();
+
+		return true;
+	}
+
+	if (!g_loadingScene)
+		g_loadingScene = e->findSceneEnsureLoaded(SC_LDR);
+
+	AniObject *progress = g_loadingScene->findAniObjectByCopy(ANI_LDR_PROGRESS, -1);
+
+	if (progress) {
+		Scene *old = e->_currentScene;
+
+		e->_currentScene = g_loadingScene;
+		progress->setStatic(ST_LDR_PROGRESS);
+		e->_currentScene = old;
+		progress->startMovement(MV_LDR_PROGRESS, 0, -1);
+	}
+
+	Scene *old = e->_currentScene;
+
+	e->_currentScene = g_loadingScene;
+	g_loadingScene->render();
+	e->_system->updateScreen();
+	e->_currentScene = old;
+
+	soundLists_fadeOutAndStop(0xAA);
+
+	g_sceneCursorCallback = nullptr;
+	g_sceneEnterCallback = nullptr;
+	g_sceneFrameCallback = nullptr;
+	e->_sceneRect.translate(-e->_sceneRect.left, -e->_sceneRect.top);
+
+	return true;
 }
 
 // ---- Scenes: pictures, detail level, backdrops (404380 to 404C10) ----
@@ -1342,62 +1747,6 @@ bool updateEvents() {
 
 	return redraw;
 }
-// loadGam (401FE0)
-bool load(int boot) {
-	warning("STUB/untested: Popovich::load");
-	return false;
-}
-
-// doSetScene (402690)
-bool doSetScene(const Entrance &entrance) {
-	warning("STUB/untested: Popovich::doSetScene");
-	return false;
-}
-
-bool restartGame() {
-	warning("STUB/untested: Popovich::restartGame");
-	return false;
-}
-
-void GameLoader_freeMem() {
-	warning("STUB/untested: Popovich::GameLoader_freeMem");
-}
-
-// 4013F0
-Scene *createSceneObject(int sceneId) {
-	warning("STUB/untested: Popovich::createSceneObject");
-	return new Scene();
-}
-
-void updateCursorCommon() {
-	warning("STUB/untested: Popovich::updateCursorCommon");
-}
-
-// game_newGame (402260): the state of a new game, then SC_11 at the start
-bool game_newGame() {
-	NGIEngine *e = g_ngi;
-	GameLoader *loader = e->_gameLoader.get();
-
-	clearGlobalMessageQueueList();
-	clearMessages();
-	gameVars_resetTopValues();
-
-	if (e->_currentScene) {
-		GameLoader_detachGlobalAnis(loader);
-		loader->unloadScene(e->_currentScene->_sceneId);
-		e->_currentScene = nullptr;
-	}
-
-	loader->restoreDefPicAniInfos();
-	GameLoader_freeSc2Extra(loader);
-	getGameLoaderInventory()->removeAllItems();
-	getGameLoaderInventory()->recalcItemPos();
-	loader->loadScene(SC_11);
-	loader->setScene(SC_11, QU_SC11_BEGIN);
-
-	return e->_currentScene != nullptr;
-}
-
 } // End of namespace Popovich
 
 } // End of namespace NGI
