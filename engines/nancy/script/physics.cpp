@@ -451,10 +451,12 @@ static void readShapeDef(lua_State *L, int tableIndex, b2ShapeDef &def) {
 	readTruth(L, tableIndex, "sensor", def.isSensor);
 }
 
-// body:CreateShape({ radius, center } or { verticies }, with the fields of
-// readShapeDef() and computeMass). The corners of a polygon go around it
-// counterclockwise, eight at the most. Nancy22 spells them "vertices".
-// TODO: "box", which no script uses
+// body:CreateShape({ radius, center }, { verticies } or { box }, with the
+// fields of readShapeDef() and computeMass). The corners of a polygon go around
+// it counterclockwise, eight at the most. Nancy22 spells them "vertices".
+// box = { width, height[, center, angle] } is a rectangle, which the walls
+// and paddle of BarnacleBlast in Nancy1New are made of. The angle only counts
+// when there is a center.
 static int bodyCreateShape(lua_State *L) {
 	PhysicsRecord *record;
 	b2Body *body = checkBody(L, 1, record);
@@ -477,6 +479,23 @@ static int bodyCreateShape(lua_State *L) {
 
 			polygon.vertices[polygon.vertexCount++] = checkPhysicsVector(L, -1);
 			lua_pop(L, 1);
+		}
+
+		lua_pop(L, 1);
+		def = &polygon;
+	} else if (pushField(L, 2, "box")) {
+		const int boxIndex = absoluteIndex(L, -1);
+		float32 width = 0.0f;
+		float32 height = 0.0f;
+		float32 angle = 0.0f;
+		b2Vec2 center;
+		readFloat(L, boxIndex, "width", width);
+		readFloat(L, boxIndex, "height", height);
+		readFloat(L, boxIndex, "angle", angle);
+		if (readPhysicsVector(L, boxIndex, "center", center)) {
+			polygon.SetAsBox(width / 2, height / 2, center, angle);
+		} else {
+			polygon.SetAsBox(width / 2, height / 2);
 		}
 
 		lua_pop(L, 1);
@@ -597,7 +616,8 @@ static b2Shape *checkShape(lua_State *L, int index, PhysicsRecord *&record) {
 	return shape;
 }
 
-// Nancy22: the corners of a polygon, around the body, and the body of a shape
+// Nancy22: the corners of a polygon, around the body, and the body of a shape.
+// Nancy1New adds the position of a shape and the radius of a circle.
 static int shapeIndex(lua_State *L) {
 	PhysicsRecord *record;
 	b2Shape *shape = checkShape(L, 1, record);
@@ -619,6 +639,25 @@ static int shapeIndex(lua_State *L) {
 		return 1;
 	} else if (key == "body") {
 		record->pushBody(shape->GetBody());
+		return 1;
+	} else if (key == "position") {
+		// The center of a circle or the centroid of a polygon, added to the
+		// position of the body without rotating it by the body's angle
+		b2Vec2 position = shape->GetBody()->GetPosition();
+		if (shape->GetType() == e_circleShape) {
+			position += ((const b2CircleShape *)shape)->GetLocalPosition();
+		} else if (shape->GetType() == e_polygonShape) {
+			position += ((const b2PolygonShape *)shape)->GetCentroid();
+		}
+
+		pushPhysicsVector(L, position.x, position.y);
+		return 1;
+	} else if (key == "radius") {
+		if (shape->GetType() != e_circleShape) {
+			return luaL_error(L, "Shape is not of the circle type and has no radius");
+		}
+
+		lua_pushnumber(L, ((const b2CircleShape *)shape)->GetRadius());
 		return 1;
 	}
 
