@@ -22,6 +22,8 @@
 #include "common/debug.h"
 #include "common/system.h"
 
+#include "graphics/managed_surface.h"
+
 #include "ngi/ngi.h"
 #include "ngi/debugchannels.h"
 #include "ngi/gameloader.h"
@@ -70,9 +72,18 @@ static void sendDialogMessage(int message, int param, int excFlags) {
 	cmd->handle();
 }
 
-// the black texture with its alpha (Texture_setAlpha 42F220): 255 is black
+// logo_ctor (4274F0), credits_ctor (422CB0): a black DIB_8888 picture with the texture alpha
 static void drawCover(const Common::Rect &rect, byte alpha) {
-	g_ngi->drawAlphaRectangle(rect.left, rect.top, rect.right, rect.bottom, 255 - alpha);
+	Bitmap cover;
+
+	cover._width = rect.width();
+	cover._height = rect.height();
+	cover._type = MKTAG('C', 'B', 0x88, 0x88);
+	cover._dataSize = 4 * cover._width * cover._height;
+	cover._surface = new Graphics::ManagedSurface();
+	cover._surface->create(cover._width, cover._height, Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
+	cover._surface->fillRect(Common::Rect(0, 0, cover._width, cover._height), 0xFF000000);
+	cover.putDib(rect.left, rect.top, Palette(), alpha);
 }
 
 // uiWidget_setEnabled (424060)
