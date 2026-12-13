@@ -29,6 +29,7 @@
 #include "engines/engine.h"
 
 #include "tiger/detection.h"
+#include "tiger/resource.h"
 
 struct ADGameDescription;
 
@@ -47,8 +48,18 @@ public:
 
 	Common::RandomSource _rnd;
 
+	/** Same as show_screen with the usual request: palette 1, cel 1, gadget list 1 */
+	void showScreen(const ScreenResource &screen);
+	void setPalette(const Clut &clut);
+	void drawCel(const Cel &cel);
+	void setCursor(const Cursor &cursor);
+
 private:
 	const ADGameDescription *_gameDescription;
+
+	ScreenResource _screen;
+	const GadgetList *_activeGadgets;
+	Cursor *_cursor;
 };
 
 } // End of namespace Tiger
