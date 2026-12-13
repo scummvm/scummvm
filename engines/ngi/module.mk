@@ -102,6 +102,38 @@ MODULE_OBJS = \
 	debugger/physicstest.o \
 	debugger/testmode.o \
 	debugger/xmlcheck.o \
+	pilot7/behavior.o \
+	pilot7/cloak.o \
+	pilot7/infopanel.o \
+	pilot7/intro.o \
+	pilot7/map.o \
+	pilot7/menus.o \
+	pilot7/music.o \
+	pilot7/pilot7.o \
+	pilot7/profile.o \
+	pilot7/scene01.o \
+	pilot7/scene02.o \
+	pilot7/scene03.o \
+	pilot7/scene04.o \
+	pilot7/scene05.o \
+	pilot7/scene06.o \
+	pilot7/scene07.o \
+	pilot7/scene08.o \
+	pilot7/scene09.o \
+	pilot7/scene10.o \
+	pilot7/scene11.o \
+	pilot7/scene12.o \
+	pilot7/scene13.o \
+	pilot7/scene14.o \
+	pilot7/scene15.o \
+	pilot7/scene16.o \
+	pilot7/scene17.o \
+	pilot7/scene18.o \
+	pilot7/scene19.o \
+	pilot7/scene20.o \
+	pilot7/scrollscene.o \
+	pilot7/splitscene.o \
+	pilot7/ui.o \
 	fullpipe/floaters.o \
 	fullpipe/lift.o \
 	fullpipe/mobile/achievementcontroller.o \

@@ -40,6 +40,7 @@
 #include "ngi/movieplayer.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/lift.h"
+#include "ngi/pilot7/pilot7.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -345,6 +346,10 @@ Common::Error NGIEngine::initGame() {
 	case GID_FULLPIPE:
 	case GID_MDREAM:
 		if (!loadGam(getGameFile(), scene))
+			return Common::kNoGameDataFoundError;
+		break;
+	case GID_PILOT7:
+		if (!loadPilot7(scene))
 			return Common::kNoGameDataFoundError;
 		break;
 	default:
