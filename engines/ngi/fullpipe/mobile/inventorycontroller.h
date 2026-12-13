@@ -43,6 +43,8 @@ public:
 	explicit InventoryController(int sceneId);
 
 	void onShow() override;
+	/** CInventoryController::OnSceneInit (15BB0C, 202104): the pictures are hit 40 pixels lower too */
+	void onSceneInit() override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	void onUpdate(uint32 elapsed) override;
 	void onRenderBottom(Common::Point scroll) override;

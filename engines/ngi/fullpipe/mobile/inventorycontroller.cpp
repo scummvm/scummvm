@@ -39,11 +39,29 @@
 #include "ngi/input.h"
 #include "ngi/inventory.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 
 namespace NGI {
 
 // CInventoryController::CInventoryController
 InventoryController::InventoryController(int sceneId) : ISceneController(sceneId) {
+}
+
+// CInventoryController::OnSceneInit (15BB0C)
+void InventoryController::onSceneInit() {
+	if (g_ngi->_gameVersion < 202104)
+		return;
+	Scene *scene = g_ngi->findScene(SC_INV);
+	for (PictureObject *picture = scene->getFirstPictureObject(); picture; picture = scene->getNextPictureObject(picture)) {
+		HitregionObject *region = new HitregionObject(picture);
+		region->_left = 0.0f;
+		region->_top = 0.0f;
+		region->_right = 0.0f;
+		region->_bottom = 40.0f;
+		region->_rect = true;
+		delete picture->_hitregion;
+		picture->_hitregion = region;
+	}
 }
 
 // CInventoryController::SetXmlData (199B9C) and CleanXml (199B90)
