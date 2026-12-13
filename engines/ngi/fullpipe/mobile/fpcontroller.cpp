@@ -1203,6 +1203,11 @@ void FPController::onInteractEnded(const Common::String &interactionId, MessageQ
 	}
 }
 
+// CFPController::FlurryArcadeStart (14D34C): the analytics events game_<ani>_start, time_<ani> are not ported (D43)
+void FPController::flurryArcadeStart(const char *) {
+	g_ngi->_noActionLogger->_time = 0;
+}
+
 // CFPController::OnInteractStarted (14CA94); the analytics parameter "action_time" is not ported
 void FPController::onInteractStarted(const Common::String &interactionId, MessageQueue *queue) {
 	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(interactionId);

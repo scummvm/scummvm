@@ -297,7 +297,7 @@ void Sc14Controller::doWinArcade() {
 
 // CSc14Controller::StartArcade (178E48): the hero stands at the plank, the grandma starts to throw
 void Sc14Controller::startArcade() {
-	// CFPController::FlurryArcadeStart("ANI_GRANDMA"): the analytics event is not ported
+	flurryArcadeStart("ANI_GRANDMA");
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() == ArcadeInterface::kHidden) {
 		arcade.init(510.0f, -100.0f, -64.0f, 0.0f, 6, 2, true);

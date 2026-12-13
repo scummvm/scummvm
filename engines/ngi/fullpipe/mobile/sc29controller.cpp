@@ -399,7 +399,7 @@ void Sc29Controller::doJumptoL() {
 	if (g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
 		g_ngi->_hintManager->showHint(_scene, 0, 0);
 		g_ngi->_hintManager->setHideCondition(_scene, 0);
-		// CFPController::FlurryArcadeStart (the analytics event of the start of the arcade) is not ported
+		flurryArcadeStart("ANI_PORTER");
 		if (g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden) {
 			g_ngi->arcadeInterface().init(155.0f, -100.0f, 64.0f, 0.0f, 7, 0, true);
 			g_ngi->arcadeInterface().scrollIn();

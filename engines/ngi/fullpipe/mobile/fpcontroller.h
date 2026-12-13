@@ -171,6 +171,8 @@ public:
 	bool wasDragged() const { return _dragged; }
 
 protected:
+	/** CFPController::FlurryArcadeStart (14D34C): restarts the time of CNoActionLogger (+8) */
+	void flurryArcadeStart(const char *aniName);
 	AniObject *hero() const;
 	float cursorX() const;
 	float cursorY() const;

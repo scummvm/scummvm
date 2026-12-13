@@ -313,7 +313,7 @@ void Sc08Controller::countManRaising(uint32 elapsed) {
 
 // CSc08Controller::StartBatut (16F348)
 void Sc08Controller::startBatut() {
-	// FlurryArcadeStart("ANI_BATUTA") (analytics) is not ported
+	flurryArcadeStart("ANI_BATUTA");
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() == ArcadeInterface::kHidden) {
 		arcade.init(-100.0f, 450.0f, 0.0f, -64.0f, 5, 0, false);

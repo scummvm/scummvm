@@ -513,7 +513,7 @@ void Sc04Controller::tryBall() {
 // CSc04Controller::DoStartArcade (1656E0): coin in and hand up: clock, lamps and music start
 void Sc04Controller::doStartArcade() {
 	debugC(1, kDebugInfo, "INFO t %u ARCADESTART", g_system->getMillis());
-	// CFPController::FlurryArcadeStart (analytics): not ported
+	flurryArcadeStart("ANI_KOZAWKA");
 	startKozawka(true);
 
 	const uint32 delay = static_cast<uint32>(_clockDelayK * 83.0f);

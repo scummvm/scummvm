@@ -435,7 +435,7 @@ void Sc11Controller::doWinArcade() {
 
 // CSc11Controller::StartArcade (175170): the man is on the swing and the arcade starts
 void Sc11Controller::startArcade() {
-	// CFPController::FlurryArcadeStart("ANI_SWINGER"): the analytics events are not ported
+	flurryArcadeStart("ANI_SWINGER");
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() == ArcadeInterface::kHidden) {
 		arcade.init(380.0f, -100.0f, 64.0f, 0.0f, 1, 0, true);

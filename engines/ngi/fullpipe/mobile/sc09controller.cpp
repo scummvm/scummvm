@@ -511,7 +511,7 @@ void Sc09Controller::doStartShoot() {
 		_targetX = 800.0f - (float)_scene->_x;
 		_scene->_motionController->deactivate();
 		debugC(1, kDebugInfo, "INFO t %u SC9 ARCADESTART", g_system->getMillis());
-		// CFPController::FlurryArcadeStart (14D34C): analytics (D43); it also clears CNoActionLogger +8
+		flurryArcadeStart("ANI_VISUNCHIK");
 		_arcadeStarted = true;
 		getGameLoaderInteractionController()->disable();
 		if (_gulperPresent) {

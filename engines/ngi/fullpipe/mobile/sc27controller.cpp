@@ -378,7 +378,7 @@ void Sc27Controller::doWinArcade() {
 // CSc27Controller::DoTakeBet (189200): MV_MAN27_THROWBET runs to the frame ManNextFunc stops at
 void Sc27Controller::doTakeBet(MessageQueue *queue) {
 	if (_startEvent) {
-		// CFPController::FlurryArcadeStart "ANI_BET": analytics, not ported
+		flurryArcadeStart("ANI_BET");
 	}
 	if (!_arcadeRunning)
 		g_ngi->_hintManager->showHint(_scene, 0, 0);

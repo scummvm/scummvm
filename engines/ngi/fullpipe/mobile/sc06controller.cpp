@@ -341,7 +341,7 @@ void Sc06Controller::onUTrubaClick() {
 void Sc06Controller::doTakeBall() {
 	if (_dropsShown == 1) {
 		g_ngi->_hintManager->showHint(_scene, 0, 0);
-		// CFPController::FlurryArcadeStart("ANI_MAMASHA"): analytics not ported
+		flurryArcadeStart("ANI_MAMASHA");
 	}
 	_holdingBall = true;
 	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), false);
