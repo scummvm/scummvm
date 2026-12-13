@@ -33,6 +33,34 @@ msgstr " Open tap"
 msgid "interface.stopMakingCocktails"
 msgstr " Stop making cocktails"
 
+#. Standalone destination names on the mine switch panel in Australia.
+msgid "interface.mineDestination0"
+msgstr "Damaged tunnel"
+
+msgid "interface.mineDestination1"
+msgstr "Camp"
+
+msgid "interface.mineDestination2"
+msgstr "Miner"
+
+msgid "interface.mineDestination3"
+msgstr "Overturned cart"
+
+msgid "interface.mineDestination4"
+msgstr "Crack"
+
+msgid "interface.mineDestination5"
+msgstr "Hut"
+
+msgid "interface.mineDestination6"
+msgstr "Stairs"
+
+msgid "interface.mineDestination7"
+msgstr "Waterfall"
+
+msgid "interface.mineDestination8"
+msgstr "Elevator"
+
 msgid "interface.loading"
 msgstr "Loading..."
 
