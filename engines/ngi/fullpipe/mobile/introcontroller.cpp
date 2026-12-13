@@ -131,6 +131,12 @@ void ScIntroController::onRender(Common::Point scroll) {
 	g_ngi->_fader.onRender();
 }
 
+// CScIntoController::OnRenderBottom (15ADCC)
+void ScIntroController::onRenderBottom(Common::Point scroll) {
+	if (g_ngi->_gameVersion >= 202104)
+		dimScreen(1.0f);
+}
+
 // CScIntoController::OnMessage (19971C)
 void ScIntroController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message == "MSG_INTR_SWITCHTO2") {
