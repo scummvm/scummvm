@@ -904,8 +904,15 @@ bool AniObject::getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly) {
 	pic->_x = 0;
 	pic->_y = 0;
 
-	if (hitOnly)
-		return pic->hit(xtarget, ytarget);
+	if (hitOnly) {
+		const bool hit = pic->hit(xtarget, ytarget);
+
+		// AniObject_getPixelAtPos (43C7C0): the position of the picture is put back
+		pic->_x = x;
+		pic->_y = y;
+
+		return hit;
+	}
 
 	if (pic->hit(xtarget, ytarget)) {
 		*pixel = pic->getColor(xtarget, ytarget);
