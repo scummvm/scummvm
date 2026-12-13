@@ -50,7 +50,7 @@
 	// iOS 1.1. The five subtitle languages share the English voice recordings.
 	{
 		"runaway",
-		nullptr,
+		"Multilingual",
 		AD_ENTRY3s("RESOURCE.000", "70ac68a2a7e2f1d7c60d771921b93c89", 110312868,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),

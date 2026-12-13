@@ -24,14 +24,34 @@
 
 #include "common/gui_options.h"
 #include "common/language.h"
+#include "common/util.h"
 
 #define GAMEOPTION_ACHIEVEMENT_NOTIFICATIONS GUIO_GAMEOPTIONS3
 
 namespace Hollywood {
 
-const Common::Language kRunawayIOSLanguages[] = {
-	Common::EN_ANY, Common::FR_FRA, Common::DE_DEU, Common::IT_ITA, Common::ES_ESP
+struct RunawayIOSLanguage {
+	Common::Language language;
+	const char *name;
+	const char *label;
 };
+
+// RESOURCE.CHT stores each set of artwork in this order.
+static const RunawayIOSLanguage kRunawayIOSLanguages[] = {
+	{Common::ES_ESP, "Español", "Idioma"},
+	{Common::EN_ANY, "English", "Language"},
+	{Common::FR_FRA, "Français", "Langue"},
+	{Common::DE_DEU, "Deutsch", "Sprache"},
+	{Common::IT_ITA, "Italiano", "Lingua"}
+};
+
+inline int runawayIOSLanguageIndex(Common::Language language) {
+	for (uint i = 0; i < ARRAYSIZE(kRunawayIOSLanguages); ++i) {
+		if (kRunawayIOSLanguages[i].language == language)
+			return i;
+	}
+	return -1;
+}
 
 enum RunawayGameFlags {
 	GF_RUNAWAY_MUSEUM_DEMO = 1 << 0

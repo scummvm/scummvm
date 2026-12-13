@@ -46,7 +46,7 @@ bool RunawayOpening::load(byte chapter, bool titleMovie) {
 	ChunkArchive archive;
 	if (!archive.open(Common::Path("RESOURCE.A00")) ||
 			!loadRunawaySurface(archive, 6, 1024, 600, _narratorBackground) ||
-			!archive.readVariableChunk(6 + _chapter, _chapterTitle) ||
+			!readRunawayArtwork(archive, 6 + _chapter, _chapterTitle) ||
 			!_text.loadStage("RESOURCE.003", "Runaway narrator", 100))
 		return false;
 	const uint narratorFrames[] = {178, 35, 7, 35, 35, 35};
@@ -87,6 +87,14 @@ bool RunawayOpening::load(byte chapter, bool titleMovie) {
 			return false;
 	}
 	return _portraits.load('B', 8);
+}
+
+void RunawayOpening::reloadChapterTitle() {
+	if (_chapterTitle.empty())
+		return;
+	ChunkArchive archive;
+	if (!archive.open("RESOURCE.A00") || !readRunawayArtwork(archive, 6 + _chapter, _chapterTitle))
+		_failed = true;
 }
 
 bool RunawayOpening::loadEndingNarration(byte cue) {

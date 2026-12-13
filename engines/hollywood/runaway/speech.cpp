@@ -20,9 +20,16 @@
  */
 
 #include "common/util.h"
+#include "hollywood/runaway/engine.h"
+#include "hollywood/runaway/ios.h"
 #include "hollywood/runaway/speech.h"
 
 namespace Hollywood {
+
+const Common::U32String &RunawaySpeech::subtitle() const {
+	const RunawayIOSResources *ios = RunawayEngine::getIOSResources();
+	return ios && _sample ? ios->speechText(_sample, _subtitle) : _subtitle;
+}
 
 void RunawaySpeech::start(const Common::U32String &text, uint16 sample, bool global, uint32 now, byte color, uint minimumDuration) {
 	if (_backgroundChannel >= 0)
@@ -41,10 +48,12 @@ void RunawaySpeech::startBackground(const Common::U32String &text, uint16 sample
 
 void RunawaySpeech::setLine(const Common::U32String &text, uint16 sample, uint32 now, byte color, uint32 duration, uint minimumDuration) {
 	_subtitle = text;
+	_sample = sample;
 	_color = color;
-	_deadline = now + (duration ? MAX<uint>(minimumDuration, duration + 150) : MAX<uint>(3000, _subtitle.size() * 55));
+	const Common::U32String &line = subtitle();
+	_deadline = now + (duration ? MAX<uint>(minimumDuration, duration + 150) : MAX<uint>(3000, line.size() * 55));
 	if (_mode != kNoLipSync)
-		_lipSync.start(_subtitle, now, duration, _random, _mode == kRecordedLipSync ? sample : 0, _mode == kRandomLipSync);
+		_lipSync.start(line, now, duration, _random, _mode == kRecordedLipSync ? sample : 0, _mode == kRandomLipSync);
 }
 
 void RunawaySpeech::stop() {
@@ -57,6 +66,7 @@ void RunawaySpeech::stop() {
 
 void RunawaySpeech::reset() {
 	_backgroundChannel = -1;
+	_sample = 0;
 	_subtitle.clear();
 	_lipSync.stop();
 }

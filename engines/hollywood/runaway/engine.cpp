@@ -278,10 +278,8 @@ void RunawayEngine::initializePath(const Common::FSNode &gamePath) {
 	if (_ios) {
 		const Common::FSNode root = gamePath.getName().equalsIgnoreCase("Resource") ? gamePath.getParent() : gamePath;
 		Engine::initializePath(root);
-		SearchMan.addSubDirectoryMatching(root, "Resource");
+		_ios->initializePath(root);
 		SearchMan.addSubDirectoryMatching(root, "Datav");
-		const char *language = _language == Common::EN_ANY ? "uk" : Common::getLanguageCode(_language);
-		SearchMan.addSubDirectoryMatching(root, Common::String::format("Resource/%s", language), 1);
 		return;
 	}
 	Engine::initializePath(gamePath);
@@ -338,7 +336,10 @@ Common::Error RunawayEngine::playIntro(RunawayMenu &menu, byte chapter, RunawayI
 		if (shouldQuit() || _loadedGame)
 			break;
 		if (openMenu) {
+			const Common::Language previous = _language;
 			pauseMenu(menu, intro.screen());
+			if (previous != _language)
+				intro.reloadChapterTitle();
 			continue;
 		}
 		const uint32 now = getTotalPlayTime();
@@ -427,7 +428,7 @@ Common::Error RunawayEngine::selectChapter(RunawayMenu &menu) {
 }
 
 Common::Error RunawayEngine::run() {
-	if (_ios && !_ios->loadSpeechMap())
+	if (_ios && !_ios->setLanguage(_language))
 		return Common::Error(Common::kReadingFailed, _s("Cannot load the Runaway iOS speech cues."));
 	if (!_strings.load()) {
 		return Common::Error(Common::kReadingFailed, "Cannot load Runaway text. Please use the matching hollywood.dat file.");
@@ -465,7 +466,7 @@ Common::Error RunawayEngine::run() {
 	setDebugger(new RunawayConsole(this));
 	syncSoundSettings();
 	RunawayMenu menu(_mixer, _strings);
-	if (!menu.load(_game))
+	if (!menu.load(_game, _ios.get() != nullptr))
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway menu");
 	_ui.reset(new RunawayUI(_mixer, *_inventory, _strings));
 	if (!_scene->load(_state.scene) || !_ui->load(_game, _state.chapter()))
@@ -759,6 +760,25 @@ Common::Error RunawayEngine::playEnding(RunawayMenu &menu) {
 	return Common::kNoError;
 }
 
+bool RunawayEngine::changeLanguage(Common::Language language) {
+	if (language == _language)
+		return true;
+	RunawayStrings strings(language);
+	if (!_ios || !strings.load() || !_ios->setLanguage(language))
+		return false;
+	if (!_scene->refreshLanguage()) {
+		_ios->setLanguage(_language);
+		_scene->refreshLanguage();
+		return false;
+	}
+	_strings = strings;
+	_language = language;
+	_scene->refreshActionCaption();
+	_ui->refreshLanguage();
+	ConfMan.set("language", Common::getLanguageCode(language), _targetName);
+	return true;
+}
+
 int RunawayEngine::pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters) {
 	// Existing gameplay channels and clocks stay paused; new menu preview
 	// music is owned separately and stopped before gameplay resumes.
@@ -848,6 +868,13 @@ int RunawayEngine::pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen
 				menu.operationDone(success);
 				if (!success)
 					menu.showMessage(_strings.text(RunawayStrings::kDeleteFailed));
+			} else if (command == RunawayMenu::kPreviousLanguage || command == RunawayMenu::kNextLanguage) {
+				if (changeLanguage(menu.nextLanguage(command == RunawayMenu::kNextLanguage))) {
+					menu.refreshLanguage();
+					changed = true;
+				} else {
+					menu.showMessage(_("Could not load the selected language."));
+				}
 			} else if (command == RunawayMenu::kStartChapter) {
 				chapter = menu.selectedChapter();
 				finished = true;

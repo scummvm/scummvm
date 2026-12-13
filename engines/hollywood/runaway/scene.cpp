@@ -81,6 +81,18 @@ const RunawayItemAction kRestoredItemActions[] = {
 
 } // End of anonymous namespace
 
+void RunawayScene::setActionCaption(byte hotspot, RunawayVerb verb, byte item) {
+	_captionHotspot = hotspot;
+	_captionVerb = verb;
+	_captionItem = item;
+	_caption = actionCaption(hotspot, verb, item);
+}
+
+void RunawayScene::refreshActionCaption() {
+	if (!_caption.empty())
+		_caption = actionCaption(_captionHotspot, _captionVerb, _captionItem);
+}
+
 RunawayRoomScene::RunawayRoomScene(RunawayAudio &audio, RunawayInventory &inventory, const RunawayStrings &strings, RunawayGameType game) :
 	_audio(audio), _sequence(audio, strings.codePage(), game == kRunawayMuseumDemo ? RunawaySpeech::kRandomLipSync : RunawaySpeech::kRecordedLipSync),
 	_inventory(inventory), _strings(strings), _game(game), _random("runaway"),
@@ -351,11 +363,19 @@ bool RunawayRoomScene::loadForeground(uint layer, uint chunk, bool pixels) {
 
 bool RunawayRoomScene::applyPatch(uint chunk) {
 	Common::Array<byte> data;
-	return _archive.readVariableChunk(chunk, data) && applyRunawayPatch(data, _background);
+	return readRunawayArtwork(_archive, chunk, data) && applyRunawayPatch(data, _background);
 }
 
 bool RunawayRoomScene::rebuildBackground() {
 	return loadBackground() && applyCustomBackgroundPatches();
+}
+
+bool RunawayRoomScene::refreshLanguage() {
+	if (!_text.load("RESOURCE.003", "Runaway room", sceneTextNumber(), 0, 0x1135))
+		return false;
+	if (!_choices.empty())
+		buildDialogueChoices();
+	return (_room != 5010 && _room != 6350 && _room != 8350) || rebuildBackground();
 }
 
 bool RunawayRoomScene::loadBackground() {
@@ -529,7 +549,7 @@ void RunawayRoomScene::skipExit(byte id) {
 	_idleHead.reset(_now);
 	_idleBody.reset(_now);
 	_actor.setFrame(_facing, 0);
-	_caption = actionCaption(id, kVerbExit, 0);
+	setActionCaption(id, kVerbExit, 0);
 	_skippingExit = true;
 	execute(hotspot(id)->action[1]);
 	_skippingExit = false;
@@ -542,7 +562,7 @@ void RunawayRoomScene::click(Common::Point mouse, RunawayVerb verb, byte item) {
 		return;
 	_idleBody.interact(_now);
 	const byte id = hotspotAt(mouse);
-	_caption = actionCaption(id, verb, item);
+	setActionCaption(id, verb, item);
 	const RunawayHotspot *spot = hotspot(id);
 	_pendingItem = item;
 	if (spot) {

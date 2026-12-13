@@ -113,7 +113,7 @@ void Scene6390::updateSlider(Common::Point mouse) {
 		_dialTarget = (mouse.x - 552) / 4;
 		_heldDirection = 1;
 	}
-	_caption = actionCaption(0, kVerbUse, 0);
+	setActionCaption(0, kVerbUse, 0);
 }
 
 void Scene6390::turnDial(byte direction) {

@@ -35,6 +35,11 @@ const uint16 kNormal = 0xbd32, kHighlight = 0xfef9, kDisabled = 0x4186, kUnselec
 Common::Rect returnRect() { return Common::Rect(612, 0, 712, 74); }
 Common::Rect inventoryRect() { return Common::Rect(312, 0, 412, 74); }
 
+Common::Rect languageArrow(bool next) {
+	const int x = next ? 872 : 733;
+	return Common::Rect(x - 18, 287, x + 19, 315);
+}
+
 void drawShortcut(Graphics::ManagedSurface &screen, const RunawayFont &font, const Common::U32String &text,
 		int x, int y, uint32 key) {
 	if (!key)
@@ -113,10 +118,11 @@ bool RunawayMenu::Settings::operator==(const Settings &other) const {
 
 RunawayMenu::~RunawayMenu() { close(); }
 
-bool RunawayMenu::load(RunawayGameType game) {
+bool RunawayMenu::load(RunawayGameType game, bool multilingual) {
 	const bool museum = game == kRunawayMuseumDemo;
 	_museum = museum;
 	_fullGame = game == kRunawayFullGame;
+	_multilingual = multilingual;
 	_audio.setMuseum(museum);
 	Graphics::ManagedSurface cursors;
 	Common::Array<byte> animation;
@@ -329,6 +335,18 @@ int RunawayMenu::saveAt(Common::Point mouse) const {
 	return -1;
 }
 
+Common::Language RunawayMenu::nextLanguage(bool forward) const {
+	const int count = ARRAYSIZE(kRunawayIOSLanguages);
+	const int index = runawayIOSLanguageIndex(_strings.language());
+	return kRunawayIOSLanguages[(index + (forward ? 1 : count - 1)) % count].language;
+}
+
+void RunawayMenu::refreshLanguage() {
+	_font.setLanguage(_strings.language());
+	_captionFont.setLanguage(_strings.language());
+	_notice.clear();
+}
+
 RunawayMenu::Control RunawayMenu::controlAt(Common::Point mouse) const {
 	if (_page == kCredits)
 		return kNoControl;
@@ -368,6 +386,12 @@ RunawayMenu::Control RunawayMenu::controlAt(Common::Point mouse) const {
 			return (Control)(kMusicOn + i * 2);
 		if (selected[i] && toggleRect(toggles[i], y, false).contains(mouse))
 			return (Control)(kMusicOff + i * 2);
+	}
+	if (_multilingual) {
+		if (languageArrow(false).contains(mouse))
+			return kLanguageBack;
+		if (languageArrow(true).contains(mouse))
+			return kLanguageForward;
 	}
 	const int dx = mouse.x - 525, dy = mouse.y - 516;
 	if (dx * dx + dy * dy <= 52 * 52 || labelRect(RunawayStrings::kVolume, 525, 582).contains(mouse))
@@ -539,6 +563,8 @@ RunawayMenu::Command RunawayMenu::click(bool right) {
 		_dragValue = _settings.volume;
 		_audio.playMenuMusic();
 		break;
+	case kLanguageBack: return kPreviousLanguage;
+	case kLanguageForward: return kNextLanguage;
 	case kShowCredits:
 		if (_credits.load()) {
 			_page = kCredits;
@@ -705,6 +731,12 @@ RunawayMenu::Command RunawayMenu::key(const Common::KeyState &keyState) {
 			return kNone;
 		}
 		if (_page == kOptions) {
+			if (_multilingual && Common::Rect(415, 287, languageArrow(true).right, 315).contains(_mouse)) {
+				if (keyState.keycode == Common::KEYCODE_LEFT)
+					return kPreviousLanguage;
+				if (keyState.keycode == Common::KEYCODE_RIGHT)
+					return kNextLanguage;
+			}
 			if (keyState.keycode == Common::KEYCODE_LEFT || keyState.keycode == Common::KEYCODE_RIGHT)
 				return adjust(keyState.keycode == Common::KEYCODE_LEFT ? -4 : 4);
 			if (keyState.keycode == Common::KEYCODE_RETURN || keyState.keycode == Common::KEYCODE_KP_ENTER || keyState.keycode == Common::KEYCODE_SPACE) {
@@ -882,7 +914,21 @@ void RunawayMenu::draw(Graphics::ManagedSurface &screen) {
 		drawToggle(screen, RunawayStrings::kAntialias, 203, _settings.antialias, kAntialiasOn, kAntialiasOff);
 		drawToggle(screen, RunawayStrings::kScrolling, 245, _settings.fastScrolling, kScrollFast, kScrollSlow);
 		if (!_museum) {
-			if (_fullGame)
+			if (_multilingual) {
+				const RunawayIOSLanguage &language = kRunawayIOSLanguages[runawayIOSLanguageIndex(_strings.language())];
+				const bool enabled = _confirmation == kNoConfirmation && _dragging == kNoControl;
+				_font.drawMenuString(screen.surfacePtr(), Common::U32String(language.label), 415, 287, 300, enabled ? kNormal : kDisabled);
+				const Common::Rect back = languageArrow(false), forward = languageArrow(true);
+				// The menu font uses dots for the arrows and cedilla. The caption font contains all three glyphs.
+				_captionFont.drawMenuString(screen.surfacePtr(), Common::U32String(language.name), back.right, back.top,
+					forward.left - back.right, enabled ? kShortcut : kDisabled, Graphics::kTextAlignCenter);
+				for (uint i = 0; i < 2; ++i) {
+					const Common::Rect &arrow = i ? forward : back;
+					const uint16 color = !enabled ? kDisabled : arrow.contains(_mouse) ? kHighlight : kNormal;
+					_captionFont.drawMenuString(screen.surfacePtr(), Common::U32String(i ? ">" : "<"), arrow.left, arrow.top,
+						arrow.width(), color, Graphics::kTextAlignCenter);
+				}
+			} else if (_fullGame)
 				drawToggle(screen, RunawayStrings::kVideoDefinition, 287, false, kNoControl, kNoControl, false);
 			else
 				drawToggle(screen, RunawayStrings::kPointerSound, 287, _settings.pointerSound, kPointerOn, kPointerOff);

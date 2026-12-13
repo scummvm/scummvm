@@ -45,6 +45,7 @@ public:
 	~RunawayUI();
 	bool load(RunawayGameType game, byte chapter);
 	bool loadChapter(byte chapter);
+	void refreshLanguage();
 	void update(uint32 now, Common::Point mouse, byte roomHotspot, bool blocked, bool speaking,
 		bool inventoryPresentation = false, byte speechFrame = 0, bool roomHasVerbs = true,
 		byte actionCursor = 0, bool preferLook = false, bool walkHotspot = false, RunawayVerb alternateVerb = kVerbLook);
@@ -88,7 +89,7 @@ private:
 	RunawayFont _font;
 	Graphics::ManagedSurface _cursors, _demoLogo, _cursor, _inventoryButton, _returnButton, _optionsButton;
 	Graphics::ManagedSurface _inventoryBackground, _inventoryTexture, _icons;
-	RunawayAnimation _portrait, _idlePortrait;
+	RunawayAnimation _portrait, _idlePortrait, _chapterLabel;
 	Common::Point _mouse;
 	Common::Array<Common::Array<Common::U32String> > _choices;
 	Common::Array<Common::Rect> _choiceRects;

@@ -23,6 +23,14 @@
 #define HOLLYWOOD_RUNAWAY_IOS_H
 
 #include "common/array.h"
+#include "common/language.h"
+#include "common/ustr.h"
+
+namespace Common {
+class FSDirectory;
+class FSNode;
+class Path;
+}
 
 namespace Audio {
 class SeekableAudioStream;
@@ -32,11 +40,17 @@ namespace Hollywood {
 
 class RunawayIOSResources {
 public:
-	bool loadSpeechMap();
+	void initializePath(const Common::FSNode &root);
+	bool setLanguage(Common::Language language);
+	const Common::U32String &speechText(uint16 sample, const Common::U32String &fallback) const;
+	bool readArtwork(const Common::Path &archive, uint chunk, Common::Array<byte> &data) const;
 	Audio::SeekableAudioStream *openSound(const char *archive, uint16 cue, bool speech) const;
 
 private:
+	Common::FSDirectory *_resources = nullptr; // Owned by SearchMan.
+	uint _artLanguage = 1;
 	Common::Array<uint32> _speechFiles;
+	Common::Array<Common::U32String> _subtitles;
 };
 
 } // End of namespace Hollywood

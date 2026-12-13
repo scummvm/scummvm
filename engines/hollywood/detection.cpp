@@ -68,8 +68,8 @@ public:
 		if (game.gameId == "runaway" && !(adGame.desc->flags & ADGF_DEMO))
 			game.appendGUIOptions(Common::getGameGUIOptionsDescription(GAMEOPTION_ACHIEVEMENT_NOTIFICATIONS));
 		if (adGame.desc->platform == Common::kPlatformIOS) {
-			for (Common::Language language : kRunawayIOSLanguages)
-				game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(language));
+			for (const auto &entry : kRunawayIOSLanguages)
+				game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(entry.language));
 		}
 		return game;
 	}

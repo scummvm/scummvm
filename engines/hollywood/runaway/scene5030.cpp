@@ -230,7 +230,7 @@ bool Scene5030::restoreState(const RunawaySaveState &state, uint32 now, bool ent
 	_pendingHotspot = _pendingItem = _pickupHotspot = 0;
 	_pendingVerb = kVerbWalk;
 	_walkPath.clear();
-	_committedCaption.clear();
+	_caption.clear();
 	_escaped = false;
 	setPosition(Common::Point(state.x, state.y), state.facing);
 	setCameraX(entering ? state.x - kScreenWidth / 2 : state.camera);
@@ -471,7 +471,7 @@ void Scene5030::skipSpeech() {
 void Scene5030::cancelWalk() {
 	_walkPath.clear();
 	_pendingHotspot = _pendingItem = 0;
-	_committedCaption.clear();
+	_caption.clear();
 }
 
 void Scene5030::playWalkFootstep() {
@@ -513,7 +513,7 @@ void Scene5030::click(Common::Point mouse, RunawayVerb verb, byte item) {
 	_pendingHotspot = id;
 	_pendingItem = item;
 	_pendingVerb = verb;
-	_committedCaption = actionCaption(id, verb, item);
+	setActionCaption(id, verb, item);
 	if (id) {
 		bool approach = kHotspots[id].approach[verb == kVerbLook ? 0 : 1];
 		if (item) {
@@ -735,7 +735,7 @@ void Scene5030::arrive() {
 	}
 	const byte id = _pendingHotspot, item = _pendingItem;
 	_pendingHotspot = _pendingItem = 0;
-	_committedCaption.clear();
+	_caption.clear();
 	if (!id)
 		return;
 	if (item) {

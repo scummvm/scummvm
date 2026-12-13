@@ -87,11 +87,20 @@ bool RunawayUI::load(RunawayGameType game, byte chapter) {
 			!loadRunawaySurface(131, 1024, 600, _inventoryBackground) || !loadRunawaySurface(133, 768, 576, _inventoryTexture))
 		return false;
 	_cursor.create(kCursorWidth, kCursorWidth, kUIFormat);
+	if (game == kRunawayFullGame)
+		refreshLanguage();
 	const uint16 key = *(const uint16 *)_cursors.getPixels();
 	_cursor.fillRect(Common::Rect(0, 0, kCursorWidth, kCursorWidth), key);
 	CursorMan.pushCursor(_cursor.getPixels(), kCursorWidth, kCursorWidth, 30, 30, key, &kUIFormat);
 	_cursorPushed = true;
 	return true;
+}
+
+void RunawayUI::refreshLanguage() {
+	_font.setLanguage(_strings.language());
+	Common::Array<byte> label;
+	if (readRunawayGlobalChunk(159, label))
+		_chapterLabel.load(label, 6);
 }
 
 bool RunawayUI::loadChapter(byte chapter) {
@@ -555,6 +564,7 @@ Common::U32String RunawayUI::inventoryCaption() const {
 void RunawayUI::drawInventory(Graphics::ManagedSurface &screen) {
 	screen.copyRectToSurface(_inventoryBackground, 0, kRunawayViewportTop,
 		Common::Rect(0, 0, 1024, 600));
+	_chapterLabel.draw(screen, _inventory.chapter() - 1, 0, kRunawayViewportTop);
 	screen.copyRectToSurface(_inventoryTexture, 12, kRunawayViewportTop + 12,
 		Common::Rect(0, 0, 768, 576));
 	for (uint slot = 0; slot < _inventory.size(); ++slot) {

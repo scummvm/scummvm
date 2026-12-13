@@ -27,14 +27,20 @@
 #include "common/rect.h"
 #include "graphics/managed_surface.h"
 
+namespace Common {
+class SeekableReadStream;
+}
+
 namespace Hollywood {
 
 class ChunkArchive;
 
 bool readRunawayFile(const Common::Path &path, Common::Array<byte> &data);
+bool readRunawayIndexedChunk(Common::SeekableReadStream &file, uint headerSize, uint count, uint chunk, Common::Array<byte> &data);
 // RESOURCE.000 has a ten-byte (demo) or twenty-byte (retail) prefix,
 // followed by two 500-entry tables.
 bool readRunawayGlobalChunk(uint chunk, Common::Array<byte> &data);
+bool readRunawayArtwork(ChunkArchive &archive, uint chunk, Common::Array<byte> &data);
 bool loadRunawaySurface(uint chunk, int width, int height, Graphics::ManagedSurface &surface);
 bool loadRunawaySurface(const Common::Path &path, int width, int height, Graphics::ManagedSurface &surface);
 bool loadRunawaySurface(ChunkArchive &archive, uint chunk, int width, int height, Graphics::ManagedSurface &surface);

@@ -33,6 +33,7 @@ namespace Hollywood {
 class RunawayFont : public Graphics::Font {
 public:
 	bool load(bool menuFont = false, bool museum = false, Common::Language language = Common::EN_ANY);
+	void setLanguage(Common::Language language);
 	static uint16 getColor(byte index);
 	int getFontHeight() const override { return 28; }
 	int getMaxCharWidth() const override { return 28; }

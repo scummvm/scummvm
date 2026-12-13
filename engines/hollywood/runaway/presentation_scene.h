@@ -36,7 +36,6 @@ public:
 	int roomWidth() const override { return kRunawayScreenWidth; }
 	byte hotspotAt(Common::Point mouse) const override { return 0; }
 	Common::U32String actionCaption(byte hotspot, RunawayVerb verb, byte item) const override { return Common::U32String(); }
-	const Common::U32String &committedCaption() const override { return _empty; }
 	void click(Common::Point mouse, RunawayVerb verb, byte item) override {}
 	void sayInventory(const RunawayInventory::Reply &reply) override {}
 	void setCameraX(int x) override {}
@@ -44,9 +43,6 @@ public:
 
 protected:
 	Graphics::ManagedSurface _screen;
-
-private:
-	Common::U32String _empty;
 };
 
 } // End of namespace Hollywood

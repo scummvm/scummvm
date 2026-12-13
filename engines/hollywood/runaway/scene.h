@@ -50,6 +50,7 @@ public:
 	virtual bool load(uint16 entryScene) = 0;
 	virtual void start(uint32 now) = 0;
 	virtual void resume() = 0;
+	virtual bool refreshLanguage() { return true; }
 	const Transition &transition() const { return _transition; }
 	virtual void click(Common::Point mouse, RunawayVerb verb, byte item) = 0;
 	virtual bool canSkipExit(byte hotspot) const { return false; }
@@ -70,7 +71,8 @@ public:
 	virtual RunawayVerb alternateVerb(byte hotspot) const { return kVerbLook; }
 	virtual bool isWalkHotspot(byte hotspot) const { return false; }
 	virtual Common::U32String actionCaption(byte hotspot, RunawayVerb verb, byte item) const = 0;
-	virtual const Common::U32String &committedCaption() const = 0;
+	const Common::U32String &committedCaption() const { return _caption; }
+	void refreshActionCaption();
 	virtual const Common::U32String &subtitle() const = 0;
 	virtual byte subtitleColor() const { return 11; }
 	virtual bool busy() const = 0;
@@ -95,14 +97,20 @@ public:
 	void setRestoredContent(bool enabled) { _restoredContent = enabled; }
 
 protected:
+	void setActionCaption(byte hotspot, RunawayVerb verb, byte item);
 	Common::U32String hotspotName(byte id) const override { return Common::U32String(); }
 	void skipPresentation(uint32 now) override final { skipVideo(); }
 	void skipPresentationSpeech(uint32 now) override final { skipSpeech(); }
 
 	Common::Array<Common::U32String> _noChoices;
+	Common::U32String _caption;
 	uint16 _entryScene = 0;
 	Transition _transition;
 	bool _restoredContent = false;
+
+private:
+	byte _captionHotspot = 0, _captionItem = 0;
+	RunawayVerb _captionVerb = kVerbWalk;
 };
 
 class RunawayStrings;
@@ -111,6 +119,7 @@ struct RunawayHotspot;
 // Shared walking, rendering and interaction for the numbered rooms.
 class RunawayRoomScene : public RunawayScene {
 public:
+	bool refreshLanguage() override;
 	RunawayRoomScene(RunawayAudio &audio, RunawayInventory &inventory, const RunawayStrings &strings, RunawayGameType game);
 	bool load(uint16 entryScene) override;
 	void start(uint32 now) override;
@@ -130,7 +139,6 @@ public:
 	bool preferLook(byte id) const override;
 	bool isWalkHotspot(byte id) const override;
 	Common::U32String actionCaption(byte hotspot, RunawayVerb verb, byte item) const override;
-	const Common::U32String &committedCaption() const override { return _caption; }
 	const Common::U32String &subtitle() const override;
 	byte subtitleColor() const override { return _sequence.active() ? _sequence.subtitleColor() : _speech.subtitleColor(); }
 	bool busy() const override { return _sequence.active() || _inventory.handling() || presentingPickup() || _headMovement.active() || _pendingHotspot != 0 || _transition.scene || _hospitalExit.scene || _arrivalFacing != 0xff || _roomAction || _conversation || _reviewingDesertPlan || speaking(); }
@@ -364,7 +372,6 @@ protected:
 	Common::Array<SpeechLine> _lines;
 	// Local animation speaker IDs map to the original font palette.
 	byte _speechColors[7] = {11, 11, 11, 11, 11, 11, 11};
-	Common::U32String _caption;
 	Common::Point _position, _camera;
 	uint _lineIndex = 0;
 	bool _preparingSpeech = false;

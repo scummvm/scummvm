@@ -158,6 +158,44 @@ bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
 				(uint)glyph.offset + glyph.width * glyph.height > _pixels.size())
 			return false;
 	}
+	setLanguage(language);
+	// Native 0x40ee40 packs adjacent contours, trying up to five pixels
+	// of overlap. Value 17 contributes only to the left glyph's spacing.
+	_kerning.resize(_glyphs.size() * _glyphs.size());
+	for (uint left = 0; left < _glyphs.size(); ++left) {
+		const Glyph &a = _glyphs[left];
+		for (uint right = 0; right < _glyphs.size(); ++right) {
+			const Glyph &b = _glyphs[right];
+			int shift = 1;
+			for (; shift < 5; ++shift) {
+				bool collision = false;
+				for (uint y = 0; y < b.height && !collision; ++y) {
+					const int ay = b.top + y - a.top;
+					if (ay < 0 || ay >= a.height)
+						continue;
+					for (uint x = 0; x < b.width; ++x) {
+						const int ax = a.width - shift + x;
+						if (ax >= 0 && ax < a.width && _pixels[b.offset + y * b.width + x] < 17 &&
+								_pixels[a.offset + ay * a.width + ax] < 18) {
+							collision = true;
+							break;
+						}
+					}
+				}
+				if (collision)
+					break;
+				if (shift >= b.width) {
+					shift = 1;
+					break;
+				}
+			}
+			_kerning[left * _glyphs.size() + right] = -shift;
+		}
+	}
+	return true;
+}
+
+void RunawayFont::setLanguage(Common::Language language) {
 	memcpy(_glyphMap, kGlyphMap, sizeof(_glyphMap));
 	_missingGlyph = _glyphs.size() <= 119 ? 255 : _glyphs.size() - 1;
 	// English CD and GOG releases retain the DOS character mapping, moving
@@ -199,40 +237,6 @@ bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
 	for (uint i = 0; i < 128; ++i)
 		bytes[i] = i + 128;
 	_characters = Common::U32String(bytes, 128, RunawayStrings::codePage(language));
-	// Native 0x40ee40 packs adjacent contours, trying up to five pixels
-	// of overlap. Value 17 contributes only to the left glyph's spacing.
-	_kerning.resize(_glyphs.size() * _glyphs.size());
-	for (uint left = 0; left < _glyphs.size(); ++left) {
-		const Glyph &a = _glyphs[left];
-		for (uint right = 0; right < _glyphs.size(); ++right) {
-			const Glyph &b = _glyphs[right];
-			int shift = 1;
-			for (; shift < 5; ++shift) {
-				bool collision = false;
-				for (uint y = 0; y < b.height && !collision; ++y) {
-					const int ay = b.top + y - a.top;
-					if (ay < 0 || ay >= a.height)
-						continue;
-					for (uint x = 0; x < b.width; ++x) {
-						const int ax = a.width - shift + x;
-						if (ax >= 0 && ax < a.width && _pixels[b.offset + y * b.width + x] < 17 &&
-								_pixels[a.offset + ay * a.width + ax] < 18) {
-							collision = true;
-							break;
-						}
-					}
-				}
-				if (collision)
-					break;
-				if (shift >= b.width) {
-					shift = 1;
-					break;
-				}
-			}
-			_kerning[left * _glyphs.size() + right] = -shift;
-		}
-	}
-	return true;
 }
 
 uint RunawayFont::glyphIndex(uint32 chr) const {

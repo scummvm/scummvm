@@ -47,6 +47,7 @@ public:
 	bool failed() const { return _failed || _opening.failed(); }
 	const Common::U32String &subtitle() const { return _opening.subtitle(); }
 	byte subtitleColor() const { return _opening.subtitleColor(); }
+	void reloadChapterTitle() { _opening.reloadChapterTitle(); }
 	Graphics::ManagedSurface &screen() { return _screen; }
 
 private:

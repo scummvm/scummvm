@@ -42,11 +42,13 @@ public:
 		bool operator!=(const Settings &other) const { return !(*this == other); }
 	};
 	enum Command { kNone, kResume, kInventory, kSettingsChanged, kSaveSettings, kRestoreDefaults, kQuit,
-		kBrowseLoad, kBrowseSave, kBrowseDelete, kLoadGame, kSaveGame, kDeleteGame, kStartChapter };
+		kBrowseLoad, kBrowseSave, kBrowseDelete, kLoadGame, kSaveGame, kDeleteGame, kStartChapter, kPreviousLanguage, kNextLanguage };
 
 	RunawayMenu(Audio::Mixer *mixer, const RunawayStrings &strings) : _strings(strings), _audio(mixer) {}
 	~RunawayMenu();
-	bool load(RunawayGameType game);
+	bool load(RunawayGameType game, bool multilingual);
+	Common::Language nextLanguage(bool forward) const;
+	void refreshLanguage();
 	void open(const Graphics::ManagedSurface &screen, const Settings &settings, bool canSave = false, bool canLoad = true,
 		byte chapters = 0, bool inventoryOpen = false);
 	void close();
@@ -76,7 +78,7 @@ private:
 	enum Control { kNoControl, kPlay, kExit, kLoad, kSave, kDelete, kOpenInventory,
 		kMusicOn, kMusicOff, kAntialiasOn, kAntialiasOff, kScrollFast, kScrollSlow,
 		kPointerOn, kPointerOff, kSubtitlesOn, kSubtitlesOff, kVolume,
-		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo };
+		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo, kLanguageBack, kLanguageForward };
 	Control controlAt(Common::Point mouse) const;
 	Common::U32String text(RunawayStrings::TextId id) const { return _strings.menuText(id, _fullGame); }
 	Common::U32String caption() const;
@@ -103,7 +105,7 @@ private:
 
 	const RunawayStrings &_strings;
 	RunawayAudio _audio;
-	bool _museum = false, _fullGame = false, _inventoryOpen = false;
+	bool _museum = false, _fullGame = false, _multilingual = false, _inventoryOpen = false;
 	RunawayFont _font, _captionFont;
 	Graphics::ManagedSurface _background, _returnButton, _inventoryButton, _inventoryReturnButton, _logo, _cursor, _thumbnail;
 	Graphics::ManagedSurface _chapters[7][2], _optionsButton;

@@ -99,6 +99,7 @@ private:
 	int pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters = 0);
 	RunawayMenu::Settings readSettings() const;
 	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults = false);
+	bool changeLanguage(Common::Language language);
 	void present(const Graphics::ManagedSurface &screen);
 	void updateSoundListener();
 	Common::Point updateUI(uint32 now);

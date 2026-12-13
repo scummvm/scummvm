@@ -65,6 +65,7 @@ public:
 	RunawayInventory(const RunawayStrings &strings, RunawayGameType game) :
 		_strings(strings), _museumDemo(game == kRunawayMuseumDemo), _fullGame(game == kRunawayFullGame), _chapter(game == kRunawayFullGame ? 1 : game == kRunawayMuseumDemo ? 2 : 3) {}
 	void setChapter(byte chapter) { _chapter = chapter; }
+	byte chapter() const { return _chapter; }
 	void startChapter(byte chapter);
 	RunawaySaveState::MuseumItems &museum() { return _museum; }
 	RunawaySaveState::DesertItems &desert() { return _desert; }

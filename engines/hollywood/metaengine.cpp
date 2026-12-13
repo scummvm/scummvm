@@ -88,13 +88,7 @@ Common::Error HollywoodMetaEngine::createInstance(OSystem *syst, Engine **engine
 		if (ios) {
 #if defined(USE_MPEG4) && defined(USE_MAD)
 			const Common::Language selected = Common::parseLanguage(ConfMan.get("language"));
-			language = Common::EN_ANY;
-			for (Common::Language supported : kRunawayIOSLanguages) {
-				if (selected == supported) {
-					language = selected;
-					break;
-				}
-			}
+			language = runawayIOSLanguageIndex(selected) >= 0 ? selected : Common::EN_ANY;
 #else
 			return Common::Error(Common::kUnsupportedGameidError, _s("Runaway for iOS requires MPEG-4 video and MP3 audio support."));
 #endif

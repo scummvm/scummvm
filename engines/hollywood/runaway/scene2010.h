@@ -40,6 +40,7 @@ public:
 		_audio(audio), _codePage(codePage), _random("runawayOpening"), _speech(audio, _random) {}
 	bool load(byte chapter = 0, bool titleMovie = false);
 	bool loadEndingNarration(byte cue);
+	void reloadChapterTitle();
 	void start(uint32 now);
 	void update(uint32 now);
 	void skip(uint32 now);

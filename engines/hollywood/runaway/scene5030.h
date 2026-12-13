@@ -70,7 +70,6 @@ public:
 	byte actionCursor(byte id) const override;
 	RunawayVerb alternateVerb(byte id) const override;
 	Common::U32String actionCaption(byte hotspot, RunawayVerb verb, byte item) const override;
-	const Common::U32String &committedCaption() const override { return _committedCaption; }
 	const Common::U32String &subtitle() const override { return _action == kPeekConversation ? _interrogation.subtitle() : _speech.subtitle(); }
 	byte subtitleColor() const override { return _action == kPeekConversation ? _interrogation.subtitleColor() : _speech.subtitleColor(); }
 	bool busy() const override { return _inventory.handling() || _action != kNone || _transition.scene; }
@@ -180,7 +179,6 @@ private:
 	uint16 _speechSample = 0;
 	byte _inventorySpeechPose = 0;
 	RunawayInventory::Reply _nextInventoryReply = RunawayInventory::Reply(0);
-	Common::U32String _committedCaption;
 };
 
 } // End of namespace Runaway

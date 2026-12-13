@@ -24,7 +24,9 @@
 #include "common/util.h"
 
 #include "hollywood/resource.h"
+#include "hollywood/runaway/engine.h"
 #include "hollywood/runaway/graphics.h"
+#include "hollywood/runaway/ios.h"
 #include "hollywood/runaway/navigation.h"
 
 namespace Hollywood {
@@ -59,9 +61,14 @@ bool loadRunawaySurface(const Common::Path &path, int width, int height, Graphic
 	return readRunawayFile(path, pixels) && decodeSurface(pixels, width, height, surface);
 }
 
+bool readRunawayArtwork(ChunkArchive &archive, uint chunk, Common::Array<byte> &data) {
+	const RunawayIOSResources *ios = RunawayEngine::getIOSResources();
+	return (ios && ios->readArtwork(archive.fileName(), chunk, data)) || archive.readVariableChunk(chunk, data);
+}
+
 bool loadRunawaySurface(ChunkArchive &archive, uint chunk, int width, int height, Graphics::ManagedSurface &surface) {
 	Common::Array<byte> pixels;
-	return archive.readVariableChunk(chunk, pixels) && decodeSurface(pixels, width, height, surface);
+	return readRunawayArtwork(archive, chunk, pixels) && decodeSurface(pixels, width, height, surface);
 }
 
 bool loadRunawayMask(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps, uint chunk) {
@@ -216,31 +223,35 @@ void RunawayAnimation::draw(Graphics::ManagedSurface &surface, uint frame, int c
 	}
 }
 
-static bool readGlobalChunk(Common::File &file, uint chunk, Common::Array<byte> &data) {
-	if (chunk >= 500 || file.size() < 4010 || !file.seek(10))
-		return false;
-	// The first offset points immediately past both tables, even when the
-	// first chunk is empty. Do not mistake retail configuration bytes for offsets.
-	uint prefix = 10;
-	if (file.readUint32LE() != 4010) {
-		prefix = 20;
-		if (!file.seek(prefix) || file.readUint32LE() != 4020)
-			return false;
-	}
-	if (!file.seek(prefix + chunk * 4))
+bool readRunawayIndexedChunk(Common::SeekableReadStream &file, uint headerSize, uint count, uint chunk, Common::Array<byte> &data) {
+	if (chunk >= count || !file.seek(headerSize + chunk * 4))
 		return false;
 	const uint32 offset = file.readUint32LE();
-	if (!file.seek(prefix + 500 * 4 + chunk * 4))
+	if (!file.seek(headerSize + (count + chunk) * 4))
 		return false;
 	const uint32 size = file.readUint32LE();
-	if (file.err() || !size || size > 16 * 1024 * 1024 || offset < prefix + 4000 || offset > file.size() || size > file.size() - offset ||
-			!file.seek(offset))
+	if (file.err() || !size || size > 16 * 1024 * 1024 || offset < headerSize + count * 8 ||
+			offset > file.size() || size > file.size() - offset || !file.seek(offset))
 		return false;
 	data.resize(size);
 	return file.read(data.data(), size) == size;
 }
 
+static bool readGlobalChunk(Common::File &file, uint chunk, Common::Array<byte> &data) {
+	// The first offset follows both tables, even when the first chunk is empty.
+	if (file.size() < 4010 || !file.seek(10))
+		return false;
+	if (file.readUint32LE() == 4010)
+		return readRunawayIndexedChunk(file, 10, 500, chunk, data);
+	return file.seek(20) && file.readUint32LE() == 4020 && readRunawayIndexedChunk(file, 20, 500, chunk, data);
+}
+
 bool readRunawayGlobalChunk(uint chunk, Common::Array<byte> &data) {
+	if (chunk == 159) {
+		const RunawayIOSResources *ios = RunawayEngine::getIOSResources();
+		if (ios && ios->readArtwork("RESOURCE.000", chunk, data))
+			return true;
+	}
 	Common::File file;
 	return file.open("RESOURCE.000") && readGlobalChunk(file, chunk, data);
 }
