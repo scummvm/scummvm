@@ -240,7 +240,16 @@ void Sc13Controller::onShow() {
 	_bridge = _scene->findAniObjectById(ANI_BRIDGE, 0);
 	_heroLeft = true;
 	MovGraphLink *link = _scene->_motionController->getGraphLink(sO_Bridge);
-	if (!isState(sO_Bridge, sO_Convoluted)) {
+	bool closed = isState(sO_Bridge, sO_Convoluted);
+	if (g_ngi->_gameVersion >= 201611) {
+		// 201611 (1.0.4 185000): the handle statics decide too, not only the saved bridge state
+		closed = true;
+		if (!isState(sO_Bridge, sO_Convoluted) || _handleR->getStaticsId() == ST_HDLR_DOWN_GUM)
+			closed = _handleL->getStaticsId() == ST_HDLL_HAMMER;
+		if (!closed)
+			g_ngi->setState(sO_Bridge, sO_Unconvoluted);
+	}
+	if (!closed) {
 		_guard->_flags &= ~4;
 		_bridge->stopMovement();
 		_bridge->moveToStaticChain(ST_BDG_OPEN2);
