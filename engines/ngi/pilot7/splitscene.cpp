@@ -71,6 +71,11 @@ void SplitScene::render(bool clear) {
 		_divider->render(_viewports._dest1[2] + 1, _viewports._dest1[1], 0, 0);
 }
 
+// Scene_drawViaRender (43F2D0)
+void SplitScene::draw() {
+	render(false);
+}
+
 } // End of namespace Pilot7
 
 } // End of namespace NGI

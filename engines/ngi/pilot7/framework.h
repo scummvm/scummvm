@@ -183,6 +183,7 @@ public:
 	bool setViewports(const SplitViewports &viewports);
 
 	void render(bool clear = true) override;
+	void draw() override;
 
 	SplitViewports _viewports;
 	/** +264: the texture of the divider picture, null without one */
