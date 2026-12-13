@@ -435,6 +435,65 @@ void scene02_drawProgress();
 void scene12_drawProgress();
 void scene18_drawProgress();
 
+// ---- S2 ----
+
+// The fencer of scene 10 (Fencer, vtable 4685E0, 0x9C bytes; player 478638, computer 478598)
+struct Fencer {
+	int _lives;				// +4
+	int _nMaxLives;			// +8
+	int _nMouseSensivity;	// +12
+	int _flags;				// +16 bit 1 the computer plays, bit 2 busy
+	AniObject *_ani;		// +20
+	Fencer *_opponent;		// +24
+	int _aniId;				// +28
+	int _uIdStepFw;			// +32
+	int _uIdStepBk;			// +36
+	int _uIdPrick;			// +40
+	int _uIdPrickFw;		// +44
+	int _uIdBlock;			// +48
+	int _uIdBlockBk;		// +52
+	int _uIdWound;			// +56
+	int _uIdDie;			// +60
+	int _uIdStaticsNorm;	// +64
+	int _nPrickDx;			// +68
+	int _nWoundDist;		// +72
+	int _nMinDist;			// +76
+	int _nCenterOfsDx;		// +80
+	int _nStateDelay;		// +84
+	int _nOffenseParam;		// +88
+	int _nDefenseParam;		// +92
+	int _nFlexibility;		// +96
+	int _aggression;		// +100
+	int _awareness;			// +104
+	int _nMaxAwareness;		// +108
+	int _nMinAwareness;		// +112
+	int _nMaxAggression;	// +116
+	int _nMinAggression;	// +120
+	int _nWoundAggressionInc;	// +124
+	int _nWoundAwarenessInc;	// +128
+	int _nAttackAggressionInc;	// +132
+	int _nAttackAwarenessInc;	// +136
+	int _nMaxPricksSkipped;	// +140
+	int _pricksSkipped;		// +144
+	int _stateTimer;		// +148
+	int _centerX;			// +152
+};
+
+// `this` is the first argument
+void Fencer_ctor(Fencer *f);
+void Fencer_dtor(Fencer *f);
+void Fencer_init(Fencer *f);
+int Fencer_load(Fencer *f, GameVar *node);
+void Fencer_addAwareness(Fencer *f, int value);
+void Fencer_addAggression(Fencer *f, int value);
+void Fencer_attack(Fencer *f);
+void Fencer_block(Fencer *f);
+int Fencer_getHit(Fencer *f);
+void Fencer_reactToAttack(Fencer *f);
+void Fencer_update(Fencer *f);
+
+// ---- end S2 ----
+
 } // End of namespace Pilot7
 
 } // End of namespace NGI
