@@ -412,6 +412,8 @@ public:
 	void deleteQueueById(int id);
 	void removeQueueById(int id);
 	void disableQueueById(int id);
+	/** GlobalMessageQueueList_deleteAllById (403F60): the queues of the data id and their commands */
+	void deleteAllById(int dataId);
 	/** `msg` becomes owned by `this` */
 	void addMessageQueue(MessageQueue *msg);
 	void clear();
@@ -439,6 +441,10 @@ void clearMessageHandlers();
 void processMessages();
 void updateGlobalMessageQueue(int id, int objid);
 void clearMessages();
+/** exCommandList_removeByParId (4328E0): the pending commands of the queue (_parId), the count */
+int exCommandList_removeByParId(int parId);
+/** exCommandList_removeByCmdAndNum (432940): the pending commands of kind and number, the count */
+int exCommandList_removeByCmdAndNum(int cmd, int messageNum);
 void clearGlobalMessageQueueList();
 void clearGlobalMessageQueueList1();
 /** Id of a queue of the Android build (_gameVersion >= 201509); never given twice */
