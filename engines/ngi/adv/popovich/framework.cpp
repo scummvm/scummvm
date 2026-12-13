@@ -1228,22 +1228,37 @@ bool dib_scale(DibImage &dst, const DibImage &src, double factor) {
 	return true;
 }
 
+// The screen as a 32 bit image 0xAARRGGBB, whatever the format of the screen is
+static void screen_toDib(DibImage &image) {
+	const Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+
+	image._width = surface.w;
+	image._height = surface.h;
+	image._pixels.resize(surface.w * surface.h);
+
+	for (int y = 0; y < surface.h; y++) {
+		for (int x = 0; x < surface.w; x++) {
+			uint32 pixel;
+
+			if (surface.format.bytesPerPixel == 4)
+				pixel = *reinterpret_cast<const uint32 *>(surface.getBasePtr(x, y));
+			else
+				pixel = *reinterpret_cast<const uint16 *>(surface.getBasePtr(x, y));
+
+			byte a, r, g, b;
+
+			surface.format.colorToARGB(pixel, a, r, g, b);
+			image._pixels[y * surface.w + x] = b | (g << 8) | (r << 16) | (static_cast<uint32>(a) << 24);
+		}
+	}
+}
+
 // screen_makeThumbnail (404B00): the frame scaled by 0.14, 112x84 of 800x600
 void screen_makeThumbnail(DibImage &result) {
-	const Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
 	DibImage frame;
 
-	frame._width = surface.w;
-	frame._height = surface.h;
-
 	// the frame is a 32 bit image; the channels of a pixel are averaged one by one
-	if (surface.format.bytesPerPixel == 4) {
-		frame._pixels.resize(surface.w * surface.h);
-
-		for (int y = 0; y < surface.h; y++)
-			memcpy(&frame._pixels[y * surface.w], surface.getBasePtr(0, y), surface.w * 4);
-	}
-
+	screen_toDib(frame);
 	dib_scale(result, frame, static_cast<float>(0.14));
 }
 
@@ -1268,20 +1283,10 @@ static Bitmap *bitmapFromDib(const DibImage &image) {
 
 // menu_makeBackdrop (404C10): the scene darkened to half, with the picture, as background
 void menu_makeBackdrop(Scene *scene, const DibImage *picture) {
-	const Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
 	DibImage screen;
 
 	g_ngi->_currentScene->render();
-
-	screen._width = surface.w;
-	screen._height = surface.h;
-
-	if (surface.format.bytesPerPixel == 4) {
-		screen._pixels.resize(surface.w * surface.h);
-
-		for (int y = 0; y < surface.h; y++)
-			memcpy(&screen._pixels[y * surface.w], surface.getBasePtr(0, y), surface.w * 4);
-	}
+	screen_toDib(screen);
 
 	for (uint i = 0; i < screen._pixels.size(); i++) {
 		const uint32 pixel = screen._pixels[i];
