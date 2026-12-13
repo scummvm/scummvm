@@ -124,7 +124,8 @@ void Ultima5Engine::applyGameSettings() {
 }
 
 bool Ultima5Engine::canSaveGameStateCurrently(Common::U32String *) {
-	return dynamic_cast<Views::Game *>(focusedView()) != nullptr;
+	const Views::Game *game = dynamic_cast<Views::Game *>(focusedView());
+	return game != nullptr && !game->inCombat();
 }
 
 bool Ultima5Engine::canLoadGameStateCurrently(Common::U32String *) {
@@ -147,6 +148,12 @@ Common::Error Ultima5Engine::syncGame(Common::Serializer &s) {
 			log->clear();
 		_world.unload();
 		_location.unload();
+
+		// A fight that was going on isn't carried over
+		Views::Game *game = dynamic_cast<Views::Game *>(findView("Game"));
+		if (game)
+			game->reset();
+
 		replaceView(_savegame.hasActiveGame() ? "Game" : "Title", true);
 	}
 

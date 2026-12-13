@@ -196,6 +196,16 @@ public:
 	 */
 	void startEndgame();
 
+	/**
+	 * Returns true if a fight is going on
+	 */
+	bool inCombat() const;
+
+	/**
+	 * Drops whatever was going on, such as a fight, when a game is loaded
+	 */
+	void reset();
+
 	void draw() override;
 	void timeout() override;
 	bool msgKeypress(const KeypressMessage &msg) override;

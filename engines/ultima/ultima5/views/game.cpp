@@ -679,6 +679,18 @@ void Game::drawMap() {
 	}
 }
 
+bool Game::inCombat() const {
+	return dynamic_cast<const Interactions::Combat *>(_interaction.get()) != nullptr;
+}
+
+void Game::reset() {
+	_interaction.reset();
+	_sleeping = false;
+	_harpsichordProgress = 0;
+	_shakeSteps = 0;
+	redraw();
+}
+
 void Game::startInteraction(Interactions::Interaction *interaction) {
 	_interaction.reset(interaction);
 	redraw();
