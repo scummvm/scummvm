@@ -42,6 +42,8 @@ namespace NGI {
 
 namespace Popovich {
 
+int g_krukSelected = 0; // 47F8A0: ANI_INV_KRUK was the selected item
+
 namespace {
 
 enum {
@@ -92,7 +94,6 @@ double s_flickerStep; // 47F820
 double s_flickerPhase; // 47F828
 double s_flickerJitter; // 47F830
 int s_flickerPeriod; // 47F838
-int s_krukSelected; // 47F8A0: ANI_INV_KRUK was the selected item
 
 // scene51_videoPlayerCtor (41D6F0), scalar deleting dtor (41D710), dtor (41D730): the scene
 // changes when the movie is over
@@ -150,17 +151,17 @@ void fishingPole_combineInventory() {
 	Inventory2 *inventory = getGameLoaderInventory();
 
 	if (inventory->getSelectedItemId() == ANI_INV_KRUK) {
-		s_krukSelected = 1;
-	} else if (!s_krukSelected) {
+		g_krukSelected = 1;
+	} else if (!g_krukSelected) {
 		return;
 	}
 
 	if (inventory->getSelectedItemId() == ANI_INV_POLE) {
 		inventory_joinItems(ANI_INV_KRUK, ANI_INV_POLE, ANI_INV_FISHINGPOLE);
-		s_krukSelected = 0;
-	} else if (s_krukSelected) {
+		g_krukSelected = 0;
+	} else if (g_krukSelected) {
 		if (inventory->getSelectedItemId() != ANI_INV_KRUK)
-			s_krukSelected = 0;
+			g_krukSelected = 0;
 	}
 }
 
@@ -265,7 +266,7 @@ void scene51_initScene(Scene *sc) {
 	s_flickerPhase = 0.0;
 	s_flickerJitter = 3.0;
 	s_flickerPeriod = 4;
-	s_krukSelected = 0;
+	g_krukSelected = 0;
 
 	MctlCompound *compound = getSc2MctlCompoundBySceneId(sc->_sceneId);
 	Scene *previous = g_ngi->_currentScene;

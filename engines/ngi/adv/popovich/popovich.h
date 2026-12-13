@@ -209,6 +209,7 @@ int scene51_handler(Command *cmd); // 0x41D150
 int scene51_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x41D0F0
 void scene51_flickerLights(); // 0x41D120
 void fishingPole_combineInventory(); // 0x41D960, also called by scene 52
+extern int g_krukSelected; // 0x47F8A0, set by scenes 51 and 52
 
 // SC_52
 void scene52_initScene(Scene *sc); // 0x41DEA0
