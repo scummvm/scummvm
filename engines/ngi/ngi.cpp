@@ -548,8 +548,9 @@ Common::Error NGIEngine::startXmlGame() {
 		return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
 	if (_taskManager)
 		_taskManager->onShow(); // CTaskManager::OnShow (159428)
-	// the pointer pictures are not drawn on the device (+116 of CCursorController)
-	if (_gameLoader->_inputController)
+	// CSplashScreenController::StartGame (1A7588) hides the pointer pictures (+116); D6401: kept for
+	// the tests only (noRandom, clock), the desktop shows them as Windows does (D47)
+	if (_gameLoader->_inputController && (determinismActive() || DebugMan.isDebugChannelEnabled(kDebugClock)))
 		_gameLoader->_inputController->_pointerShown = false;
 	return Common::kNoError;
 }
