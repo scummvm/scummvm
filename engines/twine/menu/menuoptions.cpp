@@ -168,7 +168,9 @@ bool MenuOptions::showLba2Slideshow() {
 		}
 		palette.set(12, 255, 255, 255);
 		_engine->_screens->clearScreen();
-		_engine->_frontVideoBuffer.blitFrom(image, Common::Point((_engine->width() - image.w) / 2, (_engine->height() - image.h) / 2));
+		Common::Rect area = image.getBounds();
+		area.moveTo((_engine->width() - image.w) / 2, (_engine->height() - image.h) / 2);
+		_engine->blitToFront(image.rawSurface(), image.getBounds(), area);
 		_engine->_screens->fadeToPal(palette);
 		if (_engine->_text->drawTextProgressive((TextId)(900 + i), false, false) || _engine->delaySkip(_engine->toSeconds(4))) {
 			finished = false;
