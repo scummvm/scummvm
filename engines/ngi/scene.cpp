@@ -90,6 +90,17 @@ Scene *NGIEngine::findScene(int sceneId) {
 	return _gameProject->findScene(sceneId);
 }
 
+// findSceneEnsureLoaded (446900)
+Scene *NGIEngine::findSceneEnsureLoaded(int sceneId) {
+	Sc2 *sc2 = _gameLoader->getSc2BySceneId(sceneId);
+	Scene *scene = findScene(sceneId);
+
+	if (sc2 && !sc2->_isLoaded)
+		_gameLoader->loadScene(sceneId);
+
+	return scene;
+}
+
 Scene *NGIEngine::findLoadedScene(int sceneId) {
 	if (sceneId == 0 && _inventory)
 		return _inventory;
@@ -1629,6 +1640,15 @@ void Scene::render(bool clear) {
 
 	updateScrolling();
 
+	drawObjects();
+}
+
+// Scene_draw (43D5D0)
+void Scene::draw() {
+	drawObjects();
+}
+
+void Scene::drawObjects() {
 	drawContent(60000, 0, true);
 
 	sortRenderables(_renderableAnis);

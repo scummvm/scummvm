@@ -283,6 +283,10 @@ class Scene : public Background {
 	using GameObject::init;
 	void init();
 	virtual void render(bool clear = true);
+	/** Scene_draw (43D5D0, slot 5), 200408: render without the scrolling update */
+	virtual void draw();
+	/** The objects of the Windows render, in z order (Scene_draw, Scene_render after the scrolling) */
+	void drawObjects();
 	void renderMiddleLayer();
 	void renderShown(VisibleObject *object);
 	/** CScene::RenderDbg: outlines, enabled with --debugflags=bounds */

@@ -487,6 +487,8 @@ public:
 	void updateSceneLogic(uint32 elapsed);
 	bool doSetScene(const Entrance &entrance);
 	Scene *findScene(int sceneId);
+	/** findSceneEnsureLoaded (446900): findScene, then the loader loads the scene (200408) */
+	Scene *findSceneEnsureLoaded(int sceneId);
 	/** The scene if it is loaded already (findScene loads it otherwise); the inventory is scene 0 */
 	Scene *findLoadedScene(int sceneId);
 
