@@ -176,13 +176,16 @@ void MainMenuController::enableDebugMenu() {
 // CMainMenu::InitButtons (19BD58)
 void MainMenuController::initButtons() {
 	GuiElement *button = nullptr;
+	const bool v202104 = g_ngi->_gameVersion >= 202104;
+	const float gcX = v202104 ? 346.0f : 372.0f;
+	const float gcY = g_ngi->_gameVersion >= 201611 ? 493.0f : 492.0f;
 	if (g_ngi->settings().getIsFull() || g_ngi->settings().isChapterUnlocked(9)) {
 		if ((button = guiElement(_scene, "BTN_MNU_CONTINUE")))
 			button->setPos(197, 147);
 		if ((button = guiElement(_scene, "BTN_MNU_RESTART")))
 			button->setPos(264, 222);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
-			button->setPos(372, 492);
+			button->setPos(gcX, gcY);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
 			button->showAndActivate();
 		if ((button = guiElement(_scene, "BTN_MNU_MAIL")))
@@ -197,7 +200,7 @@ void MainMenuController::initButtons() {
 		if ((button = guiElement(_scene, "BTN_MNU_RESTART")))
 			button->setPos(264, 182);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
-			button->setPos(372, 492);
+			button->setPos(gcX, gcY);
 		if ((button = guiElement(_scene, "BTN_MNU_GC")))
 			button->showAndActivate();
 		if ((button = guiElement(_scene, "BTN_MNU_MAIL")))
@@ -208,12 +211,15 @@ void MainMenuController::initButtons() {
 			button->showAndActivate();
 	}
 
-	const bool connected = platformQuery("PP_FB_isConnected");
-	if ((button = guiElement(_scene, "BTN_MNU_FACEBOOK"))) {
-		if (connected)
-			button->deactivate();
-		else
-			button->activate();
+	// the Facebook button is gone in 202104
+	if (!v202104) {
+		const bool connected = platformQuery("PP_FB_isConnected");
+		if ((button = guiElement(_scene, "BTN_MNU_FACEBOOK"))) {
+			if (connected)
+				button->deactivate();
+			else
+				button->activate();
+		}
 	}
 }
 
@@ -225,6 +231,16 @@ void MainMenuController::onShow() {
 		enableDebugMenu();
 	initButtons();
 	_facebookTimer = 0;
+	if (g_ngi->_gameVersion >= 202104) {
+		// the More games button needs the internet
+		const bool online = platformQuery("PP_CheckInternetConnection");
+		if (GuiElement *moreGames = guiElement(_scene, "BTN_MNU_MORE_GAMES")) { // crash guard (D2901)
+			if (online)
+				moreGames->activate();
+			else
+				moreGames->deactivate();
+		}
+	}
 	_debugSequence.clear();
 }
 
@@ -232,7 +248,7 @@ void MainMenuController::onShow() {
 void MainMenuController::onUpdate(uint32 elapsed) {
 	FPGuiController::onUpdate(elapsed);
 	checkTutorial();
-	if (_facebookTimer != -1) {
+	if (g_ngi->_gameVersion < 202104 && _facebookTimer != -1) {
 		_facebookTimer += elapsed;
 		if (_facebookTimer > 499) {
 			_facebookTimer = 0;
@@ -249,7 +265,7 @@ void MainMenuController::onUpdate(uint32 elapsed) {
 
 // CMainMenu::OnRender (19ABCC)
 void MainMenuController::onRender(Common::Point scroll) {
-	if (_debugSequence.size() == 3) {
+	if (g_ngi->_gameVersion < 202104 && _debugSequence.size() == 3) {
 		XmlColor green;
 		green.r = 0.0f;
 		green.b = 0.0f;
@@ -257,6 +273,12 @@ void MainMenuController::onRender(Common::Point scroll) {
 		g_ngi->getFont("dbg.xml")->print(g_ngi->_backgroundSurface, "\xCF\xEE\xF1\xEB\xE5 \xEF\xE5\xF0\xE5\xE7\xE0\xEF\xF3\xF1\xEA\xE0 \xEF\xF0\xE8\xEB\xEE\xE6\xE5\xED\xE8\xFF \xEF\xEE\xEA\xF3\xEF\xEA\xE8 \xE1\xF3\xE4\xF3\xF2 \xEE\xF2\xEC\xE5\xED\xE5\xED\xFB",
 			100.0f, 200.0f, 200.0f, 0.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop, green, 0.0f);
 	}
+}
+
+// CMainMenu::OnRenderBottom (15D5AC)
+void MainMenuController::onRenderBottom(Common::Point scroll) {
+	if (g_ngi->_gameVersion >= 202104)
+		dimScreen(1.0f);
 }
 
 // CMainMenu::OnMessage (19C16C)
@@ -294,7 +316,7 @@ void MainMenuController::onGuiEvent(const Common::String &id, const Common::Stri
 			}
 		} else if (id == "BTN_MNU_RESTART") {
 			pushDialog(SC_CONFIRMATION, 2);
-		} else if (id == "BTN_MNU_ACHIEVE" || id == "BTN_MNU_GC") {
+		} else if (id == "BTN_MNU_ACHIEVE" || id == "BTN_MNU_GC" || (g_ngi->_gameVersion >= 201611 && id == "BTN_MNU_AMZN_GC")) {
 			// PP_CheckInternetConnection, PP_GC_IsAuthorized, PP_GC_ShowAchievements / PP_GC_Authenticate
 			// D126: our own list instead of the Google Play Games overlay
 			g_ngi->pushScene(SC_ACHIEVEMENTS);
@@ -304,27 +326,30 @@ void MainMenuController::onGuiEvent(const Common::String &id, const Common::Stri
 			showNotImplemented("Review link (PP_OpenLink)");
 		} else if (id == "BTN_MNU_MAIL") {
 			showNotImplemented("Mail link (PP_OpenLink)");
-		} else if (id == "BTN_MNU_FACEBOOK") {
+		} else if (id == "BTN_MNU_FACEBOOK" && g_ngi->_gameVersion < 202104) {
 			if (!platformQuery("PP_FB_isConnected")) {
 				showNotImplemented("Facebook login (PP_FB_Login)");
 			} else if (GuiElement *button = guiElement(_scene, "BTN_MNU_FACEBOOK")) {
 				button->deactivate();
 			}
 		} else if (id == "BTN_MNU_MORE_GAMES") {
-			showNotImplemented("More games (PP_UpsightContent)");
+			if (g_ngi->_gameVersion < 202104)
+				showNotImplemented("More games (PP_UpsightContent)");
+			else if (platformQuery("PP_CheckInternetConnection"))
+				showNotImplemented("More games (PP_ShowWebView, CSettings::GetMoreGamesLink)");
 		} else if (id == "BTN_MNU_GET_FULL") {
 			showNotImplemented("Get the full version (the upsell scene)");
 		}
 	}
 
 	if (event == "unpress_unactive") {
-		if (id == "BTN_MNU_FACEBOOK") {
+		if (id == "BTN_MNU_FACEBOOK" && g_ngi->_gameVersion < 202104) {
 			if (platformQuery("PP_FB_isConnected")) {
 				platformQuery("PP_FB_Logout");
 			} else if (GuiElement *button = guiElement(_scene, "BTN_MNU_FACEBOOK")) {
 				button->activate();
 			}
-		} else if (id == "BTN_MNU_GC") {
+		} else if (id == "BTN_MNU_GC" || (g_ngi->_gameVersion >= 201611 && id == "BTN_MNU_AMZN_GC")) {
 			if (platformQuery("PP_GC_IsAuthorized")) {
 				platformQuery("PP_GC_SignOut");
 			} else if (GuiElement *button = guiElement(_scene, "BTN_MNU_GC")) {
@@ -362,8 +387,12 @@ bool MainMenuController::onMouseLKeyUp(uint32 id, float x, float y) {
 	}
 
 	if (_debugSequence.size() == 3) {
-		g_ngi->settings().setDebugPurchase(true);
-		g_ngi->settings().preSave();
+		if (g_ngi->_gameVersion >= 202104) {
+			g_ngi->debugger().switchCheater();
+		} else {
+			g_ngi->settings().setDebugPurchase(true);
+			g_ngi->settings().preSave();
+		}
 	}
 	return true;
 }
