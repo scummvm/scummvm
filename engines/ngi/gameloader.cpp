@@ -232,8 +232,9 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 
 	if (_gameVar) {
 		GameVar *states = _gameVar->getSubVarByName("OBJSTATES");
-		GameVar *sg = states->getSubVarByName("SAVEGAME");
-		if (sg || (sg = states->addSubVarAsInt("SAVEGAME", 0)) != nullptr)
+		// guard: the original lookups accept a null node, pilot7.gam has no OBJSTATES
+		GameVar *sg = states ? states->getSubVarByName("SAVEGAME") : nullptr;
+		if (sg || (states && (sg = states->addSubVarAsInt("SAVEGAME", 0)) != nullptr))
 			sg->setSubVarAsInt("Entrance", entranceId);
 	}
 
@@ -482,6 +483,16 @@ int GameLoader::getSceneTagBySceneId(int sceneId, SceneTag **st) {
 
 	*st = nullptr;
 	return -1;
+}
+
+// GameLoader_getSc2BySceneId (4472C0)
+Sc2 *GameLoader::getSc2BySceneId(int sceneId) {
+	for (uint i = 0; i < _sc2array.size(); i++) {
+		if (_sc2array[i]._sceneId == static_cast<int16>(sceneId))
+			return &_sc2array[i];
+	}
+
+	return nullptr;
 }
 
 void GameLoader::applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo) {

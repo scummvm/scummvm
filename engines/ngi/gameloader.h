@@ -107,6 +107,8 @@ class GameLoader : public CObject {
 	bool updateContent(int counterdiff);
 
 	int getSceneTagBySceneId(int sceneId, SceneTag **st);
+	/** GameLoader_getSc2BySceneId (4472C0): the record of the scene, null without one */
+	Sc2 *getSc2BySceneId(int sceneId);
 	void applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo);
 	void saveScenePicAniInfos(int sceneId);
 	PicAniInfoList savePicAniInfos(Scene *sc, int flag1, int flag2);
