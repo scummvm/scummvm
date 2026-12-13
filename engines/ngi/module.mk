@@ -138,6 +138,69 @@ MODULE_OBJS = \
 	aw/pilot7/scrollscene.o \
 	aw/pilot7/splitscene.o \
 	aw/pilot7/ui.o \
+	adv/popovich/anihandler.o \
+	adv/popovich/aniobject.o \
+	adv/popovich/behavior.o \
+	adv/popovich/companions.o \
+	adv/popovich/cursor.o \
+	adv/popovich/dialog.o \
+	adv/popovich/eft.o \
+	adv/popovich/framework.o \
+	adv/popovich/gamevar.o \
+	adv/popovich/grid.o \
+	adv/popovich/gridobject.o \
+	adv/popovich/handlers.o \
+	adv/popovich/interact.o \
+	adv/popovich/inventory.o \
+	adv/popovich/loader.o \
+	adv/popovich/menus.o \
+	adv/popovich/movement.o \
+	adv/popovich/music.o \
+	adv/popovich/picture.o \
+	adv/popovich/scale.o \
+	adv/popovich/scene.o \
+	adv/popovich/sound.o \
+	adv/popovich/texture.o \
+	adv/popovich/ui.o \
+	adv/popovich/video.o \
+	adv/popovich/wave.o \
+	adv/popovich/xmlbuild.o \
+	adv/popovich/scene11.o \
+	adv/popovich/scene12.o \
+	adv/popovich/scene13.o \
+	adv/popovich/scene14.o \
+	adv/popovich/scene15.o \
+	adv/popovich/scene16.o \
+	adv/popovich/scene17.o \
+	adv/popovich/scene21.o \
+	adv/popovich/scene22.o \
+	adv/popovich/scene23.o \
+	adv/popovich/scene25.o \
+	adv/popovich/scene31.o \
+	adv/popovich/scene32.o \
+	adv/popovich/scene33.o \
+	adv/popovich/scene34.o \
+	adv/popovich/scene35.o \
+	adv/popovich/scene36.o \
+	adv/popovich/scene37.o \
+	adv/popovich/scene41.o \
+	adv/popovich/scene42.o \
+	adv/popovich/scene43.o \
+	adv/popovich/scene44.o \
+	adv/popovich/scene45.o \
+	adv/popovich/scene46.o \
+	adv/popovich/scene47.o \
+	adv/popovich/scene48.o \
+	adv/popovich/scene51.o \
+	adv/popovich/scene52.o \
+	adv/popovich/scene53.o \
+	adv/popovich/scene61.o \
+	adv/popovich/scene62.o \
+	adv/popovich/scene63.o \
+	adv/popovich/scene64.o \
+	adv/popovich/scene65.o \
+	adv/popovich/scene67.o \
+	adv/popovich/scene68.o \
 	adv/fullpipe/floaters.o \
 	adv/fullpipe/lift.o \
 	adv/fullpipe/module.o \
