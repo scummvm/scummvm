@@ -24,6 +24,7 @@
 #ifdef USE_OPENGL_GAME
 
 #include "backends/graphics/opengl/pipelines/pipeline.h"
+#include "common/algorithm.h"
 #include "common/textconsole.h"
 #include "graphics/managed_surface.h"
 #include "graphics/opengl/context.h"
@@ -51,7 +52,14 @@ OpenGLRenderer::~OpenGLRenderer() {
 	}
 	clearBodyTileCache();
 	if (_framebuffer) {
-		glDeleteFramebuffers(1, &_framebuffer);
+#ifdef USE_GLAD
+		if (_useExtFramebuffer) {
+			glDeleteFramebuffersEXT(1, &_framebuffer);
+		} else
+#endif
+		{
+			glDeleteFramebuffers(1, &_framebuffer);
+		}
 	}
 	const GLuint textures[] = {_colorTexture, _holomapTexture, _teleTexture, _copperTexture, _bayerTexture};
 	glDeleteTextures(ARRAYSIZE(textures), textures);
@@ -61,6 +69,11 @@ bool OpenGLRenderer::isAvailable() {
 	if (OpenGLContext.type != OpenGL::kContextGL || !OpenGLContext.isGLVersionOrHigher(1, 3)) {
 		return false;
 	}
+#ifdef USE_GLAD
+	if (GLAD_GL_EXT_framebuffer_object) {
+		return true;
+	}
+#endif
 	return OpenGLContext.framebufferObjectSupported;
 }
 
@@ -169,21 +182,35 @@ void OpenGLRenderer::createEffectTextures() {
 }
 
 bool OpenGLRenderer::init() {
-	if (MAX(_target.w, _target.h) > OpenGLContext.maxTextureSize) {
+	const int w = OpenGLContext.NPOTSupported ? _target.w : Common::nextHigher2<int>(_target.w);
+	const int h = OpenGLContext.NPOTSupported ? _target.h : Common::nextHigher2<int>(_target.h);
+	if (MAX(w, h) > OpenGLContext.maxTextureSize) {
 		return false;
 	}
+
+	auto genFramebuffers = glGenFramebuffers;
+	auto framebufferTexture2D = glFramebufferTexture2D;
+	auto checkFramebufferStatus = glCheckFramebufferStatus;
+#ifdef USE_GLAD
+	_useExtFramebuffer = !OpenGLContext.framebufferObjectSupported;
+	if (_useExtFramebuffer) {
+		genFramebuffers = glGenFramebuffersEXT;
+		framebufferTexture2D = glFramebufferTexture2DEXT;
+		checkFramebufferStatus = glCheckFramebufferStatusEXT;
+	}
+#endif
 
 	glPushAttrib(GL_TEXTURE_BIT);
 	glActiveTexture(GL_TEXTURE0);
 	glGenTextures(1, &_colorTexture);
 	configureTexture(_colorTexture, GL_CLAMP_TO_EDGE);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _target.w, _target.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
 	// Read back palette indices and coverage without drawing into the window.
-	glGenFramebuffers(1, &_framebuffer);
+	genFramebuffers(1, &_framebuffer);
 	bindFramebuffer();
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _colorTexture, 0);
-	const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+	framebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _colorTexture, 0);
+	const bool complete = checkFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
 	restoreFramebuffer();
 
 	if (complete) {
@@ -196,12 +223,25 @@ bool OpenGLRenderer::init() {
 }
 
 void OpenGLRenderer::bindFramebuffer() {
+#ifdef USE_GLAD
+	if (_useExtFramebuffer) {
+		glGetIntegerv(GL_FRAMEBUFFER_BINDING_EXT, &_prevDrawFramebuffer);
+		glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, _framebuffer);
+		return;
+	}
+#endif
 	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &_prevDrawFramebuffer);
 	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &_prevReadFramebuffer);
 	glBindFramebuffer(GL_FRAMEBUFFER, _framebuffer);
 }
 
 void OpenGLRenderer::restoreFramebuffer() const {
+#ifdef USE_GLAD
+	if (_useExtFramebuffer) {
+		glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, _prevDrawFramebuffer);
+		return;
+	}
+#endif
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _prevDrawFramebuffer);
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, _prevReadFramebuffer);
 }
