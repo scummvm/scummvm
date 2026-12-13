@@ -138,6 +138,13 @@ namespace NGI {
 	gid, version, line \
 }
 
+// The same with a game id, for the games that run (one file)
+#define NGI_GAME_GID(id, file, md5, size, lang, gid, version, line) { \
+	{ id, nullptr, AD_ENTRY1s(file, md5, size), \
+	  lang, Common::kPlatformWindows, ADGF_UNSTABLE | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
+	gid, version, line \
+}
+
 static const NGIGameDescription gameDescriptions[] = {
 
 	// Twigger. No .gam file; both languages are on one CD
@@ -575,7 +582,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// 3 богатыря. Алеша Попович и Тугарин Змей
 	// 2005/02. Pipe Studio
-	NGI_GAME("popovich", "popovich.xml", "5332882d385ee6287f0071f3ec712616", 671344, Common::RU_RUS, 200502, kLineClassic),
+	NGI_GAME_GID("popovich", "popovich.xml", "5332882d385ee6287f0071f3ec712616", 671344,
+				 Common::RU_RUS, GID_POPOVICH, 200502, kLineClassic),
 
 	// Братья Пилоты. Загадка атлантической сельди
 	// 2006/01. Pipe Studio
