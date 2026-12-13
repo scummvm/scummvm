@@ -19,6 +19,9 @@
  *
  */
 
+#include "common/debug.h"
+#include "common/debug-channels.h"
+
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -69,6 +72,8 @@ void intro_setFinished() {
 
 // ModalIntro_finish (42CCA0)
 static void introFinish() {
+	debugC(1, kDebugInfo, "INFO t %u intro: finished, the hub 321 follows", g_system->getMillis());
+
 	g_ngi->_gameLoader->unloadScene(3578);
 
 	g_ngi->_currentScene = g_ngi->findScene(321);
@@ -110,6 +115,12 @@ IntroModal::~IntroModal() {
 
 // the video modal (ModalVideoPlayer_ctor, 42D890) is put on top of the parent
 static void playVideo(BaseModalObject *parent, const char *name) {
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), name);
+
+	// the headless recorder cannot time a video: the flag skipIntro ends it at once
+	if (DebugMan.isDebugChannelEnabled(kDebugSkipIntro))
+		return;
+
 	ModalVideoPlayer *player = new ModalVideoPlayer();
 
 	g_ngi->_modalObject = player;
@@ -119,6 +130,9 @@ static void playVideo(BaseModalObject *parent, const char *name) {
 
 // intro_init (42C910)
 bool IntroModal::init(int counterdiff) {
+	debugC(1, kDebugInfo, "INFO t %u intro: init flags %x counter %d fade %d active %d", g_system->getMillis(), _flags, _counter, _fade,
+			g_titleActive);
+
 	if (!g_titleActive) {
 		if (!_fade) {
 			introFinish();
