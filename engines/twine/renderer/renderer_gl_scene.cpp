@@ -35,6 +35,7 @@ GLSceneRenderer::GLSceneRenderer(Graphics::ManagedSurface &target, bool gpuMater
 
 GLSceneRenderer::~GLSceneRenderer() {
 	if (OpenGLContext.type != OpenGL::kContextNone) {
+		endDialogue();
 		glDeleteTextures(1, &_workTexture);
 		glDeleteTextures(1, &_spriteTexture);
 		glDeleteTextures(1, &_imageTexture);
@@ -173,6 +174,89 @@ bool GLSceneRenderer::blitSurface(const Graphics::Surface &surface, const Common
 	return true;
 }
 
+void GLSceneRenderer::drawPoints(const Common::Array<ComputedVertex> &points, const Common::Rect &bounds) {
+	if (points.empty())
+		return;
+	_spans.resize(0);
+	for (const ComputedVertex &point : points)
+		_spans.push_back({point.x + 0.5f, point.y + 0.5f, (float)point.intensity, 0, 0});
+	DrawParams params;
+	params.mode = kMatFlat;
+	params.bounds = bounds;
+	beginDraw(bounds);
+	drawPrimitive(kPoints, _spans.data(), _spans.size(), params);
+	extendDirty(bounds);
+	endDraw();
+}
+
+void GLSceneRenderer::drawSpans(const Common::Array<Common::Rect> &spans, byte color) {
+	if (spans.empty())
+		return;
+	_spans.resize(0);
+	DrawParams params;
+	params.mode = kMatFlat;
+	params.color = color;
+	params.bounds = spans.front();
+	for (const Common::Rect &rect : spans) {
+		appendQuad(_spans, rect, 0, 0, 0, 0);
+		params.bounds.extend(rect);
+	}
+	for (Vertex &v : _spans)
+		v.value = color;
+	beginDraw(params.bounds);
+	drawPrimitive(kTriangles, _spans.data(), _spans.size(), params);
+	extendDirty(params.bounds);
+	endDraw();
+}
+
+bool GLSceneRenderer::beginDialogue(const Common::Rect &caption) {
+	if (!_scene || _savedWork)
+		return false;
+	beginDraw(_target.getBounds());
+	// saveFrontBuffer() will populate the dialogue page immediately afterwards.
+	_savedWork = _workTexture;
+	_workTexture = createSceneTexture(_textureWidth, _textureHeight);
+	_caption = caption;
+	_caption.clip(_target.getBounds());
+	if (!_caption.isEmpty())
+		_captionTexture = createSceneTexture(OpenGLContext.NPOTSupported ? _caption.width() : Common::nextHigher2<int>(_caption.width()),
+		                                    OpenGLContext.NPOTSupported ? _caption.height() : Common::nextHigher2<int>(_caption.height()));
+	endDraw();
+	return true;
+}
+
+void GLSceneRenderer::beginSpeakerFrame() {
+	beginScene(*_work, false);
+	if (_captionTexture) {
+		beginDraw(_caption);
+		glBindTexture(GL_TEXTURE_2D, _captionTexture);
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, _caption.left, _target.h - _caption.bottom, _caption.width(), _caption.height());
+		endDraw();
+	}
+	SWAP(_savedWork, _workTexture);
+}
+
+void GLSceneRenderer::endSpeakerFrame() {
+	beginScene(*_work, false);
+	SWAP(_savedWork, _workTexture);
+	if (_captionTexture) {
+		beginDraw(_caption);
+		_spans.resize(0);
+		const int w = OpenGLContext.NPOTSupported ? _caption.width() : Common::nextHigher2<int>(_caption.width());
+		const int h = OpenGLContext.NPOTSupported ? _caption.height() : Common::nextHigher2<int>(_caption.height());
+		appendQuad(_spans, _caption, 0, (float)_caption.height() / h, (float)_caption.width() / w, 0);
+		drawTexture(_captionTexture, _spans.data(), _spans.size(), false);
+		extendDirty(_caption);
+		endDraw();
+	}
+}
+
+void GLSceneRenderer::endDialogue() {
+	glDeleteTextures(1, &_savedWork);
+	glDeleteTextures(1, &_captionTexture);
+	_savedWork = _captionTexture = 0;
+}
+
 void GLSceneRenderer::restoreBackground(const Common::Rect &rect, const byte *mask, int x, int y) {
 	Common::Rect area(rect);
 	area.clip(_target.getBounds());
@@ -221,6 +305,20 @@ void GLSceneRenderer::endBrickMasks() {
 		endDraw();
 		_maskSpans.resize(0);
 	}
+}
+
+void GLSceneRenderer::zoom(const Common::Rect &src) {
+	const Common::Rect dst = _target.getBounds();
+	beginDraw(dst);
+	if (!_zoomTexture)
+		_zoomTexture = createSceneTexture(_textureWidth / 2, _textureHeight / 2);
+	glBindTexture(GL_TEXTURE_2D, _zoomTexture);
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, src.left, _target.h - src.bottom, src.width(), src.height());
+	_spans.resize(0);
+	appendQuad(_spans, dst, 0, (float)src.height() / (_textureHeight / 2), (float)src.width() / (_textureWidth / 2), 0);
+	drawTexture(_zoomTexture, _spans.data(), _spans.size(), false);
+	extendDirty(dst);
+	endDraw();
 }
 
 void GLSceneRenderer::drawSprite(int x, int y, const Graphics::ManagedSurface &sprite) {

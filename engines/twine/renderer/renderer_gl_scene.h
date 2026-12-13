@@ -41,7 +41,14 @@ public:
 	void syncBuffers(bool workOnly) override = 0;
 	void saveBackground(const Common::Rect &rect) override;
 	void restoreBackground(const Common::Rect &rect, const byte *mask, int x, int y) override;
+	void drawPoints(const Common::Array<ComputedVertex> &points, const Common::Rect &bounds) override;
 	bool blitSurface(const Graphics::Surface &surface, const Common::Rect &src, const Common::Rect &dst) override;
+	void drawSpans(const Common::Array<Common::Rect> &spans, byte color) override;
+	bool beginDialogue(const Common::Rect &caption) override;
+	void beginSpeakerFrame() override;
+	void endSpeakerFrame() override;
+	void endDialogue() override;
+	void zoom(const Common::Rect &src) override;
 	bool drawScaledSprite(const Graphics::ManagedSurface &sprite, const Common::Rect &dst, const byte *table, uint32 generation) override;
 	void drawSprite(int x, int y, const Graphics::ManagedSurface &sprite) override;
 	void drawGraph(int x, int y, const byte *graph, const Common::Rect &clip) override;
@@ -75,6 +82,9 @@ private:
 	GLuint _translucencyTexture = 0;
 	uint32 _translucencyGeneration = 0;
 	GLuint _zoomTexture = 0;
+	GLuint _savedWork = 0;
+	GLuint _captionTexture = 0;
+	Common::Rect _caption;
 	GLuint _spriteTexture = 0;
 	int _imageWidth = 0;
 	int _imageHeight = 0;
