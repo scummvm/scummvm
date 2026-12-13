@@ -572,6 +572,144 @@ GameVar *GameVar::getSubVarByIndex(int idx) {
 	return sub;
 }
 
+// GameVar_getChildByAttrString (44CA40)
+GameVar *GameVar::getChildByAttrString(const char *name, const char *value) {
+	for (GameVar *child = _subVars; child; child = child->_nextVarObj) {
+		GameVar *attr = child->getAttr(name);
+
+		if (attr && attr->_varType == 2 && !scumm_stricmp(attr->_value.stringValue, value))
+			return child;
+	}
+
+	return nullptr;
+}
+
+// GameVar_getChildByAttrInt (44CAA0)
+GameVar *GameVar::getChildByAttrInt(const char *name, int value) {
+	for (GameVar *child = _subVars; child; child = child->_nextVarObj) {
+		GameVar *attr = child->getAttr(name);
+
+		if (attr && attr->_value.intValue == value)
+			return child;
+	}
+
+	return nullptr;
+}
+
+// GameVar_getAttr (44CCE0)
+GameVar *GameVar::getAttr(const char *name) {
+	for (GameVar *attr = _firstChild; attr; attr = attr->_nextVarObj) {
+		if (!scumm_stricmp(attr->_varName.c_str(), name))
+			return attr;
+	}
+
+	return nullptr;
+}
+
+// GameVar_getAttrAsInt (44CD20)
+int GameVar::getAttrAsInt(const char *name) {
+	GameVar *attr = getAttr(name);
+
+	if (!attr || attr->_varType != 0)
+		return 0;
+
+	return attr->_value.intValue;
+}
+
+// GameVar_getAttrAsFloat (44CD40)
+double GameVar::getAttrAsFloat(const char *name) {
+	GameVar *attr = getAttr(name);
+
+	if (!attr || attr->_varType != 1)
+		return 0.0;
+
+	return attr->_value.floatValue;
+}
+
+// GameVar_getAttrAsString (44CD70)
+const char *GameVar::getAttrAsString(const char *name) {
+	GameVar *attr = getAttr(name);
+
+	if (!attr || attr->_varType != 2)
+		return nullptr;
+
+	return attr->_value.stringValue;
+}
+
+// GameVar_addAttr (44CD90)
+bool GameVar::addAttr(GameVar *attr) {
+	GameVar *last = _firstChild;
+
+	if (last) {
+		for (GameVar *i = last->_nextVarObj; i; i = i->_nextVarObj)
+			last = i;
+
+		last->_nextVarObj = attr;
+		attr->_prevVarObj = last;
+		attr->_parentVarObj = this;
+
+		return true;
+	}
+
+	_firstChild = attr;
+	attr->_parentVarObj = this;
+
+	return true;
+}
+
+// GameVar_setAttrAsInt (44CDD0)
+bool GameVar::setAttrAsInt(const char *name, int value) {
+	GameVar *attr = getAttr(name);
+
+	if (attr) {
+		if (attr->_varType != 0)
+			return false;
+
+		attr->_value.intValue = value;
+
+		return true;
+	}
+
+	attr = new GameVar();
+	attr->_varType = 0;
+	attr->_value.intValue = value;
+	attr->_varName = name;
+
+	if (addAttr(attr))
+		return true;
+
+	delete attr;
+
+	return false;
+}
+
+// GameVar_setAttrAsString (44CED0)
+bool GameVar::setAttrAsString(const char *name, const char *value) {
+	GameVar *attr = getAttr(name);
+
+	if (attr) {
+		if (attr->_varType != 2)
+			return false;
+
+		free(attr->_value.stringValue);
+		attr->_value.stringValue = scumm_strdup(value);
+
+		return true;
+	}
+
+	attr = new GameVar();
+	attr->_varType = 2;
+	attr->_varName = name;
+	attr->_value.stringValue = scumm_strdup(value);
+
+	if (addAttr(attr))
+		return true;
+
+	delete attr;
+
+	return false;
+}
+
 bool PicAniInfo::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "PicAniInfo::load()");
 
