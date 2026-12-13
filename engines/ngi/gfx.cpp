@@ -1227,6 +1227,83 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 		target.blitFrom(*_bitmap->_surface, origin);
 }
 
+// Opaque and clear pixels are drawn here, the rest by blitFrom: same result, cheaper
+static bool blitRgbaFast(Graphics::ManagedSurface &target, const Graphics::ManagedSurface &src, const Common::Rect &srcRect, const Common::Point &destPos) {
+	const Graphics::PixelFormat &sf = src.format;
+	const Graphics::PixelFormat &df = target.format;
+	if (src.hasTransparentColor() || sf.bytesPerPixel != 4 || sf.aBits() != 8 || sf.rBits() != 8 || sf.gBits() != 8 || sf.bBits() != 8)
+		return false;
+	if (df.bytesPerPixel != 2 && df.bytesPerPixel != 4)
+		return false;
+
+	struct Tables {
+		Graphics::PixelFormat format;
+		uint32 red[256];
+		uint32 green[256];
+		uint32 blue[256];
+		uint32 alpha;
+	};
+	static Tables tables;
+	if (!(tables.format == df)) {
+		tables.format = df;
+		for (uint i = 0; i < 256; i++) {
+			tables.red[i] = df.ARGBToColor(0, i, 0, 0);
+			tables.green[i] = df.ARGBToColor(0, 0, i, 0);
+			tables.blue[i] = df.ARGBToColor(0, 0, 0, i);
+		}
+		tables.alpha = df.ARGBToColor(255, 0, 0, 0);
+	}
+
+	const Common::Rect destRect(destPos.x, destPos.y, destPos.x + srcRect.width(), destPos.y + srcRect.height());
+	Common::Rect visible = destRect;
+	visible.clip(Common::Rect(target.w, target.h));
+	if (visible.isEmpty())
+		return true;
+
+	const int shiftA = sf.aShift;
+	const int shiftR = sf.rShift;
+	const int shiftG = sf.gShift;
+	const int shiftB = sf.bShift;
+	const bool wide = df.bytesPerPixel == 4;
+	for (int y = visible.top; y < visible.bottom; y++) {
+		const int srcY = srcRect.top + y - destRect.top;
+		const int srcX = srcRect.left + visible.left - destRect.left;
+		const uint32 *srcP = static_cast<const uint32 *>(src.getBasePtr(srcX, srcY));
+		byte *destP = static_cast<byte *>(target.getBasePtr(visible.left, y));
+		int x = visible.left;
+		while (x < visible.right) {
+			const uint32 col = *srcP;
+			const uint32 alpha = (col >> shiftA) & 0xff;
+			if (alpha == 0xff) {
+				const uint32 value = tables.red[(col >> shiftR) & 0xff] | tables.green[(col >> shiftG) & 0xff] |
+					tables.blue[(col >> shiftB) & 0xff] | tables.alpha;
+				if (wide)
+					*reinterpret_cast<uint32 *>(destP) = value;
+				else
+					*reinterpret_cast<uint16 *>(destP) = static_cast<uint16>(value);
+			} else if (alpha != 0) {
+				int count = 1;
+				while (x + count < visible.right) {
+					const uint32 next = (srcP[count] >> shiftA) & 0xff;
+					if (next == 0 || next == 0xff)
+						break;
+					count++;
+				}
+				target.blitFrom(src, Common::Rect(srcX + x - visible.left, srcY, srcX + x - visible.left + count, srcY + 1), Common::Point(x, y));
+				srcP += count;
+				destP += count * df.bytesPerPixel;
+				x += count;
+				continue;
+			}
+			srcP++;
+			destP += df.bytesPerPixel;
+			x++;
+		}
+	}
+	target.addDirtyRect(destRect);
+	return true;
+}
+
 // CTexture::Render (no rotation) and RenderRotate: texture size times the scale at the top left,
 // rotation about the center; the window (u0, v0, u1, v1) picks the drawn part of the texture
 void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const RenderParams &params) const {
@@ -1234,7 +1311,9 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 		return;
 	const Common::Point screenPos = screenPosition(target, position);
 	if (params.isDefault()) {
-		target.blitFrom(*_bitmap->_surface, screenPos);
+		const Graphics::ManagedSurface &surface = *_bitmap->_surface;
+		if (!blitRgbaFast(target, surface, Common::Rect(surface.w, surface.h), screenPos))
+			target.blitFrom(surface, screenPos);
 		return;
 	}
 
@@ -1267,7 +1346,7 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 	if (!scaled && params.rotation == 0.0f) {
 		if (params.mirror)
 			target.simpleBlitFrom(part, origin, Graphics::FLIP_H, true);
-		else
+		else if (!blitRgbaFast(target, full, window, origin))
 			target.blitFrom(part, origin);
 		return;
 	}
