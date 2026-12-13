@@ -395,6 +395,11 @@ int global_messageHandler3(Command *cmd) {
 				g_ngi->_msgId = cmd->_invId;
 			}
 			return result;
+		case kMsgRButtonDown2004:
+			if (!g_ngi->usesEngine2004())
+				return result;
+
+			// fall through
 		case kMsgLButtonDown:
 			if (g_ngi->_gameLoader->_interactionController->_enabled && g_ngi->_currentScene) {
 				ani = g_ngi->_currentScene->findAniObjectAtPos(cmd->_sceneClickX, cmd->_sceneClickY);
@@ -426,18 +431,29 @@ int global_messageHandler3(Command *cmd) {
 				}
 			}
 			if (getSc2MctlCompoundBySceneId(g_ngi->_currentScene->_sceneId)->_isEnabled && cmd->_param <= 0) {
-				if (g_ngi->_msgX != cmd->_sceneClickX || g_ngi->_msgY != cmd->_sceneClickY) {
+				// the 2004 engine adds the scroll offset to the target of the left click and walks with a5 = 1
+				int walkX = cmd->_sceneClickX;
+				int walkY = cmd->_sceneClickY;
+				int walkFlag = 0;
+
+				if (g_ngi->usesEngine2004() && cmd->_messageNum == kMsgLButtonDown) {
+					walkX += g_ngi->_clickScrollX;
+					walkY += g_ngi->_clickScrollY;
+					walkFlag = 1;
+				}
+
+				if (g_ngi->_msgX != walkX || g_ngi->_msgY != walkY) {
 					ani = g_ngi->_currentScene->findAniObjectByCopy(g_ngi->_gameLoader->_heroId);
 					if (!ani || (ani->isIdle() && !(ani->_flags & 0x80) && !(ani->_flags & 0x100))) {
 						debugC(0, kDebugPathfinding, "WWW 1");
-						result = startWalkTo(g_ngi->_gameLoader->_heroId, -1, cmd->_sceneClickX, cmd->_sceneClickY, 0);
+						result = startWalkTo(g_ngi->_gameLoader->_heroId, -1, walkX, walkY, walkFlag);
 						if (result) {
 							Command *ex = new Command(g_ngi->_gameLoader->_heroId, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 
 							ex->_param = 1;
 							ex->_excFlags |= 3;
-							ex->_x = cmd->_sceneClickX;
-							ex->_y = cmd->_sceneClickY;
+							ex->_x = walkX;
+							ex->_y = walkY;
 							ex->postMessage();
 						}
 					}
@@ -516,6 +532,29 @@ int global_messageHandler3(Command *cmd) {
 	default:
 		return result;
 	}
+}
+
+// global_messageHandler4_postQueueHead (43E2B0)
+static int global_messageHandler4_postQueueHead(Command *cmd) {
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(cmd->_parentId, cmd->_param);
+
+	if (!ani)
+		return 0;
+
+	MessageQueue *mq = g_ngi->_globalMessageQueueList->getMessageQueueById(ani->_messageQueueId);
+
+	if (!mq)
+		return 0;
+
+	Command *head = mq->getCommandByIndex(0);
+
+	if (!head)
+		return 0;
+
+	mq->removeCommand(0, false);
+	head->postMessage();
+
+	return 1;
 }
 
 int global_messageHandler4(Command *cmd) {
@@ -749,6 +788,12 @@ int global_messageHandler4(Command *cmd) {
 
 	case kCmdUnused11:
 	case kCmdUnused12:
+		break;
+	case kCmdPostQueueHead:
+		if (!g_ngi->usesEngine2004())
+			return 0;
+
+		global_messageHandler4_postQueueHead(cmd);
 		break;
 	default:
 		return 0;

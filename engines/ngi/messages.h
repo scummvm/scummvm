@@ -55,6 +55,7 @@ enum CommandKind {
 	kCmdUnused11 = 11,            // no-op
 	kCmdUnused12 = 12,            // no-op
 	kCmdMessage = 17,             // Android MESSAGE, _messageNum selects the message
+	kCmdPostQueueHead = 23,       // 200408: posts the first command of the queue of the ani
 	kCmdQueue = 18,               // Android QUEUE
 	kCmdMoveToStatic = 19,
 	kCmdStartSliding = 20,        // Android START_SLIDING
@@ -106,6 +107,7 @@ enum MessageKind {
 	kMsgSetScene = 62,
 	kMsgResetDest = 64,           // Android MSG_RESETDEST
 	kMsgInventory = 65,           // _auxParam selects slide (10) or item click (11)
+	kMsgRButtonDown2004 = 38,     // 200408: the right button, handled as the left click without the scroll offset
 	kMsgRButtonDown = 107
 };
 

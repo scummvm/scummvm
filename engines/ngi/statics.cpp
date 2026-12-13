@@ -42,6 +42,14 @@
 
 namespace NGI {
 
+// The movement is mirrored: the original tests _currMovement, the 2004 engine also its id
+static bool isMirrored(const Movement *mov) {
+	if (!mov->_currMovement)
+		return false;
+
+	return !g_ngi->usesEngine2004() || mov->_currMovement->_id;
+}
+
 StepArray::StepArray() {
 	_currPointIndex = 0;
 	_isEos = false;
@@ -308,7 +316,7 @@ AniObject::AniObject(AniObject *src) : VisibleObject(src) {
 	for (uint i = 0; i < src->_movements.size(); i++) {
 		Movement *newmov;
 
-		if (g_ngi->_gameVersion < 201501 && src->_movements[i]->_currMovement) {
+		if (g_ngi->_gameVersion < 201501 && isMirrored(src->_movements[i])) {
 			// This is weird code. Logically it should be
 			newmov = new Movement(getMovement(src->getMovementIdById(src->_movements[i]->_id)), this);
 			newmov->_id = src->_movements[i]->_id;
@@ -867,7 +875,7 @@ bool AniObject::getPixelAtPos(int x, int y, uint32 *pixel, bool hitOnly) {
 	int oxani, oyani;
 
 	if (currMovement())
-		ongoing = currMovement()->_currMovement != nullptr;
+		ongoing = isMirrored(currMovement());
 	else
 		ongoing = currStatics()->_id & 0x4000;
 
@@ -1318,7 +1326,7 @@ bool AniObject::updateAnimation(int counterdiff) {
 				if (ex && ex->_cmd != kCmdSound) {
 					newex = ex->createClone();
 					newex->_excFlags |= 2;
-					if (newex->_cmd == kCmdMessage) {
+					if (newex->_cmd == kCmdMessage || (g_ngi->usesEngine2004() && newex->_cmd == kCmdPostQueueHead)) {
 						newex->_parentId = _id;
 						newex->_param = _copyId;
 					}
@@ -1642,6 +1650,8 @@ void AniObject::stopMovementToPrev(bool keepSounds) {
 
 void AniObject::adjustSomeXY() {
 	if (currMovement()) {
+		const int queueId = _messageQueueId;
+
 		Common::Point point;
 
 		point = currMovement()->getMovementSize(0, -1);
@@ -1669,6 +1679,14 @@ void AniObject::adjustSomeXY() {
 		setCurStatics(currMovement()->_nextStatic);
 		setCurMovement(nullptr);
 		_targetFrame = -1;
+
+		// the 2004 engine releases the queue that waits for the movement
+		if (g_ngi->usesEngine2004()) {
+			_messageQueueId = 0;
+
+			if (_field_34 == 1)
+				updateGlobalMessageQueue(queueId, _id);
+		}
 	}
 }
 
@@ -2029,7 +2047,7 @@ void AniObject::show1(float x, float y, int movId, int mqId) {
 	_flags |= 4;
 	setCurMovement(nullptr);
 
-	if (mov->_currMovement)
+	if (isMirrored(mov))
 		_flags |= 8;
 	else if (_flags & 8)
 		_flags ^= 8;
@@ -2075,7 +2093,7 @@ void AniObject::show2(int x, int y, int movementId, int mqId) {
 				_y = posY;
 			}
 
-			if (mov->_currMovement) {
+			if (isMirrored(mov)) {
 				_flags |= 8;
 			} else {
 				if (_flags & 8)

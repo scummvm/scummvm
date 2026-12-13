@@ -192,7 +192,12 @@ public:
 	// (200502 XML projects, 201509 Full Pipe 2015 Android; NGI_PROJECT_NOTES.md)
 	const uint32 _gameVersion;
 	const EngineLine _engineLine;
+	/** dword_4859A8/4859AC (200408): scroll offset of the click, 0 at the start, never written */
+	int _clickScrollX = 0;
+	int _clickScrollY = 0;
 	bool usesXMLProject() const { return _gameVersion >= 200502; }
+	// The 2004 Windows engine (pilot7): the Windows path with the changes of 200408
+	bool usesEngine2004() const { return _gameVersion >= 200408 && _gameVersion < 201501; }
 	// Full Pipe scene logic only (fullpipe/*.cpp); common code compares _gameVersion instead
 	bool isAndroidFullPipe() const;
 	uint32 getFeatures() const;
