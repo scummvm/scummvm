@@ -1735,54 +1735,65 @@ static int armInt(double value) {
 	return static_cast<int>(value);
 }
 
-double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch) {
-	if (g_ngi->_gameVersion >= 201509) {
-		// CMovGraph::PutToLink (1AEA58): float products and roots, double quotients
-		const float srcX = link->_graphSrc->_x;
-		const float srcY = link->_graphSrc->_y;
-		const float px = point->x - srcX;
-		const float py = point->y - srcY;
-		const float lx = link->_graphDst->_x - srcX;
-		const float ly = link->_graphDst->_y - srcY;
-		const float pxx = px * px;
-		const float pyy = py * py;
-		const float lxx = lx * lx;
-		const float lyy = ly * ly;
-		const double dist = sqrtf(pxx + pyy);
-		const double length = sqrtf(lxx + lyy);
-		const float dotX = px * lx;
-		const float dotY = py * ly;
-		const float dot = dotX + dotY;
-		const double cosine = static_cast<double>(dot) / length / dist;
-		const double along = cosine * dist;
-		const double cosineSquared = cosine * cosine;
-		const double res = sqrt(fabs(1.0 - cosineSquared)) * dist;
+double MovGraph::putToLink(Vector2 *point, MovGraphLink *link, int fuzzyMatch) {
+	// CMovGraph::PutToLink (1AEA58): float products and roots, double quotients
+	const float srcX = link->_graphSrc->_x;
+	const float srcY = link->_graphSrc->_y;
+	const float px = point->x - srcX;
+	const float py = point->y - srcY;
+	const float lx = link->_graphDst->_x - srcX;
+	const float ly = link->_graphDst->_y - srcY;
+	const float pxx = px * px;
+	const float pyy = py * py;
+	const float lxx = lx * lx;
+	const float lyy = ly * ly;
+	const double dist = sqrtf(pxx + pyy);
+	const double length = sqrtf(lxx + lyy);
+	const float dotX = px * lx;
+	const float dotY = py * ly;
+	const float dot = dotX + dotY;
+	const double cosine = static_cast<double>(dot) / length / dist;
+	const double along = cosine * dist;
+	const double cosineSquared = cosine * cosine;
+	const double res = sqrt(fabs(1.0 - cosineSquared)) * dist;
 
-		// a NaN cosine (point on the source node, or a zero length link) takes the last branch
-		if (cosine <= 0.0 || along > link->_length) {
-			if (cosine == 0.0) {
-				if (res <= link->_length)
-					return cosine * dist;
-				if (!fuzzyMatch)
-					return -1.0;
-			} else {
-				if (!fuzzyMatch)
-					return -1.0;
-				if (cosine > 0.0) {
-					if (along < link->_length)
-						return res;
-					point->x = link->_graphDst->_x;
-					point->y = link->_graphDst->_y;
-					return res;
-				}
+	if (cosine > 0.0 && along <= link->_length) {
+		point->x = srcX + static_cast<float>(armInt(lx * along / length));
+		point->y = srcY + static_cast<float>(armInt(ly * along / length));
+		return res;
+	}
+
+	if (cosine == 0.0) {
+		if (res <= link->_length)
+			return along;
+		if (!fuzzyMatch)
+			return -1.0;
+	} else {
+		if (!fuzzyMatch)
+			return -1.0;
+		// a NaN cosine leaves the point where it is
+		if (cosine > 0.0 || cosine != cosine) {
+			if (along >= link->_length) {
+				point->x = link->_graphDst->_x;
+				point->y = link->_graphDst->_y;
 			}
-			point->x = link->_graphSrc->_x;
-			point->y = link->_graphSrc->_y;
 			return res;
 		}
+	}
 
-		point->x = link->_graphSrc->_x + armInt(lx * along / length);
-		point->y = link->_graphSrc->_y + armInt(ly * along / length);
+	point->x = link->_graphSrc->_x;
+	point->y = link->_graphSrc->_y;
+	return res;
+}
+
+double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch) {
+	if (g_ngi->_gameVersion >= 201509) {
+		Vector2 target;
+		target.x = point->x;
+		target.y = point->y;
+		const double res = putToLink(&target, link, fuzzyMatch);
+		point->x = static_cast<int>(target.x);
+		point->y = static_cast<int>(target.y);
 		return res;
 	}
 
@@ -2700,6 +2711,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 	obj->getPicAniInfo(picAniInfo);
 
 	const bool revised = g_ngi->_gameVersion >= 201509;
+	const int startStaticsId = obj->currStatics()->_id;
 	if (revised && (staticsId & 0x4000)) {
 		// Windows scene code passes the facing as 0x4000 | id, the 2015 build as a separate argument
 		// (CMctlGraph::MakeQueue a7)
@@ -2902,7 +2914,8 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 
 	int dx1 = startX;
 	int dy1 = startY;
-	int dx2, dy2;
+	int dx2 = 0;
+	int dy2 = 0;
 
 	if (linkInfoSource.node)
 		mctlMQ1.sourceZ = linkInfoSource.node->_z;
@@ -2917,6 +2930,18 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 		mctlMQ1.destPos.y = linkInfoDest.node->_y;
 
 		mctlMQ1.destZ = linkInfoDest.node->_z;
+	} else if (revised) {
+		// the target stays a float vector, the depth is cut in float and double steps
+		MovGraphNode *nod = linkInfoDest.link->_graphSrc;
+		const double dz = static_cast<float>(linkInfoDest.link->_graphDst->_z - nod->_z);
+		const double dx = static_cast<float>(x - nod->_x);
+		const double dy = static_cast<float>(y - nod->_y);
+		const double dst = sqrt(dx * dx + dy * dy);
+
+		mctlMQ1.destPos.x = x;
+		mctlMQ1.destPos.y = y;
+		mctlMQ1.destZ = armInt(nod->_z + static_cast<float>(armInt(dz * (dst / linkInfoDest.link->_length))));
+		putToLink(&mctlMQ1.destPos, linkInfoDest.link, 1);
 	} else {
 		mctlMQ1.destPos.x = xpos;
 		mctlMQ1.destPos.y = ypos;
@@ -2938,21 +2963,37 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 		dy2 = mctlMQ1.destPos.y;
 	}
 
+	int sizeX = dx2 - dx1;
+	int sizeY = dy2 - dy1;
+	if (revised) {
+		// the original takes the float vector from the source to the target
+		sizeX = static_cast<int>(mctlMQ1.destPos.x - mctlMQ1.sourcePos.x);
+		sizeY = static_cast<int>(mctlMQ1.destPos.y - mctlMQ1.sourcePos.y);
+	}
+
 	if (staticsId) {
 		mctlMQ1.destDir = getDirByStatics(idx, staticsId, mirror);
 	} else if (tempLinkList.size() <= 1) {
 		if (tempLinkList.size() == 1)
-			mctlMQ1.destDir = getDirBySize(tempLinkList[0], dx2 - dx1, dy2 - dy1);
+			mctlMQ1.destDir = getDirBySize(tempLinkList[0], sizeX, sizeY);
 		else
-			mctlMQ1.destDir = getDirBySize(nullptr, dx2 - dx1, dy2 - dy1);
+			mctlMQ1.destDir = getDirBySize(nullptr, sizeX, sizeY);
+	} else if (revised) {
+		// the original passes the first element of the list
+		mctlMQ1.destDir = getLinkDir(&tempLinkList, 0, nullptr, nullptr);
 	} else {
 		mctlMQ1.destDir = getLinkDir(&tempLinkList, tempLinkList.size() - 1, nullptr, nullptr);
 	}
 
 	mctlMQ1.flags = fuzzyMatch != 0;
 
-	if (_aniData[idx]._directions[idxsub]._prevStaticId != obj->currStatics()->_id)
+	if (revised) {
+		// the object index of the record is 0, the statics is the one before the movement stopped
+		if (_aniData[mctlMQ1.objectIndex]._directions[mctlMQ1.sourceDir]._prevStaticId != startStaticsId)
+			mctlMQ1.flags |= 2;
+	} else if (_aniData[idx]._directions[idxsub]._prevStaticId != obj->currStatics()->_id) {
 		mctlMQ1.flags |= 2;
+	}
 
 	generateList(mctlMQ1, &tempLinkList, &linkInfoSource, &linkInfoDest);
 
@@ -2990,13 +3031,14 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 	} else {
 		delete mq;
 		mq = nullptr;
+
+		// 2015: on success the object stays stopped; on failure ResetObjMove restores it
+		if (revised)
+			resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 	}
 
-	// 2015: on success the object stays stopped; on failure ResetObjMove restores it
 	if (!revised)
 		obj->setPicAniInfo(picAniInfo);
-	else if (!mq)
-		resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 
 	return mq;
 }
