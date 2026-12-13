@@ -346,7 +346,7 @@ void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
 
 	if (params.isSphere) {
 		const float r = (float)params.sphereRadius;
-		uSphere = Math::Vector4d((float)params.sphereX, (float)params.sphereY, r * r + 0.25f, 1.0f);
+		uSphere = Math::Vector4d((float)params.sphereX, (float)params.sphereY, r, 1.0f);
 	}
 
 	switch (params.mode) {
@@ -416,17 +416,26 @@ void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
 	_shader->setUniform("uTexParams", uTexParams);
 }
 
-void OpenGLShaderRenderer::uploadAndDraw(Primitive mode, const Vertex *vertices, int count) {
+void OpenGLShaderRenderer::uploadAndDraw(Primitive mode, const Vertex *vertices, int count, bool masked) {
 	static const GLenum modes[] = {GL_LINES, GL_POINTS, GL_TRIANGLES};
 	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
 	glBufferData(GL_ARRAY_BUFFER, count * sizeof(Vertex), vertices, GL_STREAM_DRAW);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	// Zero coverage must preserve the palette index of earlier primitives.
+	if (masked) {
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		glEnable(GL_BLEND);
+	}
 	glDrawArrays(modes[mode], 0, count);
+	if (masked) {
+		glDisable(GL_BLEND);
+	}
 }
 
 void OpenGLShaderRenderer::drawPrimitive(Primitive mode, const Vertex *vertices, int count, const DrawParams &params) {
 	applyMaterial(params);
-	uploadAndDraw(mode, vertices, count);
+	uploadAndDraw(mode, vertices, count, params.mode == kMatTrame ||
+	              (params.mode == kMatBodyTex && params.chromaKey));
 }
 
 void OpenGLShaderRenderer::drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) {
@@ -469,7 +478,7 @@ void OpenGLShaderRenderer::drawSpherePrimitive(const DrawParams &params) {
 		{l, b, 0.0f, 0.0f, 0.0f}
 	};
 	applyMaterial(params);
-	uploadAndDraw(kTriangles, quad, 6);
+	uploadAndDraw(kTriangles, quad, 6, true);
 }
 
 void OpenGLShaderRenderer::readback(const Common::Rect &bounds) {
