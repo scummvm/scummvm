@@ -475,10 +475,15 @@ void CastlxEngine::pollInput() {
 		}
 	}
 
-	// Like the original: X is halved (320 space), Y is kept even
+	// Like the original: X is halved (320 space), Y is kept even. The original then falls through into
+	// setMousePosition, so the real cursor is moved back inside the limits too
 	Common::Point mousePos = _eventMan->getMousePos();
-	_mousePosX = CLIP<int16>(mousePos.x, _mouseMinX, _mouseMaxX) >> 1;
-	_mousePosY = CLIP<int16>(mousePos.y, _mouseMinY, _mouseMaxY) & ~1;
+	int16 clippedX = CLIP<int16>(mousePos.x, _mouseMinX, _mouseMaxX);
+	int16 clippedY = CLIP<int16>(mousePos.y, _mouseMinY, _mouseMaxY);
+	if (clippedX != mousePos.x || clippedY != mousePos.y)
+		g_system->warpMouse(clippedX, clippedY);
+	_mousePosX = clippedX >> 1;
+	_mousePosY = clippedY & ~1;
 
 	updateTimers();
 	presentScreen(false);
