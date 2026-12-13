@@ -760,6 +760,10 @@ void MessageQueue::update() {
 }
 
 void MessageQueue::messageQueueCallback1(int par) {
+	// pilot7 sets the callback to scene_noSettings (42C3B0)
+	if (g_ngi->getGameGID() == GID_PILOT7)
+		return;
+
 	if (g_ngi->_isSaveAllowed && par == 16) {
 		if (g_ngi->_globalMessageQueueList->size() && (*g_ngi->_globalMessageQueueList)[0] != 0) {
 			for (uint i = 0; i < g_ngi->_globalMessageQueueList->size(); i++) {

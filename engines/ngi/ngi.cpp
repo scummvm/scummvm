@@ -41,6 +41,7 @@
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/lift.h"
 #include "ngi/pilot7/pilot7.h"
+#include "ngi/pilot7/framework.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -238,6 +239,11 @@ PhysRegistrator &NGIEngine::physRegistrator() {
 }
 
 void NGIEngine::restartGame() {
+	if (getGameGID() == GID_PILOT7) {
+		Pilot7::restartGame();
+		return;
+	}
+
 	_floaters->deleteAllFlies();
 	if (_tremble)
 		_tremble->onHide();
@@ -714,10 +720,11 @@ Common::Error NGIEngine::run() {
 			break;
 		const uint32 now = _system->getMillis();
 		const uint32 elapsed = now - lastUpdate;
-		if (deterministic || timedUpdates || elapsed >= 33 || !_normalSpeed) {
+		const bool pilot7 = getGameGID() == GID_PILOT7;
+		if (deterministic || timedUpdates || (pilot7 ? Pilot7::updateDue(elapsed) : elapsed >= 33) || (!pilot7 && !_normalSpeed)) {
 			lastUpdate = now;
 			// CGame::Update discounts long stalls on Android.
-			uint32 step = 42;
+			uint32 step = pilot7 ? Pilot7::g_frameMs : 42;
 			if (timedUpdates && !deterministic)
 				step = elapsed > 350 ? 15 : elapsed;
 			// CGame::Update (FE5C4): the wait mode stops the time, "faster" is 83 ms (also while waiting);
@@ -755,7 +762,10 @@ Common::Error NGIEngine::run() {
 			if (result.getCode() != Common::kNoError)
 				break;
 		}
-		if (!timedUpdates && _needRestart) {
+		if (!timedUpdates && _needRestart && getGameGID() == GID_PILOT7) {
+			Pilot7::restartGame();
+			_needRestart = false;
+		} else if (!timedUpdates && _needRestart) {
 			delete _modalObject;
 			freeGameLoader();
 			_currentScene = nullptr;
@@ -802,6 +812,8 @@ Common::Error NGIEngine::run() {
 		_soundManager.stopAll();
 		_gameLoader.reset();
 	} else {
+		if (getGameGID() == GID_PILOT7)
+			Pilot7::storeVolumeToRegistry();
 		delete _modalObject;
 		freeGameLoader();
 		cleanup();
@@ -811,6 +823,9 @@ Common::Error NGIEngine::run() {
 }
 
 bool NGIEngine::updateEvents() {
+	if (getGameGID() == GID_PILOT7)
+		return Pilot7::updateEvents();
+
 	Common::Event event;
 	Common::EventManager *eventMan = _system->getEventManager();
 	Command *ex;
@@ -992,6 +1007,11 @@ MessageQueueBuilder &NGIEngine::messageQueueBuilder() {
 }
 
 void NGIEngine::freeGameLoader() {
+	if (getGameGID() == GID_PILOT7) {
+		Pilot7::GameLoader_freeMem();
+		return;
+	}
+
 	_preloadManager.reset();
 	// the effects of the tremble items belong to the scenes that are destroyed with the loader
 	_tremble.reset();
@@ -1240,6 +1260,9 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			_updateScreenCallback();
 		if (brightness < 255)
 			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
+	} else if (renderScene && getGameGID() == GID_PILOT7) {
+		// updateScreen (401660): without a scene the screen is black
+		_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), _backgroundSurface.format.RGBToColor(0, 0, 0));
 	}
 
 	frameTimesMark(kFramePartDraw);

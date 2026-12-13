@@ -104,6 +104,7 @@ MODULE_OBJS = \
 	debugger/xmlcheck.o \
 	pilot7/behavior.o \
 	pilot7/cloak.o \
+	pilot7/framework.o \
 	pilot7/infopanel.o \
 	pilot7/intro.o \
 	pilot7/map.o \
@@ -134,6 +135,7 @@ MODULE_OBJS = \
 	pilot7/scrollscene.o \
 	pilot7/splitscene.o \
 	pilot7/ui.o \
+	pilot7/zz_link_stubs.o \
 	fullpipe/floaters.o \
 	fullpipe/lift.o \
 	fullpipe/mobile/achievementcontroller.o \

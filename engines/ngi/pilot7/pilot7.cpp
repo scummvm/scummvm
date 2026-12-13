@@ -26,11 +26,6 @@ namespace NGI {
 
 namespace Pilot7 {
 
-bool load(int boot) {
-	warning("STUB/untested: pilot7 is not ported yet");
-	return false;
-}
-
 } // End of namespace Pilot7
 
 } // End of namespace NGI

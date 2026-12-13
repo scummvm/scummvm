@@ -28,6 +28,9 @@ namespace NGI {
 
 namespace Pilot7 {
 
+void scene02_drawProgress() {
+}
+
 void scene02_loadSettings(Scene *sc, GameVar *var) {
 	warning("STUB/untested: scene02_loadSettings");
 }

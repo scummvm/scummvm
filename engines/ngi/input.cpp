@@ -30,6 +30,7 @@
 #include "ngi/statics.h"
 #include "ngi/interaction.h"
 #include "ngi/xmlnode.h"
+#include "ngi/pilot7/framework.h"
 #include "ngi/fullpipe/constants.h"
 
 namespace NGI {
@@ -332,6 +333,11 @@ void NGIEngine::winArcade() {
 }
 
 void NGIEngine::updateCursorCommon() {
+	if (getGameGID() == GID_PILOT7) {
+		Pilot7::updateCursorCommon();
+		return;
+	}
+
 	VisibleObject *ani = _currentScene->findAniObjectAtPos(_mouseVirtX, _mouseVirtY);
 
 	PictureObject *pic = _currentScene->findPictureObjectAtPos(_mouseVirtX, _mouseVirtY);

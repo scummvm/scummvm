@@ -32,6 +32,17 @@ namespace NGI {
 
 namespace Pilot7 {
 
+// overlay_drawHudAndScene (406000)
+int overlay_drawHudAndScene() {
+	if (g_infoPanel)
+		InfoPanel_draw(g_infoPanel);
+
+	if (g_sceneOverlayCallback)
+		g_sceneOverlayCallback();
+
+	return 1;
+}
+
 static InfoPanel g_infoPanelObject;
 InfoPanel *g_infoPanel = nullptr;
 
@@ -62,6 +73,9 @@ InfoPanel *InfoPanel_ctor() {
 
 // InfoPanel_draw (407D90)
 int InfoPanel_draw(InfoPanel *p) {
+	if (!p->helpPicture)
+		return 0;
+
 	if (!p->enabled)
 		return p->enabled;
 
@@ -400,6 +414,9 @@ void InfoPanel_setProgress(InfoPanel *p, int player, int percent) {
 
 // InfoPanel_update (4089B0)
 int InfoPanel_update(InfoPanel *p) {
+	if (!p->helpPicture)
+		return 0;
+
 	if (p->helpPicture->hit(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y)) {
 		p->helpPicture->setFlags(4);
 		g_ngi->_cursorId = 381;
@@ -412,6 +429,9 @@ int InfoPanel_update(InfoPanel *p) {
 
 // InfoPanel_handleMessage (408A10)
 int InfoPanel_handleMessage(InfoPanel *p, Command *cmd) {
+	if (!p->helpPicture)
+		return 0;
+
 	if (cmd->_cmd != kCmdMessage || cmd->_messageNum != kMsgLButtonDown ||
 			!p->helpPicture->hit(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		return 0;

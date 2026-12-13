@@ -36,6 +36,7 @@
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/debugger/testmode.h"
 
+#include "ngi/pilot7/framework.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/scenes.h"
@@ -563,6 +564,9 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 }
 
 bool NGIEngine::doSetScene(const Entrance &entrance) {
+	if (getGameGID() == GID_PILOT7)
+		return Pilot7::doSetScene(entrance);
+
 	GameVar *sceneVar;
 	Common::Point sceneDim;
 
