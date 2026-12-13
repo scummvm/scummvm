@@ -15,13 +15,15 @@ OUTPUT
 void main() {
 	vec2 fragPos = floor(vScreenPos);
 	float val = vValue;
+	float coverage = 1.0;
 	float sphereT = 0.5;
 	if (uSphere.w > 0.5) {
-		vec2 d = fragPos - uSphere.xy;
-		if (dot(d, d) > uSphere.z) {
-			discard;
-		}
-		float hw = max(0.5, sqrt(max(0.0, uSphere.z - 0.25 - d.y * d.y)));
+		// Scale before squaring to stay within the GLES2 mediump range.
+		vec2 d = (fragPos - uSphere.xy) / 16.0;
+		float radius = uSphere.z / 16.0;
+		float radiusSquared = radius * radius;
+		coverage = step(dot(d, d), radiusSquared + 0.25 / 256.0);
+		float hw = max(0.5 / 16.0, sqrt(max(0.0, radiusSquared - d.y * d.y)));
 		sphereT = clamp(0.5 + d.x / (2.0 * hw), 0.0, 1.0);
 		val = mix(uParams.x, uParams.y, sphereT);
 	}
@@ -38,7 +40,7 @@ void main() {
 		float baseIdx = floor(val + 0.001);
 		float fracVal = val - baseIdx;
 		float shade = mod(baseIdx, 16.0);
-		float stepUp = (fracVal > threshold && shade < 14.5) ? 1.0 : 0.0;
+		float stepUp = (1.0 - step(fracVal, threshold)) * (1.0 - step(14.5, shade));
 		idx = baseIdx + stepUp;
 	} else if (uMode == 2) {
 		vec2 teleUV = (fragPos + 0.5) / 256.0;
@@ -54,9 +56,7 @@ void main() {
 		float t = (uSphere.w > 0.5) ? sphereT : clamp((vScreenPos.x - vTexCoord.x) / max(1.0, vTexCoord.y - vTexCoord.x), 0.0, 1.0);
 		idx = floor(mix(uParams.x, uParams.y, t) + 0.001);
 	} else if (uMode == 5) {
-		if (mod(fragPos.x + fragPos.y - uParams.z, 2.0) < 0.5) {
-			discard;
-		}
+		coverage *= mod(mod(fragPos.x, 2.0) + mod(fragPos.y, 2.0) - mod(uParams.z, 2.0), 2.0);
 		idx = uParams.x;
 	} else if (uMode == 6) {
 		vec2 bgUV = (fragPos + 0.5) / uViewport;
@@ -75,9 +75,7 @@ void main() {
 		float row = uParams.y + tv + floor(column / 256.0);
 		vec2 atlasUV = (mod(vec2(column, row), 256.0) + 0.5) / 256.0;
 		float texel = floor(texture(uTex, atlasUV).r * 255.0 + 0.5);
-		if (uTexParams.y > 0.5 && texel < 0.5) {
-			discard;
-		}
+		coverage *= 1.0 - uTexParams.y * (1.0 - step(0.5, texel));
 		if (uTexParams.x > 0.5 && uTexParams.w > 0.5) {
 			float lightRow = clamp(floor(((uTexParams.x > 1.5) ? val : uTexParams.z) + 0.5), 0.0, 15.0);
 			idx = floor(texture(uClut, vec2((texel + 0.5) / 256.0, (lightRow + 0.5) / 16.0)).r * 255.0 + 0.5);
@@ -87,5 +85,5 @@ void main() {
 	} else {
 		idx = floor(texture(uTex, vTexCoord).r * 255.0 + 0.5);
 	}
-	outColor = vec4(clamp(idx, 0.0, 255.0) / 255.0, 0.0, 0.0, 1.0);
+	outColor = vec4(clamp(idx, 0.0, 255.0) / 255.0, 0.0, 0.0, coverage);
 }

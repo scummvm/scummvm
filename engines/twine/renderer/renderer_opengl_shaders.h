@@ -52,7 +52,7 @@ private:
 	void saveState();
 	void restoreState() const;
 	void applyMaterial(const DrawParams &params);
-	void uploadAndDraw(Primitive mode, const Vertex *vertices, int count);
+	void uploadAndDraw(Primitive mode, const Vertex *vertices, int count, bool masked = false);
 	void uploadBackground(const Common::Rect &bounds);
 	void applyScissor(const Common::Rect &rect) const;
 
