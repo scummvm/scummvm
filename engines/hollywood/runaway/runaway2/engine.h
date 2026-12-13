@@ -1,0 +1,162 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_ENGINE_H
+#define HOLLYWOOD_RUNAWAY_RUNAWAY2_ENGINE_H
+
+#include "common/queue.h"
+#include "common/random.h"
+#include "engines/engine.h"
+#include "hollywood/hotspots.h"
+#include "hollywood/runaway/runaway1/font.h"
+#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/runaway1/navigation.h"
+#include "hollywood/runaway/runaway2/audio.h"
+#include "hollywood/runaway/runaway2/graphics.h"
+#include "hollywood/runaway/runaway2/scenes/scene.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+class RunawayEngine : public Engine, private HotspotSource {
+public:
+	explicit RunawayEngine(OSystem *system);
+	Common::Error run() override;
+	void initializePath(const Common::FSNode &path) override;
+	bool hasFeature(EngineFeature feature) const override;
+	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
+	Graphics::HotspotRenderer *createHotspotRenderer() override;
+	bool hideCursorForHotspots() const override { return false; }
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+
+	void say(uint row, uint variant = 0);
+	void reply(uint row, uint variant = 0);
+	void sayGlobal(uint row, uint variant = 0);
+	void approach(int x, int y, byte facing);
+	void animate(uint chunk, uint first, uint last);
+	void reach(uint action, uint trim);
+	void effect(uint sample);
+	void changeFlag(Flag id);
+	void sendWazowskiFishing();
+	void goTo(uint entry);
+	void movie(uint number);
+	void converse(uint variant = 0);
+	void give(Item item);
+	void take(Item item);
+	bool has(Item item) const;
+	byte flag(Flag id) const { return _flags[id]; }
+	void setFlag(Flag id, byte value = 1) { _flags[id] = value; }
+	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
+
+private:
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kReach, kEffect, kSetFlag, kRoomSound, kFinish };
+	enum { kReachAnimation = 0xff };
+	struct Command {
+		CommandType type;
+		uint32 value;
+		int x, y;
+		Command(CommandType t, uint32 v, int a = 0, int b = 0) : type(t), value(v), x(a), y(b) {}
+	};
+	bool loadRoom(uint entry, bool restore = false);
+	bool loadUI();
+	bool loadGraphics();
+	void enter(uint entry);
+	void walk(Common::Point target, byte facing, bool scripted = false);
+	void click(Common::Point mouse, bool alternate);
+	void perform(uint action);
+	void combine(Item a, Item b);
+	void beginDialogue(uint variant);
+	void chooseTopic(uint index);
+	void listTopics();
+	Common::Rect itemRect(uint slot) const;
+	uint itemFrame(byte id) const;
+	byte inventoryAt(Common::Point mouse) const;
+	void update(uint32 now);
+	void nextCommand();
+	bool startLine();
+	void advanceSpeech();
+	bool playMovie(uint index);
+	void draw();
+	void drawRoom();
+	void drawActor();
+	void drawInterface();
+	void drawButtons();
+	void drawSubtitle(byte color);
+	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0);
+	byte hotspotAt(Common::Point mouse) const override;
+	Common::U32String hotspotName(byte id) const override;
+	const Hotspot *hotspot(byte id) const;
+	const ItemAction *itemAction(byte id) const;
+	const char *itemName(byte id) const;
+	int actorHeight(Common::Point p) const;
+	void updateCamera();
+	void updateCursor();
+	Common::U32String caption(byte id) const;
+
+	const Room *_room = nullptr;
+	uint16 _entry = 0;
+	Common::Point _position, _camera, _mouse;
+	byte _facing = 1, _selected = 0, _hovered = 0;
+	bool _scrollLeft = false, _scrollRight = false;
+	bool _alternate = false, _inventory = false, _done = false;
+	bool _inMovie = false;
+	Common::Array<byte> _items;
+	byte _flags[kFlagCount] = {};
+	RunawayWalkPath _walk;
+	uint16 _pendingAction = 0;
+	Common::Queue<Command> _commands;
+	Common::Error _error = Common::kNoError;
+	int _speechIndex = -1;
+	bool _npcSpeaking = false;
+	uint _animation = 0, _animationFrame = 0, _animationLast = 0;
+	uint _heldAnimation = 0, _heldFrame = 0;
+	uint32 _animationTick = 0, _returnWait = 0;
+	uint32 _speechStart = 0, _speechEnd = 0, _lastTick = 0, _roomTime = 0;
+	Common::U32String _subtitle;
+	bool _dialogue = false;
+	byte _page = 0;
+	uint32 _available = 0;
+	Common::Array<uint> _choices;
+	Common::Array<Common::Array<Common::U32String> > _choiceLines;
+	Common::Array<Common::Rect> _choiceRects;
+	Common::RandomSource _random;
+	RunawayAudio _audio;
+	RunawayActor _actor;
+	int _outfit = -1, _cursorTile = -1;
+	RunawayFont _font;
+	Graphics::ManagedSurface _screen, _background, _cursors, _cursor, _bag;
+	Graphics::ManagedSurface _buttons[2];
+	byte _buttonFrame[2] = {};
+	int8 _buttonDirection[2] = {1, 1};
+	uint32 _buttonTick = 0;
+	Common::Array<byte> _mask, _maps, _routes;
+	ChunkArchive _archive;
+	Common::Array<RoomGraphic> _graphics;
+	RoomGraphic _icons;
+};
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood
+
+#endif

@@ -1,0 +1,407 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/config-manager.h"
+#include "common/system.h"
+#include "graphics/cursorman.h"
+#include "hollywood/runaway/runaway1/strings.h"
+#include "hollywood/runaway/runaway2/engine.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+namespace {
+
+const int kButtonLeft[] = {300, 624};
+
+int buttonAt(Common::Point mouse) {
+	for (uint i = 0; i < ARRAYSIZE(kButtonLeft); ++i) {
+		if (Common::Rect(kButtonLeft[i], 0, kButtonLeft[i] + 100, kRunawayViewportTop).contains(mouse))
+			return i;
+	}
+	return -1;
+}
+
+} // End of anonymous namespace
+
+const char *RunawayEngine::itemName(byte id) const {
+	switch (id) {
+	case kPhone: return "CELL PHONE";
+	case kWallet: return "WALLET";
+	case kClaw: return "BEAR CLAW";
+	case kStick: return flag(kClawOnStick) ? "BEAR-STYLE FISHING DEVICE" : "HOCKEY STICK";
+	case kChainsaw: return "CHAINSAW";
+	case kMooseHead: return "MOOSE HEAD";
+	case kAntlers: return "MOOSE ANTLERS";
+	case kBottle: return "BOTTLE";
+	case kKnife: return "KNIFE";
+	case kOilCan: return "OIL CAN";
+	case kFirewood: return "PIECE OF FIREWOOD";
+	case kBleach: return "BLEACH";
+	default: return "";
+	}
+}
+
+uint RunawayEngine::itemFrame(byte id) const {
+	if (id == kStick && flag(kClawOnStick))
+		return 21;
+	if (id == kMooseHead) {
+		const byte frames[] = {22, 25, 23, 26};
+		return frames[flag(kHeadCut) + 2 * flag(kHeadBleached)];
+	}
+	if (id == kBottle && flag(kSwitchedBottles))
+		return 24;
+	return id - 1;
+}
+
+Common::Rect RunawayEngine::itemRect(uint slot) const {
+	const uint n = _items.size();
+	const uint cols = n <= 4 ? MAX<uint>(1, n) : n <= 8 ? 4 : n <= 15 ? 5 : 6;
+	const uint rows = (n + cols - 1) / cols;
+	const int x = 356 - (cols - 1) * 48 + (slot % cols) * 96;
+	const int y = kRunawayViewportTop + 260 - (rows - 1) * 48 + (slot / cols) * 96;
+	return Common::Rect(x, y, x + 88, y + 88);
+}
+
+byte RunawayEngine::inventoryAt(Common::Point mouse) const {
+	for (uint i = 0; i < _items.size(); ++i) {
+		if (itemRect(i).contains(mouse))
+			return _items[i];
+	}
+	return 0;
+}
+
+void RunawayEngine::combine(Item first, Item second) {
+	_selected = 0;
+	if ((first == kStick && second == kClaw) || (first == kClaw && second == kStick)) {
+		sayGlobal(120);
+		sayGlobal(120, 1);
+		take(kClaw);
+		setFlag(kClawOnStick);
+	} else if ((first == kKnife && second == kMooseHead) || (first == kMooseHead && second == kKnife)) {
+		if (flag(kHeadCut)) {
+			sayGlobal(134, 2);
+		} else {
+			sayGlobal(134);
+			setFlag(kHeadCut);
+			sayGlobal(134, 1);
+		}
+	} else if ((first == kBleach && second == kMooseHead) || (first == kMooseHead && second == kBleach)) {
+		if (flag(kHeadBleached)) {
+			sayGlobal(127, 2);
+		} else {
+			sayGlobal(127);
+			setFlag(kHeadBleached);
+			sayGlobal(127, 1);
+		}
+	} else {
+		sayGlobal(1, randomVariant(3));
+	}
+}
+
+void RunawayEngine::beginDialogue(uint variant) {
+	if (variant != 255) {
+		_page = 0;
+		_available = 0;
+		for (uint i = 0; i < _room->topicCount; ++i) {
+			const Topic &topic = _room->topics[i];
+			bool enabled = topic.available;
+			if (_room->id == kLookout && topic.page == 0) {
+				if (topic.slot == 0) enabled = !flag(kGaveDisguise);
+				if (topic.slot == 1) enabled = flag(kGaveDisguise) && flag(kMadeHole);
+				if (topic.slot == 5) enabled = flag(kSawClaw);
+			}
+			if (_room->id == kShelter && topic.page == 0 && topic.slot < 9) {
+				switch (variant) {
+				case 2: enabled = topic.slot == 0 || topic.slot == 2 || topic.slot == 3; break;
+				case 3: enabled = topic.slot == 1 || topic.slot == 5 || (topic.slot == 4 && flag(kMetWazowski)); break;
+				case 4: enabled = topic.slot == 1 || topic.slot == 6; break;
+				case 5: enabled = topic.slot == 1 || topic.slot == 7; break;
+				}
+			}
+			if (enabled)
+				_available |= 1U << i;
+		}
+	}
+	listTopics();
+}
+
+void RunawayEngine::listTopics() {
+	_choices.clear();
+	_choiceLines.clear();
+	_choiceRects.clear();
+	const int textWidth = 968 - _font.getCharWidth('~');
+	int height = 0;
+	for (uint i = 0; i < _room->topicCount; ++i) {
+		if ((_available & (1U << i)) && _room->topics[i].page == _page) {
+			_choices.push_back(i);
+			Common::U32String text;
+			const int line = _audio.findLine(_room->id * 10000U + 80000 + _room->topics[i].question * 10);
+			if (line >= 0)
+				_audio.readLine(line, text);
+			Common::Array<Common::U32String> lines;
+			_font.wordWrapText(text, textWidth, lines);
+			const int choiceHeight = MAX<uint>(1, lines.size()) * 21 + 8;
+			_choiceRects.push_back(Common::Rect(20, height, 1004, height + choiceHeight));
+			height += choiceHeight;
+			_choiceLines.push_back(Common::move(lines));
+		}
+	}
+	for (Common::Rect &rect : _choiceRects)
+		rect.translate(0, kRunawayScreenHeight - 12 - height);
+	_dialogue = !_choices.empty();
+	if (_choices.size() == 1)
+		chooseTopic(0);
+}
+
+void RunawayEngine::chooseTopic(uint index) {
+	if (index >= _choices.size())
+		return;
+	const uint i = _choices[index];
+	const Topic &topic = _room->topics[i];
+	_dialogue = false;
+	say(80, topic.question);
+	if (_room->id == kLookout && _page == 0 && topic.slot == 9 && !flag(kDinnerInvitation)) {
+		reply(90, 71);
+		say(80, 71);
+		reply(90, 72);
+		say(80, 72);
+		setFlag(kDinnerInvitation);
+	}
+	if (_room->id == kLookout && _page == 0 && topic.slot == 1 && !flag(kKnowsBearScent)) {
+		reply(90, 66);
+		say(80, 66);
+		reply(90, 67);
+		sendWazowskiFishing();
+		return;
+	}
+	reply(90, topic.answer);
+	if (topic.once)
+		_available &= ~(1U << i);
+	if (_room->id == kLookout) {
+		if (_page == 10 && topic.slot == 1) {
+			say(80, 12);
+			reply(90, 12);
+			setFlag(kNeedDisguise);
+		}
+		if (_page == 10 && topic.slot == 4)
+			setFlag(kSawClaw);
+		if (_page == 15 && topic.slot < 3) {
+			const byte last[] = {57, 61, 64};
+			for (uint j = topic.question + 1; j <= last[topic.slot]; ++j) {
+				say(80, j);
+				reply(90, j);
+			}
+			sendWazowskiFishing();
+		}
+	}
+	if (topic.next != 255) {
+		_page = topic.next;
+		converse(255);
+	}
+}
+
+void RunawayEngine::click(Common::Point mouse, bool alternate) {
+	if (_speechIndex >= 0) {
+		advanceSpeech();
+		return;
+	}
+	if (!_commands.empty() || _animation || _pendingAction)
+		return;
+	if (_dialogue) {
+		for (uint i = 0; !alternate && i < _choiceRects.size(); ++i) {
+			if (_choiceRects[i].contains(mouse)) {
+				chooseTopic(i);
+				break;
+			}
+		}
+		return;
+	}
+	const byte id = _inventory ? inventoryAt(mouse) : hotspotAt(mouse);
+	if (alternate) {
+		if (_selected)
+			_selected = 0;
+		else
+			_alternate = !_alternate;
+		return;
+	}
+	if (mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight) {
+		switch (buttonAt(mouse)) {
+		case 0:
+			_inventory = !_inventory;
+			_alternate = false;
+			break;
+		case 1:
+			openMainMenuDialog();
+			break;
+		}
+		return;
+	}
+	if (_inventory) {
+		if (!id) {
+			_inventory = false;
+		} else if (_selected && _selected != id) {
+			combine((Item)_selected, (Item)id);
+		} else if (_alternate) {
+			sayGlobal(99 + id);
+			_alternate = false;
+		} else {
+			_selected = _selected == id ? 0 : id;
+		}
+		return;
+	}
+	if (const Hotspot *spot = hotspot(id)) {
+		const bool use = spot->usingSecondary(_alternate);
+		const ItemAction *item = _selected ? itemAction(id) : nullptr;
+		const uint action = _selected ? (item ? item->action : 1) : use ? spot->use : spot->look;
+		const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
+		_selected = 0;
+		_alternate = false;
+		if (approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
+			_pendingAction = action;
+			walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
+			if (_walk.active())
+				return;
+			_pendingAction = 0;
+		} else if (spot->lookAt != Common::Point()) {
+			_facing = runawayFacingTo(_position, spot->lookAt);
+		}
+		perform(action);
+	} else if (!_selected) {
+		walk(Common::Point(mouse.x + _camera.x, mouse.y - kRunawayViewportTop + _camera.y), 0xff);
+	}
+}
+
+Common::U32String RunawayEngine::caption(byte id) const {
+	switch (buttonAt(_mouse)) {
+	case 0: return Common::U32String(_inventory ? "CONTINUE PLAYING" : "INVENTORY");
+	case 1: return Common::U32String("OPTIONS");
+	}
+	if (_inventory) {
+		if (!id)
+			return Common::U32String(itemName(_selected));
+		if (_selected && _selected != id)
+			return Common::U32String(Common::String::format("USE %s WITH %s", itemName(_selected), itemName(id)));
+		return Common::U32String(itemName(id));
+	}
+	const Hotspot *spot = hotspot(id);
+	if (!spot)
+		return Common::U32String(itemName(_selected));
+	const Common::U32String name = hotspotName(id);
+	if (_selected) {
+		const ItemAction *item = itemAction(id);
+		const char *pattern = item && item->caption ? item->caption : "USE # WITH @";
+		if (_room->id == kRiver && _selected == kChainsaw && id == 8 && flag(kMadeHole))
+			pattern = "MAKE ANOTHER HOLE IN THE ICE";
+		if (_room->id == kOutside && _selected == kChainsaw && id == 6 && flag(kNeedDisguise))
+			pattern = "CUT MOOSE HEAD WITH #";
+		if (_room->id == kLookout && _selected == kBottle && id == 9 && flag(kSwitchedBottles))
+			pattern = "MAKE THE TRADE AGAIN";
+		return RunawayStrings::formatActionCaption(Common::U32String(pattern), Common::U32String(itemName(_selected)), name);
+	}
+	const bool use = spot->usingSecondary(_alternate);
+	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
+	if (!pattern)
+		pattern = spot->secondaryVerb == 4 ? "GO TO #" : spot->secondaryVerb == 3 ? "TALK TO #" : "GET #";
+	return RunawayStrings::formatActionCaption(Common::U32String(pattern), name, name);
+}
+
+void RunawayEngine::drawButtons() {
+	const uint32 now = _system->getMillis();
+	const uint steps = MIN<uint>(32, (now - _buttonTick) / 20);
+	_buttonTick += (now - _buttonTick) / 20 * 20;
+	const bool visible = _mouse.y < kRunawayViewportTop && _commands.empty() && _speechIndex < 0 && !_animation && !_dialogue;
+	const int hovered = buttonAt(_mouse);
+	for (uint i = 0; i < ARRAYSIZE(_buttons); ++i) {
+		byte &frame = _buttonFrame[i];
+		for (uint j = 0; j < steps; ++j) {
+			if (visible && hovered == (int)i) {
+				if (frame <= 20)
+					_buttonDirection[i] = 1;
+				else if (frame == 31)
+					_buttonDirection[i] = -1;
+				frame += _buttonDirection[i];
+			} else {
+				const byte target = visible ? 8 : 0;
+				frame += (frame < target) - (frame > target);
+			}
+		}
+		const int x = (frame % 8) * 84, y = (frame / 8) * 84;
+		_screen.copyRectToSurface(_buttons[i], kButtonLeft[i] + 8, 0, Common::Rect(x, y, x + 84, y + 84));
+	}
+}
+
+void RunawayEngine::drawInterface() {
+	drawButtons();
+	if (_inventory) {
+		for (uint i = 0; i < _items.size(); ++i) {
+			const Common::Rect rect = itemRect(i);
+			_icons.draw(_screen, Common::Point(rect.left, rect.top), itemFrame(_items[i]));
+		}
+	}
+	if (_dialogue) {
+		_screen.fillRect(Common::Rect(0, _choiceRects.front().top - 8, _screen.w, _screen.h), 0);
+		const int markerWidth = _font.getCharWidth('~');
+		for (uint i = 0; i < _choiceLines.size(); ++i) {
+			const uint16 color = RunawayFont::getColor(_choiceRects[i].contains(_mouse) ? 16 : 15);
+			_font.drawChar(_screen.surfacePtr(), '~', 28, _choiceRects[i].top, color);
+			for (uint j = 0; j < _choiceLines[i].size(); ++j)
+				_font.drawString(&_screen, _choiceLines[i][j], 28 + markerWidth, _choiceRects[i].top + 21 * j, 968 - markerWidth, color);
+		}
+	} else if (!_subtitle.empty() && ConfMan.getBool("subtitles")) {
+		drawSubtitle(!_npcSpeaking ? 0 : _room->id == kShelter ? 29 : 21);
+	} else if (_speechIndex < 0 && _commands.empty()) {
+		const Common::U32String text = caption(_inventory ? inventoryAt(_mouse) : _hovered);
+		_font.drawString(&_screen, text, 20, kRunawayViewportTop + kRunawayViewportHeight, _screen.w - 40, RunawayFont::getColor(9), Graphics::kTextAlignCenter);
+	}
+}
+
+void RunawayEngine::drawSubtitle(byte color) {
+	Common::Array<Common::U32String> lines;
+	_font.wordWrapText(_subtitle, _screen.w - 40, lines);
+	for (uint i = 0; i < MIN<uint>(4, lines.size()); ++i)
+		_font.drawString(&_screen, lines[i], 20, kRunawayViewportTop + kRunawayViewportHeight + 21 * i,
+				_screen.w - 40, RunawayFont::getColor(color), Graphics::kTextAlignCenter);
+}
+
+void RunawayEngine::updateCursor() {
+	const bool visible = _speechIndex < 0 && _commands.empty() && !_animation && !_pendingAction;
+	CursorMan.showMouse(visible);
+	if (!visible)
+		return;
+	const Hotspot *spot = hotspot(_hovered);
+	int tile = 0;
+	if (_selected) {
+		tile = 15 + itemFrame(_selected) * 2 + (_inventory ? inventoryAt(_mouse) != 0 : spot != nullptr);
+	} else if (spot) {
+		tile = spot->usingSecondary(_alternate) ? spot->secondaryVerb : 1;
+	} else if (_inventory && inventoryAt(_mouse)) {
+		tile = _alternate ? 1 : 2;
+	}
+	if (_cursorTile != tile) {
+		const int x = tile % 15 * 60, y = tile / 15 * 60;
+		_cursor.copyRectToSurface(_cursors, 0, 0, Common::Rect(x, y, x + 60, y + 60));
+		CursorMan.replaceCursor(_cursor.getPixels(), 60, 60, 30, 30, *(const uint16 *)_cursors.getPixels(), &_cursor.format);
+		_cursorTile = tile;
+	}
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

@@ -35,6 +35,7 @@ namespace Hollywood {
 
 class ChunkArchive;
 
+bool decodeRunawaySurface(const Common::Array<byte> &pixels, int width, int height, Graphics::ManagedSurface &surface);
 bool readRunawayFile(const Common::Path &path, Common::Array<byte> &data);
 bool readRunawayIndexedChunk(Common::SeekableReadStream &file, uint headerSize, uint count, uint chunk, Common::Array<byte> &data);
 // RESOURCE.000 has a ten-byte (demo) or twenty-byte (retail) prefix,
@@ -91,6 +92,8 @@ public:
 		bool antialias = true;
 	};
 	bool load(Model model = kCabin);
+	bool loadTurtleDemo(bool interior);
+	bool loadTurtleDemoReach(bool interior, byte facing, uint action);
 	bool loadChapter(byte chapter, bool alternate);
 	bool setFrame(uint facing, uint frame, int headFrame = -1);
 	bool loadAction(uint chunk, uint frames);
@@ -120,8 +123,12 @@ private:
 	int _idleChunk = -1;
 	Common::Array<byte> _banks[kFacings];
 	Common::Array<byte> _headBanks[kHeadFacings];
-	Common::Array<byte> _pixels, _opacity, _shadow;
-	uint16 _palette[256];
+	Common::Array<uint16> _pixels, _palette;
+	Common::Array<byte> _opacity, _shadow;
+	mutable Common::Array<uint16> _litPalette;
+	mutable uint32 _paletteLight = 0xffffffff;
+	uint _headFrames = kHeadFrames, _headHeight = kHeadHeight;
+	bool _wideIndices = false;
 	Common::Rect _bounds;
 	int _loadedModel = -1;
 	int _facing = -1;

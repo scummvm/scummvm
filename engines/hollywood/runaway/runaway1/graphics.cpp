@@ -31,7 +31,7 @@
 
 namespace Hollywood {
 
-static bool decodeSurface(const Common::Array<byte> &pixels, int width, int height, Graphics::ManagedSurface &surface) {
+bool decodeRunawaySurface(const Common::Array<byte> &pixels, int width, int height, Graphics::ManagedSurface &surface) {
 	if (width <= 0 || height <= 0 || pixels.size() != (uint64)width * height * 2)
 		return false;
 	surface.create(width, height, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
@@ -53,12 +53,12 @@ bool readRunawayFile(const Common::Path &path, Common::Array<byte> &data) {
 
 bool loadRunawaySurface(uint chunk, int width, int height, Graphics::ManagedSurface &surface) {
 	Common::Array<byte> pixels;
-	return readRunawayGlobalChunk(chunk, pixels) && decodeSurface(pixels, width, height, surface);
+	return readRunawayGlobalChunk(chunk, pixels) && decodeRunawaySurface(pixels, width, height, surface);
 }
 
 bool loadRunawaySurface(const Common::Path &path, int width, int height, Graphics::ManagedSurface &surface) {
 	Common::Array<byte> pixels;
-	return readRunawayFile(path, pixels) && decodeSurface(pixels, width, height, surface);
+	return readRunawayFile(path, pixels) && decodeRunawaySurface(pixels, width, height, surface);
 }
 
 bool readRunawayArtwork(ChunkArchive &archive, uint chunk, Common::Array<byte> &data) {
@@ -68,7 +68,7 @@ bool readRunawayArtwork(ChunkArchive &archive, uint chunk, Common::Array<byte> &
 
 bool loadRunawaySurface(ChunkArchive &archive, uint chunk, int width, int height, Graphics::ManagedSurface &surface) {
 	Common::Array<byte> pixels;
-	return readRunawayArtwork(archive, chunk, pixels) && decodeSurface(pixels, width, height, surface);
+	return readRunawayArtwork(archive, chunk, pixels) && decodeRunawaySurface(pixels, width, height, surface);
 }
 
 bool loadRunawayMask(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps, uint chunk) {
@@ -288,6 +288,9 @@ bool RunawayActor::load(Model model) {
 	}
 	_facing = _frame = _headFrame = -1;
 	_museum = museum;
+	_wideIndices = false;
+	_headHeight = kHeadHeight;
+	_headFrames = kHeadFrames;
 	_width = museum ? (interior ? 237 : 238) : 345;
 	_height = museum ? 455 : 518;
 	_anchorX = museum ? (interior ? 120 : 119) : 168;
@@ -305,6 +308,9 @@ bool RunawayActor::load(Model model) {
 	if (_descriptors.size() != kFacings * kFrames * 32 || palette.size() != 512 ||
 			_headDescriptors.size() != kHeadFacings * kHeadFrames * 32)
 		return false;
+	_palette.resize(256);
+	_litPalette.resize(256);
+	_paletteLight = 0xffffffff;
 	for (uint i = 0; i < 256; ++i)
 		_palette[i] = READ_LE_UINT16(palette.data() + i * 2);
 	_pixels.resize(_width * _height);
@@ -336,7 +342,7 @@ bool RunawayActor::load(Model model) {
 }
 
 bool RunawayActor::setFrame(uint facing, uint frame, int headFrame) {
-	if (facing >= kFacings || frame >= kFrames || headFrame < -1 || headFrame >= kHeadFrames)
+	if (facing >= kFacings || frame >= kFrames || headFrame < -1 || headFrame >= (int)_headFrames)
 		return false;
 	// Head cels replace the top of the standing body; walking cels already
 	// contain their own moving head and shoulders.
@@ -356,12 +362,14 @@ bool RunawayActor::setFrame(uint facing, uint frame, int headFrame) {
 		const byte headFacings[kFacings] = {0, 1, 2, 2, 3, 4, 4, 5};
 		const uint headFacing = headFacings[facing];
 		const Common::Array<byte> &headBank = _headBanks[headFacing];
-		const byte *head = _headDescriptors.data() + (headFacing * kHeadFrames + headFrame) * 32;
-		const uint headEnd = headFrame + 1 < kHeadFrames ? READ_LE_UINT32(head + 32) : headBank.size();
-		const uint clearHeight = _museum ? kHeadHeight - head[8] : kHeadHeight;
-		if (clearHeight > kHeadHeight)
+		const byte *head = _headDescriptors.data() + (headFacing * _headFrames + headFrame) * 32;
+		const uint headEnd = headFrame + 1 < (int)_headFrames ? READ_LE_UINT32(head + 32) : headBank.size();
+		const uint clearHeight = _museum ? _headHeight - head[8] : _headHeight;
+		if (clearHeight > _headHeight)
 			return false;
-		memset(_pixels.data(), 0, _width * clearHeight);
+		memset(_pixels.data(), 0, _width * clearHeight * sizeof(uint16));
+		if (_wideIndices)
+			memset(_shadow.data(), 0, _shadow.size());
 		memset(_opacity.data(), 0, _width * clearHeight);
 		if (!decodeFrame(headBank, head, headEnd, true))
 			return false;
@@ -452,7 +460,7 @@ bool RunawayActor::decodeBodyFrame(const Common::Array<byte> &bank, const byte *
 		return false;
 	}
 	_bounds = Common::Rect(left, top, left + width, top + height);
-	memset(_pixels.data(), 0, _pixels.size());
+	memset(_pixels.data(), 0, _pixels.size() * sizeof(uint16));
 	memset(_opacity.data(), 0, _opacity.size());
 	memset(_shadow.data(), 0, _shadow.size());
 	_frame = _headFrame = -1;
@@ -465,11 +473,11 @@ bool RunawayActor::decodeFrame(const Common::Array<byte> &bank, const byte *desc
 		return false;
 	// Packed streams: color spans (x,y,length), then opacity and shadow spans
 	// (x,y,literal,length). A nonliteral mask span expands to opaque bytes.
-	// Head descriptors retain a shadow count, but head banks omit that plane.
+	// The first game omits the shadow plane from its head banks.
 	const uint counts[] = { READ_LE_UINT32(descriptor + 4), READ_LE_UINT32(descriptor + 12),
 		READ_LE_UINT32(descriptor + 8) };
-	for (uint plane = 0; plane < (head ? 2U : 3U); ++plane) {
-		byte *destination = plane == 0 ? _pixels.data() : plane == 1 ? _opacity.data() : _shadow.data();
+	for (uint plane = 0; plane < (head && !_wideIndices ? 2U : 3U); ++plane) {
+		byte *destination = plane == 1 ? _opacity.data() : _shadow.data();
 		const uint header = plane == 0 ? 6 : 7;
 		for (uint span = 0; span < counts[plane]; ++span) {
 			if (end - cursor < header)
@@ -479,12 +487,21 @@ bool RunawayActor::decodeFrame(const Common::Array<byte> &bank, const byte *desc
 			const bool literal = plane == 0 || run[4] != 0;
 			const uint length = READ_LE_UINT16(run + header - 2);
 			cursor += header;
-			if (!length || x + length > _width || y >= (head ? (uint)kHeadHeight : _height) ||
-					(literal && length > end - cursor))
+			const uint bytes = plane == 0 && _wideIndices ? length * 2 : length;
+			if (!length || x + length > _width || y >= (head && plane != 2 ? _headHeight : _height) ||
+					(literal && bytes > end - cursor))
 				return false;
 			if (head)
 				_bounds.extend(Common::Rect(x, y, x + length, y + 1));
-			if (literal) {
+			if (plane == 0) {
+				uint16 *out = &_pixels[y * _width + x];
+				for (uint i = 0; i < length; ++i) {
+					out[i] = _wideIndices ? READ_LE_UINT16(bank.data() + cursor + i * 2) : bank[cursor + i];
+					if (out[i] >= _palette.size())
+						return false;
+				}
+				cursor += bytes;
+			} else if (literal) {
 				memcpy(destination + y * _width + x, bank.data() + cursor, length);
 				cursor += length;
 			} else {
@@ -548,11 +565,15 @@ void RunawayActor::draw(Graphics::ManagedSurface &surface, const RenderParams &p
 	bounds.clip(Common::Rect(-params.camera.x, roomTop, params.roomWidth - params.camera.x, roomTop + roomHeight));
 	if (bounds.isEmpty())
 		return;
-	uint16 palette[256];
-	for (uint i = 0; i < 256; ++i) {
-		const uint16 c = _palette[i];
-		palette[i] = (((c >> 11) * params.light[0] / 100) << 11) |
-			((((c >> 5) & 63) * params.light[1] / 100) << 5) | ((c & 31) * params.light[2] / 100);
+	uint16 *palette = _litPalette.data();
+	const uint32 light = (params.light[0] << 16) | (params.light[1] << 8) | params.light[2];
+	if (light != _paletteLight) {
+		for (uint i = 0; i < _palette.size(); ++i) {
+			const uint16 c = _palette[i];
+			palette[i] = (((c >> 11) * params.light[0] / 100) << 11) |
+				((((c >> 5) & 63) * params.light[1] / 100) << 5) | ((c & 31) * params.light[2] / 100);
+		}
+		_paletteLight = light;
 	}
 	for (int y = bounds.top; y < bounds.bottom; ++y) {
 		uint16 *out = (uint16 *)surface.getBasePtr(bounds.left, y);

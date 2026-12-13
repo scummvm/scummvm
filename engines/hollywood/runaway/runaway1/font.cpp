@@ -135,27 +135,35 @@ uint16 RunawayFont::getColor(byte index) {
 }
 
 bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
-	Common::Array<byte> metrics;
+	Common::Array<byte> pixels, metrics;
 	if (museum) {
-		if (!readRunawayFile(Common::Path("TEMP_LET.SVG"), _pixels) ||
+		if (!readRunawayFile(Common::Path("TEMP_LET.SVG"), pixels) ||
 				!readRunawayFile(Common::Path("TEMP_LET.VAL"), metrics) || metrics.size() != 117 * 5)
 			return false;
-	} else if (!readRunawayGlobalChunk(menuFont ? 148 : 125, _pixels) ||
+	} else if (!readRunawayGlobalChunk(menuFont ? 148 : 125, pixels) ||
 			!readRunawayGlobalChunk(menuFont ? 149 : 126, metrics) ||
 			(metrics.size() != 119 * 5 && metrics.size() != 150 * 5 && metrics.size() != 156 * 5 &&
 			 metrics.size() != 161 * 5 && metrics.size() != 181 * 5)) {
 		return false;
 	}
-	_glyphs.resize(metrics.size() / 5);
+	return load(Common::move(pixels), metrics, 2, language);
+}
+
+bool RunawayFont::load(Common::Array<byte> pixels, const Common::Array<byte> &metrics, uint offsetBytes, Common::Language language) {
+	const uint stride = offsetBytes + 3;
+	if ((offsetBytes != 2 && offsetBytes != 4) || metrics.empty() || metrics.size() % stride || metrics.size() / stride > 255)
+		return false;
+	_pixels = Common::move(pixels);
+	_glyphs.resize(metrics.size() / stride);
 	for (uint i = 0; i < _glyphs.size(); ++i) {
-		const byte *data = metrics.data() + i * 5;
+		const byte *data = &metrics[i * stride];
 		Glyph &glyph = _glyphs[i];
-		glyph.offset = READ_LE_UINT16(data);
-		glyph.top = data[2];
-		glyph.height = data[3];
-		glyph.width = data[4];
-		if (glyph.width > 28 || glyph.top + glyph.height > 28 ||
-				(uint)glyph.offset + glyph.width * glyph.height > _pixels.size())
+		glyph.offset = offsetBytes == 2 ? READ_LE_UINT16(data) : READ_LE_UINT32(data);
+		glyph.top = data[offsetBytes];
+		glyph.height = data[offsetBytes + 1];
+		glyph.width = data[offsetBytes + 2];
+		if (glyph.width > 28 || glyph.top + glyph.height > 28 || glyph.offset > _pixels.size() ||
+				glyph.width * glyph.height > _pixels.size() - glyph.offset)
 			return false;
 	}
 	setLanguage(language);
@@ -196,6 +204,7 @@ bool RunawayFont::load(bool menuFont, bool museum, Common::Language language) {
 }
 
 void RunawayFont::setLanguage(Common::Language language) {
+	_windowsGlyphs = false;
 	memcpy(_glyphMap, kGlyphMap, sizeof(_glyphMap));
 	_missingGlyph = _glyphs.size() <= 119 ? 255 : _glyphs.size() - 1;
 	// English CD and GOG releases retain the DOS character mapping, moving
@@ -241,14 +250,16 @@ void RunawayFont::setLanguage(Common::Language language) {
 
 uint RunawayFont::glyphIndex(uint32 chr) const {
 	// These signs use game-specific positions rather than their DOS codes.
-	switch (chr) {
-	case 0x201c: return 92;
-	case 0x201d: return 81;
-	case 0x201e: return 92;
-	case '\'': return 90;
-	case '"': return 81;
-	case 0x0152: return _frenchGlyphs ? 153 : _missingGlyph;
-	case 0x0153: return _frenchGlyphs ? 154 : _missingGlyph;
+	if (!_windowsGlyphs) {
+		switch (chr) {
+		case 0x201c: return 92;
+		case 0x201d: return 81;
+		case 0x201e: return 92;
+		case '\'': return 90;
+		case '"': return 81;
+		case 0x0152: return _frenchGlyphs ? 153 : _missingGlyph;
+		case 0x0153: return _frenchGlyphs ? 154 : _missingGlyph;
+		}
 	}
 	if (chr < 128)
 		return _glyphMap[chr];

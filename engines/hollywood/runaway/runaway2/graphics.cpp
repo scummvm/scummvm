@@ -1,0 +1,215 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/endian.h"
+#include "common/util.h"
+#include "hollywood/runaway/runaway1/font.h"
+#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/runaway2/graphics.h"
+
+namespace Hollywood {
+
+bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array<byte> &metrics) {
+	static const byte glyphs[] = {
+		190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
+		190, 190, 92, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
+		254, 83, 81, 89, 112, 180, 113, 90, 68, 69, 190, 71, 77, 70, 79, 75,
+		58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 78, 73, 72, 74, 85,
+		118, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+		15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 87, 76, 88, 190, 107,
+		190, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41,
+		42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 190, 190, 190, 91, 190,
+		190, 190, 190, 190, 190, 187, 190, 190, 190, 190, 190, 190, 153, 190, 190, 190,
+		190, 90, 90, 190, 190, 190, 70, 190, 190, 190, 190, 190, 154, 190, 190, 190,
+		190, 82, 190, 190, 115, 190, 190, 190, 190, 106, 190, 110, 190, 190, 114, 190,
+		190, 190, 181, 190, 190, 190, 190, 117, 190, 190, 190, 111, 188, 190, 190, 84,
+		155, 101, 182, 190, 144, 190, 190, 94, 156, 102, 183, 145, 157, 103, 184, 146,
+		190, 86, 158, 104, 185, 190, 147, 190, 190, 159, 105, 186, 109, 190, 190, 93,
+		96, 53, 148, 189, 139, 190, 190, 95, 97, 54, 149, 140, 98, 55, 150, 141,
+		116, 40, 99, 56, 151, 190, 142, 190, 190, 100, 57, 152, 108, 190, 190, 143,
+	};
+	if (metrics.size() != 191 * 7 || !load(Common::move(pixels), metrics, 4, Common::EN_ANY))
+		return false;
+	memcpy(_glyphMap, glyphs, sizeof(_glyphMap));
+	_windowsGlyphs = true;
+	byte high[128];
+	for (uint i = 0; i < ARRAYSIZE(high); ++i)
+		high[i] = 128 + i;
+	_characters = Common::U32String((const char *)high, ARRAYSIZE(high), Common::kWindows1252);
+	return true;
+}
+
+bool RunawayActor::loadTurtleDemo(bool interior) {
+	Common::File file;
+	if (!file.open("RESOURCE.SP2") || file.readUint32LE() != 406 * 4)
+		return false;
+	const uint base = interior ? 303 : 101;
+	Common::Array<byte> palette;
+	if (!readRunawayIndexedChunk(file, 4, 406, base, palette) || palette.size() % 2 || palette.size() > 0x20000 ||
+			!readRunawayIndexedChunk(file, 4, 406, base + 1, _descriptors) || _descriptors.size() != kFacings * kFrames * 32 ||
+			!readRunawayIndexedChunk(file, 4, 406, base + 10, _headDescriptors) || _headDescriptors.size() != kHeadFacings * 38 * 32)
+		return false;
+	for (uint i = 0; i < kFacings; ++i) {
+		if (!readRunawayIndexedChunk(file, 4, 406, base + 2 + i, _banks[i]))
+			return false;
+	}
+	for (uint i = 0; i < kHeadFacings; ++i) {
+		if (!readRunawayIndexedChunk(file, 4, 406, base + 11 + i, _headBanks[i]))
+			return false;
+	}
+	_width = _height = 600;
+	_anchorX = 300;
+	_anchorY = 485;
+	_headFrames = 38;
+	_headHeight = 176;
+	_wideIndices = true;
+	_facing = _frame = _headFrame = -1;
+	_palette.resize(palette.size() / 2);
+	_litPalette.resize(_palette.size());
+	_paletteLight = 0xffffffff;
+	for (uint i = 0; i < _palette.size(); ++i)
+		_palette[i] = READ_LE_UINT16(&palette[i * 2]);
+	_pixels.resize(_width * _height);
+	_opacity.resize(_width * _height);
+	_shadow.resize(_width * _height);
+	return setFrame(1, 0);
+}
+
+bool RunawayActor::loadTurtleDemoReach(bool interior, byte facing, uint action) {
+	// Each of six directions has seven action banks after the head sprites.
+	static const byte directions[] = {0, 1, 0, 2, 3, 4, 0, 5};
+	if (facing >= ARRAYSIZE(directions) || action < 4 || action > 6)
+		return false;
+	const uint chunk = (interior ? 303 : 101) + 17 + 2 * (directions[facing] * 7 + action - 1);
+	Common::File file;
+	if (!file.open("RESOURCE.SP2") || file.readUint32LE() != 406 * 4 ||
+			!readRunawayIndexedChunk(file, 4, 406, chunk, _actionDescriptors) || _actionDescriptors.size() != 100 * 32 ||
+			!readRunawayIndexedChunk(file, 4, 406, chunk + 1, _actionBank))
+		return false;
+	_actionDescriptors.resize((action == 4 ? 11 : 12) * 32);
+	return true;
+}
+
+namespace Runaway2 {
+
+bool RoomGraphic::load(ChunkArchive &archive, uint chunk, Format format) {
+	_format = format;
+	Common::Array<byte> descriptors;
+	if (format == kAnimation) {
+		if (!archive.readVariableChunk(chunk, descriptors) || descriptors.size() < 2 ||
+				!archive.readVariableChunk(chunk + 1, _data))
+			return false;
+		return loadAnimation(descriptors, Common::move(_data));
+	} else {
+		if (!archive.readVariableChunk(chunk, _data) || _data.size() < 2)
+			return false;
+		_offsets.resize(1);
+		_runs.resize(1);
+		_offsets[0] = 2;
+		_runs[0] = READ_LE_UINT16(_data.data());
+	}
+	return validate();
+}
+
+bool RoomGraphic::loadAnimation(const Common::Array<byte> &descriptors, Common::Array<byte> pixels) {
+	_format = kAnimation;
+	_data = Common::move(pixels);
+	if (descriptors.size() < 2)
+		return false;
+	const uint frames = READ_LE_UINT16(descriptors.data());
+	if (!frames || descriptors.size() != 2 + 14 * frames)
+		return false;
+	_offsets.resize(frames);
+	_runs.resize(frames);
+	for (uint i = 0; i < frames; ++i) {
+		const byte *entry = &descriptors[2 + 14 * i];
+		_offsets[i] = READ_LE_UINT32(entry);
+		_runs[i] = READ_LE_UINT16(entry + 12);
+	}
+	return validate();
+}
+
+bool RoomGraphic::validate() const {
+	for (uint i = 0; i < _offsets.size(); ++i) {
+		uint at = _offsets[i];
+		const uint end = i + 1 < _offsets.size() ? _offsets[i + 1] : _data.size();
+		if (at > end || end > _data.size())
+			return false;
+		for (uint j = 0; j < _runs[i]; ++j) {
+			const uint header = _format == kAnimation ? 6 : 7;
+			if (end - at < header)
+				return false;
+			const byte *span = &_data[at];
+			const uint count = _format == kAnimation ? span[5] : READ_LE_UINT16(span + 5);
+			const uint size = count * ((_format == kMask ? 0 : 2) + span[4]);
+			at += header;
+			if (span[4] > 1 || size > end - at)
+				return false;
+			at += size;
+		}
+		if (at != end)
+			return false;
+	}
+	return true;
+}
+
+void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background) const {
+	if (frame >= frameCount() || (_format == kMask && !background))
+		return;
+	uint at = _offsets[frame];
+	for (uint j = 0; j < _runs[frame]; ++j) {
+		const byte *span = &_data[at];
+		const int roomX = READ_LE_UINT16(span), roomY = READ_LE_UINT16(span + 2);
+		const int x = origin.x + roomX, y = origin.y + roomY;
+		const bool alpha = span[4] != 0;
+		const int count = _format == kAnimation ? span[5] : READ_LE_UINT16(span + 5);
+		const int stride = (_format == kMask ? 0 : 2) + (alpha ? 1 : 0);
+		at += _format == kAnimation ? 6 : 7;
+		const byte *pixels = _data.data() + at;
+		at += count * stride;
+		const int first = MAX(0, -x), last = MIN<int>(count, surface.w - x);
+		if (y < 0 || y >= surface.h || first >= last)
+			continue;
+		const uint16 *src = nullptr;
+		if (_format == kMask) {
+			// A foreground mask restores room pixels over the moving actors.
+			if (roomY >= background->h || roomX + last > background->w)
+				continue;
+			src = (const uint16 *)background->getBasePtr(roomX, roomY);
+		}
+		uint16 *out = (uint16 *)surface.getBasePtr(x + first, y);
+		for (int k = first; k < last; ++k, ++out) {
+			const uint16 color = src ? src[k] : READ_LE_UINT16(pixels + k * stride);
+			if (alpha) {
+				const uint a = pixels[k * stride + stride - 1], b = 255 - a;
+				const uint r = ((color >> 11) * a + (*out >> 11) * b) / 255;
+				const uint g = (((color >> 5) & 63) * a + ((*out >> 5) & 63) * b) / 255;
+				const uint blue = ((color & 31) * a + (*out & 31) * b) / 255;
+				*out = (r << 11) | (g << 5) | blue;
+			} else {
+				*out = color;
+			}
+		}
+	}
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

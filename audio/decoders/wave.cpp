@@ -32,7 +32,7 @@
 #include "audio/decoders/raw.h"
 #include "audio/decoders/g711.h"
 
-#define EXT_CHUNKS 8
+#define EXT_CHUNKS 9
 
 namespace Audio {
 
@@ -50,7 +50,8 @@ bool loadWAVFromStream(Common::SeekableReadStream &stream, int &size, int &rate,
 		"mext",
 		"levl",
 		"link",
-		"axml"
+		"axml",
+		"Fake" // Broadcast WAV padding in the Runaway 2 demo
 	};
 
 	stream.read(buf, 4);

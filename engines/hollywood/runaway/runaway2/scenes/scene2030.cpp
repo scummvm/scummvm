@@ -1,0 +1,162 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/engine.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"MOUNTAINSIDE", {1726, 579}, {1726, 579}, 305, 306, 0, 3, 4, 4, nullptr},
+	{"TREE TRUNK", {627, 365}, {470, 380}, 307, 308, 0, 0, 1, 2, "CLIMB ONTO TREE TRUNK"},
+	{"BEAR", {0, 0}, {470, 360}, 309, 310, 0, 0, 1, 2, "SCARE AWAY THE BEAR"},
+	{"HOLE", {0, 0}, {465, 420}, 311, 312, 0, 0, 1, 2, "PUT YOUR HAND IN THE HOLE"},
+	{"BEAR CLAW", {819, 435}, {700, 550}, 313, 314, 0, 0, 1, 2, nullptr},
+	{"FROZEN RIVER", {0, 0}, {900, 3000}, 315, 316, 0, 0, 1, 4, nullptr},
+};
+
+const ItemAction kItems[] = {
+	{kPhone, 5, 317, nullptr},
+	{kPhone, 6, 326, nullptr},
+	{kWallet, 5, 317, nullptr},
+	{kWallet, 6, 326, nullptr},
+	{kClaw, 6, 330, nullptr},
+	{kStick, 5, 317, nullptr},
+	{kStick, 6, 320, "FISH WITH #"},
+	{kStick, 7, 328, "TAKE @ WITH THE #"},
+	{kStick, 8, 327, "PLAY HOCKEY"},
+	{kChainsaw, 5, 317, nullptr},
+	{kChainsaw, 6, 326, nullptr},
+	{kChainsaw, 8, 318, "MAKE A HOLE IN THE ICE"},
+	{kMooseHead, 5, 317, nullptr},
+	{kMooseHead, 6, 326, nullptr},
+	{kMooseHead, 8, 319, nullptr},
+	{kAntlers, 5, 317, nullptr},
+	{kAntlers, 6, 321, nullptr},
+	{kAntlers, 7, 329, "TAKE @ WITH THE #"},
+	{kBottle, 5, 331, nullptr},
+	{kBottle, 6, 326, nullptr},
+	{kKnife, 5, 317, nullptr},
+	{kKnife, 6, 326, nullptr},
+	{kOilCan, 5, 317, nullptr},
+	{kOilCan, 6, 323, "POUR OIL INTO THE @"},
+	{kFirewood, 5, 317, nullptr},
+	{kFirewood, 6, 326, nullptr},
+	{kFirewood, 8, 319, nullptr},
+	{kBleach, 5, 317, nullptr},
+	{kBleach, 6, 323, "POUR # INTO THE @"},
+};
+
+const Response kResponses[] = {
+	{305, 5}, {307, 6}, {308, 7}, {309, 8}, {310, 9}, {311, 10},
+	{312, 11}, {313, 12}, {314, 13}, {315, 14}, {316, 15}, {317, 16},
+	{318, 17}, {319, 18}, {320, 19}, {321, 22}, {323, 24}, {326, 27},
+	{327, 28}, {328, 29}, {329, 30}, {330, 31}, {331, 32},
+};
+
+bool performAction(RunawayEngine &vm, uint action) {
+	switch (action) {
+	case 306:
+		vm.approach(1726, 579, 0xff);
+		vm.goTo(2081);
+		break;
+	case 310:
+		vm.say(9, 1 + vm.randomVariant(3));
+		break;
+	case 318:
+		if (vm.flag(kMadeHole)) {
+			vm.say(17, vm.flag(kBearGone) ? 8 : 7);
+		} else {
+			vm.say(17);
+			vm.approach(627, 365, 7);
+			vm.say(17, 1);
+			vm.effect(50);
+			vm.animate(22, 0, 50);
+			vm.effect(51);
+			vm.animate(22, 51, 233);
+			vm.effect(52);
+			vm.animate(22, 234, 257);
+			vm.changeFlag(kMadeHole);
+			vm.say(17, 5);
+			vm.animate(22, 267, 272);
+			vm.effect(15);
+			vm.animate(22, 273, 281);
+			vm.say(17, 9);
+			vm.animate(22, 291, 323);
+			vm.say(17, 6);
+		}
+		break;
+	case 320:
+		if (!vm.flag(kBearGone)) {
+			vm.say(19, 6);
+		} else if (!vm.flag(kClawOnStick)) {
+			vm.say(21, vm.flag(kTriedFishing) ? 3 : 0);
+			vm.approach(627, 365, 7);
+			vm.animate(18, 0, 47);
+			vm.effect(53);
+			vm.animate(18, 48, 130);
+			vm.say(21, vm.flag(kTriedFishing) ? 4 : 1);
+			if (!vm.flag(kTriedFishing))
+				vm.say(21, 2);
+			vm.setFlag(kTriedFishing);
+		} else {
+			vm.say(19, 1);
+			vm.approach(627, 365, 7);
+			vm.animate(35, 0, 47);
+			vm.effect(53);
+			vm.animate(35, 48, 145);
+			vm.say(19, 2);
+			vm.say(19, 3);
+			vm.say(50);
+			vm.goTo(2063);
+		}
+		break;
+	case 328:
+		vm.say(29);
+		vm.approach(819, 435, 5);
+		vm.say(29, 1);
+		vm.animate(26, 0, 47);
+		vm.effect(54);
+		vm.animate(26, 48, 97);
+		vm.give(kClaw);
+		vm.setFlag(kTookClaw);
+		vm.say(29, 2);
+		break;
+	default:
+		return false;
+	}
+	return true;
+}
+
+} // End of anonymous namespace
+
+const Room kScene2030 = {
+	kRiver, 1756, 620, 41, {10, 10, 722, 10},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0, performAction
+};
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

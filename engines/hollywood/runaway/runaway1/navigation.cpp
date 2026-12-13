@@ -29,10 +29,7 @@ namespace Hollywood {
 
 namespace {
 
-const uint kWalkZoneCount = 21;
 const uint kZonePointCount = 20;
-const uint kZoneRouteLength = 19;
-const uint kZonePointBytes = kWalkZoneCount * kWalkZoneCount * kZonePointCount * 4;
 
 } // End of anonymous namespace
 
@@ -101,7 +98,7 @@ byte RunawayWalkMap::nearestZone(Common::Point position) const {
 	for (int y = 0; y < _height; ++y) {
 		for (int x = 0; x < _width; ++x) {
 			const byte candidate = _maps[_mask[y * _width + x]];
-			if (!candidate || candidate >= kWalkZoneCount)
+			if (!candidate || candidate >= _zoneCount)
 				continue;
 			const int distance = (x - position.x) * (x - position.x) + (y - position.y) * (y - position.y);
 			if (distance < bestDistance) {
@@ -114,20 +111,22 @@ byte RunawayWalkMap::nearestZone(Common::Point position) const {
 }
 
 bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const {
-	if (_routes->size() != kRouteDataSize)
+	const uint routeLength = _zoneCount - 2;
+	const uint pointBytes = _zoneCount * _zoneCount * kZonePointCount * 4;
+	if (_routes->size() != pointBytes + _zoneCount * _zoneCount * routeLength)
 		return false;
 	byte zone = nearestZone(position);
 	const byte targetZone = nearestZone(target);
 	debugC(2, kDebugPath, "Runaway zones: (%d,%d) zone %u -> (%d,%d) zone %u",
 		position.x, position.y, zone, target.x, target.y, targetZone);
-	if (!zone || zone >= kWalkZoneCount || !targetZone || targetZone >= kWalkZoneCount)
+	if (!zone || zone >= _zoneCount || !targetZone || targetZone >= _zoneCount)
 		return false;
-	const byte *route = _routes->data() + kZonePointBytes + (zone * kWalkZoneCount + targetZone) * kZoneRouteLength;
-	for (uint step = 0; zone != targetZone && step < kZoneRouteLength; ++step) {
+	const byte *route = _routes->data() + pointBytes + (zone * _zoneCount + targetZone) * routeLength;
+	for (uint step = 0; zone != targetZone && step < routeLength; ++step) {
 		const byte nextZone = route[step];
-		if (!nextZone || nextZone >= kWalkZoneCount)
+		if (!nextZone || nextZone >= _zoneCount)
 			return false;
-		const byte *points = _routes->data() + (zone * kWalkZoneCount + nextZone) * kZonePointCount * 4;
+		const byte *points = _routes->data() + (zone * _zoneCount + nextZone) * kZonePointCount * 4;
 		int bestDistance = 0x7fffffff;
 		Common::Point next;
 		for (uint i = 0; i < kZonePointCount; ++i) {

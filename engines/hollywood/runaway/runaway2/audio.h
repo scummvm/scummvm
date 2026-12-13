@@ -1,0 +1,61 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_AUDIO_H
+#define HOLLYWOOD_RUNAWAY_RUNAWAY2_AUDIO_H
+
+#include "common/array.h"
+#include "common/file.h"
+#include "common/ustr.h"
+#include "hollywood/sound.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+class RunawayAudio {
+public:
+	explicit RunawayAudio(Audio::Mixer *mixer) : _mixer(mixer) {}
+	bool load();
+	int findLine(uint32 id) const;
+	uint32 lineId(uint index) const { return index < _ids.size() ? _ids[index] : 0; }
+	bool readLine(uint index, Common::U32String &subtitle);
+	bool playLine(uint index, Common::U32String &subtitle);
+	byte mouth(uint32 elapsed) const;
+	bool speaking() const { return _speech.isPlaying(); }
+	void stopSpeech() { _speech.stop(); }
+	void playMusic(uint index);
+	void playEffect(uint index);
+	void roomSound(uint room);
+	void stopEffect() { _effect.stop(); }
+
+private:
+	void play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
+	Audio::Mixer *_mixer;
+	Common::File _text, _lipSync;
+	Common::Array<uint32> _ids;
+	Common::Array<byte> _mouth;
+	SoundChannel _speech, _music, _effect, _ambience;
+};
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood
+
+#endif

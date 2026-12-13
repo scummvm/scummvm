@@ -25,6 +25,7 @@
 #include "common/textconsole.h"
 #include "hollywood/runaway/runaway1/engine.h"
 #include "hollywood/runaway/runaway1/video.h"
+#include "hollywood/runaway/video.h"
 #include "video/avi_decoder.h"
 #include "video/bink_decoder.h"
 #include "video/qt_decoder.h"
@@ -144,35 +145,7 @@ bool RunawayVideo::load(const char *name) {
 		byte entry[2048];
 		bool found = false;
 		if (codebook.open("DATAVC00.000")) {
-			// GOG stores named Bink headers, XOR chained with the previous byte.
-			const byte key = codebook.readUint32LE();
-			const uint count = codebook.readUint32LE();
-			if (count > 256 || codebook.size() != (int64)(8 + count * (15 + sizeof(entry))))
-				return false;
-			for (uint i = 0; i < count; ++i) {
-				byte encodedName[15];
-				codebook.seek(8 + i * sizeof(encodedName));
-				if (codebook.read(encodedName, sizeof(encodedName)) != sizeof(encodedName))
-					return false;
-				char decodedName[16] = {};
-				byte previous = key;
-				for (uint j = 0; j < sizeof(encodedName); ++j) {
-					decodedName[j] = encodedName[j] ^ previous;
-					previous = encodedName[j];
-				}
-				if (!Common::String(decodedName).equalsIgnoreCase(name))
-					continue;
-				codebook.seek(8 + count * 15 + i * sizeof(entry));
-				if (codebook.read(entry, sizeof(entry)) != sizeof(entry) || memcmp(entry + 1024, _data.data(), 1024))
-					return false;
-				previous = key;
-				for (uint j = 0; j < 1024; ++j) {
-					_data[j] = entry[j] ^ previous;
-					previous = entry[j];
-				}
-				found = true;
-				break;
-			}
+			found = restoreRunawayBinkHeader(codebook, name, _data.data());
 		} else if (codebook.open("DATAVC00.001")) {
 			// CD releases store AVI headers as sums of the original and replacement.
 			while (codebook.read(entry, sizeof(entry)) == sizeof(entry)) {

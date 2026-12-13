@@ -43,8 +43,8 @@ class RunawayWalkMap {
 public:
 	static const uint kRouteDataSize = 21 * 21 * (20 * 4 + 19);
 	RunawayWalkMap(int width, int height, const Common::Array<byte> &mask, const Common::Array<byte> &maps,
-			const Common::Array<byte> *routes = nullptr) :
-		_width(width), _height(height), _mask(mask), _maps(maps), _routes(routes) {}
+			const Common::Array<byte> *routes = nullptr, uint zoneCount = 21) :
+		_width(width), _height(height), _mask(mask), _maps(maps), _routes(routes), _zoneCount(zoneCount) {}
 	void findPath(Common::Point start, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const;
 	bool projectToFloor(Common::Point &target) const;
 
@@ -56,6 +56,7 @@ private:
 	int _width, _height;
 	const Common::Array<byte> &_mask, &_maps;
 	const Common::Array<byte> *_routes;
+	uint _zoneCount;
 };
 
 class RunawayWalkPath {

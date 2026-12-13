@@ -916,9 +916,10 @@ int RunawayEngine::pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen
 	return chapter;
 }
 
-Common::Array<Common::Keymap *> RunawayEngine::initKeymaps() {
+Common::Array<Common::Keymap *> RunawayEngine::initKeymaps(bool sequel) {
 	using namespace Common;
-	Keymap *keymap = new Keymap(Keymap::kKeymapTypeGame, "runaway", "Runaway: A Road Adventure");
+	Keymap *keymap = new Keymap(Keymap::kKeymapTypeGame, sequel ? "runaway2" : "runaway",
+		sequel ? "Runaway 2: The Dream of the Turtle" : "Runaway: A Road Adventure");
 	keymap->setPartialMatchAllowed(false);
 
 	Action *action = new Action(kStandardActionLeftClick, _("Perform action"));

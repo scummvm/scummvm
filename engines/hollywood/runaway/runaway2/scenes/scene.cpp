@@ -1,0 +1,440 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/config-manager.h"
+#include "common/debug.h"
+#include "common/system.h"
+#include "graphics/cursorman.h"
+#include "hollywood/debug.h"
+#include "hollywood/runaway/runaway2/engine.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+const Room *findRoom(uint entry) {
+	switch (entry) {
+	case 2030: case 2031: return &kScene2030;
+	case 2060: case 2061: case 2062: case 2063: return &kScene2060;
+	case 2070: case 2071: case 2072: return &kScene2070;
+	case 2080: case 2081: case 2082: return &kScene2080;
+	default: return nullptr;
+	}
+}
+
+bool RunawayEngine::loadGraphics() {
+	struct Bank { byte chunk; RoomGraphic::Format format; };
+	const RoomGraphic::Format anim = RoomGraphic::kAnimation, mask = RoomGraphic::kMask, patch = RoomGraphic::kPatch;
+	static const Bank river[] = {{4, anim}, {6, mask}, {7, mask}, {8, mask}, {16, anim}, {20, anim},
+		{24, anim}, {29, patch}, {30, patch}, {31, patch}, {39, anim}};
+	static const Bank shelter[] = {{4, mask}, {5, mask}, {7, anim}, {9, anim}, {12, patch},
+		{13, patch}, {14, patch}, {15, patch}};
+	static const Bank outside[] = {{4, anim}, {6, anim}, {8, anim}, {10, mask}, {14, anim}, {24, mask},
+		{34, mask}, {38, patch}, {39, patch}, {40, patch}, {41, patch}, {42, patch}, {43, mask}};
+	static const Bank lookout[] = {{4, patch}, {5, patch}, {6, mask}, {11, mask}, {12, mask}, {13, mask},
+		{20, anim}, {22, anim}, {24, anim}, {30, anim}, {32, anim}, {36, anim}, {38, anim}, {45, anim}};
+	const Bank *banks;
+	uint count;
+	switch (_room->id) {
+	case kRiver: banks = river; count = ARRAYSIZE(river); break;
+	case kShelter: banks = shelter; count = ARRAYSIZE(shelter); break;
+	case kOutside: banks = outside; count = ARRAYSIZE(outside); break;
+	case kLookout: banks = lookout; count = ARRAYSIZE(lookout); break;
+	default: return false;
+	}
+	_graphics.clear();
+	_graphics.resize(_room->chunkCount);
+	for (uint i = 0; i < count; ++i) {
+		const Bank &bank = banks[i];
+		if (!_graphics[bank.chunk].load(_archive, bank.chunk, bank.format))
+			return false;
+	}
+	return true;
+}
+
+bool RunawayEngine::loadRoom(uint entry, bool restore) {
+	_room = findRoom(entry);
+	if (!_room)
+		return false;
+	const Common::Path path(Common::String::format("RESOURCE.W%02u", (_room->id % 1000) / 10));
+	Common::Array<byte> pixels;
+	if (!_archive.open(path, _room->chunkCount, true) ||
+			!_archive.readVariableChunk(0, pixels) || !decodeRunawaySurface(pixels, _room->width, _room->height, _background) ||
+			!loadRunawayMask(_archive, _room->width, _room->height, _mask, _maps) ||
+			!_archive.readVariableChunk(3, _routes) || _routes.size() != 51 * 51 * (80 + 49) || !loadGraphics())
+		return false;
+	const int outfit = _room->id == kShelter;
+	if (_outfit != outfit && !_actor.loadTurtleDemo(outfit))
+		return false;
+	_outfit = outfit;
+	_entry = entry;
+	_roomTime = 0;
+	_animation = _heldAnimation = 0;
+	_hovered = _pendingAction = _selected = 0;
+	_inventory = _alternate = _dialogue = false;
+	_walk.clear();
+	_choices.clear();
+	_audio.stopSpeech();
+	_speechIndex = -1;
+	_subtitle.clear();
+	if (entry != 2061 || restore)
+		_audio.roomSound(entry == 2062 ? 0 : _room->id);
+	if (!restore)
+		enter(entry);
+	debugC(1, kDebugScene, "Runaway 2: entered scene %u", entry);
+	return true;
+}
+
+void RunawayEngine::enter(uint entry) {
+	switch (entry) {
+	case 2061:
+		_position = Common::Point(560, 463);
+		_facing = 1;
+		movie(2);
+		movie(0);
+		_commands.push({kRoomSound, 0});
+		say(60, 0);
+		reply(60, 1);
+		approach(560, 485, 4);
+		say(60, 2);
+		break;
+	case 2060:
+		_position = Common::Point(-200, 590);
+		_facing = 1;
+		_audio.playEffect(95);
+		approach(130, 560, 1);
+		break;
+	case 2063:
+		_position = Common::Point(560, 463);
+		_facing = 1;
+		say(70);
+		reply(70, 1);
+		say(70, 2);
+		reply(70, 3);
+		approach(560, 463, 4);
+		say(70, 4);
+		goTo(2062);
+		break;
+	case 2062:
+		_position = Common::Point(560, 463);
+		movie(24);
+		movie(14);
+		movie(1);
+		goTo(0);
+		break;
+	case 2070: case 2071: case 2072:
+		_position = entry == 2070 ? Common::Point(600, 568) : entry == 2071 ? Common::Point(585, 609) : Common::Point(640, 524);
+		_facing = entry == 2072 ? 5 : 1;
+		if (entry == 2071 && flag(kWazowskiAway) && !flag(kBearGone)) {
+			setFlag(kWazowskiAway, 0);
+		}
+		if (entry == 2071) {
+			approach(640, 570, 1);
+		} else if (entry == 2072) {
+			effect(95);
+			animate(25, 0, 31);
+		}
+		break;
+	case 2080: case 2081: case 2082:
+		_position = entry == 2080 ? Common::Point(418, 531) : entry == 2081 ? Common::Point(0, 540) : Common::Point(1465, 749);
+		_facing = entry == 2080 ? 7 : entry == 2081 ? 3 : 5;
+		if (entry == 2081) {
+			approach(200, 590, 3);
+		} else if (entry == 2082 && !flag(kMetWazowski)) {
+			approach(418, 531, 7);
+			perform(314);
+		} else if (entry == 2082) {
+			approach(1345, 595, 5);
+		}
+		break;
+	case 2030: case 2031:
+		_position = entry == 2030 ? Common::Point(819, 435) : Common::Point(1726, 579);
+		_facing = entry == 2030 ? 5 : 7;
+		if (entry == 2031)
+			approach(1621, 537, 7);
+		if (!flag(kVisitedRiver))
+			say(0);
+		setFlag(kVisitedRiver);
+		break;
+	}
+	_walk.reset(_position);
+	updateCamera();
+}
+
+void RunawayEngine::updateCamera() {
+	const auto &limits = _room->cameraLimits;
+	_camera = Common::Point(CLIP<int>(_position.x - 512, limits.left, limits.right),
+		CLIP<int>(_position.y - 400, limits.top, limits.bottom));
+}
+
+int RunawayEngine::actorHeight(Common::Point p) const {
+	switch (_room->id) {
+	case kRiver:
+		return p.y > 358 ? (p.y * 62 - 7814) / 94 : (p.y * 63 - 4959) / 115;
+	case kShelter:
+		return 320 + (p.y - 435) * 135 / 185;
+	case kOutside:
+		if (p.y < 475 && p.x < 360)
+			return 85 + (p.y - 408) * 83 / 67;
+		if (p.y < 522 && p.x < 308)
+			return 168 + (p.y - 475) * 12 / 35;
+		if (p.y < 522 && p.x < 420)
+			return p.y - 307;
+		if (p.y < 509)
+			return 203 + (p.y - 496) * 4 / 13;
+		if (p.y < 522)
+			return 207 + (p.y - 509) * 8 / 13;
+		return 215 + (p.y - 522) * 31 / 72;
+	case kLookout: {
+		const byte zone = _maps[_mask[CLIP<int>(p.y, 0, _room->height - 1) * _room->width + CLIP<int>(p.x, 0, _room->width - 1)]];
+		if (zone < 12)
+			return 172.6667f + p.y * 0.2280702f;
+		return zone < 14 ? 441.8759f - p.y * 0.4413793f : 506.0976f - p.y * 0.3414634f;
+	}
+	default: return 455;
+	}
+}
+
+void RunawayEngine::walk(Common::Point target, byte facing, bool scripted) {
+	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51);
+	if (!scripted && !map.projectToFloor(target))
+		return;
+	_walk.findPath(map, target);
+	for (auto &point : _walk.waypoints())
+		point.scale = MAX(1, actorHeight(point.position)) / 455.0f;
+	_walk.start(_facing, facing, MAX(1, actorHeight(_position)) / 455.0f);
+}
+
+const Hotspot *RunawayEngine::hotspot(byte id) const {
+	return id && id < _room->hotspotCount && _room->hotspots[id].name ? &_room->hotspots[id] : nullptr;
+}
+
+byte RunawayEngine::hotspotAt(Common::Point mouse) const {
+	if (!_room || _inventory || _dialogue || mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight)
+		return 0;
+	const int x = mouse.x + _camera.x, y = mouse.y + _camera.y - kRunawayViewportTop;
+	if (x < 0 || y < 0 || x >= (int)_room->width || y >= (int)_room->height)
+		return 0;
+	const byte id = _maps[256 + _mask[y * _room->width + x]];
+	switch (_room->id) {
+	case kShelter:
+		if (id == 3 && flag(kTookOil)) return 0;
+		if (id == 6 && flag(kTookKnife)) return 0;
+		if (id == 21) return flag(kTookKnife) ? 17 : 6;
+		if (id == 4 && flag(kTookStick)) return 0;
+		if (id == 24) return flag(kTookStick) ? 2 : 4;
+		if (id == 22 || id == 23) return 7;
+		break;
+	case kOutside:
+		if (id == 16) return flag(kCutHead) ? 0 : 6;
+		if (id == 9 && flag(kTookSaw)) return 11;
+		if (id == 8 && flag(kTookBleach)) return 0;
+		break;
+	case kRiver:
+		if (id == 6 && !flag(kMadeHole)) return 8;
+		if (id == 7 && (!flag(kBearGone) || flag(kTookClaw))) return 8;
+		if (id == 5 || id == 9) return flag(kMadeHole) && !flag(kBearGone) ? 5 : id == 9 ? 4 : 0;
+		break;
+	case kLookout:
+		if (id == 2 && flag(kTookBottle)) return 0;
+		if (id == 7 && flag(kWazowskiAway)) return 0;
+		if (id == 14) return flag(kWazowskiAway) ? 5 : 7;
+		if (id == 15 || id == 10) return flag(kGaveDisguise) && !flag(kWazowskiAway) ? 10 : id == 15 ? 5 : 0;
+		if (id == 8 && flag(kWazowskiAway)) return 5;
+		break;
+	}
+	return hotspot(id) ? id : 0;
+}
+
+const ItemAction *RunawayEngine::itemAction(byte id) const {
+	for (uint i = 0; i < _room->itemCount; ++i) {
+		const ItemAction &entry = _room->items[i];
+		if (entry.item == _selected && entry.hotspot == id)
+			return &entry;
+	}
+	return nullptr;
+}
+
+void RunawayEngine::perform(uint action) {
+	if (_room->action(*this, action))
+		return;
+	for (uint i = 0; i < _room->responseCount; ++i) {
+		const Response &response = _room->responses[i];
+		if (response.action != action)
+			continue;
+		say(response.row);
+		return;
+	}
+	sayGlobal(1);
+}
+
+void RunawayEngine::drawGraphic(uint chunk, uint frame, int offsetX) {
+	const RoomGraphic &graphic = _graphics[chunk];
+	if (graphic.frameCount())
+		graphic.draw(_screen, Common::Point(offsetX - _camera.x, kRunawayViewportTop - _camera.y), frame % graphic.frameCount(), &_background);
+}
+
+void RunawayEngine::drawRoom() {
+	const Common::Rect view(_camera.x, _camera.y, _camera.x + kRunawayScreenWidth, _camera.y + kRunawayViewportHeight);
+	_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, view);
+	const uint tick = _roomTime / 80;
+	switch (_room->id) {
+	case kShelter:
+		drawGraphic(12);
+		if (flag(kTookOil)) drawGraphic(13);
+		if (flag(kTookKnife)) drawGraphic(14);
+		if (flag(kTookStick)) drawGraphic(15);
+		drawGraphic(7, tick);
+		drawGraphic(9, _npcSpeaking && _speechIndex >= 0 ? 63 + _audio.mouth(_system->getMillis() - _speechStart) : (tick % 100 < 18 ? tick % 100 : 0));
+		drawActor();
+		if (_position.y < 495) drawGraphic(5);
+		drawGraphic(4);
+		break;
+	case kOutside:
+		drawGraphic(6, tick);
+		drawGraphic(4, tick);
+		if (_animation == 22)
+			drawGraphic(8, CLIP<int>(_animationFrame - 8, 0, 26));
+		else if (_animation == 25)
+			drawGraphic(8, MAX<int>(0, 26 - _animationFrame));
+		else
+			drawGraphic(8);
+		drawGraphic(14);
+		if (flag(kCutHead)) drawGraphic(39);
+		if (flag(kTookSaw)) drawGraphic(38);
+		if (flag(kTookBleach)) drawGraphic(42);
+		drawActor();
+		if (_position.y < 471) drawGraphic(flag(kCutHead) ? 43 : 34);
+		if (_position.y < 550) drawGraphic(10);
+		if (_position.x < 641 && _position.y < 526) drawGraphic(24);
+		drawGraphic(40, 0, -25 - _camera.x / 2);
+		drawGraphic(41, 0, 140 - _camera.x / 5);
+		break;
+	case kRiver:
+		drawGraphic(4, tick);
+		drawGraphic(16, tick);
+		drawGraphic(20, flag(kMadeHole));
+		drawGraphic(24, flag(kBearGone) && !flag(kTookClaw));
+		drawActor();
+		if (flag(kMadeHole) && !flag(kBearGone))
+			drawGraphic(39, tick % 160 < 94 ? 244 + tick % 160 : 61);
+		if (_position.y < 350) drawGraphic(6);
+		if (_position.y < 300) drawGraphic(7);
+		if (_position.y < 400) drawGraphic(8);
+		drawGraphic(29, 0, 400 - _camera.x / 2);
+		drawGraphic(30, 0, 120 - _camera.x / 6);
+		drawGraphic(31, 0, 20 - _camera.x / 6);
+		break;
+	case kLookout:
+		drawGraphic(6);
+		drawGraphic(38, tick % 8);
+		drawGraphic(36, tick);
+		drawGraphic(30, flag(kGaveDisguise) && !flag(kWazowskiAway));
+		drawGraphic(32, !flag(kWazowskiAway));
+		drawGraphic(20, !flag(kTookBottle));
+		drawGraphic(24, 1);
+		if (_position.y < 496) drawActor();
+		if (_animation == 47 || _heldAnimation == 47)
+			drawGraphic(47, _animation == 47 ? _animationFrame : _heldFrame);
+		else if (!flag(kWazowskiAway)) {
+			if (_speechIndex >= 0 && _npcSpeaking)
+				drawGraphic(45, 248 + _audio.mouth(_system->getMillis() - _speechStart));
+			else
+				drawGraphic(45, tick % 80 < 20 ? tick % 80 : 0);
+		}
+		drawGraphic(22, 1);
+		if (_position.y >= 496) drawActor();
+		if (_position.y < 460) drawGraphic(12);
+		if (_position.y < 495) drawGraphic(13);
+		drawGraphic(11);
+		drawGraphic(4, 0, 5 - _camera.x / 4);
+		drawGraphic(5, 0, 25 - _camera.x / 4);
+		break;
+	}
+}
+
+void RunawayEngine::drawActor() {
+	const uint animation = _animation ? _animation : _heldAnimation;
+	if (animation && animation != kReachAnimation && !(_room->id == kLookout && animation == 47)) {
+		drawGraphic(animation, _animation ? _animationFrame : _heldFrame);
+		return;
+	}
+	RunawayActor::RenderParams params;
+	params.position = _position;
+	params.camera = _camera;
+	params.roomWidth = _room->width;
+	params.height = actorHeight(_position);
+	static const byte shelterLights[][3] = {{100,100,100}, {90,63,72}, {80,56,64}, {73,51,58}, {66,46,53}};
+	static const byte outsideLights[][3] = {{100,100,100}, {75,62,80}, {66,54,70}, {56,46,60}, {56,46,60}, {56,46,60}, {47,38,50}};
+	const byte light = findRunawayLight(_position, _room->width, _mask, _maps);
+	if (_room->id == kShelter && light < ARRAYSIZE(shelterLights))
+		memcpy(params.light, shelterLights[light], 3);
+	else if (light < ARRAYSIZE(outsideLights))
+		memcpy(params.light, outsideLights[light], 3);
+	if (_room->id == kLookout && light == 1) {
+		params.light[1] = 66;
+		params.light[2] = 75;
+	}
+	const int head = _speechIndex >= 0 && !_npcSpeaking && !_walk.active() ? _audio.mouth(_system->getMillis() - _speechStart) : -1;
+	const bool ready = animation == kReachAnimation ?
+		_actor.setActionFrame(MIN(_animationFrame, _animationLast - _animationFrame)) : _actor.setFrame(_facing, _walk.frame(), head);
+	if (ready)
+		_actor.draw(_screen, params, _mask, _maps);
+}
+
+Common::U32String RunawayEngine::hotspotName(byte id) const {
+	if (_room->id == kOutside) {
+		if (id == 8 && flag(kSawBleach))
+			return Common::U32String("BLEACH");
+		if (id == 6 && flag(kCutHead))
+			return Common::U32String("BEHEADED MOOSE");
+	}
+	const Hotspot *spot = hotspot(id);
+	return spot ? Common::U32String(spot->name) : Common::U32String();
+}
+
+void RunawayEngine::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) {
+	if (canSaveGameStateCurrently() && !_inventory)
+		HotspotSource::getHotspotPositions(hotspots, Common::Rect(0, kRunawayViewportTop,
+			kRunawayScreenWidth, kRunawayViewportTop + kRunawayViewportHeight));
+}
+
+Graphics::HotspotRenderer *RunawayEngine::createHotspotRenderer() {
+	return createHollywoodHotspotRenderer();
+}
+
+void RunawayEngine::draw() {
+	_screen.clear(0);
+	if (_inventory) {
+		_screen.copyRectToSurface(_bag, 0, kRunawayViewportTop, Common::Rect(_bag.w, _bag.h));
+	} else {
+		drawRoom();
+	}
+	// The viewport clips room artwork at both letterbox bars.
+	_screen.fillRect(Common::Rect(0, 0, _screen.w, kRunawayViewportTop), 0);
+	_screen.fillRect(Common::Rect(0, kRunawayViewportTop + kRunawayViewportHeight, _screen.w, _screen.h), 0);
+	drawInterface();
+	updateCursor();
+	_system->copyRectToScreen(_screen.getPixels(), _screen.pitch, 0, 0, _screen.w, _screen.h);
+	_system->updateScreen();
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood
