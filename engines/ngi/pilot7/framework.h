@@ -493,6 +493,12 @@ void Fencer_reactToAttack(Fencer *f);
 void Fencer_update(Fencer *f);
 
 // ---- end S2 ----
+// ---- S4 ----
+// The locker rooms (cloak.cpp): the walk of the hero to a queue and the random sound
+MessageQueue *cloak_buildWalkQueue(AniObject *walker, int heroId, int z, int accuracy, int x, int y, int goalX, int goalY, int queueId);
+void cloak_walkTo(AniObject *walker, AniObject *hero, int heroId, int z, int accuracy, int queueId);
+void cloak_playRandomOf4(int a, int b, int c, int d);
+// ---- end S4 ----
 
 } // End of namespace Pilot7
 
