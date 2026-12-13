@@ -30,6 +30,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/statics.h"
+#include "ngi/pilot7/framework.h"
 
 #include "engines/savestate.h"
 
@@ -1188,6 +1189,34 @@ void ModalFinal::update() {
 }
 
 ModalCredits::ModalCredits() {
+	if (g_ngi->getGameGID() == GID_PILOT7) {
+		// credits_ctor (42CCF0)
+		_sceneTitles = g_ngi->findScene(3582);
+		_creditsPic = _sceneTitles->findPictureObjectById(3583, 0);
+		_creditsPic->_flags |= 4;
+
+		_fadeIn = true;
+		_fadeOut = false;
+
+		const Dims dims = _creditsPic->getFullSize();
+
+		_countdown = dims.y / 2 + 270;
+		_sfxVolume = g_ngi->_sfxVolume;
+
+		_currY = 630;
+		_maxY = 600 - dims.y;
+		_currX = 400 - dims.x / 2;
+
+		_creditsPic->setPos(_currX, _currY);
+
+		_sceneTitles->findPictureObjectById(3604, 0)->setFlags(4);
+
+		g_ngi->setSceneMusicParameters(Pilot7::project_getSceneVar(3582));
+
+		g_ngi->_sfxVolume = -3000;
+		return;
+	}
+
 	_sceneTitles = g_ngi->findScene(SC_TITLES);
 
 	_creditsPic = _sceneTitles->findPictureObjectById(PIC_TTL_CREDITS, 0);
@@ -1214,6 +1243,13 @@ ModalCredits::ModalCredits() {
 }
 
 ModalCredits::~ModalCredits() {
+	if (g_ngi->getGameGID() == GID_PILOT7) {
+		// CreditsController_dtor_ (42CE40)
+		g_ngi->_gameLoader->unloadScene(3582);
+		g_ngi->_sfxVolume = _sfxVolume;
+		return;
+	}
+
 	g_ngi->_gameLoader->unloadScene(SC_TITLES);
 
 	g_ngi->_sfxVolume = _sfxVolume;
@@ -1224,6 +1260,15 @@ ModalCredits::~ModalCredits() {
 }
 
 bool ModalCredits::handleMessage(Command *cmd) {
+	if (g_ngi->getGameGID() == GID_PILOT7) {
+		// CreditsController_handleMessage (42CF90)
+		if (cmd->_cmd != kCmdMessage || cmd->_messageNum != kMsgKeyDown || cmd->_param != 27)
+			return false;
+
+		_fadeIn = false;
+		return true;
+	}
+
 	if (cmd->_cmd == kCmdMessage && cmd->_messageNum == kMsgKeyDown && cmd->_param == kActionSkipCredits) {
 		_fadeIn = false;
 
@@ -1234,6 +1279,33 @@ bool ModalCredits::handleMessage(Command *cmd) {
 }
 
 bool ModalCredits::init(int counterdiff) {
+	if (g_ngi->getGameGID() == GID_PILOT7) {
+		// credits_init (42CEB0)
+		if (_fadeIn || _fadeOut) {
+			_countdown--;
+
+			if (_countdown < 0)
+				_fadeIn = false;
+
+			_creditsPic->setPos(_currX, _currY);
+
+			if (_currY > -3240)
+				_currY -= 2;
+
+			g_ngi->setCursor(380);
+			Pilot7::music_tick();
+		} else {
+			if (_parentObj)
+				return false;
+
+			Pilot7::credits_openMenu();
+
+			delete this;
+		}
+
+		return true;
+	}
+
 	if (_fadeIn || _fadeOut) {
 		_countdown--;
 
