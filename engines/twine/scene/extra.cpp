@@ -223,6 +223,8 @@ void Extra::updatePixelFlows() {
 void Extra::drawPixelFlow(uint16 index, Common::Rect &damage) {
 	const bool outside = _engine->_scene->isOutsideScene();
 	Graphics::ManagedSurface &target = _engine->_frontVideoBuffer;
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	Common::Array<ComputedVertex> points;
 	for (const PixelFlowDot &dot : _pixelFlows[index].dots) {
 		if (dot.mode != 1) {
 			continue;
@@ -233,13 +235,23 @@ void Extra::drawPixelFlow(uint16 index, Common::Rect &damage) {
 			continue;
 		}
 		const Common::Rect rect(pos.x, pos.y, pos.x + 2, pos.y + 2);
-		target.fillRect(rect, dot.color);
+		if (renderer->inScene()) {
+			ComputedVertex point;
+			point.intensity = dot.color;
+			for (point.y = rect.top; point.y < rect.bottom; ++point.y)
+				for (point.x = rect.left; point.x < rect.right; ++point.x)
+					points.push_back(point);
+		} else {
+			target.fillRect(rect, dot.color);
+		}
 		if (damage.isEmpty()) {
 			damage = rect;
 		} else {
 			damage.extend(rect);
 		}
 	}
+	if (!points.empty())
+		renderer->drawPoints(points, damage);
 }
 
 void Extra::initFly(ExtraListStruct *extra, int32 xAngle, int32 yAngle, int32 x, int32 extraAngle) {
