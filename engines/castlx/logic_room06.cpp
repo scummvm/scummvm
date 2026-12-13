@@ -225,8 +225,13 @@ void CastlxEngine::hlLivingRoom() {
 			drawRoomSpriteAndShow(16);
 			cleanEvents();
 		}
-		// The original takes the bottle (_r06TakeBottle, sets kFlagLookBoatInBottle_2, sound 5, sprite 10)
-		// with an inventory slot pointing inside the object names, which is never 0: it can't be taken.
+		_msgPosY = _msgPosX = 0;
+		addHotSpotTake(11, 19, 61, 95, &_r06TakeBottle, &_inventory[0x1E]);
+		_flags[kFlagLookBoatInBottle_2] |= _r06TakeBottle._shownCount;
+		if (_flags[kFlagLookBoatInBottle_2]) {
+			playSoundEffect(5);
+			drawRoomSpriteAndShow(10);
+		}
 	}
 
 	// Tilted painting
