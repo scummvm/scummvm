@@ -260,8 +260,11 @@ bool load(int boot) {
 
 	const int start = boot > 0 ? boot : (e->_flgPlayIntro ? kSceneIntro : kSceneCloak01);
 
-	e->_gameLoader->loadScene(start);
-	e->_gameLoader->setScene(start, start);
+	// --boot-param=3582 starts the end of the game: the intro scene entered at the entrance 3582
+	const int scene = start == 3582 ? kSceneIntro : start;
+
+	e->_gameLoader->loadScene(scene);
+	e->_gameLoader->setScene(scene, start);
 
 	return true;
 }
