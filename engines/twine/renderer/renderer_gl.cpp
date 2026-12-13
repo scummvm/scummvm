@@ -502,7 +502,7 @@ void OpenGLRenderer::drawPrimitive(Primitive mode, const Vertex *vertices, int c
 void OpenGLRenderer::drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) {
 	const float startVal = (float)(params.color & 0xFF);
 	const float endVal = (float)((params.color >> 8) & 0xFF);
-	_scratchVerts.clear();
+	_scratchVerts.resize(0);
 
 	for (int i = 0; i < count; ++i) {
 		const Trapezoid &t = traps[i];
@@ -543,7 +543,7 @@ void OpenGLRenderer::drawSpherePrimitive(const DrawParams &params) {
 	if (params.mode == kMatMarble || params.mode == kMatGouraud || params.mode == kMatDither) {
 		const float first = (float)(params.color & 0xFF);
 		const float last = (float)((params.color >> 8) & 0xFF);
-		_scratchVerts.clear();
+		_scratchVerts.resize(0);
 		for (int dy = -r; dy <= r; ++dy) {
 			const int y = cy + dy;
 			if (y < _clip.top || y >= _clip.bottom) {
@@ -577,7 +577,7 @@ void OpenGLRenderer::drawSpherePrimitive(const DrawParams &params) {
 
 	const int segments = CLIP<int>(r * 2, 16, 64);
 	const float val = (float)(params.color & 0xFF);
-	_scratchVerts.clear();
+	_scratchVerts.resize(0);
 	_scratchVerts.reserve(segments * 3);
 	const Vertex center = {cx + 0.5f, cy + 0.5f, val, 0.0f, 0.0f};
 	for (int i = 0; i < segments; ++i) {
