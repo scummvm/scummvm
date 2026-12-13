@@ -43,6 +43,9 @@ namespace NGI {
 static const int kTotalEnDe = 3387;
 static const int kTotalOther = 4829;
 
+// The original redraws the bar every 10th unit; every 50th is enough to show (user request, D2790)
+static const int kRedrawEvery = 50;
+
 // CSplashScreen::CSplashScreen (128534)
 SplashScreen::SplashScreen(XmlNode *document) : Scene(SC_SPLASH, document) {
 }
@@ -118,7 +121,7 @@ void SplashScreenController::onMessage(const Common::String &message, const Comm
 	bar->_windowTop = 0;
 	bar->_windowRight = (float)_percent / (float)_total;
 	bar->_windowBottom = 1.0f;
-	if (_percent % 10 == 0 && g_ngi->_splashScreen)
+	if (_percent % kRedrawEvery == 0 && g_ngi->_splashScreen)
 		g_ngi->_splashScreen->renderFromUpdate();
 }
 
