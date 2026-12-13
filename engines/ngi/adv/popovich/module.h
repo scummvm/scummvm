@@ -56,6 +56,9 @@ public:
 	void onVideoPlayerCreated() override;
 	void onVideoPlay() override;
 	BehaviorController *createBehaviorController() override;
+	GameLoader *createGameLoader() override;
+	CursorController *createInputController() override;
+	bool savesSeveralTrees() override { return true; }
 	InteractionController *createInteractionController() override;
 	MctlCompound *createMctlCompound() override;
 };

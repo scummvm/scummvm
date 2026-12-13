@@ -94,34 +94,34 @@ class GameLoader : public CObject {
 	~GameLoader() override;
 
 	bool load(MfcArchive &file) override;
-	bool loadScene(int sceneId);
+	virtual bool loadScene(int sceneId);
 	/** The steps of CGame::Create and of the splash controller */
 	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
 	Common::Error createContent();
 	Common::Error createControllers(Fullpipe::SplashScreenController *splash);
 	/** CGame::OnShow (FCE28), called by createControllers */
 	Common::Error onShow();
-	bool setScene(int sceneId, int entranceId);
-	bool preloadScene(int sceneId, int entranceId);
-	bool unloadScene(int sceneId);
+	virtual bool setScene(int sceneId, int entranceId);
+	virtual bool preloadScene(int sceneId, int entranceId);
+	virtual bool unloadScene(int sceneId);
 
 	void addPreloadItem(const WinPreloadItem &item);
 
-	bool updateContent(int counterdiff);
+	virtual bool updateContent(int counterdiff);
 
 	int getSceneTagBySceneId(int sceneId, SceneTag **st);
 	/** GameLoader_getSc2BySceneId (4472C0): the record of the scene, null without one */
 	Sc2 *getSc2BySceneId(int sceneId);
 	void applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo);
-	void saveScenePicAniInfos(int sceneId);
+	virtual void saveScenePicAniInfos(int sceneId);
 	PicAniInfoList savePicAniInfos(Scene *sc, int flag1, int flag2);
 
 	bool readSavegame(const char *fname);
 	/** The savegame from a stream (the test mode: the Event Recorder serves recorded saves only) */
-	bool readSavegame(Common::SeekableReadStream &stream);
-	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false);
+	virtual bool readSavegame(Common::SeekableReadStream &stream);
+	virtual bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false);
 
-	void addVar(GameVar *var, GameVar *subvar);
+	virtual void addVar(GameVar *var, GameVar *subvar);
 
 	void restoreDefPicAniInfos();
 

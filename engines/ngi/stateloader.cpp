@@ -262,7 +262,7 @@ void gameLoaderSavegameCallback(MfcArchive *archive, bool mode) {
 }
 
 bool NGIEngine::loadGam(const char *fname, int scene) {
-	_gameLoader.reset(new GameLoader());
+	_gameLoader.reset(g_ngi->_game->createGameLoader());
 
 	if (!_gameLoader->loadFile(fname))
 		return false;

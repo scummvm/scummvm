@@ -28,6 +28,8 @@
 namespace NGI {
 
 class BehaviorController;
+class CursorController;
+class GameLoader;
 class InteractionController;
 class MctlCompound;
 class MessageQueue;
@@ -80,6 +82,11 @@ public:
 	virtual void messageQueueCallback1(MessageQueue *queue, int par) = 0;
 	/** The behaviors of the animations */
 	virtual BehaviorController *createBehaviorController();
+	/** The loader of the game data (CGame, GameLoader) and its input controller */
+	virtual GameLoader *createGameLoader();
+	virtual CursorController *createInputController();
+	/** The archive of a savegame counts the class and the object separately (several trees) */
+	virtual bool savesSeveralTrees() { return false; }
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */

@@ -23,6 +23,7 @@
 #define NGI_POPOVICH_OVERRIDES_H
 
 #include "ngi/behavior.h"
+#include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
 
@@ -31,6 +32,19 @@ namespace NGI {
 namespace Popovich {
 
 // The classes of the engine with the code of Popovich in place of the common one
+
+class Loader : public GameLoader {
+public:
+	bool loadScene(int sceneId) override;
+	bool setScene(int sceneId, int entranceId) override;
+	bool preloadScene(int sceneId, int entranceId) override;
+	bool unloadScene(int sceneId) override;
+	bool updateContent(int counterdiff) override;
+	void saveScenePicAniInfos(int sceneId) override;
+	bool readSavegame(Common::SeekableReadStream &stream) override;
+	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false) override;
+	void addVar(GameVar *var, GameVar *subvar) override;
+};
 
 class Behavior : public BehaviorController {
 public:

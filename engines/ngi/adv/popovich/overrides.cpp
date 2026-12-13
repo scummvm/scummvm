@@ -28,6 +28,42 @@ namespace NGI {
 
 namespace Popovich {
 
+bool Loader::loadScene(int sceneId) {
+	return GameLoader_loadScene(this, sceneId);
+}
+
+bool Loader::setScene(int sceneId, int entranceId) {
+	return GameLoader_setScene(this, sceneId, entranceId);
+}
+
+bool Loader::preloadScene(int sceneId, int entranceId) {
+	return GameLoader_preloadScene(this, sceneId, entranceId);
+}
+
+bool Loader::unloadScene(int sceneId) {
+	return GameLoader_unloadScene(this, sceneId);
+}
+
+bool Loader::updateContent(int counterdiff) {
+	return GameLoader_updateContent(this, counterdiff);
+}
+
+void Loader::saveScenePicAniInfos(int sceneId) {
+	GameLoader_saveScenePicAniInfos(this, sceneId);
+}
+
+bool Loader::readSavegame(Common::SeekableReadStream &stream) {
+	return GameLoader_readSavegame(this, stream);
+}
+
+bool Loader::writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave) {
+	return GameLoader_writeSavegame(this, sc, fname, description, isAutosave);
+}
+
+void Loader::addVar(GameVar *var, GameVar *subvar) {
+	GameLoader_addVar(var, subvar);
+}
+
 // BehaviorController_dtor (452510)
 Behavior::~Behavior() {
 	BehaviorController_clearSceneVars();

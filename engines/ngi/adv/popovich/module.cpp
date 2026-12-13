@@ -124,6 +124,14 @@ void Module::onVideoPlay() {
 	video_clearScreen();
 }
 
+GameLoader *Module::createGameLoader() {
+	return new Loader();
+}
+
+CursorController *Module::createInputController() {
+	return new InputController();
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

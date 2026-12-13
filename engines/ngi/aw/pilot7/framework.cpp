@@ -237,7 +237,7 @@ bool load(int boot) {
 	loadVolumeFromRegistry();
 	initSound();
 
-	e->_gameLoader.reset(new GameLoader());
+	e->_gameLoader.reset(e->_game->createGameLoader());
 
 	if (!e->_gameLoader->loadFile(e->getGameFile()))
 		return false;

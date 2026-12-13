@@ -23,6 +23,8 @@
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
 #include "ngi/behavior.h"
+#include "ngi/gameloader.h"
+#include "ngi/input.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
@@ -46,6 +48,14 @@ uint32 GameModule::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpd
 
 BehaviorController *GameModule::createBehaviorController() {
 	return new BehaviorController();
+}
+
+GameLoader *GameModule::createGameLoader() {
+	return new GameLoader();
+}
+
+CursorController *GameModule::createInputController() {
+	return new CursorController();
 }
 
 InteractionController *GameModule::createInteractionController() {

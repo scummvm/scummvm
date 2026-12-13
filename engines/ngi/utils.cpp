@@ -441,6 +441,10 @@ void MfcArchive::writeObject(CObject *obj) {
 		writeUint16LE(0xffff); // New class
 		_objectHash[obj] = _lastIndex++;
 
+		// the reader gives the class and the object an index each
+		if (g_ngi->_game->savesSeveralTrees())
+			_lastIndex++;
+
 		writeUint16LE(1); // schema
 
 		switch (obj->_objtype) {

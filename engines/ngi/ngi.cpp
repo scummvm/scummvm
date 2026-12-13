@@ -557,7 +557,7 @@ Common::Error NGIEngine::run() {
 	if (usesXMLProject()) {
 		if (getGameGID() != GID_FULLPIPE)
 			return Common::kUnsupportedGameidError;
-		_gameLoader.reset(new GameLoader());
+		_gameLoader.reset(_game->createGameLoader());
 		_floaters.reset(new Fullpipe::FlyPack);
 		// the wide screen margin is needed while the data loads (CInventory::Init, GUI elements)
 		initRender(width, height);
