@@ -41,6 +41,10 @@ public:
 	void syncBuffers(bool workOnly) override = 0;
 	void saveBackground(const Common::Rect &rect) override;
 	void restoreBackground(const Common::Rect &rect, const byte *mask, int x, int y) override;
+	bool blitSurface(const Graphics::Surface &surface, const Common::Rect &src, const Common::Rect &dst) override;
+	bool drawScaledSprite(const Graphics::ManagedSurface &sprite, const Common::Rect &dst, const byte *table, uint32 generation) override;
+	void drawSprite(int x, int y, const Graphics::ManagedSurface &sprite) override;
+	void drawGraph(int x, int y, const byte *graph, const Common::Rect &clip) override;
 
 protected:
 	void bindTranslucencyTable(const byte *table, uint32 generation);
@@ -58,6 +62,7 @@ protected:
 private:
 	static const int kAtlasSize = 512;
 	void flushGrid();
+	void blit(const Common::Rect &rect, int w, int h, const Common::Rect &clip, const byte *key, const byte *table, uint32 generation);
 
 	// Sprite data and brick graphs are immutable for the lifetime of a grid.
 	Common::HashMap<uintptr, Common::Rect> _sprites;
