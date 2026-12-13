@@ -396,6 +396,10 @@ static bool checkSkipVideo(const Common::Event &event) {
 }
 
 void ModalVideoPlayer::play(const char *filename) {
+	// ModalVideoPlayer_init (42D940) hides the cursor while the video plays
+	if (g_ngi->getGameGID() == GID_PILOT7)
+		g_ngi->setCursor(0);
+
 	if (!_decoder.loadFile(filename))
 		return;
 
