@@ -157,6 +157,7 @@ MODULE_OBJS = \
 	adv/popovich/module.o \
 	adv/popovich/movement.o \
 	adv/popovich/music.o \
+	adv/popovich/overrides.o \
 	adv/popovich/picture.o \
 	adv/popovich/scale.o \
 	adv/popovich/scene.o \

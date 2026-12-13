@@ -22,6 +22,7 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/popovich/module.h"
+#include "ngi/adv/popovich/overrides.h"
 
 namespace NGI {
 
@@ -98,6 +99,10 @@ void Module::messageQueueCallback1(MessageQueue *queue, int par) {
 
 Scene *Module::createScene(int sceneId) {
 	return Popovich::createSceneObject(sceneId);
+}
+
+BehaviorController *Module::createBehaviorController() {
+	return new Behavior();
 }
 
 GameModule *createModule(NGIEngine *vm) {

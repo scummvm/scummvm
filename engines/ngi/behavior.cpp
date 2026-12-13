@@ -734,7 +734,10 @@ bool BehaviorController::update(uint32 elapsed) {
 			if ((uint)beh._counter >= (uint)beh._counterMax) {
 				if (beh._subIndex >= 0 && !(beh._flags & 1) && beh._ani->_messageQueueId <= 0) {
 					assert(beh._ani);
-					updateStaticAniBehavior(*beh._ani, beh._counter, beh._behaviorAnims[beh._subIndex]);
+					if (holdsStaticAni(beh))
+						beh._counter = 0;
+					else
+						updateStaticAniBehavior(*beh._ani, beh._counter, beh._behaviorAnims[beh._subIndex]);
 				}
 			}
 		} else {

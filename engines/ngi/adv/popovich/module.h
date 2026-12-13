@@ -50,6 +50,7 @@ public:
 	void closeModalObject() override;
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
+	BehaviorController *createBehaviorController() override;
 };
 
 GameModule *createModule(NGIEngine *vm);
