@@ -765,6 +765,10 @@ void Sc11Controller::onShow() {
 	_swingDirectionPrevTurn = 0;
 	_skipArcade = false;
 
+	// 201611 (1.0.4 181288)
+	if (g_ngi->_gameVersion >= 201611 && isState(sO_Swingie, sO_IsSwingingWithBoot) && _swinger->getStaticsId() == ST_SWR_STAND3)
+		g_ngi->setState(sO_Swingie, sO_IsSitting);
+
 	const int swingieState = g_ngi->getStateId(sO_Swingie);
 	if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSwinging) || swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSwingingWithBoot)) {
 		_swingerSwinging = true;
@@ -772,8 +776,15 @@ void Sc11Controller::onShow() {
 	} else {
 		if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots) || swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
 			_swingerSwinging = false;
-			_swingerStands = true;
-			_swinger->setStatic(ST_SWR_STAND3, false);
+			if (g_ngi->_gameVersion >= 201611) {
+				_swingerStands = false;
+				_swinger->setStatic(ST_SWR_SIT, false);
+				_swinger->setCenterF(144.0f, 389.0f);
+				g_ngi->setState(sO_Swingie, sO_IsSitting);
+			} else {
+				_swingerStands = true;
+				_swinger->setStatic(ST_SWR_STAND3, false);
+			}
 		} else {
 			if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSitting)) {
 				g_ngi->setState(sO_Swingie, sO_IsSitting);
@@ -816,6 +827,8 @@ void Sc11Controller::onShow() {
 			hero()->setCenterF(493.0f, 522.0f);
 			hero()->_z = 10;
 		}
+		if (g_ngi->_gameVersion >= 201611)
+			g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, true);
 	}
 
 	setArcadeTutorial();
