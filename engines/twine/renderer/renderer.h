@@ -183,6 +183,7 @@ public:
 	~Renderer();
 
 	void init();
+	RendererInterface *rasterizer() const { return _rasterizer; }
 
 	void setCameraRotation(int32 x, int32 y, int32 z);
 
