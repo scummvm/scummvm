@@ -192,6 +192,9 @@ void Text::initSceneTextBank() {
 
 void Text::drawCharacter(int32 x, int32 y, uint16 character) { // CarFont
 	const uint8 usedColor = _dialTextColor;
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
+	Common::Array<Common::Rect> spans;
+	const bool gpu = renderer && renderer->inScene();
 	if (_isShiftJIS && character > 0x100 && _engine->_resources->_sjisFontPtr) {
 		int index = 0;
 		if (character >= 0x8140 && character <= 0x9fff)
@@ -216,13 +219,18 @@ void Text::drawCharacter(int32 x, int32 y, uint16 character) { // CarFont
 				int32 tempX = x + fontX;
 				int32 tempY = y + fontY;
 				if ((bits & 0x80) && tempX >= 0 && tempX < (_engine->width() - 1) && tempY >= 0 && tempY < (_engine->height() - 1)) {
-					_engine->_frontVideoBuffer.setPixel(tempX, tempY, usedColor);
+					if (gpu)
+						spans.push_back(Common::Rect(tempX, tempY, tempX + 1, tempY + 1));
+					else
+						_engine->_frontVideoBuffer.setPixel(tempX, tempY, usedColor);
 				}
 
 				remBits--;
 				bits <<= 1;
 			}
 		}
+		if (gpu)
+			renderer->drawSpans(spans, usedColor);
 		return;
 	}
 
@@ -250,15 +258,15 @@ void Text::drawCharacter(int32 x, int32 y, uint16 character) { // CarFont
 			}
 			const uint8 number = stream.readByte();
 			tempX += jump;
-			uint8 *basePtr = (uint8 *)_engine->_frontVideoBuffer.getBasePtr(tempX, tempY);
-			for (uint8 i = 0; i < number; i++) {
-				if (tempX >= 0 && tempX < (_engine->width() - 1) && tempY >= 0 && tempY < (_engine->height() - 1)) {
-					*basePtr = usedColor;
-				}
-
-				++basePtr;
-				tempX++;
+			const int left = MAX<int>(0, tempX);
+			const int right = MIN<int>(_engine->width() - 1, tempX + number);
+			if (left < right && tempY >= 0 && tempY < _engine->height() - 1) {
+				if (gpu)
+					spans.push_back(Common::Rect(left, tempY, right, tempY + 1));
+				else
+					memset(_engine->_frontVideoBuffer.getBasePtr(left, tempY), usedColor, right - left);
 			}
+			tempX += number;
 
 			if (--index == 0) {
 				tempY++;
@@ -267,6 +275,8 @@ void Text::drawCharacter(int32 x, int32 y, uint16 character) { // CarFont
 			}
 		} while (1);
 	}
+	if (gpu)
+		renderer->drawSpans(spans, usedColor);
 }
 
 uint16 Text::getNextChar(const char *&dialogue) {
@@ -789,6 +799,7 @@ class SpeakingActor {
 	const AnimData *_animation = nullptr;
 	BodyData *_body = nullptr;
 	Common::Array<BoneFrame> _savedPose;
+	RendererInterface *_dialogueRenderer = nullptr;
 	Graphics::ManagedSurface _sceneBackground;
 	Graphics::ManagedSurface _caption;
 	AnimTimerDataStruct _timer;
@@ -827,9 +838,12 @@ public:
 		for (uint i = 0; i < body.getNumBones(); ++i) {
 			_savedPose.push_back(*body.getBoneState(i));
 		}
-		_sceneBackground.copyFrom(engine._workVideoBuffer);
-		if (!_captionArea.isEmpty()) {
-			_caption.create(_captionArea.width(), _captionArea.height(), engine._frontVideoBuffer.format);
+		if (engine._renderer->rasterizer()->beginDialogue(_captionArea)) {
+			_dialogueRenderer = engine._renderer->rasterizer();
+		} else {
+			_sceneBackground.copyFrom(engine.workBuffer());
+			if (!_captionArea.isEmpty())
+				_caption.create(_captionArea.width(), _captionArea.height(), engine._frontVideoBuffer.format);
 		}
 		_timer.ptr = _animation->getKeyframe(0);
 		_start = engine._system->getMillis();
@@ -837,6 +851,8 @@ public:
 	}
 
 	~SpeakingActor() {
+		if (_dialogueRenderer)
+			_dialogueRenderer->endDialogue();
 		if (_body) {
 			for (uint i = 0; i < _savedPose.size(); ++i) {
 				*_body->getBoneState(i) = _savedPose[i];
@@ -856,20 +872,28 @@ public:
 			}
 		}
 
+		if (_dialogueRenderer) {
+			_dialogueRenderer->beginSpeakerFrame();
+			_engine._redraw->drawScene(false, false, _actorIdx);
+			if (_engine._text->_showDialogueBubble)
+				_engine._redraw->drawBubble(_actorIdx);
+			_dialogueRenderer->endSpeakerFrame();
+			return;
+		}
 		if (!_caption.empty()) {
-			_caption.blitFrom(_engine._frontVideoBuffer.rawSurface(), _captionArea, Common::Point());
+			_caption.blitFrom(_engine.frontBuffer().rawSurface(), _captionArea, Common::Point());
 		}
 		// Redraw the actors against the grid while retaining the dialogue page.
-		Graphics::ManagedSurface dialogueBackground(std::move(_engine._workVideoBuffer));
-		_engine._workVideoBuffer = std::move(_sceneBackground);
+		Graphics::ManagedSurface dialogueBackground(std::move(_engine.workBuffer()));
+		_engine.workBuffer() = std::move(_sceneBackground);
 		_engine._redraw->drawScene(false, false, _actorIdx);
-		_sceneBackground = std::move(_engine._workVideoBuffer);
-		_engine._workVideoBuffer = std::move(dialogueBackground);
+		_sceneBackground = std::move(_engine.workBuffer());
+		_engine.workBuffer() = std::move(dialogueBackground);
 		if (_engine._text->_showDialogueBubble) {
 			_engine._redraw->drawBubble(_actorIdx);
 		}
 		if (!_caption.empty()) {
-			_engine._frontVideoBuffer.blitFrom(_caption.rawSurface(), Common::Point(0, _captionArea.top));
+			_engine.frontBuffer().blitFrom(_caption.rawSurface(), Common::Point(0, _captionArea.top));
 		}
 	}
 };
