@@ -60,6 +60,7 @@ public:
 	CursorController *createInputController() override;
 	bool savesSeveralTrees() override { return true; }
 	Scene *findScene(int sceneId) override;
+	int stateOfObject(const Common::String &name) override;
 	bool usesVrtPutDib() override { return true; }
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	void updateScrollSpeed() override;

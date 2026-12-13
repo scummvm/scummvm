@@ -101,6 +101,8 @@ public:
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
 	/** The 32 bit pictures are blitted with the arithmetic of the Ngi32 DLL (vrtPutDib) */
 	virtual bool usesVrtPutDib() { return false; }
+	/** The state of an object for the interactions (the game variable of its name) */
+	virtual int stateOfObject(const Common::String &name);
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */

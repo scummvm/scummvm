@@ -70,6 +70,10 @@ Graphics::PixelFormat GameModule::screenFormat(const Graphics::PixelFormat &host
 	return host;
 }
 
+int GameModule::stateOfObject(const Common::String &name) {
+	return _vm->getStateId(name);
+}
+
 InteractionController *GameModule::createInteractionController() {
 	return new InteractionController();
 }

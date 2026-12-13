@@ -642,6 +642,14 @@ bool Interact::load(MfcArchive &file) {
 	return true;
 }
 
+static int stateOfObject(VisibleObject *object) {
+	// guard: the original reads the name of the object without a test
+	if (!object)
+		return 0;
+
+	return g_ngi->_game->stateOfObject(object->getName());
+}
+
 bool Interact::canRun(VisibleObject *obj1, VisibleObject *obj2, int invId) {
 	if (_activity < 0.9999f)
 		return false;
@@ -676,22 +684,27 @@ bool Interact::canRun(VisibleObject *obj1, VisibleObject *obj2, int invId) {
 	if ((_cursorObjectId != invId && _cursorObjectId != -1 && _cursorObjectId != -2) || (!invId && _cursorObjectId == -2))
 		return false;
 
+	// Interact_canRun (451D20): the states of the 2005 build are logic variables of the object names
 	if (_objectState1) {
+		const int state = stateOfObject(obj1);
+
 		if (_flags & 0x10) {
-			if ((g_ngi->getStateId(obj1->getName()) & _objectState1) == 0)
+			if ((state & _objectState1) == 0)
 				return false;
 		} else {
-			if (g_ngi->getStateId(obj1->getName()) != _objectState1)
+			if (state != _objectState1)
 				return false;
 		}
 	}
 
 	if (_objectState2) {
+		const int state = stateOfObject(obj2);
+
 		if (_flags & 0x10) {
-			if ((g_ngi->getStateId(obj2->getName()) & _objectState2) == 0)
+			if ((state & _objectState2) == 0)
 				return false;
 		} else {
-			if (g_ngi->getStateId(obj2->getName()) != _objectState2)
+			if (state != _objectState2)
 				return false;
 		}
 	}

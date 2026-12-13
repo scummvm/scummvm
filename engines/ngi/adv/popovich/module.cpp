@@ -161,6 +161,10 @@ Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
 	return Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
 }
 
+int Module::stateOfObject(const Common::String &name) {
+	return logicVar_get(name.c_str());
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }
