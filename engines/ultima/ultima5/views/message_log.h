@@ -50,6 +50,7 @@ private:
 
 	// The pixels of the screen that are blacked out, if the whole of it is being faded
 	const byte *_blackout = nullptr;
+	bool _hidden = false;
 
 protected:
 	void timeout() override;
@@ -62,6 +63,16 @@ public:
 	 * Has the window show what is left of it as the screen fades to black
 	 * @param mask		A byte for each pixel of the screen, which is set for those that are black, or nothing
 	 */
+	/**
+	 * Sets whether the window is left undrawn, as the view has the whole screen
+	 */
+	void setHidden(bool hidden) {
+		if (hidden != _hidden)
+			redraw();
+
+		_hidden = hidden;
+	}
+
 	void setBlackout(const byte *mask) {
 		if (mask != _blackout || mask)
 			redraw();

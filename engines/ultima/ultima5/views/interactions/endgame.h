@@ -124,6 +124,10 @@ public:
 	bool keypress(const KeypressMessage &msg) override;
 	bool animate() override;
 
+	bool hidesLog() const override {
+		return _state == STATE_SLIDES || _state == STATE_CERTIFICATE;
+	}
+
 	const byte *blackout() const override {
 		return _state == STATE_FADE ? &_blackout[0] : nullptr;
 	}

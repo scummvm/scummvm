@@ -109,6 +109,9 @@ void MessageLog::print(const Common::String &text) {
 }
 
 void MessageLog::draw() {
+	if (_hidden)
+		return;
+
 	auto s = getSurface();
 	s.setColor(COLOR_WHITE, COLOR_BLACK);
 

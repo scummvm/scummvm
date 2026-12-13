@@ -99,6 +99,13 @@ public:
 	}
 
 	/**
+	 * Returns true if the interaction fills the screen, with no room for the window of the log
+	 */
+	virtual bool hidesLog() const {
+		return false;
+	}
+
+	/**
 	 * Gives the pixels of the screen that are blacked out, for the whole of it a byte for each, or nothing
 	 */
 	virtual const byte *blackout() const {

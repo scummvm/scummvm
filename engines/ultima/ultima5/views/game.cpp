@@ -383,6 +383,7 @@ void Game::draw() {
 	drawStatus();
 	drawWind();
 
+	_messages.setHidden(_interaction && _interaction->hidesLog());
 	_messages.setBlackout(_interaction ? _interaction->blackout() : nullptr);
 
 	if (_interaction)
