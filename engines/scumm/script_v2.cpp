@@ -398,15 +398,14 @@ void ScummEngine_v2::decodeParseString() {
 
 	// WORKAROUND bug #13473: in the French version of Maniac Mansion, the cutscene
 	// where Purple Tentacle is bullying Sandy hangs once Dr Fred is done talking,
-	// because his reaction line in shorter in this translation (which is unusual for
-	// French which tends to be more verbose) and the `unless (VAR_CHARCOUNT > 90)`
-	// loop in script #155 hasn't been ajusted for this shorter length.
+	// because his reaction line is shorter in this translation (which is unusual for
+	// French), but the `unless (VAR_CHARCOUNT > 90)` check in script 155 hasn't been
+	// adjusted for this shorter length.
 	//
-	// So we add some extra spaces at the end of the string if it's too short; this
-	// unblocks the cutscene and also lets Sandy react as intended.
+	// Adding some extra spaces at the end of the string is enough to work around this.
 	//
 	// (Using `kEnhGameBreakingBugFixes`, because some users could be really confused
-	// by the game hanging and they may not know about the Esc key.)
+	// by the game hanging, and they may not know about the Esc key.)
 	if (_game.id == GID_MANIAC && _game.platform != Common::kPlatformNES && _language == Common::FR_FRA && currentScriptSlotIs(155) && _roomResource == 31 && _actorToPrintStrFor == 9 && enhancementEnabled(kEnhGameBreakingBugFixes)) {
 		while (ptr - buffer < 100) {
 			*ptr++ = ' ';
