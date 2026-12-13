@@ -262,10 +262,6 @@ Common::Error CometEngine::run() {
 
 	initSystemVars();
 
-	// Unused in Comet CD
-	// _beamColor = 112;
-	// _beamColorIncr = 1;
-
 	if (getGameID() == GID_COMET) {
 		if (isDemo()) {
 			_startupModuleNumber = 0;

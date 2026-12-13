@@ -87,8 +87,8 @@ enum AnimationCommandType {
 	kActRectangle		= 5,
 	kActPolygon			= 6,
 	kActPixels			= 7,
-	kActPolygon1		= 8,	// unused in Comet? / Alias for kActPolygon
-	kActPolygon2		= 9,	// unused in Comet? / Alias for kActPolygon
+	kActPolygon1		= 8,	// Alias for kActPolygon, not used by any animation
+	kActPolygon2		= 9,	// Alias for kActPolygon, not used by any animation
 	kActCelRle			= 10
 };
 

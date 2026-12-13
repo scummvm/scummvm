@@ -288,10 +288,6 @@ public:
 
 	void playCutscene(int fileIndex, int frameListIndex, int backgroundIndex, int loopCount, int soundFramesCount, byte *soundFramesData);
 
-	// Unused in Comet CD
-	//byte _beamColor;
-	//int _beamColorIncr;
-
 	void addBeam(int x1, int y1, int x2, int y2);
 	void delayMillis(int ms);
 

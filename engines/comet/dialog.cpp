@@ -181,10 +181,8 @@ void Dialog::drawTextBubbles() {
 		int y = _textY;
 		byte color1 = _vm->_actors->getActor(0)->_textColor == 25 ? 22 : _vm->_actors->getActor(0)->_textColor;
 		byte color2;
-		/* NOTE: Draw intro text bubble in floppy version
-		   NOTE: Never used in Comet Floppy since _items[0].index == _introTextIndex is always true
-		   and so _introTextIndex is set to -1. (Also a case where it's likely used in Eternam.)
-		*/
+		// The original floppy can also draw an intro text bubble here. It never does, the intro text is
+		// always the first entry's, which clears _introTextIndex.
 		for (uint i = 0; i < _items.size(); i++) {
 			color2 = color1;
 			if (i == (uint)_selectedItemIndex) {

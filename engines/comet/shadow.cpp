@@ -76,10 +76,6 @@ void CometEngine::initSceneBackground(bool loadingGame) {
 	loadSceneBackground();
 	loadSceneDecoration();
 
-	// NOTE: Unused in Comet CD
-	//if (screenCopyFlag != 0)
-	//	screen_c_1();
-
 	if (!loadingGame)
 		_scene->initBlockingRectsFromAnimation(_sceneDecorationSprite);
 }
@@ -379,10 +375,9 @@ void CometEngine::lookAtItemInSight(bool showText) {
 				if (sceneItem->paramType == 0) {
 					_talkText->showTextBubble(sceneItem->itemIndex, _inventoryItemNames->getString(sceneItem->itemIndex), 10);
 				} else {
-					// NOTE: Looks like this is never used in Comet CD, the resp. opcode is unused there.
+					// No script creates this kind of item. The original takes its text from the dialogue
+					// text buffer, which looks unfinished.
 					warning("CometEngine::lookAtItemInSight() sceneItem.paramType != 0; sceneItem.itemIndex = %d", sceneItem->itemIndex);
-					// NOTE: Probably only used in Eternam
-					// _talkText->showTextBubble(sceneItem->itemIndex, getTextEntry(sceneItem->itemIndex, textBuffer));
 				}
 			}
 		}
@@ -446,9 +441,7 @@ void CometEngine::drawActor(int actorIndex) {
 }
 
 void CometEngine::resetVars() {
-	// NOTE: scDisableRectFlag(); // Unused in Comet
 	_paletteBrightness = 255;
-	// NOTE: g_sp_byte_1 = 0; // Unused in Comet
 	_verbs.clear();
 	_scene->clear();
 	_input->unblockInput();
@@ -477,12 +470,10 @@ AnimationFrame *CometEngine::getAnimationFrame(int animationSlot, int animIndex,
 
 void CometEngine::updateScreen() {
 
-	// NOTE: Draw unknown stuff -> Unused in Comet CD, check Comet floppy
+	// The original also draws sparks before the beams and TV noise after them, no script starts either
 
 	if (_beams.size() > 0)
 		drawBeams();
-
-	// NOTE: Draw pixels -> Unused in Comet CD, check Comet floppy
 
 	if (_clearScreenRequest) {
 		_screen->clear();
@@ -979,9 +970,7 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 				if (_mixer->getVolumeForSoundType(Audio::Mixer::kSFXSoundType) > 0)
 					playSample(sampleIndex, 1);
 				workSoundFramesCount--;
-				if (workSoundFramesCount > 0) {
-					// NOTE: Load the next sample; unused in Comet (only max. one sample per cutscene)
-				}
+				// The original reads the next sample here, but no cutscene has more than one
 			}
 
 			checkPauseGame();
@@ -1007,7 +996,7 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 	if (_talkText->isActive())
 		_talkText->resetTextValues();
 
-	// CHECKME: If this is neccessary (screen is copied in main loop anyways)
+	// The original also restores the background after a cutscene
 	_screen->copyFromScreenResource(_sceneBackgroundResource);
 	_saveBlocked = wasBlocked;
 }
@@ -1039,7 +1028,6 @@ void CometEngine::drawBeams() {
 		drawBeam(beam->x1, beam->y1, beam->x2, beam->y2);
 	}
 	_beams.clear();
-	// NOTE: beamColor stuff, unused in Comet CD
 }
 
 void CometEngine::initSystemVars() {

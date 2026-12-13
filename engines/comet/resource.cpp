@@ -452,7 +452,7 @@ void AnimationResource::internalLoad(Common::MemoryReadStream &stream) {
 		_anims.push_back(animationFrameList);
 	}
 
-	// NOTE Load section 4 data (never used in Comet, maybe in Eternam)
+	// Section 4 is not loaded, it is empty in every animation
 }
 
 void AnimationResource::loadOffsets(Common::SeekableReadStream &sourceS, OffsetArray &offsets) {
