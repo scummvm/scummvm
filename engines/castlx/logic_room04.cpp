@@ -400,7 +400,7 @@ void CastlxEngine::fadeCellarLight(int target) {
 			level -= 5;
 		}
 	} else {
-		// The original goes up to 263: clamped, as 8-bit colors would overflow
+		// The original goes up to 260, harmless with its 6-bit colours: clamped here, as 8-bit colours would overflow
 		while (level < target + 8 && !shouldQuit()) {
 			waitRetrace();
 			setScaledPalette(_loadedPalette, MIN(level, 256));
