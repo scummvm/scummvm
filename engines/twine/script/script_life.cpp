@@ -2075,7 +2075,7 @@ int32 ScriptLife::lPROJ_ISO(TwinEEngine *engine, LifeScriptContext &ctx) {
 int32 ScriptLife::lPROJ_3D(TwinEEngine *engine, LifeScriptContext &ctx) {
 	debugC(3, kDebugLevels::kDebugScriptsLife, "LIFE::PROJ_3D()");
 	// TODO: only used for credits scene? If not, then move the credits related code into the menu->showCredits method
-	engine->_screens->copyScreen(engine->_frontVideoBuffer, engine->_workVideoBuffer);
+	engine->saveFrontBuffer();
 	engine->_scene->_flagRenderGrid = false;
 
 	engine->_renderer->setProjection(engine->width() / 2, engine->height() / 2, 128, 1024, 1024);

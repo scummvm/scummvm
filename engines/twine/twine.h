@@ -313,7 +313,7 @@ public:
 	MenuOptions *_menuOptions;
 	Music *_music;
 	Redraw *_redraw;
-	Renderer *_renderer;
+	Renderer *_renderer = nullptr;
 	Resources *_resources;
 	Scene *_scene;
 	Screens *_screens;
@@ -354,6 +354,14 @@ public:
 	Graphics::ManagedSurface _workVideoBuffer;
 	/** Main game video buffer */
 	TwineScreen _frontVideoBuffer;
+	bool _directPresentation = false;
+	byte _gamePalette[Graphics::PALETTE_SIZE] = {};
+
+	TwineScreen &frontBuffer();
+	Graphics::ManagedSurface &workBuffer();
+	void blitToFront(const Graphics::Surface &surface, const Common::Rect &src, const Common::Rect &dst);
+	const Graphics::ManagedSurface &snapshotWorkBuffer();
+	void syncVideoBuffers();
 
 	int width() const;
 	int height() const;

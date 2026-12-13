@@ -126,22 +126,27 @@ void TwineScreen::update() {
 	}
 	_lastFrame = _engine->_frameCounter;
 
+	RendererInterface *renderer = _engine->_renderer->rasterizer();
 	if (_engine->_redraw->_flagMCGA) {
-		markAllDirty();
-		Graphics::ManagedSurface zoomWorkVideoBuffer;
-		zoomWorkVideoBuffer.copyFrom(_engine->_workVideoBuffer);
-		const int maxW = zoomWorkVideoBuffer.w;
-		const int maxH = zoomWorkVideoBuffer.h;
-		const int left = CLIP<int>(_engine->_redraw->_sceneryViewX - maxW / 4, 0, maxW / 2);
-		const int top = CLIP<int>(_engine->_redraw->_sceneryViewY - maxH / 4, 0, maxH / 2);
-		const Common::Rect srcRect(left, top, left + maxW / 2, top + maxH / 2);
-		const Common::Rect &destRect = zoomWorkVideoBuffer.getBounds();
-		zoomWorkVideoBuffer.blitFrom(*this, srcRect, destRect);
-		blitFrom(zoomWorkVideoBuffer);
-		// TODO: we need to redraw everything because we just modified the screen buffer itself
+		const int left = CLIP<int>(_engine->_redraw->_sceneryViewX - w / 4, 0, w / 2);
+		const int top = CLIP<int>(_engine->_redraw->_sceneryViewY - h / 4, 0, h / 2);
+		const Common::Rect srcRect(left, top, left + w / 2, top + h / 2);
+		if (renderer && renderer->inScene()) {
+			renderer->zoom(srcRect);
+		} else {
+			Graphics::ManagedSurface zoomed(w, h, format);
+			zoomed.blitFrom(*this, srcRect, getBounds());
+			blitFrom(zoomed);
+			markAllDirty();
+		}
 		_engine->_redraw->_firstTime = true;
 	}
-	Super::update();
+	if (renderer && renderer->presentScene()) {
+		clearDirtyRects();
+		updateScreen();
+	} else {
+		Super::update();
+	}
 }
 
 int32 boundRuleThree(int32 val1, int32 val2, int32 nbstep, int32 step) { // BoundRegleTrois
@@ -1725,35 +1730,86 @@ bool TwinEEngine::delaySkip(uint32 time) {
 	return false;
 }
 
+void TwinEEngine::syncVideoBuffers() {
+	if (_renderer && _renderer->rasterizer())
+		_renderer->rasterizer()->syncBuffers();
+}
+
+TwineScreen &TwinEEngine::frontBuffer() {
+	syncVideoBuffers();
+	return _frontVideoBuffer;
+}
+
+const Graphics::ManagedSurface &TwinEEngine::snapshotWorkBuffer() {
+	if (_renderer && _renderer->rasterizer())
+		_renderer->rasterizer()->syncBuffers(true);
+	return _workVideoBuffer;
+}
+
+Graphics::ManagedSurface &TwinEEngine::workBuffer() {
+	syncVideoBuffers();
+	return _workVideoBuffer;
+}
+
+void TwinEEngine::blitToFront(const Graphics::Surface &surface, const Common::Rect &src, const Common::Rect &dst) {
+	RendererInterface *renderer = _renderer ? _renderer->rasterizer() : nullptr;
+	if (renderer) {
+		renderer->beginScene(_workVideoBuffer, false);
+		if (renderer->inScene() && renderer->blitSurface(surface, src, dst))
+			return;
+	}
+	frontBuffer().blitFrom(surface, src, dst);
+}
+
 void TwinEEngine::saveFrontBuffer() { // CopyScreen(Log, Screen)
+	if (_renderer->rasterizer() && _renderer->rasterizer()->inScene()) {
+		_renderer->rasterizer()->saveBackground(_frontVideoBuffer.getBounds());
+		return;
+	}
 	_screens->copyScreen(_frontVideoBuffer, _workVideoBuffer);
 }
 
 void TwinEEngine::restoreFrontBuffer() { // CopyScreen
+	if (_renderer->rasterizer() && _renderer->rasterizer()->inScene()) {
+		_renderer->rasterizer()->restoreBackground(_frontVideoBuffer.getBounds());
+		return;
+	}
 	_screens->copyScreen(_workVideoBuffer, _frontVideoBuffer);
 }
 
 void TwinEEngine::blitWorkToFront(const Common::Rect &rect) {
+	if (_renderer->rasterizer() && _renderer->rasterizer()->inScene()) {
+		_renderer->rasterizer()->restoreBackground(Common::Rect(rect.left, rect.top, rect.right + 1, rect.bottom + 1));
+		return;
+	}
 	_interface->blitBox(rect, _workVideoBuffer, _frontVideoBuffer);
 	copyBlockPhys(rect);
 }
 
 void TwinEEngine::copyBlock(const Common::Rect &rect) {
+	if (_renderer->rasterizer() && _renderer->rasterizer()->inScene()) {
+		_renderer->rasterizer()->saveBackground(Common::Rect(rect.left, rect.top, rect.right + 1, rect.bottom + 1));
+		return;
+	}
 	_interface->blitBox(rect, _frontVideoBuffer, _workVideoBuffer);
 }
 
 void TwinEEngine::setPalette(const Graphics::Palette &palette, uint startColor) {
-	debugC(1, TwinE::kDebugPalette, "Change palette (%i colors, starting at %i)", (int)palette.size(), (int)startColor);
-	_frontVideoBuffer.setPalette(palette, startColor);
+	setPalette(startColor, palette.size(), palette.data());
 }
 
 void TwinEEngine::setPalette(uint startColor, uint numColors, const byte *palette) {
-	if (numColors == 0 || palette == nullptr) {
+	if (numColors == 0 || palette == nullptr || startColor >= 256 || numColors > 256 - startColor) {
 		warning("Could not set palette");
 		return;
 	}
 	debugC(1, TwinE::kDebugPalette, "Change palette (%i colors, starting at %i)", (int)numColors, (int)startColor);
-	_frontVideoBuffer.setPalette(palette, startColor, numColors);
+	if (_directPresentation) {
+		memcpy(_gamePalette + 3 * startColor, palette, 3 * numColors);
+		_frontVideoBuffer.Graphics::ManagedSurface::setPalette(palette, startColor, numColors);
+	} else {
+		_frontVideoBuffer.setPalette(palette, startColor, numColors);
+	}
 }
 
 void TwinEEngine::copyBlockPhys(const Common::Rect &rect) {
@@ -1786,7 +1842,7 @@ void TwinEEngine::drawText(int32 x, int32 y, const Common::String &text, bool ce
 	if (!font) {
 		return;
 	}
-	font->drawString(&_frontVideoBuffer, text,
+	font->drawString(&frontBuffer(), text,
 					 x, y, width,
 					 _frontVideoBuffer.format.RGBToColor(255, 255, 255),
 					 center ? Graphics::kTextAlignCenter : Graphics::kTextAlignLeft, 0, true);
