@@ -28,6 +28,10 @@
 #include "twine/parser/body.h"
 #include "twine/shared.h"
 
+namespace Graphics {
+class ManagedSurface;
+}
+
 namespace TwinE {
 
 class TwinEEngine;
@@ -84,9 +88,9 @@ class Exterior {
 	const Terrain &currentTerrain() const { return _terrain[1][1]; }
 	bool loadTerrain(const char *archive, int entry, bool earlyDemo, Terrain &terrain);
 	bool loadSkySeaTexture(TwinEEngine *engine, int island, bool stormCleared);
-	void drawSkySea(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky);
-	void drawTerrainTile(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin, int32 near);
-	void drawDecors(TwinEEngine *engine, const Terrain &terrain, const IVec3 &origin);
+	void drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky);
+	void drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near);
+	void drawDecors(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin);
 
 public:
 	static constexpr int kWorldSize = 32768;
