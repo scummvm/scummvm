@@ -542,6 +542,9 @@ Common::Error NGIEngine::startXmlGame() {
 		return Common::Error(Common::kNoGameDataFoundError, "Could not load the Full Pipe start scene");
 	if (_taskManager)
 		_taskManager->onShow(); // CTaskManager::OnShow (159428)
+	// the pointer pictures are not drawn on the device (+116 of CCursorController)
+	if (_gameLoader->_inputController)
+		_gameLoader->_inputController->_pointerShown = false;
 	return Common::kNoError;
 }
 
