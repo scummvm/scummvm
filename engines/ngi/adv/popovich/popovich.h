@@ -32,6 +32,7 @@
 
 namespace NGI {
 
+class AniObject;
 class CObject;
 class GameObject;
 class Scene;
@@ -144,8 +145,22 @@ void scene37_update(); // 0x416140
 
 // ---- S4 ----
 
-// Shared by the scenes 43, 44, 45 and 47 (0x4182E0)
-int keg_updateCursor(int *cursor, int objectId, CObject *arg3);
+// The powder keg, shared by the scenes 43 to 47 (scene43.cpp)
+int keg_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x4182E0
+void keg_aleshaComment(int talkId); // 0x41A170
+void keg_loadState(); // 0x41A230
+void keg_updateInventory(); // 0x41A250
+bool keg_isReadyToPlace(); // 0x41A4A0
+extern int g_kegState; // 0x47F550
+extern uint16 g_kegSelected; // 0x47F554
+extern AniObject *g_kegAni; // 0x47F558
+extern int g_kegPlaced; // 0x47F5C8
+extern AniObject *g_scene46Fitil; // 0x47F56C (scene46.cpp)
+
+// Not LOGICVARs of popovich.xml (the lookup finds nothing) or a state, windows-1251 bytes
+static const char kS4_StateTechet[] = "\xD2\xE5\xF7\xE5\xF2"; // Течет: the state of Вода
+static const char kS4_VarSteluLifta[] = "\xD1\xF2\xE5\xED\xE0_\xEB\xE8\xF4\xF2\xE0"; // Стена_лифта
+static const char kS4_VarFitilVBochke[] = "\xD4\xE8\xF2\xE8\xEB\xFC_\xE2_\xE1\xEE\xF7\xEA\xE5"; // Фитиль_в_бочке
 
 // SC_41
 void GameObject_setName(GameObject *object, const Common::String &name); // 0x4176A0
