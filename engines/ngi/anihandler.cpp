@@ -228,6 +228,15 @@ MGMSubItem::MGMSubItem() {
 void AniHandler::attachObject(int objId) {
 	debugC(4, kDebugPathfinding, "AniHandler::addItem(%d)", objId);
 
+	// the 2005 build: AniHandler_attachObjectById (43E370)
+	if (g_ngi->usesEngine2005()) {
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(objId, -1);
+
+		if (ani)
+			attachObject(ani);
+		return;
+	}
+
 	if (getIndex(objId) == -1) {
 		_items.push_back(MGMItem());
 		_items.back().objId = objId;

@@ -20,12 +20,41 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/adv/popovich/framework.h"
+#include "ngi/anihandler.h"
+#include "ngi/statics.h"
 
 namespace NGI {
 
-namespace Popovich {
+// AniHandler_attachObject (43FD20)
+void AniHandler::attachObject(AniObject *ani) {
+	int idx = getIndex(ani->_id);
 
-} // End of namespace Popovich
+	if (idx == -1) {
+		_items.push_back(MGMItem());
+		_items.back().objId = ani->_id;
+		idx = _items.size() - 1;
+	}
+
+	resetData(idx, ani);
+}
+
+// AniHandler_resetData (43FB60): the matrix of the transitions is square, one per pair of statics
+void AniHandler::resetData(int idx, AniObject *ani) {
+	_items[idx].transitions.clear();
+	_items[idx].statics.clear();
+	_items[idx].movements.clear();
+	_items[idx].visitedMovements.clear();
+
+	for (uint i = 0; i < ani->_staticsList.size(); i++)
+		_items[idx].statics.push_back(ani->_staticsList[i]);
+
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		_items[idx].movements.push_back(ani->_movements[i]);
+		_items[idx].visitedMovements.push_back(0);
+	}
+
+	for (uint i = 0; i < ani->_staticsList.size() * ani->_staticsList.size(); i++)
+		_items[idx].transitions.push_back(MGMSubItem());
+}
 
 } // End of namespace NGI
