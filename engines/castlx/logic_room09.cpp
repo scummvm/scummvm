@@ -104,8 +104,9 @@ void CastlxEngine::hlMaevaRoom() {
 	if (!_flags[kFlagGetClothInVase]) {
 		_msgPosY = _msgPosX = 0;
 		addHotSpotLook(43, 13, 9, 34, &_r09LookVase);
-		// The original tests the low byte of the message's expiry time instead of its shown count
-		_flags[kFlagGetClothInVase] |= (int8)(_r09LookVase._expiry & 0xFF);
+		// Original bug fixed: the original reads the low byte of the message's expiry time instead of its shown
+		// count, so the cloth wasn't given when that byte happened to be 0
+		_flags[kFlagGetClothInVase] |= _r09LookVase._shownCount;
 		if (_flags[kFlagGetClothInVase])
 			_inventory[0x3A] = 1;
 	} else {
