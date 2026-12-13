@@ -34,7 +34,7 @@
 #include "twine/renderer/renderer_gl.h"
 #endif
 #ifdef USE_OPENGL_SHADERS
-#include "twine/renderer/renderer_gl2.h"
+#include "twine/renderer/renderer_opengl_shaders.h"
 #endif
 #include "twine/menu/interface.h"
 #include "twine/renderer/renderer_software.h"
