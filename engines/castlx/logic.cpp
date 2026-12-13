@@ -1102,8 +1102,8 @@ void CastlxEngine::hideInfoMessage(DisplMessage *info) {
 		return;
 
 	info->_shownCount = 0;
-	// The original only scans the first 4 of the 5 slots
-	for (int i = 0; i < 4; ++i) {
+	// Original bug fixed: the original only scans the first 4 of the 5 slots
+	for (int i = 0; i < 5; ++i) {
 		DisplayStringQueue &entry = _displayStringList[i];
 		if (entry._id && entry._headerPtr == info) {
 			entry._id = 0;
