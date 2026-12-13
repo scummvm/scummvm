@@ -134,7 +134,7 @@ namespace NGI {
 // The same with a second file and a game id
 #define NGI_GAME2_GID(id, file, md5, size, file2, md52, size2, lang, gid, version, line) { \
 	{ id, nullptr, AD_ENTRY2s(file, md5, size, file2, md52, size2), \
-	  lang, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
+	  lang, Common::kPlatformWindows, ADGF_UNSTABLE | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
 	gid, version, line \
 }
 
