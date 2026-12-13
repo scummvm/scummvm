@@ -372,7 +372,8 @@ class Scene : public Background {
 	void addGameObject(Entrance &entrance);
 	uint _objectOrder = 0;
 
-	void setPictureObjectsFlag4();
+	/** Scene_setPictureObjectsFlag4 (403F20): the pictures are shown (200408 hides them with false) */
+	void setPictureObjectsFlag4(bool visible = true);
 	PictureObject *findPictureObjectById(int objId, int flags);
 	/** CScene::GetFirstPictureObject (11F79C), GetNextPictureObject (11F7B8): in map order */
 	PictureObject *getFirstPictureObject() const;

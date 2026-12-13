@@ -2102,6 +2102,10 @@ Bitmap *Bitmap::flipVertical() const {
 }
 
 void Bitmap::drawShaded(int type, int x, int y, const Palette &palette, int alpha) {
+	// Bitmap_drawShaded (431060) of the 2004 engine draws nothing for the flipped shadow (type 1)
+	if (type == 1 && g_ngi->usesEngine2004())
+		return;
+
 	if (alpha != 255)
 		warning("STUB: Bitmap::drawShaded(%d, %d, %d, %d)", type, x, y, alpha);
 

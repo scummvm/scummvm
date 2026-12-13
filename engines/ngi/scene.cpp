@@ -948,10 +948,13 @@ PhysicalObject *Scene::findPhysicalObject(uint id, int copyId) const {
 	return _physListener->findPhysicalObject(id | (static_cast<uint>(copyId) << 16));
 }
 
-void Scene::setPictureObjectsFlag4() {
+void Scene::setPictureObjectsFlag4(bool visible) {
 	// Scene_setPictureObjectsFlag4 (4063C0): from the second picture, the background keeps its flags
 	for (uint i = g_ngi->_gameVersion < 201501 ? 1 : 0; i < _pictureObjects.size(); i++) {
-		_pictureObjects[i]->_flags |= 4;
+		if (visible)
+			_pictureObjects[i]->_flags |= 4;
+		else
+			_pictureObjects[i]->_flags &= ~4;
 	}
 }
 
@@ -1423,6 +1426,17 @@ MessageQueue *Scene::getMessageQueueByName(const Common::String &name) {
 
 void Scene::preloadMovements(GameVar *var) {
 	GameVar *preload = var->getSubVarByName("PRELOAD");
+
+	// scene_preloadAllMovements (406230): without PRELOAD all movements load, with it none
+	if (g_ngi->usesEngine2004()) {
+		if (!preload) {
+			for (uint i = 0; i < _aniObjects.size(); i++)
+				_aniObjects[i]->loadMovements();
+		}
+
+		return;
+	}
+
 	if (!preload)
 		return;
 
