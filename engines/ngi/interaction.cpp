@@ -1144,6 +1144,13 @@ int InteractionController::getCursorType() {
 	return interact ? interact->_cursor : 0;
 }
 
+// CInteractionController::SaveXml (C38C0)
+void InteractionController::saveXml(bool temp) {
+	GObject::saveXml(temp);
+	if (g_ngi->_gameVersion >= 202104 && !temp)
+		_interacted = false;
+}
+
 // CInteractionController::TryStartInteract (106780)
 bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 	if (!_enabled)
@@ -1156,6 +1163,8 @@ bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 		scene->tryInterruptQueues();
 	}
 	interact->run(scene);
+	if (g_ngi->_gameVersion >= 202104)
+		_interacted = true;
 	return true;
 }
 

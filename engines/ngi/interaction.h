@@ -151,6 +151,8 @@ class InteractionController : public GObject {
 public:
 	typedef ObList<Interact> InteractionList;
 	bool _enabled;
+	/** CInteractionController +7 (202104): an interaction has run, the scenes save the game on show */
+	bool _interacted = false;
 
  private:
 	InteractionList _interactions;
@@ -165,6 +167,8 @@ public:
 	~InteractionController() override;
 
 	bool load(MfcArchive &file) override;
+	/** CInteractionController::SaveXml (C38C0, 202104): a real save clears _interacted */
+	void saveXml(bool temp) override;
 
 	/** CInteractionController::AddInteract (107988): into the map of its scene and object */
 	void addInteract(Interact *interaction);
