@@ -99,6 +99,8 @@ public:
 	virtual void updateScrollSpeed() {}
 	/** The format of the virtual screen (the format of the host is the default) */
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
+	/** The 32 bit pictures are blitted with the arithmetic of the Ngi32 DLL (vrtPutDib) */
+	virtual bool usesVrtPutDib() { return false; }
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */

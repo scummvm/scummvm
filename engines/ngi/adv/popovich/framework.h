@@ -96,9 +96,14 @@ Texture *Texture_ctor(const Common::String &name, bool archive);
 BigPicture *BigPicture_ctor(const Common::String &name);
 PictureObject *PictureObject_ctor(const Common::String &name, bool archive);
 PictureObject *PictureObject_ctorFromBitmap(Bitmap *bitmap);
-// Texture_toRle (42AE70), Texture_toRaw (42AEA0): the engine keeps one decoded form
+// Texture_toRle (42AE70), Texture_toRaw (42AEA0)
 void Texture_toRle(Texture *texture);
 void Texture_toRaw(Texture *texture);
+
+// ngi32.cpp: the pictures of Ngi32.dll (raw pixels in memory order, the bottom row first)
+bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Common::Rect &src, int x, int y, byte alpha);
+void ngiDibRleTo8888(const byte *rle, int size, int width, int height, uint32 *pixels);
+void ngiDib8888ToRle(const uint32 *pixels, int width, int height, Common::Array<byte> &rle);
 
 // gridobject.cpp: GridObject (0x44), the grid of cells of a scene (GRIDOBJECT of the scene XML)
 class GridObject : public VisibleObject {

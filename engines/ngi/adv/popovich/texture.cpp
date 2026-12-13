@@ -138,8 +138,16 @@ Bitmap *Texture::getScaledBitmap(double factor, int mode, bool rebuild) {
 	// the decoded picture is the raw 32 bit form (Texture_toRaw) whatever the file had
 	const int type = source && source->_type == MKTAG('C', 'B', 0x80, 0x08) ? Popovich::kBitmapTypeARGB32 : (source ? source->_type : 0);
 
-	if (!source || !source->_surface || !Popovich::bitmap_scale(source->_x, source->_y, source->_width, source->_height,
-			static_cast<const uint32 *>(source->_surface->getPixels()), type, static_cast<float>(factor), mode, &result))
+	if (!source || !source->_surface)
+		return nullptr;
+
+	// the scaling works on the pixels in the order of the memory of a DIB, the bottom row first
+	Common::Array<uint32> memory(MAX(source->_width * source->_height, 1));
+
+	for (int y = 0; y < source->_height; y++)
+		memcpy(memory.data() + source->_width * (source->_height - 1 - y), source->_surface->getBasePtr(0, y), 4 * source->_width);
+
+	if (!Popovich::bitmap_scale(source->_x, source->_y, source->_width, source->_height, memory.data(), type, static_cast<float>(factor), mode, &result))
 		return nullptr;
 
 	Bitmap *scaled = new Bitmap();
@@ -152,7 +160,10 @@ Bitmap *Texture::getScaledBitmap(double factor, int mode, bool rebuild) {
 	scaled->_dataSize = result._dataSize;
 	scaled->_surface = new Graphics::ManagedSurface();
 	scaled->_surface->create(MAX(result._width, 1), MAX(result._height, 1), Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
-	memcpy(scaled->_surface->getPixels(), result._pixels, 4 * result._width * result._height);
+
+	for (int y = 0; y < result._height; y++)
+		memcpy(scaled->_surface->getBasePtr(0, y), result._pixels + result._width * (result._height - 1 - y), 4 * result._width);
+
 	free(result._pixels);
 
 	_scaledBitmap.reset(scaled);
@@ -193,88 +204,53 @@ void PictureObject::setHome(int x, int y) {
 	_oy2 = y;
 }
 
-// The pictures of the 200502 builds (Ngi32.dll made them: the layout is read from the data files).
-// CB 88 88: rows from the bottom, 4 bytes B G R A. CB 08 88: the same, the 4th byte is not used.
-// CB 80 08: rows from the bottom, commands of u16 type and u16 count: 1 skips count pixels,
-// 2 repeats the next pixel count times, 3 has count pixels, 4 ends the row.
+// The 32 bit pictures of 200502 (Ngi32.dll): rows from the bottom, B G R A, DIB_8888_RLE commands
 void Bitmap::decodeArgb(const byte *pixels) {
-	static bool warned = false;
-
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: Bitmap::decodeArgb: the layout of the 2005 pictures is read from the data (Q9)");
-	}
-
 	_surface = new Graphics::ManagedSurface();
 	_surface->create(_width, _height, Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
 	_surface->clear(0);
 
+	Common::Array<uint32> memory(MAX(_width * _height, 1));
+
 	if (_type == MKTAG('C', 'B', 0x80, 0x08)) {
-		const byte *src = pixels;
-		const byte *end = pixels + _dataSize;
-		int y = _height - 1;
-		int x = 0;
-
-		while (y >= 0 && src + 4 <= end) {
-			const uint type = READ_LE_UINT16(src);
-			uint count = READ_LE_UINT16(src + 2);
-
-			src += 4;
-
-			if (type == 4) {
-				y--;
-				x = 0;
-				continue;
-			}
-
-			if (type < 1 || type > 3) {
-				warning("Bitmap::decodeArgb: unknown command %u", type);
-				break;
-			}
-
-			// guard: the original draws what fits
-			const int fit = MAX(0, MIN<int>(count, _width - x));
-			uint32 *dest = reinterpret_cast<uint32 *>(_surface->getBasePtr(MIN(x, _width - 1), y));
-
-			if (type == 1) {
-				x += count;
-			} else if (type == 2) {
-				if (src + 4 > end)
-					break;
-
-				const uint32 pixel = READ_LE_UINT32(src);
-
-				src += 4;
-
-				for (int i = 0; i < fit; i++)
-					dest[i] = pixel;
-
-				x += count;
-			} else {
-				if (src + 4 * count > end)
-					break;
-
-				for (int i = 0; i < fit; i++)
-					dest[i] = READ_LE_UINT32(src + 4 * i);
-
-				src += 4 * count;
-				x += count;
-			}
-		}
+		_argbRle.resize(_dataSize);
+		memcpy(_argbRle.data(), pixels, _dataSize);
+		Popovich::ngiDibRleTo8888(pixels, _dataSize, _width, _height, memory.data());
 	} else {
-		const bool alpha = _type == MKTAG('C', 'B', 0x88, 0x88);
-
-		for (int y = 0; y < _height; y++) {
-			const byte *src = pixels + 4 * _width * (_height - 1 - y);
-			uint32 *dest = reinterpret_cast<uint32 *>(_surface->getBasePtr(0, y));
-
-			for (int x = 0; x < _width; x++) {
-				const uint32 pixel = READ_LE_UINT32(src + 4 * x);
-
-				dest[x] = alpha ? pixel : (pixel | 0xFF000000);
-			}
-		}
+		memcpy(memory.data(), pixels, 4 * _width * _height);
 	}
+
+	for (int y = 0; y < _height; y++)
+		memcpy(_surface->getBasePtr(0, y), memory.data() + _width * (_height - 1 - y), 4 * _width);
+}
+
+// Texture_toRle (42AE70): a raw 32 bit picture becomes run length
+void Texture::toRle() {
+	getPixelData();
+
+	if (!_bitmap || _bitmap->_type != MKTAG('C', 'B', 0x88, 0x88) || !_bitmap->_surface)
+		return;
+
+	Common::Array<uint32> memory(MAX(_bitmap->_width * _bitmap->_height, 1));
+
+	for (int y = 0; y < _bitmap->_height; y++)
+		memcpy(memory.data() + _bitmap->_width * (_bitmap->_height - 1 - y), _bitmap->_surface->getBasePtr(0, y), 4 * _bitmap->_width);
+
+	Popovich::ngiDib8888ToRle(memory.data(), _bitmap->_width, _bitmap->_height, _bitmap->_argbRle);
+	_bitmap->_type = MKTAG('C', 'B', 0x80, 0x08);
+	_bitmap->_dataSize = _bitmap->_argbRle.size();
+}
+
+// Texture_toRaw (42AEA0): a run length picture becomes raw, the surface has the pixels already
+void Texture::toRaw() {
+	getPixelData();
+
+	if (!_bitmap || _bitmap->_type != MKTAG('C', 'B', 0x80, 0x08))
+		return;
+
+	_bitmap->_argbRle.clear();
+	_bitmap->_type = MKTAG('C', 'B', 0x88, 0x88);
+	_bitmap->_dataSize = 4 * _bitmap->_width * _bitmap->_height;
 }
 
 namespace Popovich {
@@ -303,13 +279,12 @@ PictureObject *PictureObject_ctorFromBitmap(Bitmap *bitmap) {
 	return new PictureObject(bitmap);
 }
 
-// the decoded picture is the same for the run length and the raw form
 void Texture_toRle(Texture *texture) {
-	texture->getPixelData();
+	texture->toRle();
 }
 
 void Texture_toRaw(Texture *texture) {
-	texture->getPixelData();
+	texture->toRaw();
 }
 
 } // End of namespace Popovich

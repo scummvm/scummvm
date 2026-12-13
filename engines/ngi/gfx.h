@@ -22,6 +22,7 @@
 #ifndef NGI_GFX_H
 #define NGI_GFX_H
 
+#include "common/array.h"
 #include "common/hashmap.h"
 #include "common/path.h"
 #include "common/ptr.h"
@@ -56,6 +57,8 @@ struct Bitmap {
 	int _flipping;
 	Graphics::ManagedSurface *_surface;
 	Graphics::ManagedSurface *_mask;
+	/** 200502: the run length stream of a CB 80 08 picture, as the file has it */
+	Common::Array<byte> _argbRle;
 
 	Bitmap();
 	Bitmap(const Bitmap &src);
@@ -146,6 +149,10 @@ public:
 	virtual void init();
 	void getDibInfo();
 	const Bitmap *getPixelData();
+	/** Texture_toRle (42AE70, 200502): a raw 32 bit picture becomes run length */
+	void toRle();
+	/** Texture_toRaw (42AEA0, 200502): a run length picture becomes raw 32 bit */
+	void toRaw();
 	virtual void render(int x, int y, int style, int angle);
 	void renderRotate(int x, int y, int angle);
 

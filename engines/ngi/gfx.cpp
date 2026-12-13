@@ -31,6 +31,7 @@
 #include "ngi/interaction.h"
 #include "ngi/gameloader.h"
 #include "ngi/pathmanager.h"
+#include "ngi/adv/popovich/framework.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
 
@@ -1791,6 +1792,7 @@ Bitmap::Bitmap(const Bitmap &src) {
 	_width = src._width;
 	_height = src._height;
 	_flipping = src._flipping;
+	_argbRle = src._argbRle;
 	_surface = nullptr;
 	_mask = nullptr;
 	if (src._surface) {
@@ -1907,6 +1909,12 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 		sub.setHeight(target.height());
 		x1 = target.left;
 		y1 = target.top;
+	}
+
+	// vrtPutDib of Ngi32 (200502): the 32 bit pictures with the arithmetic of the DLL
+	if (g_ngi->_game->usesVrtPutDib() && Popovich::vrtPutDib(g_ngi->_backgroundSurface, *this, sub, x1, y1, alpha)) {
+		g_ngi->presentRect(x1, y1, sub.width(), sub.height());
+		return;
 	}
 
 	if (_mask)
