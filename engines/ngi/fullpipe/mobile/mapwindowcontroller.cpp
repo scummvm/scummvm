@@ -613,6 +613,8 @@ bool MapWindowController::onTouchesUp(uint32 id, float x, float y) {
 			if (sceneId == 0 || sceneId == g_ngi->getSceneInStack(0)->_sceneId) {
 				g_ngi->popScene();
 			} else {
+				if (g_ngi->_gameVersion >= 201611) // 1.0.4 162B0C
+					g_ngi->onStartQueue(0, g_ngi->getSceneInStack(0)->_sceneId);
 				setScene(sceneId, entranceId);
 				_tutorial = "AFTER_TUTORIAL_USE_MAP";
 			}
