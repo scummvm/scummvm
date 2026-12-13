@@ -52,6 +52,7 @@
 #include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/mobile/catalog.h"
 #include "ngi/fullpipe/mobile/fbfriendsdlg.h"
+#include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/fpobjectbuilder.h"
 #include "ngi/fullpipe/mobile/friend.h"
@@ -563,14 +564,18 @@ void runSetup() {
 				g_ngi->pushScene(SC_ACHIEVEMENT);
 			}
 		} else if (key == "dialog") {
-			// dialog=review|upsell|friends[,confirm|fake|purchase]: pushes the dialog scene
+			// dialog=review|upsell|friends|help[,confirm|fake|purchase]: pushes the dialog scene
 			// (confirm: friends after an invitation, fake: two friends, purchase: the store answers)
 			const int comma = value.findFirstOf(',');
 			const Common::String name = comma == (int)Common::String::npos ? value : value.substr(0, comma);
 			const Common::String option = comma == (int)Common::String::npos ? Common::String() : value.substr(comma + 1);
 			const bool confirm = option == "confirm";
 			warning("TESTMODE: dialog %s", value.c_str());
-			if (name == "review") {
+			if (name == "help") {
+				// the helper button of the inventory (no data shows it): CHelp::Show for the active chapter
+				g_ngi->_help->setChapter(g_ngi->_chapterManager->getActiveChapter());
+				g_ngi->_help->show();
+			} else if (name == "review") {
 				g_ngi->pushScene(SC_REVIEW);
 			} else if (name == "upsell") {
 				g_ngi->pushScene(SC_UPSELL);
