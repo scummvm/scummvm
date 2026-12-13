@@ -1817,7 +1817,8 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 
 	Common::Rect sub(0, 0, _width, _height);
 	sub.translate(x, y);
-	sub.clip(g_ngi->_sceneRect);
+	if (!g_ngi->_drawClipActive)
+		sub.clip(g_ngi->_sceneRect);
 
 	// vrtSetClipRect of SplitScene: the clip is in the position before the origin is added
 	if (g_ngi->_drawClipActive) {
