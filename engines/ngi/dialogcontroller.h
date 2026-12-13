@@ -100,7 +100,7 @@ public:
 	/** CDialogPart::ResetCurItem (F661A) */
 	void resetCurItem() { _curItem = -1; }
 	/** CDialogPart::GetNextItem (F6624): sequence 0 random, 1 cycled, 2 up to the last, 3 once;
-	 * 200502 (4371D0): the flags of dwFlags choose, the line stays in the part */
+	 * 200502 (4371D0): the flags of dwFlags choose, a new copy of the line (the caller deletes it) */
 	DialogItem *getNextItem();
 	/** CDialogPart_getRandomIndex (200502 4372D0): not the last line again */
 	int getRandomIndex();

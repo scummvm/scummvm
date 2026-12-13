@@ -259,7 +259,7 @@ DialogItem *DialogPart::getNextItem() {
 		return nullptr;
 
 	if (g_ngi->usesEngine2005()) {
-		// CDialogPart_getNextItem (4371D0): the original hands out a copy of the line
+		// CDialogPart_getNextItem (4371D0): a new copy of the line, the caller owns it
 		if (count == 1) {
 			_curItem = 0;
 		} else if (!(_flags & kFlagCycled) && !(_flags & kFlagOnce)) {
@@ -272,7 +272,7 @@ DialogItem *DialogPart::getNextItem() {
 			_curItem = 0;
 		}
 
-		return _curItem == -1 ? nullptr : _items[_curItem];
+		return _curItem == -1 ? nullptr : new DialogItem(*_items[_curItem]);
 	}
 
 	switch (_sequence) {
@@ -778,10 +778,8 @@ int DialogController::say(int partId, int queueId) {
 		_lines.clear();
 	}
 
-	// the original hands out a copy of the line; guard: a part without lines gives none
-	const DialogItem *item = part->getNextItem();
-
-	_currentItem = item ? new DialogItem(*item) : nullptr;
+	// guard: a part without lines gives none
+	_currentItem = part->getNextItem();
 
 	return startItem(part, queueId, true);
 }
@@ -799,10 +797,13 @@ int DialogController::startItem(DialogPart *part, int queueId, bool newItem) {
 		if (_currentItem)
 			sound = Popovich::sound_findById(_currentItem->_soundId);
 	} else {
-		const DialogItem *next = part->getNextItem();
+		DialogItem *next = part->getNextItem();
 
+		// guard: a part without lines gives none
 		if (next)
 			sound = Popovich::sound_findById(next->_soundId);
+
+		delete next;
 	}
 
 	if (sound)
