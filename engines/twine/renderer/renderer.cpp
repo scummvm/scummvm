@@ -66,7 +66,8 @@ Renderer::~Renderer() {
 void Renderer::init() {
 #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
 	if (ConfMan.getBool("twine_opengl")) {
-		if (g_system->getOpenGLType() == OpenGL::kContextNone &&
+		// SDL remembers the supported GL type even after destroying its probe context.
+		if (OpenGLContext.type == OpenGL::kContextNone &&
 		    g_system->hasFeature(OSystem::kFeatureOpenGLForGame)) {
 			g_system->beginGFXTransaction();
 			if (g_system->setGraphicsMode("opengl")) {
