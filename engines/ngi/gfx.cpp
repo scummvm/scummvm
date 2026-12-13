@@ -1818,6 +1818,14 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 	Common::Rect sub(0, 0, _width, _height);
 	sub.translate(x, y);
 	sub.clip(g_ngi->_sceneRect);
+
+	// vrtSetClipRect of SplitScene: the clip is in the position before the origin is added
+	if (g_ngi->_drawClipActive) {
+		Common::Rect clip = g_ngi->_drawClip;
+		clip.translate(g_ngi->_sceneRect.left, g_ngi->_sceneRect.top);
+		sub.clip(clip);
+	}
+
 	sub.translate(-x, -y);
 
 	if (sub.isEmpty())
@@ -1828,6 +1836,24 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 
 	if (y1 < 0)
 		y1 = 0;
+
+	// vrtSetOrigin of SplitScene
+	if (g_ngi->_drawClipActive) {
+		x1 = x + sub.left - g_ngi->_sceneRect.left + g_ngi->_drawOrigin.x;
+		y1 = y + sub.top - g_ngi->_sceneRect.top + g_ngi->_drawOrigin.y;
+
+		Common::Rect target(x1, y1, x1 + sub.width(), y1 + sub.height());
+		target.clip(Common::Rect(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h));
+
+		if (target.isEmpty())
+			return;
+
+		sub.translate(target.left - x1, target.top - y1);
+		sub.setWidth(target.width());
+		sub.setHeight(target.height());
+		x1 = target.left;
+		y1 = target.top;
+	}
 
 	if (_mask)
 		g_ngi->_backgroundSurface.maskBlitFrom(*_surface, *_mask, sub, Common::Point(x1, y1), _flipping, false, alpha);

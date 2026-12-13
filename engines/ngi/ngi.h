@@ -266,6 +266,10 @@ public:
 	bool _mainMenu_debugEnabled;
 
 	Common::Rect _sceneRect;
+	/** vrtSetOrigin and vrtSetClipRect of SplitScene (200408), the clip is before the origin */
+	bool _drawClipActive = false;
+	Common::Point _drawOrigin;
+	Common::Rect _drawClip;
 	int _sceneWidth;
 	int _sceneHeight;
 	Scene *_currentScene;
