@@ -35,6 +35,27 @@ namespace Interactions {
 class Look : public Interaction {
 private:
 	DirectionChooser _chooser;
+	Common::Array<byte> _sign;
+	uint _signPos = 0;
+	bool _waiting = false;
+
+	/**
+	 * Finds what is written on the sign at a place on the map
+	 */
+	void put(const Common::String &text);
+
+	bool findSign(int level, int x, int y);
+
+	/**
+	 * Prints the sign from where it is up to a pause in it
+	 * @returns		True if all of it has been printed
+	 */
+	bool printSign();
+
+	/**
+	 * Prints the poster of those that are wanted
+	 */
+	void printPoster();
 
 public:
 	Look(MessageLog &log) : Interaction(log) {}

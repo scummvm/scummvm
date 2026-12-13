@@ -111,6 +111,13 @@ public:
 	}
 
 	/**
+	 * Moves the cursor along the line it is on
+	 */
+	void setColumn(int x) {
+		_x = x;
+	}
+
+	/**
 	 * Rubs out characters before the cursor
 	 */
 	void backspace(int count);
