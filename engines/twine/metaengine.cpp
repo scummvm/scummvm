@@ -154,32 +154,6 @@ static const ADExtraGuiOptionsMap twineOptionsList[] = {
 		}
 	},
 #endif
-#ifdef USE_TINYGL
-	{
-		GAMEOPTION_TINYGL,
-		{
-			_s("Use TinyGL renderer"),
-			_s("Use TinyGL to draw 3D models and the holomap"),
-			"twine_tinygl",
-			false,
-			0,
-			0
-		}
-	},
-#endif
-#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-	{
-		GAMEOPTION_OPENGL,
-		{
-			_s("Use OpenGL renderer"),
-			_s("Use OpenGL to draw 3D models and the holomap"),
-			"twine_opengl",
-			false,
-			0,
-			0
-		}
-	},
-#endif
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

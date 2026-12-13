@@ -64,8 +64,16 @@ Renderer::~Renderer() {
 }
 
 void Renderer::init() {
+#if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS) || defined(USE_TINYGL)
+	// TwinE also has a native rasterizer for backends without a shared 3D renderer.
+	const uint32 available = Graphics::Renderer::getAvailableTypes();
+	const Graphics::RendererType desired = Graphics::Renderer::parseTypeCode(ConfMan.get("renderer"));
+	const Graphics::RendererType matchingRendererType = available ?
+		Graphics::Renderer::getBestMatchingType(desired, available) : Graphics::kRendererTypeDefault;
+#endif
 #if defined(USE_OPENGL_GAME) || defined(USE_OPENGL_SHADERS)
-	if (ConfMan.getBool("twine_opengl")) {
+	if (matchingRendererType == Graphics::kRendererTypeOpenGLShaders ||
+	    matchingRendererType == Graphics::kRendererTypeOpenGL) {
 		// SDL remembers the supported GL type even after destroying its probe context.
 		if (OpenGLContext.type == OpenGL::kContextNone &&
 		    g_system->hasFeature(OSystem::kFeatureOpenGLForGame)) {
@@ -75,16 +83,6 @@ void Renderer::init() {
 			}
 			g_system->endGFXTransaction();
 		}
-
-		Graphics::RendererType desiredRendererType = Graphics::Renderer::parseTypeCode(ConfMan.get("renderer"));
-		Graphics::RendererType matchingRendererType = Graphics::Renderer::getBestMatchingAvailableType(desiredRendererType,
-#if defined(USE_OPENGL_GAME)
-			Graphics::kRendererTypeOpenGL |
-#endif
-#if defined(USE_OPENGL_SHADERS)
-			Graphics::kRendererTypeOpenGLShaders |
-#endif
-			0);
 
 #if defined(USE_OPENGL_SHADERS)
 		if (matchingRendererType == Graphics::kRendererTypeOpenGLShaders &&
@@ -111,7 +109,7 @@ void Renderer::init() {
 	}
 #endif
 #ifdef USE_TINYGL
-	if (ConfMan.getBool("twine_tinygl")) {
+	if (matchingRendererType == Graphics::kRendererTypeTinyGL) {
 		debug("TwinE: using TinyGL renderer");
 		_rasterizer = new TinyGLRenderer(_engine->_frontVideoBuffer);
 		return;
