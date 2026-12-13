@@ -20,8 +20,30 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/messages.h"
+#include "ngi/scene.h"
 #include "ngi/pilot7/pilot7.h"
 
 namespace NGI {
+
+namespace Pilot7 {
+
+void scene14_loadSettings(Scene *sc, GameVar *var) {
+	warning("STUB/untested: scene14_loadSettings");
+}
+
+void scene14_initScene(Scene *sc, int entrance) {
+	warning("STUB/untested: scene14_initScene");
+}
+
+int sceneHandler14(Command *cmd) {
+	return 0;
+}
+
+int scene14_updateCursor() {
+	return NGI::defaultUpdateCursor();
+}
+
+} // End of namespace Pilot7
 
 } // End of namespace NGI

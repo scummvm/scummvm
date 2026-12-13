@@ -24,4 +24,8 @@
 
 namespace NGI {
 
+namespace Pilot7 {
+
+} // End of namespace Pilot7
+
 } // End of namespace NGI

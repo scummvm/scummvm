@@ -349,7 +349,7 @@ Common::Error NGIEngine::initGame() {
 			return Common::kNoGameDataFoundError;
 		break;
 	case GID_PILOT7:
-		if (!loadPilot7(scene))
+		if (!Pilot7::load(scene))
 			return Common::kNoGameDataFoundError;
 		break;
 	default:
