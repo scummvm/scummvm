@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef TWINE_RENDERER_RENDERER_GL2_H
-#define TWINE_RENDERER_RENDERER_GL2_H
+#ifndef TWINE_RENDERER_RENDERER_OPENGL_SHADERS_H
+#define TWINE_RENDERER_RENDERER_OPENGL_SHADERS_H
 
 #include "graphics/opengl/system_headers.h"
 #include "twine/renderer/renderer_indexed.h"

@@ -75,7 +75,7 @@ MODULE_OBJS += renderer/renderer_gl.o
 endif
 
 ifdef USE_OPENGL_SHADERS
-MODULE_OBJS += renderer/renderer_gl2.o
+MODULE_OBJS += renderer/renderer_opengl_shaders.o
 endif
 
 ifdef USE_TINYGL

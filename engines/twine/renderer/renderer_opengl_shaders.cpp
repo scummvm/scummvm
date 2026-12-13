@@ -19,7 +19,7 @@
  *
  */
 
-#include "twine/renderer/renderer_gl2.h"
+#include "twine/renderer/renderer_opengl_shaders.h"
 
 #ifdef USE_OPENGL_SHADERS
 
