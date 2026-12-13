@@ -37,6 +37,7 @@ public:
 	~OpenGLShaderRenderer() override;
 
 	static bool isAvailable();
+	bool init();
 
 private:
 	bool beginDraw(const Common::Rect &clip) override;
@@ -48,10 +49,8 @@ private:
 	void setHolomapTexture(const byte *rgba) override;
 	void setBodyTextureData(const byte *atlas, uint32 atlasSize, uint32 atlasGeneration, const byte *clut, uint32 clutSize, uint32 clutGeneration) override;
 
-	bool ensureResources();
-	void destroyResources();
 	void saveState();
-	void restoreState();
+	void restoreState() const;
 	void applyMaterial(const DrawParams &params);
 	void uploadAndDraw(Primitive mode, const Vertex *vertices, int count);
 	void uploadBackground(const Common::Rect &bounds);
@@ -76,8 +75,6 @@ private:
 	uint32 _uploadedBodyAtlasGen = 0;
 	uint32 _uploadedBodyClutGen = 0;
 	bool _hasBodyClut = false;
-	bool _initialized = false;
-	bool _initFailed = false;
 
 	GLint _prevDrawFramebuffer = 0;
 	GLint _prevReadFramebuffer = 0;
@@ -91,9 +88,9 @@ private:
 	GLboolean _prevDither = GL_FALSE;
 	GLboolean _prevColorMask[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
 	GLfloat _prevClearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-	GLint _prevProgram = 0;
 	GLint _prevActiveTexture = GL_TEXTURE0;
 	GLint _prevTexture2D = 0;
+	GLint _prevTexture2DUnit1 = 0;
 	GLint _prevArrayBuffer = 0;
 	GLint _prevPackAlignment = 4;
 	GLint _prevUnpackAlignment = 4;
