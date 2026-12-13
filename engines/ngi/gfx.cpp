@@ -1510,6 +1510,12 @@ void Texture::init() {
 	getDibInfo();
 
 	_bitmap->_flags |= 0x1000000;
+
+	// Texture_init (42AD20, 200502): the size of the picture
+	if (g_ngi->usesEngine2005()) {
+		_width = _bitmap->_width;
+		_height = _bitmap->_height;
+	}
 }
 
 void Texture::getDibInfo() {
@@ -1700,6 +1706,10 @@ bool Texture::hitAlpha(float x, float y, uint minAlpha) const {
 }
 
 bool Texture::hit(int x, int y, int minAlpha) {
+	// Texture_isPixelOpaqueAtPos (42AD70): the hit of the 200502 builds
+	if (g_ngi->usesEngine2005())
+		return isPixelOpaqueAtPos(x, y);
+
 	if (x < _x || y < _y || x >= _x + _width || y >= _y + _height)
 		return false;
 
@@ -1733,6 +1743,10 @@ int Texture::getColor(int x, int y) {
 }
 
 int Texture::getPixelAtPosEx(int x, int y) {
+	// Texture_getPixelAtPosEx (42AC50, 200502): returns 0
+	if (g_ngi->usesEngine2005())
+		return 0;
+
 	if (x < 0 || y < 0)
 		return 0;
 
@@ -1835,6 +1849,8 @@ bool Bitmap::isPixelHitAtPos(int x, int y) {
 void Bitmap::decode(byte *pixels, const Palette &palette) {
 	if (_type == MKTAG('R', 'B', '\0', '\0'))
 		putDibRB(pixels, palette);
+	else if (_type == MKTAG('C', 'B', 0x80, 0x08) || _type == MKTAG('C', 'B', 0x88, 0x88) || _type == MKTAG('C', 'B', 0x08, 0x88))
+		decodeArgb(pixels);
 	else
 		putDibCB(pixels, palette);
 }
@@ -1896,7 +1912,7 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 	if (_mask)
 		g_ngi->_backgroundSurface.maskBlitFrom(*_surface, *_mask, sub, Common::Point(x1, y1), _flipping, false, alpha);
 	else
-		g_ngi->_backgroundSurface.simpleBlitFrom(*_surface, sub, Common::Point(x1, y1), _flipping, false, alpha);
+		g_ngi->_backgroundSurface.simpleBlitFrom(*_surface, sub, Common::Point(x1, y1), _flipping, g_ngi->usesEngine2005() && _type != MKTAG('C', 'B', 0x08, 0x88) && _surface->format.aBits() > 0, alpha);
 	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getBasePtr(x1, y1), g_ngi->_backgroundSurface.pitch, x1, y1, sub.width(), sub.height());
 }
 
