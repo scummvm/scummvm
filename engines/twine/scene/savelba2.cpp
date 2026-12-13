@@ -1265,7 +1265,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 	file.writeString(*name ? name : "Twinsen");
 	file.writeByte(0);
 
-	const Graphics::ManagedSurface &surface = _engine->_workVideoBuffer;
+	const Graphics::ManagedSurface &surface = _engine->snapshotWorkBuffer();
 	const Graphics::Palette &palette = _engine->_screens->_flagPalettePcx ? _engine->_screens->_palettePcx : _engine->_screens->_ptrPal;
 	Graphics::Palette normalPalette(0);
 	HQR::getPaletteEntry(normalPalette, Resources::HQR_RESS_FILE, RESSHQR_MAINPAL);

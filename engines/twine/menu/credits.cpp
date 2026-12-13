@@ -178,7 +178,7 @@ void MenuOptions::showLba2Credits(bool ending) {
 	_engine->_screens->fadeToBlack(_engine->_screens->_ptrPal);
 	_engine->_interface->memoClip();
 	_engine->_interface->unsetClip();
-	Graphics::ManagedSurface &front = _engine->_frontVideoBuffer;
+	Graphics::ManagedSurface &front = _engine->frontBuffer();
 	Graphics::ManagedSurface backdrop(front.w, front.h, front.format);
 	backdrop.clear(fogColor);
 	Common::Array<int32> depth;

@@ -213,7 +213,7 @@ SaveStateDescriptor TwinEMetaEngine::querySaveMetaInfos(const char *target, int 
 
 void TwinEMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 	TwinEEngine *engine = (TwinEEngine *)g_engine;
-	const Graphics::ManagedSurface &managedSurface = engine->_workVideoBuffer;
+	const Graphics::ManagedSurface &managedSurface = engine->snapshotWorkBuffer();
 	const Graphics::Surface &screenSurface = managedSurface.rawSurface();
 	Graphics::Palette *pal = &engine->_screens->_ptrPal;
 	if (engine->_screens->_flagPalettePcx) {
