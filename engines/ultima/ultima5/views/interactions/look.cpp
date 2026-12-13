@@ -32,6 +32,10 @@ namespace Interactions {
 constexpr byte TILE_PART_NORTH = 0xE0;
 constexpr byte TILE_PART_EAST = 0xE1;
 constexpr byte TILE_PART_WEST = 0xE2;
+constexpr byte TILE_CLOCK = 0xFA;
+constexpr byte TILE_FLAME = 0xDE;
+constexpr byte TILE_DUNGEON_ENTRANCE = 0xDF;
+constexpr int FLAME_FIRST_MAP = 0x1E;
 
 // Terrain that has to be described in other words
 static const char *const SPECIAL_NAME = "*";
@@ -264,7 +268,32 @@ bool Look::keypress(const KeypressMessage &msg) {
 	if (name != SPECIAL_NAME)
 		_log.print(name);
 
-	_log.print("\n");
+	if ((tile & 0xFE) == TILE_CLOCK) {
+		int hour = sg._hour % 12;
+		if (hour == 0)
+			hour = 12;
+
+		_log.print(Common::String::format("%d:%02d%s\n", hour, sg._minute, sg._hour > 11 ? " PM." : " AM."));
+	} else if (tile == TILE_FLAME) {
+		static const char *const FLAMES[3] = { "Truth\n", "Love\n", "Courage\n" };
+
+		if (sg._mapId >= FLAME_FIRST_MAP && sg._mapId < FLAME_FIRST_MAP + 3)
+			_log.print(FLAMES[sg._mapId - FLAME_FIRST_MAP]);
+	} else if (tile == TILE_DUNGEON_ENTRANCE) {
+		// The dungeons are told apart by where they are
+		static const byte DUNGEON_X[8] = { 0xF0, 0x5B, 0x48, 0x7E, 0x9C, 0x3A, 0xEF, 0x80 };
+		static const char *const DUNGEON_NAMES[8] = {
+			"Deceit\n", "Despise\n", "Destard\n", "Wrong\n", "Covetous\n", "Shame\n", "Hythloth\n", "Doom\n"
+		};
+
+		for (int i = 0; i < 8; ++i) {
+			if (DUNGEON_X[i] == x)
+				_log.print(DUNGEON_NAMES[i]);
+		}
+	} else if (_log.column() != 0) {
+		_log.print("\n");
+	}
+
 	return true;
 }
 
