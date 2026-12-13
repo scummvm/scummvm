@@ -42,10 +42,10 @@ NoActionLogger::~NoActionLogger() {
 // CNoActionLogger::ShowHintOffer (158438)
 void NoActionLogger::showHintOffer() {
 	g_ngi->_tutorialManager->activateTutorialAnyScene("ADDITIONAL_TUTORIAL_WANT_HINT");
-	warnOnce("CNoActionLogger::ShowHintOffer: the analytics event hint_offer (CFlurryEventManager::Event) is not ported");
+	// CFlurryEventManager::Event hint_offer (analytics, D43)
 }
 
-// CNoActionLogger::OnUpdate (1585B0): the "no_action" analytics event is not ported
+// CNoActionLogger::OnUpdate (1585B0)
 void NoActionLogger::onUpdate(uint32 elapsed) {
 	_time += elapsed;
 	if (_time > 59999) {
@@ -58,7 +58,7 @@ void NoActionLogger::onUpdate(uint32 elapsed) {
 			}
 		}
 		_time = 0;
-		warnOnce("CNoActionLogger::OnUpdate: the analytics event no_action (CFlurryEventManager) is not ported");
+		// CFlurryEventManager::Event no_action (analytics, D43)
 	}
 }
 

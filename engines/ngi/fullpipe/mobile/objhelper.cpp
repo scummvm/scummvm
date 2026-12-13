@@ -95,12 +95,9 @@ Movement *firstMovement(AniObject *ani) {
 
 // The command type of objhints.xml (CCommand +32) as our kind, -1 for none
 int commandKind(int androidType) {
+	// objhints.xml uses the types 5 and 14 only
 	const int kind = commandKindFromOriginal(androidType);
-	if (kind == kCmdNone) {
-		warnOnce("CObjHelperHint: the command type of objhints.xml has no kind in the engine");
-		return -1;
-	}
-	return kind;
+	return kind == kCmdNone ? -1 : kind;
 }
 
 } // End of anonymous namespace
@@ -189,8 +186,7 @@ ObjHelperManager::ObjHelperManager() {
 		_helperAni = common->findAniObjectById(ANI_OBJHELPER, 0);
 	_helperType = 0;
 	_sceneId = 0;
-	// +44: new CGuiText (CGuiText::CGuiText, 0x5C bytes)
-	warnOnce("CObjHelperManager::CObjHelperManager: the CGuiText of the count (+44) is not created (the GUI of the engine has no text that is made at run time)");
+	// +44: new CGuiText for the count, never drawn: ShowObjHelperCount has no caller
 }
 
 // CObjHelperManager::~CObjHelperManager (160FE4): the map is erased and the text is deleted
@@ -290,12 +286,10 @@ bool ObjHelperManager::isHitObjHelper(Scene *scene, float x, float y) const {
 
 // CObjHelperManager::ShowObjHelperCount (160CD8): no caller in the Android build
 void ObjHelperManager::showObjHelperCount() {
-	warnOnce("CObjHelperManager::ShowObjHelperCount: the CGuiText of the count is not ported");
 }
 
-// CObjHelperManager::UpdateObjHelperCount (160E04): CGuiText::SetText(count)
+// CObjHelperManager::UpdateObjHelperCount (160E04): SetText of a text that is never drawn
 void ObjHelperManager::updateObjHelperCount() {
-	warnOnce("CObjHelperManager::UpdateObjHelperCount: the CGuiText of the count is not ported");
 }
 
 // CObjHelperManager::ShowObjHelperActionMessage (160E50): caller CInventoryController::OnGuiEvent
@@ -351,10 +345,9 @@ ObjHelper *ObjHelperManager::findHelper(uint32 sceneId) {
 void ObjHelperManager::showObjHelper(Scene *scene) {
 	const uint32 random = random31();
 	ObjHelper *found = findHelper(_sceneId);
-	if (!found) {
-		warning("STUB/untested: CObjHelperManager::ShowObjHelper: no settings for the scene %u (not even the defaults)", _sceneId);
+	// crash guard: the original reads the entry unchecked (the caller found it)
+	if (!found)
 		return;
-	}
 	// the original copies the settings (10 words) into a local CObjHelper
 	ObjHelper helper = *found;
 	if (helper.needFallUp())
@@ -507,10 +500,9 @@ void ObjHelperHint::initAniObjs(Scene *scene) {
 				pos++;
 			if (pos < _aniObjs.size() && _aniObjs[pos].object == target)
 				continue;
-			if (!_template) {
-				warning("STUB/untested: CObjHelperHint::InitAniObjs: ANI_REACT of SC_COMMON is not there");
+			// crash guard: the original reads the template unchecked
+			if (!_template)
 				return;
-			}
 			AniObject *ani = new AniObject(_template);
 			const Vector2 center = target->getCenterF();
 			ani->setCenterF(center.x, center.y);

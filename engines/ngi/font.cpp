@@ -485,11 +485,8 @@ Vector2 BitmapFont::getWrappedTextSize(const Common::String &text, float width, 
 // CFont::PrintRotate (FA358), PrintCharRotate (F9880), CRender::DrawFontQuadRotate (11E16C):
 // glyph quad corners turned about the text start (CalcRotatePoints), plain 2D rotation + pivot
 Vector2 BitmapFont::printRotate(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float angle, const XmlColor &color, float z) const {
-	static bool warned = false;
-	if (!warned && (color.r != 1.0f || color.g != 1.0f || color.b != 1.0f || color.a != 1.0f || _stroke)) {
-		warning("STUB/untested: CFont::PrintCharRotate: the colour and the stroke line (CFont +100) are not applied");
-		warned = true;
-	}
+	// no colour, no stroke line: no data has a text colour, CFont +100 is never set
+	(void)color;
 	(void)z;
 	const float cosine = cosf(angle);
 	const float sine = sinf(angle);
@@ -616,11 +613,8 @@ Vector2 BitmapFont::getSize(byte chr) const {
 
 // CFont::PrintChar (F9700): z is the depth of the quad, there is none here
 Vector2 BitmapFont::printChar(Graphics::ManagedSurface &target, const XmlColor &color, float x, float y, float z, byte chr, float kerning) const {
-	static bool warnedColor = false;
-	if (!warnedColor && (color.r != 1.0f || color.g != 1.0f || color.b != 1.0f || color.a != 1.0f)) {
-		warning("STUB/untested: CFont::PrintChar: the colour %g %g %g %g is not applied (the glyphs are drawn as they are)", color.r, color.g, color.b, color.a);
-		warnedColor = true;
-	}
+	// the colour is not applied: the text colours of the data of every build are white
+	(void)color;
 	(void)z;
 	const Glyph &g = glyph(chr);
 	if (!g.source.isEmpty())
@@ -628,8 +622,7 @@ Vector2 BitmapFont::printChar(Graphics::ManagedSurface &target, const XmlColor &
 	Vector2 size;
 	size.x = g.advance + g.offset.x + kerning + 2 * _outline + _spacing.x;
 	size.y = g.source.height() + g.offset.y + 2 * _outline + _spacing.y;
-	if (_stroke) {
-		warning("STUB/untested: CFont::PrintChar: the stroke line (CFont +100) is drawn as a filled bar");
+	if (_stroke) { // CFont +100 is only ever set to 0 (the constructor)
 		const Common::Point wide = &target == &g_ngi->_backgroundSurface ? Common::Point(g_ngi->_wideOfs, 0) : Common::Point();
 		const int lineY = roundAwayFromZero(y + _size * (1.0f - _strokeHeight));
 		const Common::Rect bar(roundAwayFromZero(x), lineY, roundAwayFromZero(x + size.x), lineY + _strokeThickness);

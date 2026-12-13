@@ -262,7 +262,7 @@ void Sc03Controller::onTakeCoin() {
 }
 
 // CSc03Controller::AddLastEaten (163F2C): next swallowed egg; the 1st and 2nd show the hint, the
-// 3rd makes the egg eater give the coin (analytics not ported)
+// 3rd makes the egg eater give the coin
 void Sc03Controller::addLastEaten(const Common::String &item) {
 	uint32 id = 0;
 	g_ngi->_gameProject->_objectIds.findId(item, id);
@@ -270,15 +270,15 @@ void Sc03Controller::addLastEaten(const Common::String &item) {
 		_egg1->_value = id;
 		_hintTime = 0;
 		_hintText = g_ngi->_textContainer->getText("STR_SC3_GIVE_ONE_EGG");
-		warnOnce("CFlurryEventManager::Event 1st_egg_complete (the analytics events are not ported)");
+		// CFlurryEventManager::Event 1st_egg_complete (analytics, D43)
 	} else if (!_egg2->_value) {
 		_egg2->_value = id;
 		_hintTime = 0;
 		_hintText = g_ngi->_textContainer->getText("STR_SC3_GIVE_TWO_EGG");
-		warnOnce("CFlurryEventManager::Event 2nd_egg_complete (the analytics events are not ported)");
+		// CFlurryEventManager::Event 2nd_egg_complete (analytics, D43)
 	} else if (!_egg3->_value) {
 		_egg3->_value = id;
-		warnOnce("CFlurryEventManager::Event 3rd_egg_complete (the analytics events are not ported)");
+		// CFlurryEventManager::Event 3rd_egg_complete (analytics, D43)
 		g_ngi->setState(sO_EggGulperGaveCoin, sO_Yes);
 		updateBehavior();
 	}

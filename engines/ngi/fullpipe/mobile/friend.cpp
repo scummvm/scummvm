@@ -57,8 +57,6 @@ void Friend::setXmlData(const XmlNode &node) {
 
 // CFriend::Render (19DC94): the avatar texture is never made, so the placeholder is drawn
 void Friend::render(float x, float y, float z) const {
-	warning("STUB/untested: CFriend::Render: the avatar texture is not ported");
-
 	Scene *scene = g_ngi->findScene(SC_FB_FRIENDS);
 	PictureObject *picture = scene ? scene->findPictureObjectById(PIC_FRIENDS_NO, 0) : nullptr;
 	if (picture)
@@ -67,8 +65,7 @@ void Friend::render(float x, float y, float z) const {
 
 // CFriend::CreateTexture (19DD10): the original makes the texture (+20) of a downloaded avatar here
 void Friend::createTexture(uint texture, uint width, uint height) {
-	if (texture != 0)
-		warning("STUB/untested: CFriend::CreateTexture: the avatar texture is not ported");
+	// the only caller passes 0 (no download, D1600)
 }
 
 // CSettings::m_friends (2ED2B0)

@@ -135,11 +135,7 @@ void Settings::setXmlData(const XmlNode &node) {
 			_players[i]->setXmlData(node[i]);
 	}
 
-	const XmlNode &friends = node["FB_FRIENDS"];
-	for (uint i = 0; i < friends.childCount(); i++) {
-		if (friends[i].name() == "FB_FRIEND")
-			warnOnce("CFriend (the Facebook friends of CSettings::m_friends) is not ported");
-	}
+	// the FB_FRIENDS (CFriend, CSettings::m_friends) are written by the Android app only (D122)
 
 	const XmlNode &reviews = node["REVIEW_SCENES"];
 	for (uint i = 0; i < reviews.childCount(); i++) {

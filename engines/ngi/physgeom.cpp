@@ -197,7 +197,7 @@ void VisForPhys::setVisibleObj(VisibleObject *object, bool dontScale) {
 		_visObj = copy;
 		scene->addGameObject(copy);
 	} else {
-		warning("STUB/untested: VisForPhys::setVisibleObj: object %d is neither a picture nor an animation", object->_id);
+		// crash guard: the original adds the old, freed object (no PHYSICS in the data of any build)
 		return;
 	}
 

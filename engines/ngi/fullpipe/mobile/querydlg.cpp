@@ -34,8 +34,7 @@ QueryDlgController::QueryDlgController(int sceneId) : FPGuiController(sceneId) {
 
 // CQueryDlg::Init (19AB40)
 bool QueryDlgController::init(int pictureId) {
-	warning("STUB/untested: CQueryDlg::Init: the scene SC_YESNO is not in the data");
-
+	// the only caller is CSaveGameDlg::OnMouseLKeyUp, SC_SAVELOAD is never pushed
 	int cancelId;
 	if (pictureId == PIC_MEX_BGR) {
 		_bgr = _scene->findPictureObjectById(PIC_MEX_BGR, 0);

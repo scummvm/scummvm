@@ -675,11 +675,7 @@ void MessageQueue::stop(bool silent) {
 		return;
 	}
 
-	static bool reported = false;
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: CMessageQueue::Stop: the queue is emptied and finished (no current command number, no OnStopQueue, no DeleteObjAfter)");
-	}
+	// the Windows queue: emptied and finished
 	_flag1 = 0;
 	while (getCount())
 		removeCommand(0, true);
@@ -749,12 +745,7 @@ bool MessageQueue::run(AniObject *ani) {
 
 void MessageQueue::update() {
 	if (g_ngi->_gameVersion >= 201501) {
-		// the Android queues poll their commands (update(elapsed))
-		static bool reported = false;
-		if (!reported) {
-			reported = true;
-			warning("STUB/untested: MessageQueue::update() is the event of the Windows queues and does nothing for _gameVersion >= 201501");
-		}
+		// the Android queues poll their commands (update(elapsed)); this is the Windows event
 		return;
 	}
 	if (_counter > 0)

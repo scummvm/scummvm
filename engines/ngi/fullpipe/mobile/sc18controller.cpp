@@ -328,8 +328,7 @@ void Sc18Controller::tickCellsNoswing() {
 			ani->startMovement(MV_KSL_SWINGGIRL, 0, -1);
 		else if (kind & 0x20)
 			ani->startMovement(MV_KSL_SWINGMAN, 0, -1);
-		if (!_cells[i].ani->currMovement())
-			warning("STUB/untested: CSc18Controller::TickCellsNoswing (CMovement +24 of the last movement of a still swing); not called by the original");
+		// the original then sets CMovement +24 of the movement to 0; it has no caller
 	}
 }
 

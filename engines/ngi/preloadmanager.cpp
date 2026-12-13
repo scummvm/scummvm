@@ -273,8 +273,8 @@ void PreloadManager::loadFonts() {
 	_fonts += g_ngi->loadFonts();
 }
 
+// CFontController::Unload (F9378) frees the glyph textures; only the engine end runs it
 void PreloadManager::unloadFonts() {
-	warning("STUB/untested: CFontController::Unload: the fonts stay loaded");
 }
 
 // CPreloadManager::LoadRoamings (11A5C8)

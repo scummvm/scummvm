@@ -78,7 +78,7 @@ void ScOptionsController::onRenderBottom(Common::Point scroll) {
 void ScOptionsController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	if (message != "PURCHASE_COMPLETED")
 		return;
-	warnOnce("STUB/untested: CScOptionsController::OnMessage PURCHASE_COMPLETED is never sent (no store)");
+	// only the store sends PURCHASE_COMPLETED
 	if (param == g_ngi->settings().getUnlockId()) {
 		g_ngi->settings().setIsFull(true);
 		g_ngi->findScene(SC_MAINMENU)->message(message, param, nullptr);
@@ -113,7 +113,7 @@ void ScOptionsController::onGuiEvent(const Common::String &id, const Common::Str
 			g_ngi->settings().setSendNotif(!g_ngi->settings().getSendNotif());
 			debugC(1, kDebugInfo, "INFO t %u OPTIONS notifications %d", g_system->getMillis(), g_ngi->settings().getSendNotif());
 		} else if (id == "BTN_SC_OPT_RESTORE") {
-			warnOnce("PP_storeRestorePurchases: the store of the Android application is not ported");
+			// PP_storeRestorePurchases; the button is hidden and inactive (OnShow)
 		}
 	} else if (event == "press") {
 		if (id == "SLIDER_OPT_SOUND" || id == "SLIDER_OPT_MUSIC")

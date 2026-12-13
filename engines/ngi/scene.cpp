@@ -352,10 +352,9 @@ bool NGIEngine::handleSceneStackEvent(const Common::Event &event) {
 		return false;
 
 	// CGame::OnMouse*: while a scene is set (+28) the movie player gets the events
-	if (_sceneSetting && event.type != Common::EVENT_KEYDOWN && event.type != Common::EVENT_KEYUP) {
-		warning("STUB/untested: CMoviePlayer gets the events while a scene is set");
+	// (the final movie sets it; no data of any build plays a movie)
+	if (_sceneSetting && event.type != Common::EVENT_KEYDOWN && event.type != Common::EVENT_KEYUP)
 		return false;
-	}
 
 	// CGame::OnMouse*: a hit inventory gets the event alone (CInventory::Hit), else scene, inventory
 	if (inventoryHitByMouseEvent(event)) {
@@ -836,13 +835,7 @@ void Scene::removeCopies() {
 		removeAni(ani);
 		delete ani;
 	}
-	if (!copies.empty()) {
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			warning("STUB/untested: CScene::RemoveRoamingObjectAnyCopes (the roaming parameters of the removed copies)");
-		}
-	}
+	// no roaming objects before 201501
 	if (_controller)
 		_controller->onRemoveCopies();
 }
@@ -1287,7 +1280,7 @@ void Scene::stopAllQueues() {
 	}
 	for (MessageQueue *queue : running)
 		queue->stop(false);
-	warning("STUB/untested: CInteractionController::StoppedAllInteractions (CScene::StopAllQueues)");
+	// CInteractionController::StoppedAllInteractions: not in the Windows versions
 }
 
 // CScene::RunQueueByIdWithAni (12263E) / RunQueueWithAni (1228AE): Run(interruptState) unless 4
@@ -1794,7 +1787,7 @@ void Scene::addRoamingObjects() {
 					warning("Scene::addRoamingObjects: a picture of the scene %d is not found", _sceneId);
 					continue;
 				}
-				warning("STUB/untested: CScene::AddRoamingObjects copy %d of the picture %d of the scene %d", copy, id, source->_sceneId);
+				// no ADDPIC with a copy number in the data of any build
 				do {
 					found = new PictureObject(found);
 					source->addGameObject(found);
@@ -2426,10 +2419,6 @@ void Scene::initFromDocument() {
 	_textOnCursorOfsY = node.attrFloat("TextOnCursorOfsY", -20.0f);
 	_waitscreen = node.attrBool("waitscreen", true);
 	_drawOffset = node.attrInt("drawOffset", _drawOffset);
-	for (const char *name : { "align", "PrintTextOnCursor", "FontTextOnCursor", "TextOnCursorOfsX", "TextOnCursorOfsY" }) {
-		if (node.checkAttr(name))
-			warning("STUB/untested: CScene::Init attribute %s is read, nothing uses it", name);
-	}
 
 	if (!_objectBuilder)
 		_objectBuilder.reset(new ObjectBuilder(this));
@@ -2630,7 +2619,7 @@ void Scene::getXmlData(Common::String &text) {
 	xmlCloseNode(text, "SCENE");
 }
 
-// CScene::SetXmlData (123E10); ADDANI and ADDPIC of a missing object are STUBs
+// CScene::SetXmlData (123E10)
 void Scene::setXmlData(const XmlNode &node) {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 

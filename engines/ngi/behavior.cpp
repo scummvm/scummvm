@@ -381,12 +381,7 @@ bool BehaviorAni::canMove(uint item, Scene *scene, bool behavered) const {
 		result &= !scene->isQueuesProcessed(true);
 	if (_flags & 2)
 		result &= !scene->isTalked(0);
-	if (_flags & 12) {
-		static bool warnedUntested = false;
-		if (!warnedUntested)
-			warning("STUB/untested: CBehaviorAni::CanMove flags 4 and 8 (no data of the game uses them)");
-		warnedUntested = true;
-	}
+	// flags 4 and 8: no BHVR_ANI of any build's data uses them
 	if (_flags & 4)
 		result &= !behavered;
 	if (_flags & 8)

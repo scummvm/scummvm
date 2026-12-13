@@ -71,11 +71,8 @@ void pushDialog(int sceneId, int mode) {
 		g_ngi->pushScene(sceneId);
 		return;
 	}
-	if (sceneId == SC_OPTIONS) {
-		g_ngi->pushScene(sceneId);
-		return;
-	}
-	warnOnce(Common::String::format("CGame::PushScene(%d) (mode %d): the scene has no controller here, it is not pushed", sceneId, mode).c_str());
+	// the only other caller pushes SC_OPTIONS
+	g_ngi->pushScene(sceneId);
 }
 
 } // End of anonymous namespace

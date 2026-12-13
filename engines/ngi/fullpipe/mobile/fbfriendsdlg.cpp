@@ -71,10 +71,8 @@ void FBFriendsDlgController::clear() {
 	shownFriends().clear();
 }
 
-// CFB_Friends_DlgController::UpdateFriends (197FE0)
+// CFB_Friends_DlgController::UpdateFriends (197FE0): only the test mode fills the list (D1600)
 void FBFriendsDlgController::updateFriends() {
-	warning("STUB/untested: CFB_Friends_DlgController::UpdateFriends: CSettings::m_friends is not ported (D122)");
-
 	clear();
 	const Common::Array<Friend *> &friends = settingsFriends();
 	if (!_confirmUnlock) {

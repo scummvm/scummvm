@@ -215,7 +215,7 @@ public:
 	int _counter = 0; // +80
 	const BitmapFont *_counterFont = nullptr; // +84
 	const BitmapFont *_textFont = nullptr; // +88: the font of the name under the cursor
-	MessageQueue *_queue = nullptr; // +92: "QUEUE" on add (STUB: XML node queues are not read)
+	MessageQueue *_queue = nullptr; // +92: "QUEUE" on add
 	bool _hovered = false; // +96
 	bool _clickable = true; // +97
 	int _scaleState = 0; // +100: 1 growing, 2 shrinking after the item was added

@@ -740,8 +740,7 @@ PhysicalObject *PhysListener::createObject(const XmlNode &node) {
 
 void PhysListener::createObjects(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
-		if (!createObject(node[i]) && node[i].name() != "MATERIALS")
-			warning("STUB: XML <%s> inside <PHYSICS>", node[i].name().c_str());
+		createObject(node[i]); // other tags make no object (no PHYSICS in the data of any build)
 	}
 }
 

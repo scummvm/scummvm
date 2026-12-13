@@ -322,8 +322,7 @@ void FPController::suspend() {
 		saveGameData();
 	else if (settings.getSaving())
 		settings.save();
-	if (_scene == g_ngi->_sceneStack[0] && settings.getSendNotif())
-		warning("STUB/untested: PP_createNotification STR_NOTIFY_DAY1 (86400 s), STR_NOTIFY_DAY2 (259200 s)");
+	// PP_createNotification STR_NOTIFY_DAY1 / DAY2 are not made (D401); nothing calls Suspend (D780)
 	g_ngi->_taskManager->onSuspend();
 }
 
@@ -341,8 +340,7 @@ void FPController::saveGameData() {
 void FPController::resume() {
 	if (g_ngi->_sceneStack.size() == 1 && g_ngi->_tutorialManager->isTutorialCompleted())
 		g_ngi->pushScene(SC_MAINMENU);
-	if (_scene == g_ngi->_sceneStack[0])
-		warning("STUB/untested: PP_cancelNotification day1, day3");
+	// PP_cancelNotification day1, day3 are not made (D401); nothing calls Resume (D780)
 	g_ngi->_taskManager->onResume();
 }
 

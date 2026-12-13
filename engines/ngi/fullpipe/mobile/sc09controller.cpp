@@ -292,7 +292,7 @@ bool Sc09Controller::canSwipeMan(float x, float y) {
 
 // CSc09Controller::DoShowBall (171610): the next ball comes out at the spitter
 void Sc09Controller::doShowBall() {
-	warnOnce("CFlurryEventManager (the analytics events of the arcade) is not ported");
+	// CFlurryEventManager::IncAdditonalParam total_moves (analytics, D43)
 	if (!_sceneBalls.empty()) {
 		AniObject *ball = _sceneBalls.front();
 		_sceneBalls.pop_front();
@@ -320,7 +320,7 @@ void Sc09Controller::updateDragVisun() {
 
 // CSc09Controller::DoExplodeBall (1717D8): the ball bursts and goes back to the balls of the scene
 void Sc09Controller::doExplodeBall(AniObject *ball) {
-	warnOnce("CFlurryEventManager (the analytics events of the arcade) is not ported");
+	// CFlurryEventManager::SetAdditonalParamOnce / IncAdditonalParam failcount (analytics, D43)
 	_flyingBalls.remove(ball);
 	MessageQueue *queue = _scene->findMessageQueue(QU_SC9_BALLEXPLODE);
 	if (queue) {
@@ -333,7 +333,7 @@ void Sc09Controller::doExplodeBall(AniObject *ball) {
 
 // CSc09Controller::DoEatBall (1718AC)
 void Sc09Controller::doEatBall() {
-	warnOnce("CFlurryEventManager (the analytics events of the arcade) is not ported");
+	// CFlurryEventManager::SetAdditonalParamOnce first_move (analytics, D43)
 	if (_eatingBall) {
 		_eatingBall->_flags &= ~4;
 		_flyingBalls.remove(_eatingBall);
@@ -343,7 +343,7 @@ void Sc09Controller::doEatBall() {
 		_eatingBall = nullptr;
 		if (swallowed >= _numToWin) {
 			_arcadeStarted = false;
-			warnOnce("CFPController::FlurryArcadeEnd (the analytics events of the arcade) is not ported");
+			// CFPController::FlurryArcadeEnd (analytics, D43)
 			_flyAway = true;
 		}
 	}
@@ -455,7 +455,7 @@ void Sc09Controller::skipArcade() {
 	_skipArcade = false;
 	_arcadeStarted = false;
 	doUpdatePath();
-	warnOnce("CFPController::FlurryArcadeSkip (the analytics events of the arcade) is not ported");
+	// CFPController::FlurryArcadeSkip (analytics, D43)
 }
 
 // CSc09Controller::CountBallFlight (171F04)
@@ -518,7 +518,8 @@ void Sc09Controller::doStartShoot() {
 		_follow = nullptr;
 		_targetX = 800.0f - (float)_scene->_x;
 		_scene->_motionController->deactivate();
-		warnOnce("CFPController::FlurryArcadeStart (the analytics events of the arcade) is not ported");
+		debugC(1, kDebugInfo, "INFO t %u SC9 ARCADESTART", g_system->getMillis());
+		// CFPController::FlurryArcadeStart (14D34C): analytics (D43); it also clears CNoActionLogger +8
 		_arcadeStarted = true;
 		getGameLoaderInteractionController()->disable();
 		if (_gulperPresent) {
@@ -729,7 +730,7 @@ void Sc09Controller::onUpdate(uint32 elapsed) {
 	if ((uint32)_shootIdle > 9999) {
 		doStopShoot();
 		if (_arcadeStarted) {
-			warnOnce("CFlurryEventManager (the analytics events of the arcade: lose_count) is not ported");
+			// CFlurryEventManager lose_count (analytics, D43)
 			_arcadeStarted = false;
 		}
 	}
@@ -927,7 +928,7 @@ void Sc09Controller::onHide() {
 		FPController::onHide();
 		return;
 	}
-	warnOnce("CFPController::FlurryArcadeClean (the analytics events of the arcade) is not ported");
+	// CFPController::FlurryArcadeClean (analytics, D43)
 	_arcadeStarted = false;
 	hideAction(_scene, ANI_TIOTIA, 0);
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)

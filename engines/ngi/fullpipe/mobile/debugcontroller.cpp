@@ -38,10 +38,8 @@ void DebugController::onShow() {
 		_scene->_pictureObjects[i]->_hitAlpha = 0;
 }
 
-// CDebugController::OnKeyUp (197A34): T tests the unloading of the render resources
+// CDebugController::OnKeyUp (197A34): T calls CRender::TestResources; SC_TEST is never pushed
 void DebugController::onKeyUp(uint32 key) {
-	if (key == 84)
-		warning("STUB/untested: CRender::TestResources (CDebugController::OnKeyUp): the render resources are not ported");
 }
 
 // CDebugController::GetSelection (197A98): the first hit picture of the map, not the background

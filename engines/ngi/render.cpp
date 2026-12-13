@@ -194,7 +194,6 @@ void Render::renderScene() {
 
 // CRender::EventProc (11EFE8), messages 7 and 8
 void Render::setFocus(bool focus) {
-	warning("STUB/untested: CRender::EventProc focus %d", focus);
 	_focus = focus;
 	if (_active != _focus) {
 		_active = _focus;

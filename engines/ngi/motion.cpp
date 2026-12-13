@@ -145,7 +145,7 @@ MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MotionController
 			if (child.name() == "MCTL_GRAPH") {
 				item->_motionControllerObj.reset(new MctlGraph(child, _scene));
 			} else if (child.name() == "MOTION_POINT") {
-				warning("STUB/untested: CMctlCompound::CMctlCompound MOTION_POINT (no data)");
+				// no MOTION_POINT in the data of any build
 				MctlConnectionPoint *point = new MctlConnectionPoint();
 				point->_x = child.attrFloat("x", 0.0f);
 				point->_y = child.attrFloat("y", 0.0f);
@@ -315,7 +315,7 @@ MessageQueue *MctlCompound::startMove(AniObject *ani, float x, float y, int fuzz
 	double dist;
 	if (android) {
 		// no walk to the target after the connection; the XML loader gives a point no queue
-		warning("STUB/untested: CMctlCompound::StartMove to another controller");
+		// (no compound of the data has two controllers)
 		const Vector2 pos = ani->getPositionF();
 		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, idx, x, y, sourceIdx, &dist);
 		if (!point)
@@ -422,8 +422,7 @@ MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuz
 
 	double dist;
 	if (android) {
-		// the walk ends at the connection point
-		warning("STUB/untested: CMctlCompound::MakeQueue to another controller");
+		// the walk ends at the connection point (no compound of the data has two controllers)
 		const Vector2 pos = subj->getPositionF();
 		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, match1, x, y, match2, &dist);
 		if (!point)
@@ -669,7 +668,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyM
 	static bool reported = false;
 	if (revised && !reported) {
 		reported = true;
-		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4): played up and down from the foot, from ST_MAN_STANDLADDER and from the idle ST_MAN_LADDERDOWN with the scene 4 controller running the scene (not the shipped state, D02); not played: the cases of the idle statics ST_MAN_GOLADDER / ST_MAN_GOLADDERD and a call while a movement runs");
+		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4): played up and down from the foot, from ST_MAN_STANDLADDER and from the idle ST_MAN_LADDERDOWN with the scene 4 controller running the scene; not played: the cases of the idle statics ST_MAN_GOLADDER / ST_MAN_GOLADDERD and a call while a movement runs");
 	}
 	// CMctlLadder::MakeQueue (1AD110): every height is the y of the center of the object
 	const float aniY = revised ? ani->getCenterF().y : (float)ani->pivotY();
@@ -917,12 +916,7 @@ MessageQueue *MctlLadder::makeQueue(AniObject *ani, int off) {
 
 // CMctlLadder::MakeQueue(CAniObject *, int, uint, uint) (1AD5E8): queue from step `from` to `to`
 MessageQueue *MctlLadder::makeQueue(AniObject *ani, int index, int from, int to) {
-	static bool reported = false;
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: CMctlLadder::MakeQueue(ani, index, from, to): ported from the decompile, the original has no caller");
-	}
-
+	// no caller in the original
 	if (from == to)
 		return nullptr;
 
@@ -3951,7 +3945,6 @@ Common::Rect ReactPolygonal::getBBox() {
 
 // CReactElliptic::CReactElliptic (1B0738): no data uses it, the region is made by a later Create
 ReactElliptic::ReactElliptic(const XmlNode &node) {
-	warning("STUB/untested: CReactElliptic::CReactElliptic");
 	_centerX = node.attrInt("centerX", 0);
 	_centerY = node.attrInt("centerY", 0);
 	_radiusX = node.attrFloat("radiusX", 0.0f);

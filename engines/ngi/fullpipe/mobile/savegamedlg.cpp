@@ -37,8 +37,7 @@ SaveGameDlgController::SaveGameDlgController(int sceneId) : FPGuiController(scen
 
 // CSaveGameDlg::Init (19C308)
 bool SaveGameDlgController::init(bool saving) {
-	warning("STUB/untested: CSaveGameDlg::Init: the scene SC_SAVELOAD is not in the data");
-
+	// no caller in the Android build: SC_SAVELOAD is never pushed
 	_items.clear();
 	_digitsD.clear();
 	_digitsL.clear();
@@ -112,8 +111,6 @@ bool SaveGameDlgController::init(bool saving) {
 
 // CSaveGameDlg::DoModal (19A9F4)
 bool SaveGameDlgController::doModal(Scene *scene) {
-	warning("STUB/untested: CSaveGameDlg::DoModal: nothing pushes SC_SAVELOAD");
-
 	_menuScene = scene;
 	_selected = -1;
 	return true;
@@ -175,8 +172,6 @@ void SaveGameDlgController::onMessage(const Common::String &message, const Commo
 
 // CSaveGameDlg::OnUpdate (19AC50)
 void SaveGameDlgController::onUpdate(uint32 elapsed) {
-	warning("STUB/untested: CSaveGameDlg::OnUpdate");
-
 	Settings &settings = g_ngi->settings();
 
 	if (!_queryDlg) {
@@ -212,8 +207,6 @@ void SaveGameDlgController::onUpdate(uint32 elapsed) {
 
 // CSaveGameDlg::OnMouseLKeyUp (19AD20)
 bool SaveGameDlgController::onMouseLKeyUp(uint32 id, float x, float y) {
-	warning("STUB/untested: CSaveGameDlg::OnMouseLKeyUp");
-
 	for (uint i = 0; i < _items.size(); i++) {
 		const Item &item = _items[i];
 		const bool inside = x >= static_cast<float>(item.left) && x <= static_cast<float>(item.right) &&

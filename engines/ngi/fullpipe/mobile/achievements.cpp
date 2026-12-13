@@ -439,7 +439,6 @@ bool AchievementsManager::addActivatingCounter(const Common::String &id, int cou
 
 // CAchievementsManager::CheatAchievements (146160): 1.99999f of the decompile is 0x3FFFFFFE
 void AchievementsManager::cheatAchievements(uint32 key) {
-	warnOnce("CAchievementsManager::CheatAchievements has no caller in the Android build, untested");
 	if (getNumVisibleAchievements() > 1)
 		return;
 	int limit = (int)key - 48;

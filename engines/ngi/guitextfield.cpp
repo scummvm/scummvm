@@ -232,7 +232,7 @@ bool GuiTextField::onMouseLKeyDown(uint32 id, float x, float y, float scrollX, f
 	if (isSelected()) {
 		_scene.onGuiEvent(_id, "press");
 		setPressed(true);
-		warning("STUB/untested: PP_ShowKeyBoard (CppToJava::JavaShowKeyBoard): the on-screen keyboard is not shown");
+		// PP_ShowKeyBoard (CppToJava::JavaShowKeyBoard): no data creates a text field
 		_editing = true;
 		_blinkTime = 0;
 		_cursorVisible = true;
@@ -247,7 +247,7 @@ bool GuiTextField::onMouseLKeyDown(uint32 id, float x, float y, float scrollX, f
 	} else {
 		_scene.onGuiEvent(_id, "unpress");
 		setPressed(false);
-		warning("STUB/untested: PP_HideKeyBoard (CppToJava::JavaHideKeyBoard): the on-screen keyboard is not hidden");
+		// PP_HideKeyBoard (CppToJava::JavaHideKeyBoard)
 		_editing = false;
 	}
 

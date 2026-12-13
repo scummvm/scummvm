@@ -106,10 +106,9 @@ int sceneHandler01(Command *cmd) {
 		// CSc01Controller::OnMessage handles these (the chapter dialog passes it to the scene below)
 		if (cmd->_messageName == "MSG_ENABLE_BHV_SOUND" || cmd->_messageName == "MSG_DISABLE_EXIT_MANAGER" || cmd->_messageName == "MSG_DEACT_OBJ_SC1")
 			return 0;
-		if (!cmd->_messageNum) {
-			warning("STUB: %s", cmd->_messageName.c_str());
+		// a named message without an id has no code in this handler
+		if (!cmd->_messageNum)
 			return 0;
-		}
 	}
 
 	if (cmd->_messageNum > MSG_SC1_SHOWOSK) {

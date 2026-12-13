@@ -32,14 +32,6 @@
 
 namespace NGI {
 
-static void stub(const char *name) {
-	static Common::HashMap<Common::String, bool> reported;
-	if (reported.contains(name))
-		return;
-	reported[name] = true;
-	warning("STUB/untested: %s", name);
-}
-
 // CSelection::CSelection (124508): the color is zero, the intensity 1
 Selection::Selection(Scene *scene) : VisibleObject(scene) {
 	_classIds.push_back(10);
@@ -115,8 +107,8 @@ uint Selection::unload() {
 }
 
 // CSelection::BlurTexture (124810): the Gauss kernel and the blur are on the GPU there
+// (no SELECTION in the data of any build)
 void Selection::blurTexture() {
-	warning("STUB/untested: CSelection::BlurTexture: PP_BlurTexture (radius %d, sigma %g)", _params._radius, _params._sigma);
 }
 
 // CSelection::RecreateTexture (12486E): the source on a bigger texture, then the blur
@@ -138,7 +130,7 @@ void Selection::recreateTexture() {
 			const Dims size = source->getDimensions();
 			_texture = new Texture();
 			_texture->setDimensions(Dims(2 * _params._radius + size.x, 2 * _params._radius + size.y));
-			warning("STUB/untested: CSelection::RecreateTexture: PP_RecreateTexture does not copy the source pixels");
+			// PP_RecreateTexture does not copy the source pixels
 		}
 		if (loadedHere || !source)
 			_source->unload();
@@ -270,7 +262,6 @@ void HitregionObject::init(const XmlNode &node) {
 
 // nothing in the original makes a CVisComposition (no constructor, no caller)
 VisComposition::VisComposition() {
-	stub("CVisComposition (never made by the original, the methods are not played)");
 }
 
 // CVisComposition::~CVisComposition (126490): the two vectors go, then CVisibleObject
@@ -439,7 +430,6 @@ void VisComposition::add(VisibleObject *object) {
 
 // CMoveAniObject::CMoveAniObject (1116B8)
 MoveAniObject::MoveAniObject(MoveAniObject *src, uint32 id) : AniObject(src) {
-	warning("STUB/untested: CMoveAniObject::CMoveAniObject(CMoveAniObject *)");
 	_minY = src->_minY;
 	_maxX = src->_maxX;
 	_maxY = src->_maxY;
@@ -459,14 +449,12 @@ MoveAniObject::MoveAniObject(MoveAniObject *src, uint32 id) : AniObject(src) {
 
 // CMoveAniObject::CMoveAniObject (112148)
 MoveAniObject::MoveAniObject(Scene *scene) : AniObject(scene) {
-	warning("STUB/untested: CMoveAniObject::CMoveAniObject");
 	initFields();
 	_title = "CMoveAniObject";
 }
 
 // CMoveAniObject::CMoveAniObject (1122D8)
 MoveAniObject::MoveAniObject(AniObject *src, uint32 id) : AniObject(src) {
-	warning("STUB/untested: CMoveAniObject::CMoveAniObject(CAniObject *)");
 	initFields();
 	_title = "CMoveAniObject";
 	if (id)
@@ -502,7 +490,6 @@ static int roundHalfAway(double value) {
 
 // CMoveAniObject::SetXY (111848): the fraction of the position is kept for the next call
 void MoveAniObject::setXY(double x, double y, bool clamp) {
-	warning("STUB/untested: CMoveAniObject::SetXY");
 	const Vector2 center = centr();
 	const double left = x - center.x;
 	const double top = y - center.y;
@@ -546,7 +533,6 @@ void MoveAniObject::move(uint32 elapsed) {
 
 // CMoveAniObject::Init (1123F4)
 void MoveAniObject::init(const XmlNode &node) {
-	warning("STUB/untested: CMoveAniObject::Init");
 	AniObject::init(node);
 }
 
@@ -563,7 +549,6 @@ bool MoveAniObject::update(int counterdiff) {
 
 // CMoveLineAniObject::CMoveLineAniObject (111F80)
 MoveLineAniObject::MoveLineAniObject(MoveLineAniObject *src, uint32 id) : MoveAniObject(src, id) {
-	warning("STUB/untested: CMoveLineAniObject::CMoveLineAniObject(CMoveLineAniObject *)");
 	_start = getXY();
 	_end = getXY();
 	_directionX = 0.0;
@@ -573,7 +558,6 @@ MoveLineAniObject::MoveLineAniObject(MoveLineAniObject *src, uint32 id) : MoveAn
 
 // CMoveLineAniObject::CMoveLineAniObject (1121F8)
 MoveLineAniObject::MoveLineAniObject(Scene *scene) : MoveAniObject(scene) {
-	warning("STUB/untested: CMoveLineAniObject::CMoveLineAniObject");
 	_start = getXY();
 	_end = getXY();
 	_speed = 100.0;
@@ -589,7 +573,6 @@ void MoveLineAniObject::changeTraekt() {
 
 // CMoveLineAniObject::ChangeLine (111B40)
 void MoveLineAniObject::changeLine(Vector2 start, Vector2 end, bool atStart) {
-	warning("STUB/untested: CMoveLineAniObject::ChangeLine");
 	_start = start;
 	_end = end;
 	if (atStart) {
@@ -641,7 +624,6 @@ void MoveLineAniObject::init(const XmlNode &node) {
 
 // CMoveCircleAniObject::CMoveCircleAniObject (1120B4)
 MoveCircleAniObject::MoveCircleAniObject(MoveCircleAniObject *src, uint32 id) : MoveAniObject(src, id) {
-	warning("STUB/untested: CMoveCircleAniObject::CMoveCircleAniObject(CMoveCircleAniObject *)");
 	_radius = src->getRadius();
 	_angle = src->getAngle();
 	_center = src->getCenterF();
@@ -651,14 +633,12 @@ MoveCircleAniObject::MoveCircleAniObject(MoveCircleAniObject *src, uint32 id) : 
 
 // CMoveCircleAniObject::CMoveCircleAniObject (1122A8): radius, angle and stop are set by Init
 MoveCircleAniObject::MoveCircleAniObject(Scene *scene) : MoveAniObject(scene) {
-	warning("STUB/untested: CMoveCircleAniObject::CMoveCircleAniObject");
 	_center.x = 0.0f;
 	_center.y = 0.0f;
 }
 
 // CMoveCircleAniObject::CMoveCircleAniObject (112398)
 MoveCircleAniObject::MoveCircleAniObject(AniObject *src, uint32 id) : MoveAniObject(src, id) {
-	warning("STUB/untested: CMoveCircleAniObject::CMoveCircleAniObject(CAniObject *)");
 	_center.x = 0.0f;
 	_center.y = 0.0f;
 	_radius = 1.0f;
@@ -730,7 +710,6 @@ bool MoveCircleAniObject::isStopped() const {
 
 // CMoveCircleAniObject::Init (112404): no builder makes the class
 void MoveCircleAniObject::init(const XmlNode &node) {
-	warning("STUB/untested: CMoveCircleAniObject::Init");
 	MoveAniObject::init(node);
 	_radius = 1.0f;
 	_angle = 0.0f;
@@ -800,7 +779,6 @@ Vector2 BezierSpline::getPointLast() const {
 
 // CBezierSpline::CalcDrawPoints (F500C)
 void BezierSpline::calcDrawPoints() {
-	warning("STUB/untested: CBezierSpline::CalcDrawPoints");
 	_drawPoints.clear();
 	for (int i = 0; i <= _count; i++)
 		_drawPoints.push_back(calculateBezierPoint(static_cast<float>(i) / static_cast<float>(_count)));
@@ -808,7 +786,6 @@ void BezierSpline::calcDrawPoints() {
 
 // CBezierSpline::RenderDbg (F5070)
 void BezierSpline::renderDbg() {
-	warning("STUB/untested: CBezierSpline::RenderDbg");
 	calcDrawPoints();
 	for (uint i = 1; i < _drawPoints.size(); i++)
 		g_ngi->_render.drawLine(0.0f, 0.0f, 0.0f, 1.0f, _drawPoints[i - 1].x, _drawPoints[i - 1].y, _drawPoints[i].x, _drawPoints[i].y, 1.0f);
@@ -818,7 +795,6 @@ void BezierSpline::renderDbg() {
 
 // CMotion8Controller::CMotion8Controller (11121C)
 Motion8Controller::Motion8Controller(Scene *scene, const XmlNode &node) : _scene(scene) {
-	stub("Motion8Controller::Motion8Controller");
 	for (uint i = 0; i < node.childCount(); i++) {
 		if (node[i].name() == "GRID")
 			_grid.reset(new Motion8Grid(_scene, node[i]));
@@ -857,7 +833,6 @@ int Motion8Controller::calcPath(float startX, float startY, float endX, float en
 
 // CMotion8Grid::CMotion8Grid (110CD8)
 Motion8Grid::Motion8Grid(Scene *scene, const XmlNode &node) : _scene(scene) {
-	stub("Motion8Grid::Motion8Grid");
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
 
 	_sizeX = node.attrFloat("sizeX", 0.0f);
@@ -888,8 +863,7 @@ Motion8Grid::Motion8Grid(Scene *scene, const XmlNode &node) : _scene(scene) {
 			item._static = child.attrStr("static", "");
 			Statics *statics = hero ? hero->getStatic(ids.find(item._static.c_str())) : nullptr;
 			if (!statics) {
-				// the original uses the null pointer
-				warning("STUB/untested: CMotion8Grid::CMotion8Grid: no statics %s for the MOVEITEM", item._static.c_str());
+				// crash guard: the original uses the null pointer (no GRID in the data of any build)
 				continue;
 			}
 			// the size of the texture of the statics

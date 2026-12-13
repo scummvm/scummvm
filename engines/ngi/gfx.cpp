@@ -1579,8 +1579,8 @@ void Texture::render(int x, int y, int style, int angle) {
 	}
 }
 
-void Texture::renderRotate(int x, int y, int angle) {
-	warning("STUB: Texture::renderRotate(%d, %d, %d)", x, y, angle);
+// the angle is never set: Windows only, AniObject::_encodedRotation stays 0
+void Texture::renderRotate(int, int, int) {
 }
 
 void Texture::displayPicture() {
@@ -1705,7 +1705,7 @@ int Texture::getPixelAtPosEx(int x, int y) {
 	if (x < 0 || y < 0)
 		return 0;
 
-	warning("STUB: Texture::getPixelAtPosEx(%d, %d)", x, y);
+	// no caller: AniObject::getPixelAtPos is only called with hitOnly
 
 	// TODO: It looks like this doesn't really work.
 	if (x < (g_ngi->_pictureScale + _width - 1) / g_ngi->_pictureScale &&
@@ -2102,9 +2102,8 @@ void Bitmap::drawShaded(int type, int x, int y, const Palette &palette, int alph
 	putDib(x, y, palette, alpha);
 }
 
-void Bitmap::drawRotated(int x, int y, int angle, const Palette &palette, int alpha) {
-	warning("STUB: Bitmap::drawRotated(%d, %d, %d, %d)", x, y, angle, alpha);
-
+// the angle is never set: Windows only, AniObject::_encodedRotation stays 0
+void Bitmap::drawRotated(int x, int y, int, const Palette &palette, int alpha) {
 	putDib(x, y, palette, alpha);
 }
 

@@ -46,9 +46,8 @@ void sceneFinal_initScene() {
 	g_ngi->_gameLoader->loadScene(SC_FINAL4);
 	g_ngi->findScene(SC_FINAL4)->setPictureObjectsFlag4();
 
-	if (g_ngi->usesXMLProject()) {
-		warning("STUB/untested: the inventory is not slid in for the final scenes (CInventory has no slide)");
-	} else {
+	// the XML project never gets here (CInventory of the Android build has no slide)
+	if (!g_ngi->usesXMLProject()) {
 		getGameLoaderInventory()->setIsLocked(false);
 		getGameLoaderInventory()->slideIn();
 	}

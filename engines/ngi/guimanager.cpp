@@ -158,18 +158,16 @@ void GuiPicture::render(Graphics::ManagedSurface &target, const Vector2 &scroll)
 	}
 }
 
-// CGuiPicture::SetTexture (1017C0): no caller in the original
+// CGuiPicture::SetTexture (1017C0): only CGuiTextButton::Load calls the slot, on a button
 void GuiPicture::setTexture(uint pictureId) {
-	warning("STUB/untested: CGuiPicture::SetTexture(uint)");
 	const PictureObject *picture = _scene.findPictureObjectById(pictureId, 0);
 	unloadTexture();
 	_texture = textureOf(picture);
 	loadTexture();
 }
 
-// CGuiPicture::SetTexture (10180A)
+// CGuiPicture::SetTexture (10180A): no caller in the original
 void GuiPicture::setTexture(uint sceneId, uint pictureId) {
-	warning("STUB/untested: CGuiPicture::SetTexture(uint, uint)");
 	const PictureObject *picture = findPicture(sceneId, pictureId);
 	unloadTexture();
 	_texture = textureOf(picture);
@@ -310,13 +308,12 @@ GuiButton::GuiButton(Scene &scene, const XmlNode &node) :
 	if (pressed)
 		_offsets[kPressed] = Vector2{ pressed->_x - _pos.x, pressed->_y - _pos.y };
 
+	// help and tk_*: no data of any build has them
 	_talkPressed = optionalId(node, "tk_pressed");
 	_talkSelected = optionalId(node, "tk_selected");
 	_talkSelectedDelay = node.attrInt("tk_selected_delay", 1000);
 	if (!strcmp(node.attrStr("offset", ""), "0"))
 		_offsets[kPressed] = _offsets[kSelected] = Vector2();
-	if (_helpPart || _talkPressed || _talkSelected)
-		warning("STUB/untested: CGuiButton help and talk keys (help, tk_pressed, tk_selected: no data has them) (%s)", _id.c_str());
 }
 
 // CGuiButton::CGuiButton(BUTTON_INIT) (101858): the position is the one of the first picture

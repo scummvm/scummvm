@@ -579,7 +579,7 @@ bool AniObject::setQueue(MessageQueue *mq) {
 
 void AniObject::restartMessageQueue(MessageQueue *mq) {
 	if (g_ngi->_gameVersion >= 201501) {
-		warning("STUB/untested: AniObject::restartMessageQueue is a function of the Windows scene code (scene 25)");
+		// a function of the Windows scene code (scene 25)
 		return;
 	}
 	Command *ex = mq->getCommandByIndex(0);
@@ -616,7 +616,7 @@ MessageQueue *AniObject::getMessageQueue() {
 
 bool AniObject::trySetMessageQueue(int msgNum, int qId) {
 	if (g_ngi->_gameVersion >= 201501) {
-		warning("STUB/untested: SET_ANI_QUEUE (AniObject::trySetMessageQueue) is a command of the Windows scene code: the queue would wait for a tick counter that the Android build does not have");
+		// SET_ANI_QUEUE is a command of the Windows queues (no data of the Android builds has it)
 		return false;
 	}
 	if (_messageQueueId || !msgNum) {
@@ -2726,8 +2726,8 @@ Common::String Movement::toXML() {
 		g_ngi->gameIdToStr(_id).c_str(), transCyrillic(_title), _x, _y, _z, _objectFlags);
 }
 
+// no caller: the movements are loaded with their animation (below)
 bool Movement::load(MfcArchive &file) {
-	warning("STUB: Movement::load");
 	return true;
 }
 
