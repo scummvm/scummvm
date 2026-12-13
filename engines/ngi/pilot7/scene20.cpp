@@ -208,7 +208,8 @@ static void scene20_shefRun() {
 	if (queue && !queue->run(g_ani2334))
 		delete queue;
 
-	const double rating = static_cast<double>(g_nShefDestX1 - destX) * 10.0 / static_cast<double>(g_nShefDestX1 - g_nShefDestX2);
+	// the run queue builder moves the end x of the struct to a whole number of cycles
+	const double rating = static_cast<double>(g_nShefDestX1 - static_cast<int>(mkQueue.x1)) * 10.0 / static_cast<double>(g_nShefDestX1 - g_nShefDestX2);
 	const double rounding = rating < 0.0 ? -0.5 : 0.5;
 
 	g_rating = static_cast<int>(rating + rounding);
