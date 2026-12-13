@@ -424,7 +424,7 @@ bool CastlxEngine::drinkPotion() {
 	waitSlowTicks(30);
 	eraseAllMessages();
 	waitRetrace();
-	opAFFSPRITEF(11, 0, 0, 0);
+	opAFFSPRITEF(11, 1, 0, 0);
 	waitRetrace();
 
 	// Short flash of the room in its normal colours, then back to the negative grey
