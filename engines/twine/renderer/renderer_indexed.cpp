@@ -30,7 +30,7 @@ namespace TwinE {
 IndexedGLRenderer::IndexedGLRenderer(Graphics::ManagedSurface &target) : _target(target) {}
 
 void IndexedGLRenderer::begin(const Common::Rect &clip) {
-	assert(!_active && _dirty.isEmpty());
+	assert(!_active && (_scene || _dirty.isEmpty()));
 	if (!clip.isValidRect()) {
 		_clip = Common::Rect();
 		_active = false;
@@ -621,7 +621,7 @@ void IndexedGLRenderer::copyIndexedRow(const byte *src, int x, int y, int width)
 }
 
 void IndexedGLRenderer::flush() {
-	if (!_dirty.isEmpty()) {
+	if (!_dirty.isEmpty() && !(_scene && _gpuMaterials)) {
 		readback(_dirty);
 		_target.addDirtyRect(_dirty);
 		_dirty = Common::Rect();
@@ -630,7 +630,8 @@ void IndexedGLRenderer::flush() {
 
 void IndexedGLRenderer::end() {
 	if (_active) {
-		flush();
+		if (!_scene)
+			flush();
 		endDraw();
 		_active = false;
 	}

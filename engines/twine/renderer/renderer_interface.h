@@ -22,6 +22,7 @@
 #ifndef TWINE_RENDERER_RENDERER_INTERFACE_H
 #define TWINE_RENDERER_RENDERER_INTERFACE_H
 
+#include "common/array.h"
 #include "common/rect.h"
 #include "common/scummsys.h"
 
@@ -36,6 +37,11 @@
 #define POLYGONTYPE_GOURAUD 7
 #define POLYGONTYPE_DITHER 8
 #define POLYGONTYPE_OUTLINE 9
+
+namespace Graphics {
+class ManagedSurface;
+struct Surface;
+}
 
 namespace TwinE {
 
@@ -75,6 +81,27 @@ constexpr int kHolomapTextureSize = 256;
 class RendererInterface {
 public:
 	virtual ~RendererInterface() = default;
+
+	virtual void beginScene(Graphics::ManagedSurface &work, bool clear) {}
+	virtual void endGrid() {}
+	virtual void queueBackgroundSpan(int left, int right, int y) {}
+	virtual void endBrickMasks() {}
+	virtual bool inScene() const { return false; }
+	virtual void syncBuffers(bool workOnly = false) {}
+	virtual bool presentScene() { return false; }
+	virtual void saveBackground(const Common::Rect &rect) {}
+	virtual void restoreBackground(const Common::Rect &rect, const byte *mask = nullptr, int x = 0, int y = 0) {}
+	virtual void drawPoints(const Common::Array<ComputedVertex> &points, const Common::Rect &bounds) {}
+	virtual bool blitSurface(const Graphics::Surface &surface, const Common::Rect &src, const Common::Rect &dst) { return false; }
+	virtual void drawSpans(const Common::Array<Common::Rect> &spans, byte color) {}
+	virtual bool beginDialogue(const Common::Rect &caption) { return false; }
+	virtual void beginSpeakerFrame() {}
+	virtual void endSpeakerFrame() {}
+	virtual void endDialogue() {}
+	virtual void zoom(const Common::Rect &src) {}
+	virtual bool drawScaledSprite(const Graphics::ManagedSurface &sprite, const Common::Rect &dst, const byte *table, uint32 generation) { return false; }
+	virtual void drawSprite(int x, int y, const Graphics::ManagedSurface &sprite) {}
+	virtual void drawGraph(int x, int y, const byte *graph, const Common::Rect &clip) {}
 
 	// TwinE's clip rectangle includes its bottom and right edges.
 	virtual void begin(const Common::Rect &clip) = 0;

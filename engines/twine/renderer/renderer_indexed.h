@@ -115,13 +115,17 @@ protected:
 
 	Graphics::ManagedSurface &_target;
 
-private:
+	Common::Rect _dirty;
+	bool _scene = false;
+	bool _gpuMaterials = false;
 	void flush();
-	bool computeClippedBounds(int left, int top, int right, int bottom, Common::Rect &bounds) const;
 	void extendDirty(const Common::Rect &bounds);
 
+private:
+	bool computeClippedBounds(int left, int top, int right, int bottom, Common::Rect &bounds) const;
+
 	Common::Rect _clip;
-	Common::Rect _dirty;
+
 	Common::Array<Vertex> _scratchVerts;
 	Common::Array<Trapezoid> _scratchTraps;
 	bool _active = false;
