@@ -40,6 +40,8 @@ const char *const kShaderAttributes[] = {
 	"aPos",
 	"aValue",
 	"aTexCoord",
+	"aParams",
+	"aMaterial",
 	nullptr
 };
 
@@ -56,6 +58,7 @@ void configureTexture(GLuint texture, GLenum wrapMode) {
 OpenGLShaderRenderer::OpenGLShaderRenderer(Graphics::ManagedSurface &target, const byte *palette) : GLSceneRenderer(target, true), _palette(palette) {}
 
 OpenGLShaderRenderer::~OpenGLShaderRenderer() {
+	delete _batchShader;
 	delete _shader;
 	if (OpenGLContext.type == OpenGL::kContextNone) {
 		return;
@@ -95,6 +98,17 @@ bool OpenGLShaderRenderer::init() {
 	_shader->enableVertexAttribute("aPos", _vbo, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, x));
 	_shader->enableVertexAttribute("aValue", _vbo, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, value));
 	_shader->enableVertexAttribute("aTexCoord", _vbo, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), offsetof(Vertex, u));
+
+	// Both layouts share the program and VBO. Keep screen quads and masks compact.
+	const float zero[4] = {};
+	_shader->disableVertexAttribute("aParams", 4, zero);
+	_shader->disableVertexAttribute("aMaterial", 4, zero);
+	_batchShader = _shader->clone();
+	_batchShader->enableVertexAttribute("aPos", _vbo, 2, GL_FLOAT, GL_FALSE, sizeof(BatchVertex), offsetof(Vertex, x));
+	_batchShader->enableVertexAttribute("aValue", _vbo, 1, GL_FLOAT, GL_FALSE, sizeof(BatchVertex), offsetof(Vertex, value));
+	_batchShader->enableVertexAttribute("aTexCoord", _vbo, 2, GL_FLOAT, GL_FALSE, sizeof(BatchVertex), offsetof(Vertex, u));
+	_batchShader->enableVertexAttribute("aParams", _vbo, 4, GL_SHORT, GL_FALSE, sizeof(BatchVertex), offsetof(BatchVertex, params));
+	_batchShader->enableVertexAttribute("aMaterial", _vbo, 4, GL_UNSIGNED_BYTE, GL_FALSE, sizeof(BatchVertex), offsetof(BatchVertex, mode));
 
 	initSceneTextures(_target.w, _target.h);
 	glGenTextures(1, &_colorTexture);
@@ -145,6 +159,7 @@ bool OpenGLShaderRenderer::init() {
 	configureTexture(_bodyClutTexture, GL_CLAMP_TO_EDGE);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
+	// The two vertex layouts share these uniforms for the lifetime of the FBO.
 	OpenGL::Pipeline::disable();
 	_shader->use(true);
 	_shader->setUniform("uViewport", Math::Vector2d((float)_target.w, (float)_target.h));
@@ -340,6 +355,7 @@ void OpenGLShaderRenderer::uploadBackground(const Common::Rect &bounds) {
 }
 
 void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
+	flushBatch();
 	unsigned int shaderMode = 0;
 	Math::Vector4d uParams(0.0f, 0.0f, 0.0f, 0.0f);
 	Math::Vector4d uSphere(0.0f, 0.0f, 0.0f, 0.0f);
@@ -354,14 +370,6 @@ void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
 	case kMatFlat:
 		shaderMode = 0;
 		uParams = Math::Vector4d((float)(params.color & 0xFF), (float)(params.color & 0xFF), 0.0f, 0.0f);
-		break;
-	case kMatGouraud:
-		shaderMode = 0;
-		uParams = Math::Vector4d((float)(params.color & 0xFF), (float)((params.color >> 8) & 0xFF), 0.0f, 0.0f);
-		break;
-	case kMatDither:
-		shaderMode = 1;
-		uParams = Math::Vector4d((float)(params.color & 0xFF), (float)((params.color >> 8) & 0xFF), 0.0f, 0.0f);
 		break;
 	case kMatTele:
 		shaderMode = 2;
@@ -398,17 +406,10 @@ void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
 		shaderMode = 8;
 		glBindTexture(GL_TEXTURE_2D, _holomapTexture);
 		break;
+	case kMatGouraud:
+	case kMatDither:
 	case kMatBodyTex:
-		shaderMode = 9;
-		uParams = Math::Vector4d((float)(params.texOffset & 0xFF), (float)((params.texOffset >> 8) & 0xFF),
-		                         (float)(params.repMask & 0xFF), (float)((params.repMask >> 8) & 0xFF));
-		uTexParams = Math::Vector4d((float)params.texRenderType, params.chromaKey ? 1.0f : 0.0f,
-		                            (float)params.flatLight, _hasBodyClut ? 1.0f : 0.0f);
-		glActiveTexture(GL_TEXTURE1);
-		glBindTexture(GL_TEXTURE_2D, _bodyClutTexture);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, _bodyAtlasTexture);
-		break;
+		error("TwinE: expected batched material");
 	}
 
 	if (_scene && (params.mode == kMatTrans || params.mode == kMatShadeBox))
@@ -419,10 +420,10 @@ void OpenGLShaderRenderer::applyMaterial(const DrawParams &params) {
 	_shader->setUniform("uTexParams", uTexParams);
 }
 
-void OpenGLShaderRenderer::uploadAndDraw(Primitive mode, const Vertex *vertices, int count, bool masked) {
+void OpenGLShaderRenderer::uploadAndDraw(Primitive mode, const void *vertices, int count, bool masked, uint stride) {
 	static const GLenum modes[] = {GL_LINES, GL_POINTS, GL_TRIANGLES};
 	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
-	glBufferData(GL_ARRAY_BUFFER, count * sizeof(Vertex), vertices, GL_STREAM_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, count * stride, vertices, GL_STREAM_DRAW);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	// Zero coverage must preserve the palette index of earlier primitives.
 	if (masked) {
@@ -435,10 +436,77 @@ void OpenGLShaderRenderer::uploadAndDraw(Primitive mode, const Vertex *vertices,
 	}
 }
 
+void OpenGLShaderRenderer::flushBatch() {
+	if (_batch.empty())
+		return;
+	if (_batchTextured) {
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, _bodyClutTexture);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, _bodyAtlasTexture);
+	}
+	_batchShader->setUniform("uMode", 15u);
+	uploadAndDraw(_batchMode, _batch.data(), _batch.size(), _batchMasked, sizeof(BatchVertex));
+	_batch.resize(0);
+	_batchMasked = _batchTextured = false;
+}
+
 void OpenGLShaderRenderer::drawPrimitive(Primitive mode, const Vertex *vertices, int count, const DrawParams &params) {
-	applyMaterial(params);
-	uploadAndDraw(mode, vertices, count, params.mode == kMatTrame ||
-	              (params.mode == kMatBodyTex && params.chromaKey));
+	if (params.mode != kMatFlat && params.mode != kMatGouraud && params.mode != kMatDither && params.mode != kMatBodyTex) {
+		applyMaterial(params);
+		uploadAndDraw(mode, vertices, count, params.isSphere || params.mode == kMatTrame);
+		return;
+	}
+
+	// Draw the missing endpoint as a one-pixel segment in the same line list.
+	// This preserves the order even when differently colored lines intersect.
+	if (mode == kPoints && count == 1 && !_batch.empty() && _batchMode == kLines) {
+		BatchVertex point = {};
+		point.vertex = vertices[0];
+		_batch.push_back(point);
+		point.vertex.x += point.vertex.x < _target.w - 1 ? 1 : -1;
+		_batch.push_back(point);
+		return;
+	}
+
+	// Rain and particles already arrive as a complete list of compact vertices.
+	if (mode == kPoints) {
+		applyMaterial(params);
+		uploadAndDraw(mode, vertices, count);
+		return;
+	}
+
+	if (mode != _batchMode || _batch.size() + count > 4096)
+		flushBatch();
+	_batchMode = mode;
+	BatchVertex v = {};
+	if (params.mode == kMatBodyTex) {
+		v.mode = 9;
+		v.chromaKey = params.chromaKey;
+		v.useClut = _hasBodyClut && params.texRenderType != kTexturedSolid;
+		v.params[0] = params.texOffset & 255;
+		v.params[1] = params.texOffset >> 8;
+		v.params[2] = params.repMask & 255;
+		v.params[3] = params.repMask >> 8;
+		_batchTextured = true;
+		_batchMasked |= params.chromaKey;
+	} else {
+		v.mode = params.mode == kMatDither ? 1 : 0;
+		if (params.isSphere) {
+			v.sphere = 1;
+			v.params[0] = params.sphereX;
+			v.params[1] = params.sphereY;
+			v.params[2] = params.sphereRadius;
+			v.params[3] = params.mode == kMatFlat ? (params.color & 255) : (params.color >> 8);
+			_batchMasked = true;
+		}
+	}
+	for (int i = 0; i < count; ++i) {
+		v.vertex = vertices[i];
+		if (params.isSphere)
+			v.vertex.value = params.color & 255;
+		_batch.push_back(v);
+	}
 }
 
 void OpenGLShaderRenderer::drawMarbleTrapezoids(const Trapezoid *traps, int count, const DrawParams &params) {
@@ -480,8 +548,7 @@ void OpenGLShaderRenderer::drawSpherePrimitive(const DrawParams &params) {
 		{r, b, 0.0f, 0.0f, 0.0f},
 		{l, b, 0.0f, 0.0f, 0.0f}
 	};
-	applyMaterial(params);
-	uploadAndDraw(kTriangles, quad, 6, true);
+	drawPrimitive(kTriangles, quad, 6, params);
 }
 
 void OpenGLShaderRenderer::uploadIndices(const Graphics::ManagedSurface &surface, const Common::Rect &area) {
@@ -602,6 +669,7 @@ void OpenGLShaderRenderer::syncBuffers(bool workOnly) {
 }
 
 void OpenGLShaderRenderer::readback(const Common::Rect &bounds) {
+	flushBatch();
 	const int pitch = bounds.width() * 4;
 	_pixels.resize(pitch * bounds.height());
 	glReadPixels(bounds.left, _target.h - bounds.bottom, bounds.width(), bounds.height(), GL_RGBA, GL_UNSIGNED_BYTE, _pixels.data());
@@ -617,6 +685,7 @@ void OpenGLShaderRenderer::readback(const Common::Rect &bounds) {
 }
 
 void OpenGLShaderRenderer::endDraw() {
+	flushBatch();
 	_shader->unbind();
 	restoreState();
 }

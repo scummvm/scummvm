@@ -58,12 +58,14 @@ private:
 
 	void saveState();
 	void restoreState() const;
+	void flushBatch();
 	void applyMaterial(const DrawParams &params);
-	void uploadAndDraw(Primitive mode, const Vertex *vertices, int count, bool masked = false);
+	void uploadAndDraw(Primitive mode, const void *vertices, int count, bool masked = false, uint stride = sizeof(Vertex));
 	void uploadBackground(const Common::Rect &bounds);
 	void applyScissor(const Common::Rect &rect) const;
 
 	OpenGL::Shader *_shader = nullptr;
+	OpenGL::Shader *_batchShader = nullptr;
 	GLuint _vbo = 0;
 	GLuint _framebuffer = 0;
 	const byte *_palette;
@@ -111,6 +113,15 @@ private:
 	Common::Rect _clip;
 	Common::Array<byte> _pixels;
 	Common::Array<Vertex> _scratchVerts;
+	struct BatchVertex {
+		Vertex vertex;
+		int16 params[4]; // Atlas offset and masks, or sphere center and radius
+		byte mode, chromaKey, useClut, sphere;
+	};
+	Common::Array<BatchVertex> _batch;
+	Primitive _batchMode = kTriangles;
+	bool _batchTextured = false;
+	bool _batchMasked = false;
 };
 
 } // namespace TwinE
