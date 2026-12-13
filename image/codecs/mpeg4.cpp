@@ -46,10 +46,10 @@ struct VLC {
 	struct Entry {
 		byte symbol, length;
 	};
-	Entry entries[1 << bits] = {};
+	Entry entries[1 << bits];
 
 	template<class T, size_t N>
-	VLC(const T (&codes)[N][2]) {
+	VLC(const T (&codes)[N][2]) : entries() {
 		for (uint i = 0; i < N; ++i) {
 			const int length = codes[i][1];
 			if (!length)
