@@ -1815,6 +1815,10 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 	if (!_width || !_height || !_surface)
 		return;
 
+	// Common::Rect holds 16 bits: a position that cannot be on the screen is not drawn
+	if (x < -10000 || x > 10000 || y < -10000 || y > 10000)
+		return;
+
 	Common::Rect sub(0, 0, _width, _height);
 	sub.translate(x, y);
 	if (!g_ngi->_drawClipActive)
