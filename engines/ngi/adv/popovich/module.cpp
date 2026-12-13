@@ -94,7 +94,7 @@ void Module::closeModalObject() {
 }
 
 void Module::messageQueueCallback1(MessageQueue *queue, int par) {
-	Popovich::messageQueueCallback1(par);
+	Popovich::messageQueueCallback1(queue, par);
 }
 
 Scene *Module::createScene(int sceneId) {

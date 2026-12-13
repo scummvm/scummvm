@@ -720,7 +720,6 @@ Scene *createSceneObject(int sceneId);
 void updateCursorCommon();
 // messageQueueCallback1 (401450)
 void messageQueueCallback1(MessageQueue *queue, int par);
-void messageQueueCallback1(int par);
 // updateScreen (408FC0): the modal on top is over
 void modalClosed();
 // Saves, on the ScummVM slots: game_saveToFile (403A30), game_loadFromFile (403AE0)

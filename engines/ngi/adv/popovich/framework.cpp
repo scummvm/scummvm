@@ -19,20 +19,1329 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/events.h"
+#include "common/memstream.h"
+#include "common/savefile.h"
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/determinism.h"
+#include "ngi/gameloader.h"
+#include "ngi/input.h"
 #include "ngi/interaction.h"
+#include "ngi/inventory.h"
+#include "ngi/messages.h"
+#include "ngi/modal.h"
+#include "ngi/motion.h"
+#include "ngi/objects.h"
 #include "ngi/scene.h"
+#include "ngi/statics.h"
+#include "ngi/adv/popovich/popovich.h"
 #include "ngi/adv/popovich/framework.h"
+#include "ngi/adv/popovich/sound.h"
+#include "ngi/adv/popovich/ui.h"
 
 namespace NGI {
 
 namespace Popovich {
 
 int g_frameMs = 42;
+AniObject *g_alesha = nullptr;
+AniObject *g_tihonAni = nullptr;
+AniObject *g_heroAni = nullptr;
+Scene *g_inventoryScene = nullptr;
+Scene *g_loadingScene = nullptr;
+int g_scrollSpeed = 4;
+MotionController *g_sceneMctl = nullptr;
+bool g_autosaveArmed = false;
+bool g_frameThrottle = true;
+bool g_debugMenu = false;
+int (*g_sceneCursorCallback)(int *cursor, int objectId, CObject *arg3) = nullptr;
+bool (*g_sceneEnterCallback)(Scene *scene, GameVar *var) = nullptr;
+void (*g_sceneFrameCallback)() = nullptr;
 
+namespace {
+
+// The ids of the authors (gameobj.h)
+enum {
+	SC_COMMON = 310,
+	SC_INV = 1065,
+	SC_11 = 6087,
+	SC_LDR = 10000,
+	SC_MAINMENU = 10002,
+	SC_31 = 696,
+	ANI_ALESHA = 317,
+	ANI_TIHON = 400,
+	ANI_HORSE = 1676,
+	ANI_LDR_PROGRESS = 7508,
+	MV_LDR_PROGRESS = 7509,
+	ST_LDR_PROGRESS = 7510,
+	QU_SC11_BEGIN = 5356,
+	MSG_RBUTTONUP = 108,
+	MSG_HELP = 109,
+	MSG_SAVETEMP_WRITE = 110,
+	MSG_SAVETEMP_ARM = 111,
+	SND_CMN_ITEM_HOVER = 7563,
+	SND_SC31_ITEM = 7566,
+	CURSOR_HAND = 312
+};
+
+enum {
+	kVkEscape = 27,
+	kVkSpace = 32,
+	kVkS = 83,
+	kVkI = 73,
+	kVkF1 = 112,
+	kVkF11 = 122,
+	kVkF12 = 123,
+	kVkOemSemicolon = 186,
+	kVkOemOpenBracket = 219,
+	kVkOemCloseBracket = 221,
+	kVkOemQuote = 222
+};
+
+// The lookups of the originals accept a null node
+GameVar *subVar(GameVar *var, const char *name) {
+	return var ? var->getSubVarByName(name) : nullptr;
+}
+
+int getAttrAsInt(GameVar *var, const char *name) {
+	return var ? var->getAttrAsInt(name) : 0;
+}
+
+// 47E820: the period of a frame, the clocks of the original are ms here
+double g_framePeriod = 1000.0 / 24.0;
+
+// 47A1A0 and 47D1DC: the cheat word that is typed and the position in it
+int g_cheatWord = -1;
+int g_cheatPos = 0;
+
+// 47D0E0, 47D100, 47D0C0: the kept movements, the loaded ones, the kept sounds
+struct PreloadLists {
+	Common::Array<Movement *> _keptMovements;
+	Common::Array<Movement *> _loadedMovements;
+	Common::Array<PSound *> _keptSounds;
+};
+
+PreloadLists *g_preload = nullptr;
+
+PreloadLists &preloadLists() {
+	if (!g_preload)
+		g_preload = new PreloadLists();
+
+	return *g_preload;
+}
+
+// 47D1F4: F11, a screenshot every frame
+bool g_autoScreenshot = false;
+
+// 47A1F0, 47A1F4: the detail level and the subtitles
+int g_detailLevel = 2;
+int g_showSubtitles = 1;
+
+// 47A1EC: the cursor of an item of the inventory under the pointer
+bool g_cursorHover = true;
+// 47D1C8: the item under the pointer the last time
+int g_lastHoverItem = 0;
+
+bool contains(const Common::Array<Movement *> &list, Movement *movement) {
+	for (uint i = 0; i < list.size(); i++) {
+		if (list[i] == movement)
+			return true;
+	}
+
+	return false;
+}
+
+} // End of anonymous namespace
+
+// ---- Settings (4015C0 to 4015F0) ----
+
+void settings_setDetailLevel(int level) {
+	g_detailLevel = level;
+}
+
+int settings_getDetailLevel() {
+	return g_detailLevel;
+}
+
+int settings_getShowSubtitles() {
+	return g_showSubtitles;
+}
+
+void settings_setShowSubtitles(int value) {
+	g_showSubtitles = value;
+}
+
+// ---- Frame rate (409FD0, 40A090, 40A790) ----
+
+// setFrameRate (409FD0): the period of a frame in ms, and 1000 / fps for the dt of the update
+void setFrameRate(int fps) {
+	// guard: the original divides by the fps without a test
+	if (fps <= 0)
+		return;
+
+	g_framePeriod = 1000.0 / fps;
+	g_frameMs = static_cast<int>(1000.0 / fps + 0.5);
+}
+
+// initTiming (40A090): the clock of the original is measured, the rate is 24
+void initTiming() {
+	setFrameRate(24);
+}
+
+// updateGame (40A790): a frame runs when a frame period has passed, or always with the throttle off
+bool updateDue(uint32 elapsedMs) {
+	return !g_frameThrottle || elapsedMs >= g_framePeriod;
+}
+
+// ---- The game: cursor, menu, cheats, message handler (401370 to 401910) ----
+
+// game_cursorCallback (401370)
+int game_cursorCallback(int *cursor, int objectId, CObject *arg3) {
+	const int item = g_cursorHover ? getGameLoaderInventory()->onMouseMove(g_ngi->_mouseScreenPos) : 0;
+
+	if (item) {
+		*cursor = CURSOR_HAND;
+
+		if (g_lastHoverItem != item) {
+			sound_playById(SND_CMN_ITEM_HOVER, 0, 0, -1);
+			g_lastHoverItem = item;
+		}
+
+		return 1;
+	}
+
+	int result = 0;
+
+	if (g_sceneCursorCallback)
+		result = g_sceneCursorCallback(cursor, objectId, arg3);
+
+	g_lastHoverItem = 0;
+
+	return result;
+}
+
+// game_openMenu (401550)
+void game_openMenu() {
+	g_ngi->_modalObject = new Menu();
+}
+
+// savetemp_arm (403B00, named ___setargv by IDA): message 111
+void savetemp_arm() {
+	g_autosaveArmed = true;
+}
+
+namespace {
+
+// SAVEGAMES\savetemp.sav is the slot 10 (the menus use 0 to 8)
+Common::String savetempName() {
+	return g_ngi->getSaveStateName(10);
+}
+
+// a queue with the flag 1 that runs, other than the one given
+bool otherFlaggedQueueRuns(const MessageQueue *except) {
+	Common::Array<MessageQueue *> &list = *g_ngi->_globalMessageQueueList;
+
+	for (uint i = 0; i < list.size(); i++) {
+		MessageQueue *queue = list[i];
+
+		if ((queue->getFlags() & 1) && queue != except && !queue->_isFinished)
+			return true;
+	}
+
+	return false;
+}
+
+} // End of anonymous namespace
+
+// messageQueueCallback1 (401450): the game is saved when no other queue with the flag 1 runs
+void messageQueueCallback1(MessageQueue *queue, int par) {
+	if (!g_autosaveArmed || par != 16)
+		return;
+
+	if (otherFlaggedQueueRuns(queue))
+		return;
+
+	if (g_ngi->_currentScene)
+		g_ngi->_gameLoader->writeSavegame(g_ngi->_currentScene, savetempName().c_str(), "");
+}
+
+// savetemp_write (403B10): message 110
+void savetemp_write(Command *cmd) {
+	if (!g_autosaveArmed)
+		return;
+
+	g_autosaveArmed = false;
+
+	// the queue of the message is the one that has a queue id (+16) equal to +68 of the command
+	Common::Array<MessageQueue *> &list = *g_ngi->_globalMessageQueueList;
+
+	for (uint i = 0; i < list.size(); i++) {
+		MessageQueue *queue = list[i];
+
+		if ((queue->getFlags() & 1) && queue->_listId != cmd->_parId && !queue->_isFinished)
+			return;
+	}
+
+	if (g_ngi->_currentScene)
+		g_ngi->_gameLoader->writeSavegame(g_ngi->_currentScene, savetempName().c_str(), "");
+}
+
+// cheat_typeKey (401600): the nine words, STUFF FASTER OHWAIT HELP GUBED KIL ILTER PERF DESTUFF.
+// Q7 (open): which words are shipped. The list is cheatWords below; ILTER, PERF and the F keys are
+// development tools of the authors, cut them (and the cases) when the user decides so.
+void cheat_typeKey(char key) {
+	// 47A1A4: nine words of eight bytes
+	static const char *const kCheatWords[] = {
+		"STUFF", "FASTER", "OHWAIT", "HELP", "GUBED", "KIL", "ILTER", "PERF", "DESTUFF"
+	};
+	const int kCheatWordCount = ARRAYSIZE(kCheatWords);
+
+	int word = g_cheatWord;
+	int pos = g_cheatPos;
+
+	for (;;) {
+		if (word == -1) {
+			int i = 0;
+
+			while (i < kCheatWordCount && kCheatWords[i][0] != key)
+				i++;
+
+			if (i == kCheatWordCount)
+				return;
+
+			word = i;
+			pos = 0;
+			g_cheatWord = i;
+			g_cheatPos = 0;
+		}
+
+		if (kCheatWords[word][pos] == key) {
+			g_cheatPos = pos + 1;
+
+			if (kCheatWords[word][pos + 1])
+				return;
+
+			break;
+		}
+
+		word = -1;
+		pos = 0;
+		g_cheatPos = 0;
+		g_cheatWord = -1;
+	}
+
+	Inventory2 *inventory = getGameLoaderInventory();
+
+	switch (word) {
+	case 0: // STUFF: every item of the pool
+		for (uint i = 0; i < inventory->getItemsPoolCount(); i++) {
+			const int id = inventory->getInventoryPoolItemIdAtIndex(i);
+
+			if (!inventory->getCountItemsWithId(id)) {
+				inventory->addItem(id, 1);
+				inventory->setItemExtra(id, 1);
+			}
+		}
+
+		inventory->recalcItemPos();
+		break;
+	case 1: // FASTER
+		g_frameThrottle = !g_frameThrottle;
+		break;
+	case 2: // OHWAIT: the game stands, the key SPACE makes a step
+		g_ngi->_gamePaused = true;
+		g_ngi->_flgGameIsRunning = false;
+		break;
+	case 3: { // HELP
+		Command *cmd = new Command(0, kCmdMessage, MSG_HELP, 0, 0, 0, 1, 0, 0, 0);
+
+		cmd->_excFlags |= 3;
+		cmd->handle();
+		break;
+	}
+	case 4: // GUBED
+		g_debugMenu = !g_debugMenu;
+		break;
+	case 5: { // KIL: the item under the pointer goes
+		const int item = inventory->onMouseMove(g_ngi->_mouseScreenPos);
+
+		if (item) {
+			inventory->removeItem(item, 1);
+			inventory->recalcItemPos();
+		}
+
+		break;
+	}
+	case 6: // ILTER
+		dbgFilter_setEnabled(&g_dbgFilter, !dbgFilter_isEnabled(&g_dbgFilter));
+		break;
+	case 7: // PERF: the benchmark object (perfTest_ctor 407420) is not ported
+		warning("STUB/untested: cheat PERF (perfTest, the benchmark of the authors)");
+		break;
+	case 8: // DESTUFF: the items of STUFF go
+		for (uint i = 0; i < inventory->getItemsPoolCount(); i++) {
+			const int id = inventory->getInventoryPoolItemIdAtIndex(i);
+
+			if (inventory->getItemExtra(id) & 1) {
+				inventory->removeItem(id, 1);
+				inventory->setItemExtra(id, 0);
+			}
+		}
+
+		inventory->recalcItemPos();
+		break;
+	default:
+		break;
+	}
+
+	g_cheatPos = 0;
+	g_cheatWord = -1;
+}
+
+// game_messageHandler (401910): the message handler 4 of the game
+int game_messageHandler(Command *cmd) {
+	NGIEngine *e = g_ngi;
+	Inventory2 *inventory = getGameLoaderInventory();
+	bool process = true;
+
+	// 4809D0: the input is off, clicks and keys are swallowed
+	if (e->_inputDisabled) {
+		if (cmd->_cmd != kCmdMessage) {
+			process = false;
+		} else {
+			switch (cmd->_messageNum) {
+			case kMsgLButtonDown:
+			case kMsgLButtonUp:
+			case kMsgKeyDown:
+			case 106:
+				cmd->_cmd = kCmdNone;
+				break;
+			default:
+				break;
+			}
+		}
+	}
+
+	if (process && cmd->_cmd == kCmdMessage) {
+		switch (cmd->_messageNum) {
+		case kMsgLButtonDown:
+			if (g_inventoryScene) {
+				if (inventory->onMouseLKeyDown(cmd))
+					cmd->_cmd = kCmdNone;
+			}
+
+			break;
+		case kMsgUpdate:
+			music_tick();
+
+			if (g_autoScreenshot)
+				g_system->saveScreenshot();
+
+			break;
+		case kMsgKeyDown:
+			cheat_typeKey(static_cast<char>(cmd->_param));
+
+			switch (cmd->_param) {
+			case kVkEscape:
+				if (e->_currentScene && !e->_modalObject && g_loadingScene != e->_currentScene) {
+					inventory->unselectItem(false);
+					game_openMenu();
+					cmd->_cmd = kCmdNone;
+				}
+
+				break;
+			case kVkSpace:
+				if (e->_currentScene) {
+					DialogController *dialog = e->_currentScene->_popovichDialogs;
+
+					if (dialog)
+						dialog->stopTalk(0);
+				}
+
+				break;
+			case kVkI:
+				if (inventory->getIsInventoryOut()) {
+					inventory->setIsLocked(false);
+					inventory->slideIn(); // Inventory_slideOut (442490): the IDB names are crossed
+				} else if (!inventory->getIsLocked()) {
+					inventory->slideOut(); // Inventory_slideIn (442530)
+					inventory->setIsLocked(true);
+				}
+
+				break;
+			case kVkF11:
+				g_autoScreenshot = !g_autoScreenshot;
+				cmd->_cmd = kCmdNone;
+				break;
+			case kVkF12:
+				g_system->saveScreenshot();
+				cmd->_cmd = kCmdNone;
+				break;
+			case kVkOemSemicolon:
+				if (dbgFilter_isEnabled(&g_dbgFilter))
+					dbgFilter_setBackgroundSounds(&g_dbgFilter, !dbgFilter_getBackgroundSounds(&g_dbgFilter));
+
+				break;
+			case kVkOemOpenBracket:
+				if (dbgFilter_isEnabled(&g_dbgFilter))
+					dbgFilter_selectPrev(&g_dbgFilter);
+
+				break;
+			case kVkOemCloseBracket:
+				if (dbgFilter_isEnabled(&g_dbgFilter))
+					dbgFilter_selectNext(&g_dbgFilter);
+
+				break;
+			case kVkOemQuote:
+				if (dbgFilter_isEnabled(&g_dbgFilter))
+					dbgFilter_selectObject(&g_dbgFilter, e->_currentScene->findAniObjectAtPos(e->_mouseVirtX, e->_mouseVirtY));
+
+				break;
+			default:
+				break;
+			}
+
+			break;
+		case kMsgRButtonDown2004:
+			if (inventory->getSelectedItemId()) {
+				inventory->unselectItem(false);
+				cmd->_cmd = kCmdNone;
+			}
+
+			break;
+		case MSG_SAVETEMP_WRITE:
+			savetemp_write(cmd);
+			break;
+		case MSG_SAVETEMP_ARM:
+			savetemp_arm();
+			break;
+		default:
+			break;
+		}
+	}
+
+	if (cmd->_cmd == 56 || cmd->_cmd == 57) {
+		inventory->recalcItemPos();
+		return 1;
+	}
+
+	// the sound of an object in the sc_31 in a band of Tihon is another one
+	if (e->_currentScene && e->_currentScene->_sceneId == SC_31 && cmd->_cmd == kCmdSound && g_tihonAni
+			&& g_tihonAni->pivotY() >= 291 && g_tihonAni->pivotY() <= 459)
+		cmd->_messageNum = SND_SC31_ITEM;
+
+	return 0;
+}
+
+// ---- Preload (401DE0 to 402520) ----
+
+// gameVars_resetTopValues (401DE0): the value of every top level child of the game var is 0
+void gameVars_resetTopValues() {
+	GameVar *var = g_ngi->_gameLoader->_gameVar;
+
+	for (GameVar *child = var ? var->_subVars : nullptr; child; child = child->_nextVarObj)
+		child->_value.intValue = 0;
+}
+
+// preload_init (401E00): the movements and the sounds that the PRELOAD var keeps loaded
+void preload_init() {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	GameVar *preload = subVar(GameLoader_getUserDataVar(), "PRELOAD");
+
+	// guard: the original reads the children of a node that may not exist
+	if (!preload)
+		return;
+
+	for (GameVar *item = preload->_subVars; item; item = item->_nextVarObj) {
+		if (!strcmp(item->_varName.c_str(), "ANI")) {
+			AniObject *ani = GameLoader_findGlobalAniById(loader, getAttrAsInt(item, "id"));
+
+			if (!ani)
+				continue;
+
+			for (GameVar *child = item->_subVars; child; child = child->_nextVarObj) {
+				Movement *movement = ani->getMovement(static_cast<int16>(getAttrAsInt(child, "id")));
+
+				if (movement) {
+					movement->load();
+					preloadLists()._keptMovements.push_back(movement);
+				}
+			}
+		} else if (!strcmp(item->_varName.c_str(), "SOUND")) {
+			PSound *sound = sound_findById(getAttrAsInt(item, "id"));
+
+			// guard: the original calls the sound without a test
+			if (sound) {
+				sound->updateVolume();
+				preloadLists()._keptSounds.push_back(sound);
+			}
+		}
+	}
+}
+
+// preload_unloadAniMovements (402410): the movements of the animation that are not kept
+void preload_unloadAniMovements(AniObject *ani) {
+	// guard: the animation may not exist
+	if (!ani)
+		return;
+
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		if (!contains(preloadLists()._keptMovements, ani->_movements[i]))
+			ani->_movements[i]->unload();
+	}
+}
+
+// preload_unloadUnused (402490)
+void preload_unloadUnused() {
+	for (uint i = 0; i < preloadLists()._loadedMovements.size(); i++)
+		preloadLists()._loadedMovements[i]->unload();
+
+	preloadLists()._loadedMovements.clear();
+
+	preload_unloadAniMovements(g_alesha);
+	preload_unloadAniMovements(g_tihonAni);
+	preload_unloadAniMovements(GameLoader_findGlobalAniById(g_ngi->_gameLoader.get(), ANI_HORSE));
+
+	// preload_unloadSounds (402450) for every list: the sounds that are not kept are freed
+	soundLists_freeExcept(preloadLists()._keptSounds);
+}
+
+// movement_loadTracked (404BC0): loaded now, unloaded by preload_unloadUnused
+void movement_loadTracked(AniObject *ani, int movementId) {
+	if (!ani)
+		return;
+
+	Movement *movement = ani->getMovement(static_cast<int16>(movementId));
+
+	if (!movement)
+		return;
+
+	if (!contains(preloadLists()._loadedMovements, movement) && !contains(preloadLists()._keptMovements, movement)) {
+		movement->load();
+		preloadLists()._loadedMovements.push_back(movement);
+	}
+}
+
+// scene_preloadMovements (402520): the movements of the interactions and dialogs of the scene
+void scene_preloadMovements(int sceneId) {
+	InteractionController::InteractionList &interacts = getGameLoaderInteractionController()->interactions();
+
+	// the leading run of the list that belongs to the scene
+	for (InteractionController::InteractionList::iterator it = interacts.begin(); it != interacts.end() && (*it)->_sceneId == sceneId; ++it) {
+		MessageQueue *queue = (*it)->_messageQueue;
+
+		if (!queue)
+			continue;
+
+		for (uint j = 0; j < queue->getCount(); j++) {
+			Command *cmd = queue->getCommandByIndex(j);
+
+			if (cmd->_cmd != kCmdStartMovement)
+				continue;
+
+			AniObject *ani = nullptr;
+
+			if (static_cast<int16>(cmd->_parentId) == ANI_ALESHA)
+				ani = g_alesha;
+			else if (static_cast<int16>(cmd->_parentId) == ANI_TIHON)
+				ani = g_tihonAni;
+
+			movement_loadTracked(ani, static_cast<int16>(cmd->_messageNum));
+		}
+	}
+
+	Scene *scene = g_ngi->findSceneEnsureLoaded(sceneId);
+	DialogController *dialog = scene ? scene->_popovichDialogs : nullptr;
+
+	if (dialog) {
+		for (uint i = 0; i < dialog->_parts.size(); i++) {
+			DialogPart *part = dialog->_parts[i];
+			AniObject *ani = nullptr;
+
+			if (part->_aniId == ANI_ALESHA)
+				ani = g_alesha;
+			else if (part->_aniId == ANI_TIHON)
+				ani = g_tihonAni;
+			else if (part->_aniId == ANI_HORSE && g_horse)
+				ani = g_horse->_ani;
+
+			if (!ani)
+				continue;
+
+			movement_loadTracked(ani, part->_movementId);
+
+			if (ani->_id == ANI_HORSE && g_horse) {
+				int16 appear;
+				int16 fade;
+
+				if (g_horse->getAppearFadeIds(part->_movementId, appear, fade)) {
+					movement_loadTracked(ani, appear);
+					movement_loadTracked(ani, fade);
+				}
+			}
+		}
+	}
+
+	// guard: the scene may have no sounds
+	if (scene && static_cast<PopScene *>(scene)->_sounds)
+		SoundList_updateVolume(static_cast<PopScene *>(scene)->_sounds);
+}
+
+// ---- Scenes: pictures, detail level, backdrops (404380 to 404C10) ----
+
+// scene_showPictures (404380): the pictures but the first (the background) are shown or hidden
+void scene_showPictures(Scene *scene, bool show) {
+	for (uint i = 1; i < scene->_pictureObjects.size(); i++) {
+		PictureObject *picture = scene->_pictureObjects[i];
+
+		if (show)
+			picture->setFlags(picture->_flags | 4);
+		else
+			picture->setFlags(picture->_flags & 0xFFFB);
+	}
+}
+
+// AniObject_hitTestAlpha (4044A0): the alpha of the texture of the animation at the point
+bool AniObject_hitTestAlpha(AniObject *ani, int x, int y) {
+	Texture *texture = ani->currMovement() ? ani->currMovement()->_curPhase->getTexture() : ani->currStatics()->getTexture();
+	const Common::Point someXY = ani->getSomeXY();
+
+	return texture->isPixelOpaqueAtPos(x + texture->_x - ani->pivotX() + someXY.x, texture->_y - ani->pivotY() + someXY.y + y);
+}
+
+// scene_setDetailLevel (404650): the objects of the group of the level are shown, the others hidden
+void scene_setDetailLevel(Scene *scene, int level) {
+	for (uint i = 0; i < scene->_pictureObjects.size(); i++) {
+		PictureObject *picture = scene->_pictureObjects[i];
+		const uint flags = picture->_objectFlags;
+
+		if ((flags & 0xF00000) == 0 || level == static_cast<int>((flags >> 20) & 0xF)) {
+			if (level == static_cast<int>((flags >> 20) & 0xF) && !(picture->_flags & 4))
+				picture->setFlags(picture->_flags | 4);
+		} else {
+			picture->_flags &= ~4;
+		}
+	}
+
+	for (uint i = 0; i < scene->_aniObjects.size(); i++) {
+		AniObject *ani = scene->_aniObjects[i];
+		const uint flags = ani->_objectFlags;
+
+		if ((flags & 0xF00000) == 0 || level == static_cast<int>((flags >> 20) & 0xF)) {
+			if (level == static_cast<int>((flags >> 20) & 0xF) && !(ani->_flags & 4))
+				ani->setFlags(ani->_flags | 4);
+		} else {
+			ani->hide();
+		}
+	}
+
+	const int lowSceneId = static_cast<PopScene *>(scene)->_lowDetailId;
+
+	if (lowSceneId) {
+		if (level == 1)
+			scene_loadBackgroundTiles(scene->_sceneId, lowSceneId);
+		else if (level == 2)
+			scene_loadBackgroundTiles(scene->_sceneId, scene->_sceneId);
+	}
+}
+
+// scene_loadBackgroundTiles (404740): the tiles of the low detail scene, or of the scene
+void scene_loadBackgroundTiles(int sceneId, int lowSceneId) {
+	Scene *scene = g_ngi->findSceneEnsureLoaded(sceneId);
+
+	if (sceneId != lowSceneId) {
+		scene->adoptGrid(g_ngi->findSceneEnsureLoaded(lowSceneId));
+		g_ngi->_gameLoader->unloadScene(lowSceneId);
+		return;
+	}
+
+	static_cast<PopScene *>(scene)->restoreLibHandle();
+
+	const Dims grid = scene->getGridSize();
+
+	for (int x = 0; x < grid.x; x++) {
+		int tile = x;
+
+		for (int y = 0; y < grid.y; y++) {
+			scene->setBigPicture(new BigPicture(Common::Path(genSceneAssetPath(scene->_sceneId, tile))), x, y);
+			tile += grid.x;
+		}
+	}
+}
+
+// pixel_average (4048C0): per channel average of two 0RGB pixels
+uint32 pixel_average(uint32 a, uint32 b) {
+	const uint32 blue = ((b & 0xFF) + (a & 0xFF)) >> 1;
+	const uint32 green = (((b >> 8) & 0xFF) + ((a >> 8) & 0xFF)) >> 1;
+	const uint32 red = (((b >> 16) & 0xFF) + ((a >> 16) & 0xFF)) >> 1;
+
+	return ((green | (red << 8)) << 8) | blue;
+}
+
+// image_scaleDown (404910): a 2x2 box average of the source pixels
+void image_scaleDown(DibImage &dst, const DibImage &src, double factor) {
+	const int width = src._width;
+	const int height = src._height;
+	const int dstWidth = static_cast<int>(width * factor);
+	const int dstHeight = static_cast<int>(height * factor);
+
+	dst._width = dstWidth;
+	dst._height = dstHeight;
+	dst._pixels.resize(MAX(0, dstWidth) * MAX(0, dstHeight));
+
+	// guard: the original reads one pixel past the last row and column
+	auto pixel = [&src](int index) -> uint32 {
+		return index >= 0 && index < static_cast<int>(src._pixels.size()) ? src._pixels[index] : 0;
+	};
+
+	uint index = 0;
+
+	for (int y = 0; y < dstHeight; y++) {
+		const int row = static_cast<int>(y / factor);
+		const int top = width * row;
+		const int bottom = width * (row + 1);
+
+		for (int x = 0; x < dstWidth; x++) {
+			const int column = static_cast<int>(x / factor);
+			const uint32 upper = pixel_average(pixel(top + column), pixel(top + column + 1));
+			const uint32 lower = pixel_average(pixel(column + bottom), pixel(column + bottom + 1));
+
+			dst._pixels[index++] = pixel_average(upper, lower);
+		}
+	}
+}
+
+// dib_scale (404A30): false for an image that is no DIB
+bool dib_scale(DibImage &dst, const DibImage &src, double factor) {
+	if (src._pixels.empty())
+		return false;
+
+	image_scaleDown(dst, src, factor);
+	return true;
+}
+
+// screen_makeThumbnail (404B00): the frame scaled by 0.14, 112x84 of 800x600
+void screen_makeThumbnail(DibImage &result) {
+	const Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+	DibImage frame;
+
+	frame._width = surface.w;
+	frame._height = surface.h;
+
+	// the frame is a 32 bit image; the channels of a pixel are averaged one by one
+	if (surface.format.bytesPerPixel == 4) {
+		frame._pixels.resize(surface.w * surface.h);
+
+		for (int y = 0; y < surface.h; y++)
+			memcpy(&frame._pixels[y * surface.w], surface.getBasePtr(0, y), surface.w * 4);
+	}
+
+	dib_scale(result, frame, static_cast<float>(0.14));
+}
+
+// Texture_ctorFromBitmap (42A270): the pixels of an image as a 32 bit bitmap
+static Bitmap *bitmapFromDib(const DibImage &image) {
+	Bitmap *bitmap = new Bitmap();
+
+	bitmap->_x = 0;
+	bitmap->_y = 0;
+	bitmap->_width = image._width;
+	bitmap->_height = image._height;
+	bitmap->_type = kBitmapTypeARGB32;
+	bitmap->_dataSize = 4 * image._width * image._height;
+	bitmap->_surface = new Graphics::ManagedSurface();
+	bitmap->_surface->create(image._width, image._height, Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
+
+	for (int y = 0; y < image._height; y++)
+		memcpy(bitmap->_surface->getBasePtr(0, y), &image._pixels[y * image._width], 4 * image._width);
+
+	return bitmap;
+}
+
+// menu_makeBackdrop (404C10): the scene darkened to half, with the picture, as background
+void menu_makeBackdrop(Scene *scene, const DibImage *picture) {
+	const Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+	DibImage screen;
+
+	g_ngi->_currentScene->render();
+
+	screen._width = surface.w;
+	screen._height = surface.h;
+
+	if (surface.format.bytesPerPixel == 4) {
+		screen._pixels.resize(surface.w * surface.h);
+
+		for (int y = 0; y < surface.h; y++)
+			memcpy(&screen._pixels[y * surface.w], surface.getBasePtr(0, y), surface.w * 4);
+	}
+
+	for (uint i = 0; i < screen._pixels.size(); i++) {
+		const uint32 pixel = screen._pixels[i];
+		const uint32 blue = static_cast<uint8>(static_cast<int>((pixel & 0xFF) * 0.5));
+		const uint32 green = static_cast<uint8>(static_cast<int>(((pixel >> 8) & 0xFF) * 0.5));
+		const uint32 red = static_cast<uint8>(static_cast<int>(((pixel >> 16) & 0xFF) * 0.5));
+
+		screen._pixels[i] = blue | (green << 8) | (red << 16) | 0xFF000000;
+	}
+
+	if (picture) {
+		const int x0 = (screen._width - picture->_width) / 2;
+		const int y0 = (screen._height - picture->_height) / 2;
+
+		for (int y = y0; y < y0 + picture->_height; y++) {
+			for (int x = x0; x < x0 + picture->_width; x++) {
+				const uint32 pixel = picture->_pixels[(y - y0) * picture->_width + (x - x0)];
+
+				if (pixel & 0xFF000000)
+					screen._pixels[x + y * screen._width] = pixel;
+			}
+		}
+	}
+
+	BigPicture *texture = new BigPicture(bitmapFromDib(screen));
+
+	texture->setFlag1(true);
+	scene->setBigPictureGrid(1, 1);
+	scene->setBigPicture(texture, 0, 0);
+}
+
+// ---- Debug object filter (406070 to 406420), cheat ILTER ----
+
+DbgFilter g_dbgFilter;
+
+// dbgFilter_messageHandler (406070)
+int dbgFilter_messageHandler(Command *cmd) {
+	return dbgFilter_filter(&g_dbgFilter, cmd);
+}
+
+// dbgFilter_setEnabled (4060E0): the handler 10 swallows the sounds of the other objects
+void dbgFilter_setEnabled(DbgFilter *filter, bool enabled) {
+	filter->_enabled = enabled;
+
+	if (enabled)
+		addMessageHandlerByIndex(dbgFilter_messageHandler, 0, 10);
+	else
+		removeMessageHandler(10, -1);
+}
+
+// dbgFilter_selectNext (406110)
+void dbgFilter_selectNext(DbgFilter *filter) {
+	const Common::Array<AniObject *> &list = filter->_scene->_aniObjects;
+
+	// guard: the scene may have no animation
+	if (list.empty()) {
+		dbgFilter_updateName(filter);
+		return;
+	}
+
+	if (!filter->_selectedId) {
+		filter->_selectedId = static_cast<uint16>(list[0]->_id);
+		dbgFilter_updateName(filter);
+		return;
+	}
+
+	uint next = 0;
+
+	for (;;) {
+		AniObject *current = list[next++];
+		bool more = next < list.size();
+
+		if (static_cast<uint16>(current->_id) == filter->_selectedId) {
+			if (!more) {
+				filter->_selectedId = static_cast<uint16>(list[0]->_id);
+				break;
+			}
+
+			filter->_selectedId = static_cast<uint16>(list[next++]->_id);
+			more = next < list.size();
+		}
+
+		if (!more)
+			break;
+	}
+
+	dbgFilter_updateName(filter);
+}
+
+// dbgFilter_selectPrev (406190): the same from the tail of the list
+void dbgFilter_selectPrev(DbgFilter *filter) {
+	const Common::Array<AniObject *> &list = filter->_scene->_aniObjects;
+
+	// guard: the scene may have no animation
+	if (list.empty()) {
+		dbgFilter_updateName(filter);
+		return;
+	}
+
+	const int last = static_cast<int>(list.size()) - 1;
+
+	if (!filter->_selectedId) {
+		filter->_selectedId = static_cast<uint16>(list[last]->_id);
+		dbgFilter_updateName(filter);
+		return;
+	}
+
+	int next = last;
+
+	for (;;) {
+		AniObject *current = list[next--];
+		bool more = next >= 0;
+
+		if (static_cast<uint16>(current->_id) == filter->_selectedId) {
+			if (!more) {
+				filter->_selectedId = static_cast<uint16>(list[last]->_id);
+				break;
+			}
+
+			filter->_selectedId = static_cast<uint16>(list[next--]->_id);
+			more = next >= 0;
+		}
+
+		if (!more)
+			break;
+	}
+
+	dbgFilter_updateName(filter);
+}
+
+// dbgFilter_setBackgroundSounds (406210)
+void dbgFilter_setBackgroundSounds(DbgFilter *filter, int value) {
+	filter->_backgroundSounds = value;
+}
+
+// dbgFilter_filter (406220): swallows the sounds of the objects other than the selected one
+bool dbgFilter_filter(DbgFilter *filter, Command *cmd) {
+	if (!filter->_enabled || cmd->_cmd != kCmdSound || !(cmd->_z & 1))
+		return false;
+
+	if (filter->_selectedId) {
+		const int id = cmd->_sceneClickX;
+
+		if (id != filter->_selectedId && id) {
+			cmd->_cmd = kCmdNone;
+			return true;
+		}
+	}
+
+	if (cmd->_sceneClickX || filter->_backgroundSounds)
+		return false;
+
+	cmd->_cmd = kCmdNone;
+	return true;
+}
+
+// dbgFilter_setScene (406360)
+void dbgFilter_setScene(DbgFilter *filter, Scene *scene) {
+	filter->_scene = scene;
+}
+
+// dbgFilter_updateName (406370)
+void dbgFilter_updateName(DbgFilter *filter) {
+	AniObject *ani = filter->_selectedId ? filter->_scene->findAniObjectByCopy(filter->_selectedId, -1) : nullptr;
+
+	Common::strlcpy(filter->_name, ani ? ani->getName().c_str() : "", sizeof(filter->_name));
+}
+
+bool dbgFilter_isEnabled(const DbgFilter *filter) {
+	return filter->_enabled != 0;
+}
+
+int dbgFilter_getBackgroundSounds(const DbgFilter *filter) {
+	return filter->_backgroundSounds;
+}
+
+// dbgFilter_selectObject (406420)
+void dbgFilter_selectObject(DbgFilter *filter, AniObject *ani) {
+	filter->_selectedId = ani ? static_cast<uint16>(ani->_id) : 0;
+	dbgFilter_updateName(filter);
+}
+
+// ---- Saves (403A30, 403AE0) ----
+
+namespace {
+
+// CopyFileA: the autosave stands for SAVEGAMES\savetemp.sav
+bool copySave(const Common::String &from, const Common::String &to) {
+	Common::SaveFileManager *saves = g_system->getSavefileManager();
+	Common::ScopedPtr<Common::InSaveFile> in(saves->openForLoading(from));
+
+	if (!in)
+		return false;
+
+	// a compressed save has no size: it is read to its end
+	Common::MemoryWriteStreamDynamic data(DisposeAfterUse::YES);
+	byte buffer[4096];
+
+	while (!in->eos()) {
+		const uint32 count = in->read(buffer, sizeof(buffer));
+
+		if (!count)
+			break;
+
+		data.write(buffer, count);
+	}
+
+	Common::ScopedPtr<Common::OutSaveFile> out(saves->openForSaving(to));
+
+	if (!out)
+		return false;
+
+	out->write(data.getData(), data.size());
+	out->finalize();
+
+	return true;
+}
+
+} // End of anonymous namespace
+
+// game_saveToFile (403A30): the game when armed and no flagged queue runs, else the autosave
+bool game_saveToFile(const Common::String &fileName, const Common::String &description) {
+	if (g_autosaveArmed && !otherFlaggedQueueRuns(nullptr) && g_ngi->_currentScene)
+		return g_ngi->_gameLoader->writeSavegame(g_ngi->_currentScene, fileName.c_str(), description);
+
+	return copySave(savetempName(), fileName);
+}
+
+// game_loadFromFile (403AE0)
+bool game_loadFromFile(const Common::String &fileName) {
+	return g_ngi->_gameLoader->readSavegame(fileName.c_str());
+}
+
+bool saveGame(int slot, const Common::String &description) {
+	return game_saveToFile(g_ngi->getSaveStateName(slot), description);
+}
+
+bool loadGame(int slot) {
+	return game_loadFromFile(g_ngi->getSaveStateName(slot));
+}
+
+bool canSaveGame() {
+	return g_ngi->_gameLoader && g_ngi->_currentScene && !g_ngi->_modalObject;
+}
+
+// savegame_setEntrance (404340): the entrance for the game that is resumed
+void savegame_setEntrance(int entranceId) {
+	GameVar *save = subVar(g_ngi->_gameLoader->_gameVar, "SAVEGAME");
+
+	if (save)
+		save->setAttrAsInt("nIdEntrance", entranceId);
+}
+
+// ---- Modal objects and the window (408FC0, 4091D0) ----
+
+// updateScreen (408FC0): the modal on top is over, it goes and the one below is the top
+void modalClosed() {
+	BaseModalObject *modal = g_ngi->_modalObject;
+	BaseModalObject *parent = modal->_parentObj;
+
+	delete modal;
+	g_ngi->_modalObject = parent;
+}
+
+namespace {
+
+// The virtual key code of a key of ScummVM
+int virtualKey(Common::KeyCode key) {
+	if (key >= Common::KEYCODE_a && key <= Common::KEYCODE_z)
+		return 'A' + (key - Common::KEYCODE_a);
+
+	if (key >= Common::KEYCODE_F1 && key <= Common::KEYCODE_F12)
+		return kVkF1 + (key - Common::KEYCODE_F1);
+
+	switch (key) {
+	case Common::KEYCODE_BACKSPACE:
+		return 8;
+	case Common::KEYCODE_TAB:
+		return 9;
+	case Common::KEYCODE_RETURN:
+		return 13;
+	case Common::KEYCODE_LSHIFT:
+	case Common::KEYCODE_RSHIFT:
+		return 16;
+	case Common::KEYCODE_LCTRL:
+	case Common::KEYCODE_RCTRL:
+		return 17;
+	case Common::KEYCODE_LALT:
+	case Common::KEYCODE_RALT:
+		return 18;
+	case Common::KEYCODE_PAGEUP:
+		return 33;
+	case Common::KEYCODE_PAGEDOWN:
+		return 34;
+	case Common::KEYCODE_END:
+		return 35;
+	case Common::KEYCODE_HOME:
+		return 36;
+	case Common::KEYCODE_LEFT:
+		return 37;
+	case Common::KEYCODE_UP:
+		return 38;
+	case Common::KEYCODE_RIGHT:
+		return 39;
+	case Common::KEYCODE_DOWN:
+		return 40;
+	case Common::KEYCODE_INSERT:
+		return 45;
+	case Common::KEYCODE_DELETE:
+		return 46;
+	case Common::KEYCODE_SEMICOLON:
+		return kVkOemSemicolon;
+	case Common::KEYCODE_LEFTBRACKET:
+		return kVkOemOpenBracket;
+	case Common::KEYCODE_RIGHTBRACKET:
+		return kVkOemCloseBracket;
+	case Common::KEYCODE_QUOTE:
+		return kVkOemQuote;
+	default:
+		return key;
+	}
+}
+
+// A key message: kind 17, the key in the parameter
+void postKey(int messageNum, int vk) {
+	Command *cmd = new Command(0, kCmdMessage, messageNum, 0, 0, 0, 1, 0, 0, 0);
+
+	cmd->_param = vk;
+	cmd->_excFlags |= 3;
+	cmd->handle();
+}
+
+// A mouse message at the point
+Command *mouseCommand(int messageNum, const Common::Point &pos) {
+	return new Command(0, kCmdMessage, messageNum, pos.x, pos.y, 0, 1, 0, 0, 0);
+}
+
+// SPACE with the game on hold (cheat OHWAIT): one step of the modal object or of the loader
+void stepFrame() {
+	NGIEngine *e = g_ngi;
+
+	if (e->_modalObject) {
+		if (e->_modalObject->init(g_frameMs))
+			e->_modalObject->update();
+		else
+			modalClosed();
+
+		return;
+	}
+
+	e->_gameLoader->updateContent(g_frameMs);
+}
+
+} // End of anonymous namespace
+
+// mainWindowProc (4091D0): the events of the window as the messages of the game
+bool updateEvents() {
+	NGIEngine *e = g_ngi;
+	Common::Event event;
+	Common::EventManager *eventMan = e->_system->getEventManager();
+	bool redraw = false;
+
+	while (eventMan->pollEvent(event)) {
+		if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+			e->autosaveOnQuit();
+
+		event.mouse.x -= e->_wideOfs;
+
+		switch (event.type) {
+		case Common::EVENT_KEYDOWN: {
+			const int vk = virtualKey(event.kbd.keycode);
+
+			if (vk == kVkSpace) {
+				if (e->_gamePaused)
+					stepFrame();
+				else if (!event.kbdRepeat)
+					postKey(kMsgKeyDown, kVkSpace);
+			} else if (vk == kVkS) {
+				if (e->_gamePaused) {
+					e->_gamePaused = false;
+					e->_flgGameIsRunning = true;
+				} else if (!event.kbdRepeat) {
+					postKey(kMsgKeyDown, kVkS);
+				}
+			} else if (vk != kVkF1 && !event.kbdRepeat) {
+				postKey(kMsgKeyDown, vk);
+			}
+
+			break;
+		}
+		case Common::EVENT_KEYUP:
+			postKey(kMsgKeyUp, virtualKey(event.kbd.keycode));
+			break;
+		case Common::EVENT_MOUSEMOVE: {
+			// --debugflags=noRandom: the pointer over the window does not count
+			if (determinismActive())
+				break;
+
+			Command *cmd = new Command(0, kCmdMessage, kMsgMouseMove, 0, 0, 0, 1, 0, 0, 0);
+
+			cmd->_excFlags |= 3;
+			cmd->handle();
+			e->_mouseScreenPos = event.mouse;
+			break;
+		}
+		case Common::EVENT_QUIT:
+			return redraw;
+		case Common::EVENT_LBUTTONDOWN:
+			if (static_cast<uint32>(e->_updateTicks - e->_lastInputTicks) >= 2) {
+				Command *cmd = mouseCommand(kMsgLButtonDown, event.mouse);
+
+				cmd->_sceneClickX = e->_sceneRect.left + cmd->_x;
+				cmd->_sceneClickY = e->_sceneRect.top + cmd->_y;
+				cmd->_param = static_cast<uint16>(getGameLoaderInventory()->getSelectedItemId());
+				cmd->_excFlags |= 3;
+				e->_lastInputTicks = e->_updateTicks;
+				cmd->handle();
+			}
+
+			e->_mouseScreenPos = event.mouse;
+			break;
+		case Common::EVENT_LBUTTONUP:
+			if (static_cast<uint32>(e->_updateTicks - e->_lastButtonUpTicks) >= 2) {
+				Command *cmd = mouseCommand(kMsgLButtonUp, event.mouse);
+
+				cmd->_sceneClickX = e->_sceneRect.left + cmd->_x;
+				cmd->_sceneClickY = e->_sceneRect.top + cmd->_y;
+				cmd->_excFlags |= 3;
+				e->_lastButtonUpTicks = e->_updateTicks;
+				cmd->handle();
+			}
+
+			e->_mouseScreenPos = event.mouse;
+			break;
+		case Common::EVENT_RBUTTONDOWN:
+			if (static_cast<uint32>(e->_updateTicks - e->_lastInputTicks) >= 2) {
+				Command *cmd = mouseCommand(kMsgRButtonDown2004, event.mouse);
+
+				cmd->_sceneClickX = e->_sceneRect.left + cmd->_x;
+				cmd->_sceneClickY = e->_sceneRect.top + cmd->_y;
+				cmd->_excFlags |= 3;
+				e->_lastInputTicks = e->_updateTicks;
+				cmd->handle();
+			}
+
+			e->_mouseScreenPos = event.mouse;
+			break;
+		case Common::EVENT_RBUTTONUP:
+			if (static_cast<uint32>(e->_updateTicks - e->_lastInputTicks) >= 2) {
+				Command *cmd = mouseCommand(MSG_RBUTTONUP, event.mouse);
+
+				cmd->_excFlags |= 3;
+				e->_lastInputTicks = e->_updateTicks;
+				cmd->handle();
+			}
+
+			e->_mouseScreenPos = event.mouse;
+			break;
+		default:
+			break;
+		}
+	}
+
+	return redraw;
+}
 // loadGam (401FE0)
 bool load(int boot) {
 	warning("STUB/untested: Popovich::load");
@@ -54,22 +1363,6 @@ void GameLoader_freeMem() {
 	warning("STUB/untested: Popovich::GameLoader_freeMem");
 }
 
-// mainWindowProc (4091D0): the stub only drains the events
-bool updateEvents() {
-	Common::Event event;
-	Common::EventManager *eventMan = g_system->getEventManager();
-
-	while (eventMan->pollEvent(event)) {
-	}
-
-	return false;
-}
-
-// updateGame (40A790)
-bool updateDue(uint32 elapsedMs) {
-	return elapsedMs >= 33;
-}
-
 // 4013F0
 Scene *createSceneObject(int sceneId) {
 	warning("STUB/untested: Popovich::createSceneObject");
@@ -80,32 +1373,29 @@ void updateCursorCommon() {
 	warning("STUB/untested: Popovich::updateCursorCommon");
 }
 
-// messageQueueCallback1 (401450)
-void messageQueueCallback1(int par) {
-	warning("STUB/untested: Popovich::messageQueueCallback1");
-}
+// game_newGame (402260): the state of a new game, then SC_11 at the start
+bool game_newGame() {
+	NGIEngine *e = g_ngi;
+	GameLoader *loader = e->_gameLoader.get();
 
-void modalClosed() {
-	warning("STUB/untested: Popovich::modalClosed");
-}
+	clearGlobalMessageQueueList();
+	clearMessages();
+	gameVars_resetTopValues();
 
-bool saveGame(int slot, const Common::String &description) {
-	warning("STUB/untested: Popovich::saveGame");
-	return false;
-}
+	if (e->_currentScene) {
+		GameLoader_detachGlobalAnis(loader);
+		loader->unloadScene(e->_currentScene->_sceneId);
+		e->_currentScene = nullptr;
+	}
 
-bool loadGame(int slot) {
-	warning("STUB/untested: Popovich::loadGame");
-	return false;
-}
+	loader->restoreDefPicAniInfos();
+	GameLoader_freeSc2Extra(loader);
+	getGameLoaderInventory()->removeAllItems();
+	getGameLoaderInventory()->recalcItemPos();
+	loader->loadScene(SC_11);
+	loader->setScene(SC_11, QU_SC11_BEGIN);
 
-bool canSaveGame() {
-	return false;
-}
-
-// storeVolumeToRegistry (408CD0)
-void storeVolumeToRegistry() {
-	warning("STUB/untested: Popovich::storeVolumeToRegistry");
+	return e->_currentScene != nullptr;
 }
 
 } // End of namespace Popovich
