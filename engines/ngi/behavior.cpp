@@ -27,6 +27,7 @@
 #include "ngi/messages.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
+#include "ngi/pilot7/framework.h"
 
 namespace NGI {
 
@@ -522,6 +523,11 @@ void BehaviorController::updateMusic(uint32 elapsed) {
 }
 
 void BehaviorController::initBehavior(Scene *sc, GameVar *var) {
+	if (g_ngi->usesEngine2004()) {
+		Pilot7::BehaviorController_initBehavior(this, sc, var);
+		return;
+	}
+
 	// the default scene of doSetScene (40C680) clears with a null scene and a null var
 	if (!sc || !var) {
 		clear();
@@ -758,6 +764,11 @@ bool BehaviorController::update(uint32 elapsed) {
 }
 
 void BehaviorController::updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim &entry) {
+	if (g_ngi->usesEngine2004()) {
+		Pilot7::BehaviorController_updateBehavior(&behaviorInfo, entry);
+		return;
+	}
+
 	debugC(7, kDebugBehavior, "BehaviorController::updateBehavior() moves: %d", entry._behaviorMoves.size());
 	for (uint i = 0; i < entry._behaviorMoves.size(); i++) {
 		BehaviorMove &bhi = entry._behaviorMoves[i];
@@ -780,6 +791,11 @@ void BehaviorController::updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim 
 }
 
 void BehaviorController::updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh) {
+	if (g_ngi->usesEngine2004()) {
+		Pilot7::BehaviorController_updateStaticAniBehavior(&ani, delay, beh);
+		return;
+	}
+
 	debugC(6, kDebugBehavior, "BehaviorController::updateStaticAniBehavior(%s)", transCyrillic(ani._title));
 
 	MessageQueue *mq = nullptr;

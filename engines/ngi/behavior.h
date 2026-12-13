@@ -168,6 +168,9 @@ class BehaviorController : public CObject {
 	~BehaviorController() override;
 
 	void clear();
+	/** The items and the scene, for the pilot7 controller (pilot7/behavior.cpp) */
+	Common::Array<BehaviorAni> &behaviors() { return _behaviors; }
+	void setScene(Scene *scene) { _scene = scene; }
 
 	void initBehavior(Scene *scene, GameVar *var);
 	/** CBehaviorController::AddAni, RemoveAni (F4D98, F44B4) */
