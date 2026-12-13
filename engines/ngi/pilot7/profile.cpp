@@ -566,6 +566,182 @@ int profile_isSceneDone(Profile *p, int player, int sceneId) {
 	return p->entries[i].best[player] != -1;
 }
 
+// the objects of an MFC archive are numbered as CArchive does: a class first, then the object
+struct VarWriter {
+	MfcArchive &archive;
+	Common::HashMap<void *, int> map;
+	int count = 1;
+	bool classWritten = false;
+
+	VarWriter(MfcArchive &ar) : archive(ar) {}
+
+	void write(GameVar *var);
+};
+
+// CArchive::WriteObject of a CGameVar and GameVar_Serialize
+void VarWriter::write(GameVar *var) {
+	if (!var) {
+		archive.writeUint16LE(0);
+		return;
+	}
+
+	if (map.contains(var)) {
+		const int index = map[var];
+
+		if (index < 0x7FFF) {
+			archive.writeUint16LE(index);
+		} else {
+			archive.writeUint16LE(0x7FFF);
+			archive.writeUint32LE(index);
+		}
+
+		return;
+	}
+
+	if (!classWritten) {
+		archive.writeUint16LE(0xFFFF);
+		archive.writeUint16LE(1);
+		archive.writePascalString("CGameVar", true);
+		classWritten = true;
+		count++;
+	} else {
+		archive.writeUint16LE(0x8001);
+	}
+
+	map[var] = count++;
+
+	archive.writePascalString(var->_varName);
+	archive.writeUint32LE(var->_varType);
+
+	switch (var->_varType) {
+	case 0:
+	case 1:
+		archive.writeUint32LE(var->_value.intValue);
+		break;
+	case 2:
+		archive.writePascalString(var->_value.stringValue);
+		break;
+	default:
+		break;
+	}
+
+	write(var->_parentVarObj);
+	write(var->_prevVarObj);
+	write(var->_nextVarObj);
+	write(var->_firstChild);
+	write(var->_subVars);
+}
+
+// profile_serialize (42EAA0)
+bool profile_serialize(Profile *p, MfcArchive &archive, bool loading) {
+	if (!loading) {
+		archive.writeUint32LE(p->cur);
+
+		for (int i = 0; i < 20; i++) {
+			const ProfileEntry &entry = p->entries[i];
+
+			archive.writeUint32LE(entry.room);
+			archive.writeUint32LE(entry.scene);
+			archive.writeUint32LE(entry.ammo[0]);
+			archive.writeUint32LE(entry.ammo[1]);
+			archive.writeUint32LE(entry.score[0]);
+			archive.writeUint32LE(entry.score[1]);
+			archive.writeUint32LE(entry.best[0]);
+			archive.writeUint32LE(entry.best[1]);
+			archive.writeUint32LE(entry.flags);
+		}
+
+		archive.writeUint32LE(p->finished);
+
+		VarWriter writer(archive);
+
+		writer.write(p->scoring);
+
+		return true;
+	}
+
+	const int cur = archive.readUint32LE();
+	ProfileEntry entries[20];
+
+	for (int i = 0; i < 20; i++) {
+		ProfileEntry &entry = entries[i];
+
+		entry.room = archive.readUint32LE();
+		entry.scene = archive.readUint32LE();
+		entry.ammo[0] = archive.readUint32LE();
+		entry.ammo[1] = archive.readUint32LE();
+		entry.score[0] = archive.readUint32LE();
+		entry.score[1] = archive.readUint32LE();
+		entry.best[0] = archive.readUint32LE();
+		entry.best[1] = archive.readUint32LE();
+		entry.flags = archive.readUint32LE();
+	}
+
+	const int finished = archive.readUint32LE();
+	GameVar *scoring = archive.readClass<GameVar>();
+
+	// guard: the original reads the links of the loaded node without a test
+	if (!scoring) {
+		warning("The save has no SCORING");
+		return false;
+	}
+
+	// the loaded node came with copies of its parent and neighbours: the copies go
+	GameVar *copyParent = scoring->_parentVarObj;
+	GameVar *copyPrev = scoring->_prevVarObj;
+	GameVar *copyNext = scoring->_nextVarObj;
+
+	if (copyPrev)
+		copyPrev->_nextVarObj = copyNext;
+	else if (copyParent && copyParent->_subVars == scoring)
+		copyParent->_subVars = copyNext;
+
+	if (copyNext)
+		copyNext->_prevVarObj = copyPrev;
+
+	GameVar *copyTop = copyParent;
+
+	while (copyTop && copyTop->_parentVarObj)
+		copyTop = copyTop->_parentVarObj;
+
+	// the node takes the place of the live one
+	GameVar *old = p->scoring;
+
+	p->cur = cur;
+	memcpy(p->entries, entries, sizeof(entries));
+	p->finished = finished;
+
+	scoring->_parentVarObj = old->_parentVarObj;
+
+	if (scoring->_parentVarObj && scoring->_parentVarObj->_subVars == old)
+		scoring->_parentVarObj->_subVars = scoring;
+
+	scoring->_nextVarObj = old->_nextVarObj;
+
+	if (scoring->_nextVarObj)
+		scoring->_nextVarObj->_prevVarObj = scoring;
+
+	scoring->_prevVarObj = old->_prevVarObj;
+
+	if (scoring->_prevVarObj)
+		scoring->_prevVarObj->_nextVarObj = scoring;
+
+	old->_parentVarObj = nullptr;
+	old->_prevVarObj = nullptr;
+	old->_nextVarObj = nullptr;
+
+	delete old;
+
+	if (copyTop)
+		delete copyTop;
+
+	p->scoring = scoring;
+
+	profile_relink(p, g_gameVarRoot->_subVars);
+
+	return true;
+}
+
 } // End of namespace Pilot7
 
 } // End of namespace NGI

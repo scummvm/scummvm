@@ -307,6 +307,16 @@ void NGIEngine::endTutorialsAfterLoad() {
 }
 
 Common::Error NGIEngine::loadGameState(int slot) {
+	if (getGameGID() == GID_PILOT7) {
+		while (_modalObject)
+			deleteModalObject();
+
+		if (Pilot7::loadGame(slot))
+			return Common::kNoError;
+
+		return Common::kReadingFailed;
+	}
+
 	deleteModalObject();
 	dismissOverlaysForLoad();
 
@@ -317,6 +327,13 @@ Common::Error NGIEngine::loadGameState(int slot) {
 }
 
 Common::Error NGIEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
+	if (getGameGID() == GID_PILOT7) {
+		if (Pilot7::saveGame(slot, description))
+			return Common::kNoError;
+
+		return Common::kWritingFailed;
+	}
+
 	if (_gameLoader->writeSavegame(_currentScene, getMetaEngine()->getSavegameFile(slot, _targetName.c_str()).c_str(), description, isAutosave))
 		return Common::kNoError;
 	else
