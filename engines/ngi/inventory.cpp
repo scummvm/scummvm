@@ -95,7 +95,8 @@ Inventory2::Inventory2() {
 	_picture = nullptr;
 	_isInventoryOut = false;
 	_isLocked = 0;
-	_topOffset = -65;
+	// the 2005 build hides the panel one step further up
+	_topOffset = g_ngi->usesEngine2005() ? -72 : -65;
 }
 
 Inventory2::~Inventory2() {
@@ -244,6 +245,11 @@ void Inventory2::setItemArea(int16 sceneId, const Common::Rect &area, int interv
 void Inventory2::recalcItemPos() {
 	debugC(2, kDebugInventory, "recalcItemPos()");
 
+	if (g_ngi->usesEngine2005()) {
+		recalcItemPos2005();
+		return;
+	}
+
 	_scene = g_ngi->findScene(_sceneId);
 
 	if (!_scene)
@@ -338,6 +344,11 @@ void Inventory2::recalcItemPos() {
 }
 
 void Inventory2::render() {
+	if (g_ngi->usesEngine2005()) {
+		render2005();
+		return;
+	}
+
 	if (!_scene)
 		return;
 
