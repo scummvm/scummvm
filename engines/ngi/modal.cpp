@@ -394,15 +394,27 @@ static bool checkSkipVideo(const Common::Event &event) {
 		// ModalVideoPlayer_handleMessage (42D980): Enter, ESC and space end the video
 		return g_ngi->_game->videoEndsOnKey() && (event.kbd.keycode == Common::KEYCODE_RETURN ||
 				event.kbd.keycode == Common::KEYCODE_ESCAPE || event.kbd.keycode == Common::KEYCODE_SPACE);
+	case Common::EVENT_LBUTTONDOWN:
+	case Common::EVENT_RBUTTONDOWN:
+		// ModalVideoPlayer_handleMessage (428020): the mouse buttons end the video of popovich
+		return g_ngi->_game->videoEndsOnMouse();
 	default:
 		return false;
 	}
 }
 
+// ModalVideoPlayer_ctor (427EF0): popovich stops the sounds and the music
+ModalVideoPlayer::ModalVideoPlayer() {
+	g_ngi->_game->onVideoPlayerCreated();
+}
+
 void ModalVideoPlayer::play(const char *filename) {
-	// ModalVideoPlayer_init (42D940) hides the cursor while the video plays
+	// ModalVideoPlayer_init (42D940, 427FE0) hides the cursor while the video plays
 	if (g_ngi->_game->videoHidesCursor())
 		g_ngi->setCursor(0);
+
+	// ModalVideoPlayer_play (428080): the screen is black before the video starts
+	g_ngi->_game->onVideoPlay();
 
 	if (!_decoder.loadFile(filename))
 		return;

@@ -113,6 +113,17 @@ MctlCompound *Module::createMctlCompound() {
 	return new Motion();
 }
 
+// ModalVideoPlayer_ctor (427EF0): popovich stops the sounds and the music
+void Module::onVideoPlayerCreated() {
+	soundLists_stopAll();
+	_vm->stopAllSoundStreams();
+}
+
+// ModalVideoPlayer_play (428080): the screen is black before the video starts
+void Module::onVideoPlay() {
+	video_clearScreen();
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

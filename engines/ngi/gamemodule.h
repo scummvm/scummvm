@@ -82,9 +82,12 @@ public:
 	virtual BehaviorController *createBehaviorController();
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
-	/** The movie player: keys that end a video, the cursor */
+	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */
 	virtual bool videoEndsOnKey() { return false; }
+	virtual bool videoEndsOnMouse() { return false; }
 	virtual bool videoHidesCursor() { return false; }
+	virtual void onVideoPlayerCreated() {}
+	virtual void onVideoPlay() {}
 	/** The scene object of a scene file (createSceneObjectByClass 405EB0) */
 	virtual Scene *createScene(int sceneId);
 	/** The fade of a scene: the step of the brightness */

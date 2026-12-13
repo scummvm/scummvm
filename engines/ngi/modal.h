@@ -106,6 +106,7 @@ class ModalIntroDemo : public BaseModalObject {
 
 class ModalVideoPlayer : public BaseModalObject {
 public:
+	ModalVideoPlayer();
 
 	bool pollEvent() override { return true; }
 	bool handleMessage(Command *message) override { return true; }

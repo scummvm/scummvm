@@ -19,12 +19,22 @@
  *
  */
 
+#include "common/system.h"
+
 #include "ngi/ngi.h"
 #include "ngi/adv/popovich/framework.h"
 
 namespace NGI {
 
 namespace Popovich {
+
+// vrtRectangle and vrtFlush of ModalVideoPlayer_play (428080), intro_playIntro1 (423440)
+void video_clearScreen() {
+	g_ngi->_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), g_ngi->_backgroundSurface.format.RGBToColor(0, 0, 0));
+
+	g_system->copyRectToScreen(g_ngi->_backgroundSurface.getBasePtr(0, 0), g_ngi->_backgroundSurface.pitch, 0, 0, 800, 600);
+	g_system->updateScreen();
+}
 
 } // End of namespace Popovich
 
