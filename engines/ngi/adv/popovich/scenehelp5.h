@@ -34,11 +34,11 @@ namespace S5 {
 
 // X and Y (47E828, 47E82C): the mouse position in scene coordinates, set by updateScreen (408FC0)
 inline int mouseX() {
-	return g_ngi->_sceneRect.left + g_ngi->_mouseScreenPos.x;
+	return g_ngi->_mouseVirtX;
 }
 
 inline int mouseY() {
-	return g_ngi->_sceneRect.top + g_ngi->_mouseScreenPos.y;
+	return g_ngi->_mouseVirtY;
 }
 
 // GlobalMessageQueueList_compact (430E40): the id for a queue that runs at once
