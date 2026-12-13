@@ -366,6 +366,9 @@ Common::Error GameLoader::openProject(const Common::Path &projectPath, int &widt
 			return Common::Error(Common::kNoGameDataFoundError, Common::String::format("Could not open the game archive %s", files[i].fileName));
 		SearchMan.add(Common::String("ngi-") + files[i].fileName, archive);
 	}
+	// the iOS data is the data/ directory of the unpacked .app, next to the binary
+	if (g_ngi->_gameDescription->desc.platform == Common::kPlatformIOS)
+		SearchMan.add("ngi-ios", new Common::FSDirectory(gameDirectory, 8, false, true, false));
 
 	_gameProject.reset(new GameProject());
 	GameProject &project = *_gameProject;
