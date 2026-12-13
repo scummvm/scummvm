@@ -209,6 +209,13 @@ int scene62_handler(Command *cmd); // 0x41F150
 // ---- end S5 ----
 
 // ---- S6 ----
+// glasses_combineInventory (420250): the lenses of the inventory (scenes 61, 62, 63, 65)
+void glasses_combineInventory();
+// dword_47F9D0 (word): the lens that was on the cursor at the last call of glasses_combineInventory
+extern int g_glassesLastLens;
+// scene65_isGlassesClickOnAlesha (420190): the click with the glasses on Alesha (scene 23 calls it)
+bool scene65_isGlassesClickOnAlesha();
+
 // SC_63
 void scene63_initScene(Scene *sc); // 0x41F7D0
 int scene63_handler(Command *cmd); // 0x41F5E0
