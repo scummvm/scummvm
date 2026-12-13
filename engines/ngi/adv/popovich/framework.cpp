@@ -1253,13 +1253,25 @@ static void screen_toDib(DibImage &image) {
 	}
 }
 
+// the rows of an image in the other order
+static void image_flipRows(DibImage &image) {
+	for (int y = 0; y < image._height / 2; y++) {
+		for (int x = 0; x < image._width; x++)
+			SWAP(image._pixels[y * image._width + x], image._pixels[(image._height - 1 - y) * image._width + x]);
+	}
+}
+
 // screen_makeThumbnail (404B00): the frame scaled by 0.14, 112x84 of 800x600
 void screen_makeThumbnail(DibImage &result) {
 	DibImage frame;
 
 	// the frame is a 32 bit image; the channels of a pixel are averaged one by one
 	screen_toDib(frame);
+
+	// the DIB of vrtGetCmp has the bottom row first and dib_scale takes the rows in that order
+	image_flipRows(frame);
 	dib_scale(result, frame, static_cast<float>(0.14));
+	image_flipRows(result);
 }
 
 // Texture_ctorFromBitmap (42A270): the pixels of an image as a 32 bit bitmap
