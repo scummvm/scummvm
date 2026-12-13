@@ -631,7 +631,10 @@ bool Horse::init(int counterdiff) {
 		processMessages();
 	}
 
-	if (!_queue || _queue->getCount())
+	// guard: a queue that finished is deleted by the next MessageQueue construction (compact)
+	const bool gone = _queue && g_ngi->_globalMessageQueueList->getMessageQueueById(_queueId) != _queue;
+
+	if (!_queue || (!gone && _queue->getCount()))
 		return true;
 
 	_queue = nullptr;
@@ -735,6 +738,7 @@ bool Horse::startTalk(int direction, uint talkId, int16 pictureId) {
 	}
 
 	_queue = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	_queueId = _queue->_listId;
 
 	Command *cmd = new Command();
 

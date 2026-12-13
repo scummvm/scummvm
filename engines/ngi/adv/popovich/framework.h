@@ -767,6 +767,7 @@ public:
 	int _aniId = 1676; // +20
 	PictureObject *_picture = nullptr; // +16
 	MessageQueue *_queue = nullptr; // +8
+	int _queueId = 0; // the list id of the queue, to find out whether it is still there (guard)
 	AniObject *_ani = nullptr; // +24
 	int _anchorOfsX = 60; // +28
 	int _anchorOfsY = 40; // +32
