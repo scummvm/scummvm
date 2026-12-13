@@ -639,7 +639,7 @@ void CastlxEngine::setScaledPalette(const byte *src, int level) {
 void CastlxEngine::setNegativeGrayPalette() {
 	for (int i = 0; i < 219; ++i) {
 		byte value = MAX(MAX(_currentPalette[i * 3], _currentPalette[i * 3 + 1]), _currentPalette[i * 3 + 2]);
-		_fadePalette[i * 3] = _fadePalette[i * 3 + 1] = _fadePalette[i * 3 + 2] = 255 - value;
+		_fadePalette[i * 3] = _fadePalette[i * 3 + 1] = _fadePalette[i * 3 + 2] = (byte)(-value);
 	}
 	memcpy(_fadePalette + 219 * 3, _currentPalette + 219 * 3, (256 - 219) * 3);
 
