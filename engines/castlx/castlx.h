@@ -324,7 +324,7 @@ private:
 	int _int8SlowCounter2;          // +1 every 3 timer ticks
 	uint32 _tickCount;
 	byte _musicStarted;             // Set once the first music has been started
-	byte _soundDisabled;            // Toggled with F10
+	byte _soundDisabled;            // F10 or ScummVM's "Mute all"
 	int16 _songIndex;               // Song file being played: 0 = SONG0.OUT, 1 = SONG1.OUT
 	byte _musicActive;              // The timer interrupt runs the sound driver
 	byte _musicStopped;
@@ -1068,6 +1068,7 @@ private:
 protected:
 	// Engine APIs
 	Common::Error run() override;
+	void syncSoundSettings() override;
 
 public:
 	Graphics::Screen *_screen = nullptr;

@@ -64,6 +64,8 @@ public:
 
 	/** The timer interrupt only runs the driver while music is active */
 	void setActive(bool active);
+	/** ScummVM's Music and SFX volumes (0-255), applied to the music and the effect channels */
+	void setVolumes(int musicVolume, int sfxVolume);
 
 private:
 	enum {
@@ -111,6 +113,8 @@ private:
 	};
 
 	void onTimer();
+	byte scaleVolume(byte volume, bool effect) const;
+	static byte volumeToAttenuation(int volume);
 	void tick();
 	void tickChannel(Channel *ch, int hwChannel, bool effect);
 	void loadInstrument(Channel *ch, int hwChannel, byte instrument);
@@ -152,6 +156,8 @@ private:
 	byte _effectSpeed;      // +1C
 	byte _channelCount;
 	bool _muted;
+	byte _musicAttenuation; // ScummVM Music and SFX volumes as extra attenuation steps, not in the original driver
+	byte _sfxAttenuation;
 	bool _retrigger;                // An instrument byte was read this tick: the note is keyed off on the chip, then on again by the flush
 
 	Channel _channels[kMusicChannels + kEffectChannels];

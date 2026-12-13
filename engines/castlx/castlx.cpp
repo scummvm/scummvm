@@ -339,6 +339,20 @@ void CastlxEngine::loadImgFile(Common::String &filename) {
 }
 
 /**
+ * @brief Apply ScummVM's sound settings. Not in the original: the Music and SFX volumes are applied by the
+ * driver, as music and effects share the AdLib chip. "Mute all" and F10 only set both volumes to 0: the music
+ * keeps playing silently, so nothing needs to be stopped or restarted
+ */
+void CastlxEngine::syncSoundSettings() {
+	Engine::syncSoundSettings();
+
+	bool mute = ConfMan.hasKey("mute") && ConfMan.getBool("mute");
+	_soundDisabled = mute ? 1 : 0;
+	if (_sound)
+		_sound->setVolumes(mute ? 0 : ConfMan.getInt("music_volume"), mute ? 0 : ConfMan.getInt("sfx_volume"));
+}
+
+/**
  * @brief F10 switches the music and the sound effects off or on
  */
 void CastlxEngine::handleSoundOnOff() {
@@ -351,15 +365,11 @@ void CastlxEngine::handleSoundOnOff() {
 	_blendingCol1[2] = 0;
 	createTransparencyMapping();
 
-	_soundDisabled = (_soundDisabled + 1) & 1;
-	stopMusic();
-	if (_soundDisabled) {
-		displayInfoMessage(&_txtSoundOff, 90, 150);
-	} else {
-		// The music restarts when the next room starts
-		setMusicActive(0);
-		displayInfoMessage(&_txtSoundOn, 90, 150);
-	}
+	// The original stops the music and doesn't start the next songs. It doesn't affect the sounds.
+	// In this implementation, F10 toggles ScummVM's "Mute all" instead, which silences the driver without stopping it, including sounds.
+	ConfMan.setBool("mute", !_soundDisabled);
+	syncSoundSettings();
+	displayInfoMessage(_soundDisabled ? &_txtSoundOff : &_txtSoundOn, 90, 150);
 
 	cleanEvents();
 	_blendingCol1[0] = _blendingCol1[1] = _blendingCol1[2] = 110;
@@ -624,6 +634,11 @@ void CastlxEngine::waitSlowTicks(int count) {
  * The original tests the sound flags but never acts on them, so effects are played even with the sound off
  */
 void CastlxEngine::playSoundEffect(int id) {
+	// Original bug fixed: the original tests the sound flags but has no jumps after the tests. With the sound
+	// switched off, the effects are now silenced by the volume (see syncSoundSettings)
+	if (!_musicActive || !_soundDevice)
+		return;
+
 	_sound->playEffect(id, 0x80, 1);
 }
 
@@ -1308,17 +1323,17 @@ void CastlxEngine::stopMusic() {
  * @brief Start a song file from its first song, unless the sound was switched off after the first music
  */
 void CastlxEngine::startMusic(int songIndex) {
-	if (!_musicStarted || !_soundDisabled) {
-		_songIndex = songIndex;
-		stopMusic();
-		if (songIndex == 0)
-			_sound->loadSong(_song0, _song0Size, 0);
-		else
-			_sound->loadSong(_song1, _song1Size, 0);
-		_sound->control(0, 0x80, 0x2800);
-		setMusicActive(1);
-		_musicStarted = 1;
-	}
+	// The original doesn't start a song while the sound is off. Here the songs always start, silently while
+	// muted, so they can be heard as soon as the sound is switched back on
+	_songIndex = songIndex;
+	stopMusic();
+	if (songIndex == 0)
+		_sound->loadSong(_song0, _song0Size, 0);
+	else
+		_sound->loadSong(_song1, _song1Size, 0);
+	_sound->control(0, 0x80, 0x2800);
+	setMusicActive(1);
+	_musicStarted = 1;
 	_musicStopped = 0;
 }
 
@@ -1733,6 +1748,7 @@ Common::Error CastlxEngine::run() {
 	*/
 
 	_soundDevice = _sound->init();
+	syncSoundSettings();
 
 	Common::String filename = "SONG0.OUT";
 	_song0 = loadFile(filename);

@@ -85,7 +85,7 @@ static const int kTimerFrequency = 146;
 Sound::Sound() : _opl(nullptr), _active(false), _song(nullptr), _songSize(0), _songBase(0),
 		_outVolume(0x3F), _outFreq(0), _envelopeTable(0), _patternTable(0), _enabled(0),
 		_speedCounter(0), _speed(0), _masterVolume(0x3F), _fadeSpeed(8), _instrumentTable(0),
-		_effectTable(0), _effectSpeedCounter(0), _effectSpeed(0), _channelCount(kMusicChannels), _muted(false), _retrigger(false) {
+		_effectTable(0), _effectSpeedCounter(0), _effectSpeed(0), _channelCount(kMusicChannels), _muted(false), _musicAttenuation(0), _sfxAttenuation(0), _retrigger(false) {
 	memset(_shadow, 0, sizeof(_shadow));
 	memset(_written, 0xFF, sizeof(_written));
 
@@ -128,6 +128,41 @@ byte Sound::init() {
 void Sound::setActive(bool active) {
 	Common::StackLock lock(_mutex);
 	_active = active;
+}
+
+void Sound::setVolumes(int musicVolume, int sfxVolume) {
+	Common::StackLock lock(_mutex);
+	_musicAttenuation = volumeToAttenuation(musicVolume);
+	_sfxAttenuation = volumeToAttenuation(sfxVolume);
+}
+
+/**
+ * @brief Convert a ScummVM volume (0-255, linear in amplitude like the mixer) into extra AdLib
+ * attenuation steps of 0.75 dB. 255 adds nothing, 192 (the default) about 3 steps, 0 is silent
+ */
+byte Sound::volumeToAttenuation(int volume) {
+	if (volume <= 0)
+		return 0x3F;
+	if (volume >= 255)
+		return 0;
+	// Each step divides the amplitude by 10^(0.75 / 20): stop at the step closest to the volume
+	const double stepRatio = 0.917276;
+	double level = 255.0;
+	byte steps = 0;
+	while (steps < 0x3F && (level + level * stepRatio) / 2 > volume) {
+		level *= stepRatio;
+		++steps;
+	}
+	return steps;
+}
+
+/**
+ * @brief Apply ScummVM's Music or SFX volume to an attenuation (0 = loud, 3F = silent).
+ * Not in the original: music and effects share the chip, so the mixer can't set them apart
+ */
+byte Sound::scaleVolume(byte volume, bool effect) const {
+	int attenuation = MIN<int>(volume, 0x3F) + (effect ? _sfxAttenuation : _musicAttenuation);
+	return (byte)MIN(attenuation, 0x3F);
 }
 
 void Sound::onTimer() {
@@ -417,7 +452,7 @@ void Sound::tick() {
 				_shadow[0xBD] |= 1 << (10 - cl);
 		}
 
-		byte volume = _outVolume & 0xFF;
+		byte volume = scaleVolume(_outVolume & 0xFF, played != music);
 		if (played->carrierOnly != 1) {
 			byte &reg = _shadow[0x40 + kOperatorOffsets[ops[2 * cl]]];
 			reg = (reg & 0xC0) | volume;
