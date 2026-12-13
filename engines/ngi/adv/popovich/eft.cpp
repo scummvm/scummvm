@@ -30,7 +30,7 @@ namespace Popovich {
 
 // FONTnn.EFT as read in Ngi32.dll: "Efnt", uint32 height, spacing, unknown, then 256 records
 // of {offset, width} and from 0x810 the glyphs of width * height bytes (not 0 = pixel)
-// The colour (FontInfo[2], 0xFF0000 is red) is taken as 0x00RRGGBB: not verified
+// The colour (FontInfo[2]) is 0x00RRGGBB, the virtual screen is 32 bit
 
 enum {
 	kRecords = 0x10,
@@ -59,17 +59,17 @@ int ngiGetTextWidth(const FontInfo *info, const char *text) {
 	return width;
 }
 
-// vrtPutText (Ngi32 10006DF0)
+// vrtPutText (Ngi32 10006DF0): a line or glyph that does not fit the clip is skipped
 void vrtPutText(const FontInfo *info, const char *text, int x, int y) {
-	static bool reported = false;
-
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: vrtPutText: the colour format and the clipping of Ngi32 were not verified");
-	}
-
 	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
 	const uint32 color = surface.format.RGBToColor((info->_color >> 16) & 0xFF, (info->_color >> 8) & 0xFF, info->_color & 0xFF);
+	const int right = surface.w - 1;
+	const int bottom = surface.h - 1;
+
+	if (y < 0 || info->_height + y >= bottom)
+		return;
+
+	const int first = MAX(x, 0);
 
 	for (; *text; text++) {
 		const byte *record = info->_file + kRecords + 8 * (byte)text[0];
@@ -77,24 +77,21 @@ void vrtPutText(const FontInfo *info, const char *text, int x, int y) {
 		const int width = READ_LE_UINT32(record + 4);
 		const byte *glyph = info->_file + kGlyphs + offset;
 
-		for (int row = 0; row < info->_height; row++) {
-			const int py = y + row;
-
-			if (py < 0 || py >= surface.h)
-				continue;
-
-			for (int col = 0; col < width; col++) {
-				const int px = x + col;
-
-				if (px < 0 || px >= surface.w || !glyph[row * width + col])
-					continue;
-
-				surface.setPixel(px, py, color);
+		if (x >= 0 && width + x < right) {
+			for (int row = 0; row < info->_height; row++) {
+				for (int col = 0; col < width; col++) {
+					if (glyph[row * width + col])
+						surface.setPixel(x + col, y + row, color);
+				}
 			}
 		}
 
 		x += width + info->_spacing;
 	}
+
+	// the screen shows what a drawing call changed
+	if (x > first)
+		g_ngi->presentRect(first, y, MIN(x, right + 1) - first, info->_height);
 }
 
 } // End of namespace Popovich
