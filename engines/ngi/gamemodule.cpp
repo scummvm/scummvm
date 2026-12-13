@@ -62,6 +62,10 @@ int (*GameModule::messageHandler3())(Command *cmd) {
 	return global_messageHandler3;
 }
 
+Scene *GameModule::findScene(int sceneId) {
+	return _vm->_gameProject->findScene(sceneId);
+}
+
 InteractionController *GameModule::createInteractionController() {
 	return new InteractionController();
 }

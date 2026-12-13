@@ -89,7 +89,7 @@ Scene *NGIEngine::findScene(int sceneId) {
 	}
 	if (sceneId == 0 && _inventory)
 		return _inventory;
-	return _gameProject->findScene(sceneId);
+	return _game->findScene(sceneId);
 }
 
 // findSceneEnsureLoaded (446900)
@@ -1479,7 +1479,9 @@ void Scene::initObjectCursors(const char *varname) {
 	g_ngi->_minCursorId = 0xffff;
 	g_ngi->_maxCursorId = 0;
 
-	GameVar *cursorsVar = g_ngi->getGameLoaderGameVar()->getSubVarByName(varname)->getSubVarByName("CURSORS");
+	// guard: a scene without a node in the game var
+	GameVar *sceneVar = g_ngi->getGameLoaderGameVar()->getSubVarByName(varname);
+	GameVar *cursorsVar = sceneVar ? sceneVar->getSubVarByName("CURSORS") : nullptr;
 
 	if (!cursorsVar || !cursorsVar->_subVars)
 		return;
@@ -2900,7 +2902,8 @@ PictureObject *Scene::findPictureObjectAtPos(int x, int y) {
 		if (object->_objtype == kObjTypePictureObject)
 			pictures.push_back(static_cast<PictureObject *>(object));
 	}
-	for (uint i = 0; i < pictures.size(); i++) {
+	// Scene_findPictureObjectAtPos (404F50, 4315C0 of 200502): the list starts at the second picture
+	for (uint i = (g_ngi->_gameVersion < 200408 || g_ngi->usesEngine2005()) ? 1 : 0; i < pictures.size(); i++) {
 		PictureObject *p = pictures[i];
 		if ((p->_objectFlags & (g_ngi->usesXMLProject() ? 2 : 0x100)) && (p->_flags & 4) &&
 				p->hit(x, y) &&

@@ -147,6 +147,10 @@ bool Module::handleSoundMessage(Command *cmd) {
 	return true;
 }
 
+Scene *Module::findScene(int sceneId) {
+	return Popovich::findScene(sceneId);
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

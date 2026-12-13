@@ -93,6 +93,8 @@ public:
 	/** The messages of the global handler 4 that the game handles itself; true: handled */
 	virtual bool handleUnk3Message(Command *cmd) { return false; }
 	virtual bool handleSoundMessage(Command *cmd) { return false; }
+	/** The scene of the id, null when there is none (the project of the game) */
+	virtual Scene *findScene(int sceneId);
 	virtual InteractionController *createInteractionController();
 	virtual MctlCompound *createMctlCompound();
 	/** The movie player: keys and mouse that end a video, the cursor, the start of a movie */
