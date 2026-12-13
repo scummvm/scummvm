@@ -268,6 +268,8 @@ bool createSplashScreen() {
 	return document && createSplashScreen(document);
 }
 
+static const float kDevLogoX = -150.5f; // splash.xml says 0
+
 // CGame::CreateSplashScreen (FD580) after the parse: pictures in key order
 bool createSplashScreen(XmlNode *document) {
 	Common::ScopedPtr<SplashScreen> scene(new SplashScreen(document));
@@ -294,6 +296,9 @@ bool createSplashScreen(XmlNode *document) {
 			pictures[i]->setTexture(createTexture(paths[i]), true); // CRender::CreateTexture
 			pictures[i]->load();
 		}
+		// Fixes bug in the original: the padded dev logo sat 150 px right of the centre
+		if (pictures[0]->getFullSize().x > scene->_dims.x)
+			pictures[0]->_x = kDevLogoX;
 	}
 	g_ngi->_splashScreen.reset(scene.release());
 	new SplashScreenController(SC_SPLASH);
