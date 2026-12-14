@@ -206,7 +206,8 @@ enum {
   dJointTypeHinge2,
   dJointTypeFixed,
   dJointTypeNull,
-  dJointTypeAMotor
+  dJointTypeAMotor,
+  dJointTypePlane2D
 };
 
 

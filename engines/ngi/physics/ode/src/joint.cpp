@@ -2689,5 +2689,72 @@ dxJoint::Vtable __dnull_vtable = {
   (dxJoint::getInfo2_fn*) nullGetInfo2,
   dJointTypeNull};
 
+//****************************************************************************
+// plane2d (lostpilots.exe)
+
+static const dVector3 plane2dAxisX = {1,0,0,0};
+static const dVector3 plane2dAxisY = {0,1,0,0};
+static const dVector3 plane2dAxisAngle = {0,0,1,0};
+
+// plane2dInit (4C0C60)
+static void plane2dInit (dxJointPlane2D *j)
+{
+  // the exe leaves the rows as they are (fresh memory)
+  j->row_motor_x = 0;
+  j->row_motor_y = 0;
+  j->row_motor_angle = 0;
+  j->motor_x.init (j->world);
+  j->motor_y.init (j->world);
+  j->motor_angle.init (j->world);
+}
+
+
+// plane2dGetInfo1 (4C0C90)
+static void plane2dGetInfo1 (dxJointPlane2D *j, dxJoint::Info1 *info)
+{
+  info->nub = 3;
+  info->m = 3;
+  if (j->motor_x.fmax > 0) {
+    j->row_motor_x = 3;
+    info->m++;
+  }
+  if (j->motor_y.fmax > 0)
+    j->row_motor_y = info->m++;
+  if (j->motor_angle.fmax > 0)
+    j->row_motor_angle = info->m++;
+}
+
+
+// plane2dGetInfo2 (4C0D00)
+static void plane2dGetInfo2 (dxJointPlane2D *j, dxJoint::Info2 *info)
+{
+  int s = info->rowskip;
+  dReal k = info->erp * info->fps;
+
+  // the matrices are zero on entry: row 0 is vz and wx, row 1 wy, row 2 wz
+  info->J1l[2] = 1;
+  info->J1a[0] = 1;
+  info->J1a[s+1] = 1;
+  info->J1a[2*s+2] = 1;
+
+  // keep z at 0
+  info->c[0] = -(k * j->node[0].body->pos[2]);
+
+  if (j->row_motor_x > 0)
+    j->motor_x.addLimot (j, info, j->row_motor_x, (dReal *) plane2dAxisX, 0);
+  if (j->row_motor_y > 0)
+    j->motor_y.addLimot (j, info, j->row_motor_y, (dReal *) plane2dAxisY, 0);
+  if (j->row_motor_angle > 0)
+    j->motor_angle.addLimot (j, info, j->row_motor_angle, (dReal *) plane2dAxisAngle, 1);
+}
+
+
+dxJoint::Vtable __dplane2d_vtable = {
+  sizeof(dxJointPlane2D),
+  (dxJoint::init_fn*) plane2dInit,
+  (dxJoint::getInfo1_fn*) plane2dGetInfo1,
+  (dxJoint::getInfo2_fn*) plane2dGetInfo2,
+  dJointTypePlane2D};
+
 } // End of namespace ODE
 } // End of namespace NGI

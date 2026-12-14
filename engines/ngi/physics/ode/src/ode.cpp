@@ -969,6 +969,14 @@ dxJoint * dJointCreateAMotor (dWorldID w, dJointGroupID group)
 }
 
 
+// dJointCreatePlane2D (4BBB80)
+dxJoint * dJointCreatePlane2D (dWorldID w, dJointGroupID group)
+{
+  dAASSERT (w);
+  return createJoint (w,group,&__dplane2d_vtable);
+}
+
+
 void dJointDestroy (dxJoint *j)
 {
   dAASSERT (j);

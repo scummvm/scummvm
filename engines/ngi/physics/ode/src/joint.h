@@ -266,6 +266,19 @@ struct dxJointNull : public dxJoint {
 };
 extern struct dxJoint::Vtable __dnull_vtable;
 
+
+// plane2d (lostpilots.exe): z and the rotation are held, three limit motors for x, y and the angle
+
+struct dxJointPlane2D : public dxJoint {
+  int row_motor_x;		// rows of the motors, set by getInfo1
+  int row_motor_y;
+  int row_motor_angle;
+  dxJointLimitMotor motor_x;
+  dxJointLimitMotor motor_y;
+  dxJointLimitMotor motor_angle;
+};
+extern struct dxJoint::Vtable __dplane2d_vtable;
+
 } // End of namespace ODE
 } // End of namespace NGI
 

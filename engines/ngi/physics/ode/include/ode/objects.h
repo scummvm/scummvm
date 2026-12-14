@@ -173,6 +173,7 @@ dJointID dJointCreateUniversal (dWorldID, dJointGroupID);
 dJointID dJointCreateFixed (dWorldID, dJointGroupID);
 dJointID dJointCreateNull (dWorldID, dJointGroupID);
 dJointID dJointCreateAMotor (dWorldID, dJointGroupID);
+dJointID dJointCreatePlane2D (dWorldID, dJointGroupID);
 
 void dJointDestroy (dJointID);
 
