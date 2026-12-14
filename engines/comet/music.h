@@ -79,7 +79,6 @@ protected:
 	CometEngine *_vm;
 	// Total level steps added to the audible operators for the user's volume
 	int _attenuation;
-	// The values the song wrote, before the volume
 	byte _levelRegs[0x16];
 	byte _connectionRegs[9];
 	byte _rhythmReg;
@@ -93,7 +92,6 @@ protected:
 	uint8 *_currentMusicPtr3;
 	uint8 _generalVolume;
 	unsigned char _regBDConf;
-	// Which operator each channel plays on: melodic or rhythm layout, set by the song
 	const unsigned char *_channelTable;
 
 	ChannelTableElement _channelDataTable[11];

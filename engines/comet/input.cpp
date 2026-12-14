@@ -220,7 +220,6 @@ void Input::handleMouseEvent(Common::Event &event) {
 			_mouseX = event.mouse.x;
 			_mouseY = event.mouse.y;
 			break;
-		// A tap on a touch screen arrives as a button event without a move first
 		case Common::EVENT_LBUTTONDOWN:
 			_mouseX = event.mouse.x;
 			_mouseY = event.mouse.y;
@@ -256,7 +255,7 @@ void Input::waitForKeys() {
 }
 
 void Input::waitForButtonRelease() {
-	// Floppy: until Enter and space, the keys that act as the button, are released
+	// Waits until Enter and space, which act as the button on the floppy, are released
 	while ((_lastKey == Common::KEYCODE_RETURN || _spaceDown) && !_vm->shouldQuit()) {
 		handleEvents();
 		_vm->_system->updateScreen();
@@ -289,7 +288,6 @@ bool Input::isButtonPressed() {
 	// In the demos Return is not an action key
 	if (_vm->isFloppy())
 		return (!_vm->isDemo() && _lastKey == Common::KEYCODE_RETURN) || (_spaceDown && !isCurrentArrowKeyDirectionBlocked() && !_vm->_dialog->isRunning());
-	// On the CD, Return counts if the in-game key handling took it, even when the key has been released since
 	return _returnLatched || _leftButton || _rightButton;
 }
 

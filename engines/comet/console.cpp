@@ -162,7 +162,6 @@ bool CometConsole::Cmd_Voice(int argc, const char **argv) {
 		debugPrintf("The speech file must be 0 to 7 and the line 1 or more\n");
 		return true;
 	}
-	// Spoken like a script does it: the text of the line is shown (the talk text must be set, or drawing it crashes) and the speech plays in modes 1 and 2
 	TextResource *table = _vm->_textReader->loadTextResource(file + 3);
 	const uint lineCount = table->count();
 	delete table;

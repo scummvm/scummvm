@@ -31,6 +31,14 @@ namespace Comet {
 
 class CometEngine;
 
+// Bits of getKeyDirection()
+enum {
+	kKeyDirUp		= 1,
+	kKeyDirDown		= 2,
+	kKeyDirLeft		= 4,
+	kKeyDirRight	= 8
+};
+
 class Input {
 public:
 	Input(CometEngine *vm);

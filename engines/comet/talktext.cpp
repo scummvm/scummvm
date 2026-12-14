@@ -38,7 +38,6 @@ TalkText::TalkText(CometEngine *vm)
 	_currentText = _textNextPos = nullptr;
 	_talkActorIndex = 0;
 	_textTableIndex = 0;
-	// The text speed of the options screen (the original starts with its default, 1); it was only set once the options screen had been closed with OK
 	_textSpeed = ConfMan.hasKey("text_speed") ? CLIP(ConfMan.getInt("text_speed"), 0, 2) : 1;
 }
 

@@ -135,7 +135,6 @@ MusicPlayer::MusicPlayer(CometEngine *vm) : _vm(vm), _channelTable(channelTableM
 }
 
 MusicPlayer::~MusicPlayer() {
-	// Not under _mutex: the callback takes it while the chip's own lock may be held
 	if (_opl)
 		_opl->stop();
 	delete _opl;
@@ -152,7 +151,6 @@ void MusicPlayer::onTimer() {
 void MusicPlayer::setVolume(int volume) {
 	Common::StackLock slock(_mutex);
 
-	// A total level step is 0.75 dB, so the volume has the same gain as a mixer volume
 	if (volume <= 0)
 		_attenuation = 63;
 	else if (volume >= 256)
@@ -173,7 +171,6 @@ void MusicPlayer::syncVolume() {
 byte MusicPlayer::scaledLevel(int slot) const {
 	const int channel = slot / 8 * 3 + slot % 8 % 3;
 	const bool carrier = slot % 8 >= 3;
-	// A modulator is only heard with additive synthesis, or as a drum of its own in rhythm mode
 	const bool audible = carrier || (_connectionRegs[channel] & 1) || ((_rhythmReg & 0x20) && channel >= 7);
 	const byte value = _levelRegs[slot];
 	if (!audible)
@@ -568,7 +565,7 @@ int MusicPlayer::fadeMusic(int param1, int param2, int param3) {
 	if (!bp)
 		bp = 0x7FF;
 
-	// The original has more commands (enable the driver, loop, set the volume, fade speed), the engine does not send them
+	// The original has more commands (enable the driver, loop, set the volume, fade speed), but the engine does not send them
 	for (int i = 0; i < 11; i++) {
 		if (_channelTable2[i].dataPtr) {
 			if (dx & 0x40) {
@@ -640,7 +637,7 @@ void MusicPlayer::stopMusic() {
 	Common::StackLock slock(_mutex);
 
 	// The tracks have to be marked as stopped, or playMusic() ignores the next
-	// song. Ticking goes on so that the notes still sounding are keyed off.
+	// song.
 	fadeMusic(0, 0, 0x40);
 }
 

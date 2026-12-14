@@ -281,8 +281,7 @@ void AnimationCommand::draw(CometSurface *destSurface, AnimationResource *animat
 }
 
 bool AnimationCommand::getBlockingRect(AnimationResource *animation, Common::Rect &blockingRect) {
-	// Only element pieces have a size here: for the other piece types the original reads the two bytes in front of
-	// the record, which are 0 in every overlay of the game, so those pieces make no rectangle
+	// Only element pieces block; the other types have no size
 	byte elemWidth = 0, elemHeight = 0;
 	if (_cmd == 0) {
 		AnimationElement *objectElement = animation->getElement(getArgAsInt16() & 0x7FFF);
@@ -290,7 +289,7 @@ bool AnimationCommand::getBlockingRect(AnimationResource *animation, Common::Rec
 		elemHeight = objectElement->getHeight();
 	}
 	if (elemWidth / 2 > 0) {
-		// The position and the half width are each halved (truncating) before they are added or subtracted
+		// x is in 2-pixel units. Halve each term before combining: (x + width) / 2 rounds differently
 		blockingRect.left = _cmd == 0 ? _points[0].x / 2 - elemWidth / 2 : _points[0].x / 2;
 		blockingRect.top = _points[0].y - (elemHeight / 16 % 4 * 4 + 4);
 		blockingRect.right = _points[0].x / 2 + elemWidth / 2;

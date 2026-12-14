@@ -106,23 +106,6 @@ const CometGameDescription gameDescriptions[] = {
 			"comet",
 			"CD",
 			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", 36992},
-			 {  "s.cc4", 0, "95d64f493878dd222864371f16d29ca7", AD_NO_SIZE},
-			 AD_LISTEND},
-			Common::ES_ESP,
-			Common::kPlatformDOS,
-			ADGF_CD | ADGF_UNSTABLE,
-			GUIO2(GAMEOPTION_INVERT_INVENTORY_ARROWS, GAMEOPTION_ORIGINAL_SAVELOAD)
-		},
-		GID_COMET,
-		0
-	},
-
-	// Shadow Of The Comet - Spanish Version (CD, S.CC4 dated 1994-06-02)
-	{
-		{
-			"comet",
-			"CD",
-			{{"r00.cc4", 0, "f664b9cf60c9895f6f460d9432d45d85", 36992},
 			 {  "s.cc4", 0, "93d93611d46a1b199f79b0a615aaf51d", 130816},
 			 AD_LISTEND},
 			Common::ES_ESP,

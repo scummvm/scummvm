@@ -27,29 +27,25 @@
 
 namespace Comet {
 
-// Clocks of the original: the PC timer interrupt (1,193,182 Hz / 19,886 = 60.0011 a second) and the
-// VGA mode 13h retrace (70.086 a second).
+// PC timer interrupt (about 60 a second) and VGA mode 13h retrace (70.086 a second)
 const uint32 kTimerClockHz = 1193182;
 const uint32 kTimerDivisor = 19886;
 const uint32 kRetraceMilliHz = 70086;
 
-// The default game starting speed: CD 8 (stored in INIT.SAV), floppy 13.
 inline int pacingDefaultGameSpeed(bool floppy) {
 	return floppy ? 13 : 8;
 }
 
-// Convert timer interrupts to milliseconds.
 inline uint32 pacingTimerMillis(uint32 interrupts) {
 	return (uint32)(((uint64)interrupts * kTimerDivisor * 1000 + kTimerClockHz / 2) / kTimerClockHz);
 }
 
-// Convert VGA retraces to milliseconds.
 inline uint32 pacingRetraceMillis(uint32 retraces) {
 	return (uint32)(((uint64)retraces * 1000000 + kRetraceMilliHz / 2) / kRetraceMilliHz);
 }
 
-// One pacing wait of the original for the slider speed 0..15. The CD waits 35 / (speed + 8) timer interrupts. The floppy
-// regulates a frame rate; on a fast machine its wait settles to the retraces in the table.
+// One wait at slider speed 0..15. The floppy's table holds the retraces its frame rate
+// regulation settles to on a fast machine.
 inline uint32 pacingWaitMillis(bool floppy, int speed, int waits = 1) {
 	static const uint8 kFloppyRetraces[16] = { 37, 25, 18, 15, 12, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 5 };
 	speed = CLIP(speed, 0, 15);
@@ -58,13 +54,12 @@ inline uint32 pacingWaitMillis(bool floppy, int speed, int waits = 1) {
 	return pacingTimerMillis(waits * (35 / (speed + 8)));
 }
 
-// A game tick: the CD tick passes through the wait twice (end of the animation step and end of the tick), the
-// floppy tick once. A cut-scene frame waits once in both versions.
+// The CD waits twice in a game tick, the floppy once. A cut-scene frame waits once in both.
 inline uint32 pacingTickMillis(bool floppy, int speed) {
 	return pacingWaitMillis(floppy, speed, floppy ? 1 : 2);
 }
 
-// Time of the first retrace after 'now'
+// First retrace after 'now', counting retraces from 'base'
 inline uint32 pacingNextRetraceMillis(uint32 now, uint32 base) {
 	const uint64 k = (uint64)(now - base) * kRetraceMilliHz / 1000000 + 1;
 	return base + (uint32)((k * 1000000 + kRetraceMilliHz - 1) / kRetraceMilliHz);

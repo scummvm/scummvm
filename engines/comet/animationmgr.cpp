@@ -115,8 +115,8 @@ void AnimationManager::restoreAnimationSlots() {
 		} else if (_animationSlots[slotIndex].animationType == 0) {
 			delete _animationSlots[slotIndex].anim;
 			_animationSlots[slotIndex].anim = NULL;
-			// A released slot keeps its number, which may belong to another module's file: only load what an actor holds,
-			// getAnimationResource loads the others when they are asked for again
+			// Purged slots still carry their old file number, possibly from another module's pak.
+			// Reload only the slots an actor points to; getAnimationResource loads the rest on demand.
 			if (_vm->_actors->holdsAnimationSlot(slotIndex))
 				_animationSlots[slotIndex].anim = loadAnimationResource(_vm->_animPakName.c_str(), _animationSlots[slotIndex].fileIndex);
 		} else {

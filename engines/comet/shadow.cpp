@@ -375,8 +375,7 @@ void CometEngine::lookAtItemInSight(bool showText) {
 				if (sceneItem->paramType == 0) {
 					_talkText->showTextBubble(sceneItem->itemIndex, _inventoryItemNames->getString(sceneItem->itemIndex), 10);
 				} else {
-					// No script creates this kind of item. The original takes its text from the dialogue
-					// text buffer, which looks unfinished.
+					// No script creates this kind of item.
 					warning("CometEngine::lookAtItemInSight() sceneItem.paramType != 0; sceneItem.itemIndex = %d", sceneItem->itemIndex);
 				}
 			}
@@ -469,8 +468,6 @@ AnimationFrame *CometEngine::getAnimationFrame(int animationSlot, int animIndex,
 }
 
 void CometEngine::updateScreen() {
-
-	// The original also draws sparks before the beams and TV noise after them, no script starts either
 
 	if (_beams.size() > 0)
 		drawBeams();
@@ -708,7 +705,6 @@ void CometEngine::handleKeyInput() {
 
 void CometEngine::syncUpdate(bool screenUpdate) {
 	if (screenUpdate) {
-		// Screen::update() presents and comes back here to wait
 		_screen->update();
 		return;
 	}
@@ -720,8 +716,7 @@ void CometEngine::syncUpdate(bool screenUpdate) {
 	}
 }
 
-// Presents the screen once and sleeps towards the due time, a short step at most so that events
-// and the pointer stay responsive
+// Presents the screen once and sleeps towards the due time, a short step at most
 void CometEngine::presentAndSleep(uint32 dueMillis) {
 	const uint32 kMaxSleepMillis = 10;
 	_system->updateScreen();
@@ -730,8 +725,8 @@ void CometEngine::presentAndSleep(uint32 dueMillis) {
 		delayMillis(MIN(dueMillis - now, kMaxSleepMillis));
 }
 
-// The original clears its timer counter after each wait, so a late frame is not made up for. Keeping the schedule
-// when less than one tick late stands in for its waits ending exactly on a timer interrupt.
+// Small delays in noticing a due frame must not add up, so the next one is timed from when this one was due.
+// After a delay longer than a whole frame, start again from now instead of rushing to catch up.
 bool CometEngine::isTickDue(uint32 millis) {
 	const uint32 now = _system->getMillis();
 	if (now < _nextTickMillis)
@@ -934,7 +929,6 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 
 	_screen->copyToScreen(_tempScreen);
 
-	// Only the first sound record names a sample; it is loaded when it first plays
 	const int sampleIndex = soundFramesCount > 0 ? soundFramesData[0] : -1;
 
 	for (int loopIndex = 0; loopIndex < loopCount && !shouldQuit(); loopIndex++) {
@@ -970,7 +964,6 @@ void CometEngine::playCutscene(int fileIndex, int frameListIndex, int background
 				if (_mixer->getVolumeForSoundType(Audio::Mixer::kSFXSoundType) > 0)
 					playSample(sampleIndex, 1);
 				workSoundFramesCount--;
-				// The original reads the next sample here, but no cutscene has more than one
 			}
 
 			checkPauseGame();
@@ -1130,7 +1123,6 @@ void CometEngine::cometMainLoop() {
 			}
 		} else if (isKeyInputEnabled()) {
 			handleKeyInput();
-		// Original behavior: } else if (_input->getKeyCode() == Common::KEYCODE_RETURN || (_input->rightButton() && _talkText->isActive())) {
 		} else if ((_input->getKeyCode() == Common::KEYCODE_RETURN || _input->rightButton()) && _talkText->isActive()) {
 			_talkText->stopText();
 		}
@@ -1152,7 +1144,7 @@ void CometEngine::cometMainLoop() {
 	}
 }
 
-// the load screen repeats until a game was loaded or the start state was restored
+// The load screen a script asks for can't be cancelled; with no saves, a new game starts from INIT.SAV
 void CometEngine::runLoadScreenRequest() {
 	int result;
 	do {
@@ -1229,7 +1221,6 @@ int CometEngine::handleMap() {
 }
 
 void CometEngine::beep() {
-	// The original prints the bell character: DOS sounds the PC speaker at about 904 Hz for a third of a second and the game waits for it
 	++_beepCount;
 	Audio::PCSpeaker speaker;
 	const bool sounding = speaker.init();

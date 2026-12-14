@@ -41,7 +41,6 @@ public:
 	void updateTalkAnims();
 	int getPortraitTalkAnimNumber();
 	void setText(byte *text);
-	// The display time of a text block from the widths of its (at most three) lines
 	static int textDuration(const int *lineWidths, int lineCount, int textSpeed, bool floppy);
 	void resetTextValues();
 	void showTextBubble(int index, byte *text, int textDuration);

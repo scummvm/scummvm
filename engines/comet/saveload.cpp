@@ -40,7 +40,7 @@
 
 namespace Comet {
 
-const uint SAVEGAME_VERSION = 5;const uint SAVEGAME_VERSION_MIN = 3; // Minimum supported savegame version
+const uint SAVEGAME_VERSION = 5;
 
 void CometEngine::syncAsPoint(Common::Serializer &s, Common::Point &point) {
 	s.syncAsUint16LE(point.x);
@@ -88,11 +88,10 @@ void CometEngine::sync(Common::Serializer &s) {
 	_inventory.sync(s);
 	syncScriptVars(s);
 
-	// older saves lack these, loading one keeps the current values
 	int16 selectedItem = _inventory.getSelectedItem();
 	byte talkieMode = _talkText->getTalkieMode();
-	s.syncAsSint16LE(selectedItem, 4);
-	s.syncAsByte(talkieMode, 4);
+	s.syncAsSint16LE(selectedItem);
+	s.syncAsByte(talkieMode);
 	if (s.isLoading()) {
 		_inventory.selectItem(selectedItem);
 		if (!isFloppy())
@@ -112,7 +111,6 @@ void CometEngine::createSaveThumbnail(Graphics::Surface &thumb) {
 }
 
 bool CometEngine::canLoadGameStateCurrently(Common::U32String *msg) {
-	// The demo's save and load routines are empty
 	if (isDemo())
 		return false;
 
@@ -127,8 +125,6 @@ bool CometEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	if (_dialog->isRunning())
 		return false;
 
-	// The choice menu is not part of a save, so no script may be waiting for one.
-	// This also covers the tick between making the choice and the script going on.
 	for (int i = 0; i < _script->_scriptCount; i++) {
 		const uint16 status = _script->_scripts[i]->status;
 		if ((status & kScriptDialogRunning) && !(status & kScriptPaused))
@@ -145,7 +141,6 @@ Common::Error CometEngine::saveGameStream(Common::WriteStream *stream, bool isAu
 	stream->writeUint32LE(GuiOptionsMenu::languageIndexOf(getLanguage()) + 1);
 
 	Common::Serializer s(0, stream);
-	s.setVersion(SAVEGAME_VERSION);
 	sync(s);
 
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
@@ -154,7 +149,7 @@ Common::Error CometEngine::saveGameStream(Common::WriteStream *stream, bool isAu
 Common::Error CometEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	const uint32 version = stream->readUint32LE();
 	const uint32 language = stream->readUint32LE();
-	if (stream->err() || stream->eos() || version < SAVEGAME_VERSION_MIN || version > SAVEGAME_VERSION)
+	if (stream->err() || stream->eos() || version != SAVEGAME_VERSION)
 		return Common::kReadingFailed;
 
 	// The header is at the end, so a cut-off file is rejected before the running game is touched
@@ -167,13 +162,11 @@ Common::Error CometEngine::loadGameStream(Common::SeekableReadStream *stream) {
 
 	_animationMan->purgeAnimationSlots();
 
-	// close a choice menu or speech of the game being left
 	_talkText->resetTextValues();
 	_talkText->stopVoice();
 	_screen->resetZoom();
 
 	Common::Serializer s(stream, 0);
-	s.setVersion(version);
 	sync(s);
 
 	const bool complete = !stream->err() && !stream->eos();

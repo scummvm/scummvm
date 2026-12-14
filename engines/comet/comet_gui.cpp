@@ -202,14 +202,14 @@ static const GuiRectangle inventorySlotRects[] = {
 	{ 93,  74, 232,  85,  1}
 };
 
-bool GuiInventory::canStepSelection(bool down, int selected, int first, int itemCount) {
+bool GuiInventory::canMoveSelectionOnPage(bool down, int selected, int first, int itemCount) {
 	return down ? (selected - first + 1 < kMaxItemsOnScreen && selected + 1 < itemCount) : selected > first;
 }
 
-bool GuiInventory::arrowPointer(bool down, int selected, int first, int itemCount, int x, int y, int &newX, int &newY) {
+bool GuiInventory::getPointerFollowingSelection(bool down, int selected, int first, int itemCount, int x, int y, int &newX, int &newY) {
 	newX = x;
 	newY = y;
-	if (!canStepSelection(down, selected, first, itemCount))
+	if (!canMoveSelectionOnPage(down, selected, first, itemCount))
 		return false;
 	const int row = CometEngine::findRect(inventorySlotRects, x, y, MIN<int>(itemCount - first, kMaxItemsOnScreen) + 2, kIANone);
 	if (row < 0 || first + row != selected)
@@ -234,7 +234,6 @@ int GuiInventory::run() {
 	_vm->_input->waitForKeys();
 	_vm->setMouseCursor(-1);
 
-	// Build items array and set up variables
 	_vm->_inventory.buildItems(items, firstItem, currentItem);
 
 	while (inventoryStatus == 0 && !_vm->shouldQuit()) {
@@ -267,7 +266,7 @@ int GuiInventory::run() {
 		switch (key) {
 		case Common::KEYCODE_DOWN:
 		case Common::KEYCODE_UP: {
-			// A held arrow repeats after a delay. The original's delay and rate depend on the speed of the machine
+			// A held arrow repeats after a delay. The original's delay and rate depend on the speed of the machine, we fix it here to 400ms
 			const uint32 now = _vm->_system->getMillis();
 			if (key != heldArrow || now >= nextRepeat) {
 				nextRepeat = now + (key != heldArrow ? kArrowRepeatDelay : kArrowRepeatInterval);
@@ -300,8 +299,8 @@ int GuiInventory::run() {
 		case kIANone:
 			break;
 		case kIADown:
-			if (canStepSelection(true, currentItem, firstItem, itemsSize)) {
-				doWarpMouse = arrowPointer(true, currentItem, firstItem, itemsSize, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
+			if (canMoveSelectionOnPage(true, currentItem, firstItem, itemsSize)) {
+				doWarpMouse = getPointerFollowingSelection(true, currentItem, firstItem, itemsSize, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 				currentItem++;
 			} else if (firstItem + kMaxItemsOnScreen < itemsSize) {
 				firstItem++;
@@ -309,8 +308,8 @@ int GuiInventory::run() {
 			}
 			break;
 		case kIAUp:
-			if (canStepSelection(false, currentItem, firstItem, itemsSize)) {
-				doWarpMouse = arrowPointer(false, currentItem, firstItem, itemsSize, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
+			if (canMoveSelectionOnPage(false, currentItem, firstItem, itemsSize)) {
+				doWarpMouse = getPointerFollowingSelection(false, currentItem, firstItem, itemsSize, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 				currentItem--;
 			} else if (firstItem > 0) {
 				firstItem--;
@@ -338,7 +337,6 @@ int GuiInventory::run() {
 			doWarpMouse = false;
 		}
 
-		// The page goes on being drawn while an arrow is held
 		if (!arrow)
 			_vm->_input->waitForKeys();
 	}
@@ -348,13 +346,13 @@ int GuiInventory::run() {
 
 void GuiInventory::drawInventory(Common::Array<uint16> &items, uint firstItem, uint currentItem, uint animFrameCounter) {
 	const uint maxItemsOnScreen = kMaxItemsOnScreen;
-	// The early demo's box is narrower, centred and has no scroll arrows
+	// The early demo's box is narrower, centered and has no scroll arrows
 	const bool early = _vm->isEarlyDemo();
 	const uint xadd = early ? 94 : 74, yadd = 64, itemHeight = 12;
 
 	drawIcon(early ? 9 : 16);
 	// Inventory arrows. The original draws the down arrow when items are hidden above and the up arrow when more follow; the option swaps them.
-	const bool intuitiveArrows = ConfMan.hasKey("invert_inventory_arrows") && ConfMan.getBool("invert_inventory_arrows");
+	const bool intuitiveArrows = ConfMan.getBool("invert_inventory_arrows");
 	if (!early && firstItem > 0)
 		drawIcon(intuitiveArrows ? 53 : 52);
 	if (!early && firstItem + maxItemsOnScreen < items.size())
@@ -457,7 +455,7 @@ static const GuiRectangle commandBarRects[] = {
 	{231, 4, 266, 34, GuiCommandBar::kCBAMapOrJournal},
 	{276, 4, 311, 34, GuiCommandBar::kCBAMenu}};
 
-bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int &newX, int &newY) {
+bool GuiCommandBar::getPointerFollowingSelection(int selected, int direction, int x, int y, int &newX, int &newY) {
 	newX = x;
 	newY = y;
 	if (CometEngine::findRect(commandBarRects, x, y, ARRAYSIZE(commandBarRects), kCBANone) != selected)
@@ -468,7 +466,6 @@ bool GuiCommandBar::arrowPointer(int selected, int direction, int x, int y, int 
 }
 
 int GuiCommandBar::handleCommandBar() {
-	// The Lovecraft Museum that comes with the CD version needs some special handling
 	const bool isMuseum = _vm->getGameID() == GID_MUSEUM;
 
 	int commandBarStatus = 0;
@@ -515,15 +512,14 @@ int GuiCommandBar::handleCommandBar() {
 
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_RIGHT:
-			doWarpMouse = arrowPointer(_commandBarSelectedItem, +1, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
+			doWarpMouse = getPointerFollowingSelection(_commandBarSelectedItem, +1, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, +1);
 			break;
 		case Common::KEYCODE_LEFT:
-			doWarpMouse = arrowPointer(_commandBarSelectedItem, -1, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
+			doWarpMouse = getPointerFollowingSelection(_commandBarSelectedItem, -1, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			_commandBarSelectedItem = moveSelection(_commandBarSelectedItem, -1);
 			break;
 		default: {
-			// The museum's popup has no key for the verbs it lacks
 			const Common::KeyCode keyCode = _vm->_input->getKeyCode();
 			if (isMuseum && keyCode != Common::KEYCODE_RETURN && keyCode != Common::KEYCODE_ESCAPE && keyCode != Common::KEYCODE_TAB &&
 				keyCode != Common::KEYCODE_l && keyCode != Common::KEYCODE_d)
@@ -594,7 +590,7 @@ static const GuiRectangle mainMenuRects[] = {
 	{136, 110, 184, 126, 2},
 	{136, 133, 184, 149, 3}};
 
-bool GuiMainMenu::arrowPointer(int selected, bool down, int x, int y, int &newX, int &newY) {
+bool GuiMainMenu::getPointerFollowingSelection(int selected, bool down, int x, int y, int &newX, int &newY) {
 	newX = x;
 	newY = y;
 	if (CometEngine::findRect(mainMenuRects, x, y, 4, -1) != selected)
@@ -643,7 +639,7 @@ int GuiMainMenu::run() {
 
 		switch (_vm->_input->getKeyCode()) {
 		case Common::KEYCODE_DOWN:
-			doWarpMouse = arrowPointer(_mainMenuSelectedItem, true, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
+			doWarpMouse = getPointerFollowingSelection(_mainMenuSelectedItem, true, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			if (_mainMenuSelectedItem == 3) {
 				_mainMenuSelectedItem = 0;
 			} else {
@@ -651,7 +647,7 @@ int GuiMainMenu::run() {
 			}
 			break;
 		case Common::KEYCODE_UP:
-			doWarpMouse = arrowPointer(_mainMenuSelectedItem, false, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
+			doWarpMouse = getPointerFollowingSelection(_mainMenuSelectedItem, false, _vm->_input->getMouseX(), _vm->_input->getMouseY(), warpX, warpY);
 			if (_mainMenuSelectedItem == 0) {
 				_mainMenuSelectedItem = 3;
 			} else {
@@ -888,7 +884,7 @@ bool GuiMainMenu::askQuit() {
 		_vm->_saveBlocked = wasBlocked;
 		return quit;
 	}
-	// The demos have a narrower box, with the text at a fixed place
+
 	const int x1 = _vm->isDemo() ? 100 : 80, y1 = 90, x2 = _vm->isDemo() ? 220 : 240, y2 = 110;
 	byte *text = _vm->_globalStrings->getString(0);
 	const int textX = _vm->isDemo() ? 103 : x1 + (160 - _vm->_screen->getTextWidth(text)) / 2;
@@ -939,60 +935,60 @@ int GuiOptionsMenu::textSpeedOfPosition(int position) {
 
 int GuiOptionsMenu::languageIndexOf(Common::Language language) {
 	switch (language) {
-	case Common::FR_FRA: return 0;
-	case Common::ES_ESP: return 2;
-	case Common::DE_DEU: return 3;
-	case Common::IT_ITA: return 4;
-	default: return 1;
+	case Common::FR_FRA: return kLangFrench;
+	case Common::ES_ESP: return kLangSpanish;
+	case Common::DE_DEU: return kLangGerman;
+	case Common::IT_ITA: return kLangItalian;
+	default: return kLangEnglish;
 	}
 }
 
-void GuiOptionsMenu::applyFloppyKeys(FloppyOptions &o, int bits, const bool languageAvailable[5]) {
-	if (bits & 2) {
-		if (o.row < 5)
+void GuiOptionsMenu::applyFloppyKeys(FloppyOptions &o, int bits, const bool languageAvailable[kLangCount]) {
+	if (bits & kKeyDirDown) {
+		if (o.row < kRowLanguage)
 			o.row++;
 		else
 			o.row = 0;
 	}
-	if (bits & 1) {
+	if (bits & kKeyDirUp) {
 		if (o.row > 0)
 			o.row--;
 		else
-			o.row = 5;
+			o.row = kRowLanguage;
 	}
-	if (bits & 8) {
+	if (bits & kKeyDirRight) {
 		switch (o.row) {
-		case 0: if (o.music < 15) o.music++; break;
-		case 1: if (o.sample < 15) o.sample++; break;
-		case 2: if (o.textPosition < 2) o.textPosition++; break;
-		case 3: if (o.speed < 15) o.speed++; break;
-		case 4: if (o.drive < 25) o.drive++; break;
-		case 5:
-			if (o.language < 4) {
+		case kRowMusic: if (o.music < 15) o.music++; break;
+		case kRowSample: if (o.sample < 15) o.sample++; break;
+		case kRowTextSpeed: if (o.textPosition < 2) o.textPosition++; break;
+		case kRowGameSpeed: if (o.speed < 15) o.speed++; break;
+		case kRowDrive: if (o.drive < 25) o.drive++; break;
+		case kRowLanguage:
+			if (o.language < kLangItalian) {
 				o.language++;
-				if (o.language == 5)
+				if (o.language == kLangCount)
 					o.language = 0;
 				while (!languageAvailable[o.language]) {
 					o.language++;
-					if (o.language == 5)
+					if (o.language == kLangCount)
 						o.language = 0;
 				}
 			}
 			break;
 		}
 	}
-	if (bits & 4) {
+	if (bits & kKeyDirLeft) {
 		switch (o.row) {
-		case 0: if (o.music > 0) o.music--; break;
-		case 1: if (o.sample > 0) o.sample--; break;
-		case 2: if (o.textPosition > 0) o.textPosition--; break;
-		case 3: if (o.speed > 0) o.speed--; break;
-		case 4: if (o.drive > 0) o.drive--; break;
-		case 5:
+		case kRowMusic: if (o.music > 0) o.music--; break;
+		case kRowSample: if (o.sample > 0) o.sample--; break;
+		case kRowTextSpeed: if (o.textPosition > 0) o.textPosition--; break;
+		case kRowGameSpeed: if (o.speed > 0) o.speed--; break;
+		case kRowDrive: if (o.drive > 0) o.drive--; break;
+		case kRowLanguage:
 			if (o.language > 0) {
 				do {
 					if (o.language == 0)
-						o.language = 5;
+						o.language = kLangCount;
 					o.language--;
 				} while (!languageAvailable[o.language]);
 			}
@@ -1011,7 +1007,7 @@ int GuiOptionsMenu::runFloppy() {
 	o.drive = _driveLetter;
 	o.language = languageIndexOf(_vm->getLanguage());
 	// Only the language of the installed game can be chosen
-	bool languageAvailable[5] = { false, false, false, false, false };
+	bool languageAvailable[kLangCount] = { false, false, false, false, false };
 	languageAvailable[o.language] = true;
 
 	int currMusicVolumeDiv = o.music;
@@ -1045,11 +1041,11 @@ int GuiOptionsMenu::runFloppy() {
 			accepted = false;
 		}
 		const int bits = _vm->_input->getKeyDirection();
-		const bool upFromTop = (bits & 1) && o.row == 0;
+		const bool upFromTop = (bits & kKeyDirUp) && o.row == kRowMusic;
 		applyFloppyKeys(o, bits, languageAvailable);
 		// The early demo goes from the first row up to the third
 		if (_vm->isEarlyDemo() && upFromTop)
-			o.row = 2;
+			o.row = kRowTextSpeed;
 		// One step per key press: the original waits for every key to be released after each frame
 		_vm->_input->waitForKeys();
 	}
@@ -1070,25 +1066,25 @@ int GuiOptionsMenu::runFloppy() {
 	return 0;
 }
 
-int GuiOptionsMenu::nextLanguage(int index, int action, const bool available[5]) {
-	if (action == kLanguageRight && index >= 4)
+int GuiOptionsMenu::nextLanguage(int index, int action, const bool available[kLangCount]) {
+	if (action == kLanguageRight && index >= kLangItalian)
 		return index;
-	if (action == kLanguageLeft && index <= 0)
+	if (action == kLanguageLeft && index <= kLangFrench)
 		return index;
 	int next = index;
-	for (int tries = 0; tries < 5; tries++) {
+	for (int tries = 0; tries < kLangCount; tries++) {
 		if (action == kLanguageLeft)
-			next = next == 0 ? 4 : next - 1;
+			next = next == kLangFrench ? kLangItalian : next - 1;
 		else
-			next = next == 4 ? 0 : next + 1;
+			next = next == kLangItalian ? kLangFrench : next + 1;
 		if (available[next])
 			return next;
 	}
 	return index;
 }
 
-void GuiOptionsMenu::languagesAvailable(const CometEngine *vm, bool available[5]) {
-	for (int i = 0; i < 5; i++) {
+void GuiOptionsMenu::languagesAvailable(const CometEngine *vm, bool available[kLangCount]) {
+	for (int i = 0; i < kLangCount; i++) {
 		Common::String file;
 		file += vm->textFileLetter(languageOfIndex(i));
 		file += ".cc4";
@@ -1098,15 +1094,14 @@ void GuiOptionsMenu::languagesAvailable(const CometEngine *vm, bool available[5]
 
 Common::Language GuiOptionsMenu::languageOfIndex(int index) {
 	static const Common::Language languages[] = { Common::FR_FRA, Common::EN_ANY, Common::ES_ESP, Common::DE_DEU, Common::IT_ITA };
-	return languages[CLIP(index, 0, 4)];
+	return languages[CLIP<int>(index, kLangFrench, kLangItalian)];
 }
 
 int GuiOptionsMenu::nextVoiceMode(int mode) {
 	return mode + 1 > 2 ? 0 : mode + 1;
 }
 
-// The rows of the CD's options screen are numbered as the original numbers them (0 music volume, 1 sample volume, 2 voice mode, 3 game speed, 4 language,
-// 5 the OK row, 6 the OK button); every row has a rectangle for its control and one (id 30 + row) for the button that puts the value back to its default
+// Every row has a rectangle for its control, with the row as id, and one (id 30 + row) for the button that puts the value back to its default
 static const GuiRectangle cdOptionsRects[] = {
 	{127,  64, 189,  79,  0},
 	{127,  84, 189,  99,  1},
@@ -1122,8 +1117,6 @@ static const GuiRectangle cdOptionsRects[] = {
 	{106, 144, 121, 159, 34},
 	{106, 164, 121, 179, 35}};
 
-static const int kCdOptionsLastRow = 5;
-
 /* What position the pointer should move to after an arrow key press on the CD options screen */
 static bool cdOptionsPointerAfterArrow(int row, bool down, int hit, int x, int y, int &newX, int &newY) {
 	const GuiRectangle *r = cdOptionsRects;
@@ -1132,34 +1125,34 @@ static bool cdOptionsPointerAfterArrow(int row, bool down, int hit, int x, int y
 	if (hit != row && hit != row + 30)
 		return false;
 	if (down) {
-		if (row < kCdOptionsLastRow) {
+		if (row < GuiOptionsMenu::kCdRowOk) {
 			newY = y + r[row + 1].y - r[row].y;
 			if (r[row + 1].x2 < newX) newX = r[row + 1].x2;
-			if (r[row + kCdOptionsLastRow + 2].x > newX) newX = r[row + kCdOptionsLastRow + 2].x;
+			if (r[row + GuiOptionsMenu::kCdRowOk + 2].x > newX) newX = r[row + GuiOptionsMenu::kCdRowOk + 2].x;
 		} else {
-			newY = y - (r[kCdOptionsLastRow].y - r[0].y);
+			newY = y - (r[GuiOptionsMenu::kCdRowOk].y - r[0].y);
 			if (r[0].x2 < newX) newX = r[0].x2;
-			if (r[kCdOptionsLastRow + 1].x > newX) newX = r[kCdOptionsLastRow + 1].x;
+			if (r[GuiOptionsMenu::kCdRowOk + 1].x > newX) newX = r[GuiOptionsMenu::kCdRowOk + 1].x;
 		}
 	} else {
 		if (row > 0) {
 			newY = y - (r[row].y - r[row - 1].y);
 			if (r[row - 1].x2 < newX) newX = r[row - 1].x2;
-			if (r[row + kCdOptionsLastRow].x > newX) newX = r[row + kCdOptionsLastRow].x;
+			if (r[row + GuiOptionsMenu::kCdRowOk].x > newX) newX = r[row + GuiOptionsMenu::kCdRowOk].x;
 		} else {
-			newY = y + (r[kCdOptionsLastRow].y - r[0].y);
-			if (r[kCdOptionsLastRow].x2 < newX) newX = r[kCdOptionsLastRow].x2;
-			if (r[2 * kCdOptionsLastRow + 1].x > newX) newX = r[2 * kCdOptionsLastRow + 1].x;
+			newY = y + (r[GuiOptionsMenu::kCdRowOk].y - r[0].y);
+			if (r[GuiOptionsMenu::kCdRowOk].x2 < newX) newX = r[GuiOptionsMenu::kCdRowOk].x2;
+			if (r[2 * GuiOptionsMenu::kCdRowOk + 1].x > newX) newX = r[2 * GuiOptionsMenu::kCdRowOk + 1].x;
 		}
 	}
 	return true;
 }
 
 int GuiOptionsMenu::applyCdInput(CdOptions &o, Common::KeyCode key, bool leftButton, bool rightButton, int mouseX, int mouseY,
-	const bool languageAvailable[5], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld) {
+	const bool languageAvailable[kLangCount], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld) {
 
 	const int slider = (CLIP(mouseX, 127, 189) - 127) / 4;
-	int status = 0;
+	int status = kOptionsContinue;
 	pointerMoved = false;
 	keepHeld = false;
 	pointerX = mouseX;
@@ -1176,24 +1169,24 @@ int GuiOptionsMenu::applyCdInput(CdOptions &o, Common::KeyCode key, bool leftBut
 		o.row = hit >= 30 ? hit - 30 : hit;
 
 	if (rightButton) {
-		status = 2;
+		status = kOptionsCancel;
 	} else if (leftButton && hit != -1) {
 		const int control = hit >= 30 ? hit - 30 : hit;
 		const bool defaultButton = hit >= 30;
-		if (hit == 6) {
-			status = 1;
-		} else if (control <= 4) {
+		if (hit == kCdOkButton) {
+			status = kOptionsAccept;
+		} else if (control <= kCdRowLanguage) {
 			switch (control) {
-			case 0:
+			case kCdRowMusic:
 				if (defaultButton) o.music = 8; else { o.music = slider; keepHeld = true; }
 				break;
-			case 1:
+			case kCdRowSample:
 				if (defaultButton) o.sample = 8; else { o.sample = slider; keepHeld = true; }
 				break;
-			case 2:
+			case kCdRowVoice:
 				o.voice = nextVoiceMode(o.voice);
 				break;
-			case 3:
+			case kCdRowSpeed:
 				if (defaultButton) o.speed = 8; else { o.speed = slider; keepHeld = true; }
 				break;
 			default:
@@ -1203,27 +1196,27 @@ int GuiOptionsMenu::applyCdInput(CdOptions &o, Common::KeyCode key, bool leftBut
 		}
 	}
 
-	if (key == Common::KEYCODE_RETURN && o.row >= kCdOptionsLastRow)
-		status = 1;
+	if (key == Common::KEYCODE_RETURN && o.row >= kCdRowOk)
+		status = kOptionsAccept;
 	if (key == Common::KEYCODE_ESCAPE)
-		status = 2;
+		status = kOptionsCancel;
 
 	if (key == Common::KEYCODE_DOWN) {
 		pointerMoved = cdOptionsPointerAfterArrow(o.row, true, hit, mouseX, mouseY, pointerX, pointerY);
-		o.row = o.row < kCdOptionsLastRow ? o.row + 1 : 0;
+		o.row = o.row < kCdRowOk ? o.row + 1 : 0;
 	} else if (key == Common::KEYCODE_UP) {
 		pointerMoved = cdOptionsPointerAfterArrow(o.row, false, hit, mouseX, mouseY, pointerX, pointerY);
-		o.row = o.row > 0 ? o.row - 1 : kCdOptionsLastRow;
+		o.row = o.row > 0 ? o.row - 1 : kCdRowOk;
 	}
 
 	const int step = key == Common::KEYCODE_RIGHT ? +1 : key == Common::KEYCODE_LEFT ? -1 : 0;
 	if (step != 0) {
 		switch (o.row) {
-		case 0: o.music = CLIP(o.music + step, 0, 15); keepHeld = true; break;
-		case 1: o.sample = CLIP(o.sample + step, 0, 15); keepHeld = true; break;
-		case 2: o.voice = nextVoiceMode(o.voice); break;
-		case 3: o.speed = CLIP(o.speed + step, 0, 15); keepHeld = true; break;
-		case 4: o.language = nextLanguage(o.language, step > 0 ? kLanguageRight : kLanguageLeft, languageAvailable); break;
+		case kCdRowMusic: o.music = CLIP(o.music + step, 0, 15); keepHeld = true; break;
+		case kCdRowSample: o.sample = CLIP(o.sample + step, 0, 15); keepHeld = true; break;
+		case kCdRowVoice: o.voice = nextVoiceMode(o.voice); break;
+		case kCdRowSpeed: o.speed = CLIP(o.speed + step, 0, 15); keepHeld = true; break;
+		case kCdRowLanguage: o.language = nextLanguage(o.language, step > 0 ? kLanguageRight : kLanguageLeft, languageAvailable); break;
 		default: break;
 		}
 	}
@@ -1235,7 +1228,7 @@ int GuiOptionsMenu::run() {
 		return runFloppy();
 
 
-	int optionsMenuStatus = 0;
+	int optionsMenuStatus = kOptionsContinue;
 	int currMusicVolumeDiv, textSpeed;
 	uint animFrameCounter = 0;
 
@@ -1252,12 +1245,12 @@ int GuiOptionsMenu::run() {
 	options.language = languageIndexOf(_vm->getLanguage());
 	currMusicVolumeDiv = options.music;
 	textSpeed = ConfMan.getInt("text_speed");
-	bool languageAvailable[5];
+	bool languageAvailable[kLangCount];
 	languagesAvailable(_vm, languageAvailable);
 
 	_vm->_input->waitForKeys();
 
-	while (optionsMenuStatus == 0 && !_vm->shouldQuit()) {
+	while (optionsMenuStatus == kOptionsContinue && !_vm->shouldQuit()) {
 		if (options.music != currMusicVolumeDiv) {
 			if (_vm->_music)
 				_vm->_music->setVolume(options.music * kVolumeConversionFactor);
@@ -1293,7 +1286,7 @@ int GuiOptionsMenu::run() {
 
 	_vm->_input->waitForKeys();
 
-	if (optionsMenuStatus == 1) {
+	if (optionsMenuStatus == kOptionsAccept) {
 		_vm->_talkText->setTextSpeed(textSpeed);
 		_vm->_gameSpeed = options.speed;
 		ConfMan.setInt("text_speed", textSpeed);
@@ -1306,7 +1299,7 @@ int GuiOptionsMenu::run() {
 			_vm->setLanguage(languageOfIndex(options.language));
 	}
 
-	return optionsMenuStatus == 1 ? 1 : 0;
+	return optionsMenuStatus == kOptionsAccept ? 1 : 0;
 }
 
 void GuiOptionsMenu::drawOptionsMenu(int selectedItem, int musicVolumeDiv, int digiVolumeDiv, int textSpeed,
@@ -1423,7 +1416,7 @@ void GuiTownMap::startCursor(int location, int &x, int &y) {
 		x = kMapPoints[location].x;
 		y = kMapPoints[location].y;
 	} else {
-		// The original's table of points is followed in memory by the table of rectangles
+		// Places past the last point use the rectangle table's coordinates
 		const int16 *words = &kMapRects[0].x1;
 		x = words[(location - 23) * 2];
 		y = words[(location - 23) * 2 + 1];
@@ -1431,17 +1424,17 @@ void GuiTownMap::startCursor(int location, int &x, int &y) {
 }
 
 void GuiTownMap::moveCursorFloppy(int &x, int &y, int bits) {
-	if ((bits & 8) && x < 268)
+	if ((bits & kKeyDirRight) && x < 268)
 		x += 8;
-	if ((bits & 4) && x > 82)
+	if ((bits & kKeyDirLeft) && x > 82)
 		x -= 8;
-	if ((bits & 1) && y > 68)
+	if ((bits & kKeyDirUp) && y > 68)
 		y -= 8;
-	if ((bits & 2) && y < 186)
+	if ((bits & kKeyDirDown) && y < 186)
 		y += 8;
 }
 
-int GuiTownMap::findPlace(int x, int y, uint16 unlockMask) {
+int GuiTownMap::findUnlockedPlace(int x, int y, uint16 unlockMask) {
 	int place = -1;
 	for (int i = 0; i < 10; i++) {
 		const MapRect &r = kMapRects[i];
@@ -1451,23 +1444,23 @@ int GuiTownMap::findPlace(int x, int y, uint16 unlockMask) {
 	return place;
 }
 
-void GuiTownMap::readStatuses(const int16 *scriptVars, uint16 &unlockMask, uint16 &status3, uint16 &status4, uint16 &status5, uint16 &status6) {
+void GuiTownMap::readStatuses(const int16 *scriptVars, uint16 &unlockMask, uint16 &chapterChange, uint16 &sceneShift, uint16 &var5, uint16 &var6) {
 	unlockMask = scriptVars[2];
-	status3 = scriptVars[3];
-	status4 = scriptVars[4];
-	status5 = scriptVars[5];
-	status6 = scriptVars[6];
+	chapterChange = scriptVars[3];
+	sceneShift = scriptVars[4];
+	var5 = scriptVars[5];
+	var6 = scriptVars[6];
 }
 
-void GuiTownMap::destination(int place, int location, uint16 status3, uint16 status4, uint16 status5, uint16 status6, int16 &moduleNumber, int16 &sceneNumber) {
+void GuiTownMap::destination(int place, int location, uint16 chapterChange, uint16 sceneShift, uint16 var5, uint16 var6, int16 &moduleNumber, int16 &sceneNumber) {
 	moduleNumber = kMapExits[place].moduleNumber;
 	sceneNumber = kMapExits[place].sceneNumber;
-	if (status3 == 1) {
+	if (chapterChange == 1) {
 		moduleNumber += 6;
-	} else if (status4 >= 2) {
-		sceneNumber += (status4 - 1) * 30;
+	} else if (sceneShift >= 2) {
+		sceneNumber += (sceneShift - 1) * 30;
 	}
-	if ((location == 7 || location == 8) && status5 == 2 && status6 == 0 && place != 6 && place != 7 && place != 4)
+	if ((location == 7 || location == 8) && var5 == 2 && var6 == 0 && place != 6 && place != 7 && place != 4)
 		sceneNumber = 36;
 }
 
@@ -1478,17 +1471,16 @@ int GuiTownMap::run() {
 	int mapRectX1, mapRectX2, mapRectY1, mapRectY2;
 	int mapStatus = 0;
 	uint16 sceneBitMaskStatus;
-	uint16 sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4;
+	uint16 chapterChange, sceneShift, var5, var6;
 	int cursorX, cursorY;
 	int16 prevCursorX = -1, prevCursorY = -1;
 	int16 locationNumber = _vm->_sceneNumber % 30;
 
-	// The same story variables on both versions: 2 unlocked places, 3 chapter change, 4 scene shift, 5 and 6 the special scene
 	mapRectX1 = _vm->isFloppy() ? 82 : 65;
 	mapRectX2 = 268;
 	mapRectY1 = _vm->isFloppy() ? 68 : 66;
 	mapRectY2 = 186;
-	readStatuses(_vm->_scriptVars, sceneBitMaskStatus, sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4);
+	readStatuses(_vm->_scriptVars, sceneBitMaskStatus, chapterChange, sceneShift, var5, var6);
 
 	startCursor(locationNumber, cursorX, cursorY);
 
@@ -1507,10 +1499,9 @@ int GuiTownMap::run() {
 		_vm->_input->handleEvents();
 
 		if (_vm->isFloppy()) {
-			// Floppy: every frame redraws everything; the held direction bits move the cursor, Esc leaves, Enter over an unlocked place goes there
 			moveCursorFloppy(cursorX, cursorY, _vm->_input->getKeyDirection());
 			drawIcon(50);
-			currMapLocation = findPlace(cursorX, cursorY, sceneBitMaskStatus);
+			currMapLocation = findUnlockedPlace(cursorX, cursorY, sceneBitMaskStatus);
 			if (currMapLocation != -1) {
 				byte *locationName = _vm->_textReader->getString(2, 40 + currMapLocation);
 				_vm->_screen->drawTextOutlined(MIN(cursorX - 2, 283 - _vm->_screen->getTextWidth(locationName)),
@@ -1521,7 +1512,7 @@ int GuiTownMap::run() {
 			if (_vm->_input->getLastKey() == Common::KEYCODE_ESCAPE) {
 				mapStatus = 1;
 			} else if (currMapLocation != -1 && _vm->_input->getLastKey() == Common::KEYCODE_RETURN) {
-				destination(currMapLocation, locationNumber, sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4, _vm->_moduleNumber, _vm->_sceneNumber);
+				destination(currMapLocation, locationNumber, chapterChange, sceneShift, var5, var6, _vm->_moduleNumber, _vm->_sceneNumber);
 				mapStatus = 2;
 			}
 			_vm->syncUpdate();
@@ -1562,10 +1553,8 @@ int GuiTownMap::run() {
 			currMapLocation = -1;
 		}
 
-		// The place under the cursor is found every frame (the engine used to find it only when the cursor had moved, so Enter or a click without
-		// a move went to place 0)
 		if (mapStatus == 0)
-			currMapLocation = findPlace(cursorX, cursorY, sceneBitMaskStatus);
+			currMapLocation = findUnlockedPlace(cursorX, cursorY, sceneBitMaskStatus);
 
 		if (cursorChanged) {
 			selectedMapLocation = -1;
@@ -1581,7 +1570,7 @@ int GuiTownMap::run() {
 
 		if (currMapLocation != -1 && (_vm->_input->getKeyCode() == Common::KEYCODE_RETURN || _vm->_input->leftButton())) {
 			selectedMapLocation = currMapLocation;
-			destination(selectedMapLocation, locationNumber, sceneStatus1, sceneStatus2, sceneStatus3, sceneStatus4, _vm->_moduleNumber, _vm->_sceneNumber);
+			destination(selectedMapLocation, locationNumber, chapterChange, sceneShift, var5, var6, _vm->_moduleNumber, _vm->_sceneNumber);
 			mapStatus = 2;
 		}
 
@@ -1634,9 +1623,9 @@ int GuiJournal::handleEarlyDemoBook() {
 			_vm->_input->waitForKeys();
 			return lastKey == Common::KEYCODE_RETURN ? 1 : 0;
 		}
-		if ((bits & 8) && pageNumber < pageCount)
+		if ((bits & kKeyDirRight) && pageNumber < pageCount)
 			pageNumber++;
-		if ((bits & 4) && pageNumber > 0)
+		if ((bits & kKeyDirLeft) && pageNumber > 0)
 			pageNumber--;
 		_vm->_input->waitForKeys();
 	}
@@ -1652,7 +1641,7 @@ static const GuiRectangle bookRects[] = {
 	{167, 46, 279, 189, kBANextPage}
 };
 
-int GuiJournal::arrowPointerShift(bool nextPage, int mouseX, int mouseY) {
+int GuiJournal::getPageTurnPointerShift(bool nextPage, int mouseX, int mouseY) {
 	int page = -1;
 	for (int i = 0; i < 2; i++)
 		if (mouseX >= bookRects[i].x && mouseX <= bookRects[i].x2 && mouseY >= bookRects[i].y && mouseY <= bookRects[i].y2)
@@ -1666,7 +1655,7 @@ int GuiJournal::arrowPointerShift(bool nextPage, int mouseX, int mouseY) {
 
 void GuiJournal::warpMouseByArrow(bool nextPage) {
 	int x = _vm->_input->getMouseX(), y = _vm->_input->getMouseY();
-	int shift = arrowPointerShift(nextPage, x, y);
+	int shift = getPageTurnPointerShift(nextPage, x, y);
 	if (shift != 0)
 		g_system->warpMouse(x + shift, y);
 }
@@ -1688,7 +1677,6 @@ int GuiJournal::handleReadBook() {
 
 	bookTurnPageTextEffect(false, pageNumber, pageCount);
 
-	// Set speech file
 	_vm->_talkText->setVoiceFileIndex(7);
 
 	while (bookStatus == 0) {
@@ -1701,7 +1689,6 @@ int GuiJournal::handleReadBook() {
 		}
 
 		do {
-			// Play page speech
 			if (talkPageNumber != pageNumber) {
 				if (pageNumber > 0 && _vm->_talkText->getTalkieMode() != 0)
 					_vm->_talkText->playVoice(pageNumber);
@@ -1861,19 +1848,19 @@ void GuiProtection::makeGrid(RandomFn next, void *context, Grid &grid) {
 }
 
 void GuiProtection::applyDirectionBits(int &row, int &column, int bits) {
-	if ((bits & 1) && row > 0)
+	if ((bits & kKeyDirUp) && row > 0)
 		row--;
-	if ((bits & 2) && row < 2)
+	if ((bits & kKeyDirDown) && row < 2)
 		row++;
-	if ((bits & 4) && column > 0)
+	if ((bits & kKeyDirLeft) && column > 0)
 		column--;
-	if ((bits & 8) && column < 2)
+	if ((bits & kKeyDirRight) && column < 2)
 		column++;
 }
 
 void GuiProtection::answered(bool right, int &round, int &wrong) {
 	if (right) {
-		wrong = 0; // a right answer clears the wrong count
+		wrong = 0;
 		round++;
 	} else {
 		wrong++;
@@ -2022,7 +2009,6 @@ int GuiPuzzle::runPuzzle() {
 
 	_puzzleSprite = _vm->_animationMan->loadAnimationResource("A07.PAK", 24);
 
-	// Initialize the puzzle state
 	for (int i = 0; i < 6; i++) {
 		for (int j = 0; j < 6; j++) {
 			if (debugPuzzleCheat)
@@ -2044,7 +2030,6 @@ int GuiPuzzle::runPuzzle() {
 
 		int hit = -1;
 		if (!_vm->isFloppy()) {
-			// Comet CD: the pointer is kept inside the board and picks the selected cell
 			hit = cdPuzzleSelectAtPointer(_vm->_input->getMouseX(), _vm->_input->getMouseY(), puzzleCursorX, puzzleCursorY, _puzzleTableRow, _puzzleTableColumn);
 			if (_vm->_input->getMouseX() != puzzleCursorX || _vm->_input->getMouseY() != puzzleCursorY)
 				_vm->_system->warpMouse(puzzleCursorX, puzzleCursorY);
@@ -2054,12 +2039,11 @@ int GuiPuzzle::runPuzzle() {
 		_vm->syncUpdate();
 
 		if (_vm->isFloppy()) {
-			// Floppy: the solved test, then every held direction bit, then the last key (Esc quits, Enter slides and waits for the release)
 			int kind, index, direction;
 			floppyFrameStep(_puzzleTiles, _puzzleTableRow, _puzzleTableColumn, _vm->_input->getKeyDirection(), _vm->_input->getLastKey(), puzzleStatus, kind, index, direction);
-			if (kind == 1)
+			if (kind == kEnterSlideRow)
 				moveTileRow(index, direction);
-			else if (kind == 2)
+			else if (kind == kEnterSlideColumn)
 				moveTileColumn(index, direction);
 			if (_vm->_input->getLastKey() == Common::KEYCODE_RETURN)
 				_vm->_input->waitForButtonRelease();
@@ -2072,9 +2056,9 @@ int GuiPuzzle::runPuzzle() {
 			_puzzleTableRow, _puzzleTableColumn, puzzleStatus, kind, index, direction, waitRelease, pointerMoved, puzzleCursorX, puzzleCursorY)) {
 			if (pointerMoved)
 				_vm->_system->warpMouse(puzzleCursorX, puzzleCursorY);
-			if (kind != 0) {
+			if (kind != kEnterNothing) {
 				playTileSound();
-				if (kind == 1)
+				if (kind == kEnterSlideRow)
 					moveTileRow(index, direction);
 				else
 					moveTileColumn(index, direction);
@@ -2165,7 +2149,7 @@ void GuiPuzzle::slideRowTiles(uint16 tiles[6][6], int rowIndex, int direction) {
 }
 
 void GuiPuzzle::floppyFrameStep(const uint16 tiles[6][6], int &row, int &column, int bits, Common::KeyCode lastKey, int &status, int &kind, int &index, int &direction) {
-	kind = 0;
+	kind = kEnterNothing;
 	index = 0;
 	direction = 0;
 	if (isSolvedBoard(tiles))
@@ -2196,7 +2180,7 @@ int GuiPuzzle::cdPuzzleSelectAtPointer(int mouseX, int mouseY, int &pointerX, in
 
 bool GuiPuzzle::cdPuzzleApplyInput(const uint16 tiles[6][6], int hit, bool left, bool right, Common::KeyCode lastKey, int bits,
 	int &row, int &column, int &status, int &kind, int &index, int &direction, bool &waitRelease, bool &pointerMoved, int &pointerX, int &pointerY) {
-	kind = 0;
+	kind = kEnterNothing;
 	index = 0;
 	direction = 0;
 	waitRelease = false;
@@ -2213,20 +2197,19 @@ bool GuiPuzzle::cdPuzzleApplyInput(const uint16 tiles[6][6], int hit, bool left,
 		key = 0x1C;
 	if (key == 0)
 		key = lastKey == Common::KEYCODE_ESCAPE ? 1 : lastKey == Common::KEYCODE_RETURN ? 0x1C : 0;
-	// Every direction bit held moves the selection in turn; when any moved, the pointer goes to the new cell
-	if ((bits & 1) && row > 0) {
+	if ((bits & kKeyDirUp) && row > 0) {
 		row--;
 		pointerMoved = true;
 	}
-	if ((bits & 2) && row < 5) {
+	if ((bits & kKeyDirDown) && row < 5) {
 		row++;
 		pointerMoved = true;
 	}
-	if ((bits & 4) && column > 0) {
+	if ((bits & kKeyDirLeft) && column > 0) {
 		column--;
 		pointerMoved = true;
 	}
-	if ((bits & 8) && column < 5) {
+	if ((bits & kKeyDirRight) && column < 5) {
 		column++;
 		pointerMoved = true;
 	}
@@ -2277,28 +2260,28 @@ bool GuiPuzzle::isSolvedBoard(const uint16 tiles[6][6]) {
 }
 
 void GuiPuzzle::applyDirectionBits(int &row, int &column, int bits) {
-	if ((bits & 1) && row > 0)
+	if ((bits & kKeyDirUp) && row > 0)
 		row--;
-	if ((bits & 2) && row < 5)
+	if ((bits & kKeyDirDown) && row < 5)
 		row++;
-	if ((bits & 4) && column > 0)
+	if ((bits & kKeyDirLeft) && column > 0)
 		column--;
-	if ((bits & 8) && column < 5)
+	if ((bits & kKeyDirRight) && column < 5)
 		column++;
 }
 
 void GuiPuzzle::enterAction(int row, int column, int &kind, int &index, int &direction) {
-	kind = 0;
+	kind = kEnterNothing;
 	index = 0;
 	direction = 0;
 	if (column == 0 && row >= 1 && row <= 4) {
-		kind = 1; index = row; direction = -1;
+		kind = kEnterSlideRow; index = row; direction = -1;
 	} else if (column == 5 && row >= 1 && row <= 4) {
-		kind = 1; index = row; direction = 1;
+		kind = kEnterSlideRow; index = row; direction = 1;
 	} else if (row == 0 && column >= 1 && column <= 4) {
-		kind = 2; index = column; direction = -1;
+		kind = kEnterSlideColumn; index = column; direction = -1;
 	} else if (row == 5 && column >= 1 && column <= 4) {
-		kind = 2; index = column; direction = 1;
+		kind = kEnterSlideColumn; index = column; direction = 1;
 	}
 }
 
@@ -2422,7 +2405,6 @@ int GuiSaveLoadMenu::run() {
 		int mouseSelectedItem;
 
 		const int pointerRow = _vm->findRect(saveLoadMenuRects, _vm->_input->getMouseX(), _vm->_input->getMouseY(), 10, -1);
-		// The load screen ignores the pointer over an empty row
 		mouseSelectedItem = (pointerRow != -1 && (_asSaveMenu || _savegames[pointerRow].description.size() > 0)) ? pointerRow : -1;
 		if (mouseSelectedItem != -1)
 			selectedItem = mouseSelectedItem;
@@ -2454,7 +2436,6 @@ int GuiSaveLoadMenu::run() {
 			break;
 		case Common::KEYCODE_DOWN:
 		case Common::KEYCODE_UP: {
-			// The load screen skips the empty rows.
 			bool anySaved = false;
 			for (int i = 0; i < 10; i++)
 				anySaved = anySaved || _savegames[i].description.size() > 0;
@@ -2474,7 +2455,6 @@ int GuiSaveLoadMenu::run() {
 			break;
 		}
 		default:
-			// Only a letter starts the name editor
 			if (_asSaveMenu && _vm->_input->getKeyCode() >= Common::KEYCODE_a && _vm->_input->getKeyCode() <= Common::KEYCODE_z) {
 				if (handleEditSavegameDescription(selectedItem, _vm->_input->getKeyCode()) == 1)
 					saveLoadMenuStatus = 1;
@@ -2518,8 +2498,7 @@ int GuiSaveLoadMenu::run() {
 	return 2 - saveLoadMenuStatus;
 }
 
-// The message box of the save and load screens, centred on the width of the text. It is left there for a second,
-// an error until a key is pressed
+// The message box of the save and load screens, centered on the width of the text.
 void GuiSaveLoadMenu::showMessage(const byte *text, bool waitForKey) {
 	const MenuColors &colors = menuColors(_vm->getGameID());
 	const int width = _vm->_screen->getTextWidth(text);
@@ -2607,7 +2586,6 @@ int GuiSaveLoadMenu::handleEditSavegameDescription(int savegameIndex, Common::Ke
 		_vm->_screen->fillRect(94, 63 + savegameIndex * 12, 231, 71 + savegameIndex * 12, _vm->getGameID() == GID_MUSEUM ? 76 : 19);
 		drawSavegameDescription(description, savegameIndex);
 
-		// Every edit waits until the key is released
 		if (edited)
 			_vm->_input->waitForKeys();
 

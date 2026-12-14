@@ -67,8 +67,7 @@ byte *PakResourceLoader::load(const char *filename, int index, uint32 &dataSize)
 		error("PakResourceLoader::load() Invalid offset of entry %d in %s", index, filename);
 	fd.seek(offset);
 
-	// The first dword of an entry is the size of an optional extension block that comes before the
-	// entry record: if it is not zero, that many bytes (the dword itself included) belong to the header.
+	// The first dword is the size of an optional extension block, itself included
 	uint32 headerSize = fd.readUint32LE();
 	if (headerSize > 4)
 		fd.seek(headerSize - 4, SEEK_CUR);

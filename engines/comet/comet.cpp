@@ -123,7 +123,6 @@ char CometEngine::textFileLetter(Common::Language language) const {
 	return languageLetter(language);
 }
 
-// The text file and the two global tables (messages, object names) of a language, as the original's language select loads them
 void CometEngine::setLanguage(Common::Language language) {
 	_language = language;
 	Common::String file;
@@ -198,16 +197,12 @@ Common::Error CometEngine::run() {
 
 	// Default values
 	ConfMan.registerDefault("text_speed", 1);
-	ConfMan.registerDefault("copy_protection", true);
-	ConfMan.registerDefault("invert_inventory_arrows", false);
-	ConfMan.registerDefault("originalsaveload", false);
 	ConfMan.registerDefault("game_speed", pacingDefaultGameSpeed(isFloppy()));
 	_gameSpeed = CLIP(ConfMan.getInt("game_speed"), 0, 15);
 
 	_systemMouseCursor = new SystemMouseCursor();
 	setDebugger(new CometConsole(this));
 
-	// The music is for the AdLib only, the one device the game offered
 	if (MidiDriver::getMusicType(MidiDriver::detectDevice(MDT_ADLIB)) != MT_NULL)
 		_music = new MusicPlayer(this);
 
@@ -286,7 +281,6 @@ Common::Error CometEngine::run() {
 	} else
 		CursorMan.showMouse(false);
 
-	// A save chosen from the launcher that cannot be loaded ends the run, as the game has no screen to report it on yet
 	Common::Error result = Common::kNoError;
 	if (ConfMan.hasKey("save_slot") && !isDemo()) {
 		const int saveSlot = ConfMan.getInt("save_slot");

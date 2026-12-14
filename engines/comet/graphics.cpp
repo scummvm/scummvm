@@ -90,10 +90,9 @@ static int lineOutcode(int x, int y, int wx1, int wy1, int wx2, int wy2) {
 	return (x < wx1 ? 1 : 0) | (x > wx2 ? 2 : 0) | (y < wy1 ? 4 : 0) | (y > wy2 ? 8 : 0);
 }
 
-// Original line routine.
-// Only the x ends are put in order, a horizontal line is a horizontal line fill, other lines are clipped to the window
-// one end at a time (Cohen-Sutherland; the edges are tried bottom, top, right, left) and then drawn with the integer
-// error rule below. A line that the clipping collapses into one point draws nothing.
+// Draws left to right. Horizontal lines go straight to hLine; others are clipped to the window
+// (edges in the order bottom, top, right, left, which affects rounding). Nothing is drawn if
+// clipping leaves a single point.
 void CometSurface::drawLine(int x1, int y1, int x2, int y2, byte color) {
 	if (x1 > x2) {
 		SWAP(x1, x2);

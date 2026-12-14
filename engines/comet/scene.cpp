@@ -314,7 +314,7 @@ void Scene::initBlockingRectsFromAnimation(AnimationResource *animation) {
 	}
 }
 
-// Fills the scene tables from the original's save-state layout (for init.sav)
+// Loads the room's exits, blocking rectangles and floor limit from INIT.SAV
 void Scene::loadOriginalTables(const byte *exitRows, int exitCount, const byte *rectRows, int rectCount, const byte *floorTable) {
 	_exits.clear();
 	for (int i = 0; i < exitCount; i++) {
@@ -330,8 +330,8 @@ void Scene::loadOriginalTables(const byte *exitRows, int exitCount, const byte *
 	_blockingRects.clear();
 	for (int i = 0; i < rectCount; i++) {
 		const byte *row = rectRows + i * 4;
-		// the bytes are unsigned: a piece that starts left of the screen has x1 = 255 (510), an inverted rectangle the original's overlap test never hits;
-		// Common::Rect cannot hold one, so it is stored as a disabled row (left == right)
+		// x is an unsigned byte, so a piece starting left of the screen wraps round and ends up inverted.
+		// It never blocks anything; store it with no width, as Common::Rect can't hold it.
 		if (row[0] > row[2] || row[1] > row[3])
 			addBlockingRect(row[0] * 2, row[1], row[0] * 2, row[1]);
 		else
@@ -357,7 +357,6 @@ void Scene::drawDebugWalkBoxes() {
 		_vm->_screen->drawLine(x, _boundsMap[x], x + 1, _boundsMap[x + 1], colorFloor);
 	for (uint i = 0; i < _blockingRects.size(); i++) {
 		const Common::Rect &r = _blockingRects[i];
-		// An inverted box (left edge past the right edge, as the original's byte wrap makes of a piece that starts left of the screen) has no frame
 		if (r.left < r.right && r.top <= r.bottom)
 			_vm->_screen->frameRect(r.left, r.top, r.right, r.bottom, colorBlock);
 	}
@@ -385,7 +384,6 @@ void Scene::noteScriptZone(ScriptZone::Kind kind, const byte *args) {
 	_scriptZones.push_back(zone);
 }
 
-// Debug overlay: the zones the scripts tested lately (look, talk, other) and the items
 void Scene::drawDebugZones() {
 	// look: white, talk: orange, other: yellow
 	static const byte kColors[] = { 7, 21, 19 };

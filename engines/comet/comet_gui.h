@@ -59,9 +59,9 @@ class GuiInventory : public GuiPage {
 public:
 	GuiInventory(CometEngine *vm) : GuiPage(vm) {}
 	int run() override;
-	// Whether Down / Up moves the selection within the page (false: the list scrolls or stays), and where the pointer goes when it is on the selected slot
-	static bool canStepSelection(bool down, int selected, int first, int itemCount);
-	static bool arrowPointer(bool down, int selected, int first, int itemCount, int x, int y, int &newX, int &newY);
+	// True if Down / Up can move the selection to another visible slot; otherwise the list scrolls, or nothing happens.
+	static bool canMoveSelectionOnPage(bool down, int selected, int first, int itemCount);
+	static bool getPointerFollowingSelection(bool down, int selected, int first, int itemCount, int x, int y, int &newX, int &newY);
 protected:
 	byte _selectionColor;
 	void drawInventory(Common::Array<uint16> &items, uint firstItem, uint currentItem, uint animFrameCounter);
@@ -71,8 +71,8 @@ class GuiJournal : public GuiPage {
 public:
 	GuiJournal(CometEngine *vm) : GuiPage(vm) {}
 	int run() override;
-	// How far the arrow keys move the pointer: Right with the pointer on the left page jumps it to the right page, Left with it on the right page back (0 otherwise)
-	static int arrowPointerShift(bool nextPage, int mouseX, int mouseY);
+	// 0 if the pointer is not on the page opposite to the turn
+	static int getPageTurnPointerShift(bool nextPage, int mouseX, int mouseY);
 protected:
 	void warpMouseByArrow(bool nextPage);
 	int handleReadBook();
@@ -99,8 +99,7 @@ public:
 		kCBAMenu		= 6
 	};
 	static int moveSelection(int selectedItem, int direction);
-	// Where the pointer goes when Left / Right moves the selection (true: it was on the selected verb and moves with it)
-	static bool arrowPointer(int selected, int direction, int x, int y, int &newX, int &newY);
+	static bool getPointerFollowingSelection(int selected, int direction, int x, int y, int &newX, int &newY);
 	static int keyAction(bool floppy, Common::KeyCode keyCode, int &selectedItem);
 protected:
 	int _commandBarSelectedItem;
@@ -113,18 +112,17 @@ class GuiTownMap : public GuiPage {
 public:
 	GuiTownMap(CometEngine *vm) : GuiPage(vm) {}
 	int run() override;
-	// The map's rules without any drawing
-	// Where the cursor starts: the pointer position of the place the player is in (location = scene % 30; the original reads past the 23 pointer
-	// positions into the place rectangles for 23 to 29)
+	// Where the cursor starts: the pointer position of the place the player is in (location = scene % 30). There are only 23 pointer
+	// positions, so 23 to 29 take theirs from the place rectangles
 	static void startCursor(int location, int &x, int &y);
-	// Floppy: one frame of the held direction bits (1 up, 2 down, 4 left, 8 right); each limit is tested before its step of 8
+	// Floppy: moves the cursor 8 pixels for each direction held this frame.
+	// The limit is checked before moving and not clamped afterwards, so the cursor can end up just past it.
 	static void moveCursorFloppy(int &x, int &y, int bits);
-	// The unlocked place (bit of unlockMask) whose rectangle holds the cursor, strictly inside; -1 for none
-	static int findPlace(int x, int y, uint16 unlockMask);
-	// The story variables the map reads, the same on both versions: 2 the unlocked places (one bit each), 3 chapter change, 4 scene shift, 5 and 6 the special scene
-	static void readStatuses(const int16 *scriptVars, uint16 &unlockMask, uint16 &status3, uint16 &status4, uint16 &status5, uint16 &status6);
-	// The module and scene the place leads to
-	static void destination(int place, int location, uint16 status3, uint16 status4, uint16 status5, uint16 status6, int16 &moduleNumber, int16 &sceneNumber);
+	// -1 for none
+	static int findUnlockedPlace(int x, int y, uint16 unlockMask);
+	// var5 and var6 are the script variables for the special scene
+	static void readStatuses(const int16 *scriptVars, uint16 &unlockMask, uint16 &chapterChange, uint16 &sceneShift, uint16 &var5, uint16 &var6);
+	static void destination(int place, int location, uint16 chapterChange, uint16 sceneShift, uint16 var5, uint16 var6, int16 &moduleNumber, int16 &sceneNumber);
 };
 
 // The CD's "RETURN TO DOS ?" question
@@ -136,7 +134,6 @@ public:
 	enum Answer { kStay, kYes, kNo };
 	static bool isYesKey(Common::Language language, Common::KeyCode keyCode);
 	static int buttonAt(int x, int y);
-	// One input of the question.
 	static Answer answer(Common::Language language, int &selected, Common::KeyCode keyCode, bool leftButton, bool rightButton, int directionBits, bool &toggled);
 };
 
@@ -146,9 +143,7 @@ public:
 	int run() override;
 	void draw() override;
 	static bool isQuitYesKey(Common::Language language, Common::KeyCode keyCode);
-	// Where the pointer goes when Down / Up moves the selection (true: it was on the selected entry and moves with it)
-	static bool arrowPointer(int selected, bool down, int x, int y, int &newX, int &newY);
-	// The quit question of the version being played: true when the player answered yes
+	static bool getPointerFollowingSelection(int selected, bool down, int x, int y, int &newX, int &newY);
 	bool askQuit();
 protected:
 	int _mainMenuSelectedItem;
@@ -159,30 +154,34 @@ class GuiOptionsMenu : public GuiPage {
 public:
 	GuiOptionsMenu(CometEngine *vm) : GuiPage(vm), _driveLetter(2), _shownDrive(2), _optionsMenuSelectedItem(0) {}
 	int run() override;
-	// The floppy's options screen: six rows (0 music, 1 sample volume, 2 text speed, 3 game speed, 4 drive letter, 5 language), values as shown
+	enum { kLangFrench, kLangEnglish, kLangSpanish, kLangGerman, kLangItalian, kLangCount };
+	enum { kRowMusic, kRowSample, kRowTextSpeed, kRowGameSpeed, kRowDrive, kRowLanguage };
+	enum { kCdRowMusic, kCdRowSample, kCdRowVoice, kCdRowSpeed, kCdRowLanguage, kCdRowOk, kCdOkButton };
+	enum { kOptionsContinue, kOptionsAccept, kOptionsCancel };
+
+	// The floppy's options screen, values as shown
 	struct FloppyOptions {
 		int row, music, sample, textPosition, speed, drive, language;
 	};
-	static void applyFloppyKeys(FloppyOptions &options, int bits, const bool languageAvailable[5]);
-	static int textSpeedOfPosition(int position);
-	static int languageIndexOf(Common::Language language);
-	// The CD's language row: the index (0 French, 1 English, 2 Spanish, 3 German, 4 Italian) after a click, Right (only below 4) or Left (only above 0)
-	enum { kLanguageClick, kLanguageRight, kLanguageLeft };
-	// Next language in the options menu, skips unavailable.
-	static int nextLanguage(int index, int action, const bool available[5]);
-	// A language is available when its text file is in the game folder
-	static void languagesAvailable(const CometEngine *vm, bool available[5]);
-	static Common::Language languageOfIndex(int index);
-	// The CD's voice mode row: 0, 1, 2 and round to 0
-	static int nextVoiceMode(int mode);
-	// The CD's options screen: rows as the original numbers them (0 music, 1 sample volume, 2 voice mode, 3 game speed, 4 language, 5 and 6 OK), volumes and speed as shown (0..15)
+	// The CD's options screen, volumes and speed as shown (0..15)
 	struct CdOptions {
 		int row, music, sample, speed, voice, language;
 	};
-	// One input (a key, a click at the pointer) of that screen. Returns 0 to go on, 1 for OK, 2 for cancel. pointerMoved: the arrow key moves the pointer to (pointerX, pointerY).
+
+	static void applyFloppyKeys(FloppyOptions &options, int bits, const bool languageAvailable[kLangCount]);
+	static int textSpeedOfPosition(int position);
+	static int languageIndexOf(Common::Language language);
+	enum { kLanguageClick, kLanguageRight, kLanguageLeft };
+	// Skips unavailable languages
+	static int nextLanguage(int index, int action, const bool available[kLangCount]);
+	// A language is available when its text file is in the game folder
+	static void languagesAvailable(const CometEngine *vm, bool available[kLangCount]);
+	static Common::Language languageOfIndex(int index);
+	static int nextVoiceMode(int mode);
+	// One input (a key, a click at the pointer) of that screen. pointerMoved: the arrow key moves the pointer to (pointerX, pointerY).
 	// keepHeld: a held key or button goes on acting every frame (sliders)
 	static int applyCdInput(CdOptions &options, Common::KeyCode key, bool leftButton, bool rightButton, int mouseX, int mouseY,
-		const bool languageAvailable[5], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld);
+	const bool languageAvailable[kLangCount], int &pointerX, int &pointerY, bool &pointerMoved, bool &keepHeld);
 protected:
 	int runFloppy();
 	int _driveLetter;
@@ -192,6 +191,9 @@ protected:
 		int gameSpeed, int language, uint animFrameCounter, const GuiRectangle *guiRectangles);
 };
 
+/**
+ * Slider puzzle on the island near the end
+ */
 class GuiPuzzle : public GuiPage {
 public:
 	GuiPuzzle(CometEngine *vm) : GuiPage(vm), _puzzleSprite(nullptr), _fingerBackground(nullptr) {}
@@ -200,11 +202,11 @@ public:
 	static void slideColumnTiles(uint16 tiles[6][6], int column, int direction);
 	static void slideRowTiles(uint16 tiles[6][6], int row, int direction);
 	static bool isSolvedBoard(const uint16 tiles[6][6]);
-	// The clip window of a slide: along x for a row slide, along y for a column slide; while the tiles move or restored afterwards.
 	static void slideClip(bool rowSlide, bool tilesMoving, int &first, int &last);
-	// Floppy: every direction bit held in the frame moves the selection (bits: 1 up, 2 down, 4 left, 8 right)
+	// Floppy: every direction bit held in the frame moves the selection
 	static void applyDirectionBits(int &row, int &column, int bits);
-	// What Enter does at the selection: kind 0 nothing, 1 slide the row `index`, 2 slide the column `index`
+	enum { kEnterNothing, kEnterSlideRow, kEnterSlideColumn };
+	// `index` is the row or column to slide
 	static void enterAction(int row, int column, int &kind, int &index, int &direction);
 	static int cdPuzzleSelectAtPointer(int mouseX, int mouseY, int &pointerX, int &pointerY, int &row, int &column);
 	static bool cdPuzzleApplyInput(const uint16 tiles[6][6], int hit, bool left, bool right, Common::KeyCode lastKey, int bits,
@@ -276,7 +278,6 @@ public:
 	~Gui();
 	int run(GuiPageIdent page);
 	int runTitleLoadMenu();
-	// capture the current game screen before opening a menu
 	const byte *getGameScreen() const { return _currPage ? _gameScreen : nullptr; }
 protected:
 	CometEngine *_vm;

@@ -290,8 +290,6 @@ public:
 
 	void addBeam(int x1, int y1, int x2, int y2);
 	void delayMillis(int ms);
-
-	// Misc
 	int calcDirection(int fromX, int fromY, int toX, int toY);
 
 protected:
