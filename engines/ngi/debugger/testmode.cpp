@@ -410,6 +410,7 @@ uint32 g_saveLoadTime = 0;
 int g_saveLoadPhase = 0;
 bool g_saveLoadMutate = false; // savemutate=1: the managers are cleaned between the save and the load
 bool g_saveLoadFilesToo = false; // savefiles=1: also compare the files that the loaded game writes
+bool g_saveLoadMenu = false; // saveloadmenu=1: the main menu is on the stack when the save is loaded
 // saveloadfile=PATH: nothing is saved, the file is loaded (a save of an older build)
 Common::String &saveLoadFile() { // function-local static: no global destructor
 	static Common::String path;
@@ -633,6 +634,8 @@ void runSetup() {
 			saveLoadFile() = value;
 		} else if (key == "savemutate") {
 			g_saveLoadMutate = atoi(value.c_str()) != 0;
+		} else if (key == "saveloadmenu") {
+			g_saveLoadMenu = atoi(value.c_str()) != 0;
 		} else if (key == "savefiles") {
 			g_saveLoadFilesToo = atoi(value.c_str()) != 0;
 		} else if (key == "saveload") {
@@ -976,6 +979,9 @@ void updateSaveLoad(uint32 elapsed) {
 			Common::ScopedPtr<Common::SeekableReadStream> stream(Common::wrapCompressedReadStream(file.createReadStream()));
 
 			g_ngi->deleteModalObject();
+			// the stack of a load from the game menu (CSettings::Load removes the first scene of it)
+			if (g_saveLoadMenu)
+				g_ngi->pushScene(SC_MAINMENU);
 			if (!stream)
 				warning("TESTMODE: cannot read %s", file.getPath().toString().c_str());
 			else if (!g_ngi->_gameLoader->readSavegame(*stream))
