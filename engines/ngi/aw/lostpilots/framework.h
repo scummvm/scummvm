@@ -482,6 +482,15 @@ inline void inflateRect(WinRect *rect, int dx, int dy) {
 // the four sides of a rectangle (the debug draws)
 void drawRectLines(uint32 color, const WinRect &rect);
 
+// The scene hit messages and the platform adapters
+
+// Scene_moveObject (44DC20): hit messages to the heroes in the rectangle, nearest first; the count
+int Scene_moveObject(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects, CGameObject *source, int hitpoints, int a6, int a7);
+// CFloatingPlatform: the current item, the fifth entry of the item array at +504
+CGameObject *CFloatingPlatform_getCurrentItem(CFloatingPlatform *platform);
+// CHero: the flags at +976
+int CHero_getHeroFlags(CGameObject *hero);
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

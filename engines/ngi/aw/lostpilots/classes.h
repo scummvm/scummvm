@@ -1189,6 +1189,8 @@ public:
 class CFixedBeam : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<int> _objectIds;	// +472: the CArray of ids (data +476, count +480)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CFixedBeam_vf5 (406620)
 	virtual int postLoad(); // CFixedBeam_vf13 (4068B0)
 };
@@ -1199,6 +1201,10 @@ public:
 class CAwWeight : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	float _relMass = 1.0f;	// +472
+
+	CAwWeight();	// CAwWeight_ctor (473050)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwWeight_vf5 (4730B0)
 	virtual int update(int ms); // CAwWeight_vf8 (4731C0)
 	virtual int attachBody(PhysWorld *world); // CAwWeight_vf22 (473120)
@@ -1210,6 +1216,8 @@ public:
 class CLoc1Weight : public CAwWeight {
 	LP_RUNTIME_CLASS()
 public:
+	CLoc1Weight();	// CLoc1Weight_ctor (4069E0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc1Weight_vf5 (406A30)
 	virtual int handleMessage(Command *cmd, int parId); // CAwBridge_vf6 (474A30)
 	virtual int activate(int invId); // CLoc1Weight_vf21 (406A50)
@@ -1303,6 +1311,15 @@ public:
 class CLoc2Brick : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idMovementDestroy = 0;	// +472
+	int _brickFlags = 0;		// +476: 1 falling fast, 2 hit the ground
+	float _brickFrict = 1.0f;	// +480
+	PhysJoint *_joint = nullptr;	// +484
+
+	CLoc2Brick();	// CLoc2Brick_ctor (408550)
+
+	void pressButtonBelow();	// CLoc2Brick_pressButtonBelow (408860)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc2Brick_vf5 (4085D0)
 	virtual int update(int ms); // CLoc2Brick_vf8 (408740)
 	virtual int attachBody(PhysWorld *world); // CLoc2Brick_vf22 (408670)
@@ -1347,6 +1364,10 @@ public:
 class CLoc2Floating : public CFloatingPlatform {
 	LP_RUNTIME_CLASS()
 public:
+	int _idPassiveEnemy = 0;		// +552
+	int _idPathItem = 0;			// +556
+	CGameObject *_passiveEnemy = nullptr;	// +560
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc2Floating_vf5 (408A10)
 	virtual int postLoad(); // CLoc2Floating_vf13 (408AE0)
 	virtual int nextItem(); // CLoc2Floating_vf29 (408AB0)
@@ -1578,6 +1599,11 @@ public:
 class CLoc4BlockDestructor : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	PhysJoint *_joint = nullptr;	// +472
+	int _fixed = 1;		// +476
+
+	CLoc4BlockDestructor();	// CLoc4BlockDestructor_ctor (40EB60)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4BlockDestructor_vf5 (40EC50)
 	virtual int update(int ms); // CLoc4BlockDestructor_vf8 (40ECC0)
 	virtual int postLoad(); // CLoc4BlockDestructor_vf13 (40EBD0)
@@ -1609,6 +1635,13 @@ public:
 class CDestructableObject : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _destroyed = 0;		// +472
+	int _dstWithBullet = 0;	// +476
+	int _idDestroyMove = 0;	// +480
+	int _idLinkedObject = 0;	// +484
+
+	CDestructableObject();	// DestructableObject_ctorDefault (47F450)
+
 	virtual int serialize(GameVar *node, int save, int flag); // DestructableObject_serialize (47F4C0)
 	virtual int update(int ms); // DestructableObject_update (47F5B0)
 	virtual int onContact(CCollision *info); // DestructableObject_onContact (47F660)
@@ -1621,6 +1654,11 @@ public:
 class CLoc4DestructableBase : public CDestructableObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CSerializable *> _blocks;	// +488: the CObArray of animated objects (data +492)
+	int _idSndDestroy = 0;			// +508
+
+	CLoc4DestructableBase();	// CLoc4DestructableBase_ctor (40FA80)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4DestructableBase_vf5 (40FBB0)
 	virtual int update(int ms); // CLoc4DestructableBase_vf8 (410010)
 	virtual int postLoad(); // CLoc4DestructableBase_vf13 (40FF60)
@@ -1635,6 +1673,8 @@ public:
 class CLoc4Destructable : public CLoc4DestructableBase {
 	LP_RUNTIME_CLASS()
 public:
+	Command _event;	// +512
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4Destructable_vf5 (410200)
 	virtual int destroy(); // CLoc4Destructable_vf29 (4102C0)
 };
@@ -2777,6 +2817,18 @@ public:
 class CPassiveEnemyBase : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idMoveShoot = 0;		// +472
+	int _attackDelayMax = 0;		// +476
+	int _delay = 0;		// +480
+	int _bullStartX = 0;		// +484
+	int _bullStartY = 0;		// +488
+	int _shooting = 0;		// +492
+	int _enemyFlags = 6;		// +496: 1 active, 2 pending, 4 counting, 8 always
+
+	CPassiveEnemyBase();	// CPassiveEnemyBase_ctor (470980)
+
+	void trigger();	// QueryDlg_getRetVal (471330): _delay = 1
+
 	virtual int serialize(GameVar *node, int save, int flag); // CPassiveEnemyBase_vf5 (470AE0)
 	virtual int handleMessage(Command *cmd, int parId); // CPassiveEnemyBase_vf6 (470E50)
 	virtual int update(int ms); // CPassiveEnemyBase_vf8 (470D10)
@@ -3403,6 +3455,9 @@ public:
 class CFixedJoint : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _firstObjId = 0;		// +272
+	int _secondObjId = 0;		// +276
+
 	virtual int serialize(GameVar *node, int save, int flag); // FixedJoint_serialize (480DE0)
 	virtual int postLoad(); // FixedJoint_postLoad (480E80)
 };
@@ -3413,6 +3468,10 @@ public:
 class CSliderJoint : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _firstObjId = 0;		// +272
+	int _secondObjId = 0;		// +276
+	int _vertical = 0;		// +280
+
 	virtual int serialize(GameVar *node, int save, int flag); // SliderJoint_serialize (480FF0)
 	virtual int postLoad(); // SliderJoint_postLoad (4810D0)
 };

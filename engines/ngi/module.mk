@@ -306,6 +306,7 @@ MODULE_OBJS = \
 	aw/lostpilots/hero_standins.o \
 	aw/lostpilots/render.o \
 	aw/lostpilots/render_standins.o \
+	aw/lostpilots/toy_standins.o \
 	aw/lostpilots/pictures.o \
 	aw/lostpilots/beams.o \
 	aw/lostpilots/effects.o \

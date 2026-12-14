@@ -20,11 +20,691 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/messages.h"
+#include "ngi/objects.h"
+#include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
+
+// The physics toys: beams, weights, bricks, destructables, joints
 
 namespace NGI {
 
 namespace Lostpilots {
+
+// the scale of the physics world: 70 pixels per metre
+static const double kPixelToMeter = 1.0 / 70.0;
+
+// flags of CGameObject (+12)
+enum {
+	kFlagSolid = 0x01,
+	kFlagStatic = 0x08
+};
+
+// the message kind of the objects
+enum {
+	kMsgObject = 17
+};
+
+// dword_51682C: the frame of the destroy movement from which the object is not solid any more
+static int g_destructFrame = 0;
+
+// the event of a node: ExCommand_initFromXml (418BD0) when the member is there
+static void loadEvent(GameVar *node, const char *member, Command *event) {
+	GameVar *eventNode = Serializable_findMember(node, member);
+
+	if (eventNode)
+		ExCommand_initFromXml(event, eventNode);
+}
+
+// dMassSetZero and dMassSetParameters (mass, no centre, inertia 1 1 1) on the body
+static void setUnitMass(PhysBody *body, double mass) {
+	PhysMass m;
+
+	odeMassSetZero(&m);
+	odeMassSetParameters(&m, mass, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+	odeBodySetMass(body, &m);
+}
+
+// the body with the x velocity replaced
+static void setBodyVelX(PhysBody *body, double x) {
+	const double *v = odeBodyGetLinearVel(body);
+	const double y = v[1];
+	const double z = v[2];
+
+	odeBodySetLinearVel(body, x, y, z);
+}
+
+// ---- CFixedBeam ----
+
+// CFixedBeam_vf5 (406620)
+int CFixedBeam::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	// guard: the original reads the child list of a missing node
+	GameVar *ids = findSubVar(node, "INTARRAY", "m_nObjectIds");
+
+	if (ids) {
+		for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj)
+			_objectIds.push_back(child->getAttrAsInt("nId"));
+	}
+
+	return 0;
+}
+
+// CFixedBeam_vf13 (4068B0)
+int CFixedBeam::postLoad() {
+	for (uint i = 0; i < _objectIds.size(); i++) {
+		CScene *scene = getCurrentScene();
+		CPhysicalObject *other = static_cast<CPhysicalObject *>(Scene_getChildById(scene, _objectIds[i]));
+
+		if (other) {
+			PhysJoint *joint = odeJointCreateFixed(scene->_world, nullptr);
+
+			odeJointAttach(joint, _body, other->_body);
+			odeJointSetFixed(joint);
+		}
+	}
+
+	return 1;
+}
+
+// ---- CAwWeight ----
+
+// CAwWeight_ctor (473050)
+CAwWeight::CAwWeight() {
+	_categoryBits = 1;
+	_collideBits = -129;
+}
+
+// CAwWeight_vf5 (4730B0)
+int CAwWeight::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_relMass = (float)Serializable_getFloat(node, "m_fRelMass");
+
+	return 0;
+}
+
+// CAwWeight_vf8 (4731C0)
+int CAwWeight::update(int ms) {
+	if (fabs(getForce().y) < 0.001) {
+		double x = odeBodyGetLinearVel(_body)[0];
+
+		if (fabs(x) >= 0.0)
+			x = x * 0.7;
+		else
+			x = 0.0;
+
+		setBodyVelX(_body, x);
+	}
+
+	return 0;
+}
+
+// CAwWeight_vf22 (473120)
+int CAwWeight::attachBody(PhysWorld *world) {
+	if (!CPhysicalObject::attachBody(world))
+		return 0;
+
+	setUnitMass(_body, (double)_relMass);
+
+	return 1;
+}
+
+// ---- CLoc1Weight ----
+
+// CLoc1Weight_ctor (4069E0)
+CLoc1Weight::CLoc1Weight() {
+	_collideBits = -3;
+}
+
+// CLoc1Weight_vf5 (406A30)
+int CLoc1Weight::serialize(GameVar *node, int save, int flag) {
+	return CAwWeight::serialize(node, save, flag);
+}
+
+// CAwBridge_vf6 (474A30)
+int CLoc1Weight::handleMessage(Command *msg, int parId) {
+	if (msg->_cmd != kMsgObject || msg->_messageNum != 105)
+		return 0;
+
+	activate(0);
+
+	return 1;
+}
+
+// CLoc1Weight_vf21 (406A50)
+int CLoc1Weight::activate(int invId) {
+	_relMass = 10.0f;
+
+	setUnitMass(_body, (double)_relMass);
+
+	return 1;
+}
+
+// ---- CLoc2GravityBullet ----
+
+// CLoc2GravityBullet_vf5 (407210)
+int CLoc2GravityBullet::serialize(GameVar *node, int save, int flag) {
+	return CBullet::serialize(node, save, flag);
+}
+
+// CLoc2GravityBullet_vf22 (407230)
+int CLoc2GravityBullet::attachBody(PhysWorld *world) {
+	int result = CPhysicalObject::attachBody(world);
+
+	if (result) {
+		PhysMass m;
+
+		odeMassSetZero(&m);
+
+		const WinRect rect = _region.getBoundsRect();
+
+		odeMassSetBoxTotal(&m, 40.0, (double)(rect.right - rect.left), (double)(rect.bottom - rect.top), 0.0);
+		odeBodySetMass(_body, &m);
+
+		const double vx = (double)_bulletSpeedX;
+
+		_curState._vel.z = 0.0;
+		_gravityOff = 0;
+		_curState._vel.x = vx * kPixelToMeter;
+		_curState._vel.y = (double)_bulletSpeedY * kPixelToMeter;
+
+		return 1;
+	}
+
+	return result;
+}
+
+// CLoc2GravityBullet_vf23 (407320)
+int CLoc2GravityBullet::afterMove(int ms) {
+	if (_state == 0) {
+		const double target = (double)_bulletSpeedX * kPixelToMeter;
+		const double bodyX = odeBodyGetLinearVel(_body)[0];
+
+		odeBodyAddForce(_body, (target - bodyX) * 100.0, 0.0, 0.0);
+	}
+
+	return CPhysicalObject::afterMove(ms);
+}
+
+// ---- CLoc2Brick ----
+
+// CLoc2Brick_ctor (408550)
+CLoc2Brick::CLoc2Brick() {
+	_categoryBits = 256;
+	_collideBits = -5;
+}
+
+// CLoc2Brick_vf5 (4085D0)
+int CLoc2Brick::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idMovementDestroy = Serializable_getInt(node, "m_nIdMovementDestroy");
+	_brickFrict = (float)Serializable_getFloat(node, "m_fBrickFrict");
+
+	return 0;
+}
+
+// CLoc2Brick_vf8 (408740)
+int CLoc2Brick::update(int ms) {
+	CPhysicalObject::update(ms);
+
+	if (fabs(getForce().y) < 0.001) {
+		double x = odeBodyGetLinearVel(_body)[0];
+
+		if (fabs(x) >= 0.0)
+			x = (double)_brickFrict * x;
+		else
+			x = 0.0;
+
+		setBodyVelX(_body, x);
+	}
+
+	if (_brickFlags & 2)
+		removeFromProject();
+
+	// guard: the joint is made by attachBody
+	if (_joint && odeJointGetBody(_joint, 0) == _body)
+		odeJointAttach(_joint, nullptr, nullptr);
+
+	return 0;
+}
+
+// CLoc2Brick_vf22 (408670)
+int CLoc2Brick::attachBody(PhysWorld *world) {
+	if (!CPhysicalObject::attachBody(world))
+		return 0;
+
+	_joint = odeJointCreateSlider(world, nullptr);
+
+	return 1;
+}
+
+// CLoc2Brick_vf23 (4086B0)
+int CLoc2Brick::afterMove(int ms) {
+	CPhysicalObject::afterMove(ms);
+
+	const double vy = odeBodyGetLinearVel(_body)[1];
+
+	if (vy <= 1.0 || (_brickFlags & 1)) {
+		if (vy < 1.0 && (_brickFlags & 1)) {
+			_brickFlags = (_brickFlags & ~3) | 2;
+			pressButtonBelow();
+			playMovement(_idMovementDestroy, 0);
+		}
+	} else {
+		_brickFlags |= 1;
+	}
+
+	return 0;
+}
+
+// CLoc2Brick_vf24 (4088C0)
+int CLoc2Brick::onContact(CCollision *info) {
+	CPhysicalObject *other = static_cast<CPhysicalObject *>(info->_other);
+
+	if (!(other->_flags & kFlagStatic) && !(other->_categoryBits & 2)) {
+		odeJointAttach(_joint, _body, nullptr);
+		odeJointSetSliderAxis(_joint, 0.0, 1.0, 0.0);
+	}
+
+	return 0;
+}
+
+// CLoc2Brick_pressButtonBelow (408860)
+void CLoc2Brick::pressButtonBelow() {
+	const WinRect rect = _region.getBoundsRect();
+	CGameObject *button = Scene_findObjectInRowOfCells(getCurrentScene(), rect, "CAwButton", this, -1);
+
+	if (button)
+		static_cast<CPhysicalObject *>(button)->activate(0);
+}
+
+// ---- CPassiveEnemyBase ----
+
+// CPassiveEnemyBase_ctor (470980)
+CPassiveEnemyBase::CPassiveEnemyBase() {
+	_categoryBits = 4;
+	_collideBits = -7;
+}
+
+// QueryDlg_getRetVal (471330)
+void CPassiveEnemyBase::trigger() {
+	_delay = 1;
+}
+
+// ---- CLoc2Floating ----
+
+// CLoc2Floating_vf5 (408A10)
+int CLoc2Floating::serialize(GameVar *node, int save, int flag) {
+	CFloatingPlatform::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idPassiveEnemy = Serializable_getInt(node, "m_nIdPassiveEnemy");
+	_idPathItem = Serializable_getInt(node, "m_nIdPathItem");
+
+	return _idPathItem;
+}
+
+// CLoc2Floating_vf13 (408AE0)
+int CLoc2Floating::postLoad() {
+	_passiveEnemy = Scene_getChildById(getCurrentScene(), _idPassiveEnemy);
+
+	return CFloatingPlatform::postLoad();
+}
+
+// CLoc2Floating_vf29 (408AB0)
+int CLoc2Floating::nextItem() {
+	CGameObject *item = CFloatingPlatform_getCurrentItem(this);
+
+	// guard: the original reads the item and the enemy without a test
+	if (item && StaticGameObject_getId(item) == _idPathItem && _passiveEnemy)
+		static_cast<CPassiveEnemyBase *>(_passiveEnemy)->trigger();
+
+	return CFloatingPlatform::nextItem();
+}
+
+// ---- CLoc4BlockDestructor ----
+
+// CLoc4BlockDestructor_ctor (40EB60)
+CLoc4BlockDestructor::CLoc4BlockDestructor() {
+	_categoryBits = 4;
+	_collideBits = -7;
+}
+
+// CLoc4BlockDestructor_vf5 (40EC50)
+int CLoc4BlockDestructor::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_fixed = Serializable_getInt(node, "m_bFixed");
+
+	return _fixed;
+}
+
+// CLoc4BlockDestructor_vf13 (40EBD0)
+int CLoc4BlockDestructor::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	_joint = odeJointCreateSlider(getCurrentScene()->_world, nullptr);
+
+	if (_fixed)
+		odeJointAttach(_joint, _body, nullptr);
+	else
+		odeJointAttach(_joint, nullptr, nullptr);
+
+	odeJointSetSliderAxis(_joint, 0.0, 1.0, 0.0);
+
+	return 1;
+}
+
+// CLoc4BlockDestructor_vf8 (40ECC0)
+int CLoc4BlockDestructor::update(int ms) {
+	if (_fixed == 0) {
+		if (_body == odeJointGetBody(_joint, 0)) {
+			odeJointAttach(_joint, nullptr, nullptr);
+			odeBodySetLinearVel(_body, -0.7, 0.0, 0.0);
+
+			return CPhysicalObject::update(ms);
+		}
+
+		if (fabs(_curState._vel.x) < 0.001) {
+			_fixed = 1;
+			odeJointAttach(_joint, _body, nullptr);
+			odeJointSetSliderAxis(_joint, 0.0, 1.0, 0.0);
+		}
+	}
+
+	return CPhysicalObject::update(ms);
+}
+
+// CLoc4BlockDestructor_vf24 (40ED90)
+int CLoc4BlockDestructor::onContact(CCollision *info) {
+	if (isKindOf(info->_other, "CBullet")) {
+		_fixed = 0;
+	} else if (isKindOf(info->_other, "CDestructableObject")) {
+		static_cast<CDestructableObject *>(info->_other)->destroy();
+		_collideBits &= ~1;
+	}
+
+	return 0;
+}
+
+// ---- CDestructableObject ----
+
+// DestructableObject_ctorDefault (47F450)
+CDestructableObject::CDestructableObject() {
+	g_destructFrame = 4;
+}
+
+// DestructableObject_serialize (47F4C0)
+int CDestructableObject::serialize(GameVar *node, int save, int flag) {
+	if (!save) {
+		_idDestroyMove = Serializable_getInt(node, "m_nIdDestroyMove");
+		_idLinkedObject = Serializable_getInt(node, "m_nIdLinkedObject");
+		_dstWithBullet = Serializable_getInt(node, "m_bDstWithBullet");
+	}
+
+	return CPhysicalObject::serialize(node, save, flag);
+}
+
+// DestructableObject_update (47F5B0)
+int CDestructableObject::update(int ms) {
+	CPhysicalObject::update(ms);
+
+	if (_destroyed) {
+		if (hasMovement()) {
+			if (g_destructFrame != 0 && _curFrame >= g_destructFrame)
+				_flags &= ~kFlagSolid;
+		} else {
+			removeFromProject();
+		}
+	}
+
+	return 0;
+}
+
+// DestructableObject_destroy (47F600)
+int CDestructableObject::destroy() {
+	if (_destroyed == 1)
+		return 1;
+
+	_destroyed = 1;
+
+	int result = playMovement(_idDestroyMove, 0);
+
+	if (_idLinkedObject) {
+		CGameObject *linked = Scene_getChildById(getCurrentScene(), _idLinkedObject);
+
+		if (linked && isKindOf(linked, "CDestructableObject"))
+			return static_cast<CDestructableObject *>(linked)->destroy();
+	}
+
+	return result;
+}
+
+// DestructableObject_onContact (47F660)
+int CDestructableObject::onContact(CCollision *info) {
+	if (_dstWithBullet) {
+		CPhysicalObject *other = static_cast<CPhysicalObject *>(info->_other);
+
+		if (!(other->_collideBits & 4) && (other->_categoryBits & 0x80))
+			return destroy();
+	}
+
+	return _dstWithBullet;
+}
+
+// ---- CLoc4DestructableBase ----
+
+// CLoc4DestructableBase_ctor (40FA80)
+CLoc4DestructableBase::CLoc4DestructableBase() {
+	g_destructFrame = 0;
+}
+
+// CLoc4DestructableBase_vf5 (40FBB0)
+int CLoc4DestructableBase::serialize(GameVar *node, int save, int flag) {
+	if (flag && !save)
+		Serializable_loadArray(node, "m_apBlocks", _blocks, flag);
+
+	if (!save)
+		_idSndDestroy = Serializable_getInt(node, "m_nIdSndDestroy");
+
+	return CDestructableObject::serialize(node, save, flag);
+}
+
+// CLoc4DestructableBase_vf29 (40FEC0)
+int CLoc4DestructableBase::destroy() {
+	if (_destroyed == 1)
+		return 0;
+
+	for (uint i = 0; i < _blocks.size(); i++)
+		static_cast<CAnimatedObject *>(_blocks[i])->playMovement(_idDestroyMove, 0);
+
+	CDestructableObject::destroy();
+
+	return startSound(_idSndDestroy, 0);
+}
+
+// CLoc4DestructableBase_vf16 (40FF20)
+int CLoc4DestructableBase::load() {
+	if (!CAnimatedObject::load())
+		return 0;
+
+	for (uint i = 0; i < _blocks.size(); i++)
+		static_cast<CAnimatedObject *>(_blocks[i])->load();
+
+	return 1;
+}
+
+// CLoc4DestructableBase_vf13 (40FF60)
+int CLoc4DestructableBase::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	for (uint i = 0; i < _blocks.size(); i++)
+		static_cast<CAnimatedObject *>(_blocks[i])->postLoad();
+
+	return 1;
+}
+
+// CLoc4DestructableBase_vf18 (40FFA0)
+int CLoc4DestructableBase::draw(void *screen, const WinPoint *offset) {
+	CPhysicalObject::draw(screen, offset);
+
+	for (uint i = 0; i < _blocks.size(); i++) {
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		WinPoint at;
+
+		at.x = pos.x + offset->x;
+		at.y = pos.y + offset->y;
+		static_cast<CAnimatedObject *>(_blocks[i])->draw(screen, &at);
+	}
+
+	return 0;
+}
+
+// CLoc4DestructableBase_vf8 (410010)
+int CLoc4DestructableBase::update(int ms) {
+	for (uint i = 0; i < _blocks.size(); i++)
+		static_cast<CAnimatedObject *>(_blocks[i])->update(ms);
+
+	if (_destroyed) {
+		bool finished = true;
+
+		for (uint i = 0; i < _blocks.size(); i++) {
+			if (static_cast<CAnimatedObject *>(_blocks[i])->hasMovement())
+				finished = false;
+		}
+
+		if (finished) {
+			removeFromProject();
+
+			return 0;
+		}
+	}
+
+	return CPhysicalObject::update(ms);
+}
+
+// ---- CLoc4Destructable ----
+
+// CLoc4Destructable_vf5 (410200)
+int CLoc4Destructable::serialize(GameVar *node, int save, int flag) {
+	if (flag && !save)
+		loadEvent(node, "m_Event", &_event);
+
+	return CLoc4DestructableBase::serialize(node, save, flag);
+}
+
+// CLoc4Destructable_vf29 (4102C0)
+int CLoc4Destructable::destroy() {
+	if (_destroyed == 1)
+		return 0;
+
+	CLoc4DestructableBase::destroy();
+	_event._excFlags &= ~2;
+	_event.postMessage();
+
+	return 0;
+}
+
+// ---- CFixedJoint ----
+
+// FixedJoint_serialize (480DE0)
+int CFixedJoint::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_firstObjId = Serializable_getInt(node, "m_nFirstObjId");
+	_secondObjId = Serializable_getInt(node, "m_nSecondObjId");
+
+	return _secondObjId;
+}
+
+// FixedJoint_postLoad (480E80)
+int CFixedJoint::postLoad() {
+	CScene *scene = getCurrentScene();
+	CPhysicalObject *first = static_cast<CPhysicalObject *>(Scene_getChildById(scene, _firstObjId));
+	CPhysicalObject *second = static_cast<CPhysicalObject *>(Scene_getChildById(scene, _secondObjId));
+
+	if (!first || !second)
+		return 0;
+
+	PhysJoint *joint = odeJointCreateFixed(scene->_world, nullptr);
+
+	odeJointAttach(joint, first->_body, second->_body);
+	odeJointSetFixed(joint);
+
+	return 1;
+}
+
+// ---- CSliderJoint ----
+
+// SliderJoint_serialize (480FF0)
+int CSliderJoint::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_firstObjId = Serializable_getInt(node, "m_nFirstObjId");
+	_secondObjId = Serializable_getInt(node, "m_nSecondObjId");
+	_vertical = Serializable_getInt(node, "m_bVertical");
+
+	return _vertical;
+}
+
+// SliderJoint_postLoad (4810D0)
+int CSliderJoint::postLoad() {
+	CScene *scene = getCurrentScene();
+	CPhysicalObject *first = nullptr;
+	CPhysicalObject *second = nullptr;
+
+	if (_firstObjId != 0)
+		first = static_cast<CPhysicalObject *>(Scene_getChildById(scene, _firstObjId));
+
+	if (_secondObjId != 0)
+		second = static_cast<CPhysicalObject *>(Scene_getChildById(scene, _secondObjId));
+
+	if (!first && !second)
+		return 0;
+
+	PhysJoint *joint = odeJointCreateSlider(scene->_world, nullptr);
+
+	if (first) {
+		if (second)
+			odeJointAttach(joint, first->_body, second->_body);
+		else
+			odeJointAttach(joint, first->_body, nullptr);
+	} else {
+		odeJointAttach(joint, second->_body, nullptr);
+	}
+
+	odeJointSetSliderAxis(joint, (double)(_vertical == 0), (double)(_vertical != 0), 0.0);
+
+	return 1;
+}
 
 } // End of namespace Lostpilots
 
