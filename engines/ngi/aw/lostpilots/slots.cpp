@@ -92,42 +92,6 @@ int CChasingEnemy::onDeathEnd() {
 	return 0;
 }
 
-// CLoc5Rocketer_vf5 (410E40)
-int CLoc5Rocketer::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc5Rocketer::serialize (410E40)");
-	return 0;
-}
-
-// CLoc5Rocketer_clone (410C60)
-CGameObject *CLoc5Rocketer::clone() {
-	warning("STUB/untested: CLoc5Rocketer::clone (410C60)");
-	return nullptr;
-}
-
-// CLoc5Rocketer_vf31 (410CC0)
-int CLoc5Rocketer::loadBullets() {
-	warning("STUB/untested: CLoc5Rocketer::loadBullets (410CC0)");
-	return 0;
-}
-
-// CLoc5Rocketer_vf32 (410FB0)
-int CLoc5Rocketer::fireBullet() {
-	warning("STUB/untested: CLoc5Rocketer::fireBullet (410FB0)");
-	return 0;
-}
-
-// CLoc5Sceleton_vf6 (411270)
-int CLoc5Sceleton::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc5Sceleton::handleMessage (411270)");
-	return 0;
-}
-
-// CLoc5Sceleton_clone (4111B0)
-CGameObject *CLoc5Sceleton::clone() {
-	warning("STUB/untested: CLoc5Sceleton::clone (4111B0)");
-	return nullptr;
-}
-
 // CLoc5DelaySwitch_vf5 (411510)
 int CLoc5DelaySwitch::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5DelaySwitch::serialize (411510)");

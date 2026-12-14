@@ -1836,11 +1836,38 @@ public:
 };
 // ---- end CLoc4VisCntrl ----
 
+// ---- CVolumeBullet ----
+// base CBullet, size 0x218, vtable 0x4f9314, create 0x4847c0
+class CVolumeBullet : public CBullet {
+	LP_RUNTIME_CLASS()
+public:
+	int _attackRad = 0;		// +512
+	int _maxAttackHitpoints = 0;	// +516
+	WinRect _attack;		// +520
+
+	void calcAttackRect();		// VolumeBullet_calcAttackRect (484C90)
+	void explode(CGameObject *victim);	// VolumeBullet_explode (484A60)
+
+	virtual int serialize(GameVar *node, int save, int flag); // VolumeBullet_serialize (484980)
+	virtual int update(int ms); // VolumeBullet_update (484D20)
+	virtual int debugDraw(void *screen, WinPoint *offset); // VolumeBullet_drawDebug (484D90)
+	virtual int postLoad(); // VolumeBullet_postLoad (484C70)
+	virtual int onContact(CCollision *info); // VolumeBullet_onContact (484A20)
+	virtual int assign(void *src); // VolumeBullet_copyFrom (484930)
+};
+// ---- end CVolumeBullet ----
+
 // ---- CLoc5Rocketer ----
 // base CLoc4Sniper, size 0xAD0, vtable 0x4f57d4, create 0x410a90
 class CLoc5Rocketer : public CLoc4Sniper {
 	LP_RUNTIME_CLASS()
 public:
+	CVolumeBullet _rocketLeft;	// +1696 (m_BulletLeft of the node)
+	CVolumeBullet _rocketRight;	// +2232 (m_BulletRight of the node)
+
+	CLoc5Rocketer();				// CLoc5Rocketer_ctor (410B30)
+	CLoc5Rocketer(const CLoc5Rocketer &src);	// CLoc5Rocketer_ctorCopy (410D10)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc5Rocketer_vf5 (410E40)
 	virtual CGameObject *clone(); // CLoc5Rocketer_clone (410C60)
 	virtual int loadBullets(); // CLoc5Rocketer_vf31 (410CC0)
@@ -1853,6 +1880,9 @@ public:
 class CLoc5Sceleton : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	CLoc5Sceleton();				// CLoc5Sceleton_ctor (411190)
+	CLoc5Sceleton(const CLoc5Sceleton &src);	// CLoc5Sceleton_ctorCopy (411230)
+
 	virtual int handleMessage(Command *cmd, int parId); // CLoc5Sceleton_vf6 (411270)
 	virtual CGameObject *clone(); // CLoc5Sceleton_clone (4111B0)
 };
@@ -1863,6 +1893,7 @@ public:
 class CLoc5Jumper : public CLoc4Doberman {
 	LP_RUNTIME_CLASS()
 public:
+	CLoc5Jumper();	// CLoc5Jumper_ctor (411330)
 };
 // ---- end CLoc5Jumper ----
 
@@ -3863,27 +3894,6 @@ public:
 	virtual int onContact(CCollision *info); // Eater_onContact (484750)
 };
 // ---- end CEater ----
-
-// ---- CVolumeBullet ----
-// base CBullet, size 0x218, vtable 0x4f9314, create 0x4847c0
-class CVolumeBullet : public CBullet {
-	LP_RUNTIME_CLASS()
-public:
-	int _attackRad = 0;		// +512
-	int _maxAttackHitpoints = 0;	// +516
-	WinRect _attack;		// +520
-
-	void calcAttackRect();		// VolumeBullet_calcAttackRect (484C90)
-	void explode(CGameObject *victim);	// VolumeBullet_explode (484A60)
-
-	virtual int serialize(GameVar *node, int save, int flag); // VolumeBullet_serialize (484980)
-	virtual int update(int ms); // VolumeBullet_update (484D20)
-	virtual int debugDraw(void *screen, WinPoint *offset); // VolumeBullet_drawDebug (484D90)
-	virtual int postLoad(); // VolumeBullet_postLoad (484C70)
-	virtual int onContact(CCollision *info); // VolumeBullet_onContact (484A20)
-	virtual int assign(void *src); // VolumeBullet_copyFrom (484930)
-};
-// ---- end CVolumeBullet ----
 
 // ---- CBubblePlatform ----
 // base CLine, size 0x1F8, vtable 0x4f9390, create 0x484fa0

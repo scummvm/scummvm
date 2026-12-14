@@ -2887,22 +2887,28 @@ int CLoc3Robot::update(int ms) {
 // ---- CLoc4Sniper ----
 
 // the ray rectangles of the snipers of location 4 (dword_5148C8, dword_514898, dword_514870)
-static CFloatRect rayLeft() {
-	return CFloatRect(-84.0, 25.0, 32.0, 68.0);
-}
+struct RayBox {
+	double left;
+	double top;
+	double right;
+	double bottom;
+};
 
-static CFloatRect rayRight() {
-	return CFloatRect(-54.0, 25.0, 72.0, 68.0);
-}
+static RayBox g_rayLeft = { -84.0, 25.0, 32.0, 68.0 };
+static RayBox g_rayRight = { -54.0, 25.0, 72.0, 68.0 };
+static RayBox g_rayDown = { -54.0, -65.0, 52.0, 68.0 };
 
-static CFloatRect rayDown() {
-	return CFloatRect(-54.0, -65.0, 52.0, 68.0);
+static CFloatRect rayRect(const RayBox &box) {
+	return CFloatRect(box.left, box.top, box.right, box.bottom);
 }
 
 // CLoc4Sniper_ctor (40D2F0)
 CLoc4Sniper::CLoc4Sniper() {
 	_bulletLeft._collideBits = -5;
 	_bulletRight._collideBits = -5;
+	g_rayLeft = { -84.0, 25.0, 32.0, 68.0 };
+	g_rayRight = { -54.0, 25.0, 72.0, 68.0 };
+	g_rayDown = { -54.0, -65.0, 52.0, 68.0 };
 }
 
 // CLoc4Sniper_ctorCopy (40D4F0)
@@ -2953,11 +2959,11 @@ int CLoc4Sniper::update(int ms) {
 				}
 			} else {
 				if (_enemyFlags & 0x10000000) {
-					_region._data = (_enemyFlags & 1) ? rayLeft() : rayRight();
+					_region._data = (_enemyFlags & 1) ? rayRect(g_rayLeft) : rayRect(g_rayRight);
 					_enemyFlags |= 0x40000000;
 				} else {
 					startPatrol();
-					_region._data = rayDown();
+					_region._data = rayRect(g_rayDown);
 					_enemyFlags |= 0x80000000;
 				}
 
@@ -3050,7 +3056,7 @@ int CLoc4Sniper::takeDamage(int damage, int type) {
 			_enemyFlags &= 0xCFFFFFFF;
 
 		_enemyFlags |= 0x80000000;
-		_region._data = rayDown();
+		_region._data = rayRect(g_rayDown);
 		buildRay();
 	}
 
@@ -3060,17 +3066,19 @@ int CLoc4Sniper::takeDamage(int damage, int type) {
 // ---- CLoc4Doberman ----
 
 // dword_514864: the height that the jump of the doberman is lifted by
-static const int kDobermanLift = 36;
+static int g_dobermanLift = 36;
 
 // CLoc4Doberman_ctor (40DDE0)
 CLoc4Doberman::CLoc4Doberman() {
 	_abortFrame = 2;
+	g_dobermanLift = 36;
 }
 
 // CLoc4Doberman_ctorCopy (40DEB0)
 CLoc4Doberman::CLoc4Doberman(const CLoc4Doberman &src) : CChasingEnemy(src) {
 	_jumpPhase = src._jumpPhase;
 	_abortFrame = -1;
+	g_dobermanLift = 36;
 }
 
 // CLoc4Doberman_clone (40DE20)
@@ -3169,7 +3177,7 @@ CGameObject *CLoc4Doberman::findTarget() {
 	int x = 0;
 
 	for (int i = 0; i < 2; i++) {
-		const int y = kDobermanLift + CVisibleObject_getRect(this).bottom;
+		const int y = g_dobermanLift + CVisibleObject_getRect(this).bottom;
 
 		if (i == 0) {
 			WinPoint pos;
@@ -3231,7 +3239,7 @@ void CLoc4Doberman::jump() {
 				getPosition(&pos);
 
 				const int lift = pos.y - CVisibleObject_getRect(this).bottom;
-				const int y = CVisibleObject_getRect(this).top + lift - kDobermanLift;
+				const int y = CVisibleObject_getRect(this).top + lift - g_dobermanLift;
 
 				getPosition(&pos);
 				moveBodyTo(pos.x, y);
@@ -3594,6 +3602,119 @@ int CLoc4VisCntrl::handleMessage(Command *cmd, int parId) {
 	}
 
 	return 1;
+}
+
+// ---- CLoc5Rocketer ----
+
+// CLoc5Rocketer_ctor (410B30)
+CLoc5Rocketer::CLoc5Rocketer() {
+	g_rayLeft = { -52.0, -38.0, 64.0, 58.0 };
+	g_rayRight = g_rayLeft;
+	g_rayDown = g_rayLeft;
+}
+
+// CLoc5Rocketer_ctorCopy (410D10): the CShooterEnemy part goes to a temporary that is destroyed
+CLoc5Rocketer::CLoc5Rocketer(const CLoc5Rocketer &src) : CLoc4Sniper() {
+	_rocketLeft.assign(const_cast<void *>(static_cast<const void *>(&src._rocketLeft)));
+	_rocketRight.assign(const_cast<void *>(static_cast<const void *>(&src._rocketRight)));
+}
+
+// CLoc5Rocketer_clone (410C60)
+CGameObject *CLoc5Rocketer::clone() {
+	return new CLoc5Rocketer(*this);
+}
+
+// CLoc5Rocketer_vf5 (410E40)
+int CLoc5Rocketer::serialize(GameVar *node, int save, int flag) {
+	const int result = CShooterEnemy::serialize(node, save, flag);
+
+	if (save || !flag)
+		return result;
+
+	GameVar *left = findSubVar(node, Serializable_className("CVolumeBullet"), "m_BulletLeft");
+
+	if (left)
+		_rocketLeft.serialize(left, 0, flag);
+
+	GameVar *right = findSubVar(node, Serializable_className("CVolumeBullet"), "m_BulletRight");
+
+	if (right)
+		_rocketRight.serialize(right, 0, flag);
+
+	return result;
+}
+
+// CLoc5Rocketer_vf31 (410CC0)
+int CLoc5Rocketer::loadBullets() {
+	_rocketLeft.load();
+	_rocketRight.load();
+
+	return 1;
+}
+
+// CLoc5Rocketer_vf32 (410FB0)
+int CLoc5Rocketer::fireBullet() {
+	CVolumeBullet *bullet = nullptr;
+
+	if (_enemyFlags & 1) {
+		_bullStartX = -_bullStartX;
+		bullet = new CVolumeBullet(_rocketLeft);
+	} else if (_enemyFlags & 2) {
+		bullet = new CVolumeBullet(_rocketRight);
+	}
+
+	// guard: the exe needs one of the two facing flags
+	if (!bullet)
+		return 0;
+
+	WinPoint pos;
+
+	getPosition(&pos);
+	bullet->setPosition(pos.x + _bullStartX, pos.y + _bullStartY);
+	bullet->getPosition(&pos);
+	bullet->_startX = pos.x;
+	bullet->_startY = pos.y;
+	bullet->getPosition(&pos);
+	bullet->_region.setPos(pos.x, pos.y);
+	Scene_addChild(getCurrentScene(), bullet);
+
+	_delay = _attackDelayMax;
+	_bullStartX = ABS(_bullStartX);
+
+	return _bullStartX;
+}
+
+// ---- CLoc5Sceleton ----
+
+// CLoc5Sceleton_ctor (411190)
+CLoc5Sceleton::CLoc5Sceleton() {
+	_abortFrame = -1;
+}
+
+// CLoc5Sceleton_ctorCopy (411230)
+CLoc5Sceleton::CLoc5Sceleton(const CLoc5Sceleton &src) : CChasingEnemy(src) {
+	_abortFrame = -1;
+}
+
+// CLoc5Sceleton_clone (4111B0)
+CGameObject *CLoc5Sceleton::clone() {
+	return new CLoc5Sceleton(*this);
+}
+
+// CLoc5Sceleton_vf6 (411270)
+int CLoc5Sceleton::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd == 17 && cmd->_messageNum == 103 && cmd->_invId == 1)
+		return 1;
+
+	return CChasingEnemy::handleMessage(cmd, parId);
+}
+
+// ---- CLoc5Jumper ----
+
+// CLoc5Jumper_ctor (411330)
+CLoc5Jumper::CLoc5Jumper() {
+	g_dobermanLift = 35;
+	_abortFrame = 2;
 }
 
 } // End of namespace Lostpilots
