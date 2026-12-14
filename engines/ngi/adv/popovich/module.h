@@ -46,6 +46,7 @@ public:
 	bool updateDue(uint32 elapsed) override;
 	uint32 frameMs() override;
 	bool hasOwnTiming() override { return true; }
+	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override;
 	void updateCursorCommon() override;
 	void closeModalObject() override;
 	void messageQueueCallback1(MessageQueue *queue, int par) override;

@@ -85,6 +85,13 @@ uint32 Module::frameMs() {
 	return Popovich::g_frameMs;
 }
 
+uint32 Module::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
+	if (fastUpdates)
+		return 1;
+
+	return Popovich::passDelay(sinceUpdate);
+}
+
 void Module::updateCursorCommon() {
 	Popovich::updateCursorCommon();
 }

@@ -609,6 +609,8 @@ void GameLoader_freeMem();
 bool updateEvents();
 // updateGame (40A790): true when a frame has to be run, elapsedMs since the last one
 bool updateDue(uint32 elapsedMs);
+// the pause of a pass of the main loop in ms, cut to the time left in the frame
+uint32 passDelay(uint32 elapsedMs);
 extern int g_frameMs; // the dt given to GameLoader::updateContent, set per scene by setFrameRate
 // The scene object of a scene id (the factory in dword_480008, 4013F0)
 Scene *createSceneObject(int sceneId);

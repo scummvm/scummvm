@@ -209,6 +209,16 @@ bool updateDue(uint32 elapsedMs) {
 	return !g_frameThrottle || elapsedMs >= g_framePeriod;
 }
 
+// the original has no sleep: the pause of a pass is cut to the time left in the frame
+uint32 passDelay(uint32 elapsedMs) {
+	const double left = g_framePeriod - elapsedMs;
+
+	if (!g_frameThrottle || left >= 5)
+		return 5;
+
+	return left > 1 ? static_cast<uint32>(left + 0.999) : 1;
+}
+
 // ---- The game: cursor, menu, cheats, message handler (401370 to 401910) ----
 
 // game_cursorCallback (401370)
