@@ -1260,8 +1260,13 @@ int CHero::draw(void *screen, const WinPoint *offset) {
 
 // CHero_drawIcon (468AC0)
 void CHero_drawIcon(CHero *hero, int x, int y, int flag) {
-	// the picture draw of the texture (vt+28) is the Direct3D layer
-	warning("STUB/untested: CHero_drawIcon (468AC0)");
+	if (flag && hero->_iconLive) {
+		hero->_iconLive->renderAt(x, y);
+		return;
+	}
+
+	if (hero->_iconDead)
+		hero->_iconDead->renderAt(x, y);
 }
 
 } // End of namespace Lostpilots

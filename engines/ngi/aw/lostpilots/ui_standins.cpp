@@ -85,13 +85,25 @@ CAwDynamicDxPicture *CAwDynamicDxPicture_ctorSized(int width, int height, uint32
 	return new CAwDynamicDxPicture(width, height, color);
 }
 
+// the test of Logo_update (4500D0): the alpha has reached the target
 bool CFader_isFinished(CFader *fader) {
-	warning("STUB/untested: CFader_isFinished");
-	return false;
+	return fader->_curAlpha == fader->_targetAlpha;
 }
 
+// the width and height of the first phase of the animation (CAwAniPickable_vf16, 45B7E0)
 void CDxAnimatedObject_getFrameSize(CDxAnimatedObject *dxAni, float *size) {
-	warning("STUB/untested: CDxAnimatedObject_getFrameSize");
+	const Common::Array<CDxPhase *> &phases = dxAni->_movement._phases;
+
+	// guard: the original reads the first phase without a test
+	if (phases.empty()) {
+		size[0] = 0.0f;
+		size[1] = 0.0f;
+
+		return;
+	}
+
+	size[0] = phases[0]->_width;
+	size[1] = phases[0]->_height;
 }
 
 // ExCommand_initFromXml (418BD0)
