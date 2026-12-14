@@ -2536,6 +2536,35 @@ public:
 class CSwPool : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CSwPool();
+	~CSwPool();
+	int _maxDepth = 0; // +472
+	int _minDepth = 0;
+	float _fillingSpeed = 0.0f;
+	int _attackHitpoints = 0; // +484
+	int _attackDelayMax = 0;
+	int _attackTimer = 0; // +492
+	int _idSwimmingWall = 0; // +496
+	int _swPoolFlags = 1; // +500
+	Common::Array<int> _idPlatforms; // +504
+	Common::String _file; // +524
+	DxTexturePtr _texture; // +532
+	int _idUp = 0; // +536
+	int _idDown = 0;
+	CGameObject *_child = nullptr; // +544
+	CGameObject *_child2 = nullptr; // +548
+	CFish _fishRef; // +552
+	int _numFishes = 0; // +952
+	int _minTimeCross = 0;
+	int _maxTimeCross = 0;
+	Common::Array<CFish *> _fishes; // +964
+	// CSwPool_randomPointInWater (475920) .. syncChild (4765D0)
+	WinPoint randomPointInWater();
+	void steerFish(int index);
+	void drawQuad(float x, float y);
+	void setFlags(int flags);
+	void syncChild();
 	virtual int serialize(GameVar *node, int save, int flag); // CSwPool_vf5 (475290)
 	virtual int handleMessage(Command *cmd, int parId); // CSwPool_vf6 (4758E0)
 	virtual int update(int ms); // CSwPool_vf8 (475A80)

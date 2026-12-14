@@ -3207,18 +3207,6 @@ int CFish::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// CSwPool_vf5 (475290)
-int CSwPool::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSwPool::serialize (475290)");
-	return 0;
-}
-
-// CSwPool_vf6 (4758E0)
-int CSwPool::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CSwPool::handleMessage (4758E0)");
-	return 0;
-}
-
 // CSwPool_vf8 (475A80)
 int CSwPool::update(int ms) {
 	warning("STUB/untested: CSwPool::update (475A80)");
@@ -3237,27 +3225,9 @@ int CSwPool::postLoad() {
 	return 0;
 }
 
-// CSwPool_vf16 (476190)
-int CSwPool::load() {
-	warning("STUB/untested: CSwPool::load (476190)");
-	return 0;
-}
-
 // loc_4761B0 (4761B0)
 int CSwPool::unload() {
 	warning("STUB/untested: CSwPool::unload (4761B0)");
-	return 0;
-}
-
-// CSwPool_vf18 (476470)
-int CSwPool::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CSwPool::draw (476470)");
-	return 0;
-}
-
-// CSwPool_vf21 (475D10)
-int CSwPool::activate(int invId) {
-	warning("STUB/untested: CSwPool::activate (475D10)");
 	return 0;
 }
 
