@@ -92,18 +92,6 @@ int CChasingEnemy::onDeathEnd() {
 	return 0;
 }
 
-// CLoc3Robot_vf8 (40C810)
-int CLoc3Robot::update(int ms) {
-	warning("STUB/untested: CLoc3Robot::update (40C810)");
-	return 0;
-}
-
-// CLoc3Robot_vf26 (40CEA0)
-int CLoc3Robot::takeDamage(int damage, int type) {
-	warning("STUB/untested: CLoc3Robot::takeDamage (40CEA0)");
-	return 0;
-}
-
 // CLoc1Guard_vf5 (405710)
 int CLoc4Sniper::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Sniper::serialize (405710)");

@@ -1660,6 +1660,8 @@ public:
 class CLoc3Robot : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	CLoc3Robot();	// CLoc3Robot_ctor (40C7B0)
+
 	virtual int update(int ms); // CLoc3Robot_vf8 (40C810)
 	virtual int takeDamage(int damage, int type); // CLoc3Robot_vf26 (40CEA0)
 };

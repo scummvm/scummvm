@@ -2709,6 +2709,176 @@ int CLoc3Bomber::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
+// ---- CLoc3Robot ----
+
+// CLoc3Robot_ctor (40C7B0)
+CLoc3Robot::CLoc3Robot() {
+	_abortFrame = 4;
+	_chaseTolerance = -1;
+}
+
+// CLoc3Robot_vf26 (40CEA0)
+int CLoc3Robot::takeDamage(int damage, int type) {
+	if (!CChasingEnemy::takeDamage(damage, type))
+		return 0;
+
+	_enemyFlags &= 0x7FFFFFFF;
+
+	return 1;
+}
+
+// CLoc3Robot_vf8 (40C810)
+int CLoc3Robot::update(int ms) {
+	CCharacter::update(ms);
+
+	if (_enemyFlags & 0x130) {
+		if (_enemyFlags & 0x10) {
+			if (_curFrame > _abortFrame && findChaseTarget())
+				resetToStatics();
+
+			if (!hasMovement())
+				_enemyFlags &= ~0x10;
+		} else if (_enemyFlags & 0x20) {
+			if (!hasMovement()) {
+				onDeathEnd();
+				removeFromProject();
+			}
+		}
+
+		return _enemyFlags;
+	}
+
+	if (_delay > 0)
+		_delay -= ms;
+
+	if (!(_enemyFlags & 8)) {
+		_curTarget = _chaseTarget ? _chaseTarget : _pathTarget;
+
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		// guard: the target may be missing
+		if (_curTarget) {
+			if ((double)pos.x < _curTarget->_region.getOrigin()._x) {
+				if (_enemyFlags & 1) {
+					_enemyFlags = (_enemyFlags & ~3) | 2;
+					resetToStatics();
+
+					if (_enemyFlags & 0x80000000) {
+						_enemyFlags &= 0x7FFFFFFF;
+						playMovement(getMoveId(63, 0), 0);
+					} else {
+						startMovement(getMoveId(2, 0));
+					}
+				}
+
+				if (!hasMovement() && (_enemyFlags & 4)) {
+					if (!(_enemyFlags & 0x80000000)) {
+						startMovement(getMoveId(2, 0));
+					} else {
+						_enemyFlags &= 0x7FFFFFFF;
+						playMovement(getMoveId(63, 0), 0);
+					}
+				}
+			} else {
+				getPosition(&pos);
+
+				if ((double)pos.x > _curTarget->_region.getOrigin()._x) {
+					if (_enemyFlags & 2) {
+						_enemyFlags = (_enemyFlags & ~3) | 1;
+						resetToStatics();
+
+						if (_enemyFlags & 0x80000000) {
+							_enemyFlags &= 0x7FFFFFFF;
+							playMovement(getMoveId(62, 0), 0);
+						} else {
+							startMovement(getMoveId(1, 0));
+						}
+					}
+
+					if (!hasMovement() && (_enemyFlags & 4)) {
+						if (!(_enemyFlags & 0x80000000)) {
+							startMovement(getMoveId(1, 0));
+						} else {
+							_enemyFlags &= 0x7FFFFFFF;
+							playMovement(getMoveId(62, 0), 0);
+						}
+					}
+				}
+			}
+		}
+
+		if (!_chaseTarget) {
+			getPosition(&pos);
+
+			if (_curTarget && _curTarget->_region.hitTest(pos.x, pos.y))
+				switchPathTarget();
+		}
+
+		_enemyFlags &= ~0x40000000;
+		_chaseTarget = findChaseTarget();
+	}
+
+	if (!_chaseTarget && !(_enemyFlags & 8)) {
+		_enemyFlags |= 4;
+
+		return _enemyFlags;
+	}
+
+	_enemyFlags &= ~4;
+
+	if (_enemyFlags & 8) {
+		if (!hasMovement())
+			return playMovement(getMoveId((_enemyFlags & 1) ? 4 : 5, 0), 0);
+
+		Command *cmd = _ani->currMovement()->_curPhase->getCommand();
+
+		if (cmd && cmd->_cmd == 17 && cmd->_messageNum == 106 && _delay <= 0)
+			return strike();
+
+		return _enemyFlags;
+	}
+
+	if (canAttack()) {
+		if (!hasMovement()) {
+			setStatics(getMoveId(((_enemyFlags & 1) == 0) | 0xA, 0));
+		} else {
+			const uint16 id = _ani->currMovement()->_id;
+
+			if (id != (uint16)getMoveId(4, 0) && id != (uint16)getMoveId(5, 0))
+				resetToStatics();
+		}
+
+		if (_delay <= 0) {
+			_enemyFlags |= 8;
+
+			if (!(_enemyFlags & 0x80000000)) {
+				_enemyFlags |= 0x80000000;
+
+				return playMovement(getMoveId((_enemyFlags & 1) ? 60 : 61, 0), 0);
+			}
+
+			return playMovement(getMoveId((_enemyFlags & 1) ? 4 : 5, 0), 0);
+		}
+
+		return _delay;
+	}
+
+	_enemyFlags |= 0x40000004;
+
+	if (hasMovement())
+		return 1;
+
+	if (_enemyFlags & 0x80000000) {
+		_enemyFlags &= 0x7FFFFFFF;
+
+		return playMovement(getMoveId((_enemyFlags & 1) ? 62 : 63, 0), 0);
+	}
+
+	return startMovement(getMoveId((_enemyFlags & 1) ? 1 : 2, 0));
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
