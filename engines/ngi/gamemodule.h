@@ -98,6 +98,8 @@ public:
 	virtual bool handleSoundMessage(Command *cmd) { return false; }
 	/** The scene of the id, null when there is none (the project of the game) */
 	virtual Scene *findScene(int sceneId);
+	/** The update and the drawing of a frame; false: the engine does it */
+	virtual bool updateScreen(uint32 elapsed) { return false; }
 	virtual void updateScrollSpeed() {}
 	/** The format of the virtual screen (the format of the host is the default) */
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);

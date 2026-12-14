@@ -22,6 +22,7 @@
 #include "common/config-manager.h"
 #include "common/events.h"
 #include "common/system.h"
+#include "graphics/cursorman.h"
 
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
@@ -37,8 +38,6 @@ namespace Lostpilots {
 static CProject *g_project = nullptr;
 // dword_5161C8: the number of projects, the message handler 16727 lives as long as one exists
 static int g_projectCount = 0;
-// dword_5150B4
-int g_sfxVolume = 0;
 // dword_5152C4: the id table of the project
 Popovich::CSymbolTable *g_symbols = nullptr;
 
@@ -217,7 +216,7 @@ CAwModalObject *getCurrentSceneEntry() {
 // getProjectFlags (456B50)
 int getProjectFlags() {
 	if (g_project)
-		return g_project->_flags;
+		return g_project->_screenBlock;
 
 	return 0;
 }
@@ -233,9 +232,9 @@ int project_sendKey(Command *message) {
 }
 
 // Project_ctor (457480)
-CProject::CProject() : _invStock(nullptr), _screenCx(0), _screenCy(0), _fps(0), _currentRepo(nullptr), _flags(0),
+CProject::CProject() : _invStock(nullptr), _screenCx(0), _screenCy(0), _fps(0), _currentRepo(nullptr), _screenBlock(0),
 		_idCommonScene(0), _idInvScene(0), _idEnterMenuSnd(0), _frameMs(0), _timeAccum(0), _debugFlag(0), _physicsFlag(1),
-		_draggedHero(nullptr), _music(nullptr), _pendingSceneA(0), _pendingSceneB(0), _enterMenuValue(0), _updateAverage(0),
+		_sceneDebugFlag(0), _draggedHero(nullptr), _music(nullptr), _pendingSceneA(0), _pendingSceneB(0), _enterMenuValue(0), _updateAverage(0),
 		_updateSum(0), _updateCount(0), _xml(nullptr), _lockFlag(0), _cursorTexture(nullptr), _fontData(nullptr), _fontData2(nullptr) {
 	_cursorPos.x = 0;
 	_cursorPos.y = 0;
@@ -623,14 +622,14 @@ int CProject::handleMessage(Command *msg, int arg) {
 			break;
 
 		case 0xCB:
-			warning("STUB/untested: setMusicVolume (4895D0) of the message 203");
+			Popovich::setMusicVolume(255 * msg->_param / 1000);
 			break;
 
 		case 0xCC:
-			g_sfxVolume = 3000 * msg->_param / 1000 - 3000;
+			g_ngi->_sfxVolume = 3000 * msg->_param / 1000 - 3000;
 
-			if (g_sfxVolume <= -3000)
-				g_sfxVolume = -10000;
+			if (g_ngi->_sfxVolume <= -3000)
+				g_ngi->_sfxVolume = -10000;
 
 			break;
 
@@ -673,6 +672,13 @@ int CProject::enterScene(int sceneId) {
 int CProject::onKey(int key) {
 	warning("STUB/untested: CProject::onKey (4599E0): waits for CScene");
 	return 0;
+}
+
+// Project_hideCursor (4594C0)
+void CProject::hideCursor() {
+	CursorMan.showMouse(false);
+
+	warning("STUB/untested: CProject::hideCursor: findTextureById (48BA70) needs CRepository::load");
 }
 
 // Project_update (459060)

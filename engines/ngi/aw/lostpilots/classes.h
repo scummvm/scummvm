@@ -1518,7 +1518,7 @@ public:
 	Common::Array<CSerializable *> _passages;       // m_aPassages (+172), CPassage
 	Common::List<ModalEntry> _modals;               // the modal stack (+192)
 	CRepository *_currentRepo;                      // (+216)
-	int _flags;                                     // (+220)
+	int _screenBlock;                               // the screen of the original (Block at +220), 1 once the project owns it
 	int _idCommonScene;                             // m_nIdCommonScene (+224)
 	int _idInvScene;                                // m_nIdInvScene (+228)
 	int _idEnterMenuSnd;                            // m_nIdEnterMenuSnd (+232)
@@ -1527,6 +1527,7 @@ public:
 	Popovich::CSymbolTable _symbols;                // the ids of the header file (+296)
 	int _timeAccum;                                 // ms since the last scene update (+536)
 	int _debugFlag;                                 // toggled by the key 31 (+540)
+	int _sceneDebugFlag;                            // toggled by Alt+S, handed to Scene_setDebug (+548)
 	int _physicsFlag;                               // toggled by the key 32 (+544), 1 at the start
 	CGameObject *_draggedHero;                      // the hero of the key 34 (+552)
 	GameVar *_music;                                // the MUSIC node of the file (+556)
@@ -1574,6 +1575,7 @@ public:
 	int changeSceneTo(int sceneA, int sceneB);                      // Project_changeSceneTo (459D60)
 	int enterScene(int sceneId);                                    // Project_enterScene (458E10)
 	int onKey(int key);                                             // Project_onKey (4599E0)
+	void hideCursor();                                              // Project_hideCursor (4594C0)
 	void update(uint ms);                                           // Project_update (459060)
 	void runModalRecursive(CAwModalObject *object);                 // Project_runModalRecursive (459270)
 	void runModalChain();                                           // Project_runModalChain (459190)

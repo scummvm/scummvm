@@ -50,9 +50,11 @@ public:
 	bool updateDue(uint32 elapsed) override;
 	uint32 frameMs() override;
 	bool hasOwnTiming() override { return true; }
+	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override;
 	void updateCursorCommon() override;
 	void closeModalObject() override;
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
+	bool updateScreen(uint32 elapsed) override;
 };
 
 GameModule *createModule(NGIEngine *vm);

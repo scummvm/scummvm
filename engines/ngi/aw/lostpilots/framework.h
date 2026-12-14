@@ -60,6 +60,12 @@ void GameLoader_freeMem();
 bool updateEvents();
 // frame_tick (413DF0): true when a frame has to be run, elapsedMs since the last one
 bool updateDue(uint32 elapsedMs);
+// frame_tick (413DF0) with project_update (413DD0) and frame_render (413D00)
+void updateScreen(uint32 elapsedMs);
+// dword_5161C0: the step mode of the debug key
+extern int g_stepMode;
+// CInputController_onKey (45C7E0)
+void CInputController_onKey(CInputController *controller, int msg, int wParam, int lParam);
 extern int g_frameMs; // the measured frame time that is handed to the update (the physics step is ms * 0.001)
 // The scene object of a scene id
 Scene *createSceneObject(int sceneId);

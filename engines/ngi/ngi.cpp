@@ -983,6 +983,11 @@ void NGIEngine::drawFrame(byte brightness) {
 }
 
 Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool redraw) {
+	if (_game->updateScreen(elapsed)) {
+		++_updateTicks;
+		return Common::kNoError;
+	}
+
 	const bool timedUpdates = _gameVersion >= 201501;
 	if (!timedUpdates) {
 		_mouseVirtX = _mouseScreenPos.x + _sceneRect.left;

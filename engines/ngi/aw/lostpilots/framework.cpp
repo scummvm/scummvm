@@ -19,24 +19,92 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/events.h"
 #include "common/system.h"
+#include "graphics/cursorman.h"
 
 #include "ngi/ngi.h"
-#include "ngi/interaction.h"
-#include "ngi/scene.h"
+#include "ngi/messages.h"
 #include "ngi/aw/lostpilots/framework.h"
 
 namespace NGI {
 
 namespace Lostpilots {
 
-int g_frameMs = 42;
+// the application project (vtable 4F5AB8): player data goes to the settings, no scene shows loading
+class CGameProject : public CProject {
+public:
+	// playerData_save (413FE0)
+	void saveProgress() override {
+		_playerData.saveSettings();
+	}
 
-// game_init (412770)
+	// splash_create (414020)
+	int drawNoScene() override {
+		static bool warned = false;
+
+		if (!warned)
+			warning("STUB/untested: CGameProject::drawNoScene (414020): the loading picture needs CAwPicture");
+
+		warned = true;
+
+		return 0;
+	}
+};
+
+// dword_514968: the frames rendered, dword_514970: the frame of the last mouse message
+static int g_frameCounter = 0;
+static int g_lastMouseFrame = 0;
+
+// the milliseconds of a frame: timer_setFps (413240) with the fps 480 of timer_calibrate (4132B0)
+static const uint32 kTickMs = 2;
+
+// the measured frame time that frame_tick hands to the update
+int g_frameMs = 2;
+
+// dword_5161C0: the step mode, the space makes one step
+int g_stepMode = 0;
+
+// ---- the start ----
+
+// project_enterMenu (413470)
+static void project_enterMenu(int value) {
+	CProject *project = getProject();
+
+	project->_enterMenuValue = value;
+
+	const int loaderPicture = project->_graphicIds._idLdrBgr;
+
+	project->_graphicIds._idLdrBgr = 0;
+	project->changeScene(401);
+	project->_graphicIds._idLdrBgr = loaderPicture;
+	project->hideCursor();
+}
+
+// game_init (413550); its stack objects (FpsIndicator, PathItem ...) are only made and freed
 bool load(int boot) {
-	warning("STUB/untested: Lostpilots::load");
-	return false;
+	NGIEngine *e = g_ngi;
+
+	CProject *project = new CGameProject();
+
+	// the screen of the project
+	project->_screenBlock = 1;
+
+	if (!project->loadFile("lostpilots.axml"))
+		return false;
+
+	// createRegistryEntries, PlayerData_registryIO: the settings are in ConfMan
+	project->_playerData.loadSettings();
+
+	e->_sfxVolume = ConfMan.hasKey("sfx_volume") ? ConfMan.getInt("sfx_volume") * 3000 / 255 - 3000 : 0;
+	Popovich::setMusicVolume(ConfMan.hasKey("music_volume") ? ConfMan.getInt("music_volume") : 255);
+
+	warning("STUB/untested: the key table of the registry (CInputController_registryIO 45CBF0) is not ported yet");
+
+	project_enterMenu(e->_flgPlayIntro ? 1 : 0);
+
+	return true;
 }
 
 bool doSetScene(const Entrance &entrance) {
@@ -49,24 +117,22 @@ bool restartGame() {
 	return false;
 }
 
+// game_shutdown/app_shutdown (413BA0): the project is released
 void GameLoader_freeMem() {
-	warning("STUB/untested: Lostpilots::GameLoader_freeMem");
+	delete getProject();
 }
 
-// mainWindowProc: the stub only drains the events
-bool updateEvents() {
-	Common::Event event;
-	Common::EventManager *eventMan = g_system->getEventManager();
+// settings_save (413960): the values of the registry are in ConfMan
+void storeVolumeToRegistry() {
+	CProject *project = getProject();
 
-	while (eventMan->pollEvent(event)) {
-	}
+	if (!project)
+		return;
 
-	return false;
-}
+	project->_playerData.saveSettings();
 
-// frame_tick (413DF0)
-bool updateDue(uint32 elapsedMs) {
-	return elapsedMs >= 33;
+	ConfMan.setInt("sfx_volume", CLIP((g_ngi->_sfxVolume + 3000) * 255 / 3000, 0, 255));
+	ConfMan.setInt("music_volume", Popovich::getMusicVolume());
 }
 
 Scene *createSceneObject(int sceneId) {
@@ -82,16 +148,226 @@ void messageQueueCallback1(MessageQueue *queue, int par) {
 	warning("STUB/untested: Lostpilots::messageQueueCallback1");
 }
 
+// the modals are in the project (CProject::_modals), the engine has none
 void modalClosed() {
-	warning("STUB/untested: Lostpilots::modalClosed");
 }
 
 bool canSaveGame() {
 	return false;
 }
 
-void storeVolumeToRegistry() {
-	warning("STUB/untested: Lostpilots::storeVolumeToRegistry");
+// ---- the frame ----
+
+// frame_tick (413DF0): a frame is due when the frame time (2 ms) has passed
+bool updateDue(uint32 elapsedMs) {
+	if (elapsedMs < kTickMs)
+		return false;
+
+	g_frameMs = elapsedMs;
+
+	return true;
+}
+
+// frame_render (413D00)
+static void frame_render() {
+	CProject *project = getProject();
+
+	if (project) {
+		project->runModalChain();
+	} else {
+		// the text "Hello World!" of the original needs the font of the project
+		vrtRectangle(3289750, 300, 100, 500, 150);
+	}
+
+	g_frameCounter++;
+	g_ngi->presentRect(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+}
+
+// frame_tick (413DF0) and project_update (413DD0): the update with the measured ms, then the render
+void updateScreen(uint32 elapsedMs) {
+	CProject *project = getProject();
+
+	if (project)
+		project->update(elapsedMs);
+
+	frame_render();
+}
+
+// ---- the window procedure (412970) ----
+
+// the Windows virtual key code of a key; 0 for the keys that the game does not know
+static int vkCode(const Common::KeyState &key) {
+	const Common::KeyCode code = key.keycode;
+
+	if (code >= Common::KEYCODE_a && code <= Common::KEYCODE_z)
+		return 'A' + (code - Common::KEYCODE_a);
+
+	if (code >= Common::KEYCODE_0 && code <= Common::KEYCODE_9)
+		return '0' + (code - Common::KEYCODE_0);
+
+	if (code >= Common::KEYCODE_F1 && code <= Common::KEYCODE_F12)
+		return 112 + (code - Common::KEYCODE_F1);
+
+	switch (code) {
+	case Common::KEYCODE_BACKSPACE:
+		return 8;
+	case Common::KEYCODE_TAB:
+		return 9;
+	case Common::KEYCODE_RETURN:
+	case Common::KEYCODE_KP_ENTER:
+		return 13;
+	case Common::KEYCODE_LSHIFT:
+	case Common::KEYCODE_RSHIFT:
+		return 16;
+	case Common::KEYCODE_LCTRL:
+	case Common::KEYCODE_RCTRL:
+		return 17;
+	case Common::KEYCODE_LALT:
+	case Common::KEYCODE_RALT:
+		return 18;
+	case Common::KEYCODE_ESCAPE:
+		return 27;
+	case Common::KEYCODE_SPACE:
+		return 32;
+	case Common::KEYCODE_LEFT:
+		return 37;
+	case Common::KEYCODE_UP:
+		return 38;
+	case Common::KEYCODE_RIGHT:
+		return 39;
+	case Common::KEYCODE_DOWN:
+		return 40;
+	default:
+		return 0;
+	}
+}
+
+// CInputController_onKey (45C7E0): the key table of the project makes the message
+void CInputController_onKey(CInputController *controller, int msg, int wParam, int lParam) {
+	warning("STUB/untested: CInputController_onKey (45C7E0): key %d", wParam);
+}
+
+// menu_openDialog01 (413CE0)
+static void menu_openDialog01() {
+	getProject()->enterScene(10100);
+}
+
+// WM_KEYDOWN (256) and WM_SYSKEYDOWN (260)
+static void onKeyDown(int vk, bool repeat, bool sys) {
+	CProject *project = getProject();
+
+	if (sys) {
+		if (!repeat) {
+			CInputController_onKey(&project->_inpCtl, 256, vk, repeat ? 0x40000000 : 0);
+
+			if (vk == 83) {
+				project->_sceneDebugFlag = project->_sceneDebugFlag == 0;
+
+				CAwModalObject *scene = project->getCurrentSceneEntry();
+
+				if (scene)
+					warning("STUB/untested: Scene_toggleDebug (44FDF0) of Alt+S");
+			}
+		}
+
+		return;
+	}
+
+	if (repeat && vk != 32)
+		return;
+
+	const int lParam = repeat ? 0x40000000 : 0;
+
+	if (vk == 27) {
+		if (project->isMenuScene())
+			menu_openDialog01();
+		else
+			CInputController_onKey(&project->_inpCtl, 256, 27, lParam);
+	} else if (vk == 32) {
+		// dword_5161C0: the step mode stops the time, the space makes one step
+		if (g_stepMode)
+			project->update(kTickMs);
+		else if (!repeat)
+			CInputController_onKey(&project->_inpCtl, 256, 32, lParam);
+	} else {
+		// cheat_typeChar (4128D0): the typed cheat words are not ported yet
+		CInputController_onKey(&project->_inpCtl, 256, vk, lParam);
+	}
+}
+
+// the mouse messages of WM_LBUTTONDOWN (513), WM_LBUTTONUP (514) and WM_RBUTTONDOWN (516)
+static void onMouse(int messageNum, const Common::Point &pos, bool down) {
+	if (g_frameCounter - g_lastMouseFrame < 1)
+		return;
+
+	WinPoint scroll;
+
+	scroll.x = 0;
+	scroll.y = 0;
+
+	CAwModalObject *scene = getCurrentSceneEntry();
+
+	if (scene)
+		scene->getScrollPos(&scroll);
+
+	Command *cmd = new Command(0, 17, messageNum, 0, 0, 0, 1, 0, 0, 0);
+
+	cmd->_x = pos.x;
+	cmd->_y = pos.y;
+	cmd->_sceneClickX = scroll.x + pos.x;
+	cmd->_sceneClickY = scroll.y + pos.y;
+	cmd->_excFlags |= 2;
+	cmd->sendMessage();
+
+	g_lastMouseFrame = g_frameCounter;
+}
+
+// the events of the window; false: no redraw is asked for
+bool updateEvents() {
+	Common::Event event;
+	Common::EventManager *eventMan = g_system->getEventManager();
+
+	while (eventMan->pollEvent(event)) {
+		if (!getProject())
+			continue;
+
+		switch (event.type) {
+		case Common::EVENT_KEYDOWN: {
+			const int vk = vkCode(event.kbd);
+
+			if (vk)
+				onKeyDown(vk, event.kbdRepeat, vk == 18);
+
+			break;
+		}
+
+		case Common::EVENT_KEYUP: {
+			const int vk = vkCode(event.kbd);
+
+			if (vk)
+				CInputController_onKey(&getProject()->_inpCtl, 257, vk, 0);
+
+			break;
+		}
+
+		case Common::EVENT_LBUTTONDOWN:
+			onMouse(29, event.mouse, true);
+			break;
+
+		case Common::EVENT_LBUTTONUP:
+			onMouse(30, event.mouse, false);
+			break;
+
+		case Common::EVENT_RBUTTONDOWN:
+			onMouse(38, event.mouse, true);
+			break;
+
+		default:
+			break;
+		}
+	}
+
+	return false;
 }
 
 } // End of namespace Lostpilots

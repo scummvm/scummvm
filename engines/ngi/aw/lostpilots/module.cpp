@@ -80,6 +80,11 @@ uint32 Module::frameMs() {
 	return g_frameMs;
 }
 
+// frame_tick: the loop of the original does not wait, a frame is due every 2 ms
+uint32 Module::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
+	return 1;
+}
+
 void Module::updateCursorCommon() {
 	Lostpilots::updateCursorCommon();
 }
@@ -91,6 +96,12 @@ void Module::closeModalObject() {
 // the virtual screen of Ngi32 is 32 bit (ngiTuneDirectDraw 10001A80) whatever the host has
 Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
 	return Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
+}
+
+// frame_tick (413DF0): the project updates and draws, there is no game loader
+bool Module::updateScreen(uint32 elapsed) {
+	Lostpilots::updateScreen(elapsed);
+	return true;
 }
 
 Scene *Module::createScene(int sceneId) {
