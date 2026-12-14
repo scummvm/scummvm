@@ -1564,6 +1564,14 @@ public:
 class CHeroTrigger : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::String _objectClass = "CHero";	// +272: the class name of the CRuntimeClass at +272
+	int _heroesNeed = 0;			// +276
+	int _maxActivations = 0;		// +280
+	int _eventsLeft = 0;			// +284
+	Command _event;			// +288
+	int _timeElapsed = 0;		// +360
+	int _heroesCount = 0;			// +364
+
 	virtual int serialize(GameVar *node, int save, int flag); // CHeroTrigger_vf5 (4720A0)
 	virtual int update(int ms); // CHeroTrigger_vf8 (472230)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CHeroTrigger_vf9 (472390)
@@ -1576,6 +1584,11 @@ public:
 class CDialogTrigger : public CHeroTrigger {
 	LP_RUNTIME_CLASS()
 public:
+	CDialogSequence *_dialog = nullptr;	// +368 (embedded in the original)
+
+	CDialogTrigger();			// CDialogTrigger_ctor (472560)
+	~CDialogTrigger();			// CDialogTrigger_dtor (4725D0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CDialogTrigger_vf5 (472670)
 	virtual int handleMessage(Command *cmd, int parId); // CDialogTrigger_vf6 (4727C0)
 	virtual int update(int ms); // CDialogTrigger_vf8 (472770)
@@ -2619,6 +2632,14 @@ public:
 class CProximityTrigger : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::String _objectClass;	// +272
+	int _maxActivations = 0;	// +280
+	int _activationsLeft = 0;	// +284
+	Command _event;		// +288
+
+	// CProximityTrigger_fire (471F00)
+	void fire(CGameObject *object);
+
 	virtual int serialize(GameVar *node, int save, int flag); // CProximityTrigger_vf5 (471D60)
 	virtual int update(int ms); // CProximityTrigger_vf8 (471EA0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CHeroTrigger_vf9 (472390)
@@ -2630,6 +2651,17 @@ public:
 class CSpawner : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _spawnFlags = 0;		// +272
+	int _idSrcObject = 0;		// +276
+	int _idSrcScene = 0;		// +280
+	int _maxSpawns = 0;		// +284
+	int _spawnsLeft = 0;		// +288
+	int _heroFlags = 0;		// +292
+
+	// CSpawner_spawn (472B30), CSpawner_findOrAddSource (472C20)
+	void spawn();
+	void findOrAddSource();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CSpawner_vf5 (472900)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CSpawner_vf9 (472A60)
 	virtual int postLoad(); // CSpawner_vf13 (472CD0)
@@ -3054,6 +3086,9 @@ public:
 class CScrollBindingZone : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _bindingX = 0;	// +272
+	int _bindingY = 0;	// +276
+
 	virtual int serialize(GameVar *node, int save, int flag); // ScrollBindingZone_serialize (47ECA0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // ScrollBindingZone_drawDebug (47ED70)
 };
@@ -3064,6 +3099,8 @@ public:
 class CScrollBindingController : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CSerializable *> _zones;	// +276: CScrollBindingZone
+
 	virtual int serialize(GameVar *node, int save, int flag); // ScrollBindingController_serialize (47F010)
 	virtual int update(int ms); // ScrollBindingController_update (47F2D0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // ScrollBindingController_drawDebug (47F390)

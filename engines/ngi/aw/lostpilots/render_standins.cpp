@@ -43,11 +43,6 @@ static void standin(const char *name) {
 	warning("STUB/untested: %s (stand-in)", name);
 }
 
-int CHeroTrigger_getFlag284(CGameObject *trigger) {
-	standin("CHeroTrigger +284");
-	return 0;
-}
-
 int CMovementId_getId(CMovementId *movement) {
 	standin("CMovementId +8");
 	return 0;

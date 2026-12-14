@@ -88,99 +88,9 @@ int CFloatingPlatform::removeLine() {
 	return 0;
 }
 
-// CHeroTrigger_vf5 (4720A0)
-int CHeroTrigger::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CHeroTrigger::serialize (4720A0)");
-	return 0;
-}
-
-// CHeroTrigger_vf8 (472230)
-int CHeroTrigger::update(int ms) {
-	warning("STUB/untested: CHeroTrigger::update (472230)");
-	return 0;
-}
-
-// CHeroTrigger_vf9 (472390)
-int CHeroTrigger::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CHeroTrigger::debugDraw (472390)");
-	return 0;
-}
-
-// CHeroTrigger_vf16 (472370)
-int CHeroTrigger::fire() {
-	warning("STUB/untested: CHeroTrigger::fire (472370)");
-	return 0;
-}
-
-// CDialogTrigger_vf5 (472670)
-int CDialogTrigger::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CDialogTrigger::serialize (472670)");
-	return 0;
-}
-
-// CDialogTrigger_vf6 (4727C0)
-int CDialogTrigger::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CDialogTrigger::handleMessage (4727C0)");
-	return 0;
-}
-
-// CDialogTrigger_vf8 (472770)
-int CDialogTrigger::update(int ms) {
-	warning("STUB/untested: CDialogTrigger::update (472770)");
-	return 0;
-}
-
-// CDialogTrigger_vf13 (472640)
-int CDialogTrigger::postLoad() {
-	warning("STUB/untested: CDialogTrigger::postLoad (472640)");
-	return 0;
-}
-
-// CDialogTrigger_vf16 (472740)
-int CDialogTrigger::fire() {
-	warning("STUB/untested: CDialogTrigger::fire (472740)");
-	return 0;
-}
-
 // AwDlgCreditsMenu_open (447D10)
 int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CDlgCreditsMenu::open (447D10)");
-	return 0;
-}
-
-// CProximityTrigger_vf5 (471D60)
-int CProximityTrigger::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CProximityTrigger::serialize (471D60)");
-	return 0;
-}
-
-// CProximityTrigger_vf8 (471EA0)
-int CProximityTrigger::update(int ms) {
-	warning("STUB/untested: CProximityTrigger::update (471EA0)");
-	return 0;
-}
-
-// CHeroTrigger_vf9 (472390)
-int CProximityTrigger::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CProximityTrigger::debugDraw (472390)");
-	return 0;
-}
-
-// CSpawner_vf5 (472900)
-int CSpawner::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSpawner::serialize (472900)");
-	return 0;
-}
-
-// CSpawner_vf9 (472A60)
-int CSpawner::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CSpawner::debugDraw (472A60)");
-	return 0;
-}
-
-// CSpawner_vf13 (472CD0)
-int CSpawner::postLoad() {
-	warning("STUB/untested: CSpawner::postLoad (472CD0)");
 	return 0;
 }
 
@@ -353,36 +263,6 @@ int CMovingBlock::createLine() {
 
 // nullsub_1 (401A30)
 int CMovingBlock::removeLine() {
-	return 0;
-}
-
-// ScrollBindingZone_serialize (47ECA0)
-int CScrollBindingZone::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CScrollBindingZone::serialize (47ECA0)");
-	return 0;
-}
-
-// ScrollBindingZone_drawDebug (47ED70)
-int CScrollBindingZone::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CScrollBindingZone::debugDraw (47ED70)");
-	return 0;
-}
-
-// ScrollBindingController_serialize (47F010)
-int CScrollBindingController::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CScrollBindingController::serialize (47F010)");
-	return 0;
-}
-
-// ScrollBindingController_update (47F2D0)
-int CScrollBindingController::update(int ms) {
-	warning("STUB/untested: CScrollBindingController::update (47F2D0)");
-	return 0;
-}
-
-// ScrollBindingController_drawDebug (47F390)
-int CScrollBindingController::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CScrollBindingController::debugDraw (47F390)");
 	return 0;
 }
 

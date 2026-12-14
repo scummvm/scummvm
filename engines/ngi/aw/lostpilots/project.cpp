@@ -915,7 +915,7 @@ int CProject::onKey(int key) {
 
 		for (uint i = 0; i < Scene_getChildCount(entry); i++) {
 			if (isKindOf(Scene_getChild(entry, i), "CSpawner"))
-				warning("STUB/untested: CSpawner_findOrAddSource (472C20) of the key 39");
+				static_cast<CSpawner *>(Scene_getChild(entry, i))->findOrAddSource();
 
 			entry = static_cast<CScene *>(getCurrentSceneEntry());
 		}
