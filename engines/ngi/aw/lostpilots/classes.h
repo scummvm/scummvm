@@ -1708,6 +1708,15 @@ public:
 class CLoc4Doberman : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	byte _jumpPhase = 0;			// +744
+	float _minFlyingSpeed = 4.0f;		// +748
+
+	CLoc4Doberman();			// CLoc4Doberman_ctor (40DDE0)
+	CLoc4Doberman(const CLoc4Doberman &src);	// CLoc4Doberman_ctorCopy (40DEB0)
+	void jump();				// CLoc4Doberman_jump (40E250)
+	CGameObject *findTarget();		// CLoc4Doberman_findTarget (40E8B0)
+	bool isTargetInReach(CGameObject *target);	// CLoc4Doberman_isTargetInReach (40E970)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4Doberman_vf5 (40DF00)
 	virtual int update(int ms); // CLoc4Doberman_vf8 (40DFF0)
 	virtual int postLoad(); // CLoc4Doberman_vf13 (40DFC0)

@@ -3057,6 +3057,322 @@ int CLoc4Sniper::takeDamage(int damage, int type) {
 	return result;
 }
 
+// ---- CLoc4Doberman ----
+
+// dword_514864: the height that the jump of the doberman is lifted by
+static const int kDobermanLift = 36;
+
+// CLoc4Doberman_ctor (40DDE0)
+CLoc4Doberman::CLoc4Doberman() {
+	_abortFrame = 2;
+}
+
+// CLoc4Doberman_ctorCopy (40DEB0)
+CLoc4Doberman::CLoc4Doberman(const CLoc4Doberman &src) : CChasingEnemy(src) {
+	_jumpPhase = src._jumpPhase;
+	_abortFrame = -1;
+}
+
+// CLoc4Doberman_clone (40DE20)
+CGameObject *CLoc4Doberman::clone() {
+	return new CLoc4Doberman(*this);
+}
+
+// CLoc4Doberman_vf5 (40DF00)
+int CLoc4Doberman::serialize(GameVar *node, int save, int flag) {
+	CChasingEnemy::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_jumpPhase = Serializable_getInt(node, "m_cJumpPhase");
+	_minFlyingSpeed = (float)Serializable_getFloat(node, "m_fMinFlyingSpeed");
+
+	if (_minFlyingSpeed == 0.0)
+		_minFlyingSpeed = 4.0f;
+
+	return 0;
+}
+
+// CLoc4Doberman_vf13 (40DFC0)
+int CLoc4Doberman::postLoad() {
+	if (!CChasingEnemy::postLoad())
+		return 0;
+
+	_collideBits |= 0x10;
+
+	return 1;
+}
+
+// CLoc4Doberman_vf21 (40E840)
+int CLoc4Doberman::activate(int invId) {
+	_enemyFlags &= ~0x100;
+
+	return 1;
+}
+
+// CLoc4Doberman_vf23 (40E770)
+int CLoc4Doberman::afterMove(int ms) {
+	return CPhysicalObject::afterMove(ms);
+}
+
+// CLoc4Doberman_vf26 (40E780)
+int CLoc4Doberman::takeDamage(int damage, int type) {
+	if (!CChasingEnemy::takeDamage(damage, type))
+		return 0;
+
+	setGravityMode(1);
+
+	if (hasMovement()) {
+		_jumpPhase = 0;
+		setForce(LPPoint());
+		_chaseTarget = nullptr;
+	}
+
+	return 1;
+}
+
+// CLoc4Doberman_vf31 (40E9F0)
+int CLoc4Doberman::canAttack() {
+	return CChasingEnemy::canAttack();
+}
+
+// CLoc4Doberman_vf37 (40E860)
+int CLoc4Doberman::startPathWalk() {
+	if (!_curMoveId) {
+		if (_enemyFlags & 1) {
+			if (!_jumpPhase)
+				startMovement(getMoveId(1, 0));
+		} else if (!_jumpPhase) {
+			startMovement(getMoveId(2, 0));
+		}
+	}
+
+	return _curMoveId;
+}
+
+// CLoc4Doberman_isTargetInReach (40E970)
+bool CLoc4Doberman::isTargetInReach(CGameObject *target) {
+	if (!target || !(target->_flags & 1) || !(static_cast<CPhysicalObject *>(target)->_collideBits & _categoryBits))
+		return false;
+
+	const WinRect rect = CVisibleObject_getRect(static_cast<CVisibleObject *>(target));
+
+	return rect.right - rect.left >= rect.bottom - rect.top;
+}
+
+// CLoc4Doberman_findTarget (40E8B0)
+CGameObject *CLoc4Doberman::findTarget() {
+	if (odeBodyGetLinearVel(_body)[1] <= 0.0)
+		return nullptr;
+
+	int x = 0;
+
+	for (int i = 0; i < 2; i++) {
+		const int y = kDobermanLift + CVisibleObject_getRect(this).bottom;
+
+		if (i == 0) {
+			WinPoint pos;
+
+			getPosition(&pos);
+			x = pos.x;
+		} else {
+			x = CVisibleObject_getRect(this).left;
+		}
+
+		CGameObject *target = getCurrentScene()->findObjectInCell(x, y, nullptr, nullptr, 8);
+
+		if (isTargetInReach(target))
+			return target;
+	}
+
+	return nullptr;
+}
+
+// CLoc4Doberman_jump (40E250)
+void CLoc4Doberman::jump() {
+	WinPoint pos;
+
+	if (_jumpPhase == 1) {
+		if (hasMovement())
+			return;
+
+		getPosition(&pos);
+		moveBodyTo(_offX + pos.x, _offY + pos.y);
+		_offX = 0;
+		_offY = 0;
+
+		if (_enemyFlags & 1) {
+			const double speed = -(double)_jumpVel;
+
+			odeBodySetLinearVel(_body, speed, speed, 0.0);
+			startMovement(getMoveId(25, 0));
+		} else if (_enemyFlags & 2) {
+			odeBodySetLinearVel(_body, (double)_jumpVel, -(double)_jumpVel, 0.0);
+			startMovement(getMoveId(30, 0));
+		}
+
+		_jumpPhase = 2;
+	} else if (_jumpPhase == 2) {
+		const float vy = (float)odeBodyGetLinearVel(_body)[1];
+
+		if (odeBodyGetLinearVel(_body)[1] < 0.0 && _minFlyingSpeed > fabs(vy))
+			odeBodySetLinearVel(_body, odeBodyGetLinearVel(_body)[0], -(double)vy, 0.0);
+
+		CGameObject *target = findTarget();
+
+		if (target || (_flags & 0x10)) {
+			setForce(LPPoint());
+			setGravityMode(0);
+			odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+			resetToStatics();
+
+			if (target) {
+				getPosition(&pos);
+
+				const int lift = pos.y - CVisibleObject_getRect(this).bottom;
+				const int y = CVisibleObject_getRect(this).top + lift - kDobermanLift;
+
+				getPosition(&pos);
+				moveBodyTo(pos.x, y);
+				playMovement(getMoveId((_enemyFlags & 1) ? 28 : 33, 0), 0);
+			} else {
+				_offX = 0;
+				_offY = 0;
+			}
+
+			_jumpPhase = 3;
+		}
+	} else if (_jumpPhase == 3) {
+		if (hasMovement())
+			return;
+
+		if (_offX && _offY) {
+			getPosition(&pos);
+			moveBodyTo(_offX + pos.x, _offY + pos.y);
+			_offX = 0;
+			_offY = 0;
+		}
+
+		setGravityMode(1);
+
+		if (canAttack()) {
+			// guard: the chase target may be missing
+			if (_chaseTarget) {
+				WinPoint targetPos;
+
+				_enemyFlags &= ~3;
+				static_cast<CPhysicalObject *>(_chaseTarget)->getPosition(&targetPos);
+				getPosition(&pos);
+				_enemyFlags |= (targetPos.x >= pos.x) ? 2 : 1;
+			}
+
+			_enemyFlags |= 8;
+			playMovement(getMoveId((_enemyFlags & 1) ? 4 : 5, 0), 0);
+			_jumpPhase = 0;
+		} else if (_enemyFlags & 1) {
+			if (getMoveId(1, 0)) {
+				startMovement(getMoveId(1, 0));
+				_jumpPhase = 0;
+
+				return;
+			}
+
+			setStaticsOfMovement(getMoveId(4, 0));
+			_offX = 0;
+			_offY = 0;
+			_jumpPhase = 0;
+		} else {
+			if (getMoveId(1, 0)) {
+				startMovement(getMoveId(2, 0));
+				_jumpPhase = 0;
+
+				return;
+			}
+
+			setStaticsOfMovement(getMoveId(5, 0));
+			_offX = 0;
+			_offY = 0;
+			_jumpPhase = 0;
+		}
+	}
+}
+
+// CLoc4Doberman_vf8 (40DFF0)
+int CLoc4Doberman::update(int ms) {
+	if (_delay > 0)
+		_delay -= ms;
+
+	if (_enemyFlags & 0x130) {
+		if (_enemyFlags & 0x10) {
+			if (_curFrame > _abortFrame && findChaseTarget())
+				resetToStatics();
+
+			if (!hasMovement()) {
+				_enemyFlags &= ~0x10;
+
+				if (!(_enemyFlags & 0x20))
+					startMovement(getMoveId((_enemyFlags & 1) ? 1 : 2, 0));
+			}
+		} else if ((_enemyFlags & 0x20) && !hasMovement()) {
+			removeFromProject();
+
+			return 0;
+		}
+
+		return CCharacter::update(ms);
+	}
+
+	if (_jumpPhase) {
+		jump();
+
+		return CCharacter::update(ms);
+	}
+
+	if (!(_enemyFlags & 8)) {
+		_chaseTarget = findChaseTarget();
+
+		if (_chaseTarget) {
+			WinPoint targetPos;
+			WinPoint pos;
+
+			_enemyFlags &= ~3;
+			resetToStatics();
+			static_cast<CPhysicalObject *>(_chaseTarget)->getPosition(&targetPos);
+			getPosition(&pos);
+
+			int movementId;
+
+			if (targetPos.x >= pos.x) {
+				_enemyFlags |= 2;
+				movementId = getMoveId(29, 0);
+			} else {
+				_enemyFlags |= 1;
+				movementId = getMoveId(24, 0);
+			}
+
+			playMovement(movementId, 0);
+			_jumpPhase = 1;
+		}
+
+		return CCharacter::update(ms);
+	}
+
+	if (hasMovement()) {
+		Command *cmd = _ani->currMovement()->_curPhase->getCommand();
+
+		if (cmd && cmd->_cmd == 17 && cmd->_messageNum == 106 && _delay <= 0)
+			strike();
+
+		_enemyFlags |= 8;
+	} else {
+		startMovement(getMoveId((_enemyFlags & 1) ? 1 : 2, 0));
+		_enemyFlags &= ~8;
+	}
+
+	return CCharacter::update(ms);
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

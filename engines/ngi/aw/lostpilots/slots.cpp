@@ -92,60 +92,6 @@ int CChasingEnemy::onDeathEnd() {
 	return 0;
 }
 
-// CLoc4Doberman_vf5 (40DF00)
-int CLoc4Doberman::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc4Doberman::serialize (40DF00)");
-	return 0;
-}
-
-// CLoc4Doberman_vf8 (40DFF0)
-int CLoc4Doberman::update(int ms) {
-	warning("STUB/untested: CLoc4Doberman::update (40DFF0)");
-	return 0;
-}
-
-// CLoc4Doberman_vf13 (40DFC0)
-int CLoc4Doberman::postLoad() {
-	warning("STUB/untested: CLoc4Doberman::postLoad (40DFC0)");
-	return 0;
-}
-
-// CLoc4Doberman_clone (40DE20)
-CGameObject *CLoc4Doberman::clone() {
-	warning("STUB/untested: CLoc4Doberman::clone (40DE20)");
-	return nullptr;
-}
-
-// CLoc4Doberman_vf21 (40E840)
-int CLoc4Doberman::activate(int invId) {
-	warning("STUB/untested: CLoc4Doberman::activate (40E840)");
-	return 0;
-}
-
-// CLoc4Doberman_vf23 (40E770)
-int CLoc4Doberman::afterMove(int ms) {
-	warning("STUB/untested: CLoc4Doberman::afterMove (40E770)");
-	return 0;
-}
-
-// CLoc4Doberman_vf26 (40E780)
-int CLoc4Doberman::takeDamage(int damage, int type) {
-	warning("STUB/untested: CLoc4Doberman::takeDamage (40E780)");
-	return 0;
-}
-
-// CLoc4Doberman_vf31 (40E9F0)
-int CLoc4Doberman::canAttack() {
-	warning("STUB/untested: CLoc4Doberman::canAttack (40E9F0)");
-	return 0;
-}
-
-// CLoc4Doberman_vf37 (40E860)
-int CLoc4Doberman::startPathWalk() {
-	warning("STUB/untested: CLoc4Doberman::startPathWalk (40E860)");
-	return 0;
-}
-
 // CLoc4Prisoner_vf5 (40F0D0)
 int CLoc4Prisoner::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Prisoner::serialize (40F0D0)");
