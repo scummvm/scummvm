@@ -619,6 +619,9 @@ public:
 class CAnimatedObject : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	CAnimatedObject();
+	CAnimatedObject(const CAnimatedObject &src);
+	~CAnimatedObject();
 	// Members
 	int _idBaseStatics = 0; // +280
 	int _offX = 0; // +284
@@ -2137,7 +2140,7 @@ public:
 	// CDxPhase_loadTexture (45F140), draw (45F310), drawStretched (45F4E0), release (45F6E0)
 	bool loadTexture(const Common::String &file);
 	void draw(float x, float y);
-	void drawStretched(const Common::Rect &rect, bool stretchX, bool stretchY);
+	void drawStretched(const WinRect &rect, bool stretchX, bool stretchY);
 	void release();
 	virtual int serialize(GameVar *node, int save, int flag); // CDxPhase_vf5 (45F010)
 	virtual int ensureTexture(); // CDxPhase_vf6 (45F700)
@@ -2158,7 +2161,7 @@ public:
 	// CDxMovement_clearPhases (45FB50) .. copyFrom (45FC80)
 	void clearPhases();
 	void draw(const WinPoint *offset);
-	void drawStretched(const Common::Rect &rect, bool stretchX, bool stretchY);
+	void drawStretched(const WinRect &rect, bool stretchX, bool stretchY);
 	void advance(int ms);
 	void copyFrom(const CDxMovement &src);
 	virtual int serialize(GameVar *node, int save, int flag); // CDxMovement_vf5 (45F8A0)
@@ -2257,6 +2260,8 @@ public:
 class CDxAnimatedObject : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	CDxAnimatedObject();
+	~CDxAnimatedObject();
 	// Members
 	CDxMovement _movement; // +280
 	int _dxAniFlags = 19; // +332
@@ -2293,6 +2298,9 @@ public:
 class CMovingAni : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	CMovingAni();
+	~CMovingAni();
+	CMovingAni(const CMovingAni &src);
 	// Members
 	CFloatPoint _speed; // +328
 	virtual int serialize(GameVar *node, int save, int flag); // CMovingAni_vf5 (462730)
@@ -2306,6 +2314,8 @@ public:
 class CFish : public CMovingAni {
 	LP_RUNTIME_CLASS()
 public:
+	CFish();
+	CFish(const CFish &src);
 	// Members
 	Common::Array<int> _movementIds; // +360
 	int _currentDelay = 0; // +380

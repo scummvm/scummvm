@@ -426,7 +426,7 @@ void CDxPhase::draw(float x, float y) {
 }
 
 // CDxPhase_drawStretched (45F4E0)
-void CDxPhase::drawStretched(const Common::Rect &rect, bool stretchX, bool stretchY) {
+void CDxPhase::drawStretched(const WinRect &rect, bool stretchX, bool stretchY) {
 	if (!_texture)
 		return;
 
@@ -526,7 +526,7 @@ void CDxMovement::draw(const WinPoint *offset) {
 }
 
 // CDxMovement_drawStretched (45FBF0)
-void CDxMovement::drawStretched(const Common::Rect &rect, bool stretchX, bool stretchY) {
+void CDxMovement::drawStretched(const WinRect &rect, bool stretchX, bool stretchY) {
 	if (!_phases.empty())
 		_phases[_curPhase]->drawStretched(rect, stretchX, stretchY);
 }

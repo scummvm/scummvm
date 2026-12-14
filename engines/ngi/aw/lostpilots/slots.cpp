@@ -3153,51 +3153,9 @@ int CAwPicture::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// CAnimatedObject_vf5 (461970)
-int CAnimatedObject::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CAnimatedObject::serialize (461970)");
-	return 0;
-}
-
-// CAnimatedObject_vf8 (461880)
-int CAnimatedObject::update(int ms) {
-	warning("STUB/untested: CAnimatedObject::update (461880)");
-	return 0;
-}
-
 // CAwDynamicDxPicture_vf9 (45EA20)
 int CAnimatedObject::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAnimatedObject::debugDraw (45EA20)");
-	return 0;
-}
-
-// CAnimatedObject_vf13 (461BB0)
-int CAnimatedObject::postLoad() {
-	warning("STUB/untested: CAnimatedObject::postLoad (461BB0)");
-	return 0;
-}
-
-// CAnimatedObject_vf16 (461AF0)
-int CAnimatedObject::load() {
-	warning("STUB/untested: CAnimatedObject::load (461AF0)");
-	return 0;
-}
-
-// CAnimatedObject_vf18 (461670)
-int CAnimatedObject::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CAnimatedObject::draw (461670)");
-	return 0;
-}
-
-// CAnimatedObject_vf19 (461CC0)
-int CAnimatedObject::playMovement(int movementId, int cycled) {
-	warning("STUB/untested: CAnimatedObject::playMovement (461CC0)");
-	return 0;
-}
-
-// CAnimatedObject_vf20 (461B60)
-int CAnimatedObject::createAni(int a1) {
-	warning("STUB/untested: CAnimatedObject::createAni (461B60)");
 	return 0;
 }
 
@@ -3344,75 +3302,15 @@ int CBlinkingPicture::updateAlpha() {
 	return 0;
 }
 
-// CDxAnimatedObject_vf5 (462250)
-int CDxAnimatedObject::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CDxAnimatedObject::serialize (462250)");
-	return 0;
-}
-
-// CDxAnimatedObject_vf8 (462360)
-int CDxAnimatedObject::update(int ms) {
-	warning("STUB/untested: CDxAnimatedObject::update (462360)");
-	return 0;
-}
-
-// CDxAnimatedObject_vf16 (4622C0)
-int CDxAnimatedObject::load() {
-	warning("STUB/untested: CDxAnimatedObject::load (4622C0)");
-	return 0;
-}
-
-// CDxAnimatedObject_vf17 (462350)
-int CDxAnimatedObject::unload() {
-	warning("STUB/untested: CDxAnimatedObject::unload (462350)");
-	return 0;
-}
-
-// CDxAnimatedObject_vf18 (4623B0)
-int CDxAnimatedObject::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CDxAnimatedObject::draw (4623B0)");
-	return 0;
-}
-
-// CMovingAni_vf5 (462730)
-int CMovingAni::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CMovingAni::serialize (462730)");
-	return 0;
-}
-
-// CMovingAni_vf8 (462800)
-int CMovingAni::update(int ms) {
-	warning("STUB/untested: CMovingAni::update (462800)");
-	return 0;
-}
-
 // CMovingAni_vf9 (4628E0)
 int CMovingAni::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CMovingAni::debugDraw (4628E0)");
 	return 0;
 }
 
-// CFish_vf5 (462D10)
-int CFish::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CFish::serialize (462D10)");
-	return 0;
-}
-
-// CFish_vf8 (463070)
-int CFish::update(int ms) {
-	warning("STUB/untested: CFish::update (463070)");
-	return 0;
-}
-
 // CFish_vf9 (463190)
 int CFish::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CFish::debugDraw (463190)");
-	return 0;
-}
-
-// CFish_vf13 (463010)
-int CFish::postLoad() {
-	warning("STUB/untested: CFish::postLoad (463010)");
 	return 0;
 }
 

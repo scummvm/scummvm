@@ -20,11 +20,569 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/objects.h"
+#include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
 
 namespace NGI {
 
 namespace Lostpilots {
+
+// ---- CAnimatedObject ----
+
+// CAnimatedObject_ctor (4614B0)
+CAnimatedObject::CAnimatedObject() {
+}
+
+// CAnimatedObject_copyCtor (461540): the AniObject is not copied
+CAnimatedObject::CAnimatedObject(const CAnimatedObject &src) : CVisibleObject(src) {
+	_ani = nullptr;
+	_curFrame = src._curFrame;
+	_idBaseStatics = src._idBaseStatics;
+	_idCycledMove = src._idCycledMove;
+	_offX = src._offX;
+	_offY = src._offY;
+	_cycled = src._cycled;
+	_curMoveId = src._curMoveId;
+	_curStaticsId = src._curStaticsId;
+	_queueId = src._queueId;
+	_idCycledSnd = src._idCycledSnd;
+}
+
+// CAnimatedObject_dtor (4615E0): the queue is only looked up (44F7E0)
+CAnimatedObject::~CAnimatedObject() {
+	delete _ani;
+	_ani = nullptr;
+	_queueId = 0;
+}
+
+// CAnimatedObject_vf5 (461970)
+int CAnimatedObject::serialize(GameVar *node, int save, int flag) {
+	CVisibleObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idBaseStatics = Serializable_getInt(node, "m_nIdBaseStatics");
+	_idCycledMove = Serializable_getInt(node, "m_nIdCycledMove");
+	_curMoveId = Serializable_getInt(node, "m_nCurMoveId");
+	_curStaticsId = Serializable_getInt(node, "m_nCurStaticsId");
+	_cycled = Serializable_getInt(node, "m_bCycled");
+	_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
+
+	return _idCycledSnd;
+}
+
+// CAnimatedObject_vf16 (461AF0)
+int CAnimatedObject::load() {
+	if (_ani)
+		return 1;
+
+	_ani = lrCreateAniObject(_idVis);
+
+	return _ani != nullptr;
+}
+
+// CAnimatedObject_vf20 (461B60)
+int CAnimatedObject::createAni(int a1) {
+	if (_idVis) {
+		if (_ani)
+			return 1;
+
+		_ani = lrCreateAniObject(_idVis);
+	}
+
+	return _ani != nullptr;
+}
+
+// CAnimatedObject_vf13 (461BB0)
+int CAnimatedObject::postLoad() {
+	if (_idCycledMove) {
+		startMovement(_idCycledMove);
+	} else if (_curMoveId) {
+		playMovement(_curMoveId, _cycled);
+	} else if (_curStaticsId) {
+		setStatics(_curStaticsId);
+	}
+
+	_queueId = Scene_createQueue(getCurrentScene());
+
+	if (_idCycledSnd)
+		startSound(_idCycledSnd, 1);
+
+	return 1;
+}
+
+// CAnimatedObject_vf18 (461670)
+int CAnimatedObject::draw(void *screen, const WinPoint *offset) {
+	if (_idVis) {
+		if (_ani || (load(), _ani)) {
+			const WinPoint topLeft = _region.getTopLeft();
+
+			syncOffset(offset->x + topLeft.x, offset->y + topLeft.y);
+			_ani->render();
+		}
+	}
+
+	return CVisibleObject::draw(screen, offset);
+}
+
+// CAnimatedObject_hasMovement (461C20)
+bool CAnimatedObject::hasMovement() const {
+	return _ani && _ani->currMovement();
+}
+
+// CAnimatedObject_syncOffset (4616F0): follows the offsets of the phases of the movement
+void CAnimatedObject::syncOffset(int x, int y) {
+	if (_idBaseStatics) {
+		Movement *movement = _ani->currMovement();
+
+		if (movement) {
+			if (_curFrame != movement->_curFrame) {
+				_curFrame = movement->_curFrame;
+
+				const Common::Point phaseXY = movement->getCurrDynamicPhaseXY();
+
+				_offX += phaseXY.x;
+				_offY += phaseXY.y;
+
+				if (_curFrame - 1 < 0) {
+					const Common::Point defXY = movement->_prevStatic->getDefXY();
+
+					_offX -= defXY.x;
+					_offY -= defXY.y;
+					_offX += movement->_prevStepX;
+					_offY += movement->_prevStepY;
+				} else {
+					if (movement->_framePosOffsets.size() > (uint)movement->_curFrame) {
+						_offX += movement->_framePosOffsets[movement->_curFrame].x;
+						_offY += movement->_framePosOffsets[movement->_curFrame].y;
+					}
+
+					const Common::Point defXY = movement->getPhase(_curFrame - 1)->getDefXY();
+
+					_offX -= defXY.x;
+					_offY -= defXY.y;
+				}
+			}
+		} else {
+			_curFrame = -1;
+		}
+	}
+
+	_ani->setPos(_offX + x, _offY + y);
+}
+
+// CAnimatedObject_vf8 (461880)
+int CAnimatedObject::update(int ms) {
+	if (_ani) {
+		Movement *movement = _ani->currMovement();
+		const int before = movement ? movement->_curFrame : -1;
+
+		_ani->update(ms);
+
+		movement = _ani->currMovement();
+
+		const int after = movement ? movement->_curFrame : -1;
+
+		if (!hasMovement()) {
+			_curFrame = 0;
+			_curMoveId = 0;
+			_curStaticsId = _ani->currStatics()->_id;
+			_cycled = 0;
+		}
+
+		if (after != before && after >= 0 && movement->_curPhase->getCommand())
+			playMovementSound();
+	}
+
+	if (_queueId)
+		Scene_setQueueParams(getCurrentScene(), _queueId, (int)_region._pos._x, (int)_region._pos._y);
+
+	return 0;
+}
+
+// CAnimatedObject_setFrame (461C40)
+bool CAnimatedObject::setFrame(int frame) {
+	if (!_ani)
+		return false;
+
+	Movement *movement = _ani->currMovement();
+
+	if (!movement)
+		return false;
+
+	Movement *group = movement->_currMovement;
+
+	if (frame >= (int)(group ? group->_phases.size() : movement->_phases.size()))
+		return false;
+
+	movement->setCurFrame(frame);
+
+	const Common::Point size = movement->getMovementSize(0, frame);
+
+	_offX = size.x;
+	_curFrame = frame;
+	_offY = size.y;
+
+	return true;
+}
+
+// CAnimatedObject_vf19 (461CC0): starts a movement, cycled or not
+int CAnimatedObject::playMovement(int movementId, int cycled) {
+	if (!_ani)
+		load();
+
+	if (_ani) {
+		if (cycled)
+			_ani->startAnimEx(movementId, 0, -1, -1);
+		else
+			_ani->startMovement(movementId, 0, -1);
+
+		Movement *movement = _ani->currMovement();
+
+		if (movement) {
+			if (_idBaseStatics) {
+				const Common::Point movementDef = movement->_prevStatic->getDefXY();
+				const Common::Point staticsDef = _ani->getStatic((int16)_idBaseStatics)->getDefXY();
+
+				_offX = staticsDef.x - movementDef.x;
+				_offY = staticsDef.y - movementDef.y;
+
+				if (!movement->_framePosOffsets.empty()) {
+					const Common::Point frameOffset = movement->_framePosOffsets[0];
+
+					if (frameOffset.x != movement->_prevStepX || frameOffset.y != movement->_prevStepY) {
+						_offX += frameOffset.x;
+						_offY += frameOffset.y;
+					}
+				}
+			}
+
+			_cycled = cycled;
+			_curMoveId = movementId;
+
+			if (movement->_curPhase->getCommand())
+				playMovementSound();
+		}
+	}
+
+	return 0;
+}
+
+// CAnimatedObject_startMovement (461DF0)
+int CAnimatedObject::startMovement(int movementId) {
+	return playMovement(movementId, 1);
+}
+
+// CAnimatedObject_getMovementFrameCount (461E00)
+int CAnimatedObject::getMovementFrameCount(int movementId) {
+	if (!_ani)
+		return 0;
+
+	Movement *movement = _ani->getMovement((int16)movementId);
+
+	if (!movement)
+		return 0;
+
+	Movement *group = movement->_currMovement;
+
+	return group ? group->_phases.size() : movement->_phases.size();
+}
+
+// CAnimatedObject_resetToStatics (461E40)
+void CAnimatedObject::resetToStatics() {
+	if (_ani && _ani->currMovement()) {
+		_curFrame = -1;
+		setStatics(_ani->currMovement()->_nextStatic->_id);
+	}
+}
+
+// CAnimatedObject_setStatics (461E80)
+void CAnimatedObject::setStatics(int staticsId) {
+	if (!_ani)
+		load();
+
+	if (_ani && _ani->getStatic(staticsId)) {
+		const Common::Point before = _ani->getSomeXY();
+
+		_ani->setStatic(staticsId);
+
+		if (_idBaseStatics) {
+			const Common::Point after = _ani->getSomeXY();
+
+			_offX += after.x - before.x;
+			_offY += after.y - before.y;
+		}
+	}
+}
+
+// CAnimatedObject_setStaticsOfMovement (461F10)
+void CAnimatedObject::setStaticsOfMovement(int movementId) {
+	if (!_ani)
+		load();
+
+	Movement *movement = _ani ? _ani->getMovement((int16)movementId) : nullptr;
+
+	if (movement && movement->_prevStatic)
+		setStatics(movement->_prevStatic->_id);
+}
+
+// CAnimatedObject_playMovementSound (461F60)
+void CAnimatedObject::playMovementSound() {
+	warning("STUB/untested: CAnimatedObject::playMovementSound (461F60)");
+}
+
+// CAnimatedObject_startSound (462010)
+bool CAnimatedObject::startSound(int soundId, int flag) {
+	CScene *scene = getCurrentScene();
+	int volume = 0;
+	int pan = 0;
+
+	Scene_clampToViewport(scene, (int)_region._pos._x, (int)_region._pos._y, &volume, &pan);
+
+	return Scene_playSoundInQueue(scene, soundId, flag, _queueId, volume, pan);
+}
+
+// CAnimatedObject_runQueue (4620C0)
+bool CAnimatedObject::runQueue() {
+	Scene_runQueueCommands(getCurrentScene(), _queueId);
+
+	return true;
+}
+
+// ---- CDxAnimatedObject ----
+
+// CDxAnimatedObject_ctor (462170)
+CDxAnimatedObject::CDxAnimatedObject() {
+}
+
+CDxAnimatedObject::~CDxAnimatedObject() {
+}
+
+// CDxAnimatedObject_vf5 (462250)
+int CDxAnimatedObject::serialize(GameVar *node, int save, int flag) {
+	CVisibleObject::serialize(node, save, flag);
+
+	if (!save)
+		_dxAniFlags = Serializable_getInt(node, "m_dwDxAniFlags");
+
+	return _dxAniFlags;
+}
+
+// CDxAnimatedObject_vf16 (4622C0)
+int CDxAnimatedObject::load() {
+	_movement.clearPhases();
+
+	return lrCopyMovement(_idVis, &_movement);
+}
+
+// CDxAnimatedObject_vf17 (462350)
+int CDxAnimatedObject::unload() {
+	_movement.clearPhases();
+
+	return 0;
+}
+
+// CDxAnimatedObject_vf8 (462360)
+int CDxAnimatedObject::update(int ms) {
+	CVisibleObject::update(ms);
+
+	if (!(_dxAniFlags & 2)) {
+		const bool phases = !_movement._phases.empty();
+
+		if (!(_dxAniFlags & 4) && _movement._curPhase < (int)_movement._phases.size()) {
+			_movement.advance(ms);
+		} else if ((_dxAniFlags & 4) && phases) {
+			_movement.advance(ms);
+		}
+	}
+
+	return 0;
+}
+
+// CDxAnimatedObject_vf18 (4623B0)
+int CDxAnimatedObject::draw(void *screen, const WinPoint *offset) {
+	if (_dxAniFlags & 1) {
+		WinRect rect;
+
+		getRect(&rect);
+
+		rect.left += offset->x;
+		rect.right += offset->x;
+		rect.top += offset->y;
+		rect.bottom += offset->y;
+		_movement.drawStretched(rect, (_dxAniFlags >> 5) & 1, (_dxAniFlags >> 6) & 1);
+	}
+
+	return _dxAniFlags & 1;
+}
+
+// ---- CMovingAni ----
+
+// CMovingAni_ctor (4625E0)
+CMovingAni::CMovingAni() {
+}
+
+// CMovingAni_copyCtor (462650)
+CMovingAni::CMovingAni(const CMovingAni &src) : CAnimatedObject(src) {
+	_speed = src._speed;
+}
+
+CMovingAni::~CMovingAni() {
+}
+
+// CMovingAni_vf5 (462730)
+int CMovingAni::serialize(GameVar *node, int save, int flag) {
+	int result = CAnimatedObject::serialize(node, save, flag);
+
+	if (flag && !save) {
+		GameVar *speed = findSubVar(node, "FloatPoint", "m_ptfSpeed");
+
+		if (speed)
+			result = _speed.serialize(speed, 0, flag);
+	}
+
+	return result;
+}
+
+// CMovingAni_vf8 (462800): the position moves by the speed of the elapsed time, the z is cut
+int CMovingAni::update(int ms) {
+	const double z = (double)(int64)_region._pos._z;
+	const double elapsed = (double)(uint)ms;
+	const double y = elapsed * _speed._y + _region._pos._y;
+	const double x = elapsed * _speed._x + _region._pos._x;
+
+	_region._pos._y = y;
+	_region._pos._z = z;
+	_region._pos._x = x;
+
+	return CAnimatedObject::update(ms);
+}
+
+// ---- CFish ----
+
+// CFish_ctor (462A00)
+CFish::CFish() {
+}
+
+// CFish_copyCtor (462A70)
+CFish::CFish(const CFish &src) : CMovingAni(src) {
+	_movementIds = src._movementIds;
+	_fishFlags = src._fishFlags;
+	_currentDelay = src._currentDelay;
+	_targetX = src._targetX;
+	_targetY = src._targetY;
+}
+
+// CFish_vf5 (462D10)
+int CFish::serialize(GameVar *node, int save, int flag) {
+	CMovingAni::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_fishFlags = Serializable_getInt(node, "m_dwFishFlags");
+	_currentDelay = Serializable_getInt(node, "m_nCurrentDelay");
+
+	GameVar *ids = findSubVar(node, "IntArray", "m_aMovementIds");
+
+	if (ids) {
+		for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj)
+			_movementIds.push_back(child->getAttrAsInt("nId"));
+	}
+
+	return 0;
+}
+
+// CFish_vf13 (463010)
+int CFish::postLoad() {
+	if (!CAnimatedObject::postLoad())
+		return 0;
+
+	resetDelay();
+
+	return 1;
+}
+
+// CFish_resetDelay (463030)
+void CFish::resetDelay() {
+	if (_fishFlags & 1)
+		_currentDelay = randomRange(5000, 500);
+	else
+		_currentDelay = 0;
+}
+
+// CFish_vf8 (463070)
+int CFish::update(int ms) {
+	CMovingAni::update(ms);
+
+	if (_fishFlags & 1) {
+		if (_fishFlags & 0x10) {
+			if (!hasMovement()) {
+				_fishFlags &= ~0x10;
+
+				if (_fishFlags & 2)
+					startMovement(_movementIds[0]);
+				else
+					startMovement(_movementIds[1]);
+			}
+		} else if (_currentDelay <= 0) {
+			resetToStatics();
+			resetDelay();
+			playMovement(_movementIds[(_fishFlags & 2) ? 2 : 3], 0);
+			_fishFlags |= 0x10;
+		} else {
+			_currentDelay -= ms;
+		}
+	}
+
+	const WinRect bounds = _region.getBoundsRect();
+
+	if (_targetX >= bounds.left && _targetX < bounds.right && _targetY >= bounds.top && _targetY < bounds.bottom) {
+		_fishFlags |= 8;
+
+		if (!(_fishFlags & 0x10))
+			resetToStatics();
+	}
+
+	return 0;
+}
+
+// CFish_setTarget (4632B0)
+void CFish::setTarget(const Common::Point &target, int divisor) {
+	_targetX = target.x;
+	_targetY = target.y;
+
+	const double speedY = ((double)target.y - _region._pos._y) / (double)divisor;
+	const double speedX = ((double)target.x - _region._pos._x) / (double)divisor;
+
+	_speed._x = speedX;
+	_speed._y = speedY;
+	_speed._z = 0.0;
+	_fishFlags &= ~8;
+
+	if (speedX < 0.0) {
+		if (!(_fishFlags & 0x10)) {
+			resetToStatics();
+			startMovement(_movementIds[0]);
+		}
+
+		_fishFlags = (_fishFlags & ~6) | 2;
+	} else {
+		if (!(_fishFlags & 0x10)) {
+			resetToStatics();
+			startMovement(_movementIds[1]);
+		}
+
+		_fishFlags = (_fishFlags & ~6) | 4;
+	}
+}
+
+// CFish_isActive (463440)
+bool CFish::isActive() const {
+	return (_fishFlags >> 3) & 1;
+}
 
 } // End of namespace Lostpilots
 
