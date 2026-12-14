@@ -338,14 +338,14 @@ int CAwDlgButton::postLoad() {
 }
 
 // AwDlgButton_hitTest (445D60)
-int CAwDlgButton::draw(void *screen, void *a2) {
+int CAwDlgButton::draw(void *screen, const WinPoint *a2) {
 	if (!CAwPicture_hasImage(this))
 		return 0;
 
 	if (_itemFlags & kItemHot)
 		return CAwPicture::draw(screen, a2);
 
-	const Common::Point *offset = static_cast<const Common::Point *>(a2);
+	const WinPoint *offset = a2;
 	const WinPoint topLeft = Region_getTopLeft(this);
 
 	CAwPicture_setImagePos(this, offset->x + topLeft.x, offset->y + topLeft.y);
@@ -382,10 +382,10 @@ void CAwDlgButton::setImagePos(const Common::Point &pos) {
 }
 
 // CKeyButton_vf43 (402000)
-int CKeyButton::draw(void *screen, void *a2) {
+int CKeyButton::draw(void *screen, const WinPoint *a2) {
 	CAwDlgButton::draw(screen, a2);
 
-	const Common::Point *offset = static_cast<const Common::Point *>(a2);
+	const WinPoint *offset = a2;
 	const WinRect rect = CVisibleObject_getRect(this);
 
 	drawText2(StaticGameObject_getName(this).c_str(), rect.right + offset->x, rect.bottom + offset->y);
@@ -402,7 +402,7 @@ int CAwDebugButton::hitTest(int x, int y) {
 }
 
 // AwDebugButton_drawFrame (4460E0)
-int CAwDebugButton::draw(void *screen, void *offset) {
+int CAwDebugButton::draw(void *screen, const WinPoint *offset) {
 	if (!g_debugDraw)
 		return 0;
 
@@ -448,8 +448,8 @@ int CAwDlgButtonYesNo::onLButtonDown() {
 }
 
 // AwDlgLabel_draw (4464A0)
-int CAwDlgLabel::draw(void *screen, void *a2) {
-	const Common::Point *offset = static_cast<const Common::Point *>(a2);
+int CAwDlgLabel::draw(void *screen, const WinPoint *a2) {
+	const WinPoint *offset = a2;
 	int pos[2];
 
 	getPosition(pos);
@@ -705,7 +705,7 @@ void CAwDlgSlider::setValue(double value) {
 }
 
 // AwDlgSlider_draw (446E20)
-int CAwDlgSlider::draw(void *screen, void *offset) {
+int CAwDlgSlider::draw(void *screen, const WinPoint *offset) {
 	return CAwPicture::draw(screen, offset);
 }
 

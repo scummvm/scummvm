@@ -302,6 +302,7 @@ MODULE_OBJS = \
 	aw/lostpilots/texture.o \
 	aw/lostpilots/ui_standins.o \
 	aw/lostpilots/render.o \
+	aw/lostpilots/render_standins.o \
 	aw/lostpilots/pictures.o \
 	aw/lostpilots/beams.o \
 	aw/lostpilots/effects.o \

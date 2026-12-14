@@ -79,7 +79,7 @@ int CPhysicalObject::update(int ms) {
 }
 
 // PhysicalObject_draw (453950)
-int CPhysicalObject::draw(void *screen, void *offset) {
+int CPhysicalObject::draw(void *screen, const WinPoint *offset) {
 	CGameObject::setPosition(roundToInt(_curState._pos.x), roundToInt(_curState._pos.y));
 	return CAnimatedObject::draw(screen, offset);
 }

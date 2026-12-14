@@ -555,7 +555,7 @@ int CVisibleObject::unload() {
 }
 
 // nullsub_12 (489DD0)
-int CVisibleObject::draw(void *screen, void *offset) {
+int CVisibleObject::draw(void *screen, const WinPoint *offset) {
 	return 0;
 }
 

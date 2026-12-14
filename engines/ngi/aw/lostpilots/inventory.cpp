@@ -417,13 +417,16 @@ int CAwAniPickable::unload() {
 }
 
 // CAwAniPickable_vf18 (45B940)
-int CAwAniPickable::draw(void *screen, void *a2) {
-	const Common::Point *offset = static_cast<const Common::Point *>(a2);
+int CAwAniPickable::draw(void *screen, const WinPoint *a2) {
+	const WinPoint *offset = a2;
 	int pos[2];
 
 	getPosition(pos);
 
-	Common::Point point(pos[0] + offset->x, pos[1] + offset->y);
+	WinPoint point;
+
+	point.x = pos[0] + offset->x;
+	point.y = pos[1] + offset->y;
 
 	return _dxAni.draw(screen, &point);
 }
@@ -572,7 +575,7 @@ void CAwInvDisplay::swapPosition() {
 }
 
 // AwInvDisplay_draw (48A0F0)
-int CAwInvDisplay::draw(void *screen, void *offset) {
+int CAwInvDisplay::draw(void *screen, const WinPoint *offset) {
 	if (!VisibleObject_getVisible(this))
 		return 0;
 
@@ -584,7 +587,10 @@ int CAwInvDisplay::draw(void *screen, void *offset) {
 
 	getPosition(pos);
 
-	Common::Point point(pos[0], y);
+	WinPoint point;
+
+	point.x = pos[0];
+	point.y = y;
 
 	_bgrPicture.draw(screen, &point);
 
@@ -647,7 +653,8 @@ int CAwInvDisplay::draw(void *screen, void *offset) {
 
 	getPosition(pos);
 
-	point = Common::Point(pos[0] + 25 * CHero_getCurSlot(_hero) + 83, selectionY);
+	point.x = pos[0] + 25 * CHero_getCurSlot(_hero) + 83;
+	point.y = selectionY;
 
 	_selectionPicture.draw(screen, &point);
 
@@ -656,7 +663,8 @@ int CAwInvDisplay::draw(void *screen, void *offset) {
 	if (scene && Scene_getCurrentHero(scene) && StaticGameObject_getId(Scene_getCurrentHero(getCurrentScene())) != _idHero) {
 		getPosition(pos);
 
-		point = Common::Point(pos[0], pos[1]);
+		point.x = pos[0];
+		point.y = pos[1];
 
 		return _heroSelectionPicture.draw(screen, &point);
 	}
@@ -704,7 +712,7 @@ int CAwRecBin::setHero(CHero *hero) {
 }
 
 // AwRecBin_draw (48A7B0)
-int CAwRecBin::draw(void *screen, void *offset) {
+int CAwRecBin::draw(void *screen, const WinPoint *offset) {
 	int pos[2];
 
 	getPosition(pos);
@@ -713,7 +721,10 @@ int CAwRecBin::draw(void *screen, void *offset) {
 
 	getPosition(pos);
 
-	Common::Point point(pos[0], y);
+	WinPoint point;
+
+	point.x = pos[0];
+	point.y = y;
 
 	_bgrPicture.draw(screen, &point);
 
@@ -729,7 +740,8 @@ int CAwRecBin::draw(void *screen, void *offset) {
 
 	getPosition(pos);
 
-	point = Common::Point(pos[0], pos[1]);
+	point.x = pos[0];
+	point.y = pos[1];
 
 	return _heroSelectionPicture.draw(screen, &point);
 }

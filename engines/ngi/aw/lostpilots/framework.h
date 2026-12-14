@@ -345,6 +345,34 @@ int CCharacter_getHitpoints(CCharacter *character);          // +472
 // dword_51499C: the debug frames of the dialog items
 extern int g_debugDraw;
 
+// The repository files, the scene queues and the scene queries
+
+// loadRepositoryFile (48BB00): the file of a repository; freed by ngiFree
+byte *loadRepositoryFile(const char *name, int *size);
+void freeRepositoryFile(byte *data);
+// Repository_getTexture (48B6D0): the common repository, else the current scene (45D840)
+Texture *lrGetTexture(int id);
+// Repository_createAniObject (48B620) in the same order (CAnimatedObject_vf16 461AF0)
+AniObject *lrCreateAniObject(int id);
+// Repository_copyMovement (48B960) into dest (CDxAnimatedObject_vf16 4622C0)
+bool lrCopyMovement(int id, CDxMovement *dest);
+// the sound queues of the scene (Scene_createQueue 44F540 ...)
+int Scene_createQueue(CScene *scene);
+void Scene_deleteQueue(CScene *scene, int queueId);
+void Scene_setQueueParams(CScene *scene, int queueId, int x, int y);
+void Scene_runQueueCommands(CScene *scene, int queueId);
+// Scene_clampToViewport (44F820): the pan and volume of a sound at (x, y)
+void Scene_clampToViewport(CScene *scene, int x, int y, int *volume, int *pan);
+// sound_findById, Sound_play (41EE20), Scene_queueAddCommand (44F4B0): false without the sound
+bool Scene_playSoundInQueue(CScene *scene, int soundId, int flag, int queueId, int volume, int pan);
+// the viewport of the scene (+444)
+inline WinRect Scene_getViewport(const CScene *scene) {
+	return scene->_scroll;
+}
+
+// GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
+GameVar *findSubVar(GameVar *node, const char *className, const char *member);
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

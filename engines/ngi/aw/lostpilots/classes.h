@@ -22,6 +22,9 @@
 #ifndef NGI_LOSTPILOTS_CLASSES_H
 #define NGI_LOSTPILOTS_CLASSES_H
 
+#include "common/array.h"
+#include "common/ptr.h"
+#include "common/rect.h"
 #include "common/scummsys.h"
 #include "common/array.h"
 #include "common/rect.h"
@@ -43,6 +46,8 @@
 #include "ngi/messages.h"
 #include "ngi/ngi32.h"
 
+#include "ngi/aw/lostpilots/render.h"
+
 // The classes of lostpilots.exe from its RTTI records and vtables, one block per class.
 // Declared are the virtual slots that a class introduces or overrides (IDB name of the target).
 // The argument count of a slot is the stack size of its targets, the types are mapped from the
@@ -55,6 +60,7 @@ class AVIDecoder;
 namespace NGI {
 
 class Command;
+class AniObject;
 class GameVar;
 class Scene;
 class Texture;
@@ -525,7 +531,7 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // VisibleObject_drawDebugRect (4521C0)
 	virtual int load(); // common_returnTrue (4520C0)
 	virtual int unload(); // nullsub_2 (403E10)
-	virtual int draw(void *screen, void *offset); // nullsub_12 (489DD0)
+	virtual int draw(void *screen, const WinPoint *offset); // nullsub_12 (489DD0)
 };
 // ---- end CVisibleObject ----
 
@@ -534,11 +540,25 @@ public:
 class CAwPicture : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CAwPicture();
+	CAwPicture(const CAwPicture &src);
+	~CAwPicture();
+	Texture *_texture = nullptr; // +280 the NGI picture of the software path
+	int _useDirectX = 0;
+	int _copy288[4] = { 0, 0, 0, 0 };
+	int _n304 = 0;
+	Common::String _file;
+	Common::Array<DxTile> _tiles; // +316
+	// CAwPicture_loadTiles (45DA80), CAwPicture_setFile (45E040), CAwPicture_drawTile (45E070)
+	bool loadTiles();
+	bool setFile(const Common::String &file);
+	void drawTile(int index, float x, float y);
 	virtual int serialize(GameVar *node, int save, int flag); // CAwPicture_vf5 (45D9E0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CAwPicture_vf9 (45E260)
 	virtual int load(); // CAwPicture_vf16 (45D840)
 	virtual int unload(); // CAwPicture_vf17 (45E510)
-	virtual int draw(void *screen, void *offset); // CAwPicture_vf18 (45D8C0)
+	virtual int draw(void *screen, const WinPoint *offset); // CAwPicture_vf18 (45D8C0)
 };
 // ---- end CAwPicture ----
 
@@ -575,7 +595,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // AwDlgButton_serialize (445E50)
 	virtual int hitTest(int x, int y); // AwDlgButton_hitTest2 (445F30)
 	virtual int postLoad(); // AwDlgButton_updateRect (445F90)
-	virtual int draw(void *screen, void *offset); // AwDlgButton_hitTest (445D60), the name is wrong: it is the draw
+	virtual int draw(void *screen, const WinPoint *offset); // AwDlgButton_hitTest (445D60), the name is wrong: it is the draw
 	virtual int onLButtonDown(); // AwDlgButton_onClick (445DD0)
 
 	// AwDlgButton_getRectPtr (445E40): the event
@@ -590,7 +610,7 @@ public:
 class CKeyButton : public CAwDlgButton {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int draw(void *screen, void *offset); // CKeyButton_vf43 (402000)
+	virtual int draw(void *screen, const WinPoint *offset); // CKeyButton_vf43 (402000)
 };
 // ---- end CKeyButton ----
 
@@ -599,12 +619,36 @@ public:
 class CAnimatedObject : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _idBaseStatics = 0; // +280
+	int _offX = 0; // +284
+	int _offY = 0;
+	int _idCycledMove = 0; // +292
+	int _curFrame = -1; // +296
+	int _curMoveId = 0;
+	int _curStaticsId = 0;
+	int _cycled = 0;
+	int _queueId = 0; // +312
+	int _idCycledSnd = 0;
+	AniObject *_ani = nullptr; // +320
+	// CAnimatedObject_syncOffset (4616F0) ... runQueue (4620C0)
+	void syncOffset(int x, int y);
+	bool hasMovement() const;
+	bool setFrame(int frame);
+	int startMovement(int movementId);
+	int getMovementFrameCount(int movementId);
+	void resetToStatics();
+	void setStatics(int staticsId);
+	void setStaticsOfMovement(int movementId);
+	void playMovementSound();
+	bool startSound(int soundId, int flag);
+	bool runQueue();
 	virtual int serialize(GameVar *node, int save, int flag); // CAnimatedObject_vf5 (461970)
 	virtual int update(int ms); // CAnimatedObject_vf8 (461880)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CAwDynamicDxPicture_vf9 (45EA20)
 	virtual int postLoad(); // CAnimatedObject_vf13 (461BB0)
 	virtual int load(); // CAnimatedObject_vf16 (461AF0)
-	virtual int draw(void *screen, void *offset); // CAnimatedObject_vf18 (461670)
+	virtual int draw(void *screen, const WinPoint *offset); // CAnimatedObject_vf18 (461670)
 	virtual int playMovement(int movementId, int cycled); // CAnimatedObject_vf19 (461CC0)
 	virtual int createAni(int a1); // CAnimatedObject_vf20 (461B60)
 };
@@ -640,7 +684,7 @@ public:
 	virtual int setPosition(int x, int y); // PhysicalObject_setPos (453E20)
 	virtual void *getPosition(void *out); // PhysicalObject_getPosInt (453EC0)
 	virtual int postLoad(); // PhysicalObject_applyState (4541F0)
-	virtual int draw(void *screen, void *offset); // PhysicalObject_draw (453950)
+	virtual int draw(void *screen, const WinPoint *offset); // PhysicalObject_draw (453950)
 	virtual int activate(int invId); // MotionController_defReturn0_b (4545F0)
 	virtual int attachBody(PhysWorld *world); // PhysicalObject_attachBody (453F30)
 	virtual int afterMove(int ms); // PhysicalObject_updateBounds (453A20)
@@ -679,7 +723,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // Line_serialize (454D80)
 	virtual int update(int ms); // Line_vfn8 (455100)
 	virtual CGameObject *clone(); // CLine_clone (402430)
-	virtual int draw(void *screen, void *offset); // CBullet_vf18 (4704E0)
+	virtual int draw(void *screen, const WinPoint *offset); // CBullet_vf18 (4704E0)
 	virtual int attachBody(PhysWorld *world); // Line_attachBody (454E00)
 	virtual int afterMove(int ms); // Line_updateBounds (455110)
 	virtual void moveBodyTo(int x, int y); // Line_setPos3 (455270)
@@ -708,7 +752,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // CBullet_vf5 (470300)
 	virtual int update(int ms); // CBullet_vf8 (470560)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CBullet_vf9 (470500)
-	virtual int draw(void *screen, void *offset); // CBullet_vf18 (4704E0)
+	virtual int draw(void *screen, const WinPoint *offset); // CBullet_vf18 (4704E0)
 	virtual int attachBody(PhysWorld *world); // CBullet_vf22 (470520)
 	virtual int afterMove(int ms); // CBullet_vf23 (4705D0)
 	virtual int onContact(CCollision *info); // CBullet_vf24 (4706D0)
@@ -735,7 +779,7 @@ public:
 	virtual int update(int ms); // CCharacter_vf8 (464520)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CCharacter_vf9 (464560)
 	virtual int postLoad(); // CCharacter_vf13 (464FD0)
-	virtual int draw(void *screen, void *offset); // CBullet_vf18 (4704E0)
+	virtual int draw(void *screen, const WinPoint *offset); // CBullet_vf18 (4704E0)
 	virtual int attachBody(PhysWorld *world); // CCharacter_vf22 (464830)
 	virtual int getMoveId(int role, int reverse); // CCharacter_vf29 (4647A0)
 	virtual int startTalkMovement(); // nullsub_2 (403E10)
@@ -754,7 +798,7 @@ public:
 	virtual int postLoad(); // CHero_vf13 (469350)
 	virtual int load(); // CHero_vf16 (468A20)
 	virtual int unload(); // CHero_vf17 (468AA0)
-	virtual int draw(void *screen, void *offset); // CHero_vf18 (4682E0)
+	virtual int draw(void *screen, const WinPoint *offset); // CHero_vf18 (4682E0)
 	virtual int afterMove(int ms); // CHero_vf23 (467CE0)
 	virtual int onContact(CCollision *info); // CHero_vf24 (4693E0)
 	virtual int takeDamage(int damage, int type); // CHero_vf26 (467B10)
@@ -937,7 +981,7 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // CLoc1Intro_vf6 (406E40)
 	virtual int update(int ms); // CLoc1Intro_vf8 (406E80)
 	virtual int postLoad(); // CLoc1Intro_vf13 (406DF0)
-	virtual int draw(void *screen, void *offset); // CLoc1Intro_vf18 (407010)
+	virtual int draw(void *screen, const WinPoint *offset); // CLoc1Intro_vf18 (407010)
 };
 // ---- end CLoc1Intro ----
 
@@ -1061,7 +1105,7 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // CLoc2Water_vf6 (408CC0)
 	virtual int update(int ms); // CLoc2Water_vf8 (408D70)
 	virtual int postLoad(); // CLoc2Water_vf13 (408C90)
-	virtual int draw(void *screen, void *offset); // CLoc2Water_vf18 (408D30)
+	virtual int draw(void *screen, const WinPoint *offset); // CLoc2Water_vf18 (408D30)
 };
 // ---- end CLoc2Water ----
 
@@ -1246,7 +1290,7 @@ public:
 	virtual CGameObject *clone(); // CLoc4Prisoner_clone (40EF10)
 	virtual int load(); // CLoc4Prisoner_vf16 (40F440)
 	virtual int unload(); // CLoc4Prisoner_vf17 (40F460)
-	virtual int draw(void *screen, void *offset); // CLoc4Prisoner_vf18 (40F500)
+	virtual int draw(void *screen, const WinPoint *offset); // CLoc4Prisoner_vf18 (40F500)
 	virtual int activate(int invId); // CLoc4Prisoner_vf21 (40F9C0)
 	virtual int takeDamage(int damage, int type); // CLoc4Prisoner_vf26 (40F6D0)
 	virtual int strike(); // CLoc4Prisoner_vf32 (40F750)
@@ -1275,7 +1319,7 @@ public:
 	virtual int update(int ms); // CLoc4DestructableBase_vf8 (410010)
 	virtual int postLoad(); // CLoc4DestructableBase_vf13 (40FF60)
 	virtual int load(); // CLoc4DestructableBase_vf16 (40FF20)
-	virtual int draw(void *screen, void *offset); // CLoc4DestructableBase_vf18 (40FFA0)
+	virtual int draw(void *screen, const WinPoint *offset); // CLoc4DestructableBase_vf18 (40FFA0)
 	virtual int destroy(); // CLoc4DestructableBase_vf29 (40FEC0)
 };
 // ---- end CLoc4DestructableBase ----
@@ -1409,7 +1453,7 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // CJumpDebugger_vf6 (4144C0)
 	virtual int update(int ms); // CJumpDebugger_vf8 (414300)
 	virtual int postLoad(); // CJumpDebugger_vf13 (4142B0)
-	virtual int draw(void *screen, void *offset); // CJumpDebugger_vf18 (414520)
+	virtual int draw(void *screen, const WinPoint *offset); // CJumpDebugger_vf18 (414520)
 };
 // ---- end CJumpDebugger ----
 
@@ -1475,7 +1519,7 @@ class CAwDebugButton : public CAwDlgButton {
 	LP_RUNTIME_CLASS()
 public:
 	virtual int hitTest(int x, int y); // AwDebugButton_hitTest (4461B0)
-	virtual int draw(void *screen, void *offset); // AwDebugButton_drawFrame (4460E0)
+	virtual int draw(void *screen, const WinPoint *offset); // AwDebugButton_drawFrame (4460E0)
 };
 // ---- end CAwDebugButton ----
 
@@ -1496,7 +1540,7 @@ public:
 class CAwDlgLabel : public CAwDlgItem {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int draw(void *screen, void *offset); // AwDlgLabel_draw (4464A0)
+	virtual int draw(void *screen, const WinPoint *offset); // AwDlgLabel_draw (4464A0)
 };
 // ---- end CAwDlgLabel ----
 
@@ -1535,7 +1579,7 @@ public:
 	virtual int update(int ms); // AwDlgSlider_onMouseMove (446C30)
 	virtual int hitTest(int x, int y); // AwDlgSlider_hitTest (446B00)
 	virtual int postLoad(); // AwDlgSlider_update (446AA0)
-	virtual int draw(void *screen, void *offset); // AwDlgSlider_draw (446E20)
+	virtual int draw(void *screen, const WinPoint *offset); // AwDlgSlider_draw (446E20)
 	virtual int onLButtonDown(); // AwDlgSlider_beginDrag (446B30)
 	virtual int onLButtonUp(); // AwDlgSlider_endDrag (446B70)
 
@@ -2046,10 +2090,25 @@ public:
 class CAwDynamicDxPicture : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CAwDynamicDxPicture();
+	CAwDynamicDxPicture(int width, int height, uint32 color);
+	float _pos[2] = { 0.0f, 0.0f }; // +280
+	float _width = 0.0f;
+	float _height = 0.0f;
+	float _u0 = 0.0f;
+	float _v0 = 0.0f;
+	float _u1 = 1.0f;
+	float _v1 = 1.0f;
+	DxTexturePtr _texture; // +312
+	uint32 _fillColor = 0; // +320
+	int _created = 0; // +324
+	// CAwDynamicDxPicture_setAlpha (45ED50)
+	bool setAlpha(byte alpha);
 	virtual int debugDraw(void *screen, WinPoint *offset); // CAwDynamicDxPicture_vf9 (45EA20)
 	virtual int load(); // CAwDynamicDxPicture_vf16 (45EA80)
 	virtual int unload(); // CAwDynamicDxPicture_vf17 (45EA40)
-	virtual int draw(void *screen, void *offset); // CAwDynamicDxPicture_vf18 (45E7E0)
+	virtual int draw(void *screen, const WinPoint *offset); // CAwDynamicDxPicture_vf18 (45E7E0)
 };
 // ---- end CAwDynamicDxPicture ----
 
@@ -2058,16 +2117,50 @@ public:
 class CDxPhase : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CDxPhase();
+	CDxPhase(const CDxPhase &src);
+	~CDxPhase();
+	int _ofsX = 0;
+	int _ofsY = 0;
+	int _delay = 0;
+	float _left = 0.0f;
+	float _top = 0.0f;
+	float _width = 0.0f;
+	float _height = 0.0f;
+	float _u0 = 0.0f;
+	float _v0 = 0.0f;
+	float _u1 = 0.0f;
+	float _v1 = 0.0f;
+	DxTexturePtr _texture;
+	Common::String _file;
+	// CDxPhase_loadTexture (45F140), draw (45F310), drawStretched (45F4E0), release (45F6E0)
+	bool loadTexture(const Common::String &file);
+	void draw(float x, float y);
+	void drawStretched(const Common::Rect &rect, bool stretchX, bool stretchY);
+	void release();
 	virtual int serialize(GameVar *node, int save, int flag); // CDxPhase_vf5 (45F010)
 	virtual int ensureTexture(); // CDxPhase_vf6 (45F700)
 };
 // ---- end CDxPhase ----
 
 // ---- CDxMovement ----
-// base CSerializable, size 0x34, vtable 0x4f7678, create 0x45f720
-class CDxMovement : public CSerializable {
+// base CStaticGameObject, size 0x34, vtable 0x4f7678, create 0x45f720
+class CDxMovement : public CStaticGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	CDxMovement();
+	~CDxMovement();
+	Common::Array<CDxPhase *> _phases; // +24
+	int _loopDelay = 0;
+	int _curPhase = 0;
+	int _timer = 0;
+	// CDxMovement_clearPhases (45FB50) .. copyFrom (45FC80)
+	void clearPhases();
+	void draw(const WinPoint *offset);
+	void drawStretched(const Common::Rect &rect, bool stretchX, bool stretchY);
+	void advance(int ms);
+	void copyFrom(const CDxMovement &src);
 	virtual int serialize(GameVar *node, int save, int flag); // CDxMovement_vf5 (45F8A0)
 	virtual int ensureTextures(); // CDxMovement_vf6 (45FE80)
 };
@@ -2078,6 +2171,13 @@ public:
 class CMovingPicture : public CAwPicture {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CMovingPicture();
+	CMovingPicture(const CFloatPoint &speed, const Common::Point &position);
+	~CMovingPicture();
+	CFloatPoint _speed; // +336
+	int _posX = 0; // +368
+	int _posY = 0;
 	virtual int serialize(GameVar *node, int save, int flag); // CMovingPicture_vf5 (4601A0)
 	virtual int update(int ms); // CMovingPicture_vf8 (4600F0)
 	virtual int postLoad(); // CMovingPicture_vf13 (460270)
@@ -2089,12 +2189,27 @@ public:
 class CBeam : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _n280 = 0;
+	Common::String _file; // +284
+	DxTexturePtr _texture; // +292
+	int _time = 0; // +296
+	float _alpha = 1.0f; // +300
+	DxTexturePtr _alphaCopy; // +304
+	int _queueId = 0; // +308
+	int _idCycledSnd = 0; // +312
+	// CBeam_loadTexture (460860), createAlphaCopy (460780) .. runQueue (460CA0)
+	bool loadTexture();
+	void createAlphaCopy();
+	void applyAlpha(float alpha);
+	bool startSound(int soundId, int flag);
+	bool runQueue();
 	virtual int serialize(GameVar *node, int save, int flag); // CBeam_vf5 (4605A0)
 	virtual int update(int ms); // CBeam_vf8 (460940)
 	virtual int postLoad(); // CBeam_vf13 (460640)
 	virtual int load(); // CBeam_vf16 (460740)
 	virtual int unload(); // CBeam_vf17 (460820)
-	virtual int draw(void *screen, void *offset); // CBeam_vf18 (4606A0)
+	virtual int draw(void *screen, const WinPoint *offset); // CBeam_vf18 (4606A0)
 	virtual int buildQuad(float x, float y); // nullsub_12 (489DD0)
 	virtual int updateAlpha(); // CBeam_vf20 (4609F0)
 };
@@ -2105,6 +2220,15 @@ public:
 class CBlinkingPicture : public CBeam {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	float _maxAlpha = 1.0f; // +320
+	float _minAlpha = 0.5f;
+	float _stepAlpha = 0.05f;
+	int _blinkFreq = 1;
+	int _falling = 0; // +336
+	// CBlinkingPicture_isStatic (461140), setDefaults (461190)
+	bool isStatic() const;
+	void setDefaults();
 	virtual int serialize(GameVar *node, int save, int flag); // CBlinkingPicture_vf5 (460DD0)
 	virtual int buildQuad(float x, float y); // CBlinkingPicture_vf19 (460EF0)
 	virtual int updateAlpha(); // CBlinkingPicture_vf20 (4610A0)
@@ -2116,6 +2240,14 @@ public:
 class CFader : public CAwDynamicDxPicture {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CFader();
+	CFader(int width, int height, uint32 color, byte target, int step, int delay);
+	byte _targetAlpha = 0; // +328
+	byte _curAlpha = 0;
+	int _step = 0;
+	int _delay = 0;
+	int _timer = 0;
 	virtual int update(int ms); // CFader_vf8 (461330)
 };
 // ---- end CFader ----
@@ -2125,11 +2257,14 @@ public:
 class CDxAnimatedObject : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CDxMovement _movement; // +280
+	int _dxAniFlags = 19; // +332
 	virtual int serialize(GameVar *node, int save, int flag); // CDxAnimatedObject_vf5 (462250)
 	virtual int update(int ms); // CDxAnimatedObject_vf8 (462360)
 	virtual int load(); // CDxAnimatedObject_vf16 (4622C0)
 	virtual int unload(); // CDxAnimatedObject_vf17 (462350)
-	virtual int draw(void *screen, void *offset); // CDxAnimatedObject_vf18 (4623B0)
+	virtual int draw(void *screen, const WinPoint *offset); // CDxAnimatedObject_vf18 (4623B0)
 };
 // ---- end CDxAnimatedObject ----
 
@@ -2150,7 +2285,7 @@ public:
 	virtual CGameObject *clone(); // CAwAniPickable_clone (45B5A0)
 	virtual int load(); // CAwAniPickable_vf16 (45B7E0)
 	virtual int unload(); // CAwAniPickable_vf17 (45B920)
-	virtual int draw(void *screen, void *offset); // CAwAniPickable_vf18 (45B940)
+	virtual int draw(void *screen, const WinPoint *offset); // CAwAniPickable_vf18 (45B940)
 };
 // ---- end CAwAniPickable ----
 // ---- CMovingAni ----
@@ -2158,6 +2293,8 @@ public:
 class CMovingAni : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CFloatPoint _speed; // +328
 	virtual int serialize(GameVar *node, int save, int flag); // CMovingAni_vf5 (462730)
 	virtual int update(int ms); // CMovingAni_vf8 (462800)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CMovingAni_vf9 (4628E0)
@@ -2169,6 +2306,16 @@ public:
 class CFish : public CMovingAni {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	Common::Array<int> _movementIds; // +360
+	int _currentDelay = 0; // +380
+	int _fishFlags = 0;
+	int _targetX = 0; // +388
+	int _targetY = 0;
+	// CFish_resetDelay (463030), setTarget (4632B0), isActive (463440)
+	void resetDelay();
+	void setTarget(const Common::Point &target, int divisor);
+	bool isActive() const;
 	virtual int serialize(GameVar *node, int save, int flag); // CFish_vf5 (462D10)
 	virtual int update(int ms); // CFish_vf8 (463070)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CFish_vf9 (463190)
@@ -2335,7 +2482,7 @@ public:
 	virtual int postLoad(); // CAwBalance_vf13 (473FE0)
 	virtual int load(); // CAwBalance_vf16 (4746A0)
 	virtual int unload(); // CAwBalance_vf17 (474700)
-	virtual int draw(void *screen, void *offset); // CAwBalance_vf18 (474750)
+	virtual int draw(void *screen, const WinPoint *offset); // CAwBalance_vf18 (474750)
 	virtual int afterMove(int ms); // CAwBalance_vf23 (473EC0)
 };
 // ---- end CAwBalance ----
@@ -2372,7 +2519,7 @@ public:
 	virtual int postLoad(); // CSwPool_vf13 (475FC0)
 	virtual int load(); // CSwPool_vf16 (476190)
 	virtual int unload(); // loc_4761B0 (4761B0)
-	virtual int draw(void *screen, void *offset); // CSwPool_vf18 (476470)
+	virtual int draw(void *screen, const WinPoint *offset); // CSwPool_vf18 (476470)
 	virtual int activate(int invId); // CSwPool_vf21 (475D10)
 	virtual void *getGridRect(void *out); // CSwPool_vf28 (476140)
 };
@@ -2483,7 +2630,7 @@ public:
 	virtual int postLoad(); // CKillingBeam_vf13 (479770)
 	virtual int restartSound(); // CKillingBeam_vf15 (4797B0)
 	virtual int load(); // CKillingBeam_vf16 (4799F0)
-	virtual int draw(void *screen, void *offset); // CKillingBeam_vf18 (479A30)
+	virtual int draw(void *screen, const WinPoint *offset); // CKillingBeam_vf18 (479A30)
 	virtual int buildQuad(float x, float y); // CKillingBeam_vf19 (479B90)
 	virtual int toggle(int flag); // CKillingBeam_vf21 (479940)
 };
@@ -2556,7 +2703,7 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // CParticle_vf9 (47CE80)
 	virtual int load(); // CParticle_vf16 (47D080)
 	virtual int unload(); // CParticle_vf17 (47D0D0)
-	virtual int draw(void *screen, void *offset); // CParticle_vf18 (47CE30)
+	virtual int draw(void *screen, const WinPoint *offset); // CParticle_vf18 (47CE30)
 	virtual int restartLife(); // CParticle_vf19 (47D0E0)
 };
 // ---- end CParticle ----
@@ -2573,7 +2720,7 @@ public:
 	virtual int postLoad(); // CParticleSystem_vf13 (47DA90)
 	virtual int load(); // CParticleSystem_vf16 (47DB20)
 	virtual int unload(); // CParticleSystem_vf17 (47DB70)
-	virtual int draw(void *screen, void *offset); // CParticleSystem_vf18 (47D480)
+	virtual int draw(void *screen, const WinPoint *offset); // CParticleSystem_vf18 (47D480)
 	virtual int activate(int invId); // CParticleSystem_vf21 (47DAF0)
 	virtual int afterMove(int ms); // CParticleSystem_vf23 (47D960)
 };
@@ -2690,7 +2837,7 @@ public:
 	virtual int restartSound(); // Transporter_restartSound (481D80)
 	virtual int load(); // Transporter_show (482070)
 	virtual int unload(); // Transporter_hide (4820D0)
-	virtual int draw(void *screen, void *offset); // Transporter_draw (482120)
+	virtual int draw(void *screen, const WinPoint *offset); // Transporter_draw (482120)
 	virtual int afterMove(int ms); // Transporter_updateBounds (481A40)
 };
 // ---- end CTransporter ----
@@ -2953,7 +3100,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // FpsIndicator_serialize (489D60)
 	virtual int update(int ms); // FpsIndicator_update (489CB0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // nullsub_12 (489DD0)
-	virtual int draw(void *screen, void *offset); // FpsIndicator_draw (489C50)
+	virtual int draw(void *screen, const WinPoint *offset); // FpsIndicator_draw (489C50)
 };
 // ---- end CFpsIndicator ----
 
@@ -2981,7 +3128,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // AwInvDisplay_serialize (48A320)
 	virtual int postLoad(); // AwInvDisplay_postLoad (48A670)
 	virtual int unload(); // AwInvDisplay_hide (48A590)
-	virtual int draw(void *screen, void *offset); // AwInvDisplay_draw (48A0F0)
+	virtual int draw(void *screen, const WinPoint *offset); // AwInvDisplay_draw (48A0F0)
 	virtual int removeItem(CAwInvItem *item); // AwInvDisplay_removeInvItemById (48A650), takes the item
 	virtual int addItem(CAwInvItem *item); // AwInvDisplay_addInvItem (48A5F0)
 	virtual CAwInvItem *getLastItem(); // AwInvDisplay_getLastInvItem (48A630)
@@ -3006,7 +3153,7 @@ public:
 	CAwRecBin();
 
 	virtual int serialize(GameVar *node, int save, int flag); // AwRecBin_serialize (48A860)
-	virtual int draw(void *screen, void *offset); // AwRecBin_draw (48A7B0)
+	virtual int draw(void *screen, const WinPoint *offset); // AwRecBin_draw (48A7B0)
 	virtual int removeItem(CAwInvItem *item); // AwRecBin_removeItem (48A900)
 	virtual int addItem(CAwInvItem *item); // AwRecBin_setItem (48A880)
 	virtual CAwInvItem *getLastItem(); // AwRecBin_getItem (48A940)

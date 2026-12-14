@@ -207,11 +207,15 @@ int CLogo::update(int ms) {
 
 // Logo_draw (450140)
 int CLogo::draw(void *screen) {
-	Common::Point origin(0, 0);
+	WinPoint origin;
+
+	origin.x = 0;
+	origin.y = 0;
 
 	_image1->draw(screen, &origin);
 
-	origin = Common::Point(0, 0);
+	origin.x = 0;
+	origin.y = 0;
 
 	return _image2->draw(screen, &origin);
 }
@@ -302,7 +306,7 @@ int CFpsIndicator::update(int ms) {
 }
 
 // FpsIndicator_draw (489C50)
-int CFpsIndicator::draw(void *screen, void *offset) {
+int CFpsIndicator::draw(void *screen, const WinPoint *offset) {
 	if (!VisibleObject_getVisible(this))
 		return 0;
 
