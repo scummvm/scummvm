@@ -295,18 +295,28 @@ void CAnimatedObject::resetToStatics() {
 	}
 }
 
+// AniObject_getPos (41DC90): the position of the current movement, else of the object
+static Common::Point aniPos(const AniObject *ani) {
+	const Movement *movement = ani->currMovement();
+
+	if (movement)
+		return Common::Point((int)movement->_x, (int)movement->_y);
+
+	return Common::Point((int)ani->topLeftXF(), (int)ani->topLeftYF());
+}
+
 // CAnimatedObject_setStatics (461E80)
 void CAnimatedObject::setStatics(int staticsId) {
 	if (!_ani)
 		load();
 
 	if (_ani && _ani->getStatic(staticsId)) {
-		const Common::Point before = _ani->getSomeXY();
+		const Common::Point before = aniPos(_ani);
 
 		_ani->setStatic(staticsId);
 
 		if (_idBaseStatics) {
-			const Common::Point after = _ani->getSomeXY();
+			const Common::Point after = aniPos(_ani);
 
 			_offX += after.x - before.x;
 			_offY += after.y - before.y;
