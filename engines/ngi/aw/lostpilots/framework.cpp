@@ -87,6 +87,67 @@ static void project_enterMenu(int value) {
 	project->hideCursor();
 }
 
+// unk_514978: the key table at the start, swapped with the live one by the cheat word
+static CInputController *g_keySnapshot = nullptr;
+
+// input_swapKeyTables (412850)
+static void input_swapKeyTables() {
+	CInputController temp;
+
+	// guard: the snapshot is made by game_init
+	if (!g_keySnapshot)
+		return;
+
+	temp.copyFrom(getProject()->_inpCtl);
+	getProject()->_inpCtl.copyFrom(*g_keySnapshot);
+	g_keySnapshot->copyFrom(temp);
+}
+
+// the cheat words (the table at 50CFE4, one word of 8 bytes), the word in progress and the position
+static const char kCheatWords[1][8] = { { 'P', 'L', 'E', 'H', 0, 0, 0, 0 } };
+static int g_cheatWord = -1;
+static int g_cheatPos = 0;
+static int g_cheatSwapped = 0;
+
+// cheat_typeChar (4128D0): the typed letters make a cheat word, PLEH swaps the key tables
+static void cheat_typeChar(char c) {
+	for (;;) {
+		if (g_cheatWord == -1) {
+			int word = 0;
+
+			while (word < 1 && kCheatWords[word][0] != c)
+				word++;
+
+			if (word == 1)
+				return;
+
+			g_cheatWord = word;
+			g_cheatPos = 0;
+		}
+
+		if (kCheatWords[g_cheatWord][g_cheatPos] == c) {
+			const char next = kCheatWords[g_cheatWord][g_cheatPos + 1];
+
+			g_cheatPos++;
+
+			if (!next) {
+				if (g_cheatWord == 0) {
+					input_swapKeyTables();
+					g_cheatSwapped = g_cheatSwapped == 0;
+				}
+
+				g_cheatPos = 0;
+				g_cheatWord = -1;
+			}
+
+			return;
+		}
+
+		g_cheatPos = 0;
+		g_cheatWord = -1;
+	}
+}
+
 // game_init (413550); its stack objects (FpsIndicator, PathItem ...) are only made and freed
 bool load(int boot) {
 	NGIEngine *e = g_ngi;
@@ -105,8 +166,11 @@ bool load(int boot) {
 	e->_sfxVolume = ConfMan.hasKey("sfx_volume") ? ConfMan.getInt("sfx_volume") * 3000 / 255 - 3000 : 0;
 	Popovich::setMusicVolume(ConfMan.hasKey("music_volume") ? ConfMan.getInt("music_volume") : 255);
 
-	// the key table of the registry (CInputController_registryIO 45CBF0), then the bindings 0..12 stay
+	// the key table of the registry (CInputController_registryIO 45CBF0); unk_514978 keeps a copy
+	// of it, then the bindings 0..12 stay
 	project->_inpCtl.loadSettings();
+	g_keySnapshot = new CInputController();
+	g_keySnapshot->copyFrom(project->_inpCtl);
 	project->_inpCtl.setUpperBound(12);
 
 	project_enterMenu(e->_flgPlayIntro ? 1 : 0);
@@ -126,6 +190,8 @@ bool restartGame() {
 
 // game_shutdown/app_shutdown (413BA0): the project is released
 void GameLoader_freeMem() {
+	delete g_keySnapshot;
+	g_keySnapshot = nullptr;
 	delete getProject();
 }
 
@@ -296,7 +362,7 @@ static void onKeyDown(int vk, bool repeat, bool sys) {
 		else if (!repeat)
 			project->_inpCtl.onKey(256, 32, lParam);
 	} else {
-		// cheat_typeChar (4128D0): the typed cheat words are not ported yet
+		cheat_typeChar((char)vk);
 		project->_inpCtl.onKey(256, vk, lParam);
 	}
 }
