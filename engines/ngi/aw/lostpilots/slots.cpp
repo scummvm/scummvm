@@ -755,18 +755,6 @@ int CLoc5FinalTrigger::update(int ms) {
 	return 0;
 }
 
-// CSearchRect_vf5 (46D300)
-int CSearchRect::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSearchRect::serialize (46D300)");
-	return 0;
-}
-
-// CSearchRects_vf5 (46D620)
-int CSearchRects::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSearchRects::serialize (46D620)");
-	return 0;
-}
-
 // nullsub_2 (403E10)
 int CCharacter::startTalkMovement() {
 	return 0;

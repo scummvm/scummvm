@@ -750,6 +750,118 @@ int CLoc1Guard::fireBullet() {
 	return _bullStartX;
 }
 
+// ---- CSearchRect, CSearchRects ----
+
+// CSearchRect_vf5 (46D300)
+int CSearchRect::serialize(GameVar *node, int save, int flag) {
+	return CFloatRect::serialize(node, save, flag);
+}
+
+// CSearchRect_findNearest (46D320)
+CGameObject *CSearchRect::findNearest(int mask) {
+	Common::Array<CGameObject *> found;
+	Common::Array<CGameObject *> candidates;
+	const WinRect rect = toRect();
+
+	if (!Scene_findObjectsInRect(getCurrentScene(), rect, found, nullptr, nullptr))
+		return nullptr;
+
+	for (uint i = 0; i < found.size(); i++) {
+		CGameObject *object = found[i];
+
+		if ((static_cast<CPhysicalObject *>(object)->_categoryBits & 2) && (!mask || (mask & static_cast<CHero *>(object)->_heroFlags)))
+			candidates.push_back(object);
+	}
+
+	if (candidates.empty())
+		return nullptr;
+
+	if (candidates.size() == 1)
+		return candidates[0];
+
+	// guard: the owner may be missing
+	if (!_owner)
+		return candidates[0];
+
+	uint best = 0;
+	double bestDistance = 1000.0;
+
+	for (uint i = 0; i < candidates.size(); i++) {
+		WinPoint pos;
+		WinPoint ownerPos;
+
+		static_cast<CPhysicalObject *>(candidates[i])->getPosition(&pos);
+		static_cast<CPhysicalObject *>(_owner)->getPosition(&ownerPos);
+
+		const double distance = dist2d(pos, ownerPos);
+
+		if (distance < bestDistance) {
+			bestDistance = distance;
+			best = i;
+		}
+	}
+
+	return candidates[best];
+}
+
+// CSearchRects_vf5 (46D620)
+int CSearchRects::serialize(GameVar *node, int save, int flag) {
+	const int result = CSerializable::serialize(node, save, flag);
+
+	if (flag && !save)
+		Serializable_loadArray(node, "m_apRects", _rects, flag);
+
+	return result;
+}
+
+// CSearchRects_findNearest (46D9C0)
+CGameObject *CSearchRects::findNearest(int mask) {
+	CGameObject *best = nullptr;
+	double bestDistance = 0.0;
+
+	for (uint i = 0; i < _rects.size(); i++) {
+		CGameObject *nearest = static_cast<CSearchRect *>(_rects[i])->findNearest(mask);
+
+		if (nearest) {
+			WinPoint ownerPos;
+			WinPoint pos;
+
+			// guard: the owner may be missing
+			if (_owner)
+				static_cast<CPhysicalObject *>(_owner)->getPosition(&ownerPos);
+			else
+				ownerPos = WinPoint();
+
+			static_cast<CPhysicalObject *>(nearest)->getPosition(&pos);
+
+			const double distance = dist2d(pos, ownerPos);
+
+			if (!best || distance < bestDistance) {
+				bestDistance = distance;
+				best = nearest;
+			}
+		}
+	}
+
+	return best;
+}
+
+// CSearchRects_debugDraw (46D8A0)
+void CSearchRects::debugDraw(void *screen, const WinPoint *offset) {
+	for (uint i = 0; i < _rects.size(); i++) {
+		const CSearchRect *rect = static_cast<CSearchRect *>(_rects[i]);
+		const int left = (int)rect->_left + offset->x;
+		const int top = (int)rect->_top + offset->y;
+		const int right = (int)rect->_right + offset->x;
+		const int bottom = (int)rect->_bottom + offset->y;
+
+		vrtLine(11184720, 0xFFFFFFFF, left, top, right, top);
+		vrtLine(11184720, 0xFFFFFFFF, right, top, right, bottom);
+		vrtLine(11184720, 0xFFFFFFFF, right, bottom, left, bottom);
+		vrtLine(11184720, 0xFFFFFFFF, left, bottom, left, top);
+	}
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

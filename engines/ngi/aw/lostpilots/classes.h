@@ -2788,6 +2788,10 @@ public:
 class CSearchRect : public CFloatRect {
 	LP_RUNTIME_CLASS()
 public:
+	CGameObject *_owner = nullptr;	// +40: the object whose position the nearest search measures from
+
+	CGameObject *findNearest(int mask);	// CSearchRect_findNearest (46D320)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CSearchRect_vf5 (46D300)
 };
 // ---- end CSearchRect ----
@@ -2797,6 +2801,12 @@ public:
 class CSearchRects : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CSerializable *> _rects;	// +4 CObArray of CSearchRect
+	CGameObject *_owner = nullptr;			// +24
+
+	CGameObject *findNearest(int mask);					// CSearchRects_findNearest (46D9C0)
+	void debugDraw(void *screen, const WinPoint *offset);		// CSearchRects_debugDraw (46D8A0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CSearchRects_vf5 (46D620)
 };
 // ---- end CSearchRects ----
