@@ -139,60 +139,6 @@ int CPhysicalObject::onContact(CCollision *info) {
 	return 0;
 }
 
-// CAwPicture_vf9 (45E260)
-int CAwPicture::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CAwPicture::debugDraw (45E260)");
-	return 0;
-}
-
-// CAwDynamicDxPicture_vf9 (45EA20)
-int CAnimatedObject::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CAnimatedObject::debugDraw (45EA20)");
-	return 0;
-}
-
-// CAwDynamicDxPicture_vf9 (45EA20)
-int CAwDynamicDxPicture::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CAwDynamicDxPicture::debugDraw (45EA20)");
-	return 0;
-}
-
-// CMovingAni_vf9 (4628E0)
-int CMovingAni::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CMovingAni::debugDraw (4628E0)");
-	return 0;
-}
-
-// CFish_vf9 (463190)
-int CFish::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CFish::debugDraw (463190)");
-	return 0;
-}
-
-// CKillingBeam_vf9 (479A80)
-int CKillingBeam::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CKillingBeam::debugDraw (479A80)");
-	return 0;
-}
-
-// CSignalBeam_vf9 (47AC70)
-int CSignalBeam::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CSignalBeam::debugDraw (47AC70)");
-	return 0;
-}
-
-// CParticle_vf9 (47CE80)
-int CParticle::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CParticle::debugDraw (47CE80)");
-	return 0;
-}
-
-// CParticleSystem_vf9 (47D4F0)
-int CParticleSystem::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CParticleSystem::debugDraw (47D4F0)");
-	return 0;
-}
-
 // nullsub_12 (489DD0)
 int CAwDialog::debugDraw(void *screen, WinPoint *offset) {
 	return 0;

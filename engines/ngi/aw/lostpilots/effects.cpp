@@ -1160,6 +1160,91 @@ int CParticleSystem::unload() {
 	return _particleRef.unload();
 }
 
+// CAwDynamicDxPicture_vf9 (45EA20)
+int CAnimatedObject::debugDraw(void *screen, WinPoint *offset) {
+	return CVisibleObject::debugDraw(screen, offset);
+}
+
+// CMovingAni_vf9 (4628E0)
+int CMovingAni::debugDraw(void *screen, WinPoint *offset) {
+	WinPoint pos;
+
+	CAnimatedObject::debugDraw(screen, offset);
+	getPosition(&pos);
+
+	const int x = offset->x + pos.x;
+
+	vrtLine(2642100, 0xFFFFFFFF, x, offset->y + pos.y, (int)(int64)(_speed._x * 100.0 + (double)x),
+			(int)(int64)(_speed._y * 100.0 + (double)x));
+
+	return 0;
+}
+
+// CFish_vf9 (463190): the delay as text and the line to the target
+int CFish::debugDraw(void *screen, WinPoint *offset) {
+	WinPoint pos;
+
+	CMovingAni::debugDraw(screen, offset);
+
+	const Common::String text = Common::String::format("nDelay=%i", _currentDelay);
+	const WinRect bounds = _region.getBoundsRect();
+
+	drawText(text.c_str(), offset->x + bounds.left, bounds.top + offset->y - 20);
+
+	getPosition(&pos);
+
+	const int y = offset->y + pos.y;
+
+	getPosition(&pos);
+	vrtLine(11806780, 0xFFFFFFFF, offset->x + pos.x, y, offset->x + _targetX, offset->y + _targetY);
+
+	return 0;
+}
+
+// CParticle_vf9 (47CE80): the cross at the origin and the name
+int CParticle::debugDraw(void *screen, WinPoint *offset) {
+	WinRect rect = _region.getBoundsRect();
+	const WinPoint topLeft = _region.getTopLeft();
+
+	offsetRect(&rect, offset->x, offset->y);
+
+	const int y = offset->y + topLeft.y;
+	const int x = offset->x + topLeft.x;
+
+	vrtLine(11141120, 0xFFFFFFFF, x - 10, y - 10, x + 10, y + 10);
+	vrtLine(11141120, 0xFFFFFFFF, x + 10, y - 10, x - 10, y + 10);
+	drawText(_name.c_str(), rect.left, rect.bottom);
+
+	return 0;
+}
+
+// CParticleSystem_vf9 (47D4F0): the rectangle, the cross, the name and the particles at the origin
+int CParticleSystem::debugDraw(void *screen, WinPoint *a2) {
+	WinRect rect = _region.getBoundsRect();
+	const WinPoint topLeft = _region.getTopLeft();
+
+	offsetRect(&rect, a2->x, a2->y);
+
+	const int x = a2->x + topLeft.x;
+	const int y = a2->y + topLeft.y;
+
+	drawRectLines(11141120, rect);
+	vrtLine(11141120, 0xFFFFFFFF, x - 1, y, x + 1, y);
+	vrtLine(11141120, 0xFFFFFFFF, x, y - 1, x, y + 1);
+	drawText(_name.c_str(), rect.left, rect.bottom);
+
+	for (uint i = 0; i < _particles.size(); i++) {
+		const WinPoint origin = _region.getTopLeft();
+		WinPoint offset;
+
+		offset.x = a2->x + origin.x;
+		offset.y = a2->y + origin.y;
+		_particles[i]->debugDraw(screen, &offset);
+	}
+
+	return (int)_particles.size();
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

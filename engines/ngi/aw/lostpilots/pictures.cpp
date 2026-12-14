@@ -611,6 +611,52 @@ int CMovingPicture::postLoad() {
 	return 1;
 }
 
+// CAwPicture_vf9 (45E260): the frames of the tiles, or of the picture
+int CAwPicture::debugDraw(void *screen, WinPoint *offset) {
+	if (_useDirectX) {
+		for (uint i = 0; i < _tiles.size(); i++) {
+			WinPoint pos;
+
+			getPosition(&pos);
+
+			const int x1 = (int)(int64)((double)pos.x + _tiles[i]._x + (double)offset->x);
+			const int x2 = (int)(int64)((double)x1 + _tiles[i]._width);
+
+			getPosition(&pos);
+
+			const int y1 = (int)(int64)((double)pos.y + _tiles[i]._y + (double)offset->y);
+			const int y2 = (int)(int64)((double)y1 + _tiles[i]._height);
+
+			vrtLine(14474240, 1610571775, x1, y1, x2, y1);
+			vrtLine(14474240, 1610571775, x2, y1, x2, y2);
+			vrtLine(14474240, 1610571775, x2, y2, x1, y2);
+			vrtLine(14474240, 1610571775, x1, y2, x1, y1);
+		}
+	} else if (_texture) {
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		const int x1 = offset->x + pos.x;
+		const int y1 = offset->y + pos.y;
+		const Dims size = _texture->getDimensions();
+		const int x2 = offset->x + size.x + pos.x;
+		const int y2 = offset->y + size.y + pos.y;
+
+		vrtLine(14446180, 1610571775, x1, y1, x2, y1);
+		vrtLine(14446180, 1610571775, x2, y1, x2, y2);
+		vrtLine(14446180, 1610571775, x2, y2, x1, y2);
+		vrtLine(14446180, 1610571775, x1, y2, x1, y1);
+	}
+
+	return 0;
+}
+
+// CAwDynamicDxPicture_vf9 (45EA20)
+int CAwDynamicDxPicture::debugDraw(void *screen, WinPoint *offset) {
+	return CVisibleObject::debugDraw(screen, offset);
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

@@ -1193,6 +1193,47 @@ int CBeamDetectorEx::handleMessage(Command *msg, int flag) {
 	return 1;
 }
 
+// CKillingBeam_vf9 (479A80)
+int CKillingBeam::debugDraw(void *screen, WinPoint *offset) {
+	if (!_end)
+		return CVisibleObject::debugDraw(screen, offset);
+
+	WinRect rect = _region.getBoundsRect();
+
+	offsetRect(&rect, offset->x, offset->y);
+	drawRectLines(14474460, rect);
+	drawText(_name.c_str(), rect.left, rect.bottom);
+
+	return 0;
+}
+
+// CSignalBeam_vf9 (47AC70)
+int CSignalBeam::debugDraw(void *screen, WinPoint *offset) {
+	CVisibleObject::debugDraw(screen, offset);
+
+	int x = _startX;
+	int y = _startY;
+
+	// guard: the original loops until the end point is hit exactly
+	for (int steps = 0; (x != _curX || y != _curY) && steps < 4096; steps++) {
+		const int cx = offset->x + x;
+		const int cy = offset->y + y;
+
+		vrtLine(16711680, 0xFFFFFFFF, cx - 1, cy, cx + 1, cy);
+		vrtLine(16711680, 0xFFFFFFFF, cx, cy - 1, cx, cy + 1);
+		x += _stepX;
+		y += _stepY;
+	}
+
+	const int cx = offset->x + x;
+	const int cy = offset->y + y;
+
+	vrtLine(16776960, 0xFFFFFFFF, cx - 2, cy, cx + 2, cy);
+	vrtLine(16776960, 0xFFFFFFFF, cx, cy - 2, cx, cy + 2);
+
+	return 0;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
