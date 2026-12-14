@@ -3064,6 +3064,18 @@ public:
 class CPump : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idSwPool = 0;			// +472
+	int _reverse = 0;			// +476
+	Common::Array<CSerializable *> _moveIds;	// +480: the CObArray of CMovementId (data +484, count +488)
+	int _curStateId = -1;			// +500
+	int _idSndSwitching = 0;		// +504
+	int _idSndCycledOut = 0;		// +508
+	int _idSndCycledIn = 0;		// +512
+
+	int getMoveId(int role, int reverse);	// CPump_getMoveId (476DA0)
+	int nextState();			// CPump_nextState (476E70)
+	void stepState();			// CPump_stepState (476EA0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CPump_vf5 (476810)
 	virtual int handleMessage(Command *cmd, int parId); // CPump_vf6 (476C70)
 	virtual int update(int ms); // CPump_vf8 (476D50)
@@ -3078,6 +3090,10 @@ public:
 class CPumpEx : public CPump {
 	LP_RUNTIME_CLASS()
 public:
+	int _idSwPool2 = 0;				// +520
+	Common::Array<CGameObject *> _effectedPumps;	// +524: the CObArray of the pumps (data +528, count +532)
+	Common::Array<int> _idEffectedPumps;		// +544: the CArray of ids (data +548, count +552)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CPumpEx_vf5 (4770F0)
 	virtual int postLoad(); // CPumpEx_vf13 (4773B0)
 	virtual int activate(int invId); // CPumpEx_vf21 (4775A0)

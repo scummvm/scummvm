@@ -33,66 +33,6 @@ int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
 	return AwDlgCreditsMenu_open(this, deleteOnClose, parent);
 }
 
-// CPump_vf5 (476810)
-int CPump::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPump::serialize (476810)");
-	return 0;
-}
-
-// CPump_vf6 (476C70)
-int CPump::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CPump::handleMessage (476C70)");
-	return 0;
-}
-
-// CPump_vf8 (476D50)
-int CPump::update(int ms) {
-	warning("STUB/untested: CPump::update (476D50)");
-	return 0;
-}
-
-// CPump_vf13 (476F20)
-int CPump::postLoad() {
-	warning("STUB/untested: CPump::postLoad (476F20)");
-	return 0;
-}
-
-// CPump_vf21 (476CB0)
-int CPump::activate(int invId) {
-	warning("STUB/untested: CPump::activate (476CB0)");
-	return 0;
-}
-
-// CPump_vf29 (476E30)
-int CPump::onPush(int flags) {
-	warning("STUB/untested: CPump::onPush (476E30)");
-	return 0;
-}
-
-// CPumpEx_vf5 (4770F0)
-int CPumpEx::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPumpEx::serialize (4770F0)");
-	return 0;
-}
-
-// CPumpEx_vf13 (4773B0)
-int CPumpEx::postLoad() {
-	warning("STUB/untested: CPumpEx::postLoad (4773B0)");
-	return 0;
-}
-
-// CPumpEx_vf21 (4775A0)
-int CPumpEx::activate(int invId) {
-	warning("STUB/untested: CPumpEx::activate (4775A0)");
-	return 0;
-}
-
-// CPumpEx_vf29 (477840)
-int CPumpEx::onPush(int flags) {
-	warning("STUB/untested: CPumpEx::onPush (477840)");
-	return 0;
-}
-
 // BubblePlatform_serialize (4850F0)
 int CBubblePlatform::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBubblePlatform::serialize (4850F0)");
