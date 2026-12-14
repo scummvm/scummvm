@@ -56,6 +56,7 @@ public:
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	bool updateScreen(uint32 elapsed) override;
 	Common::String soundDirName(int sceneId) override;
+	Common::String waveFileName(const Common::String &path) override;
 };
 
 GameModule *createModule(NGIEngine *vm);

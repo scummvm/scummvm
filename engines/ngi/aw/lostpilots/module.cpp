@@ -109,6 +109,11 @@ Common::String Module::soundDirName(int sceneId) {
 	return Lostpilots::soundDirName(sceneId);
 }
 
+// the titles are windows-1251, the files of the host have UTF-8 names
+Common::String Module::waveFileName(const Common::String &path) {
+	return Common::U32String(path, Common::kWindows1251).encode(Common::kUtf8);
+}
+
 Scene *Module::createScene(int sceneId) {
 	return Lostpilots::createSceneObject(sceneId);
 }

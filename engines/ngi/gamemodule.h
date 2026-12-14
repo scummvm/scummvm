@@ -120,6 +120,8 @@ public:
 	virtual Scene *createScene(int sceneId);
 	/** The directory of the sounds of a scene in SOUNDS (loose waves) */
 	virtual Common::String soundDirName(int sceneId);
+	/** The file name on the host of a loose wave (the path is in the encoding of the game) */
+	virtual Common::String waveFileName(const Common::String &path) { return path; }
 	/** The fade of a scene: the step of the brightness */
 	virtual int sceneFadeStep() { return 20; }
 

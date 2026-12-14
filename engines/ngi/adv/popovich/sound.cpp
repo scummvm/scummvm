@@ -125,7 +125,7 @@ PSound::~PSound() {
 // sound_loadWavBuffer (43C900): the wave is read and checked
 bool PSound::createBuffer() {
 	if (!_data && !_path.empty()) {
-		_data = readWave(Common::Path(_path, '\\'), nullptr, _dataSize);
+		_data = readWave(Common::Path(g_ngi->_game->waveFileName(_path), '\\'), nullptr, _dataSize);
 
 		if (!_data)
 			warning("Cannot open the wave %s", _path.c_str());
