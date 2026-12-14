@@ -35,6 +35,9 @@ struct ADGameDescription;
 
 namespace Tiger {
 
+class GfxManager;
+class ScenePlayer;
+
 class TigerEngine : public Engine {
 public:
 	TigerEngine(OSystem *syst, const ADGameDescription *gameDesc);
@@ -48,16 +51,32 @@ public:
 
 	Common::RandomSource _rnd;
 
+	GfxManager *_gfx;
+	ScenePlayer *_scene;
+
 	/** Same as show_screen with the usual request: palette 1, cel 1, gadget list 1 */
 	void showScreen(const ScreenResource &screen);
-	void setPalette(const Clut &clut);
-	void drawCel(const Cel &cel);
 	void setCursor(const Cursor &cursor);
+
+	/** Processes pending events. Returns false when the engine should quit. */
+	bool pollEvents();
+	/** Escape or a double click skips the current scene (g_rtfAbort) */
+	bool isSkipRequested() const { return _skipRequested; }
+	void clearSkipRequest() { _skipRequested = false; }
+
+	/** game_init: UI/LOGO.DAT with CD track 2, two pictures for 9 seconds each */
+	void playLogo();
+	/** game_playScene */
+	void playScene(const Common::Path &filename);
+	/** Waits ms milliseconds, processing events. Returns false on quit or skip. */
+	bool waitMillis(uint32 ms);
 
 private:
 	const ADGameDescription *_gameDescription;
 
 	ScreenResource _screen;
+	bool _skipRequested;
+	uint32 _lastClickTime;
 	const GadgetList *_activeGadgets;
 	Cursor *_cursor;
 };

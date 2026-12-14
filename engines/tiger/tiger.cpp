@@ -32,12 +32,17 @@
 #include "graphics/cursorman.h"
 #include "graphics/paletteman.h"
 
+#include "backends/audiocd/audiocd.h"
+
+#include "tiger/graphics.h"
+#include "tiger/scene.h"
 #include "tiger/tiger.h"
 
 namespace Tiger {
 
 TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
-		Engine(syst), _gameDescription(gameDesc), _rnd("tiger"), _activeGadgets(nullptr), _cursor(nullptr) {
+		Engine(syst), _gameDescription(gameDesc), _rnd("tiger"), _gfx(nullptr), _scene(nullptr),
+		_activeGadgets(nullptr), _cursor(nullptr), _skipRequested(false), _lastClickTime(0) {
 	// The game data lives in SCENE/ and UI/ below the game directory
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "scene");
@@ -45,6 +50,8 @@ TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 }
 
 TigerEngine::~TigerEngine() {
+	delete _scene;
+	delete _gfx;
 	delete _cursor;
 }
 
@@ -55,18 +62,29 @@ bool TigerEngine::hasFeature(EngineFeature f) const {
 Common::Error TigerEngine::run() {
 	// The original runs in VGA mode X, 320x240x256
 	initGraphics(320, 240);
+	_gfx = new GfxManager(this);
+	_scene = new ScenePlayer(this);
+
+	// Music is CD audio (tracks or ripped files)
+	g_system->getAudioCDManager()->open();
 
 	debugC(1, kDebugGeneral, "Tiger engine started for '%s'", getGameId());
+
+	_cursor = loadCursorFile("SMLCURS.CRS");
+	if (_cursor)
+		setCursor(*_cursor);
+
+	// app_main: game_init (logo), then the scene list (INTRO), then the title screen
+	CursorMan.showMouse(false);
+	playLogo();
+	if (!shouldQuit())
+		playScene("INTRO.RTF");
+	CursorMan.showMouse(true);
 
 	// Temporary test: show the title screen and report gadget clicks
 	if (!_screen.load("UI0.DAT"))
 		return Common::Error(Common::kReadingFailed, "UI/UI0.DAT");
 	showScreen(_screen);
-
-	_cursor = loadCursorFile("SMLCURS.CRS");
-	if (_cursor)
-		setCursor(*_cursor);
-	CursorMan.showMouse(true);
 
 	while (!shouldQuit()) {
 		Common::Event event;
@@ -81,30 +99,78 @@ Common::Error TigerEngine::run() {
 		_system->delayMillis(10);
 	}
 
+	g_system->getAudioCDManager()->stop();
 	return Common::kNoError;
+}
+
+bool TigerEngine::pollEvents() {
+	Common::Event event;
+	while (_eventMan->pollEvent(event)) {
+		switch (event.type) {
+		case Common::EVENT_KEYDOWN:
+			if (event.kbd.keycode == Common::KEYCODE_ESCAPE)
+				_skipRequested = true;
+			break;
+		case Common::EVENT_LBUTTONDOWN: {
+			const uint32 now = g_system->getMillis();
+			if (now - _lastClickTime < 500)
+				_skipRequested = true;
+			_lastClickTime = now;
+			break;
+		}
+		default:
+			break;
+		}
+	}
+	g_system->getAudioCDManager()->update();
+	return !shouldQuit();
+}
+
+bool TigerEngine::waitMillis(uint32 ms) {
+	const uint32 end = g_system->getMillis() + ms;
+	while (g_system->getMillis() < end) {
+		if (!pollEvents() || _skipRequested)
+			return false;
+		g_system->updateScreen();
+		g_system->delayMillis(10);
+	}
+	return true;
+}
+
+void TigerEngine::playLogo() {
+	ScreenResource logo;
+	if (!logo.load("LOGO.DAT"))
+		return;
+
+	g_system->getAudioCDManager()->play(2, 1, 0, 0);
+
+	// show_screen (1,1)(2,1): palette and first picture, then a 9 second timer
+	if (!logo._cluts.empty())
+		_gfx->setPalette(*logo._cluts[0]);
+	if (!logo._cels.empty())
+		_gfx->drawCel(*logo._cels[0], kTransitionDraw);
+	if (waitMillis(9000) && logo._cels.size() > 1) {
+		// show_screen (2,2): second picture, 9 more seconds
+		_gfx->drawCel(*logo._cels[1], kTransitionDraw);
+		waitMillis(9000);
+	}
+
+	clearSkipRequest();
+	g_system->getAudioCDManager()->stop();
+}
+
+void TigerEngine::playScene(const Common::Path &filename) {
+	// TODO: game_playScene shows the TGRWORK splash around the scene (files not on this CD)
+	_gfx->clearScreen();
+	_scene->play(filename);
 }
 
 void TigerEngine::showScreen(const ScreenResource &screen) {
 	if (!screen._cluts.empty())
-		setPalette(*screen._cluts[0]);
+		_gfx->setPalette(*screen._cluts[0]);
 	if (!screen._cels.empty())
-		drawCel(*screen._cels[0]);
+		_gfx->drawCel(*screen._cels[0], kTransitionDraw);
 	_activeGadgets = screen._gadgetLists.empty() ? nullptr : screen._gadgetLists[0];
-}
-
-void TigerEngine::setPalette(const Clut &clut) {
-	g_system->getPaletteManager()->setPalette(clut._palette, 0, clut._count);
-}
-
-void TigerEngine::drawCel(const Cel &cel) {
-	// Clip to the screen
-	Common::Rect r(cel._pos.x, cel._pos.y, cel._pos.x + cel._surface.w, cel._pos.y + cel._surface.h);
-	r.clip(Common::Rect(320, 240));
-	if (r.isEmpty())
-		return;
-
-	_system->copyRectToScreen(cel._surface.getBasePtr(r.left - cel._pos.x, r.top - cel._pos.y),
-							  cel._surface.pitch, r.left, r.top, r.width(), r.height());
 }
 
 void TigerEngine::setCursor(const Cursor &cursor) {
