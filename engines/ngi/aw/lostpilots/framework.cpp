@@ -284,6 +284,8 @@ static void frame_render() {
 void updateScreen(uint32 elapsedMs) {
 	CProject *project = getProject();
 
+	Popovich::soundClockAdvance(elapsedMs);
+
 	if (project)
 		project->update(elapsedMs);
 

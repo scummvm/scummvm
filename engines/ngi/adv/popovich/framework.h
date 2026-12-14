@@ -899,6 +899,8 @@ void soundLists_updatePanAll();
 void soundLists_stopAll();
 // soundLists_fadeOutAndStop (4293F0)
 void soundLists_fadeOutAndStop(uint ms);
+// the update time of the game ms for the silent buffers of lostpilots
+void soundClockAdvance(uint32 ms);
 // soundLists_pauseAll (429450), soundLists_resumeAll (4294A0)
 void soundLists_pauseAll();
 void soundLists_resumeAll();

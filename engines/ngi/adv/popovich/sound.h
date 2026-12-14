@@ -43,6 +43,8 @@ enum {
 	kFlagByAni = 1
 };
 
+class PSound;
+
 // a buffer with the 5 dwords of the original (buffer, ani, copy, position, loop)
 struct SoundSlot {
 	bool _buffer = false;
@@ -57,6 +59,14 @@ struct SoundSlot {
 	int _volume = 0;
 	int _pan = 0;
 	bool _paused = false;
+	/** lostpilots: the buffer plays logically but holds no mixer channel (silent) */
+	bool _culled = false;
+	/** the sound of the buffer, set by the start */
+	PSound *_owner = nullptr;
+	/** start time (game ms, shifted by pauses), the play flags and the pause time of the last start */
+	uint32 _startTime = 0;
+	uint32 _pausedAt = 0;
+	int _playFlags = 0;
 };
 
 class PSound {
@@ -69,6 +79,8 @@ public:
 	Common::String _path;
 	byte *_data = nullptr;
 	uint _dataSize = 0;
+	/** the length of the wave in ms (lostpilots culling) */
+	uint32 _lengthMs = 0;
 	/** +48 and +52..+64: the main buffer; +68: seven duplicates */
 	SoundSlot _main;
 	SoundSlot _dups[kSlotCountMax];
@@ -112,6 +124,10 @@ private:
 	// the start of Sound_play for one buffer
 	void playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int volume, int pan);
 	static void applyMixer(SoundSlot &slot);
+	// lostpilots: silent buffers hold no mixer channel
+	bool cullsSilent() const;
+	void playStream(SoundSlot &slot, uint32 offsetMs);
+	static void updateCulling(SoundSlot &slot);
 	static bool slotPause(SoundSlot &slot);
 	static bool slotResume(SoundSlot &slot);
 };

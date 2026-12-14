@@ -55,6 +55,7 @@ public:
 	void closeModalObject() override;
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	bool updateScreen(uint32 elapsed) override;
+	bool cullsSilentSounds() override { return true; }
 	bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) override;
 	Common::String soundDirName(int sceneId) override;
 	Common::String waveFileName(const Common::String &path) override;
