@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-14 00:45+0000\n"
-"PO-Revision-Date: 2026-12-10 13:39+0000\n"
+"PO-Revision-Date: 2026-12-14 13:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -10975,7 +10975,7 @@ msgstr ""
 
 #: engines/hollywood/runaway/runaway1/engine.cpp:403
 msgid "Cannot load the Runaway iOS speech cues."
-msgstr ""
+msgstr "Impossible de charger les indices vocaux de Runaway iOS."
 
 #: engines/hollywood/runaway/runaway1/engine.cpp:767
 msgid "Perform action"
@@ -17414,16 +17414,12 @@ msgstr ""
 "version Upgrade d'Ultima III"
 
 #: engines/ultima/metaengine.cpp:240
-#, fuzzy
-#| msgid "Play simplified music"
 msgid "Play Upgrade music"
-msgstr "Jouer la musique simplifiée"
+msgstr "Jouer la musique \"Upgrade\""
 
 #: engines/ultima/metaengine.cpp:241
-#, fuzzy
-#| msgid "Plays the music that the Ultima III Upgrade adds to the game"
 msgid "Plays the music that the Ultima V Upgrade adds to the game"
-msgstr "Joue la musique que la version Upgrade d'Ultima III ajoute au jeu"
+msgstr "Joue la musique que la version Upgrade d'Ultima V ajoute au jeu"
 
 #: engines/ultima/metaengine.cpp:251
 msgid "Play MIDI music"
@@ -17435,7 +17431,7 @@ msgstr "Joue la musique que la version Upgrade d'Ultima III ajoute au jeu"
 
 #: engines/ultima/metaengine.cpp:262
 msgid "Use Upgrade sound effects"
-msgstr "Utiliser les effets sonores améliorés"
+msgstr "Utiliser les effets sonores \"Upgrade\""
 
 #: engines/ultima/metaengine.cpp:263
 msgid ""
