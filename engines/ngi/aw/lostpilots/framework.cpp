@@ -100,7 +100,9 @@ bool load(int boot) {
 	e->_sfxVolume = ConfMan.hasKey("sfx_volume") ? ConfMan.getInt("sfx_volume") * 3000 / 255 - 3000 : 0;
 	Popovich::setMusicVolume(ConfMan.hasKey("music_volume") ? ConfMan.getInt("music_volume") : 255);
 
-	warning("STUB/untested: the key table of the registry (CInputController_registryIO 45CBF0) is not ported yet");
+	// the key table of the registry (CInputController_registryIO 45CBF0), then the bindings 0..12 stay
+	project->_inpCtl.loadSettings();
+	project->_inpCtl.setUpperBound(12);
 
 	project_enterMenu(e->_flgPlayIntro ? 1 : 0);
 
@@ -130,6 +132,10 @@ void storeVolumeToRegistry() {
 		return;
 
 	project->_playerData.saveSettings();
+
+	// the bindings 0..11 are stored (CInputController_registryIO 45CBF0)
+	project->_inpCtl.setUpperBound(11);
+	project->_inpCtl.saveSettings();
 
 	ConfMan.setInt("sfx_volume", CLIP((g_ngi->_sfxVolume + 3000) * 255 / 3000, 0, 255));
 	ConfMan.setInt("music_volume", Popovich::getMusicVolume());

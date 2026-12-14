@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/config-manager.h"
+
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/objects.h"
@@ -169,6 +171,30 @@ void CInputController::setUpperBound(int index) {
 	}
 
 	_keys.resize(index + 1);
+}
+
+// CInputController_registryIO (45CBF0), read: keyNNNN is the key of the message id NNNN
+void CInputController::loadSettings() {
+	for (uint i = 0; i < _keys.size() && i < 12; i++) {
+		const Common::String name = Common::String::format("key%04d", _keys[i]->_idMessage);
+
+		if (!ConfMan.hasKey(name))
+			continue;
+
+		CKeyToMessage *key = new CKeyToMessage();
+
+		key->_key = ConfMan.getInt(name);
+		key->_idMessage = _keys[i]->_idMessage;
+
+		delete _keys[i];
+		_keys[i] = key;
+	}
+}
+
+// CInputController_registryIO (45CBF0), write
+void CInputController::saveSettings() const {
+	for (uint i = 0; i < _keys.size(); i++)
+		ConfMan.setInt(Common::String::format("key%04d", _keys[i]->_idMessage), _keys[i]->_key);
 }
 
 // the names of the keys that GetKeyNameTextA would give (English layout)

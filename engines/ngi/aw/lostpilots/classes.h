@@ -121,6 +121,9 @@ public:
 	void copyFrom(const CInputController &src);
 	// CInputController_setUpperBound (45D1E0): keeps the bindings 0..index
 	void setUpperBound(int index);
+	// CInputController_registryIO (45CBF0): the values keyNNNN (message id) of Input Settings
+	void loadSettings();
+	void saveSettings() const;
 	// CInputController_getKeyName (45D340)
 	Common::String getKeyName(int index) const;
 	// CInputController_findByMessage (45D4C0), CInputController_findByKey (45D4F0): -1 when none
