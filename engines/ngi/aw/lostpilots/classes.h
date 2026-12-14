@@ -769,6 +769,8 @@ public:
 
 	virtual int serialize(GameVar *node, int save, int flag); // PhysObjState_serialize (453130)
 
+	void assign(const CPhysObjState &src); // PhysObjState_assign (453310): the speed owner is not copied
+
 	LPPoint _pos;		// +8
 	LPPoint _vel;		// +40
 	LPPoint _force;		// +72
@@ -783,6 +785,7 @@ class CPhysicalObject : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
 	CPhysicalObject();
+	CPhysicalObject(const CPhysicalObject &src); // PhysicalObject_ctorCopy (4534C0)
 
 	virtual int serialize(GameVar *node, int save, int flag); // PhysicalObject_serialize (453640)
 	virtual int update(int ms); // PhysicalObject_updateFromBody (4539A0)
@@ -825,6 +828,7 @@ class CLine : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
 	CLine();
+	CLine(const CLine &src); // Line_ctorCopy (454D40)
 
 	virtual int serialize(GameVar *node, int save, int flag); // Line_serialize (454D80)
 	virtual int update(int ms); // Line_vfn8 (455100)

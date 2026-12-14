@@ -297,7 +297,10 @@ int CScene::stepPhysics(int ms) {
 	sortGridCells();
 
 	for (uint i = 0; i < _physObjects.size(); i++) {
-		_physObjects[i]->afterMove(ms);
+		// guard: an object whose attachBody is not ported has no body
+		if (_physObjects[i]->_body)
+			_physObjects[i]->afterMove(ms);
+
 		CGameObject_setFlags(_physObjects[i], CGameObject_getFlags(_physObjects[i]) & ~0xF0);
 	}
 
@@ -387,6 +390,9 @@ int CScene::stepPhysics(int ms) {
 
 	for (uint i = 0; i < _physObjects.size(); i++) {
 		CPhysicalObject *obj = _physObjects[i];
+		if (!obj->_body)
+			continue;
+
 		if ((CGameObject_getFlags(obj) & 0x200) == 0) {
 			resetRotation(obj->_body);
 			const double *lin = odeBodyGetLinearVel(obj->_body);

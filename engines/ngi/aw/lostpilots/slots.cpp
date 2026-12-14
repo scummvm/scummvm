@@ -119,10 +119,14 @@ int CAwModalObject::stepPhysics(int ms) {
 void CAwModalObject::updateFrame(int ms) {
 }
 
-// AwDialog_vfn18_initPoint (4484C0)
+// AwDialog_vfn18_initPoint (4484C0): the point is set to (0, 0)
 void *CAwModalObject::getScrollPos(void *out) {
-	warning("STUB/untested: CAwModalObject::getScrollPos (4484C0)");
-	return nullptr;
+	int *point = static_cast<int *>(out);
+
+	point[0] = 0;
+	point[1] = 0;
+
+	return out;
 }
 
 // nullsub_24 (48A710)
@@ -130,74 +134,8 @@ int CAwModalObject::draw(void *screen) {
 	return 0;
 }
 
-// PhysicalObject_serialize (453640)
-int CPhysicalObject::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPhysicalObject::serialize (453640)");
-	return 0;
-}
-
-// MotionController_defReturn0_b (4545F0)
-int CPhysicalObject::activate(int invId) {
-	warning("STUB/untested: CPhysicalObject::activate (4545F0)");
-	return 0;
-}
-
 // nullsub_5 (4516C0)
 int CPhysicalObject::onContact(CCollision *info) {
-	return 0;
-}
-
-// common_returnFalse (451FC0)
-int CPhysicalObject::takeDamage(int damage, int type) {
-	warning("STUB/untested: CPhysicalObject::takeDamage (451FC0)");
-	return 0;
-}
-
-// Line_serialize (454D80)
-int CLine::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLine::serialize (454D80)");
-	return 0;
-}
-
-// CLine_clone (402430)
-CGameObject *CLine::clone() {
-	warning("STUB/untested: CLine::clone (402430)");
-	return nullptr;
-}
-
-// CBullet_vf18 (4704E0)
-int CLine::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CLine::draw (4704E0)");
-	return 0;
-}
-
-// PhysObjState_serialize (453130)
-int CPhysObjState::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPhysObjState::serialize (453130)");
-	return 0;
-}
-
-// CursorFollower_serialize (454930)
-int CCursorFollower::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CCursorFollower::serialize (454930)");
-	return 0;
-}
-
-// ScrollBinder_serialize (455520)
-int CScrollBinder::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CScrollBinder::serialize (455520)");
-	return 0;
-}
-
-// ScrollBinder_drawDebug (455BD0)
-int CScrollBinder::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CScrollBinder::debugDraw (455BD0)");
-	return 0;
-}
-
-// Composite_serialize (456210)
-int CComposite::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CComposite::serialize (456210)");
 	return 0;
 }
 

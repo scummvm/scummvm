@@ -55,6 +55,18 @@ static LPRect worldRect(CGameObject *obj) {
 	return r;
 }
 
+// the three members of a CFloatPoint node (FloatPoint_serialize 4525C0)
+static void loadPoint(GameVar *node, const char *member, LPPoint *point) {
+	GameVar *sub = Serializable_findMember(node, member);
+
+	if (!sub)
+		return;
+
+	point->x = Serializable_getFloat(sub, "x");
+	point->y = Serializable_getFloat(sub, "y");
+	point->z = Serializable_getFloat(sub, "z");
+}
+
 // CPhysObjState_ctorDefault (452F50)
 CPhysObjState::CPhysObjState() : _pos(), _vel(), _force(), _speedX(0.0f), _speedDir(0), _speedOwner(0) {
 }
@@ -64,11 +76,88 @@ CPhysicalObject::CPhysicalObject() : _categoryBits(1), _collideBits(-1), _plane(
 		_gravityOff(0) {
 }
 
+// PhysObjState_assign (453310)
+void CPhysObjState::assign(const CPhysObjState &src) {
+	_pos = src._pos;
+	_vel = src._vel;
+	_force = src._force;
+	_speedX = src._speedX;
+	_speedDir = src._speedDir;
+}
+
+// PhysObjState_serialize (453130): the save direction is the authoring path
+int CPhysObjState::serialize(GameVar *node, int save, int flag) {
+	const int result = CSerializable::serialize(node, save, flag);
+
+	if (save || !flag)
+		return result;
+
+	loadPoint(node, "m_Pos", &_pos);
+	loadPoint(node, "m_Vel", &_vel);
+	loadPoint(node, "m_Force", &_force);
+
+	return result;
+}
+
+// PhysicalObject_ctorCopy (4534C0): the state is assigned, the body handles are copied
+CPhysicalObject::CPhysicalObject(const CPhysicalObject &src) : CAnimatedObject(src), _categoryBits(src._categoryBits),
+		_collideBits(src._collideBits), _plane(src._plane), _body(src._body), _geom(src._geom), _gravityOff(src._gravityOff) {
+	_curState.assign(src._curState);
+}
+
+// PhysicalObject_serialize (453640): the save direction is the authoring path
+int CPhysicalObject::serialize(GameVar *node, int save, int flag) {
+	CAnimatedObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	if (flag) {
+		loadPoint(node, "m_CurState.m_Vel", &_curState._vel);
+		loadPoint(node, "m_CurState.m_Force", &_curState._force);
+	}
+
+	_gravityOff = Serializable_getInt(node, "m_bGravityOff");
+
+	const int category = _categoryBits;
+	const int collide = _collideBits;
+
+	_categoryBits = Serializable_getInt(node, "m_dwCategoryBits");
+	_collideBits = Serializable_getInt(node, "m_dwCollideBits");
+
+	if (!_categoryBits)
+		_categoryBits = category;
+
+	if (!_collideBits)
+		_collideBits = collide;
+
+	if (CGameObject_getFlags(this) & kFlagStatic)
+		_categoryBits = 8;
+
+	LPPoint origin;
+
+	Region_getOrigin(CGameObject_getRegion(this), &origin);
+	_curState._pos = origin;
+
+	return 0;
+}
+
+// MotionController_defReturn0_b (4545F0)
+int CPhysicalObject::activate(int invId) {
+	return 0;
+}
+
+// common_returnFalse (451FC0)
+int CPhysicalObject::takeDamage(int damage, int type) {
+	return 0;
+}
+
 // PhysicalObject_updateFromBody (4539A0)
 int CPhysicalObject::update(int ms) {
 	int flags = CGameObject_getFlags(this) & 0xFFFFEF0F;
 	CGameObject_setFlags(this, flags);
-	if ((flags & kFlagStatic) == 0) {
+	// guard: an object whose attachBody is not ported has no body
+	if ((flags & kFlagStatic) == 0 && _body) {
 		_gravityOff = odeBodyGetGravityMode(_body) == 0;
 		const double *v = odeBodyGetLinearVel(_body);
 		_curState._vel.x = v[0];
@@ -270,14 +359,58 @@ int CPhysicalObject::attachBody(PhysWorld *world) {
 	return 1;
 }
 
-// PhysicalObject_draw2 (454340): the debug lines and the ODE state text
+// PhysicalObject_draw2 (454340): the force and velocity lines and the ODE state text
 int CPhysicalObject::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CPhysicalObject::debugDraw (454340)");
-	return 0;
+	const double *vel = odeBodyGetLinearVel(_body);
+	int pos[2];
+
+	getPosition(pos);
+	const LPPoint force = getForce();
+	const int forceY = (int)(int64)((double)pos[1] + force.y + (double)offset->y + 5.0);
+
+	getPosition(pos);
+	const int forceX = (int)(int64)((double)pos[0] + force.x + (double)offset->x);
+
+	getPosition(pos);
+	const int forceY0 = pos[1] + offset->y + 5;
+
+	getPosition(pos);
+	vrtLine(14474240, 0xFFFFFFFF, offset->x + pos[0], forceY0, forceX, forceY);
+
+	getPosition(pos);
+	const int velY = (int)(int64)((double)pos[1] + vel[1] * 10.0 - 5.0 + (double)offset->y);
+
+	getPosition(pos);
+	const int velX = (int)(int64)((double)pos[0] + vel[0] * 10.0 + (double)offset->x);
+
+	getPosition(pos);
+	const int velY0 = pos[1] + offset->y - 5;
+
+	getPosition(pos);
+	vrtLine(56540, 0xFFFFFFFF, offset->x + pos[0], velY0, velX, velY);
+
+	const WinRect bounds = CGameObject_getRegion(this)->getBoundsRect();
+
+	drawText(odeBodyIsEnabled(_body) ? "ode:ENABLED" : "ode:DISABLED", offset->x + bounds.left, bounds.bottom + offset->y - 10);
+
+	return CAnimatedObject::debugDraw(screen, offset);
 }
 
 // CCursorFollower_ctorDefault (4548D0)
 CCursorFollower::CCursorFollower() : _attractParam(0.0), _frictParam(0.0) {
+}
+
+// CursorFollower_serialize (454930)
+int CCursorFollower::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_attractParam = Serializable_getFloat(node, "m_fAttractParam");
+	_frictParam = Serializable_getFloat(node, "m_fFrictParam");
+
+	return 0;
 }
 
 // CursorFollower_update (4549D0)
@@ -292,6 +425,35 @@ int CCursorFollower::update(int ms) {
 
 // Line_ctorDefault (454D00)
 CLine::CLine() : _contactDepth(0) {
+}
+
+// Line_ctorCopy (454D40)
+CLine::CLine(const CLine &src) : CPhysicalObject(src), _contactDepth(src._contactDepth) {
+}
+
+// CLine_clone (402430)
+CGameObject *CLine::clone() {
+	return new CLine(*this);
+}
+
+// Line_serialize (454D80): the save direction is the authoring path
+int CLine::serialize(GameVar *node, int save, int flag) {
+	if (!save)
+		_contactDepth = Serializable_getInt(node, "m_nContactDepth");
+
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_categoryBits |= 0x10;
+
+	return _categoryBits;
+}
+
+// CBullet_vf18 (4704E0)
+int CLine::draw(void *screen, const WinPoint *offset) {
+	return CPhysicalObject::draw(screen, offset);
 }
 
 // Line_vfn8 (455100)
@@ -350,6 +512,77 @@ void CLine::moveBodyTo(int x, int y) {
 
 // CScrollBinder_ctorDefault (4553F0)
 CScrollBinder::CScrollBinder() : _body(nullptr), _geom(nullptr), _plane(nullptr), _angle(0.0f) {
+}
+
+// ScrollBinder_serialize (455520): the save direction is the authoring path
+int CScrollBinder::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_angle = (float)Serializable_getFloat(node, "m_fAngle");
+
+	LPPoint origin;
+
+	Region_getOrigin(&_region, &origin);
+	_curState._pos = origin;
+
+	return 0;
+}
+
+// ScrollBinder_drawDebug (455BD0): the rectangle, turned when the flag 0x200 is set
+int CScrollBinder::debugDraw(void *screen, WinPoint *offset) {
+	WinRect rc = _region.getBoundsRect();
+
+	rc.left += offset->x;
+	rc.right += offset->x;
+	rc.top += offset->y;
+	rc.bottom += offset->y;
+
+	if (CGameObject_getFlags(this) & kFlagFreeRotation) {
+		const int cy = (rc.top + rc.bottom) / 2;
+		const int cx = (rc.right + rc.left) / 2;
+		const double radius = sqrt((double)((rc.right - cx) * (rc.right - cx) + (rc.top - cy) * (rc.top - cy)));
+		const double base = atan2((double)(cy - rc.top) / (double)(rc.right - cx), 1.0);
+		int px[4];
+		int py[4];
+
+		const double a0 = base + _angle;
+		px[0] = (int)(int64)(cos(a0) * radius);
+		py[0] = (int)(int64)(sin(a0) * radius);
+
+		const double a1v = 3.1415925 - base + _angle;
+		px[1] = (int)(int64)(cos(a1v) * radius);
+		py[1] = (int)(int64)(sin(a1v) * radius);
+
+		const double a2v = a0 + 3.1415925;
+		px[2] = (int)(int64)(cos(a2v) * radius);
+		py[2] = (int)(int64)(sin(a2v) * radius);
+
+		const double a3v = 6.283185 - base + _angle;
+		px[3] = (int)(int64)(cos(a3v) * radius);
+		py[3] = (int)(int64)(sin(a3v) * radius);
+
+		for (int i = 0; i < 4; i++) {
+			px[i] += cx;
+			py[i] += cy;
+		}
+
+		vrtLine(7895240, 0xFFFFFFFF, px[0], py[0], px[1], py[1]);
+		vrtLine(7895240, 0xFFFFFFFF, px[1], py[1], px[2], py[2]);
+		vrtLine(7895240, 0xFFFFFFFF, px[2], py[2], px[3], py[3]);
+		vrtLine(7895240, 0xFFFFFFFF, px[3], py[3], px[0], py[0]);
+	} else {
+		vrtLine(7895240, 0xFFFFFFFF, rc.left, rc.top, rc.right, rc.top);
+		vrtLine(7895240, 0xFFFFFFFF, rc.left, rc.top, rc.left, rc.bottom);
+		vrtLine(7895240, 0xFFFFFFFF, rc.left, rc.bottom, rc.right, rc.bottom);
+		vrtLine(7895240, 0xFFFFFFFF, rc.right, rc.bottom, rc.right, rc.top);
+	}
+
+	drawText(_name.c_str(), rc.left, rc.bottom);
+
+	return 0;
 }
 
 // ScrollBinder_releaseBody (455920)
@@ -461,10 +694,54 @@ int CComposite::attachBody(PhysWorld *world) {
 	return 1;
 }
 
-// Composite_updateBounds (456760)
+// Composite_updateBounds (456760): the rectangle of the region grows to hold the geoms
 int CComposite::postLoad() {
-	warning("STUB/untested: CComposite::postLoad (456760)");
+	CFloatRect bounds = _region._data;
+
+	for (uint i = 0; i < _geoms.size(); i++) {
+		const CFloatRect &rect = _geoms[i]->_data;
+
+		if (bounds._left > rect._left)
+			bounds._left = rect._left;
+
+		if (bounds._right < rect._right)
+			bounds._right = rect._right;
+
+		if (bounds._top > rect._top)
+			bounds._top = rect._top;
+
+		if (bounds._bottom < rect._bottom)
+			bounds._bottom = rect._bottom;
+	}
+
+	_region._data = bounds;
+
 	return 1;
+}
+
+// Composite_serialize (456210): the save direction is the authoring path
+int CComposite::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save || !flag)
+		return 0;
+
+	GameVar *array = Serializable_findMember(node, "m_aGeoms");
+
+	if (!array)
+		return 0;
+
+	for (GameVar *child = array->_subVars; child; child = child->_nextVarObj) {
+		CSerializable *object = Serializable_createByName(child->_varName.c_str());
+
+		if (!object)
+			continue;
+
+		object->serialize(child, 0, flag);
+		_geoms.push_back(static_cast<CRegion *>(object));
+	}
+
+	return 0;
 }
 
 } // End of namespace Lostpilots
