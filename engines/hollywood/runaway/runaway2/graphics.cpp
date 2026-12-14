@@ -57,29 +57,31 @@ bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array
 	return true;
 }
 
-bool RunawayActor::loadTurtleDemo(bool interior) {
+bool RunawayActor::loadTurtle(uint set, uint base) {
 	Common::File file;
-	if (!file.open("RESOURCE.SP2") || file.readUint32LE() != 406 * 4)
+	const uint count = set == 1 ? 203 : 406;
+	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", set))) || file.readUint32LE() != count * 4)
 		return false;
-	const uint base = interior ? 303 : 101;
+	_turtleSet = set;
 	Common::Array<byte> palette;
-	if (!readRunawayIndexedChunk(file, 4, 406, base, palette) || palette.size() % 2 || palette.size() > 0x20000 ||
-			!readRunawayIndexedChunk(file, 4, 406, base + 1, _descriptors) || _descriptors.size() != kFacings * kFrames * 32 ||
-			!readRunawayIndexedChunk(file, 4, 406, base + 10, _headDescriptors) || _headDescriptors.size() != kHeadFacings * 38 * 32)
+	if (!readRunawayIndexedChunk(file, 4, count, base, palette) || palette.size() % 2 || palette.size() > 0x20000 ||
+			!readRunawayIndexedChunk(file, 4, count, base + 1, _descriptors) || _descriptors.size() != kFacings * kFrames * 32 ||
+			!readRunawayIndexedChunk(file, 4, count, base + 10, _headDescriptors) || _headDescriptors.size() != kHeadFacings * 38 * 32)
 		return false;
 	for (uint i = 0; i < kFacings; ++i) {
-		if (!readRunawayIndexedChunk(file, 4, 406, base + 2 + i, _banks[i]))
+		if (!readRunawayIndexedChunk(file, 4, count, base + 2 + i, _banks[i]))
 			return false;
 	}
 	for (uint i = 0; i < kHeadFacings; ++i) {
-		if (!readRunawayIndexedChunk(file, 4, 406, base + 11 + i, _headBanks[i]))
+		if (!readRunawayIndexedChunk(file, 4, count, base + 11 + i, _headBanks[i]))
 			return false;
 	}
 	_width = _height = 600;
 	_anchorX = 300;
 	_anchorY = 485;
 	_headFrames = 38;
-	_headHeight = 176;
+	// SP1 head frames end at row 166. Keep the standing body's neck below it.
+	_headHeight = set == 1 ? 167 : 176;
 	_wideIndices = true;
 	_loadedModel = base;
 	_idleChunk = -1;
@@ -95,7 +97,7 @@ bool RunawayActor::loadTurtleDemo(bool interior) {
 	return setFrame(1, 0);
 }
 
-bool RunawayActor::loadTurtleDemoAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank) {
+bool RunawayActor::loadTurtleAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank) {
 	// Each of six directions has seven action banks after the head sprites.
 	static const byte directions[] = {0, 1, 0, 2, 3, 4, 0, 5};
 	static const byte frames[] = {41, 19, 36, 11, 12, 12, 17};
@@ -103,16 +105,17 @@ bool RunawayActor::loadTurtleDemoAction(byte facing, uint action, Common::Array<
 		return false;
 	const uint chunk = _loadedModel + 17 + 2 * (directions[facing] * 7 + action - 1);
 	Common::File file;
-	if (!file.open("RESOURCE.SP2") || file.readUint32LE() != 406 * 4 ||
-			!readRunawayIndexedChunk(file, 4, 406, chunk, descriptors) || descriptors.size() != 100 * 32 ||
-			!readRunawayIndexedChunk(file, 4, 406, chunk + 1, bank))
+	const uint count = _turtleSet == 1 ? 203 : 406;
+	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", _turtleSet))) || file.readUint32LE() != count * 4 ||
+			!readRunawayIndexedChunk(file, 4, count, chunk, descriptors) || descriptors.size() != 100 * 32 ||
+			!readRunawayIndexedChunk(file, 4, count, chunk + 1, bank))
 		return false;
 	descriptors.resize(frames[action - 1] * 32);
 	return true;
 }
 
-bool RunawayActor::loadTurtleDemoReach(byte facing, uint action) {
-	return loadTurtleDemoAction(facing, action, _actionDescriptors, _actionBank);
+bool RunawayActor::loadTurtleReach(byte facing, uint action) {
+	return loadTurtleAction(facing, action, _actionDescriptors, _actionBank);
 }
 
 namespace Runaway2 {

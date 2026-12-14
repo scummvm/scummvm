@@ -126,19 +126,29 @@ uint32 RunawayAudio::playMenuSample(uint index, Audio::Mixer::SoundType type, So
 }
 
 void RunawayAudio::playMusic(uint index) {
-	play("RESOURCE.M04", index, Audio::Mixer::kMusicSoundType, _music, 128, true);
+	_musicTrack = index;
+	play(_demo ? "RESOURCE.M04" : "RESOURCE.M01", index, Audio::Mixer::kMusicSoundType, _music, 128, true);
 }
 
 void RunawayAudio::playEffect(uint index) {
-	play("RESOURCE.S04", index, Audio::Mixer::kSFXSoundType, _effect, 128);
+	play(_demo ? "RESOURCE.S04" : "RESOURCE.S01", index, Audio::Mixer::kSFXSoundType, _effect, 128);
 }
 
 void RunawayAudio::playAmbientEffect(uint index) {
-	play("RESOURCE.S04", index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
+	play(_demo ? "RESOURCE.S04" : "RESOURCE.S01", index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
 }
 
 void RunawayAudio::roomSound(uint room) {
 	_ambientEffect.stop();
+	if (!_demo) {
+		// Adjacent rooms share a track, including the two parts of the plane.
+		const int track = room == kBridge ? 7 : (room == kPlane || room == kCockpit) ? 6 : 0;
+		if (track == _musicTrack)
+			return;
+		playMusic(track);
+		play("RESOURCE.S01", room == kBridge ? 31 : 30, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
+		return;
+	}
 	_ambience.stop();
 	_music.stop();
 	if (room == kShelter) {

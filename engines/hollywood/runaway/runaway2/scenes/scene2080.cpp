@@ -215,7 +215,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 } // End of anonymous namespace
 
 void RunawayEngine::sendWazowskiFishing() {
-	_returnWait = (30 + randomVariant(15)) * 1000;
+	_roomTimer = (30 + randomVariant(15)) * 1000;
 	animate(47, 0, 0);
 	changeFlag(kWazowskiAway);
 	animate(47, 1, 23, true);

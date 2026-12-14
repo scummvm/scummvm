@@ -27,15 +27,39 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-enum SceneId { kRiver = 2030, kShelter = 2060, kOutside = 2070, kLookout = 2080 };
-enum Item { kPhone = 1, kWallet, kSalmon, kClaw, kStick, kChainsaw, kMooseHead = 8, kAntlers,
-	kBottle = 14, kKnife, kOilCan, kFirewood = 18, kBleach = 20 };
+enum SceneId {
+	kJungle = 1050, kCockpit = 1080, kBridge = 1090, kPlane = 1100, kQuicksand = 1110,
+	kRiver = 2030, kShelter = 2060, kOutside = 2070, kLookout = 2080
+};
+
+// Inventory numbers are local to each chapter.
+enum Item {
+	kAmber = 1, kLicense, kBag, kKey, kWhiskey, kWater, kSnowshoes, kPuppy, kGlass, kSpray,
+	kBinoculars, kGoggles, kBranch, kMonkey, kHairClip, kSlingshot, kTool, kMagnifier, kStrap,
+
+	kPhone = 1, kWallet, kSalmon, kClaw, kStick, kChainsaw, kMooseHead = 8, kAntlers,
+	kBottle = 14, kKnife, kOilCan, kFirewood = 18, kBleach = 20
+};
+
 enum Flag {
+	// Keep the original demo flags in their version 1 save order.
 	kMetJoshua, kMetWazowski, kNeedDisguise, kCutHead, kHeadCut, kHeadBleached,
 	kGaveDisguise, kWazowskiAway, kSwitchedBottles, kBearGone, kMadeHole, kClawOnStick,
 	kSawStick, kTookStick, kTookKnife, kTookOil, kTookSaw, kTookBleach, kTookBottle,
 	kSawBleach, kSawClaw, kTookClaw, kExaminedKit, kKnowsBearScent, kVisitedRiver, kLeftShelter,
-	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain, kFlagCount
+	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain, kDemoFlagCount,
+
+	kSearchedBag = kDemoFlagCount, kTriedKey, kWeldedKey, kTriedWeld, kFiledKey, kExtendedHandle,
+	kCutBranch, kCutStrap, kFilledWater, kPuppyWater, kPuppyWhiskey, kSawValve, kUsedWhiskey,
+	kEnteredPlane, kSawDoor, kSawCockpit, kUnlocked, kTookSnowshoes, kSawBoxes, kSearchedBoxes,
+	kTookGlass, kSawClip, kTookClip, kSawTail, kReadBeforeShoes,
+	kEnteredCockpit, kOpenedGloveBox, kGloveOpen, kTookWhiskey, kTookBinoculars, kTriedControls,
+	kTriedRadio, kTriedSwitches, kTookMagnifier, kSawGloveBox, kLeverPulls, kLeverOpen, kLeverFixed,
+	kLeverSlips, kClosedLever,
+	kEnteredJungle, kTriedLeftPath, kTookRightPath, kSearchedHatch, kSawBag, kNeedHandle, kPlacedLens,
+	kEnteredQuicksand, kSlipped, kSprayed, kAttacked, kAttackedAgain, kCrossed, kUpperLevel,
+	kSawGoggles, kTookGoggles, kSawLedge, kUsedPuppy, kTriedWater, kCaughtMonkey, kJumped,
+	kEnteredBridge, kReadSign, kFlagCount
 };
 
 struct Hotspot {
@@ -49,7 +73,7 @@ struct Hotspot {
 };
 
 struct ItemAction {
-	byte item, hotspot;
+	byte item, hotspot; // Item zero matches any remaining item.
 	uint16 action;
 	const char *caption;
 };
@@ -81,6 +105,7 @@ struct Room {
 	ActionHandler action;
 };
 
+extern const Room kScene1050, kScene1080, kScene1090, kScene1100, kScene1110;
 extern const Room kScene2030, kScene2060, kScene2070, kScene2080;
 const Room *findRoom(uint entry);
 

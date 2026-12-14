@@ -22,6 +22,19 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_DETECTION_TABLES_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY2_DETECTION_TABLES_H
 
+	// English GOG release. RESOURCE.000 stores mutable settings and chapter progress.
+	{
+		"runaway2",
+		"GOG",
+		AD_ENTRY3s("RESOURCE.003", "4e1773632f78fe72e23f941153abbc79", 4233874,
+			"RESOURCE.A05", "af06ab7059f8d6434fadaeea311ead56", 6302010,
+			"RESOURCE.A10", "812f48d6015b71544a195c889599c9ce", 30082693),
+		Common::EN_ANY,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GUIO_NOMIDI)
+	},
+
 	{
 		"runaway2",
 		"Demo",

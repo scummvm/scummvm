@@ -32,7 +32,7 @@ namespace Runaway2 {
 
 class RunawayAudio {
 public:
-	explicit RunawayAudio(Audio::Mixer *mixer) : _mixer(mixer) {}
+	RunawayAudio(Audio::Mixer *mixer, bool demo) : _mixer(mixer), _demo(demo) {}
 	bool load();
 	int findLine(uint32 id) const;
 	uint32 lineId(uint index) const { return index < _ids.size() ? _ids[index] : 0; }
@@ -52,6 +52,8 @@ public:
 private:
 	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
 	Audio::Mixer *_mixer;
+	const bool _demo;
+	int _musicTrack = -1;
 	Common::File _text, _lipSync;
 	Common::Array<uint32> _ids;
 	Common::Array<byte> _mouth;

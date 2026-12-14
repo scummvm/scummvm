@@ -40,7 +40,7 @@ namespace Runaway2 {
 
 class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
 public:
-	RunawayEngine(OSystem *system, Common::Language language);
+	RunawayEngine(OSystem *system, Common::Language language, bool demo);
 	Common::Error run() override;
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 	void initializePath(const Common::FSNode &path) override;
@@ -61,8 +61,9 @@ public:
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
 	void effect(uint sample);
-	void changeFlag(Flag id);
+	void changeFlag(Flag id, byte value = 1);
 	void sendWazowskiFishing();
+	void setRoomTimer(uint32 duration) { _roomTimer = duration; }
 	void goTo(uint entry);
 	void movie(uint number);
 	void converse(uint variant = 0);
@@ -70,6 +71,7 @@ public:
 	void showItem(Item item, uint pose = 0, byte closeup = 0);
 	void hideItem(bool closeInventory = true);
 	void take(Item item);
+	void queueTake(Item item) { _commands.push({kRemoveItem, (uint)item}); }
 	bool has(Item item) const;
 	byte flag(Flag id) const { return _flags[id]; }
 	void setFlag(Flag id, byte value = 1) { _flags[id] = value; }
@@ -77,7 +79,7 @@ public:
 
 private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kSetFlag,
-		kShowItem, kHideItem, kPosition, kRoomSound, kFinish };
+		kShowItem, kHideItem, kRemoveItem, kPosition, kRoomSound, kFinish };
 	enum { kReachAnimation = 0xff };
 	struct Command {
 		CommandType type;
@@ -86,6 +88,25 @@ private:
 		Command(CommandType t, uint32 v, int a = 0, int b = 0) : type(t), value(v), x(a), y(b) {}
 	};
 	bool loadRoom(uint entry, bool restore = false);
+	void enterChapterOne(uint entry);
+	void enterPlane(uint entry);
+	void enterJungle(uint entry);
+	void enterCockpit(uint entry);
+	void enterQuicksand(uint entry);
+	void enterBridge();
+	void drawCockpit();
+	void updateCockpit(uint elapsed);
+	void drawJungle();
+	void drawBridge();
+	void drawPlane();
+	void drawQuicksand();
+	void setQuicksandLevel(bool upper);
+	byte chapterOneHotspot(byte id) const;
+	const char *chapterOneCaption(byte id, bool use) const;
+	const char *chapterOneItem(byte id) const;
+	uint chapterOneFrame(byte id) const;
+	void inspectChapterOne(Item item);
+	void combineChapterOne(Item first, Item second);
 	bool loadUI();
 	bool loadGraphics();
 	void enter(uint entry);
@@ -112,9 +133,13 @@ private:
 	bool startLine();
 	void advanceSpeech();
 	bool playMovie(uint index);
+	bool playChapterOneTitle();
+	void skipChapterOneIntro();
+	uint32 chapterOneMovieLine(uint index, uint frame) const;
 	void draw();
 	void drawRoom();
 	void drawActor();
+	void drawBrian();
 	void drawInterface();
 	void showPauseMenu();
 	void setBrightness(int value);
@@ -128,7 +153,7 @@ private:
 	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) override;
 	void present(const Graphics::ManagedSurface &screen) override;
 	void drawSubtitle(byte color);
-	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0);
+	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0, int offsetY = 0);
 	byte hotspotAt(Common::Point mouse) const override;
 	Common::U32String hotspotName(byte id) const override;
 	const Hotspot *hotspot(byte id) const;
@@ -139,6 +164,7 @@ private:
 	void updateCursor();
 	Common::U32String caption(byte id) const;
 
+	const bool _demo;
 	const Room *_room = nullptr;
 	uint16 _entry = 0;
 	Common::Point _position, _camera, _mouse;
@@ -165,7 +191,8 @@ private:
 	bool _npcSpeaking = false;
 	uint _animation = 0, _animationFrame = 0, _animationLast = 0;
 	uint _heldAnimation = 0, _heldFrame = 0;
-	uint32 _animationTick = 0, _returnWait = 0;
+	bool _reverseAnimation = false;
+	uint32 _animationTick = 0, _roomTimer = 0;
 	uint32 _speechStart = 0, _speechEnd = 0, _lastTick = 0, _roomTime = 0;
 	Common::U32String _subtitle;
 	bool _dialogue = false;
@@ -192,6 +219,7 @@ private:
 	MenuButtons _buttons;
 	TurtleMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes;
+	byte _quicksandZones[256] = {};
 	ChunkArchive _archive;
 	Common::Array<RoomGraphic> _graphics;
 	RoomGraphic _icons, _portrait, _portraitIdle, _itemZoom;

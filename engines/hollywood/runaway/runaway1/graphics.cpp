@@ -435,7 +435,7 @@ bool RunawayActor::loadIdle(byte facing, byte action) {
 		if (_idleChunk == key)
 			return true;
 		_idleChunk = -1;
-		if (!loadTurtleDemoAction(facing, action, _idleDescriptors, _idleBank))
+		if (!loadTurtleAction(facing, action, _idleDescriptors, _idleBank))
 			return false;
 		_idleChunk = key;
 		return true;

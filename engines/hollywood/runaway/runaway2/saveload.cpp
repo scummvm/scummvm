@@ -45,7 +45,7 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	if (!canSaveGameStateCurrently())
 		return Common::kWritingFailed;
 	stream->writeUint32BE(MKTAG('R', 'A', '2', 'S'));
-	stream->writeByte(1);
+	stream->writeByte(_demo ? 1 : 2);
 	stream->writeUint16LE(_entry);
 	stream->writeSint16LE(_position.x);
 	stream->writeSint16LE(_position.y);
@@ -56,13 +56,16 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	stream->writeByte(_inventory);
 	stream->writeByte(_items.size());
 	stream->write(_items.data(), _items.size());
-	stream->write(_flags, sizeof(_flags));
-	stream->writeUint32LE(_returnWait);
+	if (_demo)
+		stream->write(_flags, kDemoFlagCount);
+	else
+		stream->write(_flags + kDemoFlagCount, kFlagCount - kDemoFlagCount);
+	stream->writeUint32LE(_roomTimer);
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
 }
 
 Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) {
-	if (stream->readUint32BE() != MKTAG('R', 'A', '2', 'S') || stream->readByte() != 1)
+	if (stream->readUint32BE() != MKTAG('R', 'A', '2', 'S') || stream->readByte() != (_demo ? 1 : 2))
 		return Common::kReadingFailed;
 	const uint entry = stream->readUint16LE();
 	const Room *room = findRoom(entry);
@@ -73,39 +76,46 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	camera.y = stream->readSint16LE();
 	const byte facing = stream->readByte(), selected = stream->readByte(), inventory = stream->readByte();
 	const uint count = stream->readByte();
-	if (!room || position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||
+	const uint lastItem = _demo ? kBleach : kStrap;
+	if (!room || _demo != (entry >= 2000) ||
+			position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||
 			camera.x < room->cameraLimits.left || camera.x > room->cameraLimits.right ||
-			camera.y < room->cameraLimits.top || camera.y > room->cameraLimits.bottom || facing >= 8 || inventory > 1 || count > kBleach)
+			camera.y < room->cameraLimits.top || camera.y > room->cameraLimits.bottom || facing >= 8 || inventory > 1 || count > lastItem)
 		return Common::kReadingFailed;
 	Common::Array<byte> items;
 	uint32 seen = 0;
 	for (uint i = 0; i < count; ++i) {
 		const byte item = stream->readByte();
-		if (item > kBleach || !*itemName(item) || (seen & (1U << item)))
+		if (item > lastItem || !*itemName(item) || (seen & (1U << item)))
 			return Common::kReadingFailed;
 		seen |= 1U << item;
 		items.push_back(item);
 	}
-	byte flags[kFlagCount];
-	if (selected > kBleach || (selected && !(seen & (1U << selected))) ||
-			stream->read(flags, sizeof(flags)) != sizeof(flags))
+	byte flags[kFlagCount] = {};
+	const uint firstFlag = _demo ? 0 : kDemoFlagCount;
+	const uint flagCount = _demo ? kDemoFlagCount : kFlagCount - kDemoFlagCount;
+	if (selected > lastItem || (selected && !(seen & (1U << selected))) ||
+			stream->read(flags + firstFlag, flagCount) != flagCount)
 		return Common::kReadingFailed;
-	const uint32 returnWait = stream->readUint32LE();
-	if (returnWait > 44000 || stream->err() || stream->eos())
+	const uint32 roomTimer = stream->readUint32LE();
+	if (roomTimer > (_demo ? 44000U : 30000U) || stream->err() || stream->eos())
 		return Common::kReadingFailed;
-	for (byte value : flags) {
-		if (value > 1)
+	for (uint i = 0; i < ARRAYSIZE(flags); ++i) {
+		const byte maximum = i == kLeverPulls ? 5 : i == kLeverSlips ? 2 : 1;
+		if (flags[i] > maximum)
 			return Common::kReadingFailed;
 	}
+	if (room->id == kQuicksand && camera.y != (flags[kUpperLevel] ? 0 : 400))
+		return Common::kReadingFailed;
+	memcpy(_flags, flags, sizeof(_flags));
 	if (!loadRoom(entry, true)) {
 		_error = Common::Error(Common::kReadingFailed, "Cannot restore the Runaway 2 room");
 		return _error;
 	}
 	_commands.clear();
-	memcpy(_flags, flags, sizeof(_flags));
 	if (_room->id == kRiver)
 		_npcFrame = flag(kMadeHole) ? 61 : 0;
-	_returnWait = returnWait;
+	_roomTimer = roomTimer;
 	_items = Common::move(items);
 	_position = position;
 	_camera = camera;

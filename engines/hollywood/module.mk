@@ -256,6 +256,12 @@ MODULE_OBJS = \
 	runaway/runaway2/video.o \
 	runaway/runaway2/saveload.o \
 	runaway/runaway2/scenes/scene.o \
+	runaway/runaway2/scenes/chapter1.o \
+	runaway/runaway2/scenes/scene1050.o \
+	runaway/runaway2/scenes/scene1080.o \
+	runaway/runaway2/scenes/scene1090.o \
+	runaway/runaway2/scenes/scene1100.o \
+	runaway/runaway2/scenes/scene1110.o \
 	runaway/runaway2/scenes/scene2030.o \
 	runaway/runaway2/scenes/scene2060.o \
 	runaway/runaway2/scenes/scene2070.o \

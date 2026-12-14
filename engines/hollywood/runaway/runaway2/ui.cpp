@@ -39,6 +39,8 @@ int MenuButtons::at(Common::Point mouse) {
 
 
 const char *RunawayEngine::itemName(byte id) const {
+	if (!_demo)
+		return chapterOneItem(id);
 	switch (id) {
 	case kPhone: return "CELL PHONE";
 	case kWallet: return "WALLET";
@@ -58,6 +60,8 @@ const char *RunawayEngine::itemName(byte id) const {
 }
 
 uint RunawayEngine::itemFrame(byte id) const {
+	if (!_demo)
+		return chapterOneFrame(id);
 	if (id == kStick && flag(kClawOnStick))
 		return 21;
 	if (id == kMooseHead) {
@@ -90,7 +94,9 @@ byte RunawayEngine::inventoryAt(Common::Point mouse) const {
 
 void RunawayEngine::combine(Item first, Item second) {
 	_selected = 0;
-	if ((first == kStick && second == kClaw) || (first == kClaw && second == kStick)) {
+	if (!_demo) {
+		combineChapterOne(first, second);
+	} else if ((first == kStick && second == kClaw) || (first == kClaw && second == kStick)) {
 		sayGlobal(120);
 		effect(54);
 		take(kClaw);
@@ -271,9 +277,13 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		} else if (_selected && _selected != id) {
 			combine((Item)_selected, (Item)id);
 		} else if (_alternate) {
-			showItem((Item)id);
-			sayGlobal(99 + id);
-			hideItem(false);
+			if (_demo) {
+				showItem((Item)id);
+				sayGlobal(99 + id);
+				hideItem(false);
+			} else {
+				inspectChapterOne((Item)id);
+			}
 			_alternate = false;
 		} else {
 			_selected = _selected == id ? 0 : id;
@@ -297,7 +307,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 			_facing = runawayFacingTo(_position, spot->lookAt);
 		}
 		perform(action);
-	} else if (!_selected) {
+	} else if (!_selected && _room->id != kCockpit) {
 		walk(Common::Point(mouse.x + _camera.x, mouse.y - kRunawayViewportTop + _camera.y), 0xff);
 	}
 }
@@ -332,6 +342,10 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	}
 	const bool use = spot->usingSecondary(_alternate);
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
+	if (!_demo) {
+		if (const char *caption = chapterOneCaption(id, use))
+			pattern = caption;
+	}
 	if (!pattern)
 		pattern = spot->secondaryVerb == 4 ? "GO TO #" : spot->secondaryVerb == 3 ? "TALK TO #" : "GET #";
 	return RunawayStrings::formatActionCaption(_strings.translate(pattern), name, name);
@@ -383,7 +397,7 @@ void RunawayEngine::updateInventory() {
 	_portraitTick = _roomTime;
 	if (_portraitIdleStart) {
 		const uint frame = (_roomTime - _portraitIdleStart) / 60;
-		if (_portraitIdleBank == 186 && (frame == 3 || frame == 6))
+		if (_portraitIdleBank == (_demo ? 186 : 170) && (frame == 3 || frame == 6))
 			_audio.playInventorySound(3 + randomVariant(3));
 		if (frame >= _portraitIdle.frameCount()) {
 			_portraitIdleStart = 0;
@@ -405,7 +419,7 @@ void RunawayEngine::updateInventory() {
 			_portraitDirection = 0;
 		}
 	} else if (!_portraitPose && _roomTime - _portraitRest >= 31000 && _mouse.y >= kRunawayViewportTop) {
-		const uint bank = 186 + 2 * randomVariant(3);
+		const uint bank = (_demo ? 186 : 170) + 2 * randomVariant(3);
 		Common::File file;
 		if (bank != _portraitIdleBank && (!file.open("RESOURCE.000") || !_portraitIdle.loadInterface(file, bank))) {
 			_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 inventory animation");
