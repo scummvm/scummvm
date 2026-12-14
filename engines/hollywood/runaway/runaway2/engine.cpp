@@ -287,7 +287,7 @@ void RunawayEngine::advanceSpeech() {
 void RunawayEngine::animationCues(uint first, uint last) {
 	if (_room->id == kLookout && _animation == 47)
 		wazowskiCues(first, last);
-	else if (chapterFive() && !_reverseAnimation)
+	else if (chapterFive())
 		chapterFiveCues(first, last);
 	else if (chapterSix() && !_reverseAnimation)
 		chapterSixCues(first, last);
@@ -304,6 +304,8 @@ void RunawayEngine::playAnimationCues(const AnimationCue *cues, uint count, uint
 
 void RunawayEngine::nextCommand() {
 	while (!_commands.empty() && _speechIndex < 0 && !_done && !shouldQuit()) {
+		if (_doorDirection && (_commands.front().type == kWaitForDoor || _commands.front().type == kMoveDoor))
+			return;
 		if (_commands.front().type == kReply && !turnToSpeak())
 			return;
 		const Command cmd = _commands.pop();
@@ -347,6 +349,13 @@ void RunawayEngine::nextCommand() {
 			walk(Common::Point(cmd.x, cmd.y), cmd.value, true);
 			if (_walk.active())
 				return;
+			break;
+		case kMoveDoor:
+			_overlay = cmd.value;
+			_doorDirection = cmd.x ? 1 : -1;
+			_overlayFrame = cmd.x ? 0 : openDoorFrame();
+			break;
+		case kWaitForDoor:
 			break;
 		case kBackground:
 			_heldAnimation = 0;
@@ -413,7 +422,12 @@ void RunawayEngine::nextCommand() {
 			_reverseAnimation = false;
 			_animation = kReachAnimation;
 			_animationFrame = 0;
-			_animationLast = 2 * ((cmd.value == 4 ? 10 : 11) - cmd.x);
+			// Gestures have their own return frames. Pickups play backwards to release.
+			_reverseReach = !chapterFive() || cmd.value >= 4;
+			if (_reverseReach)
+				_animationLast = 2 * ((cmd.value == 4 ? 10 : 11) - cmd.x);
+			else
+				_animationLast = cmd.value == 2 ? 18 : 35;
 			_animationTick = _system->getMillis();
 			return;
 		case kEnter:
@@ -440,6 +454,8 @@ void RunawayEngine::nextCommand() {
 }
 
 bool RunawayEngine::turnToSpeak() {
+	if (chapterFive())
+		return turnToSpeakOnYacht();
 	if (_room->id == kCabin && _entry != 5014 && _commands.front().x == kCamilleColor) {
 		_npcTalking = true;
 		return _npcFrame == (flag(kFree) ? 113U : 129U);
@@ -469,6 +485,10 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		_roomAnimTick -= 60;
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
 			_npcTalking = false;
+		if (chapterFive()) {
+			advanceChapterFive();
+			continue;
+		}
 		switch (_room->id) {
 		case kCabin: advanceCabin(); break;
 		case kOffice: advanceHound(); break;
@@ -518,8 +538,11 @@ void RunawayEngine::update(uint32 now) {
 	if (_animation && now - _animationTick >= 60) {
 		const uint frames = (now - _animationTick) / 60;
 		_animationTick += frames * 60;
-		animationCues(_animationFrame + 1, MIN(_animationLast, _animationFrame + frames));
 		const uint remaining = _reverseAnimation ? _animationFrame - _animationLast : _animationLast - _animationFrame;
+		if (_reverseAnimation && remaining)
+			animationCues(_animationFrame - MIN(remaining, frames), _animationFrame - 1);
+		else if (!_reverseAnimation)
+			animationCues(_animationFrame + 1, MIN(_animationLast, _animationFrame + frames));
 		if (frames <= remaining) {
 			if (_reverseAnimation)
 				_animationFrame -= frames;
@@ -528,6 +551,10 @@ void RunawayEngine::update(uint32 now) {
 		} else {
 			_heldAnimation = _animation != kReachAnimation ? _animation : 0;
 			_heldFrame = _animationLast;
+			if (_room->id == kStairwell && _animation == 17)
+				_seatedFrame = _animationLast == 38 ? 38 : 21;
+			if (_room->id == kStairwell && _animation == 19)
+				_seatedFrame = 0;
 			if (_room->id == kBalcony && _animation == 8)
 				_npcFrame = _animationLast == 54 ? 0 : _animationLast == 136 ? 56 : _animationLast;
 			_animation = 0;

@@ -54,6 +54,13 @@ const Response kResponses[] = {
 	{314, 14}, {321, 21}, {325, 25}, {327, 27}
 };
 
+void listenAtDoor(RunawayEngine &vm) {
+	if (!vm.flag(kHeardJoshua)) {
+		vm.effect(145);
+		vm.setFlag(kHeardJoshua);
+	}
+}
+
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301: case 302:
@@ -66,8 +73,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(1, 1);
 			break;
 		}
-		vm.effect(32);
-		vm.animate(13, 0, 51);
+		vm.animate(13, 0, 18);
+		vm.moveDoor(11, true);
+		vm.animate(13, 19, 25);
+		vm.waitForDoor();
+		vm.animate(13, 26, 51);
 		vm.goTo(4091);
 		break;
 	case 303: vm.say(3, vm.flag(kMetSaturn)); break;
@@ -75,26 +85,29 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kMetSaturn))
 			vm.say(4);
 		vm.approach(535, 445, 0);
-		vm.animate(7, 0, 20, true);
 		vm.approach(528, 408, 0);
 		vm.goTo(4101);
 		break;
 	case 305:
 		vm.say(5);
-		vm.effect(145);
+		listenAtDoor(vm);
 		break;
 	case 306: case 308:
 		if (vm.flag(kPassword)) {
 			if (!vm.flag(kOpenedHallDoor))
 				vm.say(8, 2);
-			vm.effect(50);
-			vm.animate(22, 0, 65);
+			vm.animate(22, 0, 33);
+			vm.moveDoor(18, true);
+			vm.animate(22, 34, 39);
+			vm.waitForDoor();
+			vm.animate(22, 40, 65);
 			vm.setFlag(kOpenedHallDoor);
 			vm.goTo(4130);
 		} else if (action == 306) {
 			vm.say(6);
 		} else {
 			vm.say(8, vm.flag(kTriedPassword));
+			listenAtDoor(vm);
 			vm.setFlag(kTriedPassword);
 		}
 		break;
@@ -139,8 +152,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.effect(36);
 		vm.say(28, 2);
 		vm.effect(37);
-		vm.say(28, 3);
 		vm.effect(38);
+		vm.say(28, 3);
 		vm.say(28, 4);
 		vm.effect(39);
 		vm.setPosition(1022, 382, 3);
@@ -155,6 +168,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 
 const Hotspot kHallwayElevator = {"ELEVATOR", {253, 510}, {100, 500}, 301, 302, 0, 1, 4, 4, "GO UP IN THE ELEVATOR"};
 
+const Hotspot kOpenHallDoor = {"DOOR", {1438, 433}, {1410, 365}, 305, 306, 0, 1, 4, 4, "GO THROUGH DOOR"};
+
 const Room kScene4120 = {
 	kHallway, 1560, 600, 34, {0, 0, 536, 0},
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
@@ -167,16 +182,36 @@ void RunawayEngine::enterHallway(uint entry) {
 		_position = Common::Point(253, 510);
 		_facing = 3;
 		animate(15, 0, 16);
+		moveDoor(11, false);
 		break;
 	case 4122:
 		_position = Common::Point(1335, 418);
 		_facing = 5;
+		if (flag(kSawHose) && !flag(kSawJoshuaAtLift)) {
+			setFlag(kSawJoshuaAtLift);
+			setPosition(512, 418, 5);
+			animate(28, 0, 65);
+			reply(60, 0, 29);
+			moveDoor(11, false);
+			animate(28, 76, 87);
+			setPosition(1335, 418, 5);
+		}
 		animate(20, 0, 17);
+		moveDoor(18, false);
 		break;
 	case 4123:
 		_position = Common::Point(528, 408);
 		_facing = 4;
-		animate(7, 20, 0, true);
+		if (flag(kAskedPad) == 2 && !flag(kSawJoshuaAtDoor)) {
+			setFlag(kSawJoshuaAtDoor);
+			setPosition(1048, 408, 4);
+			animate(30, 0, 43);
+			reply(60, 1, 29);
+			moveDoor(18, false);
+			waitForDoor();
+			setPosition(528, 408, 4);
+		}
+		_npcFrame = 20;
 		approach(530, 540, 4);
 		break;
 	default:
@@ -191,24 +226,61 @@ void RunawayEngine::returnToHallway(bool wine) {
 	if (wine) {
 		say(0);
 		say(0, 1);
-		changeFlag(kJugContents);
 	} else {
 		movie(58);
 	}
 	animate(24, 0, 84);
+	animate(24, 85, 91, true);
 	say(0, 2);
-	animate(24, 85, 119);
+	animate(24, 92, 120);
 	say(0, 3);
-	animate(24, 120, 178);
-	say(0, 4);
+	animate(24, 121, 178);
 	animate(24, 179, 208, true);
+	say(0, 4);
+	animate(24, 209, 212, true);
 	say(0, 5);
-	animate(24, 209, 272);
+	animate(24, 213, 272);
 	say(0, 6);
 	say(0, wine ? 15 : 7);
-	animate(24, 283, 286);
+	if (wine) {
+		changeFlag(kJugContents);
+		showItem(kJugs);
+		say(0, 16);
+		hideItem();
+	} else {
+		animate(24, 283, 286);
+	}
 	setPosition(1210, 420, 4);
 	say(0, wine ? 17 : 8);
+	if (wine) {
+		delay(1000);
+		reply(60, 2, 29);
+		approach(1210, 420, 1);
+		reach(2, 0);
+	}
+}
+
+void RunawayEngine::advanceHallway() {
+	// The workshop door responds to Brian's proximity on either side.
+	const int dx = _position.x - 535, dy = _position.y - 400;
+	const int distance = dx * dx + dy * dy;
+	if (_animation == 28 || _heldAnimation == 28) {
+		if (_animation == 28 && _animationFrame >= 76)
+			_camera.x = MIN<int>(536, _camera.x + 60);
+		return;
+	}
+	if (_animation == 30 || _heldAnimation == 30) {
+		if (_doorDirection < 0 && _overlay == 18)
+			_camera.x = MAX<int>(16, _camera.x - 50);
+		return;
+	}
+	if (!_npcFrame || _npcFrame == 20) {
+		if (!_npcFrame ? distance >= 15000 : distance <= 18000)
+			return;
+		_audio.playEffect(30);
+		_npcDirection = _npcFrame ? -1 : 1;
+	}
+	_npcFrame += _npcDirection;
 }
 
 void RunawayEngine::drawHallway() {
@@ -218,23 +290,28 @@ void RunawayEngine::drawHallway() {
 		drawGraphic(27);
 	if (flag(kJugContents))
 		drawGraphic(26);
-	drawGraphic(7, anim == 7 ? frame : 0);
-	drawGraphic(9, _roomTime / 100);
-	if (anim == 22)
-		drawGraphic(18, MIN(65U, frame * 2));
-	else if (anim == 20)
-		drawGraphic(18, 65 - MIN(65U, frame * 4));
-	else
-		drawGraphic(18);
-	if (anim == 13 || anim == 15)
-		drawGraphic(11, MIN(20U, anim == 13 ? frame : 20 - frame));
-	if (anim == 7)
-		drawBrian();
-	else if (!_animation && anim == 24 && _speechIndex >= 0 && (_heldFrame == 84 || _heldFrame == 208 || _heldFrame == 272))
-		drawGraphic(24, _heldFrame + _audio.mouth(_system->getMillis() - _speechStart));
-	else
+	drawGraphic(7, _npcFrame);
+	uint panel = 0;
+	if (anim == 22 && frame < 34)
+		panel = (frame >= 8) + (frame >= 14) + (frame >= 20) + (frame >= 26);
+	drawGraphic(9, panel);
+	drawGraphic(18, anim == 20 || (anim == 30 && _overlay != 18) ? 129 : doorFrame(18));
+	const uint lift = anim == 15 || (anim == 28 && frame <= 65) ? 20 : doorFrame(11);
+	const bool behindDoor = anim == 28 && frame >= 80;
+	if (!behindDoor)
+		drawGraphic(11, lift);
+	if (!_animation && _speechIndex >= 0 && ((anim == 24 && frame == 272) || (anim == 28 && frame == 65))) {
+		drawGraphic(anim, frame + _audio.mouth(_system->getMillis() - _speechStart));
+	} else if (!_animation && _speechIndex >= 0 && anim == 24 && (frame == 91 || frame == 212)) {
+		const int range = frame == 91 ? 6 : 3;
+		const int step = (_system->getMillis() - _speechStart) / 60 % (range * 2);
+		drawGraphic(24, frame - range + ABS(range - step));
+	} else {
 		drawActor();
-	if (_position.x < 370)
+	}
+	if (behindDoor)
+		drawGraphic(11, lift);
+	if (_position.x < 370 || anim == 28)
 		drawGraphic(6);
 	drawGraphic(4, 0, 67 - _camera.x / 8);
 	drawGraphic(5, 0, -_camera.x / 2);

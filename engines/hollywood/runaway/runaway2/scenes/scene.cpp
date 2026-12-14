@@ -244,9 +244,21 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_entry = entry;
 	_commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
-	_seatedFrame = entry == 5010 && !restore ? 0 : 75;
+	if (_room->id == kSeaLock) {
+		_npcFrame = 81;
+		_overlayFrame = 62;
+	}
+	if (_room->id == kWorkshop && flag(kCleaning))
+		_npcFrame = 220;
+	if (_room->id == kStairwell) {
+		_npcFrame = 49;
+		_seatedFrame = 0;
+	} else {
+		_seatedFrame = entry == 5010 && !restore ? 0 : 75;
+	}
 	_parrotFrame = 0;
 	_offerGrog = _room->id == kOffice && randomVariant(2);
+	_doorDirection = 0;
 	_npcDirection = 1;
 	_npcTalking = _endingCloseup = _bodyIdle = false;
 	_idleHead.reset(0);
@@ -476,6 +488,16 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted) {
 const Hotspot *RunawayEngine::hotspot(byte id) const {
 	if (_room->id == kHallway && id == 1 && flag(kUsedLift))
 		return &kHallwayElevator;
+	if (_room->id == kHallway && id == 3 && flag(kOpenedHallDoor))
+		return &kOpenHallDoor;
+	if (_room->id == kStairwell && id == 1 && flag(kHallDoor))
+		return &kDoorToHall;
+	if (_room->id == kStairwell && id == 2 && flag(kTankDoor))
+		return &kDoorToTank;
+	if (_room->id == kTank && id == 3 && flag(kHatchesOpen))
+		return &kOpenHatches;
+	if (_room->id == kTank && id == 1 && flag(kBlockedDoor) && !flag(kUpperWalkway))
+		return &kBlockedTankDoor;
 	if (_room->id == kCabin && id == 11 && flag(kDoorOpen))
 		return &kOpenCabinDoor;
 	return id && id < _room->hotspotCount && _room->hotspots[id].name ? &_room->hotspots[id] : nullptr;
@@ -709,7 +731,9 @@ void RunawayEngine::drawBrian() {
 		{85,79,79}, {82,76,76}, {88,82,82}, {85,79,79}, {91,85,85}, {88,82,82}, {94,87,87},
 		{91,85,85}, {97,90,90}, {94,87,87}, {100,93,93}, {100,100,100}};
 	static const byte passageLights[] = {100, 75, 75, 80, 60, 70, 70};
-	if (_room->id == kCabin && light < ARRAYSIZE(cabinLights))
+	if (_room->id == kLaunch && _backgroundChunk == 9)
+		memset(params.light, 15, 3);
+	else if (_room->id == kCabin && light < ARRAYSIZE(cabinLights))
 		memcpy(params.light, cabinLights[light], 3);
 	else if (_room->id == kPassage && light < ARRAYSIZE(passageLights))
 		memset(params.light, passageLights[light], 3);
@@ -736,8 +760,13 @@ void RunawayEngine::drawBrian() {
 	int head = _idleHead.frame() ? _idleHead.frame() : -1;
 	if (_speechIndex >= 0 && !_npcSpeaking && !_walk.active())
 		head = _audio.mouth(_system->getMillis() - _speechStart);
-	const bool ready = _animation == kReachAnimation ?
-		_actor.setActionFrame(MIN(_animationFrame, _animationLast - _animationFrame)) : _bodyIdle || _actor.setFrame(_facing, _walk.frame(), head);
+	bool ready;
+	if (_animation == kReachAnimation) {
+		const uint frame = _reverseReach ? MIN(_animationFrame, _animationLast - _animationFrame) : _animationFrame;
+		ready = _actor.setActionFrame(frame);
+	} else {
+		ready = _bodyIdle || _actor.setFrame(_facing, _walk.frame(), head);
+	}
 	if (ready)
 		_actor.draw(_screen, params, _mask, _maps);
 }

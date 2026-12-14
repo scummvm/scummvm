@@ -103,6 +103,23 @@ const Topic kTopics[] = {
 	{90, 4, 255, 85, 85, true, false}
 };
 
+void crossDeck(RunawayEngine &vm) {
+	for (uint i = 0; i < 4; ++i) {
+		vm.delay(300);
+		vm.effect(16 + vm.randomVariant(4));
+	}
+}
+
+void slipOnDeck(RunawayEngine &vm) {
+	vm.effect(122);
+	vm.delay(1300);
+	vm.effect(123);
+	vm.reply(10, 1, 12);
+	crossDeck(vm);
+	vm.animate(9, 0, 22);
+	vm.setPosition(806, 447, 7);
+}
+
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301: case 303: case 313: case 314:
@@ -146,21 +163,36 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.changeFlag(kTookSand);
 		vm.receive(kSand, 7, 7);
 		break;
-	case 309: vm.say(9, vm.flag(kHatchesOpen) ? 2 : vm.flag(kReturnedFromTank)); break;
+	case 309:
+		if (vm.flag(kReturnedFromTank) && !vm.flag(kNeedMagnets))
+			vm.say(9, 3);
+		else if (vm.flag(kHatchesOpen))
+			vm.say(9, 2);
+		else
+			vm.say(9, vm.flag(kTriedDeckEdge) ? vm.randomVariant(2) : 0);
+		break;
 	case 310:
-		if (vm.flag(kHatchesOpen) && vm.flag(kDeckDoor)) {
-			vm.say(10, 6);
-			vm.animate(7, 0, 19);
-			vm.goTo(4141);
+		if (vm.flag(kMagnetRequest) == 2) {
+			if (vm.flag(kHatchesOpen) && !vm.flag(kCheckedDeckHatch)) {
+				vm.say(10, 6);
+				vm.animate(7, 0, 19);
+				vm.reply(10, 1, 12);
+				vm.setFlag(kCheckedDeckHatch);
+				vm.goTo(4141);
+			} else {
+				vm.say(10, 3);
+			}
+		} else if (vm.flag(kTriedDeckEdge) && vm.randomVariant(4)) {
+			vm.say(10, 3);
 		} else {
-			vm.say(10);
+			vm.say(10, vm.flag(kTriedDeckEdge) ? 4 : 0);
 			vm.animate(7, 0, 19);
-			vm.effect(122);
-			vm.say(10, 1);
-			vm.effect(123);
-			vm.animate(9, 0, 22);
-			vm.setPosition(806, 447, 7);
-			vm.say(10, 2);
+			if (!vm.flag(kTriedDeckEdge))
+				crossDeck(vm);
+			slipOnDeck(vm);
+			vm.approach(806, 447, 4);
+			vm.say(10, vm.flag(kTriedDeckEdge) ? 5 : 2);
+			vm.setFlag(kTriedDeckEdge);
 		}
 		break;
 	case 311: case 312:
@@ -189,13 +221,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(18, 4 + vm.randomVariant(2));
 		}
 		break;
-	case 327: case 332: case 333:
-		vm.sayGlobal(vm.flag(kJugContents) ? 2 : action == 332 ? 301 : 300);
+	case 327:
+		if (vm.flag(kJugContents))
+			vm.sayGlobal(2);
+		else
+			vm.say(27);
 		break;
+	case 332: vm.sayGlobal(vm.flag(kJugContents) ? 2 : 301); break;
+	case 333: vm.sayGlobal(vm.flag(kJugContents) ? 10 : 300); break;
 	case 328: vm.sayGlobal(28); break;
 	case 331: vm.say(28); break;
 	case 337: vm.sayGlobal(10); break;
-	case 340: vm.say(40); break;
+	case 340:
+		if (vm.flag(kTriedHelmet))
+			vm.say(40);
+		else
+			vm.sayGlobal(26);
+		break;
 	default: return false;
 	}
 	return true;
@@ -209,13 +251,39 @@ const Room kScene4110 = {
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
 
+void RunawayEngine::hearBanging() {
+	if (!flag(kDeckDoor) || flag(kHeardBanging))
+		return;
+
+	setFlag(kHeardBanging);
+	effect(120);
+	approach(343, 300, 6);
+	say(60);
+	reply(60, 1);
+	reply(60, 2);
+	say(60, 3);
+	reply(60, 4);
+	say(60, 5);
+	reply(60, 6);
+	approach(189, 367, 1);
+	animate(16, 0, 42);
+	say(60, 7);
+	delay(2000);
+	reply(60, 8, 29);
+	effect(121);
+	animate(16, 52, 71);
+	setPosition(189, 367, 1);
+}
+
 void RunawayEngine::enterDeck(uint entry) {
+	_npcHold = 6 + randomVariant(15);
 	_position = Common::Point(343, 300);
 	_facing = 6;
 	switch (entry) {
 	case 4111:
 		_position = Common::Point(748, 282);
 		if (flag(kMetRutger)) {
+			hearBanging();
 			approach(450, 320, 6);
 		} else {
 			approach(343, 300, 6);
@@ -229,14 +297,18 @@ void RunawayEngine::enterDeck(uint entry) {
 	case 4112:
 		_position = Common::Point(806, 447);
 		_facing = 7;
-		effect(122);
-		animate(9, 0, 22);
+		animate(9, 0, 0);
+		slipOnDeck(*this);
+		setFlag(kTriedDeckEdge);
 		if (!flag(kReturnedFromTank)) {
+			approach(806, 447, 4);
 			say(0);
-			say(0, 1);
+			reply(0, 1, 30);
 			approach(607, 287, 2);
 			setFlag(kReturnedFromTank);
 			goTo(4092);
+		} else {
+			hearBanging();
 		}
 		break;
 	case 4113:
@@ -290,16 +362,53 @@ void RunawayEngine::talkToRutger(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceRutger() {
+	if (_npcFrame == 32 || _npcFrame == 77) {
+		if (_npcTalking) {
+			_npcFrame = 78;
+		} else if (_npcFrame == 77) {
+			_npcFrame = 0;
+			_npcHold = 6 + randomVariant(15);
+		} else if (_npcHold) {
+			--_npcHold;
+			_npcFrame = 0;
+		} else {
+			_npcFrame = 33;
+		}
+	} else if (_npcFrame == 89) {
+		if (!_npcTalking)
+			_npcFrame = 111;
+		else if (_dialogue && !randomVariant(50))
+			_npcFrame = 100;
+	} else if (_npcFrame >= 100 && _npcFrame <= 110) {
+		if (_npcFrame == 110 || !_dialogue)
+			_npcDirection = -1;
+		if (_npcFrame == 100 && _npcDirection < 0) {
+			_npcDirection = 1;
+			_npcFrame = 89;
+		} else {
+			_npcFrame += _npcDirection;
+		}
+	} else if (++_npcFrame == 127) {
+		_npcFrame = 0;
+		_npcHold = 6 + randomVariant(15);
+	}
+}
+
 void RunawayEngine::drawDeck() {
-	const bool speaking = _npcSpeaking && _speechIndex >= 0;
+	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+	const bool speaking = _npcSpeaking && _speechColor == 35 && _speechIndex >= 0;
 	if (flag(kTookBroom))
 		drawGraphic(14);
 	if (flag(kTookSand))
 		drawGraphic(15);
 	if (flag(kTookHelmet))
 		drawGraphic(13);
-	drawGraphic(11, speaking ? 89 + _audio.mouth(_system->getMillis() - _speechStart) : _roomTime / 100 % 20);
-	drawActor();
+	drawGraphic(11, speaking ? 89 + mouth : _npcFrame);
+	if (!_animation && _heldAnimation == 16 && _heldFrame == 42 && !_npcSpeaking)
+		drawGraphic(16, 42 + mouth);
+	else
+		drawActor();
 	if (_position.y > 395)
 		drawGraphic(5);
 	drawGraphic(4);

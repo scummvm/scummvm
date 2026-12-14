@@ -91,19 +91,35 @@ const Topic kTopics[] = {
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 302: vm.approach(382, 182, 7); vm.goTo(4132); break;
-	case 303: case 304:
+	case 303:
 		if (!vm.flag(kSawExtinguisher)) {
 			vm.say(3);
+			vm.approach(689, 268, 4);
+			vm.say(3, 1);
 			vm.setFlag(kSawExtinguisher);
+		} else {
+			vm.say(3, vm.randomVariant(5) ? 2 + vm.randomVariant(2) : 0);
 		}
-		vm.say(action - 300, action == 303 ? 1 : 0);
 		break;
-	case 305: case 306:
-		if (!vm.flag(kSawMonitor) || action == 305)
-			vm.say(5, vm.flag(kSawMonitor));
+	case 304:
+		if (!vm.flag(kSawExtinguisher))
+			vm.say(3);
+		vm.say(4, vm.flag(kSawExtinguisher) == 2 ? vm.randomVariant(2) : 0);
+		vm.setFlag(kSawExtinguisher, 2);
+		break;
+	case 305:
+		vm.say(5, vm.flag(kSawMonitor) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawMonitor);
-		if (action == 306)
+		break;
+	case 306:
+		if (!vm.flag(kSawMonitor)) {
+			vm.say(5);
+			vm.delay(500);
 			vm.say(6);
+			vm.setFlag(kSawMonitor);
+		} else {
+			vm.say(6, vm.randomVariant(2));
+		}
 		break;
 	case 307: case 308: case 317: case 321: case 325: case 326: case 333: case 334:
 		vm.say(action - 300, vm.randomVariant(2));
@@ -113,32 +129,57 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kSawCapsule);
 		break;
 	case 310: case 312:
-		vm.say(10, vm.flag(kCleaning) ? 2 : 0);
-		vm.say(10, vm.flag(kCleaning) ? 3 : 1);
+		if (vm.flag(kCleaning)) {
+			if (!vm.flag(kTriedCapsule)) {
+				vm.say(10, 2);
+				vm.say(10, 3);
+				vm.setFlag(kTriedCapsule);
+			} else {
+				vm.say(10, 2 + vm.randomVariant(2));
+			}
+		} else if (vm.randomVariant(3)) {
+			vm.say(10, vm.randomVariant(2));
+		} else {
+			vm.sayGlobal(32, vm.randomVariant(2));
+		}
 		break;
 	case 313:
-		vm.say(13, vm.flag(kSawFins));
-		vm.setFlag(kSawFins);
+		if (vm.flag(kCleaning)) {
+			vm.say(13, vm.flag(kSawFins) == 2 && vm.randomVariant(2) ? vm.randomVariant(2) : 2);
+			vm.setFlag(kSawFins, 2);
+		} else if (!vm.flag(kSawFins)) {
+			vm.approach(1747, 309, 1);
+			vm.say(13, 1);
+			vm.setFlag(kSawFins);
+		} else {
+			vm.say(13, vm.randomVariant(4) != 0);
+		}
 		break;
 	case 314: case 322: case 323: vm.say(action - 300, vm.flag(kCleaning) ? 2 : vm.randomVariant(2)); break;
 	case 315: vm.say(15, vm.flag(kAskedLunch) ? 2 : vm.randomVariant(2)); break;
 	case 316:
 		vm.say(80, 10);
-		vm.reply(90, 10 + (vm.flag(kDeanGreeting) != 0));
-		if (vm.flag(kDeanGreeting) < 2)
-			vm.setFlag(kDeanGreeting, vm.flag(kDeanGreeting) + 1);
+		if (vm.flag(kDeanGreeting) && !vm.randomVariant(4)) {
+			vm.reply(90, 11);
+			vm.setFlag(kDeanGreeting, 2);
+		} else {
+			vm.reply(90, 10);
+			if (!vm.flag(kDeanGreeting))
+				vm.setFlag(kDeanGreeting);
+		}
 		vm.converse();
 		break;
 	case 318:
 		vm.say(18);
-		vm.reply(18, 1);
+		vm.reply(vm.randomVariant(2) ? 0 : 18, 1);
+		vm.approach(455, 448, 5);
 		vm.reply(18, 2);
 		vm.converse();
 		break;
 	case 319: vm.say(19, vm.randomVariant(3)); break;
 	case 320: vm.say(20, vm.flag(kAskedLunch)); break;
 	case 327:
-		vm.say(27, vm.flag(kSawBox));
+		vm.say(27, vm.flag(kSawBox) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBox);
 		break;
 	case 328:
@@ -183,8 +224,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(29, 2);
 		vm.reply(29, 3);
 		vm.say(29, 4);
-		vm.reply(50, 10, 47);
 		vm.animate(25, 0, 0);
+		vm.reply(50, 10, 47);
 		vm.reply(50, 20);
 		vm.animate(25, 0, 13, true);
 		vm.reply(50, 21);
@@ -205,6 +246,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.reply(29, 11);
 		vm.say(29, 12);
 		vm.effect(151);
+		vm.delay(800);
 		vm.reply(29, 13);
 		vm.animate(25, 50, 65);
 		vm.queueTake(kSketchPad);
@@ -232,17 +274,52 @@ void RunawayEngine::enterSeaLock(uint entry) {
 	if (entry == 4080) {
 		_position = Common::Point(382, 182);
 		_facing = 3;
-		approach(532, 282, 3);
 		if (!flag(kMetDean)) {
-			approach(455, 448, 6);
+			approach(532, 282, 4);
+
+			// Brian watches the first take before interrupting the crew.
+			animate(21, 105, 105);
+			reply(50, randomVariant(3));
+			animate(21, 111, 116);
+			animate(21, 0, 0);
+			delay(3000);
+			reply(50, 10 + randomVariant(3), kCamilleColor);
+			delay(2000);
+			for (uint line = 20; line < 28; line += 2) {
+				reply(50, line);
+				animate(21, 11, 18, true);
+				reply(50, line + 1);
+				animate(21, 24, 28);
+				animate(21, 0, 0);
+			}
+
+			const uint mistake = 30 + 2 * randomVariant(4);
+			reply(50, mistake);
+			animate(21, 30, 38);
+			reply(50, mistake + 1);
+			animate(23, 21, 22);
+			animate(23, 41, 44);
+			const uint question = 40 + 2 * randomVariant(3);
+			reply(50, question);
+			reply(50, question + 1, kCamilleColor);
+			animate(21, 49, 64, true);
+			reply(50, 50 + randomVariant(3));
+			animate(21, 71, 81);
+			reply(50, 60 + randomVariant(3));
+			animate(23, 55, 62);
+
+			approach(455, 448, 3);
 			say(0);
 			reply(0, 1);
+			approach(455, 448, 5);
 			for (uint i = 0; i <= 3; ++i) {
 				say(80, i);
 				reply(90, i);
 			}
 			setFlag(kMetDean);
 			converse();
+		} else {
+			approach(483, 275, 4);
 		}
 		return;
 	}
@@ -250,17 +327,21 @@ void RunawayEngine::enterSeaLock(uint entry) {
 	_position = Common::Point(1460, 494);
 	_facing = 1;
 	if (entry == 4081) {
+		animate(45, 0, 0);
 		reply(60, 0, 30);
 		reply(60, 1, 47);
 		animate(45, 0, 45);
 		animate(45, 46, 91, true);
 		reply(60, 2);
 		setPosition(512, 494, 1);
+		animate(39, 7, 0, true);
 		reply(60, 3);
+		animate(39, 1, 7, true);
 		say(60, 4);
 		reply(60, 5);
+		animate(43, 0, 34);
 		setPosition(1460, 494, 1);
-		animate(43, 0, 72, true);
+		animate(43, 35, 72, true);
 		reply(60, 6, 30);
 		animate(43, 73, 201, true);
 		reply(60, 7);
@@ -298,6 +379,12 @@ void RunawayEngine::talkToDean(const Topic &topic) {
 		reply(90, 21);
 		break;
 	case 23: setFlag(kAskedArticle); break;
+	case 27:
+		say(80, 28);
+		reply(90, 20);
+		reply(70, 20, kCamilleColor);
+		reply(90, 28);
+		break;
 	case 40: case 42: case 43: case 44: say(80, 41); break;
 	case 51: setFlag(kAskedLunch); break;
 	case 29:
@@ -310,16 +397,116 @@ void RunawayEngine::talkToDean(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceSeaLock() {
+	// Follow the conversation from the capsules to Dean and back.
+	if (_entry == 4081) {
+		if (_animation == 45 && _animationFrame >= 46)
+			_camera.x = (91 - _animationFrame) * 860 / 45;
+		else if (_animation == 43 && _animationFrame < 35)
+			_camera.x = _animationFrame * 860 / 35;
+		return;
+	}
+	if (_entry != 4080 || flag(kGotArticle) || _animation || _heldAnimation)
+		return;
+
+	// Dean turns away from the camera and Camille turns to listen to Brian.
+	if (_npcTalking) {
+		if (_npcFrame < 137)
+			_npcFrame = 165;
+		else if (_npcFrame == 148)
+			_npcFrame = 137;
+		else if (_npcFrame > 137)
+			--_npcFrame;
+
+		if (_overlayFrame < 89)
+			_overlayFrame = 89;
+		else if (_overlayFrame < 92)
+			++_overlayFrame;
+	} else {
+		if (_npcFrame == 137)
+			_npcFrame = 148;
+		else if (_npcFrame == 165 || _npcFrame == 94)
+			_npcFrame = 81;
+		else
+			++_npcFrame;
+
+		if (_overlayFrame > 89)
+			--_overlayFrame;
+		else if (_overlayFrame == 89 || _overlayFrame == 87 || _overlayFrame == 70)
+			_overlayFrame = 62;
+		else if (_overlayFrame == 62) {
+			if (!randomVariant(30))
+				_overlayFrame = randomVariant(2) ? 63 : 71;
+		} else {
+			++_overlayFrame;
+		}
+	}
+}
+
+void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
+	const uint deanMouth = _npcSpeaking && _speechColor == 46 ? mouth : 0;
+	const uint camilleMouth = _npcSpeaking && _speechColor == kCamilleColor ? mouth : 0;
+	uint body = _npcFrame;
+	uint head = body == 137 ? body + deanMouth : body;
+	uint camille = _overlayFrame == 92 ? 92 + camilleMouth : _overlayFrame;
+
+	// The close-ups of Dean's head and torso only share frame numbers during turns.
+	static const byte lowerCamera[] = {21, 22, 41, 42, 43, 44};
+	if (anim == 21) {
+		body = frame;
+		if (frame < 30 || frame == 105 || (frame >= 111 && frame <= 116)) {
+			head = deanMouth;
+			if (frame == 105)
+				camille = 44;
+			else if (frame >= 111)
+				camille = lowerCamera[116 - frame];
+			else
+				camille = camilleMouth ? 30 + camilleMouth : 0;
+		} else {
+			head = frame;
+			if (frame == 38 || frame == 178)
+				head += deanMouth;
+			else if (frame >= 49 && frame <= 64)
+				head = 38 + deanMouth;
+			camille = frame <= 38 ? 0 : frame == 214 ? 62 : 44;
+		}
+	} else if (anim == 23) {
+		body = frame <= 44 ? 38 : 81;
+		head = body == 38 ? body + deanMouth : body;
+		camille = frame == 44 ? 44 + camilleMouth : frame;
+	} else if (anim == 25) {
+		// Brian changes cue cards while Dean repeats his introduction.
+		if (frame < 50) {
+			body = 0;
+			if (frame > 0 && frame <= 13)
+				body = frame <= 8 ? 10 + frame : 15 + frame;
+			head = deanMouth;
+			if (frame < 25)
+				camille = camilleMouth ? 30 + camilleMouth : 0;
+			else if (frame < 31)
+				camille = lowerCamera[frame - 25];
+			else
+				camille = 44 + camilleMouth;
+		} else {
+			body = head = 214;
+			camille = 62;
+		}
+	}
+	drawGraphic(19, head);
+	drawGraphic(21, body);
+	drawGraphic(23, camille);
+}
+
 void RunawayEngine::drawSeaLock() {
-	drawGraphic(28, _roomTime / 100);
-	drawGraphic(13, _roomTime / 100);
-	drawGraphic(15, _roomTime / 100);
+	drawGraphic(17, _roomTime / 60);
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (_entry != 4080) {
 		// The left capsule stays at frame 35 until both doors start closing.
 		const uint capsule = anim == 43 ? frame : 0;
+		const uint light = capsule <= 35 ? 6 : capsule < 40 ? capsule - 29 : 1;
+		drawGraphic(28, _roomTime / 100);
 		drawGraphic(10, capsule > 72);
 		drawGraphic(11, capsule > 72);
 		drawGraphic(41, MAX(35U, capsule));
@@ -327,27 +514,49 @@ void RunawayEngine::drawSeaLock() {
 			drawGraphic(45, frame);
 		else
 			drawGraphic(43, capsule);
+		drawGraphic(13, light);
+		drawGraphic(15, light);
 		if (_entry == 4081) {
-			drawGraphic(39, 7);
 			drawGraphic(37, _npcSpeaking && _speechColor == 46 ? mouth : 0);
-			drawGraphic(23);
+			drawGraphic(39, anim == 39 ? frame : 7);
 		}
 	} else {
-		if (!flag(kGotArticle)) {
-			const uint dean = anim == 21 ? frame : anim == 25 && frame >= 50 ? 214 : 0;
-			drawGraphic(21, dean);
-			drawGraphic(19, dean + (_npcSpeaking && _speechColor == 46 && dean != 214 ? mouth : 0));
-			drawGraphic(23, _npcSpeaking && _speechColor == kCamilleColor ? 30 + mouth : 0);
+		const byte zone = _maps[_mask[_position.y * _room->width + _position.x]];
+		const bool behindMonitor = zone >= 9 && zone <= 11;
+		const bool behindDoors = _position.x > 1330 && _position.x < 1760 && _position.y < 463;
+		if (!behindMonitor)
+			drawGraphic(28, _roomTime / 100);
+		if (!behindDoors) {
+			drawGraphic(10);
+			drawGraphic(11);
 		}
-		if (anim == 21)
+		if (anim == 21 && frame >= 171)
 			drawGraphic(25, 39 + (_npcSpeaking ? 0 : mouth));
+		else if (anim == 21 || anim == 23)
+			drawBrian();
 		else
 			drawActor();
+
+		// The railing masks Brian on the stairs, but the film crew is in front of it.
+		if (_position.x < 435 && _position.y < 268)
+			drawGraphic(6);
+		if (_position.x < 690 && _position.y < 323)
+			drawGraphic(7);
+		if (behindMonitor)
+			drawGraphic(28, _roomTime / 100);
+		if (zone == 1 || (zone == 3 && _position.y < 362))
+			drawGraphic(9);
+		if (behindDoors) {
+			drawGraphic(10);
+			drawGraphic(11);
+		}
+		if (zone != 7 && _position.x > 700 && _position.x < 1350)
+			drawGraphic(12);
+		drawGraphic(13);
+		drawGraphic(15);
+		if (!flag(kGotArticle))
+			drawFilmCrew(anim, frame, mouth);
 	}
-	if (_position.x < 435 && _position.y < 268)
-		drawGraphic(6);
-	if (_position.x < 690 && _position.y < 323)
-		drawGraphic(7);
 	drawGraphic(8, 0, -_camera.x);
 	drawGraphic(4, 0, 900 - _camera.x);
 	drawGraphic(5, 0, -_camera.x / 4);

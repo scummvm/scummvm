@@ -162,11 +162,12 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 		setPosition(462, 356, 3);
 		if (!flag(kMetSushi)) {
 			say(80);
-			approach(580, 404, 2);
-			animate(24, 0, 42);
+			approach(580, 404, 3);
+			animate(24, 24, 42);
 			animate(24, 43, 59, true);
 			say(80, 1);
-			animate(22, 60, 94, true);
+			animate(22, 60, 64);
+			animate(22, 65, 94, true);
 			reply(90, 1);
 			animate(22, 95, 95);
 			reply(90, 2);
@@ -185,8 +186,9 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 		_position = Common::Point(470, 506);
 		_facing = 0;
 		animate(16, 0, 21);
+		setPosition(470, 506, 0);
 		if (flag(kReturnedFromTank) && !flag(kDeckDoor)) {
-			approach(752, 523, 1);
+			approach(470, 506, 1);
 			say(0, 25);
 			reply(0, 26);
 			say(0, 27);
@@ -262,7 +264,9 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 	switch (topic.question) {
 	case 16: setFlag(kAskedDean); break;
 	case 18:
+		animate(18, 71, 102);
 		animate(20, 0, 21);
+		setPosition(752, 523, 1);
 		receive(kCaseKey, 80, 19);
 		say(80, 20);
 		break;
@@ -281,6 +285,12 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 		}
 		break;
 	case 30: setFlag(kAskedCrewSize); break;
+	case 31:
+		if (_entry == 4093) {
+			approach(415, 492, 4);
+			say(80, 32);
+		}
+		break;
 	case 35: goTo(4150); break;
 	case 36: movie(21); break;
 	case 40:
@@ -311,29 +321,100 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceWheelhouse() {
+	// The plasma screen switches from radar to the cleaning sequence.
+	const uint base = flag(kCleaning) ? 72 : 0;
+	if (_overlayFrame < base || _overlayFrame >= base + 71)
+		_overlayFrame = base;
+	else
+		++_overlayFrame;
+	switch (_overlayFrame) {
+	case 1: case 35: case 73: case 108:
+		_audio.playEffect(131);
+		break;
+	case 6: case 18: case 30: case 42: case 54: case 67:
+	case 80: case 92: case 104: case 116: case 128: case 140:
+		_audio.playEffect(130);
+		break;
+	case 141:
+		_audio.playEffect(129);
+		break;
+	}
+
+	if (_entry == 4091 && !flag(kMetSushi)) {
+		_npcFrame = (_npcFrame + 1) % 24;
+		return;
+	}
+
+	// Sushi works at the computer and turns to face Brian before replying.
+	if (!_npcFrame) {
+		_npcDirection = 1;
+		const uint choice = randomVariant(100);
+		if (_npcTalking)
+			_npcFrame = 51;
+		else if (choice < 20)
+			_npcFrame = 1;
+		else if (choice < 35)
+			_npcFrame = 32;
+		else if (choice < 45)
+			_npcFrame = 128;
+	} else if (_npcFrame == 60) {
+		if (!_npcTalking) {
+			_npcDirection = -1;
+			--_npcFrame;
+		}
+	} else if (_npcDirection < 0) {
+		if (_npcFrame == 57)
+			_audio.playEffect(137);
+		if (_npcFrame == 32 || _npcFrame == 51 || _npcFrame == 128)
+			_npcFrame = 0;
+		else
+			--_npcFrame;
+	} else if (_npcFrame == 31) {
+		_npcFrame = 0;
+	} else if (_npcFrame == 46) {
+		_npcFrame = 35;
+		_npcDirection = -1;
+	} else if (_npcFrame == 142) {
+		_npcDirection = -1;
+	} else {
+		if (_npcFrame == 38)
+			_audio.playEffect(135);
+		if (_npcFrame == 51)
+			_audio.playEffect(136);
+		++_npcFrame;
+	}
+}
+
 void RunawayEngine::drawWheelhouse() {
 	const uint anim = _animation ? _animation : _heldAnimation;
-	drawGraphic(29, _roomTime / 100);
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	drawGraphic(29, _overlayFrame);
 	drawGraphic(31, _roomTime / 100);
-	if (anim != 12 && anim != 14)
-		drawGraphic(8, 0);
+	uint lift = 60;
+	if (anim == 14)
+		lift = frame < 36 ? MIN(26U, frame) : MIN(60U, frame);
+	else if (anim == 12 && frame >= 31)
+		lift += frame - 30;
+	drawGraphic(8, lift);
 	const bool speaking = _npcSpeaking && _speechIndex >= 0;
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (!flag(kMetSushi) && _entry == 4091) {
-		const uint frame = _animation ? _animationFrame : _heldFrame;
-		const uint pose = anim == 22 || anim == 24 ? frame : 0;
-		drawGraphic(24, pose + (speaking && !_animation ? mouth : 0));
-		if (anim == 22)
-			drawGraphic(22, pose + (!speaking && !_animation ? mouth : 0));
-		else if (anim == 24)
-			drawBrian();
-		else
-			drawActor();
+		if (anim == 22) {
+			drawGraphic(22, frame + (!speaking && !_animation ? mouth : 0));
+			drawGraphic(24, frame + (speaking && !_animation ? mouth : 0));
+		} else {
+			drawGraphic(24, anim == 24 ? frame : _npcFrame);
+			if (anim == 24)
+				drawBrian();
+			else
+				drawActor();
+		}
+	} else if (anim == 18) {
+		drawGraphic(18, frame);
+		drawBrian();
 	} else {
-		if (anim == 20)
-			drawGraphic(18, 71 + MIN(32U, (_animation ? _animationFrame : _heldFrame) * 3 / 2));
-		else
-			drawGraphic(18, speaking ? 59 + mouth : 51 + _roomTime / 125 % 8);
+		drawGraphic(18, anim == 20 ? MIN(123U, 103 + frame) : speaking ? 60 + mouth : _npcFrame);
 		drawActor();
 	}
 	drawGraphic(4, 0, 120 - _camera.x / 2);

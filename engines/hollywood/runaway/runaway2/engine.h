@@ -61,6 +61,8 @@ public:
 	void reply(uint row, uint variant = 0, byte color = 0);
 	void receive(Item item, uint row, uint variant, uint pose = 0);
 	void returnToHallway(bool wine);
+	void moveDoor(uint bank, bool opening) { _commands.push({kMoveDoor, bank, opening}); }
+	void waitForDoor() { _commands.push({kWaitForDoor, 0}); }
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	void requestGrog();
@@ -96,7 +98,7 @@ public:
 
 private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kDelay, kSetFlag,
-		kShowItem, kHideItem, kRemoveItem, kPosition, kBackground, kRoomSound, kFinish };
+		kShowItem, kHideItem, kRemoveItem, kPosition, kBackground, kRoomSound, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff };
 	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
@@ -114,6 +116,11 @@ private:
 	void enterChapterFive(uint entry);
 	void drawChapterFive();
 	void chapterFiveCues(uint first, uint last);
+	bool turnToSpeakOnYacht();
+	void advanceChapterFive();
+	uint openDoorFrame() const;
+	void advanceYachtDoor();
+	uint doorFrame(uint bank) const { return _overlay == bank ? _overlayFrame : 0; }
 	byte chapterFiveHotspot(byte id) const;
 	const char *chapterFiveCaption(byte id, bool use) const;
 	const char *chapterFiveItem(byte id) const;
@@ -124,20 +131,29 @@ private:
 	void chooseYachtTopic(const Topic &topic);
 	bool playYachtMovie(uint number);
 	void enterSeaLock(uint entry);
+	void advanceSeaLock();
+	void drawFilmCrew(uint anim, uint frame, uint mouth);
 	void drawSeaLock();
 	void talkToDean(const Topic &topic);
 	void enterWheelhouse(uint entry);
+	void advanceWheelhouse();
 	void drawWheelhouse();
 	void talkToSushi(const Topic &topic);
 	void enterWorkshop(uint entry);
+	void advanceSaturn();
 	void drawWorkshop();
 	void talkToSaturn(const Topic &topic);
 	void enterDeck(uint entry);
+	void hearBanging();
+	void advanceRutger();
 	void drawDeck();
 	void talkToRutger(const Topic &topic);
 	void enterHallway(uint entry);
+	void advanceHallway();
 	void drawHallway();
 	void enterStairwell(uint entry);
+	void advanceCamille();
+	void leaveCamille(uint call);
 	void drawStairwell();
 	void talkToCamille(const Topic &topic);
 	void enterTank(uint entry);
@@ -297,6 +313,7 @@ private:
 	int _speechIndex = -1;
 	bool _npcSpeaking = false;
 	byte _speechColor = 0;
+	bool _reverseReach = false;
 	uint _animation = 0, _animationFrame = 0, _animationLast = 0;
 	uint _heldAnimation = 0, _heldFrame = 0;
 	bool _reverseAnimation = false;
@@ -319,6 +336,7 @@ private:
 	bool _bodyIdle = false;
 	uint _roomAnimTick = 0, _npcFrame = 0, _npcHold = 0;
 	uint _overlay = 0, _overlayFrame = 0, _riverFrame = 0, _splashFrame = 0;
+	int _doorDirection = 0;
 	int _npcDirection = 1;
 	bool _npcTalking = false;
 	uint _seatedFrame = 0, _parrotFrame = 0;

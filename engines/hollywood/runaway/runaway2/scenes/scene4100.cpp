@@ -103,6 +103,24 @@ const Topic kTopics[] = {
 	{30, 2, 0, 84, 70, true, true}
 };
 
+void askAboutDevice(RunawayEngine &vm) {
+	if (!vm.flag(kSawDevice)) {
+		vm.say(4);
+		vm.reply(4, 1);
+		vm.delay(400);
+		vm.reply(4, 2);
+		vm.say(4, 3);
+		vm.reply(4, 4);
+		vm.setFlag(kSawDevice);
+	} else if (vm.randomVariant(2)) {
+		vm.say(4, 5);
+		vm.reply(4, 2);
+	} else {
+		vm.say(4, 6);
+		vm.reply(4, 7);
+	}
+}
+
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 302:
@@ -116,16 +134,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(80, 8);
 			vm.reply(90, 8);
 			vm.converse();
-		} else if (!vm.flag(kSawDevice)) {
-			vm.say(4);
-			vm.reply(4, 1);
-			vm.say(4, 2);
-			vm.reply(4, 3);
-			vm.say(4, 4);
-			vm.setFlag(kSawDevice);
 		} else {
-			vm.say(4, 5);
-			vm.reply(4, 6);
+			askAboutDevice(vm);
 		}
 		break;
 	case 305:
@@ -135,9 +145,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 306:
 		if (!vm.flag(kTookMarker)) {
 			vm.say(6);
+			vm.approach(1067, 496, 1);
 			vm.say(6, 1);
 			vm.reply(6, 2);
-			vm.reach(5, 3);
+			vm.approach(1067, 496, 0);
+			vm.reach(5, 0);
 			vm.changeFlag(kTookMarker);
 			vm.receive(kMarker, 6, 3);
 		} else {
@@ -150,11 +162,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(8, 12);
 			break;
 		}
+		if (vm.flag(kAskedPad) && !vm.flag(kAskedLunch) && vm.randomVariant(2)) {
+			vm.say(8, 6);
+			break;
+		}
 		if (!vm.flag(kAskedPad) || !vm.flag(kAskedLunch)) {
 			vm.say(8, vm.flag(kAskedPad) ? 4 : 0);
 			vm.approach(1115, 515, 1);
 			vm.say(8, vm.flag(kAskedPad) ? 5 : 1);
-			vm.reply(8, 2);
+			if (!vm.flag(kAskedPad) || vm.randomVariant(2)) {
+				vm.reply(8, 2);
+				vm.delay(vm.flag(kAskedPad) ? 2000 : 500);
+			}
 			vm.reply(8, 3);
 			vm.setFlag(kAskedPad);
 		}
@@ -189,35 +208,43 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(11, vm.flag(kSawDevice));
 		if (!vm.flag(kSawDevice)) {
 			vm.approach(1115, 515, 1);
-			vm.say(4);
-			vm.reply(4, 1);
-			vm.say(4, 2);
-			vm.reply(4, 3);
-			vm.say(4, 4);
-			vm.setFlag(kSawDevice);
+			askAboutDevice(vm);
 		}
 		break;
 	case 312:
 		if (!vm.flag(kSawDevice)) {
 			vm.say(12, 10);
 		} else if (vm.flag(kMagnetRequest) < 2) {
-			vm.approach(1115, 515, 1);
-			vm.say(12);
-			vm.reply(12, 1);
-			vm.say(12, 2);
+			if (vm.flag(kAskedMagnets)) {
+				vm.say(12, 3);
+			} else {
+				vm.approach(1115, 515, 1);
+				vm.say(12);
+				vm.reply(12, 1);
+				vm.say(12, 2);
+				vm.setFlag(kAskedMagnets);
+			}
 		} else {
 			vm.approach(1115, 515, 1);
-			vm.say(12, 11);
+			vm.say(12, vm.flag(kAskedMagnets) ? 5 : 11);
 			vm.reply(12, 6);
 			vm.approach(1179, 531, 1);
-			vm.reach(5, 3);
+			vm.reach(5, 0);
 			vm.changeFlag(kTookMagnets);
 			vm.receive(kMagnets, 12, 7);
-			vm.say(12, 8);
-			vm.reply(12, 9);
+			if (vm.flag(kAskedMagnets)) {
+				vm.say(12, 8);
+				vm.reply(12, 9);
+			}
 		}
 		break;
-	case 313: vm.say(13, vm.flag(kAskedSub)); break;
+	case 313:
+		vm.say(13, vm.flag(kAskedSub));
+		if (vm.flag(kAskedSub)) {
+			vm.approach(vm.position().x, vm.position().y, 4);
+			vm.say(13, 2);
+		}
+		break;
 	case 314: vm.say(14, vm.randomVariant(2)); break;
 	case 321:
 		if (vm.flag(kAskedPad) != 2) {
@@ -227,17 +254,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(21);
 		vm.approach(1115, 515, 1);
 		vm.say(21, 1);
+		vm.animate(23, 0, 14);
 		vm.reply(21, 2);
 		vm.say(21, 3);
 		vm.movie(63);
+		vm.animate(7, 23, 23);
 		vm.say(21, 11);
 		vm.reply(21, 12);
 		vm.reply(21, 13);
+		vm.animate(7, 177, 200);
+		vm.delay(1000);
+		vm.animate(7, 205, 217);
+		vm.setPosition(1115, 515, 1);
 		vm.say(21, 20);
 		vm.reply(21, 21);
 		vm.say(21, 22);
 		vm.reply(21, 23);
-		vm.approach(1182, 515, 1);
+		vm.approach(1182, 549, 1);
 		vm.reach(5, 3);
 		vm.queueTake(kWatchFork);
 		vm.changeFlag(kTookPad);
@@ -296,12 +329,18 @@ void RunawayEngine::talkToSaturn(const Topic &topic) {
 	case 15: setFlag(kAskedSub); break;
 	case 35:
 		say(80, 36);
-		animate(23, 0, 24);
+		delay(3000);
 		say(80, 37);
 		reply(90, 37);
 		say(80, 38);
-		for (uint i = 38; i <= 41; ++i)
-			reply(90, i);
+		animate(7, 128, 148);
+		reply(90, 38);
+		animate(7, 159, 168);
+		reply(90, 39);
+		reply(90, 40);
+		animate(7, 170, 175);
+		setPosition(1115, 515, 1);
+		reply(90, 41);
 		say(80, 42);
 		reply(90, 42);
 		say(80, 43);
@@ -330,30 +369,88 @@ void RunawayEngine::talkToSaturn(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceSaturn() {
+	if (!flag(kMetRutger) || _animation == 7 || _heldAnimation == 7)
+		return;
+
+	// Saturn works on the table, welds behind his mask, or prepares magnets.
+	// Each activity has its own transition to and from a speaking pose.
+	if (_npcFrame == 23 || _npcFrame == 89 || _npcFrame == 243) {
+		if (!_npcTalking) {
+			_npcDirection = -1;
+			--_npcFrame;
+		}
+	} else if (_npcDirection < 0) {
+		if (_npcFrame == 20 || _npcFrame == 86 || _npcFrame == 240) {
+			_npcFrame = _npcFrame == 20 ? 0 : _npcFrame == 86 ? 60 : 220;
+			_npcDirection = 1;
+		} else {
+			--_npcFrame;
+		}
+	} else if (_npcFrame == 0) {
+		if (_npcTalking)
+			_npcFrame = 20;
+		else if (randomVariant(2))
+			_npcFrame = randomVariant(5) < 2 ? 1 : 36;
+	} else if (_npcFrame == 60) {
+		if (_npcTalking)
+			_npcFrame = 86;
+		else if (randomVariant(5) < 3)
+			_npcFrame = randomVariant(3) ? 103 : 61;
+	} else if (_npcFrame == 220) {
+		_npcFrame = _npcTalking ? 240 : 221;
+	} else if (_npcFrame == 18 || _npcFrame == 126) {
+		_npcFrame = 0;
+	} else if (_npcFrame == 83) {
+		_npcFrame = 60;
+	} else if (_npcFrame == 239) {
+		_npcFrame = 220;
+	} else {
+		switch (_npcFrame) {
+		case 10: _audio.playEffect(76 + randomVariant(2)); break;
+		case 5: case 13: if (randomVariant(5)) _audio.playEffect(73); break;
+		case 61: _audio.playEffect(70 + randomVariant(3)); break;
+		case 112: _audio.playEffect(79); break;
+		case 119: _audio.playEffect(78); break;
+		}
+		++_npcFrame;
+	}
+}
+
 void RunawayEngine::drawWorkshop() {
-	const bool speaking = _npcSpeaking && _speechIndex >= 0;
-	const uint mouth = speaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+	const uint anim = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (_position.y < 440)
 		drawActor();
 	drawGraphic(5);
 	if (flag(kTookTrident))
 		drawGraphic(9);
 	if (flag(kMetRutger)) {
+		uint saturn = anim == 7 ? frame : _npcFrame;
+		const bool fork = anim == 7 && (frame == 23 || (frame >= 177 && frame < 189));
+		const bool working = anim == 7 && frame >= 177;
+		if (_npcSpeaking && (saturn == 23 || saturn == 89 || saturn == 148 || saturn == 243))
+			saturn += mouth;
 		drawGraphic(21, flag(kTookMarker) ? 2 : 1);
-		if (flag(kMagnetRequest)) {
-			drawGraphic(7, speaking ? 243 + mouth : 220 + _roomTime / 100 % 20);
-			if (!flag(kTookMagnets))
-				drawGraphic(19, flag(kMagnetRequest));
-		} else {
-			drawGraphic(7, speaking ? 23 + mouth : _roomTime / 100 % 19);
-			if (!speaking && !_dialogue)
-				drawGraphic(10, _roomTime / 100);
+		drawGraphic(7, saturn);
+		if (saturn >= 61 && saturn <= 83)
+			drawGraphic(10, saturn - 60);
+		if (!flag(kCleaning) && !working) {
 			drawGraphic(14, 1);
 			if (!flag(kTookPad))
 				drawGraphic(12, 1);
 		}
+		if (fork)
+			drawGraphic(16, 1);
+		if (flag(kMagnetRequest) && !flag(kTookMagnets))
+			drawGraphic(19, flag(kMagnetRequest));
 	}
-	if (_position.y >= 440)
+	if (anim == 7)
+		drawBrian();
+	else if (!_animation && anim == 23 && !_npcSpeaking)
+		drawGraphic(23, frame + mouth);
+	else if (_position.y >= 440)
 		drawActor();
 	drawGraphic(4, 0, 50 - _camera.x / 2);
 }

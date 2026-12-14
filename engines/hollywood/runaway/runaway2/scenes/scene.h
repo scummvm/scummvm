@@ -101,6 +101,11 @@ enum Flag {
 	kMetCamilleOnYacht, kCamilleAway, kSawCase, kSawHose, kAskedPaper, kOfferedWine, kTookWine, kTankDoor, kHallDoor,
 	kEnteredTank, kUpperWalkway, kSawStairsDown, kTestedDoor, kBlockedDoor, kSawHatches, kHatchesOpen,
 	kLockedIn, kCalledIntercom, kTankDrained, kSawToolbox, kTookTool, kTriedLadder, kOpenedTankDoor,
+	kChapterFiveV4FlagCount,
+
+	kSawJoshuaAtLift = kChapterFiveV4FlagCount, kSawJoshuaAtDoor, kHeardBanging, kHeardJoshua,
+	kTriedDeckEdge, kCheckedDeckHatch, kAskedMagnets, kExplainedLock, kStairsRemarks, kTriedPassing,
+	kExaminedValve, kUsedTubes, kUsedHydrant, kThankedCamille, kTriedCapsule,
 	kFlagCount
 };
 
@@ -149,7 +154,8 @@ struct Room {
 
 extern const Room kScene1050, kScene1080, kScene1090, kScene1100, kScene1110;
 extern const Room kScene2030, kScene2060, kScene2070, kScene2080;
-extern const Hotspot kHallwayElevator, kOpenCabinDoor;
+extern const Hotspot kHallwayElevator, kOpenHallDoor, kOpenHatches, kBlockedTankDoor, kOpenCabinDoor;
+extern const Hotspot kDoorToTank, kDoorToHall;
 extern const Room kScene4060, kScene4080, kScene4090, kScene4100, kScene4110, kScene4120;
 extern const Room kScene4130, kScene4140, kScene4150, kScene4160, kScene4170;
 extern const Room kScene5010, kScene5020, kScene5030, kScene5040, kScene5050, kScene5070;
