@@ -3270,6 +3270,7 @@ public:
 	void drawQuad(float x, float y);
 	void setFlags(int flags);
 	void syncChild();
+	void updateGeom();			// CSwPool_updateGeom (475DC0)
 	virtual int serialize(GameVar *node, int save, int flag); // CSwPool_vf5 (475290)
 	virtual int handleMessage(Command *cmd, int parId); // CSwPool_vf6 (4758E0)
 	virtual int update(int ms); // CSwPool_vf8 (475A80)

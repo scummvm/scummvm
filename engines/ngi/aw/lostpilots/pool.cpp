@@ -219,6 +219,155 @@ int CSwPool::draw(void *screen, const WinPoint *offset) {
 	return CVisibleObject::draw(screen, offset);
 }
 
+// CSwPool_updateGeom (475DC0): the box of the water, in metres
+void CSwPool::updateGeom() {
+	CFloatRect rect = _region.getWorldPointRect();
+
+	odeGeomSetPosition(_geom, (rect._left + rect._right) * 0.007142857142857143,
+			(rect._top + rect._bottom) * 0.007142857142857143, 0.0);
+
+	rect = _region.getWorldPointRect();
+
+	odeGeomBoxSetLengths(_geom, (rect._right - rect._left) * 0.01428571428571429,
+			(rect._bottom - rect._top) * 0.01428571428571429, 1.0);
+}
+
+// CSwPool_vf8 (475A80)
+int CSwPool::update(int ms) {
+	CFloatRect rect = _region._data;
+
+	for (uint i = 0; i < _fishes.size(); i++) {
+		_fishes[i]->update(ms);
+
+		if (_fishes[i]->isActive())
+			steerFish(i);
+	}
+
+	if (_swPoolFlags & 4) {
+		const double depth = (double)_maxDepth;
+
+		if (depth > rect._bottom - rect._top) {
+			rect._top = rect._top - (double)(uint)ms * _fillingSpeed;
+			_region._data = rect;
+		} else {
+			_swPoolFlags = (_swPoolFlags & 0xFFFFFFBA) | 0x41;
+			rect._top = rect._bottom - depth;
+		}
+
+		updateGeom();
+		syncChild();
+	} else if (_swPoolFlags & 8) {
+		const double depth = (double)_minDepth;
+
+		if (rect._bottom - rect._top > depth) {
+			rect._top = (double)(uint)ms * _fillingSpeed + rect._top;
+			_region._data = rect;
+		} else {
+			_swPoolFlags = (_swPoolFlags & 0xFFFFFFB5) | 0x42;
+			rect._top = rect._bottom - depth;
+		}
+
+		updateGeom();
+		syncChild();
+	}
+
+	if (_swPoolFlags & 0x40) {
+		_swPoolFlags &= ~0x40;
+
+		for (uint i = 0; i < _idPlatforms.size(); i++) {
+			Command *cmd = new Command(0, 17, 107, 0, 0, 0, 1, 0, 0, 0);
+
+			cmd->_param = _swPoolFlags;
+			cmd->_excFlags |= 3;
+			cmd->_parentId = static_cast<int16>(_idPlatforms[i]);
+			cmd->postMessage();
+		}
+	}
+
+	if (_attackTimer > 0)
+		_attackTimer -= ms;
+
+	if (_attackTimer <= 0) {
+		WinRect bounds = _region.getBoundsRect();
+
+		bounds.top += 3;
+		Scene_moveObjectChecked(getCurrentScene(), bounds, nullptr, _attackHitpoints, 4, 2);
+		_attackTimer += _attackDelayMax;
+	}
+
+	return CPhysicalObject::update(ms);
+}
+
+// CSwPool_vf13 (475FC0): the swimming wall, the child objects and the fish
+int CSwPool::postLoad() {
+	CScene *scene = getCurrentScene();
+
+	if (_idSwimmingWall) {
+		CPhysicalObject *wall = static_cast<CPhysicalObject *>(Scene_getChildById(scene, _idSwimmingWall));
+		PhysJoint *slider = odeJointCreateSlider(scene->_world, nullptr);
+
+		// guard: the original reads the wall without a test
+		if (wall)
+			odeJointAttach(slider, wall->_body, nullptr);
+
+		odeJointSetSliderAxis(slider, 0.0, 1.0, 0.0);
+	}
+
+	if (_idUp)
+		_child = Scene_getChildById(scene, _idUp);
+
+	if (_idDown)
+		_child2 = Scene_getChildById(scene, _idDown);
+
+	for (int i = 0; i < _numFishes; i++) {
+		_fishes.push_back(new CFish(_fishRef));
+		_fishes[i]->postLoad();
+
+		const WinPoint point = randomPointInWater();
+
+		_fishes[i]->setPosition(point.x, point.y);
+		steerFish(i);
+	}
+
+	return 1;
+}
+
+// CSwPool_vf17 (4761B0): the texture goes
+int CSwPool::unload() {
+	_texture.reset();
+
+	return 0;
+}
+
+// CSwPool_vf28 (476140): the rectangle, not lower than the full depth
+void *CSwPool::getGridRect(void *outPtr) {
+	WinRect rect;
+
+	getRect(&rect);
+
+	if (rect.bottom - rect.top < _maxDepth)
+		rect.top = rect.bottom - _maxDepth;
+
+	int *out = static_cast<int *>(outPtr);
+
+	out[0] = rect.left;
+	out[1] = rect.top;
+	out[2] = rect.right;
+	out[3] = rect.bottom;
+
+	return outPtr;
+}
+
+// CSwPool_vf9 (476540)
+int CSwPool::debugDraw(void *screen, WinPoint *offset) {
+	CPhysicalObject::debugDraw(screen, offset);
+
+	for (uint i = 0; i < _fishes.size(); i++)
+		_fishes[i]->debugDraw(screen, offset);
+
+	return (int)_fishes.size();
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

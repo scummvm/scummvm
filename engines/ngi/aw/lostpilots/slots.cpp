@@ -169,36 +169,6 @@ int CFish::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// CSwPool_vf8 (475A80)
-int CSwPool::update(int ms) {
-	warning("STUB/untested: CSwPool::update (475A80)");
-	return 0;
-}
-
-// CSwPool_vf9 (476540)
-int CSwPool::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CSwPool::debugDraw (476540)");
-	return 0;
-}
-
-// CSwPool_vf13 (475FC0)
-int CSwPool::postLoad() {
-	warning("STUB/untested: CSwPool::postLoad (475FC0)");
-	return 0;
-}
-
-// loc_4761B0 (4761B0)
-int CSwPool::unload() {
-	warning("STUB/untested: CSwPool::unload (4761B0)");
-	return 0;
-}
-
-// CSwPool_vf28 (476140)
-void *CSwPool::getGridRect(void *out) {
-	warning("STUB/untested: CSwPool::getGridRect (476140)");
-	return nullptr;
-}
-
 // CKillingBeam_vf9 (479A80)
 int CKillingBeam::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CKillingBeam::debugDraw (479A80)");
