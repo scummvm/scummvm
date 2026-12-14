@@ -148,9 +148,12 @@ void TigerEngine::playLogo() {
 }
 
 void TigerEngine::playScene(const Common::Path &filename) {
-	// TODO: game_playScene shows the TGRWORK splash around the scene (files not on this CD)
+	// TODO: when a scene can't be loaded, the original shows UI/TGRWORK.CEL for a moment (not on this CD)
+	setGameCursor(kCursorWait);
+	g_system->getAudioCDManager()->stop();
 	_gfx->clearScreen();
 	_scene->play(filename);
+	_lastGadget = 0;
 }
 
 bool TigerEngine::showScreen(const ScreenResource &screen, const ShowAction *actions, uint count) {
@@ -287,6 +290,34 @@ const MapGadget *findMapGadget(uint16 id) {
 	}
 	return nullptr;
 }
+
+/**
+ * Room letters, in room index order:
+ *   A  Foyer           J  Drawing Room
+ *   B  Parlor          K  Gallery
+ *   C  Conservatory    L  West Hall
+ *   D  Library         M  East Hall
+ *   E  Trophy Room     N  Blue Room
+ *   F  Dining Room     P  Green Room
+ *   G  Kitchen         Q  Yellow Room
+ *   H  Wine Cellar     R  Red Room
+ */
+const char kRoomLetters[] = "ABCDEFGHJKLMNPQR";
+
+/** UI/ROOMn.DAT number for each room index */
+const byte kRoomScreens[16] = { 1, 4, 5, 2, 3, 6, 8, 7, 12, 11, 10, 9, 15, 14, 16, 13 };
+
+/**
+ * Rooms that have a scene, per hour (1..14), as room letters (see kRoomLetters
+ * for their meaning): hour 1 has 1B.RTF, 1C.RTF... The original stores the opposite,
+ * a 14x16 table of flags set when a (hour, room) has no scene.
+ */
+const char *const kHourScenes[14] = {
+	"BCDEFGHKLNQ", "BCDFGJPR", "ACEFGHKMN", "ABDGJLM", "CDEGHJPQ", "DEGHJNP", "BFGN",
+	"F", "ABCDEFHKQ", "ABCEFHKR", "ABCDGHKLM", "ABDFGJKL", "BCDEKMNPQ", "CDEGJLQ"
+};
+
+const int kLastHour = 15;
 
 // Gadget ids of the title screen (UI0) and of the map buttons (UI1)
 enum {
@@ -435,12 +466,21 @@ void TigerEngine::onGadgetClick(uint16 id) {
 		showTitle();
 		break;
 
-	case kGadgetPlayPrologue:
-	case kGadgetGhostPlay:
 	case kGadgetContinue:
+		afterSceneContinue();
+		break;
+
 	case kGadgetProfessor:
+		professorButton();
+		break;
+
 	case kGadgetSolve1:
 	case kGadgetSolve2:
+		solveButton();
+		break;
+
+	case kGadgetPlayPrologue:
+	case kGadgetGhostPlay:
 		debugC(1, kDebugGeneral, "Gadget %d: not implemented yet", id);
 		break;
 
@@ -486,9 +526,94 @@ void TigerEngine::onGadgetEnter(uint16 id) {
 	}
 }
 
+bool TigerEngine::hasScene(int hour, int room) const {
+	if (hour < 1 || hour > ARRAYSIZE(kHourScenes) || room < 0 || room >= 16)
+		return false;
+	return strchr(kHourScenes[hour - 1], kRoomLetters[room]) != nullptr;
+}
+
+void TigerEngine::playGridScene(int hour, int room) {
+	playScene(Common::Path(Common::String::format("%d%c.RTF", hour, kRoomLetters[room])));
+}
+
+void TigerEngine::playProfessorScene(int hour) {
+	playScene(Common::Path(Common::String::format("P%d.RTF", hour)));
+}
+
 void TigerEngine::roomClick(int room) {
-	// TODO (step 3): play the scene for (hour, room), or show the room
-	debugC(1, kDebugGeneral, "Room %d clicked at hour %d: not implemented yet", room, _hour);
+	debugC(1, kDebugGeneral, "Room %c clicked at hour %d", kRoomLetters[room], _hour);
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+
+	if (hasScene(_hour, room)) {
+		playGridScene(_hour, room);
+	} else if (_rnd.getRandomNumber(4) == 1) {
+		// Nothing happens here at this hour: one time in five, a random scene (RS1..RS8, in turn)
+		playScene(Common::Path(Common::String::format("RS%d.RTF", _rsIndex + 1)));
+		_rsIndex = (_rsIndex + 1) % 8;
+	} else {
+		// Otherwise only the room picture. The original skips the hour 15 check here:
+		// it is done when the player leaves the picture (afterSceneContinue).
+		++_hour;
+		showRoom(room);
+		return;
+	}
+
+	++_hour;
+	if (_hour == kLastHour) {
+		playProfessorScene(_hour);
+		solveButton();
+	} else {
+		showMap();
+	}
+}
+
+void TigerEngine::showRoom(int room) {
+	_activeGadgets = nullptr;
+	setGameCursor(kCursorWait);
+	g_system->getAudioCDManager()->stop();
+
+	if (!_curScreen.load(Common::Path(Common::String::format("ROOM%d.DAT", kRoomScreens[room])))) {
+		afterSceneContinue();
+		return;
+	}
+	_gfx->clearScreen();
+	showFullScreen(_curScreen);	// the picture has a single full-screen gadget (Continue)
+
+	playCdTrack(kRoomMusic[_rnd.getRandomNumber(7)]);
+	refreshCursor();
+	_lastGadget = 0;
+}
+
+void TigerEngine::afterSceneContinue() {
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+
+	if (_screenMode == kModeSolve1) {
+		// TODO (step 4): 15F2 and 15F6, game lost, title
+		warning("Tiger: SOLVE timeout not implemented yet");
+		showTitle();
+	} else if (_hour == kLastHour) {
+		playProfessorScene(_hour);
+		solveButton();
+	} else {
+		showMap();
+	}
+}
+
+void TigerEngine::professorButton() {
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	playProfessorScene(_hour);
+	showMap();
+}
+
+void TigerEngine::solveButton() {
+	// TODO (step 4): 15F, then the SOLVE screens (UI2, UI3)
+	warning("Tiger: SOLVE not implemented yet");
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	showTitle();
 }
 
 void TigerEngine::roomEnter(int labelSlot) {
