@@ -303,6 +303,7 @@ MODULE_OBJS = \
 	aw/lostpilots/ui_standins.o \
 	aw/lostpilots/scenecore.o \
 	aw/lostpilots/xmlscene.o \
+	aw/lostpilots/hero_standins.o \
 	aw/lostpilots/render.o \
 	aw/lostpilots/render_standins.o \
 	aw/lostpilots/pictures.o \

@@ -395,6 +395,20 @@ inline bool intersectRect(const WinRect &a, const WinRect &b, WinRect *out) {
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member);
 
+// Scene and repository functions that the hero code calls (STUB bodies until they are ported)
+void *Repository_getDialogPart(CRepository *repo, int id);			// 48B810: a CDialogPart
+int CDialogPart_getMovementId(void *part);					// +16
+int CDialogPart_getFlags(void *part);						// +8
+int CDialogPart_getSpeakerId(void *part);					// +12
+void *CDialogPart_getNextItem(void *part);					// the next line item
+int CDialogItem_getSoundId(void *item);						// +4
+bool Scene_isQueuePlaying(CScene *scene, int queueId);				// Scene_findQueueById, a command with bit 0
+CGameObject *Scene_findActiveObjectById(CScene *scene, int id);
+void Scene_setCursor(CScene *scene, CGameObject *object, int flag);
+// Scene_findObjectsInRect (44BA..): the objects of a class in the box, true when there is one
+bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out, const char *className,
+		CGameObject *exclude);
+
 // Scene queries and the members of CPathItem, CMovementId, CDialogSequence and CHero
 
 // Scene_findObjectAtPoint (44B720): the first visible object of the class under the point

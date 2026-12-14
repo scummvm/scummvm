@@ -73,7 +73,7 @@ void CCharacter::clearDialog() {
 
 // CCharacter_dialogFlag0Clear (465880)
 bool CCharacter::dialogFlag0Clear() const {
-	return (*(reinterpret_cast<const int *>(static_cast<const byte *>(_dialog) + 8)) & 1) == 0;
+	return (CDialogPart_getFlags(_dialog) & 1) == 0;
 }
 
 // CCharacter_vf29 (4647A0)
@@ -93,6 +93,268 @@ int CCharacter::getMoveId(int role, int reverse) {
 	}
 
 	return 0;
+}
+
+// CCharacter_updateBehavior (4652D0)
+void CCharacter::updateBehavior(int ms) {
+	// the test reads the original AniObject fields (+12, +36, +40, +164), laid out otherwise here
+	if (_ani)
+		warning("STUB/untested: CCharacter::updateBehavior (4652D0)");
+}
+
+// CCharacter_isTalking (465820)
+bool CCharacter::isTalking() {
+	if (!_dialog)
+		return false;
+
+	return Scene_isQueuePlaying(getCurrentScene(), _queueId);
+}
+
+// CCharacter_endDialogLine (4657D0)
+void CCharacter::endDialogLine(int stopSound) {
+	resetToStatics();
+
+	if (stopSound)
+		runQueue();
+
+	clearDialog();
+}
+
+// CCharacter_stopTalking (465800)
+bool CCharacter::stopTalking() {
+	if (!isTalking())
+		return false;
+
+	endDialogLine(1);
+
+	return true;
+}
+
+// CCharacter_startDialog (465780)
+void CCharacter::startDialog() {
+	stop();
+	resetToStatics();
+
+	const int movement = CDialogPart_getMovementId(_dialog);
+
+	if (movement)
+		playMovement(movement, 0);
+	else
+		startTalkMovement();
+
+	_dialogItem = CDialogPart_getNextItem(_dialog);
+	startSound(CDialogItem_getSoundId(_dialogItem), 0);
+}
+
+// CCharacter_setDialog (465760)
+void CCharacter::setDialog(void *dialogPart) {
+	if (dialogPart) {
+		_dialog = dialogPart;
+		startDialog();
+	}
+}
+
+// CCharacter_setDialogById (465730)
+void CCharacter::setDialogById(int id) {
+	_dialog = Repository_getDialogPart(getProject()->_currentRepo, id);
+
+	if (_dialog)
+		startDialog();
+}
+
+// CCharacter_vf8 (464520)
+int CCharacter::update(int ms) {
+	updateBehavior(ms);
+
+	if (_dialog && !isTalking())
+		endDialogLine(1);
+
+	return CPhysicalObject::update(ms);
+}
+
+// CCharacter_vf18 (4704E0)
+int CCharacter::draw(void *screen, const WinPoint *offset) {
+	return CPhysicalObject::draw(screen, offset);
+}
+
+// CCharacter_vf5 (463AB0)
+int CCharacter::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_goForce = Serializable_getInt(node, "m_nGoForce");
+	_jumpForce = Serializable_getInt(node, "m_nJumpForce");
+	_jumpVel = Serializable_getInt(node, "m_nJumpVel");
+	_ladderForce = Serializable_getInt(node, "m_nLadderForce");
+	_maxHitpoints = Serializable_getInt(node, "m_nMaxHitpoints");
+	_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
+	_attackLimits = Serializable_getInt(node, "m_nAttackLimits");
+
+	if (flag) {
+		GameVar *point = findSubVar(node, "POINT", "m_ptCheckOffset");
+
+		_checkOffsetX = point ? point->getAttrAsInt("x") : 0;
+		_checkOffsetY = point ? point->getAttrAsInt("y") : 0;
+
+		GameVar *ids = findSubVar(node, "ARRAY", "m_aMoveIds");
+
+		if (ids) {
+			for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj) {
+				CSerializable *object = Serializable_createByName(child->_varName.c_str());
+
+				if (!object)
+					continue;
+
+				object->serialize(child, 0, flag);
+				_moveIds.push_back(static_cast<CMovementId *>(object));
+			}
+		}
+
+		GameVar *behavior = findSubVar(node, "BHVRARRAY", "m_aBehavior");
+
+		if (behavior) {
+			for (GameVar *list = behavior->_subVars; list; list = list->_nextVarObj) {
+				BehaviorGroup group;
+
+				group._id = list->getAttrAsInt("id");
+
+				for (GameVar *entry = list->_subVars; entry; entry = entry->_nextVarObj) {
+					BehaviorEntry e;
+
+					e._id = entry->getAttrAsInt("id");
+					e._unused = 0;
+					e._delay = entry->getAttrAsInt("dwDelay");
+					e._percent = entry->getAttrAsInt("dwPercent");
+					e._flags = entry->getAttrAsInt("flags");
+					group._entries.push_back(e);
+				}
+
+				// the flags of the group are read from the node of the character (a2 of the exe)
+				group._flags = node->getAttrAsInt("flags");
+				_behavior.push_back(group);
+			}
+		}
+
+		GameVar *geoms = findSubVar(node, "ARRAY", "m_aGeoms");
+
+		if (geoms) {
+			for (GameVar *child = geoms->_subVars; child; child = child->_nextVarObj) {
+				CSerializable *object = Serializable_createByName(child->_varName.c_str());
+
+				if (!object)
+					continue;
+
+				object->serialize(child, 0, flag);
+				_geoms.push_back(static_cast<CRegion *>(object));
+			}
+		}
+	}
+
+	_curHitpoints = Serializable_getInt(node, "m_nCurHitpoints");
+
+	if (_curHitpoints == 0)
+		_curHitpoints = _maxHitpoints;
+
+	return _curHitpoints;
+}
+
+static void destroyGeomChain(PhysGeom *geom) {
+	Common::Array<PhysGeom *> chain;
+
+	for (PhysGeom *g = geom; g; g = odeGeomGetBodyNext(g))
+		chain.push_back(g);
+
+	for (int i = (int)chain.size() - 1; i >= 0; i--)
+		odeGeomDestroy(chain[i]);
+}
+
+// CCharacter_vf22 (464830)
+int CCharacter::attachBody(PhysWorld *world) {
+	if (!CPhysicalObject::attachBody(world))
+		return 0;
+
+	PhysMass mass;
+
+	odeMassSetZero(&mass);
+	odeMassSetParameters(&mass, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+	odeBodySetMass(_body, &mass);
+
+	if (!_geoms.empty()) {
+		destroyGeomChain(_geom);
+
+		for (uint i = 0; i < _geoms.size(); i++) {
+			const CFloatRect wr = _geoms[i]->getWorldPointRect();
+			PhysGeom *box = odeCreateBox(nullptr, (wr._right - wr._left) * (1.0 / 70.0),
+					(wr._bottom - wr._top) * (1.0 / 70.0), 1.0);
+			PhysGeom *transform = odeCreateGeomTransform(nullptr);
+
+			odeGeomTransformSetGeom(transform, box);
+			odeGeomTransformSetCleanup(transform, 1);
+
+			const CFloatRect &rc = _geoms[i]->_data;
+
+			odeGeomSetPosition(box, (rc._left + rc._right) * (1.0 / 140.0), (rc._top + rc._bottom) * (1.0 / 140.0), 0.0);
+			odeGeomSetBody(transform, _body);
+			_geom = transform;
+		}
+
+		const CFloatRect self = _region.getWorldPointRect();
+
+		odeGeomSetPosition(_geom, (self._left + self._right) * (1.0 / 140.0), (self._top + self._bottom) * (1.0 / 140.0), 0.0);
+	}
+
+	return 1;
+}
+
+// CCharacter_updateGeoms (464C70)
+void CCharacter::updateGeoms() {
+	PhysGeom *g = _geom;
+
+	for (int i = (int)_geoms.size() - 1; i >= 0; i--) {
+		const CFloatRect world = _geoms[i]->getWorldPointRect();
+		const CFloatRect &rc = _geoms[i]->_data;
+		PhysGeom *box = odeGeomTransformGetGeom(g);
+
+		odeGeomBoxSetLengths(box, (world._right - world._left) * (1.0 / 70.0), (world._bottom - world._top) * (1.0 / 70.0), 1.0);
+		odeGeomSetPosition(odeGeomTransformGetGeom(g), (rc._left + rc._right) * (1.0 / 140.0),
+				(rc._top + rc._bottom) * (1.0 / 140.0), 0.0);
+		g = odeGeomGetBodyNext(g);
+	}
+
+	const CFloatRect self = _region.getWorldPointRect();
+
+	odeGeomSetPosition(_geom, (self._left + self._right) * (1.0 / 140.0), (self._top + self._bottom) * (1.0 / 140.0), 0.0);
+}
+
+// CCharacter_vf13 (464FD0)
+int CCharacter::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	if (!_geoms.empty()) {
+		CFloatRect u = _region._data;
+
+		for (uint i = 0; i < _geoms.size(); i++) {
+			const CFloatRect &rc = _geoms[i]->_data;
+
+			if (u._left > rc._left)
+				u._left = rc._left;
+			if (u._right < rc._right)
+				u._right = rc._right;
+			if (u._top > rc._top)
+				u._top = rc._top;
+			if (u._bottom < rc._bottom)
+				u._bottom = rc._bottom;
+		}
+
+		_region._data = u;
+	}
+
+	resetBehavior();
+
+	return 1;
 }
 
 // CCharacter_getHitpoints: m_nCurHitpoints (+472)

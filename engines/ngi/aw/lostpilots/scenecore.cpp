@@ -507,7 +507,7 @@ int CScene::loadScene() {
 				child->setPosition(pos.x, pos.y);
 
 				if (isKindOf(child, "CHero") && isKindOf(common[k], "CHero")) {
-					static_cast<CHero *>(child)->copyState(common[k]);
+					static_cast<CHero *>(child)->copyState(static_cast<CHero *>(common[k]));
 				} else if (isKindOf(child, "CAwInvDisplay") && isKindOf(common[k], "CAwInvDisplay")) {
 					static_cast<CAwInvDisplay *>(child)->_anotherPos = static_cast<CAwInvDisplay *>(common[k])->_anotherPos;
 				}

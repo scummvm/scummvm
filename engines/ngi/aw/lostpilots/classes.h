@@ -74,6 +74,7 @@ class CScene;
 class CAwModalObject;
 class CAwInvStock;
 class CAwInvItem;
+class CHero;
 class CDialogSequence;
 class CCharacter;
 class CDxMovement;
@@ -842,6 +843,15 @@ public:
 class CSlugaLine : public CLine {
 	LP_RUNTIME_CLASS()
 public:
+	int _active = 0;		// +480
+	int _count = 0;			// +484: the heroes on the line
+	CHero *_hero = nullptr;		// +488
+	WinRect _anchor;		// +492: the query box above the line
+
+	CSlugaLine();
+	void updateAnchor();		// CSlugaLine_updateAnchor (402690)
+	void applyHeroScale();		// CSlugaLine_applyHeroScale (402700)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CSlugaLine_vf5 (402550)
 	virtual int postLoad(); // CSlugaLine_vf13 (402570)
 	virtual int afterMove(int ms); // CSlugaLine_vf23 (402590)
@@ -934,6 +944,14 @@ public:
 	uint32 getMinBehaviorValue() const;	// CCharacter_getMinBehaviorValue (4654D0)
 	void clearDialog();			// CCharacter_clearDialog (465890)
 	bool dialogFlag0Clear() const;		// CCharacter_dialogFlag0Clear (465880)
+	void updateBehavior(int ms);		// CCharacter_updateBehavior (4652D0)
+	bool isTalking();			// CCharacter_isTalking (465820)
+	void endDialogLine(int stopSound);	// CCharacter_endDialogLine (4657D0)
+	bool stopTalking();			// CCharacter_stopTalking (465800)
+	void startDialog();			// CCharacter_startDialog (465780)
+	void setDialog(void *dialogPart);	// CCharacter_setDialog (465760)
+	void setDialogById(int id);		// CCharacter_setDialogById (465730)
+	void updateGeoms();			// CCharacter_updateGeoms (464C70)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CCharacter_vf5 (463AB0)
 	virtual int update(int ms); // CCharacter_vf8 (464520)
@@ -955,8 +973,16 @@ public:
 	int _curSlot = 0;		// +644
 	CAnimatedObject _hud;		// +648: the HUD object
 	int _heroFlags = 6;		// +976: the state flags
+	int _field980 = 0;		// +980
 	int _idIconLive = 0;		// +984: m_nIdIconLive
 	int _idIconDead = 0;		// +988: m_nIdIconDead
+	Texture *_iconLive = nullptr;	// +992
+	Texture *_iconDead = nullptr;	// +996
+	int _field1000 = 0;		// +1000
+	int _field1004 = 0;		// +1004
+	int _field1008 = 0;		// +1008
+	int _idEndJumpSnd = 0;		// +1012: m_nIdEndJumpSnd
+	int _idEndFastJumpSnd = 0;	// +1016: m_nIdEndFastJumpSnd
 
 	CHero();
 	CAwInvItem *getInvItem(int slot) const;	// CHero_getInvItem (4684E0)
@@ -964,6 +990,10 @@ public:
 	int removeInvItem(int slot);		// CHero_removeInvItem (468500)
 	int removeInvItemById(const CAwInvItem *item); // CHero_removeInvItemById (468580)
 	int cycleInvItem(int step);		// CHero_cycleInvItem (4685B0)
+	void normalizeFlags();			// CHero_normalizeFlags (466580)
+	void setIdleStatics(int stop);		// CHero_setIdleStatics (468640)
+	int getStateMovementId(int state);	// CHero_getStateMovementId (469000)
+	void endDialogIfTalking(int stopSound);	// CHero_endDialogIfTalking (469470)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CHero_vf5 (465E50)
 	virtual int handleMessage(Command *cmd, int parId); // CHero_vf6 (4664A0)
@@ -977,14 +1007,14 @@ public:
 	virtual int onContact(CCollision *info); // CHero_vf24 (4693E0)
 	virtual int takeDamage(int damage, int type); // CHero_vf26 (467B10)
 	virtual int startTalkMovement(); // CHero_vf30 (469430)
-	virtual int useItem(int a1); // MotionController_defReturn0_b (4545F0)
+	virtual int useItem(CAwInvItem *item); // MotionController_defReturn0_b (4545F0): use the item, 1 when used
 	virtual int resetState(); // CHero_vf32 (469120)
 	virtual int goIdle(); // CHero_vf33 (4685F0)
 	virtual void onAction1(); // nullsub_2 (403E10)
 	virtual void onAction2(); // nullsub_2 (403E10)
 	virtual int onAction1Up(); // nullsub_2 (403E10)
 	virtual int onControlLost(); // CHero_vf37 (4693D0)
-	virtual int copyState(void *a1); // CHero_vf38 (465BA0)
+	virtual int copyState(CHero *src); // CHero_vf38 (465BA0)
 	virtual int pushWall(); // CHero_vf39 (468990)
 	virtual int beginWalk(int direction); // CHero_vf40 (468B10)
 	virtual int stopWalk(int direction); // CHero_vf41 (468CA0)
@@ -1000,10 +1030,19 @@ public:
 class CHeroShef : public CHero {
 	LP_RUNTIME_CLASS()
 public:
+	int _bullStartX = 0;		// +1024: m_ptBullStart
+	int _bullStartY = 0;		// +1028
+	CShefBullet _bulletLeft;	// +1032: m_BulletLeft
+	CShefBullet _bulletRight;	// +1544: m_BulletRight
+
+	CHeroShef();
+	void shoot();			// CHeroShef_shoot (402EB0)
+	void melee();			// CHeroShef_melee (4030D0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CHeroShef_vf5 (402B80)
 	virtual int handleMessage(Command *cmd, int parId); // CHeroShef_vf6 (403260)
 	virtual int onTick(int dt); // CHeroShef_vf7 (4032A0)
-	virtual int useItem(int a1); // CHeroShef_vf31 (4032D0)
+	virtual int useItem(CAwInvItem *item); // CHeroShef_vf31 (4032D0)
 	virtual int resetState(); // CHeroShef_vf32 (403360)
 	virtual void onAction1(); // CHeroShef_vf34 (402D90)
 	virtual void onAction2(); // CHeroShef_vf35 (402E40)
@@ -1022,7 +1061,7 @@ public:
 	virtual int postLoad(); // CHeroSluga_vf13 (403B50)
 	virtual int afterMove(int ms); // CHeroSluga_vf23 (403830)
 	virtual int getMoveId(int role, int reverse); // CHeroSluga_vf29 (403CF0)
-	virtual int useItem(int a1); // CHeroShef_vf31 (4032D0)
+	virtual int useItem(CAwInvItem *item); // CHeroShef_vf31 (4032D0)
 	virtual void onAction1(); // CHeroSluga_vf34 (403D90)
 	virtual int startClimb(int direction); // CHeroSluga_vf42 (4042C0)
 	virtual int standIdle(); // CHeroSluga_vf43 (4042F0)
@@ -1035,12 +1074,21 @@ public:
 class CHeroKollega : public CHero {
 	LP_RUNTIME_CLASS()
 public:
+	int _delayBeforeRun = 0;	// +1024: m_nDelayBeforeRun
+	int _extraForceRun = 0;		// +1028: m_nExtraForceRun
+	int _extraVelJump = 0;		// +1032: m_nExtraVelJump
+	int _jumpFlags = 0;		// +1036: m_dwJumpFlags
+	int _timeLeft = 0;		// +1040: m_nTimeLeft
+
+	CHeroKollega();
+	void endAction();		// CHeroKollega_endAction (4045A0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CHeroKollega_vf5 (404410)
 	virtual int handleMessage(Command *cmd, int parId); // CHeroKollega_vf6 (405190)
 	virtual int update(int ms); // CHeroKollega_vf8 (4045D0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CHeroKollega_vf9 (4049C0)
 	virtual int afterMove(int ms); // CHeroKollega_vf23 (4048D0)
-	virtual int useItem(int a1); // CHeroShef_vf31 (4032D0)
+	virtual int useItem(CAwInvItem *item); // CHeroShef_vf31 (4032D0)
 	virtual int goIdle(); // CHeroKollega_vf33 (4054A0)
 	virtual void onAction1(); // CHeroKollega_vf34 (404AF0)
 	virtual void onAction2(); // CHeroKollega_vf35 (4050A0)
@@ -1051,7 +1099,7 @@ public:
 	virtual int startClimb(int direction); // CHeroKollega_vf42 (405310)
 	virtual int land(); // CHeroKollega_vf44 (405280)
 	virtual int startAirMove(int direction); // CHeroKollega_vf45 (405380)
-	virtual int copyStateFrom(void *a1); // CHeroKollega_vf46 (404560)
+	virtual int copyStateFrom(CHero *src); // CHeroKollega_vf46 (404560)
 };
 // ---- end CHeroKollega ----
 
