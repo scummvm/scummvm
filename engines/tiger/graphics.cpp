@@ -130,13 +130,14 @@ void GfxManager::drawCel(const Cel &cel, int transition) {
 		const int steps = (MIN(w, h) + 7) / 8;
 		for (int s = 0; s < steps; ++s) {
 			const int i = (transition == kTransitionBoxIn) ? s : steps - 1 - s;
-			Common::Rect outer(r.left + 4 * i, r.top + 4 * i, r.right - 4 * i, r.bottom - 4 * i);
-			Common::Rect inner(outer.left + 4, outer.top + 4, outer.right - 4, outer.bottom - 4);
-			if (outer.isEmpty())
+			// Check sizes before building the rects: Common::Rect asserts on negative sizes
+			if (r.width() - 8 * i <= 0 || r.height() - 8 * i <= 0)
 				continue;
-			if (inner.width() <= 0 || inner.height() <= 0) {
+			Common::Rect outer(r.left + 4 * i, r.top + 4 * i, r.right - 4 * i, r.bottom - 4 * i);
+			if (outer.width() <= 8 || outer.height() <= 8) {
 				reveal(outer);
 			} else {
+				Common::Rect inner(outer.left + 4, outer.top + 4, outer.right - 4, outer.bottom - 4);
 				reveal(Common::Rect(outer.left, outer.top, outer.right, inner.top));
 				reveal(Common::Rect(outer.left, inner.bottom, outer.right, outer.bottom));
 				reveal(Common::Rect(outer.left, inner.top, inner.left, inner.bottom));
@@ -185,7 +186,9 @@ void GfxManager::dissolve(const Common::Rect &r) {
 	for (int step = 0; step < 1023; ++step) {
 		const int bx = r.left + (v % 32) * bw;
 		const int by = r.top + (v / 32) * bh;
-		reveal(Common::Rect(bx, by, MIN<int>(bx + bw, r.right), MIN<int>(by + bh, r.bottom)));
+		// With small cels, some grid blocks fall outside the cel
+		if (bx < r.right && by < r.bottom)
+			reveal(Common::Rect(bx, by, MIN<int>(bx + bw, r.right), MIN<int>(by + bh, r.bottom)));
 
 		if (v & 0x200)
 			v = (v << 1) & 0x3FF;
