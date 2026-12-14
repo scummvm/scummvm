@@ -36,6 +36,13 @@
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/aw/lostpilots/lostpilots.h"
 
+#include "common/array.h"
+#include "common/rect.h"
+#include "common/str.h"
+
+#include "ngi/messages.h"
+#include "ngi/ngi32.h"
+
 // The classes of lostpilots.exe from its RTTI records and vtables, one block per class.
 // Declared are the virtual slots that a class introduces or overrides (IDB name of the target).
 // The argument count of a slot is the stack size of its targets, the types are mapped from the
@@ -342,7 +349,7 @@ public:
 	virtual void updateFrame(int ms); // AwDialog_tickItems (444A60)
 	virtual void *getScrollPos(void *out); // AwDialog_vfn18_initPoint (4484C0)
 	virtual int draw(void *screen); // AwDialog_draw (444900)
-	virtual int open(int deleteOnClose, int parent); // AwDialog_open (444D40)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDialog_open (444D40)
 	virtual int onResult(); // common_returnTrue (4520C0)
 	virtual int linkItems(); // AwDialog_linkItems (444E10)
 };
@@ -365,7 +372,7 @@ class CDefineKeysDialog : public CAwDialog {
 public:
 	virtual int handleMessage(Command *cmd, int parId); // CDefineKeysDialog_vf6 (4017C0)
 	virtual int update(int ms); // CDefineKeysDialog_vf8 (4015F0)
-	virtual int open(int deleteOnClose, int parent); // CDefineKeysDialog_vf22 (4015B0)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // CDefineKeysDialog_vf22 (4015B0)
 	virtual int onResult(); // CDefineKeysDialog_vf23 (401B00)
 };
 // ---- end CDefineKeysDialog ----
@@ -376,7 +383,7 @@ class CAwMultiLineMessage : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
 	virtual int draw(void *screen); // AwMultiLineMessage_draw (4470A0)
-	virtual int open(int deleteOnClose, int parent); // AwMultiLineMessage_open (447000)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwMultiLineMessage_open (447000)
 };
 // ---- end CAwMultiLineMessage ----
 
@@ -388,7 +395,7 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // CNewKeyDialog_vf6 (401EC0)
 	virtual int update(int ms); // CNewKeyDialog_vf8 (401F40)
 	virtual int draw(void *screen); // CNewKeyDialog_vf19 (401EB0)
-	virtual int open(int deleteOnClose, int parent); // CNewKeyDialog_vf22 (401DF0)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // CNewKeyDialog_vf22 (401DF0)
 	virtual int onResult(); // CNewKeyDialog_vf23 (401F20)
 };
 // ---- end CNewKeyDialog ----
@@ -1324,7 +1331,7 @@ public:
 class CAwDlgYesNo : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int open(int deleteOnClose, int parent); // AwDlgYesNo_open (4457D0)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgYesNo_open (4457D0)
 };
 // ---- end CAwDlgYesNo ----
 
@@ -1363,7 +1370,7 @@ class CAwDlgMessage : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
 	virtual int draw(void *screen); // AwDlgMessage_draw (4466D0)
-	virtual int open(int deleteOnClose, int parent); // AwDlgMessage_open (446710)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgMessage_open (446710)
 };
 // ---- end CAwDlgMessage ----
 
@@ -1387,7 +1394,7 @@ public:
 class CAwDlgRestartQuerry : public CAwMultiLineMessage {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int open(int deleteOnClose, int parent); // AwDlgRestartQuerry_open (4472C0)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgRestartQuerry_open (4472C0)
 };
 // ---- end CAwDlgRestartQuerry ----
 
@@ -1398,7 +1405,7 @@ class CAwDlgRestart : public CAwMultiLineMessage {
 public:
 	virtual int handleMessage(Command *cmd, int parId); // AwDlgRestart_handleMessage (447970)
 	virtual int update(int ms); // AwDlgRestart_update (447920)
-	virtual int open(int deleteOnClose, int parent); // AwDlgRestart_open (4477E0)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgRestart_open (4477E0)
 	virtual int onResult(); // AwDlgRestart_vfn23 (4479B0)
 	virtual void buildLines(); // AwDlgRestart_clearText (4476F0)
 };
@@ -1418,7 +1425,7 @@ public:
 class CDlgCreditsMenu : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int open(int deleteOnClose, int parent); // AwDlgCreditsMenu_open (447D10)
+	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgCreditsMenu_open (447D10)
 };
 // ---- end CDlgCreditsMenu ----
 

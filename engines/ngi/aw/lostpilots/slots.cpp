@@ -245,7 +245,7 @@ int CDialogTrigger::fire() {
 }
 
 // AwDlgCreditsMenu_open (447D10)
-int CDlgCreditsMenu::open(int deleteOnClose, int parent) {
+int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CDlgCreditsMenu::open (447D10)");
 	return 0;
 }
@@ -3983,7 +3983,7 @@ int CAwDialog::draw(void *screen) {
 }
 
 // AwDialog_open (444D40)
-int CAwDialog::open(int deleteOnClose, int parent) {
+int CAwDialog::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CAwDialog::open (444D40)");
 	return 0;
 }
@@ -4025,7 +4025,7 @@ int CDefineKeysDialog::update(int ms) {
 }
 
 // CDefineKeysDialog_vf22 (4015B0)
-int CDefineKeysDialog::open(int deleteOnClose, int parent) {
+int CDefineKeysDialog::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CDefineKeysDialog::open (4015B0)");
 	return 0;
 }
@@ -4043,7 +4043,7 @@ int CAwMultiLineMessage::draw(void *screen) {
 }
 
 // AwMultiLineMessage_open (447000)
-int CAwMultiLineMessage::open(int deleteOnClose, int parent) {
+int CAwMultiLineMessage::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CAwMultiLineMessage::open (447000)");
 	return 0;
 }
@@ -4067,7 +4067,7 @@ int CNewKeyDialog::draw(void *screen) {
 }
 
 // CNewKeyDialog_vf22 (401DF0)
-int CNewKeyDialog::open(int deleteOnClose, int parent) {
+int CNewKeyDialog::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CNewKeyDialog::open (401DF0)");
 	return 0;
 }
@@ -4151,7 +4151,7 @@ int CAwDlgYesNoParams::serialize(GameVar *node, int save, int flag) {
 }
 
 // AwDlgYesNo_open (4457D0)
-int CAwDlgYesNo::open(int deleteOnClose, int parent) {
+int CAwDlgYesNo::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CAwDlgYesNo::open (4457D0)");
 	return 0;
 }
@@ -4193,7 +4193,7 @@ int CAwDlgMessage::draw(void *screen) {
 }
 
 // AwDlgMessage_open (446710)
-int CAwDlgMessage::open(int deleteOnClose, int parent) {
+int CAwDlgMessage::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CAwDlgMessage::open (446710)");
 	return 0;
 }
@@ -4241,7 +4241,7 @@ int CAwDlgSlider::onLButtonUp() {
 }
 
 // AwDlgRestartQuerry_open (4472C0)
-int CAwDlgRestartQuerry::open(int deleteOnClose, int parent) {
+int CAwDlgRestartQuerry::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CAwDlgRestartQuerry::open (4472C0)");
 	return 0;
 }
@@ -4259,7 +4259,7 @@ int CAwDlgRestart::update(int ms) {
 }
 
 // AwDlgRestart_open (4477E0)
-int CAwDlgRestart::open(int deleteOnClose, int parent) {
+int CAwDlgRestart::open(int deleteOnClose, CAwDialog *parent) {
 	warning("STUB/untested: CAwDlgRestart::open (4477E0)");
 	return 0;
 }
