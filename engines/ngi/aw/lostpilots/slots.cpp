@@ -3189,48 +3189,6 @@ int CLoc1Intro::draw(void *screen, const WinPoint *offset) {
 	return 0;
 }
 
-// CLoc2Water_vf5 (408BF0)
-int CLoc2Water::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc2Water::serialize (408BF0)");
-	return 0;
-}
-
-// CLoc2Water_vf6 (408CC0)
-int CLoc2Water::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc2Water::handleMessage (408CC0)");
-	return 0;
-}
-
-// CLoc2Water_vf8 (408D70)
-int CLoc2Water::update(int ms) {
-	warning("STUB/untested: CLoc2Water::update (408D70)");
-	return 0;
-}
-
-// CLoc2Water_vf13 (408C90)
-int CLoc2Water::postLoad() {
-	warning("STUB/untested: CLoc2Water::postLoad (408C90)");
-	return 0;
-}
-
-// CLoc2Water_vf18 (408D30)
-int CLoc2Water::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CLoc2Water::draw (408D30)");
-	return 0;
-}
-
-// CLoc3SignalLamp_vf5 (40CFC0)
-int CLoc3SignalLamp::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc3SignalLamp::serialize (40CFC0)");
-	return 0;
-}
-
-// CLoc3SignalLamp_vf6 (40D060)
-int CLoc3SignalLamp::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc3SignalLamp::handleMessage (40D060)");
-	return 0;
-}
-
 // CAwDynamicDxPicture_vf9 (45EA20)
 int CAwDynamicDxPicture::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAwDynamicDxPicture::debugDraw (45EA20)");
@@ -3573,54 +3531,6 @@ int CParticleSystem::afterMove(int ms) {
 	return 0;
 }
 
-// DoorLamp_serialize (483F40)
-int CDoorLamp::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CDoorLamp::serialize (483F40)");
-	return 0;
-}
-
-// DoorLamp_update (484130)
-int CDoorLamp::update(int ms) {
-	warning("STUB/untested: CDoorLamp::update (484130)");
-	return 0;
-}
-
-// DoorLamp_postLoad (484100)
-int CDoorLamp::postLoad() {
-	warning("STUB/untested: CDoorLamp::postLoad (484100)");
-	return 0;
-}
-
-// SignalLamp_serialize (485930)
-int CSignalLamp::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSignalLamp::serialize (485930)");
-	return 0;
-}
-
-// SignalLamp_onMessage (4859A0)
-int CSignalLamp::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CSignalLamp::handleMessage (4859A0)");
-	return 0;
-}
-
-// SignalLamp_postLoad (485A10)
-int CSignalLamp::postLoad() {
-	warning("STUB/untested: CSignalLamp::postLoad (485A10)");
-	return 0;
-}
-
-// SignalLamp_toggle (4859D0)
-int CSignalLamp::toggle(int flag) {
-	warning("STUB/untested: CSignalLamp::toggle (4859D0)");
-	return 0;
-}
-
-// SignalLampEx_onMessage (485B00)
-int CSignalLampEx::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CSignalLampEx::handleMessage (485B00)");
-	return 0;
-}
-
 // nullsub_5 (4516C0)
 int CPoolBeam::update(int ms) {
 	return 0;
@@ -3629,24 +3539,6 @@ int CPoolBeam::update(int ms) {
 // PoolBeam_toggle (4863B0)
 int CPoolBeam::toggle(int flag) {
 	warning("STUB/untested: CPoolBeam::toggle (4863B0)");
-	return 0;
-}
-
-// SaveIndicator_serialize (487850)
-int CSaveIndicator::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSaveIndicator::serialize (487850)");
-	return 0;
-}
-
-// SaveIndicator_onMessage (4877D0)
-int CSaveIndicator::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CSaveIndicator::handleMessage (4877D0)");
-	return 0;
-}
-
-// SaveIndicator_postLoad (4878F0)
-int CSaveIndicator::postLoad() {
-	warning("STUB/untested: CSaveIndicator::postLoad (4878F0)");
 	return 0;
 }
 

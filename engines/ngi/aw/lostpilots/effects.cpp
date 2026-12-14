@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/messages.h"
 #include "ngi/objects.h"
 #include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
@@ -582,6 +583,297 @@ void CFish::setTarget(const Common::Point &target, int divisor) {
 // CFish_isActive (463440)
 bool CFish::isActive() const {
 	return (_fishFlags >> 3) & 1;
+}
+
+// ---- CDoorLamp ----
+
+// DoorLamp_serialize (483F40)
+int CDoorLamp::serialize(GameVar *node, int save, int flag) {
+	CAnimatedObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_curPhaseNum = Serializable_getInt(node, "m_nCurPhaseNum");
+	_openedPhaseNum = Serializable_getInt(node, "m_nOpenedPhaseNum");
+	_closedPhaseNum = Serializable_getInt(node, "m_nClosedPhaseNum");
+	_auto = Serializable_getInt(node, "m_bAuto");
+	_open = Serializable_getInt(node, "m_bOpen");
+	_delay = Serializable_getInt(node, "m_nDelay");
+	_maxDelay = Serializable_getInt(node, "m_nMaxDelay");
+
+	return _maxDelay;
+}
+
+// DoorLamp_postLoad (484100)
+int CDoorLamp::postLoad() {
+	CAnimatedObject::postLoad();
+
+	if (_open)
+		setOpened();
+	else
+		setClosed();
+
+	return 1;
+}
+
+// DoorLamp_update (484130): the lamp flips between the phases when the delay is over
+int CDoorLamp::update(int ms) {
+	if (_auto) {
+		_delay -= ms;
+
+		if (_delay < 0) {
+			if (_open) {
+				setFrame(_closedPhaseNum);
+				_open = 0;
+			} else {
+				setFrame(_openedPhaseNum);
+				_open = 1;
+			}
+
+			_delay = _maxDelay;
+		}
+	}
+
+	return _auto;
+}
+
+// DoorLamp_setOpened (4841B0)
+void CDoorLamp::setOpened() {
+	if (!_auto) {
+		setFrame(_openedPhaseNum);
+		_open = 1;
+	}
+}
+
+// DoorLamp_setClosed (4841E0)
+void CDoorLamp::setClosed() {
+	if (!_auto) {
+		setFrame(_closedPhaseNum);
+		_open = 0;
+	}
+}
+
+// DoorLamp_startAuto (484210)
+void CDoorLamp::startAuto() {
+	_auto = 1;
+	_delay = _maxDelay;
+}
+
+// ---- CSignalLamp ----
+
+// SignalLamp_serialize (485930)
+int CSignalLamp::serialize(GameVar *node, int save, int flag) {
+	CAnimatedObject::serialize(node, save, flag);
+
+	if (!save)
+		_active = Serializable_getInt(node, "m_bActive");
+
+	return _active;
+}
+
+// SignalLamp_onMessage (4859A0)
+int CSignalLamp::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17 || msg->_messageNum != 100)
+		return 0;
+
+	toggle(0);
+
+	return 1;
+}
+
+// SignalLamp_toggle (4859D0)
+int CSignalLamp::toggle(int flag) {
+	if (_active) {
+		_active = 0;
+		resetToStatics();
+	} else {
+		_active = 1;
+		startMovement(_idCycledMove);
+	}
+
+	return 1;
+}
+
+// SignalLamp_postLoad (485A10)
+int CSignalLamp::postLoad() {
+	if (_active)
+		startMovement(_idCycledMove);
+	else
+		resetToStatics();
+
+	return 1;
+}
+
+// SignalLampEx_onMessage (485B00)
+int CSignalLampEx::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd == 17) {
+		if (msg->_messageNum == 100) {
+			_active = 1;
+			startMovement(_idCycledMove);
+
+			return 1;
+		}
+
+		if (msg->_messageNum == 113) {
+			_active = 0;
+			resetToStatics();
+
+			return 1;
+		}
+	}
+
+	return 0;
+}
+
+// ---- CSaveIndicator ----
+
+// SaveIndicator_serialize (487850)
+int CSaveIndicator::serialize(GameVar *node, int save, int flag) {
+	CAnimatedObject::serialize(node, save, flag);
+
+	if (!save) {
+		_idMoveSave = Serializable_getInt(node, "m_nIdMoveSave");
+		_idSndSave = Serializable_getInt(node, "m_nIdSndSave");
+	}
+
+	return _idSndSave;
+}
+
+// SaveIndicator_onMessage (4877D0)
+int CSaveIndicator::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17 || msg->_messageNum != 111)
+		return 0;
+
+	Common::Point position;
+
+	getPosition(&position);
+
+	CGameObject *trigger = Scene_findObjectAtPoint2(getCurrentScene(), position.x, position.y, "CHeroTrigger", this);
+
+	if (trigger && !CHeroTrigger_getFlag284(trigger)) {
+		resetToStatics();
+		startSound(_idSndSave, 0);
+	}
+
+	return 1;
+}
+
+// SaveIndicator_postLoad (4878F0)
+int CSaveIndicator::postLoad() {
+	if (!CAnimatedObject::postLoad())
+		return 0;
+
+	_region._pos._z = -195.0;
+
+	Common::Point position;
+
+	getPosition(&position);
+
+	CGameObject *trigger = Scene_findObjectAtPoint2(getCurrentScene(), position.x, position.y, "CHeroTrigger", this);
+
+	if (!trigger || CHeroTrigger_getFlag284(trigger))
+		startMovement(_idMoveSave);
+	else
+		resetToStatics();
+
+	return 1;
+}
+
+// ---- CLoc2Water ----
+
+// CLoc2Water_vf5 (408BF0)
+int CLoc2Water::serialize(GameVar *node, int save, int flag) {
+	CAnimatedObject::serialize(node, save, flag);
+
+	if (!save) {
+		_animating = Serializable_getInt(node, "m_bAnimating");
+		_delay = Serializable_getInt(node, "m_dwDelay");
+	}
+
+	return _delay;
+}
+
+// CLoc2Water_vf13 (408C90)
+int CLoc2Water::postLoad() {
+	if (_idCycledMove && _animating && !_delay)
+		playMovement(_idCycledMove, 0);
+
+	return 1;
+}
+
+// CLoc2Water_vf6 (408CC0)
+int CLoc2Water::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17 || msg->_messageNum != 107)
+		return 0;
+
+	setActive(msg->_param);
+
+	return 1;
+}
+
+// CLoc2Water_setActive (408CF0)
+void CLoc2Water::setActive(int flags) {
+	if (flags & 0xC) {
+		_animating = 1;
+		playMovement(_idCycledMove, 0);
+	} else {
+		_animating = 0;
+	}
+}
+
+// CLoc2Water_vf18 (408D30)
+int CLoc2Water::draw(void *screen, const WinPoint *offset) {
+	if (_animating && !_delay)
+		return CAnimatedObject::draw(screen, offset);
+
+	if (hasMovement())
+		return CAnimatedObject::draw(screen, offset);
+
+	return 0;
+}
+
+// CLoc2Water_vf8 (408D70)
+int CLoc2Water::update(int ms) {
+	if (!hasMovement() && _animating) {
+		_delay += ms;
+
+		if ((uint)_delay > 1000) {
+			_delay = 0;
+			playMovement(_idCycledMove, 0);
+		}
+	}
+
+	return CAnimatedObject::update(ms);
+}
+
+// ---- CLoc3SignalLamp ----
+
+// CLoc3SignalLamp_vf5 (40CFC0)
+int CLoc3SignalLamp::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (!save) {
+		_idMoveOn = Serializable_getInt(node, "m_nIdMoveOn");
+		_idMoveOff = Serializable_getInt(node, "m_nIdMoveOff");
+	}
+
+	return _idMoveOff;
+}
+
+// CLoc3SignalLamp_vf6 (40D060): starts the movement, then the two ids swap
+int CLoc3SignalLamp::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17 || msg->_messageNum != 100)
+		return 0;
+
+	playMovement(_idMoveOn, 0);
+
+	const int id = _idMoveOn;
+
+	_idMoveOn = _idMoveOff;
+	_idMoveOff = id;
+
+	return 1;
 }
 
 } // End of namespace Lostpilots

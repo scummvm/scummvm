@@ -88,6 +88,16 @@ bool Scene_playSoundInQueue(CScene *scene, int soundId, int flag, int queueId, i
 	return false;
 }
 
+CGameObject *Scene_findObjectAtPoint2(CScene *scene, int x, int y, const char *className, CGameObject *except) {
+	standin("Scene_findObjectAtPoint2");
+	return nullptr;
+}
+
+int CHeroTrigger_getFlag284(CGameObject *trigger) {
+	standin("CHeroTrigger +284");
+	return 0;
+}
+
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member) {
 	const char *name = Serializable_memberName(member);

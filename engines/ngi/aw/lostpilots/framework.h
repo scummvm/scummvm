@@ -365,6 +365,10 @@ void Scene_runQueueCommands(CScene *scene, int queueId);
 void Scene_clampToViewport(CScene *scene, int x, int y, int *volume, int *pan);
 // sound_findById, Sound_play (41EE20), Scene_queueAddCommand (44F4B0): false without the sound
 bool Scene_playSoundInQueue(CScene *scene, int soundId, int flag, int queueId, int volume, int pan);
+// Scene_findObjectAtPoint2 (44B7A0): the first child of a class at the point, not the one given
+CGameObject *Scene_findObjectAtPoint2(CScene *scene, int x, int y, const char *className, CGameObject *except);
+// CHeroTrigger +284: the flag that SaveIndicator tests
+int CHeroTrigger_getFlag284(CGameObject *trigger);
 // the viewport of the scene (+444)
 inline WinRect Scene_getViewport(const CScene *scene) {
 	return scene->_scroll;

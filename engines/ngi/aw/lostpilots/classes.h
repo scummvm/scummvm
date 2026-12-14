@@ -61,6 +61,7 @@ namespace NGI {
 
 class Command;
 class AniObject;
+class Command;
 class GameVar;
 class Scene;
 class Texture;
@@ -1104,6 +1105,11 @@ public:
 class CLoc2Water : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _animating = 0; // +328
+	int _delay = 0;
+	// CLoc2Water_setActive (408CF0)
+	void setActive(int flags);
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc2Water_vf5 (408BF0)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc2Water_vf6 (408CC0)
 	virtual int update(int ms); // CLoc2Water_vf8 (408D70)
@@ -1232,6 +1238,9 @@ public:
 class CLoc3SignalLamp : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _idMoveOn = 0; // +472
+	int _idMoveOff = 0;
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc3SignalLamp_vf5 (40CFC0)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc3SignalLamp_vf6 (40D060)
 };
@@ -2942,6 +2951,18 @@ public:
 class CDoorLamp : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _curPhaseNum = 0; // +328
+	int _openedPhaseNum = 0;
+	int _closedPhaseNum = 0;
+	int _auto = 0;
+	int _open = 0;
+	int _delay = 0;
+	int _maxDelay = 0;
+	// DoorLamp_setOpened (4841B0), setClosed (4841E0), startAuto (484210)
+	void setOpened();
+	void setClosed();
+	void startAuto();
 	virtual int serialize(GameVar *node, int save, int flag); // DoorLamp_serialize (483F40)
 	virtual int update(int ms); // DoorLamp_update (484130)
 	virtual int postLoad(); // DoorLamp_postLoad (484100)
@@ -3005,6 +3026,8 @@ public:
 class CSignalLamp : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _active = 0; // +328
 	virtual int serialize(GameVar *node, int save, int flag); // SignalLamp_serialize (485930)
 	virtual int handleMessage(Command *cmd, int parId); // SignalLamp_onMessage (4859A0)
 	virtual int postLoad(); // SignalLamp_postLoad (485A10)
@@ -3093,6 +3116,9 @@ public:
 class CSaveIndicator : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	int _idMoveSave = 0; // +328
+	int _idSndSave = 0;
 	virtual int serialize(GameVar *node, int save, int flag); // SaveIndicator_serialize (487850)
 	virtual int handleMessage(Command *cmd, int parId); // SaveIndicator_onMessage (4877D0)
 	virtual int postLoad(); // SaveIndicator_postLoad (4878F0)
