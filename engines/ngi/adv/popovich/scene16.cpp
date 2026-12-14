@@ -44,16 +44,25 @@ namespace {
 
 enum {
 	MSG_SHOW_VIDEO = 2507,
+	SC_16 = 5181,
 	ANI_SC16_STONE = 5202,
 	MV_SC16_STONE = 5203,
 	ANI_SC16_COVER = 5205,
 	MV_SC16_COVER = 5206,
+	QU_SC16_SC17 = 5262,
 	ANI_INV_SAPS = 7438
 };
 
-// scene16_video_ctor (40DAB0): the video modal of the scene, vtable 47062C
+// scene16_video_ctor (40DAB0), the destructor (40DAF0): the video modal of the scene, vtable 47062C
 class Scene16Video : public ModalVideoPlayer {
+public:
+	~Scene16Video() override;
 };
+
+// the end of the video loads SC_17
+Scene16Video::~Scene16Video() {
+	g_ngi->_gameLoader->preloadScene(SC_16, QU_SC16_SC17);
+}
 
 }
 
