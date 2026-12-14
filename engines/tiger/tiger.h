@@ -122,6 +122,18 @@ public:
 	void afterSceneContinue();
 	void professorButton();
 	void solveButton();
+	void showSolve1();
+	void showSolve2();
+	void solveRoomClick(int room);
+	void solveRoomEnter(int labelSlot);
+	void leaveLabel();
+	void solve1Correct();
+	void endWrongStep1();
+	void endWrongStep2();
+	void endWin();
+	void onTimerExpired();
+	void startTimer(uint32 ms);
+	void stopTimer();
 	bool hasScene(int hour, int room) const;
 	void playGridScene(int hour, int room);
 	void playProfessorScene(int hour);
@@ -145,6 +157,11 @@ private:
 	int _hour;
 	int _rsIndex;
 	bool _gameRunning;
+	bool _endLost;
+	bool _endWon;
+	bool _labelSaveNext;
+	int _savedLabelSlot;
+	uint32 _timerEnd;			///< 0 when the timer is off
 };
 
 } // End of namespace Tiger
