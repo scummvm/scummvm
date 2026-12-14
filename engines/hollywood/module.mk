@@ -256,11 +256,13 @@ MODULE_OBJS = \
 	runaway/runaway2/video.o \
 	runaway/runaway2/cutscene.o \
 	runaway/runaway2/scenes/intro.o \
+	runaway/runaway2/scenes/yacht.o \
 	runaway/runaway2/scenes/pirates.o \
 	runaway/runaway2/scenes/ending.o \
 	runaway/runaway2/saveload.o \
 	runaway/runaway2/scenes/scene.o \
 	runaway/runaway2/scenes/chapter1.o \
+	runaway/runaway2/scenes/chapter5.o \
 	runaway/runaway2/scenes/chapter6.o \
 	runaway/runaway2/scenes/scene1050.o \
 	runaway/runaway2/scenes/scene1080.o \
@@ -271,6 +273,13 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene2060.o \
 	runaway/runaway2/scenes/scene2070.o \
 	runaway/runaway2/scenes/scene2080.o \
+	runaway/runaway2/scenes/scene4080.o \
+	runaway/runaway2/scenes/scene4090.o \
+	runaway/runaway2/scenes/scene4100.o \
+	runaway/runaway2/scenes/scene4110.o \
+	runaway/runaway2/scenes/scene4120.o \
+	runaway/runaway2/scenes/scene4130.o \
+	runaway/runaway2/scenes/scene4140.o \
 	runaway/runaway2/scenes/scene5010.o \
 	runaway/runaway2/scenes/scene5020.o \
 	runaway/runaway2/scenes/scene5030.o \

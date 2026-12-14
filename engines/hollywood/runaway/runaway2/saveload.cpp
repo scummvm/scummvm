@@ -25,6 +25,26 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+namespace {
+
+struct SaveLayout {
+	byte version;
+	uint lastItem, firstFlag, flagCount;
+};
+
+// Each chapter stores only its own flags. Keep the existing layouts intact.
+SaveLayout saveLayout(uint entry) {
+	if (entry >= 2000 && entry < 3000)
+		return {1, kBleach, 0, kDemoFlagCount};
+	if (entry >= kCabin)
+		return {3, kSoap, kChapterOneFlagCount, kChapterSixFlagCount - kChapterOneFlagCount};
+	if (entry >= kFlashback)
+		return {4, kMarker, kChapterSixFlagCount, kFlagCount - kChapterSixFlagCount};
+	return {2, kStrap, kDemoFlagCount, kChapterOneFlagCount - kDemoFlagCount};
+}
+
+} // End of anonymous namespace
+
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
 	return _room && !_inMovie && !_dialogue && !_animation && !_shownItem && _commands.empty() && _speechIndex < 0 && !_walk.active() && !_pendingAction && !_done;
 }
@@ -44,8 +64,9 @@ bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
 Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	if (!canSaveGameStateCurrently())
 		return Common::kWritingFailed;
+	const SaveLayout layout = saveLayout(_entry);
 	stream->writeUint32BE(MKTAG('R', 'A', '2', 'S'));
-	stream->writeByte(_demo ? 1 : chapterSix() ? 3 : 2);
+	stream->writeByte(layout.version);
 	stream->writeUint16LE(_entry);
 	stream->writeSint16LE(_position.x);
 	stream->writeSint16LE(_position.y);
@@ -56,12 +77,7 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	stream->writeByte(_inventory);
 	stream->writeByte(_items.size());
 	stream->write(_items.data(), _items.size());
-	if (_demo)
-		stream->write(_flags, kDemoFlagCount);
-	else if (chapterSix())
-		stream->write(_flags + kChapterOneFlagCount, kFlagCount - kChapterOneFlagCount);
-	else
-		stream->write(_flags + kDemoFlagCount, kChapterOneFlagCount - kDemoFlagCount);
+	stream->write(_flags + layout.firstFlag, layout.flagCount);
 	stream->writeUint32LE(_roomTimer);
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
 }
@@ -79,27 +95,24 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	camera.y = stream->readSint16LE();
 	const byte facing = stream->readByte(), selected = stream->readByte(), inventory = stream->readByte();
 	const uint count = stream->readByte();
-	const bool pirates = entry >= kCabin;
-	const uint lastItem = _demo ? kBleach : pirates ? kSoap : kStrap;
-	if (!room || _demo != (entry >= 2000 && entry < 3000) || version != (_demo ? 1 : pirates ? 3 : 2) ||
+	const SaveLayout layout = saveLayout(entry);
+	if (!room || _demo != (layout.version == 1) || version != layout.version ||
 			position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||
 			camera.x < room->cameraLimits.left || camera.x > room->cameraLimits.right ||
-			camera.y < room->cameraLimits.top || camera.y > room->cameraLimits.bottom || facing >= 8 || inventory > 1 || count > lastItem)
+			camera.y < room->cameraLimits.top || camera.y > room->cameraLimits.bottom || facing >= 8 || inventory > 1 || count > layout.lastItem)
 		return Common::kReadingFailed;
 	Common::Array<byte> items;
 	uint32 seen = 0;
 	for (uint i = 0; i < count; ++i) {
 		const byte item = stream->readByte();
-		if (!item || item > lastItem || (_demo && !*itemName(item)) || (seen & (1U << item)))
+		if (!item || item > layout.lastItem || (_demo && !*itemName(item)) || (seen & (1U << item)))
 			return Common::kReadingFailed;
 		seen |= 1U << item;
 		items.push_back(item);
 	}
 	byte flags[kFlagCount] = {};
-	const uint firstFlag = _demo ? 0 : pirates ? kChapterOneFlagCount : kDemoFlagCount;
-	const uint flagCount = (_demo ? kDemoFlagCount : pirates ? kFlagCount : kChapterOneFlagCount) - firstFlag;
-	if (selected > lastItem || (selected && !(seen & (1U << selected))) ||
-			stream->read(flags + firstFlag, flagCount) != flagCount)
+	if (selected > layout.lastItem || (selected && !(seen & (1U << selected))) ||
+			stream->read(flags + layout.firstFlag, layout.flagCount) != layout.flagCount)
 		return Common::kReadingFailed;
 	const uint32 roomTimer = stream->readUint32LE();
 	if (roomTimer > (_demo ? 44000U : 30000U) || stream->err() || stream->eos())
@@ -110,6 +123,8 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kLeverPulls: case kFedParrot: maximum = 5; break;
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
 		case kHoundGreeting: case kSeedPile: case kGlobeStep: maximum = 3; break;
+		case kJugContents: case kDeanGreeting: case kAskedPad: case kDivePlan:
+		case kBlockedDoor: case kLockedIn: case kMagnetRequest: maximum = 2; break;
 		case kGlobeAngle: maximum = 35; break;
 		case kPortraits: maximum = 63; break;
 		default: break;

@@ -61,7 +61,7 @@ static uint turtleSpriteChunkCount(uint set) {
 	switch (set) {
 	case 1: return 203;
 	case 2: return 406;
-	case 5: return 202;
+	case 4: case 5: return 202;
 	default: return 0;
 	}
 }

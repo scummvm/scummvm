@@ -60,6 +60,8 @@ public:
 	void say(uint row, uint variant = 0);
 	void reply(uint row, uint variant = 0, byte color = 0);
 	void receive(Item item, uint row, uint variant, uint pose = 0);
+	void returnToHallway(bool wine);
+	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	void requestGrog();
 	struct CabinActions {
@@ -105,6 +107,41 @@ private:
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
+	bool chapterFive() const { return _room && _room->id >= kFlashback && _room->id < kCabin; }
+	uint backgroundChunk() const;
+	void setTankLevel();
+	byte _tankZones[256] = {};
+	void enterChapterFive(uint entry);
+	void drawChapterFive();
+	void chapterFiveCues(uint first, uint last);
+	byte chapterFiveHotspot(byte id) const;
+	const char *chapterFiveCaption(byte id, bool use) const;
+	const char *chapterFiveItem(byte id) const;
+	uint chapterFiveFrame(byte id) const;
+	void inspectChapterFive(Item item);
+	void combineChapterFive(Item first, Item second);
+	void beginYachtDialogue();
+	void chooseYachtTopic(const Topic &topic);
+	bool playYachtMovie(uint number);
+	void enterSeaLock(uint entry);
+	void drawSeaLock();
+	void talkToDean(const Topic &topic);
+	void enterWheelhouse(uint entry);
+	void drawWheelhouse();
+	void talkToSushi(const Topic &topic);
+	void enterWorkshop(uint entry);
+	void drawWorkshop();
+	void talkToSaturn(const Topic &topic);
+	void enterDeck(uint entry);
+	void drawDeck();
+	void talkToRutger(const Topic &topic);
+	void enterHallway(uint entry);
+	void drawHallway();
+	void enterStairwell(uint entry);
+	void drawStairwell();
+	void talkToCamille(const Topic &topic);
+	void enterTank(uint entry);
+	void drawTank();
 	bool chapterSix() const { return _room && _room->id >= kCabin; }
 	void enterChapterSix(uint entry);
 	void drawChapterSix();
@@ -139,11 +176,10 @@ private:
 	};
 	Combination chapterSixCombination(Item first, Item second) const;
 	void chapterSixItemResponse(uint action);
-	void beginPirateDialogue(uint variant);
+	void beginPirateDialogue();
 	void choosePirateTopic(const Topic &topic);
 	void talkToHound(const Topic &topic);
 	void pirateCrossing(const Topic &topic);
-	void enableQuestion(uint question, bool enabled = true);
 	void talkInCabin(const Topic &topic);
 	bool playPirateMovie(uint number);
 	void enterPlane(uint entry);
@@ -165,13 +201,15 @@ private:
 	void inspectChapterOne(Item item);
 	void combineChapterOne(Item first, Item second);
 	bool loadUI();
-	uint portraitBank() const { return _demo ? 184 : chapterSix() ? 248 : 168; }
+	uint portraitBank() const { return _demo ? 184 : chapterSix() ? 248 : chapterFive() ? 232 : 168; }
 	bool loadGraphics();
 	void enter(uint entry);
 	void walk(Common::Point target, byte facing, bool scripted = false);
 	void click(Common::Point mouse, bool alternate);
 	void perform(uint action);
 	void combine(Item a, Item b);
+	void refuseItem();
+	void enableQuestion(uint question, bool enabled = true);
 	void beginDialogue(uint variant);
 	void chooseTopic(uint index);
 	void listTopics();
@@ -183,6 +221,14 @@ private:
 	void updateInventory();
 	void advanceJoshua();
 	void advanceWazowski();
+	struct AnimationCue {
+		SceneId room;
+		byte bank;
+		uint16 frame;
+		byte sample, variants;
+	};
+	void animationCues(uint first, uint last);
+	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
 	void wazowskiCues(uint first, uint last);
 	void advanceBear();
 	bool turnToSpeak();

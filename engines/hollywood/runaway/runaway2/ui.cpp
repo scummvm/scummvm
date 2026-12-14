@@ -41,6 +41,8 @@ int MenuButtons::at(Common::Point mouse) {
 const char *RunawayEngine::itemName(byte id) const {
 	if (chapterSix())
 		return chapterSixItem(id);
+	if (chapterFive())
+		return chapterFiveItem(id);
 	if (!_demo)
 		return chapterOneItem(id);
 	switch (id) {
@@ -64,6 +66,8 @@ const char *RunawayEngine::itemName(byte id) const {
 uint RunawayEngine::itemFrame(byte id) const {
 	if (chapterSix())
 		return chapterSixFrame(id);
+	if (chapterFive())
+		return chapterFiveFrame(id);
 	if (!_demo)
 		return chapterOneFrame(id);
 	if (id == kStick && flag(kClawOnStick))
@@ -102,7 +106,9 @@ void RunawayEngine::combine(Item first, Item second) {
 		chapterSixItemResponse(chapterSixCombination(first, second).action);
 		return;
 	}
-	if (!_demo) {
+	if (chapterFive()) {
+		combineChapterFive(first, second);
+	} else if (!_demo) {
 		combineChapterOne(first, second);
 	} else if ((first == kStick && second == kClaw) || (first == kClaw && second == kStick)) {
 		sayGlobal(120);
@@ -139,14 +145,38 @@ void RunawayEngine::combine(Item first, Item second) {
 	}
 }
 
-void RunawayEngine::beginDialogue(uint variant) {
-	if (chapterSix()) {
-		beginPirateDialogue(variant);
-		listTopics();
-		return;
+void RunawayEngine::refuseItem() {
+	// Unrelated items and hotspots share the same pool of generic refusals.
+	const uint pick = randomVariant(35);
+	if (pick < 10)
+		sayGlobal(14, randomVariant(3));
+	else if (pick < 20)
+		sayGlobal(1, 2);
+	else if (pick < 25)
+		sayGlobal(2);
+	else if (pick < 28) {
+		sayGlobal(20);
+		sayGlobal(20, 1 + randomVariant(3));
+	} else if (pick < 30)
+		sayGlobal(1, randomVariant(3));
+	else if (pick < 32)
+		sayGlobal(25);
+	else if (pick < 34)
+		sayGlobal(26);
+	else
+		sayGlobal(4);
+}
+
+void RunawayEngine::enableQuestion(uint question, bool enabled) {
+	for (uint i = 0; i < _room->topicCount; ++i) {
+		if (_room->topics[i].question == question)
+			_available[i] = enabled;
 	}
+}
+
+void RunawayEngine::beginDialogue(uint variant) {
 	if (variant != 255) {
-		_page = 0;
+		_page = _demo ? 0 : variant;
 		_available.resize(_room->topicCount);
 		for (uint i = 0; i < _room->topicCount; ++i) {
 			const Topic &topic = _room->topics[i];
@@ -166,6 +196,10 @@ void RunawayEngine::beginDialogue(uint variant) {
 			}
 			_available[i] = enabled;
 		}
+		if (chapterFive())
+			beginYachtDialogue();
+		else if (chapterSix())
+			beginPirateDialogue();
 	}
 	listTopics();
 }
@@ -205,10 +239,13 @@ void RunawayEngine::chooseTopic(uint index) {
 	const uint i = _choices[index];
 	const Topic &topic = _room->topics[i];
 	_dialogue = false;
-	if (chapterSix()) {
+	if (chapterFive() || chapterSix()) {
 		if (topic.once)
 			_available[i] = false;
-		choosePirateTopic(topic);
+		if (chapterFive())
+			chooseYachtTopic(topic);
+		else
+			choosePirateTopic(topic);
 		return;
 	}
 	say(80, topic.question);
@@ -308,6 +345,8 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 				hideItem(false);
 			} else if (chapterSix()) {
 				inspectChapterSix((Item)id);
+			} else if (chapterFive()) {
+				inspectChapterFive((Item)id);
 			} else {
 				inspectChapterOne((Item)id);
 			}
@@ -376,7 +415,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	const bool use = spot->usingSecondary(_alternate);
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
 	if (!_demo) {
-		if (const char *caption = chapterSix() ? chapterSixCaption(id, use) : chapterOneCaption(id, use))
+		if (const char *caption = chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;
 	}
 	if (!pattern)
@@ -522,6 +561,9 @@ void RunawayEngine::drawSubtitle(byte color) {
 	case 17: ink = _screen.format.RGBToColor(210, 0, 190); break;
 	case 34: ink = _screen.format.RGBToColor(229, 0, 79); break;
 	case 43: ink = _screen.format.RGBToColor(0, 110, 250); break;
+	case 46: ink = _screen.format.RGBToColor(174, 210, 232); break;
+	case 49: ink = _screen.format.RGBToColor(235, 235, 60); break;
+	case 50: ink = _screen.format.RGBToColor(220, 125, 237); break;
 	case kCamilleColor: ink = _screen.format.RGBToColor(218, 85, 84); break;
 	case 48: ink = RunawayFont::getColor(31); break;
 	case kCaptainColor: ink = RunawayFont::getColor(22); break;

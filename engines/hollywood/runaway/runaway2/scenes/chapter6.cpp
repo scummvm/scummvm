@@ -40,13 +40,7 @@ void RunawayEngine::enterChapterSix(uint entry) {
 }
 
 void RunawayEngine::chapterSixCues(uint first, uint last) {
-	// Check the whole interval so an animation can run through speech or a slow frame.
-	static const struct {
-		SceneId room;
-		byte bank;
-		uint16 frame;
-		byte sample, variants;
-	} cues[] = {
+	static const AnimationCue cues[] = {
 		{kCabin, 18, 13, 37, 1}, {kCabin, 18, 45, 38, 1},
 		{kCabin, 22, 49, 128, 1}, {kCabin, 23, 38, 34, 3},
 		{kCabin, 24, 2, 31, 1}, {kCabin, 24, 11, 32, 1}, {kCabin, 24, 18, 33, 1},
@@ -68,10 +62,7 @@ void RunawayEngine::chapterSixCues(uint first, uint last) {
 		{kOffice, 4, 363, 92, 1}, {kOffice, 8, 5, 161, 1}, {kOffice, 8, 61, 162, 1},
 		{kOffice, 8, 69, 92, 1}, {kOffice, 11, 14, 96, 1}, {kOffice, 11, 95, 92, 1}
 	};
-	for (const auto &cue : cues) {
-		if (_room->id == cue.room && _animation == cue.bank && first <= cue.frame && cue.frame <= last)
-			_audio.playEffect(cue.sample + (cue.variants > 1 ? randomVariant(cue.variants) : 0));
-	}
+	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
 }
 
 void RunawayEngine::drawChapterSix() {
@@ -247,27 +238,10 @@ RunawayEngine::Combination RunawayEngine::chapterSixCombination(Item first, Item
 }
 
 void RunawayEngine::chapterSixItemResponse(uint action) {
-	if (action == 1) {
-		// Unrelated items and hotspots share the same pool of generic refusals.
-		const uint pick = randomVariant(35);
-		if (pick < 10)
-			sayGlobal(14, randomVariant(3));
-		else if (pick < 20)
-			sayGlobal(1, 2);
-		else if (pick < 25)
-			sayGlobal(2);
-		else if (pick < 28)
-			action = 64;
-		else if (pick < 30)
-			sayGlobal(1, randomVariant(3));
-		else if (pick < 32)
-			sayGlobal(25);
-		else if (pick < 34)
-			sayGlobal(26);
-		else
-			sayGlobal(4);
-	}
 	switch (action) {
+	case 1:
+		refuseItem();
+		break;
 	case 63:
 		sayGlobal(363, randomVariant(2) ? 0 : 1 + randomVariant(2));
 		break;
@@ -306,20 +280,7 @@ void RunawayEngine::chapterSixItemResponse(uint action) {
 	}
 }
 
-void RunawayEngine::enableQuestion(uint question, bool enabled) {
-	for (uint i = 0; i < _room->topicCount; ++i) {
-		if (_room->topics[i].question == question)
-			_available[i] = enabled;
-	}
-}
-
-void RunawayEngine::beginPirateDialogue(uint variant) {
-	if (variant == 255)
-		return;
-	_page = variant;
-	_available.resize(_room->topicCount);
-	for (uint i = 0; i < _room->topicCount; ++i)
-		_available[i] = _room->topics[i].available;
+void RunawayEngine::beginPirateDialogue() {
 	switch (_room->id) {
 	case kCabin:
 		enableQuestion(10, !flag(kFree));

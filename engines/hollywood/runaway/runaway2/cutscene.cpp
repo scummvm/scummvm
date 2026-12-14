@@ -48,7 +48,12 @@ bool RunawayEngine::playPirateMovie(uint number) {
 bool RunawayEngine::enterScene(uint entry) {
 #ifdef USE_BINK
 	switch (entry) {
+	case 4000:
+		return loadRoom(4120);
 	case 5000:
+		_items.clear();
+		_selected = 0;
+		memset(_flags, 0, sizeof(_flags));
 		return loadRoom(5010);
 	case 5100: case 5110: case 5080: {
 		_audio.stopRoomSound();

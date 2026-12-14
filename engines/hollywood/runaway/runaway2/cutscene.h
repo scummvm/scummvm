@@ -39,6 +39,7 @@ public:
 	bool logos();
 	bool intro(uint entry);
 	bool chat(bool interlude);
+	bool yachtMovie(uint number);
 	bool pirateMovie(uint number);
 	bool pirateFinale(uint entry);
 	bool ending();
@@ -74,6 +75,7 @@ private:
 	bool closeUp(uint frame, uint line, uint pose);
 	bool drawFace(uint pose, bool eyes, byte expression);
 	void movieSound(uint frame);
+	void yachtDialogue(uint line, uint pause = 0);
 
 	bool openScene(const char *name, uint chunks);
 	bool loadBackground(uint chunk, uint width = kRunawayScreenWidth);

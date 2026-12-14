@@ -141,15 +141,15 @@ uint32 RunawayAudio::playMenuSample(uint index, Audio::Mixer::SoundType type, So
 
 void RunawayAudio::playMusic(uint index) {
 	_musicTrack = index;
-	play(_demo ? "RESOURCE.M04" : _pirates ? "RESOURCE.M06" : "RESOURCE.M01", index, Audio::Mixer::kMusicSoundType, _music, 128, true);
+	play(Common::String::format("RESOURCE.M%02u", _chapter).c_str(), index, Audio::Mixer::kMusicSoundType, _music, 128, true);
 }
 
 void RunawayAudio::playEffect(uint index) {
-	play(_demo ? "RESOURCE.S04" : _pirates ? "RESOURCE.S06" : "RESOURCE.S01", index, Audio::Mixer::kSFXSoundType, _effect, 128);
+	play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), index, Audio::Mixer::kSFXSoundType, _effect, 128);
 }
 
 void RunawayAudio::playAmbientEffect(uint index) {
-	play(_demo ? "RESOURCE.S04" : _pirates ? "RESOURCE.S06" : "RESOURCE.S01", index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
+	play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
 }
 
 void RunawayAudio::stopRoomSound() {
@@ -162,11 +162,27 @@ void RunawayAudio::stopRoomSound() {
 
 void RunawayAudio::roomSound(uint room) {
 	_ambientEffect.stop();
-	if (_pirates != (room >= kCabin)) {
+	const uint chapter = _demo ? 4 : room >= kCabin ? 6 : room >= kFlashback ? 5 : 1;
+	if (_chapter != chapter) {
 		stopRoomSound();
-		_pirates = room >= kCabin;
+		_chapter = chapter;
 	}
-	if (_pirates) {
+	if (_chapter == 5) {
+		const int track = room == kWheelhouse ? 2 : room == kWorkshop ? 3 : room == kDeck ? 4 :
+			room == kHallway || room == kStairwell ? 5 : room == kTank || room == kLaunch ? 6 : room == kSeaLock ? 1 : 0;
+		if (track == _musicTrack)
+			return;
+		playMusic(track);
+		_ambience.stop();
+		if (room == kSeaLock || room == kTank || room == kLaunch)
+			play("RESOURCE.S05", 21, Audio::Mixer::kSFXSoundType, _ambience, 89, true);
+		else if (room == kDeck || room == kWorkshop)
+			play("RESOURCE.S05", 20, Audio::Mixer::kSFXSoundType, _ambience, 51, true);
+		else if (room == kHallway || room == kStairwell || room == kWheelhouse)
+			play("RESOURCE.S05", 22, Audio::Mixer::kSFXSoundType, _ambience, 76, true);
+		return;
+	}
+	if (_chapter == 6) {
 		const int track = room == kOffice ? 1 : room == kTreasure ? 2 : 0;
 		if (track != _musicTrack)
 			playMusic(track);
