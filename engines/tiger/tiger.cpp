@@ -44,7 +44,8 @@ TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		Engine(syst), _gameDescription(gameDesc), _rnd("tiger"), _gfx(nullptr), _scene(nullptr),
 		_gameCursor(kCursorNone), _activeGadgets(nullptr), _lastGadget(0), _screenMode(kModeTitle),
 		_highlightSlot(0), _hour(1), _rsIndex(0), _gameRunning(true),
-		_endLost(false), _endWon(false), _labelSaveNext(true), _savedLabelSlot(0), _timerEnd(0), _skipRequested(false), _lastClickTime(0) {
+		_endLost(false), _endWon(false), _labelSaveNext(true), _savedLabelSlot(0), _timerEnd(0),
+		_ghostPlaying(false), _ghostFinished(false), _ghostStep(0), _ghostPart(1), _skipRequested(false), _lastClickTime(0) {
 	// The game data lives in SCENE/ and UI/ below the game directory
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "scene");
@@ -80,7 +81,7 @@ Common::Error TigerEngine::run() {
 	CursorMan.showMouse(false);
 	playLogo();
 	if (!shouldQuit())
-		playScene("INTRO.RTF");
+		playScene(kSceneIntro);
 
 	CursorMan.showMouse(true);
 	showTitle();
@@ -148,12 +149,45 @@ void TigerEngine::playLogo() {
 	g_system->getAudioCDManager()->stop();
 }
 
-void TigerEngine::playScene(const Common::Path &filename) {
+namespace {
+
+/**
+ * Room letters, in room index order:
+ *   A  Foyer           J  Drawing Room
+ *   B  Parlor          K  Gallery
+ *   C  Conservatory    L  West Hall
+ *   D  Library         M  East Hall
+ *   E  Trophy Room     N  Blue Room
+ *   F  Dining Room     P  Green Room
+ *   G  Kitchen         Q  Yellow Room
+ *   H  Wine Cellar     R  Red Room
+ */
+const char kRoomLetters[] = "ABCDEFGHJKLMNPQR";
+
+} // End of anonymous namespace
+
+void TigerEngine::playScene(int index) {
+	static const char *const kSpecialScenes[] = {
+		"15F", "15F2", "15F3", "15F4", "15F5", "15F6", "15E",
+		"P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14",
+		"PROLOGUE", "INTRO", "LOGO",
+		"RS1", "RS2", "RS3", "RS4", "RS5", "RS6", "RS7", "RS8",
+		"P15"
+	};
+
+	Common::String name;
+	if (index >= 0 && index < kSceneGridCount)
+		name = Common::String::format("%d%c", index / 16 + 1, kRoomLetters[index % 16]);
+	else if (index >= kSceneGridCount && index < kSceneCount)
+		name = kSpecialScenes[index - kSceneGridCount];
+	else
+		return;
+
 	// TODO: when a scene can't be loaded, the original shows UI/TGRWORK.CEL for a moment (not on this CD)
 	setGameCursor(kCursorWait);
 	g_system->getAudioCDManager()->stop();
 	_gfx->clearScreen();
-	_scene->play(filename);
+	_scene->play(Common::Path(name + ".RTF"));
 	_lastGadget = 0;
 }
 
@@ -292,19 +326,6 @@ const MapGadget *findMapGadget(uint16 id) {
 	return nullptr;
 }
 
-/**
- * Room letters, in room index order:
- *   A  Foyer           J  Drawing Room
- *   B  Parlor          K  Gallery
- *   C  Conservatory    L  West Hall
- *   D  Library         M  East Hall
- *   E  Trophy Room     N  Blue Room
- *   F  Dining Room     P  Green Room
- *   G  Kitchen         Q  Yellow Room
- *   H  Wine Cellar     R  Red Room
- */
-const char kRoomLetters[] = "ABCDEFGHJKLMNPQR";
-
 /** UI/ROOMn.DAT number for each room index */
 const byte kRoomScreens[16] = { 1, 4, 5, 2, 3, 6, 8, 7, 12, 11, 10, 9, 15, 14, 16, 13 };
 
@@ -319,6 +340,42 @@ const char *const kHourScenes[14] = {
 };
 
 const int kLastHour = 15;
+
+/** Professor scene for each hour (1..15) */
+const int kProfessorScenes[16] = {
+	0, kSceneP1, kSceneP1 + 1, kSceneP1 + 2, kSceneP1 + 3, kSceneP1 + 4, kSceneP1 + 5, kSceneP1 + 6,
+	kSceneP1 + 7, kSceneP1 + 8, kSceneP1 + 9, kSceneP1 + 10, kSceneP1 + 11, kSceneP1 + 12, kSceneP1 + 13, kSceneP15
+};
+
+/**
+ * Ghost play: the game playing itself. Each step shows the map with a room
+ * label for 15 seconds, then plays the scene. The SOLVE screen is offered at
+ * the end of each part.
+ */
+struct GhostStep {
+	int _part;
+	int _scene;
+	int _labelSlot;
+};
+
+const GhostStep kGhostScript[] = {
+	{ 1, 245,  3 }, { 1,   2, 15 }, { 1,   3, 13 }, { 1,   6, 11 },
+	{ 1,  14,  7 }, { 1,   5, 10 }, { 1,  31,  9 }, { 1,  12,  2 },
+	{ 1,  10,  5 }, { 2, 249,  6 }, { 2,  17, 17 }, { 2,  21, 10 },
+	{ 2,   7, 12 }, { 2,  18, 15 }, { 2,  22, 11 }, { 2,  19, 13 },
+	{ 2,  72,  3 }, { 2,  38, 11 }, { 2,  48, 16 }, { 2,  39, 12 },
+	{ 2,  34, 15 }, { 2,  24,  3 }, { 2,  51, 13 }, { 2,  43,  6 },
+	{ 3,  32, 16 }, { 3,  86, 11 }, { 3,  97, 17 }, { 3, 250,  8 },
+	{ 3,  77,  4 }, { 3,  49, 17 }, { 3,  71, 12 }, { 3, 101, 10 },
+	{ 3, 117, 10 }, { 4,  78,  7 }, { 4, 128, 16 }, { 4, 129, 17 },
+	{ 4, 132, 14 }, { 4, 133, 10 }, { 4, 251,  2 }, { 4, 145, 17 },
+	{ 4, 148, 14 }, { 4, 149, 10 }, { 4, 171,  6 }, { 4, 166, 11 },
+	{ 4, 184,  3 }, { 4, 108,  2 }, { 4, 179, 13 }, { 4, 205,  4 },
+	{ 5, 130, 15 }, { 5, 160, 16 }, { 5, 185,  8 }, { 5, 201,  8 },
+	{ 5, 176, 16 }, { 5, 194, 16 }, { 5, 186,  5 }, { 5, 204,  2 },
+	{ 5, 206,  7 }, { 5, 203, 16 }, { 5, 222,  7 }, { 5, 210, 15 },
+	{ 5, 218,  5 }, { 5, 214, 11 }
+};
 
 /** SOLVE step 1 (UI2): room areas 20..41 are in the same order as the map ones */
 const MapGadget *findSolveRoomGadget(uint16 id) {
@@ -466,6 +523,10 @@ void TigerEngine::mainLoop() {
 }
 
 void TigerEngine::onGadgetClick(uint16 id) {
+	// Every handler stops the ghost play, except STOP (which quits) and GHOST PLAY itself
+	if (id != kGadgetStop && id != kGadgetGhostPlay)
+		_ghostPlaying = false;
+
 	const MapGadget *room = findMapGadget(id);
 	if (room) {
 		roomClick(room->_room);
@@ -493,22 +554,20 @@ void TigerEngine::onGadgetClick(uint16 id) {
 
 	switch (id) {
 	case kGadgetPlayGame:
-		// game_playGameButton
-		_activeGadgets = nullptr;
-		_curScreen.clear();
-		showMap();
+		playGameButton();
+		break;
+
+	case kGadgetPlayPrologue:
+		playPrologueButton();
 		break;
 
 	case kGadgetStop:
-		// game_stopButton (ignored on the CDTV)
+		// Ignored on the CDTV
 		_gameRunning = false;
 		break;
 
-	case kGadgetQuit:
-		// game_quitButton
-		_activeGadgets = nullptr;
-		_curScreen.clear();
-		showTitle();
+	case kGadgetGhostPlay:
+		ghostPlayStep();
 		break;
 
 	case kGadgetContinue:
@@ -524,9 +583,8 @@ void TigerEngine::onGadgetClick(uint16 id) {
 		solveButton();
 		break;
 
-	case kGadgetPlayPrologue:
-	case kGadgetGhostPlay:
-		debugC(1, kDebugGeneral, "Gadget %d: not implemented yet", id);
+	case kGadgetQuit:
+		quitButton();
 		break;
 
 	default:
@@ -590,24 +648,16 @@ bool TigerEngine::hasScene(int hour, int room) const {
 	return strchr(kHourScenes[hour - 1], kRoomLetters[room]) != nullptr;
 }
 
-void TigerEngine::playGridScene(int hour, int room) {
-	playScene(Common::Path(Common::String::format("%d%c.RTF", hour, kRoomLetters[room])));
-}
-
-void TigerEngine::playProfessorScene(int hour) {
-	playScene(Common::Path(Common::String::format("P%d.RTF", hour)));
-}
-
 void TigerEngine::roomClick(int room) {
 	debugC(1, kDebugGeneral, "Room %c clicked at hour %d", kRoomLetters[room], _hour);
 	_activeGadgets = nullptr;
 	_curScreen.clear();
 
 	if (hasScene(_hour, room)) {
-		playGridScene(_hour, room);
+		playScene((_hour - 1) * 16 + room);
 	} else if (_rnd.getRandomNumber(4) == 1) {
 		// Nothing happens here at this hour: one time in five, a random scene (RS1..RS8, in turn)
-		playScene(Common::Path(Common::String::format("RS%d.RTF", _rsIndex + 1)));
+		playScene(kSceneRS1 + _rsIndex);
 		_rsIndex = (_rsIndex + 1) % 8;
 	} else {
 		// Otherwise only the room picture. The original skips the hour 15 check here:
@@ -619,7 +669,7 @@ void TigerEngine::roomClick(int room) {
 
 	++_hour;
 	if (_hour == kLastHour) {
-		playProfessorScene(_hour);
+		playScene(kProfessorScenes[_hour]);
 		solveButton();
 	} else {
 		showMap();
@@ -649,12 +699,12 @@ void TigerEngine::afterSceneContinue() {
 
 	if (_screenMode == kModeSolve1) {
 		// Leaving a room picture opened from the SOLVE screen: the game is lost
-		playScene("15F2.RTF");
-		playScene("15F6.RTF");
+		playScene(kScene15F2);
+		playScene(kScene15F6);
 		_endLost = true;
 		showTitle();
 	} else if (_hour == kLastHour) {
-		playProfessorScene(_hour);
+		playScene(kProfessorScenes[_hour]);
 		solveButton();
 	} else {
 		showMap();
@@ -664,14 +714,75 @@ void TigerEngine::afterSceneContinue() {
 void TigerEngine::professorButton() {
 	_activeGadgets = nullptr;
 	_curScreen.clear();
-	playProfessorScene(_hour);
+	playScene(kProfessorScenes[_hour]);
 	showMap();
+}
+
+void TigerEngine::playGameButton() {
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	showMap();
+}
+
+void TigerEngine::quitButton() {
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	showTitle();
+}
+
+void TigerEngine::playPrologueButton() {
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	playScene(kScenePrologue);
+	playScene(kSceneP1);
+	showMap();
+}
+
+void TigerEngine::ghostPlayStep() {
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	_ghostPlaying = true;
+	g_system->getAudioCDManager()->stop();
+
+	if (_ghostFinished) {
+		// End of the demo: back to the title, which restarts it after 3 minutes
+		playScene(kScene15F6);
+		showTitle();
+		startTimer(3 * 60 * 1000);
+		_ghostFinished = false;
+		return;
+	}
+
+	playScene(kGhostScript[_ghostStep++]._scene);
+
+	if (_ghostStep >= ARRAYSIZE(kGhostScript)) {
+		_ghostStep = 0;
+		_ghostPart = 1;
+		playScene(kScene15F);
+		showSolve1();
+		_ghostFinished = true;
+		return;
+	}
+
+	setGameCursor(kCursorWait);
+	if (kGhostScript[_ghostStep]._part != _ghostPart) {
+		// End of a part: SOLVE is offered (60 s), the timer then resumes the demo
+		if (_ghostPart == 1)
+			playScene(kScene15F);
+		showSolve1();
+		++_ghostPart;
+	} else {
+		showMap();
+		showAction(kShowCel, kGhostScript[_ghostStep]._labelSlot);
+		startTimer(15 * 1000);
+	}
+	refreshCursor();
 }
 
 void TigerEngine::solveButton() {
 	_activeGadgets = nullptr;
 	_curScreen.clear();
-	playScene("15F.RTF");
+	playScene(kScene15F);
 	showSolve1();
 }
 
@@ -684,8 +795,12 @@ void TigerEngine::stopTimer() {
 }
 
 void TigerEngine::onTimerExpired() {
-	// TODO (step 5): during the ghost play, the timer moves to the next step
 	stopTimer();
+	if (_ghostPlaying) {
+		ghostPlayStep();
+		return;
+	}
+
 	if (_screenMode == kModeSolve1)
 		endWrongStep1();
 	else if (_screenMode == kModeSolve2)
@@ -767,7 +882,7 @@ void TigerEngine::solve1Correct() {
 	stopTimer();
 	_activeGadgets = nullptr;
 	_curScreen.clear();
-	playScene("15F3.RTF");
+	playScene(kScene15F3);
 	showSolve2();
 }
 
@@ -775,8 +890,8 @@ void TigerEngine::endWrongStep1() {
 	stopTimer();
 	_activeGadgets = nullptr;
 	_curScreen.clear();
-	playScene("15F2.RTF");
-	playScene("15F6.RTF");
+	playScene(kScene15F2);
+	playScene(kScene15F6);
 	_endLost = true;
 	showTitle();
 }
@@ -785,8 +900,8 @@ void TigerEngine::endWrongStep2() {
 	stopTimer();
 	_activeGadgets = nullptr;
 	_curScreen.clear();
-	playScene("15F4.RTF");
-	playScene("15F6.RTF");
+	playScene(kScene15F4);
+	playScene(kScene15F6);
 	_endLost = true;
 	showTitle();
 }
@@ -795,8 +910,8 @@ void TigerEngine::endWin() {
 	stopTimer();
 	_activeGadgets = nullptr;
 	_curScreen.clear();
-	playScene("15F5.RTF");
-	playScene("15E.RTF");
+	playScene(kScene15F5);
+	playScene(kScene15E);
 	_endWon = true;
 	showTitle();
 }

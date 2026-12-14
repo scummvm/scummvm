@@ -61,6 +61,28 @@ enum ScreenMode {
 	kModeSolve2 = 3		///< UI3
 };
 
+/**
+ * Scene numbers, as in the original table: 0..223 are (hour - 1) * 16 + room
+ * (empty cells point to placeholder names), then the special scenes.
+ */
+enum SceneIndex {
+	kSceneGridCount = 224,
+	kScene15F       = 224,	///< SOLVE intro
+	kScene15F2      = 225,	///< wrong answer, step 1
+	kScene15F3      = 226,	///< right answer, step 1
+	kScene15F4      = 227,	///< wrong answer, step 2
+	kScene15F5      = 228,	///< right answer, step 2
+	kScene15F6      = 229,	///< game lost
+	kScene15E       = 230,	///< game won
+	kSceneP1        = 231,	///< P1..P14
+	kScenePrologue  = 245,
+	kSceneIntro     = 246,
+	kSceneLogo      = 247,
+	kSceneRS1       = 248,	///< RS1..RS8
+	kSceneP15       = 256,
+	kSceneCount     = 257
+};
+
 /** The three cursors of UI/CURSORS.DAT, in file order */
 enum GameCursor {
 	kCursorDefault = 0,		///< g_defaultCursor (skull)
@@ -102,8 +124,7 @@ public:
 
 	/** game_init: UI/LOGO.DAT with CD track 2, two pictures for 9 seconds each */
 	void playLogo();
-	/** game_playScene */
-	void playScene(const Common::Path &filename);
+	void playScene(int index);
 	/** Waits ms milliseconds, processing events. Returns false on quit or skip. */
 	bool waitMillis(uint32 ms);
 
@@ -135,8 +156,10 @@ public:
 	void startTimer(uint32 ms);
 	void stopTimer();
 	bool hasScene(int hour, int room) const;
-	void playGridScene(int hour, int room);
-	void playProfessorScene(int hour);
+	void playGameButton();
+	void quitButton();
+	void playPrologueButton();
+	void ghostPlayStep();
 	void roomEnter(int labelSlot);
 	void buttonEnter(int labelSlot);
 	void showAction(ShowOp op, uint16 arg);
@@ -162,6 +185,10 @@ private:
 	bool _labelSaveNext;
 	int _savedLabelSlot;
 	uint32 _timerEnd;			///< 0 when the timer is off
+	bool _ghostPlaying;
+	bool _ghostFinished;
+	int _ghostStep;
+	int _ghostPart;
 };
 
 } // End of namespace Tiger
