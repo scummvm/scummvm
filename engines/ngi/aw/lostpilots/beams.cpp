@@ -71,10 +71,8 @@ CBeam::~CBeam() {
 int CBeam::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (!save) {
-		_file = Serializable_getString(node, "m_sFile");
-		_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
-	}
+	Serializable_string(node, save, "m_sFile", _file);
+	Serializable_int(node, save, "m_nIdCycledSnd", _idCycledSnd);
 
 	return _idCycledSnd;
 }
@@ -256,15 +254,12 @@ bool CBlinkingPicture::isStatic() const {
 int CBlinkingPicture::serialize(GameVar *node, int save, int flag) {
 	CBeam::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nBlinkFreq", _blinkFreq);
+	Serializable_float(node, save, "m_fMaxAlpha", _maxAlpha);
+	Serializable_float(node, save, "m_fMinAlpha", _minAlpha);
+	Serializable_float(node, save, "m_fStepAlpha", _stepAlpha);
 
-	_blinkFreq = Serializable_getInt(node, "m_nBlinkFreq");
-	_maxAlpha = (float)Serializable_getFloat(node, "m_fMaxAlpha");
-	_minAlpha = (float)Serializable_getFloat(node, "m_fMinAlpha");
-	_stepAlpha = (float)Serializable_getFloat(node, "m_fStepAlpha");
-
-	if (isStatic())
+	if (!save && isStatic())
 		setDefaults();
 
 	return 0;
@@ -333,17 +328,14 @@ CKillingBeam::~CKillingBeam() {
 int CKillingBeam::serialize(GameVar *node, int save, int flag) {
 	CBeam::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_delayOn = Serializable_getInt(node, "m_nDelayOn");
-	_delayOff = Serializable_getInt(node, "m_nDelayOff");
-	_delayStart = Serializable_getInt(node, "m_nDelayStart");
-	_idBeamEnd = Serializable_getInt(node, "m_nIdBeamEnd");
-	_idFire = Serializable_getInt(node, "m_nIdFire");
-	_idStartingSnd = Serializable_getInt(node, "m_nIdStartingSnd");
-	_idEndSnd = Serializable_getInt(node, "m_nIdEndSnd");
-	_curDelay = Serializable_getInt(node, "m_nCurDelay");
+	Serializable_int(node, save, "m_nDelayOn", _delayOn);
+	Serializable_int(node, save, "m_nDelayOff", _delayOff);
+	Serializable_int(node, save, "m_nDelayStart", _delayStart);
+	Serializable_int(node, save, "m_nIdBeamEnd", _idBeamEnd);
+	Serializable_int(node, save, "m_nIdFire", _idFire);
+	Serializable_int(node, save, "m_nIdStartingSnd", _idStartingSnd);
+	Serializable_int(node, save, "m_nIdEndSnd", _idEndSnd);
+	Serializable_int(node, save, "m_nCurDelay", _curDelay);
 
 	return _curDelay;
 }
@@ -643,25 +635,27 @@ CSignalBeam::~CSignalBeam() {
 int CSignalBeam::serialize(GameVar *node, int save, int flag) {
 	CBeam::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
 	if (flag) {
-		GameVar *step = findSubVar(node, "Point", "m_ptStep");
+		if (save) {
+			Serializable_savePoint(node, "m_ptStep", _stepX, _stepY);
+		} else {
+			GameVar *step = findSubVar(node, "Point", "m_ptStep");
 
-		if (step) {
-			_stepX = step->getAttrAsInt("x");
-			_stepY = step->getAttrAsInt("y");
+			if (step) {
+				_stepX = step->getAttrAsInt("x");
+				_stepY = step->getAttrAsInt("y");
+			}
 		}
 	}
 
-	_maxLength = Serializable_getInt(node, "m_nMaxLength");
-	_collideBits = Serializable_getInt(node, "m_dwCollideBits");
+	Serializable_int(node, save, "m_nMaxLength", _maxLength);
+	Serializable_int(node, save, "m_dwCollideBits", _collideBits);
 
 	if (!_maxLength)
 		_maxLength = 300;
 
-	_region._pos._z = -50.0;
+	if (!save)
+		_region._pos._z = -50.0;
 
 	return _maxLength;
 }
@@ -880,11 +874,15 @@ void CSignalBeam::clearChain(int post) {
 int CReflectorState::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
 	Common::Point *points[4] = { &_reflectFromBottom, &_reflectFromLeft, &_reflectFromRight, &_reflectFromTop };
 	const char *names[4] = { "m_ptReflectFromBottom", "m_ptReflectFromLeft", "m_ptReflectFromRight", "m_ptReflectFromTop" };
+
+	if (save) {
+		for (int i = 0; i < 4; i++)
+			Serializable_savePoint(node, names[i], points[i]->x, points[i]->y);
+
+		return _reflectFromTop.y;
+	}
 
 	for (int i = 0; i < 4; i++) {
 		GameVar *point = findSubVar(node, "Point", names[i]);
@@ -938,10 +936,10 @@ CBeamReflector::~CBeamReflector() {
 int CBeamReflector::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	if (flag) {
+	if (flag && save) {
+		Serializable_saveArray(node, "m_apMoveIds", _moveIds, flag);
+		Serializable_saveArray(node, "m_apReflectorStates", _reflectorStates, flag);
+	} else if (flag) {
 		GameVar *ids = findSubVar(node, "Array", "m_apMoveIds");
 
 		if (ids) {
@@ -971,8 +969,10 @@ int CBeamReflector::serialize(GameVar *node, int save, int flag) {
 		}
 	}
 
-	_currentState = Serializable_getInt(node, "m_nCurrentState");
-	_region._pos._z = -100.0;
+	Serializable_int(node, save, "m_nCurrentState", _currentState);
+
+	if (!save)
+		_region._pos._z = -100.0;
 
 	return _currentState;
 }
@@ -1078,18 +1078,22 @@ CGameObject *CBeamDetector::clone() {
 int CBeamDetector::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idMoveStart = Serializable_getInt(node, "m_nIdMoveStart");
-	_idMoveStop = Serializable_getInt(node, "m_nIdMoveStop");
+	Serializable_int(node, save, "m_nIdMoveStart", _idMoveStart);
+	Serializable_int(node, save, "m_nIdMoveStop", _idMoveStop);
 
 	if (flag) {
-		loadEvent(node, "m_cmdBeamStart", &_cmdBeamStart);
-		loadEvent(node, "m_cmdBeamStop", &_cmdBeamStop);
+		if (save) {
+			saveEvent(node, "m_cmdBeamStart", &_cmdBeamStart);
+			saveEvent(node, "m_cmdBeamStop", &_cmdBeamStop);
+		} else {
+			loadEvent(node, "m_cmdBeamStart", &_cmdBeamStart);
+			loadEvent(node, "m_cmdBeamStop", &_cmdBeamStop);
+		}
 	}
 
-	_region.setZ(30);
+	if (!save)
+		_region.setZ(30);
+
 	_categoryBits = 1024;
 
 	return _idMoveStop;
@@ -1146,12 +1150,14 @@ CGameObject *CBeamDetectorEx::clone() {
 int CBeamDetectorEx::serialize(GameVar *node, int save, int flag) {
 	const int result = CBeamDetector::serialize(node, save, flag);
 
-	if (save)
-		return result;
-
 	if (flag) {
-		loadEvent(node, "m_cmdBeamStartEx", &_cmdBeamStartEx);
-		loadEvent(node, "m_cmdBeamStopEx", &_cmdBeamStopEx);
+		if (save) {
+			saveEvent(node, "m_cmdBeamStartEx", &_cmdBeamStartEx);
+			saveEvent(node, "m_cmdBeamStopEx", &_cmdBeamStopEx);
+		} else {
+			loadEvent(node, "m_cmdBeamStartEx", &_cmdBeamStartEx);
+			loadEvent(node, "m_cmdBeamStopEx", &_cmdBeamStopEx);
+		}
 	}
 
 	_categoryBits = -129;

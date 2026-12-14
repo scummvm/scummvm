@@ -36,10 +36,7 @@ CJumpDebugger::CJumpDebugger() {
 int CJumpDebugger::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idControlledHero = Serializable_getInt(node, "m_nIdControlledHero");
+	Serializable_int(node, save, "m_nIdControlledHero", _idControlledHero);
 
 	return _idControlledHero;
 }

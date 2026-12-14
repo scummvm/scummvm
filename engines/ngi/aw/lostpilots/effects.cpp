@@ -61,15 +61,12 @@ CAnimatedObject::~CAnimatedObject() {
 int CAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idBaseStatics = Serializable_getInt(node, "m_nIdBaseStatics");
-	_idCycledMove = Serializable_getInt(node, "m_nIdCycledMove");
-	_curMoveId = Serializable_getInt(node, "m_nCurMoveId");
-	_curStaticsId = Serializable_getInt(node, "m_nCurStaticsId");
-	_cycled = Serializable_getInt(node, "m_bCycled");
-	_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
+	Serializable_int(node, save, "m_nIdBaseStatics", _idBaseStatics);
+	Serializable_int(node, save, "m_nIdCycledMove", _idCycledMove);
+	Serializable_int(node, save, "m_nCurMoveId", _curMoveId);
+	Serializable_int(node, save, "m_nCurStaticsId", _curStaticsId);
+	Serializable_int(node, save, "m_bCycled", _cycled);
+	Serializable_int(node, save, "m_nIdCycledSnd", _idCycledSnd);
 
 	return _idCycledSnd;
 }
@@ -390,8 +387,7 @@ CDxAnimatedObject::~CDxAnimatedObject() {
 int CDxAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (!save)
-		_dxAniFlags = Serializable_getInt(node, "m_dwDxAniFlags");
+	Serializable_int(node, save, "m_dwDxAniFlags", _dxAniFlags);
 
 	return _dxAniFlags;
 }
@@ -462,7 +458,9 @@ CMovingAni::~CMovingAni() {
 int CMovingAni::serialize(GameVar *node, int save, int flag) {
 	int result = CAnimatedObject::serialize(node, save, flag);
 
-	if (flag && !save) {
+	if (flag && save) {
+		Serializable_saveMember(node, "m_ptfSpeed", &_speed, flag);
+	} else if (flag) {
 		GameVar *speed = findSubVar(node, "FloatPoint", "m_ptfSpeed");
 
 		if (speed)
@@ -505,11 +503,14 @@ CFish::CFish(const CFish &src) : CMovingAni(src) {
 int CFish::serialize(GameVar *node, int save, int flag) {
 	CMovingAni::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_dwFishFlags", _fishFlags);
+	Serializable_int(node, save, "m_nCurrentDelay", _currentDelay);
 
-	_fishFlags = Serializable_getInt(node, "m_dwFishFlags");
-	_currentDelay = Serializable_getInt(node, "m_nCurrentDelay");
+	if (save) {
+		Serializable_saveIntArray(node, "m_aMovementIds", _movementIds);
+
+		return 0;
+	}
 
 	GameVar *ids = findSubVar(node, "IntArray", "m_aMovementIds");
 
@@ -616,16 +617,13 @@ bool CFish::isActive() const {
 int CDoorLamp::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_curPhaseNum = Serializable_getInt(node, "m_nCurPhaseNum");
-	_openedPhaseNum = Serializable_getInt(node, "m_nOpenedPhaseNum");
-	_closedPhaseNum = Serializable_getInt(node, "m_nClosedPhaseNum");
-	_auto = Serializable_getInt(node, "m_bAuto");
-	_open = Serializable_getInt(node, "m_bOpen");
-	_delay = Serializable_getInt(node, "m_nDelay");
-	_maxDelay = Serializable_getInt(node, "m_nMaxDelay");
+	Serializable_int(node, save, "m_nCurPhaseNum", _curPhaseNum);
+	Serializable_int(node, save, "m_nOpenedPhaseNum", _openedPhaseNum);
+	Serializable_int(node, save, "m_nClosedPhaseNum", _closedPhaseNum);
+	Serializable_int(node, save, "m_bAuto", _auto);
+	Serializable_int(node, save, "m_bOpen", _open);
+	Serializable_int(node, save, "m_nDelay", _delay);
+	Serializable_int(node, save, "m_nMaxDelay", _maxDelay);
 
 	return _maxDelay;
 }
@@ -691,8 +689,7 @@ void CDoorLamp::startAuto() {
 int CSignalLamp::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (!save)
-		_active = Serializable_getInt(node, "m_bActive");
+	Serializable_int(node, save, "m_bActive", _active);
 
 	return _active;
 }
@@ -757,10 +754,8 @@ int CSignalLampEx::handleMessage(Command *msg, int flag) {
 int CSaveIndicator::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (!save) {
-		_idMoveSave = Serializable_getInt(node, "m_nIdMoveSave");
-		_idSndSave = Serializable_getInt(node, "m_nIdSndSave");
-	}
+	Serializable_int(node, save, "m_nIdMoveSave", _idMoveSave);
+	Serializable_int(node, save, "m_nIdSndSave", _idSndSave);
 
 	return _idSndSave;
 }
@@ -811,10 +806,8 @@ int CSaveIndicator::postLoad() {
 int CLoc2Water::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (!save) {
-		_animating = Serializable_getInt(node, "m_bAnimating");
-		_delay = Serializable_getInt(node, "m_dwDelay");
-	}
+	Serializable_int(node, save, "m_bAnimating", _animating);
+	Serializable_int(node, save, "m_dwDelay", _delay);
 
 	return _delay;
 }
@@ -878,10 +871,8 @@ int CLoc2Water::update(int ms) {
 int CLoc3SignalLamp::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (!save) {
-		_idMoveOn = Serializable_getInt(node, "m_nIdMoveOn");
-		_idMoveOff = Serializable_getInt(node, "m_nIdMoveOff");
-	}
+	Serializable_int(node, save, "m_nIdMoveOn", _idMoveOn);
+	Serializable_int(node, save, "m_nIdMoveOff", _idMoveOff);
 
 	return _idMoveOff;
 }
@@ -924,20 +915,19 @@ CParticle::~CParticle() {
 int CParticle::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_dwParticleFlags", _particleFlags);
 
-	_particleFlags = Serializable_getInt(node, "m_dwParticleFlags");
-
-	if (flag) {
+	if (flag && save) {
+		Serializable_saveMember(node, "m_ptSpeed", &_speed, flag);
+	} else if (flag) {
 		GameVar *speed = findSubVar(node, "FloatPoint", "m_ptSpeed");
 
 		if (speed)
 			_speed.serialize(speed, 0, flag);
 	}
 
-	_lifeMin = Serializable_getInt(node, "m_nLifeMin");
-	_lifeMax = Serializable_getInt(node, "m_nLifeMax");
+	Serializable_int(node, save, "m_nLifeMin", _lifeMin);
+	Serializable_int(node, save, "m_nLifeMax", _lifeMax);
 
 	return _lifeMax;
 }
@@ -1024,13 +1014,12 @@ CParticleSystem::~CParticleSystem() {
 int CParticleSystem::serialize(GameVar *node, int save, int flag) {
 	int result = CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return result;
+	Serializable_int(node, save, "m_dwPsysFlags", _psysFlags);
+	Serializable_float(node, save, "m_fGenerationFreq", _generationFreq);
 
-	_psysFlags = Serializable_getInt(node, "m_dwPsysFlags");
-	_generationFreq = Serializable_getFloat(node, "m_fGenerationFreq");
-
-	if (flag) {
+	if (flag && save) {
+		Serializable_saveMember(node, "m_ParticleRef", &_particleRef, flag);
+	} else if (flag) {
 		GameVar *particle = findSubVar(node, "Particle", "m_ParticleRef");
 
 		if (particle)

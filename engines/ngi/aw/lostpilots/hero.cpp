@@ -126,20 +126,28 @@ int CHero_getCurSlot(CHero *hero) {
 int CHero::serialize(GameVar *node, int save, int flag) {
 	CCharacter::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nIdIconLive", _idIconLive);
+	Serializable_int(node, save, "m_nIdIconDead", _idIconDead);
+	Serializable_int(node, save, "m_nIdEndJumpSnd", _idEndJumpSnd);
+	Serializable_int(node, save, "m_nIdEndFastJumpSnd", _idEndFastJumpSnd);
 
-	_idIconLive = Serializable_getInt(node, "m_nIdIconLive");
-	_idIconDead = Serializable_getInt(node, "m_nIdIconDead");
-	_idEndJumpSnd = Serializable_getInt(node, "m_nIdEndJumpSnd");
-	_idEndFastJumpSnd = Serializable_getInt(node, "m_nIdEndFastJumpSnd");
-
-	for (int i = 0; i < 4; i++) {
-		delete _inv[i];
-		_inv[i] = nullptr;
+	if (!save) {
+		for (int i = 0; i < 4; i++) {
+			delete _inv[i];
+			_inv[i] = nullptr;
+		}
 	}
 
-	if (flag) {
+	if (flag && save) {
+		GameVar *array;
+
+		Serializable_saveArrayBegin(array, "m_aInventory");
+
+		for (int i = 0; i < 4; i++)
+			Serializable_saveArrayItem(array, _inv[i], save, flag);
+
+		node->addSubVar(array);
+	} else if (flag) {
 		GameVar *items = findSubVar(node, "ARRAY", "m_aInventory");
 
 		if (items) {
@@ -157,10 +165,12 @@ int CHero::serialize(GameVar *node, int save, int flag) {
 		}
 	}
 
-	_curSlot = Serializable_getInt(node, "m_iCurInvItem");
-	_heroFlags = Serializable_getInt(node, "m_dwHeroFlags");
+	Serializable_int(node, save, "m_iCurInvItem", _curSlot);
+	Serializable_int(node, save, "m_dwHeroFlags", _heroFlags);
 
-	if (flag) {
+	if (flag && save) {
+		Serializable_saveMember(node, "m_Nimb", &_hud, flag, "CAnimatedObject");
+	} else if (flag) {
 		GameVar *hud = findSubVar(node, Serializable_className("CAnimatedObject"), "m_Nimb");
 
 		if (hud)

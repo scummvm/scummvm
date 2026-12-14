@@ -53,15 +53,16 @@ CLoc1Intro::~CLoc1Intro() {
 int CLoc1Intro::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nIdBgr", _idBgr);
+	Serializable_int(node, save, "m_nIdPart1", _idPart1);
+	Serializable_int(node, save, "m_nIdPart2", _idPart2);
 
-	_idBgr = Serializable_getInt(node, "m_nIdBgr");
-	_idPart1 = Serializable_getInt(node, "m_nIdPart1");
-	_idPart2 = Serializable_getInt(node, "m_nIdPart2");
-
-	if (flag)
-		Serializable_loadMember(node, "m_Dialog", _dialog, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Dialog", _dialog, flag);
+		else
+			Serializable_loadMember(node, "m_Dialog", _dialog, flag);
+	}
 
 	return _idPart2;
 }

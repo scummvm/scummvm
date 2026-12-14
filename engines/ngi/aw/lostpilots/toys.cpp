@@ -75,8 +75,11 @@ static void setBodyVelX(PhysBody *body, double x) {
 int CFixedBeam::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		Serializable_saveIntArray(node, "m_nObjectIds", _objectIds);
+
 		return 0;
+	}
 
 	// guard: the original reads the child list of a missing node
 	GameVar *ids = findSubVar(node, "INTARRAY", "m_nObjectIds");
@@ -118,10 +121,7 @@ CAwWeight::CAwWeight() {
 int CAwWeight::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_relMass = (float)Serializable_getFloat(node, "m_fRelMass");
+	Serializable_float(node, save, "m_fRelMass", _relMass);
 
 	return 0;
 }
@@ -241,11 +241,8 @@ CLoc2Brick::CLoc2Brick() {
 int CLoc2Brick::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idMovementDestroy = Serializable_getInt(node, "m_nIdMovementDestroy");
-	_brickFrict = (float)Serializable_getFloat(node, "m_fBrickFrict");
+	Serializable_int(node, save, "m_nIdMovementDestroy", _idMovementDestroy);
+	Serializable_float(node, save, "m_fBrickFrict", _brickFrict);
 
 	return 0;
 }
@@ -331,11 +328,8 @@ void CLoc2Brick::pressButtonBelow() {
 int CLoc2Floating::serialize(GameVar *node, int save, int flag) {
 	CFloatingPlatform::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idPassiveEnemy = Serializable_getInt(node, "m_nIdPassiveEnemy");
-	_idPathItem = Serializable_getInt(node, "m_nIdPathItem");
+	Serializable_int(node, save, "m_nIdPassiveEnemy", _idPassiveEnemy);
+	Serializable_int(node, save, "m_nIdPathItem", _idPathItem);
 
 	return _idPathItem;
 }
@@ -370,10 +364,7 @@ CLoc4BlockDestructor::CLoc4BlockDestructor() {
 int CLoc4BlockDestructor::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_fixed = Serializable_getInt(node, "m_bFixed");
+	Serializable_int(node, save, "m_bFixed", _fixed);
 
 	return _fixed;
 }
@@ -436,11 +427,9 @@ CDestructableObject::CDestructableObject() {
 
 // DestructableObject_serialize (47F4C0)
 int CDestructableObject::serialize(GameVar *node, int save, int flag) {
-	if (!save) {
-		_idDestroyMove = Serializable_getInt(node, "m_nIdDestroyMove");
-		_idLinkedObject = Serializable_getInt(node, "m_nIdLinkedObject");
-		_dstWithBullet = Serializable_getInt(node, "m_bDstWithBullet");
-	}
+	Serializable_int(node, save, "m_nIdDestroyMove", _idDestroyMove);
+	Serializable_int(node, save, "m_nIdLinkedObject", _idLinkedObject);
+	Serializable_int(node, save, "m_bDstWithBullet", _dstWithBullet);
 
 	return CPhysicalObject::serialize(node, save, flag);
 }
@@ -501,11 +490,14 @@ CLoc4DestructableBase::CLoc4DestructableBase() {
 
 // CLoc4DestructableBase_vf5 (40FBB0)
 int CLoc4DestructableBase::serialize(GameVar *node, int save, int flag) {
-	if (flag && !save)
-		Serializable_loadArray(node, "m_apBlocks", _blocks, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_apBlocks", _blocks, flag);
+		else
+			Serializable_loadArray(node, "m_apBlocks", _blocks, flag);
+	}
 
-	if (!save)
-		_idSndDestroy = Serializable_getInt(node, "m_nIdSndDestroy");
+	Serializable_int(node, save, "m_nIdSndDestroy", _idSndDestroy);
 
 	return CDestructableObject::serialize(node, save, flag);
 }
@@ -591,8 +583,12 @@ int CLoc4DestructableBase::update(int ms) {
 
 // CLoc4Destructable_vf5 (410200)
 int CLoc4Destructable::serialize(GameVar *node, int save, int flag) {
-	if (flag && !save)
-		loadEvent(node, "m_Event", &_event);
+	if (flag) {
+		if (save)
+			saveEvent(node, "m_Event", &_event);
+		else
+			loadEvent(node, "m_Event", &_event);
+	}
 
 	return CLoc4DestructableBase::serialize(node, save, flag);
 }
@@ -615,11 +611,8 @@ int CLoc4Destructable::destroy() {
 int CFixedJoint::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_firstObjId = Serializable_getInt(node, "m_nFirstObjId");
-	_secondObjId = Serializable_getInt(node, "m_nSecondObjId");
+	Serializable_int(node, save, "m_nFirstObjId", _firstObjId);
+	Serializable_int(node, save, "m_nSecondObjId", _secondObjId);
 
 	return _secondObjId;
 }
@@ -647,12 +640,9 @@ int CFixedJoint::postLoad() {
 int CSliderJoint::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_firstObjId = Serializable_getInt(node, "m_nFirstObjId");
-	_secondObjId = Serializable_getInt(node, "m_nSecondObjId");
-	_vertical = Serializable_getInt(node, "m_bVertical");
+	Serializable_int(node, save, "m_nFirstObjId", _firstObjId);
+	Serializable_int(node, save, "m_nSecondObjId", _secondObjId);
+	Serializable_int(node, save, "m_bVertical", _vertical);
 
 	return _vertical;
 }
@@ -700,12 +690,10 @@ CAwContactKiller::CAwContactKiller() {
 int CAwContactKiller::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (!save) {
-		_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
-		_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
-		_attackType = Serializable_getInt(node, "m_nAttackType");
-		_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
-	}
+	Serializable_int(node, save, "m_nAttackHitpoints", _attackHitpoints);
+	Serializable_int(node, save, "m_nAttackDelay", _attackDelayMax);
+	Serializable_int(node, save, "m_nAttackType", _attackType);
+	Serializable_int(node, save, "m_nIdCycledSnd", _idCycledSnd);
 
 	if (_attackType == 0)
 		_attackType = 2;
@@ -815,13 +803,10 @@ CEater::CEater() {
 int CEater::serialize(GameVar *node, int save, int flag) {
 	CAwContactKiller::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_workZoneHeight = Serializable_getInt(node, "m_nWorkZoneHeight");
-	_desiredVel = (float)Serializable_getFloat(node, "m_fDesiredVel");
-	_idSnd = Serializable_getInt(node, "m_nIdSnd");
-	_active = Serializable_getInt(node, "m_bActive");
+	Serializable_int(node, save, "m_nWorkZoneHeight", _workZoneHeight);
+	Serializable_float(node, save, "m_fDesiredVel", _desiredVel);
+	Serializable_int(node, save, "m_nIdSnd", _idSnd);
+	Serializable_int(node, save, "m_bActive", _active);
 
 	return _active;
 }
@@ -933,12 +918,18 @@ CGameObject *CTransporter::clone() {
 int CTransporter::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_float(node, save, "m_fForce", _force);
 
-	_force = Serializable_getFloat(node, "m_fForce");
+	if (flag && save) {
+		GameVar *rect = Popovich::GameVar_createInt("RECT", 0);
 
-	if (flag) {
+		rect->setAttrAsString("sName", Serializable_memberName("m_rcPut"));
+		rect->setAttrAsInt("left", _put.left);
+		rect->setAttrAsInt("top", _put.top);
+		rect->setAttrAsInt("right", _put.right);
+		rect->setAttrAsInt("bottom", _put.bottom);
+		node->addSubVar(rect);
+	} else if (flag) {
 		GameVar *rect = findSubVar(node, "RECT", "m_rcPut");
 
 		// guard: the original reads the attributes of a missing node
@@ -950,13 +941,17 @@ int CTransporter::serialize(GameVar *node, int save, int flag) {
 		}
 	}
 
-	_idPlatform = Serializable_getInt(node, "m_nIdPlatform");
-	_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
+	Serializable_int(node, save, "m_nIdPlatform", _idPlatform);
+	Serializable_int(node, save, "m_nIdCycledSnd", _idCycledSnd);
 
-	if (flag)
-		Serializable_loadArray(node, "m_aRolls", _rolls, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_aRolls", _rolls, flag);
+		else
+			Serializable_loadArray(node, "m_aRolls", _rolls, flag);
+	}
 
-	_active = Serializable_getInt(node, "m_bActive");
+	Serializable_int(node, save, "m_bActive", _active);
 
 	return _active;
 }
@@ -1154,11 +1149,8 @@ int CTransporter::draw(void *screen, const WinPoint *offset) {
 int CBatut::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_speed = Serializable_getFloat(node, "m_fSpeed");
-	_idMovement = Serializable_getInt(node, "m_nIdMovement");
+	Serializable_float(node, save, "m_fSpeed", _speed);
+	Serializable_int(node, save, "m_nIdMovement", _idMovement);
 
 	return _idMovement;
 }
@@ -1232,21 +1224,22 @@ CGameObject *CPassiveEnemyBase::clone() {
 int CPassiveEnemyBase::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idMoveShoot = Serializable_getInt(node, "m_nIdMoveShoot");
-	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
-	_delay = Serializable_getInt(node, "m_nDelay");
-	_enemyFlags = Serializable_getInt(node, "m_dwEnemyFlags");
+	Serializable_int(node, save, "m_nIdMoveShoot", _idMoveShoot);
+	Serializable_int(node, save, "m_nAttackDelay", _attackDelayMax);
+	Serializable_int(node, save, "m_nDelay", _delay);
+	Serializable_int(node, save, "m_dwEnemyFlags", _enemyFlags);
 
 	if (flag) {
-		GameVar *point = findSubVar(node, "POINT", "m_ptBullStart");
+		if (save) {
+			Serializable_savePoint(node, "m_ptBullStart", _bullStartX, _bullStartY);
+		} else {
+			GameVar *point = findSubVar(node, "POINT", "m_ptBullStart");
 
-		// guard: the original reads the attributes of a missing node
-		if (point) {
-			_bullStartX = point->getAttrAsInt("x");
-			_bullStartY = point->getAttrAsInt("y");
+			// guard: the original reads the attributes of a missing node
+			if (point) {
+				_bullStartX = point->getAttrAsInt("x");
+				_bullStartY = point->getAttrAsInt("y");
+			}
 		}
 	}
 
@@ -1364,8 +1357,12 @@ CGameObject *CPassiveEnemy::clone() {
 int CPassiveEnemy::serialize(GameVar *node, int save, int flag) {
 	CPassiveEnemyBase::serialize(node, save, flag);
 
-	if (flag && !save)
-		Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Bullet", &_bullet, flag);
+		else
+			Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+	}
 
 	return 0;
 }
@@ -1406,12 +1403,9 @@ void CPassiveEnemy::postShotMessage() {
 int CBouncingBullet::serialize(GameVar *node, int save, int flag) {
 	CBullet::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idMoveReverse = Serializable_getInt(node, "m_nIdMoveReverse");
-	_collided = Serializable_getInt(node, "m_bCollided");
-	_idLauncher = Serializable_getInt(node, "m_nIdLauncher");
+	Serializable_int(node, save, "m_nIdMoveReverse", _idMoveReverse);
+	Serializable_int(node, save, "m_bCollided", _collided);
+	Serializable_int(node, save, "m_nIdLauncher", _idLauncher);
 
 	return _idLauncher;
 }
@@ -1520,8 +1514,12 @@ CBouncingLauncher::CBouncingLauncher() {
 int CBouncingLauncher::serialize(GameVar *node, int save, int flag) {
 	CPassiveEnemyBase::serialize(node, save, flag);
 
-	if (flag && !save)
-		Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Bullet", &_bullet, flag);
+		else
+			Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+	}
 
 	if (save)
 		return 0;
@@ -1554,11 +1552,8 @@ int CBouncingLauncher::activate(int invId) {
 int CMassiveBullet::serialize(GameVar *node, int save, int flag) {
 	CBullet::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_bulletFlags = Serializable_getInt(node, "m_dwBulletFlags");
-	_sndPlays = Serializable_getInt(node, "m_bSndPlays");
+	Serializable_int(node, save, "m_dwBulletFlags", _bulletFlags);
+	Serializable_int(node, save, "m_bSndPlays", _sndPlays);
 
 	return _sndPlays;
 }
@@ -1734,15 +1729,19 @@ CMassiveSource::CMassiveSource() {
 int CMassiveSource::serialize(GameVar *node, int save, int flag) {
 	CPassiveEnemyBase::serialize(node, save, flag);
 
+	Serializable_int(node, save, "m_nMaxBulletsNum", _maxBulletsNum);
+	Serializable_int(node, save, "m_nCurBulletsNum", _curBulletsNum);
+	Serializable_int(node, save, "m_nIdSnd", _idSnd);
+
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Bullet", &_bullet, flag);
+		else
+			Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+	}
+
 	if (save)
 		return 0;
-
-	_maxBulletsNum = Serializable_getInt(node, "m_nMaxBulletsNum");
-	_curBulletsNum = Serializable_getInt(node, "m_nCurBulletsNum");
-	_idSnd = Serializable_getInt(node, "m_nIdSnd");
-
-	if (flag)
-		Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
 
 	_enemyFlags |= 9;
 
@@ -1810,11 +1809,8 @@ static Common::Array<CGameObject *> &volumeObjects() {
 int CVolumeBullet::serialize(GameVar *node, int save, int flag) {
 	CBullet::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_maxAttackHitpoints = Serializable_getInt(node, "m_nMaxAttackHitpoints");
-	_attackRad = Serializable_getInt(node, "m_nAttackRad");
+	Serializable_int(node, save, "m_nMaxAttackHitpoints", _maxAttackHitpoints);
+	Serializable_int(node, save, "m_nAttackRad", _attackRad);
 
 	return _attackRad;
 }

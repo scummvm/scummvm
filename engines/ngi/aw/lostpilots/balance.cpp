@@ -63,30 +63,33 @@ static double sliderLimit(int sliderParams, float middle, double offset, PhysGeo
 int CAwBalance::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (!save) {
-		_idLeftPlatform = Serializable_getInt(node, "m_nIdLeftPlatform");
-		_idRightPlatform = Serializable_getInt(node, "m_nIdRightPlatform");
-		_idLever = Serializable_getInt(node, "m_nIdLever");
-		_idLeft = Serializable_getInt(node, "m_nIdLeft");
-		_idRight = Serializable_getInt(node, "m_nIdRight");
-		_balanceFriction = (float)Serializable_getFloat(node, "m_fBalanceFriction");
-		_k = (float)Serializable_getFloat(node, "m_fK");
-		_mass = (float)Serializable_getFloat(node, "m_fMass");
-		_minSpeed = (float)Serializable_getFloat(node, "m_fMinSpeed");
-		_stopERP = (float)Serializable_getFloat(node, "m_fStopERP");
-		_stopCFM = (float)Serializable_getFloat(node, "m_fStopCFM");
-		_sliderParamsUsed = Serializable_getInt(node, "m_bSliderParamsUsed");
-		_balanceFlags = Serializable_getInt(node, "m_dwBalanceFlags");
+	Serializable_int(node, save, "m_nIdLeftPlatform", _idLeftPlatform);
+	Serializable_int(node, save, "m_nIdRightPlatform", _idRightPlatform);
+	Serializable_int(node, save, "m_nIdLever", _idLever);
+	Serializable_int(node, save, "m_nIdLeft", _idLeft);
+	Serializable_int(node, save, "m_nIdRight", _idRight);
+	Serializable_float(node, save, "m_fBalanceFriction", _balanceFriction);
+	Serializable_float(node, save, "m_fK", _k);
+	Serializable_float(node, save, "m_fMass", _mass);
+	Serializable_float(node, save, "m_fMinSpeed", _minSpeed);
+	Serializable_float(node, save, "m_fStopERP", _stopERP);
+	Serializable_float(node, save, "m_fStopCFM", _stopCFM);
+	Serializable_int(node, save, "m_bSliderParamsUsed", _sliderParamsUsed);
+	Serializable_int(node, save, "m_dwBalanceFlags", _balanceFlags);
+
+	if (flag) {
+		if (save) {
+			Serializable_saveMember(node, "m_BlLight", &_blLight, flag);
+			Serializable_saveMember(node, "m_Arrow", &_arrow, flag);
+			Serializable_saveArray(node, "m_aLamps", _lamps, flag);
+		} else {
+			Serializable_loadMember(node, "m_BlLight", &_blLight, flag);
+			Serializable_loadMember(node, "m_Arrow", &_arrow, flag);
+			Serializable_loadArray(node, "m_aLamps", _lamps, flag);
+		}
 	}
 
-	if (flag && !save) {
-		Serializable_loadMember(node, "m_BlLight", &_blLight, flag);
-		Serializable_loadMember(node, "m_Arrow", &_arrow, flag);
-		Serializable_loadArray(node, "m_aLamps", _lamps, flag);
-	}
-
-	if (!save)
-		_idSnd = Serializable_getInt(node, "m_nIdSnd");
+	Serializable_int(node, save, "m_nIdSnd", _idSnd);
 
 	if (_balanceFriction == 0.0f)
 		_balanceFriction = 0.99f;

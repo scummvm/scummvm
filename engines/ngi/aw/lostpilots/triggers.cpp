@@ -83,14 +83,18 @@ static int drawTrigger(CGameObject *object, int eventsLeft, const WinPoint *offs
 int CProximityTrigger::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
+	Serializable_string(node, save, "m_sObjectClass", _objectClass);
+	Serializable_int(node, save, "m_nMaxActivations", _maxActivations);
+
+	if (flag) {
+		if (save)
+			saveEvent(node, "m_Event", &_event);
+		else
+			loadEvent(node, "m_Event", &_event);
+	}
+
 	if (save)
-		return 0;
-
-	_objectClass = Serializable_getString(node, "m_sObjectClass");
-	_maxActivations = Serializable_getInt(node, "m_nMaxActivations");
-
-	if (flag)
-		loadEvent(node, "m_Event", &_event);
+		return _activationsLeft;
 
 	_activationsLeft = _maxActivations;
 
@@ -128,16 +132,17 @@ int CProximityTrigger::debugDraw(void *screen, WinPoint *offset) {
 int CHeroTrigger::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nHeroesNeed", _heroesNeed);
+	Serializable_int(node, save, "m_nMaxActivations", _maxActivations);
+	Serializable_int(node, save, "m_nEventsLeft", _eventsLeft);
+	Serializable_int(node, save, "m_dwTimeElapsed", _timeElapsed);
 
-	_heroesNeed = Serializable_getInt(node, "m_nHeroesNeed");
-	_maxActivations = Serializable_getInt(node, "m_nMaxActivations");
-	_eventsLeft = Serializable_getInt(node, "m_nEventsLeft");
-	_timeElapsed = Serializable_getInt(node, "m_dwTimeElapsed");
-
-	if (flag)
-		loadEvent(node, "m_Event", &_event);
+	if (flag) {
+		if (save)
+			saveEvent(node, "m_Event", &_event);
+		else
+			loadEvent(node, "m_Event", &_event);
+	}
 
 	return _timeElapsed;
 }
@@ -204,8 +209,12 @@ CDialogTrigger::~CDialogTrigger() {
 int CDialogTrigger::serialize(GameVar *node, int save, int flag) {
 	int result = CHeroTrigger::serialize(node, save, flag);
 
-	if (flag && !save)
-		Serializable_loadMember(node, "m_Dialog", _dialog, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Dialog", _dialog, flag);
+		else
+			Serializable_loadMember(node, "m_Dialog", _dialog, flag);
+	}
 
 	return result;
 }
@@ -261,15 +270,14 @@ int CDialogTrigger::update(int ms) {
 int CSpawner::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_dwSpawnFlags", _spawnFlags);
+	Serializable_int(node, save, "m_nMaxSpawns", _maxSpawns);
+	Serializable_int(node, save, "m_nIdSrcObject", _idSrcObject);
+	Serializable_int(node, save, "m_nIdSrcScene", _idSrcScene);
+	Serializable_int(node, save, "m_dwHeroFlags", _heroFlags);
 
-	_spawnFlags = Serializable_getInt(node, "m_dwSpawnFlags");
-	_maxSpawns = Serializable_getInt(node, "m_nMaxSpawns");
-	_idSrcObject = Serializable_getInt(node, "m_nIdSrcObject");
-	_idSrcScene = Serializable_getInt(node, "m_nIdSrcScene");
-	_heroFlags = Serializable_getInt(node, "m_dwHeroFlags");
-	_spawnsLeft = _maxSpawns;
+	if (!save)
+		_spawnsLeft = _maxSpawns;
 
 	return _spawnsLeft;
 }
@@ -354,7 +362,9 @@ int CSpawner::postLoad() {
 int CScrollBindingZone::serialize(GameVar *node, int save, int flag) {
 	int result = CGameObject::serialize(node, save, flag);
 
-	if (flag && !save) {
+	if (flag && save) {
+		Serializable_savePoint(node, "m_ptBinding", _bindingX, _bindingY);
+	} else if (flag) {
 		GameVar *point = Serializable_findMember(node, "m_ptBinding");
 
 		_bindingX = point ? point->getAttrAsInt("x") : 0;
@@ -382,8 +392,12 @@ int CScrollBindingZone::debugDraw(void *screen, WinPoint *offset) {
 int CScrollBindingController::serialize(GameVar *node, int save, int flag) {
 	int result = CGameObject::serialize(node, save, flag);
 
-	if (flag && !save)
-		Serializable_loadArray(node, "m_apZones", _zones, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_apZones", _zones, flag);
+		else
+			Serializable_loadArray(node, "m_apZones", _zones, flag);
+	}
 
 	return result;
 }

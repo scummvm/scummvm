@@ -123,18 +123,19 @@ CFloatingPlatform::CFloatingPlatform() {
 int CFloatingPlatform::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_aPathItems", _pathItems, flag);
+		else
+			Serializable_loadArray(node, "m_aPathItems", _pathItems, flag);
+	}
 
-	if (flag)
-		Serializable_loadArray(node, "m_aPathItems", _pathItems, flag);
-
-	_floatForce = Serializable_getFloat(node, "m_fFloatForce");
-	_numDiving = Serializable_getInt(node, "m_nNumDiving");
-	_idSnd = Serializable_getInt(node, "m_nIdSnd");
-	_curNum = Serializable_getInt(node, "m_nCurNum");
-	_curItemNum = Serializable_getInt(node, "m_nCurItemNum");
-	_platformFlags = Serializable_getInt(node, "m_dwPlatformFlags");
+	Serializable_float(node, save, "m_fFloatForce", _floatForce);
+	Serializable_int(node, save, "m_nNumDiving", _numDiving);
+	Serializable_int(node, save, "m_nIdSnd", _idSnd);
+	Serializable_int(node, save, "m_nCurNum", _curNum);
+	Serializable_int(node, save, "m_nCurItemNum", _curItemNum);
+	Serializable_int(node, save, "m_dwPlatformFlags", _platformFlags);
 
 	return _platformFlags;
 }
@@ -775,10 +776,13 @@ int CMovingBlock::removeLine() {
 int CMovingBlockSwitcher::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_dwSwitcherFlags", _switcherFlags);
 
-	_switcherFlags = Serializable_getInt(node, "m_dwSwitcherFlags");
+	if (save) {
+		Serializable_saveIntArray(node, "m_aIdItems", _idItems);
+
+		return _switcherFlags;
+	}
 
 	GameVar *ids = Serializable_findMember(node, "m_aIdItems");
 
@@ -847,13 +851,14 @@ int CMovingBlockSwitcher::update(int ms) {
 
 // SynchItemStore_serialize (47F860)
 int CSynchItemStore::serialize(GameVar *node, int save, int flag) {
-	if (save)
-		return 0;
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_apSynItemIds", _synItemIds, flag);
+		else
+			Serializable_loadArray(node, "m_apSynItemIds", _synItemIds, flag);
+	}
 
-	if (flag)
-		Serializable_loadArray(node, "m_apSynItemIds", _synItemIds, flag);
-
-	_currentSynch = Serializable_getInt(node, "m_nCurrentSynchItem");
+	Serializable_int(node, save, "m_nCurrentSynchItem", _currentSynch);
 
 	return _currentSynch;
 }
@@ -916,13 +921,14 @@ int CSynchItemStore::setCurrent(CGameObject *item) {
 int CSynchronizer::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_apSynItems", _synItems, flag);
+		else
+			Serializable_loadArray(node, "m_apSynItems", _synItems, flag);
+	}
 
-	if (flag)
-		Serializable_loadArray(node, "m_apSynItems", _synItems, flag);
-
-	_synchFlags = Serializable_getInt(node, "m_dwSynchFlags");
+	Serializable_int(node, save, "m_dwSynchFlags", _synchFlags);
 
 	return _synchFlags;
 }
@@ -1005,10 +1011,13 @@ int CSynchronizer::toggle(int flag) {
 int CSynchronizerEx::serialize(GameVar *node, int save, int flag) {
 	CSynchronizer::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nCorrectFlags", _correctFlags);
 
-	_correctFlags = Serializable_getInt(node, "m_nCorrectFlags");
+	if (save) {
+		Serializable_saveIntArray(node, "m_anIdPlatforms", _idPlatforms);
+
+		return _correctFlags;
+	}
 
 	GameVar *ids = Serializable_findMember(node, "m_anIdPlatforms");
 

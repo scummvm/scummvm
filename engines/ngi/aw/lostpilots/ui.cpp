@@ -276,10 +276,7 @@ CFpsIndicator::CFpsIndicator() : _delay(1000), _lastTime(g_system->getMillis()),
 int CFpsIndicator::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_delay = node->getAttrAsInt("dwDelay");
+	Serializable_int(node, save, "dwDelay", _delay);
 
 	return _delay;
 }
@@ -335,8 +332,13 @@ CGameObject *CAwButtonHint::clone() {
 int CAwButtonHint::serialize(GameVar *node, int save, int flag) {
 	CAwButton::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	if (save) {
+		Serializable_setString(node, "sHintText", _hintText.c_str());
+		Serializable_saveIntArray(node, "m_aActionIds", _actionIds);
+		_delay = 0;
+
+		return _delay;
+	}
 
 	const char *text = node->getAttrAsString("sHintText");
 

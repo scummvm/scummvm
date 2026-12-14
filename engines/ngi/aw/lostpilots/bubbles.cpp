@@ -37,13 +37,10 @@ namespace Lostpilots {
 int CBubblePlatform::serialize(GameVar *node, int save, int flag) {
 	CLine::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_timeLeft = Serializable_getInt(node, "m_nTimeLeft");
-	_idSndCycled = Serializable_getInt(node, "m_nIdSndCycled");
-	_idSndStart = Serializable_getInt(node, "m_nIdSndStart");
-	_idSndEnd = Serializable_getInt(node, "m_nIdSndEnd");
+	Serializable_int(node, save, "m_nTimeLeft", _timeLeft);
+	Serializable_int(node, save, "m_nIdSndCycled", _idSndCycled);
+	Serializable_int(node, save, "m_nIdSndStart", _idSndStart);
+	Serializable_int(node, save, "m_nIdSndEnd", _idSndEnd);
 
 	return _idSndEnd;
 }
@@ -101,15 +98,17 @@ int CBubblePlatform::update(int ms) {
 int CBubbleSource::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (!save) {
-		_maxDelay = Serializable_getInt(node, "m_nMaxDelay");
-		_minDelay = Serializable_getInt(node, "m_nMinDelay");
-		_curDelay = Serializable_getInt(node, "m_nCurDelay");
-		_stateFlags = Serializable_getInt(node, "m_dwStateFlags");
-	}
+	Serializable_int(node, save, "m_nMaxDelay", _maxDelay);
+	Serializable_int(node, save, "m_nMinDelay", _minDelay);
+	Serializable_int(node, save, "m_nCurDelay", _curDelay);
+	Serializable_int(node, save, "m_dwStateFlags", _stateFlags);
 
-	if (flag && !save)
-		Serializable_loadMember(node, "m_Platform", &_platform, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Platform", &_platform, flag);
+		else
+			Serializable_loadMember(node, "m_Platform", &_platform, flag);
+	}
 
 	return 0;
 }

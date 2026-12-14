@@ -45,14 +45,11 @@ enum {
 int CPressPart::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_maxExtend = Serializable_getInt(node, "m_nMaxExtend");
-	_velocity = (float)Serializable_getFloat(node, "m_fVelocity");
-	_idSnd = Serializable_getInt(node, "m_nIdSnd");
-	_rasedX = Serializable_getInt(node, "m_nRasedX");
-	_sliderOfs = (float)Serializable_getInt(node, "m_fSliderOfs");
+	Serializable_int(node, save, "m_nMaxExtend", _maxExtend);
+	Serializable_float(node, save, "m_fVelocity", _velocity);
+	Serializable_int(node, save, "m_nIdSnd", _idSnd);
+	Serializable_int(node, save, "m_nRasedX", _rasedX);
+	Serializable_int(node, save, "m_fSliderOfs", _sliderOfs);
 
 	return 0;
 }
@@ -152,14 +149,11 @@ int CPressPart::update(int ms) {
 int CPress::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idLeftPart = Serializable_getInt(node, "m_nIdLeftPart");
-	_idRightPart = Serializable_getInt(node, "m_nIdRightPart");
-	_idLinkedPress = Serializable_getInt(node, "m_nIdLinkedPress");
-	_delayExtended = Serializable_getInt(node, "m_nDelayExtended");
-	_delayRaised = Serializable_getInt(node, "m_nDelayRaised");
+	Serializable_int(node, save, "m_nIdLeftPart", _idLeftPart);
+	Serializable_int(node, save, "m_nIdRightPart", _idRightPart);
+	Serializable_int(node, save, "m_nIdLinkedPress", _idLinkedPress);
+	Serializable_int(node, save, "m_nDelayExtended", _delayExtended);
+	Serializable_int(node, save, "m_nDelayRaised", _delayRaised);
 
 	return _delayRaised;
 }

@@ -80,16 +80,17 @@ CLift::CLift() {
 int CLift::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_aPathItems", _pathItems, flag);
+		else
+			Serializable_loadArray(node, "m_aPathItems", _pathItems, flag);
+	}
 
-	if (flag)
-		Serializable_loadArray(node, "m_aPathItems", _pathItems, flag);
-
-	_floatForce = Serializable_getFloat(node, "m_fFloatForce");
-	_idStartSnd = Serializable_getInt(node, "m_nIdStartSnd");
-	_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
-	_idStopSnd = Serializable_getInt(node, "m_nIdStopSnd");
+	Serializable_float(node, save, "m_fFloatForce", _floatForce);
+	Serializable_int(node, save, "m_nIdStartSnd", _idStartSnd);
+	Serializable_int(node, save, "m_nIdCycledSnd", _idCycledSnd);
+	Serializable_int(node, save, "m_nIdStopSnd", _idStopSnd);
 
 	return _idStopSnd;
 }
@@ -382,10 +383,7 @@ int CControlledLift::handleMessage(Command *msg, int parId) {
 int CAutoLift::serialize(GameVar *node, int save, int flag) {
 	CLift::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_liftFlags = Serializable_getInt(node, "m_dwLiftFlags");
+	Serializable_int(node, save, "m_dwLiftFlags", _liftFlags);
 
 	return _liftFlags;
 }
@@ -444,10 +442,7 @@ int CAutoLift::handleMessage(Command *msg, int parId) {
 int CAutoReturnedLift::serialize(GameVar *node, int save, int flag) {
 	CLift::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_nameRetItem = Serializable_getInt(node, "m_nNameRetItem");
+	Serializable_int(node, save, "m_nNameRetItem", _nameRetItem);
 
 	return _nameRetItem;
 }

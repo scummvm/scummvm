@@ -124,10 +124,11 @@ CHeroShef::CHeroShef() {
 int CHeroShef::serialize(GameVar *node, int save, int flag) {
 	CHero::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	if (flag) {
+	if (flag && save) {
+		Serializable_savePoint(node, "m_ptBullStart", _bullStartX, _bullStartY);
+		Serializable_saveMember(node, "m_BulletLeft", &_bulletLeft, flag);
+		Serializable_saveMember(node, "m_BulletRight", &_bulletRight, flag);
+	} else if (flag) {
 		GameVar *start = findSubVar(node, "POINT", "m_ptBullStart");
 
 		_bullStartX = start ? start->getAttrAsInt("x") : 0;
@@ -366,14 +367,11 @@ CHeroKollega::CHeroKollega() {
 int CHeroKollega::serialize(GameVar *node, int save, int flag) {
 	CHero::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_delayBeforeRun = Serializable_getInt(node, "m_nDelayBeforeRun");
-	_extraForceRun = Serializable_getInt(node, "m_nExtraForceRun");
-	_extraVelJump = Serializable_getInt(node, "m_nExtraVelJump");
-	_jumpFlags = Serializable_getInt(node, "m_dwJumpFlags");
-	_timeLeft = Serializable_getInt(node, "m_nTimeLeft");
+	Serializable_int(node, save, "m_nDelayBeforeRun", _delayBeforeRun);
+	Serializable_int(node, save, "m_nExtraForceRun", _extraForceRun);
+	Serializable_int(node, save, "m_nExtraVelJump", _extraVelJump);
+	Serializable_int(node, save, "m_dwJumpFlags", _jumpFlags);
+	Serializable_int(node, save, "m_nTimeLeft", _timeLeft);
 
 	return _timeLeft;
 }
@@ -740,8 +738,14 @@ CHeroSluga::CHeroSluga() {
 int CHeroSluga::serialize(GameVar *node, int save, int flag) {
 	CHero::serialize(node, save, flag);
 
-	if (save || !flag)
+	if (!flag)
 		return 0;
+
+	if (save) {
+		Serializable_saveMember(node, "m_Line", &_lineTemplate, flag);
+
+		return 0;
+	}
 
 	GameVar *line = findSubVar(node, Serializable_className("CSlugaLine"), "m_Line");
 

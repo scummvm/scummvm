@@ -291,78 +291,107 @@ int CCharacter::draw(void *screen, const WinPoint *offset) {
 int CCharacter::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_goForce = Serializable_getInt(node, "m_nGoForce");
-	_jumpForce = Serializable_getInt(node, "m_nJumpForce");
-	_jumpVel = Serializable_getInt(node, "m_nJumpVel");
-	_ladderForce = Serializable_getInt(node, "m_nLadderForce");
-	_maxHitpoints = Serializable_getInt(node, "m_nMaxHitpoints");
-	_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
-	_attackLimits = Serializable_getInt(node, "m_nAttackLimits");
+	Serializable_int(node, save, "m_nGoForce", _goForce);
+	Serializable_int(node, save, "m_nJumpForce", _jumpForce);
+	Serializable_int(node, save, "m_nJumpVel", _jumpVel);
+	Serializable_int(node, save, "m_nLadderForce", _ladderForce);
+	Serializable_int(node, save, "m_nMaxHitpoints", _maxHitpoints);
+	Serializable_int(node, save, "m_nAttackHitpoints", _attackHitpoints);
+	Serializable_int(node, save, "m_nAttackLimits", _attackLimits);
 
 	if (flag) {
-		GameVar *point = findSubVar(node, "POINT", "m_ptCheckOffset");
+		if (save) {
+			Serializable_savePoint(node, "m_ptCheckOffset", _checkOffsetX, _checkOffsetY);
+			Serializable_saveArray(node, "m_aMoveIds", _moveIds, flag);
 
-		_checkOffsetX = point ? point->getAttrAsInt("x") : 0;
-		_checkOffsetY = point ? point->getAttrAsInt("y") : 0;
+			GameVar *list = Popovich::GameVar_createInt("BHVRARRAY", 0);
 
-		GameVar *ids = findSubVar(node, "ARRAY", "m_aMoveIds");
+			list->setAttrAsString("sName", Serializable_memberName("m_aBehavior"));
 
-		if (ids) {
-			for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj) {
-				CSerializable *object = Serializable_createByName(child->_varName.c_str());
+			for (uint i = 0; i < _behavior.size(); i++) {
+				GameVar *group = Popovich::GameVar_createInt("BHVR_LIST", 0);
 
-				if (!object)
-					continue;
+				Popovich::GameVar_setAttrInt(group, "id", _behavior[i]._id);
+				group->setAttrAsInt("nQueues", _behavior[i]._entries.size());
 
-				object->serialize(child, 0, flag);
-				_moveIds.push_back(static_cast<CMovementId *>(object));
-			}
-		}
+				for (uint j = 0; j < _behavior[i]._entries.size(); j++) {
+					GameVar *entry = Popovich::GameVar_createInt("BHVR_QDESC", 0);
 
-		GameVar *behavior = findSubVar(node, "BHVRARRAY", "m_aBehavior");
-
-		if (behavior) {
-			for (GameVar *list = behavior->_subVars; list; list = list->_nextVarObj) {
-				BehaviorGroup group;
-
-				group._id = list->getAttrAsInt("id");
-
-				for (GameVar *entry = list->_subVars; entry; entry = entry->_nextVarObj) {
-					BehaviorEntry e;
-
-					e._id = entry->getAttrAsInt("id");
-					e._unused = 0;
-					e._delay = entry->getAttrAsInt("dwDelay");
-					e._percent = entry->getAttrAsInt("dwPercent");
-					e._flags = entry->getAttrAsInt("flags");
-					group._entries.push_back(e);
+					Popovich::GameVar_setAttrInt(entry, "id", _behavior[i]._entries[j]._id);
+					Popovich::GameVar_setAttrInt(entry, "dwDelay", _behavior[i]._entries[j]._delay);
+					Popovich::GameVar_setAttrInt(entry, "dwPercent", _behavior[i]._entries[j]._percent);
+					Popovich::GameVar_setAttrInt(entry, "flags", _behavior[i]._entries[j]._flags);
+					group->addSubVar(entry);
 				}
 
-				// the flags of the group are read from the node of the character (a2 of the exe)
-				group._flags = node->getAttrAsInt("flags");
-				_behavior.push_back(group);
+				Popovich::GameVar_setAttrInt(group, "flags", _behavior[i]._flags);
+				list->addSubVar(group);
 			}
-		}
 
-		GameVar *geoms = findSubVar(node, "ARRAY", "m_aGeoms");
+			node->addSubVar(list);
+			Serializable_saveArray(node, "m_aGeoms", _geoms, flag);
+		} else {
+			GameVar *point = findSubVar(node, "POINT", "m_ptCheckOffset");
 
-		if (geoms) {
-			for (GameVar *child = geoms->_subVars; child; child = child->_nextVarObj) {
-				CSerializable *object = Serializable_createByName(child->_varName.c_str());
+			_checkOffsetX = point ? point->getAttrAsInt("x") : 0;
+			_checkOffsetY = point ? point->getAttrAsInt("y") : 0;
 
-				if (!object)
-					continue;
+			GameVar *ids = findSubVar(node, "ARRAY", "m_aMoveIds");
 
-				object->serialize(child, 0, flag);
-				_geoms.push_back(static_cast<CRegion *>(object));
+			if (ids) {
+				for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj) {
+					CSerializable *object = Serializable_createByName(child->_varName.c_str());
+
+					if (!object)
+						continue;
+
+					object->serialize(child, 0, flag);
+					_moveIds.push_back(static_cast<CMovementId *>(object));
+				}
+			}
+
+			GameVar *behavior = findSubVar(node, "BHVRARRAY", "m_aBehavior");
+
+			if (behavior) {
+				for (GameVar *list = behavior->_subVars; list; list = list->_nextVarObj) {
+					BehaviorGroup group;
+
+					group._id = list->getAttrAsInt("id");
+
+					for (GameVar *entry = list->_subVars; entry; entry = entry->_nextVarObj) {
+						BehaviorEntry e;
+
+						e._id = entry->getAttrAsInt("id");
+						e._unused = 0;
+						e._delay = entry->getAttrAsInt("dwDelay");
+						e._percent = entry->getAttrAsInt("dwPercent");
+						e._flags = entry->getAttrAsInt("flags");
+						group._entries.push_back(e);
+					}
+
+					// the flags of the group are read from the node of the character (a2 of the exe)
+					group._flags = node->getAttrAsInt("flags");
+					_behavior.push_back(group);
+				}
+			}
+
+			GameVar *geoms = findSubVar(node, "ARRAY", "m_aGeoms");
+
+			if (geoms) {
+				for (GameVar *child = geoms->_subVars; child; child = child->_nextVarObj) {
+					CSerializable *object = Serializable_createByName(child->_varName.c_str());
+
+					if (!object)
+						continue;
+
+					object->serialize(child, 0, flag);
+					_geoms.push_back(static_cast<CRegion *>(object));
+				}
 			}
 		}
 	}
 
-	_curHitpoints = Serializable_getInt(node, "m_nCurHitpoints");
+	Serializable_int(node, save, "m_nCurHitpoints", _curHitpoints);
 
 	if (_curHitpoints == 0)
 		_curHitpoints = _maxHitpoints;
@@ -480,11 +509,8 @@ CMovementId::CMovementId() {
 int CMovementId::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idName = Serializable_getInt(node, "m_nIdName");
-	_id = Serializable_getInt(node, "m_nId");
+	Serializable_int(node, save, "m_nIdName", _idName);
+	Serializable_int(node, save, "m_nId", _id);
 
 	return _id;
 }
@@ -506,14 +532,12 @@ CGameObject *CPathItem::clone() {
 int CPathItem::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (!save) {
-		_idSnchPathItem = Serializable_getInt(node, "m_nIdSnchPathItem");
-		_delayBeforeLeave = Serializable_getInt(node, "m_nDelayBeforeLeave");
-		_delay = Serializable_getInt(node, "m_nDelay");
-		_pathItemFlags = Serializable_getInt(node, "m_dwPathItemFlags");
-		_canLeave = Serializable_getInt(node, "m_bCanLeave");
-		_justLeaved = Serializable_getInt(node, "m_bJustLeaved");
-	}
+	Serializable_int(node, save, "m_nIdSnchPathItem", _idSnchPathItem);
+	Serializable_int(node, save, "m_nDelayBeforeLeave", _delayBeforeLeave);
+	Serializable_int(node, save, "m_nDelay", _delay);
+	Serializable_int(node, save, "m_dwPathItemFlags", _pathItemFlags);
+	Serializable_int(node, save, "m_bCanLeave", _canLeave);
+	Serializable_int(node, save, "m_bJustLeaved", _justLeaved);
 
 	_categoryBits = 64;
 	_collideBits = -1;
@@ -607,8 +631,11 @@ int CLadder::serialize(GameVar *node, int save, int flag) {
 int CDialogSequence::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		Serializable_saveIntArray(node, "m_aDialogPartIds", _dialogPartIds);
+
 		return 0;
+	}
 
 	GameVar *ids = findSubVar(node, "IntArray", "m_aDialogPartIds");
 

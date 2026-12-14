@@ -49,38 +49,41 @@ CSwPool::~CSwPool() {
 int CSwPool::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nMaxDepth", _maxDepth);
+	Serializable_int(node, save, "m_nMinDepth", _minDepth);
+	Serializable_float(node, save, "m_fFillingSpeed", _fillingSpeed);
+	Serializable_int(node, save, "m_dwSwPoolFlags", _swPoolFlags);
+	Serializable_int(node, save, "m_nAttackHitpoints", _attackHitpoints);
+	Serializable_int(node, save, "m_nAttackDelay", _attackDelayMax);
+	Serializable_int(node, save, "m_nIdSwimmingWall", _idSwimmingWall);
 
-	_maxDepth = Serializable_getInt(node, "m_nMaxDepth");
-	_minDepth = Serializable_getInt(node, "m_nMinDepth");
-	_fillingSpeed = (float)Serializable_getFloat(node, "m_fFillingSpeed");
-	_swPoolFlags = Serializable_getInt(node, "m_dwSwPoolFlags");
-	_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
-	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
-	_idSwimmingWall = Serializable_getInt(node, "m_nIdSwimmingWall");
+	if (save) {
+		Serializable_saveIntArray(node, "m_aIdPlatforms", _idPlatforms);
+	} else {
+		GameVar *platforms = findSubVar(node, "IntArray", "m_aIdPlatforms");
 
-	GameVar *platforms = findSubVar(node, "IntArray", "m_aIdPlatforms");
-
-	if (platforms) {
-		for (GameVar *child = platforms->_subVars; child; child = child->_nextVarObj)
-			_idPlatforms.push_back(child->getAttrAsInt("nId"));
+		if (platforms) {
+			for (GameVar *child = platforms->_subVars; child; child = child->_nextVarObj)
+				_idPlatforms.push_back(child->getAttrAsInt("nId"));
+		}
 	}
 
-	_idUp = Serializable_getInt(node, "m_nIdUp");
-	_idDown = Serializable_getInt(node, "m_nIdDown");
-	_file = Serializable_getString(node, "m_sFile");
+	Serializable_int(node, save, "m_nIdUp", _idUp);
+	Serializable_int(node, save, "m_nIdDown", _idDown);
+	Serializable_string(node, save, "m_sFile", _file);
 
-	if (flag) {
+	if (flag && save) {
+		Serializable_saveMember(node, "m_SrcFish", &_fishRef, flag);
+	} else if (flag) {
 		GameVar *fish = findSubVar(node, "Fish", "m_SrcFish");
 
 		if (fish)
 			_fishRef.serialize(fish, 0, flag);
 	}
 
-	_numFishes = Serializable_getInt(node, "m_nNumFishes");
-	_minTimeCross = Serializable_getInt(node, "m_nMinTimeCross");
-	_maxTimeCross = Serializable_getInt(node, "m_nMaxTimeCross");
+	Serializable_int(node, save, "m_nNumFishes", _numFishes);
+	Serializable_int(node, save, "m_nMinTimeCross", _minTimeCross);
+	Serializable_int(node, save, "m_nMaxTimeCross", _maxTimeCross);
 	_categoryBits = 32;
 
 	return _maxTimeCross;

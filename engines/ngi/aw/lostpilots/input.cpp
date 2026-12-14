@@ -38,9 +38,11 @@ CPassage::CPassage() : _idSrcScene(0), _idSrcHint(0), _idDestScene(0), _idDestHi
 int CPassage::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	// the authoring direction is not ported
-	if (save)
+	if (save) {
+		warning("STUB/untested: CPassage::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_idSrcScene = node->getAttrAsInt("nIdSrcScene");
 	_idSrcHint = node->getAttrAsInt("nIdSrcHint");
@@ -62,8 +64,11 @@ CKeyToMessage::CKeyToMessage(const CKeyToMessage &src) : CSerializable(), _key(s
 int CKeyToMessage::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CKeyToMessage::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	const char *name = node->getAttrAsString("sName");
 

@@ -36,23 +36,24 @@ CBullet::CBullet() {
 int CBullet::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idMoveFly = Serializable_getInt(node, "m_nIdMoveFly");
-	_idMoveExplode = Serializable_getInt(node, "m_nIdMoveExplode");
+	Serializable_int(node, save, "m_nIdMoveFly", _idMoveFly);
+	Serializable_int(node, save, "m_nIdMoveExplode", _idMoveExplode);
 
 	if (flag) {
-		GameVar *speed = findSubVar(node, "Point", "m_ptSpeed");
+		if (save) {
+			Serializable_savePoint(node, "m_ptSpeed", _bulletSpeedX, _bulletSpeedY);
+		} else {
+			GameVar *speed = findSubVar(node, "Point", "m_ptSpeed");
 
-		_bulletSpeedX = speed ? speed->getAttrAsInt("x") : 0;
-		_bulletSpeedY = speed ? speed->getAttrAsInt("y") : 0;
+			_bulletSpeedX = speed ? speed->getAttrAsInt("x") : 0;
+			_bulletSpeedY = speed ? speed->getAttrAsInt("y") : 0;
+		}
 	}
 
-	_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
-	_idExplodeSnd = Serializable_getInt(node, "m_nIdExplodeSnd");
+	Serializable_int(node, save, "m_nAttackHitpoints", _attackHitpoints);
+	Serializable_int(node, save, "m_nIdExplodeSnd", _idExplodeSnd);
 
-	if (flag) {
+	if (flag && !save) {
 		int pos[2];
 
 		getPosition(pos);

@@ -57,10 +57,8 @@ CAwPicture::~CAwPicture() {
 int CAwPicture::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (!save) {
-		_file = Serializable_getString(node, "m_sFile");
-		_useDirectX = Serializable_getInt(node, "m_bUseDirectX");
-	}
+	Serializable_string(node, save, "m_sFile", _file);
+	Serializable_int(node, save, "m_bUseDirectX", _useDirectX);
 
 	return _useDirectX;
 }
@@ -353,18 +351,19 @@ CDxPhase::~CDxPhase() {
 int CDxPhase::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_file = Serializable_getString(node, "m_sFile");
-	_delay = Serializable_getInt(node, "m_nDelay");
+	Serializable_string(node, save, "m_sFile", _file);
+	Serializable_int(node, save, "m_nDelay", _delay);
 
 	if (flag) {
-		GameVar *point = findSubVar(node, "Point", "m_ptOfs");
+		if (save) {
+			Serializable_savePoint(node, "m_ptOfs", _ofsX, _ofsY);
+		} else {
+			GameVar *point = findSubVar(node, "Point", "m_ptOfs");
 
-		if (point) {
-			_ofsX = point->getAttrAsInt("x");
-			_ofsY = point->getAttrAsInt("y");
+			if (point) {
+				_ofsX = point->getAttrAsInt("x");
+				_ofsY = point->getAttrAsInt("y");
+			}
 		}
 	}
 
@@ -475,12 +474,11 @@ CDxMovement::~CDxMovement() {
 int CDxMovement::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nLoopDelay", _loopDelay);
 
-	_loopDelay = Serializable_getInt(node, "m_nLoopDelay");
-
-	if (flag) {
+	if (flag && save) {
+		Serializable_saveArray(node, "m_aPhases", _phases, flag);
+	} else if (flag) {
 		GameVar *array = findSubVar(node, "Array", "m_aPhases");
 
 		if (array) {
@@ -578,7 +576,9 @@ CMovingPicture::~CMovingPicture() {
 int CMovingPicture::serialize(GameVar *node, int save, int flag) {
 	int result = CAwPicture::serialize(node, save, flag);
 
-	if (flag && !save) {
+	if (flag && save) {
+		Serializable_saveMember(node, "m_ptSpeed", &_speed, flag);
+	} else if (flag) {
 		GameVar *speed = findSubVar(node, "FloatPoint", "m_ptSpeed");
 
 		if (speed)

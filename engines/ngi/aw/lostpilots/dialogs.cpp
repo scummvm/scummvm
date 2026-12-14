@@ -267,8 +267,11 @@ CAwDlgItem::CAwDlgItem() : _dialog(nullptr), _itemFlags(0) {
 int CAwDlgItem::serialize(GameVar *node, int save, int flag) {
 	CAwPicture::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CAwDlgItem::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_itemFlags = node->getAttrAsInt("dwItemFlags");
 
@@ -302,8 +305,11 @@ CAwDlgButton::CAwDlgButton() : _idSnd(0) {
 int CAwDlgButton::serialize(GameVar *node, int save, int flag) {
 	CAwDlgItem::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CAwDlgButton::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_idSnd = node->getAttrAsInt("nIdSnd");
 
@@ -475,8 +481,11 @@ void CAwDlgYesNoParams::copy(const CAwDlgYesNoParams &src) {
 int CAwDlgYesNoParams::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CAwDlgYesNoParams::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_idBgr = node->getAttrAsInt("nIdBgr");
 	_idYes = node->getAttrAsInt("nIdYes");
@@ -587,8 +596,11 @@ CAwDlgSlider::CAwDlgSlider() : _x1(0), _x2(0), _cur(0.0), _dragging(0), _positio
 int CAwDlgSlider::serialize(GameVar *node, int save, int flag) {
 	CAwDlgButton::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CAwDlgSlider::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_x1 = node->getAttrAsInt("nX1");
 	_x2 = node->getAttrAsInt("nX2");
@@ -714,8 +726,11 @@ int CAwDlgSlider::draw(void *screen, const WinPoint *offset) {
 int CAwDialog::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CAwDialog::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_idRepo = node->getAttrAsInt("nIdRepo");
 
@@ -1102,8 +1117,11 @@ CCredits::CCredits() : _velScroll(0.0f), _begY(0), _endY(0) {
 int CCredits::serialize(GameVar *node, int save, int flag) {
 	CAwDlgItem::serialize(node, save, flag);
 
-	if (save)
+	if (save) {
+		warning("STUB/untested: CCredits::serialize save, not part of a scene tree");
+
 		return 0;
+	}
 
 	_velScroll = (float)node->getAttrAsFloat("fVel");
 	_begY = node->getAttrAsInt("nBegY");

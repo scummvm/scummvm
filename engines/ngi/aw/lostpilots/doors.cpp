@@ -67,17 +67,14 @@ CAwDoor::CAwDoor() {
 int CAwDoor::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idAnimOpened = Serializable_getInt(node, "m_nIdAnimOpened");
-	_idAnimClosed = Serializable_getInt(node, "m_nIdAnimClosed");
-	_idSndOpened = Serializable_getInt(node, "m_nIdSndOpened");
-	_idSndClosed = Serializable_getInt(node, "m_nIdSndClosed");
-	_opened = Serializable_getInt(node, "m_bOpened");
-	_doorOpenedZ = Serializable_getInt(node, "m_nDoorOpenedZ");
-	_doorClosedZ = Serializable_getInt(node, "m_nDoorClosedZ");
-	_idLamp = Serializable_getInt(node, "m_nIdLamp");
+	Serializable_int(node, save, "m_nIdAnimOpened", _idAnimOpened);
+	Serializable_int(node, save, "m_nIdAnimClosed", _idAnimClosed);
+	Serializable_int(node, save, "m_nIdSndOpened", _idSndOpened);
+	Serializable_int(node, save, "m_nIdSndClosed", _idSndClosed);
+	Serializable_int(node, save, "m_bOpened", _opened);
+	Serializable_int(node, save, "m_nDoorOpenedZ", _doorOpenedZ);
+	Serializable_int(node, save, "m_nDoorClosedZ", _doorClosedZ);
+	Serializable_int(node, save, "m_nIdLamp", _idLamp);
 
 	return _idLamp;
 }
@@ -177,9 +174,14 @@ CGameObject *CAwDoor::clone() {
 int CLoc3Door::serialize(GameVar *node, int save, int flag) {
 	int result = CAwDoor::serialize(node, save, flag);
 
-	if (flag && !save) {
-		loadEvent(node, "m_Event1", &_event1);
-		loadEvent(node, "m_Event2", &_event2);
+	if (flag) {
+		if (save) {
+			saveEvent(node, "m_Event1", &_event1);
+			saveEvent(node, "m_Event2", &_event2);
+		} else {
+			loadEvent(node, "m_Event1", &_event1);
+			loadEvent(node, "m_Event2", &_event2);
+		}
 	}
 
 	return result;
@@ -218,10 +220,7 @@ int CLoc3Door::handleMessage(Command *msg, int parId) {
 int CAwDelayDoor::serialize(GameVar *node, int save, int flag) {
 	CAwDoor::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_workingDelay = Serializable_getInt(node, "m_nWorkingDelay");
+	Serializable_int(node, save, "m_nWorkingDelay", _workingDelay);
 
 	return _workingDelay;
 }
@@ -267,10 +266,7 @@ CGameObject *CAwDelayDoor::clone() {
 int CContactDoor::serialize(GameVar *node, int save, int flag) {
 	CAwDoor::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_locked = Serializable_getInt(node, "m_bLocked");
+	Serializable_int(node, save, "m_bLocked", _locked);
 
 	return _locked;
 }
@@ -338,22 +334,23 @@ CAwButton::CAwButton(const CAwButton &src) : CPhysicalObject(src), _btnFlags(src
 int CAwButton::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_dwBtnFlags", _btnFlags);
+	Serializable_int(node, save, "m_nIdAnimto0", _idAnimto0);
+	Serializable_int(node, save, "m_nIdAnimto1", _idAnimto1);
+	Serializable_int(node, save, "m_nIdSndto0", _idSndto0);
+	Serializable_int(node, save, "m_nIdSndto1", _idSndto1);
 
-	_btnFlags = Serializable_getInt(node, "m_dwBtnFlags");
-	_idAnimto0 = Serializable_getInt(node, "m_nIdAnimto0");
-	_idAnimto1 = Serializable_getInt(node, "m_nIdAnimto1");
-	_idSndto0 = Serializable_getInt(node, "m_nIdSndto0");
-	_idSndto1 = Serializable_getInt(node, "m_nIdSndto1");
+	if (flag) {
+		if (save)
+			saveEvent(node, "m_Event", &_event);
+		else
+			loadEvent(node, "m_Event", &_event);
+	}
 
-	if (flag)
-		loadEvent(node, "m_Event", &_event);
+	Serializable_int(node, save, "m_nIdInvItem", _idInvItem);
+	Serializable_int(node, save, "m_nCurState", _curStateId);
 
-	_idInvItem = Serializable_getInt(node, "m_nIdInvItem");
-	_curStateId = Serializable_getInt(node, "m_nCurState");
-
-	if (_btnFlags & kBtnFixed)
+	if (!save && (_btnFlags & kBtnFixed))
 		_collideBits |= 0x82;
 
 	return _curStateId;
@@ -668,10 +665,7 @@ CAwBridge::CAwBridge() {
 int CAwBridge::serialize(GameVar *node, int save, int flag) {
 	CAwButton::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idHor = Serializable_getInt(node, "m_nIdHor");
+	Serializable_int(node, save, "m_nIdHor", _idHor);
 
 	return _idHor;
 }
@@ -727,10 +721,7 @@ CActiveZone::CActiveZone() {
 int CActiveZone::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idButton = Serializable_getInt(node, "m_nIdButton");
+	Serializable_int(node, save, "m_nIdButton", _idButton);
 
 	return _idButton;
 }

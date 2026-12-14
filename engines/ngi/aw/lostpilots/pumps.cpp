@@ -55,19 +55,20 @@ static Command *makeObjectMessage(int messageNum, int target, int param) {
 int CPump::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (!save) {
-		_idSwPool = Serializable_getInt(node, "m_nIdSwPool");
-		_reverse = Serializable_getInt(node, "m_bReverse");
-		_idSndSwitching = Serializable_getInt(node, "m_nIdSndSwitching");
-		_idSndCycledOut = Serializable_getInt(node, "m_nIdSndCycledOut");
-		_idSndCycledIn = Serializable_getInt(node, "m_nIdSndCycledIn");
+	Serializable_int(node, save, "m_nIdSwPool", _idSwPool);
+	Serializable_int(node, save, "m_bReverse", _reverse);
+	Serializable_int(node, save, "m_nIdSndSwitching", _idSndSwitching);
+	Serializable_int(node, save, "m_nIdSndCycledOut", _idSndCycledOut);
+	Serializable_int(node, save, "m_nIdSndCycledIn", _idSndCycledIn);
+
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_aMoveIds", _moveIds, flag);
+		else
+			Serializable_loadArray(node, "m_aMoveIds", _moveIds, flag);
 	}
 
-	if (flag && !save)
-		Serializable_loadArray(node, "m_aMoveIds", _moveIds, flag);
-
-	if (!save)
-		_curStateId = Serializable_getInt(node, "m_nCurState");
+	Serializable_int(node, save, "m_nCurState", _curStateId);
 
 	_collideBits = -7;
 
@@ -209,10 +210,13 @@ int CPump::postLoad() {
 int CPumpEx::serialize(GameVar *node, int save, int flag) {
 	CPump::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_nIdSwPool2", _idSwPool2);
 
-	_idSwPool2 = Serializable_getInt(node, "m_nIdSwPool2");
+	if (save) {
+		Serializable_saveIntArray(node, "m_anIdEffectedPumps", _idEffectedPumps);
+
+		return 0;
+	}
 
 	// guard: the original reads the child list of a missing node
 	GameVar *ids = findSubVar(node, "INTARRAY", "m_anIdEffectedPumps");

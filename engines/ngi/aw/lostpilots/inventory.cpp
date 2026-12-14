@@ -54,15 +54,20 @@ CAwInvItem::~CAwInvItem() {
 int CAwInvItem::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	Serializable_int(node, save, "m_dwItemFlags", _itemFlags);
+	Serializable_int(node, save, "m_nIdImageNorm", _idImageNormal);
+	Serializable_int(node, save, "m_nIdImageHot", _idImageHot);
+	Serializable_int(node, save, "m_nIdImageSelected", _idImageSelected);
 
-	_itemFlags = node->getAttrAsInt("dwItemFlags");
-	_idImageNormal = node->getAttrAsInt("nIdImageNorm");
-	_idImageHot = node->getAttrAsInt("nIdImageHot");
-	_idImageSelected = node->getAttrAsInt("nIdImageSelected");
+	if (flag && save) {
+		if (_pickable) {
+			GameVar *pickable = Popovich::GameVar_createInt(Serializable_className("CAwPickable"), 0);
 
-	if (flag) {
+			_pickable->serialize(pickable, save, flag);
+			pickable->setAttrAsString("sName", Serializable_memberName("m_pPickableItem"));
+			node->addSubVar(pickable);
+		}
+	} else if (flag) {
 		GameVar *pickable = node->getChildByAttrString("sName", "pPickableItem");
 
 		if (pickable) {
@@ -160,8 +165,14 @@ CAwInvStock::~CAwInvStock() {
 int CAwInvStock::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	if (!flag || save)
+	if (!flag)
 		return 0;
+
+	if (save) {
+		Serializable_saveArray(node, "m_aData", _items, flag);
+
+		return 0;
+	}
 
 	GameVar *array = node->getChildByAttrString("sName", "aData");
 
@@ -230,12 +241,9 @@ CGameObject *CAwPickable::clone() {
 int CAwPickable::serialize(GameVar *node, int save, int flag) {
 	CAwPicture::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_idInvItem = node->getAttrAsInt("nIdInvItem");
-	_pickFlags = node->getAttrAsInt("dwPickFlags");
-	_idSnd = node->getAttrAsInt("nIdSnd");
+	Serializable_int(node, save, "m_nIdInvItem", _idInvItem);
+	Serializable_int(node, save, "m_dwPickFlags", _pickFlags);
+	Serializable_int(node, save, "m_nIdSnd", _idSnd);
 
 	return _idSnd;
 }
@@ -367,8 +375,14 @@ CGameObject *CAwAniPickable::clone() {
 int CAwAniPickable::serialize(GameVar *node, int save, int flag) {
 	CAwPickable::serialize(node, save, flag);
 
-	if (!flag || save)
+	if (!flag)
 		return 0;
+
+	if (save) {
+		Serializable_saveMember(node, "m_DxAni", &_dxAni, flag, "CDxAnimatedObject");
+
+		return 0;
+	}
 
 	GameVar *dxAni = node->getChildByAttrString("sName", "DxAni");
 
@@ -457,8 +471,18 @@ int CAwInvDisplay::setHero(CHero *hero) {
 int CAwInvDisplay::serialize(GameVar *node, int save, int flag) {
 	CVisibleObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
+	if (save) {
+		Serializable_setString(node, "m_sBgrImage", _bgrImage.c_str());
+		Serializable_setString(node, "m_sSelectionImage", _selectionImage.c_str());
+		Serializable_setString(node, "m_sHeroSelection", _heroSelectionImage.c_str());
+		Serializable_setInt(node, "m_nIdHitpointImage", _idHitpointImage);
+		Serializable_setInt(node, "m_nIdHero", _idHero);
+
+		if (flag)
+			Serializable_savePoint(node, "m_ptAnotherPos", _anotherPos.x, _anotherPos.y);
+
+		return _idHero;
+	}
 
 	const char *text = node->getAttrAsString("sBgrImage");
 
