@@ -406,6 +406,27 @@ void pushKey(lua_State *L, Common::KeyCode key) {
 	pushValue(L, kKeyType, (int)key);
 }
 
+// Key events pass the named keys as keys, and any other key as a string holding
+// the character of its Windows key code: an uppercase letter or a digit. Scripts
+// compare with both, e.g. key == "1" or key == Key.numpad1.
+void pushKeyEvent(lua_State *L, Common::KeyCode key) {
+	for (const KeyName &name : kKeyNames) {
+		if (name.key == key) {
+			pushKey(L, key);
+			return;
+		}
+	}
+
+	if (Common::isAlnum(key)) {
+		const char text[] = { (char)toupper(key), '\0' };
+		lua_pushstring(L, text);
+		return;
+	}
+
+	// The Windows key codes of the other keys aren't known here
+	pushKey(L, key);
+}
+
 Common::KeyCode checkKey(lua_State *L, int index) {
 	return (Common::KeyCode)*(const int *)checkUserData(L, index, kKeyType);
 }
@@ -418,12 +439,6 @@ static int keyIndex(lua_State *L) {
 			pushKey(L, key.key);
 			return 1;
 		}
-	}
-
-	// A letter or a digit stands for its own key
-	if (name[0] != 0 && name[1] == 0 && Common::isAlnum(name[0])) {
-		pushKey(L, (Common::KeyCode)tolower(name[0]));
-		return 1;
 	}
 
 	lua_pushnil(L);

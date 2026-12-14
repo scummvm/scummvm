@@ -645,7 +645,7 @@ bool Record::sendKeyEvent(RecordEvent event, Common::KeyCode key) {
 	_hasStarted = true;
 
 	lua_State *L = getLua();
-	pushKey(L, key);
+	pushKeyEvent(L, key);
 	if (!callFunction(kEventFunctionNames[event], 1, 1)) {
 		return false;
 	}

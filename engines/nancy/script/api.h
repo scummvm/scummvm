@@ -110,6 +110,7 @@ void pushCursor(lua_State *L, uint cursorType, bool isHot);
 
 // Keys, as picked with "Key.<name>"
 void pushKey(lua_State *L, Common::KeyCode key);
+void pushKeyEvent(lua_State *L, Common::KeyCode key);
 Common::KeyCode checkKey(lua_State *L, int index);
 
 // The text kept under a key: what a sound says, or a text of the UI.
