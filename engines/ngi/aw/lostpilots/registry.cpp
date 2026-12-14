@@ -65,7 +65,7 @@ const ClassInfo g_classInfos[] = {
 	{ "CHeroShef", 0x808, 0x4029b0, &make<CHeroShef>, "CHero" },
 	{ "CHeroSluga", 0x6F8, 0x403380, &make<CHeroSluga>, "CHero" },
 	{ "CHeroKollega", 0x418, 0x404310, &make<CHeroKollega>, "CHero" },
-	{ "CLoc1Guard", 0x6A0, 0x405570, &make<CLoc1Guard>, "CCharacter" },
+	{ "CLoc1Guard", 0x6A0, 0x405570, &make<CLoc1Guard>, "CShooterEnemy" },
 	{ "CChasingEnemy", 0x2E8, 0x46b520, &make<CChasingEnemy>, "CCharacter" },
 	{ "CLoc1Rat", 0x2F0, 0x4059d0, &make<CLoc1Rat>, "CChasingEnemy" },
 	{ "CFixedBeam", 0x1F0, 0x4064b0, &make<CFixedBeam>, "CPhysicalObject" },

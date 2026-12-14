@@ -1125,12 +1125,29 @@ public:
 };
 // ---- end CHeroKollega ----
 
-// ---- CLoc1Guard ----
-// base CCharacter, size 0x6A0, vtable 0x4f4a18, create 0x405570
-class CLoc1Guard : public CCharacter {
+// ---- CShooterEnemy ----
+// base CCharacter, size 0x2A0, vtable 0x4f7ba0, create 0x46a710
+class CShooterEnemy : public CCharacter {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int serialize(GameVar *node, int save, int flag); // CLoc1Guard_vf5 (405710)
+	int _idLeftItem = 0;			// +624
+	int _idRightItem = 0;			// +628
+	int _attackDelayMax = 0;			// +632
+	int _checkDelay = 0;			// +636
+	int _bullStartX = 0;			// +640
+	int _bullStartY = 0;			// +644
+	CGameObject *_limitLeft = nullptr;	// +648
+	CGameObject *_limitRight = nullptr;	// +652
+	CGameObject *_target = nullptr;	// +656
+	int _delay = 0;			// +660
+	int _enemyFlags = 133;		// +664
+
+	CShooterEnemy();				// CShooterEnemy_ctor (46A790)
+	int tryShoot();					// CShooterEnemy_tryShoot (46B0C0)
+	void turnAround();				// CShooterEnemy_turnAround (46B310)
+	void startWalk();				// CShooterEnemy_startWalk (46B4C0)
+
+	virtual int serialize(GameVar *node, int save, int flag); // CShooterEnemy_vf5 (46A8D0)
 	virtual int handleMessage(Command *cmd, int parId); // CWalkerEnemy_vf6 (469E00)
 	virtual int update(int ms); // CShooterEnemy_vf8 (46AC00)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CShooterEnemy_vf9 (46B000)
@@ -1139,9 +1156,24 @@ public:
 	virtual int afterMove(int ms); // CShooterEnemy_vf23 (46AE70)
 	virtual int takeDamage(int damage, int type); // CShooterEnemy_vf26 (46AB30)
 	virtual int loadBullets(); // CLoc1Guard_vf31 (405670)
-	virtual int fireBullet(); // CLoc1Guard_vf32 (405880)
+	virtual int fireBullet(); // nullsub_2 (403E10)
 	virtual int startAttack(); // CShooterEnemy_vf33 (46B470)
 	virtual int startPatrol(); // CShooterEnemy_vf34 (46B4A0)
+};
+// ---- end CShooterEnemy ----
+
+// ---- CLoc1Guard ----
+// base CShooterEnemy, size 0x6A0, vtable 0x4f4a18, create 0x405570
+class CLoc1Guard : public CShooterEnemy {
+	LP_RUNTIME_CLASS()
+public:
+	CBullet _bulletLeft;	// +672
+	CBullet _bulletRight;	// +1184
+
+	CLoc1Guard();	// CLoc1Guard_ctor (405600)
+
+	virtual int serialize(GameVar *node, int save, int flag); // CLoc1Guard_vf5 (405710)
+	virtual int fireBullet(); // CLoc1Guard_vf32 (405880)
 };
 // ---- end CLoc1Guard ----
 
@@ -1247,26 +1279,6 @@ public:
 	virtual int afterMove(int ms); // CLoc2GravityBullet_vf23 (407320)
 };
 // ---- end CLoc2GravityBullet ----
-
-// ---- CShooterEnemy ----
-// base CCharacter, size 0x2A0, vtable 0x4f7ba0, create 0x46a710
-class CShooterEnemy : public CCharacter {
-	LP_RUNTIME_CLASS()
-public:
-	virtual int serialize(GameVar *node, int save, int flag); // CShooterEnemy_vf5 (46A8D0)
-	virtual int handleMessage(Command *cmd, int parId); // CWalkerEnemy_vf6 (469E00)
-	virtual int update(int ms); // CShooterEnemy_vf8 (46AC00)
-	virtual int debugDraw(void *screen, WinPoint *offset); // CShooterEnemy_vf9 (46B000)
-	virtual int postLoad(); // CShooterEnemy_vf13 (46B360)
-	virtual int load(); // CShooterEnemy_vf16 (46B340)
-	virtual int afterMove(int ms); // CShooterEnemy_vf23 (46AE70)
-	virtual int takeDamage(int damage, int type); // CShooterEnemy_vf26 (46AB30)
-	virtual int loadBullets(); // CLoc1Guard_vf31 (405670)
-	virtual int fireBullet(); // nullsub_2 (403E10)
-	virtual int startAttack(); // CShooterEnemy_vf33 (46B470)
-	virtual int startPatrol(); // CShooterEnemy_vf34 (46B4A0)
-};
-// ---- end CShooterEnemy ----
 
 // ---- CLoc2Nean ----
 // base CShooterEnemy, size 0x6A0, vtable 0x4f4d18, create 0x407390

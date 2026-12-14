@@ -307,6 +307,449 @@ CGameObject *CWalkerEnemy::findTargetInFront() {
 	return Scene_findPhysObjectInRect(getCurrentScene(), left, top, right, bottom, this, _attackHitpoints, 1, -1);
 }
 
+// ---- CShooterEnemy ----
+
+// CShooterEnemy_ctor (46A790)
+CShooterEnemy::CShooterEnemy() {
+	_categoryBits = 4;
+	_collideBits = -7;
+}
+
+// CShooterEnemy_vf5 (46A8D0)
+int CShooterEnemy::serialize(GameVar *node, int save, int flag) {
+	CCharacter::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idLeftItem = Serializable_getInt(node, "m_nIdLeftItem");
+	_idRightItem = Serializable_getInt(node, "m_nIdRightItem");
+	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
+	_checkDelay = Serializable_getInt(node, "m_nCheckDelay");
+
+	if (flag) {
+		GameVar *point = findSubVar(node, "POINT", "m_ptBullStart");
+
+		// guard: the node may be missing
+		if (point) {
+			_bullStartX = point->getAttrAsInt("x");
+			_bullStartY = point->getAttrAsInt("y");
+		}
+	}
+
+	_delay = Serializable_getInt(node, "m_nDelay");
+	_enemyFlags = Serializable_getInt(node, "m_dwEnemyFlags");
+
+	if (!_enemyFlags)
+		_enemyFlags = 5;
+
+	if (!_checkDelay)
+		_checkDelay = 500;
+
+	_enemyFlags |= 0x80;
+
+	return _enemyFlags;
+}
+
+// CWalkerEnemy_vf6 (469E00)
+int CShooterEnemy::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd == 17 && cmd->_messageNum == 103) {
+		takeDamage(cmd->_param, 1);
+
+		return 1;
+	}
+
+	return 0;
+}
+
+// CShooterEnemy_vf8 (46AC00)
+int CShooterEnemy::update(int ms) {
+	CCharacter::update(ms);
+
+	if (_delay > 0)
+		_delay -= ms;
+
+	int result;
+
+	if (_enemyFlags & 0x130) {
+		result = _enemyFlags & 0x10;
+
+		if (result) {
+			result = hasMovement();
+
+			if (!result) {
+				_enemyFlags &= ~0x10;
+
+				if (tryShoot())
+					result = startAttack();
+				else
+					result = startPatrol();
+			}
+		}
+
+		if (_enemyFlags & 0x20) {
+			result = hasMovement();
+
+			if (!result) {
+				removeFromProject();
+
+				return 0;
+			}
+		}
+	} else if (_enemyFlags & 8) {
+		if (_delay > 0 || hasMovement()) {
+			result = hasMovement();
+
+			if (result) {
+				result = _delay;
+
+				if (result <= 0) {
+					Movement *movement = _ani->currMovement();
+					const uint16 id = movement->_id;
+
+					if (id == (uint16)getMoveId(4, 0) || id == (uint16)getMoveId(5, 0)) {
+						Command *cmd = movement->_curPhase->getCommand();
+
+						if (cmd && cmd->_cmd == 17 && cmd->_messageNum == 106) {
+							fireBullet();
+							result = _attackDelayMax;
+							_delay = result;
+						}
+					}
+				}
+			}
+		} else if (tryShoot()) {
+			if (_enemyFlags & 1)
+				return playMovement(getMoveId(4, 0), 0);
+
+			result = _enemyFlags & 2;
+
+			if (result)
+				return playMovement(getMoveId(5, 0), 0);
+		} else {
+			return startPatrol();
+		}
+	} else {
+		// guard: the target may be missing
+		if (_target) {
+			const WinPoint pos = CFloatPoint(_curState._pos.x, _curState._pos.y, _curState._pos.z).toIntPoint();
+
+			if (_target->_region.hitTest(pos.x, pos.y)) {
+				CGameObject *next = _limitLeft;
+
+				if (_target == _limitLeft)
+					next = _limitRight;
+
+				_target = next;
+				startWalk();
+			}
+		}
+
+		result = _delay;
+
+		if (result <= 0) {
+			if (tryShoot())
+				return startAttack();
+
+			result = _checkDelay;
+			_delay += result;
+		}
+	}
+
+	return result;
+}
+
+// CShooterEnemy_vf9 (46B000)
+int CShooterEnemy::debugDraw(void *screen, WinPoint *offset) {
+	CCharacter::debugDraw(screen, offset);
+
+	WinRect rect = Region_getBoundsRect(this);
+
+	rect.left += offset->x;
+	rect.top += offset->y;
+
+	drawText(Common::String::format("nCurHitpoints=%i", _curHitpoints).c_str(), rect.left, rect.top - 10);
+	drawText(Common::String::format("nDelay=%i", _delay).c_str(), rect.left, rect.top - 20);
+
+	return 0;
+}
+
+// CShooterEnemy_vf13 (46B360)
+int CShooterEnemy::postLoad() {
+	const int result = CCharacter::postLoad();
+
+	_limitLeft = Scene_getChildById(getCurrentScene(), _idLeftItem);
+	_limitRight = Scene_getChildById(getCurrentScene(), _idRightItem);
+
+	// guard: both limit objects must exist
+	if (_limitLeft && _limitRight) {
+		WinPoint posRight;
+		WinPoint posLeft;
+
+		static_cast<CPhysicalObject *>(_limitRight)->getPosition(&posRight);
+		static_cast<CPhysicalObject *>(_limitLeft)->getPosition(&posLeft);
+
+		if (posLeft.x > posRight.x)
+			SWAP(_limitLeft, _limitRight);
+	}
+
+	// guard: the animation may be missing
+	Movement *movement = _ani ? _ani->currMovement() : nullptr;
+
+	if (_enemyFlags & 1) {
+		if ((_enemyFlags & 4) && !movement)
+			startMovement(getMoveId(1, 0));
+
+		_target = _limitLeft;
+	} else {
+		if ((_enemyFlags & 4) && !movement)
+			startMovement(getMoveId(2, 0));
+
+		_target = _limitRight;
+	}
+
+	return result;
+}
+
+// CShooterEnemy_vf16 (46B340)
+int CShooterEnemy::load() {
+	if (CAnimatedObject::load())
+		return loadBullets();
+
+	return 0;
+}
+
+// CShooterEnemy_vf23 (46AE70)
+int CShooterEnemy::afterMove(int ms) {
+	CPhysicalObject::afterMove(ms);
+
+	// guard: the target may be missing
+	if ((_enemyFlags & 4) && _target) {
+		CFloatPoint direction = _target->_region.getOrigin().sub(CFloatPoint(_curState._pos.x, _curState._pos.y, _curState._pos.z));
+
+		direction.normalize();
+		direction.scaleSelf((double)_goForce);
+
+		const double *vel = odeBodyGetLinearVel(_body);
+		CFloatPoint force = direction.sub(CFloatPoint(vel[0], vel[1], vel[2]));
+
+		force.scaleSelf(100.0);
+		odeBodyAddForce(_body, force._x, 0.0, 0.0);
+	}
+
+	return 0;
+}
+
+// CShooterEnemy_vf26 (46AB30)
+int CShooterEnemy::takeDamage(int damage, int type) {
+	if (_enemyFlags & 0x20)
+		return 0;
+
+	_curHitpoints -= damage;
+	resetToStatics();
+	odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+
+	if (_curHitpoints <= 0) {
+		_enemyFlags = (_enemyFlags & ~0x2C) | 0x20;
+
+		if (_enemyFlags & 1)
+			playMovement(getMoveId(8, 0), 0);
+		else if (_enemyFlags & 2)
+			playMovement(getMoveId(9, 0), 0);
+	} else {
+		_enemyFlags = (_enemyFlags & ~0x1C) | 0x10;
+
+		if (_enemyFlags & 1)
+			playMovement(getMoveId(6, 0), 0);
+		else if (_enemyFlags & 2)
+			playMovement(getMoveId(7, 0), 0);
+	}
+
+	return 1;
+}
+
+// CLoc1Guard_vf31 (405670)
+int CShooterEnemy::loadBullets() {
+	return 1;
+}
+
+// nullsub_2 (403E10)
+int CShooterEnemy::fireBullet() {
+	return 0;
+}
+
+// CShooterEnemy_vf33 (46B470)
+int CShooterEnemy::startAttack() {
+	_enemyFlags = (_enemyFlags & ~0xC) | 8;
+	stop();
+	resetToStatics();
+
+	return 0;
+}
+
+// CShooterEnemy_vf34 (46B4A0)
+int CShooterEnemy::startPatrol() {
+	_enemyFlags = (_enemyFlags & ~0xC) | 4;
+	startWalk();
+
+	return 0;
+}
+
+// CShooterEnemy_startWalk (46B4C0)
+void CShooterEnemy::startWalk() {
+	if (_target == _limitRight) {
+		startMovement(getMoveId(2, 0));
+		_enemyFlags = (_enemyFlags & ~3) | 2;
+	} else {
+		startMovement(getMoveId(1, 0));
+		_enemyFlags = (_enemyFlags & ~3) | 1;
+	}
+}
+
+// CShooterEnemy_turnAround (46B310)
+void CShooterEnemy::turnAround() {
+	if (_enemyFlags & 1)
+		_enemyFlags = (_enemyFlags & ~3) | 2;
+	else
+		_enemyFlags = (_enemyFlags & ~3) | 1;
+}
+
+// CShooterEnemy_tryShoot (46B0C0)
+int CShooterEnemy::tryShoot() {
+	if (!isInActiveArea())
+		return 0;
+
+	CScene *scene = getCurrentScene();
+	int pass = 0;
+	int direction = (_enemyFlags & 1) ? -1 : 1;
+	WinPoint pt;
+
+	for (;;) {
+		WinPoint pos;
+
+		getPosition(&pos);
+		pt.x = _checkOffsetX + pos.x;
+		getPosition(&pos);
+		pt.y = _checkOffsetY + pos.y;
+
+		int covered = 0;
+		int limit = _attackLimits;
+		bool found = false;
+
+		if (limit >= 0) {
+			for (;;) {
+				pt.x += 50 * direction;
+
+				if (scene->findObjectInCell(pt.x, pt.y, nullptr, this, 2)) {
+					found = true;
+
+					break;
+				}
+
+				if ((_enemyFlags & 0x80) && covered == limit) {
+					const WinRect &view = scene->_scroll;
+
+					if (pt.x >= view.left && pt.x < view.right && pt.y >= view.top && pt.y < view.bottom) {
+						getPosition(&pos);
+
+						if (pos.x >= view.left && pos.x < view.right && pos.y >= view.top && pos.y < view.bottom)
+							limit += 50;
+					}
+				}
+
+				covered += 50;
+
+				if (covered > limit)
+					break;
+			}
+		}
+
+		if (found)
+			break;
+
+		direction = -direction;
+
+		if (++pass >= 2)
+			return 0;
+	}
+
+	WinPoint pos;
+	int from[2];
+
+	getPosition(&pos);
+	from[0] = _checkOffsetX + pos.x;
+	getPosition(&pos);
+	from[1] = _checkOffsetY + pos.y;
+
+	// Scene_isRayClear (44BDE0): 1 when no object of the category blocks the ray
+	const bool hit = Scene_regionOfObjects(scene, from, pt.x, _categoryBits) != 1;
+
+	if (hit && pass == 1)
+		turnAround();
+
+	return hit;
+}
+
+// ---- CLoc1Guard ----
+
+// CLoc1Guard_ctor (405600)
+CLoc1Guard::CLoc1Guard() {
+	_bulletLeft._collideBits = -5;
+	_bulletRight._collideBits = -5;
+}
+
+// CLoc1Guard_vf5 (405710)
+int CLoc1Guard::serialize(GameVar *node, int save, int flag) {
+	const int result = CShooterEnemy::serialize(node, save, flag);
+
+	if (save || !flag)
+		return result;
+
+	GameVar *left = findSubVar(node, Serializable_className("CBullet"), "m_BulletLeft");
+
+	if (left)
+		_bulletLeft.serialize(left, 0, flag);
+
+	GameVar *right = findSubVar(node, Serializable_className("CBullet"), "m_BulletRight");
+
+	if (right)
+		_bulletRight.serialize(right, 0, flag);
+
+	return result;
+}
+
+// CLoc1Guard_vf32 (405880)
+int CLoc1Guard::fireBullet() {
+	CBullet *bullet = nullptr;
+
+	if (_enemyFlags & 1) {
+		_bullStartX = -_bullStartX;
+		bullet = new CBullet(_bulletLeft);
+	} else if (_enemyFlags & 2) {
+		bullet = new CBullet(_bulletRight);
+	}
+
+	// guard: the exe needs one of the two facing flags
+	if (!bullet)
+		return 0;
+
+	WinPoint pos;
+
+	getPosition(&pos);
+	bullet->setPosition(pos.x + _bullStartX, pos.y + _bullStartY);
+	bullet->getPosition(&pos);
+	bullet->_startX = pos.x;
+	bullet->_startY = pos.y;
+	bullet->getPosition(&pos);
+	bullet->_region.setPos(pos.x, pos.y);
+	bullet->attachBody(getCurrentScene()->_world);
+	Scene_addChild(getCurrentScene(), bullet);
+
+	_bullStartX = ABS(_bullStartX);
+
+	return _bullStartX;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
