@@ -1302,6 +1302,10 @@ bool ModalCredits::init(int counterdiff) {
 			if (_parentObj)
 				return false;
 
+			// pilot7-et (4297B0): the volume of the game comes back before the menu is made
+			if (Pilot7::usesEstonianExe())
+				g_ngi->_sfxVolume = _sfxVolume;
+
 			Pilot7::credits_openMenu();
 
 			delete this;
