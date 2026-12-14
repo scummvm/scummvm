@@ -132,6 +132,10 @@ public:
 	Panel *addPanel(byte kind);
 	void removePanels(const void *owner);
 
+	// Sorts a panel among the others by its z, e.g. the save dialogs of Nancy23,
+	// which are created before the panels they are shown over
+	void setPanelZ(Panel *panel, double z);
+
 	// The control whose event is being handled by a script
 	const Common::String &getEventSender() const { return _eventSender; }
 	void setEventSender(const Common::String &sender) { _eventSender = sender; }

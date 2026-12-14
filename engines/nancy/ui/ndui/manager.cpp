@@ -101,6 +101,33 @@ Panel *Manager::addPanel(byte kind) {
 	return panel;
 }
 
+void Manager::setPanelZ(Panel *panel, double z) {
+	for (uint i = 0; i < _panels.size(); ++i) {
+		if (_panels[i] == panel) {
+			_panels.remove_at(i);
+			break;
+		}
+	}
+
+	panel->setScriptZ(z);
+
+	// Inserted after the panels with the same z, so it is drawn over them like
+	// any newer panel
+	uint position = _panels.size();
+	while (position > 0 && _panels[position - 1]->getScriptZ() > z) {
+		--position;
+	}
+
+	_panels.insert_at(position, panel);
+
+	// The panels of the scenes are placed among the records instead
+	for (uint i = 0; i < _panels.size(); ++i) {
+		if (!_panels[i]->isInViewport()) {
+			_panels[i]->setZOrder((uint16)(kFirstPanelZ + i));
+		}
+	}
+}
+
 // Only the panels of the scene that goes: Nancy21 scene 4899 adds the box for
 // its password, and the UI stays once it is left
 void Manager::removePanels(const void *owner) {

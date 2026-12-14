@@ -57,11 +57,6 @@ static const uint32 kDefaultColor = 0xFFFFFFFF;
 static const uint32 kDefaultDisabledColor = 0xC8808080;
 static const char *const kDefaultFontName = "UIFont";
 
-// A panel made by a scene is drawn among the records of that scene, at the
-// middle z, and behind the streams in front of it, e.g. the "Forgot password?"
-// popup of Nancy21 scene 4899
-static const double kScenePanelZ = 0.0;
-
 struct NamedValue {
 	const char *name;
 	int32 value;
@@ -716,6 +711,14 @@ static int newPanel(lua_State *L, byte kind) {
 	}
 
 	UI::NDUI::Panel *panel = ui->addPanel(kind);
+
+	// The z orders the panel among the other panels. A panel made by a scene is
+	// drawn among the records of that scene instead, behind the streams in front
+	// of it, e.g. the "Forgot password?" popup of Nancy21 scene 4899. Nancy23 is
+	// the first game to set it, on its save dialogs.
+	double z = 0.0;
+	readField(L, 2, "z", z);
+
 	Common::MemoryReadStream stream(data.getData(), data.size());
 	panel->readHeader(stream);
 	if (kind == UI::NDUI::kObjectScrollPanel) {
@@ -752,8 +755,12 @@ static int newPanel(lua_State *L, byte kind) {
 			// Like a record that is made, it goes after the ones of the same z
 			panel->setInViewport();
 			panel->setTieOrder(NancySceneState.getStreams().takeRecordOrder());
-			RecordGraphic::placeAmongRecords(*panel, kScenePanelZ, context->getZOffset());
+			RecordGraphic::placeAmongRecords(*panel, z, context->getZOffset());
 		}
+	}
+
+	if (!panel->isInViewport()) {
+		ui->setPanelZ(panel, z);
 	}
 
 	*(UI::NDUI::Panel **)pushUserData(L, sizeof(UI::NDUI::Panel *), kPanelType) = panel;

@@ -93,6 +93,13 @@ public:
 	// viewport and scaled along with the game, e.g. the password box of
 	// Nancy21 scene 4899. Set before the panel is placed.
 	void setInViewport() { _isInViewport = true; setNativeResolution(false); }
+	bool isInViewport() const { return _isInViewport; }
+
+	// Nancy19: the z a script gave the panel. Panels with a higher z are drawn
+	// over the others and get the input first; panels with the same z keep the
+	// order they were created in.
+	double getScriptZ() const { return _scriptZ; }
+	void setScriptZ(double z) { _scriptZ = z; }
 
 	bool hasControl(const Common::String &name) const;
 
@@ -173,6 +180,7 @@ private:
 	bool _capturesClicks = true;
 	const void *_owner = nullptr;
 	bool _isInViewport = false;
+	double _scriptZ = 0.0;
 	ObjectFactory *_objectFactory = nullptr;
 	const INVD::Item *_newItem = nullptr;	// the item whose button is being made
 
