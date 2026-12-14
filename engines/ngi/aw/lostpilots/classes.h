@@ -23,6 +23,10 @@
 #define NGI_LOSTPILOTS_CLASSES_H
 
 #include "common/scummsys.h"
+#include "common/array.h"
+#include "common/rect.h"
+
+#include "ngi/aw/lostpilots/physics.h"
 
 #include "common/array.h"
 #include "common/list.h"
@@ -52,6 +56,10 @@ class CAwModalObject;
 class CAwInvStock;
 class CDxMovement;
 class CRepository;
+class CRegion;
+class CPhysicalObject;
+class CScrollBinder;
+class CVisibleObject;
 
 // ---- CSerializable ----
 // base -, size 0x4, vtable 0x4f6f80, create 0x450930
@@ -213,6 +221,17 @@ public:
 };
 // ---- end CGameObject ----
 
+// ---- CCollision ----
+// the record that the scene hands to onContact (44CBB0): a point, two vectors, the other object
+struct CCollision {
+	int _pointX;
+	int _pointY;
+	LPPoint _a;
+	LPPoint _b;
+	CGameObject *_other;
+};
+// ---- end CCollision ----
+
 // ---- CAwModalObject ----
 // base CGameObject, size 0x110, vtable 0x4f6d50, create 0x448460
 class CAwModalObject : public CGameObject {
@@ -249,12 +268,64 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // Scene_drawDebug (44A240)
 	virtual int postLoad(); // Scene_leave (44E3F0)
 	virtual int restartSound(); // AwModalObject_leaveChildren (44F980)
-	virtual int stepPhysics(int ms); // Scene_sortAndCollide (44CBB0)
-	virtual void updateFrame(int ms); // Scene_update2 (44C150)
+	virtual int stepPhysics(int ms); // Scene_sortAndCollide (44CBB0): the physics step in pieces of at most 10 ms
+	virtual void updateFrame(int ms); // Scene_update2 (44C150): the camera and the scroll world
 	virtual void *getScrollPos(void *out); // Scene_getScrollPos (4489C0)
 	virtual int draw(void *screen); // CScene_draw (44A1B0)
 	virtual int load(); // Scene_enter (44E350)
 	virtual int unload(); // Scene_vfn21 (44E3C0)
+
+	// the cell of the object grid (+648): one array of objects
+	struct Cell {
+		Common::Array<CGameObject *> _objects;
+	};
+
+	int clear(); // Scene_clear (44B080): the two ODE worlds are made again and every body attached
+	void updateObjects(int ms); // Scene_updateObjects (44C8F0): the world of the scroll binders
+	bool isHeroAtRest(); // Scene_isHeroAtRest (44FD00)
+	void heroInView(); // Scene_heroInView (44FDA0)
+	void resetHud(); // Scene_resetHud (44FC90)
+	void resetHud2(); // Scene_resetHud2 (44FCC0)
+	CGameObject *findObjectInCell(int x, int y, const char *className, CGameObject *exclude, int mask); // Scene_findObjectInCell (44B820)
+	CPhysicalObject *resolveContact(CPhysicalObject *a, CPhysicalObject *b); // Scene_resolveContact (44E770)
+
+	PhysWorld *_world;			// +272
+	PhysJointGroup *_contactGroup;		// +276
+	PhysContactBuf _contacts;		// +280
+	PhysWorld *_scrollWorld;		// +440
+	WinRect _scroll;			// +444
+	LPPoint _prevScrollPos;			// +464
+	LPPoint _scrollPos;			// +496
+	int _sceneWidth;			// +528
+	int _sceneHeight;			// +532
+	Common::Array<CPhysicalObject *> _physObjects;	// +536
+	Common::Array<CScrollBinder *> _scrollBinders;	// +576
+	Common::Array<CGameObject *> _children;	// +596
+	int _cellWidth;				// +636
+	int _cellHeight;			// +640
+	Common::Array<Cell *> _grid;		// +644
+	int _gridColumns;			// +668
+	CPhysicalObject *_cursorObject;		// +664
+	int _limitX;				// +692
+	int _limitY;				// +696
+	LPPoint _camVel;			// +704
+	double _camAccX;			// +744
+	double _camAccY;			// +752
+	int _forceX;				// +768
+	int _forceY;				// +772
+	CPhysicalObject *_hero;			// +776
+	int _frames;				// +788
+	int _fps;				// +792
+	int _contactCount;			// +796
+	int _contactAvg;			// +800
+	int _statA;				// +804
+	int _statB;				// +808
+	unsigned int _statMs;			// +812
+	unsigned int _statMs2;			// +816
+	int _hudX;				// +900
+	int _hudY;				// +904
+	int _hudTimer;				// +908
+	int _hudFlags;				// +912
 };
 // ---- end CScene ----
 
@@ -416,11 +487,30 @@ public:
 };
 // ---- end CAnimatedObject ----
 
+// ---- CPhysObjState ----
+// base CSerializable, size 0x78, vtable 0x4f70cc, create 0x452ec0
+class CPhysObjState : public CSerializable {
+	LP_RUNTIME_CLASS()
+public:
+	CPhysObjState();
+
+	virtual int serialize(GameVar *node, int save, int flag); // PhysObjState_serialize (453130)
+
+	LPPoint _pos;		// +8
+	LPPoint _vel;		// +40
+	LPPoint _force;		// +72
+	float _speedX;		// +104
+	int _speedDir;		// +108
+	int _speedOwner;	// +112
+};
+// ---- end CPhysObjState ----
 // ---- CPhysicalObject ----
 // base CAnimatedObject, size 0x1D8, vtable 0x4f70e4, create 0x4533a0
 class CPhysicalObject : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	CPhysicalObject();
+
 	virtual int serialize(GameVar *node, int save, int flag); // PhysicalObject_serialize (453640)
 	virtual int update(int ms); // PhysicalObject_updateFromBody (4539A0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // PhysicalObject_draw2 (454340)
@@ -429,13 +519,30 @@ public:
 	virtual int postLoad(); // PhysicalObject_applyState (4541F0)
 	virtual int draw(void *screen, void *offset); // PhysicalObject_draw (453950)
 	virtual int activate(int invId); // MotionController_defReturn0_b (4545F0)
-	virtual int attachBody(int a1); // PhysicalObject_attachBody (453F30)
+	virtual int attachBody(PhysWorld *world); // PhysicalObject_attachBody (453F30)
 	virtual int afterMove(int ms); // PhysicalObject_updateBounds (453A20)
-	virtual int onContact(int info); // nullsub_5 (4516C0)
-	virtual void setPositionExact(int a1, int a2, double a3, double a4, int a5, int a6); // PhysicalObject_setPosVel (453D00)
+	virtual int onContact(CCollision *info); // nullsub_5 (4516C0)
+	virtual void setPositionExact(const LPPoint &pos); // PhysicalObject_setPosVel (453D00)
 	virtual int takeDamage(int damage, int type); // common_returnFalse (451FC0)
 	virtual void moveBodyTo(int x, int y); // PhysicalObject_setPos3 (454630)
 	virtual void *getGridRect(void *out); // PhysicalObject_getRect (453EF0)
+
+	LPPoint getPos() const; // PhysicalObject_getVel (453CD0): the position of the state
+	void setVelState(const LPPoint &v); // PhysicalObject_setPrevPos (453DC0): the velocity of the state
+	void setForce(const LPPoint &f); // PhysicalObject_setVel (454260): the force of the state
+	LPPoint getForce() const; // PhysicalObject_getVelCopy (454290)
+	void stop(); // PhysicalObject_stop (4542C0)
+	int setSpeedX(float speed, int dir, int owner); // PhysicalObject_setSpeedX (454790)
+	void releaseBody(); // PhysicalObject_releaseBody (454A40)
+	void setGravityMode(int mode); // PhysicalObject_setBodyEnabled (454AE0): dBodySetGravityMode
+
+	CPhysObjState _curState;	// +328
+	int _categoryBits;		// +448
+	int _collideBits;		// +452
+	PhysJoint *_plane;		// +456
+	PhysBody *_body;		// +460
+	PhysGeom *_geom;		// +464
+	int _gravityOff;		// +468
 };
 // ---- end CPhysicalObject ----
 
@@ -444,13 +551,17 @@ public:
 class CLine : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	CLine();
+
 	virtual int serialize(GameVar *node, int save, int flag); // Line_serialize (454D80)
 	virtual int update(int ms); // Line_vfn8 (455100)
 	virtual CGameObject *clone(); // CLine_clone (402430)
 	virtual int draw(void *screen, void *offset); // CBullet_vf18 (4704E0)
-	virtual int attachBody(int a1); // Line_attachBody (454E00)
+	virtual int attachBody(PhysWorld *world); // Line_attachBody (454E00)
 	virtual int afterMove(int ms); // Line_updateBounds (455110)
 	virtual void moveBodyTo(int x, int y); // Line_setPos3 (455270)
+
+	int _contactDepth;		// +472
 };
 // ---- end CLine ----
 
@@ -462,7 +573,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // CSlugaLine_vf5 (402550)
 	virtual int postLoad(); // CSlugaLine_vf13 (402570)
 	virtual int afterMove(int ms); // CSlugaLine_vf23 (402590)
-	virtual int onContact(int info); // CSlugaLine_vf24 (4027A0)
+	virtual int onContact(CCollision *info); // CSlugaLine_vf24 (4027A0)
 };
 // ---- end CSlugaLine ----
 
@@ -475,9 +586,9 @@ public:
 	virtual int update(int ms); // CBullet_vf8 (470560)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CBullet_vf9 (470500)
 	virtual int draw(void *screen, void *offset); // CBullet_vf18 (4704E0)
-	virtual int attachBody(int a1); // CBullet_vf22 (470520)
+	virtual int attachBody(PhysWorld *world); // CBullet_vf22 (470520)
 	virtual int afterMove(int ms); // CBullet_vf23 (4705D0)
-	virtual int onContact(int info); // CBullet_vf24 (4706D0)
+	virtual int onContact(CCollision *info); // CBullet_vf24 (4706D0)
 	virtual int assign(void *src); // CBullet_vf29 (470190)
 	virtual int isOutOfRange(); // CBullet_vf30 (470700)
 };
@@ -502,7 +613,7 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // CCharacter_vf9 (464560)
 	virtual int postLoad(); // CCharacter_vf13 (464FD0)
 	virtual int draw(void *screen, void *offset); // CBullet_vf18 (4704E0)
-	virtual int attachBody(int a1); // CCharacter_vf22 (464830)
+	virtual int attachBody(PhysWorld *world); // CCharacter_vf22 (464830)
 	virtual int getMoveId(int role, int reverse); // CCharacter_vf29 (4647A0)
 	virtual int startTalkMovement(); // nullsub_2 (403E10)
 };
@@ -522,7 +633,7 @@ public:
 	virtual int unload(); // CHero_vf17 (468AA0)
 	virtual int draw(void *screen, void *offset); // CHero_vf18 (4682E0)
 	virtual int afterMove(int ms); // CHero_vf23 (467CE0)
-	virtual int onContact(int info); // CHero_vf24 (4693E0)
+	virtual int onContact(CCollision *info); // CHero_vf24 (4693E0)
 	virtual int takeDamage(int damage, int type); // CHero_vf26 (467B10)
 	virtual int startTalkMovement(); // CHero_vf30 (469430)
 	virtual int useItem(int a1); // MotionController_defReturn0_b (4545F0)
@@ -679,7 +790,7 @@ class CAwWeight : public CPhysicalObject {
 public:
 	virtual int serialize(GameVar *node, int save, int flag); // CAwWeight_vf5 (4730B0)
 	virtual int update(int ms); // CAwWeight_vf8 (4731C0)
-	virtual int attachBody(int a1); // CAwWeight_vf22 (473120)
+	virtual int attachBody(PhysWorld *world); // CAwWeight_vf22 (473120)
 };
 // ---- end CAwWeight ----
 
@@ -713,7 +824,7 @@ class CLoc2GravityBullet : public CBullet {
 	LP_RUNTIME_CLASS()
 public:
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc2GravityBullet_vf5 (407210)
-	virtual int attachBody(int a1); // CLoc2GravityBullet_vf22 (407230)
+	virtual int attachBody(PhysWorld *world); // CLoc2GravityBullet_vf22 (407230)
 	virtual int afterMove(int ms); // CLoc2GravityBullet_vf23 (407320)
 };
 // ---- end CLoc2GravityBullet ----
@@ -783,9 +894,9 @@ class CLoc2Brick : public CPhysicalObject {
 public:
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc2Brick_vf5 (4085D0)
 	virtual int update(int ms); // CLoc2Brick_vf8 (408740)
-	virtual int attachBody(int a1); // CLoc2Brick_vf22 (408670)
+	virtual int attachBody(PhysWorld *world); // CLoc2Brick_vf22 (408670)
 	virtual int afterMove(int ms); // CLoc2Brick_vf23 (4086B0)
-	virtual int onContact(int info); // CLoc2Brick_vf24 (4088C0)
+	virtual int onContact(CCollision *info); // CLoc2Brick_vf24 (4088C0)
 };
 // ---- end CLoc2Brick ----
 
@@ -799,7 +910,7 @@ public:
 	virtual int update(int ms); // CFloatingPlatform_vf8 (46EA80)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CFloatingPlatform_vf9 (46F0A0)
 	virtual int postLoad(); // CFloatingPlatform_vf13 (46EB70)
-	virtual int attachBody(int a1); // CFloatingPlatform_vf22 (46EB40)
+	virtual int attachBody(PhysWorld *world); // CFloatingPlatform_vf22 (46EB40)
 	virtual int afterMove(int ms); // CFloatingPlatform_vf23 (46E6E0)
 	virtual int nextItem(); // CFloatingPlatform_vf29 (46EF50)
 	virtual int createLine(); // CFloatingPlatform_vf30 (46ED90)
@@ -857,7 +968,7 @@ public:
 	virtual int update(int ms); // CLoc3Bomb_vf8 (40A3B0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLoc3Bomb_vf9 (40A780)
 	virtual int afterMove(int ms); // CLoc3Bomb_vf23 (40A3E0)
-	virtual int onContact(int info); // CLoc3Bomb_vf24 (40A260)
+	virtual int onContact(CCollision *info); // CLoc3Bomb_vf24 (40A260)
 	virtual int assign(void *src); // CLoc3Bomb_vf29 (40A440)
 };
 // ---- end CLoc3Bomb ----
@@ -911,7 +1022,7 @@ public:
 	virtual int update(int ms); // CAwButton_vf8 (46F460)
 	virtual int postLoad(); // CAwButton_vf13 (46FAD0)
 	virtual int activate(int invId); // CAwButton_vf21 (46F960)
-	virtual int attachBody(int a1); // CAwButton_vf22 (46F440)
+	virtual int attachBody(PhysWorld *world); // CAwButton_vf22 (46F440)
 	virtual int afterMove(int ms); // CLoc4Doberman_vf23 (40E770)
 };
 // ---- end CAwButton ----
@@ -997,7 +1108,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4BlockDestructor_vf5 (40EC50)
 	virtual int update(int ms); // CLoc4BlockDestructor_vf8 (40ECC0)
 	virtual int postLoad(); // CLoc4BlockDestructor_vf13 (40EBD0)
-	virtual int onContact(int info); // CLoc4BlockDestructor_vf24 (40ED90)
+	virtual int onContact(CCollision *info); // CLoc4BlockDestructor_vf24 (40ED90)
 };
 // ---- end CLoc4BlockDestructor ----
 
@@ -1027,7 +1138,7 @@ class CDestructableObject : public CPhysicalObject {
 public:
 	virtual int serialize(GameVar *node, int save, int flag); // DestructableObject_serialize (47F4C0)
 	virtual int update(int ms); // DestructableObject_update (47F5B0)
-	virtual int onContact(int info); // DestructableObject_onContact (47F660)
+	virtual int onContact(CCollision *info); // DestructableObject_onContact (47F660)
 	virtual int destroy(); // DestructableObject_destroy (47F600)
 };
 // ---- end CDestructableObject ----
@@ -1373,22 +1484,19 @@ public:
 };
 // ---- end CMessage ----
 
-// ---- CPhysObjState ----
-// base CSerializable, size 0x78, vtable 0x4f70cc, create 0x452ec0
-class CPhysObjState : public CSerializable {
-	LP_RUNTIME_CLASS()
-public:
-	virtual int serialize(GameVar *node, int save, int flag); // PhysObjState_serialize (453130)
-};
-// ---- end CPhysObjState ----
 
 // ---- CCursorFollower ----
 // base CPhysicalObject, size 0x1E8, vtable 0x4f7168, create 0x454840
 class CCursorFollower : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	CCursorFollower();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CursorFollower_serialize (454930)
 	virtual int update(int ms); // CursorFollower_update (4549D0)
+
+	double _attractParam;		// +472
+	double _frictParam;		// +480
 };
 // ---- end CCursorFollower ----
 
@@ -1407,12 +1515,22 @@ public:
 class CScrollBinder : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	CScrollBinder();
+
 	virtual int serialize(GameVar *node, int save, int flag); // ScrollBinder_serialize (455520)
 	virtual int debugDraw(void *screen, WinPoint *offset); // ScrollBinder_drawDebug (455BD0)
 	virtual int setPosition(int x, int y); // ScrollBinder_setPos (455E70)
-	virtual int attachBody(int a1); // ScrollBinder_attachBody (455600)
+	virtual int attachBody(PhysWorld *world); // ScrollBinder_attachBody (455600)
 	virtual int afterMove(int ms); // ScrollBinder_update (455980)
 	virtual void moveBodyTo(int x, int y); // ScrollBinder_setPos3 (455F10)
+
+	void releaseBody(); // ScrollBinder_releaseBody (455920)
+
+	CPhysObjState _curState;	// +272
+	PhysBody *_body;		// +392
+	PhysGeom *_geom;		// +396
+	PhysJoint *_plane;		// +400
+	float _angle;			// +404
 };
 // ---- end CScrollBinder ----
 
@@ -1421,9 +1539,13 @@ public:
 class CComposite : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	CComposite();
+
 	virtual int serialize(GameVar *node, int save, int flag); // Composite_serialize (456210)
 	virtual int postLoad(); // Composite_updateBounds (456760)
-	virtual int attachBody(int a1); // Composite_attachBody (4564D0)
+	virtual int attachBody(PhysWorld *world); // Composite_attachBody (4564D0)
+
+	Common::Array<CRegion *> _geoms;	// +472: the array of m_aGeoms (data +476, count +480)
 };
 // ---- end CComposite ----
 
@@ -1906,8 +2028,8 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // CAwContactKiller_vf5 (472DF0)
 	virtual int postLoad(); // CAwContactKiller_vf13 (472F70)
 	virtual int restartSound(); // CAwContactKiller_vf15 (472FA0)
-	virtual int attachBody(int a1); // CAwContactKiller_vf22 (472F10)
-	virtual int onContact(int info); // CAwContactKiller_vf24 (472F40)
+	virtual int attachBody(PhysWorld *world); // CAwContactKiller_vf22 (472F10)
+	virtual int onContact(CCollision *info); // CAwContactKiller_vf24 (472F40)
 };
 // ---- end CAwContactKiller ----
 
@@ -1943,7 +2065,7 @@ public:
 class CAwCylinderKiller : public CAwContactKiller {
 	LP_RUNTIME_CLASS()
 public:
-	virtual int attachBody(int a1); // CAwCylinderKiller_vf22 (474BD0)
+	virtual int attachBody(PhysWorld *world); // CAwCylinderKiller_vf22 (474BD0)
 };
 // ---- end CAwCylinderKiller ----
 
@@ -2175,9 +2297,9 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // MovingBlock_drawDebug (47E9E0)
 	virtual int postLoad(); // CMovingBlock_vf13 (47DCB0)
 	virtual int activate(int invId); // MovingBlock_toggle (47EB90)
-	virtual int attachBody(int a1); // CMovingBlock_vf22 (47DEE0)
+	virtual int attachBody(PhysWorld *world); // CMovingBlock_vf22 (47DEE0)
 	virtual int afterMove(int ms); // CMovingBlock_vf23 (47E290)
-	virtual int onContact(int info); // CMovingBlock_vf24 (47E120)
+	virtual int onContact(CCollision *info); // CMovingBlock_vf24 (47E120)
 	virtual int nextItem(); // MovingBlock_nextItem (47E580)
 	virtual int createLine(); // nullsub_1 (401A30)
 	virtual int removeLine(); // nullsub_1 (401A30)
@@ -2289,7 +2411,7 @@ class CBatut : public CPhysicalObject {
 public:
 	virtual int serialize(GameVar *node, int save, int flag); // Batut_serialize (482310)
 	virtual CGameObject *clone(); // Batut_clone (482240)
-	virtual int onContact(int info); // Batut_onContact (4823B0)
+	virtual int onContact(CCollision *info); // Batut_onContact (4823B0)
 };
 // ---- end CBatut ----
 
@@ -2301,7 +2423,7 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // BouncingBullet_serialize (4825E0)
 	virtual int update(int ms); // BouncingBullet_update (4829C0)
 	virtual int postLoad(); // BouncingBullet_postLoad (4826C0)
-	virtual int onContact(int info); // BouncingBullet_onContact (482730)
+	virtual int onContact(CCollision *info); // BouncingBullet_onContact (482730)
 	virtual int isOutOfRange(); // BouncingBullet_returnFalse (4829F0)
 };
 // ---- end CBouncingBullet ----
@@ -2330,9 +2452,9 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // MassiveBullet_onMessage (483380)
 	virtual int update(int ms); // MassiveBullet_update (4833B0)
 	virtual int postLoad(); // MassiveBullet_postLoad (482F50)
-	virtual int attachBody(int a1); // MassiveBullet_attachBody (482F80)
+	virtual int attachBody(PhysWorld *world); // MassiveBullet_attachBody (482F80)
 	virtual int afterMove(int ms); // MassiveBullet_updateBounds (483290)
-	virtual int onContact(int info); // MassiveBullet_onContact (483030)
+	virtual int onContact(CCollision *info); // MassiveBullet_onContact (483030)
 	virtual int takeDamage(int damage, int type); // MassiveBullet_hit (483550)
 };
 // ---- end CMassiveBullet ----
@@ -2358,7 +2480,7 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // ContactDoor_onMessage (483D00)
 	virtual int update(int ms); // ContactDoor_update (483DA0)
 	virtual CGameObject *clone(); // ContactDoor_clone (483BD0)
-	virtual int onContact(int info); // ContactDoor_onContact (483D50)
+	virtual int onContact(CCollision *info); // ContactDoor_onContact (483D50)
 };
 // ---- end CContactDoor ----
 
@@ -2383,7 +2505,7 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // Eater_drawDebug (484630)
 	virtual int postLoad(); // Eater_postLoad (4844B0)
 	virtual int afterMove(int ms); // Eater_updateBounds (484530)
-	virtual int onContact(int info); // Eater_onContact (484750)
+	virtual int onContact(CCollision *info); // Eater_onContact (484750)
 };
 // ---- end CEater ----
 
@@ -2396,7 +2518,7 @@ public:
 	virtual int update(int ms); // VolumeBullet_update (484D20)
 	virtual int debugDraw(void *screen, WinPoint *offset); // VolumeBullet_drawDebug (484D90)
 	virtual int postLoad(); // VolumeBullet_postLoad (484C70)
-	virtual int onContact(int info); // VolumeBullet_onContact (484A20)
+	virtual int onContact(CCollision *info); // VolumeBullet_onContact (484A20)
 	virtual int assign(void *src); // VolumeBullet_copyFrom (484930)
 };
 // ---- end CVolumeBullet ----
@@ -2410,7 +2532,7 @@ public:
 	virtual int update(int ms); // BubblePlatform_update (485310)
 	virtual int postLoad(); // BubblePlatform_postLoad (4852A0)
 	virtual int restartSound(); // BubblePlatform_restartSound (4852F0)
-	virtual int attachBody(int a1); // BubblePlatform_attachBody (485200)
+	virtual int attachBody(PhysWorld *world); // BubblePlatform_attachBody (485200)
 };
 // ---- end CBubblePlatform ----
 
@@ -2489,8 +2611,8 @@ class CPressPart : public CPhysicalObject {
 public:
 	virtual int serialize(GameVar *node, int save, int flag); // PressPart_serialize (486CB0)
 	virtual int update(int ms); // PressPart_update (4871A0)
-	virtual int attachBody(int a1); // PressPart_attachBody (486E10)
-	virtual int onContact(int info); // PressPart_onContact (4870D0)
+	virtual int attachBody(PhysWorld *world); // PressPart_attachBody (486E10)
+	virtual int onContact(CCollision *info); // PressPart_onContact (4870D0)
 };
 // ---- end CPressPart ----
 

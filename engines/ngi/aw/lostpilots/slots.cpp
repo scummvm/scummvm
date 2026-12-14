@@ -59,7 +59,7 @@ int CFloatingPlatform::postLoad() {
 }
 
 // CFloatingPlatform_vf22 (46EB40)
-int CFloatingPlatform::attachBody(int a1) {
+int CFloatingPlatform::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CFloatingPlatform::attachBody (46EB40)");
 	return 0;
 }
@@ -155,7 +155,7 @@ int CAwButton::activate(int invId) {
 }
 
 // CAwButton_vf22 (46F440)
-int CAwButton::attachBody(int a1) {
+int CAwButton::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CAwButton::attachBody (46F440)");
 	return 0;
 }
@@ -491,7 +491,7 @@ int CMovingBlock::activate(int invId) {
 }
 
 // CMovingBlock_vf22 (47DEE0)
-int CMovingBlock::attachBody(int a1) {
+int CMovingBlock::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CMovingBlock::attachBody (47DEE0)");
 	return 0;
 }
@@ -503,7 +503,7 @@ int CMovingBlock::afterMove(int ms) {
 }
 
 // CMovingBlock_vf24 (47E120)
-int CMovingBlock::onContact(int info) {
+int CMovingBlock::onContact(CCollision *info) {
 	warning("STUB/untested: CMovingBlock::onContact (47E120)");
 	return 0;
 }
@@ -663,7 +663,7 @@ CGameObject *CContactDoor::clone() {
 }
 
 // ContactDoor_onContact (483D50)
-int CContactDoor::onContact(int info) {
+int CContactDoor::onContact(CCollision *info) {
 	warning("STUB/untested: CContactDoor::onContact (483D50)");
 	return 0;
 }
@@ -717,7 +717,7 @@ int CAwWeight::update(int ms) {
 }
 
 // CAwWeight_vf22 (473120)
-int CAwWeight::attachBody(int a1) {
+int CAwWeight::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CAwWeight::attachBody (473120)");
 	return 0;
 }
@@ -747,7 +747,7 @@ int CLoc2GravityBullet::serialize(GameVar *node, int save, int flag) {
 }
 
 // CLoc2GravityBullet_vf22 (407230)
-int CLoc2GravityBullet::attachBody(int a1) {
+int CLoc2GravityBullet::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CLoc2GravityBullet::attachBody (407230)");
 	return 0;
 }
@@ -771,7 +771,7 @@ int CLoc2Brick::update(int ms) {
 }
 
 // CLoc2Brick_vf22 (408670)
-int CLoc2Brick::attachBody(int a1) {
+int CLoc2Brick::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CLoc2Brick::attachBody (408670)");
 	return 0;
 }
@@ -783,7 +783,7 @@ int CLoc2Brick::afterMove(int ms) {
 }
 
 // CLoc2Brick_vf24 (4088C0)
-int CLoc2Brick::onContact(int info) {
+int CLoc2Brick::onContact(CCollision *info) {
 	warning("STUB/untested: CLoc2Brick::onContact (4088C0)");
 	return 0;
 }
@@ -825,7 +825,7 @@ int CLoc4BlockDestructor::postLoad() {
 }
 
 // CLoc4BlockDestructor_vf24 (40ED90)
-int CLoc4BlockDestructor::onContact(int info) {
+int CLoc4BlockDestructor::onContact(CCollision *info) {
 	warning("STUB/untested: CLoc4BlockDestructor::onContact (40ED90)");
 	return 0;
 }
@@ -843,7 +843,7 @@ int CDestructableObject::update(int ms) {
 }
 
 // DestructableObject_onContact (47F660)
-int CDestructableObject::onContact(int info) {
+int CDestructableObject::onContact(CCollision *info) {
 	warning("STUB/untested: CDestructableObject::onContact (47F660)");
 	return 0;
 }
@@ -980,13 +980,13 @@ int CAwContactKiller::restartSound() {
 }
 
 // CAwContactKiller_vf22 (472F10)
-int CAwContactKiller::attachBody(int a1) {
+int CAwContactKiller::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CAwContactKiller::attachBody (472F10)");
 	return 0;
 }
 
 // CAwContactKiller_vf24 (472F40)
-int CAwContactKiller::onContact(int info) {
+int CAwContactKiller::onContact(CCollision *info) {
 	warning("STUB/untested: CAwContactKiller::onContact (472F40)");
 	return 0;
 }
@@ -1040,7 +1040,7 @@ int CAwBalance::afterMove(int ms) {
 }
 
 // CAwCylinderKiller_vf22 (474BD0)
-int CAwCylinderKiller::attachBody(int a1) {
+int CAwCylinderKiller::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CAwCylinderKiller::attachBody (474BD0)");
 	return 0;
 }
@@ -1208,7 +1208,7 @@ CGameObject *CBatut::clone() {
 }
 
 // Batut_onContact (4823B0)
-int CBatut::onContact(int info) {
+int CBatut::onContact(CCollision *info) {
 	warning("STUB/untested: CBatut::onContact (4823B0)");
 	return 0;
 }
@@ -1232,7 +1232,7 @@ int CBouncingBullet::postLoad() {
 }
 
 // BouncingBullet_onContact (482730)
-int CBouncingBullet::onContact(int info) {
+int CBouncingBullet::onContact(CCollision *info) {
 	warning("STUB/untested: CBouncingBullet::onContact (482730)");
 	return 0;
 }
@@ -1309,7 +1309,7 @@ int CMassiveBullet::postLoad() {
 }
 
 // MassiveBullet_attachBody (482F80)
-int CMassiveBullet::attachBody(int a1) {
+int CMassiveBullet::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CMassiveBullet::attachBody (482F80)");
 	return 0;
 }
@@ -1321,7 +1321,7 @@ int CMassiveBullet::afterMove(int ms) {
 }
 
 // MassiveBullet_onContact (483030)
-int CMassiveBullet::onContact(int info) {
+int CMassiveBullet::onContact(CCollision *info) {
 	warning("STUB/untested: CMassiveBullet::onContact (483030)");
 	return 0;
 }
@@ -1387,7 +1387,7 @@ int CEater::afterMove(int ms) {
 }
 
 // Eater_onContact (484750)
-int CEater::onContact(int info) {
+int CEater::onContact(CCollision *info) {
 	warning("STUB/untested: CEater::onContact (484750)");
 	return 0;
 }
@@ -1417,7 +1417,7 @@ int CVolumeBullet::postLoad() {
 }
 
 // VolumeBullet_onContact (484A20)
-int CVolumeBullet::onContact(int info) {
+int CVolumeBullet::onContact(CCollision *info) {
 	warning("STUB/untested: CVolumeBullet::onContact (484A20)");
 	return 0;
 }
@@ -1453,7 +1453,7 @@ int CBubblePlatform::restartSound() {
 }
 
 // BubblePlatform_attachBody (485200)
-int CBubblePlatform::attachBody(int a1) {
+int CBubblePlatform::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CBubblePlatform::attachBody (485200)");
 	return 0;
 }
@@ -1489,13 +1489,13 @@ int CPressPart::update(int ms) {
 }
 
 // PressPart_attachBody (486E10)
-int CPressPart::attachBody(int a1) {
+int CPressPart::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CPressPart::attachBody (486E10)");
 	return 0;
 }
 
 // PressPart_onContact (4870D0)
-int CPressPart::onContact(int info) {
+int CPressPart::onContact(CCollision *info) {
 	warning("STUB/untested: CPressPart::onContact (4870D0)");
 	return 0;
 }
@@ -2018,7 +2018,7 @@ int CLoc3Bomb::afterMove(int ms) {
 }
 
 // CLoc3Bomb_vf24 (40A260)
-int CLoc3Bomb::onContact(int info) {
+int CLoc3Bomb::onContact(CCollision *info) {
 	warning("STUB/untested: CLoc3Bomb::onContact (40A260)");
 	return 0;
 }
@@ -2462,7 +2462,7 @@ int CSlugaLine::afterMove(int ms) {
 }
 
 // CSlugaLine_vf24 (4027A0)
-int CSlugaLine::onContact(int info) {
+int CSlugaLine::onContact(CCollision *info) {
 	warning("STUB/untested: CSlugaLine::onContact (4027A0)");
 	return 0;
 }
@@ -2492,7 +2492,7 @@ int CBullet::draw(void *screen, void *offset) {
 }
 
 // CBullet_vf22 (470520)
-int CBullet::attachBody(int a1) {
+int CBullet::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CBullet::attachBody (470520)");
 	return 0;
 }
@@ -2504,7 +2504,7 @@ int CBullet::afterMove(int ms) {
 }
 
 // CBullet_vf24 (4706D0)
-int CBullet::onContact(int info) {
+int CBullet::onContact(CCollision *info) {
 	warning("STUB/untested: CBullet::onContact (4706D0)");
 	return 0;
 }
@@ -2558,7 +2558,7 @@ int CCharacter::draw(void *screen, void *offset) {
 }
 
 // CCharacter_vf22 (464830)
-int CCharacter::attachBody(int a1) {
+int CCharacter::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CCharacter::attachBody (464830)");
 	return 0;
 }
@@ -2629,7 +2629,7 @@ int CHero::afterMove(int ms) {
 }
 
 // CHero_vf24 (4693E0)
-int CHero::onContact(int info) {
+int CHero::onContact(CCollision *info) {
 	warning("STUB/untested: CHero::onContact (4693E0)");
 	return 0;
 }
@@ -3052,17 +3052,6 @@ int CScene::restartSound() {
 	return 0;
 }
 
-// Scene_sortAndCollide (44CBB0)
-int CScene::stepPhysics(int ms) {
-	warning("STUB/untested: CScene::stepPhysics (44CBB0)");
-	return 0;
-}
-
-// Scene_update2 (44C150)
-void CScene::updateFrame(int ms) {
-	warning("STUB/untested: CScene::updateFrame (44C150)");
-}
-
 // Scene_getScrollPos (4489C0)
 void *CScene::getScrollPos(void *out) {
 	warning("STUB/untested: CScene::getScrollPos (4489C0)");
@@ -3093,68 +3082,15 @@ int CPhysicalObject::serialize(GameVar *node, int save, int flag) {
 	return 0;
 }
 
-// PhysicalObject_updateFromBody (4539A0)
-int CPhysicalObject::update(int ms) {
-	warning("STUB/untested: CPhysicalObject::update (4539A0)");
-	return 0;
-}
-
-// PhysicalObject_draw2 (454340)
-int CPhysicalObject::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CPhysicalObject::debugDraw (454340)");
-	return 0;
-}
-
-// PhysicalObject_setPos (453E20)
-int CPhysicalObject::setPosition(int x, int y) {
-	warning("STUB/untested: CPhysicalObject::setPosition (453E20)");
-	return 0;
-}
-
-// PhysicalObject_getPosInt (453EC0)
-void *CPhysicalObject::getPosition(void *out) {
-	warning("STUB/untested: CPhysicalObject::getPosition (453EC0)");
-	return nullptr;
-}
-
-// PhysicalObject_applyState (4541F0)
-int CPhysicalObject::postLoad() {
-	warning("STUB/untested: CPhysicalObject::postLoad (4541F0)");
-	return 0;
-}
-
-// PhysicalObject_draw (453950)
-int CPhysicalObject::draw(void *screen, void *offset) {
-	warning("STUB/untested: CPhysicalObject::draw (453950)");
-	return 0;
-}
-
 // MotionController_defReturn0_b (4545F0)
 int CPhysicalObject::activate(int invId) {
 	warning("STUB/untested: CPhysicalObject::activate (4545F0)");
 	return 0;
 }
 
-// PhysicalObject_attachBody (453F30)
-int CPhysicalObject::attachBody(int a1) {
-	warning("STUB/untested: CPhysicalObject::attachBody (453F30)");
-	return 0;
-}
-
-// PhysicalObject_updateBounds (453A20)
-int CPhysicalObject::afterMove(int ms) {
-	warning("STUB/untested: CPhysicalObject::afterMove (453A20)");
-	return 0;
-}
-
 // nullsub_5 (4516C0)
-int CPhysicalObject::onContact(int info) {
+int CPhysicalObject::onContact(CCollision *info) {
 	return 0;
-}
-
-// PhysicalObject_setPosVel (453D00)
-void CPhysicalObject::setPositionExact(int a1, int a2, double a3, double a4, int a5, int a6) {
-	warning("STUB/untested: CPhysicalObject::setPositionExact (453D00)");
 }
 
 // common_returnFalse (451FC0)
@@ -3163,26 +3099,9 @@ int CPhysicalObject::takeDamage(int damage, int type) {
 	return 0;
 }
 
-// PhysicalObject_setPos3 (454630)
-void CPhysicalObject::moveBodyTo(int x, int y) {
-	warning("STUB/untested: CPhysicalObject::moveBodyTo (454630)");
-}
-
-// PhysicalObject_getRect (453EF0)
-void *CPhysicalObject::getGridRect(void *out) {
-	warning("STUB/untested: CPhysicalObject::getGridRect (453EF0)");
-	return nullptr;
-}
-
 // Line_serialize (454D80)
 int CLine::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLine::serialize (454D80)");
-	return 0;
-}
-
-// Line_vfn8 (455100)
-int CLine::update(int ms) {
-	warning("STUB/untested: CLine::update (455100)");
 	return 0;
 }
 
@@ -3198,23 +3117,6 @@ int CLine::draw(void *screen, void *offset) {
 	return 0;
 }
 
-// Line_attachBody (454E00)
-int CLine::attachBody(int a1) {
-	warning("STUB/untested: CLine::attachBody (454E00)");
-	return 0;
-}
-
-// Line_updateBounds (455110)
-int CLine::afterMove(int ms) {
-	warning("STUB/untested: CLine::afterMove (455110)");
-	return 0;
-}
-
-// Line_setPos3 (455270)
-void CLine::moveBodyTo(int x, int y) {
-	warning("STUB/untested: CLine::moveBodyTo (455270)");
-}
-
 // PhysObjState_serialize (453130)
 int CPhysObjState::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPhysObjState::serialize (453130)");
@@ -3224,12 +3126,6 @@ int CPhysObjState::serialize(GameVar *node, int save, int flag) {
 // CursorFollower_serialize (454930)
 int CCursorFollower::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CCursorFollower::serialize (454930)");
-	return 0;
-}
-
-// CursorFollower_update (4549D0)
-int CCursorFollower::update(int ms) {
-	warning("STUB/untested: CCursorFollower::update (4549D0)");
 	return 0;
 }
 
@@ -3245,44 +3141,9 @@ int CScrollBinder::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// ScrollBinder_setPos (455E70)
-int CScrollBinder::setPosition(int x, int y) {
-	warning("STUB/untested: CScrollBinder::setPosition (455E70)");
-	return 0;
-}
-
-// ScrollBinder_attachBody (455600)
-int CScrollBinder::attachBody(int a1) {
-	warning("STUB/untested: CScrollBinder::attachBody (455600)");
-	return 0;
-}
-
-// ScrollBinder_update (455980)
-int CScrollBinder::afterMove(int ms) {
-	warning("STUB/untested: CScrollBinder::afterMove (455980)");
-	return 0;
-}
-
-// ScrollBinder_setPos3 (455F10)
-void CScrollBinder::moveBodyTo(int x, int y) {
-	warning("STUB/untested: CScrollBinder::moveBodyTo (455F10)");
-}
-
 // Composite_serialize (456210)
 int CComposite::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CComposite::serialize (456210)");
-	return 0;
-}
-
-// Composite_updateBounds (456760)
-int CComposite::postLoad() {
-	warning("STUB/untested: CComposite::postLoad (456760)");
-	return 0;
-}
-
-// Composite_attachBody (4564D0)
-int CComposite::attachBody(int a1) {
-	warning("STUB/untested: CComposite::attachBody (4564D0)");
 	return 0;
 }
 

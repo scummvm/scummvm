@@ -291,6 +291,7 @@ MODULE_OBJS = \
 	aw/lostpilots/core.o \
 	aw/lostpilots/project.o \
 	aw/lostpilots/physics.o \
+	aw/lostpilots/physobject.o \
 	aw/lostpilots/scene.o \
 	aw/lostpilots/ui.o \
 	aw/lostpilots/dialogs.o \
