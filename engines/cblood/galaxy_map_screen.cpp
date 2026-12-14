@@ -25,39 +25,48 @@
 
 namespace CBlood {
 
+bool GalaxyMapScreen::loadMap() {
+	if (!_resource.empty()) return true;
+	if (_resources.loadFile("BLOOD_K", _resource, _host) && _resource.size() >= 0x5022) return true;
+	_resource.clear();
+	return false;
+}
+
 bool GalaxyMapScreen::open() {
-	if (_resource.empty()) {
-		if (!_resources.loadFile("BLOOD_K", _resource, _host) || _resource.size() < 0x5022) {
-			_resource.clear();
-			GUI::MessageDialog(_("Could not load BLOOD_K.")).runModal();
-			_host.requestCockpit();
-			return false;
-		}
+	if (!loadMap()) {
+		GUI::MessageDialog(_("Could not load BLOOD_K.")).runModal();
+		_host.requestCockpit();
+		return false;
 	}
 	_panel.pointerButtonLatch = 0;
 	_panel.updateButtons(0x20);
 	_panel.revealFrame = 57;
 	_host.showRing(true);
-	animateStrips();
-	uint16 colors[16];
-	for (uint i = 0; i < 16; ++i) colors[i] = _resources.readU16(0x18002 + i * 2);
-	_renderer.splitPalette = false;
-	_renderer.setPalette(colors);
+	if (_host.atariDrawTiming()) {
+		animateStrips();
+		setMapPalette();
+	}
 	queue(kBackground);
 	_sound.startSpeech(0x1cfea);
-	queue(kVertical, byte(_state.mapPlanet));
-	queue(kHorizontal, byte(_state.mapPlanet >> 8));
+	if (_host.atariDrawTiming()) {
+		queue(kVertical, byte(_state.mapPlanet));
+		queue(kHorizontal, byte(_state.mapPlanet >> 8));
+	}
 	_panel.handRows = 38;
 	_panel.cursorYClamp = 188;
 	_host.waitForDraw();
 	_keyboardReadout = false;
 	_countdown = 4;
-	_nextUpdate = _host.millis();
 	_paceRemainder = 0;
-	_foreground = true;
-	_host.enableKeymap("cblood-map", true);
+	resumeMap();
 	debug(1, "cblood: galaxy map ready %u,%u", byte(_state.mapPlanet), byte(_state.mapPlanet >> 8));
 	return !_host.shouldQuit();
+}
+
+void GalaxyMapScreen::resumeMap() {
+	_nextUpdate = _host.millis();
+	_foreground = true;
+	_host.enableKeymap("cblood-map", true);
 }
 
 void GalaxyMapScreen::close() {
@@ -95,26 +104,50 @@ void GalaxyMapScreen::animateStrips() {
 }
 
 void GalaxyMapScreen::render() {
+	if (_draw == kBackground && !_host.atariDrawTiming()) {
+		const uint placements = _resources.readU16(0x17e7c) + 1;
+		for (uint i = 0; i < placements; ++i) {
+			_stripOffset = _resources.readU16(0x17e7e + i * 4);
+			_stripColumns = _resources.readU16(0x17e80 + i * 4) + 1;
+			drawMap(kStrip, 3);
+		}
+		drawMap(kBackground, 0);
+		drawMap(kVertical, byte(_state.mapPlanet));
+		drawMap(kHorizontal, byte(_state.mapPlanet >> 8));
+		return;
+	}
+	drawMap(_draw, _value);
+}
+
+void GalaxyMapScreen::setMapPalette() {
+	uint16 colors[16];
+	for (int i = 0; i < 16; ++i) colors[i] = _resources.readU16(0x18002 + i * 2);
+	_renderer.splitPalette = false;
+	_renderer.setPalette(colors);
+}
+
+void GalaxyMapScreen::drawMap(MapDraw job, uint value) {
 	byte *screen = _renderer.screen;
 	const byte *backing = &_resource[0x22];
-	switch (_draw) {
+	switch (job) {
 	case kStrip:
 		for (uint row = 0; row < 5; ++row)
 			for (uint column = 0; column < _stripColumns; ++column)
-				_resources.readResource(0x18174 + _value * 40 + row * 8,
+				_resources.readResource(0x18174 + value * 40 + row * 8,
 					screen + _stripOffset + row * 160 + column * 8, 8);
 		break;
 	case kBackground:
 		memcpy(screen + 0xb40, backing, 20480);
+		if (!_host.atariDrawTiming()) setMapPalette();
 		break;
 	case kVertical:
 	case kHorizontal: {
 		byte panels[16 * 160];
 		memcpy(panels, screen + 21 * 160, sizeof(panels));
-		if (_draw == kVertical)
-			_markers.vertical(screen, backing, _value);
+		if (job == kVertical)
+			_markers.vertical(screen, backing, value);
 		else
-			_markers.horizontal(screen, backing, _value);
+			_markers.horizontal(screen, backing, value);
 		// Keep crosshairs behind the readout panels.
 		for (uint y = 21; y <= 36; ++y) {
 			for (uint x = 0; x < 320; x += 16) {
@@ -195,9 +228,11 @@ void GalaxyMapScreen::handleInput() {
 	const uint y = _panel.cursorY & 255;
 	int hit = -1;
 	for (uint i = 0; i < 4; ++i) {
-		uint address = 0x188b4 + i * 8;
+		const uint address = 0x188b4 + i * 8;
+		const uint extraRows = i == 1 && !_host.atariDrawTiming() ? 4 : 0;
+		const uint maxY = _resources.readU8(address + 3) + extraRows;
 		if (x >= _resources.readU8(address) && x <= _resources.readU8(address + 1) &&
-		    y >= _resources.readU8(address + 2) && y <= _resources.readU8(address + 3)) {
+		    y >= _resources.readU8(address + 2) && y <= maxY) {
 			hit = i;
 			break;
 		}

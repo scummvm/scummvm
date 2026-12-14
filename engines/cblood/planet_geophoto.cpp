@@ -36,6 +36,15 @@ void PlanetScreen::showGeophotoPalette() {
 	_renderer.setPlanetPalette(palette);
 }
 
+void PlanetScreen::drawScanPass() {
+	while (_scan.group < 20) {
+		_scan.sample(_terrain + 4);
+		_scan.draw(_renderer.screen, _planetColors);
+	}
+	showGeophotoPalette();
+	_scan.begin(_planetState + 30);
+}
+
 void PlanetScreen::startGeophoto() {
 	_panel.revealFrame = 0;
 	_panel.cursorYClamp = 54;
@@ -55,6 +64,7 @@ void PlanetScreen::startGeophoto() {
 	_scan.mode = 0;
 	showGeophotoPalette();
 	_scan.begin(_planetState + 30);
+	if (!_atariDrawTiming) drawScanPass();
 	_scanTime = _host.millis();
 	_scanWork = 0;
 	_scanRows = 0;
@@ -75,6 +85,7 @@ void PlanetScreen::updateGeophoto(uint32 now) {
 	const uint speech = _sound.isPlaying();
 	const uint64 rate = uint64(8021247) * unit / (uint64(cycles[_scan.mode != 0][speech]) * 1000);
 	_scanWork += uint64(elapsed) * rate;
+	if (!_atariDrawTiming && (_panel.pointerButtonLatch & 2)) _scanWork = unit;
 	while (_scanActive) {
 		const uint64 sampleCost = unit * sampleCycles[_scan.mode != 0][speech] / cycles[_scan.mode != 0][speech];
 		if (_scanWork < sampleCost) return;
@@ -98,6 +109,11 @@ void PlanetScreen::updateGeophoto(uint32 now) {
 			_panel.pointerButtonLatch &= ~2;
 			if (scanHit(0x1b4de)) {
 				_scan.mode ^= 1;
+				if (!_atariDrawTiming) {
+					_scan.begin(_planetState + 30);
+					drawScanPass();
+					return;
+				}
 				debug(1, "cblood: Geophoto mode=%u", _scan.mode);
 			} else if (scanHit(0x1b4e6)) {
 				_scanActive = false;

@@ -46,12 +46,6 @@ Common::Error CBloodEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	if (!canLoadGameStateCurrently() || !_screens->readSave(*stream)) return Common::kReadingFailed;
 	return Common::kNoError;
 }
-Common::Error CBloodEngine::loadGameState(int slot) {
-	Common::Error result = Engine::loadGameState(slot);
-	if (result.getCode() != Common::kNoError) return result;
-	if (!_state.restoreNativeClock(getTotalPlayTime()) || !_screens->finishLoad()) return Common::kReadingFailed;
-	return Common::kNoError;
-}
 Common::Error CBloodEngine::run() {
 	ConfMan.registerDefault("simulate_protection_failure", false);
 	_state.setProtectionFailure(ConfMan.getBool("simulate_protection_failure"));
@@ -71,6 +65,7 @@ Common::Error CBloodEngine::run() {
 	if (!_screens->runStartup())
 		return shouldQuit() ? Common::kNoError : Common::kReadingFailed;
 	while (!shouldQuit()) {
+		if (!_screens->finishLoad()) return Common::kReadingFailed;
 		_screens->handleInput();
 		_screens->waitFrame();
 	}

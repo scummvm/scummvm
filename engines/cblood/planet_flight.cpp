@@ -35,6 +35,7 @@ static const uint32 kDescentFrameMs = 79;
 static const uint32 kDescentPacketMs = 10;
 
 void PlanetScreen::startFlight(bool reactivation) {
+	_landingVoice = false;
 	if (reactivation) {
 		_sound.startSpeech(0x1d02c);
 		_host.showRing(false, true);
@@ -49,20 +50,14 @@ void PlanetScreen::startFlight(bool reactivation) {
 	_panel.pointerButton = _panel.pointerButtonLatch = 0;
 	if (!_flight.deploy(READ_BE_UINT32(_planetState + 24), _state.alienState, _state.localSeed))
 		error("CBlood: invalid OORXX terrain variation table");
+	if (!_atariDrawTiming) {
+		_renderer.splitPalette = false;
+		_renderer.setPalette(_renderer.palettes[2]);
+	}
 	_host.queueDraw(kRestore);
 	_panel.updateButtons(0);
 	_host.queueDraw(kFlightBackup);
-	const uint placements = _resources.readU16(0x17e86) + 1;
-	for (uint i = 0; i < placements && !_host.shouldQuit(); ++i) {
-		const uint16 offset = _resources.readU16(0x17e88 + i * 4);
-		const uint16 columns = _resources.readU16(0x17e8a + i * 4) + 1;
-		for (uint frame = 0; frame < 6 && !_host.shouldQuit(); ++frame) {
-			_panel.queueFlightStrip(offset, columns, frame % 3);
-			_panel.frameWait = 0;
-			_host.waitForDraw();
-		}
-		_panel.queueFlightStrip(offset, columns, 3);
-	}
+	if (_atariDrawTiming) drawWindowStrips(0x17e86);
 	_host.waitForDraw();
 	if (_host.shouldQuit()) return;
 	if (_panel.handActive) _panel.restoreHand();
@@ -88,7 +83,7 @@ void PlanetScreen::startFlight(bool reactivation) {
 	for (int i = 0; i < 16; ++i) palette[i] = _resources.readU16(0x18042 + i * 2);
 	_renderer.splitPalette = false;
 	_renderer.setPalette(palette);
-	while (!_host.shouldQuit() && _host.millis() - initStart < kFlightSetupMs) {
+	while (_atariDrawTiming && !_host.shouldQuit() && _host.millis() - initStart < kFlightSetupMs) {
 		_host.pumpFrames();
 		_host.delay(1);
 	}
@@ -98,7 +93,15 @@ void PlanetScreen::startFlight(bool reactivation) {
 	_flightButtons = 0;
 	_flightFeedbackPending = false;
 	_flightFeedbackFrames = -1;
-	if (reactivation) _flight.beginReactivation(kTos104MfpVectorHigh);
+	if (reactivation) {
+		_flight.beginReactivation(kTos104MfpVectorHigh);
+		if (!_atariDrawTiming) {
+			// Preview the first frame without advancing the canyon or interrupting speech.
+			Common::ScopedPtr<FlightModel> preview(new FlightModel(_flight));
+			if (FlightLoop::project(*preview) == FlightLoop::kProjected)
+				FlightIndicators::blit(_renderer.screen, preview->overlay);
+		}
+	}
 	_flightStage = reactivation ? kReactivationSpeech : kLandingSpeech;
 	_flightNextFrame = _host.millis();
 	_host.enableKeymap("cblood", false);
@@ -120,7 +123,11 @@ void PlanetScreen::sendFlightPacket() {
 	_flightButtons = 0;
 	const uint16 previousSpeed = READ_BE_UINT16(_flight.flight + 8);
 	_flight.applyPacket(packet, 0x100);
-	_sound.writeFlightPsg(_flight.psg);
+	if (_landingVoice && !_sound.isPlaying()) {
+		_landingVoice = false;
+		_sound.setFlightIdle();
+	}
+	if (!_landingVoice) _sound.writeFlightPsg(_flight.psg);
 	if (READ_BE_UINT16(_flight.flight + 8) != previousSpeed)
 		debug(1, "cblood: OORXX speed %u", READ_BE_UINT16(_flight.flight + 8));
 }
@@ -267,15 +274,15 @@ void PlanetScreen::updateFlight(uint32 now) {
 			if (finished) beginSceneryWipe(now);
 			else _flightNextFrame += 76;
 		} else if (_flightStage == kSceneryWipe) {
-			const bool finished = FlightScenery::stepWipe(_renderer.screen, _flight.overlay, _flight.field,
-				_flight.records, _flight.flight, _scenerySpans, _scenerySpan, _sceneryRows,
-				_sceneryWorkspace, _sceneryThresholds, _flight.sceneryBaseline, _flight.terrain.seed, _sceneryRow);
-			if (finished) {
-				_flightStage = kSceneryComplete;
-				_flightNextFrame = now + 160;
-				debug(1, "cblood: OORXX scenery wipe complete");
+			if (!FlightScenery::stepWipe(_renderer.screen, _flight.overlay, _flight.field,
+					_flight.records, _flight.flight, _scenerySpans, _scenerySpan, _sceneryRows,
+					_sceneryWorkspace, _sceneryThresholds, _flight.sceneryBaseline, _flight.terrain.seed, _sceneryRow)) {
+				_flightNextFrame += 29;
+				return;
 			}
-			else _flightNextFrame += 29;
+			_flightStage = kSceneryComplete;
+			_flightNextFrame = now + 160;
+			debug(1, "cblood: OORXX scenery wipe complete");
 		} else if (_sceneryResume) {
 			if (!_host.keyAction()) return;
 			for (int row = 0; row < 127; ++row) {
@@ -299,16 +306,18 @@ void PlanetScreen::updateFlight(uint32 now) {
 		_flightNextFrame = now;
 	}
 	if (_flightStage == kLandingSpeech) {
-		if (_sound.isPlaying()) return;
+		if (_atariDrawTiming && _sound.isPlaying()) return;
 		_flight.beginDescent();
 		FlightIndicators::blit(_renderer.screen, _flight.overlay);
 		showFlightFrame(false);
 		_flightStage = kDescentWait;
 	}
 	if (_flightStage == kDescentWait) {
-		if (_sound.isPlaying()) return;
-		_sound.setFlightIdle();
-		_flightNextFrame = now + kDescentFirstFrameMs;
+		const bool speaking = _sound.isPlaying();
+		if (_atariDrawTiming && speaking) return;
+		_landingVoice = !_atariDrawTiming && speaking;
+		if (!_landingVoice) _sound.setFlightIdle();
+		_flightNextFrame = _atariDrawTiming ? now + kDescentFirstFrameMs : now;
 		_flightStage = kDescent;
 	}
 	if (_flightStage == kDescentPacket) {
@@ -413,13 +422,13 @@ void PlanetScreen::beginContact() {
 		_flightStage = kContactRejected;
 		return;
 	}
-	_host.queueDraw(kUpcomEntryRestore);
+	if (_atariDrawTiming) _host.queueDraw(kUpcomEntryRestore);
 	byte flightPalette[32];
 	for (int i = 0; i < 16; ++i)
 		WRITE_BE_UINT16(flightPalette + i * 2, _renderer.currentPalette[i]);
 	_renderer.setAlternatePalette(flightPalette, 18, 106);
 	_renderer.splitPalette = true;
-	animateUpcomStrips();
+	if (_atariDrawTiming) drawWindowStrips(0x17e6e);
 	if (_host.shouldQuit()) return;
 	auto abortContact = [this]() {
 		if (!_host.shouldQuit()) leaveContact();
@@ -471,6 +480,7 @@ void PlanetScreen::beginContact() {
 }
 
 int PlanetScreen::dispatchUpcomInput(uint16 &x, uint16 &y) {
+	_scrollDirection = 0;
 	const int action = UpcomPanel::hitTest(_upcomActions, sizeof(_upcomActions),
 		_panel.cursorX, _panel.cursorY, _panel.pointerButtonLatch, x, y);
 	if (action == -2) error("CBlood: invalid UPCOM action table");
@@ -501,7 +511,13 @@ int PlanetScreen::dispatchUpcomInput(uint16 &x, uint16 &y) {
 		if (clicked) _host.queueDraw(kUpcomOption);
 		return kUpcomHandled;
 	}
-	if (action == 6 || action == 7) scrollUpcomDictionary(action == 7);
+	if (action == 6 || action == 7) {
+		if (_atariDrawTiming) scrollUpcomDictionary(action == 7);
+		else {
+			_scrollDirection = action == 7 ? 1 : -1;
+			_panel.pointerButtonLatch = 0;
+		}
+	}
 	if (action == 5) {
 		if (_panel.pointerButton) {
 			int16 relative = int16(uint16((x & 0xff00) | byte(x - _upcomActions[42])) - 8);
@@ -580,6 +596,13 @@ int PlanetScreen::dispatchUpcomInput(uint16 &x, uint16 &y) {
 	return action;
 }
 
+void PlanetScreen::tickUpcomScroll() {
+	const int direction = _scrollDirection;
+	_scrollDirection = 0;
+	if (direction && _flightStage == kUpcomOwner && !_upcomDispatching)
+		scrollUpcomDictionary(direction > 0);
+}
+
 void PlanetScreen::scrollUpcomDictionary(bool forward) {
 	_panel.pointerButtonLatch = 0;
 	uint16 base = _upcomDictionaryBase;
@@ -599,14 +622,19 @@ void PlanetScreen::scrollUpcomDictionary(bool forward) {
 			if (int16(base) < 2) return;
 		}
 	}
+	// The incoming right edge belongs to the old viewport's next column.
+	const bool rightEdge = forward && !_atariDrawTiming;
+	const uint16 sourceBase = rightEdge ? _upcomDictionaryBase : base;
+	const uint16 sourcePhase = rightEdge ? _upcomDictionaryPhase : phase;
 	_upcomDictionaryBase = base;
 	_upcomDictionaryPhase = phase;
-	_host.waitForDraw();
+	if (_atariDrawTiming) _host.waitForDraw();
 	if (_host.shouldQuit()) return;
-	_upcomScrollPhase = phase;
-	_upcomScrollOffset = 0x100 + uint32(base) * 38;
+	_upcomScrollPhase = sourcePhase;
+	_upcomScrollOffset = 0x100 + uint32(sourceBase) * 38;
 	_upcomScrollForward = forward;
-	_host.queueDraw(kUpcomScroll);
+	if (_atariDrawTiming) _host.queueDraw(kUpcomScroll);
+	else drawUpcomScroll();
 }
 
 void PlanetScreen::teleportUpcomAlien() {
@@ -624,6 +652,8 @@ void PlanetScreen::teleportUpcomAlien() {
 	restoreContact(true);
 	_state.alienOffset = 0xffff;
 	_sound.startSpeech(0x1d008);
+	// Finish the button draw before staging the full alien in the screen buffer.
+	if (!_atariDrawTiming) _host.waitForDraw();
 	for (uint i = 0; i < 8; ++i) _renderer.palettes[2][i] = READ_BE_UINT16(_upcomVisualChunk + i * 2);
 	_renderer.setPalette(_renderer.palettes[2]);
 	WRITE_BE_UINT32(_upcomVisualChunk + 0x10, READ_BE_UINT32(_upcomVisualChunk + 0x1c));
@@ -666,12 +696,16 @@ bool PlanetScreen::finishLoadedGame() {
 		_panel.cursorYClamp = 0x6d;
 		return false;
 	}
-	applyUpcomPalettes();
+	if (_atariDrawTiming) applyUpcomPalettes();
 	bool success = UpcomVisual::prepareCarried(_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual,
 		_renderer.palettes[2]) && UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
 		_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
 			return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
 		}, &_state.planetRandom);
+	if (!_atariDrawTiming) {
+		_renderer.splitPalette = false;
+		_renderer.setPalette(_renderer.palettes[2]);
+	}
 	_panel.cursorYClamp = 0x6d;
 	return success;
 }
@@ -709,6 +743,11 @@ void PlanetScreen::showTorkaEnding() {
 	_state.forceHandTremor = 0xffff;
 	_panel.requestClockRefresh();
 	_panel.pollGameClock();
+	if (!_atariDrawTiming) {
+		_state.handMotion.refresh(0, _state.bloodDeadline, _state.forceHandTremor);
+		_host.holdEnding();
+		return;
+	}
 	for (int i = 0; i < 4 && !_host.shouldQuit(); ++i) {
 		_panel.updateButtons(0x3fc);
 		_panel.updateButtons(0);
@@ -725,22 +764,21 @@ void PlanetScreen::sweepUpcomChamber() {
 		error("CBlood: invalid UPCOM chamber save");
 	UpcomPanel::beginChamberSweep(_upcomChamberBand);
 	for (int i = 0; i < 31 && !_host.shouldQuit(); ++i) {
-		_host.queueDraw(kUpcomChamberClear);
+		if (_atariDrawTiming) _host.queueDraw(kUpcomChamberClear);
 		_host.queueDraw(kUpcomChamberBand);
 		UpcomPanel::advanceChamberSweep(_upcomChamberBand);
 	}
 }
 
 void PlanetScreen::drawUpcomChamber(bool band) {
-	if (band) {
-		if (!UpcomPanel::drawChamberBand(_renderer.screen, sizeof(_renderer.screen),
-				_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomChamberBand))
-			error("CBlood: invalid UPCOM chamber band");
-	} else {
+	if (!band || !_atariDrawTiming) {
 		if (!UpcomPanel::clearChamber(_renderer.screen, sizeof(_renderer.screen),
 				_renderer.cockpit + 0x1af8, sizeof(_renderer.cockpit) - 0x1af8, 160))
 			error("CBlood: invalid UPCOM chamber background");
 	}
+	if (band && !UpcomPanel::drawChamberBand(_renderer.screen, sizeof(_renderer.screen),
+			_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomChamberBand))
+		error("CBlood: invalid UPCOM chamber band");
 }
 
 void PlanetScreen::drawUpcomOption() {
@@ -772,31 +810,45 @@ void PlanetScreen::applyUpcomPalettes() {
 	_renderer.splitPalette = true;
 }
 
-void PlanetScreen::animateUpcomStrips() {
-	const uint placements = uint(_resources.readU16(0x17e6e)) + 1;
+void PlanetScreen::drawWindowStrips(uint32 table) {
+	const uint placements = uint(_resources.readU16(table)) + 1;
+	byte pattern[40];
+	if (!_atariDrawTiming) _resources.readResource(0x181ec, pattern, sizeof(pattern));
 	for (uint i = 0; i < placements && !_host.shouldQuit(); ++i) {
-		const uint16 offset = _resources.readU16(0x17e70 + i * 4);
-		const uint16 columns = _resources.readU16(0x17e72 + i * 4) + 1;
+		const uint16 offset = _resources.readU16(table + 2 + i * 4);
+		const uint16 columns = _resources.readU16(table + 4 + i * 4) + 1;
+		if (!_atariDrawTiming) {
+			UpcomPanel::drawStrip(_renderer.screen, offset, columns, pattern);
+			continue;
+		}
 		for (uint frame = 0; frame < 6 && !_host.shouldQuit(); ++frame) {
 			_panel.queueFlightStrip(offset, columns, frame % 3);
 			_panel.frameWait = 0;
-			while (int16(_panel.frameWait) >= 0 && !_host.shouldQuit()) _host.waitFrame();
+			_host.waitForDraw();
 		}
 		if (!_host.shouldQuit()) _panel.queueFlightStrip(offset, columns, 3);
 	}
 }
 
 void PlanetScreen::startUpcomPanel() {
-	_host.queueDraw(kUpcomInitialMouth);
+	if (_atariDrawTiming) _host.queueDraw(kUpcomInitialMouth);
 	_panel.cursorYClamp = 89;
 	_upcomMarkerDestination = -1;
-	_host.queueDraw(kUpcomDictionary);
+	if (_atariDrawTiming) _host.queueDraw(kUpcomDictionary);
 	memset(_upcomSession.text, 0, 8);
 	_upcomCursorDestination = -1;
-	_host.queueDraw(kUpcomInitialReplyRow);
-	_host.queueDraw(kUpcomSentenceRow);
+	if (_atariDrawTiming) {
+		_host.queueDraw(kUpcomInitialReplyRow);
+		_host.queueDraw(kUpcomSentenceRow);
+	}
 	_upcomQueuedCursor = _upcomSession.cursor > 7 ? 7 : _upcomSession.cursor;
-	_host.queueDraw(kUpcomSentenceCursor);
+	if (_atariDrawTiming) {
+		_host.queueDraw(kUpcomSentenceCursor);
+	} else {
+		_host.queueDraw(kUpcomEntryRestore);
+		_host.waitForDraw();
+		if (_host.shouldQuit()) return;
+	}
 	if (!UpcomVisual::initializeCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual) ||
 			!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
 				_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
@@ -806,7 +858,7 @@ void PlanetScreen::startUpcomPanel() {
 }
 
 void PlanetScreen::drawUpcomDictionary() {
-	_host.queueDraw(kUpcomMarker);
+	if (_atariDrawTiming) _host.queueDraw(kUpcomMarker);
 	if (!UpcomPanel::redrawDictionary(_renderer.screen, sizeof(_renderer.screen), _upcomIconWork,
 			sizeof(_upcomIconWork), _upcomDictionaryBase, _upcomDictionaryPhase, _panel.pointerButtonLatch))
 		error("CBlood: invalid UPCOM dictionary redraw");
@@ -909,6 +961,7 @@ void PlanetScreen::drawUpcomSentence(bool cursor) {
 
 void PlanetScreen::restoreUpcomReply() {
 	UpcomPanel::restore(_renderer.screen, _flightBackup, 0x968, 0, 19, 91);
+	_replyShowsOorxx = _panel.revealFrame >= 57;
 }
 
 void PlanetScreen::submitUpcom(bool resume) {
@@ -1025,12 +1078,23 @@ void PlanetScreen::drawUpcomGlyph(bool first) {
 void PlanetScreen::backupFlightBackground() {
 	for (int row = 0; row < 185; ++row)
 		memcpy(_flightBackup + row * 152, _renderer.screen + 0x968 + row * 160, 152);
+	if (!_atariDrawTiming) drawWindowStrips(0x17e86);
 }
 
 void PlanetScreen::restoreUpcomEntry() {
 	if (!UpcomPanel::restoreEntry(_renderer.screen, sizeof(_renderer.screen), _flightBackup,
 			sizeof(_flightBackup), _flightBackupTail, sizeof(_flightBackupTail)))
 		error("CBlood: invalid UPCOM entry background");
+	if (!_atariDrawTiming) {
+		drawWindowStrips(0x17e6e);
+		drawUpcomMouth(true);
+		drawUpcomDictionary();
+		drawUpcomMarker();
+		drawUpcomReplyRow(true);
+		drawUpcomSentence(false);
+		drawUpcomSentence(true);
+		_panel.frameWait = 0xffff;
+	}
 }
 
 void PlanetScreen::restoreFlightBackground() {
@@ -1045,10 +1109,15 @@ void PlanetScreen::restoreContact(bool refreshAlien) {
 		const uint16 packed = uint16(_state.dialogue[byteOffset]) | (uint16(_state.dialogue[byteOffset + 1]) << 8);
 		_state.alienState = (packed >> (bitOffset & 7)) & 0x1f;
 	}
-	_panel.revealFrame = 0;
-	if (_resources.bloodM.size() < 0x1582 + 928 ||
-		!UpcomPanel::patchExit(_flightBackup, sizeof(_flightBackup), &_resources.bloodM[0x1582], _resources.bloodM.size() - 0x1582))
-		error("CBlood: invalid contact return image");
+	if (_replyShowsOorxx) {
+		_panel.revealFrame = 59;
+	} else {
+		_panel.revealFrame = 0;
+		if (_resources.bloodM.size() < 0x1582 + 928 ||
+			!UpcomPanel::patchExit(_flightBackup, sizeof(_flightBackup), &_resources.bloodM[0x1582], _resources.bloodM.size() - 0x1582))
+			error("CBlood: invalid contact return image");
+	}
+	_replyShowsOorxx = false;
 	memcpy(_renderer.backup + 0x960, _flightBackup, 21600);
 	_host.queueDraw(kFlightRestore);
 	_renderer.splitPalette = false;

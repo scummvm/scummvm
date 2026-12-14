@@ -52,7 +52,7 @@ void ScreenController::saveLoad() {
 	_panel.pollGameClock();
 	_engine.saveGameDialog();
 }
-bool ScreenController::shouldQuit() const { return _engine.shouldQuit(); }
+bool ScreenController::shouldQuit() const { return _engine.shouldQuit() || !_loadData.empty(); }
 uint32 ScreenController::millis() const { return _system.getMillis(); }
 uint32 ScreenController::playTime() const { return _engine.getTotalPlayTime(); }
 void ScreenController::delay(uint32 milliseconds) { _system.delayMillis(milliseconds); }
@@ -99,29 +99,40 @@ void ScreenController::enableKeymap(const char *id, bool enabled) {
 }
 void ScreenController::startFrames() { _clockActive = true; resyncFrame(); }
 void ScreenController::resyncFrame() { _nextFrame = millis() + 20; }
-bool ScreenController::serviceLoading() { pumpFrames(); return !shouldQuit(); }
+bool ScreenController::serviceLoading() {
+	if (!_loading) pumpFrames();
+	return !shouldQuit();
+}
 bool ScreenController::runStartup() {
 	_active = &_startup;
-	return _startup.runStartup();
+	return _startup.runStartup() || !_loadData.empty();
 }
 void ScreenController::activate(Screen &screen) {
 	Screen *previous = _active;
 	_active = nullptr;
 	if (previous) previous->close();
-	if (screen.open()) _active = &screen;
+	if (screen.open() || !_loadData.empty()) _active = &screen;
 }
-void ScreenController::showPlanet() { activate(_planet); }
+void ScreenController::showPlanet() {
+	_gameReady = true;
+	activate(_planet);
+}
 void ScreenController::handleInput() {
+	if (_ending) {
+		if (!hasPendingDraw() && !shouldQuit())
+			_panel.updateButtons(_panel.buttonMask ? 0 : 0x3fc);
+		return;
+	}
 	if (_nextScreen) {
 		Screen *next = _nextScreen;
 		_nextScreen = nullptr;
 		activate(*next);
 	}
-	if (_active) _active->handleInput();
+	if (_active && !shouldQuit()) _active->handleInput();
 }
 void ScreenController::pollInput() {
 	Common::Event event;
-	while (_events.pollEvent(event)) {
+	while (!shouldQuit() && _events.pollEvent(event)) {
 		latchKey(event);
 		_panel.handleEvent(event);
 		if (_active) _active->handleEvent(event);
@@ -131,23 +142,32 @@ void ScreenController::pollInput() {
 void ScreenController::pumpFrames() {
 	if (!_clockActive) return;
 	pollInput();
-	uint32 now = millis();
-	while (!shouldQuit() && int32(now - _nextFrame) >= 0) {
+	if (shouldQuit()) return;
+	const uint32 now = millis();
+	const bool native = atariDrawTiming();
+	if (!native && int32(now - _nextFrame) > 100)
+		_nextFrame = now - 100;
+	while (int32(now - _nextFrame) >= 0) {
+		const uint32 frame = _nextFrame;
 		if (_active == &_planet) _planet.tickFlightInput();
-		if (_active) _active->update(_nextFrame);
+		if (_active) _active->update(frame);
+		if (shouldQuit() || (!native && _nextFrame != frame)) return;
 		_nextFrame += 20;
 		tickFrame();
+		if (shouldQuit() || (!native && int32(now - _nextFrame) >= 0)) return;
 	}
 	if (_active) _active->update(now);
 }
 
 void ScreenController::waitFrame() {
-	if (_map.ownsFrames()) return;
+	if (shouldQuit() || _map.ownsFrames()) return;
 	uint32 next = _nextFrame;
 	do {
 		pumpFrames();
 		if (_nextFrame != next || shouldQuit()) return;
-		delay(1);
+		const int32 remaining = int32(_nextFrame - millis());
+		if (atariDrawTiming()) delay(1);
+		else if (remaining > 0) delay(MIN<int32>(remaining, 5));
 	} while (true);
 }
 
@@ -160,7 +180,8 @@ void ScreenController::queueDraw(DrawJob job, int button) {
 
 void ScreenController::showRing(bool planetEntry, bool reactivation) {
 	const uint32 start = millis();
-	const RingTiming *timings = reactivation ? kReactivationRings : (planetEntry ? kPlanetRings : kSelectorRings);
+	const RingTiming *timings = planetEntry || reactivation ? kPlanetRings : kSelectorRings;
+	if (reactivation && atariDrawTiming()) timings = kReactivationRings;
 	int step = 0;
 	auto waitUntil = [this, start](uint32 cycles) {
 		const uint32 deadline = ringMillis(cycles);
@@ -239,11 +260,15 @@ void ScreenController::tickFrame() {
 void ScreenController::drawHandFrame() {
 	if (_panel.handActive) _panel.restoreHand();
 	executeDraw();
+	if (_active == &_planet && int32(millis() - _nextFrame) < 0)
+		_planet.tickUpcomScroll();
 	if (_panel.handActive) {
 		_panel.updateHand();
 		_panel.drawHand();
 	}
-	_renderer.present();
+	if (atariDrawTiming() || _map.ownsFrames() || int32(millis() - _nextFrame) < 0) {
+		_renderer.present();
+	}
 }
 
 } // namespace CBlood

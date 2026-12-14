@@ -31,12 +31,15 @@
 #include "cblood/upcom_presenter.h"
 #include "cblood/upcom_session.h"
 #include "cblood/upcom_panel.h"
+#include "common/array.h"
+namespace Common { class Serializer; }
 namespace CBlood {
 class PlanetScreen : public Screen {
 public:
 	PlanetScreen(ScreenController &host, GameState &state, Resources &resources,
 		Renderer &renderer, CockpitPanel &panel, Sound &sound);
 	void initData();
+	bool atariDrawTiming() const { return _atariDrawTiming; }
 	void setPlanet(uint16 coordinate);
 	void enterFromMap() { _fromMap = true; }
 	void enterHyperspace(bool fromMap) { _travelQueued = true; _fromMap = fromMap; }
@@ -44,6 +47,14 @@ public:
 	bool writeSave(Common::WriteStream &stream);
 	bool readSavedState(Common::SeekableReadStream &stream);
 	bool finishLoadedGame();
+	bool canSaveUpcom() const;
+	bool canSaveView() const { return _planetActive || _emptyView; }
+	void syncWorld(Common::Serializer &s);
+	void syncView(Common::Serializer &s, bool map);
+	bool checkSave(const byte *workspace, bool upcom);
+	void syncUpcom(Common::Serializer &s);
+	void resetForLoad();
+	void resumeUpcom();
 	bool open() override;
 	void close() override;
 	void handleInput() override;
@@ -61,6 +72,7 @@ public:
 	void drawUpcomSentence(bool cursor);
 	void restoreUpcomReply();
 	void drawUpcomScroll();
+	void tickUpcomScroll();
 	void drawUpcomMarker();
 	void drawUpcomOption();
 	void drawUpcomChamber(bool band);
@@ -87,9 +99,11 @@ private:
 	FlightModel _flight = {};
 	FlightStage _flightStage = kNoFlight;
 	bool _flightQueued = false;
+	bool _landingVoice = false;
 	bool _flightFatal = false;
 	bool _flightFeedbackPending = false;
 	int _flightFeedbackFrames = -1;
+	bool _atariDrawTiming = false;
 	bool _sceneryReady = false, _sceneryResume = false;
 	int _sceneryRow = 0;
 	byte _scenerySpans[40] = {}, _scenerySpan[6] = {}, _sceneryRows[0x3300] = {};
@@ -116,7 +130,7 @@ private:
 	void updateUpcomOwner(uint16 &frameWait);
 	void updateUpcomEntry();
 	void startUpcomPanel();
-	void animateUpcomStrips();
+	void drawWindowStrips(uint32 table);
 	void queueUpcomGlyph(byte symbol, byte slot);
 	enum { kUpcomHandled = -3 };
 	int dispatchUpcomInput(uint16 &x, uint16 &y);
@@ -136,6 +150,7 @@ private:
 	uint16 _upcomDictionaryBase = 0, _upcomDictionaryPhase = 0, _upcomScrollPhase = 0;
 	uint32 _upcomScrollOffset = 0;
 	bool _upcomScrollForward = false;
+	int _scrollDirection = 0;
 	int32 _upcomMarkerDestination = -1;
 	uint16 _upcomMarkerShift = 0;
 	byte _upcomMarkerInitial[130] = {};
@@ -151,6 +166,7 @@ private:
 	uint32 _crashStart = 0;
 	uint _crashFrame = 0;
 	byte _flightBackup[28120];
+	bool _replyShowsOorxx = false;
 	byte _flightBackupTail[152] = {};
 	bool runHyperspace();
 	void travelCountdown(uint phase);
@@ -161,6 +177,7 @@ private:
 	void exitGeophoto();
 	void showGeophotoPalette();
 	bool scanHit(uint32 address) const;
+	void drawScanPass();
 	void runDestruction();
 	void advancePalette();
 	void waitDestruct(uint32 start, uint32 cycles);

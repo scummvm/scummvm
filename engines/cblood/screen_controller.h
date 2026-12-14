@@ -56,15 +56,17 @@ public:
 	void requestHyperspace(bool fromMap) { _planet.enterHyperspace(fromMap); _nextScreen = &_planet; }
 	void requestReactivation() { _planet.enterReactivation(); _nextScreen = &_planet; }
 	bool hasPendingDraw() const { return _pending != kNoJob; }
-	bool canSave() const { return _active == &_cockpit && !_nextScreen; }
-	bool canLoad() const { return canSave(); }
-	bool writeSave(Common::WriteStream &stream) { return _planet.writeSave(stream); }
-	bool readSave(Common::SeekableReadStream &stream) { return _planet.readSavedState(stream); }
-	bool finishLoad() { return _planet.finishLoadedGame(); }
+	bool atariDrawTiming() const { return _planet.atariDrawTiming(); }
+	bool canSave() const;
+	bool canLoad() const { return _gameReady && !_loading && _loadData.empty(); }
+	bool writeSave(Common::WriteStream &stream);
+	bool readSave(Common::SeekableReadStream &stream);
+	bool finishLoad();
 	void restartReveal() { _cockpit.restartReveal(); }
 	void saveLoad();
 	void drawHandFrame();
 	void requestCockpit() { _nextScreen = &_cockpit; }
+	void holdEnding() { _ending = true; }
 	void requestCockpitFromContact() { _cockpit.resumeFromContact(); _nextScreen = &_cockpit; }
 	bool serviceLoading() override;
 	bool shouldQuit() const;
@@ -77,6 +79,7 @@ public:
 	void clearKey() { _keyAction = 0; }
 	void enableKeymap(const char *id, bool enabled);
 private:
+	void syncScreen(Common::Serializer &s, uint32 tag);
 	void latchKey(const Common::Event &event);
 	uint _keyAction = 0;
 	void activate(Screen &screen);
@@ -91,6 +94,9 @@ private:
 	GalaxyMapScreen _map;
 	StartupScreen _startup;
 	Screen *_active, *_nextScreen;
+	bool _gameReady = false, _loading = false;
+	bool _ending = false;
+	Common::Array<byte> _loadData;
 	bool _clockActive;
 	uint32 _nextFrame;
 	DrawJob _pending;

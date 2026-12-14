@@ -25,6 +25,7 @@
 #include "cblood/galaxy_map.h"
 #include "common/array.h"
 
+namespace Common { class Serializer; }
 namespace CBlood {
 class GalaxyMapScreen : public Screen {
 public:
@@ -34,9 +35,14 @@ public:
 	void handleInput() override;
 	void render() override;
 	bool ownsFrames() const { return _foreground; }
+	bool loadMap();
+	void syncMap(Common::Serializer &s);
+	void resumeMap();
 private:
 	enum MapDraw { kStrip, kBackground, kVertical, kHorizontal, kReadout };
 	void queue(MapDraw draw, uint value = 0);
+	void drawMap(MapDraw job, uint value);
+	void setMapPalette();
 	void sync(bool wait = true);
 	void change(const GalaxyMap::Selection &selection);
 	void animateStrips();

@@ -8,6 +8,7 @@ MODULE_OBJS := \
 	renderer.o \
 	sound.o \
 	screen_controller.o \
+	saves.o \
 	cockpit_panel.o \
 	cockpit_screen.o \
 	galaxy_map_screen.o \

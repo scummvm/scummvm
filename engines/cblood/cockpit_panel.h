@@ -21,6 +21,7 @@
 #ifndef CBLOOD_COCKPIT_PANEL_H
 #define CBLOOD_COCKPIT_PANEL_H
 #include "cblood/screen.h"
+namespace Common { class Serializer; }
 namespace CBlood {
 class CockpitPanel {
 public:
@@ -36,6 +37,8 @@ public:
 	void handleEvent(const Common::Event &event);
 	void updateButtons(uint16 requested);
 	void restoreHand();
+	void resetForLoad();
+	void syncPanel(Common::Serializer &s);
 	void updateHand();
 	void drawHand();
 	void draw(DrawJob job, int button);

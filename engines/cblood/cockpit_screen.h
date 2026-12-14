@@ -28,7 +28,7 @@ public:
 	bool open() override;
 	void handleInput() override;
 	void resumeFromContact() { _fromContact = true; }
-	void restartReveal() { _revealActive = true; }
+	void restartReveal() { _fromContact = false; _revealActive = true; }
 private:
 	void disintegrateAlien();
 	bool _hasReturned = false;

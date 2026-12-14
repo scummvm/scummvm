@@ -49,6 +49,15 @@ static const ADExtraGuiOptionsMap gameGuiOptions[] = {
 			true, 0, 0
 		}
 	},
+	{
+		GAMEOPTION_ATARI_BEHAVIOR,
+		{
+			_s("Use original Atari ST behavior"),
+			_s("Preserve original drawing delays, interface quirks and ending behavior."),
+			"original_atari_behavior",
+			false, 0, 0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

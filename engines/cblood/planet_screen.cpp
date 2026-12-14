@@ -20,6 +20,7 @@
  */
 #include "cblood/screen_controller.h"
 #include "cblood/native_clock.h"
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/stream.h"
 #include "common/system.h"
@@ -34,6 +35,7 @@ PlanetScreen::PlanetScreen(ScreenController &host, GameState &state, Resources &
 	memset(_packedPlanet, 0, sizeof(_packedPlanet));
 }
 void PlanetScreen::initData() {
+	_atariDrawTiming = ConfMan.hasKey("original_atari_behavior") && ConfMan.getBool("original_atari_behavior");
 	_resources.readResource(0x16ab8, _state.nativeSaveState, sizeof(_state.nativeSaveState));
 	_raster = {_resources.readU16(0x1a2dc), _resources.readU16(0x1a2de), _resources.readU16(0x1a2e0), _resources.readU16(0x1a2e2)};
 	_state.oorxxVisitScan = _resources.readU16(0x16d5e);
@@ -119,19 +121,33 @@ bool PlanetScreen::checkLoadVisual(const byte *workspace) {
 	return true;
 }
 
-bool PlanetScreen::readSavedState(Common::SeekableReadStream &stream) {
-	byte workspace[NativeSave::kFileSize];
-	if (stream.read(workspace, sizeof(workspace)) != sizeof(workspace) || stream.err()) return false;
+bool PlanetScreen::checkSave(const byte *workspace, bool upcom) {
+	if (_state.dialogue.size() < 0x1830) return false;
 	uint32 milliseconds;
 	if (!NativeClock::decodeTime(workspace + NativeSave::kRuntimeOffset + NativeSave::kClockOffset + 3,
 		milliseconds)) return false;
 	const uint16 rewrite = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0x3aa);
 	if (int16(rewrite) >= 0 && (rewrite > 252 || (rewrite & 3))) return false;
-	if (!checkLoadVisual(workspace)) return false;
+	if (!upcom) return checkLoadVisual(workspace);
+	const uint16 alien = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0x9e);
+	if (alien > 252 || (alien & 3)) return false;
+	if (_upcomVisualFile.empty()) {
+		Common::Array<byte> file;
+		if (!_resources.loadFile("BLOOD_P", file, _host) || file.empty()) return false;
+		_upcomVisualFile.swap(file);
+	}
+	return true;
+}
+
+bool PlanetScreen::readSavedState(Common::SeekableReadStream &stream) {
+	byte workspace[NativeSave::kFileSize];
+	if (stream.read(workspace, sizeof(workspace)) != sizeof(workspace) || stream.err()) return false;
 	byte *icons = _upcomIconsReady ? _upcomIconWork : nullptr;
 	if (_state.restoreNativeSave(workspace, sizeof(workspace), false, _planetState + 24,
 		icons, sizeof(_upcomIconWork)) != NativeSave::kLoaded) return false;
 	memcpy(_upcomVisualChunk, workspace, sizeof(workspace));
+	_state.mapPlanet = _state.currentPlanet;
+	if (!_state.restoreNativeClock(_host.playTime())) return false;
 	_panel.restoreClockReply();
 	return true;
 }
@@ -211,6 +227,8 @@ void PlanetScreen::update(uint32 now) {
 	if (!_planetActive) return;
 	uint points = _planetPacer.advance(now, _sound.isPlaying());
 	const uint count = 48 * (READ_BE_UINT16(_planetState + 28) + 1) * 4;
+	if (!_atariDrawTiming && _planetFrames && (_panel.pointerButtonLatch & 2))
+		points = count - _renderPoint;
 	while (points && _planetActive) {
 		uint part = MIN(points, count - _renderPoint);
 		Planet::renderRange(_packedPlanet, _terrain + 4, _planetState + 28,
