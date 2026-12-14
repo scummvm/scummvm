@@ -510,6 +510,74 @@ int CDialogSequence::serialize(GameVar *node, int save, int flag) {
 	return 0;
 }
 
+// CDialogSequence_playNext (46DE00)
+void CDialogSequence::playNext() {
+	if (_playing)
+		return;
+
+	if (_index > (int)_dialogPartIds.size() - 1) {
+		_playing = 2;
+		_speaker = nullptr;
+		return;
+	}
+
+	_playing = 1;
+
+	CProject *project = getProject();
+	void *part = Repository_getDialogPart(project->_currentRepo, _dialogPartIds[_index]);
+
+	if (!part)
+		part = Repository_getDialogPart(Project_getCurrentSceneRepo(project), _dialogPartIds[_index]);
+
+	if (!part)
+		return;
+
+	CScene *scene = getCurrentScene();
+
+	_speaker = dynamic_cast<CCharacter *>(Scene_findActiveObjectById(scene, CDialogPart_getSpeakerId(part)));
+
+	if (_speaker) {
+		Scene_setCursor(scene, _speaker, 1);
+		_speaker->setDialog(part);
+	}
+}
+
+// CDialogSequence_skip (46DEB0)
+void CDialogSequence::skip() {
+	if (_speaker)
+		_speaker->stopTalking();
+
+	_index = _dialogPartIds.size();
+}
+
+// CDialogSequence_update (46DED0)
+void CDialogSequence::update() {
+	if (_index > (int)_dialogPartIds.size() - 1) {
+		_playing = 2;
+		_speaker = nullptr;
+		return;
+	}
+
+	if (_playing != 1)
+		return;
+
+	if (_speaker) {
+		if (_speaker->isTalking())
+			return;
+
+		_index++;
+
+		if (_index < (int)_dialogPartIds.size()) {
+			_playing = 0;
+			playNext();
+		}
+	} else {
+		_index++;
+		_playing = 0;
+		playNext();
+	}
+}
+
 // CDialogSequence_reset (46DDF0)
 void CDialogSequence::reset() {
 	_index = 0;

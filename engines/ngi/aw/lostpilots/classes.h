@@ -994,6 +994,7 @@ public:
 	void setIdleStatics(int stop);		// CHero_setIdleStatics (468640)
 	int getStateMovementId(int state);	// CHero_getStateMovementId (469000)
 	void endDialogIfTalking(int stopSound);	// CHero_endDialogIfTalking (469470)
+	void checkFastFall();			// CHero_checkFastFall (467F30)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CHero_vf5 (465E50)
 	virtual int handleMessage(Command *cmd, int parId); // CHero_vf6 (4664A0)

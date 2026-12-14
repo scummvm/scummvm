@@ -454,6 +454,110 @@ int CHero::copyState(CHero *src) {
 	return _cycled;
 }
 
+// CHero_checkFastFall (467F30)
+void CHero::checkFastFall() {
+	if (!(_heroFlags & 0x40000) && odeBodyGetLinearVel(_body)[1] > 12.5) {
+		_heroFlags |= 0x40000;
+		resetToStatics();
+
+		if (_heroFlags & 1)
+			playMovement(getMoveId(82, 0), 0);
+		else if (_heroFlags & 2)
+			playMovement(getMoveId(83, 0), 0);
+	}
+}
+
+// CHero_vf23 (467CE0)
+int CHero::afterMove(int ms) {
+	if (_heroFlags & 0x10000) {
+		odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+		return 0;
+	}
+
+	if (_heroFlags & 0x40) {
+		// FloatPoint (0, -m_nLadderForce, 0) minus the velocity, scaled by 10
+		odeBodyAddForce(_body, (0.0 - _curState._vel.x) * 10.0, (-(double)_ladderForce - _curState._vel.y) * 10.0,
+				(0.0 - _curState._vel.z) * 10.0);
+	} else if (_heroFlags & 0x80) {
+		odeBodyAddForce(_body, (0.0 - _curState._vel.x) * 10.0, ((double)_ladderForce - _curState._vel.y) * 10.0,
+				(0.0 - _curState._vel.z) * 10.0);
+	} else if (_heroFlags & 0x10) {
+		checkFastFall();
+	}
+
+	return CPhysicalObject::afterMove(ms);
+}
+
+// CHero_vf24 (4693E0)
+int CHero::onContact(CCollision *info) {
+	if ((_flags & 0x10) && odeBodyGetLinearVel(_body)[1] > 12.5 && (CGameObject_getFlags(info->_other) & 3) == 1)
+		takeDamage(1, 3);
+
+	return 0;
+}
+
+// CHero_vf26 (467B10)
+int CHero::takeDamage(int damage, int type) {
+	endDialogIfTalking(0);
+
+	if (isTalking())
+		return 0;
+
+	if (_heroFlags & 0x600)
+		return 0;
+
+	if ((_heroFlags & 0x8000) && damage <= _maxHitpoints) {
+		_heroFlags &= ~0x8000;
+		return 1;
+	}
+
+	_curHitpoints -= damage;
+	goIdle();
+	_heroFlags &= ~0x800;
+
+	if (_heroFlags & 0x50E0) {
+		if (_heroFlags & 0x1000) {
+			update(0);
+		} else {
+			if (_heroFlags & 0x4000)
+				update(0);
+			else
+				_heroFlags |= 0x10;
+
+			_collideBits |= 8;
+			_heroFlags &= 0xFFFFAF1F;
+			odeBodySetGravityMode(_body, 1);
+		}
+	}
+
+	if (_curHitpoints <= 0) {
+		_heroFlags = (_heroFlags & 0xFFFFDFEF) | 0x200;
+
+		int state = type;
+
+		if (type == 4) {
+			_heroFlags |= 0x10000;
+		} else if (type == 5 || type == 8) {
+			_heroFlags |= 0x10000;
+			_flags &= ~1;
+			state = type != 5 ? 5 : 1;
+		}
+
+		playMovement(getStateMovementId(state), 0);
+	} else {
+		_heroFlags |= 0x400;
+
+		if (type != 3) {
+			if (_heroFlags & 1)
+				playMovement(getMoveId(6, 0), 0);
+			else if (_heroFlags & 2)
+				playMovement(getMoveId(7, 0), 0);
+		}
+	}
+
+	return 1;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

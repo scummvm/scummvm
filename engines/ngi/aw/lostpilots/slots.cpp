@@ -1819,24 +1819,6 @@ int CHero::draw(void *screen, const WinPoint *offset) {
 	return 0;
 }
 
-// CHero_vf23 (467CE0)
-int CHero::afterMove(int ms) {
-	warning("STUB/untested: CHero::afterMove (467CE0)");
-	return 0;
-}
-
-// CHero_vf24 (4693E0)
-int CHero::onContact(CCollision *info) {
-	warning("STUB/untested: CHero::onContact (4693E0)");
-	return 0;
-}
-
-// CHero_vf26 (467B10)
-int CHero::takeDamage(int damage, int type) {
-	warning("STUB/untested: CHero::takeDamage (467B10)");
-	return 0;
-}
-
 // nullsub_2 (403E10)
 void CHero::onAction1() {
 }
