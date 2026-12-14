@@ -109,7 +109,7 @@ void sceneHandler38_onPropose() {
 }
 
 void sceneHandler38_point() {
-	if ((!g_vars->scene38_boss->currMovement() && ((g_vars->scene38_boss->_flags & 4) || !(g_vars->scene38_boss->_flags & 2)))
+	if (((!g_vars->scene38_boss->currMovement() && (g_vars->scene38_boss->_flags & 4)) || !(g_vars->scene38_boss->_flags & 2))
 		&& g_vars->scene38_bossCounter > 0
 		&& g_ngi->_rnd.getRandomNumber(32767) < 32767) {
 		if (g_vars->scene38_boss->currStatics()->_id == ST_GLV_HAMMER) {

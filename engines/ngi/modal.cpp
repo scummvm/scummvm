@@ -171,6 +171,9 @@ bool ModalIntro::init(int counterdiff) {
 		_countDown = 150;
 		_introFlags = (_introFlags & 0xf7) | 0x21;
 		g_ngi->findScene(SC_INTRO1)->findPictureObjectById(PIC_IN1_PIPETITLE, 0)->_flags &= 0xfffb;
+		_stillRunning = 0;
+
+		return true;
 	}
 
 	if (!(_introFlags & 0x20)) {
@@ -1122,6 +1125,9 @@ bool ModalFinal::init(int counterdiff) {
 
 	unloadScenes();
 
+	// ModalFinal_init (430A00): the object is deleted, its destructor restores the volume
+	delete this;
+
 	g_ngi->_modalObject = new ModalCredits();
 
 	return true;
@@ -1240,6 +1246,9 @@ bool ModalCredits::init(int counterdiff) {
 	} else {
 		if (_parentObj)
 			return 0;
+
+		// CreditsController_init (431590): the object is deleted before the menu is made
+		delete this;
 
 		MainMenu *menu = new MainMenu;
 
@@ -2179,8 +2188,9 @@ void SaveGameDlg::setup(Scene *sc, int mode) {
 		} else {
 			w = 0;
 
-			for (uint j = 0; j < _arrayL.size(); j++) {
-				w += _arrayL[j]->getFullSize().x + 2;
+			// SaveGameDlg_setup (4319A0): the width of the 16 characters of the date
+			for (int j = 0; j < 16; j++) {
+				w += _arrayL[(byte)fileinfo.date[j]]->getFullSize().x + 2;
 			}
 		}
 

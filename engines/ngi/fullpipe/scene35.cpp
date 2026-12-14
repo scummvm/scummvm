@@ -247,7 +247,7 @@ int sceneHandler35(Command *cmd) {
 
 		g_vars->scene35_fliesCounter++;
 
-		if (g_vars->scene35_fliesCounter >= 160)
+		if (g_vars->scene35_fliesCounter > 160)
 			sceneHandler35_genFlies();
 
 		g_ngi->_floaters->onUpdate();

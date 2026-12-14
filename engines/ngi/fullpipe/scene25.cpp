@@ -207,7 +207,7 @@ void sceneHandler25_toLadder() {
 	int id = g_ngi->_aniMan->currStatics()->_id;
 	int qid = 0;
 
-	if (id == ST_MAN25_ONBOARD && x == 307 && y == 502) {
+	if (id == ST_MAN25_ONBOARD && x == 370 && y == 502) {
 		g_ngi->_aniMan->setStatic(ST_MAN25_ONBOARD);
 
 		qid = QU_SC25_BACKTOLADDER;
@@ -519,8 +519,8 @@ void sceneHandler25_walkOnLadder(AniObject *ani, Common::Point *pnt, MessageQueu
 }
 
 bool sceneHandler25_isOnLadder(Command *cmd) {
-	if ((g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id == MV_MAN_GOLADDERDOWN)
-		|| g_ngi->_aniMan->currStatics()->_id == ST_MAN_GOLADDERD) {
+	if (g_ngi->_aniMan->currMovement() ? g_ngi->_aniMan->currMovement()->_id == MV_MAN_GOLADDERDOWN
+			: g_ngi->_aniMan->currStatics()->_id == ST_MAN_GOLADDERD) {
 		Interact *inter = getGameLoaderInteractionController()->findInteraction(PIC_SC25_LADDERDOWN, ANI_MAN, cmd->_param);
 
 		if (!inter)

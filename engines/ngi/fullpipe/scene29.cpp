@@ -162,8 +162,8 @@ void sceneHandler29_shootGreen() {
 
 void sceneHandler29_shootRed() {
 	if (g_vars->scene29_redBalls.size()) {
-		int x = g_vars->scene29_shooter1->pivotX() - 101;
-		int y = g_vars->scene29_shooter1->pivotY() - 14;
+		int x = g_vars->scene29_shooter2->pivotX() - 101;
+		int y = g_vars->scene29_shooter2->pivotY() - 14;
 		AniObject *ani = g_vars->scene29_redBalls.front();
 		g_vars->scene29_redBalls.remove_at(0);
 
@@ -330,7 +330,8 @@ void sceneHandler29_assHitGreen() {
 void sceneHandler29_ballHitCheck() {
 	int x, y;
 
-	for (int i = (int)g_vars->scene29_flyingGreenBalls.size() - 1; i >= 0; i--) {
+	// the original walks the lists from the head (the oldest ball) to the tail
+	for (uint i = 0; i < g_vars->scene29_flyingGreenBalls.size();) {
 		AniObject *ani = g_vars->scene29_flyingGreenBalls[i];
 
 		x = ani->pivotX() - 30;
@@ -349,9 +350,11 @@ void sceneHandler29_ballHitCheck() {
 				ani->startMovement(MV_SHG_HITMAN, 0, -1);
 
 				g_vars->scene29_hitBall = ani->_id;
-			} else {
-				ani->setPos(x, y);
+				continue;
 			}
+
+			ani->setPos(x, y);
+			i++;
 		} else {
 			g_vars->scene29_greenBalls.push_back(ani);
 
@@ -363,7 +366,7 @@ void sceneHandler29_ballHitCheck() {
 		}
 	}
 
-	for (int i = (int)g_vars->scene29_flyingRedBalls.size() - 1; i >= 0; i--) {
+	for (uint i = 0; i < g_vars->scene29_flyingRedBalls.size();) {
 		AniObject *ani = g_vars->scene29_flyingRedBalls[i];
 
 		x = ani->pivotX() - 30;
@@ -382,9 +385,11 @@ void sceneHandler29_ballHitCheck() {
 				ani->startMovement(MV_SHR_HITMAN, 0, -1);
 
 				g_vars->scene29_hitBall = ani->_id;
-			} else {
-				ani->setPos(x, y);
+				continue;
 			}
+
+			ani->setPos(x, y);
+			i++;
 		} else {
 			g_vars->scene29_redBalls.push_back(ani);
 
@@ -520,7 +525,7 @@ void sceneHandler29_shootersProcess() {
 		if (g_vars->scene29_manX > 1436) {
 			sceneHandler29_manFromR();
 		} else {
-			g_vars->scene29_shootDistance = (1310 - g_vars->scene29_manX) * 5213 / 100000 + 25;
+			g_vars->scene29_shootDistance = 50 * (1310 - g_vars->scene29_manX) / 959 + 25;
 
 			if (!g_vars->scene29_manIsHit)
 				g_ngi->_aniMan->startMovement(MV_MAN29_RUN, 0, -1);

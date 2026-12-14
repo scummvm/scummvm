@@ -163,7 +163,7 @@ int scene23_updateCursor() {
 		if (g_vars->scene23_topReached)
 			return g_ngi->_cursorId;
 
-		g_ngi->_cursorId = getGameLoaderInventory()->getSelectedItemId() ? PIC_CSR_GOU : PIC_CSR_ITN; // FIXME check
+		g_ngi->_cursorId = getGameLoaderInventory()->getSelectedItemId() ? PIC_CSR_DEFAULT_INV : PIC_CSR_GOU;
 	}
 
 	if (g_ngi->_objectIdAtCursor == PIC_SC23_BTN1 || g_ngi->_objectIdAtCursor == PIC_SC23_BTN2

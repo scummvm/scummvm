@@ -134,8 +134,10 @@ void sceneHandler32_spin(Command *cmd) {
 	Command *ex = mq->getCommandByIndex(0);
 	Command *newex;
 
-	if ((g_vars->scene32_cactus->currMovement() && g_vars->scene32_cactus->currMovement()->_id == MV_CTS_DEFAULT)
-		|| g_vars->scene32_cactus->currStatics()->_id == ST_CTS_GROWUP) {
+	if (g_vars->scene32_cactus->currMovement() && g_vars->scene32_cactus->currMovement()->_id != MV_CTS_DEFAULT)
+		return;
+
+	if (g_vars->scene32_cactus->currMovement() || g_vars->scene32_cactus->currStatics()->_id == ST_CTS_GROWUP) {
 		for (int i = 0; i < 12; i++) {
 			newex = ex->createClone();
 			newex->_excFlags |= 2;

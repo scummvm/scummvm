@@ -308,8 +308,7 @@ bool sceneHandler27_batFallLogic(uint batn) {
 
 		g_vars->scene27_var07.push_back(bat);
 
-		if (batn != g_vars->scene27_bats.size() - 1)
-			g_vars->scene27_bats.remove_at(batn);
+		g_vars->scene27_bats.remove_at(batn);
 	} else if (!bat->ani->currMovement()) {
 		bat->ani->startMovement(MV_BTA_FALL, 0, -1);
 	}
@@ -337,8 +336,8 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 		double rndF = (double)g_ngi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
 			+ atan2(bat2->currY - bat1->currY, bat2->currX - bat1->currX);
 
-		double pow1x = cos(bat1->angle - rndF) * ((bat2->currX - bat1->currX) >= 0 ? bat1->power : -bat1->power);
-		double pow1y = sin(bat1->angle - rndF) * ((bat2->currY - bat1->currY) >= 0 ? bat1->power : -bat1->power);
+		double pow1x = cos(bat1->angle - rndF) * ((int)(bat2->currX - bat1->currX) >= 0 ? bat1->power : -bat1->power);
+		double pow1y = sin(bat1->angle - rndF) * ((int)(bat2->currY - bat1->currY) >= 0 ? bat1->power : -bat1->power);
 
 		debugC(3, kDebugSceneLogic, "scene27: knockBats: bat1 from: powerCos: %f powerSin: %f, power: %f, angle: %f",
 				bat1->powerCos, bat1->powerSin, bat1->power, bat1->angle);
@@ -350,8 +349,8 @@ void sceneHandler27_knockBats(int bat1n, int bat2n) {
 
 		double rndF2 = (double)g_ngi->_rnd.getRandomNumber(32767) * 0.03 / 32767.0 - 0.015
 								+ atan2(bat1->currY - bat2->currY, bat1->currX - bat2->currX);
-		double pow2x = cos(bat2->angle - rndF2) * ((bat1->currX - bat2->currX) >= 0 ? bat2->power : -bat2->power);
-		double pow2y = sin(bat2->angle - rndF2) * ((bat1->currY - bat2->currY) >= 0 ? bat2->power : -bat2->power);
+		double pow2x = cos(bat2->angle - rndF2) * ((int)(bat1->currX - bat2->currX) >= 0 ? bat2->power : -bat2->power);
+		double pow2y = sin(bat2->angle - rndF2) * ((int)(bat1->currY - bat2->currY) >= 0 ? bat2->power : -bat2->power);
 
 		debugC(3, kDebugSceneLogic, "scene27: knockBats: bat2 from: powerCos: %f powerSin: %f, power: %f, angle: %f",
 				bat2->powerCos, bat2->powerSin, bat2->power, bat2->angle);

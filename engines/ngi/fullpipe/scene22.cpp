@@ -381,12 +381,11 @@ int sceneHandler22(Command *cmd) {
 				g_ngi->_currentScene->_x = x + 300 - g_ngi->_sceneRect.right;
 
 			g_ngi->sceneAutoScrolling();
-
-			g_ngi->_behaviorManager->update();
-
-			g_ngi->startSceneTrack();
 		}
 
+		g_ngi->_behaviorManager->update();
+
+		g_ngi->startSceneTrack();
 		break;
 
 	default:
