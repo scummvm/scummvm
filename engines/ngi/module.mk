@@ -1,5 +1,11 @@
 MODULE := engines/ngi
 
+# the solver must give the same bits as the plain double arithmetic of the original (no fused multiply-add)
+$(MODULE)/physics/ode/%.o: CXXFLAGS += -ffp-contract=off
+
+# ODE/OPCODE read floats as integers through casts (IR(x) in OPCODE), which strict aliasing breaks
+$(MODULE)/physics/ode/%.o: CXXFLAGS += -fno-strict-aliasing
+
 MODULE_OBJS = \
 	anihandler.o \
 	basesettings.o \
@@ -99,6 +105,79 @@ MODULE_OBJS = \
 	physics/box2d/Dynamics/b2World.o \
 	physics/box2d/Dynamics/b2WorldCallbacks.o \
 	physics/box2d/Rope/b2Rope.o \
+	physics/ode/src/array.o \
+	physics/ode/src/error.o \
+	physics/ode/src/memory.o \
+	physics/ode/src/obstack.o \
+	physics/ode/src/odemath.o \
+	physics/ode/src/matrix.o \
+	physics/ode/src/misc.o \
+	physics/ode/src/rotation.o \
+	physics/ode/src/mass.o \
+	physics/ode/src/ode.o \
+	physics/ode/src/step.o \
+	physics/ode/src/stepfast.o \
+	physics/ode/src/quickstep.o \
+	physics/ode/src/util.o \
+	physics/ode/src/lcp.o \
+	physics/ode/src/joint.o \
+	physics/ode/src/timer.o \
+	physics/ode/src/mat.o \
+	physics/ode/src/testing.o \
+	physics/ode/src/export-dif.o \
+	physics/ode/src/collision_kernel.o \
+	physics/ode/src/collision_util.o \
+	physics/ode/src/collision_std.o \
+	physics/ode/src/collision_space.o \
+	physics/ode/src/collision_transform.o \
+	physics/ode/src/collision_quadtreespace.o \
+	physics/ode/src/collision_trimesh.o \
+	physics/ode/src/collision_trimesh_sphere.o \
+	physics/ode/src/collision_trimesh_box.o \
+	physics/ode/src/collision_trimesh_trimesh.o \
+	physics/ode/src/collision_trimesh_ray.o \
+	physics/ode/src/collision_trimesh_ccylinder.o \
+	physics/ode/src/collision_trimesh_distance.o \
+	physics/ode/src/fastldlt.o \
+	physics/ode/src/fastlsolve.o \
+	physics/ode/src/fastltsolve.o \
+	physics/ode/src/fastdot.o \
+	physics/ode/OPCODE/Ice/IceAABB.o \
+	physics/ode/OPCODE/Ice/IceContainer.o \
+	physics/ode/OPCODE/Ice/IceHPoint.o \
+	physics/ode/OPCODE/Ice/IceIndexedTriangle.o \
+	physics/ode/OPCODE/Ice/IceMatrix3x3.o \
+	physics/ode/OPCODE/Ice/IceMatrix4x4.o \
+	physics/ode/OPCODE/Ice/IceOBB.o \
+	physics/ode/OPCODE/Ice/IcePlane.o \
+	physics/ode/OPCODE/Ice/IcePoint.o \
+	physics/ode/OPCODE/Ice/IceRandom.o \
+	physics/ode/OPCODE/Ice/IceRay.o \
+	physics/ode/OPCODE/Ice/IceRevisitedRadix.o \
+	physics/ode/OPCODE/Ice/IceSegment.o \
+	physics/ode/OPCODE/Ice/IceTriangle.o \
+	physics/ode/OPCODE/Ice/IceUtils.o \
+	physics/ode/OPCODE/OPC_AABBCollider.o \
+	physics/ode/OPCODE/OPC_AABBTree.o \
+	physics/ode/OPCODE/OPC_BaseModel.o \
+	physics/ode/OPCODE/OPC_BoxPruning.o \
+	physics/ode/OPCODE/OPC_Collider.o \
+	physics/ode/OPCODE/OPC_Common.o \
+	physics/ode/OPCODE/OPC_HybridModel.o \
+	physics/ode/OPCODE/OPC_LSSCollider.o \
+	physics/ode/OPCODE/OPC_MeshInterface.o \
+	physics/ode/OPCODE/OPC_Model.o \
+	physics/ode/OPCODE/OPC_OBBCollider.o \
+	physics/ode/OPCODE/OPC_OptimizedTree.o \
+	physics/ode/OPCODE/OPC_Picking.o \
+	physics/ode/OPCODE/OPC_PlanesCollider.o \
+	physics/ode/OPCODE/OPC_RayCollider.o \
+	physics/ode/OPCODE/OPC_SphereCollider.o \
+	physics/ode/OPCODE/OPC_SweepAndPrune.o \
+	physics/ode/OPCODE/OPC_TreeBuilders.o \
+	physics/ode/OPCODE/OPC_TreeCollider.o \
+	physics/ode/OPCODE/OPC_VolumeCollider.o \
+	physics/ode/OPCODE/Opcode.o \
 	debugger/frametimes.o \
 	debugger/loaddump.o \
 	debugger/physicstest.o \
