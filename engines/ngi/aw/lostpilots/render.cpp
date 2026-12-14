@@ -189,8 +189,7 @@ DxTexturePtr dxCreateTextureFromFile(const Common::String &name) {
 		for (int y = 0; y < surface.h; y++) {
 			for (int x = 0; x < surface.w; x++) {
 				byte a, r, g, b;
-				uint32 pixel = surface.format.bytesPerPixel == 4 ? *(const uint32 *)surface.getBasePtr(x, y) :
-				               surface.format.bytesPerPixel == 2 ? *(const uint16 *)surface.getBasePtr(x, y) : *(const byte *)surface.getBasePtr(x, y);
+				const uint32 pixel = surface.getPixel(x, y);
 
 				surface.format.colorToARGB(pixel, a, r, g, b);
 				texture->_pixels[y * surface.w + x] = argb.ARGBToColor(surface.format.aBits() ? a : 0xFF, r, g, b);
