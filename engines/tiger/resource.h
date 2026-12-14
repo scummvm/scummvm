@@ -83,12 +83,19 @@ public:
 /** 0x091E - bitmap stored as 4 mode-X planes, optionally PackBits-compressed */
 class Cel : public TigerObject {
 public:
-	Cel() : TigerObject(kMagicCel), _flags(0) {}
+	Cel() : TigerObject(kMagicCel), _flags(0), _keyColor(0) {}
+
+	enum {
+		kFlagTransparent = 0x8000	///< pixels of _keyColor are not drawn (cel_blit)
+	};
+
+	bool isTransparent() const { return (_flags & kFlagTransparent) != 0; }
 	~Cel() override { _surface.free(); }
 
 	bool load(Common::SeekableReadStream &s);
 
 	uint16 _flags;
+	byte _keyColor;				///< transparent colour, used with kFlagTransparent
 	Common::Point _pos;			///< top-left corner, in pixels
 	Graphics::Surface _surface;	///< CLUT8
 };

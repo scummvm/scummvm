@@ -92,9 +92,11 @@ void GfxManager::drawCel(const Cel &cel, int transition) {
 
 	// trans_prepareBackPage: compose the cel into the back page first
 	_back.copyFrom(_screen);
-	_back.copyRectToSurface(cel._surface, r.left, r.top,
-							Common::Rect(r.left - cel._pos.x, r.top - cel._pos.y,
-										 r.right - cel._pos.x, r.bottom - cel._pos.y));
+	const Common::Rect src(r.left - cel._pos.x, r.top - cel._pos.y, r.right - cel._pos.x, r.bottom - cel._pos.y);
+	if (cel.isTransparent())
+		_back.copyRectToSurfaceWithKey(cel._surface, r.left, r.top, src, cel._keyColor);
+	else
+		_back.copyRectToSurface(cel._surface, r.left, r.top, src);
 
 	const int w = r.width();
 	const int h = r.height();
