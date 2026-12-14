@@ -34,10 +34,17 @@ struct SaveLayout {
 
 // Each chapter stores only its own flags. Keep the existing layouts intact.
 SaveLayout saveLayout(uint entry, bool demo, byte version = 0) {
-	if (demo)
-		return {1, kBleach, 0, kDemoFlagCount};
-	if (entry >= 2000 && entry < 3000)
-		return {6, kBleach, 0, kChapterFourFlagCount};
+	if (demo) {
+		if (version == 1)
+			return {1, kBleach, 0, kDemoV1FlagCount};
+		// The demo now uses the same repeat interactions as the full chapter.
+		return {8, kBleach, 0, kChapterFourFlagCount};
+	}
+	if (entry >= 2000 && entry < 3000) {
+		if (version == 6)
+			return {6, kBleach, 0, kChapterFourV6FlagCount};
+		return {7, kBleach, 0, kChapterFourFlagCount};
+	}
 	if (entry >= kCabin)
 		return {3, kSoap, kChapterOneFlagCount, kChapterSixFlagCount - kChapterOneFlagCount};
 	if (entry >= kFlashback) {
@@ -101,7 +108,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	const byte facing = stream->readByte(), selected = stream->readByte(), inventory = stream->readByte();
 	const uint count = stream->readByte();
 	const SaveLayout layout = saveLayout(entry, _demo, version);
-	if (!room || _demo != (layout.version == 1) || version != layout.version ||
+	if (!room || version != layout.version ||
 			position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||
 			camera.x < room->cameraLimits.left || camera.x > room->cameraLimits.right ||
 			camera.y < room->cameraLimits.top || camera.y > room->cameraLimits.bottom || facing >= 8 || inventory > 1 || count > layout.lastItem)
@@ -127,8 +134,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		switch (i) {
 		case kLeverPulls: case kFedParrot: maximum = 5; break;
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
-		case kHoundGreeting: case kSeedPile: case kGlobeStep: maximum = 3; break;
-		case kPlayedGuitar: case kFuelMix: maximum = 3; break;
+		case kHoundGreeting: case kSeedPile: case kGlobeStep: case kFuelMix: maximum = 3; break;
+		case kPlayedGuitar: maximum = 4; break;
+		case kMetArchibald: case kTriedHeater:
 		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:
 		case kJugContents: case kDeanGreeting: case kAskedPad: case kDivePlan:
 		case kBlockedDoor: case kLockedIn: case kMagnetRequest: case kStairsRemarks: maximum = 2; break;
@@ -138,6 +146,10 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		}
 		if (flags[i] > maximum)
 			return Common::kReadingFailed;
+	}
+	if (version == 6) {
+		flags[kProppedHood] = flags[kHoodOpen];
+		flags[kCheckedIngredients] = flags[kAskedSushiRecipe];
 	}
 	if (room->id == kQuicksand && camera.y != (flags[kUpperLevel] ? 0 : 400))
 		return Common::kReadingFailed;

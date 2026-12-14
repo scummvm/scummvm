@@ -82,10 +82,11 @@ void RunawayEngine::enterChapterFour(uint entry) {
 			animate(16, 0, 24, true);
 			reply(55, 0, 20);
 			animate(20, 0, 9);
-			animate(20, 10, 63, true);
+			animate(20, 10, 64, true);
 			reply(55, 1, 20);
-			animate(16, 72, 82, true);
+			animate(16, 72, 72);
 			say(55, 2);
+			animate(16, 48, 72, true);
 			reply(55, 3, 20);
 			animate(16, 83, 89);
 			animate(16, 90, 103, true);
@@ -141,17 +142,24 @@ void RunawayEngine::enterChapterFour(uint entry) {
 		if (entry == 2074) {
 			say(0);
 			say(0, 1);
+			approach(590, 540, 5);
 			say(0, 2);
 		}
 		break;
 	case 2075:
 		_position = Common::Point(1217, 522);
 		_facing = 1;
+		_overlayFrame = 33;
 		say(6, 8);
 		animate(56, 0, 80);
 		movie(25);
+		setPosition(1217, 522, 5);
 		say(6, 9);
-		approach(550, 600, 5);
+		delay(1000);
+		say(6, 10);
+		approach(550, 600, 0xff);
+		delay(2500);
+		say(6, 11);
 		goTo(2092);
 		break;
 	case 2080: case 2081: case 2082: case 2083:
@@ -382,6 +390,7 @@ void RunawayEngine::beginChapterFourDialogue(uint variant) {
 		enableQuestion(28, !has(kSalmon) && !flag(kDeliveredSalmon));
 	} else if (_room->id == kTower) {
 		_npcTalking = true;
+		_npcHold = 50 + randomVariant(50);
 		const bool ready = flag(kDeliveredSalmon) && flag(kDeliveredLeaf) && flag(kDeliveredSticks) && flag(kDeliveredMat);
 		enableQuestion(10, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
 		enableQuestion(11, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
@@ -445,34 +454,125 @@ void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 		converse(255);
 }
 
+void RunawayEngine::startChapterFourAnimation() {
+	// Footprints fade independently, including while a character stops to speak.
+	uint footprints = 0;
+	switch (_room->id) {
+	case kSimonsHouse:
+		if (_animation == 16 && _animationFrame < 15)
+			footprints = 18;
+		break;
+	case kRiver:
+		if (_animation == 12)
+			footprints = 16;
+		else if (_animation == 10)
+			footprints = 14;
+		else if (_animation == 35 && _animationFrame == 50)
+			_overlayFrame = 1;
+		break;
+	case kTower:
+		if (_animation == 21 && _animationFrame == 0) {
+			footprints = 27;
+			if (flag(kMetArchibald))
+				_audio.playMusic(5);
+		} else if (_animation == 21 && _animationFrame == 182) {
+			_npcTalking = false;
+			footprints = flag(kMetArchibald) ? 30 : 28;
+		} else if (_animation == 23 && _animationFrame == 94) {
+			_npcFrame = 255;
+		}
+		break;
+	case kShelter:
+		if (_entry == 2062 && _animation == 22)
+			_endingCloseup = true;
+		break;
+	case kOutside:
+		if (!_demo && _animation == 18 && _animationFrame == 0)
+			footprints = 29;
+		else if (!_demo && _animation == 16)
+			footprints = 31;
+		else if (_animation == 18 && flag(kFixedTruck) && _animationFrame == 67)
+			_overlayFrame = 1;
+		break;
+	default:
+		break;
+	}
+	if (footprints) {
+		_footprints = footprints;
+		_footprintTime = _roomTime;
+	}
+}
+
 void RunawayEngine::chapterFourCues(uint first, uint last) {
 	static const AnimationCue cues[] = {
 		{kSimonsHouse, 14, 17, 30, 1}, {kSimonsHouse, 16, 15, 30, 1},
-		{kSimonsHouse, 32, 17, 30, 1}, {kSimonsHouse, 32, 100, 44, 1},
-		{kSimonsHouse, 32, 165, 45, 1},
+		{kSimonsHouse, 16, 10, 8, 4}, {kSimonsHouse, 16, 27, 8, 4},
+		{kSimonsHouse, 24, 21, 8, 4}, {kSimonsHouse, 24, 204, 8, 4}, {kSimonsHouse, 24, 207, 8, 4},
+		{kSimonsHouse, 24, 219, 8, 4}, {kSimonsHouse, 24, 225, 8, 4}, {kSimonsHouse, 24, 230, 8, 4},
+		{kSimonsHouse, 32, 16, 30, 1}, {kSimonsHouse, 32, 99, 44, 1}, {kSimonsHouse, 32, 165, 45, 1},
+		{kSimonsHouse, 32, 12, 8, 4}, {kSimonsHouse, 32, 27, 8, 4},
+		{kSimonsHouse, 32, 70, 8, 4}, {kSimonsHouse, 32, 75, 8, 4}, {kSimonsHouse, 32, 79, 8, 4},
+		{kSimonsHouse, 32, 125, 8, 4}, {kSimonsHouse, 32, 179, 8, 4}, {kSimonsHouse, 32, 184, 8, 4},
 		{kRiver, 12, 9, 56, 4}, {kRiver, 12, 17, 56, 4}, {kRiver, 12, 24, 56, 4},
 		{kRiver, 12, 32, 56, 4}, {kRiver, 12, 39, 56, 4},
 		{kRiver, 10, 7, 56, 4}, {kRiver, 10, 12, 56, 4}, {kRiver, 10, 18, 56, 4}, {kRiver, 10, 32, 56, 4},
 		{kTower, 9, 8, 60, 1}, {kTower, 11, 0, 61, 1},
 		{kTower, 13, 21, 68, 1}, {kTower, 13, 85, 69, 1}, {kTower, 13, 126, 70, 1},
 		{kTower, 13, 149, 71, 1}, {kTower, 13, 194, 72, 1}, {kTower, 13, 222, 73, 1},
-		{kTower, 13, 267, 74, 1}, {kTowerRoof, 14, 19, 75, 1},
-		{kTower, 17, 28, 79, 1}, {kTower, 23, 4, 76, 1}, {kTower, 23, 46, 78, 1},
-		{kTower, 25, 8, 77, 1}, {kTower, 25, 23, 77, 1}, {kTower, 25, 38, 77, 1}, {kTower, 25, 68, 77, 1},
+		{kTower, 13, 275, 74, 1}, {kTowerRoof, 14, 19, 75, 1},
+		{kTower, 17, 28, 79, 1}, {kTower, 17, 53, 145, 1},
+		{kTower, 21, 8, 8, 4}, {kTower, 21, 14, 8, 4}, {kTower, 21, 22, 8, 4}, {kTower, 21, 29, 8, 4},
+		{kTower, 21, 35, 8, 4}, {kTower, 21, 41, 8, 4}, {kTower, 21, 47, 8, 4}, {kTower, 21, 184, 8, 4},
+		{kTower, 21, 190, 8, 4}, {kTower, 21, 221, 8, 4}, {kTower, 21, 229, 8, 4}, {kTower, 21, 234, 8, 4},
+		{kTower, 21, 241, 8, 4}, {kTower, 21, 248, 8, 4},
+		{kTower, 23, 4, 76, 1}, {kTower, 23, 46, 78, 1},
+		{kTower, 25, 8, 77, 1}, {kTower, 25, 23, 77, 1}, {kTower, 25, 38, 77, 1},
+		{kTower, 25, 53, 77, 1}, {kTower, 25, 68, 77, 1},
 		{kTowerCabin, 8, 11, 12, 4}, {kTowerCabin, 8, 23, 12, 4},
 		{kTowerCabin, 10, 9, 80, 1}, {kTowerCabin, 12, 14, 62, 1},
+		{kTowerCabin, 22, 6, 12, 4}, {kTowerCabin, 22, 20, 62, 1}, {kTowerCabin, 22, 21, 12, 4},
+		{kTowerCabin, 22, 30, 12, 4}, {kTowerCabin, 22, 35, 12, 4}, {kTowerCabin, 22, 40, 12, 4},
 		{kShelter, 16, 165, 3, 3}, {kShelter, 16, 169, 3, 3},
 		{kShelter, 20, 10, 150, 1}, {kShelter, 20, 39, 151, 1}, {kShelter, 20, 46, 150, 1},
-		{kShelter, 20, 51, 151, 1}, {kShelter, 20, 58, 150, 1},
-		{kOutside, 18, 10, 90, 1}, {kOutside, 18, 25, 91, 1},
+		{kShelter, 20, 51, 151, 1}, {kShelter, 20, 58, 150, 1}, {kShelter, 20, 60, 50, 1},
+		{kShelter, 18, 106, 125, 4}, {kShelter, 18, 109, 125, 4}, {kShelter, 18, 112, 125, 4},
+		{kShelter, 18, 116, 125, 4}, {kShelter, 18, 119, 125, 4}, {kShelter, 18, 122, 125, 4},
+		{kShelter, 18, 124, 125, 4}, {kShelter, 24, 33, 152, 1},
+		{kShelter, 24, 50, 16, 4}, {kShelter, 24, 57, 16, 4}, {kShelter, 24, 63, 16, 4},
+		{kShelter, 24, 69, 16, 4}, {kShelter, 24, 75, 16, 4}, {kShelter, 24, 87, 16, 4},
+		{kShelter, 24, 91, 16, 4}, {kShelter, 24, 94, 16, 4}, {kShelter, 24, 97, 16, 4},
+		{kOutside, 18, 9, 90, 1}, {kOutside, 18, 52, 91, 1},
 		{kOutside, 16, 0, 92, 1}, {kOutside, 16, 30, 93, 1},
 		{kOutside, 20, 15, 106, 1}, {kOutside, 20, 112, 100, 1},
 		{kOutside, 45, 8, 101, 1}, {kOutside, 46, 26, 103, 1}, {kOutside, 47, 25, 102, 1},
-		{kOutside, 52, 16, 155, 1}, {kOutside, 56, 16, 155, 1}, {kOutside, 56, 16, 158, 1},
+		{kOutside, 56, 16, 155, 1}, {kOutside, 56, 25, 8, 4}, {kOutside, 56, 33, 8, 4}, {kOutside, 56, 40, 8, 4},
+		{kLake, 6, 15, 162, 2}, {kLake, 6, 30, 162, 2}, {kLake, 6, 45, 162, 2},
+		{kLake, 6, 60, 162, 2}, {kLake, 6, 72, 162, 2}, {kLake, 6, 222, 162, 2},
+		{kLake, 6, 232, 162, 2}, {kLake, 6, 242, 162, 2}, {kLake, 6, 256, 162, 2},
+		{kLake, 6, 270, 162, 2}, {kLake, 6, 284, 162, 2},
 		{kLake, 10, 13, 162, 2}, {kLake, 10, 28, 162, 2}, {kLake, 10, 43, 162, 2},
 		{kLake, 10, 56, 162, 2}, {kLake, 10, 67, 162, 2}, {kLake, 10, 18, 156, 1},
 		{kLake, 10, 102, 161, 1}, {kLake, 10, 135, 160, 1}
 	};
+	if (_room->id == kOutside) {
+		if (_animation == 56 && first <= 16 && last >= 16)
+			_audio.playAmbientEffect(158);
+		if (_animation == 56 && last == 80)
+			_overlay = 40;
+		if (_animation == 52) {
+			static const AnimationCue pull[] = {{kOutside, 52, 16, 155, 1}, {kOutside, 52, 18, 155, 1}};
+			static const AnimationCue tow[] = {
+				{kOutside, 52, 14, 157, 1}, {kOutside, 52, 22, 159, 1}, {kOutside, 52, 33, 8, 4},
+				{kOutside, 52, 39, 8, 4}, {kOutside, 52, 45, 8, 4}, {kOutside, 52, 55, 8, 4},
+				{kOutside, 52, 64, 8, 4}, {kOutside, 52, 71, 0, 4}, {kOutside, 52, 76, 156, 1},
+				{kOutside, 52, 78, 0, 4}, {kOutside, 52, 87, 8, 4}, {kOutside, 52, 92, 8, 4}
+			};
+			if (flag(kFixedTruck))
+				playAnimationCues(tow, ARRAYSIZE(tow), first, last);
+			else
+				playAnimationCues(pull, ARRAYSIZE(pull), first, last);
+		}
+	}
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
 }
 

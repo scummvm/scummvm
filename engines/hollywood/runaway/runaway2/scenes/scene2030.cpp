@@ -85,15 +85,8 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{305, 5}, {312, 11}, {313, 12}, {314, 13}, {315, 14}, {316, 15},
-	{317, 16}, {319, 18}, {321, 22}, {322, 23}, {323, 24}, {324, 25},
-	{325, 26}, {326, 27}, {327, 28}, {329, 30}, {330, 31}, {331, 32},
+	{313, 12}, {322, 23}, {325, 26}, {331, 32},
 };
-
-void climbLog(RunawayEngine &vm) {
-	vm.approach(627, 365, 7);
-	vm.animate(12, 0, 48);
-}
 
 void leaveLog(RunawayEngine &vm) {
 	vm.animate(10, 0, 49);
@@ -103,12 +96,17 @@ void leaveLog(RunawayEngine &vm) {
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301:
-		vm.say(2, vm.flag(kVisitedTower) ? 2 : vm.flag(kSawTower));
+		vm.say(2, vm.flag(kVisitedTower) ? 2 + vm.randomVariant(2) : vm.flag(kSawTower));
 		vm.setFlag(kSawTower);
 		break;
 	case 302:
-		if (!vm.flag(kVisitedTower))
+		if (!vm.flag(kVisitedTower)) {
+			if (!vm.flag(kSawTower)) {
+				vm.say(2);
+				vm.setFlag(kSawTower);
+			}
 			vm.say(1);
+		}
 		vm.approach(1206, 210, 0xff);
 		vm.goTo(2043);
 		break;
@@ -119,12 +117,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(1328, 208, 0xff);
 		vm.goTo(2012);
 		break;
+	case 305:
+		vm.say(5, vm.flag(kWazowskiAway));
+		break;
 	case 306:
 		vm.approach(1726, 579, 0xff);
 		vm.goTo(2081);
 		break;
 	case 307:
-		vm.say(6, vm.flag(kBearGone) ? 4 : vm.flag(kMadeHole) ? 2 : vm.flag(kSawLog));
+		vm.say(6, vm.flag(kBearGone) ? 4 : vm.flag(kMadeHole) ? 2 + vm.randomVariant(2) : vm.flag(kSawLog));
 		vm.setFlag(kSawLog);
 		break;
 	case 308:
@@ -132,12 +133,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(7, 2 + vm.randomVariant(3));
 			break;
 		}
+		vm.approach(627, 365, 7);
 		if (!vm.flag(kMadeHole)) {
 			vm.say(7, vm.flag(kTriedLog) ? 7 : 0);
 			if (!vm.flag(kTriedLog))
 				vm.say(7, 1);
 		}
-		climbLog(vm);
+		vm.animate(12, 0, 48);
 		if (vm.flag(kMadeHole))
 			vm.say(7, vm.flag(kCaughtSalmon) ? 9 : vm.randomVariant(2) ? 5 : 10);
 		else
@@ -149,12 +151,42 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(8, vm.flag(kSawBear) ? 1 + vm.randomVariant(3) : 0);
 		vm.setFlag(kSawBear);
 		break;
+	case 310:
+		if (!vm.flag(kTriedScaringBear)) {
+			vm.say(9, 1);
+			vm.approach(vm.position().x, vm.position().y, 4);
+			vm.say(9, 2);
+			vm.setFlag(kTriedScaringBear);
+		} else {
+			vm.say(9, 3);
+		}
+		break;
 	case 311:
-		vm.say(10, vm.flag(kCaughtSalmon) ? 3 + vm.randomVariant(2) : vm.flag(kSawIceHole));
+		vm.say(10, vm.flag(kCaughtSalmon) ? 3 + vm.randomVariant(2) : vm.flag(kSawIceHole) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawIceHole);
 		break;
-	case 310:
-		vm.say(9, 1 + vm.randomVariant(3));
+	case 312:
+		if (vm.flag(kCaughtSalmon)) {
+			vm.say(11, 3 + vm.randomVariant(2));
+		} else if (vm.randomVariant(2)) {
+			vm.say(11);
+			vm.approach(vm.position().x, vm.position().y, 4);
+			vm.say(11, 1);
+		} else {
+			vm.say(11, 2);
+		}
+		break;
+	case 314:
+		vm.say(13, vm.randomVariant(2));
+		break;
+	case 315:
+		vm.say(14, vm.flag(kMadeHole) ? 2 : vm.randomVariant(2));
+		break;
+	case 316:
+		vm.say(15, vm.randomVariant(3));
+		break;
+	case 317:
+		vm.say(16, vm.randomVariant(4));
 		break;
 	case 318:
 		if (vm.flag(kMadeHole)) {
@@ -173,7 +205,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			}
 			vm.setFlag(kCheckedSaw);
 		} else {
-			vm.say(17);
+			if (!vm.flag(kTriedSaw))
+				vm.say(17);
 			vm.approach(627, 365, 7);
 			vm.say(17, vm.flag(kTriedSaw) ? 4 : 1);
 			vm.animate(12, 0, 48);
@@ -196,45 +229,69 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(17, 6);
 		}
 		break;
+	case 319:
+		vm.say(18, vm.flag(kMadeHole) ? 2 : vm.randomVariant(2));
+		break;
 	case 320:
 		if (!vm.flag(kBearGone)) {
-			vm.say(19, 6);
+			vm.say(19, 6 + vm.randomVariant(2));
 		} else if (vm.flag(kCaughtSalmon)) {
 			vm.say(19, vm.flag(kAteSushi) ? 5 : 4);
 		} else if (!vm.flag(kClawOnStick)) {
-			vm.say(21, vm.flag(kTriedFishing) ? 3 : 0);
+			if (!vm.flag(kTriedFishing)) {
+				vm.approach(vm.position().x, vm.position().y, 4);
+				vm.say(21);
+			}
 			vm.approach(627, 365, 7);
+			vm.say(21, vm.flag(kTriedFishing) ? 3 : 1);
 			vm.animate(12, 0, 48);
 			vm.animate(18, 0, 47);
 			vm.effect(53);
-			vm.animate(18, 48, 130);
-			vm.say(21, vm.flag(kTriedFishing) ? 4 : 1);
-			if (!vm.flag(kTriedFishing))
-				vm.say(21, 2);
+			vm.animate(18, 48, 93);
+			vm.say(21, vm.flag(kTriedFishing) && vm.randomVariant(10) < 7 ? 4 : 2);
+			vm.animate(18, 104, 130);
 			leaveLog(vm);
 			vm.setFlag(kTriedFishing);
 		} else {
+			vm.approach(627, 365, 7);
 			vm.say(19, 1);
-			climbLog(vm);
-			vm.animate(35, 0, 47);
+			vm.animate(12, 0, 48);
+			vm.animate(35, 0, 49);
 			vm.effect(53);
-			vm.animate(35, 48, 145);
+			vm.animate(35, 50, 108);
 			vm.say(19, 2);
+			vm.animate(35, 119, 145);
 			leaveLog(vm);
-			if (!vm.isDemo()) {
-				vm.approach(685, 346, 5);
-				vm.reach(4, 0);
-			}
-			vm.showItem(kSalmon);
+			vm.approach(685, 346, 3);
+			vm.reach(4, 3);
+			vm.changeFlag(kCaughtSalmon);
+			vm.showItem(kSalmon, 3);
 			vm.say(19, 3);
 			vm.hideItem();
 			if (vm.isDemo()) {
 				vm.say(50);
 				vm.goTo(2063);
-			} else {
-				vm.setFlag(kCaughtSalmon);
 			}
 		}
+		break;
+	case 321:
+		vm.say(22, vm.flag(kCaughtSalmon) ? 2 : vm.flag(kTriedAntlers));
+		vm.setFlag(kTriedAntlers);
+		break;
+	case 323: case 326: case 329: case 330:
+		vm.say(action - 299, vm.randomVariant(2));
+		break;
+	case 324:
+		if (vm.flag(kCaughtSalmon))
+			vm.sayGlobal(25);
+		else
+			vm.say(25);
+		break;
+	case 327:
+		if (vm.flag(kClawOnStick))
+			vm.sayGlobal(14);
+		else
+			vm.say(28, vm.randomVariant(2));
 		break;
 	case 328:
 		vm.say(29);
@@ -262,6 +319,58 @@ const Room kScene2030 = {
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
 	nullptr, 0, performAction
 };
+
+void RunawayEngine::drawRiver() {
+	drawGraphic(4, _riverFrame);
+	drawGraphic(20, flag(kMadeHole));
+	drawGraphic(24, flag(kBearGone) && !flag(kTookClaw));
+	drawActor();
+	if (flag(kMadeHole) && !flag(kBearGone))
+		drawGraphic(39, _npcFrame);
+	if (_animation == 18 || _animation == 35) {
+		const uint start = _animation == 18 ? 48 : 49;
+		if (_animationFrame >= start && _animationFrame < start + 15)
+			drawGraphic(33, _animationFrame - start + 1);
+	} else if (_splashFrame) {
+		drawGraphic(33, _splashFrame);
+	}
+	const bool salmon = _overlayFrame && !flag(kCaughtSalmon);
+	if (salmon)
+		drawGraphic(37, _overlayFrame);
+	if (_position.y < 350 || salmon)
+		drawGraphic(6);
+	if (_position.y < 300)
+		drawGraphic(7);
+	if (_position.y < 400)
+		drawGraphic(8);
+	drawGraphic(29, 0, 400 - _camera.x / 2);
+	drawGraphic(30, 0, 120 - _camera.x / 6);
+	drawGraphic(31, 0, 20 - _camera.x / 6);
+}
+
+void RunawayEngine::advanceRiver() {
+	if (_riverFrame || !randomVariant(10)) {
+		if (_riverFrame == 75 && randomVariant(10))
+			_riverFrame = 61;
+		else
+			_riverFrame = (_riverFrame + 1) % 136;
+	}
+	if (_splashFrame)
+		_splashFrame = (_splashFrame + 1) % 16;
+	if (flag(kMadeHole) && !flag(kBearGone))
+		advanceBear();
+	// The salmon lands on the ice and keeps flopping while Brian climbs down.
+	if (_overlayFrame && !flag(kCaughtSalmon)) {
+		switch (_overlayFrame) {
+		case 12: case 16: case 20: case 22: case 26: case 32: case 37: case 42: case 46: case 50:
+			_audio.playAmbientEffect(47 + randomVariant(3));
+			break;
+		default:
+			break;
+		}
+		_overlayFrame = _overlayFrame == 84 ? 69 : _overlayFrame + 1;
+	}
+}
 
 void RunawayEngine::advanceBear() {
 	const uint frame = _npcFrame;

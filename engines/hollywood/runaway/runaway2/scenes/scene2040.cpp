@@ -38,7 +38,7 @@ const Hotspot kHotspots[] = {
 const ItemAction kItems[] = {
 	{kFirewood, 4, 312, nullptr},
 	{kWhistle, 5, 313, "BLOW #"},
-	{kMooseHead, 4, 314, nullptr},
+	{kSalmon, 4, 314, nullptr},
 	{kOilCan, 5, 315, nullptr},
 	{kNoItem, 4, 311, nullptr},
 };
@@ -125,8 +125,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(730, 894, 0xff);
 		vm.goTo(2031);
 		break;
-	case 307: case 308:
-		vm.say(action == 307 ? 5 : 6, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 2 : 0);
+	case 307:
+		vm.say(5, (vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 2 : 0) + vm.randomVariant(2));
+		break;
+	case 308:
+		vm.say(6, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 1 + vm.randomVariant(2) : 0);
 		break;
 	case 309: case 310:
 		vm.say(action - 302, vm.randomVariant(2));
@@ -144,16 +147,21 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.approach(147, 681, 7);
 			vm.say(10, 3);
 			vm.queueTake(kFirewood);
-			vm.animate(13, 0, 295);
+			vm.animate(13, 0, 252);
 			vm.receive(kChopsticks, 10, 6);
+			vm.animate(13, 262, 304);
+			vm.setPosition(147, 681, 4);
 			vm.say(10, 7);
 		}
 		break;
 	case 313:
 		vm.summonArchibald();
 		break;
-	case 314: case 315:
-		vm.say(action - 302, vm.randomVariant(2));
+	case 314:
+		vm.say(12, vm.flag(kAskedSushiRecipe) ? 2 : vm.randomVariant(2));
+		break;
+	case 315:
+		vm.say(13, vm.randomVariant(2));
 		break;
 	default:
 		return false;
@@ -263,8 +271,10 @@ void RunawayEngine::enterTower(uint entry) {
 	case 2042: case 2044:
 		_position = Common::Point(541, 807);
 		_facing = 3;
-		if (entry == 2044)
+		if (entry == 2044) {
+			_audio.playMusic(5);
 			reply(90, 1);
+		}
 		animate(11, 0, 105);
 		if (entry == 2044) {
 			approach(826, 781, 7);
@@ -290,6 +300,59 @@ void RunawayEngine::enterTower(uint entry) {
 	}
 }
 
+void RunawayEngine::checkSushiIngredients() {
+	if (!flag(kAskedSushiRecipe) || flag(kCheckedIngredients))
+		return;
+	setFlag(kCheckedIngredients);
+	const bool salmon = has(kSalmon) && !flag(kDeliveredSalmon);
+	const bool mat = has(kBambooMat) && !flag(kDeliveredMat);
+	const bool leaf = has(kLeaf) && !flag(kDeliveredLeaf);
+	if (!salmon && !mat && !leaf)
+		return;
+	approach(785, 800, 4);
+	say(11, 6);
+	if (salmon) {
+		say(11, 13);
+		if (!mat && !leaf)
+			return;
+		approach(785, 840, 4);
+	}
+	say(11, 7);
+	if (mat) {
+		showItem(kBambooMat);
+		say(11, 8);
+		if (leaf) {
+			say(11, 12);
+			hideItem(false);
+			say(11, 9);
+		}
+	}
+	if (leaf) {
+		showItem(kLeaf);
+		say(11, 10);
+	}
+	say(11, mat && leaf ? 11 : 12);
+	hideItem();
+}
+
+// Brian holds the final pose of each exchange while Archibald takes the item.
+void RunawayEngine::beginHandover() {
+	animate(23, 0, 29);
+	animate(21, 145, 146);
+}
+
+void RunawayEngine::handOverItem(Item item, uint frame) {
+	animate(25, frame, frame + 14);
+	animate(21, 156, 162);
+	queueTake(item);
+}
+
+void RunawayEngine::endHandover() {
+	animate(23, 45, 50);
+	animate(21, 169, 181);
+	animate(21, 60, 60);
+}
+
 void RunawayEngine::summonArchibald() {
 	if (flag(kAteSushi)) {
 		say(11, 4 + randomVariant(2));
@@ -312,27 +375,42 @@ void RunawayEngine::summonArchibald() {
 	}
 	say(11, (bringing ? 2 : 0) + randomVariant(2));
 	approach(826, 781, 7);
-	animate(17, 0, 84);
+	if (flag(kMetArchibald) < 2) {
+		animate(17, 0, 43);
+		delay(600);
+		animate(17, 44, 52);
+		animate(17, 85, 90);
+		animate(17, 73, 84);
+		setFlag(kMetArchibald, 2);
+	} else {
+		animate(17, 0, 10);
+		animate(17, 53, 64);
+		delay(600);
+		animate(17, 65, 84);
+	}
 	animate(21, 0, 60);
 	if (bringing) {
 		const bool complete = count + bringing == ARRAYSIZE(ingredients);
 		say(80, !complete ? 7 : flag(kAgreedPrice) ? 8 : 65);
-		animate(23, 0, 29);
+		beginHandover();
 		for (const Ingredient &ingredient : ingredients) {
-			if (!has(ingredient.item))
+			if (!has(ingredient.item) || flag(ingredient.delivered))
 				continue;
-			animate(25, ingredient.frame, ingredient.frame + 14);
-			queueTake(ingredient.item);
+			handOverItem(ingredient.item, ingredient.frame);
 			setFlag(ingredient.delivered);
 		}
-		animate(23, 45, 50);
+		if (complete && flag(kAgreedPrice))
+			animate(23, 194, 254);
+		endHandover();
 		reply(90, 8);
 		if (complete && !flag(kAgreedPrice)) {
 			reply(90, 65);
 			say(80, 66);
 			reply(90, 66);
 			say(80, 67);
+			beginHandover();
 			animate(23, 194, 254);
+			endHandover();
 		}
 	}
 	say(80, 9);
@@ -366,8 +444,9 @@ void RunawayEngine::talkToArchibald(const Topic &topic) {
 			reply(90, i);
 		}
 		say(80, 67);
-		animate(23, 194, 254);
-		queueTake(kPhone);
+		beginHandover();
+		handOverItem(kPhone, 45);
+		endHandover();
 		setFlag(kOrderedSushi);
 		break;
 	default:
@@ -376,8 +455,12 @@ void RunawayEngine::talkToArchibald(const Topic &topic) {
 	_page = topic.next;
 	if (_page != 255) {
 		converse(255);
-	} else if (!flag(kMetArchibald)) {
-		animate(23, 94, 124, true);
+		return;
+	}
+	animate(21, 182, 192);
+	if (!flag(kMetArchibald)) {
+		animate(23, 94, 99);
+		animate(23, 100, 124, true);
 		say(80, 62);
 		animate(23, 125, 159, true);
 		reply(90, 62);
@@ -386,11 +469,47 @@ void RunawayEngine::talkToArchibald(const Topic &topic) {
 		receive(kWhistle, 80, 64);
 		changeFlag(kMetArchibald);
 	} else {
-		animate(21, 182, 251);
-		if (flag(kOrderedSushi)) {
-			say(80, 50);
-			goTo(2062);
+		animate(21, 212, 254);
+	}
+	checkSushiIngredients();
+	if (flag(kOrderedSushi)) {
+		say(80, 50);
+		goTo(2062);
+	} else {
+		if (flag(kDeliveredSalmon) && flag(kDeliveredLeaf) && flag(kDeliveredSticks) && flag(kDeliveredMat)) {
+			approach(826, 781, 4);
+			say(80, 68);
 		}
+		_commands.push({kRoomSound, 0});
+	}
+}
+
+void RunawayEngine::advanceArchibald() {
+	// On the first goodbye Archibald keeps walking while Brian stops to speak.
+	if (_npcFrame >= 255) {
+		switch (_npcFrame) {
+		case 268: case 280: case 288: case 296: case 303: case 310:
+			_audio.playEffect(8 + randomVariant(4));
+			break;
+		case 293:
+			_audio.playEffect(146);
+			break;
+		default:
+			break;
+		}
+		if (++_npcFrame > 312)
+			_npcFrame = 0;
+	} else if (!_dialogue) {
+		_npcFrame = 0;
+	} else if (_npcFrame >= 71) {
+		if (++_npcFrame > 114)
+			_npcFrame = 0;
+	} else if (!_npcHold) {
+		_npcHold = 50 + randomVariant(50);
+		_npcFrame = 71;
+	} else {
+		--_npcHold;
+		_npcFrame = randomVariant(25) ? 0 : 69;
 	}
 }
 
@@ -418,27 +537,29 @@ void RunawayEngine::drawTower() {
 	const bool chopping = anim == 13;
 	if (!chopping && _position.y > 690)
 		drawGraphic(15, has(kChopsticks) || flag(kDeliveredSticks) ? 2 : 1);
-	const bool handover = anim == 25;
-	const bool trading = anim == 23 && frame <= 50;
 	if (anim == 21 && frame != 60) {
 		drawGraphic(21, frame);
-	} else if (handover) {
+	} else if (anim == 25) {
 		const uint elapsed = frame % 15;
-		drawGraphic(21, elapsed < 5 ? 146 : 146 + elapsed - 5);
-	} else if (trading) {
+		drawGraphic(21, elapsed <= 5 ? 146 : 146 + elapsed - 5);
+	} else if (anim == 23 && frame <= 50) {
 		drawGraphic(21, frame < 30 ? 115 + frame : 163 + frame - 45);
-	} else if (anim == 23 && frame >= 94 && frame <= 193) {
-		drawGraphic(21, MIN<uint>(251, frame + 88));
-	} else if (_npcTalking || anim == 21 || anim == 23 || (_entry == 2044 && !flag(kMetArchibald) && anim != 11)) {
+	} else if (anim == 23 && frame >= 194) {
+		drawGraphic(21, frame <= 238 ? 146 : 147 + frame - 239);
+	} else if (_npcFrame >= 255) {
+		drawGraphic(21, _npcFrame);
+	} else if (_npcTalking || anim == 21) {
 		const uint mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		drawGraphic(21, 60 + mouth);
+		drawGraphic(21, _dialogue && _npcFrame ? _npcFrame : 60 + mouth);
 	}
 
 	if (chopping)
 		drawGraphic(19, frame);
-	if (anim == 21)
+	if (anim == 21 && frame >= 145 && frame <= 181)
+		drawGraphic(23, frame <= 146 ? 29 : frame <= 162 ? 44 : 50);
+	else if (anim == 21)
 		drawBrian();
-	else if (handover) {
+	else if (anim == 25) {
 		drawGraphic(23, 30 + frame % 15);
 		drawGraphic(25, frame);
 	} else {

@@ -74,10 +74,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{301, 1}, {305, 5}, {306, 6}, {307, 7}, {311, 11}, {312, 12},
-	{313, 13}, {314, 14}, {319, 19}, {321, 21}, {322, 22}, {323, 23},
-	{324, 24}, {325, 25}, {326, 26}, {332, 32}, {333, 33}, {334, 34},
-	{335, 35}, {340, 40}, {351, 51},
+	{301, 1}, {306, 6}, {313, 13}, {314, 14}, {333, 33}, {335, 35}, {340, 40}, {351, 51},
 };
 
 void examineWire(RunawayEngine &vm) {
@@ -109,22 +106,36 @@ void startTruck(RunawayEngine &vm) {
 		vm.say(6, 4);
 	else if (!vm.flag(kTriedTruck))
 		vm.say(6, 1);
-	vm.animate(18, 0, 54);
+	vm.animate(18, 0, 53);
 	if (!vm.flag(kTriedTruck))
 		vm.say(6, 12);
-	vm.effect(vm.flag(kFixedTruck) ? 98 : 96);
-	vm.animate(18, 63, 67);
-	vm.delay(600);
-	vm.animate(18, 67, 63);
+	vm.animate(18, 63, 66);
+	if (vm.flag(kFixedTruck)) {
+		vm.effect(98);
+		vm.animate(18, 67, 67);
+		vm.delay(600);
+	} else {
+		// Brian tries the starter twice before giving up.
+		for (int i = 0; i < 2; ++i) {
+			const bool longAttempt = vm.randomVariant(2);
+			vm.effect(longAttempt ? 97 : 96);
+			vm.animate(18, 67, 67);
+			vm.delay(longAttempt ? 1960 : 730);
+		}
+	}
+	vm.animate(18, 66, 63);
+	vm.animate(18, 53, 53);
+	if (vm.flag(kFixedTruck))
+		vm.ambientEffect(99);
 	vm.say(6, vm.flag(kFixedTruck) ? 5 : vm.flag(kTriedTruck) ? 3 : 2);
 	vm.animate(16, 0, 40);
 	vm.setPosition(1495, 523, 3);
 	if (vm.flag(kFixedTruck)) {
 		vm.say(6, 6);
 		vm.approach(1217, 522, 1);
-		vm.animate(52, 0, 25, true);
+		vm.animate(52, 0, 24);
+		vm.animate(52, 25, 92, true);
 		vm.say(6, 7);
-		vm.animate(52, 26, 92);
 		vm.goTo(2091);
 	} else if (!vm.flag(kTriedTruck)) {
 		vm.setFlag(kTriedTruck);
@@ -141,7 +152,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(2060);
 		break;
 	case 303:
-		vm.say(3, vm.flag(kHoodOpen) ? 3 : vm.flag(kTriedHood));
+		if (vm.flag(kHoodOpen)) {
+			vm.say(3, 3);
+			if (vm.flag(kCutHead)) {
+				vm.delay(1000);
+				vm.say(3, 4);
+			}
+		} else {
+			vm.say(3, vm.flag(kProppedHood) ? 2 : vm.flag(kTriedHood) != 0);
+		}
 		break;
 	case 304:
 		if (vm.flag(kHoodOpen)) {
@@ -151,19 +170,31 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.say(4, 5);
 				vm.animate(46, 0, 76);
 				vm.changeFlag(kHoodOpen, 0);
+				vm.setFlag(kProppedHood);
 				vm.give(kStick);
 			}
 		} else {
 			vm.animate(20, 0, 118);
+			vm.setPosition(1217, 522, 1);
 			vm.say(4, vm.flag(kTriedHood));
 			if (vm.flag(kTriedHood) < 2)
 				vm.setFlag(kTriedHood, vm.flag(kTriedHood) + 1);
 		}
 		break;
+	case 305:
+		if (!vm.flag(kSawTruckDoor) && !vm.flag(kTriedTruck)) {
+			vm.approach(1495, 523, 7);
+			vm.setFlag(kSawTruckDoor);
+		}
+		vm.say(5, vm.flag(kTriedTruck));
+		break;
 	case 306:
 		if (vm.isDemo())
 			return false;
 		startTruck(vm);
+		break;
+	case 307:
+		vm.say(7, vm.flag(kMetWazowski) ? 1 + vm.flag(kWazowskiAway) : 0);
 		break;
 	case 308:
 		if (!vm.flag(kMetWazowski))
@@ -172,7 +203,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(vm.isDemo() ? 2082 : 2083);
 		break;
 	case 309:
-		vm.say(9, vm.flag(kSeenLake));
+		vm.say(9, vm.flag(kSawLakePath));
+		vm.setFlag(kSawLakePath);
 		break;
 	case 310:
 		if (!vm.flag(kSeenLake))
@@ -180,6 +212,29 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(221, 494, 7);
 		vm.animate(35, 0, 30);
 		vm.goTo(2090);
+		break;
+	case 311:
+		if (vm.flag(kCutHead))
+			vm.say(11, 4 + vm.randomVariant(3));
+		else if (!vm.flag(kSawMoose)) {
+			vm.say(11);
+			vm.setFlag(kSawMoose);
+		} else
+			vm.say(11, vm.randomVariant(vm.flag(kMetWazowski) ? 4 : 3));
+		break;
+	case 312:
+		if (vm.flag(kCutHead)) {
+			vm.say(12, 4 + vm.randomVariant(2));
+		} else {
+			vm.approach(1588, 503, 7);
+			if (vm.flag(kMetWazowski) && !vm.randomVariant(3)) {
+				vm.say(12);
+				vm.approach(1588, 503, 4);
+				vm.say(12, 1);
+			} else {
+				vm.say(12, 2 + vm.randomVariant(2));
+			}
+		}
 		break;
 	case 313:
 		if (vm.isDemo())
@@ -198,10 +253,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(1217, 522, 1);
 		vm.animate(52, 0, 25);
 		vm.animate(52, 93, 111);
+		vm.setPosition(1217, 522, 1);
 		vm.say(14, vm.flag(kTriedWinch) ? 2 : 1);
 		vm.setFlag(kTriedWinch);
 		break;
 	case 315:
+		if (!vm.flag(kSawFuel))
+			vm.approach(579, 533, 1);
 		vm.say(15, vm.flag(kSawFuel));
 		vm.setFlag(kSawFuel);
 		break;
@@ -220,28 +278,69 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.say(action == 317 ? 17 : 18, action == 317 ? 2 : 1);
 			vm.approach(1217, 522, 1);
 			vm.animate(54, 0, 67);
+			vm.setPosition(1217, 522, 1);
 			vm.say(17, action == 317 && vm.flag(kSawEngine) ? 4 : 3);
 			vm.setFlag(kSawEngine);
 		}
+		break;
+	case 319: case 326:
+		vm.say(action - 300, vm.randomVariant(3));
+		break;
+	case 321: case 324:
+		vm.say(action - 300, vm.randomVariant(2));
+		break;
+	case 322:
+		if (!vm.has(kFirewood))
+			vm.approach(693, 561, 1);
+		vm.say(22, vm.has(kFirewood));
+		break;
+	case 323:
+		if (vm.position().x < 815 && vm.position().y < 556)
+			vm.approach(750, 590, 1);
+		vm.say(23, vm.randomVariant(2));
+		break;
+	case 325:
+		vm.say(25, vm.flag(kSawTrees) ? 1 + vm.randomVariant(2) : 0);
+		vm.setFlag(kSawTrees);
 		break;
 	case 330:
 		if (!vm.flag(kTriedHood) || vm.flag(kHoodOpen)) {
 			vm.say(30, vm.randomVariant(2));
 			break;
 		}
-		vm.say(30, 2);
+		if (!vm.flag(kProppedHood))
+			vm.say(30, 2);
 		if (vm.flag(kClawOnStick)) {
-			vm.say(30, 5);
+			vm.say(30, vm.flag(kProppedHood) ? 6 : 5);
 			vm.setFlag(kClawOnStick, 0);
 			vm.give(kClaw);
 		}
 		vm.approach(1217, 522, 1);
 		vm.animate(45, 0, 69);
-		vm.say(30, 3);
+		if (!vm.flag(kProppedHood))
+			vm.say(30, 3);
 		vm.animate(45, 70, 91);
-		vm.say(30, 4);
 		vm.changeFlag(kHoodOpen);
 		vm.queueTake(kStick);
+		vm.setPosition(1217, 522, 1);
+		if (!vm.flag(kProppedHood))
+			vm.say(30, 4);
+		vm.setFlag(kProppedHood);
+		break;
+	case 332:
+		vm.say(32, vm.flag(kCutHead) || !vm.flag(kNeedDisguise));
+		break;
+	case 334:
+		if (vm.flag(kCheckedWire) != 2) {
+			vm.say(34);
+		} else {
+			if (!vm.flag(kTriedWinchAntlers)) {
+				vm.say(34, 1);
+				vm.delay(500);
+				vm.setFlag(kTriedWinchAntlers);
+			}
+			vm.say(34, 2);
+		}
 		break;
 	case 336:
 		vm.say(36, vm.randomVariant(2));
@@ -252,6 +351,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.animate(47, 0, 92);
 		vm.queueTake(kSparkPlug);
 		vm.changeFlag(kFixedTruck);
+		vm.setPosition(1217, 522, 1);
 		vm.say(38, 1);
 		break;
 	case 339:
@@ -259,8 +359,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(39, vm.flag(kTriedGas));
 			vm.setFlag(kTriedGas);
 		} else if (!vm.has(kPlasticTube)) {
-			vm.say(39, 2);
-			vm.say(39, 3);
+			vm.say(39, vm.flag(kNeedTube) && vm.randomVariant(5) ? 3 : 2);
+			vm.setFlag(kNeedTube);
 		} else if (vm.flag(kFuelMix)) {
 			vm.say(39, 7);
 		} else {
@@ -268,7 +368,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.approach(1490, 470, 5);
 			vm.animate(50, 0, 17);
 			vm.effect(104);
-			vm.delay(4200);
+			vm.delay(4680);
 			vm.say(39, 5);
 			vm.animate(50, 18, 29);
 			vm.changeFlag(kFuelMix, 1);
@@ -281,6 +381,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			break;
 		}
 		if (!vm.isDemo() && !vm.flag(kFueledSaw)) {
+			if (!vm.flag(kTriedMoose))
+				vm.say(31, 1);
 			vm.say(31, vm.flag(kTriedMoose) ? 9 : 7);
 			vm.setFlag(kTriedMoose);
 			vm.setFlag(kCheckedSaw);
@@ -359,8 +461,8 @@ const Room kDemoOutside = {
 
 void RunawayEngine::drawTruck(uint animation) {
 	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (animation == 18 || animation == 16)
-		drawGraphic(14, animation == 18 ? frame : 69 + frame);
+	if (_overlayFrame)
+		drawGraphic(44, _overlayFrame);
 	// The hood pauses while Brian changes his grip. Its cels are in a
 	// separate bank shared by the three attempts to open or close it.
 	uint hood = flag(kHoodOpen) ? 49 : 0;
@@ -392,10 +494,12 @@ void RunawayEngine::drawTruck(uint animation) {
 			drawGraphic(53, frame);
 		else
 			drawGraphic(51, frame < 93 ? frame : frame - 67);
-	} else if (animation == 56) {
-		drawGraphic(56, frame);
-		drawGraphic(57, frame);
-		drawGraphic(55, MIN<uint>(frame, 49));
+	} else if (animation == 56 || _entry == 2075) {
+		const uint winch = animation == 56 ? frame : _overlay;
+		drawGraphic(56, winch);
+		drawGraphic(57, winch);
+		if (animation == 56)
+			drawGraphic(55, MIN<uint>(frame, 49));
 	}
 }
 

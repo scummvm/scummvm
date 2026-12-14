@@ -88,29 +88,30 @@ bool RunawayEngine::loadGraphics() {
 	static const Bank quicksand[] = {{4, mask}, {5, patch}, {6, patch}, {7, patch}, {8, anim}, {10, anim},
 		{12, anim}, {14, patch}, {15, mask}, {18, anim}, {26, anim}, {32, patch}, {33, patch}};
 	const RoomGraphic::Format packed = RoomGraphic::kPackedAnimation;
-	static const Bank house[] = {{4, patch}, {5, mask}, {6, anim}, {8, anim}, {10, anim}};
+	static const Bank house[] = {{4, patch}, {5, mask}, {6, anim}, {8, anim}, {10, anim}, {12, anim}, {18, anim}};
 	static const Bank arrival[] = {{20, anim}, {22, anim}, {24, anim}, {28, anim}};
 	static const Bank departure[] = {{16, anim}, {30, anim}, {32, anim}, {34, anim}};
 	static const Bank tower[] = {{4, patch}, {5, mask}, {7, mask}, {8, mask}, {15, anim},
-		{17, anim}, {19, anim}, {21, anim}, {23, anim}, {25, anim}};
+		{17, anim}, {19, anim}, {21, anim}, {23, anim}, {25, anim}, {27, packed}, {28, packed}, {30, packed}};
 	static const Bank roof[] = {{4, mask}, {5, mask}, {6, anim}, {12, mask}, {13, patch}, {16, patch},
 		{17, patch}, {18, patch}, {19, mask}, {20, patch}, {21, patch}};
 	static const Bank towerCabin[] = {{6, anim}, {15, mask}, {16, patch}, {17, patch},
-		{18, patch}, {19, mask}, {20, anim}, {24, patch}, {26, mask}, {29, anim}, {31, patch}};
-	static const Bank lake[] = {{4, anim}, {6, anim}, {8, anim}, {10, anim}, {12, anim}};
+		{18, patch}, {19, mask}, {20, anim}, {24, patch}, {25, patch}, {26, mask}, {29, anim}, {31, patch}};
+	static const Bank lake[] = {{4, anim}, {6, anim}, {8, anim}, {10, anim}};
 	static const Bank ghostTown[] = {{4, anim}, {6, anim}};
-	static const Bank river[] = {{4, anim}, {6, mask}, {7, mask}, {8, mask}, {16, anim}, {20, anim},
+	static const Bank river[] = {{4, anim}, {6, mask}, {7, mask}, {8, mask}, {14, anim}, {16, anim}, {20, anim},
 		{24, anim}, {33, anim}, {37, anim}, {29, patch}, {30, patch}, {31, patch}, {39, anim}};
 	static const Bank shelter[] = {{4, mask}, {5, mask}, {7, anim}, {9, anim}, {12, patch},
 		{13, patch}, {14, patch}};
 	static const Bank outside[] = {{4, anim}, {6, anim}, {8, anim}, {10, mask}, {11, mask}, {14, anim}, {24, mask},
 		{28, mask}, {34, mask}, {39, patch}, {40, patch}, {41, patch}, {42, patch}, {43, mask},
 		{48, RoomGraphic::kPackedAnimation}, {49, RoomGraphic::kPackedAnimation}};
-	static const Bank truck[] = {{12, anim}, {16, anim}, {18, anim}, {20, anim}, {45, packed}, {46, packed},
+	static const Bank truck[] = {{12, anim}, {16, anim}, {18, anim}, {20, anim}, {29, anim}, {31, anim},
+		{33, mask}, {44, packed}, {45, packed}, {46, packed},
 		{47, packed}, {50, packed}, {51, packed}, {52, packed},
 		{53, packed}, {54, packed}, {55, packed}, {56, packed}, {57, packed}};
 	static const Bank lookout[] = {{4, patch}, {5, patch}, {6, mask}, {11, mask}, {12, mask}, {13, mask},
-		{20, anim}, {22, anim}, {24, anim}, {30, anim}, {32, anim}, {36, anim}, {38, anim},
+		{20, anim}, {22, anim}, {24, anim}, {30, anim}, {32, anim}, {34, anim}, {36, anim}, {38, anim},
 		{40, RoomGraphic::kPackedAnimation}, {41, RoomGraphic::kPackedAnimation}, {42, RoomGraphic::kPackedAnimation},
 		{43, RoomGraphic::kPackedAnimation}, {44, RoomGraphic::kPackedAnimation}, {45, anim},
 		{49, RoomGraphic::kPackedAnimation}, {50, RoomGraphic::kPackedAnimation}};
@@ -296,6 +297,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 			setFlag(kUpperWalkway, entry == 4140);
 		setTankLevel();
 	}
+	_footprints = 0;
 	_commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
 	if (_room->id == kSeaLock) {
@@ -612,6 +614,11 @@ void RunawayEngine::drawRoom() {
 	}
 	const Common::Rect view(_camera.x, _camera.y, _camera.x + kRunawayScreenWidth, _camera.y + kRunawayViewportHeight);
 	_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, view);
+	if (_footprints) {
+		const uint frame = (_roomTime - _footprintTime) / 60;
+		if (frame < _graphics[_footprints].frameCount())
+			drawGraphic(_footprints, frame);
+	}
 	const uint tick = _roomTime / 80;
 	switch (_room->id) {
 	case kFlashback: case kSeaLock: case kWheelhouse: case kWorkshop: case kDeck: case kHallway:
@@ -624,7 +631,8 @@ void RunawayEngine::drawRoom() {
 	case kSimonsHouse: drawSimonsHouse(); break;
 	case kTower: case kTowerRoof: drawTower(); break;
 	case kTowerCabin: drawTowerCabin(); break;
-	case kLake: case kGhostTown: drawLake(); break;
+	case kLake: drawLake(); break;
+	case kGhostTown: drawGhostTown(); break;
 	case kPlane: drawPlane(); break;
 	case kCockpit: drawCockpit(); break;
 	case kJungle: drawJungle(); break;
@@ -670,6 +678,11 @@ void RunawayEngine::drawRoom() {
 			drawTruck(animation);
 		if (animation != 56)
 			drawActor();
+		if (!_demo && (animation == 16 || animation == 18)) {
+			const uint frame = _animation ? _animationFrame : _heldFrame;
+			drawGraphic(33);
+			drawGraphic(14, animation == 18 ? frame + 1 : 69 + frame);
+		}
 		// The chainsaw cels include the moose. Only the truck is in front of them.
 		if (behindTruck && !roomAnimation) drawGraphic(flag(kCutHead) ? 43 : 34);
 		if (_position.y < 550) drawGraphic(10);
@@ -684,35 +697,27 @@ void RunawayEngine::drawRoom() {
 		break;
 	}
 	case kRiver:
-		drawGraphic(4, _riverFrame);
-		drawGraphic(16, tick);
-		drawGraphic(20, flag(kMadeHole));
-		drawGraphic(24, flag(kBearGone) && !flag(kTookClaw));
-		drawActor();
-		if (flag(kMadeHole) && !flag(kBearGone))
-			drawGraphic(39, _npcFrame);
-		if (_splashFrame) drawGraphic(33, _splashFrame);
-		if (_position.y < 350) drawGraphic(6);
-		if (_position.y < 300) drawGraphic(7);
-		if (_position.y < 400) drawGraphic(8);
-		drawGraphic(29, 0, 400 - _camera.x / 2);
-		drawGraphic(30, 0, 120 - _camera.x / 6);
-		drawGraphic(31, 0, 20 - _camera.x / 6);
+		drawRiver();
 		break;
-	case kLookout:
+	case kLookout: {
+		const uint anim = _animation ? _animation : _heldAnimation;
+		const uint frame = _animation ? _animationFrame : _heldFrame;
 		drawGraphic(6);
 		drawGraphic(38, tick % 8);
 		drawGraphic(36, tick);
-		drawGraphic(30, flag(kGaveDisguise) && !flag(kWazowskiAway));
+		if (anim == 26 && frame >= 10 && frame < 31)
+			drawGraphic(34, frame - 9);
+		else
+			drawGraphic(30, (flag(kGaveDisguise) && !flag(kWazowskiAway)) || (anim == 26 && frame >= 31));
 		drawGraphic(32, !flag(kWazowskiAway));
 		if (_demo)
 			drawGraphic(20, !flag(kTookBottle));
-		else if (_animation != 20 && _heldAnimation != 20 && flag(kAteSushi))
+		else if (flag(kAteSushi))
 			drawGraphic(8, tick);
-		drawGraphic(24, 1);
+		drawGraphic(24, anim == 28 && frame >= 39 && frame <= 48 ? 0 : 1);
 		if (_position.y < 496) drawActor();
-		if (_animation == 47 || _heldAnimation == 47)
-			drawGraphic(47, _animation == 47 ? _animationFrame : _heldFrame);
+		if (anim == 47 || _animation == 45)
+			drawGraphic(anim, frame);
 		else if (!flag(kWazowskiAway)) {
 			const bool speaking = _npcFrame == 170 && _speechIndex >= 0 && _npcSpeaking;
 			drawGraphic(45, speaking ? 248 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
@@ -730,17 +735,24 @@ void RunawayEngine::drawRoom() {
 		drawGraphic(5, 0, 25 - _camera.x / 4);
 		break;
 	}
+	}
 }
 
 void RunawayEngine::drawActor() {
 	const uint animation = _animation ? _animation : _heldAnimation;
-	const bool chainsawSpeech = (_room->id == kRiver && animation == 22 && (_heldFrame == 257 || _heldFrame == 281)) ||
+	if (!_animation && _room->id == kOutside && animation == 18 && _heldFrame == 53 && _speechIndex >= 0) {
+		drawGraphic(18, 54 + _audio.mouth(_system->getMillis() - _speechStart));
+		return;
+	}
+	const bool speechPose = (_room->id == kRiver && ((animation == 12 && _heldFrame == 48) ||
+		(animation == 18 && _heldFrame == 93) || (animation == 22 && (_heldFrame == 257 || _heldFrame == 281)) ||
+		(animation == 35 && _heldFrame == 108))) ||
 		(_room->id == kOutside && animation == 48 && _heldFrame == 64);
-	if (!_animation && _speechIndex >= 0 && chainsawSpeech) {
+	if (!_animation && _speechIndex >= 0 && speechPose) {
 		drawGraphic(animation, _heldFrame + _audio.mouth(_system->getMillis() - _speechStart));
 		return;
 	}
-	if (animation && animation != kReachAnimation && !(_room->id == kLookout && animation == 47)) {
+	if (animation && animation != kReachAnimation && !(_room->id == kLookout && (animation == 45 || animation == 47))) {
 		drawGraphic(animation, _animation ? _animationFrame : _heldFrame);
 		return;
 	}

@@ -293,7 +293,7 @@ void RunawayEngine::advanceSpeech() {
 }
 
 void RunawayEngine::animationCues(uint first, uint last) {
-	if (_room->id == kLookout && _animation == 47)
+	if (_room->id == kLookout)
 		wazowskiCues(first, last);
 	else if (chapterFour() && !_demo && !_reverseAnimation)
 		chapterFourCues(first, last);
@@ -334,6 +334,9 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kRoomSound:
 			_audio.roomSound(_room->id);
+			break;
+		case kAmbientEffect:
+			_audio.playAmbientEffect(cmd.value);
 			break;
 		case kEffect:
 			_audio.playEffect(cmd.value);
@@ -413,11 +416,11 @@ void RunawayEngine::nextCommand() {
 				return;
 			}
 			_animation = cmd.value;
-			if (_entry == 2062 && _animation == 22)
-				_endingCloseup = true;
 			_reverseAnimation = cmd.x > cmd.y;
 			_animationFrame = MIN<uint>(cmd.x, _graphics[_animation].frameCount() - 1);
 			_animationLast = MIN<uint>(cmd.y, _graphics[_animation].frameCount() - 1);
+			if (chapterFour())
+				startChapterFourAnimation();
 			animationCues(_animationFrame, _animationFrame);
 			_animationTick = _system->getMillis();
 			if (cmd.type == kAnimateWithSpeech)
@@ -475,6 +478,10 @@ bool RunawayEngine::turnToSpeak() {
 		_npcTalking = true;
 		return _npcFrame == 66;
 	}
+	if (_room->id == kLake) {
+		_npcTalking = true;
+		return _npcFrame == 421;
+	}
 	if (_entry == 2062 || (_room->id == kShelter && flag(kAteSushi)) || (_room->id != kShelter && _room->id != kLookout) ||
 			(_room->id == kLookout && (flag(kWazowskiAway) || _animation == 47 || _heldAnimation == 47)))
 		return true;
@@ -504,24 +511,20 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		case kCabin: advanceCabin(); break;
 		case kOffice: advanceHound(); break;
 		case kShelter: advanceJoshua(); break;
+		case kRiver: advanceRiver(); break;
+		case kLake: advanceLake(); break;
+		case kTower: advanceArchibald(); break;
+		case kSimonsHouse: advanceHouseCamera(); break;
+		case kOutside:
+			if (_overlayFrame && ++_overlayFrame >= 40)
+				_overlayFrame = 33;
+			break;
 		case kPassage: advancePassage(); break;
 		case kLookout:
-			if (!flag(kWazowskiAway) && _animation != 47 && _heldAnimation != 47)
+			if (!flag(kWazowskiAway) && _animation != 45 && _animation != 47 && _heldAnimation != 47)
 				advanceWazowski();
 			if (_overlay && ++_overlayFrame >= _graphics[_overlay].frameCount())
 				_overlay = 0;
-			break;
-		case kRiver:
-			if (_riverFrame || !randomVariant(10)) {
-				if (_riverFrame == 75 && randomVariant(10))
-					_riverFrame = 61;
-				else
-					_riverFrame = (_riverFrame + 1) % 136;
-			}
-			if (_splashFrame)
-				_splashFrame = (_splashFrame + 1) % 16;
-			if (flag(kMadeHole) && !flag(kBearGone))
-				advanceBear();
 			break;
 		default: break;
 		}
@@ -546,9 +549,11 @@ void RunawayEngine::update(uint32 now) {
 			perform(action);
 		}
 	}
-	if (_animation && now - _animationTick >= 60) {
-		const uint frames = (now - _animationTick) / 60;
-		_animationTick += frames * 60;
+	// The guitar tracks run at about 12 fps, including picking up and putting down the guitar.
+	const uint frameTime = _room->id == kTowerCabin && _animation == 27 ? 84 : 60;
+	if (_animation && now - _animationTick >= frameTime) {
+		const uint frames = (now - _animationTick) / frameTime;
+		_animationTick += frames * frameTime;
 		const uint remaining = _reverseAnimation ? _animationFrame - _animationLast : _animationLast - _animationFrame;
 		if (_reverseAnimation && remaining)
 			animationCues(_animationFrame - MIN(remaining, frames), _animationFrame - 1);

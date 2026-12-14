@@ -189,6 +189,12 @@ void RunawayEngine::listTopics() {
 	}
 	for (Common::Rect &rect : _choiceRects)
 		rect.translate(0, kRunawayScreenHeight - 12 - height);
+	// Some one-shot submenus have no explicit way back to the main questions.
+	if (_choices.empty() && _page && chapterFour() && !_demo) {
+		_page = 0;
+		listTopics();
+		return;
+	}
 	_dialogue = !_choices.empty();
 	if (_choices.size() == 1)
 		chooseTopic(0);
@@ -337,6 +343,8 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	}
 	const bool use = spot->usingSecondary(_alternate);
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
+	if (_room->id == kOutside && id == 2 && use && flag(kHoodOpen))
+		pattern = "CLOSE #";
 	if (!chapterFour()) {
 		if (const char *caption = chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;

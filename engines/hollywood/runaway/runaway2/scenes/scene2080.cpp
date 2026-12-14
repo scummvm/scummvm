@@ -55,9 +55,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{301, 1}, {303, 52}, {305, 5}, {309, 9}, {310, 10}, {312, 12},
-	{313, 13}, {315, 15}, {316, 16}, {317, 17}, {318, 18}, {319, 19},
-	{320, 20}, {323, 23}, {325, 25}, {327, 27}, {330, 27},
+	{303, 52}, {305, 5}, {320, 20}, {323, 23}, {330, 27},
 };
 
 const Topic kTopics[] = {
@@ -120,8 +118,21 @@ const Topic kTopics[] = {
 };
 
 bool performAction(RunawayEngine &vm, uint action) {
+	if (!vm.isDemo()) {
+		if (action == 329)
+			action = 325;
+		else if (action == 330)
+			action = 328;
+	}
 	switch (action) {
+	case 301:
+		vm.say(1, vm.flag(kVisitedRiver));
+		break;
 	case 302:
+		if (!vm.isDemo() && vm.flag(kWazowskiAway) && !vm.flag(kBearGone)) {
+			vm.say(2, 1 + vm.randomVariant(2));
+			break;
+		}
 		if (!vm.flag(kVisitedRiver))
 			vm.say(2);
 		vm.approach(0, 540, 0xff);
@@ -152,7 +163,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.hideItem();
 		break;
 	case 306:
-		vm.say(6);
+		if (vm.isDemo() || !vm.flag(kLeftLookout)) {
+			vm.say(6);
+			vm.setFlag(kLeftLookout);
+		}
 		vm.approach(1465, 749, 0xff);
 		vm.goTo(2071);
 		break;
@@ -162,19 +176,24 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 308:
 		if (vm.flag(kTookLeaf)) {
-			vm.say(8, vm.flag(kDeliveredLeaf) ? 4 : 3);
+			vm.say(8, 4);
 		} else {
 			if (!vm.flag(kSawLeaf))
 				vm.say(7, vm.flag(kAskedSushiRecipe));
 			vm.say(8, vm.flag(kAskedSushiRecipe) ? 2 : 0);
 			vm.approach(596, 538, 7);
 			vm.animate(20, 0, 66);
+			vm.animate(20, 9, 9);
 			vm.changeFlag(kTookLeaf);
-			vm.receive(kLeaf, 8, vm.flag(kAskedSushiRecipe) ? 3 : 1);
+			vm.receive(kLeaf, 8, vm.flag(kAskedSushiRecipe) ? 3 : 1, 3);
+			vm.animate(20, 8, 0);
 		}
 		break;
-	case 321: case 322:
-		vm.say(21, vm.randomVariant(2));
+	case 309: case 321: case 322: case 325:
+		vm.say(action == 322 ? 21 : action - 300, vm.randomVariant(2));
+		break;
+	case 310:
+		vm.say(10, (vm.flag(kWazowskiAway) ? 2 : 0) + vm.randomVariant(2));
 		break;
 	case 311:
 		if (!vm.flag(kExaminedKit)) {
@@ -189,8 +208,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(11, 3);
 		}
 		break;
-	case 328:
-		vm.say(28, 1);
+	case 312:
+		vm.say(12, vm.flag(kWazowskiAway) && vm.flag(kBearGone));
+		break;
+	case 313: case 327:
+		vm.say(action - 300, vm.randomVariant(3));
 		break;
 	case 314:
 		if (!vm.flag(kMetWazowski)) {
@@ -204,6 +226,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.reply(14, 25);
 		vm.converse();
 		break;
+	case 315:
+		vm.say(15, vm.flag(kExaminedClaws));
+		vm.setFlag(kExaminedClaws);
+		break;
+	case 316:
+		vm.say(16, vm.flag(kTriedClaws));
+		vm.setFlag(kTriedClaws);
+		break;
+	case 317:
+		vm.say(17, vm.flag(kSwitchedBottles) ? 2 + vm.flag(kWazowskiAway) : vm.flag(kKnowsBearScent));
+		break;
+	case 318:
+		vm.say(18, vm.flag(kSwitchedBottles) ? 1 + vm.flag(kWazowskiAway) : 0);
+		break;
+	case 319:
+		vm.say(19, vm.flag(kKnowsBearScent) ? vm.randomVariant(2) : 0);
+		break;
 	case 324:
 		if (vm.flag(kSwitchedBottles)) {
 			vm.say(24, 4);
@@ -215,7 +254,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(24, 2);
 			vm.approach(451, 499, 7);
 			vm.animate(28, 0, 61);
-			vm.setFlag(kSwitchedBottles);
+			vm.changeFlag(kSwitchedBottles);
 			vm.say(24, 3);
 		}
 		break;
@@ -226,14 +265,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(26, 1);
 		} else {
 			vm.say(26, 2);
-			vm.approach(451, 499, 7);
+			vm.approach(398, 493, 0);
 			vm.animate(26, 0, 50);
-			vm.take(kMooseHead);
-			vm.setFlag(kGaveDisguise);
+			vm.queueTake(kMooseHead);
+			vm.changeFlag(kGaveDisguise);
 			vm.say(26, 3);
+			vm.approach(418, 531, 7);
 			vm.say(23, 1);
 			vm.reply(23, 2);
 			vm.say(23, 3);
+			vm.animate(45, 206, 220);
 			vm.reply(23, 4);
 			vm.reply(23, 5);
 			vm.say(23, 6);
@@ -246,6 +287,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 			} else {
 				vm.reply(23, 17);
 			}
+		}
+		break;
+	case 328:
+		switch (vm.randomVariant(3)) {
+		case 0: vm.say(28, 1); break;
+		case 1: vm.sayGlobal(10); break;
+		default: vm.sayGlobal(32, 1); break;
 		}
 		break;
 	case 329:
@@ -313,7 +361,7 @@ void RunawayEngine::talkToWazowski(const Topic &topic) {
 		sendWazowskiFishing();
 	}
 	if (topic.next != 255) {
-		_page = !_demo && _page == 40 && _choices.size() == 1 ? 0 : topic.next;
+		_page = topic.next;
 		converse(255);
 	}
 }
@@ -344,6 +392,14 @@ const Room kScene2080 = {
 };
 
 void RunawayEngine::wazowskiCues(uint first, uint last) {
+	if (_animation != 47) {
+		static const AnimationCue cues[] = {
+			{kLookout, 26, 12, 113, 1}, {kLookout, 28, 43, 111, 1},
+			{kLookout, 28, 45, 119, 1}, {kLookout, 28, 47, 111, 1}
+		};
+		playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+		return;
+	}
 	static const uint16 footsteps[] = {3, 11, 148, 154, 160, 165, 173, 180, 187, 194,
 		203, 210, 217, 224, 231, 238, 245, 250, 278, 284, 290, 295};
 	for (uint frame : footsteps) {

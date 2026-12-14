@@ -51,8 +51,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{303, 12}, {305, 14}, {309, 16}, {312, 18}, {313, 19}, {314, 20},
-	{315, 21}, {316, 22}, {317, 23}, {318, 24}, {319, 25},
+	{305, 14}, {309, 16}, {313, 19}, {316, 22}, {319, 25},
 };
 
 const Topic kTopics[] = {
@@ -85,16 +84,28 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(11, vm.randomVariant(2));
 		if (vm.position().x < 991) {
 			vm.approach(903, 496, 1);
-			vm.animate(14, 0, 37);
+			vm.animate(14, 0, 21);
+			vm.animate(6, 5, 12);
+			vm.animate(14, 22, 37);
+			vm.setPosition(903, 496, 1);
 		} else {
 			vm.approach(1108, 519, 7);
-			vm.animate(16, 0, 31);
+			vm.animate(16, 0, 18);
+			vm.animate(6, 4, 12);
+			vm.animate(16, 19, 31);
+			vm.setPosition(1108, 519, 7);
 		}
 		vm.reply(3);
 		vm.converse();
 		break;
+	case 303:
+		vm.say(12, vm.randomVariant(2));
+		break;
 	case 304:
-		vm.say(13);
+		if (vm.randomVariant(10) < 7)
+			vm.say(13);
+		else
+			vm.sayGlobal(4);
 		break;
 	case 306:
 		vm.approach(30, 560, 0xff);
@@ -111,9 +122,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(580, 680, 0xff);
 		vm.goTo(2032);
 		break;
-	case 311:
-		for (uint i = 0; i < 4; ++i)
-			vm.say(17, i);
+	case 311: {
+		const uint choice = vm.randomVariant(5);
+		vm.say(17, choice < 2 ? choice : choice - 1);
+		break;
+	}
+	case 312: case 314: case 315: case 317:
+		vm.say(action - 294, vm.randomVariant(2));
+		break;
+	case 318:
+		vm.say(vm.randomVariant(2) ? 24 : 22);
 		break;
 	default:
 		return false;
@@ -135,8 +153,9 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 		_position = Common::Point(1108, 519);
 		_facing = 7;
 		movie(11);
-		effect(31);
-		animate(16, 0, 31);
+		ambientEffect(43);
+		animate(16, 12, 31);
+		setPosition(1108, 519, 7);
 		reply(3);
 		say(2);
 		reply(3, 1);
@@ -183,16 +202,17 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 		_facing = 7;
 		effect(31);
 		say(30);
-		animate(32, 0, 29);
-		animate(32, 30, 85, true);
+		animate(32, 35, 54);
+		animate(32, 0, 28);
+		animate(32, 29, 85, true);
 		reply(3, 1);
 		reply(30, 2, 29);
-		animate(32, 96, 98);
-		animate(32, 99, 147, true);
+		animate(32, 96, 97);
+		animate(32, 98, 146, true);
 		reply(30, 3);
-		animate(32, 148, 179, true);
+		animate(32, 147, 178, true);
 		say(30, 4);
-		animate(32, 180, 188, true);
+		animate(32, 179, 188, true);
 		reply(30, 5, 29);
 		movie(10);
 		movie(26);
@@ -201,25 +221,77 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 	}
 }
 
+void RunawayEngine::advanceHouseCamera() {
+	// The camera sweeps the gate until Brian rings, then turns towards him.
+	const bool ringing = _animation == 6 || (_animation == 14 && _animationFrame >= 17) ||
+		(_animation == 16 && _animationFrame >= 15) ||
+		(_animation == 32 && _animationLast == 85 && _animationFrame >= 16);
+	if (ringing)
+		_npcHold = 1;
+	else if ((_entry == 2014 && _animation == 32 && _animationLast == 146) ||
+			(_entry != 2014 && !_dialogue && _commands.empty()))
+		_npcHold = 0;
+
+	if (_npcHold) {
+		if (_npcFrame == 51)
+			_audio.playAmbientEffect(32);
+		if (_npcFrame < 73)
+			++_npcFrame;
+	} else {
+		if (_npcFrame >= 43)
+			_npcDirection = -1;
+		else if (!_npcFrame)
+			_npcDirection = 1;
+		if (_npcFrame == 40 && _npcDirection < 0)
+			_audio.playAmbientEffect(31);
+		_npcFrame += _npcDirection;
+	}
+}
+
 void RunawayEngine::drawSimonsHouse() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
-	drawGraphic(10, _roomTime / 80);
-	if (_entry == 2014 && anim == 32) {
-		// Joshua's track includes a strip of mouth poses after frame 85.
-		const uint time = frame < 86 ? frame + 20 : frame + 10;
-		drawGraphic(34, time > 160 ? time - 160 : 0);
-		drawGraphic(6, MAX(0, 12 - ABS((int)time - 48)));
-		drawGraphic(32, frame == 85 && _npcSpeaking && _speechIndex >= 0 ?
-			85 + _audio.mouth(_system->getMillis() - _speechStart) : frame);
-		if (time < 53)
-			drawGraphic(16, MIN<uint>(31, time - 20));
+	const bool departure = _entry == 2014 && anim == 32;
+	// Joshua turns first. His walk restarts at frame 0 and skips the mouth poses at 86-95.
+	uint time = 0;
+	if (departure) {
+		if (_animationLast == 54)
+			time = frame - 34;
 		else
-			drawGraphic(30, time < 154 ? CLIP<int>((int)time - 119, 0, 14) : time - 139);
-	} else {
+			time = frame < 86 ? frame + 21 : frame + 11;
+	}
+	if (time < 53)
 		drawGraphic(8);
-		const int peak = anim == 14 ? 23 : anim == 16 ? 21 : 0;
-		drawGraphic(6, peak ? MAX(0, 12 - ABS((int)frame - peak)) : 0);
+	else
+		drawGraphic(34, time > 160 ? time - 160 : 0);
+
+	// Brian holds his hand still while the doorbell completes its own movement.
+	int bell = 0;
+	if (departure)
+		bell = 12 - ABS((int)time - 48);
+	else if (anim == 6)
+		bell = frame;
+	else if (anim == 14)
+		bell = frame <= 21 ? (int)frame - 17 : 33 - (int)frame;
+	else if (anim == 16 && _entry == 2010)
+		bell = 12 - ABS((int)frame - 27);
+	else if (anim == 16)
+		bell = frame <= 18 ? (int)frame - 15 : 30 - (int)frame;
+	drawGraphic(6, MAX(0, bell));
+	drawGraphic(_roomTime / 60 % 10 < 3 ? 10 : 12, _npcFrame);
+	if (departure) {
+		if (time < 53)
+			drawGraphic(16, time > 21 ? time - 21 : 0);
+		else
+			drawGraphic(30, time < 156 ? CLIP<int>((int)time - 121, 0, 14) : time - 141);
+		drawGraphic(32, frame == 85 && _speechColor == 29 && _speechIndex >= 0 ?
+			85 + _audio.mouth(_system->getMillis() - _speechStart) : frame);
+	} else if (anim == 6) {
+		if (_position.x < 991)
+			drawGraphic(14, 21);
+		else
+			drawGraphic(16, 18);
+	} else {
 		if (_entry == 2010 && anim == 24 && frame >= 178) {
 			// Both actors walk away in sync. Brian pauses for his last line.
 			const uint step = frame - 178;
@@ -240,7 +312,7 @@ void RunawayEngine::drawSimonsHouse() {
 					joshua += _audio.mouth(_system->getMillis() - _speechStart);
 				drawGraphic(24, joshua);
 			} else if (_entry == 2014) {
-				drawGraphic(32, 35 + MIN<uint>(19, _roomTime / 80));
+				drawGraphic(32, 35);
 			}
 			if (anim == 24)
 				drawBrian();

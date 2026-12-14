@@ -50,7 +50,6 @@ const Hotspot kHotspots[] = {
 const ItemAction kItems[] = {
 	{kSalmon, 15, 338, nullptr},
 	{kStick, 15, 337, nullptr},
-	{kMooseHead, 15, 337, nullptr},
 	{kChopsticks, 15, 337, nullptr},
 	{kBambooMat, 15, 337, nullptr},
 	{kOilCan, 15, 337, nullptr},
@@ -59,57 +58,106 @@ const ItemAction kItems[] = {
 	{kFirewood, 15, 337, nullptr},
 	{kBottle, 3, 339, nullptr},
 	{kBottle, 8, 340, nullptr},
-	{kNoItem, 13, 336, nullptr},
+	{kClaw, 13, 336, nullptr},
+	{kStick, 13, 336, nullptr},
+	{kChainsaw, 13, 336, nullptr},
+	{kChopsticks, 13, 336, nullptr},
+	{kKnife, 13, 336, nullptr},
 };
 
 const Response kResponses[] = {
-	{309, 9}, {321, 21}, {322, 22}, {325, 25}, {327, 27}, {328, 28}, {329, 29},
-	{330, 30}, {331, 31}, {333, 33}, {334, 34}, {336, 36}, {337, 37}, {338, 38}, {340, 40},
+	{325, 25}, {329, 29}, {331, 31}, {333, 33}, {334, 34}, {337, 37}, {338, 38},
 };
 
-void playGuitar(RunawayEngine &vm, bool bottle) {
-	const byte played = vm.flag(kPlayedGuitar);
-	if (vm.flag(kAskedGuitar) && !vm.flag(kMetArchibald) && !bottle) {
-		vm.say(6, 7);
-		vm.approach(594, 452, 7);
-		vm.say(6, played ? 8 : 12);
-		vm.animate(22, 0, 21);
-		vm.say(6, 13);
-		vm.animate(22, 22, 43);
-		vm.say(6, 14);
-		vm.movie(23);
-		vm.setFlag(kPlayedGuitar, 3);
-		vm.goTo(2044);
-		return;
-	}
+void playGuitarTune(RunawayEngine &vm, uint sound) {
 	vm.approach(594, 452, 7);
-	if (bottle) {
-		vm.say(39, vm.flag(kTriedSlide) ? 2 : 0);
-		vm.effect(85);
-		vm.animate(27, 0, 25);
+	vm.effect(sound);
+	vm.animate(27, 0, 25);
+	if (sound == 82) {
+		vm.animate(27, 189, 272);
+		vm.animate(27, 25, 18);
+		vm.animate(27, 17, 0);
+	} else if (sound == 85) {
 		vm.animate(27, 86, 188);
 		vm.animate(27, 25, 0);
-		vm.say(39, vm.flag(kTriedSlide) ? 3 : 1);
-		vm.setFlag(kTriedSlide);
-	} else if (played == 1) {
-		vm.say(6, 2);
-		vm.effect(82);
-		vm.animate(27, 0, 25);
-		vm.animate(27, 189, 272);
-		vm.animate(27, 25, 0);
-		vm.say(6, 3);
-		vm.setFlag(kPlayedGuitar, 2);
 	} else {
-		vm.say(6, played ? 5 : 0);
-		vm.effect(played ? 83 + vm.randomVariant(2) : 81);
-		vm.animate(27, 0, 70);
+		vm.animate(27, 26, 70);
 		vm.animate(27, 23, 23);
 		vm.animate(27, 71, 84);
 		vm.animate(27, 25, 24);
 		vm.animate(27, 22, 0);
-		vm.say(6, played ? 6 : 1);
-		vm.setFlag(kPlayedGuitar, played ? 3 : 1);
 	}
+	vm.setPosition(594, 452, 7);
+}
+
+void playGuitar(RunawayEngine &vm, bool bottle) {
+	const byte played = vm.flag(kPlayedGuitar);
+	if (bottle) {
+		if (played < 2) {
+			vm.say(39, 2);
+			playGuitarTune(vm, 81);
+			vm.approach(594, 452, 4);
+			vm.say(6, 1);
+			vm.say(6, 2);
+			playGuitarTune(vm, 82);
+			vm.say(39, 3);
+			playGuitarTune(vm, 85);
+			vm.say(6, 4);
+			vm.approach(594, 452, 4);
+			vm.say(6, 11);
+			vm.setFlag(kPlayedGuitar, 3);
+		} else if (!vm.flag(kTriedSlide)) {
+			vm.say(39);
+			playGuitarTune(vm, 85);
+			vm.approach(594, 452, 4);
+			vm.say(39, 1);
+			vm.setFlag(kTriedSlide);
+		} else {
+			playGuitarTune(vm, 85);
+		}
+		return;
+	}
+	if (vm.flag(kAskedGuitar) && !vm.flag(kMetArchibald)) {
+		vm.say(6, 7);
+		vm.approach(594, 452, 7);
+		vm.say(6, played ? 8 : 12);
+		vm.animate(22, 0, 43);
+		vm.effect(63);
+		vm.ambientEffect(86);
+		vm.animate(vm.has(kBambooMat) || vm.flag(kDeliveredMat) ? 20 : 6, 19, 0);
+		if (!vm.flag(kTriedLamp))
+			vm.effect(87);
+		vm.delay(1400);
+		if (!vm.flag(kTriedLamp)) {
+			vm.say(6, 13);
+			vm.effect(88);
+			vm.delay(1650);
+			vm.changeFlag(kTriedLamp);
+		}
+		vm.say(6, 14);
+		vm.movie(23);
+		vm.setFlag(kPlayedGuitar, MAX<byte>(3, played));
+		vm.goTo(2044);
+		return;
+	}
+	if (played >= 4) {
+		const uint song = 83 + vm.randomVariant(2);
+		playGuitarTune(vm, song);
+		if (song == 84) {
+			vm.approach(594, 452, 4);
+			vm.say(6, 10);
+		}
+		return;
+	}
+	if (played != 2)
+		vm.say(6, played == 3 ? 5 : 2 * played);
+	playGuitarTune(vm, 81 + played);
+	if (played == 2)
+		vm.say(6, 4);
+	vm.approach(594, 452, 4);
+	static const byte comments[] = {1, 3, 11, 6};
+	vm.say(6, comments[played]);
+	vm.setFlag(kPlayedGuitar, played + 1);
 }
 
 bool performAction(RunawayEngine &vm, uint action) {
@@ -152,13 +200,20 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.reach(5, 2);
 		vm.receive(kBambooMat, 8, 2);
 		break;
+	case 309:
+		if (!vm.flag(kSawCabinWood)) {
+			vm.approach(465, 464, 7);
+			vm.setFlag(kSawCabinWood);
+		}
+		vm.say(9);
+		break;
 	case 310:
 		if (vm.has(kFirewood)) {
 			vm.say(10, 1);
 		} else {
 			vm.say(10, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 2 : 0);
 			vm.approach(465, 464, 7);
-			vm.reach(4, 0);
+			vm.reach(4, 3);
 			vm.receive(kFirewood, 10, 3);
 		}
 		break;
@@ -210,9 +265,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 			}
 		}
 		break;
-	case 319: case 320:
-		vm.say(action - 300, vm.flag(kSawBoots));
+	case 319:
+		vm.say(19, vm.flag(kSawBoots) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBoots);
+		break;
+	case 320:
+		vm.say(20, vm.flag(kTriedBoots));
+		vm.setFlag(kTriedBoots);
+		break;
+	case 321: case 322: case 336:
+		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 323: case 324:
 		if (!vm.flag(kReadBook)) {
@@ -224,8 +286,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else if (action == 323) {
 			vm.say(23, 3);
 		}
-		if (action == 324)
-			vm.say(24);
+		if (action == 324) {
+			vm.say(24, vm.flag(kTriedBook) ? vm.randomVariant(2) : 0);
+			vm.setFlag(kTriedBook);
+		}
 		break;
 	case 326:
 		if (!vm.flag(kCheckedTrunk)) {
@@ -237,11 +301,35 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(26, 2);
 		}
 		break;
+	case 327:
+		vm.say(27, vm.flag(kSawKettle));
+		vm.setFlag(kSawKettle);
+		break;
+	case 328:
+		vm.say(28, vm.flag(kTriedKettle) ? vm.randomVariant(2) : 0);
+		vm.setFlag(kTriedKettle);
+		break;
+	case 330:
+		if (vm.flag(kTriedHeater) < 2) {
+			vm.say(30, vm.flag(kTriedHeater));
+			vm.setFlag(kTriedHeater, vm.flag(kTriedHeater) + 1);
+		} else {
+			vm.say(30, vm.randomVariant(2));
+		}
+		break;
 	case 332:
 		vm.say(32, !vm.flag(kAskedSushiRecipe) ? 1 : vm.flag(kAteSushi) ? 3 : 2);
 		break;
 	case 335:
-		vm.say(35, vm.flag(kAskedSushiRecipe) ? 2 : 0);
+		if (vm.flag(kAskedSushiRecipe)) {
+			vm.say(35, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 3 : 2);
+		} else {
+			vm.say(35, vm.flag(kTriedWoodOnBoots));
+			vm.setFlag(kTriedWoodOnBoots);
+		}
+		break;
+	case 340:
+		vm.say(40, vm.flag(kSwitchedBottles) ? 1 + vm.randomVariant(2) : 0);
 		break;
 	default:
 		return false;
@@ -284,14 +372,40 @@ void RunawayEngine::drawTowerCabin() {
 	if (flag(kTookSaw)) drawGraphic(17);
 	if (flag(kTookStick)) drawGraphic(18);
 	if (flag(kTookBottle)) drawGraphic(16);
-	drawGraphic(mat ? 20 : 6, anim == 12 ? MIN<uint>(26, frame) : anim == 22 ? MIN<uint>(19, frame) : 0);
+	const bool closing = anim == 6 || anim == 20;
+	uint door = 0;
+	if (anim == 12 || closing)
+		door = MIN<uint>(26, frame);
+	else if (anim == 22 && frame > 20)
+		door = MIN<uint>(19, frame - 20);
+	drawGraphic(mat ? 20 : 6, door);
+
 	if (anim == 27) {
+		// During tuning the guitar changes pose independently of Brian's hands.
+		uint guitar = frame + 2;
+		if (frame >= 257 && frame < 260) {
+			static const byte tuning[] = {20, 22, 21};
+			guitar = tuning[frame - 257];
+		} else if (frame >= 260) {
+			guitar = frame - 1;
+		} else if (_animationLast == 18 && frame >= 18 && frame <= 25) {
+			static const uint16 lowering[] = {23, 24, 25, 26, 27, 273, 273, 272};
+			guitar = lowering[frame - 18];
+		}
 		drawGraphic(27, frame);
-		drawGraphic(29, frame + 2);
+		drawGraphic(29, guitar);
+		if (frame <= (_reverseAnimation ? 12U : 13U))
+			drawGraphic(24);
+	} else if (anim == 22 || closing) {
+		if (!closing)
+			drawGraphic(22, frame);
+		drawGraphic(29, 0);
+		if (anim == 22 && frame >= 34)
+			drawGraphic(25);
+		drawGraphic(24);
 	} else {
 		drawGraphic(29, 1);
-		if (anim != 22)
-			drawGraphic(24);
+		drawGraphic(24);
 		drawActor();
 	}
 	if (anim != 8 && anim != 10) {

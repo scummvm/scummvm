@@ -58,10 +58,10 @@ enum Flag {
 	kGaveDisguise, kWazowskiAway, kSwitchedBottles, kBearGone, kMadeHole, kClawOnStick,
 	kSawStick, kTookStick, kTookKnife, kTookOil, kTookSaw, kTookBleach, kTookBottle,
 	kSawBleach, kSawClaw, kTookClaw, kExaminedKit, kKnowsBearScent, kVisitedRiver, kLeftShelter,
-	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain, kDemoFlagCount,
+	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain, kDemoV1FlagCount,
 
 	// The full chapter shares the demo's puzzles and adds the tower and truck.
-	kVisitedTower = kDemoFlagCount, kEnteredTower, kLookedLadder, kSawTower, kReadTowerSign, kSawGuitar,
+	kVisitedTower = kDemoV1FlagCount, kEnteredTower, kLookedLadder, kSawTower, kReadTowerSign, kSawGuitar,
 	kPlayedGuitar, kTriedSlide, kMetArchibald, kAskedSushiRecipe, kAgreedPrice, kOrderedSushi,
 	kDeliveredSalmon, kDeliveredLeaf, kDeliveredSticks, kDeliveredMat, kAteSushi,
 	kSawLamp, kTriedLamp, kCheckedBarrel, kTookTube, kSawBoots, kReadBook, kCheckedTrunk,
@@ -70,7 +70,12 @@ enum Flag {
 	kTriedMoose, kTriedGas, kCheckedMat, kSawLeaf, kTookLeaf, kCheckedCupboard,
 	kJoshuaTalks, kAskedGuitar, kAskedStick, kAskedArchibald, kAskedLocation, kAskedMusic,
 	kAskedBears, kSeenLake, kTalkedAtLake, kTriedLakeStick,
-	kSawLog, kSawBear, kTriedLog, kSawIceHole, kCaughtSalmon,
+	kSawLog, kSawBear, kTriedLog, kSawIceHole, kCaughtSalmon, kChapterFourV6FlagCount,
+
+	kTriedLakeAntlers = kChapterFourV6FlagCount, kTriedScaringBear, kTriedAntlers, kSawCupboardBottle,
+	kSawCabinWood, kTriedBoots, kTriedBook, kSawKettle, kTriedKettle, kTriedHeater, kTriedWoodOnBoots,
+	kSawMoose, kSawTruckDoor, kSawLakePath, kSawTrees, kTriedWinchAntlers, kNeedTube, kProppedHood,
+	kExaminedClaws, kTriedClaws, kLeftLookout, kCheckedIngredients,
 	kChapterFourFlagCount,
 
 	kSearchedBag = kChapterFourFlagCount, kTriedKey, kWeldedKey, kTriedWeld, kFiledKey, kExtendedHandle,

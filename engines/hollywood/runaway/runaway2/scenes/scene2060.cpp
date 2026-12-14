@@ -51,6 +51,8 @@ const Hotspot kHotspots[] = {
 
 const ItemAction kItems[] = {
 	{kPhone, 7, 344, "GIVE # TO @"},
+	{kSalmon, 2, 343, "THROW # AT THE @"},
+	{kSalmon, 7, 345, "GIVE # TO @"},
 	{kStick, 2, 341, "THROW # AT THE @"},
 	{kStick, 7, 346, "HIT @ WITH #"},
 	{kAntlers, 7, 346, "HIT @ WITH #"},
@@ -67,12 +69,9 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{304, 4}, {305, 5}, {309, 9}, {311, 11}, {313, 13}, {315, 16},
-	{316, 17}, {318, 19}, {320, 21}, {321, 22}, {322, 23}, {323, 24},
-	{324, 25}, {325, 26}, {326, 27}, {327, 28}, {328, 29}, {329, 75},
-	{330, 31}, {331, 32}, {332, 33}, {333, 34}, {334, 35}, {337, 36},
-	{338, 37}, {341, 40}, {342, 41}, {344, 43}, {346, 45}, {347, 46},
-	{348, 47},
+	{304, 4}, {305, 5}, {311, 11}, {313, 13}, {321, 22}, {322, 23},
+	{325, 26}, {326, 27}, {328, 29}, {329, 75}, {330, 31}, {331, 32},
+	{332, 33}, {334, 35}, {341, 40}, {344, 43}, {346, 45}, {347, 46}, {348, 47},
 };
 
 const Topic kTopics[] = {
@@ -147,6 +146,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(6, 1);
 		vm.hideItem();
 		break;
+	case 309:
+		vm.say(9, vm.randomVariant(2));
+		break;
+	case 315: case 318: case 323: case 333:
+		vm.say(action - 299, vm.randomVariant(2));
+		break;
 	case 310:
 		vm.say(10, vm.has(kFirewood) ? 2 : 0);
 		if (!vm.has(kFirewood)) {
@@ -165,6 +170,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(12, 1);
 		vm.hideItem();
 		break;
+	case 313:
+		if (vm.isDemo())
+			return false;
+		vm.say(13, (vm.flag(kJoshuaTalks) ? 2 : 0) + vm.randomVariant(2));
+		break;
 	case 314: {
 		if (!vm.isDemo()) {
 			vm.say(15, vm.flag(kMetJoshua));
@@ -181,24 +191,57 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.converse(variant);
 		break;
 	}
-	case 317:
-	case 319: {
-		const Flag seen = action == 317 ? kLookedBucket : kLookedBooks;
-		const uint row = action == 317 ? 18 : 20;
-		if (!vm.flag(seen)) {
-			vm.say(row, 0);
-			vm.say(row, 1);
-			vm.setFlag(seen);
-		}
-		vm.say(row, 2);
+	case 316:
+		vm.say(17);
+		vm.say(17, 1 + vm.randomVariant(2));
 		break;
-	}
-	case 329:
+	case 317:
+		if (!vm.flag(kLookedBucket)) {
+			vm.say(18);
+			vm.approach(126, 485, 7);
+			vm.say(18, 1);
+			vm.setFlag(kLookedBucket);
+		} else {
+			vm.say(18, 2);
+		}
+		break;
+	case 319: case 320:
+		if (!vm.flag(kLookedBooks)) {
+			vm.say(20);
+			vm.approach(863, 504, 1);
+			vm.say(20, 1);
+			vm.setFlag(kLookedBooks);
+		} else if (action == 319) {
+			vm.say(20, 2);
+		}
+		if (action == 320)
+			vm.say(21);
+		break;
+	case 324:
+		vm.say(25);
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.say(25, 1);
+		break;
+	case 327:
+		if (vm.position() != Common::Point(520, 450)) {
+			vm.say(28);
+			vm.approach(520, 450, 1);
+		}
+		vm.say(28, 1);
+		break;
+	case 329: case 330:
 		if (vm.isDemo())
 			return false;
-		vm.say(30);
-		vm.approach(485, 452, 1);
-		vm.say(30, 1);
+		if (!vm.flag(kSawCupboardBottle)) {
+			vm.say(30);
+			vm.approach(485, 452, 1);
+			vm.setFlag(kSawCupboardBottle);
+			vm.say(30, 1);
+		} else if (action == 329) {
+			vm.say(30, 1);
+		}
+		if (action == 330)
+			vm.say(31);
 		break;
 	case 334:
 		if (vm.isDemo())
@@ -209,7 +252,29 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.say(35);
 		break;
-	case 339: case 340:
+	case 337:
+		if (vm.randomVariant(2)) {
+			vm.say(36);
+			vm.approach(vm.position().x, vm.position().y, 4);
+			vm.say(36, 1);
+		} else {
+			vm.say(36, 2);
+		}
+		break;
+	case 342: {
+		const uint choice = vm.randomVariant(5);
+		vm.say(41, choice == 0 ? 0 : choice < 3 ? 1 : 2);
+		break;
+	}
+	case 343:
+		vm.say(42);
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.say(42, 1);
+		break;
+	case 345:
+		vm.say(44, vm.flag(kJoshuaTalks) != 0);
+		break;
+	case 338: case 339: case 340:
 		vm.say(action - 301, vm.randomVariant(2));
 		break;
 	case 350:
@@ -247,6 +312,13 @@ const Room kDemoShelter = {
 
 void RunawayEngine::advanceJoshua() {
 	if (_entry == 2062) {
+		// Brian keeps moving while Archibald leaves the shelter.
+		if (_animation == 20 || _heldAnimation == 20) {
+			if (_overlayFrame < 24)
+				_overlayFrame = 24;
+			else if (++_overlayFrame > 72)
+				_overlayFrame = 48;
+		}
 		// Joshua eats the fish on the floor, then runs out of the shelter.
 		if (_npcFrame == 0) {
 			if (randomVariant(100) < 80)
@@ -298,14 +370,19 @@ void RunawayEngine::drawShelterEnding() {
 		drawGraphic(18, bank == 18 ? frame : _npcFrame);
 		if (!_demo && bank == 16 && frame <= 24)
 			drawGraphic(20);
-		if (bank == 20)
+		if (bank == 16) {
+			if (!_animation && frame == 72 && !_npcSpeaking && _speechIndex >= 0)
+				drawGraphic(16, 72 + _audio.mouth(_system->getMillis() - _speechStart));
+			else if (!_animation && frame == 193)
+				drawGraphic(16, 194 + _roomTime / 60 % 19);
+			else
+				drawGraphic(16, frame);
+		} else if (bank == 20) {
+			drawGraphic(16, MAX<uint>(24, _overlayFrame));
 			drawGraphic(20, frame);
-		if (bank == 16)
-			drawGraphic(16, frame);
-		else if (bank == 20)
-			drawGraphic(16, 48 + _roomTime / 60 % 25);
-		else
+		} else {
 			drawGraphic(16, 194 + _roomTime / 60 % 19);
+		}
 	} else {
 		const byte mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 		drawGraphic(24, bank == 24 ? frame : _npcSpeaking ? 3 + mouth : 3);

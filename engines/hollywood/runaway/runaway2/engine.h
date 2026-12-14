@@ -80,6 +80,7 @@ public:
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
 	void effect(uint sample);
+	void ambientEffect(uint sample) { _commands.push({kAmbientEffect, sample}); }
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
 	Common::Point position() const { return _position; }
 	void changeFlag(Flag id, byte value = 1);
@@ -100,7 +101,7 @@ public:
 
 private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kDelay, kSetFlag,
-		kShowItem, kHideItem, kRemoveItem, kPosition, kBackground, kRoomSound, kMoveDoor, kWaitForDoor, kFinish };
+		kShowItem, kHideItem, kRemoveItem, kPosition, kBackground, kRoomSound, kAmbientEffect, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff };
 	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
@@ -116,19 +117,28 @@ private:
 	void enterChapterFour(uint entry);
 	void enterSimonsHouse(uint entry);
 	void drawSimonsHouse();
+	void advanceHouseCamera();
 	void enterTower(uint entry);
 	void drawTower();
 	void enterTowerCabin(uint entry);
 	void drawTowerCabin();
 	void enterLake(uint entry);
 	void drawLake();
+	void advanceLake();
+	void drawGhostTown();
 	void drawTruck(uint animation);
 	void beginChapterFourDialogue(uint variant);
 	void talkToWazowski(const Topic &topic);
 	void chooseChapterFourTopic(const Topic &topic);
 	void talkToArchibald(const Topic &topic);
+	void checkSushiIngredients();
+	void beginHandover();
+	void handOverItem(Item item, uint frame);
+	void endHandover();
+	void advanceArchibald();
 	void inspectChapterFour(Item item);
 	void combineChapterFour(Item first, Item second);
+	void startChapterFourAnimation();
 	void chapterFourCues(uint first, uint last);
 	bool playChapterFourMovie(uint number);
 	bool chapterFive() const { return _room && _room->id >= kFlashback && _room->id < kCabin; }
@@ -268,6 +278,8 @@ private:
 	void animationCues(uint first, uint last);
 	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
 	void wazowskiCues(uint first, uint last);
+	void drawRiver();
+	void advanceRiver();
 	void advanceBear();
 	bool turnToSpeak();
 	void drawShelterEnding();
@@ -357,6 +369,8 @@ private:
 	RunawayIdleBody _idleBody;
 	bool _bodyIdle = false;
 	uint _roomAnimTick = 0, _npcFrame = 0, _npcHold = 0;
+	uint _footprints = 0;
+	uint32 _footprintTime = 0;
 	uint _overlay = 0, _overlayFrame = 0, _riverFrame = 0, _splashFrame = 0;
 	int _doorDirection = 0;
 	int _npcDirection = 1;
