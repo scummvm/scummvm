@@ -1,6 +1,6 @@
 #!/bin/sh -e
 #
-# dist-module.sh - make release tarballs for one SVN module
+# dist-module.sh - make release tarballs for one source control module
 #
 # Largely based on dist-fink.sh, Copyright (c) 2001 Christoph Pfisterer.
 # Modified to use Subversion instead of CVS by Max Horn in 2007.
