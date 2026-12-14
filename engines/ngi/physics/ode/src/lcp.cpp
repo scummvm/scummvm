@@ -108,7 +108,6 @@ submatrix of A. there are two ways we could arrange the rows/columns in AC.
 
 */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/common.h"
 #include "lcp.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
@@ -145,21 +144,6 @@ namespace ODE {
 #define NUB_OPTIMIZATIONS
 
 //***************************************************************************
-
-// an alternative inline dot product, for speed comparisons
-
-static inline dReal myDot (dReal *a, dReal *b, int n)
-{
-  dReal sum=0;
-  while (n > 0) {
-    sum += (*a) * (*b);
-    a++;
-    b++;
-    n--;
-  }
-  return sum;
-}
-
 
 // swap row/column i1 with i2 in the n*n matrix A. the leading dimension of
 // A is nskip. this only references and swaps the lower triangle.
@@ -715,12 +699,12 @@ struct dLCP {
   dReal Aii (int i) { return AROW(i)[i]; }
   dReal AiC_times_qC (int i, dReal *q) { return dDot (AROW(i),q,nC); }
   dReal AiN_times_qN (int i, dReal *q) { return dDot (AROW(i)+nC,q+nC,nN); }
-  void pN_equals_ANC_times_qC (dReal *p, dReal *q);
-  void pN_plusequals_ANi (dReal *p, int i, int sign=1);
-  void pC_plusequals_s_times_qC (dReal *p, dReal s, dReal *q)
-    { for (int i=0; i<nC; i++) p[i] += s*q[i]; }
-  void pN_plusequals_s_times_qN (dReal *p, dReal s, dReal *q)
-    { for (int i=0; i<nN; i++) p[i+nC] += s*q[i+nC]; }
+  void pN_equals_ANC_times_qC (dReal *pv, dReal *q);
+  void pN_plusequals_ANi (dReal *pv, int i, int sign=1);
+  void pC_plusequals_s_times_qC (dReal *pv, dReal s, dReal *q)
+    { for (int i=0; i<nC; i++) pv[i] += s*q[i]; }
+  void pN_plusequals_s_times_qN (dReal *pv, dReal s, dReal *q)
+    { for (int i=0; i<nN; i++) pv[i+nC] += s*q[i+nC]; }
   void solve1 (dReal *a, int i, int dir=1, int only_transfer=0);
   void unpermute();
 };
@@ -919,25 +903,25 @@ void dLCP::transfer_i_from_C_to_N (int i)
 }
 
 
-void dLCP::pN_equals_ANC_times_qC (dReal *p, dReal *q)
+void dLCP::pN_equals_ANC_times_qC (dReal *pv, dReal *q)
 {
   // we could try to make this matrix-vector multiplication faster using
   // outer product matrix tricks, e.g. with the dMultidotX() functions.
   // but i tried it and it actually made things slower on random 100x100
   // problems because of the overhead involved. so we'll stick with the
   // simple method for now.
-  for (int i=0; i<nN; i++) p[i+nC] = dDot (AROW(i+nC),q,nC);
+  for (int i=0; i<nN; i++) pv[i+nC] = dDot (AROW(i+nC),q,nC);
 }
 
 
-void dLCP::pN_plusequals_ANi (dReal *p, int i, int sign)
+void dLCP::pN_plusequals_ANi (dReal *pv, int i, int sign)
 {
   dReal *aptr = AROW(i)+nC;
   if (sign > 0) {
-    for (int i=0; i<nN; i++) p[i+nC] += aptr[i];
+    for (int k=0; k<nN; k++) pv[k+nC] += aptr[k];
   }
   else {
-    for (int i=0; i<nN; i++) p[i+nC] -= aptr[i];
+    for (int k=0; k<nN; k++) pv[k+nC] -= aptr[k];
   }
 }
 
@@ -981,11 +965,11 @@ void dLCP::unpermute()
 {
   // now we have to un-permute x and w
   int j;
-  dReal *tmp = (dReal*) ALLOCA (n*sizeof(dReal));
-  memcpy (tmp,x,n*sizeof(dReal));
-  for (j=0; j<n; j++) x[p[j]] = tmp[j];
-  memcpy (tmp,w,n*sizeof(dReal));
-  for (j=0; j<n; j++) w[p[j]] = tmp[j];
+  dReal *tmpv = (dReal*) ALLOCA (n*sizeof(dReal));
+  memcpy (tmpv,x,n*sizeof(dReal));
+  for (j=0; j<n; j++) x[p[j]] = tmpv[j];
+  memcpy (tmpv,w,n*sizeof(dReal));
+  for (j=0; j<n; j++) w[p[j]] = tmpv[j];
 }
 
 #endif // dLCP_FAST

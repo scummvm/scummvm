@@ -18,7 +18,6 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
 
 namespace NGI {
@@ -279,6 +278,8 @@ void OBB::ComputeLSS(LSS& lss) const
 			lss.mRadius = (mExtents.x + mExtents.y)*0.5f;
 			lss.mP0 = mCenter + Axis2 * (mExtents.z - lss.mRadius);
 			lss.mP1 = mCenter - Axis2 * (mExtents.z - lss.mRadius);
+			break;
+		default:
 			break;
 	}
 }

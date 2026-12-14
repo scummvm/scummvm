@@ -27,7 +27,6 @@
 #pragma warning(disable:4244 4305)  // for VC++, no precision loss complaints
 #endif
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
@@ -53,7 +52,6 @@ struct LineContactSet
 };
 
 
-static void GetTriangleGeometryCallback(udword, VertexPointers&, udword);
 static void GenerateContact(int, dContactGeom*, int, dxTriMesh*,  dxTriMesh*, 
                             const dVector3, const dVector3, dReal, int&);
 static int TriTriIntersectWithIsectLine(dReal V0[3],dReal V1[3],dReal V2[3],
@@ -62,7 +60,6 @@ static int TriTriIntersectWithIsectLine(dReal V0[3],dReal V1[3],dReal V2[3],
 static void Invert4x4 (const Matrix4x4 &A, Matrix4x4 &Ainv );
 static void VecMatMult4(dVector3 &in_v, Matrix4x4 &in_m, dVector3 &out_v);
 static void dVector3Normalize(dVector3 &in_v);
-static int IntersectLineSegmentRay(dVector3, dVector3, dVector3, dVector3,  dVector3);
 static bool FindTriSolidIntrsection(const dVector3 Tri[3], 
                                     const dVector4 Planes[6], int numSides,
                                     LineContactSet& ClippedPolygon );
@@ -100,7 +97,7 @@ static int RayTriangleIntersect(const dVector3 orig, const dVector3 dir,
 
 #define DEPTH(d, p, q, n) d = (p[0] - q[0])*n[0] +  (p[1] - q[1])*n[1] +  (p[2] - q[2])*n[2];
 
-inline const dReal dMin(const dReal x, const dReal y)
+inline dReal dMin(const dReal x, const dReal y)
 {
     return x < y ? x : y;
 }
@@ -112,15 +109,9 @@ SwapNormals(dVector3 *pen_v, dVector3 *col_v, dVector3* v1, dVector3* v2,
             dVector3 n, dVector3 n1, dVector3 n2)
 {
     if (pen_v == v1) {
-        pen_v = v2;
-        pen_elt = elt_f2;
-        col_v = v1;
         SET(n, n1);
     }
     else {
-        pen_v = v1;
-        pen_elt = elt_f1;
-        col_v = v2;
         SET(n, n2);
     }
 }
@@ -134,8 +125,8 @@ dCollideTTL(dxGeom* g1, dxGeom* g2, int Flags, dContactGeom* Contacts, int Strid
     dxTriMesh* TriMesh1 = (dxTriMesh*) g1;
     dxTriMesh* TriMesh2 = (dxTriMesh*) g2;
 
-    dReal * TriNormals1 = (dReal *) TriMesh1->Data->Normals;
-    dReal * TriNormals2 = (dReal *) TriMesh2->Data->Normals;
+    const dReal * TriNormals1 = (const dReal *) TriMesh1->Data->Normals;
+    const dReal * TriNormals2 = (const dReal *) TriMesh2->Data->Normals;
 
     const dVector3& TLPosition1 = *(const dVector3*) dGeomGetPosition(TriMesh1);
     const dMatrix3& TLRotation1 = *(const dMatrix3*) dGeomGetRotation(TriMesh1);
@@ -143,7 +134,7 @@ dCollideTTL(dxGeom* g1, dxGeom* g2, int Flags, dContactGeom* Contacts, int Strid
     const dVector3& TLPosition2 = *(const dVector3*) dGeomGetPosition(TriMesh2);
     const dMatrix3& TLRotation2 = *(const dMatrix3*) dGeomGetRotation(TriMesh2);
 
-    AABBTreeCollider& Collider = TriMesh1->_AABBTreeCollider;
+    AABBTreeCollider& Collider = TriMesh1->aabbTreeCollider();
 
     static BVTCache ColCache;
     ColCache.Model0 = &TriMesh1->Data->BVTree;
@@ -947,22 +938,6 @@ dCollideTTL(dxGeom* g1, dxGeom* g2, int Flags, dContactGeom* Contacts, int Strid
 
 
 
-static void
-GetTriangleGeometryCallback(udword triangleindex, VertexPointers& triangle, void* user_data)
-{
-    dVector3 Out[3];
-
-    FetchTriangle((dxTriMesh*) user_data, (int) triangleindex, Out);
-
-    for (int i = 0; i < 3; i++)
-        triangle.Vertex[i] =  (const Point*) ((dReal*) Out[i]);
-}
-
-
-
-
-
-
 /* Fast inverseion of a  4x4 matrix */
 #define A11   A[0][0]
 #define A12   A[0][1]
@@ -1276,10 +1251,10 @@ int coplanar_tri_tri(dReal N[3],dReal V0[3],dReal V1[3],dReal V2[3],
 #define SORT2(a,b,smallest)       \
              if(a>b)       \
              {             \
-               dReal c;    \
-               c=a;        \
+               dReal swp;  \
+               swp=a;      \
                a=b;        \
-               b=c;        \
+               b=swp;      \
                smallest=1; \
              }             \
              else smallest=0;
@@ -1552,62 +1527,6 @@ dVector3Normalize(dVector3 &in_v)
         in_v[i] /= (dReal) length;
 }
 
-
-
-// Find the intersectiojn point between a coplanar line segement,
-// defined by X1 and X2, and a ray defined by X3 and direction N.
-//
-// This forumla for this calculation is:
-//               (c x b) . (a x b)
-//   Q = x1 + a -------------------
-//                  | a x b | ^2
-//
-// where a = x2 - x1
-//       b = x4 - x3
-//       c = x3 - x1
-// x1 and x2 are the edges of the triangle, and x3 is CoplanarPt
-//  and x4 is (CoplanarPt - n)
-static int
-IntersectLineSegmentRay(dVector3 x1, dVector3 x2, dVector3 x3, dVector3 n, 
-                        dVector3 out_pt)
-{
-    dVector3 a, b, c, x4;
-
-    ADD(x4, x3, n);  // x4 = x3 + n
-    
-    SUB(a, x2, x1);  // a = x2 - x1
-    SUB(b, x4, x3);
-    SUB(c, x3, x1);
-    
-    dVector3 tmp1, tmp2;
-    CROSS(tmp1, c, b);
-    CROSS(tmp2, a, b);
-
-    dReal num, denom;
-    num = dDOT(tmp1, tmp2);
-    denom = LENGTH( tmp2 ); 
-
-    dReal s;
-    s = num /(denom*denom);
-    
-    for (int i=0; i<3; i++)
-        out_pt[i] = x1[i] + a[i]*s;
-
-    // Test if this intersection is "behind" x3, w.r.t. n
-    SUB(a, x3, out_pt);
-    if (dDOT(a, n) > 0.0)
-        return 0;
-
-    // Test if this intersection point is outside the edge limits,
-    //  if (dot( (out_pt-x1), (out_pt-x2) ) < 0) it's inside
-    //  else outside
-    SUB(a, out_pt, x1);
-    SUB(b, out_pt, x2);
-    if (dDOT(a,b) < 0.0)
-        return 1;
-    else
-        return 0;
-}
 
 
 // FindTriSolidIntersection - Clips the input trinagle TRI with the 

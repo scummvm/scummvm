@@ -27,7 +27,6 @@ for geometry objects
 
 */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/common.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
@@ -238,7 +237,7 @@ dxGeom::~dxGeom()
 }
 
 
-int dxGeom::AABBTest (dxGeom *o, dReal aabb[6])
+int dxGeom::AABBTest (dxGeom *o, dReal aabb_[6])
 {
   return 1;
 }
@@ -542,10 +541,10 @@ void dxUserGeom::computeAABB()
 }
 
 
-int dxUserGeom::AABBTest (dxGeom *o, dReal aabb[6])
+int dxUserGeom::AABBTest (dxGeom *o, dReal aabb_[6])
 {
   dGeomClass *c = &user_classes[type-dFirstUserClass];
-  if (c->aabb_test) return c->aabb_test (this,o,aabb);
+  if (c->aabb_test) return c->aabb_test (this,o,aabb_);
   else return 1;
 }
 

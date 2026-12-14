@@ -26,7 +26,6 @@ spaces
 
 */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/common.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/collision_space.h"
@@ -91,7 +90,7 @@ dxSpace::dxSpace (dSpaceID _space) : dxGeom (_space,0)
 
 dxSpace::~dxSpace()
 {
-  CHECK_NOT_LOCKED (this);
+  dUASSERT (lock_count==0, "invalid operation for locked space");
   if (cleanup) {
     // note that destroying each geom will call remove()
     dxGeom *g,*n;
@@ -183,7 +182,7 @@ dxGeom *dxSpace::getGeom (int i)
 
 void dxSpace::add (dxGeom *geom)
 {
-  CHECK_NOT_LOCKED (this);
+  dUASSERT (lock_count==0, "invalid operation for locked space");
   dAASSERT (geom);
   dUASSERT (geom->parent_space == 0 && geom->next == 0,
 	    "geom is already in a space");
@@ -206,7 +205,7 @@ void dxSpace::add (dxGeom *geom)
 
 void dxSpace::remove (dxGeom *geom)
 {
-  CHECK_NOT_LOCKED (this);
+  dUASSERT (lock_count==0, "invalid operation for locked space");
   dAASSERT (geom);
   dUASSERT (geom->parent_space == this,"object is not in this space");
 
@@ -266,7 +265,7 @@ void dxSimpleSpace::cleanGeoms()
 }
 
 
-void dxSimpleSpace::collide (void *data, dNearCallback *callback)
+void dxSimpleSpace::collide (void *userData, dNearCallback *callback)
 {
   dAASSERT (callback);
 
@@ -278,7 +277,7 @@ void dxSimpleSpace::collide (void *data, dNearCallback *callback)
     if (GEOM_ENABLED(g1)){
       for (dxGeom *g2=g1->next; g2; g2=g2->next) {
 	if (GEOM_ENABLED(g2)){
-	  collideAABBs (g1,g2,data,callback);
+	  collideAABBs (g1,g2,userData,callback);
 	}
       }
     }
@@ -288,7 +287,7 @@ void dxSimpleSpace::collide (void *data, dNearCallback *callback)
 }
 
 
-void dxSimpleSpace::collide2 (void *data, dxGeom *geom,
+void dxSimpleSpace::collide2 (void *userData, dxGeom *geom,
 			      dNearCallback *callback)
 {
   dAASSERT (geom && callback);
@@ -300,7 +299,7 @@ void dxSimpleSpace::collide2 (void *data, dxGeom *geom,
   // intersect bounding boxes
   for (dxGeom *g=first; g; g=g->next) {
     if (GEOM_ENABLED(g)){
-      collideAABBs (g,geom,data,callback);
+      collideAABBs (g,geom,userData,callback);
     }
   }
 
@@ -439,11 +438,11 @@ void dxHashSpace::cleanGeoms()
 }
 
 
-void dxHashSpace::collide (void *data, dNearCallback *callback)
+void dxHashSpace::collide (void *userData, dNearCallback *callback)
 {
-  dAASSERT(this && callback);
+  dAASSERT(callback);
   dxGeom *geom;
-  dxAABB *aabb;
+  dxAABB *hashbox;
   int i,maxlevel;
 
   // 0 or 1 geoms can't collide with anything
@@ -466,31 +465,31 @@ void dxHashSpace::collide (void *data, dNearCallback *callback)
     if (!GEOM_ENABLED(geom)){
       continue;
     }
-    dxAABB *aabb = (dxAABB*) ALLOCA (sizeof(dxAABB));
-    aabb->geom = geom;
+    dxAABB *newbox = (dxAABB*) ALLOCA (sizeof(dxAABB));
+    newbox->geom = geom;
     // compute level, but prevent cells from getting too small
     int level = findLevel (geom->aabb);
     if (level < global_minlevel) level = global_minlevel;
     if (level <= global_maxlevel) {
       // aabb goes in main list
-      aabb->next = first_aabb;
-      first_aabb = aabb;
-      aabb->level = level;
+      newbox->next = first_aabb;
+      first_aabb = newbox;
+      newbox->level = level;
       if (level > maxlevel) maxlevel = level;
       // cellsize = 2^level
       dReal cellsize = (dReal) ldexp (1.0,level);
       // discretize AABB position to cell size
-      for (i=0; i < 6; i++) aabb->dbounds[i] = (int)
+      for (i=0; i < 6; i++) newbox->dbounds[i] = (int)
 			      floor (geom->aabb[i]/cellsize);
       // set AABB index
-      aabb->index = n;
+      newbox->index = n;
       n++;
     }
     else {
       // aabb is too big, put it in the big_boxes list. we don't care about
       // setting level, dbounds, index, or the maxlevel
-      aabb->next = big_boxes;
-      big_boxes = aabb;
+      newbox->next = big_boxes;
+      big_boxes = newbox;
     }
   }
 
@@ -517,19 +516,19 @@ void dxHashSpace::collide (void *data, dNearCallback *callback)
   for (i=0; i<sz; i++) table[i] = 0;
 
   // add each AABB to the hash table (may need to add it to up to 8 cells)
-  for (aabb=first_aabb; aabb; aabb=aabb->next) {
-    int *dbounds = aabb->dbounds;
+  for (hashbox=first_aabb; hashbox; hashbox=hashbox->next) {
+    int *dbounds = hashbox->dbounds;
     for (int xi = dbounds[0]; xi <= dbounds[1]; xi++) {
       for (int yi = dbounds[2]; yi <= dbounds[3]; yi++) {
 	for (int zi = dbounds[4]; zi <= dbounds[5]; zi++) {
 	  // get the hash index
-	  unsigned long hi = getVirtualAddress (aabb->level,xi,yi,zi) % sz;
+	  unsigned long hi = getVirtualAddress (hashbox->level,xi,yi,zi) % sz;
 	  // add a new node to the hash table
 	  Node *node = (Node*) alloca (sizeof (Node));
 	  node->x = xi;
 	  node->y = yi;
 	  node->z = zi;
-	  node->aabb = aabb;
+	  node->aabb = hashbox;
 	  node->next = table[hi];
 	  table[hi] = node;
 	}
@@ -543,10 +542,10 @@ void dxHashSpace::collide (void *data, dNearCallback *callback)
   // intersecting higher level cells.
 
   int db[6];			// discrete bounds at current level
-  for (aabb=first_aabb; aabb; aabb=aabb->next) {
+  for (hashbox=first_aabb; hashbox; hashbox=hashbox->next) {
     // we are searching for collisions with aabb
-    for (i=0; i<6; i++) db[i] = aabb->dbounds[i];
-    for (int level = aabb->level; level <= maxlevel; level++) {
+    for (i=0; i<6; i++) db[i] = hashbox->dbounds[i];
+    for (int level = hashbox->level; level <= maxlevel; level++) {
       for (int xi = db[0]; xi <= db[1]; xi++) {
 	for (int yi = db[2]; yi <= db[3]; yi++) {
 	  for (int zi = db[4]; zi <= db[5]; zi++) {
@@ -556,23 +555,23 @@ void dxHashSpace::collide (void *data, dNearCallback *callback)
 	    Node *node;
 	    for (node = table[hi]; node; node=node->next) {
 	      // node points to an AABB that may intersect aabb
-	      if (node->aabb == aabb) continue;
+	      if (node->aabb == hashbox) continue;
 	      if (node->aabb->level == level &&
 		  node->x == xi && node->y == yi && node->z == zi) {
 		// see if aabb and node->aabb have already been tested
 		// against each other
 		unsigned char mask;
-		if (aabb->index <= node->aabb->index) {
-		  i = (aabb->index * tested_rowsize)+(node->aabb->index >> 3);
+		if (hashbox->index <= node->aabb->index) {
+		  i = (hashbox->index * tested_rowsize)+(node->aabb->index >> 3);
 		  mask = 1 << (node->aabb->index & 7);
 		}
 		else {
-		  i = (node->aabb->index * tested_rowsize)+(aabb->index >> 3);
-		  mask = 1 << (aabb->index & 7);
+		  i = (node->aabb->index * tested_rowsize)+(hashbox->index >> 3);
+		  mask = 1 << (hashbox->index & 7);
 		}
 		dIASSERT (i >= 0 && i < (tested_rowsize*n));
 		if ((tested[i] & mask)==0) {
-		  collideAABBs (aabb->geom,node->aabb->geom,data,callback);
+		  collideAABBs (hashbox->geom,node->aabb->geom,userData,callback);
 		}
 		tested[i] |= mask;
 	      }
@@ -588,16 +587,16 @@ void dxHashSpace::collide (void *data, dNearCallback *callback)
   // every AABB in the normal list must now be intersected against every
   // AABB in the big_boxes list. so let's hope there are not too many objects
   // in the big_boxes list.
-  for (aabb=first_aabb; aabb; aabb=aabb->next) {
+  for (hashbox=first_aabb; hashbox; hashbox=hashbox->next) {
     for (dxAABB *aabb2=big_boxes; aabb2; aabb2=aabb2->next) {
-      collideAABBs (aabb->geom,aabb2->geom,data,callback);
+      collideAABBs (hashbox->geom,aabb2->geom,userData,callback);
     }
   }
 
   // intersected all AABBs in the big_boxes list together
-  for (aabb=big_boxes; aabb; aabb=aabb->next) {
-    for (dxAABB *aabb2=aabb->next; aabb2; aabb2=aabb2->next) {
-      collideAABBs (aabb->geom,aabb2->geom,data,callback);
+  for (hashbox=big_boxes; hashbox; hashbox=hashbox->next) {
+    for (dxAABB *aabb2=hashbox->next; aabb2; aabb2=aabb2->next) {
+      collideAABBs (hashbox->geom,aabb2->geom,userData,callback);
     }
   }
 
@@ -605,7 +604,7 @@ void dxHashSpace::collide (void *data, dNearCallback *callback)
 }
 
 
-void dxHashSpace::collide2 (void *data, dxGeom *geom,
+void dxHashSpace::collide2 (void *userData, dxGeom *geom,
 			    dNearCallback *callback)
 {
   dAASSERT (geom && callback);
@@ -619,7 +618,7 @@ void dxHashSpace::collide2 (void *data, dxGeom *geom,
   
   // intersect bounding boxes
   for (dxGeom *g=first; g; g=g->next) {
-    collideAABBs (g,geom,data,callback);
+    collideAABBs (g,geom,userData,callback);
   }
   
   lock_count--;

@@ -78,7 +78,7 @@
 		 *	\return		null if everything is ok, else a string describing the problem
 		 */
 		///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-		override(Collider)	const char*		ValidateSettings();
+		virtual	const char*		ValidateSettings();
 
 		protected:
 		// Precomputed data
@@ -124,6 +124,7 @@
 		inline_				BOOL			BoxBoxOverlap(const Point& extents, const Point& center);
 		inline_				BOOL			TriBoxOverlap();
 			// Init methods
+			using VolumeCollider::InitQuery;
 							BOOL			InitQuery(OBBCache& cache, const OBB& box, const Matrix4x4* worldb=null, const Matrix4x4* worldm=null);
 	};
 

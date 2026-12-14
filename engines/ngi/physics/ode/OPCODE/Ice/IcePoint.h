@@ -27,7 +27,7 @@
 		public:
 
 		//! Empty constructor
-		inline_					Point()														{}
+		inline_					Point()	= default;
 		//! Constructor from a single float
 //		inline_					Point(float val) : x(val), y(val), z(val)					{}
 // Removed since it introduced the nasty "Point T = *Matrix4x4.GetTrans();" bug.......
@@ -37,8 +37,8 @@
 		inline_					Point(const float f[3]) : x(f[_X]), y(f[_Y]), z(f[_Z])		{}
 		//! Copy constructor
 		inline_					Point(const Point& p) : x(p.x), y(p.y), z(p.z)				{}
-		//! Destructor
-		inline_					~Point()													{}
+		//! Copy assignment
+		inline_	Point&			operator=(const Point&) = default;
 
 		//! Clears the vector
 		inline_	Point&			Zero()									{ x =			y =			z = 0.0f;			return *this;	}
@@ -207,9 +207,12 @@
 		//! Clamps each element
 		inline_	Point&			Clamp(float min, float max)
 								{
-									if(x<min)	x=min;	if(x>max)	x=max;
-									if(y<min)	y=min;	if(y>max)	y=max;
-									if(z<min)	z=min;	if(z>max)	z=max;
+									if(x<min)	x=min;
+									if(x>max)	x=max;
+									if(y<min)	y=min;
+									if(y>max)	y=max;
+									if(z<min)	z=min;
+									if(z>max)	z=max;
 									return *this;
 								}
 

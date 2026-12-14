@@ -28,7 +28,6 @@
 // Note that this source file duplicates a lot of stuff from step.cpp,
 // eventually we should move the common code to a third file.
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "joint.h"
 #include "engines/ngi/physics/ode/include/ode/config.h"
@@ -255,14 +254,11 @@ moveAndRotateBody (dxBody * b, dReal h)
 		{
 			// split the angular velocity vector into a component along the finite
 			// rotation axis, and a component orthogonal to it.
-			dVector3 frv, irv;	// finite rotation vector
+			dVector3 frv;	// finite rotation vector
 			dReal k = dDOT (b->finite_rot_axis, b->avel);
 			frv[0] = b->finite_rot_axis[0] * k;
 			frv[1] = b->finite_rot_axis[1] * k;
 			frv[2] = b->finite_rot_axis[2] * k;
-			irv[0] = b->avel[0] - frv[0];
-			irv[1] = b->avel[1] - frv[1];
-			irv[2] = b->avel[2] - frv[2];
 
 			// make a rotation quaternion q that corresponds to frv * h.
 			// compare this with the full-finite-rotation case below.
@@ -1001,8 +997,10 @@ processIslandsFast (dxWorld * world, dReal stepsize, int maxiterations)
 	joint = (dxJoint **) ALLOCA (world->nj * sizeof (dxJoint *));
 	int bcount = 0;				// number of bodies in `body'
 	int jcount = 0;				// number of joints in `joint'
+#ifdef TIMING
 	int tbcount = 0;
 	int tjcount = 0;
+#endif
 	
 	// set all body/joint tags to 0
 	for (b = world->firstbody; b; b = (dxBody *) b->next)
@@ -1084,8 +1082,10 @@ processIslandsFast (dxWorld * world, dReal stepsize, int maxiterations)
 		for (i = 0; i < jcount; i++)
 			joint[i]->tag = 1;
 		
+#ifdef TIMING
 		tbcount += bcount;
 		tjcount += jcount;
+#endif
 	}
 	
 #ifdef TIMING

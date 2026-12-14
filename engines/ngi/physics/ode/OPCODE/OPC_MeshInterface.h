@@ -121,16 +121,16 @@
 												(mObjCallback)(index, vp, mUserData);
 #else
 	#ifdef OPC_USE_STRIDE
-												const IndexedTriangle* T = (const IndexedTriangle*)(((ubyte*)mTris) + index * mTriStride);
+												const IndexedTriangle* T = (const IndexedTriangle*)(((const ubyte*)mTris) + index * mTriStride);
 
 												if (Single){
-													vp.Vertex[0] = (const Point*)(((ubyte*)mVerts) + T->mVRef[0] * mVertexStride);
-													vp.Vertex[1] = (const Point*)(((ubyte*)mVerts) + T->mVRef[1] * mVertexStride);
-													vp.Vertex[2] = (const Point*)(((ubyte*)mVerts) + T->mVRef[2] * mVertexStride);
+													vp.Vertex[0] = (const Point*)(((const ubyte*)mVerts) + T->mVRef[0] * mVertexStride);
+													vp.Vertex[1] = (const Point*)(((const ubyte*)mVerts) + T->mVRef[1] * mVertexStride);
+													vp.Vertex[2] = (const Point*)(((const ubyte*)mVerts) + T->mVRef[2] * mVertexStride);
 												}
 												else{
 													for (int i = 0; i < 3; i++){
-														const double* v = (const double*)(((ubyte*)mVerts) + T->mVRef[i] * mVertexStride);
+														const double* v = (const double*)(((const ubyte*)mVerts) + T->mVRef[i] * mVertexStride);
 
 														VertexCache[i].x = (float)v[0];
 														VertexCache[i].y = (float)v[1];

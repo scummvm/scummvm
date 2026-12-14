@@ -30,7 +30,7 @@ namespace ODE {
 	#endif
 	#define ICE_COMPILE_TIME_ASSERT(exp)	extern char ICE_Dummy[ (exp) ? 1 : -1 ]
 
-	#define	Log				{}
+	#define	Log(...)		((void)0)
 	#define	SetIceError(a,b)	false
 	#define	EC_OUTOFMEMORY	"Out of memory"
 

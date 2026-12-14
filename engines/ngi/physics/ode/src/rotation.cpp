@@ -27,7 +27,6 @@ quaternions have the format: (s,vx,vy,vz) where (vx,vy,vz) is the
 
 */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
 #include "engines/ngi/physics/ode/include/ode/odemath.h"
 

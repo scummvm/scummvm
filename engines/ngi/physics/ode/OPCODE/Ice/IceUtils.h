@@ -90,7 +90,7 @@
 	inline_ void	ZeroLeastSetBit(udword& n)			{ n&=(n-1);									}
 
 	//! Set the least significant N bits in a word. (from Steve Baker's Cute Code Collection)
-	inline_ void	SetLeastNBits(udword& x, udword n)	{ x|=~(~0<<n);								}
+	inline_ void	SetLeastNBits(udword& x, udword n)	{ x|=~(~0u<<n);								}
 
 	//! Classic XOR swap (from Steve Baker's Cute Code Collection)
 	//! x ^= y;		/* x' = (x^y) */

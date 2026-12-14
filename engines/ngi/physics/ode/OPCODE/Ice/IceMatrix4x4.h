@@ -39,6 +39,8 @@
 									}
 		//! Copy constructor
 		inline_						Matrix4x4(const Matrix4x4& mat)				{ CopyMemory(m, &mat.m, 16*sizeof(float));	}
+		//! Copy assignment
+		inline_	Matrix4x4&			operator=(const Matrix4x4&) = default;
 		//! Destructor.
 		inline_						~Matrix4x4()								{}
 

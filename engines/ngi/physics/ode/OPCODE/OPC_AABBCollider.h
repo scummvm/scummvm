@@ -79,6 +79,7 @@
 		inline_				BOOL			AABBAABBOverlap(const Point& b, const Point& Pb);
 		inline_				BOOL			TriBoxOverlap();
 			// Init methods
+			using VolumeCollider::InitQuery;
 							BOOL			InitQuery(AABBCache& cache, const CollisionAABB& box);
 	};
 

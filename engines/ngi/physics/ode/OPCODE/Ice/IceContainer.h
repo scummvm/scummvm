@@ -28,6 +28,7 @@
 		// Constructor / Destructor
 								Container();
 								Container(const Container& object);
+								Container&	operator=(const Container&) = default;
 								Container(udword size, float growth_factor);
 								~Container();
 		// Management

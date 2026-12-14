@@ -82,7 +82,7 @@
 		 *	\return		null if everything is ok, else a string describing the problem
 		 */
 		///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-		override(Collider)	const char*		ValidateSettings();
+		virtual	const char*		ValidateSettings();
 
 		protected:
 		// Planes in model space
@@ -103,6 +103,7 @@
 		inline_				BOOL			PlanesAABBOverlap(const Point& center, const Point& extents, udword& out_clip_mask, udword in_clip_mask);
 		inline_				BOOL			PlanesTriOverlap(udword in_clip_mask);
 			// Init methods
+			using VolumeCollider::InitQuery;
 							BOOL			InitQuery(PlanesCache& cache, const Plane* planes, udword nb_planes, const Matrix4x4* worldm=null);
 	};
 

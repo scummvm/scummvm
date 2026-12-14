@@ -18,7 +18,6 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
 
 namespace NGI {
@@ -391,6 +390,7 @@ float AABB::ComputeBoxArea(const Point& eye, const Matrix4x4& mat, float width, 
 
 	// Compute box vertices
 	Point vertexBox[8], dst[8];
+	for(udword i=0;i<8;i++)	dst[i].Zero();
 	ComputePoints(vertexBox);
 
 	// Transform all outline corners into 2D screen space

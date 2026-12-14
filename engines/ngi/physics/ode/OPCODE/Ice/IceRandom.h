@@ -26,10 +26,7 @@
 		public:
 
 		//! Constructor
-		inline_				BasicRandom(udword seed=0)	: mRnd(seed)	{}
-		//! Destructor
-		inline_				~BasicRandom()								{}
-
+		inline_ constexpr		BasicRandom(udword seed=0)	: mRnd(seed)	{}
 		inline_	void		SetSeed(udword seed)		{ mRnd = seed;											}
 		inline_	udword		GetCurrentValue()	const	{ return mRnd;											}
 		inline_	udword		Randomize()					{ mRnd = mRnd * 2147001325 + 715136305; return mRnd;	}

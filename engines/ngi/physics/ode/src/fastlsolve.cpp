@@ -1,6 +1,5 @@
 /* generated code, do not edit. */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 
 namespace NGI {

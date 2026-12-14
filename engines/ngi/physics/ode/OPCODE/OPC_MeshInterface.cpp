@@ -116,7 +116,6 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
 
 namespace NGI {
@@ -292,13 +291,13 @@ bool MeshInterface::RemapClient(udword nb_indices, const udword* permutation) co
 
 	for(udword i=0;i<mNbTris;i++)
 	{
-		const IndexedTriangle* T = (const IndexedTriangle*)(((ubyte*)mTris) + i * Stride);
+		const IndexedTriangle* T = (const IndexedTriangle*)(((const ubyte*)mTris) + i * Stride);
 		Tmp[i] = *T;
 	}
 
 	for(udword i=0;i<mNbTris;i++)
 	{
-		IndexedTriangle* T = (IndexedTriangle*)(((ubyte*)mTris) + i * Stride);
+		IndexedTriangle* T = const_cast<IndexedTriangle*>((const IndexedTriangle*)(((const ubyte*)mTris) + i * Stride));
 		*T = Tmp[permutation[i]];
 	}
 

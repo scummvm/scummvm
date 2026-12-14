@@ -22,7 +22,6 @@
 
 // QuadTreeSpace by Erwin de Vries.
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/common.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/collision_space.h"
@@ -134,7 +133,7 @@ static void DrawBlock(Block* Block){
 #endif	//DRAWBLOCKS
 
 
-void Block::Create(const dVector3 Center, const dVector3 Extents, Block* Parent, int Depth, Block*& Blocks){
+void Block::Create(const dVector3 Center, const dVector3 Extents, Block* parent, int Depth, Block*& Blocks){
 	GeomCount = 0;
 	First = 0;
 
@@ -144,7 +143,7 @@ void Block::Create(const dVector3 Center, const dVector3 Extents, Block* Parent,
 	MinZ = Center[AXIS1] - Extents[AXIS1];
 	MaxZ = Center[AXIS1] + Extents[AXIS1];
 
-	this->Parent = Parent;
+	this->Parent = parent;
 	if (Depth > 0){
 		Children = Blocks;
 		Blocks += SPLITS;
@@ -248,12 +247,12 @@ void Block::AddObject(dGeomID Object){
 	Object->tome = (dxGeom**)this;
 
 	// Now traverse upwards to tell that we have a geom
-	Block* Block = this;
+	Block* b = this;
 	do{
-		Block->GeomCount++;
-		Block = Block->Parent;
+		b->GeomCount++;
+		b = b->Parent;
 	}
-	while (Block);
+	while (b);
 }
 
 void Block::DelObject(dGeomID Object){
@@ -276,12 +275,12 @@ void Block::DelObject(dGeomID Object){
 	Object->tome = 0;
 
 	// Now traverse upwards to tell that we have lost a geom
-	Block* Block = this;
+	Block* b = this;
 	do{
-		Block->GeomCount--;
-		Block = Block->Parent;
+		b->GeomCount--;
+		b = b->Parent;
 	}
-	while (Block);
+	while (b);
 }
 
 void Block::Traverse(dGeomID Object){
@@ -360,9 +359,9 @@ dxQuadTreeSpace::dxQuadTreeSpace(dSpaceID _space, dVector3 Center, dVector3 Exte
 	}
 
 	Blocks = (Block*)dAlloc(BlockCount * sizeof(Block));
-	Block* Blocks = this->Blocks + 1;	// This pointer gets modified!
+	Block* NextBlocks = this->Blocks + 1;	// This pointer gets modified!
 
-	this->Blocks[0].Create(Center, Extents, 0, Depth, Blocks);
+	this->Blocks[0].Create(Center, Extents, 0, Depth, NextBlocks);
 
 	CurrentBlock = 0;
 	CurrentChild = (int*)dAlloc((Depth + 1) * sizeof(int));
@@ -470,7 +469,7 @@ PARENTRECURSE:
 }
 
 void dxQuadTreeSpace::add(dxGeom* g){
-	CHECK_NOT_LOCKED (this);
+	dUASSERT (lock_count==0, "invalid operation for locked space");
 	dAASSERT(g);
 	dUASSERT(g->parent_space == 0 && g->next == 0, "geom is already in a space");
 
@@ -489,7 +488,7 @@ void dxQuadTreeSpace::add(dxGeom* g){
 }
 
 void dxQuadTreeSpace::remove(dxGeom* g){
-	CHECK_NOT_LOCKED(this);
+	dUASSERT (lock_count==0, "invalid operation for locked space");
 	dAASSERT(g);
 	dUASSERT(g->parent_space == this,"object is not in this space");
 	
@@ -564,18 +563,18 @@ void dxQuadTreeSpace::collide2(void* UserData, dxGeom* g1, dNearCallback* Callba
 
   if (g1->parent_space == this){
 	  // The block the geom is in
-	  Block* CurrentBlock = (Block*)g1->tome;
+	  Block* GeomBlock = (Block*)g1->tome;
 	  
 	  // Collide against block and its children
-	  CurrentBlock->Collide(g1, CurrentBlock->First, UserData, Callback);
+	  GeomBlock->Collide(g1, GeomBlock->First, UserData, Callback);
 	  
 	  // Collide against parents
 	  while (true){
-		  CurrentBlock = CurrentBlock->Parent;
-		  if (!CurrentBlock){
+		  GeomBlock = GeomBlock->Parent;
+		  if (!GeomBlock){
 			  break;
 		  }
-		  CurrentBlock->CollideLocal(g1, UserData, Callback);
+		  GeomBlock->CollideLocal(g1, UserData, Callback);
 	  }
   }
   else Blocks[0].Collide(g1, Blocks[0].First, UserData, Callback);

@@ -50,7 +50,6 @@
 //edge, and it needs to be solved as a special case probably. This is a
 //problem we are looking forward to address soon.
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
@@ -174,7 +173,6 @@ static dReal      vCapsuleRadius;
 static dReal      fCapsuleSize;
 
 // mesh data
-static  dMatrix4  mHullDstPl;
 static   dMatrix3  mTriMeshRot;
 static dVector3   mTriMeshPos;
 static dVector3   vE0, vE1, vE2;
@@ -898,7 +896,7 @@ int dCollideCCTL(dxGeom *o1, dxGeom *o2, int flags, dContactGeom *contact, int s
 	vNormal[2] = REAL(0.0);
 
 	// Will it better to use LSS here? -> confirm Pierre.
-	 OBBCollider& Collider = TriMesh->_OBBCollider;
+	 OBBCollider& Collider = TriMesh->obbCollider();
 
 	 Point cCenter(vCapsulePosition[0],vCapsulePosition[1],vCapsulePosition[2]);
 	 Point cExtents(vCapsuleRadius,vCapsuleRadius,fCapsuleSize/2);
@@ -948,7 +946,7 @@ int dCollideCCTL(dxGeom *o1, dxGeom *o2, int flags, dContactGeom *contact, int s
 	 }
 	 else {
 		 Collider.SetTemporalCoherence(false);
-		 Collider.Collide(dxTriMesh::defaultBoxCache, obbCCylinder, TriMesh->Data->BVTree, null,&MeshMatrix);
+		 Collider.Collide(dxTriMesh::defaultBoxCache(), obbCCylinder, TriMesh->Data->BVTree, null,&MeshMatrix);
 	 }
 
 	 // Retrieve data
@@ -961,8 +959,6 @@ int dCollideCCTL(dxGeom *o1, dxGeom *o2, int flags, dContactGeom *contact, int s
 		 {
 			 TriMesh->ArrayCallback(TriMesh, gCylinder, Triangles, TriCount);
 		 }
-
-		int OutTriCount = 0;
 
 		// loop through all intersecting triangles
 		for (int i = 0; i < TriCount; i++)

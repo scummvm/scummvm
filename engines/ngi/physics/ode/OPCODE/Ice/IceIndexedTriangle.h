@@ -34,6 +34,8 @@
 									mVRef[1] = triangle.mVRef[1];
 									mVRef[2] = triangle.mVRef[2];
 								}
+		//! Copy assignment
+		inline_	IndexedTriangle&	operator=(const IndexedTriangle&) = default;
 		//! Destructor
 		inline_					~IndexedTriangle()									{}
 		//! Vertex-references

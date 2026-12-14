@@ -82,7 +82,6 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
 
 namespace NGI {
@@ -360,7 +359,7 @@ bool HybridModel::Refit()
 	Point Min,Max;
 	Point Min_,Max_;
 	udword Index = mTree->GetNbNodes();
-	AABBNoLeafNode* Nodes = (AABBNoLeafNode*)((AABBNoLeafTree*)mTree)->GetNodes();
+	AABBNoLeafNode* Nodes = const_cast<AABBNoLeafNode*>(((const AABBNoLeafTree*)mTree)->GetNodes());
 	while(Index--)
 	{
 		AABBNoLeafNode& Current = Nodes[Index];

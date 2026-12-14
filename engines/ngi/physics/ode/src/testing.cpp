@@ -20,7 +20,6 @@
  *                                                                       *
  *************************************************************************/
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/config.h"
 #include "engines/ngi/physics/ode/include/ode/misc.h"
 #include "engines/ngi/physics/ode/include/ode/memory.h"
@@ -62,7 +61,7 @@ dMatrixComparison::~dMatrixComparison()
 
 
 dReal dMatrixComparison::nextMatrix (dReal *A, int n, int m, int lower_tri,
-				     char *name, ...)
+				     const char *name, ...)
 {
   if (A==0 || n < 1 || m < 1 || name==0) dDebug (0,"bad args to nextMatrix");
   int num = n*dPAD(m);
@@ -77,7 +76,7 @@ dReal dMatrixComparison::nextMatrix (dReal *A, int n, int m, int lower_tri,
 
     va_list ap;
     va_start (ap,name);
-    vsprintf (mi->name,name,ap);
+    vsnprintf (mi->name,sizeof(mi->name),name,ap);
     if (strlen(mi->name) >= sizeof (mi->name)) dDebug (0,"name too long");
 
     mat.push (mi);
@@ -93,7 +92,7 @@ dReal dMatrixComparison::nextMatrix (dReal *A, int n, int m, int lower_tri,
     dMatInfo mi;
     va_list ap;
     va_start (ap,name);
-    vsprintf (mi.name,name,ap);
+    vsnprintf (mi.name,sizeof(mi.name),name,ap);
     if (strlen(mi.name) >= sizeof (mi.name)) dDebug (0,"name too long");
 
     if (strcmp(mp->name,mi.name) != 0)

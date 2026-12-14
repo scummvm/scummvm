@@ -82,35 +82,35 @@ struct dxTriMesh : public dxGeom{
 	dxTriMeshData* Data;
 
 
-	// Colliders
-	static PlanesCollider _PlanesCollider;
-	static SphereCollider _SphereCollider;
-	static OBBCollider _OBBCollider;
-	static RayCollider _RayCollider;
-	static AABBTreeCollider _AABBTreeCollider;
-	static LSSCollider _LSSCollider;
+	// Colliders (function statics, so that there is no global constructor)
+	static PlanesCollider &planesCollider() { static PlanesCollider c; return c; }
+	static SphereCollider &sphereCollider() { static SphereCollider c; return c; }
+	static OBBCollider &obbCollider() { static OBBCollider c; return c; }
+	static RayCollider &rayCollider() { static RayCollider c; return c; }
+	static AABBTreeCollider &aabbTreeCollider() { static AABBTreeCollider c; return c; }
+	static LSSCollider &lssCollider() { static LSSCollider c; return c; }
 
 	// Some constants
-	static CollisionFaces Faces;
+	static CollisionFaces &faces() { static CollisionFaces c; return c; }
 
 	// Temporal coherence
 	struct SphereTC : public SphereCache{
 		dxGeom* Geom;
 	};
 	dArray<SphereTC> SphereTCCache;
-	static SphereCache defaultSphereCache;
+	static SphereCache &defaultSphereCache() { static SphereCache c; return c; }
 
 	struct BoxTC : public OBBCache{
 		dxGeom* Geom;
 	};
 	dArray<BoxTC> BoxTCCache;
-	static OBBCache defaultBoxCache;
+	static OBBCache &defaultBoxCache() { static OBBCache c; return c; }
 	
 	struct CCylinderTC : public LSSCache{
 		dxGeom* Geom;
 	};
 	dArray<CCylinderTC> CCylinderTCCache;
-	static LSSCache defaultCCylinderCache;
+	static LSSCache &defaultCCylinderCache() { static LSSCache c; return c; }
 
 	bool doSphereTC;
 	bool doBoxTC;

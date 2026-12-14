@@ -20,7 +20,6 @@
  *                                                                       *
  *************************************************************************/
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "joint.h"
 #include "engines/ngi/physics/ode/include/ode/config.h"
@@ -154,19 +153,6 @@ static void multiply_J (int m, dRealMutablePtr J, int *jb,
 	}
 }
 
-
-// compute out = (J*inv(M)*J' + cfm)*in.
-// use z as an nb*6 temporary.
-
-static void multiply_J_invM_JT (int m, int nb, dRealMutablePtr J, dRealMutablePtr iMJ, int *jb,
-	dRealPtr cfm, dRealMutablePtr z, dRealMutablePtr in, dRealMutablePtr out)
-{
-	multiply_invM_JT (m,nb,iMJ,jb,in,z);
-	multiply_J (m,J,jb,z,out);
-
-	// add cfm
-	for (int i=0; i<m; i++) out[i] += cfm[i] * in[i];
-}
 
 //***************************************************************************
 // conjugate gradient method with jacobi preconditioner
@@ -439,13 +425,13 @@ static void SOR_LCP (int m, int nb, dRealMutablePtr J, int *jb, dxBody * const *
 		//    returned to the caller
 		memcpy (last_lambda,lambda,m*sizeof(dReal));
 
-		for (int i=0; i<m; i++) {
+		for (int ii=0; ii<m; ii++) {
 			// @@@ potential optimization: we could pre-sort J and iMJ, thereby
 			//     linearizing access to those arrays. hmmm, this does not seem
 			//     like a win, but we should think carefully about our memory
 			//     access pattern.
 		
-			int index = order[i].index;
+			int index = order[ii].index;
 			J_ptr = J + index*12;
 			iMJ_ptr = iMJ + index*12;
 		

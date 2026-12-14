@@ -20,7 +20,6 @@
  *                                                                       *
  *************************************************************************/
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "joint.h"
 #include "engines/ngi/physics/ode/include/ode/config.h"

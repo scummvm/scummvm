@@ -15,16 +15,19 @@
 	#define	SIGN_BITMASK			0x80000000
 
 	//! Integer representation of a floating-point value.
-	#define IR(x)					((udword&)(x))
+	inline_ udword& IR(float& x)				{ return reinterpret_cast<udword&>(x); }
+	inline_ const udword& IR(const float& x)	{ return reinterpret_cast<const udword&>(x); }
 
 	//! Signed integer representation of a floating-point value.
-	#define SIR(x)					((sdword&)(x))
+	inline_ sdword& SIR(float& x)				{ return reinterpret_cast<sdword&>(x); }
+	inline_ const sdword& SIR(const float& x)	{ return reinterpret_cast<const sdword&>(x); }
 
 	//! Absolute integer representation of a floating-point value
 	#define AIR(x)					(IR(x)&0x7fffffff)
 
 	//! Floating-point representation of an integer value.
-	#define FR(x)					((float&)(x))
+	inline_ float& FR(udword& x)				{ return reinterpret_cast<float&>(x); }
+	inline_ const float& FR(const udword& x)	{ return reinterpret_cast<const float&>(x); }
 
 	//! Integer-based comparison of a floating point value.
 	//! Don't use it blindly, it can be faster or slower than the FPU comparison, depends on the context.
@@ -78,8 +81,8 @@
 	//! Computes 1.0f / sqrtf(x). Comes from NVIDIA.
 	inline_ float InvSqrt(const float& x)
 	{
-		udword tmp = (udword(IEEE_1_0 << 1) + IEEE_1_0 - *(udword*)&x) >> 1;   
-		float y = *(float*)&tmp;                                             
+		udword tmp = (udword(IEEE_1_0 << 1) + IEEE_1_0 - IR(x)) >> 1;
+		float y = FR(tmp);
 		return y * (1.47f - 0.47f * x * y * y);
 	}
 

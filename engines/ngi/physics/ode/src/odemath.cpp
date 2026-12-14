@@ -20,7 +20,6 @@
  *                                                                       *
  *************************************************************************/
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/common.h"
 #include "engines/ngi/physics/ode/include/ode/odemath.h"
 

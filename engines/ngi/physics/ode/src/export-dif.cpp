@@ -33,7 +33,6 @@
 //	* make sure ODE-specific parameters divided out
 
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/ode.h"
 #include "objects.h"
 #include "joint.h"

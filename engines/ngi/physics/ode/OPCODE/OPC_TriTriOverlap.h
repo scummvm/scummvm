@@ -6,9 +6,9 @@
 #define SORT(a,b)			\
 	if(a>b)					\
 	{						\
-		const float c=a;	\
+		const float swp=a;	\
 		a=b;				\
-		b=c;				\
+		b=swp;			\
 	}
 
 //! Edge to edge test based on Franlin Antonio's gem: "Faster Line Segment Intersection", in Graphics Gems III, pp. 199-202

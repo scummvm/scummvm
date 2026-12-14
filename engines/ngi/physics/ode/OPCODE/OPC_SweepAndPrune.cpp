@@ -17,7 +17,6 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
 
 namespace NGI {
@@ -499,13 +498,9 @@ bool SweepAndPrune::CheckListsIntegrity()
 		SAP_EndPoint* Current = mList[Axis];
 		while(Current->Previous)	Current = Current->Previous;
 
-		udword Nb = 0;
-
 		SAP_EndPoint* Previous = null;
 		while(Current)
 		{
-			Nb++;
-
 			if(Previous)
 			{
 				ASSERT(Previous->Value <= Current->Value);
@@ -519,7 +514,6 @@ bool SweepAndPrune::CheckListsIntegrity()
 			Current = Current->Next;
 		}
 
-		ASSERT(Nb==mNbObjects*2);
 	}
 	return true;
 }

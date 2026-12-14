@@ -81,6 +81,7 @@
 		inline_				BOOL			LSSAABBOverlap(const Point& center, const Point& extents);
 		inline_				BOOL			LSSTriOverlap(const Point& vert0, const Point& vert1, const Point& vert2);
 			// Init methods
+			using VolumeCollider::InitQuery;
 							BOOL			InitQuery(LSSCache& cache, const LSS& lss, const Matrix4x4* worldl=null, const Matrix4x4* worldm=null);
 	};
 

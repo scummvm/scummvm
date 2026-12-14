@@ -29,7 +29,6 @@ transform is the identity.
 
 */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/odemath.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
@@ -502,7 +501,7 @@ int dxJointLimitMotor::addLimot (dxJoint *joint,
     // extra tiny bit of computation) in doing this adjustment. note that we
     // only need to do this if the constraint connects two bodies.
 
-    dVector3 ltd;	// Linear Torque Decoupling vector (a torque)
+    dVector3 ltd = {0,0,0,0};	// Linear Torque Decoupling vector (a torque)
     if (!rotational && joint->node[1].body) {
       dVector3 c;
       c[0]=REAL(0.5)*(joint->node[1].body->pos[0]-joint->node[0].body->pos[0]);
@@ -590,31 +589,31 @@ int dxJointLimitMotor::addLimot (dxJoint *joint,
 	// deal with bounce
 	if (bounce > 0) {
 	  // calculate joint velocity
-	  dReal vel;
+	  dReal jvel;
 	  if (rotational) {
-	    vel = dDOT(joint->node[0].body->avel,ax1);
+	    jvel = dDOT(joint->node[0].body->avel,ax1);
 	    if (joint->node[1].body)
-	      vel -= dDOT(joint->node[1].body->avel,ax1);
+	      jvel -= dDOT(joint->node[1].body->avel,ax1);
 	  }
 	  else {
-	    vel = dDOT(joint->node[0].body->lvel,ax1);
+	    jvel = dDOT(joint->node[0].body->lvel,ax1);
 	    if (joint->node[1].body)
-	      vel -= dDOT(joint->node[1].body->lvel,ax1);
+	      jvel -= dDOT(joint->node[1].body->lvel,ax1);
 	  }
 
 	  // only apply bounce if the velocity is incoming, and if the
 	  // resulting c[] exceeds what we already have.
 	  if (limit == 1) {
 	    // low limit
-	    if (vel < 0) {
-	      dReal newc = -bounce * vel;
+	    if (jvel < 0) {
+	      dReal newc = -bounce * jvel;
 	      if (newc > info->c[row]) info->c[row] = newc;
 	    }
 	  }
 	  else {
 	    // high limit - all those computations are reversed
-	    if (vel > 0) {
-	      dReal newc = -bounce * vel;
+	    if (jvel > 0) {
+	      dReal newc = -bounce * jvel;
 	      if (newc < info->c[row]) info->c[row] = newc;
 	    }
 	  }
@@ -917,7 +916,7 @@ dReal dJointGetHingeAngleRate (dxJointHinge *joint)
 
 void dJointAddHingeTorque (dxJointHinge *joint, dReal torque)
 {
-  dVector3 axis;
+  dVector3 axis = {0,0,0,0};
   dAASSERT(joint);
   dUASSERT(joint->vtable == &__dhinge_vtable,"joint is not a Hinge");
 
@@ -1152,7 +1151,7 @@ dReal dJointGetSliderParam (dxJointSlider *joint, int parameter)
 
 void dJointAddSliderForce (dxJointSlider *joint, dReal force)
 {
-  dVector3 axis;
+  dVector3 axis = {0,0,0,0};
   dUASSERT(joint,"bad joint argument");
   dUASSERT(joint->vtable == &__dslider_vtable,"joint is not a slider");
 
@@ -2147,7 +2146,7 @@ dReal dJointGetUniversalAngle2Rate (dxJointUniversal *joint)
 
 void dJointAddUniversalTorques (dxJointUniversal *joint, dReal torque1, dReal torque2)
 {
-  dVector3 axis1, axis2;
+  dVector3 axis1 = {0,0,0,0}, axis2 = {0,0,0,0};
   dAASSERT(joint);
   dUASSERT(joint->vtable == &__duniversal_vtable,"joint is not a universal");
 
@@ -2741,11 +2740,11 @@ static void plane2dGetInfo2 (dxJointPlane2D *j, dxJoint::Info2 *info)
   info->c[0] = -(k * j->node[0].body->pos[2]);
 
   if (j->row_motor_x > 0)
-    j->motor_x.addLimot (j, info, j->row_motor_x, (dReal *) plane2dAxisX, 0);
+    j->motor_x.addLimot (j, info, j->row_motor_x, const_cast<dReal *> (plane2dAxisX), 0);
   if (j->row_motor_y > 0)
-    j->motor_y.addLimot (j, info, j->row_motor_y, (dReal *) plane2dAxisY, 0);
+    j->motor_y.addLimot (j, info, j->row_motor_y, const_cast<dReal *> (plane2dAxisY), 0);
   if (j->row_motor_angle > 0)
-    j->motor_angle.addLimot (j, info, j->row_motor_angle, (dReal *) plane2dAxisAngle, 1);
+    j->motor_angle.addLimot (j, info, j->row_motor_angle, const_cast<dReal *> (plane2dAxisAngle), 1);
 }
 
 

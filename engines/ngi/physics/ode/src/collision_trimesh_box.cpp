@@ -29,7 +29,6 @@
  *************************************************************************/
 
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
@@ -1131,7 +1130,7 @@ int dCollideBTL(dxGeom* g1, dxGeom* BoxGeom, int Flags, dContactGeom* Contacts, 
   vBestNormal[1]=0;
   vBestNormal[2]=0;
 
-  OBBCollider& Collider = TriMesh->_OBBCollider;
+  OBBCollider& Collider = TriMesh->obbCollider();
 
 
 
@@ -1188,7 +1187,7 @@ int dCollideBTL(dxGeom* g1, dxGeom* BoxGeom, int Flags, dContactGeom* Contacts, 
   }
   else {
 		Collider.SetTemporalCoherence(false);
-		Collider.Collide(dxTriMesh::defaultBoxCache, Box, TriMesh->Data->BVTree, null, 
+		Collider.Collide(dxTriMesh::defaultBoxCache(), Box, TriMesh->Data->BVTree, null, 
 						 &MakeMatrix(vPosMesh, mRotMesh, amatrix));	
 	}
 	    

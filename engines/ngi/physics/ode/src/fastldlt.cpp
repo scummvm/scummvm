@@ -1,7 +1,7 @@
 /* generated code, do not edit. */
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
 
 namespace NGI {
 namespace ODE {
@@ -381,7 +381,7 @@ void dFactorLDLT (dReal *A, dReal *d, int n, int nskip1)
     /* done factorizing 1 x 1 block */
     break;
     
-    default: *((char*)0)=0;  /* this should never happen! */
+    default: dDebug (d_ERR_IASSERT, "dFactorLDLT: unsupported block size");  /* this should never happen! */
   }
 }
 

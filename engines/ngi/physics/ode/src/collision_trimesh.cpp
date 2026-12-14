@@ -22,7 +22,6 @@
 
 // TriMesh code by Erwin de Vries.
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/rotation.h"
@@ -53,7 +52,7 @@ dxTriMeshData::Build(const void* Vertices, int VertexStide, int VertexCount,
 		     bool Single){
 	Mesh.SetNbTriangles(IndexCount / 3);
 	Mesh.SetNbVertices(VertexCount);
-	Mesh.SetPointers((IndexedTriangle*)Indices, (Point*)Vertices);
+	Mesh.SetPointers((const IndexedTriangle*)Indices, (const Point*)Vertices);
 	Mesh.SetStrides(TriStride, VertexStide);
 	Mesh.Single = Single;
 	
@@ -121,7 +120,7 @@ dxTriMeshData::Build(const void* Vertices, int VertexStide, int VertexCount,
 	for (int j=0; j<3; j++)
 	    last_trans.m[i][j] = 0;
 
-    Normals = (dReal *) in_Normals;
+    Normals = in_Normals;
 }
 
 dTriMeshDataID dGeomTriMeshDataCreate(){
@@ -228,44 +227,30 @@ void dGeomTriMeshDataBuildSimple(dTriMeshDataID g,
 }
 
 
-// Trimesh
-PlanesCollider dxTriMesh::_PlanesCollider;
-SphereCollider dxTriMesh::_SphereCollider;
-OBBCollider dxTriMesh::_OBBCollider;
-RayCollider dxTriMesh::_RayCollider;
-AABBTreeCollider dxTriMesh::_AABBTreeCollider;
-LSSCollider dxTriMesh::_LSSCollider;
-
-SphereCache dxTriMesh::defaultSphereCache;
-OBBCache dxTriMesh::defaultBoxCache;
-LSSCache dxTriMesh::defaultCCylinderCache;
-
-CollisionFaces dxTriMesh::Faces;
-
-dxTriMesh::dxTriMesh(dSpaceID Space, dTriMeshDataID Data) : dxGeom(Space, 1){
+dxTriMesh::dxTriMesh(dSpaceID Space, dTriMeshDataID meshData) : dxGeom(Space, 1){
 	type = dTriMeshClass;
 
-	this->Data = Data;
+	this->Data = meshData;
 
-	_RayCollider.SetDestination(&Faces);
+	rayCollider().SetDestination(&faces());
 
-	_PlanesCollider.SetTemporalCoherence(true);
+	planesCollider().SetTemporalCoherence(true);
 
-	_SphereCollider.SetTemporalCoherence(true);
-        _SphereCollider.SetPrimitiveTests(false);
+	sphereCollider().SetTemporalCoherence(true);
+        sphereCollider().SetPrimitiveTests(false);
 
 
-	_OBBCollider.SetTemporalCoherence(true);
+	obbCollider().SetTemporalCoherence(true);
 
     // no first-contact test (i.e. return full contact info)
-	_AABBTreeCollider.SetFirstContact( false );     
+	aabbTreeCollider().SetFirstContact( false );     
     // temporal coherence only works with "first conact" tests
-    _AABBTreeCollider.SetTemporalCoherence(false);
+    aabbTreeCollider().SetTemporalCoherence(false);
     // Perform full BV-BV tests (true) or SAT-lite tests (false)
-	_AABBTreeCollider.SetFullBoxBoxTest( true );
+	aabbTreeCollider().SetFullBoxBoxTest( true );
     // Perform full Primitive-BV tests (true) or SAT-lite tests (false)
-	_AABBTreeCollider.SetFullPrimBoxTest( true );
-	_LSSCollider.SetTemporalCoherence(false);
+	aabbTreeCollider().SetFullPrimBoxTest( true );
+	lssCollider().SetTemporalCoherence(false);
 
 	/* TC has speed/space 'issues' that don't make it a clear
 	   win by default on spheres/boxes. */
@@ -273,11 +258,11 @@ dxTriMesh::dxTriMesh(dSpaceID Space, dTriMeshDataID Data) : dxGeom(Space, 1){
 	this->doBoxTC = false;
 	this->doCCylinderTC = false;
 
-    const char* msg;
-    if ((msg =_AABBTreeCollider.ValidateSettings()))
-        dDebug (d_ERR_UASSERT, msg, " (%s:%d)", __FILE__,__LINE__);
-	_LSSCollider.SetPrimitiveTests(false);
-	_LSSCollider.SetFirstContact(false);
+	const char* msg;
+	if ((msg =aabbTreeCollider().ValidateSettings()))
+		dDebug (d_ERR_UASSERT, msg, " (%s:%d)", __FILE__,__LINE__);
+	lssCollider().SetPrimitiveTests(false);
+	lssCollider().SetFirstContact(false);
 }
 
 dxTriMesh::~dxTriMesh(){
@@ -308,7 +293,7 @@ void dxTriMesh::ClearTCCache(){
 }
 
 
-int dxTriMesh::AABBTest(dxGeom* g, dReal aabb[6]){
+int dxTriMesh::AABBTest(dxGeom* g, dReal aabb_[6]){
 	return 1;
 }
 

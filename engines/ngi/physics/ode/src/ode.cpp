@@ -27,7 +27,6 @@
 // this source file is mostly concerned with the data structures, not the
 // numerics.
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "engines/ngi/physics/ode/include/ode/ode.h"
 #include "joint.h"
@@ -185,8 +184,8 @@ static void checkWorld (dxWorld *w)
     for (int i=0; i<2; i++) {
       if (j->node[i].body) {
 	int ok = 0;
-	for (dxJointNode *n=j->node[i].body->firstjoint; n; n=n->next) {
-	  if (n->joint == j) ok = 1;
+	for (dxJointNode *jn=j->node[i].body->firstjoint; jn; jn=jn->next) {
+	  if (jn->joint == j) ok = 1;
 	}
 	if (ok==0) dDebug (0,"joint not in joint list of attached body");
       }
@@ -195,16 +194,16 @@ static void checkWorld (dxWorld *w)
 
   // check all body joint lists (correct body ptrs)
   for (b=w->firstbody; b; b=(dxBody*)b->next) {
-    for (dxJointNode *n=b->firstjoint; n; n=n->next) {
-      if (&n->joint->node[0] == n) {
-	if (n->joint->node[1].body != b)
+    for (dxJointNode *bn=b->firstjoint; bn; bn=bn->next) {
+      if (&bn->joint->node[0] == bn) {
+	if (bn->joint->node[1].body != b)
 	  dDebug (0,"bad body pointer in joint node of body list (1)");
       }
       else {
-	if (n->joint->node[0].body != b)
+	if (bn->joint->node[0].body != b)
 	  dDebug (0,"bad body pointer in joint node of body list (2)");
       }
-      if (n->joint->tag != count) dDebug (0,"bad joint node pointer in body");
+      if (bn->joint->tag != count) dDebug (0,"bad joint node pointer in body");
     }
   }
 

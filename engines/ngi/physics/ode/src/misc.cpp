@@ -20,7 +20,6 @@
  *                                                                       *
  *************************************************************************/
 
-#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "engines/ngi/physics/ode/include/ode/config.h"
 #include "engines/ngi/physics/ode/include/ode/misc.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
