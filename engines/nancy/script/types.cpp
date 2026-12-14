@@ -418,6 +418,7 @@ static const luaL_Reg kRectFunctions[] = {
 	{ "__concat", concatToStrings },
 	{ "__newindex", rectNewIndex },
 	{ "__eq", rectEquals },
+	{ "Print", rectToString },	// Nancy22, for the traces of layouts
 	{ "Contains", rectContains },
 	{ "Clamp", rectClamp },
 	{ "Offset", rectOffset },
