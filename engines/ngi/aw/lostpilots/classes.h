@@ -1174,6 +1174,19 @@ public:
 class CFloatingPlatform : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	double _floatForce = 0;				// +472
+	Common::Array<CSerializable *> _pathItems;		// +480: CMovementId (role +4, id +8)
+	int _numDiving = -1;					// +500
+	Common::Array<CGameObject *> _items;			// +504: the scene objects, the last one is the current item
+	int _curNum = 0;					// +524
+	int _platformFlags = 0;				// +528
+	int _curItemNum = 2;					// +532
+	int _idSnd = 0;					// +536
+	CLine *_line = nullptr;				// +540
+	int _timer = 0;					// +544
+
+	CFloatingPlatform();					// CFloatingPlatform_ctor (46E100)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CFloatingPlatform_vf5 (46E2A0)
 	virtual int handleMessage(Command *cmd, int parId); // CFloatingPlatform_vf6 (46F110)
 	virtual int update(int ms); // CFloatingPlatform_vf8 (46EA80)
@@ -3068,6 +3081,21 @@ public:
 class CMovingBlock : public CFloatingPlatform {
 	LP_RUNTIME_CLASS()
 public:
+	PhysJoint *_slider = nullptr;		// +552
+	PhysJointFeedback _feedback;		// +560
+	int _contacts = 0;			// +688
+	WinRect _moveRect;			// +692
+
+	CMovingBlock();				// CMovingBlock_ctor (47DC50)
+
+	// CMovingBlock_attachObject (47DF50), MovingBlock_pause (47E650), MovingBlock_resume (47E680)
+	int attachObject(CGameObject *object);
+	void pause();
+	void resume();
+	// MovingBlock_getItemDelta (47E750), MovingBlock_calcMoveRect (47E7F0)
+	CFloatPoint getItemDelta();
+	void calcMoveRect();
+
 	virtual int update(int ms); // MovingBlock_update (47E400)
 	virtual int debugDraw(void *screen, WinPoint *offset); // MovingBlock_drawDebug (47E9E0)
 	virtual int postLoad(); // CMovingBlock_vf13 (47DCB0)
@@ -3112,6 +3140,15 @@ public:
 class CSynchItemStore : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CSerializable *> _synItemIds;	// +4: CMovementId (id +8)
+	Common::Array<CGameObject *> _items;		// +24: CPathItem
+	int _currentSynch = 0;			// +44
+
+	// SynchItemStore_nextItem (47FD00), getCurrentItem (47FD20), setCurrent (47FD30)
+	void nextItem();
+	CGameObject *getCurrentItem();
+	int setCurrent(CGameObject *item);
+
 	virtual int serialize(GameVar *node, int save, int flag); // SynchItemStore_serialize (47F860)
 	virtual int resolveItems(); // SynchItemStore_resolveItems (47FB20)
 };
@@ -3122,6 +3159,9 @@ public:
 class CSynchronizer : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CSerializable *> _synItems;	// +272: CSynchItemStore
+	int _synchFlags = 0;				// +292
+
 	virtual int serialize(GameVar *node, int save, int flag); // Synchronizer_serialize (47FF20)
 	virtual int handleMessage(Command *cmd, int parId); // Synchronizer_onMessage (480430)
 	virtual int update(int ms); // Synchronizer_update (480270)
@@ -3132,16 +3172,22 @@ public:
 // ---- end CSynchronizer ----
 
 // ---- CSynchronizerEx ----
-// base CGameObject, size 0x158, vtable 0x4f8df8, create 0x480490
-class CSynchronizerEx : public CGameObject {
+// base CSynchronizer (the ctor calls Synchronizer_ctorDefault), size 0x158, vtable 0x4f8df8
+class CSynchronizerEx : public CSynchronizer {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CGameObject *> _platforms;	// +296: CFloatingPlatform
+	Common::Array<int> _idPlatforms;		// +316
+	int _correctFlags = 0;			// +336
+
+	// SynchronizerEx_platformsInPlace (480C10), SynchronizerEx_checkCorrectFlags (480C70)
+	int platformsInPlace();
+	void checkCorrectFlags(int flags);
+
 	virtual int serialize(GameVar *node, int save, int flag); // SynchronizerEx_serialize (480640)
 	virtual int handleMessage(Command *cmd, int parId); // SynchronizerEx_onMessage (480AF0)
 	virtual int update(int ms); // SynchronizerEx_update (480B20)
-	virtual int debugDraw(void *screen, WinPoint *offset); // Synchronizer_drawDebug (480300)
 	virtual int postLoad(); // SynchronizerEx_postLoad (480900)
-	virtual int load(int a1); // Synchronizer_toggle (480460)
 };
 // ---- end CSynchronizerEx ----
 
@@ -3400,6 +3446,10 @@ public:
 class CMovingBlockSwitcher : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<int> _idItems;			// +272
+	Common::Array<CGameObject *> _items;		// +292: CPathItem
+	int _switcherFlags = 1;			// +312
+
 	virtual int serialize(GameVar *node, int save, int flag); // MovingBlockSwitcher_serialize (4865B0)
 	virtual int handleMessage(Command *cmd, int parId); // MovingBlockSwitcher_onMessage (486A80)
 	virtual int update(int ms); // MovingBlockSwitcher_update (486AD0)

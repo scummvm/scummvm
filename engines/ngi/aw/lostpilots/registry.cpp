@@ -190,7 +190,7 @@ const ClassInfo g_classInfos[] = {
 	{ "CScrollBindingController", 0x128, 0x47ee70, &make<CScrollBindingController>, "CGameObject" },
 	{ "CSynchItemStore", 0x30, 0x47f6a0, &make<CSynchItemStore>, "CSerializable" },
 	{ "CSynchronizer", 0x128, 0x47fd80, &make<CSynchronizer>, "CGameObject" },
-	{ "CSynchronizerEx", 0x158, 0x480490, &make<CSynchronizerEx>, "CGameObject" },
+	{ "CSynchronizerEx", 0x158, 0x480490, &make<CSynchronizerEx>, "CSynchronizer" },
 	{ "CFixedJoint", 0x118, 0x480d00, &make<CFixedJoint>, "CGameObject" },
 	{ "CSliderJoint", 0x120, 0x480f10, &make<CSliderJoint>, "CGameObject" },
 	{ "CTransporter", 0x240, 0x4811c0, &make<CTransporter>, "CPhysicalObject" },
