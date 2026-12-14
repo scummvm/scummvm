@@ -1873,6 +1873,10 @@ bool Bitmap::isPixelHitAtPos(int x, int y) {
 }
 
 void Bitmap::decode(byte *pixels, const Palette &palette) {
+	// the header of a picture without pixels (lostpilots: a scene without a background)
+	if (_type == 0)
+		return;
+
 	if (_type == MKTAG('R', 'B', '\0', '\0'))
 		putDibRB(pixels, palette);
 	else if (_type == MKTAG('C', 'B', 0x80, 0x08) || _type == MKTAG('C', 'B', 0x88, 0x88) || _type == MKTAG('C', 'B', 0x08, 0x88))
