@@ -98,6 +98,15 @@ int CHeroTrigger_getFlag284(CGameObject *trigger) {
 	return 0;
 }
 
+CGameObject *Scene_raycast(CScene *scene, int x1, int y1, int x2, int y2, const char *className) {
+	standin("Scene_raycast");
+	return nullptr;
+}
+
+void Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *source, int a6, int a7, int a8) {
+	standin("Scene_moveObjectChecked");
+}
+
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member) {
 	const char *name = Serializable_memberName(member);

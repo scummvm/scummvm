@@ -3267,63 +3267,9 @@ void *CSwPool::getGridRect(void *out) {
 	return nullptr;
 }
 
-// CKillingBeam_vf5 (479570)
-int CKillingBeam::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CKillingBeam::serialize (479570)");
-	return 0;
-}
-
-// CKillingBeam_vf6 (4798E0)
-int CKillingBeam::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CKillingBeam::handleMessage (4798E0)");
-	return 0;
-}
-
-// CKillingBeam_vf8 (4797E0)
-int CKillingBeam::update(int ms) {
-	warning("STUB/untested: CKillingBeam::update (4797E0)");
-	return 0;
-}
-
 // CKillingBeam_vf9 (479A80)
 int CKillingBeam::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CKillingBeam::debugDraw (479A80)");
-	return 0;
-}
-
-// CKillingBeam_vf13 (479770)
-int CKillingBeam::postLoad() {
-	warning("STUB/untested: CKillingBeam::postLoad (479770)");
-	return 0;
-}
-
-// CKillingBeam_vf15 (4797B0)
-int CKillingBeam::restartSound() {
-	warning("STUB/untested: CKillingBeam::restartSound (4797B0)");
-	return 0;
-}
-
-// CKillingBeam_vf16 (4799F0)
-int CKillingBeam::load() {
-	warning("STUB/untested: CKillingBeam::load (4799F0)");
-	return 0;
-}
-
-// CKillingBeam_vf18 (479A30)
-int CKillingBeam::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CKillingBeam::draw (479A30)");
-	return 0;
-}
-
-// CKillingBeam_vf19 (479B90)
-int CKillingBeam::buildQuad(float x, float y) {
-	warning("STUB/untested: CKillingBeam::buildQuad (479B90)");
-	return 0;
-}
-
-// CKillingBeam_vf21 (479940)
-int CKillingBeam::toggle(int flag) {
-	warning("STUB/untested: CKillingBeam::toggle (479940)");
 	return 0;
 }
 
@@ -3528,17 +3474,6 @@ int CParticleSystem::activate(int invId) {
 // CParticleSystem_vf23 (47D960)
 int CParticleSystem::afterMove(int ms) {
 	warning("STUB/untested: CParticleSystem::afterMove (47D960)");
-	return 0;
-}
-
-// nullsub_5 (4516C0)
-int CPoolBeam::update(int ms) {
-	return 0;
-}
-
-// PoolBeam_toggle (4863B0)
-int CPoolBeam::toggle(int flag) {
-	warning("STUB/untested: CPoolBeam::toggle (4863B0)");
 	return 0;
 }
 

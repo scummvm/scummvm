@@ -20,7 +20,10 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/messages.h"
 #include "ngi/objects.h"
+#include "ngi/statics.h"
+#include "ngi/gfx.h"
 #include "ngi/aw/lostpilots/framework.h"
 #include "ngi/aw/lostpilots/render.h"
 
@@ -310,6 +313,306 @@ int CBlinkingPicture::updateAlpha() {
 	}
 
 	return _time;
+}
+
+// ---- CKillingBeam ----
+
+// CKillingBeam_ctor (479430)
+CKillingBeam::CKillingBeam() {
+}
+
+// CKillingBeam_dtor (4794F0)
+CKillingBeam::~CKillingBeam() {
+	delete _end;
+	_end = nullptr;
+	delete _fire;
+	_fire = nullptr;
+}
+
+// CKillingBeam_vf5 (479570)
+int CKillingBeam::serialize(GameVar *node, int save, int flag) {
+	CBeam::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_delayOn = Serializable_getInt(node, "m_nDelayOn");
+	_delayOff = Serializable_getInt(node, "m_nDelayOff");
+	_delayStart = Serializable_getInt(node, "m_nDelayStart");
+	_idBeamEnd = Serializable_getInt(node, "m_nIdBeamEnd");
+	_idFire = Serializable_getInt(node, "m_nIdFire");
+	_idStartingSnd = Serializable_getInt(node, "m_nIdStartingSnd");
+	_idEndSnd = Serializable_getInt(node, "m_nIdEndSnd");
+	_curDelay = Serializable_getInt(node, "m_nCurDelay");
+
+	return _curDelay;
+}
+
+// CKillingBeam_vf13 (479770): returns 0 as the exe does
+int CKillingBeam::postLoad() {
+	if (CBeam::postLoad()) {
+		startSound(_idCycledSnd, 1);
+
+		if (!_curDelay)
+			_curDelay = _delayStart;
+	}
+
+	return 0;
+}
+
+// CKillingBeam_vf15 (4797B0)
+int CKillingBeam::restartSound() {
+	if (!(_flags & 0x10)) {
+		runQueue();
+
+		return startSound(_idCycledSnd, 1);
+	}
+
+	return _flags & 0x10;
+}
+
+// CKillingBeam_vf8 (4797E0)
+int CKillingBeam::update(int ms) {
+	if (_flags & 0x10) {
+		_curDelay += ms;
+
+		if (_curDelay > ((_flags & 4) ? _delayOn : _delayOff))
+			toggle(0);
+	}
+
+	if (_flags & 4) {
+		CScene *scene = getCurrentScene();
+		WinRect rect;
+
+		getRect(&rect);
+
+		if (Scene_raycast(scene, rect.left, rect.top, rect.right, rect.bottom, "CHero")) {
+			getRect(&rect);
+			Scene_moveObjectChecked(getCurrentScene(), rect, this, 10, 7, 2);
+		}
+
+		if (_fire) {
+			_fire->update(ms);
+			updateFire(ms);
+		}
+	}
+
+	return CBeam::update(ms);
+}
+
+// CKillingBeam_vf6 (4798E0)
+int CKillingBeam::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17)
+		return 0;
+
+	if (_flags & 0x8000000)
+		return 0;
+
+	if (msg->_messageNum == 100)
+		return toggle(0);
+
+	if (msg->_messageNum != 110)
+		return 0;
+
+	if (_flags & 4)
+		_flags |= 0x20;
+
+	_flags |= 0x8000000;
+
+	return 1;
+}
+
+// CKillingBeam_vf21 (479940): switches the beam on, or off when it runs
+int CKillingBeam::toggle(int flag) {
+	const int flags = _flags;
+
+	_time = 0;
+	_curDelay = 0;
+
+	if (!(flags & 4) || (flags & 0x20)) {
+		_alpha = 1.0f;
+		applyAlpha(1.0f);
+		_flags = (_flags & ~0x24) | 4;
+		runQueue();
+		startSound(_idStartingSnd, 0);
+		startSound(_idCycledSnd, 1);
+	} else {
+		_flags = flags | 0x20;
+		runQueue();
+		startSound(_idEndSnd, 0);
+	}
+
+	return 1;
+}
+
+// CKillingBeam_vf16 (4799F0)
+int CKillingBeam::load() {
+	if (!CBeam::load())
+		return 0;
+
+	if (_idBeamEnd)
+		createEnd();
+
+	if (_idFire)
+		createFire();
+
+	return 1;
+}
+
+// CKillingBeam_vf18 (479A30)
+int CKillingBeam::draw(void *screen, const WinPoint *offset) {
+	if (_flags & 4) {
+		if (_end)
+			drawEnd(offset);
+
+		CBeam::draw(screen, offset);
+
+		if (_fire)
+			drawFire(offset);
+	}
+
+	return _flags & 4;
+}
+
+// CKillingBeam_vf19 (479B90): the quad of the region, the texture turned for a vertical beam
+int CKillingBeam::buildQuad(float x, float y) {
+	const CFloatRect rect = _region.getWorldPointRect();
+	const float left = (float)(x + rect._left);
+	const float right = (float)(x + rect._right);
+	const float top = (float)(y + rect._top);
+	const float bottom = (float)(y + rect._bottom);
+
+	dxQuad(g_beamVertices, left, top, right, bottom, 0.0f, 0.0f, 1.0f, 1.0f);
+
+	if (!(_flags & 1)) {
+		g_beamVertices[0]._u = 1.0f;
+		g_beamVertices[0]._v = 0.0f;
+		g_beamVertices[1]._u = 0.0f;
+		g_beamVertices[1]._v = 0.0f;
+		g_beamVertices[2]._u = 1.0f;
+		g_beamVertices[2]._v = 1.0f;
+		g_beamVertices[3]._u = 0.0f;
+		g_beamVertices[3]._v = 1.0f;
+	}
+
+	return -1;
+}
+
+// CKillingBeam_createEnd (479EA0): where the two end pictures are drawn
+void CKillingBeam::createEnd() {
+	const CFloatRect rect = _region.getWorldPointRect();
+	const double centerX = (rect._right + rect._left) * 0.5;
+	const double centerY = (rect._bottom + rect._top) * 0.5;
+
+	if (_flags & 1) {
+		_end1X = (int)(rect._left - 3.0);
+		_end1Y = (int)(centerY - 9.0);
+		_end2X = (int)(rect._right - 3.0);
+		_end2Y = (int)(centerY - 9.0);
+	} else {
+		_end1X = (int)(centerX - 9.0);
+		_end1Y = (int)(rect._top - 3.0);
+		_end2X = (int)(centerX - 9.0);
+		_end2Y = (int)(rect._bottom - 3.0);
+	}
+
+	_end = lrGetTexture(_idBeamEnd);
+}
+
+// CKillingBeam_createFire (47A150): the fire runs from the first to the second end
+void CKillingBeam::createFire() {
+	const CFloatRect rect = _region.getWorldPointRect();
+	const double centerX = (rect._right + rect._left) * 0.5;
+	const double centerY = (rect._bottom + rect._top) * 0.5;
+
+	if (_flags & 1) {
+		_fireStartX = (int)(rect._left + 10.0);
+		_fireStartY = (int)(centerY - 2.0);
+		_fireEndX = (int)(rect._right - 10.0);
+		_fireEndY = (int)(centerY - 2.0);
+	} else {
+		_fireStartX = (int)(centerX - 2.0);
+		_fireStartY = (int)(rect._top + 10.0);
+		_fireEndX = (int)(centerX - 2.0);
+		_fireEndY = (int)(rect._bottom - 10.0);
+	}
+
+	_fireX = _fireStartX;
+	_fireY = _fireStartY;
+	_fire = lrCreateAniObject(_idFire);
+
+	if (_fire) {
+		Movement *movement = _fire->getMovementByIndex(1);
+
+		if (movement)
+			_fire->startAnimEx((uint16)movement->_id, 0, -1, -1);
+	}
+}
+
+// CKillingBeam_drawEnd (47A420)
+void CKillingBeam::drawEnd(const WinPoint *offset) {
+	_end->_x = _end1X + offset->x;
+	_end->_y = offset->y + _end1Y;
+	_end->render(-1, -1, 0, 0);
+
+	_end->_x = offset->x + _end2X;
+	_end->_y = offset->y + _end2Y;
+	_end->render(-1, -1, 0, 0);
+}
+
+// CKillingBeam_drawFire (47A4A0)
+void CKillingBeam::drawFire(const WinPoint *offset) {
+	if (!_fireTimer) {
+		_fire->setPos(offset->x + _fireX, offset->y + _fireY);
+		_fire->render();
+	}
+}
+
+// CKillingBeam_updateFire (47A4F0): the fire moves at 0.7317 pixels per ms and starts over
+void CKillingBeam::updateFire(int ms) {
+	static const uint32 kSpeedBits = 0x3F3B512C;
+	float speed;
+
+	memcpy(&speed, &kSpeedBits, sizeof(speed));
+
+	const bool horizontal = _flags & 1;
+	int &position = horizontal ? _fireX : _fireY;
+	const int end = horizontal ? _fireEndX : _fireEndY;
+	const int start = horizontal ? _fireStartX : _fireStartY;
+
+	position = (int)((double)(uint)ms * (double)speed + (double)position);
+
+	if (position > end)
+		_fireTimer += ms;
+
+	if (_fireTimer <= 500) {
+		if (_fireTimer > 200) {
+			if (g_ngi->_rnd.getRandomNumber(32767) % 10 == 0) {
+				_fireTimer = 0;
+				position = start;
+			}
+		}
+	} else {
+		_fireTimer = 0;
+		position = start;
+	}
+}
+
+// ---- CPoolBeam ----
+
+// PoolBeam_toggle (4863B0)
+int CPoolBeam::toggle(int flag) {
+	if (_flags & 4)
+		_flags &= ~4;
+	else
+		_flags |= 4;
+
+	return 1;
+}
+
+// PoolBeam_update (nullsub_5 4516C0)
+int CPoolBeam::update(int ms) {
+	return 0;
 }
 
 } // End of namespace Lostpilots

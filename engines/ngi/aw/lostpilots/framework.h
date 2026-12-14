@@ -369,6 +369,10 @@ bool Scene_playSoundInQueue(CScene *scene, int soundId, int flag, int queueId, i
 CGameObject *Scene_findObjectAtPoint2(CScene *scene, int x, int y, const char *className, CGameObject *except);
 // CHeroTrigger +284: the flag that SaveIndicator tests
 int CHeroTrigger_getFlag284(CGameObject *trigger);
+// Scene_raycast (44BEE0): the nearest object of the class on the segment, null without one
+CGameObject *Scene_raycast(CScene *scene, int x1, int y1, int x2, int y2, const char *className);
+// Scene_moveObjectChecked (44D720): the damage message of the beam rectangle, [G] the last three
+void Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *source, int a6, int a7, int a8);
 // the viewport of the scene (+444)
 inline WinRect Scene_getViewport(const CScene *scene) {
 	return scene->_scroll;

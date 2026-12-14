@@ -2647,6 +2647,36 @@ public:
 class CKillingBeam : public CBeam {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CKillingBeam();
+	~CKillingBeam();
+	int _delayOn = 0; // +320
+	int _delayOff = 0;
+	int _delayStart = 0;
+	int _curDelay = 0; // +332
+	int _idBeamEnd = 0;
+	Texture *_end = nullptr; // +340 the picture of the two ends
+	int _end1X = 0; // +344
+	int _end1Y = 0;
+	int _end2X = 0;
+	int _end2Y = 0;
+	int _fireTimer = 0; // +360
+	int _idFire = 0;
+	AniObject *_fire = nullptr; // +368
+	int _fireStartX = 0; // +372
+	int _fireStartY = 0;
+	int _fireEndX = 0;
+	int _fireEndY = 0;
+	int _fireX = 0; // +388
+	int _fireY = 0;
+	int _idStartingSnd = 0; // +396
+	int _idEndSnd = 0;
+	// CKillingBeam_createEnd (479EA0) .. updateFire (47A4F0)
+	void createEnd();
+	void createFire();
+	void drawEnd(const WinPoint *offset);
+	void drawFire(const WinPoint *offset);
+	void updateFire(int ms);
 	virtual int serialize(GameVar *node, int save, int flag); // CKillingBeam_vf5 (479570)
 	virtual int handleMessage(Command *cmd, int parId); // CKillingBeam_vf6 (4798E0)
 	virtual int update(int ms); // CKillingBeam_vf8 (4797E0)
