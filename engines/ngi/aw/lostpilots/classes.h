@@ -1478,11 +1478,19 @@ public:
 class CLoc3Sniper : public CShooterEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	CBullet _bulletLeft;		// +672
+	CBullet _bulletRight;		// +1184
+	int _rayHeight = 0;		// +1696
+
+	CLoc3Sniper();				// CLoc3Sniper_ctor (408EB0)
+	CLoc3Sniper(const CLoc3Sniper &src);	// CLoc3Sniper_ctorCopy (408FB0)
+	void buildRay();			// CLoc3Sniper_buildRay (409670)
+	bool isAttackable();			// CLoc3Sniper_isAttackable (409980)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc3Sniper_vf5 (4090C0)
 	virtual int update(int ms); // CLoc3Sniper_vf8 (409240)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLoc3Sniper_vf9 (409A00)
 	virtual CGameObject *clone(); // CLoc3Sniper_clone (408F30)
-	virtual int afterMove(int ms); // CLoc3Sniper_vf23 (409450)
 	virtual int takeDamage(int damage, int type); // CLoc3Sniper_vf26 (409870)
 	virtual int fireBullet(); // CLoc3Sniper_vf32 (409460)
 	virtual int startAttack(); // CLoc3Sniper_vf33 (4095B0)

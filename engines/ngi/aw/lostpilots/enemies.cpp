@@ -2026,6 +2026,222 @@ int CLoc2Mummy::startPathWalk() {
 	return 0;
 }
 
+// ---- CLoc3Sniper ----
+
+// the bullet of the snipers (CLoc3Sniper_vf32 409460, the same code as CLoc1Guard_vf32)
+static int shootBullet(CShooterEnemy *self, CBullet &left, CBullet &right, bool attach) {
+	CBullet *bullet = nullptr;
+
+	if (self->_enemyFlags & 1) {
+		self->_bullStartX = -self->_bullStartX;
+		bullet = new CBullet(left);
+	} else if (self->_enemyFlags & 2) {
+		bullet = new CBullet(right);
+	}
+
+	// guard: the exe needs one of the two facing flags
+	if (!bullet)
+		return 0;
+
+	WinPoint pos;
+
+	self->getPosition(&pos);
+	bullet->setPosition(pos.x + self->_bullStartX, pos.y + self->_bullStartY);
+	bullet->getPosition(&pos);
+	bullet->_startX = pos.x;
+	bullet->_startY = pos.y;
+	bullet->getPosition(&pos);
+	bullet->_region.setPos(pos.x, pos.y);
+
+	if (attach)
+		bullet->attachBody(getCurrentScene()->_world);
+
+	Scene_addChild(getCurrentScene(), bullet);
+
+	self->_bullStartX = ABS(self->_bullStartX);
+
+	return self->_bullStartX;
+}
+
+// CLoc3Sniper_ctor (408EB0)
+CLoc3Sniper::CLoc3Sniper() {
+	_bulletLeft._collideBits = -5;
+	_bulletRight._collideBits = -5;
+}
+
+// CLoc3Sniper_ctorCopy (408FB0)
+CLoc3Sniper::CLoc3Sniper(const CLoc3Sniper &src) : CShooterEnemy(src) {
+	_rayHeight = src._rayHeight;
+	_bulletLeft.assign(const_cast<void *>(static_cast<const void *>(&src._bulletLeft)));
+	_bulletRight.assign(const_cast<void *>(static_cast<const void *>(&src._bulletRight)));
+}
+
+// CLoc3Sniper_clone (408F30)
+CGameObject *CLoc3Sniper::clone() {
+	return new CLoc3Sniper(*this);
+}
+
+// CLoc3Sniper_vf5 (4090C0)
+int CLoc3Sniper::serialize(GameVar *node, int save, int flag) {
+	CShooterEnemy::serialize(node, save, flag);
+
+	if (!save && flag) {
+		GameVar *left = findSubVar(node, Serializable_className("CBullet"), "m_BulletLeft");
+
+		if (left)
+			_bulletLeft.serialize(left, 0, flag);
+
+		GameVar *right = findSubVar(node, Serializable_className("CBullet"), "m_BulletRight");
+
+		if (right)
+			_bulletRight.serialize(right, 0, flag);
+	}
+
+	if (!_rayHeight)
+		_rayHeight = 45;
+
+	return _rayHeight;
+}
+
+// CLoc3Sniper_buildRay (409670)
+void CLoc3Sniper::buildRay() {
+	static const double kHalfPixelToMeter = 0.5 / 70.0;
+	static const double kPixelToMeter = 1.0 / 70.0;
+	LPRect r;
+
+	Region_getWorldPointRect(CGameObject_getRegion(this), &r);
+	odeGeomSetPosition(_geom, (r.left + r.right) * kHalfPixelToMeter, (r.top + r.bottom) * kHalfPixelToMeter, 0.0);
+	odeGeomBoxSetLengths(_geom, (r.right - r.left) * kPixelToMeter, (r.bottom - r.top) * kPixelToMeter, 1.0);
+}
+
+// CLoc3Sniper_isAttackable (409980)
+bool CLoc3Sniper::isAttackable() {
+	if (_enemyFlags & 0x20)
+		return false;
+
+	if (_enemyFlags & 0x40000000)
+		return true;
+
+	if (!(_enemyFlags & 0x30000000))
+		return false;
+
+	if (!(_enemyFlags & 0x10000000)) {
+		if (hasMovement())
+			return _ani->currMovement()->_curFrame < 6;
+
+		return false;
+	}
+
+	if (!hasMovement())
+		return true;
+
+	return _ani->currMovement()->_curFrame > 3;
+}
+
+// CLoc3Sniper_vf8 (409240)
+int CLoc3Sniper::update(int ms) {
+	if (_enemyFlags & 0x30000000) {
+		if (!hasMovement() && !(_enemyFlags & 0x20)) {
+			CFloatRect rect = _region._data;
+
+			if (_enemyFlags & 0x10000000) {
+				_enemyFlags |= 0x40000000;
+				rect._top -= (double)_rayHeight;
+				setStatics(getMoveId((_enemyFlags & 1) ? 10 : 11, 0));
+			} else if (_enemyFlags & 0x20000000) {
+				startPatrol();
+				_enemyFlags |= 0x80000000;
+				rect._top = (double)_rayHeight + rect._top;
+			}
+
+			_region._data = rect;
+			buildRay();
+			_enemyFlags &= ~0x30000000;
+		}
+
+		return CAnimatedObject::update(ms);
+	}
+
+	if (!(_enemyFlags & 0x20)) {
+		if ((_enemyFlags & 0x130) && !hasMovement() && (_enemyFlags & 2))
+			setStatics(getMoveId(11, 0));
+
+		if ((_enemyFlags & 8) && _delay > 0 && _attackDelayMax - _delay > 500 && !hasMovement())
+			startPatrol();
+	}
+
+	return CShooterEnemy::update(ms);
+}
+
+// CLoc3Sniper_vf32 (409460)
+int CLoc3Sniper::fireBullet() {
+	return shootBullet(this, _bulletLeft, _bulletRight, true);
+}
+
+// CLoc3Sniper_vf33 (4095B0)
+int CLoc3Sniper::startAttack() {
+	const int result = _delay;
+
+	if (_enemyFlags & 0x40000000) {
+		if (_delay <= 0)
+			return CShooterEnemy::startAttack();
+
+		return startPatrol();
+	}
+
+	if (_delay <= 0) {
+		CShooterEnemy::startAttack();
+		_enemyFlags = (_enemyFlags & 0x2FFFFFFF) | 0x10000000;
+		playMovement(getMoveId(20, 0), 0);
+	}
+
+	return result;
+}
+
+// CLoc3Sniper_vf34 (409620)
+int CLoc3Sniper::startPatrol() {
+	_enemyFlags = (_enemyFlags & 0x1FFFFFFF) | 0x20000000;
+	setStatics(getMoveId(22, 0));
+
+	return playMovement(getMoveId(21, 0), 0);
+}
+
+// CLoc3Sniper_vf26 (409870)
+int CLoc3Sniper::takeDamage(int damage, int type) {
+	if (!isAttackable())
+		return 0;
+
+	if (_enemyFlags & 0x30000000) {
+		if (_enemyFlags & 0x10000000) {
+			CFloatRect rect = _region._data;
+
+			rect._top -= (double)_rayHeight;
+			_region._data = rect;
+			buildRay();
+		}
+
+		_enemyFlags = (_enemyFlags & 0x8FFFFFFF) | 0x40000000;
+	}
+
+	if (_enemyFlags & 2)
+		setStatics(getMoveId(10, 0));
+
+	return CShooterEnemy::takeDamage(damage, type);
+}
+
+// CLoc3Sniper_vf9 (409A00)
+int CLoc3Sniper::debugDraw(void *screen, WinPoint *offset) {
+	CShooterEnemy::debugDraw(screen, offset);
+
+	if (isAttackable()) {
+		const WinRect rect = Region_getBoundsRect(this);
+
+		drawText("Attackable", offset->x + rect.left, rect.top + offset->y - 30);
+	}
+
+	return 0;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
