@@ -540,7 +540,26 @@ int CVisibleObject::serialize(GameVar *node, int save, int flag) {
 
 // VisibleObject_drawDebugRect (4521C0)
 int CVisibleObject::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CVisibleObject::debugDraw (4521C0), needs vrtLine");
+	WinRect rc = _region.getBoundsRect();
+	const WinPoint topLeft = _region.getTopLeft();
+
+	rc.left += offset->x;
+	rc.right += offset->x;
+	rc.top += offset->y;
+	rc.bottom += offset->y;
+
+	const int y = offset->y + topLeft.y;
+	const int x = offset->x + topLeft.x;
+
+	vrtLine(56320, 0xFFFFFFFF, rc.left, rc.top, rc.right, rc.top);
+	vrtLine(56320, 0xFFFFFFFF, rc.left, rc.top, rc.left, rc.bottom);
+	vrtLine(56320, 0xFFFFFFFF, rc.left, rc.bottom, rc.right, rc.bottom);
+	vrtLine(56320, 0xFFFFFFFF, rc.right, rc.bottom, rc.right, rc.top);
+	vrtLine(56320, 0xFFFFFFFF, x - 1, y, x + 1, y);
+	vrtLine(56320, 0xFFFFFFFF, x, y - 1, x, y + 1);
+
+	drawText(_name.c_str(), rc.left, rc.bottom);
+
 	return 0;
 }
 
