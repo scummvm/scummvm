@@ -813,15 +813,13 @@ int CProject::enterScene(int sceneId) {
 	_currentRepo = getSceneById(scene->_idRepo);
 
 	if (scene) {
-		// slot 22 exists in the dialogs only: the scenes of this call are CAwDialog
+		// slot 22 exists in the dialogs only: the original reads it beyond the vtable of a scene (guard)
 		CAwDialog *dialog = dynamic_cast<CAwDialog *>(scene);
 		CAwModalObject *top = _modals.empty() ? nullptr : _modals.front()._object;
 
-		if (!dialog)
-			warning("STUB/untested: CProject::enterScene (458E10): the scene has no slot 22");
-		else if (top && isKindOf(top, "CAwDialog"))
+		if (dialog && top && isKindOf(top, "CAwDialog"))
 			dialog->open(0, static_cast<CAwDialog *>(top));
-		else
+		else if (dialog)
 			dialog->open(0, nullptr);
 	}
 
