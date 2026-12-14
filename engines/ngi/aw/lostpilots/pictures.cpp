@@ -379,7 +379,7 @@ int CDxPhase::ensureTexture() {
 	return 1;
 }
 
-// CDxPhase_loadTexture (45F140): the texture of the file, sized as D3DX makes it
+// CDxPhase_loadTexture (45F140): D3DX_DEFAULT size, the file size (no power of two device)
 bool CDxPhase::loadTexture(const Common::String &file) {
 	DxTexturePtr picture = dxCreateTextureFromFile(file);
 
@@ -392,7 +392,7 @@ bool CDxPhase::loadTexture(const Common::String &file) {
 	const double fileWidth = (double)picture->_width;
 	const double fileHeight = (double)picture->_height;
 
-	_texture = dxPadToPowerOfTwo(*picture);
+	_texture = picture;
 	_v0 = 0.0f;
 	_u0 = 0.0f;
 	_u1 = (float)(fileWidth / (double)_texture->_width);

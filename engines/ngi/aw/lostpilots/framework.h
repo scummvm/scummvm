@@ -370,6 +370,16 @@ inline WinRect Scene_getViewport(const CScene *scene) {
 	return scene->_scroll;
 }
 
+// IntersectRect: false for an empty intersection
+inline bool intersectRect(const WinRect &a, const WinRect &b, WinRect *out) {
+	out->left = MAX(a.left, b.left);
+	out->top = MAX(a.top, b.top);
+	out->right = MIN(a.right, b.right);
+	out->bottom = MIN(a.bottom, b.bottom);
+
+	return out->left < out->right && out->top < out->bottom;
+}
+
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member);
 

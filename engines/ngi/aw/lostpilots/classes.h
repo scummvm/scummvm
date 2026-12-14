@@ -2192,6 +2192,9 @@ public:
 class CBeam : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	CBeam();
+	~CBeam();
+	CBeam(const CBeam &src);
 	// Members
 	int _n280 = 0;
 	Common::String _file; // +284
@@ -2223,12 +2226,14 @@ public:
 class CBlinkingPicture : public CBeam {
 	LP_RUNTIME_CLASS()
 public:
+	CBlinkingPicture();
+	~CBlinkingPicture();
 	// Members
 	float _maxAlpha = 1.0f; // +320
 	float _minAlpha = 0.5f;
 	float _stepAlpha = 0.05f;
 	int _blinkFreq = 1;
-	int _falling = 0; // +336
+	int _rising = 0; // +336
 	// CBlinkingPicture_isStatic (461140), setDefaults (461190)
 	bool isStatic() const;
 	void setDefaults();
