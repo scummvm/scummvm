@@ -1503,6 +1503,15 @@ public:
 class CLoc3Bomb : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _attackHitpoints = 1;			// +472
+	Common::Array<CSerializable *> _movementIds;	// +476 CObArray of CMovementId
+	int _explodes = 0;				// +496
+	double _vel = 0.0;				// +504
+
+	CLoc3Bomb();					// CLoc3Bomb_ctor (409B00)
+	CLoc3Bomb(const CLoc3Bomb &src);		// CLoc3Bomb_ctorCopy (409B90)
+	void setDirection(double dir);			// CLoc3Bomber_setDirection (40A810), the IDB name is wrong
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc3Bomb_vf5 (409ED0)
 	virtual int update(int ms); // CLoc3Bomb_vf8 (40A3B0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLoc3Bomb_vf9 (40A780)
@@ -1517,6 +1526,25 @@ public:
 class CLoc3Bomber : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idLeftUpItem = 0;			// +472
+	int _idRightDnItem = 0;			// +476
+	Common::Array<CSerializable *> _movementIds;	// +480 CObArray of CMovementId
+	int _hitPoints = 3;				// +500
+	int _forceHorz = 0;				// +504
+	int _forceVert = 0;				// +508
+	int _attackDelayMax = 0;				// +512
+	int _bombOffsetX = 0;			// +516
+	int _bombOffsetY = 0;			// +520
+	CLoc3Bomb _bomb;				// +528
+	CGameObject *_rightDn = nullptr;		// +1040
+	CGameObject *_leftUp = nullptr;		// +1044
+	int _delay = 0;				// +1048
+	int _enemyFlags = 0x10000001;		// +1052
+
+	CLoc3Bomber();					// CLoc3Bomber_ctor (40A8E0)
+	CLoc3Bomber(const CLoc3Bomber &src);		// CLoc3Bomber_ctorCopy (40AA40)
+	void setState(int mask, int value);		// CLoc3Bomber_setState (40B4B0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc3Bomber_vf5 (40AE10)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc3Bomber_vf6 (40BB40)
 	virtual int update(int ms); // CLoc3Bomber_vf8 (40B630)

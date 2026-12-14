@@ -2242,6 +2242,473 @@ int CLoc3Sniper::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
+// ---- CLoc3Bomb ----
+
+// the ids of the movements of an array of CMovementId
+static int movementIdAt(const Common::Array<CSerializable *> &array, uint index) {
+	// guard: the array may be too short
+	if (index >= array.size())
+		return 0;
+
+	return CMovementId_getId(static_cast<CMovementId *>(array[index]));
+}
+
+// CLoc3Bomb_ctor (409B00)
+CLoc3Bomb::CLoc3Bomb() {
+	_categoryBits = 128;
+	_collideBits = 10;
+}
+
+// CLoc3Bomb_ctorCopy (409B90)
+CLoc3Bomb::CLoc3Bomb(const CLoc3Bomb &src) : CPhysicalObject(src) {
+	_explodes = src._explodes;
+	_attackHitpoints = src._attackHitpoints;
+
+	for (uint i = 0; i < src._movementIds.size(); i++)
+		_movementIds.push_back(new CMovementId(*static_cast<CMovementId *>(src._movementIds[i])));
+
+	_vel = src._vel;
+}
+
+// CLoc3Bomb_vf5 (409ED0)
+int CLoc3Bomb::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
+
+	if (flag)
+		Serializable_loadArray(node, "m_apMovementIds", _movementIds, flag);
+
+	_explodes = Serializable_getInt(node, "m_bExplodes");
+	_vel = Serializable_getFloat(node, "m_fVel");
+
+	return 0;
+}
+
+// CLoc3Bomber_setDirection (40A810)
+void CLoc3Bomb::setDirection(double dir) {
+	_vel = dir;
+
+	if (dir <= 0.0)
+		playMovement(movementIdAt(_movementIds, 0), 0);
+	else
+		playMovement(movementIdAt(_movementIds, 1), 0);
+}
+
+// CLoc3Bomb_vf8 (40A3B0)
+int CLoc3Bomb::update(int ms) {
+	CPhysicalObject::update(ms);
+
+	if (_explodes) {
+		if (!hasMovement())
+			removeFromProject();
+	}
+
+	return _explodes;
+}
+
+// CLoc3Bomb_vf23 (40A3E0)
+int CLoc3Bomb::afterMove(int ms) {
+	if (_explodes != 1) {
+		CPhysicalObject::afterMove(ms);
+
+		const double *vel = odeBodyGetLinearVel(_body);
+
+		odeBodySetLinearVel(_body, _vel, vel[1], 0.0);
+	}
+
+	return 0;
+}
+
+// CLoc3Bomb_vf24 (40A260)
+int CLoc3Bomb::onContact(CCollision *info) {
+	if (_explodes == 1)
+		return 0;
+
+	Command cmd;
+
+	cmd._cmd = 17;
+	cmd._sceneClickX = 0;
+	cmd._sceneClickY = 10;
+	cmd._invId = 1;
+	cmd._param = _id;
+	cmd._auxParam = _attackHitpoints;
+	cmd._messageNum = 103;
+	cmd._excFlags = 0;
+
+	// guard: the other object may be missing
+	if (info && info->_other)
+		info->_other->handleMessage(&cmd, 0);
+
+	_explodes = 1;
+	odeBodyAddForce(_body, 0.0, 0.0, 0.0);
+	odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+	setGravityMode(0);
+	_flags &= ~1;
+	resetToStatics();
+
+	if (_vel <= 0.0)
+		playMovement(movementIdAt(_movementIds, 2), 0);
+	else
+		playMovement(movementIdAt(_movementIds, 3), 0);
+
+	return 0;
+}
+
+// CLoc3Bomb_vf29 (40A440)
+int CLoc3Bomb::assign(void *srcPtr) {
+	const CLoc3Bomb *src = static_cast<const CLoc3Bomb *>(srcPtr);
+
+	_field4 = src->_field4;
+	_flags = src->_flags;
+	_id = src->_id;
+	_name = src->_name;
+	_field264 = src->_field264;
+	_region.setOrigin(src->_region.getOrigin());
+	_region._data = src->_region._data;
+	_region.updateBounds();
+	_idVis = src->_idVis;
+	// the exe copies the animation pointer m_pAni (+320): not shared here, it is made again by load
+	_curState = src->_curState;
+	_categoryBits = src->_categoryBits;
+	_collideBits = src->_collideBits;
+	_body = src->_body;
+	_geom = src->_geom;
+	_plane = src->_plane;
+	_explodes = src->_explodes;
+	_attackHitpoints = src->_attackHitpoints;
+	_vel = src->_vel;
+
+	for (uint i = 0; i < src->_movementIds.size(); i++)
+		_movementIds.push_back(new CMovementId(*static_cast<CMovementId *>(src->_movementIds[i])));
+
+	return _movementIds.size();
+}
+
+// CLoc3Bomb_vf9 (40A780)
+int CLoc3Bomb::debugDraw(void *screen, WinPoint *offset) {
+	CPhysicalObject::debugDraw(screen, offset);
+
+	const WinRect rect = Region_getBoundsRect(this);
+
+	drawText("", offset->x + rect.left, rect.top + offset->y - 30);
+	drawText("", offset->x + rect.left, rect.top + offset->y - 40);
+
+	return 0;
+}
+
+// ---- CLoc3Bomber ----
+
+// CLoc3Bomber_ctor (40A8E0)
+CLoc3Bomber::CLoc3Bomber() {
+	_categoryBits = 4;
+	_collideBits = -135;
+	_gravityOff = 1;
+}
+
+// CLoc3Bomber_ctorCopy (40AA40)
+CLoc3Bomber::CLoc3Bomber(const CLoc3Bomber &src) : CPhysicalObject(src) {
+	_bomb.assign(const_cast<void *>(static_cast<const void *>(&src._bomb)));
+	_bombOffsetX = src._bombOffsetX;
+	_bombOffsetY = src._bombOffsetY;
+	_enemyFlags = src._enemyFlags;
+	_leftUp = src._leftUp;
+	_rightDn = src._rightDn;
+	_attackDelayMax = src._attackDelayMax;
+	_delay = src._delay;
+	_hitPoints = src._hitPoints;
+	_idLeftUpItem = src._idLeftUpItem;
+	_idRightDnItem = src._idRightDnItem;
+	_forceHorz = src._forceHorz;
+	_forceVert = src._forceVert;
+
+	for (uint i = 0; i < src._movementIds.size(); i++)
+		_movementIds.push_back(new CMovementId(*static_cast<CMovementId *>(src._movementIds[i])));
+}
+
+// CLoc3Bomber_clone (40A9C0)
+CGameObject *CLoc3Bomber::clone() {
+	return new CLoc3Bomber(*this);
+}
+
+// CLoc3Bomber_vf5 (40AE10)
+int CLoc3Bomber::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_hitPoints = Serializable_getInt(node, "m_nHitPoints");
+	_forceHorz = Serializable_getInt(node, "m_nForceHorz");
+	_forceVert = Serializable_getInt(node, "m_nForceVert");
+	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
+	_idLeftUpItem = Serializable_getInt(node, "m_nIdLeftUpItem");
+	_idRightDnItem = Serializable_getInt(node, "m_nIdRightDnItem");
+
+	if (flag) {
+		Serializable_loadArray(node, "m_apMovementIds", _movementIds, flag);
+
+		GameVar *offset = findSubVar(node, "POINT", "m_ptBombOffset");
+
+		// guard: the node may be missing
+		if (offset) {
+			_bombOffsetX = offset->getAttrAsInt("x");
+			_bombOffsetY = offset->getAttrAsInt("y");
+		}
+
+		GameVar *bomb = findSubVar(node, Serializable_className("CLoc3Bomb"), "m_Bomb");
+
+		if (bomb)
+			_bomb.serialize(bomb, 0, flag);
+
+		_enemyFlags = Serializable_getInt(node, "m_dwEnemyFlags");
+		_delay = Serializable_getInt(node, "m_nDelay");
+	} else {
+		_enemyFlags = Serializable_getInt(node, "m_dwEnemyFlags");
+		_delay = Serializable_getInt(node, "m_nDelay");
+	}
+
+	if (!_enemyFlags)
+		_enemyFlags = 0x10000001;
+
+	return _enemyFlags;
+}
+
+// CLoc3Bomber_vf13 (40B400)
+int CLoc3Bomber::postLoad() {
+	_gravityOff = 1;
+	CPhysicalObject::postLoad();
+	_leftUp = Scene_getChildById(getCurrentScene(), _idLeftUpItem);
+	_rightDn = Scene_getChildById(getCurrentScene(), _idRightDnItem);
+
+	if (_ani && !_ani->currMovement()) {
+		if (_enemyFlags & 1)
+			startMovement(movementIdAt(_movementIds, 1));
+		else
+			startMovement(movementIdAt(_movementIds, 2));
+	}
+
+	return 1;
+}
+
+// CLoc3Bomber_setState (40B4B0)
+void CLoc3Bomber::setState(int mask, int value) {
+	_enemyFlags = value | (_enemyFlags & ~mask);
+
+	const int frame = hasMovement() ? _ani->currMovement()->_curFrame : 0;
+
+	resetToStatics();
+
+	if (mask == 2) {
+		if (_enemyFlags & 8)
+			playMovement(movementIdAt(_movementIds, 4), 0);
+		else if (_enemyFlags & 0x10)
+			playMovement(movementIdAt(_movementIds, 6), 0);
+		else if (_enemyFlags & 0x20)
+			playMovement(movementIdAt(_movementIds, 8), 0);
+		else
+			startMovement(movementIdAt(_movementIds, 1));
+	} else {
+		if (_enemyFlags & 8)
+			playMovement(movementIdAt(_movementIds, 5), 0);
+		else if (_enemyFlags & 0x10)
+			playMovement(movementIdAt(_movementIds, 7), 0);
+		else if (_enemyFlags & 0x20)
+			playMovement(movementIdAt(_movementIds, 9), 0);
+		else
+			startMovement(movementIdAt(_movementIds, 2));
+	}
+
+	setFrame(frame);
+
+	if (mask == 1)
+		_offX -= 35;
+
+	odeBodySetLinearVel(_body, 0.0, odeBodyGetLinearVel(_body)[1], 0.0);
+}
+
+// CLoc3Bomber_vf8 (40B630)
+int CLoc3Bomber::update(int ms) {
+	CPhysicalObject::update(ms);
+
+	if (_delay > 0) {
+		_delay -= ms;
+	} else if (!(_enemyFlags & 0x138)) {
+		_enemyFlags |= 8;
+		resetToStatics();
+
+		if (_enemyFlags & 1) {
+			playMovement(movementIdAt(_movementIds, 4), 0);
+		} else {
+			playMovement(movementIdAt(_movementIds, 5), 0);
+			_offX -= 35;
+		}
+	}
+
+	if (_enemyFlags & 8) {
+		if (hasMovement()) {
+			if (_delay <= 0) {
+				Command *cmd = _ani->currMovement()->_curPhase->getCommand();
+
+				if (cmd && cmd->_cmd == 17 && cmd->_messageNum == 106) {
+					dropBomb();
+					_delay = _attackDelayMax;
+				}
+			}
+		} else {
+			_enemyFlags &= ~8;
+
+			if (_enemyFlags & 1) {
+				startMovement(movementIdAt(_movementIds, 1));
+			} else {
+				startMovement(movementIdAt(_movementIds, 2));
+				_offX -= 35;
+			}
+		}
+	}
+
+	// guard: the limit objects may be missing
+	if (_leftUp && _rightDn) {
+		if ((_enemyFlags & 1) && _region.getOrigin()._x < _leftUp->_region.getOrigin()._x) {
+			setState(1, 2);
+		} else if (_enemyFlags & 2) {
+			if (_region.getOrigin()._x > _rightDn->_region.getOrigin()._x)
+				setState(2, 1);
+		}
+
+		if ((_enemyFlags & 0x10000000) && _region.getOrigin()._y < _leftUp->_region.getOrigin()._y) {
+			_enemyFlags = (_enemyFlags & 0xCFFFFFFF) | 0x20000000;
+			odeBodySetLinearVel(_body, odeBodyGetLinearVel(_body)[0], 0.0, 0.0);
+		} else if (_enemyFlags & 0x20000000) {
+			if (_region.getOrigin()._y > _rightDn->_region.getOrigin()._y) {
+				_enemyFlags = (_enemyFlags & 0xCFFFFFFF) | 0x10000000;
+				odeBodySetLinearVel(_body, odeBodyGetLinearVel(_body)[0], 0.0, 0.0);
+			}
+		}
+	}
+
+	if ((_enemyFlags & 0x130) && !hasMovement()) {
+		if (_enemyFlags & 0x10) {
+			_enemyFlags &= ~0x10;
+
+			if (!(_enemyFlags & 1)) {
+				startMovement(movementIdAt(_movementIds, 2));
+				_offX -= 35;
+			} else {
+				startMovement(movementIdAt(_movementIds, 1));
+			}
+		} else if (_enemyFlags & 0x20) {
+			removeFromProject();
+		}
+	}
+
+	return 0;
+}
+
+// CLoc3Bomber_vf23 (40BA80)
+int CLoc3Bomber::afterMove(int ms) {
+	CPhysicalObject::afterMove(ms);
+
+	LPPoint force;
+
+	force.x = (_enemyFlags & 1) ? -(double)_forceHorz : (double)_forceHorz;
+	force.y = (_enemyFlags & 0x10000000) ? -(double)_forceVert : (double)_forceVert;
+	force.z = 0.0;
+	setForce(force);
+
+	return 0;
+}
+
+// CLoc3Bomber_vf6 (40BB40)
+int CLoc3Bomber::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd == 17 && cmd->_messageNum == 103)
+		return takeDamage(cmd->_auxParam, 1);
+
+	return 0;
+}
+
+// CLoc3Bomber_vf26 (40BB70)
+int CLoc3Bomber::takeDamage(int damage, int type) {
+	if (_enemyFlags & 0x130)
+		return 0;
+
+	_enemyFlags &= ~8;
+	_delay = _attackDelayMax;
+	_hitPoints -= damage;
+	resetToStatics();
+
+	if (_hitPoints > 0) {
+		_enemyFlags |= 0x10;
+
+		if (_enemyFlags & 1) {
+			playMovement(movementIdAt(_movementIds, 6), 0);
+
+			return 1;
+		}
+
+		playMovement(movementIdAt(_movementIds, 7), 0);
+	} else {
+		_enemyFlags |= 0x20;
+
+		if (_enemyFlags & 1) {
+			playMovement(movementIdAt(_movementIds, 8), 0);
+
+			return 1;
+		}
+
+		playMovement(movementIdAt(_movementIds, 9), 0);
+	}
+
+	_offX -= 35;
+
+	return 1;
+}
+
+// CLoc3Bomber_vf29 (40BC60)
+int CLoc3Bomber::dropBomb() {
+	CLoc3Bomb *bomb = new CLoc3Bomb(_bomb);
+	WinPoint pos;
+
+	getPosition(&pos);
+
+	int x;
+
+	if (_enemyFlags & 1)
+		x = pos.x - 35 - _bombOffsetX;
+	else
+		x = pos.x + _bombOffsetX;
+
+	bomb->setPosition(x, pos.y + _bombOffsetY);
+	bomb->getPosition(&pos);
+	bomb->_region.setPos(pos.x, pos.y);
+
+	const double *vel = odeBodyGetLinearVel(_body);
+	LPPoint velocity;
+
+	velocity.x = vel[0];
+	velocity.y = vel[1];
+	velocity.z = 0.0;
+	bomb->setVelState(velocity);
+	bomb->setDirection(odeBodyGetLinearVel(_body)[0]);
+	Scene_addChild(getCurrentScene(), bomb);
+
+	return 0;
+}
+
+// CLoc3Bomber_vf9 (40BDB0)
+int CLoc3Bomber::debugDraw(void *screen, WinPoint *offset) {
+	CPhysicalObject::debugDraw(screen, offset);
+
+	const WinRect rect = Region_getBoundsRect(this);
+
+	drawText("", offset->x + rect.left, rect.top + offset->y - 10);
+
+	return 0;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
