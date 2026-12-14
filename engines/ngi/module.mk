@@ -285,6 +285,37 @@ MODULE_OBJS = \
 	adv/popovich/scene65.o \
 	adv/popovich/scene67.o \
 	adv/popovich/scene68.o \
+	aw/lostpilots/framework.o \
+	aw/lostpilots/core.o \
+	aw/lostpilots/physics.o \
+	aw/lostpilots/scene.o \
+	aw/lostpilots/ui.o \
+	aw/lostpilots/dialogs.o \
+	aw/lostpilots/inventory.o \
+	aw/lostpilots/input.o \
+	aw/lostpilots/sound.o \
+	aw/lostpilots/video.o \
+	aw/lostpilots/render.o \
+	aw/lostpilots/pictures.o \
+	aw/lostpilots/beams.o \
+	aw/lostpilots/effects.o \
+	aw/lostpilots/pool.o \
+	aw/lostpilots/character.o \
+	aw/lostpilots/hero.o \
+	aw/lostpilots/heroes.o \
+	aw/lostpilots/bullets.o \
+	aw/lostpilots/enemies.o \
+	aw/lostpilots/loc1.o \
+	aw/lostpilots/platforms.o \
+	aw/lostpilots/lifts.o \
+	aw/lostpilots/doors.o \
+	aw/lostpilots/triggers.o \
+	aw/lostpilots/toys.o \
+	aw/lostpilots/balance.o \
+	aw/lostpilots/pumps.o \
+	aw/lostpilots/press.o \
+	aw/lostpilots/bubbles.o \
+	aw/lostpilots/debug.o \
 	adv/fullpipe/floaters.o \
 	adv/fullpipe/lift.o \
 	adv/fullpipe/module.o \
