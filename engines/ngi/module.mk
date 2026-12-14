@@ -319,6 +319,7 @@ MODULE_OBJS = \
 	aw/lostpilots/lifts.o \
 	aw/lostpilots/doors.o \
 	aw/lostpilots/triggers.o \
+	aw/lostpilots/platform_standins.o \
 	aw/lostpilots/toys.o \
 	aw/lostpilots/balance.o \
 	aw/lostpilots/pumps.o \

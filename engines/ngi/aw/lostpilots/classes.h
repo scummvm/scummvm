@@ -83,6 +83,9 @@ class CBeamReflector;
 class CMovementId;
 class CReflectorState;
 class CSignalBeam;
+class CDoorLamp;
+class CDialogSequence;
+class CPathItem;
 
 // ---- CSerializable ----
 // base -, size 0x4, vtable 0x4f6f80, create 0x450930
@@ -1266,6 +1269,23 @@ public:
 class CAwDoor : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idAnimOpened = 0;	// +472
+	int _idAnimClosed = 0;	// +476
+	int _idSndOpened = 0;		// +480
+	int _idSndClosed = 0;		// +484
+	int _opened = 0;		// +488
+	int _doorOpenedZ = 0;		// +492
+	int _doorClosedZ = 0;		// +496
+	int _idLamp = 0;		// +500
+	CDoorLamp *_lamp = nullptr;	// +504
+
+	CAwDoor();			// CAwDoor_ctor (471450)
+
+	// CAwDoor_toggle (4717A0), CAwDoor_open (4717C0), CAwDoor_close (471830)
+	int toggle();
+	int open();
+	int close();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwDoor_vf5 (471570)
 	virtual int handleMessage(Command *cmd, int parId); // CAwDoor_vf6 (471770)
 	virtual int postLoad(); // CAwDoor_vf13 (4718A0)
@@ -1278,6 +1298,9 @@ public:
 class CLoc3Door : public CAwDoor {
 	LP_RUNTIME_CLASS()
 public:
+	Command _event1;	// +512
+	Command _event2;	// +584
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc3Door_vf5 (40C020)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc3Door_vf6 (40C140)
 };
@@ -1288,6 +1311,24 @@ public:
 class CAwButton : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _btnFlags = 0;		// +472
+	int _numStates = 2;		// +476
+	int _curStateId = 0;		// +480
+	int _idAnimto1 = 0;		// +484
+	int _idAnimto0 = 0;		// +488
+	int _idSndto1 = 0;		// +492
+	int _idSndto0 = 0;		// +496
+	Command _event;		// +500
+	int _idInvItem = 0;		// +572
+	int _timer = 500;		// +576
+	int _side = -1;		// +580
+
+	CAwButton();			// CAwButton_ctor (46F220)
+	CAwButton(const CAwButton &src);	// CAwButton_copyCtor (46F2E0)
+
+	// CAwButton_showWrongKeyHint (46F880)
+	void showWrongKeyHint();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwButton_vf5 (46F620)
 	virtual int handleMessage(Command *cmd, int parId); // CAwButton_vf6 (46FA90)
 	virtual int update(int ms); // CAwButton_vf8 (46F460)
@@ -1303,6 +1344,9 @@ public:
 class CLoc3CycledButton : public CAwButton {
 	LP_RUNTIME_CLASS()
 public:
+	// CLoc3CycledButton_advance (40C640)
+	void advance();
+
 	virtual int postLoad(); // CLoc3CycledButton_vf13 (40C300)
 	virtual int playMovement(int movementId, int cycled); // CLoc3CycledButton_vf19 (40C2F0)
 };
@@ -2516,6 +2560,11 @@ public:
 class CActiveZone : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idButton = 0;		// +472
+	CGameObject *_button = nullptr;	// +476
+
+	CActiveZone();			// CActiveZone_ctor (46FD30)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CActiveZone_vf5 (46FE70)
 	virtual int handleMessage(Command *cmd, int parId); // CActiveZone_vf6 (46FEE0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CActiveZone_vf9 (46FF40)
@@ -2554,6 +2603,10 @@ public:
 class CAwDelayDoor : public CAwDoor {
 	LP_RUNTIME_CLASS()
 public:
+	int _workingDelay = 0;	// +512
+	int _delay = 0;		// +516
+	int _toggles = 0;		// +520
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwDelayDoor_vf5 (471AA0)
 	virtual int handleMessage(Command *cmd, int parId); // CAwDelayDoor_vf6 (471B10)
 	virtual int update(int ms); // CAwDelayDoor_vf8 (471B60)
@@ -2617,6 +2670,11 @@ public:
 class CAwBridge : public CAwButton {
 	LP_RUNTIME_CLASS()
 public:
+	int _idHor = 0;			// +584
+	CGameObject *_hor = nullptr;		// +588
+
+	CAwBridge();				// CAwBridge_ctor (474960)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwBridge_vf5 (4749C0)
 	virtual int handleMessage(Command *cmd, int parId); // CAwBridge_vf6 (474A30)
 	virtual int activate(int invId); // CAwBridge_vf21 (474A60)
@@ -3161,6 +3219,8 @@ public:
 class CContactDoor : public CAwDoor {
 	LP_RUNTIME_CLASS()
 public:
+	int _locked = 0;	// +512
+
 	virtual int serialize(GameVar *node, int save, int flag); // ContactDoor_serialize (483C90)
 	virtual int handleMessage(Command *cmd, int parId); // ContactDoor_onMessage (483D00)
 	virtual int update(int ms); // ContactDoor_update (483DA0)

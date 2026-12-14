@@ -395,6 +395,64 @@ inline bool intersectRect(const WinRect &a, const WinRect &b, WinRect *out) {
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member);
 
+// Scene queries and the members of CPathItem, CMovementId, CDialogSequence and CHero
+
+// Scene_findObjectAtPoint (44B720): the first visible object of the class under the point
+CGameObject *Scene_findObjectAtPoint(CScene *scene, int x, int y, const char *className, CGameObject *exclude);
+// Scene_findObjectsInRect (44BA10): fills the array, the result is the count
+int Scene_findObjectsInRect(CScene *scene, const WinRect &rect,
+		Common::Array<CGameObject *> *objects, const char *className,
+		CGameObject *exclude);
+// Scene_findObjectInRowOfCells (44B8C0): the first object of the class in the rectangle cells
+CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect,
+		const char *className,
+		CGameObject *exclude,
+		int mask);
+// Scene_raycast (44BEE0) as CHeroTrigger_vf8 uses it: the objects of the class in the rectangle
+int Scene_raycastCount(CScene *scene, const WinRect &rect, const char *className);
+int Scene_countActiveObjects(CScene *scene);                          // 44E300
+void Scene_resetControlled(CScene *scene);                            // 44FF20
+void Scene_setCursorId(CScene *scene, CGameObject *object);           // 44D560
+void Scene_setCursor(CScene *scene, CGameObject *object, int flag);   // 44E130
+
+// CPathItem: the methods and the members at +472 (occupant) and +496 (m_dwPathItemFlags)
+void CPathItem_setOccupied(CGameObject *item, CGameObject *occupant); // 469890
+int CPathItem_isLeaveAllowed(CGameObject *item, CGameObject *by);     // 4698F0
+void CPathItem_onLeave(CGameObject *item, CGameObject *by);           // 4698C0
+void CPathItem_setCanLeave(CGameObject *item);                        // 4699E0
+int CPathItem_isReady(CGameObject *item);                             // 469990
+CGameObject *CPathItem_getOccupant(CGameObject *item);                // +472
+int CPathItem_getFlags(CGameObject *item);                            // m_dwPathItemFlags (+496)
+// CMovementId: the fields +4 (nIdName, role of the path item) and +8 (nId, CMovementId_getId)
+int CMovementId_getIdName(CMovementId *movement);
+
+// CDialogSequence
+void CDialogSequence_reset(CDialogSequence *dialog);                  // 46DDF0
+void CDialogSequence_playNext(CDialogSequence *dialog);               // 46DE00
+void CDialogSequence_skip(CDialogSequence *dialog);                   // 46DEB0
+void CDialogSequence_update(CDialogSequence *dialog);                 // 46DED0
+int CDialogSequence_getState(CDialogSequence *dialog);                // the byte at +4: 1 plays, 2 is over
+// CHero: the member at +976 (the CSpawner sets it)
+void CHero_setHeroFlags(CGameObject *hero, int flags);
+
+// OffsetRect, InflateRect
+inline void offsetRect(WinRect *rect, int dx, int dy) {
+	rect->left += dx;
+	rect->right += dx;
+	rect->top += dy;
+	rect->bottom += dy;
+}
+
+inline void inflateRect(WinRect *rect, int dx, int dy) {
+	rect->left -= dx;
+	rect->right += dx;
+	rect->top -= dy;
+	rect->bottom += dy;
+}
+
+// the four sides of a rectangle (the debug draws)
+void drawRectLines(uint32 color, const WinRect &rect);
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
