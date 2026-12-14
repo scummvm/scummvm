@@ -333,19 +333,6 @@ void CLoc2Brick::pressButtonBelow() {
 		static_cast<CPhysicalObject *>(button)->activate(0);
 }
 
-// ---- CPassiveEnemyBase ----
-
-// CPassiveEnemyBase_ctor (470980)
-CPassiveEnemyBase::CPassiveEnemyBase() {
-	_categoryBits = 4;
-	_collideBits = -7;
-}
-
-// QueryDlg_getRetVal (471330)
-void CPassiveEnemyBase::trigger() {
-	_delay = 1;
-}
-
 // ---- CLoc2Floating ----
 
 // CLoc2Floating_vf5 (408A10)
@@ -1214,6 +1201,758 @@ int CBatut::onContact(CCollision *info) {
 	}
 
 	return 0;
+}
+
+// ---- CPassiveEnemyBase ----
+
+// the low word of the parent id of a message (WORD at +8)
+static void setParentWord(Command *cmd, int id) {
+	cmd->_parentId = (cmd->_parentId & ~0xFFFF) | (id & 0xFFFF);
+}
+
+// the message of an object: kind 17, the flags 3, the target in the low word of the parent
+static void postObjectMessage(int messageNum, int target, int param) {
+	Command *cmd = new Command(0, kMsgObject, messageNum, 0, 0, 0, 1, 0, 0, 0);
+
+	cmd->_param = param;
+	cmd->_excFlags |= 3;
+	setParentWord(cmd, target);
+	cmd->postMessage();
+}
+
+// CPassiveEnemyBase_ctor (470980)
+CPassiveEnemyBase::CPassiveEnemyBase() {
+	_categoryBits = 4;
+	_collideBits = -7;
+}
+
+// QueryDlg_getRetVal (471330)
+void CPassiveEnemyBase::trigger() {
+	_delay = 1;
+}
+
+// CPassiveEnemyBase_clone (4709E0)
+CGameObject *CPassiveEnemyBase::clone() {
+	return new CPassiveEnemyBase(*this);
+}
+
+// CPassiveEnemyBase_vf5 (470AE0)
+int CPassiveEnemyBase::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idMoveShoot = Serializable_getInt(node, "m_nIdMoveShoot");
+	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
+	_delay = Serializable_getInt(node, "m_nDelay");
+	_enemyFlags = Serializable_getInt(node, "m_dwEnemyFlags");
+
+	if (flag) {
+		GameVar *point = findSubVar(node, "POINT", "m_ptBullStart");
+
+		// guard: the original reads the attributes of a missing node
+		if (point) {
+			_bullStartX = point->getAttrAsInt("x");
+			_bullStartY = point->getAttrAsInt("y");
+		}
+	}
+
+	return _enemyFlags;
+}
+
+// CPassiveEnemyBase_vf9 (470C90)
+int CPassiveEnemyBase::debugDraw(void *screen, WinPoint *offset) {
+	CPhysicalObject::debugDraw(screen, offset);
+
+	const Common::String text = Common::String::format("m_nDelay=%i", _delay);
+	const WinRect rect = _region.getBoundsRect();
+
+	drawText(text.c_str(), rect.left + offset->x, rect.top + offset->y - 10);
+
+	return 0;
+}
+
+// CPassiveEnemyBase_vf8 (470D10)
+int CPassiveEnemyBase::update(int ms) {
+	if (_enemyFlags & 4) {
+		if (_delay > 0) {
+			_delay -= ms;
+		} else if (_shooting != 1) {
+			_shooting = 1;
+			playMovement(_idMoveShoot, 0);
+		}
+
+		if (_shooting != 0) {
+			if (hasMovement()) {
+				// StaticPhase_getCommand (419330) of the current phase of the movement
+				Movement *movement = _ani->currMovement();
+				Command *cmd = movement->_curPhase->getCommand();
+
+				if (cmd && cmd->_cmd == kMsgObject && cmd->_messageNum == 106)
+					_delay = _attackDelayMax;
+			} else {
+				_delay = _attackDelayMax;
+			}
+
+			if (_delay == _attackDelayMax) {
+				_shooting = 0;
+
+				if ((_enemyFlags & 2) == 0)
+					_enemyFlags &= ~4;
+
+				WinRect rect = CVisibleObject_getRect(this);
+				WinRect inter;
+
+				if ((_enemyFlags & 8) || (_enemyFlags & 1) || intersectRect(Scene_getViewport(getCurrentScene()), rect, &inter))
+					fire();
+			}
+		}
+	}
+
+	return CPhysicalObject::update(ms);
+}
+
+// CPassiveEnemyBase_vf6 (470E50)
+int CPassiveEnemyBase::handleMessage(Command *msg, int parId) {
+	if ((_enemyFlags & 1) == 0 || msg->_cmd != kMsgObject || msg->_messageNum != 100)
+		return 0;
+
+	activate(msg->_invId);
+
+	return 1;
+}
+
+// CPassiveEnemyBase_vf21 (470E90)
+int CPassiveEnemyBase::activate(int invId) {
+	if (_enemyFlags & 2) {
+		_enemyFlags &= ~2;
+
+		if ((_enemyFlags & 4) && _delay > 500) {
+			_enemyFlags &= ~4;
+			_delay = _attackDelayMax;
+
+			return 1;
+		}
+	} else if (invId == 0) {
+		_enemyFlags |= 6;
+		_delay = 500;
+	} else {
+		_enemyFlags |= 6;
+		_delay = invId;
+	}
+
+	return 1;
+}
+
+// nullsub_2 (403E10)
+int CPassiveEnemyBase::fire() {
+	return 0;
+}
+
+// ---- CPassiveEnemy ----
+
+// CPassiveEnemy_ctor (470FA0)
+CPassiveEnemy::CPassiveEnemy() {
+	_bullet._categoryBits = 128;
+	_bullet._collideBits = -133;
+}
+
+// CPassiveEnemy_copyCtor (471090)
+CPassiveEnemy::CPassiveEnemy(const CPassiveEnemy &src) : CPassiveEnemyBase(src) {
+	_bullet.assign(const_cast<CBullet *>(&src._bullet));
+}
+
+// CPassiveEnemy_clone (471010)
+CGameObject *CPassiveEnemy::clone() {
+	return new CPassiveEnemy(*this);
+}
+
+// CPassiveEnemy_vf5 (471160)
+int CPassiveEnemy::serialize(GameVar *node, int save, int flag) {
+	CPassiveEnemyBase::serialize(node, save, flag);
+
+	if (flag && !save)
+		Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+
+	return 0;
+}
+
+// the shot: a copy of the template at the muzzle, in the world of the scene
+static void fireBullet(CPhysicalObject *source, CBullet *bullet, int offsetX, int offsetY) {
+	WinPoint pos;
+
+	source->getPosition(&pos);
+	bullet->setPosition(pos.x + offsetX, pos.y + offsetY);
+	bullet->getPosition(&pos);
+	bullet->_startX = pos.x;
+	bullet->_startY = pos.y;
+	bullet->getPosition(&pos);
+	bullet->_region.setPos(pos.x, pos.y);
+	bullet->attachBody(getCurrentScene()->_world);
+	Scene_addChild(getCurrentScene(), bullet);
+}
+
+// CPassiveEnemy_vf29 (471230)
+int CPassiveEnemy::fire() {
+	fireBullet(this, new CBullet(_bullet), _bullStartX, _bullStartY);
+
+	if ((_enemyFlags & 4) == 0)
+		postShotMessage();
+
+	return _enemyFlags & 4;
+}
+
+// CPassiveEnemy_postShotMessage (471340)
+void CPassiveEnemy::postShotMessage() {
+	postObjectMessage(113, StaticGameObject_getId(this), StaticGameObject_getId(this));
+}
+
+// ---- CBouncingBullet ----
+
+// BouncingBullet_serialize (4825E0)
+int CBouncingBullet::serialize(GameVar *node, int save, int flag) {
+	CBullet::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idMoveReverse = Serializable_getInt(node, "m_nIdMoveReverse");
+	_collided = Serializable_getInt(node, "m_bCollided");
+	_idLauncher = Serializable_getInt(node, "m_nIdLauncher");
+
+	return _idLauncher;
+}
+
+// BouncingBullet_postLoad (4826C0)
+int CBouncingBullet::postLoad() {
+	if (CPhysicalObject::postLoad()) {
+		PhysJoint *joint = odeJointCreateSlider(getCurrentScene()->_world, nullptr);
+
+		odeJointAttach(joint, _body, nullptr);
+		odeJointSetSliderAxis(joint, 0.0, 1.0, 0.0);
+
+		return 1;
+	}
+
+	_collideBits &= ~4;
+
+	return 0;
+}
+
+// BouncingBullet_onContact (482730)
+int CBouncingBullet::onContact(CCollision *info) {
+	CGameObject *other = info->_other;
+
+	if ((other->_flags & kFlagSolid) && _state != 1 && _collided != 1) {
+		Command cmd;
+
+		cmd._cmd = kMsgObject;
+		cmd._messageNum = 103;
+		cmd._param = StaticGameObject_getId(this);
+		cmd._auxParam = _attackHitpoints;
+		cmd._excFlags = 0;
+		cmd._invId = 1;
+
+		const WinRect me = CVisibleObject_getRect(this);
+		const WinRect they = CVisibleObject_getRect(static_cast<CVisibleObject *>(other));
+
+		if (me.bottom - they.top > 2) {
+			if (they.bottom - me.top > 2) {
+				WinPoint theirPos;
+				WinPoint myPos;
+
+				cmd._sceneClickY = 0;
+				other->getPosition(&theirPos);
+				getPosition(&myPos);
+				cmd._sceneClickX = theirPos.x - myPos.x;
+			} else {
+				cmd._sceneClickY = -1;
+				cmd._sceneClickX = 0;
+			}
+		} else {
+			cmd._sceneClickX = 0;
+			cmd._sceneClickY = 1;
+		}
+
+		if (other->handleMessage(&cmd, 0)) {
+			_state = 1;
+			odeBodyAddForce(_body, 0.0, 0.0, 0.0);
+			odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+			resetToStatics();
+			playMovement(_idMoveExplode, 0);
+			postObjectMessage(100, _idLauncher, StaticGameObject_getId(this));
+		} else {
+			WinPoint pos;
+
+			_collided = 1;
+			getPosition(&pos);
+			_startX = pos.x;
+			_startY = pos.y;
+			_bulletSpeedY = -_bulletSpeedY;
+			resetToStatics();
+			startMovement(_idMoveReverse);
+
+			const int moveId = _idMoveReverse;
+
+			_idMoveReverse = _idMoveFly;
+			_idMoveFly = moveId;
+		}
+	}
+
+	return 1;
+}
+
+// BouncingBullet_update (4829C0)
+int CBouncingBullet::update(int ms) {
+	if (_collided == 1 && (_flags & 0xF0) == 0)
+		_collided = 0;
+
+	return CBullet::update(ms);
+}
+
+// BouncingBullet_returnFalse (4829F0)
+int CBouncingBullet::isOutOfRange() {
+	return 0;
+}
+
+// ---- CBouncingLauncher ----
+
+// BouncingLauncher_ctorDefault (482A90)
+CBouncingLauncher::CBouncingLauncher() {
+	_bullet._categoryBits = 128;
+	_bullet._collideBits = -133;
+}
+
+// BouncingLauncher_serialize (482B80)
+int CBouncingLauncher::serialize(GameVar *node, int save, int flag) {
+	CPassiveEnemyBase::serialize(node, save, flag);
+
+	if (flag && !save)
+		Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+
+	if (save)
+		return 0;
+
+	_enemyFlags |= 9;
+	_bullet._idLauncher = StaticGameObject_getId(this);
+
+	return _bullet._idLauncher;
+}
+
+// BouncingLauncher_fire (482C60)
+int CBouncingLauncher::fire() {
+	fireBullet(this, new CBouncingBullet(_bullet), _bullStartX, _bullStartY);
+	_enemyFlags &= ~6;
+
+	return _enemyFlags;
+}
+
+// BouncingLauncher_start (482D60)
+int CBouncingLauncher::activate(int invId) {
+	_delay = _attackDelayMax;
+	_enemyFlags |= 6;
+
+	return 1;
+}
+
+// ---- CMassiveBullet ----
+
+// MassiveBullet_serialize (482EB0)
+int CMassiveBullet::serialize(GameVar *node, int save, int flag) {
+	CBullet::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_bulletFlags = Serializable_getInt(node, "m_dwBulletFlags");
+	_sndPlays = Serializable_getInt(node, "m_bSndPlays");
+
+	return _sndPlays;
+}
+
+// MassiveBullet_postLoad (482F50)
+int CMassiveBullet::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	_categoryBits |= 0x800;
+
+	return 1;
+}
+
+// MassiveBullet_attachBody (482F80)
+int CMassiveBullet::attachBody(PhysWorld *world) {
+	int result = CPhysicalObject::attachBody(world);
+
+	if (result) {
+		setUnitMass(_body, 10.0);
+		odeBodySetGravityMode(_body, 1);
+		_gravityOff = 0;
+
+		return 1;
+	}
+
+	return result;
+}
+
+// MassiveBullet_dropJointsTo (483570)
+void CMassiveBullet::dropJointsTo(PhysBody *other) {
+	int i = 0;
+
+	while (i < odeBodyGetNumJoints(_body)) {
+		PhysJoint *joint = odeBodyGetJoint(_body, i);
+
+		if (odeJointGetBody(joint, 0) == other || odeJointGetBody(joint, 1) == other) {
+			odeJointAttach(joint, nullptr, nullptr);
+			i--;
+		}
+
+		i++;
+	}
+}
+
+// MassiveBullet_onContact (483030)
+int CMassiveBullet::onContact(CCollision *info) {
+	CPhysicalObject *other = static_cast<CPhysicalObject *>(info->_other);
+
+	if (other->_flags & kFlagSolid) {
+		LPRect theirs;
+		LPRect mine;
+
+		Region_getWorldPointRect(&other->_region, &theirs);
+		Region_getWorldPointRect(&_region, &mine);
+
+		if (abs((int)(int64)(theirs.top - mine.bottom)) < 5) {
+			if (_sndPlays == 0) {
+				startSound(_idExplodeSnd, 0);
+				_sndPlays = 1;
+			}
+
+			if (((other->_categoryBits & 2) && isKindOf(other, "CHero") && !(CHero_getHeroFlags(other) & 0x10)) || (other->_flags & 0x10)) {
+				Command cmd;
+
+				cmd._param = StaticGameObject_getId(this);
+				cmd._sceneClickX = _bulletSpeedX;
+				cmd._sceneClickY = _bulletSpeedY;
+				cmd._auxParam = _attackHitpoints;
+				cmd._excFlags = 0;
+				cmd._cmd = kMsgObject;
+				cmd._messageNum = 103;
+				cmd._invId = 8;
+
+				if (other->handleMessage(&cmd, 0))
+					dropJointsTo(other->_body);
+			} else {
+				const double y = odeBodyGetLinearVel(_body)[1];
+				const double x = odeBodyGetLinearVel(other->_body)[0];
+
+				odeBodySetLinearVel(other->_body, x, y, 0.0);
+				dropJointsTo(other->_body);
+			}
+		}
+
+		if ((_bulletFlags & 1) && !(_flags & kFlagStatic) && (isKindOf(other, "CMassiveBullet") || (other->_flags & kFlagStatic)))
+			_bulletFlags |= 2;
+	} else {
+		dropJointsTo(other->_body);
+	}
+
+	return 0;
+}
+
+// MassiveBullet_updateBounds (483290)
+int CMassiveBullet::afterMove(int ms) {
+	if (_bulletFlags & 4) {
+		if (odeBodyGetLinearVel(_body)[1] > 4.5 && _gravityOff != 1) {
+			odeBodySetGravityMode(_body, 0);
+			odeBodySetForce(_body, 0.0, 0.0, 0.0);
+			_curState._force = LPPoint();
+
+			return CPhysicalObject::afterMove(ms);
+		}
+
+		if (odeBodyGetLinearVel(_body)[1] <= 0.0 && _gravityOff != 0)
+			odeBodySetGravityMode(_body, 1);
+	}
+
+	return CPhysicalObject::afterMove(ms);
+}
+
+// MassiveBullet_onMessage (483380)
+int CMassiveBullet::handleMessage(Command *msg, int parId) {
+	return msg->_cmd == kMsgObject && msg->_messageNum == 103;
+}
+
+// MassiveBullet_update (4833B0)
+int CMassiveBullet::update(int ms) {
+	if ((_flags & 0x1000) == 0) {
+		double x = odeBodyGetLinearVel(_body)[0];
+
+		if (fabs(x) >= 0.1)
+			x = x * 0.22;
+		else
+			x = 0.0;
+
+		setBodyVelX(_body, x);
+	}
+
+	if (_sndPlays == 1 && (_flags & 0x10) == 0)
+		_sndPlays = 0;
+
+	CBullet::update(ms);
+
+	if ((_flags & kFlagStatic) == 0 && (_bulletFlags & 2)) {
+		releaseBody();
+
+		CPhysicalObject *block = new CPhysicalObject(*this);
+
+		block->setFlags(block->_flags | kFlagStatic);
+		Scene_addChild(getCurrentScene(), block);
+
+		// guard: the copy has no body after releaseBody
+		if (block->_body) {
+			odeBodySetGravityMode(block->_body, 0);
+			odeBodySetLinearVel(block->_body, 0.0, 0.0, 0.0);
+		}
+
+		removeFromProject();
+	}
+
+	return 0;
+}
+
+// MassiveBullet_hit (483550)
+int CMassiveBullet::takeDamage(int damage, int type) {
+	_state = 1;
+	playMovement(_idMoveExplode, 0);
+
+	return 1;
+}
+
+// ---- CMassiveSource ----
+
+// MassiveSource_ctorDefault (483680)
+CMassiveSource::CMassiveSource() {
+	_bullet._categoryBits = 128;
+	_bullet._collideBits = -133;
+}
+
+// MassiveSource_serialize (483780)
+int CMassiveSource::serialize(GameVar *node, int save, int flag) {
+	CPassiveEnemyBase::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_maxBulletsNum = Serializable_getInt(node, "m_nMaxBulletsNum");
+	_curBulletsNum = Serializable_getInt(node, "m_nCurBulletsNum");
+	_idSnd = Serializable_getInt(node, "m_nIdSnd");
+
+	if (flag)
+		Serializable_loadMember(node, "m_Bullet", &_bullet, flag);
+
+	_enemyFlags |= 9;
+
+	return _enemyFlags;
+}
+
+// MassiveSource_onMessage (483910)
+int CMassiveSource::handleMessage(Command *msg, int parId) {
+	if (msg->_cmd == kMsgObject && msg->_messageNum == 105)
+		return activate(msg->_invId);
+
+	return CPassiveEnemyBase::handleMessage(msg, parId);
+}
+
+// MassiveSource_start (483940)
+int CMassiveSource::activate(int invId) {
+	if (_enemyFlags & 1) {
+		if (_enemyFlags & 2)
+			_enemyFlags &= ~6;
+		else
+			_enemyFlags |= 6;
+
+		_idNotify = invId;
+	}
+
+	return 1;
+}
+
+// MassiveSource_fire (483980)
+int CMassiveSource::fire() {
+	fireBullet(this, new CMassiveBullet(_bullet), _bullStartX, _bullStartY);
+	startSound(_idSnd, 0);
+
+	if (_maxBulletsNum != -1) {
+		_curBulletsNum++;
+
+		if (_curBulletsNum >= _maxBulletsNum)
+			_enemyFlags &= ~7;
+	}
+
+	if (_idNotify != 0) {
+		Command *cmd = new Command();
+
+		cmd->_cmd = kMsgObject;
+		setParentWord(cmd, _idNotify);
+		cmd->_messageNum = 106;
+		cmd->_excFlags |= 2;
+		_idNotify = 0;
+		cmd->postMessage();
+	}
+
+	return 0;
+}
+
+// ---- CVolumeBullet ----
+
+// g_volumeObjects: the scratch array of Scene_moveObject (dword_5167D8)
+static Common::Array<CGameObject *> &volumeObjects() {
+	static Common::Array<CGameObject *> objects;
+
+	return objects;
+}
+
+// VolumeBullet_serialize (484980)
+int CVolumeBullet::serialize(GameVar *node, int save, int flag) {
+	CBullet::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_maxAttackHitpoints = Serializable_getInt(node, "m_nMaxAttackHitpoints");
+	_attackRad = Serializable_getInt(node, "m_nAttackRad");
+
+	return _attackRad;
+}
+
+// VolumeBullet_copyFrom (484930)
+int CVolumeBullet::assign(void *src) {
+	CBullet::assign(src);
+
+	CSerializable *source = static_cast<CSerializable *>(src);
+
+	if (isKindOf(source, "CVolumeBullet")) {
+		CVolumeBullet *bullet = static_cast<CVolumeBullet *>(source);
+
+		_attackRad = bullet->_attackRad;
+		_maxAttackHitpoints = bullet->_maxAttackHitpoints;
+
+		return 1;
+	}
+
+	return 0;
+}
+
+// VolumeBullet_calcAttackRect (484C90)
+void CVolumeBullet::calcAttackRect() {
+	_attack.left = _region.getBoundsRect().left;
+	_attack.top = (_region.getBoundsRect().top + _region.getBoundsRect().bottom) / 2 - _attackRad;
+	_attack.right = _region.getBoundsRect().right;
+	_attack.bottom = (_region.getBoundsRect().top + _region.getBoundsRect().bottom) / 2 + _attackRad;
+}
+
+// VolumeBullet_postLoad (484C70)
+int CVolumeBullet::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	calcAttackRect();
+
+	return 1;
+}
+
+// VolumeBullet_onContact (484A20)
+int CVolumeBullet::onContact(CCollision *info) {
+	if ((info->_other->_flags & kFlagSolid) && _state != 1) {
+		calcAttackRect();
+		explode(info->_other);
+	}
+
+	return 0;
+}
+
+// VolumeBullet_explode (484A60)
+void CVolumeBullet::explode(CGameObject *victim) {
+	if (!victim)
+		victim = Scene_findObjectInRowOfCells(getCurrentScene(), CVisibleObject_getRect(this), "CHero", nullptr, -1);
+
+	if (victim) {
+		Command cmd;
+
+		cmd._sceneClickX = _bulletSpeedX;
+		cmd._sceneClickY = _bulletSpeedY;
+		cmd._param = StaticGameObject_getId(this);
+		cmd._auxParam = _maxAttackHitpoints;
+		cmd._excFlags = 0;
+		cmd._cmd = kMsgObject;
+		cmd._messageNum = 103;
+		cmd._invId = 1;
+		victim->handleMessage(&cmd, 0);
+	}
+
+	const WinRect rect = CVisibleObject_getRect(this);
+	const int centerX = (rect.left + rect.right) / 2;
+	const int centerY = (rect.top + rect.bottom) / 2;
+	WinRect area;
+
+	area.left = centerX - _attackRad;
+	area.top = centerY - _attackRad;
+	area.right = _attackRad + centerX;
+	area.bottom = centerY + _attackRad;
+	Scene_moveObject(getCurrentScene(), area, &volumeObjects(), this, _attackHitpoints, 1, -1);
+
+	_state = 1;
+	odeBodyAddForce(_body, 0.0, 0.0, 0.0);
+	odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+	resetToStatics();
+	playMovement(_idMoveExplode, 0);
+}
+
+// VolumeBullet_update (484D20)
+int CVolumeBullet::update(int ms) {
+	if (_state != 1) {
+		calcAttackRect();
+
+		if (Scene_findObjectInRowOfCells(getCurrentScene(), _attack, "CHero", nullptr, -1))
+			explode(nullptr);
+	}
+
+	return CBullet::update(ms);
+}
+
+// the four sides of a rectangle
+static void drawRectSides(uint32 color, const WinRect &rc) {
+	vrtLine(color, 0xFFFFFFFF, rc.left, rc.top, rc.right, rc.top);
+	vrtLine(color, 0xFFFFFFFF, rc.left, rc.top, rc.left, rc.bottom);
+	vrtLine(color, 0xFFFFFFFF, rc.left, rc.bottom, rc.right, rc.bottom);
+	vrtLine(color, 0xFFFFFFFF, rc.right, rc.bottom, rc.right, rc.top);
+}
+
+// VolumeBullet_drawDebug (484D90)
+int CVolumeBullet::debugDraw(void *screen, WinPoint *offset) {
+	calcAttackRect();
+
+	WinRect rc = _attack;
+
+	rc.left += offset->x;
+	rc.right += offset->x;
+	rc.top += offset->y;
+	rc.bottom += offset->y;
+	drawRectSides(0xDCA000, rc);
+
+	const WinRect rect = CVisibleObject_getRect(this);
+	const int centerX = (rect.left + rect.right) / 2;
+	const int centerY = (rect.top + rect.bottom) / 2;
+
+	rc.left = centerX - _attackRad + offset->x;
+	rc.top = centerY - _attackRad + offset->y;
+	rc.right = _attackRad + centerX + offset->x;
+	rc.bottom = centerY + _attackRad + offset->y;
+	drawRectSides(0xDC0000, rc);
+
+	return CPhysicalObject::debugDraw(screen, offset);
 }
 
 } // End of namespace Lostpilots

@@ -2844,6 +2844,13 @@ public:
 class CPassiveEnemy : public CPassiveEnemyBase {
 	LP_RUNTIME_CLASS()
 public:
+	CBullet _bullet;	// +504: the template of the shots
+
+	CPassiveEnemy();	// CPassiveEnemy_ctor (470FA0)
+	CPassiveEnemy(const CPassiveEnemy &src);	// CPassiveEnemy_copyCtor (471090)
+
+	void postShotMessage();	// CPassiveEnemy_postShotMessage (471340)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CPassiveEnemy_vf5 (471160)
 	virtual CGameObject *clone(); // CPassiveEnemy_clone (471010)
 	virtual int fire(); // CPassiveEnemy_vf29 (471230)
@@ -3536,6 +3543,10 @@ public:
 class CBouncingBullet : public CBullet {
 	LP_RUNTIME_CLASS()
 public:
+	int _idMoveReverse = 0;	// +512
+	int _collided = 0;		// +516
+	int _idLauncher = 0;		// +520
+
 	virtual int serialize(GameVar *node, int save, int flag); // BouncingBullet_serialize (4825E0)
 	virtual int update(int ms); // BouncingBullet_update (4829C0)
 	virtual int postLoad(); // BouncingBullet_postLoad (4826C0)
@@ -3546,16 +3557,16 @@ public:
 
 // ---- CBouncingLauncher ----
 // base CPhysicalObject, size 0x408, vtable 0x4f9058, create 0x482a00
-class CBouncingLauncher : public CPhysicalObject {
+class CBouncingLauncher : public CPassiveEnemyBase {
 	LP_RUNTIME_CLASS()
 public:
+	CBouncingBullet _bullet;	// +504
+
+	CBouncingLauncher();	// BouncingLauncher_ctorDefault (482A90)
+
 	virtual int serialize(GameVar *node, int save, int flag); // BouncingLauncher_serialize (482B80)
-	virtual int handleMessage(Command *cmd, int parId); // CPassiveEnemyBase_vf6 (470E50)
-	virtual int update(int ms); // CPassiveEnemyBase_vf8 (470D10)
-	virtual int debugDraw(void *screen, WinPoint *offset); // CPassiveEnemyBase_vf9 (470C90)
-	virtual CGameObject *clone(); // CPassiveEnemyBase_clone (4709E0)
 	virtual int activate(int invId); // BouncingLauncher_start (482D60)
-	virtual int roleMovement(); // BouncingLauncher_fire (482C60)
+	virtual int fire(); // BouncingLauncher_fire (482C60)
 };
 // ---- end CBouncingLauncher ----
 
@@ -3564,6 +3575,11 @@ public:
 class CMassiveBullet : public CBullet {
 	LP_RUNTIME_CLASS()
 public:
+	int _bulletFlags = 0;	// +512: 1 hits the ground, 2 turns into a static block, 4 falls fast
+	int _sndPlays = 0;		// +516
+
+	void dropJointsTo(PhysBody *other);	// MassiveBullet_dropJointsTo (483570)
+
 	virtual int serialize(GameVar *node, int save, int flag); // MassiveBullet_serialize (482EB0)
 	virtual int handleMessage(Command *cmd, int parId); // MassiveBullet_onMessage (483380)
 	virtual int update(int ms); // MassiveBullet_update (4833B0)
@@ -3580,6 +3596,14 @@ public:
 class CMassiveSource : public CPassiveEnemyBase {
 	LP_RUNTIME_CLASS()
 public:
+	CMassiveBullet _bullet;	// +504
+	int _maxBulletsNum = -1;	// +1024
+	int _curBulletsNum = 0;	// +1028
+	int _idSnd = 0;		// +1032
+	int _idNotify = 0;		// +1036
+
+	CMassiveSource();	// MassiveSource_ctorDefault (483680)
+
 	virtual int serialize(GameVar *node, int save, int flag); // MassiveSource_serialize (483780)
 	virtual int handleMessage(Command *cmd, int parId); // MassiveSource_onMessage (483910)
 	virtual int activate(int invId); // MassiveSource_start (483940)
@@ -3654,6 +3678,13 @@ public:
 class CVolumeBullet : public CBullet {
 	LP_RUNTIME_CLASS()
 public:
+	int _attackRad = 0;		// +512
+	int _maxAttackHitpoints = 0;	// +516
+	WinRect _attack;		// +520
+
+	void calcAttackRect();		// VolumeBullet_calcAttackRect (484C90)
+	void explode(CGameObject *victim);	// VolumeBullet_explode (484A60)
+
 	virtual int serialize(GameVar *node, int save, int flag); // VolumeBullet_serialize (484980)
 	virtual int update(int ms); // VolumeBullet_update (484D20)
 	virtual int debugDraw(void *screen, WinPoint *offset); // VolumeBullet_drawDebug (484D90)
