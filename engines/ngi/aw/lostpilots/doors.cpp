@@ -533,12 +533,14 @@ int CAwButton::postLoad() {
 			load();
 
 		if (_ani) {
-			if (_curStateId == 0) {
-				if (_idAnimto0 != 0 && _ani->currMovement() != _ani->getMovement((int16)_idAnimto0))
-					playMovement(_idAnimto0, 0);
-			} else if (_curStateId == 1) {
-				if (_idAnimto1 != 0 && _ani->currMovement() != _ani->getMovement((int16)_idAnimto1))
-					playMovement(_idAnimto1, 0);
+			const int id = _curStateId == 0 ? _idAnimto0 : _idAnimto1;
+
+			if ((_curStateId == 0 || _curStateId == 1) && id != 0) {
+				Movement *movement = _ani->getMovement((int16)id);
+
+				// the original reads the movement without a test
+				if (movement && _ani->currStatics() != movement->_nextStatic)
+					playMovement(id, 0);
 			}
 		}
 	}
