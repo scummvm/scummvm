@@ -318,6 +318,8 @@ MODULE_OBJS = \
 	aw/lostpilots/press.o \
 	aw/lostpilots/bubbles.o \
 	aw/lostpilots/debug.o \
+	aw/lostpilots/slots.o \
+	aw/lostpilots/registry.o \
 	adv/fullpipe/floaters.o \
 	adv/fullpipe/lift.o \
 	adv/fullpipe/module.o \

@@ -32,6 +32,7 @@
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/aw/lostpilots/lostpilots.h"
+#include "ngi/aw/lostpilots/classes.h"
 
 // Code of lostpilots.exe; names are those of its IDB
 // The classes are in classes.h.
