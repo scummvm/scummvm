@@ -42,12 +42,17 @@ public:
 
 	// splash_create (414020)
 	int drawNoScene() override {
-		static bool warned = false;
+		CAwPicture *picture = new CAwPicture();
+		WinPoint offset;
 
-		if (!warned)
-			warning("STUB/untested: CGameProject::drawNoScene (414020): the loading picture needs CAwPicture");
+		picture->setFile("zastavka.tga");
 
-		warned = true;
+		offset.x = 0;
+		offset.y = 0;
+
+		picture->draw(&_screenBlock, &offset);
+
+		delete picture;
 
 		return 0;
 	}
