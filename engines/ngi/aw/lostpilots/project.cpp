@@ -730,6 +730,8 @@ int CProject::changeScene(int sceneId) {
 	if (_currentRepo && !_currentRepo->isLoaded())
 		_currentRepo->load();
 
+	debug(1, "Lostpilots: scene %d entered", sceneId);
+
 	scene->load();
 	scene->postLoad();
 

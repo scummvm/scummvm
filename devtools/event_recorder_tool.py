@@ -55,7 +55,7 @@ MAX_RECORDS_PER_CHUNK = 10000
 
 KEY_NAMES = {
 	"backspace": 8, "tab": 9, "return": 13, "enter": 13, "escape": 27, "esc": 27,
-	"space": 32, "delete": 127, "up": 273, "down": 274, "right": 275, "left": 276,
+	"space": 32, "delete": 127, "lshift": 304, "lctrl": 306, "lalt": 308, "up": 273, "down": 274, "right": 275, "left": 276,
 }
 for _i in range(1, 13):
 	KEY_NAMES["f%d" % _i] = 281 + _i
