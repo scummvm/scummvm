@@ -163,15 +163,7 @@ void RunawayEngine::Cutscene::stopSpeech() {
 }
 
 void RunawayEngine::Cutscene::startLine(uint line, byte color) {
-	// White and blue have different indices in the shared Runaway font.
-	switch (color) {
-	case 12: _color = 0; break;
-	case 47: _color = 29; break;
-	case 48: _color = 31; break;
-	case 51: _color = 33; break;
-	case 52: _color = 34; break;
-	default: _color = color; break;
-	}
+	_color = color;
 	const uint32 id = _scene * 10000U + line * 10;
 	debugC(2, kDebugScene, "Runaway 2: cutscene speech %u", id);
 	_vm._speechIndex = _audio.findLine(id);

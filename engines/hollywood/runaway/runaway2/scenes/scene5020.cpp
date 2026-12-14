@@ -65,14 +65,25 @@ const ItemAction kItems[] = {
 };
 
 void pourGrog(RunawayEngine &vm) {
-	if (vm.flag(kFedParrot) != 3 || !vm.flag(kFullGrog)) {
-		vm.say(21, vm.flag(kFullGrog) ? 10 : 0);
+	if (!vm.flag(kFullGrog)) {
+		const uint variant = vm.randomVariant(4);
+		vm.say(21, variant == 3 ? 2 : variant == 2 ? 3 : variant ? 1 + vm.randomVariant(2) : 0);
+		if (variant == 3) {
+			vm.delay(500);
+			vm.say(21, 4);
+		}
+		return;
+	}
+	if (vm.flag(kFedParrot) != 3) {
+		vm.say(21, 10);
 		return;
 	}
 	if (vm.flag(kSill) == 1 || !vm.has(kFunnel)) {
 		vm.say(21, vm.flag(kSill) == 1 ? 5 : 8);
 		if (!vm.has(kFunnel)) {
+			vm.delay(500);
 			vm.say(21, 6);
+			vm.delay(500);
 			vm.say(21, 7);
 		}
 		return;
@@ -80,24 +91,24 @@ void pourGrog(RunawayEngine &vm) {
 	vm.say(21, 20);
 	vm.approach(676, 791, 1);
 	vm.animate(8, 81, 109);
-	vm.animate(40, 0, 89);
-	vm.effect(93);
-	vm.animate(40, 90, 142);
-	vm.effect(93);
-	vm.animate(40, 143, 149);
-	vm.animate(40, 150, 162, true);
+	vm.animate(40, 0, 149);
+	vm.animate(40, 150, 240, true);
 	vm.reply(21, 21, 34);
-	vm.effect(95);
-	vm.animate(40, 163, 240);
 	vm.animate(40, 241, 311, true);
 	vm.reply(21, 22, 17);
 	vm.animate(8, 109, 136);
 	vm.approach(623, 776, 4);
 	vm.say(21, 24);
+	vm.approach(623, 776, 0);
 	vm.reply(21, 25, 17);
 	vm.say(21, 26);
-	for (uint i = 27; i <= 34; ++i)
+	vm.reply(21, 27, 34);
+	vm.animate(8, 57, 80, true);
+	for (uint i = 28; i <= 34; ++i) {
+		if (i == 32)
+			vm.delay(2000);
 		vm.reply(21, i, i % 2 ? 34 : 17);
+	}
 	vm.changeFlag(kPiratesGone);
 	vm.changeFlag(kFullGrog, 0);
 	vm.changeFlag(kSeedPile, 2);
@@ -123,9 +134,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (action == 303)
 			vm.setFlag(kSawWindow);
 		break;
-	case 304: case 306:
-		vm.say(4, vm.randomVariant(2));
+	case 304: case 306: {
+		const uint variant = vm.randomVariant(4);
+		if (variant < 2)
+			vm.say(4, variant);
+		else if (variant == 2)
+			vm.sayGlobal(1, 2);
+		else
+			vm.sayGlobal(25);
 		break;
+	}
 	case 307:
 		vm.say(7, vm.flag(kSawPirates) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawPirates);
@@ -136,12 +154,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 310:
 		vm.say(10, (sill == 2 ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 311:
-		vm.approach(479, 787, 5);
-		vm.animate(38, 0, 31);
-		vm.say(11, vm.flag(kSawDinghy) ? 1 + vm.randomVariant(2) : 0);
+	case 311: {
+		const uint variant = vm.flag(kSawDinghy) ? vm.randomVariant(3) : 0;
+		if (!variant) {
+			vm.approach(479, 787, 4);
+			vm.animate(38, 0, 11);
+		}
+		vm.say(11, variant == 2 ? 2 : vm.flag(kSawDinghy) ? vm.randomVariant(2) : 0);
+		if (!variant)
+			vm.animate(38, 24, 31);
 		vm.setFlag(kSawDinghy);
 		break;
+	}
 	case 313:
 		vm.say(13, vm.flag(kSeedPile) == 3 ? 2 : vm.flag(kSeedPile) == 1);
 		break;
@@ -166,20 +190,22 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 317: case 319: {
 		const bool port = action == 317;
-		vm.approach(port ? 122 : 906, port ? 813 : 756, port ? 7 : 3);
-		if (!vm.flag(kSawSea)) {
-			vm.animate(port ? 20 : 24, 0, 53);
-			if (port) {
-				vm.say(17);
-				vm.say(17, 1);
-				vm.say(17, 2);
-				vm.say(17, 3);
-			} else {
-				vm.say(19);
-			}
-			vm.setFlag(kSawSea);
+		const uint variant = vm.flag(kSawSea) ? vm.randomVariant(5) : 0;
+		if (variant == 4) {
+			vm.say(port ? 17 : 19, port ? vm.randomVariant(4) : 0);
+			break;
 		}
-		vm.animate(port ? 22 : 26, 0, 31);
+		vm.approach(port ? 122 : 906, port ? 813 : 756, port ? 5 : 3);
+		if (variant < 2) {
+			vm.animate(port ? 22 : 26, 0, 11);
+			vm.say(17, vm.flag(kSawSea) ? vm.randomVariant(3) : 0);
+			vm.animate(port ? 22 : 26, 24, 31);
+		} else {
+			vm.animate(port ? 20 : 24, 0, 31);
+			vm.say(port ? 17 : 19, port ? 3 : 1);
+			vm.animate(port ? 20 : 24, 44, 53);
+		}
+		vm.setFlag(kSawSea);
 		break;
 	}
 	case 318: case 320:
@@ -197,31 +223,38 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else {
 			vm.approach(676, 791, 1);
 			vm.say(action == 323 ? 23 : 24, 2);
-			vm.effect(141 + vm.randomVariant(3));
-			vm.animate(action == 323 ? 34 : 30, 0, action == 323 ? 100 : 95);
-			if (action == 325) {
+			if (action == 323) {
+				vm.animate(34, 0, 100);
+				vm.changeFlag(kSill, 2);
+				vm.sayGlobal(27);
+			} else {
+				vm.animate(30, 0, 77);
+				vm.changeFlag(kSill, 2);
+				vm.animate(30, 78, 95);
 				vm.queueTake(kBoard);
 				vm.say(25, 1);
 			}
 			vm.queueTake(kNail);
 			vm.changeFlag(kTwoNails, 0);
-			vm.changeFlag(kSill, 2);
 			vm.approach(623, 776, 5);
 		}
 		break;
 	case 324:
 		vm.say(24, sill ? 2 : 0);
 		vm.approach(676, 791, 1);
-		vm.effect(147);
+		if (sill)
+			vm.changeFlag(kSill);
 		vm.animate(sill ? 32 : 36, 0, sill ? 93 : 74);
-		vm.changeFlag(kSill, 1);
+		if (!sill)
+			vm.changeFlag(kSill);
 		vm.changeFlag(kTwoNails);
 		vm.give(kNail);
 		vm.receive(kBoard, 24, sill ? 3 : 1);
 		vm.approach(623, 776, 5);
 		break;
 	case 326: vm.sayGlobal(17, vm.randomVariant(2)); break;
-	case 327: case 328: vm.say(27, vm.randomVariant(2)); break;
+	case 327: vm.say(27, vm.randomVariant(2)); break;
+	case 328: vm.sayGlobal(14, vm.randomVariant(3)); break;
 	case 329: vm.say(29); break;
 	case 331: vm.say(31); break;
 	default: return false;
@@ -240,19 +273,32 @@ const Room kScene5020 = {
 void RunawayEngine::enterBalcony(uint entry) {
 	_position = Common::Point(497, 805);
 	_facing = 4;
-	approach(479, 787, 5);
+	approach(479, 787, 4);
 	if (entry == 5021) {
-		animate(38, 0, 31);
+		animate(38, 0, 11);
+		say(0, 50);
+		animate(38, 24, 31);
 		say(0, 51);
 		say(0, 52);
 		approach(497, 805, 1);
 		goTo(5015);
 	} else if (!flag(kVisitedBalcony)) {
-		for (uint i = 0; i <= 14; ++i) {
-			if (i == 6)
+		static const byte colors[] = {34, 17, 34, 34, 17, 17, 34, 17, 34, 34, 17, 17, 17, 34, 43};
+		for (uint i = 0; i < ARRAYSIZE(colors); ++i) {
+			if (i == 1)
+				approach(479, 787, 0);
+			else if (i == 3)
+				animate(8, 1, 24, true);
+			else if (i == 7) {
+				approach(479, 787, 4);
 				reach(2, 0);
-			reply(0, i, i == 1 || i == 4 || i == 5 || i == 6 ? 17 : 34);
+				approach(479, 787, 0);
+			} else if (i == 12) {
+				animate(8, 25, 54, true);
+			}
+			reply(0, i, colors[i]);
 		}
+		approach(479, 787, 4);
 		setFlag(kVisitedBalcony);
 	}
 }
@@ -260,6 +306,7 @@ void RunawayEngine::enterBalcony(uint entry) {
 void RunawayEngine::drawBalcony() {
 	const uint tick = _roomTime / 80;
 	const uint anim = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (anim == 40) {
 		drawGraphic(6, 2);
 		drawGraphic(8, 24);
@@ -272,11 +319,16 @@ void RunawayEngine::drawBalcony() {
 	if (flag(kPiratesGone))
 		drawGraphic(5);
 	else
-		drawGraphic(8, anim == 8 ? _animationFrame : 0);
-	if (anim == 8)
+		drawGraphic(8, anim == 8 ? frame : _npcFrame);
+	if (anim == 8) {
 		drawBrian();
-	else
+	} else if (!_animation && _speechIndex >= 0 && !_npcSpeaking &&
+			(anim == 20 || anim == 22 || anim == 24 || anim == 26 || anim == 38)) {
+		const uint pose = anim == 20 || anim == 24 ? 32 : 12;
+		drawGraphic(anim, pose + _audio.mouth(_system->getMillis() - _speechStart));
+	} else {
 		drawActor();
+	}
 	drawGraphic(4);
 }
 

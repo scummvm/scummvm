@@ -183,8 +183,8 @@ void RunawayEngine::say(uint row, uint variant) {
 void RunawayEngine::reply(uint row, uint variant, byte color) {
 	if (!color) {
 		switch (_room->id) {
-		case kCabin: color = row == 95 ? 22 : 29; break;
-		case kPassage: color = 34; break;
+		case kCabin: color = row == 95 ? 22 : kCamilleColor; break;
+		case kPassage: color = kGuardColor; break;
 		case kOffice: color = 32; break;
 		case kShelter: color = 29; break;
 		default: color = 21; break;
@@ -376,6 +376,8 @@ void RunawayEngine::nextCommand() {
 			_animationLast = MIN<uint>(cmd.y, _graphics[_animation].frameCount() - 1);
 			if (_room->id == kLookout && _animation == 47)
 				wazowskiCues(_animationFrame, _animationFrame);
+			else if (chapterSix() && !_reverseAnimation)
+				chapterSixCues(_animationFrame, _animationFrame);
 			_animationTick = _system->getMillis();
 			if (cmd.type == kAnimateWithSpeech)
 				break;
@@ -416,6 +418,14 @@ void RunawayEngine::nextCommand() {
 }
 
 bool RunawayEngine::turnToSpeak() {
+	if (_room->id == kCabin && _entry != 5014 && _commands.front().x == kCamilleColor) {
+		_npcTalking = true;
+		return _npcFrame == (flag(kFree) ? 113U : 129U);
+	}
+	if (_room->id == kOffice) {
+		_npcTalking = true;
+		return _npcFrame == 66;
+	}
 	if (_entry == 2062 || (_room->id != kShelter && _room->id != kLookout) ||
 			(_room->id == kLookout && (flag(kWazowskiAway) || _animation == 47 || _heldAnimation == 47)))
 		return true;
@@ -438,8 +448,10 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
 			_npcTalking = false;
 		switch (_room->id) {
+		case kCabin: advanceCabin(); break;
+		case kOffice: advanceHound(); break;
 		case kShelter: advanceJoshua(); break;
-		case kPassage: advanceSword(); break;
+		case kPassage: advancePassage(); break;
 		case kLookout:
 			if (!flag(kWazowskiAway) && _animation != 47 && _heldAnimation != 47)
 				advanceWazowski();
@@ -486,6 +498,8 @@ void RunawayEngine::update(uint32 now) {
 		_animationTick += frames * 60;
 		if (_room->id == kLookout && _animation == 47)
 			wazowskiCues(_animationFrame + 1, MIN(_animationLast, _animationFrame + frames));
+		else if (chapterSix() && !_reverseAnimation)
+			chapterSixCues(_animationFrame + 1, MIN(_animationLast, _animationFrame + frames));
 		const uint remaining = _reverseAnimation ? _animationFrame - _animationLast : _animationLast - _animationFrame;
 		if (frames <= remaining) {
 			if (_reverseAnimation)
@@ -495,6 +509,8 @@ void RunawayEngine::update(uint32 now) {
 		} else {
 			_heldAnimation = _animation != kReachAnimation ? _animation : 0;
 			_heldFrame = _animationLast;
+			if (_room->id == kBalcony && _animation == 8)
+				_npcFrame = _animationLast == 54 ? 0 : _animationLast == 136 ? 56 : _animationLast;
 			_animation = 0;
 		}
 	}

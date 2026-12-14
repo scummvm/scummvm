@@ -131,14 +131,26 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 304:
 		if (!vm.flag(kMetHound)) vm.say(4);
-		vm.approach(620, 320, 1);
-		if (!vm.flag(kMetHound)) vm.say(4, 1);
+		vm.approach(620, 320, 3);
+		if (!vm.flag(kMetHound))
+			vm.reply(4, 1, 32);
 		vm.goTo(5040);
 		break;
 	case 305: case 309: case 310: case 317:
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 306:
+		if (!vm.randomVariant(4)) {
+			vm.approach(168, 487, 4);
+			vm.animate(25, 1, 35);
+			vm.say(6);
+			vm.animate(15, 0, 29);
+			vm.animate(25, 36, 49);
+			vm.delay(1000);
+			vm.animate(15, 30, 68);
+			vm.setPosition(168, 487, 4);
+			vm.say(6, 1);
+		}
 		vm.approach(191, 445, 7);
 		vm.goTo(5012);
 		break;
@@ -148,8 +160,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
 	case 313:
-		if (!vm.flag(kSawCask)) vm.approach(866, 541, 1);
-		vm.say(13, vm.flag(kCleanDog) ? 4 : vm.flag(kSawCask) ? 1 + vm.randomVariant(3) : 0);
+		if (!vm.flag(kSawCask))
+			vm.approach(866, 541, 0);
+		if (vm.flag(kSoapyWater))
+			vm.say(13, vm.flag(kCleanDog) ? 4 : 2 + vm.randomVariant(2));
+		else
+			vm.say(13, vm.flag(kSawCask) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawCask);
 		break;
 	case 314:
@@ -170,8 +186,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 323:
 		if (!vm.flag(kSawCask)) {
-			vm.approach(866, 541, 1);
+			vm.approach(866, 541, 0);
 			vm.say(13);
+			vm.approach(866, 541, 4);
 			vm.setFlag(kSawCask);
 		}
 		if (vm.flag(kCleanDog)) {
@@ -181,10 +198,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kNeedSoap);
 		} else {
 			vm.say(23, 1);
-			vm.approach(866, 541, 1);
-			vm.animate(12, 0, 12);
-			vm.effect(70);
-			vm.animate(12, 13, 112);
+			vm.approach(866, 541, 0);
+			vm.animate(12, 0, 11);
+			vm.animate(12, 12, 112, true);
+			vm.say(23, 6);
 			vm.changeFlag(kCleanDog);
 			vm.showItem(kDemonDog, 3);
 			vm.say(23, 2);
@@ -215,11 +232,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 325:
-		vm.setFlag(kSawCask);
+		if (!vm.flag(kSawCask)) {
+			vm.approach(866, 541, 0);
+			vm.say(13);
+			vm.delay(1000);
+			vm.setFlag(kSawCask);
+		}
+		vm.approach(866, 541, 0);
 		vm.say(25);
-		vm.approach(866, 541, 1);
 		vm.animate(39, 0, 26);
+		vm.setPosition(866, 541, 0);
+		vm.delay(1200);
 		vm.say(25, 1);
+		vm.approach(866, 541, 4);
 		vm.say(25, 2);
 		vm.queueTake(kSoap);
 		vm.changeFlag(kSoapyWater);
@@ -261,26 +286,27 @@ void RunawayEngine::enterPassage(uint entry) {
 		say(0, 21);
 		effect(62);
 		delay(1200);
-		reply(0, 22, 29);
+		reply(0, 22, kCamilleColor);
 		animate(5, 0, 8);
 		reply(0, 23);
 		animate(5, 8, 0, true);
-		reply(0, 24, 29);
+		reply(0, 24, kCamilleColor);
 		effect(63);
 		delay(1400);
 		animate(5, 27, 66);
 		reply(0, 25);
 		animate(5, 77, 80, true);
 		say(0, 26);
-		reply(0, 27, 29);
+		reply(0, 27, kCamilleColor);
 		animate(5, 0, 8);
 		reply(0, 28);
 		effect(64);
+		animate(5, 8, 5);
 		animate(5, 27, 66);
 		reply(0, 29);
 		animate(5, 77, 80, true);
 		say(0, 30);
-		reply(0, 31, 29);
+		reply(0, 31, kCamilleColor);
 		say(0, 32);
 		animate(5, 27, 66);
 		reply(0, 33);
@@ -324,23 +350,35 @@ void RunawayEngine::enterPassage(uint entry) {
 		effect(65 + randomVariant(2));
 		reply(0, 40);
 		effect(65 + randomVariant(2));
+		delay(300);
 		reply(0, 42);
 		for (uint i = 43; i <= 55; ++i) {
 			if (i == 43 || i == 46 || i == 48 || i == 50 || i == 52) {
-				effect(i == 50 ? 69 : i == 43 ? 65 + randomVariant(2) : 67);
-				animate(5, 8, 0, true);
+				if (i != 52)
+					effect(i == 50 ? 69 : i == 43 ? 65 + randomVariant(2) : 67);
+				const uint pause = i <= 46 ? 8 : i == 52 ? 0 : 3;
+				if (pause)
+					animate(5, 8, 9 - pause);
+				animate(5, 8 - pause, 0, true);
 				if (i == 43 || i == 52)
-					reply(0, i, 29);
+					reply(0, i, kCamilleColor);
 				else
 					say(0, i);
+				if (i == 48)
+					delay(500);
 				animate(5, 0, 8);
 			} else {
-				if (i == 45 || i >= 54)
+				if (i == 45 || i >= 54) {
 					effect(65 + randomVariant(2));
+					delay(i == 45 ? 500 : i == 54 ? 300 : 200);
+				}
 				reply(0, i);
 			}
 		}
+		effect(65 + randomVariant(2));
+		delay(300);
 		effect(68);
+		delay(500);
 		goTo(5014);
 		break;
 	case 5035:
@@ -355,7 +393,29 @@ void RunawayEngine::enterPassage(uint entry) {
 	}
 }
 
-void RunawayEngine::advanceSword() {
+void RunawayEngine::advancePassage() {
+	if (_entry == 5032 && !flag(kGuardGone)) {
+		if (_animation == 9) {
+			_npcFrame = 4;
+			_overlayFrame = 10;
+			return;
+		}
+		if (_speechIndex >= 0 && _npcSpeaking)
+			_npcFrame = 4;
+		else if (_npcFrame == 15 || _npcFrame == 30)
+			_npcFrame = 4;
+		else if (_npcFrame > 4)
+			++_npcFrame;
+		else if (!randomVariant(10))
+			_npcFrame = randomVariant(2) ? 5 : 16;
+		if ((_speechIndex >= 0 && !_npcSpeaking) || _overlayFrame == 39)
+			_overlayFrame = 10;
+		else if (_overlayFrame >= 21)
+			++_overlayFrame;
+		else if (!randomVariant(20))
+			_overlayFrame = 21;
+		return;
+	}
 	if (flag(kTrap) != 1 || _animation == 27)
 		return;
 	// The third table in the passage mask marks the tiles that trigger the trap.
@@ -399,11 +459,13 @@ void RunawayEngine::drawPassage() {
 		const byte mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 		drawGraphic(11);
 		if (_entry == 5032) {
-			drawGraphic(7, _animation == 9 && frame < 5 ? frame : 30 + (_npcSpeaking ? mouth : 0));
-			drawGraphic(9, _animation == 9 ? frame : 10 + (_npcSpeaking ? 0 : mouth));
+			const uint guard = _npcSpeaking && _speechIndex >= 0 ? 30 + mouth : _npcFrame;
+			const uint brian = !_npcSpeaking && _speechIndex >= 0 ? 10 + mouth : _overlayFrame;
+			drawGraphic(7, _animation == 9 && frame < 5 ? frame : guard);
+			drawGraphic(9, _animation == 9 ? frame : brian);
 		} else {
-			const uint pose = anim == 5 ? frame : 8;
-			drawGraphic(5, pose + (_speechColor == 34 && (pose == 8 || pose == 66) ? mouth : 0));
+			const uint pose = anim == 5 ? (frame == 80 && !_animation ? 0 : frame) : 8;
+			drawGraphic(5, pose + (_speechColor == kGuardColor && (pose == 8 || pose == 66) ? mouth : 0));
 		}
 		drawGraphic(30, 0);
 		drawGraphic(32, 1);
@@ -415,7 +477,7 @@ void RunawayEngine::drawPassage() {
 	if (flag(kWeightInPassage))
 		drawGraphic(23, 1);
 	if (anim == 34 || anim == 30) {
-		drawGraphic(25, _roomTime / 100);
+		drawGraphic(25);
 		if (anim == 34) {
 			drawGraphic(30, frame + 1);
 			drawGraphic(34, frame);
@@ -431,10 +493,18 @@ void RunawayEngine::drawPassage() {
 			drawGraphic(21, frame);
 		else if (flag(kTrap) == 1 && _npcFrame && anim != 27)
 			drawGraphic(17, _npcFrame);
-		drawActor();
+		// Brian steps over the fallen guard, who stirs and then drops back down.
+		const bool stepping = anim == 15 || (anim == 25 && frame >= 36);
+		if (!stepping && anim == 25)
+			drawBrian();
+		else if (!stepping)
+			drawActor();
 		if (flag(kGuardGone))
-			drawGraphic(25, _roomTime / 100);
-		drawGraphic(4);
+			drawGraphic(25, anim == 25 ? frame : anim == 15 && frame < 30 ? 35 : 0);
+		if (stepping)
+			drawGraphic(15, anim == 15 ? frame : 29);
+		else
+			drawGraphic(4);
 		if (_position.y < 395)
 			drawGraphic(14);
 	}

@@ -99,7 +99,7 @@ byte RunawayEngine::inventoryAt(Common::Point mouse) const {
 void RunawayEngine::combine(Item first, Item second) {
 	_selected = 0;
 	if (chapterSix()) {
-		combineChapterSix(first, second);
+		chapterSixItemResponse(chapterSixCombination(first, second).action);
 		return;
 	}
 	if (!_demo) {
@@ -349,8 +349,11 @@ Common::U32String RunawayEngine::caption(byte id) const {
 		if (!id)
 			return _strings.translate(itemName(_selected));
 		const Common::U32String target = _strings.translate(itemName(id));
-		if (_selected && _selected != id)
-			return RunawayStrings::formatActionCaption(_strings.translate("USE # WITH @"), _strings.translate(itemName(_selected)), target);
+		if (_selected && _selected != id) {
+			const char *pattern = chapterSix() ? chapterSixCombination((Item)_selected, (Item)id).caption : "USE # WITH @";
+			return RunawayStrings::formatActionCaption(_strings.translate(pattern),
+				_strings.translate(itemName(_selected)), target);
+		}
 		return target;
 	}
 	const Hotspot *spot = hotspot(id);
@@ -360,6 +363,8 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	if (_selected) {
 		const ItemAction *item = itemAction(id);
 		const char *pattern = item && item->caption ? item->caption : "USE # WITH @";
+		if (_room->id == kOffice && _selected == kGrog && id == 9 && flag(kFullGrog))
+			pattern = _offerGrog ? "INVITE @ TO SOME GROG" : "GIVE # TO @";
 		if (_room->id == kRiver && _selected == kChainsaw && id == 8 && flag(kMadeHole))
 			pattern = "MAKE ANOTHER HOLE IN THE ICE";
 		if (_room->id == kOutside && _selected == kChainsaw && id == 6 && flag(kNeedDisguise))
@@ -510,11 +515,25 @@ void RunawayEngine::drawInterface() {
 }
 
 void RunawayEngine::drawSubtitle(byte color) {
+	// Movies and rooms use the same Runaway 2 palette. Only some entries match Runaway 1.
+	uint16 ink;
+	switch (color) {
+	case 12: ink = RunawayFont::getColor(0); break;
+	case 17: ink = _screen.format.RGBToColor(210, 0, 190); break;
+	case 34: ink = _screen.format.RGBToColor(229, 0, 79); break;
+	case 43: ink = _screen.format.RGBToColor(0, 110, 250); break;
+	case kCamilleColor: ink = _screen.format.RGBToColor(218, 85, 84); break;
+	case 48: ink = RunawayFont::getColor(31); break;
+	case kCaptainColor: ink = RunawayFont::getColor(22); break;
+	case kGuardColor: ink = RunawayFont::getColor(27); break;
+	default: ink = RunawayFont::getColor(color); break;
+	}
+
 	Common::Array<Common::U32String> lines;
 	_font.wordWrapText(_subtitle, _screen.w - 40, lines);
 	for (uint i = 0; i < MIN<uint>(4, lines.size()); ++i)
 		_font.drawString(&_screen, lines[i], 20, kRunawayViewportTop + kRunawayViewportHeight + 21 * i,
-				_screen.w - 40, RunawayFont::getColor(color), Graphics::kTextAlignCenter);
+				_screen.w - 40, ink, Graphics::kTextAlignCenter);
 }
 
 void RunawayEngine::updateCursor() {

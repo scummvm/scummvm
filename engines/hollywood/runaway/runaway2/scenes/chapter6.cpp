@@ -39,6 +39,41 @@ void RunawayEngine::enterChapterSix(uint entry) {
 	}
 }
 
+void RunawayEngine::chapterSixCues(uint first, uint last) {
+	// Check the whole interval so an animation can run through speech or a slow frame.
+	static const struct {
+		SceneId room;
+		byte bank;
+		uint16 frame;
+		byte sample, variants;
+	} cues[] = {
+		{kCabin, 18, 13, 37, 1}, {kCabin, 18, 45, 38, 1},
+		{kCabin, 22, 49, 128, 1}, {kCabin, 23, 38, 34, 3},
+		{kCabin, 24, 2, 31, 1}, {kCabin, 24, 11, 32, 1}, {kCabin, 24, 18, 33, 1},
+		{kCabin, 28, 280, 60, 1}, {kCabin, 30, 161, 61, 1},
+		{kCabin, 33, 10, 132, 1}, {kCabin, 33, 36, 133, 1},
+		{kCabin, 34, 15, 130, 1}, {kCabin, 34, 98, 131, 1},
+		{kBalcony, 30, 41, 141, 3}, {kBalcony, 30, 50, 141, 3},
+		{kBalcony, 30, 69, 141, 3}, {kBalcony, 30, 79, 141, 3},
+		{kBalcony, 32, 28, 144, 3}, {kBalcony, 32, 40, 144, 3}, {kBalcony, 32, 71, 147, 1},
+		{kBalcony, 34, 20, 140, 1}, {kBalcony, 34, 47, 141, 3},
+		{kBalcony, 34, 61, 141, 3}, {kBalcony, 34, 76, 141, 3},
+		{kBalcony, 36, 24, 144, 3}, {kBalcony, 36, 35, 147, 1},
+		{kBalcony, 40, 90, 93, 1}, {kBalcony, 40, 143, 93, 1}, {kBalcony, 40, 163, 95, 1},
+		{kPassage, 12, 0, 70, 1}, {kPassage, 39, 20, 70, 1},
+		{kPassage, 25, 16, 129, 1}, {kPassage, 25, 36, 121, 1}, {kPassage, 25, 38, 123, 1},
+		{kPassage, 25, 41, 121, 1}, {kPassage, 25, 46, 121, 1}, {kPassage, 25, 49, 127, 1},
+		{kOffice, 4, 100, 93, 1}, {kOffice, 4, 122, 94, 1}, {kOffice, 4, 125, 95, 1},
+		{kOffice, 4, 142, 94, 1}, {kOffice, 4, 321, 91, 1}, {kOffice, 4, 342, 90, 1},
+		{kOffice, 4, 363, 92, 1}, {kOffice, 8, 5, 161, 1}, {kOffice, 8, 61, 162, 1},
+		{kOffice, 8, 69, 92, 1}, {kOffice, 11, 14, 96, 1}, {kOffice, 11, 95, 92, 1}
+	};
+	for (const auto &cue : cues) {
+		if (_room->id == cue.room && _animation == cue.bank && first <= cue.frame && cue.frame <= last)
+			_audio.playEffect(cue.sample + (cue.variants > 1 ? randomVariant(cue.variants) : 0));
+	}
+}
+
 void RunawayEngine::drawChapterSix() {
 	switch (_room->id) {
 	case kCabin: drawCabin(); break;
@@ -91,7 +126,18 @@ const char *RunawayEngine::chapterSixCaption(byte id, bool use) const {
 	switch (_room->id) {
 	case kCabin:
 		if (id == 7 && use && flag(kDrawersOpen)) return "CLOSE #";
+		if (id == 8 && use && flag(kFree)) {
+			static const char *const verbs[] = {
+				"TAKE THE CHESS BOARD TABLE", "STEAL A CHESS PIECE",
+				"PLAY CHESS", "MOVE WHITE PIECES AND CHECKMATE IN THREE MOVES"
+			};
+			return verbs[_cabinActions.chess];
+		}
 		if (id == 11 && !use && flag(kDoorOpen)) return "CLOSE THE DOOR";
+		if (id == 15 && !use && flag(kMetCamille) && _cabinActions.camille == 2)
+			return "ADMIRE MADEMOISELLE CAMILLE'S SKILL WITH THE QUILL AND INKWELL";
+		if (id == 19 && use && flag(kFree))
+			return _cabinActions.shackles ? "GET SHACKLES" : "SHACKLE UP AGAIN";
 		break;
 	case kPassage:
 		if (id == 4 && use && !flag(kVisitedHold)) return "OPEN THE DOOR";
@@ -135,10 +181,16 @@ void RunawayEngine::receive(Item item, uint row, uint variant, uint pose) {
 }
 
 void RunawayEngine::inspectChapterSix(Item item) {
+	uint row = 349 + item;
 	uint variant = randomVariant(2);
 	switch (item) {
 	case kGrog:
-		if (flag(kFullGrog)) variant = 2;
+		if (flag(kFullGrog))
+			variant = 2;
+		else if (flag(kPiratesGone))
+			variant = 1;
+		else if (variant)
+			row = 19;
 		break;
 	case kSeeds:
 		if (flag(kFiveSeeds)) variant = 2;
@@ -154,7 +206,7 @@ void RunawayEngine::inspectChapterSix(Item item) {
 	case kCertificate:
 		if (flag(kSignedCertificate)) variant = 2;
 		break;
-	case kBoard: variant = randomVariant(3); break;
+	case kBoard: variant = variant ? 1 : 2 * randomVariant(2); break;
 	case kDemonDog:
 		if (flag(kCleanDog)) variant += 2;
 		break;
@@ -164,28 +216,94 @@ void RunawayEngine::inspectChapterSix(Item item) {
 	default: break;
 	}
 	showItem(item);
-	sayGlobal(349 + item, variant);
+	sayGlobal(row, variant);
 	hideItem(false);
 }
 
-void RunawayEngine::combineChapterSix(Item first, Item second) {
+RunawayEngine::Combination RunawayEngine::chapterSixCombination(Item first, Item second) const {
+	// Keep the original action numbers together with the cursor text for each pair.
 	const Item a = MIN(first, second), b = MAX(first, second);
 	if (a == kDemonDog && b == kSoap)
-		sayGlobal(370, flag(kCleanDog));
-	else if (b == kDemonDog && (a == kPaperweight || a == kNail || a == kLetterOpener || a == kBoard))
-		sayGlobal(368, randomVariant(2));
-	else if (a == kPaperweight || b == kPaperweight || a == kBoard || b == kBoard)
-		sayGlobal(363, randomVariant(3));
-	else if (a == kGrog && (b == kCertificate || b == kVoucher))
-		sayGlobal(365, randomVariant(2));
-	else if (a == kLetterOpener || b == kLetterOpener)
+		return {70, first == kSoap ? "LATHER UP DEMON DOG" : "UNLEASH RAGE ON DEMON DOG"};
+	if (b == kDemonDog && (a == kPaperweight || a == kNail || a == kLetterOpener || a == kBoard))
+		return {68, "UNLEASH RAGE ON DEMON DOG"};
+	if (a == kDemonDog || b == kDemonDog)
+		return {second == kDragonTongue ? 67u : 69u, first == kDemonDog ? "GIVE @ TO #" : "GIVE # TO @"};
+	if (a == kPaperweight && b == kBoard)
+		return {71, "USE # WITH @"};
+	if (a == kGrog && (b == kSeeds || b == kNail || b == kCertificate || b == kVoucher))
+		return {b == kSeeds || b == kNail ? 64u : 65u, first == kGrog ? "PUT @ IN #" : "PUT # IN @"};
+
+	// The soap has replies for these tools, but uses the default verb.
+	if (a == kPaperweight || b == kPaperweight || a == kBoard || b == kBoard) {
+		const bool toolFirst = first == kPaperweight || first == kBoard;
+		return {63, b == kSoap ? "USE # WITH @" : toolFirst ? "SMASH @ WITH #" : "SMASH # WITH @"};
+	}
+	if (a == kLetterOpener || b == kLetterOpener)
+		return {66, b == kSoap ? "USE # WITH @" : first == kLetterOpener ? "STAB @ WITH #" : "STAB # WITH @"};
+	if (a == kDragonTongue || b == kDragonTongue)
+		return {67, b == kSoap ? "USE # WITH @" : first == kDragonTongue ? "TIE @ WITH #" : "TIE # WITH @"};
+	return {1, "USE # WITH @"};
+}
+
+void RunawayEngine::chapterSixItemResponse(uint action) {
+	if (action == 1) {
+		// Unrelated items and hotspots share the same pool of generic refusals.
+		const uint pick = randomVariant(35);
+		if (pick < 10)
+			sayGlobal(14, randomVariant(3));
+		else if (pick < 20)
+			sayGlobal(1, 2);
+		else if (pick < 25)
+			sayGlobal(2);
+		else if (pick < 28)
+			action = 64;
+		else if (pick < 30)
+			sayGlobal(1, randomVariant(3));
+		else if (pick < 32)
+			sayGlobal(25);
+		else if (pick < 34)
+			sayGlobal(26);
+		else
+			sayGlobal(4);
+	}
+	switch (action) {
+	case 63:
+		sayGlobal(363, randomVariant(2) ? 0 : 1 + randomVariant(2));
+		break;
+	case 64: case 67:
+		if (action == 64 || randomVariant(2)) {
+			sayGlobal(20);
+			sayGlobal(20, 1 + randomVariant(3));
+		} else {
+			sayGlobal(14, randomVariant(3));
+		}
+		break;
+	case 65:
+		if (randomVariant(2))
+			sayGlobal(365, randomVariant(2));
+		else
+			sayGlobal(14, randomVariant(3));
+		break;
+	case 66:
 		sayGlobal(randomVariant(2) ? 2 : 25);
-	else if (a == kDragonTongue || b == kDragonTongue)
-		sayGlobal(20, randomVariant(4));
-	else if (a == kDemonDog || b == kDemonDog)
-		sayGlobal(10);
-	else
-		sayGlobal(1, randomVariant(3));
+		break;
+	case 68:
+		sayGlobal(368, randomVariant(2));
+		break;
+	case 69:
+		if (randomVariant(2))
+			sayGlobal(10);
+		else
+			sayGlobal(14, randomVariant(3));
+		break;
+	case 70:
+		sayGlobal(370, flag(kCleanDog));
+		break;
+	case 71:
+		sayGlobal(2);
+		break;
+	}
 }
 
 void RunawayEngine::enableQuestion(uint question, bool enabled) {

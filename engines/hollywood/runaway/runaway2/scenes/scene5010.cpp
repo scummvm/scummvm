@@ -142,7 +142,7 @@ const Topic kTopics[] = {
 };
 
 const Response kResponses[] = {
-	{307, 7}, {309, 9}, {311, 11}, {343, 43}, {344, 44}, {351, 51}, {352, 52},
+	{343, 43}, {344, 44}, {351, 51}, {352, 52},
 	{353, 53}, {354, 54}, {355, 55}, {356, 57}, {359, 59}, {360, 60}, {369, 55}
 };
 
@@ -150,10 +150,12 @@ void feedParrot(RunawayEngine &vm) {
 	const bool five = vm.flag(kFiveSeeds);
 	vm.say(39, five ? 5 : 0);
 	vm.approach(436, 431, 7);
-	vm.animate(23, 0, 15);
+	vm.animate(23, 0, 16);
 	for (uint i = 0; i < (five ? 5 : 3); ++i) {
 		if (!i) vm.say(39, 1);
-		vm.animate(23, 16, 29);
+		vm.animate(23, 27, 42);
+		vm.animate(12, 165, 224);
+		vm.animate(23, 16, 16);
 		if (!i) vm.say(39, 2);
 		vm.reply(95, 20 + i);
 		vm.reply(95, 30);
@@ -161,20 +163,26 @@ void feedParrot(RunawayEngine &vm) {
 	vm.say(39, five ? 6 : 3);
 	if (!five)
 		vm.reply(95, vm.randomVariant(17));
-	vm.animate(23, 30, 43);
+	vm.animate(23, 16, 1);
 	vm.setPosition(436, 431, 4);
 	vm.say(39, five ? 7 : 4);
 	vm.queueTake(kSeeds);
 	vm.changeFlag(kFedParrot, five ? 5 : 3);
 }
 
-bool performAction(RunawayEngine &vm, uint action) {
+bool cabinAction(RunawayEngine &vm, uint action) {
 	const bool free = vm.flag(kFree);
-	if (!free && (action == 302 || action == 304 || action == 306 || action == 308 ||
-			action == 316 || action == 318 || action == 320 || action == 322 || action == 324 ||
-			action == 326 || action == 328 || action == 336 || action == 362)) {
-		vm.say(42, vm.randomVariant(3));
-		return true;
+	if (!free) {
+		switch (action) {
+		case 302: vm.say(42, 2); return true;
+		case 306: vm.say(42, 2 + vm.randomVariant(2)); return true;
+		case 308: vm.say(42, 2 * vm.randomVariant(2)); return true;
+		case 322: vm.say(42, 1 + vm.randomVariant(2)); return true;
+		case 362: case 363: vm.say(42, vm.randomVariant(3)); return true;
+		case 304: case 316: case 318: case 320: case 324: case 326: case 328:
+			vm.say(42, vm.randomVariant(4));
+			return true;
+		}
 	}
 	switch (action) {
 	case 301:
@@ -191,6 +199,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 303: case 304: case 305: case 306: case 315: case 326: case 327:
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
+	case 307: case 309: case 311:
+		vm.say(action - 300);
+		break;
 	case 310: case 312:
 		vm.say(action - 300);
 		vm.animate(28, 241, 251);
@@ -206,37 +217,29 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 313:
 		if (!vm.flag(kDrawersOpen)) {
-			vm.say(13, vm.flag(kOpenedDrawers) ? 1 : 0);
+			vm.say(13, vm.flag(kOpenedDrawers) ? vm.randomVariant(2) : 0);
 		} else if (vm.flag(kNeedCertificate) && !vm.flag(kTookCertificate)) {
 			vm.say(13, 4);
 			vm.approach(803, 353, 7);
-			vm.animate(33, 0, 9);
-			vm.effect(132);
-			vm.animate(33, 10, 34);
+			vm.animate(33, 0, 34);
 			vm.receive(kCertificate, 13, 5, 2);
-			vm.animate(33, 35, 35);
-			vm.effect(133);
-			vm.animate(33, 36, 53);
+			vm.animate(33, 35, 53);
 			vm.changeFlag(kTookCertificate);
 		} else if (vm.flag(kTookCertificate)) {
 			vm.say(13, 6);
 		} else {
-			vm.say(13, vm.flag(kReadPapers) ? 3 : 2);
+			vm.say(13, vm.flag(kReadPapers) ? 2 + vm.randomVariant(2) : 2);
 			vm.setFlag(kReadPapers);
 		}
 		break;
 	case 314:
 		if (vm.flag(kDrawersOpen)) {
-			vm.animate(34, 51, 97);
-			vm.effect(131);
-			vm.animate(34, 98, 110);
+			vm.animate(34, 51, 110);
 			vm.changeFlag(kDrawersOpen, 0);
 		} else {
 			if (!vm.flag(kOpenedDrawers) && !vm.flag(kPassedTests))
 				vm.say(14);
-			vm.animate(34, 0, 14);
-			vm.effect(130);
-			vm.animate(34, 15, 50);
+			vm.animate(34, 0, 50);
 			vm.changeFlag(kDrawersOpen);
 			vm.setPosition(803, 353, 7);
 			if (!vm.flag(kOpenedDrawers) && !vm.flag(kPassedTests)) {
@@ -248,9 +251,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 316:
-		vm.say(16);
-		vm.reply(16, 1);
-		vm.say(16, 2);
+		vm.say(16, vm.cabinActions().chess < 2 ? 0 : vm.cabinActions().chess - 1);
 		break;
 	case 317:
 		vm.say(17, vm.flag(kFedParrot) ? (vm.flag(kTriedGlobe) ? 3 : 2) : vm.randomVariant(2));
@@ -266,7 +267,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
 	case 321:
-		vm.say(21, !free ? 0 : vm.flag(kGuardGone) ? 3 : vm.flag(kMetGuard) ? 1 : 2);
+		vm.say(21, !free ? 0 : vm.flag(kGuardGone) ? 3 : vm.flag(kMetGuard) ? 2 : 1);
 		break;
 	case 322:
 		if (vm.flag(kLoadedDragon)) {
@@ -277,9 +278,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			if (!vm.flag(kMetGuard) && !vm.flag(kGuardGone))
 				vm.say(22);
 			vm.approach(1049, 338, 1);
-			vm.animate(18, 0, 12);
-			vm.effect(37);
-			vm.animate(18, 13, 27);
+			vm.animate(18, 0, 27);
 			vm.changeFlag(kDoorOpen);
 		}
 		vm.approach(1172, 299, 1);
@@ -302,7 +301,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (free) vm.setFlag(kSawMaps);
 		break;
 	case 329:
-		vm.say(29, vm.flag(kMetCamille) ? 1 + vm.randomVariant(3) : 0);
+		vm.say(29, vm.flag(kMetCamille) ? 1 + vm.cabinActions().camille : 0);
 		break;
 	case 330:
 		if (!vm.flag(kMetCamille)) {
@@ -330,10 +329,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			if (!vm.flag(kFlask))
 				vm.say(31);
 			vm.say(32);
-			vm.animate(26, 0, 11);
+			vm.animate(26, 0, 22);
 			vm.changeFlag(kFlask, 2);
 			vm.receive(kDragonTongue, 32, 1, 1);
-			vm.animate(26, 12, 22);
+			vm.animate(26, 12, 1);
 		}
 		break;
 	case 333:
@@ -352,7 +351,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(35, vm.flag(kFoundNail));
 		break;
 	case 336:
-		vm.say(42, vm.randomVariant(3));
+		vm.say(42, vm.randomVariant(4));
 		break;
 	case 337:
 		if (!vm.flag(kSawShackles))
@@ -362,7 +361,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(35, 1);
 			vm.setFlag(kFoundNail);
 		} else {
-			vm.say(42, vm.randomVariant(3));
+			vm.say(42, vm.randomVariant(4));
 		}
 		break;
 	case 338:
@@ -372,7 +371,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.say(38);
 		vm.approach(1049, 338, 1);
-		vm.animate(21, 0, 58);
+		vm.animate(21, 0, 56);
 		vm.changeFlag(kLoadedDragon);
 		vm.queueTake(kDragonTongue);
 		break;
@@ -388,6 +387,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(40, 4);
 			vm.reply(40, 5);
 			vm.say(40, 6);
+			// The two actors overlap as Brian hands Camille the letter opener.
+			vm.animate(28, 253, 283);
+			vm.animate(30, 147, 184);
 			vm.changeFlag(kRemovedNail);
 			vm.goTo(5031);
 		} else {
@@ -409,39 +411,54 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(1049, 338, 1);
 		vm.say(43);
 		vm.say(45);
-		vm.animate(22, 0, 48);
-		vm.effect(128);
-		vm.animate(22, 49, 57);
+		vm.animate(22, 0, 61);
 		vm.queueTake(kPaperweight);
 		vm.movie(70);
-		vm.animate(22, 58, 75);
+		vm.animate(22, 65, 75);
 		vm.say(45, 1);
-		vm.animate(22, 76, 117);
+		vm.animate(22, 86, 117);
 		vm.receive(kDragonTongue, 45, 2, 1);
-		vm.animate(22, 118, 127);
+		vm.animate(22, 118, 126);
 		vm.changeFlag(kLoadedDragon, 0);
 		vm.changeFlag(kGuardGone);
 		vm.changeFlag(kWeightInPassage);
 		break;
 	case 346:
-		if (!free) vm.say(46);
-		vm.say(46, free ? 4 : vm.flag(kSawShackles) ? 2 + vm.randomVariant(2) : 1);
-		vm.setFlag(kSawShackles);
+		if (free) {
+			vm.say(46, 3 + vm.randomVariant(2));
+		} else {
+			vm.say(46);
+			vm.background(31);
+			vm.say(46, vm.flag(kSawShackles) ? 1 + vm.randomVariant(2) : 1);
+			vm.background(0);
+			vm.setFlag(kSawShackles);
+		}
 		break;
-	case 347: case 348:
-		vm.say(action - 300, free);
+	case 347:
+		if (free)
+			vm.say(47, 1 + vm.cabinActions().shackles);
+		else if (vm.randomVariant(2))
+			vm.sayGlobal(6, vm.randomVariant(2));
+		else
+			vm.say(47);
+		break;
+	case 348:
+		if (free && vm.randomVariant(2))
+			vm.sayGlobal(14, vm.randomVariant(3));
+		else
+			vm.say(48, free);
 		break;
 	case 349:
 		if (!free) vm.say(49);
-		else vm.sayGlobal(4);
+		else vm.sayGlobal(vm.randomVariant(2) ? 4 : 2);
 		break;
-	case 350: case 357: case 358:
-		vm.sayGlobal(1, vm.randomVariant(3));
-		break;
+	case 350: vm.sayGlobal(17, vm.randomVariant(2)); break;
+	case 357: vm.sayGlobal(24); break;
+	case 358: vm.sayGlobal(22, vm.randomVariant(2)); break;
 	case 361:
 		if (!vm.flag(kSawSword))
 			vm.say(61);
-		vm.say(61, vm.flag(kSawSword) ? 2 : 1);
+		vm.say(61, vm.flag(kSawSword) ? 1 + vm.randomVariant(2) : 1);
 		vm.setFlag(kSawSword);
 		break;
 	case 362: case 363:
@@ -460,7 +477,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.say(65, vm.flag(kSpat) ? 4 : 0);
 		vm.approach(951, 340, 7);
-		vm.animate(24, 0, 77);
+		vm.animate(24, 0, 76);
 		vm.say(65, vm.flag(kSpat) ? 5 : 1);
 		vm.setFlag(kSpat);
 		break;
@@ -470,15 +487,44 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 368:
 		vm.approach(1049, 338, 1);
-		vm.animate(18, 29, 44);
-		vm.effect(38);
-		vm.animate(18, 45, 55);
+		vm.animate(18, 29, 55);
 		vm.changeFlag(kDoorOpen, 0);
 		break;
 	default:
 		return false;
 	}
 	return true;
+}
+
+bool performAction(RunawayEngine &vm, uint action) {
+	if (vm.flag(kFree))
+		return cabinAction(vm, action);
+
+	// While shackled, Brian has three turns, each ending in a set of talking frames.
+	uint first = 0, pose = 0;
+	switch (action) {
+	case 307: case 308: case 309: case 310: case 311: case 312: case 327: case 328:
+		first = 86;
+		pose = 91;
+		break;
+	case 319: case 320: case 321: case 322: case 323: case 324:
+		first = 103;
+		pose = 108;
+		break;
+	case 317: case 318: case 325: case 326: case 329: case 330:
+	case 335: case 336: case 337: case 340:
+		first = 121;
+		pose = 124;
+		break;
+	}
+	if (pose)
+		vm.animate(28, first, pose);
+	const bool handled = cabinAction(vm, action);
+	// The conversation and the handoff have their own return animations.
+	const bool handoff = action == 340 && vm.flag(kMetCamille) && vm.flag(kFoundNail) && !vm.flag(kRemovedNail);
+	if (pose && action != 330 && !handoff)
+		vm.animate(28, pose, first);
+	return handled;
 }
 
 } // End of anonymous namespace
@@ -498,27 +544,31 @@ void RunawayEngine::enterCabin(uint entry) {
 	case 5010:
 		movie(27);
 		animate(29, 0, 0);
-		reply(0, 15, 33);
+		reply(0, 15, kCaptainColor);
 		delay(4000);
 		for (uint i = 16; i <= 22; i += 2) {
-			reply(0, i, 33);
+			reply(0, i, kCaptainColor);
 			say(0, i + 1);
 		}
-		reply(0, 28, 34);
-		reply(0, 29, 33);
-		reply(0, 30, 33);
+		animate(11, 43, 33);
+		animate(11, 22, 22);
+		reply(0, 28, kGuardColor);
+		reply(0, 29, kCaptainColor);
+		reply(0, 30, kCaptainColor);
 		say(0, 31);
 		animate(29, 11, 55);
 		animate(29, 56, 76, true);
-		reply(0, 32, 33);
-		reply(0, 33, 34);
+		reply(0, 32, kCaptainColor);
+		reply(0, 33, kGuardColor);
 		animate(11, 0, 22);
 		animate(11, 32, 43);
 		say(0, 34);
 		animate(11, 43, 33);
-		reply(0, 35, 34);
+		animate(11, 22, 22);
+		reply(0, 35, kGuardColor);
 		animate(11, 32, 43);
-		reply(0, 36, 34);
+		reply(0, 36, kGuardColor);
+		animate(28, 108, 103);
 		break;
 	case 5011:
 		_position = Common::Point(120, 500);
@@ -530,7 +580,10 @@ void RunawayEngine::enterCabin(uint entry) {
 			_position = Common::Point(1017, 350);
 			_facing = 1;
 			setFlag(kDoorOpen, 0);
-			reply(0, flag(kGuardReply) ? 40 + randomVariant(2) : 42);
+			animate(11, 0, 22);
+			const uint warning = randomVariant(3);
+			reply(0, !flag(kGuardReply) ? 42 : warning == 0 ? 35 : 39 + warning, kGuardColor);
+			animate(11, 32, 43);
 		} else {
 			_position = Common::Point(1172, 299);
 			_facing = 5;
@@ -538,8 +591,11 @@ void RunawayEngine::enterCabin(uint entry) {
 		}
 		break;
 	case 5013:
+		_npcFrame = 129;
+		animate(28, 124, 124);
 		reply(40, 7);
 		say(40, 8);
+		animate(28, 124, 121);
 		break;
 	case 5014:
 		_position = Common::Point(455, 429);
@@ -558,68 +614,166 @@ void RunawayEngine::enterCabin(uint entry) {
 		break;
 	case 5016:
 		_position = Common::Point(1150, 393);
-		animate(32, 11, 0);
-		say(18, 1 + randomVariant(3));
+		animate(32, 11, 1);
+		setPosition(1150, 393, 3);
 		break;
+	}
+}
+
+void RunawayEngine::advanceCabin() {
+	if (_entry == 5014) {
+		if (_walk.active() && (_npcFrame < 17 || (_position.x < 336 && _npcFrame < 34)))
+			++_npcFrame;
+		return;
+	}
+
+	if (_animation == 12) {
+		_parrotFrame = 0;
+	} else if (!_parrotFrame || _parrotFrame == 62 || _parrotFrame == 88 || _parrotFrame == 140 || _parrotFrame == 165) {
+		static const byte starts[] = {1, 64, 89, 141, 141, 141};
+		_parrotFrame = starts[randomVariant(ARRAYSIZE(starts))];
+	} else {
+		++_parrotFrame;
+	}
+
+	const bool free = flag(kFree);
+	if (free) {
+		// These verbs change while the scene is running. Keep the matching response until the click.
+		if (++_npcHold == 8) {
+			_npcHold = 0;
+			if (!randomVariant(5))
+				_cabinActions.chess = (_cabinActions.chess + 1) % 4;
+			if (flag(kMetCamille) && !randomVariant(5))
+				_cabinActions.camille = (_cabinActions.camille + 1) % 3;
+			if (!randomVariant(5))
+				_cabinActions.shackles = randomVariant(2);
+		}
+	} else {
+		if (_animation == 29 && _animationFrame >= 65)
+			_seatedFrame = 65;
+		if (_seatedFrame >= 65 && _seatedFrame < 75 && _animation == 11)
+			++_seatedFrame;
+		// Brian turns to the guard as he opens the door again.
+		if (_heldAnimation == 11 && _heldFrame == 22 && _seatedFrame == 75)
+			_seatedFrame = 103;
+		else if ((_animation == 11 || _heldAnimation == 11) && _seatedFrame >= 103)
+			_seatedFrame = MIN<uint>(108, _seatedFrame + 1);
+		else if (_animation == 28 || (_seatedFrame >= 75 && (_animation || _speechIndex >= 0 || _dialogue || !_commands.empty()))) {
+			_seatedFrame = 75;
+			_npcHold = 0;
+		} else if (_seatedFrame == 75) {
+			if (!_npcHold)
+				_npcHold = 50 + randomVariant(84);
+			if (!--_npcHold)
+				_seatedFrame = randomVariant(2) ? 136 : 206;
+		} else if (_seatedFrame == 204 || _seatedFrame == 237) {
+			_seatedFrame = 75;
+		} else if (_seatedFrame > 75) {
+			++_seatedFrame;
+		}
+	}
+
+	// Camille has separate writing and turning sequences before and after the escape.
+	const uint turn = free ? 106 : 111;
+	const uint pose = free ? 113 : 129;
+	if (_npcTalking) {
+		if (_npcFrame < turn)
+			_npcFrame = turn;
+		else if (_npcFrame < pose)
+			++_npcFrame;
+	} else if (_npcFrame >= turn) {
+		_npcFrame = _npcFrame == turn ? 0 : _npcFrame - 1;
+	} else if (free) {
+		if (!_npcFrame) {
+			if (!randomVariant(40))
+				_npcFrame = randomVariant(2) ? 1 : 90;
+		} else if (_npcFrame == 88 || _npcFrame == 104) {
+			_npcFrame = 0;
+		} else {
+			++_npcFrame;
+		}
+	} else if (_npcFrame == 50 && randomVariant(2)) {
+		_npcFrame = 1;
+	} else if (_npcFrame == 57) {
+		if (!randomVariant(25))
+			_npcFrame = randomVariant(2) ? 63 : 71;
+		else if (!randomVariant(25))
+			_npcFrame = 58;
+	} else if (_npcFrame == 62) {
+		_npcFrame = 57;
+	} else if (_npcFrame == 66 || _npcFrame == 109) {
+		_npcFrame = 1;
+	} else {
+		++_npcFrame;
 	}
 }
 
 void RunawayEngine::drawCabin() {
 	const uint anim = _animation ? _animation : _heldAnimation;
-	const uint tick = _roomTime / 80;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const bool free = flag(kFree);
 	const bool talking = _speechIndex >= 0;
 	const byte mouth = talking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+	const byte brian = _npcSpeaking ? 0 : mouth;
 	if (flag(kTookWeight)) drawGraphic(13);
 	if (flag(kTookOpener)) drawGraphic(14);
 	if (flag(kTookGrog)) drawGraphic(15);
 	if (flag(kFlask) == 2) drawGraphic(16);
-	drawGraphic(12, tick % 226 < 50 ? tick % 226 : 1);
-	const uint frame = _animation ? _animationFrame : _heldFrame;
+	drawGraphic(12, anim == 12 ? frame : _parrotFrame);
 	if (anim != 34) {
 		drawGraphic(4, anim == 33 ? frame : 0);
 		drawGraphic(5, flag(kDrawersOpen) ? 1 : 0);
 	}
-	const bool behindDoor = flag(kFree) && _position.y < 336 && !anim;
-	if (behindDoor)
+	const bool behindDoor = free && _position.y < 336 && !anim;
+	if (!free) {
+		uint pose = _seatedFrame;
+		if (anim == 29)
+			pose = MIN<uint>(65, frame);
+		else if (anim == 28)
+			pose = frame;
+		else if (anim != 30 && (_npcTalking || _dialogue))
+			pose = 124;
+		if (pose == 0 || pose == 75 || pose == 91 || pose == 108 || pose == 124)
+			pose += brian;
+		drawGraphic(28, pose);
+		if (!talking && _seatedFrame == 75 && !anim && !_dialogue && _roomTime / 60 % 45 == 44)
+			drawGraphic(28, 84);
+		if (anim == 29 || (anim == 11 && !_seatedFrame))
+			drawGraphic(29, anim == 29 && frame ? frame : _speechColor == kCaptainColor ? mouth : 0);
+	} else if (behindDoor) {
 		drawActor();
+	}
 	if (anim == 11)
-		drawGraphic(11, frame);
-	else if (anim == 29) {
-		const bool ajar = frame || (talking && _audio.lineId(_speechIndex) >= 50100280);
-		drawGraphic(11, ajar ? CLIP<int>(37 - (int)frame, 0, 22) : 43);
-	} else if (anim != 18)
+		drawGraphic(11, frame == 22 && _speechColor == kGuardColor ? frame + mouth : frame);
+	else if (anim == 29)
+		drawGraphic(11, frame ? CLIP<int>(37 - (int)frame, 0, 22) : 43);
+	else if (anim != 18)
 		drawGraphic(11, flag(kDoorOpen) ? 0 : 43);
 	if (flag(kLoadedDragon) && anim != 22) drawGraphic(20);
 	if (behindDoor)
 		drawGraphic(19);
-	if (!flag(kFree)) {
-		if (anim == 29) {
-			drawGraphic(29, frame ? frame : _speechColor == 33 ? mouth : 0);
-			drawGraphic(28, frame ? MIN<uint>(65, frame) : _npcSpeaking ? 0 : mouth);
-		} else if (anim == 28) {
-			drawActor();
-		} else {
-			drawGraphic(28, 75 + (_npcSpeaking ? 0 : mouth));
-			if (!talking && tick % 45 == 44)
-				drawGraphic(28, 84);
-		}
-	} else if (!behindDoor) {
-		if (anim == 45 && !frame)
-			drawGraphic(45, !_npcSpeaking ? mouth : 0);
+	if (free && !behindDoor) {
+		if (anim == 11)
+			drawBrian();
+		else if (anim == 45 && !frame)
+			drawGraphic(45, brian);
+		else if (anim == 12 || (anim == 23 && frame == 16))
+			drawGraphic(23, 16 + brian);
+		else if (anim == 22 && frame == 75)
+			drawGraphic(22, 75 + brian);
 		else
 			drawActor();
 	}
 	drawGraphic(17, flag(kGlobeAngle));
-	const bool free = flag(kFree);
-	const bool speaking = talking && _speechColor == 29;
-	if (_entry == 5014) {
-		const uint pose = anim == 45 ? (frame ? frame : speaking ? mouth : 0) : _position.x < 336 ? 34 : 17;
-		drawGraphic(44, pose);
-	} else if (speaking) {
-		drawGraphic(free ? 35 : 30, (free ? 113 : 129) + mouth);
-	} else {
-		drawGraphic(free ? 35 : 30, tick % 90 < 60 ? tick % 30 : 1);
-	}
+	const uint camille = _speechColor == kCamilleColor ? mouth : 0;
+	if (_entry == 5014)
+		drawGraphic(44, anim == 45 ? (frame ? frame : camille) : _npcFrame);
+	else if (anim == 30)
+		drawGraphic(30, frame);
+	else if (anim == 28 && frame >= 277)
+		drawGraphic(30, 140 + frame - 277);
+	else
+		drawGraphic(free ? 35 : 30, _npcFrame + camille);
 	if (!flag(kRemovedNail))
 		drawGraphic(10);
 	if (free) {
@@ -695,6 +849,8 @@ void RunawayEngine::talkInCabin(const Topic &topic) {
 	_page = next;
 	if (next != 255)
 		converse(255);
+	else if (!flag(kFree))
+		animate(28, 124, 121);
 }
 
 } // End of namespace Runaway2

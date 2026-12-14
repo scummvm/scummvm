@@ -61,6 +61,11 @@ public:
 	void reply(uint row, uint variant = 0, byte color = 0);
 	void receive(Item item, uint row, uint variant, uint pose = 0);
 	void checkPirateTests();
+	void requestGrog();
+	struct CabinActions {
+		byte chess, camille, shackles;
+	};
+	const CabinActions &cabinActions() const { return _cabinActions; }
 	void background(uint chunk) { _commands.push({kBackground, chunk}); }
 	void globeLine(uint variant) { _commands.push({kSay, 50118000 + variant * 10}); }
 	void sayGlobal(uint row, uint variant = 0);
@@ -91,6 +96,7 @@ private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kDelay, kSetFlag,
 		kShowItem, kHideItem, kRemoveItem, kPosition, kBackground, kRoomSound, kFinish };
 	enum { kReachAnimation = 0xff };
+	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
 		CommandType type;
 		uint32 value;
@@ -102,15 +108,18 @@ private:
 	bool chapterSix() const { return _room && _room->id >= kCabin; }
 	void enterChapterSix(uint entry);
 	void drawChapterSix();
+	void chapterSixCues(uint first, uint last);
 	void enterCabin(uint entry);
 	void enterBalcony(uint entry);
 	void enterPassage(uint entry);
 	void enterOffice();
 	void enterTreasure();
 	void drawCabin();
+	void advanceCabin();
+	void advanceHound();
 	void drawBalcony();
 	void drawPassage();
-	void advanceSword();
+	void advancePassage();
 	void drawOffice();
 	void drawTreasure();
 	bool loadGlobeFrames();
@@ -124,7 +133,12 @@ private:
 	const char *chapterSixItem(byte id) const;
 	uint chapterSixFrame(byte id) const;
 	void inspectChapterSix(Item item);
-	void combineChapterSix(Item first, Item second);
+	struct Combination {
+		uint action;
+		const char *caption;
+	};
+	Combination chapterSixCombination(Item first, Item second) const;
+	void chapterSixItemResponse(uint action);
 	void beginPirateDialogue(uint variant);
 	void choosePirateTopic(const Topic &topic);
 	void talkToHound(const Topic &topic);
@@ -261,6 +275,9 @@ private:
 	uint _overlay = 0, _overlayFrame = 0, _riverFrame = 0, _splashFrame = 0;
 	int _npcDirection = 1;
 	bool _npcTalking = false;
+	uint _seatedFrame = 0, _parrotFrame = 0;
+	CabinActions _cabinActions = {};
+	bool _offerGrog = false;
 	bool _endingCloseup = false;
 	int _outfit = -1, _cursorTile = -1;
 	RunawayFont _font;

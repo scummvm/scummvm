@@ -122,7 +122,8 @@ bool RunawayEngine::loadGraphics() {
 bool RunawayEngine::loadBackground(uint chunk) {
 	Common::Array<byte> pixels;
 	_backgroundChunk = chunk;
-	return _archive.readVariableChunk(chunk, pixels) && decodeRunawaySurface(pixels, _room->width, _room->height, _background);
+	const uint width = _room->id == kCabin && chunk == 31 ? kRunawayScreenWidth : _room->width;
+	return _archive.readVariableChunk(chunk, pixels) && decodeRunawaySurface(pixels, width, _room->height, _background);
 }
 
 bool RunawayEngine::loadRoom(uint entry, bool restore) {
@@ -168,6 +169,9 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_entry = entry;
 	_commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
+	_seatedFrame = entry == 5010 && !restore ? 0 : 75;
+	_parrotFrame = 0;
+	_offerGrog = _room->id == kOffice && randomVariant(2);
 	_npcDirection = 1;
 	_npcTalking = _endingCloseup = _bodyIdle = false;
 	_idleHead.reset(0);
@@ -430,6 +434,10 @@ const ItemAction *RunawayEngine::itemAction(byte id) const {
 }
 
 void RunawayEngine::perform(uint action) {
+	if (chapterSix() && action == 1) {
+		chapterSixItemResponse(action);
+		return;
+	}
 	if (_room->action(*this, action))
 		return;
 	for (uint i = 0; i < _room->responseCount; ++i) {
@@ -449,6 +457,11 @@ void RunawayEngine::drawGraphic(uint chunk, uint frame, int offsetX, int offsetY
 }
 
 void RunawayEngine::drawRoom() {
+	if (_room->id == kCabin && _backgroundChunk == 31) {
+		// The shackles close-up fills the viewport regardless of the cabin scroll position.
+		_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, _background.getBounds());
+		return;
+	}
 	const Common::Rect view(_camera.x, _camera.y, _camera.x + kRunawayScreenWidth, _camera.y + kRunawayViewportHeight);
 	_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, view);
 	const uint tick = _roomTime / 80;
