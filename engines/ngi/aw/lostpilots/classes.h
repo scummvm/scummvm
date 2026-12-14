@@ -2752,6 +2752,20 @@ public:
 class CParticle : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CParticle();
+	CParticle(const CParticle &src);
+	~CParticle();
+	CFloatPoint _speed; // +280
+	int _life = 0; // +312
+	int _particleFlags = 0;
+	int _lifeMin = 0;
+	int _lifeMax = 0;
+	int _lifeLeft = 0; // +328
+	CDxMovement _movement; // +332
+	// CParticle_copyMovement (47D0B0), CParticle_getLife (47D160)
+	void copyMovement(const CParticle &src);
+	int getLife() const;
 	virtual int serialize(GameVar *node, int save, int flag); // CParticle_vf5 (47CCB0)
 	virtual int update(int ms); // CParticle_vf8 (47CF50)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CParticle_vf9 (47CE80)
@@ -2767,6 +2781,16 @@ public:
 class CParticleSystem : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CParticleSystem();
+	~CParticleSystem();
+	double _generationFreq = 0.0; // +472
+	int _timer = 0; // +480
+	CParticle _particleRef; // +488
+	Common::Array<CParticle *> _particles; // +872
+	int _psysFlags = 0; // +892
+	// CParticleSystem_clear (47DA10)
+	void clear();
 	virtual int serialize(GameVar *node, int save, int flag); // CParticleSystem_vf5 (47D340)
 	virtual int handleMessage(Command *cmd, int parId); // CParticleSystem_vf6 (47DAC0)
 	virtual int update(int ms); // CParticleSystem_vf8 (47D690)

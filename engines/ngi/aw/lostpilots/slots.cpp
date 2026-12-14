@@ -3375,105 +3375,15 @@ CGameObject *CBeamDetectorEx::clone() {
 	return nullptr;
 }
 
-// CParticle_vf5 (47CCB0)
-int CParticle::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CParticle::serialize (47CCB0)");
-	return 0;
-}
-
-// CParticle_vf8 (47CF50)
-int CParticle::update(int ms) {
-	warning("STUB/untested: CParticle::update (47CF50)");
-	return 0;
-}
-
 // CParticle_vf9 (47CE80)
 int CParticle::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CParticle::debugDraw (47CE80)");
 	return 0;
 }
 
-// CParticle_vf16 (47D080)
-int CParticle::load() {
-	warning("STUB/untested: CParticle::load (47D080)");
-	return 0;
-}
-
-// CParticle_vf17 (47D0D0)
-int CParticle::unload() {
-	warning("STUB/untested: CParticle::unload (47D0D0)");
-	return 0;
-}
-
-// CParticle_vf18 (47CE30)
-int CParticle::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CParticle::draw (47CE30)");
-	return 0;
-}
-
-// CParticle_vf19 (47D0E0)
-int CParticle::restartLife() {
-	warning("STUB/untested: CParticle::restartLife (47D0E0)");
-	return 0;
-}
-
-// CParticleSystem_vf5 (47D340)
-int CParticleSystem::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CParticleSystem::serialize (47D340)");
-	return 0;
-}
-
-// CParticleSystem_vf6 (47DAC0)
-int CParticleSystem::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CParticleSystem::handleMessage (47DAC0)");
-	return 0;
-}
-
-// CParticleSystem_vf8 (47D690)
-int CParticleSystem::update(int ms) {
-	warning("STUB/untested: CParticleSystem::update (47D690)");
-	return 0;
-}
-
 // CParticleSystem_vf9 (47D4F0)
 int CParticleSystem::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CParticleSystem::debugDraw (47D4F0)");
-	return 0;
-}
-
-// CParticleSystem_vf13 (47DA90)
-int CParticleSystem::postLoad() {
-	warning("STUB/untested: CParticleSystem::postLoad (47DA90)");
-	return 0;
-}
-
-// CParticleSystem_vf16 (47DB20)
-int CParticleSystem::load() {
-	warning("STUB/untested: CParticleSystem::load (47DB20)");
-	return 0;
-}
-
-// CParticleSystem_vf17 (47DB70)
-int CParticleSystem::unload() {
-	warning("STUB/untested: CParticleSystem::unload (47DB70)");
-	return 0;
-}
-
-// CParticleSystem_vf18 (47D480)
-int CParticleSystem::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CParticleSystem::draw (47D480)");
-	return 0;
-}
-
-// CParticleSystem_vf21 (47DAF0)
-int CParticleSystem::activate(int invId) {
-	warning("STUB/untested: CParticleSystem::activate (47DAF0)");
-	return 0;
-}
-
-// CParticleSystem_vf23 (47D960)
-int CParticleSystem::afterMove(int ms) {
-	warning("STUB/untested: CParticleSystem::afterMove (47D960)");
 	return 0;
 }
 

@@ -876,6 +876,265 @@ int CLoc3SignalLamp::handleMessage(Command *msg, int flag) {
 	return 1;
 }
 
+// ---- CParticle ----
+
+// CParticle_ctor (47CAE0)
+CParticle::CParticle() {
+}
+
+// CParticle_copyCtor (47CBE0)
+CParticle::CParticle(const CParticle &src) : CVisibleObject(src) {
+	_lifeMin = src._lifeMin;
+	_lifeMax = src._lifeMax;
+	_life = src._life;
+	_lifeLeft = src._lifeLeft;
+	_speed = src._speed;
+	_movement.copyFrom(src._movement);
+}
+
+CParticle::~CParticle() {
+}
+
+// CParticle_vf5 (47CCB0)
+int CParticle::serialize(GameVar *node, int save, int flag) {
+	CVisibleObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_particleFlags = Serializable_getInt(node, "m_dwParticleFlags");
+
+	if (flag) {
+		GameVar *speed = findSubVar(node, "FloatPoint", "m_ptSpeed");
+
+		if (speed)
+			_speed.serialize(speed, 0, flag);
+	}
+
+	_lifeMin = Serializable_getInt(node, "m_nLifeMin");
+	_lifeMax = Serializable_getInt(node, "m_nLifeMax");
+
+	return _lifeMax;
+}
+
+// CParticle_vf18 (47CE30)
+int CParticle::draw(void *screen, const WinPoint *offset) {
+	const WinPoint topLeft = _region.getTopLeft();
+	WinPoint position;
+
+	position.x = offset->x + topLeft.x;
+	position.y = offset->y + topLeft.y;
+
+	_movement.draw(&position);
+
+	return 0;
+}
+
+// CParticle_vf8 (47CF50): the position moves by the speed per second
+int CParticle::update(int ms) {
+	const double elapsed = (double)(uint)ms;
+
+	_movement.advance(ms);
+	_lifeLeft -= ms;
+
+	const double z = elapsed * _speed._z * 0.001 + _region._pos._z;
+	const double y = elapsed * _speed._y * 0.001 + _region._pos._y;
+	const double x = elapsed * _speed._x * 0.001 + _region._pos._x;
+
+	_region._pos._z = z;
+	_region._pos._y = y;
+	_region._pos._x = x;
+
+	return 0;
+}
+
+// CParticle_vf16 (47D080)
+int CParticle::load() {
+	return lrCopyMovement(_idVis, &_movement);
+}
+
+// CParticle_vf17 (47D0D0)
+int CParticle::unload() {
+	_movement.clearPhases();
+
+	return 0;
+}
+
+// CParticle_vf19 (47D0E0): a new life between the minimum and the maximum
+int CParticle::restartLife() {
+	const int life = (_lifeMax - _lifeMin) * (int)g_ngi->_rnd.getRandomNumber(32767) / 0x7FFF + _lifeMin;
+
+	_movement._curPhase = 0;
+	_life = life;
+	_lifeLeft = life;
+
+	if (_particleFlags & 1)
+		_movement._loopDelay = life * _movement._loopDelay / _lifeMax;
+
+	return 1;
+}
+
+// CParticle_copyMovement (47D0B0)
+void CParticle::copyMovement(const CParticle &src) {
+	_movement.copyFrom(src._movement);
+}
+
+// CParticle_getLife (47D160)
+int CParticle::getLife() const {
+	return _lifeLeft;
+}
+
+// ---- CParticleSystem ----
+
+// CParticleSystem_ctor (47D200)
+CParticleSystem::CParticleSystem() {
+}
+
+// CParticleSystem_dtor (47D2B0)
+CParticleSystem::~CParticleSystem() {
+	clear();
+}
+
+// CParticleSystem_vf5 (47D340)
+int CParticleSystem::serialize(GameVar *node, int save, int flag) {
+	int result = CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return result;
+
+	_psysFlags = Serializable_getInt(node, "m_dwPsysFlags");
+	_generationFreq = Serializable_getFloat(node, "m_fGenerationFreq");
+
+	if (flag) {
+		GameVar *particle = findSubVar(node, "Particle", "m_ParticleRef");
+
+		if (particle)
+			result = _particleRef.serialize(particle, 0, flag);
+	}
+
+	return result;
+}
+
+// CParticleSystem_vf18 (47D480)
+int CParticleSystem::draw(void *screen, const WinPoint *offset) {
+	for (uint i = 0; i < _particles.size(); i++) {
+		const WinPoint topLeft = _region.getTopLeft();
+		WinPoint position;
+
+		position.x = offset->x + topLeft.x;
+		position.y = offset->y + topLeft.y;
+
+		_particles[i]->draw(screen, &position);
+	}
+
+	return _particles.size();
+}
+
+// CParticleSystem_vf8 (47D690): new particles at random points of the rectangle
+int CParticleSystem::update(int ms) {
+	if (_psysFlags & 1)
+		return _psysFlags & 1;
+
+	const int elapsed = _timer;
+
+	_timer = ms + elapsed;
+
+	int count = (int)((double)(ms + elapsed) * _generationFreq * 0.001);
+
+	if (count > 0) {
+		_timer = 0;
+
+		for (; count > 0; count--) {
+			CParticle *particle = new CParticle(_particleRef);
+			const CFloatRect rect = _region.getWorldPointRect();
+			const double scale = 0.00003051850947599719;
+			const int x = (int)((double)(int)((double)(int)g_ngi->_rnd.getRandomNumber(32767) * (rect._right - rect._left) * scale) + rect._left);
+			const int y = (int)((double)(int)((double)(int)g_ngi->_rnd.getRandomNumber(32767) * (rect._bottom - rect._top) * scale) + rect._top);
+			const int z = (int)_region._pos._z;
+
+			particle->_region._pos._x = (double)x;
+			particle->_region._pos._y = (double)y;
+			particle->_region._pos._z = (double)z;
+			particle->restartLife();
+			_particles.push_back(particle);
+		}
+	}
+
+	return count;
+}
+
+// CParticleSystem_vf23 (47D960): the particles move, the dead ones go
+int CParticleSystem::afterMove(int ms) {
+	for (uint i = 0; i < _particles.size(); i++) {
+		_particles[i]->update(ms);
+
+		if (_particles[i]->getLife() <= 0) {
+			_particles[i]->unload();
+			delete _particles[i];
+			_particles.remove_at(i);
+			i--;
+		}
+	}
+
+	return _particles.size();
+}
+
+// CParticleSystem_clear (47DA10)
+void CParticleSystem::clear() {
+	for (uint i = 0; i < _particles.size(); i++) {
+		_particles[i]->unload();
+		delete _particles[i];
+	}
+
+	_particles.clear();
+	_particleRef.unload();
+}
+
+// CParticleSystem_vf13 (47DA90)
+int CParticleSystem::postLoad() {
+	if (CPhysicalObject::postLoad())
+		return _particleRef.postLoad() != 0;
+
+	return 0;
+}
+
+// CParticleSystem_vf6 (47DAC0)
+int CParticleSystem::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd == 17 && msg->_messageNum == 100)
+		return activate(0);
+
+	return 0;
+}
+
+// CParticleSystem_vf21 (47DAF0)
+int CParticleSystem::activate(int flag) {
+	_psysFlags ^= 1;
+
+	return 1;
+}
+
+// CParticleSystem_vf16 (47DB20)
+int CParticleSystem::load() {
+	const int result = _particleRef.load();
+
+	if (result) {
+		for (uint i = 0; i < _particles.size(); i++)
+			_particles[i]->copyMovement(_particleRef);
+
+		return 1;
+	}
+
+	return result;
+}
+
+// CParticleSystem_vf17 (47DB70)
+int CParticleSystem::unload() {
+	for (uint i = 0; i < _particles.size(); i++)
+		_particles[i]->unload();
+
+	return _particleRef.unload();
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
