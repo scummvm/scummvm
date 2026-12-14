@@ -43,7 +43,8 @@ namespace Tiger {
 TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		Engine(syst), _gameDescription(gameDesc), _rnd("tiger"), _gfx(nullptr), _scene(nullptr),
 		_gameCursor(kCursorNone), _activeGadgets(nullptr), _lastGadget(0), _screenMode(kModeTitle),
-		_highlightSlot(0), _hour(1), _rsIndex(0), _gameRunning(true), _skipRequested(false), _lastClickTime(0) {
+		_highlightSlot(0), _hour(1), _rsIndex(0), _gameRunning(true),
+		_endLost(false), _endWon(false), _labelSaveNext(true), _savedLabelSlot(0), _timerEnd(0), _skipRequested(false), _lastClickTime(0) {
 	// The game data lives in SCENE/ and UI/ below the game directory
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "scene");
@@ -319,8 +320,25 @@ const char *const kHourScenes[14] = {
 
 const int kLastHour = 15;
 
+/** SOLVE step 1 (UI2): room areas 20..41 are in the same order as the map ones */
+const MapGadget *findSolveRoomGadget(uint16 id) {
+	if (id >= 20 && id <= 38)
+		return findMapGadget(id - 19);
+	if (id >= 39 && id <= 41)
+		return findMapGadget(id - 39 + 63);
+	return nullptr;
+}
+
 // Gadget ids of the title screen (UI0) and of the map buttons (UI1)
 enum {
+	kGadgetPortraitFirst = 42,	///< UI2 portraits: 42..46 and 70..75
+	kGadgetPortraitLast  = 46,
+	kGadgetPortraitRight = 44,
+	kGadgetPersonFirst   = 47,	///< UI3 people: 47..57
+	kGadgetPersonRight   = 55,
+	kGadgetPersonLast    = 57,
+	kGadgetPortraitFirst2 = 70,
+	kGadgetPortraitLast2  = 75,
 	kGadgetPlayGame     = 58,
 	kGadgetPlayPrologue = 59,
 	kGadgetStop         = 60,
@@ -367,7 +385,11 @@ void TigerEngine::showTitle() {
 		return;
 	}
 
-	// TODO (step 4): after an ending, CD track 4 (lost) or 5 (won)
+	if (_endLost)
+		playCdTrack(4);
+	else if (_endWon)
+		playCdTrack(5);
+	_endLost = _endWon = false;
 
 	refreshCursor();
 	_hour = 1;
@@ -433,6 +455,10 @@ void TigerEngine::mainLoop() {
 			}
 		}
 
+		// Event 8
+		if (_timerEnd && g_system->getMillis() >= _timerEnd)
+			onTimerExpired();
+
 		g_system->getAudioCDManager()->update();
 		_system->updateScreen();
 		_system->delayMillis(10);
@@ -443,6 +469,25 @@ void TigerEngine::onGadgetClick(uint16 id) {
 	const MapGadget *room = findMapGadget(id);
 	if (room) {
 		roomClick(room->_room);
+		return;
+	}
+	room = findSolveRoomGadget(id);
+	if (room) {
+		solveRoomClick(room->_room);
+		return;
+	}
+	if ((id >= kGadgetPortraitFirst && id <= kGadgetPortraitLast) || (id >= kGadgetPortraitFirst2 && id <= kGadgetPortraitLast2)) {
+		if (id == kGadgetPortraitRight)
+			solve1Correct();
+		else
+			endWrongStep1();
+		return;
+	}
+	if (id >= kGadgetPersonFirst && id <= kGadgetPersonLast) {
+		if (id == kGadgetPersonRight)
+			endWin();
+		else
+			endWrongStep2();
 		return;
 	}
 
@@ -494,6 +539,19 @@ void TigerEngine::onGadgetEnter(uint16 id) {
 	const MapGadget *room = findMapGadget(id);
 	if (room) {
 		roomEnter(room->_labelSlot);
+		return;
+	}
+	room = findSolveRoomGadget(id);
+	if (room) {
+		solveRoomEnter(room->_labelSlot);
+		return;
+	}
+	if ((id >= kGadgetPortraitFirst && id <= kGadgetPortraitLast) || (id >= kGadgetPortraitFirst2 && id <= kGadgetPortraitLast2)) {
+		leaveLabel();
+		return;
+	}
+	if (id >= kGadgetPersonFirst && id <= kGadgetPersonLast) {
+		setGameCursor(kCursorBig);
 		return;
 	}
 
@@ -590,8 +648,10 @@ void TigerEngine::afterSceneContinue() {
 	_curScreen.clear();
 
 	if (_screenMode == kModeSolve1) {
-		// TODO (step 4): 15F2 and 15F6, game lost, title
-		warning("Tiger: SOLVE timeout not implemented yet");
+		// Leaving a room picture opened from the SOLVE screen: the game is lost
+		playScene("15F2.RTF");
+		playScene("15F6.RTF");
+		_endLost = true;
 		showTitle();
 	} else if (_hour == kLastHour) {
 		playProfessorScene(_hour);
@@ -609,10 +669,135 @@ void TigerEngine::professorButton() {
 }
 
 void TigerEngine::solveButton() {
-	// TODO (step 4): 15F, then the SOLVE screens (UI2, UI3)
-	warning("Tiger: SOLVE not implemented yet");
 	_activeGadgets = nullptr;
 	_curScreen.clear();
+	playScene("15F.RTF");
+	showSolve1();
+}
+
+void TigerEngine::startTimer(uint32 ms) {
+	_timerEnd = g_system->getMillis() + ms;
+}
+
+void TigerEngine::stopTimer() {
+	_timerEnd = 0;
+}
+
+void TigerEngine::onTimerExpired() {
+	// TODO (step 5): during the ghost play, the timer moves to the next step
+	stopTimer();
+	if (_screenMode == kModeSolve1)
+		endWrongStep1();
+	else if (_screenMode == kModeSolve2)
+		endWrongStep2();
+}
+
+void TigerEngine::showSolve1() {
+	// "Who has the will?": 11 portraits, and the will with the house rooms to look at
+	_activeGadgets = nullptr;
+	setGameCursor(kCursorWait);
+	_screenMode = kModeSolve1;
+	g_system->getAudioCDManager()->stop();
+
+	if (!_curScreen.load("UI2.DAT")) {
+		_labelSaveNext = true;
+		showMap();
+		return;
+	}
+	_gfx->clearScreen();
+	showFullScreen(_curScreen);
+
+	playCdTrack(3);
+	refreshCursor();
+	_labelSaveNext = true;
+	_lastGadget = 0;
+	startTimer(60 * 1000);
+}
+
+void TigerEngine::showSolve2() {
+	// The 11 people: pick the murderer
+	_activeGadgets = nullptr;
+	setGameCursor(kCursorWait);
+	_screenMode = kModeSolve2;
+	g_system->getAudioCDManager()->stop();
+	startTimer(60 * 1000);
+
+	if (!_curScreen.load("UI3.DAT")) {
+		showMap();
+		return;
+	}
+	_gfx->clearScreen();
+	showFullScreen(_curScreen);
+
+	playCdTrack(3);
+	refreshCursor();
+	_lastGadget = 0;
+}
+
+void TigerEngine::solveRoomClick(int room) {
+	// The room picture keeps the SOLVE mode: leaving it loses the game (afterSceneContinue)
+	stopTimer();
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	showRoom(room);
+}
+
+void TigerEngine::solveRoomEnter(int labelSlot) {
+	// The labels share one spot. Only the first one after a portrait was hovered
+	// is saved, so that hovering a portrait again (leaveLabel) clears the spot.
+	setGameCursor(kCursorBig);
+	if (_labelSaveNext) {
+		showAction(kShowCelSave, labelSlot);
+		_savedLabelSlot = labelSlot;
+		_labelSaveNext = false;
+	} else {
+		showAction(kShowCel, labelSlot);
+	}
+}
+
+void TigerEngine::leaveLabel() {
+	setGameCursor(kCursorBig);
+	if (!_savedLabelSlot)
+		return;
+	showAction(kShowCelHide, _savedLabelSlot);
+	_labelSaveNext = true;
+}
+
+void TigerEngine::solve1Correct() {
+	stopTimer();
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	playScene("15F3.RTF");
+	showSolve2();
+}
+
+void TigerEngine::endWrongStep1() {
+	stopTimer();
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	playScene("15F2.RTF");
+	playScene("15F6.RTF");
+	_endLost = true;
+	showTitle();
+}
+
+void TigerEngine::endWrongStep2() {
+	stopTimer();
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	playScene("15F4.RTF");
+	playScene("15F6.RTF");
+	_endLost = true;
+	showTitle();
+}
+
+void TigerEngine::endWin() {
+	stopTimer();
+	_activeGadgets = nullptr;
+	_curScreen.clear();
+	playScene("15F5.RTF");
+	playScene("15E.RTF");
+	_endWon = true;
 	showTitle();
 }
 
