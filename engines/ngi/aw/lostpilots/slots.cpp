@@ -28,10 +28,9 @@ namespace NGI {
 
 namespace Lostpilots {
 
-// AwDlgCreditsMenu_open (447D10)
+// AwDlgCreditsMenu_open (447D10): the body is in dialogs.cpp
 int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
-	warning("STUB/untested: CDlgCreditsMenu::open (447D10)");
-	return 0;
+	return AwDlgCreditsMenu_open(this, deleteOnClose, parent);
 }
 
 // CFixedBeam_vf5 (406620)
