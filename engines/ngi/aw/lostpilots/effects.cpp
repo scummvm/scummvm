@@ -331,7 +331,32 @@ void CAnimatedObject::setStaticsOfMovement(int movementId) {
 
 // CAnimatedObject_playMovementSound (461F60)
 void CAnimatedObject::playMovementSound() {
-	warning("STUB/untested: CAnimatedObject::playMovementSound (461F60)");
+	// guard: the original reads the ani, the movement and the phase command without a test
+	if (!_ani || !_ani->currMovement() || !_ani->currMovement()->_curPhase)
+		return;
+
+	Command *cmd = _ani->currMovement()->_curPhase->getCommand();
+
+	if (!cmd || cmd->_cmd != 35)
+		return;
+
+	CScene *scene = getCurrentScene();
+	int volume = 0;
+	int pan = 0;
+
+	Scene_clampToViewport(scene, (int)_region._pos._x, (int)_region._pos._y, &volume, &pan);
+
+	if (cmd->_auxParam) {
+		const int id = cmd->_messageNum;
+
+		cmd->_messageNum = cmd->_auxParam;
+		cmd->_auxParam = id;
+	}
+
+	Popovich::SoundSlot *slot = soundCmd_execute(cmd, _queueId, volume, pan);
+
+	if (slot && _queueId)
+		scene->queueAddCommand(_queueId, slot);
 }
 
 // CAnimatedObject_startSound (462010)

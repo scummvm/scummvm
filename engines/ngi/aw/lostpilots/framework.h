@@ -199,7 +199,7 @@ Popovich::PSound *sound_findById(int id);
 int sound_playById(int id, int flags, int aniId, int aniCopyId);
 int sound_stopById(int id);
 // soundCmd_execute (48B160): the SOUND command of a queue; volume and pan -1 follow the ani
-int soundCmd_execute(Command *cmd, int aniId, int volume, int pan);
+Popovich::SoundSlot *soundCmd_execute(Command *cmd, int aniId, int volume, int pan);
 // the TGA textures of the .nl packs as 0xAARRGGBB surfaces (D3DX), null when missing
 Graphics::ManagedSurface *loadTga(Common::SeekableReadStream &stream);
 Graphics::ManagedSurface *loadTga(const Common::Path &name);

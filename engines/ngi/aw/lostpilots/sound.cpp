@@ -44,25 +44,22 @@ int sound_stopById(int id) {
 }
 
 // soundCmd_execute (48B160): the command id is the sound, +20 (z) 1 plays and 2 stops
-int soundCmd_execute(Command *cmd, int aniId, int volume, int pan) {
+Popovich::SoundSlot *soundCmd_execute(Command *cmd, int aniId, int volume, int pan) {
 	if (!g_ngi->_soundEnabled)
-		return 0;
+		return nullptr;
 
 	Popovich::PSound *sound = sound_findById(cmd->_messageNum);
 
 	if (!sound)
-		return 0;
+		return nullptr;
 
-	if (cmd->_z & 1) {
-		sound->play(cmd->_param, aniId, 0, volume, pan);
-
-		return 1;
-	}
+	if (cmd->_z & 1)
+		return sound->play(cmd->_param, aniId, 0, volume, pan);
 
 	if (cmd->_z & 2)
 		sound->stop();
 
-	return 0;
+	return nullptr;
 }
 
 } // End of namespace Lostpilots
