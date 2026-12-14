@@ -139,6 +139,8 @@ Common::Error GriffonEngine::run() {
 
 	Graphics::PixelFormat pixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0);
 	initGraphics(320, 240, &pixelFormat);
+	if (g_system->getScreenFormat() != pixelFormat)
+		return Common::kUnsupportedColorMode;
 
 	_mixer = g_system->getMixer();
 
