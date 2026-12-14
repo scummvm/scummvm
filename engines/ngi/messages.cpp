@@ -2037,9 +2037,15 @@ bool removeMessageHandler(int16 id, int pos) {
 		}
 
 		if (pos == -1 || curPos == pos) {
-			prevItem->nextItem = curItem->nextItem;
+			if (prevItem) {
+				prevItem->nextItem = curItem->nextItem;
+				updateMessageHandlerIndex(prevItem->nextItem, -1);
+			} else {
+				// removeMessageHandler (41E800): the head leaves
+				g_ngi->_messageHandlers = curItem->nextItem;
+			}
+
 			delete curItem;
-			updateMessageHandlerIndex(prevItem->nextItem, -1);
 
 			return true;
 		}
