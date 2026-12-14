@@ -252,23 +252,23 @@ void PSound::playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int 
 	setPanAndVolumeByStaticAni(slot);
 }
 
-// Sound_play (4289C0), 41EE20
-void PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
+// Sound_play (4289C0), 41EE20: the buffer that plays (null on the first play, which loads it)
+SoundSlot *PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
 	if (!_main._buffer) {
 		updateVolume();
 
 		if (!_main._buffer)
-			return;
+			return nullptr;
 
 		playSlot(_main, flags, aniId, aniCopyId, volume, pan);
 
-		return;
+		return nullptr;
 	}
 
 	if (!isPlaying(_main) && !_main._savedPos) {
 		playSlot(_main, flags, aniId, aniCopyId, volume, pan);
 
-		return;
+		return &_main;
 	}
 
 	int index = 0;
@@ -278,7 +278,7 @@ void PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
 			break;
 
 		if (++index >= slotCount())
-			return;
+			return nullptr;
 	}
 
 	SoundSlot &slot = _dups[index];
@@ -288,9 +288,11 @@ void PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
 		slot._buffer = _main._buffer;
 
 	if (!slot._buffer)
-		return;
+		return nullptr;
 
 	playSlot(slot, flags, aniId, aniCopyId, volume, pan);
+
+	return &slot;
 }
 
 // Sound_stop (428BB0)

@@ -84,7 +84,8 @@ public:
 	// Sound_free (428DC0), vtable slot 6
 	void free();
 	// Sound_play (4289C0), slot 7; 200601 (41EE20): volume and pan of the buffer, -1 follows the ani
-	void play(int flags, int aniId, int aniCopyId, int volume = -1, int pan = -1);
+	// returns the buffer that plays (the scene queues of 200601 keep it), null when there is none
+	SoundSlot *play(int flags, int aniId, int aniCopyId, int volume = -1, int pan = -1);
 	// Sound_stop (428BB0)
 	void stop();
 	// Sound_updatePanAll (428C30)
@@ -96,8 +97,12 @@ public:
 	// Sound_pause (429510), Sound_resume (429540)
 	void pause();
 	void resume();
-	/** The buffer plays now (the debug tools ask it) */
+
+	// the state and the IDirectSoundBuffer calls of a buffer (the debug tools ask isPlaying)
 	static bool isPlaying(const SoundSlot &slot);
+	static void setVolume(SoundSlot &slot, int volume);
+	static void setPan(SoundSlot &slot, int pan);
+	static void stopSlot(SoundSlot &slot);
 
 private:
 	// the duplicates in use: 30 from 200601
@@ -106,9 +111,6 @@ private:
 	void startSlot(SoundSlot &slot, int flags);
 	// the start of Sound_play for one buffer
 	void playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int volume, int pan);
-	static void setVolume(SoundSlot &slot, int volume);
-	static void setPan(SoundSlot &slot, int pan);
-	static void stopSlot(SoundSlot &slot);
 	static void applyMixer(SoundSlot &slot);
 	static bool slotPause(SoundSlot &slot);
 	static bool slotResume(SoundSlot &slot);
