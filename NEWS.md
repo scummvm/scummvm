@@ -47,6 +47,10 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Spell behaviour corrected.
    - Fixed several tavern bugs.
 
+ NGI:
+  - Multiple fixes to the Full Pipe logic and gameplay.
+  - Added support for Android and iOS releases of Full Pipe.
+
  SCUMM:
    - Added optional hotspot highlighting with object names.
    - Various fixes to Full Throttle bike fights.
