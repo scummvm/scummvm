@@ -32,8 +32,6 @@ namespace NGI {
 
 namespace {
 
-bool g_warnedOpaqueFills = false;
-
 // the surface of the decoded pictures: 0xAARRGGBB
 const Graphics::PixelFormat kPictureFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
 
@@ -97,11 +95,6 @@ bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Co
 	const bool opaqueFills = g_ngi->_gameVersion >= 200601;
 	const Graphics::ManagedSurface &picture = *bitmap._surface;
 
-	if (opaqueFills && !g_warnedOpaqueFills) {
-		warning("STUB/untested: Ngi32 200601 RLE fills");
-		g_warnedOpaqueFills = true;
-	}
-
 	if (bitmap._type == MKTAG('C', 'B', 0x80, 0x08)) {
 		const byte *data = bitmap._argbRle.data();
 		const byte *end = data + bitmap._argbRle.size();
@@ -130,7 +123,7 @@ bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Co
 
 				data += 4;
 
-				// sub_10003E70 for every pixel of the run, whatever its alpha is
+				// every pixel of the run, whatever its alpha is
 				if (visible) {
 					const uint pixelAlpha = blendMode ? ((pixel >> 24) * alpha) >> 8 : pixel >> 24;
 
