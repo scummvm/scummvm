@@ -176,6 +176,12 @@ int CHero::handleMessage(Command *cmd, int parId) {
 		return 0;
 
 	switch (cmd->_messageNum) {
+	case 36:
+		onKeyDown(cmd->_param);
+		return 1;
+	case 37:
+		onKeyUp(cmd->_param);
+		return 1;
 	case 103:
 		takeDamage(cmd->_auxParam, cmd->_invId);
 		return 1;
