@@ -1314,22 +1314,105 @@ int Scene_raycastCount(CScene *scene, const WinRect &rect, const char *className
 	return Scene_raycast(scene, rect.left, rect.top, rect.right, rect.bottom, className);
 }
 
-static void standin(const char *name) {
-	static Common::StringMap warned;
+// RectInRegion of the elliptic region (GDI): a pixel of the object rectangle lies in the ellipse
+static bool rectInEllipse(const WinRect &ellipse, const WinRect &rect) {
+	const double cx = (ellipse.left + ellipse.right) / 2.0;
+	const double cy = (ellipse.top + ellipse.bottom) / 2.0;
+	const double rx = (ellipse.right - ellipse.left) / 2.0;
+	const double ry = (ellipse.bottom - ellipse.top) / 2.0;
 
-	if (warned.contains(name))
-		return;
+	if (rect.right <= rect.left || rect.bottom <= rect.top || rx <= 0.0 || ry <= 0.0)
+		return false;
 
-	warned.setVal(name, "");
+	double px = cx;
+	double py = cy;
 
-	warning("STUB/untested: %s (stand-in)", name);
+	px = MAX<double>(rect.left + 0.5, MIN<double>(px, rect.right - 0.5));
+	py = MAX<double>(rect.top + 0.5, MIN<double>(py, rect.bottom - 0.5));
+
+	const double dx = (px - cx) / rx;
+	const double dy = (py - cy) / ry;
+
+	return dx * dx + dy * dy <= 1.0;
 }
 
-// Scene_moveObject (44DC20): the checked variant is 44D720
+// Scene_moveObject (44DC20): message 103 to the heroes in the ellipse, nearest first, until refused
 int Scene_moveObject(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects, CGameObject *source, int hitpoints, int a6, int a7) {
-	standin("Scene_moveObject (44DC20)");
+	int count = 0;
 
-	return 0;
+	// Scene_findObjectInRect (44BCB0): the objects outside of the ellipse leave the array
+	if (!scene->findObjectsInRect(rect, objects, "CHero", nullptr))
+		return 0;
+
+	for (uint i = 0; i < objects->size();) {
+		if (rectInEllipse(rect, CVisibleObject_getRect(static_cast<CVisibleObject *>((*objects)[i]))))
+			i++;
+		else
+			objects->remove_at(i);
+	}
+
+	if (objects->empty())
+		return 0;
+
+	Command cmd;
+
+	cmd._cmd = 17;
+	cmd._messageNum = 103;
+	cmd._excFlags = 0;
+
+	if (source)
+		cmd._param = source->getId();
+
+	cmd._auxParam = hitpoints;
+	cmd._invId = a6;
+
+	const int centerX = (rect.right + rect.left) / 2;
+	const int centerY = (rect.bottom + rect.top) / 2;
+
+	while (!objects->empty()) {
+		uint nearest = 0;
+		WinRect r = CVisibleObject_getRect(static_cast<CVisibleObject *>((*objects)[0]));
+		int best = ((r.top + r.bottom) / 2 - centerY) * ((r.top + r.bottom) / 2 - centerY) +
+				((r.left + r.right) / 2 - centerX) * ((r.left + r.right) / 2 - centerX);
+
+		for (uint i = 1; i < objects->size(); i++) {
+			r = CVisibleObject_getRect(static_cast<CVisibleObject *>((*objects)[i]));
+
+			const int dist = ((r.top + r.bottom) / 2 - centerY) * ((r.top + r.bottom) / 2 - centerY) +
+					((r.left + r.right) / 2 - centerX) * ((r.left + r.right) / 2 - centerX);
+
+			if (best > dist) {
+				best = dist;
+				nearest = i;
+			}
+		}
+
+		CGameObject *target = (*objects)[nearest];
+
+		count++;
+
+		r = CVisibleObject_getRect(static_cast<CVisibleObject *>(target));
+
+		const int dy = (r.top + r.bottom) / 2 - centerY;
+		const int dx = (r.left + r.right) / 2 - centerX;
+		const int absY = ABS(dy);
+		const int absX = ABS(dx);
+
+		cmd._sceneClickX = 0;
+		cmd._sceneClickY = 0;
+
+		if (absX > absY)
+			cmd._sceneClickX = dx / absX;
+		else if (absX < absY)
+			cmd._sceneClickY = dy / absY;
+
+		if (!target->handleMessage(&cmd, 0))
+			break;
+
+		objects->remove_at(nearest);
+	}
+
+	return count;
 }
 
 // the size of the scene (+528, +532)
