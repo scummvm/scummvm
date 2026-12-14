@@ -68,7 +68,7 @@ int CWalkerEnemy::serialize(GameVar *node, int save, int flag) {
 // CWalkerEnemy_vf6 (469E00)
 int CWalkerEnemy::handleMessage(Command *cmd, int parId) {
 	if (cmd->_cmd == 17 && cmd->_messageNum == 103) {
-		takeDamage(cmd->_param, 1);
+		takeDamage(cmd->_auxParam, 1);
 
 		return 1;
 	}
@@ -354,7 +354,7 @@ int CShooterEnemy::serialize(GameVar *node, int save, int flag) {
 // CWalkerEnemy_vf6 (469E00)
 int CShooterEnemy::handleMessage(Command *cmd, int parId) {
 	if (cmd->_cmd == 17 && cmd->_messageNum == 103) {
-		takeDamage(cmd->_param, 1);
+		takeDamage(cmd->_auxParam, 1);
 
 		return 1;
 	}
@@ -860,6 +860,546 @@ void CSearchRects::debugDraw(void *screen, const WinPoint *offset) {
 		vrtLine(11184720, 0xFFFFFFFF, right, bottom, left, bottom);
 		vrtLine(11184720, 0xFFFFFFFF, left, bottom, left, top);
 	}
+}
+
+// ---- CChasingEnemy ----
+
+// the flags of _enemyFlags that CChasingEnemy_vf9 prints (dword_50F5F8) and their names (4634F0)
+static const int kEnemyFlagValues[8] = { 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x40000000 };
+static const char *const kEnemyFlagNames[8] = {
+	"ENEMY_LEFT", "ENEMY_RIGHT", "ENEMY_WALKS", "ENEMY_ATTACKS", "ENEMY_LOOSES", "ENEMY_DIES", "ENEMY_DONTBEAT", "ENEMY_CHASING"
+};
+
+// CChasingEnemy_ctor (46B5A0)
+CChasingEnemy::CChasingEnemy() {
+	_categoryBits = 4;
+	_collideBits = -7;
+}
+
+// CChasingEnemy_vf5 (46BA60)
+int CChasingEnemy::serialize(GameVar *node, int save, int flag) {
+	CCharacter::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
+	_checkDelay = Serializable_getInt(node, "m_nCheckDelay");
+
+	if (flag) {
+		Serializable_loadArray(node, "m_aPathItems", _pathItems, flag);
+
+		GameVar *rects = findSubVar(node, Serializable_className("CSearchRects"), "m_SearchRects");
+
+		if (rects)
+			_searchRects.serialize(rects, 0, flag);
+	}
+
+	_delay = Serializable_getInt(node, "m_nDelay");
+	_enemyFlags = Serializable_getInt(node, "m_dwEnemyFlags");
+	_scanLimits = Serializable_getInt(node, "m_nScanLimits");
+
+	if (!_enemyFlags)
+		setDefaults();
+
+	if (!_scanLimits)
+		_scanLimits = 400;
+
+	if (!_checkDelay)
+		_checkDelay = 500;
+
+	return _checkDelay;
+}
+
+// CChasingEnemy_vf6 (46CA70)
+int CChasingEnemy::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd != 17)
+		return 0;
+
+	if (cmd->_messageNum != 100) {
+		if (cmd->_messageNum == 103) {
+			takeDamage(cmd->_auxParam, cmd->_invId);
+
+			return 1;
+		}
+
+		if (cmd->_messageNum != 105)
+			return 0;
+	}
+
+	activate(0);
+
+	return 1;
+}
+
+// CChasingEnemy_vf8 (46C0F0)
+int CChasingEnemy::update(int ms) {
+	CCharacter::update(ms);
+
+	if (_delay > 0)
+		_delay -= ms;
+
+	if (!(_enemyFlags & 0x130)) {
+		if (!(_enemyFlags & 8)) {
+			CGameObject *target = _chaseTarget;
+
+			if (!target)
+				target = _pathTarget;
+
+			_curTarget = target;
+
+			WinPoint pos;
+
+			getPosition(&pos);
+
+			// guard: the target may be missing
+			if (target) {
+				int movementId = 0;
+				bool turn = false;
+
+				if ((double)pos.x < target->_region.getOrigin()._x) {
+					if (_enemyFlags & 1) {
+						_enemyFlags = (_enemyFlags & ~3) | 2;
+						resetToStatics();
+						movementId = getMoveId(2, 0);
+						turn = true;
+					} else if (!hasMovement() && (_enemyFlags & 4)) {
+						movementId = getMoveId(2, 0);
+						turn = true;
+					}
+				} else if ((double)pos.x > _curTarget->_region.getOrigin()._x) {
+					if (_enemyFlags & 2) {
+						_enemyFlags = (_enemyFlags & ~3) | 1;
+						resetToStatics();
+						movementId = getMoveId(1, 0);
+						turn = true;
+					} else if (!hasMovement() && (_enemyFlags & 4)) {
+						movementId = getMoveId(1, 0);
+						turn = true;
+					}
+				}
+
+				if (turn && movementId && (_enemyFlags & 4)) {
+					setStaticsOfMovement(movementId);
+					startMovement(movementId);
+				}
+			}
+
+			if (!_chaseTarget) {
+				getPosition(&pos);
+
+				if (_curTarget && _curTarget->_region.hitTest(pos.x, pos.y))
+					switchPathTarget();
+			}
+
+			if (_delay <= 0 || (_enemyFlags & 0x40000000) || _delay > _checkDelay) {
+				_chaseTarget = findChaseTarget();
+
+				if (_chaseTarget) {
+					_enemyFlags |= 0x40000000;
+				} else {
+					_enemyFlags &= ~0x40000000;
+
+					if (_delay <= 0)
+						_delay = _checkDelay;
+				}
+			}
+		}
+
+		if (_chaseTarget || (_enemyFlags & 8)) {
+			if (_enemyFlags & 8) {
+				if (hasMovement()) {
+					Command *cmd = _ani->currMovement()->_curPhase->getCommand();
+
+					if (cmd && cmd->_cmd == 17 && cmd->_messageNum == 106 && _delay <= 0)
+						strike();
+				} else {
+					_enemyFlags &= ~8;
+				}
+			} else if (canAttack()) {
+				_enemyFlags &= ~4;
+
+				if (hasMovement()) {
+					const uint16 id = _ani->currMovement()->_id;
+
+					if (id != (uint16)getMoveId(4, 0) && id != (uint16)getMoveId(5, 0))
+						resetToStatics();
+				} else {
+					setStatics(getMoveId(((_enemyFlags & 1) == 0) | 0xA, 0));
+				}
+
+				if (_delay <= 0) {
+					_enemyFlags |= 8;
+
+					const int movementId = (_enemyFlags & 1) ? getMoveId(4, 0) : getMoveId(5, 0);
+
+					setStaticsOfMovement(movementId);
+					playMovement(movementId, 0);
+				}
+			} else {
+				// guard: the chase target may be missing
+				if (_chaseTolerance == -1 || !_chaseTarget
+						|| ABS((int)(_chaseTarget->_region.getOrigin()._x - _curState._pos.x)) > _chaseTolerance) {
+					_enemyFlags |= 0x40000004;
+
+					if (!hasMovement()) {
+						const int movementId = (_enemyFlags & 1) ? getMoveId(1, 0) : getMoveId(2, 0);
+
+						setStaticsOfMovement(movementId);
+						startMovement(movementId);
+					}
+				} else {
+					_enemyFlags |= 0x40000000;
+				}
+			}
+		} else {
+			_enemyFlags |= 4;
+		}
+
+		return _enemyFlags;
+	}
+
+	if (_enemyFlags & 0x10) {
+		if (_abortFrame != -1 && _curFrame > _abortFrame && findChaseTarget())
+			resetToStatics();
+
+		if (!hasMovement())
+			_enemyFlags &= ~0x10;
+	} else if (_enemyFlags & 0x20) {
+		if (!hasMovement()) {
+			onDeathEnd();
+			removeFromProject();
+		}
+	}
+
+	return _enemyFlags;
+}
+
+// CChasingEnemy_vf9 (46CAC0)
+int CChasingEnemy::debugDraw(void *screen, WinPoint *offset) {
+	CCharacter::debugDraw(screen, offset);
+
+	WinRect rect = Region_getBoundsRect(this);
+	const WinPoint topLeft = Region_getTopLeft(this);
+
+	rect.left += offset->x;
+	rect.right += offset->x;
+	rect.top += offset->y;
+	rect.bottom += offset->y;
+
+	const int startX = offset->x + topLeft.x;
+	const int startY = topLeft.y + offset->y;
+
+	if (_enemyFlags & 1) {
+		const int x = rect.left - _attackLimits;
+
+		vrtLine(16711680, 0xFFFFFFFF, x, rect.top, x, rect.bottom);
+	} else if (_enemyFlags & 2) {
+		const int x = rect.right + _attackLimits;
+
+		vrtLine(16711680, 0xFFFFFFFF, x, rect.top, x, rect.bottom);
+	}
+
+	if (_enemyFlags & 1) {
+		const int x = rect.left - _scanLimits;
+
+		vrtLine(16711680, 1073692671, x, rect.top, x, rect.bottom);
+	} else if (_enemyFlags & 2) {
+		const int x = rect.right + _scanLimits;
+
+		vrtLine(16711680, 1073692671, x, rect.top, x, rect.bottom);
+	}
+
+	for (uint i = 0; i < _pathObjects.size(); i++) {
+		int color = 255;
+
+		if (i <= 3)
+			color = (i < 2) ? 16711680 : 65280;
+
+		WinPoint pos;
+
+		static_cast<CPhysicalObject *>(_pathObjects[i])->getPosition(&pos);
+		vrtLine(color, 0xFFFFFFFF, startX, startY, offset->x + pos.x, offset->y + pos.y);
+	}
+
+	drawText(Common::String::format("nCurHitpoints=%i", _curHitpoints).c_str(), rect.left, rect.top - 10);
+	drawText(Common::String::format("nDelay=%i", _delay).c_str(), rect.left, rect.top - 20);
+
+	Common::String flags;
+
+	for (int i = 0; i < 8; i++) {
+		if (kEnemyFlagValues[i] & _enemyFlags)
+			flags += Common::String(kEnemyFlagNames[i]) + " ";
+	}
+
+	drawText(flags.c_str(), rect.left, rect.top - 30);
+	_searchRects.debugDraw(screen, offset);
+
+	return 0;
+}
+
+// CChasingEnemy_vf13 (46BF40)
+int CChasingEnemy::postLoad() {
+	const int result = CCharacter::postLoad();
+
+	if (_enemyFlags & 0x40000000) {
+		_chaseTarget = findChaseTarget();
+
+		if (!_chaseTarget)
+			_enemyFlags = (_enemyFlags & ~0x40000004) | 4;
+	}
+
+	for (uint i = 0; i < _pathItems.size(); i++)
+		_pathObjects.push_back(Scene_getChildById(getCurrentScene(), static_cast<CStaticGameObject *>(_pathItems[i])->getId()));
+
+	// guard: the exe reads the path objects 2 and 3 unchecked
+	if (_pathObjects.size() > 3 && _pathObjects[2] && _pathObjects[3]) {
+		WinPoint pos;
+
+		static_cast<CPhysicalObject *>(_pathObjects[2])->getPosition(&pos);
+		_leftBound = pos.x;
+		static_cast<CPhysicalObject *>(_pathObjects[3])->getPosition(&pos);
+		_rightBound = pos.x;
+	}
+
+	startPathWalk();
+
+	_searchRects._owner = this;
+
+	for (uint i = 0; i < _searchRects._rects.size(); i++)
+		static_cast<CSearchRect *>(_searchRects._rects[i])->_owner = this;
+
+	return result;
+}
+
+// CChasingEnemy_vf23 (46C6A0)
+int CChasingEnemy::afterMove(int ms) {
+	CPhysicalObject::afterMove(ms);
+
+	if (!(_enemyFlags & 4) || (_enemyFlags & 0x130) || (_enemyFlags & 8)) {
+		stop();
+
+		return 0;
+	}
+
+	const CFloatPoint pos(_curState._pos.x, _curState._pos.y, _curState._pos.z);
+	CFloatPoint direction;
+
+	// guard: the targets may be missing
+	if (_enemyFlags & 0x40000000) {
+		if (_chaseTarget)
+			direction = _chaseTarget->_region.getOrigin().sub(pos);
+
+		if (_chaseTolerance != -1 && ABS((int)direction._x) < _chaseTolerance) {
+			_enemyFlags &= ~4;
+			resetToStatics();
+			setStatics(getMoveId(((_enemyFlags & 1) == 0) | 0xA, 0));
+		}
+	} else if (_pathTarget) {
+		direction = _pathTarget->_region.getOrigin().sub(pos);
+	}
+
+	direction.normalize();
+	direction.scaleSelf((double)_goForce);
+
+	const double *vel = odeBodyGetLinearVel(_body);
+	CFloatPoint force = direction.sub(CFloatPoint(vel[0], vel[1], vel[2]));
+
+	force.scaleSelf(100.0);
+	odeBodyAddForce(_body, force._x, 0.0, 0.0);
+
+	return 0;
+}
+
+// CChasingEnemy_vf26 (46C970)
+int CChasingEnemy::takeDamage(int damage, int type) {
+	if (_enemyFlags & 0x20)
+		return 0;
+
+	if (_scanLimits < 700)
+		_scanLimits = 700;
+
+	_curHitpoints -= damage;
+	_delay = 1;
+	resetToStatics();
+
+	int movementId = damage;
+
+	if (_curHitpoints <= 0) {
+		_enemyFlags = (_enemyFlags & ~0x2C) | 0x20;
+
+		if (_enemyFlags & 1)
+			movementId = getMoveId(8, 0);
+		else if (_enemyFlags & 2)
+			movementId = getMoveId(9, 0);
+	} else {
+		_enemyFlags = (_enemyFlags & ~0x1C) | 0x10;
+
+		if (_enemyFlags & 1)
+			movementId = getMoveId(6, 0);
+		else if (_enemyFlags & 2)
+			movementId = getMoveId(7, 0);
+	}
+
+	setStaticsOfMovement(movementId);
+	playMovement(movementId, 0);
+
+	return 1;
+}
+
+// CChasingEnemy_vf31 (46CED0)
+int CChasingEnemy::canAttack() {
+	// guard: the chase target may be missing
+	if (!_chaseTarget)
+		return 0;
+
+	WinRect rect = Region_getBoundsRect(this);
+
+	rect.left -= _attackLimits;
+	rect.right += _attackLimits;
+
+	WinRect out;
+
+	return intersectRect(Region_getBoundsRect(_chaseTarget), rect, &out);
+}
+
+// CChasingEnemy_vf32 (46CDC0)
+int CChasingEnemy::strike() {
+	WinRect rect;
+	WinPoint pos;
+
+	if (_enemyFlags & 1) {
+		getRect(&rect);
+		getPosition(&pos);
+		Scene_findPhysObjectInRect(getCurrentScene(), rect.left - _attackLimits, rect.top, pos.x, rect.bottom, this, _attackHitpoints, 1, -1);
+	} else if (_enemyFlags & 2) {
+		getRect(&rect);
+		getPosition(&pos);
+		Scene_findPhysObjectInRect(getCurrentScene(), pos.x, rect.top, _attackLimits + rect.right, rect.bottom, this, _attackHitpoints, 1, -1);
+	}
+
+	_delay = _attackDelayMax;
+	_enemyFlags &= ~8;
+
+	return _enemyFlags;
+}
+
+// CChasingEnemy_vf33 (46D140)
+CGameObject *CChasingEnemy::switchPathTarget() {
+	// guard: the path objects may be missing
+	if (_pathObjects.size() < 2)
+		return nullptr;
+
+	if (_pathTarget == _pathObjects[0])
+		_pathTarget = _pathObjects[1];
+	else if (_pathTarget == _pathObjects[1])
+		_pathTarget = _pathObjects[0];
+
+	return _pathObjects[1];
+}
+
+// CChasingEnemy_vf34 (46CF40)
+CGameObject *CChasingEnemy::findChaseTarget() {
+	if (!_chaseTarget && !isInActiveArea())
+		return nullptr;
+
+	CScene *scene = getCurrentScene();
+	bool full = _curHitpoints == _maxHitpoints;
+	CGameObject *result = reinterpret_cast<CGameObject *>(1);
+
+	do {
+		if (!full && !result)
+			full = true;
+
+		int direction = (_enemyFlags & 1) ? -1 : 1;
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		const int y = _checkOffsetY + pos.y;
+		int x = pos.x;
+
+		for (int i = 0; i < 2; i++) {
+			int covered = 0;
+
+			if (_scanLimits >= 0) {
+				for (;;) {
+					if (x < _leftBound && direction == -1)
+						x = _leftBound;
+					else if (x > _rightBound && direction == 1)
+						x = _rightBound;
+
+					CGameObject *object = scene->findObjectInCell(x, y, nullptr, this, 2);
+
+					if (object) {
+						int from[2];
+
+						getPosition(&pos);
+						from[0] = pos.x;
+						getPosition(&pos);
+						from[1] = _checkOffsetY + pos.y;
+
+						if (!Scene_regionOfObjects(scene, from, x, _categoryBits))
+							return nullptr;
+
+						if (full || (static_cast<CHero *>(object)->_heroFlags & 0x80000))
+							return object;
+					}
+
+					if ((x != _leftBound || direction != -1) && (x != _rightBound || direction != 1)) {
+						x += 50 * direction;
+						covered += 50;
+
+						if (covered <= _scanLimits)
+							continue;
+					}
+
+					break;
+				}
+			}
+
+			direction = -direction;
+			getPosition(&pos);
+			x = pos.x;
+		}
+
+		result = _searchRects.findNearest(full ? 0 : 0x80000);
+
+		if (result)
+			return result;
+	} while (!full);
+
+	return nullptr;
+}
+
+// CChasingEnemy_vf36 (4079C0)
+void CChasingEnemy::setDefaults() {
+	_enemyFlags = 5;
+}
+
+// CChasingEnemy_vf37 (46C060)
+int CChasingEnemy::startPathWalk() {
+	Movement *movement = _ani ? _ani->currMovement() : nullptr;
+
+	// guard: the path objects may be missing
+	if (_pathObjects.size() < 2)
+		return _enemyFlags;
+
+	int result = _enemyFlags;
+
+	if (_enemyFlags & 1) {
+		if (!movement && !(_enemyFlags & 0x100))
+			result = startMovement(getMoveId(1, 0));
+
+		_pathTarget = _pathObjects[0];
+	} else {
+		if (!movement && (_enemyFlags & 4) && !(_enemyFlags & 0x100))
+			result = startMovement(getMoveId(2, 0));
+
+		_pathTarget = _pathObjects[1];
+	}
+
+	return result;
 }
 
 } // End of namespace Lostpilots

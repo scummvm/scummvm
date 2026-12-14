@@ -87,91 +87,14 @@ int CLoopsDebugger::afterMove(int ms) {
 	return 0;
 }
 
-// CChasingEnemy_vf5 (46BA60)
-int CChasingEnemy::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CChasingEnemy::serialize (46BA60)");
-	return 0;
-}
-
-// CChasingEnemy_vf6 (46CA70)
-int CChasingEnemy::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CChasingEnemy::handleMessage (46CA70)");
-	return 0;
-}
-
-// CChasingEnemy_vf8 (46C0F0)
-int CChasingEnemy::update(int ms) {
-	warning("STUB/untested: CChasingEnemy::update (46C0F0)");
-	return 0;
-}
-
-// CChasingEnemy_vf9 (46CAC0)
-int CChasingEnemy::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CChasingEnemy::debugDraw (46CAC0)");
-	return 0;
-}
-
-// CChasingEnemy_vf13 (46BF40)
-int CChasingEnemy::postLoad() {
-	warning("STUB/untested: CChasingEnemy::postLoad (46BF40)");
-	return 0;
-}
-
 // CChasingEnemy_clone (405A90)
 CGameObject *CChasingEnemy::clone() {
 	warning("STUB/untested: CChasingEnemy::clone (405A90)");
 	return nullptr;
 }
 
-// CChasingEnemy_vf23 (46C6A0)
-int CChasingEnemy::afterMove(int ms) {
-	warning("STUB/untested: CChasingEnemy::afterMove (46C6A0)");
-	return 0;
-}
-
-// CChasingEnemy_vf26 (46C970)
-int CChasingEnemy::takeDamage(int damage, int type) {
-	warning("STUB/untested: CChasingEnemy::takeDamage (46C970)");
-	return 0;
-}
-
-// CChasingEnemy_vf31 (46CED0)
-int CChasingEnemy::canAttack() {
-	warning("STUB/untested: CChasingEnemy::canAttack (46CED0)");
-	return 0;
-}
-
-// CChasingEnemy_vf32 (46CDC0)
-int CChasingEnemy::strike() {
-	warning("STUB/untested: CChasingEnemy::strike (46CDC0)");
-	return 0;
-}
-
-// CChasingEnemy_vf33 (46D140)
-void *CChasingEnemy::switchPathTarget() {
-	warning("STUB/untested: CChasingEnemy::switchPathTarget (46D140)");
-	return nullptr;
-}
-
-// CChasingEnemy_vf34 (46CF40)
-int CChasingEnemy::findChaseTarget() {
-	warning("STUB/untested: CChasingEnemy::findChaseTarget (46CF40)");
-	return 0;
-}
-
 // nullsub_2 (403E10)
 int CChasingEnemy::onDeathEnd() {
-	return 0;
-}
-
-// CChasingEnemy_vf36 (4079C0)
-void CChasingEnemy::setDefaults() {
-	warning("STUB/untested: CChasingEnemy::setDefaults (4079C0)");
-}
-
-// CChasingEnemy_vf37 (46C060)
-int CChasingEnemy::startPathWalk() {
-	warning("STUB/untested: CChasingEnemy::startPathWalk (46C060)");
 	return 0;
 }
 

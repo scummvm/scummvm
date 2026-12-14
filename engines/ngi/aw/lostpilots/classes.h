@@ -1177,11 +1177,57 @@ public:
 };
 // ---- end CLoc1Guard ----
 
+// ---- CSearchRect ----
+// base CFloatRect, size 0x30, vtable 0x4f7cd8, create 0x46d170
+class CSearchRect : public CFloatRect {
+	LP_RUNTIME_CLASS()
+public:
+	CGameObject *_owner = nullptr;	// +40: the object whose position the nearest search measures from
+
+	CGameObject *findNearest(int mask);	// CSearchRect_findNearest (46D320)
+
+	virtual int serialize(GameVar *node, int save, int flag); // CSearchRect_vf5 (46D300)
+};
+// ---- end CSearchRect ----
+
+// ---- CSearchRects ----
+// base CSerializable, size 0x1C, vtable 0x4f7cf0, create 0x46d4a0
+class CSearchRects : public CSerializable {
+	LP_RUNTIME_CLASS()
+public:
+	Common::Array<CSerializable *> _rects;	// +4 CObArray of CSearchRect
+	CGameObject *_owner = nullptr;			// +24
+
+	CGameObject *findNearest(int mask);					// CSearchRects_findNearest (46D9C0)
+	void debugDraw(void *screen, const WinPoint *offset);		// CSearchRects_debugDraw (46D8A0)
+
+	virtual int serialize(GameVar *node, int save, int flag); // CSearchRects_vf5 (46D620)
+};
+// ---- end CSearchRects ----
+
 // ---- CChasingEnemy ----
 // base CCharacter, size 0x2E8, vtable 0x4f7c2c, create 0x46b520
 class CChasingEnemy : public CCharacter {
 	LP_RUNTIME_CLASS()
 public:
+	int _attackDelayMax = 0;				// +624
+	int _checkDelay = 0;				// +628
+	Common::Array<CSerializable *> _pathItems;	// +632 CObArray of CPathItem
+	int _delay = 0;				// +652
+	int _enemyFlags = 0;				// +656
+	CGameObject *_curTarget = nullptr;		// +660
+	CGameObject *_pathTarget = nullptr;		// +664
+	CGameObject *_chaseTarget = nullptr;		// +668
+	Common::Array<CGameObject *> _pathObjects;	// +672 the scene objects of m_aPathItems
+	int _leftBound = 0;				// +692
+	int _rightBound = 0;				// +696
+	int _scanLimits = 0;				// +700
+	int _chaseTolerance = 10;			// +704
+	int _abortFrame = -1;				// +708
+	CSearchRects _searchRects;			// +712
+
+	CChasingEnemy();				// CChasingEnemy_ctor (46B5A0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CChasingEnemy_vf5 (46BA60)
 	virtual int handleMessage(Command *cmd, int parId); // CChasingEnemy_vf6 (46CA70)
 	virtual int update(int ms); // CChasingEnemy_vf8 (46C0F0)
@@ -1192,8 +1238,8 @@ public:
 	virtual int takeDamage(int damage, int type); // CChasingEnemy_vf26 (46C970)
 	virtual int canAttack(); // CChasingEnemy_vf31 (46CED0)
 	virtual int strike(); // CChasingEnemy_vf32 (46CDC0)
-	virtual void *switchPathTarget(); // CChasingEnemy_vf33 (46D140)
-	virtual int findChaseTarget(); // CChasingEnemy_vf34 (46CF40)
+	virtual CGameObject *switchPathTarget(); // CChasingEnemy_vf33 (46D140)
+	virtual CGameObject *findChaseTarget(); // CChasingEnemy_vf34 (46CF40)
 	virtual int onDeathEnd(); // nullsub_2 (403E10)
 	virtual void setDefaults(); // CChasingEnemy_vf36 (4079C0)
 	virtual int startPathWalk(); // CChasingEnemy_vf37 (46C060)
@@ -2782,34 +2828,6 @@ public:
 	virtual int takeDamage(int damage, int type); // CWalkerEnemy_vf26 (46A560)
 };
 // ---- end CWalkerEnemy ----
-
-// ---- CSearchRect ----
-// base CFloatRect, size 0x30, vtable 0x4f7cd8, create 0x46d170
-class CSearchRect : public CFloatRect {
-	LP_RUNTIME_CLASS()
-public:
-	CGameObject *_owner = nullptr;	// +40: the object whose position the nearest search measures from
-
-	CGameObject *findNearest(int mask);	// CSearchRect_findNearest (46D320)
-
-	virtual int serialize(GameVar *node, int save, int flag); // CSearchRect_vf5 (46D300)
-};
-// ---- end CSearchRect ----
-
-// ---- CSearchRects ----
-// base CSerializable, size 0x1C, vtable 0x4f7cf0, create 0x46d4a0
-class CSearchRects : public CSerializable {
-	LP_RUNTIME_CLASS()
-public:
-	Common::Array<CSerializable *> _rects;	// +4 CObArray of CSearchRect
-	CGameObject *_owner = nullptr;			// +24
-
-	CGameObject *findNearest(int mask);					// CSearchRects_findNearest (46D9C0)
-	void debugDraw(void *screen, const WinPoint *offset);		// CSearchRects_debugDraw (46D8A0)
-
-	virtual int serialize(GameVar *node, int save, int flag); // CSearchRects_vf5 (46D620)
-};
-// ---- end CSearchRects ----
 
 // ---- CDialogSequence ----
 // base CSerializable, size 0x24, vtable 0x4f7d1c, create 0x46da90
