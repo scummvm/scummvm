@@ -32,22 +32,6 @@ namespace NGI {
 
 namespace Lostpilots {
 
-static void standin(const char *name) {
-	static Common::StringMap warned;
-
-	if (warned.contains(name))
-		return;
-
-	warned.setVal(name, "");
-
-	warning("STUB/untested: %s (stand-in)", name);
-}
-
-int CMovementId_getId(CMovementId *movement) {
-	standin("CMovementId +8");
-	return 0;
-}
-
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member) {
 	const char *name = Serializable_memberName(member);

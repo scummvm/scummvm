@@ -94,43 +94,8 @@ void CDxAnimatedObject_getFrameSize(CDxAnimatedObject *dxAni, float *size) {
 	warning("STUB/untested: CDxAnimatedObject_getFrameSize");
 }
 
-int CHero_addInvItem(CHero *hero, CAwInvItem *item) {
-	warning("STUB/untested: CHero_addInvItem");
-	return 0;
-}
-
-int CHero_cycleInvItem(CHero *hero, int step) {
-	warning("STUB/untested: CHero_cycleInvItem");
-	return 0;
-}
-
-CAwInvItem *CHero_getCurInvItem(CHero *hero) {
-	warning("STUB/untested: CHero_getCurInvItem");
-	return nullptr;
-}
-
-int CHero_removeInvItemById(CHero *hero, CAwInvItem *item) {
-	warning("STUB/untested: CHero_removeInvItemById");
-	return 0;
-}
-
-CAwInvItem *CHero_getInvItem(CHero *hero, int slot) {
-	warning("STUB/untested: CHero_getInvItem");
-	return nullptr;
-}
-
-int CHero_getCurSlot(CHero *hero) {
-	warning("STUB/untested: CHero_getCurSlot");
-	return 0;
-}
-
 void CHero_drawIcon(CHero *hero, int x, int y, int flag) {
 	warning("STUB/untested: CHero_drawIcon");
-}
-
-int CCharacter_getHitpoints(CCharacter *character) {
-	warning("STUB/untested: CCharacter_getHitpoints");
-	return 0;
 }
 
 // ExCommand_initFromXml (418BD0)

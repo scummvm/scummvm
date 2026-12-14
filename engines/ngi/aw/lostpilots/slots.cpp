@@ -1808,63 +1808,9 @@ int CSlugaLine::onContact(CCollision *info) {
 	return 0;
 }
 
-// CBullet_vf5 (470300)
-int CBullet::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CBullet::serialize (470300)");
-	return 0;
-}
-
-// CBullet_vf8 (470560)
-int CBullet::update(int ms) {
-	warning("STUB/untested: CBullet::update (470560)");
-	return 0;
-}
-
-// CBullet_vf9 (470500)
-int CBullet::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CBullet::debugDraw (470500)");
-	return 0;
-}
-
-// CBullet_vf18 (4704E0)
-int CBullet::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CBullet::draw (4704E0)");
-	return 0;
-}
-
-// CBullet_vf22 (470520)
-int CBullet::attachBody(PhysWorld *a1) {
-	warning("STUB/untested: CBullet::attachBody (470520)");
-	return 0;
-}
-
-// CBullet_vf23 (4705D0)
-int CBullet::afterMove(int ms) {
-	warning("STUB/untested: CBullet::afterMove (4705D0)");
-	return 0;
-}
-
-// CBullet_vf24 (4706D0)
-int CBullet::onContact(CCollision *info) {
-	warning("STUB/untested: CBullet::onContact (4706D0)");
-	return 0;
-}
-
 // CBullet_vf29 (470190)
 int CBullet::assign(void *src) {
 	warning("STUB/untested: CBullet::assign (470190)");
-	return 0;
-}
-
-// CBullet_vf30 (470700)
-int CBullet::isOutOfRange() {
-	warning("STUB/untested: CBullet::isOutOfRange (470700)");
-	return 0;
-}
-
-// CShefBullet_vf30 (4028E0)
-int CShefBullet::isOutOfRange() {
-	warning("STUB/untested: CShefBullet::isOutOfRange (4028E0)");
 	return 0;
 }
 
@@ -1901,12 +1847,6 @@ int CCharacter::draw(void *screen, const WinPoint *offset) {
 // CCharacter_vf22 (464830)
 int CCharacter::attachBody(PhysWorld *a1) {
 	warning("STUB/untested: CCharacter::attachBody (464830)");
-	return 0;
-}
-
-// CCharacter_vf29 (4647A0)
-int CCharacter::getMoveId(int role, int reverse) {
-	warning("STUB/untested: CCharacter::getMoveId (4647A0)");
 	return 0;
 }
 
@@ -2283,51 +2223,9 @@ int CHeroKollega::copyStateFrom(void *a1) {
 	return 0;
 }
 
-// Ladder_serialize (454C60)
-int CLadder::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLadder::serialize (454C60)");
-	return 0;
-}
-
-// Ladder_clone (454BB0)
-CGameObject *CLadder::clone() {
-	warning("STUB/untested: CLadder::clone (454BB0)");
-	return nullptr;
-}
-
-// CPathItem_vf5 (469680)
-int CPathItem::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPathItem::serialize (469680)");
-	return 0;
-}
-
-// CPathItem_vf8 (4699B0)
-int CPathItem::update(int ms) {
-	warning("STUB/untested: CPathItem::update (4699B0)");
-	return 0;
-}
-
 // CPathItem_vf9 (469810)
 int CPathItem::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CPathItem::debugDraw (469810)");
-	return 0;
-}
-
-// CPathItem_clone (469580)
-CGameObject *CPathItem::clone() {
-	warning("STUB/untested: CPathItem::clone (469580)");
-	return nullptr;
-}
-
-// CMovementId_vf5 (469B00)
-int CMovementId::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CMovementId::serialize (469B00)");
-	return 0;
-}
-
-// CDialogSequence_vf5 (46DBA0)
-int CDialogSequence::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CDialogSequence::serialize (46DBA0)");
 	return 0;
 }
 

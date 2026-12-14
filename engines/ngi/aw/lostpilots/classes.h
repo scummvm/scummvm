@@ -73,6 +73,9 @@ struct ClassInfo;
 class CScene;
 class CAwModalObject;
 class CAwInvStock;
+class CAwInvItem;
+class CDialogSequence;
+class CCharacter;
 class CDxMovement;
 class CRepository;
 class CRegion;
@@ -851,6 +854,19 @@ public:
 class CBullet : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _bulletSpeedX = 0;	// +472: m_ptSpeed
+	int _bulletSpeedY = 0;	// +476
+	int _startX = 0;	// +480: the position at the start (CBullet_vf5 load with flag)
+	int _startY = 0;	// +484
+	int _state = 0;		// +488: 0 flying, 1 exploding
+	int _idMoveFly = 0;	// +492: m_nIdMoveFly
+	int _idMoveExplode = 0;	// +496: m_nIdMoveExplode
+	int _attackHitpoints = 0; // +500: m_nAttackHitpoints
+	int _idExplodeSnd = 0;	// +504: m_nIdExplodeSnd
+
+	CBullet();
+	void explode(CGameObject *other); // CBullet_explode (470790)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CBullet_vf5 (470300)
 	virtual int update(int ms); // CBullet_vf8 (470560)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CBullet_vf9 (470500)
@@ -877,6 +893,48 @@ public:
 class CCharacter : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	// a behaviour entry (20 bytes, +0 id, +8 delay, +12 percent, +16 flags) and a group (16 bytes)
+	struct BehaviorEntry {
+		int _id;
+		int _unused;
+		uint32 _delay;
+		uint32 _percent;
+		int _flags;
+	};
+	struct BehaviorGroup {
+		int _id;
+		int _flags;
+		Common::Array<BehaviorEntry> _entries;
+	};
+
+	int _curHitpoints = 0;		// +472: m_nCurHitpoints
+	int _goForce = 0;		// +476: m_nGoForce
+	int _jumpForce = 0;		// +480
+	int _jumpVel = 0;		// +484
+	int _ladderForce = 0;		// +488
+	int _maxHitpoints = 0;		// +492
+	int _attackHitpoints = 0;	// +496
+	int _attackLimits = 0;		// +500
+	int _checkOffsetX = 0;		// +504: m_ptCheckOffset
+	int _checkOffsetY = 0;		// +508
+	Common::Array<CMovementId *> _moveIds; // +512: m_aMoveIds
+	Common::Array<BehaviorGroup> _behavior; // +532: m_aBehavior
+	int _curGroup = 0;		// +560: the statics id of the behaviour
+	int _behaviorCount = 0;		// +564
+	uint32 _minTrigger = 0;		// +568
+	int _behaviorFlags = 0;		// +572
+	int _curGroupIndex = -1;	// +576
+	Common::Array<CRegion *> _geoms; // +596: m_aGeoms
+	void *_dialog = nullptr;	// +612: the dialog part
+	void *_dialogItem = nullptr;	// +616
+
+	CCharacter();
+	~CCharacter();
+	void resetBehavior();			// CCharacter_resetBehavior (465260)
+	uint32 getMinBehaviorValue() const;	// CCharacter_getMinBehaviorValue (4654D0)
+	void clearDialog();			// CCharacter_clearDialog (465890)
+	bool dialogFlag0Clear() const;		// CCharacter_dialogFlag0Clear (465880)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CCharacter_vf5 (463AB0)
 	virtual int update(int ms); // CCharacter_vf8 (464520)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CCharacter_vf9 (464560)
@@ -893,6 +951,20 @@ public:
 class CHero : public CCharacter {
 	LP_RUNTIME_CLASS()
 public:
+	CAwInvItem *_inv[4];		// +628: the inventory slots
+	int _curSlot = 0;		// +644
+	CAnimatedObject _hud;		// +648: the HUD object
+	int _heroFlags = 6;		// +976: the state flags
+	int _idIconLive = 0;		// +984: m_nIdIconLive
+	int _idIconDead = 0;		// +988: m_nIdIconDead
+
+	CHero();
+	CAwInvItem *getInvItem(int slot) const;	// CHero_getInvItem (4684E0)
+	int addInvItem(const CAwInvItem *item);	// CHero_addInvItem (4683F0)
+	int removeInvItem(int slot);		// CHero_removeInvItem (468500)
+	int removeInvItemById(const CAwInvItem *item); // CHero_removeInvItemById (468580)
+	int cycleInvItem(int step);		// CHero_cycleInvItem (4685B0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CHero_vf5 (465E50)
 	virtual int handleMessage(Command *cmd, int parId); // CHero_vf6 (4664A0)
 	virtual int update(int ms); // CHero_vf8 (4665C0)
@@ -1944,6 +2016,8 @@ public:
 class CLadder : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	CLadder();
+
 	virtual int serialize(GameVar *node, int save, int flag); // Ladder_serialize (454C60)
 	virtual CGameObject *clone(); // Ladder_clone (454BB0)
 };
@@ -2523,6 +2597,22 @@ public:
 class CPathItem : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _occupied = 0;		// +472
+	int _justLeaved = 0;		// +476: m_bJustLeaved
+	int _idSnchPathItem = 0;	// +480: m_nIdSnchPathItem
+	int _delay = 0;			// +484: m_nDelay
+	int _delayBeforeLeave = 0;	// +488: m_nDelayBeforeLeave
+	int _canLeave = 0;		// +492: m_bCanLeave
+	int _pathItemFlags = 0;		// +496: m_dwPathItemFlags
+
+	CPathItem();
+	int setOccupied(int occupied);	// CPathItem_setOccupied (469890)
+	int onLeave(int a1);		// CPathItem_onLeave (4698C0)
+	int isLeaveAllowed(int a1);	// CPathItem_isLeaveAllowed (4698F0)
+	bool isBusy() const;		// CPathItem_isBusy (469950)
+	bool isReady() const;		// CPathItem_isReady (469990)
+	void setCanLeave();		// CPathItem_setCanLeave (4699E0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CPathItem_vf5 (469680)
 	virtual int update(int ms); // CPathItem_vf8 (4699B0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CPathItem_vf9 (469810)
@@ -2535,6 +2625,10 @@ public:
 class CMovementId : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	int _idName = 0;	// +4: m_nIdName
+	int _id = 0;		// +8: m_nId
+
+	CMovementId();
 	virtual int serialize(GameVar *node, int save, int flag); // CMovementId_vf5 (469B00)
 };
 // ---- end CMovementId ----
@@ -2577,6 +2671,16 @@ public:
 class CDialogSequence : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	int _playing = 0;		// +4 (byte): 0 idle, 1 playing, 2 finished
+	CCharacter *_speaker = nullptr;	// +8
+	Common::Array<int> _dialogPartIds; // +16: m_aDialogPartIds
+	int _index = 0;			// +32
+
+	void reset();			// CDialogSequence_reset (46DDF0)
+	void playNext();		// CDialogSequence_playNext (46DE00)
+	void skip();			// CDialogSequence_skip (46DEB0)
+	void update();			// CDialogSequence_update (46DED0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CDialogSequence_vf5 (46DBA0)
 };
 // ---- end CDialogSequence ----
