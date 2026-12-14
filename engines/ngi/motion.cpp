@@ -1045,15 +1045,12 @@ void NavDatum::clearPathList() {
 }
 
 GrPathDesc *getPreferredPath(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter) {
+	// MovGraph_getPreferredPath (44FA20): the shortest path
 	int residx = 0;
-	int itemidx = 0;
 
-	while (counter > 1) {
-		if ((*items)[itemidx]->_length > (*items)[itemidx + 1]->_length)
-			residx = itemidx;
-
-		counter--;
-		itemidx++;
+	for (int i = 1; i < counter; i++) {
+		if ((*items)[i]->_length < (*items)[residx]->_length)
+			residx = i;
 	}
 
 	return (*items)[residx]->path;
@@ -1584,8 +1581,8 @@ MessageQueue *MovGraph::makeWholeQueue(AniObject *ani, GrPathDesc *movarr, int s
 
 	for (int i = 0; i < movarr->_stepCount; i++) {
 		while (i < movarr->_stepCount - 1) {
-			if (movarr->_steps[i    ]->link->_movementIds[movarr->_steps[i - 1]->reverse + _linkItemOffset] !=
-				movarr->_steps[i + 1]->link->_movementIds[movarr->_steps[i    ]->reverse + _linkItemOffset])
+			if (movarr->_steps[i    ]->link->_movementIds[movarr->_steps[i    ]->reverse + _linkItemOffset] !=
+				movarr->_steps[i + 1]->link->_movementIds[movarr->_steps[i + 1]->reverse + _linkItemOffset])
 				break;
 			i++;
 		}
@@ -1855,10 +1852,11 @@ bool MovGraph::getNearestPoint(int unusedArg, Common::Point *p, GrPathDesc *mova
 		MovGraphLink *lnk = static_cast<MovGraphLink *>(*i);
 
 		if ((lnk->_flags & 0x10000000) && !(lnk->_flags & 0x20000000) ) {
-			double dx1 = lnk->_graphSrc->_x - p->x;
-			double dy1 = lnk->_graphSrc->_y - p->y;
-			double dx2 = lnk->_graphDst->_x - p->x;
-			double dy2 = lnk->_graphDst->_y - p->y;
+			// MovGraph_getNearestPoint (451170): the vectors run from the nodes to the point
+			double dx1 = p->x - lnk->_graphSrc->_x;
+			double dy1 = p->y - lnk->_graphSrc->_y;
+			double dx2 = p->x - lnk->_graphDst->_x;
+			double dy2 = p->y - lnk->_graphDst->_y;
 			double dx3 = lnk->_graphDst->_x - lnk->_graphSrc->_x;
 			double dy3 = lnk->_graphDst->_y - lnk->_graphSrc->_y;
 			double sq1 = sqrt(dy1 * dy1 + dx1 * dx1);
@@ -1954,8 +1952,8 @@ Common::Array<GrPathDesc *> *MovGraph::getHitPoints(int x, int y, int *arrSize, 
 							movarr = new GrPathDesc;
 							movarr->_link = lnk;
 							movarr->_linkFraction = 1.0;
-							movarr->_position.x = lnk->_graphSrc->_x;
-							movarr->_position.y = lnk->_graphSrc->_y;
+							movarr->_position.x = lnk->_graphDst->_x;
+							movarr->_position.y = lnk->_graphDst->_y;
 							arr->push_back(movarr);
 						}
 					} else {
@@ -1977,6 +1975,13 @@ Common::Array<GrPathDesc *> *MovGraph::getHitPoints(int x, int y, int *arrSize, 
 	}
 
 	*arrSize = arr->size();
+
+	// MovGraph_getHitPoints (450610): nothing matched, no array
+	if (!arr->size()) {
+		delete arr;
+
+		return nullptr;
+	}
 
 	return arr;
 }
@@ -2067,8 +2072,11 @@ bool MovGraph::getHitPoint(int idx, int x, int y, GrPathDesc *arr, int a6) {
 
 	Common::Array<GrPathDesc *> *movarr = getHitPoints(x, y, &arrSize, 0, 1);
 
-	if (!movarr)
-		return getNearestPoint(idx, nullptr, arr);
+	if (!movarr) {
+		Common::Point point(x, y);
+
+		return getNearestPoint(idx, &point, arr);
+	}
 
 	bool res = false;
 
@@ -2595,8 +2603,7 @@ int MctlGraph::detachObject(AniObject *obj) {
 void MctlGraph::detachAllObjects() {
 	debugC(4, kDebugPathfinding, "MctlGraph::detachAllObjects()");
 	// CMctlGraph::DetachAllObjects: the base class frees the per-object path lists first
-	if (g_ngi->_gameVersion >= 201501)
-		MovGraph::detachAllObjects();
+	MovGraph::detachAllObjects();
 	_aniData.clear();
 }
 
@@ -2986,7 +2993,7 @@ MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMa
 		// the object index of the record is 0, the statics is the one before the movement stopped
 		if (_aniData[mctlMQ1.objectIndex]._directions[mctlMQ1.sourceDir]._prevStaticId != startStaticsId)
 			mctlMQ1.flags |= 2;
-	} else if (_aniData[idx]._directions[idxsub]._prevStaticId != obj->currStatics()->_id) {
+	} else if (_aniData[mctlMQ1.objectIndex]._directions[idxsub]._prevStaticId != obj->currStatics()->_id) {
 		mctlMQ1.flags |= 2;
 	}
 
@@ -3822,20 +3829,20 @@ void ReactParallel::create() {
 		const double at = angle + 1.570796; // pi/2
 		const double sn = sin(at);
 		const double cs = cos(at);
-		const double lx = _left * cs;
-		const double ly = _left * sn;
-		const double rx = _right * cs;
-		const double ry = _right * sn;
+		// ReactParallel_create (4588D0): the offsets are cut first, the region has integer points
+		const int lx = (int)(_left * cs);
+		const int ly = (int)(_left * sn);
+		const int rx = (int)(_right * cs);
+		const int ry = (int)(_right * sn);
 
-		// the Windows region has integer points
-		_points[0].x = (int)(_x1 - lx);
-		_points[0].y = (int)(_y1 - ly);
-		_points[1].x = (int)(_x2 - lx);
-		_points[1].y = (int)(_y2 - ly);
-		_points[2].x = (int)(_x2 + rx);
-		_points[2].y = (int)(_y2 + ry);
-		_points[3].x = (int)(_x1 + rx);
-		_points[3].y = (int)(_y1 + ry);
+		_points[0].x = (int)_x1 - lx;
+		_points[0].y = (int)_y1 - ly;
+		_points[1].x = (int)_x2 - lx;
+		_points[1].y = (int)_y2 - ly;
+		_points[2].x = (int)_x2 + rx;
+		_points[2].y = (int)_y2 + ry;
+		_points[3].x = (int)_x1 + rx;
+		_points[3].y = (int)_y1 + ry;
 	}
 
 	_region = Region();

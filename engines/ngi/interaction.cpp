@@ -178,7 +178,31 @@ void InteractionController::onStartQueue() {
 void InteractionController::sortInteractions(int sceneId) {
 	static_compSceneId = sceneId;
 
-	Common::sort(_interactions.begin(), _interactions.end(), InteractionController::compareInteractions);
+	if (g_ngi->_gameVersion >= 201501) {
+		Common::sort(_interactions.begin(), _interactions.end(), InteractionController::compareInteractions);
+		return;
+	}
+
+	// InteractionController_sortInteractions (453710): a stable bubble sort of a copy
+	Common::Array<Interact *> sorted;
+	for (Interact *interact : _interactions)
+		sorted.push_back(interact);
+
+	bool swapped;
+	do {
+		swapped = false;
+
+		for (uint i = 0; i + 1 < sorted.size(); i++) {
+			if (!compareInteractions(sorted[i], sorted[i + 1])) {
+				SWAP(sorted[i], sorted[i + 1]);
+				swapped = true;
+			}
+		}
+	} while (swapped);
+
+	_interactions.clear();
+	for (Interact *interact : sorted)
+		_interactions.push_back(interact);
 }
 
 bool InteractionController::handleInteraction(AniObject *subj, VisibleObject *obj, int invId) {
@@ -264,13 +288,14 @@ bool InteractionController::handleInteraction(AniObject *subj, VisibleObject *ob
 		if (obj->_objtype == kObjTypeStaticANIObject) {
 			AniObject *ani = static_cast<AniObject *>(obj);
 
-			if (inter->_flags & 1) {
-				if (!ani->isIdle())
-					return false;
+			// InteractionController_handleInteraction (452790): the object must be idle in any case
+			if (!ani->isIdle())
+				return false;
 
-				if (ani->_flags & 0x100)
-					return false;
-			} else if (inter->_objectStaticId != 0) {
+			if (ani->_flags & 0x100)
+				return false;
+
+			if (inter->_objectStaticId != 0 && (inter->_flags & 1)) {
 				if (ani->currMovement() || ani->currStatics() == nullptr || ani->currStatics()->_id != inter->_objectStaticId) {
 					mq = ani->moveToStatic(inter->_objectStaticId);
 					if (!mq)

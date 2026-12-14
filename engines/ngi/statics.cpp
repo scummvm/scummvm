@@ -346,12 +346,21 @@ bool AniObject::load(MfcArchive &file) {
 
 		Common::ScopedPtr<Common::SeekableReadStream> f(g_ngi->_currArchive->createReadStreamForMember(movname));
 
+		// guard: the exe shows "Can't open file" and goes on
+		if (!f) {
+			warning("AniObject::load: can't open file %s", movname.toString().c_str());
+			continue;
+		}
+
 		Movement *mov = new Movement();
-		_movements.push_back(mov);
 
 		MfcArchive archive(f.get());
 
 		mov->load(archive, this);
+
+		// AniObject::load (43ADD0): a movement is kept only with both statics, the exe does not free it
+		if (g_ngi->_gameVersion >= 200408 || (mov->_prevStatic && mov->_nextStatic))
+			_movements.push_back(mov);
 	}
 
 	Common::Point pt;
@@ -543,6 +552,7 @@ void AniObject::stopQueue() {
 }
 
 // CVisibleObject::SetQueue (126E70): the behavior controller stops what it started
+// AniObject_setQueue (43C0D0): 0 when the object is not idle
 bool AniObject::setQueue(MessageQueue *mq) {
 	if (g_ngi->_gameVersion >= 201501) {
 		_queue = mq;
@@ -552,26 +562,27 @@ bool AniObject::setQueue(MessageQueue *mq) {
 		return true;
 	}
 
+	if (!isIdle())
+		return false;
+
 	if (_flags & 0x80)
 		return false;
 
-	if (isIdle()) {
-		stopQueue();
+	stopQueue();
+	_messageQueueId = 0;
+	_messageNum = 0;
+
+	if (_flags & 2)
+		_flags ^= 2;
+
+	if (mq) {
+		_animExFlag = 0;
+		if (currMovement())
+			_messageQueueId = mq->_listId;
+		else
+			mq->next();
+	} else {
 		_messageQueueId = 0;
-		_messageNum = 0;
-
-		if (_flags & 2)
-			_flags ^= 2;
-
-		if (mq) {
-			_animExFlag = 0;
-			if (currMovement())
-				_messageQueueId = mq->_listId;
-			else
-				mq->next();
-		} else {
-			_messageQueueId = 0;
-		}
 	}
 
 	return true;
@@ -729,7 +740,7 @@ void AniObject::setCurMovement(Movement *movement) {
 
 Statics *AniObject::getStaticsByName(const Common::String &name) {
 	for (uint i = 0; i < _staticsList.size(); i++)
-		if (_staticsList[i]->_title == name)
+		if (_staticsList[i]->_title.equalsIgnoreCase(name))
 			return _staticsList[i];
 
 	return nullptr;
@@ -820,7 +831,7 @@ int AniObject::getMovementIdById(int itemId) const {
 
 Movement *AniObject::getMovementByName(const Common::String &name) {
 	for (uint i = 0; i < _movements.size(); i++)
-		if (_movements[i]->_title == name)
+		if (_movements[i]->_title.equalsIgnoreCase(name))
 			return _movements[i];
 
 	return nullptr;
@@ -1211,7 +1222,8 @@ Common::Point AniObject::getSomeXY() const {
 	if (currStatics())
 		return currStatics()->getSomeXY();
 
-	error("No someXY found");
+	// AniObject_getSomeXY (43C770)
+	return Common::Point(0, 0);
 }
 
 // CAniObject::Update (F2D7C): afterwards the object lets go of a stopped queue
@@ -2149,6 +2161,10 @@ bool AniObject::startMovementAndroid(int movementId, int stopFrame, bool mirror,
 
 void AniObject::startSliding(int movementId, int messageQueueId, int x, int y, const PointList &points, int someDynamicPhaseIndex, bool mirror, bool cycled) {
 	Movement *mov = nullptr;
+
+	// AniObject_startSliding (43BA10): with the flag 0x80 nothing happens
+	if (g_ngi->_gameVersion < 200408 && (_flags & 0x80))
+		return;
 
 	if (!(_flags & 0x80)) {
 		if (!_messageQueueId)

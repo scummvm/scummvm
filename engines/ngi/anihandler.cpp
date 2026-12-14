@@ -777,7 +777,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 			while (abs(p1y * newmult + size(0, phase).y) < abs(y)) {
 				sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
 
-				if (phase > sz)
+				if (phase >= sz)
 					break;
 
 				phase++;
