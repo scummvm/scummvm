@@ -25,23 +25,23 @@
 
 /* include *everything* here */
 
-#include <ode/config.h>
-#include <ode/compatibility.h>
-#include <ode/common.h>
-#include <ode/contact.h>
-#include <ode/error.h>
-#include <ode/memory.h>
-#include <ode/odemath.h>
-#include <ode/matrix.h>
-#include <ode/timer.h>
-#include <ode/rotation.h>
-#include <ode/mass.h>
-#include <ode/misc.h>
-#include <ode/objects.h>
-#include <ode/odecpp.h>
-#include <ode/collision_space.h>
-#include <ode/collision.h>
-#include <ode/odecpp_collision.h>
-#include <ode/export-dif.h>
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/compatibility.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/contact.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/timer.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/mass.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
+#include "engines/ngi/physics/ode/include/ode/objects.h"
+#include "engines/ngi/physics/ode/include/ode/odecpp.h"
+#include "engines/ngi/physics/ode/include/ode/collision_space.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
+#include "engines/ngi/physics/ode/include/ode/odecpp_collision.h"
+#include "engines/ngi/physics/ode/include/ode/export-dif.h"
 
 #endif

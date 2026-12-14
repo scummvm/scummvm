@@ -50,7 +50,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace Opcode;
 
@@ -253,3 +258,6 @@ float AABBTreeOfVerticesBuilder::GetSplittingValue(const udword* primitives, udw
 	}
 	else return AABBTreeBuilder::GetSplittingValue(primitives, nb_prims, global_box, axis);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

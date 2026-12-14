@@ -23,7 +23,11 @@
 #ifndef _ODE_STEP_H_
 #define _ODE_STEP_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 void dInternalStepIsland (dxWorld *world,
@@ -31,6 +35,7 @@ void dInternalStepIsland (dxWorld *world,
 			  dxJoint * const *joint, int nj,
 			  dReal stepsize);
 
-
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

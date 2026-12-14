@@ -29,12 +29,18 @@ geom transform
 #ifndef _ODE_COLLISION_TRANSFORM_H_
 #define _ODE_COLLISION_TRANSFORM_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
 #include "collision_kernel.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 int dCollideTransform (dxGeom *o1, dxGeom *o2, int flags,
 		       dContactGeom *contact, int skip);
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

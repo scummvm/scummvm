@@ -27,7 +27,11 @@
 #define _ODE_ODECPP_COLLISION_H_
 #ifdef __cplusplus
 
-#include <ode/error.h>
+#include "engines/ngi/physics/ode/include/ode/error.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 class dGeom {
@@ -341,6 +345,8 @@ public:
     { return dGeomTransformGetInfo (_id); }
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif
 #endif

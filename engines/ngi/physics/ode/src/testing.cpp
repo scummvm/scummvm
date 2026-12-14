@@ -20,10 +20,15 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/misc.h>
-#include <ode/memory.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
 #include "testing.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #ifdef dDOUBLE
 static const dReal tol = 1.0e-9;
@@ -142,7 +147,14 @@ void dMatrixComparison::dump()
 //****************************************************************************
 // unit test
 
+} // End of namespace ODE
+} // End of namespace NGI
+
 #include <setjmp.h>
+
+namespace NGI {
+namespace ODE {
+
 
 static jmp_buf jump_buffer;
 
@@ -155,7 +167,7 @@ static void myDebug (int num, const char *msg, va_list ap)
 }
 
 
-extern "C" void dTestMatrixComparison()
+void dTestMatrixComparison()
 {
   volatile int i;
   printf ("dTestMatrixComparison()\n");
@@ -241,3 +253,6 @@ extern "C" void dTestMatrixComparison()
   }
   dSetDebugHandler (orig_debug);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

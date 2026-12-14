@@ -29,8 +29,12 @@ some useful collision utility stuff.
 #ifndef _ODE_COLLISION_UTIL_H_
 #define _ODE_COLLISION_UTIL_H_
 
-#include <ode/common.h>
-#include <ode/contact.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/contact.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // given a pointer `p' to a dContactGeom, return the dContactGeom at
@@ -68,5 +72,8 @@ void dClosestLineBoxPoints (const dVector3 p1, const dVector3 p2,
 			    const dVector3 c, const dMatrix3 R,
 			    const dVector3 side,
 			    dVector3 lret, dVector3 bret);
+
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

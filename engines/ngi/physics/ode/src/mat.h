@@ -26,7 +26,11 @@
 #ifndef _ODE_MAT_H_
 #define _ODE_MAT_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 class dMatrix {
@@ -67,5 +71,7 @@ public:
   dReal maxDifference (const dMatrix &);
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

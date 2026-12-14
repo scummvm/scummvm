@@ -28,19 +28,24 @@
 // Note that this source file duplicates a lot of stuff from step.cpp,
 // eventually we should move the common code to a third file.
 
+#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "joint.h"
-#include <ode/config.h>
-#include <ode/objects.h>
-#include <ode/odemath.h>
-#include <ode/rotation.h>
-#include <ode/timer.h>
-#include <ode/error.h>
-#include <ode/matrix.h>
-#include <ode/misc.h>
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/objects.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/timer.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
 #include "lcp.h"
 #include "step.h"
 #include "util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // misc defines
@@ -1134,3 +1139,6 @@ void dWorldStepFast1 (dWorldID w, dReal stepsize, int maxiterations)
 	dUASSERT (stepsize > 0, "stepsize must be > 0");
 	processIslandsFast (w, stepsize, maxiterations);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

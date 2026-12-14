@@ -23,10 +23,16 @@
 #ifndef _ODE_EXPORT_DIF_
 #define _ODE_EXPORT_DIF_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 void dWorldExportDIF (dWorldID w, FILE *file, const char *world_name);
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

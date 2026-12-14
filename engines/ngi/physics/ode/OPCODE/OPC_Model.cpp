@@ -90,7 +90,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace Opcode;
 
@@ -220,3 +225,6 @@ udword Model::GetUsedBytes() const
 	if(!mTree)	return 0;
 	return mTree->GetUsedBytes();
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

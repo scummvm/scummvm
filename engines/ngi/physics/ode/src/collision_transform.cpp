@@ -26,12 +26,17 @@ geom transform
 
 */
 
-#include <ode/collision.h>
-#include <ode/matrix.h>
-#include <ode/rotation.h>
-#include <ode/odemath.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
 #include "collision_transform.h"
 #include "collision_util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #ifdef _MSC_VER
 #pragma warning(disable:4291)  // for VC++, no complaints about "no matching operator delete found"
@@ -229,3 +234,6 @@ int dGeomTransformGetInfo (dGeomID g)
   dxGeomTransform *tr = (dxGeomTransform*) g;
   return tr->infomode;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

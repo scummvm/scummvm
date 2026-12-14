@@ -36,7 +36,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -133,3 +138,5 @@ Matrix4x4& Matrix4x4::Invert()
 	return	*this;
 }
 
+} // End of namespace ODE
+} // End of namespace NGI

@@ -30,8 +30,13 @@ TODO
 
 */
 
-#include <ode/common.h>
-#include <ode/timer.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/timer.h"
+
+namespace NGI {
+namespace ODE {
+
 
 // misc defines
 #define ALLOCA dALLOCA16
@@ -41,7 +46,14 @@ TODO
 
 #ifdef WIN32
 
+} // End of namespace ODE
+} // End of namespace NGI
+
 #include "windows.h"
+
+namespace NGI {
+namespace ODE {
+
 
 static inline void getClockCount (unsigned long cc[2])
 {
@@ -152,8 +164,15 @@ double dTimerTicksPerSecond()
 
 #ifndef macintosh
 
+} // End of namespace ODE
+} // End of namespace NGI
+
 #include <sys/time.h>
 #include <unistd.h>
+
+namespace NGI {
+namespace ODE {
+
 
 
 static inline void getClockCount (unsigned long cc[2])
@@ -166,8 +185,15 @@ static inline void getClockCount (unsigned long cc[2])
 
 #else // macintosh
 
+} // End of namespace ODE
+} // End of namespace NGI
+
 #include <MacTypes.h>
 #include <Timer.h>
+
+namespace NGI {
+namespace ODE {
+
 
 static inline void getClockCount (unsigned long cc[2])
 {
@@ -385,7 +411,7 @@ void dTimerReport (FILE *fout, int average)
       t = total;
       p = 100.0;
     }
-    fprintf (fout,"%-*s %7.2fms %6.2f%%",maxl,event[i].description,
+    fprintf (fout,"%-*s %7.2fms %6.2f%%",(int)maxl,event[i].description,
 	     t*ccunit * 1000.0, p);
     if (average && i < (num-1)) {
       fprintf (fout,"  (avg %7.2fms %6.2f%%)",
@@ -396,3 +422,6 @@ void dTimerReport (FILE *fout, int average)
   }
   fprintf (fout,"\n");
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

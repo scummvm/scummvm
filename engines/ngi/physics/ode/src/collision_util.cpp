@@ -27,10 +27,15 @@ functions that are defined in the public header files.
 
 */
 
-#include <ode/common.h>
-#include <ode/collision.h>
-#include <ode/odemath.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
 #include "collision_util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //****************************************************************************
 
@@ -445,3 +450,6 @@ void dInfiniteAABB (dxGeom *geom, dReal aabb[6])
   aabb[4] = -dInfinity;
   aabb[5] = dInfinity;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

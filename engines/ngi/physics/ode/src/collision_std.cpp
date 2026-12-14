@@ -29,14 +29,19 @@ dContactGeom::g1 and dContactGeom::g2.
 
 */
 
-#include <ode/common.h>
-#include <ode/collision.h>
-#include <ode/matrix.h>
-#include <ode/rotation.h>
-#include <ode/odemath.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
 #include "collision_kernel.h"
 #include "collision_std.h"
 #include "collision_util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #ifdef _MSC_VER
 #pragma warning(disable:4291)  // for VC++, no complaints about "no matching operator delete found"
@@ -1818,3 +1823,6 @@ int dCollideRayPlane (dxGeom *o1, dxGeom *o2, int flags,
   contact->g2 = plane;
   return 1;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

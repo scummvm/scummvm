@@ -26,10 +26,14 @@
 #ifndef _ODE_OBJECT_H_
 #define _ODE_OBJECT_H_
 
-#include <ode/common.h>
-#include <ode/memory.h>
-#include <ode/mass.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
+#include "engines/ngi/physics/ode/include/ode/mass.h"
 #include "array.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // some body flags
@@ -121,5 +125,7 @@ struct dxWorld : public dBase {
   dxContactParameters contactp;
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

@@ -23,13 +23,13 @@
 #ifndef _ODE_OBJECTS_H_
 #define _ODE_OBJECTS_H_
 
-#include <ode/common.h>
-#include <ode/mass.h>
-#include <ode/contact.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/mass.h"
+#include "engines/ngi/physics/ode/include/ode/contact.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 /* world */
 
@@ -256,9 +256,7 @@ int dJointGetAMotorMode (dJointID);
 int dAreConnected (dBodyID, dBodyID);
 int dAreConnectedExcluding (dBodyID, dBodyID, int joint_type);
 
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

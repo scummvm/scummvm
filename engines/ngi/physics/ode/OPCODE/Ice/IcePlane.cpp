@@ -18,7 +18,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -43,3 +48,6 @@ Plane& Plane::Set(const Point& p0, const Point& p1, const Point& p2)
 
 	return	*this;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

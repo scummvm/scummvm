@@ -20,10 +20,15 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/mass.h>
-#include <ode/odemath.h>
-#include <ode/matrix.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/mass.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 #define _I(i,j) I[(i)*4+(j)]
@@ -311,3 +316,6 @@ void dMassAdd (dMass *a, const dMass *b)
   a->mass += b->mass;
   for (i=0; i<12; i++) a->I[i] += b->I[i];
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

@@ -25,8 +25,12 @@
 #ifndef _ODE_TESTING_H_
 #define _ODE_TESTING_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
 #include "array.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // compare a sequence of named matrices/vectors, i.e. to make sure that two
@@ -61,5 +65,7 @@ public:
   // print out info about all the matrices in the sequence
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

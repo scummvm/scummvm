@@ -25,12 +25,12 @@
 #ifndef _ODE_MISC_H_
 #define _ODE_MISC_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
 
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 
 /* return 1 if the random number generator is working. */
@@ -55,10 +55,10 @@ dReal dRandReal();
 
 /* print out a matrix */
 #ifdef __cplusplus
-void dPrintMatrix (const dReal *A, int n, int m, char *fmt = "%10.4f ",
+void dPrintMatrix (const dReal *A, int n, int m, const char *fmt = "%10.4f ",
 		   FILE *f=stdout);
 #else
-void dPrintMatrix (const dReal *A, int n, int m, char *fmt, FILE *f);
+void dPrintMatrix (const dReal *A, int n, int m, const char *fmt, FILE *f);
 #endif
 
 /* make a random vector with entries between +/- range. A has n elements. */
@@ -77,9 +77,7 @@ dReal dMaxDifference (const dReal *A, const dReal *B, int n, int m);
  * n*n matrices */
 dReal dMaxDifferenceLowerTriangle (const dReal *A, const dReal *B, int n);
 
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

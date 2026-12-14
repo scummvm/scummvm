@@ -23,11 +23,17 @@
 #ifndef _ODE_QUICK_STEP_H_
 #define _ODE_QUICK_STEP_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 void dxQuickStepper (dxWorld *world, dxBody * const *body, int nb,
 		     dxJoint * const *_joint, int nj, dReal stepsize);
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

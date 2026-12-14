@@ -20,16 +20,21 @@
  *                                                                       *
  *************************************************************************/
 
+#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "joint.h"
-#include <ode/config.h>
-#include <ode/odemath.h>
-#include <ode/rotation.h>
-#include <ode/timer.h>
-#include <ode/error.h>
-#include <ode/matrix.h>
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/timer.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "lcp.h"
 #include "util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //****************************************************************************
 // misc defines
@@ -997,3 +1002,6 @@ void dInternalStepIsland (dxWorld *world, dxBody * const *body, int nb,
   //_exit (1);
 # endif
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

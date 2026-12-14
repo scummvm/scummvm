@@ -20,8 +20,13 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/error.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 static dMessageFunction *error_function = 0;
@@ -29,37 +34,37 @@ static dMessageFunction *debug_function = 0;
 static dMessageFunction *message_function = 0;
 
 
-extern "C" void dSetErrorHandler (dMessageFunction *fn)
+void dSetErrorHandler (dMessageFunction *fn)
 {
   error_function = fn;
 }
 
 
-extern "C" void dSetDebugHandler (dMessageFunction *fn)
+void dSetDebugHandler (dMessageFunction *fn)
 {
   debug_function = fn;
 }
 
 
-extern "C" void dSetMessageHandler (dMessageFunction *fn)
+void dSetMessageHandler (dMessageFunction *fn)
 {
   message_function = fn;
 }
 
 
-extern "C" dMessageFunction *dGetErrorHandler()
+dMessageFunction *dGetErrorHandler()
 {
   return error_function;
 }
 
 
-extern "C" dMessageFunction *dGetDebugHandler()
+dMessageFunction *dGetDebugHandler()
 {
   return debug_function;
 }
 
 
-extern "C" dMessageFunction *dGetMessageHandler()
+dMessageFunction *dGetMessageHandler()
 {
   return message_function;
 }
@@ -82,7 +87,7 @@ static void printMessage (int num, const char *msg1, const char *msg2,
 
 #ifndef WIN32
 
-extern "C" void dError (int num, const char *msg, ...)
+void dError (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
@@ -92,7 +97,7 @@ extern "C" void dError (int num, const char *msg, ...)
 }
 
 
-extern "C" void dDebug (int num, const char *msg, ...)
+void dDebug (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
@@ -103,7 +108,7 @@ extern "C" void dDebug (int num, const char *msg, ...)
 }
 
 
-extern "C" void dMessage (int num, const char *msg, ...)
+void dMessage (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
@@ -118,10 +123,17 @@ extern "C" void dMessage (int num, const char *msg, ...)
 
 #ifdef WIN32
 
+} // End of namespace ODE
+} // End of namespace NGI
+
 #include "windows.h"
 
+namespace NGI {
+namespace ODE {
 
-extern "C" void dError (int num, const char *msg, ...)
+
+
+void dError (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
@@ -137,7 +149,7 @@ extern "C" void dError (int num, const char *msg, ...)
 }
 
 
-extern "C" void dDebug (int num, const char *msg, ...)
+void dDebug (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
@@ -153,7 +165,7 @@ extern "C" void dDebug (int num, const char *msg, ...)
 }
 
 
-extern "C" void dMessage (int num, const char *msg, ...)
+void dMessage (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
@@ -163,3 +175,6 @@ extern "C" void dMessage (int num, const char *msg, ...)
 
 
 #endif
+
+} // End of namespace ODE
+} // End of namespace NGI

@@ -59,7 +59,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -82,3 +87,6 @@ float Ray::SquareDistance(const Point& point, float* t)	const
 
 	return Diff.SquareMagnitude();
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

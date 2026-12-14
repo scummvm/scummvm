@@ -27,8 +27,13 @@ quaternions have the format: (s,vx,vy,vz) where (vx,vy,vz) is the
 
 */
 
-#include <ode/rotation.h>
-#include <ode/odemath.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 #define _R(i,j) R[(i)*4+(j)]
@@ -302,3 +307,6 @@ void dDQfromW (dReal dq[4], const dVector3 w, const dQuaternion q)
   dq[2] = REAL(0.5)*(- w[0]*q[3] + w[1]*q[0] + w[2]*q[1]);
   dq[3] = REAL(0.5)*(  w[0]*q[2] - w[1]*q[1] + w[2]*q[0]);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

@@ -27,15 +27,20 @@ for geometry objects
 
 */
 
-#include <ode/common.h>
-#include <ode/matrix.h>
-#include <ode/rotation.h>
-#include <ode/objects.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/objects.h"
 #include "collision_kernel.h"
 #include "collision_util.h"
 #include "collision_std.h"
 #include "collision_transform.h"
 #include "collision_trimesh_internal.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #ifdef _MSC_VER
 #pragma warning(disable:4291)  // for VC++, no complaints about "no matching operator delete found"
@@ -623,3 +628,6 @@ void dCloseODE()
   colliders_initialized = 0;
   num_user_classes = 0;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

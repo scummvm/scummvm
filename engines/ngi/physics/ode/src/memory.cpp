@@ -20,9 +20,14 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/memory.h>
-#include <ode/error.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 static dAllocFunction *allocfn = 0;
@@ -85,3 +90,6 @@ void dFree (void *ptr, size_t size)
   if (!ptr) return;
   if (freefn) freefn (ptr,size); else free (ptr);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

@@ -17,7 +17,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace Opcode;
 
@@ -180,3 +185,6 @@ float min_dist, float max_dist, const Point& view_point, CullModeCallback callba
 }
 
 #endif
+
+} // End of namespace ODE
+} // End of namespace NGI

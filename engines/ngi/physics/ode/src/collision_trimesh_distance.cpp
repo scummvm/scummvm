@@ -2,11 +2,16 @@
 // That code is available under a Free Source License Agreement
 // that can be found at http://www.magic-software.com/License/free.pdf
  
-#include <ode/common.h>
-#include <ode/odemath.h>
-#include <ode/collision.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
 #define TRIMESH_INTERNAL
 #include "collision_trimesh_internal.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //------------------------------------------------------------------------------
 /**
@@ -1253,3 +1258,6 @@ dReal SqrDistanceSegTri( const dVector3 segOrigin, const dVector3 segEnd,
 
   return fSqrDist;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

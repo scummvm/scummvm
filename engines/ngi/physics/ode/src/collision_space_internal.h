@@ -29,6 +29,10 @@ stuff common to all spaces
 #ifndef _ODE_COLLISION_SPACE_INTERNAL_H_
 #define _ODE_COLLISION_SPACE_INTERNAL_H_
 
+namespace NGI {
+namespace ODE {
+
+
 #define ALLOCA(x) dALLOCA16(x)
 
 #define CHECK_NOT_LOCKED(space) \
@@ -80,5 +84,8 @@ static void collideAABBs (dxGeom *g1, dxGeom *g2,
   // the objects might actually intersect - call the space callback function
   callback (data,g1,g2);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

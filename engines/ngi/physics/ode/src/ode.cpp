@@ -27,16 +27,21 @@
 // this source file is mostly concerned with the data structures, not the
 // numerics.
 
+#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
-#include <ode/ode.h>
+#include "engines/ngi/physics/ode/include/ode/ode.h"
 #include "joint.h"
-#include <ode/odemath.h>
-#include <ode/matrix.h>
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "step.h"
 #include "quickstep.h"
 #include "util.h"
-#include <ode/memory.h>
-#include <ode/error.h>
+#include "engines/ngi/physics/ode/include/ode/memory.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+
+namespace NGI {
+namespace ODE {
+
 
 // misc defines
 #define ALLOCA dALLOCA16
@@ -1413,7 +1418,7 @@ dReal dWorldGetContactSurfaceLayer (dWorldID w)
 #define DO(x)
 
 
-extern "C" void dTestDataStructures()
+void dTestDataStructures()
 {
   int i;
   DO(printf ("testDynamicsStuff()\n"));
@@ -1513,3 +1518,6 @@ extern "C" void dTestDataStructures()
   dWorldDestroy (w);
   */
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

@@ -23,12 +23,12 @@
 #ifndef _ODE_ROTATION_H_
 #define _ODE_ROTATION_H_
 
-#include <ode/common.h>
-#include <ode/compatibility.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/compatibility.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 
 void dRSetIdentity (dMatrix3 R);
@@ -62,9 +62,7 @@ void dRfromQ (dMatrix3 R, const dQuaternion q);
 void dQfromR (dQuaternion q, const dMatrix3 R);
 void dDQfromW (dReal dq[4], const dVector3 w, const dQuaternion q);
 
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

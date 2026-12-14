@@ -20,10 +20,15 @@
  *                                                                       *
  *************************************************************************/
 
-#include "ode/ode.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/ode.h"
 #include "objects.h"
 #include "joint.h"
 #include "util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #define ALLOCA dALLOCA16
 
@@ -275,3 +280,6 @@ void dxProcessIslands (dxWorld *world, dReal stepsize, dstepper_fn_t stepper)
   }
 # endif
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

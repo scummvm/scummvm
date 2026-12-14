@@ -25,8 +25,12 @@
 
 
 #include "objects.h"
-#include <ode/contact.h>
+#include "engines/ngi/physics/ode/include/ode/contact.h"
 #include "obstack.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // joint flags
@@ -262,6 +266,7 @@ struct dxJointNull : public dxJoint {
 };
 extern struct dxJoint::Vtable __dnull_vtable;
 
-
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

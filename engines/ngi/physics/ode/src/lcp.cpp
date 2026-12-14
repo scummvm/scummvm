@@ -108,12 +108,17 @@ submatrix of A. there are two ways we could arrange the rows/columns in AC.
 
 */
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
 #include "lcp.h"
-#include <ode/matrix.h>
-#include <ode/misc.h>
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
 #include "mat.h"		// for testing
-#include <ode/timer.h>		// for testing
+#include "engines/ngi/physics/ode/include/ode/timer.h"		// for testing
+
+namespace NGI {
+namespace ODE {
+
 
 //***************************************************************************
 // code generation parameters
@@ -1363,7 +1368,7 @@ void dSolveLCP (int n, dReal *A, dReal *x, dReal *b,
 //***************************************************************************
 // accuracy and timing test
 
-extern "C" void dTestSolveLCP()
+void dTestSolveLCP()
 {
   int n = 100;
   int i,nskip = dPAD(n);
@@ -1470,3 +1475,6 @@ extern "C" void dTestSolveLCP()
     printf ("time=%10.3f ms  avg=%10.4f\n",time * 1000.0,average);
   }
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

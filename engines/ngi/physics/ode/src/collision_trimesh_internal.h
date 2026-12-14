@@ -24,6 +24,18 @@
 
 #ifndef _ODE_COLLISION_TRIMESH_INTERNAL_H_
 #define _ODE_COLLISION_TRIMESH_INTERNAL_H_
+#ifdef TRIMESH_INTERNAL
+
+#include "collision_kernel.h"
+#include "engines/ngi/physics/ode/include/ode/collision_trimesh.h"
+
+#define BAN_OPCODE_AUTOLINK
+#include "engines/ngi/physics/ode/OPCODE/Opcode.h"
+#endif
+
+namespace NGI {
+namespace ODE {
+
 
 int dCollideSTL(dxGeom *o1, dxGeom *o2, int flags, dContactGeom *contact, int skip);
 int dCollideBTL(dxGeom *o1, dxGeom *o2, int flags, dContactGeom *contact, int skip);
@@ -36,11 +48,6 @@ int dCollideCCTL(dxGeom *o1, dxGeom *o2, int flags, dContactGeom *contact, int s
 
 #ifdef TRIMESH_INTERNAL
 
-#include "collision_kernel.h"
-#include <ode/collision_trimesh.h>
-
-#define BAN_OPCODE_AUTOLINK
-#include "Opcode.h"
 using namespace Opcode;
 
 struct dxTriMeshData{
@@ -341,5 +348,8 @@ bool IntersectCapsuleTri( const dVector3 segOrigin, const dVector3 segEnd,
 }
 
 #endif	//TRIMESH_INTERNAL
+
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif	//_ODE_COLLISION_TRIMESH_INTERNAL_H_

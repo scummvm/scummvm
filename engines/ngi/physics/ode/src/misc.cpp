@@ -20,9 +20,14 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/misc.h>
-#include <ode/matrix.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //****************************************************************************
 // random numbers
@@ -76,7 +81,7 @@ dReal dRandReal()
 //****************************************************************************
 // matrix utility stuff
 
-void dPrintMatrix (const dReal *A, int n, int m, char *fmt, FILE *f)
+void dPrintMatrix (const dReal *A, int n, int m, const char *fmt, FILE *f)
 {
   int i,j;
   int skip = dPAD(m);
@@ -145,3 +150,6 @@ dReal dMaxDifferenceLowerTriangle (const dReal *A, const dReal *B, int n)
   }
   return max;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

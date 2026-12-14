@@ -25,11 +25,11 @@
 #ifndef _ODE_ERROR_H_
 #define _ODE_ERROR_H_
 
-#include <ode/config.h>
+#include "engines/ngi/physics/ode/include/ode/config.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 /* all user defined error functions have this type. error and debug functions
  * should not return.
@@ -55,9 +55,7 @@ void dError (int num, const char *msg, ...);
 void dDebug (int num, const char *msg, ...);
 void dMessage (int num, const char *msg, ...);
 
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

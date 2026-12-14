@@ -1,6 +1,11 @@
 /* generated code, do not edit. */
 
-#include "ode/matrix.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 dReal dDot (const dReal *a, const dReal *b, int n)
@@ -28,3 +33,6 @@ dReal dDot (const dReal *a, const dReal *b, int n)
   }
   return sum;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

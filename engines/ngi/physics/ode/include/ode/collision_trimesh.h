@@ -34,9 +34,9 @@
 #ifndef _ODE_COLLISION_TRIMESH_H_
 #define _ODE_COLLISION_TRIMESH_H_
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 /*
  * Data storage for triangle meshes.
@@ -170,12 +170,8 @@ int TriStride = sizeof(StridedTri);
 
 */
 
-
-
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif	/* _ODE_COLLISION_TRIMESH_H_ */
 

@@ -116,7 +116,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace Opcode;
 
@@ -301,3 +306,6 @@ bool MeshInterface::RemapClient(udword nb_indices, const udword* permutation) co
 #endif
 	return true;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

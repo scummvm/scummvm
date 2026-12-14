@@ -23,7 +23,11 @@
 #ifndef _ODE_ODEMATH_H_
 #define _ODE_ODEMATH_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #ifdef __GNUC__
 #define PURE_INLINE extern inline
@@ -212,10 +216,6 @@ DECL dMULTIPLYADD2_333(TA *A, const TB *B, const TC *C) { dMULTIPLYOP2_333(A,+=,
 #endif
 
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /*
  * normalize 3x1 and 4x1 vectors (i.e. scale them to unit length)
  */
@@ -233,8 +233,7 @@ void dNormalize4 (dVector4 a);
 
 void dPlaneSpace (const dVector3 n, dVector3 p, dVector3 q);
 
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

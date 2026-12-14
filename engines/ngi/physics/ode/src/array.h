@@ -39,7 +39,11 @@
 #ifndef _ODE_ARRAY_H_
 #define _ODE_ARRAY_H_
 
-#include <ode/config.h>
+#include "engines/ngi/physics/ode/include/ode/config.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // this base class has no constructors or destructor, for your convenience.
@@ -131,5 +135,7 @@ public:
   }
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

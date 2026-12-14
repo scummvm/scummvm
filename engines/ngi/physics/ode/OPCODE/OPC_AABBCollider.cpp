@@ -28,7 +28,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace Opcode;
 
@@ -694,3 +699,6 @@ bool HybridAABBCollider::Collide(AABBCache& cache, const CollisionAABB& box, con
 
 	return true;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

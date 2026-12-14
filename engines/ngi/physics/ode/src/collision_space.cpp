@@ -26,13 +26,18 @@ spaces
 
 */
 
-#include <ode/common.h>
-#include <ode/matrix.h>
-#include <ode/collision_space.h>
-#include <ode/collision.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/collision_space.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "collision_kernel.h"
 
 #include "collision_space_internal.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #ifdef _MSC_VER
 #pragma warning(disable:4291)  // for VC++, no complaints about "no matching operator delete found"
@@ -783,3 +788,6 @@ void dSpaceCollide2 (dxGeom *g1, dxGeom *g2, void *data,
     }
   }
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

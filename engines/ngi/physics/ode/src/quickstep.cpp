@@ -20,17 +20,22 @@
  *                                                                       *
  *************************************************************************/
 
+#include "engines/ngi/physics/ode/ngi_diag.h"
 #include "objects.h"
 #include "joint.h"
-#include <ode/config.h>
-#include <ode/odemath.h>
-#include <ode/rotation.h>
-#include <ode/timer.h>
-#include <ode/error.h>
-#include <ode/matrix.h>
-#include <ode/misc.h>
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/timer.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
 #include "lcp.h"
 #include "util.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #define ALLOCA dALLOCA16
 
@@ -785,3 +790,6 @@ void dxQuickStepper (dxWorld *world, dxBody * const *body, int nb,
 	IFTIMING (dTimerEnd();)
 	IFTIMING (if (m > 0) dTimerReport (stdout,1);)
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

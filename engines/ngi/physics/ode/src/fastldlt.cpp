@@ -1,6 +1,11 @@
 /* generated code, do not edit. */
 
-#include "ode/matrix.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+
+namespace NGI {
+namespace ODE {
+
 
 /* solve L*X=B, with B containing 1 right hand sides.
  * L is an n*n lower triangular matrix with ones on the diagonal.
@@ -379,3 +384,6 @@ void dFactorLDLT (dReal *A, dReal *d, int n, int nskip1)
     default: *((char*)0)=0;  /* this should never happen! */
   }
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

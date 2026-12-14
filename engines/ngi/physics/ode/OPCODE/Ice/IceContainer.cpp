@@ -22,7 +22,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceCore;
 
@@ -343,3 +348,6 @@ udword Container::GetUsedRam() const
 	CopyMemory(mEntries, object.GetEntries(), mMaxNbEntries*sizeof(udword));
 	mCurNbEntries = mMaxNbEntries;
 }*/
+
+} // End of namespace ODE
+} // End of namespace NGI

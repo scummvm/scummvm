@@ -23,13 +23,14 @@
 #ifndef _ODE_COLLISION_H_
 #define _ODE_COLLISION_H_
 
-#include <ode/common.h>
-#include <ode/collision_space.h>
-#include <ode/contact.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/collision_space.h"
+#include "engines/ngi/physics/ode/include/ode/contact.h"
+#include "engines/ngi/physics/ode/include/ode/collision_trimesh.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 /* ************************************************************************ */
 /* general functions */
@@ -134,8 +135,6 @@ void dGeomRayGetParams (dGeomID g, int *FirstContact, int *BackfaceCull);
 void dGeomRaySetClosestHit (dGeomID g, int closestHit);
 int dGeomRayGetClosestHit (dGeomID g);
 
-#include "collision_trimesh.h"
-
 dGeomID dCreateGeomTransform (dSpaceID space);
 void dGeomTransformSetGeom (dGeomID g, dGeomID obj);
 dGeomID dGeomTransformGetGeom (dGeomID g);
@@ -182,8 +181,7 @@ dGeomID dCreateGeom (int classnum);
 
 /* ************************************************************************ */
 
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

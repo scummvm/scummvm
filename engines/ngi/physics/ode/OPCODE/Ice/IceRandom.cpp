@@ -9,7 +9,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceCore;
 
@@ -33,3 +38,5 @@ udword IceCore::GetRandomIndex(udword max_index)
 	return Index % max_index;
 }
 
+} // End of namespace ODE
+} // End of namespace NGI

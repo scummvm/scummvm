@@ -27,14 +27,19 @@
 #pragma warning(disable:4244 4305)  // for VC++, no precision loss complaints
 #endif
 
-#include <ode/collision.h>
-#include <ode/matrix.h>
-#include <ode/rotation.h>
-#include <ode/odemath.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/rotation.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
 #include "collision_util.h"
 
 #define TRIMESH_INTERNAL
 #include "collision_trimesh_internal.h"
+
+namespace NGI {
+namespace ODE {
+
 
 #define SMALL_ELT         REAL(2.5e-4)
 #define DISTANCE_EPSILON  REAL(1.0e-8)
@@ -943,7 +948,7 @@ dCollideTTL(dxGeom* g1, dxGeom* g2, int Flags, dContactGeom* Contacts, int Strid
 
 
 static void
-GetTriangleGeometryCallback(udword triangleindex, VertexPointers& triangle, udword user_data)
+GetTriangleGeometryCallback(udword triangleindex, VertexPointers& triangle, void* user_data)
 {
     dVector3 Out[3];
 
@@ -1983,3 +1988,5 @@ GenerateContact(int in_Flags, dContactGeom* in_Contacts, int in_Stride,
 
 }
 
+} // End of namespace ODE
+} // End of namespace NGI

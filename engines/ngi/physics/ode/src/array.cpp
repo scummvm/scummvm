@@ -20,10 +20,15 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/memory.h>
-#include <ode/error.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
 #include "array.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 static inline int roundUpToPowerOfTwo (int x)
@@ -78,3 +83,6 @@ void dArrayBase::constructLocalArray (int __anum)
   _anum = __anum;
   _data = this+1;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

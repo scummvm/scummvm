@@ -25,11 +25,11 @@
 #ifndef _ODE_MEMORY_H_
 #define _ODE_MEMORY_H_
 
-#include "ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 /* function types to allocate and free memory */
 typedef void * dAllocFunction (size_t size);
@@ -52,8 +52,7 @@ void * dAlloc (size_t size);
 void * dRealloc (void *ptr, size_t oldsize, size_t newsize);
 void dFree (void *ptr, size_t size);
 
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

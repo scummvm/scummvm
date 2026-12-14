@@ -46,7 +46,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -191,3 +196,6 @@ Point& Point::InvTransform(const Point& r, const Matrix3x3& rotpos, const Point&
 	z = sx * rotpos.m[0][2] + sy * rotpos.m[1][2] + sz * rotpos.m[2][2];
 	return *this;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

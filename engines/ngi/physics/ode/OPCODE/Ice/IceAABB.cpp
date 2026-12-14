@@ -18,7 +18,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -403,3 +408,6 @@ float AABB::ComputeBoxArea(const Point& eye, const Matrix4x4& mat, float width, 
 
 	return Sum * 0.5f;	//return computed value corrected by 0.5
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

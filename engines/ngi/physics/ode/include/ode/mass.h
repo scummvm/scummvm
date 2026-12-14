@@ -23,11 +23,11 @@
 #ifndef _ODE_MASS_H_
 #define _ODE_MASS_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace NGI {
+namespace ODE {
+
 
 struct dMass;
 typedef struct dMass dMass;
@@ -99,9 +99,7 @@ struct dMass {
 #endif
 };
 
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

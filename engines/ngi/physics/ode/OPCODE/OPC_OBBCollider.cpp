@@ -28,7 +28,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace Opcode;
 
@@ -765,3 +770,6 @@ bool HybridOBBCollider::Collide(OBBCache& cache, const OBB& box, const HybridMod
 
 	return true;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

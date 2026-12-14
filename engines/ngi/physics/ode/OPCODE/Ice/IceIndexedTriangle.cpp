@@ -9,7 +9,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -546,3 +551,6 @@ bool IndexedTriangle::Equal(const IndexedTriangle& tri) const
 			HasVertex(tri.mVRef[1]) &&
 			HasVertex(tri.mVRef[2]));
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

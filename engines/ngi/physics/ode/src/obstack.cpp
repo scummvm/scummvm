@@ -20,10 +20,15 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/common.h>
-#include <ode/error.h>
-#include <ode/memory.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
 #include "obstack.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //****************************************************************************
 // macros and constants
@@ -128,3 +133,6 @@ void *dObStack::next (int num_bytes)
   }
   return ((char*) current_arena) + current_ofs;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

@@ -25,12 +25,12 @@
 #ifndef _ODE_MATRIX_H_
 #define _ODE_MATRIX_H_
 
-#include <ode/common.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+
+namespace NGI {
+namespace ODE {
 
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 
 /* set a vector/matrix of size n to all zeros, or to a specific value. */
@@ -186,9 +186,7 @@ void dLDLTRemove (dReal **A, const int *p, dReal *L, dReal *d,
  */
 void dRemoveRowCol (dReal *A, int n, int nskip, int r);
 
-
-#ifdef __cplusplus
-}
-#endif
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

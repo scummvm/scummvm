@@ -26,7 +26,12 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceMaths;
 
@@ -68,3 +73,5 @@ HPoint& HPoint::operator*=(const Matrix4x4& mat)
 	return	*this;
 }
 
+} // End of namespace ODE
+} // End of namespace NGI

@@ -29,10 +29,14 @@ internal data structures and functions for collision detection.
 #ifndef _ODE_COLLISION_KERNEL_H_
 #define _ODE_COLLISION_KERNEL_H_
 
-#include <ode/common.h>
-#include <ode/contact.h>
-#include <ode/collision.h>
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/contact.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "objects.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //****************************************************************************
 // constants and macros
@@ -198,5 +202,7 @@ struct dxSpace : public dxGeom {
   virtual void collide2 (void *data, dxGeom *geom, dNearCallback *callback)=0;
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

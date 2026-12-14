@@ -22,13 +22,18 @@
 
 // QuadTreeSpace by Erwin de Vries.
 
-#include <ode/common.h>
-#include <ode/matrix.h>
-#include <ode/collision_space.h>
-#include <ode/collision.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/collision_space.h"
+#include "engines/ngi/physics/ode/include/ode/collision.h"
 #include "collision_kernel.h"
 
 #include "collision_space_internal.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 #define AXIS0 0
@@ -581,3 +586,6 @@ void dxQuadTreeSpace::collide2(void* UserData, dxGeom* g1, dNearCallback* Callba
 dSpaceID dQuadTreeSpaceCreate(dxSpace* space, dVector3 Center, dVector3 Extents, int Depth){
 	return new dxQuadTreeSpace(space, Center, Extents, Depth);
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

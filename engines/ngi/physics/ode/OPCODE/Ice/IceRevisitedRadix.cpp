@@ -49,7 +49,12 @@ To do:
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Precompiled Header
-#include "Stdafx.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+namespace NGI {
+namespace ODE {
+
 
 using namespace IceCore;
 
@@ -518,3 +523,6 @@ udword RadixSort::GetUsedRam() const
 	UsedRam += 2*CURRENT_SIZE*sizeof(udword);	// 2 lists of indices
 	return UsedRam;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

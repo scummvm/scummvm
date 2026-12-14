@@ -33,10 +33,15 @@
 //	* make sure ODE-specific parameters divided out
 
 
-#include "ode/ode.h"
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/ode.h"
 #include "objects.h"
 #include "joint.h"
 #include "collision_kernel.h"
+
+namespace NGI {
+namespace ODE {
+
 
 //***************************************************************************
 // utility
@@ -531,3 +536,6 @@ void dWorldExportDIF (dWorldID w, FILE *file, const char *prefix)
 		num++;
 	}
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

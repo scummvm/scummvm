@@ -20,12 +20,17 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/config.h>
-#include <ode/misc.h>
-#include <ode/matrix.h>
-#include <ode/error.h>
-#include <ode/memory.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/config.h"
+#include "engines/ngi/physics/ode/include/ode/misc.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+#include "engines/ngi/physics/ode/include/ode/error.h"
+#include "engines/ngi/physics/ode/include/ode/memory.h"
 #include "mat.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 dMatrix::dMatrix()
@@ -228,3 +233,6 @@ dReal dMatrix::maxDifference (const dMatrix &a)
   }
   return max;
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

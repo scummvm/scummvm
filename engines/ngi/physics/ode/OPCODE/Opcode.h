@@ -24,7 +24,7 @@
 // Things to help us compile on non-windows platforms
 
 #if defined(__APPLE__) || defined(__MACOSX__)
-#if __APPLE_CC__ < 1495
+#if __APPLE_CC__ < 1495 && __GNUC__ < 4
 #define sqrtf sqrt
 #define sinf sin
 #define cosf cos
@@ -73,6 +73,10 @@
 
 	#include "OPC_IceHook.h"
 
+namespace NGI {
+namespace ODE {
+
+
 	namespace Opcode
 	{
 		// Bulk-of-the-work
@@ -107,5 +111,8 @@
 		FUNCTION OPCODE_API bool InitOpcode();
 		FUNCTION OPCODE_API bool CloseOpcode();
 	}
+
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif // __OPCODE_H__

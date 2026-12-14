@@ -3,6 +3,18 @@
 
 	#define ICE_DONT_CHECK_COMPILER_OPTIONS
 
+	#include <stdio.h>
+	#include <stdlib.h>
+	#include <assert.h>
+	#include <string.h>
+	#include <float.h>
+	#include <math.h>
+	#include <stdint.h>
+
+namespace NGI {
+namespace ODE {
+
+
 	// From Windows...
 	typedef int                 BOOL;
 	#ifndef FALSE
@@ -12,13 +24,6 @@
 	#ifndef TRUE
 	#define TRUE                1
 	#endif
-
-	#include <stdio.h>
-	#include <stdlib.h>
-	#include <assert.h>
-	#include <string.h>
-	#include <float.h>
-	#include <math.h>
 
 	#ifndef ASSERT
 		#define	ASSERT(exp)	{}
@@ -68,3 +73,6 @@
 		#include "Ice/IceLSS.h"
 	}
 	using namespace IceMaths;
+
+} // End of namespace ODE
+} // End of namespace NGI

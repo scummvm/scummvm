@@ -20,8 +20,13 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/common.h>
-#include <ode/matrix.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/matrix.h"
+
+namespace NGI {
+namespace ODE {
+
 
 // misc defines
 #define ALLOCA dALLOCA16
@@ -356,3 +361,6 @@ void dRemoveRowCol (dReal *A, int n, int nskip, int r)
   for (i=r; i<(n-1); i++)
     memcpy (A+i*nskip+r,A+i*nskip+nskip+r+1,(n-r-1)*sizeof(dReal));
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

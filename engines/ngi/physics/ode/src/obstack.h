@@ -25,6 +25,10 @@
 
 #include "objects.h" 
 
+namespace NGI {
+namespace ODE {
+
+
 // each obstack Arena pointer points to a block of this many bytes
 #define dOBSTACK_ARENA_SIZE 16384
 
@@ -64,5 +68,7 @@ struct dObStack : public dBase {
   // traversal of the list must exactly match the parameters passed to alloc().
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif

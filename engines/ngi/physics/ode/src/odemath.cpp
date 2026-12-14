@@ -20,8 +20,13 @@
  *                                                                       *
  *************************************************************************/
 
-#include <ode/common.h>
-#include <ode/odemath.h>
+#include "engines/ngi/physics/ode/ngi_diag.h"
+#include "engines/ngi/physics/ode/include/ode/common.h"
+#include "engines/ngi/physics/ode/include/ode/odemath.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 // this may be called for vectors `a' with extremely small magnitude, for
@@ -154,3 +159,6 @@ void dPlaneSpace (const dVector3 n, dVector3 p, dVector3 q)
     q[2] = a*k;
   }
 }
+
+} // End of namespace ODE
+} // End of namespace NGI

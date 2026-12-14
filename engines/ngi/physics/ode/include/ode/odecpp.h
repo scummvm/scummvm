@@ -27,7 +27,11 @@
 #define _ODE_ODECPP_H_
 #ifdef __cplusplus
 
-#include <ode/error.h>
+#include "engines/ngi/physics/ode/include/ode/error.h"
+
+namespace NGI {
+namespace ODE {
+
 
 
 class dWorld {
@@ -616,6 +620,8 @@ public:
 	{ dJointAddAMotorTorques(_id, torque1, torque2, torque3); }
 };
 
+} // End of namespace ODE
+} // End of namespace NGI
 
 #endif
 #endif
