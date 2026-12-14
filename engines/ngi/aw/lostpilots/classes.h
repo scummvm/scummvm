@@ -1227,6 +1227,7 @@ public:
 	CSearchRects _searchRects;			// +712
 
 	CChasingEnemy();				// CChasingEnemy_ctor (46B5A0)
+	CChasingEnemy(const CChasingEnemy &src);	// CChasingEnemy_copyCtor (46B6C0)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CChasingEnemy_vf5 (46BA60)
 	virtual int handleMessage(Command *cmd, int parId); // CChasingEnemy_vf6 (46CA70)
@@ -1251,6 +1252,12 @@ public:
 class CLoc1Rat : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	int _scanDownLength = 0;	// +744
+
+	CLoc1Rat();			// CLoc1Rat_ctor (405A60)
+	int scanDown();			// CLoc1Rat_scanDown (4063F0)
+	void swapPatrolPoint();		// CLoc1Rat_swapPatrolPoint (4063C0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc1Rat_vf5 (405B30)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc1Rat_vf6 (408320)
 	virtual int update(int ms); // CLoc1Rat_vf8 (405BA0)

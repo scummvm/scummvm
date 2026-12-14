@@ -1150,7 +1150,7 @@ int CChasingEnemy::postLoad() {
 	}
 
 	for (uint i = 0; i < _pathItems.size(); i++)
-		_pathObjects.push_back(Scene_getChildById(getCurrentScene(), static_cast<CStaticGameObject *>(_pathItems[i])->getId()));
+		_pathObjects.push_back(Scene_getChildById(getCurrentScene(), CMovementId_getId(static_cast<CMovementId *>(_pathItems[i]))));
 
 	// guard: the exe reads the path objects 2 and 3 unchecked
 	if (_pathObjects.size() > 3 && _pathObjects[2] && _pathObjects[3]) {
@@ -1397,6 +1397,289 @@ int CChasingEnemy::startPathWalk() {
 			result = startMovement(getMoveId(2, 0));
 
 		_pathTarget = _pathObjects[1];
+	}
+
+	return result;
+}
+
+// ---- CChasingEnemy copy ----
+
+// CChasingEnemy_copyCtor (46B6C0)
+CChasingEnemy::CChasingEnemy(const CChasingEnemy &src) : CCharacter(src) {
+	_enemyFlags = src._enemyFlags;
+	_attackDelayMax = src._attackDelayMax;
+	_checkDelay = src._checkDelay;
+	_delay = src._delay;
+	_scanLimits = src._scanLimits;
+	_curTarget = src._curTarget;
+	_chaseTarget = src._chaseTarget;
+	_pathTarget = src._pathTarget;
+
+	for (uint i = 0; i < src._pathItems.size(); i++)
+		_pathItems.push_back(new CMovementId(*static_cast<CMovementId *>(src._pathItems[i])));
+}
+
+// CChasingEnemy_clone (405A90)
+CGameObject *CChasingEnemy::clone() {
+	return new CChasingEnemy(*this);
+}
+
+// ---- CLoc1Rat ----
+
+// the force of the walk of CLoc1Rat_vf23 (46A150 pattern): towards the target, x only
+static void rodentSteer(const CFloatPoint &direction, PhysBody *body, int goForce) {
+	CFloatPoint steer = direction;
+
+	steer.normalize();
+	steer.scaleSelf((double)goForce);
+
+	const double *vel = odeBodyGetLinearVel(body);
+	CFloatPoint force = steer.sub(CFloatPoint(vel[0], vel[1], vel[2]));
+
+	force.scaleSelf(100.0);
+	odeBodyAddForce(body, force._x, 0.0, 0.0);
+}
+
+// CLoc1Rat_ctor (405A60)
+CLoc1Rat::CLoc1Rat() {
+	_enemyFlags = 0x10000005;
+	_abortFrame = -1;
+}
+
+// CLoc1Rat_vf5 (405B30)
+int CLoc1Rat::serialize(GameVar *node, int save, int flag) {
+	CChasingEnemy::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_scanDownLength = Serializable_getInt(node, "m_nScanDownLength");
+
+	return _scanDownLength;
+}
+
+// CLoc1Rat_vf6 (408320)
+int CLoc1Rat::handleMessage(Command *cmd, int parId) {
+	if (_enemyFlags & 0x30000000)
+		return 0;
+
+	return CChasingEnemy::handleMessage(cmd, parId);
+}
+
+// CLoc1Rat_vf36 (405AF0)
+void CLoc1Rat::setDefaults() {
+	_enemyFlags = 0x10000005;
+}
+
+// CLoc1Rat_swapPatrolPoint (4063C0)
+void CLoc1Rat::swapPatrolPoint() {
+	// guard: the path objects may be missing
+	if (_pathObjects.size() < 4)
+		return;
+
+	if (_pathTarget == _pathObjects[2])
+		_pathTarget = _pathObjects[3];
+	else if (_pathTarget == _pathObjects[3])
+		_pathTarget = _pathObjects[2];
+}
+
+// CLoc1Rat_scanDown (4063F0)
+int CLoc1Rat::scanDown() {
+	WinPoint pos;
+
+	getPosition(&pos);
+
+	const int x = pos.x;
+	int y = pos.y;
+
+	if (_scanDownLength < 0)
+		return 0;
+
+	int covered = 0;
+
+	for (;;) {
+		y += 50;
+
+		if (getCurrentScene()->findObjectInCell(x, y, nullptr, this, 2))
+			return 1;
+
+		covered += 50;
+
+		if (covered > _scanDownLength)
+			return 0;
+	}
+}
+
+// CLoc1Rat_vf8 (405BA0)
+int CLoc1Rat::update(int ms) {
+	if (!(_enemyFlags & 0x30000000))
+		return CChasingEnemy::update(ms);
+
+	if (_enemyFlags & 0x20000000) {
+		if ((_enemyFlags & 0x10000000) && !hasMovement()) {
+			WinPoint pos;
+
+			getPosition(&pos);
+			moveBodyTo(_offX + pos.x, _offY + pos.y);
+			_offX = 0;
+			_offY = 0;
+			resetToStatics();
+			setGravityMode(1);
+			odeBodySetLinearVel(_body, 0.0, 3.0, 0.0);
+			_enemyFlags &= ~0x10000000;
+			startMovement(getMoveId((_enemyFlags & 1) ? 20 : 23, 0));
+		}
+
+		return CPhysicalObject::update(ms);
+	}
+
+	// guard: the path target may be missing
+	if (_pathTarget) {
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		if ((double)pos.x < _pathTarget->_region.getOrigin()._x && (_enemyFlags & 1)) {
+			_enemyFlags = (_enemyFlags & ~3) | 2;
+			resetToStatics();
+			startMovement(getMoveId(22, 0));
+		} else {
+			getPosition(&pos);
+
+			if ((double)pos.x > _pathTarget->_region.getOrigin()._x && (_enemyFlags & 2)) {
+				_enemyFlags = (_enemyFlags & ~3) | 1;
+				resetToStatics();
+				startMovement(getMoveId(21, 0));
+			}
+		}
+
+		const WinPoint here = CFloatPoint(_curState._pos.x, _curState._pos.y, _curState._pos.z).toIntPoint();
+
+		if (_pathTarget->_region.hitTest(here.x, here.y))
+			swapPatrolPoint();
+	}
+
+	if (scanDown()) {
+		_enemyFlags = (_enemyFlags & ~0x20000004) | 0x20000000;
+		setForce(LPPoint());
+		odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+		resetToStatics();
+		playMovement(getMoveId((_enemyFlags & 1) ? 24 : 25, 0), 0);
+	}
+
+	return CPhysicalObject::update(ms);
+}
+
+// CLoc1Rat_vf23 (405ED0)
+int CLoc1Rat::afterMove(int ms) {
+	if (!(_enemyFlags & 0x30000000))
+		return CChasingEnemy::afterMove(ms);
+
+	if (!(_enemyFlags & 0x20000000) || (_enemyFlags & 0x10000000)) {
+		// guard: the path target may be missing
+		if (!(_enemyFlags & 0x20000000) && _pathTarget)
+			rodentSteer(_pathTarget->_region.getOrigin().sub(CFloatPoint(_curState._pos.x, _curState._pos.y, _curState._pos.z)), _body, _goForce);
+	} else if (odeBodyGetLinearVel(_body)[1] < 0.5) {
+		if (_cycled) {
+			resetToStatics();
+			playMovement(getMoveId((_enemyFlags & 1) ? 26 : 27, 0), 0);
+		} else if (!hasMovement()) {
+			_enemyFlags = (_enemyFlags & ~0x20000000) | 4;
+
+			// guard: the path objects may be missing
+			if (!_pathObjects.empty())
+				_pathTarget = _pathObjects[0];
+
+			CChasingEnemy::update(ms);
+			CChasingEnemy::update(ms);
+		}
+	}
+
+	CPhysicalObject::afterMove(ms);
+
+	return 0;
+}
+
+// CLoc1Rat_vf9 (406150)
+int CLoc1Rat::debugDraw(void *screen, WinPoint *offset) {
+	CChasingEnemy::debugDraw(screen, offset);
+
+	Common::String text;
+
+	if (_enemyFlags & 0x30000000) {
+		if (_enemyFlags & 0x10000000)
+			text = "ENEMY_UP ";
+
+		if (_enemyFlags & 0x20000000)
+			text += "ENEMY_FALLING";
+	} else {
+		text = "Works as CChasingEnemy";
+	}
+
+	const WinRect rect = Region_getBoundsRect(this);
+
+	drawText(text.c_str(), offset->x + rect.left, rect.top + offset->y - 40);
+
+	if (_enemyFlags & 0x10000000) {
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		const int x = offset->x + pos.x;
+		const int y = offset->y + pos.y;
+
+		vrtLine(16711680, 0xFFFFFFFF, x, y, x, y + _scanDownLength);
+	}
+
+	return 0;
+}
+
+// CLoc1Rat_vf13 (406290)
+int CLoc1Rat::postLoad() {
+	CChasingEnemy::postLoad();
+
+	// guard: the path objects may be missing
+	if (_pathObjects.size() > 1) {
+		WinPoint pos;
+
+		static_cast<CPhysicalObject *>(_pathObjects[0])->getPosition(&pos);
+		_leftBound = pos.x;
+		static_cast<CPhysicalObject *>(_pathObjects[1])->getPosition(&pos);
+		_rightBound = pos.x;
+	}
+
+	setGravityMode((_enemyFlags & 0x10000000) ? 0 : 1);
+
+	return 1;
+}
+
+// CLoc1Rat_vf37 (406320)
+int CLoc1Rat::startPathWalk() {
+	if (!(_enemyFlags & 0x30000000))
+		return CChasingEnemy::startPathWalk();
+
+	// guard: the path objects may be missing
+	if (_enemyFlags & 0x20000000) {
+		_pathTarget = nullptr;
+
+		return _enemyFlags;
+	}
+
+	if (_pathObjects.size() < 4)
+		return _enemyFlags;
+
+	int result = 0;
+
+	if (!(_enemyFlags & 1)) {
+		if (_ani && !_ani->currMovement())
+			result = startMovement(getMoveId(22, 0));
+
+		_pathTarget = _pathObjects[3];
+	} else {
+		if (_ani && !_ani->currMovement())
+			result = startMovement(getMoveId(21, 0));
+
+		_pathTarget = _pathObjects[2];
 	}
 
 	return result;

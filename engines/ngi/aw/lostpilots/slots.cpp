@@ -87,61 +87,8 @@ int CLoopsDebugger::afterMove(int ms) {
 	return 0;
 }
 
-// CChasingEnemy_clone (405A90)
-CGameObject *CChasingEnemy::clone() {
-	warning("STUB/untested: CChasingEnemy::clone (405A90)");
-	return nullptr;
-}
-
 // nullsub_2 (403E10)
 int CChasingEnemy::onDeathEnd() {
-	return 0;
-}
-
-// CLoc1Rat_vf5 (405B30)
-int CLoc1Rat::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc1Rat::serialize (405B30)");
-	return 0;
-}
-
-// CLoc1Rat_vf6 (408320)
-int CLoc1Rat::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc1Rat::handleMessage (408320)");
-	return 0;
-}
-
-// CLoc1Rat_vf8 (405BA0)
-int CLoc1Rat::update(int ms) {
-	warning("STUB/untested: CLoc1Rat::update (405BA0)");
-	return 0;
-}
-
-// CLoc1Rat_vf9 (406150)
-int CLoc1Rat::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CLoc1Rat::debugDraw (406150)");
-	return 0;
-}
-
-// CLoc1Rat_vf13 (406290)
-int CLoc1Rat::postLoad() {
-	warning("STUB/untested: CLoc1Rat::postLoad (406290)");
-	return 0;
-}
-
-// CLoc1Rat_vf23 (405ED0)
-int CLoc1Rat::afterMove(int ms) {
-	warning("STUB/untested: CLoc1Rat::afterMove (405ED0)");
-	return 0;
-}
-
-// CLoc1Rat_vf36 (405AF0)
-void CLoc1Rat::setDefaults() {
-	warning("STUB/untested: CLoc1Rat::setDefaults (405AF0)");
-}
-
-// CLoc1Rat_vf37 (406320)
-int CLoc1Rat::startPathWalk() {
-	warning("STUB/untested: CLoc1Rat::startPathWalk (406320)");
 	return 0;
 }
 
