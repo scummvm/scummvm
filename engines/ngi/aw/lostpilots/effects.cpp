@@ -184,7 +184,6 @@ int CAnimatedObject::update(int ms) {
 		const int after = movement ? movement->_curFrame : -1;
 
 		if (!hasMovement()) {
-			_curFrame = 0;
 			_curMoveId = 0;
 			_curStaticsId = _ani->currStatics()->_id;
 			_cycled = 0;
