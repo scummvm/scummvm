@@ -22,6 +22,7 @@
 #include "common/endian.h"
 
 #include "graphics/managed_surface.h"
+#include "graphics/primitives.h"
 
 #include "ngi/ngi.h"
 #include "ngi/gfx.h"
@@ -392,6 +393,98 @@ void vrtPutText(const FontInfo *info, const char *text, int x, int y) {
 	// the screen shows what a drawing call changed
 	if (x > first)
 		g_ngi->presentRect(first, y, MIN(x, right + 1) - first, info->_height);
+}
+
+// vrtDrawLine (10005500): the pixels whose bit (x + y) & 31 is set in the pattern
+namespace {
+
+class PatternPrimitives : public Graphics::Primitives {
+public:
+	PatternPrimitives(Graphics::ManagedSurface &surface, uint32 color, uint32 pattern, bool alongX, int startX, int startY)
+			: _surface(surface), _pattern(pattern), _alongX(alongX), _base(alongX ? startX : startY), _origin(startX + startY),
+			_pixel(surface.format.RGBToColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF)), _drawn(false) {}
+
+	// the pixel when it is on the screen and its pattern bit is set
+	void drawPoint(int x, int y, uint32 color, void *data) override {
+		const int bit = _origin + (_alongX ? x : y) - _base;
+
+		if (!(_pattern & (1u << (bit & 0x1F))))
+			return;
+
+		if (x < 0 || x >= _surface.w || y < 0 || y >= _surface.h)
+			return;
+
+		*reinterpret_cast<uint32 *>(_surface.getBasePtr(x, y)) = _pixel;
+
+		const Common::Rect pixel(x, y, x + 1, y + 1);
+
+		if (_drawn) {
+			_area.extend(pixel);
+		} else {
+			_area = pixel;
+			_drawn = true;
+		}
+	}
+
+	bool drawn() const {
+		return _drawn;
+	}
+
+	const Common::Rect &area() const {
+		return _area;
+	}
+
+private:
+	Graphics::ManagedSurface &_surface;
+	const uint32 _pattern;
+	const bool _alongX;
+	const int _base;
+	const int _origin;
+	const uint32 _pixel;
+	Common::Rect _area;
+	bool _drawn;
+};
+
+// drawn from the end with the larger long-axis coordinate; the pattern starts at the other end
+bool drawPatternLine(Graphics::ManagedSurface &surface, uint32 color, uint32 pattern, int x1, int y1, int x2, int y2, Common::Rect &area) {
+	const bool alongX = ABS(x2 - x1) >= ABS(y2 - y1);
+
+	if (alongX ? x1 < x2 : y1 < y2) {
+		SWAP(x1, x2);
+		SWAP(y1, y2);
+	}
+
+	// a horizontal or vertical line only runs over the rows or columns of the screen
+	if (y1 == y2) {
+		if (y1 < 0 || y1 >= surface.h || x1 < 0 || x2 >= surface.w)
+			return false;
+
+		x1 = MIN(x1, surface.w - 1);
+		x2 = MAX(x2, 0);
+	} else if (x1 == x2) {
+		if (x1 < 0 || x1 >= surface.w || y1 < 0 || y2 >= surface.h)
+			return false;
+
+		y1 = MIN(y1, surface.h - 1);
+		y2 = MAX(y2, 0);
+	}
+
+	PatternPrimitives line(surface, color, pattern, alongX, x2, y2);
+	line.drawLine(x1, y1, x2, y2, 0, nullptr);
+
+	area = line.area();
+	return line.drawn();
+}
+
+} // End of anonymous namespace
+
+// vrtLine (Ngi32 10005970): the screen is the clip rectangle, the origin is 0, 0
+void vrtLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2) {
+	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
+	Common::Rect area;
+
+	if (drawPatternLine(surface, color, pattern, x1, y1, x2, y2, area))
+		g_ngi->presentRect(area.left, area.top, area.width(), area.height());
 }
 
 // vrtRectangle (Ngi32 100059B0): mode 0 fills, mode 1 blends with sub_10003E10
