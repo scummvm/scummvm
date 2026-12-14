@@ -335,6 +335,8 @@ void Menu::onChildClosed(BaseModalObject *child) {
 
 		if (!_fromCredits)
 			restartGame();
+		else if (usesEstonianExe())
+			restartGameKeepScene();
 
 		close();
 		return;

@@ -476,8 +476,13 @@ void switchSceneWithLoading(int sceneId) {
 	cmd->postMessage();
 }
 
-// 406C60
-bool restartGame() {
+// The Estonian build of 2007 (pilot7-et, exe link 2007-04) is the 2004 engine with a few changes
+bool usesEstonianExe() {
+	return g_ngi->getGameGID() == GID_PILOT7 && g_ngi->getLanguage() == Common::ET_EST;
+}
+
+// the body of restartGame: the variables are read again, the profile is made new
+static bool restartVars() {
 	GameVar *scoring = subVar(g_gameVarRoot->_subVars, "SCORING");
 	const char *difficulty = GameVar_getAttrAsString(scoring, "difficulty");
 	Common::String saved(difficulty ? difficulty : "");
@@ -494,9 +499,27 @@ bool restartGame() {
 
 	GameVar_setAttrAsString(subVar(g_gameVarRoot->_subVars, "SCORING"), "difficulty", saved.c_str());
 	profile_init(g_profile, g_gameVarRoot->_subVars);
+
+	// pilot7-et (405840, 405950): the game is not finished any more
+	if (usesEstonianExe())
+		profile_setFinished(g_profile, 0);
+
+	return true;
+}
+
+// 406C60 (405840 in pilot7-et)
+bool restartGame() {
+	if (!restartVars())
+		return false;
+
 	switchSceneWithLoading(kSceneCloak01);
 
 	return true;
+}
+
+// pilot7-et 405950: restartGame without the scene change, for the menu that follows the credits
+bool restartGameKeepScene() {
+	return restartVars();
 }
 
 // 406D60

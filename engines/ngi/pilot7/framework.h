@@ -400,6 +400,8 @@ bool doSetScene(const Entrance &entrance);
 bool preloadCallback(WinPreloadItem &pre, int flag);
 void switchSceneWithLoading(int sceneId);
 bool restartGame();
+bool restartGameKeepScene();
+bool usesEstonianExe();
 void GameLoader_freeMem();
 void initCursors();
 
