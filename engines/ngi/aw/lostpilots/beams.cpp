@@ -946,7 +946,7 @@ int CBeamReflector::serialize(GameVar *node, int save, int flag) {
 
 		if (ids) {
 			for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj) {
-				CSerializable *object = createObject(("C" + child->_varName).c_str());
+				CSerializable *object = Serializable_createByName(child->_varName.c_str());
 
 				if (!object)
 					continue;
@@ -960,7 +960,7 @@ int CBeamReflector::serialize(GameVar *node, int save, int flag) {
 
 		if (states) {
 			for (GameVar *child = states->_subVars; child; child = child->_nextVarObj) {
-				CSerializable *object = createObject(("C" + child->_varName).c_str());
+				CSerializable *object = Serializable_createByName(child->_varName.c_str());
 
 				if (!object)
 					continue;
