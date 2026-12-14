@@ -86,6 +86,10 @@ static int8 mixerBalance(int pan) {
 	return (int8)CLIP(pan / 78, -127, 127);
 }
 
+int PSound::slotCount() const {
+	return g_ngi->usesEngine2006() ? kSlotCountMax : kSlotCount;
+}
+
 // Sound_ctorFromVar (428740)
 PSound::PSound(int sceneId, GameVar *var, NGIArchive *lib) {
 	_id = var->getAttrAsInt("id");
@@ -157,7 +161,7 @@ void PSound::updateVolume() {
 void PSound::free() {
 	stop();
 
-	for (int i = kSlotCount - 1; i >= 0; i--)
+	for (int i = slotCount() - 1; i >= 0; i--)
 		_dups[i]._buffer = false;
 
 	_main._buffer = false;
@@ -217,35 +221,52 @@ void PSound::startSlot(SoundSlot &slot, int flags) {
 			mixerBalance(slot._pan));
 }
 
-// Sound_play (4289C0)
-void PSound::play(int flags, int aniId, int aniCopyId) {
+// Sound_play (4289C0), 200601 (41EE20): the start of a buffer. The 200601 build sets volume and pan
+// (SetVolume and SetPan, or the ani of the slot as it was) before Play and stores the ani after it
+void PSound::playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int volume, int pan) {
+	if (g_ngi->usesEngine2006()) {
+		if (volume == -1) {
+			setPanAndVolumeByStaticAni(slot);
+		} else {
+			setVolume(slot, volume);
+			setPan(slot, pan);
+		}
+
+		startSlot(slot, flags);
+
+		slot._aniId = aniId;
+		slot._aniCopyId = aniCopyId;
+		slot._savedPos = 0;
+		slot._loop = (flags & kPlayLooping) ? 1 : 0;
+
+		return;
+	}
+
+	startSlot(slot, flags);
+
+	slot._aniId = aniId;
+	slot._aniCopyId = aniCopyId;
+	slot._savedPos = 0;
+	slot._loop = (flags & kPlayLooping) ? 1 : 0;
+
+	setPanAndVolumeByStaticAni(slot);
+}
+
+// Sound_play (4289C0), 41EE20
+void PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
 	if (!_main._buffer) {
 		updateVolume();
 
 		if (!_main._buffer)
 			return;
 
-		startSlot(_main, flags);
-
-		_main._aniId = aniId;
-		_main._aniCopyId = aniCopyId;
-		_main._savedPos = 0;
-		_main._loop = (flags & kPlayLooping) ? 1 : 0;
-
-		setPanAndVolumeByStaticAni(_main);
+		playSlot(_main, flags, aniId, aniCopyId, volume, pan);
 
 		return;
 	}
 
 	if (!isPlaying(_main) && !_main._savedPos) {
-		startSlot(_main, flags);
-
-		_main._aniId = aniId;
-		_main._aniCopyId = aniCopyId;
-		_main._savedPos = 0;
-		_main._loop = (flags & kPlayLooping) ? 1 : 0;
-
-		setPanAndVolumeByStaticAni(_main);
+		playSlot(_main, flags, aniId, aniCopyId, volume, pan);
 
 		return;
 	}
@@ -256,7 +277,7 @@ void PSound::play(int flags, int aniId, int aniCopyId) {
 		if (!isPlaying(_dups[index]) && !_dups[index]._savedPos)
 			break;
 
-		if (++index >= kSlotCount)
+		if (++index >= slotCount())
 			return;
 	}
 
@@ -269,19 +290,12 @@ void PSound::play(int flags, int aniId, int aniCopyId) {
 	if (!slot._buffer)
 		return;
 
-	startSlot(slot, flags);
-
-	slot._aniId = aniId;
-	slot._aniCopyId = aniCopyId;
-	slot._savedPos = 0;
-	slot._loop = (flags & kPlayLooping) ? 1 : 0;
-
-	setPanAndVolumeByStaticAni(slot);
+	playSlot(slot, flags, aniId, aniCopyId, volume, pan);
 }
 
 // Sound_stop (428BB0)
 void PSound::stop() {
-	for (int i = 0; i < kSlotCount; i++) {
+	for (int i = 0; i < slotCount(); i++) {
 		SoundSlot &slot = _dups[i];
 
 		// Stop and Release
@@ -348,7 +362,7 @@ void PSound::updatePanAll() {
 
 	setPanAndVolumeByStaticAni(_main);
 
-	for (int i = 0; i < kSlotCount; i++) {
+	for (int i = 0; i < slotCount(); i++) {
 		if (!_dups[i]._buffer)
 			break;
 
@@ -395,7 +409,7 @@ bool PSound::slotResume(SoundSlot &slot) {
 void PSound::pause() {
 	slotPause(_main);
 
-	for (int i = 0; i < kSlotCount; i++)
+	for (int i = 0; i < slotCount(); i++)
 		slotPause(_dups[i]);
 }
 
@@ -403,7 +417,7 @@ void PSound::pause() {
 void PSound::resume() {
 	slotResume(_main);
 
-	for (int i = 0; i < kSlotCount; i++)
+	for (int i = 0; i < slotCount(); i++)
 		slotResume(_dups[i]);
 }
 
@@ -460,11 +474,14 @@ bool PSoundList::loadFromVar(int sceneId, GameVar *var) {
 	if (!any)
 		return true;
 
-	// useSoundLibs (47FFF8): the waves are in the libraries unless the command line says -sl
-	NGIArchive *current = g_ngi->_currArchive;
+	// useSoundLibs (47FFF8): the waves are in the libraries unless the command line says -sl;
+	// 200601 never sets dword_5152C8, the waves are loose files (SoundList_loadFromXml 41F420)
+	if (!g_ngi->usesEngine2006()) {
+		NGIArchive *current = g_ngi->_currArchive;
 
-	_lib = makeNGIArchive(Common::Path(Common::String::format("%08i.nls", sceneId)));
-	g_ngi->_currArchive = current;
+		_lib = makeNGIArchive(Common::Path(Common::String::format("%08i.nls", sceneId)));
+		g_ngi->_currArchive = current;
+	}
 
 	for (GameVar *child = var->_subVars; child; child = child->_nextVarObj) {
 		if (!scumm_stricmp(child->_varName.c_str(), "SOUND"))

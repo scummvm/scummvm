@@ -35,6 +35,8 @@ class NGIArchive;
 namespace Popovich {
 
 enum {
+	// the duplicates of a sound: 7 until 200502, 30 from 200601 (Sound_ctorDefault 41EB00)
+	kSlotCountMax = 30,
 	kSlotCount = 7,
 	kPlayLooping = 1,
 	// Sound +212 dwFlags: the sound is positional by the ani that plays it
@@ -69,7 +71,7 @@ public:
 	uint _dataSize = 0;
 	/** +48 and +52..+64: the main buffer; +68: seven duplicates */
 	SoundSlot _main;
-	SoundSlot _dups[kSlotCount];
+	SoundSlot _dups[kSlotCountMax];
 
 	PSound() {}
 	// Sound_ctorFromVar (428740)
@@ -81,8 +83,8 @@ public:
 	void updateVolume();
 	// Sound_free (428DC0), vtable slot 6
 	void free();
-	// Sound_play (4289C0), vtable slot 7
-	void play(int flags, int aniId, int aniCopyId);
+	// Sound_play (4289C0), slot 7; 200601 (41EE20): volume and pan of the buffer, -1 follows the ani
+	void play(int flags, int aniId, int aniCopyId, int volume = -1, int pan = -1);
 	// Sound_stop (428BB0)
 	void stop();
 	// Sound_updatePanAll (428C30)
@@ -98,8 +100,12 @@ public:
 	static bool isPlaying(const SoundSlot &slot);
 
 private:
+	// the duplicates in use: 30 from 200601
+	int slotCount() const;
 	bool createBuffer();
 	void startSlot(SoundSlot &slot, int flags);
+	// the start of Sound_play for one buffer
+	void playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int volume, int pan);
 	static void setVolume(SoundSlot &slot, int volume);
 	static void setPan(SoundSlot &slot, int pan);
 	static void stopSlot(SoundSlot &slot);
