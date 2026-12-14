@@ -42,7 +42,7 @@ namespace Tiger {
 
 TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		Engine(syst), _gameDescription(gameDesc), _rnd("tiger"), _gfx(nullptr), _scene(nullptr),
-		_activeGadgets(nullptr), _cursor(nullptr), _skipRequested(false), _lastClickTime(0) {
+		_gameCursor(kCursorNone), _activeGadgets(nullptr), _skipRequested(false), _lastClickTime(0) {
 	// The game data lives in SCENE/ and UI/ below the game directory
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "scene");
@@ -52,7 +52,6 @@ TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 TigerEngine::~TigerEngine() {
 	delete _scene;
 	delete _gfx;
-	delete _cursor;
 }
 
 bool TigerEngine::hasFeature(EngineFeature f) const {
@@ -70,9 +69,10 @@ Common::Error TigerEngine::run() {
 
 	debugC(1, kDebugGeneral, "Tiger engine started for '%s'", getGameId());
 
-	_cursor = loadCursorFile("SMLCURS.CRS");
-	if (_cursor)
-		setCursor(*_cursor);
+	// game_init: the three cursors come from a screen file
+	if (!_cursorScreen.load("CURSORS.DAT") || _cursorScreen._cursors.size() < 3)
+		warning("Tiger: can't load the cursors from UI/CURSORS.DAT");
+	setGameCursor(kCursorDefault);
 
 	// app_main: game_init (logo), then the scene list (INTRO), then the title screen
 	CursorMan.showMouse(false);
@@ -84,7 +84,7 @@ Common::Error TigerEngine::run() {
 	// Temporary test: show the title screen and report gadget clicks
 	if (!_screen.load("UI0.DAT"))
 		return Common::Error(Common::kReadingFailed, "UI/UI0.DAT");
-	showScreen(_screen);
+	showFullScreen(_screen);
 
 	while (!shouldQuit()) {
 		Common::Event event;
@@ -165,12 +165,70 @@ void TigerEngine::playScene(const Common::Path &filename) {
 	_scene->play(filename);
 }
 
-void TigerEngine::showScreen(const ScreenResource &screen) {
-	if (!screen._cluts.empty())
-		_gfx->setPalette(*screen._cluts[0]);
-	if (!screen._cels.empty())
-		_gfx->drawCel(*screen._cels[0], kTransitionDraw);
-	_activeGadgets = screen._gadgetLists.empty() ? nullptr : screen._gadgetLists[0];
+bool TigerEngine::showScreen(const ScreenResource &screen, const ShowAction *actions, uint count) {
+	for (uint i = 0; i < count; ++i) {
+		const uint16 op = actions[i]._op;
+		const uint16 index = actions[i]._arg - 1;	// 1-based in the original requests
+
+		switch (op) {
+		case kShowClut:
+			if (index >= screen._cluts.size())
+				break;
+			_gfx->setPalette(*screen._cluts[index]);
+			break;
+
+		case kShowCel:
+		case kShowCelSave:
+			// TODO: op 3 uses api_celShowSaveBg in the original; both keep the background here
+			if (index >= screen._cels.size())
+				break;
+			_gfx->showCel(*screen._cels[index]);
+			break;
+
+		case kShowCelHide:
+			if (index >= screen._cels.size())
+				break;
+			_gfx->hideCel(*screen._cels[index]);
+			break;
+
+		case kShowGadgets:
+			if (index >= screen._gadgetLists.size())
+				break;
+			_activeGadgets = screen._gadgetLists[index];
+			break;
+
+		case kShowCursor:
+			if (index >= screen._cursors.size())
+				break;
+			setCursor(*screen._cursors[index]);
+			break;
+
+		default:
+			// show_screen reports "Invalid Action" and stops
+			warning("Tiger: show_screen: invalid action %d", op);
+			return false;
+		}
+
+		debugC(2, kDebugGraphics, "show_screen: op %d, arg %d", op, actions[i]._arg);
+	}
+	return true;
+}
+
+bool TigerEngine::showFullScreen(const ScreenResource &screen) {
+	static const ShowAction kFullScreen[] = {
+		{ kShowClut, 1 },
+		{ kShowCel, 1 },
+		{ kShowGadgets, 1 }
+	};
+	return showScreen(screen, kFullScreen, ARRAYSIZE(kFullScreen));
+}
+
+void TigerEngine::setGameCursor(GameCursor cursor) {
+	// Only calls api_setCursor when the cursor actually changes
+	if (cursor == _gameCursor || cursor == kCursorNone || (uint)cursor >= _cursorScreen._cursors.size())
+		return;
+	setCursor(*_cursorScreen._cursors[cursor]);
+	_gameCursor = cursor;
 }
 
 void TigerEngine::setCursor(const Cursor &cursor) {

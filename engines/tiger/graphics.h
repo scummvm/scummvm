@@ -22,6 +22,7 @@
 #ifndef TIGER_GRAPHICS_H
 #define TIGER_GRAPHICS_H
 
+#include "common/array.h"
 #include "common/rect.h"
 
 #include "graphics/surface.h"
@@ -63,6 +64,12 @@ public:
 	void clearScreen(byte color = 0);
 	/** Draws a cel at its own position with one of the transitions above. */
 	void drawCel(const Cel &cel, int transition);
+	/** Draws a cel and keeps what was under it, so that hideCel() can restore it. */
+	void showCel(const Cel &cel, int transition = kTransitionDraw);
+	/** Restores what was under a cel shown with showCel() (api_celHide). */
+	void hideCel(const Cel &cel);
+	/** Forgets every saved background (when a new screen replaces everything). */
+	void clearSavedAreas();
 
 private:
 	/** Waits for the next vertical retrace (70 Hz). Returns false if the transition should stop. */
@@ -72,7 +79,14 @@ private:
 	void dissolve(const Common::Rect &r);
 	void fadeIn(const Common::Rect &r);
 
+	struct SavedArea {
+		const Cel *_cel;
+		Common::Rect _rect;
+		Graphics::Surface _pixels;
+	};
+
 	TigerEngine *_vm;
+	Common::Array<SavedArea *> _savedAreas;
 	Graphics::Surface _screen;	///< what is currently displayed
 	Graphics::Surface _back;	///< mode-X back page: the target of the running transition
 	byte _palette[256 * 3];

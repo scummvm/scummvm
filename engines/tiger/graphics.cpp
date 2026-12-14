@@ -39,6 +39,7 @@ GfxManager::GfxManager(TigerEngine *vm) : _vm(vm), _nextFrame(0) {
 }
 
 GfxManager::~GfxManager() {
+	clearSavedAreas();
 	_screen.free();
 	_back.free();
 }
@@ -52,7 +53,62 @@ void GfxManager::setPalette(const Clut &clut) {
 	setPalette(clut._palette, clut._count);
 }
 
+void GfxManager::showCel(const Cel &cel, int transition) {
+	Common::Rect r(cel._pos.x, cel._pos.y, cel._pos.x + cel._surface.w, cel._pos.y + cel._surface.h);
+	r.clip(Common::Rect(kScreenWidth, kScreenHeight));
+
+	if (r.width() == kScreenWidth && r.height() == kScreenHeight) {
+		// A full-screen picture covers everything saved so far
+		clearSavedAreas();
+	} else if (!r.isEmpty()) {
+		// Replace any previous save for this cel
+		for (uint i = 0; i < _savedAreas.size(); ++i) {
+			if (_savedAreas[i]->_cel == &cel) {
+				_savedAreas[i]->_pixels.free();
+				delete _savedAreas[i];
+				_savedAreas.remove_at(i);
+				break;
+			}
+		}
+
+		SavedArea *area = new SavedArea();
+		area->_cel = &cel;
+		area->_rect = r;
+		area->_pixels.create(r.width(), r.height(), _screen.format);
+		area->_pixels.copyRectToSurface(_screen, 0, 0, r);
+		_savedAreas.push_back(area);
+	}
+
+	drawCel(cel, transition);
+}
+
+void GfxManager::hideCel(const Cel &cel) {
+	for (uint i = 0; i < _savedAreas.size(); ++i) {
+		SavedArea *area = _savedAreas[i];
+		if (area->_cel != &cel)
+			continue;
+
+		_screen.copyRectToSurface(area->_pixels, area->_rect.left, area->_rect.top,
+								  Common::Rect(area->_rect.width(), area->_rect.height()));
+		g_system->copyRectToScreen(_screen.getBasePtr(area->_rect.left, area->_rect.top), _screen.pitch,
+								   area->_rect.left, area->_rect.top, area->_rect.width(), area->_rect.height());
+		area->_pixels.free();
+		delete area;
+		_savedAreas.remove_at(i);
+		return;
+	}
+}
+
+void GfxManager::clearSavedAreas() {
+	for (uint i = 0; i < _savedAreas.size(); ++i) {
+		_savedAreas[i]->_pixels.free();
+		delete _savedAreas[i];
+	}
+	_savedAreas.clear();
+}
+
 void GfxManager::clearScreen(byte color) {
+	clearSavedAreas();
 	_screen.fillRect(Common::Rect(kScreenWidth, kScreenHeight), color);
 	g_system->copyRectToScreen(_screen.getPixels(), _screen.pitch, 0, 0, kScreenWidth, kScreenHeight);
 	g_system->updateScreen();
