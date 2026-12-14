@@ -1329,6 +1329,17 @@ public:
 class CLoc1Intro : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idBgr = 0;			// +328
+	int _idPart1 = 0;			// +332
+	int _idPart2 = 0;			// +336
+	int _state = 0;				// +340
+	CDialogSequence *_dialog = nullptr;	// +344 (embedded in the original)
+	CAwPicture *_bgr = nullptr;		// +380
+
+	CLoc1Intro();				// CLoc1Intro_ctor (406B70)
+	~CLoc1Intro();				// CLoc1Intro_dtorBody (406C00)
+	void finish();				// CLoc1Intro_finish (407050)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc1Intro_vf5 (406C70)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc1Intro_vf6 (406E40)
 	virtual int update(int ms); // CLoc1Intro_vf8 (406E80)

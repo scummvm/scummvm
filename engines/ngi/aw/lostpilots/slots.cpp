@@ -151,36 +151,6 @@ int CAnimatedObject::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// CLoc1Intro_vf5 (406C70)
-int CLoc1Intro::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc1Intro::serialize (406C70)");
-	return 0;
-}
-
-// CLoc1Intro_vf6 (406E40)
-int CLoc1Intro::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc1Intro::handleMessage (406E40)");
-	return 0;
-}
-
-// CLoc1Intro_vf8 (406E80)
-int CLoc1Intro::update(int ms) {
-	warning("STUB/untested: CLoc1Intro::update (406E80)");
-	return 0;
-}
-
-// CLoc1Intro_vf13 (406DF0)
-int CLoc1Intro::postLoad() {
-	warning("STUB/untested: CLoc1Intro::postLoad (406DF0)");
-	return 0;
-}
-
-// CLoc1Intro_vf18 (407010)
-int CLoc1Intro::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CLoc1Intro::draw (407010)");
-	return 0;
-}
-
 // CAwDynamicDxPicture_vf9 (45EA20)
 int CAwDynamicDxPicture::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAwDynamicDxPicture::debugDraw (45EA20)");
