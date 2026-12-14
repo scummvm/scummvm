@@ -42,7 +42,8 @@ namespace Tiger {
 
 TigerEngine::TigerEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		Engine(syst), _gameDescription(gameDesc), _rnd("tiger"), _gfx(nullptr), _scene(nullptr),
-		_gameCursor(kCursorNone), _activeGadgets(nullptr), _skipRequested(false), _lastClickTime(0) {
+		_gameCursor(kCursorNone), _activeGadgets(nullptr), _lastGadget(0), _screenMode(kModeTitle),
+		_highlightSlot(0), _hour(1), _rsIndex(0), _gameRunning(true), _skipRequested(false), _lastClickTime(0) {
 	// The game data lives in SCENE/ and UI/ below the game directory
 	const Common::FSNode gameDataDir(ConfMan.getPath("path"));
 	SearchMan.addSubDirectoryMatching(gameDataDir, "scene");
@@ -79,26 +80,13 @@ Common::Error TigerEngine::run() {
 	playLogo();
 	if (!shouldQuit())
 		playScene("INTRO.RTF");
+
 	CursorMan.showMouse(true);
+	showTitle();
+	mainLoop();
 
-	// Temporary test: show the title screen and report gadget clicks
-	if (!_screen.load("UI0.DAT"))
-		return Common::Error(Common::kReadingFailed, "UI/UI0.DAT");
-	showFullScreen(_screen);
-
-	while (!shouldQuit()) {
-		Common::Event event;
-		while (_eventMan->pollEvent(event)) {
-			if (event.type == Common::EVENT_LBUTTONDOWN && _activeGadgets) {
-				const uint16 id = _activeGadgets->hitTest(event.mouse);
-				debugC(1, kDebugGeneral, "Click at (%d,%d): gadget %d", event.mouse.x, event.mouse.y, id);
-			}
-		}
-
-		_system->updateScreen();
-		_system->delayMillis(10);
-	}
-
+	// game_shutdown
+	_curScreen.clear();
 	g_system->getAudioCDManager()->stop();
 	return Common::kNoError;
 }
@@ -142,7 +130,7 @@ void TigerEngine::playLogo() {
 	if (!logo.load("LOGO.DAT"))
 		return;
 
-	g_system->getAudioCDManager()->play(2, 1, 0, 0);
+	playCdTrack(2);
 
 	// show_screen (1,1)(2,1): palette and first picture, then a 9 second timer
 	if (!logo._cluts.empty())
@@ -178,8 +166,14 @@ bool TigerEngine::showScreen(const ScreenResource &screen, const ShowAction *act
 			break;
 
 		case kShowCel:
+			// api_celShow
+			if (index >= screen._cels.size())
+				break;
+			_gfx->drawCel(*screen._cels[index], kTransitionDraw);
+			break;
+
 		case kShowCelSave:
-			// TODO: op 3 uses api_celShowSaveBg in the original; both keep the background here
+			// api_celShowSaveBg: keeps what is under the cel for a later kShowCelHide
 			if (index >= screen._cels.size())
 				break;
 			_gfx->showCel(*screen._cels[index]);
@@ -257,6 +251,265 @@ void TigerEngine::setCursor(const Cursor &cursor) {
 	CursorMan.replaceCursorPalette(cursorPalette, 0, 3);
 	CursorMan.disableCursorPalette(false);
 	CursorMan.replaceCursor(pixels, Cursor::kSize, Cursor::kSize, cursor._hotX, cursor._hotY, 0);
+}
+
+// ---------------------------------------------------------------------------
+// Game layer
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/** CD tracks picked at random for the map and room screens (g_roomMusic) */
+const byte kRoomMusic[8] = { 6, 7, 8, 9, 10, 11, 12, 13 };
+
+/**
+ * Map gadgets (UI1): gadget id -> room index (cb_roomClick_*) and label cel slot (cb_roomEnter_*).
+ * Some rooms have two areas.
+ */
+struct MapGadget {
+	uint16 _id;
+	int8 _room;
+	int8 _labelSlot;
+};
+
+const MapGadget kMapGadgets[] = {
+	{  1, 12,  2 }, {  2,  8,  3 }, {  3, 13,  4 }, {  4, 10,  5 }, {  5, 11,  6 },
+	{  6, 14,  7 }, {  7,  9,  8 }, {  8, 15,  9 }, {  9,  5, 10 }, { 10,  5, 10 },
+	{ 11,  6, 11 }, { 12,  7, 12 }, { 13,  7, 12 }, { 14,  3, 13 }, { 15,  3, 13 },
+	{ 16,  4, 14 }, { 17,  4, 14 }, { 18,  2, 15 }, { 19,  2, 15 },
+	{ 63,  0, 16 }, { 64,  1, 17 }, { 65,  1, 17 }
+};
+
+const MapGadget *findMapGadget(uint16 id) {
+	for (uint i = 0; i < ARRAYSIZE(kMapGadgets); ++i) {
+		if (kMapGadgets[i]._id == id)
+			return &kMapGadgets[i];
+	}
+	return nullptr;
+}
+
+// Gadget ids of the title screen (UI0) and of the map buttons (UI1)
+enum {
+	kGadgetPlayGame     = 58,
+	kGadgetPlayPrologue = 59,
+	kGadgetStop         = 60,
+	kGadgetGhostPlay    = 61,
+	kGadgetContinue     = 62,
+	kGadgetProfessor    = 66,
+	kGadgetSolve1       = 67,
+	kGadgetSolve2       = 68,
+	kGadgetQuit         = 69
+};
+
+// Label slots of the map buttons
+enum {
+	kSlotProfessor = 18,
+	kSlotSolve     = 19,
+	kSlotQuit      = 20
+};
+
+} // End of anonymous namespace
+
+void TigerEngine::playCdTrack(int track) {
+	debugC(1, kDebugSound, "CD play track %d", track);
+	g_system->getAudioCDManager()->play(track, 1, 0, 0);
+}
+
+void TigerEngine::showAction(ShowOp op, uint16 arg) {
+	const ShowAction action = { (uint16)op, arg };
+	showScreen(_curScreen, &action, 1);
+}
+
+void TigerEngine::showTitle() {
+	_activeGadgets = nullptr;	// they belong to the screen about to be replaced
+	setGameCursor(kCursorWait);
+	g_system->getAudioCDManager()->stop();
+	_screenMode = kModeTitle;
+
+	if (_curScreen.load("UI0.DAT")) {
+		_gfx->clearScreen();
+		showFullScreen(_curScreen);
+	} else {
+		// The original goes straight to the map when the title can't be loaded
+		_hour = 1;
+		showMap();
+		return;
+	}
+
+	// TODO (step 4): after an ending, CD track 4 (lost) or 5 (won)
+
+	refreshCursor();
+	_hour = 1;
+	_rsIndex = _rnd.getRandomNumber(7);
+	_lastGadget = 0;
+}
+
+void TigerEngine::showMap() {
+	_activeGadgets = nullptr;	// they belong to the screen about to be replaced
+	setGameCursor(kCursorWait);
+	g_system->getAudioCDManager()->stop();
+	_screenMode = kModeMap;
+
+	if (!_curScreen.load("UI1.DAT")) {
+		warning("Tiger: can't load the map");
+		return;
+	}
+	_gfx->clearScreen();
+	showFullScreen(_curScreen);
+
+	playCdTrack(kRoomMusic[_rnd.getRandomNumber(7)]);
+
+	refreshCursor();
+	_highlightSlot = 0;
+	_lastGadget = 0;
+}
+
+void TigerEngine::refreshCursor() {
+	setGameCursor(kCursorDefault);
+	if (_screenMode == kModeMap && _highlightSlot) {
+		showAction(kShowCelHide, _highlightSlot);
+		_highlightSlot = 0;
+	}
+}
+
+void TigerEngine::mainLoop() {
+	while (_gameRunning && !shouldQuit()) {
+		Common::Event event;
+		while (_eventMan->pollEvent(event)) {
+			switch (event.type) {
+			case Common::EVENT_MOUSEMOVE: {
+				// The runtime sends event 0x80 when the gadget under the pointer changes,
+				// including when it leaves every gadget (id 0)
+				const uint16 id = _activeGadgets ? _activeGadgets->hitTest(event.mouse) : 0;
+				if (id != _lastGadget) {
+					_lastGadget = id;
+					onGadgetEnter(id);
+				}
+				break;
+			}
+
+			case Common::EVENT_LBUTTONDOWN: {
+				// Event 0x10
+				const uint16 id = _activeGadgets ? _activeGadgets->hitTest(event.mouse) : 0;
+				debugC(1, kDebugGeneral, "Click at (%d,%d): gadget %d", event.mouse.x, event.mouse.y, id);
+				if (id)
+					onGadgetClick(id);
+				break;
+			}
+
+			default:
+				break;
+			}
+		}
+
+		g_system->getAudioCDManager()->update();
+		_system->updateScreen();
+		_system->delayMillis(10);
+	}
+}
+
+void TigerEngine::onGadgetClick(uint16 id) {
+	const MapGadget *room = findMapGadget(id);
+	if (room) {
+		roomClick(room->_room);
+		return;
+	}
+
+	switch (id) {
+	case kGadgetPlayGame:
+		// game_playGameButton
+		_activeGadgets = nullptr;
+		_curScreen.clear();
+		showMap();
+		break;
+
+	case kGadgetStop:
+		// game_stopButton (ignored on the CDTV)
+		_gameRunning = false;
+		break;
+
+	case kGadgetQuit:
+		// game_quitButton
+		_activeGadgets = nullptr;
+		_curScreen.clear();
+		showTitle();
+		break;
+
+	case kGadgetPlayPrologue:
+	case kGadgetGhostPlay:
+	case kGadgetContinue:
+	case kGadgetProfessor:
+	case kGadgetSolve1:
+	case kGadgetSolve2:
+		debugC(1, kDebugGeneral, "Gadget %d: not implemented yet", id);
+		break;
+
+	default:
+		debugC(1, kDebugGeneral, "Gadget %d: no handler", id);
+		break;
+	}
+}
+
+void TigerEngine::onGadgetEnter(uint16 id) {
+	const MapGadget *room = findMapGadget(id);
+	if (room) {
+		roomEnter(room->_labelSlot);
+		return;
+	}
+
+	switch (id) {
+	case kGadgetPlayGame:
+	case kGadgetPlayPrologue:
+	case kGadgetStop:
+	case kGadgetGhostPlay:
+	case kGadgetContinue:
+		setGameCursor(kCursorBig);
+		break;
+
+	case kGadgetProfessor:
+		buttonEnter(kSlotProfessor);
+		break;
+
+	case kGadgetSolve1:
+	case kGadgetSolve2:
+		buttonEnter(kSlotSolve);
+		break;
+
+	case kGadgetQuit:
+		buttonEnter(kSlotQuit);
+		break;
+
+	default:
+		// No gadget, or no onEnter handler: game_dispatchEvent calls game_refreshCursor
+		refreshCursor();
+		break;
+	}
+}
+
+void TigerEngine::roomClick(int room) {
+	// TODO (step 3): play the scene for (hour, room), or show the room
+	debugC(1, kDebugGeneral, "Room %d clicked at hour %d: not implemented yet", room, _hour);
+}
+
+void TigerEngine::roomEnter(int labelSlot) {
+	// game_roomEnter: hide the highlighted button, then show the room label (action 2, not saved)
+	setGameCursor(kCursorBig);
+	if (_highlightSlot) {
+		showAction(kShowCelHide, _highlightSlot);
+		_highlightSlot = 0;
+	}
+	showAction(kShowCel, labelSlot);
+}
+
+void TigerEngine::buttonEnter(int labelSlot) {
+	// game_enterProfessor / game_enterSolve / game_enterQuit
+	setGameCursor(kCursorBig);
+	if (_highlightSlot == labelSlot)
+		return;
+	if (_highlightSlot)
+		showAction(kShowCelHide, _highlightSlot);
+	showAction(kShowCelSave, labelSlot);
+	_highlightSlot = labelSlot;
 }
 
 } // End of namespace Tiger

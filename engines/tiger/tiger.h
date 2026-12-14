@@ -53,6 +53,14 @@ struct ShowAction {
 	uint16 _arg;
 };
 
+/** g_screenMode */
+enum ScreenMode {
+	kModeTitle  = 0,	///< UI0
+	kModeMap    = 1,	///< UI1
+	kModeSolve1 = 2,	///< UI2
+	kModeSolve2 = 3		///< UI3
+};
+
 /** The three cursors of UI/CURSORS.DAT, in file order */
 enum GameCursor {
 	kCursorDefault = 0,		///< g_defaultCursor (skull)
@@ -99,15 +107,37 @@ public:
 	/** Waits ms milliseconds, processing events. Returns false on quit or skip. */
 	bool waitMillis(uint32 ms);
 
+	/** Plays a whole CD-DA track (g_cdMusicRtf with start = end = track) */
+	void playCdTrack(int track);
+
+	// Game layer (seg000/seg001)
+	void showTitle();				///< game_showTitle
+	void showMap();					///< game_showMap
+	void mainLoop();				///< game_mainLoop + game_dispatchEvent
+	void onGadgetClick(uint16 id);	///< game_gadgetHandlers[id - 1].onClick
+	void onGadgetEnter(uint16 id);	///< game_gadgetHandlers[id - 1].onEnter
+	void refreshCursor();			///< game_refreshCursor
+	void roomClick(int room);		///< game_roomClick
+	void roomEnter(int labelSlot);	///< game_roomEnter
+	void buttonEnter(int labelSlot);	///< game_enterProfessor / game_enterSolve / game_enterQuit
+	void showAction(ShowOp op, uint16 arg);	///< one-action show_screen request on the current screen
+
 private:
 	const ADGameDescription *_gameDescription;
 
-	ScreenResource _screen;
+	ScreenResource _curScreen;		///< g_curScreen
 	ScreenResource _cursorScreen;	///< g_cursorScreen (UI/CURSORS.DAT)
 	int _gameCursor;				///< g_gameCursor
 	bool _skipRequested;
 	uint32 _lastClickTime;
 	const GadgetList *_activeGadgets;
+	uint16 _lastGadget;			///< gadget under the pointer, for the "enter" events
+
+	int _screenMode;			///< g_screenMode
+	int _highlightSlot;			///< g_highlightSlot: button label shown with action 3
+	int _hour;					///< g_hour (1..15)
+	int _rsIndex;				///< g_rsIndex
+	bool _gameRunning;			///< g_gameRunning
 };
 
 } // End of namespace Tiger
