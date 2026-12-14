@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.5.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-12 00:31+0000\n"
+"POT-Creation-Date: 2026-12-14 00:45+0000\n"
 "PO-Revision-Date: 2026-11-03 12:39+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
 "Language-Team: Swedish <https://translations.scummvm.org/projects/scummvm/"
@@ -85,7 +85,7 @@ msgstr "Stäng"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:215 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:219 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Hjälp"
@@ -1118,7 +1118,7 @@ msgstr "Interagera"
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:273 engines/twine/metaengine.cpp:430
 #: engines/twine/metaengine.cpp:497 engines/twp/metaengine.cpp:153
-#: engines/ultima/ultima0/metaengine.cpp:45
+#: engines/ultima/ultima0/metaengine.cpp:49
 #: engines/ultima/ultima1/metaengine.cpp:49
 #: engines/ultima/ultima1/metaengine.cpp:84
 #: engines/ultima/ultima2/metaengine.cpp:49
@@ -1146,7 +1146,7 @@ msgstr "Upp"
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:279 engines/twine/metaengine.cpp:437
 #: engines/twine/metaengine.cpp:505 engines/twp/metaengine.cpp:154
-#: engines/ultima/ultima0/metaengine.cpp:46
+#: engines/ultima/ultima0/metaengine.cpp:50
 #: engines/ultima/ultima1/metaengine.cpp:50
 #: engines/ultima/ultima1/metaengine.cpp:85
 #: engines/ultima/ultima2/metaengine.cpp:50
@@ -3618,9 +3618,9 @@ msgstr "Grafisk äventyrsspelmotor"
 #: engines/sludge/keymapper_tables.h:358 engines/sludge/keymapper_tables.h:419
 #: engines/sludge/keymapper_tables.h:432 engines/sludge/keymapper_tables.h:544
 #: engines/supernova/metaengine.cpp:267 engines/tinsel/metaengine.cpp:335
-#: engines/titanic/metaengine.cpp:302 engines/ultima/ultima0/metaengine.cpp:48
-#: engines/ultima/ultima0/metaengine.cpp:71
-#: engines/ultima/ultima0/metaengine.cpp:85
+#: engines/titanic/metaengine.cpp:302 engines/ultima/ultima0/metaengine.cpp:52
+#: engines/ultima/ultima0/metaengine.cpp:75
+#: engines/ultima/ultima0/metaengine.cpp:89
 #: engines/ultima/ultima1/metaengine.cpp:69
 #: engines/ultima/ultima1/metaengine.cpp:100
 #: engines/ultima/ultima2/metaengine.cpp:69
@@ -4132,7 +4132,7 @@ msgstr "Standardinställningar för tangentbordskommandon i spelet"
 #: engines/tinsel/metaengine.cpp:246 engines/toon/metaengine.cpp:86
 #: engines/touche/metaengine.cpp:123 engines/trecision/metaengine.cpp:125
 #: engines/tsage/metaengine.cpp:178 engines/tucker/metaengine.cpp:172
-#: engines/ultima/ultima0/metaengine.cpp:180
+#: engines/ultima/ultima0/metaengine.cpp:186
 #: engines/ultima/ultima1/metaengine.cpp:188
 #: engines/ultima/ultima2/metaengine.cpp:151
 #: engines/ultima/ultima3/metaengine.cpp:151
@@ -4170,7 +4170,7 @@ msgstr "Mittenklick"
 #: engines/sword1/metaengine.cpp:277 engines/tinsel/metaengine.cpp:252
 #: engines/toon/metaengine.cpp:92 engines/touche/metaengine.cpp:129
 #: engines/trecision/metaengine.cpp:131 engines/tsage/metaengine.cpp:184
-#: engines/tucker/metaengine.cpp:178 engines/ultima/ultima0/metaengine.cpp:186
+#: engines/tucker/metaengine.cpp:178 engines/ultima/ultima0/metaengine.cpp:192
 #: engines/ultima/ultima1/metaengine.cpp:194
 #: engines/ultima/ultima2/metaengine.cpp:157
 #: engines/ultima/ultima3/metaengine.cpp:157
@@ -4190,7 +4190,7 @@ msgstr "Högerklick"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:189 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:193 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:126 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4202,7 +4202,7 @@ msgid "Pause"
 msgstr "Pausa"
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/runaway1/engine.cpp:909
+#: engines/hollywood/runaway/runaway1/engine.cpp:799
 #: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -4228,7 +4228,7 @@ msgstr "Spelmeny"
 msgid "Skip"
 msgstr "Hoppa över"
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:931
+#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:821
 #: engines/sky/metaengine.cpp:121 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Hoppa över rad"
@@ -4503,7 +4503,7 @@ msgid "Display keyboard"
 msgstr "Visa tangentbord"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:202
+#: engines/ngi/metaengine.cpp:206
 msgid "Toggle mute"
 msgstr "Ljud av/på"
 
@@ -5131,7 +5131,7 @@ msgstr "Y"
 #: engines/mm/mm1/metaengine.cpp:129 engines/sherlock/metaengine.cpp:660
 #: engines/sherlock/metaengine.cpp:672 engines/sherlock/metaengine.cpp:1014
 #: engines/supernova/metaengine.cpp:303 engines/titanic/metaengine.cpp:233
-#: engines/ultima/ultima0/metaengine.cpp:47
+#: engines/ultima/ultima0/metaengine.cpp:51
 msgid "Select"
 msgstr "Välj"
 
@@ -6658,7 +6658,7 @@ msgstr ""
 #: engines/igor/metaengine.cpp:80 engines/illusions/metaengine.cpp:89
 #: engines/lab/metaengine.cpp:149 engines/lure/metaengine.cpp:168
 #: engines/made/metaengine.cpp:136 engines/mads/metaengine.cpp:264
-#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:164
+#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:167
 #: engines/petka/metaengine.cpp:113 engines/prince/metaengine.cpp:227
 #: engines/private/metaengine.cpp:138 engines/queen/metaengine.cpp:146
 #: engines/sherlock/metaengine.cpp:313 engines/stark/metaengine.cpp:184
@@ -6839,7 +6839,7 @@ msgstr "Ta"
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
 #: engines/hdb/metaengine.cpp:251
-#: engines/hollywood/runaway/runaway1/engine.cpp:920
+#: engines/hollywood/runaway/runaway1/engine.cpp:810
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
 #: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
@@ -6992,7 +6992,7 @@ msgstr ""
 #: engines/neverhood/dialogs.cpp:47 engines/pelrock/metaengine.cpp:35
 #: engines/phoenixvr/metaengine.cpp:47 engines/sci/detection_options.h:118
 #: engines/sherlock/metaengine.cpp:47 engines/toltecs/metaengine.cpp:44
-#: engines/trecision/metaengine.cpp:41 engines/ultima/metaengine.cpp:69
+#: engines/trecision/metaengine.cpp:41 engines/ultima/metaengine.cpp:74
 #: engines/waynesworld/metaengine.cpp:37 engines/zvision/metaengine.cpp:42
 msgid "Use original save/load screens"
 msgstr "Använd originalskärmar för spara/läs in"
@@ -7008,7 +7008,7 @@ msgstr "Använd originalskärmar för spara/läs in"
 #: engines/neverhood/dialogs.cpp:48 engines/pelrock/metaengine.cpp:36
 #: engines/phoenixvr/metaengine.cpp:48 engines/sci/detection_options.h:119
 #: engines/sherlock/metaengine.cpp:48 engines/toltecs/metaengine.cpp:45
-#: engines/trecision/metaengine.cpp:42 engines/ultima/metaengine.cpp:70
+#: engines/trecision/metaengine.cpp:42 engines/ultima/metaengine.cpp:75
 #: engines/waynesworld/metaengine.cpp:38 engines/zvision/metaengine.cpp:43
 msgid "Use the original save/load screens instead of the ScummVM ones"
 msgstr ""
@@ -7284,7 +7284,7 @@ msgstr "Vänd bakåt"
 #: engines/kyra/engine/lol.cpp:517 engines/lab/metaengine.cpp:257
 #: engines/mm/mm1/metaengine.cpp:134 engines/mohawk/riven.cpp:901
 #: engines/pegasus/pegasus.cpp:2740 engines/twine/metaengine.cpp:353
-#: engines/ultima/ultima0/metaengine.cpp:80
+#: engines/ultima/ultima0/metaengine.cpp:84
 #: engines/ultima/ultima8/metaengine.cpp:48
 #: engines/wintermute/keymapper_tables.h:198
 #: engines/wintermute/keymapper_tables.h:778
@@ -7299,7 +7299,7 @@ msgstr "Sväng vänster"
 #: engines/kyra/engine/lol.cpp:518 engines/lab/metaengine.cpp:271
 #: engines/mm/mm1/metaengine.cpp:135 engines/mohawk/riven.cpp:907
 #: engines/pegasus/pegasus.cpp:2747 engines/twine/metaengine.cpp:346
-#: engines/ultima/ultima0/metaengine.cpp:81
+#: engines/ultima/ultima0/metaengine.cpp:85
 #: engines/ultima/ultima8/metaengine.cpp:49
 #: engines/wintermute/keymapper_tables.h:204
 #: engines/wintermute/keymapper_tables.h:783
@@ -7735,7 +7735,7 @@ msgstr "Soldier 714 ögonfusk"
 #: engines/mm/mm1/metaengine.cpp:48 engines/mm/mm1/metaengine.cpp:70
 #: engines/saga/metaengine.cpp:328 engines/tinsel/metaengine.cpp:258
 #: engines/tsage/metaengine.cpp:190 engines/tucker/metaengine.cpp:221
-#: engines/twine/metaengine.cpp:388 engines/ultima/ultima0/metaengine.cpp:40
+#: engines/twine/metaengine.cpp:388 engines/ultima/ultima0/metaengine.cpp:44
 #: engines/vcruise/metaengine.cpp:164 engines/wintermute/keymapper_tables.h:63
 msgid "Escape"
 msgstr "Escape"
@@ -8045,7 +8045,8 @@ msgstr "Växla sekretess för ledtrådar"
 #: engines/stark/metaengine.cpp:208 engines/tetraedge/metaengine.cpp:110
 #: engines/titanic/metaengine.cpp:199 engines/toltecs/metaengine.cpp:234
 #: engines/toon/metaengine.cpp:112 engines/trecision/metaengine.cpp:169
-#: engines/tsage/metaengine.cpp:242 engines/ultima/ultima1/metaengine.cpp:41
+#: engines/tsage/metaengine.cpp:242 engines/ultima/ultima0/metaengine.cpp:40
+#: engines/ultima/ultima1/metaengine.cpp:41
 #: engines/ultima/ultima2/metaengine.cpp:41
 #: engines/ultima/ultima3/metaengine.cpp:41
 #: engines/ultima/ultima8/metaengine.cpp:44 engines/vcruise/metaengine.cpp:175
@@ -8243,7 +8244,7 @@ msgstr "Titta åt höger"
 #: engines/kyra/engine/eobcommon.cpp:379 engines/kyra/engine/lol.cpp:513
 #: engines/mohawk/riven.cpp:881 engines/titanic/metaengine.cpp:336
 #: engines/titanic/metaengine.cpp:378 engines/twine/metaengine.cpp:332
-#: engines/ultima/ultima0/metaengine.cpp:78
+#: engines/ultima/ultima0/metaengine.cpp:82
 #: engines/ultima/ultima8/metaengine.cpp:50
 #: engines/wintermute/keymapper_tables.h:186
 #: engines/wintermute/keymapper_tables.h:768
@@ -8321,7 +8322,7 @@ msgstr ""
 "nästa gång du startar spelet.\n"
 
 #: engines/buried/saveload.cpp:179 engines/mtropolis/saveload.cpp:158
-#: engines/nancy/nancy.cpp:1308 engines/tot/saveload.cpp:269
+#: engines/nancy/nancy.cpp:1315 engines/tot/saveload.cpp:269
 #: engines/vcruise/vcruise.cpp:356
 msgid "Saved game was created with a newer version of ScummVM. Unable to load."
 msgstr ""
@@ -8697,7 +8698,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:222
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:226
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -8836,7 +8837,7 @@ msgstr "Prata/Interagera"
 #: engines/crab/input/input.cpp:125 engines/efh/metaengine.cpp:487
 #: engines/efh/metaengine.cpp:512 engines/griffon/metaengine.cpp:145
 #: engines/mm/mm1/metaengine.cpp:97 engines/scumm/metaengine.cpp:1262
-#: engines/ultima/ultima0/metaengine.cpp:82
+#: engines/ultima/ultima0/metaengine.cpp:86
 #: engines/ultima/ultima1/metaengine.cpp:57
 #: engines/ultima/ultima1/metaengine.cpp:88
 #: engines/ultima/ultima2/metaengine.cpp:53
@@ -9131,7 +9132,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Hoppa över intro/avsluta karta eller översikt"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:245
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:249
 msgid "Open map"
 msgstr "Öppna karta"
 
@@ -9462,8 +9463,8 @@ msgstr "Utrusta"
 msgid "Give"
 msgstr "Ge"
 
-#: engines/efh/metaengine.cpp:447 engines/ultima/ultima0/metaengine.cpp:70
-#: engines/ultima/ultima0/metaengine.cpp:84
+#: engines/efh/metaengine.cpp:447 engines/ultima/ultima0/metaengine.cpp:74
+#: engines/ultima/ultima0/metaengine.cpp:88
 msgid "Info"
 msgstr "Info"
 
@@ -10838,34 +10839,38 @@ msgstr "Aktivera studiopublik"
 msgid "Pan voices and footsteps according to their positions on screen"
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:877
+#: engines/hollywood/runaway/runaway1/engine.cpp:403
+msgid "Cannot load the Runaway iOS speech cues."
+msgstr ""
+
+#: engines/hollywood/runaway/runaway1/engine.cpp:767
 msgid "Perform action"
 msgstr "Utför åtgärd"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:883
-#: engines/hollywood/runaway/runaway1/engine.cpp:926
+#: engines/hollywood/runaway/runaway1/engine.cpp:773
+#: engines/hollywood/runaway/runaway1/engine.cpp:816
 msgid "Next action / Cancel"
 msgstr "Nästa åtgärd / avbryt"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:889
+#: engines/hollywood/runaway/runaway1/engine.cpp:779
 #: engines/sherlock/metaengine.cpp:578
 msgid "Scroll left"
 msgstr "Rulla åt vänster"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:894
+#: engines/hollywood/runaway/runaway1/engine.cpp:784
 #: engines/sherlock/metaengine.cpp:584
 msgid "Scroll right"
 msgstr "Rulla åt höger"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:899
+#: engines/hollywood/runaway/runaway1/engine.cpp:789
 msgid "Scroll to the left edge"
 msgstr "Rulla till vänster kant"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:904
+#: engines/hollywood/runaway/runaway1/engine.cpp:794
 msgid "Scroll to the right edge"
 msgstr "Rulla till höger kant"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:915
+#: engines/hollywood/runaway/runaway1/engine.cpp:805
 #, fuzzy
 #| msgid "Skip cutscene / open menu"
 msgid "Skip cutscene / Cancel action / Menu"
@@ -11101,6 +11106,7 @@ msgstr "Upprepa senaste rad"
 
 #: engines/hugo/metaengine.cpp:172 engines/lure/metaengine.cpp:197
 #: engines/mads/metaengine.cpp:301 engines/tsage/metaengine.cpp:247
+#: engines/ultima/ultima0/metaengine.cpp:41
 #: engines/ultima/ultima1/metaengine.cpp:42
 #: engines/ultima/ultima2/metaengine.cpp:42
 #: engines/ultima/ultima3/metaengine.cpp:42
@@ -11210,7 +11216,7 @@ msgstr ""
 "implementationen."
 
 #: engines/hypno/metaengine.cpp:129 engines/lab/metaengine.cpp:154
-#: engines/ngi/metaengine.cpp:166 engines/voyeur/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:169 engines/voyeur/metaengine.cpp:188
 msgid "Intro keymappings"
 msgstr "Kortkommandon för intro"
 
@@ -11804,7 +11810,7 @@ msgstr ""
 msgid "Exit keymappings"
 msgstr "Avsluta kortkommandon"
 
-#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:165
+#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:168
 #: engines/sherlock/metaengine.cpp:339 engines/sherlock/metaengine.cpp:782
 msgid "Map keymappings"
 msgstr "Kortkommandon för karta"
@@ -13007,7 +13013,7 @@ msgstr "Kortkommandon för filhanteringsmeny"
 msgid "Pause menu keymappings"
 msgstr "Kortkommandon för pausmeny"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:176
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:180
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13037,7 +13043,7 @@ msgstr "Hoppa över hela sekvensen (fungerar endast i vissa scener)"
 msgid "Confirm the selected save / new save name"
 msgstr "Bekräfta vald sparning / nytt sparat namn"
 
-#: engines/ngi/fullpipe/mobile/platformservices.cpp:45
+#: engines/ngi/fullpipe/mobile/platformservices.cpp:49
 #, fuzzy
 #| msgid "Game not implemented"
 msgid "Not implemented"
@@ -13055,38 +13061,38 @@ msgid ""
 "game area"
 msgstr ""
 
-#: engines/ngi/metaengine.cpp:167
+#: engines/ngi/metaengine.cpp:170
 msgid "Credits keymappings"
 msgstr "Kortkommandon för medverkande"
 
 #. I18N: Keymap for various dialogs such as save game dialog.
-#: engines/ngi/metaengine.cpp:169
+#: engines/ngi/metaengine.cpp:172
 msgid "Dialog keymappings"
 msgstr "Kortkommandon för dialog"
 
-#: engines/ngi/metaengine.cpp:182
+#: engines/ngi/metaengine.cpp:186
 msgid "Deselect item"
 msgstr "Avmarkera objekt"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:196
+#: engines/ngi/metaengine.cpp:200
 msgid "Stop sounds"
 msgstr "Stoppa ljud"
 
-#: engines/ngi/metaengine.cpp:208 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:212 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "Växla inventarier"
 
-#: engines/ngi/metaengine.cpp:230
+#: engines/ngi/metaengine.cpp:234
 msgid "Skip credits"
 msgstr "Hoppa över medverkande"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:237
+#: engines/ngi/metaengine.cpp:241
 msgid "Close dialog"
 msgstr "Stäng dialogen"
 
-#: engines/ngi/metaengine.cpp:251
+#: engines/ngi/metaengine.cpp:255
 msgid "Close map"
 msgstr "Stäng karta"
 
@@ -14936,7 +14942,7 @@ msgstr ""
 "Aktivera hela spelets regler för vyryck och återhämtning, inklusive demots "
 "oanvända krasch- och reparationsanimationer"
 
-#: engines/scumm/metaengine.cpp:999 engines/ultima/metaengine.cpp:102
+#: engines/scumm/metaengine.cpp:999 engines/ultima/metaengine.cpp:107
 msgid "Enable cheats"
 msgstr "Aktivera fusk"
 
@@ -16065,11 +16071,11 @@ msgstr ""
 "När linjär filtrering är aktiverad blir bakgrundsgrafiken jämnare i "
 "helskärmsläge, på bekostnad av vissa detaljer."
 
-#: engines/stark/metaengine.cpp:63 engines/ultima/metaengine.cpp:157
+#: engines/stark/metaengine.cpp:63 engines/ultima/metaengine.cpp:162
 msgid "Enable font anti-aliasing"
 msgstr "Aktivera kantutjämning för typsnitt"
 
-#: engines/stark/metaengine.cpp:64 engines/ultima/metaengine.cpp:158
+#: engines/stark/metaengine.cpp:64 engines/ultima/metaengine.cpp:163
 msgid "When font anti-aliasing is enabled, the text is smoother."
 msgstr "När kantutjämning för typsnitt är aktiverat blir texten mjukare."
 
@@ -16377,7 +16383,8 @@ msgstr ""
 msgid "Additional options:"
 msgstr "Ytterligare alternativ:"
 
-#: engines/sword1/metaengine.cpp:301 engines/ultima/ultima1/metaengine.cpp:44
+#: engines/sword1/metaengine.cpp:301 engines/ultima/ultima0/metaengine.cpp:43
+#: engines/ultima/ultima1/metaengine.cpp:44
 #: engines/ultima/ultima2/metaengine.cpp:44
 #: engines/ultima/ultima3/metaengine.cpp:44
 msgid "Main menu"
@@ -16827,11 +16834,11 @@ msgstr "Använd USA-versionen"
 msgid "Enable the USA specific version flags"
 msgstr "Aktivera USA-specifika versionsflaggor"
 
-#: engines/twine/metaengine.cpp:132 engines/ultima/metaengine.cpp:113
+#: engines/twine/metaengine.cpp:132 engines/ultima/metaengine.cpp:118
 msgid "Enable high resolution"
 msgstr "Aktivera hög upplösning"
 
-#: engines/twine/metaengine.cpp:133 engines/ultima/metaengine.cpp:114
+#: engines/twine/metaengine.cpp:133 engines/ultima/metaengine.cpp:119
 msgid "Enable a higher resolution for the game"
 msgstr "Aktivera en högre upplösning för spelet"
 
@@ -17071,172 +17078,182 @@ msgid ""
 msgstr ""
 "Detta spel kräver OpenGL Framebuffer Objects, som inte stöds av ditt system"
 
-#: engines/ultima/metaengine.cpp:80
+#: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"
 msgstr "Aktivera bildöverhoppning"
 
-#: engines/ultima/metaengine.cpp:81
+#: engines/ultima/metaengine.cpp:86
 msgid "Allow the game to skip animation frames when running too slow."
 msgstr ""
 "Tillkåt spelet att hoppa över animationsbilder när det kör för långsamt."
 
-#: engines/ultima/metaengine.cpp:91
+#: engines/ultima/metaengine.cpp:96
 msgid "Enable frame limiting"
 msgstr "Aktivera bildbegränsning"
 
-#: engines/ultima/metaengine.cpp:92
+#: engines/ultima/metaengine.cpp:97
 msgid "Limits the speed of the game to prevent running too fast."
 msgstr ""
 "Begränsa spelets hastighet för att hindra det från att köra för snabbt."
 
-#: engines/ultima/metaengine.cpp:103
+#: engines/ultima/metaengine.cpp:108
 msgid "Allow cheats by commands and a menu when player is clicked."
 msgstr "Tillåt fusk genom kommandon och en meny när spelaren är vald."
 
-#: engines/ultima/metaengine.cpp:124
+#: engines/ultima/metaengine.cpp:129
 msgid "Play foot step sounds"
 msgstr "Spela fotstegsljud"
 
-#: engines/ultima/metaengine.cpp:125
+#: engines/ultima/metaengine.cpp:130
 msgid "Plays sound when the player moves."
 msgstr "Spelar upp ljud när spelaren rör sig."
 
-#: engines/ultima/metaengine.cpp:135
+#: engines/ultima/metaengine.cpp:140
 msgid "Enable jump to mouse position"
 msgstr "Aktivera hopp till musposition"
 
-#: engines/ultima/metaengine.cpp:136
+#: engines/ultima/metaengine.cpp:141
 msgid ""
 "Jumping while not moving targets the mouse cursor rather than direction only."
 msgstr "Hoppa till musmarkör utan att flytta mål snarare än enbart riktning."
 
-#: engines/ultima/metaengine.cpp:146
+#: engines/ultima/metaengine.cpp:151
 msgid "Enable font replacement"
 msgstr "Aktivera typsnittsersättning"
 
-#: engines/ultima/metaengine.cpp:147
+#: engines/ultima/metaengine.cpp:152
 msgid "Replaces game fonts with rendered fonts"
 msgstr "Ersätter speltypsnitt med renderade typsnitt"
 
 #. I18N: Silencer is the player-character in Crusader games, known as the Avatar in Ultima series.
-#: engines/ultima/metaengine.cpp:169
+#: engines/ultima/metaengine.cpp:174
 msgid "Camera moves with Silencer"
 msgstr "Kameran följer efter Silencer"
 
-#: engines/ultima/metaengine.cpp:170
+#: engines/ultima/metaengine.cpp:175
 msgid ""
 "Camera tracks the player movement rather than snapping to defined positions."
 msgstr ""
 "Kameran följer spelarens rörelser snarare än att hoppa till definierade "
 "positioner."
 
-#: engines/ultima/metaengine.cpp:180
+#: engines/ultima/metaengine.cpp:185
 msgid "Choose the attribute to boost"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:181
+#: engines/ultima/metaengine.cpp:186
 msgid ""
 "Lets you choose which attribute is raised by the \"ALAKAZAM!\" gift from the "
 "Offer command, as the Ultima II Upgrade does, instead of it being random"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:191
+#: engines/ultima/metaengine.cpp:196
 msgid "Mixed case, colored text"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:192
+#: engines/ultima/metaengine.cpp:197
 msgid ""
 "Shows text in mixed case, and in color with the EGA graphics, as the Ultima "
 "II Upgrade does, instead of in capitals"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:202
+#: engines/ultima/metaengine.cpp:207
 #, fuzzy
 #| msgid "Increase step size"
 msgid "Increase monster generation"
 msgstr "Öka stegstorlek"
 
-#: engines/ultima/metaengine.cpp:203
+#: engines/ultima/metaengine.cpp:208
 msgid ""
 "Doubles the rate monsters and ships appear in the world, and increases it in "
 "dungeons, as in the Ultima III Upgrade"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:213
+#: engines/ultima/metaengine.cpp:218
 #, fuzzy
 #| msgid "Show memory consumption"
 msgid "Halve food consumption"
 msgstr "Visa minnesförbrukning"
 
-#: engines/ultima/metaengine.cpp:214
+#: engines/ultima/metaengine.cpp:219
 msgid ""
 "Food is eaten at half the original rate. The Ultima III Upgrade does this"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:224
+#: engines/ultima/metaengine.cpp:229
 #, fuzzy
 #| msgid "Show options"
 msgid "Show moon phase icons"
 msgstr "Visa alternativ"
 
-#: engines/ultima/metaengine.cpp:225
+#: engines/ultima/metaengine.cpp:230
 msgid ""
 "Shows the phases of the moons as pictures rather than numbers, as in the "
 "Ultima III Upgrade"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:235
+#: engines/ultima/metaengine.cpp:240
+#, fuzzy
+#| msgid "Play simplified music"
+msgid "Play Upgrade music"
+msgstr "Spela upp förenklad musik"
+
+#: engines/ultima/metaengine.cpp:241
+msgid "Plays the music that the Ultima V Upgrade adds to the game"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:251
 #, fuzzy
 #| msgid "Play simplified music"
 msgid "Play MIDI music"
 msgstr "Spela upp förenklad musik"
 
-#: engines/ultima/metaengine.cpp:236
+#: engines/ultima/metaengine.cpp:252
 msgid "Plays the music that the Ultima III Upgrade adds to the game"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:246
+#: engines/ultima/metaengine.cpp:262
 #, fuzzy
 #| msgid "Toggle sound effects"
 msgid "Use Upgrade sound effects"
 msgstr "Växla ljudeffekter"
 
-#: engines/ultima/metaengine.cpp:247
+#: engines/ultima/metaengine.cpp:263
 msgid ""
 "Plays the sound effects with the timing of the Ultima III Upgrade, which "
 "doesn't depend on the speed of the computer"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:257 engines/ultima/metaengine.cpp:268
-#: engines/ultima/metaengine.cpp:279
+#: engines/ultima/metaengine.cpp:273 engines/ultima/metaengine.cpp:284
+#: engines/ultima/metaengine.cpp:295
 msgid "Use textured dungeon walls"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:258
+#: engines/ultima/metaengine.cpp:274
 msgid ""
 "Draws the view in dungeons using pictures of stone walls, doors, ladders and "
 "chests rather than lines. Only used with VGA graphics"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:269
+#: engines/ultima/metaengine.cpp:285
 msgid ""
 "Draws the view in dungeons using pictures of stone walls, doors, ladders, "
 "chests, coffins and monsters rather than lines. Only used with the EGA "
 "graphics"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:280
+#: engines/ultima/metaengine.cpp:296
 msgid ""
 "Draws the view in dungeons using pictures of stone walls, doors, ladders, "
 "chests and monsters rather than lines. Only used with the EGA graphics, "
 "other than Commodore 64"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:290
+#: engines/ultima/metaengine.cpp:306
 msgid "Always enable Christmas easter-egg"
 msgstr "Aktivera alltid julpåskägg"
 
-#: engines/ultima/metaengine.cpp:291
+#: engines/ultima/metaengine.cpp:307
 msgid "Enable the Christmas music at any time of year."
 msgstr "Aktivera julmusiken när som helst under året."
 
@@ -17250,94 +17267,103 @@ msgstr ""
 msgid "Which of the game's renderers to use."
 msgstr ""
 
-#: engines/ultima/ultima0/metaengine.cpp:49
+#: engines/ultima/ultima0/metaengine.cpp:42
+#: engines/ultima/ultima1/metaengine.cpp:43
+#: engines/ultima/ultima2/metaengine.cpp:43
+#: engines/ultima/ultima3/metaengine.cpp:43
+#, fuzzy
+#| msgid "Quit game"
+msgid "Exit game"
+msgstr "Avsluta spel"
+
+#: engines/ultima/ultima0/metaengine.cpp:53
 msgid "Swing"
 msgstr "Svinga"
 
-#: engines/ultima/ultima0/metaengine.cpp:50
+#: engines/ultima/ultima0/metaengine.cpp:54
 msgid "Throw"
 msgstr "Kasta"
 
-#: engines/ultima/ultima0/metaengine.cpp:51
+#: engines/ultima/ultima0/metaengine.cpp:55
 msgid "Food"
 msgstr "Mat"
 
-#: engines/ultima/ultima0/metaengine.cpp:52
+#: engines/ultima/ultima0/metaengine.cpp:56
 msgid "Rapier"
 msgstr "Värja"
 
-#: engines/ultima/ultima0/metaengine.cpp:53
+#: engines/ultima/ultima0/metaengine.cpp:57
 msgid "Axe"
 msgstr "Yxa"
 
-#: engines/ultima/ultima0/metaengine.cpp:54
+#: engines/ultima/ultima0/metaengine.cpp:58
 msgid "Shield"
 msgstr "Sköld"
 
-#: engines/ultima/ultima0/metaengine.cpp:55
+#: engines/ultima/ultima0/metaengine.cpp:59
 msgid "Bow & arrow"
 msgstr "Båge och pil"
 
-#: engines/ultima/ultima0/metaengine.cpp:56
+#: engines/ultima/ultima0/metaengine.cpp:60
 msgid "Magic amulet"
 msgstr "Magisk amulett"
 
-#: engines/ultima/ultima0/metaengine.cpp:57
+#: engines/ultima/ultima0/metaengine.cpp:61
 msgid "Amulet option 1"
 msgstr "Amulettalternativ 1"
 
-#: engines/ultima/ultima0/metaengine.cpp:58
+#: engines/ultima/ultima0/metaengine.cpp:62
 msgid "Amulet option 2"
 msgstr "Amulettalternativ 2"
 
-#: engines/ultima/ultima0/metaengine.cpp:59
+#: engines/ultima/ultima0/metaengine.cpp:63
 msgid "Amulet option 3"
 msgstr "Amulettalternativ 3"
 
-#: engines/ultima/ultima0/metaengine.cpp:60
+#: engines/ultima/ultima0/metaengine.cpp:64
 msgid "Amulet option 4"
 msgstr "Amulettalternativ 4"
 
-#: engines/ultima/ultima0/metaengine.cpp:65
+#: engines/ultima/ultima0/metaengine.cpp:69
 msgid "North"
 msgstr "Norrut"
 
-#: engines/ultima/ultima0/metaengine.cpp:66
+#: engines/ultima/ultima0/metaengine.cpp:70
 msgid "South"
 msgstr "Söderut"
 
-#: engines/ultima/ultima0/metaengine.cpp:67
+#: engines/ultima/ultima0/metaengine.cpp:71
 msgid "West"
 msgstr "Väst"
 
-#: engines/ultima/ultima0/metaengine.cpp:68
+#: engines/ultima/ultima0/metaengine.cpp:72
 msgid "East"
 msgstr "Öst"
 
-#: engines/ultima/ultima0/metaengine.cpp:69
-#: engines/ultima/ultima0/metaengine.cpp:83
+#: engines/ultima/ultima0/metaengine.cpp:73
+#: engines/ultima/ultima0/metaengine.cpp:87
 msgid "Enter / Exit"
 msgstr "Gå in / ut"
 
-#: engines/ultima/ultima0/metaengine.cpp:72
-#: engines/ultima/ultima0/metaengine.cpp:86
+#: engines/ultima/ultima0/metaengine.cpp:76
+#: engines/ultima/ultima0/metaengine.cpp:90
 msgid "Pass / Wait"
 msgstr "Passera / Vänta"
 
-#: engines/ultima/ultima0/metaengine.cpp:73
-#: engines/ultima/ultima0/metaengine.cpp:87
+#: engines/ultima/ultima0/metaengine.cpp:77
+#: engines/ultima/ultima0/metaengine.cpp:91
 msgid "Minimap"
 msgstr "Minikarta"
 
-#: engines/ultima/ultima0/metaengine.cpp:79
+#: engines/ultima/ultima0/metaengine.cpp:83
 msgid "Turn around"
 msgstr "Vänd om"
 
-#: engines/ultima/ultima0/metaengine.cpp:98
-#: engines/ultima/ultima0/metaengine.cpp:106
-#: engines/ultima/ultima0/metaengine.cpp:111
-#: engines/ultima/ultima0/metaengine.cpp:117
-#: engines/ultima/ultima0/metaengine.cpp:123
+#: engines/ultima/ultima0/metaengine.cpp:102
+#: engines/ultima/ultima0/metaengine.cpp:110
+#: engines/ultima/ultima0/metaengine.cpp:115
+#: engines/ultima/ultima0/metaengine.cpp:121
+#: engines/ultima/ultima0/metaengine.cpp:127
 #: engines/ultima/ultima1/metaengine.cpp:119
 #: engines/ultima/ultima1/metaengine.cpp:125
 #: engines/ultima/ultima1/metaengine.cpp:130
@@ -17351,18 +17377,18 @@ msgstr "Vänd om"
 msgid "Basic keys"
 msgstr "Grundläggande tangenter"
 
-#: engines/ultima/ultima0/metaengine.cpp:99
-#: engines/ultima/ultima0/metaengine.cpp:112
+#: engines/ultima/ultima0/metaengine.cpp:103
+#: engines/ultima/ultima0/metaengine.cpp:116
 msgid "Menu keys"
 msgstr "Menytangenter"
 
-#: engines/ultima/ultima0/metaengine.cpp:100
-#: engines/ultima/ultima0/metaengine.cpp:118
+#: engines/ultima/ultima0/metaengine.cpp:104
+#: engines/ultima/ultima0/metaengine.cpp:122
 msgid "Overworld keys"
 msgstr "Omvärldstangenter"
 
-#: engines/ultima/ultima0/metaengine.cpp:101
-#: engines/ultima/ultima0/metaengine.cpp:124
+#: engines/ultima/ultima0/metaengine.cpp:105
+#: engines/ultima/ultima0/metaengine.cpp:128
 msgid "Dungeon keys"
 msgstr "Fängelsehålstangenter"
 
@@ -17377,14 +17403,6 @@ msgstr "PC-9801 (8 färger)"
 #| msgid "Windows (16 Colors)"
 msgid "EGA / Tandy (16 colors)"
 msgstr "Windows (16 färger)"
-
-#: engines/ultima/ultima1/metaengine.cpp:43
-#: engines/ultima/ultima2/metaengine.cpp:43
-#: engines/ultima/ultima3/metaengine.cpp:43
-#, fuzzy
-#| msgid "Quit game"
-msgid "Exit game"
-msgstr "Avsluta spel"
 
 #: engines/ultima/ultima1/metaengine.cpp:53
 #, fuzzy
@@ -17515,6 +17533,7 @@ msgstr "Spelande"
 
 #: engines/ultima/ultima2/data/data.cpp:45
 #: engines/ultima/ultima3/data/data.cpp:41
+#: engines/ultima/ultima5/data/data.cpp:43
 #, fuzzy
 #| msgid "Original"
 msgid "Original (CGA)"
@@ -17594,6 +17613,7 @@ msgid "Yell"
 msgstr "Skrik"
 
 #: engines/ultima/ultima3/data/data.cpp:41
+#: engines/ultima/ultima5/data/data.cpp:43
 #, fuzzy
 #| msgid "PC-9801 (16 Colors)"
 msgid "EGA (16 colors)"
