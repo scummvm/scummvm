@@ -84,7 +84,6 @@ void scene13_initScene(Scene *sc) {
 
 void sceneHandler13_openBridge() {
 	Movement *mov = g_vars->scene13_bridge->currMovement();
-	g_ngi->setState(sO_Bridge, g_ngi->getStateValue(sO_Bridge, sO_IsFree));
 
 	if (mov && mov->_id == MV_BDG_CLOSE) {
 		int sz;
@@ -94,10 +93,13 @@ void sceneHandler13_openBridge() {
 		else
 			sz = mov->_phases.size();
 
+		int curFrame = mov->_curFrame;
+
 		g_vars->scene13_bridge->setStatic(ST_BDG_CLOSED);
 		g_vars->scene13_bridge->startMovement(MV_BDG_OPEN, 0, -1);
 
-		mov->setCurFrame(sz - mov->_curFrame);
+		if (g_vars->scene13_bridge->currMovement())
+			g_vars->scene13_bridge->currMovement()->setCurFrame(sz - curFrame);
 	} else {
 		g_vars->scene13_bridge->setStatic(ST_BDG_CLOSED);
 		g_vars->scene13_bridge->startMovement(MV_BDG_OPEN, 0, -1);
@@ -145,10 +147,13 @@ void sceneHandler13_closeBridge() {
 		else
 			sz = mov->_phases.size();
 
+		int curFrame = mov->_curFrame;
+
 		g_vars->scene13_bridge->setStatic(ST_BDG_OPEN2);
 		g_vars->scene13_bridge->startMovement(MV_BDG_CLOSE, 0, -1);
 
-		mov->setCurFrame(sz - mov->_curFrame);
+		if (g_vars->scene13_bridge->currMovement())
+			g_vars->scene13_bridge->currMovement()->setCurFrame(sz - curFrame);
 	} else {
 		g_vars->scene13_bridge->setStatic(ST_BDG_OPEN2);
 		g_vars->scene13_bridge->startMovement(MV_BDG_CLOSE, 0, -1);

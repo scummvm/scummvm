@@ -63,7 +63,7 @@ void scene17_restoreState() {
 	if (g_vars->scene17_flyState <= 0 ) {
 		g_vars->scene17_flyCountdown = g_ngi->_rnd.getRandomNumber(600) + 600;
 
-		g_vars->scene17_flyState = g_ngi->_rnd.getRandomNumber(4) + 1;
+		g_vars->scene17_flyState = g_ngi->_rnd.getRandomNumber(3) + 1;
 	}
 
 	g_ngi->setState(sO_Fly_17, g_vars->scene17_flyState - 1);
@@ -156,7 +156,7 @@ void sceneHandler17_moonshineFill() {
 void sceneHandler17_updateFlies() {
 	g_ngi->_floaters->addFly(g_ngi->_currentScene, 239, -50, 20, 4);
 
-	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(5) + 6;
+	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(4) + 6;
 	g_ngi->_floaters->_flies[0].exitX = 239;
 	g_ngi->_floaters->_flies[0].exitY = -50;
 }

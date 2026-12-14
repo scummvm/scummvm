@@ -150,7 +150,7 @@ void sceneHandler05_genFlies() {
 	if (g_vars->scene05_floatersTicker <= 1000)
 		return;
 
-	if (g_ngi->_rnd.getRandomNumber(1)) {
+	if (!g_ngi->_rnd.getRandomNumber(1)) {
 		int numFlies = g_ngi->_rnd.getRandomNumber(3) + 1;
 
 		for (int i = 0; i < numFlies; i++) {
@@ -162,9 +162,9 @@ void sceneHandler05_genFlies() {
 			g_ngi->_floaters->_flies.back().targetY = -70;
 			g_ngi->_floaters->_flies.back().maxSpeed = 8.0;
 		}
-	}
 
-	g_vars->scene05_floatersTicker = 0;
+		g_vars->scene05_floatersTicker = 0;
+	}
 }
 
 void sceneHandler05_showHandle() {
@@ -279,10 +279,6 @@ void sceneHandler05_testHatch(Command *inex) {
 			mq->addCommandToEnd(ex);
 
 			mq->_isFinished = 0;
-
-			if (!mq->run(wacko))
-				delete mq;
-
 			return;
 		}
 

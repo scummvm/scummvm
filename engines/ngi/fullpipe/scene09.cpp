@@ -104,19 +104,19 @@ void scene09_initScene(Scene *sc) {
 
 	g_vars->scene09_sceneBalls.clear();
 
-	AniObject *newball1 = new AniObject(sc->findAniObjectByCopy(ANI_BALL9));
-	newball1->setAlpha(0xc8);
+	AniObject *ball9 = sc->findAniObjectByCopy(ANI_BALL9);
+	ball9->setAlpha(0xc8);
+
+	g_vars->scene09_sceneBalls.push_back(ball9);
 
 	for (int i = 0; i < 4; i++) {
-		AniObject *newball = new AniObject(newball1);
+		AniObject *newball = new AniObject(ball9);
 
 		newball->setAlpha(0xc8);
 		g_vars->scene09_sceneBalls.push_back(newball);
 
 		sc->addStaticAni(newball, 1);
 	}
-
-	delete newball1;
 
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsClosed));
 
@@ -230,8 +230,14 @@ void sceneHandler09_eatBall() {
 	if (g_vars->scene09_flyingBall) {
 		g_vars->scene09_flyingBall->hide();
 
-		g_vars->scene09_flyingBalls.pop_back();
-		//g_vars->scene09_sceneBalls.pop_back();
+		for (uint i = 0; i < g_vars->scene09_flyingBalls.size(); i++) {
+			if (g_vars->scene09_flyingBalls[i] == g_vars->scene09_flyingBall) {
+				g_vars->scene09_flyingBalls.remove_at(i);
+				break;
+			}
+		}
+
+		g_vars->scene09_sceneBalls.push_back(g_vars->scene09_flyingBall);
 
 		g_vars->scene09_flyingBall = nullptr;
 		g_vars->scene09_numSwallenBalls++;
@@ -259,10 +265,9 @@ void sceneHandler09_showBall() {
 
 	if (g_vars->scene09_sceneBalls.size()) {
 		AniObject *ani = g_vars->scene09_sceneBalls.front();
-		g_vars->scene09_sceneBalls.push_back(ani);
 		g_vars->scene09_sceneBalls.remove_at(0);
 
-		g_vars->scene09_flyingBalls.insert_at(0, ani);
+		g_vars->scene09_flyingBalls.push_back(ani);
 
 		ani->show1(g_ngi->_aniMan->pivotX() + 94, g_ngi->_aniMan->pivotY() - 162, MV_BALL9_EXPLODE, 0);
 	}
@@ -336,6 +341,7 @@ void sceneHandler09_ballExplode(uint num) {
 	AniObject *ball = g_vars->scene09_flyingBalls[num];
 
 	g_vars->scene09_flyingBalls.remove_at(num);
+	g_vars->scene09_sceneBalls.push_back(ball);
 
 	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC9_BALLEXPLODE), 0, 1);
 
@@ -346,7 +352,8 @@ void sceneHandler09_ballExplode(uint num) {
 }
 
 void sceneHandler09_checkHangerCollide() {
-	for (uint b = 0; b < g_vars->scene09_flyingBalls.size(); b++) {
+	// sceneHandler09_checkHangerCollide (4171C0): the next ball is kept, a removed one is not skipped
+	for (uint b = 0; b < g_vars->scene09_flyingBalls.size();) {
 		AniObject *ball = g_vars->scene09_flyingBalls[b];
 
 		int newx = ball->pivotX() + 5;
@@ -358,6 +365,7 @@ void sceneHandler09_checkHangerCollide() {
 				goto LABEL_11;
 		} else if (g_vars->scene09_gulperIsPresent) {
 			sceneHandler09_collideBall(b);
+			b++;
 			continue;
 		}
 
@@ -367,34 +375,35 @@ void sceneHandler09_checkHangerCollide() {
 		}
 
 	LABEL_11:
-		bool hit;
+		bool exploded = false;
 
-		for (int i = 0; i < g_vars->scene09_numMovingHangers; i++) {
+		for (int i = 0; i < g_vars->scene09_numMovingHangers && !exploded; i++) {
 			for (int j = 0; j < 4; j++) {
 				int x1 = newx + g_vars->scene09_hangerOffsets[j].x;
 				int y1 = ball->pivotY() + g_vars->scene09_hangerOffsets[j].y;
 
-				// Check 2 pixels to compensate cord width
-				hit = g_vars->scene09_hangers[i]->ani->hit(x1, y1)
-							&& g_vars->scene09_hangers[i]->ani->hit(x1 + 10, y1);
-
-				if (hit) {
+				// Check 2 pixels to compensate cord width (the copies of the hanger have no pixel data)
+				if (g_vars->scene09_hangers[i]->ani->hit(x1, y1) && g_vars->scene09_hangers[i]->ani->hit(x1 + 10, y1)) {
 					sceneHandler09_ballExplode(b);
+					exploded = true;
 					break;
 				}
 			}
-
-			if (hit)
-				break;
 		}
+
+		// crash guard: the exe tests the other hangers after an explosion and removes the ball twice
+		if (!exploded)
+			b++;
 	}
 }
 
 void sceneHandler09_hangerStartCycle() {
 	AniObject *ani = g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->ani;
 
-	if (ani->currMovement()) {
+	if (!ani->currMovement())
 		ani->startMovement(MV_VSN_CYCLE2, 0, -1);
+
+	if (ani->currMovement()) {
 		g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->phaseVelocity = 0;
 		g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->phase = g_vars->scene09_intHangerPhase + (g_ngi->_mouseScreenPos.y - g_vars->scene09_clickY) / 2;
 

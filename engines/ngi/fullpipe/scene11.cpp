@@ -649,7 +649,7 @@ int sceneHandler11(Command *cmd) {
 
 				if (g_vars->scene11_scrollIsEnabled) {
 					if (x > g_ngi->_sceneRect.right - 200)
-						g_ngi->_currentScene->_x = x - g_ngi->_sceneRect.right + 200;
+						g_ngi->_sceneRect.translate(x - g_ngi->_sceneRect.right + 200, 0);
 				} else if (g_vars->scene11_scrollIsMaximized) {
 					g_ngi->_currentScene->_x = g_ngi->_sceneWidth - x;
 

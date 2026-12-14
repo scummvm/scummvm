@@ -49,7 +49,7 @@ void scene12_initScene(Scene *sc) {
 void sceneHandler12_updateFloaters() {
 	g_ngi->_floaters->addFly(g_ngi->_currentScene, 397, -50, 100, 6);
 
-	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(6) + 4;
+	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(5) + 4;
 	g_ngi->_floaters->_flies[0].exitX = 397;
 	g_ngi->_floaters->_flies[0].exitY = -50;
 }

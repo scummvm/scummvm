@@ -124,8 +124,7 @@ int scene08_updateCursor() {
 	} else {
 		if (g_ngi->_objectIdAtCursor == PIC_SC8_LADDERD && g_ngi->_cursorId == PIC_CSR_ITN) {
 			if (g_ngi->_aniMan2->pivotY() >= 520) {
-				if (g_ngi->_aniMan2->pivotY() <= 750)
-					g_ngi->_cursorId = PIC_CSR_GOU;
+				g_ngi->_cursorId = (g_ngi->_aniMan2->pivotY() <= 750) ? PIC_CSR_DEFAULT : PIC_CSR_GOU;
 			} else {
 				g_ngi->_cursorId = PIC_CSR_GOD;
 			}

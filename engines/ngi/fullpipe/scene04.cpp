@@ -73,7 +73,7 @@ void scene04_speakerCallback(int *phase) {
 			g_vars->scene04_speakerPhase++;
 
 			if (scene04_speakerPhases[g_vars->scene04_speakerPhase + 6 * g_vars->scene04_speakerVariant] < 0) {
-				g_vars->scene04_speakerPhase = 0;
+				g_vars->scene04_speakerPhase = -3;
 				g_vars->scene04_speakerVariant = g_ngi->_rnd.getRandomNumber(2);
 			}
 		} else {
@@ -397,7 +397,7 @@ void sceneHandler04_clickLadder() {
 			g_vars->scene04_ladderClickable = true;
 		} else {
 			int h3 = 3 * g_vars->scene04_ladder->_stepY;
-			int half = abs(g_vars->scene04_ladder->_stepY) / 2;
+			int half = g_vars->scene04_ladder->_stepY / 2;
 			int start = g_vars->scene04_ladder->_y - g_vars->scene04_ladder->_entryOffsetY;
 			int min = 2 * h3 + start + half + 1;
 			int max =     h3 + start - half - 1;
