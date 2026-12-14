@@ -3373,6 +3373,172 @@ int CLoc4Doberman::update(int ms) {
 	return CCharacter::update(ms);
 }
 
+// ---- CLoc4Prisoner ----
+
+// CLoc4Prisoner_ctor (40EE90)
+CLoc4Prisoner::CLoc4Prisoner() {
+	_abortFrame = 4;
+}
+
+// CLoc4Prisoner_ctorCopy (40EF90)
+CLoc4Prisoner::CLoc4Prisoner(const CLoc4Prisoner &src) : CChasingEnemy(src) {
+	_abortFrame = 4;
+}
+
+// CLoc4Prisoner_clone (40EF10)
+CGameObject *CLoc4Prisoner::clone() {
+	return new CLoc4Prisoner(*this);
+}
+
+// CLoc4Prisoner_vf5 (40F0D0)
+int CLoc4Prisoner::serialize(GameVar *node, int save, int flag) {
+	CChasingEnemy::serialize(node, save, flag);
+
+	if (save || !flag)
+		return 0;
+
+	GameVar *nimb = findSubVar(node, Serializable_className("CAnimatedObject"), "m_Nimb");
+
+	if (nimb)
+		_nimb.serialize(nimb, 0, flag);
+
+	Serializable_loadArray(node, "m_aInventory", _inventory, flag);
+
+	return 0;
+}
+
+// CLoc4Prisoner_vf16 (40F440)
+int CLoc4Prisoner::load() {
+	_nimb.load();
+
+	return CAnimatedObject::load();
+}
+
+// CLoc4Prisoner_vf17 (40F460)
+int CLoc4Prisoner::unload() {
+	for (uint i = 0; i < _inventory.size(); i++)
+		static_cast<CAwInvItem *>(_inventory[i])->freeImages();
+
+	_nimb.unload();
+
+	return 0;
+}
+
+// CLoc4Prisoner_vf13 (40F4B0)
+int CLoc4Prisoner::postLoad() {
+	for (uint i = 0; i < _inventory.size(); i++)
+		static_cast<CAwInvItem *>(_inventory[i])->loadImages();
+
+	_nimb.postLoad();
+
+	return CChasingEnemy::postLoad();
+}
+
+// CLoc4Prisoner_vf18 (40F500)
+int CLoc4Prisoner::draw(void *screen, const WinPoint *offset) {
+	CPhysicalObject::draw(screen, offset);
+
+	WinRect rect = Region_getBoundsRect(this);
+
+	rect.left += offset->x;
+	rect.top += offset->y;
+
+	if (_enemyFlags & 0x80) {
+		const WinPoint origin = _nimb._region.getOrigin().toIntPoint();
+		WinPoint pos;
+		WinPoint nimbPos;
+
+		getPosition(&pos);
+		_nimb.setPosition(pos.x + origin.x, pos.y + origin.y);
+		_nimb.draw(screen, offset);
+		getPosition(&pos);
+		_nimb.getPosition(&nimbPos);
+		_nimb.setPosition(nimbPos.x - pos.x, nimbPos.y - pos.y);
+	}
+
+	for (uint i = 0; i < _inventory.size(); i++)
+		static_cast<CAwInvItem *>(_inventory[i])->startMove(screen, (int)i * 20 + rect.left, rect.top - 40);
+
+	return _inventory.size();
+}
+
+// CLoc4Prisoner_vf8 (40F690)
+int CLoc4Prisoner::update(int ms) {
+	updateLinked();
+
+	if (_enemyFlags & 0x80)
+		_nimb.update(ms);
+
+	return CChasingEnemy::update(ms);
+}
+
+// CLoc4Prisoner_vf26 (40F6D0)
+int CLoc4Prisoner::takeDamage(int damage, int type) {
+	int result;
+
+	if (_enemyFlags & 0x80) {
+		_enemyFlags &= ~0x80;
+		result = 0;
+		_delay = 0;
+	} else {
+		result = CChasingEnemy::takeDamage(damage, type);
+	}
+
+	// the exe calls the hero's empty slot 7 here after rand
+	if (!(_enemyFlags & 0x20) && type == 6 && g_ngi->_rnd.getRandomNumber(32767) > 0x3FFF)
+		Scene_getCurrentHero(getCurrentScene());
+
+	return result;
+}
+
+// CLoc4Prisoner_vf32 (40F750)
+int CLoc4Prisoner::strike() {
+	// the exe calls an empty slot with the object that is found; the rest is CChasingEnemy_vf32
+	return CChasingEnemy::strike();
+}
+
+// CLoc4Prisoner_vf35 (40F870)
+int CLoc4Prisoner::onDeathEnd() {
+	for (uint i = 0; i < _inventory.size(); i++) {
+		WinPoint pos;
+
+		getPosition(&pos);
+		static_cast<CAwInvItem *>(_inventory[i])->setIconPos(pos.x, pos.y);
+	}
+
+	return _inventory.size();
+}
+
+// CLoc4Prisoner_updateLinked (40F8D0)
+void CLoc4Prisoner::updateLinked() {
+	for (uint i = 0; i < _inventory.size(); ++i) {
+		CAwInvItem *item = static_cast<CAwInvItem *>(_inventory[i]);
+		const int id = item->getId();
+
+		if (id == 335) {
+			if (_curHitpoints < _maxHitpoints) {
+				_curHitpoints++;
+				delete item;
+				_inventory.remove_at(i);
+			}
+		} else if (id == 740) {
+			if (!(_enemyFlags & 0x80)) {
+				_enemyFlags |= 0x80;
+				delete item;
+				_inventory.remove_at(i);
+			}
+		}
+	}
+}
+
+// CLoc4Prisoner_vf21 (40F9C0)
+int CLoc4Prisoner::activate(int invId) {
+	_enemyFlags &= ~0x100;
+	resetToStatics();
+
+	return 1;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

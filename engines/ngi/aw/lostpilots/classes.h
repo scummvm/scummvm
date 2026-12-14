@@ -1751,6 +1751,13 @@ public:
 class CLoc4Prisoner : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CSerializable *> _inventory;	// +744 CObArray of CAwInvItem
+	CAnimatedObject _nimb;				// +768
+
+	CLoc4Prisoner();				// CLoc4Prisoner_ctor (40EE90)
+	CLoc4Prisoner(const CLoc4Prisoner &src);	// CLoc4Prisoner_ctorCopy (40EF90)
+	void updateLinked();				// CLoc4Prisoner_updateLinked (40F8D0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4Prisoner_vf5 (40F0D0)
 	virtual int update(int ms); // CLoc4Prisoner_vf8 (40F690)
 	virtual int postLoad(); // CLoc4Prisoner_vf13 (40F4B0)
