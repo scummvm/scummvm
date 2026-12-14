@@ -59,7 +59,7 @@ void InventoryController::onSceneInit() {
 		region->_right = 0.0f;
 		region->_bottom = 40.0f;
 		region->_rect = true;
-		delete picture->_hitregion;
+		delete picture->_hitregion; // D6501: the original leaks the old region
 		picture->_hitregion = region;
 	}
 }

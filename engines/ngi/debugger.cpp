@@ -116,7 +116,7 @@ void Debugger::switchCheater() {
 	_cheater = !_cheater;
 	debugC(1, kDebugInfo, "INFO t %u CDEBUGGER cheater %s", g_system->getMillis(), _cheater ? "on" : "off");
 	Scene *scene = g_ngi->getCurrentScene();
-	if (scene)
+	if (scene) // D6502: crash guard, the original has no test
 		scene->message(_cheater ? "CHEATER_ENABLED" : "CHEATER_DISABLED", Common::String(), nullptr);
 }
 
