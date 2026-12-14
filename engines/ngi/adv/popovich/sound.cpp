@@ -202,6 +202,8 @@ void PSound::stopSlot(SoundSlot &slot) {
 
 // IDirectSoundBuffer::SetCurrentPosition(0) and Play(0, 0, flags)
 void PSound::startSlot(SoundSlot &slot, int flags) {
+	debug(1, "Sound: start %08i %s flags %d", _id, _title.c_str(), flags);
+
 	g_ngi->_mixer->stopHandle(slot._handle);
 
 	slot._paused = false;

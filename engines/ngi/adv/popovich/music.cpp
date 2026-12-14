@@ -135,6 +135,7 @@ bool music_playTrack(int index) {
 		return false;
 
 	Common::strlcpy(g_music._currentTrack, g_music._tracks[index]._name, kTrackNameSize);
+	debug(1, "Music: track %d %s", index, g_music._currentTrack);
 	startSoundStream1(Common::Path(Common::String("MUSIC/") + g_music._currentTrack, '/'));
 	g_music._playing = true;
 
