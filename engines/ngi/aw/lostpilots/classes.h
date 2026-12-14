@@ -3844,6 +3844,20 @@ public:
 class CPressPart : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _maxExtend = 0;		// +472
+	float _velocity = 0.0f;	// +476
+	int _rasedX = 0;		// +480
+	float _sliderOfs = 0.0f;	// +484
+	int _squeezedId = 0;		// +488: the object that touched the part this frame
+	float _extendLength = 0.0f;	// +492
+	PhysJoint *_slider = nullptr;	// +496
+	int _idSnd = 0;		// +500
+
+	void extend();			// PressPart_extend (486F70)
+	void retract();			// PressPart_retract (486FC0)
+	bool isExtended();		// PressPart_isExtended (487020)
+	bool isRetracted();		// PressPart_isRetracted (487080)
+
 	virtual int serialize(GameVar *node, int save, int flag); // PressPart_serialize (486CB0)
 	virtual int update(int ms); // PressPart_update (4871A0)
 	virtual int attachBody(PhysWorld *world); // PressPart_attachBody (486E10)
@@ -3856,6 +3870,20 @@ public:
 class CPress : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _delayExtended = 0;	// +272
+	int _delayRaised = 0;		// +276
+	int _counter = 0;		// +280
+	int _idLeftPart = 0;		// +284
+	int _idRightPart = 0;		// +288
+	int _idLinkedPress = 0;	// +292
+	CPressPart *_leftPart = nullptr;	// +296
+	CPressPart *_rightPart = nullptr;	// +300
+	int _trigger = 0;		// +304
+
+	bool bothExtended();		// Press_bothExtended (487600)
+	bool bothRetracted();		// Press_bothRetracted (487630)
+	void postLinkedMessage();	// Press_postLinkedMessage (487660)
+
 	virtual int serialize(GameVar *node, int save, int flag); // Press_serialize (4872D0)
 	virtual int handleMessage(Command *cmd, int parId); // Press_onMessage (4874A0)
 	virtual int update(int ms); // Press_update (4874E0)

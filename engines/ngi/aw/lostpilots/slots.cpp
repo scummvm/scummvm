@@ -81,54 +81,6 @@ int CBubbleSource::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// PressPart_serialize (486CB0)
-int CPressPart::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPressPart::serialize (486CB0)");
-	return 0;
-}
-
-// PressPart_update (4871A0)
-int CPressPart::update(int ms) {
-	warning("STUB/untested: CPressPart::update (4871A0)");
-	return 0;
-}
-
-// PressPart_attachBody (486E10)
-int CPressPart::attachBody(PhysWorld *a1) {
-	warning("STUB/untested: CPressPart::attachBody (486E10)");
-	return 0;
-}
-
-// PressPart_onContact (4870D0)
-int CPressPart::onContact(CCollision *info) {
-	warning("STUB/untested: CPressPart::onContact (4870D0)");
-	return 0;
-}
-
-// Press_serialize (4872D0)
-int CPress::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CPress::serialize (4872D0)");
-	return 0;
-}
-
-// Press_onMessage (4874A0)
-int CPress::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CPress::handleMessage (4874A0)");
-	return 0;
-}
-
-// Press_update (4874E0)
-int CPress::update(int ms) {
-	warning("STUB/untested: CPress::update (4874E0)");
-	return 0;
-}
-
-// Press_postLoad (487420)
-int CPress::postLoad() {
-	warning("STUB/untested: CPress::postLoad (487420)");
-	return 0;
-}
-
 // CJumpDebugger_vf5 (414240)
 int CJumpDebugger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CJumpDebugger::serialize (414240)");
