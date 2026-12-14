@@ -800,6 +800,8 @@ Common::Error NGIEngine::run() {
 			const double wait = passStart + kPassPeriod - _system->getMillis();
 			if (wait > 0)
 				_system->delayMillis(static_cast<uint32>(ceil(wait)));
+		} else if (pilot7 && testmode_updatesPerFrame() <= 1) {
+			_system->delayMillis(Pilot7::passDelay(_system->getMillis() - lastUpdate));
 		} else {
 			_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
 		}

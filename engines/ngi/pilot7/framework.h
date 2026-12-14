@@ -382,6 +382,8 @@ int game_getState();
 void setFrameRate(int fps);
 // updateGame (4032C0): true when a frame has to be run, elapsedMs since the last one
 bool updateDue(uint32 elapsedMs);
+// the pause of a pass of the main loop in ms, cut to the time left in the frame
+uint32 passDelay(uint32 elapsedMs);
 
 // Project vars (406140, 406180, 406DD0, 406070, 4061C0)
 GameVar *loadProjectVars();

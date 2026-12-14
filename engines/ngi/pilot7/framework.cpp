@@ -130,6 +130,16 @@ bool updateDue(uint32 elapsedMs) {
 	return !g_frameThrottle || elapsedMs >= g_framePeriod;
 }
 
+// WinMain 403380 does not sleep: the pause of a pass is the time left in the frame
+uint32 passDelay(uint32 elapsedMs) {
+	const double left = g_framePeriod - elapsedMs;
+
+	if (!g_frameThrottle || left >= 5)
+		return 5;
+
+	return left > 1 ? static_cast<uint32>(left + 0.999) : 1;
+}
+
 // 402710
 void setFrameRate(int fps) {
 	// guard: the original divides by the fps without a test
