@@ -200,7 +200,11 @@ bool ScenePlayer::execute(uint32 op) {
 		debugC(2, kDebugScript, "ShowCel op %02X slot %d transition %d%s", op, slot, transition, cel ? "" : " (empty slot)");
 
 		// The original only flushes the palette and draws when the cel is larger than 4x4.
-		// An empty slot ends up as a palette change only (happens at the end of INTRO.RTF).
+		// An empty slot ends up as a palette change only.
+		// TODO: the end of INTRO.RTF shows slots 7 and 8 just *before* "LOAD; n CELUSE" binds
+		// them, so those two pictures never appear (probably a bug in the scene compiler).
+		// Possible improvement, to be checked against the original: when the next opcodes are
+		// "LOAD; <slot>; CELUSE", load and show that picture now, and return it from the LOAD.
 		flushPendingClut();
 		if (cel && (cel->_surface.w > 4 || cel->_surface.h > 4))
 			_vm->_gfx->drawCel(*cel, transition);
