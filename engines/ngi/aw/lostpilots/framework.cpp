@@ -73,6 +73,20 @@ int g_stepMode = 0;
 
 // ---- the start ----
 
+// splash_show (413370): a picture that fades, shown for the time in a modal object
+static void splash_show(const char *file, int timeMs) {
+	CAwPicture *picture = new CAwPicture();
+
+	picture->setFile(file);
+
+	CFader *fader = new CFader(800, 600, 0xFE000000, 0, -2, 0);
+	CLogo *logo = new CLogo();
+
+	logo->setImages(picture, fader);
+	logo->_timeMs = timeMs;
+	getProject()->pushModal(logo, 0);
+}
+
 // project_enterMenu (413470)
 static void project_enterMenu(int value) {
 	CProject *project = getProject();
@@ -85,6 +99,12 @@ static void project_enterMenu(int value) {
 	project->changeScene(401);
 	project->_graphicIds._idLdrBgr = loaderPicture;
 	project->hideCursor();
+
+	if (value) {
+		splash_show("zastavka.tga", 3000);
+		splash_show("pipe.tga", 0);
+		project->pushModal(new CMoviePlayer("logo.avi", 1), 0);
+	}
 }
 
 // unk_514978: the key table at the start, swapped with the live one by the cheat word
