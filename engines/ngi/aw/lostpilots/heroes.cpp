@@ -80,7 +80,7 @@ int CSlugaLine::afterMove(int ms) {
 
 	updateAnchor();
 
-	if (!Scene_findObjectsInRect(getCurrentScene(), _anchor, found, "CHero", _hero)) {
+	if (!getCurrentScene()->findObjectsInRect(_anchor, &found, "CHero", _hero)) {
 		_count = 0;
 		_active = 0;
 		applyHeroScale();
@@ -298,7 +298,7 @@ void CHeroShef::shoot() {
 
 	getPosition(heroPos);
 
-	if (Scene_regionOfObjects(scene, pos, heroPos[0], _categoryBits) != 1) {
+	if (scene->regionOfObjects(pos, heroPos[0], _categoryBits) != 1) {
 		delete bullet;
 		return;
 	}
@@ -352,7 +352,7 @@ void CHeroShef::melee() {
 	if (!set)
 		return;
 
-	Scene_collectObjectsInRect(getCurrentScene(), rect, this, "CPhysicalObject", _attackHitpoints, 6, 4, 0);
+	getCurrentScene()->collectObjectsInRect(rect, this, "CPhysicalObject", _attackHitpoints, 6, 4, 0);
 }
 
 // CHeroKollega_ctor (4043A0)
@@ -683,7 +683,7 @@ int CHeroKollega::handleMessage(Command *cmd, int parId) {
 	rc.top += dy;
 	rc.bottom += dy;
 
-	CGameObject *target = Scene_findObjectInRowOfCells(getCurrentScene(), rc, "CDestructableObject", this, -1);
+	CGameObject *target = getCurrentScene()->findObjectInRowOfCells(rc, "CDestructableObject", this, -1);
 
 	if (target)
 		static_cast<CDestructableObject *>(target)->destroy();

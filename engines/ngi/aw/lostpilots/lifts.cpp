@@ -308,7 +308,7 @@ bool CLift::hasObjectAbove() {
 	getRect(&rect);
 	rect.top -= 30;
 
-	return Scene_findObjectInRowOfCells(getCurrentScene(), rect, "CHero", nullptr, -1) != nullptr;
+	return getCurrentScene()->findObjectInRowOfCells(rect, "CHero", nullptr, -1) != nullptr;
 }
 
 // CLift_getHeroOnLift (478940)

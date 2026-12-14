@@ -316,7 +316,7 @@ int CContactDoor::update(int ms) {
 
 		inflateRect(&rect, 2, 0);
 
-		if (!Scene_findObjectInRowOfCells(getCurrentScene(), rect, nullptr, this, -1))
+		if (!getCurrentScene()->findObjectInRowOfCells(rect, nullptr, this, -1))
 			close();
 	}
 

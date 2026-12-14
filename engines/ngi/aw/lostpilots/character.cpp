@@ -147,7 +147,7 @@ void CCharacter::pickBehavior(const BehaviorGroup &group) {
 		if (roll >= sum && roll <= upper) {
 			if (e._flags & 4)
 				_ani->startMovement(e._id, 0, -1);
-			else if (Scene_anyControlledAvailable(getCurrentScene()) != 1)
+			else if (getCurrentScene()->anyControlledAvailable() != 1)
 				setDialogById(e._id);
 
 			return;
@@ -626,7 +626,7 @@ void CDialogSequence::playNext() {
 
 	CScene *scene = getCurrentScene();
 
-	_speaker = dynamic_cast<CCharacter *>(Scene_findActiveObjectById(scene, CDialogPart_getSpeakerId(part)));
+	_speaker = dynamic_cast<CCharacter *>(scene->findActiveObjectById(CDialogPart_getSpeakerId(part)));
 
 	if (_speaker) {
 		Scene_setCursor(scene, _speaker, 1);

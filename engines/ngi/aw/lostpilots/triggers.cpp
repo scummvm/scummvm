@@ -163,7 +163,7 @@ int CHeroTrigger::update(int ms) {
 			_heroesCount = Scene_raycastCount(scene, _region.getBoundsRect(), _objectClass.c_str());
 
 			if (_heroesCount < _heroesNeed) {
-				if (_event._messageNum == 200 && _heroesCount == Scene_countActiveObjects(scene)) {
+				if (_event._messageNum == 200 && _heroesCount == scene->countActiveObjects()) {
 					CAwDlgRestartEnd *dialog = new CAwDlgRestartEnd();
 
 					dialog->open(1, nullptr);
@@ -239,7 +239,7 @@ int CDialogTrigger::postLoad() {
 // CDialogTrigger_vf16 (472740)
 int CDialogTrigger::fire() {
 	getProject()->_lockFlag = 1;
-	Scene_resetControlled(getCurrentScene());
+	getCurrentScene()->resetControlled();
 	CDialogSequence_playNext(_dialog);
 
 	return 0;

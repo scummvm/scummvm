@@ -838,51 +838,6 @@ CGameObject *CScene::findPhysObjectInRect(const WinRect &rect, CGameObject *sour
 	return collectObjectsInRect(rect, source, "CHero", damage, a7, mask, 1);
 }
 
-// the free functions of the other classes
-int Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects,
-		const char *className, CGameObject *exclude) {
-	return scene->findObjectsInRect(rect, objects, className, exclude);
-}
-
-bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out,
-		const char *className, CGameObject *exclude) {
-	return scene->findObjectsInRect(rect, &out, className, exclude) > 0;
-}
-
-CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect, const char *className,
-		CGameObject *exclude, int mask) {
-	return scene->findObjectInRowOfCells(rect, className, exclude, mask);
-}
-
-int Scene_countActiveObjects(CScene *scene) {
-	return scene->countActiveObjects();
-}
-
-void Scene_resetControlled(CScene *scene) {
-	scene->resetControlled();
-}
-
-CGameObject *Scene_findActiveObjectById(CScene *scene, int id) {
-	return scene->findActiveObjectById(id);
-}
-
-int Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId) {
-	return scene->findPathBlocker(x, y, heroId, itemId);
-}
-
-int Scene_anyControlledAvailable(CScene *scene) {
-	return scene->anyControlledAvailable();
-}
-
-int Scene_regionOfObjects(CScene *scene, const int *pos, int heroX, int category) {
-	return scene->regionOfObjects(pos, heroX, category);
-}
-
-void Scene_collectObjectsInRect(CScene *scene, const WinRect &rect, CGameObject *except, const char *className, int damage,
-		int a6, int a7, int a8) {
-	scene->collectObjectsInRect(rect, except, className, damage, a6, a7, a8);
-}
-
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

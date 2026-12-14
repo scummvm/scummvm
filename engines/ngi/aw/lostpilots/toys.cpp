@@ -327,7 +327,7 @@ int CLoc2Brick::onContact(CCollision *info) {
 // CLoc2Brick_pressButtonBelow (408860)
 void CLoc2Brick::pressButtonBelow() {
 	const WinRect rect = _region.getBoundsRect();
-	CGameObject *button = Scene_findObjectInRowOfCells(getCurrentScene(), rect, "CAwButton", this, -1);
+	CGameObject *button = getCurrentScene()->findObjectInRowOfCells(rect, "CAwButton", this, -1);
 
 	if (button)
 		static_cast<CPhysicalObject *>(button)->activate(0);
@@ -857,7 +857,7 @@ int CEater::afterMove(int ms) {
 	CPhysicalObject::afterMove(ms);
 	eaterObjects().clear();
 
-	if (_active && Scene_findObjectsInRect(getCurrentScene(), _zone, &eaterObjects(), nullptr, this)) {
+	if (_active && getCurrentScene()->findObjectsInRect(_zone, &eaterObjects(), nullptr, this)) {
 		for (uint i = 0; i < eaterObjects().size(); i++) {
 			CGameObject *object = eaterObjects()[i];
 
@@ -974,7 +974,7 @@ int CTransporter::afterMove(int ms) {
 	CPhysicalObject::afterMove(ms);
 	transporterObjects().clear();
 
-	if (_active && Scene_findObjectsInRect(getCurrentScene(), _zone, &transporterObjects(), nullptr, this)) {
+	if (_active && getCurrentScene()->findObjectsInRect(_zone, &transporterObjects(), nullptr, this)) {
 		for (uint i = 0; i < transporterObjects().size(); i++) {
 			CGameObject *object = transporterObjects()[i];
 
@@ -1876,7 +1876,7 @@ int CVolumeBullet::onContact(CCollision *info) {
 // VolumeBullet_explode (484A60)
 void CVolumeBullet::explode(CGameObject *victim) {
 	if (!victim)
-		victim = Scene_findObjectInRowOfCells(getCurrentScene(), CVisibleObject_getRect(this), "CHero", nullptr, -1);
+		victim = getCurrentScene()->findObjectInRowOfCells(CVisibleObject_getRect(this), "CHero", nullptr, -1);
 
 	if (victim) {
 		Command cmd;
@@ -1915,7 +1915,7 @@ int CVolumeBullet::update(int ms) {
 	if (_state != 1) {
 		calcAttackRect();
 
-		if (Scene_findObjectInRowOfCells(getCurrentScene(), _attack, "CHero", nullptr, -1))
+		if (getCurrentScene()->findObjectInRowOfCells(_attack, "CHero", nullptr, -1))
 			explode(nullptr);
 	}
 

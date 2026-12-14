@@ -188,7 +188,7 @@ int CFloatingPlatform::afterMove(int ms) {
 
 			getRect(&rect);
 
-			if (Scene_findObjectsInRect(getCurrentScene(), rect, &found, nullptr, this)) {
+			if (getCurrentScene()->findObjectsInRect(rect, &found, nullptr, this)) {
 				for (uint i = 0; i < found.size(); i++) {
 					CGameObject *object = found[i];
 					CPhysicalObject *physical = dynamic_cast<CPhysicalObject *>(object);
@@ -504,7 +504,7 @@ int CMovingBlock::attachObject(CGameObject *object) {
 		if (rect.left >= rect.right || rect.top >= rect.bottom)
 			return 0;
 
-		CGameObject *found = Scene_findObjectInRowOfCells(getCurrentScene(), rect, nullptr, nullptr, -1);
+		CGameObject *found = getCurrentScene()->findObjectInRowOfCells(rect, nullptr, nullptr, -1);
 
 		if (!found)
 			return 0;
@@ -593,7 +593,7 @@ int CMovingBlock::afterMove(int ms) {
 		search.right = right;
 		search.bottom = bottom;
 
-		if (Scene_findObjectsInRect(getCurrentScene(), search, &found, nullptr, this)) {
+		if (getCurrentScene()->findObjectsInRect(search, &found, nullptr, this)) {
 			for (uint i = 0; i < found.size(); i++) {
 				CGameObject *object = found[i];
 				CPhysicalObject *physical = dynamic_cast<CPhysicalObject *>(object);

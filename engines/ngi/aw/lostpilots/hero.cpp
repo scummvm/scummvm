@@ -849,8 +849,7 @@ void CHero::onKeyDown(int key) {
 
 			getPosition(pos);
 
-			if (!Scene_findPathBlocker(getCurrentScene(), pos[0], pos[1], StaticGameObject_getId(this),
-					StaticGameObject_getId(item)))
+			if (!getCurrentScene()->findPathBlocker(pos[0], pos[1], StaticGameObject_getId(this), StaticGameObject_getId(item)))
 				return;
 
 			removeInvItem(_curSlot);
@@ -862,7 +861,7 @@ void CHero::onKeyDown(int key) {
 		int pos[2];
 
 		getPosition(pos);
-		Scene_findPathBlocker(getCurrentScene(), pos[0], pos[1], StaticGameObject_getId(this), 0);
+		getCurrentScene()->findPathBlocker(pos[0], pos[1], StaticGameObject_getId(this), 0);
 		return;
 	}
 	case 12:
@@ -1206,7 +1205,7 @@ int CHero::update(int ms) {
 
 			CAwDialog *dialog;
 
-			if (Scene_countActiveObjects(getCurrentScene()))
+			if (getCurrentScene()->countActiveObjects())
 				dialog = new CAwDlgRestartQuerry(_name);
 			else
 				dialog = new CAwDlgRestart();

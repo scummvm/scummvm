@@ -201,7 +201,7 @@ int CPress::update(int ms) {
 	const int squeezed = _leftPart->_squeezedId;
 
 	if (squeezed != 0 && _rightPart->_squeezedId == squeezed) {
-		CGameObject *victim = Scene_findActiveObjectById(getCurrentScene(), squeezed);
+		CGameObject *victim = getCurrentScene()->findActiveObjectById(squeezed);
 
 		if (victim)
 			static_cast<CPhysicalObject *>(victim)->takeDamage(10, 5);

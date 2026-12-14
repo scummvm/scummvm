@@ -29,15 +29,6 @@ namespace NGI {
 
 namespace Lostpilots {
 
-// ---- stand-in of the scene function (until CScene is ported) ----
-
-// Scene_findPhysObjectInRect (44D8A0)
-CGameObject *Scene_findPhysObjectInRect(CScene *scene, int left, int top, int right, int bottom, CGameObject *except, int type, int a7, int a8) {
-	warning("STUB/untested: Scene_findPhysObjectInRect (44D8A0)");
-
-	return nullptr;
-}
-
 // ---- CWalkerEnemy ----
 
 // CWalkerEnemy_ctor (469C20)
@@ -304,7 +295,14 @@ CGameObject *CWalkerEnemy::findTargetInFront() {
 		return nullptr;
 	}
 
-	return Scene_findPhysObjectInRect(getCurrentScene(), left, top, right, bottom, this, _attackHitpoints, 1, -1);
+	WinRect area;
+
+	area.left = left;
+	area.top = top;
+	area.right = right;
+	area.bottom = bottom;
+
+	return getCurrentScene()->findPhysObjectInRect(area, this, _attackHitpoints, 1, -1);
 }
 
 // ---- CShooterEnemy ----
@@ -682,7 +680,7 @@ int CShooterEnemy::tryShoot() {
 	from[1] = _checkOffsetY + pos.y;
 
 	// Scene_isRayClear (44BDE0): 1 when no object of the category blocks the ray
-	const bool hit = Scene_regionOfObjects(scene, from, pt.x, _categoryBits) != 1;
+	const bool hit = scene->regionOfObjects(from, pt.x, _categoryBits) != 1;
 
 	if (hit && pass == 1)
 		turnAround();
@@ -763,7 +761,7 @@ CGameObject *CSearchRect::findNearest(int mask) {
 	Common::Array<CGameObject *> candidates;
 	const WinRect rect = toRect();
 
-	if (!Scene_findObjectsInRect(getCurrentScene(), rect, found, nullptr, nullptr))
+	if (!getCurrentScene()->findObjectsInRect(rect, &found, nullptr, nullptr))
 		return nullptr;
 
 	for (uint i = 0; i < found.size(); i++) {
@@ -1271,11 +1269,25 @@ int CChasingEnemy::strike() {
 	if (_enemyFlags & 1) {
 		getRect(&rect);
 		getPosition(&pos);
-		Scene_findPhysObjectInRect(getCurrentScene(), rect.left - _attackLimits, rect.top, pos.x, rect.bottom, this, _attackHitpoints, 1, -1);
+		WinRect area;
+
+		area.left = rect.left - _attackLimits;
+		area.top = rect.top;
+		area.right = pos.x;
+		area.bottom = rect.bottom;
+
+		getCurrentScene()->findPhysObjectInRect(area, this, _attackHitpoints, 1, -1);
 	} else if (_enemyFlags & 2) {
 		getRect(&rect);
 		getPosition(&pos);
-		Scene_findPhysObjectInRect(getCurrentScene(), pos.x, rect.top, _attackLimits + rect.right, rect.bottom, this, _attackHitpoints, 1, -1);
+		WinRect area;
+
+		area.left = pos.x;
+		area.top = rect.top;
+		area.right = _attackLimits + rect.right;
+		area.bottom = rect.bottom;
+
+		getCurrentScene()->findPhysObjectInRect(area, this, _attackHitpoints, 1, -1);
 	}
 
 	_delay = _attackDelayMax;
@@ -1339,7 +1351,7 @@ CGameObject *CChasingEnemy::findChaseTarget() {
 						getPosition(&pos);
 						from[1] = _checkOffsetY + pos.y;
 
-						if (!Scene_regionOfObjects(scene, from, x, _categoryBits))
+						if (!scene->regionOfObjects(from, x, _categoryBits))
 							return nullptr;
 
 						if (full || (static_cast<CHero *>(object)->_heroFlags & 0x80000))
@@ -1886,7 +1898,7 @@ int CLoc2Mummy::update(int ms) {
 	}
 
 	const WinRect rect = CVisibleObject_getRect(this);
-	CGameObject *seen = Scene_findObjectInRowOfCells(getCurrentScene(), rect, nullptr, this, 2);
+	CGameObject *seen = getCurrentScene()->findObjectInRowOfCells(rect, nullptr, this, 2);
 
 	if (seen)
 		_chaseTarget = seen;

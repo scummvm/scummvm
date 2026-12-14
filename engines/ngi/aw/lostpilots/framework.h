@@ -403,48 +403,16 @@ int CDialogPart_getSpeakerId(void *part);					// +12
 void *CDialogPart_getNextItem(void *part);					// the next line item
 int CDialogItem_getSoundId(void *item);						// +4
 bool Scene_isQueuePlaying(CScene *scene, int queueId);				// Scene_findQueueById, a command with bit 0
-CGameObject *Scene_findActiveObjectById(CScene *scene, int id);
 void Scene_setCursor(CScene *scene, CGameObject *object, int flag);
-// Scene_findObjectsInRect (44BA..): the objects of a class in the box, true when there is one
-bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out, const char *className,
-		CGameObject *exclude);
-// Scene_findPathBlocker (44D610): the number of objects at the hero position that take message 100
-int Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId);
-// Scene_anyControlledAvailable: 1 when a controlled object takes the dialog
-int Scene_anyControlledAvailable(CScene *scene);
-// Scene_countActiveObjects (44E300): the number of active objects of the scene
-int Scene_countActiveObjects(CScene *scene);
-// Scene_regionOfObjects (44BDE0): 1 when the spawn position of a bullet is free
-int Scene_regionOfObjects(CScene *scene, const int *pos, int heroX, int category);
-// Scene_collectObjectsInRect (44D8F0): the damage message to the objects of a class in the rect
-void Scene_collectObjectsInRect(CScene *scene, const WinRect &rect, CGameObject *except, const char *className, int damage, int a6, int a7, int a8);
-// Scene_findObjectInRowOfCells (44B8C0)
-CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect, const char *className, CGameObject *except,
-		int mask);
 // enemyNames_construct (4634F0): the movement names of the enemies (8 global CStrings, 516218)
 extern const char *const g_enemyNames[8];
-
-// The scene function of the enemies; enemies.cpp has the stand-in
-// Scene_findPhysObjectInRect (44D8A0): a physical object of a type in the rectangle
-CGameObject *Scene_findPhysObjectInRect(CScene *scene, int left, int top, int right, int bottom, CGameObject *except, int type, int a7, int a8);
 
 // Scene queries and the members of CPathItem, CMovementId, CDialogSequence and CHero
 
 // Scene_findObjectAtPoint (44B720): the first visible object of the class under the point
 CGameObject *Scene_findObjectAtPoint(CScene *scene, int x, int y, const char *className, CGameObject *exclude);
-// Scene_findObjectsInRect (44BA10): fills the array, the result is 1 when an object was added
-int Scene_findObjectsInRect(CScene *scene, const WinRect &rect,
-		Common::Array<CGameObject *> *objects, const char *className,
-		CGameObject *exclude);
-// Scene_findObjectInRowOfCells (44B8C0): the first object of the class in the rectangle cells
-CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect,
-		const char *className,
-		CGameObject *exclude,
-		int mask);
 // Scene_raycast (44BEE0) as CHeroTrigger_vf8 uses it: the objects of the class in the rectangle
 int Scene_raycastCount(CScene *scene, const WinRect &rect, const char *className);
-int Scene_countActiveObjects(CScene *scene);                          // 44E300
-void Scene_resetControlled(CScene *scene);                            // 44FF20
 void Scene_setCursorId(CScene *scene, CGameObject *object);           // 44D560
 void Scene_setCursor(CScene *scene, CGameObject *object, int flag);   // 44E130
 
