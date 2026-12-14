@@ -566,6 +566,323 @@ void CScene::updateFrame(int ms) {
 	_scroll = r;
 }
 
+// Scene_findObjectInRowOfCells (44B8C0): the first object in the cells of the rectangle
+CGameObject *CScene::findObjectInRowOfCells(const WinRect &rect, const char *className, CGameObject *exclude, int mask) {
+	const int first = _gridColumns * (rect.top / _cellHeight) + rect.left / _cellWidth;
+	const int last = _gridColumns * (rect.top / _cellHeight) + rect.right / _cellWidth;
+	const int rows = rect.bottom / _cellHeight - rect.top / _cellHeight + 1;
+
+	for (int row = 0; row < rows; row++) {
+		for (int cell = first; cell <= last; cell++) {
+			Common::Array<CGameObject *> &objects = _grid[cell + _gridColumns * row]->_objects;
+
+			for (uint i = 0; i < objects.size(); i++) {
+				CGameObject *obj = objects[i];
+
+				if (!obj->_region.intersectsRect(rect))
+					continue;
+
+				if (obj != exclude && (!className || isKindOf(obj, className)) &&
+						(mask & static_cast<CPhysicalObject *>(obj)->_categoryBits) != 0)
+					return obj;
+			}
+		}
+	}
+
+	return nullptr;
+}
+
+// Scene_findObjectsInRect (44BA10): adds the objects of the cells once; 1 when any was added
+int CScene::findObjectsInRect(const WinRect &rect, Common::Array<CGameObject *> *objects, const char *className,
+		CGameObject *exclude) {
+	int added = 0;
+	const int first = _gridColumns * (rect.top / _cellHeight) + rect.left / _cellWidth;
+	const int last = _gridColumns * (rect.top / _cellHeight) + rect.right / _cellWidth;
+	const int rows = rect.bottom / _cellHeight - rect.top / _cellHeight + 1;
+
+	for (int row = 0; row < rows; row++) {
+		for (int cell = first; cell <= last; cell++) {
+			Common::Array<CGameObject *> &list = _grid[cell + _gridColumns * row]->_objects;
+
+			for (uint i = 0; i < list.size(); i++) {
+				CGameObject *obj = list[i];
+
+				if (!obj->_region.intersectsRect(rect) || obj == exclude || (className && !isKindOf(obj, className)))
+					continue;
+
+				bool known = false;
+
+				for (uint k = 0; k < objects->size(); k++) {
+					if ((*objects)[k] == obj)
+						known = true;
+				}
+
+				if (!known) {
+					objects->push_back(obj);
+					added = 1;
+				}
+			}
+		}
+	}
+
+	return added;
+}
+
+// Scene_countActiveObjects (44E300): the heroes of the end of the object array whose bit 2 is set
+int CScene::countActiveObjects() {
+	int count = 0;
+
+	for (int i = (int)_physObjects.size() - 1; i >= 0; i--) {
+		if ((_physObjects[i]->_categoryBits & 2) && isKindOf(_physObjects[i], "CHero"))
+			count++;
+		else if (count)
+			return count;
+	}
+
+	return count;
+}
+
+// Scene_findActiveObjectById (44E2B0): the object with the id among those with bit 2
+CGameObject *CScene::findActiveObjectById(int id) {
+	CGameObject *found = nullptr;
+
+	for (int i = (int)_physObjects.size() - 1; i >= 0; i--) {
+		if (_physObjects[i]->_categoryBits & 2) {
+			found = _physObjects[i];
+
+			if (id == found->getId())
+				return found;
+		} else if (found) {
+			return found;
+		}
+	}
+
+	return found;
+}
+
+// Scene_resetControlled (44FF20): every other character of the ring stops talking
+void CScene::resetControlled() {
+	if (!_hero)
+		return;
+
+	CCharacter *character = static_cast<CCharacter *>(bringToFront(_hero));
+
+	do {
+		if (character->isTalking())
+			character->stopTalking();
+
+		character = static_cast<CCharacter *>(bringToFront(character));
+	} while (character != _hero);
+}
+
+// Scene_anyControlledAvailable (44FED0): a character of the ring talks
+int CScene::anyControlledAvailable() {
+	if (!_hero)
+		return 0;
+
+	CCharacter *character = static_cast<CCharacter *>(bringToFront(_hero));
+
+	if (character->isTalking())
+		return 1;
+
+	while (true) {
+		character = static_cast<CCharacter *>(bringToFront(character));
+
+		if (character == _hero)
+			break;
+
+		if (character->isTalking())
+			return 1;
+	}
+
+	return 0;
+}
+
+// Scene_regionOfObjects (44BDE0): 0 when a visible object of the mask is on the line
+int CScene::regionOfObjects(const int *pos, int heroX, int mask) {
+	Common::Array<CGameObject *> found;
+	int left = heroX;
+	int right = pos[0];
+
+	if (heroX > pos[0]) {
+		left = pos[0];
+		right = heroX;
+	}
+
+	WinRect rect;
+
+	rect.left = left;
+	rect.top = pos[1] - 1;
+	rect.right = right;
+	rect.bottom = pos[1];
+
+	findObjectsInRect(rect, &found, nullptr, nullptr);
+
+	for (uint i = 0; i < found.size(); i++) {
+		CPhysicalObject *obj = static_cast<CPhysicalObject *>(found[i]);
+
+		if ((mask & obj->_collideBits) && (CGameObject_getFlags(obj) & 1))
+			return 0;
+	}
+
+	return 1;
+}
+
+// Scene_findPathBlocker (44D610): the objects of the cell under the point that take the message 100
+int CScene::findPathBlocker(int x, int y, int heroId, int itemId) {
+	int count = 0;
+	Command cmd;
+
+	cmd._cmd = 17;
+	cmd._messageNum = 100;
+	cmd._excFlags = 0;
+	cmd._invId = heroId;
+	cmd._auxParam = itemId;
+
+	Cell *cell = _grid[x / _cellWidth + _gridColumns * (y / _cellHeight)];
+
+	for (uint i = 0; i < cell->_objects.size(); i++) {
+		CGameObject *obj = cell->_objects[i];
+
+		if (!obj->hitTest(x, y))
+			continue;
+
+		cmd._parentId = (uint16)obj->getId();
+
+		if ((uint16)cmd._parentId != heroId && obj->handleMessage(&cmd, 0))
+			count++;
+	}
+
+	return count;
+}
+
+// Scene_collectObjectsInRect (44D8F0): the message 103 to the nearest object of the class
+CGameObject *CScene::collectObjectsInRect(const WinRect &rect, CGameObject *source, const char *className, int damage, int a7, int mask, int flag) {
+	Command cmd;
+	CGameObject *found = nullptr;
+
+	cmd._cmd = 17;
+	cmd._messageNum = 103;
+	cmd._excFlags = 0;
+	cmd._param = source->getId();
+	cmd._auxParam = damage;
+	cmd._invId = a7;
+
+	int pos[2];
+
+	source->getPosition(pos);
+	cmd._sceneClickX = (rect.right + rect.left) / 2 - pos[0];
+
+	for (uint i = 0; i < _physObjects.size(); i++) {
+		CPhysicalObject *obj = _physObjects[i];
+
+		if (!obj->_region.intersectsRect(rect) || !(mask & obj->_categoryBits))
+			continue;
+
+		if (obj->getId() == source->getId() || (className && !isKindOf(obj, className)))
+			continue;
+
+		if (!found) {
+			found = obj;
+		} else if (cmd._sceneClickX < 0) {
+			WinRect other;
+			WinRect current;
+
+			CVisibleObject_getRect(obj, &other);
+			CVisibleObject_getRect(found, &current);
+
+			if (current.right < other.right)
+				found = obj;
+		} else if (cmd._sceneClickX > 0) {
+			WinRect other;
+			WinRect current;
+
+			CVisibleObject_getRect(obj, &other);
+			CVisibleObject_getRect(found, &current);
+
+			if (current.left > other.left)
+				found = obj;
+		} else {
+			int sourcePos[2];
+			int foundPos[2];
+			int objPos[2];
+
+			source->getPosition(sourcePos);
+			found->getPosition(foundPos);
+			obj->getPosition(objPos);
+
+			if (abs(sourcePos[0]) - abs(foundPos[0]) > abs(sourcePos[0]) - abs(objPos[0]))
+				found = obj;
+		}
+
+		if (found && !flag) {
+			cmd._parentId = (uint16)found->getId();
+
+			if (found->handleMessage(&cmd, 0))
+				break;
+
+			found = nullptr;
+		}
+	}
+
+	if (found && flag) {
+		cmd._parentId = (uint16)found->getId();
+		found->handleMessage(&cmd, 0);
+	}
+
+	return found;
+}
+
+// Scene_findPhysObjectInRect (44D8A0): the nearest hero in the rectangle gets the message at once
+CGameObject *CScene::findPhysObjectInRect(const WinRect &rect, CGameObject *source, int damage, int a7, int mask) {
+	return collectObjectsInRect(rect, source, "CHero", damage, a7, mask, 1);
+}
+
+// the free functions of the other classes
+int Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects,
+		const char *className, CGameObject *exclude) {
+	return scene->findObjectsInRect(rect, objects, className, exclude);
+}
+
+bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out,
+		const char *className, CGameObject *exclude) {
+	return scene->findObjectsInRect(rect, &out, className, exclude) > 0;
+}
+
+CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect, const char *className,
+		CGameObject *exclude, int mask) {
+	return scene->findObjectInRowOfCells(rect, className, exclude, mask);
+}
+
+int Scene_countActiveObjects(CScene *scene) {
+	return scene->countActiveObjects();
+}
+
+void Scene_resetControlled(CScene *scene) {
+	scene->resetControlled();
+}
+
+CGameObject *Scene_findActiveObjectById(CScene *scene, int id) {
+	return scene->findActiveObjectById(id);
+}
+
+int Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId) {
+	return scene->findPathBlocker(x, y, heroId, itemId);
+}
+
+int Scene_anyControlledAvailable(CScene *scene) {
+	return scene->anyControlledAvailable();
+}
+
+int Scene_regionOfObjects(CScene *scene, const int *pos, int heroX, int category) {
+	return scene->regionOfObjects(pos, heroX, category);
+}
+
+void Scene_collectObjectsInRect(CScene *scene, const WinRect &rect, CGameObject *except, const char *className, int damage,
+		int a6, int a7, int a8) {
+	scene->collectObjectsInRect(rect, except, className, damage, a6, a7, a8);
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

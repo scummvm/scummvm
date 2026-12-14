@@ -19,68 +19,38 @@
  *
  */
 
-#include "common/hash-str.h"
-#include "common/str.h"
-
 #include "ngi/ngi.h"
 #include "ngi/aw/lostpilots/framework.h"
 
-// Adapters of the real members (path items, dialog sequences, scene) and STUB bodies where the
-// function is not ported yet; the declarations are in framework.h.
+// Adapters of the real members (path items, dialog sequences, scene); the declarations are in
+// framework.h.
 
 namespace NGI {
 
 namespace Lostpilots {
 
-static void standin(const char *name) {
-	static Common::StringMap warned;
-
-	if (warned.contains(name))
-		return;
-
-	warned.setVal(name, "");
-
-	warning("STUB/untested: %s (stand-in)", name);
-}
-
-// GameObject_removeFromProject (4545A0): the body needs Scene_removeChild
+// GameObject_removeFromProject (4545A0): the object leaves the scene and is deleted
 void CGameObject::removeFromProject() {
-	standin("GameObject_removeFromProject (4545A0)");
+	CScene *scene = static_cast<CScene *>(getCurrentSceneEntry());
+
+	if (scene)
+		scene->removeChild(this);
+
+	if (CGameObject_getFlags(this) & 0x80000000) {
+		// guard: the original reads the flags of the scene without a test
+		if (!scene || !(CGameObject_getFlags(scene) & 0x40000000))
+			return;
+	}
+
+	delete this;
 }
 
 CGameObject *Scene_findObjectAtPoint(CScene *scene, int x, int y, const char *className, CGameObject *exclude) {
 	return scene->findObjectAtPoint(x, y, className, exclude);
 }
 
-int Scene_findObjectsInRect(CScene *scene, const WinRect &rect,
-		Common::Array<CGameObject *> *objects, const char *className,
-		CGameObject *exclude) {
-	standin("Scene_findObjectsInRect (44BA10)");
-
-	return 0;
-}
-
-CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect,
-		const char *className,
-		CGameObject *exclude,
-		int mask) {
-	standin("Scene_findObjectInRowOfCells (44B8C0)");
-
-	return nullptr;
-}
-
 int Scene_raycastCount(CScene *scene, const WinRect &rect, const char *className) {
 	return Scene_raycast(scene, rect.left, rect.top, rect.right, rect.bottom, className);
-}
-
-int Scene_countActiveObjects(CScene *scene) {
-	standin("Scene_countActiveObjects (44E300)");
-
-	return 0;
-}
-
-void Scene_resetControlled(CScene *scene) {
-	standin("Scene_resetControlled (44FF20)");
 }
 
 void Scene_setCursorId(CScene *scene, CGameObject *object) {

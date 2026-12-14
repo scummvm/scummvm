@@ -408,8 +408,8 @@ void Scene_setCursor(CScene *scene, CGameObject *object, int flag);
 // Scene_findObjectsInRect (44BA..): the objects of a class in the box, true when there is one
 bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out, const char *className,
 		CGameObject *exclude);
-// Scene_findPathBlocker (44D610): the blocker of a path at the hero position, item id or 0
-CGameObject *Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId);
+// Scene_findPathBlocker (44D610): the number of objects at the hero position that take message 100
+int Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId);
 // Scene_anyControlledAvailable: 1 when a controlled object takes the dialog
 int Scene_anyControlledAvailable(CScene *scene);
 // Scene_countActiveObjects (44E300): the number of active objects of the scene
@@ -432,7 +432,7 @@ CGameObject *Scene_findPhysObjectInRect(CScene *scene, int left, int top, int ri
 
 // Scene_findObjectAtPoint (44B720): the first visible object of the class under the point
 CGameObject *Scene_findObjectAtPoint(CScene *scene, int x, int y, const char *className, CGameObject *exclude);
-// Scene_findObjectsInRect (44BA10): fills the array, the result is the count
+// Scene_findObjectsInRect (44BA10): fills the array, the result is 1 when an object was added
 int Scene_findObjectsInRect(CScene *scene, const WinRect &rect,
 		Common::Array<CGameObject *> *objects, const char *className,
 		CGameObject *exclude);

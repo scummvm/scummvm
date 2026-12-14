@@ -69,36 +69,6 @@ bool Scene_isQueuePlaying(CScene *scene, int queueId) {
 	return false;
 }
 
-CGameObject *Scene_findActiveObjectById(CScene *scene, int id) {
-	warning("STUB/untested: Scene_findActiveObjectById");
-	return nullptr;
-}
-
-bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out, const char *className,
-		CGameObject *exclude) {
-	// the one stub of the finder is with the scene queries
-	return Scene_findObjectsInRect(scene, rect, &out, className, exclude) > 0;
-}
-
-CGameObject *Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId) {
-	warning("STUB/untested: Scene_findPathBlocker (44D610)");
-	return nullptr;
-}
-
-int Scene_anyControlledAvailable(CScene *scene) {
-	warning("STUB/untested: Scene_anyControlledAvailable");
-	return 0;
-}
-
-int Scene_regionOfObjects(CScene *scene, const int *pos, int heroX, int category) {
-	warning("STUB/untested: Scene_regionOfObjects (44BDE0)");
-	return 1;
-}
-
-void Scene_collectObjectsInRect(CScene *scene, const WinRect &rect, CGameObject *except, const char *className, int damage, int a6, int a7, int a8) {
-	warning("STUB/untested: Scene_collectObjectsInRect (44D8F0)");
-}
-
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
