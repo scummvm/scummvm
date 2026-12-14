@@ -32,7 +32,8 @@ enum NGIGameId {
 	GID_FULLPIPE = 1,
 	GID_MDREAM,
 	GID_PILOT7,
-	GID_POPOVICH
+	GID_POPOVICH,
+	GID_LOSTPILOTS
 };
 
 /** Engine lines released in parallel: the YYYYMM version only orders builds within one. */

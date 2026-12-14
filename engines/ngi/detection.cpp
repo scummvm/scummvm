@@ -587,7 +587,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Братья Пилоты. Загадка атлантической сельди
 	// 2006/01. Pipe Studio
-	NGI_GAME("lostpilots", "repocmn.xml", "b96bf30ab7b1ba8f532537afd81bc937", 152650, Common::RU_RUS, 200601, kLineClassic),
+	NGI_GAME_GID("lostpilots", "repocmn.xml", "b96bf30ab7b1ba8f532537afd81bc937", 152650,
+				 Common::RU_RUS, GID_LOSTPILOTS, 200601, kLineClassic),
 
 	// Братья Пилоты. Загадка атлантической сельди, demo (from a 2006 cover disc, its own build month is not known)
 	// 2006/01. Pipe Studio
