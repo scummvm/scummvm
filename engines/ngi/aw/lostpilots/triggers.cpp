@@ -213,17 +213,17 @@ int CDialogTrigger::serialize(GameVar *node, int save, int flag) {
 // CDialogTrigger_vf6 (4727C0)
 int CDialogTrigger::handleMessage(Command *msg, int parId) {
 	if (msg->_cmd != kMsgObject || msg->_messageNum != kMsgKeyDown || msg->_param != kKeyEnter ||
-			CDialogSequence_getState(_dialog) != 1)
+			_dialog->_playing != 1)
 		return 0;
 
-	CDialogSequence_skip(_dialog);
+	_dialog->skip();
 
 	return 1;
 }
 
 // CDialogTrigger_vf13 (472640)
 int CDialogTrigger::postLoad() {
-	CDialogSequence_reset(_dialog);
+	_dialog->reset();
 
 	return 1;
 }
@@ -232,17 +232,17 @@ int CDialogTrigger::postLoad() {
 int CDialogTrigger::fire() {
 	getProject()->_lockFlag = 1;
 	getCurrentScene()->resetControlled();
-	CDialogSequence_playNext(_dialog);
+	_dialog->playNext();
 
 	return 0;
 }
 
 // CDialogTrigger_vf8 (472770)
 int CDialogTrigger::update(int ms) {
-	const int state = CDialogSequence_getState(_dialog);
+	const int state = _dialog->_playing;
 
 	if (state == 1) {
-		CDialogSequence_update(_dialog);
+		_dialog->update();
 
 		return 0;
 	}
@@ -305,13 +305,13 @@ void CSpawner::spawn() {
 	object->setFlags(object->_flags & 0xFEFFFFFF);
 
 	if ((_spawnFlags & 2) && isKindOf(object, "CPhysicalObject"))
-		Scene_setCursorId(scene, object);
+		scene->setCursorId(object);
 
 	if ((_spawnFlags & 4) && isKindOf(object, "CHero"))
-		Scene_setCursor(scene, object, 0);
+		scene->setCursor(object, 0);
 
 	if (_heroFlags != 0 && isKindOf(object, "CHero"))
-		CHero_setHeroFlags(object, _heroFlags);
+		static_cast<CHero *>(object)->_heroFlags = _heroFlags;
 }
 
 // CSpawner_findOrAddSource (472C20)

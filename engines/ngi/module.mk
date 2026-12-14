@@ -300,12 +300,9 @@ MODULE_OBJS = \
 	aw/lostpilots/sound.o \
 	aw/lostpilots/video.o \
 	aw/lostpilots/texture.o \
-	aw/lostpilots/ui_standins.o \
 	aw/lostpilots/scenecore.o \
 	aw/lostpilots/xmlscene.o \
 	aw/lostpilots/render.o \
-	aw/lostpilots/render_standins.o \
-	aw/lostpilots/toy_standins.o \
 	aw/lostpilots/pictures.o \
 	aw/lostpilots/beams.o \
 	aw/lostpilots/effects.o \
@@ -320,7 +317,6 @@ MODULE_OBJS = \
 	aw/lostpilots/lifts.o \
 	aw/lostpilots/doors.o \
 	aw/lostpilots/triggers.o \
-	aw/lostpilots/platform_standins.o \
 	aw/lostpilots/toys.o \
 	aw/lostpilots/balance.o \
 	aw/lostpilots/pumps.o \

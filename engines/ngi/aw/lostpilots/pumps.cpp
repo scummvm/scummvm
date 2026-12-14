@@ -122,7 +122,7 @@ int CPump::getMoveId(int role, int reverse) {
 		for (uint i = 0; i < _moveIds.size(); i++) {
 			CMovementId *movement = static_cast<CMovementId *>(_moveIds[i]);
 
-			if (CMovementId_getIdName(movement) == role)
+			if (movement->_idName == role)
 				return CMovementId_getId(movement);
 		}
 
@@ -133,7 +133,7 @@ int CPump::getMoveId(int role, int reverse) {
 		CMovementId *movement = static_cast<CMovementId *>(_moveIds[i]);
 
 		if (CMovementId_getId(movement) == role)
-			return CMovementId_getIdName(movement);
+			return movement->_idName;
 	}
 
 	return 0;

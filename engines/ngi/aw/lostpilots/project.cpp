@@ -674,7 +674,7 @@ int CProject::changeScene(int sceneId) {
 	if (slot) {
 		const int repoId = getSceneByRepoId(sceneId)->getRepoId();
 		CScene *old = static_cast<CScene *>(slot->_object);
-		const int oldRepo = Scene_getId(old);
+		const int oldRepo = old->_idRepo;
 
 		unloadSceneContainer(old->getId());
 
@@ -695,7 +695,7 @@ int CProject::changeScene(int sceneId) {
 		CScene *common = getSceneContainerById(_idCommonScene);
 
 		slot->_object = common;
-		_currentRepo = getSceneById(Scene_getId(common));
+		_currentRepo = getSceneById(common->_idRepo);
 		common->load();
 		beginDraw();
 	}
@@ -703,7 +703,7 @@ int CProject::changeScene(int sceneId) {
 	CScene *scene = getSceneContainerById(sceneId);
 
 	slot->_object = scene;
-	_currentRepo = getSceneById(Scene_getId(scene));
+	_currentRepo = getSceneById(scene->_idRepo);
 
 	if (_currentRepo)
 		_currentRepo->resetDialogParts();
@@ -714,8 +714,8 @@ int CProject::changeScene(int sceneId) {
 		if (common) {
 			scene->removeChildrenByFlags(0x80000000);
 
-			for (uint i = 0; i < Scene_getChildCount(common); i++) {
-				CGameObject *child = Scene_getChild(common, i);
+			for (uint i = 0; i < common->_children.size(); i++) {
+				CGameObject *child = common->getChild(i);
 
 				if (child->_flags < 0) {
 					if (isKindOf(child, "CHero"))
@@ -810,7 +810,7 @@ int CProject::enterScene(int sceneId) {
 
 	CScene *scene = getSceneContainerById(sceneId);
 
-	_currentRepo = getSceneById(Scene_getId(scene));
+	_currentRepo = getSceneById(scene->_idRepo);
 
 	if (scene) {
 		// slot 22 exists in the dialogs only: the scenes of this call are CAwDialog
@@ -913,9 +913,9 @@ int CProject::onKey(int key) {
 	case 39:
 		entry = static_cast<CScene *>(getCurrentSceneEntry());
 
-		for (uint i = 0; i < Scene_getChildCount(entry); i++) {
-			if (isKindOf(Scene_getChild(entry, i), "CSpawner"))
-				static_cast<CSpawner *>(Scene_getChild(entry, i))->findOrAddSource();
+		for (uint i = 0; i < entry->_children.size(); i++) {
+			if (isKindOf(entry->getChild(i), "CSpawner"))
+				static_cast<CSpawner *>(entry->getChild(i))->findOrAddSource();
 
 			entry = static_cast<CScene *>(getCurrentSceneEntry());
 		}
@@ -936,12 +936,12 @@ int CProject::onKey(int key) {
 	case 50:
 		entry = static_cast<CScene *>(getCurrentSceneEntry());
 
-		if (!entry || Scene_getChildCount(entry) == 0)
+		if (!entry || entry->_children.size() == 0)
 			return 0;
 
-		for (uint i = 0; i < Scene_getChildCount(entry); i++) {
-			if (isKindOf(Scene_getChild(entry, i), "CAwInvDisplay"))
-				static_cast<CAwInvDisplay *>(Scene_getChild(entry, i))->swapPosition();
+		for (uint i = 0; i < entry->_children.size(); i++) {
+			if (isKindOf(entry->getChild(i), "CAwInvDisplay"))
+				static_cast<CAwInvDisplay *>(entry->getChild(i))->swapPosition();
 		}
 
 		return 0;
@@ -981,7 +981,7 @@ void CProject::showYesNo(const CAwDlgYesNoParams &params, const Command &event, 
 	CAwDlgYesNo *dialog = new CAwDlgYesNo(params);
 	CScene *scene = static_cast<CScene *>(_modals.front()._object);
 
-	_currentRepo = getSceneById(Scene_getId(scene));
+	_currentRepo = getSceneById(scene->_idRepo);
 
 	dialog->open(1, static_cast<CAwDialog *>(scene));
 	dialog->setYesEvent(event);
@@ -1159,6 +1159,40 @@ MessageHandler *getMessageHandlerByIndex(int index) {
 	}
 
 	return handler;
+}
+
+// the graphic ids of the project (CHelperGraphicIds, +68)
+int Project_getGraphicId(CProject *project, int index) {
+	const CHelperGraphicIds &ids = project->_graphicIds;
+
+	switch (index) {
+	case 1:
+		return ids._idRestartBgr;
+	case 2:
+		return ids._idLdrBgr;
+	case 3:
+		return ids._idRestartBtnInactive;
+	case 4:
+		return ids._idRestartBtnYes;
+	case 5:
+		return ids._idRestartBtnNo;
+	case 6:
+		return ids._idSaveBgr;
+	case 7:
+		return ids._idCsr;
+	default:
+		return 0;
+	}
+}
+
+// Project_getCurrentSceneRepo (459D10)
+CRepository *Project_getCurrentSceneRepo(CProject *project) {
+	CScene *container = project->getCurrentContainer();
+
+	if (!container)
+		return nullptr;
+
+	return project->getSceneById(container->_idRepo);
 }
 
 } // End of namespace Lostpilots

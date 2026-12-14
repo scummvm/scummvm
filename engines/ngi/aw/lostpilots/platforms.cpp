@@ -213,11 +213,11 @@ int CFloatingPlatform::update(int ms) {
 		CGameObject *item = _items[kCurrentItem];
 
 		if (hitItem(item, _curState._pos)) {
-			CPathItem_setOccupied(item, this);
+			static_cast<CPathItem *>(item)->setOccupied(this);
 
-			if (CPathItem_isLeaveAllowed(item, this)) {
+			if (static_cast<CPathItem *>(item)->isLeaveAllowed(0)) {
 				_platformFlags &= ~kPlatformWaiting;
-				CPathItem_onLeave(item, this);
+				static_cast<CPathItem *>(item)->onLeave(0);
 				nextItem();
 			} else {
 				_platformFlags |= kPlatformWaiting;
@@ -425,7 +425,7 @@ int CMovingBlock::postLoad() {
 	}
 
 	if (_curItemNum >= 0 && (uint)_curItemNum < _items.size() && hitItem(_items[_curItemNum], _curState._pos))
-		CPathItem_setOccupied(_items[_curItemNum], this);
+		static_cast<CPathItem *>(_items[_curItemNum])->setOccupied(this);
 
 	return 1;
 }
@@ -622,7 +622,7 @@ int CMovingBlock::update(int ms) {
 		CGameObject *item = _items[_curItemNum];
 
 		if (hitItem(item, _curState._pos)) {
-			CPathItem_setOccupied(item, this);
+			static_cast<CPathItem *>(item)->setOccupied(this);
 
 			if (_platformFlags & kPlatformFollow) {
 				const WinPoint p = posInt(item);
@@ -630,9 +630,9 @@ int CMovingBlock::update(int ms) {
 				moveBodyTo(p.x, p.y);
 			}
 
-			if (CPathItem_isLeaveAllowed(item, this)) {
+			if (static_cast<CPathItem *>(item)->isLeaveAllowed(0)) {
 				_platformFlags = (_platformFlags & ~kPlatformWaiting) | kPlatformArrived;
-				CPathItem_onLeave(item, this);
+				static_cast<CPathItem *>(item)->onLeave(0);
 				nextItem();
 			} else {
 				_platformFlags |= kPlatformWaiting;
@@ -818,7 +818,7 @@ int CMovingBlockSwitcher::update(int ms) {
 		bool all = true;
 
 		for (uint i = 0; i < _items.size(); i++) {
-			CGameObject *occupant = CPathItem_getOccupant(_items[i]);
+			CGameObject *occupant = static_cast<CPathItem *>(_items[i])->_occupied;
 
 			if (occupant && isKindOf(occupant, "CMovingBlock")) {
 				if (_switcherFlags & 1)
@@ -863,7 +863,7 @@ int CSynchItemStore::resolveItems() {
 	for (uint i = 0; i < _synItemIds.size(); i++) {
 		CGameObject *object = Scene_getChildById(getCurrentScene(), CMovementId_getId(static_cast<CMovementId *>(_synItemIds[i])));
 
-		if (!object || !isKindOf(object, "CPathItem") || !(CPathItem_getFlags(object) & 1))
+		if (!object || !isKindOf(object, "CPathItem") || !(static_cast<CPathItem *>(object)->_pathItemFlags & 1))
 			return 0;
 
 		_items.push_back(object);
@@ -942,7 +942,7 @@ static void releaseStores(Common::Array<CSerializable *> &stores) {
 	for (uint i = 0; i < stores.size(); i++) {
 		CSynchItemStore *store = static_cast<CSynchItemStore *>(stores[i]);
 
-		CPathItem_setCanLeave(store->getCurrentItem());
+		static_cast<CPathItem *>(store->getCurrentItem())->setCanLeave();
 		store->nextItem();
 	}
 }
@@ -953,7 +953,7 @@ int CSynchronizer::update(int ms) {
 		return 0;
 
 	for (uint i = 0; i < _synItems.size(); i++) {
-		if (CPathItem_isReady(static_cast<CSynchItemStore *>(_synItems[i])->getCurrentItem()) != 1)
+		if (static_cast<CPathItem *>(static_cast<CSynchItemStore *>(_synItems[i])->getCurrentItem())->isReady() != 1)
 			return 0;
 	}
 
@@ -1066,7 +1066,7 @@ void CSynchronizerEx::checkCorrectFlags(int flags) {
 			CSynchItemStore *store = static_cast<CSynchItemStore *>(_synItems[i]);
 
 			for (uint k = 0; k < store->_items.size(); k++) {
-				CPathItem_setCanLeave(store->getCurrentItem());
+				static_cast<CPathItem *>(store->getCurrentItem())->setCanLeave();
 				store->nextItem();
 			}
 		}
@@ -1082,7 +1082,7 @@ int CSynchronizerEx::update(int ms) {
 			CSynchItemStore *store = static_cast<CSynchItemStore *>(_synItems[i]);
 
 			for (uint k = 0; k < store->_items.size(); k++) {
-				CPathItem_setCanLeave(store->getCurrentItem());
+				static_cast<CPathItem *>(store->getCurrentItem())->setCanLeave();
 				store->nextItem();
 			}
 		}
@@ -1092,7 +1092,7 @@ int CSynchronizerEx::update(int ms) {
 				CSynchItemStore *store = static_cast<CSynchItemStore *>(_synItems[i]);
 
 				for (uint k = 0; k < store->_items.size(); k++) {
-					CPathItem_onLeave(store->getCurrentItem(), this);
+					static_cast<CPathItem *>(store->getCurrentItem())->onLeave(0);
 					store->nextItem();
 				}
 			}
@@ -1102,6 +1102,11 @@ int CSynchronizerEx::update(int ms) {
 	}
 
 	return 0;
+}
+
+// the current item of CFloatingPlatform: the fifth entry of +504 (kCurrentItem of platforms.cpp)
+CGameObject *CFloatingPlatform_getCurrentItem(CFloatingPlatform *platform) {
+	return platform->_items.size() > 4 ? platform->_items[4] : nullptr;
 }
 
 } // End of namespace Lostpilots

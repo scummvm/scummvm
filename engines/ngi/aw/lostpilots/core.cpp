@@ -631,6 +631,57 @@ int randomRange(int a, int b) {
 	return (int)(int64)((double)g_ngi->_rnd.getRandomNumber(32767) * (double)0.00003051851f * (double)(a - b) + (double)b);
 }
 
+// GameObject_removeFromProject (4545A0): the object leaves the scene and is deleted
+void CGameObject::removeFromProject() {
+	CScene *scene = static_cast<CScene *>(getCurrentSceneEntry());
+
+	if (scene)
+		scene->removeChild(this);
+
+	if (CGameObject_getFlags(this) & 0x80000000) {
+		// guard: the original reads the flags of the scene without a test
+		if (!scene || !(CGameObject_getFlags(scene) & 0x40000000))
+			return;
+	}
+
+	delete this;
+}
+
+// ExCommand_initFromXml (418BD0)
+void ExCommand_initFromXml(Command *cmd, GameVar *node) {
+	cmd->_cmd = node->getAttrAsInt("iId");
+	cmd->_parentId = static_cast<int16>(node->getAttrAsInt("oWho"));
+	cmd->_x = node->getAttrAsInt("cpXY.x");
+	cmd->_y = node->getAttrAsInt("cpXY.y");
+	cmd->_sceneClickX = node->getAttrAsInt("cpXYStep.x");
+	cmd->_sceneClickY = node->getAttrAsInt("cpXYStep.y");
+	cmd->_oneShot = node->getAttrAsInt("cpReserved.x");
+	cmd->_armed = node->getAttrAsInt("cpReserved.y");
+	cmd->_z = node->getAttrAsInt("iZ");
+	cmd->_invId = node->getAttrAsInt("iZStep");
+	cmd->_param = node->getAttrAsInt("iReserved");
+	cmd->_auxParam = node->getAttrAsInt("iReserved2");
+	cmd->_messageNum = node->getAttrAsInt("iNum");
+	cmd->_excFlags = node->getAttrAsInt("dwFlags");
+	cmd->_parId = node->getAttrAsInt("dwParent");
+	cmd->_wait = node->getAttrAsInt("bWait");
+	cmd->_field_3C = node->getAttrAsInt("bFree");
+}
+
+// GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
+GameVar *findSubVar(GameVar *node, const char *className, const char *member) {
+	const char *name = Serializable_memberName(member);
+
+	for (GameVar *child = node->_subVars; child; child = child->_nextVarObj) {
+		const char *value = child->getAttrAsString("sName");
+
+		if (!scumm_stricmp(child->_varName.c_str(), className) && value && !scumm_stricmp(value, name))
+			return child;
+	}
+
+	return nullptr;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

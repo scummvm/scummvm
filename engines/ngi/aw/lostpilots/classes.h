@@ -409,6 +409,7 @@ public:
 	void removeChild(CGameObject *child); // Scene_removeChild (44DF30)
 	void removeChildrenByFlags(int mask); // Scene_removeChildrenByFlags (44E0B0)
 	CGameObject *getChildById(int id) const; // Scene_getChildById (44D570)
+	CGameObject *getChild(int index) const; // Scene_getChild (44B250): null out of range
 	CGameObject *getVisibleById(int id) const; // Scene_getVisibleById (44D5C0)
 	CGameObject *getCurrentHero() const; // Scene_getCurrentHero (44E1A0)
 	CGameObject *bringToFront(CGameObject *current); // Scene_bringToFront (44E1B0): the next CHero

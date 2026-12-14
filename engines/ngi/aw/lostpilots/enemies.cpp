@@ -3984,7 +3984,7 @@ int CLoc5FinalTrigger::handleMessage(Command *msg, int parId) {
 
 		cmd->_cmd = 17;
 		cmd->_messageNum = 200;
-		cmd->_parentId = (cmd->_parentId & ~0xFFFF) | (uint16)Scene_getId(getCurrentScene());
+		cmd->_parentId = (cmd->_parentId & ~0xFFFF) | (uint16)getCurrentScene()->_idRepo;
 		cmd->_excFlags |= 2;
 		cmd->postMessage();
 
@@ -4003,10 +4003,10 @@ int CLoc5FinalTrigger::handleMessage(Command *msg, int parId) {
 
 // CLoc5FinalTrigger_vf8 (412570)
 int CLoc5FinalTrigger::update(int ms) {
-	const int state = CDialogSequence_getState(_dialog);
+	const int state = _dialog->_playing;
 
 	if (state == 1) {
-		CDialogSequence_update(_dialog);
+		_dialog->update();
 
 		return 0;
 	}

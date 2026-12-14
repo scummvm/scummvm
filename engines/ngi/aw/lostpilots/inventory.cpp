@@ -818,8 +818,8 @@ void CAwInvCtrl::onKey(int key) {
 int CAwInvCtrl::initFromScene(CScene *scene) {
 	CAwInvDisplay *last = nullptr;
 
-	for (uint i = 0; i < Scene_getChildCount(scene); i++) {
-		CAwInvDisplay *display = dynamic_cast<CAwInvDisplay *>(Scene_getChild(scene, i));
+	for (uint i = 0; i < scene->_children.size(); i++) {
+		CAwInvDisplay *display = dynamic_cast<CAwInvDisplay *>(scene->getChild(i));
 
 		if (display) {
 			CAwInvDisplay *copy = new CAwInvDisplay(*display);
@@ -861,8 +861,8 @@ int CAwInvCtrl::initFromScene(CScene *scene) {
 void CAwInvCtrl::collectDisplays() {
 	_displays.clear();
 
-	for (uint i = 0; i < Scene_getChildCount(this); i++) {
-		CAwInvDisplay *display = dynamic_cast<CAwInvDisplay *>(Scene_getChild(this, i));
+	for (uint i = 0; i < _children.size(); i++) {
+		CAwInvDisplay *display = dynamic_cast<CAwInvDisplay *>(getChild(i));
 
 		if (display)
 			_displays.push_back(display);

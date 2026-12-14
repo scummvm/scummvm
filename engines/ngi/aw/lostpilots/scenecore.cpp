@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/hash-str.h"
+
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/ngi32.h"
@@ -305,7 +307,7 @@ int CScene::load() {
 	CProject *project = getProject();
 	CRepository *previous = project->_currentRepo;
 
-	project->_currentRepo = project->getSceneById(Scene_getId(this));
+	project->_currentRepo = project->getSceneById(_idRepo);
 
 	for (uint i = 0; i < _visible.size(); i++)
 		_visible[i]->load();
@@ -326,7 +328,7 @@ int CScene::unload() {
 
 // Scene_leave (44E3F0)
 int CScene::postLoad() {
-	getProject()->getSceneById(Scene_getId(this))->load();
+	getProject()->getSceneById(_idRepo)->load();
 
 	for (uint i = 0; i < _children.size(); i++)
 		_children[i]->postLoad();
@@ -491,8 +493,8 @@ int CScene::loadScene() {
 	CScene *container = project->getCurrentContainer();
 
 	if (container) {
-		for (uint i = 0; i < Scene_getChildCount(container); i++) {
-			CGameObject *child = Scene_getChild(container, i);
+		for (uint i = 0; i < container->_children.size(); i++) {
+			CGameObject *child = container->getChild(i);
 
 			if (child->_flags >= 0)
 				continue;
@@ -820,6 +822,14 @@ CGameObject *CScene::bringToFront(CGameObject *current) {
 	}
 
 	return nullptr;
+}
+
+// Scene_getChild (44B250)
+CGameObject *CScene::getChild(int index) const {
+	if (index < 0 || index >= (int)_children.size())
+		return nullptr;
+
+	return _children[index];
 }
 
 // CCharacter_isTalking (465820): a sound of the queue plays
@@ -1298,6 +1308,40 @@ int Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *sou
 
 CGameObject *Scene_findObjectAtPoint2(CScene *scene, int x, int y, const char *className, CGameObject *except) {
 	return scene->findObjectAtPoint2(x, y, className, except);
+}
+
+int Scene_raycastCount(CScene *scene, const WinRect &rect, const char *className) {
+	return Scene_raycast(scene, rect.left, rect.top, rect.right, rect.bottom, className);
+}
+
+static void standin(const char *name) {
+	static Common::StringMap warned;
+
+	if (warned.contains(name))
+		return;
+
+	warned.setVal(name, "");
+
+	warning("STUB/untested: %s (stand-in)", name);
+}
+
+// Scene_moveObject (44DC20): the checked variant is 44D720
+int Scene_moveObject(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects, CGameObject *source, int hitpoints, int a6, int a7) {
+	standin("Scene_moveObject (44DC20)");
+
+	return 0;
+}
+
+// the size of the scene (+528, +532)
+void Scene_setSceneSize(CScene *scene, int cx, int cy) {
+	scene->_sceneWidth = cx;
+	scene->_sceneHeight = cy;
+}
+
+// the size of a cell of the object grid (+636, +640)
+void Scene_setBinSize(CScene *scene, int cx, int cy) {
+	scene->_cellWidth = cx;
+	scene->_cellHeight = cy;
 }
 
 } // End of namespace Lostpilots

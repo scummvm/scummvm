@@ -638,7 +638,7 @@ void CDialogSequence::playNext() {
 	_speaker = dynamic_cast<CCharacter *>(scene->findActiveObjectById(part->_aniId));
 
 	if (_speaker) {
-		Scene_setCursor(scene, _speaker, 1);
+		scene->setCursor(_speaker, 1);
 		_speaker->setDialog(part);
 	}
 }

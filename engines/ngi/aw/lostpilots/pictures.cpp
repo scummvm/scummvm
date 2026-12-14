@@ -657,6 +657,72 @@ int CAwDynamicDxPicture::debugDraw(void *screen, WinPoint *offset) {
 	return CVisibleObject::debugDraw(screen, offset);
 }
 
+Common::Point CAwPicture_getImageSize(CAwPicture *pic) {
+	const Dims size = pic->_texture->getDimensions();
+
+	return Common::Point(size.x, size.y);
+}
+
+void CAwPicture_setImagePos(CAwPicture *pic, int x, int y) {
+	pic->_texture->_x = x;
+	pic->_texture->_y = y;
+}
+
+bool CAwPicture_isPixelOpaque(CAwPicture *pic, int x, int y) {
+	return pic->_texture->isPixelOpaqueAtPos(x, y);
+}
+
+// the end of CAwPickable_vf16 (45B2D0): the image (size / 2 + position) or the first D3D tile
+bool CAwPicture_getCenter(CAwPicture *pic, const int *pos, int *center) {
+	if (pic->_texture) {
+		const Dims size = pic->_texture->getDimensions();
+
+		center[0] = size.x / 2 + pos[0];
+		center[1] = size.y / 2 + pos[1];
+
+		return true;
+	}
+
+	if (pic->_tiles.empty())
+		return false;
+
+	const DxTile &tile = pic->_tiles[0];
+
+	center[0] = (int)(int64)((double)pos[0] + tile._width * 0.5);
+	center[1] = (int)(int64)((double)pos[1] + tile._height * 0.5);
+
+	return true;
+}
+
+void CAwPicture_setFile(CAwPicture *pic, const Common::String &file) {
+	pic->setFile(file);
+}
+
+CAwDynamicDxPicture *CAwDynamicDxPicture_ctorSized(int width, int height, uint32 color) {
+	return new CAwDynamicDxPicture(width, height, color);
+}
+
+// the test of Logo_update (4500D0): the alpha has reached the target
+bool CFader_isFinished(CFader *fader) {
+	return fader->_curAlpha == fader->_targetAlpha;
+}
+
+// the width and height of the first phase of the animation (CAwAniPickable_vf16, 45B7E0)
+void CDxAnimatedObject_getFrameSize(CDxAnimatedObject *dxAni, float *size) {
+	const Common::Array<CDxPhase *> &phases = dxAni->_movement._phases;
+
+	// guard: the original reads the first phase without a test
+	if (phases.empty()) {
+		size[0] = 0.0f;
+		size[1] = 0.0f;
+
+		return;
+	}
+
+	size[0] = phases[0]->_width;
+	size[1] = phases[0]->_height;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

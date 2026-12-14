@@ -119,15 +119,15 @@ int CLoc1Intro::update(int ms) {
 	case 1:
 		if (hasMovement() != 1) {
 			_state = 2;
-			CDialogSequence_reset(_dialog);
-			CDialogSequence_playNext(_dialog);
+			_dialog->reset();
+			_dialog->playNext();
 		}
 
 		return 0;
 	case 2:
-		CDialogSequence_update(_dialog);
+		_dialog->update();
 
-		if (CDialogSequence_getState(_dialog) == 2) {
+		if (_dialog->_playing == 2) {
 			WinPoint pos;
 
 			_state = 3;
@@ -167,7 +167,7 @@ int CLoc1Intro::draw(void *screen, const WinPoint *offset) {
 // CLoc1Intro_finish (407050)
 void CLoc1Intro::finish() {
 	if (_state == 2)
-		CDialogSequence_skip(_dialog);
+		_dialog->skip();
 
 	getProject()->_lockFlag = 0;
 

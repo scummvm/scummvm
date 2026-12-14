@@ -110,7 +110,7 @@ CGameObject *&CLift::currentItem() {
 // CLift_getPathItem (478590)
 CGameObject *CLift::getPathItem(int role) {
 	for (uint i = 0; i < _pathItems.size(); i++) {
-		if (CMovementId_getIdName(static_cast<CMovementId *>(_pathItems[i])) == role)
+		if (static_cast<CMovementId *>(_pathItems[i])->_idName == role)
 			return _items[i];
 	}
 
@@ -393,10 +393,10 @@ int CAutoLift::serialize(GameVar *node, int save, int flag) {
 // CAutoLift_vf8 (478C80)
 int CAutoLift::update(int ms) {
 	if (hitItem(currentItem(), _curState._pos)) {
-		CPathItem_setOccupied(currentItem(), this);
+		static_cast<CPathItem *>(currentItem())->setOccupied(this);
 
-		if (CPathItem_isLeaveAllowed(currentItem(), this)) {
-			CPathItem_onLeave(currentItem(), this);
+		if (static_cast<CPathItem *>(currentItem())->isLeaveAllowed(0)) {
+			static_cast<CPathItem *>(currentItem())->onLeave(0);
 			checkArrived();
 		}
 	}

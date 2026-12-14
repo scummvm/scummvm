@@ -1621,7 +1621,7 @@ int CMassiveBullet::onContact(CCollision *info) {
 				_sndPlays = 1;
 			}
 
-			if (((other->_categoryBits & 2) && isKindOf(other, "CHero") && !(CHero_getHeroFlags(other) & 0x10)) || (other->_flags & 0x10)) {
+			if (((other->_categoryBits & 2) && isKindOf(other, "CHero") && !(static_cast<CHero *>(other)->_heroFlags & 0x10)) || (other->_flags & 0x10)) {
 				Command cmd;
 
 				cmd._param = StaticGameObject_getId(this);

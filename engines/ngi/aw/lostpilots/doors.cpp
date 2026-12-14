@@ -497,7 +497,7 @@ static CGameObject *findButtonHolder(CAwButton *button) {
 	const int x = (rect.left + rect.right) / 2;
 	const int y = (rect.top + rect.bottom) / 2;
 
-	return Scene_findObjectAtPoint(getCurrentScene(), x, y, "CVisibleObject", button);
+	return getCurrentScene()->findObjectAtPoint(x, y, "CVisibleObject", button);
 }
 
 // CAwButton_vf6 (46FA90)

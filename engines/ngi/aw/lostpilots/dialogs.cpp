@@ -86,7 +86,7 @@ int CAwDialog::update(int ms) {
 	if (scene) {
 		CProject *project = getProject();
 
-		project->_currentRepo = project->getSceneById(Scene_getId(scene));
+		project->_currentRepo = project->getSceneById(scene->_idRepo);
 	}
 
 	return 1;
@@ -250,8 +250,8 @@ int CAwDialog::open(int deleteOnClose, CAwDialog *parent) {
 int CAwDialog::linkItems() {
 	_items.clear();
 
-	for (uint i = 0; i < Scene_getChildCount(this); i++) {
-		CAwDlgItem *item = dynamic_cast<CAwDlgItem *>(Scene_getChild(this, i));
+	for (uint i = 0; i < _children.size(); i++) {
+		CAwDlgItem *item = dynamic_cast<CAwDlgItem *>(getChild(i));
 
 		if (item)
 			_items.push_back(item);
@@ -320,7 +320,7 @@ int CAwDlgButton::serialize(GameVar *node, int save, int flag) {
 
 // AwDlgButton_hitTest2 (445F30)
 int CAwDlgButton::hitTest(int x, int y) {
-	if (VisibleObject_getIdVis(this) && (CAwPicture_hasImage(this) || (load(), CAwPicture_hasImage(this))))
+	if (VisibleObject_getIdVis(this) && (_texture || (load(), _texture)))
 		return CAwPicture_isPixelOpaque(this, x, y);
 
 	return CGameObject::hitTest(x, y);
@@ -328,7 +328,7 @@ int CAwDlgButton::hitTest(int x, int y) {
 
 // AwDlgButton_updateRect (445F90)
 int CAwDlgButton::postLoad() {
-	if (CAwPicture_hasImage(this) || (load(), CAwPicture_hasImage(this))) {
+	if (_texture || (load(), _texture)) {
 		const WinRect rect = CVisibleObject_getRect(this);
 
 		setImagePos(Common::Point(rect.left, rect.top));
@@ -339,7 +339,7 @@ int CAwDlgButton::postLoad() {
 
 // AwDlgButton_hitTest (445D60)
 int CAwDlgButton::draw(void *screen, const WinPoint *a2) {
-	if (!CAwPicture_hasImage(this))
+	if (!_texture)
 		return 0;
 
 	if (_itemFlags & kItemHot)
@@ -374,10 +374,10 @@ int CAwDlgButton::onLButtonDown() {
 
 // AwDlgButton_setImagePos (445FD0)
 void CAwDlgButton::setImagePos(const Common::Point &pos) {
-	if (!CAwPicture_hasImage(this))
+	if (!_texture)
 		load();
 
-	if (CAwPicture_hasImage(this))
+	if (_texture)
 		CAwPicture_setImagePos(this, pos.x, pos.y);
 }
 
@@ -497,7 +497,7 @@ CAwDlgYesNo::CAwDlgYesNo(const CAwDlgYesNoParams &params) {
 // AwDlgYesNo_open (4457D0)
 int CAwDlgYesNo::open(int deleteOnClose, CAwDialog *parent) {
 	if (parent)
-		Scene_setIdRepo(this, Scene_getId(parent));
+		_idRepo = parent->_idRepo;
 
 	CAwPicture *background = new CAwPicture();
 
@@ -717,7 +717,7 @@ int CAwDialog::serialize(GameVar *node, int save, int flag) {
 	if (save)
 		return 0;
 
-	Scene_setIdRepo(this, node->getAttrAsInt("nIdRepo"));
+	_idRepo = node->getAttrAsInt("nIdRepo");
 
 	_mouseControlled = node->getAttrAsInt("bMouseControlled");
 
@@ -741,7 +741,7 @@ int CAwDialog::serialize(GameVar *node, int save, int flag) {
 
 				object->serialize(child, 0, flag);
 
-				Scene_pushChild(this, static_cast<CGameObject *>(object));
+				_children.push_back(static_cast<CGameObject *>(object));
 			}
 		}
 
@@ -784,8 +784,8 @@ int CDlgLoadMenu::draw(void *screen) {
 int CDlgLoadMenu::linkItems() {
 	_items.clear();
 
-	for (uint i = 0; i < Scene_getChildCount(this); i++) {
-		CAwDlgItem *item = dynamic_cast<CAwDlgItem *>(Scene_getChild(this, i));
+	for (uint i = 0; i < _children.size(); i++) {
+		CAwDlgItem *item = dynamic_cast<CAwDlgItem *>(getChild(i));
 
 		if (!item)
 			continue;
@@ -797,12 +797,12 @@ int CDlgLoadMenu::linkItems() {
 
 			// the buttons of the levels beyond the last one stay out of the list
 			if (event->_messageNum == 200 && (uint16)event->_parentId > (uint)getProject()->_playerData._idLastLevel) {
-				VisibleObject_setVisibleFlag(Scene_getChild(this, i + 1), 0);
+				VisibleObject_setVisibleFlag(getChild(i + 1), 0);
 
 				continue;
 			}
 
-			VisibleObject_setVisibleFlag(Scene_getChild(this, i + 1), 1);
+			VisibleObject_setVisibleFlag(getChild(i + 1), 1);
 		}
 
 		_items.push_back(item);
@@ -837,7 +837,7 @@ int CAwMultiLineMessage::open(int deleteOnClose, CAwDialog *parent) {
 
 	CRepository *repo = Project_getCurrentSceneRepo(getProject());
 
-	Scene_setIdRepo(this, repo ? repo->getId() : 0);
+	_idRepo = repo ? repo->getId() : 0;
 
 	return CAwDialog::open(deleteOnClose, parent);
 }
@@ -1085,10 +1085,10 @@ void CAwDlgRestartEnd::buildLines() {
 int AwDlgCreditsMenu_open(CAwDialog *dialog, int a1, CAwDialog *a2) {
 	dialog->CAwDialog::open(a1, nullptr);
 
-	for (uint i = 0; i < Scene_getChildCount(dialog); i++)
-		Scene_getChild(dialog, i)->postLoad();
+	for (uint i = 0; i < dialog->_children.size(); i++)
+		dialog->getChild(i)->postLoad();
 
-	return Scene_getChildCount(dialog);
+	return dialog->_children.size();
 }
 
 // CCredits_ctor (447DE0)
@@ -1205,8 +1205,8 @@ void CDefineKeysDialog::createButtons() {
 void CDefineKeysDialog::refreshLabels() {
 	for (uint i = 0; i < _keys._keys.size(); i++) {
 		// guard: the original takes the child without a test
-		if (i < Scene_getChildCount(this))
-			StaticGameObject_setName(Scene_getChild(this, i), _keys.getKeyName(i));
+		if (i < _children.size())
+			StaticGameObject_setName(getChild(i), _keys.getKeyName(i));
 	}
 }
 

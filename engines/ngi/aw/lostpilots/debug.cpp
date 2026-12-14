@@ -230,6 +230,8 @@ int CLoopsDebugger::afterMove(int ms) {
 	return _count;
 }
 
+int g_debugDraw = 0;
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI
