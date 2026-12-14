@@ -408,6 +408,21 @@ void Scene_setCursor(CScene *scene, CGameObject *object, int flag);
 // Scene_findObjectsInRect (44BA..): the objects of a class in the box, true when there is one
 bool Scene_findObjectsInRect(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> &out, const char *className,
 		CGameObject *exclude);
+// Scene_findPathBlocker (44D610): the blocker of a path at the hero position, item id or 0
+CGameObject *Scene_findPathBlocker(CScene *scene, int x, int y, int heroId, int itemId);
+// Scene_anyControlledAvailable: 1 when a controlled object takes the dialog
+int Scene_anyControlledAvailable(CScene *scene);
+// Scene_countActiveObjects (44E300): the number of active objects of the scene
+int Scene_countActiveObjects(CScene *scene);
+// Scene_regionOfObjects (44BDE0): 1 when the spawn position of a bullet is free
+int Scene_regionOfObjects(CScene *scene, const int *pos, int heroX, int category);
+// Scene_collectObjectsInRect (44D8F0): the damage message to the objects of a class in the rect
+void Scene_collectObjectsInRect(CScene *scene, const WinRect &rect, CGameObject *except, const char *className, int damage, int a6, int a7, int a8);
+// Scene_findObjectInRowOfCells (44B8C0)
+CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect, const char *className, CGameObject *except,
+		int mask);
+// enemyNames_construct (4634F0): the movement names of the enemies (8 global CStrings, 516218)
+extern const char *const g_enemyNames[8];
 
 // Scene queries and the members of CPathItem, CMovementId, CDialogSequence and CHero
 

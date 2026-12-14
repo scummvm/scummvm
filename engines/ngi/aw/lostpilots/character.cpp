@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
 
 namespace NGI {
@@ -96,10 +97,101 @@ int CCharacter::getMoveId(int role, int reverse) {
 }
 
 // CCharacter_updateBehavior (4652D0)
+// +12, +36, +40, +164 of the AniObject: flags, movement, statics, queue id (from the popovich code)
 void CCharacter::updateBehavior(int ms) {
-	// the test reads the original AniObject fields (+12, +36, +40, +164), laid out otherwise here
-	if (_ani)
-		warning("STUB/untested: CCharacter::updateBehavior (4652D0)");
+	AniObject *ani = _ani;
+
+	if (!ani)
+		return;
+
+	if (ani->currMovement() || !(ani->_flags & 4) || (ani->_flags & 2)) {
+		_curGroup = 0;
+		return;
+	}
+
+	const int staticsId = ani->_staticsId;
+
+	if (staticsId == _curGroup) {
+		_behaviorCount++;
+
+		if ((uint32)_behaviorCount >= _minTrigger && _curGroupIndex >= 0 && !(_behaviorFlags & 1) && ani->_messageQueueId <= 0
+				&& getProject()->_lockFlag == 0)
+			pickBehavior(_behavior[_curGroupIndex]);
+	} else {
+		_curGroup = staticsId;
+		_behaviorCount = 0;
+		_curGroupIndex = -1;
+
+		for (uint i = 0; i < _behavior.size(); i++) {
+			if (_behavior[i]._id == _curGroup) {
+				_curGroupIndex = i;
+				break;
+			}
+		}
+	}
+}
+
+// CCharacter_pickBehavior (4653F0)
+void CCharacter::pickBehavior(const BehaviorGroup &group) {
+	const int roll = 1000 * g_ngi->_rnd.getRandomNumber(32767) / 0x7FFF;
+	int sum = 0;
+
+	for (uint i = 0; i < group._entries.size(); i++) {
+		const BehaviorEntry &e = group._entries[i];
+
+		if ((e._flags & 1) || (uint32)_behaviorCount < e._delay || e._percent == 0)
+			continue;
+
+		const int upper = e._percent + sum;
+
+		if (roll >= sum && roll <= upper) {
+			if (e._flags & 4)
+				_ani->startMovement(e._id, 0, -1);
+			else if (Scene_anyControlledAvailable(getCurrentScene()) != 1)
+				setDialogById(e._id);
+
+			return;
+		}
+
+		sum = upper;
+	}
+}
+
+// CCharacter_isInActiveArea (4655F0)
+bool CCharacter::isInActiveArea() {
+	CScene *scene = getCurrentScene();
+	int i = (int)scene->_physObjects.size() - 1;
+
+	while (i >= 0 && !(CGameObject_getFlags(scene->_physObjects[i]) & 2))
+		i--;
+
+	if (i < 0)
+		return false;
+
+	int pos[2];
+
+	getPosition(pos);
+
+	WinRect box;
+
+	box.left = pos[0] - 600;
+	box.right = pos[0] + 600;
+	box.top = pos[1] - 300;
+	box.bottom = pos[1] + 300;
+
+	for (;;) {
+		int p[2];
+
+		scene->_physObjects[i]->getPosition(p);
+
+		if (p[0] >= box.left && p[0] < box.right && p[1] >= box.top && p[1] < box.bottom)
+			return true;
+
+		i--;
+
+		if (i < 0 || !(CGameObject_getFlags(scene->_physObjects[i]) & 2))
+			return false;
+	}
 }
 
 // CCharacter_isTalking (465820)
@@ -584,6 +676,64 @@ void CDialogSequence::reset() {
 	_playing = 0;
 	_speaker = nullptr;
 }
+
+// CCharacter_vf9 (464560)
+int CCharacter::debugDraw(void *screen, WinPoint *offset) {
+	CPhysicalObject::debugDraw(screen, offset);
+
+	if (_geoms.empty())
+		return 0;
+
+	for (PhysGeom *g = _geom; g; g = odeGeomGetBodyNext(g)) {
+		PhysGeom *box = g;
+
+		if (odeGeomGetClass(g) == 6)
+			box = odeGeomTransformGetGeom(g);
+
+		double lengths[3];
+
+		odeGeomBoxGetLengths(box, lengths);
+
+		const double *p = odeGeomGetPosition(box);
+		const double hx = lengths[0] * 0.5;
+		const CFloatRect fr((p[0] - hx) * 70.0, (p[1] - lengths[1] * 0.5) * 70.0, (hx + p[0]) * 70.0,
+				(lengths[1] * 0.5 + p[1]) * 70.0);
+		WinRect rc = fr.toRect();
+		const WinRect me = CVisibleObject_getRect(this);
+
+		const int dx = offset->x + (me.left + me.right) / 2;
+		const int dy = offset->y + (me.top + me.bottom) / 2;
+
+		rc.left += dx;
+		rc.right += dx;
+		rc.top += dy;
+		rc.bottom += dy;
+
+		vrtLine(14474240, 0xFFFFFFFF, rc.left, rc.top, rc.right, rc.top);
+		vrtLine(14474240, 0xFFFFFFFF, rc.left, rc.top, rc.left, rc.bottom);
+		vrtLine(14474240, 0xFFFFFFFF, rc.left, rc.bottom, rc.right, rc.bottom);
+		vrtLine(14474240, 0xFFFFFFFF, rc.right, rc.bottom, rc.right, rc.top);
+	}
+
+	return 0;
+}
+
+// CPathItem_vf9 (469810)
+int CPathItem::debugDraw(void *screen, WinPoint *offset) {
+	const WinPoint topLeft = _region.getTopLeft();
+	const int x = offset->x + topLeft.x;
+	const int y = offset->y + topLeft.y;
+
+	vrtLine(14474240, 0xFFFFFFFF, x - 5, y, x + 5, y);
+	vrtLine(14474240, 0xFFFFFFFF, x, y - 5, x, y + 5);
+
+	return CPhysicalObject::debugDraw(screen, offset);
+}
+
+// enemyNames_initStatic (4634E0), enemyNames_construct (4634F0), enemyNames_destruct (463580)
+const char *const g_enemyNames[8] = {
+	"ENEMY_LEFT", "ENEMY_RIGHT", "ENEMY_WALKS", "ENEMY_ATTACKS", "ENEMY_LOOSES", "ENEMY_DIES", "ENEMY_DONTBEAT", "ENEMY_CHASING"
+};
 
 } // End of namespace Lostpilots
 

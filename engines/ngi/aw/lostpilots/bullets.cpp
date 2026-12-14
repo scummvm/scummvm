@@ -153,8 +153,22 @@ int CBullet::isOutOfRange() {
 
 // CBullet_explode (470790)
 void CBullet::explode(CGameObject *other) {
-	if (other)
-		warning("STUB/untested: CBullet::explode hit message (470790)");
+	if (other) {
+		Command cmd;
+		int pos[2];
+
+		getPosition(pos);
+		cmd._cmd = 17;
+		cmd._messageNum = 103;
+		cmd._x = pos[0];
+		cmd._y = _bulletSpeedY > 0 ? CVisibleObject_getRect(this).bottom : CVisibleObject_getRect(this).top;
+		cmd._sceneClickX = _bulletSpeedX;
+		cmd._sceneClickY = _bulletSpeedY;
+		cmd._invId = 1;
+		cmd._param = _id;
+		cmd._auxParam = _attackHitpoints;
+		other->handleMessage(&cmd, 0);
+	}
 
 	_state = 1;
 	odeBodyAddForce(_body, 0.0, 0.0, 0.0);
@@ -194,6 +208,39 @@ int CShefBullet::isOutOfRange() {
 	}
 
 	return 1;
+}
+
+// CBullet_vf29 (470190): the whole state of another bullet, for the clones of the shooters
+int CBullet::assign(void *srcPtr) {
+	const CBullet *src = static_cast<const CBullet *>(srcPtr);
+
+	_field4 = src->_field4;
+	_flags = src->_flags;
+	_id = src->_id;
+	_name = src->_name;
+	_field264 = src->_field264;
+	_region.setOrigin(src->_region.getOrigin());
+	_region._data = src->_region._data;
+	_region.updateBounds();
+	_idVis = src->_idVis;
+	_ani = src->_ani;
+	_curState = src->_curState;
+	_categoryBits = src->_categoryBits;
+	_collideBits = src->_collideBits;
+	_body = src->_body;
+	_geom = src->_geom;
+	_plane = src->_plane;
+	_state = src->_state;
+	_idMoveExplode = src->_idMoveExplode;
+	_idMoveFly = src->_idMoveFly;
+	_bulletSpeedX = src->_bulletSpeedX;
+	_bulletSpeedY = src->_bulletSpeedY;
+	_startX = src->_startX;
+	_startY = src->_startY;
+	_attackHitpoints = src->_attackHitpoints;
+	_idExplodeSnd = src->_idExplodeSnd;
+
+	return _idExplodeSnd;
 }
 
 } // End of namespace Lostpilots

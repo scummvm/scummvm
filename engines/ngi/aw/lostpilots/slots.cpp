@@ -1784,38 +1784,8 @@ int CSearchRects::serialize(GameVar *node, int save, int flag) {
 	return 0;
 }
 
-// CBullet_vf29 (470190)
-int CBullet::assign(void *src) {
-	warning("STUB/untested: CBullet::assign (470190)");
-	return 0;
-}
-
-// CCharacter_vf9 (464560)
-int CCharacter::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CCharacter::debugDraw (464560)");
-	return 0;
-}
-
 // nullsub_2 (403E10)
 int CCharacter::startTalkMovement() {
-	return 0;
-}
-
-// CHero_vf8 (4665C0)
-int CHero::update(int ms) {
-	warning("STUB/untested: CHero::update (4665C0)");
-	return 0;
-}
-
-// CHero_vf9 (4681B0)
-int CHero::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CHero::debugDraw (4681B0)");
-	return 0;
-}
-
-// CHero_vf18 (4682E0)
-int CHero::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CHero::draw (4682E0)");
 	return 0;
 }
 
@@ -1829,117 +1799,6 @@ void CHero::onAction2() {
 
 // nullsub_2 (403E10)
 int CHero::onAction1Up() {
-	return 0;
-}
-
-// CHero_vf42 (468D60)
-int CHero::startClimb(int direction) {
-	warning("STUB/untested: CHero::startClimb (468D60)");
-	return 0;
-}
-
-// CHeroSluga_vf5 (403A80)
-int CHeroSluga::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CHeroSluga::serialize (403A80)");
-	return 0;
-}
-
-// CHeroSluga_vf6 (403B80)
-int CHeroSluga::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CHeroSluga::handleMessage (403B80)");
-	return 0;
-}
-
-// CHeroSluga_vf8 (4037D0)
-int CHeroSluga::update(int ms) {
-	warning("STUB/untested: CHeroSluga::update (4037D0)");
-	return 0;
-}
-
-// CHeroSluga_vf13 (403B50)
-int CHeroSluga::postLoad() {
-	warning("STUB/untested: CHeroSluga::postLoad (403B50)");
-	return 0;
-}
-
-// CHeroSluga_vf23 (403830)
-int CHeroSluga::afterMove(int ms) {
-	warning("STUB/untested: CHeroSluga::afterMove (403830)");
-	return 0;
-}
-
-// CHeroSluga_vf29 (403CF0)
-int CHeroSluga::getMoveId(int role, int reverse) {
-	warning("STUB/untested: CHeroSluga::getMoveId (403CF0)");
-	return 0;
-}
-
-// CHeroSluga_vf34 (403D90)
-void CHeroSluga::onAction1() {
-	warning("STUB/untested: CHeroSluga::onAction1 (403D90)");
-}
-
-// CHeroSluga_vf42 (4042C0)
-int CHeroSluga::startClimb(int direction) {
-	warning("STUB/untested: CHeroSluga::startClimb (4042C0)");
-	return 0;
-}
-
-// CHeroSluga_vf43 (4042F0)
-int CHeroSluga::standIdle() {
-	warning("STUB/untested: CHeroSluga::standIdle (4042F0)");
-	return 0;
-}
-
-// CHeroSluga_vf44 (403FA0)
-int CHeroSluga::land() {
-	warning("STUB/untested: CHeroSluga::land (403FA0)");
-	return 0;
-}
-
-// CHeroKollega_vf6 (405190)
-int CHeroKollega::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CHeroKollega::handleMessage (405190)");
-	return 0;
-}
-
-// CHeroKollega_vf8 (4045D0)
-int CHeroKollega::update(int ms) {
-	warning("STUB/untested: CHeroKollega::update (4045D0)");
-	return 0;
-}
-
-// CHeroKollega_vf9 (4049C0)
-int CHeroKollega::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CHeroKollega::debugDraw (4049C0)");
-	return 0;
-}
-
-// CHeroKollega_vf23 (4048D0)
-int CHeroKollega::afterMove(int ms) {
-	warning("STUB/untested: CHeroKollega::afterMove (4048D0)");
-	return 0;
-}
-
-// CHeroKollega_vf34 (404AF0)
-void CHeroKollega::onAction1() {
-	warning("STUB/untested: CHeroKollega::onAction1 (404AF0)");
-}
-
-// CHeroKollega_vf35 (4050A0)
-void CHeroKollega::onAction2() {
-	warning("STUB/untested: CHeroKollega::onAction2 (4050A0)");
-}
-
-// CHeroKollega_vf45 (405380)
-int CHeroKollega::startAirMove(int direction) {
-	warning("STUB/untested: CHeroKollega::startAirMove (405380)");
-	return 0;
-}
-
-// CPathItem_vf9 (469810)
-int CPathItem::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CPathItem::debugDraw (469810)");
 	return 0;
 }
 

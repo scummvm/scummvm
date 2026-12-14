@@ -952,6 +952,8 @@ public:
 	void setDialog(void *dialogPart);	// CCharacter_setDialog (465760)
 	void setDialogById(int id);		// CCharacter_setDialogById (465730)
 	void updateGeoms();			// CCharacter_updateGeoms (464C70)
+	void pickBehavior(const BehaviorGroup &group);	// CCharacter_pickBehavior (4653F0)
+	bool isInActiveArea();			// CCharacter_isInActiveArea (4655F0)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CCharacter_vf5 (463AB0)
 	virtual int update(int ms); // CCharacter_vf8 (464520)
@@ -995,6 +997,14 @@ public:
 	int getStateMovementId(int state);	// CHero_getStateMovementId (469000)
 	void endDialogIfTalking(int stopSound);	// CHero_endDialogIfTalking (469470)
 	void checkFastFall();			// CHero_checkFastFall (467F30)
+	bool isActionLocked(int key);		// CHero_isActionLocked (4671F0)
+	void setCommandState(int state);	// CHero_setCommandState (467250)
+	void startJump(int state);		// CHero_startJump (468690)
+	void onKeyDown(int key);		// CHero_onKeyDown (4674D0)
+	void onKeyUp(int key);			// CHero_onKeyUp (467730)
+	int calcClimbSpeed(CGameObject *ladder, int down); // CHero_calcClimbSpeed (467130)
+	bool ladderInDirection();		// CHero_ladderInDirection (468000)
+	CGameObject *findLadderAtHero();	// CHero_findLadderAtHero (468120)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CHero_vf5 (465E50)
 	virtual int handleMessage(Command *cmd, int parId); // CHero_vf6 (4664A0)
@@ -1056,6 +1066,17 @@ public:
 class CHeroSluga : public CHero {
 	LP_RUNTIME_CLASS()
 public:
+	CSlugaLine _lineTemplate;	// +1024: m_Line
+	CSlugaLine *_line = nullptr;	// +1536: the spawned line
+	CFloatRect _boxes[6];		// +1544: line box, normal box, line sub boxes (2), normal sub boxes (2)
+
+	CHeroSluga();
+	void setIdleMovement();		// CHeroSluga_setIdleMovement (403E20)
+	void spawnLine();		// CHeroSluga_spawnLine (403E70)
+	bool canMove(int a, int b, int c); // CHeroSluga_canMove (403FE0)
+	void useNormalBoxes();		// CHeroSluga_useNormalBoxes (4040E0)
+	void useLineBoxes();		// CHeroSluga_useLineBoxes (404200)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CHeroSluga_vf5 (403A80)
 	virtual int handleMessage(Command *cmd, int parId); // CHeroSluga_vf6 (403B80)
 	virtual int update(int ms); // CHeroSluga_vf8 (4037D0)

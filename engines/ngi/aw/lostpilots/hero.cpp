@@ -558,6 +558,713 @@ int CHero::takeDamage(int damage, int type) {
 	return 1;
 }
 
+// scene_findLadderAt (4680E0)
+static CGameObject *findLadderAt(int x, int y) {
+	CScene *scene = getCurrentScene();
+
+	return scene ? Scene_findObjectAtPoint2(scene, x, y, "CLadder", nullptr) : nullptr;
+}
+
+// CHero_findLadderAtHero (468120)
+CGameObject *CHero::findLadderAtHero() {
+	CScene *scene = getCurrentScene();
+
+	if (!scene)
+		return nullptr;
+
+	int pos[2];
+
+	getPosition(pos);
+
+	CGameObject *ladder = Scene_findObjectAtPoint2(scene, pos[0], CVisibleObject_getRect(this).top, "CLadder", nullptr);
+
+	if (ladder)
+		return ladder;
+
+	getPosition(pos);
+
+	return Scene_findObjectAtPoint2(scene, pos[0], CVisibleObject_getRect(this).bottom, "CLadder", nullptr);
+}
+
+// CHero_ladderInDirection (468000)
+bool CHero::ladderInDirection() {
+	int pos[2];
+	int y;
+
+	if (_heroFlags & 0x80) {
+		y = CVisibleObject_getRect(this).bottom + 1;
+	} else if (_heroFlags & 0x40) {
+		y = CVisibleObject_getRect(this).bottom - _field1008;
+	} else {
+		const int top = CVisibleObject_getRect(this).top;
+
+		getPosition(pos);
+
+		if (findLadderAt(pos[0], top)) {
+			const int bottom = CVisibleObject_getRect(this).bottom;
+
+			getPosition(pos);
+
+			if (findLadderAt(pos[0], bottom))
+				return false;
+		}
+
+		return true;
+	}
+
+	getPosition(pos);
+
+	return findLadderAt(pos[0], y) == nullptr;
+}
+
+// CHero_calcClimbSpeed (467130)
+int CHero::calcClimbSpeed(CGameObject *ladder, int down) {
+	if (!ladder)
+		return 0;
+
+	int pos[2];
+
+	getPosition(pos);
+
+	const float f = (float)((double)(ladder->_region.getBoundsRect().bottom - pos[1]) * 0.0049999999);
+	const int count = getMovementFrameCount(getMoveId(down == 1 ? 19 : 3, 0));
+	const int whole = (int)(int64)f;
+	int frame = (int)(int64)((f - (double)whole) * (double)count);
+
+	if (frame > count - 1)
+		frame = count - 1;
+	else if (frame < 0)
+		frame = 0;
+
+	return frame;
+}
+
+// CHero_vf42 (468D60)
+int CHero::startClimb(int direction) {
+	const bool busy = (_heroFlags & 0x50E0) != 0;
+	CGameObject *ladder = nullptr;
+	int pos[2];
+
+	if (direction == 64) {
+		const int top = CVisibleObject_getRect(this).top;
+
+		getPosition(pos);
+		ladder = findLadderAt(pos[0], top);
+
+		if (!ladder) {
+			getPosition(pos);
+			ladder = findLadderAt(pos[0], pos[1]);
+		}
+
+		if (!ladder && busy)
+			ladder = findLadderAtHero();
+	} else if (direction == 128) {
+		const int bottom = CVisibleObject_getRect(this).bottom;
+
+		getPosition(pos);
+		ladder = findLadderAt(pos[0], bottom);
+
+		if (!ladder && busy)
+			ladder = findLadderAtHero();
+	} else {
+		return 0;
+	}
+
+	if (!ladder)
+		return 0;
+
+	_heroFlags &= 0xFFFB8F0F;
+	stop();
+	odeBodySetGravityMode(_body, 0);
+
+	int heroPos[2];
+	int ladderPos[2];
+
+	getPosition(heroPos);
+	ladder->getPosition(ladderPos);
+	// the exe passes the hero y with the ladder call; the hero is moved to the x of the ladder (I)
+	moveBodyTo(ladderPos[0], heroPos[1]);
+	resetToStatics();
+
+	int frame;
+
+	if (direction == 64) {
+		_heroFlags |= 0x40;
+		_collideBits = (_collideBits & 0xFFFFFFE7) | 0x10;
+		startMovement(getMoveId(3, 0));
+		frame = calcClimbSpeed(ladder, 0);
+	} else {
+		_collideBits &= 0xFFFFFFE7;
+
+		const CFloatRect self = _region.getWorldPointRect();
+		const CFloatRect other = ladder->_region.getWorldPointRect();
+
+		if (self._top < other._top && ladderInDirection() && !busy) {
+			_heroFlags |= 0x4000;
+			playMovement(getMoveId(70, 0), 0);
+			return 1;
+		}
+
+		_heroFlags |= 0x80;
+		startMovement(getMoveId(19, 0));
+		frame = calcClimbSpeed(ladder, 1);
+	}
+
+	setFrame(frame);
+
+	return 1;
+}
+
+// CHero_isActionLocked (4671F0)
+bool CHero::isActionLocked(int key) {
+	if ((_heroFlags & 0x400) && (!hasMovement() || _curFrame > 4)) {
+		resetToStatics();
+		_heroFlags &= ~0x400;
+
+		return false;
+	}
+
+	if (key == 1 || key == 2)
+		return false;
+
+	return (_heroFlags & 0x5E00) != 0;
+}
+
+// CHero_startJump (468690)
+void CHero::startJump(int state) {
+	_collideBits |= 8;
+	_heroFlags = (_heroFlags & 0xFFFFAF00) | (_heroFlags & 8) | 0x10;
+	odeBodySetGravityMode(_body, 1);
+	resetToStatics();
+
+	LPPoint force = getForce();
+
+	if (state == 1) {
+		_heroFlags |= 9;
+		force.x = (double)_goForce * -2.0;
+		setForce(force);
+		startAirMove(1);
+	} else {
+		_heroFlags |= 0xA;
+		force.x = (double)_goForce + (double)_goForce;
+		setForce(force);
+		startAirMove(2);
+	}
+
+	standIdle();
+}
+
+// CHero_setCommandState (467250)
+void CHero::setCommandState(int state) {
+	if (_heroFlags & 0x5E00) {
+		_heroFlags = (_heroFlags & ~3) | state;
+		return;
+	}
+
+	if (_heroFlags & 0x50E0) {
+		startJump(state & ~8);
+		return;
+	}
+
+	if ((_heroFlags & 4) && !(_heroFlags & 0x10)) {
+		beginWalk(state);
+		return;
+	}
+
+	if (!(_heroFlags & 0x10))
+		return;
+
+	bool moving = true;
+
+	if (_flags & 0x10) {
+		double vx = odeBodyGetLinearVel(_body)[0];
+
+		moving = (uint32)(int64)(vx + (vx < 0.0 ? -0.5 : 0.5)) != 0;
+	}
+
+	if (!moving) {
+		_heroFlags = (_heroFlags & 0xFFFFFFEB) | 4;
+		resetToStatics();
+		beginWalk(state);
+		return;
+	}
+
+	_heroFlags = state | (_heroFlags & ~3);
+
+	LPPoint force = getForce();
+
+	force.x = state == 9 ? (double)_goForce * -2.0 : (double)_goForce + (double)_goForce;
+	setForce(force);
+	startAirMove(state & ~8);
+}
+
+// CHero_onKeyDown (4674D0)
+void CHero::onKeyDown(int key) {
+	if (Scene_getCurrentHero(getCurrentScene()) != this)
+		return;
+
+	if (isActionLocked(key) || getProject()->_lockFlag)
+		return;
+
+	endDialogIfTalking(0);
+
+	if (isTalking())
+		return;
+
+	bool removed = false;
+
+	switch (key) {
+	case 1:
+		setCommandState(9);
+		return;
+	case 2:
+		setCommandState(10);
+		return;
+	case 3:
+		startClimb(64);
+		return;
+	case 4:
+		startClimb(128);
+		return;
+	case 5:
+		onAction1();
+		return;
+	case 6:
+		onAction2();
+		return;
+	case 7: {
+		CAwInvItem *item = getInvItem(_curSlot);
+
+		if (!item)
+			return;
+
+		if (item->_itemFlags & 1) {
+			if (!useItem(getInvItem(_curSlot)))
+				return;
+
+			removeInvItem(_curSlot);
+			removed = true;
+		} else {
+			int pos[2];
+
+			getPosition(pos);
+
+			if (!Scene_findPathBlocker(getCurrentScene(), pos[0], pos[1], StaticGameObject_getId(this),
+					StaticGameObject_getId(item)))
+				return;
+
+			removeInvItem(_curSlot);
+			return;
+		}
+		break;
+	}
+	case 8: {
+		int pos[2];
+
+		getPosition(pos);
+		Scene_findPathBlocker(getCurrentScene(), pos[0], pos[1], StaticGameObject_getId(this), 0);
+		return;
+	}
+	case 12:
+		cycleInvItem(1);
+		removed = true;
+		break;
+	case 33:
+		_curHitpoints += 100;
+		return;
+	case 38:
+		removeInvItem(_curSlot);
+		return;
+	default:
+		return;
+	}
+
+	if (removed) {
+		Popovich::PSound *sound = sound_findById(getProject()->_idEnterMenuSnd);
+
+		if (sound)
+			sound->play(0, 0, -1, -1, -1);
+	}
+}
+
+// CHero_onKeyUp (467730)
+void CHero::onKeyUp(int key) {
+	if (getProject()->_lockFlag || Scene_getCurrentHero(getCurrentScene()) != this)
+		return;
+
+	endDialogIfTalking(0);
+
+	if (isTalking())
+		return;
+
+	switch (key) {
+	case 1:
+	case 2: {
+		const int dir = key == 1 ? 1 : 2;
+
+		if (!(_heroFlags & 8) || !(_heroFlags & dir))
+			return;
+
+		if (_heroFlags & 0x5E00) {
+			_heroFlags &= ~8;
+		} else if (_heroFlags & 0x50E0) {
+			_heroFlags &= ~8;
+		} else if (_heroFlags & 0x10) {
+			_heroFlags &= ~8;
+
+			LPPoint force = getForce();
+
+			force.x = 0.0;
+			setForce(force);
+		} else {
+			stopWalk(key == 1 ? 9 : 10);
+		}
+
+		if (_heroFlags & 0x2000)
+			_heroFlags &= ~0x2000;
+
+		return;
+	}
+	case 3:
+		if (_heroFlags & 0x40) {
+			_heroFlags = (_heroFlags & ~0xFF) | ((_heroFlags & 0x9F) | 0x20);
+
+			LPPoint force = getForce();
+
+			force.y = 0.0;
+			setForce(force);
+			odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+			resetToStatics();
+		}
+		return;
+	case 4:
+		if (!(_heroFlags & 0x80)) {
+			if (_heroFlags & 0x4000)
+				_heroFlags |= 0x20;
+		} else {
+			_heroFlags = (_heroFlags & ~0xFF) | ((_heroFlags & 0x5F) | 0x20);
+
+			LPPoint force = getForce();
+
+			force.y = 0.0;
+			setForce(force);
+			odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+			resetToStatics();
+		}
+		return;
+	case 5:
+		onAction1Up();
+		return;
+	default:
+		return;
+	}
+}
+
+// CHero_vf8 (4665C0)
+int CHero::update(int ms) {
+	if (_heroFlags & 0x8000)
+		_hud.update(ms);
+
+	normalizeFlags();
+
+	const int objFlags = _flags;
+	int fl = _heroFlags;
+
+	if (!(objFlags & 0x10)) {
+		if ((fl & 4) && fabs(odeBodyGetLinearVel(_body)[1]) > 1.2) {
+			_heroFlags &= ~4;
+
+			fl = _heroFlags;
+
+			if (!(fl & 0x5EE0) && !(fl & 0x10)) {
+				_heroFlags = (fl & ~0xFF) | ((fl & 0xFF) | 0x10);
+
+				if (fl & 8) {
+					LPPoint force = getForce();
+
+					if (fl & 1) {
+						force.x = (double)_goForce * -2.0;
+						setForce(force);
+						startAirMove(1);
+					} else {
+						force.x = (double)_goForce + (double)_goForce;
+						setForce(force);
+						startAirMove(2);
+					}
+				}
+			}
+		}
+	} else {
+		bool damp = true;
+
+		if ((fl & 4) || (fl & 0x5E00)) {
+			bool trigger = false;
+
+			if (objFlags & 0x40) {
+				if (fl & 1)
+					trigger = true;
+			} else if (!(objFlags & 0x80)) {
+				if (fl & 0x2000) {
+					resetToStatics();
+					beginWalk((_heroFlags & 1) ? 9 : 10);
+				}
+			} else if (fl & 2) {
+				trigger = true;
+			}
+
+			if (trigger)
+				pushWall();
+		} else {
+			if (fl & 0x50E0) {
+				if (fl & 0x40)
+					return objFlags;
+
+				odeBodySetGravityMode(_body, 1);
+				_collideBits |= 8;
+				resetToStatics();
+			}
+
+			const int cur = _heroFlags;
+
+			if (_heroFlags & 8) {
+				if (cur & 1)
+					beginWalk(9);
+
+				if (_heroFlags & 2)
+					beginWalk(10);
+			} else if (cur & 0x10) {
+				land();
+			} else {
+				setIdleStatics(0);
+			}
+
+			_heroFlags = (_heroFlags & 0xFFFBAF0B) | 4;
+			damp = false;
+		}
+
+		if (damp && fabs(getForce().x) < 0.001) {
+			const double *v = odeBodyGetLinearVel(_body);
+			double vx = v[0];
+			double newX;
+			float dirF;
+
+			memcpy(&dirF, &_curState._speedDir, sizeof(float));
+
+			if (_flags & 0x1000) {
+				if (fabs(fabs(vx) - fabs((double)dirF)) >= 2.0)
+					newX = vx * 0.5 + dirF;
+				else
+					newX = dirF;
+			} else if (fabs(vx) >= 2.0) {
+				newX = vx * 0.5;
+			} else {
+				newX = 0.0;
+			}
+
+			const double *cur = odeBodyGetLinearVel(_body);
+
+			odeBodySetLinearVel(_body, newX, cur[1], cur[2]);
+		}
+	}
+
+	if ((_heroFlags & 0x50E0) && ladderInDirection()) {
+		CGameObject *ladder = findLadderAtHero();
+		int pos[2];
+		const int top = CVisibleObject_getRect(this).top;
+
+		getPosition(pos);
+
+		const int state = _heroFlags;
+
+		if (findLadderAt(pos[0], top) || (state & 0x1000) || !(state & 0x40)) {
+			if (!(_heroFlags & 0x1000) || hasMovement()) {
+				if (!(_heroFlags & 0x4000) || hasMovement()) {
+					const int rectTop = CVisibleObject_getRect(this).top;
+
+					getPosition(pos);
+
+					if (findLadderAt(pos[0], rectTop)) {
+						_collideBits |= 8;
+						_heroFlags = (_heroFlags & 0xFFFFAF1B) | 4;
+						odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+						odeBodySetGravityMode(_body, 1);
+						standIdle();
+					} else if (odeBodyGetLinearVel(_body)[0] != 0.0) {
+						_collideBits |= 8;
+						_heroFlags = (_heroFlags & 0xFFFFAF0C) | 0x10;
+						odeBodySetGravityMode(_body, 1);
+						resetToStatics();
+					}
+				} else {
+					if (ladder) {
+						int ladderPos[2];
+
+						ladder->getPosition(ladderPos);
+						moveBodyTo(ladderPos[0], _offY + _region.getTopLeft().y);
+					}
+
+					_offX = 0;
+					_offY = 0;
+
+					if (!(_heroFlags & 0x20)) {
+						_heroFlags |= 0x80;
+						startMovement(getMoveId(19, 0));
+						setFrame(calcClimbSpeed(ladder, 1));
+					}
+
+					_heroFlags &= ~0x4000;
+				}
+			} else {
+				if (ladder) {
+					const CFloatRect world = ladder->_region.getWorldPointRect();
+					int ladderPos[2];
+					int heroPos[2];
+
+					getPosition(heroPos);
+
+					const int dy = CVisibleObject_getRect(this).bottom - heroPos[1];
+
+					ladder->getPosition(ladderPos);
+					moveBodyTo(ladderPos[0], (int)(int64)(world._top - (double)dy));
+				}
+
+				_offX = _field1000;
+				_offY = _field1004;
+				setIdleStatics(0);
+				_collideBits |= 8;
+				odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+				odeBodySetGravityMode(_body, 1);
+				_heroFlags &= 0xFFFFAF1F;
+				standIdle();
+			}
+		} else {
+			_heroFlags = (state & 0xFFFFBF1F) | 0x1000;
+			setForce(LPPoint());
+			odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
+			resetToStatics();
+
+			if (ladder) {
+				const CFloatRect world = ladder->_region.getWorldPointRect();
+				const WinRect r = CVisibleObject_getRect(this);
+				const int half = (r.bottom - r.top) / 2;
+				int ladderPos[2];
+
+				ladder->getPosition(ladderPos);
+				moveBodyTo(ladderPos[0], (int)(int64)(world._top - (double)half + (double)_field1008));
+			}
+
+			playMovement(getMoveId(18, 0), 0);
+		}
+	}
+
+	CCharacter::update(ms);
+
+	if ((_heroFlags & 0x400) && (!hasMovement() || ((_heroFlags & 8) && _curFrame > 4))) {
+		resetToStatics();
+		_heroFlags &= ~0x400;
+
+		const int cur = _heroFlags;
+
+		if (cur & 0x10) {
+			startAirMove(cur & 3);
+
+			if (_heroFlags & 8) {
+				LPPoint force = getForce();
+
+				if (_heroFlags & 1)
+					force.x = (double)_goForce * -2.0;
+				else
+					force.x = (double)_goForce + (double)_goForce;
+
+				setForce(force);
+			}
+		} else {
+			_heroFlags |= 4;
+
+			if (cur & 8)
+				beginWalk((cur & 1) ? 9 : 10);
+			else
+				setIdleStatics(0);
+		}
+	}
+
+	if ((_heroFlags & 0x800) && !hasMovement()) {
+		_heroFlags &= ~0x800;
+
+		const int cur = _heroFlags;
+
+		if (cur & 8)
+			beginWalk((cur & 1) ? 9 : 10);
+		else
+			setIdleStatics(0);
+	}
+
+	if (_heroFlags & 0x200) {
+		if (!hasMovement()) {
+			// GameObject_removeFromProject (4545A0)
+			Scene_removeChild(getCurrentScene(), this);
+
+			CAwDialog *dialog;
+
+			if (Scene_countActiveObjects(getCurrentScene()))
+				dialog = new CAwDlgRestartQuerry(_name);
+			else
+				dialog = new CAwDlgRestart();
+
+			dialog->open(1, nullptr);
+			getProject()->pushModal(dialog, 1);
+		}
+	}
+
+	return _heroFlags;
+}
+
+// CHero_vf9 (4681B0)
+int CHero::debugDraw(void *screen, WinPoint *offset) {
+	WinRect rc = _region.getBoundsRect();
+
+	rc.left += offset->x;
+	rc.right += offset->x;
+	rc.top += offset->y;
+	rc.bottom += offset->y;
+
+	drawText(Common::String::format("nCurHitpoints=%i", _curHitpoints).c_str(), rc.left, rc.top - 10);
+	drawText(Common::String::format("m_ptVisOfs.x = %d, m_ptVisOfs.y = %d", _offX, _offY).c_str(), rc.left, rc.top - 20);
+	drawText(Common::String::format("vSpeed = %f", _curState._vel.y).c_str(), rc.left, rc.top - 30);
+	drawText(Common::String::format("hSpeed = %f", _curState._vel.x).c_str(), rc.left, rc.top - 40);
+
+	return CCharacter::debugDraw(screen, offset);
+}
+
+// CHero_vf18 (4682E0)
+int CHero::draw(void *screen, const WinPoint *offset) {
+	CPhysicalObject::draw(screen, offset);
+
+	if (_heroFlags & 0x8000) {
+		const WinPoint origin = _hud._region.getOrigin().toIntPoint();
+		int pos[2];
+
+		getPosition(pos);
+		_hud.setPosition(origin.x + pos[0], origin.y + pos[1]);
+		_hud.draw(screen, offset);
+
+		int hudPos[2];
+
+		getPosition(pos);
+		_hud.getPosition(hudPos);
+		// the exe subtracts the hero position again (CPoint_subtract) (I)
+		_hud.setPosition(hudPos[0] - pos[0], hudPos[1] - pos[1]);
+	}
+
+	return _heroFlags;
+}
+
+// CHero_drawIcon (468AC0)
+void CHero_drawIcon(CHero *hero, int x, int y, int flag) {
+	// the picture draw of the texture (vt+28) is the Direct3D layer
+	warning("STUB/untested: CHero_drawIcon (468AC0)");
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

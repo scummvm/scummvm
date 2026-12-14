@@ -94,10 +94,6 @@ void CDxAnimatedObject_getFrameSize(CDxAnimatedObject *dxAni, float *size) {
 	warning("STUB/untested: CDxAnimatedObject_getFrameSize");
 }
 
-void CHero_drawIcon(CHero *hero, int x, int y, int flag) {
-	warning("STUB/untested: CHero_drawIcon");
-}
-
 // ExCommand_initFromXml (418BD0)
 void ExCommand_initFromXml(Command *cmd, GameVar *node) {
 	cmd->_cmd = node->getAttrAsInt("iId");
