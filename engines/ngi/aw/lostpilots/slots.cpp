@@ -211,42 +211,6 @@ int CSignalBeam::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// CBeamDetector_vf5 (47C340)
-int CBeamDetector::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CBeamDetector::serialize (47C340)");
-	return 0;
-}
-
-// CBeamDetector_vf6 (47C4F0)
-int CBeamDetector::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CBeamDetector::handleMessage (47C4F0)");
-	return 0;
-}
-
-// CBeamDetector_clone (47C1A0)
-CGameObject *CBeamDetector::clone() {
-	warning("STUB/untested: CBeamDetector::clone (47C1A0)");
-	return nullptr;
-}
-
-// CBeamDetectorEx_vf5 (47C840)
-int CBeamDetectorEx::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CBeamDetectorEx::serialize (47C840)");
-	return 0;
-}
-
-// CBeamDetectorEx_vf6 (47C970)
-int CBeamDetectorEx::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CBeamDetectorEx::handleMessage (47C970)");
-	return 0;
-}
-
-// CBeamDetectorEx_clone (47C6B0)
-CGameObject *CBeamDetectorEx::clone() {
-	warning("STUB/untested: CBeamDetectorEx::clone (47C6B0)");
-	return nullptr;
-}
-
 // CParticle_vf9 (47CE80)
 int CParticle::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CParticle::debugDraw (47CE80)");

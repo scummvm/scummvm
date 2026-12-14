@@ -99,6 +99,7 @@ CSerializable *Serializable_createByName(const char *nodeName);
 bool isKindOf(const CSerializable *object, const char *className);
 // the sub node of a member: GameVar_findSubVarByAttrString(node, className, "sName", memberName)
 GameVar *Serializable_findMember(GameVar *node, const char *member);
+void loadEvent(GameVar *node, const char *member, Command *event);
 // the load direction of an embedded object: the member node is serialized if it is there
 void Serializable_loadMember(GameVar *node, const char *member, CSerializable *object, int flag);
 // the load direction of an ARRAY node: one object per child, made by the node name

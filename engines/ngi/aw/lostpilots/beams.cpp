@@ -1056,6 +1056,143 @@ void CBeamReflector::reflectBeam(CSignalBeam *beam) {
 	}
 }
 
+// ---- CBeamDetector ----
+
+// CBeamDetector_ctor (47C120)
+CBeamDetector::CBeamDetector() {
+	_categoryBits = 1024;
+}
+
+// CBeamDetector_copyCtor (47C220)
+CBeamDetector::CBeamDetector(const CBeamDetector &src) : CPhysicalObject(src), _cmdBeamStart(src._cmdBeamStart),
+		_cmdBeamStop(src._cmdBeamStop), _idMoveStart(src._idMoveStart), _idMoveStop(src._idMoveStop) {
+	_categoryBits = 1024;
+}
+
+// CBeamDetector_clone (47C1A0)
+CGameObject *CBeamDetector::clone() {
+	return new CBeamDetector(*this);
+}
+
+// CBeamDetector_vf5 (47C340)
+int CBeamDetector::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idMoveStart = Serializable_getInt(node, "m_nIdMoveStart");
+	_idMoveStop = Serializable_getInt(node, "m_nIdMoveStop");
+
+	if (flag) {
+		loadEvent(node, "m_cmdBeamStart", &_cmdBeamStart);
+		loadEvent(node, "m_cmdBeamStop", &_cmdBeamStop);
+	}
+
+	_region.setZ(30);
+	_categoryBits = 1024;
+
+	return _idMoveStop;
+}
+
+// CBeamDetector_vf6 (47C4F0): 109 the beam arrives, 110 it is gone
+int CBeamDetector::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17)
+		return 0;
+
+	if (msg->_messageNum == 109) {
+		if (static_cast<int16>(_cmdBeamStart._parentId))
+			_cmdBeamStart.postMessage();
+
+		resetToStatics();
+		startMovement(_idMoveStart);
+
+		return 1;
+	}
+
+	if (msg->_messageNum != 110)
+		return 0;
+
+	if (static_cast<int16>(_cmdBeamStop._parentId))
+		_cmdBeamStop.postMessage();
+
+	resetToStatics();
+	startMovement(_idMoveStop);
+
+	return 1;
+}
+
+// ---- CBeamDetectorEx ----
+
+// CBeamDetectorEx_ctor (47C630)
+CBeamDetectorEx::CBeamDetectorEx() {
+	_categoryBits = -129;
+	_collideBits = -7;
+}
+
+// CBeamDetectorEx_copyCtor (47C730)
+CBeamDetectorEx::CBeamDetectorEx(const CBeamDetectorEx &src) : CBeamDetector(src), _cmdBeamStartEx(src._cmdBeamStartEx),
+		_cmdBeamStopEx(src._cmdBeamStopEx) {
+	_categoryBits = -129;
+	_collideBits = -7;
+}
+
+// CBeamDetectorEx_clone (47C6B0)
+CGameObject *CBeamDetectorEx::clone() {
+	return new CBeamDetectorEx(*this);
+}
+
+// CBeamDetectorEx_vf5 (47C840)
+int CBeamDetectorEx::serialize(GameVar *node, int save, int flag) {
+	const int result = CBeamDetector::serialize(node, save, flag);
+
+	if (save)
+		return result;
+
+	if (flag) {
+		loadEvent(node, "m_cmdBeamStartEx", &_cmdBeamStartEx);
+		loadEvent(node, "m_cmdBeamStopEx", &_cmdBeamStopEx);
+	}
+
+	_categoryBits = -129;
+	_collideBits = -7;
+
+	return result;
+}
+
+// CBeamDetectorEx_vf6 (47C970)
+int CBeamDetectorEx::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17)
+		return 0;
+
+	if (msg->_messageNum == 109) {
+		if (static_cast<int16>(_cmdBeamStart._parentId))
+			_cmdBeamStart.postMessage();
+
+		if (static_cast<int16>(_cmdBeamStartEx._parentId))
+			_cmdBeamStartEx.postMessage();
+
+		resetToStatics();
+		startMovement(_idMoveStart);
+
+		return 1;
+	}
+
+	if (msg->_messageNum != 110)
+		return 0;
+
+	if (static_cast<int16>(_cmdBeamStop._parentId))
+		_cmdBeamStop.postMessage();
+
+	if (static_cast<int16>(_cmdBeamStopEx._parentId))
+		_cmdBeamStopEx.postMessage();
+
+	resetToStatics();
+	startMovement(_idMoveStop);
+
+	return 1;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

@@ -106,6 +106,14 @@ GameVar *Serializable_findMember(GameVar *node, const char *member) {
 	return Popovich::GameVar_findSubVarByAttrString(node, "sName", Serializable_memberName(member));
 }
 
+// the event of a node: ExCommand_initFromXml (418BD0) when the member is there
+void loadEvent(GameVar *node, const char *member, Command *event) {
+	GameVar *eventNode = Serializable_findMember(node, member);
+
+	if (eventNode)
+		ExCommand_initFromXml(event, eventNode);
+}
+
 void Serializable_loadMember(GameVar *node, const char *member, CSerializable *object, int flag) {
 	GameVar *sub = Serializable_findMember(node, member);
 

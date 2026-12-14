@@ -51,14 +51,6 @@ enum {
 // dword_51682C: the frame of the destroy movement from which the object is not solid any more
 static int g_destructFrame = 0;
 
-// the event of a node: ExCommand_initFromXml (418BD0) when the member is there
-static void loadEvent(GameVar *node, const char *member, Command *event) {
-	GameVar *eventNode = Serializable_findMember(node, member);
-
-	if (eventNode)
-		ExCommand_initFromXml(event, eventNode);
-}
-
 // dMassSetZero and dMassSetParameters (mass, no centre, inertia 1 1 1) on the body
 static void setUnitMass(PhysBody *body, double mass) {
 	PhysMass m;

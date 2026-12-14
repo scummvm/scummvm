@@ -3552,6 +3552,14 @@ public:
 class CBeamDetector : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	Command _cmdBeamStart;		// +472
+	Command _cmdBeamStop;		// +544
+	int _idMoveStart = 0;		// +616
+	int _idMoveStop = 0;		// +620
+
+	CBeamDetector();			// CBeamDetector_ctor (47C120)
+	CBeamDetector(const CBeamDetector &src);	// CBeamDetector_copyCtor (47C220)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CBeamDetector_vf5 (47C340)
 	virtual int handleMessage(Command *cmd, int parId); // CBeamDetector_vf6 (47C4F0)
 	virtual CGameObject *clone(); // CBeamDetector_clone (47C1A0)
@@ -3563,6 +3571,12 @@ public:
 class CBeamDetectorEx : public CBeamDetector {
 	LP_RUNTIME_CLASS()
 public:
+	Command _cmdBeamStartEx;	// +624
+	Command _cmdBeamStopEx;	// +696
+
+	CBeamDetectorEx();			// CBeamDetectorEx_ctor (47C630)
+	CBeamDetectorEx(const CBeamDetectorEx &src);	// CBeamDetectorEx_copyCtor (47C730)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CBeamDetectorEx_vf5 (47C840)
 	virtual int handleMessage(Command *cmd, int parId); // CBeamDetectorEx_vf6 (47C970)
 	virtual CGameObject *clone(); // CBeamDetectorEx_clone (47C6B0)

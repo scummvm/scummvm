@@ -45,14 +45,6 @@ int CHeroTrigger_getFlag284(CGameObject *trigger) {
 	return static_cast<CHeroTrigger *>(trigger)->_eventsLeft;
 }
 
-// the event of a node: ExCommand_initFromXml (418BD0) when the member is there
-static void loadEvent(GameVar *node, const char *member, Command *event) {
-	GameVar *eventNode = Serializable_findMember(node, member);
-
-	if (eventNode)
-		ExCommand_initFromXml(event, eventNode);
-}
-
 // the event is posted again: bit 2 of the flags is cleared and the message goes out
 static void postEvent(Command *event) {
 	event->_excFlags &= ~2;
