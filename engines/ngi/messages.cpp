@@ -2059,8 +2059,13 @@ void addMessageHandler(int (*callback)(Command *), int16 id) {
 
 	MessageHandler *curItem = g_ngi->_messageHandlers;
 
-	if (!curItem)
+	if (!curItem) {
+		// addMessageHandler (41E780): an empty list gets the head (no loader fills it)
+		if (g_ngi->usesEngine2006())
+			addMessageHandlerByIndex(callback, 0, id);
+
 		return;
+	}
 
 	int index = 0;
 	for (MessageHandler *i = g_ngi->_messageHandlers->nextItem; i; i = i->nextItem) {
