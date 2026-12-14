@@ -1,8 +1,10 @@
 MODULE := engines/tiger
 
 MODULE_OBJS = \
+	graphics.o \
 	metaengine.o \
 	resource.o \
+	scene.o \
 	tiger.o
 
 # This module can be built as a plugin
