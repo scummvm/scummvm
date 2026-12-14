@@ -238,7 +238,6 @@ void Scene_setIdRepo(CScene *scene, int id);                 // +680
 void Scene_setSceneSize(CScene *scene, int cx, int cy);      // +528
 void Scene_setBinSize(CScene *scene, int cx, int cy);        // +636
 void Scene_pushChild(CScene *scene, CGameObject *child);     // the append of the children array (+596)
-CGameObject *Scene_findObjectInCell(CScene *scene, const Common::Point &point, int a3, int a4, int flags);
 
 // CVisibleObject, CRegion, CStaticGameObject: the methods of the classes
 inline void Region_setBounds(CGameObject *obj, int left, int top, int right, int bottom) { // 452090
@@ -372,6 +371,8 @@ int CHeroTrigger_getFlag284(CGameObject *trigger);
 // Scene_raycast (44BEE0): the nearest object of the class on the segment, null without one
 CGameObject *Scene_raycast(CScene *scene, int x1, int y1, int x2, int y2, const char *className);
 // Scene_moveObjectChecked (44D720): the damage message of the beam rectangle, [G] the last three
+// CMovementId +8: the movement id of the reflector state
+int CMovementId_getId(CMovementId *movement);
 void Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *source, int a6, int a7, int a8);
 // the viewport of the scene (+444)
 inline WinRect Scene_getViewport(const CScene *scene) {

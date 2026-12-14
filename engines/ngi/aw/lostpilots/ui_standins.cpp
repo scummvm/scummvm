@@ -56,11 +56,6 @@ void Scene_sortByDepth(CScene *scene) {
 	warning("STUB/untested: Scene_sortByDepth");
 }
 
-CGameObject *Scene_findObjectInCell(CScene *scene, const Common::Point &point, int a3, int a4, int flags) {
-	warning("STUB/untested: Scene_findObjectInCell");
-	return nullptr;
-}
-
 Texture *findTextureById(int id) {
 	warning("STUB/untested: findTextureById");
 	return nullptr;

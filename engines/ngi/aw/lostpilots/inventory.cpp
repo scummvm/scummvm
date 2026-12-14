@@ -283,7 +283,7 @@ int CAwPickable::update(int ms) {
 	}
 
 	// FaItem_ctorFromArchive (a point), Scene_findObjectInCell: the hero at the center of the picture
-	CGameObject *hero = Scene_findObjectInCell(getCurrentScene(), Common::Point(_centerX, _centerY), 0, 0, 2);
+	CGameObject *hero = getCurrentScene()->findObjectInCell(_centerX, _centerY, nullptr, nullptr, 2);
 
 	if (hero) {
 		if (getProject()->_invStock->takeItem(hero, _idInvItem, this)) {

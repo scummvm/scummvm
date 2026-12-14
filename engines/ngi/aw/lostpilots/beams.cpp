@@ -615,6 +615,447 @@ int CPoolBeam::update(int ms) {
 	return 0;
 }
 
+// ---- CSignalBeam ----
+
+// CSignalBeam_ctor (47A6D0)
+CSignalBeam::CSignalBeam() {
+}
+
+// CSignalBeam_copyCtor (47A730): the original gets the copy as its child
+CSignalBeam::CSignalBeam(const CSignalBeam &src) : CBeam(src) {
+	_maxLength = src._maxLength;
+	_startX = src._startX;
+	_startY = src._startY;
+	_curX = src._startX;
+	_curY = src._startY;
+	_hitId = 0;
+	_hit = nullptr;
+	_reflector = nullptr;
+	_child = nullptr;
+	const_cast<CSignalBeam &>(src)._child = this;
+	_collideBits = -1;
+}
+
+CSignalBeam::~CSignalBeam() {
+}
+
+// CSignalBeam_vf5 (47A7D0)
+int CSignalBeam::serialize(GameVar *node, int save, int flag) {
+	CBeam::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	if (flag) {
+		GameVar *step = findSubVar(node, "Point", "m_ptStep");
+
+		if (step) {
+			_stepX = step->getAttrAsInt("x");
+			_stepY = step->getAttrAsInt("y");
+		}
+	}
+
+	_maxLength = Serializable_getInt(node, "m_nMaxLength");
+	_collideBits = Serializable_getInt(node, "m_dwCollideBits");
+
+	if (!_maxLength)
+		_maxLength = 300;
+
+	_region._pos._z = -50.0;
+
+	return _maxLength;
+}
+
+// CSignalBeam_vf8 (47A930)
+int CSignalBeam::update(int ms) {
+	CBeam::update(ms);
+	trace(1);
+
+	return 0;
+}
+
+// CSignalBeam_retrace (47A950): the beam and all its children are traced again
+void CSignalBeam::retrace() {
+	_hitId = 0;
+	trace(0);
+
+	for (CSignalBeam *child = _child; child; child = child->_child) {
+		child->_hitId = 0;
+		child->trace(0);
+	}
+}
+
+// CSignalBeam_vf6 (47A990)
+int CSignalBeam::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd == 17) {
+		if (msg->_messageNum == 111) {
+			if (!_reflector)
+				clearChain(0);
+		} else {
+			if (msg->_messageNum != 112)
+				return 0;
+
+			if (!_reflector) {
+				retrace();
+
+				return 1;
+			}
+		}
+	}
+
+	return 1;
+}
+
+// CSignalBeam_trace (47A9F0): the beam grows from the start by the step until it hits an object
+void CSignalBeam::trace(int post) {
+	CScene *scene = getCurrentScene();
+	int length = 0;
+
+	_curX = _startX;
+	_curY = _startY;
+
+	if (_maxLength <= 0) {
+		_hitId = 0;
+		return;
+	}
+
+	for (;;) {
+		_hit = scene->findObjectInCell(_curX, _curY, nullptr, _reflector, -1);
+
+		if (!_hit) {
+			_curX += _stepX;
+			_curY += _stepY;
+			length = ABS(_curX + _curY - _startY - _startX);
+		} else {
+			const int bits = static_cast<CPhysicalObject *>(_hit)->_categoryBits;
+
+			if ((_collideBits & bits) != 0 && (bits & 0x80) == 0)
+				break;
+
+			_curX += _stepX;
+			_curY += _stepY;
+		}
+
+		if (length >= _maxLength) {
+			_hitId = 0;
+			return;
+		}
+	}
+
+	if (_hit->_id == _hitId)
+		return;
+
+	if (_child) {
+		_child->removeChain(post);
+		_child = nullptr;
+	}
+
+	if (_hit->_id) {
+		if (isKindOf(_hit, "CBeamReflector")) {
+			static_cast<CBeamReflector *>(_hit)->addHit(this);
+		} else if (post) {
+			Command command(0, 17, 109, 0, 0, 0, 1, 0, 0, 0);
+
+			_hit->handleMessage(&command, 0);
+		}
+	}
+
+	if (_hitId) {
+		CGameObject *old = Scene_getChildById(scene, _hitId);
+
+		if (old) {
+			if (isKindOf(old, "CBeamReflector")) {
+				static_cast<CBeamReflector *>(old)->removeHit(this);
+			} else if (post) {
+				Command command(0, 17, 110, 0, 0, 0, 1, 0, 0, 0);
+
+				old->handleMessage(&command, 0);
+			}
+		}
+	}
+
+	_hitId = _hit->_id;
+}
+
+// CSignalBeam_vf19 (47AD60): the strip from the start to the end of the beam, ten pixels thick
+int CSignalBeam::buildQuad(float x, float y) {
+	if (_stepX) {
+		double x0;
+		double x1;
+
+		if (_stepX <= 0) {
+			x0 = (double)_curX + x;
+			x1 = (double)_startX + x;
+		} else {
+			x0 = (double)_startX + x;
+			x1 = (double)_curX + x;
+		}
+
+		const double center = (double)_startY + y;
+
+		dxQuad(g_beamVertices, (float)x0, (float)(center - 5.0), (float)x1, (float)(center + 5.0), 0.0f, 0.0f, 1.0f, 1.0f);
+	} else {
+		const double center = (double)_startX + x;
+		double y0;
+		double y1;
+
+		if (_stepY <= 0) {
+			y0 = (double)_curY + y;
+			y1 = (double)_startY + y;
+		} else {
+			y0 = (double)_startY + y;
+			y1 = (double)_curY + y;
+		}
+
+		dxQuad(g_beamVertices, (float)(center - 5.0), (float)y0, (float)(center + 5.0), (float)y1, 0.0f, 0.0f, 1.0f, 1.0f);
+		g_beamVertices[0]._u = 1.0f;
+		g_beamVertices[0]._v = 0.0f;
+		g_beamVertices[1]._u = 0.0f;
+		g_beamVertices[1]._v = 0.0f;
+		g_beamVertices[2]._u = 1.0f;
+		g_beamVertices[2]._v = 1.0f;
+		g_beamVertices[3]._u = 0.0f;
+		g_beamVertices[3]._v = 1.0f;
+	}
+
+	return 0;
+}
+
+// CSignalBeam_vf13 (47B060)
+int CSignalBeam::postLoad() {
+	if (!CBeam::postLoad())
+		return 0;
+
+	const WinPoint topLeft = _region.getTopLeft();
+
+	_startX = topLeft.x;
+	_startY = topLeft.y;
+	_curX = topLeft.x;
+	_curY = topLeft.y;
+
+	if (!_reflector) {
+		retrace();
+		startSound(_idCycledSnd, 1);
+	}
+
+	return 1;
+}
+
+// CSignalBeam_removeChain (47B0D0): the beam and its children leave the scene and are deleted
+void CSignalBeam::removeChain(int post) {
+	if (_child) {
+		_child->removeChain(post);
+		_child = nullptr;
+	}
+
+	if (_hitId && post) {
+		CGameObject *old = Scene_getChildById(getCurrentScene(), _hitId);
+
+		if (old) {
+			if (isKindOf(old, "CBeamReflector")) {
+				static_cast<CBeamReflector *>(old)->removeHit(this);
+			} else {
+				Command command(0, 17, 110, 0, 0, 0, 1, 0, 0, 0);
+
+				old->handleMessage(&command, 0);
+			}
+		}
+	}
+
+	Scene_removeChild(getCurrentScene(), this);
+	delete this;
+}
+
+// CSignalBeam_clearChain (47B1B0)
+void CSignalBeam::clearChain(int post) {
+	if (_child) {
+		_child->removeChain(post);
+		_child = nullptr;
+	}
+}
+
+// ---- CReflectorState ----
+
+// CReflectorState_vf5 (47B2C0)
+int CReflectorState::serialize(GameVar *node, int save, int flag) {
+	CSerializable::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	Common::Point *points[4] = { &_reflectFromBottom, &_reflectFromLeft, &_reflectFromRight, &_reflectFromTop };
+	const char *names[4] = { "m_ptReflectFromBottom", "m_ptReflectFromLeft", "m_ptReflectFromRight", "m_ptReflectFromTop" };
+
+	for (int i = 0; i < 4; i++) {
+		GameVar *point = findSubVar(node, "Point", names[i]);
+
+		if (point) {
+			points[i]->x = point->getAttrAsInt("x");
+			points[i]->y = point->getAttrAsInt("y");
+		}
+	}
+
+	return _reflectFromTop.y;
+}
+
+// CReflectorState_reflect (47B530)
+Common::Point CReflectorState::reflect(const Common::Point &direction) const {
+	const int axis = direction.x ? direction.x : direction.y;
+	const int length = ABS(axis);
+	const Common::Point *side = nullptr;
+
+	if (direction.x > 0)
+		side = &_reflectFromLeft;
+	else if (direction.x < 0)
+		side = &_reflectFromRight;
+	else if (direction.y > 0)
+		side = &_reflectFromTop;
+	else if (direction.y < 0)
+		side = &_reflectFromBottom;
+
+	if (!side)
+		return Common::Point(0, 0);
+
+	return Common::Point(length * side->x, length * side->y);
+}
+
+// ---- CBeamReflector ----
+
+// CBeamReflector_ctor (47B660)
+CBeamReflector::CBeamReflector() {
+}
+
+// CBeamReflector_dtor (47B700)
+CBeamReflector::~CBeamReflector() {
+	for (uint i = 0; i < _moveIds.size(); i++)
+		delete _moveIds[i];
+
+	for (uint i = 0; i < _reflectorStates.size(); i++)
+		delete _reflectorStates[i];
+}
+
+// CBeamReflector_vf5 (47B830)
+int CBeamReflector::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	if (flag) {
+		GameVar *ids = findSubVar(node, "Array", "m_apMoveIds");
+
+		if (ids) {
+			for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj) {
+				CSerializable *object = createObject(("C" + child->_varName).c_str());
+
+				if (!object)
+					continue;
+
+				object->serialize(child, 0, flag);
+				_moveIds.push_back(static_cast<CMovementId *>(object));
+			}
+		}
+
+		GameVar *states = findSubVar(node, "Array", "m_apReflectorStates");
+
+		if (states) {
+			for (GameVar *child = states->_subVars; child; child = child->_nextVarObj) {
+				CSerializable *object = createObject(("C" + child->_varName).c_str());
+
+				if (!object)
+					continue;
+
+				object->serialize(child, 0, flag);
+				_reflectorStates.push_back(static_cast<CReflectorState *>(object));
+			}
+		}
+	}
+
+	_currentState = Serializable_getInt(node, "m_nCurrentState");
+	_region._pos._z = -100.0;
+
+	return _currentState;
+}
+
+// CBeamReflector_vf8 (47BC80)
+int CBeamReflector::update(int ms) {
+	return CAnimatedObject::update(ms);
+}
+
+// CBeamReflector_vf6 (47BC90)
+int CBeamReflector::handleMessage(Command *msg, int flag) {
+	if (msg->_cmd != 17)
+		return 0;
+
+	if (msg->_messageNum == 100)
+		return activate(0);
+
+	if (msg->_messageNum != 111)
+		return 0;
+
+	_hits.clear();
+
+	return 1;
+}
+
+// CBeamReflector_vf21 (47BD10): the next state, the beams are reflected anew
+int CBeamReflector::activate(int flag) {
+	for (uint i = 0; i < _hits.size(); i++)
+		_hits[i]->clearChain(1);
+
+	if (_currentState >= (int)_reflectorStates.size() - 1)
+		_currentState = 0;
+	else
+		_currentState++;
+
+	if (_currentState < (int)_moveIds.size())
+		setStatics(CMovementId_getId(_moveIds[_currentState]));
+
+	for (uint i = 0; i < _hits.size(); i++)
+		reflectBeam(_hits[i]);
+
+	return 1;
+}
+
+// CBeamReflector_addHit (47BDC0)
+void CBeamReflector::addHit(CSignalBeam *beam) {
+	_hits.push_back(beam);
+	reflectBeam(beam);
+}
+
+// CBeamReflector_removeHit (47BF40)
+bool CBeamReflector::removeHit(CSignalBeam *beam) {
+	for (uint i = 0; i < _hits.size(); i++) {
+		if (_hits[i] == beam) {
+			_hits.remove_at(i);
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// CBeamReflector_reflectBeam (47BFB0): a new beam leaves from the point of the hit
+void CBeamReflector::reflectBeam(CSignalBeam *beam) {
+	if (_currentState >= (int)_reflectorStates.size())
+		return;
+
+	const Common::Point direction = _reflectorStates[_currentState]->reflect(Common::Point(beam->_stepX, beam->_stepY));
+
+	if (direction.x || direction.y) {
+		CSignalBeam *child = new CSignalBeam(*beam);
+
+		child->_startX = beam->_curX;
+		child->_startY = beam->_curY;
+		child->setPosition(beam->_curX, beam->_curY);
+		child->_stepX = direction.x;
+		child->_stepY = direction.y;
+		child->_reflector = this;
+		Scene_addChild(getCurrentScene(), child);
+	}
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

@@ -78,6 +78,10 @@ class CRegion;
 class CPhysicalObject;
 class CScrollBinder;
 class CVisibleObject;
+class CBeamReflector;
+class CMovementId;
+class CReflectorState;
+class CSignalBeam;
 
 // ---- CSerializable ----
 // base -, size 0x4, vtable 0x4f6f80, create 0x450930
@@ -2724,6 +2728,27 @@ public:
 class CSignalBeam : public CBeam {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CSignalBeam();
+	CSignalBeam(const CSignalBeam &src);
+	~CSignalBeam();
+	int _stepX = 0; // +320
+	int _stepY = 0;
+	int _maxLength = 300; // +328
+	int _hitId = 0; // +332
+	CGameObject *_hit = nullptr; // +336
+	CBeamReflector *_reflector = nullptr; // +340 the reflector that made the beam
+	CSignalBeam *_child = nullptr; // +344
+	int _curX = 0; // +348
+	int _curY = 0;
+	int _startX = 0; // +356
+	int _startY = 0;
+	int _collideBits = -1025; // +364
+	// CSignalBeam_retrace (47A950), trace (47A9F0), removeChain (47B0D0), clearChain (47B1B0)
+	void retrace();
+	void trace(int post);
+	void removeChain(int post);
+	void clearChain(int post);
 	virtual int serialize(GameVar *node, int save, int flag); // CSignalBeam_vf5 (47A7D0)
 	virtual int handleMessage(Command *cmd, int parId); // CSignalBeam_vf6 (47A990)
 	virtual int update(int ms); // CSignalBeam_vf8 (47A930)
@@ -2738,6 +2763,13 @@ public:
 class CReflectorState : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	Common::Point _reflectFromLeft; // +4
+	Common::Point _reflectFromRight;
+	Common::Point _reflectFromTop;
+	Common::Point _reflectFromBottom;
+	// CReflectorState_reflect (47B530)
+	Common::Point reflect(const Common::Point &direction) const;
 	virtual int serialize(GameVar *node, int save, int flag); // CReflectorState_vf5 (47B2C0)
 };
 // ---- end CReflectorState ----
@@ -2747,6 +2779,17 @@ public:
 class CBeamReflector : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	// Members
+	CBeamReflector();
+	~CBeamReflector();
+	Common::Array<CMovementId *> _moveIds; // +472
+	Common::Array<CSignalBeam *> _hits; // +492
+	Common::Array<CReflectorState *> _reflectorStates; // +512
+	int _currentState = 0; // +532
+	// CBeamReflector_addHit (47BDC0), removeHit (47BF40), reflectBeam (47BFB0)
+	void addHit(CSignalBeam *beam);
+	bool removeHit(CSignalBeam *beam);
+	void reflectBeam(CSignalBeam *beam);
 	virtual int serialize(GameVar *node, int save, int flag); // CBeamReflector_vf5 (47B830)
 	virtual int handleMessage(Command *cmd, int parId); // CBeamReflector_vf6 (47BC90)
 	virtual int update(int ms); // CBeamReflector_vf8 (47BC80)

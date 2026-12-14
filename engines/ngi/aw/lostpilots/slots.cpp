@@ -3243,69 +3243,9 @@ int CKillingBeam::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
-// CSignalBeam_vf5 (47A7D0)
-int CSignalBeam::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CSignalBeam::serialize (47A7D0)");
-	return 0;
-}
-
-// CSignalBeam_vf6 (47A990)
-int CSignalBeam::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CSignalBeam::handleMessage (47A990)");
-	return 0;
-}
-
-// CSignalBeam_vf8 (47A930)
-int CSignalBeam::update(int ms) {
-	warning("STUB/untested: CSignalBeam::update (47A930)");
-	return 0;
-}
-
 // CSignalBeam_vf9 (47AC70)
 int CSignalBeam::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CSignalBeam::debugDraw (47AC70)");
-	return 0;
-}
-
-// CSignalBeam_vf13 (47B060)
-int CSignalBeam::postLoad() {
-	warning("STUB/untested: CSignalBeam::postLoad (47B060)");
-	return 0;
-}
-
-// CSignalBeam_vf19 (47AD60)
-int CSignalBeam::buildQuad(float x, float y) {
-	warning("STUB/untested: CSignalBeam::buildQuad (47AD60)");
-	return 0;
-}
-
-// CReflectorState_vf5 (47B2C0)
-int CReflectorState::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CReflectorState::serialize (47B2C0)");
-	return 0;
-}
-
-// CBeamReflector_vf5 (47B830)
-int CBeamReflector::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CBeamReflector::serialize (47B830)");
-	return 0;
-}
-
-// CBeamReflector_vf6 (47BC90)
-int CBeamReflector::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CBeamReflector::handleMessage (47BC90)");
-	return 0;
-}
-
-// CBeamReflector_vf8 (47BC80)
-int CBeamReflector::update(int ms) {
-	warning("STUB/untested: CBeamReflector::update (47BC80)");
-	return 0;
-}
-
-// CBeamReflector_vf21 (47BD10)
-int CBeamReflector::activate(int invId) {
-	warning("STUB/untested: CBeamReflector::activate (47BD10)");
 	return 0;
 }
 
