@@ -142,6 +142,7 @@ bool Cel::load(Common::SeekableReadStream &s) {
 	const uint16 width = READ_LE_UINT16(hdr + 0x0A);
 	const int16 x = (int16)READ_LE_UINT16(hdr + 0x0C);
 	const int16 y = (int16)READ_LE_UINT16(hdr + 0x0E);
+	_keyColor = hdr[0x10];
 	const uint32 packedSize = READ_LE_UINT32(hdr + 0x12);
 	uint16 planeSize[4];
 	for (int p = 0; p < 4; ++p)
