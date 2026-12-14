@@ -1810,7 +1810,7 @@ void Scene::addRoamingObjects() {
 				found = source->findAniObjectById(id, 0);
 				if (found) {
 					do {
-						found = new AniObject(found);
+						found = found->copy();
 						source->addAni(found, false);
 					} while (copy >= source->getObjectsAmount(id));
 				}
@@ -2671,7 +2671,7 @@ void Scene::setXmlData(const XmlNode &node) {
 						warning("Scene::setXmlData: the animation %d of the scene %d is not found", id, owner->_sceneId);
 						continue;
 					}
-					AniObject *ani = new AniObject(base);
+					AniObject *ani = base->copy();
 					owner->addGameObject(ani);
 					roamer = ani;
 				}

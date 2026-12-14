@@ -290,7 +290,7 @@ AniObject::AniObject(AniObject *src) : VisibleObject(src) {
 	_counter = 0;
 	_targetFrame = -1;
 	_sceneId = src->_sceneId;
-	_oldAni = src->_oldAni;
+	_oldAni = false; // CAniObject::CAniObject(CAniObject *) (F2818) makes a plain animation
 	_callback1 = src->_callback1;
 	_callback2 = src->_callback2;
 	_objtype = kObjTypeStaticANIObject;
@@ -803,7 +803,9 @@ Texture *AniObject::getTexture() const {
 
 // CAniObject::Copy (F2960)
 AniObject *AniObject::copy() {
-	return new AniObject(this);
+	AniObject *ani = new AniObject(this);
+	ani->_oldAni = _oldAni; // COldAniObject::Copy (161A34)
+	return ani;
 }
 
 // CAniObject::RemoveThis (EEB54)

@@ -82,7 +82,7 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 
 	for (uint i = 0; i < buttons.size(); ++i) {
 		// each button is a CAniObject::Copy of the one before it
-		AniObject *big = new AniObject(original);
+		AniObject *big = original->copy();
 		original = big;
 		_scene->addAni(big, false);
 		big->_flags |= 4; // CVisibleObject +8 |= 1: visible

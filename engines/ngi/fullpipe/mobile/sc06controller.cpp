@@ -769,7 +769,7 @@ void Sc06Controller::onShow() {
 	_ballDrop->_flags |= 4;
 	_balls.push_back(ball);
 	for (int i = 3; i != 0; --i) {
-		AniObject *copy = new AniObject(ball);
+		AniObject *copy = ball->copy();
 		copy->_flags &= ~4;
 		copy->setStatic(ST_NBL_NORM, false);
 		_scene->addAni(copy, true);
