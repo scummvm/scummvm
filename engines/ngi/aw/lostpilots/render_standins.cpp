@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/hash-str.h"
 #include "common/str.h"
 
 #include "ngi/ngi.h"
@@ -32,6 +33,13 @@ namespace NGI {
 namespace Lostpilots {
 
 static void standin(const char *name) {
+	static Common::StringMap warned;
+
+	if (warned.contains(name))
+		return;
+
+	warned.setVal(name, "");
+
 	warning("STUB/untested: %s (stand-in)", name);
 }
 
