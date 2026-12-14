@@ -22,7 +22,7 @@
 #include "ngi/ngi.h"
 #include "ngi/aw/lostpilots/framework.h"
 
-// The virtual slots of lostpilots.exe: STUB bodies not ported yet and the empty ones (nullsub_N)
+// The virtual slots of lostpilots.exe that are empty (nullsub_N) or trivial
 
 namespace NGI {
 
@@ -31,60 +31,6 @@ namespace Lostpilots {
 // AwDlgCreditsMenu_open (447D10): the body is in dialogs.cpp
 int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
 	return AwDlgCreditsMenu_open(this, deleteOnClose, parent);
-}
-
-// CJumpDebugger_vf5 (414240)
-int CJumpDebugger::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CJumpDebugger::serialize (414240)");
-	return 0;
-}
-
-// CJumpDebugger_vf6 (4144C0)
-int CJumpDebugger::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CJumpDebugger::handleMessage (4144C0)");
-	return 0;
-}
-
-// CJumpDebugger_vf8 (414300)
-int CJumpDebugger::update(int ms) {
-	warning("STUB/untested: CJumpDebugger::update (414300)");
-	return 0;
-}
-
-// CJumpDebugger_vf13 (4142B0)
-int CJumpDebugger::postLoad() {
-	warning("STUB/untested: CJumpDebugger::postLoad (4142B0)");
-	return 0;
-}
-
-// CJumpDebugger_vf18 (414520)
-int CJumpDebugger::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CJumpDebugger::draw (414520)");
-	return 0;
-}
-
-// CLoc4MovingBlockDebugger_vf6 (4147E0)
-int CLoc4MovingBlockDebugger::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc4MovingBlockDebugger::handleMessage (4147E0)");
-	return 0;
-}
-
-// CLoopsDebugger_vf8 (414B00)
-int CLoopsDebugger::update(int ms) {
-	warning("STUB/untested: CLoopsDebugger::update (414B00)");
-	return 0;
-}
-
-// CLoopsDebugger_vf9 (414BC0)
-int CLoopsDebugger::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CLoopsDebugger::debugDraw (414BC0)");
-	return 0;
-}
-
-// CLoopsDebugger_vf23 (414F10)
-int CLoopsDebugger::afterMove(int ms) {
-	warning("STUB/untested: CLoopsDebugger::afterMove (414F10)");
-	return 0;
 }
 
 // nullsub_2 (403E10)

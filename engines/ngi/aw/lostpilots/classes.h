@@ -77,6 +77,7 @@ class CAwModalObject;
 class CAwInvStock;
 class CAwInvItem;
 class CHero;
+class CMovingBlock;
 class CDialogSequence;
 class CCharacter;
 class CDxMovement;
@@ -2037,6 +2038,12 @@ public:
 class CJumpDebugger : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idControlledHero = 0;		// +280
+	Common::Array<WinPoint> _trail;		// +284: the positions of the hero (CArray of 8 byte elements)
+	CHero *_hero = nullptr;			// +304
+
+	CJumpDebugger();			// CJumpDebugger_ctor (414150)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CJumpDebugger_vf5 (414240)
 	virtual int handleMessage(Command *cmd, int parId); // CJumpDebugger_vf6 (4144C0)
 	virtual int update(int ms); // CJumpDebugger_vf8 (414300)
@@ -2050,6 +2057,10 @@ public:
 class CLoc4MovingBlockDebugger : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	CMovingBlock *_picked = nullptr;	// +272
+
+	CLoc4MovingBlockDebugger();		// CLoc4MovingBlockDebugger_ctor (414780)
+
 	virtual int handleMessage(Command *cmd, int parId); // CLoc4MovingBlockDebugger_vf6 (4147E0)
 };
 // ---- end CLoc4MovingBlockDebugger ----
@@ -2059,6 +2070,22 @@ public:
 class CLoopsDebugger : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	// CLoopsDebugger_record_ctor (414A30): one of the 20 records of 0x34 bytes at +476
+	struct Record {
+		Common::Array<int> _counts;	// +0
+		Common::Array<WinPoint> _points; // +20
+		int _totalPhys = 0;		// +40: CntPhysTot
+		int _totalLoops = 0;		// +44: CntLoopTot
+		byte _putsBefore = 0;		// +48
+	};
+
+	byte _cur = 0;				// +472: the record that is filled
+	byte _count = 0;			// +473
+	Record _records[20];			// +476
+
+	CLoopsDebugger();			// CLoopsDebugger_ctor (4149A0)
+	void formatRecord(void *screen);	// CLoopsDebugger_formatRecord (414D70)
+
 	virtual int update(int ms); // CLoopsDebugger_vf8 (414B00)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLoopsDebugger_vf9 (414BC0)
 	virtual int afterMove(int ms); // CLoopsDebugger_vf23 (414F10)
