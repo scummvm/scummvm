@@ -67,7 +67,7 @@ public:
   void clearUpperTriangle();
   void clearLowerTriangle();
   void makeRandom (dReal range);
-  void print (const char *fmt = "%10.4f ", FILE *f=stdout);
+  void print (const char *fmt = "%10.4f ");
   dReal maxDifference (const dMatrix &);
 };
 

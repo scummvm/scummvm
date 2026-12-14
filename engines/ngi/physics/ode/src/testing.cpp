@@ -25,6 +25,9 @@
 #include "engines/ngi/physics/ode/include/ode/memory.h"
 #include "testing.h"
 
+#include "common/debug.h"
+#include "common/str.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -76,7 +79,7 @@ dReal dMatrixComparison::nextMatrix (dReal *A, int n, int m, int lower_tri,
 
     va_list ap;
     va_start (ap,name);
-    vsnprintf (mi->name,sizeof(mi->name),name,ap);
+    Common::strlcpy (mi->name,Common::String::vformat (name,ap).c_str(),sizeof(mi->name));
     if (strlen(mi->name) >= sizeof (mi->name)) dDebug (0,"name too long");
 
     mat.push (mi);
@@ -92,7 +95,7 @@ dReal dMatrixComparison::nextMatrix (dReal *A, int n, int m, int lower_tri,
     dMatInfo mi;
     va_list ap;
     va_start (ap,name);
-    vsnprintf (mi.name,sizeof(mi.name),name,ap);
+    Common::strlcpy (mi.name,Common::String::vformat (name,ap).c_str(),sizeof(mi.name));
     if (strlen(mi.name) >= sizeof (mi.name)) dDebug (0,"name too long");
 
     if (strcmp(mp->name,mi.name) != 0)
@@ -140,117 +143,7 @@ void dMatrixComparison::reset()
 void dMatrixComparison::dump()
 {
   for (int i=0; i<mat.size(); i++)
-    printf ("%d: %s (%dx%d)\n",i,mat[i]->name,mat[i]->n,mat[i]->m);
-}
-
-//****************************************************************************
-// unit test
-
-} // End of namespace ODE
-} // End of namespace NGI
-
-#include <setjmp.h>
-
-namespace NGI {
-namespace ODE {
-
-
-static jmp_buf jump_buffer;
-
-static void myDebug (int num, const char *msg, va_list ap)
-{
-  // printf ("(Error %d: ",num);
-  // vprintf (msg,ap);
-  // printf (")\n");
-  longjmp (jump_buffer,1);
-}
-
-
-void dTestMatrixComparison()
-{
-  volatile int i;
-  printf ("dTestMatrixComparison()\n");
-  dMessageFunction *orig_debug = dGetDebugHandler();
-
-  dMatrixComparison mc;
-  dReal A[50*50];
-
-  // make first sequence
-  unsigned long seed = dRandGetSeed();
-  for (i=1; i<49; i++) {
-    dMakeRandomMatrix (A,i,i+1,1.0);
-    mc.nextMatrix (A,i,i+1,0,"A%d",i);
-  }
-  mc.end();
-
-  //mc.dump();
-
-  // test identical sequence
-  dSetDebugHandler (&myDebug);
-  dRandSetSeed (seed);
-  if (setjmp (jump_buffer)) {
-    printf ("\tFAILED (1)\n");
-  }
-  else {
-    for (i=1; i<49; i++) {
-      dMakeRandomMatrix (A,i,i+1,1.0);
-      mc.nextMatrix (A,i,i+1,0,"A%d",i);
-    }
-    mc.end();
-    printf ("\tpassed (1)\n");
-  }
-  dSetDebugHandler (orig_debug);
-
-  // test broken sequences (with matrix error)
-  dRandSetSeed (seed);
-  volatile int passcount = 0;
-  for (i=1; i<49; i++) {
-    if (setjmp (jump_buffer)) {
-      passcount++;
-    }
-    else {
-      dSetDebugHandler (&myDebug);
-      dMakeRandomMatrix (A,i,i+1,1.0);
-      A[(i-1)*dPAD(i+1)+i] += REAL(0.01);
-      mc.nextMatrix (A,i,i+1,0,"A%d",i);
-      dSetDebugHandler (orig_debug);
-    }
-  }
-  mc.end();
-  printf ("\t%s (2)\n",(passcount == 48) ? "passed" : "FAILED");
-
-  // test broken sequences (with name error)
-  dRandSetSeed (seed);
-  passcount = 0;
-  for (i=1; i<49; i++) {
-    if (setjmp (jump_buffer)) {
-      passcount++;
-    }
-    else {
-      dSetDebugHandler (&myDebug);
-      dMakeRandomMatrix (A,i,i+1,1.0);
-      mc.nextMatrix (A,i,i+1,0,"B%d",i);
-      dSetDebugHandler (orig_debug);
-    }
-  }
-  mc.end();
-  printf ("\t%s (3)\n",(passcount == 48) ? "passed" : "FAILED");
-
-  // test identical sequence again
-  dSetDebugHandler (&myDebug);
-  dRandSetSeed (seed);
-  if (setjmp (jump_buffer)) {
-    printf ("\tFAILED (4)\n");
-  }
-  else {
-    for (i=1; i<49; i++) {
-      dMakeRandomMatrix (A,i,i+1,1.0);
-      mc.nextMatrix (A,i,i+1,0,"A%d",i);
-    }
-    mc.end();
-    printf ("\tpassed (4)\n");
-  }
-  dSetDebugHandler (orig_debug);
+    debugN ("%d: %s (%dx%d)\n",i,mat[i]->name,mat[i]->n,mat[i]->m);
 }
 
 } // End of namespace ODE

@@ -3,13 +3,9 @@
 
 	#define ICE_DONT_CHECK_COMPILER_OPTIONS
 
-	#include <stdio.h>
-	#include <stdlib.h>
-	#include <assert.h>
-	#include <string.h>
+	#include "common/scummsys.h"
+
 	#include <float.h>
-	#include <math.h>
-	#include <stdint.h>
 
 namespace NGI {
 namespace ODE {

@@ -53,7 +53,7 @@ void dTimerEnd();
  * time for each slot (this is only meaningful if the same start-now-end
  * calls are being made repeatedly.
  */
-void dTimerReport (FILE *fout, int average);
+void dTimerReport (int average);
 
 
 /* resolution */

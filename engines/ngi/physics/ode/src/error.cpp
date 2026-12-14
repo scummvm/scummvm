@@ -23,6 +23,10 @@
 #include "engines/ngi/physics/ode/include/ode/config.h"
 #include "engines/ngi/physics/ode/include/ode/error.h"
 
+#include "common/debug.h"
+#include "common/str.h"
+#include "common/textconsole.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -69,30 +73,33 @@ dMessageFunction *dGetMessageHandler()
 }
 
 
+static Common::String formatMessage (int num, const char *msg1, const char *msg2,
+				     va_list ap)
+{
+  Common::String text = Common::String::vformat (msg2,ap);
+  if (num) return Common::String::format ("%s %d: %s",msg1,num,text.c_str());
+  return Common::String::format ("%s: %s",msg1,text.c_str());
+}
+
 static void printMessage (int num, const char *msg1, const char *msg2,
 			  va_list ap)
 {
-  fflush (stderr);
-  fflush (stdout);
-  if (num) fprintf (stderr,"\n%s %d: ",msg1,num);
-  else fprintf (stderr,"\n%s: ",msg1);
-  vfprintf (stderr,msg2,ap);
-  fprintf (stderr,"\n");
-  fflush (stderr);
+  debug ("%s",formatMessage (num,msg1,msg2,ap).c_str());
 }
 
-//****************************************************************************
-// unix
-
-#ifndef WIN32
 
 void dError (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
-  if (error_function) error_function (num,msg,ap);
-  else printMessage (num,"ODE Error",msg,ap);
-  exit (1);
+  if (error_function) {
+    error_function (num,msg,ap);
+    va_end (ap);
+    error ("ODE Error %d",num);
+  }
+  Common::String text = formatMessage (num,"ODE Error",msg,ap);
+  va_end (ap);
+  error ("%s",text.c_str());
 }
 
 
@@ -100,10 +107,14 @@ void dDebug (int num, const char *msg, ...)
 {
   va_list ap;
   va_start (ap,msg);
-  if (debug_function) debug_function (num,msg,ap);
-  else printMessage (num,"ODE INTERNAL ERROR",msg,ap);
-  // *((char *)0) = 0;   ... commit SEGVicide
-  abort();
+  if (debug_function) {
+    debug_function (num,msg,ap);
+    va_end (ap);
+    error ("ODE INTERNAL ERROR %d",num);
+  }
+  Common::String text = formatMessage (num,"ODE INTERNAL ERROR",msg,ap);
+  va_end (ap);
+  error ("%s",text.c_str());
 }
 
 
@@ -113,67 +124,8 @@ void dMessage (int num, const char *msg, ...)
   va_start (ap,msg);
   if (message_function) message_function (num,msg,ap);
   else printMessage (num,"ODE Message",msg,ap);
+  va_end (ap);
 }
-
-#endif
-
-//****************************************************************************
-// windows
-
-#ifdef WIN32
-
-} // End of namespace ODE
-} // End of namespace NGI
-
-#include "windows.h"
-
-namespace NGI {
-namespace ODE {
-
-
-
-void dError (int num, const char *msg, ...)
-{
-  va_list ap;
-  va_start (ap,msg);
-  if (error_function) error_function (num,msg,ap);
-  else {
-    char s[1000],title[100];
-    snprintf (title,sizeof(title),"ODE Error %d",num);
-    vsnprintf (s,sizeof(s),msg,ap);
-    s[sizeof(s)-1] = 0;
-    MessageBox(0,s,title,MB_OK | MB_ICONWARNING);
-  }
-  exit (1);
-}
-
-
-void dDebug (int num, const char *msg, ...)
-{
-  va_list ap;
-  va_start (ap,msg);
-  if (debug_function) debug_function (num,msg,ap);
-  else {
-    char s[1000],title[100];
-    snprintf (title,sizeof(title),"ODE INTERNAL ERROR %d",num);
-    vsnprintf (s,sizeof(s),msg,ap);
-    s[sizeof(s)-1] = 0;
-    MessageBox(0,s,title,MB_OK | MB_ICONSTOP);
-  }
-  abort();
-}
-
-
-void dMessage (int num, const char *msg, ...)
-{
-  va_list ap;
-  va_start (ap,msg);
-  if (message_function) message_function (num,msg,ap);
-  else printMessage (num,"ODE Message",msg,ap);
-}
-
-
-#endif
 
 } // End of namespace ODE
 } // End of namespace NGI

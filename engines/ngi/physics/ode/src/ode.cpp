@@ -38,6 +38,8 @@
 #include "engines/ngi/physics/ode/include/ode/memory.h"
 #include "engines/ngi/physics/ode/include/ode/error.h"
 
+#include "common/debug.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -1428,7 +1430,7 @@ dReal dWorldGetContactSurfaceLayer (dWorldID w)
 void dTestDataStructures()
 {
   int i;
-  DO(printf ("testDynamicsStuff()\n"));
+  DO(debugN ("testDynamicsStuff()\n"));
 
   dBodyID body [NUM];
   int nb = 0;
@@ -1438,31 +1440,31 @@ void dTestDataStructures()
   for (i=0; i<NUM; i++) body[i] = 0;
   for (i=0; i<NUM; i++) joint[i] = 0;
 
-  DO(printf ("creating world\n"));
+  DO(debugN ("creating world\n"));
   dWorldID w = dWorldCreate();
   checkWorld (w);
 
   for (;;) {
     if (nb < NUM && dRandReal() > 0.5) {
-      DO(printf ("creating body\n"));
+      DO(debugN ("creating body\n"));
       body[nb] = dBodyCreate (w);
-      DO(printf ("\t--> %p\n",body[nb]));
+      DO(debugN ("\t--> %p\n",body[nb]));
       nb++;
       checkWorld (w);
-      DO(printf ("%d BODIES, %d JOINTS\n",nb,nj));
+      DO(debugN ("%d BODIES, %d JOINTS\n",nb,nj));
     }
     if (nj < NUM && nb > 2 && dRandReal() > 0.5) {
       dBodyID b1 = body [dRand() % nb];
       dBodyID b2 = body [dRand() % nb];
       if (b1 != b2) {
-	DO(printf ("creating joint, attaching to %p,%p\n",b1,b2));
+	DO(debugN ("creating joint, attaching to %p,%p\n",b1,b2));
 	joint[nj] = dJointCreateBall (w,0);
-	DO(printf ("\t-->%p\n",joint[nj]));
+	DO(debugN ("\t-->%p\n",joint[nj]));
 	checkWorld (w);
 	dJointAttach (joint[nj],b1,b2);
 	nj++;
 	checkWorld (w);
-	DO(printf ("%d BODIES, %d JOINTS\n",nb,nj));
+	DO(debugN ("%d BODIES, %d JOINTS\n",nb,nj));
       }
     }
     if (nj > 0 && nb > 2 && dRandReal() > 0.5) {
@@ -1470,58 +1472,58 @@ void dTestDataStructures()
       dBodyID b2 = body [dRand() % nb];
       if (b1 != b2) {
 	int k = dRand() % nj;
-	DO(printf ("reattaching joint %p\n",joint[k]));
+	DO(debugN ("reattaching joint %p\n",joint[k]));
 	dJointAttach (joint[k],b1,b2);
 	checkWorld (w);
-	DO(printf ("%d BODIES, %d JOINTS\n",nb,nj));
+	DO(debugN ("%d BODIES, %d JOINTS\n",nb,nj));
       }
     }
     if (nb > 0 && dRandReal() > 0.5) {
       int k = dRand() % nb;
-      DO(printf ("destroying body %p\n",body[k]));
+      DO(debugN ("destroying body %p\n",body[k]));
       dBodyDestroy (body[k]);
       checkWorld (w);
       for (; k < (NUM-1); k++) body[k] = body[k+1];
       nb--;
-      DO(printf ("%d BODIES, %d JOINTS\n",nb,nj));
+      DO(debugN ("%d BODIES, %d JOINTS\n",nb,nj));
     }
     if (nj > 0 && dRandReal() > 0.5) {
       int k = dRand() % nj;
-      DO(printf ("destroying joint %p\n",joint[k]));
+      DO(debugN ("destroying joint %p\n",joint[k]));
       dJointDestroy (joint[k]);
       checkWorld (w);
       for (; k < (NUM-1); k++) joint[k] = joint[k+1];
       nj--;
-      DO(printf ("%d BODIES, %d JOINTS\n",nb,nj));
+      DO(debugN ("%d BODIES, %d JOINTS\n",nb,nj));
     }
   }
 
   /*
-  printf ("creating world\n");
+  debugN ("creating world\n");
   dWorldID w = dWorldCreate();
   checkWorld (w);
-  printf ("creating body\n");
+  debugN ("creating body\n");
   dBodyID b1 = dBodyCreate (w);
   checkWorld (w);
-  printf ("creating body\n");
+  debugN ("creating body\n");
   dBodyID b2 = dBodyCreate (w);
   checkWorld (w);
-  printf ("creating joint\n");
+  debugN ("creating joint\n");
   dJointID j = dJointCreateBall (w);
   checkWorld (w);
-  printf ("attaching joint\n");
+  debugN ("attaching joint\n");
   dJointAttach (j,b1,b2);
   checkWorld (w);
-  printf ("destroying joint\n");
+  debugN ("destroying joint\n");
   dJointDestroy (j);
   checkWorld (w);
-  printf ("destroying body\n");
+  debugN ("destroying body\n");
   dBodyDestroy (b1);
   checkWorld (w);
-  printf ("destroying body\n");
+  debugN ("destroying body\n");
   dBodyDestroy (b2);
   checkWorld (w);
-  printf ("destroying world\n");
+  debugN ("destroying world\n");
   dWorldDestroy (w);
   */
 }

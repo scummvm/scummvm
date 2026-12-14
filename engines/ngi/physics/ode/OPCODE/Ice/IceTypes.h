@@ -51,8 +51,8 @@
 	typedef unsigned short		uword;		//!< sizeof(uword)	must be 2
 	typedef signed int			sdword;		//!< sizeof(sdword)	must be 4
 	typedef unsigned int		udword;		//!< sizeof(udword)	must be 4
-	typedef signed __int64		sqword;		//!< sizeof(sqword)	must be 8
-	typedef unsigned __int64	uqword;		//!< sizeof(uqword)	must be 8
+	typedef int64				sqword;		//!< sizeof(sqword)	must be 8
+	typedef uint64				uqword;		//!< sizeof(uqword)	must be 8
 	typedef float				float32;	//!< sizeof(float32)	must be 4
 	typedef double				float64;	//!< sizeof(float64)	must be 4
 
@@ -125,7 +125,7 @@
 
 	#define ONE_OVER_RAND_MAX		(1.0f / float(RAND_MAX))	//!< Inverse of the max possible value returned by rand()
 
-	typedef int					(__stdcall* PROC)();			//!< A standard procedure call.
+	typedef int					(*PROC)();			//!< A standard procedure call.
 	typedef bool				(*ENUMERATION)(udword value, udword param, udword context);	//!< ICE standard enumeration call
 	typedef	void**				VTABLE;							//!< A V-Table.
 
@@ -148,12 +148,5 @@
 	#define		XOR		^										//!< ...
 
 	#define		QUADRAT(x)		((x)*(x))						//!< Returns x square
-
-#ifdef _WIN32
-#   define srand48(x) srand((unsigned int) (x))
-#	define srandom(x) srand((unsigned int) (x))
-#	define random()   ((double) rand())
-#   define drand48()  ((double) (((double) rand()) / ((double) RAND_MAX)))
-#endif
 
 #endif // __ICETYPES_H__

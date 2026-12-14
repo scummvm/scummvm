@@ -33,6 +33,10 @@ TODO
 #include "engines/ngi/physics/ode/include/ode/common.h"
 #include "engines/ngi/physics/ode/include/ode/timer.h"
 
+#include "common/debug.h"
+#include "common/str.h"
+#include "common/system.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -41,168 +45,15 @@ namespace ODE {
 #define ALLOCA dALLOCA16
 
 //****************************************************************************
-// implementation for windows based on the multimedia performance counter.
-
-#ifdef WIN32
-
-} // End of namespace ODE
-} // End of namespace NGI
-
-#include "windows.h"
-
-namespace NGI {
-namespace ODE {
-
+// implementation based on the millisecond clock of the backend (OSystem::getMillis):
+// cc[1] is the seconds part and cc[0] the microseconds part of the count
 
 static inline void getClockCount (unsigned long cc[2])
 {
-  LARGE_INTEGER a;
-  QueryPerformanceCounter (&a);
-  cc[0] = a.LowPart;
-  cc[1] = a.HighPart;
+  uint32 ms = g_system->getMillis (true);
+  cc[1] = ms / 1000;
+  cc[0] = (ms % 1000) * 1000;
 }
-
-
-static inline void serialize()
-{
-}
-
-
-static inline double loadClockCount (unsigned long cc[2])
-{
-  LARGE_INTEGER a;
-  a.LowPart = cc[0];
-  a.HighPart = cc[1];
-  return double(a.QuadPart);
-}
-
-
-double dTimerResolution()
-{
-  return 1.0/dTimerTicksPerSecond();
-}
-
-
-double dTimerTicksPerSecond()
-{
-  static int query=0;
-  static double hz=0.0;
-  if (!query) {
-    LARGE_INTEGER a;
-    QueryPerformanceFrequency (&a);
-    hz = double(a.QuadPart);
-    query = 1;
-  }
-  return hz;
-}
-
-#endif
-
-//****************************************************************************
-// implementation based on the pentium time stamp counter. the timer functions
-// can be serializing or non-serializing. serializing will ensure that all
-// instructions have executed and data has been written back before the cpu
-// time stamp counter is read. the CPUID instruction is used to serialize.
-
-#if defined(PENTIUM) && !defined(WIN32)
-
-// we need to know the clock rate so that the timing function can report
-// accurate times. this number only needs to be set accurately if we're
-// doing performance tests and care about real-world time numbers - otherwise,
-// just ignore this. i have not worked out how to determine this number
-// automatically yet.
-
-#define PENTIUM_HZ (500e6)
-
-
-static inline void getClockCount (unsigned long cc[2])
-{
-  asm volatile (
-	"rdtsc\n"
-	"movl %%eax,(%%esi)\n"
-	"movl %%edx,4(%%esi)\n"
-	: : "S" (cc) : "%eax","%edx","cc","memory");
-}
-
-
-static inline void serialize()
-{
-  asm volatile (
-	"mov $0,%%eax\n"
-	"cpuid\n"
-	: : : "%eax","%ebx","%ecx","%edx","cc","memory");
-}
-
-
-static inline double loadClockCount (unsigned long a[2])
-{
-  double ret;
-  asm volatile ("fildll %1; fstpl %0" : "=m" (ret) : "m" (a[0]) :
-		"cc","memory");
-  return ret;
-}
-
-
-double dTimerResolution()
-{
-  return 1.0/PENTIUM_HZ;
-}
-
-
-double dTimerTicksPerSecond()
-{
-  return PENTIUM_HZ;
-}
-
-#endif
-
-//****************************************************************************
-// otherwise, do the implementation based on gettimeofday().
-
-#if !defined(PENTIUM) && !defined(WIN32)
-
-#ifndef macintosh
-
-} // End of namespace ODE
-} // End of namespace NGI
-
-#include <sys/time.h>
-#include <unistd.h>
-
-namespace NGI {
-namespace ODE {
-
-
-
-static inline void getClockCount (unsigned long cc[2])
-{
-  struct timeval tv;
-  gettimeofday (&tv,0);
-  cc[0] = tv.tv_usec;
-  cc[1] = tv.tv_sec;
-}
-
-#else // macintosh
-
-} // End of namespace ODE
-} // End of namespace NGI
-
-#include <MacTypes.h>
-#include <Timer.h>
-
-namespace NGI {
-namespace ODE {
-
-
-static inline void getClockCount (unsigned long cc[2])
-{
-  UnsignedWide ms;
-  Microseconds (&ms);
-  cc[1] = ms.lo / 1000000;
-  cc[0] = ms.lo - ( cc[1] * 1000000 );
-}
-
-#endif
 
 
 static inline void serialize()
@@ -238,8 +89,6 @@ double dTimerTicksPerSecond()
 {
   return 1000000;
 }
-
-#endif
 
 //****************************************************************************
 // stop watches
@@ -341,38 +190,30 @@ void dTimerEnd()
 //****************************************************************************
 // print report
 
-static void fprintDoubleWithPrefix (FILE *f, double a, const char *fmt)
+static Common::String formatDoubleWithPrefix (double a, const char *fmt)
 {
   if (a >= 0.999999) {
-    fprintf (f,fmt,a);
-    return;
+    return Common::String::format (fmt,a);
   }
   a *= 1000.0;
   if (a >= 0.999999) {
-    fprintf (f,fmt,a);
-    fprintf (f,"m");
-    return;
+    return Common::String::format (fmt,a) + "m";
   }
   a *= 1000.0;
   if (a >= 0.999999) {
-    fprintf (f,fmt,a);
-    fprintf (f,"u");
-    return;
+    return Common::String::format (fmt,a) + "u";
   }
   a *= 1000.0;
-  fprintf (f,fmt,a);
-  fprintf (f,"n");
+  return Common::String::format (fmt,a) + "n";
 }
 
 
-void dTimerReport (FILE *fout, int average)
+void dTimerReport (int average)
 {
   int i;
   size_t maxl;
   double ccunit = 1.0/dTimerTicksPerSecond();
-  fprintf (fout,"\nTimer Report (");
-  fprintDoubleWithPrefix (fout,ccunit,"%.2f ");
-  fprintf (fout,"s resolution)\n------------\n");
+  debug ("\nTimer Report (%ss resolution)\n------------",formatDoubleWithPrefix (ccunit,"%.2f ").c_str());
   if (num < 1) return;
 
   // get maximum description length
@@ -410,16 +251,16 @@ void dTimerReport (FILE *fout, int average)
       t = total;
       p = 100.0;
     }
-    fprintf (fout,"%-*s %7.2fms %6.2f%%",(int)maxl,event[i].description,
-	     t*ccunit * 1000.0, p);
+    Common::String line = Common::String::format ("%-*s %7.2fms %6.2f%%",(int)maxl,event[i].description,
+						   t*ccunit * 1000.0, p);
     if (average && i < (num-1)) {
-      fprintf (fout,"  (avg %7.2fms %6.2f%%)",
-	       (event[i].total_t / event[i].count)*ccunit * 1000.0,
-	       event[i].total_p / event[i].count);
+      line += Common::String::format ("  (avg %7.2fms %6.2f%%)",
+				      (event[i].total_t / event[i].count)*ccunit * 1000.0,
+				      event[i].total_p / event[i].count);
     }
-    fprintf (fout,"\n");
+    debug ("%s",line.c_str());
   }
-  fprintf (fout,"\n");
+  debug ("%s","");
 }
 
 } // End of namespace ODE

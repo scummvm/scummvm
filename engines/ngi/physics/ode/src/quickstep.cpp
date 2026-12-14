@@ -32,6 +32,10 @@
 #include "lcp.h"
 #include "util.h"
 
+#include "common/debug.h"
+
+#include "common/debug.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -228,7 +232,7 @@ static void CG_LCP (int m, int nb, dRealMutablePtr J, int *jb, dxBody * const *b
 		// we must check for convergence, otherwise rho will go to 0 if
 		// we get an exact solution, which will introduce NaNs into the equations.
 		if (rho < 1e-10) {
-			printf ("CG returned at iteration %d\n",iteration);
+			debugN ("CG returned at iteration %d\n",iteration);
 			break;
 		}
 		
@@ -256,7 +260,7 @@ static void CG_LCP (int m, int nb, dRealMutablePtr J, int *jb, dxBody * const *b
 	multiply_J_invM_JT (m,nb,J,iMJ,jb,cfm,fc,lambda,r);
 	dReal error = 0;
 	for (i=0; i<m; i++) error += dFabs(r[i] - b[i]);
-	printf ("lambda error = %10.6e\n",error);
+	debugN ("lambda error = %10.6e\n",error);
 #endif
 }
 
@@ -757,7 +761,7 @@ void dxQuickStepper (dxWorld *world, dxBody * const *body, int nb,
 	multiply_J (m,J,jb,vel,tmp);
 	dReal error = 0;
 	for (i=0; i<m; i++) error += dFabs(tmp[i]);
-	printf ("velocity error = %10.6e\n",error);
+	debugN ("velocity error = %10.6e\n",error);
 #endif
 
 	// update the position and orientation from the new linear/angular velocity

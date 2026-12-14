@@ -24,6 +24,9 @@
 #include "engines/ngi/physics/ode/include/ode/misc.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 
+#include "common/debug.h"
+#include "common/str.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -80,13 +83,14 @@ dReal dRandReal()
 //****************************************************************************
 // matrix utility stuff
 
-void dPrintMatrix (const dReal *A, int n, int m, const char *fmt, FILE *f)
+void dPrintMatrix (const dReal *A, int n, int m, const char *fmt)
 {
   int i,j;
   int skip = dPAD(m);
   for (i=0; i<n; i++) {
-    for (j=0; j<m; j++) fprintf (f,fmt,A[i*skip+j]);
-    fprintf (f,"\n");
+    Common::String line;
+    for (j=0; j<m; j++) line += Common::String::format (fmt,A[i*skip+j]);
+    debug ("%s",line.c_str());
   }
 }
 

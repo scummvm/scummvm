@@ -25,12 +25,16 @@
 
 #include "engines/ngi/physics/ode/include/ode/common.h"
 
+namespace Common {
+class WriteStream;
+}
+
 namespace NGI {
 namespace ODE {
 
 
 
-void dWorldExportDIF (dWorldID w, FILE *file, const char *world_name);
+void dWorldExportDIF (dWorldID w, Common::WriteStream *file, const char *world_name);
 
 } // End of namespace ODE
 } // End of namespace NGI

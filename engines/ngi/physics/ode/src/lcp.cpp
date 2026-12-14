@@ -112,6 +112,8 @@ submatrix of A. there are two ways we could arrange the rows/columns in AC.
 #include "lcp.h"
 #include "engines/ngi/physics/ode/include/ode/matrix.h"
 #include "engines/ngi/physics/ode/include/ode/misc.h"
+
+#include "common/debug.h"
 #include "mat.h"		// for testing
 #include "engines/ngi/physics/ode/include/ode/timer.h"		// for testing
 
@@ -269,8 +271,8 @@ static void checkFactorization (ATYPE A, dReal *_L, dReal *_d,
   }
   dMatrix A2 = A1.select (nC,C,nC,C);
 
-  // printf ("A1=\n"); A1.print(); printf ("\n");
-  // printf ("A2=\n"); A2.print(); printf ("\n");
+  // debugN ("A1=\n"); A1.print(); debugN ("\n");
+  // debugN ("A2=\n"); A2.print(); debugN ("\n");
 
   // compute A3 = L*D*L'
   dMatrix L (nC,nC,_L,nskip,1);
@@ -280,9 +282,9 @@ static void checkFactorization (ATYPE A, dReal *_L, dReal *_d,
   for (i=0; i<nC; i++) L(i,i) = 1;
   dMatrix A3 = L * D * L.transpose();
 
-  // printf ("L=\n"); L.print(); printf ("\n");
-  // printf ("D=\n"); D.print(); printf ("\n");
-  // printf ("A3=\n"); A2.print(); printf ("\n");
+  // debugN ("L=\n"); L.print(); debugN ("\n");
+  // debugN ("D=\n"); D.print(); debugN ("\n");
+  // debugN ("A3=\n"); A2.print(); debugN ("\n");
 
   // compare A2 and A3
   dReal diff = A2.maxDifference (A3);
@@ -760,7 +762,7 @@ dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
 	i2 = dRandInt(n-nub)+nub;
       }
       while (i1 > i2); 
-      //printf ("--> %d %d\n",i1,i2);
+      //debugN ("--> %d %d\n",i1,i2);
       swapProblem (A,x,b,w,lo,hi,p,state,findex,n,i1,i2,nskip,0);
     }
   }
@@ -809,11 +811,11 @@ dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
   // print info about indexes
   /*
   for (k=0; k<n; k++) {
-    if (k<nub) printf ("C");
-    else if (lo[k]==-dInfinity && hi[k]==dInfinity) printf ("c");
-    else printf (".");
+    if (k<nub) debugN ("C");
+    else if (lo[k]==-dInfinity && hi[k]==dInfinity) debugN ("c");
+    else debugN (".");
   }
-  printf ("\n");
+  debugN ("\n");
   */
 }
 
@@ -1286,7 +1288,7 @@ void dSolveLCP (int n, dReal *A, dReal *x, dReal *b,
 
 	//static char* cmdstring[8] = {0,"->C","->NL","->NH","N->C",
 	//			     "C->NL","C->NH"};
-	//printf ("cmd=%d (%s), si=%d\n",cmd,cmdstring[cmd],(cmd>3) ? si : i);
+	//debugN ("cmd=%d (%s), si=%d\n",cmd,cmdstring[cmd],(cmd>3) ? si : i);
 
 	// if s <= 0 then we've got a problem. if we just keep going then
 	// we're going to get stuck in an infinite loop. instead, just cross
@@ -1357,7 +1359,7 @@ void dTestSolveLCP()
   int n = 100;
   int i,nskip = dPAD(n);
   const dReal tol = REAL(1e-9);
-  printf ("dTestSolveLCP()\n");
+  debugN ("dTestSolveLCP()\n");
 
   dReal *A = (dReal*) ALLOCA (n*nskip*sizeof(dReal));
   dReal *x = (dReal*) ALLOCA (n*sizeof(dReal));
@@ -1434,7 +1436,7 @@ void dTestSolveLCP()
     dMultiply0 (tmp1,A,x,n,n,1);
     for (i=0; i<n; i++) tmp2[i] = b[i] + w[i];
     dReal diff = dMaxDifference (tmp1,tmp2,n,1);
-    // printf ("\tA*x = b+w, maximum difference = %.6e - %s (1)\n",diff,
+    // debugN ("\tA*x = b+w, maximum difference = %.6e - %s (1)\n",diff,
     //	    diff > tol ? "FAILED" : "passed");
     if (diff > tol) dDebug (0,"A*x = b+w, maximum difference = %.6e",diff);
     int n1=0,n2=0,n3=0;
@@ -1455,8 +1457,8 @@ void dTestSolveLCP()
     }
 
     // pacifier
-    printf ("passed: NL=%3d NH=%3d C=%3d   ",n1,n2,n3);
-    printf ("time=%10.3f ms  avg=%10.4f\n",time * 1000.0,average);
+    debugN ("passed: NL=%3d NH=%3d C=%3d   ",n1,n2,n3);
+    debugN ("time=%10.3f ms  avg=%10.4f\n",time * 1000.0,average);
   }
 }
 

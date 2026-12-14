@@ -27,6 +27,9 @@
 #include "engines/ngi/physics/ode/include/ode/memory.h"
 #include "mat.h"
 
+#include "common/debug.h"
+#include "common/str.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -211,11 +214,12 @@ void dMatrix::makeRandom (dReal range)
 }
 
 
-void dMatrix::print (const char *fmt, FILE *f)
+void dMatrix::print (const char *fmt)
 {
   for (int i=0; i<n; i++) {
-    for (int j=0; j<m; j++) fprintf (f,fmt,data[i*m+j]);
-    fprintf (f,"\n");
+    Common::String line;
+    for (int j=0; j<m; j++) line += Common::String::format (fmt,data[i*m+j]);
+    debug ("%s",line.c_str());
   }
 }
 

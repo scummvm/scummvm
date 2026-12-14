@@ -36,7 +36,7 @@
 		inline_			udword				GetNodeSize()	const	{ return SIZEOFOBJECT;				}	\
 																											\
 						volume				mAABB;															\
-						uintptr_t				mData;
+						uintptr				mData;
 
 	//! Common interface for a node of a no-leaf tree
 	#define IMPLEMENT_NOLEAF_NODE(base_class, volume)														\
@@ -56,8 +56,8 @@
 		inline_			udword				GetNodeSize()		const	{ return SIZEOFOBJECT;			}	\
 																											\
 						volume				mAABB;															\
-						uintptr_t				mPosData;														\
-						uintptr_t				mNegData;
+						uintptr				mPosData;														\
+						uintptr				mNegData;
 
 	class OPCODE_API AABBCollisionNode
 	{

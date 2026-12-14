@@ -11,20 +11,29 @@
 // Precompiled Header
 #include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
 
+#include "common/random.h"
+#include "common/str.h"
+
 namespace NGI {
 namespace ODE {
 
 
 using namespace IceCore;
 
+static Common::RandomSource &randomSource()
+{
+	static Common::RandomSource rnd("opcode");
+	return rnd;
+}
+
 void IceCore::	SRand(udword seed)
 {
-	srand(seed);
+	randomSource().setSeed(seed);
 }
 
 udword IceCore::Rand()
 {
-	return rand();
+	return randomSource().getRandomNumber(RAND_MAX);
 }
 
 

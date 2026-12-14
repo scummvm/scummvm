@@ -4,28 +4,16 @@
 #ifndef _ODE_CONFIG_H_
 #define _ODE_CONFIG_H_
 
-/* standard system headers */
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
-#include <string.h>
-#include <stdarg.h>
+/* ScummVM system headers: the integer types come from there too */
+#include "common/scummsys.h"
+
 #include <float.h>
-#include <stdint.h>
 
 namespace NGI {
 namespace ODE {
 
-/* integer types */
-typedef signed char int8;
-typedef unsigned char uint8;
-typedef short int16;
-typedef unsigned short uint16;
-typedef int int32;
-typedef unsigned int uint32;
-
 /* an integer type that we can safely cast a pointer to and from without loss of bits */
-typedef uintptr_t intP;
+typedef uintptr intP;
 
 } // End of namespace ODE
 } // End of namespace NGI

@@ -31,6 +31,8 @@
 #include "lcp.h"
 #include "util.h"
 
+#include "common/debug.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -51,6 +53,8 @@ namespace ODE {
 
 #ifdef COMPARE_METHODS
 #include "testing.h"
+
+#include "common/debug.h"
 dMatrixComparison comparator;
 #endif
 
@@ -475,7 +479,7 @@ void dInternalStepIsland_x1 (dxWorld *world, dxBody * const *body, int nb,
     dMultiply0 (tmp1,J,vnew,m,n6,1);
     dReal err = 0;
     for (i=0; i<m; i++) err += dFabs(tmp1[i]-c[i]);
-    printf ("%.6e\n",err);
+    debugN ("%.6e\n",err);
   }
   else {
     // no constraints

@@ -38,6 +38,9 @@
 #include "joint.h"
 #include "collision_kernel.h"
 
+#include "common/str.h"
+#include "common/stream.h"
+
 namespace NGI {
 namespace ODE {
 
@@ -45,8 +48,18 @@ namespace ODE {
 //***************************************************************************
 // utility
 
+static void writeFormat (Common::WriteStream *file, const char *fmt, ...) GCC_PRINTF(2, 3);
+
+static void writeFormat (Common::WriteStream *file, const char *fmt, ...)
+{
+	va_list ap;
+	va_start (ap,fmt);
+	file->writeString (Common::String::vformat (fmt,ap));
+	va_end (ap);
+}
+
 struct PrintingContext {
-	FILE *file;		// file to write to
+	Common::WriteStream *file;		// file to write to
 	int precision;		// digits of precision to print
 	int indent;		// number of levels of indent
 
@@ -63,27 +76,27 @@ struct PrintingContext {
 
 void PrintingContext::printIndent()
 {
-	for (int i=0; i<indent; i++) fputc ('\t',file);
+	for (int i=0; i<indent; i++) file->writeByte ('\t');
 }
 
 
 void PrintingContext::print (const char *name, int x)
 {
 	printIndent();
-	fprintf (file,"%s = %d,\n",name,x);
+	writeFormat (file,"%s = %d,\n",name,x);
 }
 
 
 void PrintingContext::printReal (dReal x)
 {
 	if (x==dInfinity) {
-		fprintf (file,"inf");
+		writeFormat (file,"inf");
 	}
 	else if (x==-dInfinity) {
-		fprintf (file,"-inf");
+		writeFormat (file,"-inf");
 	}
 	else {
-		fprintf (file,"%.*g",precision,x);
+		writeFormat (file,"%.*g",precision,x);
 	}
 }
 
@@ -91,21 +104,21 @@ void PrintingContext::printReal (dReal x)
 void PrintingContext::print (const char *name, dReal x)
 {
 	printIndent();
-	fprintf (file,"%s = ",name);
+	writeFormat (file,"%s = ",name);
 	printReal (x);
-	fprintf (file,",\n");
+	writeFormat (file,",\n");
 }
 
 
 void PrintingContext::print (const char *name, const dReal *x, int n)
 {
 	printIndent();
-	fprintf (file,"%s = {",name);
+	writeFormat (file,"%s = {",name);
 	for (int i=0; i<n; i++) {
 		printReal (x[i]);
-		if (i < n-1) fputc (',',file);
+		if (i < n-1) file->writeByte (',');
 	}
-	fprintf (file,"},\n");
+	writeFormat (file,"},\n");
 }
 
 
@@ -113,10 +126,10 @@ void PrintingContext::print (const char *name, const char *x)
 {
 	printIndent();
 	if (x) {
-		fprintf (file,"%s = \"%s\",\n",name,x);
+		writeFormat (file,"%s = \"%s\",\n",name,x);
 	}
 	else {
-		fprintf (file,"%s\n",name);
+		writeFormat (file,"%s\n",name);
 	}
 }
 
@@ -140,7 +153,7 @@ static void printLimot (PrintingContext &c, dxJointLimitMotor &limot, int num)
 {
 	if (num >= 0) {
 		c.printIndent();
-		fprintf (c.file,"limit%d = {\n",num);
+		writeFormat (c.file,"limit%d = {\n",num);
 	}
 	else {
 		c.print ("limit = {");
@@ -160,7 +173,7 @@ static void printLimot (PrintingContext &c, dxJointLimitMotor &limot, int num)
 
 	if (num >= 0) {
 		c.printIndent();
-		fprintf (c.file,"motor%d = {\n",num);
+		writeFormat (c.file,"motor%d = {\n",num);
 	}
 	else {
 		c.print ("motor = {");
@@ -298,7 +311,7 @@ static void printAMotor (PrintingContext &c, dxJoint *j)
 	c.print ("num",a->num);
 	c.print ("mode",a->mode);
 	c.printIndent();
-	fprintf (c.file,"rel = {%d,%d,%d},\n",a->rel[0],a->rel[1],a->rel[2]);
+	writeFormat (c.file,"rel = {%d,%d,%d},\n",a->rel[0],a->rel[1],a->rel[2]);
 	c.print ("axis1",a->axis[0]);
 	c.print ("axis2",a->axis[1]);
 	c.print ("axis3",a->axis[2]);
@@ -393,12 +406,12 @@ static void printGeom (PrintingContext &c, dxGeom *g)
 	unsigned long category = dGeomGetCategoryBits (g);
 	if (category != (unsigned long)(~0)) {
 		c.printIndent();
-		fprintf (c.file,"category_bits = %lu\n",category);
+		writeFormat (c.file,"category_bits = %lu\n",category);
 	}
 	unsigned long collide = dGeomGetCollideBits (g);
 	if (collide != (unsigned long)(~0)) {
 		c.printIndent();
-		fprintf (c.file,"collide_bits = %lu\n",collide);
+		writeFormat (c.file,"collide_bits = %lu\n",collide);
 	}
 	if (!dGeomIsEnabled (g)) {
 		c.print ("disabled",1);
@@ -417,7 +430,7 @@ static void printGeom (PrintingContext &c, dxGeom *g)
 //***************************************************************************
 // world
 
-void dWorldExportDIF (dWorldID w, FILE *file, const char *prefix)
+void dWorldExportDIF (dWorldID w, Common::WriteStream *file, const char *prefix)
 {
 	PrintingContext c;
 	c.file = file;
@@ -428,7 +441,7 @@ void dWorldExportDIF (dWorldID w, FILE *file, const char *prefix)
 #endif
 	c.indent = 1;
 
-	fprintf (file,"-- Dynamics Interchange Format v0.1\n\n%sworld = dynamics.world {\n",prefix);
+	writeFormat (file,"-- Dynamics Interchange Format v0.1\n\n%sworld = dynamics.world {\n",prefix);
 	c.print ("gravity",w->gravity);
 	c.print ("ODE = {");
 	c.indent++;
@@ -440,30 +453,30 @@ void dWorldExportDIF (dWorldID w, FILE *file, const char *prefix)
 	c.print ("angular_threshold",w->adis.angular_threshold);
 	c.print ("idle_time",w->adis.idle_time);
 	c.print ("idle_steps",w->adis.idle_steps);
-	fprintf (file,"\t\t},\n\t},\n}\n");
+	writeFormat (file,"\t\t},\n\t},\n}\n");
 	c.indent -= 3;
 
 	// bodies
 	int num = 0;
-	fprintf (file,"%sbody = {}\n",prefix);
+	writeFormat (file,"%sbody = {}\n",prefix);
 	for (dxBody *b=w->firstbody; b; b=(dxBody*)b->next) {
 		b->tag = num;
-		fprintf (file,"%sbody[%d] = dynamics.body {\n\tworld = %sworld,\n",prefix,num,prefix);
+		writeFormat (file,"%sbody[%d] = dynamics.body {\n\tworld = %sworld,\n",prefix,num,prefix);
 		c.indent++;
 		c.print ("pos",b->pos);
 		c.print ("q",b->q,4);
 		c.print ("lvel",b->lvel);
 		c.print ("avel",b->avel);
 		c.print ("mass",b->mass.mass);
-		fprintf (file,"\tI = {{");
+		writeFormat (file,"\tI = {{");
 		for (int i=0; i<3; i++) {
 			for (int j=0; j<3; j++) {
 				c.printReal (b->mass.I[i*4+j]);
-				if (j < 2) fputc (',',file);
+				if (j < 2) file->writeByte (',');
 			}
-			if (i < 2) fprintf (file,"},{");
+			if (i < 2) writeFormat (file,"},{");
 		}
-		fprintf (file,"}},\n");
+		writeFormat (file,"}},\n");
 		c.printNonzero ("com",b->mass.c);
 		c.print ("ODE = {");
 		c.indent++;
@@ -509,17 +522,17 @@ void dWorldExportDIF (dWorldID w, FILE *file, const char *prefix)
 
 	// joints
 	num = 0;
-	fprintf (file,"%sjoint = {}\n",prefix);
+	writeFormat (file,"%sjoint = {}\n",prefix);
 	for (dxJoint *j=w->firstjoint; j; j=(dxJoint*)j->next) {
 		c.indent++;
 		const char *name = getJointName (j);
-		fprintf (file,
+		writeFormat (file,
 			"%sjoint[%d] = dynamics.%s_joint {\n"
 			"\tworld = %sworld,\n"
 			"\tbody = {%sbody[%d]"
 			,prefix,num,name,prefix,prefix,j->node[0].body->tag);
-		if (j->node[1].body) fprintf (file,",%sbody[%d]",prefix,j->node[1].body->tag);
-		fprintf (file,"},\n");
+		if (j->node[1].body) writeFormat (file,",%sbody[%d]",prefix,j->node[1].body->tag);
+		writeFormat (file,"},\n");
 		switch (j->vtable->typenum) {
 			case dJointTypeBall: printBall (c,j); break;
 			case dJointTypeHinge: printHinge (c,j); break;
