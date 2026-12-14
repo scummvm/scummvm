@@ -2894,9 +2894,10 @@ struct RayBox {
 	double bottom;
 };
 
-static RayBox g_rayLeft = { -84.0, 25.0, 32.0, 68.0 };
-static RayBox g_rayRight = { -54.0, 25.0, 72.0, 68.0 };
-static RayBox g_rayDown = { -54.0, -65.0, 52.0, 68.0 };
+// set by the constructors of CLoc4Sniper and CLoc5Rocketer
+static RayBox g_rayLeft;
+static RayBox g_rayRight;
+static RayBox g_rayDown;
 
 static CFloatRect rayRect(const RayBox &box) {
 	return CFloatRect(box.left, box.top, box.right, box.bottom);
@@ -3715,6 +3716,298 @@ int CLoc5Sceleton::handleMessage(Command *cmd, int parId) {
 CLoc5Jumper::CLoc5Jumper() {
 	g_dobermanLift = 35;
 	_abortFrame = 2;
+}
+
+// ---- CLoc5DelaySwitch ----
+
+// CLoc5DelaySwitch_ctor (411420)
+CLoc5DelaySwitch::CLoc5DelaySwitch() {
+}
+
+// CLoc5DelaySwitch_vf5 (411510)
+int CLoc5DelaySwitch::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_delay = Serializable_getInt(node, "m_nDelay");
+	_activated = Serializable_getInt(node, "m_bActivated");
+
+	if (flag) {
+		GameVar *event = findSubVar(node, "EXCOMMAND", "m_Event");
+
+		if (event)
+			ExCommand_initFromXml(&_event, event);
+	}
+
+	return _activated;
+}
+
+// CLoc5DelaySwitch_vf13 (411630)
+int CLoc5DelaySwitch::postLoad() {
+	_countdown = _delay;
+
+	return 1;
+}
+
+// CLoc5DelaySwitch_vf6 (411660)
+int CLoc5DelaySwitch::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd == 17 && (cmd->_messageNum == 100 || cmd->_messageNum == 105)) {
+		_activated = 1;
+
+		return 1;
+	}
+
+	return 0;
+}
+
+// CLoc5DelaySwitch_vf8 (4116A0)
+int CLoc5DelaySwitch::update(int ms) {
+	if (_activated) {
+		if (_countdown <= 0) {
+			_event._excFlags &= ~2;
+			getCurrentScene()->handleMessage(&_event, 0);
+			_activated = 0;
+			_countdown = _delay;
+
+			return _countdown;
+		}
+
+		_countdown -= ms;
+
+		return _countdown;
+	}
+
+	return _activated;
+}
+
+// ---- CLoc5TetrisController ----
+
+// CLoc5TetrisController_vf5 (4118D0)
+int CLoc5TetrisController::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_maxStackHeight = Serializable_getInt(node, "m_nMaxStackHeight");
+
+	GameVar *ids = findSubVar(node, "IntArray", "m_anSourceIds");
+
+	// guard: the node may be missing
+	if (ids) {
+		for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj)
+			_sourceIds.push_back(child->getAttrAsInt("nId"));
+	}
+
+	return 0;
+}
+
+// CLoc5TetrisController_vf13 (411B90)
+int CLoc5TetrisController::postLoad() {
+	_heights.clear();
+	_heights.resize(_sourceIds.size());
+
+	for (uint i = 0; i < _heights.size(); i++)
+		_heights[i] = 0;
+
+	return 1;
+}
+
+// CLoc5TetrisController_vf6 (411D40)
+int CLoc5TetrisController::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd == 17 && _id == (uint16)cmd->_parentId) {
+		if (cmd->_messageNum == 100) {
+			pickNextPiece();
+
+			return 1;
+		}
+
+		if (cmd->_messageNum == 106) {
+			spawnPiece();
+			pickNextPiece();
+
+			return 1;
+		}
+	}
+
+	return 0;
+}
+
+// CLoc5TetrisController_postPieceCommand (411EF0)
+void CLoc5TetrisController::postPieceCommand(int flag) {
+	Command *cmd = new Command();
+
+	cmd->_cmd = 17;
+	cmd->_messageNum = 100;
+
+	// guard: the index of the piece may be out of the array
+	if ((uint)_current < _sourceIds.size())
+		cmd->_parentId = (uint16)_sourceIds[_current];
+
+	cmd->_invId = flag ? _id : 0;
+	cmd->_excFlags |= 2;
+	cmd->postMessage();
+}
+
+// CLoc5TetrisController_spawnPiece (411EE0)
+void CLoc5TetrisController::spawnPiece() {
+	postPieceCommand(0);
+}
+
+// CLoc5TetrisController_pickNextPiece (411D90)
+void CLoc5TetrisController::pickNextPiece() {
+	const int count = _heights.size();
+
+	if (count <= 0)
+		return;
+
+	int checked = 0;
+
+	for (; checked < count; checked++) {
+		if (_heights[checked] < _maxStackHeight)
+			break;
+
+		if (checked == count - 1)
+			return;
+	}
+
+	// rand() twice, the first value only decides a sign that never happens
+	for (;;) {
+		const int last = (int)_sourceIds.size() - 1;
+
+		g_ngi->_rnd.getRandomNumber(32767);
+		_current = (int)((double)g_ngi->_rnd.getRandomNumber(32767) * (double)last * 0.000030518509 + 0.5);
+
+		// guard: the index must be inside the stacks
+		if (_current < 0 || _current >= count)
+			_current = 0;
+
+		const int index = _current;
+
+		_heights[index]++;
+
+		if (!index || ABS(_heights[index - 1] - _heights[index]) <= 2) {
+			if (last == index || ABS(_heights[index + 1] - _heights[index]) <= 2) {
+				if (_heights[index] <= _maxStackHeight)
+					break;
+			}
+		}
+
+		_heights[index]--;
+	}
+
+	postPieceCommand(1);
+}
+
+// ---- CLoc5PairedShooterController ----
+
+// CLoc5PairedShooterController_vf5 (412080)
+int CLoc5PairedShooterController::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_idFirst = Serializable_getInt(node, "m_nIdFirst");
+	_idSecond = Serializable_getInt(node, "m_nIdSecond");
+	_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
+
+	return _attackDelayMax;
+}
+
+// CLoc5PairedShooterController_fireNext (4121C0)
+void CLoc5PairedShooterController::fireNext() {
+	Command *cmd = new Command();
+
+	cmd->_cmd = 17;
+	cmd->_messageNum = 100;
+	cmd->_parentId = (cmd->_parentId & ~0xFFFF) | (uint16)_idFirst;
+	cmd->_invId = 50;
+
+	Command *copy = new Command(cmd);
+
+	cmd->postMessage();
+	copy->postMessage();
+}
+
+// CLoc5PairedShooterController_vf8 (412160)
+int CLoc5PairedShooterController::update(int ms) {
+	if (_countdown <= 0) {
+		fireNext();
+
+		const int second = _idSecond;
+
+		_idSecond = _idFirst;
+		_idFirst = second;
+		_countdown = _attackDelayMax;
+
+		return second;
+	}
+
+	_countdown -= ms;
+
+	return _countdown;
+}
+
+// ---- CLoc5FinalTrigger ----
+
+// CLoc5FinalTrigger_vf5 (412400)
+int CLoc5FinalTrigger::serialize(GameVar *node, int save, int flag) {
+	CDialogTrigger::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_outroAviName = Serializable_getString(node, "m_sOutroAviName");
+
+	return 0;
+}
+
+// CLoc5FinalTrigger_vf6 (412470)
+int CLoc5FinalTrigger::handleMessage(Command *msg, int parId) {
+	if (msg == &_event) {
+		Command *cmd = new Command();
+
+		cmd->_cmd = 17;
+		cmd->_messageNum = 200;
+		cmd->_parentId = (cmd->_parentId & ~0xFFFF) | (uint16)Scene_getId(getCurrentScene());
+		cmd->_excFlags |= 2;
+		cmd->postMessage();
+
+		return 1;
+	}
+
+	if (msg->_messageNum == 200 && _movie) {
+		getProject()->enterScene(10100);
+		getProject()->enterScene(6426);
+
+		return 1;
+	}
+
+	return CDialogTrigger::handleMessage(msg, parId);
+}
+
+// CLoc5FinalTrigger_vf8 (412570)
+int CLoc5FinalTrigger::update(int ms) {
+	const int state = CDialogSequence_getState(_dialog);
+
+	if (state == 1) {
+		CDialogSequence_update(_dialog);
+
+		return 0;
+	}
+
+	if (state == 2) {
+		getProject()->_lockFlag = 0;
+		_movie = new CMoviePlayer(_outroAviName, 1);
+		_event._excFlags &= ~2;
+		_movie->_onEnd = &_event;
+		getProject()->pushModal(_movie, 0);
+	}
+
+	return CHeroTrigger::update(ms);
 }
 
 } // End of namespace Lostpilots

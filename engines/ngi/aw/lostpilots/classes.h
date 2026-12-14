@@ -1902,6 +1902,13 @@ public:
 class CLoc5DelaySwitch : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _delay = 0;		// +272
+	int _countdown = 0;		// +276
+	Command _event;		// +280
+	int _activated = 0;		// +352
+
+	CLoc5DelaySwitch();		// CLoc5DelaySwitch_ctor (411420)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc5DelaySwitch_vf5 (411510)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc5DelaySwitch_vf6 (411660)
 	virtual int update(int ms); // CLoc5DelaySwitch_vf8 (4116A0)
@@ -1914,6 +1921,15 @@ public:
 class CLoc5TetrisController : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<int> _sourceIds;	// +276 IntArray
+	Common::Array<int> _heights;		// +292 the height of every stack, made by postLoad
+	int _current = 0;			// +312
+	int _maxStackHeight = 0;		// +316
+
+	void pickNextPiece();			// CLoc5TetrisController_pickNextPiece (411D90)
+	void spawnPiece();			// CLoc5TetrisController_spawnPiece (411EE0)
+	void postPieceCommand(int flag);	// CLoc5TetrisController_postPieceCommand (411EF0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc5TetrisController_vf5 (4118D0)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc5TetrisController_vf6 (411D40)
 	virtual int postLoad(); // CLoc5TetrisController_vf13 (411B90)
@@ -1925,6 +1941,13 @@ public:
 class CLoc5PairedShooterController : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idFirst = 0;		// +272
+	int _idSecond = 0;		// +276
+	int _attackDelayMax = 0;		// +280
+	int _countdown = 0;		// +284
+
+	void fireNext();		// CLoc5PairedShooterController_fireNext (4121C0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc5PairedShooterController_vf5 (412080)
 	virtual int update(int ms); // CLoc5PairedShooterController_vf8 (412160)
 };
@@ -1973,6 +1996,9 @@ public:
 class CLoc5FinalTrigger : public CDialogTrigger {
 	LP_RUNTIME_CLASS()
 public:
+	Common::String _outroAviName;		// +408
+	CMoviePlayer *_movie = nullptr;	// +412
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc5FinalTrigger_vf5 (412400)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc5FinalTrigger_vf6 (412470)
 	virtual int update(int ms); // CLoc5FinalTrigger_vf8 (412570)
