@@ -1749,7 +1749,9 @@ static int sceneBeginStream(lua_State *L) {
 			return luaL_argerror(L, 2, "ends field must be \"manual\", \"withScene\" or \"withStream\"");
 		}
 
-		// TODO: "isUI", which no script sets
+		// TODO: "isUI", which Dossier2 sets for its InventoryStream and
+		// CreditsStream. The original puts such a stream under the UI instead
+		// of the viewport, with z counted from 100.
 		readField(L, 2, "captureInput", flags.capturesInput);
 		readField(L, 2, "restartParent", flags.restartsParent);
 
