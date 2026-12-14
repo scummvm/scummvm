@@ -118,6 +118,7 @@ PictureObject *scene11_horsePic; // 47ECD8
 class Scene11Video : public ModalVideoPlayer {
 public:
 	Scene11Video();
+	~Scene11Video() override;
 
 	bool init(int counterdiff) override;
 };
@@ -276,6 +277,11 @@ Scene11Video::Scene11Video() {
 	sound_stopById(SND_11_018);
 
 	// dword_47D454 = 0: the cursor of the dialogs, not used here
+}
+
+// the destructor (40B800)
+Scene11Video::~Scene11Video() {
+	sound_stopById(SND_11_018);
 }
 
 // scene11_video_init (40B860)
