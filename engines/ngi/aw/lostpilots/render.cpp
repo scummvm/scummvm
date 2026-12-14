@@ -101,12 +101,44 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 	const bool tlBC = isTopLeft(b, c);
 	const bool tlCA = isTopLeft(c, a);
 	const Graphics::PixelFormat &format = screen.format;
+	const uint rShift = format.rShift;
+	const uint gShift = format.gShift;
+	const uint bShift = format.bShift;
+	// the alpha of the screen is kept as it is, or 0xFF without alpha bits
+	const uint32 aMask = format.aLoss == 8 ? 0 : (0xFFu << format.aShift);
+
+	// the edge functions as edgeFunction() computes them, with the per row part taken out of the loop
+	const double abDx = (double)b._x - a._x;
+	const double abDy = (double)b._y - a._y;
+	const double bcDx = (double)c._x - b._x;
+	const double bcDy = (double)c._y - b._y;
+	const double caDx = (double)a._x - c._x;
+	const double caDy = (double)a._y - c._y;
+	const int texWidth = texture._width;
+	const int texHeight = texture._height;
+	const uint32 *pixels = texture._pixels.data();
+	bool flatDiffuse = true;
+
+	for (int i = 0; i < 4; i++) {
+		const int shift = 24 - 8 * i;
+
+		if (((a._diffuse >> shift) & 0xFF) != ((b._diffuse >> shift) & 0xFF) ||
+		    ((a._diffuse >> shift) & 0xFF) != ((c._diffuse >> shift) & 0xFF))
+			flatDiffuse = false;
+	}
 
 	for (int y = top; y <= bottom; y++) {
+		const double abRow = abDx * ((double)y - a._y);
+		const double bcRow = bcDx * ((double)y - b._y);
+		const double caRow = caDx * ((double)y - c._y);
+		uint32 *destRow = reinterpret_cast<uint32 *>(screen.getBasePtr(0, y));
+		int rowLeft = right + 1;
+		int rowRight = -1;
+
 		for (int x = left; x <= right; x++) {
-			const double eAB = edgeFunction(a, b, x, y);
-			const double eBC = edgeFunction(b, c, x, y);
-			const double eCA = edgeFunction(c, a, x, y);
+			const double eAB = abRow - abDy * ((double)x - a._x);
+			const double eBC = bcRow - bcDy * ((double)x - b._x);
+			const double eCA = caRow - caDy * ((double)x - c._x);
 
 			if (eAB < 0.0 || eBC < 0.0 || eCA < 0.0)
 				continue;
@@ -119,19 +151,33 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 			const double lc = eAB / area;
 			const double u = la * a._u + lb * b._u + lc * c._u;
 			const double v = la * a._v + lb * b._v + lc * c._v;
-			const int tx = wrap((int)floor(u * texture._width), texture._width);
-			const int ty = wrap((int)floor(v * texture._height), texture._height);
-			const uint32 texel = texture.pixel(tx, ty);
+			int tx = (int)floor(u * texWidth);
+			int ty = (int)floor(v * texHeight);
+
+			if (tx < 0 || tx >= texWidth)
+				tx = wrap(tx, texWidth);
+
+			if (ty < 0 || ty >= texHeight)
+				ty = wrap(ty, texHeight);
+
+			const uint32 texel = pixels[ty * texWidth + tx];
 
 			// stage 0: colour and alpha MODULATE (texture, diffuse)
 			uint channels[4];
 
 			for (int i = 0; i < 4; i++) {
 				const int shift = 24 - 8 * i;
-				const double diffuse = la * ((a._diffuse >> shift) & 0xFF) + lb * ((b._diffuse >> shift) & 0xFF) +
-				                       lc * ((c._diffuse >> shift) & 0xFF);
+				int diffuse;
 
-				channels[i] = (uint)(((texel >> shift) & 0xFF) * (int)(diffuse + 0.5) / 255);
+				if (flatDiffuse) {
+					// the weights add up to 1, so the rounded sum is the vertex value
+					diffuse = (a._diffuse >> shift) & 0xFF;
+				} else {
+					diffuse = (int)(la * ((a._diffuse >> shift) & 0xFF) + lb * ((b._diffuse >> shift) & 0xFF) +
+					                lc * ((c._diffuse >> shift) & 0xFF) + 0.5);
+				}
+
+				channels[i] = (uint)(((texel >> shift) & 0xFF) * diffuse / 255);
 			}
 
 			// SRCALPHA, INVSRCALPHA: a transparent texel leaves the pixel as it is
@@ -140,18 +186,29 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 			if (!alpha)
 				continue;
 
-			uint32 *dest = reinterpret_cast<uint32 *>(screen.getBasePtr(x, y));
-			const byte da = format.aLoss == 8 ? 0xFF : (*dest >> format.aShift) & 0xFF;
-			const byte dr = (*dest >> format.rShift) & 0xFF;
-			const byte dg = (*dest >> format.gShift) & 0xFF;
-			const byte db = (*dest >> format.bShift) & 0xFF;
+			uint32 *dest = destRow + x;
 
-			*dest = format.ARGBToColor(da, (channels[1] * alpha + dr * (255 - alpha) + 127) / 255,
-			                           (channels[2] * alpha + dg * (255 - alpha) + 127) / 255,
-			                           (channels[3] * alpha + db * (255 - alpha) + 127) / 255);
+			if (alpha == 255) {
+				// (c * 255 + d * 0 + 127) / 255 is c
+				*dest = (*dest & aMask) | (channels[1] << rShift) | (channels[2] << gShift) | (channels[3] << bShift);
+			} else {
+				const uint dr = (*dest >> rShift) & 0xFF;
+				const uint dg = (*dest >> gShift) & 0xFF;
+				const uint db = (*dest >> bShift) & 0xFF;
 
-			changed.extend(Common::Rect(x, y, x + 1, y + 1));
+				*dest = (*dest & aMask) | (((channels[1] * alpha + dr * (255 - alpha) + 127) / 255) << rShift) |
+				        (((channels[2] * alpha + dg * (255 - alpha) + 127) / 255) << gShift) |
+				        (((channels[3] * alpha + db * (255 - alpha) + 127) / 255) << bShift);
+			}
+
+			if (x < rowLeft)
+				rowLeft = x;
+
+			rowRight = x;
 		}
+
+		if (rowRight >= rowLeft)
+			changed.extend(Common::Rect(rowLeft, y, rowRight + 1, y + 1));
 	}
 }
 
