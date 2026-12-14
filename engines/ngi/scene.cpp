@@ -763,7 +763,7 @@ AniObject *Scene::findAniObjectByCopy(int obj, int copyId) {
 
 AniObject *Scene::getStaticANIObject1ByName(const Common::String &name, int a3) {
 	for (uint i = 0; i < _aniObjects.size(); i++) {
-		if ((_aniObjects[i]->_title == name) && (a3 == -1 || _aniObjects[i]->_copyId == a3))
+		if (_aniObjects[i]->_title.equalsIgnoreCase(name) && (a3 == -1 || _aniObjects[i]->_copyId == a3))
 			return _aniObjects[i];
 	}
 
@@ -949,7 +949,8 @@ PhysicalObject *Scene::findPhysicalObject(uint id, int copyId) const {
 }
 
 void Scene::setPictureObjectsFlag4() {
-	for (uint i = 0; i < _pictureObjects.size(); i++) {
+	// Scene_setPictureObjectsFlag4 (4063C0): from the second picture, the background keeps its flags
+	for (uint i = g_ngi->_gameVersion < 201501 ? 1 : 0; i < _pictureObjects.size(); i++) {
 		_pictureObjects[i]->_flags |= 4;
 	}
 }
@@ -1078,7 +1079,7 @@ VisibleObject *Scene::findGridObject(int objectId, int copyId) {
 
 PictureObject *Scene::getPictureObjectByName(const Common::String &objName, int flags) {
 	for (uint i = 0; i < _pictureObjects.size(); i++) {
-		if ((_pictureObjects[i]->_title == objName) && (_pictureObjects[i]->_copyId == flags || flags == -1))
+		if (_pictureObjects[i]->_title.equalsIgnoreCase(objName) && (_pictureObjects[i]->_copyId == flags || flags == -1))
 			return _pictureObjects[i];
 	}
 
@@ -1414,7 +1415,7 @@ MessageQueue *Scene::addInteractionQueue(MessageQueue *source, Interact *interac
 
 MessageQueue *Scene::getMessageQueueByName(const Common::String &name) {
 	for (uint i = 0; i < _messageQueues.size(); i++)
-		if (_messageQueues[i]->_title == name)
+		if (_messageQueues[i]->_title.equalsIgnoreCase(name))
 			return _messageQueues[i];
 
 	return nullptr;
@@ -1445,7 +1446,11 @@ void Scene::preloadMovements(GameVar *var) {
 	}
 }
 
+// Scene_initObjectCursors (405260): the range is reset first, a scene without CURSORS has none
 void Scene::initObjectCursors(const char *varname) {
+	g_ngi->_minCursorId = 0xffff;
+	g_ngi->_maxCursorId = 0;
+
 	GameVar *cursorsVar = g_ngi->getGameLoaderGameVar()->getSubVarByName(varname)->getSubVarByName("CURSORS");
 
 	if (!cursorsVar || !cursorsVar->_subVars)
@@ -1465,9 +1470,14 @@ void Scene::initObjectCursors(const char *varname) {
 		}
 	}
 
-	g_ngi->_minCursorId = minId;
 	g_ngi->_maxCursorId = maxId;
 
+	if (maxId < minId)
+		return;
+
+	g_ngi->_minCursorId = minId;
+
+	g_ngi->_objectIdCursors.clear();
 	g_ngi->_objectIdCursors.resize(maxId - minId + 1);
 
 	for (GameVar *sub = cursorsVar->_subVars; sub; sub = sub->_nextVarObj) {
@@ -2771,6 +2781,8 @@ void Scene::updateScrolling() {
 			if (_x <= -g_ngi->_scrollSpeed) {
 				offsetX = -g_ngi->_scrollSpeed;
 				_x += g_ngi->_scrollSpeed;
+			} else {
+				_x = 0;
 			}
 		} else if (_x >= g_ngi->_scrollSpeed) {
 			offsetX = g_ngi->_scrollSpeed;

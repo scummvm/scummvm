@@ -710,6 +710,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	}
 
 	getGameLoaderInteractionController()->sortInteractions(scene->_sceneId);
+	// doSetScene (40C680): the scene is current only while the hero is attached
+	Scene *prevScene = _currentScene;
 	_currentScene = scene;
 	scene->addStaticAni(_aniMan, 1);
 	_scene2 = scene;
@@ -724,6 +726,8 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	cmp->activate();
 	getGameLoaderInteractionController()->enable();
 	setInputDisabled(0);
+
+	_currentScene = prevScene;
 
 	scene->setPictureObjectsFlag4();
 
@@ -1234,12 +1238,11 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->preloadMovements(sceneVar);
 		sceneDbgMenu_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
-		scene->initObjectCursors("SC_DBGMENU");
 		addMessageHandler(sceneHandlerDbgMenu, 2);
 		break;
 
 	default:
-		error("Unknown scene %d", entrance._sceneId);
+		_behaviorManager->initBehavior(nullptr, nullptr);
 		break;
 	}
 

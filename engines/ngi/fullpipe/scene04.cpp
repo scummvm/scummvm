@@ -712,6 +712,8 @@ MessageQueue *sceneHandler04_kozFly5(AniObject *ani, double phase) {
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq1->addCommandToEnd(ex);
+
+		ani->_z = 10;
 	}
 
 	if (mq2)
@@ -730,9 +732,9 @@ MessageQueue *sceneHandler04_kozFly6(AniObject *ani) {
 
 	mkQueue.ani = ani;
 	mkQueue.staticsId2 = ST_KZW_SIT;
-	mkQueue.x1 = 397 - 4 * g_ngi->_rnd.getRandomNumber(1);
+	mkQueue.x1 = 397 - 4 * g_ngi->_rnd.getRandomNumber(32767) / 0x7FFF;
 	mkQueue.destZ = ani->_z;
-	mkQueue.y1 = g_vars->scene04_bottle->_y - 4 * g_ngi->_rnd.getRandomNumber(1) + 109;
+	mkQueue.y1 = g_vars->scene04_bottle->_y - 4 * g_ngi->_rnd.getRandomNumber(32767) / 0x7FFF + 109;
 	mkQueue.cycleCount = 1;
 	mkQueue.flags = 78;
 	mkQueue.movementId = MV_KZW_JUMPROTATE;
@@ -764,7 +766,7 @@ MessageQueue *sceneHandler04_kozFly6(AniObject *ani) {
 }
 
 void sceneHandler04_kozMove(Movement *mov, int from, int to, Common::Point *points, double phase) {
-	for (int i = from; i < to; i++) {
+	for (int i = from; i <= to; i++) {
 		mov->setCurFrame(i);
 
 		Common::Point *p;
@@ -1379,6 +1381,10 @@ void sceneHandler04_doWinArcade() {
 int sceneHandler04(Command *ex) {
 	if (ex->_cmd != kCmdMessage)
 		return 0;
+
+	// the exe runs the music from the stream callbacks, this state machine is its replacement
+	if (ex->_messageNum == kMsgUpdate)
+		updateSound();
 
 	switch (ex->_messageNum) {
 	case MSG_UPDATEBOTTLE:

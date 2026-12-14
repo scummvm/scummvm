@@ -224,9 +224,11 @@ bool GameLoader::readSavegame(Common::SeekableReadStream &stream) {
 			_preloadCallback(preloadItem, 100);
 
 		ex->postMessage();
+		return true;
 	}
 
-	return true;
+	// GameLoader_readSavegame (44AD10): a state without the SAVEGAME node does not change the scene
+	return false;
 }
 
 void GameLoader::addVar(GameVar *var, GameVar *subvar) {

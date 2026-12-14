@@ -258,7 +258,7 @@ bool GameLoader::setScene(int sceneId, int entranceId) {
 
 		AniObject *stobj = g_ngi->_currentScene->findAniObjectByCopy(_heroId);
 		if (stobj) {
-			stobj->_flags &= 0x100;
+			stobj->_flags |= 0x100;
 
 			Command *ex = new Command(stobj->_id, kCmdSetFlags, 256, 0, 0, 0, 1, 0, 0, 0);
 
@@ -569,7 +569,8 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 	PicAniInfoList res;
 	res.reserve(numInfos);
 
-	for (uint i = 0; i < sc->_pictureObjects.size(); i++) {
+	// GameLoader_savePicAniInfos (44A490): the list starts at the second picture
+	for (uint i = g_ngi->_gameVersion < 200408 ? 1 : 0; i < sc->_pictureObjects.size(); i++) {
 		PictureObject *obj = sc->_pictureObjects[i];
 
 		if (obj && ((obj->_flags & flag1) == flag1) && ((obj->_objectFlags & flag2) == flag2)) {

@@ -164,7 +164,7 @@ void NGIEngine::initCursors() {
 	Scene *inv = findScene(SC_INV);
 
 	addCursor(&crs, inv, PIC_CSR_DEFAULT,     15,  1, 10, 10);
-	addCursor(&crs, inv, PIC_CSR_DEFAULT_INV, 18, 18, 23, 23);
+	addCursor(&crs, inv, PIC_CSR_DEFAULT_INV, 23, 18, 23, 18);
 	addCursor(&crs, inv, PIC_CSR_ITN,         11, 11, 10, 10);
 	addCursor(&crs, inv, PIC_CSR_ITN_RED,     11, 11, 10, 10);
 	addCursor(&crs, inv, PIC_CSR_ITN_GREEN,   11, 11, 10, 10);
