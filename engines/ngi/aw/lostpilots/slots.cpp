@@ -898,48 +898,6 @@ int CLoc5FinalTrigger::update(int ms) {
 	return 0;
 }
 
-// CWalkerEnemy_vf5 (469CA0)
-int CWalkerEnemy::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CWalkerEnemy::serialize (469CA0)");
-	return 0;
-}
-
-// CWalkerEnemy_vf6 (469E00)
-int CWalkerEnemy::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CWalkerEnemy::handleMessage (469E00)");
-	return 0;
-}
-
-// CWalkerEnemy_vf8 (469E30)
-int CWalkerEnemy::update(int ms) {
-	warning("STUB/untested: CWalkerEnemy::update (469E30)");
-	return 0;
-}
-
-// CWalkerEnemy_vf9 (46A3D0)
-int CWalkerEnemy::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CWalkerEnemy::debugDraw (46A3D0)");
-	return 0;
-}
-
-// CWalkerEnemy_vf13 (46A2E0)
-int CWalkerEnemy::postLoad() {
-	warning("STUB/untested: CWalkerEnemy::postLoad (46A2E0)");
-	return 0;
-}
-
-// CWalkerEnemy_vf23 (46A150)
-int CWalkerEnemy::afterMove(int ms) {
-	warning("STUB/untested: CWalkerEnemy::afterMove (46A150)");
-	return 0;
-}
-
-// CWalkerEnemy_vf26 (46A560)
-int CWalkerEnemy::takeDamage(int damage, int type) {
-	warning("STUB/untested: CWalkerEnemy::takeDamage (46A560)");
-	return 0;
-}
-
 // CSearchRect_vf5 (46D300)
 int CSearchRect::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSearchRect::serialize (46D300)");

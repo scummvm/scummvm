@@ -2748,6 +2748,19 @@ public:
 class CWalkerEnemy : public CCharacter {
 	LP_RUNTIME_CLASS()
 public:
+	int _delay = 0;			// +624
+	int _enemyFlags = 5;			// +628
+	CGameObject *_limit1 = nullptr;	// +632
+	CGameObject *_limit2 = nullptr;	// +636
+	CGameObject *_target = nullptr;	// +640
+	int _idItem1 = 0;			// +644
+	int _idItem2 = 0;			// +648
+	int _attackDelayMax = 0;			// +652
+
+	CWalkerEnemy();					// CWalkerEnemy_ctor (469C20)
+	bool isObstacleAhead();				// CWalkerEnemy_isObstacleAhead (46A490)
+	CGameObject *findTargetInFront();		// CWalkerEnemy_findTargetInFront (46A620)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CWalkerEnemy_vf5 (469CA0)
 	virtual int handleMessage(Command *cmd, int parId); // CWalkerEnemy_vf6 (469E00)
 	virtual int update(int ms); // CWalkerEnemy_vf8 (469E30)

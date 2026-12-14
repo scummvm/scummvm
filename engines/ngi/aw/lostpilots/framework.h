@@ -424,6 +424,10 @@ CGameObject *Scene_findObjectInRowOfCells(CScene *scene, const WinRect &rect, co
 // enemyNames_construct (4634F0): the movement names of the enemies (8 global CStrings, 516218)
 extern const char *const g_enemyNames[8];
 
+// The scene function of the enemies; enemies.cpp has the stand-in
+// Scene_findPhysObjectInRect (44D8A0): a physical object of a type in the rectangle
+CGameObject *Scene_findPhysObjectInRect(CScene *scene, int left, int top, int right, int bottom, CGameObject *except, int type, int a7, int a8);
+
 // Scene queries and the members of CPathItem, CMovementId, CDialogSequence and CHero
 
 // Scene_findObjectAtPoint (44B720): the first visible object of the class under the point
