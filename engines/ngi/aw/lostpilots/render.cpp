@@ -134,16 +134,21 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 				channels[i] = (uint)(((texel >> shift) & 0xFF) * (int)(diffuse + 0.5) / 255);
 			}
 
-			// SRCALPHA, INVSRCALPHA
+			// SRCALPHA, INVSRCALPHA: a transparent texel leaves the pixel as it is
 			const uint alpha = channels[0];
-			uint32 *dest = reinterpret_cast<uint32 *>(screen.getBasePtr(x, y));
-			byte da, dr, dg, db;
 
-			format.colorToARGB(*dest, da, dr, dg, db);
-			dr = (channels[1] * alpha + dr * (255 - alpha) + 127) / 255;
-			dg = (channels[2] * alpha + dg * (255 - alpha) + 127) / 255;
-			db = (channels[3] * alpha + db * (255 - alpha) + 127) / 255;
-			*dest = format.ARGBToColor(da, dr, dg, db);
+			if (!alpha)
+				continue;
+
+			uint32 *dest = reinterpret_cast<uint32 *>(screen.getBasePtr(x, y));
+			const byte da = format.aLoss == 8 ? 0xFF : (*dest >> format.aShift) & 0xFF;
+			const byte dr = (*dest >> format.rShift) & 0xFF;
+			const byte dg = (*dest >> format.gShift) & 0xFF;
+			const byte db = (*dest >> format.bShift) & 0xFF;
+
+			*dest = format.ARGBToColor(da, (channels[1] * alpha + dr * (255 - alpha) + 127) / 255,
+			                           (channels[2] * alpha + dg * (255 - alpha) + 127) / 255,
+			                           (channels[3] * alpha + db * (255 - alpha) + 127) / 255);
 
 			changed.extend(Common::Rect(x, y, x + 1, y + 1));
 		}
