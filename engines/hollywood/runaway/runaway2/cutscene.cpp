@@ -46,15 +46,28 @@ bool RunawayEngine::playPirateMovie(uint number) {
 }
 
 bool RunawayEngine::enterScene(uint entry) {
+	if (!_demo && ((entry >= 2000 && entry < 3000) || entry == 9050) && !chapterFour()) {
+		_items.clear();
+		give(kPhone);
+		give(kWallet);
+	}
 #ifdef USE_BINK
 	switch (entry) {
-	case 4000:
-		return loadRoom(4120);
-	case 5000:
+	case 2000: case 9050: {
+		_audio.stopRoomSound();
+		{
+			Cutscene scene(*this);
+			if (!scene.chat(9023) && !scene.skipped())
+				return false;
+		}
+		return shouldQuit() || loadRoom(2010);
+	}
+	case 4000: case 5000:
 		_items.clear();
 		_selected = 0;
+		_roomTimer = 0;
 		memset(_flags, 0, sizeof(_flags));
-		return loadRoom(5010);
+		return loadRoom(entry == 4000 ? 4120 : 5010);
 	case 5100: case 5110: case 5080: {
 		_audio.stopRoomSound();
 		{
@@ -83,7 +96,7 @@ bool RunawayEngine::enterScene(uint entry) {
 		_audio.stopRoomSound();
 		_done = true;
 		Cutscene scene(*this);
-		return scene.chat(true) || scene.skipped();
+		return scene.chat(9021) || scene.skipped();
 	}
 	case 5081: case 5840: case 5820: case 5860: case 5821: {
 		_audio.stopRoomSound();
@@ -224,7 +237,28 @@ bool RunawayEngine::Cutscene::openFaces(const char *clip, uint stride) {
 }
 
 void RunawayEngine::Cutscene::movieSound(uint frame) {
-	if (_clip == "I13.001") {
+	if (_clip == "B25C.001" && frame == 117) {
+		effect(154);
+	} else if (_clip == "B26.001") {
+		switch (frame) {
+		case 1572: music(9, 128); break;
+		case 2815: effect(167); break;
+		case 3207: music(10, 128); break;
+		case 3557: ambient(26, 76); break;
+		case 3713: ambient(25, 102); break;
+		case 4063: music(12, 89); break;
+		case 5070: music(13, 128); break;
+		case 5166: music(11, 128); break;
+		default: break;
+		}
+	} else if (_clip == "B64.001") {
+		switch (frame) {
+		case 5: case 97: case 339: effect(170); break;
+		case 32: case 262: case 368: effect(172); break;
+		case 170: effect(171); break;
+		default: break;
+		}
+	} else if (_clip == "I13.001") {
 		if (frame == 1116)
 			music(22, 102);
 		if (frame == 1723)
@@ -319,12 +353,12 @@ bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint 
 	return !_skipped;
 }
 
-bool RunawayEngine::Cutscene::drawFace(uint pose, bool eyes, byte expression) {
+bool RunawayEngine::Cutscene::drawFace(uint pose, uint base, bool eyes, byte expression) {
 	const Common::Rect &rect = eyes ? _poses[pose].eyes : _poses[pose].mouth;
 	if (rect.isEmpty())
 		return true;
 	// The portrait strips include blink frames and, in E66, two padding frames.
-	const uint index = pose * _faceStride + (expression < _faceStride ? expression : 0);
+	const uint index = base + (expression < _faceStride ? expression : 0);
 	if (index >= _faces.getFrameCount() || !_faces.seekToFrame(index))
 		return false;
 	const Graphics::Surface *face = _faces.decodeNextFrame();
@@ -343,12 +377,15 @@ bool RunawayEngine::Cutscene::closeUp(uint frame, uint line, uint pose) {
 	if (!still)
 		return false;
 	_screen.copyRectToSurface(*still, 0, kRunawayViewportTop, Common::Rect(still->w, still->h));
+	// B26 packs several characters into the same shot. Their expressions
+	// are stored relative to the still, with a different rectangle per actor.
+	const uint base = _clip == "B26.000" ? frame - 1 : pose * _faceStride;
 	startLine(line, _poses[pose].color);
 	int mouth = -1, eyes = -1, displayed = -1;
 	while (playing() && _vm._speechIndex >= 0) {
 		const uint elapsed = _system->getMillis() - _vm._speechStart;
 		const byte m = _audio.faceFrame(elapsed, false), e = _audio.faceFrame(elapsed, true);
-		if ((mouth != m && !drawFace(pose, false, m)) || (eyes != e && !drawFace(pose, true, e)))
+		if ((mouth != m && !drawFace(pose, base, false, m)) || (eyes != e && !drawFace(pose, base, true, e)))
 			return false;
 		if (mouth != m || eyes != e || displayed != _vm._speechIndex) {
 			mouth = m;

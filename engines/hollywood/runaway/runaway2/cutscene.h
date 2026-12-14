@@ -38,7 +38,8 @@ public:
 	bool skipped() const { return _skipped; }
 	bool logos();
 	bool intro(uint entry);
-	bool chat(bool interlude);
+	bool chat(uint scene);
+	bool chapterFourMovie(uint number);
 	bool yachtMovie(uint number);
 	bool pirateMovie(uint number);
 	bool pirateFinale(uint entry);
@@ -73,7 +74,7 @@ private:
 	bool openFaces(const char *clip, uint stride = 66);
 	bool play(uint first, uint last, const Cue *cues = nullptr, uint count = 0);
 	bool closeUp(uint frame, uint line, uint pose);
-	bool drawFace(uint pose, bool eyes, byte expression);
+	bool drawFace(uint pose, uint base, bool eyes, byte expression);
 	void movieSound(uint frame);
 	void yachtDialogue(uint line, uint pause = 0);
 
@@ -83,6 +84,7 @@ private:
 	void background(int camera = 0);
 	void layer(uint chunk, uint frame = 0, int x = 0);
 
+	bool professorSimon();
 	bool attack();
 	bool dream();
 	bool laboratory();

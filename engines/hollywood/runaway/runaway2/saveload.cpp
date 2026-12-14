@@ -33,9 +33,11 @@ struct SaveLayout {
 };
 
 // Each chapter stores only its own flags. Keep the existing layouts intact.
-SaveLayout saveLayout(uint entry, byte version = 0) {
-	if (entry >= 2000 && entry < 3000)
+SaveLayout saveLayout(uint entry, bool demo, byte version = 0) {
+	if (demo)
 		return {1, kBleach, 0, kDemoFlagCount};
+	if (entry >= 2000 && entry < 3000)
+		return {6, kBleach, 0, kChapterFourFlagCount};
 	if (entry >= kCabin)
 		return {3, kSoap, kChapterOneFlagCount, kChapterSixFlagCount - kChapterOneFlagCount};
 	if (entry >= kFlashback) {
@@ -43,7 +45,7 @@ SaveLayout saveLayout(uint entry, byte version = 0) {
 			return {4, kMarker, kChapterSixFlagCount, kChapterFiveV4FlagCount - kChapterSixFlagCount};
 		return {5, kMarker, kChapterSixFlagCount, kFlagCount - kChapterSixFlagCount};
 	}
-	return {2, kStrap, kDemoFlagCount, kChapterOneFlagCount - kDemoFlagCount};
+	return {2, kStrap, kChapterFourFlagCount, kChapterOneFlagCount - kChapterFourFlagCount};
 }
 
 } // End of anonymous namespace
@@ -67,7 +69,7 @@ bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
 Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	if (!canSaveGameStateCurrently())
 		return Common::kWritingFailed;
-	const SaveLayout layout = saveLayout(_entry);
+	const SaveLayout layout = saveLayout(_entry, _demo);
 	stream->writeUint32BE(MKTAG('R', 'A', '2', 'S'));
 	stream->writeByte(layout.version);
 	stream->writeUint16LE(_entry);
@@ -90,7 +92,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		return Common::kReadingFailed;
 	const byte version = stream->readByte();
 	const uint entry = stream->readUint16LE();
-	const Room *room = findRoom(entry);
+	const Room *room = findRoom(entry, _demo);
 	Common::Point position, camera;
 	position.x = stream->readSint16LE();
 	position.y = stream->readSint16LE();
@@ -98,7 +100,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	camera.y = stream->readSint16LE();
 	const byte facing = stream->readByte(), selected = stream->readByte(), inventory = stream->readByte();
 	const uint count = stream->readByte();
-	const SaveLayout layout = saveLayout(entry, version);
+	const SaveLayout layout = saveLayout(entry, _demo, version);
 	if (!room || _demo != (layout.version == 1) || version != layout.version ||
 			position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||
 			camera.x < room->cameraLimits.left || camera.x > room->cameraLimits.right ||
@@ -118,7 +120,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			stream->read(flags + layout.firstFlag, layout.flagCount) != layout.flagCount)
 		return Common::kReadingFailed;
 	const uint32 roomTimer = stream->readUint32LE();
-	if (roomTimer > (_demo ? 44000U : 30000U) || stream->err() || stream->eos())
+	if (roomTimer > (entry >= 2000 && entry < 3000 ? 44000U : 30000U) || stream->err() || stream->eos())
 		return Common::kReadingFailed;
 	for (uint i = 0; i < ARRAYSIZE(flags); ++i) {
 		byte maximum = 1;
@@ -126,7 +128,8 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kLeverPulls: case kFedParrot: maximum = 5; break;
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
 		case kHoundGreeting: case kSeedPile: case kGlobeStep: maximum = 3; break;
-		case kSawExtinguisher: case kSawFins:
+		case kPlayedGuitar: case kFuelMix: maximum = 3; break;
+		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:
 		case kJugContents: case kDeanGreeting: case kAskedPad: case kDivePlan:
 		case kBlockedDoor: case kLockedIn: case kMagnetRequest: case kStairsRemarks: maximum = 2; break;
 		case kGlobeAngle: maximum = 35; break;

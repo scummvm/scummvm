@@ -83,7 +83,7 @@ bool RunawayEngine::Cutscene::intro(uint entry) {
 		if (!openMovie("I16.001") || !play(1, 2512, opening, ARRAYSIZE(opening)))
 			return false;
 		black();
-		if (!chat(false))
+		if (!chat(9020))
 			return false;
 		_music.stop();
 		_ambient.stop();
@@ -113,8 +113,9 @@ bool RunawayEngine::Cutscene::intro(uint entry) {
 	return flight();
 }
 
-bool RunawayEngine::Cutscene::chat(bool interlude) {
-	_scene = interlude ? 9021 : 9020;
+bool RunawayEngine::Cutscene::chat(uint scene) {
+	_scene = scene;
+	const bool interlude = scene != 9020;
 	_effectsBank = "RESOURCE.S00";
 	_audio.play("RESOURCE.S00", 111, Audio::Mixer::kMusicSoundType, _music, 102, false, interlude ? 50000 : 0);
 	ambient(110, 76);
@@ -152,6 +153,23 @@ bool RunawayEngine::Cutscene::chat(bool interlude) {
 		return frame;
 	};
 
+	if (scene == 9023) {
+		if (!loadBackground(6))
+			return false;
+		for (uint line = 0; line < 10 && playing(); ++line) {
+			if (line % 2 == 0) {
+				effect(128, 204);
+				startLine(line, 30);
+				typing(7, 73, 107);
+			} else {
+				startLine(line);
+				typing(7, 0, 29);
+				effect(134 + _vm.randomVariant(2), 153);
+			}
+		}
+		fade(1500, false);
+		return !_skipped;
+	}
 	if (!loadBackground(0))
 		return false;
 	effect(133, 153);

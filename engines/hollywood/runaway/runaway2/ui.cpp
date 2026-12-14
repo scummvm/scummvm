@@ -43,7 +43,7 @@ const char *RunawayEngine::itemName(byte id) const {
 		return chapterSixItem(id);
 	if (chapterFive())
 		return chapterFiveItem(id);
-	if (!_demo)
+	if (!chapterFour())
 		return chapterOneItem(id);
 	switch (id) {
 	case kPhone: return "CELL PHONE";
@@ -59,6 +59,13 @@ const char *RunawayEngine::itemName(byte id) const {
 	case kOilCan: return "OIL CAN";
 	case kFirewood: return "PIECE OF FIREWOOD";
 	case kBleach: return "BLEACH";
+	case kGasTank: return _demo ? "" : "GAS TANK";
+	case kLeaf: return _demo ? "" : "LEAF";
+	case kChopsticks: return _demo ? "" : "CHOPSTICKS";
+	case kSparkPlug: return _demo ? "" : "SPARK PLUG";
+	case kBambooMat: return _demo ? "" : "BAMBOO MAT";
+	case kWhistle: return _demo ? "" : "WHISTLE";
+	case kPlasticTube: return _demo ? "" : "PLASTIC TUBE";
 	default: return "";
 	}
 }
@@ -68,7 +75,7 @@ uint RunawayEngine::itemFrame(byte id) const {
 		return chapterSixFrame(id);
 	if (chapterFive())
 		return chapterFiveFrame(id);
-	if (!_demo)
+	if (!chapterFour())
 		return chapterOneFrame(id);
 	if (id == kStick && flag(kClawOnStick))
 		return 21;
@@ -102,47 +109,14 @@ byte RunawayEngine::inventoryAt(Common::Point mouse) const {
 
 void RunawayEngine::combine(Item first, Item second) {
 	_selected = 0;
-	if (chapterSix()) {
+	if (chapterSix())
 		chapterSixItemResponse(chapterSixCombination(first, second).action);
-		return;
-	}
-	if (chapterFive()) {
+	else if (chapterFive())
 		combineChapterFive(first, second);
-	} else if (!_demo) {
+	else if (chapterFour())
+		combineChapterFour(first, second);
+	else
 		combineChapterOne(first, second);
-	} else if ((first == kStick && second == kClaw) || (first == kClaw && second == kStick)) {
-		sayGlobal(120);
-		effect(54);
-		take(kClaw);
-		changeFlag(kClawOnStick);
-		showItem(kStick);
-		sayGlobal(120, 1);
-		hideItem(false);
-	} else if ((first == kKnife && second == kMooseHead) || (first == kMooseHead && second == kKnife)) {
-		if (flag(kHeadCut)) {
-			sayGlobal(134, 2);
-		} else {
-			sayGlobal(134);
-			effect(139);
-			changeFlag(kHeadCut);
-			showItem(kMooseHead);
-			sayGlobal(134, 1);
-			hideItem(false);
-		}
-	} else if ((first == kBleach && second == kMooseHead) || (first == kMooseHead && second == kBleach)) {
-		if (flag(kHeadBleached)) {
-			sayGlobal(127, 2);
-		} else {
-			sayGlobal(127);
-			effect(137);
-			changeFlag(kHeadBleached);
-			showItem(kMooseHead);
-			sayGlobal(127, 1);
-			hideItem(false);
-		}
-	} else {
-		sayGlobal(1, randomVariant(3));
-	}
 }
 
 void RunawayEngine::refuseItem() {
@@ -178,25 +152,11 @@ void RunawayEngine::beginDialogue(uint variant) {
 	if (variant != 255) {
 		_page = _demo ? 0 : variant;
 		_available.resize(_room->topicCount);
-		for (uint i = 0; i < _room->topicCount; ++i) {
-			const Topic &topic = _room->topics[i];
-			bool enabled = topic.available;
-			if (_room->id == kLookout && topic.page == 0) {
-				if (topic.slot == 0) enabled = !flag(kGaveDisguise);
-				if (topic.slot == 1) enabled = flag(kGaveDisguise) && flag(kMadeHole);
-				if (topic.slot == 5) enabled = flag(kSawClaw);
-			}
-			if (_room->id == kShelter && topic.page == 0 && topic.slot < 9) {
-				switch (variant) {
-				case 2: enabled = topic.slot == 0 || topic.slot == 2 || topic.slot == 3; break;
-				case 3: enabled = topic.slot == 1 || topic.slot == 5 || (topic.slot == 4 && flag(kMetWazowski)); break;
-				case 4: enabled = topic.slot == 1 || topic.slot == 6; break;
-				case 5: enabled = topic.slot == 1 || topic.slot == 7; break;
-				}
-			}
-			_available[i] = enabled;
-		}
-		if (chapterFive())
+		for (uint i = 0; i < _room->topicCount; ++i)
+			_available[i] = _room->topics[i].available;
+		if (chapterFour())
+			beginChapterFourDialogue(variant);
+		else if (chapterFive())
 			beginYachtDialogue();
 		else if (chapterSix())
 			beginPirateDialogue();
@@ -214,7 +174,8 @@ void RunawayEngine::listTopics() {
 		if (_available[i] && _room->topics[i].page == _page) {
 			_choices.push_back(i);
 			Common::U32String text;
-			const uint row = _room->id == kCabin && _page == 30 ? 85 : 80;
+			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !_room->topics[i].slot;
+			const uint row = doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
 			const int line = _audio.findLine(_room->id * 10000U + row * 1000 + _room->topics[i].question * 10);
 			if (line >= 0)
 				_audio.readLine(line, text);
@@ -239,54 +200,14 @@ void RunawayEngine::chooseTopic(uint index) {
 	const uint i = _choices[index];
 	const Topic &topic = _room->topics[i];
 	_dialogue = false;
-	if (chapterFive() || chapterSix()) {
-		if (topic.once)
-			_available[i] = false;
-		if (chapterFive())
-			chooseYachtTopic(topic);
-		else
-			choosePirateTopic(topic);
-		return;
-	}
-	say(80, topic.question);
-	if (_room->id == kLookout && _page == 0 && topic.slot == 9 && !flag(kDinnerInvitation)) {
-		reply(90, 71);
-		say(80, 71);
-		reply(90, 72);
-		say(80, 72);
-		setFlag(kDinnerInvitation);
-	}
-	if (_room->id == kLookout && _page == 0 && topic.slot == 1 && !flag(kKnowsBearScent)) {
-		reply(90, 66);
-		say(80, 66);
-		reply(90, 67);
-		sendWazowskiFishing();
-		return;
-	}
-	reply(90, topic.answer);
 	if (topic.once)
 		_available[i] = false;
-	if (_room->id == kLookout) {
-		if (_page == 10 && topic.slot == 1) {
-			say(80, 12);
-			reply(90, 12);
-			setFlag(kNeedDisguise);
-		}
-		if (_page == 10 && topic.slot == 4)
-			setFlag(kSawClaw);
-		if (_page == 15 && topic.slot < 3) {
-			const byte last[] = {57, 61, 64};
-			for (uint j = topic.question + 1; j <= last[topic.slot]; ++j) {
-				say(80, j);
-				reply(90, j);
-			}
-			sendWazowskiFishing();
-		}
-	}
-	if (topic.next != 255) {
-		_page = topic.next;
-		converse(255);
-	}
+	if (chapterFour())
+		chooseChapterFourTopic(topic);
+	else if (chapterFive())
+		chooseYachtTopic(topic);
+	else if (chapterSix())
+		choosePirateTopic(topic);
 }
 
 void RunawayEngine::click(Common::Point mouse, bool alternate) {
@@ -343,6 +264,8 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 				showItem((Item)id);
 				sayGlobal(99 + id);
 				hideItem(false);
+			} else if (chapterFour()) {
+				inspectChapterFour((Item)id);
 			} else if (chapterSix()) {
 				inspectChapterSix((Item)id);
 			} else if (chapterFive()) {
@@ -363,7 +286,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
 		_selected = 0;
 		_alternate = false;
-		const bool stationary = _room->id == kGlobe || (_room->id == kCabin && !flag(kFree));
+		const bool stationary = _room->id == kLake || _room->id == kGlobe || (_room->id == kCabin && !flag(kFree));
 		if (!stationary && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
 			_pendingAction = action;
 			walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
@@ -374,7 +297,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 			_facing = runawayFacingTo(_position, spot->lookAt);
 		}
 		perform(action);
-	} else if (!_selected && _room->id != kCockpit && _room->id != kGlobe && (_room->id != kCabin || flag(kFree))) {
+	} else if (!_selected && _room->id != kLake && _room->id != kCockpit && _room->id != kGlobe && (_room->id != kCabin || flag(kFree))) {
 		walk(Common::Point(mouse.x + _camera.x, mouse.y - kRunawayViewportTop + _camera.y), 0xff);
 	}
 }
@@ -414,7 +337,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	}
 	const bool use = spot->usingSecondary(_alternate);
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
-	if (!_demo) {
+	if (!chapterFour()) {
 		if (const char *caption = chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;
 	}

@@ -29,17 +29,32 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-const Room *findRoom(uint entry) {
+const Room *findRoom(uint entry, bool demo) {
+	if (demo) {
+		switch (entry) {
+		case 2030: case 2031: return &kScene2030;
+		case 2060: case 2061: case 2062: case 2063: return &kDemoShelter;
+		case 2070: case 2071: case 2072: return &kDemoOutside;
+		case 2080: case 2081: case 2082: return &kScene2080;
+		default: return nullptr;
+		}
+	}
 	switch (entry) {
 	case 1051: case 1052: return &kScene1050;
 	case 1080: case 1081: return &kScene1080;
 	case 1091: return &kScene1090;
 	case 1101: case 1102: case 1103: case 1104: return &kScene1100;
 	case 1111: case 1112: return &kScene1110;
-	case 2030: case 2031: return &kScene2030;
-	case 2060: case 2061: case 2062: case 2063: return &kScene2060;
-	case 2070: case 2071: case 2072: return &kScene2070;
-	case 2080: case 2081: case 2082: return &kScene2080;
+	case 2010: case 2011: case 2012: case 2013: case 2014: return &kScene2010;
+	case 2030: case 2031: case 2032: case 2033: return &kScene2030;
+	case 2040: case 2041: case 2042: case 2043: case 2044: return &kScene2040;
+	case 2049: return &kScene2049;
+	case 2050: case 2051: case 2052: return &kScene2050;
+	case 2060: case 2061: case 2062: return &kScene2060;
+	case 2070: case 2071: case 2072: case 2073: case 2074: case 2075: return &kScene2070;
+	case 2080: case 2081: case 2082: case 2083: return &kScene2080;
+	case 2090: case 2091: case 2092: return &kScene2090;
+	case 2200: return &kScene2200;
 	case 4060: return &kScene4060;
 	case 4080: case 4081: case 4082: case 4083: case 4084: case 4085: return &kScene4080;
 	case 4090: case 4091: case 4092: case 4093: case 4094: case 4095: case 4096: case 4097: case 4098: case 4099: return &kScene4090;
@@ -72,19 +87,33 @@ bool RunawayEngine::loadGraphics() {
 	static const Bank plane[] = {{4, mask}, {5, patch}, {6, anim}, {8, anim}, {18, anim}, {24, patch}, {25, patch}, {28, anim}};
 	static const Bank quicksand[] = {{4, mask}, {5, patch}, {6, patch}, {7, patch}, {8, anim}, {10, anim},
 		{12, anim}, {14, patch}, {15, mask}, {18, anim}, {26, anim}, {32, patch}, {33, patch}};
+	const RoomGraphic::Format packed = RoomGraphic::kPackedAnimation;
+	static const Bank house[] = {{4, patch}, {5, mask}, {6, anim}, {8, anim}, {10, anim}};
+	static const Bank arrival[] = {{20, anim}, {22, anim}, {24, anim}, {28, anim}};
+	static const Bank departure[] = {{16, anim}, {30, anim}, {32, anim}, {34, anim}};
+	static const Bank tower[] = {{4, patch}, {5, mask}, {7, mask}, {8, mask}, {15, anim},
+		{17, anim}, {19, anim}, {21, anim}, {23, anim}, {25, anim}};
+	static const Bank roof[] = {{4, mask}, {5, mask}, {6, anim}, {12, mask}, {13, patch}, {16, patch},
+		{17, patch}, {18, patch}, {19, mask}, {20, patch}, {21, patch}};
+	static const Bank towerCabin[] = {{6, anim}, {15, mask}, {16, patch}, {17, patch},
+		{18, patch}, {19, mask}, {20, anim}, {24, patch}, {26, mask}, {29, anim}, {31, patch}};
+	static const Bank lake[] = {{4, anim}, {6, anim}, {8, anim}, {10, anim}, {12, anim}};
+	static const Bank ghostTown[] = {{4, anim}, {6, anim}};
 	static const Bank river[] = {{4, anim}, {6, mask}, {7, mask}, {8, mask}, {16, anim}, {20, anim},
 		{24, anim}, {33, anim}, {37, anim}, {29, patch}, {30, patch}, {31, patch}, {39, anim}};
 	static const Bank shelter[] = {{4, mask}, {5, mask}, {7, anim}, {9, anim}, {12, patch},
-		{13, patch}, {14, patch}, {15, patch}};
+		{13, patch}, {14, patch}};
 	static const Bank outside[] = {{4, anim}, {6, anim}, {8, anim}, {10, mask}, {11, mask}, {14, anim}, {24, mask},
-		{28, mask}, {34, mask}, {38, patch}, {39, patch}, {40, patch}, {41, patch}, {42, patch}, {43, mask},
+		{28, mask}, {34, mask}, {39, patch}, {40, patch}, {41, patch}, {42, patch}, {43, mask},
 		{48, RoomGraphic::kPackedAnimation}, {49, RoomGraphic::kPackedAnimation}};
+	static const Bank truck[] = {{12, anim}, {16, anim}, {18, anim}, {20, anim}, {45, packed}, {46, packed},
+		{47, packed}, {50, packed}, {51, packed}, {52, packed},
+		{53, packed}, {54, packed}, {55, packed}, {56, packed}, {57, packed}};
 	static const Bank lookout[] = {{4, patch}, {5, patch}, {6, mask}, {11, mask}, {12, mask}, {13, mask},
 		{20, anim}, {22, anim}, {24, anim}, {30, anim}, {32, anim}, {36, anim}, {38, anim},
 		{40, RoomGraphic::kPackedAnimation}, {41, RoomGraphic::kPackedAnimation}, {42, RoomGraphic::kPackedAnimation},
 		{43, RoomGraphic::kPackedAnimation}, {44, RoomGraphic::kPackedAnimation}, {45, anim},
 		{49, RoomGraphic::kPackedAnimation}, {50, RoomGraphic::kPackedAnimation}};
-	const RoomGraphic::Format packed = RoomGraphic::kPackedAnimation;
 	static const Bank flashback[] = {{4, anim}, {6, anim}, {8, anim}, {10, anim}, {12, anim}, {14, patch}, {15, patch},
 		{16, patch}};
 	static const Bank seaLock[] = {{4, patch}, {5, patch}, {6, mask}, {7, mask}, {8, patch}, {9, mask}, {10, packed},
@@ -140,6 +169,12 @@ bool RunawayEngine::loadGraphics() {
 	case kBridge: banks = bridge; count = ARRAYSIZE(bridge); break;
 	case kPlane: banks = plane; count = ARRAYSIZE(plane); break;
 	case kQuicksand: banks = quicksand; count = ARRAYSIZE(quicksand); break;
+	case kSimonsHouse: banks = house; count = ARRAYSIZE(house); break;
+	case kTower: banks = tower; count = ARRAYSIZE(tower); break;
+	case kTowerRoof: banks = roof; count = ARRAYSIZE(roof); break;
+	case kTowerCabin: banks = towerCabin; count = ARRAYSIZE(towerCabin); break;
+	case kLake: banks = lake; count = ARRAYSIZE(lake); break;
+	case kGhostTown: banks = ghostTown; count = ARRAYSIZE(ghostTown); break;
 	case kRiver: banks = river; count = ARRAYSIZE(river); break;
 	case kShelter: banks = shelter; count = ARRAYSIZE(shelter); break;
 	case kOutside: banks = outside; count = ARRAYSIZE(outside); break;
@@ -163,11 +198,27 @@ bool RunawayEngine::loadGraphics() {
 	case kLookout: banks = lookout; count = ARRAYSIZE(lookout); break;
 	default: return false;
 	}
-	for (uint i = 0; i < count; ++i) {
-		const Bank &bank = banks[i];
-		if (!_graphics[bank.chunk].load(_archive, bank.chunk, bank.format))
-			return false;
-	}
+	auto loadBanks = [&](const Bank *list, uint size) {
+		for (uint i = 0; i < size; ++i) {
+			const Bank &bank = list[i];
+			if (!_graphics[bank.chunk].load(_archive, bank.chunk, bank.format))
+				return false;
+		}
+		return true;
+	};
+	if (!loadBanks(banks, count))
+		return false;
+	if (_entry == 2010)
+		return loadBanks(arrival, ARRAYSIZE(arrival));
+	if (_entry == 2014)
+		return loadBanks(departure, ARRAYSIZE(departure));
+	if (_room->id == kOutside)
+		return _demo ? _graphics[38].load(_archive, 38, patch) : loadBanks(truck, ARRAYSIZE(truck));
+	if (_room->id == kShelter)
+		return _graphics[15].load(_archive, 15, _demo ? patch : packed) &&
+			(_demo || _graphics[11].load(_archive, 11, patch));
+	if (_room->id == kLookout && !_demo)
+		return _graphics[8].load(_archive, 8, anim);
 	return true;
 }
 
@@ -181,9 +232,10 @@ bool RunawayEngine::loadBackground(uint chunk) {
 
 bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	const uint chapter = _room ? _room->id / 1000 : 1;
-	_room = findRoom(entry);
+	_room = findRoom(entry, _demo);
 	if (!_room)
 		return false;
+	_entry = entry;
 	if (!_demo && chapter != _room->id / 1000) {
 		_itemZoom = RoomGraphic();
 		_portraitIdleBank = 0;
@@ -191,7 +243,8 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		if (!loadUI())
 			return false;
 	}
-	const Common::Path path(Common::String::format("RESOURCE.%c%02u", _demo ? 'W' : chapterSix() ? 'E' : chapterFive() ? 'D' : 'A', (_room->id % 1000) / 10));
+	const char group = _demo ? 'W' : chapterSix() ? 'E' : chapterFive() ? 'D' : chapterFour() ? 'B' : 'A';
+	const Common::Path path(Common::String::format("RESOURCE.%c%02u%s", group, (_room->id % 1000) / 10, entry == 2049 ? "A" : ""));
 	if (!_archive.open(path, _room->chunkCount, true) || !loadBackground(backgroundChunk()) || !loadGraphics())
 		return false;
 
@@ -213,6 +266,8 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 			(_room->id != kGlobe && (!source->readVariableChunk(maskChunk + 2, _routes) || _routes.size() != 51 * 51 * (80 + 49))))
 		return false;
 	if (entry == 2062) {
+		if (!_demo && !_graphics[20].load(_archive, 20, RoomGraphic::kAnimation))
+			return false;
 		const byte banks[] = {16, 18, 22, 24};
 		for (uint chunk : banks) {
 			if (!_graphics[chunk].load(_archive, chunk, RoomGraphic::kAnimation))
@@ -221,7 +276,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	}
 	if (_room->id != kCockpit && _room->id != kGlobe) {
 		const int outfit = _room->id == kPlane || _room->id == kCabin ? 0 : _room->id == kShelter ? 303 : 101;
-		if (_outfit != outfit && !_actor.loadTurtle(_demo ? 2 : chapterSix() ? 5 : chapterFive() ? 4 : 1, outfit))
+		if (_outfit != outfit && !_actor.loadTurtle(chapterFour() ? 2 : chapterSix() ? 5 : chapterFive() ? 4 : 1, outfit))
 			return false;
 		_outfit = outfit;
 	}
@@ -241,7 +296,6 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 			setFlag(kUpperWalkway, entry == 4140);
 		setTankLevel();
 	}
-	_entry = entry;
 	_commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
 	if (_room->id == kSeaLock) {
@@ -273,8 +327,8 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();
-	if ((entry != 2061 && entry != 1103) || restore)
-		_audio.roomSound(entry == 2062 ? 0 : _room->id);
+	if (((entry != 2061 || !_demo) && entry != 1103) || restore)
+		_audio.roomSound(_demo && entry == 2062 ? 0 : _room->id);
 	if (!restore)
 		enter(entry);
 	debugC(1, kDebugScene, "Runaway 2: entered scene %u", entry);
@@ -282,102 +336,14 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 }
 
 void RunawayEngine::enter(uint entry) {
-	if (!_demo) {
-		if (chapterSix())
-			enterChapterSix(entry);
-		else if (chapterFive())
-			enterChapterFive(entry);
-		else
-			enterChapterOne(entry);
-		_walk.reset(_position);
-		updateCamera();
-		return;
-	}
-	switch (entry) {
-	case 2061:
-		_position = Common::Point(560, 463);
-		_facing = 1;
-		movie(2);
-		movie(0);
-		_commands.push({kRoomSound, 0});
-		say(60, 0);
-		reply(60, 1);
-		approach(560, 485, 4);
-		say(60, 2);
-		break;
-	case 2060:
-		_position = Common::Point(-200, 590);
-		_facing = 1;
-		_audio.playEffect(95);
-		approach(130, 560, 1);
-		break;
-	case 2063:
-		_position = Common::Point(560, 463);
-		_facing = 1;
-		say(70);
-		reply(70, 1);
-		say(70, 2);
-		reply(70, 3);
-		approach(560, 463, 4);
-		say(70, 4);
-		goTo(2062);
-		break;
-	case 2062:
-		_position = Common::Point(560, 463);
-		animate(16, 156, 156);
-		reply(71);
-		say(71, 1);
-		animate(16, 157, 193);
-		say(55, 7);
-		animate(18, 95, 139);
-		movie(24);
-		animate(22, 0, 0);
-		reply(71, 2);
-		say(71, 3);
-		animate(24, 14, 28);
-		animate(24, 29, 87, true);
-		reply(71, 4);
-		animate(24, 88, 98, true);
-		say(80, 51);
-		movie(14);
-		movie(1);
-		goTo(0);
-		break;
-	case 2070: case 2071: case 2072:
-		_position = entry == 2070 ? Common::Point(600, 568) : entry == 2071 ? Common::Point(585, 609) : Common::Point(640, 524);
-		_facing = entry == 2072 ? 5 : 1;
-		if (entry == 2071 && flag(kWazowskiAway) && !flag(kBearGone)) {
-			setFlag(kWazowskiAway, 0);
-		}
-		if (entry == 2071) {
-			approach(640, 570, 1);
-		} else if (entry == 2072) {
-			effect(95);
-			animate(25, 0, 31);
-		}
-		break;
-	case 2080: case 2081: case 2082:
-		_position = entry == 2080 ? Common::Point(418, 531) : entry == 2081 ? Common::Point(0, 540) : Common::Point(1465, 749);
-		_facing = entry == 2080 ? 7 : entry == 2081 ? 3 : 5;
-		if (entry == 2081) {
-			approach(200, 590, 3);
-		} else if (entry == 2082 && !flag(kMetWazowski)) {
-			approach(418, 531, 7);
-			perform(314);
-		} else if (entry == 2082) {
-			approach(1345, 595, 5);
-		}
-		break;
-	case 2030: case 2031:
-		_position = entry == 2030 ? Common::Point(819, 435) : Common::Point(1726, 579);
-		_facing = entry == 2030 ? 5 : 7;
-		if (entry == 2031)
-			approach(1621, 537, 7);
-		if (!flag(kVisitedRiver))
-			say(0);
-		setFlag(kVisitedRiver);
-		break;
-	}
+	if (chapterSix())
+		enterChapterSix(entry);
+	else if (chapterFive())
+		enterChapterFive(entry);
+	else if (chapterFour())
+		enterChapterFour(entry);
+	else
+		enterChapterOne(entry);
 	_walk.reset(_position);
 	updateCamera();
 }
@@ -409,6 +375,10 @@ int RunawayEngine::actorHeight(Common::Point p) const {
 		return p.y > 408 ? 111 + (p.y - 408) * 59 / 64 : 111 + (p.y - 408) * 36 / 83;
 	case kQuicksand: return 200;
 	case kBridge: return 270;
+	case kSimonsHouse: return 317 + (p.y - 519) * 28 / 81;
+	case kTower: return 260 + (p.y - 779) * 40 / 84;
+	case kTowerRoof: return MIN(265, 195 + (p.y - 300) * 70 / 171);
+	case kTowerCabin: return MIN(455, 340 + (p.y - 470) * 115 / 110);
 	case kSeaLock:
 		if (p.y < 266)
 			return 62 + (p.y - 180) * 103 / 85;
@@ -486,6 +456,11 @@ void RunawayEngine::walk(Common::Point target, byte facing, bool scripted) {
 }
 
 const Hotspot *RunawayEngine::hotspot(byte id) const {
+	if (_demo) {
+		if (_room->id == kOutside && id == 8) return &kDemoBleach;
+		if (_room->id == kOutside && id == 9) return &kDemoSaw;
+		if (_room->id == kLookout && id == 2) return &kDemoBottle;
+	}
 	if (_room->id == kHallway && id == 1 && flag(kUsedLift))
 		return &kHallwayElevator;
 	if (_room->id == kHallway && id == 3 && flag(kOpenedHallDoor))
@@ -514,10 +489,32 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 		return chapterSixHotspot(id);
 	if (chapterFive())
 		return chapterFiveHotspot(id);
-	if (!_demo)
+	if (!chapterFour())
 		return chapterOneHotspot(id);
 	switch (_room->id) {
+	case kTower:
+		if (id == 5 && !flag(kMetArchibald)) return 0;
+		break;
+	case kTowerRoof:
+		if (id == 5 && flag(kTookTube)) return 4;
+		if (id == 6 && flag(kTookBleach)) return 0;
+		break;
+	case kTowerCabin:
+		if (id == 4 && (has(kBambooMat) || flag(kDeliveredMat))) return 2;
+		if (id == 6 && flag(kTookStick)) return 0;
+		if (id == 7 && flag(kTookSaw)) return 0;
+		if (id == 18) return flag(kTookSaw) ? 15 : 7;
+		break;
 	case kShelter:
+		if (!_demo) {
+			if (id == 4) return 0;
+			if (id == 24) return flag(kAteSushi) ? 20 : 16;
+			if (flag(kAteSushi)) {
+				if (id == 7) return 0;
+				if (id == 22) return 2;
+				if (id == 23) return 12;
+			}
+		}
 		if (id == 3 && flag(kTookOil)) return 0;
 		if (id == 6 && flag(kTookKnife)) return 0;
 		if (id == 21) return flag(kTookKnife) ? 17 : 6;
@@ -527,16 +524,34 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 		break;
 	case kOutside:
 		if (id == 16) return flag(kCutHead) ? 0 : 6;
-		if (id == 9 && flag(kTookSaw)) return 11;
-		if (id == 8 && flag(kTookBleach)) return 0;
+		if (_demo) {
+			if (id == 2 || id == 5) return 0;
+			if (id == 9 && flag(kTookSaw)) return 11;
+			if (id == 8 && flag(kTookBleach)) return 0;
+		} else {
+			if (id == 8 && flag(kTookGasTank)) return 0;
+			if (id == 5 && !flag(kAteSushi)) return 0;
+			if (flag(kHoodOpen)) {
+				if (id == 2) return 0;
+				if (id == 14 || id == 15 || id == 17) return 2;
+				if (id == 18) return 10;
+			} else {
+				if (id == 2 || id == 9 || id == 14 || id == 18) return flag(kTriedTruck) ? 2 : 10;
+				if (id == 15) return 0;
+				if (id == 17) return 10;
+			}
+		}
 		break;
 	case kRiver:
+		if (_demo && (id == 1 || id == 2)) return 0;
 		if (id == 6 && !flag(kMadeHole)) return 8;
 		if (id == 7 && (!flag(kBearGone) || flag(kTookClaw))) return 8;
 		if (id == 5 || id == 9) return flag(kMadeHole) && !flag(kBearGone) ? 5 : id == 9 ? 4 : 0;
 		break;
 	case kLookout:
-		if (id == 2 && flag(kTookBottle)) return 0;
+		if (_demo && id == 2 && flag(kTookBottle)) return 0;
+		if (_demo && id == 4) return 0;
+		if (id == 11 && !flag(kAteSushi)) return 0;
 		if (id == 7 && flag(kWazowskiAway)) return 0;
 		if (id == 14) return flag(kWazowskiAway) ? 5 : 7;
 		if (id == 15 || id == 10) return flag(kGaveDisguise) && !flag(kWazowskiAway) ? 10 : id == 15 ? 5 : 0;
@@ -558,8 +573,12 @@ const ItemAction *RunawayEngine::itemAction(byte id) const {
 }
 
 void RunawayEngine::perform(uint action) {
-	if ((chapterFive() || chapterSix()) && action == 1) {
+	if ((chapterFive() || chapterSix() || (chapterFour() && !_demo)) && action == 1) {
 		refuseItem();
+		return;
+	}
+	if (chapterFour() && !_demo && (action == 200 || action == 201)) {
+		sayGlobal(action == 200 ? 131 : 132, action == 200 ? 0 : randomVariant(3));
 		return;
 	}
 	if (_room->action(*this, action))
@@ -602,23 +621,31 @@ void RunawayEngine::drawRoom() {
 	case kCabin: case kBalcony: case kPassage: case kOffice: case kTreasure: case kGlobe:
 		drawChapterSix();
 		break;
+	case kSimonsHouse: drawSimonsHouse(); break;
+	case kTower: case kTowerRoof: drawTower(); break;
+	case kTowerCabin: drawTowerCabin(); break;
+	case kLake: case kGhostTown: drawLake(); break;
 	case kPlane: drawPlane(); break;
 	case kCockpit: drawCockpit(); break;
 	case kJungle: drawJungle(); break;
 	case kQuicksand: drawQuicksand(); break;
 	case kBridge: drawBridge(); break;
 	case kShelter:
-		drawGraphic(12);
+		if (_demo || (!flag(kAteSushi) && _entry != 2062))
+			drawGraphic(12);
+		else
+			drawGraphic(11);
 		if (flag(kTookOil)) drawGraphic(13);
 		if (flag(kTookKnife)) drawGraphic(14);
-		if (flag(kTookStick)) drawGraphic(15);
+		if (!_demo || flag(kTookStick)) drawGraphic(15, flag(kAteSushi));
 		drawGraphic(7, tick);
 		if (_entry == 2062) {
 			drawShelterEnding();
 			drawGraphic(4);
 			break;
 		}
-		drawGraphic(9, _npcFrame == 63 && _npcSpeaking && _speechIndex >= 0 ? 63 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
+		if (!flag(kAteSushi))
+			drawGraphic(9, _npcFrame == 63 && _npcSpeaking && _speechIndex >= 0 ? 63 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
 		drawActor();
 		if (_position.y < 495) drawGraphic(5);
 		drawGraphic(4);
@@ -635,11 +662,14 @@ void RunawayEngine::drawRoom() {
 			drawGraphic(8, MAX<int>(0, 26 - _animationFrame));
 		else
 			drawGraphic(8);
-		if (!behindTruck) drawGraphic(14);
+		if (!behindTruck && (_demo || (animation != 16 && animation != 18))) drawGraphic(14);
 		if (flag(kCutHead)) drawGraphic(39);
-		if (flag(kTookSaw)) drawGraphic(38);
-		if (flag(kTookBleach)) drawGraphic(42);
-		drawActor();
+		if (_demo && flag(kTookSaw)) drawGraphic(38);
+		if (flag(_demo ? kTookBleach : kTookGasTank)) drawGraphic(42);
+		if (!_demo)
+			drawTruck(animation);
+		if (animation != 56)
+			drawActor();
 		// The chainsaw cels include the moose. Only the truck is in front of them.
 		if (behindTruck && !roomAnimation) drawGraphic(flag(kCutHead) ? 43 : 34);
 		if (_position.y < 550) drawGraphic(10);
@@ -675,7 +705,10 @@ void RunawayEngine::drawRoom() {
 		drawGraphic(36, tick);
 		drawGraphic(30, flag(kGaveDisguise) && !flag(kWazowskiAway));
 		drawGraphic(32, !flag(kWazowskiAway));
-		drawGraphic(20, !flag(kTookBottle));
+		if (_demo)
+			drawGraphic(20, !flag(kTookBottle));
+		else if (_animation != 20 && _heldAnimation != 20 && flag(kAteSushi))
+			drawGraphic(8, tick);
 		drawGraphic(24, 1);
 		if (_position.y < 496) drawActor();
 		if (_animation == 47 || _heldAnimation == 47)
@@ -722,6 +755,8 @@ void RunawayEngine::drawBrian() {
 	params.roomWidth = _room->width;
 	params.height = actorHeight(_position);
 	static const byte shelterLights[][3] = {{100,100,100}, {90,63,72}, {80,56,64}, {73,51,58}, {66,46,53}};
+	static const byte towerLights[][3] = {{100,100,100}, {60,49,64}, {66,54,70}, {73,60,78}};
+	static const byte roofLights[][3] = {{100,100,100}, {56,46,60}, {70,58,75}, {85,69,90}};
 	static const byte outsideLights[][3] = {{100,100,100}, {75,62,80}, {66,54,70}, {56,46,60}, {56,46,60}, {56,46,60}, {47,38,50}};
 	const byte light = findRunawayLight(_position, _room->width, _mask, _maps);
 	static const byte planeLights[][3] = {{100,100,100}, {70,60,70}, {65,55,65}, {60,50,60}, {55,45,55}};
@@ -751,7 +786,13 @@ void RunawayEngine::drawBrian() {
 		memset(params.light, 90, 3);
 	else if (_room->id == kShelter && light < ARRAYSIZE(shelterLights))
 		memcpy(params.light, shelterLights[light], 3);
-	else if (_demo && light < ARRAYSIZE(outsideLights))
+	else if (_room->id == kTower && light < ARRAYSIZE(towerLights))
+		memcpy(params.light, towerLights[light], 3);
+	else if (_room->id == kTowerRoof && light < ARRAYSIZE(roofLights))
+		memcpy(params.light, roofLights[light], 3);
+	else if (_room->id == kTowerCabin && light)
+		memset(params.light, 70, 3);
+	else if (chapterFour() && light < ARRAYSIZE(outsideLights))
 		memcpy(params.light, outsideLights[light], 3);
 	if (_room->id == kLookout && light == 1) {
 		params.light[1] = 66;
@@ -797,10 +838,12 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 			return Common::U32String(portraits[id - 6]);
 		}
 	}
+	if (_room->id == kTowerCabin && id == 4 && flag(kReadTowerSign))
+		return Common::U32String("ORIENTAL SIGN");
 	if (_room->id == kCockpit && id == 6 && flag(kLeverPulls))
 		return Common::U32String("HATCH LEVER");
 	if (_room->id == kOutside) {
-		if (id == 8 && flag(kSawBleach))
+		if (_demo && id == 8 && flag(kSawBleach))
 			id = 17;
 		else if (id == 6 && flag(kCutHead))
 			id = 16;

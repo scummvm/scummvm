@@ -84,7 +84,8 @@ bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
 	_screen.clear(0);
 	const Common::Point origin(0, kRunawayViewportTop);
 	for (uint i = 0; i < title.frameCount(); ++i) {
-		const bool wordBreak = i == 2 || (ending ? i == 4 : i == 9 || i == 11 || i == 14);
+		const bool wordBreak = chapterFour() ? (i == 2 || i == 4 || i == 7 || i == 12 || i == 16 || i == 19) :
+			i == 2 || (ending ? i == 4 : i == 9 || i == 11 || i == 14);
 		const uint32 start = _system->getMillis();
 		const uint32 delay = (wordBreak ? 2 : 1) * (100 + randomVariant(15) * 20);
 		while (_system->getMillis() - start < delay) {
@@ -117,12 +118,12 @@ bool RunawayEngine::playMovie(uint index) {
 		_audio.playMusic(5);
 	}
 	const Common::String name = _demo && index == 2 ? "DATAVI02.001" :
-		Common::String::format("DATAV%c%02u.001", _demo ? 'B' : 'A', index);
+		Common::String::format("DATAV%c%02u.001", chapterFour() ? 'B' : 'A', index);
 	Video::BinkDecoder decoder;
 	if (!openMovie(decoder, name))
 		return false;
 	const DemoMovieTiming &timing = movieTiming(_strings.language());
-	if (_demo) {
+	if (chapterFour()) {
 		switch (index) {
 		case 0: decoder.setEndFrame(timing.introFrames - 1); break;
 		case 1: decoder.setEndFrame(911); break;
@@ -161,9 +162,9 @@ bool RunawayEngine::playMovie(uint index) {
 			if (_demo && index == 1 && number == 695)
 				_audio.playEffect(162);
 			uint32 line = 0;
-			if (!_demo) {
+			if (!chapterFour()) {
 				line = chapterOneMovieLine(index, number);
-			} else if (index == 14) {
+			} else if (_demo && index == 14) {
 				static const uint16 narration[] = {101, 531, 921};
 				for (uint i = 0; i < ARRAYSIZE(narration); ++i) {
 					if (number == narration[i])

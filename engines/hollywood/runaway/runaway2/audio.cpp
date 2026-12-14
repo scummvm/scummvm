@@ -162,7 +162,7 @@ void RunawayAudio::stopRoomSound() {
 
 void RunawayAudio::roomSound(uint room) {
 	_ambientEffect.stop();
-	const uint chapter = _demo ? 4 : room >= kCabin ? 6 : room >= kFlashback ? 5 : 1;
+	const uint chapter = _demo || (room >= kSimonsHouse && room <= kGhostTown) ? 4 : room >= kCabin ? 6 : room >= kFlashback ? 5 : 1;
 	if (_chapter != chapter) {
 		stopRoomSound();
 		_chapter = chapter;
@@ -188,7 +188,7 @@ void RunawayAudio::roomSound(uint room) {
 			playMusic(track);
 		return;
 	}
-	if (!_demo) {
+	if (_chapter == 1) {
 		// Adjacent rooms share a track, including the two parts of the plane.
 		const int track = room == kBridge ? 7 : (room == kPlane || room == kCockpit) ? 6 : 0;
 		if (track == _musicTrack)
@@ -204,6 +204,12 @@ void RunawayAudio::roomSound(uint room) {
 		play("RESOURCE.S04", 26, Audio::Mixer::kSFXSoundType, _ambience, 51, true);
 	} else if (room == kLookout) {
 		playMusic(8);
+	} else if (room == kLake) {
+		playMusic(6);
+		play("RESOURCE.S04", 27, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
+	} else if (room == kSimonsHouse || room == kGhostTown) {
+		playMusic(room == kSimonsHouse ? 0 : 15);
+		play("RESOURCE.S04", 25, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
 	}
 }
 

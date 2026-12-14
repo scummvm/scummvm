@@ -23,85 +23,100 @@
 
 namespace Hollywood {
 namespace Runaway2 {
+
+const Hotspot kDemoBottle = {"BOTTLE", {350, 495}, {365, 455}, 303, 304, 0, 0, 1, 2, nullptr};
+
 namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"DOWNHILL", {0, 540}, {130, 540}, 301, 302, 0, -1, 4, 4, "GO DOWNHILL"},
-	{"BOTTLE", {350, 495}, {365, 455}, 303, 304, 0, 0, 1, 2, nullptr},
+	{"PROFESSOR SIMON'S HOUSE", {288, 545}, {124, 58}, 303, 304, 0, -1, 4, 4, nullptr},
 	{"SHELTER", {1465, 749}, {1580, 310}, 305, 306, 0, -1, 4, 4, nullptr},
-	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"PLANT", {596, 538}, {552, 441}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"BACKPACK", {433, 493}, {390, 475}, 309, 310, 0, 0, 1, 2, nullptr},
 	{"SURVEILLANCE KIT", {418, 531}, {230, 535}, 311, 312, 0, 0, 1, 2, nullptr},
 	{"WAZOWSKI", {418, 531}, {295, 505}, 313, 314, 0, 1, 1, 3, nullptr},
 	{"BEAR CLAWS", {433, 493}, {390, 475}, 315, 316, 0, 0, 1, 2, nullptr},
 	{"BOTTLE", {451, 499}, {390, 475}, 317, 318, 0, 0, 1, 2, nullptr},
 	{"MOOSE HEAD", {0, 0}, {390, 475}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"JOSHUA", {}, {1266, 336}, 321, 322, 0, 0, 1, 3, nullptr},
 };
 
 const ItemAction kItems[] = {
-	{kPhone, 5, 325, "PUT # IN THE BACKPACK"},
-	{kPhone, 7, 328, "GIVE # TO WAZOWSKI"},
-	{kWallet, 5, 325, "PUT # IN THE BACKPACK"},
-	{kWallet, 7, 328, "GIVE # TO WAZOWSKI"},
-	{kClaw, 5, 325, "PUT # IN THE BACKPACK"},
-	{kStick, 5, 325, "PUT # IN THE BACKPACK"},
 	{kStick, 7, 330, "GIVE # TO WAZOWSKI"},
-	{kChainsaw, 5, 325, "PUT # IN THE BACKPACK"},
-	{kChainsaw, 7, 328, "GIVE # TO WAZOWSKI"},
 	{kMooseHead, 5, 323, "PUT THE MOOSE HEAD IN THE BACKPACK"},
 	{kMooseHead, 7, 326, "GIVE # TO WAZOWSKI"},
-	{kAntlers, 5, 325, "PUT # IN THE BACKPACK"},
-	{kAntlers, 7, 328, "GIVE # TO WAZOWSKI"},
 	{kBottle, 5, 329, "PUT # IN THE BACKPACK"},
 	{kBottle, 7, 327, "GIVE # TO WAZOWSKI"},
 	{kBottle, 9, 324, "TRADE BOTTLES"},
-	{kKnife, 5, 325, "PUT # IN THE BACKPACK"},
-	{kKnife, 7, 328, "GIVE # TO WAZOWSKI"},
-	{kOilCan, 5, 325, "PUT # IN THE BACKPACK"},
-	{kOilCan, 7, 328, "GIVE # TO WAZOWSKI"},
-	{kFirewood, 5, 325, "PUT # IN THE BACKPACK"},
-	{kFirewood, 7, 328, "GIVE # TO WAZOWSKI"},
-	{kBleach, 5, 325, "PUT # IN THE BACKPACK"},
-	{kBleach, 7, 328, "GIVE # TO WAZOWSKI"},
+	{kNoItem, 5, 325, "PUT # IN THE BACKPACK"},
+	{kNoItem, 7, 328, "GIVE # TO WAZOWSKI"},
 };
 
 const Response kResponses[] = {
-	{301, 1}, {303, 52}, {304, 53}, {305, 5}, {309, 9}, {310, 10},
-	{311, 11}, {312, 12}, {313, 13}, {314, 14}, {315, 15}, {316, 16},
-	{317, 17}, {318, 18}, {319, 19}, {320, 20}, {322, 22}, {323, 23},
-	{324, 24}, {325, 25}, {326, 26}, {327, 27}, {328, 28}, {329, 29},
-	{330, 27},
+	{301, 1}, {303, 52}, {305, 5}, {309, 9}, {310, 10}, {312, 12},
+	{313, 13}, {315, 15}, {316, 16}, {317, 17}, {318, 18}, {319, 19},
+	{320, 20}, {323, 23}, {325, 25}, {327, 27}, {330, 27},
 };
 
 const Topic kTopics[] = {
 	{0, 0, 10, 0, 0, true, true},
 	{0, 1, 15, 1, 1, false, true},
+	{0, 2, 11, 2, 2, true, true},
+	{0, 3, 11, 3, 3, false, true},
 	{0, 4, 12, 4, 4, true, true},
 	{0, 5, 22, 5, 5, false, true},
+	{0, 6, 13, 6, 6, false, true},
+	{0, 7, 14, 7, 7, false, true},
+	{0, 8, 30, 8, 8, false, true},
 	{0, 9, 255, 9, 9, true, false},
 	{10, 0, 10, 10, 10, true, true},
 	{10, 1, 10, 11, 11, true, true},
-	{10, 2, 10, 13, 13, true, true},
+	{10, 2, 20, 13, 13, true, true},
 	{10, 3, 21, 14, 14, true, true},
 	{10, 4, 22, 15, 15, true, true},
 	{10, 5, 0, 16, 16, true, false},
+	{11, 0, 11, 17, 17, true, true},
+	{11, 1, 11, 18, 18, true, true},
+	{11, 2, 11, 19, 19, true, true},
+	{11, 3, 11, 20, 20, true, true},
+	{11, 4, 0, 21, 21, true, false},
 	{12, 0, 12, 22, 22, true, true},
-	{12, 1, 12, 23, 73, true, true},
+	{12, 1, 12, 23, 23, true, true},
 	{12, 2, 0, 24, 24, true, false},
+	{13, 0, 13, 25, 25, true, true},
+	{13, 1, 13, 26, 26, true, true},
+	{13, 2, 13, 27, 27, true, true},
+	{13, 3, 13, 28, 28, true, true},
+	{13, 4, 0, 29, 29, true, false},
+	{14, 0, 14, 30, 30, true, true},
+	{14, 1, 40, 31, 31, true, false},
 	{15, 0, 255, 55, 55, true, true},
 	{15, 1, 255, 58, 58, true, true},
 	{15, 2, 255, 62, 62, true, true},
 	{15, 3, 0, 65, 65, true, false},
+	{20, 0, 20, 32, 32, true, true},
+	{20, 1, 20, 33, 33, true, true},
+	{20, 2, 20, 34, 34, true, true},
+	{20, 3, 10, 35, 35, true, false},
 	{21, 0, 21, 36, 36, true, true},
 	{21, 1, 21, 37, 37, true, true},
 	{21, 2, 21, 38, 38, true, true},
 	{21, 3, 21, 39, 39, true, true},
-	{21, 4, 21, 40, 74, true, true},
+	{21, 4, 21, 40, 40, true, true},
 	{21, 5, 10, 41, 41, true, false},
 	{22, 0, 22, 42, 42, true, true},
 	{22, 1, 22, 43, 43, true, true},
 	{22, 2, 10, 44, 44, true, false},
+	{30, 0, 30, 49, 49, true, true},
+	{30, 1, 30, 50, 50, true, true},
+	{30, 2, 30, 51, 51, true, true},
+	{30, 3, 30, 52, 52, true, true},
+	{30, 4, 0, 53, 53, true, false},
+	{40, 0, 40, 45, 45, true, true},
+	{40, 1, 40, 46, 46, true, true},
+	{40, 2, 40, 48, 48, true, true},
 };
 
 bool performAction(RunawayEngine &vm, uint action) {
@@ -110,9 +125,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kVisitedRiver))
 			vm.say(2);
 		vm.approach(0, 540, 0xff);
-		vm.goTo(2031);
+		vm.goTo(vm.isDemo() ? 2031 : 2033);
+		break;
+	case 303:
+		if (vm.isDemo())
+			return false;
+		vm.say(3);
 		break;
 	case 304:
+		if (!vm.isDemo()) {
+			vm.approach(288, 545, 0xff);
+			vm.goTo(2013);
+			break;
+		}
 		if (!vm.flag(kWazowskiAway)) {
 			vm.say(18);
 			break;
@@ -130,6 +155,26 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(6);
 		vm.approach(1465, 749, 0xff);
 		vm.goTo(2071);
+		break;
+	case 307:
+		vm.say(7, vm.flag(kDeliveredLeaf) ? 2 : vm.flag(kAskedSushiRecipe));
+		vm.setFlag(kSawLeaf);
+		break;
+	case 308:
+		if (vm.flag(kTookLeaf)) {
+			vm.say(8, vm.flag(kDeliveredLeaf) ? 4 : 3);
+		} else {
+			if (!vm.flag(kSawLeaf))
+				vm.say(7, vm.flag(kAskedSushiRecipe));
+			vm.say(8, vm.flag(kAskedSushiRecipe) ? 2 : 0);
+			vm.approach(596, 538, 7);
+			vm.animate(20, 0, 66);
+			vm.changeFlag(kTookLeaf);
+			vm.receive(kLeaf, 8, vm.flag(kAskedSushiRecipe) ? 3 : 1);
+		}
+		break;
+	case 321: case 322:
+		vm.say(21, vm.randomVariant(2));
 		break;
 	case 311:
 		if (!vm.flag(kExaminedKit)) {
@@ -213,6 +258,65 @@ bool performAction(RunawayEngine &vm, uint action) {
 }
 
 } // End of anonymous namespace
+
+void RunawayEngine::talkToWazowski(const Topic &topic) {
+	say(80, topic.question);
+	if (_page == 0 && topic.slot == 9 && !flag(kDinnerInvitation)) {
+		if (_demo) {
+			reply(90, 71);
+			say(80, 71);
+			reply(90, 72);
+			say(80, 72);
+		} else {
+			reply(90, 54);
+			say(80, 54);
+		}
+		setFlag(kDinnerInvitation);
+	}
+	if (_page == 0 && topic.slot == 1 && !flag(kKnowsBearScent)) {
+		reply(90, 66);
+		say(80, 66);
+		reply(90, 67);
+		sendWazowskiFishing();
+		return;
+	}
+	if (_demo && (topic.question == 23 || topic.question == 40))
+		reply(90, topic.question == 23 ? 73 : 74);
+	else
+		reply(90, topic.answer);
+	if (!_demo) {
+		switch (topic.question) {
+		case 2: setFlag(kAskedBears); break;
+		case 34: setFlag(kAskedStick); break;
+		case 45: setFlag(kAskedArchibald); break;
+		case 46: setFlag(kAskedLocation); break;
+		case 48: setFlag(kAskedMusic); break;
+		case 50: setFlag(kAskedGuitar); break;
+		default: break;
+		}
+		if (_page == 40 && flag(kAskedArchibald) && flag(kAskedLocation) && flag(kAskedMusic))
+			enableQuestion(8);
+	}
+	if (_page == 10 && topic.slot == 1) {
+		say(80, 12);
+		reply(90, 12);
+		setFlag(kNeedDisguise);
+	}
+	if (_page == 10 && topic.slot == 4)
+		setFlag(kSawClaw);
+	if (_page == 15 && topic.slot < 3) {
+		const byte last[] = {57, 61, 64};
+		for (uint j = topic.question + 1; j <= last[topic.slot]; ++j) {
+			say(80, j);
+			reply(90, j);
+		}
+		sendWazowskiFishing();
+	}
+	if (topic.next != 255) {
+		_page = !_demo && _page == 40 && _choices.size() == 1 ? 0 : topic.next;
+		converse(255);
+	}
+}
 
 void RunawayEngine::sendWazowskiFishing() {
 	_roomTimer = (30 + randomVariant(15)) * 1000;

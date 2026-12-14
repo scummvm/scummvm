@@ -63,6 +63,8 @@ public:
 	void returnToHallway(bool wine);
 	void moveDoor(uint bank, bool opening) { _commands.push({kMoveDoor, bank, opening}); }
 	void waitForDoor() { _commands.push({kWaitForDoor, 0}); }
+	bool isDemo() const { return _demo; }
+	void summonArchibald();
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	void requestGrog();
@@ -109,6 +111,26 @@ private:
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
+	bool chapterFour() const { return _demo || (_room && _room->id >= kSimonsHouse && _room->id <= kGhostTown); }
+	uint speechRoom() const;
+	void enterChapterFour(uint entry);
+	void enterSimonsHouse(uint entry);
+	void drawSimonsHouse();
+	void enterTower(uint entry);
+	void drawTower();
+	void enterTowerCabin(uint entry);
+	void drawTowerCabin();
+	void enterLake(uint entry);
+	void drawLake();
+	void drawTruck(uint animation);
+	void beginChapterFourDialogue(uint variant);
+	void talkToWazowski(const Topic &topic);
+	void chooseChapterFourTopic(const Topic &topic);
+	void talkToArchibald(const Topic &topic);
+	void inspectChapterFour(Item item);
+	void combineChapterFour(Item first, Item second);
+	void chapterFourCues(uint first, uint last);
+	bool playChapterFourMovie(uint number);
 	bool chapterFive() const { return _room && _room->id >= kFlashback && _room->id < kCabin; }
 	uint backgroundChunk() const;
 	void setTankLevel();
@@ -217,7 +239,7 @@ private:
 	void inspectChapterOne(Item item);
 	void combineChapterOne(Item first, Item second);
 	bool loadUI();
-	uint portraitBank() const { return _demo ? 184 : chapterSix() ? 248 : chapterFive() ? 232 : 168; }
+	uint portraitBank() const { return chapterFour() ? 184 : chapterSix() ? 248 : chapterFive() ? 232 : 168; }
 	bool loadGraphics();
 	void enter(uint entry);
 	void walk(Common::Point target, byte facing, bool scripted = false);

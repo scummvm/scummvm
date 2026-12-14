@@ -60,8 +60,8 @@ bool RunawayEngine::loadUI() {
 			!readRunawayIndexedChunk(file, 24, 312, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 312, 126, metrics) ||
 			!_font.loadTurtleDemo(Common::move(pixels), metrics) ||
-			!readRunawayIndexedChunk(file, 24, 312, _demo ? 114 : chapterSix() ? 117 : chapterFive() ? 116 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
-			!readRunawayIndexedChunk(file, 24, 312, _demo ? 143 : chapterSix() ? 145 : chapterFive() ? 144 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
+			!readRunawayIndexedChunk(file, 24, 312, chapterFour() ? 114 : chapterSix() ? 117 : chapterFive() ? 116 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
+			!readRunawayIndexedChunk(file, 24, 312, chapterFour() ? 143 : chapterSix() ? 145 : chapterFive() ? 144 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;
 	if (!_icons.loadInterface(file, portraitBank() + 8) || !_portrait.loadInterface(file, portraitBank()) || !_buttons.load(file))
 		return false;
@@ -138,7 +138,7 @@ Common::Error RunawayEngine::run() {
 					_menuRequested = true;
 					break;
 				case kCancelAction:
-					if (!_demo && !chapterSix() && !chapterFive() && !flag(kEnteredPlane)) {
+					if (!chapterFour() && !chapterSix() && !chapterFive() && !flag(kEnteredPlane)) {
 						skipChapterOneIntro();
 						break;
 					}
@@ -176,8 +176,14 @@ Common::Error RunawayEngine::run() {
 	return _error;
 }
 
+uint RunawayEngine::speechRoom() const {
+	if (_room->id == kTowerRoof)
+		return kTower;
+	return _room->id == kLaunch ? kTank : _room->id;
+}
+
 void RunawayEngine::say(uint row, uint variant) {
-	_commands.push({kSay, (_room->id == kLaunch ? kTank : _room->id) * 10000U + row * 1000 + variant * 10});
+	_commands.push({kSay, speechRoom() * 10000U + row * 1000 + variant * 10});
 }
 
 void RunawayEngine::reply(uint row, uint variant, byte color) {
@@ -191,11 +197,13 @@ void RunawayEngine::reply(uint row, uint variant, byte color) {
 		case kCabin: color = row == 95 ? 22 : kCamilleColor; break;
 		case kPassage: color = kGuardColor; break;
 		case kOffice: color = 32; break;
-		case kShelter: color = 29; break;
+		case kShelter: case kLake: color = 29; break;
+		case kTower: color = 20; break;
+		case kSimonsHouse: color = 13; break;
 		default: color = 21; break;
 		}
 	}
-	_commands.push({kReply, (_room->id == kLaunch ? kTank : _room->id) * 10000U + row * 1000 + variant * 10, color});
+	_commands.push({kReply, speechRoom() * 10000U + row * 1000 + variant * 10, color});
 }
 
 void RunawayEngine::approach(int x, int y, byte facing) {
@@ -287,6 +295,8 @@ void RunawayEngine::advanceSpeech() {
 void RunawayEngine::animationCues(uint first, uint last) {
 	if (_room->id == kLookout && _animation == 47)
 		wazowskiCues(first, last);
+	else if (chapterFour() && !_demo && !_reverseAnimation)
+		chapterFourCues(first, last);
 	else if (chapterFive())
 		chapterFiveCues(first, last);
 	else if (chapterSix() && !_reverseAnimation)
@@ -438,7 +448,8 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kMovie:
 			_inMovie = true;
-			if (!(chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) : playMovie(cmd.value)))
+			if (!(chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) :
+					chapterFour() && !_demo ? playChapterFourMovie(cmd.value) : playMovie(cmd.value)))
 				_error = Common::Error(Common::kReadingFailed, "Cannot play a Runaway 2 movie");
 			_inMovie = false;
 			_lastTick = _system->getMillis();
@@ -464,7 +475,7 @@ bool RunawayEngine::turnToSpeak() {
 		_npcTalking = true;
 		return _npcFrame == 66;
 	}
-	if (_entry == 2062 || (_room->id != kShelter && _room->id != kLookout) ||
+	if (_entry == 2062 || (_room->id == kShelter && flag(kAteSushi)) || (_room->id != kShelter && _room->id != kLookout) ||
 			(_room->id == kLookout && (flag(kWazowskiAway) || _animation == 47 || _heldAnimation == 47)))
 		return true;
 	const bool shelter = _room->id == kShelter;
@@ -560,6 +571,10 @@ void RunawayEngine::update(uint32 now) {
 			_animation = 0;
 		}
 	}
+	if (_room->id == kTower && _animation == 9)
+		_camera.y = 310 - _animationFrame * 300 / 119;
+	if (_room->id == kTower && _animation == 11)
+		_camera.y = 10 + _animationFrame * 300 / 105;
 	if (_room->id == kQuicksand && _animation == 10)
 		_camera.y = _animationFrame * 400 / 61;
 	_commandDelay -= MIN<uint32>(_commandDelay, elapsed);
