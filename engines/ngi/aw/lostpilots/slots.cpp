@@ -92,54 +92,6 @@ int CChasingEnemy::onDeathEnd() {
 	return 0;
 }
 
-// CLoc1Guard_vf5 (405710)
-int CLoc4Sniper::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc4Sniper::serialize (405710)");
-	return 0;
-}
-
-// CLoc4Sniper_vf8 (40D5F0)
-int CLoc4Sniper::update(int ms) {
-	warning("STUB/untested: CLoc4Sniper::update (40D5F0)");
-	return 0;
-}
-
-// CLoc4Sniper_vf9 (40D770)
-int CLoc4Sniper::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CLoc4Sniper::debugDraw (40D770)");
-	return 0;
-}
-
-// CLoc4Sniper_clone (40D470)
-CGameObject *CLoc4Sniper::clone() {
-	warning("STUB/untested: CLoc4Sniper::clone (40D470)");
-	return nullptr;
-}
-
-// CLoc4Sniper_vf26 (40DAC0)
-int CLoc4Sniper::takeDamage(int damage, int type) {
-	warning("STUB/untested: CLoc4Sniper::takeDamage (40DAC0)");
-	return 0;
-}
-
-// CLoc4Sniper_vf32 (40D870)
-int CLoc4Sniper::fireBullet() {
-	warning("STUB/untested: CLoc4Sniper::fireBullet (40D870)");
-	return 0;
-}
-
-// CLoc4Sniper_vf33 (40D9C0)
-int CLoc4Sniper::startAttack() {
-	warning("STUB/untested: CLoc4Sniper::startAttack (40D9C0)");
-	return 0;
-}
-
-// CLoc4Sniper_vf34 (40DA50)
-int CLoc4Sniper::startPatrol() {
-	warning("STUB/untested: CLoc4Sniper::startPatrol (40DA50)");
-	return 0;
-}
-
 // CLoc4Doberman_vf5 (40DF00)
 int CLoc4Doberman::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Doberman::serialize (40DF00)");

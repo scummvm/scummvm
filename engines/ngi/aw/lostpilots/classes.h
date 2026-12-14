@@ -1685,6 +1685,13 @@ public:
 class CLoc4Sniper : public CShooterEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	CBullet _bulletLeft;		// +672
+	CBullet _bulletRight;		// +1184
+
+	CLoc4Sniper();				// CLoc4Sniper_ctor (40D2F0)
+	CLoc4Sniper(const CLoc4Sniper &src);	// CLoc4Sniper_ctorCopy (40D4F0)
+	void buildRay();			// CLoc4Sniper_buildRay (40DB50)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc1Guard_vf5 (405710)
 	virtual int update(int ms); // CLoc4Sniper_vf8 (40D5F0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLoc4Sniper_vf9 (40D770)
