@@ -111,33 +111,33 @@ public:
 	void playCdTrack(int track);
 
 	// Game layer (seg000/seg001)
-	void showTitle();				///< game_showTitle
-	void showMap();					///< game_showMap
-	void mainLoop();				///< game_mainLoop + game_dispatchEvent
-	void onGadgetClick(uint16 id);	///< game_gadgetHandlers[id - 1].onClick
-	void onGadgetEnter(uint16 id);	///< game_gadgetHandlers[id - 1].onEnter
-	void refreshCursor();			///< game_refreshCursor
-	void roomClick(int room);		///< game_roomClick
-	void roomEnter(int labelSlot);	///< game_roomEnter
-	void buttonEnter(int labelSlot);	///< game_enterProfessor / game_enterSolve / game_enterQuit
-	void showAction(ShowOp op, uint16 arg);	///< one-action show_screen request on the current screen
+	void showTitle();
+	void showMap();
+	void mainLoop();
+	void onGadgetClick(uint16 id);
+	void onGadgetEnter(uint16 id);
+	void refreshCursor();
+	void roomClick(int room);
+	void roomEnter(int labelSlot);
+	void buttonEnter(int labelSlot);
+	void showAction(ShowOp op, uint16 arg);
 
 private:
 	const ADGameDescription *_gameDescription;
 
-	ScreenResource _curScreen;		///< g_curScreen
-	ScreenResource _cursorScreen;	///< g_cursorScreen (UI/CURSORS.DAT)
-	int _gameCursor;				///< g_gameCursor
+	ScreenResource _curScreen;
+	ScreenResource _cursorScreen;
+	int _gameCursor;
 	bool _skipRequested;
 	uint32 _lastClickTime;
 	const GadgetList *_activeGadgets;
-	uint16 _lastGadget;			///< gadget under the pointer, for the "enter" events
+	uint16 _lastGadget;
 
-	int _screenMode;			///< g_screenMode
-	int _highlightSlot;			///< g_highlightSlot: button label shown with action 3
-	int _hour;					///< g_hour (1..15)
-	int _rsIndex;				///< g_rsIndex
-	bool _gameRunning;			///< g_gameRunning
+	int _screenMode;
+	int _highlightSlot;
+	int _hour;
+	int _rsIndex;
+	bool _gameRunning;
 };
 
 } // End of namespace Tiger
