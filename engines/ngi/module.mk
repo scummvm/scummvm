@@ -299,6 +299,7 @@ MODULE_OBJS = \
 	aw/lostpilots/input.o \
 	aw/lostpilots/sound.o \
 	aw/lostpilots/video.o \
+	aw/lostpilots/ui_standins.o \
 	aw/lostpilots/render.o \
 	aw/lostpilots/pictures.o \
 	aw/lostpilots/beams.o \

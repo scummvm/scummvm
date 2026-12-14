@@ -242,11 +242,6 @@ static int vkCode(const Common::KeyState &key) {
 	}
 }
 
-// CInputController_onKey (45C7E0): the key table of the project makes the message
-void CInputController_onKey(CInputController *controller, int msg, int wParam, int lParam) {
-	warning("STUB/untested: CInputController_onKey (45C7E0): key %d", wParam);
-}
-
 // menu_openDialog01 (413CE0)
 static void menu_openDialog01() {
 	getProject()->enterScene(10100);
@@ -258,7 +253,7 @@ static void onKeyDown(int vk, bool repeat, bool sys) {
 
 	if (sys) {
 		if (!repeat) {
-			CInputController_onKey(&project->_inpCtl, 256, vk, repeat ? 0x40000000 : 0);
+			project->_inpCtl.onKey(256, vk, repeat ? 0x40000000 : 0);
 
 			if (vk == 83) {
 				project->_sceneDebugFlag = project->_sceneDebugFlag == 0;
@@ -282,16 +277,16 @@ static void onKeyDown(int vk, bool repeat, bool sys) {
 		if (project->isMenuScene())
 			menu_openDialog01();
 		else
-			CInputController_onKey(&project->_inpCtl, 256, 27, lParam);
+			project->_inpCtl.onKey(256, 27, lParam);
 	} else if (vk == 32) {
 		// dword_5161C0: the step mode stops the time, the space makes one step
 		if (g_stepMode)
 			project->update(kTickMs);
 		else if (!repeat)
-			CInputController_onKey(&project->_inpCtl, 256, 32, lParam);
+			project->_inpCtl.onKey(256, 32, lParam);
 	} else {
 		// cheat_typeChar (4128D0): the typed cheat words are not ported yet
-		CInputController_onKey(&project->_inpCtl, 256, vk, lParam);
+		project->_inpCtl.onKey(256, vk, lParam);
 	}
 }
 
@@ -345,7 +340,7 @@ bool updateEvents() {
 			const int vk = vkCode(event.kbd);
 
 			if (vk)
-				CInputController_onKey(&getProject()->_inpCtl, 257, vk, 0);
+				getProject()->_inpCtl.onKey(257, vk, 0);
 
 			break;
 		}

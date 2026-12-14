@@ -48,6 +48,10 @@
 // The argument count of a slot is the stack size of its targets, the types are mapped from the
 // prototypes (int, double, void *).
 
+namespace Video {
+class AVIDecoder;
+}
+
 namespace NGI {
 
 class Command;
@@ -83,10 +87,34 @@ public:
 
 // ---- CInputController ----
 // base CSerializable, size 0x18, vtable 0x4f7580, create 0x45c6b0
+class CKeyToMessage;
+
 class CInputController : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	// +4 CObArray of CKeyToMessage (data +8, count +12)
+	Common::Array<CKeyToMessage *> _keys;
+
+	CInputController();
+	CInputController(const CInputController &) = delete;
+	CInputController &operator=(const CInputController &) = delete;
+	~CInputController();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CInputController_vf5 (45C970)
+
+	// CInputController_onKey (45C7E0): msg is WM_KEYDOWN (256) or WM_KEYUP (257), key the VK code
+	void onKey(int msg, int key, int a4);
+	// CInputController_clear (45CF50)
+	void clear();
+	// CInputController_copyFrom (45CFA0)
+	void copyFrom(const CInputController &src);
+	// CInputController_setUpperBound (45D1E0): keeps the bindings 0..index
+	void setUpperBound(int index);
+	// CInputController_getKeyName (45D340)
+	Common::String getKeyName(int index) const;
+	// CInputController_findByMessage (45D4C0), CInputController_findByKey (45D4F0): -1 when none
+	int findByMessage(int idMessage) const;
+	int findByKey(int key) const;
 };
 // ---- end CInputController ----
 
@@ -256,10 +284,32 @@ public:
 class CMoviePlayer : public CAwModalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _playing;                 // +272: the movie runs
+	int _opened;                  // +276: the movie was opened (or failed to)
+	Video::AVIDecoder *_decoder;  // +280..: the DirectShow graph is the ScummVM decoder
+	Graphics::ManagedSurface *_frame; // +320: the renderer filter, the last frame
+	int _start;                   // +324: the file is opened by the next update
+	Command *_onEnd;              // +340: posted when the movie has ended
+	Common::String _fileName;     // +344
+
+	CMoviePlayer();
+	CMoviePlayer(const Common::String &fileName, int start);
+	~CMoviePlayer();
+
 	virtual int handleMessage(Command *cmd, int parId); // MoviePlayer_onMessage (488150)
 	virtual int update(int ms); // MoviePlayer_update (4880A0)
 	virtual int draw(void *screen); // MoviePlayer_draw (4883C0)
 	virtual int load(); // MoviePlayer_vfn20 (488620)
+
+	// MoviePlayer_reset (487FE0)
+	void reset();
+	// MoviePlayer_stop (488310), MoviePlayer_pollEvents (488350)
+	void stop();
+	void pollEvents();
+	// MoviePlayer_openFile (488730): true when the movie plays (the original returns an HRESULT)
+	bool openFile(const Common::String &fileName);
+	// MoviePlayer_releaseGraph (4881C0)
+	void releaseGraph();
 };
 // ---- end CMoviePlayer ----
 
@@ -312,6 +362,7 @@ public:
 	int _cellHeight;			// +640
 	Common::Array<Cell *> _grid;		// +644
 	int _gridColumns;			// +668
+	int _idRepo = 0;			// +680: Scene_getId (44B260)
 	CPhysicalObject *_cursorObject;		// +664
 	int _limitX;				// +692
 	int _limitY;				// +696
@@ -338,9 +389,22 @@ public:
 
 // ---- CAwDialog ----
 // base CScene, size 0x3E0, vtable 0x4f6738, create 0x4447a0
+class CAwDlgItem;
+
 class CAwDialog : public CScene {
 	LP_RUNTIME_CLASS()
 public:
+	// +944 CObArray of the items (data +948, count +952)
+	Common::Array<CAwDlgItem *> _items;
+	int _result;           // +964: -1 while the dialog runs
+	int _deleteOnClose;    // +968: Project_removeModal flag
+	CAwDialog *_parent;    // +972
+	int _opened;           // +976
+	int _mouseControlled;  // +980: m_bMouseControlled
+	int _selected;         // +984: the selected item, -1 when none
+
+	CAwDialog();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwDialog_serialize (444FD0)
 	virtual int handleMessage(Command *cmd, int parId); // AwDialog_handleMessage (444AA0)
 	virtual int update(int ms); // AwDialog_updateHover (444940)
@@ -352,6 +416,15 @@ public:
 	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDialog_open (444D40)
 	virtual int onResult(); // common_returnTrue (4520C0)
 	virtual int linkItems(); // AwDialog_linkItems (444E10)
+
+	// AwDialog_onKey (444BE0), AwDialog_selectItem (444C60)
+	int onKey(int key);
+	void selectItem(int step);
+	// AwDialog_close (444D00), AwDialog_closeChain (444D20)
+	void close(int deleteOnClose);
+	void closeChain();
+	// AwDialog_setSliderTarget (445A40): the sound of every button
+	void setButtonSounds(int idSnd);
 };
 // ---- end CAwDialog ----
 
@@ -360,6 +433,7 @@ public:
 class CDlgLoadMenu : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
+
 	virtual int draw(void *screen); // CDlgLoadMenu_vf19 (401410)
 	virtual int linkItems(); // CDlgLoadMenu_refreshSlots (4011E0)
 };
@@ -367,13 +441,28 @@ public:
 
 // ---- CDefineKeysDialog ----
 // base CAwDialog, size 0x400, vtable 0x4f4564, create 0x401420
+class CNewKeyDialog;
+
 class CDefineKeysDialog : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
+	CInputController _keys;        // +992
+	CNewKeyDialog *_newKeyDialog;  // +1016
+	int _curKey;                   // +1020
+
+	CDefineKeysDialog();
+
 	virtual int handleMessage(Command *cmd, int parId); // CDefineKeysDialog_vf6 (4017C0)
 	virtual int update(int ms); // CDefineKeysDialog_vf8 (4015F0)
 	virtual int open(int deleteOnClose, CAwDialog *parent); // CDefineKeysDialog_vf22 (4015B0)
 	virtual int onResult(); // CDefineKeysDialog_vf23 (401B00)
+
+	// CDefineKeysDialog_createButtons (4018E0), CDefineKeysDialog_refreshLabels (401A70)
+	void createButtons();
+	void refreshLabels();
+	// CDefineKeysDialog_resetKeys (401B60), CDefineKeysDialog_loadKeys (401C40)
+	void resetKeys();
+	void loadKeys();
 };
 // ---- end CDefineKeysDialog ----
 
@@ -382,6 +471,15 @@ public:
 class CAwMultiLineMessage : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<Common::String> _lines; // +992 CStringArray (data +996, count +1000)
+	int _width;                           // +1012
+	int _height;                          // +1016
+	int _x;                               // +1020
+	int _y;                               // +1024
+	const FontInfo *_font;                // +1028
+
+	CAwMultiLineMessage();
+
 	virtual int draw(void *screen); // AwMultiLineMessage_draw (4470A0)
 	virtual int open(int deleteOnClose, CAwDialog *parent); // AwMultiLineMessage_open (447000)
 };
@@ -392,6 +490,8 @@ public:
 class CNewKeyDialog : public CAwMultiLineMessage {
 	LP_RUNTIME_CLASS()
 public:
+	CNewKeyDialog();
+
 	virtual int handleMessage(Command *cmd, int parId); // CNewKeyDialog_vf6 (401EC0)
 	virtual int update(int ms); // CNewKeyDialog_vf8 (401F40)
 	virtual int draw(void *screen); // CNewKeyDialog_vf19 (401EB0)
@@ -447,12 +547,18 @@ public:
 class CAwDlgItem : public CAwPicture {
 	LP_RUNTIME_CLASS()
 public:
+	CAwDialog *_dialog;    // +336
+	uint32 _itemFlags;     // +340: m_dwItemFlags, 1 hot, 2 closes the dialog, 4 closes the chain, 6 both
+
+	CAwDlgItem();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwDlgItem_serialize (445B70)
 	virtual int onLButtonDown(); // nullsub_1 (401A30)
 	virtual int onLButtonUp(); // nullsub_1 (401A30)
 	virtual void onRButtonDown(); // nullsub_1 (401A30)
 	virtual void tick(int ms); // nullsub_24 (48A710)
 	virtual int isSelectable(); // CLoc1Guard_vf31 (405670)
+
 };
 // ---- end CAwDlgItem ----
 
@@ -461,11 +567,21 @@ public:
 class CAwDlgButton : public CAwDlgItem {
 	LP_RUNTIME_CLASS()
 public:
+	Command _event;        // +344: m_Event, posted by a click
+	int _idSnd;            // +416: m_nIdSnd
+
+	CAwDlgButton();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwDlgButton_serialize (445E50)
 	virtual int hitTest(int x, int y); // AwDlgButton_hitTest2 (445F30)
 	virtual int postLoad(); // AwDlgButton_updateRect (445F90)
-	virtual int draw(void *screen, void *offset); // AwDlgButton_hitTest (445D60)
+	virtual int draw(void *screen, void *offset); // AwDlgButton_hitTest (445D60), the name is wrong: it is the draw
 	virtual int onLButtonDown(); // AwDlgButton_onClick (445DD0)
+
+	// AwDlgButton_getRectPtr (445E40): the event
+	Command *getRectPtr() { return &_event; }
+	// AwDlgButton_setImagePos (445FD0)
+	void setImagePos(const Common::Point &pos);
 };
 // ---- end CAwDlgButton ----
 
@@ -1322,7 +1438,17 @@ public:
 class CAwDlgYesNoParams : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	int _idBgr;           // +4
+	int _idYes;           // +8
+	int _idNo;            // +12
+	uint32 _flags;       // +16, 2 centers the background
+
+	CAwDlgYesNoParams();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwDlgYesNoParams_serialize (445560)
+
+	// AwDlgYesNoParams_copy (445540)
+	void copy(const CAwDlgYesNoParams &src);
 };
 // ---- end CAwDlgYesNoParams ----
 
@@ -1331,6 +1457,14 @@ public:
 class CAwDlgYesNo : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
+	CAwDlgYesNoParams _params; // +992
+
+	CAwDlgYesNo();
+	explicit CAwDlgYesNo(const CAwDlgYesNoParams &params);
+
+	// AwDialog_setItemRect (4459E0): the event of the yes button
+	void setYesEvent(const Command &event);
+
 	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgYesNo_open (4457D0)
 };
 // ---- end CAwDlgYesNo ----
@@ -1350,6 +1484,8 @@ public:
 class CAwDlgButtonYesNo : public CAwDlgButton {
 	LP_RUNTIME_CLASS()
 public:
+	CAwDlgYesNoParams _params; // +424
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwDlgButtonYesNo_serialize (4462E0)
 	virtual int onLButtonDown(); // AwDlgButtonYesNo_play (4463B0)
 };
@@ -1369,6 +1505,13 @@ public:
 class CAwDlgMessage : public CAwDialog {
 	LP_RUNTIME_CLASS()
 public:
+	Common::String _text;  // +992
+	int _x;                // +996
+	int _y;                // +1000
+
+	CAwDlgMessage();
+	CAwDlgMessage(const Common::String &text, int x, int y);
+
 	virtual int draw(void *screen); // AwDlgMessage_draw (4466D0)
 	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgMessage_open (446710)
 };
@@ -1379,6 +1522,15 @@ public:
 class CAwDlgSlider : public CAwDlgButton {
 	LP_RUNTIME_CLASS()
 public:
+	int _x1;               // +424: m_nX1
+	int _x2;               // +428: m_nX2
+	double _cur;           // +432: m_fCur, 0..1
+	int _dragging;         // +440
+	int _positions;        // +444: m_nPositions, steps of the slider (0 = continuous)
+	int _dragOffset;       // +448
+
+	CAwDlgSlider();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwDlgSlider_serialize (446990)
 	virtual int update(int ms); // AwDlgSlider_onMouseMove (446C30)
 	virtual int hitTest(int x, int y); // AwDlgSlider_hitTest (446B00)
@@ -1386,6 +1538,11 @@ public:
 	virtual int draw(void *screen, void *offset); // AwDlgSlider_draw (446E20)
 	virtual int onLButtonDown(); // AwDlgSlider_beginDrag (446B30)
 	virtual int onLButtonUp(); // AwDlgSlider_endDrag (446B70)
+
+	// AwDlgSlider_getValuePtr (446880): the rectangle member
+	// AwDlgSlider_applyValue (446BA0), AwDlgSlider_setValue (446DD0)
+	void applyValue();
+	void setValue(double value);
 };
 // ---- end CAwDlgSlider ----
 
@@ -1394,7 +1551,13 @@ public:
 class CAwDlgRestartQuerry : public CAwMultiLineMessage {
 	LP_RUNTIME_CLASS()
 public:
+	explicit CAwDlgRestartQuerry(const Common::String &heroName);
+	CAwDlgRestartQuerry();
+
 	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgRestartQuerry_open (4472C0)
+
+	// AwDlgRestartQuerry_setText (447220)
+	void setText(const Common::String &heroName);
 };
 // ---- end CAwDlgRestartQuerry ----
 
@@ -1403,11 +1566,19 @@ public:
 class CAwDlgRestart : public CAwMultiLineMessage {
 	LP_RUNTIME_CLASS()
 public:
+	int _timeMs;           // +1032: the time to the restart, 5000
+	Command _event;        // +1036
+
+	CAwDlgRestart();
+
 	virtual int handleMessage(Command *cmd, int parId); // AwDlgRestart_handleMessage (447970)
 	virtual int update(int ms); // AwDlgRestart_update (447920)
 	virtual int open(int deleteOnClose, CAwDialog *parent); // AwDlgRestart_open (4477E0)
 	virtual int onResult(); // AwDlgRestart_vfn23 (4479B0)
 	virtual void buildLines(); // AwDlgRestart_clearText (4476F0)
+
+	// AwDlgRestart_makeCommand (4478B0)
+	void makeCommand();
 };
 // ---- end CAwDlgRestart ----
 
@@ -1416,6 +1587,8 @@ public:
 class CAwDlgRestartEnd : public CAwDlgRestart {
 	LP_RUNTIME_CLASS()
 public:
+	CAwDlgRestartEnd();
+
 	virtual void buildLines(); // AwDlgRestartEnd_clearText (447AE0)
 };
 // ---- end CAwDlgRestartEnd ----
@@ -1434,6 +1607,13 @@ public:
 class CCredits : public CAwDlgItem {
 	LP_RUNTIME_CLASS()
 public:
+	double _vel[3];        // +352: the x, y, z of the FloatPoint at +344, the speed (0, -fVel, 0)
+	float _velScroll;           // +376: m_fVel
+	int _begY;            // +380: m_nBegY
+	int _endY;            // +384: m_nEndY
+
+	CCredits();
+
 	virtual int serialize(GameVar *node, int save, int flag); // Credits_serialize (447EE0)
 	virtual int postLoad(); // Credits_start (447FC0)
 	virtual void tick(int ms); // Credits_update (448070)
@@ -1442,26 +1622,57 @@ public:
 
 // ---- CHintScreen ----
 // base CAwModalObject, size 0x140, vtable 0x4f6ed0, create 0x44eba0
+class CAwButtonHint;
+
 class CHintScreen : public CAwModalObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::String _text;  // +272
+	CAwButtonHint *_owner; // +276
+	int _x;                // +280
+	int _y;                // +284
+	const FontInfo *_font; // +288
+	Common::Array<char *> _lines; // +292 CObArray of the wrapped lines (data +296, count +300), pointers into _text
+	int _delay;            // +312: ms before a key closes it
+
+	CHintScreen();
+	CHintScreen(const Common::String &text, CAwButtonHint *owner, int x, int y, const FontInfo *font, int delay);
+
 	virtual int handleMessage(Command *cmd, int parId); // HintScreen_handleMessage (44EE70)
 	virtual int update(int ms); // HintScreen_update (44EE50)
 	virtual int draw(void *screen); // HintScreen_draw (44EED0)
+
+	// HintScreen_close (44EEA0), HintScreen_setText (44EF10), HintScreen_wrapText (44EFD0)
+	void close();
+	void setText(int idMessage);
+	void wrapText();
 };
 // ---- end CHintScreen ----
 
 // ---- CLogo ----
 // base CAwModalObject, size 0x120, vtable 0x4f6f28, create 0x44ff60
+class CFader;
+
 class CLogo : public CAwModalObject {
 	LP_RUNTIME_CLASS()
 public:
+	CAwPicture *_image1;      // +272
+	CFader *_image2;          // +276
+	int _timeMs;              // +280
+	int _finished;            // +284
+
+	CLogo();
+	~CLogo();
+
 	virtual int handleMessage(Command *cmd, int parId); // Logo_handleMessage (4501B0)
 	virtual int update(int ms); // Logo_onFinish (450120)
 	virtual void updateFrame(int ms); // Logo_update (4500D0)
 	virtual int draw(void *screen); // Logo_draw (450140)
 	virtual int load(); // Logo_vfn20 (450240)
 	virtual int unload(); // Logo_vfn21 (450210)
+
+	// Logo_setImages (450190)
+	void setImages(CAwPicture *image1, CFader *image2);
 };
 // ---- end CLogo ----
 
@@ -1717,10 +1928,34 @@ public:
 
 // ---- CAwInvItem ----
 // base CStaticGameObject, size 0x34, vtable 0x4f7470, create 0x45a3e0
+class CAwPickable;
+
 class CAwInvItem : public CStaticGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idImageNormal;   // +20
+	int _idImageHot;      // +24
+	int _idImageSelected; // +28
+	Texture *_imageNormal; // +32: the texture of nIdImageNormal (Repository_getTexture)
+	Texture *_imageHot;    // +36
+	Texture *_imageSelected; // +40
+	uint32 _itemFlags;   // +44: 2 hot, 4 selected
+	CAwPickable *_pickable; // +48
+
+	CAwInvItem();
+	CAwInvItem(const CAwInvItem &src);
+	~CAwInvItem();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwInvItem_serialize (45A6A0)
+
+	// AwInvItem_setIconPos (45A5E0), AwInvItem_setPickable (45A630)
+	void setIconPos(int x, int y);
+	void setPickable(CAwPickable *pickable);
+	// AwInvItem_loadImages (45A890), AwInvItem_freeImages (45A8F0)
+	void loadImages();
+	void freeImages();
+	// AwInvItem_startMove (45A940): draws the icon of the state
+	int startMove(void *surface, int x, int y);
 };
 // ---- end CAwInvItem ----
 
@@ -1729,7 +1964,19 @@ public:
 class CAwInvStock : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	// +4 CObArray of CAwInvItem (data +8, count +12)
+	Common::Array<CAwInvItem *> _items;
+
+	CAwInvStock();
+	CAwInvStock(const CAwInvStock &) = delete;
+	CAwInvStock &operator=(const CAwInvStock &) = delete;
+	~CAwInvStock();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwInvStock_serialize (45AB20)
+
+	// CAwInvStock_takeItem (45ADA0), CAwInvStock_loadImages (45AE10)
+	int takeItem(CGameObject *hero, int idItem, CAwPickable *pickable);
+	void loadImages();
 };
 // ---- end CAwInvStock ----
 
@@ -1738,32 +1985,42 @@ public:
 class CAwPickable : public CAwPicture {
 	LP_RUNTIME_CLASS()
 public:
+	int _idInvItem;       // +336
+	int _centerX;          // +340: the center of the picture
+	int _centerY;          // +344
+	int _origX;            // +348
+	int _origY;            // +352
+	int _origX2;           // +356
+	int _bobY;             // +360: the y of the bobbing
+	uint32 _pickFlags;   // +364: 1 bobs, 2 up, 4 down
+	int _idSnd;           // +368
+
+	CAwPickable();
+	CAwPickable(const CAwPickable &src);
+	~CAwPickable();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwPickable_vf5 (45B050)
 	virtual int update(int ms); // CAwPickable_vf8 (45B130)
 	virtual CGameObject *clone(); // CAwPickable_clone (45AF30)
 	virtual int load(); // CAwPickable_vf16 (45B2D0)
+
+	// the start of CAwPickable_vf16 and CAwAniPickable_vf16: the position and the bobbing
+	void startBobbing();
 };
 // ---- end CAwPickable ----
-
-// ---- CAwAniPickable ----
-// base CAwPickable, size 0x2C8, vtable 0x4f74ec, create 0x45b4c0
-class CAwAniPickable : public CAwPickable {
-	LP_RUNTIME_CLASS()
-public:
-	virtual int serialize(GameVar *node, int save, int flag); // CAwAniPickable_vf5 (45B6E0)
-	virtual int update(int ms); // CAwAniPickable_vf8 (45B7B0)
-	virtual CGameObject *clone(); // CAwAniPickable_clone (45B5A0)
-	virtual int load(); // CAwAniPickable_vf16 (45B7E0)
-	virtual int unload(); // CAwAniPickable_vf17 (45B920)
-	virtual int draw(void *screen, void *offset); // CAwAniPickable_vf18 (45B940)
-};
-// ---- end CAwAniPickable ----
 
 // ---- CPassage ----
 // base CSerializable, size 0x14, vtable 0x4f7538, create 0x45b9a0
 class CPassage : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	int _idSrcScene;      // +4
+	int _idSrcHint;       // +8
+	int _idDestScene;     // +12
+	int _idDestHint;      // +16
+
+	CPassage();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CPassage_vf5 (45BA80)
 };
 // ---- end CPassage ----
@@ -1773,6 +2030,13 @@ public:
 class CKeyToMessage : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
+	int _key;             // +4: the VK code
+	int _idMessage;       // +8: the message id of the key
+	Common::String _name; // +12
+
+	CKeyToMessage();
+	CKeyToMessage(const CKeyToMessage &src);
+
 	virtual int serialize(GameVar *node, int save, int flag); // CKeyToMessage_vf5 (45C5E0)
 };
 // ---- end CKeyToMessage ----
@@ -1869,6 +2133,26 @@ public:
 };
 // ---- end CDxAnimatedObject ----
 
+
+// ---- CAwAniPickable ----
+// base CAwPickable, size 0x2C8, vtable 0x4f74ec, create 0x45b4c0
+class CAwAniPickable : public CAwPickable {
+	LP_RUNTIME_CLASS()
+public:
+	CDxAnimatedObject _dxAni; // +376
+
+	CAwAniPickable();
+	CAwAniPickable(const CAwAniPickable &src);
+	~CAwAniPickable();
+
+	virtual int serialize(GameVar *node, int save, int flag); // CAwAniPickable_vf5 (45B6E0)
+	virtual int update(int ms); // CAwAniPickable_vf8 (45B7B0)
+	virtual CGameObject *clone(); // CAwAniPickable_clone (45B5A0)
+	virtual int load(); // CAwAniPickable_vf16 (45B7E0)
+	virtual int unload(); // CAwAniPickable_vf17 (45B920)
+	virtual int draw(void *screen, void *offset); // CAwAniPickable_vf18 (45B940)
+};
+// ---- end CAwAniPickable ----
 // ---- CMovingAni ----
 // base CAnimatedObject, size 0x168, vtable 0x4f78b0, create 0x462550
 class CMovingAni : public CAnimatedObject {
@@ -2580,6 +2864,13 @@ public:
 class CAwButtonHint : public CAwButton {
 	LP_RUNTIME_CLASS()
 public:
+	int _delay;            // +584
+	Common::String _hintText; // +588: m_sHintText
+	Common::Array<int> _actionIds; // +592 CDWordArray (data +596, count +600): m_aActionIds
+
+	CAwButtonHint();
+	CAwButtonHint(const CAwButtonHint &src);
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwButtonHint_serialize (485FB0)
 	virtual int handleMessage(Command *cmd, int parId); // AwButtonHint_onMessage (486230)
 	virtual int update(int ms); // AwButtonHint_update (485E30)
@@ -2651,6 +2942,14 @@ public:
 class CFpsIndicator : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	char _text[260];       // +280
+	uint32 _delay;         // +540: m_dwDelay
+	uint32 _lastTime;      // +544
+	int _putCount;         // +548
+	int _loopCount;        // +552
+
+	CFpsIndicator();
+
 	virtual int serialize(GameVar *node, int save, int flag); // FpsIndicator_serialize (489D60)
 	virtual int update(int ms); // FpsIndicator_update (489CB0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // nullsub_12 (489DD0)
@@ -2663,14 +2962,37 @@ public:
 class CAwInvDisplay : public CVisibleObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::String _bgrImage;           // +280
+	Common::String _selectionImage;     // +284
+	Common::String _heroSelectionImage; // +288
+	int _idHitpointImage;               // +292
+	CAwPicture _bgrPicture;              // +296
+	Texture *_hitpointImage;             // +632: the texture of nIdHitpointImage
+	CAwPicture _selectionPicture;        // +640
+	CAwPicture _heroSelectionPicture;    // +976
+	CHero *_hero;                        // +1312
+	int _idHero;                        // +1316
+	Common::Point _anotherPos;         // +1320
+	int _field_1328;                     // +1328
+
+	CAwInvDisplay();
+	CAwInvDisplay(const CAwInvDisplay &src);
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwInvDisplay_serialize (48A320)
 	virtual int postLoad(); // AwInvDisplay_postLoad (48A670)
 	virtual int unload(); // AwInvDisplay_hide (48A590)
 	virtual int draw(void *screen, void *offset); // AwInvDisplay_draw (48A0F0)
-	virtual int removeItem(int a1); // AwInvDisplay_removeInvItemById (48A650)
-	virtual int addItem(int a1); // AwInvDisplay_addInvItem (48A5F0)
-	virtual int getLastItem(); // AwInvDisplay_getLastInvItem (48A630)
-	virtual int setHero(int a1); // AwInvDisplay_setHero (489EB0)
+	virtual int removeItem(CAwInvItem *item); // AwInvDisplay_removeInvItemById (48A650), takes the item
+	virtual int addItem(CAwInvItem *item); // AwInvDisplay_addInvItem (48A5F0)
+	virtual CAwInvItem *getLastItem(); // AwInvDisplay_getLastInvItem (48A630)
+	virtual int setHero(CHero *hero); // AwInvDisplay_setHero (489EB0)
+
+	// AwInvDisplay_loadImages (48A530), AwInvDisplay_getCurInvItem (48A5D0)
+	void loadImages();
+	CAwInvItem *getCurInvItem();
+	// AwInvDisplay_cycleInvItem (48A610), AwInvDisplay_swapPosition (48A6A0)
+	int cycleInvItem(int step);
+	void swapPosition();
 };
 // ---- end CAwInvDisplay ----
 
@@ -2679,12 +3001,16 @@ public:
 class CAwRecBin : public CAwInvDisplay {
 	LP_RUNTIME_CLASS()
 public:
+	CAwInvItem *_item;     // +1336
+
+	CAwRecBin();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwRecBin_serialize (48A860)
 	virtual int draw(void *screen, void *offset); // AwRecBin_draw (48A7B0)
-	virtual int removeItem(int a1); // AwRecBin_removeItem (48A900)
-	virtual int addItem(int a1); // AwRecBin_setItem (48A880)
-	virtual int getLastItem(); // AwRecBin_getItem (48A940)
-	virtual int setHero(int a1); // nullsub_24 (48A710)
+	virtual int removeItem(CAwInvItem *item); // AwRecBin_removeItem (48A900)
+	virtual int addItem(CAwInvItem *item); // AwRecBin_setItem (48A880)
+	virtual CAwInvItem *getLastItem(); // AwRecBin_getItem (48A940)
+	virtual int setHero(CHero *hero); // nullsub_24 (48A710)
 };
 // ---- end CAwRecBin ----
 
@@ -2693,12 +3019,32 @@ public:
 class CAwInvCtrl : public CScene {
 	LP_RUNTIME_CLASS()
 public:
+	int _curDisplay;       // +944: the display of the current hero
+	int _selDisplay;       // +948
+	CAwInvItem *_selItem;  // +952: the item in hand, null when none
+	Common::Array<CAwInvDisplay *> _displays; // +956 CObArray (data +960, count +964)
+
+	CAwInvCtrl();
+
 	virtual int serialize(GameVar *node, int save, int flag); // AwInvCtrl_serialize (48AAC0)
 	virtual int handleMessage(Command *cmd, int parId); // AwInvCtrl_onMessage (48AAE0)
 	virtual void updateFrame(int ms); // nullsub_24 (48A710)
 	virtual int draw(void *screen); // AwInvCtrl_draw (48ADA0)
 	virtual int load(); // j_Scene_enter (48B120)
 	virtual int unload(); // j_Scene_vfn21 (48B130)
+
+	// AwInvCtrl_onKey (48AB10), AwInvCtrl_initFromScene (48AC30), AwInvCtrl_collectDisplays (48ADB0)
+	void onKey(int key);
+	int initFromScene(CScene *scene);
+	void collectDisplays();
+	// AwInvCtrl_selectCurrentHero (48AF70), cycleItem (48AFC0), moveSelection (48AFE0)
+	void selectCurrentHero();
+	void cycleItem(int step);
+	void moveSelection(int step);
+	// AwInvCtrl_toggleSelectMode (48B070), stepDisplay (48B0C0), cancelSelect (48B100)
+	void toggleSelectMode();
+	void stepDisplay(int step);
+	void cancelSelect();
 };
 // ---- end CAwInvCtrl ----
 

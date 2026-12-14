@@ -28,15 +28,21 @@
 #include "common/path.h"
 #include "common/rect.h"
 #include "common/str.h"
+#include "common/stream.h"
 
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/aw/lostpilots/lostpilots.h"
 #include "ngi/aw/lostpilots/physics.h"
 #include "ngi/aw/lostpilots/classes.h"
+#include "ngi/adv/popovich/sound.h"
 
 // Code of lostpilots.exe; names are those of its IDB
 // The classes are in classes.h.
+
+namespace Graphics {
+class ManagedSurface;
+}
 
 namespace NGI {
 
@@ -65,8 +71,6 @@ bool updateDue(uint32 elapsedMs);
 void updateScreen(uint32 elapsedMs);
 // dword_5161C0: the step mode of the debug key
 extern int g_stepMode;
-// CInputController_onKey (45C7E0)
-void CInputController_onKey(CInputController *controller, int msg, int wParam, int lParam);
 extern int g_frameMs; // the measured frame time that is handed to the update (the physics step is ms * 0.001)
 // The scene object of a scene id
 Scene *createSceneObject(int sceneId);
@@ -182,6 +186,164 @@ inline void getCursorPos(int *x, int *y) { // 456B70
 	*x = p.x;
 	*y = p.y;
 }
+
+// UI, input, sound and inventory entry points
+// messageBox (448180): a message over the dialog parent
+void messageBox(const Common::String &text, int x, int y, CAwDialog *parent);
+// AwDlgCreditsMenu_open (447D10): the body of CDlgCreditsMenu::open
+int AwDlgCreditsMenu_open(CAwDialog *dialog, int a1, CAwDialog *a2);
+// sound_findById (41F680), sound_playById (41F6C0), sound_stopById (41F700): popovich lists
+Popovich::PSound *sound_findById(int id);
+int sound_playById(int id, int flags, int aniId, int aniCopyId);
+int sound_stopById(int id);
+// soundCmd_execute (48B160): the SOUND command of a queue; volume and pan -1 follow the ani
+int soundCmd_execute(Command *cmd, int aniId, int volume, int pan);
+// the TGA textures of the .nl packs as 0xAARRGGBB surfaces (D3DX), null when missing
+Graphics::ManagedSurface *loadTga(Common::SeekableReadStream &stream);
+Graphics::ManagedSurface *loadTga(const Common::Path &name);
+
+// Functions of the other classes that the UI code calls (the IDB name and address in the comment)
+// ExCommand_initFromXml (418BD0): the fields of a command from its node
+void ExCommand_initFromXml(Command *cmd, GameVar *node);
+
+// the scene on top (456B30 returns the modal object, which is a CScene here)
+inline CScene *getCurrentScene() {
+	return static_cast<CScene *>(getCurrentSceneEntry());
+}
+
+// CProject: the graphic id of the index of CHelperGraphicIds (project +68), 1 nIdRestartBgr,
+// 2 nIdLdrBgr, 3 nIdRestartBtnInactive, 4 nIdRestartBtnYes,
+// 5 nIdRestartBtnNo, 6 nIdSaveBgr, 7 nIdCsr
+int Project_getGraphicId(CProject *project, int index);
+// Project_getCurrentSceneRepo (459D10): the repository of the scene container, null when none
+CRepository *Project_getCurrentSceneRepo(CProject *project);
+// Project_showCursor (4594E0), Project_showYesNo (458F40)
+void Project_showCursor(CProject *project);
+void Project_showYesNo(CProject *project, const CAwDlgYesNoParams *params, Command *event, int idSnd);
+// Repository_getTexture (48BAB0 family) and findTextureById (48BA70)
+Texture *Repository_getTexture(CRepository *repo, int id);
+Texture *findTextureById(int id);
+
+// CScene: the children array (+596), the id of the repository (+680)
+int Scene_getId(CScene *scene);                              // 44B260
+uint Scene_getChildCount(CScene *scene);                     // 44B240
+CGameObject *Scene_getChild(CScene *scene, int index);       // 44B250, null out of range
+CGameObject *Scene_getChildById(CScene *scene, int id);
+CGameObject *Scene_getCurrentHero(CScene *scene);
+void Scene_addChild(CScene *scene, CGameObject *child);      // 44B4C0
+void Scene_removeChild(CScene *scene, CGameObject *child);
+void Scene_sortChildren(CScene *scene);                      // 44A630
+void Scene_sortByDepth(CScene *scene);
+void Scene_setIdRepo(CScene *scene, int id);                 // +680
+void Scene_setSceneSize(CScene *scene, int cx, int cy);      // +528
+void Scene_setBinSize(CScene *scene, int cx, int cy);        // +636
+void Scene_pushChild(CScene *scene, CGameObject *child);     // the append of the children array (+596)
+CGameObject *Scene_findObjectInCell(CScene *scene, const Common::Point &point, int a3, int a4, int flags);
+
+// CVisibleObject, CRegion, CStaticGameObject: the methods of the classes
+inline void Region_setBounds(CGameObject *obj, int left, int top, int right, int bottom) { // 452090
+	obj->setBounds(left, top, right, bottom);
+}
+
+inline void Region_updateBounds(CGameObject *obj) {          // 451B10
+	obj->_region.updateBounds();
+}
+
+inline WinRect Region_getBoundsRect(CGameObject *obj) {      // 451930
+	return obj->_region.getBoundsRect();
+}
+
+inline void Region_setZ(CGameObject *obj, int z) {           // 451DF0
+	obj->_region.setZ(z);
+}
+
+inline WinPoint Region_getTopLeft(CGameObject *obj) {        // 451A10
+	return obj->_region.getTopLeft();
+}
+
+inline void Region_getOrigin(CGameObject *obj, double *xyz) { // 451910
+	const CFloatPoint p = obj->_region.getOrigin();
+
+	xyz[0] = p._x;
+	xyz[1] = p._y;
+	xyz[2] = p._z;
+}
+
+inline void Region_setOrigin(CGameObject *obj, const double *xyz) { // Region_setRect (451AA0)
+	obj->_region.setOrigin(CFloatPoint(xyz[0], xyz[1], xyz[2]));
+}
+
+inline WinRect CVisibleObject_getRect(const CVisibleObject *obj) { // 402060: the world rectangle
+	WinRect rect;
+
+	obj->getRect(&rect);
+
+	return rect;
+}
+
+inline void VisibleObject_setIdVis(CVisibleObject *obj, int id) { // 452370
+	obj->setIdVis(id);
+}
+
+inline int VisibleObject_getIdVis(const CVisibleObject *obj) { // 452380
+	return obj->getIdVis();
+}
+
+inline int VisibleObject_getVisible(const CVisibleObject *obj) { // +276
+	return obj->_field276;
+}
+
+inline void VisibleObject_setVisibleFlag(CGameObject *obj, int visible) { // +276
+	CVisibleObject *visibleObject = dynamic_cast<CVisibleObject *>(obj);
+
+	if (visibleObject)
+		visibleObject->_field276 = visible;
+}
+
+inline void StaticGameObject_setName(CStaticGameObject *obj, const Common::String &name) { // 451130
+	obj->setName(name.c_str());
+}
+
+inline const Common::String &StaticGameObject_getName(const CStaticGameObject *obj) { // +16
+	return obj->_name;
+}
+
+inline int StaticGameObject_getId(const CStaticGameObject *obj) { // 451030
+	return obj->getId();
+}
+
+inline uint32 StaticGameObject_getFlags(const CStaticGameObject *obj) { // 451040
+	return obj->_flags;
+}
+
+inline void StaticGameObject_setFlags(CStaticGameObject *obj, uint32 flags) { // 451050
+	obj->setFlags(flags);
+}
+
+// CAwPicture, CAwDynamicDxPicture, CFader, CDxAnimatedObject: load() makes the image (+280)
+bool CAwPicture_hasImage(CAwPicture *pic);
+Common::Point CAwPicture_getImageSize(CAwPicture *pic);
+void CAwPicture_setImagePos(CAwPicture *pic, int x, int y);
+bool CAwPicture_isPixelOpaque(CAwPicture *pic, int x, int y); // Texture_isPixelOpaqueAtPos (422FB0)
+// the center at pos: image (size / 2 + pos) or the first D3D tile (pos + size * 0.5); false if none
+bool CAwPicture_getCenter(CAwPicture *pic, const int *pos, int *center);
+void CAwPicture_setFile(CAwPicture *pic, const Common::String &file);
+CAwDynamicDxPicture *CAwDynamicDxPicture_ctorSized(int width, int height, uint32 color);
+bool CFader_isFinished(CFader *fader);
+void CDxAnimatedObject_getFrameSize(CDxAnimatedObject *dxAni, float *size);
+
+// CHero, CCharacter
+int CHero_addInvItem(CHero *hero, CAwInvItem *item);
+int CHero_cycleInvItem(CHero *hero, int step);
+CAwInvItem *CHero_getCurInvItem(CHero *hero);
+int CHero_removeInvItemById(CHero *hero, CAwInvItem *item);
+CAwInvItem *CHero_getInvItem(CHero *hero, int slot);         // +628, 4 slots
+int CHero_getCurSlot(CHero *hero);                           // +644
+void CHero_drawIcon(CHero *hero, int x, int y, int flag);    // 468AC0
+int CCharacter_getHitpoints(CCharacter *character);          // +472
+
+// dword_51499C: the debug frames of the dialog items
+extern int g_debugDraw;
 
 } // End of namespace Lostpilots
 
