@@ -294,7 +294,8 @@ int CScene::stepPhysics(int ms) {
 		return stepPhysics(ms - (int)((unsigned int)ms >> 1));
 	}
 
-	// Scene_sortGridCells (44AE90) is a function of the grid code
+	sortGridCells();
+
 	for (uint i = 0; i < _physObjects.size(); i++) {
 		_physObjects[i]->afterMove(ms);
 		CGameObject_setFlags(_physObjects[i], CGameObject_getFlags(_physObjects[i]) & ~0xF0);

@@ -47,7 +47,7 @@ int CAwDialog::draw(void *screen) {
 	CScene::draw(screen);
 
 	if (_mouseControlled)
-		Project_showCursor(getProject());
+		getProject()->showCursor();
 
 	return _mouseControlled;
 }
@@ -442,7 +442,7 @@ int CAwDlgButtonYesNo::serialize(GameVar *node, int save, int flag) {
 int CAwDlgButtonYesNo::onLButtonDown() {
 	sound_playById(_idSnd, 0, 0, -1);
 
-	Project_showYesNo(getProject(), &_params, &_event, _idSnd);
+	getProject()->showYesNo(_params, _event, _idSnd);
 
 	return 0;
 }

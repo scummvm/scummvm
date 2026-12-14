@@ -106,7 +106,7 @@ PSound::PSound(int sceneId, GameVar *var, NGIArchive *lib) {
 
 		_data = readWave(Common::Path(name, '\\'), lib, _dataSize);
 	} else {
-		const Common::String dir = g_ngi->_gameProject->_objectIds.findName(sceneId);
+		const Common::String dir = g_ngi->_game->soundDirName(sceneId);
 
 		// genSoundFileName (431960)
 		if (_flags & 2)

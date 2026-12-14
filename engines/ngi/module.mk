@@ -301,6 +301,8 @@ MODULE_OBJS = \
 	aw/lostpilots/video.o \
 	aw/lostpilots/texture.o \
 	aw/lostpilots/ui_standins.o \
+	aw/lostpilots/scenecore.o \
+	aw/lostpilots/xmlscene.o \
 	aw/lostpilots/render.o \
 	aw/lostpilots/render_standins.o \
 	aw/lostpilots/pictures.o \

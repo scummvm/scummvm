@@ -87,6 +87,10 @@ MctlCompound *GameModule::createMctlCompound() {
 	return new MctlCompound();
 }
 
+Common::String GameModule::soundDirName(int sceneId) {
+	return _vm->_gameProject->_objectIds.findName(sceneId);
+}
+
 Scene *GameModule::createScene(int sceneId) {
 	return new Scene();
 }

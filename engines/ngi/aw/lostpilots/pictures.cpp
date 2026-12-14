@@ -485,7 +485,7 @@ int CDxMovement::serialize(GameVar *node, int save, int flag) {
 
 		if (array) {
 			for (GameVar *child = array->_subVars; child; child = child->_nextVarObj) {
-				CSerializable *phase = createObject(("C" + child->_varName).c_str());
+				CSerializable *phase = Serializable_createByName(child->_varName.c_str());
 
 				if (!phase) {
 					warning("CDxMovement::serialize: no class %s", child->_varName.c_str());

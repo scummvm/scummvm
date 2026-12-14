@@ -272,7 +272,7 @@ static void onKeyDown(int vk, bool repeat, bool sys) {
 				CAwModalObject *scene = project->getCurrentSceneEntry();
 
 				if (scene)
-					warning("STUB/untested: Scene_toggleDebug (44FDF0) of Alt+S");
+					static_cast<CScene *>(scene)->toggleDebug();
 			}
 		}
 

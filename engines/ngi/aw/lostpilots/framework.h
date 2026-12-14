@@ -83,6 +83,8 @@ void modalClosed();
 bool canSaveGame();
 // settings_save: the volumes and the key table
 void storeVolumeToRegistry();
+// genSoundFileName (421620): the directory of the sounds of a scene is its name in the header
+Common::String soundDirName(int sceneId);
 
 // The XML data layer: the nodes of lostpilots.axml, repo*.xml and scene*.xml are GameVar trees
 // (popovich/xmlreader.cpp), children are _subVars, attributes _firstChild.
@@ -218,11 +220,12 @@ int Project_getGraphicId(CProject *project, int index);
 // Project_getCurrentSceneRepo (459D10): the repository of the scene container, null when none
 CRepository *Project_getCurrentSceneRepo(CProject *project);
 // Project_showCursor (4594E0), Project_showYesNo (458F40)
-void Project_showCursor(CProject *project);
-void Project_showYesNo(CProject *project, const CAwDlgYesNoParams *params, Command *event, int idSnd);
-// Repository_getTexture (48BAB0 family) and findTextureById (48BA70)
+
+// Repository_getTexture (48B6D0) and findTextureById (48BA70)
 Texture *Repository_getTexture(CRepository *repo, int id);
 Texture *findTextureById(int id);
+// Scene_ctorFromXml (4256F0): the NGI scene of a repository file
+Popovich::PopScene *Scene_ctorFromXml(GameVar *node);
 
 // CScene: the children array (+596), the id of the repository (+680)
 int Scene_getId(CScene *scene);                              // 44B260
@@ -368,12 +371,12 @@ bool Scene_playSoundInQueue(CScene *scene, int soundId, int flag, int queueId, i
 CGameObject *Scene_findObjectAtPoint2(CScene *scene, int x, int y, const char *className, CGameObject *except);
 // CHeroTrigger +284: the flag that SaveIndicator tests
 int CHeroTrigger_getFlag284(CGameObject *trigger);
-// Scene_raycast (44BEE0): the nearest object of the class on the segment, null without one
-CGameObject *Scene_raycast(CScene *scene, int x1, int y1, int x2, int y2, const char *className);
+// Scene_raycast (44BEE0): the number of distinct objects of the class that touch the rectangle
+int Scene_raycast(CScene *scene, int x1, int y1, int x2, int y2, const char *className);
 // Scene_moveObjectChecked (44D720): the damage message of the beam rectangle, [G] the last three
 // CMovementId +8: the movement id of the reflector state
 int CMovementId_getId(CMovementId *movement);
-void Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *source, int a6, int a7, int a8);
+int Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *source, int a5, int a6, int mask);
 // the viewport of the scene (+444)
 inline WinRect Scene_getViewport(const CScene *scene) {
 	return scene->_scroll;

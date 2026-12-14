@@ -389,6 +389,15 @@ bool CSymbolTable::lookup(const char *name, uint16 &id) const {
 	return true;
 }
 
+Common::String CSymbolTable::findName(uint16 id) const {
+	for (Common::HashMap<Common::String, uint16>::const_iterator it = _ids.begin(); it != _ids.end(); ++it) {
+		if (it->_value == id)
+			return it->_key;
+	}
+
+	return "unknown";
+}
+
 // var_loadXml (439AF0): the root of the tree, null if the file is not there
 GameVar *var_loadXml(const Common::Path &fileName, const Common::Path &header) {
 	CSymbolTable symbols;

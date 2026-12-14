@@ -285,6 +285,8 @@ public:
 	void loadHeader(const Common::Path &header);
 	// CMapStringToWord_Lookup (43D870)
 	bool lookup(const char *name, uint16 &id) const;
+	// idNames_getNameByIdOrUnknown (43D...): the name of an id, "unknown" when the table has none
+	Common::String findName(uint16 id) const;
 
 private:
 	Common::HashMap<Common::String, uint16> _ids;

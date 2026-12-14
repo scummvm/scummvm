@@ -30,68 +30,59 @@ namespace Lostpilots {
 
 int g_debugDraw = 0;
 
-CGameObject *Scene_getChildById(CScene *scene, int id) {
-	warning("STUB/untested: Scene_getChildById");
-	return nullptr;
-}
 
-CGameObject *Scene_getCurrentHero(CScene *scene) {
-	warning("STUB/untested: Scene_getCurrentHero");
-	return nullptr;
-}
 
-void Scene_addChild(CScene *scene, CGameObject *child) {
-	warning("STUB/untested: Scene_addChild");
-}
 
-void Scene_removeChild(CScene *scene, CGameObject *child) {
-	warning("STUB/untested: Scene_removeChild");
-}
 
-void Scene_sortChildren(CScene *scene) {
-	warning("STUB/untested: Scene_sortChildren");
-}
 
-void Scene_sortByDepth(CScene *scene) {
-	warning("STUB/untested: Scene_sortByDepth");
-}
-
-Texture *findTextureById(int id) {
-	warning("STUB/untested: findTextureById");
-	return nullptr;
-}
 
 bool CAwPicture_hasImage(CAwPicture *pic) {
-	warning("STUB/untested: CAwPicture_hasImage");
-	return false;
+	return pic->_texture != nullptr;
 }
 
 Common::Point CAwPicture_getImageSize(CAwPicture *pic) {
-	warning("STUB/untested: CAwPicture_getImageSize");
-	return Common::Point();
+	const Dims size = pic->_texture->getDimensions();
+
+	return Common::Point(size.x, size.y);
 }
 
 void CAwPicture_setImagePos(CAwPicture *pic, int x, int y) {
-	warning("STUB/untested: CAwPicture_setImagePos");
+	pic->_texture->_x = x;
+	pic->_texture->_y = y;
 }
 
 bool CAwPicture_isPixelOpaque(CAwPicture *pic, int x, int y) {
-	warning("STUB/untested: CAwPicture_isPixelOpaque");
-	return false;
+	return pic->_texture->isPixelOpaqueAtPos(x, y);
 }
 
+// the end of CAwPickable_vf16 (45B2D0): the image (size / 2 + position) or the first D3D tile
 bool CAwPicture_getCenter(CAwPicture *pic, const int *pos, int *center) {
-	warning("STUB/untested: CAwPicture_getCenter");
-	return false;
+	if (pic->_texture) {
+		const Dims size = pic->_texture->getDimensions();
+
+		center[0] = size.x / 2 + pos[0];
+		center[1] = size.y / 2 + pos[1];
+
+		return true;
+	}
+
+	if (pic->_tiles.empty())
+		return false;
+
+	const DxTile &tile = pic->_tiles[0];
+
+	center[0] = (int)(int64)((double)pos[0] + tile._width * 0.5);
+	center[1] = (int)(int64)((double)pos[1] + tile._height * 0.5);
+
+	return true;
 }
 
 void CAwPicture_setFile(CAwPicture *pic, const Common::String &file) {
-	warning("STUB/untested: CAwPicture_setFile");
+	pic->setFile(file);
 }
 
 CAwDynamicDxPicture *CAwDynamicDxPicture_ctorSized(int width, int height, uint32 color) {
-	warning("STUB/untested: CAwDynamicDxPicture_ctorSized");
-	return nullptr;
+	return new CAwDynamicDxPicture(width, height, color);
 }
 
 bool CFader_isFinished(CFader *fader) {
@@ -235,19 +226,6 @@ void Scene_setSceneSize(CScene *scene, int cx, int cy) {
 void Scene_setBinSize(CScene *scene, int cx, int cy) {
 	scene->_cellWidth = cx;
 	scene->_cellHeight = cy;
-}
-
-void Project_showCursor(CProject *project) {
-	warning("STUB/untested: Project_showCursor (4594E0): not ported yet");
-}
-
-void Project_showYesNo(CProject *project, const CAwDlgYesNoParams *params, Command *event, int idSnd) {
-	warning("STUB/untested: Project_showYesNo (458F40): not ported yet");
-}
-
-Texture *Repository_getTexture(CRepository *repo, int id) {
-	warning("STUB/untested: Repository_getTexture: not ported yet");
-	return nullptr;
 }
 
 } // End of namespace Lostpilots

@@ -176,12 +176,6 @@ int CRepository::serialize(GameVar *node, int save, int flag) {
 	return 0;
 }
 
-// Repository_load (48B460)
-int CRepository::load() {
-	warning("STUB/untested: CRepository::load (48B460): Scene_ctorFromXml (4256F0) is not ported yet");
-	return 0;
-}
-
 // Repository_clear (48B5B0)
 void CRepository::clear() {
 	delete _scene;
@@ -197,6 +191,11 @@ void CRepository::clear() {
 }
 
 // ---- the project ----
+
+// genSoundFileName (421620): the directory of the sounds of a scene is its name in the header
+Common::String soundDirName(int sceneId) {
+	return g_symbols ? g_symbols->findName(static_cast<uint16>(sceneId)) : Common::String("unknown");
+}
 
 // getProject (456B20)
 CProject *getProject() {
@@ -648,37 +647,388 @@ int CProject::handleMessage(Command *msg, int arg) {
 	return 0;
 }
 
-// the functions below need the CScene (Scene_load, getRepoId, the children, the hero)
-
-// Project_changeScene (459510)
+// Project_changeScene (459510): the scene of the id becomes the scene on the modal stack
 int CProject::changeScene(int sceneId) {
-	warning("STUB/untested: CProject::changeScene (459510): waits for CScene");
-	return 0;
+	if (!sceneId) {
+		CScene *entry = static_cast<CScene *>(getCurrentSceneEntry());
+
+		if (entry && entry->loadScene())
+			return 1;
+
+		sceneId = getCurrentScene();
+
+		if (!sceneId)
+			return 0;
+	}
+
+	ModalEntry *slot = nullptr;
+
+	for (Common::List<ModalEntry>::iterator it = _modals.begin(); it != _modals.end(); ++it) {
+		if (it->_flags & 0x100) {
+			slot = &*it;
+
+			break;
+		}
+	}
+
+	if (slot) {
+		const int repoId = getSceneByRepoId(sceneId)->getRepoId();
+		CScene *old = static_cast<CScene *>(slot->_object);
+		const int oldRepo = Scene_getId(old);
+
+		unloadSceneContainer(old->getId());
+
+		if (oldRepo != repoId)
+			getSceneById(oldRepo)->clear();
+
+		slot->_object = nullptr;
+	} else {
+		ModalEntry entry;
+
+		entry._flags = 0x100;
+		entry._object = nullptr;
+		_modals.push_back(entry);
+		slot = &_modals.back();
+	}
+
+	if (_idCommonScene) {
+		CScene *common = getSceneContainerById(_idCommonScene);
+
+		slot->_object = common;
+		_currentRepo = getSceneById(Scene_getId(common));
+		common->load();
+		beginDraw();
+	}
+
+	CScene *scene = getSceneContainerById(sceneId);
+
+	slot->_object = scene;
+	_currentRepo = getSceneById(Scene_getId(scene));
+
+	if (_currentRepo)
+		_currentRepo->resetDialogParts();
+
+	if (sceneId != _idCommonScene && _idCommonScene) {
+		CScene *common = getSceneContainerById(_idCommonScene);
+
+		if (common) {
+			scene->removeChildrenByFlags(0x80000000);
+
+			for (uint i = 0; i < Scene_getChildCount(common); i++) {
+				CGameObject *child = Scene_getChild(common, i);
+
+				if (child->_flags < 0) {
+					if (isKindOf(child, "CHero"))
+						static_cast<CHero *>(child)->resetState();
+
+					scene->addChild(child);
+				}
+			}
+		}
+	}
+
+	if (_currentRepo && !_currentRepo->isLoaded())
+		_currentRepo->load();
+
+	scene->load();
+	scene->postLoad();
+
+	if (_music) {
+		for (GameVar *music = _music->_subVars; music; music = music->_nextVarObj) {
+			if (!scumm_stricmp(music->_varName.c_str(), "SCENEMUSIC") && music->getAttrAsInt("nIdScene") == scene->getId()) {
+				Popovich::music_load(music);
+
+				break;
+			}
+		}
+	}
+
+	scene->setDebug(_sceneDebugFlag);
+
+	if (sceneId > _playerData._idLastSavedLevel && sceneId <= _playerData._idLastLevel) {
+		_playerData._idLastSavedLevel = sceneId;
+		saveProgress();
+	}
+
+	_enterMenuValue = 0;
+
+	return 1;
 }
 
-// Project_changeSceneTo (459D60)
+// Project_changeSceneTo (459D60): the passage of the two scenes is taken at the second call
 int CProject::changeSceneTo(int sceneA, int sceneB) {
-	warning("STUB/untested: CProject::changeSceneTo (459D60): waits for CScene");
-	return 0;
+	if (_pendingSceneA != sceneA || _pendingSceneB != sceneB) {
+		_pendingSceneA = sceneA;
+		_pendingSceneB = sceneB;
+
+		return 1;
+	}
+
+	int result = 0;
+
+	for (uint i = 0; i < _passages.size(); i++) {
+		CPassage *passage = static_cast<CPassage *>(_passages[i]);
+
+		if (passage->_idSrcScene != sceneA || passage->_idSrcHint != sceneB)
+			continue;
+
+		int repoId;
+
+		if (getCurrentScene()) {
+			repoId = getSceneByRepoId(sceneA)->getRepoId();
+			unloadSceneContainer(getCurrentScene());
+
+			if (repoId != getSceneByRepoId(passage->_idDestScene)->getRepoId())
+				getSceneById(repoId)->clear();
+		} else {
+			repoId = getSceneByRepoId(sceneA)->getRepoId();
+			unloadSceneContainer(sceneA);
+
+			if (repoId != getSceneByRepoId(passage->_idDestScene)->getRepoId())
+				getSceneById(repoId)->clear();
+		}
+
+		removeModal(getCurrentSceneEntry(), 0);
+		changeScene(passage->_idDestScene);
+
+		_pendingSceneA = 0;
+		_pendingSceneB = 0;
+		result = 1;
+	}
+
+	_pendingSceneA = 0;
+	_pendingSceneB = 0;
+	_enterMenuValue = 0;
+
+	return result;
 }
 
-// Project_enterScene (458E10)
+// Project_enterScene (458E10): the scene opens over the one on top and goes on the modal stack
 int CProject::enterScene(int sceneId) {
-	warning("STUB/untested: CProject::enterScene (458E10): waits for CScene");
-	return 0;
+	Popovich::soundLists_stopAll();
+	sound_playById(_idEnterMenuSnd, 0, 0, -1);
+
+	CScene *scene = getSceneContainerById(sceneId);
+
+	_currentRepo = getSceneById(Scene_getId(scene));
+
+	if (scene) {
+		// slot 22 exists in the dialogs only: the scenes of this call are CAwDialog
+		CAwDialog *dialog = dynamic_cast<CAwDialog *>(scene);
+		CAwModalObject *top = _modals.empty() ? nullptr : _modals.front()._object;
+
+		if (!dialog)
+			warning("STUB/untested: CProject::enterScene (458E10): the scene has no slot 22");
+		else if (top && isKindOf(top, "CAwDialog"))
+			dialog->open(0, static_cast<CAwDialog *>(top));
+		else
+			dialog->open(0, nullptr);
+	}
+
+	pushModal(scene, 1);
+
+	return 1;
 }
 
-// Project_onKey (4599E0)
+// Project_onKey (4599E0): the keys of the project, the debug keys among them
 int CProject::onKey(int key) {
-	warning("STUB/untested: CProject::onKey (4599E0): waits for CScene");
-	return 0;
+	if (_lockFlag)
+		return 0;
+
+	CScene *entry;
+
+	switch (key) {
+	case 9: {
+		entry = static_cast<CScene *>(getCurrentSceneEntry());
+
+		if (!entry)
+			return 0;
+
+		CGameObject *hero = entry->getCurrentHero();
+
+		if (hero) {
+			static_cast<CHero *>(hero)->onControlLost();
+
+			CGameObject *next = static_cast<CScene *>(getCurrentSceneEntry())->bringToFront(hero);
+
+			static_cast<CScene *>(getCurrentSceneEntry())->setCursor(next, 0);
+			static_cast<CScene *>(getCurrentSceneEntry())->setCursorId(static_cast<CScene *>(getCurrentSceneEntry())->getCurrentHero());
+
+			return 0;
+		}
+
+		CGameObject *next = static_cast<CScene *>(getCurrentSceneEntry())->bringToFront(nullptr);
+
+		if (next) {
+			static_cast<CScene *>(getCurrentSceneEntry())->setCursor(next, 0);
+			static_cast<CScene *>(getCurrentSceneEntry())->setCursorId(next);
+		}
+
+		return 0;
+	}
+	case 11: {
+		if (!canOpenMenu())
+			return 0;
+
+		CScene *menu = getSceneContainerById(_idInvScene);
+
+		if (!menu)
+			return 0;
+
+		static_cast<CAwInvCtrl *>(menu)->initFromScene(static_cast<CScene *>(getCurrentSceneEntry()));
+		pushModal(menu, 1);
+
+		return 1;
+	}
+	case 31:
+		_debugFlag = _debugFlag == 0;
+
+		return 1;
+	case 32:
+		_physicsFlag = _physicsFlag == 0;
+
+		return 1;
+	case 34:
+		if (_draggedHero) {
+			_draggedHero->setFlags(_draggedHero->_flags | 1);
+			static_cast<CPhysicalObject *>(_draggedHero)->setGravityMode(1);
+			_draggedHero = nullptr;
+
+			return 1;
+		}
+
+		_draggedHero = static_cast<CScene *>(getCurrentSceneEntry())->getCurrentHero();
+
+		if (!_draggedHero)
+			return 0;
+
+		_draggedHero->setFlags(_draggedHero->_flags & ~1);
+		static_cast<CPhysicalObject *>(_draggedHero)->setGravityMode(0);
+
+		return 1;
+	case 35:
+		changeSceneTo(getCurrentScene(), getCurrentScene());
+
+		return 1;
+	case 39:
+		entry = static_cast<CScene *>(getCurrentSceneEntry());
+
+		for (uint i = 0; i < Scene_getChildCount(entry); i++) {
+			if (isKindOf(Scene_getChild(entry, i), "CSpawner"))
+				warning("STUB/untested: CSpawner_findOrAddSource (472C20) of the key 39");
+
+			entry = static_cast<CScene *>(getCurrentSceneEntry());
+		}
+
+		return 1;
+	case 40:
+		warning("STUB/untested: Scene_saveXmlNode (449880) of the key 40, the authoring path");
+
+		return 1;
+	case 41:
+		static_cast<CScene *>(getCurrentSceneEntry())->loadScene();
+
+		return 1;
+	case 44:
+		g_stepMode = g_stepMode == 0;
+
+		return 1;
+	case 50:
+		entry = static_cast<CScene *>(getCurrentSceneEntry());
+
+		if (!entry || Scene_getChildCount(entry) == 0)
+			return 0;
+
+		for (uint i = 0; i < Scene_getChildCount(entry); i++) {
+			if (isKindOf(Scene_getChild(entry, i), "CAwInvDisplay"))
+				static_cast<CAwInvDisplay *>(Scene_getChild(entry, i))->swapPosition();
+		}
+
+		return 0;
+	default:
+		return 0;
+	}
 }
 
 // Project_hideCursor (4594C0)
 void CProject::hideCursor() {
 	CursorMan.showMouse(false);
 
-	warning("STUB/untested: CProject::hideCursor: findTextureById (48BA70) needs CRepository::load");
+	_cursorTexture = findTextureById(_graphicIds._idCsr);
+}
+
+// Project_showCursor (4594E0): the cursor picture at the last cursor position
+void CProject::showCursor() {
+	if (!_cursorTexture)
+		return;
+
+	_cursorTexture->_x = _cursorPos.x;
+	_cursorTexture->_y = _cursorPos.y;
+	_cursorTexture->renderAt(-1, -1);
+}
+
+// Project_showDialog (458EC0): the intro movie of a scene, only inside a game started from the menu
+void CProject::showDialog(const Common::String &movie) {
+	if (!_enterMenuValue)
+		return;
+
+	pushModal(new CMoviePlayer(movie, 1), 0);
+	Popovich::stopAllSoundStreams();
+}
+
+// Project_showYesNo (458F40): the question dialog over the scene on the stack
+void CProject::showYesNo(const CAwDlgYesNoParams &params, const Command &event, int idSnd) {
+	CAwDlgYesNo *dialog = new CAwDlgYesNo(params);
+	CScene *scene = static_cast<CScene *>(_modals.front()._object);
+
+	_currentRepo = getSceneById(Scene_getId(scene));
+
+	dialog->open(1, static_cast<CAwDialog *>(scene));
+	dialog->setYesEvent(event);
+	dialog->setButtonSounds(idSnd);
+	pushModal(dialog, 1);
+}
+
+// Project_beginDraw (459300): the loading picture over the black screen
+void CProject::beginDraw() {
+	drawModalChain(_graphicIds._idLdrBgr, 308, 292, 0);
+}
+
+// Project_beginDraw2 (459320): the loading picture over the scene on the stack
+void CProject::beginDraw2() {
+	drawModalChain(_graphicIds._idRestartBgr, 308, 292, 1);
+}
+
+// Project_drawModalChain (459340)
+void CProject::drawModalChain(int idPicture, int x, int y, int mode) {
+	if (!_screenBlock)
+		return;
+
+	WinPoint origin;
+
+	origin.x = 0;
+	origin.y = 0;
+
+	CAwDynamicDxPicture *black = nullptr;
+
+	if (mode == 1) {
+		if (!_modals.empty() && _modals.front()._object)
+			_modals.front()._object->draw(&_screenBlock);
+	} else {
+		black = new CAwDynamicDxPicture(800, 600, 0xFF000000);
+		black->draw(&_screenBlock, &origin);
+	}
+
+	CAwPicture *picture = new CAwPicture();
+
+	picture->setIdVis(idPicture);
+	picture->setPosition(x, y);
+	picture->draw(&_screenBlock, &origin);
+
+	g_ngi->presentRect(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	delete black;
+	delete picture;
 }
 
 // Project_update (459060)

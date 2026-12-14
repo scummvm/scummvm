@@ -55,6 +55,7 @@ public:
 	void closeModalObject() override;
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	bool updateScreen(uint32 elapsed) override;
+	Common::String soundDirName(int sceneId) override;
 };
 
 GameModule *createModule(NGIEngine *vm);

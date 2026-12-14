@@ -104,6 +104,11 @@ bool Module::updateScreen(uint32 elapsed) {
 	return true;
 }
 
+// genSoundFileName (421620): the names of the header of the project
+Common::String Module::soundDirName(int sceneId) {
+	return Lostpilots::soundDirName(sceneId);
+}
+
 Scene *Module::createScene(int sceneId) {
 	return Lostpilots::createSceneObject(sceneId);
 }

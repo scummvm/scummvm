@@ -118,6 +118,8 @@ public:
 	virtual void onVideoEnd() {}
 	/** The scene object of a scene file (createSceneObjectByClass 405EB0) */
 	virtual Scene *createScene(int sceneId);
+	/** The directory of the sounds of a scene in SOUNDS (loose waves) */
+	virtual Common::String soundDirName(int sceneId);
 	/** The fade of a scene: the step of the brightness */
 	virtual int sceneFadeStep() { return 20; }
 

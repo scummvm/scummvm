@@ -43,76 +43,9 @@ static void standin(const char *name) {
 	warning("STUB/untested: %s (stand-in)", name);
 }
 
-byte *loadRepositoryFile(const char *name, int *size) {
-	standin("loadRepositoryFile");
-	*size = 0;
-	return nullptr;
-}
-
-void freeRepositoryFile(byte *data) {
-	free(data);
-}
-
-Texture *lrGetTexture(int id) {
-	standin("Repository_getTexture");
-	return nullptr;
-}
-
-AniObject *lrCreateAniObject(int id) {
-	standin("Repository_createAniObject");
-	return nullptr;
-}
-
-bool lrCopyMovement(int id, CDxMovement *dest) {
-	standin("Repository_copyMovement");
-	return false;
-}
-
-int Scene_createQueue(CScene *scene) {
-	standin("Scene_createQueue");
-	return 0;
-}
-
-void Scene_deleteQueue(CScene *scene, int queueId) {
-	standin("Scene_deleteQueue");
-}
-
-void Scene_setQueueParams(CScene *scene, int queueId, int x, int y) {
-	standin("Scene_setQueueParams");
-}
-
-void Scene_runQueueCommands(CScene *scene, int queueId) {
-	standin("Scene_runQueueCommands");
-}
-
-void Scene_clampToViewport(CScene *scene, int x, int y, int *volume, int *pan) {
-	standin("Scene_clampToViewport");
-	*volume = 0;
-	*pan = 0;
-}
-
-bool Scene_playSoundInQueue(CScene *scene, int soundId, int flag, int queueId, int volume, int pan) {
-	standin("Sound_play");
-	return false;
-}
-
-CGameObject *Scene_findObjectAtPoint2(CScene *scene, int x, int y, const char *className, CGameObject *except) {
-	standin("Scene_findObjectAtPoint2");
-	return nullptr;
-}
-
 int CHeroTrigger_getFlag284(CGameObject *trigger) {
 	standin("CHeroTrigger +284");
 	return 0;
-}
-
-CGameObject *Scene_raycast(CScene *scene, int x1, int y1, int x2, int y2, const char *className) {
-	standin("Scene_raycast");
-	return nullptr;
-}
-
-void Scene_moveObjectChecked(CScene *scene, const WinRect &rect, CGameObject *source, int a6, int a7, int a8) {
-	standin("Scene_moveObjectChecked");
 }
 
 int CMovementId_getId(CMovementId *movement) {

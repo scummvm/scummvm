@@ -30,6 +30,7 @@
 #include "common/rect.h"
 
 #include "ngi/aw/lostpilots/physics.h"
+#include "ngi/adv/popovich/sound.h"
 
 #include "common/array.h"
 #include "common/list.h"
@@ -351,6 +352,32 @@ public:
 		Common::Array<CGameObject *> _objects;
 	};
 
+	// a sound queue of the scene (CPtrListHolder, 0x30 bytes): the buffers that play at (x, y)
+	struct Queue {
+		int _x;
+		int _y;
+		int _id;
+		int _keep;
+		Common::List<Popovich::SoundSlot *> _slots;
+	};
+
+	// one entry of the sound timer of the scene (20 bytes) and one list of them (16 bytes)
+	struct BehaviorItem {
+		int _idSound;
+		int _delay;
+		int _percent;
+		int _flags;
+	};
+
+	struct Behavior {
+		int _id;
+		Common::Array<BehaviorItem> _items;
+		int _flags;
+	};
+
+	CScene(); // Scene_ctor (448650)
+	~CScene(); // CScene_dtor (448A00)
+
 	int clear(); // Scene_clear (44B080): the two ODE worlds are made again and every body attached
 	void updateObjects(int ms); // Scene_updateObjects (44C8F0): the world of the scroll binders
 	bool isHeroAtRest(); // Scene_isHeroAtRest (44FD00)
@@ -359,6 +386,45 @@ public:
 	void resetHud2(); // Scene_resetHud2 (44FCC0)
 	CGameObject *findObjectInCell(int x, int y, const char *className, CGameObject *exclude, int mask); // Scene_findObjectInCell (44B820)
 	CPhysicalObject *resolveContact(CPhysicalObject *a, CPhysicalObject *b); // Scene_resolveContact (44E770)
+
+	int loadScene(); // Scene_load (449B30): the reload of the scene from its tree
+	void sortChildren(); // Scene_sortChildren (44A630)
+	void buildGrid(); // Scene_buildGrid (44A8C0)
+	void rebuildGrid(); // Scene_rebuildGrid (44AAF0)
+	bool insertInGrid(CGameObject *obj); // Scene_insertInGrid (44AB70)
+	void sortGridCells(); // Scene_sortGridCells (44AE90)
+	void sortByDepth(); // Scene_sortByDepth (44B270)
+	void updateStaticList(); // Scene_updateStaticList (44B2F0)
+	void addChild(CGameObject *child); // Scene_addChild (44B4C0)
+	void removeChild(CGameObject *child); // Scene_removeChild (44DF30)
+	void removeChildrenByFlags(int mask); // Scene_removeChildrenByFlags (44E0B0)
+	CGameObject *getChildById(int id) const; // Scene_getChildById (44D570)
+	CGameObject *getVisibleById(int id) const; // Scene_getVisibleById (44D5C0)
+	CGameObject *getCurrentHero() const; // Scene_getCurrentHero (44E1A0)
+	CGameObject *bringToFront(CGameObject *current); // Scene_bringToFront (44E1B0): the next CHero
+	void setCursor(CGameObject *hero, int flag); // Scene_setCursor (44E130)
+	void setCursorId(CGameObject *obj); // Scene_setCursorId (44D560)
+	void setDebug(int value); // Scene_setDebug (44FE60)
+	void toggleDebug(); // Scene_toggleDebug (44FDF0)
+	CGameObject *findObjectAtPoint(int x, int y, const char *className, CGameObject *except); // Scene_findObjectAtPoint (44B720)
+	CGameObject *findObjectAtPoint2(int x, int y, const char *className, CGameObject *except); // Scene_findObjectAtPoint2 (44B7A0)
+	bool intersectsRect(const WinRect &rect) const; // Scene_intersectsRect (44E460)
+
+	// the sound queues (44F220 .. 44F930)
+	int createQueue(); // Scene_createQueue (44F540)
+	void deleteQueue(int id); // Scene_deleteQueue (44F760)
+	Queue *findQueueById(int id); // Scene_findQueueById (44F470)
+	void queueAddCommand(int id, Popovich::SoundSlot *slot); // Scene_queueAddCommand (44F4B0)
+	void setQueueParams(int id, int x, int y); // Scene_setQueueParams (44F740)
+	void clampToViewport(int x, int y, int *volume, int *pan); // Scene_clampToViewport (44F820)
+	void runQueueCommands(int id); // Scene_runQueueCommands (44F930)
+	int processQueue(Queue *queue); // Scene_processQueue (44F2C0)
+	void processQueues(); // Scene_processQueues (44F220)
+	void freeEvents(); // Scene_freeEvents (44F9B0)
+	void resetBlinkTimer(); // Scene_resetBlinkTimer (44FA80)
+	unsigned int pickNextFrame(); // Scene_pickNextFrame (44FAE0)
+	void tickFrames(int ms); // Scene_tickFrames (44FB30)
+	void updateBehaviors(const Behavior &behavior); // Scene_updateBehaviors (44FB80)
 
 	PhysWorld *_world;			// +272
 	PhysJointGroup *_contactGroup;		// +276
@@ -370,6 +436,8 @@ public:
 	int _sceneWidth;			// +528
 	int _sceneHeight;			// +532
 	Common::Array<CPhysicalObject *> _physObjects;	// +536
+	Common::Array<CVisibleObject *> _visible;	// +556
+	Common::Array<void *> _floaters;		// +924
 	Common::Array<CScrollBinder *> _scrollBinders;	// +576
 	Common::Array<CGameObject *> _children;	// +596
 	int _cellWidth;				// +636
@@ -377,6 +445,10 @@ public:
 	Common::Array<Cell *> _grid;		// +644
 	int _gridColumns;			// +668
 	int _idRepo = 0;			// +680: Scene_getId (44B260)
+	GameVar *_xml;				// +684: the tree of the scene (Scene_saveXmlNode), null
+	int _heroId;				// +688
+	int _gridRows;				// +672
+	int _gridCells;				// +676: the cells less one
 	CPhysicalObject *_cursorObject;		// +664
 	int _limitX;				// +692
 	int _limitY;				// +696
@@ -398,6 +470,22 @@ public:
 	int _hudY;				// +904
 	int _hudTimer;				// +908
 	int _hudFlags;				// +912
+	int _updateFrames;			// +784
+	int _updateMs;				// +820
+	double _updateFps;			// +824
+	int _queueSounds;			// +832
+	Common::Array<Queue *> _queues;		// +616
+	Common::Array<Behavior> _behaviors;	// +840
+	int _blinkA;				// +860
+	int _blinkB;				// +864
+	int _blinkC;				// +868
+	int _blinkCounter;			// +872
+	unsigned int _blinkLimit;		// +876
+	int _blinkD;				// +880
+	int _blinkE;				// +884
+	int _blinkInit;				// +896
+	int _debugFlag;				// +916
+	Common::String _introAvi;		// +920
 };
 // ---- end CScene ----
 
@@ -1979,6 +2067,12 @@ public:
 	int enterScene(int sceneId);                                    // Project_enterScene (458E10)
 	int onKey(int key);                                             // Project_onKey (4599E0)
 	void hideCursor();                                              // Project_hideCursor (4594C0)
+	void showCursor();                                              // Project_showCursor (4594E0)
+	void showDialog(const Common::String &movie);                   // Project_showDialog (458EC0)
+	void showYesNo(const CAwDlgYesNoParams &params, const Command &event, int idSnd); // Project_showYesNo (458F40)
+	void beginDraw();                                               // Project_beginDraw (459300)
+	void beginDraw2();                                              // Project_beginDraw2 (459320)
+	void drawModalChain(int idPicture, int x, int y, int mode);     // Project_drawModalChain (459340)
 	void update(uint ms);                                           // Project_update (459060)
 	void runModalRecursive(CAwModalObject *object);                 // Project_runModalRecursive (459270)
 	void runModalChain();                                           // Project_runModalChain (459190)
@@ -3370,7 +3464,7 @@ public:
 class CRepository : public CStaticGameObject {
 	LP_RUNTIME_CLASS()
 public:
-	Scene *_scene;                  // the NGI scene of the repository file (+20)
+	Popovich::PopScene *_scene;     // the NGI scene of the repository file (+20)
 	GameVar *_var;                  // the parse tree of the file (+24)
 	Common::String _fileName;       // m_sFilename (+28)
 	Common::Array<CDxMovement *> _movements;    // the movements of the DXMOVEMENTS node (+40)
@@ -3380,6 +3474,14 @@ public:
 
 	int load();                                     // Repository_load (48B460)
 	void clear();                                   // Repository_clear (48B5B0)
+	Texture *getTexture(int id);                    // Repository_getTexture (48B6D0)
+	AniObject *createAniObject(int id);             // Repository_createAniObject (48B620)
+	AniObject *findAniObject(int id);               // Repository_findAniObject (48B770)
+	Texture *findBitmap(int id);                    // Repository_findBitmap (48B7C0)
+	void resetDialogParts();                        // Repository_resetDialogParts (48B840)
+	byte *loadFile(const char *name, int *size);    // Repository_loadFile (48B880)
+	bool copyMovement(int id, CDxMovement *dest);   // Repository_copyMovement (48B960)
+	void loadMovements(GameVar *node);              // Repository_loadMovements (48B9D0)
 	// Repository_isLoaded (48B870)
 	bool isLoaded() const {
 		return _scene != nullptr;
