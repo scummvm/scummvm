@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/objects.h"
+#include "ngi/statics.h"
 #include "ngi/ngi32.h"
 #include "ngi/aw/lostpilots/framework.h"
 #include "ngi/adv/popovich/framework.h"
@@ -353,32 +354,88 @@ int CAwButtonHint::serialize(GameVar *node, int save, int flag) {
 	return _delay;
 }
 
-// AwButtonHint_update (485E30)
+// AwButtonHint_update (485E30): a pressed hint button opens the hint screen
 int CAwButtonHint::update(int ms) {
-	warning("STUB/untested: CAwButtonHint::update (485E30)");
+	if ((_btnFlags & 8) && !hasMovement()) {
+		CScene *scene = getCurrentScene();
+		WinPoint scroll;
 
-	return CAwButton::update(ms);
+		scene->getScrollPos(&scroll);
+
+		WinPoint pos;
+
+		getPosition(&pos);
+
+		const int y = pos.y - scroll.y;
+		int x = pos.x - scroll.x - 150;
+
+		if (x + 300 > getProject()->getScreenSize().x)
+			x = getProject()->getScreenSize().x - 300;
+
+		CHintScreen *hint = new CHintScreen(_hintText, this, x, y, getProject()->getFontInfo2(), _delay);
+
+		for (uint i = 0; i < _actionIds.size(); i++)
+			hint->setText(_actionIds[i]);
+
+		hint->wrapText();
+		getProject()->pushModal(hint, 1);
+
+		_delay = 0;
+		_btnFlags &= ~8;
+	}
+
+	return CPhysicalObject::update(ms);
 }
 
 // AwButtonHint_postLoad (486120)
 int CAwButtonHint::postLoad() {
-	warning("STUB/untested: CAwButtonHint::postLoad (486120)");
+	if (_idVis) {
+		if (!_ani)
+			load();
+
+		if (_ani) {
+			const int id = _curStateId == 0 ? _idAnimto0 : _idAnimto1;
+			Movement *movement = id ? _ani->getMovement((int16)id) : nullptr;
+
+			if ((_curStateId == 0 || _curStateId == 1) && movement && _ani->currStatics() != movement->_nextStatic)
+				startMovement(id);
+		}
+	}
 
 	return 1;
 }
 
 // AwButtonHint_press (4861D0)
 int CAwButtonHint::activate(int invId) {
-	warning("STUB/untested: CAwButtonHint::activate (4861D0)");
+	if (!CAwButton::activate(invId))
+		return 0;
 
-	return 0;
+	resetToStatics();
+
+	if (_curStateId == 1)
+		_btnFlags |= 8;
+	else
+		startMovement(_idAnimto0);
+
+	return 1;
 }
 
-// AwButtonHint_onMessage (486230)
+// AwButtonHint_onMessage (486230): the message 100 presses the button and a hero talks the hint
 int CAwButtonHint::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CAwButtonHint::handleMessage (486230)");
+	if (cmd->_cmd != kCmdMessage || cmd->_messageNum != 100 || !activate(cmd->_auxParam))
+		return 0;
 
-	return 0;
+	_delay = cmd->_invId;
+
+	CScene *scene = getCurrentScene();
+	CGameObject *object = scene->findActiveObjectById(cmd->_param);
+
+	if (object && object->getId() == cmd->_param)
+		static_cast<CHero *>(object)->goIdle();
+	else
+		static_cast<CHero *>(scene->getCurrentHero())->goIdle();
+
+	return 1;
 }
 
 } // End of namespace Lostpilots
