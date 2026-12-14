@@ -785,7 +785,8 @@ void MessageQueue::addCommandToEnd(Command *ex) {
 void MessageQueue::addCommand(int pos, Command *ex) {
 	Common::List<Command *>::iterator it = _commands.begin();
 
-	for (int i = pos; i > 0; i--)
+	// past the end the command is appended
+	for (int i = pos; i > 0 && it != _commands.end(); i--)
 		++it;
 
 	_commands.insert(it, ex);
@@ -1828,11 +1829,12 @@ void MessageQueue::setObjectCopyForId(int objId, int oldCopyId, int newCopyId) {
 	}
 }
 
+// MessageQueue::activateExCommandsByKind (406360): the exe tests the first command every time
 int MessageQueue::activateExCommandsByKind(int kind) {
 	int res = 0;
 
 	for (uint i = 0; i < getCount(); i++) {
-		Command *ex = getCommandByIndex(i);
+		Command *ex = getCommandByIndex(0);
 
 		if (ex->_cmd == kind) {
 			ex->_cmd = kCmdNone;
@@ -2203,7 +2205,7 @@ bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene) {
 	return true;
 }
 
-void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f14) {
+void postExCommand(int parentId, int keyCode, int x, int y, int f14, int f20) {
 	Command *ex = new Command(parentId, kCmdMessage, kMsgResetDest, 0, 0, 0, 1, 0, 0, 0);
 
 	ex->_param = keyCode;
@@ -2211,7 +2213,7 @@ void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f14) {
 	ex->_x = x;
 	ex->_y = y;
 	ex->_invId = f20;
-	ex->_z = f14;
+	ex->_z = f14 & 0xFFFF;
 
 	ex->postMessage();
 }

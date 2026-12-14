@@ -799,6 +799,9 @@ bool NGIEngine::updateEvents() {
 		}
 		switch (event.type) {
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
+			if (_inputArFlag)
+				break;
+
 			ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
 			ex->_param = event.customType;
 			ex->_excFlags |= 3;
@@ -806,6 +809,10 @@ bool NGIEngine::updateEvents() {
 			break;
 		case Common::EVENT_KEYDOWN:
 			_keyState = event.kbd.keycode;
+
+			// mainWindowProc (402F10): key down is ignored with the replay flag and for key repeats
+			if (_inputArFlag)
+				break;
 
 			switch (event.kbd.keycode) {
 			case Common::KEYCODE_SPACE:
@@ -822,6 +829,9 @@ bool NGIEngine::updateEvents() {
 					return redraw;
 				}
 
+				if (event.kbdRepeat)
+					break;
+
 				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = 32;
 				ex->_excFlags |= 3;
@@ -834,6 +844,9 @@ bool NGIEngine::updateEvents() {
 					return redraw;
 				}
 
+				if (event.kbdRepeat)
+					break;
+
 				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = event.kbd.keycode;
 				ex->_excFlags |= 3;
@@ -843,6 +856,9 @@ bool NGIEngine::updateEvents() {
 				return redraw;
 				break;
 			default:
+				if (event.kbdRepeat)
+					break;
+
 				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
 				ex->_param = event.kbd.keycode;
 				ex->_excFlags |= 3;
@@ -853,6 +869,7 @@ bool NGIEngine::updateEvents() {
 		case Common::EVENT_KEYUP:
 			if (!_inputArFlag) {
 				ex = new Command(0, kCmdMessage, kMsgKeyUp, 0, 0, 0, 1, 0, 0, 0);
+				ex->_param = event.kbd.keycode;
 				ex->_excFlags |= 3;
 				ex->handle();
 			}

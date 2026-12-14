@@ -446,7 +446,7 @@ int newQueueId();
 
 bool runQueue(int queueId, int flags);
 bool runQueueByIdWithAni(AniObject *obj, int queueId, int flags, Scene *scene = nullptr);
-void postExCommand(int parentId, int keyCode, int x, int y, int f20, int f16);
+void postExCommand(int parentId, int keyCode, int x, int y, int f14, int f20);
 
 } // End of namespace NGI
 
