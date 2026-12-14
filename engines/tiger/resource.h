@@ -69,7 +69,6 @@ private:
 	uint16 _magic;
 };
 
-/** 0x09E4 - palette: count, then R[count], G[count], B[count] as 6-bit values */
 class Clut : public TigerObject {
 public:
 	Clut() : TigerObject(kMagicClut), _count(0) { memset(_palette, 0, sizeof(_palette)); }
@@ -77,16 +76,16 @@ public:
 	bool load(Common::SeekableReadStream &s);
 
 	uint16 _count;
-	byte _palette[256 * 3];		///< 8-bit RGB triplets
+	byte _palette[256 * 3];
 };
 
-/** 0x091E - bitmap stored as 4 mode-X planes, optionally PackBits-compressed */
+/** bitmap stored as 4 mode-X planes, optionally PackBits-compressed */
 class Cel : public TigerObject {
 public:
 	Cel() : TigerObject(kMagicCel), _flags(0), _keyColor(0) {}
 
 	enum {
-		kFlagTransparent = 0x8000	///< pixels of _keyColor are not drawn (cel_blit)
+		kFlagTransparent = 0x8000
 	};
 
 	bool isTransparent() const { return (_flags & kFlagTransparent) != 0; }
@@ -100,7 +99,7 @@ public:
 	Graphics::Surface _surface;	///< CLUT8
 };
 
-/** 0x0514 - 8-bit unsigned PCM sample, 11111 Hz */
+/** 8-bit unsigned PCM sample, 11111 Hz */
 class Sound : public TigerObject {
 public:
 	Sound() : TigerObject(kMagicSound), _durationMs(0) {}
@@ -115,7 +114,7 @@ public:
 	Common::Array<byte> _data;
 };
 
-/** 0x0AD4 - 16x16 monochrome cursor (AND/XOR masks, big-endian) */
+/** 16x16 monochrome cursor (AND/XOR masks, big-endian) */
 class Cursor : public TigerObject {
 public:
 	Cursor() : TigerObject(kMagicCursor), _hotX(0), _hotY(0) {
@@ -137,10 +136,10 @@ struct Gadget {
 	byte _type;					///< 2 = rectangle
 	byte _flags;				///< bit 0 = enabled
 	Common::Rect _rect;			///< in pixels
-	uint16 _links[5];			///< unknown, maybe keyboard navigation
+	uint16 _links[5];			///< unknown
 };
 
-/** 0x140E - list of clickable rectangles (a header node followed by the gadgets) */
+/** list of clickable rectangles (a header node followed by the gadgets) */
 class GadgetList : public TigerObject {
 public:
 	GadgetList() : TigerObject(kMagicGadgets), _id(0) {}
@@ -153,7 +152,7 @@ public:
 	Common::Array<Gadget> _gadgets;
 };
 
-/** 0x08F7 - scene: either a bytecode script (type 0x20) or a CD-DA segment (type 0x10) */
+/** scene: either a bytecode script (type 0x20) or a CD-DA segment (type 0x10) */
 class Rtf : public TigerObject {
 public:
 	enum {

@@ -244,7 +244,6 @@ bool Cursor::load(Common::SeekableReadStream &s) {
 	if (!readHeader(s, hdr, sizeof(hdr), kMagicCursor))
 		return false;
 
-	// Passed as BX/CX to INT 33h function 9 (see the cursor install routine sub_15CB6)
 	_hotX = READ_LE_UINT16(hdr + 0x10);
 	_hotY = READ_LE_UINT16(hdr + 0x12);
 
