@@ -977,8 +977,11 @@ void NGIEngine::stopAllSoundInstances(int id) {
 }
 
 void NGIEngine::updateSoundVolume() {
-	ConfMan.setInt("sfx_volume", MAX((_sfxVolume + 10000) / 39, 255));
-	syncSoundSettings();
+	// updateSoundVolume (444040) only attenuates the sounds; the config sync is Android glue
+	if (_gameVersion >= 201501) {
+		ConfMan.setInt("sfx_volume", MAX((_sfxVolume + 10000) / 39, 255));
+		syncSoundSettings();
+	}
 
 	for (int i = 0; i < _currSoundListCount; i++)
 		for (int j = 0; j < _currSoundList1[i]->getCount(); j++) {
