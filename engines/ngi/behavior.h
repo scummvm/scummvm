@@ -68,7 +68,7 @@ struct BehaviorAnim {
 	Common::Array<BehaviorMove> _behaviorMoves;
 
 	BehaviorAnim();
-	BehaviorAnim(GameVar *var, Scene *sc, AniObject *ani, int *minDelay);
+	BehaviorAnim(GameVar *var, Scene *sc, AniObject *ani, uint32 *minDelay);
 };
 
 struct BehaviorAni {
