@@ -254,6 +254,9 @@ MODULE_OBJS = \
 	runaway/runaway2/menu.o \
 	runaway/runaway2/ui.o \
 	runaway/runaway2/video.o \
+	runaway/runaway2/cutscene.o \
+	runaway/runaway2/scenes/intro.o \
+	runaway/runaway2/scenes/ending.o \
 	runaway/runaway2/saveload.o \
 	runaway/runaway2/scenes/scene.o \
 	runaway/runaway2/scenes/chapter1.o \

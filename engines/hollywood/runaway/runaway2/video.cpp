@@ -57,23 +57,43 @@ const DemoMovieTiming &movieTiming(Common::Language language) {
 }
 
 } // End of anonymous namespace
+
+bool RunawayEngine::openMovie(Video::BinkDecoder &decoder, const Common::String &name) {
+	Common::ScopedPtr<Common::File> file(new Common::File);
+	Common::File book;
+	Common::SharedPtr<byte> header(new byte[1024], Common::ArrayDeleter<byte>());
+	if (!file->open(Common::Path(name)) || file->size() < 1024 || file->size() > INT32_MAX ||
+			file->read(header.get(), 1024) != 1024 || !book.open("DATAVC00.000") ||
+			!restoreRunawayBinkHeader(book, name.c_str(), header.get()))
+		return false;
+	Common::Array<Common::SharedPtr<Common::SeekableReadStream> > parts;
+	parts.push_back(Common::SharedPtr<Common::SeekableReadStream>(new Common::MemoryReadStream(header, 1024)));
+	const uint32 size = file->size();
+	parts.push_back(Common::SharedPtr<Common::SeekableReadStream>(new Common::SeekableSubReadStream(file.release(), 1024, size, DisposeAfterUse::YES)));
+	if (!decoder.loadStream(new Common::ConcatReadStream(parts)) || !decoder.setOutputPixelFormat(_screen.format))
+		return false;
+	// The sound tracks are separate channels of a single surround mix.
+	for (uint i = 1; i < decoder.getAudioTrackCount(); ++i)
+		decoder.setAudioTrackMute(i, false);
+	return true;
+}
 #endif
 
-bool RunawayEngine::playChapterOneTitle() {
+bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
 	// Each frame adds one character. The pauses separate the words.
 	_screen.clear(0);
 	const Common::Point origin(0, kRunawayViewportTop);
-	for (uint i = 0; i < _graphics[28].frameCount(); ++i) {
-		const uint gap = (i == 2 || i == 9 || i == 11 || i == 14) ? 2 : 1;
+	for (uint i = 0; i < title.frameCount(); ++i) {
+		const bool wordBreak = i == 2 || (ending ? i == 4 : i == 9 || i == 11 || i == 14);
 		const uint32 start = _system->getMillis();
-		const uint32 delay = gap * (100 + randomVariant(15) * 20);
+		const uint32 delay = (wordBreak ? 2 : 1) * (100 + randomVariant(15) * 20);
 		while (_system->getMillis() - start < delay) {
 			if (skipPresentation())
 				return false;
 			_system->delayMillis(5);
 		}
 		_audio.playInventorySound(120 + randomVariant(4));
-		_graphics[28].draw(_screen, origin, i);
+		title.draw(_screen, origin, i);
 		present(_screen);
 	}
 	_audio.playInventorySound(126);
@@ -90,7 +110,7 @@ bool RunawayEngine::playMovie(uint index) {
 #ifdef USE_BINK
 	CursorMan.showMouse(false);
 	if (!_demo && index == 10) {
-		if (!playChapterOneTitle()) {
+		if (!playTitle(_graphics[28], false)) {
 			skipChapterOneIntro();
 			return true;
 		}
@@ -98,19 +118,8 @@ bool RunawayEngine::playMovie(uint index) {
 	}
 	const Common::String name = _demo && index == 2 ? "DATAVI02.001" :
 		Common::String::format("DATAV%c%02u.001", _demo ? 'B' : 'A', index);
-	Common::ScopedPtr<Common::File> file(new Common::File);
-	Common::File book;
-	byte header[1024];
-	if (!file->open(Common::Path(name)) || file->size() < 1024 || file->size() > INT32_MAX ||
-			file->read(header, sizeof(header)) != sizeof(header) || !book.open("DATAVC00.000") ||
-			!restoreRunawayBinkHeader(book, name.c_str(), header))
-		return false;
-	Common::Array<Common::SharedPtr<Common::SeekableReadStream> > parts;
-	parts.push_back(Common::SharedPtr<Common::SeekableReadStream>(new Common::MemoryReadStream(header, sizeof(header))));
-	const uint32 size = file->size();
-	parts.push_back(Common::SharedPtr<Common::SeekableReadStream>(new Common::SeekableSubReadStream(file.release(), sizeof(header), size, DisposeAfterUse::YES)));
 	Video::BinkDecoder decoder;
-	if (!decoder.loadStream(new Common::ConcatReadStream(parts)) || !decoder.setOutputPixelFormat(_screen.format))
+	if (!openMovie(decoder, name))
 		return false;
 	const DemoMovieTiming &timing = movieTiming(_strings.language());
 	if (_demo) {
@@ -124,11 +133,6 @@ bool RunawayEngine::playMovie(uint index) {
 		}
 	} else if (index == 1) {
 		decoder.setEndFrame(540);
-	}
-	if (index == (_demo ? 19 : 8)) {
-		// Its four tracks are the front, center, LFE and surround mix.
-		for (uint i = 1; i < decoder.getAudioTrackCount(); ++i)
-			decoder.setAudioTrackMute(i, false);
 	}
 	_screen.clear(0);
 	_system->copyRectToScreen(_screen.getPixels(), _screen.pitch, 0, 0, _screen.w, _screen.h);
@@ -197,9 +201,13 @@ bool RunawayEngine::playMovie(uint index) {
 #endif
 }
 
-bool RunawayEngine::skipPresentation() {
+bool RunawayEngine::skipPresentation(bool allowSkipLine) {
 	Common::Event event;
 	while (_eventMan->pollEvent(event)) {
+		if (allowSkipLine && _speechIndex >= 0 && event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && event.customType == kSkip) {
+			advanceSpeech();
+			continue;
+		}
 		if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_RBUTTONDOWN ||
 				(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START &&
 				(event.customType == kCancelAction || event.customType == kSkip || event.customType == kPauseMenu)))

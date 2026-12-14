@@ -103,7 +103,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.effect(70);
 		vm.animate(18, 0, 213);
 		vm.movie(8);
-		vm.goTo(0);
+		vm.goTo(9030);
 		break;
 	case 314:
 		vm.say(13);

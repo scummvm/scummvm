@@ -87,8 +87,12 @@ Common::Error RunawayEngine::run() {
 		const Common::Error result = loadGameState(slot);
 		if (result.getCode() != Common::kNoError)
 			return result;
-	} else if (!loadRoom(_demo ? 2061 : 1103)) {
-		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 starting scene");
+	} else {
+		const int entry = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
+		if (!enterScene(_demo ? 2061 : entry))
+			return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 starting scene");
+		if (shouldQuit() || _done)
+			return Common::kNoError;
 	}
 	CursorMan.pushCursor(nullptr, 0, 0, 0, 0, 0);
 	_lastTick = _system->getMillis();
@@ -363,7 +367,7 @@ void RunawayEngine::nextCommand() {
 			_animationTick = _system->getMillis();
 			return;
 		case kEnter:
-			if (!loadRoom(cmd.value)) {
+			if (!enterScene(cmd.value)) {
 				_error = Common::Error(Common::kReadingFailed, Common::String::format("Cannot load Runaway 2 scene %u", cmd.value));
 				return;
 			}

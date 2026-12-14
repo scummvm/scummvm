@@ -39,6 +39,9 @@ public:
 	bool readLine(uint index, Common::U32String &subtitle);
 	bool playLine(uint index, Common::U32String &subtitle);
 	byte mouth(uint32 elapsed) const;
+	byte faceFrame(uint32 elapsed, bool eyes) const;
+	uint32 lineDuration() const { return _lineDuration; }
+	void stopRoomSound();
 	bool speaking() const { return _speech.isPlaying(); }
 	void stopSpeech() { _speech.stop(); }
 	void playMusic(uint index);
@@ -49,14 +52,16 @@ public:
 	void roomSound(uint room);
 	void stopEffect() { _effect.stop(); }
 
+	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false, uint startMs = 0);
+
 private:
-	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
 	Audio::Mixer *_mixer;
 	const bool _demo;
 	int _musicTrack = -1;
+	uint32 _lineDuration = 0;
 	Common::File _text, _lipSync;
 	Common::Array<uint32> _ids;
-	Common::Array<byte> _mouth;
+	Common::Array<byte> _mouth, _eyes;
 	SoundChannel _speech, _music, _effect, _ambience, _ambientEffect;
 };
 

@@ -72,26 +72,38 @@ bool RunawayAudio::playLine(uint index, Common::U32String &subtitle) {
 	if (!readLine(index, subtitle))
 		return false;
 	_mouth.clear();
-	// Both speakers use the first track. The optional second track controls gestures.
+	_eyes.clear();
 	if (_lipSync.seek(7 * index)) {
 		const uint32 offset = _lipSync.readUint32LE();
 		const uint16 count = _lipSync.readUint16LE();
+		const bool eyes = _lipSync.readByte() != 0;
 		if (count && offset && (uint64)offset + count <= (uint64)_lipSync.size() && _lipSync.seek(offset)) {
 			_mouth.resize(count);
 			if (_lipSync.read(_mouth.data(), count) != count)
 				_mouth.clear();
+			if (eyes && (uint64)offset + 2 * count <= (uint64)_lipSync.size()) {
+				_eyes.resize(count);
+				if (_lipSync.read(_eyes.data(), count) != count)
+					_eyes.clear();
+			}
 		}
 	}
-	play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _speech, Audio::Mixer::kMaxChannelVolume);
+	_lineDuration = play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _speech, Audio::Mixer::kMaxChannelVolume);
 	return true;
 }
 
 byte RunawayAudio::mouth(uint32 elapsed) const {
-	const uint i = elapsed / 50;
-	return i < _mouth.size() && _mouth[i] <= 8 ? _mouth[i] : 0;
+	const byte frame = faceFrame(elapsed, false);
+	return frame <= 8 ? frame : 0;
 }
 
-uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop) {
+byte RunawayAudio::faceFrame(uint32 elapsed, bool eyes) const {
+	const Common::Array<byte> &track = eyes ? _eyes : _mouth;
+	const uint i = elapsed / 50;
+	return i < track.size() ? track[i] : 0;
+}
+
+uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop, uint startMs) {
 	channel.stop();
 	Common::ScopedPtr<Common::File> file(new Common::File);
 	if (!file->open(Common::Path(archive)))
@@ -117,6 +129,8 @@ uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundTy
 	if (!sound)
 		return 0;
 	const uint32 duration = sound->getLength().msecs();
+	if (startMs && startMs < duration)
+		sound->seek(startMs);
 	channel.play(_mixer, type, loop ? Audio::makeLoopingAudioStream(sound, 0) : sound, volume);
 	return duration;
 }
@@ -136,6 +150,14 @@ void RunawayAudio::playEffect(uint index) {
 
 void RunawayAudio::playAmbientEffect(uint index) {
 	play(_demo ? "RESOURCE.S04" : "RESOURCE.S01", index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
+}
+
+void RunawayAudio::stopRoomSound() {
+	_musicTrack = -1;
+	_music.stop();
+	_ambience.stop();
+	_ambientEffect.stop();
+	_effect.stop();
 }
 
 void RunawayAudio::roomSound(uint room) {

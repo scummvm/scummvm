@@ -1,0 +1,343 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/cutscene.h"
+
+#include "common/config-manager.h"
+#include "common/system.h"
+#include "graphics/cursorman.h"
+#include "hollywood/debug.h"
+#include "hollywood/runaway/runaway1/presentation.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+bool RunawayEngine::enterScene(uint entry) {
+#ifdef USE_BINK
+	switch (entry) {
+	case 1000:
+		return loadRoom(1103);
+	case 0: case 9000: case 9020: case 9010:
+		if (!entry) {
+			Cutscene scene(*this);
+			if (!scene.logos() && !scene.skipped())
+				return false;
+		}
+		if (!shouldQuit()) {
+			Cutscene scene(*this);
+			if (!scene.intro(entry) && !scene.skipped())
+				return false;
+		}
+		return shouldQuit() || loadRoom(1103);
+	case 3000: case 9030: {
+		// The bridge leads into the next chapter's conversation with Sushi.
+		_audio.stopRoomSound();
+		_done = true;
+		Cutscene scene(*this);
+		return scene.chat(true) || scene.skipped();
+	}
+	case 5081: case 5840: case 5820: case 5860: case 5821: {
+		_audio.stopRoomSound();
+		_done = true;
+		if (entry == 5081) {
+			Cutscene scene(*this);
+			if (!scene.ending() && !scene.skipped())
+				return false;
+		}
+		if (entry == 5081 && !shouldQuit() && !playCredits())
+			return false;
+		Cutscene scene(*this);
+		return shouldQuit() || scene.epilogue(entry) || scene.skipped();
+	}
+	}
+#endif
+	return loadRoom(entry);
+}
+
+#ifdef USE_BINK
+
+RunawayEngine::Cutscene::Cutscene(RunawayEngine &vm) :
+		_vm(vm), _screen(vm._screen), _audio(vm._audio), _system(vm._system) {
+	CursorMan.showMouse(false);
+	_screen.clear();
+}
+
+RunawayEngine::Cutscene::~Cutscene() {
+	stopSpeech();
+	_audio.stopEffect();
+}
+
+bool RunawayEngine::Cutscene::playing() {
+	if (_skipped || _vm.skipPresentation(true)) {
+		_skipped = true;
+		return false;
+	}
+	if (_vm._speechIndex >= 0 && !_audio.speaking() && (int32)(_system->getMillis() - _vm._speechEnd) >= 0)
+		_vm.advanceSpeech();
+	return true;
+}
+
+void RunawayEngine::Cutscene::show() {
+	if (_movie.getHeight() != _screen.h) {
+		_screen.fillRect(Common::Rect(0, kRunawayViewportTop + kRunawayViewportHeight, _screen.w, _screen.h), 0);
+		if (!_vm._subtitle.empty() && ConfMan.getBool("subtitles"))
+			_vm.drawSubtitle(_color);
+	}
+	_vm.present(_screen);
+}
+
+void RunawayEngine::Cutscene::black() {
+	_screen.clear();
+	show();
+}
+
+void RunawayEngine::Cutscene::fade(uint duration, bool fadeIn) {
+	Graphics::ManagedSurface frame;
+	frame.copyFrom(_screen);
+	const uint32 start = _system->getMillis();
+	while (playing()) {
+		const uint elapsed = MIN<uint>(_system->getMillis() - start, duration);
+		_screen.copyRectToSurface(frame, 0, 0, Common::Rect(frame.w, frame.h));
+		dimRunawayViewport(_screen, fadeIn ? elapsed : duration - elapsed, duration);
+		show();
+		if (elapsed == duration)
+			break;
+		_system->delayMillis(10);
+	}
+}
+
+void RunawayEngine::Cutscene::wait(uint ms) {
+	const uint32 start = _system->getMillis();
+	while (_system->getMillis() - start < ms && playing())
+		_system->delayMillis(5);
+}
+
+void RunawayEngine::Cutscene::stopSpeech() {
+	_audio.stopSpeech();
+	_vm._speechIndex = -1;
+	_vm._subtitle.clear();
+}
+
+void RunawayEngine::Cutscene::startLine(uint line, byte color) {
+	// White and blue have different indices in the shared Runaway font.
+	_color = color == 12 ? 0 : color == 48 ? 31 : color;
+	const uint32 id = _scene * 10000U + line * 10;
+	debugC(2, kDebugScene, "Runaway 2: cutscene speech %u", id);
+	_vm._speechIndex = _audio.findLine(id);
+	if (!_vm.startLine()) {
+		warning("Runaway 2: missing cutscene dialogue %u", id);
+		stopSpeech();
+	}
+}
+
+void RunawayEngine::Cutscene::waitLine() {
+	int displayed = -1;
+	while (playing() && _vm._speechIndex >= 0) {
+		if (displayed != _vm._speechIndex) {
+			show();
+			displayed = _vm._speechIndex;
+		}
+		_system->delayMillis(10);
+	}
+	if (displayed >= 0 && !_skipped)
+		show();
+}
+
+void RunawayEngine::Cutscene::say(uint line, byte color) {
+	if (playing()) {
+		startLine(line, color);
+		waitLine();
+	}
+}
+
+void RunawayEngine::Cutscene::music(uint track, byte volume) {
+	_audio.play(_musicBank, track, Audio::Mixer::kMusicSoundType, _music, volume);
+}
+
+void RunawayEngine::Cutscene::ambient(uint track, byte volume) {
+	_audio.play(_effectsBank, track, Audio::Mixer::kSFXSoundType, _ambient, volume, true);
+}
+
+void RunawayEngine::Cutscene::effect(uint sample, byte volume, bool loop) {
+	_audio.play(_effectsBank, sample, Audio::Mixer::kSFXSoundType, loop ? _loop : _effect, volume, loop);
+}
+
+bool RunawayEngine::Cutscene::openMovie(const char *clip) {
+	_clip = clip;
+	debugC(2, kDebugScene, "Runaway 2: cutscene %s", clip);
+	return playing() && _vm.openMovie(_movie, "DATAV" + _clip) && _movie.getWidth() == _screen.w &&
+		(_movie.getHeight() == kRunawayViewportHeight || _movie.getHeight() == _screen.h);
+}
+
+bool RunawayEngine::Cutscene::openFaces(const char *clip) {
+	return playing() && _vm.openMovie(_faces, Common::String("DATAV") + clip) && _faces.getWidth() == _screen.w &&
+		_faces.getHeight() == kRunawayViewportHeight;
+}
+
+void RunawayEngine::Cutscene::movieSound(uint frame) {
+	if (_clip == "I13.001") {
+		if (frame == 1116)
+			music(22, 102);
+		if (frame == 1723)
+			effect(117);
+	} else if (_clip == "I14.001" && frame == 1843) {
+		effect(112, 255);
+	} else if (_clip == "E68.001" && frame == 1) {
+		effect(102);
+	} else if (_clip == "E68.002" && frame == 438) {
+		effect(170);
+	} else if (_clip == "E68.003") {
+		if (frame == 405 || frame == 444 || frame == 481 || frame == 583)
+			effect(171);
+		if (frame == 1114)
+			effect(172, 230, true);
+		if (frame == 1160)
+			_music.setVolume(128);
+		if (frame == 1356)
+			_loop.stop();
+	} else if (_clip == "E68.004" && frame == 416) {
+		effect(173, 255, true);
+	}
+}
+
+bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint count) {
+	if (!playing() || !first || first > last || last > _movie.getFrameCount())
+		return false;
+	// Resuming a held shot keeps its reference frames and buffered audio.
+	if (_movie.getCurFrame() + 2 != (int)first && !_movie.seekToFrame(first - 1))
+		return false;
+	const int top = (_screen.h - _movie.getHeight()) / 2;
+	_screen.clear();
+	_movie.start();
+	uint next = 0;
+	while (playing() && _movie.getCurFrame() + 1 < (int)last) {
+		if (_movie.endOfVideo())
+			return false;
+		if (!_movie.needsUpdate()) {
+			_system->delayMillis(5);
+			continue;
+		}
+		const Graphics::Surface *frame = _movie.decodeNextFrame();
+		if (!frame)
+			return false;
+		const uint number = _movie.getCurFrame() + 1;
+		movieSound(number);
+		// Cut to the close-up half a second after Sushi finishes her question.
+		if (_clip == "E68.001" && first == 1 && next && _vm._speechIndex < 0)
+			last = MIN(last, number + 12);
+		if (next < count && number >= cues[next].frame && _vm._speechIndex < 0) {
+			const Cue &cue = cues[next++];
+			startLine(cue.line, cue.color);
+		}
+		_screen.copyRectToSurface(*frame, 0, top, Common::Rect(frame->w, frame->h));
+		if (_clip == "I16.001" && number >= 2450)
+			dimRunawayViewport(_screen, 2512 - number, 62);
+		if (_clip == "E68.004" && number >= 606)
+			dimRunawayViewport(_screen, 794 - number, 188);
+		show();
+		if (_clip == "E68.003" && (number == 818 || number == 858 || number == 897 || number == 1059)) {
+			_movie.pauseVideo(true);
+			waitLine();
+			_movie.pauseVideo(false);
+		}
+	}
+	_movie.stop();
+	// If a dub runs long the original holds the shot until its last line.
+	while (next < count && playing()) {
+		waitLine();
+		if (!_skipped) {
+			const Cue &cue = cues[next++];
+			startLine(cue.line, cue.color);
+		}
+	}
+	return !_skipped;
+}
+
+bool RunawayEngine::Cutscene::drawFace(uint pose, bool eyes, byte expression) {
+	const Common::Rect &rect = eyes ? _poses[pose].eyes : _poses[pose].mouth;
+	if (rect.isEmpty())
+		return true;
+	// Each portrait has 66 independently seekable frames, including blinks.
+	const uint index = pose * 66 + (expression < 66 ? expression : 0);
+	if (index >= _faces.getFrameCount() || !_faces.seekToFrame(index))
+		return false;
+	const Graphics::Surface *face = _faces.decodeNextFrame();
+	if (!face)
+		return false;
+	_screen.copyRectToSurface(*face, rect.left, rect.top + kRunawayViewportTop, rect);
+	return true;
+}
+
+bool RunawayEngine::Cutscene::closeUp(uint frame, uint line, uint pose) {
+	waitLine();
+	if (!playing() || !frame || frame > _movie.getFrameCount() || _movie.getHeight() != kRunawayViewportHeight ||
+			!_movie.seekToFrame(frame - 1))
+		return false;
+	const Graphics::Surface *still = _movie.decodeNextFrame();
+	if (!still)
+		return false;
+	_screen.copyRectToSurface(*still, 0, kRunawayViewportTop, Common::Rect(still->w, still->h));
+	startLine(line, _poses[pose].color);
+	int mouth = -1, eyes = -1, displayed = -1;
+	while (playing() && _vm._speechIndex >= 0) {
+		const uint elapsed = _system->getMillis() - _vm._speechStart;
+		const byte m = _audio.faceFrame(elapsed, false), e = _audio.faceFrame(elapsed, true);
+		if ((mouth != m && !drawFace(pose, false, m)) || (eyes != e && !drawFace(pose, true, e)))
+			return false;
+		if (mouth != m || eyes != e || displayed != _vm._speechIndex) {
+			mouth = m;
+			eyes = e;
+			displayed = _vm._speechIndex;
+			show();
+		}
+		_system->delayMillis(10);
+	}
+	_screen.copyRectToSurface(*still, 0, kRunawayViewportTop, Common::Rect(still->w, still->h));
+	return !_skipped;
+}
+
+bool RunawayEngine::Cutscene::openScene(const char *name, uint chunks) {
+	_layers.clear();
+	_layers.resize(chunks);
+	return playing() && _archive.open(Common::Path(name), chunks, true);
+}
+
+bool RunawayEngine::Cutscene::loadBackground(uint chunk, uint width) {
+	Common::Array<byte> pixels;
+	return _archive.readVariableChunk(chunk, pixels) && decodeRunawaySurface(pixels, width, kRunawayViewportHeight, _background);
+}
+
+bool RunawayEngine::Cutscene::loadLayer(uint chunk, RoomGraphic::Format format) {
+	return _layers[chunk].load(_archive, chunk, format);
+}
+
+void RunawayEngine::Cutscene::background(int camera) {
+	_screen.copyRectToSurface(_background, 0, kRunawayViewportTop, Common::Rect(camera, 0, camera + _screen.w, kRunawayViewportHeight));
+}
+
+void RunawayEngine::Cutscene::layer(uint chunk, uint frame, int x) {
+	_layers[chunk].draw(_screen, Common::Point(x, kRunawayViewportTop), frame, &_background);
+}
+
+#endif // USE_BINK
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

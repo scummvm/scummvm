@@ -35,6 +35,10 @@
 #include "hollywood/runaway/runaway2/graphics.h"
 #include "hollywood/runaway/runaway2/scenes/scene.h"
 
+namespace Video {
+class BinkDecoder;
+}
+
 namespace Hollywood {
 namespace Runaway2 {
 
@@ -132,8 +136,11 @@ private:
 	void nextCommand();
 	bool startLine();
 	void advanceSpeech();
+	class Cutscene;
+	bool enterScene(uint entry);
+	bool openMovie(Video::BinkDecoder &decoder, const Common::String &name);
 	bool playMovie(uint index);
-	bool playChapterOneTitle();
+	bool playTitle(const RoomGraphic &title, bool ending);
 	void skipChapterOneIntro();
 	uint32 chapterOneMovieLine(uint index, uint frame) const;
 	void draw();
@@ -148,7 +155,7 @@ private:
 	bool playMenuPresentation(RunawayMenu::Command command) override;
 	bool playCredits();
 	bool playPreviously();
-	bool skipPresentation();
+	bool skipPresentation(bool allowSkipLine = false);
 	RunawayMenu::Settings readSettings() const override;
 	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) override;
 	void present(const Graphics::ManagedSurface &screen) override;
