@@ -957,6 +957,7 @@ public:
 	DialogItem *_dialogItem = nullptr;	// +616: a copy, deleted by clearDialog
 
 	CCharacter();
+	CCharacter(const CCharacter &src);	// CCharacter_copyCtor (463710)
 	~CCharacter();
 	void resetBehavior();			// CCharacter_resetBehavior (465260)
 	uint32 getMinBehaviorValue() const;	// CCharacter_getMinBehaviorValue (4654D0)

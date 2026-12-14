@@ -31,6 +31,15 @@ namespace Lostpilots {
 CCharacter::CCharacter() {
 }
 
+// CCharacter_copyCtor (463710): the movement ids are copied, the geoms and the dialog are not
+CCharacter::CCharacter(const CCharacter &src) : CPhysicalObject(src), _curHitpoints(src._curHitpoints),
+		_goForce(src._goForce), _jumpForce(src._jumpForce), _jumpVel(src._jumpVel), _ladderForce(src._ladderForce),
+		_maxHitpoints(src._maxHitpoints), _attackHitpoints(src._attackHitpoints), _attackLimits(src._attackLimits),
+		_checkOffsetX(src._checkOffsetX), _checkOffsetY(src._checkOffsetY), _behavior(src._behavior) {
+	for (uint i = 0; i < src._moveIds.size(); i++)
+		_moveIds.push_back(new CMovementId(*src._moveIds[i]));
+}
+
 // CCharacter_dtor (463970)
 CCharacter::~CCharacter() {
 	for (uint i = 0; i < _moveIds.size(); i++)
