@@ -24,6 +24,7 @@
 #include "mm/mm2/game/party_spells.h"
 #include "mm/mm2/game/spell_casting.h"
 #include "common/endian.h"
+#include "common/util.h"
 #include "mm/mm2/utils/random.h"
 
 namespace MM {
@@ -244,10 +245,15 @@ InventoryCast castInventorySpell(byte *state, byte *member, uint16 spell, int it
 		return InventoryCast::cancelled;
 	bool success = false;
 	if (spell == Game::kRechargeItem) {
-		if (member[Data::kBackpackCharges + item]) {
-			ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed)); uint16 charges;
-			if (!rng.range(1, 6, charges)) return InventoryCast::invalid;
-			WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed()); member[Data::kBackpackCharges + item] += byte(charges); success = true;
+		byte &charges = member[Data::kBackpackCharges + item];
+		if (charges) {
+			ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed));
+			uint16 added;
+			if (!rng.range(1, 6, added))
+				return InventoryCast::invalid;
+			WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
+			charges = byte(MIN<uint32>(uint32(charges) + added, 0xff));
+			success = true;
 		}
 	} else if (spell == Game::kUncurseItem) {
 		if (member[Data::kBackpackCharges + item] != 0xff) { member[Data::kBackpackCharges + item] = 1; success = true; }

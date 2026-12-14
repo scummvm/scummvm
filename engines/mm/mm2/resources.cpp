@@ -102,7 +102,15 @@ void Resources::loadSpells() {
 }
 
 bool Resources::loadItems() {
-	return !_items.empty() || (readFile("items.dat", _items) && !_items.empty());
+	if (!_items.empty())
+		return true;
+	if (!readFile("items.dat", _items) || _items.size() < Data::kItemCount * Data::kItemRecordSize) {
+		_items.clear();
+		return false;
+	}
+	for (uint i = 0; i < Data::kItemCount; ++i)
+		_itemPrices[i] = READ_LE_UINT16(_items.data() + i * Data::kItemRecordSize + Data::kDosItemBasePrice);
+	return true;
 }
 
 Common::String Resources::itemName(byte item) {
@@ -113,8 +121,8 @@ Common::String Resources::itemName(byte item) {
 }
 
 bool Resources::loadItemRecords(byte *resident, uint size) {
-	const uint bytes = 256 * Data::kItemRecordSize;
-	if (!resident || size < Data::kItemRecordsOffset + bytes || !loadItems() || _items.size() < bytes)
+	const uint bytes = Data::kItemCount * Data::kItemRecordSize;
+	if (!resident || size < Data::kItemRecordsOffset + bytes || !loadItems())
 		return false;
 	Common::copy(_items.begin(), _items.begin() + bytes, resident + Data::kItemRecordsOffset);
 	return true;

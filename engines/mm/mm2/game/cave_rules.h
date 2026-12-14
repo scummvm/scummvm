@@ -23,6 +23,7 @@
 #define MM_MM2_GAME_CAVE_RULES_H
 
 #include "common/scummsys.h"
+#include "mm/mm2/data/equipment.h"
 #include <functional>
 
 namespace MM {
@@ -53,7 +54,7 @@ bool loadQuestMonster(byte *state, uint size, const byte *monsters, uint monster
 bool prepareQuestTargets(byte *state, uint size, const byte *monsters, uint monsterSize, byte lord, const QuestVisit &visit);
 bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw = {});
 
-bool visitQuestLord(byte *state, byte lord, QuestVisit &visit);
+bool visitQuestLord(byte *state, byte lord, const Data::ItemPrices &basePrices, QuestVisit &visit);
 bool acceptCaveQuest(byte *state, byte lord, uint choice, byte &target, bool &changed);
 
 bool playCircusBooth(byte *state, byte booth, bool eligible, uint &message);

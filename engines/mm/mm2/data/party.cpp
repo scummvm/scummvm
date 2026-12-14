@@ -21,6 +21,7 @@
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/characters.h"
 #include "common/endian.h"
+#include "common/util.h"
 #include "mm/mm2/data/party.h"
 
 namespace MM {
@@ -42,6 +43,20 @@ bool checkPartyIntoInn(byte *state) {
 	}
 	state[Data::kReturnMapId] = state[Data::kCurrentMapId];
 	return true;
+}
+
+static void distributeSupplies(byte **members, uint count, byte *recipient, bool food, uint32 total) {
+	const uint32 share = total / count;
+	const uint32 remainder = total % count;
+	const uint32 capacity = food ? 0xff : 0xffff;
+	const bool splitRemainder = share + remainder > capacity;
+	for (uint i = 0; i < count; ++i) {
+		const uint32 extra = splitRemainder ? uint32(i < remainder) : (members[i] == recipient ? remainder : 0);
+		if (food)
+			members[i][kFood] = byte(share + extra);
+		else
+			WRITE_LE_UINT16(members[i] + kGems, share + extra);
+	}
 }
 
 bool poolPartySupplies(byte *state, uint count, uint slot, Supply supply, bool sharing) {
@@ -67,23 +82,26 @@ bool poolPartySupplies(byte *state, uint count, uint slot, Supply supply, bool s
 			for (uint i = 0; i < count; ++i) if (slots[i] < 24) WRITE_LE_UINT32(members[i] + Data::kGold, 0);
 			WRITE_LE_UINT32(member + Data::kGold, total);
 		}
-	} else if (supply == kGemSupply) {
-		uint32 total = 0;
-		for (uint i = 0; i < count; ++i) total += READ_LE_UINT16(members[i] + Data::kGems);
-		if (sharing) {
-			const uint16 share = uint16(total / count); uint16 remaining = uint16(total);
-			for (uint i = 0; i < count; ++i) { WRITE_LE_UINT16(members[i] + Data::kGems, share); remaining -= share; }
-			WRITE_LE_UINT16(member + Data::kGems, READ_LE_UINT16(member + Data::kGems) + remaining);
-		} else {
-			for (uint i = 0; i < count; ++i) WRITE_LE_UINT16(members[i] + Data::kGems, 0);
-			WRITE_LE_UINT16(member + Data::kGems, uint16(total));
-		}
 	} else {
-		uint16 remaining = 0;
-		for (uint i = 0; i < count; ++i) remaining += members[i][Data::kFood];
-		const byte share = byte(remaining / count);
-		for (uint i = 0; i < count; ++i) { members[i][Data::kFood] = share; remaining -= share; }
-		member[Data::kFood] += byte(remaining);
+		const bool food = supply == kFoodSupply;
+		uint32 total = 0;
+		for (uint i = 0; i < count; ++i)
+			total += food ? members[i][kFood] : READ_LE_UINT16(members[i] + kGems);
+		if (food || sharing) {
+			distributeSupplies(members, count, member, food, total);
+		} else {
+			uint32 gathered = READ_LE_UINT16(member + kGems);
+			for (uint i = 0; i < count && gathered < 0xffff; ++i) {
+				if (members[i] == member)
+					continue;
+				byte *source = members[i] + kGems;
+				const uint32 gems = READ_LE_UINT16(source);
+				const uint32 moved = MIN<uint32>(gems, 0xffff - gathered);
+				WRITE_LE_UINT16(source, gems - moved);
+				gathered += moved;
+			}
+			WRITE_LE_UINT16(member + kGems, gathered);
+		}
 	}
 	return true;
 }
@@ -98,9 +116,14 @@ TradeOutcome tradeSupplies(byte *member, byte *target, uint targetSlot, Supply s
 			else return kTradeGift;
 		}
 	} else if (supply == kGemSupply) {
-		const uint16 gems = READ_LE_UINT16(member + Data::kGems);
-		if (gems < amount) return kTradeTooMuch;
-		else { WRITE_LE_UINT16(member + Data::kGems, gems - amount); WRITE_LE_UINT16(target + Data::kGems, READ_LE_UINT16(target + Data::kGems) + amount); }
+		const uint32 gems = READ_LE_UINT16(member + kGems);
+		const uint32 received = uint32(READ_LE_UINT16(target + kGems)) + amount;
+		if (gems < amount || (target != member && received > 0xffff))
+			return kTradeTooMuch;
+		if (target != member) {
+			WRITE_LE_UINT16(member + kGems, gems - amount);
+			WRITE_LE_UINT16(target + kGems, received);
+		}
 	} else {
 		const byte portion = byte(amount), sum = byte(target[Data::kFood] + portion);
 		if (amount > 40 || member[Data::kFood] < portion || sum < target[Data::kFood] || sum > 40) return kTradeTooMuch;
@@ -210,84 +233,59 @@ bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot) {
 	return true;
 }
 
-static bool sharePartyResource(byte *resident, uint residentSize, uint16 recipient, bool food) {
+static bool sharePartyResource(byte *resident, uint residentSize, uint16 recipient, Supply supply) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
-	if (count <= 0 || count > 8)
+	const uint count = partyMemberCount(resident);
+	if (recipient >= count || count > 8)
 		return false;
-	uint16 members[8];
-	for (int i = 0; i < count; ++i) {
-		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2);
-		if (slot >= 48)
-			return false;
-		members[i] = Data::kRoster + slot * Data::kCharacterRecordSize + (food ? Data::kFood : Data::kGems);
-	}
-	const uint16 recipientSlot = partyRosterSlot(resident, recipient);
-	if (recipientSlot >= 48)
-		return false;
-	uint32 total = 0;
-	for (int i = 0; i < count; ++i)
-		total += food ? resident[members[i]] : READ_LE_UINT16(resident + members[i]);
-	const uint16 share = total / count;
-	for (int i = 0; i < count; ++i) {
-		if (food) resident[members[i]] = byte(share);
-		else WRITE_LE_UINT16(resident + members[i], share);
-	}
-	const uint16 address = Data::kRoster + recipientSlot * Data::kCharacterRecordSize + (food ? Data::kFood : Data::kGems);
-	const uint16 remainder = total - share * count;
-	if (food) resident[address] += byte(remainder);
-	else WRITE_LE_UINT16(resident + address, READ_LE_UINT16(resident + address) + remainder);
-	return true;
+	return poolPartySupplies(resident, count, partyRosterSlot(resident, recipient), supply, true);
 }
 
 bool sharePartyGems(byte *resident, uint residentSize, uint16 recipient) {
-	return sharePartyResource(resident, residentSize, recipient, false);
+	return sharePartyResource(resident, residentSize, recipient, kGemSupply);
 }
 
 bool sharePartyFood(byte *resident, uint residentSize, uint16 recipient) {
-	return sharePartyResource(resident, residentSize, recipient, true);
+	return sharePartyResource(resident, residentSize, recipient, kFoodSupply);
 }
 
-static bool deductPartyResource(byte *resident, uint residentSize, uint16 cost, bool food, bool &paid) {
+static bool deductPartyResource(byte *resident, uint residentSize, uint32 cost, bool food, bool &paid) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const uint count = partyMemberCount(resident);
 	if (count > 8)
 		return false;
-	uint16 members[8];
-	uint memberCount = 0;
-	uint16 first = 0xffff;
-	uint16 total = 0;
-	for (int i = 0; i < count; ++i) {
-		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2);
+	byte *members[8];
+	byte *first = nullptr;
+	uint32 available = 0;
+	uint32 hirelingSupplies = 0;
+	for (uint i = 0; i < count; ++i) {
+		const uint slot = partyRosterSlot(resident, i);
 		if (slot >= 48)
 			return false;
+		members[i] = resident + kRoster + slot * kCharacterRecordSize;
+		const uint32 amount = food ? members[i][kFood] : READ_LE_UINT16(members[i] + kGems);
 		if (slot < 24) {
-			if (first == 0xffff) first = i;
-			members[memberCount++] = Data::kRoster + slot * Data::kCharacterRecordSize + (food ? Data::kFood : Data::kGems);
-			total += food ? resident[members[memberCount - 1]] : READ_LE_UINT16(resident + members[memberCount - 1]);
-			if (food) total = byte(total);
+			if (!first)
+				first = members[i];
+			available += amount;
+		} else {
+			hirelingSupplies += amount;
 		}
 	}
-	paid = total >= cost;
-	resident[Data::kActionResult] = paid ? 1 : 0;
-	if (!paid)
-		return true;
-	total -= cost;
-	for (uint i = 0; i < memberCount; ++i) {
-		if (food) resident[members[i]] = byte(total);
-		else WRITE_LE_UINT16(resident + members[i], total);
-		total = 0;
-	}
-	return sharePartyResource(resident, residentSize, first, food);
+	paid = first && available >= cost;
+	resident[kActionResult] = paid ? 1 : 0;
+	if (paid)
+		distributeSupplies(members, count, first, food, available - cost + hirelingSupplies);
+	return true;
 }
 
-bool deductPartyGems(byte *resident, uint residentSize, uint16 cost, bool &paid) {
+bool deductPartyGems(byte *resident, uint residentSize, uint32 cost, bool &paid) {
 	return deductPartyResource(resident, residentSize, cost, false, paid);
 }
 
-bool deductPartyFood(byte *resident, uint residentSize, byte cost, bool &paid) {
+bool deductPartyFood(byte *resident, uint residentSize, uint32 cost, bool &paid) {
 	return deductPartyResource(resident, residentSize, cost, true, paid);
 }
 

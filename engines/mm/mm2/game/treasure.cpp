@@ -60,7 +60,7 @@ DoorAction bashDoor(byte *resident) {
 	if (count <= 0) return DoorAction::invalid;
 	const uint16 first = READ_LE_UINT16(resident + Data::kPartyRosterIndices);
 	if (first >= 48) return DoorAction::invalid;
-	byte might = resident[Data::kRoster + first * Data::kCharacterRecordSize + Data::kCurrentMight];
+	uint32 might = resident[Data::kRoster + first * Data::kCharacterRecordSize + Data::kCurrentMight];
 	if (count > 1) {
 		const uint16 second = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2);
 		if (second >= 48) return DoorAction::invalid;
@@ -71,7 +71,7 @@ DoorAction bashDoor(byte *resident) {
 	if (!rng.range(10, 109, value)) return DoorAction::invalid;
 	const byte roll = byte(value) / 10;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	if (roll != 5 && resident[Data::kDoorBashDifficulty] > byte(might + roll)) return DoorAction::tooStrong;
+	if (roll != 5 && resident[Data::kDoorBashDifficulty] > might + roll) return DoorAction::tooStrong;
 	if (!rng.range(1, 100, value)) return DoorAction::invalid;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	if (byte(value) < 51) return DoorAction::trap;
@@ -186,7 +186,9 @@ bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &servi
 	for (uint16 i = 0; int16(i) < Data::partyMemberCount(resident); ++i) {
 		uint16 record; int16 roster;
 		if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
-		WRITE_LE_UINT16(resident + record + Data::kGems, uint16(READ_LE_UINT16(resident + record + Data::kGems) + gemShare));
+		byte *gems = resident + record + Data::kGems;
+		const uint32 total = uint32(READ_LE_UINT16(gems)) + gemShare;
+		WRITE_LE_UINT16(gems, MIN<uint32>(total, 0xffff));
 		if (roster < int(Roster::kSlotCount)) WRITE_LE_UINT32(resident + record + Data::kGold, READ_LE_UINT32(resident + record + Data::kGold) + goldShare);
 	}
 	return true;

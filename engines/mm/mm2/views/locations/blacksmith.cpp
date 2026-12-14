@@ -237,6 +237,7 @@ bool Blacksmith::leave() {
 }
 
 bool Blacksmith::handleInput(uint16 key) {
+	const Data::ItemPrices &prices = g_engine->resources().itemPrices();
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
@@ -246,13 +247,13 @@ bool Blacksmith::handleInput(uint16 key) {
 				return false;
 			_saleSlot = -1;
 		}
-		return Game::prepareShopOffers(state) && drawStock();
+		return Game::prepareShopOffers(state, prices) && drawStock();
 	}
 	if (_phase == kIdentify) {
 		if (key != 0x1b)
 			return waitMonster();
 		drawPanel();
-		return drawMember() && Game::prepareShopOffers(state) && drawStock();
+		return drawMember() && Game::prepareShopOffers(state, prices) && drawStock();
 	}
 	if (state[uint16(Data::kCharacterClassification + key)] & 2)
 		key -= 0x20;
@@ -281,9 +282,9 @@ bool Blacksmith::handleInput(uint16 key) {
 		if (_phase == kStock)
 			return trade(key - 'A');
 		Game::selectShopAction(state, key - 'A' + 1);
-		return Game::prepareShopOffers(state) && drawStock();
+		return Game::prepareShopOffers(state, prices) && drawStock();
 	}
-	return _phase == kMenu ? drawMenu() : Game::prepareShopOffers(state) && drawStock();
+	return _phase == kMenu ? drawMenu() : Game::prepareShopOffers(state, prices) && drawStock();
 }
 
 } // namespace Views

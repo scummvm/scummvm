@@ -25,6 +25,7 @@
 #include "common/path.h"
 #include "common/rendermode.h"
 #include "common/str.h"
+#include "mm/mm2/data/equipment.h"
 
 namespace Common {
 class SeekableReadStream;
@@ -43,6 +44,7 @@ class Resources {
 	Common::Array<byte> _font;
 	Common::Array<byte> _spells;
 	Common::Array<byte> _items;
+	Data::ItemPrices _itemPrices = {};
 
 	static bool readFile(const Common::Path &name, Common::Array<byte> &data, uint32 limit = 0xffffffffU);
 	static bool readPackedFile(const Common::Path &name, Common::Array<byte> &data);
@@ -60,6 +62,7 @@ public:
 	void loadSpells();
 	const Common::Array<byte> &spellMetadata() const { return _spells; }
 	Common::String itemName(byte item);
+	const Data::ItemPrices &itemPrices() const { return _itemPrices; }
 	bool loadItemRecords(byte *resident, uint size);
 	static bool loadMonsterRecords(Common::Array<byte> &records);
 	static bool decodeStringBank(byte *resident, uint residentSize, byte bank,

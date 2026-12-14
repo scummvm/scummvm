@@ -200,6 +200,9 @@ static ScriptStepResult processFieldArithmetic(CharacterScriptState &state, cons
 			} else {
 				value = current - argument;
 			}
+		} else if (field.offset == Data::kGems && field.width == 2 && writeWidth) {
+			value = MIN<uint32>(current + operand, 0xffff);
+			writeWidth = field.width;
 		} else if (field.width == 1) {
 			value = MIN<uint32>(current + argument, 0xff);
 		} else if (field.width == 2) {
