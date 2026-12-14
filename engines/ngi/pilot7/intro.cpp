@@ -182,7 +182,37 @@ bool IntroModal::init(int counterdiff) {
 
 		if (_fade <= 0) {
 			_fade = 0;
-			_flags = (_flags & 0xC7) | 0x10;
+
+			// pilot7-et (429160): the picture is followed by intro0.avi
+			if (usesEstonianExe())
+				_flags = (_flags & 0x97) | 0x40;
+			else
+				_flags = (_flags & 0xC7) | 0x10;
+
+			return true;
+		}
+
+		_flags |= 2;
+
+		return true;
+	}
+
+	// pilot7-et (429160): intro0.avi, then the picture again
+	if (_flags & 0x40) {
+		playVideo(this, "intro0.avi");
+
+		_counter--;
+
+		if (_counter > 0)
+			return true;
+
+		if (_fade <= 0) {
+			PictureObject *pic = titlePicture();
+
+			pic->setFlags(pic->_flags | 4);
+
+			_fade = 0;
+			_flags = (_flags & 0xFFFFFF8F) | 0x10;
 
 			return true;
 		}
@@ -319,6 +349,10 @@ void sceneIntro_initScene(Scene *sc, int entrance) {
 	if (entrance == 3582) {
 		g_titleActive = 0;
 		g_introBlack = 0;
+
+		// pilot7-et (428F60): the last room is marked done
+		if (usesEstonianExe())
+			profile_setRoomState(g_profile, 327, 2);
 
 		profile_setFinished(g_profile, 1);
 
