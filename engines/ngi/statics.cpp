@@ -1801,7 +1801,12 @@ void AniObject::setStatic(int objId, bool mirror, bool useMirror) {
 			}
 		}
 	} else if (currMovement() || currStatics()) {
-		g_ngi->_aniHandler->attachObject(_id);
+		// the 2006 build: AniHandler_attachObject (42D770) takes the object itself
+		if (g_ngi->usesEngine2006())
+			g_ngi->_aniHandler->attachObject(this);
+		else
+			g_ngi->_aniHandler->attachObject(_id);
+
 		g_ngi->_aniHandler->putObjectToStatic(this, objId);
 	} else {
 		setCurStatics(getStatic(objId));
