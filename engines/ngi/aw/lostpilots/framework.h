@@ -395,13 +395,7 @@ inline bool intersectRect(const WinRect &a, const WinRect &b, WinRect *out) {
 // GameVar_findSubVarByAttrString (415C90): the child node of a class with sName = member
 GameVar *findSubVar(GameVar *node, const char *className, const char *member);
 
-// Scene and repository functions that the hero code calls (STUB bodies until they are ported)
-void *Repository_getDialogPart(CRepository *repo, int id);			// 48B810: a CDialogPart
-int CDialogPart_getMovementId(void *part);					// +16
-int CDialogPart_getFlags(void *part);						// +8
-int CDialogPart_getSpeakerId(void *part);					// +12
-void *CDialogPart_getNextItem(void *part);					// the next line item
-int CDialogItem_getSoundId(void *item);						// +4
+// The state of a scene queue and the movement names of the enemies
 bool Scene_isQueuePlaying(CScene *scene, int queueId);				// Scene_findQueueById, a command with bit 0
 void Scene_setCursor(CScene *scene, CGameObject *object, int flag);
 // enemyNames_construct (4634F0): the movement names of the enemies (8 global CStrings, 516218)

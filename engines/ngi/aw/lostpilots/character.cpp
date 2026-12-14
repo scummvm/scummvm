@@ -68,13 +68,19 @@ void CCharacter::resetBehavior() {
 
 // CCharacter_clearDialog (465890)
 void CCharacter::clearDialog() {
+	DialogItem *item = _dialogItem;
+
 	_dialog = nullptr;
-	_dialogItem = nullptr;
+
+	if (item) {
+		delete item;
+		_dialogItem = nullptr;
+	}
 }
 
 // CCharacter_dialogFlag0Clear (465880)
 bool CCharacter::dialogFlag0Clear() const {
-	return (CDialogPart_getFlags(_dialog) & 1) == 0;
+	return (_dialog->_flags & 1) == 0;
 }
 
 // CCharacter_vf29 (4647A0)
@@ -227,19 +233,22 @@ void CCharacter::startDialog() {
 	stop();
 	resetToStatics();
 
-	const int movement = CDialogPart_getMovementId(_dialog);
+	const int movement = _dialog->_movementId;
 
 	if (movement)
 		playMovement(movement, 0);
 	else
 		startTalkMovement();
 
-	_dialogItem = CDialogPart_getNextItem(_dialog);
-	startSound(CDialogItem_getSoundId(_dialogItem), 0);
+	_dialogItem = _dialog->getNextItem();
+
+	// guard: a part without lines
+	if (_dialogItem)
+		startSound(_dialogItem->_soundId, 0);
 }
 
 // CCharacter_setDialog (465760)
-void CCharacter::setDialog(void *dialogPart) {
+void CCharacter::setDialog(DialogPart *dialogPart) {
 	if (dialogPart) {
 		_dialog = dialogPart;
 		startDialog();
@@ -248,7 +257,7 @@ void CCharacter::setDialog(void *dialogPart) {
 
 // CCharacter_setDialogById (465730)
 void CCharacter::setDialogById(int id) {
-	_dialog = Repository_getDialogPart(getProject()->_currentRepo, id);
+	_dialog = getProject()->_currentRepo->getDialogPart(id);
 
 	if (_dialog)
 		startDialog();
@@ -616,17 +625,17 @@ void CDialogSequence::playNext() {
 	_playing = 1;
 
 	CProject *project = getProject();
-	void *part = Repository_getDialogPart(project->_currentRepo, _dialogPartIds[_index]);
+	DialogPart *part = project->_currentRepo->getDialogPart(_dialogPartIds[_index]);
 
 	if (!part)
-		part = Repository_getDialogPart(Project_getCurrentSceneRepo(project), _dialogPartIds[_index]);
+		part = Project_getCurrentSceneRepo(project)->getDialogPart(_dialogPartIds[_index]);
 
 	if (!part)
 		return;
 
 	CScene *scene = getCurrentScene();
 
-	_speaker = dynamic_cast<CCharacter *>(scene->findActiveObjectById(CDialogPart_getSpeakerId(part)));
+	_speaker = dynamic_cast<CCharacter *>(scene->findActiveObjectById(part->_aniId));
 
 	if (_speaker) {
 		Scene_setCursor(scene, _speaker, 1);

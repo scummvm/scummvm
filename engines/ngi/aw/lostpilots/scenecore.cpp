@@ -822,6 +822,21 @@ CGameObject *CScene::bringToFront(CGameObject *current) {
 	return nullptr;
 }
 
+// CCharacter_isTalking (465820): a sound of the queue plays
+bool Scene_isQueuePlaying(CScene *scene, int queueId) {
+	CScene::Queue *queue = scene->findQueueById(queueId);
+
+	if (!queue)
+		return false;
+
+	for (Common::List<Popovich::SoundSlot *>::iterator it = queue->_slots.begin(); it != queue->_slots.end(); ++it) {
+		if ((*it)->_buffer && Popovich::PSound::isPlaying(**it))
+			return true;
+	}
+
+	return false;
+}
+
 // Scene_setCursor (44E130)
 void CScene::setCursor(CGameObject *hero, int flag) {
 	if (flag) {

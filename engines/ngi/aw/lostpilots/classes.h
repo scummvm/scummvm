@@ -63,6 +63,8 @@ namespace NGI {
 class Command;
 class AniObject;
 class Command;
+struct DialogItem;
+class DialogPart;
 class GameVar;
 class Scene;
 class Texture;
@@ -949,8 +951,8 @@ public:
 	int _behaviorFlags = 0;		// +572
 	int _curGroupIndex = -1;	// +576
 	Common::Array<CRegion *> _geoms; // +596: m_aGeoms
-	void *_dialog = nullptr;	// +612: the dialog part
-	void *_dialogItem = nullptr;	// +616
+	DialogPart *_dialog = nullptr;	// +612
+	DialogItem *_dialogItem = nullptr;	// +616: a copy, deleted by clearDialog
 
 	CCharacter();
 	~CCharacter();
@@ -963,7 +965,7 @@ public:
 	void endDialogLine(int stopSound);	// CCharacter_endDialogLine (4657D0)
 	bool stopTalking();			// CCharacter_stopTalking (465800)
 	void startDialog();			// CCharacter_startDialog (465780)
-	void setDialog(void *dialogPart);	// CCharacter_setDialog (465760)
+	void setDialog(DialogPart *dialogPart);	// CCharacter_setDialog (465760)
 	void setDialogById(int id);		// CCharacter_setDialogById (465730)
 	void updateGeoms();			// CCharacter_updateGeoms (464C70)
 	void pickBehavior(const BehaviorGroup &group);	// CCharacter_pickBehavior (4653F0)
@@ -4249,6 +4251,7 @@ public:
 	AniObject *findAniObject(int id);               // Repository_findAniObject (48B770)
 	Texture *findBitmap(int id);                    // Repository_findBitmap (48B7C0)
 	void resetDialogParts();                        // Repository_resetDialogParts (48B840)
+	DialogPart *getDialogPart(int id);              // Repository_getDialogPart (48B810)
 	byte *loadFile(const char *name, int *size);    // Repository_loadFile (48B880)
 	bool copyMovement(int id, CDxMovement *dest);   // Repository_copyMovement (48B960)
 	void loadMovements(GameVar *node);              // Repository_loadMovements (48B9D0)

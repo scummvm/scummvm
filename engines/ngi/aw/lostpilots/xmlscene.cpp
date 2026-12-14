@@ -451,6 +451,20 @@ void CRepository::resetDialogParts() {
 		parts[i]->resetCurItem();
 }
 
+// Repository_getDialogPart (48B810)
+DialogPart *CRepository::getDialogPart(int id) {
+	// guard: the original reads the scene and its controller without a test
+	if (!_scene || !_scene->_dialogs)
+		return nullptr;
+
+	DialogPart *part = _scene->_dialogs->getPart(id);
+
+	if (!part || (int)part->_id != id)
+		return nullptr;
+
+	return part;
+}
+
 // Repository_loadFile (48B880): a file of the pack of the repository, null when it is not there
 byte *CRepository::loadFile(const char *name, int *size) {
 	Common::String path = Common::String::format("%08i\\%s", getId(), name);
