@@ -33,6 +33,24 @@ const int kFps = 24;                   // nFps of lostpilots.axml
 const double kPixelsPerMeter = 70.0;   // the scale of the physics world
 const double kGravity = 9.81;          // y of the first world (Scene_ctor, 44B080)
 
+// The Windows RECT and POINT (Common::Rect asserts on a negative size, the original does not)
+struct WinPoint {
+	int x;
+	int y;
+};
+
+struct WinRect {
+	int left;
+	int top;
+	int right;
+	int bottom;
+};
+
+// Declares getRuntimeClass of a class (registry.cpp), first line of every class body of classes.h
+#define LP_RUNTIME_CLASS() \
+public: \
+	virtual const ClassInfo *getRuntimeClass() const;
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

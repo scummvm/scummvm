@@ -87,6 +87,8 @@ class GameVar : public CObject {
 	Common::String _varName;
 	VarValue _value;
 	int _varType;
+	/** lostpilots: the object that serialize made of the node (+36 of the 0x28 byte node) */
+	void *_serializable = nullptr;
 
  public:
 	GameVar();

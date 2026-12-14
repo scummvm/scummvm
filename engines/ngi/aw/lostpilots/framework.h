@@ -41,7 +41,9 @@ namespace NGI {
 
 class Command;
 class GameVar;
+class Message;
 class MessageQueue;
+struct MessageHandler;
 class Scene;
 struct Entrance;
 
@@ -70,6 +72,52 @@ void modalClosed();
 bool canSaveGame();
 // settings_save: the volumes and the key table
 void storeVolumeToRegistry();
+
+// The XML data layer: the nodes of lostpilots.axml, repo*.xml and scene*.xml are GameVar trees
+// (popovich/xmlreader.cpp), children are _subVars, attributes _firstChild.
+// Every class reads its m_* members in serialize (slot 5, load direction only).
+// Serializable_memberName (450CE0): the attribute of a member, "m_nId" is "nId"
+const char *Serializable_memberName(const char *name);
+// Serializable_className (450D50): the node name of a class, "CAwPicture" is "AWPICTURE"
+const char *Serializable_className(const char *name);
+// Serializable_createByName (450EA0, 450DB0): the object of the class of a node name, or null
+CSerializable *Serializable_createByName(const char *nodeName);
+// isKindOf (451140): the MFC IsKindOf with the class name of the CRuntimeClass
+bool isKindOf(const CSerializable *object, const char *className);
+// the sub node of a member: GameVar_findSubVarByAttrString(node, className, "sName", memberName)
+GameVar *Serializable_findMember(GameVar *node, const char *member);
+// the load direction of an embedded object: the member node is serialized if it is there
+void Serializable_loadMember(GameVar *node, const char *member, CSerializable *object, int flag);
+// the load direction of an ARRAY node: one object per child, made by the node name
+void Serializable_loadArray(GameVar *node, const char *member, Common::Array<CSerializable *> &array, int flag);
+// GameVar_getAttrInt (415EE0), GameVar_getAttrAsFloat (415F30), GameVar_getAttrString (415F60)
+int Serializable_getInt(GameVar *node, const char *member);
+double Serializable_getFloat(GameVar *node, const char *member);
+// null becomes the empty string (CString::operator= of a null pointer)
+Common::String Serializable_getString(GameVar *node, const char *member);
+
+// The project (CProject, global at 5161C4)
+CProject *getProject();                                 // 456B20
+void setProject(CProject *project);                     // 456B40
+CAwModalObject *getCurrentSceneEntry();                 // 456B30
+int getProjectFlags();                                  // 456B50
+WinPoint getCursorPos();                                // 456B70
+// vrtPutText with the font 1 / font 2 of the project (456BA0, 456BD0)
+void drawText(const char *text, int x, int y);
+void drawText2(const char *text, int x, int y);
+// project_sendKey (456C00): the message handler 16727 of the project
+int project_sendKey(Command *message);
+// getMessageHandlerByIndex (41E590)
+MessageHandler *getMessageHandlerByIndex(int index);
+// dword_5150B4: the sound volume of the effects, -10000 to 0
+extern int g_sfxVolume;
+// dbl_516060
+extern double g_vectorLength;
+// dist2d (452390)
+double dist2d(const WinPoint &a, const WinPoint &b);
+// nextPowerOfTwo (48B140), randomRange (48B1C0)
+int nextPowerOfTwo(int value);
+int randomRange(int a, int b);
 
 } // End of namespace Lostpilots
 

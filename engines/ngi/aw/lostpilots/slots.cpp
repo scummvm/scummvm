@@ -29,13 +29,13 @@ namespace NGI {
 namespace Lostpilots {
 
 // CFloatingPlatform_vf5 (46E2A0)
-int CFloatingPlatform::serialize(int a1, int a2, int a3) {
+int CFloatingPlatform::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CFloatingPlatform::serialize (46E2A0)");
 	return 0;
 }
 
 // CFloatingPlatform_vf6 (46F110)
-int CFloatingPlatform::handleMessage(int cmd, int parId) {
+int CFloatingPlatform::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CFloatingPlatform::handleMessage (46F110)");
 	return 0;
 }
@@ -47,7 +47,7 @@ int CFloatingPlatform::update(int ms) {
 }
 
 // CFloatingPlatform_vf9 (46F0A0)
-int CFloatingPlatform::debugDraw(void *screen, int offset) {
+int CFloatingPlatform::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CFloatingPlatform::debugDraw (46F0A0)");
 	return 0;
 }
@@ -89,13 +89,13 @@ int CFloatingPlatform::removeLine() {
 }
 
 // CAwDoor_vf5 (471570)
-int CAwDoor::serialize(int a1, int a2, int a3) {
+int CAwDoor::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDoor::serialize (471570)");
 	return 0;
 }
 
 // CAwDoor_vf6 (471770)
-int CAwDoor::handleMessage(int cmd, int parId) {
+int CAwDoor::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwDoor::handleMessage (471770)");
 	return 0;
 }
@@ -107,31 +107,31 @@ int CAwDoor::postLoad() {
 }
 
 // CAwDoor_clone (40BF30)
-int CAwDoor::clone() {
+CGameObject *CAwDoor::clone() {
 	warning("STUB/untested: CAwDoor::clone (40BF30)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc3Door_vf5 (40C020)
-int CLoc3Door::serialize(int a1, int a2, int a3) {
+int CLoc3Door::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc3Door::serialize (40C020)");
 	return 0;
 }
 
 // CLoc3Door_vf6 (40C140)
-int CLoc3Door::handleMessage(int cmd, int parId) {
+int CLoc3Door::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc3Door::handleMessage (40C140)");
 	return 0;
 }
 
 // CAwButton_vf5 (46F620)
-int CAwButton::serialize(int a1, int a2, int a3) {
+int CAwButton::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwButton::serialize (46F620)");
 	return 0;
 }
 
 // CAwButton_vf6 (46FA90)
-int CAwButton::handleMessage(int cmd, int parId) {
+int CAwButton::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwButton::handleMessage (46FA90)");
 	return 0;
 }
@@ -179,7 +179,7 @@ int CLoc3CycledButton::playMovement(int movementId, int cycled) {
 }
 
 // CLoc3DoubleButton_vf6 (40C5F0)
-int CLoc3DoubleButton::handleMessage(int cmd, int parId) {
+int CLoc3DoubleButton::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc3DoubleButton::handleMessage (40C5F0)");
 	return 0;
 }
@@ -191,7 +191,7 @@ int CLoc3DoubleButton::activate(int invId) {
 }
 
 // CHeroTrigger_vf5 (4720A0)
-int CHeroTrigger::serialize(int a1, int a2, int a3) {
+int CHeroTrigger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CHeroTrigger::serialize (4720A0)");
 	return 0;
 }
@@ -203,7 +203,7 @@ int CHeroTrigger::update(int ms) {
 }
 
 // CHeroTrigger_vf9 (472390)
-int CHeroTrigger::debugDraw(void *screen, int offset) {
+int CHeroTrigger::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CHeroTrigger::debugDraw (472390)");
 	return 0;
 }
@@ -215,13 +215,13 @@ int CHeroTrigger::fire() {
 }
 
 // CDialogTrigger_vf5 (472670)
-int CDialogTrigger::serialize(int a1, int a2, int a3) {
+int CDialogTrigger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDialogTrigger::serialize (472670)");
 	return 0;
 }
 
 // CDialogTrigger_vf6 (4727C0)
-int CDialogTrigger::handleMessage(int cmd, int parId) {
+int CDialogTrigger::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CDialogTrigger::handleMessage (4727C0)");
 	return 0;
 }
@@ -251,37 +251,37 @@ int CDlgCreditsMenu::open(int deleteOnClose, int parent) {
 }
 
 // CActiveZone_vf5 (46FE70)
-int CActiveZone::serialize(int a1, int a2, int a3) {
+int CActiveZone::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CActiveZone::serialize (46FE70)");
 	return 0;
 }
 
 // CActiveZone_vf6 (46FEE0)
-int CActiveZone::handleMessage(int cmd, int parId) {
+int CActiveZone::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CActiveZone::handleMessage (46FEE0)");
 	return 0;
 }
 
 // CActiveZone_vf9 (46FF40)
-int CActiveZone::debugDraw(void *screen, int offset) {
+int CActiveZone::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CActiveZone::debugDraw (46FF40)");
 	return 0;
 }
 
 // CActiveZone_clone (46FDA0)
-int CActiveZone::clone() {
+CGameObject *CActiveZone::clone() {
 	warning("STUB/untested: CActiveZone::clone (46FDA0)");
-	return 0;
+	return nullptr;
 }
 
 // CAwDelayDoor_vf5 (471AA0)
-int CAwDelayDoor::serialize(int a1, int a2, int a3) {
+int CAwDelayDoor::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDelayDoor::serialize (471AA0)");
 	return 0;
 }
 
 // CAwDelayDoor_vf6 (471B10)
-int CAwDelayDoor::handleMessage(int cmd, int parId) {
+int CAwDelayDoor::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwDelayDoor::handleMessage (471B10)");
 	return 0;
 }
@@ -293,13 +293,13 @@ int CAwDelayDoor::update(int ms) {
 }
 
 // CAwDelayDoor_clone (4719D0)
-int CAwDelayDoor::clone() {
+CGameObject *CAwDelayDoor::clone() {
 	warning("STUB/untested: CAwDelayDoor::clone (4719D0)");
-	return 0;
+	return nullptr;
 }
 
 // CProximityTrigger_vf5 (471D60)
-int CProximityTrigger::serialize(int a1, int a2, int a3) {
+int CProximityTrigger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CProximityTrigger::serialize (471D60)");
 	return 0;
 }
@@ -311,19 +311,19 @@ int CProximityTrigger::update(int ms) {
 }
 
 // CHeroTrigger_vf9 (472390)
-int CProximityTrigger::debugDraw(void *screen, int offset) {
+int CProximityTrigger::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CProximityTrigger::debugDraw (472390)");
 	return 0;
 }
 
 // CSpawner_vf5 (472900)
-int CSpawner::serialize(int a1, int a2, int a3) {
+int CSpawner::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSpawner::serialize (472900)");
 	return 0;
 }
 
 // CSpawner_vf9 (472A60)
-int CSpawner::debugDraw(void *screen, int offset) {
+int CSpawner::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CSpawner::debugDraw (472A60)");
 	return 0;
 }
@@ -335,13 +335,13 @@ int CSpawner::postLoad() {
 }
 
 // CAwBridge_vf5 (4749C0)
-int CAwBridge::serialize(int a1, int a2, int a3) {
+int CAwBridge::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwBridge::serialize (4749C0)");
 	return 0;
 }
 
 // CAwBridge_vf6 (474A30)
-int CAwBridge::handleMessage(int cmd, int parId) {
+int CAwBridge::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwBridge::handleMessage (474A30)");
 	return 0;
 }
@@ -353,13 +353,13 @@ int CAwBridge::activate(int invId) {
 }
 
 // CLift_vf5 (477B70)
-int CLift::serialize(int a1, int a2, int a3) {
+int CLift::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLift::serialize (477B70)");
 	return 0;
 }
 
 // CLift_vf9 (4782F0)
-int CLift::debugDraw(void *screen, int offset) {
+int CLift::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLift::debugDraw (4782F0)");
 	return 0;
 }
@@ -383,13 +383,13 @@ int CLift::afterMove(int ms) {
 }
 
 // CControlledLift_vf5 (478AA0)
-int CControlledLift::serialize(int a1, int a2, int a3) {
+int CControlledLift::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CControlledLift::serialize (478AA0)");
 	return 0;
 }
 
 // CWaitedLift_vf6 (479350)
-int CControlledLift::handleMessage(int cmd, int parId) {
+int CControlledLift::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CControlledLift::handleMessage (479350)");
 	return 0;
 }
@@ -401,13 +401,13 @@ int CControlledLift::update(int ms) {
 }
 
 // CAutoLift_vf5 (478C10)
-int CAutoLift::serialize(int a1, int a2, int a3) {
+int CAutoLift::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAutoLift::serialize (478C10)");
 	return 0;
 }
 
 // CAutoLift_vf6 (478D20)
-int CAutoLift::handleMessage(int cmd, int parId) {
+int CAutoLift::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAutoLift::handleMessage (478D20)");
 	return 0;
 }
@@ -419,13 +419,13 @@ int CAutoLift::update(int ms) {
 }
 
 // CAutoReturnedLift_vf5 (478EA0)
-int CAutoReturnedLift::serialize(int a1, int a2, int a3) {
+int CAutoReturnedLift::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAutoReturnedLift::serialize (478EA0)");
 	return 0;
 }
 
 // CWaitedLift_vf6 (479350)
-int CAutoReturnedLift::handleMessage(int cmd, int parId) {
+int CAutoReturnedLift::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAutoReturnedLift::handleMessage (479350)");
 	return 0;
 }
@@ -437,7 +437,7 @@ int CAutoReturnedLift::update(int ms) {
 }
 
 // CWaitedLift_vf6 (479350)
-int CEmptyReturnedLift::handleMessage(int cmd, int parId) {
+int CEmptyReturnedLift::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CEmptyReturnedLift::handleMessage (479350)");
 	return 0;
 }
@@ -449,13 +449,13 @@ int CEmptyReturnedLift::update(int ms) {
 }
 
 // CControlledLift_vf5 (478AA0)
-int CWaitedLift::serialize(int a1, int a2, int a3) {
+int CWaitedLift::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CWaitedLift::serialize (478AA0)");
 	return 0;
 }
 
 // CWaitedLift_vf6 (479350)
-int CWaitedLift::handleMessage(int cmd, int parId) {
+int CWaitedLift::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CWaitedLift::handleMessage (479350)");
 	return 0;
 }
@@ -473,7 +473,7 @@ int CMovingBlock::update(int ms) {
 }
 
 // MovingBlock_drawDebug (47E9E0)
-int CMovingBlock::debugDraw(void *screen, int offset) {
+int CMovingBlock::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CMovingBlock::debugDraw (47E9E0)");
 	return 0;
 }
@@ -525,19 +525,19 @@ int CMovingBlock::removeLine() {
 }
 
 // ScrollBindingZone_serialize (47ECA0)
-int CScrollBindingZone::serialize(int a1, int a2, int a3) {
+int CScrollBindingZone::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CScrollBindingZone::serialize (47ECA0)");
 	return 0;
 }
 
 // ScrollBindingZone_drawDebug (47ED70)
-int CScrollBindingZone::debugDraw(void *screen, int offset) {
+int CScrollBindingZone::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CScrollBindingZone::debugDraw (47ED70)");
 	return 0;
 }
 
 // ScrollBindingController_serialize (47F010)
-int CScrollBindingController::serialize(int a1, int a2, int a3) {
+int CScrollBindingController::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CScrollBindingController::serialize (47F010)");
 	return 0;
 }
@@ -549,13 +549,13 @@ int CScrollBindingController::update(int ms) {
 }
 
 // ScrollBindingController_drawDebug (47F390)
-int CScrollBindingController::debugDraw(void *screen, int offset) {
+int CScrollBindingController::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CScrollBindingController::debugDraw (47F390)");
 	return 0;
 }
 
 // SynchItemStore_serialize (47F860)
-int CSynchItemStore::serialize(int a1, int a2, int a3) {
+int CSynchItemStore::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSynchItemStore::serialize (47F860)");
 	return 0;
 }
@@ -567,13 +567,13 @@ int CSynchItemStore::resolveItems() {
 }
 
 // Synchronizer_serialize (47FF20)
-int CSynchronizer::serialize(int a1, int a2, int a3) {
+int CSynchronizer::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSynchronizer::serialize (47FF20)");
 	return 0;
 }
 
 // Synchronizer_onMessage (480430)
-int CSynchronizer::handleMessage(int cmd, int parId) {
+int CSynchronizer::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSynchronizer::handleMessage (480430)");
 	return 0;
 }
@@ -585,7 +585,7 @@ int CSynchronizer::update(int ms) {
 }
 
 // Synchronizer_drawDebug (480300)
-int CSynchronizer::debugDraw(void *screen, int offset) {
+int CSynchronizer::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CSynchronizer::debugDraw (480300)");
 	return 0;
 }
@@ -603,13 +603,13 @@ int CSynchronizer::toggle(int flag) {
 }
 
 // SynchronizerEx_serialize (480640)
-int CSynchronizerEx::serialize(int a1, int a2, int a3) {
+int CSynchronizerEx::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSynchronizerEx::serialize (480640)");
 	return 0;
 }
 
 // SynchronizerEx_onMessage (480AF0)
-int CSynchronizerEx::handleMessage(int cmd, int parId) {
+int CSynchronizerEx::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSynchronizerEx::handleMessage (480AF0)");
 	return 0;
 }
@@ -621,7 +621,7 @@ int CSynchronizerEx::update(int ms) {
 }
 
 // Synchronizer_drawDebug (480300)
-int CSynchronizerEx::debugDraw(void *screen, int offset) {
+int CSynchronizerEx::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CSynchronizerEx::debugDraw (480300)");
 	return 0;
 }
@@ -639,13 +639,13 @@ int CSynchronizerEx::load(int a1) {
 }
 
 // ContactDoor_serialize (483C90)
-int CContactDoor::serialize(int a1, int a2, int a3) {
+int CContactDoor::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CContactDoor::serialize (483C90)");
 	return 0;
 }
 
 // ContactDoor_onMessage (483D00)
-int CContactDoor::handleMessage(int cmd, int parId) {
+int CContactDoor::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CContactDoor::handleMessage (483D00)");
 	return 0;
 }
@@ -657,9 +657,9 @@ int CContactDoor::update(int ms) {
 }
 
 // ContactDoor_clone (483BD0)
-int CContactDoor::clone() {
+CGameObject *CContactDoor::clone() {
 	warning("STUB/untested: CContactDoor::clone (483BD0)");
-	return 0;
+	return nullptr;
 }
 
 // ContactDoor_onContact (483D50)
@@ -669,13 +669,13 @@ int CContactDoor::onContact(int info) {
 }
 
 // MovingBlockSwitcher_serialize (4865B0)
-int CMovingBlockSwitcher::serialize(int a1, int a2, int a3) {
+int CMovingBlockSwitcher::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CMovingBlockSwitcher::serialize (4865B0)");
 	return 0;
 }
 
 // MovingBlockSwitcher_onMessage (486A80)
-int CMovingBlockSwitcher::handleMessage(int cmd, int parId) {
+int CMovingBlockSwitcher::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CMovingBlockSwitcher::handleMessage (486A80)");
 	return 0;
 }
@@ -693,7 +693,7 @@ int CMovingBlockSwitcher::postLoad() {
 }
 
 // CFixedBeam_vf5 (406620)
-int CFixedBeam::serialize(int a1, int a2, int a3) {
+int CFixedBeam::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CFixedBeam::serialize (406620)");
 	return 0;
 }
@@ -705,7 +705,7 @@ int CFixedBeam::postLoad() {
 }
 
 // CAwWeight_vf5 (4730B0)
-int CAwWeight::serialize(int a1, int a2, int a3) {
+int CAwWeight::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwWeight::serialize (4730B0)");
 	return 0;
 }
@@ -723,13 +723,13 @@ int CAwWeight::attachBody(int a1) {
 }
 
 // CLoc1Weight_vf5 (406A30)
-int CLoc1Weight::serialize(int a1, int a2, int a3) {
+int CLoc1Weight::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc1Weight::serialize (406A30)");
 	return 0;
 }
 
 // CAwBridge_vf6 (474A30)
-int CLoc1Weight::handleMessage(int cmd, int parId) {
+int CLoc1Weight::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc1Weight::handleMessage (474A30)");
 	return 0;
 }
@@ -741,7 +741,7 @@ int CLoc1Weight::activate(int invId) {
 }
 
 // CLoc2GravityBullet_vf5 (407210)
-int CLoc2GravityBullet::serialize(int a1, int a2, int a3) {
+int CLoc2GravityBullet::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc2GravityBullet::serialize (407210)");
 	return 0;
 }
@@ -759,7 +759,7 @@ int CLoc2GravityBullet::afterMove(int ms) {
 }
 
 // CLoc2Brick_vf5 (4085D0)
-int CLoc2Brick::serialize(int a1, int a2, int a3) {
+int CLoc2Brick::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc2Brick::serialize (4085D0)");
 	return 0;
 }
@@ -789,7 +789,7 @@ int CLoc2Brick::onContact(int info) {
 }
 
 // CLoc2Floating_vf5 (408A10)
-int CLoc2Floating::serialize(int a1, int a2, int a3) {
+int CLoc2Floating::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc2Floating::serialize (408A10)");
 	return 0;
 }
@@ -807,7 +807,7 @@ int CLoc2Floating::nextItem() {
 }
 
 // CLoc4BlockDestructor_vf5 (40EC50)
-int CLoc4BlockDestructor::serialize(int a1, int a2, int a3) {
+int CLoc4BlockDestructor::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4BlockDestructor::serialize (40EC50)");
 	return 0;
 }
@@ -831,7 +831,7 @@ int CLoc4BlockDestructor::onContact(int info) {
 }
 
 // DestructableObject_serialize (47F4C0)
-int CDestructableObject::serialize(int a1, int a2, int a3) {
+int CDestructableObject::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDestructableObject::serialize (47F4C0)");
 	return 0;
 }
@@ -855,7 +855,7 @@ int CDestructableObject::destroy() {
 }
 
 // CLoc4DestructableBase_vf5 (40FBB0)
-int CLoc4DestructableBase::serialize(int a1, int a2, int a3) {
+int CLoc4DestructableBase::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4DestructableBase::serialize (40FBB0)");
 	return 0;
 }
@@ -891,7 +891,7 @@ int CLoc4DestructableBase::destroy() {
 }
 
 // CLoc4Destructable_vf5 (410200)
-int CLoc4Destructable::serialize(int a1, int a2, int a3) {
+int CLoc4Destructable::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Destructable::serialize (410200)");
 	return 0;
 }
@@ -903,13 +903,13 @@ int CLoc4Destructable::destroy() {
 }
 
 // CPassiveEnemyBase_vf5 (470AE0)
-int CPassiveEnemyBase::serialize(int a1, int a2, int a3) {
+int CPassiveEnemyBase::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPassiveEnemyBase::serialize (470AE0)");
 	return 0;
 }
 
 // CPassiveEnemyBase_vf6 (470E50)
-int CPassiveEnemyBase::handleMessage(int cmd, int parId) {
+int CPassiveEnemyBase::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CPassiveEnemyBase::handleMessage (470E50)");
 	return 0;
 }
@@ -921,15 +921,15 @@ int CPassiveEnemyBase::update(int ms) {
 }
 
 // CPassiveEnemyBase_vf9 (470C90)
-int CPassiveEnemyBase::debugDraw(void *screen, int offset) {
+int CPassiveEnemyBase::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CPassiveEnemyBase::debugDraw (470C90)");
 	return 0;
 }
 
 // CPassiveEnemyBase_clone (4709E0)
-int CPassiveEnemyBase::clone() {
+CGameObject *CPassiveEnemyBase::clone() {
 	warning("STUB/untested: CPassiveEnemyBase::clone (4709E0)");
-	return 0;
+	return nullptr;
 }
 
 // CPassiveEnemyBase_vf21 (470E90)
@@ -944,15 +944,15 @@ int CPassiveEnemyBase::fire() {
 }
 
 // CPassiveEnemy_vf5 (471160)
-int CPassiveEnemy::serialize(int a1, int a2, int a3) {
+int CPassiveEnemy::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPassiveEnemy::serialize (471160)");
 	return 0;
 }
 
 // CPassiveEnemy_clone (471010)
-int CPassiveEnemy::clone() {
+CGameObject *CPassiveEnemy::clone() {
 	warning("STUB/untested: CPassiveEnemy::clone (471010)");
-	return 0;
+	return nullptr;
 }
 
 // CPassiveEnemy_vf29 (471230)
@@ -962,7 +962,7 @@ int CPassiveEnemy::fire() {
 }
 
 // CAwContactKiller_vf5 (472DF0)
-int CAwContactKiller::serialize(int a1, int a2, int a3) {
+int CAwContactKiller::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwContactKiller::serialize (472DF0)");
 	return 0;
 }
@@ -992,7 +992,7 @@ int CAwContactKiller::onContact(int info) {
 }
 
 // CAwBalance_vf5 (473520)
-int CAwBalance::serialize(int a1, int a2, int a3) {
+int CAwBalance::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwBalance::serialize (473520)");
 	return 0;
 }
@@ -1004,7 +1004,7 @@ int CAwBalance::update(int ms) {
 }
 
 // CAwBalance_vf9 (474620)
-int CAwBalance::debugDraw(void *screen, int offset) {
+int CAwBalance::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAwBalance::debugDraw (474620)");
 	return 0;
 }
@@ -1046,13 +1046,13 @@ int CAwCylinderKiller::attachBody(int a1) {
 }
 
 // CPump_vf5 (476810)
-int CPump::serialize(int a1, int a2, int a3) {
+int CPump::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPump::serialize (476810)");
 	return 0;
 }
 
 // CPump_vf6 (476C70)
-int CPump::handleMessage(int cmd, int parId) {
+int CPump::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CPump::handleMessage (476C70)");
 	return 0;
 }
@@ -1082,7 +1082,7 @@ int CPump::onPush(int flags) {
 }
 
 // CPumpEx_vf5 (4770F0)
-int CPumpEx::serialize(int a1, int a2, int a3) {
+int CPumpEx::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPumpEx::serialize (4770F0)");
 	return 0;
 }
@@ -1106,7 +1106,7 @@ int CPumpEx::onPush(int flags) {
 }
 
 // FixedJoint_serialize (480DE0)
-int CFixedJoint::serialize(int a1, int a2, int a3) {
+int CFixedJoint::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CFixedJoint::serialize (480DE0)");
 	return 0;
 }
@@ -1118,7 +1118,7 @@ int CFixedJoint::postLoad() {
 }
 
 // SliderJoint_serialize (480FF0)
-int CSliderJoint::serialize(int a1, int a2, int a3) {
+int CSliderJoint::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSliderJoint::serialize (480FF0)");
 	return 0;
 }
@@ -1130,13 +1130,13 @@ int CSliderJoint::postLoad() {
 }
 
 // Transporter_serialize (481580)
-int CTransporter::serialize(int a1, int a2, int a3) {
+int CTransporter::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CTransporter::serialize (481580)");
 	return 0;
 }
 
 // Transporter_onMessage (481EB0)
-int CTransporter::handleMessage(int cmd, int parId) {
+int CTransporter::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CTransporter::handleMessage (481EB0)");
 	return 0;
 }
@@ -1148,7 +1148,7 @@ int CTransporter::update(int ms) {
 }
 
 // Transporter_drawDebug (481DB0)
-int CTransporter::debugDraw(void *screen, int offset) {
+int CTransporter::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CTransporter::debugDraw (481DB0)");
 	return 0;
 }
@@ -1160,9 +1160,9 @@ int CTransporter::postLoad() {
 }
 
 // Transporter_clone (481340)
-int CTransporter::clone() {
+CGameObject *CTransporter::clone() {
 	warning("STUB/untested: CTransporter::clone (481340)");
-	return 0;
+	return nullptr;
 }
 
 // Transporter_restartSound (481D80)
@@ -1196,15 +1196,15 @@ int CTransporter::afterMove(int ms) {
 }
 
 // Batut_serialize (482310)
-int CBatut::serialize(int a1, int a2, int a3) {
+int CBatut::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBatut::serialize (482310)");
 	return 0;
 }
 
 // Batut_clone (482240)
-int CBatut::clone() {
+CGameObject *CBatut::clone() {
 	warning("STUB/untested: CBatut::clone (482240)");
-	return 0;
+	return nullptr;
 }
 
 // Batut_onContact (4823B0)
@@ -1214,7 +1214,7 @@ int CBatut::onContact(int info) {
 }
 
 // BouncingBullet_serialize (4825E0)
-int CBouncingBullet::serialize(int a1, int a2, int a3) {
+int CBouncingBullet::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBouncingBullet::serialize (4825E0)");
 	return 0;
 }
@@ -1243,13 +1243,13 @@ int CBouncingBullet::isOutOfRange() {
 }
 
 // BouncingLauncher_serialize (482B80)
-int CBouncingLauncher::serialize(int a1, int a2, int a3) {
+int CBouncingLauncher::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBouncingLauncher::serialize (482B80)");
 	return 0;
 }
 
 // CPassiveEnemyBase_vf6 (470E50)
-int CBouncingLauncher::handleMessage(int cmd, int parId) {
+int CBouncingLauncher::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CBouncingLauncher::handleMessage (470E50)");
 	return 0;
 }
@@ -1261,15 +1261,15 @@ int CBouncingLauncher::update(int ms) {
 }
 
 // CPassiveEnemyBase_vf9 (470C90)
-int CBouncingLauncher::debugDraw(void *screen, int offset) {
+int CBouncingLauncher::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CBouncingLauncher::debugDraw (470C90)");
 	return 0;
 }
 
 // CPassiveEnemyBase_clone (4709E0)
-int CBouncingLauncher::clone() {
+CGameObject *CBouncingLauncher::clone() {
 	warning("STUB/untested: CBouncingLauncher::clone (4709E0)");
-	return 0;
+	return nullptr;
 }
 
 // BouncingLauncher_start (482D60)
@@ -1285,13 +1285,13 @@ int CBouncingLauncher::roleMovement() {
 }
 
 // MassiveBullet_serialize (482EB0)
-int CMassiveBullet::serialize(int a1, int a2, int a3) {
+int CMassiveBullet::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CMassiveBullet::serialize (482EB0)");
 	return 0;
 }
 
 // MassiveBullet_onMessage (483380)
-int CMassiveBullet::handleMessage(int cmd, int parId) {
+int CMassiveBullet::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CMassiveBullet::handleMessage (483380)");
 	return 0;
 }
@@ -1333,13 +1333,13 @@ int CMassiveBullet::takeDamage(int damage, int type) {
 }
 
 // MassiveSource_serialize (483780)
-int CMassiveSource::serialize(int a1, int a2, int a3) {
+int CMassiveSource::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CMassiveSource::serialize (483780)");
 	return 0;
 }
 
 // MassiveSource_onMessage (483910)
-int CMassiveSource::handleMessage(int cmd, int parId) {
+int CMassiveSource::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CMassiveSource::handleMessage (483910)");
 	return 0;
 }
@@ -1357,19 +1357,19 @@ int CMassiveSource::fire() {
 }
 
 // Eater_serialize (4843A0)
-int CEater::serialize(int a1, int a2, int a3) {
+int CEater::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CEater::serialize (4843A0)");
 	return 0;
 }
 
 // Eater_onMessage (484780)
-int CEater::handleMessage(int cmd, int parId) {
+int CEater::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CEater::handleMessage (484780)");
 	return 0;
 }
 
 // Eater_drawDebug (484630)
-int CEater::debugDraw(void *screen, int offset) {
+int CEater::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CEater::debugDraw (484630)");
 	return 0;
 }
@@ -1393,7 +1393,7 @@ int CEater::onContact(int info) {
 }
 
 // VolumeBullet_serialize (484980)
-int CVolumeBullet::serialize(int a1, int a2, int a3) {
+int CVolumeBullet::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CVolumeBullet::serialize (484980)");
 	return 0;
 }
@@ -1405,7 +1405,7 @@ int CVolumeBullet::update(int ms) {
 }
 
 // VolumeBullet_drawDebug (484D90)
-int CVolumeBullet::debugDraw(void *screen, int offset) {
+int CVolumeBullet::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CVolumeBullet::debugDraw (484D90)");
 	return 0;
 }
@@ -1429,7 +1429,7 @@ int CVolumeBullet::assign(void *src) {
 }
 
 // BubblePlatform_serialize (4850F0)
-int CBubblePlatform::serialize(int a1, int a2, int a3) {
+int CBubblePlatform::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBubblePlatform::serialize (4850F0)");
 	return 0;
 }
@@ -1459,7 +1459,7 @@ int CBubblePlatform::attachBody(int a1) {
 }
 
 // BubbleSource_serialize (4854E0)
-int CBubbleSource::serialize(int a1, int a2, int a3) {
+int CBubbleSource::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBubbleSource::serialize (4854E0)");
 	return 0;
 }
@@ -1471,13 +1471,13 @@ int CBubbleSource::update(int ms) {
 }
 
 // BubbleSource_drawDebug (4857B0)
-int CBubbleSource::debugDraw(void *screen, int offset) {
+int CBubbleSource::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CBubbleSource::debugDraw (4857B0)");
 	return 0;
 }
 
 // PressPart_serialize (486CB0)
-int CPressPart::serialize(int a1, int a2, int a3) {
+int CPressPart::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPressPart::serialize (486CB0)");
 	return 0;
 }
@@ -1501,13 +1501,13 @@ int CPressPart::onContact(int info) {
 }
 
 // Press_serialize (4872D0)
-int CPress::serialize(int a1, int a2, int a3) {
+int CPress::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPress::serialize (4872D0)");
 	return 0;
 }
 
 // Press_onMessage (4874A0)
-int CPress::handleMessage(int cmd, int parId) {
+int CPress::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CPress::handleMessage (4874A0)");
 	return 0;
 }
@@ -1525,13 +1525,13 @@ int CPress::postLoad() {
 }
 
 // CJumpDebugger_vf5 (414240)
-int CJumpDebugger::serialize(int a1, int a2, int a3) {
+int CJumpDebugger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CJumpDebugger::serialize (414240)");
 	return 0;
 }
 
 // CJumpDebugger_vf6 (4144C0)
-int CJumpDebugger::handleMessage(int cmd, int parId) {
+int CJumpDebugger::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CJumpDebugger::handleMessage (4144C0)");
 	return 0;
 }
@@ -1555,7 +1555,7 @@ int CJumpDebugger::draw(void *screen, void *offset) {
 }
 
 // CLoc4MovingBlockDebugger_vf6 (4147E0)
-int CLoc4MovingBlockDebugger::handleMessage(int cmd, int parId) {
+int CLoc4MovingBlockDebugger::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc4MovingBlockDebugger::handleMessage (4147E0)");
 	return 0;
 }
@@ -1567,7 +1567,7 @@ int CLoopsDebugger::update(int ms) {
 }
 
 // CLoopsDebugger_vf9 (414BC0)
-int CLoopsDebugger::debugDraw(void *screen, int offset) {
+int CLoopsDebugger::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoopsDebugger::debugDraw (414BC0)");
 	return 0;
 }
@@ -1579,13 +1579,13 @@ int CLoopsDebugger::afterMove(int ms) {
 }
 
 // CLoc1Guard_vf5 (405710)
-int CLoc1Guard::serialize(int a1, int a2, int a3) {
+int CLoc1Guard::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc1Guard::serialize (405710)");
 	return 0;
 }
 
 // CWalkerEnemy_vf6 (469E00)
-int CLoc1Guard::handleMessage(int cmd, int parId) {
+int CLoc1Guard::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc1Guard::handleMessage (469E00)");
 	return 0;
 }
@@ -1597,7 +1597,7 @@ int CLoc1Guard::update(int ms) {
 }
 
 // CShooterEnemy_vf9 (46B000)
-int CLoc1Guard::debugDraw(void *screen, int offset) {
+int CLoc1Guard::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc1Guard::debugDraw (46B000)");
 	return 0;
 }
@@ -1651,13 +1651,13 @@ int CLoc1Guard::startPatrol() {
 }
 
 // CChasingEnemy_vf5 (46BA60)
-int CChasingEnemy::serialize(int a1, int a2, int a3) {
+int CChasingEnemy::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CChasingEnemy::serialize (46BA60)");
 	return 0;
 }
 
 // CChasingEnemy_vf6 (46CA70)
-int CChasingEnemy::handleMessage(int cmd, int parId) {
+int CChasingEnemy::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CChasingEnemy::handleMessage (46CA70)");
 	return 0;
 }
@@ -1669,7 +1669,7 @@ int CChasingEnemy::update(int ms) {
 }
 
 // CChasingEnemy_vf9 (46CAC0)
-int CChasingEnemy::debugDraw(void *screen, int offset) {
+int CChasingEnemy::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CChasingEnemy::debugDraw (46CAC0)");
 	return 0;
 }
@@ -1681,9 +1681,9 @@ int CChasingEnemy::postLoad() {
 }
 
 // CChasingEnemy_clone (405A90)
-int CChasingEnemy::clone() {
+CGameObject *CChasingEnemy::clone() {
 	warning("STUB/untested: CChasingEnemy::clone (405A90)");
-	return 0;
+	return nullptr;
 }
 
 // CChasingEnemy_vf23 (46C6A0)
@@ -1739,13 +1739,13 @@ int CChasingEnemy::startPathWalk() {
 }
 
 // CLoc1Rat_vf5 (405B30)
-int CLoc1Rat::serialize(int a1, int a2, int a3) {
+int CLoc1Rat::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc1Rat::serialize (405B30)");
 	return 0;
 }
 
 // CLoc1Rat_vf6 (408320)
-int CLoc1Rat::handleMessage(int cmd, int parId) {
+int CLoc1Rat::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc1Rat::handleMessage (408320)");
 	return 0;
 }
@@ -1757,7 +1757,7 @@ int CLoc1Rat::update(int ms) {
 }
 
 // CLoc1Rat_vf9 (406150)
-int CLoc1Rat::debugDraw(void *screen, int offset) {
+int CLoc1Rat::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc1Rat::debugDraw (406150)");
 	return 0;
 }
@@ -1786,13 +1786,13 @@ int CLoc1Rat::startPathWalk() {
 }
 
 // CShooterEnemy_vf5 (46A8D0)
-int CShooterEnemy::serialize(int a1, int a2, int a3) {
+int CShooterEnemy::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CShooterEnemy::serialize (46A8D0)");
 	return 0;
 }
 
 // CWalkerEnemy_vf6 (469E00)
-int CShooterEnemy::handleMessage(int cmd, int parId) {
+int CShooterEnemy::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CShooterEnemy::handleMessage (469E00)");
 	return 0;
 }
@@ -1804,7 +1804,7 @@ int CShooterEnemy::update(int ms) {
 }
 
 // CShooterEnemy_vf9 (46B000)
-int CShooterEnemy::debugDraw(void *screen, int offset) {
+int CShooterEnemy::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CShooterEnemy::debugDraw (46B000)");
 	return 0;
 }
@@ -1857,15 +1857,15 @@ int CShooterEnemy::startPatrol() {
 }
 
 // CLoc2Nean_vf5 (407650)
-int CLoc2Nean::serialize(int a1, int a2, int a3) {
+int CLoc2Nean::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc2Nean::serialize (407650)");
 	return 0;
 }
 
 // CLoc2Nean_clone (4074A0)
-int CLoc2Nean::clone() {
+CGameObject *CLoc2Nean::clone() {
 	warning("STUB/untested: CLoc2Nean::clone (4074A0)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc2Nean_vf31 (407500)
@@ -1881,9 +1881,9 @@ int CLoc2Nean::fireBullet() {
 }
 
 // CLoc2Knight_clone (4079D0)
-int CLoc2Knight::clone() {
+CGameObject *CLoc2Knight::clone() {
 	warning("STUB/untested: CLoc2Knight::clone (4079D0)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc2Knight_vf31 (407A90)
@@ -1893,7 +1893,7 @@ int CLoc2Knight::canAttack() {
 }
 
 // CLoc1Rat_vf6 (408320)
-int CLoc2Mummy::handleMessage(int cmd, int parId) {
+int CLoc2Mummy::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc2Mummy::handleMessage (408320)");
 	return 0;
 }
@@ -1905,7 +1905,7 @@ int CLoc2Mummy::update(int ms) {
 }
 
 // CLoc2Mummy_vf9 (4081D0)
-int CLoc2Mummy::debugDraw(void *screen, int offset) {
+int CLoc2Mummy::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc2Mummy::debugDraw (4081D0)");
 	return 0;
 }
@@ -1917,9 +1917,9 @@ int CLoc2Mummy::postLoad() {
 }
 
 // CLoc2Mummy_clone (407BD0)
-int CLoc2Mummy::clone() {
+CGameObject *CLoc2Mummy::clone() {
 	warning("STUB/untested: CLoc2Mummy::clone (407BD0)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc2Mummy_vf23 (4081A0)
@@ -1940,7 +1940,7 @@ int CLoc2Mummy::startPathWalk() {
 }
 
 // CLoc3Sniper_vf5 (4090C0)
-int CLoc3Sniper::serialize(int a1, int a2, int a3) {
+int CLoc3Sniper::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc3Sniper::serialize (4090C0)");
 	return 0;
 }
@@ -1952,15 +1952,15 @@ int CLoc3Sniper::update(int ms) {
 }
 
 // CLoc3Sniper_vf9 (409A00)
-int CLoc3Sniper::debugDraw(void *screen, int offset) {
+int CLoc3Sniper::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc3Sniper::debugDraw (409A00)");
 	return 0;
 }
 
 // CLoc3Sniper_clone (408F30)
-int CLoc3Sniper::clone() {
+CGameObject *CLoc3Sniper::clone() {
 	warning("STUB/untested: CLoc3Sniper::clone (408F30)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc3Sniper_vf23 (409450)
@@ -1994,7 +1994,7 @@ int CLoc3Sniper::startPatrol() {
 }
 
 // CLoc3Bomb_vf5 (409ED0)
-int CLoc3Bomb::serialize(int a1, int a2, int a3) {
+int CLoc3Bomb::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc3Bomb::serialize (409ED0)");
 	return 0;
 }
@@ -2006,7 +2006,7 @@ int CLoc3Bomb::update(int ms) {
 }
 
 // CLoc3Bomb_vf9 (40A780)
-int CLoc3Bomb::debugDraw(void *screen, int offset) {
+int CLoc3Bomb::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc3Bomb::debugDraw (40A780)");
 	return 0;
 }
@@ -2030,13 +2030,13 @@ int CLoc3Bomb::assign(void *src) {
 }
 
 // CLoc3Bomber_vf5 (40AE10)
-int CLoc3Bomber::serialize(int a1, int a2, int a3) {
+int CLoc3Bomber::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc3Bomber::serialize (40AE10)");
 	return 0;
 }
 
 // CLoc3Bomber_vf6 (40BB40)
-int CLoc3Bomber::handleMessage(int cmd, int parId) {
+int CLoc3Bomber::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc3Bomber::handleMessage (40BB40)");
 	return 0;
 }
@@ -2048,7 +2048,7 @@ int CLoc3Bomber::update(int ms) {
 }
 
 // CLoc3Bomber_vf9 (40BDB0)
-int CLoc3Bomber::debugDraw(void *screen, int offset) {
+int CLoc3Bomber::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc3Bomber::debugDraw (40BDB0)");
 	return 0;
 }
@@ -2060,9 +2060,9 @@ int CLoc3Bomber::postLoad() {
 }
 
 // CLoc3Bomber_clone (40A9C0)
-int CLoc3Bomber::clone() {
+CGameObject *CLoc3Bomber::clone() {
 	warning("STUB/untested: CLoc3Bomber::clone (40A9C0)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc3Bomber_vf23 (40BA80)
@@ -2096,7 +2096,7 @@ int CLoc3Robot::takeDamage(int damage, int type) {
 }
 
 // CLoc1Guard_vf5 (405710)
-int CLoc4Sniper::serialize(int a1, int a2, int a3) {
+int CLoc4Sniper::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Sniper::serialize (405710)");
 	return 0;
 }
@@ -2108,15 +2108,15 @@ int CLoc4Sniper::update(int ms) {
 }
 
 // CLoc4Sniper_vf9 (40D770)
-int CLoc4Sniper::debugDraw(void *screen, int offset) {
+int CLoc4Sniper::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CLoc4Sniper::debugDraw (40D770)");
 	return 0;
 }
 
 // CLoc4Sniper_clone (40D470)
-int CLoc4Sniper::clone() {
+CGameObject *CLoc4Sniper::clone() {
 	warning("STUB/untested: CLoc4Sniper::clone (40D470)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc4Sniper_vf26 (40DAC0)
@@ -2144,7 +2144,7 @@ int CLoc4Sniper::startPatrol() {
 }
 
 // CLoc4Doberman_vf5 (40DF00)
-int CLoc4Doberman::serialize(int a1, int a2, int a3) {
+int CLoc4Doberman::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Doberman::serialize (40DF00)");
 	return 0;
 }
@@ -2162,9 +2162,9 @@ int CLoc4Doberman::postLoad() {
 }
 
 // CLoc4Doberman_clone (40DE20)
-int CLoc4Doberman::clone() {
+CGameObject *CLoc4Doberman::clone() {
 	warning("STUB/untested: CLoc4Doberman::clone (40DE20)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc4Doberman_vf21 (40E840)
@@ -2198,7 +2198,7 @@ int CLoc4Doberman::startPathWalk() {
 }
 
 // CLoc4Prisoner_vf5 (40F0D0)
-int CLoc4Prisoner::serialize(int a1, int a2, int a3) {
+int CLoc4Prisoner::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4Prisoner::serialize (40F0D0)");
 	return 0;
 }
@@ -2216,9 +2216,9 @@ int CLoc4Prisoner::postLoad() {
 }
 
 // CLoc4Prisoner_clone (40EF10)
-int CLoc4Prisoner::clone() {
+CGameObject *CLoc4Prisoner::clone() {
 	warning("STUB/untested: CLoc4Prisoner::clone (40EF10)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc4Prisoner_vf16 (40F440)
@@ -2264,13 +2264,13 @@ int CLoc4Prisoner::onDeathEnd() {
 }
 
 // CLoc4VisCntrl_vf5 (4104C0)
-int CLoc4VisCntrl::serialize(int a1, int a2, int a3) {
+int CLoc4VisCntrl::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc4VisCntrl::serialize (4104C0)");
 	return 0;
 }
 
 // CLoc4VisCntrl_vf6 (410950)
-int CLoc4VisCntrl::handleMessage(int cmd, int parId) {
+int CLoc4VisCntrl::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc4VisCntrl::handleMessage (410950)");
 	return 0;
 }
@@ -2282,15 +2282,15 @@ int CLoc4VisCntrl::postLoad() {
 }
 
 // CLoc5Rocketer_vf5 (410E40)
-int CLoc5Rocketer::serialize(int a1, int a2, int a3) {
+int CLoc5Rocketer::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5Rocketer::serialize (410E40)");
 	return 0;
 }
 
 // CLoc5Rocketer_clone (410C60)
-int CLoc5Rocketer::clone() {
+CGameObject *CLoc5Rocketer::clone() {
 	warning("STUB/untested: CLoc5Rocketer::clone (410C60)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc5Rocketer_vf31 (410CC0)
@@ -2306,25 +2306,25 @@ int CLoc5Rocketer::fireBullet() {
 }
 
 // CLoc5Sceleton_vf6 (411270)
-int CLoc5Sceleton::handleMessage(int cmd, int parId) {
+int CLoc5Sceleton::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc5Sceleton::handleMessage (411270)");
 	return 0;
 }
 
 // CLoc5Sceleton_clone (4111B0)
-int CLoc5Sceleton::clone() {
+CGameObject *CLoc5Sceleton::clone() {
 	warning("STUB/untested: CLoc5Sceleton::clone (4111B0)");
-	return 0;
+	return nullptr;
 }
 
 // CLoc5DelaySwitch_vf5 (411510)
-int CLoc5DelaySwitch::serialize(int a1, int a2, int a3) {
+int CLoc5DelaySwitch::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5DelaySwitch::serialize (411510)");
 	return 0;
 }
 
 // CLoc5DelaySwitch_vf6 (411660)
-int CLoc5DelaySwitch::handleMessage(int cmd, int parId) {
+int CLoc5DelaySwitch::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc5DelaySwitch::handleMessage (411660)");
 	return 0;
 }
@@ -2342,13 +2342,13 @@ int CLoc5DelaySwitch::postLoad() {
 }
 
 // CLoc5TetrisController_vf5 (4118D0)
-int CLoc5TetrisController::serialize(int a1, int a2, int a3) {
+int CLoc5TetrisController::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5TetrisController::serialize (4118D0)");
 	return 0;
 }
 
 // CLoc5TetrisController_vf6 (411D40)
-int CLoc5TetrisController::handleMessage(int cmd, int parId) {
+int CLoc5TetrisController::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc5TetrisController::handleMessage (411D40)");
 	return 0;
 }
@@ -2360,7 +2360,7 @@ int CLoc5TetrisController::postLoad() {
 }
 
 // CLoc5PairedShooterController_vf5 (412080)
-int CLoc5PairedShooterController::serialize(int a1, int a2, int a3) {
+int CLoc5PairedShooterController::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5PairedShooterController::serialize (412080)");
 	return 0;
 }
@@ -2372,13 +2372,13 @@ int CLoc5PairedShooterController::update(int ms) {
 }
 
 // CLoc5FinalTrigger_vf5 (412400)
-int CLoc5FinalTrigger::serialize(int a1, int a2, int a3) {
+int CLoc5FinalTrigger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5FinalTrigger::serialize (412400)");
 	return 0;
 }
 
 // CLoc5FinalTrigger_vf6 (412470)
-int CLoc5FinalTrigger::handleMessage(int cmd, int parId) {
+int CLoc5FinalTrigger::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc5FinalTrigger::handleMessage (412470)");
 	return 0;
 }
@@ -2390,13 +2390,13 @@ int CLoc5FinalTrigger::update(int ms) {
 }
 
 // CWalkerEnemy_vf5 (469CA0)
-int CWalkerEnemy::serialize(int a1, int a2, int a3) {
+int CWalkerEnemy::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CWalkerEnemy::serialize (469CA0)");
 	return 0;
 }
 
 // CWalkerEnemy_vf6 (469E00)
-int CWalkerEnemy::handleMessage(int cmd, int parId) {
+int CWalkerEnemy::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CWalkerEnemy::handleMessage (469E00)");
 	return 0;
 }
@@ -2408,7 +2408,7 @@ int CWalkerEnemy::update(int ms) {
 }
 
 // CWalkerEnemy_vf9 (46A3D0)
-int CWalkerEnemy::debugDraw(void *screen, int offset) {
+int CWalkerEnemy::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CWalkerEnemy::debugDraw (46A3D0)");
 	return 0;
 }
@@ -2432,195 +2432,19 @@ int CWalkerEnemy::takeDamage(int damage, int type) {
 }
 
 // CSearchRect_vf5 (46D300)
-int CSearchRect::serialize(int a1, int a2, int a3) {
+int CSearchRect::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSearchRect::serialize (46D300)");
 	return 0;
 }
 
 // CSearchRects_vf5 (46D620)
-int CSearchRects::serialize(int a1, int a2, int a3) {
+int CSearchRects::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSearchRects::serialize (46D620)");
 	return 0;
 }
 
-// Serializable_serialize (450ED0)
-int CSerializable::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CSerializable::serialize (450ED0)");
-	return 0;
-}
-
-// StaticGameObject_serialize (451060)
-int CStaticGameObject::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CStaticGameObject::serialize (451060)");
-	return 0;
-}
-
-// GameObject_serialize (451FD0)
-int CGameObject::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CGameObject::serialize (451FD0)");
-	return 0;
-}
-
-// common_returnFalse (451FC0)
-int CGameObject::handleMessage(int cmd, int parId) {
-	warning("STUB/untested: CGameObject::handleMessage (451FC0)");
-	return 0;
-}
-
-// nullsub_5 (4516C0)
-int CGameObject::onTick(int dt) {
-	return 0;
-}
-
-// nullsub_5 (4516C0)
-int CGameObject::update(int ms) {
-	return 0;
-}
-
-// nullsub_12 (489DD0)
-int CGameObject::debugDraw(void *screen, int offset) {
-	return 0;
-}
-
-// CGameObject_setPosition (401000)
-int CGameObject::setPosition(int x, int y) {
-	warning("STUB/untested: CGameObject::setPosition (401000)");
-	return 0;
-}
-
-// CGameObject_getPosition (401020)
-void *CGameObject::getPosition(void *out) {
-	warning("STUB/untested: CGameObject::getPosition (401020)");
-	return nullptr;
-}
-
-// GameObject_hitTest (4520D0)
-int CGameObject::hitTest(int x, int y) {
-	warning("STUB/untested: CGameObject::hitTest (4520D0)");
-	return 0;
-}
-
-// common_returnTrue (4520C0)
-int CGameObject::postLoad() {
-	warning("STUB/untested: CGameObject::postLoad (4520C0)");
-	return 0;
-}
-
-// CGameObject_clone (401090)
-int CGameObject::clone() {
-	warning("STUB/untested: CGameObject::clone (401090)");
-	return 0;
-}
-
-// nullsub_1 (401A30)
-int CGameObject::restartSound() {
-	return 0;
-}
-
-// VisibleObject_serialize (452300)
-int CVisibleObject::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CVisibleObject::serialize (452300)");
-	return 0;
-}
-
-// VisibleObject_drawDebugRect (4521C0)
-int CVisibleObject::debugDraw(void *screen, int offset) {
-	warning("STUB/untested: CVisibleObject::debugDraw (4521C0)");
-	return 0;
-}
-
-// common_returnTrue (4520C0)
-int CVisibleObject::load() {
-	warning("STUB/untested: CVisibleObject::load (4520C0)");
-	return 0;
-}
-
-// nullsub_2 (403E10)
-int CVisibleObject::unload() {
-	return 0;
-}
-
-// nullsub_12 (489DD0)
-int CVisibleObject::draw(void *screen, void *offset) {
-	return 0;
-}
-
-// Region_serialize (4516D0)
-int CRegion::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CRegion::serialize (4516D0)");
-	return 0;
-}
-
-// nullsub_5 (4516C0)
-void CRegion::unused(int a1) {
-}
-
-// MessageParam_serialize (451550)
-int CMessageParam::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CMessageParam::serialize (451550)");
-	return 0;
-}
-
-// Message_serialize (451280)
-int CMessage::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CMessage::serialize (451280)");
-	return 0;
-}
-
-// FloatPoint_serialize (4525C0)
-int CFloatPoint::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CFloatPoint::serialize (4525C0)");
-	return 0;
-}
-
-// FloatRect_serialize (452BD0)
-int CFloatRect::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CFloatRect::serialize (452BD0)");
-	return 0;
-}
-
-// SceneContainer_serialize (457300)
-int CSceneContainer::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CSceneContainer::serialize (457300)");
-	return 0;
-}
-
-// Project_serialize (457DB0)
-int CProject::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CProject::serialize (457DB0)");
-	return 0;
-}
-
-// nullsub_1 (401A30)
-void CProject::saveProgress() {
-}
-
-// Project_drawNoScene (459220)
-int CProject::drawNoScene() {
-	warning("STUB/untested: CProject::drawNoScene (459220)");
-	return 0;
-}
-
-// PlayerData_serialize (456D00)
-int CPlayerData::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CPlayerData::serialize (456D00)");
-	return 0;
-}
-
-// HelperGraphicIds_serialize (457060)
-int CHelperGraphicIds::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CHelperGraphicIds::serialize (457060)");
-	return 0;
-}
-
-// Repository_serialize (48B2E0)
-int CRepository::serialize(int a1, int a2, int a3) {
-	warning("STUB/untested: CRepository::serialize (48B2E0)");
-	return 0;
-}
-
 // CSlugaLine_vf5 (402550)
-int CSlugaLine::serialize(int a1, int a2, int a3) {
+int CSlugaLine::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSlugaLine::serialize (402550)");
 	return 0;
 }
@@ -2644,7 +2468,7 @@ int CSlugaLine::onContact(int info) {
 }
 
 // CBullet_vf5 (470300)
-int CBullet::serialize(int a1, int a2, int a3) {
+int CBullet::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBullet::serialize (470300)");
 	return 0;
 }
@@ -2656,7 +2480,7 @@ int CBullet::update(int ms) {
 }
 
 // CBullet_vf9 (470500)
-int CBullet::debugDraw(void *screen, int offset) {
+int CBullet::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CBullet::debugDraw (470500)");
 	return 0;
 }
@@ -2704,7 +2528,7 @@ int CShefBullet::isOutOfRange() {
 }
 
 // CCharacter_vf5 (463AB0)
-int CCharacter::serialize(int a1, int a2, int a3) {
+int CCharacter::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CCharacter::serialize (463AB0)");
 	return 0;
 }
@@ -2716,7 +2540,7 @@ int CCharacter::update(int ms) {
 }
 
 // CCharacter_vf9 (464560)
-int CCharacter::debugDraw(void *screen, int offset) {
+int CCharacter::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CCharacter::debugDraw (464560)");
 	return 0;
 }
@@ -2751,13 +2575,13 @@ int CCharacter::startTalkMovement() {
 }
 
 // CHero_vf5 (465E50)
-int CHero::serialize(int a1, int a2, int a3) {
+int CHero::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CHero::serialize (465E50)");
 	return 0;
 }
 
 // CHero_vf6 (4664A0)
-int CHero::handleMessage(int cmd, int parId) {
+int CHero::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CHero::handleMessage (4664A0)");
 	return 0;
 }
@@ -2769,7 +2593,7 @@ int CHero::update(int ms) {
 }
 
 // CHero_vf9 (4681B0)
-int CHero::debugDraw(void *screen, int offset) {
+int CHero::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CHero::debugDraw (4681B0)");
 	return 0;
 }
@@ -2908,13 +2732,13 @@ int CHero::startAirMove(int direction) {
 }
 
 // CHeroShef_vf5 (402B80)
-int CHeroShef::serialize(int a1, int a2, int a3) {
+int CHeroShef::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CHeroShef::serialize (402B80)");
 	return 0;
 }
 
 // CHeroShef_vf6 (403260)
-int CHeroShef::handleMessage(int cmd, int parId) {
+int CHeroShef::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CHeroShef::handleMessage (403260)");
 	return 0;
 }
@@ -2954,13 +2778,13 @@ int CHeroShef::onControlLost() {
 }
 
 // CHeroSluga_vf5 (403A80)
-int CHeroSluga::serialize(int a1, int a2, int a3) {
+int CHeroSluga::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CHeroSluga::serialize (403A80)");
 	return 0;
 }
 
 // CHeroSluga_vf6 (403B80)
-int CHeroSluga::handleMessage(int cmd, int parId) {
+int CHeroSluga::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CHeroSluga::handleMessage (403B80)");
 	return 0;
 }
@@ -3019,13 +2843,13 @@ int CHeroSluga::land() {
 }
 
 // CHeroKollega_vf5 (404410)
-int CHeroKollega::serialize(int a1, int a2, int a3) {
+int CHeroKollega::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CHeroKollega::serialize (404410)");
 	return 0;
 }
 
 // CHeroKollega_vf6 (405190)
-int CHeroKollega::handleMessage(int cmd, int parId) {
+int CHeroKollega::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CHeroKollega::handleMessage (405190)");
 	return 0;
 }
@@ -3037,7 +2861,7 @@ int CHeroKollega::update(int ms) {
 }
 
 // CHeroKollega_vf9 (4049C0)
-int CHeroKollega::debugDraw(void *screen, int offset) {
+int CHeroKollega::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CHeroKollega::debugDraw (4049C0)");
 	return 0;
 }
@@ -3119,19 +2943,19 @@ int CHeroKollega::copyStateFrom(void *a1) {
 }
 
 // Ladder_serialize (454C60)
-int CLadder::serialize(int a1, int a2, int a3) {
+int CLadder::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLadder::serialize (454C60)");
 	return 0;
 }
 
 // Ladder_clone (454BB0)
-int CLadder::clone() {
+CGameObject *CLadder::clone() {
 	warning("STUB/untested: CLadder::clone (454BB0)");
-	return 0;
+	return nullptr;
 }
 
 // CPathItem_vf5 (469680)
-int CPathItem::serialize(int a1, int a2, int a3) {
+int CPathItem::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPathItem::serialize (469680)");
 	return 0;
 }
@@ -3143,25 +2967,25 @@ int CPathItem::update(int ms) {
 }
 
 // CPathItem_vf9 (469810)
-int CPathItem::debugDraw(void *screen, int offset) {
+int CPathItem::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CPathItem::debugDraw (469810)");
 	return 0;
 }
 
 // CPathItem_clone (469580)
-int CPathItem::clone() {
+CGameObject *CPathItem::clone() {
 	warning("STUB/untested: CPathItem::clone (469580)");
-	return 0;
+	return nullptr;
 }
 
 // CMovementId_vf5 (469B00)
-int CMovementId::serialize(int a1, int a2, int a3) {
+int CMovementId::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CMovementId::serialize (469B00)");
 	return 0;
 }
 
 // CDialogSequence_vf5 (46DBA0)
-int CDialogSequence::serialize(int a1, int a2, int a3) {
+int CDialogSequence::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDialogSequence::serialize (46DBA0)");
 	return 0;
 }
@@ -3187,13 +3011,13 @@ int CAwModalObject::draw(void *screen) {
 }
 
 // Scene_serialize (448FC0)
-int CScene::serialize(int a1, int a2, int a3) {
+int CScene::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CScene::serialize (448FC0)");
 	return 0;
 }
 
 // Scene_handleMessage (448EF0)
-int CScene::handleMessage(int cmd, int parId) {
+int CScene::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CScene::handleMessage (448EF0)");
 	return 0;
 }
@@ -3211,7 +3035,7 @@ int CScene::update(int ms) {
 }
 
 // Scene_drawDebug (44A240)
-int CScene::debugDraw(void *screen, int offset) {
+int CScene::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CScene::debugDraw (44A240)");
 	return 0;
 }
@@ -3264,7 +3088,7 @@ int CScene::unload() {
 }
 
 // PhysicalObject_serialize (453640)
-int CPhysicalObject::serialize(int a1, int a2, int a3) {
+int CPhysicalObject::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPhysicalObject::serialize (453640)");
 	return 0;
 }
@@ -3276,7 +3100,7 @@ int CPhysicalObject::update(int ms) {
 }
 
 // PhysicalObject_draw2 (454340)
-int CPhysicalObject::debugDraw(void *screen, int offset) {
+int CPhysicalObject::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CPhysicalObject::debugDraw (454340)");
 	return 0;
 }
@@ -3351,7 +3175,7 @@ void *CPhysicalObject::getGridRect(void *out) {
 }
 
 // Line_serialize (454D80)
-int CLine::serialize(int a1, int a2, int a3) {
+int CLine::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLine::serialize (454D80)");
 	return 0;
 }
@@ -3363,9 +3187,9 @@ int CLine::update(int ms) {
 }
 
 // CLine_clone (402430)
-int CLine::clone() {
+CGameObject *CLine::clone() {
 	warning("STUB/untested: CLine::clone (402430)");
-	return 0;
+	return nullptr;
 }
 
 // CBullet_vf18 (4704E0)
@@ -3392,13 +3216,13 @@ void CLine::moveBodyTo(int x, int y) {
 }
 
 // PhysObjState_serialize (453130)
-int CPhysObjState::serialize(int a1, int a2, int a3) {
+int CPhysObjState::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPhysObjState::serialize (453130)");
 	return 0;
 }
 
 // CursorFollower_serialize (454930)
-int CCursorFollower::serialize(int a1, int a2, int a3) {
+int CCursorFollower::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CCursorFollower::serialize (454930)");
 	return 0;
 }
@@ -3410,13 +3234,13 @@ int CCursorFollower::update(int ms) {
 }
 
 // ScrollBinder_serialize (455520)
-int CScrollBinder::serialize(int a1, int a2, int a3) {
+int CScrollBinder::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CScrollBinder::serialize (455520)");
 	return 0;
 }
 
 // ScrollBinder_drawDebug (455BD0)
-int CScrollBinder::debugDraw(void *screen, int offset) {
+int CScrollBinder::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CScrollBinder::debugDraw (455BD0)");
 	return 0;
 }
@@ -3445,7 +3269,7 @@ void CScrollBinder::moveBodyTo(int x, int y) {
 }
 
 // Composite_serialize (456210)
-int CComposite::serialize(int a1, int a2, int a3) {
+int CComposite::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CComposite::serialize (456210)");
 	return 0;
 }
@@ -3463,13 +3287,13 @@ int CComposite::attachBody(int a1) {
 }
 
 // CAwPicture_vf5 (45D9E0)
-int CAwPicture::serialize(int a1, int a2, int a3) {
+int CAwPicture::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwPicture::serialize (45D9E0)");
 	return 0;
 }
 
 // CAwPicture_vf9 (45E260)
-int CAwPicture::debugDraw(void *screen, int offset) {
+int CAwPicture::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAwPicture::debugDraw (45E260)");
 	return 0;
 }
@@ -3493,7 +3317,7 @@ int CAwPicture::draw(void *screen, void *offset) {
 }
 
 // CAnimatedObject_vf5 (461970)
-int CAnimatedObject::serialize(int a1, int a2, int a3) {
+int CAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAnimatedObject::serialize (461970)");
 	return 0;
 }
@@ -3505,7 +3329,7 @@ int CAnimatedObject::update(int ms) {
 }
 
 // CAwDynamicDxPicture_vf9 (45EA20)
-int CAnimatedObject::debugDraw(void *screen, int offset) {
+int CAnimatedObject::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAnimatedObject::debugDraw (45EA20)");
 	return 0;
 }
@@ -3541,13 +3365,13 @@ int CAnimatedObject::createAni(int a1) {
 }
 
 // CLoc1Intro_vf5 (406C70)
-int CLoc1Intro::serialize(int a1, int a2, int a3) {
+int CLoc1Intro::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc1Intro::serialize (406C70)");
 	return 0;
 }
 
 // CLoc1Intro_vf6 (406E40)
-int CLoc1Intro::handleMessage(int cmd, int parId) {
+int CLoc1Intro::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc1Intro::handleMessage (406E40)");
 	return 0;
 }
@@ -3571,13 +3395,13 @@ int CLoc1Intro::draw(void *screen, void *offset) {
 }
 
 // CLoc2Water_vf5 (408BF0)
-int CLoc2Water::serialize(int a1, int a2, int a3) {
+int CLoc2Water::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc2Water::serialize (408BF0)");
 	return 0;
 }
 
 // CLoc2Water_vf6 (408CC0)
-int CLoc2Water::handleMessage(int cmd, int parId) {
+int CLoc2Water::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc2Water::handleMessage (408CC0)");
 	return 0;
 }
@@ -3601,19 +3425,19 @@ int CLoc2Water::draw(void *screen, void *offset) {
 }
 
 // CLoc3SignalLamp_vf5 (40CFC0)
-int CLoc3SignalLamp::serialize(int a1, int a2, int a3) {
+int CLoc3SignalLamp::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc3SignalLamp::serialize (40CFC0)");
 	return 0;
 }
 
 // CLoc3SignalLamp_vf6 (40D060)
-int CLoc3SignalLamp::handleMessage(int cmd, int parId) {
+int CLoc3SignalLamp::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLoc3SignalLamp::handleMessage (40D060)");
 	return 0;
 }
 
 // CAwDynamicDxPicture_vf9 (45EA20)
-int CAwDynamicDxPicture::debugDraw(void *screen, int offset) {
+int CAwDynamicDxPicture::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CAwDynamicDxPicture::debugDraw (45EA20)");
 	return 0;
 }
@@ -3637,7 +3461,7 @@ int CAwDynamicDxPicture::draw(void *screen, void *offset) {
 }
 
 // CDxPhase_vf5 (45F010)
-int CDxPhase::serialize(int a1, int a2, int a3) {
+int CDxPhase::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDxPhase::serialize (45F010)");
 	return 0;
 }
@@ -3649,7 +3473,7 @@ int CDxPhase::ensureTexture() {
 }
 
 // CDxMovement_vf5 (45F8A0)
-int CDxMovement::serialize(int a1, int a2, int a3) {
+int CDxMovement::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDxMovement::serialize (45F8A0)");
 	return 0;
 }
@@ -3661,7 +3485,7 @@ int CDxMovement::ensureTextures() {
 }
 
 // CMovingPicture_vf5 (4601A0)
-int CMovingPicture::serialize(int a1, int a2, int a3) {
+int CMovingPicture::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CMovingPicture::serialize (4601A0)");
 	return 0;
 }
@@ -3679,7 +3503,7 @@ int CMovingPicture::postLoad() {
 }
 
 // CBeam_vf5 (4605A0)
-int CBeam::serialize(int a1, int a2, int a3) {
+int CBeam::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBeam::serialize (4605A0)");
 	return 0;
 }
@@ -3726,7 +3550,7 @@ int CBeam::updateAlpha() {
 }
 
 // CBlinkingPicture_vf5 (460DD0)
-int CBlinkingPicture::serialize(int a1, int a2, int a3) {
+int CBlinkingPicture::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBlinkingPicture::serialize (460DD0)");
 	return 0;
 }
@@ -3750,7 +3574,7 @@ int CFader::update(int ms) {
 }
 
 // CDxAnimatedObject_vf5 (462250)
-int CDxAnimatedObject::serialize(int a1, int a2, int a3) {
+int CDxAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDxAnimatedObject::serialize (462250)");
 	return 0;
 }
@@ -3780,7 +3604,7 @@ int CDxAnimatedObject::draw(void *screen, void *offset) {
 }
 
 // CMovingAni_vf5 (462730)
-int CMovingAni::serialize(int a1, int a2, int a3) {
+int CMovingAni::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CMovingAni::serialize (462730)");
 	return 0;
 }
@@ -3792,13 +3616,13 @@ int CMovingAni::update(int ms) {
 }
 
 // CMovingAni_vf9 (4628E0)
-int CMovingAni::debugDraw(void *screen, int offset) {
+int CMovingAni::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CMovingAni::debugDraw (4628E0)");
 	return 0;
 }
 
 // CFish_vf5 (462D10)
-int CFish::serialize(int a1, int a2, int a3) {
+int CFish::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CFish::serialize (462D10)");
 	return 0;
 }
@@ -3810,7 +3634,7 @@ int CFish::update(int ms) {
 }
 
 // CFish_vf9 (463190)
-int CFish::debugDraw(void *screen, int offset) {
+int CFish::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CFish::debugDraw (463190)");
 	return 0;
 }
@@ -3822,13 +3646,13 @@ int CFish::postLoad() {
 }
 
 // CSwPool_vf5 (475290)
-int CSwPool::serialize(int a1, int a2, int a3) {
+int CSwPool::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSwPool::serialize (475290)");
 	return 0;
 }
 
 // CSwPool_vf6 (4758E0)
-int CSwPool::handleMessage(int cmd, int parId) {
+int CSwPool::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSwPool::handleMessage (4758E0)");
 	return 0;
 }
@@ -3840,7 +3664,7 @@ int CSwPool::update(int ms) {
 }
 
 // CSwPool_vf9 (476540)
-int CSwPool::debugDraw(void *screen, int offset) {
+int CSwPool::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CSwPool::debugDraw (476540)");
 	return 0;
 }
@@ -3882,13 +3706,13 @@ void *CSwPool::getGridRect(void *out) {
 }
 
 // CKillingBeam_vf5 (479570)
-int CKillingBeam::serialize(int a1, int a2, int a3) {
+int CKillingBeam::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CKillingBeam::serialize (479570)");
 	return 0;
 }
 
 // CKillingBeam_vf6 (4798E0)
-int CKillingBeam::handleMessage(int cmd, int parId) {
+int CKillingBeam::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CKillingBeam::handleMessage (4798E0)");
 	return 0;
 }
@@ -3900,7 +3724,7 @@ int CKillingBeam::update(int ms) {
 }
 
 // CKillingBeam_vf9 (479A80)
-int CKillingBeam::debugDraw(void *screen, int offset) {
+int CKillingBeam::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CKillingBeam::debugDraw (479A80)");
 	return 0;
 }
@@ -3942,13 +3766,13 @@ int CKillingBeam::toggle(int flag) {
 }
 
 // CSignalBeam_vf5 (47A7D0)
-int CSignalBeam::serialize(int a1, int a2, int a3) {
+int CSignalBeam::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSignalBeam::serialize (47A7D0)");
 	return 0;
 }
 
 // CSignalBeam_vf6 (47A990)
-int CSignalBeam::handleMessage(int cmd, int parId) {
+int CSignalBeam::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSignalBeam::handleMessage (47A990)");
 	return 0;
 }
@@ -3960,7 +3784,7 @@ int CSignalBeam::update(int ms) {
 }
 
 // CSignalBeam_vf9 (47AC70)
-int CSignalBeam::debugDraw(void *screen, int offset) {
+int CSignalBeam::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CSignalBeam::debugDraw (47AC70)");
 	return 0;
 }
@@ -3978,19 +3802,19 @@ int CSignalBeam::buildQuad(float x, float y) {
 }
 
 // CReflectorState_vf5 (47B2C0)
-int CReflectorState::serialize(int a1, int a2, int a3) {
+int CReflectorState::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CReflectorState::serialize (47B2C0)");
 	return 0;
 }
 
 // CBeamReflector_vf5 (47B830)
-int CBeamReflector::serialize(int a1, int a2, int a3) {
+int CBeamReflector::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBeamReflector::serialize (47B830)");
 	return 0;
 }
 
 // CBeamReflector_vf6 (47BC90)
-int CBeamReflector::handleMessage(int cmd, int parId) {
+int CBeamReflector::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CBeamReflector::handleMessage (47BC90)");
 	return 0;
 }
@@ -4008,43 +3832,43 @@ int CBeamReflector::activate(int invId) {
 }
 
 // CBeamDetector_vf5 (47C340)
-int CBeamDetector::serialize(int a1, int a2, int a3) {
+int CBeamDetector::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBeamDetector::serialize (47C340)");
 	return 0;
 }
 
 // CBeamDetector_vf6 (47C4F0)
-int CBeamDetector::handleMessage(int cmd, int parId) {
+int CBeamDetector::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CBeamDetector::handleMessage (47C4F0)");
 	return 0;
 }
 
 // CBeamDetector_clone (47C1A0)
-int CBeamDetector::clone() {
+CGameObject *CBeamDetector::clone() {
 	warning("STUB/untested: CBeamDetector::clone (47C1A0)");
-	return 0;
+	return nullptr;
 }
 
 // CBeamDetectorEx_vf5 (47C840)
-int CBeamDetectorEx::serialize(int a1, int a2, int a3) {
+int CBeamDetectorEx::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CBeamDetectorEx::serialize (47C840)");
 	return 0;
 }
 
 // CBeamDetectorEx_vf6 (47C970)
-int CBeamDetectorEx::handleMessage(int cmd, int parId) {
+int CBeamDetectorEx::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CBeamDetectorEx::handleMessage (47C970)");
 	return 0;
 }
 
 // CBeamDetectorEx_clone (47C6B0)
-int CBeamDetectorEx::clone() {
+CGameObject *CBeamDetectorEx::clone() {
 	warning("STUB/untested: CBeamDetectorEx::clone (47C6B0)");
-	return 0;
+	return nullptr;
 }
 
 // CParticle_vf5 (47CCB0)
-int CParticle::serialize(int a1, int a2, int a3) {
+int CParticle::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CParticle::serialize (47CCB0)");
 	return 0;
 }
@@ -4056,7 +3880,7 @@ int CParticle::update(int ms) {
 }
 
 // CParticle_vf9 (47CE80)
-int CParticle::debugDraw(void *screen, int offset) {
+int CParticle::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CParticle::debugDraw (47CE80)");
 	return 0;
 }
@@ -4086,13 +3910,13 @@ int CParticle::restartLife() {
 }
 
 // CParticleSystem_vf5 (47D340)
-int CParticleSystem::serialize(int a1, int a2, int a3) {
+int CParticleSystem::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CParticleSystem::serialize (47D340)");
 	return 0;
 }
 
 // CParticleSystem_vf6 (47DAC0)
-int CParticleSystem::handleMessage(int cmd, int parId) {
+int CParticleSystem::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CParticleSystem::handleMessage (47DAC0)");
 	return 0;
 }
@@ -4104,7 +3928,7 @@ int CParticleSystem::update(int ms) {
 }
 
 // CParticleSystem_vf9 (47D4F0)
-int CParticleSystem::debugDraw(void *screen, int offset) {
+int CParticleSystem::debugDraw(void *screen, WinPoint *offset) {
 	warning("STUB/untested: CParticleSystem::debugDraw (47D4F0)");
 	return 0;
 }
@@ -4146,7 +3970,7 @@ int CParticleSystem::afterMove(int ms) {
 }
 
 // DoorLamp_serialize (483F40)
-int CDoorLamp::serialize(int a1, int a2, int a3) {
+int CDoorLamp::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CDoorLamp::serialize (483F40)");
 	return 0;
 }
@@ -4164,13 +3988,13 @@ int CDoorLamp::postLoad() {
 }
 
 // SignalLamp_serialize (485930)
-int CSignalLamp::serialize(int a1, int a2, int a3) {
+int CSignalLamp::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSignalLamp::serialize (485930)");
 	return 0;
 }
 
 // SignalLamp_onMessage (4859A0)
-int CSignalLamp::handleMessage(int cmd, int parId) {
+int CSignalLamp::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSignalLamp::handleMessage (4859A0)");
 	return 0;
 }
@@ -4188,7 +4012,7 @@ int CSignalLamp::toggle(int flag) {
 }
 
 // SignalLampEx_onMessage (485B00)
-int CSignalLampEx::handleMessage(int cmd, int parId) {
+int CSignalLampEx::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSignalLampEx::handleMessage (485B00)");
 	return 0;
 }
@@ -4205,13 +4029,13 @@ int CPoolBeam::toggle(int flag) {
 }
 
 // SaveIndicator_serialize (487850)
-int CSaveIndicator::serialize(int a1, int a2, int a3) {
+int CSaveIndicator::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CSaveIndicator::serialize (487850)");
 	return 0;
 }
 
 // SaveIndicator_onMessage (4877D0)
-int CSaveIndicator::handleMessage(int cmd, int parId) {
+int CSaveIndicator::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CSaveIndicator::handleMessage (4877D0)");
 	return 0;
 }
@@ -4223,13 +4047,13 @@ int CSaveIndicator::postLoad() {
 }
 
 // CInputController_vf5 (45C970)
-int CInputController::serialize(int a1, int a2, int a3) {
+int CInputController::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CInputController::serialize (45C970)");
 	return 0;
 }
 
 // MoviePlayer_onMessage (488150)
-int CMoviePlayer::handleMessage(int cmd, int parId) {
+int CMoviePlayer::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CMoviePlayer::handleMessage (488150)");
 	return 0;
 }
@@ -4253,13 +4077,13 @@ int CMoviePlayer::load() {
 }
 
 // AwDialog_serialize (444FD0)
-int CAwDialog::serialize(int a1, int a2, int a3) {
+int CAwDialog::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDialog::serialize (444FD0)");
 	return 0;
 }
 
 // AwDialog_handleMessage (444AA0)
-int CAwDialog::handleMessage(int cmd, int parId) {
+int CAwDialog::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwDialog::handleMessage (444AA0)");
 	return 0;
 }
@@ -4271,7 +4095,7 @@ int CAwDialog::update(int ms) {
 }
 
 // nullsub_12 (489DD0)
-int CAwDialog::debugDraw(void *screen, int offset) {
+int CAwDialog::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
@@ -4328,7 +4152,7 @@ int CDlgLoadMenu::linkItems() {
 }
 
 // CDefineKeysDialog_vf6 (4017C0)
-int CDefineKeysDialog::handleMessage(int cmd, int parId) {
+int CDefineKeysDialog::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CDefineKeysDialog::handleMessage (4017C0)");
 	return 0;
 }
@@ -4364,7 +4188,7 @@ int CAwMultiLineMessage::open(int deleteOnClose, int parent) {
 }
 
 // CNewKeyDialog_vf6 (401EC0)
-int CNewKeyDialog::handleMessage(int cmd, int parId) {
+int CNewKeyDialog::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CNewKeyDialog::handleMessage (401EC0)");
 	return 0;
 }
@@ -4394,7 +4218,7 @@ int CNewKeyDialog::onResult() {
 }
 
 // AwDlgItem_serialize (445B70)
-int CAwDlgItem::serialize(int a1, int a2, int a3) {
+int CAwDlgItem::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDlgItem::serialize (445B70)");
 	return 0;
 }
@@ -4424,7 +4248,7 @@ int CAwDlgItem::isSelectable() {
 }
 
 // AwDlgButton_serialize (445E50)
-int CAwDlgButton::serialize(int a1, int a2, int a3) {
+int CAwDlgButton::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDlgButton::serialize (445E50)");
 	return 0;
 }
@@ -4460,7 +4284,7 @@ int CKeyButton::draw(void *screen, void *offset) {
 }
 
 // AwDlgYesNoParams_serialize (445560)
-int CAwDlgYesNoParams::serialize(int a1, int a2, int a3) {
+int CAwDlgYesNoParams::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDlgYesNoParams::serialize (445560)");
 	return 0;
 }
@@ -4484,7 +4308,7 @@ int CAwDebugButton::draw(void *screen, void *offset) {
 }
 
 // AwDlgButtonYesNo_serialize (4462E0)
-int CAwDlgButtonYesNo::serialize(int a1, int a2, int a3) {
+int CAwDlgButtonYesNo::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDlgButtonYesNo::serialize (4462E0)");
 	return 0;
 }
@@ -4514,7 +4338,7 @@ int CAwDlgMessage::open(int deleteOnClose, int parent) {
 }
 
 // AwDlgSlider_serialize (446990)
-int CAwDlgSlider::serialize(int a1, int a2, int a3) {
+int CAwDlgSlider::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwDlgSlider::serialize (446990)");
 	return 0;
 }
@@ -4562,7 +4386,7 @@ int CAwDlgRestartQuerry::open(int deleteOnClose, int parent) {
 }
 
 // AwDlgRestart_handleMessage (447970)
-int CAwDlgRestart::handleMessage(int cmd, int parId) {
+int CAwDlgRestart::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwDlgRestart::handleMessage (447970)");
 	return 0;
 }
@@ -4596,7 +4420,7 @@ void CAwDlgRestartEnd::buildLines() {
 }
 
 // Credits_serialize (447EE0)
-int CCredits::serialize(int a1, int a2, int a3) {
+int CCredits::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CCredits::serialize (447EE0)");
 	return 0;
 }
@@ -4613,7 +4437,7 @@ void CCredits::tick(int ms) {
 }
 
 // HintScreen_handleMessage (44EE70)
-int CHintScreen::handleMessage(int cmd, int parId) {
+int CHintScreen::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CHintScreen::handleMessage (44EE70)");
 	return 0;
 }
@@ -4631,7 +4455,7 @@ int CHintScreen::draw(void *screen) {
 }
 
 // Logo_handleMessage (4501B0)
-int CLogo::handleMessage(int cmd, int parId) {
+int CLogo::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CLogo::handleMessage (4501B0)");
 	return 0;
 }
@@ -4666,19 +4490,19 @@ int CLogo::unload() {
 }
 
 // AwInvItem_serialize (45A6A0)
-int CAwInvItem::serialize(int a1, int a2, int a3) {
+int CAwInvItem::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwInvItem::serialize (45A6A0)");
 	return 0;
 }
 
 // AwInvStock_serialize (45AB20)
-int CAwInvStock::serialize(int a1, int a2, int a3) {
+int CAwInvStock::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwInvStock::serialize (45AB20)");
 	return 0;
 }
 
 // CAwPickable_vf5 (45B050)
-int CAwPickable::serialize(int a1, int a2, int a3) {
+int CAwPickable::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwPickable::serialize (45B050)");
 	return 0;
 }
@@ -4690,9 +4514,9 @@ int CAwPickable::update(int ms) {
 }
 
 // CAwPickable_clone (45AF30)
-int CAwPickable::clone() {
+CGameObject *CAwPickable::clone() {
 	warning("STUB/untested: CAwPickable::clone (45AF30)");
-	return 0;
+	return nullptr;
 }
 
 // CAwPickable_vf16 (45B2D0)
@@ -4702,7 +4526,7 @@ int CAwPickable::load() {
 }
 
 // CAwAniPickable_vf5 (45B6E0)
-int CAwAniPickable::serialize(int a1, int a2, int a3) {
+int CAwAniPickable::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwAniPickable::serialize (45B6E0)");
 	return 0;
 }
@@ -4714,9 +4538,9 @@ int CAwAniPickable::update(int ms) {
 }
 
 // CAwAniPickable_clone (45B5A0)
-int CAwAniPickable::clone() {
+CGameObject *CAwAniPickable::clone() {
 	warning("STUB/untested: CAwAniPickable::clone (45B5A0)");
-	return 0;
+	return nullptr;
 }
 
 // CAwAniPickable_vf16 (45B7E0)
@@ -4738,25 +4562,25 @@ int CAwAniPickable::draw(void *screen, void *offset) {
 }
 
 // CPassage_vf5 (45BA80)
-int CPassage::serialize(int a1, int a2, int a3) {
+int CPassage::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPassage::serialize (45BA80)");
 	return 0;
 }
 
 // CKeyToMessage_vf5 (45C5E0)
-int CKeyToMessage::serialize(int a1, int a2, int a3) {
+int CKeyToMessage::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CKeyToMessage::serialize (45C5E0)");
 	return 0;
 }
 
 // AwButtonHint_serialize (485FB0)
-int CAwButtonHint::serialize(int a1, int a2, int a3) {
+int CAwButtonHint::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwButtonHint::serialize (485FB0)");
 	return 0;
 }
 
 // AwButtonHint_onMessage (486230)
-int CAwButtonHint::handleMessage(int cmd, int parId) {
+int CAwButtonHint::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwButtonHint::handleMessage (486230)");
 	return 0;
 }
@@ -4774,9 +4598,9 @@ int CAwButtonHint::postLoad() {
 }
 
 // AwButtonHint_clone (485C90)
-int CAwButtonHint::clone() {
+CGameObject *CAwButtonHint::clone() {
 	warning("STUB/untested: CAwButtonHint::clone (485C90)");
-	return 0;
+	return nullptr;
 }
 
 // AwButtonHint_press (4861D0)
@@ -4786,7 +4610,7 @@ int CAwButtonHint::activate(int invId) {
 }
 
 // FpsIndicator_serialize (489D60)
-int CFpsIndicator::serialize(int a1, int a2, int a3) {
+int CFpsIndicator::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CFpsIndicator::serialize (489D60)");
 	return 0;
 }
@@ -4798,7 +4622,7 @@ int CFpsIndicator::update(int ms) {
 }
 
 // nullsub_12 (489DD0)
-int CFpsIndicator::debugDraw(void *screen, int offset) {
+int CFpsIndicator::debugDraw(void *screen, WinPoint *offset) {
 	return 0;
 }
 
@@ -4809,7 +4633,7 @@ int CFpsIndicator::draw(void *screen, void *offset) {
 }
 
 // AwInvDisplay_serialize (48A320)
-int CAwInvDisplay::serialize(int a1, int a2, int a3) {
+int CAwInvDisplay::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwInvDisplay::serialize (48A320)");
 	return 0;
 }
@@ -4857,7 +4681,7 @@ int CAwInvDisplay::setHero(int a1) {
 }
 
 // AwRecBin_serialize (48A860)
-int CAwRecBin::serialize(int a1, int a2, int a3) {
+int CAwRecBin::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwRecBin::serialize (48A860)");
 	return 0;
 }
@@ -4892,13 +4716,13 @@ int CAwRecBin::setHero(int a1) {
 }
 
 // AwInvCtrl_serialize (48AAC0)
-int CAwInvCtrl::serialize(int a1, int a2, int a3) {
+int CAwInvCtrl::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwInvCtrl::serialize (48AAC0)");
 	return 0;
 }
 
 // AwInvCtrl_onMessage (48AAE0)
-int CAwInvCtrl::handleMessage(int cmd, int parId) {
+int CAwInvCtrl::handleMessage(Command *cmd, int parId) {
 	warning("STUB/untested: CAwInvCtrl::handleMessage (48AAE0)");
 	return 0;
 }
