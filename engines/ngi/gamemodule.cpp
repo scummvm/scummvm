@@ -75,6 +75,10 @@ Graphics::PixelFormat GameModule::screenFormat(const Graphics::PixelFormat &host
 	return host;
 }
 
+bool GameModule::presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) {
+	return false;
+}
+
 int GameModule::stateOfObject(const Common::String &name) {
 	return _vm->getStateId(name);
 }

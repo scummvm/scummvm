@@ -104,6 +104,41 @@ bool Module::updateScreen(uint32 elapsed) {
 	return true;
 }
 
+bool Module::presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) {
+	const Graphics::PixelFormat &src8888 = _vm->_backgroundSurface.format;
+
+	// the 32 bit screen of lostpilots: the conversion of convertTo without its per pixel lookups
+	if (src8888.bytesPerPixel == 4 && src8888.rBits() == 8 && src8888.gBits() == 8 &&
+			src8888.bBits() == 8 && src8888.aBits() == 8 && (host.bytesPerPixel == 2 || host.bytesPerPixel == 4)) {
+		Graphics::Surface converted;
+
+		converted.create(area.width(), area.height(), host);
+
+		for (int row = 0; row < area.height(); row++) {
+			const uint32 *src = reinterpret_cast<const uint32 *>(_vm->_backgroundSurface.getBasePtr(area.left, area.top + row));
+			byte *dest = static_cast<byte *>(converted.getBasePtr(0, row));
+
+			for (int column = 0; column < area.width(); column++) {
+				const uint32 pixel = src[column];
+				const uint32 color = host.ARGBToColor((pixel >> src8888.aShift) & 0xFF, (pixel >> src8888.rShift) & 0xFF,
+						(pixel >> src8888.gShift) & 0xFF, (pixel >> src8888.bShift) & 0xFF);
+
+				if (host.bytesPerPixel == 2)
+					reinterpret_cast<uint16 *>(dest)[column] = color;
+				else
+					reinterpret_cast<uint32 *>(dest)[column] = color;
+			}
+		}
+
+		_vm->_system->copyRectToScreen(converted.getPixels(), converted.pitch, area.left, area.top, area.width(), area.height());
+		converted.free();
+
+		return true;
+	}
+
+	return false;
+}
+
 // genSoundFileName (421620): the names of the header of the project
 Common::String Module::soundDirName(int sceneId) {
 	return Lostpilots::soundDirName(sceneId);

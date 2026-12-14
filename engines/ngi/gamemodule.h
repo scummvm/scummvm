@@ -23,6 +23,7 @@
 #define NGI_GAMEMODULE_H
 
 #include "common/error.h"
+#include "common/rect.h"
 #include "graphics/pixelformat.h"
 #include "common/str.h"
 
@@ -103,6 +104,8 @@ public:
 	virtual void updateScrollSpeed() {}
 	/** The format of the virtual screen (the format of the host is the default) */
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
+	/** Present area of the virtual screen with a conversion of the game; false: the engine converts */
+	virtual bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host);
 	/** The 32 bit pictures are blitted with the arithmetic of the Ngi32 DLL (vrtPutDib) */
 	virtual bool usesVrtPutDib() { return false; }
 	/** The state of an object for the interactions (the game variable of its name) */

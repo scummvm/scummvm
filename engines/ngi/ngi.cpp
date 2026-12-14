@@ -511,6 +511,9 @@ void NGIEngine::presentRect(int x, int y, int width, int height) {
 		return;
 	}
 
+	if (_game->presentArea(area, hostFormat))
+		return;
+
 	Graphics::Surface part = _backgroundSurface.rawSurface().getSubArea(area);
 	Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> converted(part.convertTo(hostFormat));
 
