@@ -225,6 +225,10 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	return _game->doSetScene(entrance);
 }
 
+bool NGIEngine::canLoadGameStateCurrently(Common::U32String *) {
+	return _game->canLoadGameState();
+}
+
 bool NGIEngine::canSaveGameStateCurrently(Common::U32String *) {
 	return _game->canSaveGameState();
 }
@@ -718,7 +722,9 @@ Common::Error NGIEngine::run() {
 			break;
 		const uint32 now = _system->getMillis();
 		const uint32 elapsed = now - lastUpdate;
-		if (deterministic || timedUpdates || _game->updateDue(elapsed) || (!_game->hasOwnTiming() && !_normalSpeed)) {
+		// the game tests its clock on every pass (Lostpilots::updateDue keeps the time of the frames)
+		const bool due = _game->updateDue(elapsed);
+		if (deterministic || timedUpdates || due || (!_game->hasOwnTiming() && !_normalSpeed)) {
 			lastUpdate = now;
 			// CGame::Update discounts long stalls on Android.
 			uint32 step = _game->frameMs();

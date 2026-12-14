@@ -40,6 +40,7 @@ namespace NGI {
 
 class Command;
 class GameVar;
+class MessageQueue;
 class Scene;
 struct Entrance;
 
@@ -61,7 +62,7 @@ extern int g_frameMs; // the measured frame time that is handed to the update (t
 Scene *createSceneObject(int sceneId);
 void updateCursorCommon();
 // messageQueueCallback1
-void messageQueueCallback1(int par);
+void messageQueueCallback1(MessageQueue *queue, int par);
 // the modal object on top has closed
 void modalClosed();
 // The original has no saves: the level select is the registry value LastLevel

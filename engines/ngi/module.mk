@@ -286,6 +286,7 @@ MODULE_OBJS = \
 	adv/popovich/scene67.o \
 	adv/popovich/scene68.o \
 	aw/lostpilots/framework.o \
+	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \
 	aw/lostpilots/physics.o \
 	aw/lostpilots/scene.o \

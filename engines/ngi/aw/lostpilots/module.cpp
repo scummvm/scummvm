@@ -1,0 +1,106 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ngi/ngi.h"
+#include "ngi/aw/lostpilots/framework.h"
+#include "ngi/aw/lostpilots/module.h"
+
+namespace NGI {
+
+namespace Lostpilots {
+
+void Module::messageQueueCallback1(MessageQueue *queue, int par) {
+	Lostpilots::messageQueueCallback1(queue, par);
+}
+
+bool Module::doSetScene(const Entrance &entrance) {
+	return Lostpilots::doSetScene(entrance);
+}
+
+bool Module::canSaveGameState() {
+	return canSaveGame();
+}
+
+// the original has no saves
+Common::Error Module::loadGameState(int slot) {
+	return Common::kReadingFailed;
+}
+
+Common::Error Module::saveGameState(int slot, const Common::String &description, bool isAutosave) {
+	return Common::kWritingFailed;
+}
+
+bool Module::loadGameData(int scene) {
+	return Lostpilots::load(scene);
+}
+
+void Module::restartGame() {
+	Lostpilots::restartGame();
+}
+
+void Module::restartFromLoop() {
+	Lostpilots::restartGame();
+}
+
+void Module::freeGameLoader() {
+	Lostpilots::GameLoader_freeMem();
+}
+
+void Module::storeSettings() {
+	Lostpilots::storeVolumeToRegistry();
+}
+
+bool Module::updateEvents() {
+	return Lostpilots::updateEvents();
+}
+
+bool Module::updateDue(uint32 elapsed) {
+	return Lostpilots::updateDue(elapsed);
+}
+
+uint32 Module::frameMs() {
+	return g_frameMs;
+}
+
+void Module::updateCursorCommon() {
+	Lostpilots::updateCursorCommon();
+}
+
+void Module::closeModalObject() {
+	Lostpilots::modalClosed();
+}
+
+// the virtual screen of Ngi32 is 32 bit (ngiTuneDirectDraw 10001A80) whatever the host has
+Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
+	return Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
+}
+
+Scene *Module::createScene(int sceneId) {
+	return Lostpilots::createSceneObject(sceneId);
+}
+
+GameModule *createModule(NGIEngine *vm) {
+	return new Module(vm);
+}
+
+} // End of namespace Lostpilots
+
+} // End of namespace NGI

@@ -78,7 +78,7 @@ void updateCursorCommon() {
 	warning("STUB/untested: Lostpilots::updateCursorCommon");
 }
 
-void messageQueueCallback1(int par) {
+void messageQueueCallback1(MessageQueue *queue, int par) {
 	warning("STUB/untested: Lostpilots::messageQueueCallback1");
 }
 

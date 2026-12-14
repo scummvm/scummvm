@@ -174,9 +174,9 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	Common::Action *act;
 
 	// the Android build takes all keys itself (CDebugger reads words): map only the pointer
-	// pilot7 and popovich read the keyboard themselves (ESC, space, F12 and the cheat words)
+	// pilot7, popovich and lostpilots read the keyboard themselves (ESC, space, F12, cheats)
 	const Common::String gameId = ConfMan.get("gameid", target);
-	const bool ownKeys = gameId == "pilot7" || gameId == "popovich";
+	const bool ownKeys = gameId == "pilot7" || gameId == "popovich" || gameId == "lostpilots";
 	const Platform platform = parsePlatform(ConfMan.get("platform", target));
 	const bool androidKeys = ownKeys || platform == kPlatformAndroid || platform == kPlatformIOS;
 

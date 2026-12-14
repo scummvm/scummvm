@@ -50,6 +50,8 @@ public:
 	virtual bool doSetScene(const Entrance &entrance) = 0;
 	/** The game state may be saved now */
 	virtual bool canSaveGameState() = 0;
+	/** The game state may be loaded (the XML games of 2015 and later, the games that have saves) */
+	virtual bool canLoadGameState();
 	virtual Common::Error loadGameState(int slot) = 0;
 	virtual Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave) = 0;
 
