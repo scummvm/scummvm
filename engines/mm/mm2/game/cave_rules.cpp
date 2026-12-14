@@ -57,7 +57,7 @@ enum CavesField {
 
 };
 
-bool visitQuestLord(byte *state, byte lord, QuestVisit &visit) {
+bool visitQuestLord(byte *state, byte lord, const Data::ItemPrices &basePrices, QuestVisit &visit) {
 	visit = QuestVisit();
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
 	if (count < 0 || count > 8 || lord > 1) return false;
@@ -96,7 +96,7 @@ bool visitQuestLord(byte *state, byte lord, QuestVisit &visit) {
 		}
 		if (!hasItem || character[Data::kCondition] >= Data::kTerminalCondition) return false;
 		character[Data::kQuestTargetId] = 0;
-		const uint32 reward = uint32(READ_LE_UINT16(state + Data::itemRecordOffset(target) + Data::kItemBasePrice)) << 3;
+		const uint32 reward = basePrices[target] << 3;
 		WRITE_LE_UINT32(state + kQuestExperience, reward); WRITE_LE_UINT32(character + Data::kExperience, READ_LE_UINT32(character + Data::kExperience) + reward);
 		return true;
 	};

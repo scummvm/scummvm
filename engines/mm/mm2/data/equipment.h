@@ -31,6 +31,9 @@ enum ItemUseMode { kExplorationItem, kCombatItem };
 enum ItemUseResult { kNoItemPower, kNoItemCharges, kItemDepleted, kItemBoosted, kItemSpell };
 ItemUseResult activateItem(byte *state, byte *member, bool backpack, uint slot, ItemUseMode mode, byte &spell);
 
+static const uint kItemCount = 256;
+typedef uint32 ItemPrices[kItemCount];
+
 static const uint kItemRecordSize = 20;
 static const uint kItemRecordsOffset = 0x6960;
 
@@ -41,7 +44,7 @@ enum ItemField {
 	kItemAttributeBonus = 0x0e,
 	kItemUseEffect = 0x0f,
 	kItemDamageOrArmor = 0x10,
-	kItemBasePrice = 0x12
+	kDosItemBasePrice = 0x12
 };
 
 void applyItemAttributeBoost(byte *member, byte effect, byte attributes);

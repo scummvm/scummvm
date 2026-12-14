@@ -55,9 +55,9 @@ bool sharePartyGems(byte *resident, uint residentSize, uint16 recipient);
 
 bool sharePartyFood(byte *resident, uint residentSize, uint16 recipient);
 
-bool deductPartyGems(byte *resident, uint residentSize, uint16 cost, bool &paid);
+bool deductPartyGems(byte *resident, uint residentSize, uint32 cost, bool &paid);
 
-bool deductPartyFood(byte *resident, uint residentSize, byte cost, bool &paid);
+bool deductPartyFood(byte *resident, uint residentSize, uint32 cost, bool &paid);
 
 bool sharePartyGold(byte *resident, uint residentSize, uint16 recipient, bool &eligible);
 

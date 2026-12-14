@@ -302,7 +302,7 @@ void resetShopStock(byte *state) {
 	Common::copy(kShopStockData, kShopStockData + sizeof(kShopStockData), state + kWeaponStock);
 }
 
-bool prepareShopOffers(byte *state) {
+bool prepareShopOffers(byte *state, const Data::ItemPrices &basePrices) {
 	const byte *member = state + READ_LE_UINT16(state + kCustomerRecord);
 	const uint mode = READ_LE_UINT16(state + kShopAction);
 	byte ids[6], charges[6] = {}, attributes[6] = {};
@@ -333,7 +333,7 @@ bool prepareShopOffers(byte *state) {
 			byte bonus = attributes[i] & 0x3f;
 			if (mode == 6) prices[i] = bonus ? bonus * 100 : 10;
 			else {
-				prices[i] = READ_LE_UINT16(state + item + Data::kItemBasePrice);
+				prices[i] = basePrices[ids[i]];
 				if (bonus) { prices[i] <<= 1; --bonus; }
 				prices[i] += bonus * 1000;
 				const byte skills = member[Data::kSecondarySkillsPacked]; const bool merchant = (skills & 15) == Data::kSkillMerchant || (skills >> 4) == Data::kSkillMerchant;

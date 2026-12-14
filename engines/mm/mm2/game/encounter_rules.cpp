@@ -114,20 +114,20 @@ bool applyPartyRetreat(byte *resident, uint residentSize) {
 	return true;
 }
 
-bool resolveBribe(byte *resident, uint residentSize, uint16 amount,
+bool resolveBribe(byte *resident, uint residentSize, uint32 amount,
 		byte threshold, byte roll, uint16 &choice) {
 	if (!resident || residentSize < 0x10000 || choice < '1' || choice > '3')
 		return false;
 	if (!amount)
 		return true;
-	if (choice != '2' && byte(amount) < resident[Data::kEncounterMonsterIds]) {
+	if (choice != '2' && amount < resident[Data::kEncounterMonsterIds]) {
 		choice = 'A';
 		return true;
 	}
 	const uint16 preference = choice == '1' ? Data::kMonsterAcceptsFood : choice == '2' ? Data::kMonsterAcceptsGold : Data::kMonsterAcceptsGems;
 	bool paid = false;
 	if (resident[preference] && threshold <= roll) {
-		const bool valid = choice == '1' ? Data::deductPartyFood(resident, residentSize, byte(amount), paid) :
+		const bool valid = choice == '1' ? Data::deductPartyFood(resident, residentSize, amount, paid) :
 			choice == '2' ? Data::deductPartyGold(resident, residentSize, amount, paid) :
 			Data::deductPartyGems(resident, residentSize, amount, paid);
 		if (!valid)

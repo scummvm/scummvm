@@ -105,7 +105,7 @@ bool Caves::visitQuest(ScriptServices &services, byte lord) {
 	if (!Resources::loadMonsterRecords(_monsters)) return false;
 	state[Data::kAnimationFrameCommand] = 0xfd; state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap); services.drawServiceJunctions(); services.clearTrainingRegion(2);
 	Game::QuestVisit result;
-	if (!Game::visitQuestLord(state, lord, result) ||
+	if (!Game::visitQuestLord(state, lord, g_engine->resources().itemPrices(), result) ||
 			!Game::prepareQuestTargets(state, services.engine.playResidentState().size(), _monsters.data(), _monsters.size(), lord, result)) return false;
 	if (result.completion) {
 		drawTextAt(1, 18, "You have done everyone a great service"); drawTextAt(2, 19, "and you shall be rewarded. "); services.writeTrainingGold(result.completion); drawTextAt(9, 20, "  experience points!");

@@ -47,7 +47,7 @@ public:
 
 bool applyPartyRetreat(byte *resident, uint residentSize);
 
-bool resolveBribe(byte *resident, uint residentSize, uint16 amount,
+bool resolveBribe(byte *resident, uint residentSize, uint32 amount,
 			byte threshold, byte roll, uint16 &choice);
 
 bool finishLostParty(byte *resident, uint residentSize, PlayEncounterServices &services);

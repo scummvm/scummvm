@@ -23,6 +23,7 @@
 #define MM_MM2_GAME_TOWN_SERVICES_H
 
 #include "common/scummsys.h"
+#include "mm/mm2/data/equipment.h"
 
 namespace MM {
 namespace MM2 {
@@ -96,7 +97,7 @@ enum NewsResult { kNewsAvailable, kListenerUnfit, kTipTooCostly, kNoTip };
 bool askTavernNews(byte *state, byte *record, bool rumor, NewsResult &result, int16 &pair, uint32 &gold);
 
 void resetShopStock(byte *state);
-bool prepareShopOffers(byte *state);
+bool prepareShopOffers(byte *state, const Data::ItemPrices &basePrices);
 ShopResult tradeShopItem(byte *state, uint itemIndex);
 bool finishShopSale(byte *state, uint slot);
 CleanseResult cleanseSkills(byte *state, uint size, uint slot);
