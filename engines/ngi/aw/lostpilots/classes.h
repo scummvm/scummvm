@@ -2939,6 +2939,41 @@ public:
 class CAwBalance : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _idLeftPlatform = 0;		// +472
+	int _idRightPlatform = 0;		// +476
+	int _idLever = 0;			// +480
+	int _idLeft = 0;			// +484
+	int _idRight = 0;			// +488
+	CPhysicalObject *_leftPlatform = nullptr;	// +492
+	CPhysicalObject *_rightPlatform = nullptr;	// +496
+	CPhysicalObject *_lever = nullptr;		// +500
+	CPhysicalObject *_left = nullptr;		// +504
+	CPhysicalObject *_right = nullptr;		// +508
+	int _centerY = 0;			// +512
+	int _leftDelta = 0;			// +516
+	int _rightDelta = 0;			// +520
+	float _balanceFriction = 0.0f;	// +524
+	float _k = 0.0f;			// +528
+	float _mass = 0.0f;			// +532
+	float _minSpeed = 0.0f;		// +536
+	float _stopERP = 0.0f;		// +540
+	float _stopCFM = 0.0f;		// +544
+	int _sliderParamsUsed = 0;		// +548
+	CAnimatedObject _blLight;		// +552
+	CAnimatedObject _arrow;		// +880
+	Common::Array<CSerializable *> _lamps;	// +1208: the CObArray of lamps (data +1212, count +1216)
+	int _balanceFlags = 0;		// +1228
+	int _litLamps = 0;			// +1232
+	PhysJoint *_leftSlider = nullptr;	// +1236
+	int _idSnd = 0;			// +1240
+
+	void dampPlatform(CPhysicalObject *platform);	// CAwBalance_dampPlatform (473DD0)
+	void updateSound();				// CAwBalance_updateSound (473E50)
+	void setPlatformMass(PhysBody *body);		// CAwBalance_setPlatformMass (473F00)
+	void setJointParams(PhysJoint *joint);		// CAwBalance_setJointParams (473F90)
+	void updateLeverFrame();			// CAwBalance_updateLeverFrame (4747D0)
+	void updateContacts();				// CAwBalance_updateContacts (474810)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwBalance_vf5 (473520)
 	virtual int update(int ms); // CAwBalance_vf8 (473C90)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CAwBalance_vf9 (474620)

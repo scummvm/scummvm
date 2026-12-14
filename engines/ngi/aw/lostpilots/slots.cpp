@@ -33,54 +33,6 @@ int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
 	return AwDlgCreditsMenu_open(this, deleteOnClose, parent);
 }
 
-// CAwBalance_vf5 (473520)
-int CAwBalance::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CAwBalance::serialize (473520)");
-	return 0;
-}
-
-// CAwBalance_vf8 (473C90)
-int CAwBalance::update(int ms) {
-	warning("STUB/untested: CAwBalance::update (473C90)");
-	return 0;
-}
-
-// CAwBalance_vf9 (474620)
-int CAwBalance::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CAwBalance::debugDraw (474620)");
-	return 0;
-}
-
-// CAwBalance_vf13 (473FE0)
-int CAwBalance::postLoad() {
-	warning("STUB/untested: CAwBalance::postLoad (473FE0)");
-	return 0;
-}
-
-// CAwBalance_vf16 (4746A0)
-int CAwBalance::load() {
-	warning("STUB/untested: CAwBalance::load (4746A0)");
-	return 0;
-}
-
-// CAwBalance_vf17 (474700)
-int CAwBalance::unload() {
-	warning("STUB/untested: CAwBalance::unload (474700)");
-	return 0;
-}
-
-// CAwBalance_vf18 (474750)
-int CAwBalance::draw(void *screen, const WinPoint *offset) {
-	warning("STUB/untested: CAwBalance::draw (474750)");
-	return 0;
-}
-
-// CAwBalance_vf23 (473EC0)
-int CAwBalance::afterMove(int ms) {
-	warning("STUB/untested: CAwBalance::afterMove (473EC0)");
-	return 0;
-}
-
 // CPump_vf5 (476810)
 int CPump::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CPump::serialize (476810)");
