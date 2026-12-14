@@ -390,10 +390,10 @@ int CHero::land() {
 	}
 
 	if (_heroFlags & 1)
-		return startMovement(getMoveId(fast ? 86 : 84, 0));
+		return playMovement(getMoveId(fast ? 86 : 84, 0), 0);
 
 	if (_heroFlags & 2)
-		return startMovement(getMoveId(fast ? 87 : 85, 0));
+		return playMovement(getMoveId(fast ? 87 : 85, 0), 0);
 
 	return 0;
 }
