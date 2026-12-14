@@ -30,9 +30,35 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+bool RunawayEngine::playPirateMovie(uint number) {
+#ifdef USE_BINK
+	bool result;
+	{
+		Cutscene scene(*this);
+		result = scene.pirateMovie(number) || scene.skipped();
+	}
+	if (number == 27)
+		_audio.roomSound(kCabin);
+	return result;
+#else
+	return false;
+#endif
+}
+
 bool RunawayEngine::enterScene(uint entry) {
 #ifdef USE_BINK
 	switch (entry) {
+	case 5000:
+		return loadRoom(5010);
+	case 5100: case 5110: case 5080: {
+		_audio.stopRoomSound();
+		{
+			Cutscene scene(*this);
+			if (!scene.pirateFinale(entry) && !scene.skipped())
+				return false;
+		}
+		return shouldQuit() || enterScene(5081);
+	}
 	case 1000:
 		return loadRoom(1103);
 	case 0: case 9000: case 9020: case 9010:
@@ -138,7 +164,14 @@ void RunawayEngine::Cutscene::stopSpeech() {
 
 void RunawayEngine::Cutscene::startLine(uint line, byte color) {
 	// White and blue have different indices in the shared Runaway font.
-	_color = color == 12 ? 0 : color == 48 ? 31 : color;
+	switch (color) {
+	case 12: _color = 0; break;
+	case 47: _color = 29; break;
+	case 48: _color = 31; break;
+	case 51: _color = 33; break;
+	case 52: _color = 34; break;
+	default: _color = color; break;
+	}
 	const uint32 id = _scene * 10000U + line * 10;
 	debugC(2, kDebugScene, "Runaway 2: cutscene speech %u", id);
 	_vm._speechIndex = _audio.findLine(id);
@@ -187,7 +220,8 @@ bool RunawayEngine::Cutscene::openMovie(const char *clip) {
 		(_movie.getHeight() == kRunawayViewportHeight || _movie.getHeight() == _screen.h);
 }
 
-bool RunawayEngine::Cutscene::openFaces(const char *clip) {
+bool RunawayEngine::Cutscene::openFaces(const char *clip, uint stride) {
+	_faceStride = stride;
 	return playing() && _vm.openMovie(_faces, Common::String("DATAV") + clip) && _faces.getWidth() == _screen.w &&
 		_faces.getHeight() == kRunawayViewportHeight;
 }
@@ -200,6 +234,23 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 			effect(117);
 	} else if (_clip == "I14.001" && frame == 1843) {
 		effect(112, 255);
+	} else if (_clip == "E27.001" && frame == 1146) {
+		music(1, 128);
+		ambient(15, 153);
+	} else if (_clip == "E70.001") {
+		switch (frame) {
+		case 59: effect(120); break;
+		case 64: effect(121); break;
+		case 78: case 152: effect(125); break;
+		case 83: effect(124); break;
+		case 89: effect(126); break;
+		case 115: effect(127); break;
+		}
+	} else if (_clip == "E66.001") {
+		if (frame == 9) effect(100);
+		if (frame == 21) effect(110);
+	} else if (_clip == "E60.001" && frame == 1584) {
+		music(10, 102);
 	} else if (_clip == "E68.001" && frame == 1) {
 		effect(102);
 	} else if (_clip == "E68.002" && frame == 438) {
@@ -275,8 +326,8 @@ bool RunawayEngine::Cutscene::drawFace(uint pose, bool eyes, byte expression) {
 	const Common::Rect &rect = eyes ? _poses[pose].eyes : _poses[pose].mouth;
 	if (rect.isEmpty())
 		return true;
-	// Each portrait has 66 independently seekable frames, including blinks.
-	const uint index = pose * 66 + (expression < 66 ? expression : 0);
+	// The portrait strips include blink frames and, in E66, two padding frames.
+	const uint index = pose * _faceStride + (expression < _faceStride ? expression : 0);
 	if (index >= _faces.getFrameCount() || !_faces.seekToFrame(index))
 		return false;
 	const Graphics::Surface *face = _faces.decodeNextFrame();

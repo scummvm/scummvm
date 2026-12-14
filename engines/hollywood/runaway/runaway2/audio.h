@@ -57,6 +57,7 @@ public:
 private:
 	Audio::Mixer *_mixer;
 	const bool _demo;
+	bool _pirates = false;
 	int _musicTrack = -1;
 	uint32 _lineDuration = 0;
 	Common::File _text, _lipSync;

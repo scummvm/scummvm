@@ -29,7 +29,8 @@ namespace Runaway2 {
 
 enum SceneId {
 	kJungle = 1050, kCockpit = 1080, kBridge = 1090, kPlane = 1100, kQuicksand = 1110,
-	kRiver = 2030, kShelter = 2060, kOutside = 2070, kLookout = 2080
+	kRiver = 2030, kShelter = 2060, kOutside = 2070, kLookout = 2080,
+	kCabin = 5010, kBalcony = 5020, kPassage = 5030, kOffice = 5040, kTreasure = 5050, kGlobe = 5070
 };
 
 // Inventory numbers are local to each chapter.
@@ -38,7 +39,10 @@ enum Item {
 	kBinoculars, kGoggles, kBranch, kMonkey, kHairClip, kSlingshot, kTool, kMagnifier, kStrap,
 
 	kPhone = 1, kWallet, kSalmon, kClaw, kStick, kChainsaw, kMooseHead = 8, kAntlers,
-	kBottle = 14, kKnife, kOilCan, kFirewood = 18, kBleach = 20
+	kBottle = 14, kKnife, kOilCan, kFirewood = 18, kBleach = 20,
+
+	kGrog = 1, kSeeds, kNail, kPaperweight, kLetterOpener, kCertificate, kBoard, kIdol,
+	kDemonDog, kDragonTongue, kVoucher, kFunnel, kSoap
 };
 
 enum Flag {
@@ -59,7 +63,23 @@ enum Flag {
 	kEnteredJungle, kTriedLeftPath, kTookRightPath, kSearchedHatch, kSawBag, kNeedHandle, kPlacedLens,
 	kEnteredQuicksand, kSlipped, kSprayed, kAttacked, kAttackedAgain, kCrossed, kUpperLevel,
 	kSawGoggles, kTookGoggles, kSawLedge, kUsedPuppy, kTriedWater, kCaughtMonkey, kJumped,
-	kEnteredBridge, kReadSign, kFlagCount
+	kEnteredBridge, kReadSign, kChapterOneFlagCount,
+
+	kFullGrog = kChapterOneFlagCount, kSignedCertificate, kFiveSeeds, kTwoNails, kCleanDog,
+	kSawBalcony, kFree, kLeftCabin, kTookGrog, kTookWeight, kTookOpener, kDrawersOpen, kOpenedDrawers,
+	kReadPapers, kTookCertificate, kFedParrot, kTriedGlobe, kSawSwords, kLookedCloser, kTriedSwords,
+	kSawMaps, kMetCamille, kFlask, kMetParrot, kFoundNail, kLoadedDragon, kSawSword, kSawVase,
+	kSpat, kMetGuard, kRemovedNail, kSawShackles, kAskedCamille, kAskedParrot, kCamilleStory,
+	kAskedShip, kAskedCrew, kAskedBeacon, kParrotPrompts, kDoorOpen, kGlobeAngle, kGuessedCode, kWrongTurn,
+	kVisitedBalcony, kSawWindow, kSill, kPiratesGone, kSawDinghy, kSeedPile, kTriedSill, kSawSea,
+	kSawPirates, kTriedJump, kGuardGone, kNeedSoap, kSawStairs, kTriedStairs, kTrap, kSawCask,
+	kSoapyWater, kWeightInPassage, kTriedBoard, kWedgedTrap, kGuardReply,
+	kMetHound, kSawNotice, kAskedGrog, kPassedTests, kShowedDog, kGaveIdol, kPassedQuiz,
+	kHeardRules, kHoundGreeting, kAskedDuties, kAskedTests,
+	kPassedFirstQuestion, kPassedSecondQuestion, kPassedThirdQuestion, kSawCabinet, kSearchedCabinet,
+	kReadNotice, kNeedCertificate,
+	kVisitedHold, kTookIdol, kGallery, kSawFunnel, kLootedHold, kPortraits,
+	kGlobeStep, kFlagCount
 };
 
 struct Hotspot {
@@ -107,6 +127,8 @@ struct Room {
 
 extern const Room kScene1050, kScene1080, kScene1090, kScene1100, kScene1110;
 extern const Room kScene2030, kScene2060, kScene2070, kScene2080;
+extern const Hotspot kOpenCabinDoor;
+extern const Room kScene5010, kScene5020, kScene5030, kScene5040, kScene5050, kScene5070;
 const Room *findRoom(uint entry);
 
 } // End of namespace Runaway2

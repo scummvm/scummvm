@@ -39,6 +39,8 @@ public:
 	bool logos();
 	bool intro(uint entry);
 	bool chat(bool interlude);
+	bool pirateMovie(uint number);
+	bool pirateFinale(uint entry);
 	bool ending();
 	bool epilogue(uint entry);
 
@@ -67,7 +69,7 @@ private:
 	void effect(uint sample, byte volume = 128, bool loop = false);
 
 	bool openMovie(const char *clip);
-	bool openFaces(const char *clip);
+	bool openFaces(const char *clip, uint stride = 66);
 	bool play(uint first, uint last, const Cue *cues = nullptr, uint count = 0);
 	bool closeUp(uint frame, uint line, uint pose);
 	bool drawFace(uint pose, bool eyes, byte expression);
@@ -79,6 +81,9 @@ private:
 	void background(int camera = 0);
 	void layer(uint chunk, uint frame = 0, int x = 0);
 
+	bool attack();
+	bool dream();
+	bool laboratory();
 	bool airport();
 	bool flight();
 	bool finale();
@@ -100,6 +105,7 @@ private:
 	Video::BinkDecoder _movie, _faces;
 	Common::String _clip;
 	const Face *_poses = nullptr;
+	uint _faceStride = 0;
 	ChunkArchive _archive;
 	Graphics::ManagedSurface _background;
 	Common::Array<RoomGraphic> _layers;

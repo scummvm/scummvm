@@ -57,9 +57,18 @@ bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array
 	return true;
 }
 
+static uint turtleSpriteChunkCount(uint set) {
+	switch (set) {
+	case 1: return 203;
+	case 2: return 406;
+	case 5: return 202;
+	default: return 0;
+	}
+}
+
 bool RunawayActor::loadTurtle(uint set, uint base) {
 	Common::File file;
-	const uint count = set == 1 ? 203 : 406;
+	const uint count = turtleSpriteChunkCount(set);
 	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", set))) || file.readUint32LE() != count * 4)
 		return false;
 	_turtleSet = set;
@@ -105,7 +114,7 @@ bool RunawayActor::loadTurtleAction(byte facing, uint action, Common::Array<byte
 		return false;
 	const uint chunk = _loadedModel + 17 + 2 * (directions[facing] * 7 + action - 1);
 	Common::File file;
-	const uint count = _turtleSet == 1 ? 203 : 406;
+	const uint count = turtleSpriteChunkCount(_turtleSet);
 	if (!file.open(Common::Path(Common::String::format("RESOURCE.SP%u", _turtleSet))) || file.readUint32LE() != count * 4 ||
 			!readRunawayIndexedChunk(file, 4, count, chunk, descriptors) || descriptors.size() != 100 * 32 ||
 			!readRunawayIndexedChunk(file, 4, count, chunk + 1, bank))

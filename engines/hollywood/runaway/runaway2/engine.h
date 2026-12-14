@@ -58,13 +58,19 @@ public:
 	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
 
 	void say(uint row, uint variant = 0);
-	void reply(uint row, uint variant = 0);
+	void reply(uint row, uint variant = 0, byte color = 0);
+	void receive(Item item, uint row, uint variant, uint pose = 0);
+	void checkPirateTests();
+	void background(uint chunk) { _commands.push({kBackground, chunk}); }
+	void globeLine(uint variant) { _commands.push({kSay, 50118000 + variant * 10}); }
 	void sayGlobal(uint row, uint variant = 0);
 	void approach(int x, int y, byte facing);
 	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
 	void effect(uint sample);
+	void delay(uint ms) { _commands.push({kDelay, ms}); }
+	Common::Point position() const { return _position; }
 	void changeFlag(Flag id, byte value = 1);
 	void sendWazowskiFishing();
 	void setRoomTimer(uint32 duration) { _roomTimer = duration; }
@@ -82,8 +88,8 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
-	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kSetFlag,
-		kShowItem, kHideItem, kRemoveItem, kPosition, kRoomSound, kFinish };
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kDelay, kSetFlag,
+		kShowItem, kHideItem, kRemoveItem, kPosition, kBackground, kRoomSound, kFinish };
 	enum { kReachAnimation = 0xff };
 	struct Command {
 		CommandType type;
@@ -93,6 +99,39 @@ private:
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
+	bool chapterSix() const { return _room && _room->id >= kCabin; }
+	void enterChapterSix(uint entry);
+	void drawChapterSix();
+	void enterCabin(uint entry);
+	void enterBalcony(uint entry);
+	void enterPassage(uint entry);
+	void enterOffice();
+	void enterTreasure();
+	void drawCabin();
+	void drawBalcony();
+	void drawPassage();
+	void advanceSword();
+	void drawOffice();
+	void drawTreasure();
+	bool loadGlobeFrames();
+	void drawGlobe();
+	bool loadBackground(uint chunk);
+	void setTreasureLevel();
+	byte _treasureZones[256] = {};
+	uint _backgroundChunk = 0;
+	byte chapterSixHotspot(byte id) const;
+	const char *chapterSixCaption(byte id, bool use) const;
+	const char *chapterSixItem(byte id) const;
+	uint chapterSixFrame(byte id) const;
+	void inspectChapterSix(Item item);
+	void combineChapterSix(Item first, Item second);
+	void beginPirateDialogue(uint variant);
+	void choosePirateTopic(const Topic &topic);
+	void talkToHound(const Topic &topic);
+	void pirateCrossing(const Topic &topic);
+	void enableQuestion(uint question, bool enabled = true);
+	void talkInCabin(const Topic &topic);
+	bool playPirateMovie(uint number);
 	void enterPlane(uint entry);
 	void enterJungle(uint entry);
 	void enterCockpit(uint entry);
@@ -112,6 +151,7 @@ private:
 	void inspectChapterOne(Item item);
 	void combineChapterOne(Item first, Item second);
 	bool loadUI();
+	uint portraitBank() const { return _demo ? 184 : chapterSix() ? 248 : 168; }
 	bool loadGraphics();
 	void enter(uint entry);
 	void walk(Common::Point target, byte facing, bool scripted = false);
@@ -196,15 +236,17 @@ private:
 	Common::Error _error = Common::kNoError;
 	int _speechIndex = -1;
 	bool _npcSpeaking = false;
+	byte _speechColor = 0;
 	uint _animation = 0, _animationFrame = 0, _animationLast = 0;
 	uint _heldAnimation = 0, _heldFrame = 0;
 	bool _reverseAnimation = false;
-	uint32 _animationTick = 0, _roomTimer = 0;
+	uint32 _animationTick = 0, _roomTimer = 0, _commandDelay = 0;
 	uint32 _speechStart = 0, _speechEnd = 0, _lastTick = 0, _roomTime = 0;
 	Common::U32String _subtitle;
 	bool _dialogue = false;
 	byte _page = 0;
-	uint32 _available = 0;
+	Common::Array<byte> _available;
+	byte _crossedPirates = 0, _crossingTime = 0;
 	Common::Array<uint> _choices;
 	Common::Array<Common::Array<Common::U32String> > _choiceLines;
 	Common::Array<Common::Rect> _choiceRects;

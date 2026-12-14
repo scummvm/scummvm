@@ -45,7 +45,7 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	if (!canSaveGameStateCurrently())
 		return Common::kWritingFailed;
 	stream->writeUint32BE(MKTAG('R', 'A', '2', 'S'));
-	stream->writeByte(_demo ? 1 : 2);
+	stream->writeByte(_demo ? 1 : chapterSix() ? 3 : 2);
 	stream->writeUint16LE(_entry);
 	stream->writeSint16LE(_position.x);
 	stream->writeSint16LE(_position.y);
@@ -58,15 +58,18 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	stream->write(_items.data(), _items.size());
 	if (_demo)
 		stream->write(_flags, kDemoFlagCount);
+	else if (chapterSix())
+		stream->write(_flags + kChapterOneFlagCount, kFlagCount - kChapterOneFlagCount);
 	else
-		stream->write(_flags + kDemoFlagCount, kFlagCount - kDemoFlagCount);
+		stream->write(_flags + kDemoFlagCount, kChapterOneFlagCount - kDemoFlagCount);
 	stream->writeUint32LE(_roomTimer);
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
 }
 
 Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) {
-	if (stream->readUint32BE() != MKTAG('R', 'A', '2', 'S') || stream->readByte() != (_demo ? 1 : 2))
+	if (stream->readUint32BE() != MKTAG('R', 'A', '2', 'S'))
 		return Common::kReadingFailed;
+	const byte version = stream->readByte();
 	const uint entry = stream->readUint16LE();
 	const Room *room = findRoom(entry);
 	Common::Point position, camera;
@@ -76,8 +79,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	camera.y = stream->readSint16LE();
 	const byte facing = stream->readByte(), selected = stream->readByte(), inventory = stream->readByte();
 	const uint count = stream->readByte();
-	const uint lastItem = _demo ? kBleach : kStrap;
-	if (!room || _demo != (entry >= 2000) ||
+	const bool pirates = entry >= kCabin;
+	const uint lastItem = _demo ? kBleach : pirates ? kSoap : kStrap;
+	if (!room || _demo != (entry >= 2000 && entry < 3000) || version != (_demo ? 1 : pirates ? 3 : 2) ||
 			position.x < 0 || position.x >= (int)room->width || position.y < 0 || position.y >= (int)room->height ||
 			camera.x < room->cameraLimits.left || camera.x > room->cameraLimits.right ||
 			camera.y < room->cameraLimits.top || camera.y > room->cameraLimits.bottom || facing >= 8 || inventory > 1 || count > lastItem)
@@ -86,14 +90,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	uint32 seen = 0;
 	for (uint i = 0; i < count; ++i) {
 		const byte item = stream->readByte();
-		if (item > lastItem || !*itemName(item) || (seen & (1U << item)))
+		if (!item || item > lastItem || (_demo && !*itemName(item)) || (seen & (1U << item)))
 			return Common::kReadingFailed;
 		seen |= 1U << item;
 		items.push_back(item);
 	}
 	byte flags[kFlagCount] = {};
-	const uint firstFlag = _demo ? 0 : kDemoFlagCount;
-	const uint flagCount = _demo ? kDemoFlagCount : kFlagCount - kDemoFlagCount;
+	const uint firstFlag = _demo ? 0 : pirates ? kChapterOneFlagCount : kDemoFlagCount;
+	const uint flagCount = (_demo ? kDemoFlagCount : pirates ? kFlagCount : kChapterOneFlagCount) - firstFlag;
 	if (selected > lastItem || (selected && !(seen & (1U << selected))) ||
 			stream->read(flags + firstFlag, flagCount) != flagCount)
 		return Common::kReadingFailed;
@@ -101,7 +105,15 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	if (roomTimer > (_demo ? 44000U : 30000U) || stream->err() || stream->eos())
 		return Common::kReadingFailed;
 	for (uint i = 0; i < ARRAYSIZE(flags); ++i) {
-		const byte maximum = i == kLeverPulls ? 5 : i == kLeverSlips ? 2 : 1;
+		byte maximum = 1;
+		switch (i) {
+		case kLeverPulls: case kFedParrot: maximum = 5; break;
+		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
+		case kHoundGreeting: case kSeedPile: case kGlobeStep: maximum = 3; break;
+		case kGlobeAngle: maximum = 35; break;
+		case kPortraits: maximum = 63; break;
+		default: break;
+		}
 		if (flags[i] > maximum)
 			return Common::kReadingFailed;
 	}

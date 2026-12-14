@@ -60,10 +60,10 @@ bool RunawayEngine::loadUI() {
 			!readRunawayIndexedChunk(file, 24, 312, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 312, 126, metrics) ||
 			!_font.loadTurtleDemo(Common::move(pixels), metrics) ||
-			!readRunawayIndexedChunk(file, 24, 312, _demo ? 114 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
-			!readRunawayIndexedChunk(file, 24, 312, _demo ? 143 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
+			!readRunawayIndexedChunk(file, 24, 312, _demo ? 114 : chapterSix() ? 117 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
+			!readRunawayIndexedChunk(file, 24, 312, _demo ? 143 : chapterSix() ? 145 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;
-	if (!_icons.loadInterface(file, _demo ? 192 : 176) || !_portrait.loadInterface(file, _demo ? 184 : 168) || !_buttons.load(file))
+	if (!_icons.loadInterface(file, portraitBank() + 8) || !_portrait.loadInterface(file, portraitBank()) || !_buttons.load(file))
 		return false;
 	_cursor.create(60, 60, _screen.format);
 	return true;
@@ -129,7 +129,7 @@ Common::Error RunawayEngine::run() {
 					click(_mouse, true);
 					break;
 				case kToggleInventory:
-					if (canSaveGameStateCurrently()) {
+					if (canSaveGameStateCurrently() && _room->id != kGlobe) {
 						_inventory = !_inventory;
 						_alternate = false;
 					}
@@ -138,12 +138,14 @@ Common::Error RunawayEngine::run() {
 					_menuRequested = true;
 					break;
 				case kCancelAction:
-					if (!_demo && !flag(kEnteredPlane)) {
+					if (!_demo && !chapterSix() && !flag(kEnteredPlane)) {
 						skipChapterOneIntro();
 						break;
 					}
 					if (_speechIndex >= 0)
 						advanceSpeech();
+					else if (_commandDelay)
+						_commandDelay = 0;
 					else if ((_inventory || _selected) && !_shownItem) {
 						_inventory = false;
 						_selected = 0;
@@ -152,7 +154,7 @@ Common::Error RunawayEngine::run() {
 					break;
 				case kScrollStart:
 				case kScrollEnd: {
-					if (canSaveGameStateCurrently() && !_inventory)
+					if (canSaveGameStateCurrently() && !_inventory && (_room->id != kCabin || flag(kFree)))
 						_camera.x = event.customType == kScrollStart ? _room->cameraLimits.left : _room->cameraLimits.right;
 					break;
 				}
@@ -178,8 +180,17 @@ void RunawayEngine::say(uint row, uint variant) {
 	_commands.push({kSay, _room->id * 10000U + row * 1000 + variant * 10});
 }
 
-void RunawayEngine::reply(uint row, uint variant) {
-	_commands.push({kReply, _room->id * 10000U + row * 1000 + variant * 10});
+void RunawayEngine::reply(uint row, uint variant, byte color) {
+	if (!color) {
+		switch (_room->id) {
+		case kCabin: color = row == 95 ? 22 : 29; break;
+		case kPassage: color = 34; break;
+		case kOffice: color = 32; break;
+		case kShelter: color = 29; break;
+		default: color = 21; break;
+		}
+	}
+	_commands.push({kReply, _room->id * 10000U + row * 1000 + variant * 10, color});
 }
 
 void RunawayEngine::approach(int x, int y, byte facing) {
@@ -277,6 +288,7 @@ void RunawayEngine::nextCommand() {
 		case kSay:
 		case kReply:
 			_npcSpeaking = cmd.type == kReply;
+			_speechColor = cmd.x;
 			_speechIndex = _audio.findLine(cmd.value);
 			if (startLine()) {
 				debugC(2, kDebugScene, "Runaway 2: speech %u, sample %d", cmd.value, _speechIndex);
@@ -291,16 +303,30 @@ void RunawayEngine::nextCommand() {
 		case kEffect:
 			_audio.playEffect(cmd.value);
 			break;
+		case kDelay:
+			_commandDelay = cmd.value;
+			return;
 		case kSetFlag:
 			setFlag((Flag)cmd.value, cmd.x);
 			if (cmd.value == kUpperLevel)
 				setQuicksandLevel(cmd.x != 0);
+			if (cmd.value == kGallery || cmd.value == kLootedHold)
+				setTreasureLevel();
+			if (cmd.value == kGlobeAngle && !loadGlobeFrames()) {
+				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 globe animation");
+				return;
+			}
 			break;
 		case kWalk:
 			_heldAnimation = 0;
 			walk(Common::Point(cmd.x, cmd.y), cmd.value, true);
 			if (_walk.active())
 				return;
+			break;
+		case kBackground:
+			_heldAnimation = 0;
+			if (!loadBackground(cmd.value))
+				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 background");
 			break;
 		case kPosition:
 			_heldAnimation = 0;
@@ -314,7 +340,7 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kShowItem: {
 			Common::File file;
-			if (!_itemZoom.frameCount() && (!file.open("RESOURCE.000") || !_itemZoom.loadInterface(file, _demo ? 196 : 180))) {
+			if (!_itemZoom.frameCount() && (!file.open("RESOURCE.000") || !_itemZoom.loadInterface(file, portraitBank() + 12))) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 inventory close-up");
 				return;
 			}
@@ -374,7 +400,7 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kMovie:
 			_inMovie = true;
-			if (!playMovie(cmd.value))
+			if (!(chapterSix() ? playPirateMovie(cmd.value) : playMovie(cmd.value)))
 				_error = Common::Error(Common::kReadingFailed, "Cannot play a Runaway 2 movie");
 			_inMovie = false;
 			_lastTick = _system->getMillis();
@@ -413,6 +439,7 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 			_npcTalking = false;
 		switch (_room->id) {
 		case kShelter: advanceJoshua(); break;
+		case kPassage: advanceSword(); break;
 		case kLookout:
 			if (!flag(kWazowskiAway) && _animation != 47 && _heldAnimation != 47)
 				advanceWazowski();
@@ -473,10 +500,22 @@ void RunawayEngine::update(uint32 now) {
 	}
 	if (_room->id == kQuicksand && _animation == 10)
 		_camera.y = _animationFrame * 400 / 61;
-	if (!_walk.active() && !_animation && !_zoomDirection && _speechIndex < 0 && !_dialogue)
+	_commandDelay -= MIN<uint32>(_commandDelay, elapsed);
+	if (!_walk.active() && !_animation && !_zoomDirection && _speechIndex < 0 && !_dialogue && !_commandDelay)
 		nextCommand();
 	if (_commands.empty() && _speechIndex < 0 && !_animation)
 		_heldAnimation = 0;
+	// Keep the balcony camera raised through the spoken parts of the bottle sequence.
+	if (_room->id == kBalcony) {
+		const uint anim = _animation ? _animation : _heldAnimation;
+		const int frame = _animation ? _animationFrame : _heldFrame;
+		if (anim == 8 && frame >= 81 && frame <= 109)
+			_camera.y = 260 - 250 * (frame - 81) / 28;
+		else if (anim == 8 && frame > 109 && frame <= 136)
+			_camera.y = 10 + 250 * (frame - 109) / 27;
+		else
+			_camera.y = anim == 40 ? 10 : 260;
+	}
 	if (canSaveGameStateCurrently() && !_inventory) {
 		if (_room->id == kLookout && flag(kWazowskiAway) && !flag(kBearGone)) {
 			if (elapsed >= _roomTimer) {
@@ -492,9 +531,11 @@ void RunawayEngine::update(uint32 now) {
 		int direction = (int)_scrollRight - (int)_scrollLeft;
 		if (!direction && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight)
 			direction = _mouse.x < 24 ? -1 : _mouse.x >= kRunawayScreenWidth - 24 ? 1 : 0;
-		_camera.x = CLIP<int>(_camera.x + direction * MAX<int>(1, elapsed / 2), _room->cameraLimits.left, _room->cameraLimits.right);
+		if (_room->id != kCabin || flag(kFree))
+			_camera.x = CLIP<int>(_camera.x + direction * MAX<int>(1, elapsed / 2), _room->cameraLimits.left, _room->cameraLimits.right);
 	}
-	const bool idle = canSaveGameStateCurrently() && !_inventory && _room->id != kCockpit;
+	const bool idle = canSaveGameStateCurrently() && !_inventory && _room->id != kCockpit &&
+		_room->id != kGlobe && (_room->id != kCabin || flag(kFree));
 	_idleHead.update(_roomTime, idle && !_idleBody.active(), _random, RunawayIdleHead::kTurtleDemo);
 	_bodyIdle = _idleBody.update(_roomTime, idle, _idleHead.centered(), _facing, _actor, _random);
 	const byte hovered = hotspotAt(_mouse);
