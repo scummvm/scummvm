@@ -391,7 +391,8 @@ void vrtPutText(const FontInfo *info, const char *text, int x, int y) {
 	}
 
 	// the screen shows what a drawing call changed
-	if (x > first)
+	// guard: a text that starts beyond the right edge has nothing to show
+	if (MIN(x, right + 1) > first)
 		g_ngi->presentRect(first, y, MIN(x, right + 1) - first, info->_height);
 }
 
