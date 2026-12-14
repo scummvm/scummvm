@@ -382,8 +382,9 @@ void sceneHandler09_checkHangerCollide() {
 				int x1 = newx + g_vars->scene09_hangerOffsets[j].x;
 				int y1 = ball->pivotY() + g_vars->scene09_hangerOffsets[j].y;
 
-				// Check 2 pixels to compensate cord width (the copies of the hanger have no pixel data)
-				if (g_vars->scene09_hangers[i]->ani->hit(x1, y1) && g_vars->scene09_hangers[i]->ani->hit(x1 + 10, y1)) {
+				uint32 pixel = 0;
+
+				if (g_vars->scene09_hangers[i]->ani->getPixelAtPos(x1, y1, &pixel, false) && pixel) {
 					sceneHandler09_ballExplode(b);
 					exploded = true;
 					break;

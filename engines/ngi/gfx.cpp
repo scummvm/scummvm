@@ -200,7 +200,7 @@ bool PictureObject::load(MfcArchive &file, bool bigPicture) {
 
 	int count = file.readUint16LE();
 
-	if (count > 0) {
+	for (int i = 0; i < count; i++) {
 		_pictureObject2List.push_back(VisibleObject());
 		_pictureObject2List.back().load(file);
 	}
@@ -1525,8 +1525,9 @@ const Bitmap *Texture::getPixelData() {
 }
 
 void Texture::render(int x, int y, int style, int angle) {
-	int x1 = x;
-	int y1 = y;
+	// Texture_render (43EBF0): the own position stands in for -1
+	int x1 = g_ngi->_gameVersion < 201501 ? _x : x;
+	int y1 = g_ngi->_gameVersion < 201501 ? _y : y;
 
 	debugC(7, kDebugDrawing, "Texture::render(%d, %d, %d, %d) (%s)", x, y, style, angle, _memfilename.toString().c_str());
 
@@ -1624,9 +1625,14 @@ void Texture::setPaletteData(const Palette &pal) {
 
 void Texture::copyMemoryObject2(Texture &src) {
 	if (_width == src._width && _height == src._height) {
+		// the default Texture of the exe (43E2B0) owns a MemoryObject2 already
+		if (!_memoryObject2 && src._memoryObject2 && g_ngi->_gameVersion < 200408)
+			_memoryObject2.reset(new MemoryObject2);
+
 		if (src._memoryObject2 && src._memoryObject2->_rows && _memoryObject2) {
-			byte *data = loadData();
-			_memoryObject2->copyData(data, _dataSize);
+			// Texture_copyMemoryObject2 (442E60): the data of the source
+			byte *data = src._memoryObject2->loadData();
+			_memoryObject2->copyData(data, src._memoryObject2->_dataSize);
 			setAOIDs();
 		}
 	}
