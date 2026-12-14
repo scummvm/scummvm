@@ -34,6 +34,24 @@ namespace NGI {
 
 namespace Lostpilots {
 
+/** The format of texels and screen: the one of the blit code of ScummVM */
+inline Graphics::PixelFormat dxFormat() {
+	return Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0);
+}
+
+/** A D3DCOLOR 0xAARRGGBB as a texel */
+inline uint32 dxTexelFromColor(uint32 color) {
+	return (color << 8) | (color >> 24);
+}
+
+inline byte dxTexelAlpha(uint32 texel) {
+	return texel & 0xFF;
+}
+
+inline uint32 dxTexelSetAlpha(uint32 texel, uint32 alpha) {
+	return (texel & 0xFFFFFF00) | (alpha & 0xFF);
+}
+
 /** A Direct3D 8 texture of the exe: A8R8G8B8, size as created (powers of two for tiles) */
 struct DxTexture {
 	int _width = 0;

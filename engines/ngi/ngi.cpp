@@ -535,6 +535,7 @@ Common::Error NGIEngine::initScreen(int width, int height) {
 		vrtBind16();
 	}
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
+	_game->screenCreated();
 	if (_gameVersion >= 202104 && usesXMLProject()) {
 		// the texture sizes of the project are needed (CRender::Init is part of CGame::Create)
 		if (!_gameProject && _gameLoader)

@@ -104,6 +104,8 @@ public:
 	virtual void updateScrollSpeed() {}
 	/** The format of the virtual screen (the format of the host is the default) */
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
+	/** The virtual screen is created */
+	virtual void screenCreated() {}
 	/** Present area of the virtual screen with a conversion of the game; false: the engine converts */
 	virtual bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host);
 	/** The 32 bit pictures are blitted with the arithmetic of the Ngi32 DLL (vrtPutDib) */

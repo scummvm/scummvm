@@ -233,9 +233,12 @@ int CAwDynamicDxPicture::load() {
 
 	DxTexturePtr texture(new DxTexture(roundUpPowerOfTwo(width), roundUpPowerOfTwo(height)));
 
+	// D3DCOLOR 0xAARRGGBB to the texture format
+	const uint32 texel = dxTexelFromColor(_fillColor);
+
 	for (int y = 0; y < height; y++) {
 		for (int x = 0; x < width; x++)
-			texture->_pixels[y * texture->_width + x] = _fillColor;
+			texture->_pixels[y * texture->_width + x] = texel;
 	}
 
 	_texture = texture;
@@ -283,8 +286,11 @@ bool CAwDynamicDxPicture::setAlpha(byte alpha) {
 	if (!_texture)
 		return false;
 
-	for (uint i = 0; i < _texture->_pixels.size(); i++)
-		_texture->_pixels[i] = ((uint32)alpha << 24) | (_texture->_pixels[i] & 0xFFFFFF);
+	uint32 *pixels = _texture->_pixels.data();
+	const uint count = _texture->_pixels.size();
+
+	for (uint i = 0; i < count; i++)
+		pixels[i] = dxTexelSetAlpha(pixels[i], alpha);
 
 	return true;
 }

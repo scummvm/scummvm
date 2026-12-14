@@ -28,13 +28,14 @@
 #include "ngi/ngi.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/aw/lostpilots/framework.h"
+#include "ngi/aw/lostpilots/render.h"
 
 namespace NGI {
 
 namespace Lostpilots {
 
 // The textures of the D3D pictures are TGA files in the .nl packs (D3DXCreateTextureFromFile);
-// the pixels are 0xAARRGGBB, the format of the decoded pictures of the engine
+// the pixels have the format of the screen
 Graphics::ManagedSurface *loadTga(Common::SeekableReadStream &stream) {
 	Image::TGADecoder decoder;
 
@@ -43,7 +44,7 @@ Graphics::ManagedSurface *loadTga(Common::SeekableReadStream &stream) {
 		return nullptr;
 	}
 
-	const Graphics::PixelFormat format(4, 8, 8, 8, 8, 16, 8, 0, 24);
+	const Graphics::PixelFormat format = dxFormat();
 	const Graphics::Surface *source = decoder.getSurface();
 	Graphics::Surface *converted = source->convertTo(format, decoder.hasPalette() ? decoder.getPalette().data() : nullptr,
 			decoder.hasPalette() ? decoder.getPalette().size() : 0);

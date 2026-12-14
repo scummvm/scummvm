@@ -54,6 +54,7 @@ public:
 	void updateCursorCommon() override;
 	void closeModalObject() override;
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
+	void screenCreated() override;
 	bool updateScreen(uint32 elapsed) override;
 	bool cullsSilentSounds() override { return true; }
 	bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) override;

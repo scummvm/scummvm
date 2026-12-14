@@ -117,6 +117,8 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 	const int texWidth = texture._width;
 	const int texHeight = texture._height;
 	const uint32 *pixels = texture._pixels.data();
+	// the texels have the format of the screen: alpha, red, green, blue
+	const int texelShifts[4] = { 0, 24, 16, 8 };
 	bool flatDiffuse = true;
 
 	for (int i = 0; i < 4; i++) {
@@ -177,7 +179,7 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 					                lc * ((c._diffuse >> shift) & 0xFF) + 0.5);
 				}
 
-				channels[i] = (uint)(((texel >> shift) & 0xFF) * diffuse / 255);
+				channels[i] = (uint)(((texel >> texelShifts[i]) & 0xFF) * diffuse / 255);
 			}
 
 			// SRCALPHA, INVSRCALPHA: a transparent texel leaves the pixel as it is
@@ -214,6 +216,123 @@ void drawTriangle(Graphics::ManagedSurface &screen, const DxTexture &texture, co
 
 } // End of anonymous namespace
 
+namespace {
+
+// A strip made by dxQuad() with one diffuse colour and the texture used once: the pixels of the
+// rectangle (pixel centres at integer coordinates, left and top edge in) go to the blit code of
+// ScummVM. Returns false when the quad needs the triangle fill.
+bool drawQuadBlit(Graphics::ManagedSurface &screen, const DxTexture &texture, const DxVertex *v) {
+	const float x0 = v[1]._x;
+	const float x1 = v[2]._x;
+	const float y0 = v[1]._y;
+	const float y1 = v[0]._y;
+	const float u0 = v[1]._u;
+	const float u1 = v[2]._u;
+	const float v0 = v[1]._v;
+	const float v1 = v[0]._v;
+
+	if (v[0]._x != x0 || v[3]._x != x1 || v[2]._y != y1 || v[3]._y != y0 || v[0]._u != u0 || v[3]._u != u1 ||
+	    v[0]._v != v1 || v[2]._v != v1 || v[3]._v != v0 || v[2]._u != u1 || v[3]._v != v0)
+		return false;
+
+	if (x1 <= x0 || y1 <= y0 || u0 < 0.0f || v0 < 0.0f || u1 > 1.0f || v1 > 1.0f || u1 <= u0 || v1 <= v0)
+		return false;
+
+	for (int i = 1; i < 4; i++) {
+		if (v[i]._diffuse != v[0]._diffuse)
+			return false;
+	}
+
+	const int dx0 = (int)ceil(x0);
+	const int dx1 = (int)ceil(x1);
+	const int dy0 = (int)ceil(y0);
+	const int dy1 = (int)ceil(y1);
+
+	if (dx1 <= dx0 || dy1 <= dy0)
+		return true;
+
+	// the texel of every column and row (point sampling), as runs that step one texel per pixel
+	struct Run {
+		int _dest;
+		int _src;
+		int _length;
+	};
+
+	Common::Array<Run> columns, rows;
+
+	for (int pass = 0; pass < 2; pass++) {
+		const int d0 = pass ? dy0 : dx0;
+		const int d1 = pass ? dy1 : dx1;
+		const float p0 = pass ? y0 : x0;
+		const float p1 = pass ? y1 : x1;
+		const float t0 = pass ? v0 : u0;
+		const float t1 = pass ? v1 : u1;
+		const int size = pass ? texture._height : texture._width;
+		const int limit = pass ? screen.h : screen.w;
+		Common::Array<Run> &runs = pass ? rows : columns;
+
+		for (int d = MAX(d0, 0); d < MIN(d1, limit); d++) {
+			const int t = (int)floor((t0 + (d - p0) / (p1 - p0) * (t1 - t0)) * size);
+
+			if (t < 0 || t >= size)
+				return false;
+
+			if (!runs.empty() && runs.back()._src + runs.back()._length == t && runs.back()._dest + runs.back()._length == d) {
+				runs.back()._length++;
+			} else {
+				if (runs.size() >= 4)
+					return false;
+
+				Run run = { d, t, 1 };
+
+				runs.push_back(run);
+			}
+		}
+	}
+
+	if (columns.empty() || rows.empty())
+		return true;
+
+	const Graphics::PixelFormat argb = dxFormat();
+	Graphics::Surface surface;
+
+	surface.init(texture._width, texture._height, texture._width * 4, const_cast<uint32 *>(texture._pixels.data()), argb);
+
+	const uint32 diffuse = v[0]._diffuse;
+	const uint colorMod = MS_ARGB(diffuse >> 24, (diffuse >> 16) & 0xFF, (diffuse >> 8) & 0xFF, diffuse & 0xFF);
+
+	// an opaque texture drawn opaque is copied, the blending of the blit code would take a level off
+	bool opaque = (diffuse >> 24) == 0xFF;
+
+	for (uint k = 0; opaque && k < columns.size(); k++) {
+		for (uint r = 0; opaque && r < rows.size(); r++) {
+			for (int y = rows[r]._src; opaque && y < rows[r]._src + rows[r]._length; y++) {
+				const uint32 *line = texture._pixels.data() + y * texture._width + columns[k]._src;
+
+				for (int x = 0; x < columns[k]._length; x++) {
+					if (dxTexelAlpha(line[x]) != 0xFF) {
+						opaque = false;
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	for (uint r = 0; r < rows.size(); r++) {
+		for (uint c = 0; c < columns.size(); c++) {
+			const Common::Rect src(columns[c]._src, rows[r]._src, columns[c]._src + columns[c]._length, rows[r]._src + rows[r]._length);
+
+			screen.blendBlitFrom(surface, src, Common::Point(columns[c]._dest, rows[r]._dest), Graphics::FLIP_NONE, colorMod,
+			                     Graphics::BLEND_NORMAL, opaque ? Graphics::ALPHA_OPAQUE : Graphics::ALPHA_FULL);
+		}
+	}
+
+	return true;
+}
+
+} // End of anonymous namespace
+
 // IDirect3DDevice8::DrawPrimitiveUP (vtable 288) of a strip of two triangles
 void dxDrawStrip(const DxTexture &texture, const DxVertex *vertices) {
 	Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
@@ -221,13 +340,14 @@ void dxDrawStrip(const DxTexture &texture, const DxVertex *vertices) {
 	if (texture._pixels.empty() || screen.format.bytesPerPixel != 4)
 		return;
 
+	if (drawQuadBlit(screen, texture, vertices))
+		return;
+
 	Common::Rect changed;
 
 	drawTriangle(screen, texture, vertices[0], vertices[1], vertices[2], changed);
 	drawTriangle(screen, texture, vertices[2], vertices[1], vertices[3], changed);
 
-	if (!changed.isEmpty())
-		g_ngi->presentRect(changed.left, changed.top, changed.width(), changed.height());
 }
 
 // D3DXCreateTextureFromFileInMemoryEx of a repository file (TGA only)
@@ -244,7 +364,7 @@ DxTexturePtr dxCreateTextureFromFile(const Common::String &name) {
 
 	if (decoder.loadStream(stream) && decoder.getSurface()) {
 		const Graphics::Surface &surface = *decoder.getSurface();
-		const Graphics::PixelFormat argb(4, 8, 8, 8, 8, 16, 8, 0, 24);
+		const Graphics::PixelFormat argb = dxFormat();
 
 		texture.reset(new DxTexture(surface.w, surface.h));
 

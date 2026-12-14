@@ -93,9 +93,14 @@ void Module::closeModalObject() {
 	Lostpilots::modalClosed();
 }
 
-// the virtual screen of Ngi32 is 32 bit (ngiTuneDirectDraw 10001A80) whatever the host has
+// the format of the blit code of ScummVM, the textures have it too
 Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
-	return Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24);
+	return Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0);
+}
+
+// the blit code blends against the alpha of the screen, it stays opaque
+void Module::screenCreated() {
+	_vm->_backgroundSurface.clear(_vm->_backgroundSurface.format.ARGBToColor(0xFF, 0, 0, 0));
 }
 
 // frame_tick (413DF0): the project updates and draws, there is no game loader

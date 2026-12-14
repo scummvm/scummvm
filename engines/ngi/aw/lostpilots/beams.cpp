@@ -201,9 +201,9 @@ void CBeam::applyAlpha(float alpha) {
 	const uint count = MIN(_texture->_pixels.size(), _alphaCopy->_pixels.size());
 
 	for (uint i = 0; i < count; i++) {
-		const double value = (double)(_alphaCopy->_pixels[i] >> 24) * alpha;
+		const double value = (double)dxTexelAlpha(_alphaCopy->_pixels[i]) * alpha;
 
-		_texture->_pixels[i] = (_texture->_pixels[i] & 0xFFFFFF) | ((uint32)(int64)(value + (value < 0.0 ? -0.5 : 0.5)) << 24);
+		_texture->_pixels[i] = dxTexelSetAlpha(_texture->_pixels[i], (uint32)(int64)(value + (value < 0.0 ? -0.5 : 0.5)));
 	}
 }
 
