@@ -33,54 +33,6 @@ int CDlgCreditsMenu::open(int deleteOnClose, CAwDialog *parent) {
 	return AwDlgCreditsMenu_open(this, deleteOnClose, parent);
 }
 
-// BubblePlatform_serialize (4850F0)
-int CBubblePlatform::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CBubblePlatform::serialize (4850F0)");
-	return 0;
-}
-
-// BubblePlatform_update (485310)
-int CBubblePlatform::update(int ms) {
-	warning("STUB/untested: CBubblePlatform::update (485310)");
-	return 0;
-}
-
-// BubblePlatform_postLoad (4852A0)
-int CBubblePlatform::postLoad() {
-	warning("STUB/untested: CBubblePlatform::postLoad (4852A0)");
-	return 0;
-}
-
-// BubblePlatform_restartSound (4852F0)
-int CBubblePlatform::restartSound() {
-	warning("STUB/untested: CBubblePlatform::restartSound (4852F0)");
-	return 0;
-}
-
-// BubblePlatform_attachBody (485200)
-int CBubblePlatform::attachBody(PhysWorld *a1) {
-	warning("STUB/untested: CBubblePlatform::attachBody (485200)");
-	return 0;
-}
-
-// BubbleSource_serialize (4854E0)
-int CBubbleSource::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CBubbleSource::serialize (4854E0)");
-	return 0;
-}
-
-// BubbleSource_update (485690)
-int CBubbleSource::update(int ms) {
-	warning("STUB/untested: CBubbleSource::update (485690)");
-	return 0;
-}
-
-// BubbleSource_drawDebug (4857B0)
-int CBubbleSource::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CBubbleSource::debugDraw (4857B0)");
-	return 0;
-}
-
 // CJumpDebugger_vf5 (414240)
 int CJumpDebugger::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CJumpDebugger::serialize (414240)");

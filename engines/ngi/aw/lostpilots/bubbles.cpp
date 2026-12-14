@@ -20,11 +20,137 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/messages.h"
+#include "ngi/objects.h"
+#include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
+
+// CBubblePlatform and CBubbleSource: the bubbles that carry the hero
 
 namespace NGI {
 
 namespace Lostpilots {
+
+// ---- CBubblePlatform ----
+
+// BubblePlatform_serialize (4850F0)
+int CBubblePlatform::serialize(GameVar *node, int save, int flag) {
+	CLine::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_timeLeft = Serializable_getInt(node, "m_nTimeLeft");
+	_idSndCycled = Serializable_getInt(node, "m_nIdSndCycled");
+	_idSndStart = Serializable_getInt(node, "m_nIdSndStart");
+	_idSndEnd = Serializable_getInt(node, "m_nIdSndEnd");
+
+	return _idSndEnd;
+}
+
+// BubblePlatform_attachBody (485200)
+int CBubblePlatform::attachBody(PhysWorld *world) {
+	if (!CLine::attachBody(world))
+		return 0;
+
+	_slider = odeJointCreateSlider(world, nullptr);
+	odeJointAttach(_slider, _body, nullptr);
+	odeJointSetSliderAxis(_slider, 0.0, 1.0, 0.0);
+	odeJointSetSliderParam(_slider, kParamFMax, 1000.0);
+	odeJointSetSliderParam(_slider, kParamVel, _curState._vel.y);
+
+	return 1;
+}
+
+// BubblePlatform_postLoad (4852A0)
+int CBubblePlatform::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	_offY = 10;
+	startSound(_idSndStart, 0);
+	startSound(_idSndCycled, 1);
+
+	return 1;
+}
+
+// BubblePlatform_restartSound (4852F0)
+int CBubblePlatform::restartSound() {
+	runQueue();
+
+	return startSound(_idSndCycled, 1);
+}
+
+// BubblePlatform_update (485310)
+int CBubblePlatform::update(int ms) {
+	CLine::update(ms);
+	_timeLeft -= ms;
+
+	if (_timeLeft < 0) {
+		runQueue();
+		startSound(_idSndEnd, 0);
+		removeFromProject();
+	}
+
+	return _timeLeft;
+}
+
+// ---- CBubbleSource ----
+
+// BubbleSource_serialize (4854E0)
+int CBubbleSource::serialize(GameVar *node, int save, int flag) {
+	CAnimatedObject::serialize(node, save, flag);
+
+	if (!save) {
+		_maxDelay = Serializable_getInt(node, "m_nMaxDelay");
+		_minDelay = Serializable_getInt(node, "m_nMinDelay");
+		_curDelay = Serializable_getInt(node, "m_nCurDelay");
+		_stateFlags = Serializable_getInt(node, "m_dwStateFlags");
+	}
+
+	if (flag && !save)
+		Serializable_loadMember(node, "m_Platform", &_platform, flag);
+
+	return 0;
+}
+
+// BubbleSource_update (485690)
+int CBubbleSource::update(int ms) {
+	CAnimatedObject::update(ms);
+
+	if (_curDelay > 0) {
+		_curDelay -= ms;
+
+		return _curDelay;
+	}
+
+	if (_stateFlags & 1) {
+		_stateFlags = (_stateFlags & ~3) | 2;
+		_curDelay = _platform._timeLeft;
+		Scene_addChild(getCurrentScene(), new CBubblePlatform(_platform));
+	} else if (_stateFlags & 2) {
+		_stateFlags = (_stateFlags & ~3) | 1;
+		_curDelay = randomRange(_maxDelay, _minDelay);
+	}
+
+	return _curDelay;
+}
+
+// BubbleSource_drawDebug (4857B0)
+int CBubbleSource::debugDraw(void *screen, WinPoint *offset) {
+	CAnimatedObject::debugDraw(screen, offset);
+
+	WinRect rc = _region.getBoundsRect();
+
+	rc.left += offset->x;
+	rc.top += offset->y;
+
+	const Common::String text = Common::String::format("m_nCurDelay=%i", _curDelay);
+
+	drawText(text.c_str(), rc.left, rc.top - 10);
+
+	return 0;
+}
 
 } // End of namespace Lostpilots
 

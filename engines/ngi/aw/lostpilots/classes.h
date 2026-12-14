@@ -3750,6 +3750,12 @@ public:
 class CBubblePlatform : public CLine {
 	LP_RUNTIME_CLASS()
 public:
+	PhysJoint *_slider = nullptr;	// +480
+	int _timeLeft = 0;		// +484
+	int _idSndCycled = 0;		// +488
+	int _idSndStart = 0;		// +492
+	int _idSndEnd = 0;		// +496
+
 	virtual int serialize(GameVar *node, int save, int flag); // BubblePlatform_serialize (4850F0)
 	virtual int update(int ms); // BubblePlatform_update (485310)
 	virtual int postLoad(); // BubblePlatform_postLoad (4852A0)
@@ -3763,6 +3769,12 @@ public:
 class CBubbleSource : public CAnimatedObject {
 	LP_RUNTIME_CLASS()
 public:
+	CBubblePlatform _platform;	// +328
+	int _maxDelay = 0;		// +832
+	int _minDelay = 0;		// +836
+	int _curDelay = 0;		// +840
+	int _stateFlags = 1;		// +844
+
 	virtual int serialize(GameVar *node, int save, int flag); // BubbleSource_serialize (4854E0)
 	virtual int update(int ms); // BubbleSource_update (485690)
 	virtual int debugDraw(void *screen, WinPoint *offset); // BubbleSource_drawDebug (4857B0)
