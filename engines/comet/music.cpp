@@ -265,9 +265,6 @@ void MusicPlayer::setupChannelFrequency(int channelIdx, int cl, int dx,int bp) {
 	if (!(bp & 0x8000))
 		writeOPL(0xB0 + channelIdx, 0);
 	di = globTable[MIN(cl & 0xF, 11)];
-	if(bp & 0x80) {
-		// exit(1);
-	}
 	if(cl & 0x80) {
 		dx = 0x40;
 	}
@@ -343,9 +340,7 @@ void MusicPlayer::executeMusicCommand(ChannelTable2Element *entry) {
 		entry->var4 &= 0xFFFD;
 		entry->var18 = 0;
 	} else {
-		if(entry->var1A != entry->var1D) {
-			//exit(1);
-		}
+		// The original steps a volume fade here, nothing in the game starts one
 		entry->varE--; // voice delay
 		if (entry->varE <= 0) {
 			entry->varE = entry->var10;
@@ -487,7 +482,7 @@ void MusicPlayer::applyMusicCommandToOPL(ChannelTable2Element *element2, Channel
 	operator1 = _channelTable[element2->index * 2];
 	operator2 = _channelTable[(element2->index * 2) + 1];
 
-	if (operator1 == 0xFF && operator2 == 0xFF) // do we have an operator ?
+	if (operator1 == 0xFF && operator2 == 0xFF) // slots 9 and 10 have no operator in a melodic song
 		return;
 
 	// change channel main config
@@ -561,7 +556,6 @@ int MusicPlayer::fadeMusic(int param1, int param2, int param3) {
 	int si;
 	int dx;
 	int bp;
-	//int di = 1;
 
 	cx = param1;
 	si = param2;
@@ -574,11 +568,9 @@ int MusicPlayer::fadeMusic(int param1, int param2, int param3) {
 	if (!bp)
 		bp = 0x7FF;
 
+	// The original has more commands (enable the driver, loop, set the volume, fade speed), the engine does not send them
 	for (int i = 0; i < 11; i++) {
 		if (_channelTable2[i].dataPtr) {
-			if (dx & 0x100) {
-				//exit(1);
-			}
 			if (dx & 0x40) {
 				if (!(_channelTable2[i].var4 & 0x40))
 					_channelTable2[i].var4 |= 0x40;
@@ -593,19 +585,10 @@ int MusicPlayer::fadeMusic(int param1, int param2, int param3) {
 				createDefaultChannel(_channelTable2[i].index);
 				_channelTable2[i].var4 = 2;
 			}
-			if (dx & 0x20) {
-				//exit(1);
-			}
-			if (dx & 0x2000) {
-				//exit(1);
-			}
 			if (dx & 0x8000) {
 				_channelTable2[i].var1A = cx;
 			}
-			if (dx & 0x1000) {
-				//exit(1);
-			}
-			// still running?
+			// Is a song still running?
 			if (dx & 0x10) {
 				if (!(dx & 0x2000)) {
 					if (!(_channelTable2[i].var4 & 0x40)) {
