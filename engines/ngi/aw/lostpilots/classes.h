@@ -422,6 +422,7 @@ public:
 	CGameObject *findObjectAtPoint2(int x, int y, const char *className, CGameObject *except); // Scene_findObjectAtPoint2 (44B7A0)
 	CGameObject *findObjectInRowOfCells(const WinRect &rect, const char *className, CGameObject *exclude, int mask); // Scene_findObjectInRowOfCells (44B8C0)
 	int findObjectsInRect(const WinRect &rect, Common::Array<CGameObject *> *objects, const char *className, CGameObject *exclude); // Scene_findObjectsInRect (44BA10)
+	int findObjectInRect(const WinRect &rect, Common::Array<CGameObject *> *objects, const char *className, CGameObject *exclude); // Scene_findObjectInRect (44BCB0)
 	int countActiveObjects(); // Scene_countActiveObjects (44E300)
 	CGameObject *findActiveObjectById(int id); // Scene_findActiveObjectById (44E2B0)
 	void resetControlled(); // Scene_resetControlled (44FF20)

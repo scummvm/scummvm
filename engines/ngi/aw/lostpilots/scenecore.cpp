@@ -1419,7 +1419,7 @@ int Scene_raycastCount(CScene *scene, const WinRect &rect, const char *className
 	return Scene_raycast(scene, rect.left, rect.top, rect.right, rect.bottom, className);
 }
 
-// RectInRegion of the elliptic region (GDI): a pixel of the object rectangle lies in the ellipse
+// RectInRegion of the elliptic region: a pixel centre of the rectangle is inside
 static bool rectInEllipse(const WinRect &ellipse, const WinRect &rect) {
 	const double cx = (ellipse.left + ellipse.right) / 2.0;
 	const double cy = (ellipse.top + ellipse.bottom) / 2.0;
@@ -1441,12 +1441,10 @@ static bool rectInEllipse(const WinRect &ellipse, const WinRect &rect) {
 	return dx * dx + dy * dy <= 1.0;
 }
 
-// Scene_moveObject (44DC20): message 103 to the heroes in the ellipse, nearest first, until refused
-int Scene_moveObject(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects, CGameObject *source, int hitpoints, int a6, int a7) {
-	int count = 0;
-
-	// Scene_findObjectInRect (44BCB0): the objects outside of the ellipse leave the array
-	if (!scene->findObjectsInRect(rect, objects, "CHero", nullptr))
+// Scene_findObjectInRect (44BCB0): the objects of the rectangle that touch the ellipse
+int CScene::findObjectInRect(const WinRect &rect, Common::Array<CGameObject *> *objects, const char *className,
+		CGameObject *exclude) {
+	if (!findObjectsInRect(rect, objects, className, exclude))
 		return 0;
 
 	for (uint i = 0; i < objects->size();) {
@@ -1456,7 +1454,14 @@ int Scene_moveObject(CScene *scene, const WinRect &rect, Common::Array<CGameObje
 			objects->remove_at(i);
 	}
 
-	if (objects->empty())
+	return objects->empty() ? 0 : 1;
+}
+
+// Scene_moveObject (44DC20): message 103 to the heroes in the ellipse, nearest first, until refused
+int Scene_moveObject(CScene *scene, const WinRect &rect, Common::Array<CGameObject *> *objects, CGameObject *source, int hitpoints, int a6, int a7) {
+	int count = 0;
+
+	if (!scene->findObjectInRect(rect, objects, "CHero", nullptr))
 		return 0;
 
 	Command cmd;
