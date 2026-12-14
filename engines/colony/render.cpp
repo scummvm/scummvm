@@ -566,6 +566,8 @@ void ColonyEngine::draw3DPrism(Thing &obj, const PrismPartDef &def, bool useLook
 			continue;
 
 		if (count >= 3) {
+			pullTowardCamera(px, py, pz, count);
+			
 			if (colorIdx == kColorClear) {
 				// CLEAR = no fill, but still draw wireframe outline.
 				// DOS DrawPrism skips CLEAR in the fill pass but draws
