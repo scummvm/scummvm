@@ -592,7 +592,7 @@ int CMovingPicture::serialize(GameVar *node, int save, int flag) {
 int CMovingPicture::update(int ms) {
 	const double elapsed = (double)(uint)ms;
 	const WinPoint step = CFloatPoint(_speed._x * elapsed, _speed._y * elapsed).toIntPoint();
-	Common::Point position;
+	WinPoint position;
 
 	getPosition(&position);
 	setPosition(step.x + position.x, step.y + position.y);
@@ -602,7 +602,7 @@ int CMovingPicture::update(int ms) {
 
 // CMovingPicture_vf13 (460270)
 int CMovingPicture::postLoad() {
-	Common::Point position;
+	WinPoint position;
 
 	getPosition(&position);
 	_posX = position.x;

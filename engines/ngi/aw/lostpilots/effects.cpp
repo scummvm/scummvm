@@ -765,7 +765,7 @@ int CSaveIndicator::handleMessage(Command *msg, int flag) {
 	if (msg->_cmd != 17 || msg->_messageNum != 111)
 		return 0;
 
-	Common::Point position;
+	WinPoint position;
 
 	getPosition(&position);
 
@@ -786,7 +786,7 @@ int CSaveIndicator::postLoad() {
 
 	_region._pos._z = -195.0;
 
-	Common::Point position;
+	WinPoint position;
 
 	getPosition(&position);
 
