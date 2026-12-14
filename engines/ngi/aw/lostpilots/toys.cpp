@@ -22,6 +22,7 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/objects.h"
+#include "ngi/ngi32.h"
 #include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
 
@@ -33,11 +34,13 @@ namespace Lostpilots {
 
 // the scale of the physics world: 70 pixels per metre
 static const double kPixelToMeter = 1.0 / 70.0;
+static const double kHalfPixelToMeter = 1.0 / 140.0;
 
 // flags of CGameObject (+12)
 enum {
 	kFlagSolid = 0x01,
-	kFlagStatic = 0x08
+	kFlagStatic = 0x08,
+	kFlagFreeRotation = 0x200
 };
 
 // the message kind of the objects
@@ -702,6 +705,220 @@ int CSliderJoint::postLoad() {
 	}
 
 	odeJointSetSliderAxis(joint, (double)(_vertical == 0), (double)(_vertical != 0), 0.0);
+
+	return 1;
+}
+
+// ---- CAwContactKiller ----
+
+// CAwContactKiller_ctor (472D70)
+CAwContactKiller::CAwContactKiller() {
+	_categoryBits = 8;
+	_collideBits = 2;
+}
+
+// CAwContactKiller_vf5 (472DF0)
+int CAwContactKiller::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (!save) {
+		_attackHitpoints = Serializable_getInt(node, "m_nAttackHitpoints");
+		_attackDelayMax = Serializable_getInt(node, "m_nAttackDelay");
+		_attackType = Serializable_getInt(node, "m_nAttackType");
+		_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
+	}
+
+	if (_attackType == 0)
+		_attackType = 2;
+
+	return _attackType;
+}
+
+// CAwContactKiller_vf22 (472F10)
+int CAwContactKiller::attachBody(PhysWorld *world) {
+	int result = CPhysicalObject::attachBody(world);
+
+	if (result)
+		odeBodySetGravityMode(_body, 0);
+
+	return result;
+}
+
+// CAwContactKiller_vf24 (472F40)
+int CAwContactKiller::onContact(CCollision *info) {
+	return static_cast<CPhysicalObject *>(info->_other)->takeDamage(_attackHitpoints, _attackType);
+}
+
+// CAwContactKiller_vf13 (472F70)
+int CAwContactKiller::postLoad() {
+	CPhysicalObject::postLoad();
+	restartSound();
+	_collideBits |= 4;
+
+	return 1;
+}
+
+// CAwContactKiller_vf15 (472FA0)
+int CAwContactKiller::restartSound() {
+	if (_idCycledSnd) {
+		runQueue();
+
+		return startSound(_idCycledSnd, 1);
+	}
+
+	return 0;
+}
+
+// ---- CAwCylinderKiller ----
+
+// CAwCylinderKiller_ctor (474B80)
+CAwCylinderKiller::CAwCylinderKiller() {
+	_attackType = 1;
+}
+
+// CAwCylinderKiller_vf22 (474BD0)
+int CAwCylinderKiller::attachBody(PhysWorld *world) {
+	releaseBody();
+	_body = odeBodyCreate(world);
+
+	if ((_flags & kFlagFreeRotation) == 0) {
+		_plane = odeJointCreatePlane2D(world, nullptr);
+		odeJointAttach(_plane, _body, nullptr);
+	}
+
+	if (_geom) {
+		odeGeomDestroy(_geom);
+		_geom = nullptr;
+	}
+
+	LPRect r;
+
+	Region_getWorldPointRect(&_region, &r);
+
+	const double width = (r.right - r.left) * kPixelToMeter;
+	const double height = (r.bottom - r.top) * kPixelToMeter;
+	double diameter;
+
+	if (height <= width)
+		diameter = (r.bottom - r.top) * kPixelToMeter;
+	else
+		diameter = (r.right - r.left) * kPixelToMeter;
+
+	_geom = odeCreateCCylinder(nullptr, diameter * 0.5, 1.0);
+	odeGeomSetBody(_geom, _body);
+	odeGeomSetPosition(_geom, (r.left + r.right) * kHalfPixelToMeter, (r.top + r.bottom) * kHalfPixelToMeter, 0.0);
+
+	if (_flags & kFlagStatic)
+		odeBodySetGravityMode(_body, 0);
+	else
+		odeBodySetGravityMode(_body, 1);
+
+	return 1;
+}
+
+// ---- CEater ----
+
+// the objects of the work zone (dword_5167F0)
+static Common::Array<CGameObject *> &eaterObjects() {
+	static Common::Array<CGameObject *> objects;
+
+	return objects;
+}
+
+// Eater_ctorDefault (484320)
+CEater::CEater() {
+	_categoryBits = 8;
+	_collideBits = -1;
+	_attackType = 1;
+}
+
+// Eater_serialize (4843A0)
+int CEater::serialize(GameVar *node, int save, int flag) {
+	CAwContactKiller::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_workZoneHeight = Serializable_getInt(node, "m_nWorkZoneHeight");
+	_desiredVel = (float)Serializable_getFloat(node, "m_fDesiredVel");
+	_idSnd = Serializable_getInt(node, "m_nIdSnd");
+	_active = Serializable_getInt(node, "m_bActive");
+
+	return _active;
+}
+
+// the zone above the object: Eater_postLoad (4844B0), Eater_drawDebug (484630)
+void CEater::calcZone() {
+	_zone.top = _region.getBoundsRect().top - _workZoneHeight;
+	_zone.left = _region.getBoundsRect().left;
+	_zone.bottom = _region.getBoundsRect().top;
+	_zone.right = _region.getBoundsRect().right;
+}
+
+// Eater_postLoad (4844B0)
+int CEater::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	calcZone();
+
+	return 1;
+}
+
+// Eater_updateBounds (484530)
+int CEater::afterMove(int ms) {
+	CPhysicalObject::afterMove(ms);
+	eaterObjects().clear();
+
+	if (_active && Scene_findObjectsInRect(getCurrentScene(), _zone, &eaterObjects(), nullptr, this)) {
+		for (uint i = 0; i < eaterObjects().size(); i++) {
+			CGameObject *object = eaterObjects()[i];
+
+			if ((object->_flags & kFlagStatic) == 0) {
+				PhysBody *body = static_cast<CPhysicalObject *>(object)->_body;
+				const double x = odeBodyGetLinearVel(body)[0];
+
+				odeBodySetLinearVel(body, x, (double)_desiredVel * 70.0, 0.0);
+				object->setFlags(object->_flags | 0x100);
+			}
+		}
+	}
+
+	return 0;
+}
+
+// Eater_drawDebug (484630)
+int CEater::debugDraw(void *screen, WinPoint *offset) {
+	calcZone();
+
+	WinRect rc = _zone;
+
+	rc.left += offset->x;
+	rc.right += offset->x;
+	rc.top += offset->y;
+	rc.bottom += offset->y;
+
+	vrtLine(0xDCA000, 0xFFFFFFFF, rc.left, rc.top, rc.right, rc.top);
+	vrtLine(0xDCA000, 0xFFFFFFFF, rc.left, rc.top, rc.left, rc.bottom);
+	vrtLine(0xDCA000, 0xFFFFFFFF, rc.left, rc.bottom, rc.right, rc.bottom);
+	vrtLine(0xDCA000, 0xFFFFFFFF, rc.right, rc.bottom, rc.right, rc.top);
+
+	return CPhysicalObject::debugDraw(screen, offset);
+}
+
+// Eater_onContact (484750)
+int CEater::onContact(CCollision *info) {
+	startSound(_idSnd, 0);
+
+	return CAwContactKiller::onContact(info);
+}
+
+// Eater_onMessage (484780)
+int CEater::handleMessage(Command *msg, int parId) {
+	if (msg->_cmd != kMsgObject || msg->_messageNum != 100)
+		return 0;
+
+	_active = _active == 0;
 
 	return 1;
 }

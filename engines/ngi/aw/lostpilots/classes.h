@@ -2912,6 +2912,13 @@ public:
 class CAwContactKiller : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	int _attackHitpoints = 0;	// +472
+	int _attackDelayMax = 0;		// +476
+	int _attackType = 2;		// +488
+	int _idCycledSnd = 0;		// +492
+
+	CAwContactKiller();	// CAwContactKiller_ctor (472D70)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAwContactKiller_vf5 (472DF0)
 	virtual int postLoad(); // CAwContactKiller_vf13 (472F70)
 	virtual int restartSound(); // CAwContactKiller_vf15 (472FA0)
@@ -2957,6 +2964,8 @@ public:
 class CAwCylinderKiller : public CAwContactKiller {
 	LP_RUNTIME_CLASS()
 public:
+	CAwCylinderKiller();	// CAwCylinderKiller_ctor (474B80)
+
 	virtual int attachBody(PhysWorld *world); // CAwCylinderKiller_vf22 (474BD0)
 };
 // ---- end CAwCylinderKiller ----
@@ -3606,6 +3615,16 @@ public:
 class CEater : public CAwContactKiller {
 	LP_RUNTIME_CLASS()
 public:
+	int _workZoneHeight = 0;	// +496
+	float _desiredVel = 0.0f;	// +500
+	WinRect _zone;		// +504
+	int _active = 1;		// +520
+	int _idSnd = 0;		// +524
+
+	CEater();	// Eater_ctorDefault (484320)
+
+	void calcZone();	// the zone rectangle of Eater_postLoad (4844B0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // Eater_serialize (4843A0)
 	virtual int handleMessage(Command *cmd, int parId); // Eater_onMessage (484780)
 	virtual int debugDraw(void *screen, WinPoint *offset); // Eater_drawDebug (484630)

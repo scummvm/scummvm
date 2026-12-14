@@ -92,36 +92,6 @@ int CPassiveEnemy::fire() {
 	return 0;
 }
 
-// CAwContactKiller_vf5 (472DF0)
-int CAwContactKiller::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CAwContactKiller::serialize (472DF0)");
-	return 0;
-}
-
-// CAwContactKiller_vf13 (472F70)
-int CAwContactKiller::postLoad() {
-	warning("STUB/untested: CAwContactKiller::postLoad (472F70)");
-	return 0;
-}
-
-// CAwContactKiller_vf15 (472FA0)
-int CAwContactKiller::restartSound() {
-	warning("STUB/untested: CAwContactKiller::restartSound (472FA0)");
-	return 0;
-}
-
-// CAwContactKiller_vf22 (472F10)
-int CAwContactKiller::attachBody(PhysWorld *a1) {
-	warning("STUB/untested: CAwContactKiller::attachBody (472F10)");
-	return 0;
-}
-
-// CAwContactKiller_vf24 (472F40)
-int CAwContactKiller::onContact(CCollision *info) {
-	warning("STUB/untested: CAwContactKiller::onContact (472F40)");
-	return 0;
-}
-
 // CAwBalance_vf5 (473520)
 int CAwBalance::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CAwBalance::serialize (473520)");
@@ -167,12 +137,6 @@ int CAwBalance::draw(void *screen, const WinPoint *offset) {
 // CAwBalance_vf23 (473EC0)
 int CAwBalance::afterMove(int ms) {
 	warning("STUB/untested: CAwBalance::afterMove (473EC0)");
-	return 0;
-}
-
-// CAwCylinderKiller_vf22 (474BD0)
-int CAwCylinderKiller::attachBody(PhysWorld *a1) {
-	warning("STUB/untested: CAwCylinderKiller::attachBody (474BD0)");
 	return 0;
 }
 
@@ -460,42 +424,6 @@ int CMassiveSource::activate(int invId) {
 // MassiveSource_fire (483980)
 int CMassiveSource::fire() {
 	warning("STUB/untested: CMassiveSource::fire (483980)");
-	return 0;
-}
-
-// Eater_serialize (4843A0)
-int CEater::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CEater::serialize (4843A0)");
-	return 0;
-}
-
-// Eater_onMessage (484780)
-int CEater::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CEater::handleMessage (484780)");
-	return 0;
-}
-
-// Eater_drawDebug (484630)
-int CEater::debugDraw(void *screen, WinPoint *offset) {
-	warning("STUB/untested: CEater::debugDraw (484630)");
-	return 0;
-}
-
-// Eater_postLoad (4844B0)
-int CEater::postLoad() {
-	warning("STUB/untested: CEater::postLoad (4844B0)");
-	return 0;
-}
-
-// Eater_updateBounds (484530)
-int CEater::afterMove(int ms) {
-	warning("STUB/untested: CEater::afterMove (484530)");
-	return 0;
-}
-
-// Eater_onContact (484750)
-int CEater::onContact(CCollision *info) {
-	warning("STUB/untested: CEater::onContact (484750)");
 	return 0;
 }
 
