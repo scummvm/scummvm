@@ -161,7 +161,7 @@ int CHero::serialize(GameVar *node, int save, int flag) {
 	_heroFlags = Serializable_getInt(node, "m_dwHeroFlags");
 
 	if (flag) {
-		GameVar *hud = findSubVar(node, "CAnimatedObject", "m_Nimb");
+		GameVar *hud = findSubVar(node, Serializable_className("CAnimatedObject"), "m_Nimb");
 
 		if (hud)
 			return _hud.serialize(hud, 0, flag);

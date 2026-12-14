@@ -133,12 +133,12 @@ int CHeroShef::serialize(GameVar *node, int save, int flag) {
 		_bullStartX = start ? start->getAttrAsInt("x") : 0;
 		_bullStartY = start ? start->getAttrAsInt("y") : 0;
 
-		GameVar *left = findSubVar(node, "CShefBullet", "m_BulletLeft");
+		GameVar *left = findSubVar(node, Serializable_className("CShefBullet"), "m_BulletLeft");
 
 		if (left)
 			_bulletLeft.serialize(left, 0, flag);
 
-		GameVar *right = findSubVar(node, "CShefBullet", "m_BulletRight");
+		GameVar *right = findSubVar(node, Serializable_className("CShefBullet"), "m_BulletRight");
 
 		if (right)
 			return _bulletRight.serialize(right, 0, flag);
@@ -743,7 +743,7 @@ int CHeroSluga::serialize(GameVar *node, int save, int flag) {
 	if (save || !flag)
 		return 0;
 
-	GameVar *line = findSubVar(node, "CSlugaLine", "m_Line");
+	GameVar *line = findSubVar(node, Serializable_className("CSlugaLine"), "m_Line");
 
 	if (line)
 		return _lineTemplate.serialize(line, 0, flag);
