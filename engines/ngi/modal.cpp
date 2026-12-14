@@ -714,10 +714,6 @@ void MapWindow::initMap() {
 		_picI03->_flags &= 0xFFFB;
 	}
 
-	g_system->warpMouse(400 + g_ngi->_wideOfs, 300);
-	g_ngi->_mouseScreenPos.x = 400;
-	g_ngi->_mouseScreenPos.y = 300;
-
 	g_ngi->setArcadeOverlay(PIC_CSR_MAP);
 }
 
@@ -903,7 +899,8 @@ PictureObject *MapWindow::getScenePicture(int sceneId) {
 	if (picId)
 		return _mapScene->findPictureObjectById(picId, 0);
 
-	error("MapWindow::getScenePicture(): Unknown scene id: %d", g_ngi->_currentScene->_sceneId);
+	// MapWindow_getScenePicture (409080): no map picture for the scene
+	return nullptr;
 }
 
 PictureObject *MapWindow::getSceneHPicture(PictureObject *obj) {
@@ -1683,15 +1680,20 @@ void MainMenu::updateSliderPos() {
 }
 
 int MainMenu::checkHover(Common::Point &point) {
+	// MainMenu_checkHover (433320): every area is updated, the last hit wins
+	int hit = -1;
+
 	for (uint i = 0; i < _areas.size(); i++) {
 		if (_areas[i].picObjL->hit(point.x, point.y)) {
 			_areas[i].picObjL->_flags |= 4;
-
-			return i;
+			hit = i;
 		} else {
 			_areas[i].picObjL->_flags &= 0xFFFB;
 		}
 	}
+
+	if (hit >= 0)
+		return hit;
 
 	if (isOverArea(_areas[_menuSliderIdx].picObjL, &point)) {
 		_areas[_menuSliderIdx].picObjL->_flags |= 4;
@@ -1716,10 +1718,8 @@ bool MainMenu::isOverArea(PictureObject *obj, Common::Point *point) {
 	int down = point->y - 11;
 	int up = point->y + 9;
 
-	if (left >= obj->_x && right < obj->_x + dims.x && down >= obj->_y && up < obj->_y + dims.y)
-		return true;
-
-	return false;
+	// MainMenu_isOverArea (433280): the box and the picture overlap
+	return left <= obj->_x + dims.x && obj->_x <= right && down <= obj->_y + dims.y && obj->_y <= up;
 }
 
 bool MainMenu::isSaveAllowed() {
@@ -2203,7 +2203,7 @@ void SaveGameDlg::setup(Scene *sc, int mode) {
 }
 
 char *SaveGameDlg::getRetVal() {
-	if (_queryRes < 0)
+	if (_queryRes <= 0)
 		return nullptr;
 
 	return _files[_queryRes - 1].filename;
@@ -2266,15 +2266,8 @@ void SaveGameDlg::update() {
 
 	_bgr->render();
 
-	if (_queryDlg) {
-		_queryDlg->update();
-
-		return;
-	}
-
+	// SaveGameDlg_update (432120): the slots are drawn under the query dialog too
 	g_ngi->_cursorId = PIC_CSR_DEFAULT;
-
-	g_ngi->setCursor(g_ngi->_cursorId);
 
 	for (uint i = 0; i < _files.size(); i++) {
 		if (g_ngi->_mouseScreenPos.x < _files[i].fx1 || g_ngi->_mouseScreenPos.x > _files[i].fx2 ||
@@ -2308,10 +2301,19 @@ void SaveGameDlg::update() {
 			}
 		}
 	}
+
+	if (_queryDlg) {
+		_queryDlg->update();
+
+		return;
+	}
+
 	if (_cancelL->hit(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		_cancelL->render();
 	else if (_okL->hit(g_ngi->_mouseScreenPos.x, g_ngi->_mouseScreenPos.y))
 		_okL->render();
+
+	g_ngi->setCursor(g_ngi->_cursorId);
 }
 
 bool SaveGameDlg::handleMessage(Command *cmd) {
@@ -2327,19 +2329,21 @@ bool SaveGameDlg::handleMessage(Command *cmd) {
 }
 
 void SaveGameDlg::processMouse(int x, int y) {
+	// SaveGameDlg_processMouse (4325A0): loading takes a slot with a file only
 	for (uint i = 0; i < _files.size(); i++) {
+		if (!_isSaving && _files[i].empty)
+			continue;
+
 		if (x >= _files[i].fx1 && x <= _files[i].fx2 && y >= _files[i].fy1 && y <= _files[i].fy2) {
 			_queryRes = i + 1;
 
-			if (_isSaving) {
-				if (!_files[i].empty) {
-					_queryDlg = new QueryDlg;
+			if (_isSaving && !_files[i].empty) {
+				_queryDlg = new QueryDlg;
 
-					_queryDlg->create(_menuScene, nullptr, PIC_MOV_BGR);
-				}
+				_queryDlg->create(_menuScene, nullptr, PIC_MOV_BGR);
 			}
 
-			return;
+			break;
 		}
 	}
 
