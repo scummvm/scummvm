@@ -83,13 +83,14 @@ void MusicBase::pauseMusic(bool pause) {
 	if (_paused == pause)
 		return;
 	_paused = pause;
-	_mixer->pauseHandle(_musicHandle, pause);
 	if (pause)
 		onPause();
 }
 
 void MusicBase::silenceMidi(MidiDriver *midiDrv) {
-	// Send All Sound Off and All Notes Off on all MIDI channels
+	// Send All Sound Off and All Notes Off on all MIDI channels.
+	// Notes cut by the pause are not re-triggered on resume and will
+	// come back at their channel's next note-on (sounding like a short gap).
 	for (int i = 0; i < 16; i++) {
 		midiDrv->send((120 << 8) | 0xB0 | i);
 		midiDrv->send((123 << 8) | 0xB0 | i);
