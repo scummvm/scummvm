@@ -2813,6 +2813,35 @@ public:
 class CLift : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	double _floatForce = 0;				// +472
+	Common::Array<CSerializable *> _pathItems;		// +480: CMovementId (role +4, id +8)
+	Common::Array<CGameObject *> _items;			// +500: the scene objects, the last one is the current item
+	int _liftFlags = 0;					// +520
+	PhysJoint *_slider = nullptr;				// +524
+	int _baseY = 0;					// +528
+	int _curItem = 0;					// +532
+	int _idStartSnd = 0;					// +536
+	int _idCycledSnd = 0;					// +540
+	int _idStopSnd = 0;					// +544
+
+	CLift();						// CLift_ctor (4779E0)
+
+	// CLift_checkArrived (478470), getPathItem (478590), nextStopUp (4785D0), nextStopDown (478640)
+	void checkArrived();
+	CGameObject *getPathItem(int role);
+	CGameObject *nextStopUp();
+	CGameObject *nextStopDown();
+	// CLift_startUp (4786B0), startDown (478750), stop (4787F0), startToItem1 (478860)
+	void startUp();
+	void startDown();
+	void stop();
+	void startToItem1();
+	// CLift_hasObjectAbove (4788F0), CLift_getHeroOnLift (478940)
+	bool hasObjectAbove();
+	bool getHeroOnLift();
+	// the current stop: the last item of _items
+	CGameObject *&currentItem();
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLift_vf5 (477B70)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLift_vf9 (4782F0)
 	virtual int postLoad(); // CLift_vf13 (477F30)
@@ -2848,6 +2877,8 @@ public:
 class CAutoReturnedLift : public CLift {
 	LP_RUNTIME_CLASS()
 public:
+	int _nameRetItem = -1;	// +552
+
 	virtual int serialize(GameVar *node, int save, int flag); // CAutoReturnedLift_vf5 (478EA0)
 	virtual int handleMessage(Command *cmd, int parId); // CWaitedLift_vf6 (479350)
 	virtual int update(int ms); // CAutoReturnedLift_vf8 (478F10)
@@ -2869,6 +2900,8 @@ public:
 class CWaitedLift : public CLift {
 	LP_RUNTIME_CLASS()
 public:
+	CWaitedLift();	// CWaitedLift_ctor (479220)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CControlledLift_vf5 (478AA0)
 	virtual int handleMessage(Command *cmd, int parId); // CWaitedLift_vf6 (479350)
 	virtual int update(int ms); // CWaitedLift_vf8 (479270)
