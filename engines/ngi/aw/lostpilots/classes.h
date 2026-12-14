@@ -2667,7 +2667,7 @@ public:
 class CPathItem : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
-	int _occupied = 0;		// +472
+	CGameObject *_occupied = nullptr;	// +472: the occupant (a 32 bit slot in the exe)
 	int _justLeaved = 0;		// +476: m_bJustLeaved
 	int _idSnchPathItem = 0;	// +480: m_nIdSnchPathItem
 	int _delay = 0;			// +484: m_nDelay
@@ -2676,7 +2676,7 @@ public:
 	int _pathItemFlags = 0;		// +496: m_dwPathItemFlags
 
 	CPathItem();
-	int setOccupied(int occupied);	// CPathItem_setOccupied (469890)
+	CGameObject *setOccupied(CGameObject *occupied);	// CPathItem_setOccupied (469890)
 	int onLeave(int a1);		// CPathItem_onLeave (4698C0)
 	int isLeaveAllowed(int a1);	// CPathItem_isLeaveAllowed (4698F0)
 	bool isBusy() const;		// CPathItem_isBusy (469950)

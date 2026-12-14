@@ -504,7 +504,7 @@ int CPathItem::serialize(GameVar *node, int save, int flag) {
 }
 
 // CPathItem_setOccupied (469890)
-int CPathItem::setOccupied(int occupied) {
+CGameObject *CPathItem::setOccupied(CGameObject *occupied) {
 	if (_occupied != occupied)
 		_delay = _delayBeforeLeave;
 
@@ -516,7 +516,7 @@ int CPathItem::setOccupied(int occupied) {
 // CPathItem_onLeave (4698C0)
 int CPathItem::onLeave(int a1) {
 	_justLeaved = 1;
-	_occupied = 0;
+	_occupied = nullptr;
 	_canLeave = 0;
 	_delay = 0;
 

@@ -25,7 +25,8 @@
 #include "ngi/ngi.h"
 #include "ngi/aw/lostpilots/framework.h"
 
-// STUB bodies of path item and dialog sequence functions not ported yet (declared in framework.h)
+// Adapters of the real members (path items, dialog sequences, scene) and STUB bodies where the
+// function is not ported yet; the declarations are in framework.h.
 
 namespace NGI {
 
@@ -91,71 +92,59 @@ void Scene_setCursor(CScene *scene, CGameObject *object, int flag) {
 }
 
 void CPathItem_setOccupied(CGameObject *item, CGameObject *occupant) {
-	standin("CPathItem_setOccupied (469890)");
+	static_cast<CPathItem *>(item)->setOccupied(occupant);
 }
 
 int CPathItem_isLeaveAllowed(CGameObject *item, CGameObject *by) {
-	standin("CPathItem_isLeaveAllowed (4698F0)");
-
-	return 0;
+	return static_cast<CPathItem *>(item)->isLeaveAllowed(0);
 }
 
 void CPathItem_onLeave(CGameObject *item, CGameObject *by) {
-	standin("CPathItem_onLeave (4698C0)");
+	static_cast<CPathItem *>(item)->onLeave(0);
 }
 
 void CPathItem_setCanLeave(CGameObject *item) {
-	standin("CPathItem_setCanLeave (4699E0)");
+	static_cast<CPathItem *>(item)->setCanLeave();
 }
 
 int CPathItem_isReady(CGameObject *item) {
-	standin("CPathItem_isReady (469990)");
-
-	return 0;
+	return static_cast<CPathItem *>(item)->isReady();
 }
 
 CGameObject *CPathItem_getOccupant(CGameObject *item) {
-	standin("CPathItem +472");
-
-	return nullptr;
+	return static_cast<CPathItem *>(item)->_occupied;
 }
 
 int CPathItem_getFlags(CGameObject *item) {
-	standin("CPathItem +496");
-
-	return 0;
+	return static_cast<CPathItem *>(item)->_pathItemFlags;
 }
 
 int CMovementId_getIdName(CMovementId *movement) {
-	standin("CMovementId +4");
-
-	return 0;
+	return movement->_idName;
 }
 
 void CDialogSequence_reset(CDialogSequence *dialog) {
-	standin("CDialogSequence_reset (46DDF0)");
+	dialog->reset();
 }
 
 void CDialogSequence_playNext(CDialogSequence *dialog) {
-	standin("CDialogSequence_playNext (46DE00)");
+	dialog->playNext();
 }
 
 void CDialogSequence_skip(CDialogSequence *dialog) {
-	standin("CDialogSequence_skip (46DEB0)");
+	dialog->skip();
 }
 
 void CDialogSequence_update(CDialogSequence *dialog) {
-	standin("CDialogSequence_update (46DED0)");
+	dialog->update();
 }
 
 int CDialogSequence_getState(CDialogSequence *dialog) {
-	standin("CDialogSequence +4");
-
-	return 0;
+	return dialog->_playing;
 }
 
 void CHero_setHeroFlags(CGameObject *hero, int flags) {
-	standin("CHero +976");
+	static_cast<CHero *>(hero)->_heroFlags = flags;
 }
 
 } // End of namespace Lostpilots
