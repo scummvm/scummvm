@@ -32,6 +32,7 @@
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/aw/lostpilots/lostpilots.h"
+#include "ngi/aw/lostpilots/physics.h"
 #include "ngi/aw/lostpilots/classes.h"
 
 // Code of lostpilots.exe; names are those of its IDB
@@ -124,6 +125,63 @@ double dist2d(const WinPoint &a, const WinPoint &b);
 // nextPowerOfTwo (48B140), randomRange (48B1C0)
 int nextPowerOfTwo(int value);
 int randomRange(int a, int b);
+
+// Accessors of the base classes (the IDB name and address in the comment)
+inline int CGameObject_getFlags(const CGameObject *obj) { // InteractionController_enable (451040)
+	return obj->_flags;
+}
+
+inline void CGameObject_setFlags(CGameObject *obj, int flags) { // StaticGameObject_setFlags (451050)
+	obj->setFlags(flags);
+}
+
+inline CRegion *CGameObject_getRegion(CGameObject *obj) { // the region at +24
+	return &obj->_region;
+}
+
+inline bool CGameObject_isKindOf(const CGameObject *obj, const char *className) { // isKindOf (451140)
+	return isKindOf(obj, className);
+}
+
+inline void Region_getOrigin(const CRegion *region, LPPoint *out) { // 451910
+	const CFloatPoint p = region->getOrigin();
+	out->x = p._x;
+	out->y = p._y;
+	out->z = p._z;
+}
+
+inline void Region_getWorldPointRect(const CRegion *region, LPRect *out) { // 451870
+	const CFloatRect r = region->getWorldPointRect();
+	out->left = r._left;
+	out->top = r._top;
+	out->right = r._right;
+	out->bottom = r._bottom;
+}
+
+inline void Region_setOrigin(CRegion *region, const LPPoint &origin) { // Region_setRect (451AA0)
+	region->setOrigin(CFloatPoint(origin.x, origin.y, origin.z));
+}
+
+inline void Region_setPos(CRegion *region, int x, int y) { // 451A80
+	region->setPos(x, y);
+}
+
+inline void CVisibleObject_getRect(const CGameObject *obj, WinRect *out) { // 402060
+	static_cast<const CVisibleObject *>(obj)->getRect(out);
+}
+
+inline void CRegion_getRcData(const CGameObject *obj, LPRect *out) { // 409430 on the region at +24
+	out->left = obj->_region._data._left;
+	out->top = obj->_region._data._top;
+	out->right = obj->_region._data._right;
+	out->bottom = obj->_region._data._bottom;
+}
+
+inline void getCursorPos(int *x, int *y) { // 456B70
+	const WinPoint p = getCursorPos();
+	*x = p.x;
+	*y = p.y;
+}
 
 } // End of namespace Lostpilots
 
