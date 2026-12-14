@@ -177,7 +177,7 @@ bool CCharacter::isInActiveArea() {
 	CScene *scene = getCurrentScene();
 	int i = (int)scene->_physObjects.size() - 1;
 
-	while (i >= 0 && !(CGameObject_getFlags(scene->_physObjects[i]) & 2))
+	while (i >= 0 && !(scene->_physObjects[i]->_categoryBits & 2))
 		i--;
 
 	if (i < 0)
@@ -204,7 +204,7 @@ bool CCharacter::isInActiveArea() {
 
 		i--;
 
-		if (i < 0 || !(CGameObject_getFlags(scene->_physObjects[i]) & 2))
+		if (i < 0 || !(scene->_physObjects[i]->_categoryBits & 2))
 			return false;
 	}
 }
