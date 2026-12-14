@@ -254,7 +254,7 @@ void PSound::playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int 
 	setPanAndVolumeByStaticAni(slot);
 }
 
-// Sound_play (4289C0), 41EE20: the buffer that plays (null on the first play, which loads it)
+// Sound_play (4289C0), 41EE20: the buffer that plays (null on the first play in 4289C0)
 SoundSlot *PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
 	if (!_main._buffer) {
 		updateVolume();
@@ -264,7 +264,7 @@ SoundSlot *PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan
 
 		playSlot(_main, flags, aniId, aniCopyId, volume, pan);
 
-		return nullptr;
+		return g_ngi->usesEngine2006() ? &_main : nullptr;
 	}
 
 	if (!isPlaying(_main) && !_main._savedPos) {
