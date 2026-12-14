@@ -923,6 +923,299 @@ int CEater::handleMessage(Command *msg, int parId) {
 	return 1;
 }
 
+// ---- CTransporter ----
+
+// the objects of the belt zone (dword_516814)
+static Common::Array<CGameObject *> &transporterObjects() {
+	static Common::Array<CGameObject *> objects;
+
+	return objects;
+}
+
+// Transporter_ctorDefault (4812A0)
+CTransporter::CTransporter() {
+	_categoryBits = 8;
+	_collideBits = -9;
+}
+
+// Transporter_ctorCopy (4813C0); the rest stays at the values of the constructor
+CTransporter::CTransporter(const CTransporter &src) : CPhysicalObject(src) {
+	_force = src._force;
+	_idPlatform = src._idPlatform;
+	_idCycledSnd = src._idCycledSnd;
+}
+
+// Transporter_clone (481340)
+CGameObject *CTransporter::clone() {
+	return new CTransporter(*this);
+}
+
+// Transporter_serialize (481580)
+int CTransporter::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_force = Serializable_getFloat(node, "m_fForce");
+
+	if (flag) {
+		GameVar *rect = findSubVar(node, "RECT", "m_rcPut");
+
+		// guard: the original reads the attributes of a missing node
+		if (rect) {
+			_put.left = rect->getAttrAsInt("left");
+			_put.top = rect->getAttrAsInt("top");
+			_put.right = rect->getAttrAsInt("right");
+			_put.bottom = rect->getAttrAsInt("bottom");
+		}
+	}
+
+	_idPlatform = Serializable_getInt(node, "m_nIdPlatform");
+	_idCycledSnd = Serializable_getInt(node, "m_nIdCycledSnd");
+
+	if (flag)
+		Serializable_loadArray(node, "m_aRolls", _rolls, flag);
+
+	_active = Serializable_getInt(node, "m_bActive");
+
+	return _active;
+}
+
+// Transporter_updateBounds (481A40)
+int CTransporter::afterMove(int ms) {
+	CPhysicalObject::afterMove(ms);
+	transporterObjects().clear();
+
+	if (_active && Scene_findObjectsInRect(getCurrentScene(), _zone, &transporterObjects(), nullptr, this)) {
+		for (uint i = 0; i < transporterObjects().size(); i++) {
+			CGameObject *object = transporterObjects()[i];
+
+			if ((object->_flags & kFlagStatic) == 0) {
+				const float speed = (float)_force;
+				const float dir = (float)(_force * 0.3199999928474426);
+				int dirBits;
+
+				memcpy(&dirBits, &dir, sizeof(dirBits));
+				static_cast<CPhysicalObject *>(object)->setSpeedX(speed, dirBits, (int)(intptr_t)_body);
+			}
+		}
+	}
+
+	return 0;
+}
+
+// Transporter_postLoad (481B00)
+int CTransporter::postLoad() {
+	if (!CPhysicalObject::postLoad())
+		return 0;
+
+	_zone.left = _region.getBoundsRect().left;
+	_zone.right = _region.getBoundsRect().right;
+	_zone.top = _region.getBoundsRect().top - 3;
+	_zone.bottom = _region.getBoundsRect().top;
+
+	int x;
+
+	if (_force <= 0.0)
+		x = _put.right;
+	else
+		x = _put.left;
+
+	const CFloatPoint speed(_force * 0.02199999988079071, 0.0);
+	const int y = (_put.top + _put.bottom) / 2;
+	const int count = (_put.right - _put.left) / 36 + 1;
+
+	for (int i = 0; i < count; i++) {
+		CMovingPicture *picture = new CMovingPicture(speed, Common::Point(x, y));
+
+		_rollList.push_front(picture);
+		picture->setIdVis(_idPlatform);
+		picture->load();
+		picture->setPosition(x, y);
+
+		if (_force <= 0.0)
+			x -= 36;
+		else
+			x += 36;
+	}
+
+	for (uint i = 0; i < _rolls.size(); i++)
+		static_cast<CAnimatedObject *>(_rolls[i])->postLoad();
+
+	if (_active)
+		startSound(_idCycledSnd, 1);
+
+	return 1;
+}
+
+// Transporter_restartSound (481D80)
+int CTransporter::restartSound() {
+	if (_active) {
+		runQueue();
+
+		return startSound(_idCycledSnd, 1);
+	}
+
+	return 0;
+}
+
+// Transporter_drawDebug (481DB0)
+int CTransporter::debugDraw(void *screen, WinPoint *offset) {
+	CPhysicalObject::debugDraw(screen, offset);
+
+	WinPoint pos;
+
+	getPosition(&pos);
+
+	const int x = offset->x + pos.x;
+	const int y = offset->y + pos.y;
+
+	vrtLine(0xDCDC, 0xFFFFFFFF, x, y, (int)(int64)(_force * 10.0 + (double)x), y);
+
+	const int tip = (int)(int64)(_force * 10.0) + x;
+	const double tipY = (double)y;
+	const double tipX = (double)tip;
+
+	vrtLine(0xDCDC, 0xFFFFFFFF, tip, y, (int)(int64)(tipX - _force), (int)(int64)(tipY - _force));
+	vrtLine(0xDCDC, 0xFFFFFFFF, tip, y, (int)(int64)(tipX - _force), (int)(int64)(tipY + _force));
+
+	return 0;
+}
+
+// Transporter_onMessage (481EB0)
+int CTransporter::handleMessage(Command *msg, int parId) {
+	if (msg->_cmd != kMsgObject || msg->_messageNum != 100)
+		return 0;
+
+	if (_active)
+		runQueue();
+	else
+		startSound(_idCycledSnd, 1);
+
+	_active = _active == 0;
+
+	return 1;
+}
+
+// Transporter_update (481F20)
+int CTransporter::update(int ms) {
+	if (_active) {
+		CMovingPicture *head = _rollList.front();
+		WinPoint headPos;
+
+		head->getPosition(&headPos);
+
+		if (!(headPos.x >= _put.left && headPos.x < _put.right && headPos.y >= _put.top && headPos.y < _put.bottom)) {
+			WinPoint tailPos;
+
+			_rollList.back()->getPosition(&tailPos);
+
+			int x = tailPos.x;
+
+			if (_force <= 0.0)
+				x += 36;
+			else
+				x -= 36;
+
+			head->setPosition(x, tailPos.y);
+			_rollList.pop_front();
+			_rollList.push_back(head);
+		}
+
+		for (Common::List<CMovingPicture *>::iterator it = _rollList.begin(); it != _rollList.end(); ++it)
+			(*it)->update(ms);
+
+		for (uint i = 0; i < _rolls.size(); i++)
+			static_cast<CAnimatedObject *>(_rolls[i])->update(ms);
+	}
+
+	return CPhysicalObject::update(ms);
+}
+
+// Transporter_show (482070)
+int CTransporter::load() {
+	if (!CAnimatedObject::load())
+		return 0;
+
+	for (Common::List<CMovingPicture *>::iterator it = _rollList.begin(); it != _rollList.end(); ++it)
+		(*it)->load();
+
+	for (uint i = 0; i < _rolls.size(); i++)
+		static_cast<CAnimatedObject *>(_rolls[i])->load();
+
+	return 1;
+}
+
+// Transporter_hide (4820D0)
+int CTransporter::unload() {
+	for (Common::List<CMovingPicture *>::iterator it = _rollList.begin(); it != _rollList.end(); ++it)
+		(*it)->unload();
+
+	for (uint i = 0; i < _rolls.size(); i++)
+		static_cast<CAnimatedObject *>(_rolls[i])->unload();
+
+	return CVisibleObject::unload();
+}
+
+// Transporter_draw (482120)
+int CTransporter::draw(void *screen, const WinPoint *offset) {
+	for (uint i = 0; i < _rolls.size(); i++)
+		static_cast<CAnimatedObject *>(_rolls[i])->draw(screen, offset);
+
+	for (Common::List<CMovingPicture *>::iterator it = _rollList.begin(); it != _rollList.end(); ++it)
+		(*it)->draw(screen, offset);
+
+	return 0;
+}
+
+// ---- CBatut ----
+
+// Batut_serialize (482310)
+int CBatut::serialize(GameVar *node, int save, int flag) {
+	CPhysicalObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	_speed = Serializable_getFloat(node, "m_fSpeed");
+	_idMovement = Serializable_getInt(node, "m_nIdMovement");
+
+	return _idMovement;
+}
+
+// Batut_clone (482240)
+CGameObject *CBatut::clone() {
+	return new CBatut(*this);
+}
+
+// Batut_onContact (4823B0)
+int CBatut::onContact(CCollision *info) {
+	CPhysicalObject *other = static_cast<CPhysicalObject *>(info->_other);
+	PhysBody *body = other->_body;
+
+	if (fabs(odeBodyGetLinearVel(body)[1]) > 1.0) {
+		if (!hasMovement())
+			playMovement(_idMovement, 0);
+
+		WinPoint pos;
+
+		other->getPosition(&pos);
+
+		const int y = pos.y - CVisibleObject_getRect(other).bottom + _region.getBoundsRect().top;
+
+		other->getPosition(&pos);
+		other->moveBodyTo(pos.x, y);
+
+		const double x = odeBodyGetLinearVel(body)[0];
+		const double z = odeBodyGetLinearVel(body)[2];
+
+		odeBodySetLinearVel(body, x, _speed, z);
+	}
+
+	return 0;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

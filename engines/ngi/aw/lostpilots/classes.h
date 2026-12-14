@@ -3491,6 +3491,18 @@ public:
 class CTransporter : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	double _force = 0.0;				// +472
+	WinRect _zone;				// +480: the belt zone above the object
+	WinRect _put;				// +496
+	Common::List<CMovingPicture *> _rollList;		// +512: the CPtrList of the rolls, the head is the last made
+	int _idPlatform = 0;				// +540
+	Common::Array<CSerializable *> _rolls;	// +548
+	int _idCycledSnd = 0;				// +564
+	int _active = 1;				// +568
+
+	CTransporter();					// Transporter_ctorDefault (4812A0)
+	CTransporter(const CTransporter &src);		// Transporter_ctorCopy (4813C0)
+
 	virtual int serialize(GameVar *node, int save, int flag); // Transporter_serialize (481580)
 	virtual int handleMessage(Command *cmd, int parId); // Transporter_onMessage (481EB0)
 	virtual int update(int ms); // Transporter_update (481F20)
@@ -3510,6 +3522,9 @@ public:
 class CBatut : public CPhysicalObject {
 	LP_RUNTIME_CLASS()
 public:
+	double _speed = 0.0;		// +472
+	int _idMovement = 0;		// +480
+
 	virtual int serialize(GameVar *node, int save, int flag); // Batut_serialize (482310)
 	virtual CGameObject *clone(); // Batut_clone (482240)
 	virtual int onContact(CCollision *info); // Batut_onContact (4823B0)
