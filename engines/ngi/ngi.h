@@ -207,6 +207,8 @@ public:
 	bool usesEngine2004() const { return _gameVersion >= 200408 && _gameVersion < 201501; }
 	// The 2005 Windows engine (popovich, later XML games): the Windows path with the 200502 changes
 	bool usesEngine2005() const { return _gameVersion >= 200502 && _gameVersion < 201501; }
+	// The 2006 Windows engine (lostpilots, later classic XML games): the 200601 changes on top of 2005
+	bool usesEngine2006() const { return _gameVersion >= 200601 && _gameVersion < 201501; }
 	// The 16 bit virtual screen of Ngi32 (ngiTuneDirectDraw 0x1004 as pilot7 starts it), RGB565
 	bool usesScreen16() const { return _gameVersion == 200408; }
 	// Full Pipe scene logic only (fullpipe/*.cpp); common code compares _gameVersion instead
