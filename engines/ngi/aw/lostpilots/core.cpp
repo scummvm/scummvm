@@ -156,6 +156,119 @@ Common::String Serializable_getString(GameVar *node, const char *member) {
 	return value ? value : "";
 }
 
+// GameVar_setAttrInt (415FE0)
+void Serializable_setInt(GameVar *node, const char *member, int value) {
+	Popovich::GameVar_setAttrInt(node, Serializable_memberName(member), value);
+}
+
+// GameVar_setAttrAsFloat (416100): the value is stored as a float
+void Serializable_setFloat(GameVar *node, const char *member, double value) {
+	if (!node)
+		return;
+
+	const char *name = Serializable_memberName(member);
+	GameVar *attr = node->getAttr(name);
+
+	if (attr) {
+		if (attr->_varType == 1)
+			attr->_value.floatValue = (float)value;
+
+		return;
+	}
+
+	attr = new GameVar();
+	attr->_varType = 1;
+	attr->_value.floatValue = (float)value;
+	attr->_varName = name;
+
+	if (!node->addAttr(attr))
+		delete attr;
+}
+
+// GameVar_setAttrAsString (416200)
+void Serializable_setString(GameVar *node, const char *member, const char *value) {
+	if (node)
+		node->setAttrAsString(Serializable_memberName(member), value);
+}
+
+// the save direction of an embedded object: a node of its class, sName = member, added to the node
+void Serializable_saveMember(GameVar *node, const char *member, CSerializable *object, int flag, const char *className) {
+	GameVar *sub = Popovich::GameVar_createInt(Serializable_className(className ? className : object->getRuntimeClass()->name), 0);
+
+	sub->setAttrAsString("sName", Serializable_memberName(member));
+	object->serialize(sub, 1, flag);
+	Popovich::GameVar_addSubVar(node, sub);
+}
+
+// the save direction of an ARRAY node: one node per object, made by its class
+void Serializable_saveArrayBegin(GameVar *&array, const char *member) {
+	array = Popovich::GameVar_createInt("ARRAY", 0);
+	array->setAttrAsString("sName", Serializable_memberName(member));
+}
+
+void Serializable_saveArrayItem(GameVar *array, CSerializable *object, int save, int flag) {
+	if (!object)
+		return;
+
+	GameVar *sub = Popovich::GameVar_createInt(Serializable_className(object->getRuntimeClass()->name), 0);
+
+	object->serialize(sub, save, flag);
+	Popovich::GameVar_addSubVar(array, sub);
+}
+
+// the save direction of a POINT member: x and y as ints
+void Serializable_savePoint(GameVar *node, const char *member, int x, int y) {
+	GameVar *sub = Popovich::GameVar_createInt("POINT", 0);
+
+	sub->setAttrAsString("sName", Serializable_memberName(member));
+	sub->setAttrAsInt("x", x);
+	sub->setAttrAsInt("y", y);
+	Popovich::GameVar_addSubVar(node, sub);
+}
+
+// the save direction of an INTARRAY member: one child per id, named like the member, attribute nId
+void Serializable_saveIntArrayBegin(GameVar *&array, const char *member) {
+	array = Popovich::GameVar_createInt("INTARRAY", 0);
+	array->setAttrAsString("sName", Serializable_memberName(member));
+}
+
+void Serializable_saveIntArrayItem(GameVar *array, const char *member, int id) {
+	GameVar *sub = Popovich::GameVar_createInt(Serializable_memberName(member), 0);
+
+	Popovich::GameVar_setAttrInt(sub, "nId", id);
+	Popovich::GameVar_addSubVar(array, sub);
+}
+
+// ExCommand_save (4184E0): the members of an event as attributes
+void ExCommand_saveToXml(const Command *cmd, GameVar *node) {
+	Popovich::GameVar_setAttrInt(node, "iId", cmd->_cmd);
+	Popovich::GameVar_setAttrInt(node, "oWho", (uint16)cmd->_parentId);
+	Popovich::GameVar_setAttrInt(node, "cpXY.x", cmd->_x);
+	Popovich::GameVar_setAttrInt(node, "cpXY.y", cmd->_y);
+	Popovich::GameVar_setAttrInt(node, "cpXYStep.x", cmd->_sceneClickX);
+	Popovich::GameVar_setAttrInt(node, "cpXYStep.y", cmd->_sceneClickY);
+	Popovich::GameVar_setAttrInt(node, "cpReserved.x", cmd->_oneShot);
+	Popovich::GameVar_setAttrInt(node, "cpReserved.y", cmd->_armed);
+	Popovich::GameVar_setAttrInt(node, "iZ", cmd->_z);
+	Popovich::GameVar_setAttrInt(node, "iZStep", cmd->_invId);
+	Popovich::GameVar_setAttrInt(node, "iReserved", cmd->_param);
+	Popovich::GameVar_setAttrInt(node, "iReserved2", cmd->_auxParam);
+	Popovich::GameVar_setAttrInt(node, "iNum", cmd->_messageNum);
+	Popovich::GameVar_setAttrInt(node, "dwFlags", cmd->_excFlags);
+	Popovich::GameVar_setAttrInt(node, "dwParent", cmd->_parId);
+	Popovich::GameVar_setAttrInt(node, "bWait", cmd->_wait);
+	Popovich::GameVar_setAttrInt(node, "bFree", cmd->_field_3C);
+}
+
+// the save direction of loadEvent: an EXCOMMAND node of the member
+void saveEvent(GameVar *node, const char *member, const Command *event) {
+	GameVar *sub = Popovich::GameVar_createInt("EXCOMMAND", 0);
+
+	sub->setAttrAsString("sName", Serializable_memberName(member));
+	ExCommand_saveToXml(event, sub);
+	Popovich::GameVar_addSubVar(node, sub);
+}
+
 // Serializable_serialize (450ED0)
 int CSerializable::serialize(GameVar *node, int save, int flag) {
 	if (node)
@@ -183,9 +296,9 @@ void CStaticGameObject::setName(const char *name) {
 int CStaticGameObject::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	_id = Serializable_getInt(node, "m_nId");
-	_name = Serializable_getString(node, "m_sName");
-	_flags = Serializable_getInt(node, "m_nFlags");
+	Serializable_int(node, save, "m_nId", _id);
+	Serializable_string(node, save, "m_sName", _name);
+	Serializable_int(node, save, "m_nFlags", _flags);
 
 	return 0;
 }
@@ -262,9 +375,9 @@ WinPoint CFloatPoint::toIntPoint() const {
 int CFloatPoint::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	_x = Serializable_getFloat(node, "x");
-	_y = Serializable_getFloat(node, "y");
-	_z = Serializable_getFloat(node, "z");
+	Serializable_float(node, save, "x", _x);
+	Serializable_float(node, save, "y", _y);
+	Serializable_float(node, save, "z", _z);
 
 	return 0;
 }
@@ -319,10 +432,10 @@ CFloatPoint CFloatRect::center() const {
 int CFloatRect::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	_left = Serializable_getFloat(node, "left");
-	_top = Serializable_getFloat(node, "top");
-	_right = Serializable_getFloat(node, "right");
-	_bottom = Serializable_getFloat(node, "bottom");
+	Serializable_float(node, save, "left", _left);
+	Serializable_float(node, save, "top", _top);
+	Serializable_float(node, save, "right", _right);
+	Serializable_float(node, save, "bottom", _bottom);
 
 	return 0;
 }
@@ -414,14 +527,19 @@ bool CRegion::intersectsRect(const WinRect &rect) const {
 int CRegion::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	_type = Serializable_getInt(node, "m_nType");
+	Serializable_int(node, save, "m_nType", _type);
 
 	if (flag) {
-		Serializable_loadMember(node, "m_ptPos", &_pos, flag);
-		Serializable_loadMember(node, "m_rcData", &_data, flag);
+		if (save) {
+			Serializable_saveMember(node, "m_ptPos", &_pos, flag, "CFloatPoint");
+			Serializable_saveMember(node, "m_rcData", &_data, flag, "CFloatPoint");
+		} else {
+			Serializable_loadMember(node, "m_ptPos", &_pos, flag);
+			Serializable_loadMember(node, "m_rcData", &_data, flag);
+		}
 	}
 
-	if (flag)
+	if (flag && !save)
 		updateBounds();
 
 	return 0;
@@ -460,8 +578,12 @@ void CGameObject::setBounds(int left, int top, int right, int bottom) {
 int CGameObject::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
 
-	if (flag)
-		Serializable_loadMember(node, "m_Rgn", &_region, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_Rgn", &_region, flag, "CRegion");
+		else
+			Serializable_loadMember(node, "m_Rgn", &_region, flag);
+	}
 
 	return 0;
 }
@@ -541,7 +663,7 @@ void CVisibleObject::getRect(WinRect *rect) const {
 int CVisibleObject::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
-	_idVis = Serializable_getInt(node, "m_nIdVis");
+	Serializable_int(node, save, "m_nIdVis", _idVis);
 
 	return 0;
 }
@@ -592,7 +714,7 @@ int CVisibleObject::draw(void *screen, const WinPoint *offset) {
 int CMessageParam::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
-	_value = Serializable_getInt(node, "m_nValue");
+	Serializable_int(node, save, "m_nValue", _value);
 
 	return 0;
 }
@@ -601,8 +723,12 @@ int CMessageParam::serialize(GameVar *node, int save, int flag) {
 int CMessage::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
 
-	if (flag)
-		Serializable_loadArray(node, "m_aParams", _params, flag);
+	if (flag) {
+		if (save)
+			Serializable_saveArray(node, "m_aParams", _params, flag);
+		else
+			Serializable_loadArray(node, "m_aParams", _params, flag);
+	}
 
 	return 0;
 }

@@ -47,6 +47,12 @@ Popovich::CSymbolTable *g_symbols = nullptr;
 int CPlayerData::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
+	if (save) {
+		warning("STUB/untested: CPlayerData::serialize save, the project tree is the authoring path");
+
+		return 0;
+	}
+
 	_idFirstLevel = Serializable_getInt(node, "m_nIdFirstLevel");
 	_idLastLevel = Serializable_getInt(node, "m_nIdLastLevel");
 	_idLastSavedLevel = Serializable_getInt(node, "m_nIdLastSavedLevel");
@@ -82,6 +88,12 @@ CHelperGraphicIds::CHelperGraphicIds() : _idRestartBgr(0), _idLdrBgr(0), _idRest
 int CHelperGraphicIds::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
+	if (save) {
+		warning("STUB/untested: CHelperGraphicIds::serialize save, the project tree is the authoring path");
+
+		return 0;
+	}
+
 	_idLdrBgr = Serializable_getInt(node, "m_nIdLdrBgr");
 	_idRestartBgr = Serializable_getInt(node, "m_nIdRestartBgr");
 	_idRestartBtnInactive = Serializable_getInt(node, "m_nIdRestartBtnInactive");
@@ -105,6 +117,12 @@ CSceneContainer::~CSceneContainer() {
 // SceneContainer_serialize (457300)
 int CSceneContainer::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
+
+	if (save) {
+		warning("STUB/untested: CSceneContainer::serialize save, the project tree is the authoring path");
+
+		return 0;
+	}
 
 	_idRepo = Serializable_getInt(node, "m_nIdRepo");
 	_fileName = Serializable_getString(node, "m_sFilename");
@@ -170,6 +188,12 @@ CRepository::~CRepository() {
 // Repository_serialize (48B2E0)
 int CRepository::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
+
+	if (save) {
+		warning("STUB/untested: CRepository::serialize save, the project tree is the authoring path");
+
+		return 0;
+	}
 
 	_fileName = Serializable_getString(node, "m_sFilename");
 
@@ -285,6 +309,12 @@ CProject::~CProject() {
 // Project_serialize (457DB0)
 int CProject::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
+
+	if (save) {
+		warning("STUB/untested: CProject::serialize save, the project tree is the authoring path");
+
+		return 0;
+	}
 
 	_name = Serializable_getString(node, "m_sName");
 	_headerFilename = Serializable_getString(node, "m_sHeaderFilename");
@@ -633,7 +663,8 @@ int CProject::handleMessage(Command *msg, int arg) {
 			break;
 
 		case 0xCD:
-			warning("STUB/untested: Scene_saveXmlNode (449880) of the message 205, the authoring path");
+			static_cast<CScene *>(getCurrentSceneEntry())->saveXmlNode();
+
 			return 1;
 
 		default:
@@ -922,7 +953,7 @@ int CProject::onKey(int key) {
 
 		return 1;
 	case 40:
-		warning("STUB/untested: Scene_saveXmlNode (449880) of the key 40, the authoring path");
+		static_cast<CScene *>(getCurrentSceneEntry())->saveXmlNode();
 
 		return 1;
 	case 41:

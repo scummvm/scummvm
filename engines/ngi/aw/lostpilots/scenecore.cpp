@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/ngi32.h"
+#include "ngi/adv/popovich/framework.h"
 #include "ngi/aw/lostpilots/framework.h"
 
 // CScene: construction, serialize, children, the object grid and the sound queues
@@ -120,7 +121,7 @@ CScene::~CScene() {
 	freeEvents();
 }
 
-// Scene_serialize (448FC0): the load direction; the save writer is the authoring path
+// Scene_serialize (448FC0)
 int CScene::serialize(GameVar *node, int save, int flag) {
 	// the objects of the project are taken out while the scene is read
 	Common::Array<CGameObject *> common;
@@ -137,66 +138,114 @@ int CScene::serialize(GameVar *node, int save, int flag) {
 
 	CGameObject::serialize(node, save, flag);
 
-	if (save) {
-		warning("STUB/untested: CScene::serialize (448FC0): the save direction is the authoring path");
-		return 0;
-	}
-
-	_idRepo = Serializable_getInt(node, "m_nIdRepo");
+	Serializable_int(node, save, "m_nIdRepo", _idRepo);
 
 	if (flag) {
-		GameVar *size = findSubVar(node, "SIZE", "m_csSceneSize");
+		if (save) {
+			GameVar *size = Popovich::GameVar_createInt("SIZE", 0);
 
-		_sceneWidth = size ? size->getAttrAsInt("cx") : 0;
-		_sceneHeight = size ? size->getAttrAsInt("cy") : 0;
+			size->setAttrAsString("sName", Serializable_memberName("m_csSceneSize"));
+			size->setAttrAsInt("cx", _sceneWidth);
+			size->setAttrAsInt("cy", _sceneHeight);
+			node->addSubVar(size);
 
-		size = findSubVar(node, "SIZE", "m_csBinSize");
+			size = Popovich::GameVar_createInt("SIZE", 0);
 
-		_cellWidth = size ? size->getAttrAsInt("cx") : 0;
-		_cellHeight = size ? size->getAttrAsInt("cy") : 0;
+			size->setAttrAsString("sName", Serializable_memberName("m_csBinSize"));
+			size->setAttrAsInt("cx", _cellWidth);
+			size->setAttrAsInt("cy", _cellHeight);
+			node->addSubVar(size);
 
-		GameVar *array = findSubVar(node, "ARRAY", "m_aGameObjs");
+			GameVar *array;
 
-		if (array) {
-			for (GameVar *child = array->_subVars; child; child = child->_nextVarObj) {
-				CSerializable *object = Serializable_createByName(child->_varName.c_str());
+			Serializable_saveArrayBegin(array, "m_aGameObjs");
 
-				object->serialize(child, 0, flag);
-				_children.push_back(static_cast<CGameObject *>(object));
+			for (uint i = 0; i < _children.size(); i++)
+				Serializable_saveArrayItem(array, _children[i], save, flag);
+
+			node->addSubVar(array);
+		} else {
+			GameVar *size = findSubVar(node, "SIZE", "m_csSceneSize");
+
+			_sceneWidth = size ? size->getAttrAsInt("cx") : 0;
+			_sceneHeight = size ? size->getAttrAsInt("cy") : 0;
+
+			size = findSubVar(node, "SIZE", "m_csBinSize");
+
+			_cellWidth = size ? size->getAttrAsInt("cx") : 0;
+			_cellHeight = size ? size->getAttrAsInt("cy") : 0;
+
+			GameVar *array = findSubVar(node, "ARRAY", "m_aGameObjs");
+
+			if (array) {
+				for (GameVar *child = array->_subVars; child; child = child->_nextVarObj) {
+					CSerializable *object = Serializable_createByName(child->_varName.c_str());
+
+					object->serialize(child, 0, flag);
+					_children.push_back(static_cast<CGameObject *>(object));
+				}
 			}
 		}
 
-		GameVar *behaviors = findSubVar(node, "BHVRARRAY", "m_aBehavior");
+		if (save) {
+			GameVar *list = Popovich::GameVar_createInt("BHVRARRAY", 0);
 
-		for (GameVar *list = behaviors ? behaviors->_subVars : nullptr; list; list = list->_nextVarObj) {
-			Behavior behavior;
+			list->setAttrAsString("sName", Serializable_memberName("m_aBehavior"));
 
-			behavior._id = list->getAttrAsInt("id");
+			for (uint i = 0; i < _behaviors.size(); i++) {
+				GameVar *group = Popovich::GameVar_createInt("BHVR_LIST", 0);
 
-			for (GameVar *item = list->_subVars; item; item = item->_nextVarObj) {
-				BehaviorItem entry;
+				Popovich::GameVar_setAttrInt(group, "id", _behaviors[i]._id);
+				group->setAttrAsInt("nQueues", _behaviors[i]._items.size());
 
-				entry._idSound = item->getAttrAsInt("id");
-				entry._delay = item->getAttrAsInt("dwDelay");
-				entry._percent = item->getAttrAsInt("dwPercent");
-				entry._flags = item->getAttrAsInt("flags");
-				behavior._items.push_back(entry);
+				for (uint j = 0; j < _behaviors[i]._items.size(); j++) {
+					GameVar *item = Popovich::GameVar_createInt("BHVR_QDESC", 0);
+
+					Popovich::GameVar_setAttrInt(item, "id", _behaviors[i]._items[j]._idSound);
+					Popovich::GameVar_setAttrInt(item, "dwDelay", _behaviors[i]._items[j]._delay);
+					Popovich::GameVar_setAttrInt(item, "dwPercent", _behaviors[i]._items[j]._percent);
+					Popovich::GameVar_setAttrInt(item, "flags", _behaviors[i]._items[j]._flags);
+					group->addSubVar(item);
+				}
+
+				Popovich::GameVar_setAttrInt(group, "flags", _behaviors[i]._flags);
+				list->addSubVar(group);
 			}
 
-			// the flags of the entry are read from the node of the scene (a2 of the original)
-			behavior._flags = node->getAttrAsInt("flags");
-			_behaviors.push_back(behavior);
+			node->addSubVar(list);
+		} else {
+			GameVar *behaviors = findSubVar(node, "BHVRARRAY", "m_aBehavior");
+
+			for (GameVar *list = behaviors ? behaviors->_subVars : nullptr; list; list = list->_nextVarObj) {
+				Behavior behavior;
+
+				behavior._id = list->getAttrAsInt("id");
+
+				for (GameVar *item = list->_subVars; item; item = item->_nextVarObj) {
+					BehaviorItem entry;
+
+					entry._idSound = item->getAttrAsInt("id");
+					entry._delay = item->getAttrAsInt("dwDelay");
+					entry._percent = item->getAttrAsInt("dwPercent");
+					entry._flags = item->getAttrAsInt("flags");
+					behavior._items.push_back(entry);
+				}
+
+				// the flags of the entry are read from the node of the scene (a2 of the original)
+				behavior._flags = node->getAttrAsInt("flags");
+				_behaviors.push_back(behavior);
+			}
 		}
 	}
 
-	_introAvi = Serializable_getString(node, "m_sIntroAviName");
+	Serializable_string(node, save, "m_sIntroAviName", _introAvi);
 
 	if (!(_flags & 0x40000000)) {
 		for (uint i = 0; i < common.size(); i++)
 			_children.push_back(common[i]);
 	}
 
-	if (flag) {
+	if (flag && !save) {
 		sortChildren();
 		buildGrid();
 		clear();
@@ -390,6 +439,62 @@ int CScene::debugDraw(void *screen, WinPoint *offset) {
 	vrtLine(13107200, 286331153, _hudX + 400, 0, _hudX + 400, 600);
 
 	return 0;
+}
+
+// Scene_saveXmlNode (449880): the scene is written to a tree in memory, Scene_load reads it
+int CScene::saveXmlNode() {
+	getProject()->beginDraw2();
+
+	delete _xml;
+	_xml = Popovich::GameVar_createInt(Serializable_className("CScene"), 0);
+
+	if (!_xml)
+		return 0;
+
+	Command cmd;
+
+	cmd._cmd = 17;
+	cmd._messageNum = 111;
+	cmd._excFlags &= ~2;
+
+	for (uint i = 0; i < _children.size(); i++)
+		_children[i]->handleMessage(&cmd, 0);
+
+	GameVar *node = _xml;
+
+	Serializable_setInt(node, "m_nIdRepo", _idRepo);
+
+	GameVar *size = Popovich::GameVar_createInt("SIZE", 0);
+
+	size->setAttrAsString("sName", Serializable_memberName("m_csSceneSize"));
+	size->setAttrAsInt("cx", _sceneWidth);
+	size->setAttrAsInt("cy", _sceneHeight);
+	node->addSubVar(size);
+
+	size = Popovich::GameVar_createInt("SIZE", 0);
+
+	size->setAttrAsString("sName", Serializable_memberName("m_csBinSize"));
+	size->setAttrAsInt("cx", _cellWidth);
+	size->setAttrAsInt("cy", _cellHeight);
+	node->addSubVar(size);
+
+	GameVar *array;
+
+	Serializable_saveArrayBegin(array, "m_aGameObjs");
+
+	for (uint i = 0; i < _children.size(); i++)
+		Serializable_saveArrayItem(array, _children[i], 1, 1);
+
+	node->addSubVar(array);
+
+	_heroId = _hero ? _hero->getId() : 0;
+
+	cmd._messageNum = 112;
+
+	for (uint i = 0; i < _children.size(); i++)
+		_children[i]->handleMessage(&cmd, 0);
+
+	return 1;
 }
 
 // Scene_load (449B30): the scene is made again from its tree (the key 41, Project_changeScene)

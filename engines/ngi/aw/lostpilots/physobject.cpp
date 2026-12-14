@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/adv/popovich/framework.h"
 #include "ngi/aw/lostpilots/framework.h"
 
 // CPhysObjState, CPhysicalObject, CCursorFollower, CLine, CScrollBinder, CComposite
@@ -67,6 +68,17 @@ static void loadPoint(GameVar *node, const char *member, LPPoint *point) {
 	point->z = Serializable_getFloat(sub, "z");
 }
 
+// the save direction of loadPoint: a FLOATPOINT node of the member
+static void savePoint(GameVar *node, const char *member, const LPPoint *point) {
+	GameVar *sub = Popovich::GameVar_createInt(Serializable_className("CFloatPoint"), 0);
+
+	sub->setAttrAsString("sName", Serializable_memberName(member));
+	Serializable_setFloat(sub, "x", point->x);
+	Serializable_setFloat(sub, "y", point->y);
+	Serializable_setFloat(sub, "z", point->z);
+	node->addSubVar(sub);
+}
+
 // CPhysObjState_ctorDefault (452F50)
 CPhysObjState::CPhysObjState() : _pos(), _vel(), _force(), _speedX(0.0f), _speedDir(0), _speedOwner(0) {
 }
@@ -85,12 +97,20 @@ void CPhysObjState::assign(const CPhysObjState &src) {
 	_speedDir = src._speedDir;
 }
 
-// PhysObjState_serialize (453130): the save direction is the authoring path
+// PhysObjState_serialize (453130)
 int CPhysObjState::serialize(GameVar *node, int save, int flag) {
 	const int result = CSerializable::serialize(node, save, flag);
 
-	if (save || !flag)
+	if (!flag)
 		return result;
+
+	if (save) {
+		savePoint(node, "m_Pos", &_pos);
+		savePoint(node, "m_Vel", &_vel);
+		savePoint(node, "m_Force", &_force);
+
+		return result;
+	}
 
 	loadPoint(node, "m_Pos", &_pos);
 	loadPoint(node, "m_Vel", &_vel);
@@ -105,25 +125,27 @@ CPhysicalObject::CPhysicalObject(const CPhysicalObject &src) : CAnimatedObject(s
 	_curState.assign(src._curState);
 }
 
-// PhysicalObject_serialize (453640): the save direction is the authoring path
+// PhysicalObject_serialize (453640)
 int CPhysicalObject::serialize(GameVar *node, int save, int flag) {
 	CAnimatedObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
 	if (flag) {
-		loadPoint(node, "m_CurState.m_Vel", &_curState._vel);
-		loadPoint(node, "m_CurState.m_Force", &_curState._force);
+		if (save) {
+			savePoint(node, "m_CurState.m_Vel", &_curState._vel);
+			savePoint(node, "m_CurState.m_Force", &_curState._force);
+		} else {
+			loadPoint(node, "m_CurState.m_Vel", &_curState._vel);
+			loadPoint(node, "m_CurState.m_Force", &_curState._force);
+		}
 	}
 
-	_gravityOff = Serializable_getInt(node, "m_bGravityOff");
+	Serializable_int(node, save, "m_bGravityOff", _gravityOff);
 
 	const int category = _categoryBits;
 	const int collide = _collideBits;
 
-	_categoryBits = Serializable_getInt(node, "m_dwCategoryBits");
-	_collideBits = Serializable_getInt(node, "m_dwCollideBits");
+	Serializable_int(node, save, "m_dwCategoryBits", _categoryBits);
+	Serializable_int(node, save, "m_dwCollideBits", _collideBits);
 
 	if (!_categoryBits)
 		_categoryBits = category;
@@ -133,6 +155,9 @@ int CPhysicalObject::serialize(GameVar *node, int save, int flag) {
 
 	if (CGameObject_getFlags(this) & kFlagStatic)
 		_categoryBits = 8;
+
+	if (save)
+		return 0;
 
 	LPPoint origin;
 
@@ -404,11 +429,8 @@ CCursorFollower::CCursorFollower() : _attractParam(0.0), _frictParam(0.0) {
 int CCursorFollower::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save)
-		return 0;
-
-	_attractParam = Serializable_getFloat(node, "m_fAttractParam");
-	_frictParam = Serializable_getFloat(node, "m_fFrictParam");
+	Serializable_float(node, save, "m_fAttractParam", _attractParam);
+	Serializable_float(node, save, "m_fFrictParam", _frictParam);
 
 	return 0;
 }
@@ -436,15 +458,11 @@ CGameObject *CLine::clone() {
 	return new CLine(*this);
 }
 
-// Line_serialize (454D80): the save direction is the authoring path
+// Line_serialize (454D80)
 int CLine::serialize(GameVar *node, int save, int flag) {
-	if (!save)
-		_contactDepth = Serializable_getInt(node, "m_nContactDepth");
+	Serializable_int(node, save, "m_nContactDepth", _contactDepth);
 
 	CPhysicalObject::serialize(node, save, flag);
-
-	if (save)
-		return 0;
 
 	_categoryBits |= 0x10;
 
@@ -514,14 +532,14 @@ void CLine::moveBodyTo(int x, int y) {
 CScrollBinder::CScrollBinder() : _body(nullptr), _geom(nullptr), _plane(nullptr), _angle(0.0f) {
 }
 
-// ScrollBinder_serialize (455520): the save direction is the authoring path
+// ScrollBinder_serialize (455520)
 int CScrollBinder::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
+	Serializable_float(node, save, "m_fAngle", _angle);
+
 	if (save)
 		return 0;
-
-	_angle = (float)Serializable_getFloat(node, "m_fAngle");
 
 	LPPoint origin;
 
@@ -719,12 +737,18 @@ int CComposite::postLoad() {
 	return 1;
 }
 
-// Composite_serialize (456210): the save direction is the authoring path
+// Composite_serialize (456210)
 int CComposite::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
 
-	if (save || !flag)
+	if (!flag)
 		return 0;
+
+	if (save) {
+		Serializable_saveArray(node, "m_aGeoms", _geoms, flag);
+
+		return 0;
+	}
 
 	GameVar *array = Serializable_findMember(node, "m_aGeoms");
 

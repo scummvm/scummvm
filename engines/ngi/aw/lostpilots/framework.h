@@ -32,6 +32,7 @@
 
 #include "ngi/objects.h"
 #include "ngi/scene.h"
+#include "ngi/adv/popovich/framework.h"
 #include "ngi/aw/lostpilots/lostpilots.h"
 #include "ngi/aw/lostpilots/physics.h"
 #include "ngi/aw/lostpilots/classes.h"
@@ -109,6 +110,75 @@ int Serializable_getInt(GameVar *node, const char *member);
 double Serializable_getFloat(GameVar *node, const char *member);
 // null becomes the empty string (CString::operator= of a null pointer)
 Common::String Serializable_getString(GameVar *node, const char *member);
+
+// save: setAttrInt (415FE0), setAttrAsFloat (416100, a float), setAttrAsString (416200)
+void Serializable_setInt(GameVar *node, const char *member, int value);
+void Serializable_setFloat(GameVar *node, const char *member, double value);
+void Serializable_setString(GameVar *node, const char *member, const char *value);
+// an embedded object: a node of its class (or of className), sName = member, added to the node
+void Serializable_saveMember(GameVar *node, const char *member, CSerializable *object, int flag, const char *className = nullptr);
+void Serializable_saveArrayBegin(GameVar *&array, const char *member);
+void Serializable_saveArrayItem(GameVar *array, CSerializable *object, int save, int flag);
+
+// a POINT member (x, y) and an INTARRAY member (children named like the member with nId)
+void Serializable_savePoint(GameVar *node, const char *member, int x, int y);
+void Serializable_saveIntArrayBegin(GameVar *&array, const char *member);
+void Serializable_saveIntArrayItem(GameVar *array, const char *member, int id);
+
+template<class T>
+void Serializable_saveIntArray(GameVar *node, const char *member, const Common::Array<T> &ids) {
+	GameVar *array;
+
+	Serializable_saveIntArrayBegin(array, member);
+
+	for (uint i = 0; i < ids.size(); i++)
+		Serializable_saveIntArrayItem(array, member, (int)ids[i]);
+
+	if (node)
+		node->addSubVar(array);
+}
+
+// ExCommand_save (4184E0) and the save direction of loadEvent: an EXCOMMAND node of the member
+void ExCommand_saveToXml(const Command *cmd, GameVar *node);
+void saveEvent(GameVar *node, const char *member, const Command *event);
+
+// an ARRAY node of the objects of a list, one node per object, made by the class of the object
+template<class T>
+void Serializable_saveArray(GameVar *node, const char *member, const Common::Array<T *> &list, int flag) {
+	GameVar *array;
+
+	Serializable_saveArrayBegin(array, member);
+
+	for (uint i = 0; i < list.size(); i++)
+		Serializable_saveArrayItem(array, list[i], 1, flag);
+
+	if (node)
+		node->addSubVar(array);
+}
+
+// one member in both directions of serialize (a3 of the original): saved with the setter, else read
+template<class T>
+void Serializable_int(GameVar *node, int save, const char *member, T &value) {
+	if (save)
+		Serializable_setInt(node, member, (int)value);
+	else
+		value = (T)Serializable_getInt(node, member);
+}
+
+template<class T>
+void Serializable_float(GameVar *node, int save, const char *member, T &value) {
+	if (save)
+		Serializable_setFloat(node, member, (double)value);
+	else
+		value = (T)Serializable_getFloat(node, member);
+}
+
+inline void Serializable_string(GameVar *node, int save, const char *member, Common::String &value) {
+	if (save)
+		Serializable_setString(node, member, value.c_str());
+	else
+		value = Serializable_getString(node, member);
+}
 
 // The project (CProject, global at 5161C4)
 CProject *getProject();                                 // 456B20

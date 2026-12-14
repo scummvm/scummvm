@@ -397,6 +397,7 @@ public:
 	CGameObject *findObjectInCell(int x, int y, const char *className, CGameObject *exclude, int mask); // Scene_findObjectInCell (44B820)
 	CPhysicalObject *resolveContact(CPhysicalObject *a, CPhysicalObject *b); // Scene_resolveContact (44E770)
 
+	int saveXmlNode(); // Scene_saveXmlNode (449880): the tree of the scene in memory, the checkpoint
 	int loadScene(); // Scene_load (449B30): the reload of the scene from its tree
 	void sortChildren(); // Scene_sortChildren (44A630)
 	void buildGrid(); // Scene_buildGrid (44A8C0)
