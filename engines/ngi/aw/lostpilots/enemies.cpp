@@ -3539,6 +3539,63 @@ int CLoc4Prisoner::activate(int invId) {
 	return 1;
 }
 
+// ---- CLoc4VisCntrl ----
+
+// CLoc4VisCntrl_vf5 (4104C0)
+int CLoc4VisCntrl::serialize(GameVar *node, int save, int flag) {
+	CGameObject::serialize(node, save, flag);
+
+	if (save)
+		return 0;
+
+	GameVar *ids = findSubVar(node, "IntArray", "m_nObjectIds");
+
+	// guard: the node may be missing
+	if (ids) {
+		for (GameVar *child = ids->_subVars; child; child = child->_nextVarObj)
+			_objectIds.push_back(child->getAttrAsInt("nId"));
+	}
+
+	return 0;
+}
+
+// CLoc4VisCntrl_vf13 (410750)
+int CLoc4VisCntrl::postLoad() {
+	_idVis.resize(_objectIds.size());
+
+	for (uint i = 0; i < _objectIds.size(); i++) {
+		CGameObject *child = Scene_getChildById(getCurrentScene(), _objectIds[i]);
+
+		if (child && isKindOf(child, "CVisibleObject"))
+			_idVis[i] = VisibleObject_getIdVis(static_cast<CVisibleObject *>(child));
+		else
+			_idVis[i] = 0;
+	}
+
+	return 0;
+}
+
+// CLoc4VisCntrl_vf6 (410950)
+int CLoc4VisCntrl::handleMessage(Command *cmd, int parId) {
+	if (cmd->_cmd != 17 || cmd->_messageNum != 36 || cmd->_param != 42)
+		return 0;
+
+	for (uint i = 0; i < _objectIds.size(); i++) {
+		CGameObject *child = Scene_getChildById(getCurrentScene(), _objectIds[i]);
+
+		if (child && isKindOf(child, "CVisibleObject") && i < _idVis.size()) {
+			CVisibleObject *visible = static_cast<CVisibleObject *>(child);
+
+			if (_idVis[i] == VisibleObject_getIdVis(visible))
+				VisibleObject_setIdVis(visible, 0);
+			else
+				VisibleObject_setIdVis(visible, _idVis[i]);
+		}
+	}
+
+	return 1;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

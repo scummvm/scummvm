@@ -1827,6 +1827,9 @@ public:
 class CLoc4VisCntrl : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<int> _objectIds;	// +276 IntArray
+	Common::Array<int> _idVis;		// +292 the idVis of the objects, filled by postLoad
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc4VisCntrl_vf5 (4104C0)
 	virtual int handleMessage(Command *cmd, int parId); // CLoc4VisCntrl_vf6 (410950)
 	virtual int postLoad(); // CLoc4VisCntrl_vf13 (410750)

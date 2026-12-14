@@ -92,24 +92,6 @@ int CChasingEnemy::onDeathEnd() {
 	return 0;
 }
 
-// CLoc4VisCntrl_vf5 (4104C0)
-int CLoc4VisCntrl::serialize(GameVar *node, int save, int flag) {
-	warning("STUB/untested: CLoc4VisCntrl::serialize (4104C0)");
-	return 0;
-}
-
-// CLoc4VisCntrl_vf6 (410950)
-int CLoc4VisCntrl::handleMessage(Command *cmd, int parId) {
-	warning("STUB/untested: CLoc4VisCntrl::handleMessage (410950)");
-	return 0;
-}
-
-// CLoc4VisCntrl_vf13 (410750)
-int CLoc4VisCntrl::postLoad() {
-	warning("STUB/untested: CLoc4VisCntrl::postLoad (410750)");
-	return 0;
-}
-
 // CLoc5Rocketer_vf5 (410E40)
 int CLoc5Rocketer::serialize(GameVar *node, int save, int flag) {
 	warning("STUB/untested: CLoc5Rocketer::serialize (410E40)");
