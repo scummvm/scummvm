@@ -1685,6 +1685,347 @@ int CLoc1Rat::startPathWalk() {
 	return result;
 }
 
+// ---- CShooterEnemy copy ----
+
+// CShooterEnemy_copyCtor (46A820)
+CShooterEnemy::CShooterEnemy(const CShooterEnemy &src) : CCharacter(src) {
+	_idLeftItem = src._idLeftItem;
+	_idRightItem = src._idRightItem;
+	_attackDelayMax = src._attackDelayMax;
+	_checkDelay = src._checkDelay;
+	_bullStartX = src._bullStartX;
+	_bullStartY = src._bullStartY;
+	_limitLeft = src._limitLeft;
+	_limitRight = src._limitRight;
+	_target = src._target;
+	_delay = src._delay;
+	_enemyFlags = src._enemyFlags;
+}
+
+// ---- CLoc2Nean ----
+
+// CLoc2Nean_ctor (407420)
+CLoc2Nean::CLoc2Nean() {
+	_bulletLeft._collideBits = -5;
+	_bulletRight._collideBits = -5;
+	_enemyFlags &= ~0x80;
+}
+
+// CLoc2Nean_ctorCopy (407550)
+CLoc2Nean::CLoc2Nean(const CLoc2Nean &src) : CShooterEnemy(src) {
+	_bulletLeft.assign(const_cast<void *>(static_cast<const void *>(&src._bulletLeft)));
+	_bulletRight.assign(const_cast<void *>(static_cast<const void *>(&src._bulletRight)));
+}
+
+// CLoc2Nean_clone (4074A0)
+CGameObject *CLoc2Nean::clone() {
+	return new CLoc2Nean(*this);
+}
+
+// CLoc2Nean_vf5 (407650)
+int CLoc2Nean::serialize(GameVar *node, int save, int flag) {
+	CShooterEnemy::serialize(node, save, flag);
+
+	if (!save && flag) {
+		GameVar *left = findSubVar(node, Serializable_className("CLoc2GravityBullet"), "m_BulletLeft");
+
+		if (left)
+			_bulletLeft.serialize(left, 0, flag);
+
+		GameVar *right = findSubVar(node, Serializable_className("CLoc2GravityBullet"), "m_BulletRight");
+
+		if (right)
+			_bulletRight.serialize(right, 0, flag);
+	}
+
+	_enemyFlags &= ~0x80;
+
+	return _enemyFlags;
+}
+
+// CLoc2Nean_vf31 (407500)
+int CLoc2Nean::loadBullets() {
+	_bulletLeft.load();
+	_bulletRight.load();
+
+	return 1;
+}
+
+// CLoc2Nean_vf32 (4077C0)
+int CLoc2Nean::fireBullet() {
+	CLoc2GravityBullet *bullet = nullptr;
+
+	if (_enemyFlags & 1) {
+		_bullStartX = -_bullStartX;
+		bullet = new CLoc2GravityBullet(_bulletLeft);
+	} else if (_enemyFlags & 2) {
+		bullet = new CLoc2GravityBullet(_bulletRight);
+	}
+
+	// guard: the exe needs one of the two facing flags
+	if (!bullet)
+		return 0;
+
+	WinPoint pos;
+
+	getPosition(&pos);
+	bullet->setPosition(pos.x + _bullStartX, pos.y + _bullStartY);
+	bullet->getPosition(&pos);
+	bullet->_startX = pos.x;
+	bullet->_startY = pos.y;
+	bullet->getPosition(&pos);
+	bullet->_region.setPos(pos.x, pos.y);
+	Scene_addChild(getCurrentScene(), bullet);
+
+	_delay = _attackDelayMax;
+	_bullStartX = ABS(_bullStartX);
+
+	return _bullStartX;
+}
+
+// ---- CLoc2Knight ----
+
+// CLoc2Knight_ctor (4079A0)
+CLoc2Knight::CLoc2Knight() {
+	_abortFrame = -1;
+}
+
+// CLoc2Knight_ctorCopy (407A60)
+CLoc2Knight::CLoc2Knight(const CLoc2Knight &src) : CChasingEnemy(src) {
+	_abortFrame = -1;
+}
+
+// CLoc2Knight_clone (4079D0)
+CGameObject *CLoc2Knight::clone() {
+	return new CLoc2Knight(*this);
+}
+
+// CLoc2Knight_vf31 (407A90)
+int CLoc2Knight::canAttack() {
+	if (!CChasingEnemy::canAttack())
+		return 0;
+
+	const WinRect target = CVisibleObject_getRect(static_cast<CVisibleObject *>(_chaseTarget));
+	const WinRect self = CVisibleObject_getRect(this);
+
+	return ABS(self.bottom - target.bottom) < 30;
+}
+
+// ---- CLoc2Mummy ----
+
+// CLoc2Mummy_ctor (407B80)
+CLoc2Mummy::CLoc2Mummy() {
+	_enemyFlags = 0x10000001;
+	_abortFrame = -1;
+}
+
+// CLoc2Mummy_ctorCopy (407C60)
+CLoc2Mummy::CLoc2Mummy(const CLoc2Mummy &src) : CChasingEnemy(src), _seen(src._seen) {
+	_abortFrame = -1;
+}
+
+// CLoc2Mummy_clone (407BD0)
+CGameObject *CLoc2Mummy::clone() {
+	return new CLoc2Mummy(*this);
+}
+
+// CLoc1Rat_vf6 (408320)
+int CLoc2Mummy::handleMessage(Command *cmd, int parId) {
+	if (_enemyFlags & 0x30000000)
+		return 0;
+
+	return CChasingEnemy::handleMessage(cmd, parId);
+}
+
+// CLoc2Mummy_vf36 (407C30)
+void CLoc2Mummy::setDefaults() {
+	_enemyFlags = 0x10000001;
+}
+
+// CLoc2Mummy_startGoingOut (408470)
+void CLoc2Mummy::startGoingOut() {
+	playMovement(getMoveId((_enemyFlags & 1) ? 20 : 21, 0), 0);
+	_enemyFlags = (_enemyFlags & ~0x30000000) | 0x20000000;
+}
+
+// CLoc2Mummy_vf8 (407EB0)
+int CLoc2Mummy::update(int ms) {
+	if (!(_enemyFlags & 0x30000000))
+		return CChasingEnemy::update(ms);
+
+	if (_enemyFlags & 0x20000000) {
+		if (hasMovement()) {
+			return CAnimatedObject::update(ms);
+		}
+
+		_collideBits = -7;
+		_categoryBits = 4;
+		setGravityMode(1);
+		_enemyFlags = (_enemyFlags & ~0x20000004) | 4;
+
+		// guard: the path objects may be missing
+		if (_pathObjects.size() < 2)
+			return 0;
+
+		int movementId;
+
+		if (_enemyFlags & 1) {
+			_pathTarget = _pathObjects[0];
+			movementId = getMoveId(1, 0);
+		} else {
+			_pathTarget = _pathObjects[1];
+			movementId = getMoveId(2, 0);
+		}
+
+		const int result = startMovement(movementId);
+
+		_chaseTarget = nullptr;
+		_curTarget = _pathTarget;
+
+		return result;
+	}
+
+	const WinRect rect = CVisibleObject_getRect(this);
+	CGameObject *seen = Scene_findObjectInRowOfCells(getCurrentScene(), rect, nullptr, this, 2);
+
+	if (seen)
+		_chaseTarget = seen;
+
+	if (_chaseTarget) {
+		bool known = false;
+
+		for (uint i = 0; i < _seen.size(); i++) {
+			if (_seen[i] == _chaseTarget) {
+				known = true;
+
+				break;
+			}
+		}
+
+		if (!known)
+			_seen.push_back(_chaseTarget);
+
+		_chaseTarget = nullptr;
+	}
+
+	uint count = _pathObjects.size();
+
+	for (uint j = 4; j < count; ++j) {
+		for (uint k = 0; k < _seen.size(); k++) {
+			WinPoint pathPos;
+			WinPoint selfPos;
+			WinPoint seenPos;
+
+			static_cast<CPhysicalObject *>(_pathObjects[j])->getPosition(&pathPos);
+			getPosition(&selfPos);
+
+			if (pathPos.x > selfPos.x) {
+				static_cast<CPhysicalObject *>(_seen[k])->getPosition(&seenPos);
+
+				if (seenPos.x > pathPos.x) {
+					startGoingOut();
+
+					break;
+				}
+			}
+
+			getPosition(&selfPos);
+
+			if (pathPos.x < selfPos.x) {
+				static_cast<CPhysicalObject *>(_seen[k])->getPosition(&seenPos);
+
+				if (seenPos.x < pathPos.x) {
+					startGoingOut();
+
+					break;
+				}
+			}
+		}
+
+		if (_enemyFlags & 0x20000000)
+			break;
+
+		count = _pathObjects.size();
+	}
+
+	return count;
+}
+
+// CLoc2Mummy_vf23 (4081A0)
+int CLoc2Mummy::afterMove(int ms) {
+	if (_enemyFlags & 0x30000000)
+		return CPhysicalObject::afterMove(ms);
+
+	return CChasingEnemy::afterMove(ms);
+}
+
+// CLoc2Mummy_vf9 (4081D0)
+int CLoc2Mummy::debugDraw(void *screen, WinPoint *offset) {
+	CChasingEnemy::debugDraw(screen, offset);
+
+	Common::String text;
+
+	if (_enemyFlags & 0x30000000) {
+		if (_enemyFlags & 0x10000000)
+			text = "ENEMY_WAITING ";
+
+		if (_enemyFlags & 0x20000000)
+			text += "ENEMY_GOINGOUT";
+	} else {
+		text = "Works as CChasingEnemy";
+	}
+
+	const WinRect rect = Region_getBoundsRect(this);
+
+	drawText(text.c_str(), offset->x + rect.left, rect.top + offset->y - 40);
+	drawText(Common::String::format("m_ptVisOfs.x = %d, m_ptVisOfs.y = %d", _offX, _offY).c_str(), offset->x + rect.left, rect.top + offset->y - 50);
+
+	return 0;
+}
+
+// CLoc2Mummy_vf13 (408350)
+int CLoc2Mummy::postLoad() {
+	CChasingEnemy::postLoad();
+
+	_collideBits = (_enemyFlags & 0x30000000) ? 0 : -7;
+	setGravityMode(0);
+
+	return 1;
+}
+
+// CLoc2Mummy_vf37 (4083B0)
+int CLoc2Mummy::startPathWalk() {
+	if (!(_enemyFlags & 0x30000000))
+		return CChasingEnemy::startPathWalk();
+
+	if (!(_enemyFlags & 0x10000000))
+		return _enemyFlags;
+
+	_enemyFlags &= ~3;
+
+	// guard: the path object may be missing
+	if (_pathObjects.size() < 5)
+		return _enemyFlags;
+
+	WinPoint pos;
+
+	static_cast<CPhysicalObject *>(_pathObjects[4])->getPosition(&pos);
+
+	int movementId;
+
+	if (pos.x >= Region_getTopLeft(this).x) {
+		_enemyFlags |= 2;
+		movementId = getMoveId(23, 0);
+	} else {
+		_enemyFlags |= 1;
+		movementId = getMoveId(22, 0);
+	}
+
+	setStatics(movementId);
+
+	return 0;
+}
+
 } // End of namespace Lostpilots
 
 } // End of namespace NGI

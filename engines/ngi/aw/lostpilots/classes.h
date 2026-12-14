@@ -1143,6 +1143,7 @@ public:
 	int _enemyFlags = 133;		// +664
 
 	CShooterEnemy();				// CShooterEnemy_ctor (46A790)
+	CShooterEnemy(const CShooterEnemy &src);	// CShooterEnemy_copyCtor (46A820)
 	int tryShoot();					// CShooterEnemy_tryShoot (46B0C0)
 	void turnAround();				// CShooterEnemy_turnAround (46B310)
 	void startWalk();				// CShooterEnemy_startWalk (46B4C0)
@@ -1338,6 +1339,12 @@ public:
 class CLoc2Nean : public CShooterEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	CLoc2GravityBullet _bulletLeft;	// +672
+	CLoc2GravityBullet _bulletRight;	// +1184
+
+	CLoc2Nean();				// CLoc2Nean_ctor (407420)
+	CLoc2Nean(const CLoc2Nean &src);	// CLoc2Nean_ctorCopy (407550)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CLoc2Nean_vf5 (407650)
 	virtual CGameObject *clone(); // CLoc2Nean_clone (4074A0)
 	virtual int loadBullets(); // CLoc2Nean_vf31 (407500)
@@ -1350,6 +1357,9 @@ public:
 class CLoc2Knight : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	CLoc2Knight();					// CLoc2Knight_ctor (4079A0)
+	CLoc2Knight(const CLoc2Knight &src);		// CLoc2Knight_ctorCopy (407A60)
+
 	virtual CGameObject *clone(); // CLoc2Knight_clone (4079D0)
 	virtual int canAttack(); // CLoc2Knight_vf31 (407A90)
 };
@@ -1360,6 +1370,12 @@ public:
 class CLoc2Mummy : public CChasingEnemy {
 	LP_RUNTIME_CLASS()
 public:
+	Common::Array<CGameObject *> _seen;	// +744 CObArray, the objects that came into view
+
+	CLoc2Mummy();				// CLoc2Mummy_ctor (407B80)
+	CLoc2Mummy(const CLoc2Mummy &src);	// CLoc2Mummy_ctorCopy (407C60)
+	void startGoingOut();			// CLoc2Mummy_startGoingOut (408470)
+
 	virtual int handleMessage(Command *cmd, int parId); // CLoc1Rat_vf6 (408320)
 	virtual int update(int ms); // CLoc2Mummy_vf8 (407EB0)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CLoc2Mummy_vf9 (4081D0)
