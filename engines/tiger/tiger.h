@@ -118,6 +118,13 @@ public:
 	void onGadgetEnter(uint16 id);
 	void refreshCursor();
 	void roomClick(int room);
+	void showRoom(int room);
+	void afterSceneContinue();
+	void professorButton();
+	void solveButton();
+	bool hasScene(int hour, int room) const;
+	void playGridScene(int hour, int room);
+	void playProfessorScene(int hour);
 	void roomEnter(int labelSlot);
 	void buttonEnter(int labelSlot);
 	void showAction(ShowOp op, uint16 arg);
