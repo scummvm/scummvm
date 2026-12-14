@@ -38,6 +38,29 @@ namespace Tiger {
 class GfxManager;
 class ScenePlayer;
 
+/** show_screen actions (TIGER_SHOW_OP); arg is a 1-based index into the screen's list */
+enum ShowOp {
+	kShowClut     = 1,
+	kShowCel      = 2,
+	kShowCelSave  = 3,
+	kShowCelHide  = 4,
+	kShowGadgets  = 5,
+	kShowCursor   = 6
+};
+
+struct ShowAction {
+	uint16 _op;
+	uint16 _arg;
+};
+
+/** The three cursors of UI/CURSORS.DAT, in file order */
+enum GameCursor {
+	kCursorDefault = 0,		///< g_defaultCursor (skull)
+	kCursorBig     = 1,		///< g_bigCursor
+	kCursorWait    = 2,		///< g_waitCursor (hand)
+	kCursorNone    = -1
+};
+
 class TigerEngine : public Engine {
 public:
 	TigerEngine(OSystem *syst, const ADGameDescription *gameDesc);
@@ -54,8 +77,13 @@ public:
 	GfxManager *_gfx;
 	ScenePlayer *_scene;
 
-	/** Same as show_screen with the usual request: palette 1, cel 1, gadget list 1 */
-	void showScreen(const ScreenResource &screen);
+	/** show_screen: runs a list of actions on a loaded screen. Returns false on an invalid action. */
+	bool showScreen(const ScreenResource &screen, const ShowAction *actions, uint count);
+	/** The usual full-screen request: (1,1) palette, (2,1) picture, (5,1) gadgets */
+	bool showFullScreen(const ScreenResource &screen);
+	/** game_refreshCursor / game_setBigCursor / game_setWaitCursor */
+	void setGameCursor(GameCursor cursor);
+	/** api_setCursor */
 	void setCursor(const Cursor &cursor);
 
 	/** Processes pending events. Returns false when the engine should quit. */
@@ -75,10 +103,11 @@ private:
 	const ADGameDescription *_gameDescription;
 
 	ScreenResource _screen;
+	ScreenResource _cursorScreen;	///< g_cursorScreen (UI/CURSORS.DAT)
+	int _gameCursor;				///< g_gameCursor
 	bool _skipRequested;
 	uint32 _lastClickTime;
 	const GadgetList *_activeGadgets;
-	Cursor *_cursor;
 };
 
 } // End of namespace Tiger
