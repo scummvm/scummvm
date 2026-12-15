@@ -308,6 +308,7 @@ MODULE_OBJS = \
 	adv/dobrynya/queue.o \
 	adv/dobrynya/xmlload.o \
 	adv/dobrynya/objects_standins.o \
+	adv/dobrynya/elisei.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \

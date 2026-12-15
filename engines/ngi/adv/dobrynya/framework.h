@@ -357,6 +357,78 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 // the functions that other code defines
 extern int g_clickOffsetY; // 491F00: nClickOffsetY of the attached grid
 
+// ---- Elisei, the companion (406BE0 to 407760): the tihon_* of popovich with another layout ----
+
+// one place where Elisei may stand: 16 bytes
+struct EliseiSpot {
+	int _x = 0;
+	int _y = 0;
+	int _flag = 0; // set by the pick of a spot
+	uint16 _staticsId = 0;
+};
+
+class Elisei : public SceneObject {
+public:
+	int _spotIndex = 0; // +16
+	int _fixedSpot = 0; // +20: walk to the spot _spotIndex instead of a random one
+	int _enabled = 0; // +24: messages 1180 and 1181
+	int _mctlIdElisei = 0; // +28
+	int _mctlIdDobrynya = 0; // +32
+	Common::Array<EliseiSpot> _spots; // +36
+	int _idleTicks = 325; // +56
+	int _idleLimit = 325; // +60
+	int _walking = 0; // +64
+	MotionController *_mctlDobrynya = nullptr; // +68
+	MotionController *_mctlElisei = nullptr; // +72
+	int _tolX = 80; // +76
+	int _tolY = 20; // +80
+	int _dobX = 0; // +84
+	int _dobY = 0; // +88
+	int _eliX = 0; // +92
+	int _eliY = 0; // +96
+	int _targetX = 0; // +100
+	int _targetY = 0; // +104
+	int _anyScreenSpot = 0; // +108: the spots off the screen count too
+	int _hurryOffScreen = 0; // +112
+
+	// elisei_ctor (406BE0)
+	Elisei(int mctlIdElisei, int mctlIdDobrynya);
+	// elisei_loadScenePositions (406CD0)
+	void loadScenePositions(int sceneId);
+	// elisei_setMctlDobrynya (406DC0), elisei_setMctlElisei (406DD0)
+	void setMctlDobrynya(MotionController *mctl);
+	void setMctlElisei(MotionController *mctl);
+	// elisei_initScene (407500)
+	bool init(Scene *scene) override;
+	// elisei_handleMessage (406DE0)
+	bool handleMessage(Command *cmd) override;
+	// elisei_onFrame (406E20)
+	void update(int ms) override;
+
+	// elisei_retarget (4075A0)
+	void retarget();
+	// elisei_isFarFromTargetAndHero (407540)
+	bool isFarFromTargetAndHero(int x, int y);
+	// elisei_isOutsideBox (4075E0)
+	bool isOutsideBox(int x, int y, int boxX, int boxY) const;
+	// elisei_canWander (407630)
+	bool canWander();
+	// elisei_startWalk (4076D0)
+	bool startWalk(int x, int y, int staticsId, Command *first, Command *last);
+	// elisei_isScrollObject (407760)
+	static bool isScrollObject();
+
+private:
+	// the two spot picks of elisei_onFrame: away from Dobrynya (406FA8) and the wander (4071A3)
+	void moveAway();
+	void wander();
+	// the walk to the spot _spotIndex (407159)
+	void walkToCurrentSpot();
+};
+
+// elisei_updateBlockedCells (4072C0)
+void elisei_updateBlockedCells(AniObject *ani, MotionController *grid);
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
