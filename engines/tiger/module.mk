@@ -1,8 +1,10 @@
 MODULE := engines/tiger
 
 MODULE_OBJS = \
+	condor.o \
 	graphics.o \
 	metaengine.o \
+	murder.o \
 	resource.o \
 	scene.o \
 	tiger.o
