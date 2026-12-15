@@ -607,7 +607,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// 3 богатыря. Добрыня Никитич и Змей Горыныч
 	// 2006/03. Pipe Studio
-	NGI_GAME("dobrynya", "dobrynya.xml", "b5882843c598e35a2f118b0654127694", 677215, Common::RU_RUS, 200603, kLineClassic),
+	NGI_GAME_GID("dobrynya", "dobrynya.xml", "b5882843c598e35a2f118b0654127694", 677215,
+				 Common::RU_RUS, GID_DOBRYNYA, 200603, kLineClassic),
 
 	// Князь Владимир
 	// 2006/05. Pipe Studio
