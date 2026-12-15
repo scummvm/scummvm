@@ -347,7 +347,8 @@ void TurtleMenu::draw(Graphics::ManagedSurface &screen) {
 // Keep the large preview animations alive only while choosing a chapter.
 class ChapterMenu : public TurtleMenu {
 public:
-	using TurtleMenu::TurtleMenu;
+	ChapterMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawayAudio &audio, MenuButtons &buttons, Common::RandomSource &random) :
+		TurtleMenu(mixer, strings, audio, buttons, random) {}
 	bool loadChapters(byte last);
 	void tick(uint32 now) override;
 

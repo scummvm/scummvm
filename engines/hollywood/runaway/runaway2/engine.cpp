@@ -302,7 +302,7 @@ void RunawayEngine::give(Item item) {
 }
 
 void RunawayEngine::showItem(Item item, uint pose, byte closeup) {
-	_commands.push({kShowItem, (uint)item, (int)pose, closeup ? closeup : item});
+	_commands.push({kShowItem, (uint)item, (int)pose, closeup ? closeup : (int)item});
 }
 
 void RunawayEngine::hideItem(bool closeInventory) {
