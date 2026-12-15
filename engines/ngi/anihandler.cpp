@@ -910,7 +910,8 @@ Command *AniHandler::createCommand(Movement *mov, bool mirror, int aniId, float 
 	return command;
 }
 
-ExCommand2 *AniHandler::createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len) {
+// CAniHandler::createCommand (43F9D0, dobrynya 43DC80): slide extra pixels every slide steps
+ExCommand2 *AniHandler::createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len, int slide) {
 	debugC(2, kDebugPathfinding, "AniHandler::createCommand(mov, %d, %d, %d, [%d, %d], [%d, %d], %d)", objId, x1, y1, x2.x, x2.y, y2.x, y2.y, len);
 
 	uint cnt;
@@ -925,25 +926,77 @@ ExCommand2 *AniHandler::createCommand(Movement *mov, int objId, int x1, int y1, 
 
 	PointList points(cnt);
 
+	int slideX = 0;
+	int slideY = 0;
+	int stepX = 1;
+	int stepY = 1;
+	int absY = ABS(y2.y);
+	int absX = ABS(y2.x);
+
+	if (absY >= absX) {
+		if (absY > absX)
+			slideY = slide;
+	} else {
+		slideX = slide;
+	}
+
 	for (uint i = 0; i < cnt; i++) {
 		int flags = mov->getPhase(i)->getDynFlags();
 
 		if (flags & 1) {
-			points[i].x = x1 + x2.x;
+			points[i].x = x1;
+
+			if (stepX == slideX) {
+				stepX = 1;
+
+				if (y2.x > 0) {
+					points[i].x = x1 + 1;
+					y2.x--;
+				} else if (y2.x < 0) {
+					points[i].x = x1 - 1;
+					y2.x++;
+				}
+			} else if (slideX) {
+				stepX++;
+			}
+
+			points[i].x += x2.x;
+
+			bool done = y2.x == x2.x;
 
 			y2.x -= x2.x;
 
-			if (!y2.x)
+			if (done) {
 				x2.x = 0;
+				slideX = 0;
+			}
 		}
 
 		if (flags & 2) {
-			points[i].y = y1 + x2.y;
+			points[i].y = y1;
+
+			if (stepY == slideY) {
+				stepY = 1;
+
+				if (y2.y > 0) {
+					points[i].y = y1 + 1;
+					y2.y--;
+				} else if (y2.y < 0) {
+					points[i].y = y1 - 1;
+					y2.y++;
+				}
+			} else if (slideY) {
+				stepY++;
+			}
+
+			points[i].y += x2.y;
 
 			y2.y -= x2.y;
 
-			if (!y2.y)
+			if (!y2.y) {
 				x2.y = 0;
+				slideY = 0;
+			}
 		}
 	}
 

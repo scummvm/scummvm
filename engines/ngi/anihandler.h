@@ -124,7 +124,7 @@ public:
 	Common::Point getNumCycles(Movement *mov, int x, int y, int *mult, int *len, int flag);
 	/** CAniHandler::GetNumCycles (1A816E) */
 	Vector2 getNumCyclesF(Movement *mov, float x, float y, int *mult, int *len, bool flag, bool mirror);
-	ExCommand2 *createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len);
+	ExCommand2 *createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len, int slide = 0);
 	/** CAniHandler::CreateCommand (1A8410): START_SLIDING with one step vector (>= 201501) */
 	Command *createCommand(Movement *mov, bool mirror, int aniId, float stepX, float stepY, int stopFrame);
 	/** CAniHandler::MakeRunQueue (1A8874), run by makeRunQueue from 201501 on */
