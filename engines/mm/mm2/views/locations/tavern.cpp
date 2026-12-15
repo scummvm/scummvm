@@ -24,13 +24,11 @@
 #include "mm/mm2/views/locations/tavern.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
-#include "common/system.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/views/tile_prompt.h"
 #include "mm/mm2/game/town_services.h"
 
 namespace MM {
@@ -69,8 +67,7 @@ static const byte kMessageCounts[] = {20, 6, 14, 40, 40, 6, 30};
 
 } // namespace
 
-bool Tavern::initialize() {
-	ScriptServices &service = scripts();
+bool Tavern::startDialog() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	byte *state = resident.data();
 	if (state[Data::kCurrentMapId] >= 5 || !Resources::loadStringBank(state, resident.size(), Resources::kTavernStrings))
@@ -91,38 +88,47 @@ bool Tavern::initialize() {
 	clearDrinks();
 	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	g_engine->getScreen()->selectPage(0);
-	service.clearTrainingRegion(0);
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
-	if (count > 8)
+	if (count < 0 || count > 8)
 		return false;
 	_selected = 0;
 	while (int(_selected) < count && int16(Data::partyRosterSlot(state, _selected)) >= 24)
 		++_selected;
-	for (uint line = 0; line < 3; ++line) {
-		service.setTrainingCursor(1, 19 + line);
-		service.writeResidentText(READ_LE_UINT16(state + kTownGreetings + state[Data::kCurrentMapId] * 8 + line * 2));
-	}
-	if (state[Data::kCurrentMapId] != 1) {
-		service.setTrainingCursor(1, 22);
-		service.writeResidentText(READ_LE_UINT16(state + kTownGreetings + state[Data::kCurrentMapId] * 8 + 3 * sizeof(uint16)));
-	}
 	state[Data::kActionResult] = 0;
-	g_engine->updateScreen();
-	return true;
+	_phase = kGreeting;
+	present();
+	waitMonster();
+	return tick();
 }
 
-bool Tavern::open(TilePrompt &caller) {
-	assert(_phase == kClosed);
-	addView();
-	if (!initialize()) {
-		close();
-		return false;
+void Tavern::draw() {
+	ScriptServices &service = scripts();
+	const byte *state = g_engine->playResidentState().data();
+	if (_phase == kClosed)
+		return;
+	if (_phase == kGreeting) {
+		service.clearTrainingRegion(0);
+		for (uint line = 0; line < 3; ++line) {
+			service.setTrainingCursor(1, 19 + line);
+			service.writeResidentText(READ_LE_UINT16(state + kTownGreetings + state[Data::kCurrentMapId] * 8 + line * 2));
+		}
+		if (state[Data::kCurrentMapId] != 1) {
+			service.setTrainingCursor(1, 22);
+			service.writeResidentText(READ_LE_UINT16(state + kTownGreetings + state[Data::kCurrentMapId] * 8 + 3 * sizeof(uint16)));
+		}
+	} else if (_phase == kMessage) {
+		service.clearTrainingRegion(7);
+		for (uint line = 0; line < 2; ++line) {
+			service.setTrainingCursor(_messageColumn, 19 + line);
+			service.writeResidentText(READ_LE_UINT16(state + uint16(_messageAddress + line * 2)));
+		}
+	} else {
+		drawCharacter();
+		if (_phase != kMenu)
+			g_engine->getScreen()->drawText(2, 22, _phase == kDrinks ? "Buy (A-F)   " : "Buy (A-C)   ", service.textColor, false);
+		drawChoices();
 	}
-	_caller = &caller;
-	_phase = kGreeting;
-	_sceneKey.start(g_system->getMillis());
-	tick();
-	return true;
+	g_engine->updateScreen();
 }
 
 void Tavern::clearDrinks() {
@@ -156,7 +162,6 @@ void Tavern::selectMember(uint16 key) {
 	if (_phase != kSpecialties)
 		clearDrinks();
 	_selected = next;
-	drawCharacter();
 }
 
 bool Tavern::spendGold(uint32 cost) {
@@ -203,13 +208,8 @@ void Tavern::drawChoices() {
 }
 
 void Tavern::showPair(uint16 address, byte column) {
-	ScriptServices &service = scripts();
-	const byte *state = g_engine->playResidentState().data();
-	service.clearTrainingRegion(7);
-	for (uint line = 0; line < 2; ++line) {
-		service.setTrainingCursor(column, 19 + line);
-		service.writeResidentText(READ_LE_UINT16(state + uint16(address + line * 2)));
-	}
+	_messageAddress = address;
+	_messageColumn = column;
 	_returnMenu = _phase;
 	_phase = kMessage;
 }
@@ -291,7 +291,6 @@ bool Tavern::handleKey(uint16 key) {
 	byte *state = g_engine->playResidentState().data();
 	if (_phase == kMessage) {
 		_phase = _returnMenu;
-		drawChoices();
 		return true;
 	}
 	if (state[uint16(Data::kCharacterClassification + key)] & 2)
@@ -300,7 +299,7 @@ bool Tavern::handleKey(uint16 key) {
 		if (key != 'Y' && key != 'N')
 			return true;
 		state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
-		if (key == 'N')
+		if (key == 'N' || _selected >= uint(Data::partyMemberCount(state)))
 			return leave();
 		state[Data::kActionResult] = 1;
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;
@@ -311,15 +310,12 @@ bool Tavern::handleKey(uint16 key) {
 		g_engine->getScreen()->drawText(2, 20, "G-Gather Gold", service.textColor, false);
 		g_engine->getScreen()->drawText(2, 21, "#-Other Char", service.textColor, false);
 		_phase = kMenu;
-		drawCharacter();
-		drawChoices();
 		return true;
 	}
 	if (key == 0x1b) {
 		if (_phase == kMenu)
 			return leave();
 		_phase = kMenu;
-		drawChoices();
 	} else if (key == 'G') {
 		return service.gatherTrainingGold(_selected) && spendGold(0);
 	} else if (key >= 'A' && key <= 'F') {
@@ -329,8 +325,6 @@ bool Tavern::handleKey(uint16 key) {
 			case 'B':
 			case 'C':
 				_phase = key == 'B' ? kDrinks : kSpecialties;
-				g_engine->getScreen()->drawText(2, 22, key == 'B' ? "Buy (A-F)   " : "Buy (A-C)   ", service.textColor, false);
-				drawChoices();
 				break;
 			case 'D': return showNews(false);
 			case 'E': return showNews(true);
@@ -344,36 +338,14 @@ bool Tavern::handleKey(uint16 key) {
 	return true;
 }
 
-bool Tavern::tick() {
-	return advance(g_system->getMillis());
-}
-
-void Tavern::queueInput(const Common::Event &event) {
-	advance(g_system->getMillis() - 1);
-	PlayInput::queueInput(event);
-}
-
-bool Tavern::advance(uint32 now) {
-	while (_phase != kClosed && !g_engine->shouldQuit()) {
-		uint16 key;
-		if (!_sceneKey.poll(true, key, now, true))
-			error("MM2: Unable to advance tavern animation");
-		if (!key)
-			return true;
-		if (!handleKey(key))
-			error("MM2: Unable to complete tavern action");
-		if (_phase == kClosed) {
-			TilePrompt *caller = _caller;
-			_caller = nullptr;
-			close();
-			caller->tick();
-			return true;
-		}
-		if (_phase != kGreeting)
-			g_engine->updateScreen();
-		_sceneKey.start(_sceneKey.nextPoll);
-	}
-	return true;
+bool Tavern::handleInput(uint16 key) {
+	if (!handleKey(key))
+		return false;
+	if (_phase == kClosed)
+		return endDialog();
+	if (_phase != kGreeting)
+		present();
+	return waitMonster();
 }
 
 } // namespace Views

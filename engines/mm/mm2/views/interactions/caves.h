@@ -23,6 +23,7 @@
 #ifndef MM_MM2_VIEWS_INTERACTIONS_CAVES_H
 #define MM_MM2_VIEWS_INTERACTIONS_CAVES_H
 
+#include "mm/mm2/game/cave_rules.h"
 #include "mm/mm2/views/play/modal.h"
 
 namespace MM {
@@ -32,13 +33,24 @@ class ScriptServices;
 namespace Views {
 
 class Caves : public ServiceDialog {
+	byte _service = 0;
+	uint _notice = 0;
+	byte _lord = 0;
+	Game::QuestVisit _quest;
+	byte _target = 0;
+	enum QuestMessage { kVisit, kAssigned, kFinal };
+	QuestMessage _questMessage = kVisit;
+	void drawQuestResult();
+	uint16 _joke = 0;
+	Common::String _itemMessage;
 	enum Phase { kSpace, kNotice, kQuestOffer, kQuestChoice, kDecline, kCircus,
 		kBooth, kPrize, kEra, kX, kY, kSlide, kItem, kTrade };
 	Phase _phase = kNotice;
 	Gfx::TextWindowState _coordinate;
-	byte _x = 0, _trade = 0;
+	byte _x = 0;
 	Common::Array<byte> _monsters;
 	bool _eligible = false;
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 	bool leave();
 	bool questChoice(uint16 key);
@@ -52,16 +64,19 @@ class Caves : public ServiceDialog {
 	bool tradeMember(uint16 key);
 	bool tradeMessage(uint message);
 
-public:
-	Caves() : ServiceDialog("Caves") {}
 	bool visitQuest(ScriptServices &services, byte lord);
 	bool visitJoke(ScriptServices &services);
 	bool visitCircus(ScriptServices &services);
 	bool visitWayback(ScriptServices &services);
-	bool visitTeleport(ScriptServices &services);
+	bool visitTeleport();
 	bool visitSlide(ScriptServices &services);
 	bool visitItem(ScriptServices &services, byte rack);
-	bool visitTrade(ScriptServices &services, byte command);
+	bool visitTrade(byte command);
+
+public:
+	Caves() : ServiceDialog("Caves") {}
+	bool visit(byte service);
+	void draw() override;
 };
 
 } // namespace Views

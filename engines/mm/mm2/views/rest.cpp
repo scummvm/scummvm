@@ -32,18 +32,25 @@ bool Rest::run() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	if (resident.size() < 0x10000)
 		return false;
-	beginDialog();
+	return beginDialog();
+}
+
+bool Rest::startDialog() {
+	auto &resident = g_engine->playResidentState();
 	_inEncounter = false;
-	ScriptServices &services = scripts();
 	resident[Data::kDirtyRegions] = Data::kRedrawStatus;
-	services.setDisplayPageZero();
-	if (!Game::canRestHere(resident.data())) {
-		services.drawCenteredMessage("Too dangerous!");
+	scripts().setDisplayPageZero();
+	_allowed = Game::canRestHere(resident.data());
+	present();
+	if (!_allowed)
 		return endDialog();
-	}
-	services.drawCenteredMessage("Rest here? (Y/N)");
 	waitAnswer();
 	return tick();
+}
+
+void Rest::draw() {
+	if (!_inEncounter)
+		scripts().drawCenteredMessage(_allowed ? "Rest here? (Y/N)" : "Too dangerous!");
 }
 
 bool Rest::waitAnswer() {

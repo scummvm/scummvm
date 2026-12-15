@@ -29,17 +29,15 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-class TilePrompt;
-
-class Tavern : public CommandDialog {
+class Tavern : public ServiceDialog {
 	enum Phase { kClosed, kGreeting, kMenu, kDrinks, kSpecialties, kMessage };
 	Phase _phase = kClosed;
 	Phase _returnMenu = kMenu;
-	TilePrompt *_caller = nullptr;
 	uint _selected = 0;
-	SceneKeyWait _sceneKey;
 
-	bool initialize();
+	bool startDialog() override;
+	uint16 _messageAddress = 0;
+	byte _messageColumn = 0;
 	byte *member() const;
 	void drawCharacter();
 	void drawChoices();
@@ -52,15 +50,14 @@ class Tavern : public CommandDialog {
 	bool buyItem(uint index);
 	bool showNews(bool rumor);
 	bool handleKey(uint16 key);
+	bool handleInput(uint16 key) override;
 	bool leave();
-	bool advance(uint32 now);
-	void queueInput(const Common::Event &event) override;
 
 public:
-	Tavern() : CommandDialog("Tavern") {}
-	bool open(TilePrompt &caller);
-	bool isAnimating() const { return _phase != kClosed && _sceneKey.animation.isWaiting(); }
-	bool tick() override;
+	void draw() override;
+	Tavern() : ServiceDialog("Tavern") {}
+	using ServiceDialog::beginDialog;
+	bool nextInputPoll(uint32 &deadline) const override { return false; }
 };
 
 } // namespace Views

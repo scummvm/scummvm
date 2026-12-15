@@ -36,24 +36,20 @@ namespace MM2 {
 namespace Views {
 
 
-bool Arena::visit(ScriptServices &services) {
-	beginDialog();
+bool Arena::startDialog() {
+	ScriptServices &services = scripts();
 	byte *resident = services.engine.playResidentState().data();
 	resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 	bool found;
 	byte ticket;
 	if (!Game::takeArenaTicket(resident, found, ticket)) return false;
-	if (!found) {
-		services.clearTrainingRegion(0);
-		services.setTrainingCursor(2, 20); services.writeText("Sorry, but you must have a ticket to");
-		services.setTrainingCursor(9, 21); services.writeText("compete in these games.");
-	} else {
-		services.clearTrainingRegion(0);
-		services.setTrainingCursor(1, 20); services.writeText("The games master accepts your ticket.");
-		services.setTrainingCursor(9, 21); services.writeText(" Let the battle begin!");
+	_notice = found ? kAccepted : kNoTicket;
+	present();
+	if (found) {
 		if (!Game::rollArenaEncounter(resident)) return false;
 		_ticket = ticket;
 		_phase = kBattle;
+		_notice = kNone;
 		waitChild();
 		if (!services.startPlayEncounter()) return false;
 		return tick();
@@ -65,13 +61,29 @@ bool Arena::finishBattle() {
 	ScriptServices &services = scripts();
 	byte *resident = g_engine->playResidentState().data();
 	bool won;
-	uint32 reward;
-	if (!Game::settleArenaBattle(resident, services.engine.playResidentState().size(), _ticket, won, reward)) return false;
-	if (won) {
-		services.clearTrainingRegion(0); services.setTrainingCursor(5, 20); services.writeText("Winner, you receive ");
-		services.writeTrainingGold(reward); services.writeText(" gold");
-	}
+	if (!Game::settleArenaBattle(resident, services.engine.playResidentState().size(), _ticket, won, _reward))
+		return false;
+	_notice = won ? kWinner : kNone;
+	present();
 	return showResult();
+}
+
+void Arena::draw() {
+	ScriptServices &services = scripts();
+	if (_notice == kNone)
+		return;
+	services.clearTrainingRegion(0);
+	if (_notice == kWinner) {
+		services.setTrainingCursor(5, 20);
+		services.writeText("Winner, you receive ");
+		services.writeTrainingGold(_reward);
+		services.writeText(" gold");
+	} else {
+		services.setTrainingCursor(_notice == kNoTicket ? 2 : 1, 20);
+		services.writeText(_notice == kNoTicket ? "Sorry, but you must have a ticket to" : "The games master accepts your ticket.");
+		services.setTrainingCursor(9, 21);
+		services.writeText(_notice == kNoTicket ? "compete in these games." : " Let the battle begin!");
+	}
 }
 
 bool Arena::showResult() {

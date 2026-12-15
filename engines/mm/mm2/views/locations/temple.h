@@ -40,15 +40,18 @@ class Temple : public ServiceDialog {
 	bool _blessing = false, _refreshName = false;
 	Game::TempleOffer _offer;
 	bool selectCustomer();
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 	bool drawMember();
-	bool drawGuild(bool redraw);
+	bool drawGuild();
+	uint _message = 0;
 	void drawGold(uint32 gold);
 	bool showMessage(uint index);
 	bool leave();
 public:
+	void draw() override;
 	Temple() : ServiceDialog("Temple") {}
-	bool visit(ScriptServices &services, bool guild);
+	bool visit(bool guild);
 };
 
 } // namespace Views

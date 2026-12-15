@@ -204,43 +204,38 @@ bool ScriptServices::runScriptOverlay(byte command) {
 
 	auto &views = *engine._views;
 	switch (command) {
+	case Maps::kServiceTavern:
+		return views._tavern.beginDialog();
 	case Maps::kServiceTraining:
-		return views._training.visit();
+		return views._training.beginDialog();
 	case Maps::kServiceTemple:
 	case Maps::kServiceGuild:
-		return views._temple.visit(*this, command == Maps::kServiceGuild);
+		return views._temple.visit(command == Maps::kServiceGuild);
 	case Maps::kServiceBlacksmith:
-		return views._blacksmith.visit(*this);
+		return views._blacksmith.beginDialog();
 	case Maps::kServiceDetox:
-		return views._detox.visit(*this);
+		return views._detox.beginDialog();
 	case Maps::kServiceArena:
-		return views._arena.visit(*this);
+		return views._arena.beginDialog();
 	case Maps::kServiceControlRoom:
-		return views._controlRoom.enter(*this);
+		return views._controlRoom.beginDialog();
+	case Maps::kServiceCaveEncounter:
+		return Game::prepareCaveEncounter(engine._playState.resident.data()) && beginEncounter();
 	case Maps::kServiceJoke:
-		return views._caves.visitJoke(*this);
 	case Maps::kServiceHoardall:
 	case Maps::kServiceSlayer:
-		return views._caves.visitQuest(*this, command - Maps::kServiceHoardall);
 	case Maps::kServiceCircus:
-		return views._caves.visitCircus(*this);
 	case Maps::kServiceWayback:
-		return views._caves.visitWayback(*this);
 	case Maps::kServiceTeleport:
-		return views._caves.visitTeleport(*this);
 	case Maps::kServiceSlide:
-		return views._caves.visitSlide(*this);
 	case Maps::kServiceFirstRack:
 	case Maps::kServiceSecondRack:
 	case Maps::kServiceLastRack:
-		return views._caves.visitItem(*this, command - Maps::kServiceFirstRack);
-	case Maps::kServiceCaveEncounter:
-		return Game::prepareCaveEncounter(engine._playState.resident.data()) && beginEncounter();
 	case Maps::kServiceTradeGold:
 	case Maps::kServiceTradePartyGold:
 	case Maps::kServiceDonateGems:
 	case Maps::kServiceRaiseMaxHp:
-		return views._caves.visitTrade(*this, command);
+		return views._caves.visit(command);
 	default:
 		return false;
 	}

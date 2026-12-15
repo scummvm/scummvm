@@ -95,12 +95,16 @@ class ServiceDialog : public CommandDialog {
 	byte _maxDigits = 0;
 	uint _length = 0;
 	bool _dispatching = false;
+	bool _opening = false;
+	bool _started = false;
 
 	bool advance(uint32 now);
 	void queueInput(const Common::Event &event) override;
 protected:
 	explicit ServiceDialog(const char *name) : CommandDialog(name) {}
-	void beginDialog();
+	bool beginDialog();
+	virtual bool startDialog() { return true; }
+	void present();
 	bool endDialog();
 	bool playSound(int16 effect, std::function<bool()> resume);
 	bool waitMonster();
@@ -114,6 +118,7 @@ protected:
 	bool waitChild();
 	virtual bool handleInput(uint16 key) = 0;
 public:
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool isAnimating() const { return _input == kMonster && _scene.animation.isWaiting(); }
 	bool nextInputPoll(uint32 &deadline) const override;
 	bool tick() override;

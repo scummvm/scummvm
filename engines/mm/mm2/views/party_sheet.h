@@ -30,6 +30,11 @@ namespace MM2 {
 namespace Views {
 
 class PartySheet : public ServiceDialog {
+	uint16 _initialKey = 0;
+	byte _spellError = 0;
+	void drawCast();
+	bool _refreshDetail = false;
+	Common::String _message;
 	enum Phase { kQuick, kMember, kBook, kItem, kPool, kTradeType, kTradeMember, kTradeItem, kTradeAmount,
 		kMessage, kLevel, kSpell, kConfirm, kSpellItem, kSpellMember, kSpellResult, kCastError, kMap,
 		kCharges, kBeacon, kTown, kFlight, kFlightRow, kDistance };
@@ -56,6 +61,7 @@ class PartySheet : public ServiceDialog {
 	bool pool(uint16 key);
 	bool showTrade();
 	bool trade(uint16 key);
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 	bool beginCast(uint16 itemSpell);
 	bool prepareCast(uint16 spellId);
@@ -68,6 +74,7 @@ class PartySheet : public ServiceDialog {
 	bool castInput(uint16 key);
 
 public:
+	void draw() override;
 	PartySheet() : ServiceDialog("PartySheet") {}
 	bool open(uint16 key);
 };

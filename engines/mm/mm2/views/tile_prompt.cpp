@@ -64,10 +64,31 @@ bool TilePrompt::startTileEvent() {
 		g_engine->play()._playServices->missing = scripts().missing ? scripts().missing : "tile-event opcode or service";
 		return false;
 	}
+	_starting = true;
 	addView();
-	startInput();
-	tick();
 	return true;
+}
+
+bool TilePrompt::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	if (!_starting)
+		return true;
+	_starting = false;
+	startInput();
+	return tick();
+}
+
+void TilePrompt::draw() {
+	if (_tile.prompt.kind != Maps::ScriptPrompt::kOverlay || _tile.prompt.overlay != Maps::kServiceInn ||
+			!_townOpened || _innChoosing)
+		return;
+
+	const byte *state = g_engine->playResidentState().data();
+	scripts().clearTrainingRegion(0);
+	for (uint i = 0; i < ARRAYSIZE(Data::kInnGreetings[0]); ++i) {
+		scripts().setTrainingCursor(1, 19 + i);
+		scripts().writeText(Data::kInnGreetings[state[Data::kCurrentMapId]][i]);
+	}
+	g_engine->updateScreen();
 }
 
 void TilePrompt::startInput() {
@@ -131,7 +152,7 @@ bool TilePrompt::readAnswer(uint16 &key) {
 
 bool TilePrompt::advance() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
-	while (!g_engine->shouldQuit()) {
+	while (!g_engine->shouldQuit() && g_engine->focusedView() == this) {
 		Maps::ScriptStepResult result;
 		if (_tile.prompt.kind == Maps::ScriptPrompt::kEncounter) {
 			if (!_townOpened) {
@@ -149,14 +170,10 @@ bool TilePrompt::advance() {
 					if (state[Data::kCurrentMapId] >= ARRAYSIZE(Data::kInnGreetings))
 						return false;
 					state[Data::kDirtyRegions] = (Data::kRedrawParty | Data::kRedrawMap);
-					scripts().clearTrainingRegion(0);
-					for (uint i = 0; i < ARRAYSIZE(Data::kInnGreetings[0]); ++i) {
-						scripts().setTrainingCursor(1, 19 + i);
-						scripts().writeText(Data::kInnGreetings[state[Data::kCurrentMapId]][i]);
-					}
+					redraw();
+					g_engine->drawElements();
 					state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 					state[Data::kActionResult] = 0;
-					g_engine->updateScreen();
 				}
 				if (_innChoosing) {
 					_innChoosing = false;
@@ -183,8 +200,7 @@ bool TilePrompt::advance() {
 				}
 			} else if (!_townOpened) {
 				_townOpened = true;
-				const byte command = _tile.prompt.overlay;
-				if (!(command == Maps::kServiceTavern ? g_engine->_views->_tavern.open(*this) : scripts().runScriptOverlay(command)))
+				if (!scripts().runScriptOverlay(_tile.prompt.overlay))
 					return false;
 				if (g_engine->focusedView() != this)
 					return true;
@@ -248,7 +264,7 @@ bool TilePrompt::advance() {
 }
 
 bool TilePrompt::tick() {
-	if (_stepping)
+	if (_stepping || g_engine->focusedView() != this)
 		return false;
 	_stepping = true;
 	const bool ok = advance();

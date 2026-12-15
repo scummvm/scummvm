@@ -38,10 +38,34 @@ static const char *const kPartyDeathLines[] = {
 };
 
 bool PartyRecovery::died() {
-	beginDialog();
-	auto &state = g_engine->playResidentState();
+	_phase = kDeath;
+	return beginDialog();
+}
+
+bool PartyRecovery::lost() {
+	_phase = kLost;
+	return beginDialog();
+}
+
+bool PartyRecovery::startDialog() {
+	if (_phase == kLost) {
+		present();
+		return waitKey();
+	}
 	g_engine->getScreen()->selectPage(0);
-	Game::recordPartyDeath(state.data());
+	Game::recordPartyDeath(g_engine->playResidentState().data());
+	present();
+	return playSound(7, [this]() { return waitKey(); });
+}
+
+void PartyRecovery::draw() {
+	if (_phase == kInn)
+		return;
+	if (_phase == kLost) {
+		scripts().drawCenteredMessage("You're lost!");
+		return;
+	}
+	auto &state = g_engine->playResidentState();
 	g_engine->getScreen()->clearMenu2Cells(7, 6, 33, 17);
 	const byte color = state[Data::kNormalTextColor];
 	const byte border = color == 3 ? color : state[Data::kBackgroundColor];
@@ -58,17 +82,9 @@ bool PartyRecovery::died() {
 		g_engine->getScreen()->drawText(33, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
 	}
 	for (uint row = 0; row < ARRAYSIZE(kPartyDeathLines); ++row)
-		if (!g_engine->getScreen()->drawPlayWrappedText(kPartyDeathLines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0)) return false;
+		if (!g_engine->getScreen()->drawPlayWrappedText(kPartyDeathLines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0))
+			error("MM2: Could not draw party recovery message");
 	g_engine->updateScreen();
-	_phase = kDeath;
-	return playSound(7, [this]() { return waitKey(); });
-}
-
-bool PartyRecovery::lost() {
-	beginDialog();
-	scripts().drawCenteredMessage("You're lost!");
-	_phase = kLost;
-	return waitKey();
 }
 
 bool PartyRecovery::handleInput(uint16 key) {
