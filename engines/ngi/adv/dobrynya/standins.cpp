@@ -36,10 +36,6 @@ int behavior_pickRandomMoveForAni(int aniId) {
 	return -1;
 }
 
-void GameLoader_setField376(int value) {
-	warning("STUB/untested: Dobrynya::GameLoader_setField376");
-}
-
 } // End of namespace Dobrynya
 
 } // End of namespace NGI

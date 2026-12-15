@@ -55,10 +55,7 @@ bool gameLoaderSetScene(int sceneId, int entranceId, int fromSave) {
 	if (!g_ngi->_gameLoader)
 		return false;
 
-	if (fromSave)
-		warning("STUB/untested: Dobrynya::gameLoaderSetScene: the queue nIdFromSaveQue");
-
-	return g_ngi->_gameLoader->setScene(sceneId, entranceId);
+	return g_ngi->_gameLoader->setScene(sceneId, entranceId, fromSave != 0);
 }
 
 } // End of anonymous namespace
@@ -163,7 +160,9 @@ int global_messageHandler3(Command *cmd) {
 			return started;
 		}
 		case kMsgEntranceFlag:
-			GameLoader_setField376(1);
+			// message 50 sets +376 of the GameLoader (_noEntranceQueue)
+			if (g_ngi->_gameLoader)
+				g_ngi->_gameLoader->_noEntranceQueue = 1;
 
 			return 1;
 		case kMsgPreloadScene:

@@ -169,8 +169,6 @@ bool messageHandler4_postQueueHead(Command *cmd);
 // The engine core functions
 // behavior_pickRandomMoveForAni (42A8A0): the movement of a random allowed move of the ani, or -1
 int behavior_pickRandomMoveForAni(int aniId);
-// the dword at +376 of the GameLoader that the message 50 sets (442560 sets and clears it too)
-void GameLoader_setField376(int value);
 
 // rand_range (4128D0): called as (low, high), the result is in about (low, high]
 int rand_range(int a1, int a2);
