@@ -129,9 +129,28 @@ protected:
 	bool hasImeComposition() const;
 	/** Return the logical range in the committed text replaced by the composition. */
 	void getImeCompositionBaseRange(int &baseBegin, int &baseEnd) const;
-	/** Clear the uncommitted composition and return whether one was active. */
+	/**
+	 * Clear this widget's preedit without contacting the native IME.
+	 *
+	 * @verbatim
+	 * clearImeComposition()
+	 *   `-- Reset _imeComposition               (widget only)
+	 * @endverbatim
+	 *
+	 * @return True if the widget had a preedit to clear.
+	 */
 	bool clearImeComposition();
-	/** Cancel the native composition and clear its uncommitted text. */
+	/**
+	 * If this widget has a preedit, request native cancellation before clearing it.
+	 *
+	 * @verbatim
+	 * cancelImeComposition()
+	 *   |-- 1. OSystem::cancelImeComposition()  (native IME)
+	 *   `-- 2. clearImeComposition()            (widget)
+	 * @endverbatim
+	 *
+	 * @return True if the widget had a preedit to clear.
+	 */
 	bool cancelImeComposition();
 	/** Replace the composition range with committed text. */
 	bool commitImeComposition(const Common::U32String &text);

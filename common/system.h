@@ -466,8 +466,8 @@ public:
 		 * It should enable the feature only while an editable text field owns keyboard input.
 		 * A supporting backend can then emit @ref Common::EVENT_IME_COMPOSITION
 		 * for composition updates, completion, and cancellation.
-		 * Disabling the feature restores direct key-event processing and cancels
-		 * native composition owned by the backend.
+		 * Disabling the feature restores direct key-event processing and discards
+		 * the previous owner's composition and queued text input.
 		 * Its IME-specific behavior is a no-op on systems without native IME support.
 		 */
 		kFeatureImeComposition,
@@ -712,9 +712,11 @@ public:
 	/**
 	 * Cancel the native composition without disabling text input.
 	 *
-	 * The active input owner should call this before discarding its local
-	 * preedit state because of a caret move or another editing operation.
-	 * Pending composition updates and commits for that owner are discarded too.
+	 * Call this before clearing the local preedit state when moving the caret
+	 * or performing another editing operation.
+	 * Pending preedit updates are discarded, but committed text remains queued.
+	 * Disable @ref OSystem::kFeatureImeComposition before switching to another
+	 * text input target.
 	 * This is a no-op when controlled composition is not enabled or the backend
 	 * does not support native IME composition.
 	 */

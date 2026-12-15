@@ -79,8 +79,11 @@ public:
 	/** Set the native IME candidate area from GUI overlay coordinates. */
 	void setImeCompositionArea(const Common::Rect &area);
 
-	/** Cancel the native composition without disabling text input. */
-	void cancelImeComposition();
+	/**
+	 * Cancel the native composition without disabling text input.
+	 * @param purge Keep queued commits unless the input owner is changing.
+	 */
+	void cancelImeComposition(Common::ImeComposition::EventPurge purge = Common::ImeComposition::kKeepCommits);
 
 	/**
 	 * Release explicit client-side control of IME composition.
@@ -153,8 +156,11 @@ protected:
 	bool shouldDispatchTextInput() const { return _imeCompositionControlStateStack.empty() || _textInputEnabled; }
 	/** Apply the desired native SDL text input session state. */
 	void applyNativeTextInputState();
-	/** Discard pending native text events, releasing SDL 2 extended text. */
-	void discardNativeTextInputEvents();
+	/**
+	 * Discard pending SDL text editing events.
+	 * @param purge Whether to discard committed text input as well.
+	 */
+	void discardNativeTextInputEvents(Common::ImeComposition::EventPurge purge);
 #endif
 
 	int _mouseX;

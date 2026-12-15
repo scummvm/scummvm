@@ -234,6 +234,14 @@ struct ImeComposition {
 		kCancelled
 	};
 
+	/** Which queued IME events to discard when cancelling composition. */
+	enum EventPurge {
+		/** Keep committed text for the current input field. */
+		kKeepCommits,
+		/** Discard all queued IME events before switching input fields. */
+		kDiscardAll
+	};
+
 	/** Whether the composition is being updated, completed, or cancelled. */
 	State state;
 	/**
@@ -576,9 +584,10 @@ public:
 	virtual void purgeKeyboardEvents() = 0;
 
 	/**
-	 * Purge queued IME updates and commits belonging to a cancelled input owner.
+	 * Remove pending IME events without dispatching new input.
+	 * @param purge Whether to keep committed text for the current input owner.
 	 */
-	virtual void purgeImeCompositionEvents() {}
+	virtual void purgeImeCompositionEvents(ImeComposition::EventPurge purge) {}
 
 	/** Return the current mouse position. */
 	virtual Point getMousePos() const = 0;

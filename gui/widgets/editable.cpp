@@ -194,6 +194,9 @@ bool EditableWidget::clearImeComposition() {
 }
 
 bool EditableWidget::cancelImeComposition() {
+	if (!hasImeComposition())
+		return false;
+
 	g_system->cancelImeComposition();
 	return clearImeComposition();
 }

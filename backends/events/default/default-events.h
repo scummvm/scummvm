@@ -67,7 +67,7 @@ public:
 	void pushEvent(const Common::Event &event) override;
 	void purgeMouseEvents() override;
 	void purgeKeyboardEvents() override;
-	void purgeImeCompositionEvents() override;
+	void purgeImeCompositionEvents(Common::ImeComposition::EventPurge purge) override;
 
 	Common::Point getMousePos() const override { return _mousePos; }
 	int getButtonState() const override { return _buttonState; }

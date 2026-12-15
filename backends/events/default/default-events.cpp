@@ -350,23 +350,33 @@ void DefaultEventManager::purgeKeyboardEvents() {
 	_eventQueue = filteredQueue;
 }
 
-void DefaultEventManager::purgeImeCompositionEvents() {
-	// Discard stale IME events already dispatched for the previous input owner,
-	// preserving all unrelated events in their original order.
+void DefaultEventManager::purgeImeCompositionEvents(Common::ImeComposition::EventPurge purge) {
+	// While IME composition is enabled, even ordinary typings are delivered as committed text. 
+	// Preserve these commits unless the input target changes.
+	const auto keepEvent = [purge](const Common::Event &event) {
+		if (event.type != Common::EVENT_IME_COMPOSITION)
+			return true;
+
+		// An empty completion only marks the end of a preedit.
+		return purge == Common::ImeComposition::kKeepCommits &&
+			   event.imeComposition.state == Common::ImeComposition::kComplete && !event.imeComposition.text.empty();
+	};
+
+	// Filter events already dispatched but not yet consumed by the client.
 	Common::Queue<Common::Event> filteredQueue;
 	while (!_eventQueue.empty()) {
 		Common::Event event = _eventQueue.pop();
-		if (event.type != Common::EVENT_IME_COMPOSITION)
+		if (keepEvent(event))
 			filteredQueue.push(event);
 	}
 	_eventQueue = filteredQueue;
 
-	// Also remove IME events pushed by clients but not yet dispatched.
+	// Filter events injected through pushEvent() but not yet dispatched.
 	// Do not run the dispatcher here: cancellation must not dispatch new events.
 	filteredQueue.clear();
 	Common::Event event;
 	while (_artificialEventSource.pollEvent(event)) {
-		if (event.type != Common::EVENT_IME_COMPOSITION)
+		if (keepEvent(event))
 			filteredQueue.push(event);
 	}
 	while (!filteredQueue.empty())

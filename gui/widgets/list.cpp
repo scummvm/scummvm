@@ -286,7 +286,7 @@ void ListWidget::setList(const Common::U32StringArray &list) {
 	const bool wasEditing = _editMode;
 	if (wasEditing && _caretVisible)
 		drawCaret(true);
-	cancelImeComposition();
+	clearImeComposition();
 
 	// Copy everything
 	copyListData(list);

@@ -40,7 +40,7 @@ SdlEventSource::~SdlEventSource() {
 #if SDL_VERSION_ATLEAST(2, 0, 0)
 void SdlEventSource::acquireImeCompositionControl() {
 	if (_imeCompositionEnabled)
-		cancelImeComposition();
+		cancelImeComposition(Common::ImeComposition::kDiscardAll);
 
 	// Synchronize the first controlled scope with the existing native text-input
 	// state. SDL text input is also used for non-IME text such as dead keys and
@@ -101,14 +101,14 @@ void SdlEventSource::setImeCompositionEnabled(bool enable) {
 		!previousState.compositionEnabled && previousState.textInputEnabled;
 
 	if (!enable && _imeCompositionEnabled)
-		cancelImeComposition();
+		cancelImeComposition(Common::ImeComposition::kDiscardAll);
 
 	_imeCompositionEnabled = enable;
 	_textInputEnabled = enable || textInputEnabledWithoutComposition;
 	applyNativeTextInputState();
 }
 
-void SdlEventSource::cancelImeComposition() {
+void SdlEventSource::cancelImeComposition(Common::ImeComposition::EventPurge purge) {
 	if (!_imeCompositionEnabled || !_textInputEnabled)
 		return;
 
@@ -120,17 +120,19 @@ void SdlEventSource::cancelImeComposition() {
 #elif SDL_VERSION_ATLEAST(2, 0, 22)
 	SDL_ClearComposition();
 #else
-	// Older SDL 2 releases can only cancel composition by restarting text input.
-	_textInputEnabled = false;
-	applyNativeTextInputState();
-	_textInputEnabled = true;
-	applyNativeTextInputState();
+	// Older SDL 2 can only cancel by restarting input.
+	// SDL_StopTextInput() also flushes SDL_TEXTINPUT, so leave pending commits in place.
+	if (purge == Common::ImeComposition::kDiscardAll || !SDL_HasEvent(SDL_TEXTINPUT)) {
+		_textInputEnabled = false;
+		applyNativeTextInputState();
+		_textInputEnabled = true;
+		applyNativeTextInputState();
+	}
 #endif
-	discardNativeTextInputEvents();
+	discardNativeTextInputEvents(purge);
 	// The dispatcher may already have drained SDL into the Common queue.
-	// Those events still belong to the input owner being cancelled.
 	if (g_system->getEventManager())
-		g_system->getEventManager()->purgeImeCompositionEvents();
+		g_system->getEventManager()->purgeImeCompositionEvents(purge);
 }
 
 void SdlEventSource::releaseImeCompositionControl() {
@@ -142,7 +144,7 @@ void SdlEventSource::releaseImeCompositionControl() {
 	// Do not let an unfinished composition owned by the closing scope leak into
 	// an outer text-input session.
 	if (_imeCompositionEnabled)
-		cancelImeComposition();
+		cancelImeComposition(Common::ImeComposition::kDiscardAll);
 
 	// Restore both parts of the saved state. The outermost pop therefore returns
 	// SDL to the native text-input state observed by the first acquisition.
@@ -166,7 +168,7 @@ void SdlEventSource::applyNativeTextInputState() {
 	} else {
 		if (SDL_TextInputActive(window) && !SDL_StopTextInput(window))
 			warning("Could not stop SDL text input: %s", SDL_GetError());
-		discardNativeTextInputEvents();
+		discardNativeTextInputEvents(Common::ImeComposition::kDiscardAll);
 	}
 #else
 	if (_textInputEnabled) {
@@ -181,20 +183,24 @@ void SdlEventSource::applyNativeTextInputState() {
 	} else {
 		if (SDL_IsTextInputActive())
 			SDL_StopTextInput();
-		discardNativeTextInputEvents();
+		discardNativeTextInputEvents(Common::ImeComposition::kDiscardAll);
 	}
 #endif
 }
 
-void SdlEventSource::discardNativeTextInputEvents() {
+void SdlEventSource::discardNativeTextInputEvents(Common::ImeComposition::EventPurge purge) {
 #if SDL_VERSION_ATLEAST(3, 0, 0)
-	SDL_FlushEvent(SDL_EVENT_TEXT_INPUT);
+	// SDL 3 manages the lifetime of event text internally.
+	if (purge == Common::ImeComposition::kDiscardAll)
+		SDL_FlushEvent(SDL_EVENT_TEXT_INPUT);
 	SDL_FlushEvent(SDL_EVENT_TEXT_EDITING);
 #else
-	SDL_FlushEvent(SDL_TEXTINPUT);
+	if (purge == Common::ImeComposition::kDiscardAll)
+		SDL_FlushEvent(SDL_TEXTINPUT);
 	SDL_FlushEvent(SDL_TEXTEDITING);
 #if SDL_VERSION_ATLEAST(2, 0, 22)
-	// SDL_FlushEvent does not free the payload of extended editing events.
+	// SDL 2 requires the application to free the text of SDL_TEXTEDITING_EXT events.
+	// SDL_FlushEvent() would discard the event without freeing its text.
 	SDL_Event event;
 	while (0 < SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_TEXTEDITING_EXT, SDL_TEXTEDITING_EXT))
 		SDL_free(event.editExt.text);
