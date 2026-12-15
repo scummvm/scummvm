@@ -34,15 +34,20 @@ namespace Views {
 class Arena : public ServiceDialog {
 	enum Phase { kBattle, kMessage };
 	Phase _phase = kMessage;
+	enum Notice { kNoTicket, kAccepted, kWinner, kNone };
+	Notice _notice = kNone;
+	uint32 _reward = 0;
 	byte _ticket = 0;
 	bool finishBattle();
 	bool showResult();
 	bool leave();
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 
 public:
+	void draw() override;
 	Arena() : ServiceDialog("Arena") {}
-	bool visit(ScriptServices &services);
+	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views

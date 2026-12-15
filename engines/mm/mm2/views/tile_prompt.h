@@ -39,6 +39,7 @@ class TilePrompt : public CommandDialog {
 	uint32 _delayStartTime = 0;                ///< Play time in milliseconds at delay start.
 	uint32 _delayStartTick = 0;                ///< Corresponding game timer tick.
 	uint _textLength = 0;                      ///< Bytes entered in the script input buffer.
+	bool _starting = false;
 	bool _stepping = false;                    ///< Prevents input from re-entering the interpreter.
 	EffectPlayback _effect;                    ///< Playback state for a suspended sound command.
 	bool _townOpened = false;                  ///< Service or encounter already started for this prompt.
@@ -55,6 +56,8 @@ class TilePrompt : public CommandDialog {
 public:
 	TilePrompt() : CommandDialog("TilePrompt") {}
 	bool startTileEvent();
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+	void draw() override;
 	bool nextInputPoll(uint32 &deadline) const override;
 	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
 	bool isAnimating() const { return _sceneKey.animation.isWaiting(); }

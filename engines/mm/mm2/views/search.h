@@ -33,13 +33,17 @@ class ScriptServices;
 namespace Views {
 
 class Search : public ServiceDialog {
-	enum Phase { kReward, kChest, kMember, kTrapFrame, kTrapDamage, kTreasure, kLockpick, kDoorDamage };
+	enum Action { kSearch, kDoorTrap, kPickLock };
+	Action _action = kSearch;
+	byte _quality = 0;
+	enum Phase { kStarting, kReward, kChest, kMember, kTrapFrame, kTrapDamage, kTreasure, kLockpick, kDoorDamage };
 	Phase _phase = kChest;
 	byte _trap = 0;
 	uint16 _member = 0, _variant = 0;
 	uint _frame = 0;
 	Common::Array<byte> _savedPixels;
 
+	bool drawChest();
 	bool startDoorTrap();
 	bool showRandomTrap();
 	bool tryLock(uint16 selected);
@@ -50,9 +54,11 @@ class Search : public ServiceDialog {
 	bool drawTrapFrame();
 	bool closeChest();
 	bool inspectChest();
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 
 public:
+	void draw() override;
 	Search() : ServiceDialog("Search") {}
 	bool run();
 	bool doorTrap();

@@ -62,19 +62,112 @@ static const byte kMessageCounts[] = {4, 4, 14, 4, 11, 10};
 
 } // namespace
 
-bool ControlRoom::enter(ScriptServices &services) {
-	beginDialog();
-	byte *state = services.engine.playResidentState().data();
+bool ControlRoom::startDialog() {
+	byte *state = g_engine->playResidentState().data();
 	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
-	services.clearTrainingRegion(0);
 	Game::enterControlRoom(state);
-	for (uint i = 0; i < 4; ++i) {
-		services.setTrainingCursor(1, byte(19 + i));
-		services.writeResidentText(READ_LE_UINT16(state + kGuardMessages + i * 2));
-	}
 	_phase = kEntrance;
+	present();
 	waitMonster();
 	return tick();
+}
+
+void ControlRoom::draw() {
+	ScriptServices &services = scripts();
+	const byte *state = g_engine->playResidentState().data();
+	switch (_phase) {
+	case kEntrance:
+		services.clearTrainingRegion(0);
+		for (uint i = 0; i < 4; ++i) {
+			services.setTrainingCursor(1, byte(19 + i));
+			services.writeResidentText(READ_LE_UINT16(state + kGuardMessages + i * 2));
+		}
+		return;
+	case kBattle:
+		return;
+	case kArrive: {
+		const Gfx::ImageFrame *frame = _image.find(0);
+		services.engine.getScreen()->drawImageFrame(*frame, 0x40, 0x20);
+		services.clearTrainingRegion(0);
+		services.engine.getScreen()->drawText(3, 20, "A vaccuum tube sucks the party into", state[Data::kNormalTextColor], false);
+		services.engine.getScreen()->drawText(3, 21, "        the control room...", state[Data::kNormalTextColor], false);
+		break;
+	}
+	case kPassword:
+		services.drawTrainingJunctions(); services.clearTrainingRegion(2);
+		for (uint i = 0; i < 4; ++i) {
+			services.setTrainingCursor(1, byte(17 + i));
+			services.writeResidentText(READ_LE_UINT16(state + kPasswordPromptLines + i * 2));
+		}
+		return;
+	case kAccepted:
+		services.clearTrainingRegion(2);
+		services.engine.getScreen()->drawText(5, 18, "         Thank you.", state[Data::kNormalTextColor], false);
+		services.engine.getScreen()->drawText(5, 19, "Recalculating trajectory now...", state[Data::kNormalTextColor], false);
+		break;
+	case kOverride:
+		services.engine.getScreen()->drawText(2, 21, "Error, Error!  Computer malfunction.", state[Data::kNormalTextColor], false);
+		services.engine.getScreen()->drawText(2, 22, "    Internal program override...", state[Data::kNormalTextColor], false);
+		break;
+	case kRejected:
+		services.engine.getScreen()->drawText(15, 22, "Incorrect!", state[Data::kNormalTextColor], false);
+		break;
+	case kCode:
+		drawCipher();
+		break;
+	case kEnding: {
+		const Gfx::ImageFrame *frame = _image.find(_frame);
+		if (frame)
+			g_engine->getScreen()->drawSurface(frame->_surface, 0x10, _frame ? 0x23 : 0x0d, &frame->_mask, false);
+		break;
+	}
+	}
+	g_engine->updateScreen();
+}
+
+void ControlRoom::drawCipher() {
+	auto *screen = g_engine->getScreen();
+	const byte color = g_engine->playResidentState()[Data::kNormalTextColor];
+	screen->drawText(15, 0, Common::String::format(" %02u:%02u:%02u ", _timeLeft / 60000,
+		(_timeLeft % 60000) / 1000, (_timeLeft % 1000) / 10), color, false);
+	screen->clearMenu2Cells(28, 22, 38, 22);
+	for (uint i = 0; i < _length; ++i)
+		screen->drawText(28 + i, 22, Gfx::glyphString(_answer[i]), color, false);
+	screen->drawText(28 + _length, 22, Gfx::glyphString(_cursor), color, false);
+}
+
+void ControlRoom::drawScore() {
+	ScriptServices &services = scripts();
+	const byte *state = g_engine->playResidentState().data();
+	g_engine->getScreen()->selectPage(1);
+	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
+	services.clearTrainingRegion(3);
+	for (uint i = 0; i < 11; ++i) {
+		services.setTrainingCursor(15, byte(i + 1));
+		services.writeResidentText(READ_LE_UINT16(state + kEndingTitleLines + i * 2));
+	}
+	for (uint i = 0; i < 10; ++i) {
+		services.setTrainingCursor(1, byte(i + 13));
+		services.writeResidentText(READ_LE_UINT16(state + kScoreLines + i * 2));
+	}
+	services.setTrainingCursor(13, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattlesWon));
+	services.setTrainingCursor(25, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattleRetreatCount));
+	services.setTrainingCursor(21, 14); services.writeTrainingGold(_score);
+	const byte border = state[Data::kFrameColor];
+	services.engine.getScreen()->drawText(1, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
+	services.engine.getScreen()->drawText(14, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
+	services.engine.getScreen()->drawText(1, 12, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
+	services.engine.getScreen()->drawText(14, 12, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
+	for (uint column = 2; column < 14; ++column) {
+		services.engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
+		services.engine.getScreen()->drawText(column, 12, Gfx::glyphString(Gfx::kBorderBottom), border, false);
+	}
+	for (uint row = 2; row < 12; ++row) {
+		services.engine.getScreen()->drawText(1, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
+		services.engine.getScreen()->drawText(14, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
+	}
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(0);
 }
 
 bool ControlRoom::handleInput(uint16 key) {
@@ -93,14 +186,10 @@ bool ControlRoom::handleInput(uint16 key) {
 		Game::leaveControlRoom(state, Game::kGuardDefeat);
 		return leave();
 	case kArrive:
-		services.drawTrainingJunctions(); services.clearTrainingRegion(2);
-		for (uint i = 0; i < 4; ++i) {
-			services.setTrainingCursor(1, byte(17 + i));
-			services.writeResidentText(READ_LE_UINT16(state + kPasswordPromptLines + i * 2));
-		}
 		services.centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, 1, 21, true};
 		_length = 0;
 		_phase = kPassword;
+		present();
 		return waitCursor(1, 21);
 	case kPassword: {
 		bool ended;
@@ -109,18 +198,18 @@ bool ControlRoom::handleInput(uint16 key) {
 		return waitCursor(services.centeredWindow.column, services.centeredWindow.row);
 	}
 	case kAccepted:
-		services.engine.getScreen()->drawText(2, 21, "Error, Error!  Computer malfunction.", state[Data::kNormalTextColor], false);
-		services.engine.getScreen()->drawText(2, 22, "    Internal program override...", state[Data::kNormalTextColor], false);
-		g_engine->updateScreen();
 		_phase = kOverride;
+		present();
 		return waitKeyboard(300);
 	case kOverride:
 		return beginCipher();
 	case kCode:
 		return pollCipher();
 	case kEnding:
-		if (!pollKey())
+		if (!pollKey()) {
+			_frame = (_frame + 1) % 12;
 			return showFrame();
+		}
 		if (!services.syncControlRoster()) return false;
 		Game::leaveControlRoom(state, Game::kGameCompleted);
 		return leave();
@@ -150,46 +239,38 @@ bool ControlRoom::visit(ScriptServices &services) {
 	}
 	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
 	if (!services.engine.resources().loadImage("endgame", _image)) return false;
-	const Gfx::ImageFrame *frame = _image.find(0);
-	if (!frame) return false;
-	services.engine.getScreen()->drawImageFrame(*frame, 0x40, 0x20);
-	services.clearTrainingRegion(0);
-	services.engine.getScreen()->drawText(3, 20, "A vaccuum tube sucks the party into", state[Data::kNormalTextColor], false);
-	services.engine.getScreen()->drawText(3, 21, "        the control room...", state[Data::kNormalTextColor], false);
-	g_engine->updateScreen();
+	if (!_image.find(0))
+		return false;
 	_phase = kArrive;
+	present();
 	return waitKeyboard(300);
 }
 
 bool ControlRoom::checkPassword() {
-	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
 	const Game::GuardReply reply = Game::checkGuardPassword(state, _answer, _length);
 	if (reply == Game::GuardReply::invalid) return false;
 	if (reply == Game::GuardReply::accepted) {
-		services.clearTrainingRegion(2);
-		services.engine.getScreen()->drawText(5, 18, "         Thank you.", state[Data::kNormalTextColor], false);
-		services.engine.getScreen()->drawText(5, 19, "Recalculating trajectory now...", state[Data::kNormalTextColor], false);
-		g_engine->updateScreen();
 		_phase = kAccepted;
+		present();
 		return waitKeyboard(300);
 	}
-	services.engine.getScreen()->drawText(15, 22, "Incorrect!", state[Data::kNormalTextColor], false);
-	g_engine->updateScreen();
 	_phase = kRejected;
+	present();
 	return waitKeyboard(200);
 }
 
 bool ControlRoom::beginCipher() {
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
+	if (!Game::shuffleCipher(state))
+		return false;
 	services.clearTrainingRegion(4);
 	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
 	for (uint i = 0; i < 14; ++i) {
 		services.setTrainingCursor(1, byte(i + 2));
 		services.writeResidentText(READ_LE_UINT16(state + kCipherInstructions + i * 2));
 	}
-	if (!Game::shuffleCipher(state)) return false;
 	for (uint i = 0; i < 4; ++i) {
 		uint16 text = READ_LE_UINT16(state + kCipherMessageLines + i * 2);
 		services.setTrainingCursor(1, byte(i + 17));
@@ -198,37 +279,35 @@ bool ControlRoom::beginCipher() {
 	services.engine.getScreen()->drawText(1, 22, "Answer= Preamble     Code=", state[Data::kNormalTextColor], false);
 	Game::startCipherClock(state);
 	_length = 0;
-	services.engine.getScreen()->clearMenu2Cells(28, 22, 38, 22);
 	_phase = kCode;
+	_cursor = ' ';
+	_timeLeft = READ_LE_UINT32(state + kCipherTimeRemaining);
+	present();
 	return waitTicks(0);
 }
 
 bool ControlRoom::pollCipher() {
-	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
 	uint16 polled = pollKey();
-	const uint32 timer = READ_LE_UINT32(state + kCipherTimeRemaining);
-	services.engine.getScreen()->drawText(15, 0, Common::String::format(" %02u:%02u:%02u ", timer / 60000,
-		(timer % 60000) / 1000, (timer % 1000) / 10), state[Data::kNormalTextColor], false);
+	_timeLeft = READ_LE_UINT32(state + kCipherTimeRemaining);
 	if (!Game::tickCipherClock(state)) polled = 13;
 	if (!polled) {
 		uint16 spinner = READ_LE_UINT16(state + Data::kPromptFrameIndex);
 		if (spinner >= 8) return false;
-		services.engine.getScreen()->drawText(28 + _length, 22, Gfx::glyphString(state[Data::kPromptFrames + spinner]), state[Data::kNormalTextColor], false);
+		_cursor = state[Data::kPromptFrames + spinner];
 		WRITE_LE_UINT16(state + Data::kPromptFrameIndex, (spinner + 1) == 8 ? 0 : spinner + 1);
-		g_engine->updateScreen();
+		present();
 		return waitTicks(50);
 	}
-	services.engine.getScreen()->drawText(28 + _length, 22, " ", state[Data::kNormalTextColor], false);
+	_cursor = ' ';
 	const byte key = byte(polled);
 	if ((key == 8 || key == 0xf0) && _length) {
-		--_length; services.engine.getScreen()->drawText(28 + _length, 22, " ", state[Data::kNormalTextColor], false);
+		--_length;
 	} else if (key >= 0x20 && key <= 0x7f && _length < 8) {
 		_answer[_length] = key;
-		services.engine.getScreen()->drawText(28 + _length, 22, Gfx::glyphString(key), state[Data::kNormalTextColor], false);
 		++_length;
 	}
-	g_engine->updateScreen();
+	present();
 	if (key != 0x1b && key != 13)
 		return waitTicks(0);
 	if (key == 0x1b) _length = 0;
@@ -240,56 +319,25 @@ bool ControlRoom::pollCipher() {
 	}
 	if (matched)
 		return showScore();
-	services.engine.getScreen()->clearMenu2Cells(28, 22, 38, 22);
 	_length = 0;
+	present();
 	return waitTicks(0);
 }
 
 bool ControlRoom::showScore() {
-	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
-	g_engine->getScreen()->selectPage(1);
-	uint32 score;
-	if (!Game::awardEndingScore(state, score)) return false;
-	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
-	services.clearTrainingRegion(3);
-	for (uint i = 0; i < 11; ++i) {
-		services.setTrainingCursor(15, byte(i + 1));
-		services.writeResidentText(READ_LE_UINT16(state + kEndingTitleLines + i * 2));
-	}
-	for (uint i = 0; i < 10; ++i) {
-		services.setTrainingCursor(1, byte(i + 13));
-		services.writeResidentText(READ_LE_UINT16(state + kScoreLines + i * 2));
-	}
-	services.setTrainingCursor(13, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattlesWon));
-	services.setTrainingCursor(25, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattleRetreatCount));
-	services.setTrainingCursor(21, 14); services.writeTrainingGold(score);
-	const byte border = state[Data::kFrameColor];
-	services.engine.getScreen()->drawText(1, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
-	services.engine.getScreen()->drawText(14, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
-	services.engine.getScreen()->drawText(1, 12, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
-	services.engine.getScreen()->drawText(14, 12, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
-	for (uint column = 2; column < 14; ++column) {
-		services.engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
-		services.engine.getScreen()->drawText(column, 12, Gfx::glyphString(Gfx::kBorderBottom), border, false);
-	}
-	for (uint row = 2; row < 12; ++row) {
-		services.engine.getScreen()->drawText(1, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
-		services.engine.getScreen()->drawText(14, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
-	}
-	g_engine->getScreen()->copyPage(1, 0);
-	g_engine->getScreen()->selectPage(0);
+	if (!Game::awardEndingScore(state, _score))
+		return false;
+	drawScore();
 	_frame = 0;
 	_phase = kEnding;
 	return showFrame();
 }
 
 bool ControlRoom::showFrame() {
-	const Gfx::ImageFrame *frame = _image.find(_frame);
-	if (!frame) return false;
-	g_engine->getScreen()->drawSurface(frame->_surface, 0x10, _frame ? 0x23 : 0x0d, &frame->_mask, false);
-	g_engine->updateScreen();
-	_frame = (_frame + 1) % 12;
+	if (!_image.find(_frame))
+		return false;
+	present();
 	return waitTicks(75);
 }
 

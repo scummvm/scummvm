@@ -197,10 +197,28 @@ void CommandDialog::returnToPlay() {
 		g_engine->focusedView()->tick();
 }
 
-void ServiceDialog::beginDialog() {
-	assert(_input == kNone);
-	_time = g_system->getMillis();
+bool ServiceDialog::beginDialog() {
+	assert(_input == kNone && !_opening);
+	_opening = true;
 	addView();
+	if (!_started && g_engine->focusedView() == this)
+		endDialog();
+	return _started;
+}
+
+bool ServiceDialog::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	if (!_opening)
+		return true;
+
+	_opening = false;
+	_time = g_system->getMillis();
+	_started = startDialog();
+	return _started;
+}
+
+void ServiceDialog::present() {
+	redraw();
+	g_engine->drawElements();
 }
 
 bool ServiceDialog::playSound(int16 effect, std::function<bool()> resume) {

@@ -33,11 +33,15 @@ namespace Views {
 
 class Detox : public ServiceDialog {
 	enum Phase { kGreeting, kDetox, kResistance, kResult };
+	uint16 _record = 0;
+	bool _insufficientGold = false;
 	Phase _phase = kGreeting;
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 public:
+	void draw() override;
 	Detox() : ServiceDialog("Detox") {}
-	bool visit(ScriptServices &services);
+	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views

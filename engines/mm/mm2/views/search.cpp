@@ -48,7 +48,20 @@ namespace Views {
 static const char *const kChestActions[] = { "1) Open It", "2) Find Trap", "3) Detect Magic", "4) Leave it" };
 
 bool Search::run() {
-	beginDialog();
+	_action = kSearch;
+	return beginDialog();
+}
+
+bool Search::startDialog() {
+	_phase = kStarting;
+	if (_action == kDoorTrap)
+		return startDoorTrap();
+	if (_action == kPickLock) {
+		_phase = kLockpick;
+		present();
+		return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
+	}
+
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
 	ScriptServices &scriptServices = *engine.play()._scriptServices;
@@ -68,8 +81,7 @@ bool Search::run() {
 			return startRewards(true);
 		}
 		residentState[Data::kViewRefreshMode] = 0;
-		byte quality;
-		if (!Game::rollChestTrap(residentState.data(), quality, _trap)) return false;
+		if (!Game::rollChestTrap(residentState.data(), _quality, _trap)) return false;
 		byte picture;
 		switch (residentState[Data::kMapType]) {
 		case 0: picture = 0x46; break; case 1: picture = 0x48; break;
@@ -81,37 +93,13 @@ bool Search::run() {
 		engine.panels().drawPlayStatusBar();
 		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
 			return false;
-		const byte background = residentState[Data::kBackgroundColor], color = residentState[Data::kMenuTextColor];
-		engine.getScreen()->fillPixelRectInclusive(176, 24, 311, 127, background);
-		engine.getScreen()->drawText(22, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
-		engine.getScreen()->drawText(38, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
-		engine.getScreen()->drawText(22, 15, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false);
-		engine.getScreen()->drawText(38, 15, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
-		for (uint col = 23; col < 38; ++col) {
-			engine.getScreen()->drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false);
-			engine.getScreen()->drawText(col, 15, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
-		}
-		for (uint row = 4; row < 15; ++row) {
-			engine.getScreen()->drawText(22, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
-			engine.getScreen()->drawText(38, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
-		}
-		if (!monsterAnimationServices.drawAnimationFrame(0, 64, 32)) return false;
+		_phase = kChest;
+		present();
 		residentState[Data::kViewRefreshMode] = 1;
-		auto chestText = [&](const char *text, byte col, byte row, byte alignment, bool highlight) {
-			return engine.getScreen()->drawPlayWrappedText(text, 22, 3, 38, 15,
-				col, row, alignment, highlight ? background : color, highlight ? color : background);
-		};
-		if (!chestText(Data::kSearchPrompt, 1, 1, 0, false) || !chestText("The Party Has", 1, 3, 0, false) ||
-				!chestText("found a:", 1, 4, 0, false)) return false;
-		const uint16 map = Game::getMapRewardIndex(residentState.data());
-		if (!chestText(Data::kChestNames[map][quality - 1], 0, 6, 2, true)) return false;
-		for (uint i = 0; i < ARRAYSIZE(kChestActions); ++i)
-			if (!chestText(kChestActions[i], 1, byte(i + 8), 0, false)) return false;
 		return playSound(5, [this]() {
 			g_engine->updateScreen();
 			auto &state = g_engine->playResidentState();
 			if (!g_engine->resources().loadItemRecords(state.data(), state.size())) return false;
-			_phase = kChest;
 			return waitKey();
 		});
 	}
@@ -122,9 +110,48 @@ bool Search::run() {
 	return endDialog();
 }
 
+void Search::draw() {
+	if (_phase == kLockpick || _phase == kMember)
+		scripts().drawMemberPrompt();
+	else if (_phase == kChest && !_savedPixels.empty() && !drawChest())
+		error("MM2: Could not draw chest");
+}
+
+bool Search::drawChest() {
+	MM2Engine &engine = *g_engine;
+	auto &residentState = engine.playResidentState();
+	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
+	const byte background = residentState[Data::kBackgroundColor], color = residentState[Data::kMenuTextColor];
+	engine.getScreen()->fillPixelRectInclusive(176, 24, 311, 127, background);
+	engine.getScreen()->drawText(22, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
+	engine.getScreen()->drawText(38, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
+	engine.getScreen()->drawText(22, 15, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false);
+	engine.getScreen()->drawText(38, 15, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
+	for (uint col = 23; col < 38; ++col) {
+		engine.getScreen()->drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false);
+		engine.getScreen()->drawText(col, 15, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
+	}
+	for (uint row = 4; row < 15; ++row) {
+		engine.getScreen()->drawText(22, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
+		engine.getScreen()->drawText(38, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
+	}
+	if (!monsterAnimationServices.drawAnimationFrame(0, 64, 32)) return false;
+	auto chestText = [&](const char *text, byte col, byte row, byte alignment, bool highlight) {
+		return engine.getScreen()->drawPlayWrappedText(text, 22, 3, 38, 15,
+			col, row, alignment, highlight ? background : color, highlight ? color : background);
+	};
+	if (!chestText(Data::kSearchPrompt, 1, 1, 0, false) || !chestText("The Party Has", 1, 3, 0, false) ||
+			!chestText("found a:", 1, 4, 0, false)) return false;
+	const uint16 map = Game::getMapRewardIndex(residentState.data());
+	if (!chestText(Data::kChestNames[map][_quality - 1], 0, 6, 2, true)) return false;
+	for (uint i = 0; i < ARRAYSIZE(kChestActions); ++i)
+		if (!chestText(kChestActions[i], 1, byte(i + 8), 0, false)) return false;
+	return true;
+}
+
 bool Search::doorTrap() {
-	beginDialog();
-	return startDoorTrap();
+	_action = kDoorTrap;
+	return beginDialog();
 }
 
 bool Search::showRandomTrap() {
@@ -148,10 +175,8 @@ bool Search::startDoorTrap() {
 }
 
 bool Search::pickLock() {
-	beginDialog();
-	scripts().drawMemberPrompt();
-	_phase = kLockpick;
-	return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
+	_action = kPickLock;
+	return beginDialog();
 }
 
 bool Search::tryLock(uint16 selected) {
@@ -168,6 +193,8 @@ bool Search::handleInput(uint16 key) {
 	ScriptServices &service = scripts();
 	Common::Array<byte> &state = g_engine->playResidentState();
 	switch (_phase) {
+	case kStarting:
+		return false;
 	case kDoorDamage:
 		if (!Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), 0)) return false;
 		state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
@@ -202,8 +229,8 @@ bool Search::handleInput(uint16 key) {
 			return waitKey();
 		if (key == '1' && _trap == 0xff)
 			return collectTreasure();
-		service.drawMemberPrompt();
 		_phase = kMember;
+		present();
 		return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
 	case kMember: {
 		if (key == 0x1b) {

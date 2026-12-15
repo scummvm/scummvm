@@ -37,7 +37,13 @@ class ControlRoom : public ServiceDialog {
 	Phase _phase = kEntrance;
 	Gfx::ImageResource _image;
 	byte _answer[11] = {};
+	uint32 _score = 0;
+	uint32 _timeLeft = 0;
+	byte _cursor = ' ';
+	void drawScore();
+	void drawCipher();
 	uint _length = 0, _frame = 0;
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 	bool visit(ScriptServices &services);
 	bool checkPassword();
@@ -48,8 +54,9 @@ class ControlRoom : public ServiceDialog {
 	bool leave();
 
 public:
+	void draw() override;
 	ControlRoom() : ServiceDialog("ControlRoom") {}
-	bool enter(ScriptServices &services);
+	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views

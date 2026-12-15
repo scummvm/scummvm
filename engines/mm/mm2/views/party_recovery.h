@@ -31,9 +31,11 @@ namespace Views {
 class PartyRecovery : public ServiceDialog {
 	enum Phase { kLost, kDeath, kInn };
 	Phase _phase = kLost;
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 
 public:
+	void draw() override;
 	PartyRecovery() : ServiceDialog("PartyRecovery") {}
 	bool lost();
 	bool died();

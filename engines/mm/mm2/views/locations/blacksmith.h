@@ -37,18 +37,22 @@ class Blacksmith : public ServiceDialog {
 	uint _selected = 0;
 	int _saleSlot = -1;
 
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 	bool drawMember();
 	void drawPanel();
-	bool drawMenu();
-	bool drawStock();
+	uint _message = 0, _identified = 0;
+	bool show(Phase phase);
+	void drawMenu();
+	void drawStock();
 	bool drawIdentity(uint itemIndex);
 	bool trade(uint itemIndex);
 	bool showResult(uint result);
 	bool leave();
 public:
+	void draw() override;
 	Blacksmith() : ServiceDialog("Blacksmith") {}
-	bool visit(ScriptServices &services);
+	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views
