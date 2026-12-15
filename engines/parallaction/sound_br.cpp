@@ -441,12 +441,8 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 }
 
 void AmigaSoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
-	if (channel >= NUM_SFX_CHANNELS) {
-		warning("unknown sfx channel");
-		return;
-	}
-
-	stopSfx(channel);
+	// the original has a single voice and ignores the channel (0xa19e)
+	stopSfx(0);
 
 	if (!_sfxEnabled) {
 		return;
@@ -454,7 +450,7 @@ void AmigaSoundMan_br::playSfx(const char *filename, uint channel, bool looping,
 
 	debugC(1, kDebugAudio, "AmigaSoundMan_ns::playSfx(%s, %i)", filename, channel);
 
-	Channel *ch = &_channels[channel];
+	Channel *ch = &_channels[0];
 	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
 
 	if (volume == -1) {
