@@ -288,16 +288,18 @@ def make_steps(t, cmd, args):
 		x, y = int(args[0]), int(args[1])
 		button = "left"
 		hold = 100
+		still = False
 		for a in args[2:]:
 			if a in BUTTONS:
 				button = a
+			elif a == "still":
+				still = True   # a press without the mouse move before it
 			else:
 				hold = int(a)
 		down, up = BUTTONS[button]
 		steps = []
 		if cmd in ("click", "down"):
-			steps.append(Step(t, "input", lambda tt: [mouse_record(EV_MOUSEMOVE, x, y, tt),
-			                                          mouse_record(down, x, y, tt)]))
+			steps.append(Step(t, "input", lambda tt: ([] if still else [mouse_record(EV_MOUSEMOVE, x, y, tt)]) + [mouse_record(down, x, y, tt)]))
 		if cmd == "click":
 			steps.append(Step(t + hold, "input", lambda tt: [mouse_record(up, x, y, tt)]))
 		if cmd == "up":
