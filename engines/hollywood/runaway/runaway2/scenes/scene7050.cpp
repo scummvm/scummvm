@@ -51,11 +51,12 @@ void backExit(RunawayEngine &vm) {
 	const bool met = vm.flag(kMetSoldiers);
 	vm.say(4, met ? 18 + vm.randomVariant(2) : 0);
 	vm.approach(405, 289, 1);
-	vm.effect(45);
 	if (!met) {
 		vm.say(4, 11);
+		vm.effect(45);
 		vm.say(4, 12);
 		vm.reply(4, 1, 34);
+		vm.effect(47);
 		vm.reply(4, 2, 17);
 		vm.say(4, 3);
 		vm.reply(4, 4, 43);
@@ -63,18 +64,25 @@ void backExit(RunawayEngine &vm) {
 		vm.say(4, 6);
 		vm.reply(4, 7, 17);
 		vm.say(4, 8);
+		vm.effect(46);
 		vm.reply(4, 9, 34);
 		vm.setFlag(kMetSoldiers);
 	} else {
-		vm.reply(4, 20, 34);
-		vm.reply(4, 21, 17);
-		vm.reply(4, 22, 17);
-		vm.reply(4, 23, 34);
-		vm.say(4, 24);
+		vm.delay(220);
+		vm.effect(45);
+		vm.effect(47);
+		if (vm.randomVariant(2)) {
+			vm.reply(4, 20, 34);
+			vm.reply(4, 21, 17);
+			vm.say(4, 8);
+		} else {
+			vm.reply(4, 22, 17);
+			vm.reply(4, 23, 34);
+			vm.say(4, 24);
+		}
+		vm.effect(46);
 	}
-	vm.effect(47);
-	vm.effect(46);
-	vm.approach(370, 320, 5);
+	vm.approach(377, 350, 4);
 	if (!met)
 		vm.say(4, 10);
 }
@@ -84,23 +92,26 @@ void distractSoldiers(RunawayEngine &vm) {
 		vm.sayGlobal(25);
 		return;
 	}
-	vm.say(23, vm.flag(kDroveOffSoldiers) ? 8 : 0);
-	if (!vm.flag(kDroveOffSoldiers))
-		vm.say(23, 1);
+	const bool tried = vm.flag(kDroveOffSoldiers);
+	vm.say(23, tried && vm.flag(kOpenedStenchazol) ? 8 : 0);
+	vm.approach(405, 289, 1);
 	if (!vm.flag(kOpenedStenchazol)) {
+		vm.say(23, 1);
 		vm.say(23, 2);
+		vm.approach(377, 350, 4);
 		vm.say(23, 3);
 		vm.setFlag(kDroveOffSoldiers);
 		return;
 	}
-	vm.approach(405, 289, 1);
 	vm.effect(45);
+	if (!tried)
+		vm.say(23, 1);
 	vm.reach(4, 0);
 	vm.effect(49);
 	vm.queueTake(kStenchazol);
 	vm.effect(48);
 	vm.effect(46);
-	vm.approach(370, 320, 5);
+	vm.approach(377, 350, 4);
 	vm.say(23, 4);
 	vm.reply(23, 5, 34);
 	vm.reply(23, 6, 17);
@@ -135,19 +146,24 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 308:
 		if (!vm.flag(kSawGod)) {
+			vm.approach(622, 500, 7);
 			vm.say(8);
 			vm.say(7);
 			vm.setFlag(kSawGod);
 		} else if (vm.flag(kTriedGod) < 3) {
-			vm.say(8, 1 + vm.flag(kTriedGod));
+			vm.say(8, 1 + vm.randomVariant(3));
 			vm.setFlag(kTriedGod, vm.flag(kTriedGod) + 1);
 		} else {
 			vm.say(8, 4);
 			vm.approach(622, 500, 7);
-			vm.animate(9, 0, 20);
+			vm.animate(9, 0, 15);
 			vm.say(8, 5 + vm.randomVariant(3));
-			vm.animate(9, 21, 40);
-			vm.say(8, 8 + vm.randomVariant(2));
+			vm.animate(9, 26, 40);
+			vm.approach(622, 500, 4);
+			if (vm.randomVariant(100) < 66)
+				vm.say(8, 8 + vm.randomVariant(2));
+			else
+				vm.sayGlobal(27);
 			vm.setFlag(kTriedGod, 0);
 		}
 		break;

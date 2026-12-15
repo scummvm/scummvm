@@ -141,75 +141,233 @@ const Room kScene7010 = {
 
 void RunawayEngine::enterColiseum(uint entry) {
 	setPosition(512, 650, 1);
-	if (entry == 7011) {
-		movie(53);
-		static const byte lines[][2] = {
-			{9, 36}, {10, 28}, {11, 36}, {31, 36}, {12, 28}, {13, 36}, {14, 28},
-			{41, 36}, {42, 28}, {43, 36}, {44, 28}, {15, 44}, {16, 44}, {17, 36},
-			{19, 36}, {20, 12}, {21, 36}, {22, 28}, {23, 36}, {24, 28}
-		};
-		for (const auto &line : lines) {
-			if (line[0] == 15 || line[0] == 19)
-				effect(143);
-			reply(4, line[0], line[1]);
+	if (entry == 7011 || entry == 7012) {
+		if (entry == 7011) {
+			movie(53);
+			animate(35, 0, 66, true);
+			reply(4, 9, 36);
+			reply(4, 10, 28);
+			reply(4, 11, 36);
+			reply(4, 31, 36);
+			animate(37, 78, 92, true);
+			reply(4, 12, 28);
+			animate(35, 127, 131, true);
+			reply(4, 13, 36);
+			reply(4, 14, 28);
+			reply(4, 41, 36);
+			animate(37, 92, 78, true);
+			reply(4, 42, 28);
+			reply(4, 43, 36);
+			animate(37, 78, 92, true);
+			reply(4, 44, 28);
+			animate(35, 130, 127);
+			animate(35, 66, 73);
+			animate(35, 107, 110);
+			effect(143);
+			reply(4, 15, 44);
+			reply(4, 16, 44);
+			animate(35, 109, 107);
+			animate(35, 73, 73);
+			reply(4, 17, 36);
+			effect(144);
+			effect(143);
+			animate(35, 72, 66);
+			animate(35, 127, 131);
+			animate(37, 92, 78, true);
+			reply(4, 19, 36);
+			reply(4, 20, 12);
+			reply(4, 21, 36);
+			animate(37, 78, 92, true);
+			reply(4, 22, 28);
+			reply(4, 23, 36);
+			reply(4, 24, 28);
+			goTo(7082);
+		} else {
+			animate(35, 0, 66, true);
+			replyGlobal(232, 0, 36);
+			animate(37, 78, 92, true);
+			replyGlobal(232, 1, 28);
+			animate(35, 127, 131, true);
+			replyGlobal(232, 2, 36);
+			replyGlobal(232, 3, 28);
+			replyGlobal(232, 4, 36);
+			animate(37, 92, 78, true);
+			replyGlobal(232, 5, 28);
+			replyGlobal(232, 6, 36);
+			sayGlobal(235);
+			movie(54);
+			goTo(7084);
 		}
-		goTo(7082);
-	} else if (entry == 7012) {
-		for (uint i = 0; i <= 6; ++i)
-			replyGlobal(232, i, i & 1 ? 28 : 36);
-		sayGlobal(235);
-		movie(54);
-		goTo(7084);
 	} else if (!flag(kVisitedColiseum)) {
+		animate(31, 0, 0);
 		reply(0, 15, 28);
-		static const byte colors[] = {34, 28, 43, 34, 17, 43, 28, 34};
-		for (uint i = 0; i < ARRAYSIZE(colors); ++i) {
-			if (i == 7)
-				effect(90);
+		animate(31, 10, 49);
+		animate(19, 25, 25);
+		static const byte colors[] = {34, 28, 43, 34, 17, 43, 28};
+		for (uint i = 0; i < ARRAYSIZE(colors); ++i)
 			reply(0, i, colors[i]);
-		}
+		effect(90);
+		delay(800);
+		effect(91);
+		animate(19, 26, 75, true);
+		reply(0, 7, 34);
+		animate(19, 76, 143, true);
+		reply(0, 8, 17);
 		effect(144);
 		reply(0, 9, 28);
 		effect(143);
+		effect(144);
 		reply(0, 10, 28);
+		effect(143);
+		animate(19, 182, 191);
+		animate(19, 221, 264, true);
 		reply(0, 11, 34);
 		reply(0, 12, 17);
+		animate(19, 327, 332);
 		reply(0, 13, 28);
+		animate(19, 343, 349);
+		animate(19, 264, 264);
 		say(0, 14);
 		setFlag(kVisitedColiseum);
 	} else if (!flag(kSwappedSpider) && flag(kVisitedColiseum) == 1) {
 		effect(92);
+		animate(19, 327, 332);
 		reply(0, 20, 28);
 		reply(0, 21, 44);
 		reply(0, 22, 28);
 		reply(0, 23, 44);
+		animate(19, 343, 349);
+		animate(19, 264, 264);
+		animate(19, 351, 390);
+		animate(19, 191, 203);
 		reply(0, 24, 28);
 		if (flag(kDroveOffSoldiers) == 2)
 			reply(0, 25, 28);
+		animate(19, 204, 219);
 		setFlag(kVisitedColiseum, 2);
 	}
 }
 
+void RunawayEngine::advanceColiseum() {
+	// The first two soldiers can leave together and reappear on opposite sides.
+	static const uint starts[] = {1, 52, 134, 227, 292};
+	for (uint i = 0; i < ARRAYSIZE(_coliseumActors); ++i) {
+		uint &frame = _coliseumActors[i];
+		if (!frame) {
+			const uint choice = randomVariant(i < 2 ? 30 : 9);
+			if (choice < 9) {
+				frame = starts[choice / 2];
+			} else if (i < 2 && !_coliseumActors[1 - i]) {
+				_coliseumActors[0] = _coliseumActors[1] = 375;
+				_soldierPause = 200;
+				i = 1;
+			}
+		} else if (frame == 431) {
+			if (!i && _soldierPause)
+				--_soldierPause;
+			if (!_soldierPause)
+				frame = 440;
+		} else if (frame == 51 || frame == 291) {
+			frame = randomVariant(5) ? 0 : (frame == 51 ? 1 : 227);
+		} else if ((frame == 117 || frame == 205) && !randomVariant(5)) {
+			frame = frame == 117 ? 72 : 161;
+		} else if (frame == 133 || frame == 226 || frame == 374 ||
+				frame + 1 == _graphics[5 + i * 2].frameCount()) {
+			frame = 0;
+		} else {
+			++frame;
+		}
+	}
+
+	if (flag(kSwappedSpider) || _animation || _heldAnimation || _entry != 7010)
+		return;
+	if (_npcHold) {
+		--_npcHold;
+		return;
+	}
+	// Tarantula can stop and look around at either end of her walk.
+	switch (_npcFrame) {
+	case 143:
+		_npcDirection = 1;
+		_npcFrame = 182;
+		break;
+	case 191: {
+		static const uint left[] = {190, 192, 221};
+		_npcFrame = left[randomVariant(ARRAYSIZE(left))];
+		_npcDirection = _npcFrame == 190 ? -1 : 1;
+		break;
+	}
+	case 219: case 390:
+		_npcFrame = 191;
+		break;
+	case 264: {
+		static const uint right[] = {265, 296, 351};
+		_npcFrame = right[randomVariant(ARRAYSIZE(right))];
+		_npcDirection = 1;
+		break;
+	}
+	case 295:
+		_npcFrame = 264;
+		break;
+	case 304:
+		_npcDirection = -1;
+		--_npcFrame;
+		break;
+	default:
+		_npcFrame += _npcDirection;
+		if (_npcFrame == 181)
+			_npcFrame = 143;
+		else if (_npcFrame == 295 && _npcDirection < 0)
+			_npcFrame = 264;
+		break;
+	}
+	if (_npcFrame == 143 || _npcFrame == 191 || _npcFrame == 203 || _npcFrame == 264 || _npcFrame == 304)
+		_npcHold = 25 + randomVariant(60);
+}
+
 void RunawayEngine::drawColiseum() {
-	const uint frame = _roomTime / 60;
-	drawGraphic(5, frame);
-	drawGraphic(7, frame);
+	const uint tick = _roomTime / 80;
+	drawGraphic(5, _coliseumActors[0]);
+	drawGraphic(7, _coliseumActors[1]);
 	drawGraphic(17);
-	for (uint bank = 9; bank <= 15; bank += 2)
-		drawGraphic(bank, frame);
-	if (frame % 634 > 405 && frame % 634 < 441)
+	for (uint i = 2; i < ARRAYSIZE(_coliseumActors); ++i)
+		drawGraphic(5 + i * 2, _coliseumActors[i]);
+	if (_coliseumActors[1] > 405 && _coliseumActors[1] < 441)
 		drawGraphic(18);
 	drawGraphic(21, 1);
 	for (uint bank = 23; bank <= 29; bank += 2)
-		drawGraphic(bank, frame);
-	if (_entry == 7012)
-		drawGraphic(35, MIN<uint>(141, frame));
-	else if (!flag(kSwappedSpider))
-		drawGraphic(19, _entry == 7011 ? MIN<uint>(190, frame) : 191);
-	if (flag(kSwappedSpider)) {
+		drawGraphic(bank, tick);
+
+	const uint anim = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+	if (_entry == 7011 || _entry == 7012) {
+		uint tarantula = _overlayFrame;
+		uint colonel = _npcFrame;
+		if (_animation == 35) {
+			tarantula = frame;
+			if (frame <= 66 && _animationLast == 66 && !_reverseAnimation)
+				colonel = frame;
+		} else if (_speechColor == 28 && (tarantula == 116 || tarantula == 131 || tarantula == 73)) {
+			tarantula += mouth;
+		}
+		if (_animation == 37)
+			colonel = frame;
+		else if (_speechColor == 36 && (colonel == 67 || colonel == 92))
+			colonel += mouth;
+		drawGraphic(35, tarantula);
+		drawGraphic(37, colonel);
+	} else if (flag(kSwappedSpider)) {
 		drawGraphic(33);
 		if (!flag(kTookRadio))
 			drawGraphic(34);
+	} else if (anim == 31) {
+		drawGraphic(19, 25);
+		drawGraphic(31, frame ? frame : mouth);
+	} else if (anim == 19) {
+		drawGraphic(19, frame == 332 && _speechColor == 28 ? frame + mouth : frame);
+	} else {
+		drawGraphic(19, _npcFrame);
 	}
 	drawGraphic(3, coliseumFrame());
 }

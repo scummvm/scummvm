@@ -59,15 +59,13 @@ enum Item {
 };
 
 enum Flag {
-	// Keep the original demo flags in their version 1 save order.
+	// Chapter 4 and the demo
 	kMetJoshua, kMetWazowski, kNeedDisguise, kCutHead, kHeadCut, kHeadBleached,
 	kGaveDisguise, kWazowskiAway, kSwitchedBottles, kBearGone, kMadeHole, kClawOnStick,
 	kSawStick, kTookStick, kTookKnife, kTookOil, kTookSaw, kTookBleach, kTookBottle,
 	kSawBleach, kSawClaw, kTookClaw, kExaminedKit, kKnowsBearScent, kVisitedRiver, kLeftShelter,
-	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain, kDemoV1FlagCount,
-
-	// The full chapter shares the demo's puzzles and adds the tower and truck.
-	kVisitedTower = kDemoV1FlagCount, kEnteredTower, kLookedLadder, kSawTower, kReadTowerSign, kSawGuitar,
+	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain,
+	kVisitedTower, kEnteredTower, kLookedLadder, kSawTower, kReadTowerSign, kSawGuitar,
 	kPlayedGuitar, kTriedSlide, kMetArchibald, kAskedSushiRecipe, kAgreedPrice, kOrderedSushi,
 	kDeliveredSalmon, kDeliveredLeaf, kDeliveredSticks, kDeliveredMat, kAteSushi,
 	kSawLamp, kTriedLamp, kCheckedBarrel, kTookTube, kSawBoots, kReadBook, kCheckedTrunk,
@@ -76,15 +74,14 @@ enum Flag {
 	kTriedMoose, kTriedGas, kCheckedMat, kSawLeaf, kTookLeaf, kCheckedCupboard,
 	kJoshuaTalks, kAskedGuitar, kAskedStick, kAskedArchibald, kAskedLocation, kAskedMusic,
 	kAskedBears, kSeenLake, kTalkedAtLake, kTriedLakeStick,
-	kSawLog, kSawBear, kTriedLog, kSawIceHole, kCaughtSalmon, kChapterFourV6FlagCount,
-
-	kTriedLakeAntlers = kChapterFourV6FlagCount, kTriedScaringBear, kTriedAntlers, kSawCupboardBottle,
+	kSawLog, kSawBear, kTriedLog, kSawIceHole, kCaughtSalmon,
+	kTriedLakeAntlers, kTriedScaringBear, kTriedAntlers, kSawCupboardBottle,
 	kSawCabinWood, kTriedBoots, kTriedBook, kSawKettle, kTriedKettle, kTriedHeater, kTriedWoodOnBoots,
 	kSawMoose, kSawTruckDoor, kSawLakePath, kSawTrees, kTriedWinchAntlers, kNeedTube, kProppedHood,
 	kExaminedClaws, kTriedClaws, kLeftLookout, kCheckedIngredients,
-	kChapterFourFlagCount,
 
-	kSearchedBag = kChapterFourFlagCount, kTriedKey, kWeldedKey, kTriedWeld, kFiledKey, kExtendedHandle,
+	// Chapter 1
+	kSearchedBag, kTriedKey, kWeldedKey, kTriedWeld, kFiledKey, kExtendedHandle,
 	kCutBranch, kCutStrap, kFilledWater, kPuppyWater, kPuppyWhiskey, kSawValve, kUsedWhiskey,
 	kEnteredPlane, kSawDoor, kSawCockpit, kUnlocked, kTookSnowshoes, kSawBoxes, kSearchedBoxes,
 	kTookGlass, kSawClip, kTookClip, kSawTail, kReadBeforeShoes,
@@ -94,9 +91,10 @@ enum Flag {
 	kEnteredJungle, kTriedLeftPath, kTookRightPath, kSearchedHatch, kSawBag, kNeedHandle, kPlacedLens,
 	kEnteredQuicksand, kSlipped, kSprayed, kAttacked, kAttackedAgain, kCrossed, kUpperLevel,
 	kSawGoggles, kTookGoggles, kSawLedge, kUsedPuppy, kTriedWater, kCaughtMonkey, kJumped,
-	kEnteredBridge, kReadSign, kChapterOneFlagCount,
+	kEnteredBridge, kReadSign,
 
-	kFullGrog = kChapterOneFlagCount, kSignedCertificate, kFiveSeeds, kTwoNails, kCleanDog,
+	// Chapter 6
+	kFullGrog, kSignedCertificate, kFiveSeeds, kTwoNails, kCleanDog,
 	kSawBalcony, kFree, kLeftCabin, kTookGrog, kTookWeight, kTookOpener, kDrawersOpen, kOpenedDrawers,
 	kReadPapers, kTookCertificate, kFedParrot, kTriedGlobe, kSawSwords, kLookedCloser, kTriedSwords,
 	kSawMaps, kMetCamille, kFlask, kMetParrot, kFoundNail, kLoadedDragon, kSawSword, kSawVase,
@@ -110,9 +108,10 @@ enum Flag {
 	kPassedFirstQuestion, kPassedSecondQuestion, kPassedThirdQuestion, kSawCabinet, kSearchedCabinet,
 	kReadNotice, kNeedCertificate,
 	kVisitedHold, kTookIdol, kGallery, kSawFunnel, kLootedHold, kPortraits,
-	kGlobeStep, kChapterSixFlagCount,
+	kGlobeStep,
 
-	kJoinedTubes = kChapterSixFlagCount, kJugContents, kUsedTies, kTriedPassword,
+	// Chapter 5
+	kJoinedTubes, kJugContents, kUsedTies, kTriedPassword,
 	kMetDean, kAskedArticle, kGotArticle, kDeanGreeting, kAskedGrassick, kAskedAdventure, kAskedLunch,
 	kSawBox, kSawExtinguisher, kSawMonitor, kSawFins, kSawCapsule,
 	kMetSushi, kAskedDean, kPassword, kAskedJoshua, kAskedRutger, kAskedFriends,
@@ -126,27 +125,27 @@ enum Flag {
 	kMetCamilleOnYacht, kCamilleAway, kSawCase, kSawHose, kAskedPaper, kOfferedWine, kTookWine, kTankDoor, kHallDoor,
 	kEnteredTank, kUpperWalkway, kSawStairsDown, kTestedDoor, kBlockedDoor, kSawHatches, kHatchesOpen,
 	kLockedIn, kCalledIntercom, kTankDrained, kSawToolbox, kTookTool, kTriedLadder, kOpenedTankDoor,
-	kChapterFiveV4FlagCount,
-
-	kSawJoshuaAtLift = kChapterFiveV4FlagCount, kSawJoshuaAtDoor, kHeardBanging, kHeardJoshua,
+	kSawJoshuaAtLift, kSawJoshuaAtDoor, kHeardBanging, kHeardJoshua,
 	kTriedDeckEdge, kCheckedDeckHatch, kAskedMagnets, kExplainedLock, kStairsRemarks, kTriedPassing,
-	kExaminedValve, kUsedTubes, kUsedHydrant, kThankedCamille, kTriedCapsule, kChapterFiveFlagCount,
+	kExaminedValve, kUsedTubes, kUsedHydrant, kThankedCamille, kTriedCapsule,
 
-	kUpperPlatform = kChapterFiveFlagCount, kCameraLoop, kTriedAdjacentRoom, kSawTempleLadder,
+	// Chapter 3
+	kUpperPlatform, kWarnedUpstairs, kCameraLoop, kTriedAdjacentRoom, kSawTempleLadder,
 	kClimbedLadder, kSawSurveillance, kTriedSurveillance, kOpenedBriefcase, kTriedBriefcase, kSawChair, kSatInChair,
 	kSawComputer, kUsedComputer, kSawTable, kTookBag, kTookCamera, kTookTape, kSawMat, kSawBucket, kTriedBucket,
 	kSawPlatform, kLookedControls, kTriedPlatform, kUnlockedPlatform, kPlannedLoop,
 	kMetOConnor, kChallenged, kErasedMemory, kTriedWhip, kWarnedOnce, kAskedCIA, kSawHummers, kSearchedCrates,
 	kOpenedEnvelope, kExaminedNeuralizer, kOpenedStenchazol, kExaminedProbes,
 	kVisitedCrypt, kMetSoldiers, kSawGod, kTriedGod, kReadSymbols, kDroveOffSoldiers,
-	kVisitedBallRoom, kCubeOpen, kPlacedMarbles, kTriedGlove, kUsedCard, kTriedSlot, kTriedBall,
+	kVisitedBallRoom, kCubeOpen, kPlacedMarbles, kTriedGlove, kUsedCard, kTriedSlot, kTriedBall, kTriedBareBall,
 	kLiftedBall, kUsedBall, kTriedCamp, kTriedCage, kTriedPointA, kTriedPointB,
-	kCoveVisits, kOperationDone, kCoveQuestion, kAskedDemon, kGotProbes,
+	kCoveVisits, kOperationDone, kCoveQuestion, kCoveReplies, kAskedDemon, kGotProbes,
 	kVisitedHead, kOverheardTarantula, kRaisedCatwalk, kReturnedFromHead, kSawHeadRoom, kTriedHeadRoom, kTriedEye, kSawNose,
 	kSawCrown, kTriedCrown, kSawEar, kTriedEarring, kNeedRadio,
 	kEnteredMouth, kVisitedGallery, kCaughtSpider, kLiftedHat, kTriedHat, kTriedSpider, kSawWhip, kTookWhip,
 	kSawLeatherBag, kTookStenchazol, kTriedBoulder, kSawArm, kVisitedOpening, kSawOpening, kNeedDistraction,
 	kVisitedColiseum, kSwappedSpider, kTriedColiseum, kCalledSoldier, kTookRadio, kSawCrate, kTriedCrate,
+
 	kFlagCount
 };
 

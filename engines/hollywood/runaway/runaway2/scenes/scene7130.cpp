@@ -31,17 +31,42 @@ const Room kScene7130 = {
 };
 
 void RunawayEngine::enterEscape() {
-	animate(6, 0, 117);
-	for (uint i = 0; i < 8; i += 2) {
+	animate(6, 0, 106);
+	animate(4, 1, 10);
+	for (uint i = 0; i <= 8; i += 2) {
+		effect(144);
 		say(50, i);
-		animate(6, 118, 121);
+		effect(143);
+		if (i == 8)
+			break;
+		animate(4, 11, 22);
+		animate(6, 118, i == 0 ? 122 : 121);
+		effect(89);
 		reply(50, i + 1, 18);
-		animate(6, 121, 118);
+		effect(88);
+		animate(4, 48, 57);
+		animate(6, 120, 117);
 	}
-	say(50, 8);
 	animate(6, 122, 172);
 	movie(55);
 	goTo(2000);
+}
+
+void RunawayEngine::drawEscape() {
+	uint brian = _animation == 6 ? _animationFrame : _overlayFrame;
+	uint oConnor = _animation == 4 ? _animationFrame : _npcFrame;
+	if (_animation == 6 && _animationLast == 172) {
+		// The radio close-up recedes as Brian starts moving again.
+		oConnor = brian < 137 ? 33 + (brian - 122) : 0;
+	} else if (_speechIndex >= 0) {
+		const uint mouth = _audio.mouth(_system->getMillis() - _speechStart);
+		if (_npcSpeaking)
+			oConnor = 22 + mouth;
+		else
+			brian = 106 + mouth;
+	}
+	drawGraphic(6, brian);
+	drawGraphic(4, oConnor);
 }
 
 } // End of namespace Runaway2

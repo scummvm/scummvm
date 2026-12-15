@@ -94,20 +94,20 @@ void useGlove(RunawayEngine &vm) {
 	vm.approach(643, 415, 7);
 	if (!vm.flag(kTriedGlove))
 		vm.say(17, 2);
-	vm.animate(23, 0, 26);
+	vm.animate(23, 1, 26);
 	vm.movie(50);
 	vm.changeFlag(kUsedBall);
-	vm.setPosition(643, 415, 7);
 	if (vm.has(kAmoebaChart)) {
-		vm.setFlag(kTriedGlove, 2);
-		if (!vm.flag(kUsedBall))
+		if (vm.flag(kTriedGlove) < 2)
 			vm.say(17, 7);
+		vm.setFlag(kTriedGlove, 2);
 		vm.converse();
 	} else if (!vm.flag(kTriedGlove)) {
 		vm.say(17, 3);
-		vm.animate(25, 0, 65);
+		vm.animate(25, 0, 68);
+		vm.animate(25, 69, 113, true);
 		vm.say(17, 4);
-		vm.animate(25, 66, 113);
+		vm.setPosition(643, 415, 4);
 		vm.say(17, 5);
 		vm.setFlag(kTriedGlove);
 	} else {
@@ -129,21 +129,31 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 304:
 		if (!vm.flag(kCubeOpen)) {
-			vm.say(4, vm.flag(kTriedBall));
+			if (vm.flag(kTriedBall) && vm.randomVariant(3))
+				vm.sayGlobal(vm.randomVariant(2) ? 2 : 4);
+			else
+				vm.say(4);
 			vm.setFlag(kTriedBall);
 		} else if (!vm.flag(kPlacedMarbles)) {
-			vm.say(4, vm.randomVariant(2) ? 2 : 10);
-		} else if (!vm.has(kAmoebaChart) && !vm.flag(kLiftedBall)) {
+			vm.say(4, vm.flag(kTriedBareBall) ? 9 : 1);
 			vm.approach(643, 415, 7);
-			vm.say(4, 3);
-			vm.animate(19, 0, 11);
-			vm.say(4, 4);
-			vm.say(4, 5);
-			vm.animate(19, 11, 0);
-			vm.say(4, 6);
-			vm.setFlag(kLiftedBall);
+			vm.animate(21, 1, 82);
+			vm.setPosition(643, 415, 7);
+			vm.say(4, vm.flag(kTriedBareBall) && vm.randomVariant(2) ? 10 : 2);
+			vm.setFlag(kTriedBareBall);
 		} else {
-			vm.say(4, 7 + vm.randomVariant(3));
+			const bool first = !vm.has(kAmoebaChart) && !vm.flag(kLiftedBall);
+			vm.say(4, vm.has(kAmoebaChart) ? 7 + vm.randomVariant(2) : first ? 3 : 6);
+			vm.approach(643, 415, 7);
+			vm.animate(19, 1, 11);
+			vm.delay(first ? 1000 : 800);
+			vm.say(4, 4);
+			if (first) {
+				vm.delay(1500);
+				vm.say(4, 5);
+			}
+			vm.animate(19, 11, 1);
+			vm.setFlag(kLiftedBall);
 		}
 		break;
 	case 305:
@@ -156,20 +166,30 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 307:
 		vm.say(7, vm.has(kAmoebaChart));
 		break;
-	case 308:
+	case 308: {
+		const bool first = !vm.flag(kTriedPointA);
+		const bool joke = !first && vm.randomVariant(2);
 		vm.approach(643, 415, 7);
-		vm.say(8, vm.flag(kTriedPointA) ? 2 + vm.randomVariant(6) : 0);
+		if (!joke)
+			vm.say(8, first ? 0 : 3);
 		vm.animate(25, 115, 133);
+		vm.animate(25, 134, 170, true);
+		vm.say(8, first ? 1 : joke ? 7 : 4 + vm.randomVariant(3));
 		vm.animate(25, 133, 115);
-		vm.say(8, vm.flag(kTriedPointA) ? 8 : 1);
+		vm.setPosition(643, 415, 7);
+		if (first || joke)
+			vm.say(8, first ? 2 : 8);
 		vm.setFlag(kTriedPointA);
 		break;
+	}
 	case 309:
 		vm.say(9, vm.has(kAmoebaChart) ? 2 : vm.randomVariant(2));
 		break;
 	case 310:
 		vm.approach(643, 415, 7);
-		vm.animate(29, 0, 25);
+		vm.animate(29, 1, 25);
+		vm.animate(29, 9, 1);
+		vm.setPosition(643, 415, 7);
 		vm.say(10, vm.has(kAmoebaChart) ? 2 : vm.flag(kTriedPointB));
 		vm.setFlag(kTriedPointB);
 		break;
@@ -180,7 +200,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.approach(643, 415, 7);
 		vm.say(11, 1);
-		vm.animate(17, 0, 64);
+		vm.animate(17, 1, 64);
 		vm.movie(49);
 		vm.queueTake(kMarbles);
 		vm.changeFlag(kPlacedMarbles);
@@ -195,8 +215,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 313:
 		useCard(vm);
 		break;
-	case 314: case 315:
+	case 314:
 		vm.say(14, vm.randomVariant(2));
+		break;
+	case 315:
+		vm.sayGlobal(14, vm.randomVariant(3));
 		break;
 	case 317:
 		useGlove(vm);
@@ -217,16 +240,20 @@ const Room kScene7060 = {
 
 void RunawayEngine::enterBallRoom(uint entry) {
 	if (entry == 7062) {
-		setPosition(685, 391, 7);
 		if (flag(kGotProbes) && !has(kProbes)) {
+			setPosition(643, 415, 7);
+			animate(25, 125, 125);
 			say(0, 7);
 			queueTake(kCatalyzingGlove);
 			animate(25, 125, 115);
+			setPosition(643, 415, 7);
 			say(0, 8);
 			receive(kProbes, 0, 9);
 			say(0, 10);
 		} else {
+			setPosition(685, 391, 7);
 			animate(31, 0, 25);
+			setPosition(685, 391, 7);
 			if (flag(kCoveVisits) == 1)
 				say(0, 4);
 			if (flag(kCoveQuestion))
@@ -242,6 +269,7 @@ void RunawayEngine::enterBallRoom(uint entry) {
 		approach(739, 482, 7);
 		say(0, 1);
 		animate(15, 145, 212);
+		setPosition(739, 482, 7);
 		say(0, 2);
 		setFlag(kVisitedBallRoom);
 	} else {
@@ -264,7 +292,10 @@ void RunawayEngine::chooseDestination(const Topic &topic) {
 		}
 		say(80, !flag(kCoveVisits) ? 20 : flag(kCoveVisits) == 1 ? 22 : 31);
 		movie(504);
-		animate(27, 0, 15);
+		animate(27, 0, 0);
+		delay(24 * 80);
+		animate(27, 1, 4);
+		delay(12 * 80);
 		if (!flag(kCoveVisits)) {
 			say(80, 25);
 			say(80, 21);
@@ -314,12 +345,11 @@ void RunawayEngine::drawBallRoom() {
 	}
 #endif
 	if (flag(kUsedBall)) {
-		drawGraphic(11, _roomTime / 60);
-		drawGraphic(13, _roomTime / 60);
+		drawGraphic(13, 39 + oscillatingFrame(_npcFrame, 38));
+		drawGraphic(11, _overlayFrame);
 	}
 	drawActor();
-	if (_position.y < 395)
-		drawGraphic(10);
+	drawGraphic(10);
 }
 
 } // End of namespace Runaway2

@@ -89,18 +89,26 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 305:
 		vm.approach(648, 405, 3);
 		vm.say(80, 10);
-		vm.reply(90, 10);
+		vm.reply(90, vm.randomVariant(2) ? 5 : 10);
 		vm.goTo(7039);
 		break;
-	case 306:
-		vm.say(6, vm.flag(kSearchedCrates) ? 1 + vm.randomVariant(4) : 0);
-		vm.setFlag(kSearchedCrates);
-		break;
-	case 307:
-		if (!vm.flag(kSearchedCrates))
+	case 306: case 307:
+		if (!vm.flag(kSearchedCrates)) {
+			// Check both stacks, starting with the one Brian approached.
+			const bool left = vm.position().x < 595;
 			vm.say(6);
-		vm.setFlag(kSearchedCrates);
-		vm.say(7, vm.randomVariant(3));
+			vm.approach(left ? 595 : 392, 340, 0);
+			vm.say(6, 1);
+			if (left)
+				vm.approach(595, 354, 0xff);
+			else
+				vm.approach(468, 334, 0xff);
+			vm.setFlag(kSearchedCrates);
+		} else if (action == 306) {
+			vm.say(6, 2 + vm.randomVariant(3));
+		} else {
+			vm.say(7, vm.randomVariant(3));
+		}
 		break;
 	case 308: case 309:
 		vm.say(action - 300, vm.flag(kSawHummers));
@@ -168,6 +176,7 @@ void RunawayEngine::enterHummers(uint entry) {
 		if (entry == 7037) {
 			reply(23, 1);
 			say(23, 2);
+			animate(3, 75, 124);
 			goTo(7032);
 		} else if (entry == 7038) {
 			reply(20, 4);
@@ -183,6 +192,8 @@ void RunawayEngine::enterHummers(uint entry) {
 				say(20, i);
 				reply(20, i + 1);
 			}
+			animate(3, 75, 124);
+			approach(335, 550, 4);
 			setFlag(kErasedMemory);
 			goTo(7034);
 		} else {
@@ -201,13 +212,16 @@ void RunawayEngine::enterHummers(uint entry) {
 	}
 
 	if (entry <= 7031) {
-		setPosition(467, 329, 5);
-		approach(500, 345, 4);
+		setPosition(467, 329, 3);
 		if (!flag(kMetOConnor)) {
+			approach(500, 345, 3);
 			say(80);
-			for (uint i = 0; i < 5; ++i)
-				reply(90, i);
 			approach(648, 405, 3);
+			for (uint i = 0; i < 5; ++i) {
+				if (i)
+					delay(1000 + randomVariant(2000));
+				reply(90, i);
+			}
 			say(80, 5);
 			reply(90, 5);
 			goTo(7039);
@@ -215,7 +229,10 @@ void RunawayEngine::enterHummers(uint entry) {
 			approach(580, 380, 3);
 		}
 	} else {
-		setPosition(648, 405, 3);
+		if (entry == 7032)
+			setPosition(648, 405, 3);
+		else
+			setPosition(646, 453, 4);
 		if (entry == 7033)
 			say(80, 35);
 		if (entry == 7034) {
@@ -232,13 +249,16 @@ void RunawayEngine::talkToOConnor(const Topic &topic) {
 		reply(90, 28);
 		say(80, 21);
 		reply(90, 21);
-		animate(7, 0, 11);
+		animate(3, 149, 154);
+		animate(7, 1, 11);
 		receive(kEnvelope, 80, 22);
+		animate(7, 12, 32);
 		setPosition(345, 440, 1);
 		for (uint i = 23; i <= 27; ++i) {
 			say(80, i);
 			reply(90, i);
 		}
+		animate(3, 75, 124);
 		setFlag(kMetOConnor);
 		goTo(7032);
 		return;
@@ -277,10 +297,49 @@ void RunawayEngine::talkToOConnor(const Topic &topic) {
 		reply(90, 34);
 		say(80, 34);
 		reply(90, 35);
+		animate(3, 75, 124);
+		approach(335, 550, 4);
 		setFlag(kChallenged);
 		goTo(7033);
 	} else {
 		goTo(7032);
+	}
+}
+
+void RunawayEngine::advanceOConnor() {
+	if (_room->id == kHummers) {
+		if (_overlayFrame || !randomVariant(10))
+			_overlayFrame = (_overlayFrame + 1) % 19;
+		if (_speechIndex >= 0 && _npcSpeaking)
+			_npcFrame = 0;
+		else if (_npcFrame == 43 || _npcFrame == 73 || _npcFrame == 121 || _npcFrame == 204)
+			_npcFrame = 0;
+		else if (_npcFrame)
+			++_npcFrame;
+		else if (!randomVariant(12)) {
+			static const byte starts[] = {17, 44, 74, 122};
+			_npcFrame = starts[randomVariant(ARRAYSIZE(starts))];
+		}
+		if (_npcFrame == 50)
+			_audio.playEffect(85);
+		if (_npcFrame == 99)
+			_audio.playEffect(83 + randomVariant(2));
+		return;
+	}
+
+	if (_animation || _heldAnimation || _npcFrame == 124)
+		return;
+	if (_npcFrame == 22) {
+		if (_dialogue && !randomVariant(8))
+			_npcFrame = randomVariant(2) ? 33 : 57;
+	} else if (_npcFrame == 56 || _npcFrame == 74 || _npcFrame == 147) {
+		_npcFrame = 22;
+	} else if (_npcFrame == 64 && _npcHold) {
+		--_npcHold;
+	} else {
+		++_npcFrame;
+		if (_npcFrame == 64)
+			_npcHold = 5 + randomVariant(20);
 	}
 }
 
@@ -289,15 +348,23 @@ void RunawayEngine::drawHummers() {
 	const uint mouth = speaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (_room->id == kOConnor) {
 		const uint anim = _animation ? _animation : _heldAnimation;
-		if (anim == 7)
-			drawGraphic(3, 149 + MIN<uint>(17, (_animation ? _animationFrame : _heldFrame) + 5));
-		else
+		const uint frame = _animation ? _animationFrame : _heldFrame;
+		if (anim == 3) {
+			drawGraphic(3, frame);
+			drawBrian();
+			return;
+		}
+		if (anim == 7) {
+			const uint hand = frame < 12 ? MIN<uint>(158, 154 + frame) : MIN<uint>(166, 158 + frame - 12);
+			drawGraphic(3, hand);
+		} else {
 			drawGraphic(3, _npcFrame == 22 && _npcSpeaking ? 22 + mouth : _npcFrame);
+		}
 		drawActor();
 		return;
 	}
-	drawGraphic(11, _roomTime / 60);
-	drawGraphic(9, _roomTime / 60);
+	drawGraphic(11, _roomTime / 80);
+	drawGraphic(9, _overlayFrame);
 	drawGraphic(7, speaking && _npcSpeaking ? mouth : _npcFrame);
 	drawActor();
 	drawGraphic(4, 0, _camera.x / 4);

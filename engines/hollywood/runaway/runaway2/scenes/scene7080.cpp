@@ -44,8 +44,10 @@ void swapSpider(RunawayEngine &vm) {
 	vm.sayGlobal(230, 3);
 	vm.animate(14, 0, 49);
 	vm.sayGlobal(231);
+	vm.delay(4000);
 	vm.replyGlobal(231, 1, 34);
 	vm.queueTake(kAdelina);
+	vm.animate(14, 50, 112, true);
 	vm.replyGlobal(231, 2, 28);
 	vm.replyGlobal(231, 3, 28);
 	vm.replyGlobal(231, 4, 17);
@@ -55,6 +57,7 @@ void swapSpider(RunawayEngine &vm) {
 	vm.animate(8, 15, 30);
 	vm.movie(51);
 	vm.animate(10, 0, 28);
+	vm.setPosition(470, 485, 4);
 	vm.give(kStrongBag);
 	vm.changeFlag(kSwappedSpider);
 	vm.changeFlag(kRaisedCatwalk);
@@ -62,6 +65,7 @@ void swapSpider(RunawayEngine &vm) {
 	vm.sayGlobal(231, 8);
 	vm.hideItem();
 	vm.sayGlobal(230, 4);
+	vm.setPosition(470, 485, 0);
 	vm.sayGlobal(230, 5);
 	vm.animate(16, 0, 16);
 	vm.goTo(7012);
@@ -120,6 +124,7 @@ void RunawayEngine::enterOpening(uint entry) {
 			say(0);
 		}
 		animate(4, 1, 65);
+		setPosition(470, 485, 0);
 		if (!flag(kVisitedOpening)) {
 			reply(0, 1, 36);
 			say(0, 2);
@@ -133,18 +138,21 @@ void RunawayEngine::enterOpening(uint entry) {
 		break;
 	case 7082:
 		animate(16, 17, 32);
-		animate(12, 0, 15);
+		animate(12, 2, 1);
+		animate(12, 3, 15);
 		say(4, 25);
 		animate(12, 16, 54);
-		for (uint i = 0; i < 3; ++i)
+		for (uint i = 0; i < 4; ++i)
 			animate(12, 55, 74);
 		animate(12, 75, 88);
 		say(4, 26);
 		animate(12, 99, 104);
 		say(4, 27);
 		animate(12, 115, 131);
+		setPosition(470, 485, 4);
 		say(4, 28);
 		reply(4, 29, 36);
+		setPosition(470, 485, 0);
 		reply(4, 30, 28);
 		animate(16, 0, 16);
 		goTo(7010);
@@ -155,13 +163,16 @@ void RunawayEngine::enterOpening(uint entry) {
 		break;
 	case 7084:
 		animate(16, 17, 32);
+		setPosition(470, 485, 4);
 		sayGlobal(232, 9);
 		break;
 	case 7085:
+		animate(8, 9, 9);
 		say(8);
-		animate(8, 0, 30);
+		animate(8, 10, 30);
 		movie(52);
 		animate(10, 0, 28);
+		setPosition(470, 485, 4);
 		receive(kWalkieTalkie, 8, 1);
 		setFlag(kTookRadio);
 		break;

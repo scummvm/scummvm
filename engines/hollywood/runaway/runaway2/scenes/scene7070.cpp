@@ -55,19 +55,23 @@ void liftHat(RunawayEngine &vm) {
 		vm.animate(19, 1, 18);
 		vm.animate(19, 19, 46, true);
 		vm.say(6, 1);
+		vm.setPosition(416, 497, 7);
 		vm.say(6, 2);
 		vm.say(6, vm.flag(kVisitedColiseum) ? 4 : 3);
 		vm.setFlag(kLiftedHat);
-	} else if (!vm.flag(kTriedHat)) {
+	} else if (vm.flag(kVisitedColiseum)) {
+		if (!vm.flag(kTriedSpider)) {
+			vm.say(6, 6);
+			vm.say(6, 7);
+			vm.setFlag(kTriedSpider);
+		} else {
+			vm.say(6, 6 + vm.randomVariant(2));
+		}
+	} else if (!vm.flag(kTriedHat) || vm.randomVariant(2)) {
 		vm.say(6, 5);
 		vm.setFlag(kTriedHat);
 	} else {
 		vm.sayGlobal(11);
-	}
-	if (vm.flag(kVisitedColiseum) && !vm.flag(kTriedSpider)) {
-		vm.say(6, 6);
-		vm.say(6, 7);
-		vm.setFlag(kTriedSpider);
 	}
 }
 
@@ -83,7 +87,7 @@ void catchSpider(RunawayEngine &vm) {
 	}
 	vm.approach(416, 497, 7);
 	vm.say(17, 3);
-	vm.animate(21, 0, 30);
+	vm.animate(21, 1, 30);
 	vm.queueTake(kStrongBag);
 	vm.receive(kAdelina, 17, 4);
 	vm.animate(21, 31, 37);
@@ -107,9 +111,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kVisitedGallery))
 			vm.say(4);
 		vm.approach(1446, 336, 1);
-		vm.say(4, vm.flag(kVisitedGallery) ? 3 : 1);
-		vm.animate(25, 0, 49);
-		vm.say(4, vm.flag(kVisitedGallery) ? 4 : 2);
+		vm.say(4, vm.flag(kVisitedGallery) ? 3 + vm.randomVariant(2) : 1);
+		vm.animate(25, 1, 49);
+		vm.panTo(892, 0, 1740);
+		if (!vm.flag(kVisitedGallery))
+			vm.say(4, 2);
 		vm.setFlag(kVisitedGallery);
 		vm.goTo(7080);
 		break;
@@ -125,7 +131,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 308:
 		vm.say(8);
-		vm.reach(5, 0);
+		vm.reach(4, 0);
 		vm.changeFlag(kTookWhip);
 		vm.say(8, 1);
 		vm.receive(kWhip, 8, 2);
@@ -136,13 +142,21 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 310:
 		if (vm.flag(kTookStenchazol)) {
-			vm.say(10, 3);
+			if (vm.randomVariant(10) < 3) {
+				vm.say(10, 3);
+				vm.animate(13, 1, 23);
+				vm.sayGlobal(19);
+				vm.animate(13, 45, 64);
+			} else {
+				vm.sayGlobal(19);
+			}
 		} else {
 			if (!vm.flag(kSawLeatherBag))
 				vm.say(9);
 			vm.say(10);
 			vm.animate(13, 1, 23);
 			vm.say(10, 1);
+			vm.delay(1000);
 			vm.receive(kStenchazol, 10, 2);
 			vm.animate(13, 45, 64);
 			vm.setFlag(kTookStenchazol);
@@ -213,8 +227,10 @@ void RunawayEngine::drawStatueMouth() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	if (flag(kTookWhip))
 		drawGraphic(12);
-	if (anim == 21 && _animationFrame > 18)
-		drawGraphic(17, 1);
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const bool lifted = (anim == 19 && frame >= 13 && frame <= 23) ||
+			(anim == 21 && frame >= 19 && frame <= 30);
+	drawGraphic(17, lifted);
 	drawActor();
 	const byte zone = _maps[_mask[_position.y * _room->width + _position.x]];
 	if (zone == 2)

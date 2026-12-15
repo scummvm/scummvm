@@ -358,6 +358,8 @@ void RunawayEngine::nextCommand() {
 			setFlag((Flag)cmd.value, cmd.x);
 			if (cmd.value == kUpperPlatform)
 				setTempleLevel(cmd.x != 0);
+			if (cmd.value == kCameraLoop)
+				_roomTimer = 0;
 			if ((cmd.value == kCubeOpen || cmd.value == kPlacedMarbles) && _room->id == kBallRoom) {
 				if (!loadBackground(backgroundChunk()) || (cmd.value == kCubeOpen && !loadWalkMap(_archive, flag(kCubeOpen) ? 5 : 1))) {
 					_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 ball room");
@@ -398,8 +400,14 @@ void RunawayEngine::nextCommand() {
 			_position = Common::Point(cmd.x, cmd.y);
 			_facing = cmd.value;
 			_walk.reset(_position);
-			updateCamera();
+			if (_commands.empty() || _commands.front().type != kPan)
+				updateCamera();
 			break;
+		case kPan:
+			_panStart = _camera;
+			_panEnd = Common::Point(cmd.x, cmd.y);
+			_panDuration = _commandDelay = cmd.value;
+			return;
 		case kRemoveItem:
 			take((Item)cmd.value);
 			break;
@@ -474,6 +482,9 @@ void RunawayEngine::nextCommand() {
 				_error = Common::Error(Common::kReadingFailed, "Cannot play a Runaway 2 movie");
 			_inMovie = false;
 			_lastTick = _system->getMillis();
+			// Apply the scene change or pose following a cutscene before drawing again.
+			if (chapterThree() && _error.getCode() == Common::kNoError)
+				break;
 			return;
 		case kDialogue:
 			beginDialogue(cmd.value);
@@ -488,6 +499,8 @@ void RunawayEngine::nextCommand() {
 bool RunawayEngine::turnToSpeak() {
 	if (chapterFive())
 		return turnToSpeakOnYacht();
+	if (_room->id == kOConnor)
+		return _npcFrame == 22;
 	if (_room->id == kCabin && _entry != 5014 && _commands.front().x == kCamilleColor) {
 		_npcTalking = true;
 		return _npcFrame == (flag(kFree) ? 113U : 129U);
@@ -517,8 +530,9 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 	if (_room->id == kCockpit)
 		updateCockpit(elapsed);
 	_roomAnimTick += elapsed;
-	while (_roomAnimTick >= 60) {
-		_roomAnimTick -= 60;
+	const uint interval = chapterThree() ? 80 : 60;
+	while (_roomAnimTick >= interval) {
+		_roomAnimTick -= interval;
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
 			_npcTalking = false;
 		if (chapterThree()) {
@@ -589,6 +603,8 @@ void RunawayEngine::update(uint32 now) {
 		} else {
 			_heldAnimation = _animation != kReachAnimation ? _animation : 0;
 			_heldFrame = _animationLast;
+			if (chapterThree())
+				finishChapterThreeAnimation();
 			if (_room->id == kStairwell && _animation == 17)
 				_seatedFrame = _animationLast == 38 ? 38 : 21;
 			if (_room->id == kStairwell && _animation == 19)
@@ -598,10 +614,6 @@ void RunawayEngine::update(uint32 now) {
 			_animation = 0;
 		}
 	}
-	if (_room->id == kTemple && _animation == 16)
-		_camera.y = 344 - _animationFrame * 247 / 98;
-	if (_room->id == kTemple && _animation == 18)
-		_camera.y = 97 + _animationFrame * 247 / 56;
 	if (_room->id == kTower && _animation == 9)
 		_camera.y = 310 - _animationFrame * 300 / 119;
 	if (_room->id == kTower && _animation == 11)
@@ -609,10 +621,21 @@ void RunawayEngine::update(uint32 now) {
 	if (_room->id == kQuicksand && _animation == 10)
 		_camera.y = _animationFrame * 400 / 61;
 	_commandDelay -= MIN<uint32>(_commandDelay, elapsed);
+	if (_panDuration) {
+		const int left = _commandDelay;
+		_camera.x = _panEnd.x + (_panStart.x - _panEnd.x) * left / (int)_panDuration;
+		_camera.y = _panEnd.y + (_panStart.y - _panEnd.y) * left / (int)_panDuration;
+		if (!left)
+			_panDuration = 0;
+	}
 	if (!_walk.active() && !_animation && !_zoomDirection && _speechIndex < 0 && !_dialogue && !_commandDelay)
 		nextCommand();
 	if (_commands.empty() && _speechIndex < 0 && !_animation)
 		_heldAnimation = 0;
+	if (_room->id == kTemple) {
+		updateTempleCamera();
+		checkTempleTimer(elapsed);
+	}
 	// Keep the balcony camera raised through the spoken parts of the bottle sequence.
 	if (_room->id == kBalcony) {
 		const uint anim = _animation ? _animation : _heldAnimation;

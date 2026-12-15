@@ -111,10 +111,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(15);
 		break;
 	case 316: case 321:
-		vm.say(16, 2 * raised + vm.randomVariant(2));
+		vm.say(16, (action == 316 ? 2 : 0) + vm.randomVariant(2));
 		break;
 	case 317: case 322:
-		vm.say(17, 2 * raised + vm.flag(kTriedEarring));
+		vm.say(17, (action == 317 ? 2 : 0) + vm.flag(kTriedEarring));
 		vm.setFlag(kTriedEarring);
 		break;
 	case 318:
@@ -191,9 +191,26 @@ void RunawayEngine::enterStatueHead(uint entry) {
 	}
 }
 
+void RunawayEngine::faceStatueHotspot(byte id) {
+	// Only Brian's head is visible when the catwalk is raised.
+	const uint target = id == 8 || id == 10 ? 16 : id == 9 || id == 11 ? 35 : 0;
+	if (target == _npcFrame)
+		return;
+	if (!_npcFrame || !target) {
+		if (target == 16 || _npcFrame == 16)
+			animate(9, target ? 11 : 15, target ? 15 : 11);
+		else
+			animate(9, target ? 51 : 46, target ? 46 : 51);
+	} else {
+		animate(9, target == 35 ? 27 : 34, target == 35 ? 34 : 27);
+	}
+	_npcFrame = target;
+}
+
 void RunawayEngine::drawStatueHead() {
 	if (flag(kRaisedCatwalk)) {
-		drawGraphic(9, _speechIndex >= 0 && !_npcSpeaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
+		const uint mouth = _speechIndex >= 0 && !_npcSpeaking ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+		drawGraphic(9, _animation ? _animationFrame : _npcFrame + mouth);
 	} else {
 		drawActor();
 		drawGraphic(4);

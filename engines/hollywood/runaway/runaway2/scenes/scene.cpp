@@ -389,7 +389,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		setTankLevel();
 	}
 	_footprints = 0;
-	_commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
+	_panDuration = _commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
 	if (_room->id == kSeaLock) {
 		_npcFrame = 81;
@@ -406,6 +406,17 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_parrotFrame = 0;
 	_offerGrog = _room->id == kOffice && randomVariant(2);
 	_doorDirection = 0;
+	if (_room->id == kColiseum) {
+		memset(_coliseumActors, 0, sizeof(_coliseumActors));
+		_npcFrame = 191;
+		_npcHold = 60;
+	}
+	if (_room->id == kBallRoom && (restore || entry != 7062))
+		_overlayFrame = 39;
+	if (_room->id == kTemple) {
+		_npcFrame = 48;
+		_npcHold = 5;
+	}
 	_npcDirection = 1;
 	_npcTalking = _endingCloseup = _bodyIdle = false;
 	_idleHead.reset(0);
@@ -450,9 +461,10 @@ void RunawayEngine::updateCamera() {
 	}
 	const auto &limits = _room->cameraLimits;
 	_camera.x = CLIP<int>(_position.x - 512, limits.left, limits.right);
-	if (_room->id == kTemple)
-		_camera.y = flag(kUpperPlatform) ? CLIP<int>(_position.y - 542, 0, 115) : 344;
-	else if (_room->id == kColiseum)
+	if (_room->id == kTemple) {
+		_camera.x = CLIP<int>(_position.x - (flag(kUpperPlatform) ? 548 : 530), limits.left, limits.right);
+		_camera.y = flag(kUpperPlatform) ? CLIP<int>(_position.y - 552, 0, 115) : 344;
+	} else if (_room->id == kColiseum)
 		_camera.y = 272;
 	else if (_room->id == kQuicksand)
 		_camera.y = flag(kUpperLevel) ? 0 : 400;
@@ -616,8 +628,10 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 	const int x = mouse.x + _camera.x, y = mouse.y + _camera.y - kRunawayViewportTop;
 	if (x < 0 || y < 0 || x >= (int)_room->width || y >= (int)_room->height)
 		return 0;
-	if (_room->id == kColiseum && _graphics[3].covers(coliseumFrame(), x, y))
-		return y >= 650 ? (x < 512 ? 12 : 13) : y < 300 ? 10 : 11;
+	if (_room->id == kColiseum && _graphics[3].covers(coliseumFrame(), x, y)) {
+		const int row = mouse.y - kRunawayViewportTop;
+		return row >= 560 ? (x < 512 ? 12 : 13) : row < 300 ? 10 : 11;
+	}
 	const byte id = _maps[256 + _mask[y * _room->width + x]];
 	if (chapterThree())
 		return chapterThreeHotspot(id);
@@ -885,7 +899,12 @@ void RunawayEngine::drawActor() {
 	const bool speechPose = (_room->id == kRiver && ((animation == 12 && _heldFrame == 48) ||
 		(animation == 18 && _heldFrame == 93) || (animation == 22 && (_heldFrame == 257 || _heldFrame == 281)) ||
 		(animation == 35 && _heldFrame == 108))) ||
+		(_room->id == kCrypt && animation == 9 && _heldFrame == 15) ||
 		(_room->id == kTemple && animation == 38 && _heldFrame == 29) ||
+		(_room->id == kBallRoom && ((animation == 19 && _heldFrame == 11) ||
+		(animation == 27 && _heldFrame == 4))) ||
+		(_room->id == kStatueMouth && animation == 28 && _heldFrame == 52) ||
+		(_room->id == kOpening && animation == 12 && (_heldFrame == 88 || _heldFrame == 104)) ||
 		(_room->id == kOConnor && animation == 5 && _heldFrame == 72) ||
 		(_room->id == kOutside && animation == 48 && _heldFrame == 64);
 	if (!_animation && _speechIndex >= 0 && speechPose) {

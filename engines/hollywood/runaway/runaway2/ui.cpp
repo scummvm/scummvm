@@ -304,7 +304,9 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
 		_selected = 0;
 		_alternate = false;
-		if (canWalkInRoom() && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
+		if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
+			faceStatueHotspot(id);
+		} else if (canWalkInRoom() && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
 			_pendingAction = action;
 			walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
 			if (_walk.active())
