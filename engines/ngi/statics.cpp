@@ -3061,8 +3061,16 @@ Common::Point Movement::getMovementSize(int idx, int dynidx) {
 
 		setCurFrame(0);
 
-		x = _curPhase->_someX + x1;
-		y = _curPhase->_someY + y1;
+		// Movement_getMovementSize (436110): Phase_getDefXY inits a phase that is not loaded yet
+		if (g_ngi->usesEngine2005()) {
+			const Common::Point anchor = _curPhase->getDefXY();
+
+			x = anchor.x + x1;
+			y = anchor.y + y1;
+		} else {
+			x = _curPhase->_someX + x1;
+			y = _curPhase->_someY + y1;
+		}
 	}
 
 	setPos(x, y);
