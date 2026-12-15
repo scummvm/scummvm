@@ -147,11 +147,6 @@ void scene56_initScene(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: Dobrynya::scene56_initScene");
 }
 
-// scene63_initScene (41A6C0)
-void scene63_initScene(Scene *scene, const Entrance &entrance) {
-	warning("STUB/untested: Dobrynya::scene63_initScene");
-}
-
 // scene55Mini_initScene (4187F0)
 void scene55Mini_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene55Mini_initScene");
@@ -241,13 +236,6 @@ int sceneHandler56(Command *cmd) {
 	return 0;
 }
 
-// sceneHandler63 (41A680)
-int sceneHandler63(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler63");
-
-	return 0;
-}
-
 // sceneHandler55Mini (418790)
 int sceneHandler55Mini(Command *cmd) {
 	warning("STUB/untested: Dobrynya::sceneHandler55Mini");
@@ -267,11 +255,6 @@ int scene55Mini_updateCursor(int *cursor, int objectId, CObject *arg3) {
 	warning("STUB/untested: Dobrynya::scene55Mini_updateCursor");
 
 	return 0;
-}
-
-// scene63_draw (41A560)
-void scene63_draw() {
-	warning("STUB/untested: Dobrynya::scene63_draw");
 }
 
 } // End of namespace Dobrynya
