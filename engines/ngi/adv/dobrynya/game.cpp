@@ -527,6 +527,86 @@ int game_messageHandler(Command *cmd) {
 	return started;
 }
 
+// game_onEndModal (403670)
+BaseModalObject *game_onEndModal(BaseModalObject *modal) {
+	BaseModalObject *next = modal->_parentObj;
+	Popovich::Modal5 *dialog = dynamic_cast<Popovich::Modal5 *>(modal);
+	bool done = false;
+
+	if (!dialog) {
+		delete modal;
+
+		return next;
+	}
+
+	BaseModalObject *chained = nullptr;
+
+	switch (dialog->_result) {
+	case PIC_MNU_CREDITS:
+		chained = credits_ctor();
+		break;
+	case PIC_MNU_DEBUG:
+		chained = new DbgMenu();
+		break;
+	case PIC_MNU_NEW:
+		chained = yesNoDlg_ctor(SC_NEWGAMEMENU, PIC_NEW_YES, PIC_NEW_YES + 1);
+		break;
+	case PIC_MNU_SETUP:
+		chained = options_ctor();
+		break;
+	case PIC_MNU_SAVE:
+		chained = slotScreen_ctor(1);
+		break;
+	case PIC_MNU_LOAD:
+		chained = slotScreen_ctor(2);
+		break;
+	case PIC_MNU_BACK + 1:
+		chained = yesNoDlg_ctor(SC_EXITMENU, PIC_EXIT_YES, PIC_EXIT_YES + 1);
+		break;
+	case PIC_MNU_BACK:
+		Popovich::soundLists_resumeAll();
+		done = true;
+		break;
+	case PIC_EXIT_YES:
+		NGIEngine::quitGame();
+		done = true;
+		break;
+	case PIC_NEW_YES:
+		game_newGame();
+		done = true;
+		delete next;
+		next = nullptr;
+		break;
+	case 0:
+		if (menu_isKindOf(modal))
+			Popovich::soundLists_resumeAll();
+
+		done = true;
+		break;
+	default:
+		warning("gameOnEndModal : unexpected %s dialog result: %i.Doing nothing", "dialog", dialog->_result);
+		done = true;
+		break;
+	}
+
+	if (chained) {
+		chained->_parentObj = modal;
+		next = chained;
+	}
+
+	dialog->_result = -1;
+
+	if (done)
+		delete modal;
+
+	return next;
+}
+
+// updateScreen_step (4017D0): the modal on top is over, game_onEndModal gives the next one
+void modalClosed() {
+	g_ngi->_modalObject = game_onEndModal(g_ngi->_modalObject);
+}
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI

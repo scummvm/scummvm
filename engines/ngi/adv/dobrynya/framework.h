@@ -136,6 +136,9 @@ void cheat_typeKey(char key);
 int game_messageHandler(Command *cmd);
 // updateCursorCommon (406230): the cursor, the object and its id under the pointer
 void updateCursorCommon();
+// game_onEndModal (403670): the modal on top has ended, the one that follows is the result
+BaseModalObject *game_onEndModal(BaseModalObject *modal);
+void modalClosed();
 
 // The menus and dialogs
 // menu_ctor (421450): the flag is 1 on the scenes 314 326 335 337 347 363 365
