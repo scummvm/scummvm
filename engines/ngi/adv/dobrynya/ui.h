@@ -1,0 +1,175 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_DOBRYNYA_UI_H
+#define NGI_DOBRYNYA_UI_H
+
+#include "common/array.h"
+#include "common/rect.h"
+
+#include "graphics/surface.h"
+
+#include "ngi/modal.h"
+#include "ngi/messages.h"
+#include "ngi/adv/popovich/ui.h"
+
+namespace NGI {
+
+namespace Dobrynya {
+
+// The UI of dobrynya.exe (0x420200 to 0x4249xx): popovich design, other cursors and dialogs.
+// A widget that only differs in a cursor id derives from the popovich one.
+
+enum {
+	kCursorArrow = 379,
+	kCursorHand = 380
+};
+
+// the commands of the hover buttons (uiHoverButton_initCommands 422570)
+enum {
+	kMsgHoverOn = 100,
+	kMsgHoverOff = 101
+};
+
+// uiScreen (CUIDialog, 423010): the cursor is 379, init runs the close hook
+class UiScreen : public Popovich::UiScreen {
+public:
+	bool handleMessage(Command *cmd) override;
+	bool init(int counterdiff) override;
+};
+
+// uiButton_ctorSameId (423360): the message id is the picture id
+class UiButton : public Popovich::UiButton {
+public:
+	UiButton(Scene *scene, int id);
+
+	void updateHover() override;
+};
+
+// uiToggleButton (4833A8): a button that tells its screen when the cursor enters or leaves it
+class HoverButton : public UiButton {
+public:
+	/** +16: the screen that gets the commands */
+	BaseModalObject *_owner;
+	/** +20: message 100 with the id of the button as its parameter */
+	Command _hoverOn;
+	/** +92: message 101 */
+	Command _hoverOff;
+
+	HoverButton(Scene *scene, int id, BaseModalObject *owner);
+	~HoverButton() override;
+
+	void updateHover() override;
+
+private:
+	void initCommands(BaseModalObject *owner);
+};
+
+class UiSlider : public Popovich::UiSlider {
+public:
+	UiSlider(Scene *scene, int xLeft, int xRight, int y, int msg, int thumbId, int hoverId, int steps);
+
+	void updateHover() override;
+};
+
+// uiImage (483550): the base of the radio item, a picture and the flag that it is owned
+class UiImage : public Popovich::UiWidget {
+public:
+	/** +8 */
+	PictureObject *_pic = nullptr;
+	/** +12: the picture is deleted by the destructor */
+	int _owned = 0;
+
+	UiImage() {}
+	~UiImage() override;
+};
+
+// radioItem (vtable 4835A0)
+class RadioItem : public UiImage {
+public:
+	RadioItem(Scene *scene, int picId);
+
+	void draw() override;
+	void setPos(int x, int y);
+	bool hitTest();
+};
+
+// radioGroup (vtable 4835C8)
+class RadioGroup : public Popovich::UiWidget {
+public:
+	/** +8: the selected item */
+	int _selected;
+	Common::Array<RadioItem *> _items;
+
+	RadioGroup(Scene *scene, int picId, const int *positions, int count, int selected);
+	~RadioGroup() override;
+
+	void onLeftDown() override;
+	void updateHover() override;
+	void draw() override;
+};
+
+// saveSlot (483578, 0x258 bytes): thumbnail, frame and highlight; the slot is a ScummVM slot
+class SaveSlot : public Popovich::UiWidget {
+public:
+	/** +8: the thumbnail of the footer of the save, 108 x 81, in the format of the screen */
+	Graphics::Surface *_thumbnail;
+	/** +12 */
+	int _msg;
+	/** +16 */
+	int _index;
+	/** +28, +32, +36, +40 */
+	int _left;
+	int _top;
+	int _right;
+	int _bottom;
+	/** +44 */
+	int _hovered;
+	/** +48 */
+	int _saving;
+	/** +52: the texture of the highlight, +580 the one of the frame */
+	Texture *_highlight;
+	Texture *_frame;
+	/** +584, +588: the offset of the highlight, +592, +596 the one of the frame */
+	int _highlightDx;
+	int _highlightDy;
+	int _frameDx;
+	int _frameDy;
+
+	SaveSlot(Scene *scene, int msg, int frameId, int highlightId, const Common::Rect &rect, int index, int saving,
+			const Common::Point &highlightOffset, const Common::Point &frameOffset);
+	~SaveSlot() override;
+
+	void onLeftDown() override;
+	void updateHover() override;
+	void draw() override;
+
+	int getSlot() const { return _index; }
+
+private:
+	void loadThumbnail();
+};
+
+} // End of namespace Dobrynya
+
+} // End of namespace NGI
+
+#endif
