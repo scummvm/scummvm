@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef TIGER_TIGER_H
 #define TIGER_TIGER_H
 
@@ -35,10 +34,10 @@ struct ADGameDescription;
 
 namespace Tiger {
 
+class Game;
 class GfxManager;
 class ScenePlayer;
 
-/** show_screen actions (TIGER_SHOW_OP); arg is a 1-based index into the screen's list */
 enum ShowOp {
 	kShowClut     = 1,
 	kShowCel      = 2,
@@ -53,42 +52,11 @@ struct ShowAction {
 	uint16 _arg;
 };
 
-/** g_screenMode */
-enum ScreenMode {
-	kModeTitle  = 0,	///< UI0
-	kModeMap    = 1,	///< UI1
-	kModeSolve1 = 2,	///< UI2
-	kModeSolve2 = 3		///< UI3
-};
+/** Cursor colours (VGA colour 31 in Condor, set together with the cursor) */
+struct CursorColor {
+	byte _r, _g, _b;
 
-/**
- * Scene numbers, as in the original table: 0..223 are (hour - 1) * 16 + room
- * (empty cells point to placeholder names), then the special scenes.
- */
-enum SceneIndex {
-	kSceneGridCount = 224,
-	kScene15F       = 224,	///< SOLVE intro
-	kScene15F2      = 225,	///< wrong answer, step 1
-	kScene15F3      = 226,	///< right answer, step 1
-	kScene15F4      = 227,	///< wrong answer, step 2
-	kScene15F5      = 228,	///< right answer, step 2
-	kScene15F6      = 229,	///< game lost
-	kScene15E       = 230,	///< game won
-	kSceneP1        = 231,	///< P1..P14
-	kScenePrologue  = 245,
-	kSceneIntro     = 246,
-	kSceneLogo      = 247,
-	kSceneRS1       = 248,	///< RS1..RS8
-	kSceneP15       = 256,
-	kSceneCount     = 257
-};
-
-/** The three cursors of UI/CURSORS.DAT, in file order */
-enum GameCursor {
-	kCursorDefault = 0,		///< g_defaultCursor (skull)
-	kCursorBig     = 1,		///< g_bigCursor
-	kCursorWait    = 2,		///< g_waitCursor (hand)
-	kCursorNone    = -1
+	bool operator==(const CursorColor &c) const { return _r == c._r && _g == c._g && _b == c._b; }
 };
 
 class TigerEngine : public Engine {
@@ -101,94 +69,60 @@ public:
 
 	const char *getGameId() const;
 	Common::Platform getPlatform() const;
+	bool isCondor() const;
 
 	Common::RandomSource _rnd;
 
 	GfxManager *_gfx;
 	ScenePlayer *_scene;
+	Game *_game;
+
+	/** The gadget list activated by show_screen action 5 */
+	const GadgetList *_activeGadgets;
+	/** Gadget under the pointer, for the "enter" events */
+	uint16 _lastGadget;
 
 	/** show_screen: runs a list of actions on a loaded screen. Returns false on an invalid action. */
 	bool showScreen(const ScreenResource &screen, const ShowAction *actions, uint count);
 	/** The usual full-screen request: (1,1) palette, (2,1) picture, (5,1) gadgets */
 	bool showFullScreen(const ScreenResource &screen);
-	/** game_refreshCursor / game_setBigCursor / game_setWaitCursor */
-	void setGameCursor(GameCursor cursor);
+
+	/** api_setCursor with cursor #index of UI/CURSORS.DAT; only when the cursor or its colour changes */
+	void setCursor(int index, const CursorColor &color);
 	/** api_setCursor */
-	void setCursor(const Cursor &cursor);
+	void setCursor(const Cursor &cursor, const CursorColor &color);
 
 	/** Processes pending events. Returns false when the engine should quit. */
 	bool pollEvents();
 	/** Escape or a double click skips the current scene (g_rtfAbort) */
 	bool isSkipRequested() const { return _skipRequested; }
 	void clearSkipRequest() { _skipRequested = false; }
-
-	/** game_init: UI/LOGO.DAT with CD track 2, two pictures for 9 seconds each */
-	void playLogo();
-	void playScene(int index);
 	/** Waits ms milliseconds, processing events. Returns false on quit or skip. */
 	bool waitMillis(uint32 ms);
 
+	/** Clears the screen and plays an RTF scene file */
+	void playRtf(const Common::Path &filename);
+
 	/** Plays a whole CD-DA track (g_cdMusicRtf with start = end = track) */
 	void playCdTrack(int track);
+	void stopCd();
 
-	// Game layer (seg000/seg001)
-	void showTitle();
-	void showMap();
-	void mainLoop();
-	void onGadgetClick(uint16 id);
-	void onGadgetEnter(uint16 id);
-	void refreshCursor();
-	void roomClick(int room);
-	void showRoom(int room);
-	void afterSceneContinue();
-	void professorButton();
-	void solveButton();
-	void showSolve1();
-	void showSolve2();
-	void solveRoomClick(int room);
-	void solveRoomEnter(int labelSlot);
-	void leaveLabel();
-	void solve1Correct();
-	void endWrongStep1();
-	void endWrongStep2();
-	void endWin();
-	void onTimerExpired();
+	/** The game timer (api_timerSet): event 8 after ms milliseconds */
 	void startTimer(uint32 ms);
 	void stopTimer();
-	bool hasScene(int hour, int room) const;
-	void playGameButton();
-	void quitButton();
-	void playPrologueButton();
-	void ghostPlayStep();
-	void roomEnter(int labelSlot);
-	void buttonEnter(int labelSlot);
-	void showAction(ShowOp op, uint16 arg);
+
+	/** game_mainLoop + game_dispatchEvent, until the game stops running */
+	void mainLoop();
 
 private:
 	const ADGameDescription *_gameDescription;
 
-	ScreenResource _curScreen;
 	ScreenResource _cursorScreen;
-	int _gameCursor;
+	int _cursorIndex;
+	CursorColor _cursorColor;
 	bool _skipRequested;
 	uint32 _lastClickTime;
-	const GadgetList *_activeGadgets;
-	uint16 _lastGadget;
-
-	int _screenMode;
-	int _highlightSlot;
-	int _hour;
-	int _rsIndex;
-	bool _gameRunning;
-	bool _endLost;
-	bool _endWon;
-	bool _labelSaveNext;
-	int _savedLabelSlot;
 	uint32 _timerEnd;			///< 0 when the timer is off
-	bool _ghostPlaying;
-	bool _ghostFinished;
-	int _ghostStep;
-	int _ghostPart;
 };
 
 } // End of namespace Tiger
