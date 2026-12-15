@@ -106,6 +106,8 @@ public:
 	int getIndex(int objId);
 	/** CAniHandler::IsObjectAttached */
 	bool isObjectAttached(int objId) { return getIndex(objId) >= 0; }
+	/** attaches an object that is missing or was reset without finding its animation (D6511) */
+	void attachIfMissing(int objId);
 
 	MessageQueue *makeRunQueue(MakeQueueStruct *mkQueue);
 	void putObjectToStatic(AniObject *ani, int staticsId);

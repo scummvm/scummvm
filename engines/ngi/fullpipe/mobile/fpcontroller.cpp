@@ -373,6 +373,9 @@ void FPController::onShow() {
 		}
 	}
 	g_ngi->_aniHandler->_scene = _scene;
+	// the original has the hero in the handler since scene 1, a ScummVM load can skip it (D6511)
+	if (hero())
+		g_ngi->_aniHandler->attachIfMissing(hero()->_id);
 	if (_scene->_motionController)
 		_scene->_motionController->attachObject(hero());
 	_targetX = 0;

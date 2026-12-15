@@ -235,6 +235,13 @@ void AniHandler::attachObject(int objId) {
 	resetData(objId);
 }
 
+void AniHandler::attachIfMissing(int objId) {
+	const int idx = getIndex(objId);
+
+	if (idx < 0 || _items[idx].statics.empty())
+		attachObject(objId);
+}
+
 void AniHandler::resetData(int objId) {
 	int idx = getIndex(objId);
 
