@@ -85,6 +85,7 @@ public:
 	void processTimeAndDate(TimeDate &td, bool skipRecord);
 	void processMillis(uint32 &millis, bool skipRecord);
 	void processScreenUpdate();
+	bool shouldSkipFrame() const;
 	void processGameDescription(const ADGameDescription *desc);
 	bool processAutosave();
 	Common::SeekableReadStream *processSaveStream(const Common::String & fileName);
@@ -269,6 +270,7 @@ private:
 
 	volatile uint32 _lastMillis;
 	uint32 _lastMixerTime;
+	uint32 _lastPresentTime = 0;
 	uint32 _lastScreenshotTime;
 	uint32 _screenshotPeriod;
 	Common::PlaybackFile *_playbackFile;

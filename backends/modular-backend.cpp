@@ -192,6 +192,8 @@ void ModularGraphicsBackend::updateScreen() {
 #ifdef ENABLE_EVENTRECORDER
 	g_system->getMillis();		// force event recorder to update the tick count
 	g_eventRec.processScreenUpdate();
+	if (g_eventRec.shouldSkipFrame())
+		return;
 	g_eventRec.preDrawOverlayGui();
 #endif
 
