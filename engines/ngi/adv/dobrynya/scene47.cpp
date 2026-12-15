@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+
 #include "ngi/adv/dobrynya/scenesc.h"
 
 namespace NGI {
@@ -123,9 +125,9 @@ private:
 FallingObject::~FallingObject() {
 	Scene *scene = g_ngi->_currentScene;
 
-	if (scene) {
+	// Scene_removeAndDeletePicture (42D630): deletes the picture only if the scene holds it
+	if (scene && Common::find(scene->_pictureObjects.begin(), scene->_pictureObjects.end(), _picture) != scene->_pictureObjects.end()) {
 		scene->removePicture(_picture);
-		// Scene_removeAndDeletePicture (42D630) deletes the picture that it takes out of the list
 		delete _picture;
 	}
 }
