@@ -279,6 +279,16 @@ void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, 
 			room = (const uint16 *)background->getBasePtr(roomX, roomY);
 		}
 		uint16 *out = (uint16 *)surface.getBasePtr(x + first, y);
+		if (!alpha) {
+			if (room) {
+				memcpy(out, room + first, (last - first) * sizeof(uint16));
+				continue;
+			}
+#ifdef SCUMM_LITTLE_ENDIAN
+			memcpy(out, pixels + first * 2, (last - first) * sizeof(uint16));
+			continue;
+#endif
+		}
 		for (int k = first; k < last; ++k, ++out) {
 			// The background already includes the glass. Only tint pixels drawn over it.
 			if (glass && *out == room[k])

@@ -589,16 +589,21 @@ void RunawayActor::draw(Graphics::ManagedSurface &surface, const RenderParams &p
 		}
 		_paletteLight = light;
 	}
+	const byte *depths = maps.data() + 512;
+	const uint16 *pixels = _pixels.data();
+	const byte *opacityMap = _opacity.data();
+	const byte *shadows = _shadow.data();
 	for (int y = bounds.top; y < bounds.bottom; ++y) {
 		uint16 *out = (uint16 *)surface.getBasePtr(bounds.left, y);
+		const byte *maskRow = mask.data() + ((y - roomTop) * params.roomWidth + bounds.left + params.camera.x);
 		const int sourceY = (y - originY) * 256 / scale;
-		for (int x = bounds.left; x < bounds.right; ++x, ++out) {
-			const byte depth = maps[512 + mask[(y - roomTop) * params.roomWidth + x + params.camera.x]];
+		for (int x = bounds.left; x < bounds.right; ++x, ++out, ++maskRow) {
+			const byte depth = depths[*maskRow];
 			if (depth && (depth >= ARRAYSIZE(params.depthY) || params.position.y <= params.depthY[depth]))
 				continue;
 			const int sourceX = (x - originX) * 256 / scale;
 			const int source = sourceY * _width + sourceX;
-			uint color = palette[_pixels[source]], opacity = _opacity[source], shadow = _shadow[source];
+			uint color = palette[pixels[source]], opacity = opacityMap[source], shadow = shadows[source];
 			if (params.antialias && scale < 256) {
 				// Native 0x426040 averages color, opacity and shadow over
 				// each source footprint; 0x426de0 takes a single sample.
@@ -609,12 +614,12 @@ void RunawayActor::draw(Graphics::ManagedSurface &surface, const RenderParams &p
 				for (int sy = sourceY; sy < endY; ++sy) {
 					for (int sx = sourceX; sx < endX; ++sx) {
 						const uint sample = sy * _width + sx;
-						const uint16 c = _opacity[sample] ? palette[_pixels[sample]] : 0;
+						const uint16 c = opacityMap[sample] ? palette[pixels[sample]] : 0;
 						r += c >> 11;
 						g += (c >> 5) & 63;
 						b += c & 31;
-						opacity += _opacity[sample];
-						shadow += _shadow[sample];
+						opacity += opacityMap[sample];
+						shadow += shadows[sample];
 					}
 				}
 				const uint count = (endX - sourceX) * (endY - sourceY);
