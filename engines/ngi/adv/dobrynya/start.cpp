@@ -140,11 +140,19 @@ void scene_preloadMovements(int sceneId) {
 		Popovich::SoundList_updateVolume(static_cast<Popovich::PopScene *>(scene)->_sounds);
 }
 
+// settings_loadFromRegistry (401150): as popovich (408A60), subtitles default to on
+void settings_loadFromRegistry() {
+	g_ngi->_sfxVolume = ConfMan.hasKey("sfx_volume") ? ConfMan.getInt("sfx_volume") * 3000 / 255 - 3000 : 0;
+	Popovich::setMusicVolume(ConfMan.hasKey("music_volume") ? ConfMan.getInt("music_volume") : 255);
+	Popovich::settings_setDetailLevel(ConfMan.hasKey("detail_level") ? ConfMan.getInt("detail_level") : 2);
+	Popovich::settings_setShowSubtitles(ConfMan.hasKey("subtitles") ? ConfMan.getBool("subtitles") : 1);
+}
+
 // loadGam (404470) and the start of WinMain; boot: --boot-param scene, -1 for a save
 bool load(int boot) {
 	NGIEngine *e = g_ngi;
 
-	Popovich::loadVolumeFromRegistry();
+	settings_loadFromRegistry();
 	// initVideo (4024B0): FONT01.EFT is the font of the debug texts and the digits
 	Popovich::debugFont_load();
 	Popovich::initSound();

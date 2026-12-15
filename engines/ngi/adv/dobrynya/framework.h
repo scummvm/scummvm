@@ -58,6 +58,8 @@ namespace Dobrynya {
 
 // game_init of the exe: the start of the game
 bool load(int boot);
+// settings_loadFromRegistry (401150)
+void settings_loadFromRegistry();
 
 // The scene objects of the global array 493CB4 (count 493CB8), registered by the init of a scene
 // Slots of the original: +4 render, +8 init(scene), +12 handleMessage, +16 release, +20 step,
