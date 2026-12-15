@@ -49,6 +49,31 @@ class Combat : public ServiceDialog {
 	KeybindingMode _previousMode = KBMODE_ENCOUNTER;
 	Common::String _monsterRows[11];
 	byte _targetCount = 0, _level = 0;
+	enum class Display {
+		none, frame, commands, weapon, protection, item, level, spell, reply,
+		error, notice, identify, victory, results
+	};
+	Display _display = Display::frame;
+	uint16 _victories = 0;
+	byte _spellError = 0, _identified = 0;
+	Common::String _notice;
+	byte _noticeColumn = 0;
+	Common::String _resultLines[3];
+	Common::String _attacker, _defender;
+	byte _hitKind = 0;
+	bool _ranged = false;
+	bool _resultDrawn = false;
+	void clearResults(bool keepHeading = false);
+	bool setResult(uint line, const Common::String &text);
+	bool drawResults();
+	bool drawAttack();
+	bool startDialog() override;
+	void drawFrame();
+	void drawCommands();
+	void drawProtection();
+	void drawVictory();
+	void drawIdentification();
+	void show(Display display);
 	bool drawMonsterRow(uint i);
 	bool refreshMonsterList();
 	bool drawMonsterList();
@@ -61,7 +86,6 @@ class Combat : public ServiceDialog {
 	bool nextActor();
 	bool endTurn();
 	bool monsterTurn();
-	bool pauseMonster();
 	bool endMonster(bool statusSpell);
 	bool showCommands(bool redraw);
 	bool handleInput(uint16 key) override;
@@ -97,7 +121,8 @@ class Combat : public ServiceDialog {
 
 public:
 	Combat() : ServiceDialog("Combat") {}
-	bool run();
+	using ServiceDialog::beginDialog;
+	void draw() override;
 };
 
 } // namespace Views

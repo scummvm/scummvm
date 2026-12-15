@@ -35,8 +35,7 @@ namespace Views {
 
 bool PartyOrder::dismiss() {
 	_phase = kDismiss;
-	beginDialog();
-	return true;
+	return beginDialog();
 }
 
 bool PartyOrder::reorder(byte first) {
@@ -44,17 +43,16 @@ bool PartyOrder::reorder(byte first) {
 	_first = _inCombat ? first : 0x1b;
 	_second = 0x1b;
 	_phase = _inCombat ? kSecond : kFirst;
-	beginDialog();
-	return true;
+	return beginDialog();
 }
 
-bool PartyOrder::msgFocus(const Graphics::Views::FocusMessage &msg) {
+bool PartyOrder::startDialog() {
 	byte *state = g_engine->playResidentState().data();
 	_last = state[Data::kPartyCount] + '0';
 	g_engine->getScreen()->selectPage(0);
 
 	if (_phase == kDismiss) {
-		g_engine->drawElements();
+		present();
 		state[Data::kDirtyRegions] = Data::kRedrawStatus;
 		waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
 	} else {
@@ -63,7 +61,7 @@ bool PartyOrder::msgFocus(const Graphics::Views::FocusMessage &msg) {
 		w.textWindow(_window).restoreMode = 1;
 		w.textWindow(_window).background = state[Data::kBackgroundColor];
 		w.activateTextWindow(_window);
-		g_engine->drawElements();
+		present();
 		waitWindowCursor();
 	}
 	return tick();

@@ -31,12 +31,16 @@ namespace MM2 {
 namespace Views {
 
 class Encounter : public ServiceDialog {
-	enum Phase { kSurprise, kOptions, kBribe, kAmount, kSuccess, kBattle };
-	Phase _phase = kSurprise;
+	enum Phase { kOpening, kRoster, kSurprise, kOptions, kBribe, kAmount, kSuccess, kBattle };
+	Phase _phase = kOpening;
+	Common::String _names[11];
 	KeybindingMode _previousMode = KBMODE_PLAY;
 	byte _threshold = 0, _monster = 0;
 	byte _displayMode = 0;
 	uint16 _roll = 0, _choice = 0;
+
+	bool startDialog() override;
+	void drawRoster();
 	bool prepareEncounter();
 	bool afterSurprise();
 	bool showOptions();
@@ -47,7 +51,8 @@ class Encounter : public ServiceDialog {
 
 public:
 	Encounter() : ServiceDialog("Encounter") {}
-	bool run();
+	using ServiceDialog::beginDialog;
+	void draw() override;
 };
 
 } // namespace Views

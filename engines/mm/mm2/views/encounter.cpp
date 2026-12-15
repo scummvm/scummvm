@@ -47,13 +47,13 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-bool Encounter::run() {
-	beginDialog();
+bool Encounter::startDialog() {
 	MM2Engine &engine = *g_engine;
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
 	engine.getScreen()->selectPage(0);
-	scripts().drawCenteredMessage("Encounter!");
+	_phase = kOpening;
+	present();
 	return playSound(2, [this]() { return prepareEncounter(); });
 }
 
@@ -83,23 +83,7 @@ bool Encounter::prepareEncounter() {
 	}
 	const byte count = residentState[Data::kEncounterMonsterCount];
 	const byte visible = MIN<byte>(count, 10);
-	const uint bottom = 2 + visible + (count > 10 ? 3 : 0);
-	const byte border = residentState[Data::kMenuTextColor];
-	const byte color = residentState[Data::kNormalTextColor];
-	engine.getScreen()->clearMenu2Cells(0x16, 1, 0x26, bottom);
-	engine.getScreen()->drawText(0x16, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
-	engine.getScreen()->drawText(0x26, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
-	engine.getScreen()->drawText(0x16, bottom, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
-	engine.getScreen()->drawText(0x26, bottom, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
-	for (uint column = 0x17; column < 0x26; ++column) {
-		engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
-		engine.getScreen()->drawText(column, bottom, Gfx::glyphString(Gfx::kBorderBottom), border, false);
-	}
-	for (uint row = 2; row < bottom; ++row) {
-		engine.getScreen()->drawText(0x16, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
-		engine.getScreen()->drawText(0x26, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
-	}
-	auto drawMonsterName = [&](uint index, uint row, bool plural) {
+	auto prepareName = [&](uint index, bool plural) {
 		const uint id = residentState[Data::kEncounterMonsterIds + index];
 		if (!Data::decodeEncounterMonster(encounterMonsters.data() + id * 26, 26,
 				residentState.data(), residentState.size()))
@@ -116,29 +100,87 @@ bool Encounter::prepareEncounter() {
 			const byte last = name[length - 1];
 			if (last != 's' && last != 'S') text += 's';
 		}
-		engine.getScreen()->drawText(0x17, row, text, color, false);
+		_names[index] = text;
 		return true;
 	};
 	for (uint i = 0; i < visible; ++i)
-		if (!drawMonsterName(i, i + 2, false)) return false;
-	if (count > 10) {
-		engine.getScreen()->drawText(0x1a, 13, Common::String::format("+%u more", count - 10), color, false);
-		if (!drawMonsterName(10, 14, count != 11)) return false;
-	}
+		if (!prepareName(i, false)) return false;
+	if (count > 10 && !prepareName(10, count != 11)) return false;
+	_phase = kRoster;
+	present();
 	residentState[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	g_engine->updateScreen();
 	if (!Game::calculateCombatSurprise(residentState.data(), residentState.size()))
 		return false;
 	if (residentState[Data::kEncounterMode]) {
-		if (residentState[Data::kEncounterMode] == Data::kPartySurprises)
-			scriptServices.drawCenteredMessage("You surprised the monsters!");
-		else if (residentState[Data::kEncounterMode] == Data::kMonstersSurprise)
-			scriptServices.drawCenteredMessage("The monsters surprised you!");
 		_phase = kSurprise;
+		present();
 		waitMonster();
 		return tick();
 	}
 	return afterSurprise() && tick();
+}
+
+void Encounter::drawRoster() {
+	MM2Engine &engine = *g_engine;
+	const auto &residentState = engine.playResidentState();
+	const byte count = residentState[Data::kEncounterMonsterCount];
+	const uint bottom = 2 + MIN<uint>(count, 10) + (count > 10 ? 3 : 0);
+	const byte border = residentState[Data::kMenuTextColor];
+	const byte color = residentState[Data::kNormalTextColor];
+	engine.getScreen()->clearMenu2Cells(0x16, 1, 0x26, bottom);
+	engine.getScreen()->drawText(0x16, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
+	engine.getScreen()->drawText(0x26, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
+	engine.getScreen()->drawText(0x16, bottom, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
+	engine.getScreen()->drawText(0x26, bottom, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
+	for (uint column = 0x17; column < 0x26; ++column) {
+		engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
+		engine.getScreen()->drawText(column, bottom, Gfx::glyphString(Gfx::kBorderBottom), border, false);
+	}
+	for (uint row = 2; row < bottom; ++row) {
+		engine.getScreen()->drawText(0x16, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
+		engine.getScreen()->drawText(0x26, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
+	}
+	for (uint i = 0; i < MIN<uint>(count, 10); ++i)
+		engine.getScreen()->drawText(0x17, i + 2, _names[i], color, false);
+	if (count > 10) {
+		engine.getScreen()->drawText(0x1a, 13, Common::String::format("+%u more", count - 10), color, false);
+		engine.getScreen()->drawText(0x17, 14, _names[10], color, false);
+	}
+}
+
+void Encounter::draw() {
+	ScriptServices &service = scripts();
+	const byte mode = g_engine->playResidentState()[Data::kEncounterMode];
+	switch (_phase) {
+	case kOpening:
+		service.drawCenteredMessage("Encounter!");
+		break;
+	case kRoster:
+		drawRoster();
+		break;
+	case kSurprise:
+		if (mode == Data::kPartySurprises)
+			service.drawCenteredMessage("You surprised the monsters!");
+		else if (mode == Data::kMonstersSurprise)
+			service.drawCenteredMessage("The monsters surprised you!");
+		break;
+	case kOptions:
+		service.drawCenteredMessage("Options: A-Attack B-Bribe H-Hide R-Run");
+		break;
+	case kBribe:
+		g_engine->getScreen()->drawText(11, 23, Data::kEscapePrompt, service.textColor, false);
+		service.drawCenteredMessage("Bribe with:  1-Food  2-Gold  3-Gems");
+		break;
+	case kAmount:
+		drawNumberPrompt("How much? ");
+		break;
+	case kSuccess:
+		service.drawCenteredMessage("Success!");
+		break;
+	case kBattle:
+		break;
+	}
 }
 
 bool Encounter::afterSurprise() {
@@ -153,8 +195,8 @@ bool Encounter::afterSurprise() {
 }
 
 bool Encounter::showOptions() {
-	scripts().drawCenteredMessage("Options: A-Attack B-Bribe H-Hide R-Run");
 	_phase = kOptions;
+	present();
 	return waitMonster();
 }
 
@@ -162,6 +204,9 @@ bool Encounter::handleInput(uint16 key) {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	ScriptServices &service = scripts();
 	switch (_phase) {
+	case kOpening:
+	case kRoster:
+		return false;
 	case kSurprise:
 		return key ? afterSurprise() : waitMonster();
 	case kOptions:
@@ -169,9 +214,8 @@ bool Encounter::handleInput(uint16 key) {
 		if (!Game::rollEncounterReaction(state.data(), _roll)) return false;
 		if (key != 'B')
 			return chooseAction(key == 'S' ? 'X' : key);
-		g_engine->getScreen()->drawText(11, 23, Data::kEscapePrompt, service.textColor, false);
-		service.drawCenteredMessage("Bribe with:  1-Food  2-Gold  3-Gems");
 		_phase = kBribe;
+		present();
 		return waitMonster();
 	case kBribe:
 		if (key == 0x1b) {
@@ -180,8 +224,8 @@ bool Encounter::handleInput(uint16 key) {
 		}
 		if (key < '1' || key > '3') return waitMonster();
 		_choice = key;
-		service.drawCenteredMessage("How much? ");
 		_phase = kAmount;
+		present();
 		return waitNumber(service.centeredWindow, 4);
 	case kAmount:
 		service.drawPlayStatusSeparator();
@@ -202,15 +246,15 @@ bool Encounter::chooseAction(uint16 key) {
 		return startBattle();
 	if (key != 'S')
 		return showOptions();
-	scripts().drawCenteredMessage("Success!");
 	_phase = kSuccess;
+	present();
 	return waitKeyboard(25);
 }
 
 bool Encounter::startBattle() {
 	_phase = kBattle;
 	waitChild();
-	return g_engine->_views->_combat.run();
+	return g_engine->_views->_combat.beginDialog();
 }
 
 bool Encounter::finish() {

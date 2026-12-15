@@ -30,6 +30,7 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/script_services.h"
 
@@ -267,6 +268,19 @@ bool ServiceDialog::waitWindowCursor() {
 	_input = kWindowCursor;
 	_deadline = _time;
 	return true;
+}
+
+void ServiceDialog::drawNumberPrompt(const char *prompt) {
+	ScriptServices &service = scripts();
+	if (_input != kNumber) {
+		service.drawCenteredMessage(prompt);
+		return;
+	}
+
+	g_engine->panels().drawCenteredPlayMessage(prompt);
+	Gfx::Windows &windows = g_engine->getScreen()->windows();
+	for (uint i = 0; i < _length; ++i)
+		windows.writeCharacter(_digits[i]);
 }
 
 bool ServiceDialog::waitNumber(Gfx::TextWindowState &window, byte maxDigits) {
