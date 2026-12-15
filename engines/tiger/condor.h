@@ -85,6 +85,16 @@ private:
 	void locationEnter(int cel);
 	void suspectEnter(uint16 maskBit);
 
+	void startClock();
+	void moveMouseToLocation(int location);
+	void playStoryEvent(int event);
+	bool playEventScene(int location, int scene, int checkLocation, int checkScene);
+	bool cancelAccuseMode();
+	void searchButton();
+	void timeButton();
+	void accuseButton();
+	void helpButton();
+
 	enum {
 		kChapters  = 10,
 		kLocations = 11
@@ -107,6 +117,11 @@ private:
 	int _prevLocation;
 	int _hoverCel;					///< byte_24752: hover overlay shown with action 3
 	byte _cellFlags[kChapters][kLocations];
+	bool _clockPlaysScene;			///< g_clockPhase: the next 15 s plays the location scene
+	int _clockSeconds;				///< g_clockSeconds
+	int _musicTrack;				///< track of g_cdMusicRtf, replayed after the time scenes
+	/** g_suspectClues[suspect][3]: bits 1/2/4 from the story; 7 = notebook entry unlocked */
+	byte _clues[33];
 };
 
 } // End of namespace Tiger
