@@ -92,6 +92,8 @@ class InventoryData : public CObject {
 
 	int getInventoryPoolItemIndexById(int itemId);
 	uint getItemsPoolCount() { return _itemsPool.size(); }
+	/** dobrynya: the pool record with the recipes (493C4C +12, 32 byte records) */
+	InventoryPoolItem &getPoolItem(uint index) { return _itemsPool[index]; }
 	bool setItemFlags(int itemId, int flags);
 };
 

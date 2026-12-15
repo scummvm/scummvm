@@ -236,28 +236,24 @@ void TestoCtrl::update(int ms) {
 	_state = state;
 	Popovich::logicVar_set(kVarTesto, state);
 
-	const int count = inventoryPool_getCount();
+	const uint count = inventory->getItemsPoolCount();
 
-	for (int item = 0; item < count; item++) {
+	for (uint item = 0; item < count; item++) {
+		InventoryPoolItem &pool = inventory->getPoolItem(item);
+
 		for (int k = 10; k < 13; k++) {
-			if (kDoughItems[k] != static_cast<uint16>(inventoryPool_getItemId(item)))
+			if (kDoughItems[k] != static_cast<uint16>(pool.id))
 				continue;
 
-			const int recipes = inventoryPool_getRecipeCount(item);
-
-			for (int recipe = 0; recipe < recipes; recipe++) {
+			for (uint recipe = 0; recipe < pool.recipes.size(); recipe++) {
 				for (int m = 10; m < 13; m++) {
-					if (kDoughItems[m] != static_cast<uint16>(inventoryPool_getRecipeItemId(item, recipe)))
+					if (kDoughItems[m] != static_cast<uint16>(pool.recipes[recipe].itemId))
 						continue;
 
-					int flags = inventoryPool_getRecipeFlags(item, recipe);
-
 					if (_state)
-						flags &= ~4;
+						pool.recipes[recipe].flags &= ~4;
 					else
-						flags |= 4;
-
-					inventoryPool_setRecipeFlags(item, recipe, flags);
+						pool.recipes[recipe].flags |= 4;
 				}
 			}
 		}

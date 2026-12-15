@@ -306,7 +306,6 @@ MODULE_OBJS = \
 	adv/dobrynya/perspective.o \
 	adv/dobrynya/queue.o \
 	adv/dobrynya/xmlload.o \
-	adv/dobrynya/objects_standins.o \
 	adv/dobrynya/elisei.o \
 	adv/dobrynya/depthlist.o \
 	adv/dobrynya/numdisplay.o \

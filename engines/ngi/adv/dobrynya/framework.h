@@ -352,15 +352,6 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 
 // The reusable classes of the scene objects
 
-// the functions that other code defines
-// the inventory pool (493C4C +12, 32 byte records), the recipes of a record (+28, 16 bytes)
-int inventoryPool_getCount();
-int inventoryPool_getItemId(int index);
-int inventoryPool_getRecipeCount(int index);
-int inventoryPool_getRecipeItemId(int index, int recipe);
-int inventoryPool_getRecipeFlags(int index, int recipe);
-void inventoryPool_setRecipeFlags(int index, int recipe, int flags);
-
 // ---- Elisei, the companion (406BE0 to 407760): the tihon_* of popovich with another layout ----
 
 // one place where Elisei may stand: 16 bytes
