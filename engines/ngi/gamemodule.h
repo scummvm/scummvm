@@ -131,6 +131,8 @@ public:
 	virtual bool cullsSilentSounds() { return false; }
 	/** The file name on the host of a loose wave (the path is in the encoding of the game) */
 	virtual Common::String waveFileName(const Common::String &path) { return path; }
+	/** The waves of a scene are in its .nls library (useSoundLibs 47FFF8), not loose files */
+	virtual bool usesSoundLibs();
 	/** The fade of a scene: the step of the brightness */
 	virtual int sceneFadeStep() { return 20; }
 
