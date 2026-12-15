@@ -20,14 +20,18 @@
  */
 
 #include "common/array.h"
+#include "common/compression/deflate.h"
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/debug-channels.h"
+#include "common/fs.h"
+#include "common/ptr.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/gameloader.h"
 #include "ngi/determinism.h"
 
 namespace NGI {
@@ -50,6 +54,12 @@ static uint32 g_shotStart = 0;
 static bool g_shotQuit = false;
 static bool g_shotSave = false;
 static bool g_shotNext = false;
+// gmmload=MS:FILE: at MS the save file is loaded as the global main menu does
+static int32 g_gmmLoadAt = -1;
+static Common::String &gmmLoadFile() {
+	static Common::String file;
+	return file;
+}
 
 static void parseList(const Common::String &list, Common::Array<uint32> &out) {
 	Common::StringTokenizer tokens(list, ",");
@@ -97,6 +107,7 @@ void testShotsStart() {
 	g_shotSave = false;
 	g_shotNext = false;
 	g_shotStart = g_system->getMillis();
+	g_gmmLoadAt = -1;
 	if (!ConfMan.hasKey("start_movie"))
 		return;
 	Common::StringTokenizer actions(ConfMan.get("start_movie"), ";");
@@ -106,7 +117,11 @@ void testShotsStart() {
 			parseList(action.substr(5), shotUpdates());
 		else if (action.hasPrefix("shotms="))
 			parseList(action.substr(7), shotTimes());
-		else if (action == "shotquit")
+		else if (action.hasPrefix("gmmload=")) {
+			g_gmmLoadAt = atoi(action.c_str() + 8);
+			const int colon = action.findFirstOf(':');
+			gmmLoadFile() = colon == (int)Common::String::npos ? Common::String() : action.substr(colon + 1);
+		} else if (action == "shotquit")
 			g_shotQuit = true;
 		else if (action == "savequit")
 			g_shotQuit = g_shotSave = true;
@@ -114,6 +129,17 @@ void testShotsStart() {
 }
 
 void testShotsCheck() {
+	if (g_gmmLoadAt >= 0 && g_system->getMillis() >= static_cast<uint32>(g_gmmLoadAt)) {
+		g_gmmLoadAt = -1;
+		warning("TESTMODE: load %s as the main menu does", gmmLoadFile().c_str());
+		Common::ScopedPtr<Common::SeekableReadStream> stream(Common::wrapCompressedReadStream(Common::FSNode(Common::Path(gmmLoadFile())).createReadStream()));
+		g_ngi->deleteModalObject();
+		g_ngi->dismissOverlaysForLoad();
+		if (!stream || !g_ngi->_gameLoader->readSavegame(*stream))
+			warning("TESTMODE: the load failed");
+		else
+			g_ngi->endTutorialsAfterLoad();
+	}
 	bool taken = false;
 	if (g_nextShotUpdate < shotUpdates().size() && g_updates >= shotUpdates()[g_nextShotUpdate]) {
 		++g_nextShotUpdate;

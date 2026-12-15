@@ -387,6 +387,8 @@ public:
 	Common::Array<Common::Point> _arcadeKeys;
 
 	void deleteModalObject();
+	void dismissOverlaysForLoad();
+	void endTutorialsAfterLoad();
 
 	void initMap();
 	void updateMap(WinPreloadItem *pre);
