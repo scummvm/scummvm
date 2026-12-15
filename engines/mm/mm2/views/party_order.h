@@ -37,11 +37,11 @@ class PartyOrder : public ServiceDialog {
 	byte _last = 0;          ///< Highest accepted party digit.
 	uint16 _window = 0;      ///< Exchange window whose background is restored on close.
 	bool _inCombat = false;  ///< Combat supplies the source slot and performs the exchange.
+	bool startDialog() override;
 	bool handleInput(uint16 key) override;
 
 public:
 	PartyOrder() : ServiceDialog("PartyOrder") {}
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
 	bool dismiss();
 	bool reorder(byte first = 0xff);

@@ -88,8 +88,8 @@ void Views::Play::startPlaySession() {
 	_playServices.reset(new RuntimeServices(*g_engine));
 	_playServices->drawOutdoorPanel = [this]() { _mapView.drawOutdoorPanel(); };
 	_scriptServices.reset(new ScriptServices(*g_engine));
-	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.run(); };
-	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.run(); };
+	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
+	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
 	_scriptServices->drawTerrainImage = [this](byte image, byte frame) { return _mapView.drawTerrainImage(image, frame); };
 	_scriptServices->renderView = [this]() { _mapView.redrawView(); };
 	_scriptServices->reloadResources = [this]() { return _mapView.reloadResources(); };

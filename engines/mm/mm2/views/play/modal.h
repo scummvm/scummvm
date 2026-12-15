@@ -103,7 +103,7 @@ class ServiceDialog : public CommandDialog {
 protected:
 	explicit ServiceDialog(const char *name) : CommandDialog(name) {}
 	bool beginDialog();
-	virtual bool startDialog() { return true; }
+	virtual bool startDialog() = 0;
 	void present();
 	bool endDialog();
 	bool playSound(int16 effect, std::function<bool()> resume);
@@ -112,13 +112,14 @@ protected:
 	bool waitKey();
 	bool waitCursor(byte column, byte row);
 	bool waitWindowCursor();
+	void drawNumberPrompt(const char *prompt);
 	bool waitNumber(Gfx::TextWindowState &window, byte maxDigits);
 	bool waitKeyboard(uint16 count);
 	bool waitTicks(uint16 ticks);
 	bool waitChild();
 	virtual bool handleInput(uint16 key) = 0;
 public:
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override final;
 	bool isAnimating() const { return _input == kMonster && _scene.animation.isWaiting(); }
 	bool nextInputPoll(uint32 &deadline) const override;
 	bool tick() override;
