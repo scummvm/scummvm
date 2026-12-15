@@ -771,8 +771,19 @@ int DialogController::say(int partId, int queueId) {
 		return 0;
 
 	if (_currentItem) {
-		if (!isPartSpecial(nullptr))
+		if (!isPartSpecial(nullptr)) {
+			// CDialogController_say (4379A0): the queue of a special part is updated at once
+			if (g_ngi->usesEngine2006() && (part->_flags & kFlagSpecial)) {
+				MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(queueId);
+
+				if (queue)
+					queue->update();
+
+				return 0;
+			}
+
 			return startItem(part, queueId, false);
+		}
 
 		delete _currentItem;
 		_lines.clear();
