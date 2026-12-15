@@ -82,11 +82,6 @@ void scene27_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene27_initScene");
 }
 
-// scene51_initScene (417820)
-void scene51_initScene(Scene *scene) {
-	warning("STUB/untested: Dobrynya::scene51_initScene");
-}
-
 // scene52_initScene (417B60)
 void scene52_initScene(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: Dobrynya::scene52_initScene");
