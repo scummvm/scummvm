@@ -610,6 +610,11 @@ static const NGIGameDescription gameDescriptions[] = {
 	NGI_GAME_GID("dobrynya", "dobrynya.xml", "b5882843c598e35a2f118b0654127694", 677215,
 				 Common::RU_RUS, GID_DOBRYNYA, 200603, kLineClassic),
 
+	// the patch 1.01 of dobrynya.exe (04/2006)
+	NGI_GAME2_GID("dobrynya", "dobrynya.xml", "b5882843c598e35a2f118b0654127694", 677215,
+				  "dobrynya.exe", "7a0b8a6326547d12dd6810340974128d", 610304,
+				  Common::RU_RUS, GID_DOBRYNYA, 200604, kLineClassic),
+
 	// Князь Владимир
 	// 2006/05. Pipe Studio
 	NGI_GAME("vladimir", "repocmn.xml", "7f1fba104a3df14994176bec2d5890cc", 254010, Common::RU_RUS, 200605, kLineClassic),
