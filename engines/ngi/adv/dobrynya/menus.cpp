@@ -20,11 +20,13 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/dialogcontroller.h"
 #include "ngi/gfx.h"
 #include "ngi/messages.h"
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/dobrynya/framework.h"
 #include "ngi/adv/dobrynya/ui.h"
 
@@ -34,6 +36,10 @@ namespace Dobrynya {
 
 // The ids of the authors (gameobj.h)
 enum {
+	SC_SETMENU = 900,
+	PIC_MST_SLIDER_MUSIC = 7743,
+	PIC_MST_RADIOBUTTON = 7744,
+	PIC_MST_SLIDER_SOUND = 7745,
 	ANI_SC_EXITMENU_ZMEI = 1199,
 	MV_SCEXIT_ZMEY_YES = 1200,
 	ST_SCEXIT_ZMEY = 1201,
@@ -129,6 +135,79 @@ bool YesNoDialog::init(int counterdiff) {
 	}
 
 	return UiScreen::init(counterdiff);
+}
+
+// options_ctor (421F50)
+OptionsDlg::OptionsDlg() {
+	_scene = g_ngi->findScene(SC_SETMENU);
+
+	UiSlider *music = new UiSlider(_scene, 104, 360, 315, 10010, PIC_MST_SLIDER_MUSIC, PIC_MST_SLIDER_MUSIC, 0);
+
+	music->setValue((double)Popovich::getMusicVolume() * 0.00392156862745098);
+	addWidget(music);
+
+	UiSlider *sound = new UiSlider(_scene, 431, 687, 315, 10011, PIC_MST_SLIDER_SOUND, PIC_MST_SLIDER_SOUND, 0);
+
+	sound->setValue((double)(g_ngi->_sfxVolume + 3000) * 0.0003333333333333333);
+	addWidget(sound);
+
+	int positions[4] = { 497, 434, 497, 473 };
+
+	_detail = new RadioGroup(_scene, PIC_MST_RADIOBUTTON, positions, 2, settings_getDetailLevel() == 1);
+	addWidget(_detail);
+
+	positions[0] = 154;
+	positions[2] = 154;
+
+	_subtitles = new RadioGroup(_scene, PIC_MST_RADIOBUTTON, positions, 2, settings_getShowSubtitles() == 0);
+	addWidget(_subtitles);
+}
+
+// options_handleMessage (422320)
+bool OptionsDlg::handleMessage(Command *cmd) {
+	UiScreen::handleMessage(cmd);
+
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	if (cmd->_messageNum == 10010) {
+		Popovich::setMusicVolume(255 * cmd->_param / 1000);
+	} else if (cmd->_messageNum == 10011) {
+		g_ngi->_sfxVolume = 3000 * cmd->_param / 1000 - 3000;
+
+		if (g_ngi->_sfxVolume <= -3000)
+			g_ngi->_sfxVolume = -10000;
+	}
+
+	return false;
+}
+
+// options_update (422420)
+void OptionsDlg::update() {
+	if (_scene)
+		_scene->draw();
+
+	for (uint i = 0; i < _widgets.size(); i++)
+		_widgets[i]->draw();
+}
+
+// options_onClose (4223B0)
+void OptionsDlg::onClose() {
+	if (_detail->_selected)
+		settings_setDetailLevel(1);
+	else
+		settings_setDetailLevel(2);
+
+	// guard: the original reads the current scene without a test
+	if (g_ngi->_currentScene)
+		Popovich::scene_setDetailLevel(g_ngi->_currentScene, settings_getDetailLevel());
+
+	settings_setShowSubtitles(_subtitles->_selected == 0);
+
+	if (g_ngi->_currentScene && g_ngi->_currentScene->_dialogs)
+		g_ngi->_currentScene->_dialogs->setRender(settings_getShowSubtitles());
+
+	storeVolumeToRegistry();
 }
 
 } // End of namespace Dobrynya

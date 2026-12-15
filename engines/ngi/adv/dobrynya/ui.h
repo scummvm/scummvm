@@ -233,6 +233,20 @@ public:
 	bool initPicture();
 };
 
+// options (483380, 0x30 bytes): two sliders and two radio groups on scene 900
+class OptionsDlg : public UiScreen {
+public:
+	/** +40, +44: the detail level and the subtitles groups, owned by the widget array */
+	RadioGroup *_detail;
+	RadioGroup *_subtitles;
+
+	OptionsDlg();
+
+	bool handleMessage(Command *cmd) override;
+	void update() override;
+	void onClose() override;
+};
+
 // CYesNoDialog (4833D0, 0x38 bytes): the confirmation with the serpent animation
 class YesNoDialog : public UiScreen {
 public:

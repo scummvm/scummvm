@@ -183,6 +183,15 @@ int round_float(float value);
 // mainmenu_drawBackground (4201D0): the frame callback of SC_MAINMENU, a black screen
 void mainmenu_drawBackground();
 
+// The settings and the saves glue (names of popovich/framework.h)
+// settings_setDetailLevel (403A30), settings_getDetailLevel (403A40)
+void settings_setDetailLevel(int level);
+int settings_getDetailLevel();
+int settings_getShowSubtitles();
+// settings_setShowSubtitles (403A60), settings_storeToRegistry (401410)
+void settings_setShowSubtitles(int value);
+void storeVolumeToRegistry();
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
