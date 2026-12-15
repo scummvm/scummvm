@@ -288,6 +288,7 @@ MODULE_OBJS = \
 	adv/popovich/scene68.o \
 	adv/dobrynya/framework.o \
 	adv/dobrynya/sceneobjects.o \
+	adv/dobrynya/start.o \
 	adv/dobrynya/scenes.o \
 	adv/dobrynya/standins.o \
 	adv/dobrynya/debugmenu.o \

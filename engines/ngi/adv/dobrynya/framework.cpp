@@ -19,20 +19,12 @@
  *
  */
 
-#include "common/textconsole.h"
-
 #include "ngi/ngi.h"
 #include "ngi/adv/dobrynya/framework.h"
 
 namespace NGI {
 
 namespace Dobrynya {
-
-bool load(int boot) {
-	warning("STUB/untested: Dobrynya::load");
-
-	return false;
-}
 
 // rand_range (4128D0): rand() * f * (a1 - a2 + 1) + a2 as int, f is the float 0x38000100
 int rand_range(int a1, int a2) {

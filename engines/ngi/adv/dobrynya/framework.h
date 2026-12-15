@@ -104,6 +104,21 @@ extern int (*g_sceneCursorCallback)(int *cursor, int objectId, CObject *arg3);
 extern bool (*g_sceneEnterCallback)(Scene *scene, GameVar *var);
 extern void (*g_sceneFrameCallback)();
 
+// The start and the scenes (404290 to 4056E0)
+// preload_unloadUnused (404860), scene_preloadMovements (4048D0)
+void preload_unloadUnused();
+void scene_preloadMovements(int sceneId);
+// game_newGame (404680): SC_11 with the queue QU_SC11_GAMESTART
+bool game_newGame();
+bool restartGame();
+// game_free (404790), named GameLoader_freeMem in the IDB
+void GameLoader_freeMem();
+// the factory of the scenes (403500)
+Scene *createSceneObject(int sceneId);
+// doSetScene (4049D0) and preloadCallback (4056E0)
+bool doSetScene(const Entrance &entrance);
+bool preloadCallback(WinPreloadItem &pre, int percent);
+
 // The scene picker of the authors, SC_DBGMENU 371: one button per scene of the game
 class DbgMenu : public Popovich::UiScreen {
 public:
