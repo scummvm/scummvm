@@ -293,7 +293,6 @@ MODULE_OBJS = \
 	adv/dobrynya/inventory.o \
 	adv/dobrynya/sceneobjects.o \
 	adv/dobrynya/start.o \
-	adv/dobrynya/scenes.o \
 	adv/dobrynya/scene31.o \
 	adv/dobrynya/scene33.o \
 	adv/dobrynya/scene35.o \
@@ -338,6 +337,7 @@ MODULE_OBJS = \
 	adv/dobrynya/scene21.o \
 	adv/dobrynya/scene25.o \
 	adv/dobrynya/scene26.o \
+	adv/dobrynya/scene27.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \
