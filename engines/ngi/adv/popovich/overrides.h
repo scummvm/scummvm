@@ -41,6 +41,10 @@ public:
 	virtual MessageQueue *entranceQueue(Scene *scene, const Entrance &entrance, bool fromSave);
 	/** The commands that the copy of the entrance queue gets at its end */
 	virtual void finishEntranceQueue(MessageQueue *copy) {}
+	/** The scene, the interactions and the inventory of the project file */
+	virtual void createSceneFromXml(GameVar *node);
+	virtual void loadInteractionsXml(GameVar *node);
+	virtual void loadInventoryXml(GameVar *node);
 	bool preloadScene(int sceneId, int entranceId) override;
 	bool unloadScene(int sceneId) override;
 	bool updateContent(int counterdiff) override;
