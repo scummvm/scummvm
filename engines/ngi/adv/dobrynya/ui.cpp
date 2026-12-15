@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/debug.h"
 #include "common/savefile.h"
 #include "common/system.h"
 
@@ -27,11 +28,13 @@
 #include "graphics/managed_surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugchannels.h"
 #include "ngi/gfx.h"
 #include "ngi/messages.h"
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/dobrynya/framework.h"
 #include "ngi/adv/dobrynya/ui.h"
 
@@ -402,6 +405,110 @@ void SaveSlot::draw() {
 
 	if (_hovered && _highlight)
 		_highlight->render(_left + _highlightDx, _top + _highlightDy, 0, 0);
+}
+
+// The ids of the authors (gameobj.h)
+enum {
+	SC_COMMON = 300,
+	PIC_PIPE_LOGO = 8391
+};
+
+// logo_ctor (4203F0): a black DIB_8888 picture with the texture alpha
+static void drawCover(const Common::Rect &rect, byte alpha) {
+	Bitmap cover;
+
+	cover._width = rect.width();
+	cover._height = rect.height();
+	cover._type = MKTAG('C', 'B', 0x88, 0x88);
+	cover._dataSize = 4 * cover._width * cover._height;
+	cover._surface = new Graphics::ManagedSurface();
+	cover._surface->create(cover._width, cover._height, Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
+	cover._surface->fillRect(Common::Rect(0, 0, cover._width, cover._height), 0xFF000000);
+	cover.putDib(rect.left, rect.top, Palette(), alpha);
+}
+
+// mainmenu_drawBackground (4201D0)
+void mainmenu_drawBackground() {
+	Popovich::video_clearScreen();
+}
+
+// logo_ctor (4203F0)
+Logo::Logo() {
+	Scene *scene = g_ngi->findScene(SC_COMMON);
+
+	// guard: the original reads the scene without a test
+	_logo = scene ? scene->findPictureObjectById(PIC_PIPE_LOGO, 0) : nullptr;
+}
+
+// logo_init (4205B0)
+bool Logo::init(int counterdiff) {
+	if (!_counter && _alpha == 0xFF)
+		_finished = 1;
+
+	const bool open = _finished == 0;
+
+	if (_counter) {
+		if (_counter != 100)
+			_counter--;
+		else if (_alpha)
+			_alpha -= 3;
+		else
+			_counter = 99;
+	} else {
+		_alpha += 3;
+	}
+
+	g_ngi->setCursor(0);
+
+	if (!_finished)
+		return open;
+
+	// the next movie of the chain (dword_493B08 = +4) is played by its own object
+	ModalVideoPlayer *player = dynamic_cast<ModalVideoPlayer *>(_parentObj);
+
+	g_ngi->_modalObject = _parentObj;
+
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), "intro2.avi");
+
+	// the headless recorder cannot time a video: the flag skipIntro ends it at once
+	if (player && !DebugMan.isDebugChannelEnabled(kDebugSkipIntro))
+		player->play("intro2.avi");
+
+	_finished = 0;
+
+	delete this;
+
+	return true;
+}
+
+// logo_update (420670)
+void Logo::update() {
+	if (_logo)
+		_logo->render();
+
+	drawCover(Common::Rect(215, 160, 215 + 375, 160 + 210), _alpha);
+}
+
+// logo_handleMessage (420690)
+bool Logo::handleMessage(Command *cmd) {
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	switch (cmd->_messageNum) {
+	case kMsgLButtonDown:
+	case kMsgRButtonDown2004:
+		_finished = 1;
+		return true;
+	case kMsgKeyDown:
+		if (cmd->_param == 13 || cmd->_param == 27 || cmd->_param == 32) {
+			_finished = 1;
+			return true;
+		}
+
+		return false;
+	default:
+		return false;
+	}
 }
 
 } // End of namespace Dobrynya

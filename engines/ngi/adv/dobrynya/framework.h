@@ -179,6 +179,10 @@ int rand_range(int a1, int a2);
 // round_float (4504C0): rounds half down
 int round_float(float value);
 
+// ui.cpp, menus.cpp: the menus and dialogs of the exe; the classes are in dobrynya/ui.h
+// mainmenu_drawBackground (4201D0): the frame callback of SC_MAINMENU, a black screen
+void mainmenu_drawBackground();
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI

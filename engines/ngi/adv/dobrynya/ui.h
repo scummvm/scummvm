@@ -168,6 +168,26 @@ private:
 	void loadThumbnail();
 };
 
+// logo (483258, 0x18 bytes): the logo of the studio that fades in and out, then the next movie
+class Logo : public BaseModalObject {
+public:
+	/** +8: finished */
+	int _finished = 0;
+	/** +12: the picture PIC_PIPE_LOGO of the common scene */
+	PictureObject *_logo;
+	/** +20, +22: the alpha of the black cover (375 x 210 at 215, 160) and the counter */
+	byte _alpha = 0xFF;
+	uint16 _counter = 100;
+
+	Logo();
+
+	bool pollEvent() override { return true; }
+	bool handleMessage(Command *cmd) override;
+	bool init(int counterdiff) override;
+	void update() override;
+	void saveload() override {}
+};
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
