@@ -400,6 +400,10 @@ void PSound::setPanAndVolumeByStaticAni(SoundSlot &slot) {
 	if (!slot._buffer)
 		return;
 
+	// 425300 of dobrynya
+	if (g_ngi->_game->panNeedsScene() && !g_ngi->_currentScene)
+		return;
+
 	AniObject *ani = nullptr;
 
 	if ((_flags & kFlagByAni) && slot._aniId && g_ngi->_currentScene)

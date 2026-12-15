@@ -133,6 +133,8 @@ public:
 	virtual Common::String waveFileName(const Common::String &path) { return path; }
 	/** The waves of a scene are in its .nls library (useSoundLibs 47FFF8), not loose files */
 	virtual bool usesSoundLibs();
+	/** The pan and volume of a sound by its animation are not touched without a current scene */
+	virtual bool panNeedsScene() { return false; }
 	/** The fade of a scene: the step of the brightness */
 	virtual int sceneFadeStep() { return 20; }
 
