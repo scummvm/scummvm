@@ -352,6 +352,11 @@ void Scene_loadXmlNode(GameLoader *loader, GameVar *node);
 void InteractionController_loadXml(GameVar *node, InteractionController *controller);
 void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 
+// The reusable classes of the scene objects
+
+// the functions that other code defines
+extern int g_clickOffsetY; // 491F00: nClickOffsetY of the attached grid
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
