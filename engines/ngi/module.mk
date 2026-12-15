@@ -319,6 +319,7 @@ MODULE_OBJS = \
 	adv/dobrynya/scene61.o \
 	adv/dobrynya/scene65.o \
 	adv/dobrynya/scene63.o \
+	adv/dobrynya/scene54.o \
 	adv/dobrynya/scene53.o \
 	adv/dobrynya/scene52.o \
 	adv/dobrynya/scene51.o \
