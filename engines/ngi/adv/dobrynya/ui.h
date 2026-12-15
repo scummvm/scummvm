@@ -188,6 +188,51 @@ public:
 	void saveload() override {}
 };
 
+// CCreditsDialog (4833F8, 0xBB4 bytes): the scrolling text of the credits on SC_CREDITSMENU
+class Credits : public UiScreen {
+public:
+	/** +40: PIC_CREDITS_TEXT */
+	PictureObject *_credits;
+	/** +44, +48 */
+	int _running;
+	int _extra;
+	/** +52, +56, +60, +64 */
+	int _countdown;
+	int _y;
+	int _minY;
+	int _x;
+	/** +72: the sound state that the dtor puts back */
+	void *_musicState;
+
+	Credits();
+	~Credits() override;
+
+	bool init(int counterdiff) override;
+};
+
+// CModalObject (483420, 0x18 bytes): the information card, a picture of the common scene
+class ModalObject : public BaseModalObject {
+public:
+	/** +8 */
+	int _active;
+	/** +12 */
+	PictureObject *_picture;
+	/** +16, +20 */
+	int _pictureId;
+	int _time;
+
+	ModalObject(int pictureId, int time);
+
+	bool pollEvent() override { return true; }
+	bool handleMessage(Command *cmd) override;
+	bool init(int counterdiff) override;
+	void update() override;
+	void saveload() override {}
+
+	// modalObject_setup (422DD0): not the slot, the setup run by the message handler
+	bool initPicture();
+};
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI

@@ -511,6 +511,134 @@ bool Logo::handleMessage(Command *cmd) {
 	}
 }
 
+// The ids of the authors (gameobj.h)
+enum {
+	SC_CREDITSMENU = 907,
+	PIC_CREDITS_TEXT = 8392
+};
+
+// the child of the node MUSIC with the name and the attribute (GameVar_findSubVarByAttrInt 439310)
+static GameVar *findSubVarByAttrInt(GameVar *var, const char *name, const char *attr, int value) {
+	if (!var)
+		return nullptr;
+
+	for (GameVar *child = var->_subVars; child; child = child->_nextVarObj) {
+		if (!scumm_stricmp(child->_varName.c_str(), name) && child->getAttrAsInt(attr) == value)
+			return child;
+	}
+
+	return nullptr;
+}
+
+// credits_ctor (422B50)
+Credits::Credits() {
+	_scene = g_ngi->findScene(SC_CREDITSMENU);
+	_credits = _scene->findPictureObjectById(PIC_CREDITS_TEXT, 0);
+	_running = 1;
+	_extra = 0;
+	_countdown = _credits->getFullSize().y / 2 + 200;
+	_y = 530;
+	_minY = 600 - _credits->getFullSize().y;
+	_x = 194;
+	_credits->setPos(_x, _y);
+	_musicState = Popovich::music_saveState();
+
+	GameVar *music = Popovich::GameLoader_getUserDataVar()->getSubVarByName("MUSIC");
+
+	Popovich::music_load(findSubVarByAttrInt(music, "SCENEMUSIC", "nIdScene", SC_CREDITSMENU));
+}
+
+// credits_dtor (422C80)
+Credits::~Credits() {
+	g_ngi->stopAllSoundStreams();
+	Popovich::music_restoreState(_musicState);
+}
+
+// credits_init (422CF0)
+bool Credits::init(int counterdiff) {
+	if (!_running && !_extra)
+		return false;
+
+	_countdown--;
+
+	if (_countdown < 0)
+		_running = 0;
+
+	_credits->setPos(_x, _y);
+
+	if (_y > -3500)
+		_y -= 2;
+
+	g_ngi->_cursorId = kCursorArrow;
+	g_ngi->setCursor(kCursorArrow);
+	Popovich::music_tick();
+
+	return UiScreen::init(counterdiff);
+}
+
+// modalObject_ctor (422D90)
+ModalObject::ModalObject(int pictureId, int time) {
+	_pictureId = pictureId;
+	_picture = nullptr;
+	_active = 1;
+	_time = time;
+}
+
+// modalObject_setup (422DD0)
+bool ModalObject::initPicture() {
+	if (_pictureId) {
+		Scene *scene = g_ngi->findScene(SC_COMMON);
+
+		if (scene)
+			_picture = scene->findPictureObjectById((int16)_pictureId, 0);
+
+		if (_picture) {
+			const Common::Point size = _picture->getFullSize();
+
+			_picture->setPos(g_ngi->_sceneRect.left + (800 - size.x) / 2, g_ngi->_sceneRect.top + (600 - size.y) / 2);
+		}
+	}
+
+	return _picture != nullptr;
+}
+
+// modalObject_update (422E60)
+void ModalObject::update() {
+	if (!_picture)
+		return;
+
+	// guard: the original reads the current scene without a test
+	if (g_ngi->_currentScene)
+		g_ngi->_currentScene->draw();
+
+	_picture->render();
+}
+
+// modalObject_handleMessage (422E90)
+bool ModalObject::handleMessage(Command *cmd) {
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	if (cmd->_messageNum != kMsgLButtonDown && cmd->_messageNum != kMsgRButtonDown2004)
+		return false;
+
+	_active = 0;
+
+	return true;
+}
+
+// modalObject_init (422EC0)
+bool ModalObject::init(int counterdiff) {
+	if (_time > 0) {
+		_time -= counterdiff;
+
+		if (_time <= 0)
+			_active = 0;
+	}
+
+	return _active;
+}
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
