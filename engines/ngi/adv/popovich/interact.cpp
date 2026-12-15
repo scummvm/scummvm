@@ -78,8 +78,8 @@ Command *newSetFlags(int objectId, int copyId, int flag, bool messageNumZero) {
 // at the position of its statics (CInteraction +24, +28)
 void targetPosition(const Interact *inter, VisibleObject *object, int &x, int &y) {
 	PicAniInfo info;
-
-	object->getPicAniInfo(info);
+	// a grid object has no state to keep, the put-back (444F90) is silent for it
+	const bool kept = object->getPicAniInfo(info);
 
 	AniObject *ani = asAni(object);
 
@@ -91,7 +91,8 @@ void targetPosition(const Interact *inter, VisibleObject *object, int &x, int &y
 	x = inter->_heroOffsetX + object->pivotX();
 	y = heroYOffset + inter->_heroOffsetY + object->pivotY();
 
-	object->setPicAniInfo(info);
+	if (kept)
+		object->setPicAniInfo(info);
 }
 
 } // End of anonymous namespace
