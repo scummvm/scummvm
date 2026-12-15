@@ -336,6 +336,7 @@ protected:		// members
 private:
 	const PARALLACTIONGameDescription *_gameDescription;
 	uint16	_language;
+	uint32	_frameStartTime;
 
 public:
 	Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gameDesc);

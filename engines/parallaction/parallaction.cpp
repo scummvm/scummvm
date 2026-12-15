@@ -44,7 +44,7 @@ uint32		g_globalFlags = 0;
 // private stuff
 
 Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gameDesc) :
-	Engine(syst), _gameDescription(gameDesc), _location(getGameType()),
+	Engine(syst), _gameDescription(gameDesc), _frameStartTime(0), _location(getGameType()),
 	_dialogueMan(nullptr), _rnd("parallaction") {
 	// Setup mixer
 	syncSoundSettings();
@@ -166,7 +166,20 @@ void Parallaction::updateView() {
 
 	_gfx->animatePalette();
 	_gfx->updateScreen();
-	_system->delayMillis(30);
+	if (_gameType != GType_BRA) {
+		_system->delayMillis(30);
+		return;
+	}
+
+	// minimum frame duration, drawing included
+	uint32 frameMillis = 3 * 1000 / 70;	// three retraces of the 70 Hz VGA
+	if (getPlatform() == Common::kPlatformAmiga)
+		frameMillis = 5 * 1000 / 50;	// WaitTOF() until 85 ms have passed: 5 PAL fields
+
+	uint32 elapsed = _system->getMillis() - _frameStartTime;
+	if (elapsed < frameMillis)
+		_system->delayMillis(frameMillis - elapsed);
+	_frameStartTime = _system->getMillis();
 }
 
 void Parallaction::pauseJobs() {
