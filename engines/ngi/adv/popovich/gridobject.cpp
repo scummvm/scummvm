@@ -48,6 +48,14 @@ void GridObject::setPos(int x, int y) {
 // GridObject_loadFromVar (42B4E0)
 bool GridObject::loadFromVar(GameVar *node) {
 	_id = static_cast<int16>(attrInt(node, "id"));
+
+	// GridObject_loadFromVar (42C780): the comment of the editor is the name of the object
+	if (g_ngi->usesEngine2006()) {
+		const char *comment = node ? node->getAttrAsString("szComment") : nullptr;
+
+		_title = comment ? comment : "";
+	}
+
 	const int posY = attrInt(node, "ptPosY");
 	const int posX = attrInt(node, "ptPosX");
 	setPos(posX, posY);
