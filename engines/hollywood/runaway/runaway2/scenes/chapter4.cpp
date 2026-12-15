@@ -474,7 +474,7 @@ void RunawayEngine::startChapterFourAnimation() {
 		if (_animation == 21 && _animationFrame == 0) {
 			footprints = 27;
 			if (flag(kMetArchibald))
-				_audio.playMusic(5);
+				_audio.playMusic(5, true);
 		} else if (_animation == 21 && _animationFrame == 182) {
 			_npcTalking = false;
 			footprints = flag(kMetArchibald) ? 30 : 28;
@@ -504,15 +504,25 @@ void RunawayEngine::startChapterFourAnimation() {
 }
 
 void RunawayEngine::chapterFourCues(uint first, uint last) {
+	static const FootstepCue steps[] = {
+		{kSimonsHouse, 16, 3, -1, 0, {10, 27}},
+		{kSimonsHouse, 24, 3, -1, 0, {21, 204, 207, 219, 225, 230}},
+		{kSimonsHouse, 32, 3, 1100, 519, {12, 27, 70, 75, 79, 125, 179, 184}},
+		{kTower, 21, 3, -1, 0, {8, 14, 22, 29, 35, 41, 47, 184, 190, 221, 229, 234, 241, 248}},
+		{kTowerCabin, 8, 4, 363, 0, {11, 23}},
+		{kTowerCabin, 22, 4, -1, 0, {6, 21, 30, 35, 40}},
+		{kShelter, 24, 5, -1, 0, {50, 57, 63, 69, 75, 87, 91, 94, 97}},
+		{kOutside, 48, 2, -1, 0, {10, 22, 29}},
+		{kOutside, 49, 3, -1, 0, {23}},
+		{kOutside, 56, 3, -1, 0, {25, 33, 40}}
+	};
+	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+	if (_demo)
+		return;
+
 	static const AnimationCue cues[] = {
 		{kSimonsHouse, 14, 17, 30, 1}, {kSimonsHouse, 16, 15, 30, 1},
-		{kSimonsHouse, 16, 10, 8, 4}, {kSimonsHouse, 16, 27, 8, 4},
-		{kSimonsHouse, 24, 21, 8, 4}, {kSimonsHouse, 24, 204, 8, 4}, {kSimonsHouse, 24, 207, 8, 4},
-		{kSimonsHouse, 24, 219, 8, 4}, {kSimonsHouse, 24, 225, 8, 4}, {kSimonsHouse, 24, 230, 8, 4},
 		{kSimonsHouse, 32, 16, 30, 1}, {kSimonsHouse, 32, 99, 44, 1}, {kSimonsHouse, 32, 165, 45, 1},
-		{kSimonsHouse, 32, 12, 8, 4}, {kSimonsHouse, 32, 27, 8, 4},
-		{kSimonsHouse, 32, 70, 8, 4}, {kSimonsHouse, 32, 75, 8, 4}, {kSimonsHouse, 32, 79, 8, 4},
-		{kSimonsHouse, 32, 125, 8, 4}, {kSimonsHouse, 32, 179, 8, 4}, {kSimonsHouse, 32, 184, 8, 4},
 		{kRiver, 12, 9, 56, 4}, {kRiver, 12, 17, 56, 4}, {kRiver, 12, 24, 56, 4},
 		{kRiver, 12, 32, 56, 4}, {kRiver, 12, 39, 56, 4},
 		{kRiver, 10, 7, 56, 4}, {kRiver, 10, 12, 56, 4}, {kRiver, 10, 18, 56, 4}, {kRiver, 10, 32, 56, 4},
@@ -521,31 +531,22 @@ void RunawayEngine::chapterFourCues(uint first, uint last) {
 		{kTower, 13, 149, 71, 1}, {kTower, 13, 194, 72, 1}, {kTower, 13, 222, 73, 1},
 		{kTower, 13, 275, 74, 1}, {kTowerRoof, 14, 19, 75, 1},
 		{kTower, 17, 28, 79, 1}, {kTower, 17, 53, 145, 1},
-		{kTower, 21, 8, 8, 4}, {kTower, 21, 14, 8, 4}, {kTower, 21, 22, 8, 4}, {kTower, 21, 29, 8, 4},
-		{kTower, 21, 35, 8, 4}, {kTower, 21, 41, 8, 4}, {kTower, 21, 47, 8, 4}, {kTower, 21, 184, 8, 4},
-		{kTower, 21, 190, 8, 4}, {kTower, 21, 221, 8, 4}, {kTower, 21, 229, 8, 4}, {kTower, 21, 234, 8, 4},
-		{kTower, 21, 241, 8, 4}, {kTower, 21, 248, 8, 4},
 		{kTower, 23, 4, 76, 1}, {kTower, 23, 46, 78, 1},
 		{kTower, 25, 8, 77, 1}, {kTower, 25, 23, 77, 1}, {kTower, 25, 38, 77, 1},
 		{kTower, 25, 53, 77, 1}, {kTower, 25, 68, 77, 1},
-		{kTowerCabin, 8, 11, 12, 4}, {kTowerCabin, 8, 23, 12, 4},
 		{kTowerCabin, 10, 9, 80, 1}, {kTowerCabin, 12, 14, 62, 1},
-		{kTowerCabin, 22, 6, 12, 4}, {kTowerCabin, 22, 20, 62, 1}, {kTowerCabin, 22, 21, 12, 4},
-		{kTowerCabin, 22, 30, 12, 4}, {kTowerCabin, 22, 35, 12, 4}, {kTowerCabin, 22, 40, 12, 4},
+		{kTowerCabin, 22, 20, 62, 1},
 		{kShelter, 16, 165, 3, 3}, {kShelter, 16, 169, 3, 3},
 		{kShelter, 20, 10, 150, 1}, {kShelter, 20, 39, 151, 1}, {kShelter, 20, 46, 150, 1},
 		{kShelter, 20, 51, 151, 1}, {kShelter, 20, 58, 150, 1}, {kShelter, 20, 60, 50, 1},
 		{kShelter, 18, 106, 125, 4}, {kShelter, 18, 109, 125, 4}, {kShelter, 18, 112, 125, 4},
 		{kShelter, 18, 116, 125, 4}, {kShelter, 18, 119, 125, 4}, {kShelter, 18, 122, 125, 4},
 		{kShelter, 18, 124, 125, 4}, {kShelter, 24, 33, 152, 1},
-		{kShelter, 24, 50, 16, 4}, {kShelter, 24, 57, 16, 4}, {kShelter, 24, 63, 16, 4},
-		{kShelter, 24, 69, 16, 4}, {kShelter, 24, 75, 16, 4}, {kShelter, 24, 87, 16, 4},
-		{kShelter, 24, 91, 16, 4}, {kShelter, 24, 94, 16, 4}, {kShelter, 24, 97, 16, 4},
 		{kOutside, 18, 9, 90, 1}, {kOutside, 18, 52, 91, 1},
 		{kOutside, 16, 0, 92, 1}, {kOutside, 16, 30, 93, 1},
 		{kOutside, 20, 15, 106, 1}, {kOutside, 20, 112, 100, 1},
 		{kOutside, 45, 8, 101, 1}, {kOutside, 46, 26, 103, 1}, {kOutside, 47, 25, 102, 1},
-		{kOutside, 56, 16, 155, 1}, {kOutside, 56, 25, 8, 4}, {kOutside, 56, 33, 8, 4}, {kOutside, 56, 40, 8, 4},
+		{kOutside, 56, 16, 155, 1},
 		{kLake, 6, 15, 162, 2}, {kLake, 6, 30, 162, 2}, {kLake, 6, 45, 162, 2},
 		{kLake, 6, 60, 162, 2}, {kLake, 6, 72, 162, 2}, {kLake, 6, 222, 162, 2},
 		{kLake, 6, 232, 162, 2}, {kLake, 6, 242, 162, 2}, {kLake, 6, 256, 162, 2},
@@ -556,21 +557,25 @@ void RunawayEngine::chapterFourCues(uint first, uint last) {
 	};
 	if (_room->id == kOutside) {
 		if (_animation == 56 && first <= 16 && last >= 16)
-			_audio.playAmbientEffect(158);
+			_audio.playEffect(158);
 		if (_animation == 56 && last == 80)
 			_overlay = 40;
 		if (_animation == 52) {
 			static const AnimationCue pull[] = {{kOutside, 52, 16, 155, 1}, {kOutside, 52, 18, 155, 1}};
 			static const AnimationCue tow[] = {
-				{kOutside, 52, 14, 157, 1}, {kOutside, 52, 22, 159, 1}, {kOutside, 52, 33, 8, 4},
-				{kOutside, 52, 39, 8, 4}, {kOutside, 52, 45, 8, 4}, {kOutside, 52, 55, 8, 4},
-				{kOutside, 52, 64, 8, 4}, {kOutside, 52, 71, 0, 4}, {kOutside, 52, 76, 156, 1},
-				{kOutside, 52, 78, 0, 4}, {kOutside, 52, 87, 8, 4}, {kOutside, 52, 92, 8, 4}
+				{kOutside, 52, 14, 157, 1}, {kOutside, 52, 22, 159, 1},
+				{kOutside, 52, 76, 156, 1}
 			};
-			if (flag(kFixedTruck))
+			if (flag(kFixedTruck)) {
+				static const FootstepCue towSteps[] = {
+					{kOutside, 52, 3, -1, 0, {33, 39, 45, 55, 64, 87, 92}},
+					{kOutside, 52, 1, -1, 0, {71, 78}}
+				};
+				playFootstepCues(towSteps, ARRAYSIZE(towSteps), first, last);
 				playAnimationCues(tow, ARRAYSIZE(tow), first, last);
-			else
+			} else {
 				playAnimationCues(pull, ARRAYSIZE(pull), first, last);
+			}
 		}
 	}
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
@@ -587,7 +592,7 @@ bool RunawayEngine::playChapterFourMovie(uint number) {
 		Cutscene scene(*this);
 		result = scene.chapterFourMovie(number) || scene.skipped();
 	}
-	_audio.roomSound(_room->id);
+	_audio.roomSound();
 	return result;
 #else
 	return false;
@@ -636,8 +641,10 @@ bool RunawayEngine::Cutscene::chapterFourMovie(uint number) {
 		if (!openMovie("B64.001") || !openFaces("B64.000") || !play(1, 448, cues, ARRAYSIZE(cues)) ||
 				!closeUp(449, 4, 0) || !play(460, 584))
 			return false;
-		for (int i = 0; i < 5 && playing(); ++i) {
-			effect(16 + _vm.randomVariant(4));
+		static const int x[] = {40, 30, 10, 0, -10};
+		wait(100);
+		for (uint i = 0; i < ARRAYSIZE(x) && playing(); ++i) {
+			_audio.playFootstep(5, x[i], 20 + i * 10);
 			wait(i == 4 ? 200 : 500);
 		}
 		return play(585, 700);

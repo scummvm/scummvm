@@ -123,7 +123,7 @@ void playGuitar(RunawayEngine &vm, bool bottle) {
 		vm.say(6, played ? 8 : 12);
 		vm.animate(22, 0, 43);
 		vm.effect(63);
-		vm.ambientEffect(86);
+		vm.effect(86);
 		vm.animate(vm.has(kBambooMat) || vm.flag(kDeliveredMat) ? 20 : 6, 19, 0);
 		if (!vm.flag(kTriedLamp))
 			vm.effect(87);

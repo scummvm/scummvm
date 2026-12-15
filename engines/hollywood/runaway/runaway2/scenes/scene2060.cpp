@@ -351,7 +351,7 @@ void RunawayEngine::advanceJoshua() {
 		break;
 	case 43:
 		_npcFrame = randomVariant(3) ? 39 : 47;
-		_audio.playAmbientEffect(120);
+		_audio.playEffect(120);
 		break;
 	case 63:
 		if (!_npcTalking)

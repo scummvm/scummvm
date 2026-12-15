@@ -261,6 +261,7 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/ending.o \
 	runaway/runaway2/saveload.o \
 	runaway/runaway2/scenes/scene.o \
+	runaway/runaway2/scenes/sound.o \
 	runaway/runaway2/scenes/chapter1.o \
 	runaway/runaway2/scenes/chapter3.o \
 	runaway/runaway2/scenes/chapter4.o \

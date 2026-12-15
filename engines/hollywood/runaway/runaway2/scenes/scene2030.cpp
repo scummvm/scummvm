@@ -363,7 +363,7 @@ void RunawayEngine::advanceRiver() {
 	if (_overlayFrame && !flag(kCaughtSalmon)) {
 		switch (_overlayFrame) {
 		case 12: case 16: case 20: case 22: case 26: case 32: case 37: case 42: case 46: case 50:
-			_audio.playAmbientEffect(47 + randomVariant(3));
+			_audio.playEffect(47 + randomVariant(3));
 			break;
 		default:
 			break;
@@ -376,17 +376,17 @@ void RunawayEngine::advanceBear() {
 	const uint frame = _npcFrame;
 	const int x = _position.x;
 	switch (frame) {
-	case 0: case 175: _audio.playAmbientEffect(19); break;
+	case 0: case 175: _audio.playEffect(19); break;
 	case 16: case 27: case 32: case 37: case 45: case 47: case 56:
-		_audio.playAmbientEffect(56 + randomVariant(4));
+		_audio.playEffect(56 + randomVariant(4));
 		break;
 	case 258: case 352:
 		_splashFrame = 1;
-		_audio.playAmbientEffect(53);
+		_audio.playEffect(53);
 		break;
-	case 317: _audio.playAmbientEffect(18); break;
-	case 385: _audio.playAmbientEffect(142); break;
-	case 410: _audio.playAmbientEffect(143 + randomVariant(2)); break;
+	case 317: _audio.playEffect(18); break;
+	case 385: _audio.playEffect(142); break;
+	case 410: _audio.playEffect(143 + randomVariant(2)); break;
 	default: break;
 	}
 

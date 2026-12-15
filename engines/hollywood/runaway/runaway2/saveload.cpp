@@ -153,6 +153,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	_items = Common::move(items);
 	_position = position;
 	_camera = camera;
+	updateListener();
 	_facing = facing;
 	_inventory = inventory != 0;
 	_selected = selected;

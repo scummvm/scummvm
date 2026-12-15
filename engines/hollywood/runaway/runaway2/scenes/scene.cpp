@@ -442,11 +442,12 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();
-	_audio.setChapter(chapter);
+	_audio.setRoom(chapter, *_room, entry);
 	if (((entry != 2061 || !_demo) && entry != 1103) || restore)
-		_audio.roomSound(_demo && entry == 2062 ? 0 : _room->id);
+		_audio.roomSound();
 	if (!restore)
 		enter(entry);
+	updateListener();
 	unlockChapter(chapter);
 	debugC(1, kDebugScene, "Runaway 2: entered scene %u", entry);
 	return true;

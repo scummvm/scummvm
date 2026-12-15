@@ -153,7 +153,7 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 		_position = Common::Point(1108, 519);
 		_facing = 7;
 		movie(11);
-		ambientEffect(43);
+		effect(43);
 		animate(16, 12, 31);
 		setPosition(1108, 519, 7);
 		reply(3);
@@ -234,7 +234,7 @@ void RunawayEngine::advanceHouseCamera() {
 
 	if (_npcHold) {
 		if (_npcFrame == 51)
-			_audio.playAmbientEffect(32);
+			_audio.playEffect(32);
 		if (_npcFrame < 73)
 			++_npcFrame;
 	} else {
@@ -243,7 +243,7 @@ void RunawayEngine::advanceHouseCamera() {
 		else if (!_npcFrame)
 			_npcDirection = 1;
 		if (_npcFrame == 40 && _npcDirection < 0)
-			_audio.playAmbientEffect(31);
+			_audio.playEffect(31);
 		_npcFrame += _npcDirection;
 	}
 }

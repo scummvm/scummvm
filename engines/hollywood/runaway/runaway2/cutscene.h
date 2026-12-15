@@ -95,7 +95,6 @@ private:
 	bool village();
 	bool beach(bool second);
 	bool cliff();
-	void footstep(uint first);
 
 	RunawayEngine &_vm;
 	Graphics::ManagedSurface &_screen;
@@ -106,7 +105,7 @@ private:
 	byte _color = 0;
 	const char *_musicBank = "RESOURCE.M01";
 	const char *_effectsBank = "RESOURCE.S01";
-	SoundChannel _music, _ambient, _effect, _loop, _steps, _surf;
+	SoundChannel _music, _ambient, _effect, _loop, _surf;
 	Video::BinkDecoder _movie, _faces;
 	Common::String _clip;
 	const Face *_poses = nullptr;

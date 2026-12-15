@@ -527,7 +527,7 @@ void RunawayEngine::advanceHound() {
 	} else if (_heldAnimation == 8 && _heldFrame == 25) {
 		_overlayFrame = _overlayFrame < 26 || _overlayFrame == 47 ? 27 : _overlayFrame + 1;
 		if (!randomVariant(20))
-			_audio.playAmbientEffect(163 + randomVariant(3));
+			_audio.playEffect(163 + randomVariant(3));
 	}
 
 	if (_animation == 11 && _animationFrame >= 53 && _animationFrame < 143)
@@ -544,7 +544,7 @@ void RunawayEngine::advanceHound() {
 	} else {
 		// He reads three lines before turning the page.
 		if (!_npcFrame && !_npcHold)
-			_audio.playAmbientEffect(20 + randomVariant(9));
+			_audio.playEffect(20 + randomVariant(9));
 		if (_npcHold == 3) {
 			if (_npcFrame == 7)
 				_npcDirection = -1;

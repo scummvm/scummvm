@@ -34,7 +34,7 @@ bool RunawayEngine::playYachtMovie(uint number) {
 		Cutscene scene(*this);
 		result = scene.yachtMovie(number) || scene.skipped();
 	}
-	_audio.roomSound(_room->id);
+	_audio.roomSound();
 	return result;
 #else
 	return false;

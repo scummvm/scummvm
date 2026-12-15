@@ -24,17 +24,22 @@
 
 #include "common/array.h"
 #include "common/file.h"
+#include "common/random.h"
 #include "common/ustr.h"
 #include "hollywood/sound.h"
 
 namespace Hollywood {
 namespace Runaway2 {
 
+struct Room;
+
 class RunawayAudio {
 public:
-	explicit RunawayAudio(Audio::Mixer *mixer) : _mixer(mixer) {}
+	RunawayAudio(Audio::Mixer *mixer, Common::RandomSource &random) : _mixer(mixer), _random(random) {}
 	bool load();
-	void setChapter(uint chapter);
+	void setRoom(uint chapter, const Room &room, uint entry);
+	void setListenerPosition(Common::Point listener);
+	void update(uint elapsed);
 	int findLine(uint32 id) const;
 	uint32 lineId(uint index) const { return index < _ids.size() ? _ids[index] : 0; }
 	bool readLine(uint index, Common::U32String &subtitle);
@@ -43,27 +48,67 @@ public:
 	byte faceFrame(uint32 elapsed, bool eyes) const;
 	uint32 lineDuration() const { return _lineDuration; }
 	void stopRoomSound();
-	bool speaking() const { return _speech.isPlaying(); }
-	void stopSpeech() { _speech.stop(); }
-	void playMusic(uint index);
+	bool speaking() const { return _speech.channel.isPlaying(); }
+	void stopSpeech() { _speech.channel.stop(); }
+	void playMusic(uint index, bool loop = false);
 	void playEffect(uint index);
-	void playInventorySound(uint index) { playMenuSample(index, Audio::Mixer::kSFXSoundType, _effect, 160); }
-	void playAmbientEffect(uint index);
+	void playAt(uint sample, int x, int y, int z, byte volume);
+	void playFootstep(byte surface, int x) { playFootstep(surface, x, _listener.y); }
+	void playFootstep(byte surface, int x, int y);
+	void playInventorySound(uint index) { playMenuSample(index, Audio::Mixer::kSFXSoundType, _interface, 160); }
 	uint32 playMenuSample(uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false);
-	void roomSound(uint room);
-	void stopEffect() { _effect.stop(); }
+	void roomSound();
+	void stopEffects();
 
-	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false, uint startMs = 0);
+	uint32 play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop = false, uint startMs = 0,
+		const Common::Point *position = nullptr);
 
 private:
+	struct Effect {
+		SoundChannel channel;
+		int x, y, z;
+		byte volume = 0;
+		Common::Point project(Common::Point listener, byte &level) const;
+		void update(Common::Point listener);
+	};
+	struct Ambience {
+		SoundChannel channel;
+		int sample = -1;
+	};
+	struct Music {
+		SoundChannel channel;
+		int first = -1, track = -1;
+		uint count = 0, delay = 0;
+		byte volume = 0;
+		void suspend();
+	};
+	uint32 playAt(Effect &effect, const char *archive, uint sample, int x, int y, int z, byte volume,
+		Audio::Mixer::SoundType type = Audio::Mixer::kSFXSoundType);
+	uint32 playSpeech(uint index);
+	void randomEffect();
+	void ambience(uint channel, int sample, byte volume);
+	void selectMusic(int first, uint count, bool loop, uint fade, uint start = 0);
+	void startMusic(int track, byte volume, bool loop, uint start);
+	void updateMusic(uint elapsed);
+
 	Audio::Mixer *_mixer;
+	Common::RandomSource &_random;
+	const Room *_room = nullptr;
+	uint _entry = 0;
 	uint _chapter = 1;
-	int _musicTrack = -1;
+	Common::Point _listener;
+	Effect _effects[10], _footsteps[14 * 4];
+	int _lastStep = -1;
+	uint _ambientTick = 0;
+	Ambience _ambience[2];
+	Music _music[2];
+	uint _musicChannel = 0, _fadeTime = 0, _fadeDuration = 0;
 	uint32 _lineDuration = 0;
 	Common::File _text, _lipSync;
 	Common::Array<uint32> _ids;
 	Common::Array<byte> _mouth, _eyes;
-	SoundChannel _speech, _music, _effect, _ambience, _ambientEffect;
+	Effect _speech;
+	SoundChannel _interface;
 };
 
 } // End of namespace Runaway2

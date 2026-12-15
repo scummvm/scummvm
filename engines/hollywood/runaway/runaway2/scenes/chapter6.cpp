@@ -40,6 +40,21 @@ void RunawayEngine::enterChapterSix(uint entry) {
 }
 
 void RunawayEngine::chapterSixCues(uint first, uint last) {
+	static const FootstepCue steps[] = {
+		{kBalcony, 40, 5, 512, 0, {20, 44, 290, 291}},
+		{kPassage, 27, 5, 600, 150, {75}},
+		{kPassage, 15, 5, 100, 150, {6, 12, 18, 24, 27}},
+		{kPassage, 15, 5, 400, 150, {42, 50, 57, 63, 67}},
+		{kTreasure, 5, 14, -1, 0, {5, 10, 15}},
+		{kTreasure, 6, 14, -1, 0, {5, 9, 13, 17, 21, 25, 29, 32, 36, 41, 45, 49, 53, 57, 61, 65, 68}},
+		{kTreasure, 8, 14, -1, 0, {5, 9, 13, 17, 21, 25, 29, 32, 36, 41, 45, 49, 53, 57, 61, 65, 68, 72}},
+		{kTreasure, 9, 14, -1, 0, {5, 10, 15}},
+		{kTreasure, 11, 14, -1, 0, {5, 9, 13, 17, 21, 25, 29, 32, 36, 41, 45, 49, 53, 57, 61, 65, 68}},
+		{kTreasure, 14, 14, -1, 0, {5, 9, 13, 17, 21, 25, 29, 32, 36, 41, 45, 49, 53, 57, 61, 65, 68}},
+		{kTreasure, 15, 14, -1, 0, {5, 9, 13}}
+	};
+	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
 	static const AnimationCue cues[] = {
 		{kCabin, 18, 13, 37, 1}, {kCabin, 18, 45, 38, 1},
 		{kCabin, 22, 49, 128, 1}, {kCabin, 23, 38, 34, 3},

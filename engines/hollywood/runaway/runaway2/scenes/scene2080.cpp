@@ -404,10 +404,10 @@ void RunawayEngine::wazowskiCues(uint first, uint last) {
 		203, 210, 217, 224, 231, 238, 245, 250, 278, 284, 290, 295};
 	for (uint frame : footsteps) {
 		if (first <= frame && frame <= last)
-			_audio.playAmbientEffect(8 + randomVariant(4));
+			animationFootstep(3, 47, frame);
 	}
 	if (first <= 28 && last >= 28)
-		_audio.playAmbientEffect(117);
+		_audio.playEffect(117);
 	// The separate equipment animations continue after Wazowski leaves the screen.
 	if ((first <= 1 && last >= 1) || (first <= 216 && last >= 216)) {
 		_overlay = first <= 1 ? 49 : 50;
@@ -422,9 +422,9 @@ void RunawayEngine::advanceWazowski() {
 		_overlayFrame = 0;
 	}
 	if (frame == 30 || frame == 38 || frame == 66 || frame == 125 || frame == 163 || frame == 168 || frame == 235 || frame == 240)
-		_audio.playAmbientEffect(8 + randomVariant(4));
+		animationFootstep(3, 45, frame);
 	if (frame == 78)
-		_audio.playAmbientEffect(108 + randomVariant(3));
+		_audio.playEffect(108 + randomVariant(3));
 	switch (frame) {
 	case 0: {
 		const uint choice = randomVariant(100);

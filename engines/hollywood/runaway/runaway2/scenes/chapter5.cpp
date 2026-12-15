@@ -209,11 +209,11 @@ void RunawayEngine::advanceChapterFive() {
 	case kFlashback:
 		if ((_animation == 10 || _overlayFrame) && _overlayFrame < 340) {
 			switch (++_overlayFrame) {
-			case 1: _audio.playAmbientEffect(40); break;
+			case 1: _audio.playEffect(40); break;
 			case 122: _audio.playEffect(44); break;
 			case 230: _audio.playEffect(41); break;
 			case 339:
-				_audio.playAmbientEffect(43);
+				_audio.playEffect(43);
 				_audio.playEffect(42);
 				break;
 			}
@@ -253,19 +253,29 @@ void RunawayEngine::advanceYachtDoor() {
 	const uint lock = hall ? 130 : 91;
 	const uint last = hall ? 163 : 125;
 	const uint sample = hall || (_room->id == kStairwell && _overlay == 5) ? 50 : 51;
+	// Each hatch uses the same motor and wheel samples.
+	const auto playDoor = [&](uint sound) {
+		const byte volume = sound >= 52 ? 102 : 153;
+		if (hall)
+			_audio.playAt(sound, 1453, 100, 435, volume);
+		else if (_room->id == kStairwell)
+			_audio.playAt(sound, _overlay == 5 ? 718 : 275, 100, _overlay == 5 ? 332 : 440, volume);
+		else
+			_audio.playAt(sound, 159, 100, 255, volume);
+	};
 	for (uint i = 0; i < 2 && _doorDirection; ++i) {
 		if (_doorDirection > 0) {
 			if (_overlayFrame == 2)
-				_audio.playEffect(sample);
+				playDoor(sample);
 			if (_overlayFrame == wheel)
-				_audio.playEffect(54 + randomVariant(2));
+				playDoor(54 + randomVariant(2));
 			if (hall && _overlayFrame == 40)
 				_overlayFrame = wheel;
 			else if (++_overlayFrame == open)
 				_doorDirection = 0;
 		} else if (_overlayFrame >= lock) {
 			if (_overlayFrame == lock)
-				_audio.playEffect(sample);
+				playDoor(sample);
 			if (_overlayFrame == last) {
 				_overlayFrame = hall ? 40 : 0;
 				if (!hall)
@@ -275,11 +285,11 @@ void RunawayEngine::advanceYachtDoor() {
 			}
 		} else {
 			if (_overlayFrame == open)
-				_audio.playEffect(54 + randomVariant(2));
+				playDoor(54 + randomVariant(2));
 			if (!--_overlayFrame) {
 				_doorDirection = 0;
 			} else if (_overlayFrame == wheel) {
-				_audio.playEffect(52);
+				playDoor(52);
 				_overlayFrame = lock;
 			}
 		}
@@ -291,95 +301,94 @@ void RunawayEngine::chapterFiveCues(uint first, uint last) {
 	if (_reverseAnimation && !(_room->id == kTank && _animation == 27))
 		return;
 
+	static const FootstepCue steps[] = {
+		{kFlashback, 4, 9, 0, 0, {1, 7, 13, 20}},
+		{kFlashback, 6, 9, 0, 100, {2, 6, 9, 12, 15, 19, 23, 26, 30, 33, 37, 40, 43, 47, 51, 54, 58, 62}},
+		{kSeaLock, 21, 7, -1, 0, {201, 207, 213}},
+		{kWheelhouse, 12, 10, 552, 100, {6, 12, 18, 24, 29}},
+		{kWheelhouse, 14, 10, 552, 100, {66, 72, 76}},
+		{kWheelhouse, 22, 10, 662, 100, {66, 70, 88, 93}},
+		{kWheelhouse, 24, 10, 662, 100, {29, 43}},
+		{kDeck, 7, 5, 900, 80, {5, 11, 18}},
+		{kDeck, 9, 5, 900, 80, {7, 12, 18, 21}},
+		{kHallway, 13, 10, 541, 100, {5, 10, 23}},
+		{kHallway, 15, 10, 541, 100, {6, 12, 16}},
+		{kHallway, 20, 10, 1453, 100, {5, 10, 15}},
+		{kHallway, 22, 10, 1453, 100, {38, 55, 61}},
+		{kHallway, 24, 10, -1, 0, {2, 15, 32, 142, 149, 186, 285}},
+		{kHallway, 28, 10, -1, 0, {8, 15, 20, 26, 31, 36, 43}},
+		{kHallway, 28, 2, -1, 0, {49, 56, 62}},
+		{kHallway, 30, 10, 1400, 100, {1, 8}},
+		{kHallway, 30, 2, 1400, 100, {14, 21, 28, 36}},
+		{kStairwell, 15, 2, 877, 10, {89, 93}},
+		{kStairwell, 17, 2, 777, 100, {7, 15, 19, 36, 54}},
+		{kStairwell, 19, 2, 777, 100, {2, 7}},
+		{kStairwell, 25, 2, 777, 100, {6, 12}},
+		{kStairwell, 25, 12, 777, 100, {18, 24, 30}},
+		{kStairwell, 27, 2, 275, 100, {51, 59}},
+		{kStairwell, 29, 12, 718, 100, {5, 42, 48}},
+		{kStairwell, 29, 2, 718, 100, {54, 65, 72}},
+		{kStairwell, 31, 2, 777, 100, {3, 9, 15}},
+		{kStairwell, 31, 12, 777, 100, {21, 27}},
+		{kStairwell, 33, 2, 541, 100, {0, 6}},
+		{kStairwell, 35, 2, 718, 100, {1, 6}},
+		{kTank, 21, 2, 305, 100, {8, 14, 21, 27, 34, 39, 46, 52, 57, 61}},
+		{kTank, 26, 2, 1422, 80, {5, 58, 61}},
+		{kTank, 27, 2, 590, 80, {7, 12, 19, 26, 34, 42, 50, 57, 62}},
+		{kTank, 28, 2, 1422, 80, {26, 68, 89, 93}},
+		{kTank, 31, 2, 305, 100, {4, 11, 16, 22, 28, 34, 43, 48, 56, 62, 68, 74, 79, 85, 92}},
+		{kTank, 32, 2, 305, 100, {1, 8, 15, 18}},
+		{kTank, 33, 2, 305, 100, {7, 14, 20, 27, 33, 39, 46}},
+		{kTank, 46, 2, 590, 80, {5, 12, 22, 31, 39, 49, 56, 61, 65, 80, 98, 102, 117}},
+		{kTank, 46, 5, 400, 80, {123, 131, 139, 144}},
+		{kTank, 47, 2, 1422, 80, {13, 19}},
+		{kTank, 51, 2, 620, 80, {43, 50, 73, 74, 92, 102, 122, 170, 171}},
+		{kTank, 51, 5, 620, 80, {102, 126, 134, 141, 146}}
+	};
+	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
 	static const AnimationCue cues[] = {
-		{kFlashback, 4, 1, 32, 4}, {kFlashback, 4, 7, 32, 4}, {kFlashback, 4, 13, 32, 4}, {kFlashback, 4, 20, 32, 4},
-		{kFlashback, 6, 2, 32, 4}, {kFlashback, 6, 6, 32, 4}, {kFlashback, 6, 9, 32, 4}, {kFlashback, 6, 12, 32, 4},
-		{kFlashback, 6, 15, 32, 4}, {kFlashback, 6, 19, 32, 4}, {kFlashback, 6, 23, 32, 4}, {kFlashback, 6, 26, 32, 4},
-		{kFlashback, 6, 30, 32, 4}, {kFlashback, 6, 33, 32, 4}, {kFlashback, 6, 37, 32, 4}, {kFlashback, 6, 40, 32, 4},
-		{kFlashback, 6, 43, 32, 4}, {kFlashback, 6, 47, 32, 4}, {kFlashback, 6, 51, 32, 4}, {kFlashback, 6, 54, 32, 4},
-		{kFlashback, 6, 58, 32, 4}, {kFlashback, 6, 62, 32, 4},
-		{kSeaLock, 21, 178, 153, 1}, {kSeaLock, 21, 196, 154, 1}, {kSeaLock, 21, 201, 24, 4},
-		{kSeaLock, 21, 207, 24, 4}, {kSeaLock, 21, 213, 24, 4}, {kSeaLock, 25, 57, 152, 1},
+		{kSeaLock, 21, 178, 153, 1}, {kSeaLock, 21, 196, 154, 1},
+		{kSeaLock, 25, 57, 152, 1},
 		{kSeaLock, 43, 40, 105, 1}, {kSeaLock, 43, 42, 105, 1}, {kSeaLock, 43, 89, 107, 1},
 		{kSeaLock, 43, 90, 106, 1}, {kSeaLock, 43, 153, 109, 1}, {kSeaLock, 43, 165, 108, 1},
 		{kSeaLock, 45, 8, 157, 2}, {kSeaLock, 45, 18, 157, 2}, {kSeaLock, 45, 25, 157, 2},
 		{kSeaLock, 45, 33, 157, 2}, {kSeaLock, 45, 42, 157, 2}, {kSeaLock, 45, 52, 157, 2},
 		{kSeaLock, 45, 70, 157, 2}, {kSeaLock, 45, 78, 157, 2}, {kSeaLock, 45, 86, 157, 2},
-		{kWheelhouse, 12, 6, 36, 4}, {kWheelhouse, 12, 12, 36, 4}, {kWheelhouse, 12, 18, 36, 4},
-		{kWheelhouse, 12, 24, 36, 4}, {kWheelhouse, 12, 29, 36, 4}, {kWheelhouse, 12, 33, 133, 1},
+		{kWheelhouse, 12, 33, 133, 1},
 		{kWheelhouse, 12, 56, 134, 1}, {kWheelhouse, 12, 74, 132, 1},
 		{kWheelhouse, 14, 2, 132, 1}, {kWheelhouse, 14, 6, 134, 1}, {kWheelhouse, 14, 10, 133, 1},
-		{kWheelhouse, 14, 66, 36, 4}, {kWheelhouse, 14, 72, 36, 4}, {kWheelhouse, 14, 76, 36, 4},
-		{kWheelhouse, 22, 66, 36, 4}, {kWheelhouse, 22, 70, 36, 4}, {kWheelhouse, 22, 88, 36, 4},
-		{kWheelhouse, 22, 93, 36, 4}, {kWheelhouse, 24, 29, 36, 4}, {kWheelhouse, 24, 43, 36, 4},
 		{kWheelhouse, 24, 44, 139, 1},
-		{kDeck, 7, 5, 16, 4}, {kDeck, 7, 11, 16, 4}, {kDeck, 7, 18, 16, 4}, {kDeck, 9, 7, 16, 4},
-		{kDeck, 9, 12, 16, 4}, {kDeck, 9, 18, 16, 4}, {kDeck, 9, 21, 16, 4},
-		{kHallway, 13, 5, 36, 4}, {kHallway, 13, 10, 36, 4}, {kHallway, 13, 14, 32, 1},
-		{kHallway, 13, 19, 33, 1}, {kHallway, 13, 23, 36, 4}, {kHallway, 13, 33, 34, 1},
-		{kHallway, 13, 41, 35, 1}, {kHallway, 13, 46, 34, 1}, {kHallway, 15, 6, 36, 4},
-		{kHallway, 15, 12, 36, 4}, {kHallway, 15, 16, 36, 4}, {kHallway, 20, 5, 36, 4},
-		{kHallway, 20, 10, 36, 4}, {kHallway, 20, 15, 36, 4}, {kHallway, 22, 8, 25, 1},
+		{kHallway, 13, 14, 32, 1},
+		{kHallway, 13, 19, 33, 1}, {kHallway, 13, 33, 34, 1},
+		{kHallway, 13, 41, 35, 1}, {kHallway, 13, 46, 34, 1},
+		{kHallway, 22, 8, 25, 1},
 		{kHallway, 22, 14, 26, 1}, {kHallway, 22, 20, 27, 1}, {kHallway, 22, 26, 28, 1},
-		{kHallway, 22, 32, 29, 1}, {kHallway, 22, 38, 36, 4}, {kHallway, 22, 55, 36, 4},
-		{kHallway, 22, 61, 36, 4},
-		{kHallway, 24, 2, 36, 4}, {kHallway, 24, 15, 36, 4}, {kHallway, 24, 32, 36, 4},
+		{kHallway, 22, 32, 29, 1},
 		{kHallway, 24, 54, 140, 1}, {kHallway, 24, 68, 144, 1}, {kHallway, 24, 112, 141, 1},
-		{kHallway, 24, 135, 142, 1}, {kHallway, 24, 142, 36, 4}, {kHallway, 24, 149, 36, 4},
-		{kHallway, 24, 165, 143, 1}, {kHallway, 24, 186, 36, 4}, {kHallway, 24, 285, 36, 4},
-		{kHallway, 28, 8, 36, 4}, {kHallway, 28, 15, 36, 4}, {kHallway, 28, 20, 36, 4},
-		{kHallway, 28, 26, 36, 4}, {kHallway, 28, 31, 36, 4}, {kHallway, 28, 36, 36, 4},
-		{kHallway, 28, 43, 36, 4}, {kHallway, 28, 49, 4, 4}, {kHallway, 28, 56, 4, 4},
-		{kHallway, 28, 62, 4, 4}, {kHallway, 30, 1, 36, 4}, {kHallway, 30, 8, 36, 4},
-		{kHallway, 30, 14, 4, 4}, {kHallway, 30, 21, 4, 4}, {kHallway, 30, 28, 4, 4},
-		{kHallway, 30, 36, 4, 4},
-		{kStairwell, 15, 89, 4, 4}, {kStairwell, 15, 93, 4, 4}, {kStairwell, 17, 7, 4, 4},
-		{kStairwell, 17, 15, 4, 4}, {kStairwell, 17, 19, 4, 4}, {kStairwell, 17, 36, 4, 4},
-		{kStairwell, 17, 54, 4, 4}, {kStairwell, 19, 2, 4, 4}, {kStairwell, 19, 7, 4, 4},
-		{kStairwell, 25, 6, 4, 4}, {kStairwell, 25, 12, 4, 4}, {kStairwell, 25, 18, 44, 4},
-		{kStairwell, 25, 24, 44, 4}, {kStairwell, 25, 30, 44, 4}, {kStairwell, 27, 7, 25, 1},
+		{kHallway, 24, 135, 142, 1},
+		{kHallway, 24, 165, 143, 1},
+		{kStairwell, 27, 7, 25, 1},
 		{kStairwell, 27, 13, 26, 1}, {kStairwell, 27, 18, 27, 1}, {kStairwell, 27, 23, 28, 1},
-		{kStairwell, 27, 31, 29, 1}, {kStairwell, 27, 51, 4, 4}, {kStairwell, 27, 59, 4, 4},
-		{kStairwell, 29, 5, 44, 4}, {kStairwell, 29, 9, 25, 1}, {kStairwell, 29, 13, 26, 1},
+		{kStairwell, 27, 31, 29, 1},
+		{kStairwell, 29, 9, 25, 1}, {kStairwell, 29, 13, 26, 1},
 		{kStairwell, 29, 18, 27, 1}, {kStairwell, 29, 23, 28, 1}, {kStairwell, 29, 27, 29, 1},
-		{kStairwell, 29, 42, 44, 4}, {kStairwell, 29, 48, 44, 4}, {kStairwell, 29, 54, 4, 4},
-		{kStairwell, 29, 65, 4, 4}, {kStairwell, 29, 72, 4, 4}, {kStairwell, 31, 3, 4, 4},
-		{kStairwell, 31, 9, 4, 4}, {kStairwell, 31, 15, 4, 4}, {kStairwell, 31, 21, 44, 4},
-		{kStairwell, 31, 27, 44, 4}, {kStairwell, 33, 0, 4, 4}, {kStairwell, 33, 6, 4, 4},
-		{kStairwell, 35, 1, 4, 4}, {kStairwell, 35, 6, 4, 4},
-		{kTank, 21, 8, 4, 4}, {kTank, 21, 14, 4, 4}, {kTank, 21, 21, 4, 4}, {kTank, 21, 27, 4, 4},
-		{kTank, 21, 34, 4, 4}, {kTank, 21, 39, 4, 4}, {kTank, 21, 46, 4, 4}, {kTank, 21, 52, 4, 4},
-		{kTank, 21, 57, 4, 4}, {kTank, 21, 61, 4, 4}, {kTank, 23, 1, 61, 2}, {kTank, 24, 9, 25, 1},
+		{kTank, 23, 1, 61, 2}, {kTank, 24, 9, 25, 1},
 		{kTank, 24, 13, 26, 1}, {kTank, 24, 18, 27, 1}, {kTank, 24, 23, 28, 1}, {kTank, 24, 27, 29, 1},
-		{kTank, 26, 5, 4, 4}, {kTank, 26, 15, 83, 1}, {kTank, 26, 15, 86, 1}, {kTank, 26, 52, 87, 1},
-		{kTank, 26, 58, 4, 4}, {kTank, 26, 61, 4, 4}, {kTank, 26, 74, 87, 1}, {kTank, 27, 7, 4, 4},
-		{kTank, 27, 12, 4, 4}, {kTank, 27, 19, 4, 4}, {kTank, 27, 26, 4, 4}, {kTank, 27, 34, 4, 4},
-		{kTank, 27, 42, 4, 4}, {kTank, 27, 50, 4, 4}, {kTank, 27, 57, 4, 4}, {kTank, 27, 62, 4, 4},
-		{kTank, 28, 26, 4, 4}, {kTank, 28, 34, 83, 1}, {kTank, 28, 34, 86, 1}, {kTank, 28, 68, 4, 4},
-		{kTank, 28, 73, 84, 1}, {kTank, 28, 83, 85, 1}, {kTank, 28, 89, 4, 4}, {kTank, 28, 93, 4, 4},
+		{kTank, 26, 15, 83, 1}, {kTank, 26, 15, 86, 1}, {kTank, 26, 52, 87, 1},
+		{kTank, 26, 74, 87, 1},
+		{kTank, 28, 34, 83, 1}, {kTank, 28, 34, 86, 1},
+		{kTank, 28, 73, 84, 1}, {kTank, 28, 83, 85, 1},
 		{kTank, 29, 6, 88, 1}, {kTank, 29, 22, 89, 1}, {kTank, 29, 31, 88, 1}, {kTank, 29, 37, 89, 1},
 		{kTank, 30, 7, 112, 1}, {kTank, 30, 17, 113, 1}, {kTank, 30, 26, 114, 1},
-		{kTank, 31, 4, 4, 4}, {kTank, 31, 11, 4, 4}, {kTank, 31, 16, 4, 4}, {kTank, 31, 22, 4, 4},
-		{kTank, 31, 28, 4, 4}, {kTank, 31, 34, 4, 4}, {kTank, 31, 43, 4, 4}, {kTank, 31, 48, 4, 4},
-		{kTank, 31, 56, 4, 4}, {kTank, 31, 62, 4, 4}, {kTank, 31, 68, 4, 4}, {kTank, 31, 74, 4, 4},
-		{kTank, 31, 79, 4, 4}, {kTank, 31, 85, 4, 4}, {kTank, 31, 92, 4, 4},
-		{kTank, 32, 1, 4, 4}, {kTank, 32, 8, 4, 4}, {kTank, 32, 15, 4, 4}, {kTank, 32, 18, 4, 4},
-		{kTank, 33, 7, 4, 4}, {kTank, 33, 14, 4, 4}, {kTank, 33, 20, 4, 4}, {kTank, 33, 27, 4, 4},
-		{kTank, 33, 33, 4, 4}, {kTank, 33, 39, 4, 4}, {kTank, 33, 46, 4, 4},
-		{kTank, 46, 5, 4, 4}, {kTank, 46, 12, 4, 4}, {kTank, 46, 22, 4, 4}, {kTank, 46, 31, 4, 4},
-		{kTank, 46, 39, 4, 4}, {kTank, 46, 49, 4, 4}, {kTank, 46, 56, 4, 4}, {kTank, 46, 61, 4, 4},
-		{kTank, 46, 65, 4, 4}, {kTank, 46, 80, 4, 4}, {kTank, 46, 98, 4, 4}, {kTank, 46, 102, 4, 4},
-		{kTank, 46, 117, 4, 4}, {kTank, 46, 123, 16, 4}, {kTank, 46, 131, 16, 4}, {kTank, 46, 139, 16, 4},
-		{kTank, 46, 144, 16, 4},
-		{kTank, 47, 13, 4, 4}, {kTank, 47, 19, 4, 4}, {kTank, 47, 25, 94, 1},
+		{kTank, 47, 25, 94, 1},
 		{kTank, 48, 50, 82, 1}, {kTank, 48, 72, 80, 1}, {kTank, 48, 89, 81, 1},
 		{kTank, 48, 126, 81, 1}, {kTank, 48, 142, 80, 1}, {kTank, 48, 156, 82, 1}, {kTank, 49, 6, 91, 1},
-		{kTank, 51, 29, 65, 1}, {kTank, 51, 35, 66, 1}, {kTank, 51, 43, 4, 4}, {kTank, 51, 50, 4, 4},
-		{kTank, 51, 59, 65, 1}, {kTank, 51, 66, 66, 1}, {kTank, 51, 73, 4, 4}, {kTank, 51, 74, 4, 4},
-		{kTank, 51, 83, 65, 1}, {kTank, 51, 92, 4, 4}, {kTank, 51, 95, 66, 1}, {kTank, 51, 102, 4, 4},
-		{kTank, 51, 102, 16, 4}, {kTank, 51, 107, 67, 1}, {kTank, 51, 114, 67, 1}, {kTank, 51, 122, 4, 4},
-		{kTank, 51, 126, 16, 4}, {kTank, 51, 134, 16, 4}, {kTank, 51, 141, 16, 4}, {kTank, 51, 146, 16, 4},
-		{kTank, 51, 151, 67, 1}, {kTank, 51, 155, 67, 1}, {kTank, 51, 170, 4, 4}, {kTank, 51, 171, 4, 4},
+		{kTank, 51, 29, 65, 1}, {kTank, 51, 35, 66, 1},
+		{kTank, 51, 59, 65, 1}, {kTank, 51, 66, 66, 1},
+		{kTank, 51, 83, 65, 1}, {kTank, 51, 95, 66, 1},
+		{kTank, 51, 107, 67, 1}, {kTank, 51, 114, 67, 1},
+		{kTank, 51, 151, 67, 1}, {kTank, 51, 155, 67, 1},
 		{kTank, 52, 0, 83, 1}, {kTank, 52, 0, 86, 1}, {kTank, 52, 58, 87, 1},
 		{kLaunch, 8, 6, 88, 1}, {kLaunch, 8, 37, 89, 1}, {kLaunch, 13, 33, 95, 1},
 		{kLaunch, 14, 11, 96, 1}, {kLaunch, 14, 31, 101, 1}, {kLaunch, 14, 35, 102, 1},

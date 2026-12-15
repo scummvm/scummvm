@@ -310,6 +310,37 @@ void RunawayEngine::chooseChapterThreeTopic(const Topic &topic) {
 }
 
 void RunawayEngine::chapterThreeCues(uint first, uint last) {
+	static const FootstepCue steps[] = {
+		{kArrival, 12, 7, 428, 0, {6, 16, 26, 36, 46, 56}},
+		{kArrival, 12, 7, 480, 1000, {69, 77}},
+		{kColiseum, 31, 1, 470, 0, {19, 26, 32, 38, 44}},
+		{kColiseum, 19, 1, 470, 0, {26, 36, 46, 56, 66, 76, 86, 96, 106, 116, 124}},
+		{kColiseum, 19, 1, 470, 0, {198, 217, 236, 250, 263, 365, 378, 388}},
+		{kColiseum, 35, 1, 470, 0, {9, 16, 23, 28, 34, 40, 46, 52, 58, 65}},
+		{kTemple, 12, 1, 340, 0, {5, 11, 16, 21, 26, 31, 36, 42, 47, 53, 60}},
+		{kTemple, 14, 1, 340, 0, {4, 9, 14, 19, 24, 29, 34, 39, 44, 50, 53}},
+		{kTemple, 16, 12, 909, 0, {6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 96}},
+		{kTemple, 18, 12, 909, 0, {11, 17, 23, 30, 34, 40}},
+		{kTemple, 18, 9, 909, 0, {52, 54}},
+		{kTemple, 20, 12, 909, 0, {6, 12, 16}},
+		{kTemple, 32, 12, 677, 0, {6, 12, 22, 37, 46, 55, 60, 65, 146, 159, 168, 180, 185, 197, 210, 216}},
+		{kStatueHead, 5, 1, 463, 100, {7, 14, 24, 29, 41, 47}},
+		{kStatueHead, 7, 1, 463, 800, {5, 10, 13}},
+		{kStatueHead, 7, 12, 463, 100, {30, 33}},
+		{kBallRoom, 15, 1, 739, 0, {155, 210}},
+		{kStatueMouth, 15, 1, 329, 0, {17, 26, 36, 44, 48, 54}},
+		{kStatueMouth, 23, 1, 329, 0, {7, 8, 17, 24, 32, 43, 44}},
+		{kStatueMouth, 25, 1, 1250, 200, {10, 24, 40}},
+		{kOpening, 4, 1, 512, 100, {7, 13, 22, 29, 38, 45, 52, 58}},
+		{kOpening, 6, 1, 512, 100, {7, 12, 19, 27, 35, 43, 50}},
+		{kOpening, 8, 1, 512, 100, {7, 14, 23}},
+		{kOpening, 10, 1, 512, 100, {5, 14, 19, 25}},
+		{kOpening, 12, 1, 512, 100, {44, 124, 128}},
+		{kOpening, 16, 1, 512, 100, {9, 15, 26, 31}},
+		{kEscape, 6, 1, 282, 0, {0, 10, 20, 30, 39, 146, 157, 167, 172}}
+	};
+	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+
 	static const AnimationCue cues[] = {
 		{kEscape, 6, 60, 142, 1}, {kArrival, 5, 45, 25, 1},
 		{kTemple, 18, 44, 30, 1}, {kTemple, 24, 19, 40, 1},
@@ -409,7 +440,7 @@ bool RunawayEngine::playChapterThreeMovie(uint number) {
 		Cutscene scene(*this);
 		result = scene.chapterThreeMovie(number) || scene.skipped();
 	}
-	_audio.roomSound(_room->id);
+	_audio.roomSound();
 	return result;
 #else
 	return false;

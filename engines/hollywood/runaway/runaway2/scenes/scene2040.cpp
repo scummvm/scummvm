@@ -272,7 +272,7 @@ void RunawayEngine::enterTower(uint entry) {
 		_position = Common::Point(541, 807);
 		_facing = 3;
 		if (entry == 2044) {
-			_audio.playMusic(5);
+			_audio.playMusic(5, true);
 			reply(90, 1);
 		}
 		animate(11, 0, 105);
@@ -489,7 +489,7 @@ void RunawayEngine::advanceArchibald() {
 	if (_npcFrame >= 255) {
 		switch (_npcFrame) {
 		case 268: case 280: case 288: case 296: case 303: case 310:
-			_audio.playEffect(8 + randomVariant(4));
+			animationFootstep(3, 21, _npcFrame);
 			break;
 		case 293:
 			_audio.playEffect(146);

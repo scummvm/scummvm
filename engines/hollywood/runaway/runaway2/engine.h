@@ -81,7 +81,7 @@ public:
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
 	void effect(uint sample);
-	void ambientEffect(uint sample) { _commands.push({kAmbientEffect, sample}); }
+	void footstep(byte surface, int x, int y) { _commands.push({kFootstep, surface, x, y}); }
 	void panTo(int x, int y, uint ms) { _commands.push({kPan, ms, x, y}); }
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
 	Common::Point position() const { return _position; }
@@ -102,8 +102,8 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
-	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kDelay, kSetFlag,
-		kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound, kAmbientEffect, kMoveDoor, kWaitForDoor, kFinish };
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kFootstep, kDelay, kSetFlag,
+		kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff };
 	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
@@ -114,6 +114,7 @@ private:
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
+	void chapterOneCues(uint first, uint last);
 	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
 	void enterChapterThree(uint entry);
 	void drawChapterThree();
@@ -333,6 +334,13 @@ private:
 	void updateInventory();
 	void advanceJoshua();
 	void advanceWazowski();
+	struct FootstepCue {
+		SceneId room;
+		byte bank, surface;
+		int16 x, y; // A negative x follows the animation.
+		uint16 frames[18];
+	};
+	void playFootstepCues(const FootstepCue *cues, uint count, uint first, uint last);
 	struct AnimationCue {
 		SceneId room;
 		byte bank;
@@ -340,6 +348,7 @@ private:
 		byte sample, variants;
 	};
 	void animationCues(uint first, uint last);
+	void animationFootstep(byte surface, uint bank, uint frame);
 	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
 	void wazowskiCues(uint first, uint last);
 	void drawRiver();
@@ -380,6 +389,7 @@ private:
 	const char *itemName(byte id) const;
 	int actorHeight(Common::Point p) const;
 	void updateCamera();
+	void updateListener();
 	void updateCursor();
 	Common::U32String caption(byte id) const;
 

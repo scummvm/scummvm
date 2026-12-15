@@ -126,7 +126,7 @@ void startTruck(RunawayEngine &vm) {
 	vm.animate(18, 66, 63);
 	vm.animate(18, 53, 53);
 	if (vm.flag(kFixedTruck))
-		vm.ambientEffect(99);
+		vm.effect(99);
 	vm.say(6, vm.flag(kFixedTruck) ? 5 : vm.flag(kTriedTruck) ? 3 : 2);
 	vm.animate(16, 0, 40);
 	vm.setPosition(1495, 523, 3);
@@ -390,13 +390,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.say(31, vm.flag(kTriedMoose) ? 8 : 1);
 		vm.approach(1600, 465, 5);
-		vm.animate(48, 0, 9);
-		vm.effect(4 + vm.randomVariant(4));
-		vm.animate(48, 10, 21);
-		vm.effect(4 + vm.randomVariant(4));
-		vm.animate(48, 22, 28);
-		vm.effect(4 + vm.randomVariant(4));
-		vm.animate(48, 29, 64);
+		vm.animate(48, 0, 64);
 		vm.say(31, 2);
 		vm.animate(48, 75, 105);
 		vm.effect(105);
@@ -410,9 +404,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(31, 4);
 		vm.hideItem();
 		vm.setPosition(1600, 506, 5);
-		vm.animate(49, 0, 22);
-		vm.effect(8 + vm.randomVariant(4));
-		vm.animate(49, 23, 42);
+		vm.animate(49, 0, 42);
 		vm.setPosition(1552, 506, 4);
 		break;
 	case 352:

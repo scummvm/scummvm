@@ -35,6 +35,34 @@ void RunawayEngine::enterChapterOne(uint entry) {
 	}
 }
 
+void RunawayEngine::chapterOneCues(uint first, uint last) {
+	static const FootstepCue steps[] = {
+		{kPlane, 10, 2, 967, 364, {9}},
+		{kPlane, 14, 2, 228, 240, {10, 21, 29, 40, 51}},
+		{kPlane, 16, 2, 228, 240, {9, 20, 29, 37}},
+		{kPlane, 22, 2, 546, 400, {10, 12, 19, 21, 23, 30, 62, 65, 69, 72, 79, 84, 91, 101}},
+		{kCockpit, 4, 2, -1, 0, {13, 15}},
+		{kCockpit, 32, 2, 512, 0, {6, 59, 65}},
+		{kJungle, 11, 1, -1, 0, {8}},
+		{kJungle, 16, 1, -1, 0, {18, 96, 110, 113, 138}},
+		{kJungle, 18, 1, -1, 0, {42, 55}},
+		{kJungle, 20, 1, -1, 0, {26, 35}},
+		{kJungle, 24, 1, -1, 0, {21, 43}},
+		{kQuicksand, 8, 1, -1, 0, {46, 48, 63}},
+		{kQuicksand, 10, 1, -1, 0, {5, 11, 16, 18, 33, 41, 46}},
+		{kQuicksand, 12, 1, -1, 0, {1, 3}},
+		{kQuicksand, 18, 1, -1, 0, {38, 41, 50, 53, 120, 132}},
+		{kQuicksand, 20, 1, 670, 0, {7, 17}},
+		{kQuicksand, 22, 1, -1, 0, {7, 15}},
+		{kQuicksand, 24, 1, -1, 0, {14}},
+		{kQuicksand, 30, 1, -1, 0, {16, 29, 31, 40, 47}},
+		{kBridge, 16, 1, -1, 0, {5, 40}},
+		{kBridge, 18, 1, -1, 0, {147, 155}},
+		{kBridge, 18, 4, -1, 0, {167, 189, 213}}
+	};
+	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+}
+
 uint32 RunawayEngine::chapterOneMovieLine(uint index, uint frame) const {
 	// Movie dialogue is stored with the room's regular speech samples.
 	struct Cue {

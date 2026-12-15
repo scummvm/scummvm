@@ -193,7 +193,7 @@ bool RunawayEngine::playMovie(uint index) {
 	}
 	if (skipped && !_demo && index == 10)
 		skipChapterOneIntro();
-	_audio.stopEffect();
+	_audio.stopEffects();
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();

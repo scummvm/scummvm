@@ -124,10 +124,6 @@ bool RunawayEngine::Cutscene::finale() {
 	return play(66, 794);
 }
 
-void RunawayEngine::Cutscene::footstep(uint first) {
-	_audio.playMenuSample(10 + first + _vm.randomVariant(4), Audio::Mixer::kSFXSoundType, _steps, 128);
-}
-
 bool RunawayEngine::Cutscene::epilogue(uint entry) {
 	_scene = 8010;
 	_musicBank = "RESOURCE.M06";
@@ -184,9 +180,13 @@ bool RunawayEngine::Cutscene::village() {
 	if (!playing())
 		return false;
 	effect(222, 102, true);
+	int stepX = 512;
 	for (uint i = 1; i <= 75 && playing(); ++i) {
-		if (i == 6 || i == 45 || i == 50 || (i >= 64 && !(i & 1)))
-			footstep(40);
+		if (i == 6 || i == 45 || i == 50 || (i >= 64 && !(i & 1))) {
+			_audio.playFootstep(11, stepX, 20);
+			if (i >= 50)
+				stepX -= 90;
+		}
 		draw(512, i);
 		wait(80);
 	}
@@ -211,7 +211,7 @@ bool RunawayEngine::Cutscene::cliff() {
 	};
 	for (uint i = 0; i <= 61 && playing(); ++i) {
 		if (i == 53)
-			footstep(0);
+			_audio.playFootstep(1, 600, 20);
 		draw(i);
 	}
 	for (uint line = 0; line < 2 && playing(); ++line) {
@@ -220,15 +220,19 @@ bool RunawayEngine::Cutscene::cliff() {
 			draw(61 + _audio.mouth(_system->getMillis() - _vm._speechStart));
 		draw(61);
 	}
+	int stepX = 600;
 	for (uint i = 71; i <= 94 && playing(); ++i) {
-		if (i >= 78 && i % 4 == 2)
-			footstep(0);
+		if (i >= 78 && i % 4 == 2) {
+			_audio.playFootstep(1, stepX, 20);
+			stepX += 120;
+		}
 		draw(i);
 	}
 	for (uint i = 0; i < 10 && playing(); ++i) {
 		if (i == 7)
 			startLine(2, 18);
-		footstep(0);
+		_audio.playFootstep(1, stepX, 20);
+		stepX += 120;
 		show();
 		wait(320);
 	}
@@ -288,7 +292,7 @@ bool RunawayEngine::Cutscene::beach(bool second) {
 	};
 	for (; visitor < 209 && playing(); ++visitor) {
 		if (visitor < 190 && visitor % 4 == 0)
-			footstep(0);
+			_audio.playFootstep(1, 600, 1000);
 		if (visitor == 30)
 			startLine(3, 18);
 		if (visitor == 75)
@@ -297,7 +301,7 @@ bool RunawayEngine::Cutscene::beach(bool second) {
 			startLine(11, 29);
 		if (visitor > 180 && visitor <= 191) {
 			if (host == 8 || host == 10)
-				footstep(40);
+				_audio.playFootstep(11, 512, 20);
 			if (++host == 11)
 				startLine(4, 29);
 		}
@@ -330,7 +334,7 @@ bool RunawayEngine::Cutscene::beach(bool second) {
 	music(8, 128);
 	for (; pilot < 50 && playing(); ++pilot) {
 		if ((pilot <= 40 && pilot % 6 == 4) || pilot == 44)
-			footstep(28);
+			_audio.playFootstep(8, 200, 20);
 		next();
 	}
 	if (!playing())

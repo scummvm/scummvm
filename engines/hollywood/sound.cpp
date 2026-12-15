@@ -76,6 +76,13 @@ void SoundChannel::setVolume(byte volume) {
 	updateVolume();
 }
 
+void SoundChannel::setPosition(const Common::Point &position, byte volume) {
+	_positional = true;
+	_position = position;
+	_volume = volume;
+	updateVolume();
+}
+
 void SoundChannel::setListenerPosition(int x) {
 	if (!_positional || _listenerX == x) {
 		return;

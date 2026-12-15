@@ -203,7 +203,7 @@ void RunawayEngine::advanceLake() {
 	switch (_npcFrame) {
 	case 238: case 246: case 254: case 262: case 270: case 278: case 286: case 294: case 302:
 	case 312: case 318: case 327: case 334: case 342: case 350: case 359: case 366: case 374: case 380: case 389:
-		_audio.playAmbientEffect(162 + randomVariant(2));
+		_audio.playEffect(162 + randomVariant(2));
 		break;
 	default:
 		break;

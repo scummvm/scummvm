@@ -24,6 +24,7 @@
 #include "audio/decoders/wave.h"
 #include "common/ptr.h"
 #include "common/substream.h"
+#include "hollywood/debug.h"
 #include "hollywood/runaway/runaway2/audio.h"
 #include "hollywood/runaway/runaway2/scenes/scene.h"
 
@@ -88,7 +89,7 @@ bool RunawayAudio::playLine(uint index, Common::U32String &subtitle) {
 			}
 		}
 	}
-	_lineDuration = play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _speech, Audio::Mixer::kMaxChannelVolume);
+	_lineDuration = playSpeech(index);
 	return true;
 }
 
@@ -103,7 +104,8 @@ byte RunawayAudio::faceFrame(uint32 elapsed, bool eyes) const {
 	return i < track.size() ? track[i] : 0;
 }
 
-uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop, uint startMs) {
+uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundType type, SoundChannel &channel, byte volume, bool loop, uint startMs,
+		const Common::Point *position) {
 	channel.stop();
 	Common::ScopedPtr<Common::File> file(new Common::File);
 	if (!file->open(Common::Path(archive)))
@@ -113,7 +115,8 @@ uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundTy
 		return 0;
 	const uint32 offset = file->readUint32LE(), size = file->readUint32LE();
 	const byte compressed = file->readByte();
-	if (!size || offset < 4 + count * 9 || (uint64)offset + size > (uint64)file->size() || compressed > 1)
+	// Unused entries can contain just an empty WAV header.
+	if (size < 4 || (!compressed && size <= 44) || offset < 4 + count * 9 || (uint64)offset + size > (uint64)file->size() || compressed > 1)
 		return 0;
 	Audio::SeekableAudioStream *sound = nullptr;
 	Common::SeekableReadStream *stream = new Common::SeekableSubReadStream(file.release(), offset, (uint64)offset + size, DisposeAfterUse::YES);
@@ -129,9 +132,17 @@ uint32 RunawayAudio::play(const char *archive, uint index, Audio::Mixer::SoundTy
 	if (!sound)
 		return 0;
 	const uint32 duration = sound->getLength().msecs();
+	if (startMs == UINT32_MAX && duration >= 10)
+		startMs = _random.getRandomNumber(duration / 10 - 1) * 10;
 	if (startMs && startMs < duration)
 		sound->seek(startMs);
-	channel.play(_mixer, type, loop ? Audio::makeLoopingAudioStream(sound, 0) : sound, volume);
+	// A loop can start partway through a song and repeat from the beginning.
+	Audio::AudioStream *playback = sound;
+	if (loop)
+		playback = new Audio::LoopingAudioStream(sound, 0, DisposeAfterUse::YES, false);
+	channel.play(_mixer, type, playback, volume, position, 0, 1.0f, SoundChannel::kStereoPan);
+	debugC(2, kDebugResources, "Runaway 2 audio: %s sample %u, %u ms, start %u, loop %d, volume %u",
+		archive, index, duration, startMs, loop, volume);
 	return duration;
 }
 
@@ -139,91 +150,196 @@ uint32 RunawayAudio::playMenuSample(uint index, Audio::Mixer::SoundType type, So
 	return play("RESOURCE.S00", index, type, channel, volume, loop);
 }
 
-void RunawayAudio::playMusic(uint index) {
-	_musicTrack = index;
-	play(Common::String::format("RESOURCE.M%02u", _chapter).c_str(), index, Audio::Mixer::kMusicSoundType, _music, 128, true);
+Common::Point RunawayAudio::Effect::project(Common::Point listener, byte &level) const {
+	// Miles uses world coordinates, with full volume out to 400 units.
+	const int dx = x - listener.x, dy = y - listener.y;
+	const float depth = sqrtf((float)dy * dy + (float)z * z);
+	const float distance = sqrtf((float)dx * dx + depth * depth);
+	level = distance >= 6400 ? 0 : (byte)(volume * 400 / MAX(400.0f, distance) + 0.5f);
+	return Common::Point(dx, (int)depth);
 }
 
-void RunawayAudio::playEffect(uint index) {
-	play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), index, Audio::Mixer::kSFXSoundType, _effect, 128);
+void RunawayAudio::Effect::update(Common::Point listener) {
+	if (channel.isPlaying()) {
+		byte level;
+		const Common::Point position = project(listener, level);
+		channel.setPosition(position, level);
+	}
 }
 
-void RunawayAudio::playAmbientEffect(uint index) {
-	play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), index, Audio::Mixer::kSFXSoundType, _ambientEffect, 96);
+void RunawayAudio::setListenerPosition(Common::Point listener) {
+	if (listener == _listener)
+		return;
+	_listener = listener;
+	for (Effect &effect : _effects)
+		effect.update(listener);
+	for (Effect &step : _footsteps)
+		step.update(listener);
+	if (_speech.volume)
+		_speech.update(listener);
+}
+
+uint32 RunawayAudio::playAt(Effect &effect, const char *archive, uint sample, int x, int y, int z, byte volume, Audio::Mixer::SoundType type) {
+	effect.x = x;
+	effect.y = y;
+	effect.z = z;
+	effect.volume = volume;
+	byte level;
+	const Common::Point position = effect.project(_listener, level);
+	return play(archive, sample, type, effect.channel, level, false, 0, &position);
+}
+
+void RunawayAudio::playAt(uint sample, int x, int y, int z, byte volume) {
+	for (Effect &effect : _effects) {
+		if (!effect.channel.isPlaying()) {
+			playAt(effect, Common::String::format("RESOURCE.S%02u", _chapter).c_str(), sample, x, y, z, volume);
+			break;
+		}
+	}
+}
+
+void RunawayAudio::playFootstep(byte surface, int x, int y) {
+	// The first ten sounds in the common bank belong to the interface.
+	if (!surface || surface > 14)
+		return;
+	const int base = 10 + (surface - 1) * 4;
+	int sample;
+	do {
+		sample = base + _random.getRandomNumber(3);
+	} while (sample == _lastStep);
+	_lastStep = sample;
+	playAt(_footsteps[sample - 10], "RESOURCE.S00", sample, x, y, 100, 179);
+}
+
+void RunawayAudio::stopEffects() {
+	for (Effect &effect : _effects)
+		effect.channel.stop();
+	for (Effect &step : _footsteps)
+		step.channel.stop();
+	_interface.stop();
+}
+
+void RunawayAudio::ambience(uint channel, int sample, byte volume) {
+	Ambience &ambient = _ambience[channel];
+	if (sample < 0)
+		ambient.channel.stop();
+	else if (sample != ambient.sample || !ambient.channel.isPlaying())
+		play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), sample, Audio::Mixer::kSFXSoundType, ambient.channel, volume, true);
+	else
+		ambient.channel.setVolume(volume);
+	ambient.sample = sample;
 }
 
 void RunawayAudio::stopRoomSound() {
-	_musicTrack = -1;
-	_music.stop();
-	_ambience.stop();
-	_ambientEffect.stop();
-	_effect.stop();
+	stopEffects();
+	for (Ambience &ambient : _ambience) {
+		ambient.channel.stop();
+		ambient.sample = -1;
+	}
+	for (Music &music : _music) {
+		music.channel.stop();
+		music.first = music.track = -1;
+		music.count = music.delay = 0;
+	}
+	_fadeTime = _fadeDuration = _ambientTick = 0;
+	_lastStep = -1;
 }
 
-void RunawayAudio::setChapter(uint chapter) {
-	if (_chapter != chapter) {
+void RunawayAudio::setRoom(uint chapter, const Room &room, uint entry) {
+	if (_chapter != chapter)
 		stopRoomSound();
-		_chapter = chapter;
-	}
+	else
+		stopEffects();
+	_room = &room;
+	_entry = entry;
+	_chapter = chapter;
 }
 
-void RunawayAudio::roomSound(uint room) {
-	_ambientEffect.stop();
-	if (_chapter == 3) {
-		const int track = room == kHummers || room == kOConnor ? 4 : room == kCrypt ? 6 :
-			room == kBallRoom ? 8 : room == kStatueMouth || room == kOpening || room == kColiseum ? 9 : room == kTemple ? 7 : 0;
-		if (track != _musicTrack)
-			playMusic(track);
-		_ambience.stop();
-		if (room == kTemple || room == kCrypt || room == kBallRoom)
-			play("RESOURCE.S03", 20, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
-		else if (room == kHummers || room == kOConnor || room == kCove)
-			play("RESOURCE.S03", 21, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
+void RunawayAudio::playMusic(uint index, bool loop) {
+	selectMusic(index, 0, loop, 0);
+}
+
+void RunawayAudio::Music::suspend() {
+	// Keep the previous room's score at its current position during a detour.
+	if (count)
+		channel.pause(true);
+	else
+		channel.stop();
+}
+
+void RunawayAudio::startMusic(int track, byte volume, bool loop, uint start) {
+	Music &music = _music[_musicChannel];
+	music.track = track;
+	music.volume = volume;
+	music.delay = 0;
+	if (track < 0)
+		music.channel.stop();
+	else
+		play(Common::String::format("RESOURCE.M%02u", _chapter).c_str(), track, Audio::Mixer::kMusicSoundType,
+			music.channel, _fadeTime < _fadeDuration ? 0 : volume, loop, start);
+}
+
+void RunawayAudio::selectMusic(int first, uint count, bool loop, uint fade, uint start) {
+	Music &outgoing = _music[_musicChannel];
+	if (outgoing.first == first && outgoing.count == count && (count || first < 0 || outgoing.channel.isPlaying()))
+		return;
+
+	_fadeTime = 0;
+	_fadeDuration = fade;
+	if (!fade)
+		outgoing.suspend();
+	_musicChannel ^= 1;
+	Music &music = _music[_musicChannel];
+	if (count && music.first == first && music.count == count) {
+		music.channel.setVolume(fade ? 0 : music.volume);
+		music.channel.pause(false);
 		return;
 	}
-	if (_chapter == 5) {
-		const int track = room == kWheelhouse ? 2 : room == kWorkshop ? 3 : room == kDeck ? 4 :
-			room == kHallway || room == kStairwell ? 5 : room == kTank || room == kLaunch ? 6 : room == kSeaLock ? 1 : 0;
-		if (track == _musicTrack)
-			return;
-		playMusic(track);
-		_ambience.stop();
-		if (room == kSeaLock || room == kTank || room == kLaunch)
-			play("RESOURCE.S05", 21, Audio::Mixer::kSFXSoundType, _ambience, 89, true);
-		else if (room == kDeck || room == kWorkshop)
-			play("RESOURCE.S05", 20, Audio::Mixer::kSFXSoundType, _ambience, 51, true);
-		else if (room == kHallway || room == kStairwell || room == kWheelhouse)
-			play("RESOURCE.S05", 22, Audio::Mixer::kSFXSoundType, _ambience, 76, true);
+
+	music.first = first;
+	music.count = count;
+	int track = first;
+	if (count > 1 && start == UINT32_MAX)
+		track += _random.getRandomNumber(count - 1);
+	const byte volume = _chapter == 6 ? 76 : (_room && _room->id == kSeaLock ? 102 : 128);
+	startMusic(track, volume, loop, start);
+}
+
+void RunawayAudio::updateMusic(uint elapsed) {
+	Music &music = _music[_musicChannel];
+	if (_fadeTime < _fadeDuration) {
+		_fadeTime = MIN(_fadeTime + elapsed, _fadeDuration);
+		music.channel.setVolume(music.volume * _fadeTime / _fadeDuration);
+		Music &outgoing = _music[_musicChannel ^ 1];
+		if (_fadeTime == _fadeDuration)
+			outgoing.suspend();
+		else
+			outgoing.channel.setVolume(outgoing.volume * (_fadeDuration - _fadeTime) / _fadeDuration);
+	}
+	if (!music.count || music.channel.isPlaying() || (_chapter == 6 && (_entry == 5031 || _entry == 5034)))
+		return;
+	// The original waits 120, 240, 360 or 480 ticks of 250 ms between pieces.
+	if (!music.delay)
+		music.delay = 30000 * (1 + _random.getRandomNumber(3));
+	if (elapsed < music.delay) {
+		music.delay -= elapsed;
 		return;
 	}
-	if (_chapter == 6) {
-		const int track = room == kOffice ? 1 : room == kTreasure ? 2 : 0;
-		if (track != _musicTrack)
-			playMusic(track);
-		return;
-	}
-	if (_chapter == 1) {
-		// Adjacent rooms share a track, including the two parts of the plane.
-		const int track = room == kBridge ? 7 : (room == kPlane || room == kCockpit) ? 6 : 0;
-		if (track == _musicTrack)
-			return;
-		playMusic(track);
-		play("RESOURCE.S01", room == kBridge ? 31 : 30, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
-		return;
-	}
-	_ambience.stop();
-	_music.stop();
-	if (room == kShelter) {
-		playMusic(6);
-		play("RESOURCE.S04", 26, Audio::Mixer::kSFXSoundType, _ambience, 51, true);
-	} else if (room == kLookout) {
-		playMusic(8);
-	} else if (room == kLake) {
-		playMusic(6);
-		play("RESOURCE.S04", 27, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
-	} else if (room == kSimonsHouse || room == kGhostTown) {
-		playMusic(room == kSimonsHouse ? 0 : 15);
-		play("RESOURCE.S04", 25, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
+	int track;
+	do {
+		track = music.first + _random.getRandomNumber(music.count - 1);
+	} while (music.count > 1 && track == music.track);
+	startMusic(track, _chapter == 6 ? 102 : _chapter == 5 ? 128 : 115, false, 0);
+}
+
+void RunawayAudio::update(uint elapsed) {
+	updateMusic(elapsed);
+	_ambientTick += elapsed;
+	if (_ambientTick >= 250) {
+		_ambientTick -= 250;
+		const uint period = _chapter == 3 ? 20 : _chapter == 5 ? 30 : 40;
+		if (!_random.getRandomNumber(period - 1))
+			randomEffect();
 	}
 }
 

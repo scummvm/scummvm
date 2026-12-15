@@ -33,7 +33,7 @@ namespace Hollywood {
 namespace Runaway2 {
 
 RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
-		_demo(demo), _strings(language), _random("runaway2"), _audio(_mixer), _menu(_mixer, _strings, _audio, _buttons, _random) {
+		_demo(demo), _strings(language), _random("runaway2"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio, _buttons, _random) {
 }
 
 void RunawayEngine::initializePath(const Common::FSNode &path) {
@@ -317,12 +317,42 @@ void RunawayEngine::animationCues(uint first, uint last) {
 		wazowskiCues(first, last);
 	else if (chapterThree() && !_reverseAnimation)
 		chapterThreeCues(first, last);
-	else if (chapterFour() && !_demo && !_reverseAnimation)
+	else if (chapterFour() && !_reverseAnimation)
 		chapterFourCues(first, last);
 	else if (chapterFive())
 		chapterFiveCues(first, last);
 	else if (chapterSix() && !_reverseAnimation)
 		chapterSixCues(first, last);
+	else if (_room->id < kSimonsHouse && !_reverseAnimation)
+		chapterOneCues(first, last);
+}
+
+void RunawayEngine::animationFootstep(byte surface, uint bank, uint frame) {
+	// The actor stays at the start of a scripted walk until it finishes.
+	if (bank >= _graphics.size() || frame >= _graphics[bank].frameCount())
+		return;
+	const Common::Rect bounds = _graphics[bank].bounds(frame);
+	_audio.playFootstep(surface, bounds.isEmpty() ? _position.x : bounds.left + bounds.width() / 2);
+}
+
+void RunawayEngine::playFootstepCues(const FootstepCue *cues, uint count, uint first, uint last) {
+	for (uint i = 0; i < count; ++i) {
+		const FootstepCue &cue = cues[i];
+		if (_room->id != cue.room || _animation != cue.bank)
+			continue;
+
+		for (uint j = 0; j < ARRAYSIZE(cue.frames); ++j) {
+			const uint frame = cue.frames[j];
+			if ((j && !frame) || frame > last)
+				break;
+			if (frame < first)
+				continue;
+			if (cue.x < 0)
+				animationFootstep(cue.surface, cue.bank, frame);
+			else
+				_audio.playFootstep(cue.surface, cue.x, cue.y);
+		}
+	}
 }
 
 void RunawayEngine::playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last) {
@@ -355,10 +385,10 @@ void RunawayEngine::nextCommand() {
 			}
 			break;
 		case kRoomSound:
-			_audio.roomSound(_room->id);
+			_audio.roomSound();
 			break;
-		case kAmbientEffect:
-			_audio.playAmbientEffect(cmd.value);
+		case kFootstep:
+			_audio.playFootstep(cmd.value, cmd.x, cmd.y);
 			break;
 		case kEffect:
 			_audio.playEffect(cmd.value);
@@ -579,6 +609,11 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 	}
 }
 
+void RunawayEngine::updateListener() {
+	if (_room)
+		_audio.setListenerPosition(Common::Point(_camera.x + kRunawayScreenWidth / 2, _room->cameraLimits.bottom - _camera.y));
+}
+
 void RunawayEngine::update(uint32 now) {
 	const uint elapsed = MIN<uint32>(now - _lastTick, 250);
 	_lastTick = now;
@@ -589,8 +624,19 @@ void RunawayEngine::update(uint32 now) {
 	if (_speechIndex >= 0 && !_audio.speaking() && (int32)(now - _speechEnd) >= 0)
 		advanceSpeech();
 	if (_walk.active()) {
-		_walk.advance(elapsed, _position, _facing);
-		updateCamera();
+		uint remaining = elapsed;
+		while (remaining && _walk.active()) {
+			const uint step = MIN(remaining, _walk.timeToNextFrame());
+			const uint contacts = _walk.advance(step, _position, _facing);
+			remaining -= step;
+			updateCamera();
+			if (contacts && _position.x >= 0 && _position.x < (int)_room->width && _position.y >= 0 && _position.y < (int)_room->height) {
+				// The sixth mask table gives the surface under Brian's feet.
+				const byte mask = _mask[_position.y * _room->width + _position.x];
+				updateListener();
+				_audio.playFootstep(_maps[5 * 256 + mask], _position.x);
+			}
+		}
 		if (!_walk.active() && _pendingAction) {
 			const uint action = _pendingAction;
 			_pendingAction = 0;
@@ -681,6 +727,9 @@ void RunawayEngine::update(uint32 now) {
 		if (_room->id != kCabin || flag(kFree))
 			_camera.x = CLIP<int>(_camera.x + direction * MAX<int>(1, elapsed / 2), _room->cameraLimits.left, _room->cameraLimits.right);
 	}
+	updateListener();
+	if (!_done)
+		_audio.update(elapsed);
 	const bool idle = canSaveGameStateCurrently() && !_inventory && canWalkInRoom();
 	_idleHead.update(_roomTime, idle && !_idleBody.active(), _random, RunawayIdleHead::kTurtleDemo);
 	_bodyIdle = _idleBody.update(_roomTime, idle, _idleHead.centered(), _facing, _actor, _random);

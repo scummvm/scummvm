@@ -51,6 +51,7 @@ public:
 	void pause(bool paused);
 	bool isPlaying() const;
 	void setVolume(byte volume);
+	void setPosition(const Common::Point &position, byte volume);
 	void setListenerPosition(int x);
 
 private:

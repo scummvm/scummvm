@@ -72,7 +72,7 @@ void RunawayEngine::enterCove() {
 	case 1:
 		animate(21, 12, 12);
 		delay(500);
-		ambientEffect(101);
+		effect(101);
 		animate(21, 116, 141);
 		say(80, 10);
 		animate(11, 28, 35, true);
