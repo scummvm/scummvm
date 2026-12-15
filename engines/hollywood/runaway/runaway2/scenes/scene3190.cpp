@@ -35,7 +35,7 @@ const Hotspot kHotspots[] = {
 	{"HELMET", {0, 0}, {1150, 440}, 305, 306, 0, 0, 1, 2, nullptr},
 	{"TELEPHONE", {0, 0}, {790, 480}, 307, 308, 0, 0, 1, 2, nullptr},
 	{"MUG WITH PENS", {0, 0}, {920, 500}, 309, 310, 0, 0, 1, 2, nullptr},
-	{"NOTEBOOK", {831, 535}, {864, 500}, 311, 312, 0, 0, 1, 2, "WRITE IN #"},
+	{"NOTEBOOK", {831, 535}, {864, 500}, 311, 312, 0, 0, 1, 2, "WRITE ON THE #"},
 	{"THERMOS", {0, 0}, {1150, 440}, 313, 314, 0, 0, 1, 2, nullptr},
 	{"SIGN", {0, 0}, {750, 410}, 315, 316, 0, 0, 1, 2, nullptr},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
@@ -89,7 +89,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(11);
 			vm.setFlag(kReadNotebook);
 		}
-		vm.say(12, vm.flag(kWroteOrders));
+		vm.say(12, vm.flag(kWroteOrders) || vm.flag(kOrderedSearch));
 		vm.converse();
 		break;
 	case 313: vm.say(13, vm.randomVariant(2)); break;
@@ -128,6 +128,8 @@ const Room kScene3190 = {
 };
 
 void RunawayEngine::enterMilitaryCamp(uint entry) {
+	if (flag(kOrderedSearch) == 1)
+		setFlag(kOrderedSearch, 2);
 	_roomTimer = (25 + randomVariant(10)) * 1000;
 	setFlag(kVisitedCamp, entry == 3191);
 	_position = Common::Point(790, 555);
@@ -196,10 +198,23 @@ void RunawayEngine::leaveMilitaryCamp() {
 		reply(0, 19, 36);
 		reply(0, 20, 37);
 		reply(0, 21, 36);
-	} else if (flag(kWroteOrders) && !flag(kCampReturn)) {
-		reply(0, 38, 37);
-		reply(0, 39, 36);
-		changeFlag(kCampReturn);
+	} else {
+		if (flag(kWroteOrders) && !flag(kCampReturn)) {
+			reply(0, 38, 37);
+			reply(0, 39, 36);
+			changeFlag(kCampReturn);
+		}
+		if (flag(kOrderedSearch) == 2 && !has(kCoordinates)) {
+			reply(0, 40, 37);
+			approach(_position.x, _position.y, 4);
+			say(0, 41);
+			reply(0, 42, 36);
+			approach(831, 535, 1);
+			animate(12, 0, 101);
+			receive(kCoordinates, 0, 45);
+			animate(12, 102, 127);
+			setPosition(831, 535, 1);
+		}
 	}
 	reply(0, 43, 36);
 	reply(0, 44, 37);

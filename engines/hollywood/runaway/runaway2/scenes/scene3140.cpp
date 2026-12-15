@@ -155,7 +155,30 @@ const Room kScene3140 = {
 };
 
 void RunawayEngine::enterBasementDoors(uint entry) {
-	if (entry == 3142) {
+	if (entry == 3143) {
+		_position = Common::Point(514, 506);
+		_facing = 5;
+		animate(15, 0, 33);
+		setPosition(514, 506, 5);
+		byte power = breakers();
+		const bool lit = power & kHousePower;
+		if (!lit) {
+			// Brian restores Lokelani's lights, switching off a spare circuit if needed.
+			power |= kHousePower;
+			if (breakersOverloaded(power)) {
+				if (power & kRestaurantPower)
+					power &= ~kRestaurantPower;
+				else if (power & kShopPower)
+					power &= ~kShopPower;
+				else
+					power &= ~kPhotoPower;
+			}
+			changeFlag(kBreakerSwitches, power);
+		}
+		say(0, lit);
+		approach(494, 526, 5);
+		goTo(3033);
+	} else if (entry == 3142) {
 		_position = Common::Point(514, 506);
 		_facing = 5;
 		setFlag(kBrokeBoard);

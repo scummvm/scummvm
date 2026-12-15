@@ -136,13 +136,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kLeverPulls: case kFedParrot: maximum = 5; break;
 		case kAskedGina:
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
-		case kHoundGreeting: case kSeedPile: case kGlobeStep: case kFuelMix: maximum = 3; break;
+		case kConsole: case kHoundGreeting: case kSeedPile: case kGlobeStep: case kFuelMix: maximum = 3; break;
 		case kOverheardTarantula: case kCoveVisits: case kCoveQuestion: case kTriedGod: case kSatInChair: maximum = 3; break;
 		case kUsedComputer: case kTookCamera: case kTriedGlove: case kUsedCard: case kVisitedBallRoom:
 		case kVisitedColiseum: case kDroveOffSoldiers: case kReadSymbols: maximum = 2; break;
 		case kPlayedGuitar: maximum = 4; break;
 		case kMetArchibald: case kTriedHeater:
 		case kSawPignon: case kTrapInspection: case kChalkMould: case kTookDetector:
+		case kAskedHut: case kOrderedSearch: case kLeavingKoala: case kTriedLeg: case kTriedGraves: case kSawDressingTable:
 		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:
 		case kJugContents: case kDeanGreeting: case kAskedPad: case kDivePlan:
 		case kBlockedDoor: case kLockedIn: case kMagnetRequest: case kStairsRemarks: maximum = 2; break;

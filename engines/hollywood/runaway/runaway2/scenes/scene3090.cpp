@@ -30,8 +30,8 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"HUMMER", {520, 550}, {520, 550}, 301, 302, 0, 0, 1, 2, "USE #"},
-	{"PALM TREE", {1290, 464}, {1300, 415}, 303, 304, -1, 0, 1, 2, nullptr},
+	{"HUMMER", {520, 550}, {520, 550}, 301, 302, 0, 0, 1, 2, "BORROW THE #"},
+	{"PALM TREE", {1290, 464}, {1300, 415}, 303, 304, -1, 0, 1, 2, "CLIMB UP THE #"},
 	{"O'CONNOR", {564, 575}, {430, 550}, 305, 306, 0, 1, 1, 3, nullptr},
 	{"BEACH", {1090, 395}, {200, 0}, 307, 309, 0, 3, 4, 4, nullptr},
 	{"HIGHWAY", {1590, 680}, {1600, 700}, 308, 310, 0, 3, 4, 4, nullptr},
@@ -270,10 +270,56 @@ const Room kScene3090 = {
 	kTopics, ARRAYSIZE(kTopics), performAction
 };
 
-void RunawayEngine::enterBeachHummer() {
+void RunawayEngine::enterBeachHummer(uint entry) {
+	if (entry == 3092) {
+		_position = Common::Point(450, 540);
+		_facing = 7;
+		say(50);
+		reply(50, 1, 18);
+		animate(25, 10, 63, true);
+		say(50, 2);
+		animate(25, 64, 78, true);
+		reply(50, 6, 18);
+		reply(50, 3, 18);
+		animate(27, 0, 9);
+		animate(27, 10, 45, true);
+		say(50, 4);
+		animate(27, 46, 56);
+		movie(38);
+		goTo(7000);
+		return;
+	}
 	_position = Common::Point(1090, 395);
 	_facing = 4;
-	if (flag(kMetBeachSoldier)) {
+	if (flag(kLostAolani) && !flag(kRetrievedAolani)) {
+		approach(1080, 470, 4);
+		say(0, 1);
+		approach(370, 568, 1);
+		say(0, 2);
+		reply(0, 3, 18);
+		animate(11, 46, 0);
+		setPosition(370, 568, 1);
+		queueTake(kDoctoredPhoto);
+		animate(7, 374, 391);
+		panTo(576, 0, 3000);
+		animate(21, 5, 13);
+		animate(21, 14, 46, true);
+		say(0, 4);
+		say(0, 5);
+		receive(kAolani, 0, 6);
+		animate(21, 69, 90);
+		setPosition(1125, 483, 5);
+		say(0, 7);
+		approach(564, 575, 7);
+		for (uint i = 8; i <= 16; i += 2) {
+			reply(0, i, 18);
+			say(0, i + 1);
+		}
+		animate(7, 175, 127);
+		approach(564, 599, 4);
+		say(0, 18);
+		changeFlag(kRetrievedAolani);
+	} else if (flag(kMetBeachSoldier)) {
 		approach(1083, 428, 4);
 	} else {
 		approach(1080, 470, 5);
@@ -356,12 +402,22 @@ void RunawayEngine::advanceBeachHummer() {
 void RunawayEngine::drawBeachHummer() {
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
+	if (_entry == 3092) {
+		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+		const uint soldier = bank == 27 ? MIN<uint>(138, 89 + frame) : bank == 25 ? frame : _npcSpeaking ? mouth : 0;
+		drawGraphic(5, soldier < 21);
+		drawGraphic(25, soldier);
+		drawGraphic(27, bank == 27 ? frame : !_npcSpeaking ? mouth : 0);
+		return;
+	}
 	const bool away = flag(kSoldierInTree) || bank == 23;
 	if (flag(kCableOnBoard) && bank == 17)
 		drawGraphic(19, 52);
 	drawGraphic(5, away);
 	const uint mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	if (bank == 7 && (_animation || frame != 164)) {
+	if (bank == 11 && flag(kLostAolani)) {
+		drawGraphic(7, frame > 37 ? 0 : 373 - frame);
+	} else if (bank == 7 && (_animation || frame != 164)) {
 		drawGraphic(7, frame);
 	} else if (bank == 9) {
 		drawGraphic(7, frame < 468 ? frame : 468 + mouth);

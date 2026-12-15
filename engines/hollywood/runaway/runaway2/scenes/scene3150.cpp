@@ -128,6 +128,7 @@ bool performMapAction(RunawayEngine &vm, uint action) {
 	case 301: vm.goTo(3150); break;
 	case 302: vm.goTo(3021); break;
 	case 303: vm.goTo(3051); break;
+	case 304: vm.goTo(3200); break;
 	case 305: {
 		const uint pick = vm.randomVariant(10);
 		if (pick < 4)
@@ -160,6 +161,22 @@ const Room kScene3160 = {
 void RunawayEngine::enterBeach(uint entry) {
 	_facing = 3;
 	switch (entry) {
+	case 3250:
+		_position = Common::Point(358, 484);
+		_facing = 5;
+		approach(310, 507, 5);
+		reply(0, 3, 24);
+		say(0, 4);
+		say(0, 5);
+		approach(380, 500, 3);
+		goTo(3034);
+		break;
+	case 3251:
+		_position = Common::Point(550, 510);
+		_facing = 5;
+		approach(535, 520, 5);
+		say(0, 6);
+		break;
 	case 3150:
 		if (flag(kVisitedBeach)) {
 			_position = Common::Point(460, 333);
@@ -241,6 +258,8 @@ void RunawayEngine::drawBeach() {
 void RunawayEngine::drawIslandMap() {
 	if (flag(kAskedSurfers) || flag(kVisitedSurfers))
 		drawGraphic(3);
+	if (flag(kVisitedGraves) || _entry == 3161)
+		drawGraphic(4);
 }
 
 } // End of namespace Runaway2

@@ -341,7 +341,7 @@ void RunawayEngine::advanceSpeech() {
 void RunawayEngine::animationCues(uint first, uint last) {
 	if (_room->id == kLookout)
 		wazowskiCues(first, last);
-	else if (chapterTwo() && !_reverseAnimation)
+	else if (chapterTwo())
 		chapterTwoCues(first, last);
 	else if (chapterThree() && !_reverseAnimation)
 		chapterThreeCues(first, last);
@@ -542,11 +542,6 @@ void RunawayEngine::nextCommand() {
 			_animationTick = _system->getMillis();
 			return;
 		case kEnter:
-			// Some destinations beyond the beach and the cove still lack room scripts.
-			if (chapterTwo() && cmd.value > 3000 && cmd.value < 4000 && !findRoom(cmd.value, _demo)) {
-				_system->displayMessageOnOSD(Common::U32String::format("Runaway 2 scene %u is not implemented yet", cmd.value));
-				break;
-			}
 			if (!enterScene(cmd.value)) {
 				_error = Common::Error(Common::kReadingFailed, Common::String::format("Cannot load Runaway 2 scene %u", cmd.value));
 				return;

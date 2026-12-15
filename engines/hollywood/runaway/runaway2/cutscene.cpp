@@ -200,6 +200,19 @@ void RunawayEngine::Cutscene::startLine(uint line, byte color) {
 	const uint32 id = _scene * 10000U + line * 10;
 	debugC(2, kDebugScene, "Runaway 2: cutscene speech %u", id);
 	_vm._speechIndex = _audio.findLine(id);
+	// The English release starts Lokelani's line at the second subtitle.
+	if (_vm._speechIndex < 0 && id == 30350500)
+		_vm._speechIndex = _audio.findLine(id + 1);
+	if (_clip == "C35.001") {
+		switch (line) {
+		case 5054: effect(128, 102); break;
+		case 5055: effect(215, 204); break;
+		case 5060: effect(216, 255, true); break;
+		case 5062: _loop.stop(); break;
+		case 5075: effect(217, 255); break;
+		default: break;
+		}
+	}
 	if (!_vm.startLine()) {
 		warning("Runaway 2: missing cutscene dialogue %u", id);
 		stopSpeech();
@@ -488,7 +501,9 @@ bool RunawayEngine::Cutscene::closeUp(uint frame, uint line, uint pose) {
 	// B26 packs several characters into the same shot. Their expressions
 	// are stored relative to the still, with a different rectangle per actor.
 	// Several Chapter 3 actors share one strip with separate face rectangles.
-	const uint base = _clip == "B26.000" ? frame - 1 : _faces.getFrameCount() == _faceStride ? 0 : pose * _faceStride;
+	// Brian and Lokelani share C35's second strip in the wide shot.
+	const uint strip = _clip == "C35.001" && pose == 2 ? 1 : pose;
+	const uint base = _clip == "B26.000" ? frame - 1 : _faces.getFrameCount() == _faceStride ? 0 : strip * _faceStride;
 	startLine(line, _poses[pose].color);
 	int mouth = -1, eyes = -1, displayed = -1;
 	while (playing() && _vm._speechIndex >= 0) {

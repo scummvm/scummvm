@@ -373,7 +373,10 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
 	if (_room->id == kOutside && id == 2 && use && flag(kHoodOpen))
 		pattern = "CLOSE #";
-	if (!chapterTwo() && !chapterFour()) {
+	if (chapterTwo() && use) {
+		if (const char *caption = chapterTwoCaption(id))
+			pattern = caption;
+	} else if (!chapterTwo() && !chapterFour()) {
 		if (const char *caption = chapterThree() ? chapterThreeCaption(id, use) : chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;
 	}
@@ -516,7 +519,7 @@ void RunawayEngine::drawSubtitle(byte color) {
 	// Movies and rooms use the same Runaway 2 palette. Only some entries match Runaway 1.
 	uint16 ink;
 	switch (color) {
-	case 12: ink = RunawayFont::getColor(0); break;
+	case 12: case 39: case 40: ink = RunawayFont::getColor(0); break;
 	case 17: ink = _screen.format.RGBToColor(210, 0, 190); break;
 	case 34: ink = _screen.format.RGBToColor(229, 0, 79); break;
 	case 36: ink = RunawayFont::getColor(37); break;

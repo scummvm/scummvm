@@ -24,6 +24,16 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+bool breakersOverloaded(byte switches) {
+	static const byte load[] = {20, 5, 10, 0, 5, 5, 10};
+	uint total = 0;
+	for (uint i = 0; i < ARRAYSIZE(load); ++i) {
+		if (switches & (1 << i))
+			total += load[i];
+	}
+	return total > 30;
+}
+
 namespace {
 
 const Hotspot kHotspots[] = {
@@ -44,7 +54,6 @@ const Response kResponses[] = {
 };
 
 void toggleBreaker(RunawayEngine &vm, uint index) {
-	static const byte load[] = {20, 5, 10, 0, 5, 5, 10};
 	const byte bit = 1 << index;
 	const byte previous = vm.breakers();
 	byte switches = previous ^ bit;
@@ -60,12 +69,7 @@ void toggleBreaker(RunawayEngine &vm, uint index) {
 	vm.changeFlag(kBreakerSwitches, switches);
 
 	// Overloading the circuit trips the main breaker, leaving the other levers in place.
-	uint total = 0;
-	for (uint i = 0; i < ARRAYSIZE(load); ++i) {
-		if (switches & (1 << i))
-			total += load[i];
-	}
-	if ((switches & kMainPower) && total > 30) {
+	if ((switches & kMainPower) && breakersOverloaded(switches)) {
 		vm.effect(95);
 		vm.animate(9, 0, 8);
 		vm.effect(89);

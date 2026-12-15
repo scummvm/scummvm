@@ -70,6 +70,11 @@ public:
 	void requestGrog();
 	void makeChalk();
 	byte breakers() const;
+	struct GraveActions {
+		bool lever = false;
+		byte heads[2] = {4, 4};
+	};
+	const GraveActions &graveActions() const { return _graveActions; }
 	struct CabinActions {
 		byte chess, camille, shackles;
 	};
@@ -117,7 +122,7 @@ private:
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
 	void chapterOneCues(uint first, uint last);
-	bool chapterTwo() const { return _room && _room->id >= kColonel && _room->id <= kMilitaryCamp; }
+	bool chapterTwo() const { return _room && _room->id >= kColonel && _room->id <= kKoala; }
 	void enterChapterTwo(uint entry);
 	void drawChapterTwo();
 	void advanceChapterTwo();
@@ -141,7 +146,7 @@ private:
 	void drawMonkShack();
 	void enterSurferCove(uint entry);
 	void drawSurferCove();
-	void enterBeachHummer();
+	void enterBeachHummer(uint entry);
 	void advanceBeachHummer();
 	void drawBeachHummer();
 	void enterBronco(uint entry);
@@ -157,15 +162,25 @@ private:
 	void drawBasementDoors();
 	void enterBreakers();
 	void drawBreakers();
+	void enterRitualHut(uint entry);
+	void drawRitualHut();
+	void talkToFigure(const Topic &topic);
+	void enterGraves(uint entry);
+	void drawGraves();
+	void enterKoala();
+	void drawKoala();
+	void talkToKoala(const Topic &topic);
 	void talkToBeachSoldier(const Topic &topic);
 	void talkToColonel(const Topic &topic);
 	void talkToLokelani(const Topic &topic);
 	void talkToMonk(const Topic &topic);
 	void talkToSurfers(const Topic &topic);
+	void returnLegToKai();
 	void inspectChapterTwo(Item item);
 	void combineChapterTwo(Item first, Item second);
 	byte chapterTwoHotspot(byte id) const;
 	const char *chapterTwoItem(byte id) const;
+	const char *chapterTwoCaption(byte id) const;
 	void drawIslandMap();
 	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
 	void enterChapterThree(uint entry);
@@ -505,6 +520,7 @@ private:
 	int _npcDirection = 1;
 	bool _npcTalking = false;
 	uint _seatedFrame = 0, _parrotFrame = 0;
+	GraveActions _graveActions;
 	CabinActions _cabinActions = {};
 	bool _offerGrog = false;
 	bool _endingCloseup = false;

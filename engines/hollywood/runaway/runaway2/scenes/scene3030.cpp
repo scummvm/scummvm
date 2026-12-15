@@ -49,7 +49,7 @@ const ItemAction kItems[] = {
 	{kPignonPhoto, 3, 328, nullptr},
 	{kAolani, 3, 329, nullptr},
 	{kBeerBottle, 3, 330, nullptr},
-	{kSouvenir, 3, 328, nullptr},
+	{kSouvenir, 3, 345, nullptr},
 	{kToolBox, 3, 327, nullptr},
 	{kCoordinates, 3, 331, nullptr},
 	{kBeerBottle, 4, 335, nullptr},
@@ -146,6 +146,32 @@ const Topic kTopics[] = {
 	{40, 5, 255, 26, 5, true, false}
 };
 
+void givePhoto(RunawayEngine &vm, Item photo) {
+	if (!vm.flag(kAskedMakeover)) {
+		vm.sayGlobal(24);
+		return;
+	}
+	vm.approach(803, 563, 7);
+	vm.say(23, vm.flag(kGavePhoto) ? 3 : 0);
+	vm.animate(20, 0, 35);
+	vm.setPosition(803, 563, 7);
+	vm.queueTake(photo);
+	if (!vm.flag(kGavePhoto)) {
+		vm.reply(23, 1, 24);
+		vm.say(23, 2);
+		vm.reply(23, 30, 24);
+		vm.changeFlag(kGavePhoto);
+	} else {
+		vm.say(23, 4);
+		vm.reply(23, 5, 24);
+		vm.reply(23, 6, 24);
+		vm.say(23, 7);
+		vm.reply(23, 8, 24);
+		vm.say(23, 9);
+		vm.goTo(3143);
+	}
+}
+
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301: vm.say(1, vm.randomVariant(2)); break;
@@ -206,14 +232,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 319: vm.say(19, vm.randomVariant(2)); break;
 	case 320: vm.say(39, vm.randomVariant(2)); break;
 	case 321: vm.say(40, vm.randomVariant(2)); break;
-	case 325: vm.say(28, vm.flag(kAskedCockatoo) ? 0 : 1); break;
-	case 328:
-		vm.approach(803, 563, 7);
-		vm.say(23);
-		vm.reply(23, 1, 24);
-		vm.say(23, 2);
-		vm.reply(23, 30, 24);
-		break;
+	case 325: vm.say(28, vm.flag(kLostAolani) ? 0 : 1); break;
+	case 328: givePhoto(vm, kPignonPhoto); break;
+	case 345: givePhoto(vm, kSouvenir); break;
 	case 332: vm.say(29, vm.randomVariant(2)); break;
 	case 338:
 		vm.say(38);
@@ -242,6 +263,89 @@ const Room kScene3030 = {
 
 void RunawayEngine::enterBeachBar(uint entry) {
 	setFlag(kVisitedBeach);
+	if (entry == 3033) {
+		_position = Common::Point(803, 563);
+		_facing = 7;
+		say(0);
+		animate(18, 651, 667);
+		reply(0, 3, 24);
+		reply(9, 7, 22);
+		animate(24, 0, 16, true);
+		say(0, 4);
+		say(0, 5);
+		reply(0, 6, 24);
+		reply(9, 15, 22);
+		say(0, 7);
+		animate(24, 17, 35);
+		say(0, 8);
+		animate(24, 36, 28);
+		animate(24, 60, 64);
+		animate(24, 65, 84, true);
+		say(0, 9);
+		animate(24, 85, 92, true);
+		say(0, 10);
+		animate(24, 93, 110, true);
+		say(0, 11);
+		movie(40);
+		changeFlag(kLostAolani);
+		setPosition(250, 540, 7);
+		say(0, 14);
+		say(0, 15);
+		goTo(3123);
+		return;
+	}
+	if (entry == 3034) {
+		_position = Common::Point(803, 563);
+		_facing = 7;
+		say(0, 16);
+		reply(0, 17, 24);
+		say(0, 18);
+		reply(0, 19, 24);
+		animate(22, 0, 20);
+		movie(34);
+		give(kDoctoredPhoto);
+		setPosition(803, 563, 7);
+		say(0, 21);
+		animate(18, 297, 324);
+		reply(0, 23, 24);
+		animate(18, 668, 703);
+		reply(0, 24, 24);
+		reply(0, 25, 24);
+		reply(0, 26, 24);
+		say(0, 27);
+		reply(0, 28, 24);
+		say(0, 29);
+		say(0, 35);
+		say(0, 30);
+		reply(0, 31, 24);
+		reply(0, 32, 24);
+		setPosition(803, 563, 1);
+		say(0, 33);
+		setPosition(803, 563, 7);
+		say(0, 34);
+		approach(5, 505, 7);
+		goTo(3251);
+		return;
+	}
+	if (entry == 3035) {
+		_position = Common::Point(803, 563);
+		_facing = 7;
+		reply(50, 0, 22);
+		reply(50, 1, 24);
+		say(50, 2);
+		reply(50, 3, 24);
+		say(50, 4);
+		animate(26, 40, 156);
+		animate(26, 157, 165, true);
+		say(50, 5);
+		animate(26, 166, 200, true);
+		reply(50, 6, 24);
+		animate(26, 201, 238, true);
+		reply(50, 7, 24);
+		movie(35);
+		goTo(3092);
+		return;
+	}
 	if (entry == 3032) {
 		_position = Common::Point(9, 501);
 		_facing = 1;
@@ -304,7 +408,7 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 		return;
 	}
 	say(80, topic.question);
-	reply(90, topic.answer, 24);
+	reply(90, topic.question == 77 && flag(kAskedMakeover) ? 79 : topic.answer, 24);
 	// Brian follows up on these answers only the first time he hears them.
 	static const struct {
 		byte question;
@@ -345,7 +449,14 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 			reply(91, i, 24);
 		}
 		break;
-	case 59: case 64: case 77:
+	case 77:
+		if (!flag(kAskedMakeover)) {
+			say(80, 78);
+			reply(90, 78, 24);
+			setFlag(kAskedMakeover);
+		}
+		break;
+	case 59: case 64:
 		say(80, topic.question + 1);
 		reply(90, topic.question + 1, 24);
 		break;
@@ -394,22 +505,29 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 void RunawayEngine::drawBeachBar() {
 	const uint tick = _roomTime / 60;
 	const bool talking = _npcSpeaking && _speechIndex >= 0;
+	const uint bank = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (flag(kTookChalkboard))
 		drawGraphic(10);
 	if (has(kCigarHolder))
 		drawGraphic(11);
 	drawGraphic(6, tick);
-	if (_animation == 18)
-		drawGraphic(18, _animationFrame);
-	else
+	if (bank == 26)
+		drawGraphic(28, frame);
+	else if (bank == 18)
+		drawGraphic(18, frame);
+	else if (_entry != 3033 || !flag(kLostAolani))
 		drawGraphic(18, talking && _speechColor == 24 ? 190 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
-	if (!flag(kBorrowedAolani))
+	if (!flag(kLostAolani) || _entry == 3035)
 		drawGraphic(8, talking && _speechColor == 22 ? 150 + tick % 10 : tick % 150);
-	drawGraphic(12, flag(kBorrowedAolani));
+	drawGraphic(12, flag(kLostAolani) && _entry != 3035);
 	drawGraphic(14, has(kCigarHolder));
 	drawGraphic(16, flag(kTookChalkboard));
 	drawGraphic(4, tick);
-	drawBrian();
+	if (bank == 20 || bank == 22 || bank == 24 || bank == 26)
+		drawGraphic(bank, frame);
+	else
+		drawBrian();
 }
 
 } // End of namespace Runaway2

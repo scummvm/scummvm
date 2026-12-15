@@ -32,13 +32,13 @@ const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"SHACK", {578, 427}, {655, 400}, 301, 302, 0, 0, 1, 4, nullptr},
 	{"PATH", {413, 328}, {470, 270}, 303, 304, 0, 3, 4, 4, nullptr},
-	{"SAND TURTLE", {584, 580}, {460, 580}, 305, 306, 0, 0, 1, 2, nullptr},
+	{"SAND TURTLE", {584, 580}, {460, 580}, 305, 306, 0, 0, 1, 2, "DESTROY #"},
 	{"KNIFE", {272, 441}, {360, 420}, 307, 308, 0, 1, 1, 3, nullptr},
 	{"KAI", {1044, 432}, {990, 410}, 309, 310, 0, -1, 1, 3, nullptr},
 	{"MOTORBOAT", {0, 394}, {0, 394}, 311, 312, 0, -1, 1, 4, nullptr},
 	{"PLASTIC BOTTLE", {679, 423}, {680, 412}, 313, 314, -1, 1, 1, 2, nullptr},
 	{"SHARK TEETH", {0, 0}, {640, 140}, 315, 316, 0, 0, 1, 2, nullptr},
-	{"HAMMOCK", {0, 0}, {970, 410}, 317, 318, 0, 0, 1, 2, nullptr},
+	{"HAMMOCK", {0, 0}, {970, 410}, 317, 318, 0, 0, 1, 2, "LIE DOWN IN THE HAMMOCK"},
 	{"PIECE OF ROPE", {570, 396}, {575, 385}, 319, 320, -1, 0, 1, 2, nullptr},
 	{"SURFBOARD", {0, 0}, {770, 415}, 328, 329, 0, 0, 1, 2, nullptr}
 };
@@ -49,13 +49,13 @@ const ItemAction kItems[] = {
 	{kLittleDemon, 4, 330, nullptr},
 	{kPignonPhoto, 4, 325, nullptr},
 	{kBeerBottle, 4, 326, nullptr},
-	{kSouvenir, 4, 325, nullptr},
+	{kSouvenir, 4, 334, nullptr},
 	{kCoordinates, 4, 331, nullptr},
 	{kDoctoredPhoto, 4, 325, nullptr},
 	{kPignonPhoto, 5, 325, nullptr},
 	{kAolani, 5, 333, nullptr},
 	{kBeerBottle, 5, 326, nullptr},
-	{kSouvenir, 5, 325, nullptr},
+	{kSouvenir, 5, 334, nullptr},
 	{kBogusLeg, 5, 322, nullptr},
 	{kCoordinates, 5, 324, nullptr},
 	{kGPS, 5, 323, nullptr},
@@ -66,19 +66,38 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{324, 24}, {326, 26}, {327, 27}, {330, 28}, {331, 29}
+	{324, 24}, {326, 26}, {327, 27}, {330, 28}, {331, 29}, {334, 25}
 };
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
-	case 301: vm.say(1, vm.flag(kMetKnife)); break;
-	case 302: vm.say(2, vm.randomVariant(2)); break;
+	case 301: vm.say(1, vm.randomVariant(2) * (vm.flag(kVisitedKoala) ? 2 : 1)); break;
+	case 302:
+		if (!vm.flag(kKnifeRiding))
+			vm.say(2, vm.randomVariant(2));
+		else if (vm.has(kGPS))
+			vm.say(2, 4);
+		else {
+			vm.say(2, vm.flag(kVisitedKoala) ? 3 : 2);
+			vm.approach(578, 427, 0);
+			vm.animate(11, 0, 39);
+			vm.goTo(3210);
+		}
+		break;
 	case 303: vm.say(3, vm.randomVariant(2)); break;
 	case 304:
 		vm.approach(413, 328, 0);
 		vm.goTo(3160);
 		break;
-	case 305: vm.say(5, vm.flag(kDugTurtle) ? 2 : vm.randomVariant(2)); break;
+	case 305:
+		if (!vm.flag(kVisitedKoala))
+			vm.say(5, vm.randomVariant(2));
+		else if (!vm.flag(kSawSandTurtle)) {
+			vm.say(5, 2);
+			vm.setFlag(kSawSandTurtle);
+		} else
+			vm.say(5, vm.randomVariant(3));
+		break;
 	case 306: vm.say(6, vm.randomVariant(2)); break;
 	case 307: vm.say(7, vm.randomVariant(2)); break;
 	case 308:
@@ -119,7 +138,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 315: vm.say(15, vm.randomVariant(3)); break;
 	case 316: vm.say(16, vm.randomVariant(2)); break;
 	case 317: vm.say(17, vm.randomVariant(2)); break;
-	case 318: vm.say(18, vm.randomVariant(2)); break;
+	case 318:
+		if (!vm.flag(kTriedHammock)) {
+			vm.say(18);
+			vm.setFlag(kTriedHammock);
+		} else if (vm.randomVariant(2))
+			vm.say(18, 1);
+		else
+			vm.sayGlobal(4);
+		break;
 	case 319:
 		vm.approach(570, 396, 0);
 		vm.say(19);
@@ -132,6 +159,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.receive(kRope, 20, 1);
 		break;
 	case 321:
+		if (!vm.flag(kHeardAboutLeg)) {
+			vm.say(18, 1);
+			break;
+		}
 		if (vm.flag(kDugTurtle)) {
 			vm.say(21, 6);
 			break;
@@ -143,16 +174,33 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.receive(kBogusLeg, 21, 5);
 		vm.setPosition(584, 580, 4);
 		break;
-	case 322: vm.say(22, 2); break;
-	case 323: vm.say(23, vm.flag(kAskedHut)); break;
-	case 325: vm.say(25); break;
+	case 322:
+		if (!vm.flag(kAskedHut)) {
+			vm.say(22, vm.flag(kTriedLeg) ? vm.randomVariant(2) : 0);
+			vm.setFlag(kTriedLeg);
+		} else if (!vm.flag(kVisitedGraves)) {
+			vm.say(22, vm.flag(kTriedLeg) < 2 ? 2 : 1 + vm.randomVariant(3));
+			vm.setFlag(kTriedLeg, 2);
+		} else {
+			vm.approach(1044, 432, 7);
+			vm.goTo(3066);
+		}
+		break;
+	case 323: vm.say(23, vm.flag(kVisitedGraves)); break;
+	case 325: vm.sayGlobal(10); break;
 	case 328: vm.say(31, vm.randomVariant(2)); break;
 	case 329: vm.say(32, vm.randomVariant(2)); break;
 	case 332: vm.sayGlobal(1); break;
 	case 333:
-		vm.say(30);
-		vm.approach(1044, 432, 7);
-		vm.goTo(3065);
+		if (!vm.flag(kAskedAboutGrandpa)) {
+			vm.sayGlobal(10);
+		} else if (vm.flag(kAskedHut)) {
+			vm.say(30, 11);
+		} else {
+			vm.say(30);
+			vm.approach(1044, 432, 7);
+			vm.goTo(3065);
+		}
 		break;
 	default: return false;
 	}
@@ -262,11 +310,26 @@ void RunawayEngine::enterSurferCove(uint entry) {
 	case 3055:
 		_position = Common::Point(1044, 432);
 		_facing = 7;
-		if (flag(kBorrowedAolani) && !flag(kAskedHut)) {
+		if (flag(kAskedHut) == 1) {
 			approach(995, 525, 4);
 			say(30, 10);
-			changeFlag(kAskedHut);
+			changeFlag(kAskedHut, 2);
 		}
+		break;
+	case 3056:
+		_position = Common::Point(578, 427);
+		_facing = 7;
+		animate(13, 13, 13);
+		say(0, 4);
+		animate(13, 14, 74);
+		setPosition(578, 427, 5);
+		say(0, 5);
+		approach(787, 422, 1);
+		say(0, 2);
+		reach(4, 0);
+		receive(kGPS, 0, 3);
+		setPosition(787, 422, 4);
+		say(0, 1);
 		break;
 	case 3060:
 		_position = Common::Point(283, 490);
@@ -284,15 +347,19 @@ void RunawayEngine::enterSurferCove(uint entry) {
 		}
 		converse();
 		break;
-	case 3065: case 3067:
+	case 3065: case 3066: case 3067:
 		_position = Common::Point(890, 469);
 		_facing = 7;
-		if (entry == 3065) {
+		if (entry == 3066) {
+			returnLegToKai();
+		} else if (entry == 3065) {
 			for (uint i = 1; i <= 7; i += 2) {
 				say(30, i);
 				reply(30, i + 1, 33);
 			}
 			reply(30, 9, 33);
+			if (!flag(kAskedHut))
+				changeFlag(kAskedHut);
 			goTo(3055);
 		} else {
 			if (!flag(kMetKai)) {
@@ -359,7 +426,25 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 		case 16:
 			setFlag(kAskedKai);
 			break;
+		case 18:
+			setFlag(kAskedAboutGrandpa);
+			break;
+		case 19:
+			reply(91, 20, 33);
+			break;
+		case 22:
+			say(81, 23);
+			reply(91, 23, 33);
+			say(81, 24);
+			reply(91, 24, 33);
+			if (has(kBogusLeg)) {
+				say(81, 25);
+				returnLegToKai();
+				_page = 255;
+			}
+			break;
 		case 26:
+			reply(91, 33, 33);
 			for (uint i = 26; i <= 30; ++i) {
 				reply(71, i, 31);
 				reply(91, i + 1, 33);
@@ -370,8 +455,11 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 			goTo(3055);
 			break;
 		case 41:
-			say(81, 42);
-			reply(91, 42, 33);
+			if (!has(kBogusLeg)) {
+				say(81, 42);
+				reply(91, 42, 33);
+				setFlag(kHeardAboutLeg);
+			}
 			break;
 		case 53:
 			say(81, 54);
@@ -383,6 +471,18 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 			break;
 		}
 	}
+}
+
+void RunawayEngine::returnLegToKai() {
+	say(22, 4);
+	reply(22, 5, 33);
+	say(22, 6);
+	reply(22, 7, 33);
+	say(22, 8);
+	reply(22, 9, 33);
+	say(22, 10);
+	queueTake(kBogusLeg);
+	goTo(3182);
 }
 
 void RunawayEngine::drawSurferCove() {
@@ -405,6 +505,12 @@ void RunawayEngine::drawSurferCove() {
 	}
 
 	const bool inFront = _position.y > 410;
+	const uint bank = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	if (_entry == 3056 && !has(kGPS))
+		drawGraphic(27);
+	else if (has(kGPS))
+		drawGraphic(28);
 	if (flag(kTookTalc))
 		drawGraphic(19);
 	if (flag(kTookRope))
@@ -413,12 +519,11 @@ void RunawayEngine::drawSurferCove() {
 		drawGraphic(9, flag(kKnifeRiding));
 		drawGraphic(7, _npcFrame);
 	}
-	drawGraphic(5, 1 + tick % 33);
-	drawGraphic(21, 0);
+	drawGraphic(5, flag(kKaiInHut) ? 0 : 1 + tick % 33);
+	drawGraphic(21, bank == 11 && frame >= 18 ? frame : bank == 13 ? 81 + frame : 0);
 	drawGraphic(23);
-	const uint bank = _animation ? _animation : _heldAnimation;
 	if (bank == 11 || bank == 13 || bank == 24)
-		drawGraphic(bank, _animation ? _animationFrame : _heldFrame);
+		drawGraphic(bank, frame);
 	else
 		drawBrian();
 	if (_position.y < 270)

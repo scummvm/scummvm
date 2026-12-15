@@ -34,7 +34,7 @@ enum SceneId {
 	kColonel = 3010, kHighway = 3020, kBeachBar = 3030, kMonkShack = 3040, kSurferCove = 3050,
 	kKnifeTalk = 3060, kKaiTalk = 3065, kBeachHummer = 3090, kBronco = 3100, kPhotoStand = 3110,
 	kBasement = 3120, kMotorboat = 3130, kBasementDoors = 3140, kBeach = 3150, kIslandMap = 3160,
-	kBreakers = 3170, kMilitaryCamp = 3190,
+	kBreakers = 3170, kRitualHut = 3180, kMilitaryCamp = 3190, kGraves = 3200, kKoala = 3210,
 	kFlashback = 4060, kSeaLock = 4080, kWheelhouse = 4090, kWorkshop = 4100, kDeck = 4110,
 	kHallway = 4120, kStairwell = 4130, kTank = 4140, kInterview = 4150, kDive = 4160, kLaunch = 4170,
 	kCabin = 5010, kBalcony = 5020, kPassage = 5030, kOffice = 5040, kTreasure = 5050, kGlobe = 5070,
@@ -157,13 +157,13 @@ enum Flag {
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampReturn,
 	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kSawVisitorCenter, kSawBasement,
-	kMetLokelani, kMetAolani, kAskedSurfers, kAskedAboutKai, kAskedCockatoo, kBorrowedAolani,
+	kMetLokelani, kMetAolani, kAskedSurfers, kAskedAboutKai, kLostAolani, kRetrievedAolani,
 	kAskedAboutMonk, kAskedAboutCharlie, kAskedAboutBrian, kAskedAboutMikhail,
 	kHeardMakeup, kAskedAboutFilms, kAskedAboutSoftware,
 	kTookChalkboard, kSawAshtray, kSawMonk, kMetMonk, kShowedChalkboard, kOutOfChalk, kGaveChalk,
 	kIdentifiedMonk, kSawCable, kTriedCable, kTookCable, kVisitedSurfers, kMetKnife, kMetKai,
 	kAskedKai, kAskedKnife, kAskedMotorboat, kAskedHut, kSawMotorboat, kSawPlasticBottle,
-	kTookRope, kTookTalc, kDugTurtle,
+	kTookRope, kTookTalc, kDugTurtle, kSawSandTurtle, kHeardAboutLeg, kAskedAboutGrandpa, kTriedHammock,
 	kMetBeachSoldier, kKnowsLumberjack, kAskedPignon, kSawPignon, kGaveRope, kSoldierInTree,
 	kSawPalm, kReadManual, kAskedGPS, kKnowsChalk, kChalkMould,
 	kVisitedBronco, kTrapInspection, kAskedBronco, kHeardBroncoTrick, kKnowsTrap, kJoshuaHelping, kGaveTools, kGaveButter,
@@ -175,6 +175,11 @@ enum Flag {
 	kVisitedBoat, kSawToolBox, kTookToolBox, kSawOpenSea,
 	kSearchedBin, kSawDoors, kCableOnBoard, kPulledCable, kBrokeBoard, kBasementOpen,
 	kSeenBreakers, kBreakerSwitches, kBarBlackout, kSawFuses,
+	kAskedMakeover, kGavePhoto, kOrderedSearch, kVisitedGraves,
+	kVisitedKoala, kConsole, kSawToys, kSawManatee, kLeavingKoala, kTriedLeg,
+	kVisitedHut, kKaiInHut, kSawFigure, kTriedFigure, kMetFigure, kSawShells, kTookShell,
+	kSawStones, kSawDressingTable, kUsedDressingTable, kAskedGrimarium, kHeardAboutBurial,
+	kAskedGrave, kAskedBook, kSawGravePath, kSawGraves, kTriedGraves, kFoundGrave, kDugGrave, kTriedJungle,
 
 	kFlagCount
 };
@@ -183,6 +188,8 @@ enum Breaker {
 	kBroncoPower = 1, kBarPower = 2, kRestaurantPower = 4, kMainPower = 8,
 	kPhotoPower = 16, kHousePower = 32, kShopPower = 64
 };
+
+bool breakersOverloaded(byte switches);
 
 struct Hotspot {
 	const char *name;
@@ -232,8 +239,8 @@ extern const Room kScene2010, kScene2030, kScene2040, kScene2049, kScene2050;
 extern const Room kScene2060, kScene2070, kScene2080, kScene2090, kScene2200;
 extern const Room kScene3010, kScene3020, kScene3030, kScene3040, kScene3050, kScene3060, kScene3065;
 extern const Room kScene3090, kScene3100, kScene3110, kScene3120, kScene3130, kScene3140;
-extern const Hotspot kJoshuaAtBronco;
-extern const Room kScene3150, kScene3160, kScene3170, kScene3190;
+extern const Hotspot kJoshuaAtBronco, kKaiAtHut;
+extern const Room kScene3150, kScene3160, kScene3170, kScene3180, kScene3190, kScene3200, kScene3210;
 extern const Room kDemoShelter, kDemoOutside;
 extern const Hotspot kDemoBleach, kDemoSaw, kDemoBottle;
 extern const Hotspot kHallwayElevator, kOpenHallDoor, kOpenHatches, kBlockedTankDoor, kOpenCabinDoor;

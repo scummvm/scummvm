@@ -176,6 +176,16 @@ const Room kScene3120 = {
 };
 
 void RunawayEngine::enterBasement(uint entry) {
+	if (entry == 3123) {
+		_position = Common::Point(640, 284);
+		_facing = 4;
+		say(0, 2);
+		approach(315, 332, 5);
+		say(0, 3);
+		animate(6, 0, 130);
+		goTo(3250);
+		return;
+	}
 	if (entry == 3122) {
 		_position = Common::Point(210, 336);
 		_facing = 0;
