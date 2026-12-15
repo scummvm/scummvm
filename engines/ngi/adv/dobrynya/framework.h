@@ -360,6 +360,8 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 // the functions that other code defines
 extern int g_clickOffsetY; // 491F00: nClickOffsetY of the attached grid
 // the inventory pool (493C4C +12, 32 byte records), the recipes of a record (+28, 16 bytes)
+// segmentsIntersect (4097F0): the segments (x1, y1)-(x2, y2) and (x3, y3)-(x4, y4) cross
+bool segmentsIntersect(float x1, float y1, int z1, float x2, float y2, int z2, float x3, float y3, int z3, float x4, float y4);
 int inventoryPool_getCount();
 int inventoryPool_getItemId(int index);
 int inventoryPool_getRecipeCount(int index);
@@ -647,6 +649,70 @@ public:
 	// testoCtrl_onFrame (40D4C0)
 	void update(int ms) override;
 };
+
+// ---- Polygons, points of doubles and the vector helper (4099A0 to 40A260, 47B6E4) ----
+
+// a point of a polygon: 12 bytes
+struct PolygonPoint {
+	float _x = 0.0f;
+	float _y = 0.0f;
+	float _z = 0.0f;
+};
+
+// a polygon of floats with the bounding box of the points in whole numbers (polygon_ctor 4099B0)
+class Polygon {
+public:
+	Common::Array<PolygonPoint> _points; // +0 count, +4 points
+	int _left = 0; // +8
+	int _top = 0; // +12
+	int _right = 0; // +16
+	int _bottom = 0; // +20
+
+	// polygon_ctorDefault (4099A0), polygon_ctor (4099B0)
+	Polygon() {}
+	explicit Polygon(int count);
+	// polygon_free (409A10)
+	void free();
+	// polygon_assign (409A40)
+	void assign(const Polygon &other);
+	// polygon_isClosed (409AB0): the first and the last point are the same
+	bool isClosed() const;
+	// polygon_resize (409B30)
+	bool resize(int count);
+	// polygon_close (409BD0)
+	bool close();
+	// polygon_addPoint (409C10)
+	bool addPoint(float x, float y, float z);
+	// polygon_move (409C60)
+	void move(int dx, int dy);
+	// polygon_rotate (409CB0): every point round the centre
+	void rotate(const Common::Point &centre, float angle);
+	// polygon_containsPoint (409DC0)
+	bool containsPoint(float x, float y, int z) const;
+	// polygon_intersects (409EF0)
+	bool intersects(const Polygon &other) const;
+	// polygon_updateBBox (40A060)
+	void updateBBox();
+};
+
+// a point of doubles (pointD_ctor 40A110)
+struct PointD {
+	double _x = 0.0; // +8
+	double _y = 0.0; // +16
+	double _z = 0.0; // +24
+
+	PointD() {}
+	// pointD_fromInt (40A170)
+	explicit PointD(const Common::Point &point);
+	// pointD_assign (40A1A0): gives a copy of the result
+	PointD assign(const PointD &source);
+	// pointD_toPoint (40A1F0), pointD_toPoint2 (40A260): rounded
+	Common::Point toPoint() const;
+	Common::Point toPoint2() const;
+};
+
+// vec2_normalize (47B6E4): out may be in
+void vec2_normalize(float *out, const float *in);
 
 } // End of namespace Dobrynya
 

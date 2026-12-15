@@ -32,6 +32,13 @@ namespace Dobrynya {
 // the click offset of the attached grid
 int g_clickOffsetY = 0;
 
+// segmentsIntersect
+bool segmentsIntersect(float x1, float y1, int z1, float x2, float y2, int z2, float x3, float y3, int z3, float x4, float y4) {
+	warning("STUB/untested: segmentsIntersect");
+
+	return false;
+}
+
 // the inventory pool with the recipes
 int inventoryPool_getCount() {
 	warning("STUB/untested: inventoryPool_getCount");
