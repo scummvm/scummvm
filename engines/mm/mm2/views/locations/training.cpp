@@ -32,6 +32,38 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+static void drawTrainingResult(ScriptServices &services, const Game::TrainingResult &result) {
+	services.clearTrainingRegion(7);
+	switch (result.outcome) {
+	case Game::TrainingResult::kNeedGold:
+		services.setTrainingCursor(18, 19);
+		services.writeText("Sorry - you need");
+		services.setTrainingCursor(18, 20);
+		services.writeText("   more gold.");
+		break;
+	case Game::TrainingResult::kUnwell:
+		services.setTrainingCursor(18, 19);
+		services.writeText("You have to be well");
+		services.setTrainingCursor(18, 20);
+		services.writeText("   to train here.");
+		break;
+	case Game::TrainingResult::kAdvanced:
+		services.setTrainingCursor(20, 19);
+		services.writeText("You gained ");
+		services.writeTrainingNumber(result.hitPoints);
+		services.setTrainingCursor(20, 20);
+		services.writeText(" hit points");
+		if (result.spellLevels) {
+			services.setTrainingCursor(20, 21);
+			services.writeText("and new spells");
+		}
+		services.clearTrainingCells(7, 19, 15, 19);
+		services.setTrainingCursor(7, 19);
+		services.writeTrainingGold(result.gold);
+		break;
+	}
+}
+
 bool Training::visit() {
 	ScriptServices &services = scripts();
 	byte *resident = g_engine->playResidentState().data();
@@ -41,7 +73,7 @@ bool Training::visit() {
 	_selected = 0;
 	_cost = 0;
 	beginDialog();
-	resident[Data::kAnimationFrameCommand] = 0xfd;
+	resident[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	resident[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
 	services.clearTrainingRegion(0);
 	for (uint16 i = 0; i < ARRAYSIZE(Data::kTrainingGreetings[town]); ++i) {
@@ -108,7 +140,7 @@ bool Training::handleInput(uint16 key) {
 		resident[Data::kActionResult] = 1;
 		resident[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		services.drawTrainingJunctions();
-		services.drawTrainingEscape();
+		services.drawEscapePrompt();
 		services.clearTrainingRegion(2);
 		services.setTrainingHighlight(true);
 		services.setTrainingCursor(2, 17); services.writeText("  Training  ");
@@ -127,8 +159,10 @@ bool Training::handleInput(uint16 key) {
 		services.setTrainingCursor(7, 19);
 		services.writeTrainingGold(READ_LE_UINT32(resident + _record + Data::kGold));
 	} else if (key == 'T' && _enoughExperience) {
-		if (!Game::trainCharacter(resident, g_engine->playResidentState().size(), _record, _cost, services))
+		Game::TrainingResult result;
+		if (!Game::trainCharacter(resident, g_engine->playResidentState().size(), _record, _cost, result))
 			return false;
+		drawTrainingResult(services, result);
 		_phase = kResult;
 	} else {
 		const int16 index = int16(uint16(key - '1'));

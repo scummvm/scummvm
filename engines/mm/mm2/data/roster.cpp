@@ -231,6 +231,12 @@ byte Roster::location(uint slot) const {
 	return character ? character[Data::kInnTownAndFlags] & 0x7f : 0;
 }
 
+bool Roster::isVisibleAtTown(uint slot, byte town) const {
+	const byte currentTown = location(slot);
+	return slot < 2 * kSlotCount && currentTown && (!town || currentTown == town) &&
+		(slot < kSlotCount || isHirelingAvailable(slot - kSlotCount));
+}
+
 bool Roster::isAtInn(uint slot, byte location) const {
 	const byte *character = record(slot);
 	return character && character[Data::kInnTownAndFlags] == location;
@@ -400,10 +406,10 @@ bool Roster::save(const Common::String &saveName, bool syncParty) {
 	if (!out)
 		return false;
 
-	out->write(_data.data(), kRosterBytes);
-	out->write(_persistentState.data(), _persistentState.size());
+	const bool complete = out->write(_data.data(), kRosterBytes) == kRosterBytes &&
+		out->write(_persistentState.data(), _persistentState.size()) == _persistentState.size();
 	out->finalize();
-	const bool err = out->err();
+	const bool err = !complete || out->err();
 	delete out;
 	return !err;
 }

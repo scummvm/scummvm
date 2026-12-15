@@ -29,6 +29,8 @@
 
 namespace MM {
 namespace MM2 {
+class Roster;
+
 namespace Views {
 
 class RosterMenu : public Graphics::Views::UIElement {
@@ -54,6 +56,8 @@ private:
 
 protected:
 	static byte textColor();
+	bool saveRoster(Roster &candidate);
+	void drawTextLine();
 
 	void clearInput() { _input.clear(); }
 	int takeKey(bool allowEnter = true);
@@ -64,7 +68,6 @@ protected:
 	bool isWaiting();
 
 	void startTextLine(uint col, uint row, uint maxLength);
-	bool isTextLineActive() const { return _text._active; }
 	bool stepTextLine(Common::String &result);
 
 public:
@@ -72,7 +75,6 @@ public:
 
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	bool tick() override;
 };
 
 } // namespace Views

@@ -312,6 +312,13 @@ enum ResidentField {
 
 constexpr uint kStringBankSize = 0x960;
 
+enum EncounterMode : byte {
+	kPartySurprises = 2,
+	kMonstersSurprise = 3,
+	kFixedEncounter = 0x80
+};
+
+enum AnimationCommand { kLoopAnimation = 0xfd, kStopAnimation = 0xff };
 enum PlayPanelMode { kOptionsPanel, kProtectionPanel, kCombatPanel };
 enum PlayRedrawFlags { kRedrawStatus = 1, kRedrawParty = 2, kRedrawMap = 4 };
 

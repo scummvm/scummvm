@@ -26,6 +26,7 @@
 #include "mm/mm2/maps/events.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/sound_effect.h"
+#include "common/str.h"
 
 namespace MM {
 namespace MM2 {
@@ -46,6 +47,7 @@ enum PromptInputMode {
 	kPromptAnimationStep
 };
 
+/** Alternates timed waits and keyboard polls for a script delay. */
 class ScriptDelay {
 public:
 	enum Action { kDone, kPoll, kWait };
@@ -57,27 +59,58 @@ public:
 	void advance(bool gotKey = false);
 
 private:
-	Action _action = kDone;
-	uint16 _stepsLeft = 0;
-	uint16 _waitTicks = 0;
-	uint16 _dueTick = 0;
+	Action _action = kDone;   ///< Next operation for the caller.
+	uint16 _stepsLeft = 0;  ///< Remaining poll and wait steps.
+	uint16 _waitTicks = 0;  ///< Timer ticks per wait.
+	uint16 _dueTick = 0;    ///< Cumulative deadline relative to the delay start.
 };
 
+/** Direct destinations for the Run Service opcode (0x0e), not map tile IDs. */
+enum ScriptService : byte {
+	kServiceNone = 0,
+	kServiceInn = 1,
+	kServiceTraining = 2,
+	kServiceTavern = 3,
+	kServiceTemple = 4,
+	kServiceGuild = 5,
+	kServiceBlacksmith = 6,
+	kServiceDetox = 7,
+	kServiceArena = 8,
+	kServiceCircus = 0x64,
+	kServiceTeleport = 0x7e,
+	kServiceCaveEncounter = 0x7f,
+	kServiceSlide = 0x80,
+	kServiceFirstRack = 0x81,
+	kServiceSecondRack = 0x82,
+	kServiceLastRack = 0x83,
+	kServiceHoardall = 0xc9,
+	kServiceSlayer = 0xca,
+	kServiceTradeGold = 0xcb,
+	kServiceTradePartyGold = 0xcc,
+	kServiceDonateGems = 0xcd,
+	kServiceRaiseMaxHp = 0xce,
+	kServiceWayback = 0xcf,
+	kServiceJoke = 0xe2,
+	kServiceControlRoom = 0xfd
+};
+
+/** A suspended map or library script. Only the payload selected by kind is active. */
 struct ScriptPrompt {
 	enum Kind { kAnyKey, kYesNo, kMember, kText, kDelay, kOverlay, kEncounter, kSound };
-	Kind kind = kAnyKey;
-	byte overlay = 0;
-	PromptInputMode mode = kPromptIndoorAnimation;
-	ScriptDelay delay;
-	SoundEffectCursor sound;
+	Kind kind = kAnyKey;                         ///< Input or operation needed before resuming.
+	ScriptService overlay = kServiceNone;        ///< For kOverlay, a ScriptService operand, not an overlay file index.
+	PromptInputMode mode = kPromptIndoorAnimation; ///< Scene to animate while waiting for a key.
+	ScriptDelay delay;                           ///< Remaining keyboard polls and waits for kDelay.
+	SoundEffectCursor sound;                     ///< Note sequence for kSound.
 };
 
+/** Continuation retained while a tile event hands control to a view. */
 struct TileEventState {
 	enum Phase { kStart, kMapPrompt, kLibraryPrompt, kTileEncounter };
-	Phase phase = kStart;
-	byte entryTile = 0;
-	byte matchingTiles = 0;
-	ScriptPrompt prompt;
+	Phase phase = kStart;   ///< Stage to resume when the prompt completes.
+	byte entryTile = 0;     ///< Original position encoded as y * 16 + x.
+	byte matchingTiles = 0; ///< Event entries matching the original position.
+	ScriptPrompt prompt;    ///< Operation currently blocking script execution.
 };
 
 class ScriptInputServices : public SoundEffectServices {
@@ -108,6 +141,8 @@ public:
 	virtual bool startPlayEncounter() = 0;
 	virtual bool runScriptOverlay(byte command) { return false; }
 };
+
+bool locationMessage(const byte *events, uint size, const byte *resident, Common::String &message);
 
 bool skipEventScriptCommands(const byte *script, uint size, uint &cursor, byte count);
 

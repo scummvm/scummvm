@@ -28,9 +28,27 @@
 #include "mm/mm2/data/equipment.h"
 #include "common/util.h"
 
+#include "mm/mm2/maps/event_script.h"
+
 namespace MM {
 namespace MM2 {
 namespace Game {
+
+static const byte kEraExitX[] = {0, 0, 15, 15, 7, 5, 8, 14};
+static const byte kEraExitY[] = {0, 15, 15, 0, 6, 5, 3, 4};
+static const byte kEraExitMaps[] = {15, 5, 33, 40, 11, 37, 6, 38};
+static const byte kSlideEntryX[] = {1, 1, 4, 4, 7, 7, 5, 10, 13, 13};
+static const byte kSlideEntryY[] = {13, 2, 5, 10, 2, 13, 10, 10, 2, 13};
+static const byte kSlideExitX[] = {1, 1, 4, 4, 7, 7, 10, 10, 13, 13};
+static const byte kSlideExitY[] = {14, 1, 4, 11, 1, 14, 4, 11, 1, 14};
+
+static const byte kBoothAttributes[] = {
+	Data::kBaseMight, Data::kBasePersonality, Data::kBaseAccuracy, Data::kBaseEndurance, Data::kBaseSpeed,
+	Data::kBaseLuck, Data::kBaseIntelligence
+};
+static const byte kRackItemRanges[] = {13, 6, 7};
+static const byte kRackItemBases[] = {66, 92, 127};
+static const byte kTradeClassBonuses[] = {12, 10, 10, 8, 6, 8, 8, 15};
 
 bool prepareCaveEncounter(byte *state) {
 	for (uint i = 0; i < 11; ++i) state[Data::kEncounterMonsterIds + i] = 0;
@@ -179,14 +197,6 @@ bool acceptCaveQuest(byte *state, byte lord, uint choice, byte &target, bool &ch
 	return true;
 }
 
-static const byte kEraExitX[] = {0, 0, 15, 15, 7, 5, 8, 14};
-static const byte kEraExitY[] = {0, 15, 15, 0, 6, 5, 3, 4};
-static const byte kEraExitMaps[] = {15, 5, 33, 40, 11, 37, 6, 38};
-static const byte kSlideEntryX[] = {1, 1, 4, 4, 7, 7, 5, 10, 13, 13};
-static const byte kSlideEntryY[] = {13, 2, 5, 10, 2, 13, 10, 10, 2, 13};
-static const byte kSlideExitX[] = {1, 1, 4, 4, 7, 7, 10, 10, 13, 13};
-static const byte kSlideExitY[] = {14, 1, 4, 11, 1, 14, 4, 11, 1, 14};
-
 bool checkEraTravel(const byte *state, bool &permitted) {
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
 	if (count > 8) return false;
@@ -262,14 +272,6 @@ void leaveQuestLord(byte *state) {
 	state[Data::kPlayX] = lord ? 3 : 9;
 	state[Data::kPlayY] = lord ? 5 : 10;
 }
-
-static const byte kBoothAttributes[] = {
-	Data::kBaseMight, Data::kBasePersonality, Data::kBaseAccuracy, Data::kBaseEndurance, Data::kBaseSpeed,
-	Data::kBaseLuck, Data::kBaseIntelligence
-};
-static const byte kRackItemRanges[] = {13, 6, 7};
-static const byte kRackItemBases[] = {66, 92, 127};
-static const byte kTradeClassBonuses[] = {12, 10, 10, 8, 6, 8, 8, 15};
 
 bool playCircusBooth(byte *state, byte booth, bool eligible, uint &message) {
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
@@ -350,11 +352,11 @@ bool takeRackItem(byte *state, byte rack, byte &item, bool &found) {
 }
 
 bool tradeCaveMember(byte *resident, byte trade, uint index, uint &message) {
-	message = trade == 0xcd ? 8 : 0;
+	message = trade == Maps::kServiceDonateGems ? 8 : 0;
 	const int16 slot = int16(READ_LE_UINT16(resident + Data::kPartyRosterIndices + index * 2));
 	if (slot < 0 || slot >= 48) return false;
 	byte *member = resident + Data::kRoster + slot * Data::kCharacterRecordSize;
-	if (trade == 0xce) {
+	if (trade == Maps::kServiceRaiseMaxHp) {
 		if (slot < 24) {
 			if (member[Data::kClass] >= ARRAYSIZE(kTradeClassBonuses)) return false;
 			byte modifier = 0xfd;
@@ -372,7 +374,7 @@ bool tradeCaveMember(byte *resident, byte trade, uint index, uint &message) {
 			}
 		}
 		return true;
-	} else if (trade == 0xcb) {
+	} else if (trade == Maps::kServiceTradeGold) {
 		const uint32 gold = READ_LE_UINT32(member + Data::kGold);
 		if (slot >= 24) message = 2;
 		else if (!gold) message = 4;

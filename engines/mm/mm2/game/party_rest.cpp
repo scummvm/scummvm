@@ -58,7 +58,7 @@ bool completeRest(byte *resident, uint residentSize, RestServices &services) {
 				if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
 				if (resident[record + Data::kCondition] < Data::kTerminalCondition) resident[record + Data::kCondition] |= Data::kAsleep;
 			}
-			resident[Data::kEncounterMode] = 3; resident[Data::kEncounterMonsterCount] = 0;
+			resident[Data::kEncounterMode] = Data::kMonstersSurprise; resident[Data::kEncounterMonsterCount] = 0;
 			for (uint16 i = 0; i < 11; ++i) resident[Data::kEncounterMonsterIds + i] = 0;
 			return services.startRestEncounter();
 		}

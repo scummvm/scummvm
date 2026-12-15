@@ -23,6 +23,8 @@
 
 #include "common/array.h"
 #include "graphics/screen.h"
+#include "mm/mm2/gfx/display_driver.h"
+#include "mm/mm2/gfx/windows.h"
 
 namespace Common {
 class WriteStream;
@@ -32,10 +34,18 @@ namespace MM {
 namespace MM2 {
 
 namespace Gfx {
-class DisplayDriver;
+struct ImageFrame;
+struct TextWindowState;
 }
 
+class Resources;
+
 class DisplayPages : public Graphics::Screen {
+	const Resources &_resources;
+	Gfx::DisplayDriver _displayDriver;
+	Gfx::Windows _windows;
+	uint16 _mainTextWindow;
+	uint16 _mainGraphicsWindow;
 	Graphics::ManagedSurface _back;
 	byte _selected = 0;
 
@@ -43,6 +53,42 @@ class DisplayPages : public Graphics::Screen {
 	bool canSavePages() const;
 
 public:
+	explicit DisplayPages(const Resources &resources);
+	uint16 mainTextWindow() const { return _mainTextWindow; }
+	uint16 mainGraphicsWindow() const { return _mainGraphicsWindow; }
+	void writeDisplayPixels(const byte *pixels, uint sourcePitch, int x, int y, int width, int height);
+	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
+	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
+		int16 bottom);
+	Gfx::Windows &windows();
+	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
+		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
+	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+		byte background, bool updateScreen);
+	void drawText(uint col, uint row, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawText(uint col, uint row, const Common::String &text, byte color,
+		byte background, bool updateScreen);
+	void drawCenteredText(uint row, const Common::String &text, byte color,
+		bool updateScreen = true);
+	void drawCenteredTextOpaque(uint row, const Common::String &text, byte color);
+	void drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked = true,
+		bool updateScreen = false);
+	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
+	void drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
+		const Common::Rect &clip, const Graphics::ManagedSurface *mask = nullptr,
+		bool updateScreen = true);
+	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
+		byte column, byte row, byte alignment, byte color, byte background,
+		Gfx::TextWindowState *result = nullptr);
+	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
+	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
+	void drawCharacterFrame(byte color);
+	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
+	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
+
 	bool visibleSelected() const { return _selected == 0; }
 	Graphics::ManagedSurface &activeSurface() { return page(_selected); }
 	void openBackPage();

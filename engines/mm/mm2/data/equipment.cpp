@@ -28,16 +28,16 @@ namespace MM {
 namespace MM2 {
 namespace Data {
 
-uint16 itemRecordOffset(byte item) {
-return kItemRecordsOffset + item * kItemRecordSize;
-}
-
 static const byte kRestrictedClassMasks[] = {128, 64, 32, 16, 8, 4, 2, 1};
 static const byte kRequiredAlignments[] = {0, 2, 0, 1};
 static const byte kItemBoostFields[] = {
 	kCurrentMaxHitPoints + 1, kCurrentMight, kCurrentSpeed, kCurrentAccuracy,
 	kCurrentAlignment, kCurrentLevel, kCurrentSpellLevel, kSpellPoints
 };
+
+uint16 itemRecordOffset(byte item) {
+	return kItemRecordsOffset + item * kItemRecordSize;
+}
 
 void applyItemAttributeBoost(byte *member, byte effect, byte attributes) {
 	const byte increment = byte(attributes + (effect & 15));

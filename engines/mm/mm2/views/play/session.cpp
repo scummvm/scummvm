@@ -39,7 +39,7 @@
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
@@ -72,9 +72,7 @@ void Views::Play::startPlaySession() {
 		error("MM2: Could not initialize resident map data");
 	g_engine->getScreen()->openBackPage();
 	g_engine->getScreen()->selectPage(1);
-	_panels.drawPlayScreenFrame();
-	_panels.drawPlayDateAndFacing();
-	_panels.drawPlayPartyList();
+	_panels.redrawFrame();
 	_mapView.redrawView();
 	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
 		_mapView.drawOutdoorPanel();
@@ -107,7 +105,7 @@ void Views::Play::startPlaySession() {
 }
 
 bool Views::Play::restorePendingSave() {
-	SavePayload &save = g_engine->_pendingSave;
+	SavePayload &save = g_engine->_pendingRestore;
 	if (save.resident.size() != 0x10000 || g_engine->_playState.resident.size() != 0x10000)
 		return false;
 	Common::copy(save.resident.begin(), save.resident.end(), g_engine->_playState.resident.begin());
@@ -134,9 +132,7 @@ bool Views::Play::restorePendingSave() {
 		return false;
 	clearPeeked(false);
 	g_engine->getScreen()->selectPage(1);
-	_panels.drawPlayScreenFrame();
-	_panels.drawPlayDateAndFacing();
-	_panels.drawPlayPartyList();
+	_panels.redrawFrame();
 	_mapView.redrawView();
 	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
 		_mapView.drawOutdoorPanel();
@@ -144,45 +140,13 @@ bool Views::Play::restorePendingSave() {
 		_panels.drawPlayIndoorSidePanel();
 	const bool savedPagesMatch = save.pages.size() == 2 * SavePayload::kPageSize &&
 		save.renderMode == (g_engine->renderMode() == Common::kRenderCGA ? 1 : 0);
-	if (!savedPagesMatch && !g_engine->_playState.resident[Data::kPlayViewDark] && g_engine->_playState.resident[Data::kCurrentCellFlags] >= 0x80) {
+	if (!savedPagesMatch) {
 		const byte *events;
 		uint size;
-		if (g_engine->_playEventBlocks.getPlayEventBlock(events, size)) {
-			const byte tile = byte(g_engine->_playState.resident[Data::kPlayY] * 16 + g_engine->_playState.resident[Data::kPlayX]);
-			const byte shift = g_engine->_playState.resident[Data::kFacingWallShift];
-			const byte mask = shift < 8 ? g_engine->_playState.resident[Data::kTileEventFacingMasks + shift] : 0;
-			for (uint offset = 0; offset + 3 <= size; offset += 3) {
-				const byte cell = events[offset], selector = events[offset + 1], directions = events[offset + 2];
-				if (!(cell | selector | directions))
-					break;
-				if (cell != tile || !(directions & mask))
-					continue;
-				Maps::EventScriptLocation location;
-				if (!Maps::locateEventScript(events, size, selector, location) ||
-						!location.hasOpcode || location.cursor + 2 >= location.end ||
-						events[location.cursor] != 4 || events[location.cursor + 2] != 0xff)
-					break;
-				uint pointer = location.end;
-				uint16 count = (int8)events[location.cursor + 1];
-				while (count-- && pointer < size) {
-					while (pointer < size && events[pointer] != 0xff)
-						++pointer;
-					if (pointer < size)
-						++pointer;
-				}
-				Common::String message;
-				while (pointer < size && message.size() < 0x6052 - Data::kScriptMessage) {
-					const byte encoded = events[pointer++];
-					if (encoded == 0xff || !(encoded & 0x7f)) {
-						_scriptServices->drawOverlayMessage(message.c_str());
-						break;
-					}
-					const byte decoded = encoded & 0x7f;
-					message += decoded == 0x40 ? '\n' : char(decoded);
-				}
-				break;
-			}
-		}
+		Common::String message;
+		if (g_engine->_playEventBlocks.getPlayEventBlock(events, size) &&
+				Maps::locationMessage(events, size, g_engine->playResidentState().data(), message))
+			_scriptServices->drawOverlayMessage(message.c_str());
 	}
 	g_engine->getScreen()->copyPage(1, 0);
 	if (savedPagesMatch)

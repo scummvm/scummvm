@@ -29,15 +29,17 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/** In-game controls shared by exploration and combat. */
 class GameOptions : public CommandDialog {
-	Common::Array<byte> _background;
+	Common::Array<byte> _background; ///< Screen pixels covered by the controls until dismissal.
 
 	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 	bool drawSetting(byte key);
 
 public:
 	GameOptions() : CommandDialog("GameOptions") {}
-	bool open();
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+	void draw() override;
 	bool tick() override;
 };
 

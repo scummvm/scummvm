@@ -36,7 +36,7 @@ bool ViewCharacters::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
 	_bank = 0;
 	_state = kList;
-	drawList();
+	redraw();
 	return true;
 }
 
@@ -44,22 +44,21 @@ void ViewCharacters::drawList() {
 	const byte color = textColor();
 	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(red);
-	g_engine->drawText(0x0f, 0, "(View All)", color, false);
-	g_engine->characterSheet().drawRoster(_bank, 0);
-	g_engine->drawText(0x0c, 0x13, "'A' - 'X' to View", color, false);
-	g_engine->drawText(9, 0x15, "'Space' for ", color, false);
-	g_engine->drawText(0x15, 0x15, _bank == 0 ? "Hirelings " : "Characters", color, false);
-	g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
-	g_engine->updateScreen();
+	g_engine->getScreen()->drawCharacterFrame(red);
+	g_engine->getScreen()->drawText(0x0f, 0, "(View All)", color, false);
+	g_engine->characterSheet().drawRoster(_bank);
+	g_engine->getScreen()->drawText(0x0c, 0x13, "'A' - 'X' to View", color, false);
+	g_engine->getScreen()->drawText(9, 0x15, "'Space' for ", color, false);
+	g_engine->getScreen()->drawText(0x15, 0x15, _bank == 0 ? "Hirelings " : "Characters", color, false);
+	g_engine->getScreen()->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
 }
 
 void ViewCharacters::showDetailPrompts() {
 	if (_bank != 0)
 		return;
 	const byte color = textColor();
-	g_engine->drawText(5, 0x14, "(Ctrl)-'N' Re-Name Character", color, false);
-	g_engine->drawText(5, 0x15, "(Ctrl)-'D' Delete Character", color, true);
+	g_engine->getScreen()->drawText(5, 0x14, "(Ctrl)-'N' Re-Name Character", color, false);
+	g_engine->getScreen()->drawText(5, 0x15, "(Ctrl)-'D' Delete Character", color, true);
 }
 
 void ViewCharacters::listKey(int key) {
@@ -72,76 +71,70 @@ void ViewCharacters::listKey(int key) {
 		_bank += 0x18;
 		if (_bank > 0x18)
 			_bank = 0;
-		drawList();
+		redraw();
 		return;
 	}
 	if (key < 'A' || key > 'X')
 		return;
 	const uint index = key - 'A';
 	const uint slot = _bank + index;
-	if (roster.location(slot) == 0)
-		return;
-	if (_bank == 0x18 && !roster.isHirelingAvailable(index))
+	if (!roster.isVisibleAtTown(slot, 0))
 		return;
 	_slot = slot;
-	g_engine->characterSheet().drawDetail(key, slot, roster.record(slot));
-	showDetailPrompts();
+	redraw();
 	_state = kDetail;
 }
 
-void ViewCharacters::detailKey(int key) {
-	const byte color = textColor();
-	if (key == 27) {
+void ViewCharacters::draw() {
+	if (_state == kList) {
 		drawList();
-		_state = kList;
 		return;
 	}
-	if (_bank == 0 && key == kMenuKeyCtrlN) {
-		g_engine->clearMenu2Cells(5, 0x14, 0x24, 0x15);
-		g_engine->drawText(10, 0x14, "Name:", color, true);
-		startTextLine(15, 0x14, 10);
-		_state = kRename;
-		return;
-	}
-	if (_bank == 0 && key == kMenuKeyCtrlD) {
-		const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
-		if (!g_engine->roster().record(_slot)) {
-			showDetailPrompts();
-			return;
-		}
-		g_engine->clearMenu2Cells(5, 0x14, 0x24, 0x15);
-		g_engine->drawCharacterFrame(red);
-		g_engine->drawText(0x0b, 0x14, "Are You Sure (Y/N)?", color, true);
-		_state = kDelete;
-		return;
-	}
-	showDetailPrompts();
-}
-
-void ViewCharacters::finishRename(const Common::String &name) {
-	Roster &roster = g_engine->roster();
-	if (roster.renameCharacter(_slot, name)) {
-		roster.save(g_engine->rosterSaveName());
-		g_engine->drawText(4, 1, roster.nameField(_slot), textColor(), true);
-	}
-	_state = kDetail;
-	showDetailPrompts();
-}
-
-void ViewCharacters::deleteKey(int key) {
-	Roster &roster = g_engine->roster();
-	if (key != 'Y' && key != 'N')
-		return;
-	if (key == 'N') {
-		g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, textColor(), false);
-		_state = kDetail;
+	g_engine->characterSheet().drawDetail('A' + _slot - _bank, _slot, g_engine->roster().record(_slot));
+	if (_state == kDetail) {
 		showDetailPrompts();
 		return;
 	}
-	if (roster.deleteCharacter(_slot))
-		roster.save(g_engine->rosterSaveName());
-	drawList();
-	_state = kList;
+	g_engine->getScreen()->clearMenu2Cells(5, 0x14, 0x24, 0x15);
+	if (_state == kRename) {
+		g_engine->getScreen()->drawText(10, 0x14, "Name:", textColor(), true);
+		drawTextLine();
+	} else {
+		g_engine->getScreen()->drawCharacterFrame(g_engine->renderMode() == Common::kRenderCGA ? 2 : 4);
+		g_engine->getScreen()->drawText(0x0b, 0x14, "Are You Sure (Y/N)?", textColor(), true);
+	}
+}
+
+void ViewCharacters::detailKey(int key) {
+	if (key == 27) {
+		_state = kList;
+	} else if (!_bank && key == kMenuKeyCtrlN) {
+		startTextLine(15, 0x14, 10);
+		_state = kRename;
+	} else if (!_bank && key == kMenuKeyCtrlD) {
+		_state = kDelete;
+	}
+	redraw();
+}
+
+void ViewCharacters::finishRename(const Common::String &name) {
+	Roster candidate = g_engine->roster();
+	if (candidate.renameCharacter(_slot, name))
+		saveRoster(candidate);
+	_state = kDetail;
+	redraw();
+}
+
+void ViewCharacters::deleteKey(int key) {
+	if (key != 'Y' && key != 'N')
+		return;
+	_state = kDetail;
+	if (key == 'Y') {
+		Roster candidate = g_engine->roster();
+		if (candidate.deleteCharacter(_slot) && saveRoster(candidate))
+			_state = kList;
+	}
+	redraw();
 }
 
 bool ViewCharacters::tick() {

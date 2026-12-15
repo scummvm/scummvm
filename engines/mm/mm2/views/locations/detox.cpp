@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "common/endian.h"
@@ -54,7 +55,7 @@ bool Detox::visit(ScriptServices &services) {
 	if (resident[Data::kCurrentMapId]) {
 		resident[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		const Common::String prompt = Common::String::format("A scale!  Who will step on (1-%c)?", '0' + resident[Data::kPartyCount]);
-		services.drawTrainingEscape();
+		services.drawEscapePrompt();
 		services.drawCenteredMessage(prompt.c_str());
 		_phase = kResistance;
 		waitCursor(services.centeredWindow.column, services.centeredWindow.row);
@@ -95,7 +96,7 @@ bool Detox::handleInput(uint16 key) {
 				services.writeTrainingCharacter(key);
 				const uint16 member = key - '1';
 				if (member >= 8) return false;
-				const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + member * 2);
+				const uint16 slot = Data::partyRosterSlot(resident, member);
 				if (slot >= 48) return false;
 				const uint16 record = uint16(Data::kRoster + slot * Data::kCharacterRecordSize);
 				resident[Data::kDirtyRegions] |= Data::kRedrawParty; services.clearTrainingRegion(0);
@@ -106,7 +107,7 @@ bool Detox::handleInput(uint16 key) {
 			} else {
 				const uint16 index = key - '1';
 				if (index >= 8) return false;
-				const int16 slot = int16(READ_LE_UINT16(resident + Data::kPartyRosterIndices + index * 2));
+				const int16 slot = int16(Data::partyRosterSlot(resident, index));
 				if (slot < 0 || slot >= 48) return false;
 				services.clearTrainingCells(1, 20, 38, 20); services.setTrainingCursor(4, 20);
 				const Game::CleanseResult result = Game::cleanseSkills(resident, services.engine.playResidentState().size(), slot);

@@ -51,6 +51,7 @@ public:
 	static Common::String recordName(const byte *record);
 	bool renameCharacter(uint slot, const Common::String &name);
 	bool deleteCharacter(uint slot);
+	bool isVisibleAtTown(uint slot, byte town) const;
 	bool isAtInn(uint slot, byte location) const;
 	bool hasMember(uint slot) const;
 	uint countMembers(uint first, uint last) const;

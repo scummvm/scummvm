@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/equipment.h"
@@ -46,7 +47,7 @@
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/combat.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/rest.h"
@@ -94,28 +95,28 @@ bool Combat::run() {
 	MetaEngine::setKeybindingMode(KBMODE_COMBAT);
 	residentState[Data::kPanelMode] = Data::kCombatPanel;
 	Game::resetBattleFlags(residentState.data());
-	engine.clearMenu2Cells(1, 1, 0x26, 0x11);
+	engine.getScreen()->clearMenu2Cells(1, 1, 0x26, 0x11);
 	const byte border = residentState[Data::kFrameColor];
-	engine.drawTextHorizontalBorder(0, 0x27, 0x0e, border);
-	engine.drawTextVerticalBorder(0, 0x0e, 0x0f, border);
-	engine.drawTextHorizontalBorder(0x0f, 0x27, 2, border);
-	engine.drawText(0, 0x10, Gfx::glyphString(0x0b), border, false);
-	engine.drawText(0x27, 0x10, Gfx::glyphString(0x0b), border, false);
-	engine.drawText(0x27, 9, Gfx::glyphString(0x0b), border, false);
-	engine.drawText(0x1b, 0, Gfx::glyphString(5), border, false);
-	engine.drawText(0x10, 1, "D-Delay P-Prot Q-Quick", residentState[Data::kNormalTextColor], false);
+	engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x0e, border);
+	engine.getScreen()->drawTextVerticalBorder(0, 0x0e, 0x0f, border);
+	engine.getScreen()->drawTextHorizontalBorder(0x0f, 0x27, 2, border);
+	engine.getScreen()->drawText(0, 0x10, Gfx::glyphString(0x0b), border, false);
+	engine.getScreen()->drawText(0x27, 0x10, Gfx::glyphString(0x0b), border, false);
+	engine.getScreen()->drawText(0x27, 9, Gfx::glyphString(0x0b), border, false);
+	engine.getScreen()->drawText(0x1b, 0, Gfx::glyphString(5), border, false);
+	engine.getScreen()->drawText(0x10, 1, "D-Delay P-Prot Q-Quick", residentState[Data::kNormalTextColor], false);
 	const byte frameColor = residentState[Data::kMenuTextColor];
-	engine.drawText(1, 1, Gfx::glyphString(Gfx::kBorderTopLeft), frameColor, false);
-	engine.drawText(0x0e, 1, Gfx::glyphString(Gfx::kBorderTopRight), frameColor, false);
-	engine.drawText(1, 0x0d, Gfx::glyphString(Gfx::kBorderBottomLeft), frameColor, false);
-	engine.drawText(0x0e, 0x0d, Gfx::glyphString(Gfx::kBorderBottomRight), frameColor, false);
+	engine.getScreen()->drawText(1, 1, Gfx::glyphString(Gfx::kBorderTopLeft), frameColor, false);
+	engine.getScreen()->drawText(0x0e, 1, Gfx::glyphString(Gfx::kBorderTopRight), frameColor, false);
+	engine.getScreen()->drawText(1, 0x0d, Gfx::glyphString(Gfx::kBorderBottomLeft), frameColor, false);
+	engine.getScreen()->drawText(0x0e, 0x0d, Gfx::glyphString(Gfx::kBorderBottomRight), frameColor, false);
 	for (uint column = 2; column < 0x0e; ++column) {
-		engine.drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), frameColor, false);
-		engine.drawText(column, 0x0d, Gfx::glyphString(Gfx::kBorderBottom), frameColor, false);
+		engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), frameColor, false);
+		engine.getScreen()->drawText(column, 0x0d, Gfx::glyphString(Gfx::kBorderBottom), frameColor, false);
 	}
 	for (uint row = 2; row < 0x0d; ++row) {
-		engine.drawText(1, row, Gfx::glyphString(Gfx::kBorderLeft), frameColor, false);
-		engine.drawText(0x0e, row, Gfx::glyphString(Gfx::kBorderRight), frameColor, false);
+		engine.getScreen()->drawText(1, row, Gfx::glyphString(Gfx::kBorderLeft), frameColor, false);
+		engine.getScreen()->drawText(0x0e, row, Gfx::glyphString(Gfx::kBorderRight), frameColor, false);
 	}
 	if (!Game::setupCombatFrontRanks(residentState.data(), residentState.size()) ||
 			!Game::setupCombatMonsterSlots(residentState.data(), residentState.size(),
@@ -132,7 +133,7 @@ bool Combat::drawMonsterRow(uint i) {
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[Data::kNormalTextColor];
 	if (i >= residentState[Data::kEncounterMonsterCount]) {
-		engine.clearMenu2Cells(0x10, i + 3, 0x26, i + 3);
+		engine.getScreen()->clearMenu2Cells(0x10, i + 3, 0x26, i + 3);
 		return true;
 	}
 	const uint id = residentState[Data::kEncounterMonsterIds + i];
@@ -175,7 +176,7 @@ bool Combat::drawMonsterRow(uint i) {
 		}
 	}
 	_monsterRows[i] = text;
-	engine.drawText(0x10, i + 3, text, textColor, false);
+	engine.getScreen()->drawText(0x10, i + 3, text, textColor, false);
 	return true;
 }
 
@@ -199,10 +200,10 @@ bool Combat::redrawCombatParty() {
 		const uint column = (i & 1) ? 0x14 : 1;
 		const uint row = 0x13 + i / 2;
 		if (i >= READ_LE_UINT16(&residentState[Data::kPartyCount])) {
-			engine.clearMenu2Cells(column, row, column + 0x12, row);
+			engine.getScreen()->clearMenu2Cells(column, row, column + 0x12, row);
 			continue;
 		}
-		const uint slot = READ_LE_UINT16(&residentState[Data::kPartyRosterIndices + 2 * i]);
+		const uint slot = Data::partyRosterSlot(&residentState[0], i);
 		if (slot >= 48) return false;
 		const byte *character = residentState.data() + Data::kRoster + Data::kCharacterRecordSize * slot;
 		Common::String name;
@@ -210,14 +211,14 @@ bool Combat::redrawCombatParty() {
 		const Common::String prefix = Gfx::glyphString(i < residentState[Data::kMembersInMelee] ? 0x17 : ' ') +
 			Common::String::format("%u)", i + 1);
 		const Common::String label = " " + name + " ";
-		engine.drawText(column, row, prefix, textColor, false);
+		engine.getScreen()->drawText(column, row, prefix, textColor, false);
 		if (character[Data::kCondition])
-			engine.drawText(column + 3, row, label, 0, textColor, false);
+			engine.getScreen()->drawText(column + 3, row, label, 0, textColor, false);
 		else
-			engine.drawText(column + 3, row, label, textColor, false);
+			engine.getScreen()->drawText(column + 3, row, label, textColor, false);
 		const uint hp = READ_LE_UINT16(character + Data::kHitPoints);
 		const Common::String hpText = hp < 1000 ? Common::String::format("/%-3u", hp) : "/+++";
-		engine.drawText(column + 3 + label.size(), row, hpText, textColor, false);
+		engine.getScreen()->drawText(column + 3 + label.size(), row, hpText, textColor, false);
 	}
 	return true;
 }
@@ -228,9 +229,9 @@ bool Combat::applySpellMonsters(byte count, byte first, byte kind, const Common:
 	byte *state = residentState.data();
 	const byte textColor = residentState[Data::kNormalTextColor];
 	if (Game::beginSpellHits(_hits, state, count, first, kind, monster)) {
-		engine.clearMenu2Cells(1, 15, 38, 17);
+		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 		const Common::String message = casterName + " casts a spell:";
-		if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
+		if (!engine.getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
 	}
 	return nextSpellHit();
 }
@@ -241,7 +242,7 @@ bool Combat::nextSpellHit() {
 	byte *state = residentState.data();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[Data::kNormalTextColor];
-	engine.clearMenu2Cells(1, 16, 38, 17);
+	engine.getScreen()->clearMenu2Cells(1, 16, 38, 17);
 	Game::MonsterSpellResult result;
 	if (!Game::strikeSpellTarget(_hits, state, residentState.size(), encounterMonsters.data(), encounterMonsters.size(), result)) return false;
 	const Game::SpellHit hit = result.hit;
@@ -250,11 +251,11 @@ bool Combat::nextSpellHit() {
 	if (hit.resisted) message += " is not affected!";
 	else if (hit.status) message += Common::String(" is ") + kSpellEffectNames[hit.effect] + "!";
 	else message += Common::String::format(" takes %u Pt%s", hit.points, hit.points > 1 ? "s" : "");
-	if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
+	if (!engine.getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
 	if (hit.lethal) {
 		if (result.showRemoval) {
 			const Common::String removal = name + (result.fled ? " runs away!" : " goes down!");
-			if (!engine.drawPlayWrappedText(removal.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+			if (!engine.getScreen()->drawPlayWrappedText(removal.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 		}
 		if (!drawMonsterList()) return false;
 		return playSound(8, [this, hit]() { return finishSpellTarget(hit); });
@@ -292,21 +293,21 @@ bool Combat::showCombatVictory() {
 				!Game::generateVictoryItems(residentState.data(), residentState.size())) return false;
 	}
 	if (!Game::shareCombatExperience(residentState.data(), residentState.size())) return false;
-	engine.clearMenu2Cells(0x10, 3, 0x26, 0x0d);
+	engine.getScreen()->clearMenu2Cells(0x10, 3, 0x26, 0x0d);
 	for (uint column = 0x10; column <= 0x26; ++column) {
-		engine.drawText(column, 4, Gfx::glyphString(5), residentState[Data::kAlternateTextColor], false);
-		engine.drawText(column, 0x0c, Gfx::glyphString(5), residentState[Data::kAlternateTextColor], false);
+		engine.getScreen()->drawText(column, 4, Gfx::glyphString(5), residentState[Data::kAlternateTextColor], false);
+		engine.getScreen()->drawText(column, 0x0c, Gfx::glyphString(5), residentState[Data::kAlternateTextColor], false);
 	}
-	engine.drawText(0x18, 5, "Victory!", textColor, false);
-	engine.drawText(0x10, 7, "Your party has won its", textColor, false);
+	engine.getScreen()->drawText(0x18, 5, "Victory!", textColor, false);
+	engine.getScreen()->drawText(0x10, 7, "Your party has won its", textColor, false);
 	const uint16 counter = Game::recordCombatVictory(residentState.data());
 	const int remainder = int16(counter) % 10;
 	const char *suffix = remainder == 1 && counter != 11 ? "st" :
 		remainder == 2 && counter != 12 ? "nd" : remainder == 3 && counter != 13 ? "rd" : "th";
-	engine.drawText(0x16, 8, Common::String::format("%u%s battle.", counter, suffix), textColor, false);
-	engine.drawText(0x10, 10, "Each survivor receives", textColor, false);
+	engine.getScreen()->drawText(0x16, 8, Common::String::format("%u%s battle.", counter, suffix), textColor, false);
+	engine.getScreen()->drawText(0x10, 10, "Each survivor receives", textColor, false);
 	const uint32 experience = READ_LE_UINT32(&residentState[Data::kBattleExperience]);
-	engine.drawText(0x10, 11, Common::String::format("%u experience p%s", experience,
+	engine.getScreen()->drawText(0x10, 11, Common::String::format("%u experience p%s", experience,
 		experience < 100000 ? "oints" : "ts"), textColor, false);
 	g_engine->updateScreen();
 	return playSound(3, [this]() { _phase = kVictory; return waitKeyboard(50); });
@@ -371,7 +372,7 @@ bool Combat::monsterTurn() {
 	Game::CombatMonsterTurnStage stage;
 	if (!Game::beginCombatMonsterTurn(residentState.data(), residentState.size(),
 			encounterMonsters.data(), encounterMonsters.size(), stage)) return false;
-	engine.clearMenu2Cells(1, 15, 38, 17);
+	engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 	if (stage == Game::kMonsterStatusSpell) {
 		byte kind;
 		if (!Game::prepareEncasement(residentState.data(), kind)) return false;
@@ -381,7 +382,7 @@ bool Combat::monsterTurn() {
 		if (!residentState[Data::kMonsterRemovalPending]) {
 			Common::String name = Data::monsterName(residentState.data());
 			name += " runs away!";
-			if (!engine.drawPlayWrappedText(name.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+			if (!engine.getScreen()->drawPlayWrappedText(name.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 		}
 		if (!Game::removeCombatMonsterSlot(residentState.data(), residentState.size()) ||
 				!refreshMonsterList()) return false;
@@ -393,7 +394,7 @@ bool Combat::monsterTurn() {
 	}
 	if (stage == Game::kMonsterChooseAction) {
 		const byte index = residentState[Data::kActingMonster];
-		engine.drawText(0x10, index + 3, _monsterRows[index], 0, textColor, false);
+		engine.getScreen()->drawText(0x10, index + 3, _monsterRows[index], 0, textColor, false);
 		Game::CombatMonsterAction action;
 		if (!Game::chooseMonsterAction(residentState.data(), residentState.size(), action))
 			return false;
@@ -403,11 +404,11 @@ bool Combat::monsterTurn() {
 			const bool area = special == Game::MonsterSpecialKind::area;
 			if (Game::isMonsterSpellBlocked(effect, residentState[Data::kMonsterConditions + index],
 					residentState[Data::kCurrentCellFlags])) {
-				engine.clearMenu2Cells(1, 15, 38, 17);
-				if (!engine.drawPlayWrappedText("*** Spell Failed ***", 0, 0, 39, 24, 15, 16, 0, textColor, 0)) return false;
+				engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
+				if (!engine.getScreen()->drawPlayWrappedText("*** Spell Failed ***", 0, 0, 39, 24, 15, 16, 0, textColor, 0)) return false;
 				return playSound(9, [this]() { g_engine->updateScreen(); return pauseMonster(); });
 			} else if (special != Game::MonsterSpecialKind::invalid) {
-				engine.clearMenu2Cells(1, 15, 38, 17);
+				engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 				Common::String message = Data::monsterName(residentState.data());
 				if (area) {
 					const char *areaName = effect <= 8 ? kAreaAttackNames[effect] : effect == 9 ? "explodes" : effect == 14 ? "juggles party" : effect == 17 ? "lightning bolts" :
@@ -423,7 +424,7 @@ bool Combat::monsterTurn() {
 					effect == 21 ? " casts super shock!" : effect == 23 ? " casts incinerate!" :
 					effect == 25 ? " casts implosion!" : effect == 27 ? " casts pain!" :
 					effect == 28 ? " casts silence!" : " casts paralyze!";
-				if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
+				if (!engine.getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
 				if (special == Game::MonsterSpecialKind::curse || special == Game::MonsterSpecialKind::party) {
 					const bool applied = special == Game::MonsterSpecialKind::curse ? Game::applyMonsterCurse(residentState.data(), residentState.size()) :
 						Game::applyPartySpecial(residentState.data(), residentState.size());
@@ -444,21 +445,21 @@ bool Combat::monsterTurn() {
 			}
 		}
 		if (action == Game::kMonsterAdvance) {
-			engine.clearMenu2Cells(1, 15, 38, 17);
+			engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 			Game::CombatAdvanceResult result;
 			if (!Game::advanceCombatMonster(residentState.data(), residentState.size(),
 					encounterMonsters.data(), encounterMonsters.size(), result)) return false;
 			if (result == Game::kCombatAdvanceSwap) {
 				const byte moved = residentState[Data::kActingMonster];
 				if (!drawMonsterRow(moved)) return false;
-				engine.drawText(0x10, moved + 3, _monsterRows[moved], 0, textColor, false);
-				engine.clearMenu2Cells(1, 15, 38, 17);
+				engine.getScreen()->drawText(0x10, moved + 3, _monsterRows[moved], 0, textColor, false);
+				engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 				if (!Game::loadAdvancedMonster(residentState.data(), residentState.size(), encounterMonsters.data(), encounterMonsters.size(), moved)) return false;
 			}
 			Common::String message = Data::monsterName(residentState.data());
 			message += result == Game::kCombatAdvanceSwap ? " advances!" :
 				result == Game::kCombatAdvanceExpand ? " adds friends!" : " waits for opening!";
-			if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
+			if (!engine.getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
 			if (result != Game::kCombatAdvanceWait && !refreshMonsterList()) return false;
 			g_engine->updateScreen();
 			return pauseMonster();
@@ -479,14 +480,14 @@ bool Combat::monsterTurn() {
 			if (targetLength == Data::kCharacterRecordSize) return false;
 			const char *verb = rangedAttack ? "shoots" : kAttackVerbs[verbIndex - 1];
 			const Common::String attackMessage = monsterName + " " + verb + " " + targetName;
-			if (!engine.drawPlayWrappedText(attackMessage.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
+			if (!engine.getScreen()->drawPlayWrappedText(attackMessage.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
 			const uint swings = residentState[Data::kAttackSwings];
 			const uint hits = residentState[Data::kAttackHits];
 			uint16 damage = READ_LE_UINT16(&residentState[Data::kAttackDamage]);
 			Common::String summary = Common::String::format("%u time%s and ", swings, swings > 1 ? "s" : "");
 			if (!damage) summary += "missed!";
 			else summary += Common::String::format("hit %u time%s for %u Pt%s", hits, hits > 1 ? "s" : "", damage, damage > 1 ? "s" : "");
-			if (!engine.drawPlayWrappedText(summary.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
+			if (!engine.getScreen()->drawPlayWrappedText(summary.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
 			g_engine->updateScreen();
 			if (!damage) {
 				return pauseMonster();
@@ -498,7 +499,7 @@ bool Combat::monsterTurn() {
 					while (trimmed > 1 && targetName[trimmed - 1] == ' ') --trimmed;
 					const Common::String fall = targetName.substr(0, trimmed) +
 						(residentState[record + Data::kCondition] >= Data::kTerminalCondition ? " is killed!" : " goes down!");
-					if (!engine.drawPlayWrappedText(fall.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+					if (!engine.getScreen()->drawPlayWrappedText(fall.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 					Game::advanceMeleeRank(residentState.data());
 					if (!redrawCombatParty()) return false;
 					return playSound(6, [this, record, targetName]() { return finishMonsterTouch(record, targetName, true); });
@@ -531,7 +532,7 @@ bool Combat::finishMonsterTouch(uint16 record, const Common::String &targetName,
 				 effect == Game::kTouchDrainSpellPoints ? "lost spell points" :
 				 effect == Game::kTouchAssassinate ? "is assassinated" : kTouchMessages[effect - Game::kTouchPoison];
 			const Common::String message = targetName.substr(0, trimmed) + " " + effectMessage + "!";
-			if (!g_engine->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+			if (!g_engine->getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 		}
 		if (!redrawCombatParty()) return false;
 		return playSound(9, [this]() { return showMonsterDamage(); });
@@ -556,7 +557,7 @@ bool Combat::nextAreaHit() {
 		const Game::AreaHit resultCode = Game::nextAreaTarget(_targets, residentState.data(), residentState.size(), record);
 		if (resultCode == Game::kHitInvalid) return false;
 		if (resultCode == Game::kHitSkipped) return pace(kAreaHit);
-		engine.clearMenu2Cells(1, 16, 38, 17);
+		engine.getScreen()->clearMenu2Cells(1, 16, 38, 17);
 		Common::String targetName;
 		uint nameLength = 0;
 		while (nameLength < 14 && residentState[record + nameLength]) ++nameLength;
@@ -568,10 +569,10 @@ bool Combat::nextAreaHit() {
 			if (residentState[Data::kCheckDamageReduction] || residentState[Data::kDamageResistance]) result += " resisted and";
 			result += Common::String::format(" takes %u pts", READ_LE_UINT16(&residentState[Data::kAttackDamage]));
 		}
-		if (!engine.drawPlayWrappedText(result.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
+		if (!engine.getScreen()->drawPlayWrappedText(result.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
 		if (Game::finishAreaDamage(residentState.data(), record)) {
 			const Common::String fall = targetName + (residentState[record + Data::kCondition] >= Data::kTerminalCondition ? " is killed!" : " goes down!");
-			if (!engine.drawPlayWrappedText(fall.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+			if (!engine.getScreen()->drawPlayWrappedText(fall.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 			Game::advanceMeleeRank(residentState.data());
 			if (!redrawCombatParty()) return false;
 			return playSound(6, [this]() { return finishAreaTarget(); });
@@ -588,7 +589,7 @@ bool Combat::nextAreaHit() {
 		while (fallenLength > 1 && residentState[Data::kDecodedMonsterWorkBuffer + fallenLength - 1] == ' ') --fallenLength;
 		for (uint nameIndex = 0; nameIndex < fallenLength; ++nameIndex) fallen += char(residentState[Data::kDecodedMonsterWorkBuffer + nameIndex]);
 		fallen += residentState[Data::kMonsterFled] ? " runs away!" : " goes down!";
-		if (!engine.drawPlayWrappedText(fallen.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0) ||
+		if (!engine.getScreen()->drawPlayWrappedText(fallen.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0) ||
 				!Game::removeCombatMonsterSlot(residentState.data(), residentState.size()) ||
 				!refreshMonsterList()) return false;
 		return playSound(8, [this]() { return refreshMonsterList() && endMonster(false); });
@@ -608,7 +609,7 @@ bool Combat::nextConditionHit() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	const byte textColor = residentState[Data::kNormalTextColor];
 	if (_targets.next && _targets.area) {
-		engine.clearMenu2Cells(1, 16, 38, 17);
+		engine.getScreen()->clearMenu2Cells(1, 16, 38, 17);
 	}
 	uint16 record;
 	Game::SpecialConditionResult result;
@@ -627,7 +628,7 @@ bool Combat::nextConditionHit() {
 		result == Game::kSpecialResisted ? " resisted!" : effect == 10 ? " turns to stone" :
 		effect == 16 ? " falls asleep" : effect == 19 ? " dies" : effect == 20 ? " is eradicated!!" :
 		effect == 28 ? " is silenced" : " is paralyzed";
-	if (!engine.drawPlayWrappedText(memberName.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0) || !redrawCombatParty()) return false;
+	if (!engine.getScreen()->drawPlayWrappedText(memberName.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0) || !redrawCombatParty()) return false;
 	g_engine->updateScreen();
 	return pace(kConditionHit);
 }
@@ -642,7 +643,7 @@ bool Combat::endMonster(bool statusSpell) {
 	const byte textColor = residentState[Data::kNormalTextColor];
 	if (!statusSpell && Game::finishMonsterAction(residentState.data())) {
 		const byte index = residentState[Data::kActingMonster];
-		engine.drawText(0x10, index + 3, _monsterRows[index], textColor, 0, false);
+		engine.getScreen()->drawText(0x10, index + 3, _monsterRows[index], textColor, 0, false);
 	}
 	g_engine->updateScreen();
 	return endTurn();
@@ -663,12 +664,12 @@ bool Combat::showCommands(bool redraw) {
 	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i) name += char(character[i]);
 	if (redraw) {
 		if (!Game::preparePartyCommands(residentState.data(), residentState.size())) return false;
-		engine.clearMenu2Cells(1, 15, 38, 17);
-		engine.drawText(1, 15, " Options for:", textColor, false);
-		engine.drawText(2, 16, name, textColor, false);
+		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
+		engine.getScreen()->drawText(1, 15, " Options for:", textColor, false);
+		engine.getScreen()->drawText(2, 16, name, textColor, false);
 		uint position = 0;
 		auto drawOption = [&](uint option) {
-			engine.drawText(kCommandColumns[position], kCommandRows[position], kCombatCommands[option], textColor, false);
+			engine.getScreen()->drawText(kCommandColumns[position], kCommandRows[position], kCombatCommands[option], textColor, false);
 			++position;
 		};
 		if (residentState[Data::kMeleeAttackAvailable]) { drawOption(0); drawOption(1); }
@@ -677,7 +678,7 @@ bool Combat::showCommands(bool redraw) {
 		for (uint i = 4; i < 9; ++i) drawOption(i);
 		g_engine->updateScreen();
 	}
-	residentState[Data::kAnimationFrameCommand] = 0xfd;
+	residentState[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	_phase = kCommand;
 	return waitMonster();
 }
@@ -767,7 +768,7 @@ bool Combat::handleInput(uint16 key) {
 		if (!level) return castSpell(spellId);
 		_level = key - '0';
 		if (_level > 9) return false;
-		engine.drawText(12, 16, "Number: ", textColor, false);
+		engine.getScreen()->drawText(12, 16, "Number: ", textColor, false);
 		g_engine->updateScreen();
 		_phase = kSpell;
 		return waitCursor(20, 16);
@@ -787,21 +788,21 @@ bool Combat::chooseCommand(uint16 key) {
 		const bool ranged = key == 'S' || (key == 1 && residentState[Data::kMissileAttackAvailable]);
 		_targetCount = Game::selectWeaponMode(residentState.data(), ranged);
 		if ((key == 'F' || key == 'S') && _targetCount >= 2) {
-			engine.clearMenu2Cells(1, 15, 38, 17);
+			engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 			const Common::String prompt = Common::String::format("%s which (A - %c)?",
 				ranged ? "Shoot" : "Fight", 'A' + _targetCount - 1);
-			if (!engine.drawPlayWrappedText(prompt.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
-			engine.drawText(11, 23, Data::kEscapePrompt, textColor, false);
+			if (!engine.getScreen()->drawPlayWrappedText(prompt.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
+			engine.getScreen()->drawText(11, 23, Data::kEscapePrompt, textColor, false);
 			g_engine->updateScreen();
 			_phase = kWeaponTarget;
 			return waitMonster();
 		}
 		return weaponAttack(0);
 	} else if (key == 'C') {
-		engine.drawText(11, 23, Data::kEscapePrompt, textColor, false);
-		engine.clearMenu2Cells(1, 15, 38, 17);
+		engine.getScreen()->drawText(11, 23, Data::kEscapePrompt, textColor, false);
+		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 		Game::beginCastSelection(residentState.data(), false);
-		engine.drawText(2, 15, "Cast Spell Level: ", textColor, false);
+		engine.getScreen()->drawText(2, 15, "Cast Spell Level: ", textColor, false);
 		g_engine->updateScreen();
 		_phase = kLevel;
 		return waitCursor(20, 15);
@@ -811,21 +812,21 @@ bool Combat::chooseCommand(uint16 key) {
 		return key == 'D' ? services.performPlayCommandAction(Game::kPlayGameOptions, 0) :
 			services.performPlayCommandAction(Game::kPlayCharacterDetails, key == 'V' ? '1' + index : key);
 	} else if (key == 'P') {
-		engine.clearMenu2Cells(0x10, 3, 0x26, 0x0d);
-		engine.drawText(0x13, 3, "Protection Spells", textColor, false);
+		engine.getScreen()->clearMenu2Cells(0x10, 3, 0x26, 0x0d);
+		engine.getScreen()->drawText(0x13, 3, "Protection Spells", textColor, false);
 		uint row = 5;
 		for (uint i = 0; i < ARRAYSIZE(kProtectionNames); ++i) {
 			const byte value = residentState[Data::kBlessCounter + i];
 			if (!value) continue;
 			Common::String label(kProtectionNames[i]);
 			if (i == 4) label += Common::String::format("%u", value);
-			engine.drawText(0x11, row++, label, textColor, false);
+			engine.getScreen()->drawText(0x11, row++, label, textColor, false);
 		}
-		engine.drawText(0x11, row++, Common::String::format("Magic  %u%%", residentState[Data::kProtectionFromMagic]), textColor, false);
-		engine.drawText(0x11, row++, Common::String::format("Forces %u%%", residentState[Data::kProtectionFromElements]), textColor, false);
+		engine.getScreen()->drawText(0x11, row++, Common::String::format("Magic  %u%%", residentState[Data::kProtectionFromMagic]), textColor, false);
+		engine.getScreen()->drawText(0x11, row++, Common::String::format("Forces %u%%", residentState[Data::kProtectionFromElements]), textColor, false);
 		if (residentState[Data::kPartyAttackCurse])
-			engine.drawText(0x11, row, Common::String::format("Cursed -%u to Attacks!", residentState[Data::kPartyAttackCurse]), textColor, false);
-		engine.drawText(11, 23, Data::kEscapePrompt, textColor, false);
+			engine.getScreen()->drawText(0x11, row, Common::String::format("Cursed -%u to Attacks!", residentState[Data::kPartyAttackCurse]), textColor, false);
+		engine.getScreen()->drawText(11, 23, Data::kEscapePrompt, textColor, false);
 		g_engine->updateScreen();
 		_phase = kProtection;
 		return waitMonster();
@@ -833,9 +834,9 @@ bool Combat::chooseCommand(uint16 key) {
 		byte *state = residentState.data();
 		if (!g_engine->resources().loadItemRecords(state, residentState.size())) return false;
 		Game::beginCastSelection(state, true);
-		engine.clearMenu2Cells(1, 15, 38, 17);
-		engine.drawText(9, 15, "Use Which (A-F)/(1-6)?", textColor, false);
-		engine.drawText(11, 23, Data::kEscapePrompt, textColor, false);
+		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
+		engine.getScreen()->drawText(9, 15, "Use Which (A-F)/(1-6)?", textColor, false);
+		engine.getScreen()->drawText(11, 23, Data::kEscapePrompt, textColor, false);
 		g_engine->updateScreen();
 		_phase = kItem;
 		return waitMonster();
@@ -857,14 +858,14 @@ bool Combat::weaponAttack(byte target) {
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const byte textColor = residentState[Data::kNormalTextColor];
 	const uint index = residentState[Data::kActingPartyMember];
-	const uint slot = READ_LE_UINT16(&residentState[Data::kPartyRosterIndices + index * 2]);
+	const uint slot = Data::partyRosterSlot(&residentState[0], index);
 	byte *character = residentState.data() + Data::kRoster + slot * Data::kCharacterRecordSize;
 	Common::String name;
 	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i) name += char(character[i]);
 	const bool ranged = residentState[Data::kRangedAttack] != 0;
 	if (!Game::rollPartyWeaponAttack(residentState.data(), residentState.size(),
 			encounterMonsters.data(), encounterMonsters.size(), target, ranged)) return false;
-	engine.clearMenu2Cells(1, 15, 38, 17);
+	engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 	uint trimmed = name.size();
 	while (trimmed > 1 && name[trimmed - 1] == ' ') --trimmed;
 	Common::String monsterName = Data::monsterName(residentState.data());
@@ -880,11 +881,11 @@ bool Combat::weaponAttack(byte target) {
 		bool setCursor(byte column, byte row) override { _state.setCursor(column, row); return true; }
 		bool writeCharacter(byte character) override { return _state.writeCharacter(character, *this); }
 		bool drawCharacter(byte column, byte row, byte character) override {
-			_engine.drawText(column, row, Gfx::glyphString(character), _highlight ? 0 : _color,
+			_engine.getScreen()->drawText(column, row, Gfx::glyphString(character), _highlight ? 0 : _color,
 				_highlight ? _color : 0, false);
 			return true;
 		}
-		bool scrollWindow() override { return _engine.scrollPlayTextWindow(0, 0, 39, 24, 0); }
+		bool scrollWindow() override { return _engine.getScreen()->scrollPlayTextWindow(0, 0, 39, 24, 0); }
 		void setHighlight(bool enabled) { _highlight = enabled; }
 		bool writeText(const char *text) {
 			return Gfx::writeWrappedText(text, Common::String(text).size() + 1, 39, 0, *this);
@@ -911,7 +912,7 @@ bool Combat::weaponAttack(byte target) {
 		if (!damage) summary += "missed!";
 		else summary += Common::String::format("hit %u time%s for %u Pt%s", hits, hits > 1 ? "s" : "", damage, damage > 1 ? "s" : "");
 	}
-	if (!engine.drawPlayWrappedText(summary.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
+	if (!engine.getScreen()->drawPlayWrappedText(summary.c_str(), 0, 0, 39, 24, 1, 16, 0, textColor, 0)) return false;
 	if (!immune && damage) {
 		bool lethal;
 		if (!Game::applyCombatMonsterDamage(residentState.data(), residentState.size(), lethal)) return false;
@@ -919,7 +920,7 @@ bool Combat::weaponAttack(byte target) {
 			if (!Game::addCombatMonsterRewards(residentState.data(), residentState.size())) return false;
 			if (!residentState[Data::kMonsterRemovalPending]) {
 				const Common::String fall = monsterName + " goes down!";
-				if (!engine.drawPlayWrappedText(fall.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
+				if (!engine.getScreen()->drawPlayWrappedText(fall.c_str(), 0, 0, 39, 24, 1, 17, 0, textColor, 0)) return false;
 			}
 			if (!Game::removeCombatMonsterSlot(residentState.data(), residentState.size()) ||
 					!refreshMonsterList()) return false;
@@ -952,7 +953,7 @@ bool Combat::castSpell(uint16 spellId) {
 			residentState.data() + Data::kSpellMetadata + spellId * 2, spellId, ceiling, spellError)) {
 		if (spellError) {
 			if (spellError > 6) return false;
-			engine.windows().setTextColor(textColor);
+			engine.getScreen()->windows().setTextColor(textColor);
 			engine.panels().drawSpellCastError(spellError);
 			_phase = kCastError;
 			return waitKeyboard(50);
@@ -985,7 +986,7 @@ bool Combat::useItem(uint16 selection) {
 		if (check == Game::ItemSpellCheck::invalid) return false;
 		if (check == Game::ItemSpellCheck::unavailable) return showCommands(true);
 		if (spellError) {
-			engine.windows().setTextColor(textColor);
+			engine.getScreen()->windows().setTextColor(textColor);
 			engine.panels().drawSpellCastError(spellError);
 			_phase = kShowCommands;
 			return waitKeyboard(50);
@@ -994,9 +995,9 @@ bool Combat::useItem(uint16 selection) {
 	}
 	}
 	if (message) {
-		engine.clearMenu2Cells(1, 15, 38, 17);
+		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 		const Common::String text = Common::String("* ") + message + " *";
-		engine.drawText((40 - text.size()) / 2, 16, text, textColor, false);
+		engine.getScreen()->drawText((40 - text.size()) / 2, 16, text, textColor, false);
 		g_engine->updateScreen();
 		_phase = kItemResult;
 		return waitKeyboard(50);
@@ -1026,15 +1027,15 @@ bool Combat::startSpell(uint16 spellId, bool item) {
 	const byte color = state[Data::kNormalTextColor];
 	if (_cast.single) {
 		_cast.first = _cast.last = 13;
-		g_engine->drawText(22, 15, "'Return' to cast", color, false);
+		g_engine->getScreen()->drawText(22, 15, "'Return' to cast", color, false);
 	} else if (_cast.kind == Game::CombatSpellKind::offense) {
 		_cast.first = 'A';
 		_cast.last = byte('A' + _cast.available - 1);
-		g_engine->drawText(23, 16, Common::String::format("On which (A-%c)?", _cast.last), color, false);
+		g_engine->getScreen()->drawText(23, 16, Common::String::format("On which (A-%c)?", _cast.last), color, false);
 	} else {
 		_cast.first = '1';
 		_cast.last = '0' + _cast.available;
-		g_engine->drawText(24, item && _cast.firstOverlay ? 16 : 15,
+		g_engine->getScreen()->drawText(24, item && _cast.firstOverlay ? 16 : 15,
 			Common::String::format("On whom (1-%u)?", _cast.available), color, false);
 	}
 	_cast.input = _cast.kind == Game::CombatSpellKind::offense && !_cast.single ? kWithMonster :
@@ -1099,8 +1100,8 @@ bool Combat::cancelItem() {
 
 bool Combat::spellMessage(bool success, Phase next) {
 	auto &state = g_engine->playResidentState();
-	g_engine->clearMenu2Cells(1, 15, 38, 17);
-	g_engine->drawText(success ? (_cast.firstOverlay ? 17 : 15) : (_cast.firstOverlay ? 12 : 14), 16,
+	g_engine->getScreen()->clearMenu2Cells(1, 15, 38, 17);
+	g_engine->getScreen()->drawText(success ? (_cast.firstOverlay ? 17 : 15) : (_cast.firstOverlay ? 12 : 14), 16,
 		success ? "* Done *" : "* Spell Failed *", state[Data::kNormalTextColor], false);
 	if (!success) return playSound(9, [this, next]() { return waitSpellResult(next); });
 	return waitSpellResult(next);
@@ -1145,14 +1146,14 @@ bool Combat::beginOffense(byte target) {
 				!Data::decodeEncounterMonster(encounterMonsters.data() + id * 26, 26,
 						residentState.data(), residentState.size())) return false;
 		Common::String monsterName = Data::monsterName(residentState.data());
-		engine.clearMenu2Cells(1, 15, 38, 17);
-		engine.drawText(1, 15, Common::String::format("#%u ", id) + monsterName + ":", textColor, false);
-		engine.drawText(1, 16, Common::String::format("HP = %u", READ_LE_UINT16(&residentState[Data::kMonsterHitPoints + target * 2])), textColor, false);
-		engine.drawText(10, 16, Common::String::format("AC = %u", residentState[Data::kMonsterArmorClass]), textColor, false);
-		engine.drawText(1, 17, Common::String::format("Undead (%c)", residentState[Data::kMonsterIsUndead] ? 'Y' : 'N'), textColor, false);
-		engine.drawText(22, 15, Common::String::format("Special Power (%c)", residentState[Data::kMonsterSpecialUses] ? 'Y' : 'N'), textColor, false);
-		engine.drawText(21, 16, Common::String::format("Bonus on Touch (%c)", residentState[Data::kMonsterTouchEffect] ? 'Y' : 'N'), textColor, false);
-		engine.drawText(19, 17, Common::String::format("Magic Resistance (%c)", residentState[Data::kMonsterMagicResistance] ? 'Y' : 'N'), textColor, false);
+		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
+		engine.getScreen()->drawText(1, 15, Common::String::format("#%u ", id) + monsterName + ":", textColor, false);
+		engine.getScreen()->drawText(1, 16, Common::String::format("HP = %u", READ_LE_UINT16(&residentState[Data::kMonsterHitPoints + target * 2])), textColor, false);
+		engine.getScreen()->drawText(10, 16, Common::String::format("AC = %u", residentState[Data::kMonsterArmorClass]), textColor, false);
+		engine.getScreen()->drawText(1, 17, Common::String::format("Undead (%c)", residentState[Data::kMonsterIsUndead] ? 'Y' : 'N'), textColor, false);
+		engine.getScreen()->drawText(22, 15, Common::String::format("Special Power (%c)", residentState[Data::kMonsterSpecialUses] ? 'Y' : 'N'), textColor, false);
+		engine.getScreen()->drawText(21, 16, Common::String::format("Bonus on Touch (%c)", residentState[Data::kMonsterTouchEffect] ? 'Y' : 'N'), textColor, false);
+		engine.getScreen()->drawText(19, 17, Common::String::format("Magic Resistance (%c)", residentState[Data::kMonsterMagicResistance] ? 'Y' : 'N'), textColor, false);
 		g_engine->updateScreen();
 		_phase = kIdentify;
 		return waitMonster();
@@ -1206,12 +1207,12 @@ bool Combat::castOnAll() {
 	const Game::PartyCastResult result = Game::castCombatParty(_cast, residentState.data(), residentState.size(), character);
 	if (result == Game::PartyCastResult::invalid) return false;
 	if (result == Game::PartyCastResult::silent) return finishSpell();
-	engine.clearMenu2Cells(1, 15, 38, 17);
+	engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 	if (result != Game::PartyCastResult::applied) {
-		engine.drawText(result == Game::PartyCastResult::blocked && !cast2 ? 12 : 14, 16, "* Spell Failed *", textColor, false);
+		engine.getScreen()->drawText(result == Game::PartyCastResult::blocked && !cast2 ? 12 : 14, 16, "* Spell Failed *", textColor, false);
 		return playSound(9, [this]() { return waitSpellResult(kCastResult); });
 	}
-	engine.drawText(cast2 ? 15 : 17, 16, "* Done *", textColor, false);
+	engine.getScreen()->drawText(cast2 ? 15 : 17, 16, "* Done *", textColor, false);
 	g_engine->updateScreen();
 	_phase = kCastResult;
 	return waitKeyboard(50);
@@ -1235,9 +1236,9 @@ bool Combat::banishNext() {
 	if (step == Game::BanishStep::done) return finishSpell();
 	if (step == Game::BanishStep::failed) return spellMessage(false, kCastResult);
 	Common::String monsterName = Data::monsterName(residentState.data());
-	engine.clearMenu2Cells(1, 15, 38, 17);
+	engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 	const Common::String message = monsterName + " is eradicated!";
-	if (!engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
+	if (!engine.getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 1, 15, 0, textColor, 0)) return false;
 	if (!Game::removeBanishedMonster(residentState.data(), residentState.size(), _undead.target) || !refreshMonsterList()) return false;
 	return playSound(8, [this]() {
 		auto &state = g_engine->playResidentState();

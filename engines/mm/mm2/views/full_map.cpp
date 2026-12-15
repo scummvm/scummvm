@@ -50,9 +50,9 @@ bool FullMap::open() {
 	addView();
 	if (!resident[Data::kCastingSpell]) g_engine->getScreen()->selectPage(1);
 	service.clearScreenRegion(4);
-	engine.drawCharacterFrame(resident[Data::kFrameColor]);
-	engine.drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[Data::kNormalTextColor], false);
-	service.drawTrainingEscape();
+	engine.getScreen()->drawCharacterFrame(resident[Data::kFrameColor]);
+	engine.getScreen()->drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[Data::kNormalTextColor], false);
+	service.drawEscapePrompt();
 	byte images[256];
 	for (uint16 y = 0; y < 16; ++y) {
 		const uint16 visited = READ_LE_UINT16(resident + uint16(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2));
@@ -101,7 +101,7 @@ void FullMap::drawPosition() {
 	if (_showFacing || _tile != 0xff)
 		map.drawAutomapTile(_showFacing ? _facing : _tile, _left, _top);
 	else
-		g_engine->fillPixelRectInclusive(_left, _top, _left + 15, _top + 10, 0);
+		g_engine->getScreen()->fillPixelRectInclusive(_left, _top, _left + 15, _top + 10, 0);
 	_showFacing = !_showFacing;
 	g_engine->updateScreen();
 }

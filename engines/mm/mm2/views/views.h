@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef MM_MM2_VIEWS_DIALOGS_H
-#define MM_MM2_VIEWS_DIALOGS_H
+#ifndef MM_MM2_VIEWS_VIEWS_H
+#define MM_MM2_VIEWS_VIEWS_H
 
 #include "mm/mm2/views/intro.h"
 #include "mm/mm2/views/main_menu.h"
@@ -55,7 +55,8 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-struct Dialogs {
+/** Persistent MM2 screens registered with the shared Views event manager. */
+struct Views {
 	void openStartingView(bool resume);
 	bool isAnimating() const;
 

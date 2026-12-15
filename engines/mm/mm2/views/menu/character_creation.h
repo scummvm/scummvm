@@ -33,14 +33,11 @@ namespace Views {
 class CharacterCreation : public RosterMenu {
 private:
 	enum State { kThrowing, kChoose, kExchange, kRace, kAlignment, kSex, kName };
-	enum AfterThrow { kShowRoll, kShowScreen };
 	Gfx::ImageResource _throw;
 	State _state = kChoose;
-	AfterThrow _afterThrow = kShowRoll;
 	uint _throwFrame = 0;
-	byte _stats[Data::kRollCount] = {};
-	byte _originalStats[Data::kRollCount] = {};
-	byte _eligible[Data::kClassCount] = {};
+	Data::CharacterRoll _roll;
+	bool _rolled = false;
 	byte _classId = 0;
 	byte _race = 0;
 	byte _alignment = 0;
@@ -49,21 +46,20 @@ private:
 
 	void rollAttributes();
 	void drawOptions();
-	void drawRolled(bool showEligible);
-	void redrawScreen();
-	void startThrow(AfterThrow after);
+	void drawRolled();
+	void drawThrow(uint imageIndex);
+	void startThrow();
 	void stepThrow();
 	void choose(int key);
 	void chooseRace(int key);
 	void chooseAlignment(int key);
 	void chooseSex(int key);
 	void finishName(const Common::String &name);
-	void restoreStats();
 public:
 	CharacterCreation() : RosterMenu("CharacterCreation") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	void draw() override {}
+	void draw() override;
 	bool tick() override;
 };
 

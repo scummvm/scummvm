@@ -103,7 +103,7 @@ bool Caves::visitQuest(ScriptServices &services, byte lord) {
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
 	if (count < 0 || count > 8 || lord > 1 || !g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
 	if (!Resources::loadMonsterRecords(_monsters)) return false;
-	state[Data::kAnimationFrameCommand] = 0xfd; state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap); services.drawServiceJunctions(); services.clearTrainingRegion(2);
+	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation; state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap); services.drawServiceJunctions(); services.clearTrainingRegion(2);
 	Game::QuestVisit result;
 	if (!Game::visitQuestLord(state, lord, g_engine->resources().itemPrices(), result) ||
 			!Game::prepareQuestTargets(state, services.engine.playResidentState().size(), _monsters.data(), _monsters.size(), lord, result)) return false;
@@ -162,9 +162,9 @@ bool Caves::questChoice(uint16 key) {
 	}
 	if (_phase == kQuestOffer) {
 		if (key != 'Y') return waitMonster();
-		services.clearTrainingRegion(2); services.drawTrainingEscape();
+		services.clearTrainingRegion(2); services.drawEscapePrompt();
 		for (uint line = 0; line < 3; ++line) drawTextAt(2, 18 + line, Data::kQuestDifficultyPrompt[line]);
-		drawTextAt(2, 21, lord ? "Slayer (A-D)?" : "Hoardall (A-D)?"); services.engine.clearMenu2Cells(21, 18, 38, 21);
+		drawTextAt(2, 21, lord ? "Slayer (A-D)?" : "Hoardall (A-D)?"); services.engine.getScreen()->clearMenu2Cells(21, 18, 38, 21);
 		for (uint line = 0; line < 4; ++line) drawTextAt(21, 18 + line, Data::kQuestRanks[line]);
 		g_engine->updateScreen();
 		_phase = kQuestChoice;
@@ -214,7 +214,7 @@ bool Caves::visitJoke(ScriptServices &services) {
 		const uint16 pointerAddress = uint16(firstPointer + i * 2);
 		if (pointerAddress == 0xffff) return false;
 		const uint16 line = READ_LE_UINT16(state + pointerAddress);
-		if (!services.engine.drawPlayWrappedText(reinterpret_cast<const char *>(state + line), 0, 0, 39, 24,
+		if (!services.engine.getScreen()->drawPlayWrappedText(reinterpret_cast<const char *>(state + line), 0, 0, 39, 24,
 				1, byte(19 + i), 0, services.textColor, 0)) return false;
 	}
 	services.drawPressSpacePrompt();
@@ -231,7 +231,7 @@ bool Caves::visitCircus(ScriptServices &services) {
 	state[Data::kDirtyRegions] |= Data::kRedrawParty;
 	services.clearTrainingRegion(0);
 	for (uint i = 0; i < ARRAYSIZE(kCircusIntro); ++i)
-		if (!services.engine.drawPlayWrappedText(kCircusIntro[i], 0, 0, 39, 24, 1, byte(19 + i), 0, services.textColor, 0)) return false;
+		if (!services.engine.getScreen()->drawPlayWrappedText(kCircusIntro[i], 0, 0, 39, 24, 1, byte(19 + i), 0, services.textColor, 0)) return false;
 	g_engine->updateScreen();
 	state[Data::kActionResult] = 0;
 	_phase = kCircus;
@@ -245,7 +245,7 @@ bool Caves::showBooths() {
 	if (!Game::checkCircusBooth(state, _eligible)) return false;
 	services.clearTrainingRegion(2);
 	for (uint i = 0; i < ARRAYSIZE(kCircusMenu); ++i)
-		if (!services.engine.drawPlayWrappedText(kCircusMenu[i], 0, 0, 39, 24, 2, byte(17 + i), 0, services.textColor, 0)) return false;
+		if (!services.engine.getScreen()->drawPlayWrappedText(kCircusMenu[i], 0, 0, 39, 24, 2, byte(17 + i), 0, services.textColor, 0)) return false;
 	g_engine->updateScreen();
 	_phase = kBooth;
 	return waitKey();
@@ -257,7 +257,7 @@ bool Caves::playBooth(byte booth) {
 	uint message;
 	if (!Game::playCircusBooth(state, booth, _eligible, message)) return false;
 	services.clearTrainingRegion(2);
-	if (!services.engine.drawPlayWrappedText(kBoothResults[message], 0, 0, 39, 24, 1, 19, 0, services.textColor, 0)) return false;
+	if (!services.engine.getScreen()->drawPlayWrappedText(kBoothResults[message], 0, 0, 39, 24, 1, 19, 0, services.textColor, 0)) return false;
 	g_engine->updateScreen();
 	_phase = kPrize;
 	return waitKey();
@@ -273,13 +273,13 @@ bool Caves::visitWayback(ScriptServices &services) {
 	if (!permitted) {
 		const char *const lines[] = {"If you wish to use the wayback machine", "see Lord Peabody."};
 		for (uint i = 0; i < 2; ++i)
-			if (!services.engine.drawPlayWrappedText(lines[i], 0, 0, 39, 24, 0, byte(20 + i), 2, services.textColor, 0)) return false;
+			if (!services.engine.getScreen()->drawPlayWrappedText(lines[i], 0, 0, 39, 24, 0, byte(20 + i), 2, services.textColor, 0)) return false;
 		g_engine->updateScreen();
 		_phase = kNotice;
 		return waitKey();
 	}
-	services.engine.drawText(4, 20, "What era do you desire (1-8)?", services.textColor, false);
-	services.drawTrainingEscape();
+	services.engine.getScreen()->drawText(4, 20, "What era do you desire (1-8)?", services.textColor, false);
+	services.drawEscapePrompt();
 	g_engine->updateScreen();
 	_phase = kEra;
 	return waitKey();
@@ -304,9 +304,9 @@ bool Caves::visitTeleport(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
 	state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
 	services.clearTrainingRegion(0);
-	services.engine.drawText(5, 19, "What is the magical location:", services.textColor, false);
-	services.engine.drawText(5, 21, "       X ( 0-15 ) ?", services.textColor, false);
-	services.engine.drawText(5, 22, "       Y ( 0-15 ) ?", services.textColor, false);
+	services.engine.getScreen()->drawText(5, 19, "What is the magical location:", services.textColor, false);
+	services.engine.getScreen()->drawText(5, 21, "       X ( 0-15 ) ?", services.textColor, false);
+	services.engine.getScreen()->drawText(5, 22, "       Y ( 0-15 ) ?", services.textColor, false);
 	g_engine->updateScreen();
 	_phase = kX;
 	_coordinate = Gfx::TextWindowState{0, 0, 39, 24, 25, 21, true};
@@ -343,7 +343,7 @@ bool Caves::visitItem(ScriptServices &services, byte rack) {
 		if (!g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
 		const uint16 itemOffset = Data::itemRecordOffset(item);
 		const Common::String message = Common::String("You have found a ") + reinterpret_cast<const char *>(state + itemOffset);
-		if (!services.engine.drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 7, 20, 0, services.textColor, 0)) return false;
+		if (!services.engine.getScreen()->drawPlayWrappedText(message.c_str(), 0, 0, 39, 24, 7, 20, 0, services.textColor, 0)) return false;
 		g_engine->updateScreen();
 		_phase = kItem;
 		return waitKey();
@@ -358,17 +358,17 @@ bool Caves::visitTrade(ScriptServices &services, byte command) {
 	if (count < 0 || count > 8) return false;
 	resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 	_trade = command;
-	if (command == 0xcc) {
+	if (command == Maps::kServiceTradePartyGold) {
 		if (!Game::exchangePartyGold(resident)) return false;
 	} else {
 		if (!count) return false;
 		services.clearTrainingRegion(0);
-		const char *first = command == 0xcb ? "Which character shall trade gold" : "Which character shall donate all";
-		const char *second = command == 0xcb ? "    for experience (1-8) ?" : "   his or her gems (1-8) ?";
-		if (command == 0xce) services.engine.drawText(9, 20, "Which character (1-8) ?", services.textColor, false);
+		const char *first = command == Maps::kServiceTradeGold ? "Which character shall trade gold" : "Which character shall donate all";
+		const char *second = command == Maps::kServiceTradeGold ? "    for experience (1-8) ?" : "   his or her gems (1-8) ?";
+		if (command == Maps::kServiceRaiseMaxHp) services.engine.getScreen()->drawText(9, 20, "Which character (1-8) ?", services.textColor, false);
 		else {
-			services.engine.drawText(4, 20, first, services.textColor, false);
-			services.engine.drawText(4, 21, second, services.textColor, false);
+			services.engine.getScreen()->drawText(4, 20, first, services.textColor, false);
+			services.engine.getScreen()->drawText(4, 21, second, services.textColor, false);
 		}
 		g_engine->updateScreen();
 		_phase = kTrade;
@@ -383,7 +383,7 @@ bool Caves::tradeMember(uint16 key) {
 	if (key < '1' || key > '0' + count) return waitKey();
 	uint message;
 	if (!Game::tradeCaveMember(resident, _trade, byte(key) - '1', message)) return false;
-	if (_trade == 0xce) return endDialog();
+	if (_trade == Maps::kServiceRaiseMaxHp) return endDialog();
 	return tradeMessage(message);
 }
 
@@ -391,7 +391,7 @@ bool Caves::tradeMessage(uint message) {
 	ScriptServices &services = scripts();
 	services.clearTrainingRegion(0);
 	for (int line = 0; line < 2; ++line)
-		if (!services.engine.drawPlayWrappedText(kTradeMessages[message + line], 0, 0, 39, 24, 0, byte(20 + line), 2, services.textColor, 0)) return false;
+		if (!services.engine.getScreen()->drawPlayWrappedText(kTradeMessages[message + line], 0, 0, 39, 24, 0, byte(20 + line), 2, services.textColor, 0)) return false;
 	g_engine->updateScreen();
 	_phase = kNotice;
 	return waitKey();
@@ -419,7 +419,7 @@ bool Caves::handleInput(uint16 key) {
 		if (key == 'N') return leave();
 		if (key != 'Y') return state[Data::kOutdoors] ? waitKey() : waitIndoor();
 		state[Data::kActionResult] = 1;
-		services.drawTrainingEscape();
+		services.drawEscapePrompt();
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		services.drawServiceJunctions();
 		return showBooths();

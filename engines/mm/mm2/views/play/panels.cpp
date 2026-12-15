@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/characters.h"
 #include "common/config-manager.h"
@@ -34,7 +35,7 @@
 #include "mm/mm2/console.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/panels.h"
 #include <functional>
 #include "common/endian.h"
@@ -87,7 +88,7 @@ bool DirtyRegionServices::redrawRegions(byte *resident, uint residentSize) {
 }
 
 void PlayPanels::drawPlayBorderJunctions() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.setTextCursor(0, 0x12);
 	w.writeCharacter(0x0b);
@@ -102,7 +103,7 @@ void PlayPanels::drawPlayBorderJunctions() {
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 }
 void PlayPanels::drawPlayStatusSeparator() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.setTextCursor(2, 0x17);
 	for (int remaining = 0x24; remaining; --remaining)
@@ -110,13 +111,27 @@ void PlayPanels::drawPlayStatusSeparator() {
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 }
 void PlayPanels::drawPlayStatusSeparators() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.drawVerticalBorder(0x10, 0x12, 0x0c);
 	w.drawVerticalBorder(0x10, 0x12, 0x15);
 	w.drawVerticalBorder(0x10, 0x12, 0x1f);
 }
+void PlayPanels::redrawFrame() {
+	_frameDirty = true;
+	draw();
+}
+
+void PlayPanels::draw() {
+	if (!_frameDirty)
+		return;
+	_frameDirty = false;
+	drawPlayScreenFrame();
+	drawPlayDateAndFacing();
+	drawPlayPartyList();
+}
+
 void PlayPanels::drawPlayScreenFrame() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.drawCharacterFrame();
 	w.drawHorizontalBorder(0, 0x27, 0x10);
@@ -126,26 +141,26 @@ void PlayPanels::drawPlayScreenFrame() {
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 }
 void PlayPanels::drawPlayPartyList() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	byte column = 1;
 	for (uint16 index = 0; index < 8; ++index) {
 		const byte row = byte(index / 2 + 0x13);
-		const uint16 slot = READ_LE_UINT16(&g_engine->_playState.resident[Data::kPartyRosterIndices + index * 2]);
+		const uint16 slot = Data::partyRosterSlot(g_engine->_playState.resident.data(), index);
 		if (slot == 0xffff) {
-			w.clearTextCells(column, row, column + 0x12, row, g_engine->_mainGraphicsWindow);
+			w.clearTextCells(column, row, column + 0x12, row, g_engine->getScreen()->mainGraphicsWindow());
 		} else {
-			const byte *member = &g_engine->_playState.resident[uint16(Data::kRoster + slot * Data::kCharacterRecordSize)];
+			const Data::CharacterRecord member(&g_engine->_playState.resident[uint16(Data::kRoster + slot * Data::kCharacterRecordSize)]);
 			w.setTextCursor(column, row);
 			w.writeCharacter(' ');
 			w.writeCharacter(index + '1');
 			w.writeCharacter(')');
-			w.setTextHighlight(member[Data::kCondition] != Data::kHealthy);
+			w.setTextHighlight(member.condition() != Data::kHealthy);
 			w.writeCharacter(' ');
-			w.writeWrappedString(reinterpret_cast<const char *>(member));
+			w.writeWrappedString(member.name());
 			w.writeCharacter(' ');
 			w.setTextHighlight(0);
 			w.writeCharacter('/');
-			const uint16 hitPoints = READ_LE_UINT16(member + Data::kHitPoints);
+			const uint16 hitPoints = member.hitPoints();
 			if (hitPoints < 1000) {
 				w.writePaddedNumber(hitPoints, 1, ' ');
 				if (hitPoints < 100)
@@ -160,8 +175,8 @@ void PlayPanels::drawPlayPartyList() {
 	}
 }
 void PlayPanels::drawPlayIndoorSidePanel() {
-	Gfx::Windows &w = g_engine->windows();
-	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->_mainGraphicsWindow);
+	Gfx::Windows &w = g_engine->getScreen()->windows();
+	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->getScreen()->mainGraphicsWindow());
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.setTextCursor(0x1b, 9);
 	w.writeCharacter(0x0b);
@@ -180,7 +195,7 @@ void PlayPanels::drawPlayIndoorSidePanel() {
 	}
 }
 void PlayPanels::drawCenteredPlayMessage(const char *text) {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.drawHorizontalBorder(0, 0x27, 0x12);
 	if (!g_engine->_playState.resident[Data::kStatusMessageVisible]) {
@@ -193,7 +208,7 @@ void PlayPanels::drawCenteredPlayMessage(const char *text) {
 		}
 	}
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
-	w.clearTextCells(1, 0x11, 0x26, 0x11, g_engine->_mainGraphicsWindow);
+	w.clearTextCells(1, 0x11, 0x26, 0x11, g_engine->getScreen()->mainGraphicsWindow());
 	w.setTextAlignment(2);
 	w.setTextCursor(0, 0x11);
 	w.writeWrappedString(text);
@@ -215,11 +230,11 @@ void PlayPanels::writeConditionName(byte condition) {
 	} else if (condition) {
 		index = 10;
 	}
-	g_engine->windows().writeWrappedString(kConditionNames[index]);
+	g_engine->getScreen()->windows().writeWrappedString(kConditionNames[index]);
 }
 void PlayPanels::drawQuickReference() {
-	Gfx::Windows &w = g_engine->windows();
-	g_engine->clearMenu2Cells(0, 0, 0x27, 0x18);
+	Gfx::Windows &w = g_engine->getScreen()->windows();
+	g_engine->getScreen()->clearMenu2Cells(0, 0, 0x27, 0x18);
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.drawCharacterFrame();
 	w.drawHorizontalBorder(0, 0x27, 0x0b);
@@ -228,8 +243,8 @@ void PlayPanels::drawQuickReference() {
 	w.writeWrappedString("#     Name    Hit Points  Spell Points");
 	w.setTextCursor(1, 0x0c);
 	w.writeWrappedString("# Lvl SL AC Age Gems  Food Condition  ");
-	for (uint16 index = 0; index < 8 && READ_LE_UINT16(&g_engine->_playState.resident[Data::kPartyRosterIndices + index * 2]) != 0xffff; ++index) {
-		const byte *character = &g_engine->_playState.resident[uint16(Data::kRoster + READ_LE_UINT16(&g_engine->_playState.resident[Data::kPartyRosterIndices + index * 2]) * Data::kCharacterRecordSize)];
+	for (uint16 index = 0; index < 8 && Data::partyRosterSlot(g_engine->_playState.resident.data(), index) != 0xffff; ++index) {
+		const byte *character = &g_engine->_playState.resident[uint16(Data::kRoster + Data::partyRosterSlot(g_engine->_playState.resident.data(), index) * Data::kCharacterRecordSize)];
 		const byte row = byte(index + 3);
 		w.setTextCursor(1, row);
 		w.writeCharacter(index + '1');
@@ -268,9 +283,9 @@ void PlayPanels::drawQuickReference() {
 	drawEscToGoBackPrompt();
 }
 void PlayPanels::drawSpellCastError(byte index) {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	const byte row = g_engine->_playState.resident[Data::kPanelMode] == Data::kCombatPanel ? 0x0f : 0x14;
-	w.clearTextCells(1, row, 0x26, row + 2, g_engine->_mainGraphicsWindow);
+	w.clearTextCells(1, row, 0x26, row + 2, g_engine->getScreen()->mainGraphicsWindow());
 	w.setTextCursor(byte(0x10 - (strlen(kSpellErrors[index]) >> 1)), row + 1);
 	w.writeWrappedString("*** ");
 	w.writeWrappedString(kSpellErrors[index]);
@@ -278,24 +293,24 @@ void PlayPanels::drawSpellCastError(byte index) {
 	g_engine->updateScreen();
 }
 void PlayPanels::drawPressSpacePrompt() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextCursor(9, 0x17);
 	w.writeWrappedString(Data::kContinuePrompt);
 }
 void PlayPanels::drawEscToGoBackPrompt() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextCursor(0x0b, 0x17);
 	w.writeWrappedString(Data::kEscapePrompt);
 }
 void PlayPanels::drawPlayStatusBar() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	drawPlayStatusSeparators();
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 	drawPlayDateAndFacing();
 }
 void PlayPanels::drawPlayDateAndFacing() {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextCursor(1, 0x11);
 	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
 		w.writeWrappedString("'O' Options");

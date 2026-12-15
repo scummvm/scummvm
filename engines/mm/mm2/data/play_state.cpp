@@ -18,6 +18,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "common/endian.h"
+#include "common/textconsole.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "mm/mm2/data/play_state.h"
@@ -35,6 +39,42 @@ static const uint kNeighborWallFields[] = {
 static const byte kTownEntryX[] = {7, 9, 7, 7, 3};
 static const byte kTownEntryY[] = {3, 13, 11, 0, 10};
 static const byte kTownEntryFacing[] = {'N', 'N', 'E', 'N', 'W'};
+
+void PlayState::refreshViewState() {
+	x = resident[Data::kPlayX];
+	y = resident[Data::kPlayY];
+	facing = resident[Data::kPlayFacing];
+	Maps::MapBoundaryResult boundary;
+	if (Maps::refreshResidentBoundary(resident.data(),
+			resident.size(), boundary) != Maps::kMapRefreshed)
+		error("MM2: Map transition or invalid map position is not implemented");
+	for (uint path = 0; path < 3; ++path)
+		Common::copy(resident.begin() + Data::kLookaheadTiles + path * 4,
+			resident.begin() + Data::kLookaheadTiles + (path + 1) * 4, lookahead[path]);
+	eventTile = resident[Data::kCurrentCellFlags];
+	if (!Maps::storeResidentLookahead(resident.data(), resident.size(),
+			facing, lookahead, eventTile))
+		error("MM2: Could not update resident lookahead state");
+	int16 cartographers;
+	if (!Data::countPartySecondarySkill(resident.data(),
+			resident.size(), Data::kSkillCartographer, cartographers))
+		error("MM2: Could not check the party's cartography skill");
+	if (cartographers) {
+		if (x > 16)
+			error("MM2: Automap column %u is not implemented", x);
+		const uint16 offset = uint16(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2);
+		const uint16 visited = READ_LE_UINT16(&resident[offset]);
+		const uint16 mask = READ_LE_UINT16(&resident[Data::kVisitedColumnMasks + x * 2]);
+		WRITE_LE_UINT16(&resident[offset], visited | mask);
+	}
+	const bool dark = !resident[Data::kLightRemaining] &&
+		(resident[Data::kMapSpellRestrictions] >= 0x80 || (eventTile & 0x20));
+	resident[Data::kPlayViewDark] = dark ? 1 : 0;
+	if (dark)
+		WRITE_LE_UINT16(&resident[Data::kLastViewportSprite], 0xffff);
+	else if (!resident[Data::kOutdoors] && !Maps::calculateVisibleSprites(facing, lookahead, visibleSprites))
+		error("MM2: Invalid facing for visible sprites");
+}
 
 bool PlayState::loadMapLayers(Maps::MapData &mapData) {
 	if (resident.size() < Data::kWestMapWalls + 256)

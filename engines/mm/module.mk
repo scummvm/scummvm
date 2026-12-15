@@ -343,7 +343,7 @@ MODULE_OBJS += \
 	mm2/utils/lzw.o \
 	mm2/utils/random.o \
 	mm2/views/combat.o \
-	mm2/views/dialogs.o \
+	mm2/views/views.o \
 	mm2/views/encounter.o \
 	mm2/views/full_map.o \
 	mm2/views/game_options.o \

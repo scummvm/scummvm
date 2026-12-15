@@ -29,19 +29,21 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/** Runs a tile script until it needs input, a timed effect or a child view. */
 class TilePrompt : public CommandDialog {
-	Maps::TileEventState _tile;
-	Maps::CharacterScriptState _character = {};
-	uint16 _partySlots[8] = {};
-	SceneKeyWait _sceneKey;
-	uint32 _nextPollMillis = 0;
-	uint32 _delayStartTime = 0;
-	uint32 _delayStartTick = 0;
-	uint _textLength = 0;
-	bool _stepping = false;
-	EffectPlayback _effect;
-	bool _townOpened = false;
-	bool _innChoosing = false, _resumingDeath = false;
+	Maps::TileEventState _tile;                ///< Script continuation, including the pending prompt.
+	Maps::CharacterScriptState _character = {}; ///< Roster and party context for character operations.
+	uint16 _partySlots[8] = {};                ///< Roster indices in party order at script entry.
+	SceneKeyWait _sceneKey;                    ///< Scene animation and key polling state.
+	uint32 _nextPollMillis = 0;                ///< Next cursor poll, or the start of a timed prompt.
+	uint32 _delayStartTime = 0;                ///< Play time in milliseconds at delay start.
+	uint32 _delayStartTick = 0;                ///< Corresponding game timer tick.
+	uint _textLength = 0;                      ///< Bytes entered in the script input buffer.
+	bool _stepping = false;                    ///< Prevents input from re-entering the interpreter.
+	EffectPlayback _effect;                    ///< Playback state for a suspended sound command.
+	bool _townOpened = false;                  ///< Service or encounter already started for this prompt.
+	bool _innChoosing = false;                 ///< Awaiting party selection at the inn.
+	bool _resumingDeath = false;               ///< Returning from Control Room death recovery.
 
 	void startInput();
 	uint32 delayClock() const;

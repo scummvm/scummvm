@@ -22,6 +22,7 @@
 #ifndef MM_MM2_VIEWS_MENU_TRANSFER_H
 #define MM_MM2_VIEWS_MENU_TRANSFER_H
 
+#include "mm/mm2/data/roster.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/views/menu/roster_menu.h"
 
@@ -36,6 +37,10 @@ private:
 	State _state = kWalk;
 	uint _step = 0;
 	int _x = 0;
+	int _imageX = 0;
+	int _image = -1;
+	int _blinkWidth = 0;
+	Roster _candidate;
 
 	void stepAnimation();
 	void showPathPrompt();
@@ -45,7 +50,7 @@ public:
 	Transfer() : RosterMenu("Transfer") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	void draw() override {}
+	void draw() override;
 	bool tick() override;
 };
 

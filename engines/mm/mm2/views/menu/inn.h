@@ -36,14 +36,13 @@ private:
 	uint _town = 0;
 	uint _bank = 0;
 	uint _slot = 0;
-	bool _redrawRoster = true;
+	char _exitCursor = ' ';
 	bool _selectedParty = false;
 	bool _finished = false;
 	byte _displayMode = 0;
 
 	bool isSelected(uint slot) const;
 	uint countBank(uint firstSlot, uint lastSlot) const;
-	bool isVisible(uint slot) const;
 	void drawRoster();
 	void drawScreen();
 	void refresh();
@@ -62,7 +61,7 @@ public:
 	bool selectedParty() const { return _selectedParty; }
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	void draw() override {}
+	void draw() override;
 	bool tick() override;
 };
 

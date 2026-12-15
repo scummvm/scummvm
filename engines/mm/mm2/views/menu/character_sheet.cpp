@@ -37,7 +37,7 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/menu/inn.h"
 #include <functional>
 #include "common/endian.h"
@@ -108,42 +108,34 @@ static const char *menu2ConditionName(byte value) {
 	return kMenu2ConditionNames[MIN<uint>(index, ARRAYSIZE(kMenu2ConditionNames) - 1)];
 }
 
-void Views::CharacterSheet::drawRoster(uint bank, uint filter) {
+void Views::CharacterSheet::drawRoster(uint bank) {
 	const byte color = g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
 	Common::String underline;
 	for (uint i = 0; i < 10; ++i)
 		underline += '\x05';
 
-	g_engine->drawCenteredText(2, bank == 0 ? "Characters" : "Hirelings ", color, false);
-	g_engine->drawCenteredText(3, underline, color, false);
+	g_engine->getScreen()->drawCenteredText(2, bank == 0 ? "Characters" : "Hirelings ", color, false);
+	g_engine->getScreen()->drawCenteredText(3, underline, color, false);
 
 	for (uint i = 0; i < 24; ++i) {
 		const uint slot = bank + i;
 		const byte location = g_engine->roster().location(slot);
 		const uint col = (i > 11 ? 0x15 : 1);
 		const uint row = i % 12 + 5;
-		bool visible = filter ? location == filter : location >= 1;
-
-		if (bank == 0x18 && visible)
-			visible = g_engine->roster().isHirelingAvailable(i);
-
 		Common::String line;
 		line += ' ';
 		line += (char)('A' + i);
 		line += "- ";
 
-		if (visible) {
-			const byte classId = g_engine->roster().record(slot)[0x0f];
+		if (g_engine->roster().isVisibleAtTown(slot, 0)) {
+			const byte classId = g_engine->roster().record(slot)[Data::kClass];
 			line += g_engine->roster().nameField(slot);
 			line += ' ';
 			line += Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)][0];
-			if (!filter)
-				line += Common::String::format("/%u", location);
-			else
-				line += Common::String(Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)]).substr(1, 2);
+			line += Common::String::format("/%u", location);
 		}
 
-		g_engine->drawText(col, row, line, color, false);
+		g_engine->getScreen()->drawText(col, row, line, color, false);
 	}
 }
 
@@ -163,7 +155,7 @@ void Views::CharacterSheet::drawItems(const byte *record, uint firstItemOffset,
 		}
 
 		if (!itemText.empty())
-			g_engine->drawText(col, 0x0d + i, itemText, color, false);
+			g_engine->getScreen()->drawText(col, 0x0d + i, itemText, color, false);
 	}
 }
 
@@ -174,7 +166,7 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 		return;
 
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(red);
+	g_engine->getScreen()->drawCharacterFrame(red);
 
 	Common::String header;
 	header += (char)key;
@@ -182,7 +174,7 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 	header += Roster::recordName(record);
 	header += record[Data::kSex] == 0 ? ": M " : ": F ";
 	header += Data::kAlignmentNames[MIN<uint>(record[Data::kCurrentAlignment], ARRAYSIZE(Data::kAlignmentNames) - 1)];
-	g_engine->drawText(1, 1, header, color, false);
+	g_engine->getScreen()->drawText(1, 1, header, color, false);
 
 	Common::String raceClass = " ";
 	raceClass += Data::kRaceNames[MIN<uint>(record[Data::kRace], ARRAYSIZE(Data::kRaceNames) - 1)];
@@ -190,7 +182,7 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 	raceClass += Data::kClassNames[MIN<uint>(record[Data::kClass], ARRAYSIZE(Data::kClassNames) - 1)];
 	if (record[Data::kGuildAndProgressFlags] >= 0x80)
 		raceClass += '+';
-	g_engine->drawText(0x16, 1, raceClass, color, false);
+	g_engine->getScreen()->drawText(0x16, 1, raceClass, color, false);
 
 	auto drawStat = [&](uint field, uint32 value, const Common::String &suffix) {
 		Common::String text = kMenu2ViewStatLabels[field];
@@ -203,11 +195,12 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 		else if (field == 22)
 			text += menu2ConditionName(value & 0xff);
 		text += suffix;
-		g_engine->drawText(kMenu2ViewStatX[field], kMenu2ViewStatY[field], text, color, false);
+		g_engine->getScreen()->drawText(kMenu2ViewStatX[field], kMenu2ViewStatY[field], text, color, false);
 	};
 
+	const Data::CharacterRecord character(record);
 	drawStat(0, record[Data::kCurrentLevel], "");
-	drawStat(1, READ_LE_UINT16(record + Data::kHitPoints), "");
+	drawStat(1, character.hitPoints(), "");
 	drawStat(2, READ_LE_UINT16(record + Data::kCurrentMaxHitPoints), "");
 	drawStat(3, record[Data::kAgeYears], "");
 	drawStat(4, record[Data::kCurrentMight], "");
@@ -218,10 +211,10 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 	drawStat(9, record[Data::kCurrentPersonality], "");
 	drawStat(10, record[Data::kArmorClass], "");
 	drawStat(11, record[Data::kCurrentSpellLevel], "");
-	drawStat(12, READ_LE_UINT32(record + Data::kGold), "");
+	drawStat(12, character.gold(), "");
 	if (slot > 0x17) {
-		g_engine->drawText(0x18, 6, "Cost=", color, false);
-		g_engine->drawText(0x22, 6, "/Day", color, false);
+		g_engine->getScreen()->drawText(0x18, 6, "Cost=", color, false);
+		g_engine->getScreen()->drawText(0x22, 6, "/Day", color, false);
 	}
 	drawStat(13, record[Data::kCurrentEndurance], "");
 	drawStat(14, READ_LE_UINT16(record + Data::kGems), "");
@@ -232,16 +225,16 @@ void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) 
 	drawStat(19, record[Data::kCurrentLuck], "");
 	drawStat(20, record[Data::kSecondarySkillsPacked], "");
 	drawStat(21, record[Data::kSecondarySkillsPacked], "");
-	drawStat(22, record[Data::kCondition], "");
+	drawStat(22, character.condition(), "");
 	drawStat(23, 0, "");
 
 	for (uint i = 0; i < 6; ++i) {
-		g_engine->drawText(1, 0x0d + i, Common::String::format("%u)", i + 1), color, false);
-		g_engine->drawText(0x14, 0x0d + i, Common::String::format("%c)", 'A' + i), color, false);
+		g_engine->getScreen()->drawText(1, 0x0d + i, Common::String::format("%u)", i + 1), color, false);
+		g_engine->getScreen()->drawText(0x14, 0x0d + i, Common::String::format("%c)", 'A' + i), color, false);
 	}
-	drawItems(record, 0x28, 0x34, 4);
-	drawItems(record, 0x3a, 0x46, 0x17);
-	g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
+	drawItems(record, Data::kEquippedItemIds, Data::kEquippedAttributes, 4);
+	drawItems(record, Data::kBackpackItems, Data::kBackpackAttributes, 0x17);
+	g_engine->getScreen()->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
 	g_engine->updateScreen();
 }
 
@@ -257,26 +250,26 @@ void Views::CharacterSheet::drawSpellGrid(const byte *record) {
 			*dst++ = (packedFlags & kMenu2SpellFlagMasks[maskIndex]) ? 1 : 0;
 	}
 
-	g_engine->fillPixelRectInclusive(10 * Gfx::kTextCellWidth, 7 * Gfx::kTextCellHeight,
+	g_engine->getScreen()->fillPixelRectInclusive(10 * Gfx::kTextCellWidth, 7 * Gfx::kTextCellHeight,
 		(0x1d + 1) * Gfx::kTextCellWidth - 1, (0x13 + 1) * Gfx::kTextCellHeight - 1,
 		background);
-	g_engine->drawText(10, 7, Common::String((char)0x10), color, background, false);
+	g_engine->getScreen()->drawText(10, 7, Common::String((char)0x10), color, background, false);
 	for (uint col = 11; col < 0x1d; ++col)
-		g_engine->drawText(col, 7, Common::String((char)0x0e), color, background, false);
-	g_engine->drawText(0x1d, 7, Common::String((char)0x11), color, background, false);
+		g_engine->getScreen()->drawText(col, 7, Common::String((char)0x0e), color, background, false);
+	g_engine->getScreen()->drawText(0x1d, 7, Common::String((char)0x11), color, background, false);
 	for (uint row = 8; row < 0x13; ++row) {
-		g_engine->drawText(10, row, Common::String((char)0x14), color, background, false);
-		g_engine->drawText(0x1d, row, Common::String((char)0x15), color, background, false);
+		g_engine->getScreen()->drawText(10, row, Common::String((char)0x14), color, background, false);
+		g_engine->getScreen()->drawText(0x1d, row, Common::String((char)0x15), color, background, false);
 	}
-	g_engine->drawText(10, 0x13, Common::String((char)0x12), color, background, false);
+	g_engine->getScreen()->drawText(10, 0x13, Common::String((char)0x12), color, background, false);
 	for (uint col = 11; col < 0x1d; ++col)
-		g_engine->drawText(col, 0x13, Common::String((char)0x0f), color, background, false);
-	g_engine->drawText(0x1d, 0x13, Common::String((char)0x13), color, background, false);
-	g_engine->drawText(15, 8, "Spell Book", color, background, false);
-	g_engine->drawText(11, 9, "Lvl 1 2 3 4 5 6 7", color, background, false);
+		g_engine->getScreen()->drawText(col, 0x13, Common::String((char)0x0f), color, background, false);
+	g_engine->getScreen()->drawText(0x1d, 0x13, Common::String((char)0x13), color, background, false);
+	g_engine->getScreen()->drawText(15, 8, "Spell Book", color, background, false);
+	g_engine->getScreen()->drawText(11, 9, "Lvl 1 2 3 4 5 6 7", color, background, false);
 
 	for (uint row = 1; row < 10; ++row)
-		g_engine->drawText(12, row + 9, Common::String::format("%u", row), color,
+		g_engine->getScreen()->drawText(12, row + 9, Common::String::format("%u", row), color,
 			background, false);
 
 	for (uint row = 0; row < ARRAYSIZE(kMenu2SpellRowStarts); ++row) {
@@ -284,37 +277,37 @@ void Views::CharacterSheet::drawSpellGrid(const byte *record) {
 		const uint rowCount = kMenu2SpellRowCounts[row];
 		for (uint col = 0; col < rowCount; ++col) {
 			if (spellFlags[rowStart + col])
-				g_engine->drawText(15 + col * 2, 10 + row, Common::String((char)0x17),
+				g_engine->getScreen()->drawText(15 + col * 2, 10 + row, Common::String((char)0x17),
 					color, background, false);
 		}
 	}
 }
 
 void Views::CharacterSheet::openSpellTextWindow(const byte *record) {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
 	w.textWindow(_spellWindow).restoreMode = 1;
 	w.textWindow(_spellWindow).background = g_engine->_playState.resident[Data::kBackgroundColor];
 	w.activateTextWindow(_spellWindow);
 	w.setTextWindowCachedFile(0);
 	drawSpellGrid(record);
-	w.setActiveTextWindow(g_engine->_mainTextWindow);
+	w.setActiveTextWindow(g_engine->getScreen()->mainTextWindow());
 }
 
 void Views::CharacterSheet::restoreSpellTextWindow() {
 	if (!_spellWindow)
 		return;
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setActiveTextWindow(_spellWindow);
 	w.deactivateTextWindow(_spellWindow);
 	_spellWindow = 0;
-	w.setActiveTextWindow(g_engine->_mainTextWindow);
-	w.setActiveGraphicsWindow(g_engine->_mainGraphicsWindow);
-	g_engine->clearMenu2Cells(1, 0x13, 0x26, 0x16);
+	w.setActiveTextWindow(g_engine->getScreen()->mainTextWindow());
+	w.setActiveGraphicsWindow(g_engine->getScreen()->mainGraphicsWindow());
+	g_engine->getScreen()->clearMenu2Cells(1, 0x13, 0x26, 0x16);
 }
 
 void Views::CharacterSheet::openSpellBook(const byte *record) {
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
 	w.textWindow(_spellWindow).restoreMode = 1;
 	w.textWindow(_spellWindow).background = g_engine->renderMode() == Common::kRenderCGA ? 0 : 1;
@@ -332,7 +325,7 @@ void Views::CharacterSheet::closeSpellBook(bool inPlay) {
 	} else {
 		g_engine->mixResidentSeedWithClock();
 	}
-	g_engine->windows().deactivateTextWindow(_spellWindow);
+	g_engine->getScreen()->windows().deactivateTextWindow(_spellWindow);
 	g_engine->updateScreen();
 }
 

@@ -68,7 +68,7 @@ void stopCipherClock(byte *state) {
 
 void setupControlGuards(byte *state) {
 	Common::copy(kGuardMonsterIds, kGuardMonsterIds + sizeof(kGuardMonsterIds), state + Data::kEncounterMonsterIds);
-	state[Data::kEncounterMode] = 0x83;
+	state[Data::kEncounterMode] = Data::kFixedEncounter | Data::kMonstersSurprise;
 	Common::fill(state + Data::kEncounterMonsterIds + ARRAYSIZE(kGuardMonsterIds), state + Data::kReserveMonsterId + 1, 0);
 }
 

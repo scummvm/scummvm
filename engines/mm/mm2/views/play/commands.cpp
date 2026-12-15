@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/characters.h"
 #include "common/algorithm.h"
@@ -30,7 +31,7 @@
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/game/treasure.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/panels.h"
@@ -59,7 +60,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	case Game::kPlayCharacterDetails: return engine._views->_partySheet.open(argument);
 	case Game::kPlayRefreshStatus: engine.panels().refreshStatus(); return true;
 	case Game::kPlayQuitConfirmation:
-		engine._views->_quitPrompt.open();
+		addView("QuitPrompt");
 		return true;
 	case Game::kPlayShowMap:
 		if (engine._views->_fullMap.open())
@@ -68,7 +69,8 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 			"full-map stack image index" : "uninitialized full-map facing";
 		return false;
 	case Game::kPlayGameOptions:
-		return engine._views->_gameOptions.open();
+		addView("GameOptions");
+		return true;
 	case Game::kPlayDismissHireling: return engine._views->_partyOrder.dismiss();
 	case Game::kPlayReorderParty: return engine._views->_partyOrder.reorder();
 	case Game::kPlayBashDoor:
@@ -126,7 +128,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		}
 		uint16 slots[8];
 		for (uint i = 0; i < ARRAYSIZE(slots); ++i)
-			slots[i] = READ_LE_UINT16(&residentState[Data::kPartyRosterIndices + i * 2]);
+			slots[i] = Data::partyRosterSlot(&residentState[0], i);
 		Game::WorldTimeChanges changes;
 		if (!Game::advanceTime(argument, residentState.data(), residentState.size(),
 				residentState.data() + Data::kRoster, 0x1860, slots, ARRAYSIZE(slots),

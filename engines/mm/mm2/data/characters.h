@@ -129,6 +129,29 @@ bool getAttributeModifier(const byte *resident, byte attribute, byte &modifier);
 
 bool removeBackpackSlot(byte *record, uint recordSize, uint slot);
 
+class CharacterRecord {
+	const byte *_record;
+public:
+	explicit CharacterRecord(const byte *record) : _record(record) {}
+
+	const char *name() const;
+	byte condition() const;
+	uint16 hitPoints() const;
+	uint32 gold() const;
+};
+
+class CharacterRoll {
+	byte _original[kRollCount] = {};
+public:
+	byte stats[kRollCount] = {};
+	byte eligible[kClassCount] = {};
+
+	uint16 roll(uint16 seed);
+	void exchange(uint first, uint second);
+	void selectRace(byte race);
+	void resetRace();
+};
+
 void checkClassEligibility(const byte *stats, byte *eligible);
 uint16 rollAttributes(uint16 seed, byte *stats, byte *eligible);
 void applyRaceAdjustments(byte *stats, byte race);

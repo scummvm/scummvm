@@ -134,6 +134,42 @@ void applyRaceAdjustments(byte *stats, byte race) {
 		stats[i] += kRaceAdjustments[race][i];
 }
 
+const char *CharacterRecord::name() const {
+	return reinterpret_cast<const char *>(_record);
+}
+
+byte CharacterRecord::condition() const {
+	return _record[kCondition];
+}
+
+uint16 CharacterRecord::hitPoints() const {
+	return READ_LE_UINT16(_record + kHitPoints);
+}
+
+uint32 CharacterRecord::gold() const {
+	return READ_LE_UINT32(_record + kGold);
+}
+
+uint16 CharacterRoll::roll(uint16 seed) {
+	return rollAttributes(seed, stats, eligible);
+}
+
+void CharacterRoll::exchange(uint first, uint second) {
+	if (first >= kRollCount || second >= kRollCount)
+		return;
+	SWAP(stats[first], stats[second]);
+	checkClassEligibility(stats, eligible);
+}
+
+void CharacterRoll::selectRace(byte race) {
+	Common::copy(stats, stats + kRollCount, _original);
+	applyRaceAdjustments(stats, race);
+}
+
+void CharacterRoll::resetRace() {
+	Common::copy(_original, _original + kRollCount, stats);
+}
+
 } // namespace Data
 } // namespace MM2
 } // namespace MM
