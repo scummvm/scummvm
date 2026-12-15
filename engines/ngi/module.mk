@@ -316,6 +316,7 @@ MODULE_OBJS = \
 	adv/dobrynya/numdisplay.o \
 	adv/dobrynya/widgets.o \
 	adv/dobrynya/shapes.o \
+	adv/dobrynya/scene61.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \
