@@ -34,6 +34,10 @@ Scene *Module::createScene(int sceneId) {
 	return Dobrynya::createSceneObject(sceneId);
 }
 
+void Module::messageQueueCallback1(MessageQueue *queue, int par) {
+	Dobrynya::messageQueueCallback1(queue, par);
+}
+
 bool Module::doSetScene(const Entrance &entrance) {
 	return Dobrynya::doSetScene(entrance);
 }

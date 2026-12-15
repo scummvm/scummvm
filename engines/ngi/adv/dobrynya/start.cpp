@@ -156,6 +156,8 @@ bool load(int boot) {
 		return false;
 
 	Popovich::gameVars_resetTopValues();
+	// messageQueueCallback1 (403560) is the code of 401450 of popovich: it writes the temporary save
+	messageQueue_setFinishCallback(Popovich::messageQueueCallback1);
 	addMessageHandlerByIndex(game_messageHandler, 0, 4);
 	e->_inventory2 = getGameLoaderInventory();
 	e->_inventory2->recalcItemPos();

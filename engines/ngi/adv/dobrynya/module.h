@@ -36,6 +36,7 @@ public:
 	explicit Module(NGIEngine *vm) : Popovich::Module(vm) {}
 
 	bool doSetScene(const Entrance &entrance) override;
+	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
 	bool loadGameData(int scene) override;
 	void restartGame() override;

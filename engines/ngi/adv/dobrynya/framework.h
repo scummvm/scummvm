@@ -40,6 +40,7 @@ class BaseModalObject;
 class CObject;
 class Command;
 class GameVar;
+class MessageQueue;
 class Scene;
 struct Entrance;
 struct WinPreloadItem;
@@ -310,6 +311,12 @@ MctlPerspectiveGrid *perspectiveGrid_findById(int aniId);
 double perspectiveGrid_getScale(int aniId, int x, int y);
 Common::Point perspectiveGrid_unprojectToInt(int aniId, int x, int y);
 Common::Point perspectiveGrid_unprojectToIntBack(int aniId, int x, int y);
+
+// messageQueue_setFinishCallback (43ABE0): dword_495CB0, called as a queue with flag 1 goes on
+typedef void (*MessageQueueCallback)(MessageQueue *queue, int par);
+void messageQueue_setFinishCallback(MessageQueueCallback callback);
+// MessageQueue_next (4289B0): calls dword_495CB0(queue, 16) when it is set
+void messageQueueCallback1(MessageQueue *queue, int par);
 
 } // End of namespace Dobrynya
 
