@@ -645,6 +645,13 @@ void game_openMenu();
 void cheat_typeKey(char key);
 int game_messageHandler(Command *cmd);
 void gameVars_resetTopValues();
+// The kept movements (47D0E0), the loaded ones (47D100) and the kept sounds (47D0C0) of the preload
+struct PreloadLists {
+	Common::Array<Movement *> _keptMovements;
+	Common::Array<Movement *> _loadedMovements;
+	Common::Array<PSound *> _keptSounds;
+};
+PreloadLists &preloadLists();
 void preload_init();
 bool game_newGame();
 void preload_unloadAniMovements(AniObject *ani);
