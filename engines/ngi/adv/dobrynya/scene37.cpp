@@ -629,6 +629,10 @@ void Scene37Zmey::update(int ms) {
 	if (_timer > 0)
 		return;
 
+	// the patch 1.01 (413960) runs the state machine only while no movement plays
+	if (_ani->currMovement())
+		return;
+
 	switch (_state) {
 	case 0:
 		_ani->setStatic(static_cast<uint16>(_staticIdle));
@@ -759,7 +763,8 @@ bool Scene37Zmey::takeHit() {
 	if (!Scene37Fighter::takeHit())
 		return false;
 
-	_flags &= ~kFighterBreath;
+	// the patch 1.01 (413E60) also clears the head up flag
+	_flags &= ~(kFighterBreath | kFighterHeadUp);
 
 	if (hp() <= 0) {
 		_state = 3;
