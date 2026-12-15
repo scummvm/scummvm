@@ -1694,7 +1694,7 @@ void stepFrame() {
 		if (e->_modalObject->init(g_frameMs))
 			e->_modalObject->update();
 		else
-			modalClosed();
+			e->deleteModalObject();
 
 		return;
 	}
