@@ -63,8 +63,8 @@ Common::Rect ani_getCenterRect(AniObject *ani) {
 	return Common::Rect(left, top, left + width, height + top);
 }
 
-// segmentsIntersect (4097F0)
-bool segmentsIntersect(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4) {
+// segmentsIntersect (4097F0): the points are passed as (x, y, z) triples, the z is not read
+bool segmentsIntersect(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4) {
 	double dx = x2 - x1;
 	double dy = y2 - y1;
 	double side3 = (y3 - y1) * dx - (x3 - x1) * dy;

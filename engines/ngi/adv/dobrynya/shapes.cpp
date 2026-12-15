@@ -28,19 +28,6 @@ namespace NGI {
 
 namespace Dobrynya {
 
-namespace {
-
-// the float bits of a point coordinate: segmentsIntersect takes them as ints
-int floatBits(float value) {
-	int bits;
-
-	memcpy(&bits, &value, sizeof(bits));
-
-	return bits;
-}
-
-}
-
 // polygon_ctor (4099B0)
 Polygon::Polygon(int count) {
 	if (count)
@@ -231,8 +218,8 @@ bool Polygon::intersects(const Polygon &other) const {
 			if (cx * cx + cy * cy > length)
 				continue;
 
-			if (segmentsIntersect(a._x, a._y, floatBits(a._z), b._x, b._y, floatBits(b._z),
-					c._x, c._y, floatBits(c._z), d._x, d._y))
+			if (segmentsIntersect(a._x, a._y, a._z, b._x, b._y, b._z,
+					c._x, c._y, c._z, d._x, d._y))
 				return true;
 		}
 	}

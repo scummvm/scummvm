@@ -354,7 +354,7 @@ bool Elisei::isFarFromTargetAndHero(int x, int y) {
 	if (!isOutsideBox(x, y, _dobX, _dobY))
 		return false;
 
-	return isOutsideBox(x, y, g_ngi->_msgX, g_ngi->_msgY - g_clickOffsetY);
+	return isOutsideBox(x, y, g_ngi->_msgX, g_ngi->_msgY - Popovich::heroYOffset);
 }
 
 // elisei_isOutsideBox (4075E0)

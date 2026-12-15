@@ -198,8 +198,9 @@ bool logicVar_isState(const char *name, const char *state);
 void logicVar_setState(const char *name, const char *state);
 // ani_getCenterRect (408CB0): the rectangle of the size of the ani around its position
 Common::Rect ani_getCenterRect(AniObject *ani);
-// segmentsIntersect (4097F0): the segments (x1, y1)-(x2, y2) and (x3, y3)-(x4, y4) cross
-bool segmentsIntersect(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4);
+// segmentsIntersect (4097F0): the segments (x1, y1)-(x2, y2) and (x3, y3)-(x4, y4) cross; the
+// points are passed as (x, y, z) triples as in the original, the z is not read
+bool segmentsIntersect(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4);
 // geom_angleAt (418DF0): the angle at the vertex (x2, y2) between (x1, y1) and (x3, y3)
 double geom_angleAt(int x1, int y1, int x2, int y2, int x3, int y3);
 
@@ -352,10 +353,7 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 // The reusable classes of the scene objects
 
 // the functions that other code defines
-extern int g_clickOffsetY; // 491F00: nClickOffsetY of the attached grid
 // the inventory pool (493C4C +12, 32 byte records), the recipes of a record (+28, 16 bytes)
-// segmentsIntersect (4097F0): the segments (x1, y1)-(x2, y2) and (x3, y3)-(x4, y4) cross
-bool segmentsIntersect(float x1, float y1, int z1, float x2, float y2, int z2, float x3, float y3, int z3, float x4, float y4);
 int inventoryPool_getCount();
 int inventoryPool_getItemId(int index);
 int inventoryPool_getRecipeCount(int index);
