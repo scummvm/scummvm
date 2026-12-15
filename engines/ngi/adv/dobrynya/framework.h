@@ -26,6 +26,7 @@
 #include "common/scummsys.h"
 
 #include "ngi/adv/popovich/framework.h"
+#include "ngi/adv/popovich/ui.h"
 
 // Code of dobrynya.exe; names are those of its IDB
 
@@ -88,6 +89,16 @@ bool sceneObject_handleMessage2(SceneObject *object, int *depthSort, Command *cm
 int sceneHandler_forwardOnly(Command *cmd);
 // sceneCursorCallback_default (412910): no cursor of the scene
 int sceneCursorCallback_default(int *cursor, int objectId, CObject *arg3);
+
+// The scene picker of the authors, SC_DBGMENU 371: one button per scene of the game
+class DbgMenu : public Popovich::UiScreen {
+public:
+	// dbgMenu_ctor (420710)
+	DbgMenu();
+
+	// dbgMenu_handleMessage (4212F0)
+	bool handleMessage(Command *cmd) override;
+};
 
 // The menus and dialogs
 // menu_ctor (421450): the flag is 1 on the scenes 314 326 335 337 347 363 365
