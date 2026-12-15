@@ -3327,7 +3327,13 @@ void XmlCheck::checkSetupRoaming() {
 		"CScene::SetupRoamingObjects: the parameter wins over the node: flags, centre, z, static");
 	handle->_flags |= 8;
 	scene->setupRoamingObjects();
-	check(!(handle->_flags & 8), "CScene::SetupRoamingObjects: SetStatic(static, 0): the mirror of the parameter is not applied");
+	check(handle->_flags & 8, "CScene::SetupRoamingObjects: the mirror of the parameter is applied (D6510, the original passes 0)");
+	param._mirror = false;
+	scene->clearRoamingParams();
+	scene->insertRoamingParam(handle->getKey(), param);
+	handle->_flags |= 8;
+	scene->setupRoamingObjects();
+	check(!(handle->_flags & 8), "CScene::SetupRoamingObjects: a parameter without the mirror clears it");
 	scene->clearRoamingParams();
 	scene->setupRoamingObjects();
 	check(handle->_z == 30.0f && handle->pivotXF() == 1433.0f, "CScene::SetupRoamingObjects: without the parameter the node applies again");

@@ -1918,7 +1918,8 @@ void Scene::setupRoamingObjects() {
 			setObjectFlags(ani, param->_flags);
 			ani->setCenterF(param->_center.x, param->_center.y);
 			ani->_z = param->_z;
-			ani->setStatic(param->_staticId, false);
+			// the original passes false; a ScummVM save can hold the hero mirrored (D6510)
+			ani->setStatic(param->_staticId, param->_mirror);
 			continue;
 		}
 
