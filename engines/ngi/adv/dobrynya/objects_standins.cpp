@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/textconsole.h"
+
 #include "ngi/adv/dobrynya/framework.h"
 
 namespace NGI {
@@ -29,6 +31,32 @@ namespace Dobrynya {
 
 // the click offset of the attached grid
 int g_clickOffsetY = 0;
+
+// the inventory pool with the recipes
+int inventoryPool_getCount() {
+	warning("STUB/untested: inventoryPool_getCount");
+
+	return 0;
+}
+
+int inventoryPool_getItemId(int index) {
+	return 0;
+}
+
+int inventoryPool_getRecipeCount(int index) {
+	return 0;
+}
+
+int inventoryPool_getRecipeItemId(int index, int recipe) {
+	return 0;
+}
+
+int inventoryPool_getRecipeFlags(int index, int recipe) {
+	return 0;
+}
+
+void inventoryPool_setRecipeFlags(int index, int recipe, int flags) {
+}
 
 } // End of namespace Dobrynya
 

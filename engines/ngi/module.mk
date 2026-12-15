@@ -311,6 +311,7 @@ MODULE_OBJS = \
 	adv/dobrynya/elisei.o \
 	adv/dobrynya/depthlist.o \
 	adv/dobrynya/numdisplay.o \
+	adv/dobrynya/widgets.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \

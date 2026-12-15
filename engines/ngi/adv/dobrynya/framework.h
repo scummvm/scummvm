@@ -47,6 +47,7 @@ class Inventory2;
 class MctlCompound;
 class MessageQueue;
 class MotionController;
+class PictureObject;
 class Scene;
 class Texture;
 class VisibleObject;
@@ -358,6 +359,13 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 
 // the functions that other code defines
 extern int g_clickOffsetY; // 491F00: nClickOffsetY of the attached grid
+// the inventory pool (493C4C +12, 32 byte records), the recipes of a record (+28, 16 bytes)
+int inventoryPool_getCount();
+int inventoryPool_getItemId(int index);
+int inventoryPool_getRecipeCount(int index);
+int inventoryPool_getRecipeItemId(int index, int recipe);
+int inventoryPool_getRecipeFlags(int index, int recipe);
+void inventoryPool_setRecipeFlags(int index, int recipe, int flags);
 
 // ---- Elisei, the companion (406BE0 to 407760): the tihon_* of popovich with another layout ----
 
@@ -568,6 +576,76 @@ public:
 	void setTime(int time);
 	// countdown_setPos (408C90)
 	void setPos(int x, int y);
+};
+
+// ---- The blink controller, the hint, the HUD bar and the dough controller (407820 to 414950) ----
+
+// blink_ctor (407BB0): the alpha of a picture goes up and down
+class Blink : public SceneObject {
+public:
+	double _centre = 100.0; // +8
+	double _amplitude = 24.0; // +16
+	double _step = 0.8; // +24
+	double _phase = 0.0; // +32
+	double _jitter = 3.0; // +40
+	int _period = 4; // +48: frames
+	int _pictureId = 0; // +52
+	Texture *_texture = nullptr; // +56
+
+	// blink_ctor (407BB0)
+	explicit Blink(int pictureId) : _pictureId(pictureId) {}
+	// blink_init (407C30)
+	bool init(Scene *scene) override;
+	// blink_update (407CD0)
+	void update(int ms) override;
+};
+
+// hint_ctor (407820): the hint button of the mini games, the pictures of the common scene
+class Hint : public SceneObject {
+public:
+	int _x = 700; // +36
+	int _y = 530; // +40
+	PictureObject *_marker = nullptr; // +44
+	PictureObject *_picture = nullptr; // +48
+
+	// hint_ctor (407820): the mode 0 shows nothing, 1 to 4 the pictures 1206, 1207, 1208, 1215
+	explicit Hint(int mode);
+	// hint_render (407990)
+	void render() override;
+};
+
+// the HUD bar (4147B0): a copy of an ani whose frame shows the value
+class HudBar : public SceneObject {
+public:
+	AniObject *_ani = nullptr; // +8
+	int _aniId = 0; // +12
+	int _x = 0; // +16
+	int _y = 0; // +20
+	int _frame = 0; // +24
+
+	// hudBar_ctor (4147B0)
+	HudBar(int aniId, int x, int y, int frame) : _aniId(aniId), _x(x), _y(y), _frame(frame) {}
+	// hudBar_dtor (4147F0)
+	~HudBar() override;
+	// hudBar_render (414900)
+	void render() override;
+	// hudBar_init (414850)
+	bool init(Scene *scene) override;
+	// hudBar_setValue (414940)
+	void setValue(int frame);
+	// hudBar_applyFrame (414950)
+	void applyFrame();
+};
+
+// the dough controller (40D450): the logic variable of the dough follows the inventory
+class TestoCtrl : public SceneObject {
+public:
+	int _state = 1; // +8
+
+	// testoCtrl_init (40D4A0)
+	bool init(Scene *scene) override;
+	// testoCtrl_onFrame (40D4C0)
+	void update(int ms) override;
 };
 
 } // End of namespace Dobrynya
