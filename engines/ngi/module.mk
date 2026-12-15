@@ -287,6 +287,8 @@ MODULE_OBJS = \
 	adv/popovich/scene67.o \
 	adv/popovich/scene68.o \
 	adv/dobrynya/framework.o \
+	adv/dobrynya/module.o \
+	adv/dobrynya/inventory.o \
 	adv/dobrynya/sceneobjects.o \
 	adv/dobrynya/start.o \
 	adv/dobrynya/scenes.o \
@@ -294,7 +296,6 @@ MODULE_OBJS = \
 	adv/dobrynya/debugmenu.o \
 	adv/dobrynya/game.o \
 	adv/dobrynya/handlers.o \
-	adv/dobrynya/inventory.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \
