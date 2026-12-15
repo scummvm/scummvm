@@ -35,6 +35,7 @@
 #include "gui/message.h"
 
 #include "sky/control.h"
+#include "sky/logic.h"
 #include "sky/sky.h"
 
 class SkyMetaEngine : public MetaEngine {
@@ -413,13 +414,15 @@ Common::Error SkyEngine::saveGameState(int slot, const Common::String &desc, boo
 bool SkyEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 	return _systemVars->pastIntro
 	    && _skyControl->loadSaveAllowed()
-	    && !_skyControl->isControlPanelOpen();
+	    && !_skyControl->isControlPanelOpen()
+	    && !_skyLogic->isRunningScripts();
 }
 
 bool SkyEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	return _systemVars->pastIntro
 	    && _skyControl->loadSaveAllowed()
-	    && !_skyControl->isControlPanelOpen();
+	    && !_skyControl->isControlPanelOpen()
+	    && !_skyLogic->isRunningScripts();
 }
 
 } // End of namespace Sky
