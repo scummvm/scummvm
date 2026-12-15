@@ -92,6 +92,9 @@ public:
 	/** api_setCursor */
 	void setCursor(const Cursor &cursor, const CursorColor &color);
 
+	/** api_mouseSetPos(5000, 5000): positions are 0..10000 on both axes */
+	void centerMouse();
+
 	/** Processes pending events. Returns false when the engine should quit. */
 	bool pollEvents();
 	/** Escape or a double click skips the current scene (g_rtfAbort) */
@@ -100,7 +103,7 @@ public:
 	/** Waits ms milliseconds, processing events. Returns false on quit or skip. */
 	bool waitMillis(uint32 ms);
 
-	/** Clears the screen and plays an RTF scene file */
+	/** Plays an RTF scene file over the current screen */
 	void playRtf(const Common::Path &filename);
 
 	/** Plays a whole CD-DA track (g_cdMusicRtf with start = end = track) */
