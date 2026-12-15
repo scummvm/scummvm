@@ -27,21 +27,6 @@ namespace NGI {
 
 namespace Dobrynya {
 
-// scene11_initScene (40ADB0)
-void scene11_initScene(Scene *scene) {
-	warning("STUB/untested: Dobrynya::scene11_initScene");
-}
-
-// scene12_initScene (40B2F0)
-void scene12_initScene(Scene *scene, const Entrance &entrance) {
-	warning("STUB/untested: Dobrynya::scene12_initScene");
-}
-
-// scene13_initScene (40B370)
-void scene13_initScene(Scene *scene) {
-	warning("STUB/untested: Dobrynya::scene13_initScene");
-}
-
 // scene14_initScene (40B590)
 void scene14_initScene(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: Dobrynya::scene14_initScene");
@@ -80,27 +65,6 @@ void scene26_initScene(Scene *scene, const Entrance &entrance) {
 // scene27_initScene (40E8F0)
 void scene27_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene27_initScene");
-}
-
-// sceneHandler11 (40ACA0)
-int sceneHandler11(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler11");
-
-	return 0;
-}
-
-// sceneHandler12 (40B240)
-int sceneHandler12(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler12");
-
-	return 0;
-}
-
-// sceneHandler13 (40B330)
-int sceneHandler13(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler13");
-
-	return 0;
 }
 
 // sceneHandler21 (40C8B0)
