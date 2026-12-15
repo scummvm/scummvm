@@ -97,6 +97,13 @@ public:
 	/** The messages of the global handler 4 that the game handles itself; true: handled */
 	virtual bool handleUnk3Message(Command *cmd) { return false; }
 	virtual bool handleSoundMessage(Command *cmd) { return false; }
+	/** The message handler 4 of the game: the message that posts the head of a queue; true: handled */
+	virtual bool handlePostQueueHead(Command *cmd) { return false; }
+	/** kCmdStartMovement: before the movement starts (the movement -1 is picked at random) */
+	virtual void onStartMovement(Command *cmd) {}
+	/** kCmdHide and kCmdShow for an animation that the scene does not have (a picture of the id) */
+	virtual void onHideMissingAni(Command *cmd) {}
+	virtual void onShowMissingAni(Command *cmd) {}
 	/** The scene of the id, null when there is none (the project of the game) */
 	virtual Scene *findScene(int sceneId);
 	/** The scenes are the repositories of the project, no current scene of the engine (debug tools) */
