@@ -82,11 +82,6 @@ void scene27_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene27_initScene");
 }
 
-// scene35_initScene (410A10)
-void scene35_initScene(Scene *scene, const Entrance &entrance) {
-	warning("STUB/untested: Dobrynya::scene35_initScene");
-}
-
 // scene36_initScene (4126B0)
 void scene36_initScene(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: Dobrynya::scene36_initScene");
@@ -248,13 +243,6 @@ int sceneHandler25(Command *cmd) {
 	return 0;
 }
 
-// sceneHandler35 (4109B0)
-int sceneHandler35(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler35");
-
-	return 0;
-}
-
 // sceneHandler36 (4124D0)
 int sceneHandler36(Command *cmd) {
 	warning("STUB/untested: Dobrynya::sceneHandler36");
@@ -314,13 +302,6 @@ int sceneHandler65(Command *cmd) {
 // sceneHandler55Mini (418790)
 int sceneHandler55Mini(Command *cmd) {
 	warning("STUB/untested: Dobrynya::sceneHandler55Mini");
-
-	return 0;
-}
-
-// scene35_updateCursor (4109A0)
-int scene35_updateCursor(int *cursor, int objectId, CObject *arg3) {
-	warning("STUB/untested: Dobrynya::scene35_updateCursor");
 
 	return 0;
 }
