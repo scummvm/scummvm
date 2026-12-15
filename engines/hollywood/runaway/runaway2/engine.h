@@ -75,6 +75,7 @@ public:
 	void background(uint chunk) { _commands.push({kBackground, chunk}); }
 	void globeLine(uint variant) { _commands.push({kSay, 50118000 + variant * 10}); }
 	void sayGlobal(uint row, uint variant = 0);
+	void replyGlobal(uint row, uint variant, byte color) { _commands.push({kReply, row * 100 + variant * 10, color}); }
 	void approach(int x, int y, byte facing);
 	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
@@ -112,6 +113,54 @@ private:
 	};
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
+	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
+	void enterChapterThree(uint entry);
+	void drawChapterThree();
+	void advanceChapterThree();
+	void chapterThreeCues(uint first, uint last);
+	bool playChapterThreeMovie(uint number);
+	void beginChapterThreeDialogue();
+	void chooseChapterThreeTopic(const Topic &topic);
+	void talkToOConnor(const Topic &topic);
+	void chooseDestination(const Topic &topic);
+	void talkAtCove(const Topic &topic);
+	void inspectChapterThree(Item item);
+	void combineChapterThree(Item first, Item second);
+	byte chapterThreeHotspot(byte id) const;
+	const char *chapterThreeCaption(byte id, bool use) const;
+	const char *chapterThreeItem(byte id) const;
+	uint chapterThreeFrame(byte id) const;
+	void setTempleLevel(bool upper);
+	bool loadWalkMap(ChunkArchive &source, uint maskChunk);
+	void enterColiseum(uint entry);
+	void drawColiseum();
+	uint coliseumFrame() const { return _camera.y * 48 / 272; }
+	void enterTemple(uint entry);
+	void drawTemple();
+	void enterHummers(uint entry);
+	void drawHummers();
+	void enterStatueHead(uint entry);
+	void drawStatueHead();
+	void enterCrypt(uint entry);
+	void drawCrypt();
+	void enterBallRoom(uint entry);
+	void drawBallRoom();
+#ifdef USE_BINK
+	Common::SharedPtr<Video::BinkDecoder> _gloveMovie;
+	const Graphics::Surface *_gloveFrame = nullptr;
+#endif
+	void enterStatueMouth(uint entry);
+	void drawStatueMouth();
+	void enterOpening(uint entry);
+	void drawOpening();
+	void enterArrival();
+	void drawArrival();
+	void enterMonitor();
+	void drawMonitor();
+	void enterCove();
+	void drawCove();
+	void enterEscape();
+	byte _templeZones[256] = {};
 	bool chapterFour() const { return _demo || (_room && _room->id >= kSimonsHouse && _room->id <= kGhostTown); }
 	uint speechRoom() const;
 	void enterChapterFour(uint entry);
@@ -190,7 +239,7 @@ private:
 	void talkToCamille(const Topic &topic);
 	void enterTank(uint entry);
 	void drawTank();
-	bool chapterSix() const { return _room && _room->id >= kCabin; }
+	bool chapterSix() const { return _room && _room->id >= kCabin && _room->id < kColiseum; }
 	void enterChapterSix(uint entry);
 	void drawChapterSix();
 	void chapterSixCues(uint first, uint last);
@@ -249,9 +298,10 @@ private:
 	void inspectChapterOne(Item item);
 	void combineChapterOne(Item first, Item second);
 	bool loadUI();
-	uint portraitBank() const { return chapterFour() ? 184 : chapterSix() ? 248 : chapterFive() ? 232 : 168; }
+	uint portraitBank() const { return chapterThree() ? 208 : chapterFour() ? 184 : chapterSix() ? 248 : chapterFive() ? 232 : 168; }
 	bool loadGraphics();
 	void enter(uint entry);
+	bool canWalkInRoom() const;
 	void walk(Common::Point target, byte facing, bool scripted = false);
 	void click(Common::Point mouse, bool alternate);
 	void perform(uint action);

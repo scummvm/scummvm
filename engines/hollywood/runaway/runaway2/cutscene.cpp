@@ -48,11 +48,27 @@ bool RunawayEngine::playPirateMovie(uint number) {
 bool RunawayEngine::enterScene(uint entry) {
 	if (!_demo && ((entry >= 2000 && entry < 3000) || entry == 9050) && !chapterFour()) {
 		_items.clear();
+		_selected = 0;
+		_roomTimer = 0;
+		memset(_flags, 0, sizeof(_flags));
 		give(kPhone);
 		give(kWallet);
 	}
 #ifdef USE_BINK
 	switch (entry) {
+	case 7000: case 9040: {
+		_items.clear();
+		_selected = 0;
+		_roomTimer = 0;
+		memset(_flags, 0, sizeof(_flags));
+		_audio.stopRoomSound();
+		{
+			Cutscene scene(*this);
+			if (!scene.chat(9022) && !scene.skipped())
+				return false;
+		}
+		return shouldQuit() || loadRoom(7100);
+	}
 	case 2000: case 9050: {
 		_audio.stopRoomSound();
 		{
@@ -237,7 +253,56 @@ bool RunawayEngine::Cutscene::openFaces(const char *clip, uint stride) {
 }
 
 void RunawayEngine::Cutscene::movieSound(uint frame) {
-	if (_clip == "B25C.001" && frame == 117) {
+	if (_clip == "C37.001" && frame == 110) {
+		effect(25);
+	} else if (_clip == "G42.001") {
+		if (frame == 1)
+			effect(42, 128, true);
+		if (frame == 360) {
+			_loop.stop();
+			effect(43);
+		}
+		if (frame == 395)
+			effect(41);
+	} else if (_clip == "G42.002") {
+		if (frame == 18)
+			effect(41);
+		if (frame == 55)
+			effect(42, 128, true);
+		if (frame == 394)
+			effect(40);
+		if (frame == 412) {
+			_loop.stop();
+			effect(43);
+		}
+	} else if (_clip == "G46.001") {
+		if (frame == 301)
+			ambient(20, 64);
+		if (frame == 302)
+			music(12, 128);
+	} else if (_clip == "G48.001" || _clip == "G48.002" || _clip == "G48.003") {
+		if (frame == (_clip == "G48.001" ? 115U : 28U))
+			effect(52);
+		if (frame == (_clip == "G48.001" ? 129U : 39U)) {
+			effect(50);
+			_audio.playAmbientEffect(51);
+		}
+	} else if (_clip == "G49.001") {
+		if (frame == 14)
+			effect(53);
+		if (frame == 18)
+			effect(55);
+		if (frame == 100)
+			effect(56);
+	} else if (_clip == "G55A.001") {
+		if (frame == 38)
+			music(13, 128);
+		if (frame == 412)
+			effect(50);
+	} else if (_clip == "G55C.001" && frame == 76) {
+		ambient(21, 64);
+		effect(23);
+	} else if (_clip == "B25C.001" && frame == 117) {
 		effect(154);
 	} else if (_clip == "B26.001") {
 		switch (frame) {
@@ -350,6 +415,8 @@ bool RunawayEngine::Cutscene::play(uint first, uint last, const Cue *cues, uint 
 			startLine(cue.line, cue.color);
 		}
 	}
+	if (_vm.chapterThree() && count)
+		waitLine();
 	return !_skipped;
 }
 
@@ -379,7 +446,8 @@ bool RunawayEngine::Cutscene::closeUp(uint frame, uint line, uint pose) {
 	_screen.copyRectToSurface(*still, 0, kRunawayViewportTop, Common::Rect(still->w, still->h));
 	// B26 packs several characters into the same shot. Their expressions
 	// are stored relative to the still, with a different rectangle per actor.
-	const uint base = _clip == "B26.000" ? frame - 1 : pose * _faceStride;
+	// Several Chapter 3 actors share one strip with separate face rectangles.
+	const uint base = _clip == "B26.000" ? frame - 1 : _faces.getFrameCount() == _faceStride ? 0 : pose * _faceStride;
 	startLine(line, _poses[pose].color);
 	int mouth = -1, eyes = -1, displayed = -1;
 	while (playing() && _vm._speechIndex >= 0) {

@@ -464,20 +464,6 @@ void RunawayEngine::drawChapterFive() {
 	}
 }
 
-uint RunawayEngine::backgroundChunk() const {
-	if (_room->id == kTreasure && flag(kLootedHold))
-		return 12;
-	if (_room->id != kTank)
-		return 0;
-	if (flag(kNeedMagnets))
-		return flag(kHatchesOpen) ? 42 : 41;
-	if (flag(kHatchesOpen))
-		return 38;
-	if (flag(kCleaning))
-		return 40;
-	return flag(kTankDrained) ? 39 : 0;
-}
-
 // The last prerequisite can come from any of four different rooms.
 void RunawayEngine::checkDive(Item acquired) {
 	if ((acquired == kHelmet || has(kHelmet)) && (acquired == kArticle || has(kArticle)) &&

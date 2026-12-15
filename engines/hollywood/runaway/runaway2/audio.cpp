@@ -162,10 +162,22 @@ void RunawayAudio::stopRoomSound() {
 
 void RunawayAudio::roomSound(uint room) {
 	_ambientEffect.stop();
-	const uint chapter = _demo || (room >= kSimonsHouse && room <= kGhostTown) ? 4 : room >= kCabin ? 6 : room >= kFlashback ? 5 : 1;
+	const uint chapter = room >= kColiseum ? 3 : _demo || (room >= kSimonsHouse && room <= kGhostTown) ? 4 : room >= kCabin ? 6 : room >= kFlashback ? 5 : 1;
 	if (_chapter != chapter) {
 		stopRoomSound();
 		_chapter = chapter;
+	}
+	if (_chapter == 3) {
+		const int track = room == kHummers || room == kOConnor ? 4 : room == kCrypt ? 6 :
+			room == kBallRoom ? 8 : room == kStatueMouth || room == kOpening || room == kColiseum ? 9 : room == kTemple ? 7 : 0;
+		if (track != _musicTrack)
+			playMusic(track);
+		_ambience.stop();
+		if (room == kTemple || room == kCrypt || room == kBallRoom)
+			play("RESOURCE.S03", 20, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
+		else if (room == kHummers || room == kOConnor || room == kCove)
+			play("RESOURCE.S03", 21, Audio::Mixer::kSFXSoundType, _ambience, 64, true);
+		return;
 	}
 	if (_chapter == 5) {
 		const int track = room == kWheelhouse ? 2 : room == kWorkshop ? 3 : room == kDeck ? 4 :

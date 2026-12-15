@@ -1,0 +1,493 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/system.h"
+#include "hollywood/runaway/runaway2/cutscene.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+void RunawayEngine::enterChapterThree(uint entry) {
+	switch (_room->id) {
+	case kColiseum: enterColiseum(entry); break;
+	case kTemple: enterTemple(entry); break;
+	case kHummers: case kOConnor: enterHummers(entry); break;
+	case kStatueHead: enterStatueHead(entry); break;
+	case kCrypt: enterCrypt(entry); break;
+	case kBallRoom: enterBallRoom(entry); break;
+	case kStatueMouth: enterStatueMouth(entry); break;
+	case kOpening: enterOpening(entry); break;
+	case kArrival: enterArrival(); break;
+	case kMonitor: enterMonitor(); break;
+	case kCove: enterCove(); break;
+	case kEscape: enterEscape(); break;
+	default: break;
+	}
+}
+
+void RunawayEngine::drawChapterThree() {
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	switch (_room->id) {
+	case kColiseum: drawColiseum(); break;
+	case kTemple: drawTemple(); break;
+	case kHummers: case kOConnor: drawHummers(); break;
+	case kStatueHead: drawStatueHead(); break;
+	case kCrypt: drawCrypt(); break;
+	case kBallRoom: drawBallRoom(); break;
+	case kStatueMouth: drawStatueMouth(); break;
+	case kOpening: drawOpening(); break;
+	case kCove: drawCove(); break;
+	case kArrival:
+		drawArrival();
+		break;
+	case kMonitor:
+		drawMonitor();
+		break;
+	case kEscape:
+		if (frame >= 117 && frame <= 121)
+			drawGraphic(4, _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
+		drawGraphic(6, frame);
+		break;
+	default: break;
+	}
+}
+
+void RunawayEngine::advanceChapterThree() {
+	switch (_room->id) {
+	case kHummers:
+		if (_npcSpeaking && _speechIndex >= 0)
+			_npcFrame = 0;
+		else if (_npcFrame || !randomVariant(30))
+			_npcFrame = (_npcFrame + 1) % 215;
+		break;
+	case kOConnor:
+		if (_npcFrame != 22)
+			_npcFrame = _npcFrame == 147 ? 22 : _npcFrame + 1;
+		break;
+	case kTemple:
+		_npcFrame = (_npcFrame + 1) % 97;
+		break;
+	case kMonitor:
+		_npcFrame = (_npcFrame + 1) % 166;
+		break;
+	default: break;
+	}
+}
+
+byte RunawayEngine::chapterThreeHotspot(byte id) const {
+	switch (_room->id) {
+	case kColiseum:
+		if (!flag(kSwappedSpider) && id == 5)
+			return 2;
+		if (id == 14 || (id == 2 && flag(kSwappedSpider)) || (id == 5 && flag(kTookRadio)))
+			return 0;
+		break;
+	case kTemple:
+		if (id == 15)
+			id = 5;
+		if (id != 3 && id != 4 && (id >= 10) != (flag(kUpperPlatform) != 0))
+			return 0;
+		break;
+	case kStatueHead:
+		if (flag(kRaisedCatwalk) ? (id >= 4 && id <= 7) : id == 12)
+			return 0;
+		break;
+	case kBallRoom:
+		if (id == 7 || id == 8)
+			return flag(kPlacedMarbles) ? (id == 7 ? 2 : 6) : 0;
+		if ((id == 2 || id == 6) && flag(kPlacedMarbles))
+			return 0;
+		if ((id == 4 || id == 5) && !flag(kUsedBall))
+			return 0;
+		break;
+	case kStatueMouth:
+		if (id == 4 && flag(kTookWhip))
+			return 8;
+		break;
+	default: break;
+	}
+	return hotspot(id) ? id : 0;
+}
+
+const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
+	switch (_room->id) {
+	case kTemple:
+		if (id == 2 && flag(kVisitedBallRoom))
+			return use ? "GO TO THE ROOM OF THE AMOEBA" : "LOOK AT ROOM OF THE AMOEBA";
+		if (id == 3 && use && flag(kUpperPlatform))
+			return "CLIMB DOWN #";
+		if (id == 4 && !use && flag(kCameraLoop))
+			return "LOOK AT DOCTORED CAMERA";
+		if (id == 10 && !use && flag(kPlannedLoop) && !flag(kTookTape))
+			return "LOOK AT DOORMAT WITH ROLL OF TAPE ON TOP";
+		break;
+	case kStatueHead:
+		if (id == 7 && !use && flag(kSawCrown))
+			return "LOOK AT CROWN";
+		if ((id == 8 || id == 9) && !use && flag(kSawEar))
+			return "LOOK AT EAR-HORN";
+		break;
+	case kCrypt:
+		if (id == 4 && !use && flag(kSawGod))
+			return "LOOK AT POULTRY GOD";
+		break;
+	case kBallRoom:
+		if ((id == 4 || id == 5) && has(kAmoebaChart))
+			return id == 4 ? (use ? "USE POINT A" : "LOOK AT POINT A") : (use ? "USE POINT B" : "LOOK AT POINT B");
+		break;
+	default: break;
+	}
+	return nullptr;
+}
+
+const char *RunawayEngine::chapterThreeItem(byte id) const {
+	static const char *const names[] = {
+		"", "CATALYZING GLOVE", "CARD", "NEURALIZER", "SUNGLASSES", "MARBLES", "ENVELOPE", "RING",
+		"SOCKET CAM", "DUCT TAPE", "AMOEBA CHART", "WALKIE-TALKIE", "WHIP", "BOTTLE OF STENCHAZOL",
+		"GLOVE", "ADELINA", "ULTRA-STRONG BAG", "PROBES"
+	};
+	if (id == kNeuralizer && flag(kExaminedNeuralizer))
+		return "MARBLE CARRYING CASE";
+	return id < ARRAYSIZE(names) ? names[id] : "";
+}
+
+uint RunawayEngine::chapterThreeFrame(byte id) const {
+	if (id == kEnvelope && flag(kOpenedEnvelope))
+		return 17;
+	if (id == kStrongBag && flag(kSwappedSpider))
+		return 18;
+	if (id == kProbes && flag(kUnlockedPlatform))
+		return 19;
+	return id - 1;
+}
+
+void RunawayEngine::inspectChapterThree(Item item) {
+	showItem(item);
+	switch (item) {
+	case kCatalyzingGlove:
+		sayGlobal(200, flag(kTriedGlove) ? 1 + randomVariant(2) : 0);
+		break;
+	case kCard:
+		sayGlobal(201, flag(kUsedCard) != 0);
+		break;
+	case kNeuralizer:
+		if (!flag(kErasedMemory))
+			sayGlobal(202);
+		else if (!flag(kPlacedMarbles))
+			sayGlobal(202, 1);
+		else if (!flag(kExaminedNeuralizer)) {
+			sayGlobal(202, 2);
+			setFlag(kExaminedNeuralizer);
+		} else {
+			sayGlobal(202, 3);
+		}
+		break;
+	case kSunglasses:
+		sayGlobal(203, !flag(kErasedMemory) ? 0 : has(kAmoebaChart) ? 2 : 1);
+		break;
+	case kEnvelope:
+		if (!flag(kOpenedEnvelope)) {
+			sayGlobal(205);
+			hideItem(false);
+			effect(145);
+			changeFlag(kOpenedEnvelope);
+			showItem(kRing);
+			sayGlobal(205, 1);
+			hideItem(false);
+			showItem(kEnvelope);
+			sayGlobal(205, 3);
+			sayGlobal(205, 4);
+			sayGlobal(205, 6);
+			hideItem();
+			movie(47);
+			sayGlobal(205, 8);
+			return;
+		}
+		sayGlobal(205, 9);
+		break;
+	case kRing: sayGlobal(206, flag(kOpenedBriefcase)); break;
+	case kSocketCam: sayGlobal(207, randomVariant(2)); break;
+	case kDuctTape: sayGlobal(208, flag(kCameraLoop)); break;
+	case kAmoebaChart: sayGlobal(209, flag(kCoveVisits) != 0); break;
+	case kWhip: sayGlobal(211, randomVariant(2)); break;
+	case kStenchazol:
+		sayGlobal(212, flag(kOpenedStenchazol) ? 1 + randomVariant(2) : flag(kDroveOffSoldiers) ? 3 : 0);
+		break;
+	case kWorkGlove: sayGlobal(213, randomVariant(2)); break;
+	case kAdelina: sayGlobal(214, randomVariant(3)); break;
+	case kStrongBag: sayGlobal(215, flag(kSwappedSpider) ? 2 : randomVariant(2)); break;
+	case kProbes:
+		sayGlobal(218, flag(kUnlockedPlatform) || !flag(kExaminedProbes) ? randomVariant(3) : 2);
+		setFlag(kExaminedProbes);
+		break;
+	default:
+		sayGlobal(199 + item);
+		break;
+	}
+	hideItem(false);
+}
+
+void RunawayEngine::combineChapterThree(Item first, Item second) {
+	if ((first == kStenchazol && second == kProbes) || (first == kProbes && second == kStenchazol)) {
+		if (flag(kOpenedStenchazol)) {
+			sayGlobal(29);
+			return;
+		}
+		showItem(kStenchazol);
+		sayGlobal(216);
+		if (!flag(kDroveOffSoldiers))
+			sayGlobal(216, 1);
+		effect(146);
+		sayGlobal(216, 2);
+		effect(147);
+		sayGlobal(216, 3);
+		hideItem(false);
+		setFlag(kOpenedStenchazol);
+	} else {
+		refuseItem();
+	}
+}
+
+void RunawayEngine::beginChapterThreeDialogue() {
+	if (_room->id == kOConnor) {
+		const bool met = flag(kMetOConnor);
+		enableQuestion(40, !flag(kChallenged));
+		enableQuestion(41, flag(kErasedMemory));
+		enableQuestion(42, met && !flag(kChallenged));
+		enableQuestion(43, flag(kErasedMemory));
+		enableQuestion(44, !flag(kChallenged) || flag(kErasedMemory));
+		enableQuestion(45, flag(kChallenged) && !flag(kErasedMemory));
+		enableQuestion(46, !flag(kChallenged) || flag(kErasedMemory));
+	} else if (_room->id == kBallRoom) {
+		// In addition to the cove, the glove offers two random destinations and one rescue attempt.
+		static const byte places[] = {0, 2, 12, 13, 15, 23};
+		const uint first = randomVariant(ARRAYSIZE(places));
+		enableQuestion(places[first]);
+		enableQuestion(places[(first + 1 + randomVariant(ARRAYSIZE(places) - 1)) % ARRAYSIZE(places)]);
+		enableQuestion(flag(kVisitedColiseum) && randomVariant(2) ? 10 : 3);
+	} else if (_room->id == kCove) {
+		if (flag(kCoveVisits) >= 2)
+			enableQuestion(flag(kAskedDemon) ? 58 : 56);
+		enableQuestion(63, !flag(kGotProbes));
+	}
+}
+
+void RunawayEngine::chooseChapterThreeTopic(const Topic &topic) {
+	switch (_room->id) {
+	case kOConnor: talkToOConnor(topic); break;
+	case kBallRoom: chooseDestination(topic); break;
+	case kCove: talkAtCove(topic); break;
+	default: break;
+	}
+}
+
+void RunawayEngine::chapterThreeCues(uint first, uint last) {
+	static const AnimationCue cues[] = {
+		{kTemple, 14, 0, 50, 1}, {kTemple, 18, 44, 30, 1}, {kTemple, 24, 19, 40, 1},
+		{kTemple, 32, 100, 36, 1}, {kTemple, 32, 121, 37, 1}, {kTemple, 32, 230, 39, 1},
+		{kTemple, 38, 10, 33, 1}, {kTemple, 38, 18, 31, 1}, {kTemple, 38, 41, 32, 1},
+		{kTemple, 38, 65, 33, 1}, {kTemple, 38, 79, 34, 1}, {kTemple, 38, 103, 38, 1},
+		{kTemple, 46, 14, 58, 1},
+		{kOConnor, 5, 38, 93, 1}, {kOConnor, 5, 87, 86, 1}, {kOConnor, 5, 100, 87, 1},
+		{kBallRoom, 15, 156, 61, 1}, {kBallRoom, 15, 166, 61, 1}, {kBallRoom, 15, 182, 60, 1},
+		{kBallRoom, 15, 186, 60, 1}, {kBallRoom, 15, 191, 60, 1},
+		{kBallRoom, 17, 18, 57, 1}, {kBallRoom, 17, 32, 57, 1}, {kBallRoom, 17, 50, 57, 1},
+		{kBallRoom, 25, 20, 66, 1}, {kBallRoom, 25, 68, 67, 1}, {kBallRoom, 25, 83, 69, 1},
+		{kBallRoom, 25, 95, 70, 1}, {kBallRoom, 25, 127, 66, 1},
+		{kBallRoom, 27, 1, 65, 1}, {kBallRoom, 27, 33, 67, 1},
+		{kBallRoom, 31, 2, 65, 1}, {kBallRoom, 31, 5, 67, 1},
+		{kStatueMouth, 13, 8, 72, 1}
+	};
+	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+	if (_room->id == kTemple && _animation == 32 && first <= 109 && last >= 109)
+		_overlay = 1; // The Socket Cam is on the mount while Brian records the loop.
+}
+
+bool RunawayEngine::playChapterThreeMovie(uint number) {
+#ifdef USE_BINK
+	_audio.stopRoomSound();
+	bool result;
+	{
+		Cutscene scene(*this);
+		result = scene.chapterThreeMovie(number) || scene.skipped();
+	}
+	_audio.roomSound(_room->id);
+	return result;
+#else
+	return false;
+#endif
+}
+
+#ifdef USE_BINK
+
+bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
+	_scene = _vm.speechRoom();
+	_musicBank = "RESOURCE.M03";
+	_effectsBank = "RESOURCE.S03";
+	switch (number) {
+	case 370: case 371: case 372: case 373: case 374: case 375: {
+		static const Face faces[] = {
+			{Common::Rect(120, 334, 305, 450), Common::Rect(227, 245, 298, 295), 36},
+			{Common::Rect(120, 296, 300, 450), Common::Rect(227, 245, 298, 295), 36},
+			{Common::Rect(340, 265, 550, 545), Common::Rect(460, 215, 535, 264), 36}
+		};
+		_poses = faces;
+		if (number == 370 && !_vm.playTitle(_vm._graphics[14], false))
+			return true;
+		if (!openMovie("C37.001") || !openFaces("C37.000"))
+			return false;
+		switch (number) {
+		case 370: return closeUp(39, 1, 1) && play(1, 39);
+		case 371: return closeUp(39, 12, 1);
+		case 372: return closeUp(39, 33, 1) && play(40, 78) && closeUp(78, 34, 0);
+		case 373: return closeUp(78, 42, 0) && closeUp(78, 43, 0);
+		case 374: return closeUp(78, 50, 0);
+		default: return play(79, 151) && closeUp(151, 53, 2);
+		}
+	}
+	case 41: {
+		static const Cue cues[] = {{2, 4401, 12}, {521, 4402, 12}};
+		return openMovie("G41.001") && play(1, 608, cues, ARRAYSIZE(cues)) &&
+			openMovie("G41.002") && play(1, 240);
+	}
+	case 413:
+		return openMovie("G41.003") && play(1, 240);
+	case 421: case 422:
+		return openMovie(number == 421 ? "G42.001" : "G42.002") && play(1, 413);
+	case 43: {
+		static const Face faces[] = {{Common::Rect(690, 186, 948, 419), {}, 18}};
+		_poses = faces;
+		_scene = kHummers;
+		return openMovie("G43.001") && openFaces("G43.000", 64) && play(1, 197) && closeUp(197, 2006, 0);
+	}
+	case 44: {
+		static const Cue cues[] = {{41, 9000, 29}, {131, 9001, 29}};
+		return openMovie("G44.001") && play(1, 486, cues, ARRAYSIZE(cues));
+	}
+	case 451: {
+		static const Cue cues[] = {{396, 4801, 12}};
+		return openMovie("G45.001") && play(1, 429, cues, ARRAYSIZE(cues));
+	}
+	case 452: {
+		const uint frame = _vm.flag(kUnlockedPlatform) ? 2 : 1;
+		if (!openMovie("G45.002") || !play(frame, frame))
+			return false;
+		say(2700 + (_vm.flag(kUnlockedPlatform) ? 2 : _vm.flag(kLookedControls)));
+		return !_skipped;
+	}
+	case 46: {
+		static const Face faces[] = {
+			{Common::Rect(474, 279, 494, 303), {}, 12},
+			{Common::Rect(276, 277, 312, 309), Common::Rect(285, 266, 308, 274), 41}
+		};
+		_poses = faces;
+		static const Cue start[] = {{146, 0, 41}, {718, 3, 41}};
+		static const Cue end[] = {{1126, 12, 41}, {1126, 13, 12}};
+		if (!openMovie("G46.001") || !openFaces("G46.000", 11) || !play(1, 1082, start, ARRAYSIZE(start)))
+			return false;
+		for (uint i = 4; i <= 11; ++i) {
+			if (!closeUp(1082, i, i == 11 || i % 2 == 0 ? 1 : 0))
+				return false;
+		}
+		return play(1093, 1478, end, ARRAYSIZE(end));
+	}
+	case 47: {
+		_scene = 0;
+		static const Cue cues[] = {{289, 2057, 24}};
+		return openMovie("G47.001") && play(1, 448, cues, ARRAYSIZE(cues));
+	}
+	case 481:
+		return openMovie("G48.001") && play(1, 186);
+	case 482: case 483:
+		return openMovie(number == 482 ? "G48.002" : "G48.003") && play(1, 104);
+	case 49: {
+		static const Cue cues[] = {{26, 1102, 12}, {121, 1103, 12}};
+		return openMovie("G49.001") && play(1, 151, cues, ARRAYSIZE(cues));
+	}
+	case 50:
+		if (!openMovie("G50.001") || !play(1, 101))
+			return false;
+		if (!_vm.flag(kUsedBall) && (!openMovie("G50.003") || !play(1, 66)))
+			return false;
+		if (_vm.has(kAmoebaChart)) {
+			_vm._gloveMovie.reset(new Video::BinkDecoder());
+			if (!_vm.openMovie(*_vm._gloveMovie, "DATAVG50.002") ||
+					_vm._gloveMovie->getWidth() != _screen.w || _vm._gloveMovie->getHeight() != kRunawayViewportHeight)
+				return false;
+			_vm._gloveMovie->start();
+			return true;
+		}
+		if (_vm.flag(kUsedBall) && (!openMovie("G50.002") || !play(1, 40)))
+			return false;
+		return openMovie("G50.004") && play(1, 43);
+	case 504:
+		_vm._gloveMovie.reset();
+		_vm._gloveFrame = nullptr;
+		return openMovie("G50.004") && play(1, 43);
+	case 51: {
+		_scene = 0;
+		static const Cue cues[] = {{3, 2316, 28}};
+		return openMovie("G51.001") && play(1, 248, cues, ARRAYSIZE(cues));
+	}
+	case 52:
+		return openMovie("G52.001") && play(1, 248);
+	case 53: {
+		_scene = kOpening;
+		static const Cue cues[] = {{161, 408, 28}};
+		return openMovie("G53.001") && play(1, 279, cues, ARRAYSIZE(cues));
+	}
+	case 54: {
+		_scene = 0;
+		static const Cue cues[] = {{1, 2328, 36}, {118, 2351, 28}, {349, 2327, 28}};
+		return openMovie("G54.001") && play(1, 355, cues, ARRAYSIZE(cues));
+	}
+	case 55: {
+		static const Face faces[] = {
+			{Common::Rect(390, 194, 436, 244), {}, 36},
+			{Common::Rect(562, 193, 598, 250), {}, 28}
+		};
+		_poses = faces;
+		static const Cue first[] = {{12, 5018, 36}, {13, 5019, 28}, {141, 5020, 12}, {336, 5025, 28}};
+		static const Cue second[] = {{1, 5026, 12}};
+		static const Cue last[] = {
+			{186, 5027, 12}, {216, 5028, 29}, {384, 5029, 12}, {453, 5030, 12}, {731, 5031, 12},
+			{887, 5035, 12}, {931, 5036, 29}, {985, 5037, 12}, {1057, 5038, 45}
+		};
+		if (!openMovie("G55A.001") || !openFaces("G55A.000", 10) ||
+				!closeUp(1, 5015, 0) || !closeUp(1, 5016, 1) || !play(11, 11))
+			return false;
+		say(5017, 18);
+		if (!play(12, 494, first, ARRAYSIZE(first)) || !openMovie("G55B.001") || !play(1, 40, second, ARRAYSIZE(second)))
+			return false;
+		static const Face escape[] = {{Common::Rect(390, 135, 606, 380), Common::Rect(397, 150, 594, 197), 12}};
+		_poses = escape;
+		return openMovie("G55C.001") && openFaces("G55C.000") && play(1, 1120, last, ARRAYSIZE(last)) &&
+			closeUp(1120, 5039, 0) && play(1185, 1239);
+	}
+	default:
+		return false;
+	}
+}
+
+#endif
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

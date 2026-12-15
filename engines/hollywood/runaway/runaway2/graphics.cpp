@@ -61,6 +61,7 @@ static uint turtleSpriteChunkCount(uint set) {
 	switch (set) {
 	case 1: return 203;
 	case 2: return 406;
+	case 3: return 404;
 	case 4: case 5: return 202;
 	default: return 0;
 	}
@@ -232,6 +233,20 @@ Common::Rect RoomGraphic::bounds(uint frame) const {
 		at += 6 + span[5] * (2 + span[4]);
 	}
 	return rect;
+}
+
+bool RoomGraphic::covers(uint frame, int x, int y) const {
+	if (_format != kAnimation || frame >= frameCount())
+		return false;
+	uint at = _offsets[frame];
+	for (uint j = 0; j < _runs[frame]; ++j) {
+		const byte *span = &_data[at];
+		const int dx = x - READ_LE_UINT16(span);
+		if (y == READ_LE_UINT16(span + 2) && dx >= 0 && dx < span[5])
+			return true;
+		at += 6 + span[5] * (2 + span[4]);
+	}
+	return false;
 }
 
 void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background) const {

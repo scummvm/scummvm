@@ -38,6 +38,7 @@ public:
 	bool loadAnimation(const Common::Array<byte> &descriptors, Common::Array<byte> pixels);
 	bool loadPackedAnimation(Common::Array<byte> data);
 	Common::Rect bounds(uint frame) const;
+	bool covers(uint frame, int x, int y) const;
 	uint frameCount() const { return _offsets.size(); }
 	void draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame = 0,
 			const Graphics::ManagedSurface *background = nullptr) const;

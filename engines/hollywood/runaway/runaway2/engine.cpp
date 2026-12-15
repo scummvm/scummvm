@@ -60,8 +60,8 @@ bool RunawayEngine::loadUI() {
 			!readRunawayIndexedChunk(file, 24, 312, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 312, 126, metrics) ||
 			!_font.loadTurtleDemo(Common::move(pixels), metrics) ||
-			!readRunawayIndexedChunk(file, 24, 312, chapterFour() ? 114 : chapterSix() ? 117 : chapterFive() ? 116 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
-			!readRunawayIndexedChunk(file, 24, 312, chapterFour() ? 143 : chapterSix() ? 145 : chapterFive() ? 144 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
+			!readRunawayIndexedChunk(file, 24, 312, chapterThree() ? 115 : chapterFour() ? 114 : chapterSix() ? 117 : chapterFive() ? 116 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
+			!readRunawayIndexedChunk(file, 24, 312, chapterThree() ? 142 : chapterFour() ? 143 : chapterSix() ? 145 : chapterFive() ? 144 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;
 	if (!_icons.loadInterface(file, portraitBank() + 8) || !_portrait.loadInterface(file, portraitBank()) || !_buttons.load(file))
 		return false;
@@ -138,7 +138,7 @@ Common::Error RunawayEngine::run() {
 					_menuRequested = true;
 					break;
 				case kCancelAction:
-					if (!chapterFour() && !chapterSix() && !chapterFive() && !flag(kEnteredPlane)) {
+					if (!chapterThree() && !chapterFour() && !chapterSix() && !chapterFive() && !flag(kEnteredPlane)) {
 						skipChapterOneIntro();
 						break;
 					}
@@ -177,6 +177,12 @@ Common::Error RunawayEngine::run() {
 }
 
 uint RunawayEngine::speechRoom() const {
+	if (_room->id == kOConnor)
+		return kHummers;
+	if (_room->id == kEscape)
+		return kStatueHead;
+	if (_entry == 7011)
+		return kOpening;
 	if (_room->id == kTowerRoof)
 		return kTower;
 	return _room->id == kLaunch ? kTank : _room->id;
@@ -189,6 +195,8 @@ void RunawayEngine::say(uint row, uint variant) {
 void RunawayEngine::reply(uint row, uint variant, byte color) {
 	if (!color) {
 		switch (_room->id) {
+		case kOConnor: case kHummers: color = 18; break;
+		case kCove: color = 29; break;
 		case kSeaLock: color = 46; break;
 		case kDeck: color = 35; break;
 		case kWheelhouse: color = 30; break;
@@ -295,6 +303,8 @@ void RunawayEngine::advanceSpeech() {
 void RunawayEngine::animationCues(uint first, uint last) {
 	if (_room->id == kLookout)
 		wazowskiCues(first, last);
+	else if (chapterThree() && !_reverseAnimation)
+		chapterThreeCues(first, last);
 	else if (chapterFour() && !_demo && !_reverseAnimation)
 		chapterFourCues(first, last);
 	else if (chapterFive())
@@ -346,6 +356,14 @@ void RunawayEngine::nextCommand() {
 			return;
 		case kSetFlag:
 			setFlag((Flag)cmd.value, cmd.x);
+			if (cmd.value == kUpperPlatform)
+				setTempleLevel(cmd.x != 0);
+			if ((cmd.value == kCubeOpen || cmd.value == kPlacedMarbles) && _room->id == kBallRoom) {
+				if (!loadBackground(backgroundChunk()) || (cmd.value == kCubeOpen && !loadWalkMap(_archive, flag(kCubeOpen) ? 5 : 1))) {
+					_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 ball room");
+					return;
+				}
+			}
 			if (cmd.value == kUpperWalkway)
 				setTankLevel();
 			if (cmd.value == kUpperLevel)
@@ -451,7 +469,7 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kMovie:
 			_inMovie = true;
-			if (!(chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) :
+			if (!(chapterThree() ? playChapterThreeMovie(cmd.value) : chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) :
 					chapterFour() && !_demo ? playChapterFourMovie(cmd.value) : playMovie(cmd.value)))
 				_error = Common::Error(Common::kReadingFailed, "Cannot play a Runaway 2 movie");
 			_inMovie = false;
@@ -503,6 +521,10 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		_roomAnimTick -= 60;
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
 			_npcTalking = false;
+		if (chapterThree()) {
+			advanceChapterThree();
+			continue;
+		}
 		if (chapterFive()) {
 			advanceChapterFive();
 			continue;
@@ -576,6 +598,10 @@ void RunawayEngine::update(uint32 now) {
 			_animation = 0;
 		}
 	}
+	if (_room->id == kTemple && _animation == 16)
+		_camera.y = 344 - _animationFrame * 247 / 98;
+	if (_room->id == kTemple && _animation == 18)
+		_camera.y = 97 + _animationFrame * 247 / 56;
 	if (_room->id == kTower && _animation == 9)
 		_camera.y = 310 - _animationFrame * 300 / 119;
 	if (_room->id == kTower && _animation == 11)
@@ -610,14 +636,17 @@ void RunawayEngine::update(uint32 now) {
 				_roomTimer -= elapsed;
 			}
 		}
+		if (_room->id == kColiseum && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
+			const int dy = _mouse.y < kRunawayViewportTop + 40 ? -1 : _mouse.y >= kRunawayViewportTop + kRunawayViewportHeight - 40 ? 1 : 0;
+			_camera.y = CLIP<int>(_camera.y + dy * MAX<int>(1, elapsed / 2), 0, _room->cameraLimits.bottom);
+		}
 		int direction = (int)_scrollRight - (int)_scrollLeft;
 		if (!direction && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight)
 			direction = _mouse.x < 24 ? -1 : _mouse.x >= kRunawayScreenWidth - 24 ? 1 : 0;
 		if (_room->id != kCabin || flag(kFree))
 			_camera.x = CLIP<int>(_camera.x + direction * MAX<int>(1, elapsed / 2), _room->cameraLimits.left, _room->cameraLimits.right);
 	}
-	const bool idle = canSaveGameStateCurrently() && !_inventory && _room->id != kCockpit &&
-		_room->id != kGlobe && (_room->id != kCabin || flag(kFree));
+	const bool idle = canSaveGameStateCurrently() && !_inventory && canWalkInRoom();
 	_idleHead.update(_roomTime, idle && !_idleBody.active(), _random, RunawayIdleHead::kTurtleDemo);
 	_bodyIdle = _idleBody.update(_roomTime, idle, _idleHead.centered(), _facing, _actor, _random);
 	const byte hovered = hotspotAt(_mouse);

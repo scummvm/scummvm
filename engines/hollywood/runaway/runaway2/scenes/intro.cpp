@@ -153,11 +153,12 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 		return frame;
 	};
 
-	if (scene == 9023) {
+	if (scene == 9022 || scene == 9023) {
 		if (!loadBackground(6))
 			return false;
-		for (uint line = 0; line < 10 && playing(); ++line) {
-			if (line % 2 == 0) {
+		const uint count = scene == 9022 ? 8 : 10;
+		for (uint line = 0; line < count && playing(); ++line) {
+			if (line % 2 == (scene == 9022 ? 1U : 0U)) {
 				effect(128, 204);
 				startLine(line, 30);
 				typing(7, 73, 107);

@@ -33,7 +33,10 @@ enum SceneId {
 	kShelter = 2060, kOutside = 2070, kLookout = 2080, kLake = 2090, kGhostTown = 2200,
 	kFlashback = 4060, kSeaLock = 4080, kWheelhouse = 4090, kWorkshop = 4100, kDeck = 4110,
 	kHallway = 4120, kStairwell = 4130, kTank = 4140, kInterview = 4150, kDive = 4160, kLaunch = 4170,
-	kCabin = 5010, kBalcony = 5020, kPassage = 5030, kOffice = 5040, kTreasure = 5050, kGlobe = 5070
+	kCabin = 5010, kBalcony = 5020, kPassage = 5030, kOffice = 5040, kTreasure = 5050, kGlobe = 5070,
+	kColiseum = 7010, kTemple = 7020, kHummers = 7030, kOConnor = 7039, kStatueHead = 7040,
+	kCrypt = 7050, kBallRoom = 7060, kStatueMouth = 7070, kOpening = 7080, kArrival = 7100,
+	kMonitor = 7110, kCove = 7120, kEscape = 7130
 };
 
 // Inventory numbers are local to each chapter.
@@ -49,7 +52,10 @@ enum Item {
 	kJugs, kHourglass, kTrident, kWatchFork, kSketchPad, kArticle, kMagnets, kSaw, kMarker,
 
 	kGrog = 1, kSeeds, kNail, kPaperweight, kLetterOpener, kCertificate, kBoard, kIdol,
-	kDemonDog, kDragonTongue, kVoucher, kFunnel, kSoap
+	kDemonDog, kDragonTongue, kVoucher, kFunnel, kSoap,
+
+	kCatalyzingGlove = 1, kCard, kNeuralizer, kSunglasses, kMarbles, kEnvelope, kRing, kSocketCam, kDuctTape,
+	kAmoebaChart, kWalkieTalkie, kWhip, kStenchazol, kWorkGlove, kAdelina, kStrongBag, kProbes
 };
 
 enum Flag {
@@ -124,7 +130,23 @@ enum Flag {
 
 	kSawJoshuaAtLift = kChapterFiveV4FlagCount, kSawJoshuaAtDoor, kHeardBanging, kHeardJoshua,
 	kTriedDeckEdge, kCheckedDeckHatch, kAskedMagnets, kExplainedLock, kStairsRemarks, kTriedPassing,
-	kExaminedValve, kUsedTubes, kUsedHydrant, kThankedCamille, kTriedCapsule,
+	kExaminedValve, kUsedTubes, kUsedHydrant, kThankedCamille, kTriedCapsule, kChapterFiveFlagCount,
+
+	kUpperPlatform = kChapterFiveFlagCount, kCameraLoop, kTriedAdjacentRoom, kSawTempleLadder,
+	kClimbedLadder, kSawSurveillance, kTriedSurveillance, kOpenedBriefcase, kTriedBriefcase, kSawChair, kSatInChair,
+	kSawComputer, kUsedComputer, kSawTable, kTookBag, kTookCamera, kTookTape, kSawMat, kSawBucket, kTriedBucket,
+	kSawPlatform, kLookedControls, kTriedPlatform, kUnlockedPlatform, kPlannedLoop,
+	kMetOConnor, kChallenged, kErasedMemory, kTriedWhip, kWarnedOnce, kAskedCIA, kSawHummers, kSearchedCrates,
+	kOpenedEnvelope, kExaminedNeuralizer, kOpenedStenchazol, kExaminedProbes,
+	kVisitedCrypt, kMetSoldiers, kSawGod, kTriedGod, kReadSymbols, kDroveOffSoldiers,
+	kVisitedBallRoom, kCubeOpen, kPlacedMarbles, kTriedGlove, kUsedCard, kTriedSlot, kTriedBall,
+	kLiftedBall, kUsedBall, kTriedCamp, kTriedCage, kTriedPointA, kTriedPointB,
+	kCoveVisits, kOperationDone, kCoveQuestion, kAskedDemon, kGotProbes,
+	kVisitedHead, kOverheardTarantula, kRaisedCatwalk, kReturnedFromHead, kSawHeadRoom, kTriedHeadRoom, kTriedEye, kSawNose,
+	kSawCrown, kTriedCrown, kSawEar, kTriedEarring, kNeedRadio,
+	kEnteredMouth, kVisitedGallery, kCaughtSpider, kLiftedHat, kTriedHat, kTriedSpider, kSawWhip, kTookWhip,
+	kSawLeatherBag, kTookStenchazol, kTriedBoulder, kSawArm, kVisitedOpening, kSawOpening, kNeedDistraction,
+	kVisitedColiseum, kSwappedSpider, kTriedColiseum, kCalledSoldier, kTookRadio, kSawCrate, kTriedCrate,
 	kFlagCount
 };
 
@@ -181,6 +203,8 @@ extern const Hotspot kDoorToTank, kDoorToHall;
 extern const Room kScene4060, kScene4080, kScene4090, kScene4100, kScene4110, kScene4120;
 extern const Room kScene4130, kScene4140, kScene4150, kScene4160, kScene4170;
 extern const Room kScene5010, kScene5020, kScene5030, kScene5040, kScene5050, kScene5070;
+extern const Room kScene7010, kScene7020, kScene7030, kScene7039, kScene7040, kScene7050;
+extern const Room kScene7060, kScene7070, kScene7080, kScene7100, kScene7110, kScene7120, kScene7130;
 const Room *findRoom(uint entry, bool demo);
 
 } // End of namespace Runaway2

@@ -39,6 +39,8 @@ int MenuButtons::at(Common::Point mouse) {
 
 
 const char *RunawayEngine::itemName(byte id) const {
+	if (chapterThree())
+		return chapterThreeItem(id);
 	if (chapterSix())
 		return chapterSixItem(id);
 	if (chapterFive())
@@ -71,6 +73,8 @@ const char *RunawayEngine::itemName(byte id) const {
 }
 
 uint RunawayEngine::itemFrame(byte id) const {
+	if (chapterThree())
+		return chapterThreeFrame(id);
 	if (chapterSix())
 		return chapterSixFrame(id);
 	if (chapterFive())
@@ -109,7 +113,9 @@ byte RunawayEngine::inventoryAt(Common::Point mouse) const {
 
 void RunawayEngine::combine(Item first, Item second) {
 	_selected = 0;
-	if (chapterSix())
+	if (chapterThree())
+		combineChapterThree(first, second);
+	else if (chapterSix())
 		chapterSixItemResponse(chapterSixCombination(first, second).action);
 	else if (chapterFive())
 		combineChapterFive(first, second);
@@ -154,7 +160,9 @@ void RunawayEngine::beginDialogue(uint variant) {
 		_available.resize(_room->topicCount);
 		for (uint i = 0; i < _room->topicCount; ++i)
 			_available[i] = _room->topics[i].available;
-		if (chapterFour())
+		if (chapterThree())
+			beginChapterThreeDialogue();
+		else if (chapterFour())
 			beginChapterFourDialogue(variant);
 		else if (chapterFive())
 			beginYachtDialogue();
@@ -175,8 +183,8 @@ void RunawayEngine::listTopics() {
 			_choices.push_back(i);
 			Common::U32String text;
 			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !_room->topics[i].slot;
-			const uint row = doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
-			const int line = _audio.findLine(_room->id * 10000U + row * 1000 + _room->topics[i].question * 10);
+			const uint row = _room->id == kBallRoom && _room->topics[i].slot != 9 ? 90 : doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
+			const int line = _audio.findLine(speechRoom() * 10000U + row * 1000 + _room->topics[i].question * 10);
 			if (line >= 0)
 				_audio.readLine(line, text);
 			Common::Array<Common::U32String> lines;
@@ -190,7 +198,7 @@ void RunawayEngine::listTopics() {
 	for (Common::Rect &rect : _choiceRects)
 		rect.translate(0, kRunawayScreenHeight - 12 - height);
 	// Some one-shot submenus have no explicit way back to the main questions.
-	if (_choices.empty() && _page && chapterFour() && !_demo) {
+	if (_choices.empty() && _page && (chapterFour() || chapterThree()) && !_demo) {
 		_page = 0;
 		listTopics();
 		return;
@@ -208,7 +216,9 @@ void RunawayEngine::chooseTopic(uint index) {
 	_dialogue = false;
 	if (topic.once)
 		_available[i] = false;
-	if (chapterFour())
+	if (chapterThree())
+		chooseChapterThreeTopic(topic);
+	else if (chapterFour())
 		chooseChapterFourTopic(topic);
 	else if (chapterFive())
 		chooseYachtTopic(topic);
@@ -270,6 +280,8 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 				showItem((Item)id);
 				sayGlobal(99 + id);
 				hideItem(false);
+			} else if (chapterThree()) {
+				inspectChapterThree((Item)id);
 			} else if (chapterFour()) {
 				inspectChapterFour((Item)id);
 			} else if (chapterSix()) {
@@ -292,8 +304,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
 		_selected = 0;
 		_alternate = false;
-		const bool stationary = _room->id == kLake || _room->id == kGlobe || (_room->id == kCabin && !flag(kFree));
-		if (!stationary && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
+		if (canWalkInRoom() && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
 			_pendingAction = action;
 			walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
 			if (_walk.active())
@@ -303,7 +314,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 			_facing = runawayFacingTo(_position, spot->lookAt);
 		}
 		perform(action);
-	} else if (!_selected && _room->id != kLake && _room->id != kCockpit && _room->id != kGlobe && (_room->id != kCabin || flag(kFree))) {
+	} else if (!_selected && canWalkInRoom()) {
 		walk(Common::Point(mouse.x + _camera.x, mouse.y - kRunawayViewportTop + _camera.y), 0xff);
 	}
 }
@@ -346,7 +357,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	if (_room->id == kOutside && id == 2 && use && flag(kHoodOpen))
 		pattern = "CLOSE #";
 	if (!chapterFour()) {
-		if (const char *caption = chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
+		if (const char *caption = chapterThree() ? chapterThreeCaption(id, use) : chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;
 	}
 	if (!pattern)
@@ -491,7 +502,13 @@ void RunawayEngine::drawSubtitle(byte color) {
 	case 12: ink = RunawayFont::getColor(0); break;
 	case 17: ink = _screen.format.RGBToColor(210, 0, 190); break;
 	case 34: ink = _screen.format.RGBToColor(229, 0, 79); break;
+	case 36: ink = RunawayFont::getColor(37); break;
+	case 37: ink = RunawayFont::getColor(36); break;
+	case 41: ink = _screen.format.RGBToColor(148, 0, 132); break;
+	case 42: ink = _screen.format.RGBToColor(74, 198, 255); break;
 	case 43: ink = _screen.format.RGBToColor(0, 110, 250); break;
+	case 44: ink = _screen.format.RGBToColor(82, 240, 44); break;
+	case 45: ink = _screen.format.RGBToColor(31, 130, 214); break;
 	case 46: ink = _screen.format.RGBToColor(174, 210, 232); break;
 	case 49: ink = _screen.format.RGBToColor(235, 235, 60); break;
 	case 50: ink = _screen.format.RGBToColor(220, 125, 237); break;

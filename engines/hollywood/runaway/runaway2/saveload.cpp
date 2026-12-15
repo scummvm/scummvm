@@ -45,12 +45,14 @@ SaveLayout saveLayout(uint entry, bool demo, byte version = 0) {
 			return {6, kBleach, 0, kChapterFourV6FlagCount};
 		return {7, kBleach, 0, kChapterFourFlagCount};
 	}
+	if (entry >= kColiseum)
+		return {9, kProbes, kChapterFiveFlagCount, kFlagCount - kChapterFiveFlagCount};
 	if (entry >= kCabin)
 		return {3, kSoap, kChapterOneFlagCount, kChapterSixFlagCount - kChapterOneFlagCount};
 	if (entry >= kFlashback) {
 		if (version == 4)
 			return {4, kMarker, kChapterSixFlagCount, kChapterFiveV4FlagCount - kChapterSixFlagCount};
-		return {5, kMarker, kChapterSixFlagCount, kFlagCount - kChapterSixFlagCount};
+		return {5, kMarker, kChapterSixFlagCount, kChapterFiveFlagCount - kChapterSixFlagCount};
 	}
 	return {2, kStrap, kChapterFourFlagCount, kChapterOneFlagCount - kChapterFourFlagCount};
 }
@@ -135,6 +137,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kLeverPulls: case kFedParrot: maximum = 5; break;
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
 		case kHoundGreeting: case kSeedPile: case kGlobeStep: case kFuelMix: maximum = 3; break;
+		case kOverheardTarantula: case kCoveVisits: case kCoveQuestion: case kTriedGod: case kSatInChair: maximum = 3; break;
+		case kUsedComputer: case kTriedGlove: case kUsedCard: case kVisitedBallRoom:
+		case kVisitedColiseum: case kDroveOffSoldiers: case kReadSymbols: maximum = 2; break;
 		case kPlayedGuitar: maximum = 4; break;
 		case kMetArchibald: case kTriedHeater:
 		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:

@@ -39,6 +39,7 @@ public:
 	bool logos();
 	bool intro(uint entry);
 	bool chat(uint scene);
+	bool chapterThreeMovie(uint number);
 	bool chapterFourMovie(uint number);
 	bool yachtMovie(uint number);
 	bool pirateMovie(uint number);
