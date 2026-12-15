@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.6.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-14 00:45+0000\n"
+"POT-Creation-Date: 2026-12-15 07:38+0000\n"
 "PO-Revision-Date: 2026-09-16 15:22+0000\n"
 "Last-Translator: Linus Väinämö Virtanen <linus.virtanen@protonmail.com>\n"
 "Language-Team: Finnish <https://translations.scummvm.org/projects/scummvm/"
@@ -4070,7 +4070,7 @@ msgstr "VIRHE: Tallennuksen kopiointi uuteen paikkaan epäonnistui"
 
 #: engines/engine.cpp:715 engines/savestate.cpp:103
 #: backends/platform/ios7/ios7_osys_main.cpp:269 engines/mm/xeen/saves.cpp:293
-#: engines/sky/metaengine.cpp:218
+#: engines/sky/metaengine.cpp:222
 msgid "Autosave"
 msgstr "Autom. tallennus"
 
@@ -4291,7 +4291,7 @@ msgstr "Oikea klikkaus"
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
 #: engines/ngi/metaengine.cpp:193 engines/scumm/insane/mortimer/mortimer.cpp:75
-#: engines/sky/metaengine.cpp:126 engines/sludge/keymapper_tables.h:55
+#: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
 #: engines/sludge/keymapper_tables.h:462 engines/sludge/keymapper_tables.h:493
@@ -4329,7 +4329,7 @@ msgid "Skip"
 msgstr "Ohita"
 
 #: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:821
-#: engines/sky/metaengine.cpp:121 engines/supernova/metaengine.cpp:315
+#: engines/sky/metaengine.cpp:125 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Ohita rivi"
 
@@ -4343,7 +4343,7 @@ msgstr "Ennustava tekstinsyöttö"
 #: engines/metaengine.cpp:146 engines/bladerunner/metaengine.cpp:273
 #: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:562
 #: engines/grim/grim.cpp:662 engines/igor/metaengine.cpp:117
-#: engines/sky/metaengine.cpp:101 engines/wintermute/keymapper_tables.h:57
+#: engines/sky/metaengine.cpp:105 engines/wintermute/keymapper_tables.h:57
 msgid "Confirm"
 msgstr "Vahvista"
 
@@ -6968,7 +6968,7 @@ msgstr "Ota"
 #: engines/scumm/help.cpp:201 engines/scumm/help.cpp:216
 #: engines/scumm/help.cpp:227 engines/scumm/help.cpp:253
 #: engines/sherlock/metaengine.cpp:440 engines/sherlock/metaengine.cpp:561
-#: engines/sky/metaengine.cpp:95 engines/sludge/keymapper_tables.h:336
+#: engines/sky/metaengine.cpp:99 engines/sludge/keymapper_tables.h:336
 #: engines/supernova/metaengine.cpp:356 engines/tot/metaengine.cpp:139
 #: engines/tsage/metaengine.cpp:211 engines/twp/metaengine.cpp:185
 #: engines/ultima/ultima4/metaengine.cpp:74
@@ -7439,7 +7439,7 @@ msgstr "Äänitehosteet päälle/pois"
 
 #. I18N: Speeds up the game to twice its normal speed
 #: engines/agos/metaengine.cpp:204 engines/igor/metaengine.cpp:120
-#: engines/queen/metaengine.cpp:192 engines/sky/metaengine.cpp:131
+#: engines/queen/metaengine.cpp:192 engines/sky/metaengine.cpp:135
 #: engines/teenagent/metaengine.cpp:239 engines/touche/metaengine.cpp:171
 msgid "Toggle fast mode"
 msgstr "Nopea tila päälle / pois"
@@ -16451,31 +16451,31 @@ msgstr "Siirry edeltäviin dialogeihin"
 msgid "The \"sky.cpt\" engine data file has an incorrect size."
 msgstr "\"sky.cpt\" pelimoottorin datatiedostolla on väärä koko."
 
-#: engines/sky/metaengine.cpp:89
+#: engines/sky/metaengine.cpp:93
 msgid "Walk / Look / Talk"
 msgstr "Kävele / Katso / Puhu"
 
-#: engines/sky/metaengine.cpp:107
+#: engines/sky/metaengine.cpp:111
 msgid "Skip / Close"
 msgstr "Ohita / Sulje"
 
-#: engines/sky/metaengine.cpp:115
+#: engines/sky/metaengine.cpp:119
 msgid "Open control panel"
 msgstr "Avaa hallintapaneeli"
 
-#: engines/sky/metaengine.cpp:136
+#: engines/sky/metaengine.cpp:140
 msgid "Toggle really fast mode"
 msgstr "Erittäin nopea tila päälle / pois"
 
-#: engines/sky/metaengine.cpp:156
+#: engines/sky/metaengine.cpp:160
 msgid "Floppy intro"
 msgstr "Levykeversion intro"
 
-#: engines/sky/metaengine.cpp:157
+#: engines/sky/metaengine.cpp:161
 msgid "Use the floppy version's intro (CD version only)"
 msgstr "Käytä levykeversion introa (vain CD versiossa)"
 
-#: engines/sky/metaengine.cpp:237
+#: engines/sky/metaengine.cpp:241
 msgid "WARNING: Deleting the autosave slot is not supported by this engine"
 msgstr ""
 "VAROITUS: Automaattitallennuksen poistaminen ei ole tuettu tässä "
