@@ -233,6 +233,20 @@ public:
 	bool initPicture();
 };
 
+// slotScreen (483348, 0x30 bytes): the save (mode 1) and load (mode 2) screen with nine slots
+class SlotScreen : public UiScreen {
+public:
+	/** +40: 1 saves, 2 loads */
+	int _mode;
+	/** +44: the backdrop of the load screen */
+	PictureObject *_background;
+
+	explicit SlotScreen(int mode);
+
+	bool handleMessage(Command *cmd) override;
+	void update() override;
+};
+
 // options (483380, 0x30 bytes): two sliders and two radio groups on scene 900
 class OptionsDlg : public UiScreen {
 public:

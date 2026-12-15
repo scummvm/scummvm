@@ -29,6 +29,9 @@
 #include "ngi/adv/popovich/ui.h"
 
 // Code of dobrynya.exe; names are those of its IDB
+#include "common/str.h"
+
+// Code of dobrynya.exe; names are those of its IDB
 
 namespace NGI {
 
@@ -187,10 +190,14 @@ void mainmenu_drawBackground();
 // settings_setDetailLevel (403A30), settings_getDetailLevel (403A40)
 void settings_setDetailLevel(int level);
 int settings_getDetailLevel();
+// settings_getShowSubtitles (403A50), settings_setShowSubtitles (403A60)
 int settings_getShowSubtitles();
-// settings_setShowSubtitles (403A60), settings_storeToRegistry (401410)
 void settings_setShowSubtitles(int value);
+// settings_storeToRegistry (401410)
 void storeVolumeToRegistry();
+// game_saveToFile (4058B0), game_loadFromFile (405960): a ScummVM slot
+bool saveGame(int slot, const Common::String &description);
+bool loadGame(int slot);
 
 } // End of namespace Dobrynya
 

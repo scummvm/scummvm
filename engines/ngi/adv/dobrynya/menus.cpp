@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/system.h"
+
 #include "ngi/ngi.h"
 #include "ngi/dialogcontroller.h"
 #include "ngi/gfx.h"
@@ -36,7 +38,12 @@ namespace Dobrynya {
 
 // The ids of the authors (gameobj.h)
 enum {
+	SC_SLMENU = 895,
+	PIC_SL_RAMKA = 896,
+	PIC_SL_SELECTED = 897,
+	PIC_SL_EXIT = 898,
 	SC_SETMENU = 900,
+	PIC_SL_LOADBGR = 1195,
 	PIC_MST_SLIDER_MUSIC = 7743,
 	PIC_MST_RADIOBUTTON = 7744,
 	PIC_MST_SLIDER_SOUND = 7745,
@@ -135,6 +142,86 @@ bool YesNoDialog::init(int counterdiff) {
 	}
 
 	return UiScreen::init(counterdiff);
+}
+
+// slotScreen_ctor (421A50)
+SlotScreen::SlotScreen(int mode) {
+	_scene = g_ngi->findScene(SC_SLMENU);
+	_mode = mode;
+
+	for (int i = 0; i < 9; i++) {
+		const int left = 208 * (i % 3) + 140;
+		const int top = 120 * (i / 3) + 170;
+
+		addWidget(new SaveSlot(_scene, 0, PIC_SL_RAMKA, PIC_SL_SELECTED, Common::Rect(left, top, left + 110, top + 80), i,
+				mode == 1, Common::Point(-7, -16), Common::Point(0, -7)));
+	}
+
+	addWidget(new UiButton(_scene, PIC_SL_EXIT));
+
+	_background = mode == 2 ? _scene->findPictureObjectById(PIC_SL_LOADBGR, 0) : nullptr;
+}
+
+// slotScreen_handleMessage (421D30)
+bool SlotScreen::handleMessage(Command *cmd) {
+	if (UiScreen::handleMessage(cmd))
+		return true;
+
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	switch (cmd->_messageNum) {
+	case kMsgLButtonDown:
+	case kMsgLButtonUp:
+	case kMsgMouseMove:
+	case kMsgKeyDown:
+	case kMsgKeyUp:
+	case kMsgRButtonDown2004:
+	case 108:
+		return false;
+	default:
+		break;
+	}
+
+	// guard: the slot is a widget of the array
+	if (cmd->_messageNum != PIC_SL_EXIT && cmd->_param >= 0 && cmd->_param < 9) {
+		const int slot = static_cast<SaveSlot *>(_widgets[cmd->_param])->getSlot();
+
+		if (_mode == 2) {
+			Popovich::UiScreen *menu = dynamic_cast<Popovich::UiScreen *>(_parentObj);
+
+			if (menu && g_ngi->_currentScene == menu->_scene)
+				g_ngi->_currentScene = nullptr;
+
+			loadGame(slot);
+
+			delete _parentObj;
+			_parentObj = nullptr;
+		} else if (_mode == 1) {
+			// the thumbnail file (writeFile) is the footer of the ScummVM save
+			TimeDate curTime;
+
+			g_system->getTimeAndDate(curTime);
+
+			saveGame(slot, Common::String::format("%02d.%02d.%04d %02d.%02d",
+					curTime.tm_mday, curTime.tm_mon + 1, curTime.tm_year + 1900, curTime.tm_hour, curTime.tm_min));
+		}
+	}
+
+	_result = 0;
+
+	return true;
+}
+
+// slotScreen_update (421EA0)
+void SlotScreen::update() {
+	if (_background)
+		_background->render();
+	else
+		UiScreen::update();
+
+	for (uint i = 0; i < _widgets.size(); i++)
+		_widgets[i]->draw();
 }
 
 // options_ctor (421F50)
