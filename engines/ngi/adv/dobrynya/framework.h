@@ -143,23 +143,8 @@ void updateCursorCommon();
 BaseModalObject *game_onEndModal(BaseModalObject *modal);
 void modalClosed();
 
-// The menus and dialogs
-// menu_ctor (421450): the flag is 1 on the scenes 314 326 335 337 347 363 365
-BaseModalObject *menu_ctor(int flag, int arg);
-// the dialogs that game_onEndModal chains: credits_ctor (422B50), yesNoDlg_ctor (4226D0),
-// options_ctor (421F50), slotScreen_ctor (421A50)
-BaseModalObject *credits_ctor();
-BaseModalObject *yesNoDlg_ctor(int sceneId, int yesId, int noId);
-BaseModalObject *options_ctor();
-BaseModalObject *slotScreen_ctor(int mode);
-// modalObject_ctor (422D90), modalObject_init (422DD0): the picture of an information card
-BaseModalObject *modalObject_ctor(int pictureId, int arg);
-bool modalObject_init(BaseModalObject *modal);
-// CObject::IsKindOf of the menu class (RuntimeClass 483280)
-bool menu_isKindOf(BaseModalObject *modal);
-// scene370_initScene (420200), mainmenu_drawBackground (4201D0): the scene of the main menu
+// scene370_initScene (420200): the intro movies and the logo of the main menu
 void scene370_initScene();
-void mainmenu_drawBackground();
 
 // The message handlers (43F3B0, 43A070, 43A9E0): the shared handler 4 calls the helpers
 int global_messageHandler3(Command *cmd);
@@ -190,20 +175,16 @@ void mainmenu_drawBackground();
 // menu_create (4213E0): the main menu without a disabled button
 Menu *menu_create();
 
-// The settings, cheat flag and the saves glue (names of popovich/framework.h)
-// dword_493C74: the cheat GUBED, read by the main menu
-extern bool g_debugMenu;
-// settings_setDetailLevel (403A30), settings_getDetailLevel (403A40)
-void settings_setDetailLevel(int level);
-int settings_getDetailLevel();
-// settings_getShowSubtitles (403A50), settings_setShowSubtitles (403A60)
-int settings_getShowSubtitles();
-void settings_setShowSubtitles(int value);
-// settings_storeToRegistry (401410)
-void storeVolumeToRegistry();
-// game_saveToFile (4058B0), game_loadFromFile (405960): a ScummVM slot
-bool saveGame(int slot, const Common::String &description);
-bool loadGame(int slot);
+// The settings and the saves of popovich (the code is the same: 403A30 to
+// 403A60 are the getters and setters of two words, 401410 stores the same four values, 4058B0 and
+// 405960 are the ScummVM slots)
+using Popovich::settings_setDetailLevel;
+using Popovich::settings_getDetailLevel;
+using Popovich::settings_getShowSubtitles;
+using Popovich::settings_setShowSubtitles;
+using Popovich::storeVolumeToRegistry;
+using Popovich::saveGame;
+using Popovich::loadGame;
 
 } // End of namespace Dobrynya
 

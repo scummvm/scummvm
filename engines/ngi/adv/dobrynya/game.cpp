@@ -33,6 +33,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/adv/dobrynya/framework.h"
+#include "ngi/adv/dobrynya/ui.h"
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/popovich/ui.h"
 
@@ -253,7 +254,7 @@ void game_openMenu() {
 	if (sceneId == SC_55_MINI)
 		return;
 
-	g_ngi->_modalObject = menu_ctor(isMiniGameScene(sceneId) ? 1 : 0, 0);
+	g_ngi->_modalObject = new Menu(isMiniGameScene(sceneId) ? 1 : 0, 0);
 }
 
 // cheat_typeKey (403A70): the nine words, STUFF FASTER OHWAIT HELP GUBED KIL ILTER PERF DESTUFF
@@ -481,9 +482,9 @@ int game_messageHandler(Command *cmd) {
 					break;
 				}
 
-				BaseModalObject *viewer = modalObject_ctor(picture, cmd->_invId);
+				ModalObject *viewer = new ModalObject(picture, cmd->_invId);
 
-				if (viewer && modalObject_init(viewer))
+				if (viewer->initPicture())
 					e->_modalObject = viewer;
 				else
 					delete viewer;
@@ -543,25 +544,25 @@ BaseModalObject *game_onEndModal(BaseModalObject *modal) {
 
 	switch (dialog->_result) {
 	case PIC_MNU_CREDITS:
-		chained = credits_ctor();
+		chained = new Credits();
 		break;
 	case PIC_MNU_DEBUG:
 		chained = new DbgMenu();
 		break;
 	case PIC_MNU_NEW:
-		chained = yesNoDlg_ctor(SC_NEWGAMEMENU, PIC_NEW_YES, PIC_NEW_YES + 1);
+		chained = new YesNoDialog(SC_NEWGAMEMENU, PIC_NEW_YES, PIC_NEW_YES + 1);
 		break;
 	case PIC_MNU_SETUP:
-		chained = options_ctor();
+		chained = new OptionsDlg();
 		break;
 	case PIC_MNU_SAVE:
-		chained = slotScreen_ctor(1);
+		chained = new SlotScreen(1);
 		break;
 	case PIC_MNU_LOAD:
-		chained = slotScreen_ctor(2);
+		chained = new SlotScreen(2);
 		break;
 	case PIC_MNU_BACK + 1:
-		chained = yesNoDlg_ctor(SC_EXITMENU, PIC_EXIT_YES, PIC_EXIT_YES + 1);
+		chained = new YesNoDialog(SC_EXITMENU, PIC_EXIT_YES, PIC_EXIT_YES + 1);
 		break;
 	case PIC_MNU_BACK:
 		Popovich::soundLists_resumeAll();
@@ -578,7 +579,7 @@ BaseModalObject *game_onEndModal(BaseModalObject *modal) {
 		next = nullptr;
 		break;
 	case 0:
-		if (menu_isKindOf(modal))
+		if (dynamic_cast<Menu *>(modal))
 			Popovich::soundLists_resumeAll();
 
 		done = true;
