@@ -735,7 +735,7 @@ void Sc18Controller::initSwitch1819() {
 		_boy = _scene->findAniObjectById(ANI_BOY18, 0);
 		_girl = _scene->findAniObjectById(ANI_GIRL18, 0);
 		_chair = _scene->findAniObjectById(ANI_KRESLO, 0);
-		_chair->_sceneId = _scene->_sceneId; // CAniObject +20
+		_chair->_scene = _scene; // CAniObject +20: the copies of the chair take their number from this scene
 		_domino = _scene->findAniObjectById(ANI_DOMINO_18, 0);
 		_wheel->_flags |= 4;
 		_centerX = 1032.0f;
