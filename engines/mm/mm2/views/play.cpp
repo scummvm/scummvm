@@ -32,6 +32,27 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+void Play::rebuildScreen(PlayPanels::Frame frame) {
+	_panels.prepareFrame(frame);
+	_mapView.prepareScene();
+	_framePending = true;
+	if (g_engine->focusedView() == this) {
+		redraw();
+		g_engine->drawElements();
+	} else {
+		draw();
+	}
+}
+
+void Play::draw() {
+	if (!_framePending)
+		return;
+	_framePending = false;
+	_panels.draw();
+	_mapView.draw();
+	_panels.redrawSidePanel();
+}
+
 void Play::inputReady() {
 	if (!_stepping && _phase == kWaitForKey)
 		tick();

@@ -249,7 +249,7 @@ bool MapTransitionServices::transitionPlayMap(byte mapId, byte x, byte y, byte *
 		return false;
 	if (!performMapTransition(kTransitionDrawView, 0, result))
 		return false;
-	const MapTransitionAction panel = resident[Data::kPanelMode] == Data::kProtectionPanel ? kTransitionDrawOutdoorPanel : kTransitionDrawIndoorPanel;
+	const MapTransitionAction panel = resident[Data::kPanelMode] == Data::kProtectionPanel ? kTransitionProtection : kTransitionOptions;
 	if (!performMapTransition(panel, 0, result))
 		return false;
 	if (!performMapTransition(kTransitionCopyPage, 0, result))

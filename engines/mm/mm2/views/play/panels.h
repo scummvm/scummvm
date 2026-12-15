@@ -24,6 +24,7 @@
 #define MM_MM2_VIEWS_PLAY_PANELS_H
 
 #include "graphics/views/view.h"
+#include "mm/mm2/data/resident.h"
 
 namespace MM {
 namespace MM2 {
@@ -44,7 +45,18 @@ public:
 };
 
 class PlayPanels : public Graphics::Views::UIElement {
-	bool _frameDirty = false;
+public:
+	enum class Frame { initial, full, partial };
+
+private:
+	enum class Paint { none, frame, side, status, date };
+	Frame _frame = Frame::initial;
+	Paint _paint = Paint::none;
+
+	void drawOptionsPanel();
+	void drawProtectionPanel();
+	void drawStatusBar();
+	void drawDateAndFacing();
 
 public:
 	PlayPanels(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
@@ -54,17 +66,18 @@ public:
 	void drawPlayStatusSeparator();
 	void drawPlayStatusSeparators();
 	void drawPlayPartyList();
-	void drawPlayIndoorSidePanel();
-	void drawPlayStatusBar();
+	void selectPanel(Data::PlayPanelMode mode, bool refreshStatus = false);
+	void redrawSidePanel();
+	void redrawStatus();
 	void refreshStatus();
-	void drawPlayDateAndFacing();
+	void redrawDate();
 	void drawQuickReference();
 	void drawCenteredPlayMessage(const char *text);
 	void drawPressSpacePrompt();
 	void drawEscToGoBackPrompt();
 	void writeConditionName(byte condition);
 	void drawSpellCastError(byte index);
-	void redrawFrame();
+	void prepareFrame(Frame frame);
 	void draw() override;
 };
 

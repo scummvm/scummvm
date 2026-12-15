@@ -244,8 +244,8 @@ bool Temple::leave() {
 		services.drawPlayStatusSeparator();
 	if (!services.redrawRegions(state, services.engine.playResidentState().size())) return false;
 	if (!_guild && int16(READ_LE_UINT16(state + Game::kBlessingsReceived)) != 0) {
-		g_engine->getScreen()->selectPage(0); state[Data::kPanelMode] = Data::kOptionsPanel;
-		services.drawOutdoor();
+		g_engine->getScreen()->selectPage(0);
+		g_engine->panels().selectPanel(Data::kProtectionPanel, true);
 	}
 	return endDialog();
 }

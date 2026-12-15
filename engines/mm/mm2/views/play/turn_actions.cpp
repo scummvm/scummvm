@@ -120,13 +120,8 @@ bool Views::Play::redrawPartyLost() {
 		scriptServices.clearScreenRegion(8);
 	} else {
 		scriptServices.clearScreenRegion(4);
-		_panels.drawPlayScreenFrame();
 	}
-	_panels.drawPlayPartyList();
-	if (fullFrame) _panels.drawPlayStatusBar();
-	_mapView.redrawView();
-	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel) _mapView.drawOutdoorPanel();
-	else _panels.drawPlayIndoorSidePanel();
+	rebuildScreen(fullFrame ? PlayPanels::Frame::full : PlayPanels::Frame::partial);
 	g_engine->getScreen()->copyPage(1, 0);
 	g_engine->getScreen()->selectPage(1);
 	g_engine->updateScreen();
@@ -145,7 +140,7 @@ bool Views::Play::processPlayLoopAction(Game::PlayLoopAction action, uint16 argu
 	case Game::kLoopResumeAfterDeath: return g_engine->_views->_partyRecovery.died();
 	case Game::kLoopPageZero: g_engine->getScreen()->selectPage(0); return true;
 	case Game::kLoopPageOne: g_engine->getScreen()->selectPage(1); return true;
-	case Game::kLoopDrawView: g_engine->getScreen()->selectPage(1); _mapView.redrawView(); return true;
+	case Game::kLoopDrawView: _mapView.redrawView(); return true;
 	case Game::kLoopDrawAutomap: _mapView.drawAutomapPanel(); return true;
 	case Game::kLoopCopyAutomap:
 		g_engine->getScreen()->copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);

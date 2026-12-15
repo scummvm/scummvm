@@ -103,7 +103,7 @@ bool PartySheet::leave() {
 	if (state[Data::kPanelMode] != Data::kCombatPanel) {
 		const uint16 timer = state[Data::kOutdoors] == 1 ? Data::kEagleEye : Data::kWizardEye;
 		if (state[timer] || state[Data::kGuardDog] || state[Data::kLevitation] || state[Data::kWalkOnWater] || state[Data::kLightRemaining] || state[Data::kProtectionFromMagic] || state[Data::kProtectionFromElements]) {
-			state[Data::kPanelMode] = Data::kOptionsPanel; engine.mapView().drawOutdoorPanel();
+			engine.panels().selectPanel(Data::kProtectionPanel, true);
 		}
 		if (state[Data::kViewRefreshMode] && state[Data::kCurrentCellFlags] >= 0x80) state[Data::kCheckTileEvent] = 1;
 	}

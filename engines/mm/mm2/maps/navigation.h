@@ -64,7 +64,7 @@ enum MapTransitionAction {
 	kTransitionLoadEvents, kTransitionLoadMapData, kTransitionPageOne,
 	kTransitionClearScreen, kTransitionDrawFrame, kTransitionDrawStatus,
 	kTransitionDrawParty, kTransitionUpdateLookahead, kTransitionDrawView,
-	kTransitionDrawOutdoorPanel, kTransitionDrawIndoorPanel, kTransitionCopyPage,
+	kTransitionProtection, kTransitionOptions, kTransitionCopyPage,
 	kTransitionSavePage, kTransitionRestorePage
 };
 

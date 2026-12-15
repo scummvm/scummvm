@@ -71,13 +71,7 @@ void Views::Play::startPlaySession() {
 	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
 		error("MM2: Could not initialize resident map data");
 	g_engine->getScreen()->openBackPage();
-	g_engine->getScreen()->selectPage(1);
-	_panels.redrawFrame();
-	_mapView.redrawView();
-	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
-		_mapView.drawOutdoorPanel();
-	else
-		_panels.drawPlayIndoorSidePanel();
+	rebuildScreen(PlayPanels::Frame::initial);
 	g_engine->getScreen()->copyPage(1, 0);
 	g_engine->getScreen()->selectPage(0);
 	g_engine->updateScreen();
@@ -86,16 +80,11 @@ void Views::Play::startPlaySession() {
 	g_engine->_playState.resident[Data::kCheckTileEvent] = 1;
 
 	_playServices.reset(new RuntimeServices(*g_engine));
-	_playServices->drawOutdoorPanel = [this]() { _mapView.drawOutdoorPanel(); };
 	_scriptServices.reset(new ScriptServices(*g_engine));
 	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
 	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
-	_scriptServices->drawTerrainImage = [this](byte image, byte frame) { return _mapView.drawTerrainImage(image, frame); };
-	_scriptServices->renderView = [this]() { _mapView.redrawView(); };
-	_scriptServices->reloadResources = [this]() { return _mapView.reloadResources(); };
 	_playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
 	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
-	_scriptServices->drawOutdoor = [this]() { _mapView.drawOutdoorPanel(); };
 	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
 	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
 	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
@@ -112,7 +101,7 @@ bool Views::Play::restorePendingSave() {
 	g_engine->_playState.mapId = g_engine->_playState.resident[Data::kCurrentMapId];
 	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
 	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
-	if (!g_engine->_playState.mapAttributes || !_mapView.loadIndoorResources(g_engine->_playState.mapType))
+	if (!g_engine->_playState.mapAttributes || !_mapView.loadSceneResources(g_engine->_playState.mapType))
 		return false;
 	const bool outdoor = g_engine->_playState.resident[Data::kOutdoors] != 0;
 	if (outdoor) {
@@ -131,13 +120,7 @@ bool Views::Play::restorePendingSave() {
 	if (!g_engine->roster().readResident(g_engine->_playState.resident))
 		return false;
 	clearPeeked(false);
-	g_engine->getScreen()->selectPage(1);
-	_panels.redrawFrame();
-	_mapView.redrawView();
-	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
-		_mapView.drawOutdoorPanel();
-	else
-		_panels.drawPlayIndoorSidePanel();
+	rebuildScreen(PlayPanels::Frame::initial);
 	const bool savedPagesMatch = save.pages.size() == 2 * SavePayload::kPageSize &&
 		save.renderMode == (g_engine->renderMode() == Common::kRenderCGA ? 1 : 0);
 	if (!savedPagesMatch) {

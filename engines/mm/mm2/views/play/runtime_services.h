@@ -42,7 +42,6 @@ public:
 	std::function<bool()> beginEncounter;
 	std::function<bool(const Maps::MapBoundaryResult &)> transition;
 	std::function<bool()> redrawLost;
-	std::function<void()> drawOutdoorPanel;
 	explicit RuntimeServices(MM2Engine &owner);
 	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
 	bool isTurnSuspended() const override;
