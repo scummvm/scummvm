@@ -719,6 +719,8 @@ void EventRecorder::notifyPoll() {
 	// be replayed by an earlier poll before the engine enters that wait.
 	if ((_recordMode == kRecorderPlayback || _recordMode == kRecorderUpdate) &&
 			_nextEvent.recordedtype == Common::kRecorderEventTypePoll) {
+		_fakeTimer = _nextEvent.time;
+		updateSubsystems();
 		_nextEvent = _playbackFile->getNextEvent();
 	}
 
