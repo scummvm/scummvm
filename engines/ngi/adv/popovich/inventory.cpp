@@ -28,17 +28,6 @@
 
 namespace NGI {
 
-namespace {
-
-enum {
-	kItemX = 36,
-	kHiddenTop = -72,
-	kPanelWidth = 2,
-	kRowBottom = 10
-};
-
-} // End of anonymous namespace
-
 // Inventory_getItemAt (441800)
 InventoryEntry *Inventory2::getItemAt(int idx) {
 	if (idx < 0)
@@ -119,6 +108,9 @@ int Inventory2::onMouseMove(const Common::Point &point) {
 
 // Inventory_recalcItemPos (441A90): the icons of the 44 byte records
 void Inventory2::recalcItemPos2005() {
+	// the layout of the panel: popovich (441A90, 441E90), dobrynya (4461B0, 4465B0)
+	const InventoryLayout layout = g_ngi->_game->inventoryLayout();
+
 	_scene = g_ngi->findSceneEnsureLoaded(_sceneId);
 
 	if (!_scene)
@@ -129,7 +121,7 @@ void Inventory2::recalcItemPos2005() {
 	_picture = _scene->getBigPicture(0, 0);
 	_picture->setAlpha(255);
 
-	int itemX = kItemX;
+	int nextX = layout.itemX;
 	int itemY = 0;
 
 	// the list starts at the second node (the first picture is the background)
@@ -173,25 +165,31 @@ void Inventory2::recalcItemPos2005() {
 		if (_itemsPool[idx].flags & 0x10000) {
 			icon.x1 = 730;
 			icon.y1 = itemY;
-			icon.x2 = dims.x + 730 + kPanelWidth;
-			icon.y2 = dims.y + itemY + kRowBottom;
+			icon.x2 = dims.x + 730 + layout.panelWidth;
+			icon.y2 = dims.y + itemY + layout.rowBottom;
 		} else {
-			icon.x1 = itemX;
+			icon.x1 = nextX;
 			icon.y1 = itemY;
-			icon.x2 = itemX + dims.x + kPanelWidth;
-			itemX = icon.x2 + 1;
-			icon.y2 = dims.y + itemY + kRowBottom;
+			icon.x2 = nextX + dims.x + layout.panelWidth;
+			nextX = icon.x2 + 1;
+			icon.y2 = dims.y + itemY + layout.rowBottom;
 		}
 
-		if (itemX >= 2 * (icon.x1 - icon.x2) + 800) {
-			itemX = kItemX;
+		if (nextX >= 2 * (icon.x1 - icon.x2) + 800) {
+			nextX = layout.itemX;
 			itemY = icon.y2 + 1;
 		}
 	}
 }
 
 // Inventory_render (441E90): the panel slides by 5 or 10 in a frame
-void Inventory2::render2005() {
+void Inventory2::render2005(bool immediate) {
+	const InventoryLayout layout = g_ngi->_game->inventoryLayout();
+
+	// Inventory_render (4465B0) of dobrynya: the panel is shown at once when asked to
+	if (immediate)
+		_topOffset = 0;
+
 	if (!_scene)
 		return;
 
@@ -203,7 +201,7 @@ void Inventory2::render2005() {
 
 	_picture->render(-1, -1, 0, 0);
 
-	if (_topOffset > kHiddenTop) {
+	if (_topOffset > layout.hiddenTop) {
 		PictureObject *extra = nullptr;
 		int offsetY = 0;
 
@@ -212,29 +210,42 @@ void Inventory2::render2005() {
 
 			if (icon.isSelected) {
 				if (icon.pictureObjectSelected)
-					icon.pictureObjectSelected->renderAtPos(icon.x1 + 2, icon.y1 + 10);
+					icon.pictureObjectSelected->renderAtPos(icon.x1 + layout.panelWidth, icon.y1 + layout.rowBottom);
 
 				offsetY = 30;
 			}
 
 			if (icon.isMouseHover) {
 				if (icon.pictureObjectHover)
-					icon.pictureObjectHover->renderAtPos(icon.x1 + 2, icon.y1 + 10);
+					icon.pictureObjectHover->renderAtPos(icon.x1 + layout.panelWidth, icon.y1 + layout.rowBottom);
 
 				extra = icon.pictureObjectExtra;
 			} else if (icon.pictureObjectNormal) {
-				icon.pictureObjectNormal->renderAtPos(icon.x1 + 2, icon.y1 + 10);
+				icon.pictureObjectNormal->renderAtPos(icon.x1 + layout.panelWidth, icon.y1 + layout.rowBottom);
 			}
 		}
 
 		if (extra && !_topOffset) {
 			const Common::Point pos = g_ngi->_mouseScreenPos;
 
-			extra->renderAtPos(g_ngi->_sceneRect.left + pos.x + 28, pos.y + g_ngi->_sceneRect.top + offsetY + 42);
+			int x = g_ngi->_sceneRect.left + pos.x + 28;
+			const int y = pos.y + g_ngi->_sceneRect.top + offsetY + 42;
+
+			// Inventory_render (4465B0): dobrynya keeps the picture inside the window
+			if (layout.keepsPictureInWindow && oldLeft + x + extra->getFullSize().x > g_ngi->_sceneRect.right)
+				x = g_ngi->_sceneRect.right - oldLeft - extra->getFullSize().x;
+
+			extra->renderAtPos(x, y);
 		}
 	}
 
 	int step;
+
+	if (immediate) {
+		g_ngi->_sceneRect.top = oldTop;
+		g_ngi->_sceneRect.left = oldLeft;
+		return;
+	}
 
 	if (_isInventoryOut) {
 		if (!_topOffset) {
@@ -252,16 +263,16 @@ void Inventory2::render2005() {
 				step = 10;
 		}
 	} else {
-		if (_topOffset == kHiddenTop) {
+		if (_topOffset == layout.hiddenTop) {
 			g_ngi->_sceneRect.top = oldTop;
 			g_ngi->_sceneRect.left = oldLeft;
 			return;
 		}
 
-		if (_topOffset >= kHiddenTop) {
-			step = _topOffset - kHiddenTop < 5 ? kHiddenTop - _topOffset : -5;
+		if (_topOffset >= layout.hiddenTop) {
+			step = _topOffset - layout.hiddenTop < 5 ? layout.hiddenTop - _topOffset : -5;
 		} else {
-			step = kHiddenTop - _topOffset;
+			step = layout.hiddenTop - _topOffset;
 
 			if (step >= 10)
 				step = 10;

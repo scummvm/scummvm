@@ -343,9 +343,9 @@ void Inventory2::recalcItemPos() {
 	}
 }
 
-void Inventory2::render() {
+void Inventory2::render(bool immediate) {
 	if (g_ngi->usesEngine2005()) {
-		render2005();
+		render2005(immediate);
 		return;
 	}
 
@@ -455,6 +455,9 @@ void Inventory2::slideOut() {
 }
 
 bool Inventory2::onMouseLKeyDown(Command *cmd) {
+	if (g_ngi->usesEngine2006())
+		return onMouseLKeyDown2006(cmd);
+
 	if (!_isInventoryOut)
 		return false;
 

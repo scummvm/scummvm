@@ -41,6 +41,16 @@ class NGIEngine;
 class Scene;
 struct Entrance;
 
+/** The panel of the inventory (Inventory_recalcItemPos, Inventory_render) */
+struct InventoryLayout {
+	int itemX;
+	int hiddenTop;
+	int panelWidth;
+	int rowBottom;
+	/** the picture at the cursor is kept inside the window */
+	bool keepsPictureInWindow;
+};
+
 // What differs from game to game: the engine calls the module of the running game
 // (createGameModule), never tests the game id. Hooks that few games use have a default.
 class GameModule {
@@ -149,6 +159,8 @@ public:
 	virtual bool usesSoundLibs();
 	/** The pan and volume of a sound by its animation are not touched without a current scene */
 	virtual bool panNeedsScene() { return false; }
+	/** The layout of the inventory panel (popovich 441A90, 441E90) */
+	virtual InventoryLayout inventoryLayout() { return InventoryLayout{ 36, -72, 2, 10, false }; }
 	/** The fade of a scene: the step of the brightness */
 	virtual int sceneFadeStep() { return 20; }
 
