@@ -176,6 +176,8 @@ class Statics : public GameObject, public Phase {
 
 	Common::Point getSomeXY() const;
 	Common::Point getCenter() const;
+	/** Statics_getMirrorBaseId (4363C0, 200601): the id without the mirror bit, 0 for a plain one */
+	int16 getMirrorBaseId() const;
 };
 
 class AniObject;

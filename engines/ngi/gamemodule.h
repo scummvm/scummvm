@@ -29,6 +29,7 @@
 
 namespace NGI {
 
+class AniObject;
 class BehaviorController;
 class Command;
 class CursorController;
@@ -117,6 +118,10 @@ public:
 	virtual void screenCreated() {}
 	/** Present area of the virtual screen with a conversion of the game; false: the engine converts */
 	virtual bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host);
+	/** The animation is drawn by the game (true) or by the engine */
+	virtual bool renderAniObject(AniObject *ani) { return false; }
+	/** The pictures of the animations are scaled by AniObject::_scale (false: drawn at their size) */
+	virtual bool scalesAnimations() { return true; }
 	/** The 32 bit pictures are blitted with the arithmetic of the Ngi32 DLL (vrtPutDib) */
 	virtual bool usesVrtPutDib() { return false; }
 	/** The state of an object for the interactions (the game variable of its name) */

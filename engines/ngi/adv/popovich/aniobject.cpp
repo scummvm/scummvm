@@ -76,7 +76,8 @@ void AniObject::renderScaled(int angle) {
 	const Common::Point anchor = statics->getDefXY();
 	const Common::Point pos = getPos();
 
-	if (_scale == 1.0) {
+	// dobrynya (435010) draws the statics at their size
+	if (_scale == 1.0 || !g_ngi->_game->scalesAnimations()) {
 		statics->_x = pos.x - anchor.x;
 		statics->_y = pos.y - anchor.y;
 		statics->render(statics->_x, statics->_y, 0, angle);

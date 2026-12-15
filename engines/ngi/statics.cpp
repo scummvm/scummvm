@@ -464,6 +464,14 @@ void AniObject::setTopLeftF(float x, float y) {
 		VisibleObject::setTopLeftF(x, y);
 }
 
+// Statics_getMirrorBaseId (4363C0)
+int16 Statics::getMirrorBaseId() const {
+	if (!(_id & 0x4000))
+		return 0;
+
+	return static_cast<int16>(static_cast<uint16>(_id) & ~0x4000);
+}
+
 void AniObject::setPos(int x, int y) {
 	if (g_ngi->_gameVersion >= 201501) {
 		const Common::Point anchor = pivotAnchor();
@@ -1080,6 +1088,10 @@ void AniObject::render(Common::Point scroll) {
 
 	debugC(6, kDebugDrawing, "AniObject::render() (%s) [%d] [%g, %g]", transCyrillic(_title), _id, _x, _y);
 
+	// AniObject_render (435010) of dobrynya: the animations of the perspective grid
+	if (g_ngi->_game->renderAniObject(this))
+		return;
+
 	if (_shadowsOn && g_ngi->_currentScene && g_ngi->_currentScene->_shadows
 		&& (getFullSize().x != 1.0f || getFullSize().y != 1.0f)) {
 
@@ -1398,9 +1410,12 @@ bool AniObject::updateAnimation(int counterdiff) {
 			if (!currMovement())
 				return true;
 
-			const Common::Point point = _stepArray.getCurrPoint();
-			setPos(point.x + _x, point.y + _y);
-			_stepArray.gotoNextPoint();
+			// AniObject_update (434CD0, 200601): the step is taken once the frame has caught up with it
+			if (!g_ngi->usesEngine2006() || _stepArray.getCurrPointIndex() <= currMovement()->_curFrame) {
+				const Common::Point point = _stepArray.getCurrPoint();
+				setPos(point.x + _x, point.y + _y);
+				_stepArray.gotoNextPoint();
+			}
 			if (_targetFrame == currMovement()->_curFrame)
 				adjustSomeXY();
 		} else if (_flags & 0x20) {
