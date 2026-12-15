@@ -27,6 +27,7 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 
+#include "ngi/ngi.h"
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/popovich/ui.h"
 
@@ -197,6 +198,118 @@ Common::Rect ani_getCenterRect(AniObject *ani);
 bool segmentsIntersect(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4);
 // geom_angleAt (418DF0): the angle at the vertex (x2, y2) between (x1, y1) and (x3, y3)
 double geom_angleAt(int x1, int y1, int x2, int y2, int x3, int y3);
+
+// grid.cpp: CMctlGrid of dobrynya (vtable 483E88), cells set by the scene XML
+class MctlGrid : public Popovich::MctlGrid {
+public:
+	// MctlGrid_ctor (44CF20): the cell size is the grid size, loadXml sets the real ones
+	MctlGrid(int width = 800, int height = 600);
+
+	// MctlGrid_loadXml (44FDE0): cellX, cellY, NumCellsX, NumCellsY, nClickOffsetY
+	int loadXml(GameVar *var) override;
+	// MctlGrid_attachObject (44D2F0): the hero is above the scene y by the click offset of the grid
+	void attachObject(AniObject *ani) override;
+	// the grid reads getPos of the ani (vtable +48)
+	Common::Point aniPos(AniObject *ani) const override;
+	// MctlGrid_startMove (44D3C0): the queue runs only for an enabled controller
+	bool runsQueues() const override { return _isEnabled; }
+	// MctlGrid_makeQueue (44D520) has no shift of the target to the bottom of the grid
+	bool shiftsTargetToGrid() const override { return false; }
+	// MctlGrid_pointToCellFraction (450390, vtable +100): the cell and the fraction inside it
+	virtual int pointToCellFraction(int x, int y, int *cell, float *fraction);
+	// MctlGrid_cellFractionToPoint (450470, vtable +104)
+	virtual int cellFractionToPoint(int *point, int col, int row, float fractionX, float fractionY);
+	// MctlGrid_getCellSizePair (44D2D0)
+	Common::Point getCellSizePair() const { return Common::Point(_cellWidth, _cellHeight); }
+};
+
+// round_float (4504C0)
+int round_float(float value);
+
+// perspective.cpp: CMctlPerspectiveGrid (vtable 483FB8), scene 25
+struct PerspectiveParams {
+	int _startRow; // +0
+	int _endRow; // +4
+	float _startScale; // +8
+	float _endScale; // +12
+	int _offsetX; // +16
+	int _offsetY; // +20
+	int _mainOffsetY; // +24
+};
+
+class MctlPerspectiveGrid : public MctlGrid {
+public:
+	// MctlPerspectiveGrid_ctor (4529A0)
+	MctlPerspectiveGrid(int width = 800, int height = 600);
+
+	// MctlPerspectiveGrid_attachObject (4536B0)
+	void attachObject(AniObject *ani) override;
+	// MctlPerspectiveGrid_loadXml (453610): fStartScale, fEndScale, nStartRow, nEndRow, nOffset*
+	int loadXml(GameVar *var) override;
+	// MctlPerspectiveGrid_setGridSize (453510), setCellSize (4534B0)
+	void setGridSize(int width, int height) override;
+	void setCellSize(int width, int height) override;
+	// MctlPerspectiveGrid_getCellOfPoint (453460)
+	Common::Point pointToCell(int x, int y) const override;
+	// MctlPerspectiveGrid_snapToCell (453020), cellFractionToPoint (453110)
+	int pointToCellFraction(int x, int y, int *cell, float *fraction) override;
+	int cellFractionToPoint(int *point, int col, int row, float fractionX, float fractionY) override;
+	// MctlPerspectiveGrid_buildPathPoints (454520), makeSegmentQueue (454920), makePathQueue (455280)
+	void buildPathPoints(int startX, int startY, int targetX, int targetY, int flag, Common::Array<Popovich::GridPathPoint> &points,
+		const Common::Array<Popovich::GridPathPoint> &cellPath) override;
+	MessageQueue *makeSegmentQueue(int objIndex, int fromX, int fromY, int toX, int toY, int dir, int endDir, const Popovich::GridPathInfo *info = nullptr, int prevIndex = 0, int index = 0) override;
+	MessageQueue *makePathQueue(const Popovich::GridPathInfo &info) override;
+
+	// MctlPerspectiveGrid_setRows (452A90), setDepth (452AF0), setOffsets (452B40), setParams (452D30)
+	int setRows(int startRow, int endRow);
+	int setDepth(float startScale, float endScale);
+	int setOffsets(int offsetX, int offsetY);
+	int setParams(const PerspectiveParams &params);
+	// MctlPerspectiveGrid_getBottomRightPixel (452D80), getTopPixel (452E70)
+	Common::Point getBottomRightPixel() const;
+	Common::Point getTopPixel() const;
+	// MctlPerspectiveGrid_getScales (452F40), getRows (452F80), getParams (452FC0)
+	int getScales(float *startScale, float *endScale) const;
+	int getRows(int *startRow, int *endRow) const;
+	int getParams(PerspectiveParams *params) const;
+	// MctlPerspectiveGrid_getScaleAt (4532B0), unprojectToInt (453390)
+	double getScaleAt(int x, int y) const;
+	Common::Point unprojectToInt(int x, int y, int flag) const;
+	// MctlPerspectiveGrid_rebuildTable (453790), project (454170)
+	int rebuildTable();
+	void project(float *result, float x, float y, int flag) const;
+
+private:
+	// MctlPerspectiveGrid_getCellQuad (453B90), findRowByY (453C40), findColByPoint (453CA0)
+	int getCellQuad(float *quad, int col, int row) const;
+	int findRowByY(int y) const;
+	int findColByPoint(int row, int x, int y) const;
+	// MctlPerspectiveGrid_isPointInQuad (453D90), getCellFraction (453FC0)
+	static bool isPointInQuad(const float *quad, int x, int y);
+	void getCellFraction(float *result, int col, int row, int x, int y) const;
+
+	float _inverseStartScale; // +88
+	float _inverseEndScale; // +92
+	float _depth; // +96
+	float _f100; // +100
+	float _f104; // +104
+	int _startRowY; // +108
+	int _endRowY; // +112
+	int _bottomY; // +116
+	int _mainOffsetY; // +120
+	int _i124; // +124
+	int _i128; // +128
+	int _i132; // +132
+	int _i136; // +136
+	int _i140; // +140
+	Common::Array<float> _table; // +144: three floats per row (scale, y, x offset), rows + 1 entries
+};
+
+// perspective grid lookups of the scene 25 (42A760, 42A7D0, 42A810, 42A850)
+MctlPerspectiveGrid *perspectiveGrid_findById(int aniId);
+double perspectiveGrid_getScale(int aniId, int x, int y);
+Common::Point perspectiveGrid_unprojectToInt(int aniId, int x, int y);
+Common::Point perspectiveGrid_unprojectToIntBack(int aniId, int x, int y);
 
 } // End of namespace Dobrynya
 

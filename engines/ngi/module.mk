@@ -300,6 +300,8 @@ MODULE_OBJS = \
 	adv/dobrynya/ui.o \
 	adv/dobrynya/menus.o \
 	adv/dobrynya/geometry.o \
+	adv/dobrynya/grid.o \
+	adv/dobrynya/perspective.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \

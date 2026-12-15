@@ -50,6 +50,7 @@ public:
 	void onHideMissingAni(Command *cmd) override;
 	void onShowMissingAni(Command *cmd) override;
 	bool isInventoryDrawn() override;
+	bool renderAniObject(AniObject *ani) override;
 	bool scalesAnimations() override { return false; }
 	bool usesSoundLibs() override { return true; }
 	bool panNeedsScene() override { return true; }

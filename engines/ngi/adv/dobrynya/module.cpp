@@ -23,6 +23,8 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/dobrynya/framework.h"
 #include "ngi/adv/dobrynya/module.h"
+#include "ngi/gfx.h"
+#include "ngi/statics.h"
 
 namespace NGI {
 
@@ -81,6 +83,29 @@ void Module::onHideMissingAni(Command *cmd) {
 
 void Module::onShowMissingAni(Command *cmd) {
 	Dobrynya::messageHandler4_showPicture(cmd);
+}
+
+// AniObject_render (435010): the animations of the perspective grid are scaled by the grid
+bool Module::renderAniObject(AniObject *ani) {
+	if (!(ani->_flags & 0x400))
+		return false;
+
+	Phase *phase = ani->currMovement() ? ani->currMovement()->_curPhase : static_cast<Phase *>(ani->currStatics());
+	const int x = ani->pivotX();
+	const int y = ani->pivotY() + phase->getDimensions().y / 2;
+	const double scale = perspectiveGrid_getScale(ani->_id, x, y);
+	const Common::Point pos = perspectiveGrid_unprojectToInt(ani->_id, x, y);
+	const float factor = scale;
+
+	Bitmap *scaled = phase->getTexture()->getScaledBitmap(factor, 2, true);
+
+	ani->_scale = factor;
+
+	// guard: the original draws the bitmap that bitmap_scale made without a test
+	if (scaled)
+		scaled->putDib(pos.x - scaled->_width / 2, pos.y - scaled->_height, Palette(), 255);
+
+	return true;
 }
 
 // the scroll step of the engine is the global 4915D8
