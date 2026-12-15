@@ -122,6 +122,33 @@ const StoryCell kStoryTable[10][11] = {
 	{ { 0xB200,   8, -1 }, { 0x0180,  15, -1 }, { 0x1800,  23, -1 }, { 0xA800,  31, 22 }, { 0x1400,  37, 23 }, { 0x4060,  45, -1 }, { 0x0000, 255, -1 }, { 0x0400,  50, 24 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 9
 };
 
+/** g_emptyLocationScenes: nobody, or nothing new, in the compartment (S13_x) */
+const byte kEmptyLocationScenes[11] = { 153, 158, 159, 163, 161, 162, 160, 154, 155, 156, 157 };
+
+/** g_searchScenes1/2/3 (S11_x_y). The tables overlap in the original: 1 has 8 entries. */
+const byte kSearchScenes[32] = {
+	112, 115, 118, 121, 124, 127, 130, 135,			// 1B8A: S11_x_1
+	113, 116, 119, 122, 125, 128, 131, 136, 133, 138, 140, 0,	// 1B92: S11_x_2
+	114, 117, 120, 123, 126, 129, 132, 137, 134, 139, 141, 0	// 1B9E: S11_x_3
+};
+const int kSearch1 = 0, kSearch2 = 8, kSearch3 = 20;
+
+/** g_timeScenes: S20_3 ... S20_30 */
+const byte kTimeScenes[10] = { 220, 219, 218, 217, 216, 215, 214, 213, 212, 211 };
+
+/** game_moveMouseToLocation: mouse positions (0..10000) of the compartments */
+const int16 kLocationMouse[11][2] = {
+	{ 6614, 3806 }, { 3476, 4362 }, { 6549, 5288 }, { 4921, 5411 }, { 5000, 6131 }, { 3632, 6008 },
+	{ 6575, 5946 }, { 5625, 3559 }, { 5703, 5000 }, { 4453, 3786 }, { 4544, 4567 }
+};
+
+enum {
+	kSceneHelp      = 164,	///< S14
+	kSceneChapter7  = 165,	///< S15_1, after the chapter 7 scene
+	kSceneTimeUp    = 166,	///< S15_2
+	kSceneDead      = 181	///< S17_3
+};
+
 /** g_locationDescScenes: first visit of a compartment (S12_x) */
 const byte kLocationDescScenes[11] = { 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152 };
 
@@ -159,22 +186,25 @@ enum {
 } // End of anonymous namespace
 
 CondorGame::CondorGame(TigerEngine *vm) : Game(vm), _uiMode(kUiTitle), _accuseMode(false), _roomDesc(true),
-		_chapter(0), _location(kStartLocation), _prevLocation(kStartLocation), _hoverCel(0) {
+		_chapter(0), _location(kStartLocation), _prevLocation(kStartLocation), _hoverCel(0),
+		_clockPlaysScene(true), _clockSeconds(0), _musicTrack(0) {
 	memset(_cellFlags, 0, sizeof(_cellFlags));
+	memset(_clues, 0, sizeof(_clues));
 }
 
 void CondorGame::run() {
 	refreshCursor();
 
 	// app_main: the intro scenes, then the title screen.
-	// game_playSceneList parks the pointer off-screen (api_mouseSetPos(5000, 5000)).
-	// TODO: the original skips them with the "skip" argument
+	// api_init hides the pointer; the first api_cursorReset (game_loadUi) shows it again.
+	// game_playSceneList centres it (api_mouseSetPos(5000, 5000)).
+	// TODO: the original skips the intro with the "skip" argument
 	CursorMan.showMouse(false);
+	_vm->centerMouse();
 	playScene(kSceneIntro1);
 	if (!_vm->shouldQuit())
 		playScene(kSceneIntro2);
 
-	CursorMan.showMouse(true);
 	showTitle();
 	_vm->mainLoop();
 
@@ -207,10 +237,13 @@ void CondorGame::playScene(int index) {
 
 void CondorGame::freeScreens() {
 	_vm->_activeGadgets = nullptr;
+	// delete_screen also drops the screen's cels from the display list
+	_vm->_gfx->clearSavedAreas();
 	_mainScreen.clear();
 }
 
 void CondorGame::loadUi(int ui, int actionSet) {
+	CursorMan.showMouse(true);	// api_cursorReset
 	freeScreens();
 	setWaitCursor();
 	_vm->stopCd();
@@ -236,14 +269,18 @@ void CondorGame::showTitle() {
 	_hoverCel = 0;
 	_accuseMode = false;
 	_location = _prevLocation = kStartLocation;
+	_clockPlaysScene = true;
 	_chapter = 0;
+	_clockSeconds = 0;
+	memset(_clues, 0, sizeof(_clues));
 	// The original only resets the first 100 cells (chapter 9 keeps its flags for
 	// locations 1-10 from a previous game)
 	byte *flags = &_cellFlags[0][0];
 	memset(flags, 0, 100);
-	// TODO (step 3/4): clues, accusations
+	// TODO (step 4): accusations
 
-	_vm->playCdTrack(kMusicTracks[0]);
+	_musicTrack = kMusicTracks[0];
+	_vm->playCdTrack(_musicTrack);
 }
 
 void CondorGame::showMain() {
@@ -253,8 +290,10 @@ void CondorGame::showMain() {
 	if (!(_cellFlags[_chapter][_location] & kCellPlayed))
 		showSuspects(kStoryTable[_chapter][_location]._suspects);
 
-	_vm->playCdTrack(kMusicTracks[_vm->_rnd.getRandomNumber(8)]);
-	// TODO (step 3): 1-second clock unless autopilot
+	_musicTrack = kMusicTracks[_vm->_rnd.getRandomNumber(8)];
+	_vm->playCdTrack(_musicTrack);
+	// TODO (step 5): not during the autopilot
+	startClock();
 }
 
 void CondorGame::showLocation(int location) {
@@ -302,13 +341,8 @@ void CondorGame::showLocationState() {
 
 void CondorGame::locationClick(int location) {
 	// TODO (step 5): stop the autopilot
-	if (_accuseMode) {
-		// A click outside the portraits cancels the accusation
-		_accuseMode = false;
-		refreshCursor();
-		// TODO (step 3): restart the clock
+	if (cancelAccuseMode())
 		return;
-	}
 
 	setLocation(location);
 	showLocationState();
@@ -357,6 +391,310 @@ void CondorGame::quitToTitle() {
 	showTitle();
 }
 
+bool CondorGame::cancelAccuseMode() {
+	// Every button first leaves accuse mode, and does nothing else
+	if (!_accuseMode)
+		return false;
+	_accuseMode = false;
+	refreshCursor();
+	startClock();
+	return true;
+}
+
+void CondorGame::startClock() {
+	_vm->startTimer(1000);
+}
+
+void CondorGame::moveMouseToLocation(int location) {
+	// mouse_setPos: 0..10000 on both axes
+	g_system->warpMouse(kLocationMouse[location][0] * 320 / 10000, kLocationMouse[location][1] * 240 / 10000);
+}
+
+void CondorGame::onTimerExpired() {
+	// TODO (step 5): autopilot step
+
+	// The clock only runs on the main screen (the notebook stops it)
+	if (_uiMode != kUiMain)
+		return;
+
+	if (_clockSeconds < 15) {
+		++_clockSeconds;
+		startClock();
+		return;
+	}
+	_clockSeconds = 0;
+
+	if (_clockPlaysScene) {
+		// What happens now where the player is
+		locationEnter(kCelHover1 + _location);
+		moveMouseToLocation(_location);
+		setWaitCursor();
+		_clockPlaysScene = false;
+		freeScreens();
+
+		const StoryCell &cell = kStoryTable[_chapter][_location];
+		if (cell._scene == 255)
+			playScene(kEmptyLocationScenes[_location]);
+		else if (cell._event >= 0)
+			playStoryEvent(cell._event);
+		else if (_cellFlags[_chapter][_location] & kCellPlayed)
+			playScene(kEmptyLocationScenes[_location]);
+		else
+			playScene(cell._scene);
+
+		if (_chapter == 7)
+			playScene(kSceneChapter7);
+		showMain();
+		return;
+	}
+
+	// Next chapter
+	_clockPlaysScene = true;
+	if (_chapter == 9) {
+		// Time is up
+		setWaitCursor();
+		freeScreens();
+		playScene(kSceneTimeUp);
+		showTitle();
+		// The original goes on with the end of the chapter below, after the reset:
+		// the next game starts in chapter 1
+	} else {
+		hideSuspects(kStoryTable[_chapter][_location]._suspects);
+		if (!(_cellFlags[_chapter + 1][_location] & kCellPlayed))
+			showSuspects(kStoryTable[_chapter + 1][_location]._suspects);
+		startClock();
+	}
+	_cellFlags[_chapter][_location] |= kCellPlayed;
+	++_chapter;
+}
+
+bool CondorGame::playEventScene(int location, int scene, int checkLocation, int checkScene) {
+	// Common part of the story events: the scene plays once. When the next chapter
+	// has the same scene there, it is marked as played too.
+	if (_cellFlags[_chapter][location] & kCellPlayed) {
+		playScene(kEmptyLocationScenes[location]);
+		return false;
+	}
+	if (_chapter + 1 < kChapters && kStoryTable[_chapter + 1][checkLocation]._scene == checkScene)
+		_cellFlags[_chapter + 1][checkLocation] |= kCellPlayed;
+	playScene(scene);
+	return true;
+}
+
+void CondorGame::playStoryEvent(int event) {
+	// cb_storyEvent_*: _clues[suspect * 3 + k]
+	switch (event) {
+	case 0:		// chapters 0-1, location 2
+		_clues[10] |= 7;
+		_clues[11] |= 7;
+		playEventScene(2, 16, 2, 16);
+		break;
+	case 1:		// chapters 0-1, location 4
+		playEventScene(4, 32, 4, 32);
+		break;
+	case 2:		// chapters 0-1, location 6
+		_clues[6] |= 1;
+		_clues[15] |= 6;
+		_clues[17] |= 6;
+		_clues[27] |= 6;
+		_clues[0] |= 6;
+		_clues[21] |= 6;
+		_clues[25] |= 6;
+		_clues[26] |= 6;
+		playEventScene(6, 46, 6, 46);
+		break;
+	case 3:		// chapters 1-2, location 1
+		playEventScene(1, 10, 1, 10);
+		break;
+	case 4:		// chapters 1-2, location 5
+		playEventScene(5, 39, 5, 39);
+		break;
+	case 5:		// chapters 2-3, location 2
+		_clues[6] |= 2;
+		playEventScene(2, 17, 2, 17);
+		break;
+	case 6:		// chapter 2, location 3
+		_clues[21] |= 1;
+		if (playEventScene(3, 26, 3, 26) && _clues[21] == 7)
+			playScene(59);
+		break;
+	case 7:		// chapters 2-3, location 4
+		playEventScene(4, 33, 4, 33);
+		break;
+	case 8:		// chapters 3-4, location 0
+		_clues[25] |= 1;
+		_clues[26] |= 1;
+		if (playEventScene(0, 3, 0, 3) && _clues[25] == 7)
+			playScene(58);
+		break;
+	case 9:		// chapters 3-4, location 1
+		_clues[17] |= 7;
+		_clues[11] = 7;
+		playEventScene(1, 11, 1, 11);
+		break;
+	case 10:	// chapters 3-4, location 3 (the original checks location 4 of the next chapter)
+		playEventScene(3, 27, 4, 27);
+		break;
+	case 11:	// chapter 3, location 5
+		_clues[22] |= 1;
+		if (playEventScene(5, 40, 5, 40) && _clues[22] == 7)
+			playScene(60);
+		break;
+	case 12:	// chapters 3-4, location 6
+		playEventScene(6, 47, 6, 47);
+		break;
+	case 13:	// chapters 4-5, location 4
+		_clues[7] |= 4;
+		playEventScene(4, 34, 4, 34);
+		break;
+	case 14:	// chapters 4-5, location 7
+		_clues[28] |= 7;
+		playEventScene(7, 49, 7, 49);
+		break;
+	case 15:	// chapters 5-6, location 1
+		_clues[6] |= 4;
+		_clues[0] |= 1;
+		if (playEventScene(1, 12, 1, 12)) {
+			if (_clues[0] == 7)
+				playScene(62);
+			if (_clues[6] == 7) {
+				_clues[30] |= 6;
+				playScene(54);
+			}
+		}
+		break;
+	case 16:	// chapters 5-6, location 5
+		playEventScene(5, 42, 5, 42);
+		break;
+	case 17:	// chapter 6, location 0
+		_clues[31] |= 1;
+		_clues[30] |= 1;
+		if (_clues[32] == 7)
+			_clues[8] = 7;
+		if (playEventScene(0, 5, 0, 5) && _clues[6] == 7 && _clues[30] == 7)
+			playScene(51);
+		break;
+	case 18:	// chapter 6, location 3
+		_clues[27] |= 1;
+		if (playEventScene(3, 29, 3, 29) && _clues[27] == 7)
+			playScene(63);
+		break;
+	case 19:	// chapter 7, location 2
+		_clues[15] |= 1;
+		if (playEventScene(2, 21, 2, 21) && _clues[15] == 7)
+			playScene(61);
+		break;
+	case 20:	// chapter 7, location 5 (the original checks scene 37 in the next chapter)
+		_clues[7] |= 2;
+		if (playEventScene(5, 43, 5, 37) && _clues[7] == 6)
+			playScene(55);
+		break;
+	case 21:	// chapters 7-8, location 6
+		playEventScene(6, 48, 6, 48);
+		break;
+	case 22:	// chapters 8-9, location 3
+		_clues[2] |= 7;
+		playEventScene(3, 31, 3, 31);
+		break;
+	case 23:	// chapters 8-9, location 4
+		_clues[7] |= 1;
+		if (playEventScene(4, 37, 4, 37)) {
+			if (_clues[7] == 5) {
+				playScene(56);
+			} else if (_clues[7] == 7) {
+				_clues[31] |= 6;
+				playScene(57);
+				playScene(53);
+				playScene(52);
+			}
+		}
+		break;
+	case 24:	// chapters 8-9, location 7
+		playEventScene(7, 50, 7, 50);
+		break;
+	default:
+		break;
+	}
+}
+
+void CondorGame::searchButton() {
+	// TODO (step 5): stop the autopilot
+	if (cancelAccuseMode())
+		return;
+
+	setWaitCursor();
+	freeScreens();
+
+	const int loc = _location;
+	if (kStoryTable[_chapter][loc]._suspects) {
+		// Somebody is there
+		if (_cellFlags[_chapter][loc] & (kCellSearched1 | kCellSearched2)) {
+			playScene(kSearchScenes[kSearch3 + loc]);
+		} else {
+			playScene(kSearchScenes[kSearch1 + loc]);
+			for (int c = 0; c < kChapters; ++c)
+				_cellFlags[c][loc] |= kCellSearched1;
+		}
+	} else if (_cellFlags[_chapter][loc] & kCellSearched2) {
+		playScene(kSearchScenes[kSearch3 + loc]);
+	} else {
+		playScene(kSearchScenes[kSearch2 + loc]);
+		if (loc == 7) {
+			playScene(kSceneDead);
+			showTitle();
+			return;
+		}
+		if (loc == 6) {
+			_clues[22] |= 6;
+			if (_clues[22] == 7)
+				playScene(60);
+		}
+		if (loc == 10) {
+			_clues[22] |= 2;
+			if (_clues[22] == 7)
+				playScene(60);
+		}
+		for (int c = 0; c < kChapters; ++c)
+			_cellFlags[c][loc] |= kCellSearched2;
+	}
+	showMain();
+}
+
+void CondorGame::timeButton() {
+	// TODO (step 5): stop the autopilot
+	if (cancelAccuseMode())
+		return;
+
+	// The time scenes are sound only: the map stays, then the music starts again
+	playScene(kTimeScenes[_chapter]);
+	refreshCursor();
+	startClock();
+	_vm->playCdTrack(_musicTrack);
+}
+
+void CondorGame::accuseButton() {
+	// TODO (step 5): stop the autopilot
+	if (cancelAccuseMode())
+		return;
+
+	// The clock stops while accusing
+	_accuseMode = true;
+	_vm->setCursor(kCursorA, kColorRed);
+	_vm->stopTimer();
+	_vm->playCdTrack(_musicTrack);
+}
+
+void CondorGame::helpButton() {
+	// TODO (step 5): stop the autopilot
+	if (cancelAccuseMode())
+		return;
+
+	setWaitCursor();
+	freeScreens();
+	playScene(kSceneHelp);
+	showMain();
+}
+
 void CondorGame::onGadgetClick(uint16 id) {
 	if (id >= kGadgetLocation1 && id < kGadgetLocation1 + kLocations) {
 		locationClick(id - kGadgetLocation1);
@@ -377,7 +715,25 @@ void CondorGame::onGadgetClick(uint16 id) {
 		break;
 
 	case kGadgetMainQuit:
-		quitToTitle();
+		// TODO (step 5): stop the autopilot
+		if (!cancelAccuseMode())
+			quitToTitle();
+		break;
+
+	case kGadgetSearch:
+		searchButton();
+		break;
+
+	case kGadgetTime:
+		timeButton();
+		break;
+
+	case kGadgetAccuse:
+		accuseButton();
+		break;
+
+	case kGadgetHelp:
+		helpButton();
 		break;
 
 	default:
@@ -432,8 +788,5 @@ void CondorGame::onGadgetEnter(uint16 id) {
 	}
 }
 
-void CondorGame::onTimerExpired() {
-	// TODO (step 3): story clock; (step 5): autopilot
-}
 
 } // End of namespace Tiger
