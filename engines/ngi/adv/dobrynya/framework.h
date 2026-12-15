@@ -25,13 +25,20 @@
 #include "common/array.h"
 #include "common/scummsys.h"
 
+#include "ngi/adv/popovich/framework.h"
+
 // Code of dobrynya.exe; names are those of its IDB
 
 namespace NGI {
 
+class AniObject;
+class BaseModalObject;
 class CObject;
 class Command;
+class GameVar;
 class Scene;
+struct Entrance;
+struct WinPreloadItem;
 
 namespace Dobrynya {
 
@@ -81,6 +88,11 @@ bool sceneObject_handleMessage2(SceneObject *object, int *depthSort, Command *cm
 int sceneHandler_forwardOnly(Command *cmd);
 // sceneCursorCallback_default (412910): no cursor of the scene
 int sceneCursorCallback_default(int *cursor, int objectId, CObject *arg3);
+
+// rand_range (4128D0): called as (low, high), the result is in about (low, high]
+int rand_range(int a1, int a2);
+// round_float (4504C0): rounds half down
+int round_float(float value);
 
 } // End of namespace Dobrynya
 
