@@ -76,8 +76,8 @@ Command *newSetFlags(int objectId, int copyId, int flag, bool messageNumZero) {
 // the target of the hero: the object takes the statics of the interaction for a while
 void targetPosition(const Interact *inter, VisibleObject *object, int &x, int &y) {
 	PicAniInfo info;
-
-	object->getPicAniInfo(info);
+	// a grid object has no state to keep, the base setPicAniInfo would warn
+	const bool kept = object->getPicAniInfo(info);
 
 	AniObject *ani = asAni(object);
 
@@ -89,7 +89,8 @@ void targetPosition(const Interact *inter, VisibleObject *object, int &x, int &y
 	x = inter->_heroOffsetX + object->pivotX();
 	y = Popovich::heroYOffset + inter->_heroOffsetY + object->pivotY();
 
-	object->setPicAniInfo(info);
+	if (kept)
+		object->setPicAniInfo(info);
 }
 
 // the command that runs the interaction when the walk is over
