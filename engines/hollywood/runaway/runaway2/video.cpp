@@ -84,7 +84,8 @@ bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
 	_screen.clear(0);
 	const Common::Point origin(0, kRunawayViewportTop);
 	for (uint i = 0; i < title.frameCount(); ++i) {
-		const bool wordBreak = chapterThree() ? (i == 1 || i == 8 || i == 12 || i == 14) :
+		const bool wordBreak = chapterTwo() ? (i == 2 || i == 9) :
+			chapterThree() ? (i == 1 || i == 8 || i == 12 || i == 14) :
 			chapterFour() ? (i == 2 || i == 4 || i == 7 || i == 12 || i == 16 || i == 19) :
 			i == 2 || (ending ? i == 4 : i == 9 || i == 11 || i == 14);
 		const uint32 start = _system->getMillis();

@@ -39,6 +39,8 @@ int MenuButtons::at(Common::Point mouse) {
 
 
 const char *RunawayEngine::itemName(byte id) const {
+	if (chapterTwo())
+		return chapterTwoItem(id);
 	if (chapterThree())
 		return chapterThreeItem(id);
 	if (chapterSix())
@@ -73,6 +75,8 @@ const char *RunawayEngine::itemName(byte id) const {
 }
 
 uint RunawayEngine::itemFrame(byte id) const {
+	if (chapterTwo())
+		return id - 1;
 	if (chapterThree())
 		return chapterThreeFrame(id);
 	if (chapterSix())
@@ -113,7 +117,9 @@ byte RunawayEngine::inventoryAt(Common::Point mouse) const {
 
 void RunawayEngine::combine(Item first, Item second) {
 	_selected = 0;
-	if (chapterThree())
+	if (chapterTwo())
+		combineChapterTwo(first, second);
+	else if (chapterThree())
 		combineChapterThree(first, second);
 	else if (chapterSix())
 		chapterSixItemResponse(chapterSixCombination(first, second).action);
@@ -160,7 +166,9 @@ void RunawayEngine::beginDialogue(uint variant) {
 		_available.resize(_room->topicCount);
 		for (uint i = 0; i < _room->topicCount; ++i)
 			_available[i] = _room->topics[i].available;
-		if (chapterThree())
+		if (chapterTwo())
+			beginChapterTwoDialogue(variant);
+		else if (chapterThree())
 			beginChapterThreeDialogue();
 		else if (chapterFour())
 			beginChapterFourDialogue(variant);
@@ -183,7 +191,10 @@ void RunawayEngine::listTopics() {
 			_choices.push_back(i);
 			Common::U32String text;
 			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !_room->topics[i].slot;
-			const uint row = _room->id == kBallRoom && _room->topics[i].slot != 9 ? 90 : doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
+			const bool notebook = _room->id == kMilitaryCamp && _room->topics[i].question != 8;
+			const bool names = _room->id == kBeachBar && (_page == 15 || _page == 24 || _page == 32 || _page == 40);
+			const uint row = notebook || (_room->id == kBallRoom && _room->topics[i].slot != 9) ? 90 :
+				_room->id == kKaiTalk || names ? 81 : doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
 			const int line = _audio.findLine(speechRoom() * 10000U + row * 1000 + _room->topics[i].question * 10);
 			if (line >= 0)
 				_audio.readLine(line, text);
@@ -198,7 +209,7 @@ void RunawayEngine::listTopics() {
 	for (Common::Rect &rect : _choiceRects)
 		rect.translate(0, kRunawayScreenHeight - 12 - height);
 	// Some one-shot submenus have no explicit way back to the main questions.
-	if (_choices.empty() && _page && (chapterFour() || chapterThree()) && !_demo) {
+	if (_choices.empty() && _page && (chapterTwo() || chapterFour() || chapterThree()) && !_demo) {
 		_page = 0;
 		listTopics();
 		return;
@@ -216,7 +227,9 @@ void RunawayEngine::chooseTopic(uint index) {
 	_dialogue = false;
 	if (topic.once)
 		_available[i] = false;
-	if (chapterThree())
+	if (chapterTwo())
+		chooseChapterTwoTopic(topic);
+	else if (chapterThree())
 		chooseChapterThreeTopic(topic);
 	else if (chapterFour())
 		chooseChapterFourTopic(topic);
@@ -259,7 +272,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	if (mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight) {
 		switch (MenuButtons::at(mouse)) {
 		case 0:
-			if (_room->id == kGlobe)
+			if (_room->id == kGlobe || _room->id == kIslandMap)
 				return;
 			_inventory = !_inventory;
 			_alternate = false;
@@ -280,6 +293,8 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 				showItem((Item)id);
 				sayGlobal(99 + id);
 				hideItem(false);
+			} else if (chapterTwo()) {
+				inspectChapterTwo((Item)id);
 			} else if (chapterThree()) {
 				inspectChapterThree((Item)id);
 			} else if (chapterFour()) {
@@ -358,7 +373,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
 	if (_room->id == kOutside && id == 2 && use && flag(kHoodOpen))
 		pattern = "CLOSE #";
-	if (!chapterFour()) {
+	if (!chapterTwo() && !chapterFour()) {
 		if (const char *caption = chapterThree() ? chapterThreeCaption(id, use) : chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;
 	}
@@ -413,7 +428,7 @@ void RunawayEngine::updateInventory() {
 	_portraitTick = _roomTime;
 	if (_portraitIdleStart) {
 		const uint frame = (_roomTime - _portraitIdleStart) / 60;
-		if (_portraitIdleBank == (portraitBank() + 2) && (frame == 3 || frame == 6))
+		if (_portraitIdleBank == chapterData().portrait + 2 && (frame == 3 || frame == 6))
 			_audio.playInventorySound(3 + randomVariant(3));
 		if (frame >= _portraitIdle.frameCount()) {
 			_portraitIdleStart = 0;
@@ -435,7 +450,7 @@ void RunawayEngine::updateInventory() {
 			_portraitDirection = 0;
 		}
 	} else if (!_portraitPose && _roomTime - _portraitRest >= 31000 && _mouse.y >= kRunawayViewportTop) {
-		const uint bank = (portraitBank() + 2) + 2 * randomVariant(3);
+		const uint bank = chapterData().portrait + 2 + 2 * randomVariant(3);
 		Common::File file;
 		if (bank != _portraitIdleBank && (!file.open("RESOURCE.000") || !_portraitIdle.loadInterface(file, bank))) {
 			_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 inventory animation");
@@ -456,7 +471,7 @@ void RunawayEngine::updateInventory() {
 }
 
 void RunawayEngine::drawInterface() {
-	_buttons.draw(_screen, _mouse, _system->getMillis(), _mouse.y < kRunawayViewportTop && _commands.empty() && _speechIndex < 0 && !_animation && !_dialogue);
+	_buttons.draw(_screen, _mouse, _system->getMillis(), _mouse.y < kRunawayViewportTop && _commands.empty() && _speechIndex < 0 && !_animation && !_dialogue, _room->id != kIslandMap);
 	if (_inventory) {
 		const Common::Point origin(0, kRunawayViewportTop);
 		if (_portraitIdleStart) {

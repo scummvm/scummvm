@@ -455,15 +455,9 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 	_effectsBank = "RESOURCE.S03";
 	switch (number) {
 	case 370: case 371: case 372: case 373: case 374: case 375: {
-		static const Face faces[] = {
-			{Common::Rect(120, 334, 305, 450), Common::Rect(227, 245, 298, 295), 36},
-			{Common::Rect(120, 296, 300, 450), Common::Rect(227, 245, 298, 295), 36},
-			{Common::Rect(340, 265, 550, 545), Common::Rect(460, 215, 535, 264), 36}
-		};
-		_poses = faces;
 		if (number == 370 && !_vm.playTitle(_vm._graphics[14], false))
 			return true;
-		if (!openMovie("C37.001") || !openFaces("C37.000"))
+		if (!openColonelMovie())
 			return false;
 		switch (number) {
 		case 370: return closeUp(39, 1, 1) && play(1, 39);

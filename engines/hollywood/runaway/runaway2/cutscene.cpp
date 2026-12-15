@@ -99,14 +99,13 @@ bool RunawayEngine::enterScene(uint entry) {
 		}
 		return shouldQuit() || loadRoom(1103);
 	case 3000: case 9030: {
-		// The bridge leads into the next chapter's conversation with Sushi.
 		_audio.stopRoomSound();
-		_done = true;
-		Cutscene scene(*this);
-		if (!scene.chat(9021) && !scene.skipped())
-			return false;
-		unlockChapter(2);
-		return true;
+		{
+			Cutscene scene(*this);
+			if (!scene.chat(9021) && !scene.skipped())
+				return false;
+		}
+		return shouldQuit() || loadRoom(3020);
 	}
 	case 5081: case 5840: case 5841: case 5820: case 5860: case 5821: {
 		_audio.stopRoomSound();
@@ -237,6 +236,17 @@ void RunawayEngine::Cutscene::ambient(uint track, byte volume) {
 
 void RunawayEngine::Cutscene::effect(uint sample, byte volume, bool loop) {
 	_audio.play(_effectsBank, sample, Audio::Mixer::kSFXSoundType, loop ? _loop : _effect, volume, loop);
+}
+
+bool RunawayEngine::Cutscene::openColonelMovie() {
+	// The interviews in chapters 2 and 3 use the same three camera angles.
+	static const Face faces[] = {
+		{Common::Rect(120, 334, 305, 450), Common::Rect(227, 245, 298, 295), 36},
+		{Common::Rect(120, 296, 300, 450), Common::Rect(227, 245, 298, 295), 36},
+		{Common::Rect(340, 265, 550, 545), Common::Rect(460, 215, 535, 264), 36}
+	};
+	_poses = faces;
+	return openMovie("C37.001") && openFaces("C37.000");
 }
 
 bool RunawayEngine::Cutscene::openMovie(const char *clip) {

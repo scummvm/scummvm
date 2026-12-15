@@ -39,6 +39,7 @@ public:
 	bool logos();
 	bool intro(uint entry);
 	bool chat(uint scene);
+	bool colonelReply(uint line);
 	bool chapterThreeMovie(uint number);
 	bool chapterFourMovie(uint number);
 	bool yachtMovie(uint number);
@@ -72,6 +73,7 @@ private:
 	void effect(uint sample, byte volume = 128, bool loop = false);
 
 	bool openMovie(const char *clip);
+	bool openColonelMovie();
 	bool openFaces(const char *clip, uint stride = 66);
 	bool play(uint first, uint last, const Cue *cues = nullptr, uint count = 0);
 	bool closeUp(uint frame, uint line, uint pose);

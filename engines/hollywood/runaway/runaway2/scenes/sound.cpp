@@ -44,6 +44,40 @@ void RunawayAudio::roomSound() {
 		background = 31;
 		break;
 
+	case kHighway: case kMilitaryCamp:
+		selectMusic(0, 5, false, 200);
+		background = 23;
+		secondary = 28;
+		secondLevel = 153;
+		break;
+	case kColonel:
+		selectMusic(5, 1, false, 200);
+		break;
+	case kBeach: case kIslandMap:
+		selectMusic(6, 6, false, 200);
+		background = 23;
+		secondary = 26;
+		secondLevel = 153;
+		break;
+	case kSurferCove: case kKnifeTalk: case kKaiTalk:
+		selectMusic(14, 1, false, 200);
+		background = 24;
+		level = 51;
+		break;
+	case kBeachBar:
+		selectMusic(18, 1, false, 200);
+		background = 23;
+		secondary = 26;
+		level = 51;
+		secondLevel = 76;
+		break;
+	case kMonkShack:
+		selectMusic(20, 1, false, 500);
+		background = 23;
+		secondary = 26;
+		level = secondLevel = 76;
+		break;
+
 	case kArrival: case kMonitor:
 		selectMusic(0, 0, true, 0);
 		break;
@@ -301,6 +335,14 @@ void RunawayAudio::playEffect(uint index) {
 		int16 x, y, z;
 		byte volume;
 	};
+	static const Source island[] = {
+		{126, 126, 1188, 0, 432, 100}, {128, 128, 640, 10, 400, 100},
+		{129, 134, 927, 0, 269, 100}, {139, 139, 393, 0, 326, 70},
+		{150, 153, 929, 0, 540, 60},
+		{155, 155, 929, 0, 540, 60}, {157, 157, 929, 0, 540, 60},
+		{166, 167, 512, 800, 300, 25},
+		{170, 172, 894, 0, 542, 60}, {173, 173, 894, 0, 542, 100}, {174, 178, 894, 0, 542, 60}
+	};
 	static const Source jungle[] = {
 		{22, 22, 520, 200, 400, 10}, {40, 40, 520, 200, 400, 100}, {41, 41, 520, 0, 400, 100},
 		{42, 42, 960, 0, 400, 100}, {43, 43, 1370, 0, 400, 50}, {44, 44, 0, 0, 885, 100},
@@ -385,7 +427,7 @@ void RunawayAudio::playEffect(uint index) {
 		const Source *sources;
 		uint count;
 	} banks[] = {
-		{nullptr, 0}, {jungle, ARRAYSIZE(jungle)}, {nullptr, 0}, {temple, ARRAYSIZE(temple)},
+		{nullptr, 0}, {jungle, ARRAYSIZE(jungle)}, {island, ARRAYSIZE(island)}, {temple, ARRAYSIZE(temple)},
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 

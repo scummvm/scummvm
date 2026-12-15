@@ -1,0 +1,235 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/engine.h"
+
+#include "common/system.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"HIGHWAY", {0, 590}, {0, 590}, 301, 302, 0, 0, 4, 4, nullptr},
+	{"HIGHWAY", {2163, 484}, {2163, 484}, 303, 304, 0, 0, 4, 4, nullptr},
+	{"MILITARY CAMP", {0, 0}, {430, 180}, 305, 306, 0, -1, 1, 4, nullptr},
+	{"LAKE", {0, 0}, {856, 155}, 307, 308, 0, 0, 1, 4, nullptr},
+	{"BILLBOARD", {0, 0}, {406, 342}, 321, 322, 0, 0, 1, 2, nullptr},
+	{"HUMMER", {0, 0}, {747, 313}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"TANK", {0, 0}, {1032, 259}, 311, 312, 0, 0, 1, 2, nullptr},
+	{"HUMMER", {0, 0}, {1278, 416}, 313, 314, 0, 0, 1, 2, nullptr},
+	{"MILITARY VEHICLES", {0, 0}, {1627, 300}, 315, 316, 0, 0, 1, 4, nullptr},
+	{"SOLDIER", {1188, 432}, {1278, 416}, 317, 318, 0, 1, 3, 3, nullptr},
+	{"POLE", {0, 0}, {340, 460}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {524, 423}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {734, 400}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {934, 394}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {1532, 398}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {1737, 422}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {1886, 409}, 319, 320, 0, 0, 1, 2, nullptr},
+	{"POLE", {0, 0}, {1990, 402}, 319, 320, 0, 0, 1, 2, nullptr}
+};
+
+const Response kResponses[] = {
+	{322, 22}
+};
+
+const Topic kTopics[] = {
+	{0, 0, 255, 0, 0, true, false},
+	{0, 1, 0, 2, 2, false, true},
+	{0, 2, 0, 3, 2, false, true},
+	{0, 3, 0, 4, 2, false, true},
+	{0, 4, 0, 5, 1, false, true},
+	{0, 5, 0, 6, 1, false, true},
+	{0, 6, 255, 7, 7, true, false}
+};
+
+bool performAction(RunawayEngine &vm, uint action) {
+	switch (action) {
+	case 301: vm.say(1, vm.flag(kVisitedBeach)); break;
+	case 302:
+		if (!vm.flag(kVisitedBeach)) {
+			vm.say(2, 1);
+		} else {
+			vm.say(2);
+			vm.approach(0, 590, 5);
+			vm.goTo(3160);
+		}
+		break;
+	case 303: vm.say(3, vm.flag(kVisitedBeach)); break;
+	case 304:
+		if (!vm.flag(kVisitedBeach))
+			vm.say(4);
+		vm.approach(2163, 484, 1);
+		vm.goTo(vm.flag(kVisitedBeach) ? 3160 : 3150);
+		break;
+	case 305: vm.say(5, vm.randomVariant(2)); break;
+	case 306:
+		if (vm.flag(kQuestionedSoldier)) {
+			vm.say(6, 2);
+			vm.approach(1188, 432, 1);
+			vm.say(6, 3);
+			vm.converse();
+		} else {
+			vm.say(6, vm.randomVariant(2));
+		}
+		break;
+	case 307: vm.say(7, vm.randomVariant(2)); break;
+	case 308: vm.say(8, vm.randomVariant(2)); break;
+	case 309: vm.say(9, vm.randomVariant(2)); break;
+	case 310: vm.say(10, vm.randomVariant(2)); break;
+	case 311: vm.say(11, vm.randomVariant(2)); break;
+	case 312: vm.say(12, vm.randomVariant(2)); break;
+	case 313: vm.say(13, vm.randomVariant(2)); break;
+	case 314: vm.say(14, vm.randomVariant(2)); break;
+	case 315: vm.say(15, vm.randomVariant(2)); break;
+	case 316:
+		vm.say(16);
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.say(16, 1);
+		vm.say(16, 2);
+		break;
+	case 317: vm.say(17, vm.randomVariant(2)); break;
+	case 318: vm.converse(); break;
+	case 319:
+		vm.say(19, vm.flag(kSawPoles) ? 1 + vm.randomVariant(4) : 0);
+		vm.setFlag(kSawPoles);
+		break;
+	case 320:
+		if (!vm.flag(kSawPoles)) {
+			vm.say(19);
+			vm.setFlag(kSawPoles);
+		}
+		vm.say(20, vm.randomVariant(5));
+		break;
+	case 321: vm.say(21, vm.randomVariant(2)); break;
+	default: return false;
+	}
+	return true;
+}
+
+} // End of anonymous namespace
+
+const Room kScene3020 = {
+	kHighway, 2164, 600, 53, {100, 0, 1040, 0},
+	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics), performAction
+};
+
+void RunawayEngine::enterHighway(uint entry) {
+	if (entry == 3020) {
+		_position = Common::Point(0, 599);
+		_facing = 1;
+		movie(51);
+		say(0);
+		effect(126);
+		approach(269, 512, 1);
+		reply(0, 2, 25);
+		say(0, 3);
+		reply(0, 4, 25);
+		animate(49, 0, 13);
+		animate(49, 14, 56, true);
+		say(0, 19);
+		say(0, 5);
+		panTo(360, 0, 1200);
+		reply(0, 6, 25);
+		say(0, 7);
+		reply(0, 8, 25);
+		animate(4, 55, 64);
+		reply(0, 1, 25);
+		panTo(100, 0, 1200);
+		animate(49, 67, 84);
+		approach(1188, 432, 1);
+		say(0, 9);
+		reply(0, 10, 25);
+		escortToCamp(true);
+	} else if (entry == 3021) {
+		_position = Common::Point(2163, 480);
+		_facing = 5;
+		approach(1865, 460, 5);
+	} else {
+		setFlag(kMetColonel);
+		_position = Common::Point(1241, 422);
+		_facing = 3;
+		approach(1323, 464, 3);
+		if (!flag(kSawHighway)) {
+			say(0, 16);
+			say(0, 17);
+			receive(kLittleDemon, 0, 18);
+			changeFlag(kSawHighway);
+		}
+	}
+}
+
+void RunawayEngine::escortToCamp(bool firstVisit) {
+	approach(1188, 432, 0);
+	if (firstVisit) {
+		animate(4, 65, 69);
+		animate(4, 70, 146, true);
+	} else {
+		animate(4, 147, 149);
+		animate(4, 150, 159, true);
+	}
+	reply(0, 11, 25);
+	if (firstVisit) {
+		reply(0, 12, 25);
+	} else {
+		animate(4, 73, 146);
+		reply(90, 1, 25);
+	}
+	reply(0, 13, 25);
+	reply(0, 15, 26);
+	approach(1125, 384, 7);
+	goTo(3190);
+}
+
+void RunawayEngine::drawHighway() {
+	const uint tick = _roomTime / 60;
+	static const byte scenery[] = {38, 40, 26, 28, 32, 44, 42, 34, 30, 36};
+	for (byte bank : scenery)
+		drawGraphic(bank, tick);
+	for (uint bank = 6; bank <= 24; bank += 2)
+		drawGraphic(bank, tick + bank);
+	const uint bank = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	uint soldier = bank == 4 ? frame : _npcFrame;
+	if (_npcSpeaking && _speechIndex >= 0 && _speechColor == 25 && soldier <= 64) {
+		const uint mouth = _audio.mouth(_system->getMillis() - _speechStart);
+		const uint pose = soldier == 64 ? 64 : soldier == 54 ? 54 : 0;
+		soldier = mouth ? (pose == 64 ? 177 : pose == 54 ? 168 : 159) + mouth : pose;
+	}
+	drawGraphic(4, soldier);
+	if (soldier >= 125 && soldier < 147)
+		drawGraphic(46);
+	if (bank == 49)
+		drawGraphic(49, frame);
+	else if (bank == 4 && _position.x == 269)
+		drawGraphic(49, 56);
+	else
+		drawBrian();
+	drawGraphic(47);
+	drawGraphic(48, 0, 50 - _camera.x / 2);
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

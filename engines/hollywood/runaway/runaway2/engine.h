@@ -115,6 +115,39 @@ private:
 	bool loadRoom(uint entry, bool restore = false);
 	void enterChapterOne(uint entry);
 	void chapterOneCues(uint first, uint last);
+	bool chapterTwo() const { return _room && _room->id >= kColonel && _room->id <= kMilitaryCamp; }
+	void enterChapterTwo(uint entry);
+	void drawChapterTwo();
+	void advanceChapterTwo();
+	void chapterTwoCues(uint first, uint last);
+	void beginChapterTwoDialogue(uint page);
+	void chooseChapterTwoTopic(const Topic &topic);
+	void enterHighway(uint entry);
+	void escortToCamp(bool firstVisit);
+	void drawHighway();
+	void enterMilitaryCamp(uint entry);
+	void leaveMilitaryCamp();
+	void drawMilitaryCamp();
+	void enterColonel();
+	void drawColonel();
+	bool playChapterTwoMovie(uint number);
+	void enterBeach(uint entry);
+	void drawBeach();
+	void enterBeachBar(uint entry);
+	void drawBeachBar();
+	void enterMonkShack();
+	void drawMonkShack();
+	void enterSurferCove(uint entry);
+	void drawSurferCove();
+	void talkToColonel(const Topic &topic);
+	void talkToLokelani(const Topic &topic);
+	void talkToMonk(const Topic &topic);
+	void talkToSurfers(const Topic &topic);
+	void inspectChapterTwo(Item item);
+	void combineChapterTwo(Item first, Item second);
+	byte chapterTwoHotspot(byte id) const;
+	const char *chapterTwoItem(byte id) const;
+	void drawIslandMap();
 	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
 	void enterChapterThree(uint entry);
 	void drawChapterThree();
@@ -308,8 +341,13 @@ private:
 	uint chapterOneFrame(byte id) const;
 	void inspectChapterOne(Item item);
 	void combineChapterOne(Item first, Item second);
+	struct ChapterData {
+		char group;
+		uint cursors, bag, portrait, icons, closeUp;
+	};
+	byte chapterNumber() const;
+	const ChapterData &chapterData() const;
 	bool loadUI();
-	uint portraitBank() const { return chapterThree() ? 208 : chapterFour() ? 184 : chapterSix() ? 248 : chapterFive() ? 232 : 168; }
 	bool loadGraphics();
 	void enter(uint entry);
 	bool canWalkInRoom() const;

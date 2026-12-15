@@ -49,17 +49,35 @@ bool RunawayEngine::hasFeature(EngineFeature feature) const {
 		feature == kSupportsSavingDuringRuntime || feature == kSupportsLoadingDuringRuntime;
 }
 
+byte RunawayEngine::chapterNumber() const {
+	return chapterTwo() ? 2 : chapterThree() ? 3 : chapterFour() ? 4 : chapterFive() ? 5 : chapterSix() ? 6 : 1;
+}
+
+const RunawayEngine::ChapterData &RunawayEngine::chapterData() const {
+	// The archive letters and the interface banks in RESOURCE.000 use different chapter orders.
+	static const ChapterData chapters[] = {
+		{'A', 112, 140, 168, 176, 180},
+		{'C', 113, 141, 168, 204, 200},
+		{'G', 115, 142, 208, 216, 220},
+		{'B', 114, 143, 184, 192, 196},
+		{'D', 116, 144, 232, 240, 244},
+		{'E', 117, 145, 248, 256, 260}
+	};
+	return chapters[chapterNumber() - 1];
+}
+
 bool RunawayEngine::loadUI() {
+	const ChapterData &data = chapterData();
 	Common::File file;
 	Common::Array<byte> pixels, metrics;
 	if (!file.open("RESOURCE.000") || !file.seek(20) || file.readUint32LE() != 312 * 4 ||
 			!readRunawayIndexedChunk(file, 24, 312, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 312, 126, metrics) ||
 			!_font.loadTurtleDemo(Common::move(pixels), metrics) ||
-			!readRunawayIndexedChunk(file, 24, 312, chapterThree() ? 115 : chapterFour() ? 114 : chapterSix() ? 117 : chapterFive() ? 116 : 112, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
-			!readRunawayIndexedChunk(file, 24, 312, chapterThree() ? 142 : chapterFour() ? 143 : chapterSix() ? 145 : chapterFive() ? 144 : 140, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
+			!readRunawayIndexedChunk(file, 24, 312, data.cursors, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
+			!readRunawayIndexedChunk(file, 24, 312, data.bag, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;
-	if (!_icons.loadInterface(file, portraitBank() + 8) || !_portrait.loadInterface(file, portraitBank()) || !_buttons.load(file))
+	if (!_icons.loadInterface(file, data.icons) || !_portrait.loadInterface(file, data.portrait) || !_buttons.load(file))
 		return false;
 	_cursor.create(60, 60, _screen.format);
 	return true;
@@ -141,7 +159,7 @@ Common::Error RunawayEngine::run() {
 					click(_mouse, true);
 					break;
 				case kToggleInventory:
-					if (canSaveGameStateCurrently() && _room->id != kGlobe) {
+					if (canSaveGameStateCurrently() && _room->id != kGlobe && _room->id != kIslandMap) {
 						_inventory = !_inventory;
 						_alternate = false;
 					}
@@ -150,7 +168,13 @@ Common::Error RunawayEngine::run() {
 					_menuRequested = true;
 					break;
 				case kCancelAction:
-					if (!chapterThree() && !chapterFour() && !chapterSix() && !chapterFive() && !flag(kEnteredPlane)) {
+					if (_entry == 3020 || (_entry == 3190 && !flag(kVisitedCamp) && !_dialogue)) {
+						_commands.clear();
+						if (!loadRoom(3191))
+							_error = Common::Error(Common::kReadingFailed, "Cannot load the military camp");
+						break;
+					}
+					if (chapterNumber() == 1 && !flag(kEnteredPlane)) {
 						skipChapterOneIntro();
 						break;
 					}
@@ -189,6 +213,8 @@ Common::Error RunawayEngine::run() {
 }
 
 uint RunawayEngine::speechRoom() const {
+	if (_room->id == kKnifeTalk || _room->id == kKaiTalk)
+		return kSurferCove;
 	if (_room->id == kOConnor)
 		return kHummers;
 	if (_room->id == kEscape)
@@ -315,6 +341,8 @@ void RunawayEngine::advanceSpeech() {
 void RunawayEngine::animationCues(uint first, uint last) {
 	if (_room->id == kLookout)
 		wazowskiCues(first, last);
+	else if (chapterTwo() && !_reverseAnimation)
+		chapterTwoCues(first, last);
 	else if (chapterThree() && !_reverseAnimation)
 		chapterThreeCues(first, last);
 	else if (chapterFour() && !_reverseAnimation)
@@ -453,7 +481,7 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kShowItem: {
 			Common::File file;
-			if (!_itemZoom.frameCount() && (!file.open("RESOURCE.000") || !_itemZoom.loadInterface(file, portraitBank() + 12))) {
+			if (!_itemZoom.frameCount() && (!file.open("RESOURCE.000") || !_itemZoom.loadInterface(file, chapterData().closeUp))) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 inventory close-up");
 				return;
 			}
@@ -510,6 +538,11 @@ void RunawayEngine::nextCommand() {
 			_animationTick = _system->getMillis();
 			return;
 		case kEnter:
+			// Some destinations beyond the beach and the cove still lack room scripts.
+			if (chapterTwo() && cmd.value > 3000 && cmd.value < 4000 && !findRoom(cmd.value, _demo)) {
+				_system->displayMessageOnOSD(Common::U32String::format("Runaway 2 scene %u is not implemented yet", cmd.value));
+				break;
+			}
 			if (!enterScene(cmd.value)) {
 				_error = Common::Error(Common::kReadingFailed, Common::String::format("Cannot load Runaway 2 scene %u", cmd.value));
 				return;
@@ -517,13 +550,14 @@ void RunawayEngine::nextCommand() {
 			break;
 		case kMovie:
 			_inMovie = true;
-			if (!(chapterThree() ? playChapterThreeMovie(cmd.value) : chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) :
+			if (!(chapterTwo() ? playChapterTwoMovie(cmd.value) : chapterThree() ? playChapterThreeMovie(cmd.value) :
+					chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) :
 					chapterFour() && !_demo ? playChapterFourMovie(cmd.value) : playMovie(cmd.value)))
 				_error = Common::Error(Common::kReadingFailed, "Cannot play a Runaway 2 movie");
 			_inMovie = false;
 			_lastTick = _system->getMillis();
 			// Apply the scene change or pose following a cutscene before drawing again.
-			if (chapterThree() && _error.getCode() == Common::kNoError)
+			if ((chapterTwo() || chapterThree()) && _error.getCode() == Common::kNoError)
 				break;
 			return;
 		case kDialogue:
@@ -575,6 +609,10 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		_roomAnimTick -= interval;
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)
 			_npcTalking = false;
+		if (chapterTwo()) {
+			advanceChapterTwo();
+			continue;
+		}
 		if (chapterThree()) {
 			advanceChapterThree();
 			continue;

@@ -263,6 +263,7 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene.o \
 	runaway/runaway2/scenes/sound.o \
 	runaway/runaway2/scenes/chapter1.o \
+	runaway/runaway2/scenes/chapter2.o \
 	runaway/runaway2/scenes/chapter3.o \
 	runaway/runaway2/scenes/chapter4.o \
 	runaway/runaway2/scenes/chapter5.o \
@@ -280,6 +281,13 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene2070.o \
 	runaway/runaway2/scenes/scene2080.o \
 	runaway/runaway2/scenes/scene2090.o \
+	runaway/runaway2/scenes/scene3010.o \
+	runaway/runaway2/scenes/scene3020.o \
+	runaway/runaway2/scenes/scene3030.o \
+	runaway/runaway2/scenes/scene3040.o \
+	runaway/runaway2/scenes/scene3050.o \
+	runaway/runaway2/scenes/scene3150.o \
+	runaway/runaway2/scenes/scene3190.o \
 	runaway/runaway2/scenes/scene4080.o \
 	runaway/runaway2/scenes/scene4090.o \
 	runaway/runaway2/scenes/scene4100.o \

@@ -1,0 +1,414 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/engine.h"
+
+#include "common/system.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"SHACK", {578, 427}, {655, 400}, 301, 302, 0, 0, 1, 4, nullptr},
+	{"PATH", {413, 328}, {470, 270}, 303, 304, 0, 3, 4, 4, nullptr},
+	{"SAND TURTLE", {584, 580}, {460, 580}, 305, 306, 0, 0, 1, 2, nullptr},
+	{"KNIFE", {272, 441}, {360, 420}, 307, 308, 0, 1, 1, 3, nullptr},
+	{"KAI", {1044, 432}, {990, 410}, 309, 310, 0, -1, 1, 3, nullptr},
+	{"MOTORBOAT", {0, 394}, {0, 394}, 311, 312, 0, -1, 1, 4, nullptr},
+	{"PLASTIC BOTTLE", {679, 423}, {680, 412}, 313, 314, -1, 1, 1, 2, nullptr},
+	{"SHARK TEETH", {0, 0}, {640, 140}, 315, 316, 0, 0, 1, 2, nullptr},
+	{"HAMMOCK", {0, 0}, {970, 410}, 317, 318, 0, 0, 1, 2, nullptr},
+	{"PIECE OF ROPE", {570, 396}, {575, 385}, 319, 320, -1, 0, 1, 2, nullptr},
+	{"SURFBOARD", {0, 0}, {770, 415}, 328, 329, 0, 0, 1, 2, nullptr}
+};
+
+const ItemAction kItems[] = {
+	{kMetalDetector, 3, 321, nullptr},
+	{kTurtleShell, 3, 327, nullptr},
+	{kLittleDemon, 4, 330, nullptr},
+	{kPignonPhoto, 4, 325, nullptr},
+	{kBeerBottle, 4, 326, nullptr},
+	{kSouvenir, 4, 325, nullptr},
+	{kCoordinates, 4, 331, nullptr},
+	{kDoctoredPhoto, 4, 325, nullptr},
+	{kPignonPhoto, 5, 325, nullptr},
+	{kAolani, 5, 333, nullptr},
+	{kBeerBottle, 5, 326, nullptr},
+	{kSouvenir, 5, 325, nullptr},
+	{kBogusLeg, 5, 322, nullptr},
+	{kCoordinates, 5, 324, nullptr},
+	{kGPS, 5, 323, nullptr},
+	{kDoctoredPhoto, 5, 325, nullptr},
+	{kMetalDetector, 8, 332, nullptr},
+	{kSteelCable, 8, 332, nullptr},
+	{kToolBox, 8, 332, nullptr}
+};
+
+const Response kResponses[] = {
+	{324, 24}, {326, 26}, {327, 27}, {330, 28}, {331, 29}
+};
+
+bool performAction(RunawayEngine &vm, uint action) {
+	switch (action) {
+	case 301: vm.say(1, vm.flag(kMetKnife)); break;
+	case 302: vm.say(2, vm.randomVariant(2)); break;
+	case 303: vm.say(3, vm.randomVariant(2)); break;
+	case 304:
+		vm.approach(413, 328, 0);
+		vm.goTo(3160);
+		break;
+	case 305: vm.say(5, vm.flag(kDugTurtle) ? 2 : vm.randomVariant(2)); break;
+	case 306: vm.say(6, vm.randomVariant(2)); break;
+	case 307: vm.say(7, vm.randomVariant(2)); break;
+	case 308:
+		vm.say(80, vm.flag(kMetKnife) ? 10 : 0);
+		vm.goTo(3060);
+		break;
+	case 309: vm.say(9, vm.randomVariant(2)); break;
+	case 310:
+		if (!vm.flag(kMetKai))
+			vm.say(10);
+		vm.approach(1044, 432, 7);
+		vm.goTo(3067);
+		break;
+	case 311:
+		vm.say(11, vm.flag(kSawMotorboat) ? 1 + vm.randomVariant(2) : 0);
+		vm.setFlag(kSawMotorboat);
+		break;
+	case 312:
+		if (!vm.flag(kSawMotorboat)) {
+			vm.say(11);
+			vm.setFlag(kSawMotorboat);
+		}
+		vm.say(12);
+		vm.goTo(3130);
+		break;
+	case 313:
+		vm.approach(679, 423, 0);
+		vm.say(13);
+		vm.setFlag(kSawPlasticBottle);
+		break;
+	case 314:
+		if (!vm.flag(kSawPlasticBottle))
+			vm.say(13);
+		vm.reach(4, 0);
+		vm.changeFlag(kTookTalc);
+		vm.receive(kTalc, 14, 0);
+		break;
+	case 315: vm.say(15, vm.randomVariant(3)); break;
+	case 316: vm.say(16, vm.randomVariant(2)); break;
+	case 317: vm.say(17, vm.randomVariant(2)); break;
+	case 318: vm.say(18, vm.randomVariant(2)); break;
+	case 319:
+		vm.approach(570, 396, 0);
+		vm.say(19);
+		break;
+	case 320:
+		vm.say(20);
+		vm.approach(570, 396, 0);
+		vm.reach(4, 0);
+		vm.changeFlag(kTookRope);
+		vm.receive(kRope, 20, 1);
+		break;
+	case 321:
+		vm.say(21, 1);
+		vm.approach(584, 580, 7);
+		vm.animate(24, 0, 215);
+		vm.changeFlag(kDugTurtle);
+		vm.receive(kBogusLeg, 21, 5);
+		vm.setPosition(584, 580, 4);
+		vm.say(21, 6);
+		break;
+	case 322: vm.say(22, 2); break;
+	case 323: vm.say(23, vm.flag(kAskedHut)); break;
+	case 325: vm.say(25); break;
+	case 328: vm.say(31, vm.randomVariant(2)); break;
+	case 329: vm.say(32, vm.randomVariant(2)); break;
+	case 332: vm.sayGlobal(1); break;
+	case 333:
+		vm.say(30);
+		vm.approach(1044, 432, 7);
+		vm.goTo(3065);
+		break;
+	default: return false;
+	}
+	return true;
+}
+
+const Topic kKnifeTopics[] = {
+	{0, 0, 0, 15, 15, true, true},
+	{0, 1, 10, 17, 17, true, true},
+	{0, 2, 0, 18, 18, true, true},
+	{0, 3, 0, 19, 19, false, true},
+	{0, 4, 0, 20, 20, false, true},
+	{0, 5, 11, 22, 22, true, true},
+	{0, 6, 255, 23, 23, true, false},
+	{10, 0, 10, 30, 30, true, true},
+	{10, 1, 20, 31, 31, true, true},
+	{10, 2, 10, 32, 32, false, true},
+	{10, 3, 0, 34, 34, true, false},
+	{11, 0, 11, 40, 40, true, true},
+	{11, 1, 11, 41, 41, true, true},
+	{11, 2, 11, 42, 42, true, true},
+	{11, 3, 11, 43, 43, true, true},
+	{11, 4, 0, 44, 44, true, false},
+	{20, 0, 20, 50, 50, true, true},
+	{20, 1, 20, 53, 53, true, true},
+	{20, 2, 20, 55, 55, true, true},
+	{20, 3, 10, 56, 56, true, false}
+};
+
+const Topic kKaiTopics[] = {
+	{0, 0, 0, 15, 15, true, true},
+	{0, 1, 10, 16, 16, true, true},
+	{0, 2, 10, 17, 17, false, true},
+	{0, 3, 11, 18, 18, false, true},
+	{0, 4, 0, 19, 19, false, true},
+	{0, 5, 0, 21, 21, false, true},
+	{0, 6, 0, 22, 22, false, true},
+	{0, 7, 0, 26, 26, true, true},
+	{0, 8, 255, 32, 32, true, false},
+	{10, 0, 10, 40, 40, true, true},
+	{10, 1, 10, 41, 41, true, true},
+	{10, 2, 0, 43, 255, true, false},
+	{11, 0, 11, 50, 50, true, true},
+	{11, 1, 11, 51, 51, true, true},
+	{11, 2, 11, 52, 52, true, true},
+	{11, 3, 11, 53, 53, true, true},
+	{11, 4, 0, 56, 56, true, false}
+};
+
+} // End of anonymous namespace
+
+const Room kScene3050 = {
+	kSurferCove, 1124, 728, 29, {100, 0, 100, 128},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0, performAction
+};
+
+const Room kScene3060 = {
+	kKnifeTalk, 1024, 600, 9, {0, 0, 0, 0},
+	nullptr, 0, nullptr, 0, nullptr, 0,
+	kKnifeTopics, ARRAYSIZE(kKnifeTopics), nullptr
+};
+
+const Room kScene3065 = {
+	kKaiTalk, 1024, 600, 9, {0, 0, 0, 0},
+	nullptr, 0, nullptr, 0, nullptr, 0,
+	kKaiTopics, ARRAYSIZE(kKaiTopics), nullptr
+};
+
+void RunawayEngine::enterSurferCove(uint entry) {
+	_facing = 5;
+	setFlag(kVisitedSurfers);
+	switch (entry) {
+	case 3050:
+		_position = Common::Point(584, 580);
+		break;
+	case 3051:
+		if (!flag(kMetKnife)) {
+			_position = Common::Point(526, 242);
+			approach(481, 249, 4);
+			say(0);
+			approach(272, 441, 1);
+			say(80);
+			goTo(3060);
+		} else {
+			_position = Common::Point(413, 328);
+			_facing = 4;
+			approach(580, 460, 3);
+		}
+		break;
+	case 3052:
+		_position = Common::Point(0, 394);
+		_facing = 3;
+		approach(260, 480, 3);
+		break;
+	case 3053:
+		_position = Common::Point(578, 427);
+		break;
+	case 3054:
+		_position = Common::Point(272, 441);
+		_facing = 1;
+		break;
+	case 3055:
+		_position = Common::Point(1044, 432);
+		_facing = 7;
+		if (flag(kBorrowedAolani) && !flag(kAskedHut)) {
+			approach(995, 525, 4);
+			say(30, 10);
+			changeFlag(kAskedHut);
+		}
+		break;
+	case 3060:
+		_position = Common::Point(283, 490);
+		_facing = 1;
+		if (flag(kMetKnife)) {
+			reply(90, 10, 31);
+		} else {
+			reply(90, 0, 31);
+			for (uint i = 1; i <= 9; ++i) {
+				say(80, i);
+				if (i == 3)
+					reply(70, 3, 33);
+				reply(90, i, 31);
+			}
+		}
+		converse();
+		break;
+	case 3065: case 3067:
+		_position = Common::Point(890, 469);
+		_facing = 7;
+		if (entry == 3065) {
+			for (uint i = 1; i <= 7; i += 2) {
+				say(30, i);
+				reply(30, i + 1, 33);
+			}
+			reply(30, 9, 33);
+			goTo(3055);
+		} else {
+			if (!flag(kMetKai)) {
+				for (uint i = 0; i <= 6; ++i) {
+					say(81, i);
+					reply(91, i, 33);
+				}
+			} else {
+				say(81, 7);
+				reply(91, 7, 33);
+			}
+			converse();
+		}
+		break;
+	}
+}
+
+void RunawayEngine::talkToSurfers(const Topic &topic) {
+	if (_room->id == kKnifeTalk) {
+		say(80, topic.question);
+		const bool repeat = topic.question == 15 && flag(kAskedKnife) && randomVariant(4);
+		reply(90, repeat ? 16 : topic.answer, 31);
+		switch (topic.question) {
+		case 15:
+			setFlag(kAskedKnife);
+			break;
+		case 23:
+			if (!flag(kMetKnife))
+				reply(90, 24, 31);
+			changeFlag(kMetKnife);
+			goTo(3054);
+			break;
+		case 32: case 53:
+			say(80, topic.question + 1);
+			reply(90, topic.answer + 1, 31);
+			break;
+		case 50:
+			setFlag(kAskedMotorboat);
+			break;
+		default:
+			break;
+		}
+	} else {
+		say(81, topic.question);
+		if (topic.answer != 255)
+			reply(91, topic.answer, 33);
+		switch (topic.question) {
+		case 16:
+			setFlag(kAskedKai);
+			break;
+		case 26:
+			for (uint i = 26; i <= 30; ++i) {
+				reply(71, i, 31);
+				reply(91, i + 1, 33);
+			}
+			break;
+		case 32:
+			changeFlag(kMetKai);
+			goTo(3055);
+			break;
+		case 41:
+			say(81, 42);
+			reply(91, 42, 33);
+			break;
+		case 53:
+			say(81, 54);
+			reply(91, 54, 33);
+			say(81, 55);
+			reply(91, 55, 33);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+void RunawayEngine::drawSurferCove() {
+	const uint tick = _roomTime / 60;
+	if (_room->id == kKnifeTalk || _room->id == kKaiTalk) {
+		if (flag(kTookRope))
+			drawGraphic(3);
+		if (flag(kTookTalc))
+			drawGraphic(4);
+		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+		if (_room->id == kKnifeTalk) {
+			drawGraphic(5);
+			drawGraphic(7, 11 + (_npcSpeaking && _speechColor == 31 ? mouth : 0));
+			drawBrian();
+		} else {
+			drawGraphic(5, 48 + (_npcSpeaking && _speechColor == 33 ? mouth : 0));
+			drawGraphic(7, 6 + (!_npcSpeaking ? mouth : 0));
+		}
+		return;
+	}
+
+	const bool inFront = _position.y > 410;
+	if (flag(kTookTalc))
+		drawGraphic(19);
+	if (flag(kTookRope))
+		drawGraphic(20);
+	if (inFront) {
+		drawGraphic(9, 0);
+		drawGraphic(7, _npcFrame);
+	}
+	drawGraphic(5, 1 + tick % 33);
+	drawGraphic(21, 0);
+	drawGraphic(23);
+	const uint bank = _animation ? _animation : _heldAnimation;
+	if (bank == 11 || bank == 13 || bank == 24)
+		drawGraphic(bank, _animation ? _animationFrame : _heldFrame);
+	else
+		drawBrian();
+	if (_position.y < 270)
+		drawGraphic(18);
+	if (!inFront) {
+		drawGraphic(9, 0);
+		drawGraphic(7, _npcFrame);
+	}
+	drawGraphic(15, tick);
+	drawGraphic(4, 0, 0, 64 - _camera.y / 2);
+	if (walkZone(_position) == 16)
+		drawGraphic(26);
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood
