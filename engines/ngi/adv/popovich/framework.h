@@ -354,8 +354,9 @@ WinPreloadItem PreloadItem_createFromXml(GameVar *node); // 4563B0
 void InteractionController_loadXml(GameVar *node, InteractionController *controller); // 456400
 void Inventory_loadXml(GameVar *node, Inventory2 *inventory); // 456590
 
-// heroYOffset (47C218): the hero is this many pixels above the scene y in the grid space
-const int heroYOffset = 80;
+// heroYOffset (47C218, dobrynya 491F00): the hero is this many pixels above the scene y
+// in the grid space; dobrynya sets it to the nClickOffsetY of the grid it attaches an ani to
+extern int heroYOffset;
 
 // CInputController, 0x8C bytes (IDB names CursorController_*), on the engine's CursorController
 // Offsets in the comments are those of the original
@@ -468,9 +469,17 @@ public:
 	int _cols; // +60
 	int _rows; // +64
 	AniHandler _aniHandler; // +72
+	int _clickOffsetY = 0; // dobrynya +72: nClickOffsetY
 
-	// 449940
-	MctlGrid(int width = 800, int height = 600);
+	// the position of the ani in the grid (dobrynya reads getPos, vtable +48)
+	virtual Common::Point aniPos(AniObject *ani) const;
+	// MctlGrid_startMove (44D3C0): dobrynya runs the queue only for an enabled controller
+	virtual bool runsQueues() const { return true; }
+	// the dobrynya makeQueue (44D520) does not shift the target to the bottom of the grid
+	virtual bool shiftsTargetToGrid() const { return true; }
+
+	// 449940; the cell size is a parameter of the dobrynya constructor (44CF20)
+	MctlGrid(int width = 800, int height = 600, int cellWidth = 20, int cellHeight = 20);
 	~MctlGrid() override;
 
 	// 449CF0
@@ -486,20 +495,21 @@ public:
 
 	// 449B00
 	Common::Point getSizePx() const;
-	// 449B20
-	void setGridSize(int width, int height);
-	// 44A6B0
-	MessageQueue *makePathQueue(const GridPathInfo &info);
-	// 44A800
-	MessageQueue *makeSegmentQueue(int objIndex, int fromX, int fromY, int toX, int toY, int dir, int endDir);
+	// 449B20 (vtable +88 in dobrynya)
+	virtual void setGridSize(int width, int height);
+	// 44A6B0 (dobrynya 44DC90, vtable +116)
+	virtual MessageQueue *makePathQueue(const GridPathInfo &info);
+	// 44A800 (dobrynya 44DDF0, vtable +112)
+	// info, prevIndex and index are the extra arguments of the dobrynya perspective grid (454920)
+	virtual MessageQueue *makeSegmentQueue(int objIndex, int fromX, int fromY, int toX, int toY, int dir, int endDir, const GridPathInfo *info = nullptr, int prevIndex = 0, int index = 0);
 	// 44AB10
 	int getObjIndex(int objectId) const;
 	// 44AB40
 	static int fillData(AniObject *ani, AniRecord &record);
 	// 44ABB0
 	void clearCells();
-	// 44AD10
-	void setCellSize(int width, int height);
+	// 44AD10 (vtable +92 in dobrynya)
+	virtual void setCellSize(int width, int height);
 	// 44AD50
 	int setCell(int x, int y, int value);
 	// 44AD90
@@ -512,8 +522,8 @@ public:
 	Common::Point lineStepCell(int x1, int y1, int x2, int y2) const;
 	// 44B8C0
 	void buildSearchTable();
-	// 44BB10
-	Common::Point pointToCell(int x, int y) const;
+	// 44BB10 (vtable +96 in dobrynya)
+	virtual Common::Point pointToCell(int x, int y) const;
 	// 44BC00
 	int getDirByStatics(int index, int staticsId) const;
 	// 44BC30
@@ -528,15 +538,15 @@ public:
 	static int getDirection(int x1, int y1, int x2, int y2);
 	// 44BEA0
 	int isSameOrNeighbourCell(int x1, int y1, int x2, int y2) const;
-	// 44BF20
-	void buildPathPoints(int startX, int startY, int targetX, int targetY, int flag, Common::Array<GridPathPoint> &points,
+	// 44BF20 (vtable +108 in dobrynya)
+	virtual void buildPathPoints(int startX, int startY, int targetX, int targetY, int flag, Common::Array<GridPathPoint> &points,
 		const Common::Array<GridPathPoint> &cellPath);
 	// 44C2B0
 	Common::Point snapToCell(int x, int y, int col, int row) const;
 	// 44C670
 	void shiftCells(int rows);
-	// 44C750: nCellX, nCellY, gridX, gridY and the CELLS, ANIDESC children
-	int loadXml(GameVar *var);
+	// 44C750: nCellX, nCellY, gridX, gridY and the CELLS, ANIDESC children (dobrynya 44FDE0)
+	virtual int loadXml(GameVar *var);
 	// 44C850: ANIDESC with 8 MOVEMENTDIR children
 	int loadAniDesc(GameVar *var);
 };

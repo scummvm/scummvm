@@ -32,6 +32,8 @@ namespace NGI {
 
 namespace Popovich {
 
+int heroYOffset = 80;
+
 namespace {
 
 // 4809E0: the offsets of the 8 directions N, E, S, W, NW, NE, SE, SW (written by the constructor)
@@ -87,9 +89,14 @@ int staticsIdOf(AniObject *ani) {
 
 } // End of anonymous namespace
 
+// the position of the ani in the grid
+Common::Point MctlGrid::aniPos(AniObject *ani) const {
+	return Common::Point(ani->pivotX(), ani->pivotY());
+}
+
 // MctlGrid_ctor (449940)
-MctlGrid::MctlGrid(int width, int height) : _cellWidth(0), _cellHeight(0), _cols(0), _rows(0) {
-	setCellSize(20, 20);
+MctlGrid::MctlGrid(int width, int height, int cellWidth, int cellHeight) : _cellWidth(0), _cellHeight(0), _cols(0), _rows(0) {
+	setCellSize(cellWidth, cellHeight);
 	setGridSize(width, height);
 	clearCells();
 }
@@ -204,7 +211,7 @@ MessageQueue *MctlGrid::startMove(AniObject *ani, float x, float y, int fuzzyMat
 		}
 	}
 
-	if (!mq->run(ani)) {
+	if (runsQueues() && !mq->run(ani)) {
 		delete mq;
 
 		return nullptr;
@@ -223,11 +230,11 @@ MessageQueue *MctlGrid::makeQueue(AniObject *ani, float x, float y, int fuzzyMat
 	if (getCell(cell.x, cell.y) != 0)
 		return nullptr;
 
-	int posX = ani->pivotX();
-	int posY = heroYOffset + ani->pivotY();
+	int posX = aniPos(ani).x;
+	int posY = heroYOffset + aniPos(ani).y;
 	const int gridHeight = _rows * _cellHeight;
 
-	if (posY > gridHeight) {
+	if (shiftsTargetToGrid() && posY > gridHeight) {
 		posY = gridHeight;
 
 		int movementX = ani->pivotX();
@@ -321,8 +328,8 @@ MessageQueue *MctlGrid::makeQueue(AniObject *ani, float x, float y, int fuzzyMat
 			return nullptr;
 	}
 
-	const int startX = ani->pivotX();
-	const int startY = heroYOffset + ani->pivotY();
+	const int startX = aniPos(ani).x;
+	const int startY = heroYOffset + aniPos(ani).y;
 
 	if (startX == targetX && startY == targetY) {
 		// already there: the statics and the position
@@ -338,7 +345,7 @@ MessageQueue *MctlGrid::makeQueue(AniObject *ani, float x, float y, int fuzzyMat
 		cmd->_excFlags |= 3;
 		mq->addCommandToEnd(cmd);
 
-		cmd = new Command(info.objectId, kCmdShow, -1, ani->pivotX(), ani->pivotY(), 0, 1, 0, 0, 0);
+		cmd = new Command(info.objectId, kCmdShow, -1, aniPos(ani).x, aniPos(ani).y, 0, 1, 0, 0, 0);
 		cmd->_z = -1;
 		cmd->_param = info.copyId;
 		cmd->_excFlags |= 3;
@@ -356,7 +363,7 @@ MessageQueue *MctlGrid::makeQueue(AniObject *ani, float x, float y, int fuzzyMat
 
 	if (result != 0) {
 		if (result == 2)
-			ani->setPos(ani->pivotX(), ani->pivotY());
+			ani->setPos(aniPos(ani).x, aniPos(ani).y);
 
 		return nullptr;
 	}
@@ -410,7 +417,7 @@ MessageQueue *MctlGrid::makePathQueue(const GridPathInfo &info) {
 		if (prev._dir == point._dir && i != count - 1)
 			continue;
 
-		MessageQueue *segment = makeSegmentQueue(info._objIndex, fromX, fromY, point._x, point._y, prev._dir, point._dir);
+		MessageQueue *segment = makeSegmentQueue(info._objIndex, fromX, fromY, point._x, point._y, prev._dir, point._dir, &info, 0, 0);
 
 		if (!segment) {
 			delete mq;
@@ -429,7 +436,7 @@ MessageQueue *MctlGrid::makePathQueue(const GridPathInfo &info) {
 }
 
 // MctlGrid_makeSegmentQueue (44A800)
-MessageQueue *MctlGrid::makeSegmentQueue(int objIndex, int fromX, int fromY, int toX, int toY, int dir, int endDir) {
+MessageQueue *MctlGrid::makeSegmentQueue(int objIndex, int fromX, int fromY, int toX, int toY, int dir, int endDir, const GridPathInfo *info, int prevIndex, int index) {
 	AniRecord &record = _records[objIndex];
 	Movement *movement = record._dirs[dir]._movement;
 	const int dx = toX - fromX;
