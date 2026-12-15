@@ -298,6 +298,7 @@ MODULE_OBJS = \
 	adv/dobrynya/scene33.o \
 	adv/dobrynya/scene35.o \
 	adv/dobrynya/scene36.o \
+	adv/dobrynya/scene37.o \
 	adv/dobrynya/intro.o \
 	adv/dobrynya/debugmenu.o \
 	adv/dobrynya/game.o \
