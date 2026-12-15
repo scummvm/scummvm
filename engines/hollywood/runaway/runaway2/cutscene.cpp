@@ -46,21 +46,9 @@ bool RunawayEngine::playPirateMovie(uint number) {
 }
 
 bool RunawayEngine::enterScene(uint entry) {
-	if (!_demo && ((entry >= 2000 && entry < 3000) || entry == 9050) && !chapterFour()) {
-		_items.clear();
-		_selected = 0;
-		_roomTimer = 0;
-		memset(_flags, 0, sizeof(_flags));
-		give(kPhone);
-		give(kWallet);
-	}
 #ifdef USE_BINK
 	switch (entry) {
 	case 7000: case 9040: {
-		_items.clear();
-		_selected = 0;
-		_roomTimer = 0;
-		memset(_flags, 0, sizeof(_flags));
 		_audio.stopRoomSound();
 		{
 			Cutscene scene(*this);
@@ -79,10 +67,6 @@ bool RunawayEngine::enterScene(uint entry) {
 		return shouldQuit() || loadRoom(2010);
 	}
 	case 4000: case 5000:
-		_items.clear();
-		_selected = 0;
-		_roomTimer = 0;
-		memset(_flags, 0, sizeof(_flags));
 		return loadRoom(entry == 4000 ? 4120 : 5010);
 	case 5100: case 5110: case 5080: {
 		_audio.stopRoomSound();
@@ -95,11 +79,18 @@ bool RunawayEngine::enterScene(uint entry) {
 	}
 	case 1000:
 		return loadRoom(1103);
+	case 6000:
+		_done = true;
+		return true;
 	case 0: case 9000: case 9020: case 9010:
 		if (!entry) {
 			Cutscene scene(*this);
 			if (!scene.logos() && !scene.skipped())
 				return false;
+			if (unlockedChapter()) {
+				_done = true;
+				return true;
+			}
 		}
 		if (!shouldQuit()) {
 			Cutscene scene(*this);
@@ -112,9 +103,12 @@ bool RunawayEngine::enterScene(uint entry) {
 		_audio.stopRoomSound();
 		_done = true;
 		Cutscene scene(*this);
-		return scene.chat(9021) || scene.skipped();
+		if (!scene.chat(9021) && !scene.skipped())
+			return false;
+		unlockChapter(2);
+		return true;
 	}
-	case 5081: case 5840: case 5820: case 5860: case 5821: {
+	case 5081: case 5840: case 5841: case 5820: case 5860: case 5821: {
 		_audio.stopRoomSound();
 		_done = true;
 		if (entry == 5081) {
@@ -125,7 +119,11 @@ bool RunawayEngine::enterScene(uint entry) {
 		if (entry == 5081 && !shouldQuit() && !playCredits())
 			return false;
 		Cutscene scene(*this);
-		return shouldQuit() || scene.epilogue(entry) || scene.skipped();
+		if (!shouldQuit() && !scene.epilogue(entry) && !scene.skipped())
+			return false;
+		if (!shouldQuit() && (entry == 5081 || entry == 5840))
+			unlockChapter(kEpilogue);
+		return true;
 	}
 	}
 #endif

@@ -367,11 +367,11 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	return RunawayStrings::formatActionCaption(_strings.translate(pattern), name, name);
 }
 
-void MenuButtons::draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible) {
+void MenuButtons::draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible, bool showInventory) {
 	const uint steps = MIN<uint>(32, (now - _buttonTick) / 20);
 	_buttonTick += (now - _buttonTick) / 20 * 20;
 	const int hovered = MenuButtons::at(mouse);
-	for (uint i = 0; i < ARRAYSIZE(_buttonFrame); ++i) {
+	for (uint i = showInventory ? 0 : 1; i < ARRAYSIZE(_buttonFrame); ++i) {
 		byte &frame = _buttonFrame[i];
 		for (uint j = 0; j < steps; ++j) {
 			if (visible && hovered == (int)i) {

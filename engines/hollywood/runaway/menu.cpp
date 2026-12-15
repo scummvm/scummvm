@@ -68,6 +68,18 @@ void RunawayMenuEngine::present(const Graphics::ManagedSurface &screen) {
 	_system->updateScreen();
 }
 
+byte RunawayMenuEngine::unlockedChapter() const {
+	return CLIP(ConfMan.getInt("runaway_last_chapter", _targetName), 0, (int)_maxChapter);
+}
+
+void RunawayMenuEngine::unlockChapter(byte chapter) {
+	if (chapter <= _maxChapter && chapter > unlockedChapter()) {
+		// Both games write progress to RESOURCE.000. Keep it in the target configuration.
+		ConfMan.setInt("runaway_last_chapter", chapter, _targetName);
+		ConfMan.flushToDisk();
+	}
+}
+
 int RunawayMenuEngine::pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters) {
 	// Existing gameplay channels and clocks stay paused; new menu preview
 	// music is owned separately and stopped before gameplay resumes.

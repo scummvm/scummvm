@@ -44,20 +44,23 @@ public:
 	};
 
 protected:
-	RunawayMenuEngine(OSystem *system, const char *keymapId) : Engine(system), _keymapId(keymapId) {}
+	RunawayMenuEngine(OSystem *system, const char *keymapId, byte maxChapter) :
+		Engine(system), _keymapId(keymapId), _maxChapter(maxChapter) {}
 	int pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters = 0);
 	virtual RunawayMenu::Settings readSettings() const;
 	virtual void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults);
 	void present(const Graphics::ManagedSurface &screen);
 	virtual bool menuInventoryOpen() const = 0;
 	virtual void toggleMenuInventory() = 0;
-	virtual byte unlockedChapter() const { return 0; }
+	byte unlockedChapter() const;
+	void unlockChapter(byte chapter);
 	virtual bool changeLanguage(Common::Language) { return false; }
 	virtual bool playMenuPresentation(RunawayMenu::Command) { return false; }
 	bool _loadedGame = false;
 
 private:
 	const char *_keymapId;
+	const byte _maxChapter;
 };
 
 } // End of namespace Hollywood

@@ -32,12 +32,8 @@
 namespace Hollywood {
 namespace Runaway2 {
 
-RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2"),
-		_demo(demo), _strings(language), _random("runaway2"), _audio(_mixer, demo), _menu(_mixer, _strings, _audio, _buttons, _random) {
-	if (_demo) {
-		give(kPhone);
-		give(kWallet);
-	}
+RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
+		_demo(demo), _strings(language), _random("runaway2"), _audio(_mixer), _menu(_mixer, _strings, _audio, _buttons, _random) {
 }
 
 void RunawayEngine::initializePath(const Common::FSNode &path) {
@@ -90,12 +86,29 @@ Common::Error RunawayEngine::run() {
 		const int entry = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
 		if (!enterScene(_demo ? 2061 : entry))
 			return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 starting scene");
-		if (shouldQuit() || _done)
-			return Common::kNoError;
 	}
 	CursorMan.pushCursor(nullptr, 0, 0, 0, 0, 0);
 	_lastTick = _system->getMillis();
-	while (!shouldQuit() && !_done && _error.getCode() == Common::kNoError) {
+	while (!shouldQuit() && _error.getCode() == Common::kNoError) {
+		if (_done) {
+			if (_demo)
+				break;
+			// Choosing the chapter we just finished must start it from scratch.
+			_room = nullptr;
+			_commands.clear();
+			const int chapter = selectChapter();
+			if (shouldQuit() || _error.getCode() != Common::kNoError)
+				break;
+			_done = false;
+			if (chapter >= 0) {
+				static const uint16 entries[kEpilogue + 1] = {9000, 1000, 3000, 7000, 2000, 4000, 5000, 5841};
+				if (!enterScene(entries[chapter]))
+					_error = Common::Error(Common::kReadingFailed, "Cannot start the selected Runaway 2 chapter");
+			}
+			_mouse = _eventMan->getMousePos();
+			_lastTick = _system->getMillis();
+			continue;
+		}
 		Common::Event event;
 		while (_eventMan->pollEvent(event)) {
 			switch (event.type) {

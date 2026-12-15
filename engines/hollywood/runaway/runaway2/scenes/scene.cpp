@@ -306,16 +306,27 @@ bool RunawayEngine::loadBackground(uint chunk) {
 }
 
 bool RunawayEngine::loadRoom(uint entry, bool restore) {
-	const uint chapter = _room ? _room->id / 1000 : 1;
+	const uint previousGroup = _room ? _room->id / 1000 : 0;
 	_room = findRoom(entry, _demo);
 	if (!_room)
 		return false;
 	_entry = entry;
+	const bool newChapter = previousGroup != _room->id / 1000;
+	const byte chapter = chapterThree() ? 3 : chapterFour() ? 4 : chapterFive() ? 5 : chapterSix() ? 6 : 1;
+	if (!restore && newChapter) {
+		_items.clear();
+		_roomTimer = 0;
+		memset(_flags, 0, sizeof(_flags));
+		if (chapter == 4) {
+			give(kPhone);
+			give(kWallet);
+		}
+	}
 #ifdef USE_BINK
 	_gloveMovie.reset();
 	_gloveFrame = nullptr;
 #endif
-	if (!_demo && chapter != _room->id / 1000) {
+	if (!_demo && newChapter) {
 		_itemZoom = RoomGraphic();
 		_portraitIdleBank = 0;
 		_cursorTile = _outfit = -1;
@@ -431,10 +442,12 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();
+	_audio.setChapter(chapter);
 	if (((entry != 2061 || !_demo) && entry != 1103) || restore)
 		_audio.roomSound(_demo && entry == 2062 ? 0 : _room->id);
 	if (!restore)
 		enter(entry);
+	unlockChapter(chapter);
 	debugC(1, kDebugScene, "Runaway 2: entered scene %u", entry);
 	return true;
 }

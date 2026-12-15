@@ -160,13 +160,15 @@ void RunawayAudio::stopRoomSound() {
 	_effect.stop();
 }
 
-void RunawayAudio::roomSound(uint room) {
-	_ambientEffect.stop();
-	const uint chapter = room >= kColiseum ? 3 : _demo || (room >= kSimonsHouse && room <= kGhostTown) ? 4 : room >= kCabin ? 6 : room >= kFlashback ? 5 : 1;
+void RunawayAudio::setChapter(uint chapter) {
 	if (_chapter != chapter) {
 		stopRoomSound();
 		_chapter = chapter;
 	}
+}
+
+void RunawayAudio::roomSound(uint room) {
+	_ambientEffect.stop();
 	if (_chapter == 3) {
 		const int track = room == kHummers || room == kOConnor ? 4 : room == kCrypt ? 6 :
 			room == kBallRoom ? 8 : room == kStatueMouth || room == kOpening || room == kColiseum ? 9 : room == kTemple ? 7 : 0;

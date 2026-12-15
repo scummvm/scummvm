@@ -131,23 +131,28 @@ bool RunawayActor::loadTurtleReach(byte facing, uint action) {
 namespace Runaway2 {
 
 bool RoomGraphic::load(ChunkArchive &archive, uint chunk, Format format) {
-	_format = format;
-	Common::Array<byte> descriptors;
+	Common::Array<byte> data;
+	if (!archive.readVariableChunk(chunk, data))
+		return false;
 	if (format == kAnimation) {
-		if (!archive.readVariableChunk(chunk, descriptors) || descriptors.size() < 2 ||
-				!archive.readVariableChunk(chunk + 1, _data))
-			return false;
-		return loadAnimation(descriptors, Common::move(_data));
-	} else if (format == kPackedAnimation) {
-		return archive.readVariableChunk(chunk, descriptors) && loadPackedAnimation(Common::move(descriptors));
-	} else {
-		if (!archive.readVariableChunk(chunk, _data) || _data.size() < 2)
-			return false;
-		_offsets.resize(1);
-		_runs.resize(1);
-		_offsets[0] = 2;
-		_runs[0] = READ_LE_UINT16(_data.data());
+		Common::Array<byte> pixels;
+		return archive.readVariableChunk(chunk + 1, pixels) && loadAnimation(data, Common::move(pixels));
 	}
+	if (format == kPackedAnimation)
+		return loadPackedAnimation(Common::move(data));
+	return loadPatch(Common::move(data), format);
+}
+
+bool RoomGraphic::loadPatch(Common::Array<byte> data, Format format) {
+	assert(format == kPatch || format == kMask);
+	if (data.size() < 2)
+		return false;
+	_format = format;
+	_data = Common::move(data);
+	_offsets.resize(1);
+	_runs.resize(1);
+	_offsets[0] = 2;
+	_runs[0] = READ_LE_UINT16(_data.data());
 	return validate();
 }
 

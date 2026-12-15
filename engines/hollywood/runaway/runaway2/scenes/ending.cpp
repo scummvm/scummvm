@@ -134,7 +134,7 @@ bool RunawayEngine::Cutscene::epilogue(uint entry) {
 	_effectsBank = "RESOURCE.S06";
 	_audio.play(_effectsBank, 18, Audio::Mixer::kSFXSoundType, _surf, 153, true);
 	music(7, 102);
-	if ((entry == 5081 || entry == 5840) && !village())
+	if ((entry == 5081 || entry == 5840 || entry == 5841) && !village())
 		return false;
 	ambient(14, 102);
 	if (entry != 5860 && entry != 5821 && !beach(false))

@@ -167,7 +167,7 @@ bool RunawayMenu::load(RunawayGameType game, bool multilingual, bool restoredCon
 void RunawayMenu::open(const Graphics::ManagedSurface &screen, const Settings &settings, bool canSave, bool canLoad,
 		byte chapters, bool inventoryOpen) {
 	close();
-	_chapterCount = MIN<byte>(chapters, 6);
+	_chapterCount = chapters;
 	_selectedChapter = -1;
 	_optionsFrame = 0;
 	_inventoryFrame = 0;
@@ -189,7 +189,6 @@ void RunawayMenu::open(const Graphics::ManagedSurface &screen, const Settings &s
 }
 
 void RunawayMenu::setChapterCount(byte chapters) {
-	chapters = MIN<byte>(chapters, 6);
 	if (_chapterCount != chapters) {
 		_chapterCount = chapters;
 		_selectedChapter = _chapterCount ? chapterAt(_mouse) : -1;
@@ -366,6 +365,8 @@ RunawayMenu::Control RunawayMenu::controlAt(Common::Point mouse) const {
 	}
 	if (returnRect().contains(mouse))
 		return kPlay;
+	if (_page == kChapters)
+		return kNoControl;
 	if (_page == kName)
 		return labelRect(RunawayStrings::kSave, 690, 518).contains(mouse) ? kAcceptName : kNoControl;
 	if (_canSave && inventoryRect().contains(mouse))
@@ -535,9 +536,8 @@ RunawayMenu::Command RunawayMenu::click(bool right) {
 	if (_dragging != kNoControl)
 		return kNone;
 	if (_page == kChapters) {
-		if (returnRect().contains(_mouse)) {
+		if (controlAt(_mouse) == kPlay)
 			return cancel();
-		}
 		_selectedChapter = chapterAt(_mouse);
 		return _selectedChapter >= 0 ? kStartChapter : kNone;
 	}
@@ -622,6 +622,7 @@ RunawayMenu::Command RunawayMenu::cancel() {
 	}
 	if (_chapterCount) {
 		_page = kChapters;
+		_selectedChapter = chapterAt(_mouse);
 		return kNone;
 	}
 	return kResume;

@@ -362,6 +362,7 @@ private:
 	void drawActor();
 	void drawBrian();
 	void drawInterface();
+	int selectChapter();
 	void showPauseMenu();
 	bool menuInventoryOpen() const override { return _inventory; }
 	void toggleMenuInventory() override { _inventory = !_inventory; _alternate = false; }

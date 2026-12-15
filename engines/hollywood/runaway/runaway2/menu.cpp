@@ -122,6 +122,8 @@ RunawayMenu::Control TurtleMenu::controlAt(Common::Point mouse) const {
 	const int top = MenuButtons::at(mouse);
 	if (top >= 0)
 		return top ? kPlay : _canSave ? kOpenInventory : kNoControl;
+	if (_page == kChapters)
+		return kNoControl;
 	if (_page == kSaves)
 		return RunawayMenu::controlAt(mouse);
 	mouse.y -= kRunawayViewportTop;
@@ -135,11 +137,11 @@ RunawayMenu::Control TurtleMenu::controlAt(Common::Point mouse) const {
 }
 
 RunawayMenu::Command TurtleMenu::click(bool right) {
-	if (!right && _confirmation == kNoConfirmation) {
+	if (!right && _page != kChapters && _confirmation == kNoConfirmation) {
 		_notice.clear();
 		const Control control = controlAt(_mouse);
 		if (control == kPlay)
-			return kResume;
+			return _chapterCount ? cancel() : kResume;
 		if (control == kRecap || control == kShowCredits)
 			return control == kRecap ? kPreviously : kCreditsMovie;
 		if (control == kVolume) {
@@ -176,7 +178,7 @@ void TurtleMenu::tick(uint32 now) {
 			sample = roll < 300 ? 96 : roll < 720 ? 97 : roll < 958 ? 98 : 99;
 		} while (sample == _previewSample);
 		_previewSample = sample;
-		_demoAudio.playMenuSample(sample, Audio::Mixer::kSFXSoundType, _previewEffect, 255);
+		_gameAudio.playMenuSample(sample, Audio::Mixer::kSFXSoundType, _previewEffect, 255);
 	}
 	const uint steps = MIN<uint>(12, now / 20 - _now / 20);
 	const Control hover = controlAt(_mouse);
@@ -290,6 +292,10 @@ void TurtleMenu::drawSaveNumber(Graphics::ManagedSurface &screen, const Common::
 }
 
 void TurtleMenu::draw(Graphics::ManagedSurface &screen) {
+	if (_page == kChapters) {
+		drawChapters(screen);
+		return;
+	}
 	screen.clear();
 	screen.blitFrom(_background, Common::Point(0, kRunawayViewportTop));
 	drawSprite(screen, 272, 0, 35, 118);
@@ -329,13 +335,123 @@ void TurtleMenu::draw(Graphics::ManagedSurface &screen) {
 	} else {
 		drawSaveGrid(screen);
 	}
-	_buttons.draw(screen, _mouse, _now, _mouse.y < kRunawayViewportTop && _confirmation == kNoConfirmation);
+	_buttons.draw(screen, _mouse, _now, _mouse.y < kRunawayViewportTop && _confirmation == kNoConfirmation, !_chapterCount);
 	drawFooter(screen);
 	if (_page == kName) {
 		Common::U32String description = _name;
 		description += (_now / 500) % 2 ? U' ' : U'_';
 		_captionFont.drawMenuString(screen.surfacePtr(), description, 0, 712, 1024, 0xffff, Graphics::kTextAlignCenter);
 	}
+}
+
+// Keep the large preview animations alive only while choosing a chapter.
+class ChapterMenu : public TurtleMenu {
+public:
+	using TurtleMenu::TurtleMenu;
+	bool loadChapters(byte last);
+	void tick(uint32 now) override;
+
+private:
+	int chapterAt(Common::Point mouse) const override;
+	void drawChapters(Graphics::ManagedSurface &screen) override;
+	void compose();
+
+	struct Preview {
+		RoomGraphic image, border;
+		uint frame = 0;
+	};
+	Preview _previews[kEpilogue + 1];
+	RoomGraphic _title;
+	Graphics::ManagedSurface _backdrop, _view;
+	SoundChannel _music;
+	int _playing = -1;
+};
+
+bool ChapterMenu::loadChapters(byte last) {
+	assert(last >= 1 && last <= kEpilogue);
+	Common::File file;
+	Common::Array<byte> data;
+	if (!file.open("RESOURCE.000") || !readRunawayIndexedChunk(file, 24, 312, 79 + last, data) ||
+			!decodeRunawaySurface(data, kRunawayScreenWidth, kRunawayViewportHeight, _backdrop))
+		return false;
+	for (uint i = 0; i <= last; ++i) {
+		if (!readRunawayIndexedChunk(file, 24, 312, 87 + i, data) || !_previews[i].image.loadPackedAnimation(Common::move(data)))
+			return false;
+		if (i && (!readRunawayIndexedChunk(file, 24, 312, 94 + i, data) || !_previews[i].border.loadPatch(Common::move(data))))
+			return false;
+	}
+	if (!readRunawayIndexedChunk(file, 24, 312, 102, data) || !_title.loadPatch(Common::move(data)))
+		return false;
+	_view.create(_backdrop.w, _backdrop.h, _backdrop.format);
+	return true;
+}
+
+int ChapterMenu::chapterAt(Common::Point mouse) const {
+	// The original builds its hit map from frame zero, with later pictures on top.
+	for (int i = _chapterCount; i >= 0; --i) {
+		if (_previews[i].image.covers(0, mouse.x, mouse.y - kRunawayViewportTop))
+			return i;
+	}
+	return -1;
+}
+
+void ChapterMenu::compose() {
+	_view.blitFrom(_backdrop);
+	for (uint i = 0; i <= _chapterCount; ++i) {
+		const Preview &preview = _previews[i];
+		preview.border.draw(_view, Common::Point());
+		preview.image.draw(_view, Common::Point(), preview.frame);
+	}
+	_title.draw(_view, Common::Point());
+}
+
+void ChapterMenu::tick(uint32 now) {
+	const int selected = _page == kChapters ? _selectedChapter : -1;
+	if (selected != _playing) {
+		_music.stop();
+		_playing = selected;
+		if (selected >= 0)
+			_gameAudio.playMenuSample(101 + selected, Audio::Mixer::kMusicSoundType, _music, 128, true);
+	}
+	if (!_now) {
+		compose();
+	} else if (selected >= 0 && now / 80 != _now / 80) {
+		Preview &preview = _previews[selected];
+		preview.frame = (preview.frame + 1) % preview.image.frameCount();
+		compose();
+	}
+	TurtleMenu::tick(now);
+}
+
+void ChapterMenu::drawChapters(Graphics::ManagedSurface &screen) {
+	screen.clear();
+	screen.blitFrom(_view, Common::Point(0, kRunawayViewportTop));
+	_buttons.draw(screen, _mouse, _now, _mouse.y < kRunawayViewportTop, false);
+	Common::U32String label;
+	if (_selectedChapter == 0)
+		label = _strings.translate("PLAY RUNAWAY FROM THE VERY BEGINNING");
+	else if (_selectedChapter == kEpilogue)
+		label = _strings.translate("MALA ISLAND, THE MORNING AFTER");
+	else if (_selectedChapter > 0)
+		label = Common::U32String::format(_strings.translate("PLAY CHAPTER %d"), _selectedChapter);
+	else if (MenuButtons::at(_mouse) == 1)
+		label = _strings.translate("OPTIONS");
+	_captionFont.drawMenuString(screen.surfacePtr(), label, 0, 684, kRunawayScreenWidth, 0xffff, Graphics::kTextAlignCenter);
+}
+
+int RunawayEngine::selectChapter() {
+	ChapterMenu menu(_mixer, _strings, _audio, _buttons, _random);
+	const byte last = MAX<byte>(1, unlockedChapter());
+	if (!menu.load(_cursors, _font) || !menu.loadChapters(last)) {
+		_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 chapter menu");
+		return -1;
+	}
+	_inMenu = true;
+	_loadedGame = false;
+	const int chapter = pauseMenu(menu, _screen, last);
+	_scrollLeft = _scrollRight = false;
+	_loadedGame = _inMenu = false;
+	return chapter;
 }
 
 void RunawayEngine::applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) {

@@ -29,11 +29,13 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+const byte kEpilogue = 7;
+
 class MenuButtons {
 public:
 	bool load(Common::File &file);
 	static int at(Common::Point mouse);
-	void draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible);
+	void draw(Graphics::ManagedSurface &screen, Common::Point mouse, uint32 now, bool visible, bool showInventory = true);
 
 private:
 	Graphics::ManagedSurface _images[2];
@@ -45,7 +47,7 @@ private:
 class TurtleMenu : public RunawayMenu {
 public:
 	TurtleMenu(Audio::Mixer *mixer, const RunawayStrings &strings, RunawayAudio &audio, MenuButtons &buttons, Common::RandomSource &random) :
-		RunawayMenu(mixer, strings), _demoAudio(audio), _buttons(buttons), _random(random) {}
+		RunawayMenu(mixer, strings), _gameAudio(audio), _buttons(buttons), _random(random) {}
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &captionFont);
 	void draw(Graphics::ManagedSurface &screen) override;
 	Command update(Common::Point mouse) override;
@@ -53,6 +55,10 @@ public:
 	void release() override;
 	void tick(uint32 now) override;
 	Common::U32String text(RunawayStrings::TextId id) const override;
+
+protected:
+	RunawayAudio &_gameAudio;
+	MenuButtons &_buttons;
 
 private:
 	struct Button { Control control; int x, y, width; uint bank; const char *label; };
@@ -68,8 +74,6 @@ private:
 	void drawSaveFrame(Graphics::ManagedSurface &screen, const Common::Rect &rect, bool selected) override;
 	void drawSaveNumber(Graphics::ManagedSurface &screen, const Common::Rect &rect, uint number, bool selected) override;
 	void drawSprite(Graphics::ManagedSurface &screen, uint bank, uint frame = 0, int x = 0, int y = 0) const;
-	RunawayAudio &_demoAudio;
-	MenuButtons &_buttons;
 	Common::RandomSource &_random;
 	SoundChannel _previewEffect;
 	uint _previewSample = 0;

@@ -35,6 +35,7 @@ public:
 	enum Format { kAnimation, kPatch, kMask, kPackedAnimation };
 	bool load(ChunkArchive &archive, uint chunk, Format format);
 	bool loadInterface(Common::File &file, uint chunk);
+	bool loadPatch(Common::Array<byte> data, Format format = kPatch);
 	bool loadAnimation(const Common::Array<byte> &descriptors, Common::Array<byte> pixels);
 	bool loadPackedAnimation(Common::Array<byte> data);
 	Common::Rect bounds(uint frame) const;

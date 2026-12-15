@@ -32,8 +32,9 @@ namespace Runaway2 {
 
 class RunawayAudio {
 public:
-	RunawayAudio(Audio::Mixer *mixer, bool demo) : _mixer(mixer), _demo(demo), _chapter(demo ? 4 : 1) {}
+	explicit RunawayAudio(Audio::Mixer *mixer) : _mixer(mixer) {}
 	bool load();
+	void setChapter(uint chapter);
 	int findLine(uint32 id) const;
 	uint32 lineId(uint index) const { return index < _ids.size() ? _ids[index] : 0; }
 	bool readLine(uint index, Common::U32String &subtitle);
@@ -56,7 +57,6 @@ public:
 
 private:
 	Audio::Mixer *_mixer;
-	const bool _demo;
 	uint _chapter = 1;
 	int _musicTrack = -1;
 	uint32 _lineDuration = 0;

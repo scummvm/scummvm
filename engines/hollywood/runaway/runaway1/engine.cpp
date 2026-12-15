@@ -54,7 +54,7 @@
 namespace Hollywood {
 
 RunawayEngine::RunawayEngine(OSystem *syst, Common::Language language, RunawayGameType game, bool ios) :
-	RunawayMenuEngine(syst, "runaway"), _language(language), _game(game), _museum(game == kRunawayMuseumDemo),
+	RunawayMenuEngine(syst, "runaway", game == kRunawayFullGame ? 6 : 0), _language(language), _game(game), _museum(game == kRunawayMuseumDemo),
 	_restoredContent(ConfMan.getBool("restored_content")), _ios(ios ? new RunawayIOSResources() : nullptr),
 	_strings(language), _audio(_mixer) {
 	_state.game = game;
@@ -371,18 +371,6 @@ Common::Error RunawayEngine::startChapter(RunawayMenu &menu, byte chapter, bool 
 	}
 	_loadedGame = false;
 	return result;
-}
-
-byte RunawayEngine::unlockedChapter() const {
-	return CLIP(ConfMan.getInt("runaway_last_chapter", _targetName), 0, 6);
-}
-
-void RunawayEngine::unlockChapter(byte chapter) {
-	if (_game == kRunawayFullGame && chapter > unlockedChapter() && chapter <= 6) {
-		// The original updates RESOURCE.000; keep progress in the target configuration.
-		ConfMan.setInt("runaway_last_chapter", chapter, _targetName);
-		ConfMan.flushToDisk();
-	}
 }
 
 Common::Error RunawayEngine::selectChapter(RunawayMenu &menu) {

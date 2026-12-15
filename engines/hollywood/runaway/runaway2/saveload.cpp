@@ -49,7 +49,7 @@ bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
 }
 
 bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
-	return _room && !_inMovie && !_done;
+	return !_inMovie && (_inMenu || (_room && !_done));
 }
 
 bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
