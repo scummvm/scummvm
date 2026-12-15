@@ -732,6 +732,10 @@ int AniHandler::getNumMovements(int objectId, int idx1, int idx2) {
 		int from = getStaticIndex(idx, idx1);
 		int to = getStaticIndex(idx, idx2);
 
+		// the original reads before the table for a statics that is not there
+		if (from < 0 || to < 0)
+			return -1;
+
 		debugC(1, kDebugPathfinding, "WWW 6, want idx: %d, off: %d", idx, from + to * _items[idx].statics.size());
 		const MGMSubItem &sub = _items[idx].transitions[from + to * _items[idx].statics.size()];
 
