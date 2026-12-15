@@ -40,15 +40,11 @@ class ScriptServices : public Maps::EventScriptServices, public Views::DirtyRegi
 public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
-	std::function<void()> renderView;
-	std::function<bool(byte, byte)> drawTerrainImage;
 	std::function<bool(int16)> restAdvance;
 	std::function<void()> refreshBoundary;
-	std::function<void()> drawOutdoor;
 	std::function<bool()> beginEncounter;
 	std::function<bool()> syncControlRoster;
 	std::function<bool()> resumeControlDeath;
-	std::function<bool()> reloadResources;
 	byte textColor;
 	Gfx::TextWindowState centeredWindow;
 	byte trainingColumn = 0, trainingRow = 0;

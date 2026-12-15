@@ -42,6 +42,7 @@ class Play : public PlayInput {
 	Common::Queue<Common::Event> _input;
 	Common::Array<Common::Event> _peeked;
 	bool _stepping = false;
+	bool _framePending = false;
 	bool _advanceAfterMove = false;
 	uint32 _nextPollTick = 0;
 	uint _pollsLeft = 0;
@@ -81,6 +82,8 @@ public:
 	void movementEffect(int16 effect, std::function<void()> resume);
 	bool processCommand(Game::PlayCommandAction action, uint16 argument);
 	bool isWaitingForKey() const { return _phase == kWaitForKey; }
+	void rebuildScreen(PlayPanels::Frame frame);
+	void draw() override;
 	bool tick() override;
 };
 

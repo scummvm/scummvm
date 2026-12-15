@@ -160,14 +160,14 @@ void MM2Engine::noteActionConsumed(int action) {
 	noteInputConsumed(event);
 }
 
-bool MM2Engine::pollViewEvents(bool duringEffect) {
+MM2Engine::PollResult MM2Engine::pollViewEvents() {
 	using namespace Graphics::Views;
 	Common::Event event;
 	while (g_system->getEventManager()->pollEvent(event)) {
 		switch (event.type) {
 		case Common::EVENT_QUIT:
 		case Common::EVENT_RETURN_TO_LAUNCHER:
-			return false;
+			return PollResult::quit;
 		case Common::EVENT_KEYDOWN:
 			if (event.kbd.keycode < Common::KEYCODE_NUMLOCK)
 				msgKeypress(KeypressMessage(event.kbd));
@@ -180,19 +180,16 @@ bool MM2Engine::pollViewEvents(bool duringEffect) {
 				continue;
 			break;
 		}
-		auto *view = dynamic_cast<Views::PlayInput *>(focusedView());
-		if (duringEffect || !view || !view->effectPending())
-			_nextViewFrame = 0;
-		break;
+		return PollResult::received;
 	}
-	return true;
+	return PollResult::idle;
 }
 
-void MM2Engine::updateViewFrame() {
+void MM2Engine::updateViewFrame(uint32 &nextFrame) {
 	const uint32 now = g_system->getMillis();
-	if (_nextViewFrame && int32(now - _nextViewFrame) < 0)
+	if (nextFrame && int32(now - nextFrame) < 0)
 		return;
-	_nextViewFrame = now + 1000 / getFrameRate();
+	nextFrame = now + 1000 / getFrameRate();
 	tick();
 	drawElements();
 	updateScreen();
@@ -201,59 +198,62 @@ void MM2Engine::updateViewFrame() {
 // The fixed frame loop cannot wake at individual note boundaries or input polls.
 // Keep those deadlines separate from the 50 Hz display refresh.
 void MM2Engine::runViewLoop() {
-	enum Stage { kPoll, kCheckDeadline, kSleep };
-	Stage stage = kPoll;
-	bool resumeEvent = false;
+	enum class Resume { poll, afterEvent, afterTick };
+	Resume resume = Resume::poll;
+	uint32 nextFrame = 0;
 	while (focusedView() && !Engine::shouldQuit()) {
 		auto *view = dynamic_cast<Views::PlayInput *>(focusedView());
-		if (view && view->effectPending()) {
-			if (int32(g_system->getMillis() - view->effectDeadline()) >= 0) {
-				view->tick();
-				if (focusedView() != view || !view->effectPending())
-					continue;
-			}
-			if (!pollViewEvents(true) || !focusedView())
+		const bool playing = view && view->effectPending();
+		if (playing && int32(g_system->getMillis() - view->effectDeadline()) >= 0) {
+			view->tick();
+			if (focusedView() != view || !view->effectPending())
+				continue;
+		}
+
+		if (playing || resume == Resume::poll) {
+			const PollResult event = pollViewEvents();
+			if (event == PollResult::quit || !focusedView())
 				break;
-			updateViewFrame();
+			view = dynamic_cast<Views::PlayInput *>(focusedView());
+			if (!playing && view && view->effectPending()) {
+				resume = Resume::afterEvent;
+				continue;
+			}
+			if (event == PollResult::received)
+				nextFrame = 0;
+		} else if (resume == Resume::afterEvent) {
+			nextFrame = 0;
+		}
+
+		if (playing) {
+			updateViewFrame(nextFrame);
 			g_system->delayMillis(1);
 			continue;
 		}
-		if (stage == kPoll) {
-			stage = kCheckDeadline;
-			if (!pollViewEvents() || !focusedView())
-				break;
-			view = dynamic_cast<Views::PlayInput *>(focusedView());
-			if (view && view->effectPending()) {
-				resumeEvent = true;
-				continue;
-			}
-		}
+
 		uint32 deadline;
-		if (stage == kCheckDeadline) {
-			if (resumeEvent) {
-				_nextViewFrame = 0;
-				resumeEvent = false;
-			}
+		if (resume != Resume::afterTick) {
 			if (_menuLoadInterrupt && !Engine::shouldQuit()) {
 				_menuLoadInterrupt = false;
 				_sound->stop();
 				replaceView(&_views->_play, true);
 				view = &play();
 			}
-			stage = kSleep;
 			if (view && view->nextInputPoll(deadline) && int32(g_system->getMillis() - deadline) >= 0) {
 				view->tick();
+				resume = Resume::afterTick;
 				continue;
 			}
 		}
+
+		resume = Resume::poll;
 		uint32 delay = 10;
 		if (view && view->nextInputPoll(deadline)) {
 			const int32 remaining = int32(deadline - g_system->getMillis());
 			delay = remaining > 0 ? MIN<uint32>(delay, remaining) : 1;
 		}
-		stage = kPoll;
 		g_system->delayMillis(delay);
-		updateViewFrame();
+		updateViewFrame(nextFrame);
 	}
 	clearViews();
 }

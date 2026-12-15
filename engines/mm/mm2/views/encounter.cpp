@@ -273,12 +273,7 @@ bool Encounter::finish() {
 	services.refreshMapBoundary();
 	engine.getScreen()->selectPage(1);
 	engine.getScreen()->clearMenu2Cells(0, 0, 39, 24);
-	engine.panels().drawPlayScreenFrame();
-	engine.panels().drawPlayPartyList();
-	engine.panels().drawPlayStatusBar();
-	engine.mapView().redrawView();
-	if (residentState[Data::kPanelMode] == Data::kProtectionPanel) engine.mapView().drawOutdoorPanel();
-	else engine.panels().drawPlayIndoorSidePanel();
+	engine.play().rebuildScreen(PlayPanels::Frame::full);
 	engine.getScreen()->copyPage(1, 0);
 	engine.getScreen()->selectPage(0);
 	g_engine->updateScreen();

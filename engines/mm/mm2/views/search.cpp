@@ -90,7 +90,7 @@ bool Search::startDialog() {
 		default: engine.play()._playServices->missing = "uninitialized chest image"; return false;
 		}
 		if (!monsterAnimationServices.prepare(picture, scripts())) return false;
-		engine.panels().drawPlayStatusBar();
+		engine.panels().redrawStatus();
 		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
 			return false;
 		_phase = kChest;
@@ -202,7 +202,7 @@ bool Search::handleInput(uint16 key) {
 	case kLockpick:
 		if (key == 0x1b) {
 			service.drawPlayStatusSeparator();
-			g_engine->panels().drawPlayStatusBar();
+			g_engine->panels().redrawStatus();
 			return endDialog();
 		}
 		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[Data::kPartyCount])) {

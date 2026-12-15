@@ -67,7 +67,7 @@ static const byte kDirectionX[] = {3, 9, 13, 13, 2, 4, 9, 12, 2, 4, 9, 13, 3, 5,
 static const byte kDirectionY[] = {30, 53, 11, 12, 23, 54, 56, 20, 55, 22, 50, 10, 37, 18, 25, 45};
 
 bool MapView::loadStartingScene(byte type) {
-	return g_engine->resources().loadImage("sky", _sky) && loadIndoorResources(type);
+	return g_engine->resources().loadImage("sky", _sky) && loadSceneResources(type);
 }
 
 void MapView::clearSceneResources() {
@@ -86,7 +86,7 @@ void MapView::drawAutomapTile(int image, int x, int y) {
 	drawFrame(_automap, image, x, y);
 }
 
-bool MapView::loadIndoorResources(byte type) {
+bool MapView::loadSceneResources(byte type) {
 	Resources &resources = g_engine->resources();
 	Gfx::ImageResource &floor = _floor;
 	Gfx::ImageResource &walls = _walls;
@@ -120,6 +120,7 @@ bool MapView::loadIndoorResources(byte type) {
 	mapType = type;
 	return floorFrame != nullptr;
 }
+
 bool MapView::loadOutdoorTerrain() {
 	Gfx::ImageResource &terrain = _terrain;
 	byte kind = g_engine->_playState.resident[Data::kMapTerrainKind] & 15;
@@ -133,16 +134,19 @@ bool MapView::loadOutdoorTerrain() {
 	WRITE_LE_UINT32(&g_engine->_playState.resident[Data::kOutdoorTerrainHandle], name ? 1 : 0);
 	return true;
 }
+
 void MapView::drawFrame(const Gfx::ImageResource &resource, int image, int x, int y) {
 	const Gfx::ImageFrame *frame = resource.find(image);
 	if (!frame)
 		error("MM2: Missing first-person sprite %d", image);
 	g_engine->getScreen()->drawImageFrame(*frame, x, y);
 }
+
 void MapView::advanceSprites() {
 	byte &frame = g_engine->_playState.animationFrame;
-	for (const QueuedSprite &entry : _spriteQueue)
-		drawFrame(_animation, entry.image + frame, entry.x, entry.y);
+	_spriteFrame = frame;
+	_paint = Paint::sprites;
+	draw();
 	if (++frame == 4)
 		frame = 1;
 	g_engine->updateScreen();
@@ -162,10 +166,10 @@ void MapView::drawAutomapPanel() {
 				byte tile = 0;
 				if (outdoor || (x < 16 && y < 16)) {
 					uint offset = Data::kMapWalls;
-					if (x >= 0x10 && x <= 0x12) offset = 0x5dd8;
-					else if (x > 0xfc) offset = 0x5ed8;
-					if (y >= 0x10 && y <= 0x12) offset = 0x5bd6;
-					else if (y > 0xfc) offset = 0x5cd6;
+					if (x >= 0x10 && x <= 0x12) offset = Data::kEastMapWalls;
+					else if (x > 0xfc) offset = Data::kWestMapWalls;
+					if (y >= 0x10 && y <= 0x12) offset = Data::kNorthMapWalls;
+					else if (y > 0xfc) offset = Data::kSouthMapWalls;
 					tile = g_engine->_playState.resident[offset + (y & 15) * 16 + (x & 15)];
 				}
 				image = outdoor ? tile & 0x1f : kIndoorMapImages[tile >> 2];
@@ -197,46 +201,6 @@ void MapView::drawAutomapPanel() {
 	}
 	g_engine->getScreen()->drawText(0x1c, 1, !available ? "Protection" : outdoor ? " Eagle Eye" : "Wizard Eye",
 		g_engine->_playState.resident[Data::kNormalTextColor], false);
-}
-void MapView::drawOutdoorPanel() {
-	Gfx::Windows &w = g_engine->getScreen()->windows();
-	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->getScreen()->mainGraphicsWindow());
-	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
-	w.drawHorizontalBorder(0x1b, 0x27, 9);
-	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
-	w.setTextCursor(0x1c, 10);
-	w.writeWrappedString("Light     )");
-	w.setTextCursor(0x1c, 11);
-	w.writeWrappedString("Magic     %");
-	w.setTextCursor(0x1c, 12);
-	w.writeWrappedString("Forces    %");
-	const byte light = g_engine->_playState.resident[Data::kLightRemaining], magic = g_engine->_playState.resident[Data::kProtectionFromMagic], forces = g_engine->_playState.resident[Data::kProtectionFromElements];
-	w.setTextCursor(byte(0x24 - (light > 9) - (light > 99)), 10);
-	w.writeCharacter('(');
-	w.writePaddedNumber(light, 1, ' ');
-	w.setTextCursor(byte(0x25 - (magic > 9) - (magic > 99)), 11);
-	w.writePaddedNumber(magic, 1, ' ');
-	w.setTextCursor(byte(0x25 - (forces > 9) - (forces > 99)), 12);
-	w.writePaddedNumber(forces, 1, ' ');
-	if (g_engine->_playState.resident[Data::kLevitation]) {
-		w.setTextCursor(0x1c, 13);
-		w.writeWrappedString("Levitate");
-	}
-	if (g_engine->_playState.resident[Data::kWalkOnWater]) {
-		w.setTextCursor(0x1c, 14);
-		w.writeWrappedString("Walk/Water");
-	}
-	if (g_engine->_playState.resident[Data::kGuardDog]) {
-		w.setTextCursor(0x1c, 15);
-		w.writeWrappedString("Guard Dog");
-	}
-	drawAutomapPanel();
-	if (g_engine->_playState.resident[Data::kPanelMode] != Data::kProtectionPanel) {
-		g_engine->panels().drawPlayStatusBar();
-		g_engine->_playState.resident[Data::kPanelMode] = Data::kProtectionPanel;
-		w.setTextCursor(1, 0x11);
-		w.writeWrappedString("'O' Options");
-	}
 }
 
 bool MapView::drawOutdoorScene() {
@@ -324,25 +288,36 @@ bool MapView::drawOutdoorScene() {
 	}
 	return true;
 }
-void MapView::redrawView() {
+
+void MapView::prepareScene() {
 	g_engine->_playState.refreshViewState();
-	_sceneDirty = true;
+	g_engine->getScreen()->selectPage(1);
+	_paint = Paint::scene;
+}
+
+void MapView::redrawView() {
+	prepareScene();
 	draw();
 }
 
 void MapView::draw() {
-	if (!_sceneDirty)
+	const Paint paint = _paint;
+	_paint = Paint::none;
+	if (paint == Paint::none)
 		return;
-	_sceneDirty = false;
+	if (paint == Paint::sprites) {
+		for (const QueuedSprite &entry : _spriteQueue)
+			drawFrame(_animation, entry.image + _spriteFrame, entry.x, entry.y);
+		return;
+	}
 
 	Gfx::ImageResource &sky = _sky;
 	Gfx::ImageResource &walls = _walls;
 	Gfx::ImageResource &animation = _animation;
 	const Gfx::ImageFrame *&floorFrame = _floorFrame;
-	byte &mapType = g_engine->_playState.mapType;
-	const byte *&mapAttributes = g_engine->_playState.mapAttributes;
+	const byte mapType = g_engine->_playState.mapType;
+	const byte *mapAttributes = g_engine->_playState.mapAttributes;
 	Common::Array<QueuedSprite> &queue = _spriteQueue;
-	g_engine->getScreen()->selectPage(1);
 	queue.clear();
 	if (g_engine->_playState.resident[Data::kPlayViewDark]) {
 		g_engine->getScreen()->clearMenu2Cells(1, 1, 26, 15);
@@ -418,6 +393,7 @@ void MapView::draw() {
 	for (const QueuedSprite &entry : queue)
 		drawFrame(animation, entry.image, entry.x, entry.y);
 }
+
 void MapView::drawDirection() {
 	const byte *state = g_engine->_playState.resident.data();
 	g_engine->getScreen()->fillPixelRectInclusive(8, 8, 0xd7, 0x43, 0);
@@ -431,14 +407,16 @@ void MapView::drawDirection() {
 		color = color == state[Data::kAlternateTextColor] ? state[Data::kNormalTextColor] : state[Data::kAlternateTextColor];
 	}
 }
+
 bool MapView::drawTerrainImage(byte image, byte frame) {
 	MonsterAnimationServices &animation = g_engine->play().monsterAnimation();
 	ScriptServices &scriptServices = *g_engine->play()._scriptServices;
 	scriptServices.resetViewport();
 	return animation.prepare(image, scriptServices) && animation.drawAnimationFrame(frame, 64, 32);
 }
+
 bool MapView::reloadResources() {
-	if (!loadIndoorResources(g_engine->_playState.resident[Data::kMapType]))
+	if (!loadSceneResources(g_engine->_playState.resident[Data::kMapType]))
 		return false;
 	return g_engine->_playState.resident[Data::kOutdoors] != 1 || loadOutdoorTerrain();
 }

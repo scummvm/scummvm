@@ -67,7 +67,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 		if ((key == 'O' && resident[Data::kPanelMode] == Data::kProtectionPanel) || (key == 'P' && resident[Data::kPanelMode] == Data::kOptionsPanel)) {
 			if (!services.performPlayCommandAction(kPlaySetPageZero, 0))
 				return false;
-			const PlayCommandAction panel = key == 'O' ? kPlayDrawIndoorPanel : kPlayDrawOutdoorPanel;
+			const PlayCommandAction panel = key == 'O' ? kPlayShowOptions : kPlayShowProtection;
 			if (!services.performPlayCommandAction(panel, 0))
 				return false;
 			return services.performPlayCommandAction(kPlaySetPageOne, 0);

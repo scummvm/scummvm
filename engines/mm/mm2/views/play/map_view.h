@@ -32,7 +32,9 @@ namespace MM2 {
 namespace Views {
 
 class MapView : public Graphics::Views::UIElement {
-	bool _sceneDirty = false;
+	enum class Paint { none, scene, sprites };
+	Paint _paint = Paint::none;
+	byte _spriteFrame = 0;
 	struct QueuedSprite { int image, x, y; };
 	Common::Array<QueuedSprite> _spriteQueue;
 	Gfx::ImageResource _sky, _floor, _walls, _animation, _automap, _terrain;
@@ -40,21 +42,22 @@ class MapView : public Graphics::Views::UIElement {
 	const Gfx::ImageFrame *_floorFrame = nullptr;
 
 	void drawFrame(const Gfx::ImageResource &resource, int image, int x, int y);
+	bool drawOutdoorScene();
+	void drawDirection();
+
 public:
 	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
 
 	bool loadStartingScene(byte type);
 	void clearSceneResources();
-	bool loadIndoorResources(byte type);
+	bool loadSceneResources(byte type);
 	bool loadOutdoorTerrain();
 	bool reloadResources();
 	void drawAutomapTile(int image, int x, int y);
 	void advanceSprites();
 	void drawAutomapPanel();
-	void drawOutdoorPanel();
-	bool drawOutdoorScene();
+	void prepareScene();
 	void redrawView();
-	void drawDirection();
 	bool drawTerrainImage(byte image, byte frame);
 	void draw() override;
 };

@@ -80,7 +80,7 @@ void ScriptServices::resetViewport() {
 }
 
 void ScriptServices::reloadMapResources() {
-	if (engine._playState.resident[Data::kMapResourcesReleased] && !reloadResources())
+	if (engine._playState.resident[Data::kMapResourcesReleased] && !engine.mapView().reloadResources())
 		error("MM2: Reloading released play resources is not implemented");
 	engine._playState.resident[Data::kMapResourcesReleased] = 0;
 }
@@ -335,7 +335,7 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	case Maps::kTransitionFreeResources:
 		view.clearSceneResources();
 		return true;
-	case Maps::kTransitionLoadResources: return view.loadIndoorResources(argument);
+	case Maps::kTransitionLoadResources: return view.loadSceneResources(argument);
 	case Maps::kTransitionLoadAttributes:
 		state.mapId = state.resident[Data::kCurrentMapId];
 		state.mapAttributes = engine._mapData.attributesForMap(state.mapId);
@@ -361,8 +361,10 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 			state.resident.size(), boundary) == Maps::kMapRefreshed;
 	}
 	case Maps::kTransitionDrawView: view.redrawView(); return true;
-	case Maps::kTransitionDrawIndoorPanel: engine.panels().drawPlayIndoorSidePanel(); return true;
-	case Maps::kTransitionDrawOutdoorPanel: view.drawOutdoorPanel(); return true;
+	case Maps::kTransitionOptions:
+	case Maps::kTransitionProtection:
+		engine.panels().redrawSidePanel();
+		return true;
 	case Maps::kTransitionSavePage: engine.getScreen()->copyPage(1, 0); return true;
 	case Maps::kTransitionRestorePage: engine.getScreen()->copyPage(0, 1); return true;
 	case Maps::kTransitionCopyPage:
@@ -383,11 +385,11 @@ void ScriptServices::setTextColor(byte color) { textColor = color; }
 
 void ScriptServices::drawStatusSeparator() { engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
 
-void ScriptServices::drawStatusBar() { engine.panels().drawPlayStatusBar(); }
+void ScriptServices::drawStatusBar() { engine.panels().redrawStatus(); }
 
 void ScriptServices::drawPartyList() { engine.panels().drawPlayPartyList(); }
 
-void ScriptServices::drawPlayView() { engine.getScreen()->selectPage(1); renderView(); }
+void ScriptServices::drawPlayView() { engine.mapView().redrawView(); }
 
 void ScriptServices::setDisplayPageZero() { engine.getScreen()->selectPage(0); }
 
@@ -417,7 +419,7 @@ bool ScriptServices::WindowInput::scrollWindow() {
 
 bool ScriptServices::WindowInput::mixEscapeTime() { return owner.mixDosClock(); }
 
-bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) { return drawTerrainImage(image, frame); }
+bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) { return engine.mapView().drawTerrainImage(image, frame); }
 
 Maps::EventBlockServices &ScriptServices::eventBlocks() { return engine._playEventBlocks; }
 

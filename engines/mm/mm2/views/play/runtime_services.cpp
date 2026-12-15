@@ -80,14 +80,14 @@ int16 RuntimeServices::getBlockReason() {
 
 void RuntimeServices::redrawEffectPanel() {
 	engine.getScreen()->selectPage(0);
-	drawOutdoorPanel();
+	engine.panels().selectPanel(Data::kProtectionPanel);
 	g_engine->updateScreen();
 	engine.getScreen()->selectPage(1);
 }
 
 bool RuntimeServices::redrawLightEffectPanel() {
 	engine.getScreen()->selectPage(0);
-	drawOutdoorPanel();
+	engine.panels().selectPanel(Data::kProtectionPanel);
 	g_engine->updateScreen();
 	return true;
 }

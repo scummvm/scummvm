@@ -98,10 +98,10 @@ private:
 	Views::Views *_views = nullptr;
 	Resources _resources;
 	Common::ScopedPtr<DisplayPages> _viewScreen;
-	uint32 _nextViewFrame = 0;
+	enum class PollResult { idle, received, quit };
 	void runViewLoop();
-	bool pollViewEvents(bool duringEffect = false);
-	void updateViewFrame();
+	PollResult pollViewEvents();
+	void updateViewFrame(uint32 &nextFrame);
 
 	Roster _roster;
 	Maps::MapData _mapData;

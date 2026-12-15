@@ -30,7 +30,7 @@ namespace Game {
 enum PlayCommandAction {
 	kPlayRefreshStatus, kPlayQuitConfirmation, kPlayBashDoor, kPlayGameOptions,
 	kPlayDismissHireling, kPlayReorderParty, kPlayShowMap, kPlaySetPageZero,
-	kPlayDrawIndoorPanel, kPlayDrawOutdoorPanel, kPlaySetPageOne,
+	kPlayShowOptions, kPlayShowProtection, kPlaySetPageOne,
 	kPlayCharacterDetails, kPlayDrawPartyList, kPlayRest, kPlayScreenReset,
 	kPlaySearch, kPlayUnlockDoor, kPlayTurn, kPlayMove, kPlayAdvanceTime
 };

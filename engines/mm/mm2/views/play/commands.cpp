@@ -95,8 +95,11 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		return true;
 	case Game::kPlaySetPageZero: engine.getScreen()->selectPage(0); return true;
 	case Game::kPlaySetPageOne: engine.getScreen()->selectPage(1); return true;
-	case Game::kPlayDrawIndoorPanel: engine.panels().drawPlayIndoorSidePanel(); g_engine->updateScreen(); return true;
-	case Game::kPlayDrawOutdoorPanel: engine.mapView().drawOutdoorPanel(); g_engine->updateScreen(); return true;
+	case Game::kPlayShowOptions:
+	case Game::kPlayShowProtection:
+		_panels.selectPanel(action == Game::kPlayShowOptions ? Data::kOptionsPanel : Data::kProtectionPanel);
+		engine.updateScreen();
+		return true;
 	case Game::kPlayDrawPartyList: engine.panels().drawPlayPartyList(); g_engine->updateScreen(); return true;
 	case Game::kPlaySearch: return engine._views->_search.run();
 	case Game::kPlayRest:
@@ -107,12 +110,10 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 			return false;
 		engine.getScreen()->selectPage(1);
 		scriptServices.clearScreenRegion(8);
-		engine.panels().drawPlayPartyList();
-		if (READ_LE_UINT16(&residentState[Data::kDrawFullPlayFrame])) engine.panels().drawPlayStatusBar();
-		engine.mapView().redrawView();
-		if (residentState[Data::kPanelMode] == Data::kProtectionPanel) engine.mapView().drawOutdoorPanel(); else engine.panels().drawPlayIndoorSidePanel();
+		rebuildScreen(PlayPanels::Frame::partial);
 		engine.getScreen()->copyPage(1, 0);
-		g_engine->updateScreen(); engine.getScreen()->selectPage(1);
+		engine.updateScreen();
+		engine.getScreen()->selectPage(1);
 		WRITE_LE_UINT16(&residentState[Data::kDrawFullPlayFrame], uint16(READ_LE_UINT16(&residentState[Data::kDrawFullPlayFrame]) + 1));
 		return true;
 	}
@@ -137,7 +138,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 			return false;
 		if (changes.redrawDate) {
 			engine.getScreen()->selectPage(0);
-			engine.panels().drawPlayDateAndFacing();
+			engine.panels().redrawDate();
 			g_engine->updateScreen();
 		}
 		return true;
