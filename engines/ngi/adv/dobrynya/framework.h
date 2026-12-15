@@ -22,14 +22,65 @@
 #ifndef NGI_DOBRYNYA_FRAMEWORK_H
 #define NGI_DOBRYNYA_FRAMEWORK_H
 
+#include "common/array.h"
+#include "common/scummsys.h"
+
 // Code of dobrynya.exe; names are those of its IDB
 
 namespace NGI {
+
+class CObject;
+class Command;
+class Scene;
 
 namespace Dobrynya {
 
 // game_init of the exe: the start of the game
 bool load(int boot);
+
+// The scene objects of the global array 493CB4 (count 493CB8), registered by the init of a scene
+// Slots of the original: +4 render, +8 init(scene), +12 handleMessage, +16 release, +20 step,
+// +24 update, +28 L up, +32 L down, +36 R down, +40 R up
+class SceneObject {
+public:
+	virtual ~SceneObject() {}
+
+	// +4: the base is a nullsub in most classes
+	virtual void render() {}
+	// sceneObject_initDefault (4184B0): 1 for the generic object, 0 drops the object
+	virtual bool init(Scene *scene);
+	// sceneObject_handleMessage (407A60): the messages 29, 30, 33, 38 and 108 go to the slots
+	virtual bool handleMessage(Command *cmd);
+	// sceneObject_unregister (407B40): leaves the array, deleteObject deletes it
+	virtual void release(bool deleteObject);
+	// +20: the step of the scene 63 loop (scene63_draw 41A560), a nullsub in the other classes
+	virtual void step(int ms) {}
+	// +24: the per frame update with the time of the message
+	virtual void update(int elapsed) {}
+	virtual void onLeftUp() {}
+	virtual void onLeftDown() {}
+	virtual void onRightDown() {}
+	virtual void onRightUp() {}
+};
+
+// the global array of the scene objects (493CB4, count 493CB8)
+Common::Array<SceneObject *> &sceneObjects();
+// frees the array itself (the exit of the game)
+void sceneObjects_destroy();
+
+// sceneObjects_clear (404230): deletes every object and empties the array
+void sceneObjects_clear();
+// sceneObjects_render (40B560): the frame callback of the scenes with scene objects
+void sceneObjects_render();
+// sceneObject_removeAndDelete (41D1A0): the object that is in the array leaves it and is deleted
+void sceneObject_removeAndDelete(SceneObject *object);
+// depthList_handleMessage (4081B0): the base handler, then 1188 and 1189 set or clear the switch
+// at +28 of the object (the depth sort of its class)
+bool sceneObject_handleMessage2(SceneObject *object, int *depthSort, Command *cmd);
+// sceneHandler_forwardOnly (4153D0): the handler of the scenes that only forward the messages
+int sceneHandler_forwardOnly(Command *cmd);
+// sceneCursorCallback_default (412910): no cursor of the scene
+int sceneCursorCallback_default(int *cursor, int objectId, CObject *arg3);
 
 } // End of namespace Dobrynya
 
