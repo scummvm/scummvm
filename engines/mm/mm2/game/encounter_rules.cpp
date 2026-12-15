@@ -35,6 +35,13 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+static const uint16 kEncounterResetFields[] = {
+	Data::kDivineInterventionUsed, Data::kEncounterSucceeded, Data::kLootMonsterTier, Data::kLootItemTier,
+	Data::kPartyMemberEscaped, Data::kMembersInMelee, Data::kMonstersInMelee, Data::kMonstersMultiplied,
+	Data::kTurnUndeadUsed, Data::kSpellIncludesReserves, Data::kSpellEncasementKind, Data::kEntrapmentCounter,
+	Data::kTimeDistortionCounter, Data::kFrenzyUsed, Data::kFrenzyBypassesResistance
+};
+
 void cycleDisposition(byte *resident) {
 	if (++resident[Data::kDisposition] >= kDispositionCount)
 		resident[Data::kDisposition] = 0;
@@ -61,7 +68,7 @@ bool resolveEncounterAction(byte *state, uint size, uint16 &key, uint16 &roll) {
 		}
 	}
 	if (key == 'R') {
-		if (state[Data::kEncounterMode] != 2) {
+		if (state[Data::kEncounterMode] != Data::kPartySurprises) {
 			if (!residentRandomRange(state, 1, 100, roll)) return false;
 			if (byte(roll) >= state[Data::kEscapeChance]) key = 'A';
 		}
@@ -78,13 +85,6 @@ bool saveEncounterParty(byte *state, uint size) {
 	WRITE_LE_UINT16(state + Data::kPrecombatPartyCount, READ_LE_UINT16(state + Data::kPartyCount));
 	return clearPendingTreasure(state, size);
 }
-
-static const uint16 kEncounterResetFields[] = {
-	Data::kDivineInterventionUsed, Data::kEncounterSucceeded, Data::kLootMonsterTier, Data::kLootItemTier,
-	Data::kPartyMemberEscaped, Data::kMembersInMelee, Data::kMonstersInMelee, Data::kMonstersMultiplied,
-	Data::kTurnUndeadUsed, Data::kSpellIncludesReserves, Data::kSpellEncasementKind, Data::kEntrapmentCounter,
-	Data::kTimeDistortionCounter, Data::kFrenzyUsed, Data::kFrenzyBypassesResistance
-};
 
 bool applyPartyRetreat(byte *resident, uint residentSize) {
 	if (!resident || residentSize < 0x10000)
@@ -261,9 +261,9 @@ bool calculateCombatSurprise(byte *resident, uint residentSize) {
 	if (!ok)
 		return false;
 	if (byte(roll) < 41 && byte(roll) <= resident[Data::kEncounterThievery])
-		resident[Data::kEncounterMode] = 2;
+		resident[Data::kEncounterMode] = Data::kPartySurprises;
 	else if (!resident[Data::kGuardDog] && byte(roll) > 89)
-		resident[Data::kEncounterMode] = 3;
+		resident[Data::kEncounterMode] = Data::kMonstersSurprise;
 	return true;
 }
 
@@ -352,13 +352,13 @@ bool prepareCombatEncounter(byte *resident, uint residentSize, const byte *monst
 			!countSeededMonsters(resident, residentSize) ||
 			!calculateEncounterBudget(resident, residentSize))
 		return false;
-	if (resident[Data::kEncounterMode] < 0x80) {
+	if (resident[Data::kEncounterMode] < Data::kFixedEncounter) {
 		while (!encounterLimitReached(resident)) {
 			if (!appendRandomMonsterGroup(resident, residentSize, monsters, monsterSize))
 				return false;
 		}
 	} else {
-		resident[Data::kEncounterMode] -= 0x80;
+		resident[Data::kEncounterMode] -= Data::kFixedEncounter;
 	}
 	if (!resident[Data::kEncounterMonsterCount]) {
 		++resident[Data::kEncounterMonsterCount];

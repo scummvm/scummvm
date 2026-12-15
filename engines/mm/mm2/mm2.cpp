@@ -38,7 +38,7 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -49,11 +49,18 @@
 namespace MM {
 namespace MM2 {
 
+static const char *const kPlayTables[] = {
+	"character_classes", "map_view",
+	"arena", "caves", "attribute_thresholds", "terrain_images", "monster_tables"
+};
+
+static const byte kCgaColors[] = { 2, 2, 1, 1, 0, 3, 0, 3, 3 };
+
+MM2Engine *g_engine = nullptr;
+
 bool MM2Engine::shouldQuit() const {
 	return Engine::shouldQuit() || _menuLoadInterrupt;
 }
-
-MM2Engine *g_engine = nullptr;
 
 MM2Engine::MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc) :
 		MMEngine(syst, gameDesc), Graphics::Views::Events("mm2", 50) {
@@ -191,6 +198,8 @@ void MM2Engine::updateViewFrame() {
 	updateScreen();
 }
 
+// The fixed frame loop cannot wake at individual note boundaries or input polls.
+// Keep those deadlines separate from the 50 Hz display refresh.
 void MM2Engine::runViewLoop() {
 	enum Stage { kPoll, kCheckDeadline, kSleep };
 	Stage stage = kPoll;
@@ -228,7 +237,6 @@ void MM2Engine::runViewLoop() {
 			if (_menuLoadInterrupt && !Engine::shouldQuit()) {
 				_menuLoadInterrupt = false;
 				_sound->stop();
-				_resources.loadSpells();
 				replaceView(&_views->_play, true);
 				view = &play();
 			}
@@ -250,13 +258,6 @@ void MM2Engine::runViewLoop() {
 	clearViews();
 }
 
-static const char *const kPlayTables[] = {
-	"character_classes", "map_view",
-	"arena", "caves", "attribute_thresholds", "terrain_images", "monster_tables"
-};
-
-static const byte kCgaColors[] = {2, 2, 1, 1, 0, 3, 0, 3, 3};
-
 void MM2Engine::applyPlayColors() {
 	applyResidentTable("colors_ega");
 	if (renderMode() == Common::kRenderCGA)
@@ -264,31 +265,47 @@ void MM2Engine::applyPlayColors() {
 }
 
 void MM2Engine::initializePlayState() {
-	if (hasPendingSave()) {
-		Common::Array<byte> &resident = _pendingSave.resident;
-		const byte *saved = resident.data();
-		_playState.mapId = saved[Data::kCurrentMapId];
-		_playState.x = saved[Data::kPlayX];
-		_playState.y = saved[Data::kPlayY];
-		_playState.facing = saved[Data::kPlayFacing];
-		if (!roster().readResident(resident, true))
-			error("MM2: Could not initialize saved state");
-	}
+	if (hasPendingRestore())
+		prepareRestore();
+
+	initializeResident();
+	syncPlayRoster();
+	preparePlayMap();
+	_playSessionActive = true;
+}
+
+void MM2Engine::prepareRestore() {
+	// Load the saved map and party instead of using the inn's entry point.
+	// Play restores the full payload after the map resources are ready.
+	Common::Array<byte> &resident = _pendingRestore.resident;
+	const byte *saved = resident.data();
+	_playState.mapId = saved[Data::kCurrentMapId];
+	_playState.x = saved[Data::kPlayX];
+	_playState.y = saved[Data::kPlayY];
+	_playState.facing = saved[Data::kPlayFacing];
+	if (!roster().readResident(resident, true))
+		error("MM2: Could not initialize saved state");
+}
+
+void MM2Engine::initializeResident() {
 	_playState.resident.resize(0x10000);
 	Common::fill(_playState.resident.begin(), _playState.resident.end(), 0);
 	applyResidentTable("initial_state");
 	WRITE_LE_UINT16(&_playState.resident[Data::kRandomSeed], _residentSeed);
 	WRITE_LE_UINT16(&_playState.resident[Data::kRosterDiskReady], 1);
-	_playSessionActive = true;
+
+	_resources.loadSpells();
 	const Common::Array<byte> &spells = _resources.spellMetadata();
-	if (spells.empty())
-		error("MM2: Spell metadata was not initialized");
 	Common::copy(spells.begin(), spells.end(), _playState.resident.begin() + Data::kSpellMetadata);
+
 	applyResidentTable("prompt_cursor");
 	applyResidentTable("animation");
 	WRITE_LE_UINT16(&_playState.resident[Data::kTextCursorAdvanceEnabled], 1);
 	for (const char *table : kPlayTables)
 		applyResidentTable(table);
+}
+
+void MM2Engine::syncPlayRoster() {
 	if (!roster().writeState(_playState.resident))
 		error("MM2: Could not initialize play state");
 	applyResidentTable("terrain_classes");
@@ -296,6 +313,9 @@ void MM2Engine::initializePlayState() {
 	if (!roster().writeRecords(_playState.resident) ||
 			!roster().writeParty(_playState.resident))
 		error("MM2: Could not initialize play roster");
+}
+
+void MM2Engine::preparePlayMap() {
 	_playState.resident[Data::kCurrentMapId] = _playState.mapId;
 	_playState.resident[Data::kPlayX] = _playState.x;
 	_playState.resident[Data::kPlayY] = _playState.y;
@@ -306,30 +326,11 @@ void MM2Engine::initializePlayState() {
 	WRITE_LE_UINT16(&_playState.resident[Data::kEventBlockEnd], 0xffff);
 	if (!_mapData.load() || !_mapData.attributesForMap(_playState.mapId))
 		error("MM2: Could not load map data for screen %u", _playState.mapId);
-
 }
 
 void MM2Engine::applyResidentTable(const char *name) {
 	if (!Data::setupResidentData(name, _playState.resident.data(), _playState.resident.size()))
 		error("MM2: Could not set up resident data %s", name);
-}
-
-bool MM2Engine::initializeWindows() {
-	_displayDriver.reset(new Gfx::DisplayDriver(renderMode() == Common::kRenderCGA));
-	_windows.reset(new Gfx::Windows(*_displayDriver));
-	Gfx::Windows &w = windows();
-	w.setCachedFile(0, _resources.font());
-	_mainTextWindow = w.createTextWindow(0, 0, 39, 23);
-	_mainGraphicsWindow = w.createGraphicsWindow(0, 0, 319, 199);
-	w.activateGraphicsWindow(_mainGraphicsWindow);
-	w.activateTextWindow(_mainTextWindow);
-	w.setTextWindowCachedFile(0);
-	return true;
-}
-
-Gfx::Windows &MM2Engine::windows() {
-	_displayDriver->setTarget(&getScreen()->activeSurface());
-	return *_windows;
 }
 
 void MM2Engine::initializePath(const Common::FSNode &gamePath) {
@@ -339,12 +340,12 @@ void MM2Engine::initializePath(const Common::FSNode &gamePath) {
 Common::Error MM2Engine::run() {
 	initRenderMode();
 	initGraphics(320, 200);
-	_viewScreen.reset(new DisplayPages());
 	_timerOrigin = g_system->getMillis();
 	Gfx::setPalette(renderMode());
 	mixResidentSeedWithClock();
-	if (!_resources.loadFont() || !initializeWindows())
+	if (!_resources.loadFont())
 		return Common::kNoError;
+	_viewScreen.reset(new DisplayPages(_resources));
 	setDebugger(new Console());
 
 	MetaEngine::setKeybindingMode(KBMODE_MENUS);
@@ -353,7 +354,7 @@ Common::Error MM2Engine::run() {
 	_sound->init();
 	Gfx::setPalette(renderMode());
 
-	_views = new Views::Dialogs();
+	_views = new Views::Views();
 	bool loadAtStartup = false;
 	if (ConfMan.hasKey("save_slot")) {
 		const int slot = ConfMan.getInt("save_slot");
@@ -363,15 +364,9 @@ Common::Error MM2Engine::run() {
 				warning("MM2: Could not load save slot %d", slot);
 		}
 	}
-	if (loadAtStartup)
-		_resources.loadSpells();
 	_views->openStartingView(loadAtStartup);
 	runViewLoop();
-	if (_playSessionActive) {
-		_residentSeed = READ_LE_UINT16(&_playState.resident[Data::kRandomSeed]);
-		_playSessionActive = false;
-		getScreen()->selectPage(0);
-	}
+	_playSessionActive = false;
 
 	delete _views;
 	_views = nullptr;

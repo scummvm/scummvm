@@ -101,6 +101,61 @@ static const byte kEventCommandLengths[] = {
 	11, 4, 2
 };
 
+static const uint kMessageCapacity = 0x6052 - Data::kScriptMessage;
+
+static byte messageCharacter(byte encoded) {
+	const byte code = encoded == kEventEnd ? 0 : encoded & 0x7f;
+	return code == '@' ? '\n' : code;
+}
+
+static bool findMessage(const byte *data, uint size, byte index, uint &offset) {
+	uint16 records = (int8)index;
+	while (records--) {
+		while (offset < size && data[offset] != kEventEnd)
+			++offset;
+		if (offset >= size)
+			return false;
+		++offset;
+	}
+	return true;
+}
+
+bool locationMessage(const byte *events, uint size, const byte *resident, Common::String &message) {
+	message.clear();
+	if (resident[Data::kPlayViewDark] || resident[Data::kCurrentCellFlags] < 0x80)
+		return false;
+	const byte tile = byte(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
+	const byte shift = resident[Data::kFacingWallShift];
+	if (shift >= 8)
+		return false;
+	const byte mask = resident[Data::kTileEventFacingMasks + shift];
+	for (uint offset = 0; offset + 3 <= size; offset += 3) {
+		const byte cell = events[offset], selector = events[offset + 1], directions = events[offset + 2];
+		if (!(cell | selector | directions))
+			break;
+		if (cell != tile || !(directions & mask))
+			continue;
+
+		EventScriptLocation location;
+		if (!locateEventScript(events, size, selector, location) || !location.hasOpcode ||
+				location.cursor + 2 >= location.end || events[location.cursor] != kEventCenteredMessage ||
+				events[location.cursor + 2] != kEventEnd)
+			return false;
+
+		uint pointer = location.end;
+		if (!findMessage(events, size, events[location.cursor + 1], pointer))
+			return false;
+		while (pointer < size && message.size() < kMessageCapacity) {
+			const byte c = messageCharacter(events[pointer++]);
+			if (!c)
+				return true;
+			message += char(c);
+		}
+		break;
+	}
+	return false;
+}
+
 uint16 getEventStateOffset(byte index, byte &dirtyFlags) {
 	if (index < 0x18) return Data::kHirelingAvailability + index;
 	switch (index) {
@@ -346,21 +401,15 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		if (cursor >= size)
 			return kScriptStepInvalid;
 		uint pointer = READ_LE_UINT16(resident + Data::kEventBlockEnd);
-		uint16 records = (int8)script[cursor];
-		while (records--) {
-			while (pointer < size && script[pointer] != kEventEnd)
-				++pointer;
-			if (pointer >= size)
-				return kScriptStepInvalid;
-			++pointer;
-		}
+		if (!findMessage(script, size, script[cursor], pointer))
+			return kScriptStepInvalid;
 		const uint start = pointer;
 		uint length = 0;
 		for (;;) {
 			if (pointer >= size || pointer > 0xfffe)
 				return kScriptStepInvalid;
 			const byte encoded = script[pointer++];
-			if (++length > 0x6052 - Data::kScriptMessage || Data::kScriptMessage + length > residentSize) {
+			if (++length > kMessageCapacity || Data::kScriptMessage + length > residentSize) {
 				cursor = opcodeOffset;
 				return kScriptStepUnsupported;
 			}
@@ -391,11 +440,8 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			services->clearScreenRegion(2);
 		}
 		++cursor;
-		for (uint i = 0; i < length; ++i) {
-			const byte encoded = script[start + i];
-			byte decoded = encoded == 0xff ? 0 : encoded & 0x7f;
-			resident[Data::kScriptMessage + i] = decoded == 0x40 ? 10 : decoded;
-		}
+		for (uint i = 0; i < length; ++i)
+			resident[Data::kScriptMessage + i] = messageCharacter(script[start + i]);
 		WRITE_LE_UINT16(resident + 0x54c0, pointer);
 		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 		if (opcode == kEventFramedMessage) {
@@ -459,7 +505,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		prompt.mode = (opcode == kEventWaitForAnimatedKey || opcode == kEventAskAnimatedYesNo || opcode == kEventChooseMemberWithAnimation) ? kPromptAnimationStep :
 			resident[Data::kOutdoors] ? kPromptOutdoorPoll : kPromptIndoorAnimation;
 		if (opcode == kEventWaitForAnimatedKey || opcode == kEventAskAnimatedYesNo)
-			resident[Data::kAnimationFrameCommand] = 0xfd;
+			resident[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 		if (prompt.kind == ScriptPrompt::kYesNo)
 			resident[Data::kActionResult] = 0;
 		WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
@@ -587,16 +633,17 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		}
 		if (cursor >= size)
 			return kScriptStepInvalid;
-		if ((script[cursor] >= 1 && script[cursor] <= 8) || script[cursor] == 0x64 || script[cursor] == 0x7e || script[cursor] == 0x7f || script[cursor] == 0x80 ||
-				(script[cursor] >= 0x81 && script[cursor] <= 0x83) ||
-				(script[cursor] >= 0xc9 && script[cursor] <= 0xcf) || script[cursor] == 0xe2 || script[cursor] == 0xfd) {
-			const byte command = script[cursor];
+		const byte command = script[cursor];
+		if ((command >= kServiceInn && command <= kServiceArena) ||
+				command == kServiceCircus || (command >= kServiceTeleport && command <= kServiceLastRack) ||
+				(command >= kServiceHoardall && command <= kServiceWayback) ||
+				command == kServiceJoke || command == kServiceControlRoom) {
 			++cursor;
 			resident[Data::kPlayExitState] = 1;
 			WRITE_LE_UINT16(resident + Data::kEventCursor, cursor);
 			if (pending) {
 				pending->kind = ScriptPrompt::kOverlay;
-				pending->overlay = command;
+				pending->overlay = static_cast<ScriptService>(command);
 				state.condition = resident[Data::kActionResult];
 				return kScriptStepWaiting;
 			}
@@ -711,7 +758,7 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		const uint length = opcode == kEventStartFixedEncounter ? 12 : 10;
 		if (size - cursor < length)
 			return kScriptStepInvalid;
-		resident[Data::kEncounterMode] = opcode == kEventStartFixedEncounter ? 0x80 : 0;
+		resident[Data::kEncounterMode] = opcode == kEventStartFixedEncounter ? Data::kFixedEncounter : 0;
 		WRITE_LE_UINT16(resident + 0x6050, 0);
 		for (uint i = 0; i < 10; ++i)
 			resident[Data::kEncounterMonsterIds + i] = script[cursor++];

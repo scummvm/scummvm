@@ -19,6 +19,9 @@
  *
  */
 
+#include "common/translation.h"
+#include "gui/message.h"
+#include "mm/mm2/data/roster.h"
 #include "mm/mm2/gfx/text.h"
 #include "common/system.h"
 #include "mm/mm2/views/text_entry.h"
@@ -32,6 +35,24 @@ namespace Views {
 
 static const byte kTextCursorAnimation[] = { 0x1c, 0x1d, 0x05, 0x1f, 0x1c, 0x1d, 0x05, 0x1f };
 static const uint32 kTextCursorDelayMillis = (0x32 * 858 + 999) / 1000;
+
+bool RosterMenu::saveRoster(Roster &candidate) {
+	if (!candidate.save(g_engine->rosterSaveName())) {
+		GUI::MessageDialog(_("Could not save the party roster.")).runModal();
+		return false;
+	}
+	g_engine->roster() = candidate;
+	return true;
+}
+
+void RosterMenu::drawTextLine() {
+	if (!_text._active)
+		return;
+	const Common::String text((const char *)_text._buffer.data(), _text._length);
+	g_engine->getScreen()->drawText(_text._col - _text._length, _text._row, text, textColor(), true);
+	const byte glyph = kTextCursorAnimation[(_text._cursorFrame - 1) % ARRAYSIZE(kTextCursorAnimation)];
+	g_engine->getScreen()->drawText(_text._col, _text._row, Common::String((char)glyph), textColor(), true);
+}
 
 byte RosterMenu::textColor() {
 	return g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
@@ -127,7 +148,7 @@ void RosterMenu::drawTextCursor(bool erase) {
 	if (!erase && now < _text._cursorNextMillis)
 		return;
 	const byte glyph = erase ? 0x20 : kTextCursorAnimation[_text._cursorFrame++ % ARRAYSIZE(kTextCursorAnimation)];
-	g_engine->drawTextAt(_text._col * Gfx::kTextCellWidth, _text._row * Gfx::kTextCellHeight, Common::String((char)glyph),
+	g_engine->getScreen()->drawTextAt(_text._col * Gfx::kTextCellWidth, _text._row * Gfx::kTextCellHeight, Common::String((char)glyph),
 		textColor(), true);
 	_text._cursorNextMillis = erase ? 0 : now + kTextCursorDelayMillis;
 }
@@ -170,38 +191,34 @@ bool RosterMenu::stepTextLine(Common::String &result) {
 		if (key < 0)
 			continue;
 		const uint typedLength = _text._length;
-		const Views::TextInputAction action = Views::processTextInputKey(byte(key), _text._buffer.data(),
+		const TextInputAction action = processTextInputKey(byte(key), _text._buffer.data(),
 			_text._maxLength, _text._length);
-		if (action == Views::kTextCancel) {
+		if (action == kTextCancel) {
 			drawTextCursor(true);
 			for (uint i = 0; i < typedLength; ++i) {
-				g_engine->drawText(_text._col, _text._row, " ", textColor(), true);
+				g_engine->getScreen()->drawText(_text._col, _text._row, " ", textColor(), true);
 				if (_text._col)
 					--_text._col;
 			}
 		}
-		if (action == Views::kTextCancel || action == Views::kTextComplete) {
+		if (action == kTextCancel || action == kTextComplete) {
 			drawTextCursor(true);
 			MetaEngine::setKeybindingMode(KBMODE_MENU2);
 			_text._active = false;
 			result = Common::String((const char *)_text._buffer.data(), _text._length);
 			return true;
 		}
-		if (action == Views::kTextErase) {
+		if (action == kTextErase) {
 			drawTextCursor(true);
-			g_engine->drawText(_text._col, _text._row, " ", textColor(), true);
+			g_engine->getScreen()->drawText(_text._col, _text._row, " ", textColor(), true);
 			--_text._col;
-		} else if (action == Views::kTextAppend) {
+		} else if (action == kTextAppend) {
 			drawTextCursor(true);
-			g_engine->drawText(_text._col++, _text._row, Common::String::format("%c", key), textColor(), true);
+			g_engine->getScreen()->drawText(_text._col++, _text._row, Common::String::format("%c", key), textColor(), true);
 		}
 	}
 	drawTextCursor(false);
 	return false;
-}
-
-bool RosterMenu::tick() {
-	return true;
 }
 
 } // namespace Views

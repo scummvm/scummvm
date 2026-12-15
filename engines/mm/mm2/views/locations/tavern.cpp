@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/views/locations/tavern.h"
 #include "common/algorithm.h"
@@ -88,14 +89,14 @@ bool Tavern::initialize() {
 	}
 	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
 	clearDrinks();
-	state[Data::kAnimationFrameCommand] = 0xfd;
+	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	g_engine->getScreen()->selectPage(0);
 	service.clearTrainingRegion(0);
 	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
 	if (count > 8)
 		return false;
 	_selected = 0;
-	while (int(_selected) < count && int16(READ_LE_UINT16(state + Data::kPartyRosterIndices + _selected * 2)) >= 24)
+	while (int(_selected) < count && int16(Data::partyRosterSlot(state, _selected)) >= 24)
 		++_selected;
 	for (uint line = 0; line < 3; ++line) {
 		service.setTrainingCursor(1, 19 + line);
@@ -130,7 +131,7 @@ void Tavern::clearDrinks() {
 
 byte *Tavern::member() const {
 	byte *state = g_engine->playResidentState().data();
-	const uint16 slot = READ_LE_UINT16(state + uint16(Data::kPartyRosterIndices + _selected * 2));
+	const uint16 slot = Data::partyRosterSlot(state, _selected);
 	return state + uint16(Data::kRoster + slot * Data::kCharacterRecordSize);
 }
 
@@ -141,7 +142,7 @@ void Tavern::drawCharacter() {
 	service.writeTrainingCharacter('1' + _selected);
 	service.writeTrainingCharacter(')');
 	service.writeResidentText(uint16(record - g_engine->playResidentState().data()));
-	g_engine->drawText(2, 19, "Gold=         ", service.textColor, false);
+	g_engine->getScreen()->drawText(2, 19, "Gold=         ", service.textColor, false);
 	service.setTrainingCursor(7, 19);
 	service.writeTrainingGold(READ_LE_UINT32(record + Data::kGold));
 }
@@ -150,7 +151,7 @@ void Tavern::selectMember(uint16 key) {
 	const byte *state = g_engine->playResidentState().data();
 	const int16 next = int16(key - '1');
 	if (next < 0 || next >= int16(READ_LE_UINT16(state + Data::kPartyCount)) || uint(next) == _selected ||
-			int16(READ_LE_UINT16(state + Data::kPartyRosterIndices + next * 2)) >= 24)
+			int16(Data::partyRosterSlot(state, next)) >= 24)
 		return;
 	if (_phase != kSpecialties)
 		clearDrinks();
@@ -163,7 +164,7 @@ bool Tavern::spendGold(uint32 cost) {
 	byte *record = member();
 	uint32 remaining;
 	if (!Game::payTownCost(record, cost, remaining)) return false;
-	g_engine->clearMenu2Cells(7, 19, 15, 19);
+	g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
 	service.setTrainingCursor(7, 19);
 	service.writeTrainingGold(remaining);
 	return true;
@@ -174,7 +175,7 @@ void Tavern::drawChoices() {
 	const byte *state = g_engine->playResidentState().data();
 	const byte town = state[Data::kCurrentMapId];
 	if (_phase == kMenu)
-		g_engine->drawText(2, 22, "Select (A-E)", service.textColor, false);
+		g_engine->getScreen()->drawText(2, 22, "Select (A-E)", service.textColor, false);
 	service.clearTrainingRegion(7);
 	if (_phase == kSpecialties) {
 		for (uint i = 0; i < 6; ++i) {
@@ -265,7 +266,7 @@ bool Tavern::showNews(bool rumor) {
 	else if (result == Game::kTipTooCostly) showResult(2);
 	else {
 		if (!rumor) {
-			g_engine->clearMenu2Cells(7, 19, 15, 19);
+			g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
 			scripts().setTrainingCursor(7, 19);
 			scripts().writeTrainingGold(gold);
 		}
@@ -304,11 +305,11 @@ bool Tavern::handleKey(uint16 key) {
 		state[Data::kActionResult] = 1;
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		service.drawServiceJunctions();
-		service.drawTrainingEscape();
+		service.drawEscapePrompt();
 		service.clearTrainingRegion(2);
-		g_engine->drawText(2, 17, "   Tavern   ", 0, service.textColor, false);
-		g_engine->drawText(2, 20, "G-Gather Gold", service.textColor, false);
-		g_engine->drawText(2, 21, "#-Other Char", service.textColor, false);
+		g_engine->getScreen()->drawText(2, 17, "   Tavern   ", 0, service.textColor, false);
+		g_engine->getScreen()->drawText(2, 20, "G-Gather Gold", service.textColor, false);
+		g_engine->getScreen()->drawText(2, 21, "#-Other Char", service.textColor, false);
 		_phase = kMenu;
 		drawCharacter();
 		drawChoices();
@@ -328,7 +329,7 @@ bool Tavern::handleKey(uint16 key) {
 			case 'B':
 			case 'C':
 				_phase = key == 'B' ? kDrinks : kSpecialties;
-				g_engine->drawText(2, 22, key == 'B' ? "Buy (A-F)   " : "Buy (A-C)   ", service.textColor, false);
+				g_engine->getScreen()->drawText(2, 22, key == 'B' ? "Buy (A-F)   " : "Buy (A-C)   ", service.textColor, false);
 				drawChoices();
 				break;
 			case 'D': return showNews(false);

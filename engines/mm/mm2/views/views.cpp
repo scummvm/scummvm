@@ -19,20 +19,20 @@
  *
  */
 
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
-void Dialogs::openStartingView(bool resume) {
+void Views::openStartingView(bool resume) {
 	if (resume)
 		_play.addView();
 	else
 		_intro.addView();
 }
 
-bool Dialogs::isAnimating() const {
+bool Views::isAnimating() const {
 	return _tilePrompt.isAnimating() || _tavern.isAnimating();
 }
 

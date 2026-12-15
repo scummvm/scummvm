@@ -118,7 +118,7 @@ public:
 	void setTrainingHighlight(bool enabled) override;
 
 	void drawTrainingJunctions() override;
-	void drawTrainingEscape() override;
+	void drawEscapePrompt() override;
 	void drawMemberPrompt();
 
 

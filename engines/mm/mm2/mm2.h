@@ -71,7 +71,7 @@ class Play;
 class MapView;
 class PlayPanels;
 class CharacterSheet;
-struct Dialogs;
+struct Views;
 }
 
 class RuntimeServices;
@@ -95,14 +95,14 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::MapView;
 	friend class Views::PlayPanels;
 private:
-	Views::Dialogs *_views = nullptr;
+	Views::Views *_views = nullptr;
+	Resources _resources;
 	Common::ScopedPtr<DisplayPages> _viewScreen;
 	uint32 _nextViewFrame = 0;
 	void runViewLoop();
 	bool pollViewEvents(bool duringEffect = false);
 	void updateViewFrame();
 
-	Resources _resources;
 	Roster _roster;
 	Maps::MapData _mapData;
 	PlayState _playState;
@@ -110,8 +110,8 @@ private:
 	Maps::PlayEventBlocks _playEventBlocks{_mapData};
 	bool _playSessionActive = false;
 	bool _menuLoadInterrupt = false;
-	SavePayload _pendingSave;
-	bool hasPendingSave() const { return !_pendingSave.resident.empty(); }
+	SavePayload _pendingRestore;
+	bool hasPendingRestore() const { return !_pendingRestore.resident.empty(); }
 	uint _consumedInputs = 0;
 	bool _seedResyncLoaded = false;
 	Common::Array<uint16> _seedResync;
@@ -119,23 +119,11 @@ private:
 	char _driveLetter = 'C';
 
 	void initRenderMode();
-	void writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height);
-	bool scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background);
 
 	uint64 timerTicks() const;
-	void copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top, int16 right,
-		int16 bottom);
 
-	Common::ScopedPtr<Gfx::DisplayDriver> _displayDriver;
-	Common::ScopedPtr<Gfx::Windows> _windows;
 	uint32 _timerOrigin = 0;
 	bool _serviceAnimationPoll = false;
-	uint16 _mainTextWindow = 0;
-	uint16 _mainGraphicsWindow = 0;
-
-	bool initializeWindows();
-	Gfx::Windows &windows();
-
 
 protected:
 	void initializePath(const Common::FSNode &gamePath) override;
@@ -159,34 +147,10 @@ public:
 	void updateScreen() { _viewScreen->update(); }
 	Common::RenderMode renderMode() const { return _resources.renderMode(); }
 	Resources &resources() { return _resources; }
-	void drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
-		const Graphics::ManagedSurface *mask = nullptr, bool updateScreen = true);
-	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
-		bool updateScreen = true);
-	void drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
-		byte background, bool updateScreen);
-	void drawText(uint col, uint row, const Common::String &text, byte color,
-		bool updateScreen = true);
-	void drawText(uint col, uint row, const Common::String &text, byte color,
-		byte background, bool updateScreen);
-	void drawCenteredText(uint row, const Common::String &text, byte color,
-		bool updateScreen = true);
-	void drawCenteredTextOpaque(uint row, const Common::String &text, byte color);
-	void drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked = true,
-		bool updateScreen = false);
-	void fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
 	void mixResidentSeedWithClock();
 	void noteKeyConsumed(const Common::KeyState &key);
 	void noteActionConsumed(int action);
 	Common::String rosterSaveName() const;
-	void drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
-		const Common::Rect &clip, const Graphics::ManagedSurface *mask = nullptr,
-		bool updateScreen = true);
-	bool drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
-		byte column, byte row, byte alignment, byte color, byte background,
-		Gfx::TextWindowState *result = nullptr);
-	void xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color);
-	void clearMenu2Cells(uint x1, uint y1, uint x2, uint y2);
 	Views::CharacterSheet &characterSheet();
 	Roster &roster() { return _roster; }
 	Views::MapView &mapView();
@@ -198,13 +162,13 @@ public:
 	void setResidentSeed(uint16 seed) { _residentSeed = seed; }
 	uint32 timerTickDeadline(uint16 ticks) const;
 
-
 	void applyResidentTable(const char *name);
 	void initializePlayState();
+	void prepareRestore();
+	void initializeResident();
+	void syncPlayRoster();
+	void preparePlayMap();
 	void applyPlayColors();
-	void drawCharacterFrame(byte color);
-	void drawTextHorizontalBorder(uint left, uint right, uint row, byte color);
-	void drawTextVerticalBorder(uint top, uint bottom, uint col, byte color);
 };
 
 extern MM2Engine *g_engine;

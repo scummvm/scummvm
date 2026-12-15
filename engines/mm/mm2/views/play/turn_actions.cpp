@@ -45,7 +45,7 @@
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include <functional>
 
 namespace MM {
@@ -148,15 +148,15 @@ bool Views::Play::processPlayLoopAction(Game::PlayLoopAction action, uint16 argu
 	case Game::kLoopDrawView: g_engine->getScreen()->selectPage(1); _mapView.redrawView(); return true;
 	case Game::kLoopDrawAutomap: _mapView.drawAutomapPanel(); return true;
 	case Game::kLoopCopyAutomap:
-		g_engine->copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);
+		g_engine->getScreen()->copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);
 		g_engine->updateScreen();
 		return true;
 	case Game::kLoopCopyView:
-		g_engine->copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
+		g_engine->getScreen()->copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
 		g_engine->updateScreen();
 		return true;
 	case Game::kLoopDrawFacing:
-		g_engine->drawText(0x26, 0x11, Common::String::format("%c", argument),
+		g_engine->getScreen()->drawText(0x26, 0x11, Common::String::format("%c", argument),
 			g_engine->renderMode() == Common::kRenderCGA ? 3 : 15, false);
 		g_engine->updateScreen();
 		return true;

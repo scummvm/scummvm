@@ -23,7 +23,7 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "common/system.h"
 #include "mm/mm2/views/play.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
@@ -91,7 +91,7 @@ bool Play::advance() {
 			if (!advanceEffect(g_system->getMillis())) return false;
 			if (effectPending()) return true;
 		}
-		const bool resume = engine.hasPendingSave();
+		const bool resume = engine.hasPendingRestore();
 		if (resume) {
 			_phase = kBeginTurn;
 			_input.clear();
@@ -127,7 +127,7 @@ bool Play::advance() {
 			uint16 key = 0;
 			if (_phase == kWaitForKey) {
 				key = pollCommand(firstPoll);
-				if (!key || engine.hasPendingSave())
+				if (!key || engine.hasPendingRestore())
 					return true;
 			}
 			_phase = kFinishTurn;

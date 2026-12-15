@@ -23,7 +23,7 @@
 #include "mm/mm2/game/turn.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
 
@@ -42,23 +42,23 @@ bool PartyRecovery::died() {
 	auto &state = g_engine->playResidentState();
 	g_engine->getScreen()->selectPage(0);
 	Game::recordPartyDeath(state.data());
-	g_engine->clearMenu2Cells(7, 6, 33, 17);
+	g_engine->getScreen()->clearMenu2Cells(7, 6, 33, 17);
 	const byte color = state[Data::kNormalTextColor];
 	const byte border = color == 3 ? color : state[Data::kBackgroundColor];
-	g_engine->drawText(7, 6, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
-	g_engine->drawText(33, 6, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
-	g_engine->drawText(7, 17, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
-	g_engine->drawText(33, 17, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
+	g_engine->getScreen()->drawText(7, 6, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
+	g_engine->getScreen()->drawText(33, 6, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
+	g_engine->getScreen()->drawText(7, 17, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
+	g_engine->getScreen()->drawText(33, 17, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
 	for (uint column = 8; column < 33; ++column) {
-		g_engine->drawText(column, 6, Gfx::glyphString(Gfx::kBorderTop), border, false);
-		g_engine->drawText(column, 17, Gfx::glyphString(Gfx::kBorderBottom), border, false);
+		g_engine->getScreen()->drawText(column, 6, Gfx::glyphString(Gfx::kBorderTop), border, false);
+		g_engine->getScreen()->drawText(column, 17, Gfx::glyphString(Gfx::kBorderBottom), border, false);
 	}
 	for (uint row = 7; row < 17; ++row) {
-		g_engine->drawText(7, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
-		g_engine->drawText(33, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
+		g_engine->getScreen()->drawText(7, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
+		g_engine->getScreen()->drawText(33, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
 	}
 	for (uint row = 0; row < ARRAYSIZE(kPartyDeathLines); ++row)
-		if (!g_engine->drawPlayWrappedText(kPartyDeathLines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0)) return false;
+		if (!g_engine->getScreen()->drawPlayWrappedText(kPartyDeathLines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0)) return false;
 	g_engine->updateScreen();
 	_phase = kDeath;
 	return playSound(7, [this]() { return waitKey(); });

@@ -54,21 +54,6 @@ bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
 	if (_xfer.empty())
 		g_engine->resources().loadImage("xfer", _xfer);
-	const byte color = textColor();
-	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
-
-	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(frameColor);
-	g_engine->fillPixelRectInclusive(8, 8, 0x137, 0x4f, 0);
-	g_engine->clearMenu2Cells(1, 11, 38, 22);
-	g_engine->drawText(10, 0, "(Transfer Characters)", color, 0, false);
-	for (uint i = 0; i < 7; ++i)
-		g_engine->drawText(2, 0x0c + i, kTransferText[i], color, false);
-	g_engine->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
-	for (uint page = 0; page < 2; ++page) {
-		g_engine->fillPixelRectInclusive(8, 8, 0x136, 0x36, topColor());
-		g_engine->fillPixelRectInclusive(8, 0x37, 0x136, 0x4f, bottomColor());
-	}
 	_state = kWalk;
 	_step = 0;
 	_x = 0x18;
@@ -76,16 +61,44 @@ bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	return true;
 }
 
+void Transfer::draw() {
+	const byte color = textColor();
+	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
+
+	g_engine->getScreen()->clear(0);
+	g_engine->getScreen()->drawCharacterFrame(frameColor);
+	g_engine->getScreen()->fillPixelRectInclusive(8, 8, 0x137, 0x4f, 0);
+	g_engine->getScreen()->clearMenu2Cells(1, 11, 38, 22);
+	g_engine->getScreen()->drawText(10, 0, "(Transfer Characters)", color, 0, false);
+	for (uint i = 0; i < 7; ++i)
+		g_engine->getScreen()->drawText(2, 0x0c + i, kTransferText[i], color, false);
+	g_engine->getScreen()->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
+	g_engine->getScreen()->fillPixelRectInclusive(8, 8, 0x136, 0x36, topColor());
+	g_engine->getScreen()->fillPixelRectInclusive(8, 0x37, 0x136, 0x4f, bottomColor());
+	if (_image >= 0) {
+		const Gfx::ImageFrame *frame = _xfer.find(_image);
+		if (frame)
+			g_engine->getScreen()->drawImageFrame(*frame, _imageX, 8);
+	}
+	if (_blinkWidth)
+		g_engine->getScreen()->xorPixelRectInclusive(_imageX, 8, _imageX + _blinkWidth - 1, 0x4f, color);
+
+	if (_state == kPath) {
+		g_engine->getScreen()->drawText(2, 20, "Path: ", color, true);
+		drawTextLine();
+	} else if (_state == kNotFound) {
+		g_engine->getScreen()->drawText(6, 20, "File not found... press ENTER", color, true);
+	} else if (_state == kSaveRoster) {
+		g_engine->getScreen()->drawText(9, 20, "Save new roster (y/n)? ", color, true);
+	}
+}
+
 void Transfer::stepAnimation() {
-	const byte blinkColor = textColor();
 	if (_state == kWalk) {
 		const uint i = _step % ARRAYSIZE(kWalkImageOrder);
-		const Gfx::ImageFrame *frame = _xfer.find(kWalkImageOrder[i]);
-		if (frame)
-			g_engine->drawImageFrame(*frame, _x, 8);
-		g_engine->updateScreen();
-		g_engine->fillPixelRectInclusive(8, 8, 0x136, 0x36, topColor());
-		g_engine->fillPixelRectInclusive(8, 0x37, 0x136, 0x4f, bottomColor());
+		_imageX = _x;
+		_image = kWalkImageOrder[i];
+		_blinkWidth = 0;
 		if (i == 1 || i == 3)
 			_x += 0x10;
 		startWait(kWalkStepTicks);
@@ -94,44 +107,33 @@ void Transfer::stepAnimation() {
 			_state = kBlink;
 			_step = 0;
 		}
-		return;
-	}
-	if (_state == kBlink) {
-		g_engine->xorPixelRectInclusive(_x, 8, _x + 0x3f, 0x4f, blinkColor);
-		g_engine->updateScreen();
+	} else if (_state == kBlink) {
+		_image = -1;
+		_imageX = _x;
+		_blinkWidth = (_step % 2) ? 0 : 64;
 		startWait(kBlinkTicks);
 		if (++_step == 4) {
 			_state = kGrowBlink;
 			_step = 0;
 		}
-		return;
-	}
-	if (_step == 0) {
-		_x -= 8;
-		const Gfx::ImageFrame *frame = _xfer.find(3);
-		if (frame)
-			g_engine->drawImageFrame(*frame, _x, 8);
-	}
-	if (_step < 6) {
-		g_engine->xorPixelRectInclusive(_x, 8, _x + 0x57, 0x4f, blinkColor);
-		g_engine->updateScreen();
+	} else if (_step < 6) {
+		_imageX = _x - 8;
+		_image = 3;
+		_blinkWidth = (_step++ % 2) ? 0 : 88;
 		startWait(kBlinkTicks);
-		++_step;
-		return;
+	} else {
+		showPathPrompt();
 	}
-	showPathPrompt();
+	redraw();
 }
 
 void Transfer::showPathPrompt() {
-	g_engine->clearMenu2Cells(1, 20, 38, 22);
-	g_engine->drawText(2, 20, "Path: ", textColor(), true);
-	g_engine->updateScreen();
 	startTextLine(8, 20, 0x22);
 	_state = kPath;
+	redraw();
 }
 
 void Transfer::finishPath(const Common::String &typed) {
-	const byte color = textColor();
 	if (typed.empty()) {
 		close();
 		return;
@@ -141,32 +143,21 @@ void Transfer::finishPath(const Common::String &typed) {
 		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
 			baseName = typed.substr(i + 1);
 	const Common::Path path(baseName);
-	const bool found = !baseName.empty() && g_engine->roster().importMM1Roster(path);
-	g_engine->clearMenu2Cells(1, 20, 38, 22);
-	if (!found) {
-		g_engine->drawText(6, 20, "File not found... press ENTER", color, true);
-		g_engine->updateScreen();
-		_state = kNotFound;
-		return;
-	}
-	g_engine->drawText(9, 20, "Save new roster (y/n)? ", color, true);
-	g_engine->updateScreen();
-	_state = kSaveRoster;
+	_candidate = g_engine->roster();
+	_state = !baseName.empty() && _candidate.importMM1Roster(path) ? kSaveRoster : kNotFound;
+	redraw();
 }
 
 void Transfer::saveKey(int key) {
-	if (key != 'Y' && key != 'N')
-		return;
-	Roster &roster = g_engine->roster();
 	if (key == 'Y') {
-		roster.resetImportedParty();
-		roster.save(g_engine->rosterSaveName());
-	}
-	roster.load(g_engine->rosterSaveName());
-	if (key == 'Y')
-		close();
-	else
+		_candidate.resetImportedParty();
+		if (saveRoster(_candidate))
+			close();
+		else
+			redraw();
+	} else if (key == 'N') {
 		showPathPrompt();
+	}
 }
 
 bool Transfer::tick() {

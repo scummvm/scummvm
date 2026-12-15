@@ -35,7 +35,6 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-static const uint kVisibleRosterSlots = 48;
 
 static const char *const kTownNames[] = {
 	"Middlegate", "Atlantium", "Tundara", "Vulcania", "Sansobar"
@@ -60,17 +59,6 @@ uint Inn::countBank(uint firstSlot, uint lastSlot) const {
 	return g_engine->roster().countMembers(firstSlot, lastSlot);
 }
 
-bool Inn::isVisible(uint slot) const {
-	const Roster &roster = g_engine->roster();
-	if (slot >= kVisibleRosterSlots)
-		return false;
-	if (roster.location(slot) != _town + 1)
-		return false;
-	if (slot >= 0x18 && !roster.isHirelingAvailable(slot - 0x18))
-		return false;
-	return true;
-}
-
 void Inn::drawRoster() {
 	const byte color = textColor();
 	const Roster &roster = g_engine->roster();
@@ -78,8 +66,8 @@ void Inn::drawRoster() {
 	Common::String underline;
 	for (uint i = 0; i < title.size(); ++i)
 		underline += i == title.size() - 1 && title.lastChar() == ' ' ? ' ' : '\x05';
-	g_engine->drawCenteredText(2, title, color, false);
-	g_engine->drawCenteredText(3, underline, color, false);
+	g_engine->getScreen()->drawCenteredText(2, title, color, false);
+	g_engine->getScreen()->drawCenteredText(3, underline, color, false);
 	for (uint i = 0; i < 24; ++i) {
 		const uint slot = _bank + i;
 		const uint col = i > 11 ? 0x15 : 1;
@@ -88,8 +76,8 @@ void Inn::drawRoster() {
 		line += isSelected(slot) && roster.location(slot) == _town + 1 ? (char)0x17 : ' ';
 		line += (char)('A' + i);
 		line += "- ";
-		if (isVisible(slot)) {
-			const byte classId = roster.record(slot)[0x0f];
+		if (roster.isVisibleAtTown(slot, _town + 1)) {
+			const byte classId = roster.record(slot)[Data::kClass];
 			const Common::String className = Data::kClassNames[MIN<uint>(classId, ARRAYSIZE(Data::kClassNames) - 1)];
 			line += roster.nameField(slot);
 			line += ' ';
@@ -98,7 +86,7 @@ void Inn::drawRoster() {
 		} else {
 			line += "              ";
 		}
-		g_engine->drawText(col, row, line, color, false);
+		g_engine->getScreen()->drawText(col, row, line, color, false);
 	}
 }
 
@@ -106,41 +94,36 @@ void Inn::drawScreen() {
 	const byte color = textColor();
 	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(red);
-	g_engine->drawText(12, 18, "'A' - 'X' to View", color, false);
-	g_engine->drawText(5, 19, "(Ctrl) 'A' - 'X' to Add/Remove", color, false);
-	g_engine->drawText(2, 1, "Other Towns", color, false);
-	g_engine->drawText(2, 2, " '1' - '5'", color, false);
-	g_engine->drawText(31, 1, "PARTY", color, false);
-	g_engine->drawText(29, 2, "C=  / H=", color, false);
-	_redrawRoster = true;
+	g_engine->getScreen()->drawCharacterFrame(red);
+	g_engine->getScreen()->drawText(12, 18, "'A' - 'X' to View", color, false);
+	g_engine->getScreen()->drawText(5, 19, "(Ctrl) 'A' - 'X' to Add/Remove", color, false);
+	g_engine->getScreen()->drawText(2, 1, "Other Towns", color, false);
+	g_engine->getScreen()->drawText(2, 2, " '1' - '5'", color, false);
+	g_engine->getScreen()->drawText(31, 1, "PARTY", color, false);
+	g_engine->getScreen()->drawText(29, 2, "C=  / H=", color, false);
 }
 
 void Inn::refresh() {
 	const byte color = textColor();
 	const uint characterCount = countBank(0, 0x17);
 	const uint hirelingCount = countBank(0x18, 0x2f);
-	if (_redrawRoster) {
-		const Common::String townName = kTownNames[_town];
-		const uint titleCol = 18 - townName.size() / 2;
-		g_engine->drawText(titleCol, 0, Common::String::format("(%u-%s)", _town + 1, townName.c_str()), color, false);
-		drawRoster();
-		g_engine->drawText(_inGame ? 9 : 11, 23, _inGame ? "('ESC' to exit to DOS)" : Data::kEscapePrompt, color, false);
-		g_engine->drawText(2, 21, "'Space' for ", color, false);
-		g_engine->drawText(14, 21, _bank == 0 ? "Hirelings " : "Characters", color, false);
-		_redrawRoster = false;
-	}
-	g_engine->drawText(31, 2, Common::String::format("%u", characterCount), color, false);
-	g_engine->drawText(37, 2, Common::String::format("%u", hirelingCount), color, false);
+	const Common::String townName = kTownNames[_town];
+	const uint titleCol = 18 - townName.size() / 2;
+	g_engine->getScreen()->drawText(titleCol, 0, Common::String::format("(%u-%s)", _town + 1, townName.c_str()), color, false);
+	drawRoster();
+	g_engine->getScreen()->drawText(_inGame ? 9 : 11, 23, _inGame ? "('ESC' to exit to DOS)" : Data::kEscapePrompt, color, false);
+	g_engine->getScreen()->drawText(2, 21, "'Space' for ", color, false);
+	g_engine->getScreen()->drawText(14, 21, _bank == 0 ? "Hirelings " : "Characters", color, false);
+	g_engine->getScreen()->drawText(31, 2, Common::String::format("%u", characterCount), color, false);
+	g_engine->getScreen()->drawText(37, 2, Common::String::format("%u", hirelingCount), color, false);
 	if (characterCount)
-		g_engine->drawText(27, 21, "'Z' to exit", color, false);
+		g_engine->getScreen()->drawText(27, 21, "'Z' to exit", color, false);
 	else
-		g_engine->clearMenu2Cells(27, 21, 38, 21);
+		g_engine->getScreen()->clearMenu2Cells(27, 21, 38, 21);
 	if (characterCount + hirelingCount == 8)
-		g_engine->drawText(10, 4, "*** Party is Full ***", color, false);
+		g_engine->getScreen()->drawText(10, 4, "*** Party is Full ***", color, false);
 	else
-		g_engine->clearMenu2Cells(10, 4, 30, 4);
-	g_engine->updateScreen();
+		g_engine->getScreen()->clearMenu2Cells(10, 4, 30, 4);
 }
 
 bool Inn::msgFocus(const Graphics::Views::FocusMessage &msg) {
@@ -148,8 +131,7 @@ bool Inn::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	MetaEngine::setKeybindingMode(KBMODE_MENU2_RETINN);
 	_bank = 0;
 	_state = kList;
-	drawScreen();
-	refresh();
+	redraw();
 	return true;
 }
 
@@ -167,8 +149,30 @@ void Inn::cancelSelection() {
 	close();
 }
 
+void Inn::draw() {
+	if (_state == kSpellBook) {
+		g_engine->characterSheet().drawSpellGrid(g_engine->roster().record(_slot));
+		return;
+	}
+	if (_state == kDetail) {
+		g_engine->characterSheet().drawDetail('A' + _slot - _bank, _slot, g_engine->roster().record(_slot));
+		g_engine->getScreen()->clearMenu2Cells(10, 21, 31, 21);
+		g_engine->getScreen()->drawText(10, 21, "'V' View spell book", textColor(), false);
+		return;
+	}
+	drawScreen();
+	refresh();
+	if (_state == kExitPrompt) {
+		const Common::Array<byte> &state = g_engine->playResidentState();
+		g_engine->panels().drawPlayStatusSeparator();
+		g_engine->getScreen()->drawText(9, 23, "[", state[Data::kFrameColor], false);
+		g_engine->getScreen()->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[Data::kNormalTextColor], false);
+		g_engine->getScreen()->drawText(31, 23, "]", state[Data::kFrameColor], false);
+		g_engine->getScreen()->drawText(29, 23, Common::String(_exitCursor), state[Data::kNormalTextColor], true);
+	}
+}
+
 void Inn::listKey(int key) {
-	const byte color = textColor();
 	Roster &roster = g_engine->roster();
 	const uint characterCount = countBank(0, 0x17);
 	const uint totalCount = characterCount + countBank(0x18, 0x2f);
@@ -177,26 +181,17 @@ void Inn::listKey(int key) {
 			finish(false);
 			return;
 		}
-		const Common::Array<byte> &state = g_engine->playResidentState();
-		g_engine->panels().drawPlayStatusSeparator();
-		g_engine->drawText(9, 23, "[", state[Data::kFrameColor], false);
-		g_engine->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[Data::kNormalTextColor], false);
-		g_engine->drawText(31, 23, "]", state[Data::kFrameColor], false);
-		g_engine->updateScreen();
+		_exitCursor = ' ';
+		redraw();
 		_state = kExitPrompt;
 		return;
 	}
 	if (key == ' ') {
 		_bank = _bank == 0 ? 0x18 : 0;
-		_redrawRoster = true;
 	} else if (key >= '1' && key <= '5') {
-		const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 		_town = key - '1';
 		roster.resetParty(_inGame ? &g_engine->playResidentState() : nullptr);
 		_bank = 0;
-		for (uint col = 10; col < 30; ++col)
-			g_engine->drawText(col, 0, Common::String((char)0x05), red, false);
-		_redrawRoster = true;
 	} else if (key == 'Z') {
 		if (totalCount != 0) {
 			finish(true);
@@ -204,43 +199,34 @@ void Inn::listKey(int key) {
 		}
 	} else if (key >= 'A' && key <= 'X') {
 		const uint slot = _bank + key - 'A';
-		if (isVisible(slot) && roster.isAtInn(slot, _town + 1)) {
+		if (roster.isVisibleAtTown(slot, _town + 1) && roster.isAtInn(slot, _town + 1)) {
 			_slot = slot;
-			g_engine->characterSheet().drawDetail(key, slot, roster.record(slot));
-			g_engine->clearMenu2Cells(10, 21, 31, 21);
-			g_engine->drawText(10, 21, "'V' View spell book", color, false);
-			g_engine->updateScreen();
 			_state = kDetail;
+			redraw();
 			return;
 		}
 	} else if (key >= 1 && key <= 24) {
 		const uint slot = _bank + key - 1;
-		if (isVisible(slot) && roster.isAtInn(slot, _town + 1)) {
-			const uint displayedIndex = key - 1;
+		if (roster.isVisibleAtTown(slot, _town + 1) && roster.isAtInn(slot, _town + 1)) {
 			const Roster::InnChange change = roster.toggleInnMember(slot, _town + 1, _inGame ? &g_engine->playResidentState() : nullptr);
 			if (change == Roster::InnChange::invalid) {
 				cancelSelection();
 				return;
 			}
-			if (change == Roster::InnChange::changed) {
-				const uint col = displayedIndex > 11 ? 0x15 : 1;
-				const uint row = displayedIndex % 12 + 5;
-				g_engine->drawText(col, row, isSelected(slot) ? Common::String((char)0x17) : " ", color, false);
-			}
 		}
 	}
-	refresh();
+	redraw();
 }
 
 void Inn::detailKey(int key) {
 	if (key == 27) {
-		drawScreen();
 		_state = kList;
-		refresh();
+		redraw();
 		return;
 	}
 	if (key == 'V') {
-		g_engine->clearMenu2Cells(10, 21, 31, 21);
+		draw();
+		g_engine->getScreen()->clearMenu2Cells(10, 21, 31, 21);
 		g_engine->characterSheet().openSpellBook(g_engine->roster().record(_slot));
 		_state = kSpellBook;
 	}
@@ -250,7 +236,8 @@ void Inn::stepExitCursor() {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	const uint16 frame = READ_LE_UINT16(&state[Data::kPromptFrameIndex]);
 	WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], uint16(frame + 1));
-	g_engine->drawText(29, 23, Common::String((char)state[uint16(Data::kPromptFrames + frame)]), state[Data::kNormalTextColor], true);
+	_exitCursor = state[uint16(Data::kPromptFrames + frame)];
+	redraw();
 	if (READ_LE_UINT16(&state[Data::kPromptFrameIndex]) == 8)
 		WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], 0);
 	startWait(0x32);
@@ -270,28 +257,22 @@ bool Inn::tick() {
 		case kList:
 			listKey(key);
 			break;
-		case kExitPrompt: {
-			const Common::Array<byte> &state = g_engine->playResidentState();
-			g_engine->drawText(29, 23, " ", state[Data::kNormalTextColor], true);
+		case kExitPrompt:
 			if (key == 'Y') {
 				g_engine->quitGame();
 				finish(false);
 			} else if (key == 'N') {
-				g_engine->panels().drawPlayStatusSeparator();
-				g_engine->drawText(9, 23, "('ESC' to exit to DOS)", state[Data::kNormalTextColor], false);
 				_state = kList;
-				refresh();
+				redraw();
 			}
 			break;
-		}
 		case kDetail:
 			detailKey(key);
 			break;
 		case kSpellBook:
 			if (key == 27) {
 				g_engine->characterSheet().closeSpellBook(_inGame);
-				g_engine->drawText(10, 21, "'V' View spell book", textColor(), false);
-				g_engine->updateScreen();
+				redraw();
 				_state = kDetail;
 			}
 			break;

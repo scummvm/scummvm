@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/town_services.h"
 #include "mm/mm2/data/characters.h"
@@ -90,7 +91,7 @@ bool Temple::visit(ScriptServices &services, bool guild) {
 		const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
 		if (count < 0 || count > 8 || state[Data::kCurrentMapId] >= ARRAYSIZE(kGuildTownMasks)) return false;
 		for (int i = 0; i < count && !_membership; ++i) {
-			const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
+			const uint16 slot = Data::partyRosterSlot(state, i);
 			if (slot >= 48) return false;
 			_membership = (state[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kGuildAndProgressFlags] & kGuildTownMasks[state[Data::kCurrentMapId]]) != 0;
 		}
@@ -101,7 +102,7 @@ bool Temple::visit(ScriptServices &services, bool guild) {
 		state[uint16(address + 9)] = _guild ? 'S' : 'C';
 	}
 	WRITE_LE_UINT16(state + kLastSelectedMember, 0xffff);
-	state[Data::kAnimationFrameCommand] = 0xfd;
+	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
 	if (!_guild)
 		WRITE_LE_UINT16(state + Game::kBlessingsReceived, 0);
@@ -145,7 +146,7 @@ bool Temple::selectCustomer() {
 bool Temple::drawMember() {
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
-	const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + _selected * 2);
+	const uint16 slot = Data::partyRosterSlot(state, _selected);
 	if (slot >= 48) return false;
 	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
 	if (slot >= 24) {
@@ -154,16 +155,16 @@ bool Temple::drawMember() {
 		const bool changed = _offer.healed;
 		services.setTrainingCursor(13, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')');
 		services.writeTrainingCharacter(' '); services.writeResidentText(uint16(Data::kRoster + slot * Data::kCharacterRecordSize));
-		services.engine.drawText(5, 19, changed ? "has been healed.  Select another" : "  is healthy.  Select another", services.textColor, false);
-		services.engine.drawText(17, 20, "character.", services.textColor, false);
+		services.engine.getScreen()->drawText(5, 19, changed ? "has been healed.  Select another" : "  is healthy.  Select another", services.textColor, false);
+		services.engine.getScreen()->drawText(17, 20, "character.", services.textColor, false);
 		g_engine->updateScreen();
 		return waitMonster();
 	}
 	const int16 previous = int16(READ_LE_UINT16(state + kLastSelectedMember));
 	if (int16(_selected) != previous &&
-			(previous == -1 || int16(READ_LE_UINT16(state + uint16(Data::kPartyRosterIndices + previous * 2))) > 0x17)) {
+			(previous == -1 || int16(Data::partyRosterSlot(state, previous)) > 0x17)) {
 		services.clearTrainingRegion(2);
-		services.engine.drawText(2, 17, "  Temple  ", 0, services.textColor, false);
+		services.engine.getScreen()->drawText(2, 17, "  Temple  ", 0, services.textColor, false);
 		for (uint i = 0; i < 4; ++i) { services.setTrainingCursor(2, 19 + i); services.writeResidentText(READ_LE_UINT16(state + kTemplePanelLines + i * 2)); }
 	}
 	services.clearTrainingRegion(7);
@@ -175,11 +176,11 @@ bool Temple::drawMember() {
 	const uint32 *price = _offer.price;
 	for (uint i = 0; i < 3; ++i) {
 		const uint spellLevel = _offer.level[i];
-		services.engine.drawText(31, 20 + i, Common::String::format("%u-%u", spellLevel + 1, _offer.spell[i] - Game::kFirstSpellByLevel[spellLevel] + 1), services.textColor, false);
+		services.engine.getScreen()->drawText(31, 20 + i, Common::String::format("%u-%u", spellLevel + 1, _offer.spell[i] - Game::kFirstSpellByLevel[spellLevel] + 1), services.textColor, false);
 	}
 	for (uint i = 0; i < 6; ++i) {
 		const Common::String amount = !price[i] ? "---" : price[i] < 1000 ? Common::String::format("%u", price[i]) : Common::String::format("%uK", price[i] / 1000);
-		services.engine.drawText(35, 17 + i, amount, services.textColor, false);
+		services.engine.getScreen()->drawText(35, 17 + i, amount, services.textColor, false);
 	}
 	g_engine->updateScreen();
 	return waitMonster();
@@ -188,7 +189,7 @@ bool Temple::drawMember() {
 bool Temple::drawGuild(bool redraw) {
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
-	const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + _selected * 2);
+	const uint16 slot = Data::partyRosterSlot(state, _selected);
 	if (slot >= 48) return false;
 	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
 	if (redraw) {
@@ -204,10 +205,10 @@ bool Temple::drawGuild(bool redraw) {
 				services.setTrainingCursor(20, 18 + i);
 				services.writeResidentText(READ_LE_UINT16(state + kServiceMenuLines + (i + 3) * 2));
 				const uint level = _offer.level[i];
-				services.engine.drawText(31, 18 + i, Common::String::format("%u-%u", level + 1, _offer.spell[i] - Game::kFirstSpellByLevel[level] + 1), services.textColor, false);
+				services.engine.getScreen()->drawText(31, 18 + i, Common::String::format("%u-%u", level + 1, _offer.spell[i] - Game::kFirstSpellByLevel[level] + 1), services.textColor, false);
 				const Common::String amount = !prices[i] ? "---" : prices[i] < 1000 ?
 					Common::String::format("%u", prices[i]) : Common::String::format("%uK", prices[i] / 1000);
-				services.engine.drawText(35, 18 + i, amount, services.textColor, false);
+				services.engine.getScreen()->drawText(35, 18 + i, amount, services.textColor, false);
 			}
 		}
 	}
@@ -215,7 +216,7 @@ bool Temple::drawGuild(bool redraw) {
 		WRITE_LE_UINT16(state + kLastSelectedMember, _selected);
 		services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')');
 		services.writeResidentText(uint16(Data::kRoster + slot * Data::kCharacterRecordSize));
-		services.engine.clearMenu2Cells(7, 19, 16, 19);
+		services.engine.getScreen()->clearMenu2Cells(7, 19, 16, 19);
 		services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold));
 	}
 	g_engine->updateScreen();
@@ -261,31 +262,31 @@ bool Temple::handleInput(uint16 key) {
 		state[Data::kActionResult] = 1;
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		if (count < 0 || count > 8 || (!_guild && !count)) return false;
-		while (_selected < uint(count) && int16(READ_LE_UINT16(state + Data::kPartyRosterIndices + _selected * 2)) >= 24) ++_selected;
+		while (_selected < uint(count) && int16(Data::partyRosterSlot(state, _selected)) >= 24) ++_selected;
 		services.drawServiceJunctions();
-		services.drawTrainingEscape();
+		services.drawEscapePrompt();
 		_phase = kMember;
 		if (_selected >= uint(count))
 			return !_guild && leave();
 		if (!_guild)
 			return selectCustomer();
 		services.clearTrainingRegion(2);
-		services.engine.drawText(2, 17, " Mage Guild ", 0, services.textColor, false);
+		services.engine.getScreen()->drawText(2, 17, " Mage Guild ", 0, services.textColor, false);
 		for (uint line = 0; line < 3; ++line) {
 			services.setTrainingCursor(2, 19 + line);
 			services.writeResidentText(READ_LE_UINT16(state + kTemplePanelLines + line * 2));
 		}
-		if (_membership) services.engine.drawText(2, 22, "Learn (A-D)", services.textColor, false);
+		if (_membership) services.engine.getScreen()->drawText(2, 22, "Learn (A-D)", services.textColor, false);
 		return selectCustomer();
 	}
 	if (key == 0x1b)
 		return leave();
-	const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + _selected * 2);
+	const uint16 slot = Data::partyRosterSlot(state, _selected);
 	if (slot >= 48) return false;
 	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
 	if (key >= '1' && key < '1' + count) {
 		const uint next = key - '1';
-		if (_guild && (next == _selected || int16(READ_LE_UINT16(state + Data::kPartyRosterIndices + next * 2)) >= 24))
+		if (_guild && (next == _selected || int16(Data::partyRosterSlot(state, next)) >= 24))
 			return drawGuild(false);
 		if (!_guild && slot < 24 && next == _selected)
 			return waitMonster();
@@ -300,7 +301,7 @@ bool Temple::handleInput(uint16 key) {
 		if (!_guild)
 			drawGold(READ_LE_UINT32(member + Data::kGold));
 		else {
-			services.engine.clearMenu2Cells(7, 19, 16, 19);
+			services.engine.getScreen()->clearMenu2Cells(7, 19, 16, 19);
 			services.setTrainingCursor(7, 19);
 			services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold));
 		}
@@ -320,7 +321,7 @@ bool Temple::handleInput(uint16 key) {
 		case Game::kSpellTooCostly: message = 12; break;
 		case Game::kSpellPurchased:
 			message = 4;
-			services.engine.clearMenu2Cells(7, 19, 16, 19);
+			services.engine.getScreen()->clearMenu2Cells(7, 19, 16, 19);
 			services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold));
 			break;
 		default: return false;

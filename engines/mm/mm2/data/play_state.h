@@ -52,6 +52,7 @@ struct PlayState {
 	bool restoreInnParty(Roster &roster);
 	bool prepareInnReturn(byte previousMode);
 	void setTownEntry(uint town);
+	void refreshViewState();
 	bool loadMapLayers(Maps::MapData &mapData);
 };
 

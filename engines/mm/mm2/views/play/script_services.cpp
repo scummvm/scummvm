@@ -19,6 +19,7 @@
  *
  */
 
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/cave_rules.h"
 #include "mm/mm2/data/characters.h"
@@ -55,7 +56,7 @@
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/text_entry.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {
@@ -85,22 +86,22 @@ void ScriptServices::reloadMapResources() {
 }
 
 void ScriptServices::copyPlayView() {
-	engine.copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
+	engine.getScreen()->copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
 	g_engine->updateScreen();
 }
 
 void ScriptServices::drawCenteredMessage(const char *message) {
 	engine.panels().drawCenteredPlayMessage(message);
 	textColor = engine._playState.resident[Data::kNormalTextColor];
-	Gfx::Windows &w = engine.windows();
+	Gfx::Windows &w = engine.getScreen()->windows();
 	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawMessageAtRow(byte row, const char *message) {
-	engine.clearMenu2Cells(1, row, 0x26, 0x16);
-	engine.drawText(1, row, message, textColor, false);
+	engine.getScreen()->clearMenu2Cells(1, row, 0x26, 0x16);
+	engine.getScreen()->drawText(1, row, message, textColor, false);
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
@@ -113,13 +114,13 @@ void ScriptServices::drawServiceJunctions() {
 void ScriptServices::clearScreenRegion(byte region) {
 	if (region >= ARRAYSIZE(kRegionLeft))
 		error("MM2: Script screen region %u is not implemented", region);
-	engine.clearMenu2Cells(kRegionLeft[region], kRegionTop[region], kRegionRight[region], kRegionBottom[region]);
+	engine.getScreen()->clearMenu2Cells(kRegionLeft[region], kRegionTop[region], kRegionRight[region], kRegionBottom[region]);
 }
 
 void ScriptServices::drawOverlayMessage(const char *message) {
 	const int difference = 28 - int(Common::String(message).size());
 	const byte column = byte(difference >= 0 ? difference / 2 : -((1 - difference) / 2));
-	if (!engine.drawPlayWrappedText(message, 0, 0, 39, 24, column, 3, 0, textColor, 0xff))
+	if (!engine.getScreen()->drawPlayWrappedText(message, 0, 0, 39, 24, column, 3, 0, textColor, 0xff))
 		error("MM2: Could not draw overlay message in its text window");
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
@@ -129,7 +130,7 @@ void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
 	const byte half = lineCount >> 1;
 	const byte row = half < 5 ? 4 - half : 0;
 	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
-	if (!engine.drawPlayWrappedText(message, 4, 3, 0x18, 0x0d, 0, row, 2, color, 0xff))
+	if (!engine.getScreen()->drawPlayWrappedText(message, 4, 3, 0x18, 0x0d, 0, row, 2, color, 0xff))
 		error("MM2: Could not draw message box text");
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
@@ -137,35 +138,35 @@ void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
 
 void ScriptServices::drawFramedMessage(const char *message) {
 	const byte frameColor = engine._playState.resident[Data::kMenuTextColor];
-	engine.drawText(7, 7, Gfx::glyphString(Gfx::kBorderTopLeft), frameColor, false);
+	engine.getScreen()->drawText(7, 7, Gfx::glyphString(Gfx::kBorderTopLeft), frameColor, false);
 	for (uint column = 8; column <= 18; ++column)
-		engine.drawText(column, 7, Gfx::glyphString(Gfx::kBorderTop), frameColor, false);
-	engine.drawText(19, 7, Gfx::glyphString(Gfx::kBorderTopRight), frameColor, false);
+		engine.getScreen()->drawText(column, 7, Gfx::glyphString(Gfx::kBorderTop), frameColor, false);
+	engine.getScreen()->drawText(19, 7, Gfx::glyphString(Gfx::kBorderTopRight), frameColor, false);
 	for (uint row = 8; row <= 9; ++row) {
-		engine.drawText(7, row, Gfx::glyphString(Gfx::kBorderLeft), frameColor, false);
-		engine.drawText(8, row, "           ", frameColor, false);
-		engine.drawText(19, row, Gfx::glyphString(Gfx::kBorderRight), frameColor, false);
+		engine.getScreen()->drawText(7, row, Gfx::glyphString(Gfx::kBorderLeft), frameColor, false);
+		engine.getScreen()->drawText(8, row, "           ", frameColor, false);
+		engine.getScreen()->drawText(19, row, Gfx::glyphString(Gfx::kBorderRight), frameColor, false);
 	}
-	engine.drawText(7, 10, Gfx::glyphString(Gfx::kBorderBottomLeft), frameColor, false);
+	engine.getScreen()->drawText(7, 10, Gfx::glyphString(Gfx::kBorderBottomLeft), frameColor, false);
 	for (uint column = 8; column <= 18; ++column)
-		engine.drawText(column, 10, Gfx::glyphString(Gfx::kBorderBottom), frameColor, false);
-	engine.drawText(19, 10, Gfx::glyphString(Gfx::kBorderBottomRight), frameColor, false);
+		engine.getScreen()->drawText(column, 10, Gfx::glyphString(Gfx::kBorderBottom), frameColor, false);
+	engine.getScreen()->drawText(19, 10, Gfx::glyphString(Gfx::kBorderBottomRight), frameColor, false);
 	const Common::String stem = Gfx::glyphString(Gfx::kBorderRight) + Gfx::glyphString(0x7e) + Gfx::glyphString(Gfx::kBorderLeft);
 	for (uint row = 11; row <= 13; ++row)
-		engine.drawText(12, row, stem, frameColor, 0xff, false);
+		engine.getScreen()->drawText(12, row, stem, frameColor, 0xff, false);
 	const Common::String end = Gfx::glyphString(Gfx::kBorderBottomRight) + Gfx::glyphString(0x7e) + Gfx::glyphString(Gfx::kBorderBottomLeft);
-	engine.drawText(12, 14, end, frameColor, 0xff, false);
+	engine.getScreen()->drawText(12, 14, end, frameColor, 0xff, false);
 	textColor = engine._playState.resident[Data::kNormalTextColor];
-	engine.clearMenu2Cells(8, 8, 18, 9);
+	engine.getScreen()->clearMenu2Cells(8, 8, 18, 9);
 	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
-	if (!engine.drawPlayWrappedText(message, 8, 8, 18, 9, 0, 0, 2, color, 0))
+	if (!engine.getScreen()->drawPlayWrappedText(message, 8, 8, 18, 9, 0, 0, 2, color, 0))
 		error("MM2: Could not draw framed message text");
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawPressSpacePrompt() {
-	engine.windows().setTextColor(textColor);
+	engine.getScreen()->windows().setTextColor(textColor);
 	engine.panels().drawPressSpacePrompt();
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
@@ -200,25 +201,49 @@ bool ScriptServices::editScriptText(uint16 key, byte *buffer, uint maxLength, ui
 bool ScriptServices::runScriptOverlay(byte command) {
 	if (engine._playState.resident.size() < 0x10000)
 		return false;
-	if (command == 7) return engine._views->_detox.visit(*this);
-	if (command == 4 || command == 5) return engine._views->_temple.visit(*this, command == 5);
-	if (command == 6) return engine._views->_blacksmith.visit(*this);
-	if (command == 8) return engine._views->_arena.visit(*this);
-	if (command == 0xfd) return engine._views->_controlRoom.enter(*this);
-	if (command == 0xe2) return engine._views->_caves.visitJoke(*this);
-	if (command == 0xc9 || command == 0xca) return engine._views->_caves.visitQuest(*this, command - 0xc9);
-	if (command == 0x64) return engine._views->_caves.visitCircus(*this);
-	if (command == 0xcf) return engine._views->_caves.visitWayback(*this);
-	if (command == 0x7e) return engine._views->_caves.visitTeleport(*this);
-	if (command == 0x80) return engine._views->_caves.visitSlide(*this);
-	if (command >= 0x81 && command <= 0x83) return engine._views->_caves.visitItem(*this, command - 0x81);
-	if (command == 0x7f) {
-		if (!Game::prepareCaveEncounter(engine._playState.resident.data())) return false;
-		return beginEncounter();
+
+	auto &views = *engine._views;
+	switch (command) {
+	case Maps::kServiceTraining:
+		return views._training.visit();
+	case Maps::kServiceTemple:
+	case Maps::kServiceGuild:
+		return views._temple.visit(*this, command == Maps::kServiceGuild);
+	case Maps::kServiceBlacksmith:
+		return views._blacksmith.visit(*this);
+	case Maps::kServiceDetox:
+		return views._detox.visit(*this);
+	case Maps::kServiceArena:
+		return views._arena.visit(*this);
+	case Maps::kServiceControlRoom:
+		return views._controlRoom.enter(*this);
+	case Maps::kServiceJoke:
+		return views._caves.visitJoke(*this);
+	case Maps::kServiceHoardall:
+	case Maps::kServiceSlayer:
+		return views._caves.visitQuest(*this, command - Maps::kServiceHoardall);
+	case Maps::kServiceCircus:
+		return views._caves.visitCircus(*this);
+	case Maps::kServiceWayback:
+		return views._caves.visitWayback(*this);
+	case Maps::kServiceTeleport:
+		return views._caves.visitTeleport(*this);
+	case Maps::kServiceSlide:
+		return views._caves.visitSlide(*this);
+	case Maps::kServiceFirstRack:
+	case Maps::kServiceSecondRack:
+	case Maps::kServiceLastRack:
+		return views._caves.visitItem(*this, command - Maps::kServiceFirstRack);
+	case Maps::kServiceCaveEncounter:
+		return Game::prepareCaveEncounter(engine._playState.resident.data()) && beginEncounter();
+	case Maps::kServiceTradeGold:
+	case Maps::kServiceTradePartyGold:
+	case Maps::kServiceDonateGems:
+	case Maps::kServiceRaiseMaxHp:
+		return views._caves.visitTrade(*this, command);
+	default:
+		return false;
 	}
-	if (command >= 0xcb && command <= 0xce) return engine._views->_caves.visitTrade(*this, command);
-	if (command != 2) return false;
-	return engine._views->_training.visit();
 }
 
 void ScriptServices::writeItemName(byte item) {
@@ -237,7 +262,7 @@ void ScriptServices::writeResidentText(uint16 offset) {
 void ScriptServices::writeText(const char *text) {
 	Gfx::TextWindowState window;
 	const byte color = engine._playState.resident[Data::kNormalTextColor];
-	if (!engine.drawPlayWrappedText(text, 0, 0, 39, 24,
+	if (!engine.getScreen()->drawPlayWrappedText(text, 0, 0, 39, 24,
 			trainingColumn, trainingRow, 0, trainingHighlight ? 0 : color, trainingHighlight ? color : 0, &window))
 		error("MM2: Could not draw training text");
 	trainingColumn = window.column;
@@ -246,7 +271,7 @@ void ScriptServices::writeText(const char *text) {
 
 void ScriptServices::writeTrainingCharacter(byte value) {
 	const byte color = engine._playState.resident[Data::kNormalTextColor];
-	engine.drawText(trainingColumn, trainingRow, Gfx::glyphString(value), trainingHighlight ? 0 : color,
+	engine.getScreen()->drawText(trainingColumn, trainingRow, Gfx::glyphString(value), trainingHighlight ? 0 : color,
 		trainingHighlight ? color : 0, false);
 	++trainingColumn;
 }
@@ -256,11 +281,11 @@ void ScriptServices::writeTrainingDecimal(uint32 value) {
 }
 
 void ScriptServices::clearTrainingCells(byte left, byte top, byte right, byte bottom) {
-	engine.clearMenu2Cells(left, top, right, bottom);
+	engine.getScreen()->clearMenu2Cells(left, top, right, bottom);
 }
 
-void ScriptServices::drawTrainingEscape() {
-	Gfx::Windows &w = engine.windows();
+void ScriptServices::drawEscapePrompt() {
+	Gfx::Windows &w = engine.getScreen()->windows();
 	w.setTextColor(engine._playState.resident[Data::kNormalTextColor]);
 	w.setTextHighlight(trainingHighlight);
 	engine.panels().drawEscToGoBackPrompt();
@@ -272,25 +297,25 @@ void ScriptServices::drawTrainingEscape() {
 void ScriptServices::drawMemberPrompt() {
 	byte *resident = engine._playState.resident.data();
 	const Common::String prompt = Common::String::format("Who Will Try (1 - %c) ", int(byte(resident[Data::kPartyCount] + '0')));
-	drawTrainingEscape();
+	drawEscapePrompt();
 	drawCenteredMessage(prompt.c_str());
 }
 
 bool ScriptServices::gatherTrainingGold(uint16 selected) {
 	byte *resident = engine._playState.resident.data();
-	if (int16(READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + selected * 2))) >= 24)
+	if (int16(Data::partyRosterSlot(resident, selected)) >= 24)
 		return true;
 	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
 	uint32 total = 0;
 	for (int16 i = 0; i < count; ++i) {
-		const int16 slot = int16(READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + i * 2)));
+		const int16 slot = int16(Data::partyRosterSlot(resident, i));
 		if (slot < 24) {
 			byte *gold = resident + uint16(Data::kRoster + slot * Data::kCharacterRecordSize + Data::kGold);
 			total += READ_LE_UINT32(gold);
 			WRITE_LE_UINT32(gold, 0);
 		}
 	}
-	const uint16 recipient = READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + selected * 2));
+	const uint16 recipient = Data::partyRosterSlot(resident, selected);
 	WRITE_LE_UINT32(resident + uint16(Data::kRoster + recipient * Data::kCharacterRecordSize + Data::kGold), total);
 	return true;
 }
@@ -361,7 +386,7 @@ bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
 
 void ScriptServices::setTextColor(byte color) { textColor = color; }
 
-void ScriptServices::drawStatusSeparator() { engine.drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
+void ScriptServices::drawStatusSeparator() { engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
 
 void ScriptServices::drawStatusBar() { engine.panels().drawPlayStatusBar(); }
 
@@ -385,14 +410,14 @@ bool ScriptServices::WindowInput::writeCharacter(byte character) {
 }
 
 bool ScriptServices::WindowInput::drawCharacter(byte column, byte row, byte character) {
-	owner.engine.drawText(window.left + column, window.top + row,
+	owner.engine.getScreen()->drawText(window.left + column, window.top + row,
 		Gfx::glyphString(character), foreground, background, false);
 	if (owner.engine.getScreen()->visibleSelected()) g_engine->updateScreen();
 	return true;
 }
 
 bool ScriptServices::WindowInput::scrollWindow() {
-	return owner.engine.scrollPlayTextWindow(window.left, window.top, window.right, window.bottom, background);
+	return owner.engine.getScreen()->scrollPlayTextWindow(window.left, window.top, window.right, window.bottom, background);
 }
 
 bool ScriptServices::WindowInput::mixEscapeTime() { return owner.mixDosClock(); }

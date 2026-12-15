@@ -76,24 +76,24 @@ static void drawMainMenuStatic() {
 	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(red);
-	g_engine->drawTextHorizontalBorder(0, 0x27, 0x0a, red);
+	g_engine->getScreen()->drawCharacterFrame(red);
+	g_engine->getScreen()->drawTextHorizontalBorder(0, 0x27, 0x0a, red);
 
-	g_engine->drawCenteredText(2, "New World Computing", color, false);
-	g_engine->drawCenteredText(4, "Presents", color, false);
-	g_engine->drawCenteredText(6, "MIGHT and MAGIC", color, false);
-	g_engine->drawCenteredText(8, "Book Two", color, false);
-	g_engine->drawCenteredText(12, "OPTIONS", color, false);
+	g_engine->getScreen()->drawCenteredText(2, "New World Computing", color, false);
+	g_engine->getScreen()->drawCenteredText(4, "Presents", color, false);
+	g_engine->getScreen()->drawCenteredText(6, "MIGHT and MAGIC", color, false);
+	g_engine->getScreen()->drawCenteredText(8, "Book Two", color, false);
+	g_engine->getScreen()->drawCenteredText(12, "OPTIONS", color, false);
 	for (uint i = 0; i < 7; ++i)
-		g_engine->drawText(0x10 + i, 0x0d, Gfx::glyphString(0x05), color, false);
-	g_engine->drawTextAt(0x0a * Gfx::kTextCellWidth, 0x0f * Gfx::kTextCellHeight,
+		g_engine->getScreen()->drawText(0x10 + i, 0x0d, Gfx::glyphString(0x05), color, false);
+	g_engine->getScreen()->drawTextAt(0x0a * Gfx::kTextCellWidth, 0x0f * Gfx::kTextCellHeight,
 		"S - Start Game", color, false);
-	g_engine->drawTextAt(0x0a * Gfx::kTextCellWidth, 0x10 * Gfx::kTextCellHeight + Gfx::kTextCellHeight / 2,
+	g_engine->getScreen()->drawTextAt(0x0a * Gfx::kTextCellWidth, 0x10 * Gfx::kTextCellHeight + Gfx::kTextCellHeight / 2,
 		"C - Copy Player Disk", color, false);
-	g_engine->drawTextAt(0x0a * Gfx::kTextCellWidth, 0x12 * Gfx::kTextCellHeight,
+	g_engine->getScreen()->drawTextAt(0x0a * Gfx::kTextCellWidth, 0x12 * Gfx::kTextCellHeight,
 		"A - About Book Two", color, false);
-	g_engine->drawCenteredText(0x15, "Copyright 1989 New World Computing,Inc", color, false);
-	g_engine->drawCenteredText(0x16, "All Rights Reserved", color, false);
+	g_engine->getScreen()->drawCenteredText(0x15, "Copyright 1989 New World Computing,Inc", color, false);
+	g_engine->getScreen()->drawCenteredText(0x16, "All Rights Reserved", color, false);
 }
 
 bool MainMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
@@ -124,8 +124,8 @@ void MainMenu::drawGlobe() {
 	const int height = frame->_surface.h;
 	g_engine->getScreen()->fillRect(Common::Rect(0x10, 8, 0x10 + width, 8 + height), 0);
 	g_engine->getScreen()->fillRect(Common::Rect(0xf8, 8, 0xf8 + width, 8 + height), 0);
-	g_engine->drawSurface(frame->_surface, 0x10, 8, nullptr, false);
-	g_engine->drawSurface(frame->_surface, 0xf8, 8, nullptr, false);
+	g_engine->getScreen()->drawSurface(frame->_surface, 0x10, 8, nullptr, false);
+	g_engine->getScreen()->drawSurface(frame->_surface, 0xf8, 8, nullptr, false);
 	g_engine->updateScreen();
 }
 
@@ -175,11 +175,11 @@ void AboutBookTwo::draw() {
 	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 3 : 14;
 
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(frameColor);
+	g_engine->getScreen()->drawCharacterFrame(frameColor);
 	for (uint i = 0; i < ARRAYSIZE(kAboutText); ++i)
-		g_engine->drawCenteredTextOpaque(i, kAboutText[i], color);
-	g_engine->drawCenteredTextOpaque(0x15, "Version 1.01", color);
-	g_engine->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
+		g_engine->getScreen()->drawCenteredTextOpaque(i, kAboutText[i], color);
+	g_engine->getScreen()->drawCenteredTextOpaque(0x15, "Version 1.01", color);
+	g_engine->getScreen()->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
 	g_engine->updateScreen();
 }
 
@@ -215,13 +215,13 @@ void CopyDisk::draw() {
 	const byte topPanelColor = g_engine->renderMode() == Common::kRenderCGA ? 2 : 1;
 
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(frameColor);
-	g_engine->fillPixelRectInclusive(8, 8, 0x137, 0x4f, topPanelColor);
-	g_engine->drawTextHorizontalBorder(0, 0x27, 0x0a, frameColor);
+	g_engine->getScreen()->drawCharacterFrame(frameColor);
+	g_engine->getScreen()->fillPixelRectInclusive(8, 8, 0x137, 0x4f, topPanelColor);
+	g_engine->getScreen()->drawTextHorizontalBorder(0, 0x27, 0x0a, frameColor);
 	const Gfx::ImageFrame *frame = _disk.find(0);
 	if (frame) {
 		for (uint x = 8; x < _x; x += 0x10)
-			g_engine->drawImageFrame(*frame, x, 0x0a, true, false);
+			g_engine->getScreen()->drawImageFrame(*frame, x, 0x0a, true, false);
 	}
 	if (!isAnimating())
 		drawText();
@@ -231,14 +231,14 @@ void CopyDisk::draw() {
 void CopyDisk::drawText() {
 	const byte color = g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
 	for (uint i = 0; i < ARRAYSIZE(kCopyDiskText); ++i)
-		g_engine->drawCenteredText(i + 0x0b, kCopyDiskText[i], color, false);
-	g_engine->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
+		g_engine->getScreen()->drawCenteredText(i + 0x0b, kCopyDiskText[i], color, false);
+	g_engine->getScreen()->drawCenteredTextOpaque(0x17, Data::kEscapePrompt, color);
 }
 
 bool CopyDisk::tick() {
 	if (!isAnimating() || g_system->getMillis() < _deadline)
 		return true;
-	g_engine->drawImageFrame(*_disk.find(0), _x, 0x0a, true, true);
+	g_engine->getScreen()->drawImageFrame(*_disk.find(0), _x, 0x0a, true, true);
 	_x += 0x10;
 	_deadline = g_system->getMillis() + timerTicksToMillis(kDiskStepTicks);
 	if (!isAnimating()) {

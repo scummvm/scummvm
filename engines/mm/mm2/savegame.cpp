@@ -26,17 +26,17 @@
 #include "engines/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/savegame.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {
 
 bool MM2Engine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return _playSessionActive && _views->_play.isWaitingForKey() && !hasPendingSave();
+	return _playSessionActive && _views->_play.isWaitingForKey() && !hasPendingRestore();
 }
 
 bool MM2Engine::canLoadGameStateCurrently(Common::U32String *msg) {
-	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && !hasPendingSave();
+	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && !hasPendingRestore();
 }
 
 Common::Error MM2Engine::loadGameState(int slot) {
@@ -88,8 +88,8 @@ Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
 	for (uint i = 0; i < count; ++i)
 		if (READ_LE_UINT16(state.data() + Data::kPartyRosterIndices + i * 2) >= 48)
 			return Common::kReadingFailed;
-	const bool alreadyPending = hasPendingSave();
-	_pendingSave = Common::move(save);
+	const bool alreadyPending = hasPendingRestore();
+	_pendingRestore = Common::move(save);
 	if (!_playSessionActive && focusedView() && !alreadyPending)
 		_menuLoadInterrupt = true;
 	return Common::kNoError;

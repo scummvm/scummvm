@@ -28,12 +28,14 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/** Confirm quitting without checking the party into an inn. */
 class QuitPrompt : public CommandDialog {
-	uint32 _nextPoll = 0;
+	uint32 _nextPoll = 0; ///< Next prompt cursor poll in system milliseconds.
 
 public:
 	QuitPrompt() : CommandDialog("QuitPrompt") {}
-	void open();
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+	void draw() override;
 	bool tick() override;
 };
 

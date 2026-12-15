@@ -30,14 +30,17 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-void QuitPrompt::open() {
-	addView();
+bool QuitPrompt::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	g_engine->drawElements();
+	_nextPoll = g_system->getMillis();
+	return tick();
+}
+
+void QuitPrompt::draw() {
 	ScriptServices &service = scripts();
 	g_engine->getScreen()->selectPage(0);
-	service.drawTrainingEscape();
+	service.drawEscapePrompt();
 	service.drawCenteredMessage("Quit to DOS without game save (y/n)?");
-	_nextPoll = g_system->getMillis();
-	tick();
 }
 
 bool QuitPrompt::tick() {

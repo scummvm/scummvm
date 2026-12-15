@@ -33,6 +33,32 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+static const byte kDrinkFields[] = {
+	Data::kCurrentMight, Data::kCurrentAccuracy, Data::kCurrentPersonality, Data::kCurrentIntelligence,
+	Data::kCurrentLevel, Data::kCurrentSpellLevel
+};
+static const byte kBaseDrinkFields[] = {
+	Data::kBaseMight, Data::kBaseAccuracy, Data::kBasePersonality, Data::kBaseIntelligence, Data::kBaseLevel,
+	Data::kBaseSpellLevel, Data::kBaseSpeed
+};
+static const byte kCurrentDrinkFields[] = {
+	Data::kCurrentMight, Data::kCurrentAccuracy, Data::kCurrentPersonality, Data::kCurrentIntelligence,
+	Data::kCurrentLevel, Data::kCurrentSpellLevel, Data::kCurrentSpeed
+};
+
+static const byte kShopStockData[] = {
+	4, 6, 7, 10, 12, 13, 15, 19, 20, 17, 16, 10, 8, 18, 17, 22, 23, 24, 9, 18, 12, 14, 4, 13, 16, 15, 14, 19,
+	21, 20, 0, 0, 0, 0, 0, 0, 3, 2, 2, 3, 3, 5, 1, 0, 0, 0, 0, 0, 1, 1, 2, 2, 4, 1, 0, 0, 0, 0, 0, 0, 115,
+	127, 128, 129, 130, 155, 155, 117, 127, 131, 132, 134, 117, 131, 132, 133, 134, 155, 155, 116, 127, 129,
+	130, 133, 116, 128, 129, 130, 131, 132, 0, 0, 0, 0, 0, 0, 4, 1, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 2, 1, 1, 1,
+	1, 1, 0, 0, 0, 0, 0, 0, 161, 162, 160, 163, 164, 208, 170, 167, 163, 187, 189, 211, 169, 176, 177, 178,
+	181, 189, 171, 172, 195, 186, 184, 210, 168, 175, 162, 165, 166, 209, 1, 20, 3, 0, 1, 0, 2, 50, 0, 25, 20,
+	0, 5, 8, 20, 8, 20, 10, 5, 2, 20, 35, 5, 0, 3, 1, 20, 250, 50, 0, 66, 67, 68, 92, 93, 95, 97, 77, 78, 75,
+	73, 23, 96, 71, 74, 15, 19, 20, 24, 72, 76, 22, 17, 21, 94, 69, 70, 9, 10, 11, 5, 6, 7, 8, 9, 12, 0, 1, 0,
+	1, 2, 0, 1, 0, 1, 2, 0, 1, 0, 1, 3, 0, 1, 0, 1, 4, 0, 1, 0, 2, 0, 3, 0, 4, 0, 0, 128, 64, 32, 16, 8, 4, 2,
+	1
+};
+
 namespace {
 
 enum ArenaField {
@@ -76,7 +102,7 @@ bool rollArenaEncounter(byte *resident) {
 	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
 	if (count > 8) return false;
 	for (int16 i = 0; i < count; ++i) resident[Data::kEncounterMonsterIds + i] = byte((tier * 3 + townTier) * 16 + byte(roll));
-	resident[Data::kEncounterMode] = 0x80;
+	resident[Data::kEncounterMode] = Data::kFixedEncounter;
 	return true;
 }
 
@@ -117,19 +143,6 @@ enum TavernEffectField {
 	kDrinkStatGains = 0x4248,
 	kDrinkStatCaps = 0x424e,
 	kDrinksConsumed = 0x5772
-};
-
-static const byte kDrinkFields[] = {
-	Data::kCurrentMight, Data::kCurrentAccuracy, Data::kCurrentPersonality, Data::kCurrentIntelligence,
-	Data::kCurrentLevel, Data::kCurrentSpellLevel
-};
-static const byte kBaseDrinkFields[] = {
-	Data::kBaseMight, Data::kBaseAccuracy, Data::kBasePersonality, Data::kBaseIntelligence, Data::kBaseLevel,
-	Data::kBaseSpellLevel, Data::kBaseSpeed
-};
-static const byte kCurrentDrinkFields[] = {
-	Data::kCurrentMight, Data::kCurrentAccuracy, Data::kCurrentPersonality, Data::kCurrentIntelligence,
-	Data::kCurrentLevel, Data::kCurrentSpellLevel, Data::kCurrentSpeed
 };
 
 bool applyTavernItem(byte *state, byte *record, bool drinks, uint index, TavernEffect &effect) {
@@ -246,19 +259,6 @@ bool applyTempleService(byte *state, byte *member, uint index, byte spell, uint 
 	} else learnTownSpell(member, spell);
 	return true;
 }
-
-static const byte kShopStockData[] = {
-	4, 6, 7, 10, 12, 13, 15, 19, 20, 17, 16, 10, 8, 18, 17, 22, 23, 24, 9, 18, 12, 14, 4, 13, 16, 15, 14, 19,
-	21, 20, 0, 0, 0, 0, 0, 0, 3, 2, 2, 3, 3, 5, 1, 0, 0, 0, 0, 0, 1, 1, 2, 2, 4, 1, 0, 0, 0, 0, 0, 0, 115,
-	127, 128, 129, 130, 155, 155, 117, 127, 131, 132, 134, 117, 131, 132, 133, 134, 155, 155, 116, 127, 129,
-	130, 133, 116, 128, 129, 130, 131, 132, 0, 0, 0, 0, 0, 0, 4, 1, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 2, 1, 1, 1,
-	1, 1, 0, 0, 0, 0, 0, 0, 161, 162, 160, 163, 164, 208, 170, 167, 163, 187, 189, 211, 169, 176, 177, 178,
-	181, 189, 171, 172, 195, 186, 184, 210, 168, 175, 162, 165, 166, 209, 1, 20, 3, 0, 1, 0, 2, 50, 0, 25, 20,
-	0, 5, 8, 20, 8, 20, 10, 5, 2, 20, 35, 5, 0, 3, 1, 20, 250, 50, 0, 66, 67, 68, 92, 93, 95, 97, 77, 78, 75,
-	73, 23, 96, 71, 74, 15, 19, 20, 24, 72, 76, 22, 17, 21, 94, 69, 70, 9, 10, 11, 5, 6, 7, 8, 9, 12, 0, 1, 0,
-	1, 2, 0, 1, 0, 1, 2, 0, 1, 0, 1, 3, 0, 1, 0, 1, 4, 0, 1, 0, 2, 0, 3, 0, 4, 0, 0, 128, 64, 32, 16, 8, 4, 2,
-	1
-};
 
 GuildPurchase buyGuildSpell(byte *member, uint32 price, byte spell) {
 	if (!price) return kSpellUnavailable;

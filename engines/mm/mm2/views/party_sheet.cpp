@@ -82,7 +82,7 @@ bool PartySheet::selectMember(uint16 key) {
 		return waitKey();
 	}
 	_partyIndex = key - '1';
-	_slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + _partyIndex * 2);
+	_slot = Data::partyRosterSlot(state, _partyIndex);
 	if (_slot >= 48) return false;
 	state[Data::kPlayExitState] = 0;
 	state[Data::kRefreshCharacterSheet] = 1;
@@ -118,7 +118,7 @@ bool PartySheet::showMember() {
 		engine.characterSheet().drawDetail('1' + _partyIndex, _slot, member);
 		state[Data::kRefreshCharacterSheet] = 0;
 	}
-	Gfx::Windows &w = engine.windows();
+	Gfx::Windows &w = engine.getScreen()->windows();
 	w.setTextColor(state[Data::kNormalTextColor]);
 	if (state[Data::kPanelMode] == Data::kCombatPanel) {
 		w.setTextCursor(10, 21);
@@ -140,9 +140,9 @@ bool PartySheet::message(const char *label, bool decorated) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
-	engine.clearMenu2Cells(1, 20, 38, 22);
+	engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
 	const Common::String text = decorated ? Common::String("* ") + label + " *" : Common::String(label);
-	engine.drawText((40 - text.size()) >> 1, 20, text, state[Data::kNormalTextColor], false);
+	engine.getScreen()->drawText((40 - text.size()) >> 1, 20, text, state[Data::kNormalTextColor], false);
 	g_engine->updateScreen();
 	_phase = kMessage;
 	return waitKeyboard(50);
@@ -158,7 +158,7 @@ bool PartySheet::chooseAction(uint16 key) {
 	if (key == 0x1b || key == 'Q' || (key >= '1' && key < '1' + _count))
 		return selectMember(key);
 	if (state[Data::kPanelMode] == Data::kCombatPanel && key == 'V') {
-		engine.clearMenu2Cells(10, 21, 29, 21);
+		engine.getScreen()->clearMenu2Cells(10, 21, 29, 21);
 		engine.characterSheet().openSpellBook(member);
 		_phase = kBook;
 		return waitKey();
@@ -167,25 +167,25 @@ bool PartySheet::chooseAction(uint16 key) {
 	_command = key;
 	switch (key) {
 	case 'T':
-		engine.clearMenu2Cells(1, 20, 38, 22);
+		engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
 		return showTrade();
 	case 'E':
 	case 'R':
 	case 'U':
 		if (!g_engine->resources().loadItemRecords(state, residentState.size())) return false;
-		engine.clearMenu2Cells(1, 20, 38, 22);
-		if (key == 'U') engine.drawText(9, 20, "Use Which (A-F)/(1-6)?", state[Data::kNormalTextColor], false);
-		else engine.drawText(11, 20, key == 'E' ? "Equip Which (A-F)?" : "Remove Which (1-6)?", state[Data::kNormalTextColor], false);
+		engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
+		if (key == 'U') engine.getScreen()->drawText(9, 20, "Use Which (A-F)/(1-6)?", state[Data::kNormalTextColor], false);
+		else engine.getScreen()->drawText(11, 20, key == 'E' ? "Equip Which (A-F)?" : "Remove Which (1-6)?", state[Data::kNormalTextColor], false);
 		break;
 	case 'D':
-		engine.clearMenu2Cells(1, 20, 38, 22);
-		engine.drawText(12, 20, "Drop Which (A-F)?", state[Data::kNormalTextColor], false);
+		engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
+		engine.getScreen()->drawText(12, 20, "Drop Which (A-F)?", state[Data::kNormalTextColor], false);
 		break;
 	case 'S':
 	case 'G':
-		engine.clearMenu2Cells(1, 20, 38, 22);
-		engine.drawText(8, 20, key == 'S' ? " Share:  1) Gold  3) Food" : "Gather:  1) Gold", state[Data::kNormalTextColor], false);
-		engine.drawText(17, 21, "2) Gems", state[Data::kNormalTextColor], false);
+		engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
+		engine.getScreen()->drawText(8, 20, key == 'S' ? " Share:  1) Gold  3) Food" : "Gather:  1) Gold", state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(17, 21, "2) Gems", state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kPool;
 		return waitKey();
@@ -252,9 +252,9 @@ bool PartySheet::pool(uint16 key) {
 	const Data::Supply supply = key == '1' ? Data::kGoldSupply : key == '2' ? Data::kGemSupply : Data::kFoodSupply;
 	if (!Data::poolPartySupplies(state, _count, _slot, supply, sharing)) return false;
 	const byte row = key == '1' ? 6 : key == '2' ? 7 : 8;
-	if (sharing) engine.clearMenu2Cells(29, row, 38, row);
+	if (sharing) engine.getScreen()->clearMenu2Cells(29, row, 38, row);
 	const uint32 value = key == '1' ? READ_LE_UINT32(member + Data::kGold) : key == '2' ? READ_LE_UINT16(member + Data::kGems) : member[Data::kFood];
-	engine.drawText(29, row, Gfx::formatNativeDecimal(value), state[Data::kNormalTextColor], false);
+	engine.getScreen()->drawText(29, row, Gfx::formatNativeDecimal(value), state[Data::kNormalTextColor], false);
 	g_engine->updateScreen();
 	return showMember();
 }
@@ -263,8 +263,8 @@ bool PartySheet::showTrade() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
-	engine.drawText(8, 20, " Trade:  1) Gold  3) Food", state[Data::kNormalTextColor], false);
-	engine.drawText(17, 21, "2) Gems  4) Item", state[Data::kNormalTextColor], false);
+	engine.getScreen()->drawText(8, 20, " Trade:  1) Gold  3) Food", state[Data::kNormalTextColor], false);
+	engine.getScreen()->drawText(17, 21, "2) Gems  4) Item", state[Data::kNormalTextColor], false);
 	g_engine->updateScreen();
 	_phase = kTradeType;
 	return waitKey();
@@ -281,24 +281,24 @@ bool PartySheet::trade(uint16 key) {
 		if (key == 0x1b) { state[Data::kRefreshCharacterSheet] = 1; return showMember(); }
 		if (key < '1' || key > '4' || (key == '1' && _slot >= 24)) return waitKey();
 		_tradeType = key;
-		engine.clearMenu2Cells(1, 20, 38, 21);
-		engine.drawText(15, 20, Common::String::format("With (1-%u)?", _count), state[Data::kNormalTextColor], false);
+		engine.getScreen()->clearMenu2Cells(1, 20, 38, 21);
+		engine.getScreen()->drawText(15, 20, Common::String::format("With (1-%u)?", _count), state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kTradeMember;
 		return waitKey();
 	case kTradeMember:
 		if (key != 0x1b && (key < '1' || key >= '1' + _count)) return waitKey();
-		engine.clearMenu2Cells(15, 20, 25, 20);
+		engine.getScreen()->clearMenu2Cells(15, 20, 25, 20);
 		if (key == 0x1b) return showTrade();
-		_tradeSlot = READ_LE_UINT16(state + Data::kPartyRosterIndices + (key - '1') * 2);
+		_tradeSlot = Data::partyRosterSlot(state, key - '1');
 		if (_tradeSlot >= 48) return false;
 		if (_tradeType == '4') {
-			engine.drawText(15, 20, "Which (A-F)?", state[Data::kNormalTextColor], false);
+			engine.getScreen()->drawText(15, 20, "Which (A-F)?", state[Data::kNormalTextColor], false);
 			g_engine->updateScreen();
 			_phase = kTradeItem;
 			return waitKey();
 		}
-		engine.drawText(15, 20, "How Much? ", state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(15, 20, "How Much? ", state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_edit = Gfx::TextWindowState{0, 0, 39, 24, 25, 20, true};
 		_phase = kTradeAmount;
@@ -344,9 +344,9 @@ bool PartySheet::handleInput(uint16 key) {
 	case kMessage:
 		if (_cursed) {
 			_cursed = false;
-			engine.clearMenu2Cells(0x1c, 10, 0x26, 10);
-			engine.windows().setTextColor(state[Data::kNormalTextColor]);
-			engine.windows().setTextCursor(0x1c, 10);
+			engine.getScreen()->clearMenu2Cells(0x1c, 10, 0x26, 10);
+			engine.getScreen()->windows().setTextColor(state[Data::kNormalTextColor]);
+			engine.getScreen()->windows().setTextCursor(0x1c, 10);
 			engine.panels().writeConditionName(member[Data::kCondition]);
 		}
 		return showMember();
@@ -364,8 +364,8 @@ bool PartySheet::beginCast(uint16 itemSpell) {
 	_accepted = false; _jump = false; _success = false; _reply = Game::kApplyPartyCast;
 	if (_itemCast) return prepareCast(itemSpell);
 	engine.characterSheet().openSpellTextWindow(member);
-	engine.clearMenu2Cells(1, 20, 38, 22);
-	engine.drawText(2, 21, "Cast Spell Level: ", state[Data::kNormalTextColor], false);
+	engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
+	engine.getScreen()->drawText(2, 21, "Cast Spell Level: ", state[Data::kNormalTextColor], false);
 	g_engine->updateScreen();
 	state[Data::kSpellActed] = 0;
 	_phase = kLevel;
@@ -393,7 +393,7 @@ bool PartySheet::prepareCast(uint16 spellId) {
 			state + Data::kSpellMetadata + spellId * 2, spellId, ceiling, spellError);
 	if (!accepted && spellError) {
 		if (spellError >= 7) return false;
-		engine.windows().setTextColor(state[Data::kNormalTextColor]);
+		engine.getScreen()->windows().setTextColor(state[Data::kNormalTextColor]);
 		engine.panels().drawSpellCastError(spellError);
 		_phase = kCastError;
 		return waitKeyboard(50);
@@ -404,20 +404,20 @@ bool PartySheet::prepareCast(uint16 spellId) {
 	if (_spellKind == Game::kUnsupportedPartySpell) return finishCast();
 	if (_spellKind == Game::kPartyItemSpell) {
 		engine.characterSheet().restoreSpellTextWindow();
-		engine.drawText(24, 21, "On which (A-F)?", state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(24, 21, "On which (A-F)?", state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kSpellItem;
 		return waitKey();
 	}
 	if (_spellKind == Game::kPartyMemberSpell && _count != 1) {
-		engine.drawText(24, 21, Common::String::format("On whom (1-%u)?", _count), state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(24, 21, Common::String::format("On whom (1-%u)?", _count), state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kSpellMember;
 		return waitKey();
 	}
 	_phase = kConfirm;
 	if (state[Data::kCastingFromItem]) return confirmSpell(13);
-	engine.drawText(22, 21, "'Return' to cast", state[Data::kNormalTextColor], false);
+	engine.getScreen()->drawText(22, 21, "'Return' to cast", state[Data::kNormalTextColor], false);
 	g_engine->updateScreen();
 	return waitKey();
 }
@@ -449,8 +449,8 @@ bool PartySheet::spellMessage(bool success) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
-	engine.clearMenu2Cells(1, 20, 38, 22);
-	engine.drawText(success ? 17 : 12, 21, success ? "* Done *" : "* Spell Failed *", state[Data::kNormalTextColor], false);
+	engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
+	engine.getScreen()->drawText(success ? 17 : 12, 21, success ? "* Done *" : "* Spell Failed *", state[Data::kNormalTextColor], false);
 	_success = success;
 	_phase = kSpellResult;
 	auto resume = [this]() { g_engine->updateScreen(); return waitKeyboard(50); };
@@ -510,18 +510,18 @@ bool PartySheet::applySpell() {
 			if (spellId == Game::kSurface || spellId == Game::kNaturesGate) {
 				succeeded = Game::castMapExit(state, spellId);
 			} else if (spellId == Game::kLloydsBeacon) {
-				engine.clearMenu2Cells(1, 20, 38, 22);
-				engine.drawText(1, 21, "Beacon: 1) Set new 2) Teleport to last", state[Data::kNormalTextColor], false);
+				engine.getScreen()->clearMenu2Cells(1, 20, 38, 22);
+				engine.getScreen()->drawText(1, 21, "Beacon: 1) Set new 2) Teleport to last", state[Data::kNormalTextColor], false);
 				g_engine->updateScreen();
 				_phase = kBeacon;
 				return waitKey();
 			} else if (spellId == Game::kTownPortal) {
-				engine.clearMenu2Cells(1, 20, 38, 22); engine.drawText(10, 21, "Town (1-5)?", state[Data::kNormalTextColor], false);
+				engine.getScreen()->clearMenu2Cells(1, 20, 38, 22); engine.getScreen()->drawText(10, 21, "Town (1-5)?", state[Data::kNormalTextColor], false);
 				g_engine->updateScreen();
 				_phase = kTown;
 				return waitKey();
 			} else {
-				engine.clearMenu2Cells(1, 20, 38, 22); engine.drawText(4, 21, "Fly to (A-E)?", state[Data::kNormalTextColor], false); g_engine->updateScreen();
+				engine.getScreen()->clearMenu2Cells(1, 20, 38, 22); engine.getScreen()->drawText(4, 21, "Fly to (A-E)?", state[Data::kNormalTextColor], false); g_engine->updateScreen();
 				_phase = kFlight;
 				return waitKey();
 			}
@@ -533,7 +533,7 @@ bool PartySheet::applySpell() {
 		succeeded = result == Game::kTravelApplied || result == Game::kJumpPrepared;
 		_jump = result == Game::kJumpPrepared;
 		if (result == Game::kChooseDistance) {
-			engine.clearMenu2Cells(1, 20, 38, 22); engine.drawText(13, 21, "Squares: (1-9)?", state[Data::kNormalTextColor], false);
+			engine.getScreen()->clearMenu2Cells(1, 20, 38, 22); engine.getScreen()->drawText(13, 21, "Squares: (1-9)?", state[Data::kNormalTextColor], false);
 			g_engine->updateScreen();
 			_phase = kDistance;
 			return waitKey();
@@ -545,9 +545,9 @@ bool PartySheet::applySpell() {
 		return services.performPlayCommandAction(Game::kPlayShowMap, 0);
 	} else if (spellId == Game::kDetectMagic) {
 		engine.characterSheet().restoreSpellTextWindow();
-		engine.drawText(1, 20, "Charges:", state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(1, 20, "Charges:", state[Data::kNormalTextColor], false);
 		for (uint i = 0; i < 6; ++i)
-			engine.drawText(kChargeColumns[i], 20 + i / 3, Common::String::format("%c-%u", 'A' + i, member[Data::kBackpackCharges + i]), state[Data::kNormalTextColor], false);
+			engine.getScreen()->drawText(kChargeColumns[i], 20 + i / 3, Common::String::format("%c-%u", 'A' + i, member[Data::kBackpackCharges + i]), state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kCharges;
 		return waitKey();
@@ -583,7 +583,7 @@ bool PartySheet::castInput(uint16 key) {
 		if (!input.writeCharacter(key)) return false;
 		if (!level) return prepareCast(spell);
 		_level = key - '0';
-		engine.drawText(12, 22, "Number: ", state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(12, 22, "Number: ", state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kSpell;
 		return waitCursor(20, 22);
@@ -616,8 +616,8 @@ bool PartySheet::castInput(uint16 key) {
 		if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (key < 'A' || key > 'E') return waitKey();
 		_letter = key;
-		engine.drawText(17, 21, Common::String::format("%c", key), state[Data::kNormalTextColor], false);
-		engine.drawText(11, 22, "(1-4)", state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(17, 21, Common::String::format("%c", key), state[Data::kNormalTextColor], false);
+		engine.getScreen()->drawText(11, 22, "(1-4)", state[Data::kNormalTextColor], false);
 		g_engine->updateScreen();
 		_phase = kFlightRow;
 		return waitKey();

@@ -36,6 +36,34 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+static const byte kSpecialDamageReduction[] = {1, 1, 99, 1, 1, 1, 1, 1, 1, 1, 1, 99, 99, 99, 1, 0,
+	1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0};
+
+static const byte kSpecialMagicChecks[] = {0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 1, 99, 99, 99, 1, 1,
+	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0};
+
+static const byte kSpecialResistanceFields[] = {28, 29, 99, 23, 24, 25, 26, 28, 29, 26, 21, 99, 99, 99, 26, 26,
+	21, 24, 23, 0, 26, 24, 0, 23, 26, 0, 23, 0, 0, 31, 28, 0};
+
+static const byte kAreaTargetOrders[4][8] = {
+	{0, 1, 2, 3, 4, 5, 6, 7}, {7, 6, 5, 4, 3, 2, 1, 0},
+	{0, 2, 4, 6, 1, 3, 5, 7}, {1, 3, 5, 7, 0, 2, 4, 6}
+};
+
+static const uint16 kMonsterSlotFields[] = {
+	Data::kMonsterConditions, Data::kMonsterSpeeds, Data::kMonsterSpecialUsesLeft, Data::kMonsterActed,
+	Data::kEncounterMonsterIds
+};
+static const byte kBaseCombatFields[] = {
+	Data::kBaseMight, Data::kBaseAccuracy, Data::kBasePersonality, Data::kBaseIntelligence, Data::kBaseLevel,
+	Data::kBaseSpellLevel, Data::kBaseSpeed, Data::kBaseEndurance, Data::kBaseLuck
+};
+static const byte kCurrentCombatFields[] = {
+	Data::kCurrentMight, Data::kCurrentAccuracy, Data::kCurrentPersonality, Data::kCurrentIntelligence,
+	Data::kCurrentLevel, Data::kCurrentSpellLevel, Data::kCurrentSpeed, Data::kCurrentEndurance,
+	Data::kCurrentLuck
+};
+
 bool chooseFirstTarget(byte *state) {
 	ResidentRandom rng(READ_LE_UINT16(&state[Data::kRandomSeed]));
 	uint16 first;
@@ -80,34 +108,6 @@ bool rollMonsterSpecial(byte *state, uint size, byte effect, byte index, bool ar
 	return true;
 }
 
-static const byte kSpecialDamageReduction[] = {1, 1, 99, 1, 1, 1, 1, 1, 1, 1, 1, 99, 99, 99, 1, 0,
-	1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0};
-
-static const byte kSpecialMagicChecks[] = {0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 1, 99, 99, 99, 1, 1,
-	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0};
-
-static const byte kSpecialResistanceFields[] = {28, 29, 99, 23, 24, 25, 26, 28, 29, 26, 21, 99, 99, 99, 26, 26,
-	21, 24, 23, 0, 26, 24, 0, 23, 26, 0, 23, 0, 0, 31, 28, 0};
-
-static const byte kAreaTargetOrders[4][8] = {
-	{0, 1, 2, 3, 4, 5, 6, 7}, {7, 6, 5, 4, 3, 2, 1, 0},
-	{0, 2, 4, 6, 1, 3, 5, 7}, {1, 3, 5, 7, 0, 2, 4, 6}
-};
-
-static const uint16 kMonsterSlotFields[] = {
-	Data::kMonsterConditions, Data::kMonsterSpeeds, Data::kMonsterSpecialUsesLeft, Data::kMonsterActed,
-	Data::kEncounterMonsterIds
-};
-static const byte kBaseCombatFields[] = {
-	Data::kBaseMight, Data::kBaseAccuracy, Data::kBasePersonality, Data::kBaseIntelligence, Data::kBaseLevel,
-	Data::kBaseSpellLevel, Data::kBaseSpeed, Data::kBaseEndurance, Data::kBaseLuck
-};
-static const byte kCurrentCombatFields[] = {
-	Data::kCurrentMight, Data::kCurrentAccuracy, Data::kCurrentPersonality, Data::kCurrentIntelligence,
-	Data::kCurrentLevel, Data::kCurrentSpellLevel, Data::kCurrentSpeed, Data::kCurrentEndurance,
-	Data::kCurrentLuck
-};
-
 bool setupCombatFrontRanks(byte *resident, uint residentSize) {
 	if (!resident || residentSize < 0x10000)
 		return false;
@@ -122,8 +122,8 @@ bool setupCombatFrontRanks(byte *resident, uint residentSize) {
 		if (!roll(resident[Data::kOutdoors] ? 69 : 39, value)) return false;
 		resident[Data::kMonstersInMelee] = byte(value / 10 + (resident[Data::kOutdoors] ? int16(READ_LE_UINT16(resident + Data::kPartyCount)) / 2 : 3));
 	}
-	if (resident[Data::kEncounterMode] == 2) resident[Data::kMonstersInMelee] >>= 1;
-	if (resident[Data::kEncounterMode] == 3) resident[Data::kMonstersInMelee] <<= 1;
+	if (resident[Data::kEncounterMode] == Data::kPartySurprises) resident[Data::kMonstersInMelee] >>= 1;
+	if (resident[Data::kEncounterMode] == Data::kMonstersSurprise) resident[Data::kMonstersInMelee] <<= 1;
 	resident[Data::kMonstersInMelee] = MIN<byte>(resident[Data::kMonstersInMelee], MIN<byte>(resident[Data::kEncounterMonsterCount], 10));
 	if (!resident[Data::kOutdoors]) {
 		if (!roll(79, value)) return false;
@@ -135,8 +135,8 @@ bool setupCombatFrontRanks(byte *resident, uint residentSize) {
 			resident[Data::kMembersInMelee] = byte((value / 10 >> 1) + resident[Data::kPartyCount] - 2);
 		}
 	}
-	if (resident[Data::kEncounterMode] == 3) resident[Data::kMembersInMelee] <<= 1;
-	if (resident[Data::kEncounterMode] == 2) {
+	if (resident[Data::kEncounterMode] == Data::kMonstersSurprise) resident[Data::kMembersInMelee] <<= 1;
+	if (resident[Data::kEncounterMode] == Data::kPartySurprises) {
 		if (int16(READ_LE_UINT16(resident + Data::kPartyCount)) < 2) resident[Data::kMembersInMelee] = 2;
 		--resident[Data::kMembersInMelee];
 	}

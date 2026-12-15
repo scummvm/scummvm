@@ -28,14 +28,6 @@
 namespace MM {
 namespace MM2 {
 
-KeybindingModeScope::KeybindingModeScope(KeybindingMode mode) : _previous(MetaEngine::getKeybindingMode()) {
-	MetaEngine::setKeybindingMode(mode);
-}
-
-KeybindingModeScope::~KeybindingModeScope() {
-	MetaEngine::setKeybindingMode(_previous);
-}
-
 struct KeybindingRecord {
 	KeybindingAction _action;
 	const char *_id;
@@ -233,6 +225,14 @@ static const struct {
 	{ KEYBIND_BRIBE, Common::KEYCODE_b, 'b', 0 },
 	{ KEYBIND_HIDE, Common::KEYCODE_h, 'h', 0 }
 };
+
+KeybindingModeScope::KeybindingModeScope(KeybindingMode mode) : _previous(MetaEngine::getKeybindingMode()) {
+	MetaEngine::setKeybindingMode(mode);
+}
+
+KeybindingModeScope::~KeybindingModeScope() {
+	MetaEngine::setKeybindingMode(_previous);
+}
 
 Common::KeymapArray MetaEngine::initKeymaps() {
 	Common::KeymapArray keymapArray;

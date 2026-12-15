@@ -41,38 +41,44 @@ static const byte kCombatDelaySteps = 10;
 bool GameOptions::writeOption(const char *text, byte column, byte row, bool highlight) {
 	const byte *resident = g_engine->playResidentState().data();
 	const byte background = resident[Data::kBackgroundColor], color = resident[Data::kMenuTextColor];
-	return g_engine->drawPlayWrappedText(text, 9, 3, 30, 20,
+	return g_engine->getScreen()->drawPlayWrappedText(text, 9, 3, 30, 20,
 		column, row, 0, highlight ? background : color, highlight ? color : background);
 }
 
-bool GameOptions::open() {
+bool GameOptions::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	g_engine->getScreen()->selectPage(0);
+	if (!g_engine->getScreen()->captureRegion(Common::Rect(72, 24, 248, 168), _background, true))
+		error("MM2: Could not capture the controls background");
+	g_engine->drawElements();
+	return tick();
+}
+
+void GameOptions::draw() {
 	MM2Engine &engine = *g_engine;
 	const byte *resident = engine.playResidentState().data();
-	g_engine->getScreen()->selectPage(0);
-	if (!engine.getScreen()->captureRegion(Common::Rect(72, 24, 248, 168), _background, true))
-		return false;
 	const byte background = resident[Data::kBackgroundColor], color = resident[Data::kMenuTextColor];
-	engine.fillPixelRectInclusive(72, 24, 247, 167, background);
-	engine.drawText(9, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false); engine.drawText(30, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
-	engine.drawText(9, 20, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false); engine.drawText(30, 20, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
+	engine.getScreen()->fillPixelRectInclusive(72, 24, 247, 167, background);
+	engine.getScreen()->drawText(9, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
+	engine.getScreen()->drawText(30, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
+	engine.getScreen()->drawText(9, 20, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false);
+	engine.getScreen()->drawText(30, 20, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
 	for (uint col = 10; col < 30; ++col) {
-		engine.drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false); engine.drawText(col, 20, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
+		engine.getScreen()->drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false);
+		engine.getScreen()->drawText(col, 20, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
 	}
 	for (uint row = 4; row < 20; ++row) {
-		engine.drawText(9, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false); engine.drawText(30, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
+		engine.getScreen()->drawText(9, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
+		engine.getScreen()->drawText(30, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
 	}
 	if (!writeOption("Controls", 7, 1) || !writeOption("1) Sounds       /", 1, 3) ||
 			!writeOption("2) Walk Beep    /", 1, 4) || !writeOption("3) Disposition:", 1, 6) ||
 			!writeOption("4) Delay", 1, 12) || !writeOption("Press 1-4 to toggle", 1, 14) ||
 			!writeOption(Data::kEscapePrompt, 2, 16))
-		return false;
+		error("MM2: Could not draw game controls");
 	for (byte key = '1'; key <= '4'; ++key)
 		if (!drawSetting(key))
-			return false;
+			error("MM2: Could not draw setting %c", key);
 	g_engine->updateScreen();
-	addView();
-	tick();
-	return true;
 }
 
 bool GameOptions::drawSetting(byte key) {
@@ -94,7 +100,7 @@ bool GameOptions::drawSetting(byte key) {
 		for (uint i = 0; i < kCombatDelaySteps; ++i) {
 			const bool selected = i == resident[Data::kCombatDelay];
 			const byte bg = resident[Data::kBackgroundColor], fg = resident[Data::kMenuTextColor];
-			g_engine->drawText(19 + i, 15, Gfx::glyphString('0' + i), selected ? bg : fg, selected ? fg : bg, false);
+			g_engine->getScreen()->drawText(19 + i, 15, Gfx::glyphString('0' + i), selected ? bg : fg, selected ? fg : bg, false);
 		}
 		break;
 	}

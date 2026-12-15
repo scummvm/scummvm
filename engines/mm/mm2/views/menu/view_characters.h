@@ -45,7 +45,7 @@ public:
 	ViewCharacters() : RosterMenu("ViewCharacters") {}
 
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	void draw() override {}
+	void draw() override;
 	bool tick() override;
 };
 

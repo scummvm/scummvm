@@ -68,7 +68,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 				return kAnimationWait;
 			}
 			if (_phase == kFrameDelay)
-				_phase = key || resident[Data::kAnimationFrameCommand] == 0xff ? kFinishSequence : kDrawFrame;
+				_phase = key || resident[Data::kAnimationFrameCommand] == Data::kStopAnimation ? kFinishSequence : kDrawFrame;
 			else if (key) {
 				_phase = kStart;
 				return kAnimationDone;
@@ -82,7 +82,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 				const uint16 cursor = READ_LE_UINT16(resident + Data::kMonsterAnimationCursor);
 				byte sequence = resident[uint16(Data::kResourceScratchPrefix + cursor)];
 				if (sequence == 0xff) {
-					if (resident[Data::kAnimationFrameCommand] != 0xfd) {
+					if (resident[Data::kAnimationFrameCommand] != Data::kLoopAnimation) {
 						key = (key & 0xff00) | 0xff;
 						_phase = kStart;
 						return kAnimationDone;
@@ -129,7 +129,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 			break;
 		}
 		case kFinishSequence: {
-			if (resident[Data::kAnimationFrameCommand] != 0xfd) {
+			if (resident[Data::kAnimationFrameCommand] != Data::kLoopAnimation) {
 				_phase = kStart;
 				return kAnimationDone;
 			}

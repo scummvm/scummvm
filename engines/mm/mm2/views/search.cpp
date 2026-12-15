@@ -82,23 +82,23 @@ bool Search::run() {
 		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
 			return false;
 		const byte background = residentState[Data::kBackgroundColor], color = residentState[Data::kMenuTextColor];
-		engine.fillPixelRectInclusive(176, 24, 311, 127, background);
-		engine.drawText(22, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
-		engine.drawText(38, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
-		engine.drawText(22, 15, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false);
-		engine.drawText(38, 15, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
+		engine.getScreen()->fillPixelRectInclusive(176, 24, 311, 127, background);
+		engine.getScreen()->drawText(22, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
+		engine.getScreen()->drawText(38, 3, Gfx::glyphString(Gfx::kBorderTopRight), color, background, false);
+		engine.getScreen()->drawText(22, 15, Gfx::glyphString(Gfx::kBorderBottomLeft), color, background, false);
+		engine.getScreen()->drawText(38, 15, Gfx::glyphString(Gfx::kBorderBottomRight), color, background, false);
 		for (uint col = 23; col < 38; ++col) {
-			engine.drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false);
-			engine.drawText(col, 15, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
+			engine.getScreen()->drawText(col, 3, Gfx::glyphString(Gfx::kBorderTop), color, background, false);
+			engine.getScreen()->drawText(col, 15, Gfx::glyphString(Gfx::kBorderBottom), color, background, false);
 		}
 		for (uint row = 4; row < 15; ++row) {
-			engine.drawText(22, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
-			engine.drawText(38, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
+			engine.getScreen()->drawText(22, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
+			engine.getScreen()->drawText(38, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
 		}
 		if (!monsterAnimationServices.drawAnimationFrame(0, 64, 32)) return false;
 		residentState[Data::kViewRefreshMode] = 1;
 		auto chestText = [&](const char *text, byte col, byte row, byte alignment, bool highlight) {
-			return engine.drawPlayWrappedText(text, 22, 3, 38, 15,
+			return engine.getScreen()->drawPlayWrappedText(text, 22, 3, 38, 15,
 				col, row, alignment, highlight ? background : color, highlight ? color : background);
 		};
 		if (!chestText(Data::kSearchPrompt, 1, 1, 0, false) || !chestText("The Party Has", 1, 3, 0, false) ||
@@ -179,7 +179,7 @@ bool Search::handleInput(uint16 key) {
 			return endDialog();
 		}
 		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[Data::kPartyCount])) {
-			const uint16 slot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + (key - '1') * 2]);
+			const uint16 slot = Data::partyRosterSlot(&state[0], key - '1');
 			if (slot >= 48) return false;
 			if (Game::canHandleTrap(state.data() + Data::kRoster + slot * Data::kCharacterRecordSize)) {
 				service.drawPlayStatusSeparator();
@@ -281,7 +281,7 @@ bool Search::rewardItem(uint slot, bool loose) {
 		_phase = kReward;
 		return waitKey();
 	}
-	state[Data::kAnimationFrameCommand] = 0xfd;
+	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	_phase = kTreasure;
 	return waitMonster();
 }

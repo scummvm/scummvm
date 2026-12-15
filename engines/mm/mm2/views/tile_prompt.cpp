@@ -29,7 +29,7 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/tile_prompt.h"
@@ -49,9 +49,9 @@ bool TilePrompt::startTileEvent() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	_character = {};
 	_character.roster = resident.data() + Data::kRoster;
-	_character.rosterSize = 0x1860;
+	_character.rosterSize = Roster::kRosterBytes;
 	for (uint i = 0; i < ARRAYSIZE(_partySlots); ++i)
-		_partySlots[i] = READ_LE_UINT16(resident.data() + Data::kPartyRosterIndices + i * 2);
+		_partySlots[i] = Data::partyRosterSlot(resident.data(), i);
 	_character.partySlots = _partySlots;
 	_character.partySlotCount = ARRAYSIZE(_partySlots);
 	_character.partyCount = READ_LE_UINT16(resident.data() + Data::kPartyCount);
@@ -142,7 +142,7 @@ bool TilePrompt::advance() {
 			_townOpened = false;
 			result = Maps::finishTileEncounter(_tile, _character, resident.data(), resident.size(), scripts());
 		} else if (_tile.prompt.kind == Maps::ScriptPrompt::kOverlay) {
-			if (_tile.prompt.overlay == 1) {
+			if (_tile.prompt.overlay == Maps::kServiceInn) {
 				byte *state = resident.data();
 				if (!_townOpened) {
 					_townOpened = true;
@@ -154,7 +154,7 @@ bool TilePrompt::advance() {
 						scripts().setTrainingCursor(1, 19 + i);
 						scripts().writeText(Data::kInnGreetings[state[Data::kCurrentMapId]][i]);
 					}
-					state[Data::kAnimationFrameCommand] = 0xfd;
+					state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 					state[Data::kActionResult] = 0;
 					g_engine->updateScreen();
 				}
@@ -184,12 +184,12 @@ bool TilePrompt::advance() {
 			} else if (!_townOpened) {
 				_townOpened = true;
 				const byte command = _tile.prompt.overlay;
-				if (!(command == 3 ? g_engine->_views->_tavern.open(*this) : scripts().runScriptOverlay(command)))
+				if (!(command == Maps::kServiceTavern ? g_engine->_views->_tavern.open(*this) : scripts().runScriptOverlay(command)))
 					return false;
 				if (g_engine->focusedView() != this)
 					return true;
 			}
-			if (_tile.prompt.overlay == 0xfd) {
+			if (_tile.prompt.overlay == Maps::kServiceControlRoom) {
 				if (_innChoosing) {
 					_innChoosing = false;
 					if (!g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;

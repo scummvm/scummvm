@@ -42,7 +42,7 @@ public:
 	virtual void setTrainingHighlight(bool enabled) = 0;
 
 	virtual void drawTrainingJunctions() = 0;
-	virtual void drawTrainingEscape() = 0;
+	virtual void drawEscapePrompt() = 0;
 	virtual bool gatherTrainingGold(uint16 partyIndex) = 0;
 	virtual void drawTrainingSeparator() = 0;
 	virtual void finishTrainingRegions() = 0;
@@ -57,8 +57,16 @@ bool getTrainingExperience(const byte *resident, uint residentSize, uint16 recor
 bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 		uint16 &gained);
 
+struct TrainingResult {
+	enum Outcome { kAdvanced, kUnwell, kNeedGold };
+	Outcome outcome = kAdvanced;
+	uint16 hitPoints = 0;
+	uint16 spellLevels = 0;
+	uint32 gold = 0;
+};
+
 bool trainCharacter(byte *resident, uint residentSize, uint16 record, uint32 cost,
-		TrainingServices &services);
+		TrainingResult &result);
 
 } // namespace Game
 } // namespace MM2

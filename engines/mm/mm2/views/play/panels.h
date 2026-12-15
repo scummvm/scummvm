@@ -44,6 +44,8 @@ public:
 };
 
 class PlayPanels : public Graphics::Views::UIElement {
+	bool _frameDirty = false;
+
 public:
 	PlayPanels(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
 
@@ -62,7 +64,8 @@ public:
 	void drawEscToGoBackPrompt();
 	void writeConditionName(byte condition);
 	void drawSpellCastError(byte index);
-	void draw() override {}
+	void redrawFrame();
+	void draw() override;
 };
 
 } // namespace Views

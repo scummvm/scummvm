@@ -23,7 +23,7 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/panels.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {

@@ -34,30 +34,50 @@ namespace MM2 {
 namespace Views {
 
 bool PartyOrder::dismiss() {
-	byte *state = g_engine->playResidentState().data();
-	beginDialog();
-	g_engine->getScreen()->selectPage(0);
-	scripts().drawTrainingEscape();
-	_last = state[Data::kPartyCount] + '0';
-	scripts().drawCenteredMessage(Common::String::format("Dismiss whom (1-%c)?", _last).c_str());
-	state[Data::kDirtyRegions] = Data::kRedrawStatus;
 	_phase = kDismiss;
-	waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
-	return tick();
+	beginDialog();
+	return true;
 }
 
 bool PartyOrder::reorder(byte first) {
-	beginDialog();
-	_first = _second = 0x1b;
 	_inCombat = first != 0xff;
-	_last = g_engine->playResidentState()[Data::kPartyCount] + '0';
+	_first = _inCombat ? first : 0x1b;
+	_second = 0x1b;
+	_phase = _inCombat ? kSecond : kFirst;
+	beginDialog();
+	return true;
+}
+
+bool PartyOrder::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	byte *state = g_engine->playResidentState().data();
+	_last = state[Data::kPartyCount] + '0';
 	g_engine->getScreen()->selectPage(0);
-	Gfx::Windows &w = g_engine->windows();
-	_window = w.createTextWindow(9, 8, 0x1e, 0x0d);
-	w.textWindow(_window).restoreMode = 1;
-	w.textWindow(_window).background = state[Data::kBackgroundColor];
-	w.activateTextWindow(_window);
+
+	if (_phase == kDismiss) {
+		g_engine->drawElements();
+		state[Data::kDirtyRegions] = Data::kRedrawStatus;
+		waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
+	} else {
+		Gfx::Windows &w = g_engine->getScreen()->windows();
+		_window = w.createTextWindow(9, 8, 0x1e, 0x0d);
+		w.textWindow(_window).restoreMode = 1;
+		w.textWindow(_window).background = state[Data::kBackgroundColor];
+		w.activateTextWindow(_window);
+		g_engine->drawElements();
+		waitWindowCursor();
+	}
+	return tick();
+}
+
+void PartyOrder::draw() {
+	if (_phase == kDismiss) {
+		scripts().drawEscapePrompt();
+		scripts().drawCenteredMessage(Common::String::format("Dismiss whom (1-%c)?", _last).c_str());
+		return;
+	}
+
+	const byte *state = g_engine->playResidentState().data();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextWindowCachedFile(0);
 	w.setTextColor(state[Data::kMenuTextColor]);
 	w.drawStandardDialogBorder();
@@ -68,16 +88,11 @@ bool PartyOrder::reorder(byte first) {
 	w.setTextCursor(2, 4);
 	w.writeWrappedString(Data::kEscapePrompt);
 	w.setTextCursor(0x13, 1);
-	g_engine->updateScreen();
-	_phase = kFirst;
-	if (_inCombat) {
-		_first = first;
-		w.writeCharacter(first + '1');
+	if (_phase == kSecond) {
+		w.writeCharacter(_first + '1');
 		w.setTextCursor(0x13, 2);
-		_phase = kSecond;
 	}
-	waitWindowCursor();
-	return tick();
+	g_engine->updateScreen();
 }
 
 bool PartyOrder::handleInput(uint16 key) {
@@ -96,7 +111,7 @@ bool PartyOrder::handleInput(uint16 key) {
 		return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 	}
 	if (key != 0x1b && (key < '1' || key > _last)) return waitWindowCursor();
-	Gfx::Windows &w = g_engine->windows();
+	Gfx::Windows &w = g_engine->getScreen()->windows();
 	if (key != 0x1b) {
 		w.writeCharacter(byte(key));
 		if (_phase == kFirst) {

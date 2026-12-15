@@ -44,21 +44,22 @@ bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 			}
 			MetaEngine::setKeybindingMode(KBMODE_MENU2);
 		}
-		drawStatic();
 		nextFrame();
 		return true;
 	}
 	g_engine->resources().loadImage("book", _book);
 	_bookFrame = 0;
-	drawStatic();
-	g_engine->updateScreen();
 	g_engine->roster().load(g_engine->rosterSaveName());
-	drawBooks();
+	redraw();
 	startWait(kBookFrameTicks);
 	return true;
 }
 
 void CharacterMenu::draw() {
+	if (!_enterPlay) {
+		drawStatic();
+		drawBooks();
+	}
 }
 
 void CharacterMenu::drawStatic() {
@@ -66,38 +67,37 @@ void CharacterMenu::drawStatic() {
 	const byte red = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
 
 	g_engine->getScreen()->clear(0);
-	g_engine->drawCharacterFrame(red);
-	g_engine->drawTextHorizontalBorder(0, 0x27, 0x0a, red);
-	g_engine->drawText(0x0e, 0x0c, "Main Options", color, false);
+	g_engine->getScreen()->drawCharacterFrame(red);
+	g_engine->getScreen()->drawTextHorizontalBorder(0, 0x27, 0x0a, red);
+	g_engine->getScreen()->drawText(0x0e, 0x0c, "Main Options", color, false);
 	for (uint i = 0; i < 12; ++i)
-		g_engine->drawText(0x0e + i, 0x0d, "\x05", color, false);
-	g_engine->drawText(0x09, 0x0f, "C - Create New Characters", color, false);
-	g_engine->drawText(0x09, 0x10, "V - View All Characters", color, false);
-	g_engine->drawText(0x09, 0x11, "T - Transfer Characters", color, false);
-	g_engine->drawText(0x09, 0x13, "G - GO TO TOWN", color, false);
-	g_engine->drawCenteredText(0x15, "Copyright 1989 New World Computing,Inc", color, false);
-	g_engine->drawCenteredText(0x16, "All Rights Reserved", color, false);
+		g_engine->getScreen()->drawText(0x0e + i, 0x0d, "\x05", color, false);
+	g_engine->getScreen()->drawText(0x09, 0x0f, "C - Create New Characters", color, false);
+	g_engine->getScreen()->drawText(0x09, 0x10, "V - View All Characters", color, false);
+	g_engine->getScreen()->drawText(0x09, 0x11, "T - Transfer Characters", color, false);
+	g_engine->getScreen()->drawText(0x09, 0x13, "G - GO TO TOWN", color, false);
+	g_engine->getScreen()->drawCenteredText(0x15, "Copyright 1989 New World Computing,Inc", color, false);
+	g_engine->getScreen()->drawCenteredText(0x16, "All Rights Reserved", color, false);
 }
 
 void CharacterMenu::drawBooks() {
 	const byte color = textColor();
 	g_engine->getScreen()->fillRect(Common::Rect(0x08, 0x08, 0x138, 0x4f), 0);
-	g_engine->drawText(0x10, 0x01, "MIGHT", color, false);
-	g_engine->drawText(0x12, 0x03, "and", color, false);
-	g_engine->drawText(0x13, 0x05, "MAGIC", color, false);
-	g_engine->drawText(0x10, 0x07, "Book Two", color, false);
-	g_engine->drawText(0x0a, 0x09, "Gates To Another World!", color, false);
+	g_engine->getScreen()->drawText(0x10, 0x01, "MIGHT", color, false);
+	g_engine->getScreen()->drawText(0x12, 0x03, "and", color, false);
+	g_engine->getScreen()->drawText(0x13, 0x05, "MAGIC", color, false);
+	g_engine->getScreen()->drawText(0x10, 0x07, "Book Two", color, false);
+	g_engine->getScreen()->drawText(0x0a, 0x09, "Gates To Another World!", color, false);
 	const Gfx::ImageFrame *frame = _book.find(_bookFrame);
 	if (frame) {
-		g_engine->drawImageFrame(*frame, 0x08, 0x08);
-		g_engine->drawImageFrame(*frame, 0xd8, 0x08);
+		g_engine->getScreen()->drawImageFrame(*frame, 0x08, 0x08);
+		g_engine->getScreen()->drawImageFrame(*frame, 0xd8, 0x08);
 	}
-	g_engine->updateScreen();
 }
 
 void CharacterMenu::nextFrame() {
 	_bookFrame = (_bookFrame + 1) % 5;
-	drawBooks();
+	redraw();
 	startWait(kBookFrameTicks);
 }
 

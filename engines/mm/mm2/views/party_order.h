@@ -28,16 +28,21 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+/** Dismiss a hireling or exchange two party members, optionally during combat. */
 class PartyOrder : public ServiceDialog {
 	enum Phase { kDismiss, kFirst, kSecond };
-	Phase _phase = kFirst;
-	byte _first = 0, _second = 0, _last = 0;
-	uint16 _window = 0;
-	bool _inCombat = false;
+	Phase _phase = kFirst;   ///< Selection currently requested.
+	byte _first = 0;         ///< Source slot, or Escape if no selection was made.
+	byte _second = 0;        ///< Destination slot, or Escape if cancelled.
+	byte _last = 0;          ///< Highest accepted party digit.
+	uint16 _window = 0;      ///< Exchange window whose background is restored on close.
+	bool _inCombat = false;  ///< Combat supplies the source slot and performs the exchange.
 	bool handleInput(uint16 key) override;
 
 public:
 	PartyOrder() : ServiceDialog("PartyOrder") {}
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+	void draw() override;
 	bool dismiss();
 	bool reorder(byte first = 0xff);
 	bool exchanged() const { return _first != 0x1b && _second != 0x1b; }

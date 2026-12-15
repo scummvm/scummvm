@@ -154,56 +154,46 @@ bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 }
 
 bool trainCharacter(byte *resident, uint residentSize, uint16 record, uint32 cost,
-		TrainingServices &services) {
+		TrainingResult &result) {
 	if (!resident || residentSize < 0x10000 || uint(record) + Roster::kRecordSize > residentSize)
 		return false;
-	services.clearTrainingRegion(7);
+
+	result = TrainingResult();
 	const uint32 oldGold = READ_LE_UINT32(resident + record + Data::kGold);
-	const bool canAfford = cost <= oldGold;
-	uint16 gainedSpellLevel = 0;
-	if (!resident[record + Data::kCondition]) {
-		if (!cost) {
-			uint32 gold = oldGold + (oldGold >> 1);
-			if (gold > 50000) gold = 50000;
-			WRITE_LE_UINT32(resident + record + Data::kGold, gold);
-		} else if (!canAfford) {
-			services.setTrainingCursor(18, 19); services.writeText("Sorry - you need");
-			services.setTrainingCursor(18, 20); services.writeText("   more gold.");
-		}
-		if (canAfford) {
-			if (cost) WRITE_LE_UINT32(resident + record + Data::kGold, oldGold - cost);
-			if (resident[record + Data::kBaseLevel] != 0xff) ++resident[record + Data::kBaseLevel];
-			if (resident[record + Data::kCurrentLevel] != 0xff) ++resident[record + Data::kCurrentLevel];
-			const byte classId = resident[record + Data::kClass];
-			if ((classId == Data::kNinja || classId == Data::kRobber) && resident[record + Data::kThievery] && resident[record + Data::kThievery] != 0xff)
-				++resident[record + Data::kThievery];
-			const byte town = resident[Data::kCurrentMapId];
-			if (town >= ARRAYSIZE(kTownRates) || classId >= Data::kClassCount) return false;
-			const uint16 numerator = kClassHitDice[classId] * kTownRates[town].multiplier;
-			const uint16 divisor = kTownRates[town].divisor;
-			uint16 remainder = numerator % divisor;
-			uint16 hitPoints = numerator / divisor;
-			if (classId == Data::kCleric || classId == Data::kNinja || classId == Data::kRobber) remainder = 0;
-			if (remainder) ++hitPoints;
-			byte modifier;
-			if (!Data::getAttributeModifier(resident, resident[record + Data::kBaseEndurance], modifier)) return false;
-			if (modifier > 0xef) modifier = 0;
-			hitPoints = uint16(hitPoints + modifier);
-			WRITE_LE_UINT16(resident + record + Data::kBaseMaxHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kBaseMaxHitPoints) + hitPoints));
-			WRITE_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints) + hitPoints));
-			WRITE_LE_UINT16(resident + record + Data::kHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kHitPoints) + hitPoints));
-			if ((classId == Data::kPaladin || classId == Data::kArcher || classId == Data::kCleric || classId == Data::kSorcerer) &&
-				!applyTrainingSpellGain(resident, residentSize, record, gainedSpellLevel)) return false;
-			services.setTrainingCursor(20, 19); services.writeText("You gained "); services.writeTrainingNumber(hitPoints);
-			services.setTrainingCursor(20, 20); services.writeText(" hit points");
-			if (gainedSpellLevel) { services.setTrainingCursor(20, 21); services.writeText("and new spells"); }
-			services.clearTrainingCells(7, 19, 15, 19); services.setTrainingCursor(7, 19);
-			services.writeTrainingGold(READ_LE_UINT32(resident + record + Data::kGold));
-		}
-	} else {
-		services.setTrainingCursor(18, 19); services.writeText("You have to be well");
-		services.setTrainingCursor(18, 20); services.writeText("   to train here.");
+	if (resident[record + Data::kCondition]) {
+		result.outcome = TrainingResult::kUnwell;
+		return true;
 	}
+	if (cost > oldGold) {
+		result.outcome = TrainingResult::kNeedGold;
+		return true;
+	}
+
+	result.gold = cost ? oldGold - cost : MIN<uint32>(50000, oldGold + (oldGold >> 1));
+	WRITE_LE_UINT32(resident + record + Data::kGold, result.gold);
+	if (resident[record + Data::kBaseLevel] != 0xff) ++resident[record + Data::kBaseLevel];
+	if (resident[record + Data::kCurrentLevel] != 0xff) ++resident[record + Data::kCurrentLevel];
+	const byte classId = resident[record + Data::kClass];
+	if ((classId == Data::kNinja || classId == Data::kRobber) && resident[record + Data::kThievery] && resident[record + Data::kThievery] != 0xff)
+		++resident[record + Data::kThievery];
+	const byte town = resident[Data::kCurrentMapId];
+	if (town >= ARRAYSIZE(kTownRates) || classId >= Data::kClassCount) return false;
+	const uint16 numerator = kClassHitDice[classId] * kTownRates[town].multiplier;
+	const uint16 divisor = kTownRates[town].divisor;
+	uint16 remainder = numerator % divisor;
+	uint16 hitPoints = numerator / divisor;
+	if (classId == Data::kCleric || classId == Data::kNinja || classId == Data::kRobber) remainder = 0;
+	if (remainder) ++hitPoints;
+	byte modifier;
+	if (!Data::getAttributeModifier(resident, resident[record + Data::kBaseEndurance], modifier)) return false;
+	if (modifier > 0xef) modifier = 0;
+	hitPoints = uint16(hitPoints + modifier);
+	WRITE_LE_UINT16(resident + record + Data::kBaseMaxHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kBaseMaxHitPoints) + hitPoints));
+	WRITE_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints) + hitPoints));
+	WRITE_LE_UINT16(resident + record + Data::kHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kHitPoints) + hitPoints));
+	if ((classId == Data::kPaladin || classId == Data::kArcher || classId == Data::kCleric || classId == Data::kSorcerer) &&
+		!applyTrainingSpellGain(resident, residentSize, record, result.spellLevels)) return false;
+	result.hitPoints = hitPoints;
 	return true;
 }
 

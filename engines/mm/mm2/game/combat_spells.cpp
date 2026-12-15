@@ -39,6 +39,8 @@ namespace Game {
 static const uint16 kEncaseDamage[] = {10, 20, 40, 80};
 static const byte kEncaseDamageKinds[] = {6, 5, 4, 5};
 
+static const byte kSpellConditionMasks[] = {2, 4, 8, 16, 32, 64, 128};
+
 CastPreparation prepareCombatCast(CombatCast &cast, byte *state, uint size, byte *caster, uint16 spellId, bool item) {
 	cast = CombatCast();
 	cast.id = spellId;
@@ -281,8 +283,6 @@ bool useDivineIntervention(byte *state, byte *character, bool &succeeded) {
 	}
 	return true;
 }
-
-static const byte kSpellConditionMasks[] = {2, 4, 8, 16, 32, 64, 128};
 
 bool resolveSpellHit(byte *state, uint size, byte first, byte kind, SpellHit &hit) {
 	hit = SpellHit();

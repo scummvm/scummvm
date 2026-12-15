@@ -32,6 +32,7 @@ namespace MM2 {
 namespace Views {
 
 class MapView : public Graphics::Views::UIElement {
+	bool _sceneDirty = false;
 	struct QueuedSprite { int image, x, y; };
 	Common::Array<QueuedSprite> _spriteQueue;
 	Gfx::ImageResource _sky, _floor, _walls, _animation, _automap, _terrain;
@@ -55,7 +56,7 @@ public:
 	void redrawView();
 	void drawDirection();
 	bool drawTerrainImage(byte image, byte frame);
-	void draw() override {}
+	void draw() override;
 };
 
 } // namespace Views

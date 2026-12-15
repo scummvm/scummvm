@@ -28,7 +28,7 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -305,7 +305,7 @@ bool ServiceDialog::advance(uint32 now) {
 		case kWindowCursor: {
 			if (int32(now - _deadline) < 0) return true;
 			_time = _deadline;
-			Gfx::Windows &window = g_engine->windows();
+			Gfx::Windows &window = g_engine->getScreen()->windows();
 			const uint16 saved = window.cursorAdvance();
 			window.setCursorAdvance(0);
 			byte *state = g_engine->playResidentState().data();

@@ -52,187 +52,186 @@ static const byte kMenu2ThrowY[] = {
 };
 
 void CharacterCreation::rollAttributes() {
-	g_engine->setResidentSeed(Data::rollAttributes(g_engine->residentSeed(), _stats, _eligible));
+	g_engine->setResidentSeed(_roll.roll(g_engine->residentSeed()));
 }
 
 void CharacterCreation::drawOptions() {
 	const byte color = textColor();
 	if (g_engine->roster().findFreeSlot() < 0)
-		g_engine->drawText(9, 11, "*** Roster is Full ***", color, false);
+		g_engine->getScreen()->drawText(9, 11, "*** Roster is Full ***", color, false);
 	for (uint i = 0; i < Data::kRollCount; ++i)
-		g_engine->drawText(2, 12 + i, kMenu2StatLabels[i], color, false);
+		g_engine->getScreen()->drawText(2, 12 + i, kMenu2StatLabels[i], color, false);
 	for (uint i = 0; i < Data::kClassCount; ++i)
-		g_engine->drawText(0x1b, 12 + i, Common::String::format("- %s", Data::kClassNames[i]), color, false);
-	g_engine->drawText(2, 20, "Select Class  (1-8)", color, false);
-	g_engine->drawText(2, 21, "Exchange Stat (A-G)  (ENT) to Reroll", color, true);
+		g_engine->getScreen()->drawText(0x1b, 12 + i, Common::String::format("- %s", Data::kClassNames[i]), color, false);
+	g_engine->getScreen()->drawText(2, 20, "Select Class  (1-8)", color, false);
+	g_engine->getScreen()->drawText(2, 21, "Exchange Stat (A-G)  (ENT) to Reroll", color, false);
 }
 
-void CharacterCreation::drawRolled(bool showEligible) {
+void CharacterCreation::drawRolled() {
 	const byte color = textColor();
 	for (uint i = 0; i < Data::kRollCount; ++i)
-		g_engine->drawText(20, 12 + i, Common::String::format("%2u", _stats[i]), color, false);
-	if (showEligible) {
-		for (uint i = 0; i < Data::kClassCount; ++i)
-			g_engine->drawText(0x19, 12 + i, _eligible[i] ? Common::String::format("%u", i + 1) : " ", color, false);
-	}
-	g_engine->updateScreen();
-}
-
-void CharacterCreation::redrawScreen() {
-	g_engine->clearMenu2Cells(2, 0x0c, 0x26, 0x15);
-	drawOptions();
-	drawRolled(true);
-}
-
-void CharacterCreation::restoreStats() {
-	Common::copy(_originalStats, _originalStats + Data::kRollCount, _stats);
+		g_engine->getScreen()->drawText(20, 12 + i, Common::String::format("%2u", _roll.stats[i]), color, false);
+	for (uint i = 0; i < Data::kClassCount; ++i)
+		g_engine->getScreen()->drawText(0x19, 12 + i, _roll.eligible[i] ? Common::String::format("%u", i + 1) : " ", color, false);
 }
 
 bool CharacterCreation::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	clearInput();
 	g_engine->resources().loadImage("throw", _throw);
-	const byte color = textColor();
-	g_engine->clearMenu2Cells(1, 0x0b, 0x26, 0x16);
-	g_engine->drawText(10, 0, "(Create New Characters)", color, false);
-	g_engine->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
-	drawOptions();
-	startThrow(kShowRoll);
+	_rolled = false;
+	startThrow();
 	return true;
 }
 
-void CharacterCreation::startThrow(AfterThrow after) {
-	_afterThrow = after;
+void CharacterCreation::draw() {
+	const byte color = textColor();
+	g_engine->getScreen()->clearMenu2Cells(1, 0x0b, 0x26, 0x16);
+	g_engine->getScreen()->drawText(10, 0, "(Create New Characters)", color, false);
+	g_engine->getScreen()->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
+	drawOptions();
+	for (uint i = 0; i < _throwFrame; ++i)
+		drawThrow(i);
+	if (!_rolled)
+		return;
+	drawRolled();
+	if (_state == kExchange) {
+		g_engine->getScreen()->clearMenu2Cells(2, 0x14, 0x1d, 0x14);
+		g_engine->getScreen()->drawText(2, 21, Common::String::format("Exchange Stat (%c) with stat (A-G)?  ", 'A' + _exchangeStat), color, false);
+		return;
+	}
+	if (_state < kRace)
+		return;
+	g_engine->getScreen()->clearMenu2Cells(0x18, 0x0c, 0x26, 0x14);
+	g_engine->getScreen()->clearMenu2Cells(2, 0x15, 0x26, 0x15);
+	g_engine->getScreen()->drawText(0x17, 0x0c, Common::String::format("Class= %s", Data::kClassNames[_classId]), color, false);
+	for (uint i = 0; i < ARRAYSIZE(Data::kRaceNames); ++i)
+		g_engine->getScreen()->drawText(0x19, 0x0e + i, Common::String::format("%u) %s", i + 1, Data::kRaceNames[i]), color, false);
+	g_engine->getScreen()->drawText(9, 20, "Race (1-5)   ", color, false);
+	if (_state == kRace)
+		return;
+	g_engine->getScreen()->drawText(0x17, 0x0d, Common::String::format(" Race= %s", Data::kRaceNames[_race]), color, false);
+	g_engine->getScreen()->clearMenu2Cells(0x19, 0x0e, 0x26, 0x13);
+	for (uint i = 0; i < ARRAYSIZE(Data::kAlignmentNames); ++i)
+		g_engine->getScreen()->drawText(0x19, 0x0f + i, Common::String::format("%u) %s", i + 1, Data::kAlignmentNames[i]), color, false);
+	g_engine->getScreen()->drawText(9, 20, "Alignment (1-3)", color, false);
+	if (_state == kAlignment)
+		return;
+	g_engine->getScreen()->drawText(0x17, 0x0e, Common::String::format("Align= %s", Data::kAlignmentNames[_alignment]), color, false);
+	g_engine->getScreen()->clearMenu2Cells(0x19, 0x0f, 0x26, 0x11);
+	for (uint i = 0; i < ARRAYSIZE(kMenu2Sexes); ++i)
+		g_engine->getScreen()->drawText(0x19, 0x10 + i, Common::String::format("%u) %s", i + 1, kMenu2Sexes[i]), color, false);
+	g_engine->getScreen()->drawText(9, 20, "Sex (1-2)      ", color, false);
+	if (_state == kSex)
+		return;
+	g_engine->getScreen()->drawText(0x17, 0x0f, Common::String::format("  Sex= %s", kMenu2Sexes[_sex]), color, false);
+	g_engine->getScreen()->clearMenu2Cells(0x19, 0x10, 0x26, 0x11);
+	g_engine->getScreen()->clearMenu2Cells(2, 0x14, 0x15, 0x14);
+	g_engine->getScreen()->drawPlayWrappedText("Type Name of Character and", 0, 0, 39, 23, 1, 20, 2, color, 0);
+	g_engine->getScreen()->drawPlayWrappedText("Press 'Return' to Save", 0, 0, 39, 23, 0, 21, 2, color, 0);
+	g_engine->getScreen()->drawText(0x17, 0x11, "Name:", color, false);
+	drawTextLine();
+}
+
+void CharacterCreation::drawThrow(uint imageIndex) {
+	const Gfx::ImageFrame *frame = _throw.find(imageIndex);
+	if (!frame)
+		return;
+	const byte background = g_engine->renderMode() == Common::kRenderCGA ? 1 : 14;
+	const Common::Rect visibleRect(8, 8, 0x138, 0x4f);
+	const bool leftSide = imageIndex < 5;
+	g_engine->getScreen()->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 8, 0x137, 0x33, 0);
+	g_engine->getScreen()->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 0x34, 0x137, 0x4e, background);
+	g_engine->getScreen()->drawSurfaceClipped(frame->_surface, kMenu2ThrowX[imageIndex] + 8, kMenu2ThrowY[imageIndex] + 8,
+		visibleRect, &frame->_mask, false);
+}
+
+void CharacterCreation::startThrow() {
 	_throwFrame = 0;
 	_state = kThrowing;
 	stepThrow();
 }
 
 void CharacterCreation::stepThrow() {
-	const byte background = g_engine->renderMode() == Common::kRenderCGA ? 1 : 14;
-	const Common::Rect visibleRect(8, 8, 0x138, 0x4f);
-	while (_throwFrame < 11 && !_throw.empty()) {
-		const uint imageIndex = _throwFrame++;
-		const Gfx::ImageFrame *frame = _throw.find(imageIndex);
-		if (!frame)
+	redraw();
+	while (_throwFrame < ARRAYSIZE(kMenu2ThrowX) && !_throw.empty()) {
+		const uint index = _throwFrame++;
+		if (!_throw.find(index))
 			continue;
-		const bool leftSide = imageIndex < 5;
-		g_engine->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 8, 0x137, 0x33, 0);
-		g_engine->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 0x34, 0x137, 0x4e, background);
-		g_engine->drawSurfaceClipped(frame->_surface, kMenu2ThrowX[imageIndex] + 8, kMenu2ThrowY[imageIndex] + 8,
-			visibleRect, &frame->_mask, true);
-		g_engine->updateScreen();
 		startWait(kThrowFrameTicks);
 		return;
 	}
 	rollAttributes();
-	if (_afterThrow == kShowScreen)
-		redrawScreen();
-	else
-		drawRolled(true);
+	_rolled = true;
 	_state = kChoose;
 }
 
 void CharacterCreation::choose(int key) {
-	const byte color = textColor();
 	if (key == 27) {
 		close();
 		return;
 	}
 	if (key == ' ') {
-		startThrow(kShowRoll);
-		return;
-	}
-	if (key == 13) {
+		startThrow();
+	} else if (key == 13) {
 		rollAttributes();
-		drawRolled(true);
-		return;
-	}
-	if (key >= 'A' && key <= 'G') {
+	} else if (key >= 'A' && key <= 'G') {
 		_exchangeStat = key - 'A';
-		g_engine->clearMenu2Cells(2, 0x14, 0x1d, 0x14);
-		g_engine->drawText(2, 21, Common::String::format("Exchange Stat (%c) with stat (A-G)?  ", key), color, true);
 		_state = kExchange;
-		return;
+	} else if (key >= '1' && key <= '8' && g_engine->roster().findFreeSlot() >= 0 && _roll.eligible[key - '1']) {
+		_classId = key - '1';
+		_state = kRace;
 	}
-	if (key < '1' || key > '8' || g_engine->roster().findFreeSlot() < 0)
-		return;
-	_classId = key - '1';
-	if (!_eligible[_classId])
-		return;
-	Common::copy(_stats, _stats + Data::kRollCount, _originalStats);
-	g_engine->clearMenu2Cells(0x18, 0x0c, 0x26, 0x14);
-	g_engine->clearMenu2Cells(2, 0x15, 0x26, 0x15);
-	g_engine->drawText(0x17, 0x0c, Common::String::format("Class= %s", Data::kClassNames[_classId]), color, false);
-	for (uint i = 0; i < ARRAYSIZE(Data::kRaceNames); ++i)
-		g_engine->drawText(0x19, 0x0e + i, Common::String::format("%u) %s", i + 1, Data::kRaceNames[i]), color, false);
-	g_engine->drawText(9, 20, "Race (1-5)   ", color, true);
-	_state = kRace;
+	redraw();
 }
 
 void CharacterCreation::chooseRace(int key) {
-	const byte color = textColor();
 	if (key == 27) {
-		redrawScreen();
 		_state = kChoose;
-		return;
+	} else {
+		_race = key - '1';
+		_roll.selectRace(_race);
+		_state = kAlignment;
 	}
-	_race = key - '1';
-	g_engine->drawText(0x17, 0x0d, Common::String::format(" Race= %s", Data::kRaceNames[_race]), color, false);
-	Data::applyRaceAdjustments(_stats, _race);
-	drawRolled(false);
-	g_engine->clearMenu2Cells(0x19, 0x0e, 0x26, 0x13);
-	for (uint i = 0; i < ARRAYSIZE(Data::kAlignmentNames); ++i)
-		g_engine->drawText(0x19, 0x0f + i, Common::String::format("%u) %s", i + 1, Data::kAlignmentNames[i]), color, false);
-	g_engine->drawText(9, 20, "Alignment (1-3)", color, true);
-	_state = kAlignment;
+	redraw();
 }
 
 void CharacterCreation::chooseAlignment(int key) {
-	const byte color = textColor();
 	if (key == 27) {
-		restoreStats();
-		redrawScreen();
+		_roll.resetRace();
 		_state = kChoose;
-		return;
+	} else {
+		_alignment = key - '1';
+		_state = kSex;
 	}
-	_alignment = key - '1';
-	g_engine->drawText(0x17, 0x0e, Common::String::format("Align= %s", Data::kAlignmentNames[_alignment]), color, false);
-	g_engine->clearMenu2Cells(0x19, 0x0f, 0x26, 0x11);
-	for (uint i = 0; i < ARRAYSIZE(kMenu2Sexes); ++i)
-		g_engine->drawText(0x19, 0x10 + i, Common::String::format("%u) %s", i + 1, kMenu2Sexes[i]), color, false);
-	g_engine->drawText(9, 20, "Sex (1-2)      ", color, true);
-	_state = kSex;
+	redraw();
 }
 
 void CharacterCreation::chooseSex(int key) {
-	const byte color = textColor();
 	if (key == 27) {
-		restoreStats();
-		redrawScreen();
+		_roll.resetRace();
 		_state = kChoose;
-		return;
+	} else {
+		_sex = key - '1';
+		startTextLine(0x1c, 0x11, 10);
+		_state = kName;
 	}
-	_sex = key - '1';
-	g_engine->drawText(0x17, 0x0f, Common::String::format("  Sex= %s", kMenu2Sexes[_sex]), color, false);
-	g_engine->clearMenu2Cells(0x19, 0x10, 0x26, 0x11);
-	g_engine->clearMenu2Cells(2, 0x14, 0x15, 0x14);
-	g_engine->drawPlayWrappedText("Type Name of Character and", 0, 0, 39, 23, 1, 20, 2, color, 0);
-	g_engine->drawPlayWrappedText("Press 'Return' to Save", 0, 0, 39, 23, 0, 21, 2, color, 0);
-	g_engine->drawText(0x17, 0x11, "Name:", color, true);
-	startTextLine(0x1c, 0x11, 10);
-	_state = kName;
+	redraw();
 }
 
 void CharacterCreation::finishName(const Common::String &name) {
-	if (!name.empty()) {
-		if (g_engine->roster().createCharacter(_classId, _race, _alignment, _sex, name, _stats))
-			g_engine->roster().save(g_engine->rosterSaveName());
-		startThrow(kShowScreen);
-		return;
+	if (name.empty()) {
+		_roll.resetRace();
+		_state = kChoose;
+	} else {
+		Roster candidate = g_engine->roster();
+		if (candidate.createCharacter(_classId, _race, _alignment, _sex, name, _roll.stats) && saveRoster(candidate)) {
+			_rolled = false;
+			startThrow();
+		} else {
+			startTextLine(0x1c, 0x11, 10);
+		}
 	}
-	restoreStats();
-	redrawScreen();
-	_state = kChoose;
+	redraw();
 }
 
 bool CharacterCreation::tick() {
@@ -261,11 +260,9 @@ bool CharacterCreation::tick() {
 			key = takeKeyInRange('A', 'G');
 			if (key < 0)
 				return true;
-			if (key >= 'A' && key <= 'G' && key != int('A' + _exchangeStat))
-				SWAP(_stats[_exchangeStat], _stats[key - 'A']);
-			Data::checkClassEligibility(_stats, _eligible);
-			drawOptions();
-			drawRolled(true);
+			if (key != 27)
+				_roll.exchange(_exchangeStat, key - 'A');
+			redraw();
 			_state = kChoose;
 			break;
 		case kRace:

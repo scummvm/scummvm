@@ -30,6 +30,8 @@ namespace MM {
 namespace MM2 {
 namespace Game {
 
+static const uint16 kBaseTrapDamage[] = {3, 4, 4, 5, 6};
+
 AreaHit hitPartyTarget(byte *state, uint size, byte target, bool area, uint16 damage, uint16 &record) {
 	state[Data::kTargetPartyMember] = target;
 	if (target >= 8) return kHitInvalid;
@@ -45,8 +47,6 @@ AreaHit hitPartyTarget(byte *state, uint size, byte target, bool area, uint16 da
 			record, damage, state[Data::kCheckDamageReduction], state[Data::kCheckMagicResistance], state[Data::kDamageResistance])) return kHitInvalid;
 	return kHitApplied;
 }
-
-static const uint16 kBaseTrapDamage[] = { 3, 4, 4, 5, 6 };
 
 bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,
 		byte &reductionFlag, byte &magicFlag, byte &resistanceKind) {

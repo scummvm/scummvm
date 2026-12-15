@@ -35,7 +35,7 @@
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/dialogs.h"
+#include "mm/mm2/views/views.h"
 #include <functional>
 #include "common/endian.h"
 #include "common/random.h"
@@ -44,11 +44,27 @@
 namespace MM {
 namespace MM2 {
 
-void MM2Engine::writeDisplayPixels(const byte *pixels, uint pitch, int x, int y, int width, int height) {
-	getScreen()->activeSurface().copyRectToSurface(pixels, pitch, x, y, width, height);
+DisplayPages::DisplayPages(const Resources &resources) :
+		_resources(resources), _displayDriver(resources.renderMode() == Common::kRenderCGA), _windows(_displayDriver) {
+	Gfx::Windows &window = windows();
+	window.setCachedFile(0, _resources.font());
+	_mainTextWindow = window.createTextWindow(0, 0, 39, 23);
+	_mainGraphicsWindow = window.createGraphicsWindow(0, 0, 319, 199);
+	window.activateGraphicsWindow(_mainGraphicsWindow);
+	window.activateTextWindow(_mainTextWindow);
+	window.setTextWindowCachedFile(0);
 }
 
-void MM2Engine::drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
+Gfx::Windows &DisplayPages::windows() {
+	_displayDriver.setTarget(&activeSurface());
+	return _windows;
+}
+
+void DisplayPages::writeDisplayPixels(const byte *pixels, uint sourcePitch, int x, int y, int width, int height) {
+	activeSurface().copyRectToSurface(pixels, sourcePitch, x, y, width, height);
+}
+
+void DisplayPages::drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
 		const Graphics::ManagedSurface *mask, bool updateScreen) {
 	if (!surface.getPixels())
 		return;
@@ -57,7 +73,7 @@ void MM2Engine::drawSurface(const Graphics::ManagedSurface &surface, int x, int 
 		g_system->getHeight()), mask, updateScreen);
 }
 
-void MM2Engine::drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
+void DisplayPages::drawSurfaceClipped(const Graphics::ManagedSurface &surface, int x, int y,
 		const Common::Rect &clip, const Graphics::ManagedSurface *mask, bool updateScreen) {
 	if (!surface.getPixels())
 		return;
@@ -155,16 +171,16 @@ void MM2Engine::drawSurfaceClipped(const Graphics::ManagedSurface &surface, int 
 		}
 	}
 
-	if (updateScreen && getScreen()->visibleSelected())
-		g_engine->updateScreen();
+	if (updateScreen && visibleSelected())
+		update();
 }
 
-void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+void DisplayPages::drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
 		bool updateScreen) {
 	drawTextAt(textX, textY, text, color, 0, updateScreen);
 }
 
-void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
+void DisplayPages::drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
 		byte background, bool updateScreen) {
 	uint lineStart = 0;
 	uint line = 0;
@@ -185,7 +201,7 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 			if (width) {
 				Graphics::ManagedSurface surface;
 				Graphics::ManagedSurface mask;
-				const bool transparent = background == 0xff && renderMode() != Common::kRenderCGA;
+				const bool transparent = background == 0xff && _resources.renderMode() != Common::kRenderCGA;
 				surface.create(width, Gfx::kTextCellHeight, Graphics::PixelFormat::createFormatCLUT8());
 				surface.clear(background == 0xff ? 0 : background);
 				if (transparent) {
@@ -225,24 +241,24 @@ void MM2Engine::drawTextAt(uint textX, uint textY, const Common::String &text, b
 	}
 }
 
-void MM2Engine::drawText(uint col, uint row, const Common::String &text, byte color,
+void DisplayPages::drawText(uint col, uint row, const Common::String &text, byte color,
 		bool updateScreen) {
 	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, updateScreen);
 }
 
-void MM2Engine::drawText(uint col, uint row, const Common::String &text, byte color,
+void DisplayPages::drawText(uint col, uint row, const Common::String &text, byte color,
 		byte background, bool updateScreen) {
 	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, background,
 		updateScreen);
 }
 
-void MM2Engine::drawCenteredText(uint row, const Common::String &text, byte color,
+void DisplayPages::drawCenteredText(uint row, const Common::String &text, byte color,
 		bool updateScreen) {
 	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
 	drawText(col, row, text, color, updateScreen);
 }
 
-void MM2Engine::drawCenteredTextOpaque(uint row, const Common::String &text, byte color) {
+void DisplayPages::drawCenteredTextOpaque(uint row, const Common::String &text, byte color) {
 	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
 	if (!text.empty())
 		fillPixelRectInclusive(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight,
@@ -250,32 +266,32 @@ void MM2Engine::drawCenteredTextOpaque(uint row, const Common::String &text, byt
 	drawText(col, row, text, color, false);
 }
 
-bool MM2Engine::scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background) {
-	const byte color = background & (renderMode() == Common::kRenderCGA ? 3 : 15);
-	if (!getScreen()->visibleSelected()) {
-		Graphics::ManagedSurface &back = getScreen()->activeSurface();
+bool DisplayPages::scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background) {
+	const byte color = background & (_resources.renderMode() == Common::kRenderCGA ? 3 : 15);
+	if (!visibleSelected()) {
+		Graphics::ManagedSurface &back = activeSurface();
 		return Gfx::scrollTextWindow((byte *)back.getPixels(), back.pitch,
 			back.w, back.h, left, top, right, bottom, color);
 	}
-	Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
+	Graphics::Surface *screen = surfacePtr();
 	if (!screen)
 		return false;
 	const bool ok = screen->format.bytesPerPixel == 1 && Gfx::scrollTextWindow((byte *)screen->getPixels(),
 		screen->pitch, screen->w, screen->h, left, top, right, bottom, color);
-	g_engine->getScreen()->markAllDirty();
+	markAllDirty();
 	return ok;
 }
 
-bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
+bool DisplayPages::drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
 		byte column, byte row, byte alignment, byte color, byte background,
 		Gfx::TextWindowState *result) {
 	class Window : public Gfx::WrappedTextServices, public Gfx::TextWindowServices {
-		MM2Engine &_engine;
+		DisplayPages &_display;
 		Gfx::TextWindowState _state;
 		byte _color, _background;
 	public:
-		Window(MM2Engine &engine, byte left, byte top, byte right, byte bottom,
-				byte column, byte row, byte color, byte background) : _engine(engine),
+		Window(DisplayPages &display, byte left, byte top, byte right, byte bottom,
+				byte column, byte row, byte color, byte background) : _display(display),
 				_state{left, top, right, bottom, column, row, true}, _color(color), _background(background) {}
 		byte cursorColumn() const override { return _state.column; }
 		byte cursorRow() const override { return _state.row; }
@@ -288,11 +304,11 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 			return _state.writeCharacter(character, *this);
 		}
 		bool drawCharacter(byte column, byte row, byte character) override {
-			_engine.drawText(_state.left + column, _state.top + row, Gfx::glyphString(character), _color, _background, false);
+			_display.drawText(_state.left + column, _state.top + row, Gfx::glyphString(character), _color, _background, false);
 			return true;
 		}
 		bool scrollWindow() override {
-			return _engine.scrollPlayTextWindow(_state.left, _state.top, _state.right, _state.bottom, _background);
+			return _display.scrollPlayTextWindow(_state.left, _state.top, _state.right, _state.bottom, _background);
 		}
 	} window(*this, left, top, right, bottom, column, row, color, background);
 	if (!text || right < left || bottom < top)
@@ -304,34 +320,34 @@ bool MM2Engine::drawPlayWrappedText(const char *text, byte left, byte top, byte 
 	return true;
 }
 
-void MM2Engine::drawCharacterFrame(byte color) {
-	Gfx::Windows &w = windows();
-	const byte saved = w.activeText().foreground;
-	w.setTextColor(color);
-	w.drawCharacterFrame();
-	w.setTextColor(saved);
+void DisplayPages::drawCharacterFrame(byte color) {
+	Gfx::Windows &window = windows();
+	const byte saved = window.activeText().foreground;
+	window.setTextColor(color);
+	window.drawCharacterFrame();
+	window.setTextColor(saved);
 }
 
-void MM2Engine::drawTextHorizontalBorder(uint left, uint right, uint row, byte color) {
-	Gfx::Windows &w = windows();
-	const byte saved = w.activeText().foreground;
-	w.setTextColor(color);
-	w.drawHorizontalBorder(left, right, row);
-	w.setTextColor(saved);
+void DisplayPages::drawTextHorizontalBorder(uint left, uint right, uint row, byte color) {
+	Gfx::Windows &window = windows();
+	const byte saved = window.activeText().foreground;
+	window.setTextColor(color);
+	window.drawHorizontalBorder(left, right, row);
+	window.setTextColor(saved);
 }
 
-void MM2Engine::drawTextVerticalBorder(uint top, uint bottom, uint col, byte color) {
-	Gfx::Windows &w = windows();
-	const byte saved = w.activeText().foreground;
-	w.setTextColor(color);
-	w.drawVerticalBorder(top, bottom, col);
-	w.setTextColor(saved);
+void DisplayPages::drawTextVerticalBorder(uint top, uint bottom, uint col, byte color) {
+	Gfx::Windows &window = windows();
+	const byte saved = window.activeText().foreground;
+	window.setTextColor(color);
+	window.drawVerticalBorder(top, bottom, col);
+	window.setTextColor(saved);
 }
 
-void MM2Engine::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked,
+void DisplayPages::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked,
 		bool updateScreen) {
 	windows().clampPointToWindow(x, y);
-	x &= renderMode() == Common::kRenderCGA ? ~3 : ~7;
+	x &= _resources.renderMode() == Common::kRenderCGA ? ~3 : ~7;
 	drawSurface(frame._surface, x, y, masked ? &frame._mask : nullptr, updateScreen);
 }
 
@@ -358,15 +374,15 @@ void DisplayPages::copyRegion(int16 from, int16 to, int16 left, int16 top, int16
 		driver.copyRectangle(page(from), page(to), left, top, right, bottom);
 }
 
-void MM2Engine::copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top,
+void DisplayPages::copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top,
 		int16 right, int16 bottom) {
 	if (source < 0 || source > 1 || destination < 0 || destination > 1 || source == destination)
 		return;
-	Gfx::Windows &w = windows();
-	w.clampPointToWindow(left, top);
-	w.clampPointToWindow(right, bottom);
-	w.normalizePixelRectangle(left, top, right, bottom);
-	getScreen()->copyRegion(source, destination, left, top, right, bottom, *_displayDriver);
+	Gfx::Windows &window = windows();
+	window.clampPointToWindow(left, top);
+	window.clampPointToWindow(right, bottom);
+	window.normalizePixelRectangle(left, top, right, bottom);
+	copyRegion(source, destination, left, top, right, bottom, _displayDriver);
 }
 
 void DisplayPages::swapPages(int16 first, int16 second) {
@@ -427,21 +443,21 @@ void DisplayPages::restorePages(const Common::Array<byte> &pixels) {
 	_back.copyRectToSurface(pixels.data() + SavePayload::kPageSize, w, 0, 0, w, h);
 }
 
-void MM2Engine::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
+void DisplayPages::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
 	Common::Rect rect(x1, y1, x2 + 1, y2 + 1);
-	if (getScreen()->visibleSelected()) {
-		g_engine->getScreen()->fillRect(rect, color);
+	if (visibleSelected()) {
+		fillRect(rect, color);
 	} else {
-		Graphics::ManagedSurface &back = getScreen()->activeSurface();
+		Graphics::ManagedSurface &back = activeSurface();
 		rect.clip(Common::Rect(0, 0, back.w, back.h));
 		if (!rect.isEmpty())
 			back.fillRect(rect, color);
 	}
 }
 
-void MM2Engine::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
-	if (!getScreen()->visibleSelected()) {
-		Graphics::ManagedSurface &back = getScreen()->activeSurface();
+void DisplayPages::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
+	if (!visibleSelected()) {
+		Graphics::ManagedSurface &back = activeSurface();
 		x1 = CLIP<int>(x1, 0, back.w - 1);
 		y1 = CLIP<int>(y1, 0, back.h - 1);
 		x2 = CLIP<int>(x2, 0, back.w - 1);
@@ -453,10 +469,10 @@ void MM2Engine::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color
 		}
 		return;
 	}
-	Graphics::Surface *screen = g_engine->getScreen()->surfacePtr();
+	Graphics::Surface *screen = surfacePtr();
 	if (!screen || !screen->getPixels()) {
 		if (screen)
-			g_engine->getScreen()->markAllDirty();
+			markAllDirty();
 		return;
 	}
 
@@ -465,7 +481,7 @@ void MM2Engine::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color
 	x2 = CLIP<int>(x2, 0, screen->w - 1);
 	y2 = CLIP<int>(y2, 0, screen->h - 1);
 	if (x2 < x1 || y2 < y1) {
-		g_engine->getScreen()->markAllDirty();
+		markAllDirty();
 		return;
 	}
 
@@ -475,10 +491,10 @@ void MM2Engine::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte color
 			*dst++ ^= color;
 	}
 
-	g_engine->getScreen()->markAllDirty();
+	markAllDirty();
 }
 
-void MM2Engine::clearMenu2Cells(uint x1, uint y1, uint x2, uint y2) {
+void DisplayPages::clearMenu2Cells(uint x1, uint y1, uint x2, uint y2) {
 	windows().clearTextCells(x1, y1, x2, y2, _mainGraphicsWindow);
 }
 
