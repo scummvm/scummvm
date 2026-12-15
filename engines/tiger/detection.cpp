@@ -56,6 +56,17 @@ static const ADGameDescription gameDescriptions[] = {
 		GUIO1(GUIO_NOMIDI)
 	},
 
+	// The Case of the Cautious Condor - DOS CD-ROM, English
+	{
+		"condor",
+		nullptr,
+		AD_ENTRY1s("CONDOR.EXE", "b7ea6c3048b1135e7ec87eeab8d872d3", 108626),
+		Common::EN_ANY,
+		Common::kPlatformDOS,
+		ADGF_UNSTABLE,
+		GUIO1(GUIO_NOMIDI)
+	},
+
 	AD_TABLE_END_MARKER
 };
 
@@ -75,7 +86,7 @@ public:
 	}
 
 	const char *getOriginalCopyright() const override {
-		return "Murder Makes Strange Deadfellows (C) 1992 Tiger Media";
+		return "Murder Makes Strange Deadfellows, The Case of the Cautious Condor (C) 1989-1992 Tiger Media";
 	}
 
 	const DebugChannelDef *getDebugChannels() const override {
