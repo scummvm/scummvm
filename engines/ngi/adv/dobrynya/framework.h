@@ -40,8 +40,12 @@ class BaseModalObject;
 class CObject;
 class Command;
 class GameVar;
+class Interact;
+class InteractionController;
+class MctlCompound;
 class MessageQueue;
 class Scene;
+class VisibleObject;
 struct Entrance;
 struct WinPreloadItem;
 
@@ -325,6 +329,17 @@ void BehaviorController_replaceMoveId(BehaviorController *controller, int oldId,
 int BehaviorController_pickRandomMoveForAni(BehaviorController *controller, int aniId);
 // behavior_pickRandomMoveForAni (42A8A0): on the controller of the game
 int behavior_pickRandomMoveForAni(int aniId);
+
+// interact.cpp: the interactions and the walk of a scene with several grids
+// Interact_needsWalk (4490E0): true when the hero still has to walk to the point
+bool Interact_isNear(AniObject *hero, int x, int y, const Interact *inter);
+// Interact_canStartAt (4493E0)
+bool Interact_canStartAt(const Interact *inter, AniObject *hero, VisibleObject *object);
+// InteractionController_handleInteraction (448470)
+int InteractionController_handleInteraction(InteractionController *controller, AniObject *subject, VisibleObject *object, int invId);
+// MctlCompound_startMove (449C90, vtable +44) and MctlCompound_makeQueue (44A150, +48)
+MessageQueue *MctlCompound_startMove(MctlCompound *compound, AniObject *ani, float x, float y, int fuzzyMatch, int staticsId);
+MessageQueue *MctlCompound_makeQueue(MctlCompound *compound, AniObject *ani, float x, float y, int fuzzyMatch, int staticsId);
 
 } // End of namespace Dobrynya
 

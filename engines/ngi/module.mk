@@ -289,6 +289,7 @@ MODULE_OBJS = \
 	adv/dobrynya/behavior.o \
 	adv/dobrynya/framework.o \
 	adv/dobrynya/module.o \
+	adv/dobrynya/overrides.o \
 	adv/dobrynya/inventory.o \
 	adv/dobrynya/sceneobjects.o \
 	adv/dobrynya/start.o \
@@ -302,6 +303,7 @@ MODULE_OBJS = \
 	adv/dobrynya/menus.o \
 	adv/dobrynya/geometry.o \
 	adv/dobrynya/grid.o \
+	adv/dobrynya/interact.o \
 	adv/dobrynya/perspective.o \
 	adv/dobrynya/queue.o \
 	aw/lostpilots/framework.o \

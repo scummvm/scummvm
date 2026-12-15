@@ -23,12 +23,21 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/dobrynya/framework.h"
 #include "ngi/adv/dobrynya/module.h"
+#include "ngi/adv/dobrynya/overrides.h"
 #include "ngi/gfx.h"
 #include "ngi/statics.h"
 
 namespace NGI {
 
 namespace Dobrynya {
+
+InteractionController *Module::createInteractionController() {
+	return new Interactions();
+}
+
+MctlCompound *Module::createMctlCompound() {
+	return new Motion();
+}
 
 Scene *Module::createScene(int sceneId) {
 	return Dobrynya::createSceneObject(sceneId);
