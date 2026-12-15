@@ -294,7 +294,6 @@ MODULE_OBJS = \
 	adv/dobrynya/sceneobjects.o \
 	adv/dobrynya/start.o \
 	adv/dobrynya/scenes.o \
-	adv/dobrynya/standins.o \
 	adv/dobrynya/intro.o \
 	adv/dobrynya/debugmenu.o \
 	adv/dobrynya/game.o \

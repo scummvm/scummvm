@@ -166,10 +166,6 @@ bool messageHandler4_showPicture(Command *cmd);
 // kind 23: the head of the queue of the animation is posted, a queue command is marked first
 bool messageHandler4_postQueueHead(Command *cmd);
 
-// The engine core functions
-// behavior_pickRandomMoveForAni (42A8A0): the movement of a random allowed move of the ani, or -1
-int behavior_pickRandomMoveForAni(int aniId);
-
 // rand_range (4128D0): called as (low, high), the result is in about (low, high]
 int rand_range(int a1, int a2);
 // round_float (4504C0): rounds half down
