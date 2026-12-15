@@ -461,6 +461,115 @@ public:
 	void update(int ms) override;
 };
 
+// ---- The ring selector, the digits, the number display and the countdown (408260 to 408C90) ----
+
+// ring_ctor (408260): a list with a current entry that goes round
+class Ring {
+public:
+	Common::Array<int> _items; // +4
+	uint _current = 0; // +20
+
+	// ring_getCurrent (408280), ring_next (408290), ring_prev (4082B0)
+	int getCurrent() const;
+	void next();
+	void prev();
+};
+
+// one digit of a number display: 20 bytes
+struct Digit {
+	byte _value = 0; // +0
+	int _x = 0; // +4
+	int _y = 0; // +8
+	AniObject *_ani = nullptr; // +12: the animation that shows the digit as frame value - 1
+	int _field16 = 0; // +16
+
+	// digit_ctorDefault (4082C0)
+	Digit() {}
+	// digit_init (408310)
+	void init(byte value, int x, int y, int field16);
+	// digit_clamp (408350)
+	static byte clamp(uint value);
+	// digit_draw (408370)
+	void draw();
+	// digit_setPos (408400), digit_setValue (408420), digit_getValue (408440)
+	void setPos(int x, int y);
+	void setValue(byte value);
+	byte getValue() const;
+};
+
+// numDigits (408A70): the decimal digits of a number, at least 1
+byte numDigits(int number);
+
+// a number made of digits (the layout of numDisplay_ctor 408450)
+class NumDisplay {
+public:
+	int _number = 0; // +0
+	int _divisor = 1; // +4: 10 to the power of the digits - 1
+	Common::Array<Digit> _digits; // +8
+	int _x = 0; // +28
+	int _y = 0; // +32
+	int _spacing = 10; // +36
+	AniObject *_ani = nullptr; // +40
+	int _aniId = 0; // +44
+
+	// numDisplay_ctor (408450)
+	NumDisplay();
+	// numDisplay_dtor (4084B0)
+	~NumDisplay();
+	// numDisplay_init (408530)
+	void init(int x, int y, int aniId, int number, int minDigits);
+	// numDisplay_draw (408580), numDisplay_drawWrapper (408930)
+	void draw();
+	void drawWrapper();
+	// numDisplay_updatePositions (408610)
+	void updatePositions();
+	// numDisplay_updateDigits (408670)
+	void updateDigits();
+	// numDisplay_setDigitCount (408750)
+	void setDigitCount(byte count);
+	// numDisplay_bindAni (408900)
+	bool bindAni(Scene *scene);
+	// numDisplay_setPos (408940)
+	void setPos(int x, int y);
+	// numDisplay_setNumber (408960), numDisplay_setNumber2 (408A00)
+	void setNumber(int number);
+	void setNumber2(int number);
+	// numDisplay_setMinDigits (4089A0): false when the number needs more digits
+	bool setMinDigits(byte count);
+	// numDisplay_isAtLeast (408A10), numDisplay_isLess (408A30)
+	bool isAtLeast(int number) const;
+	bool isLess(int number) const;
+	// numDisplay_getNumber (408A50), numDisplay_getDigitCount (408A60), numDisplay_getPos (408AB0)
+	int getNumber() const;
+	byte getDigitCount() const;
+	Common::Point getPos() const;
+};
+
+// the countdown timer (408AD0): the time in ms, visible and the display of the seconds
+class Countdown {
+public:
+	int _time = 0; // +0
+	int _visible = 0; // +4
+	NumDisplay _display; // +8
+
+	// countdown_ctor (408AD0)
+	Countdown();
+	// countdown_init (408B20)
+	void init(int time, int x, int y);
+	// countdown_tick (408B80): false when the time ran out
+	bool tick(int ms);
+	// countdown_draw (408BF0)
+	void draw();
+	// countdown_bindAni (408C50)
+	bool bindAni(Scene *scene);
+	// countdown_isFinished (408C60)
+	bool isFinished() const;
+	// countdown_setTime (408C70)
+	void setTime(int time);
+	// countdown_setPos (408C90)
+	void setPos(int x, int y);
+};
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
