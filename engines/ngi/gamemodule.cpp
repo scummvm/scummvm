@@ -95,6 +95,10 @@ Common::String GameModule::soundDirName(int sceneId) {
 	return _vm->_gameProject->_objectIds.findName(sceneId);
 }
 
+bool GameModule::isInventoryDrawn() {
+	return _vm->_inventoryScene != nullptr;
+}
+
 bool GameModule::usesSoundLibs() {
 	return !_vm->usesEngine2006();
 }

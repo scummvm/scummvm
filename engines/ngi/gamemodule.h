@@ -112,6 +112,8 @@ public:
 	/** The update and the drawing of a frame; false: the engine does it */
 	virtual bool updateScreen(uint32 elapsed) { return false; }
 	virtual void updateScrollSpeed() {}
+	/** The inventory is drawn in the scene (without the XML project) */
+	virtual bool isInventoryDrawn();
 	/** The format of the virtual screen (the format of the host is the default) */
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
 	/** The virtual screen is created */

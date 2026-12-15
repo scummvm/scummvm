@@ -1077,7 +1077,7 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 		if (DebugMan.isDebugChannelEnabled(kDebugBounds))
 			_currentScene->renderDebug();
 		// CGame::Render: the scene says whether the inventory is drawn (not in the intro)
-		if (usesXMLProject() ? isInventoryRendered() : _inventoryScene != nullptr) {
+		if (usesXMLProject() ? isInventoryRendered() : _game->isInventoryDrawn()) {
 			if (usesXMLProject())
 				_inventory->render();
 			else
