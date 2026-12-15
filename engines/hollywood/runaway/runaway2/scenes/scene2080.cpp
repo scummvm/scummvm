@@ -21,6 +21,8 @@
 
 #include "hollywood/runaway/runaway2/engine.h"
 
+#include "common/system.h"
+
 namespace Hollywood {
 namespace Runaway2 {
 
@@ -467,6 +469,61 @@ void RunawayEngine::advanceWazowski() {
 		_npcFrame += _npcDirection;
 		break;
 	}
+}
+
+void RunawayEngine::drawLookout() {
+	const uint anim = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const uint tick = _roomTime / 80;
+	const byte zone = walkZone(_position);
+	// The trail to Professor Simon's house runs behind the entire lookout.
+	const bool behindPack = zone == 13 || _position.y < 460;
+	const bool behindCamera = zone == 13 || _position.y < 496;
+
+	drawGraphic(6);
+	drawGraphic(38, tick % 8);
+	drawGraphic(36, tick);
+	if (!_demo && flag(kAteSushi))
+		drawGraphic(8, tick);
+	if (behindPack) {
+		drawActor();
+		if (zone == 13)
+			drawGraphic(7);
+	}
+
+	drawGraphic(12);
+	if (anim == 26 && frame >= 10 && frame < 31)
+		drawGraphic(34, frame - 9);
+	else
+		drawGraphic(30, (flag(kGaveDisguise) && !flag(kWazowskiAway)) || (anim == 26 && frame >= 31));
+	drawGraphic(24, anim == 28 && frame >= 39 && frame <= 48 ? 0 : 1);
+	drawGraphic(32, !flag(kWazowskiAway));
+	if (_demo)
+		drawGraphic(20, !flag(kTookBottle));
+	if (!behindPack && behindCamera)
+		drawActor();
+	if (_position.y < 495 || zone == 13)
+		drawGraphic(flag(kTookLeaf) ? 14 : 13);
+
+	// The camera masks Wazowski even when Brian is in front of both of them.
+	if (anim == 47 || _animation == 45)
+		drawGraphic(anim, frame);
+	else if (!flag(kWazowskiAway)) {
+		const bool speaking = _npcFrame == 170 && _speechIndex >= 0 && _npcSpeaking;
+		drawGraphic(45, speaking ? 248 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
+		if (_npcFrame == 170 && _npcHold == 1 && !speaking)
+			drawGraphic(45, 257);
+	}
+	drawGraphic(22, _npcFrame >= 58 && _npcFrame <= 126 ? 0 : 1);
+	if (_overlay)
+		drawGraphic(_overlay, _overlayFrame);
+	drawGraphic(11);
+	if (!behindCamera)
+		drawActor();
+	if (zone == 15)
+		drawGraphic(10);
+	drawGraphic(4, 0, 5 - _camera.x / 4);
+	drawGraphic(5, 0, 25 - _camera.x / 4);
 }
 
 } // End of namespace Runaway2

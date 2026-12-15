@@ -446,6 +446,7 @@ void RunawayEngine::drawWorkshop() {
 		if (flag(kMagnetRequest) && !flag(kTookMagnets))
 			drawGraphic(19, flag(kMagnetRequest));
 	}
+	drawGraphic(18);
 	if (anim == 7)
 		drawBrian();
 	else if (!_animation && anim == 23 && !_npcSpeaking)

@@ -210,18 +210,6 @@ const Room kScene5050 = {
 	nullptr, 0, performAction
 };
 
-void RunawayEngine::setTreasureLevel() {
-	for (uint i = 0; i < ARRAYSIZE(_treasureZones); ++i) {
-		const byte zone = _treasureZones[i];
-		if (flag(kGallery))
-			_maps[i] = zone == 1 ? zone : 0;
-		else if (!flag(kLootedHold))
-			_maps[i] = zone == 9 ? zone : 0;
-		else
-			_maps[i] = zone == 4 || zone == 6 || zone == 7 || zone == 9 ? zone : 0;
-	}
-}
-
 void RunawayEngine::enterTreasure() {
 	_position = Common::Point(712, 216);
 	_facing = 4;
@@ -238,8 +226,7 @@ void RunawayEngine::drawTreasure() {
 	if (_backgroundChunk >= 18)
 		return;
 	const uint anim = _animation ? _animation : _heldAnimation;
-	if (flag(kLootedHold) && !has(kFunnel))
-		drawGraphic(16);
+	const bool roomAnimation = anim && anim != kReachAnimation;
 	if (anim == 25) {
 		const uint frame = _animation ? _animationFrame : _heldFrame;
 		drawGraphic(25, frame);
@@ -247,12 +234,17 @@ void RunawayEngine::drawTreasure() {
 	} else if (anim || flag(kLootedHold) || _position.y < 397) {
 		drawActor();
 	}
-	if (flag(kGallery)) {
+	// The stair animations already include the gallery railings.
+	if (!roomAnimation && _position.x > 470)
 		drawGraphic(4);
+	if (!roomAnimation && _position.y < 397)
 		drawGraphic(7);
-	}
-	if (!flag(kLootedHold)) drawGraphic(13);
-	if (_position.y < 375) drawGraphic(17);
+	if (!flag(kLootedHold))
+		drawGraphic(13);
+	else if (!has(kFunnel))
+		drawGraphic(16);
+	if (!roomAnimation && walkZone(_position) == 8)
+		drawGraphic(17);
 }
 
 } // End of namespace Runaway2

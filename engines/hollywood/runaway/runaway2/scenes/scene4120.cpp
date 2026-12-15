@@ -286,18 +286,20 @@ void RunawayEngine::advanceHallway() {
 void RunawayEngine::drawHallway() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const byte zone = walkZone(_position);
 	if (!flag(kTookTrident))
 		drawGraphic(27);
 	if (flag(kJugContents))
 		drawGraphic(26);
-	drawGraphic(7, _npcFrame);
+	if (zone != 6)
+		drawGraphic(7, _npcFrame);
 	uint panel = 0;
 	if (anim == 22 && frame < 34)
 		panel = (frame >= 8) + (frame >= 14) + (frame >= 20) + (frame >= 26);
 	drawGraphic(9, panel);
 	drawGraphic(18, anim == 20 || (anim == 30 && _overlay != 18) ? 129 : doorFrame(18));
 	const uint lift = anim == 15 || (anim == 28 && frame <= 65) ? 20 : doorFrame(11);
-	const bool behindDoor = anim == 28 && frame >= 80;
+	const bool behindDoor = (anim == 13 && frame < 26) || (anim == 28 && frame >= 80);
 	if (!behindDoor)
 		drawGraphic(11, lift);
 	if (!_animation && _speechIndex >= 0 && ((anim == 24 && frame == 272) || (anim == 28 && frame == 65))) {
@@ -311,8 +313,12 @@ void RunawayEngine::drawHallway() {
 	}
 	if (behindDoor)
 		drawGraphic(11, lift);
-	if (_position.x < 370 || anim == 28)
+	if (zone == 6)
+		drawGraphic(7, _npcFrame);
+	if (zone == 5)
 		drawGraphic(6);
+	if (anim == 13 && frame >= 26)
+		drawGraphic(17);
 	drawGraphic(4, 0, 67 - _camera.x / 8);
 	drawGraphic(5, 0, -_camera.x / 2);
 }

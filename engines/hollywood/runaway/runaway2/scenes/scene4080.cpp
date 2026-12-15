@@ -521,9 +521,10 @@ void RunawayEngine::drawSeaLock() {
 			drawGraphic(39, anim == 39 ? frame : 7);
 		}
 	} else {
-		const byte zone = _maps[_mask[_position.y * _room->width + _position.x]];
+		const byte zone = walkZone(_position);
 		const bool behindMonitor = zone >= 9 && zone <= 11;
-		const bool behindDoors = _position.x > 1330 && _position.x < 1760 && _position.y < 463;
+		const bool behindDoors = (!behindMonitor && _position.y < 467) ||
+			(_position.x > 1330 && _position.x < 1760 && _position.y < 463);
 		if (!behindMonitor)
 			drawGraphic(28, _roomTime / 100);
 		if (!behindDoors) {

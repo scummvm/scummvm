@@ -463,14 +463,6 @@ const Room kScene4140 = {
 	nullptr, 0, performAction
 };
 
-void RunawayEngine::setTankLevel() {
-	// Only the landing belongs to walk zone 1. The other zones are on the cargo deck.
-	for (uint i = 0; i < 256; ++i) {
-		const byte zone = _tankZones[i];
-		_maps[i] = (zone == 1) == (flag(kUpperWalkway) != 0) ? zone : 0;
-	}
-}
-
 void RunawayEngine::enterTank(uint entry) {
 	if (entry == 4141) {
 		// Looking through the hatch from the deck after the ladder is gone.
@@ -501,6 +493,11 @@ void RunawayEngine::enterTank(uint entry) {
 void RunawayEngine::drawTank() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const byte zone = walkZone(_position);
+	const bool roomAnimation = anim && anim != kReachAnimation;
+	const bool behindTank = zone == 8 || zone == 9;
+	const bool behindDoor = zone >= 10;
+	const bool behindEquipment = !roomAnimation && (behindTank || behindDoor);
 	const uint mouth = !_animation && !_npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	drawGraphic(11, _roomTime / 100);
 	drawGraphic(14, anim == 23 && frame >= 6 && frame < 18 ? 126 : doorFrame(14));
@@ -508,6 +505,11 @@ void RunawayEngine::drawTank() {
 	if (anim == 24 && frame < 35)
 		panel = (frame >= 9) + (frame >= 13) + (frame >= 18) + (frame >= 23);
 	drawGraphic(15, panel);
+
+	if (behindEquipment)
+		drawActor();
+	else if (anim == 52)
+		drawGraphic(52, frame == 39 ? frame + mouth : frame);
 
 	// The loading door and the broom are separate from Brian's animation.
 	if (anim == 52) {
@@ -534,13 +536,20 @@ void RunawayEngine::drawTank() {
 		drawGraphic(19, brian);
 		drawGraphic(48, brian + mouth);
 	} else {
-		if (flag(kTankDrained) && !flag(kCleaning))
-			drawGraphic(18);
-		if ((anim == 29 && frame == 9) || (anim == 50 && frame == 55) || (anim == 52 && frame == 39))
+		drawGraphic(18);
+		drawGraphic(19, 177);
+		if ((anim == 29 && frame == 9) || (anim == 50 && frame == 55))
 			drawGraphic(anim, frame + mouth);
-		else
+		else if (!behindEquipment && anim != 52)
 			drawActor();
 	}
+	if (!roomAnimation && behindDoor)
+		drawGraphic(7);
+	else if (!roomAnimation && (behindTank || _position.y <= 454))
+		drawGraphic(20);
+	// Brian walks behind the glass to place the magnets after the ladder is gone.
+	if (behindTank && _backgroundChunk == 42)
+		drawGraphic(34);
 	if (flag(kUpperWalkway))
 		drawGraphic(4);
 	drawGraphic(5, 0, -_camera.x);

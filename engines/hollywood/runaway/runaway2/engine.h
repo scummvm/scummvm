@@ -207,8 +207,6 @@ private:
 	bool playChapterFourMovie(uint number);
 	bool chapterFive() const { return _room && _room->id >= kFlashback && _room->id < kCabin; }
 	uint backgroundChunk() const;
-	void setTankLevel();
-	byte _tankZones[256] = {};
 	void enterChapterFive(uint entry);
 	void drawChapterFive();
 	void chapterFiveCues(uint first, uint last);
@@ -274,8 +272,6 @@ private:
 	bool loadGlobeFrames();
 	void drawGlobe();
 	bool loadBackground(uint chunk);
-	void setTreasureLevel();
-	byte _treasureZones[256] = {};
 	uint _backgroundChunk = 0;
 	byte chapterSixHotspot(byte id) const;
 	const char *chapterSixCaption(byte id, bool use) const;
@@ -317,6 +313,7 @@ private:
 	bool loadGraphics();
 	void enter(uint entry);
 	bool canWalkInRoom() const;
+	bool canWalkToZone(byte zone) const;
 	void walk(Common::Point target, byte facing, bool scripted = false);
 	void click(Common::Point mouse, bool alternate);
 	void perform(uint action);
@@ -351,6 +348,7 @@ private:
 	void animationFootstep(byte surface, uint bank, uint frame);
 	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
 	void wazowskiCues(uint first, uint last);
+	void drawLookout();
 	void drawRiver();
 	void advanceRiver();
 	void advanceBear();
@@ -387,6 +385,7 @@ private:
 	const Hotspot *hotspot(byte id) const;
 	const ItemAction *itemAction(byte id) const;
 	const char *itemName(byte id) const;
+	byte walkZone(Common::Point p) const;
 	int actorHeight(Common::Point p) const;
 	void updateCamera();
 	void updateListener();

@@ -474,7 +474,8 @@ void RunawayEngine::drawPassage() {
 		return;
 	}
 	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (flag(kWeightInPassage))
+	const bool behindWeight = anim != 34 && anim != 30 && walkZone(_position) == 3;
+	if (flag(kWeightInPassage) && !behindWeight)
 		drawGraphic(23, 1);
 	if (anim == 34 || anim == 30) {
 		drawGraphic(25);
@@ -505,8 +506,11 @@ void RunawayEngine::drawPassage() {
 			drawGraphic(15, anim == 15 ? frame : 29);
 		else
 			drawGraphic(4);
-		if (_position.y < 395)
+		if (behindWeight) {
 			drawGraphic(14);
+			if (flag(kWeightInPassage))
+				drawGraphic(23, 1);
+		}
 	}
 	drawGraphic(38);
 }

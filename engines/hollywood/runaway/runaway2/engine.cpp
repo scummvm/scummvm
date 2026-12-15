@@ -402,18 +402,16 @@ void RunawayEngine::nextCommand() {
 				setTempleLevel(cmd.x != 0);
 			if (cmd.value == kCameraLoop)
 				_roomTimer = 0;
+			if (cmd.value == kTookLeaf)
+				_graphics[18].draw(_background, Common::Point());
 			if ((cmd.value == kCubeOpen || cmd.value == kPlacedMarbles) && _room->id == kBallRoom) {
 				if (!loadBackground(backgroundChunk()) || (cmd.value == kCubeOpen && !loadWalkMap(_archive, flag(kCubeOpen) ? 5 : 1))) {
 					_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 ball room");
 					return;
 				}
 			}
-			if (cmd.value == kUpperWalkway)
-				setTankLevel();
 			if (cmd.value == kUpperLevel)
 				setQuicksandLevel(cmd.x != 0);
-			if (cmd.value == kGallery || cmd.value == kLootedHold)
-				setTreasureLevel();
 			if (cmd.value == kGlobeAngle && !loadGlobeFrames()) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 globe animation");
 				return;

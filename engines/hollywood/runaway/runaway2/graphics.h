@@ -32,7 +32,7 @@ namespace Runaway2 {
 // Still overlays have a single span bank with 16-bit run lengths.
 class RoomGraphic {
 public:
-	enum Format { kAnimation, kPatch, kMask, kPackedAnimation };
+	enum Format { kAnimation, kPatch, kMask, kPackedAnimation, kGlass };
 	bool load(ChunkArchive &archive, uint chunk, Format format);
 	bool loadInterface(Common::File &file, uint chunk);
 	bool loadPatch(Common::Array<byte> data, Format format = kPatch);

@@ -410,7 +410,8 @@ void RunawayEngine::drawDeck() {
 		drawGraphic(16, 42 + mouth);
 	else
 		drawActor();
-	if (_position.y > 395)
+	const byte zone = walkZone(_position);
+	if (zone == 4 || zone == 5)
 		drawGraphic(5);
 	drawGraphic(4);
 }

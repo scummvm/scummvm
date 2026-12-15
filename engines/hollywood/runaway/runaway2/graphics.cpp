@@ -144,7 +144,7 @@ bool RoomGraphic::load(ChunkArchive &archive, uint chunk, Format format) {
 }
 
 bool RoomGraphic::loadPatch(Common::Array<byte> data, Format format) {
-	assert(format == kPatch || format == kMask);
+	assert(format == kPatch || format == kMask || format == kGlass);
 	if (data.size() < 2)
 		return false;
 	_format = format;
@@ -255,7 +255,7 @@ bool RoomGraphic::covers(uint frame, int x, int y) const {
 }
 
 void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background) const {
-	if (frame >= frameCount() || (_format == kMask && !background))
+	if (frame >= frameCount() || ((_format == kMask || _format == kGlass) && !background))
 		return;
 	uint at = _offsets[frame];
 	for (uint j = 0; j < _runs[frame]; ++j) {
@@ -271,16 +271,19 @@ void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, 
 		const int first = MAX(0, -x), last = MIN<int>(count, surface.w - x);
 		if (y < 0 || y >= surface.h || first >= last)
 			continue;
-		const uint16 *src = nullptr;
-		if (_format == kMask) {
-			// A foreground mask restores room pixels over the moving actors.
+		const uint16 *room = nullptr;
+		const bool glass = _format == kGlass && alpha;
+		if (_format == kMask || glass) {
 			if (roomY >= background->h || roomX + last > background->w)
 				continue;
-			src = (const uint16 *)background->getBasePtr(roomX, roomY);
+			room = (const uint16 *)background->getBasePtr(roomX, roomY);
 		}
 		uint16 *out = (uint16 *)surface.getBasePtr(x + first, y);
 		for (int k = first; k < last; ++k, ++out) {
-			const uint16 color = src ? src[k] : READ_LE_UINT16(pixels + k * stride);
+			// The background already includes the glass. Only tint pixels drawn over it.
+			if (glass && *out == room[k])
+				continue;
+			const uint16 color = _format == kMask ? room[k] : READ_LE_UINT16(pixels + k * stride);
 			*out = alpha ? blendRunaway565(color, *out, pixels[k * stride + stride - 1]) : color;
 		}
 	}

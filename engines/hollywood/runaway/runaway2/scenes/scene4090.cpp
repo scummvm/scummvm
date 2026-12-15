@@ -417,6 +417,12 @@ void RunawayEngine::drawWheelhouse() {
 		drawGraphic(18, anim == 20 ? MIN(123U, 103 + frame) : speaking ? 60 + mouth : _npcFrame);
 		drawActor();
 	}
+	if (anim && walkZone(_position) == 4)
+		drawGraphic(6);
+	if (!flag(kMetSushi)) {
+		drawGraphic(26);
+		drawGraphic(27);
+	}
 	drawGraphic(4, 0, 120 - _camera.x / 2);
 }
 

@@ -123,15 +123,16 @@ bool RunawayEngine::loadGraphics() {
 		{33, mask}, {44, packed}, {45, packed}, {46, packed},
 		{47, packed}, {50, packed}, {51, packed}, {52, packed},
 		{53, packed}, {54, packed}, {55, packed}, {56, packed}, {57, packed}};
-	static const Bank lookout[] = {{4, patch}, {5, patch}, {6, mask}, {11, mask}, {12, mask}, {13, mask},
+	static const Bank lookout[] = {{4, patch}, {5, patch}, {6, mask}, {7, mask}, {10, mask}, {11, mask}, {12, mask}, {13, mask},
 		{20, anim}, {22, anim}, {24, anim}, {30, anim}, {32, anim}, {34, anim}, {36, anim}, {38, anim},
 		{40, RoomGraphic::kPackedAnimation}, {41, RoomGraphic::kPackedAnimation}, {42, RoomGraphic::kPackedAnimation},
 		{43, RoomGraphic::kPackedAnimation}, {44, RoomGraphic::kPackedAnimation}, {45, anim},
 		{49, RoomGraphic::kPackedAnimation}, {50, RoomGraphic::kPackedAnimation}};
+	static const Bank lookoutFull[] = {{8, anim}, {14, mask}, {18, patch}};
 	static const Bank flashback[] = {{4, anim}, {6, anim}, {8, anim}, {10, anim}, {12, anim}, {14, patch}, {15, patch},
 		{16, patch}};
 	static const Bank seaLock[] = {{4, patch}, {5, patch}, {6, mask}, {7, mask}, {8, patch}, {9, mask}, {10, packed},
-		{11, packed}, {12, patch}, {13, anim}, {15, anim}, {17, anim}, {19, anim}, {21, anim},
+		{11, packed}, {12, RoomGraphic::kGlass}, {13, anim}, {15, anim}, {17, anim}, {19, anim}, {21, anim},
 		{23, anim}, {25, anim}, {27, patch}, {28, anim}, {37, anim}, {39, anim}, {41, anim},
 		{43, anim}, {45, anim}};
 	static const Bank wheelhouse[] = {{4, patch}, {5, patch}, {6, mask}, {7, patch}, {8, anim}, {10, anim}, {12, anim},
@@ -151,7 +152,7 @@ bool RunawayEngine::loadGraphics() {
 		{11, packed}, {12, packed}, {13, packed}, {14, packed}, {15, packed}, {16, packed}, {17, patch},
 		{18, packed}, {19, packed}, {20, mask}, {21, packed}, {22, packed}, {23, packed}, {24, packed},
 		{25, packed}, {26, packed}, {27, packed}, {28, packed}, {29, packed}, {30, packed}, {31, packed},
-		{32, packed}, {33, packed}, {34, patch}, {46, packed}, {47, packed}, {48, packed}, {49, packed},
+		{32, packed}, {33, packed}, {34, RoomGraphic::kGlass}, {46, packed}, {47, packed}, {48, packed}, {49, packed},
 		{50, packed}, {51, packed}, {52, packed}};
 	static const Bank interview[] = {{4, anim}, {6, anim}};
 	static const Bank dive[] = {{4, anim}, {6, anim}, {8, anim}, {10, anim}, {12, anim}, {14, anim}, {16, anim},
@@ -266,8 +267,13 @@ bool RunawayEngine::loadGraphics() {
 	if (_room->id == kShelter)
 		return _graphics[15].load(_archive, 15, _demo ? patch : packed) &&
 			(_demo || _graphics[11].load(_archive, 11, patch));
-	if (_room->id == kLookout && !_demo)
-		return _graphics[8].load(_archive, 8, anim);
+	if (_room->id == kLookout && !_demo) {
+		if (!loadBanks(lookoutFull, ARRAYSIZE(lookoutFull)))
+			return false;
+		// The foreground mask reads back the plant from the room background.
+		if (flag(kTookLeaf))
+			_graphics[18].draw(_background, Common::Point());
+	}
 	return true;
 }
 
@@ -383,22 +389,14 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 			return false;
 		_outfit = outfit;
 	}
-	if (_room->id == kTreasure) {
-		memcpy(_treasureZones, _maps.data(), sizeof(_treasureZones));
-		if (!restore)
-			setFlag(kGallery);
-		setTreasureLevel();
-	}
+	if (_room->id == kTreasure && !restore)
+		setFlag(kGallery);
 	if (_room->id == kQuicksand) {
 		memcpy(_quicksandZones, _maps.data(), sizeof(_quicksandZones));
 		setQuicksandLevel(restore ? flag(kUpperLevel) != 0 : entry == 1112);
 	}
-	if (_room->id == kTank) {
-		memcpy(_tankZones, _maps.data(), sizeof(_tankZones));
-		if (!restore)
-			setFlag(kUpperWalkway, entry == 4140);
-		setTankLevel();
-	}
+	if (_room->id == kTank && !restore)
+		setFlag(kUpperWalkway, entry == 4140);
 	_footprints = 0;
 	_panDuration = _commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
@@ -486,6 +484,15 @@ void RunawayEngine::updateCamera() {
 		_camera.y = limits.bottom;
 	else
 		_camera.y = CLIP<int>(_position.y - 400, limits.top, limits.bottom);
+}
+
+byte RunawayEngine::walkZone(Common::Point p) const {
+	// A step keeps its zone even where the route crosses a gap in the floor mask.
+	if (p == _position && _walk.zone())
+		return _walk.zone();
+	const int x = CLIP<int>(p.x, 0, _room->width - 1);
+	const int y = CLIP<int>(p.y, 0, _room->height - 1);
+	return _maps[_mask[y * _room->width + x]];
 }
 
 int RunawayEngine::actorHeight(Common::Point p) const {
@@ -581,7 +588,7 @@ int RunawayEngine::actorHeight(Common::Point p) const {
 			return 207 + (p.y - 509) * 8 / 13;
 		return 215 + (p.y - 522) * 31 / 72;
 	case kLookout: {
-		const byte zone = _maps[_mask[CLIP<int>(p.y, 0, _room->height - 1) * _room->width + CLIP<int>(p.x, 0, _room->width - 1)]];
+		const byte zone = walkZone(p);
 		if (zone < 12)
 			return 172.6667f + p.y * 0.2280702f;
 		return zone < 14 ? 441.8759f - p.y * 0.4413793f : 506.0976f - p.y * 0.3414634f;
@@ -603,10 +610,38 @@ bool RunawayEngine::canWalkInRoom() const {
 	}
 }
 
+bool RunawayEngine::canWalkToZone(byte zone) const {
+	switch (_room->id) {
+	case kLookout:
+		return zone <= 11 && (flag(kWazowskiAway) || (zone != 5 && zone != 6));
+	case kTank:
+		return flag(kUpperWalkway) ? zone == 1 : zone >= 2 && zone <= 6;
+	case kTreasure:
+		if (flag(kGallery))
+			return zone == 1;
+		return zone == 9 || (flag(kLootedHold) && (zone == 4 || zone == 6 || zone == 7));
+	default:
+		return true;
+	}
+}
+
 void RunawayEngine::walk(Common::Point target, byte facing, bool scripted) {
+	// Restrict clicks to the accessible floor. Scripted entrances and exits also
+	// use the zones behind the scenery, which determine the actor's draw order.
+	if (!scripted) {
+		Common::Array<byte> floor;
+		if (_room->id == kLookout || _room->id == kTank || _room->id == kTreasure) {
+			floor.assign(_maps.begin(), _maps.begin() + 256);
+			for (byte &zone : floor) {
+				if (!canWalkToZone(zone))
+					zone = 0;
+			}
+		}
+		RunawayWalkMap map(_room->width, _room->height, _mask, floor.empty() ? _maps : floor);
+		if (!map.projectToFloor(target))
+			return;
+	}
 	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51);
-	if (!scripted && !map.projectToFloor(target))
-		return;
 	_walk.findPath(map, target);
 	for (auto &point : _walk.waypoints())
 		point.scale = MAX(1, actorHeight(point.position)) / 455.0f;
@@ -811,7 +846,8 @@ void RunawayEngine::drawRoom() {
 			drawGraphic(11);
 		if (flag(kTookOil)) drawGraphic(13);
 		if (flag(kTookKnife)) drawGraphic(14);
-		if (!_demo || flag(kTookStick)) drawGraphic(15, flag(kAteSushi));
+		if (_demo ? flag(kTookStick) : (_position.y >= 495 || _entry == 2062))
+			drawGraphic(15, flag(kAteSushi));
 		drawGraphic(7, tick);
 		if (_entry == 2062) {
 			drawShelterEnding();
@@ -821,7 +857,11 @@ void RunawayEngine::drawRoom() {
 		if (!flag(kAteSushi))
 			drawGraphic(9, _npcFrame == 63 && _npcSpeaking && _speechIndex >= 0 ? 63 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
 		drawActor();
-		if (_position.y < 495) drawGraphic(5);
+		if (_position.y < 495) {
+			drawGraphic(5);
+			if (!_demo)
+				drawGraphic(15, flag(kAteSushi));
+		}
 		drawGraphic(4);
 		break;
 	case kOutside: {
@@ -865,42 +905,9 @@ void RunawayEngine::drawRoom() {
 	case kRiver:
 		drawRiver();
 		break;
-	case kLookout: {
-		const uint anim = _animation ? _animation : _heldAnimation;
-		const uint frame = _animation ? _animationFrame : _heldFrame;
-		drawGraphic(6);
-		drawGraphic(38, tick % 8);
-		drawGraphic(36, tick);
-		if (anim == 26 && frame >= 10 && frame < 31)
-			drawGraphic(34, frame - 9);
-		else
-			drawGraphic(30, (flag(kGaveDisguise) && !flag(kWazowskiAway)) || (anim == 26 && frame >= 31));
-		drawGraphic(32, !flag(kWazowskiAway));
-		if (_demo)
-			drawGraphic(20, !flag(kTookBottle));
-		else if (flag(kAteSushi))
-			drawGraphic(8, tick);
-		drawGraphic(24, anim == 28 && frame >= 39 && frame <= 48 ? 0 : 1);
-		if (_position.y < 496) drawActor();
-		if (anim == 47 || _animation == 45)
-			drawGraphic(anim, frame);
-		else if (!flag(kWazowskiAway)) {
-			const bool speaking = _npcFrame == 170 && _speechIndex >= 0 && _npcSpeaking;
-			drawGraphic(45, speaking ? 248 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
-			if (_npcFrame == 170 && _npcHold == 1 && !speaking)
-				drawGraphic(45, 257);
-		}
-		drawGraphic(22, _npcFrame >= 58 && _npcFrame <= 126 ? 0 : 1);
-		if (_overlay)
-			drawGraphic(_overlay, _overlayFrame);
-		if (_position.y >= 496) drawActor();
-		if (_position.y < 460) drawGraphic(12);
-		if (_position.y < 495) drawGraphic(13);
-		drawGraphic(11);
-		drawGraphic(4, 0, 5 - _camera.x / 4);
-		drawGraphic(5, 0, 25 - _camera.x / 4);
+	case kLookout:
+		drawLookout();
 		break;
-	}
 	}
 }
 

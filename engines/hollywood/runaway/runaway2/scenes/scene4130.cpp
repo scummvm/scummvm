@@ -363,9 +363,6 @@ void RunawayEngine::drawStairwell() {
 	drawGraphic(5, hall);
 	drawGraphic(13, anim == 21 ? 126 + frame : hall);
 	drawGraphic(7, anim == 23 ? 126 : doorFrame(7));
-	if (flag(kOfferedWine) && !flag(kTookWine))
-		drawGraphic(38, 1);
-
 	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (anim == 15)
 		drawGraphic(15, frame);
@@ -379,6 +376,8 @@ void RunawayEngine::drawStairwell() {
 		drawBrian();
 	else
 		drawActor();
+	if (flag(kOfferedWine) && !flag(kTookWine))
+		drawGraphic(38, 1);
 	if (has(kCaseKey))
 		drawGraphic(37);
 	drawGraphic(4);
