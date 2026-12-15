@@ -15,9 +15,6 @@ msgstr ""
 msgid "ADJUST AUDIO VOLUME"
 msgstr "AJUSTER LE VOLUME SONORE"
 
-msgid "ADJUST BRIGHTNESS TO PLAY RUNAWAY"
-msgstr "AJUSTER LA LUMINOSITÉ DU JEU"
-
 msgid "ARE YOU SURE?"
 msgstr "CONFIRMER ?"
 
@@ -81,9 +78,6 @@ msgstr "CHARGER"
 
 msgid "LOAD A GAME YOU HAVE SAVED"
 msgstr "CHARGEZ UNE PARTIE SAUVEGARDÉE"
-
-msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE BRIGHTNESS"
-msgstr "DÉPLACER LA SOURIS LATÉRALEMENT POUR AJUSTER LA LUMINOSITÉ"
 
 msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME"
 msgstr "DÉPLACER LA SOURIS LATÉRALEMENT POUR AJUSTER LE VOLUME"
@@ -157,9 +151,6 @@ msgstr "lissage de Brian désactivé"
 
 msgid "antialiasing Brian ON"
 msgstr "lissage de Brian activé"
-
-msgid "brightness"
-msgstr "luminosité"
 
 msgid "credits"
 msgstr "générique"

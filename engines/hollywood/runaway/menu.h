@@ -48,7 +48,7 @@ protected:
 	int pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters = 0);
 	virtual RunawayMenu::Settings readSettings() const;
 	virtual void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults);
-	virtual void present(const Graphics::ManagedSurface &screen);
+	void present(const Graphics::ManagedSurface &screen);
 	virtual bool menuInventoryOpen() const = 0;
 	virtual void toggleMenuInventory() = 0;
 	virtual byte unlockedChapter() const { return 0; }

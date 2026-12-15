@@ -49,7 +49,6 @@ public:
 	bool load(const Graphics::ManagedSurface &cursors, const RunawayFont &captionFont);
 	void draw(Graphics::ManagedSurface &screen) override;
 	Command update(Common::Point mouse) override;
-	Command adjust(int delta) override;
 	Command click(bool right) override;
 	void release() override;
 	void tick(uint32 now) override;
@@ -57,7 +56,7 @@ public:
 
 private:
 	struct Button { Control control; int x, y, width; uint bank; const char *label; };
-	static const Button _controls[];
+	static const Button _controls[14];
 	Control controlAt(Common::Point mouse) const override;
 	Control buttonControl(Control control) const;
 	Common::U32String caption() const override;
@@ -76,7 +75,7 @@ private:
 	uint _previewSample = 0;
 	RoomGraphic _sprites[18];
 	Graphics::ManagedSurface _tint, _slider;
-	byte _frames[15] = {};
+	byte _frames[ARRAYSIZE(_controls)] = {};
 };
 
 } // End of namespace Runaway2

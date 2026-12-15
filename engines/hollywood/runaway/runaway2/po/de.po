@@ -15,9 +15,6 @@ msgstr ""
 msgid "ADJUST AUDIO VOLUME"
 msgstr "REGELT DIE TONLAUTSTÄRKE"
 
-msgid "ADJUST BRIGHTNESS TO PLAY RUNAWAY"
-msgstr "REGELT DIE BILDHELLIGKEIT VON RUNAWAY 2"
-
 msgid "ARE YOU SURE?"
 msgstr "SIND SIE SICHER?"
 
@@ -81,9 +78,6 @@ msgstr "LADEN"
 
 msgid "LOAD A GAME YOU HAVE SAVED"
 msgstr "GESICHERTEN SPIELSTAND LADEN"
-
-msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE BRIGHTNESS"
-msgstr "BEWEGEN SIE DIE MAUS NACH LINKS/RECHTS, UM DIE HELLIGKEIT ZU REGELN"
 
 msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME"
 msgstr "BEWEGEN SIE DIE MAUS NACH LINKS/RECHTS, UM DIE LAUTSTÄRKE ZU REGELN"
@@ -157,9 +151,6 @@ msgstr "anti-aliasing Brian AUS"
 
 msgid "antialiasing Brian ON"
 msgstr "anti-aliasing Brian EIN"
-
-msgid "brightness"
-msgstr "helligkeit"
 
 msgid "credits"
 msgstr "mitwirkende"

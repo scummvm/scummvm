@@ -37,7 +37,7 @@ public:
 	struct Settings {
 		bool music = true, subtitles = true, antialias = true;
 		bool fastScrolling = true, pointerSound = true;
-		int volume = 192, brightness = 50;
+		int volume = 192;
 		bool operator==(const Settings &other) const;
 		bool operator!=(const Settings &other) const { return !(*this == other); }
 	};
@@ -60,7 +60,7 @@ public:
 	Command key(uint32 ascii);
 	Command key(const Common::KeyState &key);
 	Command adjustVolume(int delta);
-	virtual Command adjust(int delta);
+	Command adjust(int delta);
 	void browse(Command mode, const SaveStateList &saves, int newSlot = -1);
 	void showMessage(const Common::U32String &message) { _notice = message; }
 	void operationDone(bool success);
@@ -79,7 +79,7 @@ protected:
 	enum Control { kNoControl, kPlay, kExit, kLoad, kSave, kDelete, kOpenInventory,
 		kMusicOn, kMusicOff, kAntialiasOn, kAntialiasOff, kScrollFast, kScrollSlow,
 		kPointerOn, kPointerOff, kSubtitlesOn, kSubtitlesOff, kVolume,
-		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo, kLanguageBack, kLanguageForward, kBrightness, kRecap, kVideoQuality, kAudioQuality };
+		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo, kLanguageBack, kLanguageForward, kRecap, kVideoQuality, kAudioQuality };
 	virtual Control controlAt(Common::Point mouse) const;
 	virtual Common::U32String caption() const;
 	uint32 shortcut(Control control) const;

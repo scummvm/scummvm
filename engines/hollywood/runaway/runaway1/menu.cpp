@@ -112,8 +112,7 @@ void drawSavePanel(Graphics::ManagedSurface &screen, const Graphics::ManagedSurf
 
 bool RunawayMenu::Settings::operator==(const Settings &other) const {
 	return music == other.music && subtitles == other.subtitles && antialias == other.antialias &&
-		fastScrolling == other.fastScrolling && pointerSound == other.pointerSound &&
-		volume == other.volume && brightness == other.brightness;
+		fastScrolling == other.fastScrolling && pointerSound == other.pointerSound && volume == other.volume;
 }
 
 RunawayMenu::~RunawayMenu() { close(); }

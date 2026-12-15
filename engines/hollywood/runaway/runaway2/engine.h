@@ -363,16 +363,13 @@ private:
 	void drawBrian();
 	void drawInterface();
 	void showPauseMenu();
-	void setBrightness(int value);
 	bool menuInventoryOpen() const override { return _inventory; }
 	void toggleMenuInventory() override { _inventory = !_inventory; _alternate = false; }
 	bool playMenuPresentation(RunawayMenu::Command command) override;
 	bool playCredits();
 	bool playPreviously();
 	bool skipPresentation(bool allowSkipLine = false);
-	RunawayMenu::Settings readSettings() const override;
 	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) override;
-	void present(const Graphics::ManagedSurface &screen) override;
 	void drawSubtitle(byte color);
 	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0, int offsetY = 0);
 	byte hotspotAt(Common::Point mouse) const override;
@@ -400,10 +397,7 @@ private:
 	uint32 _portraitTick = 0, _portraitRest = 0, _portraitBlink = 0, _portraitIdleStart = 0, _zoomTick = 0;
 	uint _portraitIdleBank = 0;
 	bool _inMovie = false, _inMenu = false, _menuRequested = false;
-	int _brightness = 50;
 	bool _antialias = true;
-	Graphics::ManagedSurface _display;
-	Common::Array<uint16> _gamma;
 	Common::Array<byte> _items;
 	byte _flags[kFlagCount] = {};
 	RunawayWalkPath _walk;

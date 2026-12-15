@@ -80,7 +80,6 @@ Common::Error RunawayEngine::run() {
 	if (!_audio.load() || !loadUI())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 interface or dialogue");
 	_antialias = ConfMan.getBool("runaway_antialias");
-	setBrightness(readSettings().brightness);
 	syncSoundSettings();
 	const int slot = ConfMan.hasKey("save_slot") ? ConfMan.getInt("save_slot") : -1;
 	if (slot >= 0) {
