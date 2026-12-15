@@ -980,9 +980,9 @@ void EventRecorder::preDrawOverlayGui() {
 		if (g_engine)
 			g_engine->suspendHotspots();
 		g_system->showOverlay();
-		// The overlay keeps the panel between frames: it is only drawn again when it changed, as
-		// clearing and copying the whole overlay on every frame slows the game down
-		if (g_gui.checkScreenChange() || _redrawControlPanel) {
+		// Opaque overlays contain a copy of the game screen. Refresh that
+		// copy on every presented frame, even when the panel hasn't changed.
+		if (g_gui.checkScreenChange() || _redrawControlPanel || !g_system->hasFeature(OSystem::kFeatureOverlaySupportsAlpha)) {
 			_redrawControlPanel = false;
 			g_gui.theme()->clearAll();
 			g_gui.theme()->drawToBackbuffer();
