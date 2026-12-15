@@ -403,9 +403,19 @@ static bool checkSkipVideo(const Common::Event &event) {
 	}
 }
 
-// ModalVideoPlayer_ctor (427EF0): popovich stops the sounds and the music
+// ModalVideoPlayer_ctor (427EF0, dobrynya 424510): popovich stops the sounds and the music
 ModalVideoPlayer::ModalVideoPlayer() {
 	g_ngi->_game->onVideoPlayerCreated();
+}
+
+// ModalVideoPlayer_init (424640): the movie is over, the command is posted
+bool ModalVideoPlayer::init(int counterdiff) {
+	if (_endCommand) {
+		_endCommand->postMessage();
+		_endCommand = nullptr;
+	}
+
+	return false;
 }
 
 void ModalVideoPlayer::play(const char *filename) {
