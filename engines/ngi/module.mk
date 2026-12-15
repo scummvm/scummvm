@@ -319,6 +319,7 @@ MODULE_OBJS = \
 	adv/dobrynya/scene61.o \
 	adv/dobrynya/scene65.o \
 	adv/dobrynya/scene63.o \
+	adv/dobrynya/scene42.o \
 	adv/dobrynya/scene41.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \

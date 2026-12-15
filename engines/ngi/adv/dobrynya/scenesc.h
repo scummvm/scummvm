@@ -22,7 +22,10 @@
 #ifndef NGI_DOBRYNYA_SCENESC_H
 #define NGI_DOBRYNYA_SCENESC_H
 
+#include "common/debug.h"
+
 #include "ngi/ngi.h"
+#include "ngi/behavior.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/interaction.h"

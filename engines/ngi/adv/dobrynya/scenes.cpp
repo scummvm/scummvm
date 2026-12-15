@@ -82,11 +82,6 @@ void scene27_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene27_initScene");
 }
 
-// scene42_initScene (414FD0)
-void scene42_initScene(Scene *scene, const Entrance &entrance) {
-	warning("STUB/untested: Dobrynya::scene42_initScene");
-}
-
 // scene43_initScene (415240)
 void scene43_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene43_initScene");
@@ -199,13 +194,6 @@ int sceneHandler24(Command *cmd) {
 // sceneHandler25 (40D990)
 int sceneHandler25(Command *cmd) {
 	warning("STUB/untested: Dobrynya::sceneHandler25");
-
-	return 0;
-}
-
-// sceneHandler42 (414F50)
-int sceneHandler42(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler42");
 
 	return 0;
 }
