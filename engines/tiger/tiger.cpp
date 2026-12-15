@@ -124,8 +124,13 @@ bool TigerEngine::waitMillis(uint32 ms) {
 	return true;
 }
 
+void TigerEngine::centerMouse() {
+	g_system->warpMouse(320 / 2, 240 / 2);
+}
+
 void TigerEngine::playRtf(const Common::Path &filename) {
-	_gfx->clearScreen();
+	// game_playScene draws the scene over the current screen: sound-only scenes
+	// (Condor's time announcements) leave it as it is
 	_scene->play(filename);
 	_lastGadget = 0;
 }
