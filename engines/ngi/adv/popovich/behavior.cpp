@@ -74,6 +74,15 @@ int BehaviorMove_init(BehaviorMove *move, GameVar *var, Scene *scene) {
 		move->_messageQueue = scene->findMessageQueue(var->getAttrAsInt("id"));
 	}
 
+	// BehaviorMove_init (451140, 200601): the moves can be off and be started at random
+	if (g_ngi->usesEngine2006()) {
+		if (strstr(flags, "QDESC_DISABLED"))
+			move->_flags |= 1;
+
+		if (strstr(flags, "QDESC_ALLOWRANDOMSTART"))
+			move->_flags |= 0x20;
+	}
+
 	if (strstr(flags, "QDESC_AUTOSTART"))
 		move->_flags |= 2;
 
