@@ -182,11 +182,17 @@ int rand_range(int a1, int a2);
 // round_float (4504C0): rounds half down
 int round_float(float value);
 
+class Menu;
+
 // ui.cpp, menus.cpp: the menus and dialogs of the exe; the classes are in dobrynya/ui.h
 // mainmenu_drawBackground (4201D0): the frame callback of SC_MAINMENU, a black screen
 void mainmenu_drawBackground();
+// menu_create (4213E0): the main menu without a disabled button
+Menu *menu_create();
 
-// The settings and the saves glue (names of popovich/framework.h)
+// The settings, cheat flag and the saves glue (names of popovich/framework.h)
+// dword_493C74: the cheat GUBED, read by the main menu
+extern bool g_debugMenu;
 // settings_setDetailLevel (403A30), settings_getDetailLevel (403A40)
 void settings_setDetailLevel(int level);
 int settings_getDetailLevel();

@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/dialogcontroller.h"
+#include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/messages.h"
 #include "ngi/objects.h"
@@ -38,6 +39,15 @@ namespace Dobrynya {
 
 // The ids of the authors (gameobj.h)
 enum {
+	SC_MAINMENU = 370,
+	PIC_MNU_SAVE = 516,
+	PIC_MNU_LOAD = 517,
+	PIC_MNU_BACK = 518,
+	PIC_MNU_QUIT = 519,
+	PIC_MNU_SETUP = 520,
+	PIC_MNU_DEBUG = 521,
+	PIC_MNU_NEW = 522,
+	PIC_MNU_CREDITS = 894,
 	SC_SLMENU = 895,
 	PIC_SL_RAMKA = 896,
 	PIC_SL_SELECTED = 897,
@@ -142,6 +152,106 @@ bool YesNoDialog::init(int counterdiff) {
 	}
 
 	return UiScreen::init(counterdiff);
+}
+
+// menu_ctor (421450)
+Menu::Menu(int noSave, int noBack) {
+	Popovich::soundLists_pauseAll();
+
+	// screen_makeThumbnail (406B10) is not called: the thumbnail is the ScummVM footer
+	_rect = g_ngi->_sceneRect;
+
+	if (g_ngi->_currentScene) {
+		_scrollX = g_ngi->_currentScene->_x;
+		_scrollY = g_ngi->_currentScene->_y;
+	}
+
+	_noBack = noBack;
+	_noSave = noSave;
+
+	// the last scroll command of the queues is where the scene goes
+	GlobalMessageQueueList &queues = *g_ngi->_globalMessageQueueList;
+
+	for (uint i = 0; i < queues.size(); i++) {
+		MessageQueue *queue = queues[i];
+
+		for (uint j = 0; j < queue->getCount(); j++) {
+			Command *cmd = queue->getCommandByIndex(j);
+
+			if (cmd->_cmd == kCmdScrollScene) {
+				_rect.left = cmd->_x;
+				_rect.top = cmd->_y;
+				_rect.right = _rect.left + 800;
+				_rect.bottom = _rect.top + 600;
+			}
+		}
+	}
+
+	_scene = Popovich::GameLoader_getOrLoadScene(g_ngi->_gameLoader.get(), SC_MAINMENU);
+
+	addWidget(new UiButton(_scene, PIC_MNU_DEBUG));
+	addWidget(new UiButton(_scene, PIC_MNU_BACK));
+	addWidget(new UiButton(_scene, PIC_MNU_SAVE));
+	addWidget(new UiButton(_scene, PIC_MNU_LOAD));
+	addWidget(new UiButton(_scene, PIC_MNU_QUIT));
+	addWidget(new UiButton(_scene, PIC_MNU_SETUP));
+	addWidget(new UiButton(_scene, PIC_MNU_NEW));
+	addWidget(new UiButton(_scene, PIC_MNU_CREDITS));
+
+	_widgets[0]->setEnabled(g_debugMenu);
+
+	if (_noBack)
+		_widgets[1]->setEnabled(0);
+
+	if (_noSave)
+		_widgets[2]->setEnabled(0);
+}
+
+// menu_dtor (421870)
+Menu::~Menu() {
+	g_ngi->_sceneRect = _rect;
+
+	Scene *current = g_ngi->_currentScene;
+
+	if (current) {
+		current->_x = _scrollX;
+		current->_y = _scrollY;
+
+		Popovich::CursorController_setScene(Popovich::inputController(g_ngi->_gameLoader.get()), current->_sceneId);
+	}
+}
+
+// menu_create (4213E0)
+Menu *menu_create() {
+	return new Menu(0, 0);
+}
+
+// menu_handleMessage (421920)
+bool Menu::handleMessage(Command *cmd) {
+	if (UiScreen::handleMessage(cmd)) {
+		if (_noBack)
+			_result = -1;
+
+		return true;
+	}
+
+	if (cmd->_cmd == kCmdMessage) {
+		switch (cmd->_messageNum) {
+		case kMsgLButtonDown:
+		case kMsgLButtonUp:
+		case kMsgMouseMove:
+		case kMsgKeyDown:
+		case kMsgKeyUp:
+		case kMsgRButtonDown2004:
+		case 108:
+			return false;
+		default:
+			_result = cmd->_messageNum;
+			break;
+		}
+	}
+
+	return false;
 }
 
 // slotScreen_ctor (421A50)

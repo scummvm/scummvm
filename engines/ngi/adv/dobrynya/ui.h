@@ -233,6 +233,23 @@ public:
 	bool initPicture();
 };
 
+// menu (483320, 0x68 bytes): the main menu on SC_MAINMENU, the result is the message of the button
+class Menu : public UiScreen {
+public:
+	/** +96, +100: a3 and a2 of the ctor */
+	int _noBack;
+	int _noSave;
+	/** +72: the rect of the scene and +88 its scroll, restored by the dtor */
+	Common::Rect _rect;
+	float _scrollX = 0.0f;
+	float _scrollY = 0.0f;
+
+	Menu(int noSave, int noBack);
+	~Menu() override;
+
+	bool handleMessage(Command *cmd) override;
+};
+
 // slotScreen (483348, 0x30 bytes): the save (mode 1) and load (mode 2) screen with nine slots
 class SlotScreen : public UiScreen {
 public:
