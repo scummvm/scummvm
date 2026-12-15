@@ -68,14 +68,45 @@ private:
 
 	void showTitle();
 	void showMain();
+	void showAction(ShowOp op, uint16 arg);
+
+	void showLocation(int location);
+	void hideLocation(int location);
+	void showSuspects(uint16 mask);
+	void hideSuspects(uint16 mask);
+	void setLocation(int location);
+	void showLocationState();
+	void hideHover();
 
 	void prologueButton();
 	void startButton();
 	void quitToTitle();
+	void locationClick(int location);
+	void locationEnter(int cel);
+	void suspectEnter(uint16 maskBit);
+
+	enum {
+		kChapters  = 10,
+		kLocations = 11
+	};
+
+	/** g_storyTable flags */
+	enum {
+		kCellPlayed   = 1,
+		kCellDescSeen = 2,
+		kCellSearched1 = 4,
+		kCellSearched2 = 8
+	};
 
 	ScreenResource _mainScreen;		///< 3FC0h
 	int _uiMode;
 	bool _accuseMode;
+	bool _roomDesc;					///< g_roomDesc, cleared by "no-room-desc" in the original
+	int _chapter;
+	int _location;
+	int _prevLocation;
+	int _hoverCel;					///< byte_24752: hover overlay shown with action 3
+	byte _cellFlags[kChapters][kLocations];
 };
 
 } // End of namespace Tiger

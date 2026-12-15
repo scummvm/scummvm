@@ -98,14 +98,57 @@ const ShowActionSet kShowActionSets[] = {
 	{ kShowActionSet1, ARRAYSIZE(kShowActionSet1) }
 };
 
+/**
+ * g_storyTable: for each chapter and location, the suspects present
+ * (bit 0x8000 >> i = suspect i), the scene that plays there, and the story
+ * event function (-1 = none; step 3).
+ */
+struct StoryCell {
+	uint16 _suspects;
+	byte _scene;		///< 255 = none: g_emptyLocationScenes
+	int8 _event;
+};
+
+const StoryCell kStoryTable[10][11] = {
+	{ { 0x0120,   0, -1 }, { 0x0040,   9, -1 }, { 0x3800,  16,  0 }, { 0x8080,  24, -1 }, { 0x0400,  32,  1 }, { 0x0200,  38, -1 }, { 0x4000,  46,  2 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 0
+	{ { 0x0100,   1, -1 }, { 0x8040,  10,  3 }, { 0x3800,  16,  0 }, { 0x0600,  25, -1 }, { 0x0400,  32,  1 }, { 0x0020,  39,  4 }, { 0x4000,  46,  2 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 1
+	{ { 0x8000,   2, -1 }, { 0x8040,  10,  3 }, { 0x2A80,  17,  5 }, { 0x4140,  26,  6 }, { 0x00A0,  33,  7 }, { 0x0020,  39,  4 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 2
+	{ { 0x6080,   3,  8 }, { 0x1400,  11,  9 }, { 0x2A80,  17,  5 }, { 0x0200,  27, 10 }, { 0x00A0,  33,  7 }, { 0x8900,  40, 11 }, { 0x0040,  47, 12 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 3
+	{ { 0x6080,   3,  8 }, { 0x1400,  11,  9 }, { 0x1020,  18, -1 }, { 0x0200,  27, 10 }, { 0x4240,  34, 13 }, { 0x4800,  41, -1 }, { 0x0040,  47, 12 }, { 0x0400,  49, 14 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 4
+	{ { 0x0420,   4, -1 }, { 0x8000,  12, 15 }, { 0x2100,  19, -1 }, { 0x1000,  28, -1 }, { 0x4240,  34, 13 }, { 0x2000,  42, 16 }, { 0x0000, 255, -1 }, { 0x0400,  49, 14 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 5
+	{ { 0x1300,   5, 17 }, { 0x8000,  12, 15 }, { 0x4020,  20, -1 }, { 0x00C0,  29, 18 }, { 0x0400,  35, -1 }, { 0x2000,  42, 16 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 6
+	{ { 0x6000,   6, -1 }, { 0x0200,  13, -1 }, { 0x0500,  21, 19 }, { 0x8020,  30, -1 }, { 0x1080,  36, -1 }, { 0x0840,  43, 20 }, { 0x0080,  48, 21 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 7
+	{ { 0x4000,   7, -1 }, { 0x0060,  14, -1 }, { 0x0300,  22, -1 }, { 0xA800,  31, 22 }, { 0x1400,  37, 23 }, { 0x0080,  44, -1 }, { 0x0080,  48, 21 }, { 0x0400,  50, 24 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 8
+	{ { 0xB200,   8, -1 }, { 0x0180,  15, -1 }, { 0x1800,  23, -1 }, { 0xA800,  31, 22 }, { 0x1400,  37, 23 }, { 0x4060,  45, -1 }, { 0x0000, 255, -1 }, { 0x0400,  50, 24 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 }, { 0x0000, 255, -1 } },  // chapter 9
+};
+
+/** g_locationDescScenes: first visit of a compartment (S12_x) */
+const byte kLocationDescScenes[11] = { 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152 };
+
 /** g_musicTracks */
 const byte kMusicTracks[9] = { 2, 3, 4, 5, 6, 7, 8, 9, 10 };
 
 /** VGA colour 31, set with each cursor */
 const CursorColor kColorBlue   = { 0x00, 0x00, 0xFF };
 const CursorColor kColorRed    = { 0xFF, 0x00, 0x00 };
+const CursorColor kColorYellow = { 0xFF, 0xFF, 0x00 };
+
+/** Cels of UI1 */
+enum {
+	kCelSuspect1  = 2,	///< 2..12: colour portraits (suspect present)
+	kCelLocation1 = 14,	///< 14..24: current compartment
+	kCelHover1    = 25	///< 25..35: compartment under the pointer
+};
+
+const int kStartLocation = 8;
 
 enum {
+	kGadgetLocation1 = 1,	///< 1..11: compartments of the map
+	kGadgetSuspect1  = 12,	///< 12..22: suspect portraits
+	kGadgetSearch    = 23,
+	kGadgetTime      = 24,
+	kGadgetAccuse    = 25,
+	kGadgetHelp      = 26,
 	kGadgetPrologue  = 27,
 	kGadgetStart     = 28,
 	kGadgetQuit      = 29,
@@ -115,7 +158,9 @@ enum {
 
 } // End of anonymous namespace
 
-CondorGame::CondorGame(TigerEngine *vm) : Game(vm), _uiMode(kUiTitle), _accuseMode(false) {
+CondorGame::CondorGame(TigerEngine *vm) : Game(vm), _uiMode(kUiTitle), _accuseMode(false), _roomDesc(true),
+		_chapter(0), _location(kStartLocation), _prevLocation(kStartLocation), _hoverCel(0) {
+	memset(_cellFlags, 0, sizeof(_cellFlags));
 }
 
 void CondorGame::run() {
@@ -177,19 +222,121 @@ void CondorGame::loadUi(int ui, int actionSet) {
 	_vm->_lastGadget = 0;
 }
 
+void CondorGame::showAction(ShowOp op, uint16 arg) {
+	const ShowAction action = { (uint16)op, arg };
+	_vm->showScreen(_mainScreen, &action, 1);
+}
+
 void CondorGame::showTitle() {
 	_vm->stopTimer();
 	loadUi(kUiTitle, 0);
+
+	_hoverCel = 0;
 	_accuseMode = false;
-	// TODO (step 3): reset the story state
+	_location = _prevLocation = kStartLocation;
+	_chapter = 0;
+	// The original only resets the first 100 cells (chapter 9 keeps its flags for
+	// locations 1-10 from a previous game)
+	byte *flags = &_cellFlags[0][0];
+	memset(flags, 0, 100);
+	// TODO (step 3/4): clues, accusations
+
 	_vm->playCdTrack(kMusicTracks[0]);
 }
 
 void CondorGame::showMain() {
 	loadUi(kUiMain, 0);
-	// TODO (step 2): location highlight and portraits
+
+	showLocation(_location);
+	if (!(_cellFlags[_chapter][_location] & kCellPlayed))
+		showSuspects(kStoryTable[_chapter][_location]._suspects);
+
 	_vm->playCdTrack(kMusicTracks[_vm->_rnd.getRandomNumber(8)]);
-	// TODO (step 3): 1-second clock
+	// TODO (step 3): 1-second clock unless autopilot
+}
+
+void CondorGame::showLocation(int location) {
+	showAction(kShowCelSave, kCelLocation1 + location);
+}
+
+void CondorGame::hideLocation(int location) {
+	showAction(kShowCelHide, kCelLocation1 + location);
+}
+
+void CondorGame::showSuspects(uint16 mask) {
+	for (int i = 0; i < 11; ++i) {
+		if (mask & (0x8000 >> i))
+			showAction(kShowCelSave, kCelSuspect1 + i);
+	}
+}
+
+void CondorGame::hideSuspects(uint16 mask) {
+	for (int i = 0; i < 11; ++i) {
+		if (mask & (0x8000 >> i))
+			showAction(kShowCelHide, kCelSuspect1 + i);
+	}
+}
+
+void CondorGame::hideHover() {
+	if (_hoverCel) {
+		showAction(kShowCelHide, _hoverCel);
+		_hoverCel = 0;
+	}
+}
+
+void CondorGame::setLocation(int location) {
+	_prevLocation = _location;
+	_location = location;
+	hideHover();
+	hideLocation(_prevLocation);
+	hideSuspects(kStoryTable[_chapter][_prevLocation]._suspects);
+}
+
+void CondorGame::showLocationState() {
+	showLocation(_location);
+	if (!(_cellFlags[_chapter][_location] & kCellPlayed))
+		showSuspects(kStoryTable[_chapter][_location]._suspects);
+}
+
+void CondorGame::locationClick(int location) {
+	// TODO (step 5): stop the autopilot
+	if (_accuseMode) {
+		// A click outside the portraits cancels the accusation
+		_accuseMode = false;
+		refreshCursor();
+		// TODO (step 3): restart the clock
+		return;
+	}
+
+	setLocation(location);
+	showLocationState();
+
+	// First visit: the description of the compartment
+	if (!(_cellFlags[_chapter][location] & kCellDescSeen) && _roomDesc) {
+		setWaitCursor();
+		freeScreens();
+		playScene(kLocationDescScenes[location]);
+		for (int c = 0; c < kChapters; ++c)
+			_cellFlags[c][location] |= kCellDescSeen;
+		showMain();
+	}
+}
+
+void CondorGame::locationEnter(int cel) {
+	refreshCursor();
+	if (cel != _hoverCel)
+		showAction(kShowCelHide, _hoverCel);
+	_hoverCel = cel;
+	showAction(kShowCelSave, cel);
+}
+
+void CondorGame::suspectEnter(uint16 maskBit) {
+	// In accuse mode, a suspect who is present turns the cursor red
+	if (_accuseMode && (kStoryTable[_chapter][_location]._suspects & maskBit))
+		_vm->setCursor(kCursorA, kColorRed);
+	hideHover();
+	if (!_accuseMode)
+		setGameCursor(kCursorN, kColorRed);
 }
 
 void CondorGame::prologueButton() {
@@ -209,6 +356,11 @@ void CondorGame::quitToTitle() {
 }
 
 void CondorGame::onGadgetClick(uint16 id) {
+	if (id >= kGadgetLocation1 && id < kGadgetLocation1 + kLocations) {
+		locationClick(id - kGadgetLocation1);
+		return;
+	}
+
 	switch (id) {
 	case kGadgetPrologue:
 		prologueButton();
@@ -233,7 +385,39 @@ void CondorGame::onGadgetClick(uint16 id) {
 }
 
 void CondorGame::onGadgetEnter(uint16 id) {
+	if (id >= kGadgetLocation1 && id < kGadgetLocation1 + kLocations) {
+		locationEnter(kCelHover1 + id - kGadgetLocation1);
+		return;
+	}
+	if (id >= kGadgetSuspect1 && id < kGadgetSuspect1 + 11) {
+		suspectEnter(0x8000 >> (id - kGadgetSuspect1));
+		return;
+	}
+
 	switch (id) {
+	case kGadgetSearch:
+		hideHover();
+		if (!_accuseMode)
+			setGameCursor(kCursorS, kColorRed);
+		break;
+
+	case kGadgetTime:
+		hideHover();
+		if (!_accuseMode)
+			setGameCursor(kCursorT, kColorRed);
+		break;
+
+	case kGadgetAccuse:
+		hideHover();
+		setGameCursor(kCursorA, kColorYellow);
+		break;
+
+	case kGadgetHelp:
+		hideHover();
+		if (!_accuseMode)
+			setGameCursor(kCursorHelp, kColorRed);
+		break;
+
 	case kGadgetMainQuit:
 		if (!_accuseMode)
 			setGameCursor(kCursorQ, kColorRed);
