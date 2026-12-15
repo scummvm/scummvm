@@ -32,8 +32,12 @@ bool Loader::loadScene(int sceneId) {
 	return GameLoader_loadScene(this, sceneId);
 }
 
-bool Loader::setScene(int sceneId, int entranceId) {
-	return GameLoader_setScene(this, sceneId, entranceId);
+bool Loader::setScene(int sceneId, int entranceId, bool fromSave) {
+	return GameLoader_setScene(this, sceneId, entranceId, fromSave);
+}
+
+MessageQueue *Loader::entranceQueue(Scene *scene, const Entrance &entrance, bool fromSave) {
+	return scene->findMessageQueue(static_cast<uint16>(entrance._queueId));
 }
 
 bool Loader::preloadScene(int sceneId, int entranceId) {

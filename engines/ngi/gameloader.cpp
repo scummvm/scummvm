@@ -184,7 +184,7 @@ bool GameLoader::loadScene(int sceneId) {
 	return false;
 }
 
-bool GameLoader::setScene(int sceneId, int entranceId) {
+bool GameLoader::setScene(int sceneId, int entranceId, bool fromSave) {
 	const bool xmlEntrances = g_ngi->usesXMLProject();
 	Scene *scene;
 	const Common::Array<Entrance> *entrances;
@@ -584,7 +584,8 @@ PicAniInfoList GameLoader::savePicAniInfos(Scene *sc, int flag1, int flag2) {
 	for (uint i = g_ngi->_gameVersion < 200408 ? 1 : 0; i < sc->_pictureObjects.size(); i++) {
 		PictureObject *obj = sc->_pictureObjects[i];
 
-		if (obj && ((obj->_flags & flag1) == flag1) && ((obj->_objectFlags & flag2) == flag2)) {
+		// GameLoader_savePicAniInfos (4410D0, 200601): every picture is saved, the masks are for the anis
+		if (obj && (g_ngi->usesEngine2006() || (((obj->_flags & flag1) == flag1) && ((obj->_objectFlags & flag2) == flag2)))) {
 			res.push_back(PicAniInfo());
 			obj->getPicAniInfo(res.back());
 		}

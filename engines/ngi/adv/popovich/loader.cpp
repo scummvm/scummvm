@@ -36,6 +36,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/adv/popovich/framework.h"
+#include "ngi/adv/popovich/overrides.h"
 
 namespace NGI {
 
@@ -385,7 +386,7 @@ bool GameLoader_unloadScene(GameLoader *loader, int sceneId) {
 }
 
 // GameLoader_setScene (446540)
-bool GameLoader_setScene(GameLoader *loader, int sceneId, int entranceId) {
+bool GameLoader_setScene(GameLoader *loader, int sceneId, int entranceId, bool fromSave) {
 	SceneTag *tag;
 	const int index = loader->getSceneTagBySceneId(sceneId, &tag);
 
@@ -445,7 +446,7 @@ bool GameLoader_setScene(GameLoader *loader, int sceneId, int entranceId) {
 	g_ngi->_currentScene = tag->_scene;
 
 	Scene *scene = g_ngi->_currentScene;
-	MessageQueue *queue = scene->findMessageQueue(static_cast<uint16>(entrance->_queueId));
+	MessageQueue *queue = static_cast<Loader *>(loader)->entranceQueue(scene, *entrance, fromSave);
 
 	if (queue) {
 		MessageQueue *copy = new MessageQueue(queue, 0, 0);
@@ -461,6 +462,8 @@ bool GameLoader_setScene(GameLoader *loader, int sceneId, int entranceId) {
 			command->_excFlags |= 3;
 			copy->addCommandToEnd(command);
 		}
+
+		static_cast<Loader *>(loader)->finishEntranceQueue(copy);
 
 		copy->setFlags(copy->getFlags() | 1);
 
@@ -553,6 +556,11 @@ bool GameLoader_updateContent(GameLoader *loader, int counterdiff) {
 		loader->_updateCounter++;
 		loader->_exCommand._cmd = kCmdMessage;
 		loader->_exCommand._messageNum = kMsgUpdate;
+
+		// GameLoader_updateContent (442970): the frame message carries the elapsed time
+		if (g_ngi->usesEngine2006())
+			loader->_exCommand._param = counterdiff;
+
 		loader->_exCommand._excFlags = 0;
 		loader->_exCommand.postMessage();
 	}

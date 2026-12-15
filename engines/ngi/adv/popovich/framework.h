@@ -302,7 +302,7 @@ bool GameLoader_loadSceneXml(GameLoader *loader, int sceneId); // 447280
 Scene *GameLoader_getOrLoadScene(GameLoader *loader, int sceneId); // 4473B0
 bool GameLoader_loadScene(GameLoader *loader, int sceneId); // 444D20
 bool GameLoader_unloadScene(GameLoader *loader, int sceneId); // 444C60
-bool GameLoader_setScene(GameLoader *loader, int sceneId, int entranceId); // 446540
+bool GameLoader_setScene(GameLoader *loader, int sceneId, int entranceId, bool fromSave = false); // 446540
 bool GameLoader_preloadScene(GameLoader *loader, int sceneId, int entranceId); // 445F00
 bool GameLoader_updateContent(GameLoader *loader, int counterdiff); // 4468D0
 bool GameLoader_saveScenePicAniInfos(GameLoader *loader, int sceneId); // 4453B0

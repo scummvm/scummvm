@@ -101,7 +101,7 @@ class GameLoader : public CObject {
 	Common::Error createControllers(Fullpipe::SplashScreenController *splash);
 	/** CGame::OnShow (FCE28), called by createControllers */
 	Common::Error onShow();
-	virtual bool setScene(int sceneId, int entranceId);
+	virtual bool setScene(int sceneId, int entranceId, bool fromSave = false);
 	virtual bool preloadScene(int sceneId, int entranceId);
 	virtual bool unloadScene(int sceneId);
 
@@ -140,6 +140,8 @@ class GameLoader : public CObject {
 	Common::String _gameName;
 	Command _exCommand;
 	int _updateCounter;
+	/** dobrynya +376: set when the entrance of the scene has no queue to run */
+	int _noEntranceQueue = 0;
 	int _preloadSceneId;
 	int _preloadEntranceId;
 };

@@ -36,7 +36,11 @@ namespace Popovich {
 class Loader : public GameLoader {
 public:
 	bool loadScene(int sceneId) override;
-	bool setScene(int sceneId, int entranceId) override;
+	bool setScene(int sceneId, int entranceId, bool fromSave = false) override;
+	/** GameLoader_setScene (446540): the queue that runs when the scene is entered */
+	virtual MessageQueue *entranceQueue(Scene *scene, const Entrance &entrance, bool fromSave);
+	/** The commands that the copy of the entrance queue gets at its end */
+	virtual void finishEntranceQueue(MessageQueue *copy) {}
 	bool preloadScene(int sceneId, int entranceId) override;
 	bool unloadScene(int sceneId) override;
 	bool updateContent(int counterdiff) override;

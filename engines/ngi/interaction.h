@@ -255,6 +255,8 @@ struct Entrance : public GameObject {
 	int32 _sceneId;
 	int32 _queueId;
 	int32 _heroId;
+	/** dobrynya +12 nIdFromSaveQueue: the queue that runs when the scene comes from a save */
+	int32 _fromSaveQueueId = 0;
 
 	Entrance();
 	Entrance(int32 sceneId, int32 id, int32 queueId, int32 heroId);
