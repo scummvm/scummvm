@@ -90,6 +90,20 @@ int sceneHandler_forwardOnly(Command *cmd);
 // sceneCursorCallback_default (412910): no cursor of the scene
 int sceneCursorCallback_default(int *cursor, int objectId, CObject *arg3);
 
+// The globals of the framework (addresses of the original)
+extern AniObject *g_dobAni; // 493C68: ANI_DOBRYNYA 377
+extern AniObject *g_eliAni; // 493C6C: ANI_ELISEI 378
+extern AniObject *g_heroAni; // 493C48
+extern Scene *g_inventoryScene; // 493C40
+extern Scene *g_loadingScene; // 493C44: SC_LDR 373
+extern int g_scrollSpeed; // 4915D8: 4, 6 after doSetScene
+extern bool g_inventoryEnabled; // 48FB48: the inventory and its hover cursor, off on the mini game scenes
+extern bool g_debugMenu; // 493C74: cheat GUBED, read by the main menu
+// The callbacks of the scene that doSetScene sets (493C54, 493C58, 493B04)
+extern int (*g_sceneCursorCallback)(int *cursor, int objectId, CObject *arg3);
+extern bool (*g_sceneEnterCallback)(Scene *scene, GameVar *var);
+extern void (*g_sceneFrameCallback)();
+
 // The scene picker of the authors, SC_DBGMENU 371: one button per scene of the game
 class DbgMenu : public Popovich::UiScreen {
 public:
@@ -99,6 +113,14 @@ public:
 	// dbgMenu_handleMessage (4212F0)
 	bool handleMessage(Command *cmd) override;
 };
+
+// The game (403480 to 403D10)
+int game_cursorCallback(int *cursor, int objectId, CObject *arg3);
+void game_openMenu();
+void cheat_typeKey(char key);
+int game_messageHandler(Command *cmd);
+// updateCursorCommon (406230): the cursor, the object and its id under the pointer
+void updateCursorCommon();
 
 // The menus and dialogs
 // menu_ctor (421450): the flag is 1 on the scenes 314 326 335 337 347 363 365

@@ -291,6 +291,7 @@ MODULE_OBJS = \
 	adv/dobrynya/scenes.o \
 	adv/dobrynya/standins.o \
 	adv/dobrynya/debugmenu.o \
+	adv/dobrynya/game.o \
 	adv/dobrynya/inventory.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
