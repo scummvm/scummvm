@@ -61,14 +61,14 @@ void GfxManager::showCel(const Cel &cel, int transition) {
 		// A full-screen picture covers everything saved so far
 		clearSavedAreas();
 	} else if (!r.isEmpty()) {
-		// Replace any previous save for this cel
-		for (uint i = 0; i < _savedAreas.size(); ++i) {
-			if (_savedAreas[i]->_cel == &cel) {
-				_savedAreas[i]->_pixels.free();
-				delete _savedAreas[i];
-				_savedAreas.remove_at(i);
-				break;
-			}
+		// A cel shown again before being hidden keeps its first save: saving
+		// now would capture the cel itself
+		bool saved = false;
+		for (uint i = 0; i < _savedAreas.size() && !saved; ++i)
+			saved = _savedAreas[i]->_cel == &cel;
+		if (saved) {
+			drawCel(cel, transition);
+			return;
 		}
 
 		SavedArea *area = new SavedArea();
