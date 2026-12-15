@@ -31,6 +31,10 @@ namespace NGI {
 
 namespace Dobrynya {
 
+GameLoader *Module::createGameLoader() {
+	return new Loader();
+}
+
 InteractionController *Module::createInteractionController() {
 	return new Interactions();
 }

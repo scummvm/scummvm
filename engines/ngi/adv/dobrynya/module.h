@@ -38,6 +38,7 @@ public:
 	bool doSetScene(const Entrance &entrance) override;
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
+	GameLoader *createGameLoader() override;
 	InteractionController *createInteractionController() override;
 	MctlCompound *createMctlCompound() override;
 	bool loadGameData(int scene) override;

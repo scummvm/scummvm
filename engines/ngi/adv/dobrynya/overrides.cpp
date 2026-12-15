@@ -28,6 +28,45 @@ namespace NGI {
 
 namespace Dobrynya {
 
+// GameLoader_setScene (442560): the queue of a scene that comes from a save goes first
+MessageQueue *Loader::entranceQueue(Scene *scene, const Entrance &entrance, bool fromSave) {
+	MessageQueue *queue = nullptr;
+
+	if (fromSave && static_cast<uint16>(entrance._fromSaveQueueId)) {
+		queue = scene->findMessageQueue(static_cast<uint16>(entrance._fromSaveQueueId));
+		_noEntranceQueue = 1;
+	}
+
+	if (!queue) {
+		queue = scene->findMessageQueue(static_cast<uint16>(entrance._queueId));
+		_noEntranceQueue = queue ? 0 : 1;
+	}
+
+	return queue;
+}
+
+// GameLoader_setScene (442560): the message 50 tells that the entrance queue is over
+void Loader::finishEntranceQueue(MessageQueue *copy) {
+	Command *done = new Command();
+
+	done->_cmd = kCmdMessage;
+	done->_messageNum = 50;
+	done->_excFlags |= 3;
+	copy->addCommandToEnd(done);
+}
+
+void Loader::createSceneFromXml(GameVar *node) {
+	Dobrynya::Scene_loadXmlNode(this, node);
+}
+
+void Loader::loadInteractionsXml(GameVar *node) {
+	Dobrynya::InteractionController_loadXml(node, _interactionController);
+}
+
+void Loader::loadInventoryXml(GameVar *node) {
+	Dobrynya::Inventory_loadXml(node, &_inventory);
+}
+
 bool Interactions::handleInteraction(AniObject *subj, VisibleObject *obj, int invId) {
 	return Dobrynya::InteractionController_handleInteraction(this, subj, obj, invId) != 0;
 }

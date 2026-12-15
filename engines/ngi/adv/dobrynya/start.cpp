@@ -150,7 +150,7 @@ bool load(int boot) {
 	Popovich::initSound();
 	Popovich::initTiming();
 
-	e->_gameLoader.reset(new GameLoader());
+	e->_gameLoader.reset(e->_game->createGameLoader());
 
 	if (!Popovich::GameLoader_loadXml(e->_gameLoader.get(), e->getGameFile()))
 		return false;

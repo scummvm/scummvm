@@ -306,6 +306,7 @@ MODULE_OBJS = \
 	adv/dobrynya/interact.o \
 	adv/dobrynya/perspective.o \
 	adv/dobrynya/queue.o \
+	adv/dobrynya/xmlload.o \
 	aw/lostpilots/framework.o \
 	aw/lostpilots/module.o \
 	aw/lostpilots/core.o \

@@ -39,9 +39,11 @@ class AniObject;
 class BaseModalObject;
 class CObject;
 class Command;
+class GameLoader;
 class GameVar;
 class Interact;
 class InteractionController;
+class Inventory2;
 class MctlCompound;
 class MessageQueue;
 class Scene;
@@ -340,6 +342,15 @@ int InteractionController_handleInteraction(InteractionController *controller, A
 // MctlCompound_startMove (449C90, vtable +44) and MctlCompound_makeQueue (44A150, +48)
 MessageQueue *MctlCompound_startMove(MctlCompound *compound, AniObject *ani, float x, float y, int fuzzyMatch, int staticsId);
 MessageQueue *MctlCompound_makeQueue(MctlCompound *compound, AniObject *ani, float x, float y, int fuzzyMatch, int staticsId);
+
+// xmlload.cpp: the loaders of the project and scene nodes of dobrynya
+// Entrance_loadXml (455670), MctlCompound_createFromXml (455900), Scene_loadXmlNode (455E40)
+void Entrance_loadXml(Entrance &entrance, GameVar *node);
+MctlCompound *MctlCompound_createFromXml(GameVar *node);
+void Scene_loadXmlNode(GameLoader *loader, GameVar *node);
+// InteractionController_loadXml (4561A0), Inventory_loadXml (456360)
+void InteractionController_loadXml(GameVar *node, InteractionController *controller);
+void Inventory_loadXml(GameVar *node, Inventory2 *inventory);
 
 } // End of namespace Dobrynya
 

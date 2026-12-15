@@ -297,6 +297,8 @@ Texture *Repository_getTexture(CRepository *repo, int id);
 Texture *findTextureById(int id);
 // Scene_ctorFromXml (4256F0): the NGI scene of a repository file
 Popovich::PopScene *Scene_ctorFromXml(GameVar *node);
+// MessageQueue_ctorFromXml (4189E0): the queue of a QUEUE node
+MessageQueue *queueFromXml(GameVar *node);
 
 // CScene: the children array (+596), the id of the repository (+680)
 CGameObject *Scene_getChildById(CScene *scene, int id);

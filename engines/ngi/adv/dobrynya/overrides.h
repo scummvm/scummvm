@@ -31,6 +31,15 @@ namespace Dobrynya {
 
 // The classes of the engine with the code of Dobrynya in place of the one of Popovich
 
+class Loader : public Popovich::Loader {
+public:
+	MessageQueue *entranceQueue(Scene *scene, const Entrance &entrance, bool fromSave) override;
+	void finishEntranceQueue(MessageQueue *copy) override;
+	void createSceneFromXml(GameVar *node) override;
+	void loadInteractionsXml(GameVar *node) override;
+	void loadInventoryXml(GameVar *node) override;
+};
+
 class Interactions : public Popovich::Interactions {
 public:
 	bool handleInteraction(AniObject *subj, VisibleObject *obj, int invId) override;

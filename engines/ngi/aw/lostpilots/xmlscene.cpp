@@ -230,7 +230,7 @@ AniObject *aniFromXml(GameVar *node, int sceneId) {
 } // End of anonymous namespace
 
 // MessageQueue_ctorFromXml (4189E0): a command with sObject is a CObjstateCommand
-static MessageQueue *queueFromXml(GameVar *node) {
+MessageQueue *queueFromXml(GameVar *node) {
 	MessageQueue *queue = new MessageQueue();
 
 	queue->_title = varText(node, "title");
