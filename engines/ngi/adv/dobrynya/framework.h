@@ -89,6 +89,24 @@ int sceneHandler_forwardOnly(Command *cmd);
 // sceneCursorCallback_default (412910): no cursor of the scene
 int sceneCursorCallback_default(int *cursor, int objectId, CObject *arg3);
 
+// The menus and dialogs
+// menu_ctor (421450): the flag is 1 on the scenes 314 326 335 337 347 363 365
+BaseModalObject *menu_ctor(int flag, int arg);
+// the dialogs that game_onEndModal chains: credits_ctor (422B50), yesNoDlg_ctor (4226D0),
+// options_ctor (421F50), slotScreen_ctor (421A50)
+BaseModalObject *credits_ctor();
+BaseModalObject *yesNoDlg_ctor(int sceneId, int yesId, int noId);
+BaseModalObject *options_ctor();
+BaseModalObject *slotScreen_ctor(int mode);
+// modalObject_ctor (422D90), modalObject_init (422DD0): the picture of an information card
+BaseModalObject *modalObject_ctor(int pictureId, int arg);
+bool modalObject_init(BaseModalObject *modal);
+// CObject::IsKindOf of the menu class (RuntimeClass 483280)
+bool menu_isKindOf(BaseModalObject *modal);
+// scene370_initScene (420200), mainmenu_drawBackground (4201D0): the scene of the main menu
+void scene370_initScene();
+void mainmenu_drawBackground();
+
 // rand_range (4128D0): called as (low, high), the result is in about (low, high]
 int rand_range(int a1, int a2);
 // round_float (4504C0): rounds half down
