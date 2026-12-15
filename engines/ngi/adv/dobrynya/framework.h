@@ -23,13 +23,14 @@
 #define NGI_DOBRYNYA_FRAMEWORK_H
 
 #include "common/array.h"
+#include "common/rect.h"
 #include "common/scummsys.h"
+#include "common/str.h"
 
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/popovich/ui.h"
 
 // Code of dobrynya.exe; names are those of its IDB
-#include "common/str.h"
 
 namespace NGI {
 
@@ -183,6 +184,19 @@ using Popovich::settings_setShowSubtitles;
 using Popovich::storeVolumeToRegistry;
 using Popovich::saveGame;
 using Popovich::loadGame;
+
+// geometry.cpp: small helpers of the scene code
+// isPointOnScreen (405D30): the point lies strictly inside the window rectangle
+bool isPointOnScreen(int x, int y);
+// logicVar_isState (408210), logicVar_setState (408240)
+bool logicVar_isState(const char *name, const char *state);
+void logicVar_setState(const char *name, const char *state);
+// ani_getCenterRect (408CB0): the rectangle of the size of the ani around its position
+Common::Rect ani_getCenterRect(AniObject *ani);
+// segmentsIntersect (4097F0): the segments (x1, y1)-(x2, y2) and (x3, y3)-(x4, y4) cross
+bool segmentsIntersect(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4);
+// geom_angleAt (418DF0): the angle at the vertex (x2, y2) between (x1, y1) and (x3, y3)
+double geom_angleAt(int x1, int y1, int x2, int y2, int x3, int y3);
 
 } // End of namespace Dobrynya
 
