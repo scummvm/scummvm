@@ -233,6 +233,23 @@ public:
 	bool initPicture();
 };
 
+// CYesNoDialog (4833D0, 0x38 bytes): the confirmation with the serpent animation
+class YesNoDialog : public UiScreen {
+public:
+	/** +40, +44: the message ids of the buttons yes and no */
+	int _yesId;
+	int _noId;
+	/** +48: bit 0 the no button is under the cursor, bit 1 the yes button */
+	int _hover;
+	/** +52: ANI_SC_EXITMENU_ZMEI */
+	AniObject *_serpent;
+
+	YesNoDialog(int sceneId, int yesId, int noId);
+
+	bool handleMessage(Command *cmd) override;
+	bool init(int counterdiff) override;
+};
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
