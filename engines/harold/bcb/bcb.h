@@ -31,6 +31,8 @@
 #include "common/str-enc.h"
 #include "common/ustr.h"
 #include "engines/engine.h"
+#include "harold/bcb/captions.h"
+#include "harold/bcb/text_renderer.h"
 #include "harold/bcb/translation.h"
 #include "harold/bcb/ui.h"
 #include "harold/detection.h"
@@ -167,13 +169,15 @@ private:
 	uint32 stateDword(uint byteOffset) const;
 	bool processPendingMovieRequest();
 	void loadTimedCaptionRecord(int movieId);
+	void initializeSubtitleSearchPaths();
+	bool loadSrtCaptions(SrtCaptions &captions, int movieId, int discNumber) const;
 	void loadNextTimedCaptionText();
 	bool readTimedCaptionLine(Common::String &line);
 	const byte *findAllBinRecordData(const Common::String &recordName, uint32 &recordSize) const;
 	bool drawTimedVideoTextOverlay();
 	void restoreActiveCaptionBackingRect();
-	Common::Rect getCaptionBackingRect(const Common::String &sjisText, const Common::U32String &unicodeText, const Common::Rect &nativeRect) const;
-	void drawCaptionTextBlock(const Common::String &sjisText, const Common::U32String &unicodeText, const Common::Rect &rect, uint32 color);
+	Common::Rect drawCaption(Graphics::ManagedSurface &target, const Common::String &sjis, const Common::U32String &text, const Common::Rect &rect, bool srt, bool shadow);
+	void drawSjisCaption(Graphics::Surface &surface, const Common::String &sjisText, const Common::Rect &rect, uint32 color);
 	void restoreCaptionBackingRect(const Common::Rect &rect);
 	Common::Point getActiveMoviePosition() const;
 	bool shouldDrawMovieControlStrip() const;
@@ -249,6 +253,12 @@ private:
 	Common::Array<byte> _locationTimingData;
 	Common::Array<byte> _allBinData;
 	Common::Array<byte> _timedCaptionRecordData;
+	SrtCaptions _movieSrt;
+	bool _movieSrtLoaded = false;
+	Common::String _subtitleLanguage;
+	bool _allowNativeCaptions = true;
+	Common::SearchSet _standaloneSubtitleSources;
+	CaptionRenderer _captionRenderer;
 	Common::Array<Common::Array<Common::U32String>> _sceneChoiceText;
 	Common::CodePage _executableTextEncoding = Common::kWindows932;
 	Common::String _sceneChoiceMoveTextSjis;
@@ -268,6 +278,10 @@ private:
 	bool _selectedTextLanguagePackageAvailable = false;
 	Graphics::FontSJIS *_sjisFont = nullptr;
 	const Graphics::Font *_captionTextFont = nullptr;
+	const Graphics::Font *_captionHighResFont = nullptr;
+	const Graphics::Font *_subtitleFont = nullptr;
+	const Graphics::Font *_subtitleHighResFont = nullptr;
+	bool _useLiberationSansForSrt = false;
 	const Graphics::Font *_gameOverTextFont = nullptr;
 	const Graphics::Font *_ownerDrawUiTextFont = nullptr;
 	Video::AVIDecoder *_menuBackgroundVideo = nullptr;

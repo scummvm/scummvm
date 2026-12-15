@@ -28,8 +28,10 @@
 #include "common/ustr.h"
 #include "graphics/pixelformat.h"
 
+#include "graphics/managed_surface.h"
+
 namespace Graphics {
-struct Surface;
+class Font;
 }
 
 namespace BCB {
@@ -52,6 +54,25 @@ private:
 Graphics::Surface *downscaleRgbaLayerBicubic(const Graphics::Surface &source, int width, int height);
 Graphics::Surface *downscaleRgbaLayerLanczos(const Graphics::Surface &source, int width, int height);
 void alphaCompositeRgbaLayer(Graphics::Surface &target, const Graphics::Surface &layer);
+
+struct ResampleAxis {
+	Common::Array<int> bounds;
+	Common::Array<int> coefficients;
+	int kernelSize = 0;
+
+	void init(int inputSize, int outputSize, bool lanczos);
+};
+
+class CaptionRenderer {
+public:
+	void draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow);
+
+private:
+	Graphics::ManagedSurface _layer;
+	Graphics::ManagedSurface _scaled;
+	Graphics::ManagedSurface _temp;
+	ResampleAxis _horizontal, _vertical;
+};
 
 } // End of namespace BCB
 

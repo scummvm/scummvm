@@ -20,6 +20,11 @@
  */
 
 #include "common/algorithm.h"
+#include "common/config-manager.h"
+#include "common/language.h"
+#include "common/ptr.h"
+#include "common/stream.h"
+#include "common/substream.h"
 #include "common/system.h"
 #include "graphics/font.h"
 #include "graphics/screen.h"
@@ -35,8 +40,122 @@ namespace BCB {
 static const StaticRect kTitleCaptionTextRect = {120, 312, 520, 352};
 static const StaticRect kTitleCaptionBackingRect = {120, 312, 520, 362};
 static const StaticRect kMainSceneCaptionTextRect = {48, 260, 384, 300};
-static const StaticRect kMainSceneCaptionShadowRect = {50, 262, 384, 300};
 static const StaticRect kMapSubmodeCaptionTextRect = {152, 268, 488, 308};
+
+
+void BCBEngine::initializeSubtitleSearchPaths() {
+	_subtitleLanguage = ConfMan.get("bcb_text_language");
+	_allowNativeCaptions = _subtitleLanguage.empty();
+	if (_allowNativeCaptions)
+		_subtitleLanguage = Common::getLanguageCode(_gameDescription->desc.language);
+	if (_subtitleLanguage == "us")
+		_subtitleLanguage = "en";
+	if (_subtitleLanguage.empty())
+		return;
+
+	if (!_textTranslation.packageArchive)
+		addTranslationDirectories(_standaloneSubtitleSources, Common::FSNode(ConfMan.getPath("path")), _subtitleLanguage);
+}
+
+bool BCBEngine::loadSrtCaptions(SrtCaptions &captions, int movieId, int discNumber) const {
+	if (_subtitleLanguage.empty()) {
+		captions.clear();
+		return false;
+	}
+
+	const Common::SearchSet &sources = _textTranslation.packageArchive ? *_textTranslation.packageArchive : _standaloneSubtitleSources;
+	const Common::String movie = Common::String::format("mov%04d.avi.srt", movieId);
+	const Common::String names[] = {
+		Common::String::format("bcb%d/movie/%s", discNumber, movie.c_str()),
+		"movie_" + movie, movie
+	};
+	const char *const roots[] = {kExtraTranslationDirectory, kGameTranslationDirectory, kTranslationArchive};
+	for (const char *root : roots) {
+		const Common::Archive *archive = sources.getArchive(root);
+		if (!archive)
+			continue;
+		const Common::String prefix = root == kTranslationArchive ? "subtitles/" + _subtitleLanguage + "/" : Common::String("subtitles/");
+		for (const auto &name : names) {
+			const Common::Path path(prefix + name, '/');
+			Common::ScopedPtr<Common::SeekableReadStream> stream(archive->createReadStreamForMember(path));
+			if (stream) {
+				debugC(1, kBCBDebugGeneral, "Loading SRT %s from %s", path.toString().c_str(), root);
+				return captions.load(*stream, path);
+			}
+		}
+	}
+	captions.clear();
+	return false;
+}
+
+// SRTParser exposes the selected text but not its timing. Collect boundaries
+// during the same read, leaving selection of overlapping cues to the parser.
+class SrtTimingStream : public Common::SeekableSubReadStream {
+public:
+	SrtTimingStream(Common::SeekableReadStream &stream, Common::Array<uint32> &boundaries)
+		: Common::SeekableSubReadStream(&stream, 0, stream.size()), _boundaries(boundaries) {}
+
+	using Common::SeekableSubReadStream::readLine;
+	Common::String readLine(bool handleCR = true) override {
+		Common::String line = Common::SeekableSubReadStream::readLine(handleCR);
+		if (line.size() >= 29 && line[2] == ':' && line[5] == ':') {
+			const char *separator = strchr(line.c_str(), '>');
+			if (separator) {
+				addBoundary(line.c_str());
+				addBoundary(separator + 1);
+			}
+		}
+		return line;
+	}
+
+private:
+	void addBoundary(const char *time) {
+		uint h, m, s, ms;
+		if (sscanf(time, "%2u:%2u:%2u,%3u", &h, &m, &s, &ms) == 4)
+			_boundaries.push_back(((h * 60 + m) * 60 + s) * 1000 + ms);
+	}
+
+	Common::Array<uint32> &_boundaries;
+};
+
+void SrtCaptions::clear() {
+	_active = nullptr;
+	_nextBoundary = 0;
+	_boundaries.clear();
+	_parser.cleanup();
+}
+
+bool SrtCaptions::load(Common::SeekableReadStream &stream, const Common::Path &path) {
+	_active = nullptr;
+	_nextBoundary = 0;
+	_boundaries.clear();
+	SrtTimingStream indexed(stream, _boundaries);
+	if (!_parser.parseStream(indexed, path))
+		return false;
+	Common::sort(_boundaries.begin(), _boundaries.end());
+	return true;
+}
+
+bool SrtCaptions::update(uint32 timestamp, Common::U32String &text) {
+	if (_nextBoundary && timestamp < _boundaries[_nextBoundary - 1]) {
+		_nextBoundary = Common::upperBound(_boundaries.begin(), _boundaries.end(), timestamp) - _boundaries.begin();
+	} else {
+		if (_nextBoundary == _boundaries.size() || timestamp < _boundaries[_nextBoundary])
+			return false;
+		while (_nextBoundary < _boundaries.size() && timestamp >= _boundaries[_nextBoundary])
+			++_nextBoundary;
+	}
+
+	const auto *parts = _parser.getSubtitleParts(timestamp);
+	if (parts == _active)
+		return false;
+	_active = parts;
+	text.clear();
+	if (parts)
+		for (const auto &part : *parts)
+			text += Common::U32String(part.text, Common::kUtf8);
+	return true;
+}
 
 static uint32 readUint32BE(const byte *data) {
 	return ((uint32)data[0] << 24) | ((uint32)data[1] << 16) | ((uint32)data[2] << 8) | data[3];
@@ -77,6 +196,13 @@ const byte *BCBEngine::findAllBinRecordData(const Common::String &recordName, ui
 void BCBEngine::loadTimedCaptionRecord(int movieId) {
 	_timedCaptionRecordData.clear();
 	_timedCaptionCursorOffset = 0;
+	_movieSrtLoaded = loadSrtCaptions(_movieSrt, movieId, _activeMediaDiscNumber);
+	if (_movieSrtLoaded)
+		return;
+	if (!_allowNativeCaptions) {
+		loadNextTimedCaptionText();
+		return;
+	}
 
 	uint32 recordSize = 0;
 	const Common::String recordName = Common::String::format("MES%04d.TXT", movieId);
@@ -210,117 +336,105 @@ void BCBEngine::restoreCaptionBackingRect(const Common::Rect &rect) {
 		_screen->copyRectToSurface(backing->getBasePtr(rect.left, rect.top), backing->pitch, rect.left, rect.top, rect.width(), rect.height());
 }
 
-Common::Rect BCBEngine::getCaptionBackingRect(const Common::String &sjisText, const Common::U32String &unicodeText, const Common::Rect &nativeRect) const {
-	int lineCount = 1;
-	int fontHeight = nativeRect.height();
+void BCBEngine::drawSjisCaption(Graphics::Surface &surface, const Common::String &sjisText, const Common::Rect &rect, uint32 color) {
+	int y = rect.top;
+	for (uint lineStart = 0; lineStart <= sjisText.size() && y < rect.bottom;) {
+		uint lineEnd = lineStart;
+		while (lineEnd < sjisText.size() && sjisText[lineEnd] != '\n')
+			++lineEnd;
 
-	if (_captionTextFont) {
-		lineCount = 0;
-		for (uint i = 0; i <= unicodeText.size(); ++i) {
-			if (i == unicodeText.size() || unicodeText[i] == U'\n')
-				++lineCount;
+		Common::Array<uint16> chars;
+		int textWidth = 0;
+		for (uint charOffset = lineStart; charOffset < lineEnd;) {
+			const byte firstByte = (byte)sjisText[charOffset++];
+			uint16 sjisChar = firstByte;
+			if (((firstByte >= 0x81 && firstByte <= 0x9f) || (firstByte >= 0xe0 && firstByte <= 0xef)) && charOffset < lineEnd)
+				sjisChar |= (uint16)((byte)sjisText[charOffset++]) << 8;
+			chars.push_back(sjisChar);
+			textWidth += _sjisFont->getCharWidth(sjisChar);
 		}
-		fontHeight = _captionTextFont->getFontHeight();
-	} else if (_sjisFont) {
-		lineCount = 0;
-		for (uint i = 0; i <= sjisText.size(); ++i) {
-			if (i == sjisText.size() || sjisText[i] == '\n')
-				++lineCount;
+
+		int lineX = rect.left + MAX<int>((rect.width() - textWidth) / 2, 0);
+		for (uint i = 0; i < chars.size(); ++i) {
+			if (lineX >= rect.right)
+				break;
+			_sjisFont->drawChar(surface, chars[i], lineX, y, color, 0);
+			lineX += _sjisFont->getCharWidth(chars[i]);
 		}
-		fontHeight = _sjisFont->getFontHeight();
+
+		y += MAX<int>(_sjisFont->getFontHeight() - 2, 1);
+		lineStart = lineEnd + 1;
 	}
-
-	Common::Rect backingRect = nativeRect;
-	backingRect.bottom = MAX<int>(backingRect.bottom, nativeRect.top + MAX<int>(lineCount, 1) * fontHeight);
-	backingRect.clip(Common::Rect(0, 0, 640, 480));
-	return backingRect;
 }
 
-static Common::U32String makeU32Substring(const Common::U32String &text, uint start, uint end) {
-	return Common::U32String(text.c_str() + start, end - start);
-}
+Common::Rect BCBEngine::drawCaption(Graphics::ManagedSurface &target, const Common::String &sjis, const Common::U32String &text,
+                                     const Common::Rect &rect, bool srt, bool shadow) {
+	const bool useSubtitleFont = srt && _useLiberationSansForSrt;
+	const Graphics::Font *font = useSubtitleFont ? _subtitleFont : _captionTextFont;
+	const Graphics::Font *large = useSubtitleFont ? _subtitleHighResFont : _captionHighResFont;
+	if (!font && !_sjisFont)
+		return Common::Rect();
 
-void BCBEngine::drawCaptionTextBlock(const Common::String &sjisText, const Common::U32String &unicodeText, const Common::Rect &rect, uint32 color) {
-	if (!_captionTextFont && !_sjisFont)
-		return;
-
-	Graphics::Surface *screen = _screen->surfacePtr();
-	if (!screen)
-		return;
-
-	if (_captionTextFont) {
-		int y = rect.top;
-		for (uint lineStart = 0; lineStart <= unicodeText.size() && y < rect.bottom;) {
-			uint lineEnd = lineStart;
-			while (lineEnd < unicodeText.size() && unicodeText[lineEnd] != U'\n')
-				++lineEnd;
-
-			_captionTextFont->drawString(screen, makeU32Substring(unicodeText, lineStart, lineEnd), rect.left, y, rect.width(), color, Graphics::kTextAlignCenter);
-			y += _captionTextFont->getFontHeight();
-			lineStart = lineEnd + 1;
-		}
+	Graphics::Surface screen = target.surfacePtr()->getSubArea(rect);
+	if (font && large) {
+		_captionRenderer.draw(screen, text, *font, *large, shadow);
 	} else {
-		int y = rect.top;
-		for (uint lineStart = 0; lineStart <= sjisText.size() && y < rect.bottom;) {
-			uint lineEnd = lineStart;
-			while (lineEnd < sjisText.size() && sjisText[lineEnd] != '\n')
-				++lineEnd;
-
-			Common::Array<uint16> chars;
-			int textWidth = 0;
-			for (uint charOffset = lineStart; charOffset < lineEnd;) {
-				const byte firstByte = (byte)sjisText[charOffset++];
-				uint16 sjisChar = firstByte;
-				if (((firstByte >= 0x81 && firstByte <= 0x9f) || (firstByte >= 0xe0 && firstByte <= 0xef)) && charOffset < lineEnd)
-					sjisChar |= (uint16)((byte)sjisText[charOffset++]) << 8;
-				chars.push_back(sjisChar);
-				textWidth += _sjisFont->getCharWidth(sjisChar);
+		const uint32 white = screen.format.RGBToColor(255, 255, 255);
+		const uint32 black = screen.format.RGBToColor(0, 0, 0);
+		if (font) {
+			int y = 0;
+			for (uint start = 0; start <= text.size() && y < screen.h;) {
+				uint end = start;
+				while (end < text.size() && text[end] != '\n')
+					++end;
+				const Common::U32String line(text.c_str() + start, end - start);
+				if (shadow)
+					font->drawString(&screen, line, 2, y + 2, screen.w - 2, black, Graphics::kTextAlignCenter);
+				font->drawString(&screen, line, 0, y, screen.w, white, Graphics::kTextAlignCenter);
+				start = end + 1;
+				y += MAX<int>(font->getFontHeight() - 2, 1);
 			}
-
-			int lineX = rect.left + MAX<int>((rect.width() - textWidth) / 2, 0);
-			for (uint i = 0; i < chars.size(); ++i) {
-				if (lineX >= rect.right)
-					break;
-				_sjisFont->drawChar(*screen, chars[i], lineX, y, color, 0);
-				lineX += _sjisFont->getCharWidth(chars[i]);
-			}
-
-			y += _sjisFont->getFontHeight();
-			lineStart = lineEnd + 1;
+		} else {
+			const Common::String bytes = sjis.empty() ? text.encode(Common::kWindows932) : sjis;
+			if (shadow)
+				drawSjisCaption(screen, bytes, Common::Rect(2, 2, screen.w, screen.h), black);
+			drawSjisCaption(screen, bytes, Common::Rect(screen.w, screen.h), white);
 		}
 	}
-
-	_screen->addDirtyRect(getCaptionBackingRect(sjisText, unicodeText, rect));
+	target.addDirtyRect(rect);
+	return rect;
 }
 
 bool BCBEngine::drawTimedVideoTextOverlay() {
-	if (!_activeMovieVideo || _nextTimedCaptionThreshold == 99999 || _activeMovieVideo->getCurFrame() < _nextTimedCaptionThreshold)
+	if (!_activeMovieVideo)
 		return false;
-
-	const Graphics::PixelFormat format = g_system->getScreenFormat();
-	const uint32 white = format.RGBToColor(255, 255, 255);
-	const uint32 black = format.RGBToColor(0, 0, 0);
+	if (_movieSrtLoaded) {
+		if (!_movieSrt.update(_activeMovieVideo->getTime(), _timedCaptionText))
+			return false;
+		_timedCaptionTextSjis.clear();
+	} else if (_nextTimedCaptionThreshold == 99999 || _activeMovieVideo->getCurFrame() < _nextTimedCaptionThreshold) {
+		return false;
+	}
 
 	restoreActiveCaptionBackingRect();
-	if (_timedCaptionTextSjis.empty() || _timedCaptionText.empty()) {
+	if (!_timedCaptionText.empty()) {
+		Common::Rect rect;
+		const bool shadow = _currentDisplayState == 1 || _currentDisplayState == 7;
+		if (_currentDisplayState == 0)
+			rect = kTitleCaptionTextRect;
+		else if (shadow)
+			rect = kMainSceneCaptionTextRect;
+		else if (_currentDisplayState == 8)
+			rect = kMapSubmodeCaptionTextRect;
+		if (!rect.isEmpty()) {
+			_activeCaptionBackingRect = drawCaption(*_screen, _timedCaptionTextSjis, _timedCaptionText, rect, _movieSrtLoaded, shadow);
+			if (_currentDisplayState == 0)
+				_activeCaptionBackingRect.extend(kTitleCaptionBackingRect);
+		}
+	}
+
+	if (!_movieSrtLoaded)
 		loadNextTimedCaptionText();
-		return true;
-	}
-
-	if (_currentDisplayState == 0) {
-		_activeCaptionBackingRect = getCaptionBackingRect(_timedCaptionTextSjis, _timedCaptionText, kTitleCaptionBackingRect);
-		drawCaptionTextBlock(_timedCaptionTextSjis, _timedCaptionText, kTitleCaptionTextRect, white);
-	} else if (_currentDisplayState == 1 || _currentDisplayState == 7) {
-		_activeCaptionBackingRect = getCaptionBackingRect(_timedCaptionTextSjis, _timedCaptionText, kMainSceneCaptionTextRect);
-		_activeCaptionBackingRect.extend(getCaptionBackingRect(_timedCaptionTextSjis, _timedCaptionText, kMainSceneCaptionShadowRect));
-		drawCaptionTextBlock(_timedCaptionTextSjis, _timedCaptionText, kMainSceneCaptionShadowRect, black);
-		drawCaptionTextBlock(_timedCaptionTextSjis, _timedCaptionText, kMainSceneCaptionTextRect, white);
-	} else if (_currentDisplayState == 8) {
-		_activeCaptionBackingRect = getCaptionBackingRect(_timedCaptionTextSjis, _timedCaptionText, kMapSubmodeCaptionTextRect);
-		drawCaptionTextBlock(_timedCaptionTextSjis, _timedCaptionText, kMapSubmodeCaptionTextRect, white);
-	}
-
-	loadNextTimedCaptionText();
 	return true;
 }
 

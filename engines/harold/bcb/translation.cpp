@@ -34,11 +34,12 @@
 #include "harold/bcb/translation.h"
 
 namespace BCB {
-namespace {
 
-Common::String getTranslationStringFileName(const Common::String &code) {
-	return Common::String::format("strings_%s.yml", code.c_str());
-}
+const char kExtraTranslationDirectory[] = "extra language translation";
+const char kGameTranslationDirectory[] = "game language translation";
+const char kTranslationArchive[] = "translation archive";
+
+namespace {
 
 bool getTranslationPackageCode(const Common::String &fileName, Common::String &code) {
 	static const char *const prefix = "bcb-translation-";
@@ -46,8 +47,6 @@ bool getTranslationPackageCode(const Common::String &fileName, Common::String &c
 
 	Common::String lowerFileName = fileName;
 	lowerFileName.toLowercase();
-	if (lowerFileName.hasPrefix("bcb_translation_"))
-		lowerFileName = Common::String(prefix) + lowerFileName.substr(strlen("bcb_translation_"));
 	if (!lowerFileName.hasPrefix(prefix) || !lowerFileName.hasSuffix(suffix))
 		return false;
 
@@ -61,12 +60,12 @@ Common::String getTranslationPackageDisplayName(const Common::String &code) {
 	return description ? Common::String(description) : code;
 }
 
-bool packageHasMatchingStrings(const Common::FSNode &packageNode, const Common::String &code) {
+bool packageHasStrings(const Common::FSNode &packageNode) {
 	Common::Archive *archive = Common::makeZipArchive(packageNode, false);
 	if (!archive)
 		return false;
 
-	const bool hasStrings = archive->hasFile(Common::Path(getTranslationStringFileName(code), '/'));
+	const bool hasStrings = archive->hasFile(Common::Path("strings.yml"));
 	delete archive;
 	return hasStrings;
 }
@@ -224,17 +223,16 @@ static TranslationPackageDefinition &findOrAddTranslation(Common::Array<Translat
 	return packages.back();
 }
 
-static void findLooseTranslations(const Common::FSNode &dir, Common::Array<TranslationPackageDefinition> &packages, const Common::String &directoryCode = Common::String()) {
+static void findLooseTranslations(const Common::FSNode &dir, Common::Array<TranslationPackageDefinition> &packages) {
 	Common::FSList children;
 	if (!dir.isDirectory() || !dir.getChildren(children, Common::FSNode::kListFilesOnly))
 		return;
 	for (const auto &child : children) {
-		Common::String name = child.getName();
-		name.toLowercase();
-		if (name.hasPrefix("strings_") && name.hasSuffix(".yml") && name.size() > 12) {
-			const Common::String code = name.substr(8, name.size() - 12);
-			if (directoryCode.empty() || code.equalsIgnoreCase(directoryCode))
-				findOrAddTranslation(packages, code);
+		if (child.getName().equalsIgnoreCase("strings.yml")) {
+			Common::String code = dir.getName();
+			code.toLowercase();
+			findOrAddTranslation(packages, code);
+			return;
 		}
 	}
 }
@@ -253,19 +251,18 @@ static void findTranslationSources(const Common::FSNode &root, Common::Array<Tra
 	if (root.isDirectory() && root.getChildren(children, Common::FSNode::kListFilesOnly)) {
 		for (const auto &child : children) {
 			Common::String code;
-			if (getTranslationPackageCode(child.getName(), code) && packageHasMatchingStrings(child, code)) {
+			if (getTranslationPackageCode(child.getName(), code) && packageHasStrings(child)) {
 				TranslationPackageDefinition &package = findOrAddTranslation(packages, code);
 				if (package.archivePath.empty())
 					package.archivePath = child.getPath();
 			}
 		}
 	}
-	const Common::FSNode dir = root.getChild("translation");
-	findLooseTranslations(dir, packages);
+	const Common::FSNode dir = root.getChild("translations").getChild("bcb");
 	children.clear();
 	if (dir.isDirectory() && dir.getChildren(children, Common::FSNode::kListDirectoriesOnly))
 		for (const auto &child : children)
-			findLooseTranslations(child, packages, child.getName());
+			findLooseTranslations(child, packages);
 }
 
 void listAvailableTranslationPackages(const Common::FSNode &gameDataDir, Common::Array<TranslationPackageDefinition> &packages, const Common::String &target) {
@@ -282,6 +279,23 @@ bool isTranslationPackageAvailable(const Common::FSNode &gameDataDir, const Comm
 		if (package.code.equalsIgnoreCase(code))
 			return true;
 	return false;
+}
+
+void addTranslationDirectories(Common::SearchSet &sources, const Common::FSNode &gameDataDir, const Common::String &code) {
+	const Common::FSNode looseDir = gameDataDir.getChild("translations").getChild("bcb");
+	if (looseDir.isDirectory()) {
+		const Common::FSNode languageDir = findLanguageDirectory(looseDir, code);
+		if (languageDir.isDirectory())
+			sources.addDirectory(kGameTranslationDirectory, languageDir, 1, 4);
+	}
+	if (ConfMan.hasKey("extrapath")) {
+		const Common::FSNode extraDir = Common::FSNode(ConfMan.getPath("extrapath")).getChild("translations").getChild("bcb");
+		if (extraDir.isDirectory()) {
+			const Common::FSNode languageDir = findLanguageDirectory(extraDir, code);
+			if (languageDir.isDirectory())
+				sources.addDirectory(kExtraTranslationDirectory, languageDir, 2, 4);
+		}
+	}
 }
 
 bool loadTranslationPackage(const Common::FSNode &gameDataDir, const Common::String &code, TextTranslationData &translation) {
@@ -305,26 +319,12 @@ bool loadTranslationPackage(const Common::FSNode &gameDataDir, const Common::Str
 	if (!archivePath.empty()) {
 		Common::Archive *archive = Common::makeZipArchive(Common::FSNode(archivePath), false);
 		if (archive)
-			sources->add("translation archive", archive, 0);
+			sources->add(kTranslationArchive, archive, 0);
 	}
-	const Common::FSNode looseDir = gameDataDir.getChild("translation");
-	if (looseDir.isDirectory()) {
-		sources->addDirectory("game translation", looseDir, 1, 3);
-		const Common::FSNode languageDir = findLanguageDirectory(looseDir, code);
-		if (languageDir.isDirectory())
-			sources->addDirectory("game language translation", languageDir, 2, 3);
-	}
-	if (ConfMan.hasKey("extrapath")) {
-		const Common::FSNode extraDir = Common::FSNode(ConfMan.getPath("extrapath")).getChild("translation");
-		if (extraDir.isDirectory()) {
-			sources->addDirectory("extra translation", extraDir, 3, 3);
-			const Common::FSNode languageDir = findLanguageDirectory(extraDir, code);
-			if (languageDir.isDirectory())
-				sources->addDirectory("extra language translation", languageDir, 4, 3);
-		}
-	}
+	addTranslationDirectories(*sources, gameDataDir, code);
 
-	if (!translation.strings.load(translation.packageArchive->createReadStreamForMember(Common::Path(getTranslationStringFileName(code), '/')))) {
+	Common::SeekableReadStream *strings = sources->createReadStreamForMember(Common::Path("strings.yml"));
+	if (!translation.strings.load(strings)) {
 		translation.clear();
 		return false;
 	}

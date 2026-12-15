@@ -164,6 +164,8 @@ void BCBEngine::stopActiveMovie() {
 	if (!_activeMovieVideo)
 		return;
 
+	if (!_activeCaptionBackingRect.isEmpty())
+		restoreActiveCaptionBackingRect();
 	_activeMovieVideo->stop();
 	delete _activeMovieVideo;
 	_activeMovieVideo = nullptr;

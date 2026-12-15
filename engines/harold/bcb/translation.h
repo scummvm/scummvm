@@ -30,6 +30,7 @@
 
 namespace Common {
 class Archive;
+class SearchSet;
 class FSNode;
 class SeekableReadStream;
 } // namespace Common
@@ -39,6 +40,10 @@ struct Surface;
 }
 
 namespace BCB {
+
+extern const char kExtraTranslationDirectory[];
+extern const char kGameTranslationDirectory[];
+extern const char kTranslationArchive[];
 
 class HighQualityTextRenderer;
 
@@ -71,9 +76,10 @@ public:
 
 	TextStringTable strings;
 	mutable Common::HashMap<Common::String, HighQualityTextRenderer *> imageFonts;
-	Common::Archive *packageArchive;
+	Common::SearchSet *packageArchive;
 };
 
+void addTranslationDirectories(Common::SearchSet &sources, const Common::FSNode &gameDataDir, const Common::String &code);
 Common::String makeTextStringKey(TextTranslationType type, uint primaryId, uint secondaryId);
 void listAvailableTranslationPackages(const Common::FSNode &gameDataDir, Common::Array<TranslationPackageDefinition> &packages, const Common::String &target = Common::String());
 bool isTranslationPackageAvailable(const Common::FSNode &gameDataDir, const Common::String &code);
