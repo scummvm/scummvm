@@ -178,8 +178,12 @@ void updateCursorCommon() {
 	bool freeCell = false;
 	MctlCompound *compound = getSc2MctlCompoundBySceneId(scene->_sceneId);
 
-	// guard: the original calls the compound without a test
-	Popovich::MctlGrid *grid = compound ? static_cast<Popovich::MctlGrid *>(Popovich::MctlCompound_getMotionController(compound, 0)) : nullptr;
+	// guard: the original calls the compound without a test; MctlCompound_getMotionController
+	// (44A6C0) returns null beyond the last child
+	Popovich::MctlGrid *grid = nullptr;
+
+	if (compound && compound->getNumChildren() > 0)
+		grid = static_cast<Popovich::MctlGrid *>(Popovich::MctlCompound_getMotionController(compound, 0));
 
 	if (grid) {
 		const Common::Point cell = grid->pointToCell(e->_mouseVirtX, e->_mouseVirtY);

@@ -225,7 +225,7 @@ RadioItem::RadioItem(Scene *scene, int picId) {
 
 	// the texture is loaded first (MemoryObject vt+32)
 	if (source->_picture)
-		source->_picture->loadIfNeeded();
+		source->_picture->getPixelData();
 
 	_pic = new PictureObject(source);
 	_pic->setFlags(4);

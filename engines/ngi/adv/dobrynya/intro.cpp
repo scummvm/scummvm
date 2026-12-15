@@ -49,7 +49,10 @@ public:
 
 // ModalVideoPlayer_dtorBody (4245B0)
 IntroVideo::~IntroVideo() {
-	playVideo(dynamic_cast<ModalVideoPlayer *>(_parentObj), _nextFile);
+	ModalVideoPlayer *player = dynamic_cast<ModalVideoPlayer *>(_parentObj);
+
+	if (player)
+		playVideo(player, _nextFile);
 }
 
 } // End of anonymous namespace

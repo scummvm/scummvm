@@ -31,8 +31,6 @@
 // Code of dobrynya.exe; names are those of its IDB
 #include "common/str.h"
 
-// Code of dobrynya.exe; names are those of its IDB
-
 namespace NGI {
 
 class AniObject;
