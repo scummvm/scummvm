@@ -158,6 +158,22 @@ bool menu_isKindOf(BaseModalObject *modal);
 void scene370_initScene();
 void mainmenu_drawBackground();
 
+// The message handlers (43F3B0, 43A070, 43A9E0): the shared handler 4 calls the helpers
+int global_messageHandler3(Command *cmd);
+// kind 1: the movement -1 is replaced by a random one of the animation
+void messageHandler4_pickRandomMovement(Command *cmd);
+// kinds 6, 5 and 27 when the scene has no animation of the id: the picture of the id
+bool messageHandler4_hidePicture(Command *cmd);
+bool messageHandler4_showPicture(Command *cmd);
+// kind 23: the head of the queue of the animation is posted, a queue command is marked first
+bool messageHandler4_postQueueHead(Command *cmd);
+
+// The engine core functions
+// behavior_pickRandomMoveForAni (42A8A0): the movement of a random allowed move of the ani, or -1
+int behavior_pickRandomMoveForAni(int aniId);
+// the dword at +376 of the GameLoader that the message 50 sets (442560 sets and clears it too)
+void GameLoader_setField376(int value);
+
 // rand_range (4128D0): called as (low, high), the result is in about (low, high]
 int rand_range(int a1, int a2);
 // round_float (4504C0): rounds half down

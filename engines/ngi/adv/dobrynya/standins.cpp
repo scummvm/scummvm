@@ -25,7 +25,8 @@
 #include "ngi/modal.h"
 #include "ngi/adv/dobrynya/framework.h"
 
-// Stand-ins of the menus and the dialogs; each one goes when the real function is ported.
+// Stand-ins of the menus, the dialogs and the engine core; each one goes when the real function
+// is ported.
 
 namespace NGI {
 
@@ -77,6 +78,16 @@ bool menu_isKindOf(BaseModalObject *modal) {
 	warning("STUB/untested: Dobrynya::menu_isKindOf");
 
 	return false;
+}
+
+int behavior_pickRandomMoveForAni(int aniId) {
+	warning("STUB/untested: Dobrynya::behavior_pickRandomMoveForAni");
+
+	return -1;
+}
+
+void GameLoader_setField376(int value) {
+	warning("STUB/untested: Dobrynya::GameLoader_setField376");
 }
 
 void scene370_initScene() {
