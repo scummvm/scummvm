@@ -72,6 +72,8 @@ void Roster::load() {
 			synchronize(s, true);
 		}
 	}
+
+	delete sf;
 }
 
 void Roster::update(const IntArray &charNums) {
