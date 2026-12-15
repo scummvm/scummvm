@@ -46,7 +46,9 @@ class InteractionController;
 class Inventory2;
 class MctlCompound;
 class MessageQueue;
+class MotionController;
 class Scene;
+class Texture;
 class VisibleObject;
 struct Entrance;
 struct WinPreloadItem;
@@ -428,6 +430,36 @@ private:
 
 // elisei_updateBlockedCells (4072C0)
 void elisei_updateBlockedCells(AniObject *ani, MotionController *grid);
+
+// ---- The depth list (407D50 to 408160): the objects of a scene sorted by the y of their feet ----
+
+// depthEntry_ctor (407D50): 12 bytes
+struct DepthEntry {
+	VisibleObject *_object = nullptr; // +0
+	byte _type = 0; // +4: 1 picture, 2 ani, 4 the y is made again at every sort
+	int _y = 0; // +8
+
+	DepthEntry(VisibleObject *object, bool dynamic, int y);
+	// the y of the bottom of the picture or the middle of the ani (408090, 407D50)
+	void updateY();
+};
+
+class DepthList : public SceneObject {
+public:
+	Common::Array<DepthEntry *> _entries; // +12
+	int _enabled = 1; // +28
+
+	// depthList_ctor (407E20)
+	DepthList() {}
+	// depthList_dtor (407E70)
+	~DepthList() override;
+	// depthList_add (407ED0)
+	DepthEntry *add(VisibleObject *object, bool dynamic, int y);
+	// depthList_handleMessage (4081B0): the messages 1188 and 1189 switch the sort
+	bool handleMessage(Command *cmd) override;
+	// depthList_sortAndAssignZ (408160)
+	void update(int ms) override;
+};
 
 } // End of namespace Dobrynya
 

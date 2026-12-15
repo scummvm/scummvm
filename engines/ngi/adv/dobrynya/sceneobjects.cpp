@@ -119,9 +119,9 @@ void sceneObject_removeAndDelete(SceneObject *object) {
 	}
 }
 
-// sceneObject_handleMessage2 (4081B0)
+// depthList_handleMessage (4081B0): calls the base handler 407A60, not the virtual one
 bool sceneObject_handleMessage2(SceneObject *object, int *depthSort, Command *cmd) {
-	if (object->handleMessage(cmd))
+	if (object->SceneObject::handleMessage(cmd))
 		return true;
 
 	if (cmd->_cmd != kCmdMessage)
