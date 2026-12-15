@@ -166,13 +166,15 @@ CondorGame::CondorGame(TigerEngine *vm) : Game(vm), _uiMode(kUiTitle), _accuseMo
 void CondorGame::run() {
 	refreshCursor();
 
-	// app_main: the intro scenes, then the title screen
+	// app_main: the intro scenes, then the title screen.
+	// game_playSceneList parks the pointer off-screen (api_mouseSetPos(5000, 5000)).
 	// TODO: the original skips them with the "skip" argument
-	CursorMan.showMouse(true);
+	CursorMan.showMouse(false);
 	playScene(kSceneIntro1);
 	if (!_vm->shouldQuit())
 		playScene(kSceneIntro2);
 
+	CursorMan.showMouse(true);
 	showTitle();
 	_vm->mainLoop();
 
