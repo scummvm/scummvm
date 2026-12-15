@@ -67,13 +67,17 @@ MurderGame::MurderGame(TigerEngine *vm) : Game(vm), _screenMode(kModeTitle), _hi
 void MurderGame::run() {
 	setGameCursor(kCursorDefault);
 
-	// app_main: game_init (logo), then the scene list (INTRO), then the title screen
+	// app_main: game_init (logo), then the scene list (INTRO), then the title screen.
+	// api_init hides the pointer; the first api_cursorReset (game_showTitle) shows it again.
+	// game_init and game_playSceneList centre it (api_mouseSetPos(5000, 5000)).
 	CursorMan.showMouse(false);
+	_vm->centerMouse();
 	playLogo();
-	if (!_vm->shouldQuit())
+	if (!_vm->shouldQuit()) {
+		_vm->centerMouse();
 		playScene(kSceneIntro);
+	}
 
-	CursorMan.showMouse(true);
 	showTitle();
 	_vm->mainLoop();
 
@@ -124,6 +128,7 @@ void MurderGame::playScene(int index) {
 	// TODO: when a scene can't be loaded, the original shows UI/TGRWORK.CEL for a moment (not on this CD)
 	setGameCursor(kCursorWait);
 	g_system->getAudioCDManager()->stop();
+	_vm->_gfx->clearScreen();
 	_vm->playRtf(Common::Path(name + ".RTF"));
 }
 
@@ -276,6 +281,7 @@ void MurderGame::showAction(ShowOp op, uint16 arg) {
 }
 
 void MurderGame::showTitle() {
+	CursorMan.showMouse(true);	// api_cursorReset
 	_vm->_activeGadgets = nullptr;	// they belong to the screen about to be replaced
 	setGameCursor(kCursorWait);
 	g_system->getAudioCDManager()->stop();
