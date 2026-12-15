@@ -1127,9 +1127,10 @@ void scene_showPictures(Scene *scene, bool show) {
 // AniObject_hitTestAlpha (4044A0): the alpha of the texture of the animation at the point
 bool AniObject_hitTestAlpha(AniObject *ani, int x, int y) {
 	Texture *texture = ani->currMovement() ? ani->currMovement()->_curPhase->getTexture() : ani->currStatics()->getTexture();
+	const Common::Point pos = ani->getPos();
 	const Common::Point someXY = ani->getSomeXY();
 
-	return texture->isPixelOpaqueAtPos(x + texture->_x - ani->pivotX() + someXY.x, texture->_y - ani->pivotY() + someXY.y + y);
+	return texture->isPixelOpaqueAtPos(x + texture->_x - pos.x + someXY.x, texture->_y - pos.y + someXY.y + y);
 }
 
 // scene_setDetailLevel (404650): the objects of the group of the level are shown, the others hidden
