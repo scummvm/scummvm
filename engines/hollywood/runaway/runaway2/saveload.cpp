@@ -127,7 +127,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		return Common::kReadingFailed;
 	const uint32 roomTimer = stream->readUint32LE();
 	const uint32 maxRoomTimer = room->id == kTemple ? 59000 : room->id == kMilitaryCamp ? 34000 :
-			entry >= 2000 && entry < 3000 ? 44000 : 30000;
+			(room->id == kBeachHummer || (entry >= 2000 && entry < 3000)) ? 44000 : 30000;
 	if (roomTimer > maxRoomTimer || stream->err() || stream->eos())
 		return Common::kReadingFailed;
 	for (uint i = 0; i < ARRAYSIZE(flags); ++i) {
@@ -142,12 +142,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kVisitedColiseum: case kDroveOffSoldiers: case kReadSymbols: maximum = 2; break;
 		case kPlayedGuitar: maximum = 4; break;
 		case kMetArchibald: case kTriedHeater:
+		case kSawPignon: case kTrapInspection: case kChalkMould: case kTookDetector:
 		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:
 		case kJugContents: case kDeanGreeting: case kAskedPad: case kDivePlan:
 		case kBlockedDoor: case kLockedIn: case kMagnetRequest: case kStairsRemarks: maximum = 2; break;
 		case kGlobeAngle: maximum = 35; break;
 		case kCoveReplies: maximum = 7; break;
 		case kPortraits: maximum = 63; break;
+		case kBreakerSwitches: maximum = 127; break;
 		default: break;
 		}
 		if (flags[i] > maximum)

@@ -426,6 +426,10 @@ void RunawayEngine::nextCommand() {
 			return;
 		case kSetFlag:
 			setFlag((Flag)cmd.value, cmd.x);
+			if (cmd.value == kBehindPanel && !loadWalkMap(_archive, cmd.x ? 12 : 1)) {
+				_error = Common::Error(Common::kReadingFailed, "Cannot load the Runaway 2 photo stand");
+				return;
+			}
 			if (cmd.value == kUpperPlatform)
 				setTempleLevel(cmd.x != 0);
 			if (cmd.value == kCameraLoop)
@@ -753,9 +757,10 @@ void RunawayEngine::update(uint32 now) {
 				_roomTimer -= elapsed;
 			}
 		}
-		if (_room->id == kColiseum && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
+		if ((_room->id == kColiseum || _room->id == kBronco) &&
+			_mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
 			const int dy = _mouse.y < kRunawayViewportTop + 40 ? -1 : _mouse.y >= kRunawayViewportTop + kRunawayViewportHeight - 40 ? 1 : 0;
-			_camera.y = CLIP<int>(_camera.y + dy * MAX<int>(1, elapsed / 2), 0, _room->cameraLimits.bottom);
+			_camera.y = CLIP<int>(_camera.y + dy * MAX<int>(1, elapsed / 2), _room->cameraLimits.top, _room->cameraLimits.bottom);
 		}
 		int direction = (int)_scrollRight - (int)_scrollLeft;
 		if (!direction && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight)

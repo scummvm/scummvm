@@ -297,8 +297,24 @@ void RunawayEngine::talkToMonk(const Topic &topic) {
 		}
 		return;
 	}
+	const bool convinced = flag(kProvedIdentity);
 	if (topic.answer != 255)
-		reply(90, topic.answer, 29);
+		reply(90, convinced && topic.page == 40 ? topic.answer + 1 : topic.answer, 29);
+	if (topic.question == 87) {
+		setFlag(kProvedIdentity);
+		enableQuestion(75, flag(kKnowsTrap) && !flag(kBroncoFixed));
+		enableQuestion(77);
+		enableQuestion(80);
+	} else if (topic.question == 80 && convinced) {
+		_page = 51;
+	} else if (topic.question == 77 && convinced) {
+		_page = 52;
+	} else if (topic.question == 89) {
+		say(80, 90);
+		goTo(3104);
+	} else if (topic.page == 52 && topic.question != 99) {
+		say(80, topic.question + 1);
+	}
 }
 
 void RunawayEngine::drawMonkShack() {
@@ -313,14 +329,14 @@ void RunawayEngine::drawMonkShack() {
 		monk = frame == 313 ? 217 : frame;
 	else if (_dialogue && (_page == 20 || _page == 30 || _page == 31))
 		monk = 217;
-	if (_position.y > 350)
+	if (_position.y > 350 && !flag(kJoshuaHelping))
 		drawGraphic(9, monk);
 	const bool cable = bank == 5 || bank == 7 || bank == 18 || bank == 20;
 	if (bank == 11 || bank == 13)
 		drawGraphic(bank, frame);
 	else if (!cable)
 		drawBrian();
-	if (_position.y <= 350)
+	if (_position.y <= 350 && !flag(kJoshuaHelping))
 		drawGraphic(9, monk);
 	if (!cable && bank != 13)
 		drawGraphic(4);

@@ -25,6 +25,10 @@ namespace Hollywood {
 namespace Runaway2 {
 
 const char *RunawayEngine::chapterTwoItem(byte id) const {
+	if (id == kCigarHolder && (has(kChalk) || flag(kGaveChalk)))
+		return "CHALK MOULD";
+	if (id == kCigarHolder && flag(kChalkMould))
+		return flag(kChalkMould) == 1 ? "CIGAR HOLDER WITH SAP" : "CIGAR HOLDER WITH TALCUM POWDER";
 	static const char *const names[] = {
 		"",
 		"LITTLE DEMON",
@@ -62,9 +66,20 @@ void RunawayEngine::inspectChapterTwo(Item item) {
 	default:
 		break;
 	}
+	if (item == kCigarHolder && flag(kChalkMould))
+		variant = 2 + randomVariant(2);
 	showItem(item);
 	sayGlobal(150 + item, variant);
 	hideItem(false);
+}
+
+void RunawayEngine::makeChalk() {
+	sayGlobal(173, 2);
+	sayGlobal(173, 3);
+	changeFlag(kChalkMould, 0);
+	showItem(kChalk);
+	sayGlobal(173, 4);
+	hideItem();
 }
 
 void RunawayEngine::combineChapterTwo(Item first, Item second) {
@@ -77,9 +92,22 @@ void RunawayEngine::combineChapterTwo(Item first, Item second) {
 	else if ((first == kLittleDemon || first == kAolani) &&
 			(second == kChalkboard || second == kChalk || second == kCoordinates || second == kSpellBook))
 		sayGlobal(175);
-	else if (first == kCigarHolder && second == kTalc)
-		sayGlobal(32, 1);
-	else
+	else if (first == kCigarHolder && second == kTalc) {
+		if (!flag(kKnowsChalk)) {
+			sayGlobal(32, 1);
+		} else if (has(kChalk) || flag(kGaveChalk) || flag(kChalkMould) == 2) {
+			sayGlobal(173, 5);
+			if (has(kChalk) || flag(kGaveChalk))
+				sayGlobal(173, 6);
+		} else {
+			sayGlobal(173);
+			sayGlobal(173, 1);
+			if (flag(kChalkMould) == 1)
+				makeChalk();
+			else
+				changeFlag(kChalkMould, 2);
+		}
+	} else
 		refuseItem();
 }
 
@@ -97,6 +125,13 @@ void RunawayEngine::enterChapterTwo(uint entry) {
 			goTo(3051);
 		}
 		break;
+	case kBeachHummer: enterBeachHummer(); break;
+	case kBronco: enterBronco(entry); break;
+	case kPhotoStand: enterPhotoStand(entry); break;
+	case kBasement: enterBasement(entry); break;
+	case kMotorboat: enterMotorboat(); break;
+	case kBasementDoors: enterBasementDoors(entry); break;
+	case kBreakers: enterBreakers(); break;
 	case kBeachBar: enterBeachBar(entry); break;
 	case kMonkShack: enterMonkShack(); break;
 	case kSurferCove: case kKnifeTalk: case kKaiTalk:
@@ -114,6 +149,13 @@ void RunawayEngine::drawChapterTwo() {
 	case kMilitaryCamp: drawMilitaryCamp(); break;
 	case kBeach: drawBeach(); break;
 	case kIslandMap: drawIslandMap(); break;
+	case kBeachHummer: drawBeachHummer(); break;
+	case kBronco: drawBronco(); break;
+	case kPhotoStand: drawPhotoStand(); break;
+	case kBasement: drawBasement(); break;
+	case kMotorboat: drawMotorboat(); break;
+	case kBasementDoors: drawBasementDoors(); break;
+	case kBreakers: drawBreakers(); break;
 	case kBeachBar: drawBeachBar(); break;
 	case kMonkShack: drawMonkShack(); break;
 	case kSurferCove: case kKnifeTalk: case kKaiTalk:
@@ -149,6 +191,8 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 			return flag(kMetLokelani) ? 3 : 5;
 		break;
 	case kMonkShack:
+		if (id == 2 && flag(kJoshuaHelping))
+			return 0;
 		if ((id == 3 || id == 4) && flag(kTookCable))
 			return 0;
 		if (id == 4 && !flag(kTriedCable))
@@ -157,6 +201,8 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 			return 0;
 		break;
 	case kSurferCove:
+		if (flag(kKnifeRiding) && id == 4)
+			return 0;
 		if (id == 9)
 			return 5;
 		if (id == 7 && flag(kTookTalc))
@@ -164,6 +210,40 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 		if (id == 10 && flag(kTookRope))
 			return 0;
 		break;
+	case kBeachHummer:
+		if (id == 7)
+			return flag(kSoldierInTree) ? 0 : 3;
+		if ((id == 6 && !flag(kSoldierInTree)) || (id == 3 && flag(kSoldierInTree)))
+			return 1;
+		break;
+	case kBronco:
+		if (id == 5 || (id == 3 && flag(kKnifeRiding)))
+			return flag(kKnifeRiding) ? 5 : 0;
+		if (id == 6 && !flag(kDroppedButter))
+			return 0;
+		break;
+	case kBreakers:
+		if (id >= 1 && id <= 7 && !(breakers() & (1 << (id - 1))))
+			return 0;
+		if (id >= 10 && id <= 16)
+			return breakers() & (1 << (id - 10)) ? 0 : id - 9;
+		break;
+	case kMotorboat:
+		if (id == 5)
+			return flag(kTookToolBox) ? 2 : 3;
+		if (id == 3 && flag(kTookToolBox))
+			return 0;
+		break;
+	case kBasementDoors: {
+		static const byte closed[] = {0, 1, 2, 3, 4, 2, 6, 0, 1, 0, 1, 4, 1, 0, 0, 4, 4, 2, 0, 4};
+		static const byte broken[] = {0, 1, 2, 3, 2, 2, 6, 0, 4, 0, 1, 4, 4, 4, 4, 2, 4, 2, 0, 2};
+		static const byte open[] = {0, 1, 6, 3, 6, 6, 6, 0, 4, 2, 2, 2, 2, 2, 4, 2, 4, 2, 2, 6};
+		if (id >= ARRAYSIZE(closed))
+			return 0;
+		if (flag(kCableOnBoard) && (id == 5 || id == 19))
+			return 5;
+		return flag(kBasementOpen) ? open[id] : flag(kBrokeBoard) ? broken[id] : closed[id];
+	}
 	case kIslandMap:
 		if (id == 4 || (id == 3 && !flag(kAskedSurfers) && !flag(kVisitedSurfers)))
 			return 0;
@@ -196,26 +276,51 @@ void RunawayEngine::beginChapterTwoDialogue(uint page) {
 		enableQuestion(7, flag(kMetLokelani));
 		break;
 	case kBeachBar:
-		enableQuestion(81, flag(kOutOfChalk) && !flag(kGaveChalk));
-		enableQuestion(19, flag(kSawBasement));
-		enableQuestion(28, flag(kAskedCockatoo));
 		enableQuestion(77, has(kPignonPhoto));
 		// The name quiz uses some of the same question numbers on other pages.
 		for (uint i = 0; i < _room->topicCount && _room->topics[i].page == 0; ++i) {
-			if (_room->topics[i].question == 14)
-				_available[i] = !flag(kHeardMakeup) && !flag(kAskedCockatoo);
-			if (_room->topics[i].question == 18)
-				_available[i] = flag(kHeardMakeup) && !flag(kAskedCockatoo);
+			switch (_room->topics[i].question) {
+			case 14: _available[i] = !flag(kHeardMakeup) && !flag(kAskedCockatoo); break;
+			case 15: _available[i] = flag(kSawPanel) && !has(kSouvenir) && !flag(kDemonOnStand); break;
+			case 16: _available[i] = flag(kVisitedBronco) && !flag(kKnowsTrap); break;
+			case 18: _available[i] = flag(kHeardMakeup) && !flag(kAskedCockatoo); break;
+			case 19: _available[i] = flag(kSawBasement) && !flag(kBasementOpen); break;
+			case 20: case 26:
+				_available[i] = flag(kDemonOnStand) && !has(kBeerBottle) &&
+					_room->topics[i].question == (flag(kTriedBeerQuiz) ? 26 : 20);
+				break;
+			case 28: _available[i] = flag(kAskedCockatoo); break;
+			case 81: _available[i] = flag(kOutOfChalk) && !flag(kGaveChalk); break;
+			default: break;
+			}
 		}
 		enableQuestion(52, !flag(kAskedSurfers));
 		break;
 	case kMonkShack:
-		if (page == 40)
-			enableQuestion(75, !flag(kIdentifiedMonk));
+		if (page == 40) {
+			enableQuestion(75, flag(kKnowsTrap) && !flag(kBroncoFixed));
+			enableQuestion(89, flag(kKnowsTrap) && !flag(kBroncoFixed));
+			enableQuestion(79, !flag(kProvedIdentity));
+		}
 		break;
 	case kKnifeTalk:
-		enableQuestion(19, flag(kAskedMotorboat));
-		enableQuestion(32, flag(kSawMotorboat));
+		enableQuestion(19, flag(kAskedMotorboat) && !flag(kHeardBroncoTrick));
+		enableQuestion(20, flag(kKnowsTrap));
+		enableQuestion(32, flag(kVisitedBoat));
+		break;
+	case kBeachHummer:
+		enableQuestion(10, !flag(kKnowsLumberjack) && !flag(kGaveRope));
+		enableQuestion(11, flag(kKnowsLumberjack) && !flag(kGaveRope));
+		enableQuestion(12, !flag(kAskedPignon));
+		enableQuestion(13, flag(kAskedPignon));
+		enableQuestion(14, flag(kGaveRope));
+		if (flag(kOutOfChalk) && !has(kChalk) && !flag(kGaveChalk))
+			enableQuestion(flag(kKnowsChalk) ? 19 : 15);
+		if (has(kCoordinates) && !has(kGPS))
+			enableQuestion(flag(kAskedGPS) ? 27 : 21);
+		enableQuestion(60, !flag(kSawPignon));
+		enableQuestion(65, flag(kSawPignon) == 1);
+		enableQuestion(68, flag(kSawPignon) == 1);
 		break;
 	case kKaiTalk:
 		enableQuestion(16, !flag(kAskedKai));
@@ -266,6 +371,9 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 	case kMonkShack:
 		talkToMonk(topic);
 		break;
+	case kBeachHummer:
+		talkToBeachSoldier(topic);
+		break;
 	case kKnifeTalk: case kKaiTalk:
 		talkToSurfers(topic);
 		break;
@@ -278,6 +386,12 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 
 void RunawayEngine::advanceChapterTwo() {
 	switch (_room->id) {
+	case kBeachHummer:
+		advanceBeachHummer();
+		break;
+	case kBronco:
+		advanceBronco();
+		break;
 	case kColonel:
 		if (_animation == 5)
 			_npcFrame = _animationLast;
@@ -308,7 +422,7 @@ void RunawayEngine::advanceChapterTwo() {
 			++_npcFrame;
 		break;
 	case kSurferCove:
-		if (++_npcFrame == 412)
+		if (!flag(kKnifeRiding) && ++_npcFrame == 412)
 			_npcFrame = 1;
 		break;
 	default:
@@ -327,11 +441,72 @@ bool RunawayEngine::playChapterTwoMovie(uint number) {
 		_audio.roomSound();
 		return true;
 	}
-	return scene.colonelReply(number) || scene.skipped();
+	if (_room->id == kColonel)
+		return scene.colonelReply(number) || scene.skipped();
+	const bool result = scene.chapterTwoMovie(number) || scene.skipped();
+	if (number == 31)
+		_audio.playMusic(13);
+	return result;
 #else
 	return false;
 #endif
 }
+
+#ifdef USE_BINK
+bool RunawayEngine::Cutscene::chapterTwoMovie(uint number) {
+	_scene = _vm.speechRoom();
+	_musicBank = "RESOURCE.M02";
+	_effectsBank = "RESOURCE.S02";
+	switch (number) {
+	case 28:
+		return openMovie("C28.001") && play(1, 784);
+	case 30:
+		return openMovie("C30.001") && play(1, 335);
+	case 31: {
+		static const Face faces[] = {{Common::Rect(563, 80, 651, 154), Common::Rect(), 31}};
+		_poses = faces;
+		if (!openMovie("C31.001") || !openFaces("C31.000") || !closeUp(1, 11, 0))
+			return false;
+		say(12);
+		if (!closeUp(1, 13, 0))
+			return false;
+		say(14);
+		say(15, 24);
+		return play(1, 166);
+	}
+	case 36:
+		if (!openMovie("C36.001") || !play(1, 13))
+			return false;
+		if (_vm.flag(kSawPignon)) {
+			say(9069, 18);
+			say(8069);
+		} else {
+			say(8067);
+			say(9067, 18);
+		}
+		return play(14, 16);
+	case 320: {
+		static const Cue cues[] = {{1, 2605, 12}, {45, 2606, 12}, {61, 2607, 12}, {184, 2608, 12},
+			{218, 2609, 12}, {219, 2610, 12}, {326, 2611, 12}, {415, 2612, 12}};
+		return openMovie("C32.001") && play(1, 434, cues, ARRAYSIZE(cues));
+	}
+	case 321: {
+		static const Cue cues[] = {{437, 3001, 12}, {522, 3002, 12}, {597, 3003, 12}};
+		return openMovie("C32.001") && play(437, 601, cues, ARRAYSIZE(cues));
+	}
+	case 290:
+		return openMovie("C29.001") && play(1, 96);
+	case 291:
+		if (!openMovie("C29.001") || !play(97, 97))
+			return false;
+		say(3908);
+		say(3909, 24);
+		return play(98, 212);
+	default:
+		return false;
+	}
+}
+#endif
 
 void RunawayEngine::chapterTwoCues(uint first, uint last) {
 	static const FootstepCue steps[] = {
@@ -341,7 +516,25 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kMonkShack, 5, 4, 814, 443, {18, 26, 33, 42, 53, 57}},
 		{kMonkShack, 7, 4, 795, 424, {6, 13, 20}},
 		{kMonkShack, 7, 8, 848, 470, {26, 32, 38}},
-		{kMonkShack, 18, 8, 929, 540, {14, 15}}
+		{kMonkShack, 18, 8, 929, 540, {14, 15}},
+		{kPhotoStand, 4, 4, 1068, 403, {8, 17}},
+		{kPhotoStand, 6, 4, 1068, 403, {6, 13}},
+		{kPhotoStand, 6, 1, 1068, 403, {20, 26}},
+		{kPhotoStand, 19, 4, 1068, 403, {2, 7, 11, 17, 23}},
+		{kBasement, 10, 4, -1, 0, {7, 14, 18, 23, 27, 33, 38, 42, 47, 52, 59, 65, 72, 77, 81, 86, 91, 95}},
+		{kBasement, 10, 4, -1, 0, {100, 106, 110, 115, 121}},
+		{kBasement, 10, 9, 315, 332, {125}},
+		{kBasement, 6, 9, 315, 332, {6}},
+		{kBasement, 6, 4, -1, 0, {12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 73, 79, 85, 92, 98, 104, 110, 117}},
+		{kBasement, 6, 4, -1, 0, {122, 128}},
+		{kMotorboat, 6, 1, 870, 530, {12, 17, 22, 27, 32, 37, 42, 47, 52, 57, 62, 67, 73, 77, 82}},
+		{kMotorboat, 8, 1, 870, 530, {14, 20, 27, 33, 37, 43, 48, 52, 57, 63, 67, 72, 77, 82, 87}},
+		{kBasementDoors, 5, 1, 231, 435, {21, 63}},
+		{kBasementDoors, 15, 4, 514, 506, {10}},
+		{kBasementDoors, 15, 1, 514, 506, {20, 25, 29}},
+		{kBasementDoors, 17, 1, 514, 506, {7}},
+		{kBasementDoors, 17, 4, 514, 506, {16, 25}},
+		{kBasementDoors, 24, 1, 514, 506, {64, 188, 194}}
 	};
 	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
 
@@ -355,7 +548,23 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kMonkShack, 18, 44, 150, 3}, {kMonkShack, 18, 49, 150, 3},
 		{kMonkShack, 20, 6, 150, 3}, {kMonkShack, 20, 10, 150, 3}, {kMonkShack, 20, 16, 150, 3},
 		{kMonkShack, 20, 24, 150, 3}, {kMonkShack, 20, 32, 150, 3}, {kMonkShack, 20, 40, 150, 3},
-		{kSurferCove, 24, 75, 166, 1}, {kSurferCove, 24, 128, 167, 1}
+		{kSurferCove, 24, 75, 166, 1}, {kSurferCove, 24, 128, 167, 1},
+		{kBeachHummer, 7, 143, 240, 1}, {kBeachHummer, 7, 500, 67, 1},
+		{kBeachHummer, 13, 25, 241, 1}, {kBeachHummer, 15, 22, 65, 1},
+		{kBeachHummer, 17, 1, 66, 1}, {kBeachHummer, 19, 12, 76, 1},
+		{kBeachHummer, 23, 12, 43, 4}, {kBeachHummer, 23, 29, 43, 4}, {kBeachHummer, 23, 54, 43, 4},
+		{kBronco, 12, 8, 57, 1}, {kBronco, 12, 19, 58, 1}, {kBronco, 12, 25, 59, 1},
+		{kBronco, 12, 30, 60, 1}, {kBronco, 12, 80, 57, 1}, {kBronco, 12, 88, 58, 1},
+		{kBronco, 12, 96, 59, 1}, {kBronco, 12, 101, 60, 1}, {kBronco, 26, 32, 58, 1},
+		{kBronco, 16, 22, 190, 1}, {kBronco, 22, 54, 191, 1},
+		{kBronco, 26, 39, 57, 1}, {kBronco, 26, 51, 62, 1},
+		{kPhotoStand, 23, 10, 200, 1}, {kPhotoStand, 23, 34, 202, 1},
+		{kPhotoStand, 23, 74, 207, 1}, {kPhotoStand, 23, 142, 203, 1},
+		{kPhotoStand, 25, 18, 82, 1}, {kPhotoStand, 25, 110, 83, 1},
+		{kPhotoStand, 29, 38, 213, 1}, {kPhotoStand, 31, 11, 82, 1}, {kPhotoStand, 31, 68, 83, 1},
+		{kBasement, 16, 14, 101, 1}, {kBasement, 18, 14, 101, 1},
+		{kBasementDoors, 5, 9, 102, 1}, {kBasementDoors, 5, 49, 103, 1}, {kBasementDoors, 22, 30, 105, 1},
+		{kBasementDoors, 24, 84, 106, 1}, {kBasementDoors, 24, 192, 105, 1}, {kBasementDoors, 26, 12, 107, 1}
 	};
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
 	if (_room->id == kMonkShack && _animation == 18 && first <= 8 && last >= 8)

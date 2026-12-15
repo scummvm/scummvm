@@ -40,6 +40,7 @@ public:
 	bool intro(uint entry);
 	bool chat(uint scene);
 	bool colonelReply(uint line);
+	bool chapterTwoMovie(uint number);
 	bool chapterThreeMovie(uint number);
 	bool chapterFourMovie(uint number);
 	bool yachtMovie(uint number);

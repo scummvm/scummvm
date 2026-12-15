@@ -286,7 +286,14 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene3030.o \
 	runaway/runaway2/scenes/scene3040.o \
 	runaway/runaway2/scenes/scene3050.o \
+	runaway/runaway2/scenes/scene3090.o \
+	runaway/runaway2/scenes/scene3100.o \
+	runaway/runaway2/scenes/scene3110.o \
+	runaway/runaway2/scenes/scene3120.o \
+	runaway/runaway2/scenes/scene3130.o \
+	runaway/runaway2/scenes/scene3140.o \
 	runaway/runaway2/scenes/scene3150.o \
+	runaway/runaway2/scenes/scene3170.o \
 	runaway/runaway2/scenes/scene3190.o \
 	runaway/runaway2/scenes/scene4080.o \
 	runaway/runaway2/scenes/scene4090.o \

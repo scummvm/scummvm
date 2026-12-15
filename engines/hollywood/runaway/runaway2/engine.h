@@ -68,6 +68,8 @@ public:
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	void requestGrog();
+	void makeChalk();
+	byte breakers() const;
 	struct CabinActions {
 		byte chess, camille, shackles;
 	};
@@ -139,6 +141,23 @@ private:
 	void drawMonkShack();
 	void enterSurferCove(uint entry);
 	void drawSurferCove();
+	void enterBeachHummer();
+	void advanceBeachHummer();
+	void drawBeachHummer();
+	void enterBronco(uint entry);
+	void drawBronco();
+	void advanceBronco();
+	void enterPhotoStand(uint entry);
+	void drawPhotoStand();
+	void enterBasement(uint entry);
+	void drawBasement();
+	void enterMotorboat();
+	void drawMotorboat();
+	void enterBasementDoors(uint entry);
+	void drawBasementDoors();
+	void enterBreakers();
+	void drawBreakers();
+	void talkToBeachSoldier(const Topic &topic);
 	void talkToColonel(const Topic &topic);
 	void talkToLokelani(const Topic &topic);
 	void talkToMonk(const Topic &topic);

@@ -1,0 +1,144 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/engine.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 301, 302, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 303, 304, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 305, 306, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 307, 308, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 309, 310, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 311, 312, -1, -1, 2, 2, nullptr},
+	{"LEVER", {0, 0}, {0, 0}, 313, 314, -1, -1, 2, 2, nullptr},
+	{"PAIR OF METAL DOOHICKEYS", {0, 0}, {0, 0}, 315, 316, -1, -1, 1, 2, nullptr},
+	{"BASEMENT", {}, {}, 317, 317, -1, -1, 4, 4, nullptr}
+};
+
+const Response kResponses[] = {
+	{301, 1}, {303, 3}, {305, 5}, {307, 7}, {309, 9}, {311, 11}
+};
+
+void toggleBreaker(RunawayEngine &vm, uint index) {
+	static const byte load[] = {20, 5, 10, 0, 5, 5, 10};
+	const byte bit = 1 << index;
+	const byte previous = vm.breakers();
+	byte switches = previous ^ bit;
+	if (bit == kBroncoPower && !(switches & kBroncoPower) && vm.flag(kKnifeRiding)) {
+		vm.say(2, 4);
+		return;
+	}
+	vm.effect(90 + vm.randomVariant(3));
+	if (switches & bit)
+		vm.animate(3 + 2 * index, 8, 0);
+	else
+		vm.animate(3 + 2 * index, 0, 8);
+	vm.changeFlag(kBreakerSwitches, switches);
+
+	// Overloading the circuit trips the main breaker, leaving the other levers in place.
+	uint total = 0;
+	for (uint i = 0; i < ARRAYSIZE(load); ++i) {
+		if (switches & (1 << i))
+			total += load[i];
+	}
+	if ((switches & kMainPower) && total > 30) {
+		vm.effect(95);
+		vm.animate(9, 0, 8);
+		vm.effect(89);
+		switches &= ~kMainPower;
+		vm.changeFlag(kBreakerSwitches, switches);
+	}
+	const byte bar = kMainPower | kBarPower;
+	if ((previous & bar) == bar && (switches & bar) != bar) {
+		if (vm.flag(kBarBlackout)) {
+			vm.reply(4, 3 + vm.randomVariant(3), 24);
+		} else {
+			vm.reply(4, 0, 24);
+			vm.say(4, 1);
+			vm.reply(4, 2, 24);
+			vm.setFlag(kBarBlackout);
+		}
+	}
+}
+
+bool performAction(RunawayEngine &vm, uint action) {
+	if (action >= 302 && action <= 314 && !(action & 1)) {
+		toggleBreaker(vm, (action - 302) / 2);
+		return true;
+	}
+	switch (action) {
+	case 313: vm.say(13); break;
+	case 315:
+		vm.say(15, vm.flag(kSawFuses));
+		vm.setFlag(kSawFuses);
+		break;
+	case 316: vm.say(16, vm.randomVariant(2)); break;
+	case 317:
+		if (!(vm.breakers() & kBarPower) || !(vm.breakers() & kMainPower))
+			vm.say(17, vm.randomVariant(2));
+		else if (vm.flag(kBroncoFixed) && !(vm.breakers() & kBroncoPower))
+			vm.say(17, 2 + vm.randomVariant(2));
+		else
+			vm.goTo(3122);
+		break;
+	default: return false;
+	}
+	return true;
+}
+
+} // End of anonymous namespace
+
+const Room kScene3170 = {
+	kBreakers, 1024, 600, 17, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), nullptr, 0, kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0, performAction
+};
+
+byte RunawayEngine::breakers() const {
+	if (!flag(kSeenBreakers))
+		return kBarPower | kRestaurantPower | kMainPower | kHousePower | kShopPower;
+	return flag(kBreakerSwitches);
+}
+
+void RunawayEngine::enterBreakers() {
+	_position = Common::Point(512, 300);
+	if (!flag(kSeenBreakers)) {
+		setFlag(kBreakerSwitches, breakers());
+		setFlag(kSeenBreakers);
+		say(0);
+	}
+}
+
+void RunawayEngine::drawBreakers() {
+	for (uint i = 0; i < 7; ++i) {
+		const uint bank = 3 + 2 * i;
+		drawGraphic(bank, _animation == bank ? _animationFrame : (breakers() & (1 << i)) ? 0 : 8);
+	}
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

@@ -242,6 +242,13 @@ const Room kScene3030 = {
 
 void RunawayEngine::enterBeachBar(uint entry) {
 	setFlag(kVisitedBeach);
+	if (entry == 3032) {
+		_position = Common::Point(9, 501);
+		_facing = 1;
+		reply(0, 40, 24);
+		goTo(3105);
+		return;
+	}
 	if (entry == 3031) {
 		_position = Common::Point(1220, 540);
 		_facing = 7;
@@ -275,6 +282,25 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 	if (topic.page == 15 || topic.page == 24 || topic.page == 32 || topic.page == 40) {
 		say(81, topic.question);
 		reply(91, topic.answer, 24);
+		if (topic.question == 18) {
+			for (uint i = 19; i <= 21; ++i) {
+				say(81, i);
+				reply(91, i, 24);
+			}
+			for (uint i = 0; i < 3; ++i) {
+				say(81, 22);
+				reply(91, i == 2 ? 22 : 21, 24);
+			}
+		} else if (topic.question == 28) {
+			reply(91, 29, 24);
+			say(81, 29);
+			reach(5, 3);
+			receive(kBeerBottle, 81, 30);
+			reply(91, 30, 24);
+			say(81, 31);
+			say(80, 29);
+			reply(90, 29, 24);
+		}
 		return;
 	}
 	say(80, topic.question);
@@ -298,8 +324,10 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 	case 16:
 		say(80, 17);
 		reply(90, 17, 24);
+		setFlag(kAskedBronco);
 		break;
 	case 20:
+		setFlag(kTriedBeerQuiz);
 		for (uint i = 21; i <= 25; ++i) {
 			say(80, i);
 			reply(90, i, 24);
@@ -324,6 +352,19 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 	case 37:
 		reply(9, 16, 22);
 		reply(90, 38, 24);
+		break;
+	case 42:
+		setFlag(kKnowsToken);
+		break;
+	case 44:
+		setFlag(kHeardBroncoTrick);
+		if (flag(kAskedMotorboat) && !flag(kKnowsTrap)) {
+			say(80, 45);
+			reply(90, 45, 24);
+			say(80, 46);
+			setFlag(kKnowsTrap);
+			_page = 255;
+		}
 		break;
 	case 50:
 		setFlag(kAskedAboutKai);

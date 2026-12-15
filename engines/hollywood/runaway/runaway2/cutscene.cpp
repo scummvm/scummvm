@@ -263,7 +263,21 @@ bool RunawayEngine::Cutscene::openFaces(const char *clip, uint stride) {
 }
 
 void RunawayEngine::Cutscene::movieSound(uint frame) {
-	if (_clip == "C37.001" && frame == 110) {
+	if (_clip == "C30.001" && frame == 330) {
+		effect(54, 230);
+	} else if (_clip == "C32.001") {
+		switch (frame) {
+		case 34: case 595: effect(247); break;
+		case 56: effect(248); break;
+		case 161: effect(252, 64); break;
+		case 330: effect(82, 76); break;
+		case 360: effect(249); break;
+		case 382: effect(251, 64); break;
+		case 417: effect(250, 102); break;
+		case 438: effect(245, 76); break;
+		default: break;
+		}
+	} else if (_clip == "C37.001" && frame == 110) {
 		effect(25);
 	} else if (_clip == "G42.001") {
 		if (frame == 1)

@@ -53,15 +53,30 @@ void RunawayAudio::roomSound() {
 	case kColonel:
 		selectMusic(5, 1, false, 200);
 		break;
-	case kBeach: case kIslandMap:
+	case kBeach: case kIslandMap: case kPhotoStand: case kBasementDoors: case kBeachHummer: case kBronco:
 		selectMusic(6, 6, false, 200);
 		background = 23;
 		secondary = 26;
 		secondLevel = 153;
+		if (_room->id == kBeachHummer) {
+			level = 102;
+			secondLevel = 26;
+		} else if (_room->id == kBronco || _room->id == kPhotoStand) {
+			level = _room->id == kBronco ? 51 : 26;
+			secondLevel = 102;
+		} else if (_room->id == kBasementDoors) {
+			level = 128;
+			secondLevel = 76;
+		}
 		break;
-	case kSurferCove: case kKnifeTalk: case kKaiTalk:
+	case kSurferCove: case kKnifeTalk: case kKaiTalk: case kMotorboat:
 		selectMusic(14, 1, false, 200);
 		background = 24;
+		level = 51;
+		break;
+	case kBasement: case kBreakers:
+		selectMusic(19, 1, false, 500);
+		background = 27;
 		level = 51;
 		break;
 	case kBeachBar:
@@ -336,12 +351,24 @@ void RunawayAudio::playEffect(uint index) {
 		byte volume;
 	};
 	static const Source island[] = {
+		{30, 41, 461, 1285, 0, 80}, {42, 42, 461, 1285, 0, 50}, {43, 46, 450, 0, 540, 90},
+		{47, 47, 461, 1285, 0, 100}, {48, 48, 461, 1285, 0, 90}, {52, 53, 461, 1285, 0, 80},
+		{56, 56, 88, 0, 973, 100}, {57, 57, 149, 0, 789, 50}, {58, 58, 149, 0, 789, 70},
+		{59, 59, 210, 0, 789, 60}, {60, 60, 281, 0, 808, 60}, {61, 61, 300, 0, 789, 100},
+		{62, 62, 180, 0, 789, 100}, {65, 66, 520, 550, 0, 100}, {67, 67, 721, 100, 344, 50},
+		{76, 76, 721, 100, 344, 100}, {82, 83, 1092, 100, 420, 100}, {85, 85, 1092, 0, 420, 100},
+		{89, 95, 512, 0, 0, 100}, {100, 100, 524, 400, 242, 100}, {101, 101, 825, 100, 285, 60},
+		{102, 103, 247, 0, 430, 100}, {105, 106, 514, 0, 506, 100},
 		{126, 126, 1188, 0, 432, 100}, {128, 128, 640, 10, 400, 100},
 		{129, 134, 927, 0, 269, 100}, {139, 139, 393, 0, 326, 70},
 		{150, 153, 929, 0, 540, 60},
 		{155, 155, 929, 0, 540, 60}, {157, 157, 929, 0, 540, 60},
 		{166, 167, 512, 800, 300, 25},
-		{170, 172, 894, 0, 542, 60}, {173, 173, 894, 0, 542, 100}, {174, 178, 894, 0, 542, 60}
+		{170, 172, 894, 0, 542, 60}, {173, 173, 894, 0, 542, 100}, {174, 178, 894, 0, 542, 60},
+		{190, 190, 300, 0, 789, 70}, {191, 191, 300, 0, 789, 100}, {192, 192, 300, 0, 400, 100},
+		{200, 202, 520, 0, 100, 100}, {203, 203, 520, 0, 100, 80}, {204, 206, 251, 0, 537, 100},
+		{207, 207, 520, 0, 100, 90}, {213, 213, 1092, 100, 420, 60},
+		{240, 240, 359, 100, 322, 20}, {241, 241, 1290, 200, 464, 100}
 	};
 	static const Source jungle[] = {
 		{22, 22, 520, 200, 400, 10}, {40, 40, 520, 200, 400, 100}, {41, 41, 520, 0, 400, 100},

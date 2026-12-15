@@ -132,13 +132,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.receive(kRope, 20, 1);
 		break;
 	case 321:
+		if (vm.flag(kDugTurtle)) {
+			vm.say(21, 6);
+			break;
+		}
 		vm.say(21, 1);
 		vm.approach(584, 580, 7);
 		vm.animate(24, 0, 215);
 		vm.changeFlag(kDugTurtle);
 		vm.receive(kBogusLeg, 21, 5);
 		vm.setPosition(584, 580, 4);
-		vm.say(21, 6);
 		break;
 	case 322: vm.say(22, 2); break;
 	case 323: vm.say(23, vm.flag(kAskedHut)); break;
@@ -251,6 +254,10 @@ void RunawayEngine::enterSurferCove(uint entry) {
 	case 3054:
 		_position = Common::Point(272, 441);
 		_facing = 1;
+		if (flag(kAskedMotorboat) && flag(kHeardBroncoTrick) && !flag(kKnowsTrap)) {
+			say(80, 52);
+			setFlag(kKnowsTrap);
+		}
 		break;
 	case 3055:
 		_position = Common::Point(1044, 432);
@@ -312,6 +319,16 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 		case 15:
 			setFlag(kAskedKnife);
 			break;
+		case 20:
+			if (flag(kBroncoFixed)) {
+				say(80, 57);
+				_page = 255;
+				goTo(3103);
+			} else {
+				say(80, 21);
+				reply(90, 21, 31);
+			}
+			break;
 		case 23:
 			if (!flag(kMetKnife))
 				reply(90, 24, 31);
@@ -324,6 +341,12 @@ void RunawayEngine::talkToSurfers(const Topic &topic) {
 			break;
 		case 50:
 			setFlag(kAskedMotorboat);
+			if (flag(kHeardBroncoTrick) && !flag(kKnowsTrap)) {
+				say(80, 51);
+				reply(90, 51, 31);
+				_page = 255;
+				goTo(3054);
+			}
 			break;
 		default:
 			break;
@@ -387,7 +410,7 @@ void RunawayEngine::drawSurferCove() {
 	if (flag(kTookRope))
 		drawGraphic(20);
 	if (inFront) {
-		drawGraphic(9, 0);
+		drawGraphic(9, flag(kKnifeRiding));
 		drawGraphic(7, _npcFrame);
 	}
 	drawGraphic(5, 1 + tick % 33);
@@ -401,7 +424,7 @@ void RunawayEngine::drawSurferCove() {
 	if (_position.y < 270)
 		drawGraphic(18);
 	if (!inFront) {
-		drawGraphic(9, 0);
+		drawGraphic(9, flag(kKnifeRiding));
 		drawGraphic(7, _npcFrame);
 	}
 	drawGraphic(15, tick);
