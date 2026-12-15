@@ -27,11 +27,6 @@ namespace NGI {
 
 namespace Dobrynya {
 
-// scene25_initScene (40DB80)
-void scene25_initScene(Scene *scene) {
-	warning("STUB/untested: Dobrynya::scene25_initScene");
-}
-
 // scene26_initScene (40DDC0)
 void scene26_initScene(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: Dobrynya::scene26_initScene");
@@ -40,13 +35,6 @@ void scene26_initScene(Scene *scene, const Entrance &entrance) {
 // scene27_initScene (40E8F0)
 void scene27_initScene(Scene *scene) {
 	warning("STUB/untested: Dobrynya::scene27_initScene");
-}
-
-// sceneHandler25 (40D990)
-int sceneHandler25(Command *cmd) {
-	warning("STUB/untested: Dobrynya::sceneHandler25");
-
-	return 0;
 }
 
 } // End of namespace Dobrynya
