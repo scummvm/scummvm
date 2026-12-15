@@ -318,6 +318,14 @@ void messageQueue_setFinishCallback(MessageQueueCallback callback);
 // MessageQueue_next (4289B0): calls dword_495CB0(queue, 16) when it is set
 void messageQueueCallback1(MessageQueue *queue, int par);
 
+// behavior.cpp: BehaviorController additions of 200601
+// BehaviorController_replaceMoveId (451FF0): the ambient moves with the id get the new one
+void BehaviorController_replaceMoveId(BehaviorController *controller, int oldId, int newId);
+// BehaviorController_pickRandomMoveForAni (452210): -1 for none
+int BehaviorController_pickRandomMoveForAni(BehaviorController *controller, int aniId);
+// behavior_pickRandomMoveForAni (42A8A0): on the controller of the game
+int behavior_pickRandomMoveForAni(int aniId);
+
 } // End of namespace Dobrynya
 
 } // End of namespace NGI
