@@ -188,6 +188,9 @@ public:
 	void saveload() override {}
 };
 
+// the movie of the intro: the engine plays it at once, the flag skipIntro skips it
+void playVideo(ModalVideoPlayer *player, const char *name);
+
 // CCreditsDialog (4833F8, 0xBB4 bytes): the scrolling text of the credits on SC_CREDITSMENU
 class Credits : public UiScreen {
 public:

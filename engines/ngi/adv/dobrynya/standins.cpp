@@ -40,10 +40,6 @@ void GameLoader_setField376(int value) {
 	warning("STUB/untested: Dobrynya::GameLoader_setField376");
 }
 
-void scene370_initScene() {
-	warning("STUB/untested: Dobrynya::scene370_initScene");
-}
-
 } // End of namespace Dobrynya
 
 } // End of namespace NGI

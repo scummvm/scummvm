@@ -413,6 +413,15 @@ enum {
 	PIC_PIPE_LOGO = 8391
 };
 
+// ModalVideoPlayer_play (4246f0)
+void playVideo(ModalVideoPlayer *player, const char *name) {
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), name);
+
+	// the headless recorder cannot time a video: the flag skipIntro ends it at once
+	if (player && !DebugMan.isDebugChannelEnabled(kDebugSkipIntro))
+		player->play(name);
+}
+
 // logo_ctor (4203F0): a black DIB_8888 picture with the texture alpha
 static void drawCover(const Common::Rect &rect, byte alpha) {
 	Bitmap cover;
@@ -463,16 +472,10 @@ bool Logo::init(int counterdiff) {
 	if (!_finished)
 		return open;
 
-	// the next movie of the chain (dword_493B08 = +4) is played by its own object
-	ModalVideoPlayer *player = dynamic_cast<ModalVideoPlayer *>(_parentObj);
-
+	// dword_493B08 = +4, the movie plays on the next player of the chain
 	g_ngi->_modalObject = _parentObj;
 
-	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), "intro2.avi");
-
-	// the headless recorder cannot time a video: the flag skipIntro ends it at once
-	if (player && !DebugMan.isDebugChannelEnabled(kDebugSkipIntro))
-		player->play("intro2.avi");
+	playVideo(dynamic_cast<ModalVideoPlayer *>(_parentObj), "intro2.avi");
 
 	_finished = 0;
 
