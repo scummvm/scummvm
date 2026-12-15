@@ -3125,8 +3125,15 @@ void Scene::handleInput() {
 		getClock()->handleInput(input);
 	}
 
-	// The streams in front of the main one get the input first, and may keep it
+	// The streams in front of the main one get the input first, and may keep it.
+	// From Dossier2 on, the records of all streams get it in one order by z,
+	// once the viewport picked its cursor.
+#ifdef ENABLE_NANCY_V4
+	const bool hasScriptInputOrder = _scriptScene && g_nancy->getGameType() >= kGameTypeNancyDossier2;
+	const bool isInputCaptured = hasScriptInputOrder ? _streams.hasCapturingStream() : _streams.handleInput(input, true);
+#else
 	const bool isInputCaptured = _streams.handleInput(input, true);
+#endif
 
 	if (!cameraActive && !isInputCaptured) {
 		_viewport.handleInput(input);
@@ -3139,6 +3146,11 @@ void Scene::handleInput() {
 		g_nancy->_sound->recalculateSoundEffects();
 	}
 
+#ifdef ENABLE_NANCY_V4
+	if (hasScriptInputOrder) {
+		_streams.handleScriptInput(input);
+	} else
+#endif
 	if (!cameraActive && !isInputCaptured) {
 #ifdef ENABLE_NANCY_V4
 		if (_scriptScene) {

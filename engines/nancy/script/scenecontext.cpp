@@ -756,9 +756,17 @@ void SceneContext::handleInput(NancyInput &input) {
 		}
 	}
 
+	Common::Array<KeyEvent> keyEvents;
+	takeKeyEvents(input, keyEvents);
+	for (const KeyEvent &keyEvent : keyEvents) {
+		sendKeyEvent(keyEvent.event, keyEvent.key);
+	}
+}
+
+void SceneContext::takeKeyEvents(const NancyInput &input, Common::Array<KeyEvent> &events) {
 	// The keys that went down last frame have no release of their own
 	for (Common::KeyCode key : _pressedKeys) {
-		sendKeyEvent(kEventKeyUp, key);
+		events.push_back({ kEventKeyUp, key });
 	}
 
 	_pressedKeys.clear();
@@ -768,17 +776,17 @@ void SceneContext::handleInput(NancyInput &input) {
 		const bool wasHeld = (_heldMoveKeys & moveKey.input) != 0;
 
 		if (isHeld && !wasHeld) {
-			sendKeyEvent(kEventKeyDown, moveKey.key);
+			events.push_back({ kEventKeyDown, moveKey.key });
 		} else if (!isHeld && wasHeld) {
-			sendKeyEvent(kEventKeyUp, moveKey.key);
+			events.push_back({ kEventKeyUp, moveKey.key });
 		}
 	}
 
 	_heldMoveKeys = input.input;
 
 	for (const Common::KeyState &key : input.otherKbdInput) {
-		sendKeyEvent(kEventKeyDown, key.keycode);
-		sendKeyEvent(kEventKey, key.keycode);
+		events.push_back({ kEventKeyDown, key.keycode });
+		events.push_back({ kEventKey, key.keycode });
 		_pressedKeys.push_back(key.keycode);
 	}
 }

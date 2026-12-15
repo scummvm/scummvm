@@ -72,6 +72,14 @@ public:
 	void run(double elapsedTime);
 	void handleInput(NancyInput &input);
 
+	// The keys that went down or up in a frame, as the records hear of them
+	struct KeyEvent {
+		int event;
+		Common::KeyCode key;
+	};
+
+	void takeKeyEvents(const NancyInput &input, Common::Array<KeyEvent> &events);
+
 	// Tells the records that the game is about to be saved under the given name
 	void onSave(const Common::String &saveName);
 
@@ -102,6 +110,9 @@ public:
 	void addRecord(Record *record) { _newRecords.push_back(record); }
 	bool hasRecords() const { return !_records.empty() || !_newRecords.empty(); }
 	const Common::Array<Record *> &getRecords() const { return _records; }
+
+	// The records in the order they get the input in, the frontmost first
+	const Common::Array<Record *> &getInputOrder() const { return _inputOrder; }
 
 	// For the debugger: the global a script keeps the record in, like "doorNAV",
 	// or an entry of a table in one, like "laptopSFX[2]"; empty for none
