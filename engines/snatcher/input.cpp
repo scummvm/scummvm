@@ -414,7 +414,8 @@ MouseHandler::TraceRegion::TraceRegion(int16 x, int16 y, uint16 w, uint16 h, uin
 		(*cb)(trackObjectDest);
 }
 
-InputHandler::InputHandler(Common::EventManager *eventManager, GraphicsEngine *gfx) : _evt(eventManager), _gfx(gfx) {
+InputHandler::InputHandler(Common::EventManager *eventManager, GraphicsEngine *gfx) : _evt(eventManager), _gfx(gfx),
+	_realScreenWidth(gfx->realScreenWidth()), _realScreenHeight(gfx->realScreenHeight()), _virtualWidth(gfx->screenWidth()), _virtualHeight(gfx->screenHeight()) {
 	static const InputEvent defaultKeyEvents[] = {
 		// Arrow buttons
 		{ Common::EVENT_KEYDOWN,		Common::EVENT_KEYUP,		Common::KEYCODE_UP,			0x00, 0x01, false },
@@ -438,7 +439,9 @@ InputHandler::InputHandler(Common::EventManager *eventManager, GraphicsEngine *g
 	for (const InputEvent &k : defaultKeyEvents)
 		_keyEvents.push_back(k);
 
-	_mouseHandler = new MouseHandler(_gfx->realScreenWidth(), _gfx->realScreenHeight(), _gfx->screenWidth(), _gfx->screenHeight());
+	assert(_realScreenWidth > 0 && _realScreenHeight > 0 && _virtualWidth > 0 && _virtualHeight > 0);
+
+	_mouseHandler = new MouseHandler(_realScreenWidth, _realScreenHeight, _virtualWidth, _virtualHeight);
 }
 
 InputHandler::~InputHandler() {

@@ -103,7 +103,7 @@ public:
 		TraceRegion(int16 x, int16 y, uint16 w, uint16 h, uint16 cellW, uint16 cellH, uint16 padW, uint16 padH, MouseTracker *cb, TrackingMode mode, int16 traceStartPosX, int16 traceStartPosY,
 			int16 traceStepH, int16 traceStepV, EventMapping *eventMapping);
 
-		bool contains(Common::Point p) const {
+		bool contains(const Common::Point &p) const {
 			return p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
 		}
 
@@ -209,6 +209,11 @@ protected:
 	GraphicsEngine *_gfx = nullptr;
 	MouseHandler *_mouseHandler = nullptr;
 	int _lastMouseMode = -1;
+
+	const int _realScreenWidth = 0;
+	const int _realScreenHeight = 0;
+	const int _virtualWidth = 0;
+	const int _virtualHeight = 0;
 
 private:
 	static InputHandler *createSegaInputHandler(Common::EventManager *eventManager, GraphicsEngine *gfx, UI *ui);

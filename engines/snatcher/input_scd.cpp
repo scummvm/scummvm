@@ -150,8 +150,8 @@ bool SCDInputHandler::lightGunModeChanged() const	{
 void SCDInputHandler::lightGunUpdateCoords(GameState &state, const Common::Event &evt) {
 	_realLightGunPos = evt.mouse;
 	// Revert aspect ratio correction, if necessary.
-	_realLightGunPos.x = (_realLightGunPos.x * _gfx->screenWidth()) / _gfx->realScreenWidth();
-	_realLightGunPos.y = (_realLightGunPos.y * _gfx->screenHeight()) / _gfx->realScreenHeight();
+	_realLightGunPos.x = (_realLightGunPos.x * _virtualWidth) / _realScreenWidth;
+	_realLightGunPos.y = (_realLightGunPos.y * _virtualHeight) / _realScreenHeight;
 	// The lightgun coordinates are supposed to be based on a 256 x 256 system, with 128 being
 	// the screen center. I solve this by always adding the diff to the y-bias.
 	state.input.lightGunPos.x = CLIP<int>(_realLightGunPos.x - state.conf.lightGunBias.x, 0, 255);
