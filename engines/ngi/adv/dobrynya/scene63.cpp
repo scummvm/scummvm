@@ -100,10 +100,10 @@ enum {
 	kKeyDown = 40
 };
 
-// the scroll speed of the layers (dword_490BC4 of scene63_initScene)
+// the scroll speed of the layers (the float 490BC4 of scene63_initScene and scene63Layers_scroll)
 const float kScrollSpeed = 0.2f;
 
-// dbl_493688 is the clocks per second that initTiming measures, ngiGetClocks the system clock
+// the clocks per second that initTiming (402750) measures at 493688
 const double kClocksPerSecond = 1000.0;
 
 // the objects of the scene by their place in the list (scene63_initScene)
@@ -114,7 +114,7 @@ enum {
 	kFirstSprite = 5
 };
 
-// the shape of the aerostat (scene63_initArcadeTable 41A3E0, dword_494E70)
+// the shape of the aerostat (scene63_initArcadeTable 41A3E0, the table 494E70)
 const float kAerostatShape[7][3] = {
 	{ 0.0f, 56.0f, 0.0f },
 	{ 15.0f, 20.0f, 0.0f },
@@ -125,7 +125,7 @@ const float kAerostatShape[7][3] = {
 	{ 43.0f, 180.0f, 0.0f }
 };
 
-int64 g_lastClocks = 0; // qword_494F00
+int64 g_lastClocks = 0; // the clock of the last frame, 494F00
 
 // the rounding of a position that the sprites use: half away from zero, as an integer
 int64 roundAway(float value) {
@@ -547,7 +547,7 @@ public:
 	virtual void setSpritePos(const Common::Point &pos);
 	// +48 scene63Sprite_moveBy (41D070)
 	virtual void moveBy(float dx, float dy);
-	// +52 sub_41CEE0
+	// +52 scene63Sprite_setHp (41CEE0)
 	virtual void setHp(int hp) { _hp = hp; }
 	// +56 scene63Sprite_wantsCollision (41D210)
 	virtual bool wantsCollision() const { return true; }
@@ -773,7 +773,7 @@ float friction(float speed, float acceleration, int ms) {
 	return static_cast<float>(speed - change);
 }
 
-// the player died (loc_41B860 of the arcade controller)
+// the player died (scene63Arcade_restartStage, 41B860, the tail of scene63Arcade_endStage)
 void arcadePlayerDied();
 
 // the balloon of the player (41D800 to 41DDD0)
@@ -1182,7 +1182,7 @@ public:
 	// scene63Arcade_update (41AF10, vtable +24)
 	void update(int ms) override;
 
-	// scene63Arcade_endStage (41B830), loc_41B860: the player is down
+	// scene63Arcade_endStage (41B830), scene63Arcade_restartStage (41B860): the player is down
 	void endStage();
 	void restartStage();
 
@@ -1567,7 +1567,7 @@ void Arcade::endStage() {
 	restartStage();
 }
 
-// loc_41B860: the indicator goes down, the fade starts
+// scene63Arcade_restartStage (41B860): the indicator goes down, the fade starts
 void Arcade::restartStage() {
 	// guard: the original has the picture of the indicator without a test
 	if (_indicator)
@@ -1613,7 +1613,7 @@ void Arcade::fadeStep() {
 	_fadePicture->_picture->setAlpha(_alpha);
 }
 
-// loc_41B860 for the aerostat: the controller starts the fade of the lost try
+// scene63Arcade_restartStage (41B860) for the aerostat: the fade of the lost try
 void arcadePlayerDied() {
 	// guard: the original reads the list without a test
 	if (sceneObjects().size() > kObjectArcade)

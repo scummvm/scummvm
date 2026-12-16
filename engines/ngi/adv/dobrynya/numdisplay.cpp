@@ -52,12 +52,12 @@ void Ring::prev() {
 }
 
 // digit_init (408310)
-void Digit::init(byte value, int x, int y, int field16) {
+void Digit::init(byte value, int x, int y, int unused) {
 	_value = clamp(value);
 	_x = x;
 	_y = y;
 	_ani = nullptr;
-	_field16 = field16;
+	_unused16 = unused;
 }
 
 // digit_clamp (408350)

@@ -171,7 +171,7 @@ public:
 	float _dirY = 0.0f; // +16
 	float _posX = 0.0f; // +20
 	float _posY = 0.0f; // +24
-	int _field28 = 5; // +28
+	int _unused28 = 5; // +28: set to 5 at the start and by kill, never read
 	float _speed = 0.0f; // +32
 	int _timer = 0; // +36
 
@@ -248,7 +248,7 @@ void Fly::kill() {
 	_ani->setStatic(ST_SC14_FLY_DEAD);
 
 	_timer = 0;
-	_field28 = 5;
+	_unused28 = 5;
 }
 
 bool Fly::hasArrived() const {

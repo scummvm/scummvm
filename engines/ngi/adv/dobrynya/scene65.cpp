@@ -110,11 +110,11 @@ bool boundsIntersect(const Bounds &a, const Bounds &b) {
 // the fighter of both sides: the fields are named by their use
 class Fighter : public SceneObject {
 public:
-	int _field8 = 0; // +8
+	int _startX = 0; // +8: 50 for Dobrynya, 500 for Kolyvan, never read
 	AniObject *_ani = nullptr; // +12
 	int _hp = 0; // +16
 	int _maxHp = 0; // +20
-	int _field24 = 0; // +24
+	int _unused24 = 0; // +24: set to 0, never read
 	int _flags = 0; // +28
 	Fighter *_opponent = nullptr; // +32
 	int _aniId = 0; // +36
@@ -127,11 +127,11 @@ public:
 	int _staticIdle = 0; // +76: the statics before a movement
 	int _staticBlock = 0; // +80
 	int _staticLoose = 0; // +84
-	int _field88 = 0; // +88
+	int _pushX = 0; // +88: 100 for Dobrynya, -500 for Kolyvan, never read
 	int _range = 300; // +92
 	int _xOffset = 0; // +96
 	int _counterReload = 0; // +100
-	int _field104 = 0; // +104
+	int _unused104 = 0; // +104: 10 for Kolyvan, never read
 	int _chanceB = 0; // +108: kept between _minB and _maxB
 	int _chanceA = 0; // +112: kept between _minA and _maxA
 	int _maxA = 0; // +116
@@ -372,7 +372,7 @@ bool DobFighter::init(Scene *scene) {
 	_staticIdle = ST_DOB_SC65;
 	_staticLoose = ST_DOB_SC65;
 	_stepForwardId = MV_DOB_SC65_STEP_FW;
-	_field24 = 0;
+	_unused24 = 0;
 	_xOffset = 0;
 	_stepBackId = MV_DOB_SC65_STEP_BK;
 	_attackId = MV_DOB_SC65_ATTACK;
@@ -380,8 +380,8 @@ bool DobFighter::init(Scene *scene) {
 	_looseId = MV_DOB_SC65_LOOSE;
 	_dieId = MV_DOB_SC65_DIE;
 	_maxHp = 9;
-	_field88 = 100;
-	_field8 = 50;
+	_pushX = 100;
+	_startX = 50;
 	_counterReload = 20;
 	_sounds[0] = SND_65_020;
 	_sounds[1] = SND_65_035;
@@ -554,7 +554,7 @@ bool KolFighter::init(Scene *scene) {
 	_staticIdle = ST_SC65_KOLYVAN;
 	_staticBlock = ST_SC65_KOLYVAN;
 	_staticLoose = ST_SC65_KOLYVAN;
-	_field24 = 0;
+	_unused24 = 0;
 	_xOffset = 0;
 	_counterReload = 0;
 	_chanceB = 0;
@@ -571,9 +571,9 @@ bool KolFighter::init(Scene *scene) {
 	_looseId = MV_SC65_KOLYVAN_LOOSE;
 	_dieId = MV_SC65_KOLYVAN_DIE;
 	_maxHp = 9;
-	_field88 = -500;
-	_field8 = 500;
-	_field104 = 10;
+	_pushX = -500;
+	_startX = 500;
+	_unused104 = 10;
 	_closeReload = 3;
 	_closeCounter = 3;
 	_maxA = 100;

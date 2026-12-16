@@ -42,7 +42,7 @@ namespace NGI {
 
 namespace Dobrynya {
 
-// the mouse in the scene (dword_4936A0, dword_4936A4) and in the window (Point 4936A8)
+// the mouse in the scene (4936A0, 4936A4) and in the window (Point 4936A8)
 static int sceneMouseX() {
 	return g_ngi->_mouseVirtX;
 }
@@ -472,7 +472,7 @@ bool Logo::init(int counterdiff) {
 	if (!_finished)
 		return open;
 
-	// dword_493B08 = +4, the movie plays on the next player of the chain
+	// the modal object 493B08 = +4, the movie plays on the next player of the chain
 	g_ngi->_modalObject = _parentObj;
 
 	playVideo(dynamic_cast<ModalVideoPlayer *>(_parentObj), "intro2.avi");

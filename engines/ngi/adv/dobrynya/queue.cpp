@@ -31,7 +31,7 @@ namespace Dobrynya {
 
 namespace {
 
-MessageQueueCallback g_finishCallback = nullptr; // dword_495CB0
+MessageQueueCallback g_finishCallback = nullptr; // the callback slot 495CB0
 
 } // End of anonymous namespace
 

@@ -172,7 +172,7 @@ public:
 	AniObject *_ani = nullptr; // [5]
 	int _sounds[3] = { 0, 0, 0 }; // [6..8]: the hit sounds, the third is the hp
 	int _maxHp = 0; // [9]
-	int _field10 = 0; // [10]
+	int _unused10 = 0; // [10]: set to 0, never read
 	Scene37Fighter *_opponent = nullptr; // [11]
 	int _aniId = 0; // [12]
 	int _moveForward = 0; // [13]
@@ -187,10 +187,10 @@ public:
 	int _staticIdle = 0; // [22]
 	int _staticAttack = 0; // [23]
 	int _staticHit = 0; // [24]
-	int _field25 = 0; // [25]
-	int _field26 = 0; // [26]
+	int _pushX = 0; // [25]: 200 for Dobrynya, -1500 for the Zmey, never read
+	int _homeX = 0; // [26]: the same x as _startX, never read
 	int _offsetX = 0; // [27]
-	int _field28 = 0; // [28]
+	int _waitReload = 0; // [28]: 20, the value of _wait after an action
 	int _attackStep = 0; // [29]
 	int _attackChance = 0; // [30]
 	int _counterChance = 0; // [31]
@@ -202,7 +202,7 @@ public:
 	int _counterOnHit = 0; // [37]
 	int _recoverAttack = 0; // [38]
 	int _recoverCounter = 0; // [39]
-	int _field40 = 0; // [40]
+	int _wait = 0; // [40]: set from _waitReload after every action, never read
 	HudBar *_bar = nullptr; // [41]
 	int _dead = 0; // [42]: Dobrynya has no hp left
 
@@ -280,7 +280,7 @@ bool Scene37Fighter::init(Scene *scene) {
 
 	setHp(_maxHp);
 
-	_field40 = _field28;
+	_wait = _waitReload;
 
 	return true;
 }
@@ -350,7 +350,7 @@ void Scene37Fighter::reset() {
 	setHp(_maxHp);
 
 	_flags = 1;
-	_field40 = _field28;
+	_wait = _waitReload;
 }
 
 // scene37_fighterGetBounds (413170): the rectangle of the picture of the animation at its position
@@ -513,7 +513,7 @@ bool Scene37Zmey::init(Scene *scene) {
 	_moveStartAttack = MV_SC37_ZMEY3_FRATTACK;
 	_staticAttack = ST_SC37_ZMEY3_ATTACK;
 	_staticHit = ST_SC37_ZMEY3_ATTACK;
-	_field26 = 500;
+	_homeX = 500;
 	_startX = 500;
 	_attackMin = 30;
 	_recoverAttack = 30;
@@ -526,10 +526,10 @@ bool Scene37Zmey::init(Scene *scene) {
 	_resurrectTimer = 21001;
 	_heads = 3;
 	_maxHp = 3;
-	_field10 = 0;
-	_field25 = -1500;
+	_unused10 = 0;
+	_pushX = -1500;
 	_offsetX = 0;
-	_field28 = 20;
+	_waitReload = 20;
 	_attackStep = 10;
 	_attackChance = 0;
 	_counterChance = 0;
@@ -583,7 +583,7 @@ bool Scene37Zmey::handleMessage(Command *cmd) {
 	switch (message) {
 	case MSG_SC37_START_FIRE:
 		_flags |= kFighterBreath;
-		_field40 = _field28;
+		_wait = _waitReload;
 		result = true;
 		break;
 
@@ -642,7 +642,7 @@ void Scene37Zmey::update(int ms) {
 
 		if (_opponent->_flags & kFighterEntering) {
 			attack();
-			_field40 = _field28;
+			_wait = _waitReload;
 			return;
 		}
 
@@ -653,25 +653,25 @@ void Scene37Zmey::update(int ms) {
 
 		if (_flags & kFighterHeadUp) {
 			if (_ani->currMovement()) {
-				_field40 = _field28;
+				_wait = _waitReload;
 				return;
 			}
 
 			if (crtRand() < 0x7FFF * _counterChance / 100) {
 				startAttack();
-				_field40 = _field28;
+				_wait = _waitReload;
 				return;
 			}
 		} else {
 			if (!(_flags & kFighterBlocking) && !(_flags & kFighterHit) && crtRand() < 0x7FFF * _attackChance / 100) {
 				attack();
-				_field40 = _field28;
+				_wait = _waitReload;
 				return;
 			}
 
 			if (crtRand() < 0x7FFF * _counterChance / 100) {
 				addAttackChance(_attackStep);
-				_field40 = _field28;
+				_wait = _waitReload;
 				return;
 			}
 		}
@@ -679,7 +679,7 @@ void Scene37Zmey::update(int ms) {
 		addAttackChance(_attackStep);
 		addCounterChance(-_attackStep);
 
-		_field40 = _field28;
+		_wait = _waitReload;
 		break;
 
 	case 1:
@@ -881,7 +881,7 @@ bool Scene37Dob::init(Scene *scene) {
 	_aniId = ANI_SC37_DOB;
 	_flags |= kFighterEntering;
 	_moveForward = MV_SC37_DOB_FW;
-	_field10 = 0;
+	_unused10 = 0;
 	_offsetX = 0;
 	_dead = 0;
 	_moveBack = MV_SC37_DOB_BK;
@@ -891,10 +891,10 @@ bool Scene37Dob::init(Scene *scene) {
 	_moveLoose = MV_SC37_DOB_LOOSE;
 	_moveDie = MV_SC37_DOB_DIE;
 	_maxHp = 9;
-	_field26 = 50;
-	_field25 = 200;
+	_homeX = 50;
+	_pushX = 200;
 	_startX = 50;
-	_field28 = 20;
+	_waitReload = 20;
 	_sounds[0] = SND_37_005;
 	_sounds[1] = SND_37_028;
 	_sounds[2] = SND_37_029;

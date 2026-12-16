@@ -318,10 +318,10 @@ double perspectiveGrid_getScale(int aniId, int x, int y);
 Common::Point perspectiveGrid_unprojectToInt(int aniId, int x, int y);
 Common::Point perspectiveGrid_unprojectToIntBack(int aniId, int x, int y);
 
-// messageQueue_setFinishCallback (43ABE0): dword_495CB0, called as a queue with flag 1 goes on
+// messageQueue_setFinishCallback (43ABE0): slot 495CB0, called as a queue with flag 1 goes on
 typedef void (*MessageQueueCallback)(MessageQueue *queue, int par);
 void messageQueue_setFinishCallback(MessageQueueCallback callback);
-// MessageQueue_next (4289B0): calls dword_495CB0(queue, 16) when it is set
+// MessageQueue_next (4289B0): calls the slot 495CB0(queue, 16) when it is set
 void messageQueueCallback1(MessageQueue *queue, int par);
 
 // behavior.cpp: BehaviorController additions of 200601
@@ -476,12 +476,12 @@ struct Digit {
 	int _x = 0; // +4
 	int _y = 0; // +8
 	AniObject *_ani = nullptr; // +12: the animation that shows the digit as frame value - 1
-	int _field16 = 0; // +16
+	int _unused16 = 0; // +16: 0 from the default constructor, never read
 
 	// digit_ctorDefault (4082C0)
 	Digit() {}
 	// digit_init (408310)
-	void init(byte value, int x, int y, int field16);
+	void init(byte value, int x, int y, int unused);
 	// digit_clamp (408350)
 	static byte clamp(uint value);
 	// digit_draw (408370)
