@@ -64,6 +64,10 @@ int CHeroBase::setInvincible(int on) {
 	return 0;
 }
 
+int CHeroBase::pickUp(CAwInvItem *item) {
+	return 0;
+}
+
 // nullsub_2 (403E10)
 void CHero::onAction1() {
 }

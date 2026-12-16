@@ -1037,6 +1037,7 @@ public:
 	virtual int onControlLost();		// CHero_vf37 (4693D0): the scene takes the cursor away (vladimir: nullsub_8, slot 36)
 	virtual int copyState(CHeroBase *src);	// CHero_vf38 (465BA0): the state is copied from another hero
 	virtual int setInvincible(int on);	// vladimir slot 37 (CHeroKnyazVladimir_vf37, 405E20)
+	virtual int pickUp(CAwInvItem *item);	// vladimir slot 35 (CHeroKnyazVladimir_vf35, 4041E0)
 };
 // ---- end CHeroBase ----
 
@@ -2717,10 +2718,16 @@ public:
 	int _bobY;             // +360: the y of the bobbing
 	uint32 _pickFlags;   // +364: 1 bobs, 2 up, 4 down
 	int _idSnd;           // +368
+	// 200605 (vladimir 400 bytes): more points that pick up, and the bonus slot of the generator
+	Common::Array<CSerializable *> _offsetPoints;	// +344: CFloatPoint, owned
+	int _bonusSlot = 0;	// +336: message 17 / 114
+	int _bonusId = 0;	// +340
 
 	CAwPickable();
 	CAwPickable(const CAwPickable &src);
 	~CAwPickable();
+
+	int tryPick(int x, int y);	// CAwPickable_tryPick (47A4A0)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CAwPickable_vf5 (45B050)
 	virtual int update(int ms); // CAwPickable_vf8 (45B130)
@@ -4263,13 +4270,15 @@ public:
 	Texture *_hitpointImage;             // +632: the texture of nIdHitpointImage
 	CAwPicture _selectionPicture;        // +640
 	CAwPicture _heroSelectionPicture;    // +976
-	CHero *_hero;                        // +1312
+	CHeroBase *_hero;                    // +1312
 	int _idHero;                        // +1316
 	Common::Point _anotherPos;         // +1320
 	int _field_1328;                     // +1328
 
 	CAwInvDisplay();
 	CAwInvDisplay(const CAwInvDisplay &src);
+
+	CHero *lpHero() const;	// the hero of lostpilots (a vladimir hero is a CHeroBase only)
 
 	virtual int serialize(GameVar *node, int save, int flag); // AwInvDisplay_serialize (48A320)
 	virtual int postLoad(); // AwInvDisplay_postLoad (48A670)
