@@ -196,6 +196,10 @@ void refreshArchives(GraphicsState *state) {
 		state->archives.push_back(names[i]);
 
 	selectArchiveIndex(state, state->archives.empty() ? -1 : 0);
+
+	// a running game shows its scene first: the first archive is rarely the one to look at
+	if (g_ngi && g_ngi->_currentScene)
+		state->source = kFromScene;
 }
 
 GfxPaletteChoice paletteChoice(const GraphicsState *state) {
@@ -954,6 +958,14 @@ void showScenePane(GraphicsState *state) {
 	ImGui::EndChild();
 }
 
+// the next widget goes on the same line when it fits, else on a new one
+void nextOnLine() {
+	const float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+
+	if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + 140.0f < right)
+		ImGui::SameLine();
+}
+
 void showToolbar(GraphicsState *state) {
 	if (ImGui::Button(ICON_MS_SKIP_PREVIOUS))
 		stepPicture(state, -1);
@@ -961,7 +973,7 @@ void showToolbar(GraphicsState *state) {
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("Previous picture");
 
-	ImGui::SameLine();
+	nextOnLine();
 
 	if (ImGui::Button(ICON_MS_SKIP_NEXT))
 		stepPicture(state, 1);
@@ -969,7 +981,7 @@ void showToolbar(GraphicsState *state) {
 	if (ImGui::IsItemHovered())
 		ImGui::SetTooltip("Next picture");
 
-	ImGui::SameLine();
+	nextOnLine();
 
 	if (ImGui::Button("Fit")) {
 		state->zoom = 0.0f;
@@ -980,7 +992,7 @@ void showToolbar(GraphicsState *state) {
 	static const char *const zoomNames[] = { "1x", "2x", "4x" };
 
 	for (int i = 0; i < 3; i++) {
-		ImGui::SameLine();
+		nextOnLine();
 
 		if (ImGui::Button(zoomNames[i])) {
 			state->zoom = zooms[i];
@@ -988,15 +1000,13 @@ void showToolbar(GraphicsState *state) {
 		}
 	}
 
-	ImGui::SameLine();
-	ImGui::TextDisabled("|");
-	ImGui::SameLine();
+	nextOnLine();
 
 	static const char *const modeNames[] = { "Chess board", "RGB", "Alpha", "Key mask" };
 
 	for (int i = 0; i < 4; i++) {
 		if (i)
-			ImGui::SameLine();
+			nextOnLine();
 
 		if (ImGui::RadioButton(modeNames[i], state->viewMode == i)) {
 			state->viewMode = i;
@@ -1004,9 +1014,7 @@ void showToolbar(GraphicsState *state) {
 		}
 	}
 
-	ImGui::SameLine();
-	ImGui::TextDisabled("|");
-	ImGui::SameLine();
+	nextOnLine();
 
 	if (ImGui::Button(ICON_MS_SAVE " Save as PNG") && state->havePicture) {
 		const Common::String name = "dt_" + state->shownArchive + "_" + state->shownMember + ".png";
@@ -1017,13 +1025,13 @@ void showToolbar(GraphicsState *state) {
 			state->status = "Could not write " + name + " into " + gfxExportDir();
 	}
 
-	ImGui::SameLine();
+	nextOnLine();
 
 	ImGui::Checkbox(ICON_MS_GRID_VIEW " Contact sheet", &state->contactSheet);
 
 	// the palette to decode 8 bit pictures with
 	if (state->havePicture && state->picture.indexed) {
-		ImGui::SameLine();
+		nextOnLine();
 		ImGui::SetNextItemWidth(200);
 
 		Common::Array<Common::String> names;
@@ -1161,7 +1169,7 @@ void showGraphics() {
 		if (!state->archivesListed)
 			refreshArchives(state);
 
-		ImGui::BeginChild("left", ImVec2(340, 0), ImGuiChildFlags_None);
+		ImGui::BeginChild("left", ImVec2(CLIP(ImGui::GetContentRegionAvail().x * 0.36f, 340.0f, 640.0f), 0), ImGuiChildFlags_None);
 
 		if (ImGui::RadioButton("Archive", state->source == kFromArchive))
 			state->source = kFromArchive;

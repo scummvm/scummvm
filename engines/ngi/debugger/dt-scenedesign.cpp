@@ -472,16 +472,16 @@ void showOverlayControls(SceneDesignState *s) {
 		const ImGuiViewport *viewport = ImGui::GetMainViewport();
 		const float gw = g_system->getWidth();
 		const float gh = g_system->getHeight();
-		const float scale = MIN(viewport->Size.x / gw, viewport->Size.y / gh) * s->_overlayScale;
-		const float baseX = viewport->Pos.x + (viewport->Size.x - gw * scale) * 0.5f;
-		const float baseY = viewport->Pos.y + (viewport->Size.y - gh * scale) * 0.5f;
+		const float scale = MIN(viewport->WorkSize.x / gw, viewport->WorkSize.y / gh) * s->_overlayScale;
+		const float baseX = viewport->WorkPos.x + (viewport->WorkSize.x - gw * scale) * 0.5f;
+		const float baseY = viewport->WorkPos.y + (viewport->WorkSize.y - gh * scale) * 0.5f;
 
 		s->_overlayOffset[0] = mouse.x - (baseX + game.x * scale);
 		s->_overlayOffset[1] = mouse.y - (baseY + game.y * scale);
 	}
 }
 
-// the layers over the game (the game screen fitted and centered in the window: unverified)
+// the layers over the game (the game screen fitted and centered under the menu bar: looked at once)
 void drawOverlay(SceneDesignState *s) {
 	if (!s->_overlay || !s->_valid)
 		return;
@@ -495,9 +495,9 @@ void drawOverlay(SceneDesignState *s) {
 	const ImGuiViewport *viewport = ImGui::GetMainViewport();
 	const float gw = g_system->getWidth();
 	const float gh = g_system->getHeight();
-	const float scale = MIN(viewport->Size.x / gw, viewport->Size.y / gh) * s->_overlayScale;
-	const float baseX = viewport->Pos.x + (viewport->Size.x - gw * scale) * 0.5f + s->_overlayOffset[0];
-	const float baseY = viewport->Pos.y + (viewport->Size.y - gh * scale) * 0.5f + s->_overlayOffset[1];
+	const float scale = MIN(viewport->WorkSize.x / gw, viewport->WorkSize.y / gh) * s->_overlayScale;
+	const float baseX = viewport->WorkPos.x + (viewport->WorkSize.x - gw * scale) * 0.5f + s->_overlayOffset[0];
+	const float baseY = viewport->WorkPos.y + (viewport->WorkSize.y - gh * scale) * 0.5f + s->_overlayOffset[1];
 	View view;
 
 	view._scale = scale;
@@ -505,7 +505,7 @@ void drawOverlay(SceneDesignState *s) {
 
 	ImDrawList *list = ImGui::GetForegroundDrawList(const_cast<ImGuiViewport *>(viewport));
 
-	drawDesign(s, list, view, viewport->Pos, ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y), s->_overlayAlpha);
+	drawDesign(s, list, view, viewport->WorkPos, ImVec2(viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y + viewport->WorkSize.y), s->_overlayAlpha);
 }
 
 void showTooltip(SceneDesignState *s, const ImVec2 &mouse, const View &view) {

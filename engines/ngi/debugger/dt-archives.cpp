@@ -450,11 +450,11 @@ static void drawTree(ArchivesState &st, int sceneId) {
 
 	ImGui::TableSetupScrollFreeze(0, 1);
 	ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_NoHide);
-	ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_PreferSortDescending, 80.0f);
-	ImGui::TableSetupColumn("Pos", ImGuiTableColumnFlags_DefaultSort, 80.0f);
-	ImGui::TableSetupColumn("Flags", 0, 80.0f);
-	ImGui::TableSetupColumn("Kind", 0, 70.0f);
-	ImGui::TableSetupColumn("extVal", ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_DefaultHide, 70.0f);
+	ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_PreferSortDescending, 80.0f);
+	ImGui::TableSetupColumn("Pos", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultSort, 80.0f);
+	ImGui::TableSetupColumn("Flags", ImGuiTableColumnFlags_WidthFixed, 90.0f);
+	ImGui::TableSetupColumn("Kind", ImGuiTableColumnFlags_WidthFixed, 70.0f);
+	ImGui::TableSetupColumn("extVal", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_DefaultHide, 70.0f);
 	ImGui::TableHeadersRow();
 
 	int column = 2;
