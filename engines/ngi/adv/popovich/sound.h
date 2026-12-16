@@ -148,6 +148,8 @@ public:
 	bool loadFromVar(int sceneId, GameVar *var);
 	// SoundList_free (428F90)
 	void free();
+	// SoundList_freeAll (200605 41F4F0): Sound_free of every sound, the sounds stay
+	void freeBuffers();
 };
 
 /** The sound lists of the scenes that exist now, null before the first (for the debug tools) */

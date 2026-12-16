@@ -550,6 +550,12 @@ void PSoundList::free() {
 	_sounds.clear();
 }
 
+// SoundList_freeAll (41F4F0)
+void PSoundList::freeBuffers() {
+	for (uint i = 0; i < _sounds.size(); i++)
+		_sounds[i]->free();
+}
+
 // SoundList_loadFromVar (429050)
 bool PSoundList::loadFromVar(int sceneId, GameVar *var) {
 	bool any = false;
