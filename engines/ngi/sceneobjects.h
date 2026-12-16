@@ -313,6 +313,7 @@ struct Path8Item {
 class Motion8Grid {
 	friend struct LoadDump;
 	friend struct XmlCheck;
+	friend struct SceneDesignAccess;
 
 public:
 	/** CMotion8Grid::CMotion8Grid(CScene *, CXmlNode &) (110CD8) */
@@ -359,6 +360,7 @@ private:
 class Motion8Controller {
 	friend struct LoadDump;
 	friend struct XmlCheck;
+	friend struct SceneDesignAccess;
 
 public:
 	/** CMotion8Controller::CMotion8Controller(CScene *, CXmlNode &) (11121C) */

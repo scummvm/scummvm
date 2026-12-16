@@ -145,6 +145,7 @@ struct SceneInteractions {
 class InteractionController : public GObject {
 	friend struct LoadDump;
 	friend struct XmlCheck;
+	friend struct SceneDesignAccess;
 	friend void checkOnShow();
 	friend bool canInteractAny(VisibleObject *obj1, VisibleObject *obj2, int invId);
 
