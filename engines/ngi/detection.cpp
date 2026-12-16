@@ -462,7 +462,7 @@ static const NGIGameDescription gameDescriptions[] = {
 					   "main.7.com.absolutist.fullpipepremium.obb", "e5570f4162cd1bbbe457eadc5875bcf2", 162825463),
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
-			ADGF_UNSTABLE,
+			ADGF_NO_FLAGS,
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201509, kLineMobile
@@ -477,7 +477,7 @@ static const NGIGameDescription gameDescriptions[] = {
 					   "main.8.com.absolutist.fullpipepremium.obb", "bcf5076bd5c3f8c1cf3fc0516104d3fd", 162853071),
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
-			ADGF_UNSTABLE,
+			ADGF_NO_FLAGS,
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201509, kLineMobile
@@ -507,7 +507,7 @@ static const NGIGameDescription gameDescriptions[] = {
 					   "main.20.com.absolutist.fullpipe.obb", "37dd44dca6cbfba5f6ae516befa43b3f", 164850531),
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
-			ADGF_UNSTABLE,
+			ADGF_NO_FLAGS,
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201611, kLineMobile
@@ -522,7 +522,7 @@ static const NGIGameDescription gameDescriptions[] = {
 					   "main.33.com.absolutist.fullpipe.obb", "2ea5eb439c3fd9459e1f785bfab28e08", 165264090),
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
-			ADGF_UNSTABLE,
+			ADGF_NO_FLAGS,
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201908, kLineMobile
@@ -537,7 +537,7 @@ static const NGIGameDescription gameDescriptions[] = {
 					   "main.42.com.absolutist.fullpipe.obb", "8f1e95baf11b1f1e446db47f40b87255", 165445688),
 			Common::UNK_LANG,
 			Common::kPlatformAndroid,
-			ADGF_UNSTABLE,
+			ADGF_NO_FLAGS,
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 202104, kLineMobile
@@ -552,7 +552,7 @@ static const NGIGameDescription gameDescriptions[] = {
 					   "data/FullPipe.xml", "e1c1cf8b31128276bb8758e0044d46ee", 5321),
 			Common::UNK_LANG,
 			Common::kPlatformIOS,
-			ADGF_UNSTABLE,
+			ADGF_NO_FLAGS,
 			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
 		},
 		GID_FULLPIPE, 201503, kLineMobile
