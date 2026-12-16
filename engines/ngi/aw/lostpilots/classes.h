@@ -2682,10 +2682,10 @@ public:
 	void setIconPos(int x, int y);
 	void setPickable(CAwPickable *pickable);
 	// AwInvItem_loadImages (45A890), AwInvItem_freeImages (45A8F0)
-	void loadImages();
-	void freeImages();
+	virtual void loadImages();
+	virtual void freeImages();
 	// AwInvItem_startMove (45A940): draws the icon of the state
-	int startMove(void *surface, int x, int y);
+	virtual int startMove(void *surface, int x, int y);
 };
 // ---- end CAwInvItem ----
 
