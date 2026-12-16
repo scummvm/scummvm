@@ -25,6 +25,7 @@
 #include "ngi/aw/lostpilots/render.h"
 #include "ngi/aw/vladimir/framework.h"
 #include "ngi/aw/vladimir/hud.h"
+#include "ngi/aw/vladimir/generators.h"
 #include "ngi/aw/vladimir/ui.h"
 
 namespace NGI {
@@ -52,6 +53,10 @@ const ClassInfo kNumberClass = {
 
 const ClassInfo kMultyNumberClass = {
 	"CMultyNumber", 368, 0x478CF0, &make<CMultyNumber>, "CAnimatedObject"
+};
+
+const ClassInfo kStatusPanelClass = {
+	"CVladimirStatusPanel", 960, 0x419B90, &make<CVladimirStatusPanel>, "CVisibleObject"
 };
 
 // ---- CAwStrip ----
@@ -510,6 +515,146 @@ int CMultyNumber::unload() {
 		_digits[i]->_ani = nullptr;
 
 	return 0;
+}
+
+// ---- CVladimirStatusPanel ----
+
+// CVladimirStatusPanel_ctor (419C20)
+CVladimirStatusPanel::CVladimirStatusPanel() {
+}
+
+const ClassInfo *CVladimirStatusPanel::getRuntimeClass() const {
+	return &kStatusPanelClass;
+}
+
+// CVladimirStatusPanel_serialize (419D10)
+int CVladimirStatusPanel::serialize(GameVar *node, int save, int flag) {
+	const int result = CVisibleObject::serialize(node, save, flag);
+
+	if (flag) {
+		if (save)
+			Serializable_saveMember(node, "m_EnemyHealthIndy", &_enemyHealthIndy, flag, "CCounter");
+		else
+			Serializable_loadMember(node, "m_EnemyHealthIndy", &_enemyHealthIndy, flag);
+	}
+
+	return result;
+}
+
+// CVladimirStatusPanel_vf14 (419DE0)
+int CVladimirStatusPanel::postLoad() {
+	_enemy = nullptr;
+	_generator = nullptr;
+
+	CScene *scene = getCurrentScene();
+
+	if (!scene)
+		return 0;
+
+	for (uint i = 0; i < scene->_children.size(); i++) {
+		CGameObject *child = scene->_children[i];
+
+		if (isKindOf(child, "CObjectGenerator") && !isKindOf(child, "CBonusGenerator")) {
+			_generator = static_cast<CObjectGenerator *>(child);
+			break;
+		}
+	}
+
+	return 1;
+}
+
+// CVladimirStatusPanel_vf16 (419E80)
+int CVladimirStatusPanel::draw(void *screen, const WinPoint *offset) {
+	CScene *scene = getCurrentScene();
+	CGameObject *hero = scene ? Scene_getCurrentHero(scene) : nullptr;
+
+	if (hero)
+		CHeroKnyazVladimir_drawHud(static_cast<CHeroBase *>(hero), screen);
+
+	if (_generator)
+		_generator->updateProgress(screen);
+
+	drawEnemyBar(screen, offset);
+
+	return 0;
+}
+
+// CVladimirStatusPanel_drawEnemyBar (419ED0)
+void CVladimirStatusPanel::drawEnemyBar(void *screen, const WinPoint *offset) {
+	if (!_enemy)
+		return;
+
+	WinPoint zero;
+
+	zero.x = 0;
+	zero.y = 0;
+
+	_enemyHealthIndy.setProgress((float)(1.0 - (double)_enemy->_curHitpoints / (double)_enemy->_maxHitpoints));
+	_enemyHealthIndy.draw(screen, &zero);
+}
+
+// CVladimirStatusPanel_vf7 (419F30)
+int CVladimirStatusPanel::handleMessage(Command *msg, int parId) {
+	if (msg->_cmd != 17)
+		return 0;
+
+	if (msg->_messageNum == 639) {
+		CScene *scene = getCurrentScene();
+
+		if (!scene)
+			return 0;
+
+		for (uint i = 0; i < scene->_children.size(); i++) {
+			CGameObject *child = scene->_children[i];
+
+			if (!isKindOf(child, "CCharacter") || static_cast<CStaticGameObject *>(child)->getId() != msg->_param)
+				continue;
+
+			_enemy = static_cast<CCharacter *>(child);
+			_enemyHealthIndy.unload();
+
+			// ANI_KRYVZHA (5323) and ANI_KURYA (5252): the picture and the place of the enemy bar
+			switch (_enemy->getId()) {
+			case 5323:
+				_enemyHealthIndy._pic.setFile("Krivza.tga");
+				_enemyHealthIndy._pic.setPosition(-12, -15);
+				_enemyHealthIndy.setPosition(750, 30);
+				break;
+			case 5252:
+				_enemyHealthIndy._pic.setFile("Kura.tga");
+				_enemyHealthIndy._pic.setPosition(-12, -13);
+				_enemyHealthIndy.setPosition(750, 110);
+				break;
+			default:
+				break;
+			}
+
+			_enemyHealthIndy.load();
+
+			return 1;
+		}
+
+		return 0;
+	}
+
+	if (msg->_messageNum != 640)
+		return 0;
+
+	_enemy = nullptr;
+
+	return 1;
+}
+
+// CVladimirStatusPanel_vf17 (41A0A0)
+int CVladimirStatusPanel::load() {
+	_enemyHealthIndy.load();
+
+	return 1;
+}
+
+// CVladimirStatusPanel_vf18 (41A0C0)
+int CVladimirStatusPanel::unload() {
+	return _enemyHealthIndy.unload();
 }
 
 } // End of namespace Vladimir

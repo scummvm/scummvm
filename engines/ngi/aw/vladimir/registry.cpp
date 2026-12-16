@@ -167,6 +167,7 @@ void registerClasses() {
 	g_classTable[count++] = kVladimirBonusClass;
 	g_classTable[count++] = kBonusGenDescriptorClass;
 	g_classTable[count++] = kBonusGeneratorClass;
+	g_classTable[count++] = kStatusPanelClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;

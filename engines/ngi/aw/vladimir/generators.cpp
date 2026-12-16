@@ -244,7 +244,7 @@ void CObjectGenerator::sortDescriptors() {
 	} while (swapped);
 }
 
-// CObjectGenerator_getLayerSpawnMask (49BD10): the spawn points of the layers without the hero
+// CObjectGenerator_getLayerSpawnMask (49BD10)
 int CObjectGenerator::getLayerSpawnMask(int flags) {
 	CScene *scene = getCurrentScene();
 	int layer = -1;
