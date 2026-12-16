@@ -1077,12 +1077,12 @@ int CAwInvCtrl::draw(void *screen) {
 	return CScene::draw(screen);
 }
 
-// j_Scene_enter (48B120)
+// j_Scene_load (48B120)
 int CAwInvCtrl::load() {
 	return CScene::load();
 }
 
-// j_Scene_vfn21 (48B130)
+// j_Scene_unload (48B130)
 int CAwInvCtrl::unload() {
 	return CScene::unload();
 }

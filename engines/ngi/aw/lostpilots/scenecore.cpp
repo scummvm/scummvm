@@ -351,7 +351,7 @@ int CScene::draw(void *screen) {
 	return _debugFlag;
 }
 
-// Scene_enter (44E350): the pictures of the scene load from its repository
+// Scene_load (44E350): the pictures of the scene load from its repository
 int CScene::load() {
 	CProject *project = getProject();
 	CRepository *previous = project->_currentRepo;
@@ -367,7 +367,7 @@ int CScene::load() {
 	return (int)_visible.size();
 }
 
-// Scene_vfn21 (44E3C0)
+// Scene_unload (44E3C0)
 int CScene::unload() {
 	for (uint i = 0; i < _visible.size(); i++)
 		_visible[i]->unload();

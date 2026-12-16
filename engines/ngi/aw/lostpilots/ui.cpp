@@ -240,7 +240,7 @@ int CLogo::handleMessage(Command *cmd, int parId) {
 	return 1;
 }
 
-// Logo_vfn21 (450210)
+// Logo_unload (450210)
 int CLogo::unload() {
 	int result = 0;
 
@@ -253,7 +253,7 @@ int CLogo::unload() {
 	return result;
 }
 
-// Logo_vfn20 (450240)
+// Logo_load (450240)
 int CLogo::load() {
 	int result = 0;
 

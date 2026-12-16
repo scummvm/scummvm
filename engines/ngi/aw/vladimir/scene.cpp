@@ -207,7 +207,7 @@ int CVladimirScene::draw(void *screen) {
 	return CScene::draw(screen);
 }
 
-// CVladimirScene_vf21 (4A0620)
+// CVladimirScene_load (4A0620)
 int CVladimirScene::load() {
 	CScene::load();
 
@@ -224,7 +224,7 @@ int CVladimirScene::load() {
 	return (int)_data.size();
 }
 
-// CVladimirScene_vf22 (4A06B0)
+// CVladimirScene_unload (4A06B0)
 int CVladimirScene::unload() {
 	const int result = CScene::unload();
 

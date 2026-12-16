@@ -365,8 +365,8 @@ public:
 	virtual void updateFrame(int ms); // Scene_update2 (44C150): the camera and the scroll world
 	virtual void *getScrollPos(void *out); // Scene_getScrollPos (4489C0)
 	virtual int draw(void *screen); // CScene_draw (44A1B0)
-	virtual int load(); // Scene_enter (44E350)
-	virtual int unload(); // Scene_vfn21 (44E3C0)
+	virtual int load(); // Scene_load (44E350)
+	virtual int unload(); // Scene_unload (44E3C0)
 	virtual void setScroll(int x, int y); // CScene_vf23 (vladimir 453C10): the scroll rectangle to (x, y)
 
 	// the cell of the object grid (+648): one array of objects
@@ -2387,8 +2387,8 @@ public:
 	virtual int update(int ms); // Logo_onFinish (450120)
 	virtual void updateFrame(int ms); // Logo_update (4500D0)
 	virtual int draw(void *screen); // Logo_draw (450140)
-	virtual int load(); // Logo_vfn20 (450240)
-	virtual int unload(); // Logo_vfn21 (450210)
+	virtual int load(); // Logo_load (450240)
+	virtual int unload(); // Logo_unload (450210)
 
 	// Logo_setImages (450190)
 	void setImages(CAwPicture *image1, CFader *image2);
@@ -4339,8 +4339,8 @@ public:
 	virtual int handleMessage(Command *cmd, int parId); // AwInvCtrl_onMessage (48AAE0)
 	virtual void updateFrame(int ms); // nullsub_24 (48A710)
 	virtual int draw(void *screen); // AwInvCtrl_draw (48ADA0)
-	virtual int load(); // j_Scene_enter (48B120)
-	virtual int unload(); // j_Scene_vfn21 (48B130)
+	virtual int load(); // j_Scene_load (48B120)
+	virtual int unload(); // j_Scene_unload (48B130)
 
 	// AwInvCtrl_onKey (48AB10), AwInvCtrl_initFromScene (48AC30), AwInvCtrl_collectDisplays (48ADB0)
 	void onKey(int key);

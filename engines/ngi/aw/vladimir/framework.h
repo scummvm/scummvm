@@ -98,8 +98,8 @@ public:
 	int postLoad() override;                // CVladimirScene_vf14 (4A00F0)
 	void updateFrame(int ms) override;           // nullsub_1 (slot 17): the scene has no camera step
 	int draw(void *screen) override;        // CVladimirScene_draw (49FFB0)
-	int load() override;                    // CVladimirScene_vf21 (4A0620)
-	int unload() override;                // CVladimirScene_vf22 (4A06B0)
+	int load() override;                    // CVladimirScene_load (4A0620)
+	int unload() override;                  // CVladimirScene_unload (4A06B0)
 	void setScroll(int x, int y) override;  // CVladimirScene_setScroll (49FF60)
 
 	void postLevelCleared();                // CVladimirScene_postLevelCleared (4A0360)
