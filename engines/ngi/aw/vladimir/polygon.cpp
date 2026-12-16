@@ -38,7 +38,7 @@ static CSerializable *makePolygon() {
 }
 
 // the class record of CFloatPolygon (GetRuntimeClass 45AD50)
-static const ClassInfo kPolygonClass = {
+const ClassInfo kPolygonClass = {
 	"CFloatPolygon", 0x40, 0x45ad50, &makePolygon, "CSerializable"
 };
 

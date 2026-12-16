@@ -28,6 +28,8 @@ namespace NGI {
 
 namespace Vladimir {
 
+extern const Lostpilots::ClassInfo kPolygonClass;
+
 // CFloatPolygon (50FD30, 64 bytes): the vertices (owned) and their bounding box
 class CFloatPolygon : public Lostpilots::CSerializable {
 public:
