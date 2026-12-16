@@ -26,6 +26,7 @@
 #include "ngi/aw/vladimir/bullets.h"
 #include "ngi/aw/vladimir/kids.h"
 #include "ngi/aw/vladimir/hero.h"
+#include "ngi/aw/vladimir/pecheneg.h"
 #include "ngi/aw/vladimir/polygon.h"
 #include "ngi/aw/vladimir/spawner.h"
 #include "ngi/aw/vladimir/ui.h"
@@ -78,7 +79,6 @@ private:
 
 // name, the base of the C++ class, size, CreateObject, the base of the original
 #define STAND_INS(X) \
-	X(CAbstractPecheneg, CCharacter, 2048, 0x40CBC0, "CCharacter") \
 	X(CArmageddon, CDxAnimatedObject, 464, 0x41A330, "CDxAnimatedObject") \
 	X(CAwInvBonus, CAwInvItem, 728, 0x47B450, "CAwInvItem") \
 	X(CAwMovingKiller, CAwCylinderKiller, 512, 0x487650, "CAwCylinderKiller") \
@@ -88,7 +88,6 @@ private:
 	X(CBonusGenerator, CVisibleObject, 1232, 0x49CF80, "CObjectGenerator") \
 	X(CCloud, CFloatingPlatform, 560, 0x4169D0, "CFloatingPlatform") \
 	X(CCounter, CAnimatedObject, 664, 0x478620, "CAnimatedObject") \
-	X(CEnemyCharacter, CCharacter, 720, 0x405EB0, "CCharacter") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
@@ -134,7 +133,7 @@ static const ClassInfo g_classInfosScene[] = {
 	STAND_INS(STAND_IN_ROW)
 };
 
-static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1 + kHeroClassCount];
+static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1 + kHeroClassCount + kPechenegClassCount];
 
 // CVladimirScene registers itself with the name of the table
 const ClassInfo *CVladimirScene::getRuntimeClass() const {
@@ -150,6 +149,9 @@ void registerClasses() {
 
 	for (uint i = 0; i < ARRAYSIZE(g_classInfosScene); i++)
 		g_classTable[count++] = g_classInfosScene[i];
+
+	for (int i = 0; i < kPechenegClassCount; i++)
+		g_classTable[count++] = g_classInfosPecheneg[i];
 
 	// the other classes of the game
 	g_classTable[count++] = kPolygonClass;

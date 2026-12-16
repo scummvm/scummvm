@@ -154,6 +154,10 @@ void CAwInvBonus_draw(CAwInvItem *bonus, void *screen, int x, int y);
 void CAwInvBonus_unload(CAwInvItem *bonus);
 
 // the Pecheneg classes: pecheneg.h
+// rand_unit (40CB80) and rand_coin (40CBA0), the game's own random helpers (pecheneg.cpp)
+double randUnit();
+bool randCoin();
+
 // What the Pechenegs call in other classes; the stand-ins are in standins_pecheneg.cpp
 // CAttackDescription slot 6, the attack at a phase: true when it hit or shot
 int CAttackDescription_attack(Lostpilots::CSerializable *description, int flags, const Lostpilots::WinPoint *pos, int phase);

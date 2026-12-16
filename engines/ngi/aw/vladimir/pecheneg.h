@@ -26,7 +26,7 @@
 
 #include "ngi/aw/lostpilots/classes.h"
 
-// The Pecheneg enemies of vladimir.exe: CEnemyCharacter, CAbstractPecheneg, 5 classes
+// The Pecheneg enemies of vladimir.exe: CEnemyCharacter, CAbstractPecheneg and its five classes
 
 namespace NGI {
 
@@ -38,17 +38,12 @@ class CVladimirScene;
 enum {
 	kClassEnemyCharacter,
 	kClassAbstractPecheneg,
-	kClassShooterPecheneg,
-	kClassPecheneg,
-	kClassWalkerPecheneg,
-	kClassPechenegSotnik,
-	kClassPechenegGeneral,
 	kPechenegClassCount
 };
 
 extern const Lostpilots::ClassInfo g_classInfosPecheneg[kPechenegClassCount];
 
-// The state of CAbstractPecheneg (+840), the names are those of the debug text (vf10)
+// The state of CAbstractPecheneg (+840), the names of the debug text (CAbstractPecheneg_vf10)
 enum PechenegState {
 	kPechStop = 0,
 	kPechBirth = 1,
@@ -81,7 +76,7 @@ enum PechenegState {
 	kPechLoose = 28
 };
 
-// The platform flags of the enemy (+704..+732) and of the hero (+736..+764): 5 rows, 3 spots
+// The platform flags of the enemy (+704..+732) and of the hero (+736..+764)
 enum PechenegPlace {
 	kPlaceTerassa1 = 0,	// +704 / +736: the ground
 	kPlaceTerassa2 = 1,
@@ -94,8 +89,8 @@ enum PechenegPlace {
 	kPlaceCount = 8
 };
 
-// base CCharacter, size 720, vtable 50D900, create 405EB0: a patrol and attack enemy;
-// the slots 32 and 34 are pure in the original (no object of the class is made by the game data)
+// base CCharacter, size 720, vtable 50D900, create 405EB0: a patrol enemy; the slots 32 and 34
+// are pure in the original (the game data never makes one)
 class CEnemyCharacter : public Lostpilots::CCharacter {
 public:
 	int _enemyFlags = 0;			// +644: 1 left, 2 right, 4 walking, 8 attacking, 0x20 dying
@@ -131,7 +126,6 @@ public:
 	virtual void endAttack();			// CEnemyCharacter_vf37 (406AA0)
 };
 
-// the pair of ints of a CHKVHelperData: the offsets of a jump, see framework.h
 // base CCharacter, size 2048, vtable 50DDD8, create 40CBC0: the state machine of the Pechenegs
 class CAbstractPecheneg : public Lostpilots::CCharacter {
 public:
@@ -169,7 +163,7 @@ public:
 	int _facing = 0;			// +832: 0 left, 1 right
 	int _state = 0;				// +840
 	int _prevState = 0;			// +844
-	Lostpilots::CScene *_scene = nullptr;	// +848
+	CVladimirScene *_scene = nullptr;	// +848
 	int _sceneLeft = 0;			// +852
 	int _sceneRight = 0;			// +856
 	int _sceneTop = 0;			// +860
@@ -281,7 +275,7 @@ public:
 	virtual int pickDiagonalAttack();		// CShooterPecheneg_vf45 (411340)
 };
 
-// base CShooterPecheneg, size 2080, vtable 50DAA8, create 409640 (game data class, CLoc5Bear base)
+// base CShooterPecheneg, size 2080, vtable 50DAA8, create 409640 (CLoc5Bear derives from it)
 class CPecheneg : public CShooterPecheneg {
 public:
 	CPecheneg();					// CPecheneg_ctor (4096E0)
@@ -291,7 +285,7 @@ public:
 	virtual Lostpilots::CGameObject *clone();	// CPecheneg_vf6 (409700)
 };
 
-// base CAbstractPecheneg, size 2048, vtable 50DF50, create 4123F0: the sword walker (Kurya base)
+// base CAbstractPecheneg, size 2048, vtable 50DF50, create 4123F0: the sword walker
 class CWalkerPecheneg : public CAbstractPecheneg {
 public:
 	CWalkerPecheneg();				// CWalkerPecheneg_ctor (412490)

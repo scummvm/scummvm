@@ -402,6 +402,8 @@ MODULE_OBJS = \
 	aw/vladimir/knyaz.o \
 	aw/vladimir/module.o \
 	aw/vladimir/pathbullets.o \
+	aw/vladimir/pecheneg.o \
+	aw/vladimir/pecheneg_level.o \
 	aw/vladimir/polygon.o \
 	aw/vladimir/project.o \
 	aw/vladimir/registry.o \
@@ -411,6 +413,7 @@ MODULE_OBJS = \
 	aw/vladimir/spawner.o \
 	aw/vladimir/standins.o \
 	aw/vladimir/standins_hero.o \
+	aw/vladimir/standins_pecheneg.o \
 	aw/vladimir/start.o \
 	aw/vladimir/zcontroller.o \
 	debugger/frametimes.o \

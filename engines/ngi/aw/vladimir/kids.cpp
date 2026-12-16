@@ -44,16 +44,6 @@ const ClassInfo kLoc1EnemyClass = {
 	"CLoc1Enemy", 1856, 0x4076a0, &makeLoc1Enemy, "CShooterEnemy"
 };
 
-// rand_unit (40CB80): rand() of the original is the engine generator
-static double randUnit() {
-	return (double)g_ngi->_rnd.getRandomNumber(32767) * 0.00003051850947599719;
-}
-
-// rand_coin (40CBA0)
-static bool randCoin() {
-	return randUnit() < 0.5;
-}
-
 // CLoc1Enemy_calcPatrolRange (407340): the ledges of the levels, platform and range have the x of
 // the left end at 0 and of the right end at 2
 static void calcPatrolRange(int left, int top, int right, int bottom, int *platform, int *range) {
