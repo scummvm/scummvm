@@ -57,9 +57,11 @@ public:
 	CLoc5Bear();					// CLoc5Bear_ctor (416DE0)
 	CLoc5Bear(const CLoc5Bear &src);		// CLoc5Bear_copyCtor (416EB0)
 
+	void runAttack(int index);			// the state 13 of CLoc5Bear_vf9 (417470)
+
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
 	virtual int serialize(GameVar *node, int save, int flag);	// CLoc5Bear_vf5 (417170)
-	virtual Lostpilots::CGameObject *clone();	// CLoc5Bear_clone
+	virtual Lostpilots::CGameObject *clone();	// CLoc5Bear_clone (416E30)
 	virtual int update(int ms);			// CLoc5Bear_vf9 (417470)
 	virtual int postLoad();				// CLoc5Bear_vf14 (417440)
 	virtual void stopMoving();			// CLoc5Bear_vf34 (4178B0)
@@ -79,7 +81,7 @@ public:
 	CLoc5BearBullet9(const CLoc5BearBullet9 &src);	// CLoc5BearBullet9_copyCtor (417AC0)
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
-	virtual Lostpilots::CGameObject *clone();	// CLoc5BearBullet9_clone
+	virtual Lostpilots::CGameObject *clone();	// CLoc5BearBullet9_clone (417A40)
 	virtual int update(int ms);			// CLoc5BearBullet9_vf9 (417B10)
 	virtual int setDefaults();			// CLoc5BearBullet9_vf32 (417AF0)
 };
@@ -100,7 +102,7 @@ public:
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
 	virtual int serialize(GameVar *node, int save, int flag);	// CLoc5BearProtected_vf5 (417FB0)
-	virtual Lostpilots::CGameObject *clone();	// CLoc5BearProtected_clone
+	virtual Lostpilots::CGameObject *clone();	// CLoc5BearProtected_clone (417E50)
 	virtual int update(int ms);			// CLoc5BearProtected_vf9 (4183B0)
 	virtual int postLoad();				// CLoc5BearProtected_vf14 (418380)
 	virtual int takeDamage(int damage, int type);	// CLoc5BearProtected_vf25 (4180F0)

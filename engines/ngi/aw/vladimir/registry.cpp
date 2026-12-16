@@ -85,9 +85,6 @@ private:
 // name, the base of the C++ class, size, CreateObject, the base of the original
 #define STAND_INS(X) \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
-	X(CLoc5Bear, CCharacter, 2120, 0x416D60, "CPecheneg") \
-	X(CLoc5BearBullet9, CCharacter, 2120, 0x417960, "CLoc5Bear") \
-	X(CLoc5BearProtected, CCharacter, 2752, 0x417D60, "CLoc5Bear") \
 	X(CRandomNumberDebugger, CVisibleObject, 608, 0x419590, "CVisibleObject") \
 
 
@@ -169,6 +166,9 @@ void registerClasses() {
 	g_classTable[count++] = kLoc8KryvzhaClass;
 	g_classTable[count++] = kLoc9KryvzhaClass;
 	g_classTable[count++] = kPechenegKuryaClass;
+	g_classTable[count++] = kLoc5BearClass;
+	g_classTable[count++] = kLoc5BearBullet9Class;
+	g_classTable[count++] = kLoc5BearProtectedClass;
 	g_classTable[count++] = kEvilTeleportControllerClass;
 	g_classTable[count++] = kRessurectFireClass;
 
