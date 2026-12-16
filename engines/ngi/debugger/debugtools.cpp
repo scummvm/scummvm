@@ -82,9 +82,37 @@ static void showInfo() {
 }
 
 void onImGuiInit() {
+	ImGuiIO &io = ImGui::GetIO();
+	io.Fonts->AddFontDefault();
+
+	// the names of the Russian games are shown in Cyrillic
+	static const ImWchar cyrillicRanges[] = {
+		0x0020, 0x00FF, // Basic Latin + Latin Supplement
+		0x0400, 0x04FF, // Cyrillic
+		0
+	};
+
+	io.FontDefault = ImGui::addTTFFontFromArchive("LiberationSans-Regular.ttf", 16.0f, nullptr, cyrillicRanges);
+
+	ImFontConfig iconsConfig;
+	iconsConfig.MergeMode = true;
+	iconsConfig.PixelSnapH = false;
+	iconsConfig.OversampleH = 3;
+	iconsConfig.OversampleV = 3;
+	iconsConfig.GlyphOffset = {0, 4};
+
+	static const ImWchar iconsRanges[] = {ICON_MIN_MS, ICON_MAX_MS, 0};
+	ImGui::addTTFFontFromArchive("MaterialSymbolsSharp.ttf", 16.0f, &iconsConfig, iconsRanges);
+
 	_state = new ImGuiState();
 	// the test mode (the fast flag or a boot spot) opens the Info window by itself
 	_state->_showInfo = testmode_active();
+
+	initArchives();
+	initGraphics();
+	initAnimations();
+	initSounds();
+	initSceneDesign();
 }
 
 void onImGuiRender() {
@@ -100,18 +128,39 @@ void onImGuiRender() {
 
 	if (ImGui::BeginMainMenuBar()) {
 		if (ImGui::BeginMenu("View")) {
-			ImGui::SeparatorText("Windows");
+			ImGui::SeparatorText("Game");
 
 			ImGui::MenuItem("Info", nullptr, &_state->_showInfo);
+			ImGui::MenuItem("Scene design", nullptr, &_state->_showSceneDesign);
+
+			ImGui::SeparatorText("Resources");
+
+			ImGui::MenuItem("Archives", nullptr, &_state->_showArchives);
+			ImGui::MenuItem("Graphics", nullptr, &_state->_showGraphics);
+			ImGui::MenuItem("Animations", nullptr, &_state->_showAnimations);
+			ImGui::MenuItem("Sounds", nullptr, &_state->_showSounds);
 			ImGui::EndMenu();
 		}
 		ImGui::EndMainMenuBar();
 	}
 
 	showInfo();
+	showArchives();
+	showGraphics();
+	showAnimations();
+	showSounds();
+	showSceneDesign();
 }
 
 void onImGuiCleanup() {
+	if (_state) {
+		cleanupSceneDesign();
+		cleanupSounds();
+		cleanupAnimations();
+		cleanupGraphics();
+		cleanupArchives();
+	}
+
 	delete _state;
 	_state = nullptr;
 }

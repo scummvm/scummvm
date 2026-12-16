@@ -345,7 +345,13 @@ MODULE_OBJS = \
 
 ifdef USE_IMGUI
 MODULE_OBJS += \
-	debugger/debugtools.o
+	debugger/debugtools.o \
+	debugger/dt-animations.o \
+	debugger/dt-archives.o \
+	debugger/dt-graphics.o \
+	debugger/dt-images.o \
+	debugger/dt-scenedesign.o \
+	debugger/dt-sounds.o
 endif
 
 # This module can be built as a plugin
