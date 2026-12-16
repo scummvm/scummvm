@@ -394,6 +394,7 @@ MODULE_OBJS = \
 	aw/vladimir/dialogs.o \
 	aw/vladimir/help.o \
 	aw/vladimir/module.o \
+	aw/vladimir/polygon.o \
 	aw/vladimir/render.o \
 	aw/vladimir/repository.o \
 	aw/vladimir/standins_dialogs.o \
