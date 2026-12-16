@@ -3,6 +3,7 @@ MODULE := engines/ngi
 # the solver must give the same bits as the plain double arithmetic of the original (no fused multiply-add)
 $(MODULE)/physics/ode/%.o: CXXFLAGS += -ffp-contract=off
 $(MODULE)/aw/lostpilots/%.o: CXXFLAGS += -ffp-contract=off
+$(MODULE)/aw/vladimir/%.o: CXXFLAGS += -ffp-contract=off
 
 # ODE/OPCODE read floats as integers through casts (IR(x) in OPCODE), which strict aliasing breaks
 $(MODULE)/physics/ode/%.o: CXXFLAGS += -fno-strict-aliasing
@@ -391,6 +392,7 @@ MODULE_OBJS = \
 	aw/pilot7/splitscene.o \
 	aw/pilot7/ui.o \
 	aw/vladimir/module.o \
+	aw/vladimir/render.o \
 	aw/vladimir/start.o \
 	debugger/frametimes.o \
 	debugger/loaddump.o \
