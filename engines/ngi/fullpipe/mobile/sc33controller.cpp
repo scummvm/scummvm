@@ -196,6 +196,12 @@ void Sc33Controller::onShow() {
 		MessageQueue *queue = copyQueue(_scene, QU_KBK33_START);
 		_scene->runQueue(queue, 3);
 	}
+	// the cube of scene 32 is shared and stays visible here, frozen (D6512)
+	if (isState(sO_Cube, sO_In_32)) {
+		AniObject *cube = _scene->findAniObjectById(ANI_KUBIK, 0);
+		if (cube)
+			cube->_flags &= ~4;
+	}
 	for (int i = 0; i != 9; i++)
 		_ventX[i] = static_cast<int>(_scene->findAniObjectById(ANI_VENT_33, i)->getPositionF().x);
 	if (g_ngi->lift().isButtonEnabled(sO_Level6)) {

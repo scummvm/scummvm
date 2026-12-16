@@ -258,8 +258,12 @@ void Sc32Controller::onShow() {
 			handle->setStatic(ST_HDL_PLUGGED, false);
 		_button->setStatic(ST_BTN32_ON, false);
 	}
-	if (isState(sO_Cube, sO_In_32))
+	if (isState(sO_Cube, sO_In_32)) {
 		_scene->runQueue(copyQueue(_scene, QU_KBK32_START), 3);
+	} else if (AniObject *cube = _scene->findAniObjectById(ANI_KUBIK, 0)) {
+		// the cube of scene 33 is shared and stays visible here, frozen (D6513)
+		cube->_flags &= ~4;
+	}
 	if (isState(sO_Cactus, sO_NotGrown))
 		_cactus->moveToStaticChain(ST_CTS_EMPTY);
 	g_ngi->lift().enableButton(sO_Level9, 23094);
