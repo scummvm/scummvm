@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-15 07:38+0000\n"
+"POT-Creation-Date: 2026-12-16 01:20+0000\n"
 "PO-Revision-Date: 2026-05-19 20:22+0000\n"
 "Last-Translator: Hoseok Seo <ddinghoya@gmail.com>\n"
 "Language-Team: Korean <https://translations.scummvm.org/projects/scummvm/"
@@ -84,7 +84,7 @@ msgstr "닫기"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:219 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:221 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "도움말"
@@ -4168,7 +4168,7 @@ msgstr "오른쪽 클릭"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:193 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:195 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4180,7 +4180,7 @@ msgid "Pause"
 msgstr "일시 정지"
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/runaway1/engine.cpp:799
+#: engines/hollywood/runaway/runaway1/engine.cpp:787
 #: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -4206,7 +4206,7 @@ msgstr "게임 메뉴"
 msgid "Skip"
 msgstr "건너뛰기"
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:821
+#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:809
 #: engines/sky/metaengine.cpp:125 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "대사 건너뛰기"
@@ -4481,7 +4481,7 @@ msgid "Display keyboard"
 msgstr "키보드 표시"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:206
+#: engines/ngi/metaengine.cpp:208
 msgid "Toggle mute"
 msgstr "음소거 전환"
 
@@ -6756,7 +6756,7 @@ msgstr "잡기"
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
 #: engines/hdb/metaengine.cpp:251
-#: engines/hollywood/runaway/runaway1/engine.cpp:810
+#: engines/hollywood/runaway/runaway1/engine.cpp:798
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
 #: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
@@ -8601,7 +8601,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:226
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:228
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9032,7 +9032,7 @@ msgstr "(TTS가 가능한 경우) TTS를 사용하여 누락된 음성 해설의
 msgid "Skip intro / Exit map or inventory"
 msgstr "인트로 건너뛰기 / 지도 또는 인벤토리 나가기"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:249
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:251
 msgid "Open map"
 msgstr "지도 열기"
 
@@ -10772,46 +10772,46 @@ msgstr "스튜디오 관객을 활성화"
 msgid "Pan voices and footsteps according to their positions on screen"
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:403
+#: engines/hollywood/runaway/runaway1/engine.cpp:391
 msgid "Cannot load the Runaway iOS speech cues."
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:767
+#: engines/hollywood/runaway/runaway1/engine.cpp:755
 #, fuzzy
 #| msgid "Perform default action"
 msgid "Perform action"
 msgstr "기본 작업 수행"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:773
-#: engines/hollywood/runaway/runaway1/engine.cpp:816
+#: engines/hollywood/runaway/runaway1/engine.cpp:761
+#: engines/hollywood/runaway/runaway1/engine.cpp:804
 #, fuzzy
 #| msgid "Next action"
 msgid "Next action / Cancel"
 msgstr "다음 행동"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:779
+#: engines/hollywood/runaway/runaway1/engine.cpp:767
 #: engines/sherlock/metaengine.cpp:578
 msgid "Scroll left"
 msgstr "왼쪽으로 스크롤"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:784
+#: engines/hollywood/runaway/runaway1/engine.cpp:772
 #: engines/sherlock/metaengine.cpp:584
 msgid "Scroll right"
 msgstr "오른쪽으로 스크롤"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:789
+#: engines/hollywood/runaway/runaway1/engine.cpp:777
 #, fuzzy
 #| msgid "Scroll to top left"
 msgid "Scroll to the left edge"
 msgstr "왼쪽 상단으로 스크롤"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:794
+#: engines/hollywood/runaway/runaway1/engine.cpp:782
 #, fuzzy
 #| msgid "Scroll to bottom right"
 msgid "Scroll to the right edge"
 msgstr "오른쪽 하단으로 스크롤"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:805
+#: engines/hollywood/runaway/runaway1/engine.cpp:793
 #, fuzzy
 #| msgid "Skip cutscene"
 msgid "Skip cutscene / Cancel action / Menu"
@@ -13016,7 +13016,7 @@ msgstr "파일 관리 메뉴 키맵 저장"
 msgid "Pause menu keymappings"
 msgstr "일시 정지 메뉴 키맵핑"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:180
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:182
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13073,29 +13073,29 @@ msgstr "크레딧 키맵핑"
 msgid "Dialog keymappings"
 msgstr "대화 상자 키맵핑"
 
-#: engines/ngi/metaengine.cpp:186
+#: engines/ngi/metaengine.cpp:188
 msgid "Deselect item"
 msgstr "항목 선택 해제"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:200
+#: engines/ngi/metaengine.cpp:202
 msgid "Stop sounds"
 msgstr "사운드 중지"
 
-#: engines/ngi/metaengine.cpp:212 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:214 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "인벤토리 전환"
 
-#: engines/ngi/metaengine.cpp:234
+#: engines/ngi/metaengine.cpp:236
 msgid "Skip credits"
 msgstr "크레딧 건너뛰기"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:241
+#: engines/ngi/metaengine.cpp:243
 msgid "Close dialog"
 msgstr "대화 상자 닫기"
 
-#: engines/ngi/metaengine.cpp:255
+#: engines/ngi/metaengine.cpp:257
 msgid "Close map"
 msgstr "지도 닫기"
 

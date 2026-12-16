@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.5.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-15 07:38+0000\n"
+"POT-Creation-Date: 2026-12-16 01:20+0000\n"
 "PO-Revision-Date: 2026-11-03 12:39+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
 "Language-Team: Swedish <https://translations.scummvm.org/projects/scummvm/"
@@ -85,7 +85,7 @@ msgstr "Stäng"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:219 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:221 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Hjälp"
@@ -4190,7 +4190,7 @@ msgstr "Högerklick"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:193 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:195 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4202,7 +4202,7 @@ msgid "Pause"
 msgstr "Pausa"
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/runaway1/engine.cpp:799
+#: engines/hollywood/runaway/runaway1/engine.cpp:787
 #: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -4228,7 +4228,7 @@ msgstr "Spelmeny"
 msgid "Skip"
 msgstr "Hoppa över"
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:821
+#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:809
 #: engines/sky/metaengine.cpp:125 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Hoppa över rad"
@@ -4503,7 +4503,7 @@ msgid "Display keyboard"
 msgstr "Visa tangentbord"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:206
+#: engines/ngi/metaengine.cpp:208
 msgid "Toggle mute"
 msgstr "Ljud av/på"
 
@@ -6839,7 +6839,7 @@ msgstr "Ta"
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
 #: engines/hdb/metaengine.cpp:251
-#: engines/hollywood/runaway/runaway1/engine.cpp:810
+#: engines/hollywood/runaway/runaway1/engine.cpp:798
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
 #: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
@@ -8698,7 +8698,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:226
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:228
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9132,7 +9132,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Hoppa över intro/avsluta karta eller översikt"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:249
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:251
 msgid "Open map"
 msgstr "Öppna karta"
 
@@ -10839,38 +10839,38 @@ msgstr "Aktivera studiopublik"
 msgid "Pan voices and footsteps according to their positions on screen"
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:403
+#: engines/hollywood/runaway/runaway1/engine.cpp:391
 msgid "Cannot load the Runaway iOS speech cues."
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:767
+#: engines/hollywood/runaway/runaway1/engine.cpp:755
 msgid "Perform action"
 msgstr "Utför åtgärd"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:773
-#: engines/hollywood/runaway/runaway1/engine.cpp:816
+#: engines/hollywood/runaway/runaway1/engine.cpp:761
+#: engines/hollywood/runaway/runaway1/engine.cpp:804
 msgid "Next action / Cancel"
 msgstr "Nästa åtgärd / avbryt"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:779
+#: engines/hollywood/runaway/runaway1/engine.cpp:767
 #: engines/sherlock/metaengine.cpp:578
 msgid "Scroll left"
 msgstr "Rulla åt vänster"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:784
+#: engines/hollywood/runaway/runaway1/engine.cpp:772
 #: engines/sherlock/metaengine.cpp:584
 msgid "Scroll right"
 msgstr "Rulla åt höger"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:789
+#: engines/hollywood/runaway/runaway1/engine.cpp:777
 msgid "Scroll to the left edge"
 msgstr "Rulla till vänster kant"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:794
+#: engines/hollywood/runaway/runaway1/engine.cpp:782
 msgid "Scroll to the right edge"
 msgstr "Rulla till höger kant"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:805
+#: engines/hollywood/runaway/runaway1/engine.cpp:793
 #, fuzzy
 #| msgid "Skip cutscene / open menu"
 msgid "Skip cutscene / Cancel action / Menu"
@@ -13013,7 +13013,7 @@ msgstr "Kortkommandon för filhanteringsmeny"
 msgid "Pause menu keymappings"
 msgstr "Kortkommandon för pausmeny"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:180
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:182
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13070,29 +13070,29 @@ msgstr "Kortkommandon för medverkande"
 msgid "Dialog keymappings"
 msgstr "Kortkommandon för dialog"
 
-#: engines/ngi/metaengine.cpp:186
+#: engines/ngi/metaengine.cpp:188
 msgid "Deselect item"
 msgstr "Avmarkera objekt"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:200
+#: engines/ngi/metaengine.cpp:202
 msgid "Stop sounds"
 msgstr "Stoppa ljud"
 
-#: engines/ngi/metaengine.cpp:212 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:214 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "Växla inventarier"
 
-#: engines/ngi/metaengine.cpp:234
+#: engines/ngi/metaengine.cpp:236
 msgid "Skip credits"
 msgstr "Hoppa över medverkande"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:241
+#: engines/ngi/metaengine.cpp:243
 msgid "Close dialog"
 msgstr "Stäng dialogen"
 
-#: engines/ngi/metaengine.cpp:255
+#: engines/ngi/metaengine.cpp:257
 msgid "Close map"
 msgstr "Stäng karta"
 

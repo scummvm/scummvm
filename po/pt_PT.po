@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.10.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-15 07:38+0000\n"
+"POT-Creation-Date: 2026-12-16 01:20+0000\n"
 "PO-Revision-Date: 2022-06-05 14:09+0000\n"
 "Last-Translator: Daniel <supsuper@gmail.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translations.scummvm.org/"
@@ -91,7 +91,7 @@ msgstr "Fechar"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:219 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:221 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Ajuda"
@@ -4187,7 +4187,7 @@ msgstr "Clique direito"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:193 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:195 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4199,7 +4199,7 @@ msgid "Pause"
 msgstr "Pausa"
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/runaway1/engine.cpp:799
+#: engines/hollywood/runaway/runaway1/engine.cpp:787
 #: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -4225,7 +4225,7 @@ msgstr "Menu do jogo"
 msgid "Skip"
 msgstr "Ignorar"
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:821
+#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:809
 #: engines/sky/metaengine.cpp:125 engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Ignorar linha"
@@ -4498,7 +4498,7 @@ msgid "Display keyboard"
 msgstr "Mostrar teclado"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:206
+#: engines/ngi/metaengine.cpp:208
 msgid "Toggle mute"
 msgstr "Ativar/desativar som"
 
@@ -6589,7 +6589,7 @@ msgstr ""
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
 #: engines/hdb/metaengine.cpp:251
-#: engines/hollywood/runaway/runaway1/engine.cpp:810
+#: engines/hollywood/runaway/runaway1/engine.cpp:798
 #: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
 #: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
 #: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
@@ -8552,7 +8552,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:226
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:228
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 #, fuzzy
@@ -9021,7 +9021,7 @@ msgstr "Usar Narrador para ler as legendas (se disponível)"
 msgid "Skip intro / Exit map or inventory"
 msgstr ""
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:249
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:251
 #, fuzzy
 msgid "Open map"
 msgstr "OpenGL"
@@ -10953,48 +10953,48 @@ msgstr "Ativa risos como se houvesse um público"
 msgid "Pan voices and footsteps according to their positions on screen"
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:403
+#: engines/hollywood/runaway/runaway1/engine.cpp:391
 msgid "Cannot load the Runaway iOS speech cues."
 msgstr ""
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:767
+#: engines/hollywood/runaway/runaway1/engine.cpp:755
 #, fuzzy
 msgid "Perform action"
 msgstr "Examinar"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:773
-#: engines/hollywood/runaway/runaway1/engine.cpp:816
+#: engines/hollywood/runaway/runaway1/engine.cpp:761
+#: engines/hollywood/runaway/runaway1/engine.cpp:804
 #, fuzzy
 #| msgid "Next action"
 msgid "Next action / Cancel"
 msgstr "Ação seguinte"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:779
+#: engines/hollywood/runaway/runaway1/engine.cpp:767
 #: engines/sherlock/metaengine.cpp:578
 #, fuzzy
 #| msgid "Move left"
 msgid "Scroll left"
 msgstr "Mover para a esquerda"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:784
+#: engines/hollywood/runaway/runaway1/engine.cpp:772
 #: engines/sherlock/metaengine.cpp:584
 #, fuzzy
 #| msgid "Move right"
 msgid "Scroll right"
 msgstr "Mover para a direita"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:789
+#: engines/hollywood/runaway/runaway1/engine.cpp:777
 #, fuzzy
 msgid "Scroll to the left edge"
 msgstr "Deslizar para cima"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:794
+#: engines/hollywood/runaway/runaway1/engine.cpp:782
 #, fuzzy
 #| msgid "Move left"
 msgid "Scroll to the right edge"
 msgstr "Mover para a esquerda"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:805
+#: engines/hollywood/runaway/runaway1/engine.cpp:793
 #, fuzzy
 #| msgid "Skip cutscene"
 msgid "Skip cutscene / Cancel action / Menu"
@@ -13310,7 +13310,7 @@ msgstr "Opções do Jogo"
 msgid "Pause menu keymappings"
 msgstr "Opções do Jogo"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:180
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:182
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13378,38 +13378,38 @@ msgstr "Opções do Jogo"
 msgid "Dialog keymappings"
 msgstr "Opções do Jogo"
 
-#: engines/ngi/metaengine.cpp:186
+#: engines/ngi/metaengine.cpp:188
 #, fuzzy
 #| msgid "Select a Theme"
 msgid "Deselect item"
 msgstr "Selecione um tema"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:200
+#: engines/ngi/metaengine.cpp:202
 #, fuzzy
 #| msgid "Toggle mute"
 msgid "Stop sounds"
 msgstr "Ativar/desativar som"
 
-#: engines/ngi/metaengine.cpp:212 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:214 engines/teenagent/metaengine.cpp:226
 #, fuzzy
 #| msgid "Open/Close Inventory"
 msgid "Toggle inventory"
 msgstr "Abrir/Fechar inventário"
 
-#: engines/ngi/metaengine.cpp:234
+#: engines/ngi/metaengine.cpp:236
 #, fuzzy
 msgid "Skip credits"
 msgstr "Mostrar créditos do jogo"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:241
+#: engines/ngi/metaengine.cpp:243
 #, fuzzy
 #| msgid "Close"
 msgid "Close dialog"
 msgstr "Fechar"
 
-#: engines/ngi/metaengine.cpp:255
+#: engines/ngi/metaengine.cpp:257
 #, fuzzy
 #| msgid "Close"
 msgid "Close map"
