@@ -71,6 +71,13 @@ bool randCoin() {
 	return randUnit() < 0.5;
 }
 
+// the makers of the classes in pecheneg_shooter.cpp and pecheneg_walker.cpp
+CSerializable *makeShooterPecheneg();
+CSerializable *makePecheneg();
+CSerializable *makeWalkerPecheneg();
+CSerializable *makePechenegSotnik();
+CSerializable *makePechenegGeneral();
+
 static CSerializable *makeEnemyCharacter() {
 	return new CEnemyCharacter();
 }
@@ -81,7 +88,12 @@ static CSerializable *makeAbstractPecheneg() {
 
 const ClassInfo g_classInfosPecheneg[kPechenegClassCount] = {
 	{ "CEnemyCharacter", 720, 0x405EB0, &makeEnemyCharacter, "CCharacter" },
-	{ "CAbstractPecheneg", 2048, 0x40CBC0, &makeAbstractPecheneg, "CCharacter" }
+	{ "CAbstractPecheneg", 2048, 0x40CBC0, &makeAbstractPecheneg, "CCharacter" },
+	{ "CShooterPecheneg", 2080, 0x411010, &makeShooterPecheneg, "CAbstractPecheneg" },
+	{ "CPecheneg", 2080, 0x409640, &makePecheneg, "CShooterPecheneg" },
+	{ "CWalkerPecheneg", 2048, 0x4123F0, &makeWalkerPecheneg, "CAbstractPecheneg" },
+	{ "CPechenegSotnik", 2048, 0x4097B0, &makePechenegSotnik, "CWalkerPecheneg" },
+	{ "CPechenegGeneral", 2072, 0x409AA0, &makePechenegGeneral, "CWalkerPecheneg" }
 };
 
 // ---- CEnemyCharacter ----
@@ -534,6 +546,13 @@ int CAbstractPecheneg::onContact(CCollision *info) {
 	}
 
 	return 0;
+}
+
+// FloatPoint_fromIntPoint (45BDB0) on the jump vector
+void CAbstractPecheneg::setJumpVector(int x, int y) {
+	_jumpVector._x = x;
+	_jumpVector._y = y;
+	_jumpVector._z = 0;
 }
 
 // CAbstractPecheneg_turnOrRotate (40FBD0)

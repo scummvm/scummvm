@@ -404,6 +404,8 @@ MODULE_OBJS = \
 	aw/vladimir/pathbullets.o \
 	aw/vladimir/pecheneg.o \
 	aw/vladimir/pecheneg_level.o \
+	aw/vladimir/pecheneg_shooter.o \
+	aw/vladimir/pecheneg_walker.o \
 	aw/vladimir/polygon.o \
 	aw/vladimir/project.o \
 	aw/vladimir/registry.o \

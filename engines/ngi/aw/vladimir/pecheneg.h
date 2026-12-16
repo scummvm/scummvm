@@ -38,6 +38,11 @@ class CVladimirScene;
 enum {
 	kClassEnemyCharacter,
 	kClassAbstractPecheneg,
+	kClassShooterPecheneg,
+	kClassPecheneg,
+	kClassWalkerPecheneg,
+	kClassPechenegSotnik,
+	kClassPechenegGeneral,
 	kPechenegClassCount
 };
 
@@ -192,6 +197,7 @@ public:
 	bool isHeroSpanOverlapping(int from, int to);	// CAbstractPecheneg_isSpanOverlapping (40E680)
 	void analyzeLevel();				// CAbstractPecheneg_analyzeLevel (40D990)
 	void analyzeHeroLevel();			// CAbstractPecheneg_analyzeHeroLevel (40E6A0)
+	void setJumpVector(int x, int y);		// FloatPoint_fromIntPoint (45BDB0) on +672
 	void turnOrRotate(int facing);			// CAbstractPecheneg_turnOrRotate (40FBD0)
 	void decideDirection();				// CAbstractPecheneg_decideDirection (40FC00)
 	void startDeath();				// CAbstractPecheneg_startDeath (40FCA0)

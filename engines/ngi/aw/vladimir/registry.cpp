@@ -100,16 +100,11 @@ private:
 	X(CNumber, CAnimatedObject, 344, 0x478A40, "CAnimatedObject") \
 	X(CObjGenDescriptor, CStaticGameObject, 92, 0x49A590, "CStaticGameObject") \
 	X(CObjectGenerator, CVisibleObject, 1072, 0x49AA50, "CVisibleObject") \
-	X(CPecheneg, CCharacter, 2080, 0x409640, "CShooterPecheneg") \
-	X(CPechenegGeneral, CCharacter, 2072, 0x409AA0, "CWalkerPecheneg") \
 	X(CPechenegKurya, CCharacter, 2152, 0x40B170, "CWalkerPecheneg") \
-	X(CPechenegSotnik, CCharacter, 2048, 0x4097B0, "CWalkerPecheneg") \
 	X(CRandomNumberDebugger, CVisibleObject, 608, 0x419590, "CVisibleObject") \
 	X(CRessurectFire, CAnimatedObject, 328, 0x4133F0, "CAnimatedObject") \
-	X(CShooterPecheneg, CCharacter, 2080, 0x411010, "CAbstractPecheneg") \
 	X(CVladimirBonus, CSerializable, 40, 0x41A0E0, "CBonus") \
-	X(CVladimirStatusPanel, CVisibleObject, 960, 0x419B90, "CVisibleObject") \
-	X(CWalkerPecheneg, CCharacter, 2048, 0x4123F0, "CAbstractPecheneg")
+	X(CVladimirStatusPanel, CVisibleObject, 960, 0x419B90, "CVisibleObject")
 
 
 #define STAND_IN_FACTORY(Name, Base, Size, Addr, BaseName) \
