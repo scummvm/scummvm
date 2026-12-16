@@ -53,9 +53,9 @@ public:
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const override;
 	virtual int serialize(GameVar *node, int save, int flag) override;	// CAwInvBonus_vf5 (47B670)
-	virtual void loadImages();					// CAwInvBonus_vf7 (47B7C0)
-	virtual void freeImages();					// CAwInvBonus_vf8 (47B7E0)
-	virtual int startMove(void *surface, int x, int y);		// CAwInvBonus_vf6 (47B800)
+	virtual void loadImages() override;				// CAwInvBonus_vf7 (47B7C0)
+	virtual void freeImages() override;				// CAwInvBonus_vf8 (47B7E0)
+	virtual int startMove(void *surface, int x, int y) override;	// CAwInvBonus_vf6 (47B800)
 };
 
 // CAwMovingKiller (511A30, 512 bytes): a stone that rolls over the level and hurts

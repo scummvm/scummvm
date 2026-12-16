@@ -29,6 +29,7 @@
 #include "ngi/aw/vladimir/pecheneg.h"
 #include "ngi/aw/vladimir/generators.h"
 #include "ngi/aw/vladimir/hud.h"
+#include "ngi/aw/vladimir/items.h"
 #include "ngi/aw/vladimir/polygon.h"
 #include "ngi/aw/vladimir/spawner.h"
 #include "ngi/aw/vladimir/ui.h"
@@ -82,8 +83,6 @@ private:
 // name, the base of the C++ class, size, CreateObject, the base of the original
 #define STAND_INS(X) \
 	X(CArmageddon, CDxAnimatedObject, 464, 0x41A330, "CDxAnimatedObject") \
-	X(CAwInvBonus, CAwInvItem, 728, 0x47B450, "CAwInvItem") \
-	X(CAwMovingKiller, CAwCylinderKiller, 512, 0x487650, "CAwCylinderKiller") \
 	X(CCloud, CFloatingPlatform, 560, 0x4169D0, "CFloatingPlatform") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
@@ -168,6 +167,8 @@ void registerClasses() {
 	g_classTable[count++] = kBonusGenDescriptorClass;
 	g_classTable[count++] = kBonusGeneratorClass;
 	g_classTable[count++] = kStatusPanelClass;
+	g_classTable[count++] = kAwInvBonusClass;
+	g_classTable[count++] = kAwMovingKillerClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;

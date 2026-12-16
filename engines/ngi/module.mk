@@ -401,6 +401,7 @@ MODULE_OBJS = \
 	aw/vladimir/hero.o \
 	aw/vladimir/hero_data.o \
 	aw/vladimir/hud.o \
+	aw/vladimir/items.o \
 	aw/vladimir/kids.o \
 	aw/vladimir/knyaz.o \
 	aw/vladimir/module.o \
