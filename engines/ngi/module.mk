@@ -351,6 +351,7 @@ MODULE_OBJS += \
 	debugger/dt-graphics.o \
 	debugger/dt-images.o \
 	debugger/dt-scenedesign.o \
+	debugger/dt-selftest.o \
 	debugger/dt-sounds.o
 endif
 

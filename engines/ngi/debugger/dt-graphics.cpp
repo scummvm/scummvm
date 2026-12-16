@@ -42,6 +42,9 @@ void showGraphics() {
 	ImGui::End();
 }
 
+void selfTestGraphics() {
+}
+
 void cleanupGraphics() {
 	delete _state->_graphics;
 	_state->_graphics = nullptr;

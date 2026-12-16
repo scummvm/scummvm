@@ -1,0 +1,96 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+
+#include "common/config-manager.h"
+#include "common/debug.h"
+#include "common/tokenizer.h"
+
+#include "ngi/ngi.h"
+#include "ngi/debugger/debugtools.h"
+#include "ngi/debugger/dt-internal.h"
+
+namespace NGI {
+namespace DT {
+
+static Common::String *g_what = nullptr;
+static int g_frame = 0;
+static bool g_scheduled = false;
+
+static void scheduleSelfTest(const Common::String &what) {
+	delete g_what;
+	g_what = new Common::String(what);
+	g_frame = 1;
+
+	const int at = what.findLastOf('@');
+	if (at != (int)Common::String::npos) {
+		g_frame = atoi(what.c_str() + at + 1);
+		*g_what = what.substr(0, at);
+	}
+
+	g_scheduled = true;
+}
+
+void updateSelfTest() {
+	static int frame = 0;
+
+	frame++;
+
+	// --start-movie=dttest=...: read once, in the first pass of the main loop
+	if (frame == 1 && ConfMan.hasKey("start_movie")) {
+		Common::StringTokenizer actions(ConfMan.get("start_movie"), ";");
+
+		while (!actions.empty()) {
+			const Common::String action = actions.nextToken();
+
+			if (action.hasPrefix("dttest="))
+				scheduleSelfTest(action.substr(7));
+		}
+	}
+
+	if (!g_scheduled || frame < g_frame)
+		return;
+
+	g_scheduled = false;
+
+	const Common::String what = *g_what;
+	const bool all = what == "all";
+
+	delete g_what;
+	g_what = nullptr;
+
+	if (all || what == "archives")
+		selfTestArchives();
+	if (all || what == "graphics")
+		selfTestGraphics();
+	if (all || what == "animations")
+		selfTestAnimations();
+	if (all || what == "sounds")
+		selfTestSounds();
+	if (all || what == "scenedesign")
+		selfTestSceneDesign();
+
+	debug("DT selftest %s done", what.c_str());
+	g_ngi->quitGame();
+}
+
+} // namespace DT
+} // namespace NGI

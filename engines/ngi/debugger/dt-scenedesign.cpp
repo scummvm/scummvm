@@ -42,6 +42,9 @@ void showSceneDesign() {
 	ImGui::End();
 }
 
+void selfTestSceneDesign() {
+}
+
 void cleanupSceneDesign() {
 	delete _state->_sceneDesign;
 	_state->_sceneDesign = nullptr;

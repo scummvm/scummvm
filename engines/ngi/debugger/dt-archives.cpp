@@ -42,6 +42,9 @@ void showArchives() {
 	ImGui::End();
 }
 
+void selfTestArchives() {
+}
+
 void cleanupArchives() {
 	delete _state->_archives;
 	_state->_archives = nullptr;

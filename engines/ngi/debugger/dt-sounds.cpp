@@ -42,6 +42,9 @@ void showSounds() {
 	ImGui::End();
 }
 
+void selfTestSounds() {
+}
+
 void cleanupSounds() {
 	delete _state->_sounds;
 	_state->_sounds = nullptr;

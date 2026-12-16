@@ -42,6 +42,9 @@ void showAnimations() {
 	ImGui::End();
 }
 
+void selfTestAnimations() {
+}
+
 void cleanupAnimations() {
 	delete _state->_animations;
 	_state->_animations = nullptr;

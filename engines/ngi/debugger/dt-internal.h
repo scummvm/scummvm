@@ -112,26 +112,36 @@ extern ImGuiState *_state;
 void initArchives();
 void showArchives();
 void cleanupArchives();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT archives ..." in the log */
+void selfTestArchives();
 
 // dt-graphics.cpp: the pictures of the archives and of the scene, one by one
 void initGraphics();
 void showGraphics();
 void cleanupGraphics();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT graphics ..." in the log */
+void selfTestGraphics();
 
 // dt-animations.cpp: statics and movements with their phases, step by step
 void initAnimations();
 void showAnimations();
 void cleanupAnimations();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT animations ..." in the log */
+void selfTestAnimations();
 
 // dt-sounds.cpp: the sounds of the scene and of the archives
 void initSounds();
 void showSounds();
 void cleanupSounds();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT sounds ..." in the log */
+void selfTestSounds();
 
 // dt-scenedesign.cpp: the design of the scene: pictures, hit areas, walk zones, objects
 void initSceneDesign();
 void showSceneDesign();
 void cleanupSceneDesign();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT scenedesign ..." in the log */
+void selfTestSceneDesign();
 
 } // namespace DT
 } // namespace NGI

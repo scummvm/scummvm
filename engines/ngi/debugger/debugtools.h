@@ -23,11 +23,18 @@
 #ifndef NGI_DEBUGTOOLS_H
 #define NGI_DEBUGTOOLS_H
 
+#include "common/str.h"
+
 namespace NGI {
 namespace DT {
 void onImGuiInit();
 void onImGuiRender();
 void onImGuiCleanup();
+
+/** --start-movie=dttest=WHAT[@FRAME]: the data of the tools is written to the log (lines "DT
+ * ...") in the frame FRAME (default 1) and the game quits; WHAT is archives, graphics,
+ * animations, sounds, scenedesign or all */
+void updateSelfTest();
 } // namespace DT
 } // namespace NGI
 

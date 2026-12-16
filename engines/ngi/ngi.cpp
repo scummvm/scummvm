@@ -703,6 +703,8 @@ Common::Error NGIEngine::run() {
 		const uint32 passStart = _system->getMillis();
 		debugC(1, kDebugClock, "CLOCK t %u", passStart);
 #ifdef USE_IMGUI
+		DT::updateSelfTest();
+
 		// For performance reasons, disable the renderer callback if the ImGui debug flag isn't set
 		if (debugChannelSet(-1, kDebugImGui) != drawImGui) {
 			drawImGui = !drawImGui;
