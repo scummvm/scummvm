@@ -1437,6 +1437,22 @@ void Texture::unload() {
 	freeData();
 }
 
+// Texture_makeOwnPixelData (4A1630)
+void Texture::makeOwnPixelData() {
+	const Bitmap *source = getPixelData();
+
+	// guard: the original copies the pixel data without a test
+	if (!source)
+		return;
+
+	Bitmap *copy = new Bitmap(*source);
+
+	unload();
+
+	_bitmap.reset(copy);
+	setFlag1(true);
+}
+
 bool Texture::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "Texture::load()");
 	MemoryObject::load(file);

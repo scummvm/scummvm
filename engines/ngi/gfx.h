@@ -134,6 +134,8 @@ public:
 
 	void freePicture();
 	void unload();
+	/** Texture_makeOwnPixelData (4A1630, 200605): the picture is copied, the file data goes */
+	void makeOwnPixelData();
 
 	bool load(MfcArchive &file) override;
 	void loadPNG(const Common::Path &path, const Dims &sizeHint);
