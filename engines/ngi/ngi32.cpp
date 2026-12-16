@@ -472,6 +472,11 @@ bool drawPatternLine(Graphics::ManagedSurface &surface, uint32 color, uint32 pat
 
 } // End of anonymous namespace
 
+// vrtPutPixel (import of vladimir, 502892)
+void vrtPutPixel(uint32 color, int mode, int x, int y) {
+	warning("STUB/untested: vrtPutPixel");
+}
+
 // vrtLine (Ngi32 10005970): the screen is the clip rectangle, the origin is 0, 0
 void vrtLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2) {
 	Graphics::ManagedSurface &surface = g_ngi->_backgroundSurface;
