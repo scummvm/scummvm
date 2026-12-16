@@ -428,6 +428,7 @@ private:
 	void cancelDialogue();
 	void listTopics();
 	uint itemFrame(byte id) const;
+	uint itemCursor(byte id) const;
 	byte inventoryAt(Common::Point mouse) const;
 	void update(uint32 now);
 	void updateRoomAnimations(uint elapsed);

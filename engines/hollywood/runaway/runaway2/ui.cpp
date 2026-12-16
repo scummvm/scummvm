@@ -77,8 +77,13 @@ const char *RunawayEngine::itemName(byte id) const {
 }
 
 uint RunawayEngine::itemFrame(byte id) const {
-	if (chapterTwo())
+	if (chapterTwo()) {
+		if (id == kButter && flag(kGaveButter))
+			return 21;
+		if (id == kLittleDemon && flag(kGotToken))
+			return 22;
 		return id - 1;
+	}
 	if (chapterThree())
 		return chapterThreeFrame(id);
 	if (chapterSix())
@@ -98,6 +103,21 @@ uint RunawayEngine::itemFrame(byte id) const {
 	if (id == kBottle && flag(kSwitchedBottles))
 		return 24;
 	return id - 1;
+}
+
+uint RunawayEngine::itemCursor(byte id) const {
+	uint frame = itemFrame(id);
+	if (chapterNumber() == 1 && frame >= 17) {
+		// The cursor sheet has an extra monkey pose before Otto's license.
+		++frame;
+	} else if (chapterFour()) {
+		// The oil can follows the swapped bottle on the cursor sheet.
+		if (frame == 15)
+			frame = 24;
+		else if (frame > 15 && frame <= 24)
+			--frame;
+	}
+	return 15 + frame * 2;
 }
 
 byte RunawayEngine::inventoryAt(Common::Point mouse) const {
@@ -588,7 +608,7 @@ void RunawayEngine::updateCursor() {
 	const Hotspot *spot = hotspot(_hovered);
 	int tile = 0;
 	if (_selected) {
-		tile = 15 + itemFrame(_selected) * 2 + (_inventory ? inventoryAt(_mouse) != 0 : spot != nullptr);
+		tile = itemCursor(_selected) + (_inventory ? inventoryAt(_mouse) != 0 : spot != nullptr);
 	} else if (spot) {
 		tile = spot->usingSecondary(_alternate) ? spot->secondaryVerb : spot->primaryVerb == 2 ? 2 : 1;
 	} else if (_inventory && inventoryAt(_mouse)) {
