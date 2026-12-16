@@ -190,6 +190,7 @@ public:
 	CFloatPoint(const CFloatPoint &src) : CSerializable(), _x(src._x), _y(src._y), _z(src._z) {} // 4524F0
 	CFloatPoint(double x, double y) : _x(x), _y(y), _z(0) {}                // FloatPoint_ctor2 (452530)
 	CFloatPoint(double x, double y, double z) : _x(x), _y(y), _z(z) {}      // FloatPoint_ctor3 (452570)
+	explicit CFloatPoint(const WinPoint &p) : _x((double)p.x), _y((double)p.y), _z(0) {} // vladimir 45BC50
 
 	CFloatPoint &operator=(const CFloatPoint &src);                         // FloatPoint_assign (452690)
 	void fromIntPoint(const WinPoint &p);                                   // FloatPoint_fromIntPoint (4526E0)
@@ -222,6 +223,7 @@ public:
 
 	CFloatRect &operator=(const CFloatRect &src);                           // FloatRect_assign (452DA0)
 	WinRect toRect() const;                                                 // FloatRect_toRect (452CD0)
+	bool equalsRect(const WinRect &r) const;                                // vladimir CFloatRect_equalsRect (45C5D0)
 	void offset(const CFloatPoint &p);                                      // FloatRect_offset (452E00)
 	CFloatPoint center() const;                                             // FloatRect_center (452E30)
 

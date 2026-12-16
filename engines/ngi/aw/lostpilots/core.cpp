@@ -410,6 +410,12 @@ WinRect CFloatRect::toRect() const {
 	return r;
 }
 
+// CFloatRect_equalsRect (45C5D0): the corners cut to integers
+bool CFloatRect::equalsRect(const WinRect &r) const {
+	return (uint32)(int64)_bottom == (uint32)r.bottom && (uint32)(int64)_top == (uint32)r.top &&
+		(uint32)(int64)_left == (uint32)r.left && (uint32)(int64)_right == (uint32)r.right;
+}
+
 // FloatRect_offset (452E00)
 void CFloatRect::offset(const CFloatPoint &p) {
 	_left = _left + p._x;
