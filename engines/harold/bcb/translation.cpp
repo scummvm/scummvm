@@ -268,8 +268,9 @@ static void findTranslationSources(const Common::FSNode &root, Common::Array<Tra
 void listAvailableTranslationPackages(const Common::FSNode &gameDataDir, Common::Array<TranslationPackageDefinition> &packages, const Common::String &target) {
 	packages.clear();
 	findTranslationSources(gameDataDir, packages);
-	if (ConfMan.hasKey("extrapath", target))
-		findTranslationSources(Common::FSNode(ConfMan.getPath("extrapath", target)), packages);
+	const Common::Path extraPath = ConfMan.getPath("extrapath", target);
+	if (!extraPath.empty())
+		findTranslationSources(Common::FSNode(extraPath), packages);
 }
 
 bool isTranslationPackageAvailable(const Common::FSNode &gameDataDir, const Common::String &code) {

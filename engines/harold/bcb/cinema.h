@@ -22,6 +22,7 @@
 #define HAROLD_BCB_CINEMA_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
 #include "common/ptr.h"
 #include "common/rect.h"
 #include "common/span.h"
@@ -56,6 +57,7 @@ public:
 
 private:
 	enum Page { kBackground, kPlaylist, kPlayback };
+	enum { kTrackStart = 205, kThumbWidth = 16, kTrackTravel = 214 };
 	class Canvas : public Graphics::ManagedSurface {
 	public:
 		void addDirtyRect(const Common::Rect &rect) override;
@@ -82,10 +84,12 @@ private:
 	bool drawCaptions();
 	void clearCaptions();
 	void showPlayback();
-	bool startMovie();
+	bool startMovie(uint32 offset = 0);
 	void stopPlayback();
-	void seekMovie(int entry);
-	void updatePlayback();
+	void seekMovie(int entry, uint32 offset = 0);
+	void seekTimeline(int position);
+	void updatePlayback(bool preview = false);
+	int playbackPosition() const;
 	void click(Common::Point mouse);
 	void release();
 	void back();
@@ -109,6 +113,8 @@ private:
 	Common::ScopedPtr<Video::AVIDecoder> _video;
 	Common::Array<Common::U32String> _labels;
 	Common::Span<const CinemaMovie> _movies;
+	Common::HashMap<uint32, uint32> _movieDurations;
+	Common::Array<uint32> _movieStarts;
 	Common::Array<Caption> _captions;
 	SrtCaptions _srt;
 	bool _srtLoaded = false;
@@ -128,7 +134,8 @@ private:
 	bool _paused = false;
 	bool _enginePaused = false;
 	bool _dragging = false;
-	int _seekEntry = 0;
+	int _thumbPosition = 0;
+	int _dragPosition = 0;
 	int _thumbOffset = 0;
 };
 

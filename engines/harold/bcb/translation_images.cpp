@@ -394,7 +394,9 @@ void applyTranslatedComputerButtons(Graphics::Surface &computer, const TextTrans
 	if (!translation.packageArchive)
 		return;
 
-	Common::ScopedPtr<Common::SeekableReadStream> stream(translation.packageArchive->createReadStreamForMember(Common::Path("256com_buttons.png")));
+	Common::ScopedPtr<Common::SeekableReadStream> stream(translation.packageArchive->createReadStreamForMember(Common::Path("pcom_buttons.png")));
+	if (!stream)
+		stream.reset(translation.packageArchive->createReadStreamForMember(Common::Path("256com_buttons.png")));
 	if (!stream)
 		return;
 	Image::PNGDecoder decoder;

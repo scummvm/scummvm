@@ -19,6 +19,7 @@
  */
 
 #include "common/archive.h"
+#include "common/endian.h"
 #include "common/memstream.h"
 #include "common/str-enc.h"
 #include "common/system.h"
@@ -105,7 +106,25 @@ bool CinemaViewer::loadPlaylist() {
 		return false;
 	const CinemaPlaylist &playlist = kCinemaPlaylists[_selectedPlaylist - 1];
 	_movies = Common::Span<const CinemaMovie>(kCinemaMovies + playlist.firstMovie, playlist.movieCount);
-	return _movies.size() != 0;
+	_movieStarts.clear();
+	_movieStarts.push_back(0);
+	for (const CinemaMovie &movie : _movies) {
+		const uint32 key = (uint32(movie.disc) << 16) | movie.number;
+		if (!_movieDurations.contains(key)) {
+			const Common::String path = Common::String::format("movie/mov%04u.avi", movie.number);
+			Common::ScopedPtr<Common::SeekableReadStream> stream(_engine.createDiscReadStream(movie.disc, path.c_str()));
+			// BCB AVIs start with LIST hdrl / avih. Avoid loading each movie's index.
+			byte header[52];
+			if (stream && stream->read(header, sizeof(header)) == sizeof(header) &&
+					READ_BE_UINT32(header + 24) == MKTAG('a', 'v', 'i', 'h')) {
+				const uint32 usecsPerFrame = READ_LE_UINT32(header + 32);
+				const uint32 frames = READ_LE_UINT32(header + 48);
+				_movieDurations[key] = (uint64(frames) * usecsPerFrame + 500) / 1000;
+			}
+		}
+		_movieStarts.push_back(_movieStarts.back() + _movieDurations[key]);
+	}
+	return _movieStarts.back() != 0;
 }
 
 void CinemaViewer::loadCaptions(uint movie, int discNumber) {

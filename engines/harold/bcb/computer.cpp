@@ -23,6 +23,7 @@
 #include "common/endian.h"
 #include "common/events.h"
 #include "common/ptr.h"
+#include "common/stream.h"
 #include "common/system.h"
 #include "graphics/screen.h"
 #include "graphics/surface.h"
@@ -30,6 +31,7 @@
 #include "harold/bcb/bcb.h"
 #include "harold/bcb/script.h"
 #include "harold/bcb/static_data.h"
+#include "image/pict.h"
 
 namespace BCB {
 
@@ -45,11 +47,23 @@ struct BCBEngine::PreparedComputerCard {
 };
 
 const Graphics::Surface *BCBEngine::getComputerBitmap() {
-	if (!_computerBitmap) {
-		_computerBitmap = loadBitmap("256com.bmp");
-		if (_computerBitmap && _selectedTextLanguagePackageAvailable)
-			applyTranslatedComputerButtons(*_computerBitmap, _textTranslation);
+	if (_computerBitmap)
+		return _computerBitmap;
+
+	Common::String path;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(createDiscImageReadStream(_activeMediaDiscNumber, "pict/comp/pcom.pic", path, true));
+	if (!stream)
+		stream.reset(createProgramReadStream("PCOM.PIC"));
+	if (stream) {
+		Image::PICTDecoder decoder;
+		if (decoder.loadStream(*stream) && decoder.getSurface() && decoder.getSurface()->format.bytesPerPixel > 1)
+			_computerBitmap = decoder.getSurface()->convertTo(g_system->getScreenFormat());
 	}
+	_preferComputerPict = _computerBitmap != nullptr;
+	if (!_computerBitmap)
+		_computerBitmap = loadBitmap("256com.bmp");
+	if (_computerBitmap && _selectedTextLanguagePackageAvailable)
+		applyTranslatedComputerButtons(*_computerBitmap, _textTranslation);
 	return _computerBitmap;
 }
 
@@ -293,7 +307,7 @@ Graphics::Surface *BCBEngine::loadComputerDetailBitmap(const char *path) {
 		return _preparedComputerCard->bitmap.release();
 
 	Graphics::Surface *bitmap = loadDiscBitmap(path);
-	if (bitmap && _gameDescription->desc.language == Common::JA_JPN && _selectedTextLanguagePackageAvailable)
+	if (bitmap && _selectedTextLanguagePackageAvailable)
 		applyTranslatedComputerCard(*bitmap, path, _textTranslation);
 	return bitmap;
 }
@@ -316,7 +330,7 @@ bool BCBEngine::showComputerDetailScreen(int compositeIndex) {
 	if (!composite)
 		return false;
 
-	if (_gameDescription->desc.language == Common::JA_JPN && _selectedTextLanguagePackageAvailable && variantSet.pathCount > 1) {
+	if (_selectedTextLanguagePackageAvailable && variantSet.pathCount > 1) {
 		const ButtonControlRecord &button = kComputerDetailButtonTable[2];
 		const int sourceX = displayedVariantIndex + 1 < (int)variantSet.pathCount ? 312 : 472;
 		const int x = button.x - 0x24;

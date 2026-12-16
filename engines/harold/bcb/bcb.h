@@ -300,6 +300,7 @@ private:
 	Graphics::Surface *_sceneChoiceBacking = nullptr;
 	Common::Rect _sceneChoiceBackingRect;
 	Graphics::Surface *_computerBitmap = nullptr;
+	bool _preferComputerPict = false;
 	Graphics::Surface *_computerDetailBacking = nullptr;
 	struct PreparedComputerCard;
 	PreparedComputerCard *_preparedComputerCard = nullptr;

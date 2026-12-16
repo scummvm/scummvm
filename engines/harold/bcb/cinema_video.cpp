@@ -51,24 +51,25 @@ void CinemaViewer::showPlayback() {
 	_releaseAction = 0;
 	_page = kPlayback;
 	_entry = 0;
+	_paused = false;
+	_thumbPosition = 0;
 	_captionBackingRect = Common::Rect();
 	_playlistEndTime = 0;
-	_canvas.clear(0);
+	_canvas.clear(_canvas.format.RGBToColor(0, 0, 0));
 	present();
 	if (_backgroundIndex)
 		revealBackground();
 	if (!_running || _engine.shouldQuit())
 		return;
-	drawControls();
 	if (!startMovie())
 		stopPlayback();
 }
 
-bool CinemaViewer::startMovie() {
+bool CinemaViewer::startMovie(uint32 offset) {
 	_video.reset();
-	_paused = false;
 	if (_entry >= static_cast<int>(_movies.size())) {
 		_playlistEndTime = g_system->getMillis() + 1000;
+		_thumbPosition = kTrackTravel;
 		drawControls();
 		present();
 		return true;
@@ -88,10 +89,15 @@ bool CinemaViewer::startMovie() {
 		return false;
 	}
 	_video->setOutputPixelFormat(_canvas.format);
+	if (offset && !_video->seek(Audio::Timestamp(offset, 1000)))
+		warning("BCB Cinema: Unable to seek %s to %u ms", path.c_str(), offset);
 	loadCaptions(movie.number, movie.disc);
-	drawControls();
 	_video->start();
 	syncMoviePause();
+	_thumbPosition = playbackPosition();
+	drawControls();
+	if (_paused || offset)
+		updatePlayback(true);
 	present();
 	return true;
 }
@@ -108,15 +114,24 @@ void CinemaViewer::stopPlayback() {
 	drawSelection();
 }
 
-void CinemaViewer::seekMovie(int entry) {
+void CinemaViewer::seekMovie(int entry, uint32 offset) {
 	if (_page != kPlayback)
 		return;
 	clearCaptions();
 	_dragging = false;
 	_playlistEndTime = 0;
 	_entry = CLIP<int>(entry, 0, _movies.size());
-	if (!startMovie())
+	if (!startMovie(offset))
 		stopPlayback();
+}
+
+void CinemaViewer::seekTimeline(int position) {
+	position = CLIP<int>(position, 0, kTrackTravel);
+	const uint32 time = uint64(position) * _movieStarts.back() / kTrackTravel;
+	uint entry = 0;
+	while (entry < _movies.size() && _movieStarts[entry + 1] <= time)
+		++entry;
+	seekMovie(entry, time - _movieStarts[entry]);
 }
 
 void CinemaViewer::togglePause() {
@@ -134,10 +149,14 @@ void CinemaViewer::syncMoviePause() {
 		_video->pauseVideo(paused);
 }
 
+int CinemaViewer::playbackPosition() const {
+	const uint32 time = MIN(_movieStarts[_entry] + _video->getTime(), _movieStarts[_entry + 1]);
+	return uint64(time) * kTrackTravel / _movieStarts.back();
+}
+
 Common::Rect CinemaViewer::thumbRect() const {
-	const int entry = _dragging ? _seekEntry : _entry;
-	const int x = 189 + 16 + (_movies.size() == 0 ? 0 : 214 * entry / _movies.size());
-	return Common::Rect(x, 440, x + 16, 456);
+	const int x = kTrackStart + (_dragging ? _dragPosition : _thumbPosition);
+	return Common::Rect(x, 440, x + kThumbWidth, 456);
 }
 
 void CinemaViewer::drawScrollbar() {
@@ -194,6 +213,8 @@ bool CinemaViewer::drawCaptions() {
 			return false;
 		if (_video->getCurFrame() < _captions[_nextCaption].frame)
 			return false;
+		while (_nextCaption + 1 < _captions.size() && _captions[_nextCaption + 1].frame <= _video->getCurFrame())
+			++_nextCaption;
 		clearCaptions();
 		const Caption &caption = _captions[_nextCaption++];
 		text = caption.lines[0];
@@ -212,20 +233,26 @@ bool CinemaViewer::drawCaptions() {
 	return true;
 }
 
-void CinemaViewer::updatePlayback() {
+void CinemaViewer::updatePlayback(bool preview) {
 	if (_playlistEndTime) {
 		if (static_cast<int32>(g_system->getMillis() - _playlistEndTime) >= 0)
 			stopPlayback();
 		return;
 	}
-	if (!_video || _paused || _enginePaused || _dragging || _releaseAction == 2)
+	if (!_video || (!preview && (_paused || _enginePaused || _dragging || _releaseAction == 2)))
 		return;
-	if (_video->endOfVideo()) {
+	if (!preview && _video->endOfVideo()) {
 		seekMovie(_entry + 1);
 		return;
 	}
 	bool changed = false;
-	if (_video->needsUpdate()) {
+	if (preview || _video->needsUpdate()) {
+		const int position = playbackPosition();
+		if (_thumbPosition != position) {
+			_thumbPosition = position;
+			drawScrollbar();
+			changed = true;
+		}
 		const Graphics::Surface *frame = _video->decodeNextFrame();
 		if (frame) {
 			const Common::Point origin = movieOrigin();
@@ -235,7 +262,7 @@ void CinemaViewer::updatePlayback() {
 		}
 	}
 	const bool captionChanged = drawCaptions();
-	if (changed || captionChanged)
+	if (!preview && (changed || captionChanged))
 		present();
 }
 

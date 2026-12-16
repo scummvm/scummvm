@@ -230,7 +230,10 @@ void CinemaViewer::release() {
 	_heldScroll = 0;
 	if (_dragging) {
 		_dragging = false;
-		seekMovie(_seekEntry);
+		if (_dragPosition != _thumbPosition)
+			seekTimeline(_dragPosition);
+		else
+			syncMoviePause();
 	}
 	if (_pressedButton >= 0) {
 		drawButton(_pressedButton - 1);
@@ -255,12 +258,13 @@ void CinemaViewer::click(Common::Point mouse) {
 		const Common::Rect thumb = thumbRect();
 		if (thumb.contains(mouse)) {
 			_dragging = true;
-			_seekEntry = _entry;
+			_dragPosition = _thumbPosition;
 			_thumbOffset = mouse.x - thumb.left;
 			syncMoviePause();
+		} else if (local.x < 16 || local.x >= 246) {
+			seekMovie(_entry + (local.x < 16 ? -1 : 1));
 		} else {
-			const int step = local.x < 16 ? -1 : local.x >= 246 ? 1 : mouse.x < thumb.left ? -4 : 4;
-			seekMovie(_entry + step);
+			seekTimeline(mouse.x - kTrackStart - kThumbWidth / 2);
 		}
 		return;
 	}
@@ -341,8 +345,7 @@ bool CinemaViewer::pumpEvents(bool interactive) {
 		case Common::EVENT_MOUSEMOVE:
 			_engine._mousePosition = event.mouse;
 			if (_dragging) {
-				const int x = CLIP<int>(event.mouse.x - 189 - 16 - _thumbOffset, 0, 214);
-				_seekEntry = (x * _movies.size() + 107) / 214;
+				_dragPosition = CLIP<int>(event.mouse.x - kTrackStart - _thumbOffset, 0, kTrackTravel);
 				drawScrollbar();
 				present();
 			}

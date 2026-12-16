@@ -151,7 +151,7 @@ bool BCBEngine::showPendingStillImageScreen() {
 	if (!still)
 		return false;
 
-	if (_gameDescription->desc.language == Common::JA_JPN && _selectedTextLanguagePackageAvailable)
+	if (_selectedTextLanguagePackageAvailable)
 		applyTranslatedStillImage(*still, stillIndex, _textTranslation);
 
 	_screen->copyRectToSurface(still->getPixels(), still->pitch, 0, 0, MIN<int>(still->w, 640), MIN<int>(still->h, 480));
