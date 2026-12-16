@@ -117,6 +117,8 @@ class CInputController : public CSerializable {
 public:
 	// +4 CObArray of CKeyToMessage (data +8, count +12)
 	Common::Array<CKeyToMessage *> _keys;
+	// 200605 +24: the indexes of the keys that are held (CInputController_addPressed 465F40)
+	Common::Array<int> _pressed;
 
 	CInputController();
 	CInputController(const CInputController &) = delete;
@@ -141,6 +143,10 @@ public:
 	// CInputController_findByMessage (45D4C0), CInputController_findByKey (45D4F0): -1 when none
 	int findByMessage(int idMessage) const;
 	int findByKey(int key) const;
+	// CInputController_addPressed (465F40), removePressed (4660D0), isPressed (466120): 200605
+	void addPressed(int index);
+	void removePressed(int index);
+	bool isPressed(int value, int byMessage) const;
 };
 // ---- end CInputController ----
 
