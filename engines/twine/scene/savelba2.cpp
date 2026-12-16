@@ -830,7 +830,12 @@ bool GameState::restoreLba2Scene() {
 		if (actor._flags.bHasSpriteAnim3D) {
 			actor.A3DS.Num = source.coordinates[0];
 		}
-		if (actor._flags.bSprite3D || actor._entityDataPtr) {
+		DynamicFlagsStruct workFlags{};
+		unpackFlags(workFlags, source.workFlags);
+		// Removed actors can still have a generic body or sprite in the save.
+		if (!IS_HERO(i) && (source.bodyNum == -1 || workFlags.bIsDead)) {
+			actor._body = -1;
+		} else if (actor._flags.bSprite3D || actor._entityDataPtr) {
 			_engine->_actor->startInitObj(i);
 		}
 		if (actor._flags.bHasSpriteAnim3D) {
@@ -858,7 +863,7 @@ bool GameState::restoreLba2Scene() {
 		actor._followedActor = actor._cropBottom = source.info[3];
 		actor.setCollision((ShapeType)source.collision);
 		unpackFlags(actor._bonusParameter, source.optionFlags);
-		unpackFlags(actor._workFlags, source.workFlags);
+		actor._workFlags = workFlags;
 		if (actor._workFlags.bIsDoingSuperHit) {
 			actor._superHitPosition = IVec3(source.coordinates[0], source.coordinates[1], source.coordinates[2]);
 		}
