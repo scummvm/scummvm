@@ -230,6 +230,8 @@ void ngiDibRleTo8888(const byte *rle, int size, int width, int height, uint32 *p
 // skipped, 4 or more equal pixels are a fill, the rest are literals
 void ngiDib8888ToRle(const uint32 *pixels, int width, int height, Common::Array<byte> &rle) {
 	rle.clear();
+	// Array::resize does not grow geometrically: reserve the worst case, or every put copies it
+	rle.reserve(width * height * 8 + height * 16 + 16);
 
 	auto put = [&rle](uint32 value) {
 		const uint size = rle.size();
