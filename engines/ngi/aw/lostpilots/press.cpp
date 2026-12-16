@@ -197,8 +197,18 @@ int CPress::update(int ms) {
 	if (squeezed != 0 && _rightPart->_squeezedId == squeezed) {
 		CGameObject *victim = getCurrentScene()->findActiveObjectById(squeezed);
 
-		if (victim)
+		if (victim && g_ngi->_gameVersion >= 200605) {
+			// CPress_update (49A060): the hit goes through the message 17 / 103
+			Command cmd;
+
+			cmd._cmd = 17;
+			cmd._messageNum = 103;
+			cmd._auxParam = 10;
+			cmd._invId = 5;
+			victim->handleMessage(&cmd, 0);
+		} else if (victim) {
 			static_cast<CPhysicalObject *>(victim)->takeDamage(10, 5);
+		}
 	}
 
 	if (_counter <= 0) {
