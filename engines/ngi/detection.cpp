@@ -617,7 +617,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Князь Владимир
 	// 2006/05. Pipe Studio
-	NGI_GAME("vladimir", "repocmn.xml", "7f1fba104a3df14994176bec2d5890cc", 254010, Common::RU_RUS, 200605, kLineClassic),
+	NGI_GAME_GID("vladimir", "repocmn.xml", "7f1fba104a3df14994176bec2d5890cc", 254010,
+				 Common::RU_RUS, GID_VLADIMIR, 200605, kLineClassic),
 
 	// Лунтик. Подготовка к школе
 	// 2006/11. Pipe Studio
