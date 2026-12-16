@@ -22,7 +22,9 @@
 
 #include "backends/imgui/imgui.h"
 
+#include "common/config-manager.h"
 #include "common/debug.h"
+#include "common/tokenizer.h"
 #include "common/system.h"
 
 #include "ngi/ngi.h"
@@ -107,6 +109,26 @@ void onImGuiInit() {
 	_state = new ImGuiState();
 	// the test mode (the fast flag or a boot spot) opens the Info window by itself
 	_state->_showInfo = testmode_active();
+
+	// --start-movie=dtopen=archives,graphics,... opens windows at the start (docs/debugtools.md)
+	if (ConfMan.hasKey("start_movie")) {
+		Common::StringTokenizer actions(ConfMan.get("start_movie"), ";");
+
+		while (!actions.empty()) {
+			const Common::String action = actions.nextToken();
+
+			if (!action.hasPrefix("dtopen="))
+				continue;
+
+			const Common::String list = "," + action.substr(7) + ",";
+			_state->_showInfo |= list.contains(",info,");
+			_state->_showArchives = list.contains(",archives,");
+			_state->_showGraphics = list.contains(",graphics,");
+			_state->_showAnimations = list.contains(",animations,");
+			_state->_showSounds = list.contains(",sounds,");
+			_state->_showSceneDesign = list.contains(",scenedesign,");
+		}
+	}
 
 	initArchives();
 	initGraphics();
