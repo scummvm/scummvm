@@ -334,6 +334,16 @@ void RunawayEngine::advanceJoshua() {
 		} else {
 			++_npcFrame;
 		}
+		switch (_npcFrame) {
+		case 2: case 6: case 10: case 14: case 78: case 82: case 88: case 92:
+			_audio.playAt(121 + randomVariant(4), 421, 558, 0, 128);
+			break;
+		case 4: case 8: case 12: case 16: case 80: case 84: case 86: case 90:
+			_audio.playAt(121 + randomVariant(4), 419, 558, 0, 128);
+			break;
+		default:
+			break;
+		}
 		return;
 	}
 	switch (_npcFrame) {

@@ -27,12 +27,12 @@ namespace {
 
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
-	{"COLISEUM", {}, {}, 301, 302, -1, -1, 1, 4, "GO TO THE #"},
+	{"COLISEUM", {}, {}, 301, 302, -1, -1, 1, 4, "ENTER THE COLISEUM"},
 	{"TARANTULA", {}, {}, 303, 304, -1, -1, 1, 3, "TALK TO #"},
 	{"SOLDIER", {}, {}, 305, 306, -1, -1, 1, 3, "TALK TO #"},
 	{"SOLDIER", {}, {}, 305, 306, -1, -1, 1, 3, "TALK TO #"},
 	{"WALKIE-TALKIE", {}, {}, 307, 308, -1, -1, 1, 2, nullptr},
-	{"TERRARIUM", {}, {}, 309, 310, -1, -1, 1, 2, nullptr},
+	{"TERRARIUM", {}, {}, 309, 310, -1, -1, 1, 2, "GET SPIDER"},
 	{"CRATE", {}, {}, 311, 312, -1, -1, 1, 2, nullptr},
 	{"FAT-HEADED STATUE", {}, {}, 313, 314, -1, -1, 1, 2, nullptr},
 	{"STATUE", {}, {}, 315, 316, -1, -1, 1, 2, nullptr},
@@ -43,13 +43,11 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
-	{kAdelina, 2, 326, nullptr},
-	{kNoItem, 2, 325, nullptr},
-	{kAdelina, 1, 329, nullptr},
-	{kAdelina, 6, 329, nullptr},
-	{kAdelina, 7, 329, nullptr},
-	{kAdelina, 10, 329, nullptr},
-	{kAdelina, 11, 329, nullptr},
+	{kAdelina, 0, 329, "THROW ADELINA THROUGH THE SLOT"},
+	{kNoItem, 0, 330, nullptr},
+	{kAdelina, 2, 326, "GIVE SPIDER TO TARANTULA"},
+	{kProbes, 2, 1, nullptr},
+	{kNoItem, 2, 325, "GIVE # TO TARANTULA"},
 };
 
 bool performAction(RunawayEngine &vm, uint action) {
@@ -57,20 +55,35 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 301: case 303: case 313: case 325:
 		vm.say(action - 300, vm.randomVariant(3));
 		break;
-	case 302:
-		vm.say(2, vm.flag(kTriedColiseum));
+	case 302: {
+		const uint choice = vm.flag(kTriedColiseum) ? vm.randomVariant(4) : 0;
+		if (choice < 2)
+			vm.say(2, choice);
+		else if (choice == 2)
+			vm.sayGlobal(5);
+		else
+			vm.sayGlobal(6, vm.randomVariant(2));
 		vm.setFlag(kTriedColiseum);
 		break;
+	}
 	case 304:
 		vm.say(4, vm.randomVariant(4));
 		break;
 	case 305:
-		vm.say(5, vm.randomVariant(5));
+		vm.say(5, vm.randomVariant(vm.flag(kMetSoldiers) ? 5 : 4));
 		break;
-	case 306:
-		vm.say(6, vm.flag(kCalledSoldier) ? 1 + vm.randomVariant(3) : 0);
-		vm.setFlag(kCalledSoldier);
+	case 306: {
+		const uint choice = vm.flag(kCallSoldier) ? 0 : vm.randomVariant(6);
+		if (vm.flag(kCallSoldier))
+			vm.say(6, 3);
+		else if (choice < 3)
+			vm.say(6, choice);
+		else if (choice == 3)
+			vm.sayGlobal(1, vm.randomVariant(3));
+		else
+			vm.sayGlobal(choice == 4 ? 4 : 25);
 		break;
+	}
 	case 307: case 315: case 322:
 		vm.say(action - 300);
 		break;
@@ -79,7 +92,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(7085);
 		break;
 	case 309:
-		vm.say(9, vm.randomVariant(2));
+		vm.say(9, vm.flag(kLookAtSpiders));
 		break;
 	case 310:
 		vm.say(10, vm.flag(kSwappedSpider) ? 2 : vm.flag(kCaughtSpider));
@@ -89,25 +102,39 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(11);
 			vm.say(11, 2);
 		} else {
-			vm.say(11, vm.flag(kSwappedSpider) ? 3 : 1);
+			vm.say(11, vm.flag(kSwappedSpider) ? 3 : 1 + vm.randomVariant(2));
 		}
 		vm.setFlag(kSawCrate);
 		break;
 	case 312:
-		if (!vm.flag(kSawCrate))
+		if (!vm.flag(kSwappedSpider) && !vm.flag(kSawCrate)) {
 			vm.say(11);
+			vm.say(11, 2);
+			vm.setFlag(kSawCrate);
+		}
 		vm.say(12, vm.flag(kSwappedSpider) ? 2 : vm.flag(kTriedCrate));
-		vm.setFlag(kSawCrate);
 		vm.setFlag(kTriedCrate);
 		break;
 	case 314: case 316:
 		vm.say(14, vm.randomVariant(4));
 		break;
+	case 317: {
+		const uint choice = vm.flag(kSwappedSpider) ? 1 : vm.flag(kTriedOpening) ? vm.randomVariant(3) : 0;
+		if (choice < 2)
+			vm.say(17, choice);
+		else
+			vm.sayGlobal(14, vm.randomVariant(3));
+		vm.setFlag(kTriedOpening);
+		break;
+	}
 	case 318: case 319:
-		vm.say(18, vm.flag(kSwappedSpider) ? 2 : action - 318);
+		vm.panColiseum(action == 318);
 		break;
 	case 320:
-		vm.say(20, vm.randomVariant(2));
+		if (vm.flag(kSwappedSpider))
+			vm.say(17, 1);
+		else
+			vm.say(20, vm.randomVariant(2));
 		break;
 	case 321:
 		vm.goTo(7081);
@@ -170,6 +197,7 @@ void RunawayEngine::enterColiseum(uint entry) {
 			animate(35, 73, 73);
 			reply(4, 17, 36);
 			effect(144);
+			reply(4, 18, 28);
 			effect(143);
 			animate(35, 72, 66);
 			animate(35, 127, 131);
@@ -248,6 +276,21 @@ void RunawayEngine::enterColiseum(uint entry) {
 	}
 }
 
+void RunawayEngine::panColiseum(bool up) {
+	const int y = up ? _room->cameraLimits.top : _room->cameraLimits.bottom;
+	if (_camera.y != y) {
+		panTo(0, y, ABS(_camera.y - y) * 2);
+		return;
+	}
+	const uint choice = flag(kSwappedSpider) ? 2 : randomVariant(5);
+	if (choice < 3)
+		say(18, choice);
+	else if (choice == 3)
+		sayGlobal(6, randomVariant(2));
+	else
+		sayGlobal(5);
+}
+
 void RunawayEngine::advanceColiseum() {
 	// The first two soldiers can leave together and reappear on opposite sides.
 	static const uint starts[] = {1, 52, 134, 227, 292};
@@ -284,6 +327,19 @@ void RunawayEngine::advanceColiseum() {
 	if (_npcHold) {
 		--_npcHold;
 		return;
+	}
+	if (_backgroundLine < 0 && _speechIndex < 0 && _commands.empty()) {
+		if ((_npcFrame == 143 || _npcFrame == 264) && !randomVariant(5)) {
+			startBackgroundDialogue(70128000 + 20 * randomVariant(3), 28, 2);
+		} else if ((_npcFrame == 191 || _npcFrame == 203) && !randomVariant(7)) {
+			// Two remarks about the smell are only possible after using the Stenchazol.
+			uint line = randomVariant(flag(kDroveOffSoldiers) == 2 ? 8 : 6);
+			if (line == 5 && flag(kDroveOffSoldiers) != 2)
+				line = 7;
+			startBackgroundDialogue(70128100 + 10 * line, 28);
+		} else if (_npcFrame == 304 && !randomVariant(2)) {
+			startBackgroundDialogue(randomVariant(2) ? 70128200 : 70100130, 28);
+		}
 	}
 	// Tarantula can stop and look around at either end of her walk.
 	switch (_npcFrame) {

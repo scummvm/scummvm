@@ -195,6 +195,8 @@ bool RunawayEngine::playMovie(uint index) {
 	if (skipped && !_demo && index == 10)
 		skipChapterOneIntro();
 	_audio.stopEffects();
+	if (!skipped && !shouldQuit() && chapterFour() && !_demo && index == 19)
+		_audio.playEffect(55);
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();

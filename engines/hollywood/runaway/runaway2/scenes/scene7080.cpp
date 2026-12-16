@@ -37,6 +37,10 @@ const ItemAction kItems[] = {
 	{kAdelina, 3, 306, nullptr},
 	{kAdelina, 4, 306, nullptr},
 	{kNoItem, 3, 305, nullptr},
+	{kCatalyzingGlove, 4, 1, nullptr},
+	{kMarbles, 4, 1, nullptr},
+	{kSocketCam, 4, 1, nullptr},
+	{kWorkGlove, 4, 1, nullptr},
 	{kNoItem, 4, 305, nullptr},
 };
 
@@ -87,9 +91,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 304:
 		vm.animate(16, 0, 16);
 		vm.goTo(7010);
-		break;
-	case 305:
-		vm.sayGlobal(217, !vm.flag(kSwappedSpider));
 		break;
 	case 306:
 		if (!vm.flag(kSawCrate)) {

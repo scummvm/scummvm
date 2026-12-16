@@ -102,8 +102,15 @@ void RunawayAudio::roomSound() {
 		level = secondLevel = 76;
 		break;
 
-	case kArrival: case kMonitor:
+	case kArrival:
 		selectMusic(0, 0, true, 0);
+		break;
+	case kMonitor:
+		selectMusic(10, 0, false, 0);
+		background = 21;
+		level = 51;
+		secondary = 22;
+		secondLevel = 102;
 		break;
 	case kColiseum: case kTemple: case kStatueHead: case kCrypt: case kBallRoom:
 	case kStatueMouth: case kOpening:
@@ -282,6 +289,49 @@ void RunawayAudio::updateRepairs(bool tools, bool interrupted) {
 	repair.sample = tools ? 195 : 194;
 	play("RESOURCE.S02", repair.sample, Audio::Mixer::kSFXSoundType, repair.channel, 255, false, start);
 	_repairDelay = _random.getRandomBit() ? 168 : 1;
+}
+
+void RunawayAudio::playBackgroundSpeech(uint index) {
+	if (_room->id == kColiseum && lineId(index) < 1000000) {
+		playAt(_backgroundSpeech, "DATAAA.000", index, 1000, -100, 0, 255, Audio::Mixer::kSpeechSoundType);
+		return;
+	}
+	if (_room->id == kHummers)
+		loadLipSync(index);
+	_backgroundSpeech.volume = 0;
+	play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _backgroundSpeech.channel, _room->id == kCrypt ? 153 : 255);
+}
+
+void RunawayAudio::updateRadio(uint frame) {
+	if (frame == 13 || frame == 202)
+		ambience(2, 82, 51, _random.getRandomNumber(27999));
+	else if (frame == 207) {
+		ambience(2, -1, 0);
+		playEffect(88);
+	} else if (frame == 212) {
+		playEffect(89);
+	}
+}
+
+void RunawayAudio::playHouseSound(int x) {
+	const uint distance = ABS(x - 1210) / 150;
+	if (_random.getRandomNumber(distance * 2 + 1))
+		return;
+
+	// Near the gate there are three additional sounds. Avoid overlapping copies.
+	uint16 active = 0;
+	for (const Effect &effect : _effects) {
+		if (effect.sample >= 33 && effect.sample <= 42 && effect.channel.isPlaying())
+			active |= 1 << (effect.sample - 33);
+	}
+	const uint count = distance ? 7 : 10;
+	if ((active & ((1 << count) - 1)) == (1 << count) - 1)
+		return;
+	uint sample;
+	do {
+		sample = _random.getRandomNumber(count - 1);
+	} while (active & (1 << sample));
+	playEffect(33 + sample);
 }
 
 void RunawayAudio::playAmbientLine(uint32 id, int x, int y, int z) {
@@ -465,7 +515,7 @@ uint32 RunawayAudio::playSpeech(uint index) {
 	return play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _speech.channel, Audio::Mixer::kMaxChannelVolume);
 }
 
-void RunawayAudio::playEffect(uint index) {
+uint32 RunawayAudio::playEffect(uint index) {
 	// Positions are in room coordinates. Several consecutive samples often
 	// belong to the same object, with different volume levels per action.
 	struct Source {
@@ -529,17 +579,18 @@ void RunawayAudio::playEffect(uint index) {
 		{60, 60, 739, 0, 482, 90}, {61, 61, 739, 0, 482, 20}, {62, 67, 739, 0, 482, 100},
 		{68, 68, 628, 100, 415, 80}, {69, 69, 720, 0, 482, 90}, {70, 70, 720, 0, 482, 40},
 		{71, 71, 739, 0, 782, 100}, {72, 72, 320, 100, 100, 100}, {80, 82, 345, 0, 440, 100},
-		{83, 85, 732, 4500, 409, 70}, {86, 87, 345, 100, 440, 100}, {88, 89, 470, 0, 485, 100},
+		{83, 84, 732, 4500, 409, 100}, {85, 85, 732, 4500, 409, 70},
+		{86, 87, 345, 100, 440, 100}, {88, 89, 732, 4500, 409, 100},
 		{90, 91, 1000, -100, 0, 100}, {92, 92, 1024, -100, 0, 100}, {93, 93, 345, 100, 440, 80},
 		{142, 144, 282, 0, 555, 100}
 	};
 	static const Source alaska[] = {
 		{15, 15, 0, 365, 0, 100}, {18, 18, 340, 0, 300, 100}, {19, 19, 400, 365, 0, 100},
-		{30, 30, 992, 10, 400, 70}, {31, 31, 1400, 50, 400, 18}, {32, 32, 1210, 0, 300, 60},
+		{30, 30, 992, 10, 400, 70}, {31, 31, 1400, 50, 400, 18}, {32, 42, 1210, 0, 300, 60},
 		{43, 43, 370, 484, 0, 60}, {44, 44, 992, 10, 400, 60}, {45, 45, 1100, 519, 0, 90},
 		{47, 49, 810, 0, 400, 100}, {50, 50, 627, 365, 0, 100}, {51, 51, 627, 365, 0, 80},
 		{52, 52, 627, 365, 0, 100}, {53, 53, 456, 0, 996, 100}, {54, 54, 819, 0, 890, 100},
-		{56, 59, 340, 365, 0, 100}, {60, 61, 541, 0, 764, 100}, {62, 64, 700, 0, 400, 100},
+		{55, 55, 0, 0, 400, 60}, {56, 59, 340, 365, 0, 100}, {60, 61, 541, 0, 764, 100}, {62, 64, 700, 0, 400, 100},
 		{65, 66, 785, 200, 400, 40}, {67, 67, 541, 100, 764, 100}, {68, 68, 150, 679, 0, 100},
 		{69, 69, 150, 679, 0, 80}, {70, 71, 150, 679, 0, 100}, {72, 72, 150, 679, 0, 70},
 		{73, 73, 150, 679, 0, 100}, {74, 74, 332, 613, 0, 100}, {75, 75, 482, 0, 782, 100},
@@ -597,23 +648,17 @@ void RunawayAudio::playEffect(uint index) {
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 
-	if (_room->id == kBeachBar && index == 213) {
-		playAt(index, 718, 0, 542, 255);
-		return;
-	}
-	if (_room->id == kPhotoStand && index >= 150 && index <= 152) {
-		playAt(index, 1092, 100, 420, 255);
-		return;
-	}
+	if (_room->id == kBeachBar && index == 213)
+		return playAt(index, 718, 0, 542, 255);
+	if (_room->id == kPhotoStand && index >= 150 && index <= 152)
+		return playAt(index, 1092, 100, 420, 255);
 	const auto &bank = banks[_chapter];
 	for (uint i = 0; i < bank.count; ++i) {
 		const Source &source = bank.sources[i];
-		if (index >= source.first && index <= source.last) {
-			playAt(index, source.x, source.y, source.z, (source.volume * 255 + 50) / 100);
-			return;
-		}
+		if (index >= source.first && index <= source.last)
+			return playAt(index, source.x, source.y, source.z, (source.volume * 255 + 50) / 100);
 	}
-	playAt(index, _listener.x, _listener.y, 400, 128);
+	return playAt(index, _listener.x, _listener.y, 400, 128);
 }
 
 } // End of namespace Runaway2

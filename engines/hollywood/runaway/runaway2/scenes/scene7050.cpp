@@ -167,7 +167,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kTriedGod, 0);
 		}
 		break;
-	case 309: case 310: case 311: case 320:
+	case 310: {
+		const uint choice = vm.randomVariant(100);
+		if (choice < 66)
+			vm.say(10, choice < 33 ? 0 : 1);
+		else
+			vm.sayGlobal(6, vm.randomVariant(2));
+		break;
+	}
+	case 309: case 311: case 320:
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 312:
@@ -192,25 +200,61 @@ const Room kScene7050 = {
 };
 
 void RunawayEngine::enterCrypt(uint entry) {
+	if (entry == 7050) {
+		setPosition(750, 398, 5);
+		return;
+	}
 	if (entry == 7051) {
 		setPosition(811, 351, 5);
-		approach(735, 415, 7);
+		approach(735, 415, 5);
 	} else {
 		setPosition(160, 346, 3);
-		approach(290, 375, 3);
 		if (!flag(kVisitedCrypt)) {
+			approach(290, 375, 3);
 			reply(0, 0, 34);
 			say(0, 1);
-			approach(370, 320, 1);
-			for (uint i = 2; i <= 8; ++i)
-				reply(0, i, i & 1 ? 17 : 34);
-			say(0, 9);
-			approach(340, 385, 5);
-		} else if (flag(kDroveOffSoldiers) == 2) {
-			say(0, 10);
+			approach(370, 320, 0);
+			static const byte colors[] = {34, 17, 43, 34, 17, 43, 34};
+			for (uint i = 0; i < ARRAYSIZE(colors); ++i)
+				reply(0, i + 2, colors[i]);
+			delay(2000);
+			reply(0, 9, 17);
+			approach(370, 320, 4);
+			say(0, 11);
+			setFlag(kVisitedCrypt);
+			return;
+		}
+		approach(340, 385, 3);
+		if (flag(kVisitedColiseum) && flag(kVisitedCrypt) < 2) {
+			startBackgroundDialogue(70500200, 34, 7);
+			setFlag(kVisitedCrypt, 2);
+			return;
 		}
 	}
-	setFlag(kVisitedCrypt);
+	if (flag(kDroveOffSoldiers) == 2 && flag(kVisitedCrypt) < 3) {
+		delay(500);
+		if (entry == 7051)
+			approach(735, 415, 7);
+		else
+			approach(340, 385, 0);
+		say(0, 10);
+		setFlag(kVisitedCrypt, 3);
+	}
+}
+
+void RunawayEngine::talkBehindExit() {
+	// The guards share a shuffled set of exchanges with the coliseum.
+	if (!_guardTopics) {
+		_guardTopics = 0x1ff;
+		if (!flag(kVisitedColiseum))
+			_guardTopics &= ~(1 << 6);
+	}
+	uint topic;
+	do {
+		topic = randomVariant(9);
+	} while (!(_guardTopics & (1 << topic)));
+	_guardTopics &= ~(1 << topic);
+	startBackgroundDialogue(22100 + topic * 100, 34, 2);
 }
 
 void RunawayEngine::drawCrypt() {

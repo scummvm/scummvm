@@ -57,7 +57,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{303, 52}, {305, 5}, {320, 20}, {323, 23}, {330, 27},
+	{303, 52}, {320, 20}, {323, 23}, {330, 27},
 };
 
 const Topic kTopics[] = {
@@ -128,7 +128,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 	}
 	switch (action) {
 	case 301:
-		vm.say(1, vm.flag(kVisitedRiver));
+		// The full game registers these descriptions but leaves Look unassigned.
+		if (vm.isDemo())
+			vm.say(1, vm.flag(kVisitedRiver));
 		break;
 	case 302:
 		if (!vm.isDemo() && vm.flag(kWazowskiAway) && !vm.flag(kBearGone)) {
@@ -164,6 +166,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(53, 2);
 		vm.hideItem();
 		break;
+	case 305:
+		vm.say(5, !vm.isDemo() && vm.flag(kLookedShelter) ? vm.randomVariant(2) : 0);
+		vm.setFlag(kLookedShelter);
+		break;
 	case 306:
 		if (vm.isDemo() || !vm.flag(kLeftLookout)) {
 			vm.say(6);
@@ -191,8 +197,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.animate(20, 8, 0);
 		}
 		break;
-	case 309: case 321: case 322: case 325:
-		vm.say(action == 322 ? 21 : action - 300, vm.randomVariant(2));
+	case 309: case 321: case 325:
+		vm.say(action - 300, vm.randomVariant(2));
+		break;
+	case 322:
+		vm.say(22);
 		break;
 	case 310:
 		vm.say(10, (vm.flag(kWazowskiAway) ? 2 : 0) + vm.randomVariant(2));

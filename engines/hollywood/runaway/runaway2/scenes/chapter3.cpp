@@ -61,7 +61,72 @@ void RunawayEngine::drawChapterThree() {
 	}
 }
 
+// These exchanges use the second voice channel and leave the room interactive.
+void RunawayEngine::startBackgroundDialogue(uint32 id, byte color, uint count) {
+	_backgroundLine = _audio.findLine(id);
+	_backgroundLines = count;
+	_backgroundColor = color;
+	playBackgroundLine();
+}
+
+void RunawayEngine::playBackgroundLine() {
+	if (_backgroundLine < 0 || !_audio.readLine(_backgroundLine, _backgroundText)) {
+		_backgroundLine = -1;
+		_backgroundText.clear();
+		return;
+	}
+	_backgroundStart = _roomTime;
+	_audio.playBackgroundSpeech(_backgroundLine);
+}
+
+void RunawayEngine::stopBackgroundDialogue() {
+	_audio.stopBackgroundSpeech();
+	_backgroundLine = -1;
+	_backgroundText.clear();
+}
+
+void RunawayEngine::updateTempleDialogue(uint elapsed) {
+	const bool second = _roomTime % 1000 < elapsed;
+	if (second && _room->id == kColiseum) {
+		if (!randomVariant(5))
+			setFlag(kCallSoldier, !flag(kCallSoldier));
+		if (!randomVariant(5))
+			setFlag(kLookAtSpiders, !flag(kLookAtSpiders));
+	}
+	if (second && _room->id == kStatueHead && !randomVariant(5))
+		setFlag(kClimbEarring, !flag(kClimbEarring));
+
+	if (_backgroundLine >= 0) {
+		if (_audio.backgroundSpeaking())
+			return;
+		const uint32 group = _audio.lineId(_backgroundLine) / 10;
+		_backgroundText.clear();
+		if (_speechIndex >= 0)
+			return;
+		if (_audio.lineId(_backgroundLine + 1) / 10 == group) {
+			++_backgroundLine;
+		} else if (--_backgroundLines) {
+			_backgroundLine = _audio.findLine((group + 1) * 10);
+			if (_backgroundColor == 34 || _backgroundColor == 17)
+				_backgroundColor = _backgroundColor == 34 ? 17 : 34;
+		} else {
+			_backgroundLine = -1;
+			if (_room->id == kHummers)
+				_npcFrame = 11;
+			return;
+		}
+		playBackgroundLine();
+	} else if (second && _room->id == kStatueHead && flag(kRaisedCatwalk) &&
+			!_inventory && !_animation && _commands.empty() && _speechIndex < 0 && !randomVariant(5)) {
+		static const uint32 lines[] = {70400030, 70400070, 70400090, 70421000, 70421010, 70421020, 70421030, 70421040};
+		startBackgroundDialogue(lines[randomVariant(ARRAYSIZE(lines))], 36);
+	}
+}
+
 void RunawayEngine::advanceChapterThree() {
+	const bool guards = _room->id == kCrypt || (_entry == 7010 && !flag(kSwappedSpider));
+	if (guards && _speechIndex < 0 && _backgroundLine < 0 && _commands.empty() && !_animation && !_dialogue && !randomVariant(100))
+		talkBehindExit();
 	switch (_room->id) {
 	case kColiseum:
 		advanceColiseum();
@@ -139,17 +204,28 @@ byte RunawayEngine::chapterThreeHotspot(byte id) const {
 
 const char *RunawayEngine::chapterThreeCaption(byte id, bool use) const {
 	switch (_room->id) {
+	case kColiseum:
+		if (id == 4 && use)
+			return flag(kCallSoldier) ? "CALL THE SOLDIER" : "SPEAK WITH THE SOLDIER";
+		if (id == 6 && !use && flag(kLookAtSpiders))
+			return "LOOK AT SPIDERS";
+		if (id == 7 && flag(kSawCrate)) {
+			if (!flag(kSwappedSpider))
+				return use ? "GET GLOVES" : "LOOK AT GLOVES";
+			return use ? "GET UNIFORM" : "LOOK AT UNIFORM";
+		}
+		if (id == 10 || id == 11)
+			return use ? "PEEK THROUGH SLOT" : id == 10 ? "LOOK HIGHER UP" : "LOOK LOWER DOWN";
+		if (id == 12 || id == 13)
+			return use ? "RETURN TO THE GALLERY" : "LOOK TOWARDS THE GALLERY";
+		break;
 	case kTemple:
-		if (id == 2 && flag(kVisitedBallRoom))
-			return use ? "GO TO THE ROOM OF THE AMOEBA" : "LOOK AT ROOM OF THE AMOEBA";
 		if (id == 3 && use && flag(kUpperPlatform))
 			return "CLIMB DOWN #";
-		if (id == 4 && !use && flag(kCameraLoop))
-			return "LOOK AT DOCTORED CAMERA";
-		if (id == 10 && !use && flag(kPlannedLoop) && !flag(kTookTape))
-			return "LOOK AT DOORMAT WITH ROLL OF TAPE ON TOP";
 		break;
 	case kStatueHead:
+		if (id == 10 && use)
+			return flag(kClimbEarring) ? "CLIMB TO THE EARRING" : "SWING ON THE EARRING";
 		if (id == 7 && !use && flag(kSawCrown))
 			return "LOOK AT CROWN";
 		if ((id == 8 || id == 9) && !use && flag(kSawEar))
@@ -224,7 +300,7 @@ void RunawayEngine::inspectChapterThree(Item item) {
 			hideItem(false);
 			showItem(kEnvelope);
 			sayGlobal(205, 3);
-			sayGlobal(205, 4);
+			replyGlobal(205, 4, 24);
 			sayGlobal(205, 6);
 			hideItem();
 			movie(47);
@@ -439,6 +515,8 @@ bool RunawayEngine::playChapterThreeMovie(uint number) {
 	{
 		Cutscene scene(*this);
 		result = scene.chapterThreeMovie(number) || scene.skipped();
+		if (number == 504)
+			_gloveSound.stop();
 	}
 	_audio.roomSound();
 	return result;
@@ -483,6 +561,7 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 		static const Face faces[] = {{Common::Rect(690, 186, 948, 419), {}, 18}};
 		_poses = faces;
 		_scene = kHummers;
+		music(15, 128);
 		return openMovie("G43.001") && openFaces("G43.000", 64) && play(1, 197) && closeUp(197, 2006, 0);
 	}
 	case 44: {
@@ -494,10 +573,11 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 		return openMovie("G45.001") && play(1, 429, cues, ARRAYSIZE(cues));
 	}
 	case 452: {
-		const uint frame = _vm.flag(kUnlockedPlatform) ? 2 : 1;
+		const uint frame = _vm.flag(kVisitedHead) ? 2 : 1;
 		if (!openMovie("G45.002") || !play(frame, frame))
 			return false;
-		say(2700 + (_vm.flag(kUnlockedPlatform) ? 2 : _vm.flag(kLookedControls)));
+		const bool repeat = frame == 1 && _vm.flag(kTriedPlatform) && _vm.randomVariant(100) >= 30;
+		say(2700 + (frame == 2 ? 2 : repeat));
 		return !_skipped;
 	}
 	case 46: {
@@ -519,6 +599,7 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 	case 47: {
 		_scene = 0;
 		static const Cue cues[] = {{289, 2057, 24}};
+		music(11, 128);
 		return openMovie("G47.001") && play(1, 448, cues, ARRAYSIZE(cues));
 	}
 	case 481:
@@ -530,8 +611,11 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 		return openMovie("G49.001") && play(1, 151, cues, ARRAYSIZE(cues));
 	}
 	case 50:
+		ambient(64, 64);
 		if (!openMovie("G50.001") || !play(1, 101))
 			return false;
+		if (!_vm.flag(kUsedBall) && !_vm.has(kAmoebaChart))
+			effect(68, 204);
 		if (!_vm.flag(kUsedBall) && (!openMovie("G50.003") || !play(1, 66)))
 			return false;
 		if (_vm.has(kAmoebaChart)) {
@@ -540,6 +624,8 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 					_vm._gloveMovie->getWidth() != _screen.w || _vm._gloveMovie->getHeight() != kRunawayViewportHeight)
 				return false;
 			_vm._gloveMovie->start();
+			if (!_vm.flag(kUsedBall))
+				_audio.play(_effectsBank, 68, Audio::Mixer::kSFXSoundType, _vm._gloveSound, 204, true);
 			return true;
 		}
 		if (_vm.flag(kUsedBall) && (!openMovie("G50.002") || !play(1, 40)))

@@ -112,6 +112,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kEnteredTower))
 			vm.say(2);
 		vm.animate(9, 0, 119);
+		if (!vm.flag(kEnteredTower))
+			vm.effect(67, true);
 		vm.goTo(2051);
 		break;
 	case 303: case 305:
@@ -484,6 +486,35 @@ void RunawayEngine::talkToArchibald(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceTowerRoof() {
+	if (!_overlayFrame) {
+		if (!randomVariant(30)) {
+			_audio.playEffect(65);
+			_overlayFrame = 1;
+		}
+	} else if (_overlayFrame == 75 && randomVariant(10)) {
+		_overlayFrame = 61;
+	} else {
+		if (_overlayFrame == 120)
+			_audio.playEffect(66);
+		_overlayFrame = (_overlayFrame + 1) % 136;
+	}
+}
+
+void RunawayEngine::updateTowerDialogue(uint elapsed) {
+	_roomTimer -= MIN<uint32>(_roomTimer, elapsed);
+	if (_roomTimer)
+		return;
+
+	const uint line = randomVariant(2) ? 70 : 72;
+	_dialogue = false;
+	say(80, line);
+	reply(90, line);
+	reply(90, line + 1);
+	converse(255);
+	_roomTimer = (10 + randomVariant(3)) * 1000;
+}
+
 void RunawayEngine::advanceArchibald() {
 	// On the first goodbye Archibald keeps walking while Brian stops to speak.
 	if (_npcFrame >= 255) {
@@ -517,7 +548,7 @@ void RunawayEngine::drawTower() {
 	const uint anim = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (_room->id == kTowerRoof) {
-		drawGraphic(6, _roomTime / 80);
+		drawGraphic(6, _overlayFrame);
 		if (flag(kTookTube))
 			drawGraphic(13);
 		if (flag(kTriedLamp) || (anim == 14 && frame >= 25)) {

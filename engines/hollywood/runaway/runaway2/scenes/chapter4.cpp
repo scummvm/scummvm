@@ -211,8 +211,10 @@ void RunawayEngine::inspectChapterFour(Item item) {
 	case kChainsaw:
 		if (flag(kTookPlug))
 			variant = has(kSparkPlug) ? 3 : 4 + randomVariant(2);
+		else if (flag(kFueledSaw))
+			variant = 2;
 		else
-			variant = flag(kFueledSaw) ? 2 : flag(kCheckedSaw);
+			variant = flag(kCheckedSaw) ? randomVariant(2) : 0;
 		setFlag(kCheckedSaw);
 		break;
 	case kGasTank:
@@ -245,19 +247,40 @@ void RunawayEngine::inspectChapterFour(Item item) {
 			setFlag(kCheckedMat, flag(kCheckedMat) + 1);
 		break;
 	case kWhistle:
-		variant = flag(kOrderedSushi);
+		variant = flag(kMetArchibald) == 2 ? randomVariant(2) : 0;
+		break;
+	case kFirewood:
+		variant = has(kChopsticks) || flag(kDeliveredSticks) ? MIN<uint>(2, randomVariant(4)) : randomVariant(2);
 		break;
 	default:
 		variant = randomVariant(2);
 		break;
 	}
 	showItem(item);
-	sayGlobal(99 + item, variant);
+	if (item == kGasTank && !flag(kFuelMix) && randomVariant(2))
+		sayGlobal(19);
+	else
+		sayGlobal(99 + item, variant);
 	hideItem(false);
 }
 
+void RunawayEngine::tryChainsawItem(Flag tried, uint line, uint variant) {
+	if (!flag(tried)) {
+		sayGlobal(line, variant);
+		setFlag(tried);
+		return;
+	}
+	const uint choice = randomVariant(5);
+	if (choice < 3)
+		sayGlobal(1, choice);
+	else
+		sayGlobal(choice == 3 ? 2 : 4);
+}
+
 void RunawayEngine::combineChapterFour(Item first, Item second) {
-	if (first > second)
+	// Only these combinations have the same action in both directions.
+	if ((first == kStick && second == kClaw) || (first == kBleach && second == kMooseHead) ||
+			(_demo && first == kMooseHead && second == kKnife))
 		SWAP(first, second);
 	if (first == kClaw && second == kStick) {
 		if (flag(kCaughtSalmon)) {
@@ -275,7 +298,7 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 		showItem(kStick);
 		sayGlobal(120, 1);
 		hideItem(false);
-	} else if (first == kMooseHead && second == kKnife) {
+	} else if (first == kKnife && second == kMooseHead) {
 		if (flag(kHeadCut)) {
 			sayGlobal(134, 2);
 		} else {
@@ -299,7 +322,7 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 		}
 	} else if (_demo) {
 		sayGlobal(1, randomVariant(3));
-	} else if (first == kGasTank && second == kOilCan) {
+	} else if (first == kOilCan && second == kGasTank) {
 		if (flag(kFuelMix) == 1 && flag(kCheckedSaw)) {
 			sayGlobal(133, 2);
 			effect(135);
@@ -307,9 +330,9 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 			sayGlobal(133, 3);
 		} else {
 			static const byte variants[] = {1, 0, 4, 5};
-			sayGlobal(133, variants[flag(kFuelMix)]);
+			sayGlobal(133, flag(kCheckedSaw) ? variants[flag(kFuelMix)] : 0);
 		}
-	} else if (first == kChainsaw && second == kGasTank) {
+	} else if (first == kGasTank && second == kChainsaw) {
 		if (flag(kFuelMix) == 2) {
 			sayGlobal(122, 2);
 			effect(136);
@@ -321,31 +344,45 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 				setFlag(kCheckedSaw);
 			sayGlobal(122, flag(kFueledSaw) ? 4 : flag(kFuelMix));
 		}
-	} else if (first == kChainsaw && second == kKnife) {
-		if (!flag(kSawEngine) || flag(kTookPlug)) {
-			sayGlobal(125, flag(kTookPlug) ? 3 : 0);
-		} else {
+	} else if (first == kChainsaw) {
+		if (!flag(kFueledSaw) || flag(kTookPlug))
+			sayGlobal(121);
+		else
+			sayGlobal(121, second == kFirewood ? 2 : 1 + randomVariant(2));
+	} else if (first == kKnife && second == kChainsaw) {
+		if (flag(kTookPlug)) {
+			sayGlobal(125, 3);
+		} else if (flag(kSawEngine)) {
 			sayGlobal(125, 1);
 			effect(134);
 			changeFlag(kTookPlug);
 			showItem(kSparkPlug);
 			sayGlobal(125, 2);
 			hideItem(false);
+		} else {
+			tryChainsawItem(kTriedKnifeOnSaw, 125);
 		}
-	} else if (first == kChainsaw && second == kOilCan) {
+	} else if (first == kOilCan) {
 		sayGlobal(132, randomVariant(3));
-	} else if (first == kChainsaw && second == kBottle) {
-		sayGlobal(123, flag(kFueledSaw));
-	} else if (first == kChainsaw && second == kBleach) {
-		sayGlobal(124, flag(kFueledSaw));
-	} else if (first == kChainsaw && second == kSparkPlug) {
-		sayGlobal(126);
-	} else if (first == kSalmon && second == kKnife) {
+	} else if (first == kBottle && second == kChainsaw) {
+		tryChainsawItem(flag(kFueledSaw) ? kTriedBottleOnFueledSaw : kTriedBottleOnSaw, 123, flag(kFueledSaw));
+	} else if (first == kBleach && second == kChainsaw) {
+		if (flag(kFueledSaw))
+			tryChainsawItem(kTriedBleachOnSaw, 124, 1);
+		else
+			sayGlobal(124);
+	} else if (first == kSparkPlug && second == kChainsaw) {
+		if (flag(kTriedPlugOnSaw) && randomVariant(2))
+			sayGlobal(21, 3);
+		else
+			sayGlobal(126);
+		setFlag(kTriedPlugOnSaw);
+	} else if (first == kKnife && second == kSalmon) {
 		sayGlobal(130);
-	} else if (first == kMooseHead && second == kAntlers) {
+	} else if (first == kAntlers && second == kMooseHead) {
 		sayGlobal(128);
-	} else if (second == kKnife) {
-		sayGlobal(129, randomVariant(4));
+	} else if (first == kKnife) {
+		sayGlobal(129, second == kFirewood ? 3 : randomVariant(3));
 	} else {
 		refuseItem();
 	}
@@ -391,6 +428,7 @@ void RunawayEngine::beginChapterFourDialogue(uint variant) {
 	} else if (_room->id == kTower) {
 		_npcTalking = true;
 		_npcHold = 50 + randomVariant(50);
+		_roomTimer = (10 + randomVariant(5)) * 1000;
 		const bool ready = flag(kDeliveredSalmon) && flag(kDeliveredLeaf) && flag(kDeliveredSticks) && flag(kDeliveredMat);
 		enableQuestion(10, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
 		enableQuestion(11, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
@@ -421,7 +459,18 @@ void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 			reply(!_page ? 3 : 90, topic.answer);
 	} else {
 		say(80, topic.question);
-		reply(90, topic.answer);
+		uint answer = topic.answer;
+		// Joshua can give a different reply to four questions on later visits.
+		static const byte questions[] = {1, 3, 8, 11};
+		for (uint i = 0; i < ARRAYSIZE(questions); ++i) {
+			if (topic.question == questions[i]) {
+				if ((flag(kJoshuaReplies) & (1 << i)) && randomVariant(4))
+					++answer;
+				setFlag(kJoshuaReplies, flag(kJoshuaReplies) | (1 << i));
+				break;
+			}
+		}
+		reply(90, answer);
 		switch (topic.question) {
 		case 14:
 			say(80, 15);
@@ -431,6 +480,7 @@ void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 			break;
 		case 17:
 			say(80, 18);
+			reply(90, 18);
 			break;
 		case 22:
 			say(80, 23);
@@ -452,6 +502,8 @@ void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 	_page = topic.next;
 	if (_page != 255)
 		converse(255);
+	else if (_room->id == kSimonsHouse)
+		finishDoorbell();
 }
 
 void RunawayEngine::startChapterFourAnimation() {

@@ -74,7 +74,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{301, 1}, {306, 6}, {313, 13}, {314, 14}, {333, 33}, {335, 35}, {340, 40}, {351, 51},
+	{301, 1}, {306, 6}, {313, 13}, {314, 14}, {333, 33}, {335, 35}, {351, 51},
 };
 
 void examineWire(RunawayEngine &vm) {
@@ -145,6 +145,13 @@ void startTruck(RunawayEngine &vm) {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
+	case 301:
+		if (vm.isDemo())
+			return false;
+		vm.say(1, vm.flag(kLookedShelterDoor));
+		if (vm.flag(kLookedShelterDoor) < 5)
+			vm.setFlag(kLookedShelterDoor, vm.flag(kLookedShelterDoor) + 1);
+		break;
 	case 302:
 		vm.animate(22, 0, 9);
 		vm.effect(94);
@@ -374,6 +381,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.changeFlag(kFuelMix, 1);
 			vm.receive(kGasTank, 39, 6);
 		}
+		break;
+	case 340:
+		vm.say(40, vm.randomVariant(2));
 		break;
 	case 331:
 		if (!vm.flag(kNeedDisguise) || vm.flag(kCutHead)) {

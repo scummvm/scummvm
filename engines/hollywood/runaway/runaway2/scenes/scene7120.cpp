@@ -52,6 +52,7 @@ void RunawayEngine::enterCove() {
 	case 0:
 		_npcFrame = 71;
 		movie(44);
+		effect(100);
 		animate(7, 12, 12);
 		reply(90, 2);
 		delay(500);

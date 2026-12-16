@@ -166,10 +166,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 312:
-		if (vm.flag(kTriedBoulder))
-			vm.sayGlobal(12);
-		else
-			vm.say(12);
+		switch (vm.flag(kTriedBoulder) ? vm.randomVariant(4) : 1) {
+		case 0: vm.sayGlobal(12); break;
+		case 1: vm.sayGlobal(6, vm.randomVariant(2)); break;
+		case 2: vm.sayGlobal(5); break;
+		case 3: vm.say(12); break;
+		}
 		vm.setFlag(kTriedBoulder);
 		break;
 	case 316:

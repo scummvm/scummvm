@@ -44,8 +44,10 @@ bool RunawayAudio::load() {
 }
 
 int RunawayAudio::findLine(uint32 id) const {
+	// The last digit numbers the fragments of a phrase. Some English lines
+	// start at fragment 1, so match the first fragment present in the table.
 	for (uint i = 0; i < _ids.size(); ++i) {
-		if (_ids[i] == id)
+		if (_ids[i] / 10 == id / 10)
 			return i;
 	}
 	return -1;
@@ -72,6 +74,12 @@ bool RunawayAudio::readLine(uint index, Common::U32String &subtitle) {
 bool RunawayAudio::playLine(uint index, Common::U32String &subtitle) {
 	if (!readLine(index, subtitle))
 		return false;
+	loadLipSync(index);
+	_lineDuration = playSpeech(index);
+	return true;
+}
+
+void RunawayAudio::loadLipSync(uint index) {
 	_mouth.clear();
 	_eyes.clear();
 	if (_lipSync.seek(7 * index)) {
@@ -89,8 +97,6 @@ bool RunawayAudio::playLine(uint index, Common::U32String &subtitle) {
 			}
 		}
 	}
-	_lineDuration = playSpeech(index);
-	return true;
 }
 
 byte RunawayAudio::mouth(uint32 elapsed) const {
@@ -180,9 +186,12 @@ void RunawayAudio::setListenerPosition(Common::Point listener) {
 		vehicle.update(listener);
 	if (_speech.volume)
 		_speech.update(listener);
+	if (_backgroundSpeech.volume)
+		_backgroundSpeech.update(listener);
 }
 
 uint32 RunawayAudio::playAt(Effect &effect, const char *archive, uint sample, int x, int y, int z, byte volume, Audio::Mixer::SoundType type) {
+	effect.sample = sample;
 	effect.x = x;
 	effect.y = y;
 	effect.z = z;
@@ -210,7 +219,12 @@ void RunawayAudio::playFootstep(byte surface, int x, int y) {
 		sample = base + _random.getRandomNumber(3);
 	} while (sample == _lastStep);
 	_lastStep = sample;
-	playAt(_footsteps[sample - 10], "RESOURCE.S00", sample, x, y, 100, 179);
+	playFootstepSample(sample - 10, x, y);
+}
+
+void RunawayAudio::playFootstepSample(uint index, int x, int y) {
+	assert(index < ARRAYSIZE(_footsteps));
+	playAt(_footsteps[index], "RESOURCE.S00", index + 10, x, y, 100, 179);
 }
 
 void RunawayAudio::stopEffects() {
@@ -223,12 +237,12 @@ void RunawayAudio::stopEffects() {
 	_interface.stop();
 }
 
-void RunawayAudio::ambience(uint channel, int sample, byte volume) {
+void RunawayAudio::ambience(uint channel, int sample, byte volume, uint startMs) {
 	Ambience &ambient = _ambience[channel];
 	if (sample < 0)
 		ambient.channel.stop();
 	else if (sample != ambient.sample || !ambient.channel.isPlaying())
-		play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), sample, Audio::Mixer::kSFXSoundType, ambient.channel, volume, true);
+		play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), sample, Audio::Mixer::kSFXSoundType, ambient.channel, volume, true, startMs);
 	else
 		ambient.channel.setVolume(volume);
 	ambient.sample = sample;

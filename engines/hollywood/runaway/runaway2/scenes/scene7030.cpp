@@ -42,6 +42,7 @@ const ItemAction kItems[] = {
 	{kDuctTape, 3, 322, nullptr},
 	{kWhip, 3, 323, nullptr},
 	{kWorkGlove, 3, 324, nullptr},
+	{kSocketCam, 3, 1, nullptr},
 	{kNoItem, 3, 321, nullptr},
 };
 
@@ -310,16 +311,52 @@ void RunawayEngine::advanceOConnor() {
 	if (_room->id == kHummers) {
 		if (_overlayFrame || !randomVariant(10))
 			_overlayFrame = (_overlayFrame + 1) % 19;
-		if (_speechIndex >= 0 && _npcSpeaking)
+		if (_speechIndex >= 0 || _backgroundLine >= 0) {
 			_npcFrame = 0;
-		else if (_npcFrame == 43 || _npcFrame == 73 || _npcFrame == 121 || _npcFrame == 204)
+		} else if (_npcFrame == 43 || _npcFrame == 73) {
 			_npcFrame = 0;
-		else if (_npcFrame)
+		} else if (_npcFrame == 121 || _npcFrame == 170) {
+			_npcFrame = randomVariant(2) ? 171 : 195;
+		} else if (_npcFrame == 204) {
+			_radioLine = 70331000 + randomVariant(3) * 10;
+			_npcFrame = 205;
+		} else if (_npcFrame == 213) {
+			// O'Connor lowers the receiver to answer, then listens between
+			// successive lines of the two longer radio conversations.
+			if (!_radioLine) {
+				const uint choice = randomVariant(100);
+				if (choice < 16) {
+					_radioLine = choice < 8 ? 70332000 : 70332200;
+				} else {
+					static const byte replies[] = {0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8};
+					_radioLine = 70330000 + 10 * replies[randomVariant(ARRAYSIZE(replies))];
+				}
+			}
+			startBackgroundDialogue(_radioLine, 18);
+			_npcHold = (_radioLine < 70331000 ? 1 : 2) + randomVariant(3);
+			_radioLine = _radioLine >= 70332000 && _radioLine % 100 != 90 ? _radioLine + 10 : 0;
+			_npcFrame = 0;
+		} else if (_npcFrame) {
 			++_npcFrame;
-		else if (!randomVariant(12)) {
-			static const byte starts[] = {17, 44, 74, 122};
-			_npcFrame = starts[randomVariant(ARRAYSIZE(starts))];
+		} else if (_npcHold) {
+			--_npcHold;
+			_npcFrame = 17;
+		} else if (_radioLine) {
+			_npcFrame = 205;
+		} else if (_commands.empty()) {
+			const uint choice = randomVariant(100);
+			if (choice < 5)
+				_npcFrame = 205;
+			else if (choice < 15)
+				_npcFrame = 44;
+			else if (choice < 40)
+				_npcFrame = 17;
+			else if (choice < 43)
+				_npcFrame = 74;
+			else if (choice < 46)
+				_npcFrame = 122;
 		}
+		_audio.updateRadio(_npcFrame);
 		if (_npcFrame == 50)
 			_audio.playEffect(85);
 		if (_npcFrame == 99)
@@ -365,7 +402,10 @@ void RunawayEngine::drawHummers() {
 	}
 	drawGraphic(11, _roomTime / 80);
 	drawGraphic(9, _overlayFrame);
-	drawGraphic(7, speaking && _npcSpeaking ? mouth : _npcFrame);
+	if (!speaking && _backgroundLine >= 0)
+		drawGraphic(7, _audio.mouth(_roomTime - _backgroundStart));
+	else
+		drawGraphic(7, speaking && _npcSpeaking ? mouth : _npcFrame);
 	drawActor();
 	drawGraphic(4, 0, _camera.x / 4);
 	drawGraphic(5, 0, 50 - _camera.x / 8);

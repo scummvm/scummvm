@@ -44,9 +44,6 @@ const ItemAction kItems[] = {
 	{kStick, 8, 318, nullptr},
 	{kChainsaw, 8, 318, nullptr},
 	{kAntlers, 8, 318, nullptr},
-	{kLeaf, 8, 318, nullptr},
-	{kChopsticks, 8, 318, nullptr},
-	{kSparkPlug, 8, 318, nullptr},
 	{kFirewood, 8, 318, nullptr},
 };
 
@@ -219,6 +216,11 @@ void RunawayEngine::enterSimonsHouse(uint entry) {
 		goTo(2200);
 		break;
 	}
+}
+
+void RunawayEngine::finishDoorbell() {
+	approach(_position.x, _position.y, 4);
+	say(11, 2 + randomVariant(2));
 }
 
 void RunawayEngine::advanceHouseCamera() {

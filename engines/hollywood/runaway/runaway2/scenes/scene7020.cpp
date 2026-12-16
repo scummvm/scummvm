@@ -62,6 +62,7 @@ const ItemAction kItems[] = {
 	{kDuctTape, 5, 352, nullptr},
 	{kDuctTape, 6, 352, nullptr},
 	{kDuctTape, 7, 352, nullptr},
+	{kDuctTape, 9, 352, nullptr},
 	{kDuctTape, 11, 352, nullptr},
 	{kDuctTape, 12, 352, nullptr},
 	{kDuctTape, 13, 352, nullptr},
@@ -249,13 +250,22 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(7, vm.randomVariant(2));
 		}
 		break;
-	case 308:
-		if (vm.flag(kCameraLoop) || vm.flag(kTriedSurveillance))
-			vm.sayGlobal(vm.flag(kCameraLoop) ? 2 : 4);
-		else
-			vm.say(8);
-		vm.setFlag(kTriedSurveillance);
+	case 308: {
+		const uint choice = vm.randomVariant(100);
+		if (vm.flag(kCameraLoop)) {
+			if (choice < 66)
+				vm.sayGlobal(choice < 33 ? 2 : 4);
+			else
+				vm.sayGlobal(14, vm.randomVariant(3));
+		} else {
+			if (!vm.flag(kTriedSurveillance) || choice < 33)
+				vm.say(8);
+			else
+				vm.sayGlobal(choice < 66 ? 2 : 4);
+			vm.setFlag(kTriedSurveillance);
+		}
 		break;
+	}
 	case 309:
 		if (vm.flag(kOpenedBriefcase)) {
 			vm.movie(413);
@@ -340,8 +350,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.reach(5, 0);
 			vm.changeFlag(kTookTape);
 			vm.receive(kDuctTape, 20, vm.flag(kPlannedLoop) ? 2 : 1);
-		} else {
+		} else if (vm.randomVariant(2)) {
 			vm.say(20, 3);
+		} else {
+			vm.sayGlobal(11);
 		}
 		break;
 	case 321:
@@ -358,13 +370,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kTriedBucket);
 		break;
 	case 323:
-		vm.say(23, vm.flag(kEnteredMouth) ? 2 : vm.randomVariant(2));
+		if (vm.flag(kEnteredMouth)) {
+			const uint roll = vm.randomVariant(100);
+			vm.say(23, roll < 20 ? 0 : roll < 40 ? 1 : 2);
+		} else {
+			vm.say(23, vm.randomVariant(2));
+		}
 		break;
 	case 324:
-		vm.say(24, vm.flag(kVisitedHead) ? 1 + vm.randomVariant(2) : 0);
+		if (vm.flag(kVisitedHead)) {
+			const uint roll = vm.randomVariant(100);
+			vm.say(24, roll < 40 ? 0 : roll < 60 ? 1 : 2);
+		} else {
+			vm.say(24, vm.randomVariant(2));
+		}
 		break;
 	case 325:
-		vm.say(25, vm.flag(kSawPlatform));
+		vm.say(25, vm.flag(kSawPlatform) && vm.flag(kVisitedHead));
 		vm.setFlag(kSawPlatform);
 		break;
 	case 326:
@@ -372,7 +394,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 327:
 		vm.movie(452);
-		vm.changeFlag(kLookedControls);
+		if (!vm.flag(kVisitedHead) && !vm.flag(kTriedPlatform))
+			vm.changeFlag(kLookedControls);
+		vm.changeFlag(kSawPlatform);
 		break;
 	case 328:
 		if (vm.flag(kUnlockedPlatform)) {
@@ -381,12 +405,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(28, vm.flag(kTriedPlatform));
 			vm.setFlag(kTriedPlatform);
 		}
+		vm.changeFlag(kSawPlatform);
 		break;
 	case 340:
 		vm.say(40);
 		break;
 	case 341: case 342:
 		installCamera(vm, action == 342);
+		break;
+	case 343:
+		vm.say(43, vm.randomVariant(2));
 		break;
 	case 344:
 		if (vm.flag(kOpenedBriefcase)) {

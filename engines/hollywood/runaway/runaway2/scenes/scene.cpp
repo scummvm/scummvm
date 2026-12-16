@@ -415,6 +415,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		}
 	}
 #ifdef USE_BINK
+	_gloveSound.stop();
 	_gloveMovie.reset();
 	_gloveFrame = nullptr;
 #endif
@@ -519,6 +520,10 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_parrotFrame = 0;
 	_offerGrog = _room->id == kOffice && randomVariant(2);
 	_doorDirection = 0;
+	if (_room->id == kHummers) {
+		_radioLine = 0;
+		_npcFrame = 17;
+	}
 	if (_room->id == kColiseum) {
 		memset(_coliseumActors, 0, sizeof(_coliseumActors));
 		_npcFrame = 191;
@@ -544,6 +549,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();
+	stopBackgroundDialogue();
 	_audio.setRoom(chapter, *_room, entry);
 	if (((entry != 2061 || !_demo) && entry != 1103 && entry != 3020) || restore)
 		_audio.roomSound();
@@ -938,6 +944,10 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 }
 
 const ItemAction *RunawayEngine::itemAction(byte id) const {
+	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase) && _selected != kRing) {
+		static const ItemAction putBack = {0, 5, 343, nullptr};
+		return &putBack;
+	}
 	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes) {
 		static const ItemAction stow = {0, 3, 317, "PUT # IN @"};
 		static const ItemAction monkey = {kMonkey, 3, 70, "PUT # IN @"};
@@ -958,6 +968,15 @@ void RunawayEngine::perform(uint action) {
 	}
 	if ((chapterTwo() || chapterThree() || chapterFive() || chapterSix() || (chapterFour() && !_demo)) && action == 1) {
 		refuseItem();
+		return;
+	}
+	if ((_room->id == kColiseum && action == 330) || (_room->id == kOpening && action == 305)) {
+		const uint replies = flag(kSwappedSpider) ? 1 : 2;
+		const uint choice = randomVariant(replies + 1);
+		if (choice < replies)
+			sayGlobal(217, choice);
+		else
+			sayGlobal(14, randomVariant(3));
 		return;
 	}
 	if (chapterFour() && !_demo && (action == 200 || action == 201)) {
@@ -1246,6 +1265,27 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 	}
 	if (_room->id == kSurferCove && id == 7 && flag(kSawPlasticBottle))
 		return _strings.translate("TALCUM POWDER");
+	if (_room->id == kTemple) {
+		if (id == 2 && flag(kVisitedBallRoom)) {
+			if (!flag(kPlacedMarbles))
+				return _strings.translate("ARCHAIC BOWLING ALLEY");
+			if (!flag(kTriedGlove) || !has(kAmoebaChart))
+				return _strings.translate("ROOM OF SURPRISES");
+			return _strings.translate("ROOM OF THE AMOEBA");
+		}
+		if (id == 4 && flag(kCameraLoop))
+			return _strings.translate("DOCTORED CAMERA");
+		if (id == 10 && flag(kTookTape))
+			return _strings.translate("THREADBARE DOORMAT");
+		if (id == 10 && flag(kSawMat))
+			return _strings.translate("DOORMAT WITH ROLL OF TAPE ON TOP");
+		if (id == 13 && flag(kSawPlatform))
+			return _strings.translate("MOTORIZED PLATFORM");
+	}
+	if (_room->id == kRiver && id == 1 && flag(kSawTower))
+		return _strings.translate("WAZOWSKI'S CABIN");
+	if (_room->id == kTower && id == 5 && flag(kMetArchibald) == 2)
+		return _strings.translate("PART OF THE FOREST ARCHIBALD COMES FROM");
 	if (_room->id == kWorkshop) {
 		if (id == 6 && flag(kSawDevice)) return Common::U32String(chapterFiveItem(kMagnets));
 		if (id == 7 && flag(kAskedSub)) return Common::U32String("MINI-SUB");

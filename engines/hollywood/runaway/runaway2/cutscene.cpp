@@ -200,9 +200,6 @@ void RunawayEngine::Cutscene::startLine(uint line, byte color) {
 	const uint32 id = _scene * 10000U + line * 10;
 	debugC(2, kDebugScene, "Runaway 2: cutscene speech %u", id);
 	_vm._speechIndex = _audio.findLine(id);
-	// The English release starts Lokelani's line at the second subtitle.
-	if (_vm._speechIndex < 0 && id == 30350500)
-		_vm._speechIndex = _audio.findLine(id + 1);
 	if (_clip == "C35.001") {
 		switch (line) {
 		case 5054: effect(128, 102); break;
@@ -325,6 +322,20 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 			ambient(20, 64);
 		if (frame == 302)
 			music(12, 128);
+	} else if (_clip == "G47.001") {
+		// The chapter effects and the footfalls have separate frame cues.
+		static const uint16 steps[][2] = {
+			{40, 42}, {55, 53}, {70, 72}, {86, 84}, {100, 102}, {114, 116}, {128, 126}, {142, 140},
+			{160, 162}, {175, 173}, {193, 191}, {207, 206}, {222, 223}, {238, 239}, {253, 254},
+			{270, 271}, {284, 283}, {299, 298}, {315, 316}, {332, 333}, {349, 348}, {366, 367},
+			{380, 381}, {396, 397}, {410, 411}
+		};
+		for (const auto &step : steps) {
+			if (frame == step[0])
+				_audio.playAt(15 + _vm.randomVariant(2), 900, 200, 20, 179);
+			if (frame == step[1])
+				_audio.playFootstepSample(0, 910, 150);
+		}
 	} else if (_clip == "G48.001" || _clip == "G48.002" || _clip == "G48.003") {
 		if (frame == (_clip == "G48.001" ? 115U : 28U))
 			effect(52);
@@ -333,8 +344,10 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 			_audio.playEffect(51);
 		}
 	} else if (_clip == "G49.001") {
-		if (frame == 14)
-			effect(53);
+		if (frame == 14) {
+			_audio.playAt(53, 0, 0, 437, 255);
+			_audio.playAt(54, 1024, 0, 437, 255);
+		}
 		if (frame == 18)
 			effect(55);
 		if (frame == 100)
@@ -344,13 +357,23 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 			music(13, 128);
 		if (frame == 412)
 			effect(50);
-	} else if (_clip == "G55C.001" && frame == 76) {
-		ambient(21, 64);
-		effect(23);
+	} else if (_clip == "G55C.001") {
+		switch (frame) {
+		case 76:
+			ambient(21, 128);
+			effect(23, 77, true);
+			break;
+		case 924: music(12, 128); break;
+		case 1214: _audio.playAt(140, 512, 0, 0, 255); break;
+		case 1219: _audio.playAt(141, 0, 0, 0, 255); break;
+		default: break;
+		}
 	} else if (_clip == "B25C.001" && frame == 117) {
 		effect(154);
 	} else if (_clip == "B26.001") {
 		switch (frame) {
+		case 370: _audio.playAt(166, 0, 0, 0, 255); break;
+		case 789: ambient(165, 179); break;
 		case 1572: music(9, 128); break;
 		case 2815: effect(167); break;
 		case 3207: music(10, 128); break;
@@ -366,6 +389,7 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 		case 5: case 97: case 339: effect(170); break;
 		case 32: case 262: case 368: effect(172); break;
 		case 170: effect(171); break;
+		case 462: effect(173, 179); break;
 		case 474: case 494: _audio.playFootstep(10, 512, 20); break;
 		default: break;
 		}

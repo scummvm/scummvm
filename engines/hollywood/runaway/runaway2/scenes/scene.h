@@ -149,10 +149,15 @@ enum Flag {
 	kLiftedBall, kUsedBall, kTriedCamp, kTriedCage, kTriedPointA, kTriedPointB,
 	kCoveVisits, kOperationDone, kCoveQuestion, kCoveReplies, kAskedDemon, kGotProbes,
 	kVisitedHead, kOverheardTarantula, kRaisedCatwalk, kReturnedFromHead, kSawHeadRoom, kTriedHeadRoom, kTriedEye, kSawNose,
-	kSawCrown, kTriedCrown, kSawEar, kTriedEarring, kNeedRadio,
+	kSawCrown, kTriedCrown, kSawEar, kClimbEarring, kNeedRadio,
 	kEnteredMouth, kVisitedGallery, kCaughtSpider, kLiftedHat, kTriedHat, kTriedSpider, kSawWhip, kTookWhip,
 	kSawLeatherBag, kTookStenchazol, kTriedBoulder, kSawArm, kVisitedOpening, kSawOpening, kNeedDistraction,
-	kVisitedColiseum, kSwappedSpider, kTriedColiseum, kCalledSoldier, kTookRadio, kSawCrate, kTriedCrate,
+	kVisitedColiseum, kSwappedSpider, kTriedColiseum, kCallSoldier, kTookRadio, kSawCrate, kTriedCrate,
+	kLookAtSpiders, kTriedOpening,
+
+	// Additional chapter 4 interactions
+	kLookedShelterDoor, kLookedShelter, kTriedBottleOnSaw, kTriedBottleOnFueledSaw,
+	kTriedBleachOnSaw, kTriedKnifeOnSaw, kTriedPlugOnSaw, kJoshuaReplies,
 
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,

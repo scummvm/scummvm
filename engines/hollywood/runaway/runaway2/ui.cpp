@@ -331,6 +331,11 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 			_facing = runawayFacingTo(_position, spot->lookAt);
 		}
 		perform(action);
+	} else if (_room->id == kColiseum && !id) {
+		const ItemAction *item = _selected ? itemAction(0) : nullptr;
+		_selected = 0;
+		_alternate = false;
+		perform(item ? item->action : 317);
 	} else if (!_selected && _room->id == kMilitaryCamp && id == 11) {
 		perform(321);
 	} else if (!_selected && canWalkInRoom()) {
@@ -353,6 +358,13 @@ Common::U32String RunawayEngine::caption(byte id) const {
 				_strings.translate(itemName(_selected)), target);
 		}
 		return target;
+	}
+	if (!id && _room->id == kColiseum && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
+		if (!_selected)
+			return _strings.translate("GET CLOSER TO THE OPENING");
+		const ItemAction *item = itemAction(0);
+		if (item && item->caption)
+			return _strings.translate(item->caption);
 	}
 	const Hotspot *spot = hotspot(id);
 	if (!spot)
@@ -511,13 +523,15 @@ void RunawayEngine::drawInterface() {
 		}
 	} else if (!_subtitle.empty() && ConfMan.getBool("subtitles")) {
 		drawSubtitle(_speechColor);
+	} else if (!_inventory && !_backgroundText.empty() && ConfMan.getBool("subtitles")) {
+		drawSubtitle(_backgroundColor, _backgroundText);
 	} else if (_speechIndex < 0 && _commands.empty()) {
 		const Common::U32String text = caption(_inventory ? inventoryAt(_mouse) : _hovered);
 		_font.drawString(&_screen, text, 20, kRunawayViewportTop + kRunawayViewportHeight, _screen.w - 40, RunawayFont::getColor(9), Graphics::kTextAlignCenter);
 	}
 }
 
-void RunawayEngine::drawSubtitle(byte color) {
+void RunawayEngine::drawSubtitle(byte color, const Common::U32String &text) {
 	// Movies and rooms use the same Runaway 2 palette. Only some entries match Runaway 1.
 	uint16 ink;
 	switch (color) {
@@ -542,7 +556,7 @@ void RunawayEngine::drawSubtitle(byte color) {
 	}
 
 	Common::Array<Common::U32String> lines;
-	_font.wordWrapText(_subtitle, _screen.w - 40, lines);
+	_font.wordWrapText(text, _screen.w - 40, lines);
 	for (uint i = 0; i < MIN<uint>(4, lines.size()); ++i)
 		_font.drawString(&_screen, lines[i], 20, kRunawayViewportTop + kRunawayViewportHeight + 21 * i,
 				_screen.w - 40, ink, Graphics::kTextAlignCenter);

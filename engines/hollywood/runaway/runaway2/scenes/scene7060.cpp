@@ -49,6 +49,7 @@ const ItemAction kItems[] = {
 	{kWorkGlove, 6, 317, nullptr},
 	{kStrongBag, 2, 312, nullptr},
 	{kStrongBag, 6, 312, nullptr},
+	{kSocketCam, 3, 1, nullptr},
 	{kNoItem, 3, 314, nullptr},
 };
 
@@ -183,7 +184,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 309:
-		vm.say(9, vm.has(kAmoebaChart) ? 2 : vm.randomVariant(2));
+		if (vm.has(kAmoebaChart)) {
+			vm.say(9, 2);
+		} else if (vm.randomVariant(2)) {
+			vm.say(9, 1);
+		} else {
+			vm.sayGlobal(2);
+			vm.delay(1000);
+			vm.approach(vm.position().x, vm.position().y, 4);
+			vm.say(9);
+		}
 		break;
 	case 310:
 		vm.approach(643, 415, 7);
@@ -215,9 +225,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 313:
 		useCard(vm);
 		break;
-	case 314:
-		vm.say(14, vm.randomVariant(2));
+	case 314: {
+		const uint choice = vm.randomVariant(100);
+		if (choice < 66)
+			vm.say(14, choice < 33 ? 0 : 1);
+		else
+			vm.sayGlobal(14, vm.randomVariant(3));
 		break;
+	}
 	case 315:
 		vm.sayGlobal(14, vm.randomVariant(3));
 		break;
@@ -292,6 +307,8 @@ void RunawayEngine::chooseDestination(const Topic &topic) {
 		}
 		say(80, !flag(kCoveVisits) ? 20 : flag(kCoveVisits) == 1 ? 22 : 31);
 		movie(504);
+		if (flag(kCoveVisits) < 2)
+			effect(59);
 		animate(27, 0, 0);
 		delay(24 * 80);
 		animate(27, 1, 4);

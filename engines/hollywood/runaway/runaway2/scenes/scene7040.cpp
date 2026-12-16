@@ -54,7 +54,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 302:
 		if (raised) {
-			vm.say(2, 1 + vm.randomVariant(2));
+			const uint choice = vm.randomVariant(3);
+			if (choice)
+				vm.say(2, choice);
+			else
+				vm.sayGlobal(5);
 		} else {
 			vm.approach(690, 517, 1);
 			if (!vm.flag(kReturnedFromHead))
@@ -65,7 +69,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 303:
-		vm.say(3, raised ? 3 : vm.flag(kEnteredMouth) ? 1 + vm.randomVariant(2) : 0);
+		vm.say(3, vm.flag(kEnteredMouth) ? 1 + vm.randomVariant(2) : 0);
 		break;
 	case 304: case 305:
 		if (!raised) {
@@ -76,46 +80,67 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.goTo(7070);
 		break;
-	case 306:
-		vm.say(6, raised ? 2 : vm.flag(kSawHeadRoom));
-		vm.setFlag(kSawHeadRoom);
+	case 306: case 307: {
+		const Flag tried = action == 306 ? kSawHeadRoom : kTriedHeadRoom;
+		if (raised && !vm.flag(tried)) {
+			vm.say(action - 300, 2);
+			vm.setFlag(tried);
+		} else {
+			vm.say(action - 300, vm.randomVariant(raised && action == 307 ? 3 : 2));
+		}
 		break;
-	case 307:
-		vm.say(7, raised ? 2 : vm.flag(kTriedHeadRoom));
-		vm.setFlag(kTriedHeadRoom);
-		break;
+	}
 	case 308:
 		vm.say(8, vm.randomVariant(2));
 		break;
-	case 309:
-		vm.say(9, vm.flag(kTriedEye));
+	case 309: {
+		const uint choice = vm.flag(kTriedEye) ? vm.randomVariant(3) : 1;
+		if (choice)
+			vm.say(9, choice - 1);
+		else
+			vm.sayGlobal(25);
 		vm.setFlag(kTriedEye);
 		break;
+	}
 	case 310: case 311:
-		vm.say(10, vm.flag(kSawNose) ? 1 + vm.randomVariant(2) : 0);
-		vm.setFlag(kSawNose);
+		if (!vm.flag(kSawNose)) {
+			vm.say(10);
+			vm.say(10, 1);
+			vm.setFlag(kSawNose);
+		} else if (action == 310) {
+			vm.say(10, 2 * vm.randomVariant(2));
+		} else {
+			vm.say(11, vm.randomVariant(2));
+		}
 		break;
 	case 312:
 		vm.say(12, vm.flag(kSawCrown) ? 1 + vm.randomVariant(2) : 0);
 		vm.setFlag(kSawCrown);
 		break;
 	case 313:
-		vm.say(13, vm.flag(kTriedCrown));
+		vm.say(13, vm.flag(kTriedCrown) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kTriedCrown);
 		break;
 	case 314:
-		vm.say(14, vm.flag(kSawEar) ? 2 : 0);
+		vm.say(14, vm.flag(kSawEar) ? vm.randomVariant(3) : 0);
 		vm.setFlag(kSawEar);
 		break;
 	case 315:
-		vm.say(15);
+		switch (vm.randomVariant(4)) {
+		case 0: vm.say(15); break;
+		case 1: vm.sayGlobal(25); break;
+		case 2: vm.sayGlobal(14, vm.randomVariant(3)); break;
+		case 3: vm.say(13); break;
+		}
 		break;
 	case 316: case 321:
 		vm.say(16, (action == 316 ? 2 : 0) + vm.randomVariant(2));
 		break;
-	case 317: case 322:
-		vm.say(17, (action == 317 ? 2 : 0) + vm.flag(kTriedEarring));
-		vm.setFlag(kTriedEarring);
+	case 317:
+		vm.say(17, 2 + vm.flag(kClimbEarring));
+		break;
+	case 322:
+		vm.say(17, vm.randomVariant(2));
 		break;
 	case 318:
 		vm.say(18);

@@ -65,6 +65,7 @@ public:
 	void waitForDoor() { _commands.push({kWaitForDoor, 0}); }
 	bool isDemo() const { return _demo; }
 	void summonArchibald();
+	void panColiseum(bool up);
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	void requestGrog();
@@ -87,7 +88,7 @@ public:
 	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
-	void effect(uint sample);
+	void effect(uint sample, bool waitForEnd = false);
 	void footstep(byte surface, int x, int y) { _commands.push({kFootstep, surface, x, y}); }
 	void panTo(int x, int y, uint ms) { _commands.push({kPan, ms, x, y}); }
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
@@ -191,6 +192,18 @@ private:
 	void enterChapterThree(uint entry);
 	void drawChapterThree();
 	void advanceChapterThree();
+	void updateTempleDialogue(uint elapsed);
+	void startBackgroundDialogue(uint32 id, byte color, uint count = 1);
+	void playBackgroundLine();
+	void stopBackgroundDialogue();
+	void talkBehindExit();
+	uint32 _radioLine = 0;
+	Common::U32String _backgroundText;
+	int _backgroundLine = -1;
+	byte _backgroundColor = 0;
+	uint _backgroundLines = 0;
+	uint32 _backgroundStart = 0;
+	uint16 _guardTopics = 0;
 	static uint oscillatingFrame(uint tick, uint last) {
 		const uint frame = tick % (2 * last);
 		return frame <= last ? frame : 2 * last - frame;
@@ -232,6 +245,7 @@ private:
 	void drawBallRoom();
 #ifdef USE_BINK
 	Common::SharedPtr<Video::BinkDecoder> _gloveMovie;
+	SoundChannel _gloveSound;
 	const Graphics::Surface *_gloveFrame = nullptr;
 #endif
 	void enterStatueMouth(uint entry);
@@ -254,6 +268,7 @@ private:
 	void enterSimonsHouse(uint entry);
 	void drawSimonsHouse();
 	void advanceHouseCamera();
+	void finishDoorbell();
 	void enterTower(uint entry);
 	void drawTower();
 	void enterTowerCabin(uint entry);
@@ -272,7 +287,10 @@ private:
 	void handOverItem(Item item, uint frame);
 	void endHandover();
 	void advanceArchibald();
+	void advanceTowerRoof();
+	void updateTowerDialogue(uint elapsed);
 	void inspectChapterFour(Item item);
+	void tryChainsawItem(Flag tried, uint line, uint variant = 0);
 	void combineChapterFour(Item first, Item second);
 	void startChapterFourAnimation();
 	void chapterFourCues(uint first, uint last);
@@ -455,7 +473,8 @@ private:
 	bool playPreviously();
 	bool skipPresentation(bool allowSkipLine = false);
 	void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults) override;
-	void drawSubtitle(byte color);
+	void drawSubtitle(byte color) { drawSubtitle(color, _subtitle); }
+	void drawSubtitle(byte color, const Common::U32String &text);
 	void drawGraphic(uint chunk, uint frame = 0, int offsetX = 0, int offsetY = 0);
 	byte hotspotAt(Common::Point mouse) const override;
 	Common::U32String hotspotName(byte id) const override;

@@ -185,8 +185,14 @@ Common::Error RunawayEngine::run() {
 					else if ((_inventory || _selected) && !_shownItem) {
 						_inventory = false;
 						_selected = 0;
-					} else if (!_dialogue)
+					} else if (_dialogue && _room->id == kSimonsHouse) {
+						_dialogue = false;
+						say(80, 7);
+						reply(90);
+						finishDoorbell();
+					} else if (!_dialogue) {
 						_menuRequested = true;
+					}
 					break;
 				case kScrollStart:
 				case kScrollEnd: {
@@ -264,8 +270,8 @@ void RunawayEngine::reach(uint action, uint trim) {
 	_commands.push({kReach, action, (int)trim});
 }
 
-void RunawayEngine::effect(uint sample) {
-	_commands.push({kEffect, sample});
+void RunawayEngine::effect(uint sample, bool waitForEnd) {
+	_commands.push({kEffect, sample, waitForEnd});
 }
 
 void RunawayEngine::changeFlag(Flag flag, byte value) {
@@ -418,9 +424,14 @@ void RunawayEngine::nextCommand() {
 		case kFootstep:
 			_audio.playFootstep(cmd.value, cmd.x, cmd.y);
 			break;
-		case kEffect:
-			_audio.playEffect(cmd.value);
+		case kEffect: {
+			const uint32 duration = _audio.playEffect(cmd.value);
+			if (cmd.x && duration) {
+				_commandDelay = duration;
+				return;
+			}
 			break;
+		}
 		case kDelay:
 			_commandDelay = cmd.value;
 			return;
@@ -548,6 +559,7 @@ void RunawayEngine::nextCommand() {
 			}
 			break;
 		case kMovie:
+			stopBackgroundDialogue();
 			_inMovie = true;
 			if (!(chapterTwo() ? playChapterTwoMovie(cmd.value) : chapterThree() ? playChapterThreeMovie(cmd.value) :
 					chapterSix() ? playPirateMovie(cmd.value) : chapterFive() ? playYachtMovie(cmd.value) :
@@ -629,6 +641,7 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		case kRiver: advanceRiver(); break;
 		case kLake: advanceLake(); break;
 		case kTower: advanceArchibald(); break;
+		case kTowerRoof: advanceTowerRoof(); break;
 		case kSimonsHouse: advanceHouseCamera(); break;
 		case kOutside:
 			if (_overlayFrame && ++_overlayFrame >= 40)
@@ -655,6 +668,12 @@ void RunawayEngine::update(uint32 now) {
 	const uint elapsed = MIN<uint32>(now - _lastTick, 250);
 	_lastTick = now;
 	_roomTime += elapsed;
+	if (chapterThree())
+		updateTempleDialogue(elapsed);
+	if (_room->id == kSimonsHouse && _roomTime % 250 < elapsed && !_inventory)
+		_audio.playHouseSound(_position.x);
+	if (_room->id == kTower && _dialogue)
+		updateTowerDialogue(elapsed);
 	if (!_inventory)
 		updateRoomAnimations(elapsed);
 	updateInventory();
