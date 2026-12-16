@@ -671,7 +671,7 @@ void TwinEEngine::initConfigurations() {
 	_actor->_combatAuto = ConfGetBoolOrDefault("combatauto", true);
 	_cfgfile.ShadowMode = ConfGetIntOrDefault("shadow", 2);
 	_cfgfile.SceZoom = ConfGetBoolOrDefault("scezoom", false);
-	_cfgfile.PolygonDetails = ConfGetIntOrDefault("polygondetails", 2);
+	_cfgfile.PolygonDetails = CLIP(ConfGetIntOrDefault("polygondetails", 2), 0, isLBA2() ? kMaxLba2DetailLevel : 2);
 	_cfgfile.ReverseStereo = ConfGetBoolOrDefault("reversestereo", false);
 	_cfgfile.AllCameras = ConfGetBoolOrDefault("allcameras", true);
 	_cfgfile.VideoFullScreen = ConfGetBoolOrDefault("videofullscreen", true);
@@ -1268,8 +1268,11 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 	}
 
 	const bool rainFalls = isLBA2() && _scene->isOutsideScene() && ((_scene->_island == 0 && _gameState->getChapter() < 2) || _flagRain);
-	if (rainFalls) {
+	const bool drawRain = rainFalls && _cfgfile.PolygonDetails >= 2;
+	if (drawRain) {
 		_rain->GereRain();
+	}
+	if (rainFalls) {
 		_sound->startRainSample();
 	} else if (isLBA2() && !isLBA2Demo1996()) {
 		_sound->stopSample(Samples::Lba2Rain);
@@ -1699,10 +1702,11 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 
 	_grid->centerScreenOnActor();
 
-	if (isLBA2() && _scene->isOutsideScene() && !isLBA2Demo1996() && _grid->exterior().animateTerrain(timerRef)) {
+	if (isLBA2() && _cfgfile.PolygonDetails == kMaxLba2DetailLevel && _scene->isOutsideScene() &&
+			!isLBA2Demo1996() && _grid->exterior().animateTerrain(timerRef)) {
 		_redraw->_firstTime = true;
 	}
-	_redraw->drawScene(_redraw->_firstTime, rainFalls);
+	_redraw->drawScene(_redraw->_firstTime, drawRain);
 
 	// workaround to fix hero redraw after drowning
 	if (!_scene->isOutsideScene() && _actor->_cropBottomScreen && _redraw->_firstTime) {

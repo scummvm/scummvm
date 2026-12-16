@@ -73,7 +73,8 @@ class Exterior {
 	Common::Array<byte> _skySeaTexture; // RESS SkySea 256x256 (sea = left 128x128)
 	int32 _nextTerrainFrame = 0;
 	int _terrainFrame = 0;
-	bool _hasAnimatedTerrain = false;
+	bool _seaVisible = false;
+	Common::Array<const Terrain *> _animatedTerrain;
 	Common::Array<int32> _depthBuffer;
 	int _skySeaIslandKey = -1;     // last loaded island/weather key for SkySeaTexture
 	/** Classic NumDecorsCol - index of last decor hit by WorldColBrickDecors. */
@@ -86,6 +87,7 @@ class Exterior {
 	static bool testZVDecorsZV(const Decor &decor, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax);
 	bool worldColBrickDecors(const TwinEEngine *engine, int32 xmin, int32 ymin, int32 zmin, int32 xmax, int32 ymax, int32 zmax, int32 &decorIndex) const;
 	const Terrain &currentTerrain() const { return _terrain[1][1]; }
+	bool animateTerrainTile(const Terrain &terrain);
 	bool loadTerrain(const char *archive, int entry, bool earlyDemo, Terrain &terrain);
 	bool loadSkySeaTexture(TwinEEngine *engine, int island, bool stormCleared);
 	void drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky);
