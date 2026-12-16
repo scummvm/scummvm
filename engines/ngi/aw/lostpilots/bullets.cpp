@@ -169,8 +169,13 @@ int CBullet::update(int ms) {
 	}
 
 	if (!hasMovement()) {
-		// GameObject_removeFromProject (4545A0)
-		Scene_removeChild(getCurrentScene(), this);
+		// GameObject_removeFromProject (4545A0), vladimir 45DEB0: also stops the queue sounds
+		if (g_ngi->_gameVersion >= 200605) {
+			removeFromProject();
+		} else {
+			Scene_removeChild(getCurrentScene(), this);
+		}
+
 		return 0;
 	}
 
